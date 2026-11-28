@@ -41,4 +41,5 @@ test('join tardio casa animal com entidade reciclada e interpola posição',()=>
     o.state.winner='J';mp._netTick=1;mp.transicaoDeEstado('live','roundEnd',{E:0,B:0});assert.equal(resultado,'J');
   } finally {mp.dispose();g.online=false;}
 });
+test('disputa tripla de 8 ondas entrega a última onda ao critério do limite, não ao time E',()=>{const o=g.objective,s=o.state,estadoJogo=g.state,end=g._endRound;const salvo={winner:s.winner,phase:s.phase,wave:s.wave,maxWaves:s.maxWaves,remaining:s.remaining,alive:s.alive,territorio:s.territorio,teamKills:s.teamKills,eliminados:s.eliminados};let fim;g._endRound=w=>{fim=w;};try{Object.assign(s,{winner:null,phase:'combat',wave:8,maxWaves:8,remaining:0,alive:[],territorio:{E:.1,B:.5,J:.4},teamKills:{E:3,B:9,J:1},eliminados:[]});g.state='live';o.update(.016);assert.equal(s.winner,'B');assert.equal(fim,'B');}finally{Object.assign(s,salvo);g.state=estadoJogo;g._endRound=end;}});
 process.exitCode=failed?1:0;

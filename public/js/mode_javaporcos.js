@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { regrasDaInvasao, avaliarFimDaInvasao, repartirTerritorio } from './javaporcos_partida.js';
+import { regrasDaInvasao, avaliarFimDaInvasao, repartirTerritorio, vencedorPorLimite } from './javaporcos_partida.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { assetUrl } from './data/asseturl.js';
 import { MODELOS_JAVAPORCOS, varianteJavaporco } from './data/javaporcos_modelos.js';
@@ -1067,6 +1067,8 @@ class InvasaoJavaporcos {
     if (!this.game.online || this.game.dedicated) {
       const phase = this.state.phase, winner = this.state.winner, wave = this.state.wave;
       passoHorda(this.state, dt);
+      /* A fábrica fecha a última onda com 'E'; na disputa tripla quem leva é o critério do limite. */
+      if (this.state.winner === 'E' && this.regras.times === 3) this.state.winner = vencedorPorLimite(this.state, this.regras);
       this.tickDominio(this.game.time);
       if (this.state.mutante !== 'sem-derrota') this.state.winner ||= avaliarFimDaInvasao(this.state, this.regras, this.game.combatants, this.game.playerTeam);
       if (this.state.winner) this.state.phase = 'finished';
