@@ -1,8 +1,12 @@
 const natural = (value, fallback = 0) => Number.isSafeInteger(Number(value)) && Number(value) >= 0 ? Number(value) : fallback;
+/* Solo fecha ao limpar (ou sobreviver) a 8ª onda: é o tamanho de WAVE_COUNTS, que termina no ariete.
+   INFINITO e os limites seguem como opção; o multiplayer tem o fim do servidor. */
+export const ONDAS_SOLO = 8;
 export function regrasDaInvasao(raw = {}, multiplayer = false) {
-  const fim = ['infinito', 'abates', 'mortes', 'tempo'].includes(raw.fim) ? raw.fim : 'infinito';
+  const fim = ['ondas', 'infinito', 'abates', 'mortes', 'tempo'].includes(raw.fim) ? raw.fim : 'ondas';
   return {
     times: raw.coop === true ? 2 : multiplayer || raw.times === 3 ? 3 : 2,
+    ondas: !multiplayer && fim === 'ondas' ? ONDAS_SOLO : 0,
     abates: multiplayer ? natural(raw.abates, 1000) || 1000 : fim === 'abates' ? natural(raw.abates, 1000) || 1000 : 0,
     mortes: !multiplayer && fim === 'mortes' ? natural(raw.mortes, 20) || 20 : 0,
     segundos: multiplayer ? (natural(raw.minutos, 30) || 30) * 60 : fim === 'tempo' ? (natural(raw.minutos, 30) || 30) * 60 : 0,
