@@ -233,6 +233,15 @@ const passo = (ctx, dt) => {
   for (const bot of ctx.modo.boars) ctx.modo.updateBot(bot, dt);
 };
 const vivos = (modo) => modo.boars.filter((bot) => bot._boarId && bot.alive);
+/* A horda como o MODO a cria (menu → regrasDaInvasao → novaHorda), não a fábrica pura com o padrão
+   dela: o runtime rodou com maxWaves 0 enquanto as cláusulas de oito ondas passavam na fábrica. */
+const hordaDoModo = (seed, settings) => {
+  const { game, modo } = jogoFalso({ settings });
+  game.matchSeed = seed;
+  const horda = modo.novaHorda();
+  horda.mutante = mutante;
+  return horda;
+};
 regra('um sobrevivente mantém a resistência; wipe encerra a invasão', () => {
   const ctx=jogoFalso(), aliado={...ctx.player,isPlayer:false,pos:ctx.player.pos.clone()};
   ctx.game.combatants.push(aliado);ctx.player.alive=false;
@@ -264,7 +273,7 @@ regra('oito ondas gigantes: 24 na primeira, 150 na última, 618 no total', () =>
 
 regra('vinte sementes fecham as oito ondas, enchem o teto de 64 e nunca passam dele', () => {
   for (let seed = 1; seed <= 20; seed++) {
-    const horda = criarHorda({ seed, mutante });
+    const horda = hordaDoModo(seed);
     let pico = 0;
     for (let onda = 1; onda <= 8; onda++) {
       iniciarOnda(horda);
@@ -675,7 +684,7 @@ regra('a partir da onda 3 parte da horda entra pelo BECO e explora o quarteirão
 });
 
 regra('onda que não é limpa no relógio não trava: a próxima vem com as sobras vivas', () => {
-  const horda = criarHorda({ seed: 31, mutante });
+  const horda = hordaDoModo(31);
   iniciarOnda(horda);
   let guarda = 0;
   while (horda.wave === 1 && guarda++ < 2000) passoHorda(horda, 0.1);
@@ -696,6 +705,22 @@ regra('a última onda fecha no relógio mesmo com o teto de vivos cheio e bichos
   for (let g = 0; g < 900 && !horda.winner; g++) passoHorda(horda, 0.1);
   assert.equal(horda.winner, 'E', `a 8ª onda não fechou no relógio: ${horda.remaining} por nascer, ${horda.alive.length} vivos`);
   assert.ok(horda.remaining > 0, 'a cláusula não exercitou bicho por nascer');
+});
+
+regra('partida solo padrão do modo termina na 8ª onda e chama o fim da rodada; INFINITO passa da 8ª', () => {
+  const ctx = jogoFalso({ jogadorEm: [60, 60] }), s = ctx.modo.state, fins = [];
+  ctx.game._endRound = (vencedor) => { fins.push(vencedor); ctx.game.state = 'roundEnd'; };
+  assert.equal(s.maxWaves, WAVE_COUNTS.length, `o modo nasceu com maxWaves ${s.maxWaves}`);
+  s.wave = WAVE_COUNTS.length - 1; s.phase = 'prep'; s.prepLeft = 0.1;
+  for (let i = 0; i < 1000 && ctx.game.state === 'live'; i++) passo(ctx, 0.1);
+  assert.equal(s.winner, 'E', `8ª onda não fechou: onda ${s.wave}, fase ${s.phase}`);
+  assert.deepEqual(fins, ['E']);
+  assert.ok(ctx.eventos.some((e) => e.k === 'HORDE_FINISHED' && e.wave === WAVE_COUNTS.length), 'HORDE_FINISHED não saiu');
+  const infinito = hordaDoModo(31, { javaporcos: { fim: 'infinito' } });
+  assert.equal(infinito.maxWaves, 0);
+  infinito.wave = WAVE_COUNTS.length; infinito.phase = 'prep';
+  assert.equal(iniciarOnda(infinito), true, 'INFINITO parou na 8ª onda');
+  assert.equal(infinito.wave, WAVE_COUNTS.length + 1);
 });
 
 regra('o relógio da partida esquenta a horda: aos 10 min ela vem mais rápido e mais forte que aos 2', () => {
