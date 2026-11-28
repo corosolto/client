@@ -457,3 +457,27 @@ variante sRGB, que não é a usada. Passadas de reflexo (alvo cubo) e de cobertu
 depois que a compilação em curso assenta, porque a sondagem do `compileAsync` lê o programa do material.
 
 Diff e recibos da frente MAP-01: `corosolto-roadmap/reports/2026-11-28-producao-harness/evidence/MAP-01/perf-gate/`.
+
+## aquecimento
+
+O kit entra atrás da tela de carregamento (ver [degrau.md](degrau.md)), mas volta a ser aplicado com a partida
+rodando quando a escada sobe do nível 0. Aplicado com a partida rodando, medido
+em 28/11/2026 (Chrome com GPU, 1600 × 900, cache de shader frio): os 17 programas novos do kit compilavam no primeiro
+quadro depois da aplicação e prendiam a partida por 1,3 a 1,5 s (pilha `onFirstUse < getUniforms < setProgram`, na
+passada principal). Com o cache de shader quente o mesmo quadro custava 130 a 180 ms.
+
+O que o kit faz agora (`aquece()` e `compilaNaPassada()` em `map_lajes_hd.js`):
+
+- Os materiais do mapa são alterados no lugar, como antes, mas as malhas passam a apontar para uma cópia no estado
+  antigo. A cena continua desenhada com o programa antigo, que não precisa compilar.
+- Um lote fora da cena, com a mesma geometria e o material novo, vai para `renderer.compileAsync` dentro da primeira
+  passada real da cena (mesmo alvo e câmera do quadro). Quando os programas ficam prontos, as malhas voltam ao material
+  novo. Teto de 6 s.
+- A luz do kit (`luzLajes`) entra junto com a troca: aplicada antes, o sol com ganho 4 estourava o material antigo.
+- O programa antigo não é mais descartado na aplicação nem em `desliga()`: é ele que desenha durante o aquecimento, e
+  mantê-lo evita recompilar o mapa base quando o kit sai (nível 0).
+- A cenografia (`cenografiaLajes`, opção `fatiada`) é montada um passo por ocioso do quadro e só fica visível com o
+  programa dela compilado. As pichações esperam a cenografia terminar a lista `evita` (`opts.depois`).
+
+No launch a tela de carregamento cobre esse intervalo. Na volta do nível 0, a partida mostra o mapa base até os
+programas ficarem prontos, e então o kit entra de uma vez.

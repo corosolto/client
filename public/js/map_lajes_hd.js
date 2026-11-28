@@ -2,7 +2,7 @@
 // Interruptores ?hd*=0 e chaves de material: docs/hd-kit/lajes.md#interruptores e #materiais.
 import * as THREE from 'three';
 import { cenografiaLajes, ceuLajes, fundidor, ruidoTex, RUIDO_PARS, soltaAoSubir } from './hd_cenografia_lajes.js';
-import { pbrTex, texHD, texHD512, materiaisDe, nivelTexHD, soltaTexHD, sombraCenHD } from './map_sertao_hd.js';
+import { pbrTex, texHD, texHD512, materiaisDe, nivelTexHD, soltaTexHD, sombraCenHD, texAssentadas, doisQuadros, agenda } from './map_sertao_hd.js';
 import { atlasJanelas, atlasPortas, pichacoes, pintaLetreiro } from './hd_detalhes_lajes.js';
 
 // Conjuntos CC0 em public/img/textures/hd_lajes (FONTE.md). `media` = cor média linear do mapa de cor: o shader
@@ -631,6 +631,31 @@ function reflexos(scene, renderer, U, vivo, doKit) {
   const tempos = [1200, 6000].map((ms) => setTimeout(captura, ms));
   return { captura, desliga() { tempos.forEach(clearTimeout); U.hdCuboB.value = U.hdCuboA.value = null; for (const { rt } of feito) rt.dispose(); } };
 }
+// compileAsync na 1ª passada real da cena (mesmo alvo e câmera do quadro), com teto; sem ele resolve na hora.
+function compilaNaPassada(scene, renderer, objetos, teto = 6000) {
+  if (!renderer?.compileAsync || !objetos.length) return Promise.resolve();
+  return new Promise((ok) => { const antes = scene.onBeforeRender; let disparou = false;
+    const fim = () => { clearTimeout(prazo); if (scene.onBeforeRender === gancho) scene.onBeforeRender = antes; ok(); };
+    function gancho(r, s, cam, rt) { antes.call(this, r, s, cam, rt); if (disparou || s.overrideMaterial || rt?.isWebGLCubeRenderTarget) return;
+      disparou = true; if (scene.onBeforeRender === gancho) scene.onBeforeRender = antes;
+      try { Promise.all(objetos.map((o) => r.compileAsync(o, cam, scene))).then(fim, fim); } catch (e) { fim(); } }
+    const prazo = setTimeout(fim, teto); scene.onBeforeRender = gancho; });
+}
+// A cena fica no material antigo enquanto os programas do kit compilam em paralelo; a troca vem depois, sem quadro
+// preso na compilação. `usos` = [malha, material novo, material antigo]. Ver docs/hd-kit/lajes.md#aquecimento.
+function aquece(scene, renderer, antes, trocas, naTroca) {
+  const velhoDe = new Map(), usos = [], lote = new THREE.Group(); let feito = false;
+  for (const s of antes) { const v = s.m.clone(); Object.assign(v, { map: s.map, normalMap: s.normalMap, roughnessMap: s.roughnessMap, bumpMap: s.bumpMap, roughness: s.roughness,
+    metalness: s.metalness, onBeforeCompile: s.obc, customProgramCacheKey: s.key }); v.color.setHex(s.cor); v.normalScale.set(s.ns, s.ns); velhoDe.set(s.m, v); }
+  const velho = (m) => velhoDe.get(m) || m;
+  scene.traverse((o) => { const m = o.material; if (!o.isMesh || o.isSkinnedMesh || !m) return;
+    if (Array.isArray(m) ? m.some((x) => velhoDe.has(x)) : velhoDe.has(m)) usos.push([o, m, Array.isArray(m) ? m.map(velho) : velho(m)]); });
+  for (const [p, mv] of trocas) usos.push([p, p.material, Array.isArray(mv) ? mv.map(velho) : velho(mv)]);
+  for (const [o, novo, v] of usos) { const c = o.isInstancedMesh ? new THREE.InstancedMesh(o.geometry, novo, o.count) : new THREE.Mesh(o.geometry, novo);
+    c.instanceColor = o.instanceColor ?? null; c.receiveShadow = o.receiveShadow; c.castShadow = o.castShadow; lote.add(c); o.material = v; }
+  const volta = () => { if (feito) return; feito = true; for (const [o, novo] of usos) o.material = novo; for (const v of velhoDe.values()) v.dispose(); lote.clear(); naTroca(); };
+  return { volta, pronto: compilaNaPassada(scene, renderer, [lote]).then(volta) };
+}
 // Altura da cobertura: o mapa visto de cima em projeção ortográfica (40 x 66 m), y de mundo no canal R.
 function cobertura(scene, renderer, U, vivo) {
   const rt = new THREE.WebGLRenderTarget(256, 512, { type: THREE.HalfFloatType, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true });
@@ -647,8 +672,8 @@ function cobertura(scene, renderer, U, vivo) {
     try { renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 1); renderer.clear(); renderer.render(scene, cam); } catch (e) { /* fica sem cobertura */ }
     renderer.setRenderTarget(alvo); renderer.setClearColor(cor, alfa); renderer.shadowMap.autoUpdate = sombra; scene.overrideMaterial = om; scene.background = fundo;
     for (const o of ocultos) o.visible = true; U.hdCob.value = rt.texture; };
-  captura(); const tempo = setTimeout(() => { captura(); mat.dispose(); }, 4000);
-  return { captura, desliga() { clearTimeout(tempo); U.hdCob.value = null; rt.dispose(); mat.dispose(); } };
+  const cedo = setTimeout(captura, 60), tempo = setTimeout(() => { captura(); mat.dispose(); }, 4000);
+  return { captura, desliga() { clearTimeout(cedo); clearTimeout(tempo); U.hdCob.value = null; rt.dispose(); mat.dispose(); } };
 }
 
 // Luz sem ambiente por imagem: o hemisfério já dá o gradiente frio de cima / quente de baixo e não custa leitura
@@ -712,8 +737,8 @@ export function aplicaLajesHD(scene, renderer, opts = {}) {
       if (r.aco && hdq.get('hdaco') !== '0') acoHD(m, U);
       if (r.janela && opts.janelas !== false) { if (!U.hdJanelas.value) criadas.push(U.hdJanelas.value = atlasJanelas()); janelas = marcaJanelas(scene, m); janelaHD(m, U); }
       for (const t of [m.map, m.normalMap]) if (t && t.anisotropy < 8) { aniso.push([t, t.anisotropy]); t.anisotropy = 8; t.needsUpdate = true; }
-      // dispose() solta os programas antigos do material (o three guarda todas as variantes até lá).
-      m.dispose(); m.needsUpdate = true;
+      // O programa antigo fica vivo até desliga(): é ele que desenha a cena durante o aquecimento (aquece()).
+      m.needsUpdate = true;
     }
     if (janelas.todas.length) voltaGrades = tiraGrades(scene, porNome.get('steel') || new Set(), janelas.todas);
     tiraMiudos = marcaMiudos(scene, new Set(Object.entries(REGRAS).filter(([, r]) => r.reboco).flatMap(([nome]) => [...(porNome.get(nome) || [])])), mundo?.colliders || [], opts.placaPorta !== false && hdq.get('hdplaca') !== '0');
@@ -750,7 +775,8 @@ export function aplicaLajesHD(scene, renderer, opts = {}) {
   }
   // Placa pintada do mercadinho (decalque) segue o mesmo interruptor do toldo: opts.loja === false ou ?hdloja=0.
   const comLoja = opts.loja !== false && hdq.get('hdloja') !== '0';
-  const evita = [], pixo = opts.pichacao === false || opts.texturas === false ? null : pichacoes(scene, mundo, U, evita, janelas.janelas, { loja: comLoja, renderer });
+  let soltaEvita = () => {}, nAtual = opts.nivel ?? 3; const evitaPronta = new Promise((ok) => { soltaEvita = ok; });
+  const evita = [], pixo = opts.pichacao === false || opts.texturas === false ? null : pichacoes(scene, mundo, U, evita, janelas.janelas, { loja: comLoja, renderer, depois: evitaPronta });
   // Cenografia sem colisão (hd_cenografia_lajes.js): opts.cenografia === false ou ?hdcen=0 desliga tudo; por item,
   // opts.cenografia.<item> === false ou ?hdcen=<lista>. Tabela completa: docs/hd-kit/lajes.md#interruptores.
   const q = hdq, qCen = q.get('hdcen'), soEstes = qCen && qCen !== '0' && qCen !== '1' ? qCen.split(',') : null;
@@ -763,16 +789,23 @@ export function aplicaLajesHD(scene, renderer, opts = {}) {
   if (oCen && q.get('hdcaixa') === '0') oCen.caixas = false;
   if (oCen && q.get('hdvaral') === '0') oCen.varal = false;
   if (oCen && !comLoja) oCen.loja = false;
-  const cen = oCen ? cenografiaLajes(scene, { ...oCen, janelas: janelas.janelas, ruido: U.hdRuido, evita, vergas }) : null;
+  // A cenografia é montada em passos ociosos e só aparece com o programa dela compilado.
+  let cenPronta = () => {}; const cenNaTela = new Promise((ok) => { cenPronta = ok; });
+  const mostraCen = (g) => compilaNaPassada(scene, renderer, [g]).then(() => { if (vivo) { g.visible = true; sombraCenHD(scene, 'hd-cenografia', nAtual > 1); } cenPronta(); });
+  const cen = oCen ? cenografiaLajes(scene, { ...oCen, janelas: janelas.janelas, ruido: U.hdRuido, evita, vergas, fatiada: opts.fatiada !== false, aoEvitar: soltaEvita, aoMontar: mostraCen }) : null;
+  if (!cen) { soltaEvita(); cenPronta(); }
   // ?hdsol=1: sol alinhado ao beco (faixa de sol no chão do beco; em troca as fachadas da laje ficam em sombra).
-  const desfazLuz = opts.luz === false ? () => {} : luzLajes(scene, U, { ...(q.get('hdsol') === '1' ? { solDir: [.24, .8, -.55] } : {}), nuvens: !!oCen && oCen.nuvens !== false, ...(opts.luz || {}) });
-  const nivel = (n) => { nivelTexHD(n); sombraCenHD(scene, 'hd-cenografia', n > 1);
-    for (const [t, an] of aniso) { const a = n > 2 ? 8 : Math.max(an, 2); if (t.anisotropy !== a) { t.anisotropy = a; t.needsUpdate = true; } } };
+  let desfazLuz = () => {};
+  const ligaLuz = () => { if (vivo && opts.luz !== false) desfazLuz = luzLajes(scene, U, { ...(q.get('hdsol') === '1' ? { solDir: [.24, .8, -.55] } : {}), nuvens: !!oCen && oCen.nuvens !== false, ...(opts.luz || {}) }); };
+  const quente = opts.texturas === false ? (ligaLuz(), { volta() {}, pronto: null }) : aquece(scene, renderer, antes, trocas, () => { ligaLuz(); if (vivo) cubos?.captura(); });
+  const pronto = Promise.all([texAssentadas(), quente.pronto, cenNaTela]).then(doisQuadros);
+  const nivel = (n) => { nAtual = n; nivelTexHD(n); sombraCenHD(scene, 'hd-cenografia', n > 1);
+    for (const [t, an] of aniso) { const a = n > 2 ? 8 : Math.max(an, 2); if (t.anisotropy !== a) agenda(() => { t.anisotropy = a; t.needsUpdate = true; }); } };
   nivel(opts.nivel ?? 3);
-  return { alvos: [...porNome.keys()].filter((n) => REGRAS[n]), portas: portas.length, cenografia: cen, janelas: janelas.janelas.length, pichacao: pixo?.info, reflexos: cubos, cobertura: cob, nivel, desliga() {
-    vivo = false; soltaTexHD();
+  return { alvos: [...porNome.keys()].filter((n) => REGRAS[n]), portas: portas.length, cenografia: cen, janelas: janelas.janelas.length, pichacao: pixo?.info, reflexos: cubos, cobertura: cob, pronto, nivel, desliga() {
+    vivo = false; quente.volta(); cenPronta(); soltaTexHD();
     for (const s of antes) { Object.assign(s.m, { map: s.map, normalMap: s.normalMap, roughnessMap: s.roughnessMap, bumpMap: s.bumpMap, roughness: s.roughness,
-      metalness: s.metalness, onBeforeCompile: s.obc, customProgramCacheKey: s.key }); s.m.color.setHex(s.cor); s.m.normalScale.set(s.ns, s.ns); s.m.dispose(); s.m.needsUpdate = true; }
+      metalness: s.metalness, onBeforeCompile: s.obc, customProgramCacheKey: s.key }); s.m.color.setHex(s.cor); s.m.normalScale.set(s.ns, s.ns); s.m.needsUpdate = true; }
     for (const [p, m] of trocas) p.material = m;
     for (const [t, an] of aniso) { t.anisotropy = an; t.needsUpdate = true; }
     for (const c of criadas) c.dispose();

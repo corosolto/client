@@ -440,7 +440,7 @@ export function pichacoes(scene, mundo, U, evita = [], janelas = [], opts = {}) 
     });
     Promise.race([espera, new Promise((ok) => setTimeout(ok, 1000))]).then(() => { tiraGancho(); if (vivo) scene.add(malha); });
   };
-  Promise.all(ARTE.map(([nome]) => carrega(nome))).then((imgs) => { if (vivo && mundo) emBlocos(coloca(imgs), () => vivo, info); });
+  Promise.all([Promise.all(ARTE.map(([nome]) => carrega(nome))), opts.depois]).then(([imgs]) => { if (vivo && mundo) emBlocos(coloca(imgs), () => vivo, info); });
   // Material e atlas só saem depois que a compilação em curso assenta: o poll do compileAsync lê o programa do material.
   return { info, desliga() { vivo = false; tiraGancho(); if (malha) scene.remove(malha);
     const solta = () => { malha?.geometry.dispose(); mat?.dispose(); tex?.dispose(); };

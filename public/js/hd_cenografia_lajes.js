@@ -984,16 +984,27 @@ export function cenografiaLajes(scene, opts = {}) {
   // Cordas de varal (beco, lajes dos fundos e varais repostos) numa fita de 1,5 px: o único draw call a mais da cenografia.
   const FR = fiador(), res = { value: new THREE.Vector2(1, 1) };
   let voltaMorro = () => {}, voltaCaixas = () => {}, voltaVaral = () => {};
-  if (lig('morro')) { morro(grupo, rngDe(opts.semente || 20261110), U, lig('denso')); voltaMorro = escondeMorroVelho(scene); }
-  if (lig('fios')) info.fios = fios(grupo, rngDe(7717), topo, mundo, mat, evita, FR, scene);
-  if (lig('fachada')) info.fachada = fachada(grupo, rngDe(9311), mundo, opts.janelas || [], mat, evita, opts.vergas || []);
-  if (lig('telhados')) { const t = telhados(grupo, rngDe(40123), topo, mundo, () => vivo, mat, scene, lig('caixas'), FR); info.telhados = t.tris; voltaCaixas = t.volta; }
-  if (lig('props')) { const p = props(grupo, rngDe(8831), topo, mundo, mat, FR, scene, { varal: lig('varal'), loja: lig('loja') }); info.props = p.tris; voltaVaral = p.volta; }
-  if (FR.n()) { const fio = new THREE.Mesh(FR.geo(), materialFio(res)); fio.name = 'hd-varal-fio'; fio.onBeforeRender = (r) => r.getDrawingBufferSize(res.value); grupo.add(fio); info.cordas = FR.n(); }
-  const voltaVasos = lig('vasos') ? vasos(scene, grupo, rngDe(5519), mat) : () => {};
-  const sombras = lig('sombras');
-  grupo.traverse((o) => { if (o.isMesh) { o.castShadow = sombras && !!o.userData.hdSombra; o.receiveShadow = o.receiveShadow || o.castShadow; o.raycast = () => {}; } });
-  scene.add(grupo);
+  // opts.fatiada: um passo por ocioso do quadro, na mesma ordem (a aplicação inteira num quadro custava ~170 ms).
+  // opts.aoEvitar avisa que `evita` está completo; opts.aoMontar recebe o grupo pronto, ainda invisível.
+  let voltaVasos = () => {};
+  const passos = [];
+  if (lig('morro')) passos.push(() => { morro(grupo, rngDe(opts.semente || 20261110), U, lig('denso')); });
+  if (lig('fios')) passos.push(() => { info.fios = fios(grupo, rngDe(7717), topo, mundo, mat, evita, FR, scene); });
+  if (lig('fachada')) passos.push(() => { info.fachada = fachada(grupo, rngDe(9311), mundo, opts.janelas || [], mat, evita, opts.vergas || []); });
+  passos.push(() => opts.aoEvitar?.());
+  if (lig('telhados')) passos.push(() => { const t = telhados(grupo, rngDe(40123), topo, mundo, () => vivo, mat, scene, lig('caixas'), FR); info.telhados = t.tris; voltaCaixas = t.volta; });
+  if (lig('props')) passos.push(() => { const p = props(grupo, rngDe(8831), topo, mundo, mat, FR, scene, { varal: lig('varal'), loja: lig('loja') }); info.props = p.tris; voltaVaral = p.volta; });
+  passos.push(() => {
+    if (FR.n()) { const fio = new THREE.Mesh(FR.geo(), materialFio(res)); fio.name = 'hd-varal-fio'; fio.onBeforeRender = (r) => r.getDrawingBufferSize(res.value); grupo.add(fio); info.cordas = FR.n(); }
+    if (lig('vasos')) voltaVasos = vasos(scene, grupo, rngDe(5519), mat);
+    if (lig('morro')) voltaMorro = escondeMorroVelho(scene);
+    const sombras = lig('sombras');
+    grupo.traverse((o) => { if (o.isMesh) { o.castShadow = sombras && !!o.userData.hdSombra; o.receiveShadow = o.receiveShadow || o.castShadow; o.raycast = () => {}; } });
+    grupo.visible = !opts.aoMontar; scene.add(grupo); opts.aoMontar?.(grupo);
+  });
+  const ocioso = (f) => (window.requestIdleCallback ? window.requestIdleCallback(f, { timeout: 100 }) : setTimeout(f, 16));
+  const passo = () => { if (!vivo) return; passos.shift()(); if (passos.length) ocioso(passo); };
+  if (opts.fatiada) ocioso(passo); else while (passos.length) passos.shift()();
   return { grupo, info, morro: lig('morro'), desliga() {
     vivo = false; scene.remove(grupo); voltaMorro(); voltaVasos(); voltaCaixas(); voltaVaral(); mat.dispose();
     grupo.traverse((o) => { if (!o.isMesh) return;
