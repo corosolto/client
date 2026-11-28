@@ -823,7 +823,7 @@ class InvasaoJavaporcos {
       entradas: this.horda.frentes.length,
       becos: this.horda.becos.length,
       setores: this.horda.setores.length,
-      maxWaves: 0,
+      maxWaves: this.regras.ondas,
     });
   }
   get frentes() { return this.horda.frentes; }
