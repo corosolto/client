@@ -1038,6 +1038,16 @@ export function buildQuebrada(scene, T) {
       placa(placaLinhas([String(NUM_E[i])], { W: 128, H: 96 }), 0.24, 0.19, 12.44, 2.0, z + 4, 'x');
     }
   }
+
+  /* ---- PROPS DO REPO: lixeira no ponto (com colisor 0,4) e pipa presa no fio (sem colisor) ---- */
+  propBox(gprop('lixeira_metal', -8.4, -9.2, 0.9), 0.4, 0.9, 0.4, lam({ color: 0x3a3f44, roughness: 0.8 }), -8.4, 0, -9.2);
+  if (!gprop('pipa_papel', -9.6, 20, 0.5, 0.6)) {
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(0.45, 0.62), lam({ color: 0xf0c332, roughness: 0.9, side: THREE.DoubleSide }));
+    p.position.set(-9.6, 6.2, 20); p.rotation.y = 0.6; p.userData.nonSolidSurface = true; root.add(p);
+  }
+  /* a pipa real: o gprop acima coloca o GLB no chão (y=0). Para pendurar no fio, use placeProp com y:
+     const o = placeProp('pipa_papel', { x: -9.6, y: 6.2, z: 20, targetH: 0.5, ry: 0.6 }); if (o) { root.add(o); o.traverse(m => { if (m.isMesh) m.userData.nonSolidSurface = true; }); }
+     (substituir o bloco acima por isto se `placeProp` aceitar `y`, como no Escadão: `placeProp(id, { x, y, z, targetH, ry })`). */
 }
 
   /* ===================== BAR DE ESQUINA COM MESA NA CALÇADA =====================
