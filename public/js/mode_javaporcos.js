@@ -225,7 +225,10 @@ export function passoHorda(state, dt) {
     state.spawnClock -= cadencia;
     spawnAnimal(state);
   }
-  if (!state.combatLeft && !state.remaining && state.mutante !== 'onda-eterna') venceuOTempo(state);
+  /* Na última onda o relógio fecha a partida mesmo com bichos por nascer: com o teto de vivos
+     cheio, esperar os 150 nascerem empurrava o fim para depois dos 13 min. */
+  const ultima = state.maxWaves && state.wave === state.maxWaves;
+  if (!state.combatLeft && (!state.remaining || ultima) && state.mutante !== 'onda-eterna') venceuOTempo(state);
   ondaLimpa(state);
   return state;
 }

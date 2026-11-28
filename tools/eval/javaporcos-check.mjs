@@ -689,6 +689,15 @@ regra('onda que não é limpa no relógio não trava: a próxima vem com as sobr
   assert.equal(horda.winner, 'E', 'sobreviver à última onda no relógio não deu vitória');
 });
 
+regra('a última onda fecha no relógio mesmo com o teto de vivos cheio e bichos por nascer', () => {
+  const horda = criarHorda({ seed: 33, mutante });
+  horda.wave = WAVE_COUNTS.length - 1;
+  iniciarOnda(horda);
+  for (let g = 0; g < 900 && !horda.winner; g++) passoHorda(horda, 0.1);
+  assert.equal(horda.winner, 'E', `a 8ª onda não fechou no relógio: ${horda.remaining} por nascer, ${horda.alive.length} vivos`);
+  assert.ok(horda.remaining > 0, 'a cláusula não exercitou bicho por nascer');
+});
+
 regra('o relógio da partida esquenta a horda: aos 10 min ela vem mais rápido e mais forte que aos 2', () => {
   const horda = criarHorda({ seed: 8, mutante });
   horda.wave = 3;
