@@ -252,6 +252,7 @@
     "eval:ui-v3:lobby-flavio:gate": "node tools/eval/lobby-flavio-browser-gate.mjs",
     "gen:lobby-flavio-arte": "node tools/eval/lobby-flavio-captura.mjs && node tools/gen-asset-rev.mjs",
     "eval:ui-v3:servidores": "node tools/eval/ui-v3-servidores.mjs && node tools/eval/ui-v3-servidores.mjs --mutantes",
+    "eval:ui-v3:podio": "node tools/eval/ui-v3-podio.mjs && node tools/eval/ui-v3-podio.mjs --mutantes",
     "eval:resultado-arte": "node tools/eval/resultado-arte-check.mjs",
     "eval:screenquery": "node tools/eval/screen-query-check.mjs",
     "eval:screenquery:browser": "node tools/eval/screen-query-browser.mjs",
