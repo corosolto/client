@@ -932,6 +932,54 @@ export function buildQuebrada(scene, T) {
   comercio(1, -1.5, 2.5, 'LANCHONETE', 0xa2481f, '#a2481f', '#f4ecd6');
   comercio(1, 3.5, 8.5, 'BAR DO CANTO', 0x1f7a4c, '#1f7a4c', '#f6f2e2');
 
+/* ======================================================================================
+   PLACAS, TEXTOS E PROPS DO PACOTE (pacotes/QUEBRADA.md) — rascunho para map_quebrada.js
+   Saci-Pererê, 28/11/2026. Inserir DENTRO de buildQuebrada(), depois do bloco "COMÉRCIO"
+   (logo após as 7 chamadas `comercio(...)`) e ANTES do bloco "ONDE OS DECALQUES VÃO".
+   Usa só helpers que já existem no escopo: addBox, lam, gprop, propBox, placeProp, root, THREE.
+   Regras: nenhuma peça nova tem colisor (collide:false), exceto a lixeira (propBox, 0,4 m).
+   Nada aqui muda barraco, barricada, waypoint ou spawn (CTF2/MAP2B/MAP5 ficam como estão).
+   ====================================================================================== */
+{
+  /* ---- placaLinhas: canvas de N linhas em Barlow Condensed (já embarcada em public/fonts),
+     centralizado, com redesenho quando a fonte termina de carregar. Em node (sem document)
+     devolve material de cor chapada, como o resto do mapa faz com texturas. ---- */
+  const FONT_OK = typeof document !== 'undefined';
+  function placaLinhas(linhas, { bg = '#e1d4b9', fg = '#25322e', W = 512, H = 256, peso = 700, pesoSec = 500,
+    faixa = null, cor2 = null, borda = null } = {}) {
+    const semCanvas = () => lam({ color: new THREE.Color(/^rgba/.test(bg) ? '#e1d4b9' : bg), roughness: 0.88 });
+    if (!FONT_OK) return semCanvas();
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const x = c.getContext && c.getContext('2d');
+    if (!x || typeof x.fillText !== 'function') return semCanvas();   // harness de node: canvas stub sem 2d
+    const desenha = () => {
+      x.clearRect(0, 0, W, H); x.fillStyle = bg; x.fillRect(0, 0, W, H);
+      if (faixa) { x.fillStyle = faixa.cor; x.fillRect(0, 0, W, Math.round(H * faixa.alt)); }   // faixa superior (placa de rua: azul)
+      if (borda) { x.strokeStyle = borda; x.lineWidth = Math.max(3, W / 90); x.strokeRect(x.lineWidth / 2, x.lineWidth / 2, W - x.lineWidth, H - x.lineWidth); }
+      const n = linhas.length, pad = H * 0.08, alt = (H - 2 * pad) / n;
+      x.textAlign = 'center'; x.textBaseline = 'middle';
+      linhas.forEach((ln, i) => {
+        const principal = i === 0, size = Math.min(alt * 0.78, W / Math.max(6, ln.length) * 1.55);
+        x.font = `${principal ? peso : pesoSec} ${Math.round(size)}px "Barlow Condensed", "Barlow Semi Condensed", sans-serif`;
+        x.fillStyle = (faixa && (i / n) < faixa.alt) ? faixa.fg : (cor2 && !principal ? cor2 : fg);
+        x.fillText(ln, W / 2, pad + alt * (i + 0.5), W - 2 * pad);
+      });
+    };
+    desenha();
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    if (document.fonts?.load) document.fonts.load('700 40px "Barlow Condensed"').then(() => { desenha(); t.needsUpdate = true; }).catch(() => {});
+    return new THREE.MeshStandardMaterial({ map: t, roughness: 0.88 });
+  }
+  /* Placa plana sem colisor. `eixo` 'x' = face virada para ±x (fachadas da rua, x = ∓12,5);
+     'z' = face virada para ±z (fachadas da praça/travessa). Espessura 0,04 m, como as outras. */
+  // Mesmo regime da placa do `comercio()`: sem colisor e sem occluder (a bala passa, como nos letreiros).
+  const placa = (mat, w, h, x, y, z, eixo = 'x') =>
+    addBox(eixo === 'x' ? 0.04 : w, h, eixo === 'x' ? w : 0.04, mat, x, y - h / 2, z, { collide: false, cast: false, vao: false });
+  const RUA = (linhas) => placaLinhas(linhas, { bg: '#ffffff', fg: '#111111', faixa: { cor: '#0a4f9c', alt: 0.62, fg: '#ffffff' } }); // padrão CET-SP 2023
+  const GIZ = (linhas) => placaLinhas(linhas, { bg: '#1e1e1e', fg: '#f4f1e8', cor2: '#f2c230', H: 384 });
+  const PROIB = (linhas) => placaLinhas(linhas, { bg: '#ffffff', fg: '#111111', faixa: { cor: '#c8102e', alt: 0.3, fg: '#ffffff' }, borda: '#c8102e' });
+}
+
   /* ===================== BAR DE ESQUINA COM MESA NA CALÇADA =====================
      "um bar bem brasileiro com cadeiras de plástico na calçada". Mesa e cadeira de monobloco
      branco são cover BAIXO: 0,75 m de tampo e 0,85 m de encosto. Vale a pena serem colisores
