@@ -39,6 +39,7 @@ const MUTANTES = {
   'import-mudo': ['kit', (t) => tira(t, 'pedindo = false; aviso(e);', 'pedindo = false;'), 'HD2'],
   'minimo-vivo': ['kit', (t) => tira(t, 'handle.desliga(); handle = null; aplica(null, 0);', 'handle.nivel(1);'), 'HD3'],
   'sem-dispose': ['kit', (t) => tira(t, 'if (it.viva) it.t.dispose();'), 'HD4'],
+  'reenvio-no-mesmo-quadro': ['kit', (t) => tira(t, 'if (it.viva === v && it.t.anisotropy !== an) agenda(() => { if (it.viva === v && itens.has(it)) { it.t.anisotropy = an; it.t.needsUpdate = true; } });', 'if (it.viva === v && it.t.anisotropy !== an) { it.t.anisotropy = an; it.t.needsUpdate = true; }'), 'HD4'],
   'sempre-1024': ['kit', (t) => tira(t, 'nivel >= HD_COMPLETO || !it.url512 ? it.url : it.url512', 'it.url'), 'HD4'],
   'degrau-nao-ajusta': ['main', (t) => tira(t, '  hdCtl?.ajusta();\n  if (game?.world?.sun)', '  if (game?.world?.sun)'), 'HD5'],
   'revela-sem-esperar': ['main', (t) => tira(t, '  await hdPronto();\n'), 'HD5'],
@@ -165,6 +166,18 @@ else {
     'HD4 · 2 → 1: normal e rugosidade viram plano, a cor fica em 512');
   c.degrau(3); await tick();
   cobra(tc.every((t) => t.image === `/img/textures/${t.nome}.webp` && t.anisotropy === 8), 'HD4 · ao subir de volta as 1024 são recarregadas');
+}
+
+// Textura sem versão 512 só muda de anisotropia, e isso reenvia a imagem inteira: uma por quadro, nunca todas na troca.
+if (kit?.registroTexHD) {
+  const fila = [], reg = kit.registroTexHD({ carrega: (u) => Promise.resolve(u), plano: () => 'plano', agenda: (f) => fila.push(f) });
+  const tex = [0, 1, 2].map((i) => ({ i, image: null, anisotropy: 8, envios: 0, set needsUpdate(v) { this.envios++; }, dispose() {} }));
+  for (const t of tex) reg.registra(t, { url: `/img/textures/pbr_${t.i}.webp` });
+  await tick(); while (fila.length) fila.shift()();
+  const antes = tex.map((t) => t.envios); reg.nivel(2);
+  const naTroca = tex.reduce((a, t, i) => a + t.envios - antes[i], 0), naFila = fila.length;
+  while (fila.length) fila.shift()();
+  cobra(naTroca === 0 && naFila === 3 && tex.every((t) => t.anisotropy === 2), `HD4 · textura sem 512: ${naTroca} reenvio(s) no quadro da troca, ${naFila} na fila de um por quadro`);
 }
 
 console.log('\n· o uso em main.js e nos kits');
