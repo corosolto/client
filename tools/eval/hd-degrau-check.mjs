@@ -47,7 +47,9 @@ const MUTANTES = {
   'relogio-anda-na-espera': ['main', (t) => tira(t, '  if (game && !csOpen && hdSegura) game.update(0, true);\n  else if (game && !csOpen) {', '  if (game && !csOpen) {'), 'HD7'],
   'segura-o-online': ['main', (t) => tira(t, 'hdSegura = !!g && !g.online;', 'hdSegura = !!g;'), 'HD7'],
   'relogio-preso': ['main', (t) => tira(t, '  finally { hdSegura = false; }\n', ''), 'HD7'],
-  'teto-mudo': ['main', (t) => tira(t, "=== 'teto') console.warn(", "=== 'teto') void ("), 'HD7'],
+  'teto-mudo': ['main', (t) => tira(t, "console.error('kit-hd-teto', g?._mapId, DEGRAUS[escada.degrau].nome); ", ''), 'HD7'],
+  'falha-sem-url': ['main', (t) => tira(t, "console.error('[kit-hd] falha', game._mapId, kitHD[0], e)", "console.error('[kit-hd] falha', game._mapId, e)"), 'HD5'],
+  'falha-so-no-console': ['main', (t) => tira(t, "console.error('[kit-hd] falha'", "console.warn('[kit-hd] falha'"), 'HD5'],
   'tabela-fantasma': ['main', (t) => tira(t, "    lajes: ['./map_lajes_hd.js', 'aplicaLajesHD', {}],", "    lajes: ['./map_lajes_hd.js', 'aplicaLajesHD', {}],\n    fantasma: ['./map_fantasma_hd.js', 'aplicaFantasmaHD', {}],"), 'HD5'],
   'kit-sem-nivel': ['lajes', (t) => tira(t, 'cobertura: cob, pronto, nivel, desliga() {', 'cobertura: cob, pronto, desliga() {'), 'HD6'],
 };
@@ -179,8 +181,9 @@ console.log('\n· o uso em main.js e nos kits');
   cobra(/hdSoComFlag = kitHD\?\.\[3\] === 'so-com-flag';/.test(srcMain), 'HD5 · a marca so-com-flag da tabela chega à decisão');
   cobra(/if \(game && !csOpen && hdSegura\) game\.update\(0, true\);/.test(srcMain) && /hdSegura = !!g && !g\.online;/.test(srcMain) && /finally \{ hdSegura = false; \}/.test(srcMain),
     'HD7 · offline o relógio da partida não anda enquanto a revelação espera o kit, e é solto no fim da espera; online não é tocado');
-  cobra(/const HD_TETO_MS = 4000;/.test(srcMain) && /=== 'teto'\) console\.warn\('\[kit-hd\] teto', g\?\._mapId, Math\.round\(performance\.now\(\) - t0\), DEGRAUS\[escada\.degrau\]\.nome\)/.test(srcMain),
-    'HD7 · teto de 4 s na espera, e teto vencido é registrado com mapa, tempo e degrau');
+  cobra(/const HD_TETO_MS = 4000;/.test(srcMain) && /console\.warn\('\[kit-hd\] teto', g\?\._mapId, Math\.round\(performance\.now\(\) - t0\), DEGRAUS\[escada\.degrau\]\.nome\)/.test(srcMain) && /console\.error\('kit-hd-teto', g\?\._mapId, DEGRAUS\[escada\.degrau\]\.nome\)/.test(srcMain),
+    'HD7 · teto de 4 s na espera; teto vencido vai ao console (mapa, tempo, degrau) e ao js_error (kit-hd-teto, mapa, degrau)');
+  cobra(/aviso: \(e\) => console\.error\('\[kit-hd\] falha', game\._mapId, kitHD\[0\], e\)/.test(srcMain), 'HD5 · falha de import ou de aplicação do kit vai ao js_error com mapa, URL do import e o erro original');
   const tabela = [...((srcMain.match(/const kitHD = \{([\s\S]*?)\}\[game\._mapId\]/) || [])[1] || '').matchAll(/(\w+): \['\.\/([\w.]+)', '(\w+)'/g)];
   const orfas = tabela.filter(([, , arq, fn]) => !new RegExp(`export function ${fn}\\(`).test(le(`public/js/${arq}`)));
   cobra(tabela.length > 0 && orfas.length === 0, `HD5 · ${tabela.length} mapa(s) na tabela kitHD, todos com módulo neste branch${orfas.length ? ` (faltam: ${orfas.map((o) => o[1]).join(', ')})` : ''}`);
