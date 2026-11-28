@@ -16,7 +16,7 @@ const gRoot = execSync('npm root -g').toString().trim();
 const _pw = await import(pathToFileURL(`${gRoot}/playwright/index.js`).href);
 const chromium = _pw.chromium || _pw.default?.chromium;
 
-const srv = (await fetch(BASE).then((r) => r.ok, () => false)) ? null : await subirServe(8123, { url: BASE });
+const srv = (await fetch(BASE).then((r) => r.ok, () => false)) ? null : await subirServe(Number(new URL(BASE).port) || 8123, { url: BASE });
 
 const kind = (u) =>
   /\.glb(\?|$)/.test(u) ? 'glb' :
