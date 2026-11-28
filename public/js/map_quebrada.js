@@ -1012,6 +1012,13 @@ export function buildQuebrada(scene, T) {
   placa(placaLinhas(['CAIXA DE CERVEJA', 'A PARTIR DE 42,00', 'GELADA · ENTREGA EM 30 MIN', 'DISK CERVEJA 9 9999-9999'], { bg: '#c9a86a', fg: '#1a1410', cor2: '#1a1410' }), 0.6, 0.4, -12.44, 1.8, -21, 'x');
   placa(placaLinhas(['AÇAÍ NO COPO', '300 ml · 500 ml · 700 ml', 'COM BANANA, GRANOLA', 'E LEITE NINHO'], { bg: '#5b2a8a', fg: '#e8d94a', cor2: '#f6f2e2' }), 0.6, 0.8, -12.44, 2.1, -5.2, 'x');
   placa(placaLinhas(['CARNÊ FACILITADO · CREDIÁRIO PRÓPRIO', '10X SEM JUROS · CHAMA NO WHATS'], { bg: '#b8322c', fg: '#ffffff', cor2: '#f2c230', W: 1024, H: 192 }), 3.2, 0.6, -12.40, 3.4, 12.65, 'x');
+
+  /* ---- Q8: FAIXA DO BAILE, dupla face, no varal de lâmpadas da rotunda (z = -31,5) ---- */
+  placa(placaLinhas(['FLUXO DA RUA DO BAILE · QUINTA A DOMINGO', 'PAREDÃO PIXEL SOUND · "TEM QUE BOMBAR O GRAVE!!"'], { bg: '#111111', fg: '#f2c230', cor2: '#f4f1e8', W: 1024, H: 192 }), 4.0, 0.8, 0, 4.7, -31.5, 'z');
+
+  /* ---- Q9: CAMPINHO — placa do campo no muro (z = 28, face do campo) + números do placar ---- */
+  placa(placaLinhas(['CAMPO DO TERRÃO', 'E.C. PIXELÂNDIA · FUNDADO EM 1987'], { bg: '#1f7a4c', fg: '#f4f1e8', cor2: '#f4f1e8', W: 1024, H: 224 }), 2.4, 0.5, 0, 1.85, 28.12, 'z');
+  placa(placaLinhas(['CASA 2 × 1 VISITANTE'], { bg: '#26382f', fg: '#f4f1e8', W: 1024, H: 320 }), 5.0, 1.6, 0, 4.2, 45.7, 'z');   // sobre o quadro do placar (0, 3,4, 45,8)
 }
 
   /* ===================== BAR DE ESQUINA COM MESA NA CALÇADA =====================
