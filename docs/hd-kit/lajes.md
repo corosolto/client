@@ -12,7 +12,8 @@ do kit em que a mudança entrou, como estavam anotadas nos comentários originai
 
 ## interruptores
 
-O kit inteiro só liga com `?hd=1`. Todo interruptor abaixo é lido em `map_lajes_hd.js` e
+O kit segue o degrau da qualidade adaptativa, com `?hd=0` para desligar e `?hd=1` para forçar o completo (ver
+[degrau.md](degrau.md)). Todo interruptor abaixo é lido em `map_lajes_hd.js` e
 tudo volta ao estado do mapa em `desliga()`.
 
 Correções de material (reversíveis uma a uma):
