@@ -963,9 +963,8 @@ export function buildQuebrada(scene, T) {
     if (document.fonts?.load) document.fonts.load('700 40px "Barlow Condensed"').then(() => { desenha(); t.needsUpdate = true; }).catch(() => {});
     return new THREE.MeshStandardMaterial({ map: t, roughness: 0.88 });
   }
-  /* Placa plana sem colisor. `eixo` 'x' = face virada para ±x (fachadas da rua, x = ∓12,5);
-     'z' = face virada para ±z (fachadas da praça/travessa). Espessura 0,04 m, como as outras. */
-  // Mesmo regime da placa do `comercio()`: sem colisor e sem occluder (a bala passa, como nos letreiros).
+  /* Placa plana de 0,04 m, mesmo regime da placa do `comercio()`: sem colisor nem occluder (a bala passa).
+     `eixo` 'x' = face virada para ±x (fachadas da rua, x = ∓12,5); 'z' = face virada para ±z (praça/travessa). */
   const placa = (mat, w, h, x, y, z, eixo = 'x') =>
     addBox(eixo === 'x' ? 0.04 : w, h, eixo === 'x' ? w : 0.04, mat, x, y - h / 2, z, { collide: false, cast: false, vao: false });
   const RUA = (linhas) => placaLinhas(linhas, { bg: '#ffffff', fg: '#111111', faixa: { cor: '#0a4f9c', alt: 0.62, fg: '#ffffff' } }); // padrão CET-SP 2023
@@ -976,7 +975,7 @@ export function buildQuebrada(scene, T) {
      prefixo preto de 20 cm e www.sptrans.com.br na lateral. Ônibus em (BX=-5,6, BZ=-6), 8,76 × 2,28 × 3,1, frente para -z. */
   const LETREIRO = placaLinhas(['3717-10', 'JD. PIXELÂNDIA', 'TERM. CAMPINHO'], { bg: '#111111', fg: '#ff9a1f', cor2: '#ff9a1f', W: 512, H: 128 });
   placa(LETREIRO, 1.6, 0.28, -5.6, 2.72, -6 - 4.38 - 0.02, 'z');                  // frontal, acima do para-brisa
-  placa(placaLinhas(['3717-10 JD. PIXELÂNDIA – TERM. CAMPINHO'], { bg: '#111111', fg: '#ff9a1f', W: 1024, H: 96 }), 2.4, 0.26, -5.6 - 1.15, 2.6, -6, 'x');   // lateral (calçada)
+  placa(placaLinhas(['3717-10 JD. PIXELÂNDIA – TERM. CAMPINHO'], { bg: '#111111', fg: '#ff9a1f', W: 1024, H: 96 }), 2.4, 0.26, -5.6 - 1.15, 2.6, -6, 'x');
   placa(placaLinhas(['4 1234'], { bg: '#f2f0ec', fg: '#111111', W: 256, H: 96 }), 0.6, 0.2, -5.6 - 1.15, 1.6, -6 + 2.4, 'x');           // prefixo lateral
   placa(placaLinhas(['www.sptrans.com.br'], { bg: '#f2f0ec', fg: '#c4161c', W: 512, H: 64 }), 1.4, 0.14, -5.6 - 1.15, 1.25, -6 - 0.8, 'x');
 
