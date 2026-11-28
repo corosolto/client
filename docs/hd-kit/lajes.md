@@ -433,3 +433,24 @@ fachada de entorno 41 (x = -14,85), entre o toldo (2,60 m) e a cinta do andar (2
 O letreiro CONSERTA-SE FOGÃO tenta z = -11,7/-11,4/-11,2 na mesma parede x = -5,2: com 2,1 m de
 largura (antes 2,5 m) fica com margem entre os postes da cobertura em z = -13,1 e -8,9, que não
 participam desses raios.
+
+## colocacao-fatiada
+
+A colocação das pichações rodava inteira num só task, no `onload` do último decalque: atlas de 2048² mais milhares de
+`Raycaster.intersectObjects`, 1354 ms de script e um quadro de 1399,9 ms cerca de 12 s depois do `live` (medição da frente
+MAP-01 em 28/11/2026, Chrome com GPU, seed 7474, CTF 4×4). Agora ela é um gerador que cede a cada 5 ms (`BLOCO_MS`) e retoma
+em `requestIdleCallback` com teto de 100 ms de espera, na mesma ordem e com o mesmo sorteio: atlas, posições, UVs e `hdW`
+saem com os mesmos hashes de antes (73 decalques, 122 escorridos). `info.colocacao` guarda tempo de parede, tempo de
+trabalho, número de blocos e o pior bloco, em ms.
+
+O atlas fica num bloco só (~21 ms, o pior bloco que sobra): pintado em pedaços entre quadros, o canvas acelerado rasteriza
+diferente (bordas ±14/255, ~200 px).
+
+A malha `hd-pichacao` só entra na cena depois de `renderer.compileAsync`: sem isso o primeiro quadro com ela travava
+118–173 ms no perfil baixo. A compilação é disparada em `scene.onBeforeRender`, na primeira passada real da cena, porque
+com pós-processamento o `RenderPass` desenha num alvo com saída Linear e sem tonemap; compilar com alvo nulo gerava a
+variante sRGB, que não é a usada. Passadas de reflexo (alvo cubo) e de cobertura (`overrideMaterial`) não contam. O teto de
+1 s existe para contexto perdido ou cena parada não segurarem a malha. Em `desliga()`, material e atlas só são soltos
+depois que a compilação em curso assenta, porque a sondagem do `compileAsync` lê o programa do material.
+
+Diff e recibos da frente MAP-01: `corosolto-roadmap/reports/2026-11-28-producao-harness/evidence/MAP-01/perf-gate/`.

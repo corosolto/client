@@ -749,7 +749,7 @@ export function aplicaLajesHD(scene, renderer, opts = {}) {
   }
   // Placa pintada do mercadinho (decalque) segue o mesmo interruptor do toldo: opts.loja === false ou ?hdloja=0.
   const comLoja = opts.loja !== false && hdq.get('hdloja') !== '0';
-  const evita = [], pixo = opts.pichacao === false || opts.texturas === false ? null : pichacoes(scene, mundo, U, evita, janelas.janelas, { loja: comLoja });
+  const evita = [], pixo = opts.pichacao === false || opts.texturas === false ? null : pichacoes(scene, mundo, U, evita, janelas.janelas, { loja: comLoja, renderer });
   // Cenografia sem colisão (hd_cenografia_lajes.js): opts.cenografia === false ou ?hdcen=0 desliga tudo; por item,
   // opts.cenografia.<item> === false ou ?hdcen=<lista>. Tabela completa: docs/hd-kit/lajes.md#interruptores.
   const q = hdq, qCen = q.get('hdcen'), soEstes = qCen && qCen !== '0' && qCen !== '1' ? qCen.split(',') : null;
