@@ -1566,11 +1566,21 @@ class InvasaoJavaporcos {
     return {x:refugio.x+deslocamento,z:refugio.z,yaw:team === 'E' ? -Math.PI / 2 : Math.PI / 2};
   }
 
+  /* Partida de ondas: em que onda o time caiu, ou que sobreviveu a todas. Vazio no INFINITO e nos limites. */
+  fraseDoFim(winner) {
+    const total = this.state.maxWaves || 0;
+    if (!total || !winner) return '';
+    if (winner === 'J') return `CAÍRAM NA ONDA ${Math.max(1, Math.min(total, this.state.wave))}/${total}`;
+    return this.state.wave >= total ? `SOBREVIVEU ${total}/${total}` : '';
+  }
+
   roundResult(winner) {
+    const ondas = this.fraseDoFim(winner), tripla = this.regras.times === 3;
+    const detail = `${this.state.kills} javaporcos abatidos · ${Math.round((this.state.dominio || 0) * 100)}% ocupado pela horda`;
     return {
       duration: winner === 'J' ? 6 : 10,
-      title: winner === 'draw' ? 'DISPUTA EMPATADA' : winner === 'J' ? 'JAVAPORCOS VENCERAM' : `${this.game._teamName(winner)} VENCEU`,
-      detail: `${this.state.kills} javaporcos abatidos · ${Math.round((this.state.dominio || 0) * 100)}% ocupado pela horda`,
+      title: ondas && !tripla ? ondas : winner === 'draw' ? 'DISPUTA EMPATADA' : winner === 'J' ? 'JAVAPORCOS VENCERAM' : `${this.game._teamName(winner)} VENCEU`,
+      detail: ondas && tripla ? `${ondas} · ${detail}` : detail,
     };
   }
   renderScoreboard() {

@@ -849,6 +849,19 @@ regra('o HUD conta ONDA x/8 desde a primeira e anuncia a última; INFINITO segue
   assert.match(hud(infinito), /^ONDA 8 · PRÓXIMA ONDA EM/);
 });
 
+regra('o resultado diz SOBREVIVEU 8/8 na vitória e CAÍRAM NA ONDA N/8 no wipe; INFINITO mantém o título antigo', () => {
+  const modo = jogoFalso({ jogadorEm: [60, 60] }).modo;
+  modo.state.wave = WAVE_COUNTS.length;
+  assert.equal(modo.roundResult('E').title, 'SOBREVIVEU 8/8');
+  modo.state.wave = 5;
+  assert.equal(modo.roundResult('J').title, 'CAÍRAM NA ONDA 5/8');
+  assert.match(modo.roundResult('J').detail, /javaporcos abatidos/);
+  const infinito = jogoFalso({ jogadorEm: [60, 60], settings: { javaporcos: { fim: 'infinito' } } }).modo;
+  infinito.state.wave = 9;
+  assert.equal(infinito.roundResult('J').title, 'JAVAPORCOS VENCERAM');
+  assert.equal(infinito.fraseDoFim('J'), '');
+});
+
 regra('snapshot v8 replica o estado completo da horda', () => {
   const horda = criarHorda({ seed: 91, mutante });
   iniciarOnda(horda); passoHorda(horda, 1);

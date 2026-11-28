@@ -3404,9 +3404,10 @@ export class Game {
     this.el.matchEnd.classList.toggle('lose', !mine && !draw);
     this.el.matchEnd.classList.toggle('draw', draw);
     this.el.matchTitle.textContent = draw ? tr('EMPATE') : mine ? tr('VITÓRIA') : tr('DERROTA');
-    this.el.matchSub.textContent = draw ? 'As equipes terminaram empatadas.' : mine
+    const fimDoObjetivo = this.objective?.fraseDoFim?.(winner);
+    this.el.matchSub.textContent = (fimDoObjetivo ? `${fimDoObjetivo} · ` : '') + (draw ? 'As equipes terminaram empatadas.' : mine
       ? frase('venceu', this._teamName(winner))
-      : frase('perdeu', this._teamName(winner));
+      : frase('perdeu', this._teamName(winner)));
     this.el.matchStats.innerHTML = escort
       ? frase('statsFim', this.roundsWon.E, this.roundsWon.B, this.player.kills, this.player.name, this.player.deaths)
       : timesTerritorio
