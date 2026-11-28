@@ -21,10 +21,21 @@ Peso novo em disco: 0 B. O resto da cenografia (`hd_cenografia_corrego.js`) é c
 Gerados por texto (sem imagem de referência) em 27/11/2026 na conta Pro do dono, projeto "CORO SOLTO — Mapas HD", 100 créditos
 cada. PNG 1024 px do Mint convertidos para WebP com `sharp`: cor (RGB) + rugosidade (alfa) num arquivo, normal em outro.
 Originais (cor, normal, rugosidade, altura, metalness) e manifestos em `scratchpad/lane/r26/mint-materiais/` (local).
-Licença: Termos de Serviço do Mint (https://docs.mint.gg/terms-of-service, vigentes desde 24/04/2026, lidos em 27/11/2026), seção 4:
-o usuário mantém os direitos sobre o seu conteúdo e o Mint cede a ele os direitos que tiver sobre a saída gerada por IA. Os termos não
-restringem redistribuir nem publicar; também não garantem que a saída seja única ou livre de direitos de terceiros. O titular é o dono
-da conta: publicar sob a licença do repositório é decisão dele, tomada no merge.
+
+### Licença
+
+Termos de Serviço do Mint (https://docs.mint.gg/terms-of-service): em vigor desde 24/04/2026, última atualização 07/05/2026,
+lidos em 27/11/2026. Seção 4, texto literal:
+
+> As between you and Mint, you keep the rights you have in your User Content. To the extent Mint has rights in AI-generated output
+> created for you through the Services, Mint assigns those rights to you, subject to your compliance with these Terms, payment
+> obligations, third-party rights, and applicable law.
+
+- Conta que gerou: a conta Pro do dono do repositório no Mint, projeto "CORO SOLTO — Mapas HD".
+- Licença resultante: os direitos que o Mint tiver sobre a saída são cedidos ao titular da conta, que publica os três conjuntos
+  neste repositório (decisão dele em 28/11/2026).
+- Limites da cláusula: a cessão depende do cumprimento dos termos e do pagamento, e não garante que a saída seja única nem livre
+  de direitos de terceiros.
 
 | Arquivo | Material no Mint | ID do asset | Uso previsto | Peso |
 |---|---|---|---|---|
