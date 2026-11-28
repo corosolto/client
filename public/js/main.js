@@ -2397,7 +2397,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
     velho_oeste: ['./map_sertao_hd.js', 'aplicaSertaoHD', {}],
     lajes: ['./map_lajes_hd.js', 'aplicaLajesHD', {}],
   }[game._mapId];
-  hdSoComFlag = kitHD?.[3] === 'so-com-flag';   // mapa novo entra na tabela só com ?hd=1 até o dono liberar
+  hdSoComFlag = kitHD?.[3] === 'so-com-flag';
   // Kit HD por mapa: o nível segue o degrau (hd_kit.js); ?hd=0 desliga, ?hd=1 força. Entra com a cena pronta, atrás
   // da tela de carregamento, e a revelação espera hdPronto(). Ver docs/hd-kit/degrau.md.
   hdCtl = controleHD({
@@ -4667,8 +4667,12 @@ const dprBase = MOBILE_AUTO ? 1 : renderer.getPixelRatio();
 // Máquina fraca nasce sem HD e só o recebe quando a escada mede folga (hdContido).
 let hdCtl = null, hdContido = WEAK_HW, hdSoComFlag = false;
 const HD_Q = new URLSearchParams(location.search).get('hd');
-const HD_TETO_MS = 8000;
-const hdPronto = () => (hdCtl ? hdCtl.pronto(HD_TETO_MS) : Promise.resolve());
+const HD_TETO_MS = 4000;
+async function hdPronto() {
+  if (!hdCtl) return;
+  const g = game, t0 = performance.now();
+  if (await hdCtl.pronto(HD_TETO_MS) === 'teto') console.warn('[kit-hd] teto', g?._mapId, Math.round(performance.now() - t0), DEGRAUS[escada.degrau].nome);
+}
 function nivelHDAgora() { return nivelHD({ hdQ: HD_Q, compat: COMPAT_MODE, contido: hdContido, soComFlag: hdSoComFlag, degrau: escada.degrau }); }
 function aplicaDegrau(i) {
   const d = DEGRAUS[i];

@@ -11,6 +11,7 @@
      HD5  main.js usa o controle: aplicaDegrau ajusta o kit, a carga é solta depois de `new Game` e antes de
           `game.start()`, a revelação (`hideLoading`) espera `hdPronto()`, e a tabela só aponta para módulo
           que existe neste branch
+     HD7  teto de 4 s na espera da revelação, registrado quando vence
      HD6  todo kit da tabela devolve nivel() e solta as texturas em desliga(); toda textura hd_* tem a 512
 
    USO
@@ -41,7 +42,8 @@ const MUTANTES = {
   'degrau-nao-ajusta': ['main', (t) => tira(t, '  hdCtl?.ajusta();\n  if (game?.world?.sun)', '  if (game?.world?.sun)'), 'HD5'],
   'revela-sem-esperar': ['main', (t) => tira(t, '  await hdPronto();\n'), 'HD5'],
   'solta-antes-da-cena': ['main', (t) => tira(tira(t, '  hdCtl.solta();\n'), '  window.__game = game;\n', '  hdCtl?.solta();\n  window.__game = game;\n'), 'HD5'],
-  'pronto-sem-teto': ['kit', (t) => tira(t, 'Promise.race([carga, new Promise((ok) => relogio(ok, tetoMs))])', 'carga'), 'HD2'],
+  'pronto-sem-teto': ['kit', (t) => tira(t, "Promise.race([carga.then(() => 'pronto'), new Promise((ok) => relogio(() => ok('teto'), tetoMs))])", "carga.then(() => 'pronto')"), 'HD2'],
+  'teto-mudo': ['main', (t) => tira(t, "=== 'teto') console.warn(", "=== 'teto') void ("), 'HD7'],
   'tabela-fantasma': ['main', (t) => tira(t, "    lajes: ['./map_lajes_hd.js', 'aplicaLajesHD', {}],", "    lajes: ['./map_lajes_hd.js', 'aplicaLajesHD', {}],\n    fantasma: ['./map_fantasma_hd.js', 'aplicaFantasmaHD', {}],"), 'HD5'],
   'kit-sem-nivel': ['lajes', (t) => tira(t, 'cobertura: cob, pronto, nivel, desliga() {', 'cobertura: cob, pronto, desliga() {'), 'HD6'],
 };
@@ -127,11 +129,11 @@ else {
     const semKit = bancada({ nivel0: 0 }); semKit.ctl.solta(); let r0 = false; semKit.ctl.pronto(5000).then(() => { r0 = true; }); await tick();
     // kit cujo pronto nunca resolve: só o teto solta a revelação
     let disparaTeto = null, r1 = false; const preso = kit.controleHD({ kit: ['x', 'f', {}], nivel: () => 3, importa: () => Promise.resolve({ f: () => ({ nivel() {}, desliga() {}, pronto: new Promise(() => {}) }) }), aplica: (fn) => fn() });
-    preso.solta(); preso.pronto(5000, (ok) => { disparaTeto = ok; }).then(() => { r1 = true; }); await tick(); await tick();
+    let comoSaiu = null; preso.solta(); preso.pronto(5000, (ok) => { disparaTeto = ok; }).then((v) => { r1 = true; comoSaiu = v; }); await tick(); await tick();
     const antesDoTeto = r1; disparaTeto?.(); await tick();
     let r2 = false; const lento = kit.controleHD({ kit: ['x', 'f', {}], nivel: () => 3, importa: () => Promise.resolve({ f: () => ({ nivel() {}, desliga() {}, pronto: tick().then(tick) }) }), aplica: (fn) => fn() });
     lento.solta(); const p2 = lento.pronto(5000, () => {}).then(() => { r2 = true; }); await tick(); const cedo = r2; await p2;
-    cobra(r0 && !antesDoTeto && r1 && !cedo && r2, `HD2 · pronto(): sem kit resolve na hora (${r0}), espera o kit assentar (${!cedo && r2}) e o teto solta um kit preso (${!antesDoTeto && r1})`);
+    cobra(r0 && !antesDoTeto && r1 && comoSaiu === 'teto' && !cedo && r2, `HD2 · pronto(): sem kit resolve na hora (${r0}), espera o kit assentar (${!cedo && r2}) e o teto solta um kit preso (${!antesDoTeto && r1})`);
   }
   const f = bancada({ falha: true });
   f.ctl.solta(); await tick(); await tick();
@@ -167,10 +169,12 @@ console.log('\n· o uso em main.js e nos kits');
   const iGame = srcMain.indexOf('  window.__game = game;\n'), iSolta = srcMain.indexOf('hdCtl.solta();'), iStart = srcMain.indexOf('  game.start();\n', iGame);
   cobra(/nivel: nivelHDAgora/.test(srcMain) && iGame > 0 && iSolta > iGame && iStart > iSolta && (srcMain.match(/\.solta\(\)/g) || []).length === 1 && !/import\(kitHD\[0\]\)\.then/.test(srcMain),
     'HD5 · a carga do kit é solta num único lugar, depois de a cena existir e antes de game.start()');
-  cobra(/game\.start\(\);[\s\S]{0,400}?await hdPronto\(\);[\s\S]{0,500}?if \(lancamentoPerdeu\(meuLancamento\)\) return;\s*hideLoading\(\);/.test(srcMain) && /const hdPronto = \(\) => \(hdCtl \? hdCtl\.pronto\(HD_TETO_MS\)/.test(srcMain),
+  cobra(/game\.start\(\);[\s\S]{0,400}?await hdPronto\(\);[\s\S]{0,500}?if \(lancamentoPerdeu\(meuLancamento\)\) return;\s*hideLoading\(\);/.test(srcMain) && /await hdCtl\.pronto\(HD_TETO_MS\)/.test(srcMain),
     'HD5 · a revelação da partida espera hdPronto(), com teto, e a guarda de lançamento perdido vem depois');
   cobra(/nivelHD\(\{ hdQ: HD_Q, compat: COMPAT_MODE, contido: hdContido, soComFlag: hdSoComFlag, degrau: escada\.degrau \}\)/.test(srcMain), 'HD5 · o nível lê ?hd, COMPAT_MODE, máquina contida, a marca so-com-flag e o degrau da escada');
   cobra(/hdSoComFlag = kitHD\?\.\[3\] === 'so-com-flag';/.test(srcMain), 'HD5 · a marca so-com-flag da tabela chega à decisão');
+  cobra(/const HD_TETO_MS = 4000;/.test(srcMain) && /=== 'teto'\) console\.warn\('\[kit-hd\] teto', g\?\._mapId, Math\.round\(performance\.now\(\) - t0\), DEGRAUS\[escada\.degrau\]\.nome\)/.test(srcMain),
+    'HD7 · teto de 4 s na espera, e teto vencido é registrado com mapa, tempo e degrau');
   const tabela = [...((srcMain.match(/const kitHD = \{([\s\S]*?)\}\[game\._mapId\]/) || [])[1] || '').matchAll(/(\w+): \['\.\/([\w.]+)', '(\w+)'/g)];
   const orfas = tabela.filter(([, , arq, fn]) => !new RegExp(`export function ${fn}\\(`).test(le(`public/js/${arq}`)));
   cobra(tabela.length > 0 && orfas.length === 0, `HD5 · ${tabela.length} mapa(s) na tabela kitHD, todos com módulo neste branch${orfas.length ? ` (faltam: ${orfas.map((o) => o[1]).join(', ')})` : ''}`);
