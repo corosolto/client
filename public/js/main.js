@@ -2404,7 +2404,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   hdCtl = controleHD({
     kit: kitHD, importa: () => import(kitHD[0]), nivel: nivelHDAgora, vivo: () => window.__game === game,
     aplica: (fn, n) => (window.__kitHD = fn ? fn(game.scene, game.renderer, { ...kitHD[2], nivel: n }) : null),
-    aviso: (e) => console.warn('[kit-hd]', game._mapId, e),
+    aviso: (e) => console.error('[kit-hd] falha', game._mapId, kitHD[0], e),
   });
   hdCtl.solta();
   /* Resto das armas em ocioso no desktop usa malha real em cada drop. Mobile conserva
@@ -4676,7 +4676,7 @@ async function hdPronto() {
   if (!hdCtl) return;
   const g = game, t0 = performance.now();
   hdSegura = !!g && !g.online;
-  try { if (await hdCtl.pronto(HD_TETO_MS) === 'teto') console.warn('[kit-hd] teto', g?._mapId, Math.round(performance.now() - t0), DEGRAUS[escada.degrau].nome); }
+  try { if (await hdCtl.pronto(HD_TETO_MS) === 'teto') { console.warn('[kit-hd] teto', g?._mapId, Math.round(performance.now() - t0), DEGRAUS[escada.degrau].nome); console.error('kit-hd-teto', g?._mapId, DEGRAUS[escada.degrau].nome); } }
   finally { hdSegura = false; }
 }
 function nivelHDAgora() { return nivelHD({ hdQ: HD_Q, compat: COMPAT_MODE, contido: hdContido, soComFlag: hdSoComFlag, degrau: escada.degrau }); }

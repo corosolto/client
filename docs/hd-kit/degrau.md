@@ -35,7 +35,8 @@ degrau `cheio`, o primeiro quadro que o jogador vê já é HD, e nada disso pode
   montada. Teto `HD_TETO_MS`; vencido o teto, a partida abre como estiver.
 - O launch-watchdog (60 s, etapa `partida`) conclui no primeiro `update()` da partida, que acontece antes dessa
   espera: a espera do kit não conta para ele.
-- Falha de import vira `console.warn('[kit-hd]', mapa, erro)` e não prende a revelação.
+- Falha de import ou de aplicação vira `console.error('[kit-hd] falha', mapa, URL do import, erro)`, que a página
+  encaminha ao `js_error`, e não prende a revelação (#1490).
 
 ## troca no meio da partida
 
@@ -71,4 +72,5 @@ cerca de 1 s da contagem: o tempo de jogo na revelação era 1,1 a 1,6 s com kit
   `game.update(0, true)` (`hdSegura`), que desenha sem andar o relógio. A contagem começa na revelação.
 - No multiplayer o relógio é do servidor e nada muda.
 - O launch-watchdog não é afetado: os dois quadros anteriores à espera já andaram o relógio (`g.time > 0`).
-- Teto vencido vira `console.warn('[kit-hd] teto', mapa, ms, degrau)`.
+- Teto vencido vira `console.warn('[kit-hd] teto', mapa, ms, degrau)` e `console.error('kit-hd-teto', mapa, degrau)`:
+  o segundo vai ao `js_error`, sem o tempo, para a mensagem ser a mesma em toda ocorrência.
