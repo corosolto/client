@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* MIRA-01: partida real, AWP, alvo parado a 46 m. O controle awp-scope-check mede só
+/* MIRA-01/02: partida real, sniper, alvo parado. O controle awp-scope-check mede só
    aberturaCone; os vereditos de dano abaixo vêm de _tryShoot → _fireHitscan → _damage. */
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
@@ -8,6 +8,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { WEAPONS } from '../../public/js/data/weapons.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const option = (name, fallback = '') => process.argv.find(a => a.startsWith(`--${name}=`))?.slice(name.length + 3) || fallback;
@@ -16,8 +17,19 @@ const BASE_EXTERNA = option('base', process.env.BASE || '');
 const BASE = BASE_EXTERNA || `http://127.0.0.1:${PORTA}`;
 const MUTANTE = option('mutante');
 if (MUTANTE && MUTANTE !== 'sem-dano') throw new Error(`mutante desconhecido: ${MUTANTE}`);
+const ARMA = option('arma', 'awp');
+if (!['awp', 'mosin'].includes(ARMA)) throw new Error(`arma não suportada: ${ARMA}`);
+const DISTANCIA = Number(option('distancia', '46'));
+if (!Number.isFinite(DISTANCIA) || DISTANCIA < 5 || DISTANCIA > 100) throw new Error(`distância inválida: ${option('distancia')}`);
+const ERRO_VISIVEL_M = Math.min(4, DISTANCIA / 6);
+const TAREFA = ARMA === 'awp' ? 'MIRA-01' : 'MIRA-02';
+const PERSONAGEM = ARMA === 'awp' ? 'mariabonita' : 'bandeirante';
+const ARTIFACT_STEM = ARMA === 'awp' ? 'mira-01-awp' : `mira-02-mosin-${DISTANCIA}m`;
+const CONTROL_ID = TAREFA.replace('-', '');
+const PAREDE_ID = `${CONTROL_ID}_PAREDE`;
+const COBERTURA_ID = `${CONTROL_ID}_COBERTURA`;
 const OUT_ARG = option('out');
-const OUT = path.resolve(ROOT, OUT_ARG || `artifacts/mira-01-awp${MUTANTE ? `-mutante-${MUTANTE}` : ''}`);
+const OUT = path.resolve(ROOT, OUT_ARG || `artifacts/${ARTIFACT_STEM}${MUTANTE ? `-mutante-${MUTANTE}` : ''}`);
 const SEED = 20261128;
 const VIEWPORT = { width: 1440, height: 960 };
 const GIT_HEAD = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim();
@@ -26,15 +38,15 @@ const DECISION_MODULES = ['public/js/game.js', 'public/js/hitboxes.js', 'public/
 mkdirSync(OUT, { recursive: true });
 
 const receipt = {
-  id: 'MIRA-01', status: 'running', seed: SEED, base: BASE, mutante: MUTANTE || null,
+  id: TAREFA, status: 'running', seed: SEED, base: BASE, mutante: MUTANTE || null,
   gitHead: GIT_HEAD,
   controleUnitario: { comando: 'node tools/eval/awp-scope-check.mjs', provaDano: false },
   cenario: {
-    mapa: 'praca_poderes', arma: 'awp', personagem: 'mariabonita', camera: 'first',
-    jogador: null, alvo: null, pontoMira: null, distanciaPlano: 46,
-    alvoParado: true, esperado: {
+    mapa: 'praca_poderes', arma: ARMA, personagem: PERSONAGEM, camera: 'first',
+    jogador: null, alvo: null, pontoMira: null, distanciaPlano: DISTANCIA,
+    alvoParado: true, erroVisivelMetros: ERRO_VISIVEL_M, esperado: {
       'entrada|estavel|rescopo': 'raio atinge o corpo, _damage executa e HP cai para zero',
-      'erro-visivel': 'alvo exposto e no quadro, tiro a 4 m dele não causa dano',
+      'erro-visivel': `alvo exposto e no quadro, tiro a ${ERRO_VISIVEL_M} m dele não causa dano`,
       'parede|cobertura': 'primeiro impacto é a geometria de controle e HP não muda',
     },
   },
@@ -77,7 +89,7 @@ try {
   page = await context.newPage();
   video = page.video();
   page.on('pageerror', error => receipt.errors.push(error.message));
-  await page.addInitScript(seed => {
+  await page.addInitScript(({ seed, tarefa }) => {
     let estado = seed >>> 0;
     const reiniciar = () => { estado = seed >>> 0; };
     Math.random = () => {
@@ -87,11 +99,11 @@ try {
       return estado / 4294967296;
     };
     window.__MIRA01_RESEED__ = reiniciar;
-    localStorage.setItem('awpbr_nick', 'MIRA-01');
+    localStorage.setItem('awpbr_nick', tarefa);
     localStorage.setItem('awpbr_settings', JSON.stringify({ quality: 'low', vol: 0, speech: false }));
-  }, SEED);
+  }, { seed: SEED, tarefa: TAREFA });
 
-  const query = 'debug=1&economia=0&auto=E,mariabonita&map=praca_poderes&vmweapon=awp&perfilauto=0&armaslazy=0&blood=0';
+  const query = `debug=1&economia=0&auto=E,${PERSONAGEM}&map=praca_poderes&vmweapon=${ARMA}&perfilauto=0&armaslazy=0&blood=0`;
   receipt.url = `${BASE}/?${query}`;
   await page.goto(receipt.url, { waitUntil: 'domcontentloaded', timeout: 180_000 });
   await page.waitForFunction(() => window.__game?.state === 'live', null, { timeout: 300_000 });
@@ -132,7 +144,7 @@ try {
   assert.deepEqual(divergentes, [],
     `módulos servidos divergem do checkout; resultado não atribuível ao HEAD: ${divergentes.join(', ')}`);
 
-  const fixture = await page.evaluate(async ({ mutante, seed }) => {
+  const fixture = await page.evaluate(async ({ mutante, seed, arma, distancia, mag, reserva }) => {
     const THREE = await import('three');
     const g = window.__game;
     const target = g.bots.find(b => b.team !== g.player.team);
@@ -150,7 +162,7 @@ try {
     p.alive = true; p.hp = 100; p.protUntil = 0; p.vel.set(0, 0, 0);
     p.crouchF = 0; p.grounded = true; p.nextShotAt = 0; p.drawUntil = 0;
     p.reloadUntil = 0; p.nade = null; p.nadeBusyUntil = 0;
-    if (p.weapon !== 'awp') g._switchWeapon('awp');
+    if (p.weapon !== arma) g._switchWeapon(arma);
     g._scope(false, true);
 
     const state = window.__MIRA01__ = {
@@ -180,7 +192,7 @@ try {
     procura: for (const z of [46, 0, -46, 23, -23]) for (const x of [-36, -18, 0, 18, 36]) {
       for (const [dx, dz] of direcoes) {
         const from = new THREE.Vector3(x, g.world.groundHeightAt(x, z), z);
-        const tx = x + dx * 46, tz = z + dz * 46;
+        const tx = x + dx * distancia, tz = z + dz * distancia;
         if (Math.abs(tx) > 50 || Math.abs(tz) > 58) continue;
         const to = new THREE.Vector3(tx, g.world.groundHeightAt(tx, tz), tz);
         busca.tentativas++;
@@ -190,14 +202,14 @@ try {
         target.hp = 100; target.armor = 0; target.helmet = false; target.yaw = 0;
         const aim = to.clone().add(new THREE.Vector3(0, 1, 0));
         const eye = from.clone().add(new THREE.Vector3(0, 1.62, 0));
-        const hit = g._consultarTiro(p, eye, aim.clone().sub(eye).normalize(), 'awp');
+        const hit = g._consultarTiro(p, eye, aim.clone().sub(eye).normalize(), arma);
         if (hit?.ent !== target || hit.head || hit.atravessou) { busca.bloqueios++; continue; }
         state.playerPos = from; state.targetPos = to; state.targetPoint = aim;
         busca.selecao = { jogador: vetor(from), alvo: vetor(to), pontoMira: vetor(aim), direcao: [dx, 0, dz] };
         break procura;
       }
     }
-    if (!state.playerPos) throw new Error(`nenhuma linha de 46 m livre: ${JSON.stringify(busca)}`);
+    if (!state.playerPos) throw new Error(`nenhuma linha de ${distancia} m livre: ${JSON.stringify(busca)}`);
     const estadoTela = () => {
       g.camera.updateMatrixWorld(true);
       const ret = g.el.crosshair.getBoundingClientRect();
@@ -205,7 +217,7 @@ try {
       const alvoNdc = state.targetPoint.clone().project(g.camera);
       return {
         tick: g.time, performanceMs: performance.now(), arma: p.weapon,
-        municao: p.ammo.awp?.mag ?? null,
+        municao: p.ammo[arma]?.mag ?? null,
         camera: {
           posicao: vetor(g.camera.position), quaternion: g.camera.quaternion.toArray(),
           direcao: vetor(g.camera.getWorldDirection(new THREE.Vector3())),
@@ -254,13 +266,13 @@ try {
       p.alive = true; p.hp = 100; p.protUntil = 0; p.vel.set(0, 0, 0);
       p.crouchF = 0; p.grounded = true; p.drawUntil = 0; p.reloadUntil = 0;
       p.nade = null; p.nadeBusyUntil = 0;
-      p.ammo.awp = { mag: 5, res: 25 };
+      p.ammo[arma] = { mag, res: reserva };
       g._scope(false, true);
       mirar(offset);
       g.scene.updateMatrixWorld(true);
       const from = g._aimOrigin(new THREE.Vector3());
       const dir = state.targetPoint.clone().sub(from).normalize();
-      state.preparedExposure = resumoHit(state.originalConsultar.call(g, p, from, dir, 'awp'));
+      state.preparedExposure = resumoHit(state.originalConsultar.call(g, p, from, dir, arma));
       return state.preparedExposure;
     };
     const evento = (type, button) => g.renderer.domElement.dispatchEvent(new MouseEvent(type, {
@@ -340,7 +352,10 @@ try {
       jogador: vetor(state.playerPos), alvo: vetor(state.targetPos), pontoMira: vetor(state.targetPoint),
       busca, exposure,
     };
-  }, { mutante: MUTANTE, seed: SEED });
+  }, {
+    mutante: MUTANTE, seed: SEED, arma: ARMA, distancia: DISTANCIA,
+    mag: WEAPONS[ARMA].mag, reserva: WEAPONS[ARMA].reserve,
+  });
   receipt.fixture = fixture;
   Object.assign(receipt.cenario, {
     jogador: fixture.jogador, alvo: fixture.alvo, pontoMira: fixture.pontoMira,
@@ -389,21 +404,21 @@ try {
   await atirar('rescopo', true);
 
   await proximoTiro();
-  await preparar(4);
+  await preparar(ERRO_VISIVEL_M);
   await lunetaEstavel();
   await screenshot('04-erro-visivel-antes');
   await atirar('erro-visivel');
 
   await proximoTiro();
-  await page.evaluate(() => window.__MIRA01__.adicionarParede(3.2, 'MIRA01_PAREDE'));
-  await preparar(0, 'MIRA01_PAREDE');
+  await page.evaluate(nome => window.__MIRA01__.adicionarParede(3.2, nome), PAREDE_ID);
+  await preparar(0, PAREDE_ID);
   await lunetaEstavel();
   await screenshot('05-parede-antes');
   await atirar('parede');
 
   await proximoTiro();
-  await page.evaluate(() => window.__MIRA01__.adicionarParede(1.5, 'MIRA01_COBERTURA'));
-  await preparar(0, 'MIRA01_COBERTURA');
+  await page.evaluate(nome => window.__MIRA01__.adicionarParede(1.5, nome), COBERTURA_ID);
+  await preparar(0, COBERTURA_ID);
   await lunetaEstavel();
   await screenshot('06-cobertura-antes');
   await atirar('cobertura');
@@ -423,7 +438,7 @@ try {
   for (const id of ['entrada', 'estavel', 'rescopo']) {
     const row = porId[id];
     assert(row.pre && row.raio && row.post, `${id}: disparo não passou pelo caminho instrumentado`);
-    assert.equal(row.pre.arma, 'awp', `${id}: arma errada`);
+    assert.equal(row.pre.arma, ARMA, `${id}: arma errada`);
     assert.equal(row.pre.luneta.scoped, true, `${id}: luneta não engatou no gatilho`);
     assert.equal(row.pre.municao - row.post.municao, 1, `${id}: gatilho não consumiu munição`);
     assert.equal(row.raio.hit?.alvo, true, `${id}: raio não atingiu o alvo exposto`);
@@ -431,11 +446,13 @@ try {
     assert.equal(row.dano.length, 1, `${id}: _damage não executou exatamente uma vez`);
     assert.equal(row.dano[0].alvo, true, `${id}: dano caiu em outra entidade`);
     assert(row.dano[0].dano > 0 && row.dano[0].hpDepois < row.dano[0].hpAntes, `${id}: dano sem queda de HP`);
-    assert.equal(row.post.alvo.hp, 0, `${id}: AWP no corpo do alvo sem armadura deveria abater`);
+    assert.equal(row.dano[0].dano, WEAPONS[ARMA].dmg, `${id}: dano diverge da tabela da arma`);
+    assert.equal(row.dano[0].arma, WEAPONS[ARMA].short, `${id}: feedback de dano identifica outra arma`);
+    assert.equal(row.post.alvo.hp, 0, `${id}: ${WEAPONS[ARMA].short} no corpo do alvo sem armadura deveria abater`);
   }
   assert(porId.entrada.pre.luneta.aimF < 0.05, 'entrada precisa medir o frame de transição, não a luneta estável');
   assert(porId.estavel.pre.luneta.aimF >= 0.999 && porId.estavel.pre.luneta.mascara >= 0.999, 'estavel não assentou');
-  assert.equal(porId.estavel.post.luneta.scoped, false, 'tiro de AWP deveria descopar antes do re-scope');
+  assert.equal(porId.estavel.post.luneta.scoped, false, `tiro de ${WEAPONS[ARMA].short} deveria descopar antes do re-scope`);
   assert(porId.rescopo.pre.luneta.aimF < 0.05, 'rescopo não mediu a reentrada imediata');
 
   for (const id of ['erro-visivel', 'parede', 'cobertura']) {
@@ -447,8 +464,8 @@ try {
   assert.equal(porId['erro-visivel'].pre.alvo.noQuadro, true, 'erro-visivel: alvo saiu do quadro');
   assert.equal(porId['erro-visivel'].raio.hit?.alvo || false, false, 'erro-visivel: o raio deslocado ainda atingiu');
   for (const id of ['parede', 'cobertura']) {
-    assert.equal(porId[id].exposure?.primeiroObstaculo?.nome, `MIRA01_${id.toUpperCase()}`, `${id}: fixture não cobre o centro do alvo`);
-    assert.equal(porId[id].raio.hit?.primeiroObstaculo?.nome, `MIRA01_${id.toUpperCase()}`, `${id}: tiro ignorou a geometria`);
+    assert.equal(porId[id].exposure?.primeiroObstaculo?.nome, `${CONTROL_ID}_${id.toUpperCase()}`, `${id}: fixture não cobre o centro do alvo`);
+    assert.equal(porId[id].raio.hit?.primeiroObstaculo?.nome, `${CONTROL_ID}_${id.toUpperCase()}`, `${id}: tiro ignorou a geometria`);
   }
 } catch (error) {
   failure = error;
@@ -458,9 +475,9 @@ try {
   if (page) receipt.shots = await page.evaluate(() => window.__MIRA01__?.rows || []).catch(() => receipt.shots);
   if (context) await context.close().catch(() => {});
   if (video) {
-    const destino = path.join(OUT, 'mira-01-awp.webm');
+    const destino = path.join(OUT, `${ARTIFACT_STEM}.webm`);
     await video.saveAs(destino).catch(error => receipt.errors.push(`vídeo: ${error.message}`));
-    receipt.video = 'mira-01-awp.webm';
+    receipt.video = `${ARTIFACT_STEM}.webm`;
   }
   if (browser) await browser.close().catch(() => {});
   servidor?.kill();
@@ -470,10 +487,10 @@ receipt.status = failure ? (MUTANTE ? 'mutante-detectado' : 'failed') : (MUTANTE
 writeFileSync(path.join(OUT, 'receipt.json'), JSON.stringify(receipt, null, 2) + '\n');
 if (MUTANTE) {
   if (!failure) throw new Error(`mutante ${MUTANTE} passou: a régua não morde`);
-  console.log(`MIRA-01 mutante ${MUTANTE} detectado; recibo em ${path.join(OUT, 'receipt.json')}`);
+  console.log(`${TAREFA} mutante ${MUTANTE} detectado; recibo em ${path.join(OUT, 'receipt.json')}`);
 } else if (failure) {
-  console.error(`MIRA-01 FALHOU; recibo em ${path.join(OUT, 'receipt.json')}\n${failure.message}`);
+  console.error(`${TAREFA} FALHOU; recibo em ${path.join(OUT, 'receipt.json')}\n${failure.message}`);
   process.exitCode = 1;
 } else {
-  console.log(`MIRA-01 VERDE: 6 disparos reais; recibo e clipe em ${OUT}`);
+  console.log(`${TAREFA} VERDE: 6 disparos reais; recibo e clipe em ${OUT}`);
 }
