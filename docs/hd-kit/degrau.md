@@ -19,14 +19,23 @@ quadro (`public/js/qualidade-adaptativa.js`), e não um palpite sobre o aparelho
   escada subir. Não há teste de aparelho no gancho.
 - Máquina fraca (`detectaHwFraco`) nasce no degrau `cheio`, mas contida: sem HD até a escada medir folga pelo tempo de
   `SOBE_APOS_S` (`EscadaAdaptativa.comFolga`). Com `?adaptativa=0` a escada não mede, e a máquina fraca fica sem HD.
+- Mapa marcado `so-com-flag` na tabela `kitHD` de `main.js` fica fora do padrão: só `?hd=1` liga. Nenhum mapa usa a
+  marca hoje; ela existe para kit novo que o dono ainda não liberou.
 - A decisão é a função pura `nivelHD` de `public/js/hd_kit.js`.
 
 ## quando carrega
 
-O módulo do kit não é importado no boot nem no launch. O gancho de `main.js` espera `game.state === 'live'` e um
-momento ocioso (`requestIdleCallback` com teto de 5 s), no mesmo padrão do `armaslazy`. O `import()` disputava com o
-boot, e os tempos esgotados do boot-watchdog e do launch-watchdog aparecem no `js_error` de produção. Falha de import
-vira `console.warn('[kit-hd]', mapa, erro)`.
+O spec de 28/11/2026 pedia a carga depois do `live`. Medido, isso abria a partida no mapa base e trocava para o kit
+com ela rodando; o dono recusou no mesmo dia ("não dá pra aceitar um gráfico ruim"). A regra que vale: no desktop, no
+degrau `cheio`, o primeiro quadro que o jogador vê já é HD, e nada disso pode travar o boot nem disparar watchdog.
+
+- O gancho de `main.js` solta a carga (`hdCtl.solta()`) logo depois de `new Game`, com a cena do mapa pronta e a tela
+  de carregamento ainda opaca. O `import()` não disputa mais com o preload: os modelos já chegaram.
+- A revelação (`hideLoading()`) espera `hdPronto()`: texturas do nível no lugar, programas compilados, cenografia
+  montada. Teto `HD_TETO_MS`; vencido o teto, a partida abre como estiver.
+- O launch-watchdog (60 s, etapa `partida`) conclui no primeiro `update()` da partida, que acontece antes dessa
+  espera: a espera do kit não conta para ele.
+- Falha de import vira `console.warn('[kit-hd]', mapa, erro)` e não prende a revelação.
 
 ## troca no meio da partida
 
@@ -39,6 +48,8 @@ vira `console.warn('[kit-hd]', mapa, erro)`.
   material recompilaria o programa no meio da partida.
 - Ao subir, as 1024 são baixadas de novo (cache HTTP) e reenviadas.
 - No nível 0 o kit roda `desliga()` e o registro é esvaziado. Se a escada subir depois, o kit é aplicado de novo.
+- A aplicação do kit no meio da partida não pode prender o quadro na compilação de shader: ver
+  [lajes.md#aquecimento](lajes.md#aquecimento).
 
 ## texturas 512
 

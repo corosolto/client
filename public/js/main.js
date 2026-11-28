@@ -2393,28 +2393,19 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   window.__game = game;
   /* RÉGUA:launch-race nascimento fim */
   if (ADAPTATIVA && escada.degrau) aplicaDegrau(escada.degrau);   // Game.applySettings não pode desfazer o perfil móvel
-  // Kit HD por mapa: o nível segue o degrau (hd_kit.js); ?hd=0 desliga, ?hd=1 força. A carga espera live + ocioso,
-  // fora do boot e do launch. Ver docs/hd-kit/degrau.md.
   const kitHD = {
     velho_oeste: ['./map_sertao_hd.js', 'aplicaSertaoHD', {}],
     lajes: ['./map_lajes_hd.js', 'aplicaLajesHD', {}],
   }[game._mapId];
+  hdSoComFlag = kitHD?.[3] === 'so-com-flag';   // mapa novo entra na tabela só com ?hd=1 até o dono liberar
+  // Kit HD por mapa: o nível segue o degrau (hd_kit.js); ?hd=0 desliga, ?hd=1 força. Entra com a cena pronta, atrás
+  // da tela de carregamento, e a revelação espera hdPronto(). Ver docs/hd-kit/degrau.md.
   hdCtl = controleHD({
     kit: kitHD, importa: () => import(kitHD[0]), nivel: nivelHDAgora, vivo: () => window.__game === game,
     aplica: (fn, n) => (window.__kitHD = fn ? fn(game.scene, game.renderer, { ...kitHD[2], nivel: n }) : null),
     aviso: (e) => console.warn('[kit-hd]', game._mapId, e),
   });
-  if (kitHD) {
-    const meuJogo = game, meuHD = hdCtl;
-    let voltas = 0;
-    const esperaHD = setInterval(() => {
-      if (window.__game !== meuJogo || ++voltas > 240) { clearInterval(esperaHD); return; }
-      if (meuJogo.state !== 'live') return;
-      clearInterval(esperaHD);
-      const ocioso = window.requestIdleCallback ? (f) => window.requestIdleCallback(f, { timeout: 5000 }) : (f) => setTimeout(f, 1200);
-      ocioso(() => meuHD.solta());
-    }, 250);
-  }
+  hdCtl.solta();
   /* Resto das armas em ocioso no desktop usa malha real em cada drop. Mobile conserva
      o fallback jogável porque o preload de catálogo durante a partida causava travadas. */
   if (!navOnly && !MOBILE_AUTO && params.get('armaslazy') !== '0') {
@@ -2466,6 +2457,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   game.start();
   // esconde o loading só depois do 1º frame REAL da partida renderizado
   await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  await hdPronto();
   /* Nestes dois quadros cabe uma saída, uma queda ou uma remontagem: quem perdeu a corrida não
      toca em `game` (era nulo em #608/#609) nem na tela do lançamento que assumiu. */
   if (lancamentoPerdeu(meuLancamento)) return;
@@ -4673,9 +4665,11 @@ const escada = new EscadaAdaptativa({
 });
 const dprBase = MOBILE_AUTO ? 1 : renderer.getPixelRatio();
 // Máquina fraca nasce sem HD e só o recebe quando a escada mede folga (hdContido).
-let hdCtl = null, hdContido = WEAK_HW;
+let hdCtl = null, hdContido = WEAK_HW, hdSoComFlag = false;
 const HD_Q = new URLSearchParams(location.search).get('hd');
-function nivelHDAgora() { return nivelHD({ hdQ: HD_Q, compat: COMPAT_MODE, contido: hdContido, degrau: escada.degrau }); }
+const HD_TETO_MS = 8000;
+const hdPronto = () => (hdCtl ? hdCtl.pronto(HD_TETO_MS) : Promise.resolve());
+function nivelHDAgora() { return nivelHD({ hdQ: HD_Q, compat: COMPAT_MODE, contido: hdContido, soComFlag: hdSoComFlag, degrau: escada.degrau }); }
 function aplicaDegrau(i) {
   const d = DEGRAUS[i];
   renderer.setPixelRatio(dprBase * d.dpr);   // o composer acompanha (bloom.js, cp._dpr)
