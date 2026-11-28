@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const CAUDA_STDERR = 2000;
+const ANUNCIO = 'eval server ->';
 
 export const PRAZO_BOOT_MS = (() => {
   const bruto = process.env.EVAL_BOOT_TIMEOUT_MS;
@@ -30,7 +31,8 @@ export const PRAZO_BOOT_MS = (() => {
 const segundos = (ms) => (ms / 1000).toFixed(1);
 
 /* Sobe `node <script> <porta>` (padrão tools/eval/serve.mjs) e resolve quando `url` responde ok, ou quando
-   `aceita(resposta)` diz que sim. Devolve { base, filho, ms, kill, saiu, stderr() }; o filho morre junto com a régua. */
+   `aceita(resposta)` diz que sim. A resposta só vale depois que o filho imprime `eval server ->` (ele ligou a
+   porta): sem isso, um intruso que entra entre a sonda e o spawn passaria por servidor pronto. Devolve { base, filho, ms, kill, saiu, stderr() }; o filho morre junto com a régua. */
 export async function subirServe(porta, { url, aceita, env, cwd = RAIZ, script = 'tools/eval/serve.mjs' } = {}) {
   const base = `http://127.0.0.1:${porta}`;
   const alvo = url || `${base}/`;
@@ -43,9 +45,17 @@ export async function subirServe(porta, { url, aceita, env, cwd = RAIZ, script =
   if (ocupada) throw new Error(`servidor de eval não subiu na porta ${porta}: porta ocupada (${ocupada}), serve.mjs nem foi iniciado`);
   const fim = t0 + PRAZO_BOOT_MS;
   const filho = spawn(process.execPath, [script, String(porta)], {
-    cwd, env: env || process.env, stdio: ['ignore', 'ignore', 'pipe'],
+    cwd, env: env || process.env, stdio: ['ignore', 'pipe', 'pipe'],
   });
   let stderr = '';
+  let anuncio = '';
+  let ligou = false;
+  filho.stdout.setEncoding('utf8');
+  filho.stdout.on('data', (parte) => {
+    if (ligou) return;
+    ligou = (anuncio + parte).includes(ANUNCIO);
+    anuncio = (anuncio + parte).slice(-ANUNCIO.length);
+  });
   filho.stderr.setEncoding('utf8');
   filho.stderr.on('data', (parte) => { stderr = (stderr + parte).slice(-CAUDA_STDERR); });
   const kill = () => { if (filho.exitCode === null && filho.signalCode === null) filho.kill(); };
@@ -79,7 +89,7 @@ export async function subirServe(porta, { url, aceita, env, cwd = RAIZ, script =
       } catch { /* subindo */ }
       return false;
     })();
-    if (await Promise.race([tentativa, morreu.then(() => false)])) {
+    if (await Promise.race([tentativa, morreu.then(() => false)]) && ligou) {
       return { base, filho, ms: Date.now() - t0, kill, saiu: morreu, stderr: () => stderr };
     }
     if (saida) throw falhaDoFilho();
