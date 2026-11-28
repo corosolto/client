@@ -238,7 +238,7 @@ function chaoHD(m, poca, campo) {
 // Campo de distância às fachadas (hdFachadas), 8 px/m sobre 48 × 80 m: R = distância (0–4 m), GB = normal da fachada mais perto.
 // Só o corpo das casas entra (filtro abaixo); mesma rotação de colRot/mundoDe. Ver docs/hd-kit/corrego.md#campo-de-fachadas.
 function campoFachadas(cols) {
-  const PX = 8, W = 48 * PX, H = 80 * PX, d = new Uint8Array(W * H * 4);
+  const PX = 8, W = 48 * PX, H = 80 * PX, M = 4, d = new Uint8Array(W * H * 4);
   for (let i = 0; i < W * H; i++) { d[i * 4] = 255; d[i * 4 + 1] = 128; d[i * 4 + 2] = 128; d[i * 4 + 3] = 255; }
   let n = 0;
   for (const c of cols || []) {
@@ -246,8 +246,8 @@ function campoFachadas(cols) {
     const cx = c.cx ?? (c.minX + c.maxX) / 2, cz = c.cz ?? (c.minZ + c.maxZ) / 2, hx = c.hx ?? (c.maxX - c.minX) / 2, hz = c.hz ?? (c.maxZ - c.minZ) / 2, cs = c.cos ?? 1, sn = c.sin ?? 0;
     if (Math.max(hx, hz) < .6 || Math.min(hx, hz) < .07 || Math.abs(cx) < 6 || Math.abs(cx) > 23.5 || Math.abs(cz) > 39.5) continue;
     n++;
-    const i0 = Math.max(0, Math.floor((c.minX + 20) * PX)), i1 = Math.min(W - 1, Math.ceil((c.maxX + 28) * PX));
-    const j0 = Math.max(0, Math.floor((c.minZ + 36) * PX)), j1 = Math.min(H - 1, Math.ceil((c.maxZ + 44) * PX));
+    const i0 = Math.max(0, Math.floor((c.minX + 24 - M) * PX)), i1 = Math.min(W - 1, Math.ceil((c.maxX + 24 + M) * PX));
+    const j0 = Math.max(0, Math.floor((c.minZ + 40 - M) * PX)), j1 = Math.min(H - 1, Math.ceil((c.maxZ + 40 + M) * PX));
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
       const wx = (i + .5) / PX - 24 - cx, wz = (j + .5) / PX - 40 - cz, lx = wx * cs - wz * sn, lz = wx * sn + wz * cs;
       const qx = Math.max(Math.abs(lx) - hx, 0), qz = Math.max(Math.abs(lz) - hz, 0), dist = Math.hypot(qx, qz);
