@@ -1027,6 +1027,17 @@ export function buildQuebrada(scene, T) {
   placa(PROIB(['PROIBIDO JOGAR LIXO E ENTULHO', 'SUJEITO À MULTA E APREENSÃO', 'CRIME AMBIENTAL · LEI MUNICIPAL Nº 13.478/02', 'DENÚNCIAS: 156']), 0.6, 0.45, -21.06, 1.85, 4.0, 'x');
   placa(placaLinhas(['FIADO SÓ AMANHÃ']), 0.4, 0.3, 12.44, 2.2, 7.4, 'x');
   placa(placaLinhas(['RESPEITE O SOSSEGO · SOM ALTO É MULTA', 'PSIU · LEI 16.402/16 · DENÚNCIAS 156'], { bg: '#ffffff', fg: '#111111', cor2: '#0a4f9c', W: 768, H: 192 }), 0.4, 0.3, 12.44, 2.6, 7.4, 'x');
+
+  /* ---- Q12: NÚMEROS DE CASA (um por lote, ao lado da porta dos barracos da fachada da rua).
+     Os lotes dos quarteirões são fatiados em módulos de ~5,6 m: um número a cada módulo. ---- */
+  {
+    const NUM_W = [51, 63, 77, 91, 105], NUM_E = [40, 58, 72, 88, 102];
+    for (let i = 0; i < 5; i++) {
+      const z = -17 + i * 9.5;   // passo de ~9,5 m cobre a rua de -20 a 24 sem cair nas vagas de comércio? conferir no mapview e ajustar
+      placa(placaLinhas([String(NUM_W[i])], { W: 128, H: 96 }), 0.24, 0.19, -12.44, 2.0, z, 'x');
+      placa(placaLinhas([String(NUM_E[i])], { W: 128, H: 96 }), 0.24, 0.19, 12.44, 2.0, z + 4, 'x');
+    }
+  }
 }
 
   /* ===================== BAR DE ESQUINA COM MESA NA CALÇADA =====================
