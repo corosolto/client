@@ -140,8 +140,9 @@ def validate_attestation(attestation, pr, expected_repository, pr_number,
     head_oid = _oid(attestation.get("head_oid"), "head_oid")
     staging_oid = _oid(attestation.get("staging_oid"), "staging_oid")
     main_oid = _oid(attestation.get("main_oid"), "main_oid")
-    if base_oid != pr.get("baseRefOid") or head_oid != pr.get("headRefOid"):
-        raise ValueError("attestation does not match the current PR head/base OIDs")
+    # pr["baseRefOid"] does not follow the base branch; the live base is remote_base_oid.
+    if head_oid != pr.get("headRefOid"):
+        raise ValueError("attestation does not match the current PR head OID")
     if base_oid != _oid(remote_base_oid, "remote base OID"):
         raise ValueError("attestation base is stale")
     if staging_oid != _oid(remote_staging_oid, "remote staging OID"):
@@ -256,8 +257,8 @@ def emit_attestation(payload, fetch_oids=_fetch_oids, resolve_remote=_remote_oid
     head_oid = _oid(fetched[1], "head_oid")
     staging_oid = _oid(fetched[2], "staging_oid")
     main_oid = _oid(fetched[3], "main_oid")
-    if base_oid != pr.get("baseRefOid") or head_oid != pr.get("headRefOid"):
-        raise ValueError("PR head/base moved while Git evidence was being fetched")
+    if head_oid != pr.get("headRefOid"):
+        raise ValueError("PR head moved while Git evidence was being fetched")
 
     official_batch = (
         base_name == "main" and head_name == "staging" and _repository(pr) == expected_repository
@@ -424,6 +425,61 @@ def selftest():
     else:
         failures += 1
         print("  FALHOU consumer receives complete verified files")
+
+    live = {"staging": "c" * 40, "main": "a" * 40}
+    emit_kwargs = {
+        "resolve_remote": live.__getitem__,
+        "diff_files": lambda base_oid, head_oid: ["docs/a.md"],
+        "diff_digest": lambda base_oid, head_oid: "d" * 64,
+        "ancestry_facts": lambda main_oid, head_oid, staging_oid: {
+            "head_commit_count": 1, "main_is_ancestor": True, "staging_disjoint": False,
+        },
+    }
+
+    def emitted(pr, head, files=None):
+        kwargs = dict(emit_kwargs)
+        if files is not None:
+            kwargs["diff_files"] = lambda base_oid, head_oid: files
+        return emit_attestation(
+            {"pr": pr, "expected_repository": "corosolto/client", "pr_number": 42},
+            fetch_oids=lambda base_name, pr_number: (live[base_name], head, live["staging"], live["main"]),
+            **kwargs,
+        )
+
+    def emit_rejected(name, message, pr, head, files=None):
+        nonlocal failures
+        try:
+            emitted(pr, head, files)
+        except ValueError as error:
+            if message in str(error):
+                print(f"  ok   {name}")
+                return
+            print(f"  FALHOU {name}: {error}")
+        else:
+            print(f"  FALHOU {name}")
+        failures += 1
+
+    frozen_base = dict(pr, baseRefName="staging", baseRefOid="f" * 40, headRefName="feature")
+    try:
+        moved = emitted(frozen_base, "b" * 40)
+        apply_attestation(
+            {"attestation": moved, "pr": frozen_base,
+             "expected_repository": "corosolto/client", "pr_number": 42},
+            **emit_kwargs,
+        )
+        if moved["base_oid"] != live["staging"]:
+            raise ValueError("attested base is not the live base")
+        print("  ok   base moved with unchanged head attests the live base")
+    except ValueError as error:
+        failures += 1
+        print(f"  FALHOU base moved with unchanged head attests the live base: {error}")
+    emit_rejected("moved head is rejected at emit", "PR head moved", frozen_base, "e" * 40)
+
+    batch = dict(pr, baseRefName="main", headRefName="staging", headRefOid="c" * 40)
+    emit_rejected("release batch head that left staging is rejected",
+                  "release batch head moved", dict(batch, headRefOid="e" * 40), "e" * 40)
+    emit_rejected("empty release batch is rejected", "release batch diff is empty",
+                  batch, "c" * 40, files=[])
     return 0 if not failures else 1
 
 
