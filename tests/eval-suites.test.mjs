@@ -503,3 +503,10 @@ test('Node novo com fetch passa', () => {
   assert.equal(problemaDoNode({ versao: '22.11.0', temFetch: true, binario: binarioAntigo }), null);
   assert.equal(problemaDoNode({ versao: '20.0.0', temFetch: true, binario: binarioAntigo }), null);
 });
+
+test('runner e prod-coherence importam a guarda de Node antes de qualquer outro módulo', () => {
+  for (const arquivo of ['tools/eval/runner.mjs', 'tools/eval/prod-coherence.mjs']) {
+    const primeiro = readFileSync(new URL(`../${arquivo}`, import.meta.url), 'utf8').match(/^import .*$/m)?.[0];
+    assert.equal(primeiro, "import './lib/node-minimo.mjs';", arquivo);
+  }
+});
