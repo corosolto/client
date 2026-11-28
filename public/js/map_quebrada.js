@@ -1006,6 +1006,12 @@ export function buildQuebrada(scene, T) {
   placa(RUA(['TRAVESSA DO CAMPINHO', 'Jardim Pixelândia · CEP 00000-000']), 0.64, 0.30, 12.44, 2.75, 23.6, 'x');
   placa(RUA(['VIELA 1', 'Jardim Pixelândia · CEP 00000-000']), 0.64, 0.30, -21.06, 2.55, -20.4, 'z');
   placa(RUA(['VIELA 2', 'Jardim Pixelândia · CEP 00000-000']), 0.64, 0.30, 21.06, 2.55, -20.4, 'z');
+
+  /* ---- Q4–Q7: COMÉRCIO (cardápio, adega, açaí, móveis) nas fachadas x = ∓12,5 ---- */
+  placa(GIZ(['HOJE', 'X-SALADA ........ 15,99', 'X-CHEDAR ........ 14,99', 'X-BACON ......... 19,99', 'HOTDOG PRENSADO .. 9,99', 'HOTDOG ESP. BACON 16,99', 'GUARANÁ · TUBAÍNA .. 4,50', 'ACEITAMOS CARTÃO E PIX']), 0.9, 1.2, 12.44, 2.05, 0.2, 'x');
+  placa(placaLinhas(['CAIXA DE CERVEJA', 'A PARTIR DE 42,00', 'GELADA · ENTREGA EM 30 MIN', 'DISK CERVEJA 9 9999-9999'], { bg: '#c9a86a', fg: '#1a1410', cor2: '#1a1410' }), 0.6, 0.4, -12.44, 1.8, -21, 'x');
+  placa(placaLinhas(['AÇAÍ NO COPO', '300 ml · 500 ml · 700 ml', 'COM BANANA, GRANOLA', 'E LEITE NINHO'], { bg: '#5b2a8a', fg: '#e8d94a', cor2: '#f6f2e2' }), 0.6, 0.8, -12.44, 2.1, -5.2, 'x');
+  placa(placaLinhas(['CARNÊ FACILITADO · CREDIÁRIO PRÓPRIO', '10X SEM JUROS · CHAMA NO WHATS'], { bg: '#b8322c', fg: '#ffffff', cor2: '#f2c230', W: 1024, H: 192 }), 3.2, 0.6, -12.40, 3.4, 12.65, 'x');
 }
 
   /* ===================== BAR DE ESQUINA COM MESA NA CALÇADA =====================
