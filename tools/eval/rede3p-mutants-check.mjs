@@ -5,16 +5,19 @@ import { fileURLToPath } from 'node:url';
 const targets = {
   'sem-crouch': ['R3P1', 'R3P9', 'R3P15'],
   'reload-reinicia': ['R3P2', 'R3P17', 'R3P18'],
-  'reload-nao-cancela': ['R3P3', 'R3P14'],
+  'reload-nao-cancela': ['R3P3', 'R3P14', 'R3P19'],
   'reload-perde-ciclo': ['R3P17'],
   'fase-zero': ['R3P4', 'R3P8', 'R3P9'],
+  'reload-estende': ['R3P19', 'R3P20'],
   'rampa-reinicia': ['R3P5'],
   'stop-ignorado': ['R3P7', 'R3P12', 'R3P14'],
   'import-ressuscita': ['R3P4race'],
   'troca-sem-estado': ['R3P9', 'R3P11'],
   'intencao-ausente': ['R3P13'],
+  'emote-local-vaza': ['R3P13'],
   'estado-antigo': ['R3P14'],
   'pausa-para-emote': ['R3P16'],
+  'pausa-local-vaza': ['R3P16'],
 };
 const script = fileURLToPath(new URL('./rede3p-check.mjs', import.meta.url));
 function run(mutant = '') {
@@ -27,7 +30,7 @@ function run(mutant = '') {
 const nominal = run();
 assert.equal(nominal.result.status, 0, `base nominal deve passar\n${nominal.result.stdout}\n${nominal.result.stderr}`);
 assert.equal(nominal.observed.mutant, '');
-assert.equal(nominal.observed.clauses, 22);
+assert.equal(nominal.observed.clauses, 24);
 assert.deepEqual(nominal.observed.failed, []);
 console.log(nominal.result.stdout.trimEnd());
 for (const [mutant, clauses] of Object.entries(targets)) {

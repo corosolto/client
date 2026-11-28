@@ -10,7 +10,7 @@
 >
 <!-- BEGIN:GERADO:versao_atual — não edite à mão, rode `npm run docs` -->
 
-**O jogo está em `2.1.0-alpha.145`.** Prerelease do semver ordena sozinho
+**O jogo está em `2.1.0-alpha.157`.** Prerelease do semver ordena sozinho
 (`alpha` < `beta` < release), e o fluxo automático cuida do bump.
 
 > Bloco gerado por `node tools/gen-docs.mjs`. Fonte: `grep VERSION public/js/version.js · node -p "require('./package.json').version"`
@@ -26,12 +26,16 @@
 ## Unreleased — 2026-11-04
 
 ### Added
-- Multiplayer: snapshots v9 agora levam agachamento, recarga e emotes dos corpos remotos, inclusive recarga/agachamento de bots. Emotes são autoritativos, com fase para entrada no meio da dança e cancelamento por movimento/tiro/morte. O servidor mantém o formato v8 para conexões antigas; o cliente novo aceita fallback v8. Acréscimo de 3 bytes por entidade. IDs de emote só crescem no fim do catálogo; um cliente com catálogo menor decodifica ID desconhecido como "sem emote" naquela entidade, sem derrubar o snapshot (mutante `emote-desconhecido-derruba-snapshot` em `eval:netcodecbin`). `eval:rede3p` mede codec → controlador/rig real e doze mutantes, incluindo datagramas fora de ordem, ciclos de recarga com perda de pacotes e intenção durante pausa; exige nominal verde, falhas causais exatas e rejeita instrumento de medição defeituoso. O fallback WebTransport → WebSocket renova o ticket de uso único e mantém o nó escolhido. Contrato e ordem de publicação em `docs/visual-consistency/CLIENT-SNAPSHOT-NEGOTIATION.md`.
+- Atirar em 3P durante caminhada, corrida, strafe ou recuo mantém a fase da passada; o tronco reage sem trocar o clipe das pernas. Parar com o disparo ainda em andamento retoma a pose de tiro na fase certa.
+- Passe **Sessão da Treta**: a trilha virou uma grade de 5 colunas × 3 linhas (4/3/2 colunas em telas menores, sem rolagem lateral), com hover animado e estados claros (resgatado, resgatável pulsando, alcançado, travado). Personagens e skins de arma abrem uma prévia 3D girável (arrastar e auto-rotação) dentro da tela do passe, pelo mesmo pipeline do jogo, com o retrato como reserva. **RESGATAR TUDO** resgata os níveis em sequência (um pedido por nível, respeitando o limite do servidor) e mostra o resumo. Subida de nível — inclusive o presente de boas-vindas do nível 10 — abre uma celebração; missão concluída mostra "+XP · missão"; a tela de resultado mostra "+N XP do passe", consultando de novo ~8 s depois para o MP ingerido com atraso; a aba PASSE do lobby ganha um selo com os níveis para resgatar (`public/js/tp/passe.js`, `tp/passe-festa.js`, `tp/passe-modelo.js`, `public/js/passe.js`; réguas `eval:passe` PS11–PS14 e `eval:passe:browser` PB12–PB18).
+- Personagens 3P ganham locomoção 8-way, recarga/saque e reações com clipes de trem superior, arremesso, faca e cerimônia de rodada, servidos por um único `models/anims/extras.glb` lazy (21 clipes meshy-28, fallback procedural e LOD preservados). A recarga autorada termina uma vez, sem reiniciar o clipe no último quadro. Primeiro saque e primeira granada pedidos antes do pack carregar tocam quando ele chega (a granada em fase com o arremesso); pistolas e pack ausente preservam o saque procedural. O golpe local de faca chega ao corpo 3P, headshots remotos usam `hit_head`, e o fim autoritativo online inicia e encerra a cerimônia na rodada seguinte. Bots do single-player andando de lado tocam o strafe do lado certo (a lateral saía espelhada: à direita tocava `strafe_left`). O contrato `eval:estados3p` cobre 26 cláusulas (os call sites e o strafe do bot medidos no `Game` real) e 21 mutantes, 9 deles em `game.js`; `eval:remotos3p` cobre sete mutantes de eventos e transições online. A medição compartilhado×retarget em cinco rigs e as decisões de máscara estão em `docs/ANIM-3P.md`.
+- Multiplayer: snapshots v9 levam agachamento, recarga e os oito emotes procedurais dos corpos remotos, inclusive estados de bots. A nova v10 preserva os bytes v9 e publica os oito emotes de captura como IDs 9–16, com fase autoritativa para entrada no meio da dança e cancelamento por movimento, tiro ou morte. O input normal e o heartbeat usam o catálogo da versão negociada: v10 replica o clipe capturado; fallback v9 filtra só os IDs novos; v8 omite os estados sem perder a partida. O backend deve ser publicado primeiro com o mesmo `CLIENT_REF`, mantendo v10/v9/v8 por conexão. `eval:netcodecbin` cobre codec, negociação, input, heartbeat e mutantes que restauram o filtro v9 ou contaminam uma versão congelada; `eval:rede3p` mede codec → controlador/rig real. O fallback WebTransport → WebSocket renova o ticket de uso único e mantém o nó escolhido. Contrato e ordem de publicação em `docs/visual-consistency/CLIENT-SNAPSHOT-NEGOTIATION.md`.
 - O anúncio do passe agora comunica a temática **Creepypasta** em vez de barras de TV: banner original gerado no Mint com Capitão Caveira, Teletreco Sinal Fraco, Boneca da Cristaleira e Clóvis Fora do Ar, logotipo em letras de horror e cópia/alt bilíngues (`public/img/passe/sessao-da-treta-s1.webp`, `public/js/passe-anuncio.js`).
 - Installed PWA now opens and starts single-player without a connection. A root service worker keeps the game shell, the default Praça dos Três Poderes match and the same-origin resources loaded by the current installation; successful later visits refresh the cache and add maps/assets the player uses. Multiplayer, account, ranking and other server-backed features remain online-only.
 - Pacotes do Studio em produção pelo R2: em produção e preview o resolvedor busca os pacotes fixados em `https://assets.corosolto.com.br/packs/<kind>/<id>/<versão>/` (`public/js/data/pack-origin.js`; host local segue em `/packs/` com `STUDIO_PACK_ROOT`, `?packorigin=cdn|local` força), com a mesma verificação de SHA-256; a CSP lista a origem no `connect-src`. `npm run publish:packs` (`scripts/publish-studio-packs.mjs`) sobe só pacote fixado e íntegro, com `Content-Type` pela extensão, `Cache-Control` imutável, `If-None-Match: *`, pula o que já está igual, recusa sobrescrever conteúdo diferente, tem `--dry-run` e confere cada objeto pela origem pública (SHA-256, bytes, MIME, cache, CORS). Réguas: `eval:studiochar` R19 (4 mutantes novos: origem errada, origem ignorada, sempre CDN, CSP sem origem) e `eval:packpublish` (13 mutantes), as duas no pr-fast.
 - Passe grátis "Sessão da Treta" (temporada 1, facção Fora do Ar): aba PASSE no lobby (só aparece com `GET /api/passe` respondendo), tela com os 15 níveis e as 5 recompensas de cada um, barra de XP, missões diárias e semanais, convites, bônus de XP ativo e RESGATAR; anúncio uma vez por versão do passe (visitante vai para o convite de login, que ganhou `abrirLoginPrompt`). Personagem com `passe:{season, level}` em `characters.js` aparece com cadeado e "Nível N" e só é escolhido quando `unlocked.characters` do servidor o lista; a partida offline e o pedido de personagem no multiplayer passam pela mesma trava. O client só manda `{action:'claim', level}` e, com consentimento de medição (`window.__csPrivacy`), o funil do painel `{action:'analytics', event:'modal_view'|'open'}`. `/api/passe` entra no proxy em rollout (404 do backend vira 503). Réguas: `eval:passe` (pr-fast + `check:fast`, 20 mutantes; os caminhos de main.js rodam num vm) e `tools/eval/passe-browser.mjs` (lobby real com o mock `tools/eval/passe-mock.mjs`; `PASSE_MOCK=conta|visitante` no `serve.mjs` para dev local).
 - `/app`: a light landing for visitors who open the game inside an app's browser (TikTok, Instagram, Facebook, LinkedIn, X). On 08/11 the TikTok paid campaign sent 517 visits in one hour; 72% loaded the 8 MB game inside the WebView and 85% left in under a minute without entering. Both edges (`middleware.js` on Vercel, `src/middleware.ts` on Workers) now answer the home with a 302 to `/app` when `server-traffic.mjs` classifies the user agent as `app/*` (`desvioParaApp`): only the home, query kept intact, `?jogo=1` and `?sala=` pass through, the redirected request is not counted (the landing is). The page weighs about 1.4 MB (6 s vertical gameplay clip + poster from `launch-media/2026-10-18-tricolor-morumbi`), is static and `noindex`, puts both calls above the fold and rewrites every link to the home with the visitor's `utm_*` plus `jogo=1`; ABRIR NO NAVEGADOR tries `intent://` on Android and `x-safari-https://` on iOS, with the in-app menu tip after 1.8 s if nothing opened. Origem shows it as landing `/app` under the app agents; Campanhas keeps attribution by source. `server-traffic-check` gains the redirect matrix (home, query, `jogo=1`, `sala`, deep route, open Chrome, preview bot, HEAD, foreign host) and the Vercel middleware 302 case; mutants "sem UA" and "loop jogo=1" die.
+- Emotes de captura na roda de dança (anel de fora, Shift+1–8): Ginga, Meia-lua de frente, Bênção, Uprock, Freeze, Continência, Marra e Comemoração, convertidos do Mixamo para meshy-28 e servidos por um único `models/anims/emotes-mocap.glb` lazy (304.768 bytes, 8 clipes). Cada clipe é retargetado em runtime para o repouso de cada corpo (delta de mundo na coluna e nas pernas, braço absoluto), com o chão vindo do contato da malha e o quadril preso na cápsula de 0,38 m. Nos 74 corpos e 25 skins, o roster foi de 0/99 para 94/99 no critério estrito, e os 5 restantes são resíduos travados; nenhum byte de asset novo. Guardam a arma, respeitam os cancelamentos e o LOD, e caem na dança procedural de reserva quando o pack não chega. Os ids 9–16 ficam no catálogo local; o wire v9 permanece congelado nos 8 IDs já publicados para não derrubar clientes antigos. O campo `desbloqueio` marca Ginga e Comemoração como base e os outros como passe. `eval:emotes-mocap` tem 16 cláusulas e 9 mutantes, incluindo a falha silenciosa do pack ausente; `eval:emotes-roster` cobre o roster inteiro com 5 mutantes; `eval:emotepartida` ganhou o EP7 e o mutante `captura-sem-shift`. Decisões e medidas: `docs/EMOTES-BR.md`.
 - itch.io listing package: `tools/portal/itch/index.html` is a one-file HTML upload that embeds `https://www.corosolto.com.br/?lang=en&utm_source=itch&utm_medium=portal` in a full-viewport iframe (`allow="pointer-lock; fullscreen; autoplay; gamepad"`). itch serves uploads from `html-classic.itch.zone` inside `*.itch.io`, and `frame-ancestors` checks every ancestor, so `https://*.itch.zone` joins the CSP in `vercel.json` (only `*.itch.io` was listed; the wrapper rendered a black frame). `eval:portalembed` (pr-fast + `check:fast`) ties each `tools/portal/*` wrapper to the CSP list, the site origin, the UTM and the pointer-lock permission, with 4 mutants. Publishing on itch stays with the owner (`tools/portal/README.md`).
 - `/en` is the English home the crawler can read: the real home (`/`) is the game and its published HTML is PT-only (the EN layer only exists after boot). `/en` carries title, description, FAQ (`HOME_FAQ_EN`), the links to every EN twin plus `/docs/en/`, a `WebPage` node pointing at the home's `VideoGame`, and the PLAY CTA at `/?lang=en`. Paired with `/` in `src/lib/i18n-pairs.ts`, so hreflang `en` + `og:locale:alternate` now appear on the home (index.astro, own `<head>`), `/en` is in the sitemap with home weight, in the AEO index and in `llms.txt`. Pinned by `eval:game-pages` (home → `/en`, `/en` → home, `inLanguage`, EN links, FAQ visible == JSON-LD; 4 new mutants), `eval:seo` and `canonical-host-check` now also read `/en`.
 - Lobby (Treta Pop): the bottom-left Resenha button is replaced by an **Operação Flávio** card in the same corner and height (owner request, 07/11). The card opens Flávio's story — parody with in-game character names only, PT/EN — over a real GPU capture of the boarding cinematic (`npm run gen:lobby-flavio-arte` → `public/img/mode-announcements/flavio-embarque{,-card}.webp`, URL with content hash via `assetUrl`; `img/mode-announcements` joins `gen-asset-rev`). JOGAR starts VS BOTS on `operacao_flavio`; FECHAR/Escape close and return focus to the card. The dialog reuses the mode-announcement `<dialog>` (`abrirHistoria`). The chat drawer keeps the Y shortcut (focus now returns to whoever opened it, and Y is ignored while a dialog is open); conversations stay under AMIGOS/Comunidade. At ≥1440 px wide and 800–1010 px tall the left column now stops above the corner: the news cover shrinks (chip hidden below 90 px) and the panel hides under 930 px — before, the Resenha button covered "VER NOVIDADES" at 1536×960. Rulers: `lobby-flavio-check.mjs` (node, `eval:mode-announcements` → `check:fast`/CI; mutants `card-resenha`, `modal-sem-imagem`, `esc-sem-foco`, `jogar-mapa-errado`, `en-faltando`) and `lobby-flavio-browser.mjs` (Chrome, 6 screens, `eval:ui-v3:lobby-flavio`, chained from `eval:ui-v3:social`); `ui-v3-social` SO2/SO3/SO7/SO11 follow the cutover (mutants `botao-volta`, `vazio-sem-acao`) and mark the opening announcements as seen.
@@ -45,9 +49,18 @@
 - Escort recovery includes physical path replanning, stable formation slots and online-authoritative respawn waves.
 
 ### Changed
-- O smoke de Cloudflare agora usa uma fixture HTTPS/WSS para o cenário de queda e reconexão do nó; a fixture HTTP era bloqueada como mixed content nos previews HTTPS e deixava o último teste vermelho antes de exercitar a reconexão.
+- Release/pre-push reliability after the Cloudflare cutover: the boot budget pins guest identity, character, side and order-independent random choices, while decorative posters and menu fauna wait 250 ms after essential props so their variable completion no longer enters the fixed READY+50 ms window or steals boot bandwidth; the 3P animation LOD proof measures the same bot near then far instead of double-wrapping one controller when only one bot is alive; the production viewmodel gate reads `borda.json` through the shared Worker matcher plus `build:cf`, without the removed Vercel router dependency; and UI regression gives its simultaneous base/head Cloudflare runtimes distinct inspector ports instead of racing on `9229`. A successful Workers promotion no longer becomes a failed deploy solely because `CF_API_TOKEN` cannot list or purge the zone: the workflow emits the Cloudflare reason as a warning while `prod-watch` keeps the independent production probe. The Flávio lobby browser worker still checks all six viewports but runs their isolated contexts concurrently and bounds Chromium shutdown to five seconds, so a fully green contract run cannot be reclassified as a timeout.
+- The viewmodel network fixture now invokes every announced mutant with a literal `--mutante=<name>` while preserving exact exit-1 enforcement; the mutant-consistency gate can prove all five cases instead of treating the former dynamic shell loop as missing coverage.
+- The mythical-roster integration fixture now removes every `export function` declaration from the extracted `game.js` slice before evaluating it; adding the exported escort-roster helper no longer makes the existing gate fail with a parser error before it reaches its roster invariants.
+- Merge do bot passa a ser o auto-merge nativo do GitHub: o `csbrasil-bot-automerge` só acorda por `workflow_dispatch` do `csbrasil-bot-pr-classify` (sem o fan-in de `workflow_run` de 5 workflows, sem cron de 30 min, sem `pull_request_target`; 6.016 runs em 30 dias e 0 merges), publica o commit status `politica-merge` (vermelho com estraga-codigo pendente ou `needs-hotfix-review`; pendente com `needs-human-*`/draft; conversa aberta fica com a regra nativa de conversa resolvida) e arma/desarma o auto-merge por merge commit com `expectedHeadOid`. Só arma quando o ruleset da base exige todos os contextos de `REQUIRED_CONTEXTS` e a resolução de conversas; sem isso, só merge direto com o rollup inteiro verde (deduplicado pelo run mais novo, sem os runs do próprio bot, com cada contexto exigido presente e zero conversa aberta). Leituras de metadata usam o `GITHUB_TOKEN` (o PAT não tem `read:org`). O classify não reclassifica label do próprio bot. `deploy-prod.yml` saiu (falhou em todo run desde 11/08; produção é a Vercel Git na main) e RLS6/EC3/EC4/WC2 foram reescritas para o caminho real; `preview-bot` só em `opened`/`reopened`; `build-fix` ignora runs de `main`/`staging` no gatilho; `pr-gates` também roda em PR para `staging`. Ruleset proposto e rollout em `docs/quality-gates.md`.
+- Exact-count gates that failed PRs for bookkeeping now derive or ratchet instead, each with a red mutant. `eval:contagens-pr` measures each perturbation against the base, so a hand-written version mismatch already on `main`/`staging` (alpha.149 without its CHANGELOG entry: 11 red runs on every branch) stays in `docs:check` and no longer fails this gate; the copy always carries an injected CHANGELOG drift (CPR8, mutant `changelog-cego`). `eval:autofix` AF7 drops the manual `CHAMADAS_ESPERADAS` registry: a second, YAML/shell-based count must match the regex in every workflow, which immediately found a bot commit the regex never saw (`git \ -c … commit -s` in `csbrasil-bot-build-fix.yml`, now covered; mutant `chamada-fora-do-recorte`). `tests/eval-suites.test.mjs` keeps the pre-manifest `check:fast`/`check:deploy` sequences in `tests/fixtures/eval-suites-baseline.json` (same sha256) and requires them as an ordered subsequence with no duplicate step, so adding a step no longer means editing the test (5 runs failed with `339 !== 338`). `tools/asset-inventory.json` moves to `asset-inventory-v2`: reviewed orphans stay bound to their bytes and a known runtime asset still referenced cannot vanish, but editing or adding a referenced asset no longer requires regenerating the manifest (9 runs failed only on `hash-changed`/`inventory-new`).
+- Vercel Web Analytics leaves the site (fase 5): `privacy-runtime.js` no longer injects `/_vercel/insights/script.js`, which 404s on Workers. Cloudflare Web Analytics is set to manual snippet installation on both game zones and the runtime injects the hostname-specific beacon only through the existing `cs_privacy` gate on the apex or `www` production host. Stored refusal blocks the beacon at boot, explicit opt-in from a refused boot loads it once, and withdrawal disables the beacon's send guard without interrupting login or account writes. `privacy-choice-check` locks both public site tokens, opt-in, immediate withdrawal, no duplication, no staging or arbitrary-subdomain pollution, and no analytics on localhost.
+- Cloudflare Workers ready for production (fases 3–4 do `docs/runbooks/MIGRACAO-CLOUDFLARE.md`). The private audio pack and the authored viewmodels left the Vercel Blob for the private R2 bucket `corosolto-private`: `fetch-audio.sh` accepts `r2://bucket/key` with `AUDIO_PACK_SHA256`, and the Worker serves `/private-assets/viewmodels/*` straight from the R2 binding by the versioned manifest (ETag, 304, HEAD; anything off-contract falls through to the Astro 404 and the legacy viewmodel, as before). `s-maxage` now feeds `caches.default` and is stripped from the browser `cache-control` like Vercel did; the legacy apex domain 308s to its `www` inside the Worker; `window.__CS_BUILD.sha` reads `CS_BUILD_SHA`. `build:cf` runs `strip:decalbg`, `assert:assets` and (with the private pack) `audio:check`. Every staging/production deploy runs `tools/cf/verifica-deploy.mjs` (build SHA, byte-equal audio manifest, 63 viewmodels by size and sha256) because header parity alone missed a staging serving the public audio pack and no viewmodels for days. New: `wrangler.prod.toml` (`csb-prod`), `cf-prod-deploy.yml` (every protected `main` push publishes that exact SHA, including release merge commits) and `tools/cf/virada.sh` (Worker Routes in front of Vercel, reversible in seconds). `eval:cfborda` parses active workflow steps, rejects command-shaped comments and joins the fast suite and pr-fast.
+- Cloudflare/R2 valida presença e tamanho do viewmodel antes de honrar `If-None-Match`; um objeto ausente ou corrompido agora cai no 404/legado mesmo para clientes com ETag, em vez de receber um 304 falso. O mutante `vm-304-antes-r2` prende essa ordem.
+- O smoke de queda e reconexão do nó usa fixture HTTPS/WSS em toda base, como o nó de produção (`wss://`). Nos previews HTTPS a fixture HTTP era bloqueada como mixed content; desde a fase 6 o `astro dev` roda o Worker e serve o CSP de produção (`connect-src` sem `http:`), que recusava `http://fixture.invalid/health` e `/rooms`, então a sala nunca aparecia e o teste caía antes de exercitar a reconexão. Jogadores não foram afetados: produção sempre fala com `wss://*.corosolto.com.br`.
 - Release gates now enumerate every review page, keep write credentials out of metadata reads, require positive attestation evidence, reject infrastructure-skipped masonry checks, serialize pre-push ownership with waiting `flock`/`lockf` fallbacks, and fail when character-voice proof is absent. Paginated PR sweeps also handle an empty repository, while WSEC3 rejects any extra `gh api` command beside its exact read-only request.
 - Preview de PR não gasta mais Vercel: `scripts/ci/vercel-ignore.sh` sai 0 para toda branch de PR (o preview é o `*.workers.dev` do `cf-preview.yml`); `staging`, `main`, `lote-*` e `*/lote-*` continuam buildando sempre e produção segue só no `chore(release):`. A régua `eval:vercelignore` foi reescrita para o contrato novo (mutantes `preview-pr-builda`, `staging-pulado`, `release-pulado`). `preview-build.yml` passou a `workflow_dispatch` (input `pr_number`, emergência); `preview-deploy.yml` segue em `workflow_run` publicando `--prebuilt` só quando alguém despacha o build — nenhum PR dispara mais esse par. A PRV1 do `workflow_security_check.py` proíbe o build de voltar a disparar sozinho por `pull_request`/`push`/`schedule` (mutante novo `compila-volta-pr`) e mantém a proibição de `secrets.`; DG3/DG6 e o concurrency-check prendem o par como estava; o bot do `preview-bot.yml` e o label `preview-autorizado` não prometem mais URL da Vercel. Fatura esperada: Build CPU Minutes ≈ builds de release + staging/main/lote (~3/semana); Fast Origin Transfer só muda na virada (fase 4).
+- A fase 6 remove a Vercel do caminho de publicação: o script de integração Git agora só pode informar e sair 0, com VI4 rejeitando qualquer comando condicional ou saída de build mesmo fora dos cenários exercitados. O `build:cf` executa `check:borda` depois de montar o artefato e antes de o workflow publicar no Workers.
 - Bloqueios do release #1251: respostas do smoke passam a ser classificadas pelo hostname antes da lista de terceiros, impedindo que `/img/facebook-*` ou `?origem=twitter.com` esconda 404/500 do próprio host; `eval:cfparidade` só aceita mutante com exit 1; `eval:bots-perf` entra em `operacao-flavio-comportamento` e a prova browser fica no Chrome com GPU real, pois o runner `portao-controles` usa SwiftShader (`degraded=true`, 3,5 s/quadro), sem novos jobs nem falsa cobertura de GPU. `cf-preview.yml` compila o PR via `pull_request` sem segredos e entrega somente o artefato; `cf-preview-deploy.yml` reage ao `workflow_run`, carrega a configuração do branch base e publica com Wrangler pinado, sem executar código do PR com tokens Cloudflare/GitHub. Sticky e smoke exigem `github-actions[bot]` e SHA+URL no mesmo comentário; `tools/cf/` passa a disparar preview e o job `skip` declara `runs-on: ubuntu-latest` para o workflow voltar a iniciar.
 - Compartilhamento: links de convite, perfil, clã e botões sociais usam `https://corosol.to` com seus UTMs; canonical, `og:url`, hreflang, sitemap e JSON-LD continuam em `https://www.corosolto.com.br`. A régua `eval:shareorigin` mede o build e morde duas mutações.
 - Pre-push and CI gates stop burning an hour per push on staging branches. `selecao-pre-push.mjs` now diffs a new branch against the nearest of `origin/main` and `origin/staging` (a branch cut from staging was compared with main and dragged 691 files into the diff, forcing the full `check:deploy`); `.agents/`, `.claude/`, `plans/`, `launch-media/` and any `.md` select only `core`; `src/lib/server-traffic.mjs` and its check select `network`; `tests/eval-suites.test.mjs` is transversal like the selector. `smoke-cf` (Cloudflare preview, #1271) failed on language because the GitHub runner sits in the US and `cf-ipcountry=US` turns the home into EN while the specs assert PT copy: `playwright.smoke.config.mjs` seeds `cs_lang=pt` through `storageState` (and `chat-sala.spec.js` on its own page), proven against a forged US geo. `scripts/ci/cf_preview_comment.py` gains `--selftest` (FX2) with the comment choice extracted into a pure `escolher`. `privacy-runtime.js` header comment back within the 2-line cap.
@@ -65,8 +78,27 @@
 - Edge traffic count (`src/lib/server-traffic.mjs`) now names in-app browsers: TikTok (`musical_ly`/`BytedanceWebview`/`TikTok`), Instagram, Facebook (`FBAN`/`FBAV`/`FB_IAB`), LinkedIn (`LinkedInApp`) and X (`TwitterAndroid`/`Twitter for iPhone`) stay `kind: browser` (they are people) with `agent: app/<name>`; open browsers keep the empty agent. Reason: the 08/11 TikTok paid campaign sent 517 visits in one hour, 72% loaded the game and 85% left in under a minute without entering, and the admin had no way to tell them from Chrome. `server-traffic-check.mjs` gains the five UA cases plus the open-Chrome and `facebookexternalhit` counter-cases, and is finally wired as `eval:servertraffic` inside `check:fast` (it had no script since #988).
 
 ### Fixed
+- Visitante com nick salvo que fecha o convite de login aberto pelo passe ("Entre para jogar o passe") não leva logo atrás o convite do bônus de cadastro ("T$ 10.000 para começar"): o pedido conta como o convite da visita. Antes, quando o `/api/treta` respondia depois do clique em fechar, o mesmo diálogo reabria na hora; era isso que derrubava o `portao-passe` no CI (a espera de 3 s do `eval:passe:browser` nunca via o convite fechado). A régua segura o `/api/treta` até depois de fechar e mede que o convite decide sem reabrir (mutante `convite-volta`).
+- The local pre-push (`check:prepush`) no longer fails on a clean branch when the machine runs Node 26 (CI stays on 22). `authored-lifecycle` and `quebrada-prop-physics` spawn their mutant runs with `--test-reporter=tap` (Node 23+ defaults to the spec reporter, so the TAP summary they assert never appeared); the `tp-drip-source` loader moves from `module.register()` (DEP0205 on Node 26, whose warning on the child's stderr invalidated every injected case) to `module.registerHooks()`; and `eval:tp-glove-origin`, pinned to Node 22 for comparable receipts, re-executes itself under an installed Node 22 (`CSBRASIL_NODE22`, Homebrew `node@22`, asdf, nvm, fnm or Volta; `tests/node22-resolver.test.mjs`) and still fails, naming the fix, when there is none. Two staging reds that blocked every fallback push regardless of Node are fixed too: `vm-serving-config` SP3 (dead after #1405 removed `vercel.json`'s `buildCommand` and `@vercel/routing-utils`) now evaluates the Cloudflare `_headers` generated from `borda.json` and the published `dist/client/_headers` with Workers Static Assets semantics, and checks that `build:cf` generates `_headers` and fetches the viewmodels before the build; `docs/ARMAS-MATRIZ.md` is regenerated.
+- Operação Flávio without the arch GLB: the procedural fallback drew a 3 × 3 m box that closed the X-ray arch passage and was walked through (render-only). It now draws the same two pillars and lintel as the mesh, from the `ARCO` constants shared with the pillar colliders. `solid-looking-props-collide-as-drawn` runs on both the GLB and the fallback map; mutants `arco-fallback-caixa` and `arco-fallback-largo`.
+- Operação Flávio: the access-control queue, the X-ray arch and the apron luggage carts now collide as drawn. Queue posts and belts were render-only, so the VIP route and bots walked through the belts; they are now solid (collider = visible box), every belt ends on a post, the belts drawn twice per row are gone, and the queue (`FILA_ACESSO`, three rows of two belts at `x 4…9`, `z -5/1/7`) moved east of the central escort lane — solid belts across the lane funnelled the guards walking up to 3.1 m beside the VIP. The arch pillar colliders sat at x ±1.04…1.52 while the mesh pillars span ±0.70…0.96, so players hit air beside the arch and walked through the pillars; they now match the mesh. The two luggage carts (bags up to 1.18 m) get a collider and stop bullets. The fitted arch exposed two regroup-navigation defects in `game.js`: a regroup route skipped its first node even when the next one was only "reachable" by sliding along a wall (a guard ground on the north door jamb), and the step toward a waypoint overshot the node, ping-ponging 6 cm per frame; the route now starts at its exit node in that case and the step stops at the node. `operacao-flavio-collider-check` gains `solid-looking-props-collide-as-drawn` (every prop on the playable floor that rises above the knee and sits in the body band is inside a collider; queue posts, belts and arch pillars have one collider each matching the mesh; escort routes keep the guard formation clear of the queue and every route keeps the VIP body clear of posts, belts and pillars), `respawn-points-floor-solid-exit` now treats anything taller than 0.7 m as solid on exit routes, and the arch is measured by its real pillars. Mutants `fita-sem-colisor`, `arco-largo`, `fila-colada-na-lane`, regroup `pula-inicio` and escort-flicker `passo-sem-chegada`/`salto-pelo-batente`.
+- Operação Flávio: the VIP (Zero Um) is now an extra body on side B instead of one of the N, so an N×N room offers N human slots on both sides (side B had N-1: the node's `vagasPorTime` correctly excludes the `_objectiveNpc` body, but the mode turned the first of the N B bots into the VIP). `elencoDaEscolta` (game.js) builds the B roster as VIP + N escorts for single-player (main.js) and for the node/harness (Game without `matchRoster`); a Zero Um drawn or pinned as escort is replaced by another B character, and a player who picks Zero Um is the extra body, so the escort keeps N bots besides them. The VIP still opens side B, so the published roster order, the online client's body matching and older clients keep agreeing on who the VIP is. New `eval:operacao-flavio-vaga` (inside `eval:operacao-flavio-escolta`) checks a dedicated N×N node (2, 5, 8) for N slots per side, a single unclaimable VIP and the online client mirror, with mutants `vip-consome-vaga`, `senador-sem-reposicao` and `vip-fora-da-frente`. Changes the MP simulation (SIM_HASH); the backend's `flavio-room-check` is updated in the paired backend PR.
+- The same-origin API proxy now forwards the player's country, city and coordinates from the Worker's `request.cf` instead of relying only on the `cf-ip*` headers, which exist only while the zone's "visitor location" Managed Transform is on (the pending `cf-ipcity` item). Headers stay as the fallback and `x-vercel-ip-*` never mixes in. `eval:geoproxy` GP9 drives a request carrying only `request.cf` and kills the `sem-request-cf` mutant.
+- Cloudflare Worker: concurrent requests for the same cached URL (viewmodels, `/mapa`, `/api/og/*`) no longer return 500. The single-flight cache operation handed the first request's `Response` to every other waiter and let a client disconnect cancel the operation others awaited; workerd forbids both, and on 17/11 `csb-prod` logged 81 "This promise was created by a request that has since ended" and 12 "Cannot perform I/O on behalf of a different request" (92 eyeball 500s, all from CI bursts on `/private-assets/viewmodels/*`, zero from browsers). The owner now keeps its context alive with `ctx.waitUntil` until the operation settles and waiters re-read their own copy from `caches.default` (or fetch it themselves when the operation left no fresh copy). `cf-borda-workerd-check` reproduces the 500 in real workerd (`wrangler dev`, mutant `espera-le-resposta-da-dona`) and `cf-borda-check` B2 pins the owner's `waitUntil` (mutant `cache-dona-sem-waituntil`).
+- The `portao-armas` viewmodel fixture survives transient network failures without hiding real ones: 5xx, connection resets and timeouts retry with exponential backoff (4 attempts), 404/other 4xx and byte/sha256 mismatches fail on the first response, downloads are capped at 6 concurrent, and the final error lists every attempt. `eval:vm-rede` (in `ci.yml`) drives a local flaky server with five mutants.
+- Cloudflare production stops paying a Worker invocation per static file: `csb-prod` had `run_worker_first = true` (so the apex redirect also covered assets), which turned every JS, image, audio and viewmodel request into a billed invocation and crossed the free plan's 100k/day on the first day after the cutover. `run_worker_first` is back to the home page only, the legacy apex domain goes to a dedicated `csb-apex` Worker (`tools/cf/apex`, 308 to `www` for every path) that `tools/cf/virada.sh` routes, and the 63 authored viewmodels enter the build as static assets: the staging/production deploys download them from the private R2 bucket (`VM_R2_BUCKET`, `fetch-viewmodels.mjs`, size and SHA-256 checked, `VM_REQUIRED=1`). `verifica-deploy` D3 judges the body bytes instead of an ETag, `eval:cfborda` B4 now fails `run_worker_first = true`, and `cf-virada-check` covers the apex Worker.
+- The production dependency audit (DEP1, `tools/eval/deps-check.mjs`) is green again after 12 new high advisories on 17/11 blocked `build` on every PR. Astro goes from `^7.1.1` (7.3.2) to `^7.4.12`, fixing its own advisories GHSA-mpr7-6m5w-76rw, GHSA-mh32-jxcr-mh9f and GHSA-r3h5-4585-7x3w; `@astrojs/vercel` moves to `devDependencies` like `@astrojs/cloudflare` (an adapter is build-time only), which drops `@vercel/nft`, `@rollup/pluginutils` and the vercel copy of `@astrojs/internal-helpers` from the production tree. The rest is the picomatch ReDoS GHSA-fc5q-39xc-vjpf, which has no patched release (4.0.7 is the latest): it is exempted nominally with its chain, because every pattern reaching picomatch is ours (config/build) and neither the Worker bundle nor the Vercel function contains picomatch. The `advisory-nova` mutant now targets an exempted package, so it proves DEP3 instead of failing on DEP1.
+- Operação Flávio: bots deixam de renascer e passar por dentro da fachada norte do terminal. O módulo `terminal_fachada` era escalado pelo maior lado e virava uma torre render-only de 16 × 13 × 8,6 m sobre as portas `x ±17`; as ondas de respawn B, as variantes oeste/leste e seus slots de cobertura caíam dentro dela, e o bot aparecia afundado até a cintura no rodapé, colado numa parede sem abertura. Fachada e portal agora são pele da parede (0,34 m, o colisor é a parede), a vidraça que cruzava as portas laterais saiu e as colunas do pórtico de controle ficaram sólidas fora da viela interna. A régua de colisores ganha `respawn-points-floor-solid-exit` (todo ponto de respawn com pé no chão, corpo fora de sólido visual e rota de saída sem atravessar parede) e `decor-props-off-playable-floor`, com cinco mutantes.
+- Bots voltam a mexer as pernas ao se deslocar (Operação Flávio e demais mapas): andando reto, a lateral ±0 cruzava a fronteira de setor do 8-way a cada quadro e `_setLocoPar` reiniciava o clipe de corrida, que ficava preso no quadro 0 com o esqueleto na pose de ligação; e o fallback sem par (LOD 2, sem strafe) reativava o clipe com o peso velho do par, até 0,03. Clipes que já tocam seguem fase e fade na troca de par e `_to` devolve peso 1. `eval:operacao-flavio-pernas` mede peso efetivo, fase e giro da coxa por metro no Game real do Flávio, com mutantes para as duas metades.
+- O runner local aceita até 16 MiB de saída por passo antes de classificar a execução: o gate browser da Operação Flávio aprovado gerava mais de 1 MiB e o `spawnSync` padrão devolvia `ENOBUFS`, bloqueando todo push como infraestrutura quebrada.
+- Cloudflare staging and production deploys stop failing at the private-audio prefetch (`✘ Unknown argument: bucket`, run 43999370211 on alpha.151): Wrangler 4 has no `--bucket` flag, the object is the positional `bucket/key`. `fetch-audio.sh` now calls `wrangler r2 object get "$bucket/$key"`, and `cf-audio-prefetch-check` fakes the real CLI contract (positional object path, unknown flags exit 64), so the old call fails the gate.
+- O cenário 3D do menu adia o Towner de 707 kB da Praça dos Três Poderes: o carrinho continua obrigatório e visível ao iniciar a partida, mas deixa de competir com os assets essenciais antes do portão da splash, devolvendo margem real ao ORC1 sem afrouxar o teto.
+- A queda do multiplayer contabiliza a sessão local antes de desmontar o jogo para reconexão, e o funil do convite de login respeita o consentimento no próprio emissor. As réguas de time acompanham os helpers de Javaporcos, a telemetria aceita o metadado completo de build e a inspeção pública ignora `llms.txt` somente quando ele não existe.
+- As réguas de movimento remoto agora capturam a velocidade lateral depois das mutações, e o portão móvel do passe espera o convite de login fechar antes de medir os 15 níveis sem rolagem horizontal.
+- O gate de acessórios injeta explicitamente o catálogo v9 ao executar `netgame.js` sem imports, e a matriz gerada do arsenal acompanha as linhas atuais de `game.js`; o `pre-push` volta a medir ambos em vez de parar com `V9_EMOTE_IDS` ausente ou documentação desatualizada.
 - Os sweeps agendados dos bots agora paginam todos os PRs abertos via GraphQL, fazem essa leitura de inventário com o `github.token` somente leitura em vez do PAT de escrita, recalculam ancestralidade e contagem de commits no grafo Git em vez de confiar no JSON recebido, e tratam o exit `78` dos mutantes cegos como falha de infraestrutura, com regressões explícitas.
 - CI/release: o `pre-push` não apaga uma trava substituída, e gates sem evidência editorial/material encerram como não medidos (78), nunca verde.
+- Release tooling: Steam preparation accepts little-endian Mach-O headers, escapes native Windows paths in VDF, and checks out the exact source commit whose artifact was validated.
 - CI: os consumidores de `ferro-balcao` e `boot-mutant-verdict` reconhecem o exit 78 da taxonomia atual como medição inválida, em vez de esperar o exit 3 antigo e derrubar todo `pr-fast`.
 - O hook local de `pre-push` mantém o seletor `check:prepush`, `check:deploy` usa a suíte única do runner e o manifest declara o adapter Cloudflare/Wrangler exigidos pelos gates.
 - `tools/rig-from-donor.mjs` now fits the elbow and wrist joints to the mesh instead of copying the `mst` skeleton verbatim. On the Creepypasta Season Mint meshes the arm ran ~10 cm above the donor joint line and the forearm bent forward, leaving the hand flesh far from `LeftHand`/`RightHand` (capitao-caveira: 23 cm); proximity weights then split the hand across Arm/ForeArm/Hand and the clips rotated it around a pivot outside the flesh, so both hands rendered as flat stretched shards (capitao-caveira: hand edges stretching 86× in walkfire, 36× in death). The fit moves only translations (donor rest rotations stay, so `retarget-glb` and the shared clips still apply) and recomputes the IBM of the moved subtree only; `AJUSTE_JUNTAS=0` reproduces the old output byte for byte. 12/37 of the batch failed before; after, the 34 meshes with hand flesh are ≤ 1.6×, and the 3 short-armed mascots (no flesh at the wrist) are reported as not measurable and still tear with the human skeleton. Roster GLBs in `public/` were not re-rigged. Guarded by `eval:rigmaos` (CPU skinning with the 11 shared clips over a synthetic mesh with the pilot's offsets; mutants `transplante-cru`, `ibm-velha`), in CI and `check:fast`.
@@ -75,7 +107,9 @@
 - Deep-link into a match (`?sala=`, `?auto=`) no longer opens mute: `Sfx.ensure()` called `resume()` outside a user gesture, the promise rejected silently and the context stayed `suspended` until some later sound happened inside a gesture. `_resume()` handles the rejection and `unlockOnGesture()` (capturing `pointerdown`/`keydown`) resumes on the first gesture and unbinds itself; `main.js` arms it right after creating the Sfx. Pinned by `eval:audiounlock` (UNL1–4; mutants `sem-destrave`, `gesto-vazio`).
 - The Werewolf's growls stay with the Werewolf: `_voicePool` drops the in-game takes of speechless characters (`SFX_ONLY_VOICE_IDS`) from the generic faction pool, so Caipora (no voice yet) and `sfx.voice('M')` stop inheriting howls once the private manifest structures `characterVoice.lobisomem.kill`. VOZ10 + mutant `lobo-no-pool` in `eval:mp-voz-personagem`.
 - Gates that had fallen behind the game: `audio-voice-mix-check` MIX11 re-anchored on the MP per-character routing (the old chain only exists in single-player), MIX15 on the 5-track menu selection of 04/10, three surviving mutants re-anchored and MIX9d added (own take beats the pool in a faction without rollback); `netcode-check` fixture gained `protocolVersion: 8` (the whole gate died with `protocolo_incompativel`); `character-voice-contract-check` reports local-only `specs/`/`plans/` as NOTA instead of failing outside the owner's machine and VOICE5 reads the real installer (`fab-game-local.mjs`).
-- `.githooks/pre-push` now serializes itself per machine (atomic `mkdir` lock with owner pid, stale lock reclaimed, 40 min max wait): three concurrent `check:deploy` runs pushed the load to 76 and none finished within 30 min.
+- `.githooks/pre-push` serializes itself per machine with the kernel-backed v2 lock while honoring a live legacy owner for migration. Its lock concurrency contract now injects isolated legacy/v2 paths, so an unrelated real push cannot hold the fixture for 40 minutes or make `eval:workflowguards` fail before the fake owner acquires its test lock.
+- Cloudflare deploy credentials are scoped only to the private-audio prefetch, preview provisioning, candidate upload and verified promotion steps, never to dependency install, build or byte verification. The R2 prefetch maps the Actions token to Wrangler's native variable, verifies the ZIP, extracts it into the build tree and leaves the cache for the secret-free build. The trusted PR preview accepts configuration only from the protected `main` or `staging` base SHA; preview, staging and production then apply `workers_dev`/`preview_urls` through `wrangler triggers deploy` without changing code, so `versions upload` always returns an immutable candidate URL. PR preview publishes that URL only; staging and production also capture the unique version ID, verify build, audio and viewmodel response bytes at its URL, and only then promote that exact ID to 100% traffic. Retries never resolve an ambiguous repeated SHA tag. Secret-bearing deploy workflows no longer accept `workflow_dispatch`, so branch-controlled workflow YAML cannot receive the account token; releases and rollbacks enter through protected `main` or `staging` pushes. Production routes every GET/HEAD asset request through the Worker first, so the apex 308 applies to static pages too; matching assets use `ASSETS`, 404 falls back to Astro, and write methods go directly to Astro before apex/redirect/static handling. A cached viewmodel honors matching `If-None-Match` with bodyless 304 instead of returning the cached 200 body. The executable edge contract bundles the real Worker entrypoint with fake Astro, ASSETS, R2 and cache bindings, killing removals of the apex redirect, ASSETS fallback, write-method guard or cached ETag handling.
+- Cloudflare staging and production cancel an older in-flight run when a protected-branch push arrives, then re-read that branch head immediately before promotion and reject a candidate whose build SHA is no longer current. The cancellation closes the interval between the head check and Cloudflare promotion, so queued runs cannot roll traffic back. `eval:cfborda` now runs every edge mutant through one runner that accepts only exit 1; crashes and invalid invocations fail the gate instead of counting as killed mutants.
 - Production crash recovery: the match result no longer treats every objective as Javaporcos territory (Operação Flávio has no `regras.times`); map downloads retry once after transient module-network failures and failed map promises can be attempted again; optional Javaporcos audio retries its fetch without escalating the fallback to `console.error`; menu scenery failures release the splash instead of aborting boot; and `main.js`/`site-links.js` no longer require top-level `await`, restoring module parsing on Safari 14-era WebViews.
 - Browsers and embedded WebViews that disallow WebAssembly now keep the Meshopt decoder rejection inside the existing compressed-model fallback instead of emitting an actionable global `WebAssembly.instantiate()` rejection.
 - Slow menu scenery no longer turns the 20-second splash failsafe into `boot-watchdog`: the accepted entry gesture releases module sequencing while the optional 3D arena continues loading, and the watchdog recognizes that handoff without masking a genuinely unresponsive boot.
@@ -164,7 +198,12 @@
 - Quem está no ar fica em pose de salto em vez de correr em queda livre, e amortece ao tocar o chão.
 - Girar no lugar deixa o quadril para trás e os pés alcançam depois, em vez de o corpo inteiro teleportar junto com a mira.
 - Personagens distantes animam com menos frequência, devolvendo quadros ao celular sem mudar o que se vê de perto.
+- Jogadores remotos usam o mesmo sinal lateral do corpo 3P: andar à direita toca `strafe_right` também durante giros, sem inverter a inclinação nem o fallback sem pack.
+- Recuar correndo com pistola usa o clipe autorado de uma mão, em vez de voltar à caminhada genérica.
+- A validação da pose parada respeita a banda absoluta de contato com o chão, sem reprovar uma pose válida por diferença contra uma medição antiga.
 - Recarregar ficou visível de fora: em terceira pessoa, a mão livre vai ao carregador e o corpo mergulha durante a recarga, do jogador e dos bots — dá saber quando o adversário está vulnerável.
+- A recarga de jogadores remotos termina no prazo autoritativo mesmo quando chegam snapshots atrasados, sem ganhar tempo extra a cada pacote.
+- Produtores de snapshots sem versão explícita usam o protocolo atual e preservam agachamento, recarga e emotes.
 - Piscina da Treta volta a carregar sua ambiência.
 - O placar reaproveita cada retrato em vez de baixar o mesmo avatar seis vezes.
 - O guia inicial mostra movimento, tiro e recarga por 15 segundos; a ajuda completa continua no ALT.
@@ -267,6 +306,1248 @@
 - Captura de bandeira passa a receber placar, progresso, donos e relógio pelo snapshot v3.
 - Slots abandonados voltam à IA e as salas oficiais passam de 5v5 para 4v4.
 - O catálogo in-game usa a mesma versão v8 do pacote de áudio baixado no build.
+- A animação de recarga em terceira pessoa deixa de reiniciar ao terminar; o clipe ainda retoma quando uma reação de dano o interrompe.
+- As réguas de emote validam a composição exata dos 16 itens do menu, e os harnesses de snapshot injetam o catálogo v9 ao avaliar `netgame.js`.
+- Estados assados por personagem só entram quando não aumentam nenhum teto congelado de deformação; os offsets de pé e as catracas de chão são regenerados sobre o conjunto aprovado.
+
+## [2.1.0-alpha.157] — 2026-11-22
+
+### Mudado
+- hotfix: use character avatars and cache public counters (#1437)
+- fix(ranking): keep portrait selection on the server
+- fix(ranking): send the available portrait catalog
+- fix(cache): isolate public counter entries for rollback
+- fix(ranking): keep avatars visible during image loading
+- fix(ci): remove waivers for the withdrawn picomatch advisory
+- test(ranking): load portrait assets in profile fixtures
+- test(routing): use health as the direct route in the geo check
+- fix(ranking): serve character avatars and cache public counters
+
+## [2.1.0-alpha.156] — 2026-11-18
+
+### Mudado
+- fix(cf,eval): stop cross-request cache sharing in the Worker and retry transient viewmodel fetches in CI (#1415)
+- fix(flavio): VIP is an extra body on side B, N human slots per side (#1414)
+- Operação Flávio: queue, X-ray arch and luggage carts collide as drawn (#1416)
+- test(smoke): node-drop fixture over HTTPS/WSS (dev now serves production CSP) (#1419)
+- fix(eval): make the local pre-push green on Node 26 (#1418)
+- fix(geo): forward player geo from request.cf in the API proxy (#1417)
+- chore: sync main into staging before the 2026-11-18 release batch (#1420)
+- release: batch 2026-11-18 (night): Operação Flávio fixes, Worker single-flight 500s, Node 26 pre-push, node-drop smoke (#1421)
+- test(smoke): node-drop fixture over HTTPS/WSS on every base
+- fix(operacao-flavio): solid-props check covers the procedural fallback
+- fix(geo): forward player geo from request.cf in the API proxy
+- fix(operacao-flavio): queue, arch and luggage carts collide as drawn
+- fix(bots): regroup route starts at its exit node and stops at waypoints
+- docs(changelog): local pre-push green on Node 26
+- docs(weapons): regenerate matrix anchors
+- fix(eval): vm-serving SP3 measures the Cloudflare serving path
+- chore(docs): regenerate derived blocks (autofix)
+- fix(eval): retry transient failures in the published viewmodel fixture
+- fix(cf): stop sharing a request's Response and lifetime across cache waiters
+- fix(flavio): VIP is an extra body on side B, N human slots per side
+- fix(eval): run the Node22-pinned glove-origin gate under an installed Node 22
+- fix(eval): move tp-drip loader to module.registerHooks
+- test: pin TAP reporter for self-spawned mutant runs
+
+## [2.1.0-alpha.155] — 2026-11-17
+
+### Mudado
+- hotfix: keep static files out of the paid Cloudflare Worker path (#1411)
+- chore(cf): phase 6 — remove Vercel from deploy path (#1405)
+- release: batch 2026-11-18 — fase 6 (Vercel fora do deploy), workerd 11-17, MP smoke-cf verde (#1412)
+- fix(cf): override workerd to 1.20261117.1 tree-wide
+- fix(cf): upgrade wrangler instead of lowering compatibility_date
+- chore: retrigger pr-fast
+- fix(ci): scope RANKING_ON export to rotas-check only
+- fix(cf): CI mirrors production RANKING_ON for the dist rulers
+- docs(changelog): static files out of the Worker
+- feat(cf): ship authored viewmodels as static assets fetched from R2 at deploy
+- fix(cf): keep static files out of the paid Worker path
+- fix(cf): lower compatibility_date to what the pinned workerd supports
+- chore: retrigger pr-fast on post-sync tree
+- fix(cf): CFREF2 accepts release-train dispatch with production guard
+- fix(cf): last vercel.json readers migrated to borda.json
+- docs(ops): finish Cloudflare cutover references
+- fix(release): dispatch Cloudflare for version bumps
+- chore: retrigger pr-fast on synced tree
+- Merge dependency hardening into Cloudflare phase 6
+- chore: retrigger pr-fast
+- fix(ci): rulers track the Vercel-less repo state
+- fix(cf): dist-compartilhado builds CF-output compat mirror for SSR rulers
+- fix(cf): enforce no-Vercel and edge gates
+- fix(cf): worker.ts imports borda.json — build green with fixed adapter
+- chore(docs): regenerate derived blocks (autofix)
+- chore(cf): phase 6 — remove Vercel from deploy path
+
+## [2.1.0-alpha.154] — 2026-11-17
+
+### Mudado
+- hotfix: keep static files out of the paid Cloudflare Worker path (#1411)
+- docs(changelog): static files out of the Worker
+- feat(cf): ship authored viewmodels as static assets fetched from R2 at deploy
+- fix(cf): keep static files out of the paid Worker path
+
+## [2.1.0-alpha.153] — 2026-11-17
+
+### Mudado
+- fix(ci): restore staging gates and keep root docs in English (#1395)
+- chore: back-merge main (release 2.1.0-alpha.151) into staging (#1391)
+- fix(ci): keep verbose gates measurable (#1389)
+- docs(cf): record the production cutover to Workers (#1398)
+- ci(pr-fast): same steps in 10 lots, lockfile node_modules cache, lean dist artifact (#1390)
+- fix(anim3p): bots no longer glide with frozen legs (8-way pair restarted every frame) (#1400)
+- fix(flavio): respawns no longer clip through a doorless wall and sink under the floor (#1401)
+- fix(profile): stop flashing, show map thumbnails, honest solo badges, medal and rank dialogs, real character skins (#1393)
+- feat(pass): 5×3 grid, 3D preview, level-up celebration, post-match XP, claim all and lobby badge (#1394)
+- ci(gates): skip heavy browser gates on draft PRs, run them on ready_for_review (#1386)
+- release: batch 2026-11-17 (pm): Operação Flávio bot fixes, battle pass UI, profile fixes (#1402)
+- fix(deps): clear the 12 high production advisories blocking DEP1 (#1406)
+- release: batch 2026-11-17 (evening): unblock DEP1 so the release train can tag (#1410)
+- fix(deps): clear the 12 high production advisories blocking DEP1
+- test(menuprops): the Praça menu backdrop skips menuDeferredProps
+- test(perfil): surviving skin mutant exits 3, MS3 gets a partialPayload mutant
+- test(passe-check): PS15 runs tp/passe-festa.js instead of reading it
+- test(passe-browser): exact-module mutants that must apply, served-count verdict, tolerant waits
+- test(perfil): AC3 mutant anchors to the new arena-hour derivation
+- fix(perfil): submit-match sends the skin captured at match end, not the live one
+- ci(smoke-cf): skip when cf-preview builds no preview, one shared site filter
+- perf(boot): defer the optional Towner menu prop
+- test(flavio): cover the pre-pack straight run and _to inheritance
+- test(tpbackpedal): only clips entering a new 8-way pair restart
+- fix(flavio): facade modules become wall skins, doors and alleys clear
+- test(flavio): sweep every respawn point for floor, solids and exit route
+- docs(changelog): bot legs animate again while moving
+- fix(anim3p): keep locomotion clips alive across 8-way pair changes
+- test(flavio): measure bot leg locomotion in the real Operação Flávio game
+- docs(cf): record the production cutover to Workers on 2026-11-17
+- docs: refresh the English contribution block
+- fix(ci): keep verbose gates measurable
+- test(netcodec): track current v10 default
+- fix(passe-ui): account change drops the pending level-up and mission toasts
+- fix(scripts): restore five eval scripts lost in the #1378 merge
+- test(passe): régua do navegador não cai em mutante e PB13 mede sobreposição real
+- fix(perfil): last-character card label in a footer band, face uncovered
+- docs(gen-docs): generate the root README/AGENTS/CONTRIBUTING blocks in English
+- test(perfil): vazio-vira-legado mutant follows the rewritten montar guard
+- docs(arch): regenerate the game.js index for staging
+- fix(scripts): restore five eval scripts lost in the #1378 merge
+- docs(arch): regenerate the game.js index for staging
+- docs(arch): regenerate the game.js index for staging
+- test(perfil): ui-v3-perfil covers no-flash, map thumbs, medals, rank ladder and solo seal
+- docs(quality-gates): describe the pr-fast lots, cache and lean dist
+- ci(cache-limpeza): keep the node_modules cache of the current main lockfile
+- ci(pr-fast): run the same steps in 10 lots with a lockfile cache and a lean dist
+- fix(scripts): restore five eval scripts lost in the #1378 merge
+- fix(scripts): restore five eval scripts lost in the #1378 merge
+- test(passe-browser): drop the horizontal-scroll reset, allow --mutantes=ids
+- docs(changelog): pass grid, 3D preview, claim-all, level-up and post-match XP
+- test(passe-browser): level-10 account sessions PB12-PB18 with biting mutants
+- fix(passe-ui): badge clear of the tab label, celebration without scrollbar, lock only on locked
+- docs(quality-gates): document the draft-then-ready flow
+- ci(prepush): map smoke-web.yml to the core suite
+- ci(gates): skip heavy browser gates on draft PRs
+- fix(perfil): keep the drawn profile attached while the same target re-renders
+- fix(perfil): no flash on re-render, map thumbs, truthful solo seal, medals and rank modals
+- fix(perfil): match event sends the character actually played and its skin
+- feat(passe-ui): level-up overlay, mission toast, post-match XP and lobby badge
+- style(passe): Treta Pop grid, hover lift, state glow, preview, celebration and badge
+- feat(passe-ui): grid track, 3D reward preview and claim-all on the pass screen
+- feat(passe): forced settle, per-account novelty diff and sequential claim-all
+
+## [2.1.0-alpha.152] — 2026-11-17
+
+### Mudado
+- hotfix: read the private audio pack with wrangler's bucket/key object path (#1397)
+- fix(eval): pin unversioned snapshot default to current v10 contract
+- docs: keep generated contribution blocks in English
+- docs(gen-docs): generate the root README/AGENTS/CONTRIBUTING blocks in English
+- fix(scripts): restore five eval scripts lost in the #1378 merge
+- docs: regenerate CONTRIBUTING blocks (stale on main since alpha.151)
+- fix(cf): read the private audio pack with wrangler's bucket/key object path
+
+## [2.1.0-alpha.151] — 2026-11-17
+
+### Mudado
+- feat(emotes): emotes de captura (capoeira, breakdance, gestos) por clipe de corpo inteiro (#1280)
+- Production-ready Cloudflare Workers: private assets from R2, edge cache and deploy verification (staging) (#1378)
+- fix(animation): select baked states per character body (#1279)
+- feat(animation): ship third-person states and motion-capture emotes (#1268)
+- release: batch 2026-11-17 — Cloudflare Workers, animation states, playtest fixes (#1385)
+- test: harden multiplayer release gates
+- fix: restore network prepush gates
+- test(net): reject extra emote failures
+- docs(animation): record finite reload clip
+- fix(animation): finish authored reload once
+- fix(test): track protocol v10 emote helper
+- docs(mp): document objective rewards
+- fix(mp): publish objective reward contract
+- fix(test): inject protocol v10 catalog in harnesses
+- fix(animation): complete merged harness routes
+- fix(assets): refresh baked animation inventory
+- feat(net): replicate captured emotes in protocol v10
+- fix(cf): block stale queued promotions
+- test(anim): verify blended strafe timing
+- test(emotes): execute lazy driver initializers
+- fix(cf): deploy every protected main SHA
+- test(animation): reject duplicate baked-state vetoes
+- fix(privacy): reuse pending beacon across choices
+- fix(privacy): stop beacon without reloading flows
+- fix(privacy): stop beacon after consent withdrawal
+- fix(privacy): gate Cloudflare analytics by choice
+- fix(netcode): decouple v9 emote ids from catalog
+- fix(cf): harden edge cutover invariants
+- fix(animacoes): restaurar clipes vetados da release
+- fix(cf): correct R2 fetch and promotion arguments
+- chore(animacoes): regenerar packs e catracas aprovados
+- fix(animacoes): vetar regressao de rig nos estados
+- fix(animacoes): encerrar recarga sem reiniciar clipe
+- fix(ci): restore animation prepush gates
+- fix(animation): preserve authored clips
+- fix(animation): honor idle floor band
+- fix(cf): validate R2 object before 304
+- test(emotes): mutate silent pack failure
+- fix(ci): wire animation packs into fast gates
+- test(net): make local emote leak mutants causal
+- fix(cf): require an etag for conditional cache hits
+- fix(cf): preserve dynamic methods and cache 304s
+- fix(cf): bypass assets for write methods
+- fix(cf): trust only protected preview bases
+- fix(cf): provision PR preview URLs
+- fix(cf): promote exact candidate version
+- fix(ci): isolate pre-push lock fixture
+- fix(cf): enable candidate preview URLs
+- docs(cf): document verified promotion
+- fix(cf): verify versions before promotion
+- fix(cf): restrict deploy refs before secrets
+- fix(cf): consume private audio and route apex assets
+- fix(cf): scope deploy secrets and verify R2 bytes
+- fix(cf): allow wrangler.prod.toml at the root and repair the changelog line
+- fix(eval): drive bot reload through real caller
+- docs(changelog): keep the legacy host out of published text
+- fix(cf): spell out eval:cfborda mutants for the MA1 announcement check
+- feat(privacy): drop the Vercel Web Analytics loader
+- style(cf): keep new comments within the two-line ceiling
+- fix(eval): isolate procedural animation fallback
+- fix(eval): keep deploy gates compatible with v9
+- docs(eval): refresh architecture index
+- fix(animation): connect third-person state callers
+- fix(ci): validate legacy lock timestamp portability
+- fix(ci): validate legacy lock process age
+- fix(ci): isolate kernel lock from legacy path
+- fix(ci): preserve writer credentials and lock ownership
+- fix(docs): remove generated merge markers
+- fix(ci): validate legacy lock timestamp portability
+- fix(ci): validate legacy lock process age
+- fix(ci): isolate kernel lock from legacy path
+- fix(ci): preserve writer credentials and lock ownership
+- fix(docs): remove generated merge markers
+- fix(multiplayer): align remote strafe direction
+- fix(eval): pin codec control to TAP output
+- fix(eval): isolate procedural 3P fallback
+- fix(emotes): surface mocap pack failures
+- docs(cf): record phases 3-4 of the Vercel exit in the runbook and changelog
+- feat(cf): read the private audio pack from R2 and verify every Workers deploy
+- feat(cf): serve private viewmodels from R2 and cache s-maxage at the edge
+- fix(assets): inventory baked animation sources
+- fix(net): keep capture emotes local in v9
+- fix(net): keep capture emotes local in v9
+- test(net): restore namespace and transport proofs
+- fix(animation): align remote lateral axis
+- fix(net): freeze emote IDs in snapshot v9
+- test(animation): fail closed on causal clauses and roster refs
+- fix(animation): initialize pending ceremony state
+- test(animacao): exige que o módulo sem pack não toque reload_rifle
+- test(animacao): exige lateral do remoto do MP em m/s
+- fix(animacao): granada pedida antes do pack toca quando ele chega
+- fix(animacao): bot do single-player faz strafe para o lado certo
+- test(emotes): mutante cobra a cláusula dele e o roster lê o raio do jogo
+- fix(emotes): origem dos emotes sem travessão no title da roda
+- fix(animacao): flinch volta ao overlay quando outro clipe toma o tronco
+- test(animacao): mede os call sites dos estados extras no Game real
+- fix(animacoes): veto de runtime exige régua existente e medição do lado ruim dela
+- test(animacao): mede recarga e hit com clipe na partida viva
+- test(animacao): prova que a cerimônia segura o corpo parado
+- test(animacao): mede a recarga com clipe no contrato mundo
+- test(animacao): exige strafe autoral no backpedal local
+- docs(emotes): comentários do retarget cabem em duas linhas
+- test(emotes): EMM11 cobra clipe no driver do lobby
+- fix(animacao): exige strafe e recuo autorais no remoto do MP
+- fix(animacoes): promoção do importador desfaz alvos já trocados se uma escrita falha
+- fix(animacoes): --check do importador reprova arquivo publicado defasado
+- fix(animacoes): refs globais vêm de uma fonte só (REFS_PADRAO)
+- fix(lixo): LX5 reconhece clipe por estado listado no índice de animações
+- chore(animacoes): regenera índice, offsets de pé e revisões depois dos vetos de runtime
+- fix(animacoes): restaura clipes atuais vetados (saci, skatista, trapfunk, zumbi, esquerdomacho/death)
+- fix(animacoes): restaura clipes atuais vetados ( metaleiro mistico ostentacao pagodeiro professor raul)
+- fix(animacoes): restaura clipes atuais vetados ( deputado doutora farialimer fluxo juiz julia-zanatta)
+- fix(animacoes): restaura clipes atuais vetados ( caminhoneiro capitao clubber coach criarj curupira)
+- fix(animacoes): restaura clipes atuais vetados ( barbudo blackmetal bonzo boto cadequinha caipora)
+- fix(animacoes): vetos de runtime do AN1 (28 idles) e da câmera de morte (esquerdomacho/death)
+- revert(tp-anim3p): AN1 volta ao critério original (base − 10 cm)
+- chore(animacoes): regenera offsets de pé e revisões depois dos vetos
+- fix(animacoes): restaura o idle atual de mandrake, pagodeiro (veto eval:select)
+- fix(animacoes): restaura o idle atual de et, titica, jozo, funkraiz, hipster (veto eval:select)
+- fix(animacoes): restaura o idle atual de proerd, reggae, bombado, padata, mst (veto eval:select)
+- fix(animacoes): restaura o idle atual de ministro, marina-silva, esbirro, gotinha, oakley (veto eval:select)
+- fix(animacoes): veto do eval:select mantém o idle atual em 17 corpos
+- fix(tp-anim3p): AN1 mede aproximação ao pente e AN3 mede o corpo assentado
+- fix(postura): estados assados pagam 7 dívidas registradas
+- fix(animacoes): cuca ganha pasta completa com os mantidos copiados do compartilhado
+- fix(animacoes): canarinho mantém idle1h por veto de runtime
+- chore(animacoes): regenera índice, offsets de pé e revisões de asset
+- chore(animacoes): evidência compacta da troca por estado
+- feat(animacoes): zumbi troca 8/11 estados pelos assados do Studio
+- feat(animacoes): trapfunk troca 11/11 estados pelos assados do Studio
+- feat(animacoes): titica troca 11/11 estados pelos assados do Studio
+- feat(animacoes): skatista troca 11/11 estados pelos assados do Studio
+- feat(animacoes): sindicato troca 11/11 estados pelos assados do Studio
+- feat(animacoes): sertanejo troca 3/11 estados pelos assados do Studio
+- feat(animacoes): senador troca 10/11 estados pelos assados do Studio
+- feat(animacoes): saci troca 10/11 estados pelos assados do Studio
+- feat(animacoes): reggae troca 11/11 estados pelos assados do Studio
+- feat(animacoes): raul troca 11/11 estados pelos assados do Studio
+- feat(animacoes): rapper troca 11/11 estados pelos assados do Studio
+- feat(animacoes): punk troca 11/11 estados pelos assados do Studio
+- feat(animacoes): programador-virado troca 7/11 estados pelos assados do Studio
+- feat(animacoes): profeta-calcada troca 7/11 estados pelos assados do Studio
+- feat(animacoes): professor troca 11/11 estados pelos assados do Studio
+- feat(animacoes): proerd troca 11/11 estados pelos assados do Studio
+- feat(animacoes): palhacomal troca 11/11 estados pelos assados do Studio
+- feat(animacoes): pagodeiro troca 11/11 estados pelos assados do Studio
+- feat(animacoes): padati troca 11/11 estados pelos assados do Studio
+- feat(animacoes): padata troca 11/11 estados pelos assados do Studio
+- feat(animacoes): ostentacao troca 11/11 estados pelos assados do Studio
+- feat(animacoes): oakley troca 7/11 estados pelos assados do Studio
+- feat(animacoes): mst troca 11/11 estados pelos assados do Studio
+- feat(animacoes): motoca-cachorro-loko troca 11/11 estados pelos assados do Studio
+- feat(animacoes): mistico troca 11/11 estados pelos assados do Studio
+- feat(animacoes): ministro troca 8/11 estados pelos assados do Studio
+- feat(animacoes): microfonildo troca 8/11 estados pelos assados do Studio
+- feat(animacoes): metaleiro troca 11/11 estados pelos assados do Studio
+- feat(animacoes): marina-silva troca 7/11 estados pelos assados do Studio
+- feat(animacoes): mariabonita troca 7/11 estados pelos assados do Studio
+- feat(animacoes): mandrake troca 11/11 estados pelos assados do Studio
+- feat(animacoes): lobisomem troca 11/11 estados pelos assados do Studio
+- feat(animacoes): lenda-lanhouse troca 11/11 estados pelos assados do Studio
+- feat(animacoes): lampiao troca 8/11 estados pelos assados do Studio
+- feat(animacoes): julia-zanatta troca 11/11 estados pelos assados do Studio
+- feat(animacoes): juiz troca 8/11 estados pelos assados do Studio
+- feat(animacoes): jozo troca 11/11 estados pelos assados do Studio
+- feat(animacoes): hipster troca 11/11 estados pelos assados do Studio
+- feat(animacoes): gotinha troca 11/11 estados pelos assados do Studio
+- feat(animacoes): gilbomes troca 11/11 estados pelos assados do Studio
+- feat(animacoes): funkraiz troca 11/11 estados pelos assados do Studio
+- feat(animacoes): funkeiro troca 11/11 estados pelos assados do Studio
+- feat(animacoes): fluxo troca 9/11 estados pelos assados do Studio
+- feat(animacoes): farialimer troca 11/11 estados pelos assados do Studio
+- feat(animacoes): et troca 11/11 estados pelos assados do Studio
+- feat(animacoes): esquerdomacho troca 5/11 estados pelos assados do Studio
+- feat(animacoes): esbirro troca 7/11 estados pelos assados do Studio
+- feat(animacoes): emo troca 11/11 estados pelos assados do Studio
+- feat(animacoes): doutora troca 11/11 estados pelos assados do Studio
+- feat(animacoes): dollynho troca 11/11 estados pelos assados do Studio
+- feat(animacoes): doidinho-bairro troca 9/11 estados pelos assados do Studio
+- feat(animacoes): designer-ux troca 11/11 estados pelos assados do Studio
+- feat(animacoes): deputado troca 11/11 estados pelos assados do Studio
+- feat(animacoes): dama troca 11/11 estados pelos assados do Studio
+- feat(animacoes): curupira troca 11/11 estados pelos assados do Studio
+- feat(animacoes): cuca troca 5/11 estados pelos assados do Studio
+- feat(animacoes): criarj troca 11/11 estados pelos assados do Studio
+- feat(animacoes): coach troca 11/11 estados pelos assados do Studio
+- feat(animacoes): clubber troca 11/11 estados pelos assados do Studio
+- feat(animacoes): chave troca 11/11 estados pelos assados do Studio
+- feat(animacoes): capitao troca 10/11 estados pelos assados do Studio
+- feat(animacoes): canarinho troca 11/11 estados pelos assados do Studio
+- feat(animacoes): caminhoneiro troca 11/11 estados pelos assados do Studio
+- feat(animacoes): camera-roxa troca 11/11 estados pelos assados do Studio
+- feat(animacoes): caipora troca 6/11 estados pelos assados do Studio
+- feat(animacoes): cadequinha troca 11/11 estados pelos assados do Studio
+- feat(animacoes): boto troca 11/11 estados pelos assados do Studio
+- feat(animacoes): bonzo troca 11/11 estados pelos assados do Studio
+- feat(animacoes): bombado troca 11/11 estados pelos assados do Studio
+- feat(animacoes): blackmetal troca 11/11 estados pelos assados do Studio
+- feat(animacoes): barbudo troca 11/11 estados pelos assados do Studio
+- feat(animacoes): bandeirante troca 11/11 estados pelos assados do Studio
+- feat(animacoes): ancap troca 2/11 estados pelos assados do Studio
+- feat(animacoes): adjim troca 4/11 estados pelos assados do Studio
+- feat(animacoes): locomoção usa a velocidade natural do clipe assado
+- feat(animacoes): regra do dono decide a troca de clipe por estado
+- fix(animacoes): importador promove todos os arquivos só depois de validar todos os corpos
+- fix(animacoes): exclusão exige piora medida e hash das fontes do QA; --check reproduz a evidência
+- docs(animacoes): régua declara o que não exercita sem pack aceito
+- fix(animacoes): importador só publica pack depois de validar o corpo inteiro
+- fix(animacoes): régua exige piora no sentido da métrica em toda exclusão
+- docs(emotes): registra retarget por corpo, roster e residuos
+- test(emotes): mede os 99 corpos e skins e cobra capsula e coluna com mutantes
+- fix(emotes): retarga clipe de captura pelo repouso de cada corpo, com chao por contato e capsula
+- fix(animacoes): evidência dos estados assados sai de public/ para o arnês
+- fix(emotes): preserva ancora da mira de cabeca
+- fix(animacoes): valida fallback assado contra manifest antes de hashear
+- fix(emotes): encurta comentarios e mede saida do clipe no EP7
+- docs(emotes): registra emotes de captura, rede e desbloqueio
+- test(emotes): cobra emotes de captura com mutantes
+- feat(emotes): toca emotes de captura por clipe de corpo inteiro
+- feat(anims): empacota emotes de captura num glb compartilhado
+- fix(animacoes): exclui qualquer piora numérica no QA
+- chore(animacoes): restaura medições dos clipes atuais
+- fix(animacoes): remove runtime de packs reprovados no QA
+- fix(animacoes): preserva estados atuais de cuca
+- fix(animacoes): preserva estados atuais de trapfunk
+- fix(animacoes): preserva estados atuais de skatista
+- fix(animacoes): preserva estados atuais de sindicato
+- fix(animacoes): preserva estados atuais de raul
+- fix(animacoes): preserva estados atuais de rapper
+- fix(animacoes): preserva estados atuais de punk
+- fix(animacoes): preserva estados atuais de programador-virado
+- fix(animacoes): preserva estados atuais de profeta-calcada
+- fix(animacoes): preserva estados atuais de professor
+- fix(animacoes): preserva estados atuais de pagodeiro
+- fix(animacoes): preserva estados atuais de padati
+- fix(animacoes): preserva estados atuais de ostentacao
+- fix(animacoes): preserva estados atuais de motoca-cachorro-loko
+- fix(animacoes): preserva estados atuais de mistico
+- fix(animacoes): preserva estados atuais de metaleiro
+- fix(animacoes): preserva estados atuais de mandrake
+- fix(animacoes): preserva estados atuais de lobisomem
+- fix(animacoes): preserva estados atuais de julia-zanatta
+- fix(animacoes): preserva estados atuais de juiz
+- fix(animacoes): preserva estados atuais de gilbomes
+- fix(animacoes): preserva estados atuais de funkeiro
+- fix(animacoes): preserva estados atuais de farialimer
+- fix(animacoes): preserva estados atuais de emo
+- fix(animacoes): preserva estados atuais de doutora
+- fix(animacoes): preserva estados atuais de dollynho
+- fix(animacoes): preserva estados atuais de doidinho-bairro
+- fix(animacoes): preserva estados atuais de designer-ux
+- fix(animacoes): preserva estados atuais de curupira
+- fix(animacoes): preserva estados atuais de criarj
+- fix(animacoes): preserva estados atuais de coach
+- fix(animacoes): preserva estados atuais de clubber
+- fix(animacoes): preserva estados atuais de chave
+- fix(animacoes): preserva estados atuais de caminhoneiro
+- fix(animacoes): preserva estados atuais de camera-roxa
+- fix(animacoes): preserva estados atuais de caipora
+- fix(animacoes): preserva estados atuais de cadequinha
+- fix(animacoes): preserva estados atuais de boto
+- fix(animacoes): preserva estados atuais de bonzo
+- fix(animacoes): preserva estados atuais de blackmetal
+- fix(animacoes): preserva estados atuais de barbudo
+- fix(animacoes): preserva estados atuais de bandeirante
+- feat(animacoes): assa estados da cuca com passive knees
+- docs(animacoes): documenta packs e revisões de assets
+- chore(animacoes): regenera medição e offsets de pés
+- chore(animacoes): registra QA e seleção dos packs
+- feat(animacoes): integra packs assados e réguas de contato
+- fix(animacoes): preserva estados atuais de hipster
+- fix(animacoes): preserva estados atuais de funkraiz
+- fix(animacoes): preserva estados atuais de mariabonita
+- fix(animacoes): preserva estados atuais de jozo
+- fix(animacoes): preserva estados atuais de titica
+- fix(animacoes): preserva estados atuais de et
+- fix(animacoes): preserva estados atuais de mst
+- fix(animacoes): preserva estados atuais de lampiao
+- fix(animacoes): preserva estados atuais de padata
+- fix(animacoes): preserva estados atuais de palhacomal
+- fix(animacoes): preserva estados atuais de bombado
+- fix(animacoes): preserva estados atuais de reggae
+- fix(animacoes): preserva estados atuais de gotinha
+- fix(animacoes): preserva estados atuais de marina-silva
+- fix(animacoes): preserva estados atuais de ministro
+- fix(animacoes): preserva estados atuais de canarinho
+- feat(animacoes): assa estados de trapfunk
+- feat(animacoes): assa estados de titica
+- feat(animacoes): assa estados de skatista
+- feat(animacoes): assa estados de sindicato
+- feat(animacoes): assa estados de reggae
+- feat(animacoes): assa estados de raul
+- feat(animacoes): assa estados de rapper
+- feat(animacoes): assa estados de punk
+- feat(animacoes): assa estados de programador-virado
+- feat(animacoes): assa estados de profeta-calcada
+- feat(animacoes): assa estados de professor
+- feat(animacoes): assa estados de palhacomal
+- feat(animacoes): assa estados de pagodeiro
+- feat(animacoes): assa estados de padati
+- feat(animacoes): assa estados de padata
+- feat(animacoes): assa estados de ostentacao
+- feat(animacoes): assa estados de mst
+- feat(animacoes): assa estados de motoca-cachorro-loko
+- feat(animacoes): assa estados de mistico
+- feat(animacoes): assa estados de ministro
+- feat(animacoes): assa estados de metaleiro
+- feat(animacoes): assa estados de marina-silva
+- feat(animacoes): assa estados de mariabonita
+- feat(animacoes): assa estados de mandrake
+- feat(animacoes): assa estados de lobisomem
+- feat(animacoes): assa estados de lampiao
+- feat(animacoes): assa estados de julia-zanatta
+- feat(animacoes): assa estados de juiz
+- feat(animacoes): assa estados de jozo
+- feat(animacoes): assa estados de hipster
+- feat(animacoes): assa estados de gotinha
+- feat(animacoes): assa estados de gilbomes
+- feat(animacoes): assa estados de funkraiz
+- feat(animacoes): assa estados de funkeiro
+- feat(animacoes): assa estados de farialimer
+- feat(animacoes): assa estados de et
+- feat(animacoes): assa estados de emo
+- feat(animacoes): assa estados de doutora
+- feat(animacoes): assa estados de dollynho
+- feat(animacoes): assa estados de doidinho-bairro
+- feat(animacoes): assa estados de designer-ux
+- feat(animacoes): assa estados de curupira
+- feat(animacoes): assa estados de criarj
+- feat(animacoes): assa estados de coach
+- feat(animacoes): assa estados de clubber
+- feat(animacoes): assa estados de chave
+- feat(animacoes): assa estados de canarinho
+- feat(animacoes): assa estados de caminhoneiro
+- feat(animacoes): assa estados de camera-roxa
+- feat(animacoes): assa estados de caipora
+- feat(animacoes): assa estados de cadequinha
+- feat(animacoes): assa estados de boto
+- feat(animacoes): assa estados de bonzo
+- feat(animacoes): assa estados de bombado
+- feat(animacoes): assa estados de blackmetal
+- feat(animacoes): assa estados de barbudo
+- feat(animacoes): assa estados do bandeirante
+- docs(animacao): registra saque pendente na carga lazy
+- test(animacao): mede fallback procedural no contrato mundo
+- fix(animacao): reproduz primeiro saque apos carga lazy
+- fix(animacao): torna cerimonia opcional no harness
+- chore(assets): versiona o pack de estados extras
+- test(animacao): cobre estados extras com mutantes
+- feat(animacao): integra estados extras em terceira pessoa
+- feat(anims): empacota clipes extras compartilhados
+
+## [2.1.0-alpha.150] — 2026-11-17
+
+### Mudado
+- fix(ci): harden asset and robots evidence gates (#1358)
+- test(ci): enforce structured bot workflow guards (#1328)
+- fix: keep installed single-player playable offline (#1350)
+- fix(ci): preserve devcontainer and image cancellation guards (#1355)
+- ci: build once and share browser environments (#1322)
+- feat(net): extract lobby and interpolation resilience (#1326)
+- chore: reconcile main hotfixes into staging (#1351)
+- chore(eval): retire Quake 4 probes (#1360)
+- CI: use canonical npm lockfile and pin action digests with Renovate (#1233)
+- ci: unify release attestation and debounce bot sweeps (#1325)
+- fix(profile): record solo presence and send weapon mode (#1330)
+- fix(audio): unlock AudioContext on deep links, filter character voices, and reanchor checks (#1295)
+- ci: standardize local environment with CI (#1323)
+- fix(personagens): repeso do roster — virilha, sovaco e cauda (profeta-calcada, bolsonaro-mandrake) (#1270)
+- fix(ci): read PR metadata with repository token (#1363)
+- feat(pass): replace temporary bars with Creepypasta artwork (#1364)
+- docs: add PR and issue queue skill (#1361)
+- feat: add verified local Studio pack installs (#1225)
+- fix(ops): read current ranking flag and exclude ad noise (#1362)
+- fix: rebind missing respawn countdown (#1366)
+- fix: distinguish blind and unmeasured verdict exits (#1367)
+- fix(rig): fit donor elbow and wrist joints to the mesh (#1253)
+- feat(steam): add manifest and no-upload preflight (#1102)
+- fix(skins): keep Lula sleeves weighted to the arms (#1265)
+- fix(ci): close release gate evidence gaps (#1370)
+- feat(network): publish crouch, reload, and emotes in snapshot v9 (#1266)
+- refactor(studio): move content production to Studio (#1221)
+- docs: align queue skill pre-push exception (#1369)
+- eval(rig): census deformation across 100 GLBs (#1274)
+- fix(bot): harden release review gates (#1379)
+- Merge hotfix: translate documentation to English (#1382)
+- fix(net): close release review findings (#1381)
+- fix(release): harden Steam preparation (#1380)
+- fix(gameplay): playtest feedback - smoke, CTF minimap, ammo, economy (#1376)
+- release: daily batch 2026-11-14 (#1368)
+- docs(i18n): translate main documentation to English
+- fix(net): keep reload deadlines monotonic
+- fix(steam): normalize Windows launch paths portably
+- fix(net): close release review findings
+- fix(bot): scope sweep inventory token
+- fix(release): harden Steam preparation
+- fix(ci): harden release review gates
+- fix(gameplay): playtest feedback - smoke, CTF minimap, ammo, economy
+- fix(items): propagate head incompatibilities
+- fix(ci): compact urban fit evidence
+- fix(ci): scope automerge metadata reads
+- fix(ci): wait for the lockf fallback
+- fix(ci): harden paginated metadata sweeps
+- fix(smoke): preserve local fixture transport
+- docs: record HTTPS smoke fixture
+- fix(smoke): use TLS fixture on HTTPS previews
+- fix(ci): validate legacy lock timestamp portability
+- fix(ci): validate legacy lock process age
+- fix(ci): isolate kernel lock from legacy path
+- fix(ci): preserve writer credentials and lock ownership
+- fix(docs): rebuild integrated route bundle
+- fix(ci): validate legacy lock timestamp portability
+- fix(ci): validate legacy lock process age
+- fix(ci): isolate kernel lock from legacy path
+- fix(ci): preserve writer credentials and lock ownership
+- fix(docs): remove generated merge markers
+- fix(docs): remove generated merge markers
+- fix(ci): validate legacy lock timestamp portability
+- fix(ci): validate legacy lock process age
+- fix(ci): isolate kernel lock from legacy path
+- fix(ci): preserve writer credentials and lock ownership
+- fix(ci): close release gate evidence gaps
+- fix(ci): close release gate evidence gaps
+- fix(eval): enforce grip and legacy ceilings
+- fix(studio): refresh urban body evidence
+- docs: scope pre-push exception to PREPUSH only
+- docs: align queue skill pre-push exception
+- test(assets): refresh rig evidence manifests
+- test(ops): expect inconclusive exit 78
+- fix(eval): share mutation verdict taxonomy
+- test(ci): detect inverted classifier cancellation
+- docs(weapons): refresh generated matrix anchors
+- fix(eval): preserve visual blind verdicts
+- chore(steam): remove PR handoff artifact
+- fix(respawn): tolerate missing overlay DOM
+- fix(ci): prevent classifier self-cancellation
+- fix(eval): classify remaining verdict exits
+- docs(pr-maintenance): expand original branch
+- docs(pr-maintenance): close operational gaps
+- fix(evidence): restore current P90 hash
+- test: atualize contrato do banner Creepypasta
+- fix(rig): ratchet legacy hand ceilings
+- test(ci): reject mixed metadata writes
+- test(ci): reject mixed classifier token use
+- test(ci): prove classifier token split
+- test(net): align negotiation gate with current harness
+- fix(rig): separar mãos não mensuráveis dos aprovados
+- fix(ci): grant metadata token read permissions
+- fix(rig): reject two weight regressions
+- chore(studio): remove handoff artifact from pack PR
+- test(net): exercise rejected websocket selection
+- fix(rig): keep measuring the visible hand
+- fix(steam): limit artifact workflow to Windows
+- test(rig): fail closed on thresholds and cubic clips
+- fix(ci): use repository token for PR metadata reads
+- fix(ops): keep third-party stripping inside one script
+- docs(eval): correct skin weight mutant count
+- test: expect infrastructure proofs to carry EX_CONFIG
+- docs(pr-maintenance): rescan history before merge
+- docs(pr-maintenance): reject dirty reusable lanes
+- docs(pr-maintenance): fail closed on publication and gates
+- docs(pr-maintenance): pin reviewed base before merge
+- docs(pr-maintenance): revalidate PR body before merge
+- docs(pr-maintenance): guard default-branch PR bodies
+- fix(skins): preserve charvideo and refresh asset inventory
+- docs(pr-maintenance): fail closed when history cannot be read
+- docs(pr-maintenance): fence closing-keyword guard
+- docs(pr-maintenance): fail closed across fork and issue flows
+- fix(studio-pack): lease locks when process identity is unavailable
+- docs(pr-maintenance): separate base and head remotes
+- test(vm): wait explicitly for authored secondary
+- fix(studio): distinguish reused lock owner PIDs
+- fix(skill): fail closed on queue identity checks
+- fix(skill): reserve crash issue closure for humans
+- fix(studio): verify lock inode at publish
+- fix(skill): capture queue head before lane setup
+- fix(studio): pin lock candidate parent
+- fix(skill): pin queue operations to reviewed targets
+- fix(ops): keep browser gate closure local
+- fix(studio): publish install locks atomically
+- fix(studio): close install reservation crash windows
+- docs: pin queue merges to reviewed heads
+- fix(studio): recover interrupted pack installs
+- fix(studio): harden pack promotion races
+- feat: troque arte do passe por Creepypasta
+- fix(audio): preserve voice batches and serialize pushes
+- fix(profile): deduplicate account presence pulses
+- fix(ci): scope Renovate pinning to actions
+- fix(eval): execute account presence guard contract
+- test(telemetry): remove duplicate settings fixture
+- fix(studio): restore complete visual critic vocabulary
+- fix(gates): harden pre-push lock and diff fallback
+- test(passe): skip suppressed announcement wait
+- fix(eval): parse nested account session blocks
+- fix: cover every map mutant application failure
+- fix: distinguish blind and unmeasured mutant exits
+- fix(bot): revalidate automerge before merge
+- fix(studio): keep visual critic agent discoverable
+- fix(ops): support current ranking flag and exclude ad noise
+- docs: add PR and issue queue skill
+- fix(bot): fingerprint every merge eligibility input
+- fix(eval): provide weapon mode to telemetry sandbox
+- fix(eval): inspect nested account session callback
+- chore(eval): retire Quake 4 probes
+- fix: rebind missing respawn countdown
+- fix(pwa): cache BotBrain weights offline
+- fix(devcontainer): resolve Dockerfile beside config
+- fix(ci): require documented robots mutant evidence
+- fix(ci): require robots mutant evidence
+- test(ci): verify Dev Container Dockerfile resolution
+- test(ci): scope duration cache fallback assertion
+- fix(eval): restrict canceled image exemption
+- fix(ci): select Dev Container Dockerfile explicitly
+- test(ci): bind merge ordering to validated head
+- fix(ci): run structured guards after failures
+- fix(eval): remove avatar click in mutation
+- fix(devcontainer): resolve Dockerfile from build context
+- fix(ci): keep sweep recording non-fatal after merge
+- fix(ci): keep post-merge bookkeeping non-fatal
+- fix(ci): close adversarial merge and container gaps
+- docs: regenerate weapon matrix anchors
+- fix(ci): require exact push sweep condition
+- fix(eval): verify WebM container format
+- docs: refresh weapon matrix source links
+- docs(net): condense extracted parity comments
+- fix(eval): reject missing image cancellations
+- Mantém recursos tardios disponíveis offline
+- Preserva contrato do manifesto de módulos
+- docs: regenerate integrated weapon matrix
+- Endurece gerações do cache offline
+- Valida PWA offline contra o site real
+- Habilita single-player offline na PWA
+- test: cover pass discovery in auto mode
+- docs: keep faction provenance off the public site
+- test(net): preserve protocol negotiation after staging merge
+- fix(ci): validate pass gate browser executable
+- fix(ci): reuse browser setup for pass gate
+- test(ci): preserve dispose mutant detection
+- fix(net): harden interpolation edge cases
+- fix(ci): expect dispose mutation to fail
+- docs: shorten the family URL comment
+- docs: shorten Studio character comments
+- docs: shorten the extra-clips release comment
+- fix(ci): classify zero-byte image aborts as UI cancellations
+- fix(ci): isolate the pass announcement from the lobby gate
+- fix(ci): accept deploy extras and refresh weapon matrix
+- fix(ci): serve the pass through its boot mock
+- fix(ci): tolerate the known Node 26 register warning
+- docs: keep new runtime comments within two lines
+- fix(ci): recognize typeset merge assignments
+- fix(ci): accept repeated Bash assignment options
+- fix(ci): accept options on Bash merge assignments
+- fix(ci): expand Bash declaration merge endpoints
+- fix(ci): resolve merge payload aliases to a fixed point
+- fix(ci): expand annotated merge payload assignments
+- fix(ci): reject GraphQL merges and invalid permission shorthands
+- fix(ci): move automerge execution into canonical scripts
+- fix(ci): close remaining automerge guard bypasses
+- fix(game): preserve puff identity during cleanup
+- fix(game): preserve puff identity during cleanup
+- fix(game): preserve puff identity during cleanup
+- fix(game): preserve puff identity during cleanup
+- fix(game): make puff disposal idempotent
+- fix(game): make puff disposal idempotent
+- fix(game): make puff disposal idempotent
+- test(ci): bind merges to the eligibility verdict
+- fix(bot): complete classification and automerge snapshots
+- fix(ci): version shared artifacts by run attempt
+- fix(game): dispose per-game puff during landing cleanup
+- fix(game): dispose per-game puff during landing cleanup
+- fix(game): dispose per-game puff during landing cleanup
+- fix(bot): complete sweep state and dispose per-game puff
+- test(ci): compare full runner aggregator tokens
+- test(ci): compare full runner aggregator tokens
+- test(ci): compare full runner aggregator tokens
+- test(ci): compare full runner aggregator tokens
+- fix(ci): accept the Cloudflare preview comment author
+- fix(ci): accept the Cloudflare preview comment author
+- fix(bot): fingerprint PR title and body changes
+- fix(game): keep shared puff alive during landing cleanup
+- fix(game): keep shared puff alive during landing cleanup
+- fix(game): keep shared puff alive during landing cleanup
+- fix(game): keep shared puff alive during landing cleanup
+- test(ci): allow explicit eval steps after suite aggregators
+- test(ci): allow explicit eval steps after suite aggregators
+- test(ci): allow explicit eval steps after suite aggregators
+- test(net): cover reconnect success and final warning
+- test(net): cover the eight-second grenade fallback
+- test(ci): allow explicit eval steps after suite aggregators
+- fix(ci): accept the Cloudflare preview comment author
+- fix(ci): share Vercel output and harden release parsing
+- test(ci): require an executable automerge decision
+- test(ci): scope AF4 flags to each merge invocation
+- test(net): remove source-distance assertion from side coverage
+- fix(ci): make robots mutation failure shellcheck-safe
+- test(net): close the accepted socket in reconnect smoke
+- fix(perfil): conta logada que só joga alimenta posse solo e last_active; modo de arma viaja
+- fix(bot): revalidate changed eligibility inputs
+- fix(ci): make shared setup gates merge-safe
+- test(net): stabilize reconnect smoke and protocol fixture
+- fix(ci): reject malformed merge queue permissions
+- fix(bot): recognize fallback sweep comment author
+- fix(net): clamp reordered interpolation window
+- test(ci): reject squash on continued merge lines
+- fix(ci): validate Astro client output in shared environment
+- ci: recompute attested diff evidence
+- test(ci): allow runner fixture time for added core guard
+- Use writable Playwright browser cache
+- test(ci): enforce structured bot workflow guards
+- test(ci): add shared structured YAML loader
+- feat(audio): roteiro do lote Creepypasta (batch 1, 14 personagens)
+- feat(net): extract interpolation clock and buffer
+- feat(net): extract lobby and reconnect handling
+- ci: consume shared release attestation
+- ci: add shared release attestation and sweep state
+- ci: build once and share browser environments
+- fix(rig): registrar advisory da régua RM4
+- fix(rig): corrigir pesos de mão do elenco
+- fix(ci): alinhar geo ao contrato UIR20
+- test(vm): deixar mutante sem prime alcançar a troca
+- fix(rig): fechar excecoes legadas com advisory
+- fix(rig): isolar asserção RM2 do mutante
+- fix(gates): comentario compara contra staging; roteiro e gerador do lote 2 dos Míticos
+- fix(rig): medir distância perpendicular sem dupla projeção
+- test(rede): contrato transporte → codec volta à régua executando net.js e transporte.js reais
+- test(ci): add Cloudflare preview fixture
+- fix(evidencia): teto da pegada tem um dono e fora do contrato prova a violação
+- fix(evidencia): idle da camera-roxa sai do contrato de pegada com o motivo
+- fix(evidencia): GLB antigo dos Lula vem do histórico, não de origin/main
+- eval(rig): GLB legado acima do estrito usa o próprio teto na troca de sha
+- eval(rig): eval:rigmaos na suite fast depois do merge da staging
+- eval(rig): censo de rig na suite fast, padrão do #1265
+- test(rede): WebSocket falso só seleciona protocolo oferecido
+- test(suites): restaura catraca da sequência e declara rede3p como passo novo
+- docs(rede): regra de compatibilidade adiante dos IDs de emote
+- fix(rede): emote de catálogo mais novo vira sem emote no decoder v9
+- fix(personagens): pose-skin amostra CUBICSPLINE com Hermite do glTF
+- chore(evidencia): medidas e folhas do roster vão para o studio-assets
+- chore(evidencia): folhas e medidas dos Lula vão para o studio-assets
+- docs(evidencia): folhas dos Lula recapturadas com os GLBs enviados
+- docs(evidencia): medidas.json dos Lula com os bytes enviados e rasgo por pose
+- test(eval): régua de pesos mede o rasgo em cm por pose e congela o pose test
+- test(rede): remove regex de ticket coberta por execucao real
+- docs(rede): aponta contrato da recarga sem duplicar explicacao
+- fix(rede): reconhece ciclos de recarga sob perda de pacotes
+- Restaure mutantes e renove ticket no fallback WT
+- test(eval): tp-drip-source rebaseia manifesto e seleção de luvas do repeso
+- fix(personagens): repesa camera-roxa (sovaco e virilha em degradê)
+- fix(personagens): repesa doidinho-bairro (preenchimento harmônico curto)
+- fix(build): declare cloudflare adapter dependencies
+- fix(ci): restore suite contracts
+- fix(skins): lula-mandrake e lula-cyborg colam as peças no repeso (colar=0,01)
+- test(eval): régua de pesos barra rasgo entre peças coladas (mutante cola-solta)
+- eval(rig): censo de rig no check:fast e no pr-fast, com docs
+- eval(rig): censo de deformação de skin — porte do teste de pose do Studio
+- feat(personagens): R11 colar — peça colada anda junto no repeso
+- fix(personagens): R7 ancora no osso distal, não no mais pesado
+- feat(personagens): R7 cadeia — virilha fora das duas coxas, sovaco fora de Spine02
+- fix(personagens): solda do repeso enxerga par vizinho a ≤ 1e-5 m
+- feat(personagens): repeso ganha virilha, sovaco/pescoço e cauda (R7–R9)
+- feat(personagens): R11 colar — peça colada anda junto no repeso
+- docs(changelog): destrave de áudio, pool do Lobisomem, réguas e trava do pre-push
+- fix(audio): rosnado do Lobisomem só pelo Lobisomem; pre-push serializado por máquina
+- fix(audio): destrava o AudioContext no 1º gesto e atualiza réguas presas no passado
+- docs: registrar correção do pre-push
+- fix(ci): restore local pre-push selector
+- docs(evidencia): antes × depois do repeso do roster e medidas por GLB
+- fix(personagens): repesa profeta-calcada (virilha e sovaco em degradê)
+- fix(skins): repesa bolsonaro-mandrake (sovaco fora de Spine02, 0 vazamento)
+- fix(personagens): R7 ancora no osso distal, não no mais pesado
+- feat(personagens): R7 cadeia — virilha fora das duas coxas, sovaco fora de Spine02
+- test(rede): rejeite mutantes sobre base nominal vermelha
+- test(rede): declare v8 nas fixtures de taxa de rede
+- fix(personagens): solda do repeso enxerga par vizinho a ≤ 1e-5 m
+- feat(personagens): repeso ganha virilha, sovaco/pescoço e cauda (R7–R9)
+- docs: regenera lista do check:fast com eval:pesos-braco-perna
+- test(rede): adapte consumidores e provas ao contrato v9
+- docs(evidencia): antes × depois do repeso dos Lula em 3ª pessoa com AK
+- fix(charvideo): ?pose=shoot e ?pose=walkfire seguram o gatilho
+- docs: atualize blocos gerados para a regua de rede 3p
+- fix(rede): preserve estados contra datagramas antigos e pausa
+- test(rede): fixa ids binarios dos oito emotes entre releases
+- ci(rede): cobra codec v9 e animacao remota com mutantes
+- feat(animacao): aplica postura recarga e emotes dos snapshots remotos
+- feat(rede): adiciona protocolo v9 para estados de terceira pessoa
+- test(eval): régua de vazamento braço→perna em todo GLB de personagem e skin
+- fix(skins): repesa os três Lula para a manga não seguir a perna
+- feat(personagens): ferramenta que repesa só JOINTS_0/WEIGHTS_0 de skin meshy-28
+- test(rig): régua da mão mede os 74 GLB reais do elenco
+- docs(rig): números do lote30 sem contar mascote sem mão medível
+- test(rig): régua de mão em lâmina com skinning em CPU e mutantes
+- fix(rig): rig-from-donor encaixa cotovelo e punho na malha
+- chore(ci): add Renovate pinning action digests
+- chore(ci): npm canonical lockfile, drop bun.lock
+- docs: record genuine Lajes candidate verification
+- docs: refresh generated weapon matrix links
+- feat: verify and install Studio asset packs
+- Point production workflows to the public Studio
+- Studio: separa ferramentas de producao do client
+- docs(steam): registra bloqueio do envio e nova base
+- fix(steam): protege saidas e recusa arquivos especiais no preflight
+- feat: preparar manifesto e preflight Steam sem upload
+
+## [2.1.0-alpha.148] — 2026-11-13
+
+### Mudado
+- Online drop with network ID 0 works end to end (#1301)
+- fix(viewmodel): painted pistol on the factory X18 with full store art, idle framing gate (#1315)
+- feat: horror rework of the Sessão da Treta weapon skins, steel knife blades (#1298)
+- ci: PR previews leave Vercel for good; Cloudflare only (#1317)
+- feat(pass): Sessão da Treta season pass in the client (screen, announcement, locked characters) (#1294)
+- fix(ci): accept both published sitemap modes (#1321)
+- fix(net): boom/gone perdidos não deixam fantasma; erros de convite dizem a verdade (#1292)
+- fix(net): flush the partial client_stats window when the tab hides or the socket closes (#1305)
+- feat(net): auto-reconnect on unexpected disconnect (#1319)
+- fix(game): dispose devolve a VRAM das texturas da partida (#1293)
+- Fix staging: put eval:dispose in the deploy suite and stop double-disposing the landing texture (#1337)
+- fix(ci): close release gate blind spots (#1334)
+- fix(studio): Fora do Ar weight repaint and a bake where the cape no longer lifts the hips (packs 0.2.2) (#1331)
+- feat(packs): serve pinned Studio packs from Cloudflare R2 with an immutable publisher (#1320)
+- fix(eval): fail on browser page errors (#1339)
+- feat(faccao): Fora do Ar faction with the 30 battle-pass characters (Studio packs) (#1302)
+- feat(studio): optional extra clips and animation families from the character pack (#1260)
+- feat(studio): ship pinned and verified character release (#1244)
+- fix(ci): close release review findings (#1340)
+- fix(ci): close remaining release review findings (#1341)
+- fix(ci): close remaining gate findings (#1343)
+- Pass: real weapon skin posters, announce after Flávio, refuse pinning locked bots (#1342)
+- Recover slow boot and WebView WASM failures (#1345)
+- film: prepare reviewed gameplay for social channels (#1072)
+- chore(ratchet): registrar advisory RM4 legado (#1318)
+- ci: shard test steps by historical duration (#1324)
+- ci: add manifest-driven asset inventory and orphan ratchets (#1327)
+- release: daily batch 2026-11-11 (#1332)
+- fix(eval): isolate lobby mutants by browser process
+- fix(ci): make mutation failures exact
+- docs: regenerate weapon matrix source links
+- fix(eval): remove avatar handler in click mutant
+- fix(ci): include public runtime JSON references
+- fix(ci): require exact robots mutant exit status
+- fix(ci): validate audio generation and WebM containers
+- fix(ci): reject missing inline asset targets
+- fix(ci): close clean-checkout and dynamic asset gaps
+- fix(ci): preserve strict runtime stderr validation
+- Mata regressão do watchdog de entrada
+- fix(ci): complete local environment validation
+- docs: refresh weapon source links
+- Prova que gesto cedo não libera o boot
+- Aceita marcador de boot na régua de pausa
+- fix(assets): support current faction and media contracts
+- Preserva contratos de telemetria no boot
+- Reforça contrato de idioma sem top-level await
+- Regenera revisão de assets após merge
+- Libera entrada após fallback do cenário
+- Trata rejeição do Meshopt em WebViews
+- fix(ci): preserve secrets in YAML scalars
+- docs: shorten the family URL comment
+- docs: shorten the family URL comment
+- docs: shorten Studio character comments
+- docs: shorten Studio character comments
+- fix(ci): close remaining gate findings
+- docs: shorten the extra-clips release comment
+- fix(ci): close remaining release review findings
+- réguas do passe: pôster, ordem dos anúncios e bot travado
+- seletor: ＋ recusa escalar personagem travado do passe como bot
+- passe: anúncio espera o da Operação Flávio fechar em vez de desistir
+- passe: pôster real das skins de arma na tela do passe
+- fix(ci): classify zero-byte image aborts as UI cancellations
+- fix(ci): classify zero-byte image aborts as UI cancellations
+- fix(ci): accept deploy extras and isolate lobby announcements
+- fix(ci): accept deploy extras and isolate lobby announcements
+- fix(ci): reject stale resolutions and flow triggers
+- fix(ci): detect quoted workflow triggers
+- fix(net): expire network drop id zero
+- fix(ci): ignore dismissed estraga reviews in resolution
+- fix(ci): réguas novas rodam mesmo após passo vermelho; publicador com prazo; porte-braco vazio reprova
+- fix(eval): fail viewmodel gate on page errors
+- fix(ci): serve the pass through its boot mock
+- fix(ci): serve the pass through its boot mock
+- fix(ci): tolerate the known Node 26 register warning
+- fix(ci): tolerate the known Node 26 register warning
+- fix(studio): validar esqueleto pelo nome do glTF, não pelo nome único do loader
+- fix(ci): resolve explicit exports before private templates
+- docs: keep new runtime comments within two lines
+- fix(ci): handle named expressions and comment limits
+- fix(ci): include object-rest bindings in shadow analysis
+- fix(ci): follow destructured values instead of property keys
+- fix(ci): ignore member writes in lexical shadow analysis
+- fix(ci): mark loop declarations as scoped shadows
+- fix(ci): parse dynamic asset calls with acorn
+- fix(ci): exclude method signatures from call evidence
+- fix(ci): exclude property calls from template evidence
+- fix(ci): distinguish control guards from method parameters
+- fix(ci): accept guarded avatar click handlers
+- fix(ci): reject anonymous callee shadowing and guarded clicks
+- fix(ci): reject shadowed template callees
+- fix(ci): reject shadowed dynamic asset literals
+- fix(ci): select framing gate for tracked inputs
+- fix(ci): retain VRAM disposal gate in deploy suite
+- fix(ci): classify framing evaluator as VM suite
+- fix(ci): include p90 in framing integrity hash
+- fix(ci): close release gate blind spots
+- fix(ci): prove dynamic assets through immutable call bindings
+- fix(ci): scope system setup to Linux without sudo
+- fix(ci): bind dynamic asset references to import graphs
+- fix(ci): make local setup unprivileged and lockfile-bound
+- fix(game): preserve puff identity during cleanup
+- fix(game): preserve puff identity during cleanup
+- fix(game): preserve puff identity during cleanup
+- chore: migrate audio orphan approvals to schema 2
+- fix: bind asset approvals to literals and reviewed bytes
+- test(studio): R8c fixa o piso obrigatório de runtime no pin
+- fix(eval): eval:dispose não nega o mutante que já sai 0 quando detectado
+- fix(eval): eval:dispose entra na suíte deploy e check:deploy volta a --suite=deploy
+- fix(game): textura do pouso descartada só pelo registro da partida
+- fix(game): make puff disposal idempotent
+- fix(game): make puff disposal idempotent
+- fix(ci): fix devcontainer path and puff teardown idempotency
+- fix(ci): allow duration bootstrap to read Actions
+- fix(game): dispose per-game puff during landing cleanup
+- fix(game): dispose per-game puff during landing cleanup
+- fix(game): dispose per-game puff during landing cleanup
+- fix(ci): reject extra args with local mode flags
+- fix: require full asset path boundaries
+- test(ci): compare full runner aggregator tokens
+- test(ci): compare full runner aggregator tokens
+- test(ci): compare full runner aggregator tokens
+- fix(ci): accept the Cloudflare preview comment author
+- fix(ci): accept the Cloudflare preview comment author
+- fix(ci): accept the Cloudflare preview comment author
+- fix: require proven asset paths or dynamic templates
+- fix(eval): sonda mede a escala do mundo com o mapa carregado
+- fix(game): keep shared puff alive during landing cleanup
+- fix(game): keep shared puff alive during landing cleanup
+- test(ci): allow explicit eval steps after suite aggregators
+- fix(game): keep shared puff alive during landing cleanup
+- test(ci): allow explicit eval steps after suite aggregators
+- test(ci): allow explicit eval steps after suite aggregators
+- fix(ci): skip runs without timing artifacts during bootstrap
+- test(ci): accept step outputs in PI4 conditions
+- fix(eval): sonda mede a escala do mundo com o mapa carregado
+- fix: prove dynamic asset references by path template
+- fix(ci): restore duration cache by matched prefix
+- chore(docs): regenerate derived blocks (autofix)
+- fix(pacotes): comentário público não nomeia o provedor de armazenamento
+- fix(studio): garantir gate e mutação WebCrypto
+- fix(eval): sonda com ERRO reprova CHR6 e pack não medido sai 78 no select
+- fix(studio): controle negativo B8 ausente sai NÃO MEDIDO
+- fix(game): dispose devolve a VRAM das texturas da partida
+- fix(ci): bootstrap duration manifest on an empty cache
+- docs(game): motivo do sorteio sem personagem do passe vai para o doc da facção
+- fix(site): catálogo gerado passa no tsc estrito
+- fix: require lexical boundaries for asset stems
+- fix: valida árvore completa de dependências no diagnóstico
+- fix(ci): share calibrated duration cache
+- chore(midia): avatar, hero, recorte e vídeo de seleção dos packs 0.2.2 (vlad)
+- chore(midia): avatar, hero, recorte e vídeo de seleção dos packs 0.2.2 (satanista-talkshow, sorridente-onibus, teletreco-chiadinho)
+- chore(midia): avatar, hero, recorte e vídeo de seleção dos packs 0.2.2 (prata, profeta-auditorio, roqueiro-mistico-70)
+- chore(midia): avatar, hero, recorte e vídeo de seleção dos packs 0.2.2 (dracula, nanica, padre-parapsicologo)
+- chore(midia): avatar, hero, recorte e vídeo de seleção dos packs 0.2.2 (chupa-cabra, coelho-pascoa-shopping, dom-pedro-i)
+- chore(midia): avatar, hero, recorte e vídeo de seleção dos packs 0.2.2 (assombracao-lanhouse, bicho-do-bueiro, capitao-caveira)
+- fix(ci): download de pack Studio com teto de 60 s por tentativa
+- fix(chr3): tabela de pé regerada com os packs 0.2.2; offsets da capa caem
+- test(select): baixa a dívida de rasgo da Fora do Ar com os packs 0.2.2
+- feat(studio): 16 packs Studio em 0.2.2 — repintura de pesos e bake sem barra erguendo o quadril
+- test(ci): allow runner fixture time for expanded core
+- fix(ci): close estraga review label races
+- fix(eval): LX5 reconhece atlas de mão montado pelo vmhands
+- fix(ci): honor confirmed estraga review resolution
+- fix(eval): pack Studio NÃO MEDIDO reprova em CI
+- docs(game): comentário público sem o nome do provedor de armazenamento
+- fix(charvideo): sem ?id= o harness volta a abrir o mandrake
+- ci: eval:passe:browser roda no portão de navegador, em job próprio
+- fix(chr3): pés dos packs Studio no chão no agachado; tabela regerada
+- fix(chr3): offset de pé pelo pé mais baixo do ciclo, não pelo pico
+- fix(eval): C3 amostra o clipe inteiro e passa a medir o crouchwalk
+- fix: preserve initial asset inventory bootstrap
+- fix: require review for new asset orphans
+- fix(ci): use local Playwright for environment setup
+- fix(studio): contar ossos repetidos por instância
+- chore(docs): regenerate derived blocks (autofix)
+- fix(ci): reject undersized sitemap indexes
+- fix(eval): BV4 volta com id de brasão hifenizado; CF4 sem captura não fica verde
+- test(select): congela os 13 packs Studio acima do teto de rasgo, por personagem
+- ci: réguas e servidores do CI recebem os packs Studio fixados do R2
+- fix(eval): select-inflate diz NÃO MEDIDO para pack Studio sem /packs/
+- fix(studio): esqueleto do pack conferido pelo nome do glTF, não pelo renomeado do loader
+- fix(pacotes): HEAD/GET no R2 pedem identity para medir o objeto real
+- fix(eval): CHR mede o corpo do pack Studio, não o procedural que o jogo não desenha
+- fix(vm): mão de time do Fora do Ar nos três rigs
+- fix(ci): validate sitemap XML structure
+- fix(faccao): personagem do passe fora do sorteio de bot e do preload da seleção
+- fix(site): catálogo gerado troca travessão por ' - ' no texto público
+- chore: record asset inventory baseline
+- ci: add non-audio asset inventory checks
+- ci: ratchet audio orphans with reviewed baseline
+- ci: shard test steps by historical duration
+- ci: standardize local environment with CI
+- docs(pacotes): origem R2 e publicador dos pacotes do Studio
+- test(pacotes): régua do publicador R2 no pr-fast
+- feat(pacotes): publicador R2 imutável dos pacotes fixados
+- test(pacotes): régua R19 da origem R2 com mutantes
+- feat(pacotes): origem R2 dos pacotes do Studio em produção
+- fix(ci): harden sitemap validation
+- fix(ci): accept published sitemap modes
+- feat(net): auto-reconnect on unexpected disconnect - session survives network blips
+- fix(ratchet): aceitar justificativa English
+- ci: reagenda o pr-fast (workflow nao subiu no push anterior)
+- ci: preview de PR sai da Vercel; só Cloudflare
+- chore(ratchet): registrar advisory RM4 legado
+- test(viewmodel): placar do FP parado exige cada célula uma única vez
+- test(viewmodel): placar do FP parado re-assado com o hash novo
+- test(viewmodel): hash do placar do FP parado cobre PISTOLS, CFG.len e a pintura da célula
+- fix(skins): letreiro da faca gravado na lâmina, cabo só com o padrão
+- test(viewmodel): placar do FP parado assado com a célula pintada estrita
+- fix(skins): comentário do cloneMaterial no teto de duas linhas
+- test(viewmodel): célula pintada do FP parado exige a pintura pedida
+- test(viewmodel): placar do FP parado re-assado depois do merge do #1315
+- test(viewmodel): dívida de mão da gold#pistol quitada com a pintura no X18
+- fix(skins): marcas das pistolas do passe na frente do ferrolho do X18
+- test(viewmodel): structure-preserved ignora as marcas da pintura no osso
+- test(skins): PF6 cobra width/height em todo SVG de marca
+- fix(skins): SVG de marca com width/height, bandeira e 47 aparecem no X18
+- test(viewmodel): placar do FP parado re-assado com authoredvm.js no hash
+- test(viewmodel): authoredvm.js entra no hash do placar do FP parado
+- fix(viewmodel): marcas da X18 na frente do ferrolho, fora da mão no 1P
+- docs(viewmodel): doc viva da pistola pintada na fábrica
+- docs(viewmodel): comentário do TP_REFERENCE no teto de duas linhas
+- test(viewmodel): régua da pintura na fábrica, com mutante pintura-na-mao
+- fix(viewmodel): pintura da X18 cai no espaço da loja, só na arma
+- fix(viewmodel): pistola pintada usa a X18 da fábrica e só troca o material
+- fix(ci): preservar réguas do Studio na atualização
+- docs(viewmodel): histórico da pistola pintada longe vai para docs/viewmodels
+- test(viewmodel): régua de enquadramento do FP parado em 16:9 e 3:2
+- fix(viewmodel): pistola pintada volta pro canto de baixo, sem braço esticado
+- fix(net): freeze gap and RTT samples while the tab is hidden
+- test(mp): baseline do net-event-id-proof acompanha as dez cláusulas
+- fix(ci): passar SHA pelo ambiente do preview Cloudflare
+- chore(studio): alinhar versão do release
+- arte: cartazes das 12 skins de terror do passe
+- feat: 12 skins do passe refeitas como terror de verdade
+- arte: 12 marcas-herói de terror para as skins do passe
+- arte: 12 padrões de terror tileáveis para o corpo das armas do passe
+- feat: faca do passe com lâmina de aço e pintura só no cabo
+- test(studio): cobrir esqueleto no gate CI
+- fix(net): document may not exist as a global in headless harnesses
+- fix(passe): sorteio inicial sem ninguém livre no lado não cai num travado
+- fix(net): janela parcial de client_stats sai ao ocultar a aba ou sair
+- feat(faccao): mídia de coronel-arrego boneca-da-cristaleira nos packs 0.2.2 e recibos
+- feat(faccao): mídia de clovis-fora-do-ar bebezao-de-feira nos packs 0.2.2
+- test(faccao): régua do porte troca o alcance da compensação por PB3 JUNTA
+- fix(faccao): sai a compensação de clavícula; Clóvis e Bebezão voltam às duas mãos
+- feat(faccao): clovis, bebezão, coronel e boneca nos packs Studio 0.2.2
+- test(redesign): recibos de mídia após os pins 0.2.1
+- feat(faccao): mídia de teletreco-fora-do-ar nos packs 0.2.1
+- feat(faccao): mídia de teletreco-antenao, teletreco-chiadinho nos packs 0.2.1
+- feat(faccao): mídia de roqueiro-mistico-70, sorridente-onibus nos packs 0.2.1
+- feat(faccao): mídia de pm-arrego, profeta-auditorio nos packs 0.2.1
+- feat(faccao): mídia de nanica, padre-parapsicologo nos packs 0.2.1
+- feat(faccao): mídia de dracula, muro-de-caco nos packs 0.2.1
+- feat(faccao): mídia de coelho-pascoa-shopping, coronel-arrego nos packs 0.2.1
+- feat(faccao): mídia de chupa-cabra, clovis-fora-do-ar nos packs 0.2.1
+- feat(faccao): mídia de boneca-da-cristaleira, boneco-falante-87 nos packs 0.2.1
+- feat(faccao): mídia de assombracao-lanhouse, bebe-reborn nos packs 0.2.1
+- docs(faccao): comentário dos pins cita 0.2.1 e 0.2.0
+- feat(faccao): 19 personagens do Fora do Ar fixados nos packs Studio 0.2.1
+- test(passe): smoke usa o Chromium do Playwright fora do Mac
+- fix(midia): gerador e régua usam o Chromium do Playwright sem CHROME_BIN
+- feat(faccao): mídia do bebe-reborn com a pistola na palma e recibos
+- feat(faccao): mídia de bebezao-de-feira boneca-da-cristaleira com o braço fora do T
+- feat(faccao): mídia de clovis-fora-do-ar coronel-arrego com o braço fora do T
+- fix(midia): hero de arma de uma mão cresce até a pistola caber
+- fix(studio): limitar leitura de respostas do pack
+- docs(anim): braço no ombro dos rigs Studio e folga do Bebê Reborn
+- test(faccao): régua do porte de 1 mão com braço em T e folga, e mutantes
+- fix(faccao): braço no ombro e folga do Bebê Reborn no porte de 1 mão
+- fix(passe): chip ＋ do personagem travado volta ao canto da célula (UIR44)
+- test(redesign): recibos de mídia após a recalibração de empunhadura
+- feat(faccao): mídia de bebezao-de-feira coelho-pascoa-shopping com arma de uma mão
+- feat(faccao): mídia de clovis-fora-do-ar coronel-arrego com arma de uma mão
+- fix(faccao): rótulo do grupo Fora do Ar em caixa alta no seletor
+- fix(faccao): mão de apoio e arma de uma mão onde o IK não alcança
+- fix(mp): drop de rede com ID 0 vale em todo o ciclo (achado do estraga-codigo)
+- test: régua do passe conhece o brasão por slug; LX5 entende arte de resultado
+- feat(faccao): mídia de corisco e vlad
+- feat(faccao): mídia de dom-pedro-i e tiradentes
+- feat(faccao): mídia de bicheiro-barracao e prata
+- feat(faccao): mídia de roqueiro-mistico-70 e profeta-auditorio
+- feat(faccao): mídia de pm-arrego e nanica
+- feat(faccao): mídia de teletreco-fora-do-ar e coelho-pascoa-shopping
+- feat(faccao): mídia de padre-parapsicologo e muro-de-caco
+- feat(faccao): mídia de bebezao-de-feira e boneco-falante-87
+- feat(faccao): mídia de coronel-arrego e sorridente-onibus
+- feat(faccao): mídia de teletreco-chiadinho e bicho-do-bueiro
+- feat(faccao): mídia de satanista-talkshow e clovis-fora-do-ar
+- feat(faccao): mídia de dracula e boneca-da-cristaleira
+- feat(faccao): mídia de teletreco-antenao e assombracao-lanhouse
+- feat(faccao): mídia de bebe-reborn e chupa-cabra
+- feat(faccao): mídia de capitao-caveira e teletreco-sinal-fraco
+- test(redesign): ordena avatar/seleção esperados depois do sufixo
+- fix(studio): validar multiplicidade do skeleton
+- feat(faccao): registra hero e recorte do elenco Fora do Ar
+- feat: gerar mídia de seleção dos packs Studio no charvideo
+- feat(faccao): elenco Fora do Ar completo com nível do passe
+- feat(faccao): fixa os 29 packs Fora do Ar restantes em 0.2.0
+- test(faccao): FA5 mede a preferência do passe no ouvinte do #1294
+- docs: guardar ficha da facção na documentação de produção
+- fix: ordem dos grupos do hub e times do site saem do registro de facções
+- test: tirar da facção os portões de pegada autorada
+- test: registrar portões da facção e preservar seleção de passe
+- feat: gerar seleção VP9 a partir do renderer de packs no Ego
+- fix: enquadrar personagem pelo envelope deformado da animação
+- test(faccao): executa catálogo e versiona brasão por slug
+- feat(passe): isola bypass de QA do elenco do passe no debug local
+- feat(faccao): publica identidade Fora do Ar e catálogo derivado
+- feat(faccao): registra Fora do Ar e fixa piloto Studio 0.2.0
+- test(faccao): cobra registro extensível e pacote Fora do Ar
+- fix(passe): multiplayer pede o mesmo personagem livre que o lobby mostra
+- test(passe): mock não abre resgate antes da temporada
+- test(passe): pedido em voo fica com a conta que o mandou
+- fix(passe): resgate em voo não serve outra conta
+- fix(i18n): manter lista de países em contrato UIR20
+- docs: comentários das skins do passe no teto de duas linhas
+- test: declara eval:weapon-passe como passo novo das suítes
+- fix(ci): compactar comentario de geo da borda
+- test(passe): PS7 executa os caminhos de main.js com personagem travado
+- refactor: ids explícitos nas skins do passe
+- arte: cartazes das 15 armas da Sessão da Treta
+- feat: textura de corpo nas skins do passe e marcas no 1P
+- arte: texturas de TV e marcas-herói do passe
+- fix(passe): seletor antigo guarda o primeiro personagem livre; fixture do preview conhece a trava
+- ci(passe): eval:passe entra no baseline das suites e passe-mock no gatilho do portão
+- fix(passe): anúncio espera a resposta do passe em vez de desistir em 4 s
+- test(passe): smoke repete o fetch do characters.js quando o servidor de eval derruba a conexão
+- chore(passe): cabeçalhos dos módulos em duas linhas (eval:comentario)
+- test(passe): régua com relógio fixo e smoke com o funil
+- feat(passe): funil modal_view e open só com consentimento de medição
+- test(passe): régua eval:passe com 9 mutantes, mock do contrato e smoke no lobby
+- feat(passe): personagem do passe travado no seletor e na partida
+- feat(passe): tela do passe, aba no lobby e anúncio por versão
+- feat(passe): cliente do /api/passe e rota em rollout no proxy
+- wip: prepara skins e equipamento do passe
+- arte: registra cartazes das armas do passe
+- arte: cria marcas originais da sessão da treta
+- fix(net): boom/gone perdidos nao deixam fantasma; erros de convite dizem a verdade
+- Régua do personagem Studio: famílias R16/R17 e 26 mutantes
+- Resolvedor do Studio: packs de família e states.glb compartilhado
+- Vocabulário de clipes extras: 45 nomes da biblioteca de conversão
+- Régua do personagem Studio: cláusulas R15 e 20 mutantes
+- Resolvedor do Studio: clipes extras opcionais do pacote
+- feat(personagens): pin do capitao-caveira em 0.1.1 com rig encaixado
+- test(personagens): régua Chrome cobra mão sem lâmina e morde na 0.1.0
+- refactor(personagens): comentários do Studio dentro do teto de duas linhas
+- docs(personagens): release de personagem do Studio
+- test(personagens): réguas do personagem do Studio (node com mutantes e Chrome)
+- feat(dev): /packs/ servido de STUDIO_PACK_ROOT no Astro e no eval
+- feat(personagens): glbchars carrega release do Studio tudo-ou-nada
+- feat(personagens): registro de releases e resolvedor verificado do Studio
+- film: include skin shop in reviewed social queue
+- film: package reviewed gameplay for social channels
+
+## [2.1.0-alpha.147] — 2026-11-13
+
+### Mudado
+- Merge Unicode nickname support for Chinese ideographs in 2.1.0-alpha.146. All required checks green; review finding resolved with runtime version evidence. Backend migration 087_nick_cjk.sql must be applied before backend deployment. (#1346)
+
+## [2.1.0-alpha.146] — 2026-11-12
+
+### Mudado
+- hotfix: recover production boot and objective crashes (#1336)
+- fix: retain shared profile source contract
+- fix: retain boot readiness source contract
+- fix: keep delayed boot initializers standalone-safe
+- fix: preserve boot sequencing without top-level await
+- fix: share resolved language with dependent UI
+- fix: handle matches without objectives
+- test: target the objective crash regression
+- test: decouple language gate from top-level await
+- fix: recover production boot and objective crashes
 
 ## [2.1.0-alpha.145] — 2026-11-12
 
@@ -3139,7 +4420,7 @@
 ### Mudado
 - Pagina os perfis do sitemap além de 1.000 linhas (#842)
 - Pagina os perfis do sitemap além de 1.000 linhas
-- Mede o sitemap contra o max-rows do PostgREST
+- Mede o sitemap contra o limite máximo de linhas do backend
 
 ## [2.1.0-alpha.79] — 2026-10-13
 
@@ -3184,7 +4465,7 @@
 ## [2.1.0-alpha.73] — 2026-10-13
 
 ### Mudado
-- feat: integrar comunidade e conta Supabase ao jogo (#807)
+- feat: integrar comunidade e conta ao jogo (#807)
 - Navegador do portão de boot consente com a medição
 - Contrato do /ranking aceita o redirect para o hub da comunidade
 - Sincroniza o lockfile com o package.json da composição

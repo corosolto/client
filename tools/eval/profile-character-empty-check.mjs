@@ -55,7 +55,7 @@ async function abrir(community, perfil, eu = null) {
     mountAccountEntry() {}, mountProfilePreferences() {}, mountAccountIntegrations() {}, acceptAccount() {}, logoutAccount() {},
     loadAccount: async () => (eu ? { authenticated: true, profile: { id: eu, nick: 'Eu' } } : { authenticated: false }), loadAuthOptions: async () => ({ providers: [] }),
   });
-  for (const f of ['profile-character-catalog', 'career-rank', 'account-verified', 'community-inbox', 'profile-character', 'ranking-player']) carregar(ctx, read(`public/js/${f}.js`));
+  for (const f of ['profile-character-catalog', 'career-rank', 'account-verified', 'community-inbox', 'profile-character', 'data/retratos', 'ranking-player']) carregar(ctx, read(`public/js/${f}.js`));
   vm.runInContext(semImport(community), ctx, { timeout: 1000 });
   for (let n = 0; n < 20; n++) await new Promise((r) => setImmediate(r));
   const raiz = ids['social-content'];
@@ -72,7 +72,7 @@ async function ssr() {
   const { default: handler } = await import(pathToFileURL(entry).href);
   const real = globalThis.fetch;
   globalThis.fetch = async (a, i) => (String(a?.url ?? a).includes('/api/social') ? Response.json({ profile: { ...BASE, handle: 'kogos_fixture', url: '/u/kogos_fixture' } }) : real(a, i));
-  const r = await handler.fetch(new Request('https://www.corosolto.com.br/u/kogos_fixture', { headers: { 'x-forwarded-for': '127.0.0.1' } }));
+  const r = await handler.fetch(new Request('https://www.corosolto.com.br/u/kogos_fixture', { headers: { 'cf-connecting-ip': '127.0.0.1' } }));
   const html = await r.text();
   globalThis.fetch = real; process.chdir(ROOT);
   return { status: r.status, html };
