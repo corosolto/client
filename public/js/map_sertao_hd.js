@@ -12,14 +12,17 @@ function plano(it) { const cor = it.rug ? '#ffffff' : '#8080ff'; if (!planos[cor
   const x = c.getContext('2d'); x.fillStyle = cor; x.fillRect(0, 0, 1, 1); } return planos[cor]; }
 // Uma troca por quadro, com a imagem já decodificada: o envio à GPU de várias texturas no mesmo quadro engasgava a partida.
 const fila = [];
-function agenda(f) { if (fila.push(f) > 1) return; const passo = () => { fila[0](); fila.shift(); if (fila.length) requestAnimationFrame(passo); }; requestAnimationFrame(passo); }
+export function agenda(f) { if (fila.push(f) > 1) return; const passo = () => { fila[0](); fila.shift(); if (fila.length) requestAnimationFrame(passo); }; requestAnimationFrame(passo); }
 const decodifica = (img) => (img.decode ? img.decode().then(() => img, () => img) : img);
 const regTex = registroTexHD({ carrega: (u) => (typeof u === 'string' ? imagens.loadAsync(u).then(decodifica) : Promise.resolve(u)), plano, agenda });
 export const nivelTexHD = (n) => regTex.nivel(n);
+export const texAssentadas = () => regTex.assenta();
+// Dois quadros desenhados: os programas novos já compilaram (atrás da tela de carregamento, no launch).
+export const doisQuadros = () => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
 export function soltaTexHD() { regTex.solta(); cacheTex.clear(); cacheRelevo = new WeakMap(); }
-// Sem castShadow na cenografia (grupo `nome`) quando `liga` é falso; o valor de origem fica em userData.hdSombra.
-export function sombraCenHD(scene, nome, liga) { scene.getObjectByName(nome)?.traverse((o) => { if (o.userData.hdSombra === undefined) o.userData.hdSombra = !!o.castShadow;
-  if (o.userData.hdSombra) o.castShadow = liga; }); }
+// Sem castShadow na cenografia (grupo `nome`) quando `liga` é falso; o valor de origem fica em userData.hdProjeta.
+export function sombraCenHD(scene, nome, liga) { scene.getObjectByName(nome)?.traverse((o) => { if (o.userData.hdProjeta === undefined) o.userData.hdProjeta = !!o.castShadow;
+  if (o.userData.hdProjeta) o.castShadow = liga; }); }
 // Caminho inteiro da textura: os kits que importam pbrTex pedem por aqui, que é a forma que o eval:assetinventory lê.
 export const texHD = (nome) => `/img/textures/${nome}.webp`;
 export const texHD512 = (nome) => `/img/textures/${nome}_512.webp`;
@@ -828,5 +831,5 @@ export function aplicaSertaoHD(scene, renderer, opts = {}) {
   }
   if (cen) desfaz.push(cenografiaSertaoHD(scene, renderer, cen, { pbrTex, relevoDeCor, RUIDO_GLSL, projetaMundo }));
   nivel(opts.nivel ?? 3);
-  return { nivel, desliga() { while (desfaz.length) desfaz.pop()(); soltaTexHD(); soltaProgramas(scene); } };
+  return { nivel, pronto: Promise.all([texAssentadas(), doisQuadros()]), desliga() { while (desfaz.length) desfaz.pop()(); soltaTexHD(); soltaProgramas(scene); } };
 }
