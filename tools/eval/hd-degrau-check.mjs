@@ -11,7 +11,8 @@
      HD5  main.js usa o controle: aplicaDegrau ajusta o kit, a carga é solta depois de `new Game` e antes de
           `game.start()`, a revelação (`hideLoading`) espera `hdPronto()`, e a tabela só aponta para módulo
           que existe neste branch
-     HD7  teto de 4 s na espera da revelação, registrado quando vence
+     HD7  offline o relógio não anda enquanto a revelação espera o kit (a contagem começa na revelação);
+          online não é tocado; teto de 4 s, registrado quando vence
      HD6  todo kit da tabela devolve nivel() e solta as texturas em desliga(); toda textura hd_* tem a 512
 
    USO
@@ -43,6 +44,9 @@ const MUTANTES = {
   'revela-sem-esperar': ['main', (t) => tira(t, '  await hdPronto();\n'), 'HD5'],
   'solta-antes-da-cena': ['main', (t) => tira(tira(t, '  hdCtl.solta();\n'), '  window.__game = game;\n', '  hdCtl?.solta();\n  window.__game = game;\n'), 'HD5'],
   'pronto-sem-teto': ['kit', (t) => tira(t, "Promise.race([carga.then(() => 'pronto'), new Promise((ok) => relogio(() => ok('teto'), tetoMs))])", "carga.then(() => 'pronto')"), 'HD2'],
+  'relogio-anda-na-espera': ['main', (t) => tira(t, '  if (game && !csOpen && hdSegura) game.update(0, true);\n  else if (game && !csOpen) {', '  if (game && !csOpen) {'), 'HD7'],
+  'segura-o-online': ['main', (t) => tira(t, 'hdSegura = !!g && !g.online;', 'hdSegura = !!g;'), 'HD7'],
+  'relogio-preso': ['main', (t) => tira(t, '  finally { hdSegura = false; }\n', ''), 'HD7'],
   'teto-mudo': ['main', (t) => tira(t, "=== 'teto') console.warn(", "=== 'teto') void ("), 'HD7'],
   'tabela-fantasma': ['main', (t) => tira(t, "    lajes: ['./map_lajes_hd.js', 'aplicaLajesHD', {}],", "    lajes: ['./map_lajes_hd.js', 'aplicaLajesHD', {}],\n    fantasma: ['./map_fantasma_hd.js', 'aplicaFantasmaHD', {}],"), 'HD5'],
   'kit-sem-nivel': ['lajes', (t) => tira(t, 'cobertura: cob, pronto, nivel, desliga() {', 'cobertura: cob, pronto, desliga() {'), 'HD6'],
@@ -173,6 +177,8 @@ console.log('\n· o uso em main.js e nos kits');
     'HD5 · a revelação da partida espera hdPronto(), com teto, e a guarda de lançamento perdido vem depois');
   cobra(/nivelHD\(\{ hdQ: HD_Q, compat: COMPAT_MODE, contido: hdContido, soComFlag: hdSoComFlag, degrau: escada\.degrau \}\)/.test(srcMain), 'HD5 · o nível lê ?hd, COMPAT_MODE, máquina contida, a marca so-com-flag e o degrau da escada');
   cobra(/hdSoComFlag = kitHD\?\.\[3\] === 'so-com-flag';/.test(srcMain), 'HD5 · a marca so-com-flag da tabela chega à decisão');
+  cobra(/if \(game && !csOpen && hdSegura\) game\.update\(0, true\);/.test(srcMain) && /hdSegura = !!g && !g\.online;/.test(srcMain) && /finally \{ hdSegura = false; \}/.test(srcMain),
+    'HD7 · offline o relógio da partida não anda enquanto a revelação espera o kit, e é solto no fim da espera; online não é tocado');
   cobra(/const HD_TETO_MS = 4000;/.test(srcMain) && /=== 'teto'\) console\.warn\('\[kit-hd\] teto', g\?\._mapId, Math\.round\(performance\.now\(\) - t0\), DEGRAUS\[escada\.degrau\]\.nome\)/.test(srcMain),
     'HD7 · teto de 4 s na espera, e teto vencido é registrado com mapa, tempo e degrau');
   const tabela = [...((srcMain.match(/const kitHD = \{([\s\S]*?)\}\[game\._mapId\]/) || [])[1] || '').matchAll(/(\w+): \['\.\/([\w.]+)', '(\w+)'/g)];

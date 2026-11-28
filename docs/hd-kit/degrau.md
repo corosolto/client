@@ -61,3 +61,14 @@ arquivos são versionados; `npm run hd:512:check` reprova se faltar algum ou se 
 `npm run eval:hd-degrau` (`tools/eval/hd-degrau-check.mjs`), cláusulas HD1 a HD6 com um mutante por cláusula. As
 cláusulas HD3 e HD4 exercitam o registro e o controle de verdade com um kit de mentira, em node: elas não provam que
 cada textura de cada kit passa pelo registro. Essa parte é medida no navegador (`renderer.info.memory.textures`).
+
+## contagem
+
+A espera do kit acontece com a partida já iniciada atrás da tela de carregamento. Medido em 28/11/2026, isso comia
+cerca de 1 s da contagem: o tempo de jogo na revelação era 1,1 a 1,6 s com kit, contra 0,3 a 0,4 s sem kit.
+
+- No solo e nas partidas com bots o relógio é do cliente: enquanto `hdPronto()` espera, o laço de `main.js` chama
+  `game.update(0, true)` (`hdSegura`), que desenha sem andar o relógio. A contagem começa na revelação.
+- No multiplayer o relógio é do servidor e nada muda.
+- O launch-watchdog não é afetado: os dois quadros anteriores à espera já andaram o relógio (`g.time > 0`).
+- Teto vencido vira `console.warn('[kit-hd] teto', mapa, ms, degrau)`.

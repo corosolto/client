@@ -4668,10 +4668,15 @@ const dprBase = MOBILE_AUTO ? 1 : renderer.getPixelRatio();
 let hdCtl = null, hdContido = WEAK_HW, hdSoComFlag = false;
 const HD_Q = new URLSearchParams(location.search).get('hd');
 const HD_TETO_MS = 4000;
+// Espera o kit antes de revelar a partida. Offline o relógio não anda nessa espera (hdSegura): a contagem começa na
+// revelação. Online o relógio é do servidor. Ver docs/hd-kit/degrau.md#contagem.
+let hdSegura = false;
 async function hdPronto() {
   if (!hdCtl) return;
   const g = game, t0 = performance.now();
-  if (await hdCtl.pronto(HD_TETO_MS) === 'teto') console.warn('[kit-hd] teto', g?._mapId, Math.round(performance.now() - t0), DEGRAUS[escada.degrau].nome);
+  hdSegura = !!g && !g.online;
+  try { if (await hdCtl.pronto(HD_TETO_MS) === 'teto') console.warn('[kit-hd] teto', g?._mapId, Math.round(performance.now() - t0), DEGRAUS[escada.degrau].nome); }
+  finally { hdSegura = false; }
 }
 function nivelHDAgora() { return nivelHD({ hdQ: HD_Q, compat: COMPAT_MODE, contido: hdContido, soComFlag: hdSoComFlag, degrau: escada.degrau }); }
 function aplicaDegrau(i) {
@@ -4709,7 +4714,8 @@ function loop(agoraMs = performance.now()) {
   const csOpen = $('char-select')?.classList.contains('hidden') === false;
   const splashAtiva = (() => { const splash = $('boot-splash'); return !!splash && !splash.classList.contains('gone'); })();
   // A troca com M pausa a partida; o preview 3D visível continua animando nesse estado.
-  if (game && !csOpen) {
+  if (game && !csOpen && hdSegura) game.update(0, true);
+  else if (game && !csOpen) {
     let resto = dtReal;
     for (let n = 0; n < PASSO_TETO && resto > 1e-6; n++) {
       const passo = Math.min(0.05, resto);
