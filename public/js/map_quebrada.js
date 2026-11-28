@@ -932,18 +932,11 @@ export function buildQuebrada(scene, T) {
   comercio(1, -1.5, 2.5, 'LANCHONETE', 0xa2481f, '#a2481f', '#f4ecd6');
   comercio(1, 3.5, 8.5, 'BAR DO CANTO', 0x1f7a4c, '#1f7a4c', '#f6f2e2');
 
-/* ======================================================================================
-   PLACAS, TEXTOS E PROPS DO PACOTE (pacotes/QUEBRADA.md) — rascunho para map_quebrada.js
-   Saci-Pererê, 28/11/2026. Inserir DENTRO de buildQuebrada(), depois do bloco "COMÉRCIO"
-   (logo após as 7 chamadas `comercio(...)`) e ANTES do bloco "ONDE OS DECALQUES VÃO".
-   Usa só helpers que já existem no escopo: addBox, lam, gprop, propBox, placeProp, root, THREE.
-   Regras: nenhuma peça nova tem colisor (collide:false), exceto a lixeira (propBox, 0,4 m).
-   Nada aqui muda barraco, barricada, waypoint ou spawn (CTF2/MAP2B/MAP5 ficam como estão).
-   ====================================================================================== */
+/* PLACAS, TEXTOS E PROPS DO PACOTE (pacotes/QUEBRADA.md no bot Saci-Pererê, 28/11/2026): só canvas e props,
+     nenhum colisor novo além da lixeira; barraco, barricada, waypoint e spawn ficam como estão (CTF2/MAP2B/MAP5). */
 {
-  /* ---- placaLinhas: canvas de N linhas em Barlow Condensed (já embarcada em public/fonts),
-     centralizado, com redesenho quando a fonte termina de carregar. Em node (sem document)
-     devolve material de cor chapada, como o resto do mapa faz com texturas. ---- */
+  /* placaLinhas: canvas de N linhas em Barlow Condensed (public/fonts), redesenhado quando a fonte carrega;
+     em node (sem document) devolve cor chapada, como o resto do mapa faz com texturas. */
   const FONT_OK = typeof document !== 'undefined';
   function placaLinhas(linhas, { bg = '#e1d4b9', fg = '#25322e', W = 512, H = 256, peso = 700, pesoSec = 500,
     faixa = null, cor2 = null, borda = null } = {}) {
@@ -1045,9 +1038,8 @@ export function buildQuebrada(scene, T) {
     const p = new THREE.Mesh(new THREE.PlaneGeometry(0.45, 0.62), lam({ color: 0xf0c332, roughness: 0.9, side: THREE.DoubleSide }));
     p.position.set(-9.6, 6.2, 20); p.rotation.y = 0.6; p.userData.nonSolidSurface = true; root.add(p);
   }
-  /* a pipa real: o gprop acima coloca o GLB no chão (y=0). Para pendurar no fio, use placeProp com y:
-     const o = placeProp('pipa_papel', { x: -9.6, y: 6.2, z: 20, targetH: 0.5, ry: 0.6 }); if (o) { root.add(o); o.traverse(m => { if (m.isMesh) m.userData.nonSolidSurface = true; }); }
-     (substituir o bloco acima por isto se `placeProp` aceitar `y`, como no Escadão: `placeProp(id, { x, y, z, targetH, ry })`). */
+  /* A pipa fica no chão pelo gprop (y=0): se placeProp passar a aceitar y como no Escadão,
+     usar placeProp('pipa_papel', { x: -9.6, y: 6.2, z: 20, targetH: 0.5, ry: 0.6 }) no lugar do plano acima. */
 }
 
   /* ===================== BAR DE ESQUINA COM MESA NA CALÇADA =====================
