@@ -1,4 +1,4 @@
-# Texturas HD do Sertão (kit `?hd=1`)
+# Texturas HD do Sertão
 
 Todas vêm do Poly Haven, licença **CC0 1.0** (domínio público, sem atribuição obrigatória).
 Baixadas em 10/11/2026 pela API `https://api.polyhaven.com/files/<slug>`, mapas JPG 2K nos conjuntos
@@ -27,3 +27,6 @@ Origem dos conjuntos antigos: `https://dl.polyhaven.org/file/ph-assets/Textures/
 Origem de `dry_ground_01`: `https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dry_ground_01/dry_ground_01_{diff,nor_gl,rough}_1k.jpg`.
 Uso em `public/js/map_sertao_hd.js`: reboco (detalhe e relevo por cima da cor autoral), adobe sob o
 reboco caído, terra do chão, tábua das caixas de madeira e telha das águas de caixa.
+
+Cada textura tem uma versão `_512.webp` ao lado, gerada por `npm run hd:512` e usada nos degraus mais baixos da
+qualidade adaptativa (ver `docs/hd-kit/degrau.md`). Os totais acima contam só os arquivos 1024.
