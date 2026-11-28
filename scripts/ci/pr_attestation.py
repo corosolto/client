@@ -219,18 +219,7 @@ def apply_attestation(payload, resolve_remote=_remote_oid,
     return result
 
 
-def emit_attestation(payload):
-    pr = payload.get("pr")
-    if not isinstance(pr, dict):
-        raise ValueError("pr must be an object")
-    expected_repository = payload.get("expected_repository")
-    pr_number = payload.get("pr_number")
-    if not isinstance(expected_repository, str) or not expected_repository:
-        raise ValueError("expected_repository is required")
-    if type(pr_number) is not int or pr_number <= 0:
-        raise ValueError("pr_number must be a positive integer")
-    base_name = _ref(pr.get("baseRefName"), "baseRefName")
-    head_name = _ref(pr.get("headRefName"), "headRefName")
+def _fetch_oids(base_name, pr_number):
     local_base = "refs/remotes/pr-attestation/base"
     local_head = "refs/remotes/pr-attestation/head"
     local_staging = "refs/remotes/pr-attestation/staging"
@@ -242,10 +231,31 @@ def emit_attestation(payload):
         f"+refs/heads/staging:{local_staging}",
         f"+refs/heads/main:{local_main}",
     ], check=True)
-    base_oid = _oid(_git_lines("rev-parse", local_base)[0], "base_oid")
-    head_oid = _oid(_git_lines("rev-parse", local_head)[0], "head_oid")
-    staging_oid = _oid(_git_lines("rev-parse", local_staging)[0], "staging_oid")
-    main_oid = _oid(_git_lines("rev-parse", local_main)[0], "main_oid")
+    return tuple(
+        _git_lines("rev-parse", ref)[0]
+        for ref in (local_base, local_head, local_staging, local_main)
+    )
+
+
+def emit_attestation(payload, fetch_oids=_fetch_oids, resolve_remote=_remote_oid,
+                     diff_files=_diff_files, diff_digest=_diff_digest,
+                     ancestry_facts=_ancestry_facts):
+    pr = payload.get("pr")
+    if not isinstance(pr, dict):
+        raise ValueError("pr must be an object")
+    expected_repository = payload.get("expected_repository")
+    pr_number = payload.get("pr_number")
+    if not isinstance(expected_repository, str) or not expected_repository:
+        raise ValueError("expected_repository is required")
+    if type(pr_number) is not int or pr_number <= 0:
+        raise ValueError("pr_number must be a positive integer")
+    base_name = _ref(pr.get("baseRefName"), "baseRefName")
+    head_name = _ref(pr.get("headRefName"), "headRefName")
+    fetched = fetch_oids(base_name, pr_number)
+    base_oid = _oid(fetched[0], "base_oid")
+    head_oid = _oid(fetched[1], "head_oid")
+    staging_oid = _oid(fetched[2], "staging_oid")
+    main_oid = _oid(fetched[3], "main_oid")
     if base_oid != pr.get("baseRefOid") or head_oid != pr.get("headRefOid"):
         raise ValueError("PR head/base moved while Git evidence was being fetched")
 
@@ -254,10 +264,10 @@ def emit_attestation(payload):
     )
     if official_batch and head_oid != staging_oid:
         raise ValueError("release batch head moved before classification or merge")
-    files = _diff_files(base_oid, head_oid)
+    files = diff_files(base_oid, head_oid)
     if official_batch and not files:
         raise ValueError("release batch diff is empty")
-    facts = _ancestry_facts(main_oid, head_oid, staging_oid)
+    facts = ancestry_facts(main_oid, head_oid, staging_oid)
     attestation = {
         "schema_version": SCHEMA_VERSION,
         "expected_repository": expected_repository,
@@ -269,7 +279,7 @@ def emit_attestation(payload):
         "head_repository": _repository(pr),
         "staging_oid": staging_oid,
         "main_oid": main_oid,
-        "diff_digest": _diff_digest(base_oid, head_oid),
+        "diff_digest": diff_digest(base_oid, head_oid),
         "diff_files": files,
         "changed_files": len(files),
         "full_diff_verified": True,
@@ -286,7 +296,8 @@ def emit_attestation(payload):
     # Reuse the exact consumer validation, including live remote revalidation.
     validate_attestation(
         attestation, pr, expected_repository, pr_number,
-        _remote_oid(base_name), _remote_oid("staging"), _remote_oid("main"),
+        resolve_remote(base_name), resolve_remote("staging"), resolve_remote("main"),
+        diff_files=diff_files, diff_digest=diff_digest, ancestry_facts=ancestry_facts,
     )
     return attestation
 
