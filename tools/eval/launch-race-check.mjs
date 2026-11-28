@@ -256,6 +256,7 @@ function banco() {
     Object,
     requestAnimationFrame(fn) { fila.push(fn); return fila.length; },
     hideLoading() { chamadas.hideLoading++; },
+    hdPronto: () => Promise.resolve(),
     testMode: false,
     $: () => ({ value: ' ruben ' }),
     nickEl: { value: 'ruben' },

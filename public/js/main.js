@@ -136,6 +136,7 @@ function clearTelemetryGameContext() {
 import { applyNoPostTone, ajustaPos } from './bloom.js';
 import { criaRenderer, avisaSemWebgl, avisaSoftware } from './glcontext.js';
 import { EscadaAdaptativa, DEGRAUS, LimitadorCadencia, PERFIL_MOBILE, perfilInicial, tetoTextura } from './qualidade-adaptativa.js';
+import { controleHD, nivelHD } from './hd_kit.js';
 import { definirSombraDegrau, definirCorteVegetacao, aplicaSombraSol, aplicaSombraPalco } from './mapquality.js';
 const container = document.getElementById('game-container');
 const SAFE_MODE = new URLSearchParams(location.search).get('safe') === '1';
@@ -2390,17 +2391,22 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
     onTrainingFrames: sendTrainingFrames,
   });
   window.__game = game;
-  // Demo de gráficos: kit HD por mapa só com ?hd=1 (map_*_hd.js); sem a flag nada carrega.
+  /* RÉGUA:launch-race nascimento fim */
+  if (ADAPTATIVA && escada.degrau) aplicaDegrau(escada.degrau);   // Game.applySettings não pode desfazer o perfil móvel
   const kitHD = {
     velho_oeste: ['./map_sertao_hd.js', 'aplicaSertaoHD', {}],
     lajes: ['./map_lajes_hd.js', 'aplicaLajesHD', {}],
     corrego: ['./map_corrego_hd.js', 'aplicaCorregoHD', {}],
   }[game._mapId];
-  if (kitHD && new URLSearchParams(location.search).get('hd') === '1') {
-    void import(kitHD[0]).then((m) => { if (window.__game === game) window.__kitHD = m[kitHD[1]](game.scene, game.renderer, kitHD[2]); }).catch(() => {});
-  }
-  /* RÉGUA:launch-race nascimento fim */
-  if (ADAPTATIVA && escada.degrau) aplicaDegrau(escada.degrau);   // Game.applySettings não pode desfazer o perfil móvel
+  hdSoComFlag = kitHD?.[3] === 'so-com-flag';
+  // Kit HD por mapa: o nível segue o degrau (hd_kit.js); ?hd=0 desliga, ?hd=1 força. Entra com a cena pronta, atrás
+  // da tela de carregamento, e a revelação espera hdPronto(). Ver docs/hd-kit/degrau.md.
+  hdCtl = controleHD({
+    kit: kitHD, importa: () => import(kitHD[0]), nivel: nivelHDAgora, vivo: () => window.__game === game,
+    aplica: (fn, n) => (window.__kitHD = fn ? fn(game.scene, game.renderer, { ...kitHD[2], nivel: n }) : null),
+    aviso: (e) => console.warn('[kit-hd]', game._mapId, e),
+  });
+  hdCtl.solta();
   /* Resto das armas em ocioso no desktop usa malha real em cada drop. Mobile conserva
      o fallback jogável porque o preload de catálogo durante a partida causava travadas. */
   if (!navOnly && !MOBILE_AUTO && params.get('armaslazy') !== '0') {
@@ -2452,6 +2458,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   game.start();
   // esconde o loading só depois do 1º frame REAL da partida renderizado
   await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  await hdPronto();
   /* Nestes dois quadros cabe uma saída, uma queda ou uma remontagem: quem perdeu a corrida não
      toca em `game` (era nulo em #608/#609) nem na tela do lançamento que assumiu. */
   if (lancamentoPerdeu(meuLancamento)) return;
@@ -4658,6 +4665,21 @@ const escada = new EscadaAdaptativa({
   degrau: degrauInicial,
 });
 const dprBase = MOBILE_AUTO ? 1 : renderer.getPixelRatio();
+// Máquina fraca nasce sem HD e só o recebe quando a escada mede folga (hdContido).
+let hdCtl = null, hdContido = WEAK_HW, hdSoComFlag = false;
+const HD_Q = new URLSearchParams(location.search).get('hd');
+const HD_TETO_MS = 4000;
+// Espera o kit antes de revelar a partida. Offline o relógio não anda nessa espera (hdSegura): a contagem começa na
+// revelação. Online o relógio é do servidor. Ver docs/hd-kit/degrau.md#contagem.
+let hdSegura = false;
+async function hdPronto() {
+  if (!hdCtl) return;
+  const g = game, t0 = performance.now();
+  hdSegura = !!g && !g.online;
+  try { if (await hdCtl.pronto(HD_TETO_MS) === 'teto') console.warn('[kit-hd] teto', g?._mapId, Math.round(performance.now() - t0), DEGRAUS[escada.degrau].nome); }
+  finally { hdSegura = false; }
+}
+function nivelHDAgora() { return nivelHD({ hdQ: HD_Q, compat: COMPAT_MODE, contido: hdContido, soComFlag: hdSoComFlag, degrau: escada.degrau }); }
 function aplicaDegrau(i) {
   const d = DEGRAUS[i];
   renderer.setPixelRatio(dprBase * d.dpr);   // o composer acompanha (bloom.js, cp._dpr)
@@ -4668,6 +4690,7 @@ function aplicaDegrau(i) {
   if (MOBILE_AUTO) {
     try { localStorage.setItem(PERFIL_MOBILE.chaveDegrau, String(i)); } catch { /* storage bloqueado */ }
   }
+  hdCtl?.ajusta();
   if (game?.world?.sun) aplicaSombraSol(game.world.sun);
   try { console.info(`[perf] qualidade adaptativa → ${d.nome}`); } catch { /* console mudo */ }
 }
@@ -4684,6 +4707,7 @@ function loop(agoraMs = performance.now()) {
   if (ADAPTATIVA && game && game.state === 'live') {
     const novo = escada.quadro(dtReal * 1000);
     if (novo !== null) aplicaDegrau(novo);
+    if (hdContido && escada.comFolga) { hdContido = false; hdCtl?.ajusta(); }
   }
   loadingStage.update(Math.min(0.05, dtReal));
   // BUG-177: sem #char-select no DOM (extensão/tradutor que reescreve o body) o `loop`
@@ -4691,7 +4715,8 @@ function loop(agoraMs = performance.now()) {
   const csOpen = $('char-select')?.classList.contains('hidden') === false;
   const splashAtiva = (() => { const splash = $('boot-splash'); return !!splash && !splash.classList.contains('gone'); })();
   // A troca com M pausa a partida; o preview 3D visível continua animando nesse estado.
-  if (game && !csOpen) {
+  if (game && !csOpen && hdSegura) game.update(0, true);
+  else if (game && !csOpen) {
     let resto = dtReal;
     for (let n = 0; n < PASSO_TETO && resto > 1e-6; n++) {
       const passo = Math.min(0.05, resto);

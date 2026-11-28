@@ -12,7 +12,8 @@ do kit em que a mudança entrou, como estavam anotadas nos comentários originai
 
 ## interruptores
 
-O kit inteiro só liga com `?hd=1`. Todo interruptor abaixo é lido em `map_lajes_hd.js` e
+O kit segue o degrau da qualidade adaptativa, com `?hd=0` para desligar e `?hd=1` para forçar o completo (ver
+[degrau.md](degrau.md)). Todo interruptor abaixo é lido em `map_lajes_hd.js` e
 tudo volta ao estado do mapa em `desliga()`.
 
 Correções de material (reversíveis uma a uma):
@@ -79,6 +80,24 @@ tem nome começando com `hd-` (é assim que `doKit` os reconhece). Em `hd_detalh
 Paleta do dono: reboco e cimento cinza de verdade (o sol é quente, então o albedo puxa para o
 frio) e tijolo. O tijolo não muda de escala nem de UV: medido 99 px por fiada em 1024 px com
 tile de 2 m = 19,3 cm.
+
+## contraste-material
+
+Revisão de legibilidade sem trocar textura, UV ou geometria:
+
+- Piso: as quatro variações de albedo perderam metade da amplitude sem mudar a média: placa
+  0,905–1,035, mancha 0,86–1,06, grão médio 0,91–1,05 e grão fino 0,96–1,04. A rugosidade do
+  alfa virou `mix(0.90, hdT.a, 0.35)`; poça, canaleta, juntas e manta continuam intactos.
+- Reboco: `hdFino` usa 0,975–1,015 (antes 0,95–1,03), `hdNvar` tem ganho 0,55 e a rugosidade usa
+  a mesma compressão do piso antes do ajuste do liso. Famílias, tintas, idade e rodapé continuam.
+- Concreto de parede: o conjunto de variação de albedo é misturado 60 % com o material e 40 % com
+  neutro; a ondulação e a rugosidade constante 0,92 não mudaram.
+- Aço: o albedo de base e os dois tons da chapa são convertidos à luminância antes do desgaste;
+  os tons neutros 0,78 e 1,00 preservam o contraste dos antigos pares sem a faixa verde. Ferrugem,
+  metalness 0,2, rugosidade 0,62 e relevo não mudaram.
+- Corrimão: os cilindros de raio 0,033 das escadas usam `adobe` no mapa, não `steel`; a tinta por
+  célula de `rebocoHD` deixava o tubo em sombra verde-menta. O recorte `corrimaoNeutro` dá somente
+  a esses cilindros um clone `hd-corrimao` com o PBR original e cor convertida à luminância linear.
 
 ## idade
 
@@ -412,3 +431,53 @@ porque com op 2 saía chapado, sem passar pelo desbote em mancha do shader.
 Cada lugar é conferido com raios a cada 12 cm de altura e 22 cm de largura, com 4 cm de folga:
 cinta, viga ou pilar no caminho recusa o lugar. `opts.loja`: placa pintada do mercadinho na
 fachada de entorno 41 (x = -14,85), entre o toldo (2,60 m) e a cinta do andar (2,95 m).
+O letreiro CONSERTA-SE FOGÃO tenta z = -11,7/-11,4/-11,2 na mesma parede x = -5,2: com 2,1 m de
+largura (antes 2,5 m) fica com margem entre os postes da cobertura em z = -13,1 e -8,9, que não
+participam desses raios.
+`opts.renderer`: o renderizador da partida, usado para compilar o programa da malha antes de ela entrar na cena (ver
+[colocacao-fatiada](#colocacao-fatiada)); sem ele a malha entra direto.
+
+## colocacao-fatiada
+
+A colocação das pichações rodava inteira num só task, no `onload` do último decalque: atlas de 2048² mais milhares de
+`Raycaster.intersectObjects`, 1354 ms de script e um quadro de 1399,9 ms cerca de 12 s depois do `live` (medição da frente
+MAP-01 em 28/11/2026, Chrome com GPU, seed 7474, CTF 4×4). Agora ela é um gerador que cede a cada 5 ms (`BLOCO_MS`) e retoma
+em `requestIdleCallback` com teto de 100 ms de espera, na mesma ordem e com o mesmo sorteio: atlas, posições, UVs e `hdW`
+saem com os mesmos hashes de antes (73 decalques, 122 escorridos). `info.colocacao` guarda tempo de parede, tempo de
+trabalho, número de blocos e o pior bloco, em ms.
+
+O atlas fica num bloco só (~21 ms, o pior bloco que sobra): pintado em pedaços entre quadros, o canvas acelerado rasteriza
+diferente (bordas ±14/255, ~200 px).
+
+A malha `hd-pichacao` só entra na cena depois de `renderer.compileAsync`: sem isso o primeiro quadro com ela travava
+118–173 ms no perfil baixo. A compilação é disparada em `scene.onBeforeRender`, na primeira passada real da cena, porque
+com pós-processamento o `RenderPass` desenha num alvo com saída Linear e sem tonemap; compilar com alvo nulo gerava a
+variante sRGB, que não é a usada. Passadas de reflexo (alvo cubo) e de cobertura (`overrideMaterial`) não contam. O teto de
+1 s existe para contexto perdido ou cena parada não segurarem a malha. Em `desliga()`, material e atlas só são soltos
+depois que a compilação em curso assenta, porque a sondagem do `compileAsync` lê o programa do material.
+
+Diff e recibos da frente MAP-01: `corosolto-roadmap/reports/2026-11-28-producao-harness/evidence/MAP-01/perf-gate/`.
+
+## aquecimento
+
+O kit entra atrás da tela de carregamento (ver [degrau.md](degrau.md)), mas volta a ser aplicado com a partida
+rodando quando a escada sobe do nível 0. Aplicado com a partida rodando, medido
+em 28/11/2026 (Chrome com GPU, 1600 × 900, cache de shader frio): os 17 programas novos do kit compilavam no primeiro
+quadro depois da aplicação e prendiam a partida por 1,3 a 1,5 s (pilha `onFirstUse < getUniforms < setProgram`, na
+passada principal). Com o cache de shader quente o mesmo quadro custava 130 a 180 ms.
+
+O que o kit faz agora (`aquece()` e `compilaNaPassada()` em `map_lajes_hd.js`):
+
+- Os materiais do mapa são alterados no lugar, como antes, mas as malhas passam a apontar para uma cópia no estado
+  antigo. A cena continua desenhada com o programa antigo, que não precisa compilar.
+- Um lote fora da cena, com a mesma geometria e o material novo, vai para `renderer.compileAsync` dentro da primeira
+  passada real da cena (mesmo alvo e câmera do quadro). Quando os programas ficam prontos, as malhas voltam ao material
+  novo. Teto de 6 s.
+- A luz do kit (`luzLajes`) entra junto com a troca: aplicada antes, o sol com ganho 4 estourava o material antigo.
+- O programa antigo não é mais descartado na aplicação nem em `desliga()`: é ele que desenha durante o aquecimento, e
+  mantê-lo evita recompilar o mapa base quando o kit sai (nível 0).
+- A cenografia (`cenografiaLajes`, opção `fatiada`) é montada um passo por ocioso do quadro e só fica visível com o
+  programa dela compilado. As pichações esperam a cenografia terminar a lista `evita` (`opts.depois`).
+
+No launch a tela de carregamento cobre esse intervalo. Na volta do nível 0, a partida mostra o mapa base até os
+programas ficarem prontos, e então o kit entra de uma vez.

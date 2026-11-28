@@ -257,8 +257,12 @@ const GLIFOS = {
 };
 const LARG = { I: 4, 1: 6, '-': 10, '·': 6, '!': 6, ' ': 5 };
 // Letra pintada à mão: pincel redondo com duas passadas desencontradas, altura e giro por letra, escorrido e falha.
-function letreiro(g, r, texto, x, y, larg, px, cor) {
+// `y` é o MEIO da letra. Com `faixa` [y0, y1], corpo e altura encolhem até acento, cedilha e pincel caberem nela.
+function letreiro(g, r, texto, x, y, larg, px, cor, faixa = null) {
   const letras = [...texto.normalize('NFD')].reduce((l, ch) => { if (GLIFOS[ch] && ch.charCodeAt(0) < 0x300) l.push({ ch, acentos: [] }); else if (ch === ' ') l.push({ ch: ' ', acentos: [] }); else if (GLIFOS[ch] && l.length) l[l.length - 1].acentos.push(ch); return l; }, []);
+  if (faixa) { let a = 0, b = 14; for (const l of letras) for (const ch of [l.ch, ...l.acentos]) for (const t of GLIFOS[ch] || []) for (const [, py] of t) { a = Math.min(a, py); b = Math.max(b, py); }
+    const cima = (7.6 - a) * 1.08 / 14 + .14, baixo = (b - 6.4) * 1.08 / 14 + .14;
+    px = Math.min(px, (faixa[1] - faixa[0]) / (cima + baixo)); y = Math.min(Math.max(y, faixa[0] + cima * px), faixa[1] - baixo * px); }
   const e = px / 14, cond = .68, avanco = (ch) => ((LARG[ch] ?? 10) + 4.5) * e * cond;
   const total = letras.reduce((s, l) => s + avanco(l.ch), 0), k = Math.min(1, larg / total); let cx = x + (larg - total * k) / 2;
   g.save(); g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = cor; g.fillStyle = cor;
@@ -291,19 +295,42 @@ function falhas(g, r, x, y, w, h, n) {
   for (let i = 0; i < n; i++) { const yy = y + h * (1 - r() * r()); g.fillStyle = `rgba(0,0,0,${.25 + r() * .6})`; g.fillRect(x + r() * w, yy, 12 + r() * w * .12, .8 + r() * 1.6); }
   g.restore();
 }
+// Colocação das pichações em blocos de até BLOCO_MS: os laços de raios param em `passou()` e retomam no próximo ocioso,
+// na mesma ordem e com o mesmo sorteio. O atlas fica num bloco só. Porquês: docs/hd-kit/lajes.md#colocacao-fatiada.
+const BLOCO_MS = 5;
+let fimDoBloco = Infinity;
+const passou = () => performance.now() > fimDoBloco;
+// Ocioso do quadro (requestIdleCallback; teto de 100 ms de espera para não parar com o quadro cheio). Um bloco por
+// vez enquanto couber no ocioso. info.colocacao: tempo de parede, de trabalho, blocos e o pior bloco (ms).
+function emBlocos(passos, vivo, info) {
+  const t0 = performance.now(), c = { totalMs: 0, trabalhoMs: 0, blocos: 0, piorBlocoMs: 0 };
+  const agenda = (f) => (window.requestIdleCallback ? window.requestIdleCallback(f, { timeout: 100 }) : setTimeout(f, 16));
+  const bloco = (prazo) => {
+    if (!vivo()) return;
+    let fim = false;
+    do {
+      const ini = performance.now(); fimDoBloco = ini + BLOCO_MS;
+      try { fim = passos.next().done; } catch (e) { fim = true; }
+      fimDoBloco = Infinity;
+      const ms = performance.now() - ini; c.blocos++; c.trabalhoMs += ms; c.piorBlocoMs = Math.max(c.piorBlocoMs, ms);
+    } while (!fim && prazo && !prazo.didTimeout && prazo.timeRemaining() > BLOCO_MS);
+    if (fim) { c.totalMs = performance.now() - t0; info.colocacao = c; } else agenda(bloco);
+  };
+  agenda(bloco);
+}
 function montaAtlas(imgs) {
   const c = tela(NA, NA), g = c.getContext('2d'), r = rngDe(3301), itens = [], fora = [];
   ARTE.forEach(([nome, h, tinta, cat], i) => { const im = imgs[i]; if (!im) return; const w = Math.round(h * im.width / im.height);
     itens.push({ id: nome, cat, w, h, pinta(x, y) { if (!tinta) { g.drawImage(im, x, y, w, h); return; }
       const t = tela(w, h), tg = t.getContext('2d'); tg.drawImage(im, 0, 0, w, h); tg.globalCompositeOperation = 'source-in'; tg.fillStyle = tinta; tg.fillRect(0, 0, w, h); g.drawImage(t, x, y); t.width = t.height = 0; } }); });
-  FRASES.forEach(([a, b, cor], i) => itens.push({ id: `frase${i}`, cat: 'frase', w: 520, h: 132, pinta(x, y) {
-    if (b) { letreiro(g, r, a, x + 8, y + 36, 504, 58, cor); letreiro(g, r, b, x + 8, y + 96, 504, 62, cor); } else letreiro(g, r, a, x + 8, y + 68, 504, 84, cor);
-    gasta(g, r, x, y, 520, 132, 60); falhas(g, r, x, y, 520, 132, 70); } }));
-  itens.push({ id: 'fogao', cat: 'fixa', w: 800, h: 112, pinta(x, y) { letreiro(g, r, 'CONSERTA-SE FOGÃO', x + 10, y + 64, 780, 76, '#363430'); gasta(g, r, x, y, 800, 112, 70); falhas(g, r, x, y, 800, 112, 120); } });
+  FRASES.forEach(([a, b, cor], i) => itens.push({ id: `frase${i}`, cat: 'frase', w: 520, h: 148, pinta(x, y) {
+    if (b) { letreiro(g, r, a, x + 8, y + 39, 504, 58, cor, [y + 2, y + 76]); letreiro(g, r, b, x + 8, y + 109, 504, 62, cor, [y + 72, y + 146]); } else letreiro(g, r, a, x + 8, y + 74, 504, 84, cor, [y + 2, y + 146]);
+    gasta(g, r, x, y, 520, 148, 60); falhas(g, r, x, y, 520, 148, 70); } }));
+  itens.push({ id: 'fogao', cat: 'fixa', w: 800, h: 124, pinta(x, y) { letreiro(g, r, 'CONSERTA-SE FOGÃO', x + 10, y + 62, 780, 76, '#363430', [y + 2, y + 122]); gasta(g, r, x, y, 800, 124, 70); falhas(g, r, x, y, 800, 124, 120); } });
   // Placa do mercadinho pintada direto no reboco: fundo amarelo-ocre irregular e letras verde-escuras à mão, sem marca.
-  itens.push({ id: 'mercadinho', cat: 'fixa', w: 920, h: 104, pinta(x, y) { g.fillStyle = 'rgba(196,172,88,.92)'; g.fillRect(x + 3, y + 3, 914, 98);
-    for (let i = 0; i < 9; i++) { g.fillStyle = `rgba(150,130,60,${.12 + r() * .18})`; g.fillRect(x + 3 + r() * 880, y + 3, 10 + r() * 60, 98); }
-    letreiro(g, r, 'MERCADINHO 2 IRMÃOS', x + 22, y + 58, 876, 70, '#1e4a2a'); gasta(g, r, x, y, 920, 104, 90); falhas(g, r, x, y, 920, 104, 60); } });
+  itens.push({ id: 'mercadinho', cat: 'fixa', w: 920, h: 120, pinta(x, y) { g.fillStyle = 'rgba(196,172,88,.92)'; g.fillRect(x + 3, y + 3, 914, 114);
+    for (let i = 0; i < 9; i++) { g.fillStyle = `rgba(150,130,60,${.12 + r() * .18})`; g.fillRect(x + 3 + r() * 880, y + 3, 10 + r() * 60, 114); }
+    letreiro(g, r, 'MERCADINHO 2 IRMÃOS', x + 22, y + 60, 876, 70, '#1e4a2a', [y + 5, y + 115]); gasta(g, r, x, y, 920, 120, 90); falhas(g, r, x, y, 920, 120, 60); } });
   itens.push({ id: 'reclame', cat: 'reclame', w: 684, h: 252, pinta(x, y) { g.fillStyle = 'rgba(206,190,104,.94)'; g.fillRect(x + 4, y + 4, 676, 244); g.strokeStyle = 'rgba(29,63,138,.95)'; g.lineWidth = 7; g.strokeRect(x + 14, y + 14, 656, 224);
     letreiro(g, r, 'MATERIAL DE CONSTRUÇÃO', x + 28, y + 68, 628, 60, '#1d3f8a'); letreiro(g, r, 'AREIA · PEDRA · CIMENTO', x + 28, y + 140, 628, 50, '#1c1c1c'); letreiro(g, r, 'ENTREGA NA LAJE', x + 28, y + 202, 628, 46, '#1d3f8a');
     gasta(g, r, x, y, 684, 252, 500); } });
@@ -312,7 +339,8 @@ function montaAtlas(imgs) {
   itens.sort((p, q) => q.h - p.h);
   let x = 2, y = 2, linha = 0; const ok = [];
   for (const it of itens) { if (x + it.w + 2 > NA) { x = 2; y += linha + 4; linha = 0; } if (y + it.h + 2 > NA) { fora.push(it.id); continue; }
-    it.pinta(x, y); it.uv = [x / NA, 1 - (y + it.h) / NA, (x + it.w) / NA, 1 - y / NA]; ok.push(it); x += it.w + 4; linha = Math.max(linha, it.h); }
+    g.save(); g.beginPath(); g.rect(x, y, it.w, it.h); g.clip(); it.pinta(x, y); g.restore();
+    it.uv = [x / NA, 1 - (y + it.h) / NA, (x + it.w) / NA, 1 - y / NA]; ok.push(it); x += it.w + 4; linha = Math.max(linha, it.h); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.name = 'hd-pichacao';
   t.onUpdate = () => { c.width = c.height = 0; t.onUpdate = null; };
   return { t, itens: ok, fora };
@@ -320,13 +348,12 @@ function montaAtlas(imgs) {
 
 const PAREDES = new Set(['cream', 'ochre', 'rose', 'sage', 'adobe', 'brick', 'concrete']), TIJOLO = new Set(['brick', 'ochre', 'rose']), UMA_COR = new Set(['xarpi', 'reto', 'estencil']);
 const MEDIDAS = { xarpi: [1.2, 1.7, 1.2, 1.8], frase: [1.7, 2.2, 2.25, 2.5], estencil: [.8, 1.1, 0, 0], reclame: [2.7, 3.1, 0, 0] }, CHEIA = new Set(['frase', 'reclame', 'graf']);
-// Decalques colados à parede (1 cm), sem colisão; cada lugar é conferido com raios e recusado se houver cinta, viga
-// ou pilar no caminho. Na faixa do corpo só entra xarpi. opts.loja e a grade de raios: docs/hd-kit/lajes.md#decalques.
+// Decalques colados à parede (1 cm), sem colisão; cada lugar é conferido com raios e recusado se houver cinta, viga ou
+// pilar no caminho. Na faixa do corpo só entra xarpi. opts.loja, opts.renderer e a grade de raios: docs/hd-kit/lajes.md#decalques.
 export function pichacoes(scene, mundo, U, evita = [], janelas = [], opts = {}) {
-  let vivo = true, malha = null, tex = null, mat = null; const info = { n: 0, usados: [] };
+  let vivo = true, malha = null, tex = null, mat = null, compilando = null, tiraGancho = () => {}; const info = { n: 0, usados: [] };
   const carrega = (nome) => new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = `/img/decals/${nome}.png`; });
-  Promise.all(ARTE.map(([nome]) => carrega(nome))).then((imgs) => {
-    if (!vivo || !mundo) return;
+  const coloca = function* (imgs) {
     const { t, itens, fora } = montaAtlas(imgs); tex = t; info.fora = fora;
     const alvos = []; scene.traverse((o) => { if (o.isMesh && o.visible && /^lajes-(alvenaria|entorno)/.test(o.name)) alvos.push(o); });
     const raio = new THREE.Raycaster(), de = new THREE.Vector3(), dir = new THREE.Vector3(), r = rngDe(60611), cols = mundo.colliders || [], niveis = mundo.levels || [];
@@ -336,11 +363,11 @@ export function pichacoes(scene, mundo, U, evita = [], janelas = [], opts = {}) 
     const livre = (x, y, z) => Math.abs(x) < 18.6 && Math.abs(z) < 31.6 && !cols.some((c) => x > c.minX && x < c.maxX && z > c.minZ && z < c.maxZ && y > c.minY && y < c.maxY);
     const base = (x, z) => (niveis.some((l) => x > l.x0 && x < l.x1 && z > l.z0 && z < l.z1) ? 3.1 : 0);
     const pos = [], uv = [], hw = [];
-    const cola = (it, x, yc, z, nx, nz, w, h, op) => {
+    const cola = function* (it, x, yc, z, nx, nz, w, h, op) {
       const tx = -nz, tz = nx; let mn = 9, mx = -9;
       if (evita.some((e) => Math.abs((e[0] - x) * tx + (e[2] - z) * tz) < w / 2 + .3 && Math.abs((e[0] - x) * nx + (e[2] - z) * nz) < .5 && Math.abs(e[1] - yc) < h / 2 + .35)) return false;
       const na = Math.max(2, Math.ceil((w + .08) / .22)), nb = Math.max(2, Math.ceil((h + .08) / .12));
-      for (let i = 0; i <= na; i++) for (let k = 0; k <= nb; k++) { const d = toca(x + tx * (i / na - .5) * (w + .08), yc + (k / nb - .5) * (h + .08), z + tz * (i / na - .5) * (w + .08), nx, nz); if (d === null) return false; mn = Math.min(mn, d); mx = Math.max(mx, d); if (mx - mn > .012) return false; }
+      for (let i = 0; i <= na; i++) for (let k = 0; k <= nb; k++) { if (passou()) yield; const d = toca(x + tx * (i / na - .5) * (w + .08), yc + (k / nb - .5) * (h + .08), z + tz * (i / na - .5) * (w + .08), nx, nz); if (d === null) return false; mn = Math.min(mn, d); mx = Math.max(mx, d); if (mx - mn > .012) return false; }
       if (TIJOLO.has(parede) && UMA_COR.has(it.cat)) op = -op;
       const f = .5 - mn + .01, P = (a, b) => [x + nx * f + tx * a * w / 2, yc + b * h / 2, z + nz * f + tz * a * w / 2], [u0, v0, u1, v1] = it.uv, s = x * tx + z * tz;
       for (const [a, b, u, v] of [[1, -1, u0, v0], [-1, -1, u1, v0], [-1, 1, u1, v1], [1, -1, u0, v0], [-1, 1, u1, v1], [1, 1, u0, v1]]) { pos.push(...P(a, b)); uv.push(u, v); hw.push(s + a * w / 2, yc + b * h / 2, op); }
@@ -352,7 +379,7 @@ export function pichacoes(scene, mundo, U, evita = [], janelas = [], opts = {}) 
       for (const [nx, nz, fx, fz, a0, a1] of [[1, 0, c.maxX, 0, c.minZ, c.maxZ], [-1, 0, c.minX, 0, c.minZ, c.maxZ], [0, 1, 0, c.maxZ, c.minX, c.maxX], [0, -1, 0, c.minZ, c.minX, c.maxX]]) {
         if (a1 - a0 < 2.2) continue; nf++;
         const xm = nx ? fx : (a0 + a1) / 2, zm = nz ? fz : (a0 + a1) / 2, centro = Math.abs(xm) < 1.2 && Math.abs(zm) > 8 ? 0 : Math.abs(xm) < 5.4 && Math.abs(zm) < 9.5 ? 1 : 2;
-        for (let s = a0 + .6 + r() * .5; s < a1 - .5; s += centro < 2 ? .7 : 2.3 + r() * 1.6) { const x = nx ? fx : s, z = nz ? fz : s, b = base(x + nx * .7, z + nz * .7);
+        for (let s = a0 + .6 + r() * .5; s < a1 - .5; s += centro < 2 ? .7 : 2.3 + r() * 1.6) { if (passou()) yield; const x = nx ? fx : s, z = nz ? fz : s, b = base(x + nx * .7, z + nz * .7);
           if (!livre(x + nx * .7, b + 1.3, z + nz * .7) || c.maxY < b + 2.3) continue;
           faces.push({ x, z, nx, nz, b, s, id: nf, centro, teto: c.maxY, ordem: centro + r() }); } } }
     faces.sort((p, q) => p.ordem - q.ordem);
@@ -360,29 +387,30 @@ export function pichacoes(scene, mundo, U, evita = [], janelas = [], opts = {}) 
     for (let i = fila.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [fila[i], fila[j]] = [fila[j], fila[i]]; }
     const postas = [], perto = (f, d) => postas.some((p) => Math.hypot(p.x - f.x, p.z - f.z) < d && Math.abs(p.b - f.b) < 1);
     const fogao = itens.find((q) => q.id === 'fogao'), merc = opts.loja ? itens.find((q) => q.id === 'mercadinho') : null;
-    // Letreiro fixo com op 1,25: passa pelo desbote em mancha do shader (com op 2 sai chapado).
-    if (fogao) for (const z of [-12.9, -12.3, -13.5, -11.7, -14.1]) if (cola(fogao, -5.2, 5.19, z, -1, 0, 2.5, 2.5 * fogao.h / fogao.w, 1.25)) { postas.push({ x: -5.2, z, b: 3.1 }); break; }
-    if (merc) for (const z of [-9.85, -9.6, -10.1]) if (cola(merc, -14.85, 2.76, z, 1, 0, 2.3, 2.3 * merc.h / merc.w, 1.25)) { postas.push({ x: -14.85, z, b: 0 }); info.mercadinho = z; break; }
+    // Letreiro fixo com op 1,25 e margem entre os postes z = -13,1/-8,9; eles não entram nos raios de parede.
+    // Posição e desbote: docs/hd-kit/lajes.md#decalques.
+    if (fogao) for (const z of [-11.7, -11.4, -11.2]) if (yield* cola(fogao, -5.2, 5.19, z, -1, 0, 2.1, 2.1 * fogao.h / fogao.w, 1.25)) { postas.push({ x: -5.2, z, b: 3.1 }); break; }
+    if (merc) for (const z of [-9.85, -9.6, -10.1]) if (yield* cola(merc, -14.85, 2.76, z, 1, 0, 2.3, 2.3 * merc.h / merc.w, 1.25)) { postas.push({ x: -14.85, z, b: 0 }); info.mercadinho = z; break; }
     // Grafite grande primeiro, em parede alta (acima de 2,1 m), antes que o resto ocupe o lugar.
     for (const it of itens.filter((q) => q.cat === 'graf')) achou: for (const f of faces) { if (f.teto < f.b + 4 || perto(f, 4)) continue;
       for (const esc of [1, .8, .62]) { const w = (3.0 + r() * .5) * esc, h = w * it.h / it.w;
-        for (const y0 of [f.b + 2.15, f.b + 3.35, f.teto - .2 - h]) if (y0 >= f.b + 2.1 && y0 + h < f.teto - .1 && cola(it, f.x, y0 + h / 2, f.z, f.nx, f.nz, w, h, 2)) { postas.push(f); break achou; } } }
+        for (const y0 of [f.b + 2.15, f.b + 3.35, f.teto - .2 - h]) if (y0 >= f.b + 2.1 && y0 + h < f.teto - .1 && (yield* cola(it, f.x, y0 + h / 2, f.z, f.nx, f.nz, w, h, 2))) { postas.push(f); break achou; } } }
     for (const f of faces) { if (!fila.length || info.n >= 84) break;
       if (perto(f, 1.9)) continue;
       feito: for (let k = 0; k < Math.min(4, fila.length); k++) for (const esc of fila[k].cat === 'reto' ? [1] : f.centro < 2 ? [1, .78, .6] : [1, .7]) { const it = fila[k], m = MEDIDAS[it.cat], asp = it.w / it.h; let w, h; const ys = [];
         if (it.cat === 'reto') { h = (1.0 + r() * .4) * esc; w = h * asp; ys.push(f.teto - .5 - h / 2, f.teto - .95 - h / 2); if (f.b < 1) ys.push(2.92 - h / 2); }
         else { w = (m[0] + r() * (m[1] - m[0])) * esc; h = w / asp; ys.push(m[2] ? f.b + m[2] + r() * (m[3] - m[2]) : f.b + 2.15 + r() * .3 + h / 2); }
         for (const yc of ys) { if (yc + h / 2 > f.teto - .1 || yc - h / 2 < f.b + (it.cat === 'xarpi' ? .9 : 1.95)) continue;
-          if (!cola(it, f.x, yc, f.z, f.nx, f.nz, w, h, it.cat === 'frase' ? 1.3 : CHEIA.has(it.cat) ? 2 : .92 + r() * .08)) continue;
+          if (!(yield* cola(it, f.x, yc, f.z, f.nx, f.nz, w, h, it.cat === 'frase' ? 1.3 : CHEIA.has(it.cat) ? 2 : .92 + r() * .08))) continue;
           fila.splice(k, 1); postas.push(f);
           // Pixo reto anda em fileira: tenta mais dois nomes na mesma altura, lado a lado.
           if (it.cat === 'reto') { let lado = w / 2; for (let q = 0; q < 2; q++) { const j = fila.findIndex((o) => o.cat === 'reto'); if (j < 0) break; const o = fila[j], w2 = h * o.w / o.h, s = lado + .14 + w2 / 2;
-            if (!cola(o, f.x - f.nz * s, yc, f.z + f.nx * s, f.nx, f.nz, w2, h, .92 + r() * .08)) break; fila.splice(j, 1); lado = s + w2 / 2; } }
+            if (!(yield* cola(o, f.x - f.nz * s, yc, f.z + f.nx * s, f.nx, f.nz, w2, h, .92 + r() * .08))) break; fila.splice(j, 1); lado = s + w2 / 2; } }
           break feito; } } }
     // Escorrido sob o peitoril: tenta os dois lados do vão, o raio só acha parede pelo lado de fora.
     const esc = itens.find((it) => it.cat === 'esc'); info.escorridos = 0;
     if (esc) for (const j of janelas) for (const sn of [1, -1]) { const nx = j.eixo === 0 ? sn : 0, nz = j.eixo === 0 ? 0 : sn;
-      if (cola(esc, j.x, j.y - j.h / 2 - .43, j.z, nx, nz, j.w * .9, .55, .85)) { info.escorridos++; info.n--; info.usados.pop(); break; } }
+      if (yield* cola(esc, j.x, j.y - j.h / 2 - .43, j.z, nx, nz, j.w * .9, .55, .85)) { info.escorridos++; info.n--; info.usados.pop(); break; } }
     if (!pos.length) { t.dispose(); tex = null; return; }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     geo.setAttribute('hdW', new THREE.Float32BufferAttribute(hw, 3)); geo.computeVertexNormals(); geo.computeBoundingSphere(); for (const a of Object.values(geo.attributes)) a.onUpload(function () { this.array = null; });
@@ -394,7 +422,27 @@ export function pichacoes(scene, mundo, U, evita = [], janelas = [], opts = {}) 
         .replace('#include <map_fragment>', `#include <map_fragment>
           { vec4 hdN = texture2D(hdRuido, vHdW.xy * 0.71); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.82, 0.81, 0.77), step(vHdW.z, 0.0)); diffuseColor.a *= min(abs(vHdW.z), 1.0) * mix(0.72 + 0.28 * smoothstep(0.25, 0.55, hdN.r * 0.55 + hdN.b * 0.45), 1.0, step(1.5, abs(vHdW.z))); diffuseColor.rgb *= 0.88; }`); };
     mat.customProgramCacheKey = () => 'hd-pichacao5';
-    malha = new THREE.Mesh(geo, mat); malha.name = 'hd-pichacao'; malha.castShadow = false; malha.raycast = () => {}; malha.receiveShadow = true; malha.renderOrder = 2; scene.add(malha);
-  }).catch(() => {});
-  return { info, desliga() { vivo = false; if (malha) { scene.remove(malha); malha.geometry.dispose(); } mat?.dispose(); tex?.dispose(); } };
+    malha = new THREE.Mesh(geo, mat); malha.name = 'hd-pichacao'; malha.castShadow = false; malha.raycast = () => {}; malha.receiveShadow = true; malha.renderOrder = 2;
+    // Compila o programa antes de pôr a malha na cena, dentro da 1ª passada real (mesmo alvo e câmera do quadro), com
+    // teto de 1 s. Medidas e casos que não contam: docs/hd-kit/lajes.md#colocacao-fatiada.
+    const R = opts.renderer;
+    const espera = !R?.compileAsync ? Promise.resolve() : new Promise((ok) => {
+      const antes = scene.onBeforeRender;
+      const gancho = function (r, s, cam, rt) {
+        antes.call(this, r, s, cam, rt);
+        if (s.overrideMaterial || rt?.isWebGLCubeRenderTarget) return;
+        tiraGancho();
+        if (!vivo) return ok();
+        try { compilando = R.compileAsync(malha, cam, scene); compilando.then(ok, ok); } catch (e) { compilando = null; ok(); }
+      };
+      scene.onBeforeRender = gancho;
+      tiraGancho = () => { if (scene.onBeforeRender === gancho) scene.onBeforeRender = antes; tiraGancho = () => {}; };
+    });
+    Promise.race([espera, new Promise((ok) => setTimeout(ok, 1000))]).then(() => { tiraGancho(); if (vivo) scene.add(malha); });
+  };
+  Promise.all([Promise.all(ARTE.map(([nome]) => carrega(nome))), opts.depois]).then(([imgs]) => { if (vivo && mundo) emBlocos(coloca(imgs), () => vivo, info); });
+  // Material e atlas só saem depois que a compilação em curso assenta: o poll do compileAsync lê o programa do material.
+  return { info, desliga() { vivo = false; tiraGancho(); if (malha) scene.remove(malha);
+    const solta = () => { malha?.geometry.dispose(); mat?.dispose(); tex?.dispose(); };
+    if (compilando) compilando.then(solta, solta); else solta(); } };
 }

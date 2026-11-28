@@ -1,4 +1,4 @@
-# Texturas do kit HD do Lajes (`?hd=1`)
+# Texturas do kit HD do Lajes
 
 Todas do Poly Haven (https://polyhaven.com), licença **CC0 1.0**, baixadas em 2K JPG em 10/11/2026 pela API
 `https://api.polyhaven.com/files/<slug>` e convertidas para WebP 1024 px (ImageMagick). Nos mapas de cor o AO do
@@ -21,3 +21,6 @@ leitura a menos por material.
 
 Total: 8 arquivos, 1,9 MB. Autores (crédito não exigido pela CC0): Dimitrios Savva, Rico Cilliers, Rob Tuytel,
 Jenelle van Heerden.
+
+Cada textura tem uma versão `_512.webp` ao lado, gerada por `npm run hd:512` e usada nos degraus mais baixos da
+qualidade adaptativa (ver `docs/hd-kit/degrau.md`). Os totais acima contam só os arquivos 1024.
