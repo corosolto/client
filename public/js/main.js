@@ -2920,7 +2920,7 @@ if (HUB_ENABLED) {
     }
     for (const [name, pane] of Object.entries(panes)) pane.hidden = name !== tab;
     mpPanel.classList.toggle('hidden', tab !== 'jogar' || $('main-menu').dataset.hubNet !== 'mp');
-    if (tab === 'ranking') void renderHubRanking();
+    if (tab === 'ranking' && !$('tp-podio')) void renderHubRanking();
     if (tab === 'comunidade') {
       // Voltar do navegador para /comunidade/amigos reabre a aba certa, não a última vista.
       const naUrl = estadoDaUrl(location.href);

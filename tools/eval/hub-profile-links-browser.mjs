@@ -30,7 +30,7 @@ try {
     localStorage.setItem('awpbr_nick', 'RUBAO'); localStorage.setItem('cs_treta_intro', '1');
     localStorage.setItem('cs_lang', 'pt');
     if (mutate) document.addEventListener('click', (event) => {
-      if (event.target.closest?.('#hub-rank-global a[href^="/u/"]')) event.stopImmediatePropagation();
+      if (event.target.closest?.('#tp-podio a[href^="/u/"]')) event.stopImmediatePropagation();
     }, true);
   }, mutant);
   if (mutantQuery) await context.route(/\/js\/main\.js/, async (route) => {
@@ -86,10 +86,10 @@ try {
   // A v3 esconde a .hub-tabs antiga e desenha a sua própria barra: abrir a seção pelo DOM vale nas duas.
   const abrirSecao = (id) => page.evaluate((t) => (document.querySelector(`[data-tp-aba="${t}"]`) || document.querySelector(`[data-hub-tab="${t}"]`))?.click(), id);
 
-  // 1. Nick no RANKING do hub (tabela global).
+  // 1. Nick no RANKING do hub (pódio da tela 62).
   await enter('');
   await abrirSecao('ranking');
-  const nickLink = page.locator('#hub-rank-global a[href^="/u/"]').first();
+  const nickLink = page.locator('#tp-podio a[href^="/u/"]').first();
   await nickLink.waitFor({ timeout: 20000 });
   await nickLink.click({ noWaitAfter: true });
   await profileInHub('RANKING > nick', 'rubenmarcus');
