@@ -1000,6 +1000,12 @@ export function buildQuebrada(scene, T) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.6), placaLinhas(['ÔNIBUS'], { bg: 'rgba(0,0,0,0)', fg: '#f4f1e8', W: 256, H: 512 }));
     m.material.transparent = true; m.rotation.x = -Math.PI / 2; m.rotation.z = Math.PI / 2; m.position.set(-5.6, 0.011, -6 + 5.6); m.receiveShadow = true; root.add(m);
   }
+
+  /* ---- Q3 + Q15: PLACAS DE RUA (CET-SP 2023: 0,64 × 0,30, azul em cima, branco embaixo) ---- */
+  placa(RUA(['RUA DO BAILE', 'Jardim Pixelândia · CEP 00000-000']), 0.64, 0.30, -12.44, 2.75, -19.6, 'x');
+  placa(RUA(['TRAVESSA DO CAMPINHO', 'Jardim Pixelândia · CEP 00000-000']), 0.64, 0.30, 12.44, 2.75, 23.6, 'x');
+  placa(RUA(['VIELA 1', 'Jardim Pixelândia · CEP 00000-000']), 0.64, 0.30, -21.06, 2.55, -20.4, 'z');
+  placa(RUA(['VIELA 2', 'Jardim Pixelândia · CEP 00000-000']), 0.64, 0.30, 21.06, 2.55, -20.4, 'z');
 }
 
   /* ===================== BAR DE ESQUINA COM MESA NA CALÇADA =====================
