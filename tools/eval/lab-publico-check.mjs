@@ -12,12 +12,13 @@
          cheat ou dev; ou cabeçalho "só desenvolvimento" / "não entra em commit
          de produto") fora da allowlist PRODUTO.
    LP2 · arquivo de public/js que nenhum outro módulo de public/ ou src/ cita e
-         que escreve estado de jogo (hp, pos de entidade, __game, __escada).
+         que escreve estado de jogo (hp, pos de entidade por método, eixo ou
+         atribuição, __game, __escada).
    LP3 · entrada da allowlist que sumiu, perdeu a marca ou deixou de ser
          importada pelo jogo: a justificativa não vale mais.
 
    Uso: node tools/eval/lab-publico-check.mjs
-        node tools/eval/lab-publico-check.mjs --mutante=hd-lab|orfao-hp|allowlist-orfa
+        node tools/eval/lab-publico-check.mjs --mutante=hd-lab|orfao-hp|orfao-pos|allowlist-orfa
           (o mutante sai 0 quando a cláusula esperada reprova)
    ============================================================================ */
 import { readFileSync, readdirSync } from 'node:fs';
@@ -37,7 +38,10 @@ export const PRODUTO = {
 const NOME_LAB = /lab(?!el)|debug|cheat|dev(?!ice)/i;
 const CABECALHO_LAB = /só desenvolvimento|não entra em commit de produto|development only|dev[- ]only/i;
 const ESCRITA_DE_ESTADO = [
-  /\.hp\s*=(?!=)/, /\bpos\.set\s*\(/, /window\.__game\b/, /window\.__escada\b/,
+  /\.hp\s*=(?!=)/, /window\.__game\b/, /window\.__escada\b/,
+  /\bpos\.(?:set\w*|copy|add\w*|sub\w*|lerp\w*|multiply\w*|apply\w*)\s*\(/,
+  /\bpos\.[xyz]\s*(?:[-+*/%]|\*\*)?=(?!=)/, /\bpos\.[xyz]\s*(?:\+\+|--)/,
+  /\bpos\s*=(?![=>])/,
 ];
 
 function arquivos(dir, extensoes, saida = []) {
@@ -97,6 +101,9 @@ const MUTANTES = {
     "// Bancada (só desenvolvimento; não entra em commit de produto).\nexport function liga() { window.__game.player.hp = 1e9; }\n")],
   'orfao-hp': ['LP2', (f) => f.set('public/js/captura.js',
     'export function liga(g) { g.bots.forEach((b) => { b.hp = 1e9; }); }\n')],
+  'orfao-pos': ['LP2', ...[
+    'b.pos.x = 400;', 'b.pos.z += 1;', 'b.pos.y++;', 'b.pos.copy(alvo);', 'b.pos = alvo;',
+  ].map((escrita) => (f) => f.set('public/js/captura.js', `export function leva(b, alvo) { ${escrita} }\n`))],
   'allowlist-orfa': ['LP3', (f) => f.set('public/js/main.js',
     f.get('public/js/main.js').replaceAll('passe-debug.js', 'passe-qa.js'))],
 };
@@ -107,15 +114,20 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   if (nomeMutante) {
     const mutante = MUTANTES[nomeMutante];
     if (!mutante) { console.error(`mutante desconhecido: ${nomeMutante}`); process.exit(2); }
-    const [clausula, aplica] = mutante;
+    const [clausula, ...variantes] = mutante;
     const antes = auditar(fontes);
-    aplica(fontes);
-    const novas = auditar(fontes).filter((falha) => !antes.includes(falha));
-    if (!novas.some((falha) => falha.startsWith(clausula))) {
-      console.error(`MUTAÇÃO PASSOU: ${nomeMutante} não reprovou ${clausula}`);
-      process.exit(1);
+    let exemplo;
+    for (const [i, aplica] of variantes.entries()) {
+      const mutadas = new Map(fontes);
+      aplica(mutadas);
+      const novas = auditar(mutadas).filter((falha) => !antes.includes(falha) && falha.startsWith(clausula));
+      if (!novas.length) {
+        console.error(`MUTAÇÃO PASSOU: ${nomeMutante} (variante ${i + 1}/${variantes.length}) não reprovou ${clausula}`);
+        process.exit(1);
+      }
+      exemplo ??= novas[0];
     }
-    console.log(`${clausula} mutante ${nomeMutante} reprovado: ${novas[0]}`);
+    console.log(`${clausula} mutante ${nomeMutante} reprovado em ${variantes.length} variante(s): ${exemplo}`);
     process.exit(0);
   }
   const falhas = auditar(fontes);
