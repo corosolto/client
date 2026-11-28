@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {bootGame,initTextures} from './harness.mjs';
 import {passoDominio,iniciarOnda} from '../../public/js/mode_javaporcos.js';
 import {encodeSnapshot,decodeSnapshot} from '../../public/js/netcodec.js';
-import {regrasDaInvasao,avaliarFimDaInvasao,repartirTerritorio} from '../../public/js/javaporcos_partida.js';
+import {regrasDaInvasao,avaliarFimDaInvasao,repartirTerritorio,resumoDoFimJavaporcos} from '../../public/js/javaporcos_partida.js';
 import {makeNetcode} from '../../public/js/netgame.js';
 const g=bootGame('invasao_javaporcos',{textures:initTextures(),bots:3,settings:{javaporcos:{times:3,fim:'infinito'}}});
 let failed=0;const test=(n,fn)=>{try{fn();console.log('✓ DISPUTA '+n);}catch(e){failed++;console.log('✗ DISPUTA '+n+': '+e.message.slice(0,160));}};
@@ -19,6 +19,7 @@ test('wipe elimina só o time derrotado na disputa tripla',()=>{const s=estado()
 test('alternativa wipe da partida encerra na primeira equipe eliminada',()=>assert.equal(avaliarFimDaInvasao(estado(),regrasDaInvasao({times:3,wipe:'partida'}),[{team:'E',alive:false},{team:'B',alive:true}]),'J'));
 test('infinito ignora abates e relógio altos',()=>assert.equal(avaliarFimDaInvasao({...estado(),kills:10000,clock:100000},regrasDaInvasao({fim:'infinito'}),[{team:'E',alive:true}]),null));
 test('solo padrão fecha em 8 ondas; INFINITO, limites e multiplayer não têm teto de ondas',()=>{assert.equal(regrasDaInvasao().ondas,8);assert.equal(regrasDaInvasao({fim:'ondas'}).ondas,8);for(const fim of ['infinito','abates','mortes','tempo'])assert.equal(regrasDaInvasao({fim}).ondas,0,fim);assert.equal(regrasDaInvasao({},true).ondas,0);assert.equal(regrasDaInvasao({coop:true},true).ondas,0);});
+test('resumo do preset avisa 8 ondas e ~12 min só na partida de ondas',()=>{assert.equal(resumoDoFimJavaporcos(),'8 ONDAS · ~12 MIN · SOBREVIVA À ÚLTIMA');assert.equal(resumoDoFimJavaporcos({fim:'infinito'}),'');});
 test('limites multiplayer são 1000 abates ou 30 minutos',()=>{for(const patch of [{kills:1000},{clock:1800}])assert.equal(avaliarFimDaInvasao({...estado(),...patch,territorio:{E:.2,B:.6,J:.2}},regrasDaInvasao({},true),[{team:'E',alive:true},{team:'B',alive:true}]),'B');});
 test('limite singleplayer configurável e empate sem favorecer um lado',()=>{assert.equal(avaliarFimDaInvasao({...estado(),kills:12},regrasDaInvasao({fim:'abates',abates:12}),[{team:'E',alive:true}]),'draw');assert.equal(avaliarFimDaInvasao(estado(),regrasDaInvasao({fim:'mortes',mortes:4}),[{team:'E',alive:true,deaths:4}]),'draw');});
 test('limite de mortes solo conta apenas o time do jogador, E ou B',()=>{const regras=regrasDaInvasao({times:3,fim:'mortes',mortes:4});for(const team of ['E','B']){const cs=[{team,alive:true,deaths:0},{team:team==='E'?'B':'E',alive:true,deaths:20}];assert.equal(avaliarFimDaInvasao(estado(),regras,cs,team),null);cs[0].deaths=4;assert.equal(avaliarFimDaInvasao(estado(),regras,cs,team),'draw');}});

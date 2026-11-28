@@ -14,6 +14,11 @@ export function regrasDaInvasao(raw = {}, multiplayer = false) {
     criterio: raw.criterio === 'abates' ? 'abates' : 'territorio',
   };
 }
+/* Aviso do preset no menu e no lobby: só a partida de ondas tem duração prevista (8 × 87 s ≈ 12 min). */
+export const RESUMO_ONDAS = `${ONDAS_SOLO} ONDAS · ~12 MIN · SOBREVIVA À ÚLTIMA`;
+export function resumoDoFimJavaporcos(raw = {}) {
+  return regrasDaInvasao(raw).ondas ? RESUMO_ONDAS : '';
+}
 export function vencedorPorLimite(state, regras) {
   const times = regras.times === 3 ? ['E', 'B', 'J'] : ['E', 'J'];
   const valor = team => regras.criterio === 'abates' ? state.teamKills?.[team] || 0 : state.territorio?.[team] || 0;
