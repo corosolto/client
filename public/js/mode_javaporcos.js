@@ -1509,13 +1509,13 @@ class InvasaoJavaporcos {
     }
     if (!forcar && this.game.time < this.hudAte) return;
     this.hudAte = this.game.time + .12;
-    const total = this.state.maxWaves || 0, restantes = this.state.remaining + this.state.alive.length;
+    const total = this.state.maxWaves || 0, faltam = this.state.remaining ? ` · FALTAM ${this.state.remaining}` : '';
     const onda = `ONDA ${Math.max(1, this.state.wave)}${total ? `/${total}` : ''}`;
     const phase = this.state.phase === 'prep'
       ? `${total && this.state.wave === total - 1 ? 'ÚLTIMA ONDA' : 'PRÓXIMA ONDA'} EM ${Math.ceil(this.state.prepLeft)}s`
       : total && this.state.wave === total
-        ? `ÚLTIMA ONDA · ${restantes} RESTANTES · SEGURE ${Math.ceil(this.state.combatLeft)}s`
-        : `PRÓXIMA ONDA EM ${Math.ceil(this.state.combatLeft)}s · ${restantes} RESTANTES`;
+        ? `ÚLTIMA ONDA${faltam} · SEGURE ${Math.ceil(this.state.combatLeft)}s`
+        : `PRÓXIMA ONDA EM ${Math.ceil(this.state.combatLeft)}s${faltam}`;
     const score = this.state.scores[this.idDo(this.game.player)]?.points || 0;
     const comida = (this.game.world.foodSpots || []).length;
     const lixo = comida ? ` · LIXO ${this.state.foodRevirada}/${comida}` : '';

@@ -864,11 +864,13 @@ regra('o HUD conta ONDA x/8 desde a primeira e anuncia a última; INFINITO segue
   const hud = (modo = ctx.modo) => { modo.atualizaHud(true); return modo.hudTexto.textContent; };
   assert.match(hud(), /^ONDA 1\/8 · PRÓXIMA ONDA EM 12s/);
   iniciarOnda(s);
-  assert.match(hud(), /^ONDA 1\/8 · PRÓXIMA ONDA EM \d+s · 24 RESTANTES/);
+  assert.match(hud(), /^ONDA 1\/8 · PRÓXIMA ONDA EM \d+s · FALTAM 24 · /);
   s.wave = WAVE_COUNTS.length - 1; s.phase = 'prep'; s.prepLeft = 12;
   assert.match(hud(), /^ONDA 7\/8 · ÚLTIMA ONDA EM 12s/);
   iniciarOnda(s);
-  assert.match(hud(), /^ONDA 8\/8 · ÚLTIMA ONDA · 150 RESTANTES/);
+  assert.match(hud(), /^ONDA 8\/8 · ÚLTIMA ONDA · FALTAM 150 · SEGURE \d+s · /);
+  s.remaining = 0;
+  assert.doesNotMatch(hud(), /FALTAM/, 'FALTAM deve sumir quando não há bicho por nascer');
   const infinito = jogoFalso({ jogadorEm: [60, 60], settings: { javaporcos: { fim: 'infinito' } } }).modo;
   infinito.state.wave = WAVE_COUNTS.length; infinito.state.phase = 'prep';
   assert.match(hud(infinito), /^ONDA 8 · PRÓXIMA ONDA EM/);
