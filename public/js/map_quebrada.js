@@ -978,6 +978,28 @@ export function buildQuebrada(scene, T) {
   const RUA = (linhas) => placaLinhas(linhas, { bg: '#ffffff', fg: '#111111', faixa: { cor: '#0a4f9c', alt: 0.62, fg: '#ffffff' } }); // padrão CET-SP 2023
   const GIZ = (linhas) => placaLinhas(linhas, { bg: '#1e1e1e', fg: '#f4f1e8', cor2: '#f2c230', H: 384 });
   const PROIB = (linhas) => placaLinhas(linhas, { bg: '#ffffff', fg: '#111111', faixa: { cor: '#c8102e', alt: 0.3, fg: '#ffffff' }, borda: '#c8102e' });
+
+  /* ---- Q1 + D1: ÔNIBUS — letreiro de linha (circular SPTrans 2023: 4 dígitos + logradouro + referência),
+     prefixo preto de 20 cm e www.sptrans.com.br na lateral. Ônibus em (BX=-5,6, BZ=-6), 8,76 × 2,28 × 3,1, frente para -z. */
+  const LETREIRO = placaLinhas(['3717-10', 'JD. PIXELÂNDIA', 'TERM. CAMPINHO'], { bg: '#111111', fg: '#ff9a1f', cor2: '#ff9a1f', W: 512, H: 128 });
+  placa(LETREIRO, 1.6, 0.28, -5.6, 2.72, -6 - 4.38 - 0.02, 'z');                  // frontal, acima do para-brisa
+  placa(placaLinhas(['3717-10 JD. PIXELÂNDIA – TERM. CAMPINHO'], { bg: '#111111', fg: '#ff9a1f', W: 1024, H: 96 }), 2.4, 0.26, -5.6 - 1.15, 2.6, -6, 'x');   // lateral (calçada)
+  placa(placaLinhas(['4 1234'], { bg: '#f2f0ec', fg: '#111111', W: 256, H: 96 }), 0.6, 0.2, -5.6 - 1.15, 1.6, -6 + 2.4, 'x');           // prefixo lateral
+  placa(placaLinhas(['www.sptrans.com.br'], { bg: '#f2f0ec', fg: '#c4161c', W: 512, H: 64 }), 1.4, 0.14, -5.6 - 1.15, 1.25, -6 - 0.8, 'x');
+
+  /* ---- Q2: PONTO DE ÔNIBUS — totem marrom de 3,25 m com painel 0,9 × 0,4 (projeto SPTrans 2016)
+     + sinal I-23. No poste do abrigo mais perto da rua (-8,7, -2,3). Totem é tubo sem colisor. */
+  {
+    const tx = -8.45, tz = -2.3;
+    addBox(0.12, 3.25, 0.12, lam({ color: 0x4a3a2a, roughness: 0.8 }), tx, 0, tz, { collide: false, cast: false, vao: false });
+    placa(placaLinhas(['PONTO DE PARADA', '3717-10 JD. PIXELÂNDIA – TERM. CAMPINHO', '3717-41 (DERIVAÇÃO) – TERM. CAMPINHO', 'INTERVALO 12 MIN · SEG A SÁB 4H–0H · DOM 5H–23H', 'www.sptrans.com.br'],
+      { bg: '#ffffff', fg: '#111111', cor2: '#111111', faixa: { cor: '#0a4f9c', alt: 0.2, fg: '#ffffff' }, W: 768, H: 384 }), 0.9, 0.4, tx + 0.09, 1.7, tz, 'x');
+  }
+  /* legenda ÔNIBUS no asfalto (CET MSU vol. 10: branca, 1,60 m) ao lado do ônibus */
+  {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.6), placaLinhas(['ÔNIBUS'], { bg: 'rgba(0,0,0,0)', fg: '#f4f1e8', W: 256, H: 512 }));
+    m.material.transparent = true; m.rotation.x = -Math.PI / 2; m.rotation.z = Math.PI / 2; m.position.set(-5.6, 0.011, -6 + 5.6); m.receiveShadow = true; root.add(m);
+  }
 }
 
   /* ===================== BAR DE ESQUINA COM MESA NA CALÇADA =====================
