@@ -1019,6 +1019,14 @@ export function buildQuebrada(scene, T) {
   /* ---- Q9: CAMPINHO — placa do campo no muro (z = 28, face do campo) + números do placar ---- */
   placa(placaLinhas(['CAMPO DO TERRÃO', 'E.C. PIXELÂNDIA · FUNDADO EM 1987'], { bg: '#1f7a4c', fg: '#f4f1e8', cor2: '#f4f1e8', W: 1024, H: 224 }), 2.4, 0.5, 0, 1.85, 28.12, 'z');
   placa(placaLinhas(['CASA 2 × 1 VISITANTE'], { bg: '#26382f', fg: '#f4f1e8', W: 1024, H: 320 }), 5.0, 1.6, 0, 4.2, 45.7, 'z');   // sobre o quadro do placar (0, 3,4, 45,8)
+
+  /* ---- Q10: PLACA DE OBRA da vila do baile (formato manual GESP 2023, 2:1) ---- */
+  placa(placaLinhas(['GOVERNO DE PIXELÂNDIA', 'CONSTRUÇÃO DE 120 UNIDADES HABITACIONAIS', 'VILA DO BAILE – MUTIRÃO', 'PROGRAMA DE HABITAÇÃO POPULAR', 'PRAZO: 24 MESES · INÍCIO: 2024'], { bg: '#ffffff', fg: '#0a4f9c', cor2: '#111111', W: 1024, H: 512, borda: '#0a4f9c' }), 3.5, 1.75, -18, 2.7, -39.7, 'z');
+
+  /* ---- Q11, Q14, Q16: lixo (viela oeste), fiado e PSIU (bar) ---- */
+  placa(PROIB(['PROIBIDO JOGAR LIXO E ENTULHO', 'SUJEITO À MULTA E APREENSÃO', 'CRIME AMBIENTAL · LEI MUNICIPAL Nº 13.478/02', 'DENÚNCIAS: 156']), 0.6, 0.45, -21.06, 1.85, 4.0, 'x');
+  placa(placaLinhas(['FIADO SÓ AMANHÃ']), 0.4, 0.3, 12.44, 2.2, 7.4, 'x');
+  placa(placaLinhas(['RESPEITE O SOSSEGO · SOM ALTO É MULTA', 'PSIU · LEI 16.402/16 · DENÚNCIAS 156'], { bg: '#ffffff', fg: '#111111', cor2: '#0a4f9c', W: 768, H: 192 }), 0.4, 0.3, 12.44, 2.6, 7.4, 'x');
 }
 
   /* ===================== BAR DE ESQUINA COM MESA NA CALÇADA =====================
