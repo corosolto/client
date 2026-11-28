@@ -768,6 +768,8 @@
     "eval:hub-loja": "node tools/eval/hub-loja-rotulo-check.mjs && node tools/eval/hub-loja-rotulo-check.mjs --mutations",
     "//eval:lixo": "LX1-LX5: PR não ADICIONA diário em plans/progress/prompts/content/references/asset-evidence, arquivo de raiz fora da allowlist, régua órfã em tools/eval, doc histórico (CONTINUATION/HANDOFF/STATUS/data/rodada) nem asset em public/img|video|models que nenhum código pede. Base: merge-base origin/main (FILA_BASE no CI). --mutate prova 5 cláusulas num clone de rascunho.",
     "eval:lixo": "node tools/eval/lixo-check.mjs && node tools/eval/lixo-check.mjs --mutate",
+    "//eval:lab-publico": "LP1-LP3: nenhum laboratório em public/js (marca de dev fora da allowlist, órfão que escreve estado de jogo, allowlist vencida). Nasceu do achado do lote #1476: hd_lab.js era importável em produção.",
+    "eval:lab-publico": "node tools/eval/lab-publico-check.mjs && node tools/eval/lab-publico-check.mjs --mutante=hd-lab && node tools/eval/lab-publico-check.mjs --mutante=orfao-hp && node tools/eval/lab-publico-check.mjs --mutante=allowlist-orfa",
     "eval:treta-rewards": "node tools/eval/treta-rewards-check.mjs && node tools/eval/treta-rewards-check.mjs --mutations",
     "eval:treta-skins": "node tools/eval/treta-skins-check.mjs && node tools/eval/treta-skins-check.mjs --mutations",
     "eval:treta-manifest-ready": "node --test tests/treta-manifest-readiness.test.mjs",
