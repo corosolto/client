@@ -88,7 +88,7 @@ try {
   assert.equal(runtime.webgl2, true);
   assert.match(runtime.gpu || '', /Apple M4 Pro|Metal/i);
   assert.match(runtime.modeLabel || '', /HORDAS/);
-  assert.match(runtime.objectiveLabel || '', /^ONDA 1 · /);
+  assert.match(runtime.objectiveLabel || '', /^ONDA 1\/8 · /);
   for (const file of ['javali_jovem.glb', 'javaporco_adulto.glb', 'matriarca_javali.glb', 'ariete_javali.glb']) {
     assert.ok(glbs.some((url) => url.includes(file)), `${file} não carregou por HTTP 200`);
   }

@@ -1509,11 +1509,17 @@ class InvasaoJavaporcos {
     }
     if (!forcar && this.game.time < this.hudAte) return;
     this.hudAte = this.game.time + .12;
-    const phase = this.state.phase === 'prep' ? `PRÓXIMA ONDA EM ${Math.ceil(this.state.prepLeft)}s` : `PRÓXIMA ONDA EM ${Math.ceil(this.state.combatLeft)}s · ${this.state.remaining + this.state.alive.length} RESTANTES`;
+    const total = this.state.maxWaves || 0, restantes = this.state.remaining + this.state.alive.length;
+    const onda = `ONDA ${Math.max(1, this.state.wave)}${total ? `/${total}` : ''}`;
+    const phase = this.state.phase === 'prep'
+      ? `${total && this.state.wave === total - 1 ? 'ÚLTIMA ONDA' : 'PRÓXIMA ONDA'} EM ${Math.ceil(this.state.prepLeft)}s`
+      : total && this.state.wave === total
+        ? `ÚLTIMA ONDA · ${restantes} RESTANTES · SEGURE ${Math.ceil(this.state.combatLeft)}s`
+        : `PRÓXIMA ONDA EM ${Math.ceil(this.state.combatLeft)}s · ${restantes} RESTANTES`;
     const score = this.state.scores[this.idDo(this.game.player)]?.points || 0;
     const comida = (this.game.world.foodSpots || []).length;
     const lixo = comida ? ` · LIXO ${this.state.foodRevirada}/${comida}` : '';
-    this.hudTexto.textContent = `ONDA ${Math.max(1, this.state.wave)} · ${phase} · ${this.state.alive.length} NA RUA · FÚRIA ${Math.round((this.state.fury || 0) * 100)}%${lixo} · ${score} PTS`;
+    this.hudTexto.textContent = `${onda} · ${phase} · ${this.state.alive.length} NA RUA · FÚRIA ${Math.round((this.state.fury || 0) * 100)}%${lixo} · ${score} PTS`;
     if (this.state.waitingForPlayers) this.hudTexto.textContent = `AGUARDANDO DEFENSORES · ${this.state.players || 0}/${this.state.minPlayers || 4} PARA COMEÇAR · MÁXIMO 8`;
     if (this.state.mutante === 'mapa-mudo') return;
     const dominio = Math.round((this.state.dominio || 0) * 100);

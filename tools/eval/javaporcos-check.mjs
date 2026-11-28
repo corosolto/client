@@ -179,7 +179,7 @@ function mundoFalso({ horda = false } = {}) {
 /* ------------------------------------------------------------------ jogo falso */
 const VEL_BASE = 5.35;   // PLAYER_SPEED do game.js; a faca tem MOVE_MUL 1,0
 
-function jogoFalso({ mundo = mundoFalso(), jogadorEm = [0, 0] } = {}) {
+function jogoFalso({ mundo = mundoFalso(), jogadorEm = [0, 0], settings } = {}) {
   const sons = [], eventos = [], danos = [];
   const player = {
     isPlayer: true, team: 'E', alive: true, hp: 100, yaw: 0, def: { id: 'sertanejo' },
@@ -193,7 +193,7 @@ function jogoFalso({ mundo = mundoFalso(), jogadorEm = [0, 0] } = {}) {
   };
   const game = {
     world: mundo, scene: new THREE.Scene(), camera: { position: new THREE.Vector3() },
-    time: 0, state: 'live', online: false, dedicated: false, matchSeed: 7,
+    time: 0, state: 'live', online: false, dedicated: false, matchSeed: 7, settings,
     player, bots: [semente], combatants: [player, semente],
     el: { hud: { dataset: {}, append() {} } },
     sfx: { javaporco(kind, vol = 1, pan = 0, delay = 0) { sons.push({ kind, vol, pan, delay }); return true; } },
@@ -832,6 +832,21 @@ regra('o HUD mostra a fúria e quantos javaporcos estão na rua', () => {
   assert.ok(/FÚRIA \d+%/.test(texto), `HUD sem fúria: ${texto}`);
   assert.ok(/\d+ NA RUA/.test(texto), `HUD sem contagem de vivos: ${texto}`);
   assert.ok(/LIXO \d+\/\d+/.test(texto), `HUD sem placar de lixo revirado: ${texto}`);
+});
+
+regra('o HUD conta ONDA x/8 desde a primeira e anuncia a última; INFINITO segue sem teto', () => {
+  const ctx = jogoFalso({ jogadorEm: [60, 60] }), s = ctx.modo.state;
+  const hud = (modo = ctx.modo) => { modo.atualizaHud(true); return modo.hudTexto.textContent; };
+  assert.match(hud(), /^ONDA 1\/8 · PRÓXIMA ONDA EM 12s/);
+  iniciarOnda(s);
+  assert.match(hud(), /^ONDA 1\/8 · PRÓXIMA ONDA EM \d+s · 24 RESTANTES/);
+  s.wave = WAVE_COUNTS.length - 1; s.phase = 'prep'; s.prepLeft = 12;
+  assert.match(hud(), /^ONDA 7\/8 · ÚLTIMA ONDA EM 12s/);
+  iniciarOnda(s);
+  assert.match(hud(), /^ONDA 8\/8 · ÚLTIMA ONDA · 150 RESTANTES/);
+  const infinito = jogoFalso({ jogadorEm: [60, 60], settings: { javaporcos: { fim: 'infinito' } } }).modo;
+  infinito.state.wave = WAVE_COUNTS.length; infinito.state.phase = 'prep';
+  assert.match(hud(infinito), /^ONDA 8 · PRÓXIMA ONDA EM/);
 });
 
 regra('snapshot v8 replica o estado completo da horda', () => {
