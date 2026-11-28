@@ -23,6 +23,7 @@
      node tools/eval/qualidade-adaptativa-check.mjs --mutar=sem-catraca
      node tools/eval/qualidade-adaptativa-check.mjs --mutar=sem-sobrevivencia
      node tools/eval/qualidade-adaptativa-check.mjs --mutar=sem-efeitos
+     node tools/eval/qualidade-adaptativa-check.mjs --mutar=hd-no-fundo
    ═══════════════════════════════════════════════════════════════════════════════════ */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -151,6 +152,11 @@ const efeitos = MUTAR === 'sem-efeitos' ? DEGRAUS.map(() => 1) : DEGRAUS.map((d)
 cobra(efeitos.every((f) => typeof f === 'number' && f > 0 && f <= 1)
   && efeitos.every((f, i) => i === 0 || f <= efeitos[i - 1]) && efeitos.at(-1) <= 0.25,
 `QA10c · o orçamento de efeitos só cai, chegando a ${Math.round(efeitos.at(-1) * 100)}% no fundo`);
+
+// QA10d · o kit HD dos mapas pesa na escada: completo no topo, só cai, e some nos dois degraus do fundo
+const hd = MUTAR === 'hd-no-fundo' ? DEGRAUS.map(() => 3) : DEGRAUS.map((d) => d.hd);
+cobra(hd[0] === 3 && hd.every((n, i) => Number.isInteger(n) && (i === 0 || n <= hd[i - 1])) && hd.at(-1) === 0 && hd.at(-2) === 0,
+  `QA10d · o nível do kit HD só cai com a escada (${hd.join(' ')})`);
 
 /* QA11 · e o corte CHEGA à tela. Lê o uso, não a declaração: uma tabela bonita com um
    `atualizaCortes` que ninguém chama é a lição do BUG-02 outra vez. */
