@@ -1,19 +1,19 @@
-// Kit visual HD do Lajes, atrás de ?hd=1 (desligado por padrão): troca material por nome (REGRAS); tudo volta em desliga().
+// Kit visual HD do Lajes: troca material por nome (REGRAS); nivel(n) segue o degrau da qualidade e tudo volta em desliga().
 // Interruptores ?hd*=0 e chaves de material: docs/hd-kit/lajes.md#interruptores e #materiais.
 import * as THREE from 'three';
 import { cenografiaLajes, ceuLajes, fundidor, ruidoTex, RUIDO_PARS, soltaAoSubir } from './hd_cenografia_lajes.js';
-import { pbrTex, texHD, materiaisDe } from './map_sertao_hd.js';
+import { pbrTex, texHD, texHD512, materiaisDe, nivelTexHD, soltaTexHD, sombraCenHD } from './map_sertao_hd.js';
 import { atlasJanelas, atlasPortas, pichacoes, pintaLetreiro } from './hd_detalhes_lajes.js';
 
 // Conjuntos CC0 em public/img/textures/hd_lajes (FONTE.md). `media` = cor média linear do mapa de cor: o shader
 // divide por ela, então `cor` é o albedo final. `cor_rug` leva a rugosidade no alfa (uma leitura a menos).
 const CONJ = {
-  reboco: { media: [.523, .471, .406], metros: 1.7, cor: texHD('hd_lajes/reboco_cor_rug'), normal: texHD('hd_lajes/reboco_normal') },
-  piso: { media: [.142, .126, .095], metros: 1.9, cor: texHD('hd_lajes/piso_cor_rug'), normal: texHD('hd_lajes/piso_normal') },
-  forma: { media: [.147, .129, .105], metros: 1.8, cor: texHD('hd_lajes/forma_color'), normal: texHD('hd_lajes/forma_normal') },
-  chapa: { media: [.161, .159, .152], cor: texHD('hd_lajes/chapa_color'), normal: texHD('hd_lajes/chapa_normal') },
+  reboco: { media: [.523, .471, .406], metros: 1.7, cor: [texHD('hd_lajes/reboco_cor_rug'), texHD512('hd_lajes/reboco_cor_rug')], normal: [texHD('hd_lajes/reboco_normal'), texHD512('hd_lajes/reboco_normal')] },
+  piso: { media: [.142, .126, .095], metros: 1.9, cor: [texHD('hd_lajes/piso_cor_rug'), texHD512('hd_lajes/piso_cor_rug')], normal: [texHD('hd_lajes/piso_normal'), texHD512('hd_lajes/piso_normal')] },
+  forma: { media: [.147, .129, .105], metros: 1.8, cor: [texHD('hd_lajes/forma_color'), texHD512('hd_lajes/forma_color')], normal: [texHD('hd_lajes/forma_normal'), texHD512('hd_lajes/forma_normal')] },
+  chapa: { media: [.161, .159, .152], cor: [texHD('hd_lajes/chapa_color'), texHD512('hd_lajes/chapa_color')], normal: [texHD('hd_lajes/chapa_normal'), texHD512('hd_lajes/chapa_normal')] },
 };
-const tex = (url) => pbrTex(url, !url.endsWith('_normal.webp'));
+const tex = ([url, meia]) => pbrTex(url, !url.endsWith('_normal.webp'), 1, meia);
 // Chave = nome do material do mapa (lajes_houses.js nomeia todos); tabela em docs/hd-kit/lajes.md#materiais.
 // O tijolo NÃO muda de escala nem de UV (fiada de 19,3 cm no tile de 2 m); reboco e cimento puxam para o frio.
 const REGRAS = {
@@ -669,6 +669,7 @@ function luzLajes(scene, U, { hemi = .68, ceu = 0xd0dcea, chao = 0xcfc0a4, solGa
 export function aplicaLajesHD(scene, renderer, opts = {}) {
   const porNome = new Map(), portas = []; let vivo = true;
   const hdq = new URLSearchParams(location.search);
+  nivelTexHD(opts.nivel ?? 3);
   scene.traverse((o) => {
     if (!o.isMesh) return;
     if (o.userData.lajesDoor === true && !Array.isArray(o.material)) portas.push(o);
@@ -765,8 +766,11 @@ export function aplicaLajesHD(scene, renderer, opts = {}) {
   const cen = oCen ? cenografiaLajes(scene, { ...oCen, janelas: janelas.janelas, ruido: U.hdRuido, evita, vergas }) : null;
   // ?hdsol=1: sol alinhado ao beco (faixa de sol no chão do beco; em troca as fachadas da laje ficam em sombra).
   const desfazLuz = opts.luz === false ? () => {} : luzLajes(scene, U, { ...(q.get('hdsol') === '1' ? { solDir: [.24, .8, -.55] } : {}), nuvens: !!oCen && oCen.nuvens !== false, ...(opts.luz || {}) });
-  return { alvos: [...porNome.keys()].filter((n) => REGRAS[n]), portas: portas.length, cenografia: cen, janelas: janelas.janelas.length, pichacao: pixo?.info, reflexos: cubos, cobertura: cob, desliga() {
-    vivo = false;
+  const nivel = (n) => { nivelTexHD(n); sombraCenHD(scene, 'hd-cenografia', n > 1);
+    for (const [t, an] of aniso) { const a = n > 2 ? 8 : Math.max(an, 2); if (t.anisotropy !== a) { t.anisotropy = a; t.needsUpdate = true; } } };
+  nivel(opts.nivel ?? 3);
+  return { alvos: [...porNome.keys()].filter((n) => REGRAS[n]), portas: portas.length, cenografia: cen, janelas: janelas.janelas.length, pichacao: pixo?.info, reflexos: cubos, cobertura: cob, nivel, desliga() {
+    vivo = false; soltaTexHD();
     for (const s of antes) { Object.assign(s.m, { map: s.map, normalMap: s.normalMap, roughnessMap: s.roughnessMap, bumpMap: s.bumpMap, roughness: s.roughness,
       metalness: s.metalness, onBeforeCompile: s.obc, customProgramCacheKey: s.key }); s.m.color.setHex(s.cor); s.m.normalScale.set(s.ns, s.ns); s.m.dispose(); s.m.needsUpdate = true; }
     for (const [p, m] of trocas) p.material = m;
