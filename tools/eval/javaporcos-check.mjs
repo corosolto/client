@@ -699,7 +699,7 @@ regra('onda que não é limpa no relógio não trava: a próxima vem com as sobr
 });
 
 regra('a última onda fecha no relógio mesmo com o teto de vivos cheio e bichos por nascer', () => {
-  const horda = criarHorda({ seed: 33, mutante });
+  const horda = hordaDoModo(33);
   horda.wave = WAVE_COUNTS.length - 1;
   iniciarOnda(horda);
   for (let g = 0; g < 900 && !horda.winner; g++) passoHorda(horda, 0.1);
