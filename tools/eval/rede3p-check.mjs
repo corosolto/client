@@ -16,14 +16,17 @@ const mutations = {
   'reload-reinicia': ['restante > 0 && !b._netReloadActive', 'restante > 0'],
   'reload-nao-cancela': ['restante === 0 && b._netReloadActive', 'false'],
   'reload-perde-ciclo': ['if (novoCicloReload) ent._netReloadActive = false;', 'if (false) ent._netReloadActive = false;'],
+  'reload-estende': ['Math.min(ent._netReloadUntilMs || reloadUntilMs, reloadUntilMs)', 'reloadUntilMs'],
   'fase-zero': ['info.laco ? elapsed % info.dur : elapsed', '0'],
   'rampa-reinicia': ['else ctrl.emote?.(info.id, info.laco ? elapsed % info.dur : elapsed);', 'else { ctrl._emoteK = 0; ctrl.emote?.(info.id, info.laco ? elapsed % info.dur : elapsed); }'],
   'stop-ignorado': ['ctrl.pararEmote?.(); b._netEmoteAppliedTick = null;', 'b._netEmoteAppliedTick = null;'],
   'import-ressuscita': ['b._netEmoteLoading = false;', "b._netEmoteLoading = false; ctrl.emote?.('frevo', 0);"],
   'troca-sem-estado': ['const novo = b._netVisualCtrl !== ctrl;', 'const novo = false;'],
-  'intencao-ausente': ['emote: this.game._emoteAtual || null,', 'emote: null,'],
+  'intencao-ausente': ['emote: emoteDeRede(this.net, this.game._emoteAtual),', 'emote: null,'],
+  'emote-local-vaza': ['emote: emoteDeRede(this.net, this.game._emoteAtual),', 'emote: this.game._emoteAtual || null,'],
   'estado-antigo': ['if (estadoNovo) {', 'if (true) {'],
-  'pausa-para-emote': ['emote: game._emoteAtual || null,', 'emote: null,'],
+  'pausa-para-emote': ['emote: emoteDeRede(this.net, game._emoteAtual),', 'emote: null,'],
+  'pausa-local-vaza': ['emote: emoteDeRede(this.net, game._emoteAtual),', 'emote: game._emoteAtual || null,'],
 };
 assert(!mutant || mutations[mutant], 'mutante conhecido');
 let netUrl = new URL('../../public/js/netgame.js', import.meta.url).href;
@@ -121,6 +124,7 @@ try {
   // O fim autoritativo oscila até um décimo pela quantização; chegada atrasada
   // não altera o ciclo. O tick continua fresco mesmo quando o Game.t reinicia.
   send({ reloadIn: 2 }, 9, 50); frames(3);
+  const deadlineAntesDoReset = b._netReloadUntilMs;
   let preservedCycle = true;
   for (const [serverTime, remaining, delay] of [[50.04, 1.96, 180], [50.09, 1.91, 5], [50.14, 1.86, 120], [0, 1.8, 10], [.04, 1.76, 90]]) {
     const before = b.mesh.ctrl._reloadT;
@@ -131,7 +135,21 @@ try {
   }
   check('R3P18', preservedCycle && b.mesh.ctrl._reloadT > .2 && b.mesh.ctrl.reloadK > .1,
     { preservou: preservedCycle, fase: b.mesh.ctrl._reloadT, peso: b.mesh.ctrl.reloadK });
+  check('R3P20', b._netReloadUntilMs <= deadlineAntesDoReset,
+    { antes: deadlineAntesDoReset, depois: b._netReloadUntilMs });
   send();
+  // Um snapshot do mesmo ciclo não pode empurrar o fim local para a frente.
+  send({ reloadIn: 2 }, 9, 80);
+  const deadlineReload = b._netReloadUntilMs;
+  now += 500;
+  send({ reloadIn: 1.9 }, 9, 80.1);
+  const deadlinePreservado = b._netReloadUntilMs <= deadlineReload;
+  now = deadlineReload + 1;
+  frame(0);
+  check('R3P19', deadlinePreservado && b.mesh.ctrl._reloadDur === 0,
+    { primeiro: deadlineReload, depois: b._netReloadUntilMs, dur: b.mesh.ctrl._reloadDur });
+  send();
+
 
   // Import pendente, depois stop: resolver o módulo não pode recolocar a dança.
   const load = game._emoteMods.bind(game);
@@ -184,12 +202,17 @@ try {
 
   const input = { ax: 0, az: 0, crouch: false, shift: false, jump: false };
   game._emoteAtual = 'samba'; mp.stepPlayer(game.player, input, 1 / 60);
+  game._emoteAtual = 'local-only'; mp.stepPlayer(game.player, input, 1 / 60);
   game._emoteAtual = null; mp.stepPlayer(game.player, input, 1 / 60);
-  check('R3P13', inputs.at(-2)?.emote === 'samba' && inputs.at(-1)?.emote === null,
-    inputs.slice(-2).map(i => i.emote));
+  check('R3P13', inputs.at(-3)?.emote === 'samba' && inputs.at(-2)?.emote === null && inputs.at(-1)?.emote === null,
+    inputs.slice(-3).map(i => i.emote));
   game.paused = true; game._emoteAtual = 'samba'; mp._inputAt = 0;
   mp._pulsoDePausa();
-  check('R3P16', inputs.at(-1)?.emote === 'samba', 'heartbeat preserva a intenção do jogador pausado');
+  const sambaPausado = inputs.at(-1)?.emote;
+  game._emoteAtual = 'local-only'; mp._inputAt = 0;
+  mp._pulsoDePausa();
+  check('R3P16', sambaPausado === 'samba' && inputs.at(-1)?.emote === null,
+    { v9: sambaPausado, captura: inputs.at(-1)?.emote });
   game.paused = false; game._emoteAtual = null;
 } finally { mp.dispose(); }
 for (const row of rows) console.log(`${row.id} ${row.pass ? 'PASSA' : 'FALHA'} ${JSON.stringify(row.observed)}`);

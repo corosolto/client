@@ -8,33 +8,69 @@ import { spawnSync } from 'node:child_process';
 import { SUITES, passosDaSuite } from '../tools/eval/suites.mjs';
 import { selecionarPorArquivos, validarMapaWorkflows } from '../tools/eval/selecao-pre-push.mjs';
 
-/* Baseline congelado das duas linhas que existiam antes do manifesto. O resumo
- * cobre ordem, repetições e conteúdo; ele NÃO é derivado do manifesto atual. */
-const BASELINE = {
-  fast: { quantidade: 338, sha256: '05c5d2027a8229f379a4556ee991daf1bc0e9f45b04ee3515d4e458259d6bfdf' },
-  deploy: { quantidade: 116, sha256: '3aea0f68ace2a6954de58bd2ae028e7ab17cd879ca9057ac002c80f92955859d' },
+/* Baseline congelado das duas linhas que existiam antes do manifesto, legível em
+ * tests/fixtures/eval-suites-baseline.json e preso ao MESMO sha256 de sempre (a lista não
+ * mudou, só deixou de ser opaca). A regra é catraca: a baseline tem de ser subsequência
+ * ORDENADA da suite atual e nenhum passo roda duas vezes. Perder, reordenar ou duplicar um
+ * passo migrado reprova; passo novo entra em qualquer posição sem editar este arquivo.
+ * Antes, cada passo novo exigia somar o nome num registro NOVOS e a contagem total batia
+ * por igualdade: 19 dos 27 commits deste arquivo entre 18/10 e 17/11 eram essa soma, e 5 PRs
+ * reprovaram só por esquecê-la (runs 42580952308, 42623503905, 42635380158, 42735202297,
+ * 42749663123 — "339 !== 338"). */
+const BASELINE_SHA256 = {
+  fast: '05c5d2027a8229f379a4556ee991daf1bc0e9f45b04ee3515d4e458259d6bfdf',
+  deploy: '97c0ba3d2ba2a738f14a87865e0c96af7eeabd500136463e566adf6b6b6ee316',
 };
-const NOVOS = {
-  fast: new Set(['eval:portalembed', 'eval:lixo', 'eval:envruntime', 'eval:servertraffic', 'eval:rig-census', 'eval:studiochar', 'eval:rede3p', 'eval:pesos-braco-perna', 'eval:rigmaos', 'eval:shareorigin', 'eval:vm-enquadramento-placar', 'eval:pintura-fabrica', 'eval:weapon-passe', 'eval:passe', 'eval:fora-do-ar', 'eval:packpublish', 'eval:prodcrash', 'eval:workflowguards']),
-  deploy: new Set(['eval:weapon-passe', 'eval:dispose', 'eval:workflowguards']),
-};
+const FIXTURE_BASELINE = 'tests/fixtures/eval-suites-baseline.json';
+const BASELINE = JSON.parse(readFileSync(new URL(`../${FIXTURE_BASELINE}`, import.meta.url), 'utf8'));
 const assinatura = (passos) => createHash('sha256').update(passos.join('\n')).digest('hex');
 
-for (const [nome, baseline] of Object.entries(BASELINE)) {
-  const preservados = () => SUITES[nome].filter((passo) => !NOVOS[nome].has(passo));
-  test(`check:${nome} preserva exatamente a sequência anterior`, () => {
-    assert.equal(preservados().length, baseline.quantidade);
-    assert.equal(assinatura(preservados()), baseline.sha256);
+function violacoesDaBaseline(nome, baseline, atual) {
+  const erros = [];
+  const vezes = new Map();
+  for (const passo of atual) vezes.set(passo, (vezes.get(passo) || 0) + 1);
+  for (const [passo, n] of vezes) {
+    if (n > 1) erros.push(`${passo} aparece ${n}× em check:${nome} — deixe uma só entrada em tools/eval/suites.mjs`);
+  }
+  let i = 0;
+  for (const passo of atual) if (i < baseline.length && passo === baseline[i]) i++;
+  if (i < baseline.length) {
+    const passo = baseline[i];
+    if (atual.includes(passo)) {
+      erros.push(`${passo} saiu da ordem migrada de check:${nome} (vinha logo depois de ${baseline[i - 1] ?? '(início)'}) — devolva-o à posição em tools/eval/suites.mjs`);
+    } else {
+      erros.push(`${passo} sumiu de check:${nome} — devolva-o em tools/eval/suites.mjs; se a remoção é decisão, tire-o de ${FIXTURE_BASELINE} e troque BASELINE_SHA256.${nome} por ${assinatura(baseline.filter((p) => p !== passo))}`);
+    }
+  }
+  return erros;
+}
+
+for (const nome of Object.keys(BASELINE_SHA256)) {
+  test(`check:${nome}: baseline legível é a mesma congelada no sha256`, () => {
+    assert.equal(assinatura(BASELINE[nome]), BASELINE_SHA256[nome], `${FIXTURE_BASELINE} foi editado sem trocar BASELINE_SHA256.${nome}`);
   });
 
-  test(`baseline de ${nome} detecta mutantes de perda e reordenação`, () => {
-    const semPasso = preservados().filter((_, i) => i !== 17);
-    assert.equal(semPasso.length, baseline.quantidade - 1);
-    assert.notEqual(assinatura(semPasso), baseline.sha256);
+  test(`check:${nome} preserva a sequência migrada, em ordem e sem passo repetido`, () => {
+    const erros = violacoesDaBaseline(nome, BASELINE[nome], SUITES[nome]);
+    assert.deepEqual(erros, [], erros.join('\n'));
+  });
 
-    const reordenado = preservados();
-    [reordenado[3], reordenado[19]] = [reordenado[19], reordenado[3]];
-    assert.notEqual(assinatura(reordenado), baseline.sha256);
+  test(`catraca de ${nome}: passo novo passa; perda, reordenação e duplicata reprovam`, () => {
+    const base = BASELINE[nome];
+    const atual = [...SUITES[nome]];
+    const comNovo = [...atual];
+    comNovo.splice(Math.floor(atual.length / 2), 0, 'eval:passo-novo-sem-registro');
+    assert.deepEqual(violacoesDaBaseline(nome, base, comNovo), []);
+
+    const semPasso = atual.filter((passo) => passo !== base[17]);
+    assert.match(violacoesDaBaseline(nome, base, semPasso).join('\n'), new RegExp(`${base[17]} sumiu`));
+
+    const reordenado = [...atual];
+    const [a, b] = [reordenado.indexOf(base[3]), reordenado.indexOf(base[19])];
+    [reordenado[a], reordenado[b]] = [reordenado[b], reordenado[a]];
+    assert.match(violacoesDaBaseline(nome, base, reordenado).join('\n'), /saiu da ordem migrada/);
+
+    assert.match(violacoesDaBaseline(nome, base, [...atual, base[5]]).join('\n'), new RegExp(`${base[5]} aparece 2×`));
   });
 }
 
@@ -47,11 +83,15 @@ test('fast adds staging, Studio, rig checks, season-pass and production-crash ch
   assert.ok(SUITES.fast.includes('eval:pesos-braco-perna'));
   assert.ok(SUITES.fast.includes('eval:rigmaos'));
   assert.ok(SUITES.fast.includes('eval:shareorigin'));
+  assert.ok(SUITES.fast.includes('eval:estados3p'));
+  assert.ok(SUITES.fast.includes('eval:rede3p'));
+  assert.ok(SUITES.fast.includes('eval:emotes-mocap'));
 
   assert.ok(SUITES.fast.includes('eval:vm-enquadramento-placar'));
   assert.ok(SUITES.fast.includes('eval:pintura-fabrica'));
   assert.ok(SUITES.fast.includes('eval:passe'));
   assert.ok(SUITES.fast.includes('eval:packpublish'));
+  assert.ok(SUITES.fast.includes('eval:cfborda'));
   assert.ok(SUITES.fast.includes('eval:prodcrash'));
   assert.ok(SUITES.deploy.includes('eval:dispose'));
 });
@@ -61,9 +101,8 @@ test('release de personagem do Studio entra na fast logo depois do characterkit'
   assert.equal(SUITES.fast[i + 1], 'eval:studiochar');
 });
 
-test('rede3p entra no fast como único passo novo desta entrega', () => {
+test('rede3p permanece uma vez no fast integrado', () => {
   assert.equal(SUITES.fast.filter((passo) => passo === 'eval:rede3p').length, 1);
-  assert.equal(SUITES.fast.length, BASELINE.fast.quantidade + NOVOS.fast.size);
 });
 
 test('suites temáticas só reutilizam passos existentes, sem duplicar execução', () => {
@@ -84,6 +123,25 @@ test('runner rejeita suite inválida antes de executar npm', () => {
   assert.equal(r.status, 2);
   assert.match(r.stderr, /suite desconhecida: nao-existe/);
   assert.match(r.stderr, /fast, deploy, core, maps, ui, audio, browser, network, vm/);
+});
+
+test('runner não confunde saída verbosa de passo aprovado com infraestrutura quebrada', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'runner-buffer-'));
+  try {
+    writeFileSync(join(dir, 'npm'), `#!${process.execPath}
+process.stdout.write('x'.repeat(1_200_000));
+`, { mode: 0o755 });
+    const r = spawnSync(process.execPath, ['tools/eval/runner.mjs', 'passo-verboso'], {
+      encoding: 'utf8',
+      env: { ...process.env, PATH: `${dir}:${process.env.PATH}` },
+    });
+    assert.equal(r.error, undefined);
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /1\/1 passaram/);
+    assert.doesNotMatch(r.stdout + r.stderr, /ENOBUFS|PULOU|não medido/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('runner expande suite e preserva duração, placar e exit 78 de não medido', () => {
@@ -371,13 +429,17 @@ test('lock real vence uma seleção segura de package.json', () => {
 const WORKFLOWS = [
   ['ci.yml', ['eval:operacao-flavio', 'eval:release']],
   ['release.yml', ['eval:release']],
-  ['deploy-prod.yml', ['eval:edgecache', 'eval:release']],
-  ['prod-watch.yml', ['eval:edgecache', 'eval:wfpurge']],
-  ['preview-build.yml', []],
-  ['preview-deploy.yml', []],
+  ['cf-prod-deploy.yml', ['eval:edgecache', 'eval:release']],
+  ['prod-watch.yml', ['eval:edgecache', 'eval:wfpurge', 'ops:test']],
+  ['ops-diag.yml', ['ops:test']],
+  ['vigia-cron-deploy.yml', ['ops:test']],
   ['preview-bot.yml', []],
   ['portao-browser.yml', []],
+  ['smoke-web.yml', []],
+  ['cf-preview.yml', []],
   ['autofix.yml', []],
+  ['cache-limpeza.yml', []],
+  ['eval-duration-calibration.yml', []],
 ];
 for (const [arquivo, extras] of WORKFLOWS) {
   test(`workflow mapeado ${arquivo} seleciona core e suas réguas`, () => {

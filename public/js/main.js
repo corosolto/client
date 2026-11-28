@@ -12,7 +12,7 @@ import {analyticsAllowed} from './privacy-preferences.js';
 import { contagem } from './contagem.js';   // contagem agregada sem id, independe do consentimento
 import { clientUuid, getAnonId } from './client-id.js';
 import {initTretaStore,equippedTretaSkin,equippedTretaEyewear,equippedTretaGlove,equippedTretaWeaponSkin,equippedTretaPack,tretaSkinPresentation,tretaWeaponPresentation,tretaVitrine,tretaSkinsDoArmario,equiparTretaSkin,desequiparTretaSkin} from './treta-store.js';
-import {carregarPasse,trocarContaPasse,personagemTravado as travadoNoPasse,nivelDoPersonagem,PASSE_EVENTO} from './passe.js';
+import {carregarPasse,trocarContaPasse,acompanharPartidaPasse,personagemTravado as travadoNoPasse,nivelDoPersonagem,PASSE_EVENTO} from './passe.js';
 import { passeDebugAtivo } from './passe-debug.js';
 /* QA local (passe-debug.js): só loopback + ?debug=1&passeDev=1 joga com o elenco do passe sem resgate. */
 const passeDev = passeDebugAtivo();
@@ -37,8 +37,7 @@ import { preloadWeapons, WEAPON_IDS } from './weapons.js';
 import {preloadWeaponSkinCandidate} from './weapon-skins.js';
 import { preloadAuthoredFamilies, authoredBootFamilies } from './authoredvm.js';
 import { Sfx } from './audio.js';
-import { Game, confirmGate, CONFIRM_MAX_MS, pickMatchRoster, pickMatchWeapons, sanitizeRounds, ROUNDS_CUSTOM_MAX, aguardarPreloads } from './game.js';
-import { elencoOperacaoFlavio } from './mode_operacao_flavio.js';   // já no grafo via game.js
+import { Game, confirmGate, CONFIRM_MAX_MS, pickMatchRoster, pickMatchWeapons, sanitizeRounds, ROUNDS_CUSTOM_MAX, aguardarPreloads, elencoDaEscolta } from './game.js';
 import { economiaLigada } from './economia-partida.js';
 import { VERSION } from './version.js';
 import { bindMapPreview, stopMapPreviews, previewRevision } from './amazonia_map_preview.js';
@@ -266,7 +265,7 @@ renderer.domElement.addEventListener('webglcontextrestored', () => {
 }
 
 ajustarAnisotropia(null, settings.quality);
-const textures = initTextures();
+const textures = initTextures({ deferPosterImages: true });
 const sfx = new Sfx(); sfx.vol = settings.vol;
 sfx.speechEnabled = settings.speech !== false;
 sfx.reverbOn = new URLSearchParams(location.search).get('reverb') === '1';   // reverb leve opt-in (default off)
@@ -473,7 +472,8 @@ function rebuildMenuBackdrop(mapa) {
   ajustarAnisotropia(menuScene, settings.quality);
 }
 function menuProps(mapa) {
-  return mapPropIds(mapa);
+  const deferred = mapa.menuDeferredProps || [];
+  return mapPropIds(mapa).filter((id) => !deferred.includes(id));
 }
 let _menuLoadSeq = 0;
 async function loadMenuBackdrop() {
@@ -486,11 +486,15 @@ async function loadMenuBackdrop() {
     const rebuildCurrent = () => {
       if (seq === _menuLoadSeq && id === currentMap) rebuildMenuBackdrop(mapa);
     };
-    /* Fauna pede DEPOIS dos props: em paralelo ela disputava banda (1.588 KB contra 4.083 KB)
-       com o que o portão da splash espera. O lobby final é o mesmo, só fica alcançável antes. */
+    /* Fauna pede DEPOIS dos props e fora da janela READY+50 ms: em paralelo ela
+       disputava banda e a conclusão variável dos GLBs fazia ORC1 oscilar. */
     return propsReady.then(() => {
       rebuildCurrent();
-      preloadMapAmbientLife(mapa).then(rebuildCurrent).catch(() => {});
+      setTimeout(() => {
+        if (seq !== _menuLoadSeq || id !== currentMap) return;
+        textures.liberarPosterImgs?.();
+        preloadMapAmbientLife(mapa).then(rebuildCurrent).catch(() => {});
+      }, 250);
     });
   });
 }
@@ -1319,7 +1323,7 @@ let emotesMod = null, emotesMontados = false;
 async function carregaEmotes() {
   if (emotesMod) return emotesMod;
   const m = await import('./emotes.js');
-  setEmoteDriver({ pose: m.poseEmote, duracao: m.emoteDuracao, laco: m.emoteLaco });
+  setEmoteDriver(m.EMOTE_DRIVER);
   emotesMod = m;
   return m;
 }
@@ -2006,7 +2010,9 @@ function sendMatchEvent(result) {
     sessionId: getSessionId(), eventId: _matchEventId, version: versaoComOrigem(VERSION),
     ...telemetryGameContext, ...sinaisDeBuild(),
     map: currentMap, mode: modoTelemetria(g), weaponMode: settings.wpnMode || 'all',
-    character: currentChar, team: g.arena ? g.player.team : g.playerTeam,
+    /* O corpo que jogou, não o do lobby (currentChar muda no lobby e no MP); a skin vai à parte para o perfil mostrar o retrato dela. */
+    character: g.playerDef?.id || g.playerCharId || currentChar, skin: g.playerDef?.skinId || null,
+    team: g.arena ? g.player.team : g.playerTeam,
     faction: g.playerFaction || currentFaction,
     result: result || 'quit',
     kills: p.kills || 0, deaths: p.deaths || 0, headshots: p.headshots || 0,
@@ -2094,6 +2100,7 @@ function _flushMarcos() {
 addEventListener('cs-privacy-change', _funnelLand);
 // Convite de login (login-prompt.js) no mesmo pipeline do funil; o consentimento é conferido lá.
 function _loginPromptTrack(step, data) {
+  if (!analyticsAllowed()) return;
   if (testMode) return;
   sendJsonKeepalive('/api/funnel', { step, ..._clientSessionContext(), ...data });
 }
@@ -2266,10 +2273,9 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   const matchRoster = sessao
     ? rosterDoServidor(side, charId)
     : pickMatchRoster(faction, enemyFac, { allies: settingsDaPartida.allyBots, enemies: settingsDaPartida.enemyBots }, charId, false, _pinned);
-  // Zero Um escolhido no time B é o próprio VIP: sem bot senador duplicado. Só offline.
-  if (!sessao && currentMap === 'operacao_flavio') {
-    elencoOperacaoFlavio(matchRoster, side, charId, CHARACTERS.find((character) => character.id === 'senador'));
-  }
+  // Operação Flávio: VIP é corpo a mais em B; Zero Um escolhido no B é o próprio VIP. Só
+  // offline — online o elenco do servidor já traz o VIP.
+  if (!sessao && currentMap === 'operacao_flavio') elencoDaEscolta(matchRoster, side, charId);
   /* Treta Pop: o carregamento VS mostra o elenco sorteado; o global cobre o ?auto=, que lança antes de tp/ligar.js chegar */
   if (document.documentElement.dataset.ui === 'v3') {
     window.__tpElenco = {
@@ -2384,6 +2390,13 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
     onTrainingFrames: sendTrainingFrames,
   });
   window.__game = game;
+  // Demo de gráficos: kit HD por mapa só com ?hd=1 (map_*_hd.js); sem a flag nada carrega.
+  const kitHD = {
+    velho_oeste: ['./map_sertao_hd.js', 'aplicaSertaoHD', {}],
+  }[game._mapId];
+  if (kitHD && new URLSearchParams(location.search).get('hd') === '1') {
+    void import(kitHD[0]).then((m) => { if (window.__game === game) window.__kitHD = m[kitHD[1]](game.scene, game.renderer, kitHD[2]); }).catch(() => {});
+  }
   /* RÉGUA:launch-race nascimento fim */
   if (ADAPTATIVA && escada.degrau) aplicaDegrau(escada.degrau);   // Game.applySettings não pode desfazer o perfil móvel
   /* Resto das armas em ocioso no desktop usa malha real em cada drop. Mobile conserva
@@ -3997,7 +4010,8 @@ function partialPayload() {
     uid: getAnonId(), nick, token: getToken(), won: false, kills: p.kills, deaths: p.deaths,
     headshots: p.headshots || 0, bestStreak: g.mk.best || 0, rounds, team: g.playerTeam,
     faction: g.playerFaction || currentFaction,
-    seconds: Math.round(g.time), character: currentChar, mode: modoEfetivoAtual(),
+    seconds: Math.round(g.time), character: g.playerDef?.id || g.playerCharId || currentChar, skin: g.playerDef?.skinId || null,
+    mode: modoEfetivoAtual(),
   };
 }
 addEventListener('beforeunload', (e) => {
@@ -4073,7 +4087,7 @@ async function recordMatchStats(s) {
       uid: getAnonId(), nick, token: getToken(), won: s.won, kills: s.kills, deaths: s.deaths,
       headshots: s.headshots, bestStreak: s.bestStreak,
       rounds: s.roundsP + s.roundsB, team: s.team, faction: currentFaction, seconds: s.seconds || 0,
-      character: s.character, mode: modoEfetivoAtual(),
+      character: s.character, skin: s.skin || null, mode: modoEfetivoAtual(),
     });
     if (!res) submitNote('ranking global indisponível');
     else if (res.error) submitNote(res.message || traduErroSubmit(res.error));
@@ -4180,22 +4194,6 @@ async function renderHubRanking() {
     const number = document.createElement('b'); number.textContent = String(value);
     card.append(number, document.createTextNode(label)); cards.appendChild(card);
   }
-  /* 21 dos 25 do ranking não têm foto (medido 22/10): sem avatar_url entra a arte do último
-     personagem jogado, e a inicial fica só pra quem não tem nem foto nem personagem. */
-  const rostoDoJogador = (p) => {
-    const caixa = document.createElement('span'); caixa.className = 'ranking-avatar';
-    const inicial = document.createElement('span');
-    inicial.textContent = (Array.from(p.nick || '?')[0] || '?').toUpperCase();
-    caixa.append(inicial);
-    const arte = /^[a-z0-9][a-z0-9_-]{0,31}$/.test(p.last_character || '') ? `/img/chars/avatars/${p.last_character}.webp` : '';
-    const fonte = (typeof p.avatar_url === 'string' && p.avatar_url) || arte;
-    if (!fonte) return caixa;
-    const img = document.createElement('img');
-    img.src = fonte; img.width = 36; img.height = 36; img.loading = 'lazy'; img.alt = '';
-    if (fonte === arte) img.dataset.arte = '1';
-    img.onerror = () => { if (arte && img.dataset.arte !== '1') { img.dataset.arte = '1'; img.src = arte; return; } img.hidden = true; };
-    caixa.append(img); return caixa;
-  };
   /* A linha inteira leva ao perfil: role+tabindex no <tr> porque <a> não embrulha linha de
      tabela, e aninhar link dentro de link quebra o teclado e o leitor de tela. */
   const linhaDoJogador = (p, i) => {
@@ -4211,7 +4209,7 @@ async function renderHubRanking() {
     dados.append(nome);
     const selo = accountVerifiedBadge(p.account_verified); if (selo) dados.append(selo);
     const patente = careerRankBadge(p.career_points ?? p.points); if (patente) dados.append(patente);
-    dupla.append(rostoDoJogador(p), dados); quem.append(dupla);
+    dupla.append(rankingAvatar(p, { size: 36 }), dados); quem.append(dupla);
     linha.append(posicao, quem);
     for (const valor of [p.points, p.kills, p.kd, p.matches]) {
       const cel = document.createElement('td'); cel.textContent = valor == null ? '—' : String(valor); linha.append(cel);
@@ -5636,10 +5634,10 @@ function mpDesconectou() {
   const sessao = mpSessao;
   const { sala, no } = sessao;
   const team = sessao.net?._lastTeam || 'auto';
-  /* limpeza igual à antiga — mas SEM enviar 'quit' de telemetria: a partida continua no
-   * servidor; se a reconexão falhar, o quit sai na última tentativa */
+  /* A instância local termina aqui mesmo quando o servidor preserva o slot para reconexão.
+   * Conta este trecho antes de descartar o jogo; uma reconexão cria a próxima sessão local. */
+  try { sendTelemetry(); } catch { /* diagnóstico não bloqueia a reconexão */ }
   mpPararContagemProximo();
-  mpLimparIdentidade();
   sessao.chat?.destruir();
   mpSessao = null;
   mpDevolverEscolhaSp();
@@ -5776,11 +5774,12 @@ const perfilCompartilhado = Boolean(params.get('perfil') || estadoDaUrl(location
   tretaStoreReady=Promise.resolve(initTretaStore({skipPrompt:Boolean(inspectionScreen || testMode || params.get('sala') || perfilCompartilhado),onEquipped:skin=>{currentChar=skin.character;const def=CHARACTERS.find(c=>c.id===currentChar);currentTeam=ladoValido(def,currentTeam);currentFaction=currentTeam;localStorage.setItem('csbr-home-character',currentChar);localStorage.setItem('csbr-home-side',currentTeam);syncHomeCharacter();hubNavigate({personagem:currentChar},true);}}));
   document.addEventListener('cs-treta-inventory-change',refreshMenuEquipment);
   /* Passe Sessão da Treta: o GET com conta também registra o login do dia no servidor. Conta trocada
-     esquece o status anterior; fim de partida pergunta de novo depois que o resultado foi enviado. */
+     esquece o status anterior (o id do perfil separa a memória de novidades de cada conta); fim de
+     partida liquida de novo depois que o resultado foi enviado (acompanharPartidaPasse, passe.js). */
   if(!testMode){
     void carregarPasse();
-    document.addEventListener('cs-account-change',()=>{void trocarContaPasse();});
-    document.addEventListener('cs-match-end',()=>{setTimeout(()=>{void carregarPasse();},4000);});
+    document.addEventListener('cs-account-change',(e)=>{void trocarContaPasse(e.detail?.authenticated?e.detail.profile?.id:null);});
+    document.addEventListener('cs-match-end',()=>{acompanharPartidaPasse();});
   }
   document.addEventListener(PASSE_EVENTO,refreshMenuEquipment);
   // Vitrine SKINS NOVAS: o módulo só baixa quando a loja responde com skin à venda.
@@ -5806,6 +5805,6 @@ const perfilCompartilhado = Boolean(params.get('perfil') || estadoDaUrl(location
   }
 }
 void window.__CS_LANG_READY__.then(finishBoot).catch((error) => window.__gameLaunch?.fail(error, 'boot'));
-import {rankingTable,playerProfilePath} from './ranking-player.js';
+import {rankingTable,playerProfilePath,rankingAvatar} from './ranking-player.js';
 import {accountVerifiedBadge} from './account-verified.js';
 import {careerRankBadge} from './career-rank.js';

@@ -7,7 +7,7 @@ import { escapeClanName } from './clan-label.js';
 import { ajustarAnisotropia } from './textures.js';
 import { MAPS, resolveMapId } from './maps.js';
 import { criarInvasaoJavaporcos } from './mode_javaporcos.js';
-import { criarOperacaoFlavio } from './mode_operacao_flavio.js';
+import { criarOperacaoFlavio, elencoOperacaoFlavio } from './mode_operacao_flavio.js';
 import { atualizaCortes } from './mapprops.js';
 import { buildCharacter, poseCharacter, byId, CHARACTERS, buildRifle, charWeapon, podeNoLado } from './characters.js';
 import { buildCharacterModel, hasModel, preloadCharacterAssets, setEmoteDriver, getGloveHandle, GloveManifestUnavailable } from './glbchars.js';
@@ -46,7 +46,7 @@ import { viewmodelVisibility } from './vmvisibility.js';
 import { urlDoBrasao } from './brasoes_versao.js';
 
 import { WEAPONS } from './data/weapons.js';
-import { ECONOMIA, economiaLigada, MAPAS_PICKUP_GRATIS } from './economia-partida.js';
+import { ECONOMIA, economiaLigada, MAPAS_PICKUP_GRATIS, creditar } from './economia-partida.js';
 import { CompraPartida } from './compra-partida.js';
 import { danoComArmadura, ARMADURA_MAX } from './armadura.js';
 import { vestirArmadura, ocultarArmadura } from './armadura-visual.js';
@@ -786,6 +786,14 @@ export function pickMatchRoster(playerFaction, enemyFaction, teamSize, playerCha
   };
 }
 
+/* Elenco da Operação Flávio: VIP Zero Um como corpo A MAIS no lado B (N escoltas + VIP), com
+   sorteio de reposição do mesmo pool dos bots. Um ponto só para o SP (main.js) e o nó/arnês
+   (Game sem matchRoster). Régua: tools/eval/operacao-flavio-vaga-check.mjs. */
+export function elencoDaEscolta(roster, lado, personagem) {
+  return elencoOperacaoFlavio(roster, lado, personagem, byId('senador'),
+    CHARACTERS.filter((c) => _sorteavel(c) && podeNoLado(c, 'B')));
+}
+
 /* Pool dos bots em modo `all`: uma fonte só para o sorteio da partida (pickMatchWeapons) e
    para o fallback do Game — duas listas divergiriam em silêncio e furariam o preload. */
 const BOT_WEAPON_POOL = ['awp', 'ak', 'm4', 'mp5', 'shotgun', 'deagle', 'm92', 'md97',
@@ -986,7 +994,10 @@ export class Game {
     this._botDmgPlayer = BOT_FAIR ? (BOT_DMG_BY_DIFF[diffKey(this.settings)] ?? 0.72) : BOT_DMG_PLAYER;
     // Equilíbrio de times: o roster (regra de N×N garantido, repete com aviso se a facção não
     // tem elenco — ver pickMatchRoster) vem sorteado do main.js ou é sorteado aqui (arnês/testes).
-    const { allyDefs, enemyDefs } = matchRoster || pickMatchRoster(this.playerFaction, this.enemyFaction, teamSize, playerCharId, this.dedicated);
+    const vipExtra = !matchRoster && this.world.mode === 'escort';   // VIP é corpo a mais em B (elencoDaEscolta)
+    const roster = matchRoster || pickMatchRoster(this.playerFaction, this.enemyFaction, teamSize, playerCharId, this.dedicated);
+    if (vipExtra) elencoDaEscolta(roster, playerTeam, playerCharId);
+    const { allyDefs, enemyDefs } = roster;
     const mkBot = (def, team, i) => {
       // arma sorteada no main.js (que preloadou por ela); sem lista, sorteia aqui. Contador
       // próprio: `i` reinicia por LADO e daria a mesma arma aos dois times.
@@ -1025,7 +1036,7 @@ export class Game {
       const nFoe = this.bots.filter(b => b.team === this.enemyTeam).length;
       const want = matchRoster
         ? { mine: allyDefs.length + (this.dedicated ? 0 : 1), foe: enemyDefs.length }   // formato escolhido no menu
-        : { mine: teamSize, foe: teamSize };                                           // sorteio interno (arnês): N×N
+        : { mine: teamSize + (vipExtra && playerTeam === 'B' ? 1 : 0), foe: teamSize + (vipExtra && this.enemyTeam === 'B' ? 1 : 0) };   // sorteio interno (arnês/nó): N×N (+VIP em B)
       const msg = `[times] ${this._teamTag(playerTeam)} ${nMine} × ${nFoe} ${this._teamTag(this.enemyTeam)} (pedido ${want.mine} × ${want.foe})`;
       if (nMine !== want.mine || nFoe !== want.foe) console.error(new Error(msg + ' — COMPOSIÇÃO ERRADA (bug)'));
       else console.info(msg);
@@ -2227,8 +2238,9 @@ export class Game {
       }   // N: 1ª → 3ª → ombro · Shift+N: troca o ombro
       if (e.code === 'KeyT' && !e.repeat) { this._emoteToggle(); return; }   // roda de dança
       if (this.emoteOpen) {
+        // 1-8: danças procedurais (anel de dentro) · Shift+1-8: emotes de captura (anel de fora)
         const n = /^Digit([1-8])$/.exec(e.code);
-        if (n) { this._emotePick(this._emoteMod?.EMOTES?.[+n[1] - 1]?.id); return; }
+        if (n) { this._emotePick(this._emoteAnel(e.shiftKey)?.[+n[1] - 1]?.id); return; }
         if (e.code === 'Escape') { this._emoteClose(); return; }
       }
       // slot memory: 1 = last primary held, 2 = last sidearm held (not a hardcoded reset)
@@ -2700,27 +2712,35 @@ export class Game {
     if (this._emoteMod) return this._emoteMod;
     if (this._emoteLoading) return this._emoteLoading;
     this._emoteLoading = import('./emotes.js').then((mod) => {
-      setEmoteDriver({ pose: mod.poseEmote, duracao: mod.emoteDuracao, laco: mod.emoteLaco });
+      setEmoteDriver(mod.EMOTE_DRIVER);
       this._emoteMod = mod;
       return mod;
     }).catch(() => null).finally(() => { this._emoteLoading = null; });
     return this._emoteLoading;
   }
+  /* Dois anéis: dentro os 8 procedurais (1-8), fora os de captura (Shift+1-8). A posição
+     no catálogo é o id de rede; a roda só agrupa. */
+  _emoteAnel(captura) {
+    const lista = this._emoteMod?.EMOTES || [];
+    return lista.filter((e) => !!e.clipe === !!captura);
+  }
   _emoteUi(mod) {
     const m = this.el.emoteWheel;
     if (!m) return;
     if (!this.emoteOpen) { m.classList.add('hidden'); return; }
-    const itens = mod.EMOTES;
-    const raio = 118;
-    m.innerHTML = '<div class="emote-miolo">DANÇA<small>T fecha · 1-8</small></div>'
-      + itens.map((e, i) => {
-        const ang = (i / itens.length) * Math.PI * 2 - Math.PI / 2;
-        const x = Math.cos(ang) * raio, y = Math.sin(ang) * raio;
-        const ativo = this._emoteAtual === e.id ? ' ativo' : '';
-        return `<button type="button" class="emote-fatia${ativo}" data-emote="${e.id}" title="${e.origem}"`
-          + ` style="transform:translate(-50%,-50%) translate(${x.toFixed(0)}px,${y.toFixed(0)}px)">`
-          + `<b>${i + 1}</b>${e.nome}</button>`;
-      }).join('');
+    const fatia = (e, i, total, raio, tecla, classe, giro = 0) => {
+      const ang = ((i + giro) / total) * Math.PI * 2 - Math.PI / 2;
+      const x = Math.cos(ang) * raio, y = Math.sin(ang) * raio;
+      const ativo = this._emoteAtual === e.id ? ' ativo' : '';
+      const passe = mod.emoteDesbloqueio?.(e.id) === 'passe' ? '<i>PASSE</i>' : '';
+      return `<button type="button" class="emote-fatia${classe}${ativo}" data-emote="${e.id}" title="${e.origem}"`
+        + ` style="transform:translate(-50%,-50%) translate(${x.toFixed(0)}px,${y.toFixed(0)}px)">`
+        + `<b>${tecla}${i + 1}</b>${e.nome}${passe}</button>`;
+    };
+    const dentro = mod.EMOTES.filter((e) => !e.clipe), fora = mod.EMOTES.filter((e) => e.clipe);
+    m.innerHTML = '<div class="emote-miolo">DANÇA<small>T fecha · 1-8 · ⇧1-8</small></div>'
+      + dentro.map((e, i) => fatia(e, i, dentro.length, 118, '', '')).join('')
+      + fora.map((e, i) => fatia(e, i, fora.length, 222, '⇧', ' captura', 0.5)).join('');
     m.classList.remove('hidden');
     for (const b of m.querySelectorAll('.emote-fatia')) {
       b.onclick = () => this._emotePick(b.dataset.emote);
@@ -3221,8 +3241,8 @@ export class Game {
       b.mesh.group.rotation.set(0, b.yaw, 0);
       b.mesh.group.position.copy(b.pos);
       b.mesh.group.visible = true;
-      if (b.mesh.isGLB) b.mesh.ctrl.revive();
     }
+    this._retomarCorposDaCerimonia();
   }
 
   /* RITMO: o round tem ALVO (this.killsToWin) — quem chega primeiro fecha na hora. Roda a
@@ -3281,6 +3301,14 @@ export class Game {
     }
     if (lead >= tgt) this.timeLeft = 0;   // update() enxerga timeLeft<=0 e chama _endRound
   }
+  _cerimoniaCorpos(winner) {
+    for (const b of this.bots) if (b.alive) b.mesh?.ctrl?.ceremony?.(!!winner && winner === b.team);
+    if (this.player.alive) this.playerTP?.ctrl?.ceremony?.(!!winner && winner === this.playerTeam);
+  }
+  _retomarCorposDaCerimonia() {
+    if (this.player.alive) this.playerTP?.ctrl?.revive?.();
+    for (const b of this.bots) if (b.alive) b.mesh?.ctrl?.revive?.();
+  }
   _endRound(forcedWinner = null) {
     const p = this.roundKills.E, b = this.roundKills.B;
     let winner = forcedWinner;
@@ -3296,6 +3324,7 @@ export class Game {
     if (winner && winner !== 'draw') this.roundsWon[winner] = (this.roundsWon[winner] || 0) + 1;
     this._compra?.aoFimDaRodada(winner);
     this.state = 'roundEnd';
+    this._cerimoniaCorpos?.(winner);
     const objectiveResult = this.objective?.roundResult?.(winner);
     this.stateUntil = this.time + (objectiveResult?.duration || 4);
     this.player.scoped = false; this.el.scope.classList.remove('on');
@@ -3415,7 +3444,8 @@ export class Game {
     } catch {}
     try {
       this.onMatchEnd?.({
-        won: mine, team: playerSide, mode: this._modeId(), character: this.playerDef.id,
+        /* personagem e skin capturados aqui, no fim da partida: o envio (recordMatchStats) usa só este retrato */
+        won: mine, team: playerSide, mode: this._modeId(), character: this.playerDef.id, skin: this.playerDef.skinId || null,
         kills: this.player.kills, deaths: this.player.deaths,
         headshots: this.player.headshots || 0, bestStreak: this.mk.best || 0,
         roundsP: this.roundsWon.E, roundsB: this.roundsWon.B,
@@ -4270,6 +4300,7 @@ export class Game {
     if (this.vm.melee?.active) this.vm.melee.attack(heavy ? 'heavy' : 'quick');
     else if (this.vm.authored?.active('knife')) this.vm.authored.shoot('knife');
     else this.vm.swingAt = this.time;
+    if (this.camView !== 'first') this.playerTP?.ctrl?.shoot?.();
     this._meleeHit();
     return true;
   }
@@ -4662,7 +4693,7 @@ export class Game {
     if (ent.hp > 0 && attacker && attacker.pos) {
       const _fx = ent.pos.x - attacker.pos.x, _fz = ent.pos.z - attacker.pos.z;
       const _ctrl = ent.isPlayer ? this.playerTP?.ctrl : ent.mesh?.ctrl;
-      _ctrl?.flinch?.({ x: _fx, z: _fz }, dmg / 100);
+      _ctrl?.flinch?.({ x: _fx, z: _fz }, dmg / 100, head);
     }
     if (ent.isPlayer && ent.hp > 0) this._stackTrace(attacker);
     if (ent.isPlayer) {
@@ -5637,6 +5668,7 @@ export class Game {
     if ((p[ammoKey] | 0) <= 0 && p.nade === kind) { p.nade = null; this.vm.authored?.releaseUtility(); }
     this._cancelReload();   // recarregando e jogou granada: a recarga cai (mesma regra do porte)
     const ANIM_ARREMESSO = 1.05;
+    this.playerTP?.ctrl?.grenade?.(ANIM_ARREMESSO);
     const animou = Boolean(this.vm.authored?.throwUtility(kind, ANIM_ARREMESSO, release));
     /* Sem pacote pago (mobile/legado) a granada sai no ato e não há animação para proteger:
        a janela é só a do arremesso que existe. */
@@ -5861,7 +5893,7 @@ export class Game {
     // BUG-186: domo ACIMA do chão. Com centros em 0-2,6 m metade de cada sprite ficava
     // enterrada e a nuvem virava uma faixa rente ao piso.
     for (let i = 0; i < 24; i++) {
-      const mat = new THREE.SpriteMaterial({ map: this._smokeTex, color: cor, transparent: true, opacity: 0, depthWrite: false });
+      const mat = new THREE.SpriteMaterial({ map: this._smokeTex, color: cor, transparent: true, opacity: 0, depthWrite: true });
       const sp = new THREE.Sprite(mat);
       const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * R, h = 1.4 + Math.random() * 1.6 - r * 0.3;
       sp.position.set(Math.cos(a) * r, h, Math.sin(a) * r);
@@ -6132,11 +6164,16 @@ export class Game {
           // credita a captura: +1 pro time e +1 pra cada combatente do time DENTRO do anel
           this.ctfCaps[solo] = (this.ctfCaps[solo] || 0) + 1;
           this.roundCaps[solo] = (this.roundCaps[solo] || 0) + 1;   // placar DA RODADA (quem leva o round)
+          // Economia: recompensa TRETA$ por capturar bandeira (300 = CS2 plant/defuse)
+          const RECOMPENSA_CTF = 300;
           for (const c of this.combatants) {
             if (!c.alive || c.team !== solo) continue;
             if (this.world.ctfLayerContains?.(pt, c.pos) === false) continue;
             const dx = c.pos.x - pt.x, dz = c.pos.z - pt.z;
-            if (dx * dx + dz * dz <= pt.r * pt.r) c.captures = (c.captures || 0) + 1;
+            if (dx * dx + dz * dz <= pt.r * pt.r) {
+              c.captures = (c.captures || 0) + 1;
+              if (this._compra && c.carteira) creditar(c.carteira, RECOMPENSA_CTF);
+            }
           }
           this._updateCtfHud();
         }
@@ -6169,6 +6206,7 @@ export class Game {
     this.roundsWon[team] = (this.roundsWon[team] || 0) + 1;
     this.world.onGoal?.();
     this.state = 'roundEnd'; this.stateUntil = this.time + 4;
+    this._cerimoniaCorpos?.(team);
     this.player.scoped = false; this.el.scope.classList.remove('on');
     this.radioOpen = null; this._radioUi();
     this._ensureDolly();
@@ -6997,6 +7035,7 @@ export class Game {
     tp.group.visible = (this.camView === 'third');
     this.scene.add(tp.group);
     this.playerTP = tp;
+    if (weaponChanged) tp.ctrl?.draw?.();
     this._tpGloveId = gloveId;
     this._tpGloveReady = gloveReady;
     this._tpGloveKey = tp.gloveHandle?.key || null;
@@ -7573,6 +7612,10 @@ export class Game {
         // depois de servir o pente, não antes: portão de recarga, HUD e `util` do bot
         // seguem lendo número normal e nenhum precisa saber que existe modo infinito.
         if (inf) am.res = WEAPONS[k].reserve;
+        // Mata-mata sem economia: garantir pelo menos 1 magazine de reserva (nunca ficar sem munição)
+        if (!inf && !this._compra && am.res === 0 && am.mag === 0) {
+          am.res = wm; // 1 magazine de emergência
+        }
       }
       p.reloadWeapon = '';
       this.el.reloadNote.classList.add('hidden');
@@ -8341,6 +8384,7 @@ export class Game {
     next.group.traverse((o) => { o.userData.botOwner = bot; });
     this.scene.add(next.group);
     bot.mesh = next;
+    if (oldGroup) next.ctrl?.draw?.();
     bot._meshWeapon = weapon;
     return true;
   }
@@ -8810,7 +8854,9 @@ export class Game {
           if (fromReg >= 0) {
             b.path = this._findPathLocal(Wo, fromReg,
               Wo.nearestWaypoint(objectiveDestination.x, objectiveDestination.z, b.pos.y), b._banNodes);
-            b.pathIdx = 1;
+            // Começa no nó de saída quando o próximo não se alcança em linha reta (guarda colado
+            // no batente da porta mirava o nó do outro lado da parede e raspava nela).
+            b.pathIdx = b.path.length > 1 && !this._walkReach(b, Wo.waypoints.nodes[b.path[1]], 0.3) ? 0 : 1;
           } else armRegroupEscape();
         }
         let regNode = b._regroupEscapePending || b._regroupDirectEscape ? null : objectiveDestination;
@@ -8824,9 +8870,10 @@ export class Game {
           const gx = regNode.x - b.pos.x, gz = regNode.z - b.pos.z, gn = Math.hypot(gx, gz) || 1;
           // PERSEGUIÇÃO AMORTECIDA do ponto de slot: passo proporcional ao vão assenta em
           // ~1 s sem depender de skill; passo cheio flipava de sentido em 60 Hz (régua de órbita).
+          // No waypoint o passo para no nó: passar dele fazia o vai-e-vem de 6 cm por quadro.
           const step = regNode === objectiveDestination
             ? Math.min(BOT_SPEED * dt, Math.max(gn * dt * 6, 1e-4))
-            : BOT_SPEED * dt;
+            : Math.min(BOT_SPEED * dt, gn);
           b.pos.x += (gx / gn) * step;
           b.pos.z += (gz / gn) * step;
           this._collide(b.pos, 0.38);
@@ -9483,7 +9530,8 @@ export class Game {
         const distCam = Math.hypot(b.pos.x - this.camera.position.x, b.pos.z - this.camera.position.z);
         const passo = distCam > 45 ? 0.1 : (distCam > 25 ? 0.05 : 0);
         b.mesh.ctrl.lod = distCam > 45 ? 2 : (distCam > 25 ? 1 : 0);
-        const lat = (mx * Math.cos(b.yaw) - mz * Math.sin(b.yaw)) / dtSafe;
+        // Lateral > 0 = direita do corpo (−X local), o sinal do jogador local e do remoto do MP.
+        const lat = (mz * Math.sin(b.yaw) - mx * Math.cos(b.yaw)) / dtSafe;
         if (passo === 0) b.mesh.ctrl.update(dt, mv, !!b.target, spd, fwd < -0.25, lat);
         else {
           b._animAcc = (b._animAcc || 0) + dt;
@@ -9729,6 +9777,49 @@ export class Game {
       x.fillRect(H + (c.pos.x - ox) * sc - 2, H + (c.pos.z - oz) * sc - 2, 4, 4);
     }
     x.shadowBlur = 0;
+    // CTF: desenhar bandeiras com cor do time que controla
+    if (this.ctf && this.ctfPts) {
+      for (const pt of this.ctfPts) {
+        const fx = H + (pt.x - ox) * sc;
+        const fy = H + (pt.z - oz) * sc;
+        const flagCol = pt.owner ? this._teamColor(pt.owner) : '#888888';
+        const captureR = (pt.r || 4.5) * sc;
+        
+        // Círculo da zona de captura (semi-transparente)
+        x.strokeStyle = flagCol + '44';
+        x.lineWidth = 1.5;
+        x.beginPath();
+        x.arc(fx, fy, captureR, 0, Math.PI * 2);
+        x.stroke();
+        
+        // Ícone de bandeira (triângulo com haste)
+        x.fillStyle = flagCol;
+        x.strokeStyle = flagCol;
+        x.lineWidth = 2;
+        // Haste
+        x.beginPath();
+        x.moveTo(fx, fy - 6);
+        x.lineTo(fx, fy + 4);
+        x.stroke();
+        // Pano da bandeira
+        x.beginPath();
+        x.moveTo(fx, fy - 6);
+        x.lineTo(fx + 7, fy - 3);
+        x.lineTo(fx, fy);
+        x.closePath();
+        x.fill();
+        
+        // Se está sendo capturada, adicionar pulso
+        if (pt.capTeam) {
+          const pulse = 0.5 + 0.5 * Math.sin(this.time * 4);
+          x.strokeStyle = this._teamColor(pt.capTeam) + Math.floor(pulse * 255).toString(16).padStart(2, '0');
+          x.lineWidth = 2;
+          x.beginPath();
+          x.arc(fx, fy, captureR + 2 + pulse * 3, 0, Math.PI * 2);
+          x.stroke();
+        }
+      }
+    }
     x.restore();
     x.drawImage(statics.overlay, 0, 0);
   }
@@ -10036,7 +10127,9 @@ export class Game {
 
   /* ================= main update ================= */
   update(dt, render = true) {
-    if (this.paused) return;
+    /* Descartado continua em `game` durante o preload do próximo ("jogar de novo"), e o rAF
+       segue chamando: sem esta saída o puffFx já nulo derrubava o loop (#1407/#1408). */
+    if (this.paused || this._disposed) return;
     /* O `dt` chega e vai embora inteiro: o hit-stop do headshot saiu com a replay cam,
        porque escalar o relógio vazava para física, tiro e rede (BUG-142). */
     this.time += dt;

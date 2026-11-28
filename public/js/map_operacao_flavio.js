@@ -51,6 +51,12 @@ const MEDIDA_REAL = {
   // 1,44 m agachado, 3 = 2,16 m em pé), 12 tris com o detalhe assado em textura.
   onibus_patio: [10.5, 3.3, 2.6],
   caixote_carga: [1.6, 0.72, 0.8],
+  // Módulos de fachada são PELE da parede: escala uniforme pelo maior lado fazia do módulo
+  // uma torre de 16×13×8,6 m sem colisor atravessando a fachada norte e as portas x=±17
+  // (bots nasciam e entravam por ela, afundados no rodapé). Frente na proporção nativa,
+  // profundidade = parede de 0,28 m + 3 cm por face: a parede é o colisor.
+  terminal_fachada: [10.85, 8.77, 0.34],
+  terminal_portal: [6, 5.77, 0.34],
 };
 // O ônibus vem girado 18,4° no GLB (caixa mínima dos vértices): o giro é assado na malha, senão a
 // escala por eixo cisalha e a caixa rápida do three (nó girado) deixa o render menor que o colisor.
@@ -293,6 +299,12 @@ export function buildOperacaoFlavio(scene, T = {}) {
     }
     return mesh;
   };
+  const colliderDoProp = (id, x, y, z, w, h, d, yaw = 0) => {
+    // AABB envolvente do retângulo rotacionado: física idêntica com ou sem GLB.
+    const cos = Math.abs(Math.cos(yaw)), sin = Math.abs(Math.sin(yaw));
+    const halfW = (w * cos + d * sin) / 2, halfD = (w * sin + d * cos) / 2;
+    colliders.push({ id, yaw, minX: x - halfW, maxX: x + halfW, minY: y, maxY: y + h, minZ: z - halfD, maxZ: z + halfD });
+  };
   const placa = (nome, titulo, subtitulo, x, y, z, w, h, yaw = 0, fundo, destaque) => {
     const mat = new THREE.MeshBasicMaterial({ map: texturaPlaca(titulo, subtitulo, fundo, destaque), side: THREE.FrontSide, toneMapped: false });
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
@@ -390,7 +402,9 @@ export function buildOperacaoFlavio(scene, T = {}) {
   for (const lateral of lateraisTerminal) paredeZ(lateral.nome, lateral.x, lateral.z, lateral.d, lateral.portas);
   bloco('faixa-fachada-sul', 0, 2.9, -52.18, 58, 0.58, 0.16, mats.marinho, false);
   bloco('faixa-fachada-norte', 0, 2.9, -15.82, 58, 0.58, 0.16, mats.marinho, false);
-  for (const x of [-26, -18, -10, 10, 18, 26]) {
+  // Vidraça só no trecho cego entre as portas: a de x=±18 cruzava o vão da porta lateral
+  // (montante e vidro dentro da passagem) e a de ±26 fica sob o módulo de fachada.
+  for (const x of [-10, 10]) {
     bloco('montante-vidro-terminal', x, 1.65, -15.72, 0.18, 3.1, 0.18, mats.marinho, false);
     bloco('janela-terminal', x, 1.75, -15.69, 7.3, 1.7, 0.05, mats.vidro, false, false);
   }
@@ -410,15 +424,19 @@ export function buildOperacaoFlavio(scene, T = {}) {
   }
   bloco('separador-seguranca-oeste', -18, 0.52, 1, 0.52, 1.04, 28, mats.marinho);
   bloco('separador-seguranca-leste', 18, 0.52, 1, 0.52, 1.04, 28, mats.marinho);
-  for (const z of [-5, 1, 7]) for (const x of [-5.5, 5.5]) {
-    cilindro('poste-fila', x, 0.55, z, 0.11, 1.1, mats.metal);
-    // Cinto em dois segmentos com vão central de 1,8 m: a fila não vira trilho
-    // atravessando o campo da câmera (achado do gauntlet na captura do pátio).
-    for (const lado of [-3.2, 3.2]) bloco('fita-fila', lado, 0.95, z, 4.6, 0.06, 0.06, mats.laranja, false, false);
-  }
-  bloco('portico-controle', 0, 3.9, -13, 25, 0.36, 0.7, mats.marinho, false);
-  bloco('coluna-portico-oeste', -12.2, 2, -13, 0.5, 4, 0.7, mats.marinho, false);
-  bloco('coluna-portico-leste', 12.2, 2, -13, 0.5, 4, 0.7, mats.marinho, false);
+  // Fila do controle de acesso: postes e fitas são sólidos, colisor = caixa visível, e toda fita
+  // termina num poste. Fica a leste da lane central: a escolta marcha por x≈-4…2 com guardas a até
+  // 3,1 m de lado, e fita sólida atravessando a lane funila a formação (passo invertido por quadro).
+  const FILA_ACESSO = { postes: [4, 6.5, 9], fileiras: [-5, 1, 7] };
+  for (const z of FILA_ACESSO.fileiras) FILA_ACESSO.postes.forEach((x, i, postes) => {
+    cilindro('poste-fila', x, 0.55, z, 0.11, 1.1, mats.metal, true);
+    if (i) bloco('fita-fila', (postes[i - 1] + x) / 2, 0.95, z, x - postes[i - 1], 0.06, 0.06, mats.laranja, true, false);
+  });
+  // Colunas sólidas fora das vielas internas (x=±12) e do nó (±12,5;-13): render-only em ±12,2,
+  // o bot nascia e passava dentro delas.
+  bloco('portico-controle', 0, 3.9, -13, 27.7, 0.36, 0.7, mats.marinho, false);
+  bloco('coluna-portico-oeste', -13.6, 2, -13, 0.5, 4, 0.7, mats.marinho);
+  bloco('coluna-portico-leste', 13.6, 2, -13, 0.5, 4, 0.7, mats.marinho);
 
   // Hangar aeronáutico: estrutura azul, pórticos aparentes e piso técnico amarelo.
   bloco('parede-hangar-oeste', -36, 3.6, 35, 0.5, 7.2, 28, mats.hangar);
@@ -516,14 +534,16 @@ export function buildOperacaoFlavio(scene, T = {}) {
       traco.position.set(x, 0.007, z); detalhe.add(traco);
     }
 
-    // Carretas de bagagem enchem os vãos laterais do stand; continuam render-only.
+    // Carretas de bagagem enchem os vãos laterais do stand. Com malas até 1,18 m parecem sólidas:
+    // colisor na pegada do chassi (as malas cabem nela), chassi e malas param bala; a haste é baixa.
     const carretaPos = [[-24.5, 58.4, 0.18], [22.5, 60.6, -0.34]];
     const bagagens = new THREE.InstancedMesh(new THREE.BoxGeometry(0.72, 0.3, 0.48), mats.interno, 14);
     let bagagem = 0;
     for (const [x, z, yaw] of carretaPos) {
       const carreta = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.24, 1.25), mats.metal);
       carreta.name = 'carreta-bagagem-embarque'; carreta.position.set(x, 0.44, z); carreta.rotation.y = yaw;
-      carreta.castShadow = !lowProfile; detalhe.add(carreta);
+      carreta.castShadow = !lowProfile; detalhe.add(carreta); occluders.push(carreta);
+      colliderDoProp('carreta-bagagem-embarque', x, 0, z, 2.5, 1.18, 1.25, yaw);
       const haste = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.1, 8), mats.metal);
       haste.name = 'haste-carreta-embarque'; haste.position.set(x - Math.cos(yaw) * 1.55, 0.35, z + Math.sin(yaw) * 1.55);
       haste.rotation.z = Math.PI / 2; haste.rotation.y = yaw; detalhe.add(haste);
@@ -541,7 +561,7 @@ export function buildOperacaoFlavio(scene, T = {}) {
         cinta.rotation.y = yaw; detalhe.add(cinta);
       }
     }
-    bagagens.name = 'bagagens-embarque'; bagagens.castShadow = !lowProfile; detalhe.add(bagagens);
+    bagagens.name = 'bagagens-embarque'; bagagens.castShadow = !lowProfile; detalhe.add(bagagens); occluders.push(bagagens);
   }
 
   // Volumes além do limite fecham o horizonte como um aeroporto, não como uma arena vazia.
@@ -685,13 +705,17 @@ export function buildOperacaoFlavio(scene, T = {}) {
   const groundHeightAt = (x, z) => (escadaModelo.visible ? pisoEscada(x, z) : 0);
   usarProp('trator_bagagem', [-20, 0.08, 50], MEDIDA_REAL.trator_bagagem, MEDIDA_REAL.trator_bagagem, Math.PI / 2);
   usarProp('carrinho_ferramentas', [27, 0.08, 38], MEDIDA_REAL.carrinho_ferramentas, MEDIDA_REAL.carrinho_ferramentas, Math.PI / 2);
-  usarProp('arco_seguranca', [0, 0.08, -13], 3, [3, 3, 0.8], 0, false);
-  const colliderDoProp = (id, x, y, z, w, h, d, yaw = 0) => {
-    // AABB envolvente do retângulo rotacionado: física idêntica com ou sem GLB.
-    const cos = Math.abs(Math.cos(yaw)), sin = Math.abs(Math.sin(yaw));
-    const halfW = (w * cos + d * sin) / 2, halfD = (w * sin + d * cos) / 2;
-    colliders.push({ id, yaw, minX: x - halfW, maxX: x + halfW, minY: y, maxY: y + h, minZ: z - halfD, maxZ: z + halfD });
-  };
+  // Arco do raio-x medido na malha (escala 3 m pela altura, base em y 0,08): pilares com face interna
+  // a 0,70 m da linha central e externa a 0,96 m, pés com ±0,643 m em z, verga a partir de 2,53 m e
+  // topo em 3,08 m. Sem o GLB o fallback desenha os mesmos pilares e a verga (decorativos, como a
+  // caixa antiga: sem oclusor nem sombra), não uma caixa de 3 m fechando o vão; os colisores
+  // (abaixo) usam as mesmas constantes, com ou sem o modelo.
+  const ARCO = { z: -13, pilares: [[-0.96, -0.70], [0.70, 0.96]], meiaProf: 0.643, verga: 2.53, topo: 3.08 };
+  if (templates.has('arco_seguranca')) usarProp('arco_seguranca', [0, 0.08, ARCO.z], 3, null, 0, false);
+  else {
+    for (const [x0, x1] of ARCO.pilares) bloco('fallback-arco_seguranca', (x0 + x1) / 2, ARCO.topo / 2, ARCO.z, x1 - x0, ARCO.topo, 2 * ARCO.meiaProf, mats.metal, false, false);
+    bloco('fallback-arco_seguranca', 0, (ARCO.verga + ARCO.topo) / 2, ARCO.z, 2 * ARCO.pilares[1][1], ARCO.topo - ARCO.verga, 1.016, mats.metal, false, false);
+  }
   // Proxies do avião medidos na malha real (corpo 0,3–1,6 m e cabine acima), nunca maiores que o
   // render: nariz, asas e cauda deixam o anel em volta do avião livre para circular.
   for (const [id, minX, maxX, minY, maxY, minZ, maxZ] of [
@@ -714,9 +738,9 @@ export function buildOperacaoFlavio(scene, T = {}) {
   })();
   colliderDoProp('trator_bagagem', -20, 0, 50, ...MEDIDA_REAL.trator_bagagem, Math.PI / 2);
   colliderDoProp('carrinho_ferramentas', 27, 0, 38, ...MEDIDA_REAL.carrinho_ferramentas, Math.PI / 2);
-  for (const x of [-1.28, 1.28]) colliders.push({
-    minX: x - 0.24, maxX: x + 0.24, minY: 0, maxY: 3,
-    minZ: -13.45, maxZ: -12.55,
+  // Um colisor por pilar do arco; o vão de 1,4 m entre eles fica livre para a rota do meio.
+  for (const [minX, maxX] of ARCO.pilares) colliders.push({
+    id: 'arco_seguranca', minX, maxX, minY: 0, maxY: ARCO.topo, minZ: ARCO.z - ARCO.meiaProf, maxZ: ARCO.z + ARCO.meiaProf,
   });
 
   // Placa render-only (sem colisor, oclusor ou raycast) igual para os dois times: a seta
@@ -727,10 +751,12 @@ export function buildOperacaoFlavio(scene, T = {}) {
   placaEmbarque.position.set(PORTA_EMBARQUE.x + 0.4, 4.3, PORTA_EMBARQUE.z);
   placaEmbarque.raycast = () => {}; placaEmbarque.userData.nonSolidSurface = true;
   root.add(placaEmbarque);
+  // Módulo encostado na quina: termina na ombreira da porta x=±17 (17 + 1,15 = 18,15).
+  const xModuloFachada = fachadaNorte.w / 2 - MEDIDA_REAL.terminal_fachada[0] / 2;
   const equipamentos = [
-    ['terminal_fachada', -18, -15.82, 16, 0, 16, 5, 1, false],
-    ['terminal_fachada', 18, -15.82, 16, 0, 16, 5, 1, false],
-    ['terminal_portal', 0, -52.15, 6, Math.PI, 5, 4, 2, false],
+    real('terminal_fachada', -xModuloFachada, fachadaNorte.z, 0, false),
+    real('terminal_fachada', xModuloFachada, fachadaNorte.z, 0, false),
+    real('terminal_portal', 0, fachadaSul.z, Math.PI, false),
     // Dois módulos reais de check-in na pegada do antigo balcão de 7 m (marcha afinada nela);
     // balcão de 1,25 m não esconde em pé: plantas de 1,8 m escondem os slots (±6;-22,3).
     real('balcao_recepcao', -8.15, -19, 0),
