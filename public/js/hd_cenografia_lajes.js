@@ -259,22 +259,22 @@ function morro(grupo, rng, U, denso = true) {
         if (vHdLiso < 0.5) { vec3 hdA = abs(vHdCN); vec2 hdI = floor(vHdCI); float hdR = hdH(hdI);
           // Topo: 58 % telha de fibrocimento (cinza claro, onda que some com a distância, lastro escuro), o resto laje de concreto.
           if (hdA.y > 0.5) { vec4 hdN = texture2D(hdRuido, vHdC.xz * 0.19 + hdR * 5.0); float hdFib = step(0.42, hdH(hdI + 2.0));
-            float hdOnda = mix(0.5, 0.5 + 0.5 * sin(vHdC.x * 33.0 + hdR * 6.0), smoothstep(0.09, 0.03, fwidth(vHdC.x)));
+            float hdOnda = mix(0.5, 0.5 + 0.5 * sin(vHdC.x * 33.0 + hdR * 6.0), (1.0 - smoothstep(0.03, 0.09, fwidth(vHdC.x))));
             vec3 hdLaje = mix(vec3(0.36, 0.35, 0.33), vec3(0.17, 0.16, 0.15), hdN.r) * (0.75 + 0.5 * hdR);
             vec3 hdTelha = vec3(0.62, 0.62, 0.58) * (0.80 + 0.3 * hdN.g) * (0.78 + 0.40 * hdOnda) * (1.0 - 0.4 * smoothstep(0.66, 0.74, hdN.a));
             diffuseColor.rgb = mix(hdLaje, hdTelha, hdFib); }
           else { float hdU = hdA.x > 0.5 ? vHdC.z : vHdC.x; vec2 hdG = vec2(hdU / 2.1 + 0.5, vHdC.y / 2.7), hdF = fract(hdG), hdW = fwidth(hdG) * 1.2;
             vec4 hdN = texture2D(hdRuido, vec2(hdU * 0.21 + hdR * 7.0, vHdC.y * 0.10 + hdR * 3.0));
-            float hdJan = smoothstep(0.31 - hdW.x, 0.31 + hdW.x, hdF.x) * smoothstep(0.69 + hdW.x, 0.69 - hdW.x, hdF.x) * smoothstep(0.34 - hdW.y, 0.34 + hdW.y, hdF.y) * smoothstep(0.72 + hdW.y, 0.72 - hdW.y, hdF.y);
+            float hdJan = smoothstep(0.31 - hdW.x, 0.31 + hdW.x, hdF.x) * (1.0 - smoothstep(0.69 - hdW.x, 0.69 + hdW.x, hdF.x)) * smoothstep(0.34 - hdW.y, 0.34 + hdW.y, hdF.y) * (1.0 - smoothstep(0.72 - hdW.y, 0.72 + hdW.y, hdF.y));
             hdJan *= step(0.14, hdH(floor(hdG) + hdI));
-            float hdPorta = smoothstep(0.78 - hdW.x, 0.78 + hdW.x, hdF.x) * smoothstep(0.94 + hdW.x, 0.94 - hdW.x, hdF.x) * smoothstep(0.30 - hdW.y, 0.30 + hdW.y, hdF.y) * step(0.6, hdH(floor(hdG) + hdI + 9.0));
-            float hdViga = smoothstep(0.11 + hdW.y, 0.11 - hdW.y, hdF.y);
+            float hdPorta = smoothstep(0.78 - hdW.x, 0.78 + hdW.x, hdF.x) * (1.0 - smoothstep(0.94 - hdW.x, 0.94 + hdW.x, hdF.x)) * smoothstep(0.30 - hdW.y, 0.30 + hdW.y, hdF.y) * step(0.6, hdH(floor(hdG) + hdI + 9.0));
+            float hdViga = (1.0 - smoothstep(0.11 - hdW.y, 0.11 + hdW.y, hdF.y));
             vec3 hdC = diffuseColor.rgb * (0.66 + 0.52 * hdN.r) * (0.82 + 0.34 * hdH(vec2(floor(hdG.y), 3.0) + hdI));
             hdC = mix(hdC, dot(hdC, vec3(0.3, 0.59, 0.11)) * vec3(0.50, 0.54, 0.46), 0.75 * smoothstep(0.52, 0.78, hdN.g));
             hdC = mix(hdC, vec3(0.34, 0.33, 0.31) * (0.75 + 0.5 * hdN.a), hdViga * 0.9);
-            hdC *= 1.0 - 0.55 * (1.0 - hdViga) * smoothstep(0.26 + hdW.y, 0.11, hdF.y);
+            hdC *= 1.0 - 0.55 * (1.0 - hdViga) * (1.0 - smoothstep(0.11, 0.26 + hdW.y, hdF.y));
             hdC = mix(hdC, hdC * 1.5 + 0.03, hdJan * smoothstep(0.69, 0.72, hdF.y));
-            diffuseColor.rgb = mix(mix(hdC, vec3(0.05, 0.06, 0.07), hdPorta * 0.85), vec3(0.012, 0.016, 0.020), hdJan * 0.96 * smoothstep(0.72, 0.69, hdF.y)); } }
+            diffuseColor.rgb = mix(mix(hdC, vec3(0.05, 0.06, 0.07), hdPorta * 0.85), vec3(0.012, 0.016, 0.020), hdJan * 0.96 * (1.0 - smoothstep(0.69, 0.72, hdF.y))); } }
         else if (vHdLiso > 2.5) { vec4 hdN = texture2D(hdRuido, (vHdCI + vHdC.xz + vHdC.y) * 0.3); diffuseColor.rgb = vec3(0.40, 0.39, 0.37) * (0.78 + 0.44 * hdN.r) * (0.85 + 0.3 * hdH(floor(vHdCI))); }`);
   };
   mC.customProgramCacheKey = () => 'hd-morro-casa13';
@@ -338,7 +338,7 @@ export function ceuLajes(scene, sol, U, { nuvens = true, raio = 100 } = {}) {
         vec3 nu = mix(vec3(0.74, 0.75, 0.76), vec3(0.40, 0.45, 0.56), miolo * 0.8) * (1.0 - 0.25 * pow(s, 3.0));
         c = mix(c, nu, n);
         float a = atan(d.z, d.x), h = 0.050 + 0.020 * sin(a * 3.0 + 1.0) + 0.012 * sin(a * 7.0 + 2.3) + 0.006 * sin(a * 17.0);
-        c = mix(c, mix(uH * 0.84, vec3(0.10, 0.16, 0.22), 0.45), smoothstep(h, h - 0.004, d.y));
+        c = mix(c, mix(uH * 0.84, vec3(0.10, 0.16, 0.22), 0.45), (1.0 - smoothstep(h - 0.004, h, d.y)));
         if (d.y < 0.0) c = uH * 0.78;
         gl_FragColor = vec4(c, 1.0); }` });
   const cupula = new THREE.Mesh(new THREE.SphereGeometry(raio, 32, 16), mat);
