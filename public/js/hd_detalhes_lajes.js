@@ -348,9 +348,8 @@ function montaAtlas(imgs) {
 
 const PAREDES = new Set(['cream', 'ochre', 'rose', 'sage', 'adobe', 'brick', 'concrete']), TIJOLO = new Set(['brick', 'ochre', 'rose']), UMA_COR = new Set(['xarpi', 'reto', 'estencil']);
 const MEDIDAS = { xarpi: [1.2, 1.7, 1.2, 1.8], frase: [1.7, 2.2, 2.25, 2.5], estencil: [.8, 1.1, 0, 0], reclame: [2.7, 3.1, 0, 0] }, CHEIA = new Set(['frase', 'reclame', 'graf']);
-// Decalques colados à parede (1 cm), sem colisão; cada lugar é conferido com raios e recusado se houver cinta, viga
-// ou pilar no caminho. Na faixa do corpo só entra xarpi. opts.loja e a grade de raios: docs/hd-kit/lajes.md#decalques.
-// opts.renderer: compila o programa da malha (compileAsync) antes de pô-la na cena.
+// Decalques colados à parede (1 cm), sem colisão; cada lugar é conferido com raios e recusado se houver cinta, viga ou
+// pilar no caminho. Na faixa do corpo só entra xarpi. opts.loja, opts.renderer e a grade de raios: docs/hd-kit/lajes.md#decalques.
 export function pichacoes(scene, mundo, U, evita = [], janelas = [], opts = {}) {
   let vivo = true, malha = null, tex = null, mat = null, compilando = null, tiraGancho = () => {}; const info = { n: 0, usados: [] };
   const carrega = (nome) => new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = `/img/decals/${nome}.png`; });

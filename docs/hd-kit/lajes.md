@@ -433,6 +433,8 @@ fachada de entorno 41 (x = -14,85), entre o toldo (2,60 m) e a cinta do andar (2
 O letreiro CONSERTA-SE FOGÃO tenta z = -11,7/-11,4/-11,2 na mesma parede x = -5,2: com 2,1 m de
 largura (antes 2,5 m) fica com margem entre os postes da cobertura em z = -13,1 e -8,9, que não
 participam desses raios.
+`opts.renderer`: o renderizador da partida, usado para compilar o programa da malha antes de ela entrar na cena (ver
+[colocacao-fatiada](#colocacao-fatiada)); sem ele a malha entra direto.
 
 ## colocacao-fatiada
 
