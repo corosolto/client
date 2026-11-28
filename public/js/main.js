@@ -136,6 +136,7 @@ function clearTelemetryGameContext() {
 import { applyNoPostTone, ajustaPos } from './bloom.js';
 import { criaRenderer, avisaSemWebgl, avisaSoftware } from './glcontext.js';
 import { EscadaAdaptativa, DEGRAUS, LimitadorCadencia, PERFIL_MOBILE, perfilInicial, tetoTextura } from './qualidade-adaptativa.js';
+import { controleHD, nivelHD } from './hd_kit.js';
 import { definirSombraDegrau, definirCorteVegetacao, aplicaSombraSol, aplicaSombraPalco } from './mapquality.js';
 const container = document.getElementById('game-container');
 const SAFE_MODE = new URLSearchParams(location.search).get('safe') === '1';
@@ -2390,16 +2391,30 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
     onTrainingFrames: sendTrainingFrames,
   });
   window.__game = game;
-  // Demo de gráficos: kit HD por mapa só com ?hd=1 (map_*_hd.js); sem a flag nada carrega.
+  /* RÉGUA:launch-race nascimento fim */
+  if (ADAPTATIVA && escada.degrau) aplicaDegrau(escada.degrau);   // Game.applySettings não pode desfazer o perfil móvel
+  // Kit HD por mapa: o nível segue o degrau (hd_kit.js); ?hd=0 desliga, ?hd=1 força. A carga espera live + ocioso,
+  // fora do boot e do launch. Ver docs/hd-kit/degrau.md.
   const kitHD = {
     velho_oeste: ['./map_sertao_hd.js', 'aplicaSertaoHD', {}],
     lajes: ['./map_lajes_hd.js', 'aplicaLajesHD', {}],
   }[game._mapId];
-  if (kitHD && new URLSearchParams(location.search).get('hd') === '1') {
-    void import(kitHD[0]).then((m) => { if (window.__game === game) window.__kitHD = m[kitHD[1]](game.scene, game.renderer, kitHD[2]); }).catch(() => {});
+  hdCtl = controleHD({
+    kit: kitHD, importa: () => import(kitHD[0]), nivel: nivelHDAgora, vivo: () => window.__game === game,
+    aplica: (fn, n) => (window.__kitHD = fn ? fn(game.scene, game.renderer, { ...kitHD[2], nivel: n }) : null),
+    aviso: (e) => console.warn('[kit-hd]', game._mapId, e),
+  });
+  if (kitHD) {
+    const meuJogo = game, meuHD = hdCtl;
+    let voltas = 0;
+    const esperaHD = setInterval(() => {
+      if (window.__game !== meuJogo || ++voltas > 240) { clearInterval(esperaHD); return; }
+      if (meuJogo.state !== 'live') return;
+      clearInterval(esperaHD);
+      const ocioso = window.requestIdleCallback ? (f) => window.requestIdleCallback(f, { timeout: 5000 }) : (f) => setTimeout(f, 1200);
+      ocioso(() => meuHD.solta());
+    }, 250);
   }
-  /* RÉGUA:launch-race nascimento fim */
-  if (ADAPTATIVA && escada.degrau) aplicaDegrau(escada.degrau);   // Game.applySettings não pode desfazer o perfil móvel
   /* Resto das armas em ocioso no desktop usa malha real em cada drop. Mobile conserva
      o fallback jogável porque o preload de catálogo durante a partida causava travadas. */
   if (!navOnly && !MOBILE_AUTO && params.get('armaslazy') !== '0') {
@@ -4657,6 +4672,10 @@ const escada = new EscadaAdaptativa({
   degrau: degrauInicial,
 });
 const dprBase = MOBILE_AUTO ? 1 : renderer.getPixelRatio();
+// Máquina fraca nasce sem HD e só o recebe quando a escada mede folga (hdContido).
+let hdCtl = null, hdContido = WEAK_HW;
+const HD_Q = new URLSearchParams(location.search).get('hd');
+function nivelHDAgora() { return nivelHD({ hdQ: HD_Q, compat: COMPAT_MODE, contido: hdContido, degrau: escada.degrau }); }
 function aplicaDegrau(i) {
   const d = DEGRAUS[i];
   renderer.setPixelRatio(dprBase * d.dpr);   // o composer acompanha (bloom.js, cp._dpr)
@@ -4667,6 +4686,7 @@ function aplicaDegrau(i) {
   if (MOBILE_AUTO) {
     try { localStorage.setItem(PERFIL_MOBILE.chaveDegrau, String(i)); } catch { /* storage bloqueado */ }
   }
+  hdCtl?.ajusta();
   if (game?.world?.sun) aplicaSombraSol(game.world.sun);
   try { console.info(`[perf] qualidade adaptativa → ${d.nome}`); } catch { /* console mudo */ }
 }
@@ -4683,6 +4703,7 @@ function loop(agoraMs = performance.now()) {
   if (ADAPTATIVA && game && game.state === 'live') {
     const novo = escada.quadro(dtReal * 1000);
     if (novo !== null) aplicaDegrau(novo);
+    if (hdContido && escada.comFolga) { hdContido = false; hdCtl?.ajusta(); }
   }
   loadingStage.update(Math.min(0.05, dtReal));
   // BUG-177: sem #char-select no DOM (extensão/tradutor que reescreve o body) o `loop`
