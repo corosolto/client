@@ -92,15 +92,15 @@ const R26_GLSL = `
     cor = mix(mix(cor, massa, 0.8 * max(jb, jh)), massa, 0.12 * smoothstep(0.045, 0.075, fwy));
     return max(vec3(0.0), cor); }
   float hdRespR26(vec2 q, float hm){
-    return smoothstep(0.70, 0.76, hdN(q * vec2(23.0, 31.0)) * 0.55 + hdN(q * 67.0) * 0.25 + 0.34 * (1.0 - hm / 0.4)) * step(hm, 0.42) * smoothstep(0.03, 0.01, fwidth(q.y)); }
+    return smoothstep(0.70, 0.76, hdN(q * vec2(23.0, 31.0)) * 0.55 + hdN(q * 67.0) * 0.25 + 0.34 * (1.0 - hm / 0.4)) * step(hm, 0.42) * (1.0 - smoothstep(0.01, 0.03, fwidth(q.y))); }
   float hdFormaR26(float u, float y, float w, out float relx){
-    float c = floor(u / w), f = fract(u / w), pu = fwidth(u), vis = smoothstep(0.03, 0.008, pu), d = min(f, 1.0 - f) * w;
+    float c = floor(u / w), f = fract(u / w), pu = fwidth(u), vis = (1.0 - smoothstep(0.008, 0.03, pu)), d = min(f, 1.0 - f) * w;
     float em = (1.0 - smoothstep(0.002, 0.004 + pu, d)) * vis;
     relx = (step(0.5, f) * 2.0 - 1.0) * em;
-    float veio = (hdN(vec2(u * 90.0, y * 1.6 + c * 7.0)) - 0.5) * 0.10 * smoothstep(0.012, 0.004, pu);
+    float veio = (hdN(vec2(u * 90.0, y * 1.6 + c * 7.0)) - 0.5) * 0.10 * (1.0 - smoothstep(0.004, 0.012, pu));
     return mix(1.0, mix(0.94, 1.05, hdH(vec2(c, 5.0))), vis) * (1.0 + veio) * (1.0 - 0.22 * em); }
   vec3 hdTapumeR26(sampler2D tx, vec2 q, float corpo, out float relx, out float metal, out float tab){
-    float pu = fwidth(q.x), vis = smoothstep(0.03, 0.008, pu), fino = smoothstep(0.012, 0.004, pu), fora = 1.0 - corpo;
+    float pu = fwidth(q.x), vis = (1.0 - smoothstep(0.008, 0.03, pu)), fino = (1.0 - smoothstep(0.004, 0.012, pu)), fora = 1.0 - corpo;
     float c = floor(q.x / 1.10), uf = q.x - c * 1.10, tp = hdH(vec2(c, 71.0)), esp = step(0.5, hdH(vec2(c, 73.0)));
     vec3 tb = texture2D(tx, q / vec2(1.10, 2.20)).rgb;
     uf = mix(uf, 1.10 - uf, esp); relx = 0.0; metal = 0.0; tab = 0.0; vec3 cor = vec3(0.17); float lb = 0.17;
@@ -116,7 +116,7 @@ const R26_GLSL = `
       float veio = (hdN(vec2(q.x * 40.0 + c * 5.0, q.y * 3.0)) - 0.5) * 0.12 * fino + (hdN(q * vec2(2.0, 9.0) + c) - 0.5) * 0.10;
       cor = pb * (1.0 + veio) * (1.0 - 0.6 * em) * (1.0 - 0.5 * prego); lb = dot(pb, ${LUMA});
     } else {
-      float ov = smoothstep(0.45, 0.15, pu * 13.16);
+      float ov = (1.0 - smoothstep(0.15, 0.45, pu * 13.16));
       vec3 zb = vec3(0.225, 0.242, 0.250) * mix(0.9, 1.05, hdH(vec2(c, 31.0)));
       float fer = (1.0 - smoothstep(0.15, 0.50, q.y + (hdN(vec2(q.x * 7.0, 3.0)) - 0.5) * 0.3)) * (0.5 + 0.5 * hdN(q * 13.0)) * fora;
       cor = mix(zb * (1.0 + 0.08 * cos(uf * 82.67) * ov), vec3(0.20, 0.085, 0.04), 0.8 * fer); lb = dot(zb, ${LUMA});
@@ -171,7 +171,7 @@ function chaoHD(m, poca, campo) {
       float hdRug = sampledDiffuseColor.a, hdRel = 1.0; diffuseColor.a = 1.0;
       { vec2 hdP = vHdPos.xz; float hdFw = fwidth(hdP.x), hdAx = abs(vHdPos.x);
         float hdA = hdN(hdP * 0.071), hdB = hdN(hdP * 0.23 + 3.1), hdM = hdN(hdP * 0.9 + 7.0), hdF = hdN(hdP * 3.7);
-        float hdFino = smoothstep(0.6, 0.15, hdFw * 9.0) * ((hdN(hdP * 6.5 + 1.0) - 0.5) * 0.22 + smoothstep(0.5, 0.12, hdFw * 17.0) * (hdN(hdP * 17.0 + 2.0) - 0.5) * 0.10);
+        float hdFino = (1.0 - smoothstep(0.15, 0.6, hdFw * 9.0)) * ((hdN(hdP * 6.5 + 1.0) - 0.5) * 0.22 + (1.0 - smoothstep(0.12, 0.5, hdFw * 17.0)) * (hdN(hdP * 17.0 + 2.0) - 0.5) * 0.10);
         // hdDs = distância à fachada mais perto; hdAo corre ao longo dela (juntas da calçada), hdPerp afasta-se dela.
         ${campo ? `vec4 hdFd = texture2D(hdFachadas, (hdP + vec2(24.0, 40.0)) / vec2(48.0, 80.0)); float hdDs = hdFd.r * 4.0;
         vec2 hdFn = hdFd.gb * 2.0 - 1.0; hdFn = length(hdFn) > 0.2 ? normalize(hdFn) : vec2(1.0, 0.0);
@@ -186,10 +186,10 @@ function chaoHD(m, poca, campo) {
         float hdAr = hdA * 0.8 + hdB * 0.2, hdRem = smoothstep(0.60, 0.64, hdAr) * hdCentro, hdCord = (1.0 - smoothstep(0.008, 0.02 + hdFw * 1.5, abs(hdAr - 0.625))) * hdCentro, hdAsf = hdCentro;
         vec3 hdC = vec3(dot(diffuseColor.rgb, ${LUMA})) * vec3(0.955, 1.0, 1.06) * 1.6 * (1.0 + hdFino);
         vec2 hdPl = vec2(hdP.x / 2.5, hdP.y / 3.0), hdFr = fract(hdPl), hdDl = min(hdFr, 1.0 - hdFr) * vec2(2.5, 3.0);
-        float hdJunta = (1.0 - smoothstep(0.006, 0.014 + hdFw * 1.5, min(hdDl.x, hdDl.y))) * smoothstep(0.08, 0.02, hdFw);
+        float hdJunta = (1.0 - smoothstep(0.006, 0.014 + hdFw * 1.5, min(hdDl.x, hdDl.y))) * (1.0 - smoothstep(0.02, 0.08, hdFw));
         hdC *= mix(0.94, 1.05, hdH(floor(hdPl))) * (1.0 - 0.3 * hdJunta * (1.0 - hdCalc));
         // Calçada: placas de 1,2 m ao longo da fachada, +14 % mais clara e fria, junta própria; trinca e remendo ficam fora dela.
-        { float hdCj = fract(hdAo / 1.2), hdCd = min(hdCj, 1.0 - hdCj) * 1.2, hdJc = (1.0 - smoothstep(0.006, 0.014 + hdFw * 1.5, hdCd)) * smoothstep(0.08, 0.02, hdFw);
+        { float hdCj = fract(hdAo / 1.2), hdCd = min(hdCj, 1.0 - hdCj) * 1.2, hdJc = (1.0 - smoothstep(0.006, 0.014 + hdFw * 1.5, hdCd)) * (1.0 - smoothstep(0.02, 0.08, hdFw));
           vec3 hdCalC = hdC * vec3(1.14, 1.15, 1.16) * mix(0.95, 1.05, hdH(vec2(floor(hdAo / 1.2), floor(hdPerp)))) * (1.0 - 0.3 * hdJc);
           hdC = mix(hdC, hdCalC, hdCalc); }
         float hdGuia = step(1.22, hdDs) * (1.0 - smoothstep(1.37, 1.37 + hdFw * 1.5, hdDs)) * (1.0 - hdBeco);
@@ -210,7 +210,7 @@ function chaoHD(m, poca, campo) {
           hdC = mix(hdC, vec3(0.108, 0.108, 0.112) * (0.9 + 0.2 * hdF) * (1.0 + hdFino * 0.5), hdRemR) * (1.0 - 0.35 * hdRemB);
           vec2 hdBp = vec2(abs(hdP.x) - 15.6, abs(hdP.y) - 4.6); float hdBr = length(hdBp);
           float hdBu = 1.0 - smoothstep(0.30, 0.30 + hdFw * 1.5, hdBr), hdBanel = smoothstep(0.245, 0.25 + hdFw, hdBr) * hdBu;
-          float hdBfr = (0.5 + 0.5 * cos(hdBr * 125.0)) * smoothstep(0.06, 0.02, hdFw) * (1.0 - hdBanel) * step(0.06, hdBr);
+          float hdBfr = (0.5 + 0.5 * cos(hdBr * 125.0)) * (1.0 - smoothstep(0.02, 0.06, hdFw)) * (1.0 - hdBanel) * step(0.06, hdBr);
           hdC = mix(hdC, vec3(0.042, 0.042, 0.045) * (0.85 + 0.3 * hdM) * (1.0 - 0.3 * hdBfr) * (1.0 + 0.35 * hdBanel), hdBu);
           hdC *= 1.0 - 0.3 * (1.0 - smoothstep(0.30, 0.36, hdBr)) * (1.0 - hdBu); }
         float hdCan = 1.0 - smoothstep(0.10, 0.14 + hdFw, min(abs(hdAx - 6.55), abs(hdAx - 13.3)));
@@ -228,7 +228,7 @@ function chaoHD(m, poca, campo) {
           hdPoca = max(hdPoca, (1.0 - smoothstep(0.85, 1.0, hdPr)) * (1.0 - hdCalc)); hdUm = max(hdUm, (1.0 - smoothstep(1.0, 1.5, hdPr)) * (1.0 - hdCalc)); }
         hdC = hdUmido(hdC, 0.35 * hdUm) * (1.0 - 0.18 * hdUm);
         hdC = mix(hdC, vec3(0.040, 0.048, 0.044), hdPoca * 0.9);` : 'float hdUm = 0.0, hdPoca = 0.0;'}
-        float hdGr = 1.0 + smoothstep(0.5, 0.12, hdFw * 34.0) * (hdN(hdP * 34.0) - 0.5) * 0.11 + smoothstep(0.5, 0.12, hdFw * 87.0) * (hdN(hdP * 87.0) - 0.5) * 0.065;
+        float hdGr = 1.0 + (1.0 - smoothstep(0.12, 0.5, hdFw * 34.0)) * (hdN(hdP * 34.0) - 0.5) * 0.11 + (1.0 - smoothstep(0.12, 0.5, hdFw * 87.0)) * (hdN(hdP * 87.0) - 0.5) * 0.065;
         diffuseColor.rgb = hdC * hdGr * mix(0.92, 1.08, hdB);
         hdRug = max(mix(mix(hdRug, max(hdRug, 0.72), hdAsf), 0.45, max(hdUm * 0.3, max(hdCan * 0.4, hdSarj * 0.35))), 0.45); hdRug = mix(hdRug, 0.15, hdPoca); hdRel = 1.0 - 0.4 * hdAsf - 0.8 * hdPoca - 0.5 * hdJunta - 0.3 * hdCalc; }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * hdRug;')
@@ -283,7 +283,7 @@ const CANAL = `float hdYa = hdY + 1.61;
   diffuseColor.rgb *= 1.0 - 0.3 * hdTopo * (1.0 - smoothstep(3.0, 3.1, abs(vHdPos.x)));`;
 const FUNDO = `float hdSub = 1.0 - smoothstep(-1.66, -1.55, hdY); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.55, 0.52, 0.40), hdSub) * (1.0 - 0.25 * hdSub); hdRug = mix(hdRug, 0.45, hdSub);
   float hdLodo = smoothstep(0.5, 0.7, hdN(vHdPos.xz * 0.4 + 2.0)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.10, 0.11, 0.07), hdLodo * 0.6 * hdSub);`;
-const PE = `float hdSuj = smoothstep(0.55, 0.04, hdY) * (1.0 - hdCorpoF(hdY)) * (0.5 + 0.5 * hdN(hdQ * 1.3)) * (1.0 - hdPiso);
+const PE = `float hdSuj = (1.0 - smoothstep(0.04, 0.55, hdY)) * (1.0 - hdCorpoF(hdY)) * (0.5 + 0.5 * hdN(hdQ * 1.3)) * (1.0 - hdPiso);
   diffuseColor.rgb = hdUmido(diffuseColor.rgb, 0.7 * hdSuj) * (1.0 - 0.35 * hdSuj);`;
 // Rodapé pintado de 40 cm, borda dura, cinza-escuro frio (embasamento e pilares das casas; só acima do nível da rua: a mureta da
 // rampa do canal fica em y < 0 e não entra). Faz a base da parede ler como acabamento, não como mancha de borda macia.
@@ -294,12 +294,12 @@ const LINHA = `float hdYa = hdY + 1.61, hdSub = 1.0 - smoothstep(-0.12, 0.02, hd
   float hdLimo = (1.0 - smoothstep(0.02, 0.4, hdYa)) * smoothstep(-0.25, -0.05, hdYa) * (0.6 + 0.4 * hdN(hdQ * 3.0));
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.12, 0.14, 0.08) * (0.7 + 0.6 * hdMedio), hdLimo * 0.75);
   diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.5, 0.5, 0.42), hdSub); hdRug = mix(hdRug, 0.45, hdSub);
-  float hdSuj = smoothstep(0.55, 0.04, hdY) * step(-0.3, hdY) * (0.5 + 0.5 * hdN(hdQ * 1.3)) * (1.0 - hdPiso);
+  float hdSuj = (1.0 - smoothstep(0.04, 0.55, hdY)) * step(-0.3, hdY) * (0.5 + 0.5 * hdN(hdQ * 1.3)) * (1.0 - hdPiso);
   diffuseColor.rgb = hdUmido(diffuseColor.rgb, 0.6 * hdSuj) * (1.0 - 0.3 * hdSuj);`;
 // Topo/fundo horizontal do concreto de fôrma: cimento queimado cinza-frio com junta de desempenadeira a 1,2 m (a fôrma lê como deck).
 // `umi` = fator GLSL da mancha de umidade: o tabuleiro só a aceita no plano horizontal. Ver docs/hd-kit/corrego.md#concreto.
 const laje = (umi = '1.0', cru = false) => `{ vec2 hdG = vHdPos.xz / 1.2, hdFr = fract(hdG), hdPx = fwidth(hdG), hdDj = min(hdFr, 1.0 - hdFr) * 1.2; float hdPxM = max(hdPx.x, hdPx.y);
-  float hdJunta = (1.0 - smoothstep(0.004, 0.010 + hdPxM * 1.8, min(hdDj.x, hdDj.y))) * smoothstep(0.25, 0.08, hdPxM);
+  float hdJunta = (1.0 - smoothstep(0.004, 0.010 + hdPxM * 1.8, min(hdDj.x, hdDj.y))) * (1.0 - smoothstep(0.08, 0.25, hdPxM));
   float hdRem = step(0.93, hdH(floor(hdG)));
   vec3 hdQue = vec3(0.218, 0.240, 0.260) * mix(0.92, 1.06, hdH(floor(hdG) + 5.0)) * (0.90 + 0.2 * hdN(vHdPos.xz * 0.7 + 3.0)) * (0.95 + 0.1 * hdMedio) * hdGrao(vHdPos.xz);
   hdQue = mix(hdQue, vec3(0.25, 0.27, 0.29) * (0.9 + 0.2 * hdN(vHdPos.xz * 2.7)), hdRem) * (1.0 - 0.35 * hdJunta);
@@ -311,13 +311,13 @@ const laje = (umi = '1.0', cru = false) => `{ vec2 hdG = vHdPos.xz / 1.2, hdFr =
 // RANHURA: nas rampas (0,7 < n.y < 0,95, z −11 ± 1,3), ranhura antiderrapante de 2–3 cm a cada 30 cm ao longo de |x|.
 // TABULEIRO: só no plano de cima (x −5…5), juntas em x = ±1,7, ferrugem dos montantes e poça seca. Ver docs/hd-kit/corrego.md#travessia.
 const RANHURA = `{ float hdRp = step(0.7, hdGn.y) * (1.0 - step(0.95, hdGn.y)) * step(abs(vHdPos.z + 11.0), 1.3), hdAxr = abs(vHdPos.x), hdFwr = fwidth(hdAxr);
-  float hdRan = (1.0 - smoothstep(0.010, 0.016 + hdFwr * 1.5, abs(fract(hdAxr / 0.30) - 0.5) * 0.30)) * hdRp * smoothstep(0.08, 0.03, hdFwr);
+  float hdRan = (1.0 - smoothstep(0.010, 0.016 + hdFwr * 1.5, abs(fract(hdAxr / 0.30) - 0.5) * 0.30)) * hdRp * (1.0 - smoothstep(0.03, 0.08, hdFwr));
   diffuseColor.rgb *= 1.0 - 0.4 * hdRan; hdRug = mix(hdRug, 0.95, hdRan); }`;
 const TABULEIRO = `{ float hdPl = step(0.95, hdGn.y) * step(abs(vHdPos.z + 11.0), 1.3) * step(abs(vHdPos.x), 5.1);
   float hdDil = (1.0 - smoothstep(0.012, 0.02 + fwidth(vHdPos.x) * 1.5, abs(abs(vHdPos.x) - 1.7))) * hdPl;
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.05, 0.05), 0.85 * hdDil); hdRug = mix(hdRug, 0.95, hdDil);
   float hdPu = fract((vHdPos.x + 0.7) / 1.4) * 1.4, hdDx = min(abs(hdPu - 0.03), 1.4 - abs(hdPu - 0.03)), hdDz = 1.25 - abs(vHdPos.z + 11.0);
-  float hdFerT = (smoothstep(0.24, 0.05, length(vec2(hdDx, max(hdDz, 0.0)))) * 0.7 + smoothstep(0.10, 0.02, hdDx + (hdN(vec2(vHdPos.x * 9.0, vHdPos.z * 3.0)) - 0.5) * 0.08) * (1.0 - smoothstep(0.1, 0.8, hdDz)) * 0.55) * hdPl;
+  float hdFerT = ((1.0 - smoothstep(0.05, 0.24, length(vec2(hdDx, max(hdDz, 0.0))))) * 0.7 + (1.0 - smoothstep(0.02, 0.10, hdDx + (hdN(vec2(vHdPos.x * 9.0, vHdPos.z * 3.0)) - 0.5) * 0.08)) * (1.0 - smoothstep(0.1, 0.8, hdDz)) * 0.55) * hdPl;
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.30, 0.13, 0.05) * (0.8 + 0.4 * hdN(vHdPos.xz * 15.0)), min(1.0, hdFerT) * 0.8);
   float hdPn = hdN(vHdPos.xz * 0.5 + 21.0), hdAnel = smoothstep(0.50, 0.55, hdPn) * (1.0 - smoothstep(0.58, 0.63, hdPn)) * hdPl, hdMiolo = smoothstep(0.58, 0.66, hdPn) * hdPl;
   diffuseColor.rgb *= (1.0 - 0.32 * hdAnel) * (1.0 + 0.06 * hdMiolo); hdRug = mix(hdRug, 0.6, hdMiolo * 0.5); }`;
@@ -329,7 +329,7 @@ const aoMeio = (k) => `#if defined( USE_COLOR_ALPHA ) || defined( USE_COLOR )
 // Pilar de concreto (matPilar das casas/palafita, `juntas`): junta de fôrma a cada 60 cm (albedo + normal inclinada),
 // escorrido de ferrugem só acima de 2,1 m e mofo verde-escuro de 0 a 0,4 m. Ver docs/hd-kit/corrego.md#concreto.
 const JUNTAS = `{ float hdJf = fract(hdY / 0.6), hdJd = min(hdJf, 1.0 - hdJf) * 0.6, hdJw = fwidth(hdY);
-  float hdJl = (1.0 - smoothstep(0.006, 0.014 + hdJw * 1.5, hdJd)) * smoothstep(0.09, 0.02, hdJw) * (1.0 - hdPiso);
+  float hdJl = (1.0 - smoothstep(0.006, 0.014 + hdJw * 1.5, hdJd)) * (1.0 - smoothstep(0.02, 0.09, hdJw)) * (1.0 - hdPiso);
   hdJn = (step(hdJf, 0.5) * 2.0 - 1.0) * hdJl * 0.7; diffuseColor.rgb *= 1.0 - 0.3 * hdJl;
   float hdFerJ = smoothstep(2.1, 2.6, hdY) * smoothstep(0.55, 0.8, hdN(vec2(hdQ.x * 11.0, hdY * 0.5))) * (0.5 + 0.5 * hdN(hdQ * 4.0)) * (1.0 - hdPiso);
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.24, 0.11, 0.05) * (0.7 + 0.6 * hdN(hdQ * 17.0)), 0.5 * hdFerJ);
@@ -400,7 +400,7 @@ function geladeiraHD(m) {
         float hdPux = hdFrente * hdGel * (1.0 - smoothstep(0.02, 0.026 + hdFu * 1.5, abs(hdU - 0.55))) * (step(0.35, hdY) * step(hdY, 1.05) + step(1.30, hdY) * step(hdY, 1.66));
         float hdPlaca = hdFrente * hdGel * step(abs(hdU + 0.3), 0.09) * step(abs(hdY - 1.60), 0.02);
         float hdCond = hdTras * hdGel * step(abs(hdU), 0.58) * step(0.45, hdY) * step(hdY, 1.65);
-        float hdTubo = hdCond * smoothstep(0.5, 0.15, hdFu / 0.03) * (1.0 - smoothstep(0.006, 0.010, abs(fract(hdU / 0.03) - 0.5) * 0.03));
+        float hdTubo = hdCond * (1.0 - smoothstep(0.15, 0.5, hdFu / 0.03)) * (1.0 - smoothstep(0.006, 0.010, abs(fract(hdU / 0.03) - 0.5) * 0.03));
         float hdNicho = hdTras * hdGel * step(abs(hdU), 0.55) * step(0.06, hdY) * step(hdY, 0.40);
         float hdComp = hdNicho * (1.0 - smoothstep(0.14, 0.17, length(vec2(hdU + 0.2, hdY - 0.22) * vec2(1.0, 1.4))));
         float hdFriso = hdLat * hdGel * (1.0 - smoothstep(0.010, 0.014 + hdFw * 1.5, abs(hdY - 1.22)));
@@ -470,7 +470,7 @@ function pilarHD(m) {
         float hdTom = 1.0 + (hdN(vec2(hdQ.x * 1.7, hdY * 1.1)) - 0.5) * 0.10 + (hdN(hdQ * 9.0 + 2.0) - 0.5) * 0.05;
         // Junta de fôrma a cada 60 cm: sulco escuro de 1,5 cm e normal inclinada (aresta clara em cima, sombra embaixo).
         float hdJ = fract(hdY / 0.6), hdDj = min(hdJ, 1.0 - hdJ) * 0.6;
-        float hdEm = (1.0 - smoothstep(0.006, 0.014 + hdFw * 1.5, hdDj)) * smoothstep(0.09, 0.02, hdFw);
+        float hdEm = (1.0 - smoothstep(0.006, 0.014 + hdFw * 1.5, hdDj)) * (1.0 - smoothstep(0.02, 0.09, hdFw));
         hdJn = (step(hdJ, 0.5) * 2.0 - 1.0) * hdEm * 0.7;
         float hdMofo = (1.0 - smoothstep(0.10, 0.42, hdY + (hdN(vec2(hdQ.x * 3.0, 1.0)) - 0.5) * 0.12)) * (0.6 + 0.4 * hdN(hdQ * 6.0)) * step(-0.2, hdY);
         float hdFer = smoothstep(2.1, 2.6, hdY) * smoothstep(0.5, 0.75, hdN(vec2(hdQ.x * 11.0, hdY * 0.5))) * (0.5 + 0.5 * hdN(hdQ * 5.0));
@@ -506,7 +506,7 @@ function guardaHD(m, rampa) {
         if (hdAx <= 4.95) {
           float hdCinta = step(0.78, hdAlt), hdBu = hdGn.x > hdGn.z ? vHdPos.z : vHdPos.x;
           vec2 hdB = vec2(hdBu / 0.40 + 0.5 * floor(hdAlt / 0.20), hdAlt / 0.20), hdBf = abs(fract(hdB) - 0.5);
-          float hdJa = smoothstep(0.5, 0.15, fwidth(hdB.y));
+          float hdJa = (1.0 - smoothstep(0.15, 0.5, fwidth(hdB.y)));
           float hdJ = (1.0 - smoothstep(0.006, 0.012, min((0.5 - hdBf.x) * 0.40, (0.5 - hdBf.y) * 0.20))) * hdJa;
           vec3 hdBl = vec3(0.40, 0.15, 0.07) * (0.85 + 0.3 * hdH(floor(hdB))) * (0.9 + 0.2 * hdN(hdQ * 9.0));
           vec3 hdCor = mix(hdBl, vec3(0.42, 0.41, 0.38) * (0.9 + 0.2 * hdN(hdQ * 5.0)), hdJ * 0.9);
@@ -522,7 +522,7 @@ function guardaHD(m, rampa) {
           vec3 hdChumbo = vec3(0.075, 0.08, 0.09) * (0.85 + 0.3 * hdN(hdQ * vec2(5.0, 9.0)));
           vec3 hdAzul = vec3(0.07, 0.15, 0.26) * (0.85 + 0.3 * hdN(hdQ * 13.0));
           diffuseColor.rgb = mix(hdChumbo, hdAzul, 0.8 * hdTinta);
-          float hdFerr = min(1.0, smoothstep(0.22, 0.02, hdAlt) * 0.85 + smoothstep(0.62, 0.8, hdN(hdQ * vec2(3.0, 11.0) + 5.0)) * 0.5);
+          float hdFerr = min(1.0, (1.0 - smoothstep(0.02, 0.22, hdAlt)) * 0.85 + smoothstep(0.62, 0.8, hdN(hdQ * vec2(3.0, 11.0) + 5.0)) * 0.5);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.20, 0.09, 0.04), hdFerr);
           hdMetal = (1.0 - 0.8 * hdTinta) * (1.0 - 0.7 * hdFerr); hdRug = mix(0.55, 0.8, hdTinta) + 0.25 * hdFerr;
         } }`)
@@ -553,7 +553,7 @@ function chapaHD(m, r, U) {
         // Telhado: fibrocimento cinza-claro (luma × 1.7, AO de vértice a 20 %, relevo a 60 %, rebatimento falso de 12 % no emissivo),
         // senão as águas viradas contra o sol leem como placas pretas de longe.
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, ${LUMA})) * vec3(0.96, 1.0, 1.05) * 1.7, 0.88 * hdTelha * (1.0 - hdFerr));
-        float hdOnda = cos(vMapUv.x * 81.68) * smoothstep(0.5, 0.12, hdPx.x * 13.0);
+        float hdOnda = cos(vMapUv.x * 81.68) * (1.0 - smoothstep(0.12, 0.5, hdPx.x * 13.0));
         diffuseColor.rgb *= 1.0 + 0.12 * hdOnda * hdTelha;
         hdMetal = (1.0 - 0.8 * hdFerr) * (1.0 - hdTelha); hdRug = 1.0 + 0.3 * hdFerr + 0.35 * hdTelha; hdRel = mix(1.0, 0.6, hdTelha);
         float hdCer = 0.0;
@@ -562,7 +562,7 @@ function chapaHD(m, r, U) {
           hdCer = max(hdCer, step(abs(hdLc.x), hB.x) * step(abs(hdLc.y), hB.y) * step(0.01, hB.x)); }
         hdCer *= hdTelha;
         if (hdCer > 0.0) {
-          vec2 hdT = vec2(vMapUv.x / 0.20, vMapUv.y / 0.38); float hdTa = smoothstep(0.6, 0.15, fwidth(hdT.y));
+          vec2 hdT = vec2(vMapUv.x / 0.20, vMapUv.y / 0.38); float hdTa = (1.0 - smoothstep(0.15, 0.6, fwidth(hdT.y)));
           float hdRow = fract(hdT.y), hdCol = fract(hdT.x + 0.5 * step(0.5, fract(floor(hdT.y) * 0.5)));
           float hdOndaC = 0.5 + 0.5 * cos(hdCol * 6.2832), hdSombra = 1.0 - smoothstep(0.0, 0.18, hdRow);
           vec3 hdTer = vec3(0.34, 0.16, 0.09) * (0.8 + 0.4 * hdH(floor(hdT)));
@@ -621,7 +621,7 @@ const SUB_TIJOLO = { tex: null, metros: 1.0, cor: [.9, .66, .5], tijolo: true, p
 const TINTA_PASTEL = [[0.738, 1.128, 1.026], [1.10, 1.02, 0.62], [0.824, 0.978, 1.596]];   // verde-água, amarelo, azul (luma 1)
 const TINTA_FIXA = { 0xd9c78e: [1, 0], 0xe6d4b4: [1, 0] };   // [variante, tom]; e6d4b4 divide a parede do bar com d9c78e: mesmo tom
 const varianteReboco = (v) => [
-  `float hdChp = smoothstep(0.5, 0.1, fwidth(hdQb.x) * 40.0) * (hdN(hdQb * 40.0) - 0.5) * 0.5 + smoothstep(0.5, 0.1, fwidth(hdQb.x) * 90.0) * (hdN(hdQb * 90.0) - 0.5) * 0.25;
+  `float hdChp = (1.0 - smoothstep(0.1, 0.5, fwidth(hdQb.x) * 40.0)) * (hdN(hdQb * 40.0) - 0.5) * 0.5 + (1.0 - smoothstep(0.1, 0.5, fwidth(hdQb.x) * 90.0)) * (hdN(hdQb * 90.0) - 0.5) * 0.25;
    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, ${LUMA})) * vec3(0.98, 0.98, 0.95), 0.45) * 1.04 * (1.0 + hdChp);`,
   `// Descascado de borda DURA (largura = fwidth do ruído) acima de 2,1 m: massa cinza por baixo, lábio escuro da tinta na borda.
    float hdDn = hdN(hdQb * 0.9 + 5.0) * 0.7 + hdN(hdQb * 3.1) * 0.3, hdDw = max(0.004, fwidth(hdDn) * 0.8), hdDalto = hdAltoB;
@@ -682,7 +682,7 @@ function blocoHD(m) {
         float hdGr = 0.72 + 0.56 * dot(diffuseColor.rgb, ${LUMA});
         float hdFi = floor(hdY / 0.2), hdDesl = 0.2 * mod(hdFi, 2.0);
         vec2 hdB = vec2((hdU + hdDesl) / 0.4, hdY / 0.2), hdFr = fract(hdB), hdPx = fwidth(hdB), hdDj = min(hdFr, 1.0 - hdFr) * vec2(0.4, 0.2);
-        float hdLonge = smoothstep(0.14, 0.04, hdPx.y * 0.2);
+        float hdLonge = (1.0 - smoothstep(0.04, 0.14, hdPx.y * 0.2));
         // Junta cinza-médio de 2,6 cm (menos clara), tom ±12 % por bloco e 1 em 10 escurecido com canto quebrado (nicho escuro).
         float hdJunta = (1.0 - smoothstep(0.0, 0.026 + max(hdPx.x * 0.4, hdPx.y * 0.2) * 1.5, min(hdDj.x, hdDj.y))) * hdLonge;
         float hdVar = mix(1.0, 0.45, hdCorpoF(hdY)), hdTom = mix(1.0, mix(0.88, 1.12, hdH(floor(hdB))), hdVar) * mix(0.95, 1.05, hdH(vec2(hdFi, 7.0)));
@@ -698,7 +698,7 @@ function blocoHD(m) {
         hdC = mix(hdC, hdConc, hdCinta) * (1.0 - 0.4 * hdSombraV);
         float hdEsc = smoothstep(0.66, 0.86, hdN(vec2(hdU * 1.1, hdY * 0.18))) * (1.0 - hdPiso) * smoothstep(1.9, 3.0, hdY);
         hdC = hdUmido(hdC, 0.45 * hdEsc) * (1.0 - 0.25 * hdEsc);
-        float hdSuj = smoothstep(0.55, 0.04, hdY) * (1.0 - hdPiso); hdC = hdUmido(hdC, 0.5 * hdSuj) * (1.0 - 0.3 * hdSuj);
+        float hdSuj = (1.0 - smoothstep(0.04, 0.55, hdY)) * (1.0 - hdPiso); hdC = hdUmido(hdC, 0.5 * hdSuj) * (1.0 - 0.3 * hdSuj);
         diffuseColor.rgb = hdC; hdRug = mix(0.95, 0.8, hdCinta); }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * hdRug;'); };
   m.customProgramCacheKey = () => 'corrego-hd-bloco4';
@@ -890,7 +890,7 @@ const FORMA_R26 = `{ vec2 hdPp = vHdPos.xz; float hdPd = 9.0;
     float hdRxF; float hdTabF = hdFormaR26(hdUf, hdY, 0.125, hdRxF); diffuseColor.rgb *= mix(1.0, hdTabF, hdLat); hdRelB.x = 0.8 * hdRxF * hdLat;
     float hdJyF = hdY - 1.3 - 0.3 * (hdN(hdPp * 0.37) - 0.5) + 0.025 * (hdN(vec2(hdUf * 9.0, 3.0)) - 0.5) + 0.012 * (hdN(vec2(hdUf * 37.0, 5.0)) - 0.5);
     float hdJkF = floor(hdJyF / 1.4 + 0.5), hdJdF = hdJyF - hdJkF * 1.4, hdTemF = step(-0.5, hdJkF) * hdLat;
-    float hdJlF = (1.0 - smoothstep(0.004, 0.009 + hdFwF * 1.5, abs(hdJdF))) * smoothstep(0.06, 0.015, hdFwF) * hdTemF;
+    float hdJlF = (1.0 - smoothstep(0.004, 0.009 + hdFwF * 1.5, abs(hdJdF))) * (1.0 - smoothstep(0.015, 0.06, hdFwF)) * hdTemF;
     hdRelB.y = sign(hdJdF) * hdJlF * 0.7; diffuseColor.rgb *= 1.0 - 0.35 * hdJlF;
     float hdNataF = smoothstep(0.5, 0.75, hdN(vec2(hdUf * 23.0, hdJkF * 5.0))) * smoothstep(-0.30 * (0.3 + 0.7 * hdN(vec2(hdUf * 11.0, hdJkF + 3.0))), -0.01, hdJdF) * step(hdJdF, 0.0) * hdTemF * hdForaF;
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.3 + vec3(0.03, 0.028, 0.024), 0.6 * hdNataF);
@@ -963,7 +963,7 @@ function tijoloR26(m, texR26) {
         hdC = mix(hdC, hdConc, hdCinta) * (1.0 - 0.4 * hdSombraV);
         float hdEsc = smoothstep(0.66, 0.86, hdN(vec2(hdU * 1.1, hdY * 0.18))) * (1.0 - hdPiso) * smoothstep(1.9, 3.0, hdY) * (1.0 - hdCorpo);
         hdC = hdUmido(hdC, 0.45 * hdEsc) * (1.0 - 0.25 * hdEsc);
-        float hdSuj = smoothstep(0.55, 0.04, hdY) * (1.0 - hdPiso); hdC = hdUmido(hdC, 0.5 * hdSuj) * (1.0 - 0.3 * hdSuj);
+        float hdSuj = (1.0 - smoothstep(0.04, 0.55, hdY)) * (1.0 - hdPiso); hdC = hdUmido(hdC, 0.5 * hdSuj) * (1.0 - 0.3 * hdSuj);
         diffuseColor.rgb = hdC; hdRug = mix(0.95, 0.8, hdCinta); hdRel = 1.0 - 0.75 * hdCinta; }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * hdRug;')
       .replace('#include <normal_fragment_maps>', normalR26(0.153, 0.145)); };
@@ -992,9 +992,9 @@ function guardaR26(m, rampa, obra, texR26) {
             float hdTijP = mix(step(1.5, hdPano) * step(hdPano, 2.5), step(0.5, hdPano) * step(hdPano, 1.5), hdSuja);
             float hdChap = mix(step(hdPano, 0.5), step(1.5, hdPano) * step(hdPano, 2.5), hdSuja), hdReb = hdFora * (1.0 - hdTijP);
             vec2 hdBq = vec2(hdX / 0.40 + 0.5 * floor(hdAlt / 0.20), hdAlt / 0.20), hdBf = abs(fract(hdBq) - 0.5);
-            float hdTele = (1.0 - smoothstep(0.004, 0.014, min((0.5 - hdBf.x) * 0.40, (0.5 - hdBf.y) * 0.20))) * smoothstep(0.03, 0.01, hdFwX);
+            float hdTele = (1.0 - smoothstep(0.004, 0.014, min((0.5 - hdBf.x) * 0.40, (0.5 - hdBf.y) * 0.20))) * (1.0 - smoothstep(0.01, 0.03, hdFwX));
             vec3 hdBase = mix(vec3(0.30, 0.29, 0.26), vec3(0.205, 0.195, 0.168), hdSuja) * mix(0.94, 1.06, hdH(vec2(hdPano, hdSuja + 3.0)));
-            float hdChG = (hdN(hdQ * 55.0) - 0.5) * 0.5 * smoothstep(0.02, 0.006, hdFwX) + (hdN(hdQ * 23.0) - 0.5) * 0.3;
+            float hdChG = (hdN(hdQ * 55.0) - 0.5) * 0.5 * (1.0 - smoothstep(0.006, 0.02, hdFwX)) + (hdN(hdQ * 23.0) - 0.5) * 0.3;
             vec3 hdRc = mix(hdBase * (0.92 + 0.16 * hdN(hdQ * vec2(3.0, 7.0))) * (1.0 - 0.10 * hdTele), hdBase * 0.74 * (1.0 + hdChG), hdChap);
             float hdJv = 1.0 - smoothstep(0.005, 0.012 + hdFwX * 1.5, min(min(abs(hdX - hdJ1), abs(hdX - hdJ2)), abs(hdX - hdJ3)));
             float hdEsL = 0.2 + 0.4 * hdN(vec2(hdX * 1.7, 9.0)), hdEs = smoothstep(0.60, 0.78, hdN(vec2(hdX * 3.1, 7.0)) * 0.7 + hdN(vec2(hdX * 17.0, 2.0)) * 0.3) * smoothstep(0.9 - hdEsL, 0.9, hdAlt);
@@ -1011,7 +1011,7 @@ function guardaR26(m, rampa, obra, texR26) {
           vec3 hdChumbo = vec3(0.075, 0.08, 0.09) * (0.85 + 0.3 * hdN(hdQ * vec2(5.0, 9.0)));
           vec3 hdAzul = vec3(0.07, 0.15, 0.26) * (0.85 + 0.3 * hdN(hdQ * 13.0));
           diffuseColor.rgb = mix(hdChumbo, hdAzul, 0.8 * hdTinta);
-          float hdFerr = min(1.0, smoothstep(0.22, 0.02, hdAlt) * 0.85 + smoothstep(0.62, 0.8, hdN(hdQ * vec2(3.0, 11.0) + 5.0)) * 0.5);
+          float hdFerr = min(1.0, (1.0 - smoothstep(0.02, 0.22, hdAlt)) * 0.85 + smoothstep(0.62, 0.8, hdN(hdQ * vec2(3.0, 11.0) + 5.0)) * 0.5);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.20, 0.09, 0.04), hdFerr);
           hdMetal = (1.0 - 0.8 * hdTinta) * (1.0 - 0.7 * hdFerr); hdRug = mix(0.55, 0.8, hdTinta) + 0.25 * hdFerr;
         } }`)
@@ -1035,12 +1035,12 @@ function pilarR26(m) {
         float hdTom = 1.0 + (hdN(vec2(hdQ.x * 1.7, hdY * 1.1)) - 0.5) * 0.10 + (hdN(hdQ * 9.0 + 2.0) - 0.5) * 0.05;
         float hdJy = hdH0 - 1.3 - 0.3 * (hdH(vec2(hdIdP, 3.0)) - 0.5) + 0.03 * (hdN(vec2(hdQ.x * 9.0, 3.0)) - 0.5) + 0.012 * (hdN(vec2(hdQ.x * 37.0, 5.0)) - 0.5);
         float hdJk = floor(hdJy / 1.4 + 0.5), hdJd = hdJy - hdJk * 1.4, hdTem = step(-0.5, hdJk) * step(hdY, hdTopoP - 0.25) * hdLat;
-        float hdJl = (1.0 - smoothstep(0.004, 0.009 + hdFw * 1.5, abs(hdJd))) * smoothstep(0.06, 0.015, hdFw) * hdTem;
+        float hdJl = (1.0 - smoothstep(0.004, 0.009 + hdFw * 1.5, abs(hdJd))) * (1.0 - smoothstep(0.015, 0.06, hdFw)) * hdTem;
         hdRelB.y = sign(hdJd) * hdJl * 0.7;
         float hdNata = smoothstep(0.5, 0.75, hdN(vec2(hdQ.x * 23.0, hdJk * 5.0))) * smoothstep(-0.30 * (0.3 + 0.7 * hdN(vec2(hdQ.x * 11.0, hdJk + 3.0))), -0.01, hdJd) * step(hdJd, 0.0) * hdTem * hdForaP;
         float hdBich = smoothstep(0.60, 0.70, hdN(hdQ * vec2(7.0, 9.0) + 5.0)) * (1.0 - smoothstep(0.0, 0.14, abs(hdJd + 0.06))) * hdTem * hdForaP;
         float hdLasca = (1.0 - smoothstep(0.006, 0.032, hdBorda + 0.03 * (hdN(vec2(hdY * 9.0, hdIdP)) - 0.5))) * smoothstep(0.45, 0.6, hdN(vec2(hdY * 5.0, hdIdP + sign(hdDu) * 3.0)))
-          * (1.0 - smoothstep(0.6, 0.85, hdH0)) * hdLat * smoothstep(0.03, 0.01, fwidth(hdU));
+          * (1.0 - smoothstep(0.6, 0.85, hdH0)) * hdLat * (1.0 - smoothstep(0.01, 0.03, fwidth(hdU)));
         float hdLama = (1.0 - smoothstep(0.12, 0.40, hdH0 + (hdN(vec2(hdQ.x * 13.0, 2.0)) - 0.5) * 0.16)) * (0.55 + 0.45 * hdN(hdQ * 21.0)) * (1.0 - hdLeito) * hdLat;
         float hdEl = 0.5 + hdN(vec2(hdQ.x * 9.0, 1.0)), hdEscT = smoothstep(0.55, 0.78, hdN(vec2(hdQ.x * 31.0, hdY * 0.3))) * (1.0 - smoothstep(0.0, hdEl, hdTopoP - hdY)) * step(1.95, hdH0) * hdLat;
         float hdYa = hdY + 1.61, hdSubP = 1.0 - smoothstep(-0.06, 0.02, hdYa);
@@ -1105,14 +1105,14 @@ function chaoR26(m, poca, campo, texR26) {
           float hdSa = hdH(hdSi + 2.5) * 6.283, hdSk = hdH(hdSi + 5.5), hdSr = 0.07 + 0.19 * hdSk * hdSk;
           vec2 hdSq = vec2(hdSf.x * cos(hdSa) - hdSf.y * sin(hdSa), (hdSf.x * sin(hdSa) + hdSf.y * cos(hdSa)) * (1.2 + 0.7 * hdH(hdSi + 9.5)));
           float hdSd = mix(length(hdSq), max(abs(hdSq.x), abs(hdSq.y)) * 1.15, 0.6);
-          float hdSeixo = step(0.70 + 0.2 * hdTri, hdH(hdSi + 13.5)) * (1.0 - smoothstep(hdSr - 0.04, hdSr + hdFw * 14.3, hdSd)) * smoothstep(0.02, 0.006, hdFw) * (1.0 - hdCim);
+          float hdSeixo = step(0.70 + 0.2 * hdTri, hdH(hdSi + 13.5)) * (1.0 - smoothstep(hdSr - 0.04, hdSr + hdFw * 14.3, hdSd)) * (1.0 - smoothstep(0.006, 0.02, hdFw)) * (1.0 - hdCim);
           hdC = mix(hdC, mix(vec3(0.19, 0.18, 0.16), vec3(0.090, 0.084, 0.075), hdH(hdSi + 7.5)) * (1.0 + 1.2 * (hdSf.x - hdSf.y)), 0.7 * hdSeixo); }
         { vec2 hdCg = hdP / 0.33, hdCi = floor(hdCg), hdCf = fract(hdCg) - 0.5 - (vec2(hdH(hdCi), hdH(hdCi + 7.0)) - 0.5) * 0.5;
           float hdCa = hdH(hdCi + 3.0) * 6.283, hdCs = 0.07 + 0.09 * hdH(hdCi + 5.0);
           vec2 hdCr = vec2(hdCf.x * cos(hdCa) - hdCf.y * sin(hdCa), hdCf.x * sin(hdCa) + hdCf.y * cos(hdCa));
-          float hdCaco = step(0.80, hdH(hdCi + 13.0)) * (1.0 - smoothstep(0.0, 0.02 + hdFw * 4.5, max(abs(hdCr.x) - hdCs, abs(hdCr.y) - hdCs * 0.6))) * smoothstep(0.10, 0.03, hdFw) * (0.25 + 0.75 * hdEnt) * (1.0 - hdTri) * (1.0 - hdCim);
+          float hdCaco = step(0.80, hdH(hdCi + 13.0)) * (1.0 - smoothstep(0.0, 0.02 + hdFw * 4.5, max(abs(hdCr.x) - hdCs, abs(hdCr.y) - hdCs * 0.6))) * (1.0 - smoothstep(0.03, 0.10, hdFw)) * (0.25 + 0.75 * hdEnt) * (1.0 - hdTri) * (1.0 - hdCim);
           hdC = mix(hdC, (hdH(hdCi + 17.0) < 0.55 ? vec3(0.30, 0.125, 0.065) : vec3(0.24, 0.235, 0.215)) * (0.8 + 0.4 * hdF), hdCaco); }
-        { float hdCj = fract(hdAo / 1.8), hdCd = min(hdCj, 1.0 - hdCj) * 1.8, hdVisJ = smoothstep(0.08, 0.02, hdFw);
+        { float hdCj = fract(hdAo / 1.8), hdCd = min(hdCj, 1.0 - hdCj) * 1.8, hdVisJ = (1.0 - smoothstep(0.02, 0.08, hdFw));
           float hdJc = (1.0 - smoothstep(0.005, 0.012 + hdFw * 1.5, hdCd)) * hdVisJ;
           float hdTc = floor(hdAo / 3.6), hdTx = hdAo - (hdTc + 0.5 + (hdH(vec2(hdTc, 3.0)) - 0.5) * 0.6) * 3.6;
           float hdTw = (hdN(vec2(hdTc * 7.31, hdPerp * 2.3)) - 0.5) * 0.5 + (hdN(vec2(hdTc * 3.7 + 9.0, hdPerp * 9.0)) - 0.5) * 0.08;
@@ -1140,14 +1140,14 @@ function chaoR26(m, poca, campo, texR26) {
         { vec2 hdBp = vec2(abs(hdP.x) - 15.6, abs(hdP.y) - 4.6), hdBc = vec2(hdBp.x * 0.985 - hdBp.y * 0.174, hdBp.x * 0.174 + hdBp.y * 0.985); float hdBr = length(hdBp);
           float hdCol = mix(max(abs(hdBc.x), abs(hdBc.y)), length(hdBc) * 0.82, 0.45) - 0.50 + (hdN(hdP * 4.3 + 6.0) - 0.5) * 0.22 + (hdN(hdP * 13.0) - 0.5) * 0.06 + smoothstep(0.55, 0.8, hdN(hdP * 2.9 + 1.0)) * 0.22 * step(0.0, hdBc.x + hdBc.y);
           float hdColar = (1.0 - smoothstep(0.0, 0.012 + hdFw * 1.5, hdCol)) * step(0.30, hdBr), hdTampa = 1.0 - smoothstep(0.295, 0.30 + hdFw * 1.5, hdBr), hdAnel = smoothstep(0.255, 0.26 + hdFw, hdBr) * hdTampa;
-          vec2 hdXa = fract(hdBp / 0.055) - 0.5; float hdXad = (1.0 - smoothstep(0.25, 0.32, max(abs(hdXa.x), abs(hdXa.y)))) * smoothstep(0.03, 0.01, hdFw) * (1.0 - hdAnel);
+          vec2 hdXa = fract(hdBp / 0.055) - 0.5; float hdXad = (1.0 - smoothstep(0.25, 0.32, max(abs(hdXa.x), abs(hdXa.y)))) * (1.0 - smoothstep(0.01, 0.03, hdFw)) * (1.0 - hdAnel);
           float hdTrC = (1.0 - smoothstep(0.004, 0.008 + hdFw * 1.2, abs(hdBc.x - 0.12 - (hdN(vec2(hdBc.y * 4.0, 7.0)) - 0.5) * 0.2))) * hdColar;
           hdC *= 1.0 - 0.3 * (1.0 - smoothstep(0.0, 0.06, hdCol)) * step(0.0, hdCol);
           hdC = mix(hdC, vec3(0.225, 0.215, 0.195) * hdCl * (1.0 - 0.5 * hdTrC), hdColar);
           hdC = mix(hdC, vec3(0.050, 0.046, 0.042) * (0.85 + 0.3 * hdM) * (1.0 + 0.5 * hdXad) * (1.0 + 0.4 * hdAnel), hdTampa);
           hdC = mix(hdC, vec3(0.105, 0.060, 0.035), 0.35 * hdTampa * smoothstep(0.5, 0.75, hdN(hdP * 11.0)));
           hdRug = mix(mix(hdRug, 0.75, hdColar), 0.6, hdTampa); hdRel = mix(hdRel, 0.25, max(hdColar, hdTampa)); }
-        float hdGr = 1.0 + smoothstep(0.5, 0.12, hdFw * 34.0) * (hdN(hdP * 34.0) - 0.5) * 0.10 + smoothstep(0.5, 0.12, hdFw * 87.0) * (hdN(hdP * 87.0) - 0.5) * 0.06;
+        float hdGr = 1.0 + (1.0 - smoothstep(0.12, 0.5, hdFw * 34.0)) * (hdN(hdP * 34.0) - 0.5) * 0.10 + (1.0 - smoothstep(0.12, 0.5, hdFw * 87.0)) * (hdN(hdP * 87.0) - 0.5) * 0.06;
         diffuseColor.rgb = hdC * hdGr; }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * hdRug;')
       .replace('#include <normal_fragment_maps>', NORMAL_REL); };
@@ -1180,7 +1180,7 @@ function chapaR26(m, r, U, texR26) {
         diffuseColor.rgb *= hdTom * (1.0 - hdTelha * (0.45 * hdEmV + 0.25 * hdEmU));
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.22, 0.12, 0.07) * (0.7 + 0.6 * hdF2), ${r.ferrugem.toFixed(2)} * hdFerr);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, ${LUMA})) * vec3(0.96, 1.0, 1.05) * 1.7, 0.88 * hdTelha * (1.0 - hdFerr));
-        float hdOnda = cos(vMapUv.x * 81.68) * smoothstep(0.5, 0.12, hdPx.x * 13.0);
+        float hdOnda = cos(vMapUv.x * 81.68) * (1.0 - smoothstep(0.12, 0.5, hdPx.x * 13.0));
         diffuseColor.rgb *= 1.0 + 0.12 * hdOnda * hdTelha;
         hdMetal = (1.0 - 0.8 * hdFerr) * (1.0 - hdTelha); hdRug = 1.0 + 0.3 * hdFerr + 0.35 * hdTelha; hdRel = mix(1.0, 0.6, hdTelha);
         float hdCer = 0.0;
@@ -1189,7 +1189,7 @@ function chapaR26(m, r, U, texR26) {
           hdCer = max(hdCer, step(abs(hdLc.x), hB.x) * step(abs(hdLc.y), hB.y) * step(0.01, hB.x)); }
         hdCer *= hdTelha;
         if (hdCer > 0.0) {
-          vec2 hdT = vec2(vMapUv.x / 0.20, vMapUv.y / 0.38); float hdTa = smoothstep(0.6, 0.15, fwidth(hdT.y));
+          vec2 hdT = vec2(vMapUv.x / 0.20, vMapUv.y / 0.38); float hdTa = (1.0 - smoothstep(0.15, 0.6, fwidth(hdT.y)));
           float hdRow = fract(hdT.y), hdCol = fract(hdT.x + 0.5 * step(0.5, fract(floor(hdT.y) * 0.5)));
           float hdOndaC = 0.5 + 0.5 * cos(hdCol * 6.2832), hdSombra = 1.0 - smoothstep(0.0, 0.18, hdRow);
           vec3 hdTer = vec3(0.34, 0.16, 0.09) * (0.8 + 0.4 * hdH(floor(hdT)));
@@ -1208,8 +1208,8 @@ function chapaR26(m, r, U, texR26) {
           float hdBd = min(min(hdFu, 1.062 - hdFu), min(hdFv, 2.24 - hdFv));
           float hdFerZ = (1.0 - smoothstep(0.02, 0.16, hdBd + (hdN(vec2(hdUu, hdVv) * 9.0) - 0.5) * 0.12)) * (0.5 + 0.5 * hdN(vec2(hdUu, hdVv) * 23.0));
           vec2 hdPr = (vec2(fract(hdUu / 0.228), fract(hdVv / 1.12)) - 0.5) * vec2(0.228, 1.12);
-          float hdPrego = (1.0 - smoothstep(0.008, 0.014 + hdPxS.y, length(hdPr))) * smoothstep(0.03, 0.01, hdPxS.y), hdPregoF = (1.0 - smoothstep(0.01, 0.07, length(hdPr * vec2(1.0, 0.35)))) * step(0.0, hdPr.y);
-          float hdWz = cos(hdUu * 82.67) * smoothstep(0.45, 0.15, hdPxS.x * 13.16);
+          float hdPrego = (1.0 - smoothstep(0.008, 0.014 + hdPxS.y, length(hdPr))) * (1.0 - smoothstep(0.01, 0.03, hdPxS.y)), hdPregoF = (1.0 - smoothstep(0.01, 0.07, length(hdPr * vec2(1.0, 0.35)))) * step(0.0, hdPr.y);
+          float hdWz = cos(hdUu * 82.67) * (1.0 - smoothstep(0.15, 0.45, hdPxS.x * 13.16));
           vec3 hdZin = mix(vec3(0.30, 0.315, 0.325) * mix(0.9, 1.1, hdH(hdCh + 5.0)) * (1.0 + 0.10 * hdWz), vec3(0.22, 0.085, 0.035), min(1.0, 0.8 * hdFerZ + 0.6 * hdPregoF));
           hdZin = mix(hdZin, vec3(0.05), 0.8 * hdPrego) * (1.0 - 0.5 * (1.0 - smoothstep(0.0, 0.03 + hdPxS.y * 1.5, hdFv))) * (1.0 - 0.3 * (1.0 - smoothstep(0.0, 0.012 + hdPxS.x * 1.5, hdFu)));
           diffuseColor.rgb = mix(hdFib, hdZin, hdZn) * mix(0.8, 1.0, hdCima) * hdGrao(vHdPos.xz);
