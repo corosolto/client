@@ -14,7 +14,8 @@ o defeito visto na captura da pose citada.
 
 ## interruptores
 
-O kit inteiro só liga com `?hd=1` (demo de gráficos, desligado por padrão). Todo interruptor
+O kit segue o degrau da qualidade adaptativa, com `?hd=0` para desligar e `?hd=1` para forçar o completo (ver
+[degrau.md](degrau.md)). Todo interruptor
 abaixo é lido em `aplicaCorregoHD` (`liga(opção, query)`: desliga com `opts.<opção> === false` ou
 `?<query>=0`) e tudo volta ao estado do mapa em `desliga()`.
 

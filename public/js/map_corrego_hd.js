@@ -1,7 +1,7 @@
-// Kit visual HD do Córrego, atrás de ?hd=1 (desligado por padrão): casa material por `arquivo da textura|cor` (REGRAS); tudo volta em desliga().
+// Kit visual HD do Córrego: nivel(n) segue o degrau da qualidade; casa material por `arquivo da textura|cor` (REGRAS); tudo volta em desliga().
 // Interruptores ?hd*=0, opts.* e chaves de material: docs/hd-kit/corrego.md#interruptores e #materiais.
 import * as THREE from 'three';
-import { pbrTex, texHD, materiaisDe, projetaMundo, RUIDO_GLSL, GRAO_GLSL } from './map_sertao_hd.js';
+import { pbrTex, texHD, texHD512, materiaisDe, projetaMundo, RUIDO_GLSL, GRAO_GLSL, nivelTexHD, soltaTexHD, sombraCenHD, texAssentadas, doisQuadros, agenda } from './map_sertao_hd.js';
 import { atlasJanelas, atlasPortas } from './hd_detalhes_lajes.js';
 import { cenografiaCorrego, SACOS_AUTORAIS, folgaPass } from './hd_cenografia_corrego.js';
 
@@ -581,7 +581,7 @@ function chapaHD(m, r, U) {
 // Madeira: tábua cinza desbotada (ponte, tapume) ou compensado claro em chapas de 1,10 × 2,20 m, projetado no mundo e deslocado por chapa.
 // Escorrido e sujeira só fora da faixa do corpo; AO de vértice a 35 %. Ver docs/hd-kit/corrego.md#madeira.
 function madeiraHD(m, r, texR26) {
-  const tabua = r.colcha ? pbrTex(texHD('hd_corrego/tabua_cor_rug'), true) : null; if (tabua) texR26.push(tabua);
+  const tabua = r.colcha ? pbrTex(texHD('hd_corrego/tabua_cor_rug'), true, 1, texHD512('hd_corrego/tabua_cor_rug')) : null; if (tabua) texR26.push(tabua);
   const comp = r.madeira === 'compensado';
   m.roughness = .9; m.metalness = 0;
   m.onBeforeCompile = (s) => { mundo(s, comp ? 1.1 : 0, false, r.colcha ? R26_GLSL : '');
@@ -942,7 +942,7 @@ const VALA_R26 = `{ float hdZsV = vHdPos.z - (vHdPos.x < 0.0 ? 3.7 : 0.0) - 0.75
 // Tijolo cru (pbr_bricks051), r26: regra única do bloco + respingo no pé e eflorescência sob a cinta (y = k·2,8 − 0,17).
 // Faixa do corpo por pavimento (mod 2,8): só tom igualado, junta e relevo; cinta, verga e topo de concreto como na blocoHD.
 function tijoloR26(m, texR26) {
-  const cor = pbrTex(texHD('hd_corrego/bloco_cor_rug'), true), nor = pbrTex(texHD('hd_corrego/bloco_normal'), false); texR26.push(cor, nor);
+  const cor = pbrTex(texHD('hd_corrego/bloco_cor_rug'), true, 1, texHD512('hd_corrego/bloco_cor_rug')), nor = pbrTex(texHD('hd_corrego/bloco_normal'), false, 1, texHD512('hd_corrego/bloco_normal')); texR26.push(cor, nor);
   m.map = cor; m.normalMap = nor; m.roughnessMap = null; m.roughness = 1; m.normalScale.set(1, 1); m.color.setHex(0xffffff);
   m.onBeforeCompile = (s) => { mundo(s, 1.0, false, R26_GLSL);
     s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `
@@ -972,7 +972,7 @@ function tijoloR26(m, texR26) {
 // Mureta do vão da travessia, r26: por dentro o bloco da regra única (tom uniforme acima de 0,6 m do tabuleiro); por fora, com
 // `obra`, bloco de concreto rebocado em panos de ≈ 3 m com 1 pano de tijolo por lado. A grade da rampa é a mesma da guardaHD.
 function guardaR26(m, rampa, obra, texR26) {
-  const cor = pbrTex(texHD('hd_corrego/bloco_cor_rug'), true), nor = pbrTex(texHD('hd_corrego/bloco_normal'), false); texR26.push(cor, nor);
+  const cor = pbrTex(texHD('hd_corrego/bloco_cor_rug'), true, 1, texHD512('hd_corrego/bloco_cor_rug')), nor = pbrTex(texHD('hd_corrego/bloco_normal'), false, 1, texHD512('hd_corrego/bloco_normal')); texR26.push(cor, nor);
   m.map = cor; m.normalMap = nor; m.normalScale.set(1, 1);
   m.onBeforeCompile = (s) => { mundo(s, 1.0, false, R26_GLSL);
     s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `
@@ -1156,7 +1156,7 @@ function chaoR26(m, poca, campo, texR26) {
 // Telhado, r26: chapas de 1,06 × 2,24 m — 4 em 5 de fibrocimento (hd_corrego/fibro, 12 ondas × 1 recobrimento = 2,124 × 2,24 m), 1 em 5 de
 // zinco. Na placa instanciada (USE_INSTANCING = addPlacaSB) a lateral é pintada como borda de chapa sobre terça; parede de chapa não muda.
 function chapaR26(m, r, U, texR26) {
-  const fibro = pbrTex(texHD('hd_corrego/fibro_cor_rug'), true), fibroN = pbrTex(texHD('hd_corrego/fibro_normal'), false); texR26.push(fibro, fibroN);
+  const fibro = pbrTex(texHD('hd_corrego/fibro_cor_rug'), true, 1, texHD512('hd_corrego/fibro_cor_rug')), fibroN = pbrTex(texHD('hd_corrego/fibro_normal'), false, 1, texHD512('hd_corrego/fibro_normal')); texR26.push(fibro, fibroN);
   m.map = tex('chapa_color'); m.normalMap = tex('chapa_normal', false); m.roughnessMap = null; m.roughness = .66; m.metalness = .35; m.normalScale.set(.6, .6);
   m.onBeforeCompile = (s) => { mundo(s, 1.0, 'caimento');
     s.uniforms.hdCerA = U.cerA; s.uniforms.hdCerB = U.cerB; s.uniforms.hdFibro = { value: fibro }; s.uniforms.hdFibroN = { value: fibroN };
@@ -1234,7 +1234,7 @@ function chapaR26(m, r, U, texR26) {
 // Barraco de passagem (matBar), r26: colcha de panos de 1,10 m (tábua hd_corrego/tabua, madeirite, zinco) no lugar do compensado claro.
 // Faixa do corpo: mesma luma em todo pano, croma à metade; rodapé podre e remendo quente (OSB, lona) ficam fora dela.
 function tapumeR26(m, texR26) {
-  const cor = pbrTex(texHD('hd_corrego/tabua_cor_rug'), true), nor = pbrTex(texHD('hd_corrego/tabua_normal'), false); texR26.push(cor, nor);
+  const cor = pbrTex(texHD('hd_corrego/tabua_cor_rug'), true, 1, texHD512('hd_corrego/tabua_cor_rug')), nor = pbrTex(texHD('hd_corrego/tabua_normal'), false, 1, texHD512('hd_corrego/tabua_normal')); texR26.push(cor, nor);
   m.map = cor; m.normalMap = nor; m.roughnessMap = null; m.roughness = .9; m.metalness = .5; m.normalScale.set(1, 1); m.color.setHex(0xffffff);
   m.onBeforeCompile = (s) => { mundo(s, 1.0, false, R26_GLSL);
     s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `
@@ -1277,6 +1277,7 @@ function luzHD(scene, { hemi = 1.45, ceu = 0xc3ccd6, chao = 0x6b625a, sol = 1 } 
 }
 
 export function aplicaCorregoHD(scene, renderer, opts = {}) {
+  nivelTexHD(opts.nivel ?? 3);
   const q = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
   const liga = (k, flag) => opts[k] !== false && q.get(flag) !== '0';
   const o = { texturas: opts.texturas !== false,
@@ -1353,8 +1354,12 @@ export function aplicaCorregoHD(scene, renderer, opts = {}) {
   const desfazMato = o.mato && o.chao ? matoHD(scene, 6.5, !!cen && oCen.margem !== false) : () => {}, desfazRoupas = cen && oCen.roupas !== false ? roupasHD(scene) : () => {};
   const desfazSacos = cen && oCen.sacos !== false ? sacosHD(scene) : () => {}, desfazGatos = cen && oCen.postes !== false ? gatosHD(scene) : () => {};
   const desfazLuz = opts.luz === false || q.get('hdluz') === '0' ? () => {} : luzHD(scene, opts.luz || {});
-  return { alvos: casados, cenografia: cen, r26, desliga() {
-    vivo = false; clearTimeout(tempo);
+  // nivel(n) segue o degrau da qualidade e pronto diz quando o kit assentou: docs/hd-kit/degrau.md.
+  const nivel = (n) => { nivelTexHD(n); sombraCenHD(scene, 'hd-cenografia', n > 1);
+    for (const [t, an] of aniso) { const a = n > 2 ? 8 : Math.max(an, 2); if (t.anisotropy !== a) agenda(() => { t.anisotropy = a; t.needsUpdate = true; }); } };
+  nivel(opts.nivel ?? 3);
+  return { alvos: casados, cenografia: cen, r26, pronto: texAssentadas().then(doisQuadros), nivel, desliga() {
+    vivo = false; clearTimeout(tempo); soltaTexHD();
     for (const s of antes) { Object.assign(s.m, { map: s.map, normalMap: s.normalMap, roughnessMap: s.roughnessMap, roughness: s.roughness, metalness: s.metalness, opacity: s.opacity, vertexColors: s.vc, onBeforeCompile: s.obc, customProgramCacheKey: s.key });
       s.m.color.setHex(s.cor); s.m.emissive.setHex(s.emissive); s.m.normalScale.set(s.ns, s.ns); s.m.dispose(); s.m.needsUpdate = true; }
     for (const [t, an] of aniso) { t.anisotropy = an; t.needsUpdate = true; }

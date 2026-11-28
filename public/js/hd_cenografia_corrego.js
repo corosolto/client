@@ -1,4 +1,4 @@
-// Cenografia HD do Córrego (só com ?hd=1): NADA aqui tem colisão nem raycast. Lê a planta pelos colisores do mundo (casasDe, postesDe).
+// Cenografia HD do Córrego: NADA aqui tem colisão nem raycast. Lê a planta pelos colisores do mundo (casasDe, postesDe).
 // Itens (opts.<item> === false desliga), frentes r26 e o que cada um desenha: docs/hd-kit/corrego.md#cenografia e #interruptores.
 import * as THREE from 'three';
 import { soltaAoSubir } from './hd_cenografia_lajes.js';

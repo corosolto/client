@@ -1,4 +1,4 @@
-# Texturas do kit HD do Córrego (`?hd=1`)
+# Texturas do kit HD do Córrego
 
 Rodadas 1 e 2 **não adicionam arquivo nenhum**: `public/js/map_corrego_hd.js` reutiliza conjuntos CC0 já no repositório e
 canvas gerados na hora.
@@ -53,3 +53,6 @@ Cuidados medidos nos arquivos:
 
 A terra batida da rua (r26) reutiliza `hd_sertao/dry_ground_rocks_cor.webp` (Poly Haven, CC0; ver `hd_sertao/FONTE.md`), lida só em
 mips altos: entra a mancha de baixa frequência, sem a trinca do conjunto.
+
+Cada textura da pasta tem uma versão `_512.webp` ao lado, gerada por `npm run hd:512` e usada nos degraus mais baixos
+da qualidade adaptativa (ver `docs/hd-kit/degrau.md`).
