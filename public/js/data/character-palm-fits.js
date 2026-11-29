@@ -28,9 +28,11 @@ export const CHARACTER_PALM_FITS = {
       ]
     },
     "offset": [
-      -0.05,
-      -0.05,
-      0.05
-    ]
+      -0.04,
+      -0.10,
+      -0.04
+    ],
+    "gunOffset": [0, 0.04, 0.08],
+    "previewTurn": 1.5707963267948966
   }
 };

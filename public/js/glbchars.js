@@ -1352,7 +1352,8 @@ export function buildCharacterModel(def, opts = {}) {
     let mesh = null;
     model.traverse(o => { if (o.isSkinnedMesh && o.name === palmFit.mesh) mesh = o; });
     if (mesh && [...palmFit.right.vertices, ...palmFit.left.vertices].every(i => i < mesh.geometry.attributes.position.count)) {
-      ctrl.palmFit = { ...palmFit, mesh, mountOffset: ctrl.tpMount.palmLocal.clone(), supportOffset: ctrl.ikL.endOffset.clone(), active: false };
+      ctrl.palmFit = { ...palmFit, mesh, mountOffset: ctrl.tpMount.palmLocal.clone(), supportOffset: ctrl.ikL.endOffset.clone(),
+        gunOrigin: ctrl.ikL.gun.position.clone(), previewGrip: ctrl.tpMount.pegada?.clone(), active: false };
     }
   }
   return { group, parts: { head }, isGLB: true, mixer, ctrl, skinId: skin ? def.skinId : null, gloveHandle,
@@ -1954,6 +1955,11 @@ class CharController {
       if (this.palmFit?.active && (this.curName !== 'idle' || this.weaponId !== 'ak' || this.lod >= 1 || this._upperName || this._drawT > 0)) {
         t.palmLocal.copy(this.palmFit.mountOffset);
         this.ikL.endOffset.copy(this.palmFit.supportOffset);
+        this.ikL.gun.position.copy(this.palmFit.gunOrigin);
+        if (this.palmFit.previewGrip) {
+          t.pegada.copy(this.palmFit.previewGrip);
+          t.pegadaInv.copy(t.pegada).invert();
+        }
         this.palmFit.active = false;
       }
       if (t.pegada) t.pegadaAtiva = /^(idle|idle1h|crouch|knife_idle)$/.test(this.curName || '');
@@ -1987,6 +1993,14 @@ class CharController {
     }
     if (this.palmFit && this.curName === 'idle' && this.weaponId === 'ak' && this.lod < 1 && !this.dead && !this.emotando && !this._upperName && this._drawT <= 0 && this.tpMount?.rArm && this.tpMount?.rFore) {
       const fit = this.palmFit, t = this.tpMount;
+      if (!fit.active) {
+        this.ikL.gun.position.copy(fit.gunOrigin).add(_v.fromArray(fit.gunOffset));
+        if (fit.previewGrip) {
+          t.pegada.copy(fit.previewGrip).multiply(_qLean.setFromAxisAngle(_axisF.set(0, 0, 1), fit.previewTurn));
+          t.pegadaInv.copy(t.pegada).invert();
+          orientTpMount(t);
+        }
+      }
       this.group.updateMatrixWorld(true);
       t.palmLocal.copy(t.handBone.worldToLocal(palmSurface(fit.mesh, fit.right, _palmPoint)));
       t.mount.position.copy(t.palmLocal);
