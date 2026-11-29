@@ -198,7 +198,7 @@
     "bot:train": "node tools/eval/bot-train.mjs",
     "bot:brain:check": "node tools/eval/bot-brain-check.mjs",
     "eval:pickuparma": "node tools/eval/pickup-arma-check.mjs",
-    "eval:granadacolisao": "node tools/eval/grenade-wall-check.mjs && node tools/eval/grenade-wall-mutate.mjs",
+    "eval:granadacolisao": "node tools/eval/grenade-wall-check.mjs && node tools/eval/grenade-floor-check.mjs && node tools/eval/grenade-wall-mutate.mjs",
     "eval:scrollarma": "node tools/eval/scroll-arma-check.mjs",
     "eval:roundmunicao": "node tools/eval/round-municao-check.mjs",
     "eval:cameraoclusao": "node tools/eval/camera-oclusao-check.mjs",

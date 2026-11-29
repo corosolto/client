@@ -77,6 +77,13 @@ export function moveGrenade(world, position, velocity, dt) {
       const t = Math.max(0, (floorY - position.y) / delta.y);
       if (!hit || t < hit.t) hit = { t, normal: { x: 0, y: 1, z: 0 } };
     }
+    if (delta.y > 0 && world.groundHeightAt) {
+      const ceiling = world.groundHeightAt(position.x + delta.x, position.z + delta.z, position.y + delta.y + RADIUS) - RADIUS;
+      if (position.y <= ceiling && position.y + delta.y > ceiling) {
+        const t = (ceiling - position.y) / delta.y;
+        if (!hit || t < hit.t) hit = { t, normal: { x: 0, y: -1, z: 0 } };
+      }
+    }
     if (!hit) { position.x += delta.x; position.y += delta.y; position.z += delta.z; break; }
     position.x += delta.x * hit.t + hit.normal.x * 1e-5;
     position.y += delta.y * hit.t + hit.normal.y * 1e-5;

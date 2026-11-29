@@ -15,7 +15,6 @@ for (const id of maps) {
     c.minX > bounds.minX + 2 && c.maxX < bounds.maxX - 2 && c.minZ > bounds.minZ + 1 && c.maxZ < bounds.maxZ - 1);
   if (!wall) throw new Error(`${id}: nenhum colisor elegível para o teste`);
   if (process.argv.includes('--mutante=sem-parede')) game.world.colliders = game.world.colliders.filter(c => c !== wall);
-  if (process.argv.includes('--mutante=sem-teto')) game.world.occluders = game.world.occluders.filter(o => !o.userData.lajesPlatform && !o.userData.lajesBridge);
   let crossed = 0;
   for (let i = 0; i < 50; i++) {
     const z = i < 25 ? wall.minZ + (wall.maxZ - wall.minZ) * (0.3 + i * 0.016) : wall.minZ - 0.7;
@@ -126,5 +125,13 @@ for (const id of maps) {
   const escaped = position.x > bounds.maxX;
   console.log(`limite do mapa: saiu da área jogável = ${escaped}`);
   if (escaped) failures++;
+}
+{
+  const world = { colliders: [], occluders: [], root: new THREE.Group(), groundHeightAt: () => 0 };
+  const position = new THREE.Vector3(0, 10, 0), velocity = new THREE.Vector3(17, 3.2, 0);
+  for (let i = 0; i < 60; i++) { velocity.y -= 12 / 60; moveGrenade(world, position, velocity, 1 / 60); }
+  const unchanged = Math.abs(position.x - 17) < 1e-9 && Math.abs(position.y - 7.1) < 1e-9;
+  console.log(`voo livre: alcance e gravidade preservados = ${unchanged}`);
+  if (!unchanged) failures++;
 }
 process.exit(failures ? 1 : 0);
