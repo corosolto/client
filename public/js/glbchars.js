@@ -28,6 +28,7 @@ import { marcarRef, refsDoCorpo, REFS_PADRAO } from './anim-speed-ref.js';
 import { CHARACTER_RELEASES, STUDIO_CHARACTER_STATES, characterRelease } from './data/content-releases.js';
 import { resolveStudioCharacter, StudioCharacterError } from './studio-character.js';
 import { studioSkeletonMismatch } from './studio-skeleton.js';
+import { CHARACTER_PALM_FITS } from './data/character-palm-fits.js';
 
 // Character ids that have a real model under public/models/characters/<id>.glb.
 export const GLB_CHARS = new Set([
@@ -915,6 +916,15 @@ const _gq = new THREE.Quaternion(), _wq = new THREE.Quaternion(), _pq = new THRE
 const _qLean = new THREE.Quaternion(), _axisF = new THREE.Vector3();
 const _right = new THREE.Vector3();
 const _ikTgt = new THREE.Vector3(), _ancoraPalma = new THREE.Vector3();
+const _palmPoint = new THREE.Vector3(), _palmVertex = new THREE.Vector3();
+function palmSurface(mesh, landmark, target) {
+  target.set(0, 0, 0);
+  for (let i = 0; i < 3; i++) {
+    mesh.getVertexPosition(landmark.vertices[i], _palmVertex).applyMatrix4(mesh.matrixWorld);
+    target.addScaledVector(_palmVertex, landmark.barycentric[i]);
+  }
+  return target;
+}
 function orientTpMount(t) {
   t.handBone.updateWorldMatrix(true, false);
   t.model.getWorldQuaternion(_gq);
@@ -1336,6 +1346,22 @@ export function buildCharacterModel(def, opts = {}) {
     ctrl.tpMount.pegadaInv = pegada.clone().invert();
     ctrl.tpMount.pegadaAtiva = true;
     orientTpMount(ctrl.tpMount);
+  }
+  const palmFit = !skin && opts.weaponId === 'ak' && CHARACTER_PALM_FITS[def.id];
+  if (palmFit && bodyOrigin?.sha256 === palmFit.modelSha256 && ctrl.tpMount && ctrl.ikL) {
+    let mesh = null;
+    model.traverse(o => { if (o.isSkinnedMesh && o.name === palmFit.mesh) mesh = o; });
+    if (mesh && [...palmFit.right.vertices, ...palmFit.left.vertices].every(i => i < mesh.geometry.attributes.position.count)) {
+      const ik = ctrl.ikL, gunScale = ik.gun.scale.x || 1;
+      ik.gun.updateWorldMatrix(true, true);
+      const probe = new THREE.Vector3().fromArray(palmFit.previewSupportProbe).divideScalar(gunScale);
+      const ray = new THREE.Raycaster(ik.gun.localToWorld(probe), new THREE.Vector3(0, 1, 0).transformDirection(ik.gun.matrixWorld));
+      const hit = ray.intersectObject(ik.gun, true)[0];
+      const previewSupport = hit ? ik.gun.worldToLocal(hit.point.clone()) : null;
+      ctrl.palmFit = { ...palmFit, mesh, previewSupport, mountOffset: ctrl.tpMount.palmLocal.clone(), supportOffset: ik.endOffset.clone(),
+        supportFore: ik.fore.clone(), gunOrigin: ik.gun.position.clone(), carry: ctrl.tpMount.carry.clone(),
+        previewGrip: ctrl.tpMount.pegada?.clone(), active: false };
+    }
   }
   return { group, parts: { head }, isGLB: true, mixer, ctrl, skinId: skin ? def.skinId : null, gloveHandle,
     setGloveSkin(id) {
@@ -1931,6 +1957,20 @@ class CharController {
       }
       for (const n of this._armaNos) n.visible = !this.emotando;
     }
+    if (this.palmFit?.active && (this.dead || this.emotando || this.curName !== 'idle' || this.weaponId !== 'ak' || this.lod >= 1 || this._upperName || this._drawT > 0)) {
+      const t = this.tpMount;
+      t.palmLocal.copy(this.palmFit.mountOffset);
+      t.mount.position.copy(t.palmLocal);
+      this.ikL.endOffset.copy(this.palmFit.supportOffset);
+      this.ikL.fore.copy(this.palmFit.supportFore);
+      this.ikL.gun.position.copy(this.palmFit.gunOrigin);
+      t.carry.copy(this.palmFit.carry);
+      if (this.palmFit.previewGrip) {
+        t.pegada.copy(this.palmFit.previewGrip);
+        t.pegadaInv.copy(t.pegada).invert();
+      }
+      this.palmFit.active = false;
+    }
     if (this.tpMount && !this.dead && !this.emotando) {
       const t = this.tpMount;
       if (t.pegada) t.pegadaAtiva = /^(idle|idle1h|crouch|knife_idle)$/.test(this.curName || '');
@@ -1962,6 +2002,31 @@ class CharController {
         }
       }
     }
+    if (this.palmFit && this.curName === 'idle' && this.weaponId === 'ak' && this.lod < 1 && !this.dead && !this.emotando && !this._upperName && this._drawT <= 0 && this.tpMount?.rArm && this.tpMount?.rFore) {
+      const fit = this.palmFit, t = this.tpMount;
+      if (!fit.active) {
+        if (fit.previewSupport) this.ikL.fore.copy(fit.previewSupport);
+        if (this.previewWalkfire && fit.previewSupport) {
+          t.carry.setFromEuler(new THREE.Euler(fit.previewCarry[0] * Math.PI / 180, fit.previewCarry[1] * Math.PI / 180, 0, 'YXZ'));
+        }
+        this.ikL.gun.position.copy(fit.gunOrigin).add(_v.fromArray(fit.gunOffset));
+        if (fit.previewGrip) {
+          t.pegada.copy(fit.previewGrip).multiply(_qLean.setFromAxisAngle(_axisF.set(0, 0, 1), fit.previewTurn));
+          t.pegadaInv.copy(t.pegada).invert();
+          orientTpMount(t);
+        }
+      }
+      this.group.updateMatrixWorld(true);
+      t.palmLocal.copy(t.handBone.worldToLocal(palmSurface(fit.mesh, fit.right, _palmPoint)));
+      t.mount.position.copy(t.palmLocal);
+      t.handBone.localToWorld(_palmPoint.copy(t.palmLocal));
+      t.model.getWorldQuaternion(_gq);
+      _v.fromArray(this.previewWalkfire ? fit.previewOffset : fit.offset).applyQuaternion(_gq);
+      _palmPoint.add(_v);
+      solveCCDIK([t.rArm, t.rFore], t.handBone, _palmPoint, { iterations: 20, endOffset: t.palmLocal });
+      orientTpMount(t);
+      fit.active = true;
+    }
     const drawArm = this._drawT > 0 && !this.dead && this.lod < 1 && !this.emotando && this.corpo?.get('RightArm');
     if (drawArm?.parent) {
       this._drawBone = drawArm;
@@ -1976,10 +2041,13 @@ class CharController {
     // Roda depois do mixer/pose — corrige o contato por arma sem tocar na orientação.
     if (this.ikL && !this.dead && this.lod < 1 && !this.emotando && !this._upperName) {
       const ik = this.ikL;
+      if (this.palmFit?.active) {
+        ik.endOffset.copy(ik.end.worldToLocal(palmSurface(this.palmFit.mesh, this.palmFit.left, _palmPoint)));
+      }
       ik.gun.updateWorldMatrix(true, false);
       _ikTgt.copy(ik.fore);
       ik.gun.localToWorld(_ikTgt);
-      solveCCDIK(ik.chain, ik.end, _ikTgt, { iterations: 8, endOffset: ik.endOffset });
+      solveCCDIK(ik.chain, ik.end, _ikTgt, { iterations: this.palmFit?.active ? 20 : 8, endOffset: ik.endOffset });
     }
     /* Overlays de tronco por ÚLTIMO; eixo em MUNDO via quadro do pai e undo antes do
        mixer. As duas armadilhas estão contadas em docs/ANIM-3P.md. */
