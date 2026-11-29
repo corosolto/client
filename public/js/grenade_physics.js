@@ -58,6 +58,19 @@ export function moveGrenade(world, position, velocity, dt) {
       const candidate = hitBox(position, delta, c);
       if (candidate && (!hit || candidate.t < hit.t)) hit = candidate;
     }
+    if (world.bounds) for (const axis of ['x', 'z']) {
+      const low = world.bounds[axis === 'x' ? 'minX' : 'minZ'] + RADIUS;
+      const high = world.bounds[axis === 'x' ? 'maxX' : 'maxZ'] - RADIUS;
+      const end = position[axis] + delta[axis];
+      if ((delta[axis] < 0 && end < low) || (delta[axis] > 0 && end > high)) {
+        const sign = delta[axis] < 0 ? 1 : -1;
+        const t = ((sign > 0 ? low : high) - position[axis]) / delta[axis];
+        if (t >= 0 && t <= 1 && (!hit || t < hit.t)) {
+          const normal = { x: 0, y: 0, z: 0 }; normal[axis] = sign;
+          hit = { t, normal };
+        }
+      }
+    }
     const floor = world.groundHeightAt ? world.groundHeightAt(position.x + delta.x, position.z + delta.z, position.y) : 0;
     const floorY = floor + RADIUS;
     if (delta.y < 0 && position.y >= floorY - 1e-6 && position.y + delta.y < floorY) {

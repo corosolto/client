@@ -110,4 +110,15 @@ for (const id of maps) {
   console.log(`colisor girado: entrou no sólido = ${entered}`);
   if (entered) failures++;
 }
+{
+  const world = { colliders: [], occluders: [], root: new THREE.Group(), groundHeightAt: () => 0,
+    bounds: { minX: -2, maxX: 2, minZ: -2, maxZ: 2 } };
+  const bounds = world.bounds;
+  if (process.argv.includes('--mutante=sem-limite')) world.bounds = null;
+  const position = new THREE.Vector3(1, 1, 0), velocity = new THREE.Vector3(17, 0, 0);
+  for (let i = 0; i < 20; i++) moveGrenade(world, position, velocity, 1 / 60);
+  const escaped = position.x > bounds.maxX;
+  console.log(`limite do mapa: saiu da área jogável = ${escaped}`);
+  if (escaped) failures++;
+}
 process.exit(failures ? 1 : 0);
