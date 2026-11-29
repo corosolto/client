@@ -76,7 +76,7 @@ const {
   alturaDoChao, espacializarJavaporco, registrarModeloJavaporco, criarInvasaoJavaporcos,
 } = await import('../../public/js/mode_javaporcos.js');
 const { encodeSnapshot, decodeSnapshot } = await import('../../public/js/netcodec.js');
-const { vencedorPorLimite } = await import('../../public/js/javaporcos_partida.js');
+const { avaliarFimDaInvasao, vencedorPorLimite } = await import('../../public/js/javaporcos_partida.js');
 const { MODELOS_JAVAPORCOS, varianteJavaporco } = await import('../../public/js/data/javaporcos_modelos.js');
 
 const mutante = process.argv.find((arg) => arg.startsWith('--mutante='))?.split('=')[1] || '';
@@ -902,6 +902,39 @@ regra('na disputa tripla só o time da onda recebe SOBREVIVEU no resultado', () 
   assert.match(modo.roundResult(vencedor).title, /VENCEU/);
   assert.match(modo.roundResult('E').detail, /SOBREVIVEU 8\/8/);
   assert.doesNotMatch(modo.roundResult('draw').detail, /SOBREVIVEU/);
+});
+
+regra('na disputa tripla, CAÍRAM só aparece quando um wipe encerra a partida', () => {
+  const { modo, game, player } = jogoFalso({ settings: { javaporcos: { times: 3 } } });
+  const rival = { team: 'B', alive: true };
+  game.combatants.push(rival);
+  modo.state.wave = WAVE_COUNTS.length;
+  modo.state.territorio = { E: 0.2, B: 0.3, J: 0.5 };
+  const porTerritorio = vencedorPorLimite(modo.state, modo.regras);
+  assert.equal(porTerritorio, 'J');
+  assert.equal(modo.fraseDoFim(porTerritorio), '');
+  assert.equal(modo.roundResult(porTerritorio).title, 'JAVAPORCOS VENCERAM');
+  assert.doesNotMatch(modo.roundResult(porTerritorio).detail, /CAÍRAM/);
+
+  player.alive = false;
+  assert.equal(avaliarFimDaInvasao(modo.state, modo.regras, game.combatants), null);
+  assert.deepEqual(modo.state.eliminados, ['E']);
+  assert.equal(modo.fraseDoFim(porTerritorio), '');
+
+  rival.alive = false;
+  const porWipe = avaliarFimDaInvasao(modo.state, modo.regras, game.combatants);
+  assert.equal(porWipe, 'J');
+  assert.match(modo.roundResult(porWipe).detail, /^CAÍRAM NA ONDA 8\/8/);
+});
+
+regra('wipe da partida na disputa tripla mantém CAÍRAM quando uma equipe é eliminada', () => {
+  const { modo, game, player } = jogoFalso({ settings: { javaporcos: { times: 3, wipe: 'partida' } } });
+  game.combatants.push({ team: 'B', alive: true });
+  modo.state.wave = 5;
+  player.alive = false;
+  const vencedor = avaliarFimDaInvasao(modo.state, modo.regras, game.combatants);
+  assert.equal(vencedor, 'J');
+  assert.match(modo.roundResult(vencedor).detail, /^CAÍRAM NA ONDA 5\/8/);
 });
 
 regra('snapshot v8 replica o estado completo da horda', () => {

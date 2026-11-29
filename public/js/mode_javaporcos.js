@@ -1570,7 +1570,17 @@ class InvasaoJavaporcos {
   fraseDoFim(winner) {
     const total = this.state.maxWaves || 0;
     if (!total || !winner) return '';
-    if (winner === 'J') return `CAÍRAM NA ONDA ${Math.max(1, Math.min(total, this.state.wave))}/${total}`;
+    if (winner === 'J') {
+      if (this.regras.times === 3) {
+        const humanos = this.game.combatants.filter(c => !c._objectiveNpc && (c.team === 'E' || c.team === 'B'));
+        const caiu = c => this.state.eliminados.includes(c.team);
+        const wipe = this.regras.wipe === 'partida'
+          ? humanos.some(caiu)
+          : humanos.length > 0 && humanos.every(caiu);
+        if (!wipe) return '';
+      }
+      return `CAÍRAM NA ONDA ${Math.max(1, Math.min(total, this.state.wave))}/${total}`;
+    }
     if (this.regras.times === 3 && winner !== 'E') return '';
     return this.state.wave >= total ? `SOBREVIVEU ${total}/${total}` : '';
   }
