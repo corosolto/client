@@ -1,6 +1,12 @@
 #!/usr/bin/env node
 /* Erro entre o retículo exibido e o raio real do tiro, por arma e condição.
-   Mede e lista; não reprova: nenhum limiar aqui tem referência medida ainda. */
+   Sem --gate mede e lista, não reprova. --gate=luneta-3p reprova (sai 1) quando o centro da
+   luneta e o eixo do 1º tiro divergem, só nas armas com luneta e só no desvio sistemático.
+   Procedência do limiar (esta régua, praca_poderes, 1440×960, seed 20261129, 29/11/2026):
+   1ª pessoa com luneta = 0,0000° em 144 de 144 células (8 armas × 6 movimentos × 3 distâncias);
+   3ª pessoa/ombro com luneta = 1,03°–1,66° (até 148,2 cm a 50 m). A única folga que a 1ª pessoa
+   deixa é o arredondamento de 4 casas da tabela, então a margem é 0,001° (0,09 cm a 50 m).
+   Mutação: --gate=luneta-3p --mutante=desvio-yaw --cams=first tem de sair 1. */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,15 +22,18 @@ const lista = (nome, padrao) => (opcao(nome) ? opcao(nome).split(',') : padrao);
 const MUTANTE = opcao('mutante');
 const MUTANTE_GRAUS = Number(opcao('mutante-graus', '1'));
 if (MUTANTE && MUTANTE !== 'desvio-yaw') throw new Error(`mutante desconhecido: ${MUTANTE}`);
-const N = Number(opcao('n', '16'));
+const GATE = opcao('gate');
+if (GATE && GATE !== 'luneta-3p') throw new Error(`gate desconhecido: ${GATE}`);
+const GATE_MARGEM_GRAUS = 0.001;
+const N = Number(opcao('n', GATE ? '1' : '16'));
 const SEED = Number(opcao('seed', '20261129'));
 const MAPA = opcao('mapa', 'praca_poderes');
 const [ASP_W, ASP_H] = opcao('aspecto', '3:2').split(':').map(Number);
-const ARMAS = lista('armas', Object.keys(WEAPONS).filter(w => WEAPONS[w].mag));
+const ARMAS = lista('armas', Object.keys(WEAPONS).filter(w => WEAPONS[w].mag && (!GATE || WEAPONS[w].scope)));
 const CAMS = lista('cams', ['first', 'third', 'shoulder']);
-const MIRAS = lista('miras', ['quadril', 'mira']);
+const MIRAS = lista('miras', GATE ? ['mira'] : ['quadril', 'mira']);
 const MOVS = lista('movs', ['parado', 'agachado', 'andando', 'correndo', 'strafe', 'pulo']);
-const SAIDA = path.resolve(AQUI, 'out', opcao('out', MUTANTE ? `mira-acerto-mutante-${MUTANTE}.json` : 'mira-acerto.json'));
+const SAIDA = path.resolve(AQUI, 'out', opcao('out', `mira-acerto${GATE ? `-gate-${GATE}` : ''}${MUTANTE ? `-mutante-${MUTANTE}` : ''}.json`));
 const BASE_JSON = path.resolve(AQUI, 'out', opcao('base', 'mira-acerto.json'));
 
 const DT = 1 / 60;
@@ -327,6 +336,32 @@ const resumo = {
   raiosForaDoConeNominal: foraDoCone, piorExcessoGraus: arred(piorResiduo, 4),
 };
 
+/* Portão luneta-3p: 1ª pessoa presa ao valor medido; 3ª/ombro presos à 1ª pessoa da mesma execução.
+   Célula esperada que não mediu luneta reprova: sem inventário a régua passaria por vacuidade. */
+function portaoLuneta() {
+  const falhas = [];
+  const celulas = { first: [], fora: [] };
+  for (const arma of ARMAS.filter(w => WEAPONS[w].scope)) for (const camView of CAMS) for (const mov of MOVS) {
+    const l = primeiro.find(x => x.arma === arma && x.cam === camView && x.mira === 'mira' && x.mov === mov);
+    for (const D of DISTANCIAS) {
+      const d = l?.porD[D];
+      if (!d || d.reticulo !== 'luneta') { falhas.push(`${arma}/${camView}/${mov}@${D} m: sem luneta medida (${d?.reticulo ?? 'linha ausente'})`); continue; }
+      celulas[camView === 'first' ? 'first' : 'fora'].push({ id: `${arma}/${camView}/${mov}@${D} m`, graus: d.sistGraus, cm: d.sistCm });
+    }
+  }
+  const pior = v => v.reduce((a, b) => (b.graus > a.graus ? b : a), { id: '—', graus: 0, cm: 0 });
+  const pior1p = pior(celulas.first), piorFora = pior(celulas.fora);
+  if (!celulas.first.length && !celulas.fora.length) falhas.push('nenhuma célula de luneta medida');
+  const teto = pior1p.graus + GATE_MARGEM_GRAUS;
+  const ruins1p = celulas.first.filter(c => c.graus > GATE_MARGEM_GRAUS);
+  const ruinsFora = celulas.fora.filter(c => c.graus > teto);
+  if (ruins1p.length) falhas.push(`1ª pessoa: ${ruins1p.length} de ${celulas.first.length} células acima de ${GATE_MARGEM_GRAUS}° — pior ${pior1p.id} ${pior1p.graus}° (${pior1p.cm} cm)`);
+  if (ruinsFora.length) falhas.push(`3ª pessoa/ombro: ${ruinsFora.length} de ${celulas.fora.length} células acima de ${teto.toFixed(4)}° — pior ${piorFora.id} ${piorFora.graus}° (${piorFora.cm} cm)`);
+  return { nome: GATE, margemGraus: GATE_MARGEM_GRAUS, celulas1p: celulas.first.length, celulasFora: celulas.fora.length,
+    pior1p, piorFora, tetoForaGraus: arred(teto, 4), falhas, verde: falhas.length === 0 };
+}
+const portao = GATE ? portaoLuneta() : null;
+
 const pad = (s, n) => String(s).padEnd(n);
 const num = (x, n, c = 1) => x.toFixed(c).padStart(n);
 const pct = x => `${Math.round(x * 100)}%`.padStart(5);
@@ -408,11 +443,11 @@ mkdirSync(path.dirname(SAIDA), { recursive: true });
 writeFileSync(SAIDA, JSON.stringify({
   id: 'MIRA-03', gerado: new Date().toISOString(), mapa: MAPA, viewport: [globalThis.innerWidth, globalThis.innerHeight],
   n: N, seed: SEED, mutante: MUTANTE ? { nome: MUTANTE, graus: MUTANTE_GRAUS } : null, torsoRaioM: TORSO_RAIO,
-  resumo, sistematicos, errosPrimeiroTiro, recuo, linhas,
+  resumo, portao, sistematicos, errosPrimeiroTiro, recuo, linhas,
 }, null, 1));
 console.log(`JSON: ${path.relative(process.cwd(), SAIDA)}`);
 
-if (MUTANTE) {
+if (MUTANTE && !GATE) {
   let base = null;
   try { base = JSON.parse(readFileSync(BASE_JSON, 'utf8')); } catch { /* sem base: só o número absoluto */ }
   const antes = base?.resumo?.sistMedioGraus25;
@@ -420,4 +455,13 @@ if (MUTANTE) {
   const mordeu = Math.abs(subiu - MUTANTE_GRAUS) <= MUTANTE_GRAUS * 0.1;
   console.log(`mutante ${MUTANTE}: sistemático médio ${antes ?? '(sem base)'}° → ${sistMedioGraus}° (Δ ${subiu.toFixed(4)}°, injetado ${MUTANTE_GRAUS}°) — ${mordeu ? 'MORDEU' : 'NÃO MORDEU'}`);
   process.exitCode = mordeu ? 1 : 0;
+}
+
+if (portao) {
+  console.log(`\nPORTÃO ${GATE} · margem ${GATE_MARGEM_GRAUS}° · 1ª pessoa: ${portao.celulas1p} células, pior ${portao.pior1p.graus}° (${portao.pior1p.id})`
+    + ` · 3ª/ombro: ${portao.celulasFora} células, pior ${portao.piorFora.graus}° = ${portao.piorFora.cm} cm (${portao.piorFora.id}), teto ${portao.tetoForaGraus}°`);
+  for (const f of portao.falhas.slice(0, 12)) console.log(`  ✗ ${f}`);
+  if (portao.falhas.length > 12) console.log(`  … e mais ${portao.falhas.length - 12}`);
+  console.log(portao.verde ? `PORTÃO ${GATE}: VERDE` : `PORTÃO ${GATE}: VERMELHO`);
+  process.exitCode = portao.verde ? 0 : 1;
 }
