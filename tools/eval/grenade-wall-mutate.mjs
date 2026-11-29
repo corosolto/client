@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process';
 for (const [map, mutation, expected] of [
   ['praca_poderes', 'sem-parede', 'praca_poderes: 50/50 lançamentos atravessaram o colisor'],
   ['praca_poderes', 'sem-limite', 'limite do mapa: saiu da área jogável = true'],
+  ['praca_poderes', 'sem-contato-inicial', 'contato inicial: atravessou a parede = true'],
 ]) {
   const result = spawnSync(process.execPath, ['tools/eval/grenade-wall-check.mjs', map, `--mutante=${mutation}`], { encoding: 'utf8' });
   if (result.status !== 1 || !result.stdout.includes(expected)) {

@@ -1,6 +1,18 @@
+import { readFileSync } from 'node:fs';
 import { THREE, bootGame, initTextures } from './harness.mjs';
 import { MAP_IDS_JOGAVEIS } from '../../public/js/maps.js';
-import { moveGrenade } from '../../public/js/grenade_physics.js';
+import { moveGrenade as realMove } from '../../public/js/grenade_physics.js';
+
+let moveGrenade = realMove;
+if (process.argv.includes('--mutante=sem-contato-inicial')) {
+  const source = readFileSync(new URL('../../public/js/grenade_physics.js', import.meta.url), 'utf8');
+  const anchor = 'if (enter < 0 && exit >= 0) {';
+  if (source.split(anchor).length !== 2) throw new Error('âncora do mutante deve ser única');
+  globalThis.__grenadeWallThree = THREE;
+  const mutated = source.replace(anchor, 'if (false && enter < 0 && exit >= 0) {')
+    .replace("import { Box3 } from 'three';", 'const { Box3 } = globalThis.__grenadeWallThree;');
+  ({ moveGrenade } = await import(`data:text/javascript;base64,${Buffer.from(mutated).toString('base64')}`));
+}
 
 const ids = process.argv.slice(2).filter(x => !x.startsWith('--'));
 const maps = ids.length ? ids : MAP_IDS_JOGAVEIS;
@@ -139,6 +151,18 @@ for (const id of maps) {
   }
   console.log(`colisor girado: entrou no sólido = ${entered}`);
   if (entered) failures++;
+}
+{
+  const wall = { minX: 0, maxX: 1, minY: 0, maxY: 3, minZ: -1, maxZ: 1 };
+  const world = { colliders: [wall], occluders: [], root: new THREE.Group(), groundHeightAt: () => 0 };
+  const position = new THREE.Vector3(-0.05, 1, 0), velocity = new THREE.Vector3(17, 0, 0);
+  let crossed = false;
+  for (let i = 0; i < 10; i++) {
+    moveGrenade(world, position, velocity, 1 / 60);
+    if (position.x > wall.minX) crossed = true;
+  }
+  console.log(`contato inicial: atravessou a parede = ${crossed}`);
+  if (crossed) failures++;
 }
 {
   const world = { colliders: [], occluders: [], root: new THREE.Group(), groundHeightAt: () => 0,
