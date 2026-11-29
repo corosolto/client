@@ -11,9 +11,9 @@
    LP1 · arquivo de public/js com marca de laboratório (nome com lab, debug,
          cheat ou dev; ou cabeçalho "só desenvolvimento" / "não entra em commit
          de produto") fora da allowlist PRODUTO.
-   LP2 · arquivo de public/js fora do grafo de imports que parte das páginas
-         (src/ e HTML de public/) e que escreve estado de jogo (hp, pos de entidade por método, eixo ou
-         atribuição, __game, __escada).
+   LP2 · arquivo de public/js fora do grafo de imports dos scripts em páginas
+         Astro e HTML e que escreve estado de jogo (hp, pos de entidade por
+         método, eixo ou atribuição, __game, __escada).
    LP3 · entrada da allowlist que sumiu, perdeu a marca ou saiu do grafo de
          imports: a justificativa não vale mais. Menção em comentário ou
          string não é import.
@@ -25,6 +25,8 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parse } from 'acorn';
+import { parseHTML } from 'linkedom';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -59,8 +61,9 @@ function arquivos(dir, extensoes, saida = []) {
 export function carregar() {
   const fontes = new Map();
   for (const rel of [
-    ...arquivos('public', ['.js', '.mjs', '.html']),
-    ...arquivos('src', ['.astro', '.ts', '.js', '.mjs']),
+    ...arquivos('public/js', ['.js', '.mjs']),
+    ...arquivos('public', ['.html']),
+    ...arquivos('src', ['.astro']),
   ]) fontes.set(rel, readFileSync(path.join(RAIZ, rel), 'utf8'));
   return fontes;
 }
@@ -68,62 +71,122 @@ export function carregar() {
 const marcado = (rel, texto) => NOME_LAB.test(path.basename(rel, path.extname(rel)))
   || CABECALHO_LAB.test(texto.split('\n').slice(0, 5).join('\n'));
 
-const semComentario = (texto) => texto
-  .replace(/\/\*[\s\S]*?\*\//g, '')
-  .replace(/(^|[\s;{}(),])\/\/[^\n]*/g, '$1')
-  .replace(/<!--[\s\S]*?-->/g, '');
+function especificador(no) {
+  if (no?.type === 'Literal' && typeof no.value === 'string') return no.value;
+  if (no?.type === 'TemplateLiteral') {
+    const inicio = no.quasis[0].value.cooked;
+    if (!no.expressions.length || /[?#]/.test(inicio)) return inicio;
+  }
+  return null;
+}
 
-const REFERENCIAS = [
-  /\b(?:import|export)\b[^'"`;]*?\bfrom\s*(['"`])([^'"`\n]+)\1/g,
-  /\bimport\s*(['"`])([^'"`\n]+)\1/g,
-  /\bimport\s*\(\s*(['"`])([^'"`\n]+)\1/g,
-  /\bnew\s+(?:URL|Worker|SharedWorker)\s*\(\s*(['"`])([^'"`\n]+)\1/g,
-  /\bsrc\s*=\s*\{?\s*(['"`])([^'"`\n]+)\1/g,
-];
+function visitar(no, fn, pais = []) {
+  fn(no, pais);
+  pais.push(no);
+  for (const valor of Object.values(no)) {
+    if (Array.isArray(valor)) {
+      for (const filho of valor) if (filho?.type) visitar(filho, fn, pais);
+    } else if (valor?.type) visitar(valor, fn, pais);
+  }
+  pais.pop();
+}
 
-/* main.js carrega os mapas HD por tabela (`['./map_sertao_hd.js', ...]` + import(variável)). Um literal
- * só vale como import se for um especificador inteiro (./x.js, ../x.js, /js/x.js) num módulo que
- * tem import() não literal; nome solto em string ou comentário nunca vale. */
-const IMPORT_INDIRETO = /\bimport\s*\(\s*[^'"`\s)]/;
-const ESPECIFICADOR_LITERAL = /(['"`])((?:\.{1,2}\/|\/js\/)[\w./-]+\.m?js)\1/g;
+/* O kit HD indexa uma tabela literal pelo mapa e importa um campo da tupla.
+ * Só os valores do campo que o import() lê entram no grafo. */
+function importDaTabela(origem, pais) {
+  const { object, property, computed } = origem;
+  if (!computed || object.type !== 'Identifier' || !Number.isInteger(property.value)) return [];
+  for (const bloco of pais.toReversed()) {
+    if (!Array.isArray(bloco.body)) continue;
+    const declaracao = bloco.body
+      .filter((no) => no.type === 'VariableDeclaration' && no.kind === 'const' && no.start < origem.start)
+      .flatMap((no) => no.declarations)
+      .find((no) => no.id.type === 'Identifier' && no.id.name === object.name);
+    if (!declaracao) continue;
+    const init = declaracao.init;
+    if (init?.type !== 'MemberExpression' || init.object.type !== 'ObjectExpression') return [];
+    return init.object.properties.flatMap((entrada) => entrada.value?.type === 'ArrayExpression'
+      ? [especificador(entrada.value.elements[property.value])]
+      : []);
+  }
+  return [];
+}
 
-/* Só import, export-from, import(), new URL/Worker e <script src> contam. Um trecho `${...}`
- * vira curinga dentro do nome: é assim que o jogo carrega mapas e personagens por id. */
-function alvos(rel, texto, modulos) {
-  const achados = new Set();
-  const limpo = semComentario(texto);
-  for (const padrao of REFERENCIAS) {
-    for (const [, , bruto] of limpo.matchAll(padrao)) {
-      const spec = bruto.split('?')[0].split('#')[0];
-      let caminho;
-      if (spec.startsWith('/')) caminho = `public${spec}`;
-      else if (spec.startsWith('.') && rel.startsWith('public/')) caminho = path.posix.join(path.posix.dirname(rel), spec);
-      else continue;
-      if (!caminho.includes('${')) { if (modulos.has(caminho)) achados.add(caminho); continue; }
-      const forma = new RegExp(`^${caminho.split(/\$\{[^}]*\}/).map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('[^/]+')}$`);
-      for (const modulo of modulos) if (forma.test(modulo)) achados.add(modulo);
+function referenciasJs(texto, sourceType) {
+  const refs = [];
+  visitar(parse(texto, { ecmaVersion: 'latest', sourceType }), (no, pais) => {
+    if (no.type === 'ImportDeclaration' || no.type === 'ExportNamedDeclaration' || no.type === 'ExportAllDeclaration') {
+      refs.push(especificador(no.source));
+    } else if (no.type === 'ImportExpression') {
+      refs.push(especificador(no.source));
+      if (no.source.type === 'MemberExpression') refs.push(...importDaTabela(no.source, pais));
+    } else if (no.type === 'NewExpression' && ['Worker', 'SharedWorker'].includes(no.callee.name)) {
+      const alvo = no.arguments[0];
+      const spec = especificador(alvo);
+      if (spec?.startsWith('/')) refs.push(spec);
+      if (alvo?.type === 'NewExpression' && alvo.callee.name === 'URL') {
+        const base = alvo.arguments[1];
+        if (base?.object?.type === 'MetaProperty' && base.object.meta.name === 'import' && base.property.name === 'url') {
+          refs.push(especificador(alvo.arguments[0]));
+        }
+      }
+    }
+  });
+  return refs.filter(Boolean);
+}
+
+function scriptsDaPagina(rel, texto) {
+  const html = rel.endsWith('.astro') ? texto.replace(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/, '') : texto;
+  const { document } = parseHTML(html);
+  const refs = [];
+  for (const script of document.querySelectorAll('script')) {
+    if (script.closest('template')) continue;
+    const tipo = script.getAttribute('type')?.trim().toLowerCase() || '';
+    if (tipo && !['module', 'text/javascript', 'application/javascript'].includes(tipo)) continue;
+    const src = script.getAttribute('src');
+    if (src?.startsWith('{`') && src.endsWith('`}')) {
+      const [expr] = parse(src.slice(1, -1), { ecmaVersion: 'latest' }).body;
+      refs.push(especificador(expr?.expression));
+    } else if (src !== null) {
+      refs.push(src);
+    } else {
+      try {
+        refs.push(...referenciasJs(script.textContent, tipo === 'module' ? 'module' : 'script'));
+      } catch (erro) {
+        throw new Error(rel + ': script inline: ' + erro.message, { cause: erro });
+      }
     }
   }
-  if (IMPORT_INDIRETO.test(limpo)) {
-    for (const [, , spec] of limpo.matchAll(ESPECIFICADOR_LITERAL)) {
-      const caminho = spec.startsWith('/') ? `public${spec}` : path.posix.join(path.posix.dirname(rel), spec);
-      if (rel.startsWith('public/') && modulos.has(caminho)) achados.add(caminho);
+  return refs.filter(Boolean);
+}
+
+function alvos(rel, referencias, modulos) {
+  const achados = [];
+  for (const bruto of referencias) {
+    const [spec] = bruto.split(/[?#]/, 1);
+    if (!spec || spec.startsWith('//')) continue;
+    let caminho;
+    if (spec.startsWith('/')) caminho = path.posix.join('public', spec);
+    else if (rel.startsWith('public/') && (spec.startsWith('.') || rel.endsWith('.html'))) {
+      caminho = path.posix.join(path.posix.dirname(rel), spec);
     }
+    if (caminho !== rel && modulos.has(caminho)) achados.push(caminho);
   }
-  achados.delete(rel);
   return achados;
 }
 
 /* Alcançável a partir do que o site serve: páginas de src/ e HTML de public/. Dois módulos
  * de bancada que só se importam entre si continuam órfãos. */
 function alcancaveis(fontes) {
-  const modulos = new Set([...fontes.keys()].filter((rel) => rel.startsWith('public/') && /\.m?js$/.test(rel)));
+  const modulos = new Set([...fontes.keys()].filter((rel) => rel.startsWith('public/js/') && /\.m?js$/.test(rel)));
   const fila = [];
-  for (const [rel, texto] of fontes) if (!modulos.has(rel)) fila.push(...alvos(rel, texto, modulos));
+  for (const [rel, texto] of fontes) {
+    if (/\.(html|astro)$/.test(rel)) fila.push(...alvos(rel, scriptsDaPagina(rel, texto), modulos));
+  }
   const vistos = new Set(fila);
   while (fila.length) {
     const atual = fila.pop();
-    for (const proximo of alvos(atual, fontes.get(atual), modulos)) {
+    for (const proximo of alvos(atual, referenciasJs(fontes.get(atual), 'module'), modulos)) {
       if (!vistos.has(proximo)) { vistos.add(proximo); fila.push(proximo); }
     }
   }
@@ -163,10 +226,14 @@ const MUTANTES = {
   'orfao-pos': ['LP2', ...[
     'b.pos.x = 400;', 'b.pos.z += 1;', 'b.pos.y++;', 'b.pos.copy(alvo);', 'b.pos = alvo;',
   ].map((escrita) => (f) => f.set('public/js/captura.js', `export function leva(b, alvo) { ${escrita} }\n`))],
-  'orfao-citado': ['LP2', (f) => {
-    f.set('public/js/captura.js', 'export function liga(g) { g.player.hp = 1e9; }\n');
-    f.set('public/js/main.js', `// ver captura.js\nconst dica = 'captura.js';\n${f.get('public/js/main.js')}`);
-  }],
+  'orfao-citado': ['LP2', ...[
+    "// ver captura.js\nconst dica = 'captura.js';",
+    "const exemplo = \"import './captura.js'\";",
+    "const dica = './captura.js';",
+  ].map((texto) => (f) => {
+    f.set('public/js/captura.js', 'export function escreve(estado) { estado.hp = 1; }\n');
+    f.set('public/js/main.js', `${texto}\n${f.get('public/js/main.js')}`);
+  })],
   'orfao-em-par': ['LP2', (f) => {
     f.set('public/js/captura.js', 'export function liga(g) { g.player.hp = 1e9; }\n');
     f.set('public/js/captura_ui.js', "import { liga } from './captura.js';\nexport const abre = liga;\n");
