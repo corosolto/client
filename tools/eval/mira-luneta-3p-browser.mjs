@@ -256,9 +256,10 @@ try {
   const estado = () => page.evaluate(() => window.__mira.estado());
   const ate = async (cond, ms) => { const fim = Date.now() + ms; let e; do { e = await estado(); if (cond(e)) return e; await page.waitForTimeout(80); } while (Date.now() < fim); return null; };
   const entradas = {};
-  const ligarLuneta = async (rotulo) => {
+  const ligarLuneta = async (rotulo, fotoDoEngate = null) => {
     await page.mouse.click(W / 2, H / 2, { button: 'right' });
     entradas[rotulo] = 'mouse';
+    if (fotoDoEngate) await page.screenshot({ path: path.join(SAIDA, fotoDoEngate) });
     if (!await ate(e => e.scoped, 600)) { await page.evaluate(() => window.__game._scope(true)); entradas[rotulo] = 'direta'; }
     if (!await ate(e => e.scoped && e.lunetaOn && e.lunetaOpacity >= 0.99, 3000)) throw new Error(`${rotulo}: luneta não abriu`);
   };
@@ -277,7 +278,7 @@ try {
       if ((await estado()).camView !== caso.cam) { await page.evaluate(c => window.__game.setCamView(c), caso.cam); entradas[`${nome}/camera`] = 'direta'; }
       await page.evaluate(arma => { window.__mira.limparFuros(); window.__mira.equipar(arma); }, caso.arma);
       if (!await ate(e => e.pronto, 4000)) throw new Error(`${nome}: arma não ficou pronta`);
-      if (caso.luneta) await ligarLuneta(`${nome}/luneta`);
+      if (caso.luneta) await ligarLuneta(`${nome}/luneta`, `${nome}-engate.png`);
       await page.waitForTimeout(1200);
       const antes = await estado();
       const distancia = await page.evaluate(() => window.__mira.distParede());
@@ -293,6 +294,9 @@ try {
       if (!tiro) throw new Error(`${nome}: o tiro não saiu`);
 
       await page.waitForTimeout(500);
+      /* A luneta que cai sozinha no tiro (AWP) devolve a câmera escolhida: fotografa essa volta. */
+      const solta = caso.luneta && !(await estado()).scoped ? await estado() : null;
+      if (solta) await page.screenshot({ path: path.join(SAIDA, `${nome}-solta.png`) });
       if (caso.luneta && !(await estado()).scoped) await ligarLuneta(`${nome}/luneta-depois`);
       await page.waitForTimeout(1500);
       const depois = await estado();
@@ -300,7 +304,7 @@ try {
       await page.evaluate(() => window.__game._scope(false, true));
 
       const r = { caso: nome, camera: caso.cam, arma: caso.arma, miraPedida: caso.luneta ? 'luneta' : 'quadril', distanciaParedeM: distancia, parede: cena.parede,
-        antes, reticuloAntes, tiro, depois, fotos: [`${nome}-antes.png`, `${nome}-depois.png`] };
+        antes, reticuloAntes, tiro, solta, depois, fotos: [...(caso.luneta ? [`${nome}-engate.png`] : []), `${nome}-antes.png`, ...(solta ? [`${nome}-solta.png`] : []), `${nome}-depois.png`] };
       resultados.push(r);
       const f = (x, c = 1) => (x == null ? '—' : x.toFixed(c));
       console.log(`${nome.padEnd(18)} parede ${f(distancia, 2)} m · retículo ${tiro.reticulo.tipo} (luneta ${tiro.reticulo.luneta.visivel ? 'SIM' : 'não'})`
