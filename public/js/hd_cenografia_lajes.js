@@ -171,7 +171,7 @@ function atlasCopas(rng) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d'); g.clearRect(0, 0, 256, 64);
   for (let k = 0; k < 4; k++) { const x0 = k * 64;
     for (let i = 0; i < 24; i++) { const a = rng() * 6.28, d = rng() * 19 * (k === 3 ? .8 : 1), r = 6 + rng() * 8, cx = x0 + 32 + Math.cos(a) * d, cy = 29 + Math.sin(a) * d * .8;
-      const gr = g.createRadialGradient(cx - r * .3, cy - r * .3, 1, cx, cy, r); gr.addColorStop(0, 'rgba(200,232,160,1)'); gr.addColorStop(.6, 'rgba(78,122,46,1)'); gr.addColorStop(1, 'rgba(28,54,18,0)');
+      const gr = g.createRadialGradient(cx - r * .3, cy - r * .3, 1, cx, cy, r); gr.addColorStop(0, 'rgba(200,232,160,1)'); gr.addColorStop(.6, 'rgba(78,122,46,1)'); gr.addColorStop(.9, 'rgba(34,62,22,1)'); gr.addColorStop(1, 'rgba(28,54,18,0)');
       g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, r, 0, 6.3); g.fill(); } }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.name = 'hd-morro-copas'; return t;
 }
@@ -306,15 +306,21 @@ function morro(grupo, rng, U, denso = true) {
   comAntena.forEach((k, i) => { const cs = Math.cos(k.ry), sn = Math.sin(k.ry), u = (hash2(k.x, k.z + 5) - .5) * .7 * k.w, v = (hash2(k.z, k.x + 8) < .5 ? -1 : 1) * .36 * k.d;
     o.position.set(k.x + u * cs + v * sn, k.y + k.h + .05, k.z - u * sn + v * cs); o.rotation.set(0, k.ry + (hash2(k.x + 1, k.z) - .5) * 1.2, 0); o.scale.setScalar(.8 + hash2(k.x + 2, k.z) * .5); o.updateMatrix(); iN.setMatrixAt(i, o.matrix);
     iN.setColorAt(i, cc.setHex(0x6f7275).multiplyScalar(.8 + hash2(k.x, k.z + 4) * .4)); });
-  // Assenta pelo MÍNIMO dos 4 nós da célula do anel na geometria desenhada (o bilinear fica acima da face na crista
-  // e a copa flutua), y = mínimo − 25 % da copa; copa fora da malha ou com base < 1 m é descartada.
-  const vivas = arvores.filter((k) => Number.isFinite(k.yM = alturaMalha(k.x, k.z)) && k.yM >= 1.0);
+  // Árvore com tronco: pé 0,5 m abaixo do MÍNIMO dos 4 nós da célula (o bilinear fica acima da face na crista), copa
+  // opaca acima dele, e nenhuma copa sobre casa. Ver docs/hd-kit/lajes.md#morro.
+  const chao = casas.filter((c) => !c.topo);
+  const vivas = arvores.filter((k) => { k.sE = k.s * (1 + hash2(k.x, k.z) * .4);
+    return Number.isFinite(k.yM = alturaMalha(k.x, k.z)) && k.yM >= 1.0 && !chao.some((c) => Math.hypot(k.x - c.x, k.z - c.z) < k.sE * .5 + Math.max(c.w, c.d) * .6); });
   const iA = new THREE.InstancedMesh(copaGeo(), mA, vivas.length); iA.name = 'hd-morro-mato'; iA.userData.hdAtlas = true;
   const celA = new Float32Array(vivas.length);
-  vivas.forEach((k, i) => { const s = k.s * (1 + hash2(k.x, k.z) * .4); o.position.set(k.x, k.yM - s * .25, k.z); o.rotation.set(0, k.a, 0); o.scale.set(s, s * 1.05, s); o.updateMatrix(); iA.setMatrixAt(i, o.matrix); celA[i] = Math.floor(hash2(k.z, k.x + 3) * 3.999);
+  const gTronco = new THREE.CylinderGeometry(.5, .7, 1, 5); gTronco.translate(0, .5, 0);
+  const iT = new THREE.InstancedMesh(gTronco, mC, vivas.length); iT.name = 'hd-morro-troncos';
+  vivas.forEach((k, i) => { const s = k.sE; o.position.set(k.x, k.yM - .5, k.z); o.rotation.set(0, k.a, 0); o.scale.set(s * .075, s * .34 + .5, s * .075); o.updateMatrix(); iT.setMatrixAt(i, o.matrix);
+    iT.setColorAt(i, cc.setHex(0x2b2017).multiplyScalar(.85 + hash2(k.z, k.x + 6) * .3));
+    o.position.set(k.x, k.yM + s * .03, k.z); o.scale.set(s, s * 1.05, s); o.updateMatrix(); iA.setMatrixAt(i, o.matrix); celA[i] = Math.floor(hash2(k.z, k.x + 3) * 3.999);
     iA.setColorAt(i, cc.setHex([0x2f5a16, 0x2c5414, 0x335e18][Math.floor(hash2(k.z, k.x) * 2.999)]).multiplyScalar((1.0 + hash2(k.x, 5) * .3) * (1 - .15 * k.m))); });
   iA.geometry.setAttribute('hdCel', new THREE.InstancedBufferAttribute(celA, 1));
-  for (const im of [iC, iX, iN, iA]) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; im.frustumCulled = false; grupo.add(im); }
+  for (const im of [iC, iX, iN, iA, iT]) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; im.frustumCulled = false; grupo.add(im); }
   terreno.frustumCulled = false;
 }
 // O morro liso do mapa (anel de 72 a 285 m) ficaria na frente do casario: sai de cena enquanto este estiver ligado.

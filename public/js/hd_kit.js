@@ -40,7 +40,7 @@ export function registroTexHD({ carrega, plano, agenda = (f) => f() }) {
   const variante = (it) => (nivel === 1 && it.relevo ? 'plano' : nivel >= HD_COMPLETO || !it.url512 ? it.url : it.url512);
   function troca(it) {
     const v = variante(it), an = nivel >= HD_COMPLETO ? it.aniso : Math.min(it.aniso, 2);
-    if (v === it.alvo) { if (it.viva === v && it.t.anisotropy !== an) { it.t.anisotropy = an; it.t.needsUpdate = true; } return; }
+    if (v === it.alvo) { if (it.viva === v && it.t.anisotropy !== an) agenda(() => { if (it.viva === v && itens.has(it)) { it.t.anisotropy = an; it.t.needsUpdate = true; } }); return; }
     it.alvo = v; pendentes++;
     const chega = (img) => agenda(() => {
       assentou();

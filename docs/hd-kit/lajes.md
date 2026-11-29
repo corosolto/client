@@ -271,6 +271,11 @@ do beco.
 - Raio do sorteio uniforme: antes `pow 1,2` puxava para o pé e o casario ficava só embaixo.
 - Copas: com `DoubleSide` a normal invertia na face de costas e a copa ficava cinza-chumbo, só
   com o hemisfério de baixo; por isso a normal é para cima nas duas faces.
+- Árvore com tronco (29/11/2026). O crítico cego bloqueava a pose `lajesol` por uma forma que lia como flutuante e
+  translúcida perto de (1045, 305): era uma copa assentada na crista, sem tronco, com a borda do atlas esmaecendo até
+  alfa 0, e outra copa passava por cima de um telhado. Agora o atlas tem cor cheia até 90 % do raio, cada árvore tem um
+  tronco (`hd-morro-troncos`) com o pé 0,5 m abaixo do terreno, e árvore a menos de meia copa + 0,6 da maior dimensão
+  de uma casa do morro é descartada (95 árvores no perfil denso). A/B cego na mesma pose: 4 → 6, de BLOCK para PASS.
 - Assentamento das copas pelo MÍNIMO dos 4 nós da célula: na crista o bilinear ficava acima da
   face triangulada e a copa flutuava com céu por baixo.
 

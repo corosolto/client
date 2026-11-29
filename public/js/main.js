@@ -4665,8 +4665,8 @@ const escada = new EscadaAdaptativa({
   degrau: degrauInicial,
 });
 const dprBase = MOBILE_AUTO ? 1 : renderer.getPixelRatio();
-// Máquina fraca nasce sem HD e só o recebe quando a escada mede folga (hdContido).
-let hdCtl = null, hdContido = WEAK_HW, hdSoComFlag = false;
+// Máquina fraca e aparelho de toque nascem sem HD e só o recebem quando a escada mede folga (hdContido).
+let hdCtl = null, hdContido = WEAK_HW || POINTER_COARSE, hdSoComFlag = false;
 const HD_Q = new URLSearchParams(location.search).get('hd');
 const HD_TETO_MS = 4000;
 // Espera o kit antes de revelar a partida. Offline o relógio não anda nessa espera (hdSegura): a contagem começa na

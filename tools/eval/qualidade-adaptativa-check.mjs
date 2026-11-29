@@ -29,6 +29,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { EscadaAdaptativa, DEGRAUS, CAMPOS_PERMITIDOS, MARGEM_DESCE, MARGEM_SOBE, DESCE_APOS_S, SOBE_APOS_S } from '../../public/js/qualidade-adaptativa.js';
+import { nivelHD } from '../../public/js/hd_kit.js';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -154,8 +155,10 @@ cobra(efeitos.every((f) => typeof f === 'number' && f > 0 && f <= 1)
 `QA10c · o orçamento de efeitos só cai, chegando a ${Math.round(efeitos.at(-1) * 100)}% no fundo`);
 
 // QA10d · o kit HD dos mapas pesa na escada: completo no topo, só cai, e some nos dois degraus do fundo
-const hd = MUTAR === 'hd-no-fundo' ? DEGRAUS.map(() => 3) : DEGRAUS.map((d) => d.hd);
-cobra(hd[0] === 3 && hd.every((n, i) => Number.isInteger(n) && (i === 0 || n <= hd[i - 1])) && hd.at(-1) === 0 && hd.at(-2) === 0,
+// Lê o USO: o nível que o jogo decide em cada degrau (nivelHD de hd_kit.js), e confere que ele é o campo da tabela.
+const hd = MUTAR === 'hd-no-fundo' ? DEGRAUS.map(() => 3) : DEGRAUS.map((_, degrau) => nivelHD({ degrau }));
+cobra(hd[0] === 3 && hd.every((n, i) => Number.isInteger(n) && (i === 0 || n <= hd[i - 1])) && hd.at(-1) === 0 && hd.at(-2) === 0
+  && (MUTAR === 'hd-no-fundo' || DEGRAUS.every((d, i) => d.hd === hd[i])),
   `QA10d · o nível do kit HD só cai com a escada (${hd.join(' ')})`);
 
 /* QA11 · e o corte CHEGA à tela. Lê o uso, não a declaração: uma tabela bonita com um

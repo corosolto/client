@@ -32,6 +32,9 @@ const tira = (t, a, b = '') => { if (!t.includes(a)) throw new Error(`mutante se
 const MUTANTES = {
   'sem-hd0': ['kit', (t) => tira(t, "if (hdQ === '0') return 0;"), 'HD1'],
   'sem-hd1': ['kit', (t) => tira(t, "if (hdQ === '1') return HD_COMPLETO;"), 'HD1'],
+  'ignora-o-degrau': ['kit', (t) => tira(t, 'return DEGRAUS[degrau]?.hd ?? 0;', 'return HD_COMPLETO;'), 'HD1'],
+  'toque-nasce-com-kit': ['main', (t) => tira(t, 'hdContido = WEAK_HW || POINTER_COARSE,', 'hdContido = WEAK_HW,'), 'HD5'],
+  'contido-para-sempre': ['main', (t) => tira(t, 'if (hdContido && escada.comFolga) { hdContido = false; hdCtl?.ajusta(); }', ''), 'HD5'],
   'compat-com-hd': ['kit', (t) => tira(t, 'if (compat || contido || soComFlag) return 0;', 'if (contido || soComFlag) return 0;'), 'HD1'],
   'flag-ignorada': ['kit', (t) => tira(t, 'if (compat || contido || soComFlag) return 0;', 'if (compat || contido) return 0;'), 'HD1'],
 
@@ -39,6 +42,7 @@ const MUTANTES = {
   'import-mudo': ['kit', (t) => tira(t, 'pedindo = false; aviso(e);', 'pedindo = false;'), 'HD2'],
   'minimo-vivo': ['kit', (t) => tira(t, 'handle.desliga(); handle = null; aplica(null, 0);', 'handle.nivel(1);'), 'HD3'],
   'sem-dispose': ['kit', (t) => tira(t, 'if (it.viva) it.t.dispose();'), 'HD4'],
+  'reenvio-no-mesmo-quadro': ['kit', (t) => tira(t, 'if (it.viva === v && it.t.anisotropy !== an) agenda(() => { if (it.viva === v && itens.has(it)) { it.t.anisotropy = an; it.t.needsUpdate = true; } });', 'if (it.viva === v && it.t.anisotropy !== an) { it.t.anisotropy = an; it.t.needsUpdate = true; }'), 'HD4'],
   'sempre-1024': ['kit', (t) => tira(t, 'nivel >= HD_COMPLETO || !it.url512 ? it.url : it.url512', 'it.url'), 'HD4'],
   'degrau-nao-ajusta': ['main', (t) => tira(t, '  hdCtl?.ajusta();\n  if (game?.world?.sun)', '  if (game?.world?.sun)'), 'HD5'],
   'revela-sem-esperar': ['main', (t) => tira(t, '  await hdPronto();\n'), 'HD5'],
@@ -167,6 +171,18 @@ else {
   cobra(tc.every((t) => t.image === `/img/textures/${t.nome}.webp` && t.anisotropy === 8), 'HD4 · ao subir de volta as 1024 são recarregadas');
 }
 
+// Textura sem versão 512 só muda de anisotropia, e isso reenvia a imagem inteira: uma por quadro, nunca todas na troca.
+if (kit?.registroTexHD) {
+  const fila = [], reg = kit.registroTexHD({ carrega: (u) => Promise.resolve(u), plano: () => 'plano', agenda: (f) => fila.push(f) });
+  const tex = [0, 1, 2].map((i) => ({ i, image: null, anisotropy: 8, envios: 0, set needsUpdate(v) { this.envios++; }, dispose() {} }));
+  for (const t of tex) reg.registra(t, { url: `/img/textures/pbr_${t.i}.webp` });
+  await tick(); while (fila.length) fila.shift()();
+  const antes = tex.map((t) => t.envios); reg.nivel(2);
+  const naTroca = tex.reduce((a, t, i) => a + t.envios - antes[i], 0), naFila = fila.length;
+  while (fila.length) fila.shift()();
+  cobra(naTroca === 0 && naFila === 3 && tex.every((t) => t.anisotropy === 2), `HD4 · textura sem 512: ${naTroca} reenvio(s) no quadro da troca, ${naFila} na fila de um por quadro`);
+}
+
 console.log('\n· o uso em main.js e nos kits');
 {
   const corpo = (srcMain.match(/function aplicaDegrau\(i\) \{[\s\S]*?\n\}/) || [''])[0];
@@ -184,6 +200,8 @@ console.log('\n· o uso em main.js e nos kits');
   cobra(/const HD_TETO_MS = 4000;/.test(srcMain) && /console\.warn\('\[kit-hd\] teto', g\?\._mapId, Math\.round\(performance\.now\(\) - t0\), DEGRAUS\[escada\.degrau\]\.nome\)/.test(srcMain) && /console\.error\('kit-hd-teto', g\?\._mapId, DEGRAUS\[escada\.degrau\]\.nome\)/.test(srcMain),
     'HD7 · teto de 4 s na espera; teto vencido vai ao console (mapa, tempo, degrau) e ao js_error (kit-hd-teto, mapa, degrau)');
   cobra(/aviso: \(e\) => console\.error\('\[kit-hd\] falha', game\._mapId, kitHD\[0\], e\)/.test(srcMain), 'HD5 · falha de import ou de aplicação do kit vai ao js_error com mapa, URL do import e o erro original');
+  cobra(/hdContido = WEAK_HW \|\| POINTER_COARSE,/.test(srcMain) && /if \(hdContido && escada\.comFolga\) \{ hdContido = false; hdCtl\?\.ajusta\(\); \}/.test(srcMain),
+    'HD5 · máquina fraca e aparelho de toque nascem contidos (sem kit em qualquer degrau) e são soltos quando a escada mede folga');
   const tabela = [...((srcMain.match(/const kitHD = \{([\s\S]*?)\}\[game\._mapId\]/) || [])[1] || '').matchAll(/(\w+): \['\.\/([\w.]+)', '(\w+)'/g)];
   const orfas = tabela.filter(([, , arq, fn]) => !new RegExp(`export function ${fn}\\(`).test(le(`public/js/${arq}`)));
   cobra(tabela.length > 0 && orfas.length === 0, `HD5 · ${tabela.length} mapa(s) na tabela kitHD, todos com módulo neste branch${orfas.length ? ` (faltam: ${orfas.map((o) => o[1]).join(', ')})` : ''}`);
