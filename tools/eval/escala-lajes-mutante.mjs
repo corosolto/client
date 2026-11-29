@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export function mutanteDetectado(checks, portas) {
-  return portas >= 8 && checks.length === 4 && !checks[0] && checks.slice(1).every(Boolean);
+  return portas >= 8 && checks.length === 3 && !checks[0] && checks.slice(1).every(Boolean);
 }
 
 export function executaMutante(script, exibir = true, tipo = 'porta-ana') {

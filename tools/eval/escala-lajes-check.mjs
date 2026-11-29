@@ -13,13 +13,13 @@
 
    ESCL1 PORTA: toda malha `lajesDoor` com altura 2,00–2,20 m e base ≤ 0,15 m.
    ESCL2 TÉRREO: casa de um pavimento (collider ≤ 4,5 m) com altura total 2,70–2,90 m.
-   ESCL3 ANDAR: diferenças entre alturas totais distintas, estimativa de passo 2,40–2,80 m.
-   Sem alvo mensurável a régua fica vermelha.
+   ESCL3 ANDAR: não medido; o mundo não identifica lajes de cada pavimento por casa.
+   ESCL1 e ESCL2 ficam vermelhas sem alvo mensurável; ESCL3 não é asserção.
 
    REPRODUZ:  node tools/eval/escala-lajes-check.mjs
    MUTANTE:   --mutante=porta-ana   (portas com altura ×0,5)            → ESCL1
               --mutante=casa-alta  (uma casa acima do baseline)         → BASELINE
-   SIMULAÇÃO: --simula=receita-v4   (térreo 2,80 m e passo 2,75 m)       → precisa passar */
+   SIMULAÇÃO: --simula=receita-v4   (alturas hipotéticas; não mede lajes)  → precisa passar */
 import { THREE, initTextures, bootGame } from './harness.mjs';
 import { mutanteDetectado } from './escala-lajes-mutante.mjs';
 import { baseline, comparaBaseline, fontesAtuais } from './escala-lajes-baseline.mjs';
@@ -31,7 +31,6 @@ if (simula && simula !== 'receita-v4') { console.error(`simulação desconhecida
 
 const PORTA_MIN = 2.00, PORTA_MAX = 2.20;
 const TERREO_MIN = 2.70, TERREO_MAX = 2.90;
-const PASSO_MIN = 2.40, PASSO_MAX = 2.80;
 const ANDAR_UNICO = 4.5;
 
 const game = bootGame('lajes', { textures: initTextures(), ctf: true, seed: 13007 });
@@ -66,16 +65,13 @@ const terreasOk = terreas.filter((h) => h >= TERREO_MIN && h <= TERREO_MAX);
 
 const niveis = [...new Set(alturas)].sort((a, b) => a - b);
 const passos = niveis.slice(1).map((n, i) => Number((n - niveis[i]).toFixed(6)));
-const passosOk = passos.filter((p) => p >= PASSO_MIN && p <= PASSO_MAX);
-const passosBaseline = passos.length === baseline.passosEstimados.length &&
-  passos.every((p, i) => p === baseline.passosEstimados[i]);
 
 const fmt = (x) => (x == null || !isFinite(x)) ? '—' : x.toFixed(2).replace('.', ',');
 const fmtPasso = (x) => String(x).replace('.', ',');
 const distintos = (xs) => [...new Set(xs)].sort((a, b) => a - b).map(fmt).join(' · ');
 console.log(`portas: ${medidas.length} (ok ${portasOk.length}) · alturas ${distintos(medidas.map((m) => m.h))} m · bases ${distintos(medidas.map((m) => m.base))} m`);
 console.log(`casas: ${casas.length} · alturas ${distintos(alturas)} m · térreas ${terreas.length} (ok ${terreasOk.length})`);
-console.log(`alturas distintas: ${niveis.map(fmtPasso).join(' · ')} m · diferenças estimadas ${passos.map(fmtPasso).join(' · ') || '—'} m`);
+console.log(`alturas distintas: ${niveis.map(fmtPasso).join(' · ')} m · diferenças entre casas (informativas) ${passos.map(fmtPasso).join(' · ') || '—'} m`);
 
 const checks = [
   ['ESCL1 porta 2,00–2,20 m com base no piso',
@@ -84,14 +80,12 @@ const checks = [
   ['ESCL2 casa térrea com 2,70–2,90 m (receita V4: 2,80)',
     terreas.length >= 4 && terreasOk.length === terreas.length,
     terreas.length < 4 ? `${terreas.length} casas térreas — régua sem alvo` : `${terreasOk.length}/${terreas.length} na faixa`],
-  ['ESCL3 diferenças de altura estimadas 2,40–2,80 m',
-    passos.length > 0 && passosOk.length === passos.length,
-    passos.length ? `${passosOk.length}/${passos.length} na faixa` : 'menos de 2 alturas distintas — régua sem alvo'],
 ];
 
 for (const [nome, ok, det] of checks) console.log(`${ok ? '✓' : '✗'} ${nome} — ${det}`);
+console.log('? ESCL3 não medido — lajes de cada pavimento não identificadas por casa');
 console.log(`BASELINE staging ${baseline.staging}: ${comparacao.ok ? 'correspondente' : 'divergente'} — ${comparacao.motivo}`);
-const efetivos = [checks[0][1], checks[1][1] || comparacao.ok, checks[2][1] || (comparacao.ok && passosBaseline), comparacao.ok];
+const efetivos = [checks[0][1], checks[1][1] || comparacao.ok, comparacao.ok];
 const falhas = efetivos.filter((ok) => !ok).length;
 const portaDetectada = mutante === 'porta-ana' && mutanteDetectado(efetivos, medidas.length);
 const casaDetectada = mutante === 'casa-alta' && antesMutante.ok && !comparacao.ok && comparacao.motivo.startsWith('altura divergiu') && efetivos[0];
@@ -103,4 +97,4 @@ if (portaDetectada || casaDetectada) {
 } else if (mutante) {
   console.error(`MUTANTE ${mutante} sobreviveu.`);
   process.exitCode = 1;
-} else console.log(`ESCALA-LAJES OK${simula ? ` (simulação ${simula})` : ''}`);
+} else console.log(`ESCALA-LAJES OK (ESCL3 não medido)${simula ? ` (simulação ${simula})` : ''}`);
