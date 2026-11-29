@@ -1,6 +1,6 @@
 {
   "name": "coro-solto",
-  "version": "2.1.0-alpha.157",
+  "version": "2.1.0-alpha.160",
   "license": "AGPL-3.0-only",
   "description": "CORO SOLTO: Treta Suprema (ex-CS BRASIL) — FPS satírico de navegador em dois times (site Astro + jogo vanilla em Three.js), gerado em par com agentes de IA (AI generated & AI friendly)",
   "scripts": {
@@ -356,7 +356,7 @@
     "eval:deploygate": "node tools/eval/deploy-gate-check.mjs",
     "eval:autofix": "node tools/eval/autofix-check.mjs",
     "eval:portaointeiro": "node tools/eval/portao-inteiro-check.mjs",
-    "eval:portaogatilho": "node tools/eval/portao-gatilho-check.mjs",
+    "eval:portaogatilho": "node tools/eval/portao-gatilho-check.mjs && node --test tests/serve-eval-posse.test.mjs",
     "//eval:mutantes-anunciados": "Achado na #1132: o cabeçalho de comentário de um script eval prometia uma lista nomeada de mutações e o próprio script rodava só parte dela (e uma mutação executada nem estava citada). Compara os dois lados do package.json inteiro e reprova qualquer mutante anunciado que não roda ou executado que não foi anunciado. Mutantes: anuncia-fantasma e executa-fantasma.",
     "eval:mutantes-anunciados": "node tools/eval/mutantes-anunciados-check.mjs && node tools/eval/mutante-semantico-proof.mjs mutantes-anunciados --mutante=anuncia-fantasma && node tools/eval/mutante-semantico-proof.mjs mutantes-anunciados --mutante=executa-fantasma && node tools/eval/mutante-semantico-proof-check.mjs",
     "eval:mergequeue": "node tools/eval/merge-group-check.mjs",
@@ -584,6 +584,7 @@
     "eval:pos-alvo": "node tools/eval/pos-alvo-check.mjs",
     "eval:ibl-vm": "node tools/eval/ibl-vm-check.mjs",
     "eval:escala-favela": "node tools/eval/escala-favela-check.mjs",
+    "eval:escala-lajes": "node --test tools/eval/escala-lajes-contract.test.mjs && node tools/eval/escala-lajes-check.mjs && node tools/eval/escala-lajes-mutante.mjs porta-ana && node tools/eval/escala-lajes-mutante.mjs casa-alta",
     "eval:occluders": "node tools/eval/occluder-ray-check.mjs",
     "eval:slice-abilities": "node tools/eval/vertical-slice-abilities-check.mjs",
     "eval:map-source": "node tools/eval/map-source-check.mjs",
@@ -980,6 +981,7 @@
     "studio:pack:verify": "node scripts/studio-pack.mjs verify",
     "studio:pack:install": "node scripts/studio-pack.mjs install",
     "eval:studiopack": "node --test tests/studio-pack.test.mjs",
+    "eval:chupa-support-contact": "node --test tools/eval/chupa-support-contact.test.mjs",
     "//eval:transport-stream": "Enquadramento e limite do stream WebTransport com mutante de regressao; nao mede rede real.",
     "eval:transport-stream": "node tools/eval/transport-stream-check.mjs --suite",
     "//eval:wfpurge": "Purge da Cloudflare no prod-watch é best-effort (token sem zona não derruba o probe). Mutantes: parse-cru, sem-continue e purge-mudo.",
