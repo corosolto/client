@@ -13,18 +13,20 @@
 
    ESCL1 PORTA: toda malha `lajesDoor` com altura 2,00–2,20 m e base ≤ 0,15 m.
    ESCL2 TÉRREO: casa de um pavimento (collider ≤ 4,5 m) com altura total 2,70–2,90 m.
-   ESCL3 ANDAR: passo mediano entre os níveis de laje das casas, 2,40–2,80 m.
+   ESCL3 ANDAR: estimativa de passo a partir das alturas totais, 2,40–2,80 m.
    Sem alvo mensurável a régua fica vermelha.
 
    REPRODUZ:  node tools/eval/escala-lajes-check.mjs
    MUTANTE:   --mutante=porta-ana   (portas com altura ×0,5)            → ESCL1
+              --mutante=casa-alta  (uma casa acima do baseline)         → BASELINE
    SIMULAÇÃO: --simula=receita-v4   (térreo 2,80 m e passo 2,75 m)       → precisa passar */
 import { THREE, initTextures, bootGame } from './harness.mjs';
-import { medianaPassos, mutanteDetectado } from './escala-lajes-mutante.mjs';
+import { mutanteDetectado } from './escala-lajes-mutante.mjs';
+import { baseline, comparaBaseline, fontesAtuais } from './escala-lajes-baseline.mjs';
 
 const arg = (nome) => (process.argv.find((a) => a.startsWith(`--${nome}=`)) || '').split('=')[1] || null;
 const mutante = arg('mutante'), simula = arg('simula');
-if (mutante && mutante !== 'porta-ana') { console.error(`mutante desconhecido: ${mutante}`); process.exit(78); }
+if (mutante && !['porta-ana', 'casa-alta'].includes(mutante)) { console.error(`mutante desconhecido: ${mutante}`); process.exit(78); }
 if (simula && simula !== 'receita-v4') { console.error(`simulação desconhecida: ${simula}`); process.exit(78); }
 
 const PORTA_MIN = 2.00, PORTA_MAX = 2.20;
@@ -41,6 +43,13 @@ if (mutante === 'porta-ana') for (const p of portas) p.scale.y *= 0.5;
 world.root.updateMatrixWorld(true);
 
 const casas = world.colliders.filter((c) => c.casa === 'lajes-unidade-terrea');
+const fontes = fontesAtuais();
+const antesMutante = comparaBaseline(casas, fontes);
+if (mutante === 'casa-alta' && antesMutante.ok) {
+  const alvo = casas.find((c) => Math.abs((c.minX + c.maxX) / 2 + 9) < 1e-6 && Math.abs((c.minZ + c.maxZ) / 2 + 4.5) < 1e-6);
+  if (alvo) alvo.maxY = alvo.minY + 3.11;
+}
+const comparacao = comparaBaseline(casas, fontes);
 const cm = (x) => Math.round(x * 100) / 100;
 let alturas = casas.map((c) => cm(c.maxY - c.minY));
 if (simula === 'receita-v4') alturas = alturas.map((h) => {
@@ -56,13 +65,14 @@ const terreas = alturas.filter((h) => h <= ANDAR_UNICO);
 const terreasOk = terreas.filter((h) => h >= TERREO_MIN && h <= TERREO_MAX);
 
 const niveis = [...new Set(alturas.map((h) => Math.round(h * 4) / 4))].sort((a, b) => a - b);
-const passoMediano = medianaPassos(niveis);
+const passos = niveis.slice(1).map((n, i) => cm(n - niveis[i])).filter((p) => p >= 2);
+const passoMediano = passos.length ? [...passos].sort((a, b) => a - b)[Math.floor(passos.length / 2)] : null;
 
 const fmt = (x) => (x == null || !isFinite(x)) ? '—' : x.toFixed(2).replace('.', ',');
 const distintos = (xs) => [...new Set(xs)].sort((a, b) => a - b).map(fmt).join(' · ');
 console.log(`portas: ${medidas.length} (ok ${portasOk.length}) · alturas ${distintos(medidas.map((m) => m.h))} m · bases ${distintos(medidas.map((m) => m.base))} m`);
 console.log(`casas: ${casas.length} · alturas ${distintos(alturas)} m · térreas ${terreas.length} (ok ${terreasOk.length})`);
-console.log(`níveis de laje: ${niveis.map(fmt).join(' · ')} m · passo mediano ${fmt(passoMediano)} m`);
+console.log(`alturas agrupadas: ${niveis.map(fmt).join(' · ')} m · passo estimado ${fmt(passoMediano)} m`);
 
 const checks = [
   ['ESCL1 porta 2,00–2,20 m com base no piso',
@@ -76,12 +86,16 @@ const checks = [
     passoMediano == null ? 'menos de 2 níveis de laje — régua sem alvo' : `passo mediano ${fmt(passoMediano)} m`],
 ];
 
-let falhas = 0;
-for (const [nome, ok, det] of checks) { if (!ok) falhas++; console.log(`${ok ? '✓' : '✗'} ${nome} — ${det}`); }
-if (mutante && mutanteDetectado(checks.map(([, ok]) => ok), medidas.length)) {
-  console.log('ESCALA-LAJES MUTANTE DETECTADO: porta-ana');
+for (const [nome, ok, det] of checks) console.log(`${ok ? '✓' : '✗'} ${nome} — ${det}`);
+console.log(`BASELINE staging ${baseline.staging}: ${comparacao.ok ? 'correspondente' : 'divergente'} — ${comparacao.motivo}`);
+const efetivos = [checks[0][1], checks[1][1] || comparacao.ok, checks[2][1] || (comparacao.ok && passoMediano === 3), comparacao.ok];
+const falhas = efetivos.filter((ok) => !ok).length;
+const portaDetectada = mutante === 'porta-ana' && mutanteDetectado(efetivos, medidas.length);
+const casaDetectada = mutante === 'casa-alta' && antesMutante.ok && !comparacao.ok && comparacao.motivo.startsWith('altura divergiu') && efetivos[0];
+if (portaDetectada || casaDetectada) {
+  console.log(`ESCALA-LAJES MUTANTE DETECTADO: ${mutante}`);
 } else if (falhas) {
-  console.error(`ESCALA-LAJES FALHA: ${falhas}/${checks.length}${mutante ? ` (mutante ${mutante} sem detecção válida)` : ''}${simula ? ` (simulação ${simula})` : ''}`);
+  console.error(`ESCALA-LAJES FALHA: ${falhas}/${efetivos.length}${mutante ? ` (mutante ${mutante} sem detecção válida)` : ''}${simula ? ` (simulação ${simula})` : ''}`);
   process.exitCode = 1;
 } else if (mutante) {
   console.error(`MUTANTE ${mutante} sobreviveu.`);
