@@ -35,8 +35,8 @@ await context.route('**/*', async route => {
     try { body=readFileSync(new URL('.'+url.pathname,root),'utf8'); } catch { return route.fulfill({status:404,body:''}); }
     const mutations={
       'storage-report':['Não foi possível salvar a escolha neste navegador.','Escolha salva neste navegador.'],
-      guest:["setPrivacyChoice(analytics.checked);newsletterDraft=consent.checked;onGuest();","setPrivacyChoice(analytics.checked);window.__csPrivacy.setPageUsage(true);newsletterDraft=consent.checked;onGuest();"],
-      login:['const payload=()=>{setPrivacyChoice(analytics.checked);','const payload=()=>{setPrivacyChoice(analytics.checked);window.__csPrivacy.setPageUsage(true);'],
+      guest:["setPrivacyChoice(analytics.checked,{explicit:false});newsletterDraft=consent.checked;onGuest();","setPrivacyChoice(analytics.checked,{explicit:false});window.__csPrivacy.setPageUsage(true);newsletterDraft=consent.checked;onGuest();"],
+      login:['const payload=()=>{setPrivacyChoice(analytics.checked,{explicit:false});','const payload=()=>{setPrivacyChoice(analytics.checked,{explicit:false});window.__csPrivacy.setPageUsage(true);'],
       hydration:['if(pageUsage)mountPageUsageChoice(container,{onChange:onPageChange,onError:onPageError});','if(pageUsage){window.__csPrivacy.setPageUsage(true);mountPageUsageChoice(container,{onChange:onPageChange,onError:onPageError});}'],
       default:["check.name='page-usage';check.checked=window.__csPrivacy.pageAllowed();","check.name='page-usage';check.checked=true;"],
     };
@@ -59,9 +59,11 @@ try {
   const telemetryChoice=first.locator('#settings [name="analytics"]');
   await telemetryChoice.click();
   await first.waitForTimeout(100);
-  assert.match(await first.locator('#settings [role="status"]').first().textContent(), /Não foi possível salvar/, 'A failed local write must not be reported as saved');
-  assert.equal(await telemetryChoice.isChecked(),true,'A failed local write must restore the visible choice');
-  await first.evaluate(()=>{document.querySelector('#settings [role="status"]').textContent='';});
+  assert.match(await first.locator('#settings [role="status"]').first().textContent(), /somente nesta aba/, 'A failed refusal must disclose its local scope');
+  assert.equal(await telemetryChoice.isChecked(),false,'A failed refusal must remain effective locally');
+  await first.evaluate(() => { Storage.prototype.setItem=window.__originalStorageSetItem; });
+  await telemetryChoice.check();
+  await first.evaluate(() => { document.querySelector('#settings [role="status"]').textContent='';Storage.prototype.setItem=function(){throw new DOMException('Storage unavailable','SecurityError');}; });
   await pageChoice.click();
   await first.waitForTimeout(100);
   assert.equal(await pageChoice.isChecked(),false,'A failed page-choice write must stay unchecked');
@@ -75,7 +77,9 @@ try {
   await first.locator('[data-provider="google"]').first().click();
   await first.waitForTimeout(100);
   assert.equal(events.length,0,'Starting login must not grant page views');
+  await first.evaluate(()=>{window.telemetryEvents=0;window.addEventListener('cs-privacy-change',()=>window.telemetryEvents++);});
   await pageChoice.check();
+  assert.equal(await first.evaluate(()=>window.telemetryEvents),0,'Page opt-in must not notify telemetry');
   await first.waitForFunction(() => window.__csPrivacy.pageAllowed());
   await first.waitForTimeout(100);
   assert.equal(events.filter(e=>e.path==='/api/usage-event').length,1,'Explicit choice must send one page view');
@@ -88,11 +92,14 @@ try {
   await second.waitForFunction(() => window.ready);
   await first.waitForFunction(() => document.querySelector('[name="page-usage"]')?.checked);
   assert(releaseScript,'Second document must have a pending script');
+  await second.evaluate(()=>{window.telemetryEvents=0;window.addEventListener('cs-privacy-change',()=>window.telemetryEvents++);});
   await pageChoice.uncheck();
   releaseScript();
   await first.waitForTimeout(200);
   assert.equal(events.filter(e=>e.path==='/api/usage-event').length,1,'Late loading after cross-tab withdrawal must not send');
   assert.equal(await second.evaluate(()=>window.__csPrivacy.pageAllowed()),false);
+  assert.equal(await first.evaluate(()=>window.telemetryEvents),0,'Page withdrawal must not notify telemetry');
+  assert.equal(await second.evaluate(()=>window.telemetryEvents),0,'Cross-tab page withdrawal must not notify telemetry');
   await telemetryChoice.uncheck();
   await telemetryChoice.check();
   assert.equal(await first.evaluate(()=>window.__csPrivacy.pageAllowed()),false,'Telemetry reconsent must not grant page views');

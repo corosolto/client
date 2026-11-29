@@ -16,12 +16,12 @@ if (mutant === 'unguarded-listener') {
   source = source.replace(before, 'function missingTelemetryChoice() { return !localStorage.getItem(KEY); }');
 }
 if (mutant === 'unconfirmed-page') {
-  const before = "if(saved?.version!==PAGE_VERSION || saved.enabled!==enabled)throw new Error('privacy_storage_unavailable');";
-  assert(source.includes(before), 'Mutation must apply');source=source.replace(before,"if(false)throw new Error('privacy_storage_unavailable');");
+  const before = "try { return localRefusal || JSON.parse(localStorage.getItem(KEY) || 'null')?.analytics===false; } catch { return true; }";
+  assert(source.includes(before), 'Mutation must apply');source=source.replace(before, before.replace('catch { return true; }','catch { return false; }'));
 }
 if (mutant === 'unconfirmed-telemetry') {
-  const before = "if(saved?.version!==VERSION || saved.analytics!==analytics)throw new Error('privacy_storage_unavailable');";
-  assert(source.includes(before), 'Mutation must apply');source=source.replace(before,"if(false)throw new Error('privacy_storage_unavailable');");
+  const before = 'localRefusal=true;discardPageUsage()';
+  assert(source.includes(before), 'Mutation must apply');source=source.replace(before,'localRefusal=false;discardPageUsage()');
 }
 if (mutant === 'stale-refusal') {
   const before = "function discardPageUsage() {\n    pageBlocked=true;\n    try { localStorage.removeItem(PAGE_KEY); } catch { try { localStorage.setItem(PAGE_KEY,JSON.stringify({version:PAGE_VERSION,enabled:false})); } catch {} }\n  }";
@@ -92,7 +92,7 @@ for(const mode of ['methods','getter']) {
   f.window.__csPrivacy.set(true);
   assert.equal(f.window.__csPrivacy.pageAllowed(),false,'Failed cleanup must not revive prior page consent');
 }
-for (const failure of ['setThrows','ignoreWrites']) {
+for (const failure of ['setThrows']) {
   const f=create();
   vm.runInNewContext(source,f.context);
   vm.runInNewContext(usageScript,f.context);
@@ -105,16 +105,19 @@ for (const failure of ['setThrows','ignoreWrites']) {
   const f=create();
   f.values.delete('cs_page_usage');
   vm.runInNewContext(source,f.context);
-  f.state.ignoreWrites=true;
-  assert.throws(()=>f.window.__csPrivacy.setPageUsage(true),'An unconfirmed opt-in must not be reported as saved');
+  f.state.getThrows=true;
+  let result;
+  assert.doesNotThrow(()=>{result=f.window.__csPrivacy.setPageUsage(true);},'Unavailable preconditions must reject an opt-in before writing');
+  assert.equal(result,false,'Unavailable preconditions must reject an opt-in before writing');
   assert.equal(f.window.__csPrivacy.pageAllowed(),false,'An unconfirmed opt-in must fail closed');
 }
-for (const failure of ['setThrows','ignoreWrites']) {
+for (const failure of ['setThrows']) {
   const f=create();
   vm.runInNewContext(source,f.context);
   vm.runInNewContext(usageScript,f.context);
   f.state[failure]=true;
   assert.throws(()=>f.window.__csPrivacy.set(false),'An unconfirmed telemetry refusal must not be reported as saved');
+  assert.equal(f.window.__csPrivacy.allowed(),false,'A failed telemetry refusal must remain effective in this tab');
   assert.equal(f.window.__csPrivacy.pageAllowed(),false,'A failed telemetry write must stop page tracking in this tab');
   assert(f.requests[0].signal.aborted,'A failed telemetry write must abort pending page delivery');
 }

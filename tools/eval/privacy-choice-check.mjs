@@ -21,7 +21,7 @@ requireSafeText(source, 'The privacy runtime must use first-party resources');
 if (mutant === 'ignore-refusal') source = source.replace('!pageAllowed() ||', 'false ||');
 if (mutant === 'keep-optional-storage-on-refusal') source = source.replace('clearOptionalStorage();}', '}');
 if (mutant === 'injects-third-party') source = source.replace(SCRIPT, 'https://outside.invalid/script.js');
-if (mutant === 'sem-opt-in') source = source.replace("window.addEventListener('cs-privacy-change', enableUsage);", '');
+if (mutant === 'sem-opt-in') source = source.replace("window.addEventListener('cs-page-usage-change', enableUsage);", '');
 if (mutant === 'duplica-pendente') source = source.replace('if (usageScript ||', 'if (false ||');
 
 const mutateSource = (before, after) => { assert(source.includes(before), 'Mutation must apply'); source = source.replace(before, after); };

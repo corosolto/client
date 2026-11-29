@@ -68,6 +68,10 @@ dispatch(winEvents,{type:'pagehide'});
 assert(store.has('cs_ops_last'),'Explicit opt-in must allow persistence');
 assert.equal(state.partida.mapa,'consented-fixture-map');assert(state.fps.amostras.length>0);
 const pendingFrame=rafs.shift();assert.equal(typeof pendingFrame,'function');
+privacy.setPageUsage(true);
+assert.equal(state.partida.mapa,'consented-fixture-map','Page consent must preserve game diagnostics');
+privacy.setPageUsage(false);
+assert.equal(state.partida.mapa,'consented-fixture-map','Page withdrawal must preserve game diagnostics');
 console.log('PASS explicit opt-in records fixture gameplay and FPS');
 
 privacy.set(false);
@@ -97,6 +101,13 @@ assert.equal(after.fpsAmostras,0,'New opt-in must not replay withdrawn FPS');
 assert.equal(intervals.length,1,'New opt-in must not duplicate game monitoring');
 assert.equal(observers.length,1,'New opt-in must not duplicate resource observers');
 console.log('PASS later opt-in does not replay denied or withdrawn diagnostics');
+
+context.localStorage.setItem=()=>{throw new Error('write blocked');};
+assert.throws(()=>privacy.set(false),'A failed refusal must report unsaved storage');
+assert.equal(context.window.__csbOps.resumoBeacon(),null,'A failed persisted refusal must still stop the real beacon locally');
+intervals[0]();
+assert.equal(state.partida.mapa,null,'A failed persisted refusal must stop the real game collector locally');
+
 
 const main=read('public/js/main.js');
 const start=main.indexOf('function _perfMedeFps('),end=main.indexOf('function _perfFinish(',start);

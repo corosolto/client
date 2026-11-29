@@ -28,7 +28,7 @@ export const usageScript = `(() => {
       signal: pending.signal,
     }).catch(() => {}).finally(() => { pending = null; });
   }
-  window.addEventListener('cs-privacy-change', update);
+  window.addEventListener('cs-page-usage-change', update);
   update();
 })();`;
 

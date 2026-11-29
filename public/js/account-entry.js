@@ -89,11 +89,11 @@ export function mountAccountEntry(container,{auth=null,config={providers:[]},ret
   consentLabel.append(consent,document.createTextNode('Quero receber novidades do Coro Solto por e-mail. Opcional; vou confirmar meu e-mail e posso sair quando quiser.'));
   const privacy=node('a','Como usamos seus dados','account-privacy');privacy.href='/privacidade';privacy.target='_blank';privacy.rel='noopener';
   choiceColumn.append(consentLabel);
-  const analytics=mountPrivacyChoice(choiceColumn);
+  const analytics=mountPrivacyChoice(choiceColumn,{onChange:value=>{try{setPrivacyChoice(value,{explicit:true});}catch(e){say(value?'Não foi possível salvar a escolha neste navegador.':'Medição desligada somente nesta aba; não foi possível salvar a escolha neste navegador.');throw e;}}});
   const terms=node('a','Termos de uso','account-privacy');terms.href='/termos';terms.target='_blank';terms.rel='noopener';
   choiceColumn.append(privacy,document.createTextNode(' · '),terms);
   let linkGuest=true;
-  const payload=()=>{setPrivacyChoice(analytics.checked);newsletterDraft=consent.checked;return {returnTo,newsletter:consent.checked,analytics:analytics.checked,...(linkGuest && guestProof()?{guest:guestProof()}:{})};};
+  const payload=()=>{setPrivacyChoice(analytics.checked,{explicit:false});newsletterDraft=consent.checked;return {returnTo,newsletter:consent.checked,analytics:analyticsAllowed(),...(linkGuest && guestProof()?{guest:guestProof()}:{})};};
   const entryAttempts=new Map();
   const perform=fn=>{
     if(entryAttempts.has(fn))return entryAttempts.get(fn);
@@ -124,7 +124,7 @@ export function mountAccountEntry(container,{auth=null,config={providers:[]},ret
     const submit=button('ENTRAR NA CONTA DE TESTE',async()=>{if(!form.reportValidity())return;await socialApi('/api/social-auth',{action:'password',email:email.value,password:password.value});password.value='';const session=await loadAccount();acceptAccount(session);await onAuthenticated(session);});
     form.append(eLabel,pLabel,submit);form.onsubmit=e=>{e.preventDefault();submit.click();};details.append(summary,form);entryColumn.append(details);
   }
-  container.append(status,button('CONTINUAR COMO CONVIDADO',()=>{setPrivacyChoice(analytics.checked);newsletterDraft=consent.checked;onGuest();},'account-guest'));
+  container.append(status,button('CONTINUAR COMO CONVIDADO',()=>{setPrivacyChoice(analytics.checked,{explicit:false});newsletterDraft=consent.checked;onGuest();},'account-guest'));
 }
 export function mountAccountIntegrations(container,auth,config,message=()=>{}) {
   const section=node('section','','account-integrations');section.append(node('h3','Logins vinculados'),node('p','Entre com qualquer rede vinculada e caia na mesma conta.','social-muted'));
@@ -154,7 +154,7 @@ export async function mountProfilePreferences(container,{auth=null,message=()=>{
   const note=node('p','','account-entry-status');note.setAttribute('role','status');
   const say=text=>{note.textContent=text;message(text);};
   let current=auth;
-  const control=mountPrivacyChoice(section,{pageUsage:true,onPageChange:value=>say(value?'Contagem de páginas permitida neste navegador.':'Contagem de páginas desligada neste navegador.'),onPageError:()=>say('Não foi possível salvar a escolha neste navegador.'),onChange:async value=>{try{setPrivacyChoice(value);}catch(e){say('Não foi possível salvar a escolha neste navegador.');throw e;}try{if(current?.authenticated){await socialApi('/api/social-auth',{action:'privacy',analytics:value});current.privacy={analytics:value};}say(value?'Permissão salva neste navegador.':'Coleta opcional desativada neste navegador.');}catch(e){say('Escolha salva neste navegador; o registro na conta não respondeu. Tente novamente.');throw e;}}});
+  const control=mountPrivacyChoice(section,{pageUsage:true,onPageChange:value=>say(value?'Contagem de páginas permitida neste navegador.':'Contagem de páginas desligada neste navegador.'),onPageError:()=>say('Não foi possível salvar a escolha neste navegador.'),onChange:async value=>{try{setPrivacyChoice(value,{explicit:true});}catch(e){say(value?'Não foi possível salvar a escolha neste navegador.':'Medição desligada somente nesta aba; não foi possível salvar a escolha neste navegador.');throw e;}try{if(current?.authenticated){await socialApi('/api/social-auth',{action:'privacy',analytics:value});current.privacy={analytics:value};}say(value?'Permissão salva neste navegador.':'Coleta opcional desativada neste navegador.');}catch(e){say('Escolha salva neste navegador; o registro na conta não respondeu. Tente novamente.');throw e;}}});
   const newsletter=node('div');
   const mountGuestNewsletter=()=>{
     const label=node('label','','account-consent'),check=node('input');check.type='checkbox';check.name='newsletter';check.checked=newsletterDraft;check.onchange=()=>{newsletterDraft=check.checked;say(check.checked?'Entre ou crie sua conta e confirme seu e-mail para receber novidades.':'Você não será inscrito na newsletter.');};label.append(check,document.createTextNode('Quero receber novidades por e-mail. Opcional; preciso entrar na conta e confirmar meu e-mail.'));
