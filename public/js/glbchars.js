@@ -2021,7 +2021,7 @@ class CharController {
       t.mount.position.copy(t.palmLocal);
       t.handBone.localToWorld(_palmPoint.copy(t.palmLocal));
       t.model.getWorldQuaternion(_gq);
-      _v.fromArray(fit.offset).applyQuaternion(_gq);
+      _v.fromArray(this.previewWalkfire ? fit.previewOffset : fit.offset).applyQuaternion(_gq);
       _palmPoint.add(_v);
       solveCCDIK([t.rArm, t.rFore], t.handBone, _palmPoint, { iterations: 20, endOffset: t.palmLocal });
       orientTpMount(t);
