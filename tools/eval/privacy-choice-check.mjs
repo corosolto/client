@@ -26,7 +26,7 @@ if (mutant === 'duplica-pendente') source = source.replace('if (usageScript ||',
 
 const mutateSource = (before, after) => { assert(source.includes(before), 'Mutation must apply'); source = source.replace(before, after); };
 if (mutant === 'origin-client') mutateSource("location.protocol !== 'https:' || location.port || !['corosolto.com.br','www.corosolto.com.br'].includes(location.hostname)", 'false');
-if (mutant === 'v2-refusal') mutateSource(' || refused())discardPageUsage();', ' || false)discardPageUsage();');
+if (mutant === 'v2-refusal') mutateSource("(!current || JSON.parse(current)?.analytics===false)", "(!current || false)");
 if (mutant === 'cross-tab') mutateSource('event.key!==KEY && event.key!==PAGE_KEY && event.key!==null', 'event.key!==KEY && event.key!==null');
 if (mutant === 'cross-reconsent') mutateSource("if(event.key===PAGE_KEY && typeof event.newValue==='string')", "if(false && event.key===PAGE_KEY && typeof event.newValue==='string')");
 if (mutant === 'v2-telemetry') mutateSource("[VERSION,'corosolto-analytics-v2'].includes(value?.version)", '[VERSION].includes(value?.version)');
@@ -146,7 +146,7 @@ async function boot(analytics, { pending = false, usage = script, page = false, 
   };
   const runtime = vm.createContext({
     window, document, CustomEvent, AbortController, console, location:{protocol,hostname:host,port},
-    localStorage: { getItem: (key) => store.get(key), setItem: (key, value) => store.set(key, value), removeItem: (key) => store.delete(key) },
+    localStorage: { getItem: (key) => store.get(key) ?? null, setItem: (key, value) => store.set(key, value), removeItem: (key) => store.delete(key) },
     sessionStorage: { removeItem: (key) => session.delete(key) },
     fetch(path, options) {
       requests.push({ path, options });
@@ -165,7 +165,7 @@ async function boot(analytics, { pending = false, usage = script, page = false, 
     element.dispatchEvent(new Event('load'));
   }
   const flush = () => Promise.all(jobs.splice(0).map((job) => job()));
-  const crossTab = (key = 'cs_privacy', newValue = null) => listeners.dispatchEvent(Object.assign(new Event('storage'), { key, newValue }));
+  const crossTab = (key = 'cs_privacy', newValue = store.get(key) ?? null) => listeners.dispatchEvent(Object.assign(new Event('storage'), { key, newValue }));
   vm.runInContext(source, runtime);
   return { privacy: window.__csPrivacy, store, session, requests, scripts, load, flush, crossTab };
 }

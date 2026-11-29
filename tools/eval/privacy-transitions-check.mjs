@@ -7,7 +7,7 @@ const mutant=process.argv.find(arg=>arg.startsWith('--mutant='))?.slice(9);
 function mutate(before,after){assert(source.includes(before),'Mutation must apply');source=source.replace(before,after);}
 if(mutant==='post-write-read')mutate("localStorage.setItem(PAGE_KEY,JSON.stringify({version:PAGE_VERSION,enabled}));","localStorage.setItem(PAGE_KEY,JSON.stringify({version:PAGE_VERSION,enabled}));localStorage.getItem(PAGE_KEY);");
 if(mutant==='forget-refusal')mutate('localRefusal=true;discardPageUsage()','localRefusal=false;discardPageUsage()');
-if(mutant==='revive-page')mutate('if(analytics && refused()){discardPageUsage();notifyPage();}','if(false){discardPageUsage();notifyPage();}');
+if(mutant==='revive-page')mutate('if(analytics && storedRefusal()){discardPageUsage();notifyPage();}','if(false){discardPageUsage();notifyPage();}');
 if(mutant==='mixed-events')mutate("function notifyPage() { window.dispatchEvent(new CustomEvent('cs-page-usage-change',{detail:null})); }","function notifyPage() { notify(choice());window.dispatchEvent(new CustomEvent('cs-page-usage-change',{detail:null})); }");
 assert(!mutant || ['post-write-read','forget-refusal','mixed-events','revive-page'].includes(mutant),'Unknown mutation');
 function tab(values=new Map()) {

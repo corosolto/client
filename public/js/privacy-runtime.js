@@ -2,16 +2,22 @@
 (function () {
   if (window.__csPrivacy) return;
   const VERSION='corosolto-analytics-v1',KEY='cs_privacy',PAGE_KEY='cs_page_usage',PAGE_VERSION='corosolto-page-view-v1';
-  let pageBlocked=false,localRefusal=false;
+  let pageBlocked=false,localRefusal=false,knownRefusal=false;
   function choice() {
+    if(localRefusal)return {version:VERSION,analytics:false};
     try {
       const value=JSON.parse(localStorage.getItem(KEY) || 'null');
-      return [VERSION,'corosolto-analytics-v2'].includes(value?.version) && typeof value.analytics==='boolean'?value:null;
-    } catch { return null; }
+      const valid=[VERSION,'corosolto-analytics-v2'].includes(value?.version) && typeof value.analytics==='boolean';
+      knownRefusal=valid && value.analytics===false;
+      return valid?value:null;
+    } catch { return knownRefusal?{version:VERSION,analytics:false}:null; }
   }
-  function allowed() { return !localRefusal && choice()?.analytics!==false; }
+  function allowed() { return choice()?.analytics!==false; }
   function refused() {
     try { return localRefusal || JSON.parse(localStorage.getItem(KEY) || 'null')?.analytics===false; } catch { return true; }
+  }
+  function storedRefusal() {
+    try { return JSON.parse(localStorage.getItem(KEY) || 'null')?.analytics===false; } catch { return false; }
   }
   function pageAllowed() {
     if(pageBlocked || localRefusal)return false;
@@ -23,7 +29,7 @@
   }
   function setPageUsage(enabled) {
     if(typeof enabled!=='boolean')throw new TypeError('privacy_invalid');
-    if(enabled && refused()){discardPageUsage();notifyPage();return false;}
+    if(enabled && refused()){pageBlocked=true;notifyPage();return false;}
     try {
       localStorage.getItem(PAGE_KEY);
       localStorage.setItem(PAGE_KEY,JSON.stringify({version:PAGE_VERSION,enabled}));
@@ -46,7 +52,6 @@
     pageBlocked=true;
     try { localStorage.removeItem(PAGE_KEY); } catch { try { localStorage.setItem(PAGE_KEY,JSON.stringify({version:PAGE_VERSION,enabled:false})); } catch {} }
   }
-  function missingTelemetryChoice() { try { return !localStorage.getItem(KEY); } catch { return true; } }
   function clearOptionalStorage() {
     try { localStorage.removeItem('cs_acq');localStorage.removeItem('cs_ops_last');sessionStorage.removeItem('cs_session');sessionStorage.removeItem('cs_invite_landing'); } catch {}
   }
@@ -56,16 +61,16 @@
     if(typeof analytics!=='boolean')throw new TypeError('privacy_invalid');
     if(analytics && localRefusal && options.explicit===false)return choice();
     const value={version:VERSION,analytics,updatedAt:new Date().toISOString()};
-    if(analytics && refused()){discardPageUsage();notifyPage();}
+    if(analytics && storedRefusal()){discardPageUsage();notifyPage();}
     if(!analytics){localRefusal=true;discardPageUsage();clearOptionalStorage();notify(value);notifyPage();}
     try {
       localStorage.setItem(KEY,JSON.stringify(value));
     } catch(e) { if(analytics){pageBlocked=true;notifyPage();}throw e; }
-    if(analytics)localRefusal=false;
+    localRefusal=false;knownRefusal=!analytics;
     if(analytics)notify(value);
     return value;
   }
-  if(refused())discardPageUsage();
+  if(storedRefusal())discardPageUsage();
   if(!allowed())clearOptionalStorage();
   window.addEventListener('cs-page-usage-change', enableUsage);
   window.addEventListener('storage',event=>{
@@ -76,7 +81,13 @@
         if(current===event.newValue && page?.version===PAGE_VERSION && page.enabled===true && !refused())pageBlocked=false;
       } catch { pageBlocked=true; }
     }
-    if((event.key===KEY && missingTelemetryChoice()) || (event.key===null) || refused())discardPageUsage();
+    if(event.key===KEY) {
+      try {
+        const current=localStorage.getItem(KEY);
+        if(current===event.newValue && (!current || JSON.parse(current)?.analytics===false))discardPageUsage();
+      } catch { pageBlocked=true; }
+    }
+    if(event.key===null)pageBlocked=true;
     if(event.key!==PAGE_KEY) {
       const value=choice() || {version:VERSION,analytics:true};
       if(!allowed())clearOptionalStorage();

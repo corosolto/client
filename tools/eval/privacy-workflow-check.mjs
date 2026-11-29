@@ -32,6 +32,6 @@ for (const path of [
   'src/cf/worker.ts', 'src/lib/usage-script.mjs', 'src/pages/privacidade.astro', 'src/pages/api/usage-event.ts',
   'tools/eval/privacy-browser-check.mjs', 'tools/eval/privacy-choice-check.mjs',
   'tools/eval/privacy-explicit-consent-check.mjs', 'tools/eval/privacy-mutations-check.mjs',
-  'tools/eval/privacy-workflow-check.mjs', 'tools/eval/privacy-storage-check.mjs', 'tools/eval/privacy-worker-check.mjs', 'tools/eval/privacy-transitions-check.mjs',
+  'tools/eval/privacy-workflow-check.mjs', 'tools/eval/privacy-storage-check.mjs', 'tools/eval/privacy-worker-check.mjs', 'tools/eval/privacy-transitions-check.mjs', 'tools/eval/privacy-effective-check.mjs',
 ]) assert(casa('portao',path), `Privacy path must select the browser gate: ${path}`);
 console.log('PASS privacy browser gate and triggers');

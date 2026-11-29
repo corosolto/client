@@ -108,6 +108,16 @@ try {
   await first.waitForTimeout(100);
   assert.equal(events.filter(e=>e.path==='/api/usage-event').length,2,'A new explicit page choice must propagate across tabs');
   await pageChoice.uncheck();
+  await first.evaluate(()=>window.__csPrivacy.set(false));
+  await second.evaluate(()=>{window.__csPrivacy.set(true,{explicit:true});window.__csPrivacy.setPageUsage(true);});
+  await first.waitForFunction(()=>window.__csPrivacy.pageAllowed());
+  assert.equal(await second.evaluate(()=>window.__csPrivacy.pageAllowed()),true,'Later consent in another tab must persist');
+  await first.evaluate(()=>{window.__originalStorageSetItem=Storage.prototype.setItem;Storage.prototype.setItem=function(key,value){if(key==='cs_privacy')throw new DOMException('blocked','SecurityError');return window.__originalStorageSetItem.call(this,key,value);};try{window.__csPrivacy.set(false);}catch{}});
+  await second.evaluate(()=>{window.__csPrivacy.set(true,{explicit:true});window.__csPrivacy.setPageUsage(true);});
+  await first.waitForTimeout(200);
+  assert.equal(await first.evaluate(()=>window.__csPrivacy.allowed()),false,'Unsaved local refusal stays effective');
+  assert.equal(await second.evaluate(()=>window.__csPrivacy.pageAllowed()),true,'Unsaved refusal must not delete another tab consent');
+  await first.evaluate(()=>{Storage.prototype.setItem=window.__originalStorageSetItem;window.__csPrivacy.set(true,{explicit:true});window.__csPrivacy.setPageUsage(false);});
   await second.evaluate(() => localStorage.setItem('cs_privacy', JSON.stringify({version:'corosolto-analytics-v2',analytics:false})));
   const refused=await context.newPage();
   await refused.goto('https://corosolto.com.br/',{waitUntil:'domcontentloaded'});

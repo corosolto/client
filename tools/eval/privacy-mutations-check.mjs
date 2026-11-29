@@ -23,6 +23,8 @@ const cases = [
   ['privacy-transitions-check.mjs', 'forget-refusal', 'Explicit refusal survives a failed write in this tab'],
   ['privacy-transitions-check.mjs', 'revive-page', 'Telemetry reconsent must discard stale page consent'],
   ['privacy-transitions-check.mjs', 'mixed-events', 'Page choice must not reset game telemetry'],
+  ['privacy-effective-check.mjs', 'stale-choice', 'Listener must never send granted after refusal'],
+  ['privacy-effective-check.mjs', 'cross-tab-delete', 'A stale event or local veto must not delete newer page consent'],
   ['privacy-worker-check.mjs', 'get-route', 'Usage route must bypass cache'],
   ['privacy-worker-check.mjs', 'post-route', 'Worker POST must reach the usage event handler'],
 ];

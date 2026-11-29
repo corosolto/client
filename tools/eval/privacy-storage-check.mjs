@@ -11,9 +11,9 @@ if (mutant === 'unguarded') {
   source = source.replace(before, 'function discardPageUsage() { pageBlocked=true;localStorage.removeItem(PAGE_KEY); }');
 }
 if (mutant === 'unguarded-listener') {
-  const before = "function missingTelemetryChoice() { try { return !localStorage.getItem(KEY); } catch { return true; } }";
+  const before = "try {\n        const current=localStorage.getItem(KEY);\n        if(current===event.newValue && (!current || JSON.parse(current)?.analytics===false))discardPageUsage();\n      } catch { pageBlocked=true; }";
   assert(source.includes(before), 'Mutation must apply');
-  source = source.replace(before, 'function missingTelemetryChoice() { return !localStorage.getItem(KEY); }');
+  source=source.replace(before,"const current=localStorage.getItem(KEY);if(current===event.newValue && (!current || JSON.parse(current)?.analytics===false))discardPageUsage();");
 }
 if (mutant === 'unconfirmed-page') {
   const before = "try { return localRefusal || JSON.parse(localStorage.getItem(KEY) || 'null')?.analytics===false; } catch { return true; }";
