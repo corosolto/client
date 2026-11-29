@@ -1352,8 +1352,15 @@ export function buildCharacterModel(def, opts = {}) {
     let mesh = null;
     model.traverse(o => { if (o.isSkinnedMesh && o.name === palmFit.mesh) mesh = o; });
     if (mesh && [...palmFit.right.vertices, ...palmFit.left.vertices].every(i => i < mesh.geometry.attributes.position.count)) {
-      ctrl.palmFit = { ...palmFit, mesh, mountOffset: ctrl.tpMount.palmLocal.clone(), supportOffset: ctrl.ikL.endOffset.clone(),
-        gunOrigin: ctrl.ikL.gun.position.clone(), previewGrip: ctrl.tpMount.pegada?.clone(), active: false };
+      const ik = ctrl.ikL, gunScale = ik.gun.scale.x || 1;
+      ik.gun.updateWorldMatrix(true, true);
+      const probe = ik.fore.clone().add(new THREE.Vector3(0, -1 / gunScale, -palmFit.previewSupportBack / gunScale));
+      const ray = new THREE.Raycaster(ik.gun.localToWorld(probe), new THREE.Vector3(0, 1, 0).transformDirection(ik.gun.matrixWorld));
+      const hit = ray.intersectObject(ik.gun, true)[0];
+      const previewSupport = hit ? ik.gun.worldToLocal(hit.point.clone()).add(new THREE.Vector3(0, -0.012 / gunScale, 0)) : null;
+      ctrl.palmFit = { ...palmFit, mesh, previewSupport, mountOffset: ctrl.tpMount.palmLocal.clone(), supportOffset: ik.endOffset.clone(),
+        supportFore: ik.fore.clone(), gunOrigin: ik.gun.position.clone(), carry: ctrl.tpMount.carry.clone(),
+        previewGrip: ctrl.tpMount.pegada?.clone(), active: false };
     }
   }
   return { group, parts: { head }, isGLB: true, mixer, ctrl, skinId: skin ? def.skinId : null, gloveHandle,
@@ -1954,7 +1961,9 @@ class CharController {
       const t = this.tpMount;
       t.palmLocal.copy(this.palmFit.mountOffset);
       this.ikL.endOffset.copy(this.palmFit.supportOffset);
+      this.ikL.fore.copy(this.palmFit.supportFore);
       this.ikL.gun.position.copy(this.palmFit.gunOrigin);
+      t.carry.copy(this.palmFit.carry);
       if (this.palmFit.previewGrip) {
         t.pegada.copy(this.palmFit.previewGrip);
         t.pegadaInv.copy(t.pegada).invert();
@@ -1995,6 +2004,10 @@ class CharController {
     if (this.palmFit && this.curName === 'idle' && this.weaponId === 'ak' && this.lod < 1 && !this.dead && !this.emotando && !this._upperName && this._drawT <= 0 && this.tpMount?.rArm && this.tpMount?.rFore) {
       const fit = this.palmFit, t = this.tpMount;
       if (!fit.active) {
+        if (this.previewWalkfire && fit.previewSupport) {
+          this.ikL.fore.copy(fit.previewSupport);
+          t.carry.setFromEuler(new THREE.Euler(fit.previewCarry[0] * Math.PI / 180, fit.previewCarry[1] * Math.PI / 180, 0, 'YXZ'));
+        }
         this.ikL.gun.position.copy(fit.gunOrigin).add(_v.fromArray(fit.gunOffset));
         if (fit.previewGrip) {
           t.pegada.copy(fit.previewGrip).multiply(_qLean.setFromAxisAngle(_axisF.set(0, 0, 1), fit.previewTurn));

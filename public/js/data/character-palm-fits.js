@@ -33,6 +33,8 @@ export const CHARACTER_PALM_FITS = {
       -0.04
     ],
     "gunOffset": [0, 0.04, 0.08],
+    "previewCarry": [-25, 50],
+    "previewSupportBack": 0.087,
     "previewTurn": 1.5707963267948966
   }
 };
