@@ -4635,7 +4635,7 @@ addEventListener('resize', aplicarResize);
 addEventListener('orientationchange', () => { aplicarResize(); setTimeout(aplicarResize, 250); setTimeout(aplicarResize, 600); });
 if (window.visualViewport) visualViewport.addEventListener('resize', aplicarResize);
 const clock = new THREE.Clock();
-// rAF may stop in a hidden tab. Resume without charging the absence to the match.
+// Descarte o intervalo da aba oculta ao retomar o quadro.
 document.addEventListener('visibilitychange', () => clock.getDelta());
 let menuAngle = 0;
 /* #295: o clamp de 50 ms é teto POR PASSO, não por frame. Como teto por frame ele
