@@ -83,7 +83,8 @@ for (const [body, options] of [
   [EVENT, { query: '?path=fixture' }],
 ]) await assertNeutral(await collect(body, options));
 assert.equal(written.length, 0, 'Only the admitted event and origin may reach the binding');
-assert.equal(limitKeys.length, 0, 'Rejected requests must bypass the binding');
+assert.deepEqual(limitKeys, ['page_view', 'page_view'], 'Malformed bodies must consume the aggregate rate budget');
+limitKeys.length = 0;
 await assertNeutral(await collect());
 assert.deepEqual(written, [{ blobs: ['page_view'] }]);
 assert.deepEqual(limitKeys, ['page_view'], 'The limiter key must be aggregate');

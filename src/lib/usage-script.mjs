@@ -65,9 +65,9 @@ export async function recordUsage(request, env) {
   if (!bindings || url.search || request.headers.get('origin') !== url.origin ||
       request.headers.get('content-type') !== 'application/json') return;
   try {
-    if (!(await isPageView(request.body)) || request.signal.aborted) return;
     const budget = await bindings.rate.limit({ key: PAGE_VIEW });
-    if (budget?.success === true && !request.signal.aborted)
+    if (budget?.success !== true || request.signal.aborted) return;
+    if (await isPageView(request.body) && !request.signal.aborted)
       bindings.events.writeDataPoint({ blobs: [PAGE_VIEW] });
   } catch {
     // A medição opcional devolve a mesma resposta em qualquer resultado.
