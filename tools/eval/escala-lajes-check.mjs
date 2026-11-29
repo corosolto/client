@@ -20,6 +20,7 @@
    MUTANTE:   --mutante=porta-ana   (portas com altura ×0,5)            → ESCL1
    SIMULAÇÃO: --simula=receita-v4   (térreo 2,80 m e passo 2,75 m)       → precisa passar */
 import { THREE, initTextures, bootGame } from './harness.mjs';
+import { medianaPassos, mutanteDetectado } from './escala-lajes-mutante.mjs';
 
 const arg = (nome) => (process.argv.find((a) => a.startsWith(`--${nome}=`)) || '').split('=')[1] || null;
 const mutante = arg('mutante'), simula = arg('simula');
@@ -55,8 +56,7 @@ const terreas = alturas.filter((h) => h <= ANDAR_UNICO);
 const terreasOk = terreas.filter((h) => h >= TERREO_MIN && h <= TERREO_MAX);
 
 const niveis = [...new Set(alturas.map((h) => Math.round(h * 4) / 4))].sort((a, b) => a - b);
-const passos = niveis.slice(1).map((n, i) => cm(n - niveis[i])).filter((p) => p >= 2);
-const passoMediano = passos.length ? [...passos].sort((a, b) => a - b)[Math.floor(passos.length / 2)] : null;
+const passoMediano = medianaPassos(niveis);
 
 const fmt = (x) => (x == null || !isFinite(x)) ? '—' : x.toFixed(2).replace('.', ',');
 const distintos = (xs) => [...new Set(xs)].sort((a, b) => a - b).map(fmt).join(' · ');
@@ -78,8 +78,10 @@ const checks = [
 
 let falhas = 0;
 for (const [nome, ok, det] of checks) { if (!ok) falhas++; console.log(`${ok ? '✓' : '✗'} ${nome} — ${det}`); }
-if (falhas) {
-  console.error(`ESCALA-LAJES FALHA: ${falhas}/${checks.length}${mutante ? ` (mutante ${mutante} mordido)` : ''}${simula ? ` (simulação ${simula})` : ''}`);
+if (mutante && mutanteDetectado(checks.map(([, ok]) => ok), medidas.length)) {
+  console.log('ESCALA-LAJES MUTANTE DETECTADO: porta-ana');
+} else if (falhas) {
+  console.error(`ESCALA-LAJES FALHA: ${falhas}/${checks.length}${mutante ? ` (mutante ${mutante} sem detecção válida)` : ''}${simula ? ` (simulação ${simula})` : ''}`);
   process.exitCode = 1;
 } else if (mutante) {
   console.error(`MUTANTE ${mutante} sobreviveu.`);
