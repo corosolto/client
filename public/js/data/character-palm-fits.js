@@ -29,7 +29,7 @@ export const CHARACTER_PALM_FITS = {
     },
     "offset": [
       -0.04,
-      -0.10,
+      -0.15,
       -0.04
     ],
     "gunOffset": [0, 0.04, 0.08],
