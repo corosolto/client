@@ -50,6 +50,18 @@ for (const id of maps) {
   if (spawnInside) failures++;
   game.scene.remove(spawnGrenade.mesh);
   game._grenades.length = 0;
+  const nearOrigin = new THREE.Vector3(wall.minX - 0.05, 1.2, (wall.minZ + wall.maxZ) / 2);
+  game._spawnGrenade(nearOrigin, new THREE.Vector3(1, 0, 0), 'frag', game.player);
+  const nearGrenade = game._grenades.at(-1);
+  let nearCrossed = nearGrenade.mesh.position.x > wall.minX;
+  for (let tick = 0; tick < 10; tick++) {
+    game.time += 1 / 60; game._updateGrenades(1 / 60);
+    if (nearGrenade.mesh.position.x > wall.minX) nearCrossed = true;
+  }
+  console.log(`${id}: lançamento junto à parede atravessou = ${nearCrossed}`);
+  if (nearCrossed) failures++;
+  game.scene.remove(nearGrenade.mesh);
+  game._grenades.length = 0;
   if (id === 'lajes') {
     const bridge = game.world.design.bridges[0];
     const x = (bridge.x0 + bridge.x1) / 2, z = (bridge.z0 + bridge.z1) / 2;
