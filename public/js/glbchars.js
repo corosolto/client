@@ -1960,6 +1960,7 @@ class CharController {
     if (this.palmFit?.active && (this.dead || this.emotando || this.curName !== 'idle' || this.weaponId !== 'ak' || this.lod >= 1 || this._upperName || this._drawT > 0)) {
       const t = this.tpMount;
       t.palmLocal.copy(this.palmFit.mountOffset);
+      t.mount.position.copy(t.palmLocal);
       this.ikL.endOffset.copy(this.palmFit.supportOffset);
       this.ikL.fore.copy(this.palmFit.supportFore);
       this.ikL.gun.position.copy(this.palmFit.gunOrigin);
