@@ -4,7 +4,7 @@ import { registerHooks } from 'node:module';
 import vm from 'node:vm';
 
 const read = (path) => readFileSync(new URL('../../' + path, import.meta.url), 'utf8');
-const ORIGIN = 'https://usage-fixture.invalid';
+const ORIGIN = 'https://corosolto.com.br';
 const SCRIPT = '/api/usage-script.js';
 const COLLECT = '/api/usage-event';
 const EVENT = '{"event":"page_view"}';
@@ -18,11 +18,18 @@ const requireSafeText = (text, label) => {
 
 let source = read('public/js/privacy-runtime.js');
 requireSafeText(source, 'The privacy runtime must use first-party resources');
-if (mutant === 'ignore-refusal') source = source.replace('choice()?.analytics !== true', 'false');
-if (mutant === 'keep-optional-storage-on-refusal') source = source.replace('if(!analytics)clearOptionalStorage();', '');
+if (mutant === 'ignore-refusal') source = source.replace('!pageAllowed() ||', 'false ||');
+if (mutant === 'keep-optional-storage-on-refusal') source = source.replace('clearOptionalStorage();}', '}');
 if (mutant === 'injects-third-party') source = source.replace(SCRIPT, 'https://outside.invalid/script.js');
 if (mutant === 'sem-opt-in') source = source.replace("window.addEventListener('cs-privacy-change', enableUsage);", '');
 if (mutant === 'duplica-pendente') source = source.replace('if (usageScript ||', 'if (false ||');
+
+const mutateSource = (before, after) => { assert(source.includes(before), 'Mutation must apply'); source = source.replace(before, after); };
+if (mutant === 'origin-client') mutateSource("location.protocol !== 'https:' || location.port || !['corosolto.com.br','www.corosolto.com.br'].includes(location.hostname)", 'false');
+if (mutant === 'v2-refusal') mutateSource(' || refused())localStorage.removeItem(PAGE_KEY);', ' || false)localStorage.removeItem(PAGE_KEY);');
+if (mutant === 'cross-tab') mutateSource('event.key!==KEY && event.key!==PAGE_KEY && event.key!==null', 'event.key!==KEY && event.key!==null');
+if (mutant === 'v2-telemetry') mutateSource("[VERSION,'corosolto-analytics-v2'].includes(value?.version)", '[VERSION].includes(value?.version)');
+
 
 const stub = new URL('data:text/javascript,export const env = new Proxy({}, { get: (_, key) => globalThis.__privacyFixtureBinding?.[key] });').href;
 const hooks = registerHooks({
@@ -99,12 +106,24 @@ for (const writeDataPoint of [
   assert.equal(await (await getScript()).text(), script, 'Script bytes must be independent of transport');
   await assertNeutral(await collect());
 }
+for (const origin of ['https://staging.corosolto.com.br', 'https://preview.corosolto.com.br', 'https://csbrasil.online', 'https://other.invalid', 'https://corosolto.com.br:8443', 'http://corosolto.com.br', 'http://localhost']) {
+  setBinding({ ...configured, USAGE_ORIGIN: origin });
+  assert.equal(await (await getScript(origin)).text(), '', 'A configured noncanonical origin must serve a neutral script');
+  const response = await POST({request:new Request(origin + COLLECT, {method:'POST',headers:{origin,'content-type':'application/json'},body:EVENT})});
+  await assertNeutral(response);
+}
+assert.equal(written.length, 1, 'A noncanonical origin must never write');
+setBinding({ ...configured, USAGE_ORIGIN:'https://www.corosolto.com.br' });
+assert((await (await getScript('https://www.corosolto.com.br')).text()).length > 0, 'The www canonical origin must be enabled when configured');
+setBinding({ ...configured, USAGE_ORIGIN:'https://www.corosolto.com.br' });
+assert.equal(await (await getScript()).text(), '', 'A canonical origin must exactly match its configuration');
 setBinding(configured);
 written.length = 0;
 
-async function boot(analytics, { pending = false, usage = script } = {}) {
+async function boot(analytics, { pending = false, usage = script, page = false, host = 'corosolto.com.br', protocol = 'https:', port = '' } = {}) {
   const store = new Map([['cs_acq', 'old'], ['cs_ops_last', 'old'], ['cs_anon', 'fixture-identity'], ['awpbr_token', 'fixture-auth']]);
   if (analytics != null) store.set('cs_privacy', JSON.stringify({ version: VERSION, analytics }));
+  if (page) store.set('cs_page_usage', JSON.stringify({version:'corosolto-page-view-v1',enabled:true}));
   const session = new Map([['cs_session', 'old'], ['cs_invite_landing', 'old']]);
   const listeners = new EventTarget();
   const scripts = [];
@@ -119,7 +138,7 @@ async function boot(analytics, { pending = false, usage = script } = {}) {
     head: { appendChild(element) { scripts.push(element); if (!pending) load(element); } },
   };
   const runtime = vm.createContext({
-    window, document, CustomEvent, AbortController, console,
+    window, document, CustomEvent, AbortController, console, location:{protocol,hostname:host,port},
     localStorage: { getItem: (key) => store.get(key), setItem: (key, value) => store.set(key, value), removeItem: (key) => store.delete(key) },
     sessionStorage: { removeItem: (key) => session.delete(key) },
     fetch(path, options) {
@@ -134,11 +153,12 @@ async function boot(analytics, { pending = false, usage = script } = {}) {
     if (element.loaded) return;
     element.loaded = true;
     if (mutant === 'sem-parada-retirada') usage = usage.replace('pending?.abort();', '');
+    if (mutant === 'late-load' && usage) { assert(usage.includes('window.__csPrivacy?.pageAllowed() !== true'), 'Mutation must apply'); usage = usage.replace('window.__csPrivacy?.pageAllowed() !== true', 'false'); }
     vm.runInContext(usage, runtime);
     element.dispatchEvent(new Event('load'));
   }
   const flush = () => Promise.all(jobs.splice(0).map((job) => job()));
-  const crossTab = () => listeners.dispatchEvent(Object.assign(new Event('storage'), { key: 'cs_privacy' }));
+  const crossTab = (key = 'cs_privacy') => listeners.dispatchEvent(Object.assign(new Event('storage'), { key }));
   vm.runInContext(source, runtime);
   return { privacy: window.__csPrivacy, store, session, requests, scripts, load, flush, crossTab };
 }
@@ -154,6 +174,8 @@ fresh.store.set('cs_privacy', JSON.stringify({ version: 'fixture-old', analytics
 fresh.crossTab();
 assert.equal(fresh.scripts.length, 0, 'Old preferences must never grant page-view consent');
 fresh.privacy.set(true);
+assert.equal(fresh.scripts.length, 0, 'Telemetry choice must not grant page-view consent');
+fresh.privacy.setPageUsage(true);
 assert.equal(fresh.scripts.length, 1);
 assert.equal(fresh.requests.length, 1);
 const [{ path, options }] = fresh.requests;
@@ -170,30 +192,65 @@ for (const result of await fresh.flush()) await assertNeutral(result);
 fresh.privacy.set(true);
 assert.equal(fresh.requests.length, 1, 'A document can emit only one event');
 fresh.privacy.set(false);
+assert(!fresh.store.has('cs_page_usage'), 'Telemetry refusal must clear page consent');
 assert.equal(fresh.privacy.allowed(), false);
 assert(!fresh.store.has('cs_acq') && !fresh.store.has('cs_ops_last'), 'Withdrawal purges optional storage');
 assert(!fresh.session.has('cs_session') && !fresh.session.has('cs_invite_landing'));
 assert.equal(fresh.store.get('cs_anon'), 'fixture-identity');
 assert.equal(fresh.store.get('awpbr_token'), 'fixture-auth');
 fresh.privacy.set(true);
+assert.equal(fresh.privacy.pageAllowed(), false, 'Re-enabling telemetry must not restore page consent');
 assert.equal(fresh.requests.length, 1, 'Reconsent must not replay completed events');
 
-const disabled = await boot(true, { usage: '' });
+const disabled = await boot(true, { usage: '', page: true });
 assert.equal(disabled.scripts.length, 1, 'A saved choice can request the neutral script');
 assert.equal(disabled.requests.length, 0, 'A neutral script must not start collection');
+
+const oldAllowed = await boot(true);
+assert.equal(oldAllowed.scripts.length, 0, 'Legacy affirmative telemetry choice must not grant page-view consent');
+for (const host of ['staging.corosolto.com.br', 'preview.corosolto.com.br', 'csbrasil.online', 'other.invalid', 'localhost']) {
+  const wrong = await boot(true, { page: true, host });
+  assert.equal(wrong.scripts.length, 0, 'Noncanonical host must not load the emitter');
+}
+for (const options of [{protocol:'http:'},{port:'8443'}]) {
+  const wrong = await boot(true, { page: true, ...options });
+  assert.equal(wrong.scripts.length, 0, 'HTTP and nonstandard ports must not load the emitter');
+}
+const v1Refusal = await boot(false, {page:true});
+assert.equal(v1Refusal.scripts.length, 0, 'A v1 refusal must remain effective');
+assert(!v1Refusal.store.has('cs_page_usage'), 'A v1 refusal must erase page consent');
+const crossRefusal = await boot(true, { page: true, pending: true });
+crossRefusal.store.set('cs_privacy', JSON.stringify({ version: 'corosolto-analytics-v2', analytics: false }));
+crossRefusal.crossTab();
+assert.equal(crossRefusal.privacy.allowed(), false, 'A v2 refusal must remain refused for telemetry');
+assert(!crossRefusal.store.has('cs_page_usage'), 'A v2 refusal must erase page consent');
+crossRefusal.load(crossRefusal.scripts[0]);
+assert.equal(crossRefusal.requests.length, 0, 'A late emitter must respect a v2 refusal');
+crossRefusal.store.set('cs_privacy', JSON.stringify({ version: 'corosolto-analytics-v2', analytics: true }));
+crossRefusal.crossTab();
+assert.equal(crossRefusal.requests.length, 0, 'Changing telemetry after refusal must not revive page consent');
+const crossRemoval = await boot(true, { page: true });
+crossRemoval.store.delete('cs_privacy');
+crossRemoval.crossTab();
+assert(!crossRemoval.store.has('cs_page_usage'), 'Removing telemetry preference must erase page consent');
+assert(crossRemoval.requests[0].options.signal.aborted, 'Removing telemetry preference aborts a pending page view');
+const crossPageRemoval = await boot(true, { page: true });
+crossPageRemoval.store.delete('cs_page_usage');
+crossPageRemoval.crossTab('cs_page_usage');
+assert(crossPageRemoval.requests[0].options.signal.aborted, 'Cross-tab page consent removal aborts a pending page view');
 
 const denied = await boot(false);
 assert.equal(denied.privacy.allowed(), false);
 assert.equal(denied.scripts.length, 0, 'Stored refusal must block the emitter');
 const pending = await boot(null, { pending: true });
-pending.privacy.set(true);
-pending.privacy.set(false);
-pending.privacy.set(true);
+pending.privacy.setPageUsage(true);
+pending.privacy.setPageUsage(false);
+pending.privacy.setPageUsage(true);
 assert.equal(pending.scripts.length, 1, 'A pending script must be reused');
-pending.privacy.set(false);
+pending.privacy.setPageUsage(false);
 pending.load(pending.scripts[0]);
 assert.equal(pending.requests.length, 0, 'A late script must observe a newer refusal');
-pending.privacy.set(true);
+pending.privacy.setPageUsage(true);
 assert.equal(pending.requests.length, 1, 'Consent after late load starts the emitter');
 pending.store.set('cs_privacy', JSON.stringify({ version: VERSION, analytics: false }));
 pending.crossTab();
@@ -216,3 +273,5 @@ const main=read('public/js/main.js');
 for(const name of ['sendTelemetry','sendGameStarted','_pick','_picks','_pingPresenca','_funnel','_sendAcquisition','_sendPerf','_perfFinish','sendMatchEvent','sendTrainingFrames']){const start=main.indexOf(`function ${name}(`);assert(start>=0,name);const body=main.slice(start,main.indexOf('\n}',start));assert(body.includes('analyticsAllowed()'),`${name} must gate before collecting`);}
 const index=read('src/pages/index.astro');assert(index.indexOf('/js/privacy-runtime.js')<index.indexOf('function reporta('));assert(/function reporta[\s\S]*?if \(!window\.__csPrivacy\?\.allowed\(\)\) return null/.test(index));assert(!index.includes("_s1.src = '/_vercel/insights/script.js'"),'No unconditional third-party tracker');
 console.log('PASS first-party usage, neutral binding failures, CSP, consent, withdrawal and storage');
+
+if (process.argv.includes('--browser')) await import('./privacy-browser-check.mjs');

@@ -9,7 +9,7 @@ export const usageScript = `(() => {
   let sent = false;
   let pending;
   function update() {
-    if (window.__csPrivacy?.choice()?.analytics !== true) {
+    if (window.__csPrivacy?.pageAllowed() !== true) {
       pending?.abort();
       return;
     }
@@ -33,7 +33,8 @@ export const usageScript = `(() => {
 })();`;
 
 export function usageBindings(env, url) {
-  if (!env.USAGE_ORIGIN || url.origin !== env.USAGE_ORIGIN ||
+  if (!['https://corosolto.com.br', 'https://www.corosolto.com.br'].includes(url.origin) ||
+      !env.USAGE_ORIGIN || url.origin !== env.USAGE_ORIGIN ||
       typeof env.USAGE_EVENTS?.writeDataPoint !== 'function' ||
       typeof env.USAGE_EVENTS_LIMIT?.limit !== 'function') return;
   return { events: env.USAGE_EVENTS, rate: env.USAGE_EVENTS_LIMIT };
