@@ -9,6 +9,6 @@ The Worker uses [Cloudflare Workers Analytics Engine](https://developers.cloudfl
 - Configure the `USAGE_EVENTS_LIMIT` [rate limiting binding](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/).
 - Disable automatic analytics beacon injection before enabling the counter.
 
-Collection remains disabled if any required binding is missing or the request origin does not match. The rate limiter uses a shared event key per edge location; the recorded event contains no player identifier.
+Collection remains disabled if any required binding is missing or the normalized request origin does not match. The default HTTPS port normalizes to the canonical origin; non-default ports remain disabled, and the configuration must use the canonical origin without an explicit port. The rate limiter uses a shared event key per edge location; the recorded event contains no player identifier.
 
 Run `npm run eval:privacy` to validate the loader, collector, consent, withdrawal, and disabled-collection behavior.

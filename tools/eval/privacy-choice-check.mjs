@@ -106,13 +106,19 @@ for (const writeDataPoint of [
   assert.equal(await (await getScript()).text(), script, 'Script bytes must be independent of transport');
   await assertNeutral(await collect());
 }
-for (const origin of ['https://staging.corosolto.com.br', 'https://preview.corosolto.com.br', 'https://csbrasil.online', 'https://other.invalid', 'https://corosolto.com.br:8443', 'http://corosolto.com.br', 'http://localhost']) {
+for (const origin of ['https://staging.corosolto.com.br', 'https://preview.corosolto.com.br', 'https://csbrasil.online', 'https://other.invalid', 'https://corosolto.com.br:8443', 'https://corosolto.com.br:444', 'http://corosolto.com.br', 'http://localhost']) {
   setBinding({ ...configured, USAGE_ORIGIN: origin });
   assert.equal(await (await getScript(origin)).text(), '', 'A configured noncanonical origin must serve a neutral script');
   const response = await POST({request:new Request(origin + COLLECT, {method:'POST',headers:{origin,'content-type':'application/json'},body:EVENT})});
   await assertNeutral(response);
 }
 assert.equal(written.length, 1, 'A noncanonical origin must never write');
+setBinding(configured);
+assert((await (await getScript('https://corosolto.com.br:443')).text()).length > 0, 'The explicit default HTTPS port normalizes to the canonical origin');
+await assertNeutral(await POST({request:new Request('https://corosolto.com.br:443' + COLLECT, {method:'POST',headers:{origin:ORIGIN,'content-type':'application/json'},body:EVENT})}));
+assert.equal(written.length, 2, 'The normalized canonical origin must allow the fixed event');
+setBinding({ ...configured, USAGE_ORIGIN:'https://corosolto.com.br:443' });
+assert.equal(await (await getScript()).text(), '', 'Configuration must use the exact canonical origin format');
 setBinding({ ...configured, USAGE_ORIGIN:'https://www.corosolto.com.br' });
 assert((await (await getScript('https://www.corosolto.com.br')).text()).length > 0, 'The www canonical origin must be enabled when configured');
 setBinding({ ...configured, USAGE_ORIGIN:'https://www.corosolto.com.br' });
