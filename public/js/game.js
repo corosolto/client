@@ -475,6 +475,11 @@ export function anguloDeDisparo(p, camView) {
   const punch = p.recoilP || 0;
   return { yaw: p.yaw, pitch: p.pitch + (camView === 'first' ? punch : 0) };
 }
+// Luneta engatada é vista do olho: retículo e bala coincidem como na 1ª pessoa. camView segue
+// sendo a escolha do jogador. Régua: mira-acerto-todas-armas-check.mjs --gate=luneta-3p.
+export function vistaEfetiva(p, camView) {
+  return p?.alive && p.scoped && WEAPONS[p.weapon]?.scope ? 'first' : camView;
+}
 export function coneDoDisparo(estado, W, rnd) {
   const sp = aberturaCone(estado, W);
   const saida = [];
@@ -2331,7 +2336,7 @@ export class Game {
       // parecer luneta: você acompanha o alvo em vez de varrer o mapa com meio centímetro.
       const s = this.settings.sens * 0.0021 * (this.player.scoped ? Math.max(0.28, this.camera.fov / 70) : 1);
       const invertY = this.settings.invertY ? -1 : 1;
-      if (this.camView !== 'first' && (e.altKey || this.keys.AltLeft || this.keys.AltRight)) {
+      if (vistaEfetiva(this.player, this.camView) !== 'first' && (e.altKey || this.keys.AltLeft || this.keys.AltRight)) {
         this._tpOrbitYaw -= e.movementX * s;
         this._tpOrbitPitch = Math.max(-0.8, Math.min(0.8, this._tpOrbitPitch - e.movementY * s * invertY));
         return;
@@ -3806,7 +3811,7 @@ export class Game {
     const presentation = this._vmPresentation || { authored: false, melee: false, utility: false };
     const state = viewmodelVisibility({
       alive: this.player.alive,
-      firstPerson: this.camView === 'first',
+      firstPerson: vistaEfetiva(this.player, this.camView) === 'first',
       realScope,
       scopeMask,
       meleeReady: presentation.melee,
@@ -4232,7 +4237,7 @@ export class Game {
     const from = this._aimOrigin(new THREE.Vector3());
     // Em 3ª pessoa o servidor atira pelo yaw/pitch do jogador, a partir do olho.
     // A câmera está deslocada; sua quaternion criaria um tiro local divergente.
-    const shotAim = anguloDeDisparo(p, this.camView);
+    const shotAim = anguloDeDisparo(p, vistaEfetiva(this.player, this.camView));
     const aimQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(shotAim.pitch, shotAim.yaw, 0, 'YXZ'));
     const pellets = w.pellets || 1;
     // Pedido do dono (17/08), "todos os tiros traçados": o rastro é segmento curto
@@ -4279,7 +4284,7 @@ export class Game {
     const _cls = STATIC_CLASS[p.weapon] || 'rifle';
     // 3ª pessoa: clarão de MUNDO na boca da arma do corpo. O de 1ª pessoa é filho do vm.root,
     // que nem é desenhado em 3P — sobravam só faísca e luz, nascendo no viewmodel invisível.
-    const _boca3p = this.camView !== 'first' ? this._bocaDaArmaDoCorpo(this.playerTP?.group) : null;
+    const _boca3p = vistaEfetiva(this.player, this.camView) !== 'first' ? this._bocaDaArmaDoCorpo(this.playerTP?.group) : null;
     if (_boca3p) this._flash(_boca3p, this.camera.getWorldDirection(new THREE.Vector3()));
     else this._flash(this._muzzleWorld(_cls), this.camera.getWorldDirection(new THREE.Vector3()), _cls);
     this._claraoLocalEm = this.time;   // o eco online do mesmo tiro não acende outro (netgame.tiroDeRede)
@@ -4508,7 +4513,7 @@ export class Game {
       else if (Math.random() < 0.3) this.sfx.ricochet();
     }
     this.world.ambience?.onShot(from, end);
-    if (byPlayer && tracer) this._tracer(this._origemTracerJogador(from, dir), end, this.camView === 'first');
+    if (byPlayer && tracer) this._tracer(this._origemTracerJogador(from, dir), end, vistaEfetiva(this.player, this.camView) === 'first');
     return end;
   }
   _targetFromHit(hit) {
@@ -5205,7 +5210,7 @@ export class Game {
     return cache[surf];
   }
   _flash(pos, dir, fpCls, poseFinal = false) {
-    if (fpCls && !poseFinal && this.camView === 'first' && this.vm.authored?.active(this.player?.weapon)) {
+    if (fpCls && !poseFinal && vistaEfetiva(this.player, this.camView) === 'first' && this.vm.authored?.active(this.player?.weapon)) {
       (this._fxTiroPendente ||= []).push({ arma: this.player.weapon, classe: fpCls });
       return;
     }
@@ -5283,7 +5288,7 @@ export class Game {
   _muzzleWorld(cls) {
     // 3ª pessoa: a arma visível é a do CORPO. Vinha antes do viewmodel autorado de propósito —
     // ele continua carregado (só invisível) e devolvia a boca de uma arma que não está na tela.
-    if (this.camView !== 'first') {
+    if (vistaEfetiva(this.player, this.camView) !== 'first') {
       const boca = this._bocaDaArmaDoCorpo(this.playerTP?.group);
       if (boca) return boca;
     }
@@ -5301,7 +5306,7 @@ export class Game {
     }
     const authored = this.vm.authored?.muzzleWorld?.(this.player?.weapon, this.camera);
     if (authored) return authored;
-    if (this.camView !== 'first') {
+    if (vistaEfetiva(this.player, this.camView) !== 'first') {
       // A câmera está atrás/acima, então a boca do cano NÃO pode sair dela: a fumaça nascia
       // lá em cima. Sai do OLHO, na direção da mira, descida pra altura da arma na mão.
       const dir = this.camera.getWorldDirection(new THREE.Vector3());
@@ -5342,7 +5347,7 @@ export class Game {
   // Origem do traçante do PRÓPRIO jogador (offline e online): em 3P sai da arma do corpo; em
   // 1P, do raio câmera→boca do viewmodel (BUG-187), que é onde o cano aparece na tela.
   _origemTracerJogador(from, dir) {
-    if (this.camView !== 'first' && this.playerTP?.group) {
+    if (vistaEfetiva(this.player, this.camView) !== 'first' && this.playerTP?.group) {
       const boca = this._bocaDaArmaDoCorpo(this.playerTP.group);
       if (boca) return boca;
       /* 3ª pessoa: o rastro nasce da ARMA DO CORPO (arma-glb/caixa do playerTP) e não da
@@ -5367,7 +5372,7 @@ export class Game {
   // Origem do tiro/raycast: olho do jogador. Em 3ª pessoa a câmera está atrás — usar a
   // câmera faria a bala nascer nas costas. Ver _eyeWorld (capturado no _updatePlayer).
   _aimOrigin(out) {
-    return this.camView === 'first' ? this.camera.getWorldPosition(out) : out.copy(this._eyeWorld);
+    return vistaEfetiva(this.player, this.camView) === 'first' ? this.camera.getWorldPosition(out) : out.copy(this._eyeWorld);
   }
   // Porta com SENSOR (Havan): desliza as 2 folhas ao chegar perto (player ou bot). Painéis são
   // só visuais (não colidem), então quando você alcança a porta já está aberta.
@@ -5385,10 +5390,12 @@ export class Game {
     // A balística já terminou; só a emissão visual espera câmera, mixer e ADS do frame.
     const pendentes = this._fxTiroPendente;
     this._fxTiroPendente = null;
-    if (pendentes && this.camView === 'first' && this.player.alive) for (const fx of pendentes) {
+    // Luneta que cai no tiro (AWP/Mosin) devolve a 3ª pessoa antes daqui: o clarão vira o do corpo.
+    const fp = vistaEfetiva(this.player, this.camView) === 'first';
+    if (pendentes && (fp || this.camView !== 'first') && this.player.alive) for (const fx of pendentes) {
       if (fx.arma !== this.player.weapon) continue;
       const dir = this.camera.getWorldDirection(new THREE.Vector3());
-      if (fx.classe) this._flash(this._muzzleWorld(fx.classe), dir, fx.classe, true);
+      if (fx.classe) this._flash(this._muzzleWorld(fx.classe), dir, fp ? fx.classe : undefined, fp);
       else this._tracer(this._origemTracerJogador(this._aimOrigin(new THREE.Vector3()), dir), fx.alvo);
     }
     for (let i = this.tracers.length - 1; i >= 0; i--) {
@@ -5428,7 +5435,7 @@ export class Game {
     for (let i = this._vmMzActive.length - 1; i >= 0; i--) {
       const m = this._vmMzActive[i];
       if (m.armaFp) {
-        const boca = m.armaFp === this.player.weapon && this.camView === 'first'
+        const boca = m.armaFp === this.player.weapon && vistaEfetiva(this.player, this.camView) === 'first'
           ? this.vm.authored?.muzzleVm?.(m.armaFp) : null;
         if (!boca) { m.grp.visible = false; this._vmMzActive.splice(i, 1); this._vmMzPool.push(m); continue; }
         this.vm.root.updateWorldMatrix(true, false);
@@ -7045,12 +7052,12 @@ export class Game {
 
   // Anima o corpo TP a partir do estado do jogador e põe a câmera atrás dele.
   // `sp` = velocidade horizontal real; `eye` = altura do olho já com crouch/dip.
-  _updatePlayerTP(dt, sp, eye) {
+  _updatePlayerTP(dt, sp, eye, naLuneta = false) {
     this._ensurePlayerTP();
     const tp = this.playerTP, p = this.player;
     if (!tp) return;
     // corpo: posição + yaw do jogador (mesma convenção dos bots: rotation.y = yaw).
-    tp.group.visible = true;
+    tp.group.visible = !naLuneta;
     tp.group.position.copy(p.pos);
     tp.group.rotation.set(0, p.yaw + Math.PI, 0);   // +180°: o corpo olha pra onde a câmera olha (de costas p/ ela)
     // animação: locomoção pela velocidade + agachado + mira da cabeça pelo pitch.
@@ -7066,7 +7073,9 @@ export class Game {
     } else if (tp.mixer) {
       tp.mixer.update(dt);
     }
-    this._updatePlayerTPCamera(dt, eye);
+    // Na luneta a câmera fica no olho; boom zerado faz a volta sair dele pela rampa de oclusão.
+    if (naLuneta) this._tpBoomClear = 0;
+    else this._updatePlayerTPCamera(dt, eye);
   }
 
   // Câmera de 3ª pessoa (viva OU morta): enquadramento, boom/oclusão e máscara própria.
@@ -7181,7 +7190,7 @@ export class Game {
   // BUG-181: em câmera deslocada, a cruz projeta o primeiro impacto do raio do olho.
   _updateCrosshairParallax() {
     const el = this.el.crosshair;
-    if (this.camView === 'first') {
+    if (vistaEfetiva(this.player, this.camView) === 'first') {
       el.style.visibility = 'visible';
       el.style.left = '50%'; el.style.top = '50%';
       return;
@@ -7525,7 +7534,7 @@ export class Game {
     this.camera.rotation.set(p.pitch + rp, p.yaw, roll);
     this._eyeWorld.copy(this.camera.position);   // olho: origem de tiro/fumaça em 3ª pessoa
     // 3ª pessoa (longe/ombro): sobrepõe a câmera e anima o corpo TP. No-op na 1ª pessoa.
-    if (this.camView !== 'first') this._updatePlayerTP(dt, sp, eye);
+    if (this.camView !== 'first') this._updatePlayerTP(dt, sp, eye, vistaEfetiva(this.player, this.camView) === 'first');
     // footsteps + view bob
     const moving = sp > 0.6 && p.grounded;
     // `slowMul` vive noutro escopo depois do merge com a main; mesma expressão, local.

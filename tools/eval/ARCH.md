@@ -109,6 +109,7 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 454 | `ADS_RAMPA_S` | 3 |
 | 458 | `aberturaCone` | 16 |
 | 474 | `anguloDeDisparo` | 4 |
+| 480 | `vistaEfetiva` | 3 |
 | 478 | `coneDoDisparo` | 16 |
 | 496 | `MOBILE_RADAR_INTERVAL` | 3 |
 | 499 | `TOUCH_LOOK_RAD_PX` | 4 |

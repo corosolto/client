@@ -2,7 +2,7 @@
    arquivo; quem injeta é o main.js. Desenho e decisões: docs/MULTIPLAYER.md. */
 import * as THREE from 'three';
 import { poseCharacter, byId } from './characters.js';
-import { WEAPONS, supDeCod, anguloDeDisparo } from './game.js';
+import { WEAPONS, supDeCod, anguloDeDisparo, vistaEfetiva } from './game.js';
 import { frase } from './i18n.js';
 import { preloadEyewearAssets } from './eyewear.js';
 import { preloadCosmeticAssets } from './glbchars.js';
@@ -191,7 +191,7 @@ class Netcode {
     // dentro de 3 m); sem isso o raio sai da posição dele — atrasada pelo RTT — e passa ao lado.
     const tinhaIntent = p.weapon !== this._authWeapon || this._pickPendente != null
       || this._pickupWeaponPendente || this._reloadPendente;
-    const shotAim = anguloDeDisparo(p, this.game.camView);
+    const shotAim = anguloDeDisparo(p, vistaEfetiva(p, this.game.camView));
     const seq = this.net.sendInput({
       ax: input.ax, az: input.az, crouch: input.crouch, shift: input.shift, jump: input.jump,
       yaw: shotAim.yaw, pitch: shotAim.pitch,
@@ -929,7 +929,7 @@ class Netcode {
     for (let i = 0; i < Math.min(tetos, e.p.length); i++) {
       const a = e.p[i];
       const alvo = new THREE.Vector3(+a[0] || 0, +a[1] || 0, +a[2] || 0);
-      try { game._tracer(boca ? boca.clone() : olho.clone().lerp(alvo, 0.06), alvo, ent === p && game.camView === 'first' && !!boca); } catch { /* sem fx */ }
+      try { game._tracer(boca ? boca.clone() : olho.clone().lerp(alvo, 0.06), alvo, ent === p && vistaEfetiva(p, game.camView) === 'first' && !!boca); } catch { /* sem fx */ }
       /* POEIRA E SOM no ponto verdadeiro. Saíam do `_fireHitscan`, que o online não chama
          mais — sem isto o tiro na parede virou mudo e limpo (o furo sumiu da tela). */
       const surf = supDeCod(sup[i]);
