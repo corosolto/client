@@ -1,0 +1,113 @@
+import { THREE, bootGame, initTextures } from './harness.mjs';
+import { MAP_IDS_JOGAVEIS } from '../../public/js/maps.js';
+import { moveGrenade } from '../../public/js/grenade_physics.js';
+
+const ids = process.argv.slice(2).filter(x => !x.startsWith('--'));
+const maps = ids.length ? ids : MAP_IDS_JOGAVEIS;
+const textures = initTextures();
+let failures = 0;
+for (const id of maps) {
+  if (!MAP_IDS_JOGAVEIS.includes(id)) throw new Error(`Mapa não jogável: ${id}`);
+  const game = bootGame(id, { textures, bots: 0 });
+  const bounds = game.world.bounds;
+  const wall = game.world.colliders.find(c => !c.ry && c.minY <= 0.9 && c.maxY >= 2.8 &&
+    c.maxX - c.minX > 0.12 && c.maxX - c.minX < 2 && c.maxZ - c.minZ > 0.4 &&
+    c.minX > bounds.minX + 2 && c.maxX < bounds.maxX - 2 && c.minZ > bounds.minZ + 1 && c.maxZ < bounds.maxZ - 1);
+  if (!wall) throw new Error(`${id}: nenhum colisor elegível para o teste`);
+  if (process.argv.includes('--mutante=sem-parede')) game.world.colliders = game.world.colliders.filter(c => c !== wall);
+  if (process.argv.includes('--mutante=sem-teto')) game.world.occluders = game.world.occluders.filter(o => !o.userData.lajesPlatform && !o.userData.lajesBridge);
+  let crossed = 0;
+  for (let i = 0; i < 50; i++) {
+    const z = i < 25 ? wall.minZ + (wall.maxZ - wall.minZ) * (0.3 + i * 0.016) : wall.minZ - 0.7;
+    const origin = new THREE.Vector3(wall.minX - 0.7, 1.2, z);
+    const direction = i < 25 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(1, 0, (0.8 + (i - 25) * 0.002) / 0.8).normalize();
+    game._spawnGrenade(origin, direction, 'frag', game.player);
+    const grenade = game._grenades.at(-1);
+    grenade.mesh.position.copy(origin);
+    let penetration = false;
+    for (let tick = 0; tick < 30; tick++) {
+      game.time += 1 / 60;
+      game._updateGrenades(1 / 60);
+      const p = grenade.mesh.position;
+      if (p.x > wall.minX + 0.05 && p.z > wall.minZ && p.z < wall.maxZ && p.y > wall.minY && p.y < wall.maxY) penetration = true;
+    }
+    if (penetration) crossed++;
+    game.scene.remove(grenade.mesh);
+    game._grenades.length = 0;
+  }
+  console.log(`${id}: ${crossed}/50 lançamentos atravessaram o colisor`);
+  failures += crossed;
+  const spawn = new THREE.Vector3(wall.minX - 0.38, 1.2, (wall.minZ + wall.maxZ) / 2);
+  game._spawnGrenade(spawn, new THREE.Vector3(1, 0, 0), 'frag', game.player);
+  const spawnGrenade = game._grenades.at(-1);
+  const spawnInside = spawnGrenade.mesh.position.x > wall.minX;
+  console.log(`${id}: lançamento começa dentro da parede = ${spawnInside}`);
+  if (spawnInside) failures++;
+  game.scene.remove(spawnGrenade.mesh);
+  game._grenades.length = 0;
+  if (id === 'lajes') {
+    const bridge = game.world.design.bridges[0];
+    const x = (bridge.x0 + bridge.x1) / 2, z = (bridge.z0 + bridge.z1) / 2;
+    const floor = game.world.groundHeightAt(x, z, 100);
+    game._spawnGrenade(new THREE.Vector3(x, floor + 2, z), new THREE.Vector3(1, 0, 0), 'frag', game.player);
+    const grenade = game._grenades.at(-1);
+    grenade.mesh.position.set(x, floor + 2, z);
+    grenade.v.set(0, 0, 0);
+    grenade.fuse = 10;
+    for (let tick = 0; tick < 120; tick++) { game.time += 1 / 60; game._updateGrenades(1 / 60); }
+    const offset = grenade.mesh.position.y - floor;
+    console.log(`${id}: repouso sobre ponte = ${offset.toFixed(3)} m acima do piso`);
+    if (offset < 0 || offset > 0.15) failures++;
+    game.scene.remove(grenade.mesh);
+    game._grenades.length = 0;
+    game._spawnGrenade(new THREE.Vector3(x, floor - 1, z), new THREE.Vector3(1, 0, 0), 'frag', game.player);
+    const ceilingProbe = game._grenades.at(-1);
+    ceilingProbe.mesh.position.set(x, floor - 1, z);
+    ceilingProbe.v.set(0, 8, 0);
+    ceilingProbe.fuse = 10;
+    let passedCeiling = false;
+    for (let tick = 0; tick < 30; tick++) {
+      game.time += 1 / 60; game._updateGrenades(1 / 60);
+      if (ceilingProbe.mesh.position.y > floor + 0.15) passedCeiling = true;
+    }
+    console.log(`${id}: atravessou a ponte por baixo = ${passedCeiling}`);
+    if (passedCeiling) failures++;
+    game.scene.remove(ceilingProbe.mesh);
+    game._grenades.length = 0;
+    let smokeAt = null;
+    game._popSmoke = pos => { smokeAt = pos.clone(); };
+    game._spawnGrenade(new THREE.Vector3(x, 100, z), new THREE.Vector3(1, 0, 0), 'smoke', game.player);
+    const smoke = game._grenades.at(-1);
+    smoke.mesh.position.set(x, 100, z);
+    smoke.v.set(0, 0, 0);
+    for (let tick = 0; tick < 138; tick++) { game.time += 1 / 60; game._updateGrenades(1 / 60); }
+    const premature = !!smokeAt;
+    for (let tick = 138; tick < 240; tick++) { game.time += 1 / 60; game._updateGrenades(1 / 60); }
+    const onFloor = smokeAt && Math.abs(smokeAt.y - floor) <= 0.15;
+    console.log(`${id}: smoke no ar abriu antes do toque = ${premature}; no prazo e no piso = ${!!onFloor}`);
+    if (premature || !onFloor) failures++;
+    smokeAt = null;
+    game._spawnGrenade(new THREE.Vector3(x, floor + 0.1, z), new THREE.Vector3(1, 0, 0), 'smoke', game.player);
+    const settledSmoke = game._grenades.at(-1);
+    settledSmoke.mesh.position.set(x, floor + 0.1, z);
+    settledSmoke.v.set(0, 0, 0);
+    for (let tick = 0; tick < 132; tick++) { game.time += 1 / 60; game._updateGrenades(1 / 60); }
+    console.log(`${id}: smoke parada abre em 2,2 s = ${!!smokeAt}`);
+    if (!smokeAt) failures++;
+  }
+}
+{
+  const angle = Math.PI / 4, cos = Math.cos(angle), sin = Math.sin(angle);
+  const box = { minX: -2, maxX: 2, minZ: -2, maxZ: 2, minY: 0, maxY: 4, cx: 0, cz: 0, hx: 0.5, hz: 1.5, ry: angle, cos, sin };
+  const world = { colliders: [box], occluders: [], root: new THREE.Group(), groundHeightAt: () => 0 };
+  const position = new THREE.Vector3(-2, 1, 0), velocity = new THREE.Vector3(17, 0, 0);
+  let entered = false;
+  for (let i = 0; i < 20; i++) {
+    moveGrenade(world, position, velocity, 1 / 60);
+    const lx = position.x * cos - position.z * sin, lz = position.x * sin + position.z * cos;
+    if (Math.abs(lx) < box.hx && Math.abs(lz) < box.hz) entered = true;
+  }
+  console.log(`colisor girado: entrou no sólido = ${entered}`);
+  if (entered) failures++;
+}
+process.exit(failures ? 1 : 0);

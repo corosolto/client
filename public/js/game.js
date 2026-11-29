@@ -57,6 +57,7 @@ import { CABECAS_HITBOX, CABECA_PADRAO } from './data/cabecas-hitbox.js';
 import { cegueiraFlash, brancoEm, retidaEm, FLASH_ERRO_MIRA } from './flashbang.js';
 import { assetUrl } from './data/asseturl.js';
 import { gradeColisores, candidatosColisao } from './collider_grid.js';
+import { moveGrenade } from './grenade_physics.js';
 import { usarIndiceEstatico } from './shot_surfaces.js';
 import { indexLajesRaycast } from './lajes_raycast_index.js';
 usarIndiceEstatico(indexLajesRaycast);
@@ -5629,7 +5630,8 @@ export class Game {
     const mesh = template
       ? template.clone(true)
       : new THREE.Mesh(this._grenGeo, kind === 'frag' ? this._fragMat : kind === 'flash' ? this._flashMat : this._grenMat);
-    mesh.position.copy(origin).addScaledVector(dir, 0.5);
+    mesh.position.copy(origin);
+    moveGrenade(this.world, mesh.position, dir.clone().multiplyScalar(0.5), 1);
     this.scene.add(mesh);
     // forca 1 = arremesso cheio (botão esquerdo); 0,45 = lançamento curto (botão direito),
     // com menos empuxo vertical para a granada cair logo à frente em vez de descrever arco.
@@ -5907,22 +5909,28 @@ export class Game {
   _updateGrenades(dt) {
     for (let i = this._grenades.length - 1; i >= 0; i--) {
       const g = this._grenades[i];
-      g.fuse -= dt; g.v.y -= 12 * dt;
-      g.mesh.position.addScaledVector(g.v, dt);
-      if (g.mesh.position.y < 0.1) {
-        const impact = Math.abs(g.v.y);
-        g.mesh.position.y = 0.1; g.v.y = impact * 0.4; g.v.x *= 0.6; g.v.z *= 0.6;
+      const steps = Math.max(1, Math.ceil(dt * 60 - 1e-9)), step = dt / steps;
+      for (let n = 0; n < steps; n++) {
+        g.fuse -= step; g.v.y -= 12 * step;
+        const impact = moveGrenade(this.world, g.mesh.position, g.v, step);
         if (impact > 1.35 && this.time - (g._lastBounce || -9) > .11) {
           g._lastBounce = this.time;
           const spatial = this._grenadeSpatial(g.mesh.position, 50);
           this.sfx.grenadeBounce(g.kind, spatial.vol * Math.min(1, impact / 8), spatial.pan, spatial.delay);
         }
-      }
-      if (g.fuse <= 0) {
-        if (g.kind === 'frag') this._explodeFrag(g.mesh.position.clone(), g.owner);
-        else if (g.kind === 'flash') this._popFlash(g.mesh.position.clone(), g.owner);
-        else this._popSmoke(g.mesh.position.clone());
-        this.scene.remove(g.mesh); this._grenades.splice(i, 1);
+        const smokeReady = g.kind === 'smoke' && g.fuse <= 1e-6 && (impact > 0 || g.fuse <= -1.8 + 1e-6);
+        if ((g.kind !== 'smoke' && g.fuse <= 0) || smokeReady) {
+          if (g.kind === 'frag') this._explodeFrag(g.mesh.position.clone(), g.owner);
+          else if (g.kind === 'flash') this._popFlash(g.mesh.position.clone(), g.owner);
+          else {
+            const pos = g.mesh.position.clone();
+            pos.y = this.world.groundHeightAt ? this.world.groundHeightAt(pos.x, pos.z, pos.y) : 0;
+            g.mesh.position.copy(pos);
+            this._popSmoke(pos);
+          }
+          this.scene.remove(g.mesh); this._grenades.splice(i, 1);
+          break;
+        }
       }
     }
     this._tickCegueiraJogador();
