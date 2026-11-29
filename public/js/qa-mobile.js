@@ -107,15 +107,16 @@ async function esperaAte(condicao, prazoMs, intervalo = 200) {
 /* O ops.js mede FPS só com analytics permitido. Liga para o roteiro e devolve um
    restaurador que repõe EXATAMENTE a escolha anterior (inclusive "nunca escolheu"). */
 function ligaMedicao() {
-  let antes = null;
-  try { antes = localStorage.getItem(CHAVE_PRIVACIDADE); } catch { /* storage bloqueado */ }
+  let antes = null, leitura = false;
+  const restoreLocal = window.__csPrivacy?.retainLocalChoice?.();
+  try { antes = localStorage.getItem(CHAVE_PRIVACIDADE);leitura = true; } catch { /* storage bloqueado */ }
   try { window.__csPrivacy?.set(true); } catch { /* sem runtime de privacidade */ }
   return () => {
     try {
-      if (antes === null) localStorage.removeItem(CHAVE_PRIVACIDADE);
-      else localStorage.setItem(CHAVE_PRIVACIDADE, antes);
-      window.dispatchEvent(new CustomEvent('cs-privacy-change', { detail: null }));
+      if (leitura && antes === null) localStorage.removeItem(CHAVE_PRIVACIDADE);
+      else if (leitura) localStorage.setItem(CHAVE_PRIVACIDADE, antes);
     } catch { /* storage bloqueado */ }
+    try { restoreLocal?.();window.dispatchEvent(new CustomEvent('cs-privacy-change', { detail: null })); } catch { /* sem runtime de privacidade */ }
   };
 }
 

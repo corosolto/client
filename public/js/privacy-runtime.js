@@ -84,6 +84,10 @@
     } catch { pageBlocked=true; }
     notifyPage();
   });
-  window.__csPrivacy={allowed,choice,set,pageAllowed,setPageUsage};
+  function retainLocalChoice() {
+    const previous={pageBlocked,localRefusal,localPageRefusal,knownRefusal};
+    return ()=>{({pageBlocked,localRefusal,localPageRefusal,knownRefusal}=previous);notifyPage();};
+  }
+  window.__csPrivacy={allowed,choice,set,pageAllowed,setPageUsage,retainLocalChoice};
   enableUsage();
 })();
