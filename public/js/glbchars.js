@@ -1950,18 +1950,19 @@ class CharController {
       }
       for (const n of this._armaNos) n.visible = !this.emotando;
     }
+    if (this.palmFit?.active && (this.dead || this.emotando || this.curName !== 'idle' || this.weaponId !== 'ak' || this.lod >= 1 || this._upperName || this._drawT > 0)) {
+      const t = this.tpMount;
+      t.palmLocal.copy(this.palmFit.mountOffset);
+      this.ikL.endOffset.copy(this.palmFit.supportOffset);
+      this.ikL.gun.position.copy(this.palmFit.gunOrigin);
+      if (this.palmFit.previewGrip) {
+        t.pegada.copy(this.palmFit.previewGrip);
+        t.pegadaInv.copy(t.pegada).invert();
+      }
+      this.palmFit.active = false;
+    }
     if (this.tpMount && !this.dead && !this.emotando) {
       const t = this.tpMount;
-      if (this.palmFit?.active && (this.curName !== 'idle' || this.weaponId !== 'ak' || this.lod >= 1 || this._upperName || this._drawT > 0)) {
-        t.palmLocal.copy(this.palmFit.mountOffset);
-        this.ikL.endOffset.copy(this.palmFit.supportOffset);
-        this.ikL.gun.position.copy(this.palmFit.gunOrigin);
-        if (this.palmFit.previewGrip) {
-          t.pegada.copy(this.palmFit.previewGrip);
-          t.pegadaInv.copy(t.pegada).invert();
-        }
-        this.palmFit.active = false;
-      }
       if (t.pegada) t.pegadaAtiva = /^(idle|idle1h|crouch|knife_idle)$/.test(this.curName || '');
       orientTpMount(t);
       if(t.stabilizeCarry && t.carryPalmModel && t.rArm && t.rFore && /^(walk|run|walk1h|walkfire)$/.test(this.curName || '')){
