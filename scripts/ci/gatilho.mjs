@@ -73,8 +73,9 @@ export const GATILHOS = {
     padroes: [
       ...COMUM,
       /^tools\/eval\/(serve|passe-mock|passe-browser|harness|three-node|ak-manga-gpu-check|graffiti-census|graffiti-census-accept|ego-graffiti-census|graffiti-current-ci-check|graffiti-current-accept|graffiti-current-browser-check|graffiti-curation-measure|graffiti-global-accept|graffiti-art-inventory|graffiti-audit|select-inflate|entrada-check|armas-check|selected-weapon-probe|boot-check|perfil-mobile-browser|bots-perf-browser|sertao-livestock-runtime-check|treta-vitrine-browser|lobby-arma-mao-check|mira-alinhada-check|gate-accept|toque-controles-check|vm-autorado-vivo|viewmodel-network-fixture)\.mjs$/,
-      /^tools\/eval\/privacy-(?:browser|choice|explicit-consent|mutations|workflow)-check\.mjs$/,
+      /^tools\/eval\/privacy-(?:browser|choice|explicit-consent|mutations|workflow|storage|worker)-check\.mjs$/,
       /^src\/pages\/privacidade\.astro$/,
+      /^src\/cf\/worker\.ts$/,
       /^tools\/eval\/with-browser-lock\.sh$/,
       /^tools\/eval\/lib\/serve-eval\.mjs$/,
       /^tools\/eval\/(graffiti_census|graffiti_audit|select_inflate|select_inflate_debt)\.json$/,

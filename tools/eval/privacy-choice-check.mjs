@@ -26,8 +26,9 @@ if (mutant === 'duplica-pendente') source = source.replace('if (usageScript ||',
 
 const mutateSource = (before, after) => { assert(source.includes(before), 'Mutation must apply'); source = source.replace(before, after); };
 if (mutant === 'origin-client') mutateSource("location.protocol !== 'https:' || location.port || !['corosolto.com.br','www.corosolto.com.br'].includes(location.hostname)", 'false');
-if (mutant === 'v2-refusal') mutateSource(' || refused())localStorage.removeItem(PAGE_KEY);', ' || false)localStorage.removeItem(PAGE_KEY);');
+if (mutant === 'v2-refusal') mutateSource(' || refused())discardPageUsage();', ' || false)discardPageUsage();');
 if (mutant === 'cross-tab') mutateSource('event.key!==KEY && event.key!==PAGE_KEY && event.key!==null', 'event.key!==KEY && event.key!==null');
+if (mutant === 'cross-reconsent') mutateSource("if(event.key===PAGE_KEY && typeof event.newValue==='string')", "if(false && event.key===PAGE_KEY && typeof event.newValue==='string')");
 if (mutant === 'v2-telemetry') mutateSource("[VERSION,'corosolto-analytics-v2'].includes(value?.version)", '[VERSION].includes(value?.version)');
 
 
@@ -164,7 +165,7 @@ async function boot(analytics, { pending = false, usage = script, page = false, 
     element.dispatchEvent(new Event('load'));
   }
   const flush = () => Promise.all(jobs.splice(0).map((job) => job()));
-  const crossTab = (key = 'cs_privacy') => listeners.dispatchEvent(Object.assign(new Event('storage'), { key }));
+  const crossTab = (key = 'cs_privacy', newValue = null) => listeners.dispatchEvent(Object.assign(new Event('storage'), { key, newValue }));
   vm.runInContext(source, runtime);
   return { privacy: window.__csPrivacy, store, session, requests, scripts, load, flush, crossTab };
 }
@@ -244,6 +245,14 @@ const crossPageRemoval = await boot(true, { page: true });
 crossPageRemoval.store.delete('cs_page_usage');
 crossPageRemoval.crossTab('cs_page_usage');
 assert(crossPageRemoval.requests[0].options.signal.aborted, 'Cross-tab page consent removal aborts a pending page view');
+const crossReconsent = await boot(false, { page: true });
+crossReconsent.store.set('cs_privacy', JSON.stringify({version:VERSION,analytics:true}));
+crossReconsent.crossTab();
+assert.equal(crossReconsent.scripts.length,0,'Telemetry reconsent alone must not restore page views');
+const explicitPageChoice=JSON.stringify({version:'corosolto-page-view-v1',enabled:true});
+crossReconsent.store.set('cs_page_usage', explicitPageChoice);
+crossReconsent.crossTab('cs_page_usage', explicitPageChoice);
+assert.equal(crossReconsent.scripts.length,1,'A verified explicit page choice in another tab must activate the loader');
 
 const denied = await boot(false);
 assert.equal(denied.privacy.allowed(), false);

@@ -34,9 +34,10 @@ await context.route('**/*', async route => {
     let body;
     try { body=readFileSync(new URL('.'+url.pathname,root),'utf8'); } catch { return route.fulfill({status:404,body:''}); }
     const mutations={
+      'storage-report':['Não foi possível salvar a escolha neste navegador.','Escolha salva neste navegador.'],
       guest:["setPrivacyChoice(analytics.checked);newsletterDraft=consent.checked;onGuest();","setPrivacyChoice(analytics.checked);window.__csPrivacy.setPageUsage(true);newsletterDraft=consent.checked;onGuest();"],
       login:['const payload=()=>{setPrivacyChoice(analytics.checked);','const payload=()=>{setPrivacyChoice(analytics.checked);window.__csPrivacy.setPageUsage(true);'],
-      hydration:['if(pageUsage)mountPageUsageChoice(container,{onChange:onPageChange});','if(pageUsage){window.__csPrivacy.setPageUsage(true);mountPageUsageChoice(container,{onChange:onPageChange});}'],
+      hydration:['if(pageUsage)mountPageUsageChoice(container,{onChange:onPageChange,onError:onPageError});','if(pageUsage){window.__csPrivacy.setPageUsage(true);mountPageUsageChoice(container,{onChange:onPageChange,onError:onPageError});}'],
       default:["check.name='page-usage';check.checked=window.__csPrivacy.pageAllowed();","check.name='page-usage';check.checked=true;"],
     };
     if (mutations[mutant] && body.includes(mutations[mutant][0])) body=body.replace(...mutations[mutant]);
@@ -51,6 +52,22 @@ try {
   await first.waitForFunction(() => window.ready);
   const pageChoice = first.getByRole('checkbox',{name:/Permitir contagem opcional de visualizações de página/});
   assert.equal(await pageChoice.isChecked(),false, 'Page-view control must start unchecked');
+  await first.evaluate(() => {
+    window.__originalStorageSetItem=Storage.prototype.setItem;
+    Storage.prototype.setItem=function(){throw new DOMException('Storage unavailable','SecurityError');};
+  });
+  const telemetryChoice=first.locator('#settings [name="analytics"]');
+  await telemetryChoice.click();
+  await first.waitForTimeout(100);
+  assert.match(await first.locator('#settings [role="status"]').first().textContent(), /Não foi possível salvar/, 'A failed local write must not be reported as saved');
+  assert.equal(await telemetryChoice.isChecked(),true,'A failed local write must restore the visible choice');
+  await first.evaluate(()=>{document.querySelector('#settings [role="status"]').textContent='';});
+  await pageChoice.click();
+  await first.waitForTimeout(100);
+  assert.equal(await pageChoice.isChecked(),false,'A failed page-choice write must stay unchecked');
+  assert.match(await first.locator('#settings [role="status"]').first().textContent(), /Não foi possível salvar/, 'A failed page-choice write must be reported');
+  await first.evaluate(() => { Storage.prototype.setItem=window.__originalStorageSetItem; });
+
   if (process.env.PRIVACY_SCREENSHOT) await first.locator('#settings').screenshot({path:process.env.PRIVACY_SCREENSHOT});
   await first.getByRole('button',{name:'CONTINUAR COMO CONVIDADO'}).click();
   await first.waitForFunction(() => window.guest);
@@ -76,6 +93,14 @@ try {
   await first.waitForTimeout(200);
   assert.equal(events.filter(e=>e.path==='/api/usage-event').length,1,'Late loading after cross-tab withdrawal must not send');
   assert.equal(await second.evaluate(()=>window.__csPrivacy.pageAllowed()),false);
+  await telemetryChoice.uncheck();
+  await telemetryChoice.check();
+  assert.equal(await first.evaluate(()=>window.__csPrivacy.pageAllowed()),false,'Telemetry reconsent must not grant page views');
+  await pageChoice.check();
+  await second.waitForFunction(()=>window.__csPrivacy.pageAllowed());
+  await first.waitForTimeout(100);
+  assert.equal(events.filter(e=>e.path==='/api/usage-event').length,2,'A new explicit page choice must propagate across tabs');
+  await pageChoice.uncheck();
   await second.evaluate(() => localStorage.setItem('cs_privacy', JSON.stringify({version:'corosolto-analytics-v2',analytics:false})));
   const refused=await context.newPage();
   await refused.goto('https://corosolto.com.br/',{waitUntil:'domcontentloaded'});
@@ -88,6 +113,14 @@ try {
   await refused.locator('[data-provider="google"]').first().click();
   assert.equal(await refused.evaluate(()=>JSON.parse(localStorage.getItem('cs_privacy')).analytics),false,'Login must preserve refusal');
   assert.equal(await refused.evaluate(()=>window.__csPrivacy.pageAllowed()),false,'Login must not enable page views');
-  assert.equal(events.filter(e=>e.path==='/api/usage-event').length,1);
+  assert.equal(events.filter(e=>e.path==='/api/usage-event').length,2);
+  const blocked=await context.newPage();
+  await blocked.addInitScript(() => Object.defineProperty(window,'localStorage',{configurable:true,get(){throw new DOMException('Storage unavailable','SecurityError');}}));
+  await blocked.goto('https://corosolto.com.br/',{waitUntil:'domcontentloaded'});
+  await blocked.waitForFunction(()=>window.ready);
+  assert.equal(await blocked.locator('#settings [name="page-usage"]').isChecked(),false,'Blocked storage must leave the control unchecked');
+  assert.equal(await blocked.evaluate(()=>window.__csPrivacy.allowed()),true,'Blocked storage must preserve the telemetry fallback');
+  assert.equal(await blocked.evaluate(()=>window.__csPrivacy.pageAllowed()),false,'Blocked storage must prevent page tracking');
+  assert.equal(events.filter(e=>e.path==='/api/usage-event').length,2);
   console.log('PASS isolated headless consent, guest, login, withdrawal and late load');
 } finally { await context.close(); await browser.close(); }
