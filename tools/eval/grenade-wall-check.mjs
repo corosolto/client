@@ -26,10 +26,16 @@ for (const id of maps) {
     grenade.mesh.position.copy(origin);
     let penetration = false;
     for (let tick = 0; tick < 30; tick++) {
+      const previous = grenade.mesh.position.clone();
       game.time += 1 / 60;
       game._updateGrenades(1 / 60);
       const p = grenade.mesh.position;
-      if (p.x > wall.minX + 0.05 && p.z > wall.minZ && p.z < wall.maxZ && p.y > wall.minY && p.y < wall.maxY) penetration = true;
+      const plane = wall.minX + 0.05;
+      if (previous.x <= plane && p.x > plane) {
+        const t = (plane - previous.x) / (p.x - previous.x);
+        const y = previous.y + t * (p.y - previous.y), zHit = previous.z + t * (p.z - previous.z);
+        if (zHit > wall.minZ && zHit < wall.maxZ && y > wall.minY && y < wall.maxY) penetration = true;
+      }
     }
     if (penetration) crossed++;
     game.scene.remove(grenade.mesh);
