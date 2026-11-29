@@ -10126,7 +10126,7 @@ export class Game {
   }
 
   /* ================= main update ================= */
-  update(dt, render = true) {
+  update(dt, render = true, dtObjetivo = dt) {
     /* Descartado continua em `game` durante o preload do próximo ("jogar de novo"), e o rAF
        segue chamando: sem esta saída o puffFx já nulo derrubava o loop (#1407/#1408). */
     if (this.paused || this._disposed) return;
@@ -10152,7 +10152,7 @@ export class Game {
          CTF"). Antes DISSO, o CAPTURA não fechava partida nenhuma. As duas coisas estão
          cobradas agora pela UI4, cada uma com a sua mutação. */
       if (this.objective) {
-        this.objective.update(dt);
+        this.objective.update(dt, dtObjetivo);
         if (this.world.mode === 'escort' && this.state === 'live') {
           this.timeLeft -= dt;
           if (this.timeLeft <= 0) this._endRound(this.objective.state?.winner || 'E');

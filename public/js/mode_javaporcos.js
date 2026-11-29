@@ -208,17 +208,18 @@ function venceuOTempo(state) {
   state.prepLeft = PREP_SECONDS;
 }
 
-export function passoHorda(state, dt) {
+export function passoHorda(state, dt, dtOnda = dt) {
   if (state.winner) return state;
-  state.clock += dt;
+  // O cronômetro acompanha o quadro do navegador. Os spawns acompanham a simulação.
+  state.clock += dtOnda;
   recalcularFuria(state);
   if (state.phase === 'prep') {
-    state.prepLeft = Math.max(0, state.prepLeft - dt);
+    state.prepLeft = Math.max(0, state.prepLeft - dtOnda);
     if (!state.prepLeft) iniciarOnda(state);
     return state;
   }
   if (state.phase !== 'combat') return state;
-  state.combatLeft = Math.max(0, state.combatLeft - dt);
+  state.combatLeft = Math.max(0, state.combatLeft - dtOnda);
   state.spawnClock += dt;
   const cadencia = cadenciaDeSpawn(state);
   while (state.remaining > 0 && state.alive.length < state.maxAlive && state.spawnClock >= cadencia) {
@@ -1063,13 +1064,13 @@ class InvasaoJavaporcos {
     return ctx;
   }
 
-  update(dt) {
+  update(dt, dtOnda = dt) {
     if (this.game.state !== 'live') return;
     this.orcamentoCampo = 1;
     this.listarJogadores();
     if (!this.game.online || this.game.dedicated) {
       const phase = this.state.phase, winner = this.state.winner, wave = this.state.wave;
-      passoHorda(this.state, dt);
+      passoHorda(this.state, dt, dtOnda);
       /* A fábrica fecha a última onda com 'E'; na disputa tripla quem leva é o critério do limite. */
       if (this.state.winner === 'E' && this.regras.times === 3) this.state.winner = vencedorPorLimite(this.state, this.regras);
       this.tickDominio(this.game.time);

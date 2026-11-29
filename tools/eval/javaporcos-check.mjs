@@ -708,6 +708,28 @@ regra('a última onda fecha no relógio mesmo com o teto de vivos cheio e bichos
   assert.ok(horda.remaining > 0, 'a cláusula não exercitou bicho por nascer');
 });
 
+regra('um quadro lento avança os relógios do modo pelo tempo real e preserva a cadência de spawn', () => {
+  const { game, modo } = jogoFalso({ jogadorEm: [60, 60] });
+  const horda = modo.state;
+  horda.mutante = '';
+  const atualizar = (dt, dtOnda) => {
+    game.time += dt;
+    modo.update(dt, dtOnda);
+  };
+  atualizar(0.05, 0.8);
+  assert.ok(Math.abs(horda.prepLeft - 11.2) < 1e-9, `preparo restante: ${horda.prepLeft} s`);
+  iniciarOnda(horda);
+  const inicioCombate = horda.combatLeft;
+  for (let quadro = 0; quadro < 25; quadro++) {
+    for (let passo = 0; passo < 3; passo++) atualizar(0.05, 0.05);
+    atualizar(0.05, 0.65);
+    if (quadro === 0) assert.equal(horda.spawnOrdinal, 1, 'spawn usou o tempo real em vez dos 200 ms simulados');
+  }
+  assert.ok(Math.abs(horda.combatLeft - (inicioCombate - 20)) < 1e-9,
+    `combate avançou ${inicioCombate - horda.combatLeft} s em 20 s reais`);
+  assert.ok(Math.abs(horda.clock - 20.8) < 1e-9, `tempo total da horda: ${horda.clock} s`);
+});
+
 regra('partida solo padrão do modo termina na 8ª onda e chama o fim da rodada; INFINITO passa da 8ª', () => {
   const ctx = jogoFalso({ jogadorEm: [60, 60] }), s = ctx.modo.state, fins = [];
   ctx.game._endRound = (vencedor) => { fins.push(vencedor); ctx.game.state = 'roundEnd'; };
