@@ -15,8 +15,10 @@ quadro (`public/js/qualidade-adaptativa.js`), e não um palpite sobre o aparelho
 
 - `?hd=0` desliga em qualquer aparelho. `?hd=1` força o completo e ignora a escada (QA).
 - Modo compatibilidade (`COMPAT_MODE`: WebGL1 ou renderizador de software) fica sem HD; só `?hd=1` liga.
-- Celular nasce no degrau `minimo` (`PERFIL_MOBILE.degrauInicial`), então nasce no mapa base e só recebe o kit se a
-  escada subir. Não há teste de aparelho no gancho.
+- Aparelho de toque (`POINTER_COARSE`) nasce contido, como a máquina fraca: sem kit em qualquer degrau, até a escada
+  medir folga. O toque só decide o ponto de partida; a subida é pelo degrau medido. O perfil móvel sozinho não bastava:
+  ele só põe o celular no degrau `minimo` quando o jogador nunca escolheu a qualidade à mão (`MOBILE_AUTO`); com
+  qualidade manual o celular nasce no `cheio` e receberia o kit completo.
 - Máquina fraca (`detectaHwFraco`) nasce no degrau `cheio`, mas contida: sem HD até a escada medir folga pelo tempo de
   `SOBE_APOS_S` (`EscadaAdaptativa.comFolga`). Com `?adaptativa=0` a escada não mede, e a máquina fraca fica sem HD.
 - Mapa marcado `so-com-flag` na tabela `kitHD` de `main.js` fica fora do padrão: só `?hd=1` liga. Nenhum mapa usa a
