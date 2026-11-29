@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+
+let source=readFileSync(new URL('../../public/js/privacy-runtime.js',import.meta.url),'utf8');
+const scenario=process.argv.find(x=>x.startsWith('--case='))?.slice(7);
+const mutant=process.argv.find(x=>x.startsWith('--mutant='))?.slice(9);
+function mutate(before,after){assert(source.includes(before),'Mutation must apply');source=source.replace(before,after);}
+if(mutant==='read-failure-allow')mutate('const record=analytics?readRecord():null;', 'const record=analytics?(()=>{try{return readRecord();}catch{return null;}})():null;');
+if(mutant==='stale-event-write')mutate('if(event.key!==KEY && event.key!==null)return;', 'if(event.key!==KEY && event.key!==null)return;if(event.newValue===null)localStorage.removeItem(KEY);');
+assert(!mutant || ['read-failure-allow','stale-event-write'].includes(mutant),'Unknown mutation');
+function tab(values){
+  const listeners=new Map(),state={failRead:false,failPageWrite:false},events=[];
+  const localStorage={getItem(key){if(state.failRead && key==='cs_privacy')throw new Error('read unavailable');return values.get(key)??null;},setItem(key,value){if(state.failPageWrite && key==='cs_page_usage')throw new Error('write unavailable');values.set(key,value);},removeItem(key){if(state.failPageWrite && key==='cs_page_usage')throw new Error('remove unavailable');values.delete(key);}};
+  const window={addEventListener(type,fn){listeners.set(type,[...(listeners.get(type)||[]),fn]);},dispatchEvent(event){events.push(event.type);for(const fn of listeners.get(event.type)||[])fn(event);}};
+  const context={window,localStorage,sessionStorage:{removeItem(){}},location:{protocol:'https:',hostname:'corosolto.com.br',port:''},document:{createElement:()=>({}),head:{appendChild(){}}},CustomEvent:class{constructor(type,opts){this.type=type;this.detail=opts?.detail;}},JSON,Date};
+  vm.runInNewContext(source,context);
+  return {privacy:window.__csPrivacy,state,events,context,storage(event){for(const fn of listeners.get('storage')||[])fn(event);}};
+}
+function compound(){
+  const values=new Map([['cs_privacy',JSON.stringify({version:'corosolto-analytics-v1',analytics:true})]]);
+  const a=tab(values);a.privacy.setPageUsage(true);a.state.failPageWrite=true;
+  a.privacy.set(false);a.state.failRead=true;
+  assert.throws(()=>a.privacy.set(true,{explicit:true}),'Unreadable refusal must prevent telemetry reactivation');
+  assert.equal(a.privacy.allowed(),false,'Refusal must remain effective when reactivation cannot read');
+  a.state.failRead=false;a.state.failPageWrite=false;
+  assert.equal(tab(values).privacy.pageAllowed(),false,'Reload must not revive the invalidated page choice');
+  a.privacy.set(true,{explicit:true});
+  assert.equal(tab(values).privacy.pageAllowed(),false,'Recovery must not restore old page consent');
+}
+function legacy(){
+  const values=new Map([['cs_privacy',JSON.stringify({version:'corosolto-analytics-v1',analytics:true})],['cs_page_usage',JSON.stringify({version:'corosolto-page-view-v1',enabled:true})]]);
+  assert.equal(tab(values).privacy.pageAllowed(),false,'Old preview page choice must never be imported');
+}
+function qaRestore(){
+  const qa=readFileSync(new URL('../../public/js/qa-mobile.js',import.meta.url),'utf8');
+  const start=qa.indexOf('function ligaMedicao()'),end=qa.indexOf('\n}',start)+2;
+  assert(start>=0 && end>start,'The real QA restore function must exist');
+  for(const original of [null,JSON.stringify({version:'corosolto-analytics-v1',analytics:false}),JSON.stringify({pageUsage:{version:'corosolto-page-view-v1',enabled:true}})]) {
+    const values=new Map();if(original!==null)values.set('cs_privacy',original);
+    const a=tab(values);a.context.CHAVE_PRIVACIDADE='cs_privacy';
+    vm.runInNewContext(qa.slice(start,end)+'\nglobalThis.restore=ligaMedicao();',a.context);
+    a.context.restore();
+    assert.equal(values.get('cs_privacy')??null,original,'QA must restore the exact prior record');
+  }
+}
+function delayed(){
+  const values=new Map([['cs_privacy',JSON.stringify({version:'corosolto-analytics-v1',analytics:true})]]);
+  const a=tab(values),b=tab(values);
+  values.delete('cs_privacy');b.privacy.setPageUsage(true);
+  assert.equal(b.privacy.choice(),null,'Page-only choice must preserve unknown telemetry');
+  assert(!b.events.includes('cs-privacy-change'),'Page-only choice must not notify telemetry');
+  a.storage({key:'cs_privacy',oldValue:'old',newValue:null});
+  assert(!a.events.includes('cs-privacy-change'),'A stale removal must not reset telemetry');
+  assert.equal(b.privacy.pageAllowed(),true,'Delayed removal must not erase a newer page choice');
+  assert.equal(tab(values).privacy.pageAllowed(),true,'Newer page consent must survive reload');
+}
+if(!scenario){legacy();qaRestore();}
+if(!scenario||scenario==='compound')compound();
+if(!scenario||scenario==='delayed')delayed();
+console.log('PASS atomic consent and delayed storage event');

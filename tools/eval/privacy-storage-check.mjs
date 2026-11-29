@@ -6,33 +6,31 @@ import { usageScript } from '../../src/lib/usage-script.mjs';
 const mutant = process.argv.find(arg=>arg.startsWith('--mutant='))?.slice(9);
 let source = readFileSync(new URL('../../public/js/privacy-runtime.js', import.meta.url), 'utf8');
 if (mutant === 'unguarded') {
-  const before = "function discardPageUsage() {\n    pageBlocked=true;\n    try { localStorage.removeItem(PAGE_KEY); } catch { try { localStorage.setItem(PAGE_KEY,JSON.stringify({version:PAGE_VERSION,enabled:false})); } catch {} }\n  }";
-  assert(source.includes(before), 'Mutation must apply');
-  source = source.replace(before, 'function discardPageUsage() { pageBlocked=true;localStorage.removeItem(PAGE_KEY); }');
+  const before = 'function choice() {';
+  assert(source.includes(before), 'Mutation must apply');source=source.replace(before, 'function choice() { localStorage.getItem(KEY);');
 }
 if (mutant === 'unguarded-listener') {
-  const before = "try {\n        const current=localStorage.getItem(KEY);\n        if(current===event.newValue && (!current || JSON.parse(current)?.analytics===false))discardPageUsage();\n      } catch { pageBlocked=true; }";
-  assert(source.includes(before), 'Mutation must apply');
-  source=source.replace(before,"const current=localStorage.getItem(KEY);if(current===event.newValue && (!current || JSON.parse(current)?.analytics===false))discardPageUsage();");
+  const before = "try {\n      const raw=localStorage.getItem(KEY),record=parseRecord(raw);";
+  assert(source.includes(before), 'Mutation must apply');source=source.replace(before, "const raw=localStorage.getItem(KEY),record=parseRecord(raw);try {");
 }
 if (mutant === 'unconfirmed-page') {
-  const before = "try { return localRefusal || JSON.parse(localStorage.getItem(KEY) || 'null')?.analytics===false; } catch { return true; }";
-  assert(source.includes(before), 'Mutation must apply');source=source.replace(before, before.replace('catch { return true; }','catch { return false; }'));
+  const before = 'function readRecord() { return parseRecord(localStorage.getItem(KEY)); }';
+  assert(source.includes(before), 'Mutation must apply');source=source.replace(before, 'function readRecord() { try { return parseRecord(localStorage.getItem(KEY)); } catch { return null; } }');
 }
 if (mutant === 'unconfirmed-telemetry') {
-  const before = 'localRefusal=true;discardPageUsage()';
-  assert(source.includes(before), 'Mutation must apply');source=source.replace(before,'localRefusal=false;discardPageUsage()');
+  const before = 'localRefusal=true;pageBlocked=true;';
+  assert(source.includes(before), 'Mutation must apply');source=source.replace(before,'localRefusal=false;pageBlocked=true;');
 }
 if (mutant === 'stale-refusal') {
-  const before = "function discardPageUsage() {\n    pageBlocked=true;\n    try { localStorage.removeItem(PAGE_KEY); } catch { try { localStorage.setItem(PAGE_KEY,JSON.stringify({version:PAGE_VERSION,enabled:false})); } catch {} }\n  }";
-  assert(source.includes(before), 'Mutation must apply');source=source.replace(before,'function discardPageUsage() { try { localStorage.removeItem(PAGE_KEY); } catch {} }');
+  const before = 'const record=analytics?readRecord():null;';
+  assert(source.includes(before), 'Mutation must apply');source=source.replace(before,'const record=readRecord();');
+  source=source.replace('if(analytics && record?.analytics!==false && record?.pageUsage)', 'if(record?.pageUsage)');
 }
 assert(!mutant || ['unguarded','unguarded-listener','unconfirmed-page','unconfirmed-telemetry','stale-refusal'].includes(mutant), 'Unknown mutation');
 const securityError = () => { throw new DOMException('Storage unavailable', 'SecurityError'); };
 function create({getterThrows=false, getThrows=false, removeThrows=false, refused=false}={}) {
   const values = new Map([
-    ['cs_privacy', JSON.stringify({version:'corosolto-analytics-v1',analytics:!refused})],
-    ['cs_page_usage', JSON.stringify({version:'corosolto-page-view-v1',enabled:true})],
+    ['cs_privacy', JSON.stringify({version:'corosolto-analytics-v1',analytics:!refused,pageUsage:{version:'corosolto-page-view-v1',enabled:true}})],
   ]);
   const state = {getterThrows,getThrows,removeThrows,setThrows:false,ignoreWrites:false};
   const listeners = new Map(), scripts = [], requests=[];
@@ -91,6 +89,8 @@ for(const mode of ['methods','getter']) {
   f.window.__csPrivacy.set(false);
   f.window.__csPrivacy.set(true);
   assert.equal(f.window.__csPrivacy.pageAllowed(),false,'Failed cleanup must not revive prior page consent');
+  const reload=create();reload.values.set('cs_privacy',f.values.get('cs_privacy'));vm.runInNewContext(source,reload.context);
+  assert.equal(reload.window.__csPrivacy.pageAllowed(),false,'Failed cleanup must not revive prior page consent');
 }
 for (const failure of ['setThrows']) {
   const f=create();
@@ -103,12 +103,10 @@ for (const failure of ['setThrows']) {
 }
 {
   const f=create();
-  f.values.delete('cs_page_usage');
+  f.values.set('cs_privacy',JSON.stringify({version:'corosolto-analytics-v1',analytics:true}));
   vm.runInNewContext(source,f.context);
   f.state.getThrows=true;
-  let result;
-  assert.doesNotThrow(()=>{result=f.window.__csPrivacy.setPageUsage(true);},'Unavailable preconditions must reject an opt-in before writing');
-  assert.equal(result,false,'Unavailable preconditions must reject an opt-in before writing');
+  assert.throws(()=>f.window.__csPrivacy.setPageUsage(true),'Unavailable preconditions must reject an opt-in before writing');
   assert.equal(f.window.__csPrivacy.pageAllowed(),false,'An unconfirmed opt-in must fail closed');
 }
 for (const failure of ['setThrows']) {

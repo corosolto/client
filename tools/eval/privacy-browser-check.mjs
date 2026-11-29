@@ -117,7 +117,10 @@ try {
   await first.waitForTimeout(200);
   assert.equal(await first.evaluate(()=>window.__csPrivacy.allowed()),false,'Unsaved local refusal stays effective');
   assert.equal(await second.evaluate(()=>window.__csPrivacy.pageAllowed()),true,'Unsaved refusal must not delete another tab consent');
-  await first.evaluate(()=>{Storage.prototype.setItem=window.__originalStorageSetItem;window.__csPrivacy.set(true,{explicit:true});window.__csPrivacy.setPageUsage(false);});
+  await first.evaluate(()=>{Storage.prototype.setItem=window.__originalStorageSetItem;window.__csPrivacy.set(true,{explicit:true});window.__csPrivacy.setPageUsage(false);localStorage.removeItem('cs_privacy');});
+  await second.evaluate(()=>window.__csPrivacy.setPageUsage(true));
+  await first.evaluate(()=>window.dispatchEvent(new StorageEvent('storage',{key:'cs_privacy',oldValue:'old',newValue:null})));
+  assert.equal(await second.evaluate(()=>window.__csPrivacy.pageAllowed()),true,'Delayed removal must not erase newer consent');
   await second.evaluate(() => localStorage.setItem('cs_privacy', JSON.stringify({version:'corosolto-analytics-v2',analytics:false})));
   const refused=await context.newPage();
   await refused.goto('https://corosolto.com.br/',{waitUntil:'domcontentloaded'});

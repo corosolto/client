@@ -8,7 +8,7 @@ const mutant=process.argv.find(arg=>arg.startsWith('--mutant='))?.slice(9);
 let runtime=readFileSync(new URL('../../public/js/privacy-runtime.js',import.meta.url),'utf8');
 function mutate(before,after){assert(runtime.includes(before),'Mutation must apply');runtime=runtime.replace(before,after);}
 if(mutant==='stale-choice')mutate("    if(localRefusal)return {version:VERSION,analytics:false};\n",'');
-if(mutant==='cross-tab-delete')mutate('if(event.key===KEY) {','if(refused())discardPageUsage();\n    if(event.key===KEY) {');
+if(mutant==='cross-tab-delete')mutate('if(event.key!==KEY && event.key!==null)return;', 'if(event.key!==KEY && event.key!==null)return;if(localRefusal)localStorage.removeItem(KEY);');
 assert(!mutant || ['stale-choice','cross-tab-delete'].includes(mutant),'Unknown mutation');
 const result=await build({stdin:{contents:"import {jogadoresUnicos} from './public/js/player-unique.js';import {privacyChoice,analyticsAllowed} from './public/js/privacy-preferences.js';globalThis.fixture={jogadoresUnicos,privacyChoice,analyticsAllowed};",resolveDir:process.cwd(),sourcefile:'privacy-fixture.js'},bundle:true,write:false,format:'iife',platform:'browser',plugins:[{name:'runtime',setup(b){b.onLoad({filter:/privacy-runtime\.js$/},()=>({contents:runtime,loader:'js'}));}}]});
 const code=result.outputFiles[0].text;
@@ -55,13 +55,13 @@ function runTabs() {
     try{a.privacy.set(false);}catch(e){if(!fail)throw e;}
     const old=telemetry(false);
     b.privacy.set(true,{explicit:true});b.privacy.setPageUsage(true);
-    assert.equal(values.get('cs_page_usage'),page,'The second tab must establish page consent');
+    assert.equal(JSON.stringify(JSON.parse(values.get('cs_privacy')).pageUsage),page,'The second tab must establish page consent');
     a.storage('cs_privacy',old);
     a.state.failRead=true;a.storage('cs_privacy',old);a.state.failRead=false;
     if(fail)assert.equal(a.privacy.setPageUsage(true),false,'Local refusal must not grant page consent');
     a.storage('cs_privacy',values.get('cs_privacy'));
-    a.storage('cs_page_usage',values.get('cs_page_usage'));
-    assert.equal(values.get('cs_page_usage'),page,'A stale event or local veto must not delete newer page consent');
+    a.storage('cs_privacy',values.get('cs_privacy'));
+    assert.equal(JSON.stringify(JSON.parse(values.get('cs_privacy') || '{}').pageUsage),page,'A stale event or local veto must not delete newer page consent');
     assert.equal(b.privacy.pageAllowed(),true,'The consenting tab remains eligible');
     assert.equal(a.privacy.allowed(),!fail,'Only unsaved local refusal remains effective');
     assert.equal(a.privacy.pageAllowed(),!fail,'Persisted refusal must allow later cross-tab consent');

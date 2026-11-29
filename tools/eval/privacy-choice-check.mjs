@@ -26,9 +26,9 @@ if (mutant === 'duplica-pendente') source = source.replace('if (usageScript ||',
 
 const mutateSource = (before, after) => { assert(source.includes(before), 'Mutation must apply'); source = source.replace(before, after); };
 if (mutant === 'origin-client') mutateSource("location.protocol !== 'https:' || location.port || !['corosolto.com.br','www.corosolto.com.br'].includes(location.hostname)", 'false');
-if (mutant === 'v2-refusal') mutateSource("(!current || JSON.parse(current)?.analytics===false)", "(!current || false)");
-if (mutant === 'cross-tab') mutateSource('event.key!==KEY && event.key!==PAGE_KEY && event.key!==null', 'event.key!==KEY && event.key!==null');
-if (mutant === 'cross-reconsent') mutateSource("if(event.key===PAGE_KEY && typeof event.newValue==='string')", "if(false && event.key===PAGE_KEY && typeof event.newValue==='string')");
+if (mutant === 'v2-refusal') mutateSource("record?.analytics!==false && page?.version===PAGE_VERSION", "true && page?.version===PAGE_VERSION");
+if (mutant === 'cross-tab') mutateSource('if(event.key!==KEY && event.key!==null)return;', 'if(event.key!==null)return;');
+if (mutant === 'cross-reconsent') mutateSource("if(!localRefusal && record?.analytics!==false && record?.pageUsage?.version===PAGE_VERSION && record.pageUsage.enabled===true)pageBlocked=false;", "if(false)pageBlocked=false;");
 if (mutant === 'v2-telemetry') mutateSource("[VERSION,'corosolto-analytics-v2'].includes(value?.version)", '[VERSION].includes(value?.version)');
 
 
@@ -129,8 +129,7 @@ written.length = 0;
 
 async function boot(analytics, { pending = false, usage = script, page = false, host = 'corosolto.com.br', protocol = 'https:', port = '' } = {}) {
   const store = new Map([['cs_acq', 'old'], ['cs_ops_last', 'old'], ['cs_anon', 'fixture-identity'], ['awpbr_token', 'fixture-auth']]);
-  if (analytics != null) store.set('cs_privacy', JSON.stringify({ version: VERSION, analytics }));
-  if (page) store.set('cs_page_usage', JSON.stringify({version:'corosolto-page-view-v1',enabled:true}));
+  if (analytics != null || page) store.set('cs_privacy', JSON.stringify({ ...(analytics != null ? {version:VERSION,analytics}:{}), ...(page?{pageUsage:{version:'corosolto-page-view-v1',enabled:true}}:{}) }));
   const session = new Map([['cs_session', 'old'], ['cs_invite_landing', 'old']]);
   const listeners = new EventTarget();
   const scripts = [];
@@ -199,7 +198,7 @@ for (const result of await fresh.flush()) await assertNeutral(result);
 fresh.privacy.set(true);
 assert.equal(fresh.requests.length, 1, 'A document can emit only one event');
 fresh.privacy.set(false);
-assert(!fresh.store.has('cs_page_usage'), 'Telemetry refusal must clear page consent');
+assert(!JSON.parse(fresh.store.get('cs_privacy')).pageUsage, 'Telemetry refusal must clear page consent');
 assert.equal(fresh.privacy.allowed(), false);
 assert(!fresh.store.has('cs_acq') && !fresh.store.has('cs_ops_last'), 'Withdrawal purges optional storage');
 assert(!fresh.session.has('cs_session') && !fresh.session.has('cs_invite_landing'));
@@ -225,12 +224,12 @@ for (const options of [{protocol:'http:'},{port:'8443'}]) {
 }
 const v1Refusal = await boot(false, {page:true});
 assert.equal(v1Refusal.scripts.length, 0, 'A v1 refusal must remain effective');
-assert(!v1Refusal.store.has('cs_page_usage'), 'A v1 refusal must erase page consent');
+assert.equal(v1Refusal.privacy.pageAllowed(),false, 'A v1 refusal must disable page consent');
 const crossRefusal = await boot(true, { page: true, pending: true });
 crossRefusal.store.set('cs_privacy', JSON.stringify({ version: 'corosolto-analytics-v2', analytics: false }));
 crossRefusal.crossTab();
 assert.equal(crossRefusal.privacy.allowed(), false, 'A v2 refusal must remain refused for telemetry');
-assert(!crossRefusal.store.has('cs_page_usage'), 'A v2 refusal must erase page consent');
+assert.equal(crossRefusal.privacy.pageAllowed(),false, 'A v2 refusal must disable page consent');
 crossRefusal.load(crossRefusal.scripts[0]);
 assert.equal(crossRefusal.requests.length, 0, 'A late emitter must respect a v2 refusal');
 crossRefusal.store.set('cs_privacy', JSON.stringify({ version: 'corosolto-analytics-v2', analytics: true }));
@@ -239,19 +238,20 @@ assert.equal(crossRefusal.requests.length, 0, 'Changing telemetry after refusal 
 const crossRemoval = await boot(true, { page: true });
 crossRemoval.store.delete('cs_privacy');
 crossRemoval.crossTab();
-assert(!crossRemoval.store.has('cs_page_usage'), 'Removing telemetry preference must erase page consent');
+assert.equal(crossRemoval.privacy.pageAllowed(),false, 'Removing telemetry preference must disable page consent');
 assert(crossRemoval.requests[0].options.signal.aborted, 'Removing telemetry preference aborts a pending page view');
 const crossPageRemoval = await boot(true, { page: true });
-crossPageRemoval.store.delete('cs_page_usage');
-crossPageRemoval.crossTab('cs_page_usage');
+crossPageRemoval.store.set('cs_privacy', JSON.stringify({version:VERSION,analytics:true}));
+crossPageRemoval.crossTab();
 assert(crossPageRemoval.requests[0].options.signal.aborted, 'Cross-tab page consent removal aborts a pending page view');
 const crossReconsent = await boot(false, { page: true });
+crossReconsent.privacy.setPageUsage(true);
 crossReconsent.store.set('cs_privacy', JSON.stringify({version:VERSION,analytics:true}));
 crossReconsent.crossTab();
 assert.equal(crossReconsent.scripts.length,0,'Telemetry reconsent alone must not restore page views');
-const explicitPageChoice=JSON.stringify({version:'corosolto-page-view-v1',enabled:true});
-crossReconsent.store.set('cs_page_usage', explicitPageChoice);
-crossReconsent.crossTab('cs_page_usage', explicitPageChoice);
+const explicitPageChoice=JSON.stringify({version:VERSION,analytics:true,pageUsage:{version:'corosolto-page-view-v1',enabled:true}});
+crossReconsent.store.set('cs_privacy', explicitPageChoice);
+crossReconsent.crossTab('cs_privacy', explicitPageChoice);
 assert.equal(crossReconsent.scripts.length,1,'A verified explicit page choice in another tab must activate the loader');
 
 const denied = await boot(false);

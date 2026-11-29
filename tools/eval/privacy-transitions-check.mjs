@@ -5,15 +5,15 @@ import vm from 'node:vm';
 let source=readFileSync(new URL('../../public/js/privacy-runtime.js',import.meta.url),'utf8');
 const mutant=process.argv.find(arg=>arg.startsWith('--mutant='))?.slice(9);
 function mutate(before,after){assert(source.includes(before),'Mutation must apply');source=source.replace(before,after);}
-if(mutant==='post-write-read')mutate("localStorage.setItem(PAGE_KEY,JSON.stringify({version:PAGE_VERSION,enabled}));","localStorage.setItem(PAGE_KEY,JSON.stringify({version:PAGE_VERSION,enabled}));localStorage.getItem(PAGE_KEY);");
-if(mutant==='forget-refusal')mutate('localRefusal=true;discardPageUsage()','localRefusal=false;discardPageUsage()');
-if(mutant==='revive-page')mutate('if(analytics && storedRefusal()){discardPageUsage();notifyPage();}','if(false){discardPageUsage();notifyPage();}');
+if(mutant==='post-write-read')mutate("localStorage.setItem(KEY,JSON.stringify({...record,pageUsage:{version:PAGE_VERSION,enabled}}));","localStorage.setItem(KEY,JSON.stringify({...record,pageUsage:{version:PAGE_VERSION,enabled}}));localStorage.getItem(KEY);");
+if(mutant==='forget-refusal')mutate('localRefusal=true;pageBlocked=true;','localRefusal=false;pageBlocked=true;');
+if(mutant==='revive-page')mutate('if(analytics && record?.analytics!==false && record?.pageUsage)','if(analytics && record?.pageUsage)');
 if(mutant==='mixed-events')mutate("function notifyPage() { window.dispatchEvent(new CustomEvent('cs-page-usage-change',{detail:null})); }","function notifyPage() { notify(choice());window.dispatchEvent(new CustomEvent('cs-page-usage-change',{detail:null})); }");
 assert(!mutant || ['post-write-read','forget-refusal','mixed-events','revive-page'].includes(mutant),'Unknown mutation');
 function tab(values=new Map()) {
   const listeners=new Map(),events=[];
   const state={failWrite:false,failRead:false,failReadAfterWrite:false};
-  const store={getItem(key){if(state.failRead)throw new Error('read blocked');return values.get(key)??null;},setItem(key,value){if(state.failWrite)throw new Error('write blocked');values.set(key,value);if(key==='cs_page_usage' && state.failReadAfterWrite)state.failRead=true;},removeItem(key){if(state.failWrite)throw new Error('write blocked');values.delete(key);}};
+  const store={getItem(key){if(state.failRead)throw new Error('read blocked');return values.get(key)??null;},setItem(key,value){if(state.failWrite)throw new Error('write blocked');values.set(key,value);if(key==='cs_privacy' && state.failReadAfterWrite)state.failRead=true;},removeItem(key){if(state.failWrite)throw new Error('write blocked');values.delete(key);}};
   const window={addEventListener(type,fn){listeners.set(type,[...(listeners.get(type)||[]),fn]);},dispatchEvent(event){events.push(event.type);for(const fn of listeners.get(event.type)||[])fn(event);}};
   const context={window,localStorage:store,sessionStorage:{removeItem(){}},location:{protocol:'https:',port:'',hostname:'corosolto.com.br'},document:{createElement:()=>({}),head:{appendChild(){}}},CustomEvent:class {constructor(type,options){this.type=type;this.detail=options?.detail;}},Date,JSON};
   vm.runInNewContext(source,context);
@@ -51,9 +51,9 @@ function tab(values=new Map()) {
 }
 {
   const first=tab();first.privacy.set(false);
-  first.values.set('cs_page_usage',JSON.stringify({version:'corosolto-page-view-v1',enabled:true}));
+  first.values.set('cs_privacy',JSON.stringify({version:'corosolto-analytics-v1',analytics:false,pageUsage:{version:'corosolto-page-view-v1',enabled:true}}));
   first.privacy.set(true,{explicit:true});
   assert.equal(first.privacy.pageAllowed(),false,'Telemetry reconsent must not revive concurrent stale page consent');
-  assert.equal(first.values.has('cs_page_usage'),false,'Telemetry reconsent must discard stale page consent');
+  assert.equal(JSON.parse(first.values.get('cs_privacy')).pageUsage,undefined,'Telemetry reconsent must discard stale page consent');
 }
 console.log('PASS consent commit, local refusal and purpose notifications');
