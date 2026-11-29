@@ -10,6 +10,8 @@ const cases = [
   ['privacy-choice-check.mjs', 'cross-tab', 'Cross-tab page consent removal aborts a pending page view'],
   ['privacy-choice-check.mjs', 'v2-telemetry', 'A v2 refusal must remain refused for telemetry'],
   ['privacy-choice-check.mjs', 'late-load', 'A late emitter must respect a v2 refusal'],
+  ['privacy-workflow-check.mjs', 'step', 'The browser gate must execute the privacy fixture after Chromium setup'],
+  ['privacy-workflow-check.mjs', 'trigger', 'Privacy path must select the browser gate'],
 ];
 for (const [file, mutant, expected] of cases) {
   const result = spawnSync(process.execPath, [fileURLToPath(new URL(file, import.meta.url)), '--mutant=' + mutant], {encoding:'utf8'});
