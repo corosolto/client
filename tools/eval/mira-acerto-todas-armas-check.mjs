@@ -1,0 +1,423 @@
+#!/usr/bin/env node
+/* Erro entre o retículo exibido e o raio real do tiro, por arma e condição.
+   Mede e lista; não reprova: nenhum limiar aqui tem referência medida ainda. */
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { bootGame, initTextures, seedRandom, THREE } from './harness.mjs';
+import { entradaCombatente } from '../../public/js/hitboxes.js';
+
+const { WEAPONS, aberturaCone, perfilArma } = await import('../../public/js/game.js');
+
+const AQUI = path.dirname(fileURLToPath(import.meta.url));
+const opcao = (nome, padrao = '') => process.argv.find(a => a.startsWith(`--${nome}=`))?.slice(nome.length + 3) || padrao;
+const lista = (nome, padrao) => (opcao(nome) ? opcao(nome).split(',') : padrao);
+
+const MUTANTE = opcao('mutante');
+const MUTANTE_GRAUS = Number(opcao('mutante-graus', '1'));
+if (MUTANTE && MUTANTE !== 'desvio-yaw') throw new Error(`mutante desconhecido: ${MUTANTE}`);
+const N = Number(opcao('n', '16'));
+const SEED = Number(opcao('seed', '20261129'));
+const MAPA = opcao('mapa', 'praca_poderes');
+const [ASP_W, ASP_H] = opcao('aspecto', '3:2').split(':').map(Number);
+const ARMAS = lista('armas', Object.keys(WEAPONS).filter(w => WEAPONS[w].mag));
+const CAMS = lista('cams', ['first', 'third', 'shoulder']);
+const MIRAS = lista('miras', ['quadril', 'mira']);
+const MOVS = lista('movs', ['parado', 'agachado', 'andando', 'correndo', 'strafe', 'pulo']);
+const SAIDA = path.resolve(AQUI, 'out', opcao('out', MUTANTE ? `mira-acerto-mutante-${MUTANTE}.json` : 'mira-acerto.json'));
+const BASE_JSON = path.resolve(AQUI, 'out', opcao('base', 'mira-acerto.json'));
+
+const DT = 1 / 60;
+const DISTANCIAS = [10, 25, 50];
+const TORSO_RAIO = 0.225;
+const TIROS_RAJADA = 5;
+const TECLAS = {
+  parado: [], agachado: ['ControlLeft'], andando: ['KeyW', 'ShiftLeft'],
+  correndo: ['KeyW'], strafe: ['KeyD'], pulo: ['KeyW'],
+};
+const R2D = 180 / Math.PI;
+const V3 = THREE.Vector3;
+
+globalThis.innerHeight = 960;
+globalThis.innerWidth = Math.round(960 * ASP_W / ASP_H);
+
+const g = bootGame(MAPA, { textures: initTextures(), bots: 0, seed: SEED });
+g.onResize();
+g.state = 'live';
+const p = g.player;
+const cam = g.camera;
+const ORIGEM = p.pos.clone();
+const YAW0 = p.yaw;
+const FRENTE = new V3(-Math.sin(YAW0), 0, -Math.cos(YAW0));
+const DIREITA = new V3(Math.cos(YAW0), 0, -Math.sin(YAW0));
+
+const paredes = {};
+for (const D of DISTANCIAS) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(800, 800), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+  m.name = `MIRA03_PAREDE_${D}`;
+  m.position.copy(ORIGEM).addScaledVector(FRENTE, D);
+  m.lookAt(ORIGEM.x, m.position.y, ORIGEM.z);
+  m.updateMatrixWorld(true);
+  paredes[D] = m;
+}
+g.world.occluders = [paredes[DISTANCIAS.at(-1)]];
+g.world.camBlockers = [];
+
+const noPlano = (origem, dir, D) => {
+  const t = (D - origem.clone().sub(ORIGEM).dot(FRENTE)) / dir.dot(FRENTE);
+  return t > 0 ? origem.clone().addScaledVector(dir, t) : null;
+};
+const delta = (a, b) => ({ dx: a.clone().sub(b).dot(DIREITA), dy: a.y - b.y });
+const modulo = d => Math.hypot(d.dx, d.dy);
+
+function reticulo() {
+  const cruz = g.el.crosshair.style;
+  const luneta = g.el.scope.classList.contains('on');
+  if (cruz.display === 'none' || cruz.visibility === 'hidden') {
+    return luneta ? { x: 0, y: 0, tipo: 'luneta' } : { x: 0, y: 0, tipo: 'oculto' };
+  }
+  return { x: parseFloat(cruz.left) / 50 - 1, y: 1 - parseFloat(cruz.top) / 50, tipo: 'cruz' };
+}
+
+/* O retículo é fotografado no fim do quadro: é o que está na tela quando o gatilho é lido.
+   Em 3ª pessoa a cruz depende da profundidade da cena, então cada distância tem a sua. */
+let foto = null;
+function fotografar() {
+  cam.updateMatrixWorld(true);
+  const camPos = cam.getWorldPosition(new V3());
+  const cruz = g.el.crosshair.style;
+  const visivel = cruz.display !== 'none' && cruz.visibility !== 'hidden';
+  foto = { camPos, porD: {}, fov: cam.fov, cruzPx: visivel ? parseFloat(cruz['--ch']) : null };
+  let unico = null;
+  for (const D of DISTANCIAS) {
+    if (g.camView !== 'first') {
+      g.world.occluders = [paredes[D]];
+      g._updateCrosshairParallax();
+    } else if (unico) { foto.porD[D] = unico; continue; }
+    const r = reticulo();
+    unico = { tipo: r.tipo, dir: new V3(r.x, r.y, 0.5).unproject(cam).sub(camPos).normalize() };
+    foto.porD[D] = unico;
+  }
+}
+
+let raios = null;
+const consultar = g._consultarTiro.bind(g);
+g._consultarTiro = (atirador, origem, dir, wid) => {
+  if (raios && atirador === p) raios.push({ origem: origem.clone(), dir: dir.clone() });
+  return consultar(atirador, origem, dir, wid);
+};
+if (MUTANTE === 'desvio-yaw') {
+  const hitscan = g._fireHitscan.bind(g);
+  const eixoY = new V3(0, 1, 0);
+  g._fireHitscan = (atirador, origem, dir, ...resto) =>
+    hitscan(atirador, origem, atirador === p ? dir.clone().applyAxisAngle(eixoY, -MUTANTE_GRAUS / R2D) : dir, ...resto);
+}
+
+let tiros = [];
+let semSorteio = false;
+const gatilho = g._tryShoot.bind(g);
+g._tryShoot = (continuo) => {
+  const antes = {
+    foto, scoped: p.scoped, sp: Math.hypot(p.vel.x, p.vel.z), crouchF: p.crouchF,
+    grounded: p.grounded, adsF: Math.min(1, Math.max(0, g._aimF || 0)), arma: p.weapon,
+  };
+  const sorteio = Math.random;
+  if (semSorteio) Math.random = () => 0;
+  raios = [];
+  try { gatilho(continuo); } finally { Math.random = sorteio; }
+  const disparo = raios;
+  raios = null;
+  if (disparo.length) tiros.push(medir(antes, disparo));
+};
+
+function medir(antes, disparo) {
+  const W = WEAPONS[antes.arma];
+  const cone = aberturaCone({ crouchF: antes.crouchF, sp: antes.sp, grounded: antes.grounded,
+    adsF: antes.adsF, bloom: g.bloom, scoped: antes.scoped }, W);
+  const tiro = {
+    noAr: !antes.grounded, sp: antes.sp, coneMeioGraus: cone * 0.5 * R2D, porD: {}, cruzPx: antes.foto.cruzPx,
+    dirs: disparo.map(r => r.dir),
+    conePx: Math.tan(cone * 0.5) / Math.tan(antes.foto.fov / 2 / R2D) * innerHeight / 2,
+  };
+  for (const D of DISTANCIAS) {
+    const ret = antes.foto.porD[D];
+    const alvo = noPlano(antes.foto.camPos, ret.dir, D);
+    const pes = new V3(alvo.x, alvo.y - 0.775, alvo.z);
+    const balas = disparo.map(r => {
+      const ponto = noPlano(r.origem, r.dir, D);
+      return {
+        ...delta(ponto, alvo),
+        graus: ponto.clone().sub(antes.foto.camPos).angleTo(ret.dir) * R2D,
+        hitbox: entradaCombatente(r.origem, r.dir, pes, 0, null) !== null,
+      };
+    });
+    tiro.porD[D] = { reticulo: ret.tipo, balas };
+  }
+  return tiro;
+}
+
+function quadro() {
+  g.timeLeft = 1e6;
+  g.update(DT, false);
+  p.pos.x = ORIGEM.x; p.pos.z = ORIGEM.z;
+  fotografar();
+}
+
+function preparar(arma, camView, seed) {
+  seedRandom(seed);
+  for (const k of Object.keys(g.keys)) g.keys[k] = false;
+  g.mouseDown0 = false;
+  p.alive = true; p.hp = 100;
+  p.pos.copy(ORIGEM); p.vel.set(0, 0, 0); p.yaw = YAW0; p.pitch = 0;
+  p.crouchF = 0; p.grounded = true; p.landDip = 0;
+  if (p.weapon !== arma) g._switchWeapon(arma);
+  if (p.weapon !== arma) throw new Error(`não consegui equipar ${arma}`);
+  p.ammo[arma] = { mag: WEAPONS[arma].mag, res: WEAPONS[arma].reserve };
+  p.nextShotAt = 0; p.drawUntil = 0; p.reloadUntil = 0; p.sprayI = 0; p.lastShotAt = -9;
+  if (p._rec) Object.assign(p._rec, { y: 0, ty: 0, x: 0, tx: 0, sh: 0, last: -9 });
+  g.bloom = 0; g._punchF = 0;
+  g._scope(false, true);
+  cam.fov = 70; cam.zoom = 1; cam.updateProjectionMatrix();
+  g._fovFrom = undefined; g._tpAdsF = 0;
+  if (g.camView !== camView) g.setCamView(camView);
+  tiros = [];
+}
+
+function ensaio({ arma, camView, mira, mov, seed, modo = 'rajada', eixo = false }) {
+  preparar(arma, camView, seed);
+  semSorteio = eixo;
+  const W = WEAPONS[arma];
+  const quer = modo === 'transicao' ? 1 : (mov === 'pulo' || modo === 'deriva' ? 1 : TIROS_RAJADA);
+  for (const k of TECLAS[mov]) g.keys[k] = true;
+  if (mira === 'mira' && modo !== 'transicao') g._scope(true, true);
+  for (let i = 0; i < 30; i++) quadro();
+  if (mov === 'pulo') {
+    g.keys.Space = true;
+    for (let i = 0; i < 60 && p.grounded; i++) quadro();
+    for (let i = 0; i < 6; i++) quadro();
+  }
+  if (modo === 'transicao') { g._scope(true, true); quadro(); quadro(); }
+  const miraAntes = cam.getWorldDirection(new V3());
+  const segura = perfilArma(arma).segurar;
+  g.mouseDown0 = true;
+  g._tryShoot();
+  let chute = 0;
+  const limite = Math.ceil((quer * W.rate + 2) / DT);
+  for (let i = 0; i < limite && tiros.length < quer; i++) {
+    if (mira === 'mira' && !p.scoped) g._scope(true, true);
+    quadro();
+    if (!segura && tiros.length < quer && g.time >= p.nextShotAt) g._tryShoot();
+  }
+  g.mouseDown0 = false;
+  if (modo === 'deriva') {
+    for (let i = 0; i < 120; i++) {
+      quadro();
+      chute = Math.max(chute, cam.getWorldDirection(new V3()).angleTo(miraAntes) * R2D);
+    }
+    return { tiros, chute, deriva: cam.getWorldDirection(new V3()).angleTo(miraAntes) * R2D };
+  }
+  if (tiros.length < quer) throw new Error(`${arma}/${camView}/${mira}/${mov}: ${tiros.length} de ${quer} tiros`);
+  return { tiros };
+}
+
+/* Fração de um disco uniforme (raio do cone, centro no desvio sistemático) que cai fora do torso. */
+function fracaoFora(sist, raioCone, pellets) {
+  if (raioCone < 1e-9) return modulo(sist) > TORSO_RAIO ? 1 : 0;
+  const K = 900;
+  let fora = 0;
+  for (let i = 0; i < K; i++) {
+    const r = raioCone * Math.sqrt((i + 0.5) / K), a = i * 2.399963229728653;
+    if (Math.hypot(sist.dx + r * Math.cos(a), sist.dy + r * Math.sin(a)) > TORSO_RAIO) fora++;
+  }
+  return (fora / K) ** pellets;
+}
+
+const media = v => v.reduce((s, x) => s + x, 0) / Math.max(1, v.length);
+const arred = (x, c = 3) => Number(x.toFixed(c));
+
+function linha(chave, indice, amostrasEixo, amostras) {
+  const pellets = WEAPONS[chave.arma].pellets || 1;
+  const eixo = amostrasEixo[0];
+  const cone = media(amostras.map(t => t.coneMeioGraus));
+  const row = {
+    ...chave, tiro: indice, n: amostras.length,
+    noAr: arred(media(amostras.map(t => +t.noAr)), 2), velocidade: arred(media(amostras.map(t => t.sp)), 2),
+    coneMeioGraus: arred(cone, 4), conePx: arred(media(amostras.map(t => t.conePx)), 1),
+    cruzPx: amostras[0].cruzPx === null ? null : arred(media(amostras.map(t => t.cruzPx ?? 0)), 1), porD: {},
+  };
+  for (const D of DISTANCIAS) {
+    const e = eixo.porD[D].balas[0];
+    const porTiro = amostras.map(t => t.porD[D].balas);
+    const cm = porTiro.map(bs => media(bs.map(modulo)) * 100);
+    const graus = porTiro.map(bs => media(bs.map(b => b.graus)));
+    row.porD[D] = {
+      reticulo: eixo.porD[D].reticulo,
+      sistGraus: arred(e.graus, 4), sistCm: arred(modulo(e) * 100, 2),
+      sistDxCm: arred(e.dx * 100, 2), sistDyCm: arred(e.dy * 100, 2),
+      mediaGraus: arred(media(graus), 4), maxGraus: arred(Math.max(...graus), 4),
+      mediaCm: arred(media(cm), 1), maxCm: arred(Math.max(...cm), 1),
+      raioConeCm: arred(D * Math.tan(cone / R2D) * 100, 1),
+      erraTorsoMedido: arred(media(porTiro.map(bs => +bs.every(b => modulo(b) > TORSO_RAIO))), 3),
+      erraHitboxMedido: arred(media(porTiro.map(bs => +bs.every(b => !b.hitbox))), 3),
+      erraTorsoNominal: arred(fracaoFora(e, D * Math.tan(cone / R2D), pellets), 3),
+    };
+  }
+  return row;
+}
+
+const linhas = [];
+const recuo = [];
+let foraDoCone = 0;
+let piorResiduo = 0;
+function conferirCone(eixoTiros, amostras) {
+  const e = eixoTiros[0].dirs[0];
+  for (const serie of amostras) for (const dir of serie[0].dirs) {
+    const residuo = dir.angleTo(e) * R2D;
+    if (residuo > serie[0].coneMeioGraus + 1e-3) { foraDoCone++; piorResiduo = Math.max(piorResiduo, residuo - serie[0].coneMeioGraus); }
+  }
+}
+
+const inicio = Date.now();
+for (const arma of ARMAS) {
+  for (const camView of CAMS) for (const mira of MIRAS) for (const mov of MOVS) {
+    const chave = { arma, cam: camView, mira, mov, modo: 'rajada' };
+    const eixo = ensaio({ arma, camView, mira, mov, seed: SEED, eixo: true }).tiros;
+    const series = [];
+    for (let s = 0; s < N; s++) series.push(ensaio({ arma, camView, mira, mov, seed: SEED + 1 + s }).tiros);
+    conferirCone(eixo, series);
+    for (const i of [0, TIROS_RAJADA - 1]) {
+      if (!eixo[i]) continue;
+      linhas.push(linha(chave, i + 1, [eixo[i]], series.map(t => t[i])));
+    }
+  }
+  if (CAMS.includes('first') && MIRAS.includes('mira')) {
+    const chave = { arma, cam: 'first', mira: 'mira+33ms', mov: 'parado', modo: 'transicao' };
+    const arg = { arma, camView: 'first', mira: 'mira', mov: 'parado', modo: 'transicao' };
+    const eixo = ensaio({ ...arg, seed: SEED, eixo: true }).tiros;
+    const series = [];
+    for (let s = 0; s < N; s++) series.push(ensaio({ ...arg, seed: SEED + 1 + s }).tiros);
+    linhas.push(linha(chave, 1, [eixo[0]], series.map(t => t[0])));
+  }
+  if (CAMS.includes('first')) for (const mira of MIRAS) {
+    const r = [];
+    for (let s = 0; s < N; s++) r.push(ensaio({ arma, camView: 'first', mira, mov: 'parado', seed: SEED + 1 + s, modo: 'deriva' }));
+    recuo.push({ arma, mira, chuteMaxGraus: arred(Math.max(...r.map(x => x.chute)), 3),
+      derivaMediaGraus: arred(media(r.map(x => x.deriva)), 3), derivaMaxGraus: arred(Math.max(...r.map(x => x.deriva)), 3) });
+  }
+}
+g.dispose?.();
+
+const primeiro = linhas.filter(l => l.tiro === 1);
+const sistematicos = linhas.filter(l => DISTANCIAS.some(D => l.porD[D].sistCm >= 1))
+  .map(l => ({ arma: l.arma, cam: l.cam, mira: l.mira, mov: l.mov, tiro: l.tiro, reticulo: l.porD[25].reticulo,
+    ...Object.fromEntries(DISTANCIAS.map(D => [`cm${D}`, l.porD[D].sistCm])), graus25: l.porD[25].sistGraus }));
+const errosPrimeiroTiro = [];
+for (const l of primeiro) for (const D of DISTANCIAS) {
+  const d = l.porD[D];
+  if (d.erraTorsoNominal > 0 || d.erraTorsoMedido > 0) errosPrimeiroTiro.push({
+    arma: l.arma, cam: l.cam, mira: l.mira, mov: l.mov, distancia: D, erraTorsoNominal: d.erraTorsoNominal,
+    erraTorsoMedido: d.erraTorsoMedido, erraHitboxMedido: d.erraHitboxMedido, sistCm: d.sistCm, raioConeCm: d.raioConeCm,
+    causa: d.sistCm > TORSO_RAIO * 100 ? 'sistematico' : 'cone',
+  });
+}
+const sistMedioGraus = arred(media(primeiro.map(l => l.porD[25].sistGraus)), 4);
+const resumo = {
+  linhas: linhas.length, sistMedioGraus25: sistMedioGraus,
+  sistMaxGraus25: arred(Math.max(...linhas.map(l => l.porD[25].sistGraus)), 4),
+  raiosForaDoConeNominal: foraDoCone, piorExcessoGraus: arred(piorResiduo, 4),
+};
+
+const pad = (s, n) => String(s).padEnd(n);
+const num = (x, n, c = 1) => x.toFixed(c).padStart(n);
+const pct = x => `${Math.round(x * 100)}%`.padStart(5);
+const rotulo = l => `${pad(l.arma, 11)}${pad(l.cam, 9)}${pad(l.mira, 10)}${pad(l.mov, 9)}`;
+
+console.log(`\nMIRA-03 · retículo × raio do tiro · mapa ${MAPA} · ${globalThis.innerWidth}×${globalThis.innerHeight} · N=${N} · seed ${SEED}${MUTANTE ? ` · MUTANTE ${MUTANTE} ${MUTANTE_GRAUS}°` : ''}`);
+console.log(`${ARMAS.length} armas · ${linhas.length} linhas · ${((Date.now() - inicio) / 1000).toFixed(0)} s`);
+
+console.log('\n[A] DESVIO SISTEMÁTICO (retículo × eixo do cone, sorteio zerado) — pior caso por câmera e retículo');
+const grupos = new Map();
+for (const l of linhas) {
+  const k = `${l.cam}|${l.porD[25].reticulo}|${l.mira}`;
+  const atual = grupos.get(k);
+  if (!atual || l.porD[50].sistCm > atual.porD[50].sistCm) grupos.set(k, l);
+}
+console.log(`${pad('câmera', 9)}${pad('retículo', 9)}${pad('mira', 10)}  graus@25   cm@10   cm@25   cm@50  dx@50   dy@50  pior caso`);
+for (const [k, l] of [...grupos].sort()) {
+  const [c, r, m] = k.split('|');
+  console.log(`${pad(c, 9)}${pad(r, 9)}${pad(m, 10)}${num(l.porD[25].sistGraus, 9, 3)}${num(l.porD[10].sistCm, 8)}${num(l.porD[25].sistCm, 8)}${num(l.porD[50].sistCm, 8)}${num(l.porD[50].sistDxCm, 7)}${num(l.porD[50].sistDyCm, 8)}  ${l.arma}/${l.mov}/tiro${l.tiro}`);
+}
+
+console.log('\n[B] 1ª PESSOA, PARADO — por arma (graus e cm = erro total médio; erra = fração nominal fora de um torso de 0,45 m)');
+console.log(`${pad('arma', 11)}${pad('mira', 10)}tiro  cone½°  média°   máx°   cm@10  cm@25  cm@50   erra@10 erra@25 erra@50`);
+for (const l of linhas.filter(x => x.cam === 'first' && x.mov === 'parado')) {
+  console.log(`${pad(l.arma, 11)}${pad(l.mira, 10)}${pad(l.tiro, 4)}${num(l.coneMeioGraus, 8, 3)}${num(l.porD[25].mediaGraus, 8, 3)}${num(l.porD[25].maxGraus, 7, 3)}`
+    + `${num(l.porD[10].mediaCm, 8)}${num(l.porD[25].mediaCm, 7)}${num(l.porD[50].mediaCm, 7)}   ${pct(l.porD[10].erraTorsoNominal)}   ${pct(l.porD[25].erraTorsoNominal)}   ${pct(l.porD[50].erraTorsoNominal)}`);
+}
+
+console.log('\n[C] 15 PIORES LINHAS DO 1º TIRO (erro total médio a 25 m)');
+console.log(`${pad('arma', 11)}${pad('câmera', 9)}${pad('mira', 10)}${pad('mov', 9)} cone½°  média°   máx°  sist°   cm@10  cm@25  cm@50  erra@25`);
+for (const l of [...primeiro].sort((a, b) => b.porD[25].mediaCm - a.porD[25].mediaCm).slice(0, 15)) {
+  console.log(`${rotulo(l)}${num(l.coneMeioGraus, 7, 3)}${num(l.porD[25].mediaGraus, 8, 3)}${num(l.porD[25].maxGraus, 7, 3)}${num(l.porD[25].sistGraus, 7, 3)}`
+    + `${num(l.porD[10].mediaCm, 8)}${num(l.porD[25].mediaCm, 7)}${num(l.porD[50].mediaCm, 7)}   ${pct(l.porD[25].erraTorsoNominal)}`);
+}
+
+console.log('\n[D] 1º TIRO COM A MIRA CENTRADA NO TORSO QUE ERRA — 1ª pessoa, % nominal a 10/25/50 m (· = nunca erra)');
+const colunas = MIRAS.flatMap(m => MOVS.map(v => [m, v]));
+console.log(pad('arma', 11) + colunas.map(([m, v]) => pad(`${m[0]}:${v.slice(0, 6)}`, 13)).join(''));
+for (const arma of ARMAS) {
+  const celulas = colunas.map(([m, v]) => {
+    const l = primeiro.find(x => x.arma === arma && x.cam === 'first' && x.mira === m && x.mov === v);
+    if (!l) return pad('', 13);
+    return pad(DISTANCIAS.map(D => (l.porD[D].erraTorsoNominal ? Math.round(l.porD[D].erraTorsoNominal * 100) : '·')).join('/'), 13);
+  });
+  console.log(pad(arma, 11) + celulas.join(''));
+}
+const porCausa = c => errosPrimeiroTiro.filter(e => e.causa === c);
+console.log(`total de casos (arma × câmera × mira × movimento × distância): ${errosPrimeiroTiro.length} — ${porCausa('sistematico').length} por desvio sistemático, ${porCausa('cone').length} só pelo cone`);
+const sempre = porCausa('sistematico');
+if (sempre.length) {
+  console.log('casos em que o desvio SISTEMÁTICO sozinho já passa da borda do torso (22,5 cm):');
+  const vistos = new Map();
+  for (const e of sempre) {
+    const k = `${e.cam}|${e.mira}|${e.distancia}`;
+    const a = vistos.get(k) || { n: 0, min: Infinity, max: 0, armas: new Set() };
+    a.n++; a.min = Math.min(a.min, e.sistCm); a.max = Math.max(a.max, e.sistCm); a.armas.add(e.arma);
+    vistos.set(k, a);
+  }
+  for (const [k, a] of [...vistos].sort()) console.log(`  ${pad(k.replaceAll('|', ' '), 26)} ${a.n} casos · ${a.min.toFixed(0)}–${a.max.toFixed(0)} cm · ${[...a.armas].join(',')}`);
+}
+
+console.log('\n[E] RECUO DE CÂMERA APÓS 1 TIRO (1ª pessoa, parado): pico e deriva que fica na mira 2 s depois');
+console.log(`${pad('arma', 11)}${pad('mira', 10)} pico°  deriva média°  deriva máx°`);
+for (const r of recuo) console.log(`${pad(r.arma, 11)}${pad(r.mira, 10)}${num(r.chuteMaxGraus, 6, 2)}${num(r.derivaMediaGraus, 13, 2)}${num(r.derivaMaxGraus, 13, 2)}`);
+
+console.log('\n[F] CRUZ × CONE, 1ª pessoa, 1º tiro: abertura da cruz na tela (px do centro ao traço) / raio real do cone (px); — = cruz oculta pela luneta');
+const colF = [['quadril', 'parado'], ['quadril', 'correndo'], ['mira', 'parado'], ['mira', 'correndo']].filter(([m, v]) => MIRAS.includes(m) && MOVS.includes(v));
+console.log(pad('arma', 11) + colF.map(([m, v]) => pad(`${m}:${v}`, 18)).join(''));
+for (const arma of ARMAS) {
+  console.log(pad(arma, 11) + colF.map(([m, v]) => {
+    const l = primeiro.find(x => x.arma === arma && x.cam === 'first' && x.mira === m && x.mov === v);
+    return pad(l ? `${l.cruzPx === null ? '—' : l.cruzPx.toFixed(1)} / ${l.conePx.toFixed(1)}` : '', 18);
+  }).join(''));
+}
+
+console.log(`\ninstrumento: ${foraDoCone} raios do 1º tiro fora do cone nominal (pior excesso ${resumo.piorExcessoGraus}°) · sistemático médio do 1º tiro a 25 m: ${sistMedioGraus}°`);
+
+mkdirSync(path.dirname(SAIDA), { recursive: true });
+writeFileSync(SAIDA, JSON.stringify({
+  id: 'MIRA-03', gerado: new Date().toISOString(), mapa: MAPA, viewport: [globalThis.innerWidth, globalThis.innerHeight],
+  n: N, seed: SEED, mutante: MUTANTE ? { nome: MUTANTE, graus: MUTANTE_GRAUS } : null, torsoRaioM: TORSO_RAIO,
+  resumo, sistematicos, errosPrimeiroTiro, recuo, linhas,
+}, null, 1));
+console.log(`JSON: ${path.relative(process.cwd(), SAIDA)}`);
+
+if (MUTANTE) {
+  let base = null;
+  try { base = JSON.parse(readFileSync(BASE_JSON, 'utf8')); } catch { /* sem base: só o número absoluto */ }
+  const antes = base?.resumo?.sistMedioGraus25;
+  const subiu = sistMedioGraus - (antes ?? 0);
+  const mordeu = Math.abs(subiu - MUTANTE_GRAUS) <= MUTANTE_GRAUS * 0.1;
+  console.log(`mutante ${MUTANTE}: sistemático médio ${antes ?? '(sem base)'}° → ${sistMedioGraus}° (Δ ${subiu.toFixed(4)}°, injetado ${MUTANTE_GRAUS}°) — ${mordeu ? 'MORDEU' : 'NÃO MORDEU'}`);
+  process.exitCode = mordeu ? 1 : 0;
+}
