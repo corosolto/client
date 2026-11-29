@@ -1354,7 +1354,7 @@ export function buildCharacterModel(def, opts = {}) {
     if (mesh && [...palmFit.right.vertices, ...palmFit.left.vertices].every(i => i < mesh.geometry.attributes.position.count)) {
       const ik = ctrl.ikL, gunScale = ik.gun.scale.x || 1;
       ik.gun.updateWorldMatrix(true, true);
-      const probe = ik.fore.clone().add(new THREE.Vector3(0, -1 / gunScale, -palmFit.previewSupportBack / gunScale));
+      const probe = new THREE.Vector3().fromArray(palmFit.previewSupportProbe).divideScalar(gunScale);
       const ray = new THREE.Raycaster(ik.gun.localToWorld(probe), new THREE.Vector3(0, 1, 0).transformDirection(ik.gun.matrixWorld));
       const hit = ray.intersectObject(ik.gun, true)[0];
       const previewSupport = hit ? ik.gun.worldToLocal(hit.point.clone()).add(new THREE.Vector3(0, -0.012 / gunScale, 0)) : null;
