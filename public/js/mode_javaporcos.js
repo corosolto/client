@@ -1571,6 +1571,7 @@ class InvasaoJavaporcos {
     const total = this.state.maxWaves || 0;
     if (!total || !winner) return '';
     if (winner === 'J') return `CAÍRAM NA ONDA ${Math.max(1, Math.min(total, this.state.wave))}/${total}`;
+    if (this.regras.times === 3 && winner !== 'E') return '';
     return this.state.wave >= total ? `SOBREVIVEU ${total}/${total}` : '';
   }
 

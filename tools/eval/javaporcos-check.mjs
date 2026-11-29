@@ -76,6 +76,7 @@ const {
   alturaDoChao, espacializarJavaporco, registrarModeloJavaporco, criarInvasaoJavaporcos,
 } = await import('../../public/js/mode_javaporcos.js');
 const { encodeSnapshot, decodeSnapshot } = await import('../../public/js/netcodec.js');
+const { vencedorPorLimite } = await import('../../public/js/javaporcos_partida.js');
 const { MODELOS_JAVAPORCOS, varianteJavaporco } = await import('../../public/js/data/javaporcos_modelos.js');
 
 const mutante = process.argv.find((arg) => arg.startsWith('--mutante='))?.split('=')[1] || '';
@@ -887,6 +888,20 @@ regra('o resultado diz SOBREVIVEU 8/8 na vitória e CAÍRAM NA ONDA N/8 no wipe;
   infinito.state.wave = 9;
   assert.equal(infinito.roundResult('J').title, 'JAVAPORCOS VENCERAM');
   assert.equal(infinito.fraseDoFim('J'), '');
+});
+
+regra('na disputa tripla só o time da onda recebe SOBREVIVEU no resultado', () => {
+  const modo = jogoFalso({ jogadorEm: [60, 60], settings: { javaporcos: { times: 3 } } }).modo;
+  modo.game._teamName = (team) => team;
+  modo.state.wave = WAVE_COUNTS.length;
+  assert.equal(modo.regras.times, 3);
+  modo.state.territorio = { E: 0.1, B: 0.5, J: 0.4 };
+  const vencedor = vencedorPorLimite(modo.state, modo.regras);
+  assert.equal(vencedor, 'B');
+  assert.doesNotMatch(modo.roundResult(vencedor).detail, /SOBREVIVEU/);
+  assert.match(modo.roundResult(vencedor).title, /VENCEU/);
+  assert.match(modo.roundResult('E').detail, /SOBREVIVEU 8\/8/);
+  assert.doesNotMatch(modo.roundResult('draw').detail, /SOBREVIVEU/);
 });
 
 regra('snapshot v8 replica o estado completo da horda', () => {
