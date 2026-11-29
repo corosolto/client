@@ -28,7 +28,7 @@ const mutateSource = (before, after) => { assert(source.includes(before), 'Mutat
 if (mutant === 'origin-client') mutateSource("location.protocol !== 'https:' || location.port || !['corosolto.com.br','www.corosolto.com.br'].includes(location.hostname)", 'false');
 if (mutant === 'v2-refusal') mutateSource("record?.analytics!==false && page?.version===PAGE_VERSION", "true && page?.version===PAGE_VERSION");
 if (mutant === 'cross-tab') mutateSource('if(event.key!==KEY && event.key!==null)return;', 'if(event.key!==null)return;');
-if (mutant === 'cross-reconsent') mutateSource("if(!localRefusal && record?.analytics!==false && record?.pageUsage?.version===PAGE_VERSION && record.pageUsage.enabled===true)pageBlocked=false;", "if(false)pageBlocked=false;");
+if (mutant === 'cross-reconsent') mutateSource("if(!localRefusal && !localPageRefusal && record?.analytics!==false && record?.pageUsage?.version===PAGE_VERSION && record.pageUsage.enabled===true)pageBlocked=false;", "if(false)pageBlocked=false;");
 if (mutant === 'v2-telemetry') mutateSource("[VERSION,'corosolto-analytics-v2'].includes(value?.version)", '[VERSION].includes(value?.version)');
 
 

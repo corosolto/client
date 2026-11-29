@@ -2,7 +2,7 @@
 (function () {
   if (window.__csPrivacy) return;
   const VERSION='corosolto-analytics-v1',KEY='cs_privacy',PAGE_VERSION='corosolto-page-view-v1';
-  let pageBlocked=false,localRefusal=false,knownRefusal=false;
+  let pageBlocked=false,localRefusal=false,localPageRefusal=false,knownRefusal=false;
   function parseRecord(raw) {
     try { const value=JSON.parse(raw || 'null');return value && typeof value==='object' && !Array.isArray(value)?value:null; } catch { return null; }
   }
@@ -20,7 +20,7 @@
   }
   function allowed() { return choice()?.analytics!==false; }
   function pageAllowed() {
-    if(pageBlocked || localRefusal)return false;
+    if(pageBlocked || localRefusal || localPageRefusal)return false;
     try {
       const record=readRecord(),page=record?.pageUsage;
       return record?.analytics!==false && page?.version===PAGE_VERSION && page.enabled===true;
@@ -29,12 +29,13 @@
   function setPageUsage(enabled) {
     if(typeof enabled!=='boolean')throw new TypeError('privacy_invalid');
     if(localRefusal){pageBlocked=true;notifyPage();return false;}
+    if(!enabled)localPageRefusal=true;
     try {
       const record=readRecord();
       if(enabled && record?.analytics===false){pageBlocked=true;notifyPage();return false;}
       localStorage.setItem(KEY,JSON.stringify({...record,pageUsage:{version:PAGE_VERSION,enabled}}));
     } catch(e) { pageBlocked=true;notifyPage();throw e; }
-    pageBlocked=!enabled;
+    localPageRefusal=false;pageBlocked=!enabled;
     notifyPage();
     return enabled;
   }
@@ -64,6 +65,7 @@
       localStorage.setItem(KEY,JSON.stringify(value));
     } catch(e) { if(analytics){pageBlocked=true;notifyPage();}throw e; }
     localRefusal=false;knownRefusal=!analytics;
+    if(!analytics)localPageRefusal=false;
     if(analytics)notify(value);
     return value;
   }
@@ -74,7 +76,7 @@
     try {
       const raw=localStorage.getItem(KEY),record=parseRecord(raw);
       if(event.key===KEY && raw===event.newValue) {
-        if(!localRefusal && record?.analytics!==false && record?.pageUsage?.version===PAGE_VERSION && record.pageUsage.enabled===true)pageBlocked=false;
+        if(!localRefusal && !localPageRefusal && record?.analytics!==false && record?.pageUsage?.version===PAGE_VERSION && record.pageUsage.enabled===true)pageBlocked=false;
         const before=telemetry(parseRecord(event.oldValue))?.analytics;
         const after=telemetry(record)?.analytics;
         if(before!==after)notify(choice() || {version:VERSION,analytics:true});

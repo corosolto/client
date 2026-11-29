@@ -26,6 +26,7 @@ const cases = [
   ['privacy-effective-check.mjs', 'stale-choice', 'Listener must never send granted after refusal'],
   ['privacy-effective-check.mjs', 'cross-tab-delete', 'A stale event or local veto must not delete newer page consent'],
   ['privacy-atomic-check.mjs', 'read-failure-allow', 'Unreadable refusal must prevent telemetry reactivation'],
+  ['privacy-atomic-check.mjs', 'local-page-refusal', 'Unsaved local page refusal must survive other-tab changes'],
   ['privacy-atomic-check.mjs', 'stale-event-write', 'Delayed removal must not erase a newer page choice'],
   ['privacy-worker-check.mjs', 'get-route', 'Usage route must bypass cache'],
   ['privacy-worker-check.mjs', 'post-route', 'Worker POST must reach the usage event handler'],

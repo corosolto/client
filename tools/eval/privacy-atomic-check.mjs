@@ -7,11 +7,12 @@ const scenario=process.argv.find(x=>x.startsWith('--case='))?.slice(7);
 const mutant=process.argv.find(x=>x.startsWith('--mutant='))?.slice(9);
 function mutate(before,after){assert(source.includes(before),'Mutation must apply');source=source.replace(before,after);}
 if(mutant==='read-failure-allow')mutate('const record=analytics?readRecord():null;', 'const record=analytics?(()=>{try{return readRecord();}catch{return null;}})():null;');
+if(mutant==='local-page-refusal')mutate('if(!enabled)localPageRefusal=true;', 'if(!enabled)localPageRefusal=false;');
 if(mutant==='stale-event-write')mutate('if(event.key!==KEY && event.key!==null)return;', 'if(event.key!==KEY && event.key!==null)return;if(event.newValue===null)localStorage.removeItem(KEY);');
-assert(!mutant || ['read-failure-allow','stale-event-write'].includes(mutant),'Unknown mutation');
+assert(!mutant || ['read-failure-allow','stale-event-write','local-page-refusal'].includes(mutant),'Unknown mutation');
 function tab(values){
-  const listeners=new Map(),state={failRead:false,failPageWrite:false},events=[];
-  const localStorage={getItem(key){if(state.failRead && key==='cs_privacy')throw new Error('read unavailable');return values.get(key)??null;},setItem(key,value){if(state.failPageWrite && key==='cs_page_usage')throw new Error('write unavailable');values.set(key,value);},removeItem(key){if(state.failPageWrite && key==='cs_page_usage')throw new Error('remove unavailable');values.delete(key);}};
+  const listeners=new Map(),state={failRead:false,failPageWrite:false,failRecordWrite:false},events=[];
+  const localStorage={getItem(key){if(state.failRead && key==='cs_privacy')throw new Error('read unavailable');return values.get(key)??null;},setItem(key,value){if((state.failPageWrite && key==='cs_page_usage') || (state.failRecordWrite && key==='cs_privacy'))throw new Error('write unavailable');values.set(key,value);},removeItem(key){if(state.failPageWrite && key==='cs_page_usage')throw new Error('remove unavailable');values.delete(key);}};
   const window={addEventListener(type,fn){listeners.set(type,[...(listeners.get(type)||[]),fn]);},dispatchEvent(event){events.push(event.type);for(const fn of listeners.get(event.type)||[])fn(event);}};
   const context={window,localStorage,sessionStorage:{removeItem(){}},location:{protocol:'https:',hostname:'corosolto.com.br',port:''},document:{createElement:()=>({}),head:{appendChild(){}}},CustomEvent:class{constructor(type,opts){this.type=type;this.detail=opts?.detail;}},JSON,Date};
   vm.runInNewContext(source,context);
@@ -44,6 +45,18 @@ function qaRestore(){
     assert.equal(values.get('cs_privacy')??null,original,'QA must restore the exact prior record');
   }
 }
+function localPageRefusal(){
+  const values=new Map([['cs_privacy',JSON.stringify({version:'corosolto-analytics-v1',analytics:true,pageUsage:{version:'corosolto-page-view-v1',enabled:true}})]]);
+  const a=tab(values),b=tab(values);a.state.failRecordWrite=true;
+  assert.throws(()=>a.privacy.setPageUsage(false),'A failed withdrawal must be reported');
+  a.state.failRecordWrite=false;
+  const previous=values.get('cs_privacy');b.privacy.set(true,{explicit:true});
+  a.storage({key:'cs_privacy',oldValue:previous,newValue:values.get('cs_privacy')});
+  assert.equal(a.privacy.pageAllowed(),false,'Unsaved local page refusal must survive other-tab changes');
+  assert.equal(b.privacy.pageAllowed(),true,'Another tab retains its own persisted page consent');
+  a.privacy.setPageUsage(true);
+  assert.equal(a.privacy.pageAllowed(),true,'A new local page opt-in can recover');
+}
 function delayed(){
   const values=new Map([['cs_privacy',JSON.stringify({version:'corosolto-analytics-v1',analytics:true})]]);
   const a=tab(values),b=tab(values);
@@ -55,7 +68,8 @@ function delayed(){
   assert.equal(b.privacy.pageAllowed(),true,'Delayed removal must not erase a newer page choice');
   assert.equal(tab(values).privacy.pageAllowed(),true,'Newer page consent must survive reload');
 }
-if(!scenario){legacy();qaRestore();}
+if(!scenario){legacy();qaRestore();localPageRefusal();}
+if(scenario==='local-page')localPageRefusal();
 if(!scenario||scenario==='compound')compound();
 if(!scenario||scenario==='delayed')delayed();
 console.log('PASS atomic consent and delayed storage event');
