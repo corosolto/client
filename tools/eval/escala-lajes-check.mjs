@@ -13,7 +13,7 @@
 
    ESCL1 PORTA: toda malha `lajesDoor` com altura 2,00–2,20 m e base ≤ 0,15 m.
    ESCL2 TÉRREO: casa de um pavimento (collider ≤ 4,5 m) com altura total 2,70–2,90 m.
-   ESCL3 ANDAR: estimativa de passo a partir das alturas totais, 2,40–2,80 m.
+   ESCL3 ANDAR: diferenças entre alturas totais distintas, estimativa de passo 2,40–2,80 m.
    Sem alvo mensurável a régua fica vermelha.
 
    REPRODUZ:  node tools/eval/escala-lajes-check.mjs
@@ -51,7 +51,7 @@ if (mutante === 'casa-alta' && antesMutante.ok) {
 }
 const comparacao = comparaBaseline(casas, fontes);
 const cm = (x) => Math.round(x * 100) / 100;
-let alturas = casas.map((c) => cm(c.maxY - c.minY));
+let alturas = casas.map((c) => Number((c.maxY - c.minY).toFixed(6)));
 if (simula === 'receita-v4') alturas = alturas.map((h) => {
   const andares = Math.max(1, Math.round((h - 0.12) / 3));
   return cm(2.80 + (andares - 1) * 2.75);
@@ -64,15 +64,18 @@ const portasOk = medidas.filter((m) => m.base <= 0.15 && m.h >= PORTA_MIN && m.h
 const terreas = alturas.filter((h) => h <= ANDAR_UNICO);
 const terreasOk = terreas.filter((h) => h >= TERREO_MIN && h <= TERREO_MAX);
 
-const niveis = [...new Set(alturas.map((h) => Math.round(h * 4) / 4))].sort((a, b) => a - b);
-const passos = niveis.slice(1).map((n, i) => cm(n - niveis[i])).filter((p) => p >= 2);
-const passoMediano = passos.length ? [...passos].sort((a, b) => a - b)[Math.floor(passos.length / 2)] : null;
+const niveis = [...new Set(alturas)].sort((a, b) => a - b);
+const passos = niveis.slice(1).map((n, i) => Number((n - niveis[i]).toFixed(6)));
+const passosOk = passos.filter((p) => p >= PASSO_MIN && p <= PASSO_MAX);
+const passosBaseline = passos.length === baseline.passosEstimados.length &&
+  passos.every((p, i) => p === baseline.passosEstimados[i]);
 
 const fmt = (x) => (x == null || !isFinite(x)) ? '—' : x.toFixed(2).replace('.', ',');
+const fmtPasso = (x) => String(x).replace('.', ',');
 const distintos = (xs) => [...new Set(xs)].sort((a, b) => a - b).map(fmt).join(' · ');
 console.log(`portas: ${medidas.length} (ok ${portasOk.length}) · alturas ${distintos(medidas.map((m) => m.h))} m · bases ${distintos(medidas.map((m) => m.base))} m`);
 console.log(`casas: ${casas.length} · alturas ${distintos(alturas)} m · térreas ${terreas.length} (ok ${terreasOk.length})`);
-console.log(`alturas agrupadas: ${niveis.map(fmt).join(' · ')} m · passo estimado ${fmt(passoMediano)} m`);
+console.log(`alturas distintas: ${niveis.map(fmtPasso).join(' · ')} m · diferenças estimadas ${passos.map(fmtPasso).join(' · ') || '—'} m`);
 
 const checks = [
   ['ESCL1 porta 2,00–2,20 m com base no piso',
@@ -81,14 +84,14 @@ const checks = [
   ['ESCL2 casa térrea com 2,70–2,90 m (receita V4: 2,80)',
     terreas.length >= 4 && terreasOk.length === terreas.length,
     terreas.length < 4 ? `${terreas.length} casas térreas — régua sem alvo` : `${terreasOk.length}/${terreas.length} na faixa`],
-  ['ESCL3 passo de andar 2,40–2,80 m',
-    passoMediano != null && passoMediano >= PASSO_MIN && passoMediano <= PASSO_MAX,
-    passoMediano == null ? 'menos de 2 níveis de laje — régua sem alvo' : `passo mediano ${fmt(passoMediano)} m`],
+  ['ESCL3 diferenças de altura estimadas 2,40–2,80 m',
+    passos.length > 0 && passosOk.length === passos.length,
+    passos.length ? `${passosOk.length}/${passos.length} na faixa` : 'menos de 2 alturas distintas — régua sem alvo'],
 ];
 
 for (const [nome, ok, det] of checks) console.log(`${ok ? '✓' : '✗'} ${nome} — ${det}`);
 console.log(`BASELINE staging ${baseline.staging}: ${comparacao.ok ? 'correspondente' : 'divergente'} — ${comparacao.motivo}`);
-const efetivos = [checks[0][1], checks[1][1] || comparacao.ok, checks[2][1] || (comparacao.ok && passoMediano === 3), comparacao.ok];
+const efetivos = [checks[0][1], checks[1][1] || comparacao.ok, checks[2][1] || (comparacao.ok && passosBaseline), comparacao.ok];
 const falhas = efetivos.filter((ok) => !ok).length;
 const portaDetectada = mutante === 'porta-ana' && mutanteDetectado(efetivos, medidas.length);
 const casaDetectada = mutante === 'casa-alta' && antesMutante.ok && !comparacao.ok && comparacao.motivo.startsWith('altura divergiu') && efetivos[0];

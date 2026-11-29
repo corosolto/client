@@ -54,13 +54,14 @@ test('verificador real detecta os dois mutantes no mundo sintético', () => {
       copyFileSync(new URL(file, import.meta.url), join(evalDir, file));
     for (const file of ['map_lajes_authored.js', 'lajes_houses.js'])
       copyFileSync(new URL(`../../public/js/${file}`, import.meta.url), join(jsDir, file));
-    const harness = (sobrevive) => `
+    const harness = (sobrevive, alturas = null) => `
       import { baseline } from './escala-lajes-baseline.mjs';
       export const THREE = { Box3: class { setFromObject(p) { this.min = {y: 0.04}; this.max = {y: 0.04 + 2.05 * p.scale.y}; } } };
       export const initTextures = () => ({});
       export function bootGame() {
         const portas = Array.from({length: 8}, () => ({isMesh:true, userData:{lajesDoor:true}, scale:${sobrevive ? '{get y(){return 1}, set y(v){}}' : '{y:1}'}}));
-        const colliders = baseline.casas.map(([x,z,w,d,h]) => ({casa:'lajes-unidade-terrea', minX:x-w/2, maxX:x+w/2, minZ:z-d/2, maxZ:z+d/2, minY:0, maxY:h}));
+        const alturas = ${JSON.stringify(alturas)};
+        const colliders = baseline.casas.map(([x,z,w,d,h],i) => ({casa:'lajes-unidade-terrea', minX:x-w/2, maxX:x+w/2, minZ:z-d/2, maxZ:z+d/2, minY:0, maxY:alturas ? alturas[i % alturas.length] : h}));
         return {world:{colliders, root:{traverse:f=>portas.forEach(f), updateMatrixWorld(){}}}};
       }`;
     const checker = join(evalDir, 'escala-lajes-check.mjs');
@@ -68,10 +69,23 @@ test('verificador real detecta os dois mutantes no mundo sintético', () => {
     const normal = spawnSync(process.execPath, [checker], { encoding: 'utf8' });
     assert.equal(normal.status, 0, normal.stdout + normal.stderr);
     assert.match(normal.stdout, /✗ ESCL2/); assert.match(normal.stdout, /✗ ESCL3/);
+    assert.match(normal.stdout, /diferenças estimadas 3,02 · 0,3 · 2,7 m/);
     assert.equal(executaMutante(checker, false, 'porta-ana'), true);
     assert.equal(executaMutante(checker, false, 'casa-alta'), true);
     writeFileSync(join(evalDir, 'harness.mjs'), harness(true));
     assert.equal(executaMutante(checker, false, 'porta-ana'), false);
+    for (const [alturas, valido] of [
+      [[3, 4, 6, 6.5, 9], false],
+      [[3, 5.5, 8, 9], false],
+      [[3, 5.4], true], [[3, 5.8], true],
+      [[3, 5.39], false], [[3, 5.81], false],
+      [[3, 5.399], false], [[3, 5.801], false], [[3], false],
+    ]) {
+      writeFileSync(join(evalDir, 'harness.mjs'), harness(false, alturas));
+      const resultado = spawnSync(process.execPath, [checker], { encoding: 'utf8' });
+      assert.match(resultado.stdout, valido ? /✓ ESCL3/ : /✗ ESCL3/, JSON.stringify(alturas));
+      assert.equal(resultado.status, 1, 'inventário não corresponde ao baseline');
+    }
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 

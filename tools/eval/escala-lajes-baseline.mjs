@@ -7,6 +7,7 @@ export const baseline = {
     mapa: '2f9276457a9933ff11060da957ea812ce197094ac801e63a6e0dc7f7bb60780d',
     arquitetura: 'a4daf5e1ea25a3a6434dbe8a9ff017d6cb2119fc831d0cf10fd3282bfc562f16',
   },
+  passosEstimados: [3.02, 0.30, 2.70],
   casas: [
     [-9, -4.5, 7.6, 7, 3.1], [-9, -11, 7.6, 6, 3.1], [-9, -17, 7.6, 6, 3.1],
     [-9, 4.5, 7.6, 7, 3.1], [-9, 11, 7.6, 6, 3.1], [-9, 17, 7.6, 6, 3.1],
