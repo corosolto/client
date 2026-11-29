@@ -6,6 +6,7 @@
 //
 // Uso: node tools/eval/boot-waterfall.mjs
 //   Sobe tools/eval/serve.mjs sozinho na 8123 (mata ao sair). Um browser só — regra da casa.
+//   BASE=<url> mede um servidor externo já no ar, sem subir nada.
 import { execSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -16,7 +17,9 @@ const gRoot = execSync('npm root -g').toString().trim();
 const _pw = await import(pathToFileURL(`${gRoot}/playwright/index.js`).href);
 const chromium = _pw.chromium || _pw.default?.chromium;
 
-const srv = (await fetch(BASE).then((r) => r.ok, () => false)) ? null : await subirServe(Number(new URL(BASE).port) || 8123, { url: BASE });
+// BASE explícita é servidor externo e tem de estar no ar; sem BASE a régua sobe o próprio serve.mjs.
+const srv = process.env.BASE ? null : await subirServe(8123, { url: BASE });
+if (!srv && !(await fetch(BASE).then((r) => r.ok, () => false))) throw new Error(`boot-waterfall: BASE=${BASE} não respondeu ok`);
 
 const kind = (u) =>
   /\.glb(\?|$)/.test(u) ? 'glb' :
