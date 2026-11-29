@@ -980,6 +980,7 @@
     "studio:pack:verify": "node scripts/studio-pack.mjs verify",
     "studio:pack:install": "node scripts/studio-pack.mjs install",
     "eval:studiopack": "node --test tests/studio-pack.test.mjs",
+    "eval:chupa-support-contact": "node --test tools/eval/chupa-support-contact.test.mjs",
     "//eval:transport-stream": "Enquadramento e limite do stream WebTransport com mutante de regressao; nao mede rede real.",
     "eval:transport-stream": "node tools/eval/transport-stream-check.mjs --suite",
     "//eval:wfpurge": "Purge da Cloudflare no prod-watch é best-effort (token sem zona não derruba o probe). Mutantes: parse-cru, sem-continue e purge-mudo.",
