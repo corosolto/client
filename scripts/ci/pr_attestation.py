@@ -7,8 +7,13 @@ import subprocess
 import sys
 
 SCHEMA_VERSION = 1
+CLASSIFY_ATTEMPTS = 3
 OID = re.compile(r"[0-9a-f]{40}")
 DIGEST = re.compile(r"[0-9a-f]{64}")
+
+
+class BaseMovedError(ValueError):
+    """The live base changed after the Git evidence was fetched."""
 
 
 def _oid(value, field):
@@ -143,8 +148,11 @@ def validate_attestation(attestation, pr, expected_repository, pr_number,
     # pr["baseRefOid"] does not follow the base branch; the live base is remote_base_oid.
     if head_oid != pr.get("headRefOid"):
         raise ValueError("attestation does not match the current PR head OID")
+    official_batch = base_ref == "main" and head_ref == "staging" and _repository(pr) == expected_repository
+    if official_batch and head_oid != _oid(remote_staging_oid, "remote staging OID"):
+        raise ValueError("official release batch head is not the live staging OID")
     if base_oid != _oid(remote_base_oid, "remote base OID"):
-        raise ValueError("attestation base is stale")
+        raise BaseMovedError("attestation base is stale")
     if staging_oid != _oid(remote_staging_oid, "remote staging OID"):
         raise ValueError("attestation staging-disjoint evidence is stale")
     if main_oid != _oid(remote_main_oid, "remote main OID"):
@@ -189,9 +197,6 @@ def validate_attestation(attestation, pr, expected_repository, pr_number,
     if attestation.get("hotfix_main_only") is not expected_hotfix_main_only:
         raise ValueError("hotfix_main_only is inconsistent with the ancestry facts")
 
-    official_batch = base_ref == "main" and head_ref == "staging" and _repository(pr) == expected_repository
-    if official_batch and head_oid != staging_oid:
-        raise ValueError("official release batch head is not the attested staging OID")
     return attestation
 
 
@@ -301,6 +306,22 @@ def emit_attestation(payload, fetch_oids=_fetch_oids, resolve_remote=_remote_oid
         diff_files=diff_files, diff_digest=diff_digest, ancestry_facts=ancestry_facts,
     )
     return attestation
+
+
+def classify_attestation(payload, fetch_oids=_fetch_oids, resolve_remote=_remote_oid,
+                         diff_files=_diff_files, diff_digest=_diff_digest,
+                         ancestry_facts=_ancestry_facts):
+    evidence = dict(resolve_remote=resolve_remote, diff_files=diff_files,
+                    diff_digest=diff_digest, ancestry_facts=ancestry_facts)
+    for attempt in range(1, CLASSIFY_ATTEMPTS + 1):
+        try:
+            attestation = emit_attestation(payload, fetch_oids=fetch_oids, **evidence)
+            return apply_attestation(dict(payload, attestation=attestation), **evidence)
+        except BaseMovedError:
+            if attempt == CLASSIFY_ATTEMPTS:
+                raise
+            print(f"Base moved during attestation. Retrying ({attempt + 1}/{CLASSIFY_ATTEMPTS}).",
+                  file=sys.stderr)
 
 
 def _fixture():
@@ -480,6 +501,59 @@ def selftest():
                   "release batch head moved", dict(batch, headRefOid="e" * 40), "e" * 40)
     emit_rejected("empty release batch is rejected", "release batch diff is empty",
                   batch, "c" * 40, files=[])
+
+    def classify_race(name, retry_pr, change_on_read, changes, expected_fetches,
+                      expected_error=None, change_head=False):
+        nonlocal failures
+        refs = dict(live)
+        fetches = 0
+        reads = 0
+        base_name = retry_pr["baseRefName"]
+
+        def fetch(ref, number):
+            nonlocal fetches, reads
+            fetches += 1
+            reads = 0
+            head = "e" * 40 if change_head and fetches > 1 else retry_pr["headRefOid"]
+            return refs[ref], head, refs["staging"], refs["main"]
+
+        def resolve(ref):
+            nonlocal reads
+            reads += 1
+            if reads == change_on_read and fetches <= changes:
+                refs[base_name] = str(fetches) * 40
+                if retry_pr["headRefName"] == "staging":
+                    refs["staging"] = "f" * 40
+            return refs[ref]
+
+        try:
+            result = classify_attestation(
+                {"pr": retry_pr, "expected_repository": "corosolto/client", "pr_number": 42},
+                **dict(emit_kwargs, fetch_oids=fetch, resolve_remote=resolve,
+                       diff_files=lambda base, head: [f"docs/{base[0]}.md"]),
+            )
+        except ValueError as error:
+            passed = expected_error is not None and expected_error in str(error)
+        else:
+            passed = (
+                expected_error is None
+                and result["full_diff_verified"] is True
+                and result["files"] == [{"path": f"docs/{refs[base_name][0]}.md"}]
+            )
+        if passed and fetches == expected_fetches:
+            print(f"  ok   {name}")
+        else:
+            failures += 1
+            print(f"  FALHOU {name} ({fetches} fetches, expected {expected_fetches})")
+
+    classify_race("refreshes base changed after fetch", frozen_base, 1, 1, 2)
+    classify_race("refreshes base changed between emit and apply", frozen_base, 4, 1, 2)
+    classify_race("stops after three stale base snapshots", frozen_base, 1, 3, 3,
+                  "attestation base is stale")
+    classify_race("rejects moved head on second fetch", frozen_base, 1, 1, 2,
+                  "PR head moved", change_head=True)
+    classify_race("rejects moved release head even when main moves", batch, 1, 1, 1,
+                  "official release batch head is not the live staging OID")
     return 0 if not failures else 1
 
 
@@ -493,11 +567,14 @@ def main():
     if "--apply" in sys.argv:
         print(json.dumps(apply_attestation(payload)))
         return 0
+    if "--classify" in sys.argv:
+        print(json.dumps(classify_attestation(payload)))
+        return 0
     if "--validate" in sys.argv:
         apply_attestation(payload)
         print(json.dumps({"valid": True, "head_oid": payload["attestation"]["head_oid"]}))
         return 0
-    raise ValueError("choose --emit, --apply, --validate, or --selftest")
+    raise ValueError("choose --emit, --apply, --classify, --validate, or --selftest")
 
 
 if __name__ == "__main__":
