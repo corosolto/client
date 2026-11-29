@@ -9,7 +9,6 @@ import { posedSurfaceLandmark } from './posed-surface-landmark.mjs';
 
 const root = process.env.ITEM153_GAME_ROOT || process.cwd();
 const packRoot = process.env.STUDIO_PACK_ROOT;
-const available = Boolean(packRoot && fs.existsSync(packRoot));
 // Lampião, item 153: left palm to the handguard mesh, at most 2 cm in menu and 3P.
 const SUPPORT_MAX_M = 0.02;
 
@@ -53,7 +52,8 @@ async function measure(mutated) {
   } finally { rt.cleanup(); }
 }
 
-test('Chupa AK support reaches the handguard in both poses and rejects the old 3P target', { skip: !available }, async () => {
+test('Chupa AK support reaches the handguard in both poses and rejects the old 3P target', async () => {
+  assert.ok(packRoot && fs.existsSync(packRoot), 'STUDIO_PACK_ROOT must point to the verified Studio packs');
   const actual = await measure(false);
   for (const [context, distance] of Object.entries(actual)) {
     assert.ok(distance <= SUPPORT_MAX_M, `${context}: palm to handguard ${distance.toFixed(4)} m`);
