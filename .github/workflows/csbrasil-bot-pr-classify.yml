@@ -155,14 +155,7 @@ jobs:
           }
           open('/tmp/pr-attestation-input.json', 'w').write(json.dumps(payload))
           PY
-          python3 scripts/ci/pr_attestation.py --emit < /tmp/pr-attestation-input.json > /tmp/pr-attestation.json
-          python3 - <<'PY'
-          import json
-          payload = json.load(open('/tmp/pr-attestation-input.json'))
-          payload['attestation'] = json.load(open('/tmp/pr-attestation.json'))
-          open('/tmp/pr-attestation-input.json', 'w').write(json.dumps(payload))
-          PY
-          python3 scripts/ci/pr_attestation.py --apply < /tmp/pr-attestation-input.json > /tmp/pr-attested.json
+          python3 scripts/ci/pr_attestation.py --classify < /tmp/pr-attestation-input.json > /tmp/pr-attested.json
           mv /tmp/pr-attested.json /tmp/pr.json
       - name: Classify PR
         run: |
