@@ -3,6 +3,7 @@
 import { spawn } from 'node:child_process';
 import net from 'node:net';
 import { fileURLToPath } from 'node:url';
+import { subirServe } from './lib/serve-eval.mjs';
 
 const ego = Object.hasOwn(process.env, 'EGO_TASK_SPACE');
 if (ego) {
@@ -20,20 +21,10 @@ let port = 0;
 for (let candidate = 9428; candidate <= 9900 && !port; candidate++) if (await free(candidate)) port = candidate;
 if (!port) throw new Error('nenhuma porta livre em 9428-9900');
 const base = `http://127.0.0.1:${port}`;
-const server = spawn(process.execPath, ['tools/eval/serve.mjs', String(port)], { cwd: root, stdio: ['ignore', 'ignore', 'pipe'] });
-let failure = null;
-let diagnostic = '';
-server.stderr.on('data', chunk => { diagnostic = (diagnostic + chunk).slice(-6000); });
-server.once('error', error => { failure = error.message; });
-server.once('exit', (code, signal) => { failure = `serve.mjs terminou (${code ?? signal})`; });
+let server;
 let status = 2;
 try {
-  let ready = false;
-  for (let i = 0; i < 120 && !failure; i++) {
-    try { if ((await fetch(base, { signal: AbortSignal.timeout(1000) })).ok) { ready = true; break; } } catch { /* subindo */ }
-    await new Promise((r) => setTimeout(r, 500));
-  }
-  if (!ready || failure) throw Error(`${failure || `servidor não respondeu em ${base}`}\n${diagnostic}`);
+  server = await subirServe(port, { url: base, cwd: root });
   const runner = ego ? 'tools/eval/lobby-flavio-ego.mjs' : 'tools/eval/lobby-flavio-browser.mjs';
   const runnerEnv = { ...process.env, BASE: base };
   delete runnerEnv.LFB;
@@ -46,7 +37,10 @@ try {
     });
     if (status !== 0) break;
   }
+} catch (error) {
+  status = 2;
+  console.error(error.message);
 } finally {
-  server.kill('SIGTERM');
+  server?.kill();
 }
 process.exitCode = status;

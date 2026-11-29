@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import net from 'node:net';
 import { isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { subirServe } from './lib/serve-eval.mjs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const ego = Object.hasOwn(process.env, 'EGO_TASK_SPACE');
@@ -19,18 +20,9 @@ let port = 0;
 for (let candidate = 9326; candidate <= 9900 && !port; candidate++) if (await free(candidate)) port = candidate;
 if (!port) throw new Error('nenhuma porta livre em 9100-9900');
 const base = `http://127.0.0.1:${port}`;
-const serverArgs = ['tools/eval/serve.mjs', String(port)];
-if (ego) serverArgs.push('--operacao-dev-stub');
-const server = spawn(process.execPath, serverArgs, { cwd: root, stdio: 'ignore' });
-server.on('error', (error) => { console.error(error); process.exit(2); });
+let server;
 try {
-  const deadline = Date.now() + 60000;
-  let ready = false;
-  while (Date.now() < deadline) {
-    try { if ((await fetch(`${base}/`)).ok) { ready = true; break; } } catch {}
-    await new Promise(resolve => setTimeout(resolve, 250));
-  }
-  if (!ready) throw Error(`servidor de avaliação não respondeu: ${base}`);
+  server = await subirServe(port, { url: `${base}/`, cwd: root, args: ego ? ['--operacao-dev-stub'] : [] });
   if (!ego) rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: !ego });
   const args = [`--base=${base}`, `--out=${out}`];
@@ -44,6 +36,9 @@ try {
     browser.once('error', reject);
     browser.once('exit', code => resolve(code ?? 2));
   });
+} catch (error) {
+  console.error(error.message);
+  process.exitCode = 2;
 } finally {
-  server.kill('SIGTERM');
+  server?.kill();
 }
