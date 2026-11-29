@@ -28,6 +28,7 @@ import { marcarRef, refsDoCorpo, REFS_PADRAO } from './anim-speed-ref.js';
 import { CHARACTER_RELEASES, STUDIO_CHARACTER_STATES, characterRelease } from './data/content-releases.js';
 import { resolveStudioCharacter, StudioCharacterError } from './studio-character.js';
 import { studioSkeletonMismatch } from './studio-skeleton.js';
+import { CHARACTER_PALM_FITS } from './data/character-palm-fits.js';
 
 // Character ids that have a real model under public/models/characters/<id>.glb.
 export const GLB_CHARS = new Set([
@@ -915,6 +916,15 @@ const _gq = new THREE.Quaternion(), _wq = new THREE.Quaternion(), _pq = new THRE
 const _qLean = new THREE.Quaternion(), _axisF = new THREE.Vector3();
 const _right = new THREE.Vector3();
 const _ikTgt = new THREE.Vector3(), _ancoraPalma = new THREE.Vector3();
+const _palmPoint = new THREE.Vector3(), _palmVertex = new THREE.Vector3();
+function palmSurface(mesh, landmark, target) {
+  target.set(0, 0, 0);
+  for (let i = 0; i < 3; i++) {
+    mesh.getVertexPosition(landmark.vertices[i], _palmVertex).applyMatrix4(mesh.matrixWorld);
+    target.addScaledVector(_palmVertex, landmark.barycentric[i]);
+  }
+  return target;
+}
 function orientTpMount(t) {
   t.handBone.updateWorldMatrix(true, false);
   t.model.getWorldQuaternion(_gq);
@@ -1336,6 +1346,14 @@ export function buildCharacterModel(def, opts = {}) {
     ctrl.tpMount.pegadaInv = pegada.clone().invert();
     ctrl.tpMount.pegadaAtiva = true;
     orientTpMount(ctrl.tpMount);
+  }
+  const palmFit = !skin && opts.weaponId === 'ak' && CHARACTER_PALM_FITS[def.id];
+  if (palmFit && bodyOrigin?.sha256 === palmFit.modelSha256 && ctrl.tpMount && ctrl.ikL) {
+    let mesh = null;
+    model.traverse(o => { if (o.isSkinnedMesh && o.name === palmFit.mesh) mesh = o; });
+    if (mesh && [...palmFit.right.vertices, ...palmFit.left.vertices].every(i => i < mesh.geometry.attributes.position.count)) {
+      ctrl.palmFit = { ...palmFit, mesh, mountOffset: ctrl.tpMount.palmLocal.clone(), supportOffset: ctrl.ikL.endOffset.clone(), active: false };
+    }
   }
   return { group, parts: { head }, isGLB: true, mixer, ctrl, skinId: skin ? def.skinId : null, gloveHandle,
     setGloveSkin(id) {
@@ -1933,6 +1951,11 @@ class CharController {
     }
     if (this.tpMount && !this.dead && !this.emotando) {
       const t = this.tpMount;
+      if (this.palmFit?.active && (this.curName !== 'idle' || this.weaponId !== 'ak' || this.lod >= 1 || this._upperName || this._drawT > 0)) {
+        t.palmLocal.copy(this.palmFit.mountOffset);
+        this.ikL.endOffset.copy(this.palmFit.supportOffset);
+        this.palmFit.active = false;
+      }
       if (t.pegada) t.pegadaAtiva = /^(idle|idle1h|crouch|knife_idle)$/.test(this.curName || '');
       orientTpMount(t);
       if(t.stabilizeCarry && t.carryPalmModel && t.rArm && t.rFore && /^(walk|run|walk1h|walkfire)$/.test(this.curName || '')){
@@ -1962,6 +1985,19 @@ class CharController {
         }
       }
     }
+    if (this.palmFit && this.curName === 'idle' && this.weaponId === 'ak' && this.lod < 1 && !this.dead && !this.emotando && !this._upperName && this._drawT <= 0 && this.tpMount?.rArm && this.tpMount?.rFore) {
+      const fit = this.palmFit, t = this.tpMount;
+      this.group.updateMatrixWorld(true);
+      t.palmLocal.copy(t.handBone.worldToLocal(palmSurface(fit.mesh, fit.right, _palmPoint)));
+      t.mount.position.copy(t.palmLocal);
+      t.handBone.localToWorld(_palmPoint.copy(t.palmLocal));
+      t.model.getWorldQuaternion(_gq);
+      _v.fromArray(fit.offset).applyQuaternion(_gq);
+      _palmPoint.add(_v);
+      solveCCDIK([t.rArm, t.rFore], t.handBone, _palmPoint, { iterations: 20, endOffset: t.palmLocal });
+      orientTpMount(t);
+      fit.active = true;
+    }
     const drawArm = this._drawT > 0 && !this.dead && this.lod < 1 && !this.emotando && this.corpo?.get('RightArm');
     if (drawArm?.parent) {
       this._drawBone = drawArm;
@@ -1976,10 +2012,13 @@ class CharController {
     // Roda depois do mixer/pose — corrige o contato por arma sem tocar na orientação.
     if (this.ikL && !this.dead && this.lod < 1 && !this.emotando && !this._upperName) {
       const ik = this.ikL;
+      if (this.palmFit?.active) {
+        ik.endOffset.copy(ik.end.worldToLocal(palmSurface(this.palmFit.mesh, this.palmFit.left, _palmPoint)));
+      }
       ik.gun.updateWorldMatrix(true, false);
       _ikTgt.copy(ik.fore);
       ik.gun.localToWorld(_ikTgt);
-      solveCCDIK(ik.chain, ik.end, _ikTgt, { iterations: 8, endOffset: ik.endOffset });
+      solveCCDIK(ik.chain, ik.end, _ikTgt, { iterations: this.palmFit?.active ? 20 : 8, endOffset: ik.endOffset });
     }
     /* Overlays de tronco por ÚLTIMO; eixo em MUNDO via quadro do pai e undo antes do
        mixer. As duas armadilhas estão contadas em docs/ANIM-3P.md. */
