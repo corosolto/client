@@ -99,6 +99,19 @@ for (const id of maps) {
     for (let tick = 0; tick < 132; tick++) { game.time += 1 / 60; game._updateGrenades(1 / 60); }
     console.log(`${id}: smoke parada abre em 2,2 s = ${!!smokeAt}`);
     if (!smokeAt) failures++;
+    for (const kind of ['frag', 'flash']) {
+      let exploded = false;
+      if (kind === 'frag') game._explodeFrag = () => { exploded = true; };
+      else game._popFlash = () => { exploded = true; };
+      game._spawnGrenade(new THREE.Vector3(x, 100, z), new THREE.Vector3(1, 0, 0), kind, game.player);
+      const projectile = game._grenades.at(-1);
+      projectile.mesh.position.set(x, 100, z); projectile.v.set(0, 0, 0);
+      let ticks = 0;
+      while (!exploded && ticks < 100) { ticks++; game.time += 1 / 60; game._updateGrenades(1 / 60); }
+      const valid = exploded && Math.abs(ticks / 60 - 1.5) <= 1 / 60 + 1e-9;
+      console.log(`${id}: pavio da ${kind} preservado = ${valid}`);
+      if (!valid) failures++;
+    }
   }
 }
 {
