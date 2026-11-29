@@ -40,13 +40,27 @@ function hitBox(start, delta, c) {
     exit = Math.min(exit, b);
     if (enter > exit) return null;
   }
+  let penetration = 0;
+  if (enter < 0 && exit >= 0) {
+    if (x >= minX && x <= maxX && start.y >= c.minY && start.y <= c.maxY && z >= minZ && z <= maxZ) return null;
+    let nearest = Infinity;
+    for (let i = 0; i < 3; i++) {
+      if (origins[i] <= lows[i] || origins[i] >= highs[i]) return null;
+      const low = origins[i] - lows[i], high = highs[i] - origins[i];
+      if (low < nearest) { nearest = low; axis = i; sign = -1; }
+      if (high < nearest) { nearest = high; axis = i; sign = 1; }
+    }
+    if (steps[axis] * sign >= -1e-10) return null;
+    penetration = nearest;
+    enter = 0;
+  }
   if (enter < 0 || enter > 1 || axis < 0) return null;
   const normal = { x: 0, y: 0, z: 0 };
   if (axis === 1) normal.y = sign;
   else if (!c.ry) normal[axis === 0 ? 'x' : 'z'] = sign;
   else if (axis === 0) { normal.x = sign * c.cos; normal.z = -sign * c.sin; }
   else { normal.x = sign * c.sin; normal.z = sign * c.cos; }
-  return { t: enter, normal };
+  return { t: enter, normal, penetration };
 }
 
 export function moveGrenade(world, position, velocity, dt) {
@@ -85,9 +99,10 @@ export function moveGrenade(world, position, velocity, dt) {
       }
     }
     if (!hit) { position.x += delta.x; position.y += delta.y; position.z += delta.z; break; }
-    position.x += delta.x * hit.t + hit.normal.x * 1e-5;
-    position.y += delta.y * hit.t + hit.normal.y * 1e-5;
-    position.z += delta.z * hit.t + hit.normal.z * 1e-5;
+    const separation = (hit.penetration || 0) + 1e-5;
+    position.x += delta.x * hit.t + hit.normal.x * separation;
+    position.y += delta.y * hit.t + hit.normal.y * separation;
+    position.z += delta.z * hit.t + hit.normal.z * separation;
     const vn = velocity.x * hit.normal.x + velocity.y * hit.normal.y + velocity.z * hit.normal.z;
     if (hit.normal.y > 0.5) {
       floorImpact = Math.max(floorImpact, -vn);
