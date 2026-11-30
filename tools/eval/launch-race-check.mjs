@@ -173,6 +173,8 @@ const linhaHelper = (prefixo) => {
 };
 const SRC_MODO_OBJETIVO = linhaHelper('const modoObjetivoAtual = () =>');
 const SRC_MODO_EFETIVO = linhaHelper('const modoEfetivoAtual = () =>');
+const SRC_ACTIVE_MODE = FONTE.match(/function activeModeId\(g = game\) \{[\s\S]*?\n\}/)?.[0];
+if (!SRC_ACTIVE_MODE) throw new Error('INFRA: activeModeId ausente');
 const MODO_EFETIVO_EXEC = MUT === 'modopreferencia'
   ? 'const modoEfetivoAtual = () => matchMode;'   // MUTANTE CAUSAL: preferência sem mapa de objetivo -> LR9 (operacao_flavio/ctf)
   : SRC_MODO_EFETIVO;
@@ -242,7 +244,7 @@ function banco() {
   let fila = [];
 
   const novoGame = (nome) => ({
-    nome,
+    nome, ctf: sandbox.__modoEfetivo() === 'ctf', arena: sandbox.__modoEfetivo() === 'arena',
     start() { chamadas.start++; },
     dispose() { chamadas.dispose++; },
     _requestLock() { chamadas.requestLock++; },
@@ -282,9 +284,9 @@ function banco() {
       this._requestLock = () => { chamadas.requestLock++; };
     },
     _lstat: { phase: null },
-    renderer: null, textures: null, sfx: null, settings: { bots: 4 }, economia: false,
+    renderer: null, textures: null, sfx: null, settings: { bots: 4 }, settingsDaPartida: { bots: 4 }, economia: false,
     TOUCH: false, makeNetcode: null,
-    matchRounds: () => 5,
+    matchRounds: () => 5, ehMapaJavaporcos: () => false,
     recordMatchStats() {},
     trainingEnabled: () => false,
     sendTrainingFrames() {},
@@ -314,6 +316,7 @@ function banco() {
   vm.runInContext(`${fonteEstado}
     ${SRC_MODO_OBJETIVO}
     ${MODO_EFETIVO_EXEC}
+    ${SRC_ACTIVE_MODE}
     window.novoLancamento = novoLancamento;
     window.lancamentoPerdeu = lancamentoPerdeu;
     window.soltarPartida = soltarPartida;
