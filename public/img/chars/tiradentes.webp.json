@@ -1,0 +1,16 @@
+{
+  "id": "tiradentes",
+  "char": "tiradentes",
+  "weapon": "carbine",
+  "manifestSha256": "a7890f436e8163fbb3f56f17aa3899bf882ed4365e9420d132de1bd785a72ca4",
+  "modelSha256": "2acf060b2279f17087ea281c8bd7ab9b18c2be4a397e083d1013dad3ffb2d578",
+  "yaw": 20,
+  "fov": 34,
+  "dist": 3.8398768566111814,
+  "alvo": 0.8592991483034519,
+  "exp": 1.1,
+  "sha256": "394ee425e51593635acfd925a4fde25cf3c700b151129e13b3736c3aa6572e99",
+  "sourceSha256": "faf70f7cdf1fcde05de0453883441cbe2bfc6410ddb5d3802898c7df9f03b75d",
+  "source": "card-2acf060b2279f17087ea281c8bd7ab9b18c2be4a397e083d1013dad3ffb2d578.png",
+  "data": "2026-11-30T11:38:09.942Z"
+}

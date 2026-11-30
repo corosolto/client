@@ -1,0 +1,70 @@
+{
+  "id": "tiradentes",
+  "data": "2026-11-30T11:38:09.942Z",
+  "formats": {
+    "avatar": {
+      "id": "tiradentes",
+      "char": "tiradentes",
+      "weapon": "carbine",
+      "manifestSha256": "a7890f436e8163fbb3f56f17aa3899bf882ed4365e9420d132de1bd785a72ca4",
+      "modelSha256": "2acf060b2279f17087ea281c8bd7ab9b18c2be4a397e083d1013dad3ffb2d578",
+      "yaw": 20,
+      "fov": 30,
+      "dist": 1.8729818270552794,
+      "alvo": 1.3999159482884325,
+      "exp": 1.1,
+      "sha256": "3bddabebb0ec1b8a036399322027574dff38a333b06a60ed8ce16b8ebeb9a3a4",
+      "sourceSha256": "9af531dd9f0fd9ddd60df5bcd15cf1963a6405fd14f98eb1e4938074720c5860",
+      "source": "avatar-2acf060b2279f17087ea281c8bd7ab9b18c2be4a397e083d1013dad3ffb2d578.png",
+      "path": "public/img/chars/avatars/tiradentes.webp"
+    },
+    "hero": {
+      "id": "tiradentes",
+      "char": "tiradentes",
+      "weapon": "carbine",
+      "manifestSha256": "a7890f436e8163fbb3f56f17aa3899bf882ed4365e9420d132de1bd785a72ca4",
+      "modelSha256": "2acf060b2279f17087ea281c8bd7ab9b18c2be4a397e083d1013dad3ffb2d578",
+      "yaw": 20,
+      "fov": 30,
+      "dist": 1.8729818270552794,
+      "alvo": 1.3999159482884325,
+      "exp": 1.1,
+      "sha256": "9e0ec830673913f148dd8f5580e2c1a160a9f78b83a0c6535200615f4561fd67",
+      "sourceSha256": "39238a70050e044fcec68ee186f74be2cb464f0ee1bbc7c3e368df202704d3e3",
+      "source": "hero-2acf060b2279f17087ea281c8bd7ab9b18c2be4a397e083d1013dad3ffb2d578.png",
+      "path": "public/img/chars-hero/tiradentes.webp"
+    },
+    "card": {
+      "id": "tiradentes",
+      "char": "tiradentes",
+      "weapon": "carbine",
+      "manifestSha256": "a7890f436e8163fbb3f56f17aa3899bf882ed4365e9420d132de1bd785a72ca4",
+      "modelSha256": "2acf060b2279f17087ea281c8bd7ab9b18c2be4a397e083d1013dad3ffb2d578",
+      "yaw": 20,
+      "fov": 34,
+      "dist": 3.8398768566111814,
+      "alvo": 0.8592991483034519,
+      "exp": 1.1,
+      "sha256": "394ee425e51593635acfd925a4fde25cf3c700b151129e13b3736c3aa6572e99",
+      "sourceSha256": "faf70f7cdf1fcde05de0453883441cbe2bfc6410ddb5d3802898c7df9f03b75d",
+      "source": "card-2acf060b2279f17087ea281c8bd7ab9b18c2be4a397e083d1013dad3ffb2d578.png",
+      "path": "public/img/chars/tiradentes.webp"
+    },
+    "corpo": {
+      "id": "tiradentes",
+      "char": "tiradentes",
+      "weapon": "carbine",
+      "manifestSha256": "a7890f436e8163fbb3f56f17aa3899bf882ed4365e9420d132de1bd785a72ca4",
+      "modelSha256": "2acf060b2279f17087ea281c8bd7ab9b18c2be4a397e083d1013dad3ffb2d578",
+      "yaw": 20,
+      "fov": 34,
+      "dist": 3.859336594000466,
+      "alvo": 0.8592991483034519,
+      "exp": 1.1,
+      "sha256": "99d608931237d97c318cccc753f133aa1095b289cfeba157c6454a3eeec710ad",
+      "sourceSha256": "f006dd78f75f34720b75256bcd28af7a3e5609442cf4451ea964daea2bb8b8d4",
+      "source": "corpo-2acf060b2279f17087ea281c8bd7ab9b18c2be4a397e083d1013dad3ffb2d578.png",
+      "path": "public/img/chars-body/tiradentes.webp"
+    }
+  }
+}
