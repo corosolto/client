@@ -88,9 +88,9 @@ export const CHARACTER_RELEASES = Object.freeze({
   'chupa-cabra': Object.freeze({
     kind: 'character',
     id: 'chupa-cabra',
-    version: '0.2.2',
-    manifestSha256: 'ca7533e9e385389b309817c8131b38be2e69940ff84aada4d2d6896fe0d6fcee',
-    manifestUrl: '/packs/character/chupa-cabra/0.2.2/manifest.json',
+    version: '0.2.3',
+    manifestSha256: '7b4d35e7ac3cc562fdd786fd445024da770b560ba11424629c1099921a0a260f',
+    manifestUrl: '/packs/character/chupa-cabra/0.2.3/manifest.json',
     minRuntime: '2.1.0-alpha.138',
     skeleton: STUDIO_CHARACTER_SKELETON,
   }),
