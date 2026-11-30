@@ -6,11 +6,13 @@ const fixtureNavigator={locks:{request(_name,callback){try{return Promise.resolv
 let source=readFileSync(new URL('../../public/js/privacy-runtime.js',import.meta.url),'utf8');
 const scenario=process.argv.find(x=>x.startsWith('--case='))?.slice(7);
 const mutant=process.argv.find(x=>x.startsWith('--mutant='))?.slice(9);
+assert(!scenario || ['compound','delayed','local-page'].includes(scenario),'Unknown scenario');
+assert(!(scenario && mutant),'Mutants must run their own scenario');
 function mutate(before,after){assert(source.includes(before),'Mutation must apply');source=source.replace(before,after);}
 if(mutant==='read-failure-allow')mutate('const record=analytics?readRecord():null;', 'const record=analytics?(()=>{try{return readRecord();}catch{return null;}})():null;');
 if(mutant==='local-page-refusal')mutate('if(!enabled){localPageRefusal=true;', 'if(!enabled){localPageRefusal=false;');
 if(mutant==='stale-event-write')mutate('if(event.key!==KEY && event.key!==null)return;', 'if(event.key!==KEY && event.key!==null)return;if(event.newValue===null)localStorage.removeItem(KEY);');
-assert(!mutant || ['read-failure-allow','stale-event-write','local-page-refusal','qa-loses-refusal','qa-unreadable-remove'].includes(mutant),'Unknown mutation');
+assert(!mutant || ['read-failure-allow','stale-event-write','local-page-refusal'].includes(mutant),'Unknown mutation');
 function tab(values){
   const listeners=new Map(),state={failRead:false,failPageWrite:false,failRecordWrite:false},events=[];
   const localStorage={getItem(key){if(state.failRead && key==='cs_privacy')throw new Error('read unavailable');return values.get(key)??null;},setItem(key,value){if((state.failPageWrite && key==='cs_page_usage') || (state.failRecordWrite && key==='cs_privacy'))throw new Error('write unavailable');values.set(key,value);},removeItem(key){if(state.failPageWrite && key==='cs_page_usage')throw new Error('remove unavailable');values.delete(key);}};
