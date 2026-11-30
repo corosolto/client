@@ -1,0 +1,16 @@
+{
+  "id": "dracula",
+  "char": "dracula",
+  "weapon": "deagle",
+  "manifestSha256": "9ac89e9dc0e8a999496271418d36cd7f2a3380fd43245beba52d787bd87ecb31",
+  "modelSha256": "ac683dd5b50b1e23039c5c814577d82024f9921c9c0bcf5acbcf5a353912af4c",
+  "yaw": 20,
+  "fov": 34,
+  "dist": 3.857114834515225,
+  "alvo": 0.8646214835880904,
+  "exp": 1.1,
+  "sha256": "45c348df18bb773aa20f5350755934756e4810ec351e2d2d7363fe0a55c62785",
+  "sourceSha256": "3b70d83bd3abac55353dc2931bb0ebc9c6eeb58265be300750562904c25bd632",
+  "source": "card-ac683dd5b50b1e23039c5c814577d82024f9921c9c0bcf5acbcf5a353912af4c.png",
+  "data": "2026-11-30T11:41:22.420Z"
+}

@@ -1,0 +1,80 @@
+{
+  "id": "dracula",
+  "data": "2026-11-30T11:41:22.420Z",
+  "formats": {
+    "avatar": {
+      "id": "dracula",
+      "char": "dracula",
+      "weapon": "deagle",
+      "manifestSha256": "9ac89e9dc0e8a999496271418d36cd7f2a3380fd43245beba52d787bd87ecb31",
+      "modelSha256": "ac683dd5b50b1e23039c5c814577d82024f9921c9c0bcf5acbcf5a353912af4c",
+      "yaw": -25,
+      "fov": 32,
+      "dist": 1.8156596462445147,
+      "alvo": 1.4554351322660943,
+      "exp": 1.1,
+      "crop": {
+        "left": 36,
+        "top": 54,
+        "side": 158
+      },
+      "sha256": "ea2af2d2b40568b9df5e3edfc81ee93caa3e49507c99869a9afba80c5a731b3f",
+      "sourceSha256": "fb80ad41c158846afcd13975d79390cf3788e1e9b7f6105f91acfa72f1b94e73",
+      "source": "avatar-ac683dd5b50b1e23039c5c814577d82024f9921c9c0bcf5acbcf5a353912af4c.png",
+      "path": "public/img/chars/avatars/dracula.webp"
+    },
+    "hero": {
+      "id": "dracula",
+      "char": "dracula",
+      "weapon": "deagle",
+      "manifestSha256": "9ac89e9dc0e8a999496271418d36cd7f2a3380fd43245beba52d787bd87ecb31",
+      "modelSha256": "ac683dd5b50b1e23039c5c814577d82024f9921c9c0bcf5acbcf5a353912af4c",
+      "yaw": -25,
+      "fov": 32,
+      "dist": 1.8156596462445147,
+      "alvo": 1.4554351322660943,
+      "exp": 1.1,
+      "crop": {
+        "left": 36,
+        "top": 54,
+        "side": 158
+      },
+      "sha256": "87ec003e5d69250a82ff1f6e95f7fe1a4c4af249f05439022144ed0f2a504fc3",
+      "sourceSha256": "2d3ab7721a5eb431a7c61bc73a84f5b6ec8382ec51aa26527e44d26229e8a800",
+      "source": "hero-ac683dd5b50b1e23039c5c814577d82024f9921c9c0bcf5acbcf5a353912af4c.png",
+      "path": "public/img/chars-hero/dracula.webp"
+    },
+    "card": {
+      "id": "dracula",
+      "char": "dracula",
+      "weapon": "deagle",
+      "manifestSha256": "9ac89e9dc0e8a999496271418d36cd7f2a3380fd43245beba52d787bd87ecb31",
+      "modelSha256": "ac683dd5b50b1e23039c5c814577d82024f9921c9c0bcf5acbcf5a353912af4c",
+      "yaw": 20,
+      "fov": 34,
+      "dist": 3.857114834515225,
+      "alvo": 0.8646214835880904,
+      "exp": 1.1,
+      "sha256": "45c348df18bb773aa20f5350755934756e4810ec351e2d2d7363fe0a55c62785",
+      "sourceSha256": "3b70d83bd3abac55353dc2931bb0ebc9c6eeb58265be300750562904c25bd632",
+      "source": "card-ac683dd5b50b1e23039c5c814577d82024f9921c9c0bcf5acbcf5a353912af4c.png",
+      "path": "public/img/chars/dracula.webp"
+    },
+    "corpo": {
+      "id": "dracula",
+      "char": "dracula",
+      "weapon": "deagle",
+      "manifestSha256": "9ac89e9dc0e8a999496271418d36cd7f2a3380fd43245beba52d787bd87ecb31",
+      "modelSha256": "ac683dd5b50b1e23039c5c814577d82024f9921c9c0bcf5acbcf5a353912af4c",
+      "yaw": 20,
+      "fov": 34,
+      "dist": 3.859336594000466,
+      "alvo": 0.8646214835880904,
+      "exp": 1.1,
+      "sha256": "7103bbeab4200d166d13f6a5ccb30c19c059f4cf6c1ea3d7c6ec5f544a57f1dc",
+      "sourceSha256": "6d889e27af55ae1343aabf6c4749284827508ba4da1860025460b80d5b671181",
+      "source": "corpo-ac683dd5b50b1e23039c5c814577d82024f9921c9c0bcf5acbcf5a353912af4c.png",
+      "path": "public/img/chars-body/dracula.webp"
+    }
+  }
+}
