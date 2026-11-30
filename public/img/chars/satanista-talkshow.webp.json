@@ -1,0 +1,16 @@
+{
+  "id": "satanista-talkshow",
+  "char": "satanista-talkshow",
+  "weapon": "scar",
+  "manifestSha256": "ba7cbc049edf85761d6835c392f58ea86e277cb8c5103fa3a7a6d4bc79cd0e48",
+  "modelSha256": "d812937d3d8c2361ec020f5e7e41573db04c10e33e41c3fdce8d4aa23f1ad6bf",
+  "yaw": 20,
+  "fov": 34,
+  "dist": 3.845762896403515,
+  "alvo": 0.8559642317319075,
+  "exp": 1.1,
+  "sha256": "eadb8acb8e1ff3b1895ad7d52a9bcfa1abcb96f000f8eb54a245b5419714022c",
+  "sourceSha256": "bab5fb53c64db941658607fbf1446a87b83c1871ec040512f9928bb869c473d9",
+  "source": "card-d812937d3d8c2361ec020f5e7e41573db04c10e33e41c3fdce8d4aa23f1ad6bf.png",
+  "data": "2026-11-30T11:36:41.756Z"
+}

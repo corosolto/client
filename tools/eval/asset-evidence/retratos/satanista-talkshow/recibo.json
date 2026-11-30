@@ -1,0 +1,70 @@
+{
+  "id": "satanista-talkshow",
+  "data": "2026-11-30T11:36:41.756Z",
+  "formats": {
+    "avatar": {
+      "id": "satanista-talkshow",
+      "char": "satanista-talkshow",
+      "weapon": "scar",
+      "manifestSha256": "ba7cbc049edf85761d6835c392f58ea86e277cb8c5103fa3a7a6d4bc79cd0e48",
+      "modelSha256": "d812937d3d8c2361ec020f5e7e41573db04c10e33e41c3fdce8d4aa23f1ad6bf",
+      "yaw": 20,
+      "fov": 30,
+      "dist": 1.8850145675901782,
+      "alvo": 1.4133535815172484,
+      "exp": 1.1,
+      "sha256": "4a28211eeaebcdbf2e178db50ae4a25eb8a76e740a27eb562f91e235e5bb3f15",
+      "sourceSha256": "f9dda4dafcb1985b25c6fdc89b838c83736a5c7a01b656bd62134eaaa4684b86",
+      "source": "avatar-d812937d3d8c2361ec020f5e7e41573db04c10e33e41c3fdce8d4aa23f1ad6bf.png",
+      "path": "public/img/chars/avatars/satanista-talkshow.webp"
+    },
+    "hero": {
+      "id": "satanista-talkshow",
+      "char": "satanista-talkshow",
+      "weapon": "scar",
+      "manifestSha256": "ba7cbc049edf85761d6835c392f58ea86e277cb8c5103fa3a7a6d4bc79cd0e48",
+      "modelSha256": "d812937d3d8c2361ec020f5e7e41573db04c10e33e41c3fdce8d4aa23f1ad6bf",
+      "yaw": 20,
+      "fov": 30,
+      "dist": 1.8850145675901782,
+      "alvo": 1.4133535815172484,
+      "exp": 1.1,
+      "sha256": "d8ce56b27e7d7d559fc3c4afac0e135b1ebcde521ab03bcfec103de0af93e752",
+      "sourceSha256": "ca6379d3afaee53ca216072aa689cbaa82b8f435add2cdaaf7230ce59049ba7c",
+      "source": "hero-d812937d3d8c2361ec020f5e7e41573db04c10e33e41c3fdce8d4aa23f1ad6bf.png",
+      "path": "public/img/chars-hero/satanista-talkshow.webp"
+    },
+    "card": {
+      "id": "satanista-talkshow",
+      "char": "satanista-talkshow",
+      "weapon": "scar",
+      "manifestSha256": "ba7cbc049edf85761d6835c392f58ea86e277cb8c5103fa3a7a6d4bc79cd0e48",
+      "modelSha256": "d812937d3d8c2361ec020f5e7e41573db04c10e33e41c3fdce8d4aa23f1ad6bf",
+      "yaw": 20,
+      "fov": 34,
+      "dist": 3.845762896403515,
+      "alvo": 0.8559642317319075,
+      "exp": 1.1,
+      "sha256": "eadb8acb8e1ff3b1895ad7d52a9bcfa1abcb96f000f8eb54a245b5419714022c",
+      "sourceSha256": "bab5fb53c64db941658607fbf1446a87b83c1871ec040512f9928bb869c473d9",
+      "source": "card-d812937d3d8c2361ec020f5e7e41573db04c10e33e41c3fdce8d4aa23f1ad6bf.png",
+      "path": "public/img/chars/satanista-talkshow.webp"
+    },
+    "corpo": {
+      "id": "satanista-talkshow",
+      "char": "satanista-talkshow",
+      "weapon": "scar",
+      "manifestSha256": "ba7cbc049edf85761d6835c392f58ea86e277cb8c5103fa3a7a6d4bc79cd0e48",
+      "modelSha256": "d812937d3d8c2361ec020f5e7e41573db04c10e33e41c3fdce8d4aa23f1ad6bf",
+      "yaw": 20,
+      "fov": 34,
+      "dist": 3.8754200955103713,
+      "alvo": 0.8559642317319075,
+      "exp": 1.1,
+      "sha256": "f92ce6be9bca4bf10dbe1f029b56bfe2326a66075845b349c4d8cbe5bfd5d5e4",
+      "sourceSha256": "37a593628b229ee066961dd576d9c16c30e5e249c8016ed2335b2525e1c7b18c",
+      "source": "corpo-d812937d3d8c2361ec020f5e7e41573db04c10e33e41c3fdce8d4aa23f1ad6bf.png",
+      "path": "public/img/chars-body/satanista-talkshow.webp"
+    }
+  }
+}
