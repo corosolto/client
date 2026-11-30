@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
+const fixtureNavigator={locks:{request(_name,callback){try{return Promise.resolve(callback());}catch(error){return Promise.reject(error);}}}};
 
 let source=readFileSync(new URL('../../public/js/privacy-runtime.js',import.meta.url),'utf8');
 const mutant=process.argv.find(arg=>arg.startsWith('--mutant='))?.slice(9);
@@ -15,13 +16,13 @@ function tab(values=new Map()) {
   const state={failWrite:false,failRead:false,failReadAfterWrite:false};
   const store={getItem(key){if(state.failRead)throw new Error('read blocked');return values.get(key)??null;},setItem(key,value){if(state.failWrite)throw new Error('write blocked');values.set(key,value);if(key==='cs_privacy' && state.failReadAfterWrite)state.failRead=true;},removeItem(key){if(state.failWrite)throw new Error('write blocked');values.delete(key);}};
   const window={addEventListener(type,fn){listeners.set(type,[...(listeners.get(type)||[]),fn]);},dispatchEvent(event){events.push(event.type);for(const fn of listeners.get(event.type)||[])fn(event);}};
-  const context={window,localStorage:store,sessionStorage:{removeItem(){}},location:{protocol:'https:',port:'',hostname:'corosolto.com.br'},document:{createElement:()=>({}),head:{appendChild(){}}},CustomEvent:class {constructor(type,options){this.type=type;this.detail=options?.detail;}},Date,JSON};
+  const context={window,navigator:fixtureNavigator,localStorage:store,sessionStorage:{removeItem(){}},location:{protocol:'https:',port:'',hostname:'corosolto.com.br'},document:{createElement:()=>({}),head:{appendChild(){}}},CustomEvent:class {constructor(type,options){this.type=type;this.detail=options?.detail;}},Date,JSON};
   vm.runInNewContext(source,context);
   return {privacy:window.__csPrivacy,state,events,listeners,values};
 }
 {
   const first=tab();first.state.failReadAfterWrite=true;
-  assert.doesNotThrow(()=>first.privacy.setPageUsage(true),'A completed write must be the commit point');
+  await assert.doesNotReject(first.privacy.setPageUsage(true),'A completed write must be the commit point');
   assert.equal(first.privacy.pageAllowed(),false,'Unreadable eligibility must fail closed locally');
   const second=tab(first.values);
   assert.equal(second.privacy.pageAllowed(),true,'Another tab sees the committed choice');
@@ -32,27 +33,27 @@ function tab(values=new Map()) {
 }
 {
   const first=tab();first.state.failWrite=true;
-  assert.throws(()=>first.privacy.setPageUsage(true),'Failed page writes report failure');
+  await assert.rejects(first.privacy.setPageUsage(true),'Failed page writes report failure');
   assert.equal(first.values.has('cs_page_usage'),false,'Failed page writes must not publish consent');
   first.state.failWrite=false;
-  assert.equal(first.privacy.setPageUsage(true),true,'Consent can recover after a write failure');
+  assert.equal(await first.privacy.setPageUsage(true),true,'Consent can recover after a write failure');
 }
 {
   const first=tab();first.state.failWrite=true;
-  assert.throws(()=>first.privacy.set(false),'Failed telemetry writes report failure');
+  await assert.rejects(first.privacy.set(false),'Failed telemetry writes report failure');
   assert.equal(first.privacy.allowed(),false,'Explicit refusal survives a failed write in this tab');
   for(const fn of first.listeners.get('storage')||[])fn({key:'unrelated'});
   assert.equal(first.privacy.allowed(),false,'Unrelated events cannot revive collection');
   first.state.failWrite=false;
-  first.privacy.set(true,{explicit:false});
+  await first.privacy.set(true,{explicit:false});
   assert.equal(first.privacy.allowed(),false,'Passive account entry cannot undo local refusal');
-  first.privacy.set(true,{explicit:true});
+  await first.privacy.set(true,{explicit:true});
   assert.equal(first.privacy.allowed(),true,'A new explicit consent can recover');
 }
 {
-  const first=tab();first.privacy.set(false);
+  const first=tab();await first.privacy.set(false);
   first.values.set('cs_privacy',JSON.stringify({version:'corosolto-analytics-v1',analytics:false,pageUsage:{version:'corosolto-page-view-v1',enabled:true}}));
-  first.privacy.set(true,{explicit:true});
+  await first.privacy.set(true,{explicit:true});
   assert.equal(first.privacy.pageAllowed(),false,'Telemetry reconsent must not revive concurrent stale page consent');
   assert.equal(JSON.parse(first.values.get('cs_privacy')).pageUsage,undefined,'Telemetry reconsent must discard stale page consent');
 }

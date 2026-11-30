@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import vm from 'node:vm';
+const fixtureNavigator={locks:{request(_name,callback){try{return Promise.resolve(callback());}catch(error){return Promise.reject(error);}}}};
 
 const read = (path) => readFileSync(new URL('../../' + path, import.meta.url), 'utf8');
 const ORIGIN = 'https://corosolto.com.br';
@@ -144,13 +145,13 @@ async function boot(analytics, { pending = false, usage = script, page = false, 
     head: { appendChild(element) { scripts.push(element); if (!pending) load(element); } },
   };
   const runtime = vm.createContext({
-    window, document, CustomEvent, AbortController, console, location:{protocol,hostname:host,port},
+    window, document, CustomEvent, AbortController, console, navigator:fixtureNavigator, location:{protocol,hostname:host,port},
     localStorage: { getItem: (key) => store.get(key) ?? null, setItem: (key, value) => store.set(key, value), removeItem: (key) => store.delete(key) },
     sessionStorage: { removeItem: (key) => session.delete(key) },
     fetch(path, options) {
       requests.push({ path, options });
       jobs.push(() => options.signal?.aborted ? null : collect(options.body));
-      return Promise.resolve();
+      return new Promise(()=>{});
     },
   });
   function load(element) {
@@ -179,9 +180,9 @@ assert.equal(fresh.scripts.length, 0, 'Malformed preference must never grant pag
 fresh.store.set('cs_privacy', JSON.stringify({ version: 'fixture-old', analytics: true }));
 fresh.crossTab();
 assert.equal(fresh.scripts.length, 0, 'Old preferences must never grant page-view consent');
-fresh.privacy.set(true);
+await fresh.privacy.set(true);
 assert.equal(fresh.scripts.length, 0, 'Telemetry choice must not grant page-view consent');
-fresh.privacy.setPageUsage(true);
+await fresh.privacy.setPageUsage(true);
 assert.equal(fresh.scripts.length, 1);
 assert.equal(fresh.requests.length, 1);
 const [{ path, options }] = fresh.requests;
@@ -195,16 +196,16 @@ assert.equal(options.redirect, 'error');
 assert.equal(options.referrer, '');
 assert.equal(options.referrerPolicy, 'strict-origin');
 for (const result of await fresh.flush()) await assertNeutral(result);
-fresh.privacy.set(true);
+await fresh.privacy.set(true);
 assert.equal(fresh.requests.length, 1, 'A document can emit only one event');
-fresh.privacy.set(false);
+await fresh.privacy.set(false);
 assert(!JSON.parse(fresh.store.get('cs_privacy')).pageUsage, 'Telemetry refusal must clear page consent');
 assert.equal(fresh.privacy.allowed(), false);
 assert(!fresh.store.has('cs_acq') && !fresh.store.has('cs_ops_last'), 'Withdrawal purges optional storage');
 assert(!fresh.session.has('cs_session') && !fresh.session.has('cs_invite_landing'));
 assert.equal(fresh.store.get('cs_anon'), 'fixture-identity');
 assert.equal(fresh.store.get('awpbr_token'), 'fixture-auth');
-fresh.privacy.set(true);
+await fresh.privacy.set(true);
 assert.equal(fresh.privacy.pageAllowed(), false, 'Re-enabling telemetry must not restore page consent');
 assert.equal(fresh.requests.length, 1, 'Reconsent must not replay completed events');
 
@@ -245,7 +246,7 @@ crossPageRemoval.store.set('cs_privacy', JSON.stringify({version:VERSION,analyti
 crossPageRemoval.crossTab();
 assert(crossPageRemoval.requests[0].options.signal.aborted, 'Cross-tab page consent removal aborts a pending page view');
 const crossReconsent = await boot(false, { page: true });
-crossReconsent.privacy.setPageUsage(true);
+await crossReconsent.privacy.setPageUsage(true);
 crossReconsent.store.set('cs_privacy', JSON.stringify({version:VERSION,analytics:true}));
 crossReconsent.crossTab();
 assert.equal(crossReconsent.scripts.length,0,'Telemetry reconsent alone must not restore page views');
@@ -258,14 +259,14 @@ const denied = await boot(false);
 assert.equal(denied.privacy.allowed(), false);
 assert.equal(denied.scripts.length, 0, 'Stored refusal must block the emitter');
 const pending = await boot(null, { pending: true });
-pending.privacy.setPageUsage(true);
-pending.privacy.setPageUsage(false);
-pending.privacy.setPageUsage(true);
+await pending.privacy.setPageUsage(true);
+await pending.privacy.setPageUsage(false);
+await pending.privacy.setPageUsage(true);
 assert.equal(pending.scripts.length, 1, 'A pending script must be reused');
-pending.privacy.setPageUsage(false);
+await pending.privacy.setPageUsage(false);
 pending.load(pending.scripts[0]);
 assert.equal(pending.requests.length, 0, 'A late script must observe a newer refusal');
-pending.privacy.setPageUsage(true);
+await pending.privacy.setPageUsage(true);
 assert.equal(pending.requests.length, 1, 'Consent after late load starts the emitter');
 pending.store.set('cs_privacy', JSON.stringify({ version: VERSION, analytics: false }));
 pending.crossTab();

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { usageScript } from '../../src/lib/usage-script.mjs';
+const fixtureNavigator={locks:{request(_name,callback){try{return Promise.resolve(callback());}catch(error){return Promise.reject(error);}}}};
 
 const mutant = process.argv.find(arg=>arg.startsWith('--mutant='))?.slice(9);
 let source = readFileSync(new URL('../../public/js/privacy-runtime.js', import.meta.url), 'utf8');
@@ -43,7 +44,7 @@ function create({getterThrows=false, getThrows=false, removeThrows=false, refuse
     addEventListener(type, fn){const list=listeners.get(type)||[];list.push(fn);listeners.set(type,list);},
     dispatchEvent(event){for(const fn of listeners.get(event.type)||[])fn(event);},
   };
-  const context={window,document:{createElement(){return {};},head:{appendChild(script){scripts.push(script);}}},
+  const context={window,navigator:fixtureNavigator,document:{createElement(){return {};},head:{appendChild(script){scripts.push(script);}}},
     location:{protocol:'https:',hostname:'corosolto.com.br',port:''},sessionStorage:{removeItem(){}},
     CustomEvent:class{constructor(type,options){this.type=type;this.detail=options?.detail;}},
     Date,JSON,AbortController,fetch(_url,options){requests.push(options);return new Promise(()=>{});},
@@ -75,19 +76,19 @@ for(const mode of ['methods','getter']) {
   vm.runInNewContext(source,f.context);
   vm.runInNewContext(usageScript,f.context);
   f.state.removeThrows=true;
-  assert.doesNotThrow(()=>f.window.__csPrivacy.set(false),'Refusal must not fail when page-choice cleanup is blocked');
+  await assert.doesNotReject(f.window.__csPrivacy.set(false),'Refusal must not fail when page-choice cleanup is blocked');
   assert.equal(f.window.__csPrivacy.allowed(),false,'Successful refusal must remain effective');
   assert.equal(f.window.__csPrivacy.pageAllowed(),false,'Refusal must disable page views');
   assert(f.requests[0].signal.aborted,'Refusal must abort pending delivery even if cleanup fails');
   f.state.setThrows=true;
-  assert.throws(()=>f.window.__csPrivacy.setPageUsage(false), /Storage unavailable/,'Failed writes must not report a saved page choice');
+  await assert.rejects(f.window.__csPrivacy.setPageUsage(false), /Storage unavailable/,'Failed writes must not report a saved page choice');
 }
 {
   const f=create();
   vm.runInNewContext(source,f.context);
   f.state.removeThrows=true;
-  f.window.__csPrivacy.set(false);
-  f.window.__csPrivacy.set(true);
+  await f.window.__csPrivacy.set(false);
+  await f.window.__csPrivacy.set(true);
   assert.equal(f.window.__csPrivacy.pageAllowed(),false,'Failed cleanup must not revive prior page consent');
   const reload=create();reload.values.set('cs_privacy',f.values.get('cs_privacy'));vm.runInNewContext(source,reload.context);
   assert.equal(reload.window.__csPrivacy.pageAllowed(),false,'Failed cleanup must not revive prior page consent');
@@ -97,7 +98,7 @@ for (const failure of ['setThrows']) {
   vm.runInNewContext(source,f.context);
   vm.runInNewContext(usageScript,f.context);
   f.state[failure]=true;
-  assert.throws(()=>f.window.__csPrivacy.setPageUsage(false),'Unconfirmed withdrawal must not be reported as saved');
+  await assert.rejects(f.window.__csPrivacy.setPageUsage(false),'Unconfirmed withdrawal must not be reported as saved');
   assert.equal(f.window.__csPrivacy.pageAllowed(),false,'Unconfirmed withdrawal must fail closed in this tab');
   assert(f.requests[0].signal.aborted,'Unconfirmed withdrawal must abort pending delivery');
 }
@@ -106,7 +107,7 @@ for (const failure of ['setThrows']) {
   f.values.set('cs_privacy',JSON.stringify({version:'corosolto-analytics-v1',analytics:true}));
   vm.runInNewContext(source,f.context);
   f.state.getThrows=true;
-  assert.throws(()=>f.window.__csPrivacy.setPageUsage(true),'Unavailable preconditions must reject an opt-in before writing');
+  await assert.rejects(f.window.__csPrivacy.setPageUsage(true),'Unavailable preconditions must reject an opt-in before writing');
   assert.equal(f.window.__csPrivacy.pageAllowed(),false,'An unconfirmed opt-in must fail closed');
 }
 for (const failure of ['setThrows']) {
@@ -114,7 +115,7 @@ for (const failure of ['setThrows']) {
   vm.runInNewContext(source,f.context);
   vm.runInNewContext(usageScript,f.context);
   f.state[failure]=true;
-  assert.throws(()=>f.window.__csPrivacy.set(false),'An unconfirmed telemetry refusal must not be reported as saved');
+  await assert.rejects(f.window.__csPrivacy.set(false),'An unconfirmed telemetry refusal must not be reported as saved');
   assert.equal(f.window.__csPrivacy.allowed(),false,'A failed telemetry refusal must remain effective in this tab');
   assert.equal(f.window.__csPrivacy.pageAllowed(),false,'A failed telemetry write must stop page tracking in this tab');
   assert(f.requests[0].signal.aborted,'A failed telemetry write must abort pending page delivery');

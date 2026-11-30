@@ -15,7 +15,7 @@ function mountPageUsageChoice(container,{onChange=()=>{},onError=()=>{}}={}) {
   const label=document.createElement('label');label.className='account-consent';
   const check=document.createElement('input');check.type='checkbox';check.name='page-usage';check.checked=window.__csPrivacy.pageAllowed();
   label.append(check,document.createTextNode('Permitir contagem opcional de visualizações de página neste navegador. Desmarque para revogar.'));
-  check.onchange=()=>{try{check.checked=window.__csPrivacy.setPageUsage(check.checked);onChange(check.checked);}catch{check.checked=window.__csPrivacy.pageAllowed();onError();}};
+  check.onchange=async()=>{check.disabled=true;try{check.checked=await window.__csPrivacy.setPageUsage(check.checked);onChange(check.checked);}catch{check.checked=window.__csPrivacy.pageAllowed();onError();}finally{check.disabled=false;}};
   window.addEventListener('cs-page-usage-change',()=>{check.checked=window.__csPrivacy.pageAllowed();});
   container.append(label);return check;
 }

@@ -7,7 +7,6 @@ const CANAL = 'coro-qa';
 const PRAZO_LIVE_MS = 180_000;     // celular fraco em rede ruim leva minutos para montar o mapa
 const PRAZO_HUD_MS = 20_000;       // o #touch-ui nasce junto com a partida; 20 s é folga
 const TETO_MENSAGENS = 5;
-const CHAVE_PRIVACIDADE = 'cs_privacy';
 
 /* Passo e duração. Os prazos são ABSOLUTOS (t0 + soma): com prazo relativo o atraso de cada
    passo se somava e o roteiro de 20 s terminava em 31 s (docs/mobile/QA-MOBILE.md). */
@@ -104,21 +103,7 @@ async function esperaAte(condicao, prazoMs, intervalo = 200) {
   }
 }
 
-/* O ops.js mede FPS só com analytics permitido. Liga para o roteiro e devolve um
-   restaurador que repõe EXATAMENTE a escolha anterior (inclusive "nunca escolheu"). */
-function ligaMedicao() {
-  let antes = null, leitura = false;
-  const restoreLocal = window.__csPrivacy?.retainLocalChoice?.();
-  try { antes = localStorage.getItem(CHAVE_PRIVACIDADE);leitura = true; } catch { /* storage bloqueado */ }
-  try { window.__csPrivacy?.set(true); } catch { /* sem runtime de privacidade */ }
-  return () => {
-    try {
-      if (leitura && antes === null) localStorage.removeItem(CHAVE_PRIVACIDADE);
-      else if (leitura) localStorage.setItem(CHAVE_PRIVACIDADE, antes);
-    } catch { /* storage bloqueado */ }
-    try { restoreLocal?.();window.dispatchEvent(new CustomEvent('cs-privacy-change', { detail: null })); } catch { /* sem runtime de privacidade */ }
-  };
-}
+function ligaMedicao() { return () => {}; }
 
 function vigiaErros() {
   const conta = { js: 0, rejeicoes: 0, mensagens: [] };
@@ -170,14 +155,23 @@ function leEscada() {
     return { degrau: numero(e?.escada?.degrau), nome: e?.DEGRAUS?.[e?.escada?.degrau]?.nome ?? null };
   } catch { return { degrau: null, nome: null }; }
 }
-function leFps() {
-  try {
-    const r = window.__csbOps?.resumo?.();
-    return {
-      p50: numero(r?.fps?.p50), p5: numero(r?.fps?.p5), min: numero(r?.fps?.min),
-      amostras: numero(r?.fps?.amostras), travadas: numero(r?.fps?.travadas), congeladas: numero(r?.fps?.congeladas),
-    };
-  } catch { return { p50: null, p5: null, min: null, amostras: null, travadas: null, congeladas: null }; }
+function vigiaFps() {
+  const amostras=[];let ativo=true,ultimo=0,inicio=0,comeco=0,frames=0,travadas=0,congeladas=0;
+  function quadro(t) {
+    if(!ativo)return;
+    if(!comeco)comeco=t;
+    if(t-comeco>DURACAO_ROTEIRO_MS+PRAZO_HUD_MS){ativo=false;return;}
+    if(ultimo && !document.hidden){const dt=t-ultimo;if(dt>100 && dt<5000){travadas++;if(dt>1000)congeladas++;}}
+    ultimo=t;frames++;if(!inicio)inicio=t;
+    if(t-inicio>=1000){if(!document.hidden)amostras.push(frames);frames=0;inicio=t;}
+    requestAnimationFrame(quadro);
+  }
+  requestAnimationFrame(quadro);
+  return {parar(){
+    ativo=false;const ordenadas=amostras.slice().sort((a,b)=>a-b);
+    const percentil=p=>ordenadas.length?ordenadas[Math.floor((ordenadas.length-1)*p)]:null;
+    return {p50:percentil(.5),p5:percentil(.05),min:ordenadas[0]??null,amostras:amostras.length,travadas,congeladas};
+  }};
 }
 function leJogo(g) {
   const p = g?.player;
@@ -302,6 +296,7 @@ async function rodar(origem) {
   }
   if (!await esperaAte(() => noHud('.touch-joy-l'), PRAZO_HUD_MS)) falhas.push('o HUD de toque (#touch-ui) não apareceu');
 
+  const fpsVigia = vigiaFps();
   const vigia = vigiaErros();
   const desenho = vigiaDesenho(window.__escada?.renderer, jogo);
   const antes = leJogo(jogo);
@@ -325,7 +320,7 @@ async function rodar(origem) {
   const depois = leJogo(jogo);
   const erros = vigia.parar();
   const render = desenho.parar();
-  const fps = leFps();
+  const fps = fpsVigia.parar();
   const escadaFinal = leEscada();
   let dpr = null;
   try { dpr = numero(window.__escada?.renderer?.getPixelRatio?.()); } catch { /* renderer sumiu com a partida */ }

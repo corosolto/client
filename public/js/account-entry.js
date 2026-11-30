@@ -89,11 +89,11 @@ export function mountAccountEntry(container,{auth=null,config={providers:[]},ret
   consentLabel.append(consent,document.createTextNode('Quero receber novidades do Coro Solto por e-mail. Opcional; vou confirmar meu e-mail e posso sair quando quiser.'));
   const privacy=node('a','Como usamos seus dados','account-privacy');privacy.href='/privacidade';privacy.target='_blank';privacy.rel='noopener';
   choiceColumn.append(consentLabel);
-  const analytics=mountPrivacyChoice(choiceColumn,{onChange:value=>{try{setPrivacyChoice(value,{explicit:true});}catch(e){say(value?'Não foi possível salvar a escolha neste navegador.':'Medição desligada somente nesta aba; não foi possível salvar a escolha neste navegador.');throw e;}}});
+  const analytics=mountPrivacyChoice(choiceColumn,{onChange:async value=>{try{await setPrivacyChoice(value,{explicit:true});}catch(e){say(value?'Não foi possível salvar a escolha neste navegador.':'Medição desligada somente nesta aba; não foi possível salvar a escolha neste navegador.');throw e;}}});
   const terms=node('a','Termos de uso','account-privacy');terms.href='/termos';terms.target='_blank';terms.rel='noopener';
   choiceColumn.append(privacy,document.createTextNode(' · '),terms);
   let linkGuest=true;
-  const payload=()=>{setPrivacyChoice(analytics.checked,{explicit:false});newsletterDraft=consent.checked;return {returnTo,newsletter:consent.checked,analytics:analyticsAllowed(),...(linkGuest && guestProof()?{guest:guestProof()}:{})};};
+  const payload=async()=>{try{await setPrivacyChoice(analytics.checked,{explicit:false});}catch{say('Não foi possível salvar a escolha neste navegador.');}newsletterDraft=consent.checked;return {returnTo,newsletter:consent.checked,analytics:analyticsAllowed(),...(linkGuest && guestProof()?{guest:guestProof()}:{})};};
   const entryAttempts=new Map();
   const perform=fn=>{
     if(entryAttempts.has(fn))return entryAttempts.get(fn);
@@ -108,13 +108,13 @@ export function mountAccountEntry(container,{auth=null,config={providers:[]},ret
   const providers=node('div','','account-providers');
   for(const provider of providerChoices(config))if(PROVIDER_NAMES[provider]) {
     const enabled=(config.providers || []).includes(provider);
-    const b=button(`Continuar com ${PROVIDER_NAMES[provider]}${enabled?'':' · em configuração'}`,()=>perform(async()=>{if(!enabled)return;const out=await socialApi('/api/social-auth',{action:'start',provider,...payload()});leaveTo(out.url);}),'account-provider');b.disabled=!enabled;b.dataset.provider=provider;providers.append(withIcon(b,provider));
+    const b=button(`Continuar com ${PROVIDER_NAMES[provider]}${enabled?'':' · em configuração'}`,()=>perform(async()=>{if(!enabled)return;const out=await socialApi('/api/social-auth',{action:'start',provider,...await payload()});leaveTo(out.url);}),'account-provider');b.disabled=!enabled;b.dataset.provider=provider;providers.append(withIcon(b,provider));
   }
   entryColumn.append(providers);
   if(!config.providers?.length)entryColumn.append(node('p','Os logins sociais estão em configuração. Você já pode usar e-mail quando habilitado.','social-muted'));
   if(config.email) {
     const form=node('form','','account-email'),label=node('label','Ou entre / crie sua conta com e-mail','social-field'),email=node('input');email.type='email';email.required=true;email.maxLength=254;email.autocomplete='email';email.placeholder='Seu e-mail';label.append(email);
-    const submit=button('RECEBER LINK DE ENTRADA ▸',()=>perform(async()=>{if(!form.reportValidity())return;await socialApi('/api/social-auth',{action:'email',email:email.value,...payload()});say('Confira sua caixa de entrada. Abra o link neste navegador para confirmar a conta'+(consent.checked?' e sua escolha de receber novidades.':'.'));}));
+    const submit=button('RECEBER LINK DE ENTRADA ▸',()=>perform(async()=>{if(!form.reportValidity())return;await socialApi('/api/social-auth',{action:'email',email:email.value,...await payload()});say('Confira sua caixa de entrada. Abra o link neste navegador para confirmar a conta'+(consent.checked?' e sua escolha de receber novidades.':'.'));}));
     form.append(label,submit);form.onsubmit=e=>{e.preventDefault();submit.click();};entryColumn.append(form);
   }
   if(!config.providers?.length && !config.email)container.append(node('p','Login de conta ainda indisponível neste ambiente. O jogo como convidado está liberado.','social-muted'));
@@ -124,7 +124,7 @@ export function mountAccountEntry(container,{auth=null,config={providers:[]},ret
     const submit=button('ENTRAR NA CONTA DE TESTE',async()=>{if(!form.reportValidity())return;await socialApi('/api/social-auth',{action:'password',email:email.value,password:password.value});password.value='';const session=await loadAccount();acceptAccount(session);await onAuthenticated(session);});
     form.append(eLabel,pLabel,submit);form.onsubmit=e=>{e.preventDefault();submit.click();};details.append(summary,form);entryColumn.append(details);
   }
-  container.append(status,button('CONTINUAR COMO CONVIDADO',()=>{setPrivacyChoice(analytics.checked,{explicit:false});newsletterDraft=consent.checked;onGuest();},'account-guest'));
+  container.append(status,button('CONTINUAR COMO CONVIDADO',async()=>{try{await setPrivacyChoice(analytics.checked,{explicit:false});}catch{say('Não foi possível salvar a escolha neste navegador.');}newsletterDraft=consent.checked;onGuest();},'account-guest'));
 }
 export function mountAccountIntegrations(container,auth,config,message=()=>{}) {
   const section=node('section','','account-integrations');section.append(node('h3','Logins vinculados'),node('p','Entre com qualquer rede vinculada e caia na mesma conta.','social-muted'));
@@ -154,7 +154,7 @@ export async function mountProfilePreferences(container,{auth=null,message=()=>{
   const note=node('p','','account-entry-status');note.setAttribute('role','status');
   const say=text=>{note.textContent=text;message(text);};
   let current=auth;
-  const control=mountPrivacyChoice(section,{pageUsage:true,onPageChange:value=>say(value?'Contagem de páginas permitida neste navegador.':'Contagem de páginas desligada neste navegador.'),onPageError:()=>say('Não foi possível salvar a escolha neste navegador.'),onChange:async value=>{try{setPrivacyChoice(value,{explicit:true});}catch(e){say(value?'Não foi possível salvar a escolha neste navegador.':'Medição desligada somente nesta aba; não foi possível salvar a escolha neste navegador.');throw e;}try{if(current?.authenticated){await socialApi('/api/social-auth',{action:'privacy',analytics:value});current.privacy={analytics:value};}say(value?'Permissão salva neste navegador.':'Coleta opcional desativada neste navegador.');}catch(e){say('Escolha salva neste navegador; o registro na conta não respondeu. Tente novamente.');throw e;}}});
+  const control=mountPrivacyChoice(section,{pageUsage:true,onPageChange:value=>say(value?'Contagem de páginas permitida neste navegador.':'Contagem de páginas desligada neste navegador.'),onPageError:()=>say('Não foi possível salvar a escolha neste navegador.'),onChange:async value=>{try{await setPrivacyChoice(value,{explicit:true});}catch(e){say(value?'Não foi possível salvar a escolha neste navegador.':'Medição desligada somente nesta aba; não foi possível salvar a escolha neste navegador.');throw e;}try{if(current?.authenticated){await socialApi('/api/social-auth',{action:'privacy',analytics:value});current.privacy={analytics:value};}say(value?'Permissão salva neste navegador.':'Coleta opcional desativada neste navegador.');}catch(e){say('Escolha salva neste navegador; o registro na conta não respondeu. Tente novamente.');throw e;}}});
   const newsletter=node('div');
   const mountGuestNewsletter=()=>{
     const label=node('label','','account-consent'),check=node('input');check.type='checkbox';check.name='newsletter';check.checked=newsletterDraft;check.onchange=()=>{newsletterDraft=check.checked;say(check.checked?'Entre ou crie sua conta e confirme seu e-mail para receber novidades.':'Você não será inscrito na newsletter.');};label.append(check,document.createTextNode('Quero receber novidades por e-mail. Opcional; preciso entrar na conta e confirmar meu e-mail.'));
