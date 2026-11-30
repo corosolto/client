@@ -214,9 +214,9 @@ export const CHARACTER_RELEASES = Object.freeze({
   'muro-de-caco': Object.freeze({
     kind: 'character',
     id: 'muro-de-caco',
-    version: '0.2.1',
-    manifestSha256: '96a56379d3f377caaeccb5a60362328784d29efc53478af49fae2e79111cdfed',
-    manifestUrl: '/packs/character/muro-de-caco/0.2.1/manifest.json',
+    version: '0.2.2',
+    manifestSha256: '4f1c941a6fc3ebac035d91d969af8e299c8baffaa737c82a25f0bc6395c45554',
+    manifestUrl: '/packs/character/muro-de-caco/0.2.2/manifest.json',
     minRuntime: '2.1.0-alpha.138',
     skeleton: STUDIO_CHARACTER_SKELETON,
   }),
