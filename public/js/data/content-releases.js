@@ -304,9 +304,9 @@ export const CHARACTER_RELEASES = Object.freeze({
   'tiradentes': Object.freeze({
     kind: 'character',
     id: 'tiradentes',
-    version: '0.2.0',
-    manifestSha256: 'a7890f436e8163fbb3f56f17aa3899bf882ed4365e9420d132de1bd785a72ca4',
-    manifestUrl: '/packs/character/tiradentes/0.2.0/manifest.json',
+    version: '0.2.1',
+    manifestSha256: '8aaf92b01a2a9e86c4a50a884ae8bead543736817e6ba363ac18c65a5ad9f6f3',
+    manifestUrl: '/packs/character/tiradentes/0.2.1/manifest.json',
     minRuntime: '2.1.0-alpha.138',
     skeleton: STUDIO_CHARACTER_SKELETON,
   }),
