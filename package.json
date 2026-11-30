@@ -1032,7 +1032,7 @@
     "aeo.js": "^0.0.16",
     "ajv": "^8.20.0",
     "dejavu-fonts-ttf": "^2.37.3",
-    "fast-xml-parser": "^5.3.0",
+    "fast-xml-parser": "^5.12.1",
     "linkedom": "0.18.12",
     "meshoptimizer": "^1.2.0",
     "ndarray-pixels": "^5.2.0",
