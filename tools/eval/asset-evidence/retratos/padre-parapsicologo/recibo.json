@@ -1,0 +1,70 @@
+{
+  "id": "padre-parapsicologo",
+  "data": "2026-11-30T11:37:17.480Z",
+  "formats": {
+    "avatar": {
+      "id": "padre-parapsicologo",
+      "char": "padre-parapsicologo",
+      "weapon": "revolver38",
+      "manifestSha256": "4b4469d1b7ac82274066b7bd4eeb9bef4afb6e905af0cfe97648971aa5f146c7",
+      "modelSha256": "8b8e64f6b25d94352eeae0f861be6d5f7279555ccf6921f52fdaea1659167d71",
+      "yaw": 20,
+      "fov": 30,
+      "dist": 1.9243384525085816,
+      "alvo": 1.4314457486751293,
+      "exp": 1.1,
+      "sha256": "d79597f40cdf5cb3777d27ae43e3c35d10cd2bea5f47b37e1abfa944c264c7d8",
+      "sourceSha256": "40c5b46ea5030e08d81d9a1fe8631c892367a6396fc9b31bef29f584980dc1cd",
+      "source": "avatar-8b8e64f6b25d94352eeae0f861be6d5f7279555ccf6921f52fdaea1659167d71.png",
+      "path": "public/img/chars/avatars/padre-parapsicologo.webp"
+    },
+    "hero": {
+      "id": "padre-parapsicologo",
+      "char": "padre-parapsicologo",
+      "weapon": "revolver38",
+      "manifestSha256": "4b4469d1b7ac82274066b7bd4eeb9bef4afb6e905af0cfe97648971aa5f146c7",
+      "modelSha256": "8b8e64f6b25d94352eeae0f861be6d5f7279555ccf6921f52fdaea1659167d71",
+      "yaw": 20,
+      "fov": 30,
+      "dist": 1.9243384525085816,
+      "alvo": 1.4314457486751293,
+      "exp": 1.1,
+      "sha256": "0602ab6dbd1e9d890019f5cf01688e6a4aaf1bcc0311b10f0ff398c74f2c5b15",
+      "sourceSha256": "8e7b5e5ca531ae2b727dc45472a5f755d0a080784128267119b7047d3113019e",
+      "source": "hero-8b8e64f6b25d94352eeae0f861be6d5f7279555ccf6921f52fdaea1659167d71.png",
+      "path": "public/img/chars-hero/padre-parapsicologo.webp"
+    },
+    "card": {
+      "id": "padre-parapsicologo",
+      "char": "padre-parapsicologo",
+      "weapon": "revolver38",
+      "manifestSha256": "4b4469d1b7ac82274066b7bd4eeb9bef4afb6e905af0cfe97648971aa5f146c7",
+      "modelSha256": "8b8e64f6b25d94352eeae0f861be6d5f7279555ccf6921f52fdaea1659167d71",
+      "yaw": 20,
+      "fov": 34,
+      "dist": 3.9691629895711573,
+      "alvo": 0.8939409992253814,
+      "exp": 1.1,
+      "sha256": "b7fe0e84a78e9b8dca46fbe93ecd89748c9499504efe8b480c322bf0f8449a3b",
+      "sourceSha256": "92d65421701a3e8927227782918349702c60d4d0eb3e639cd0af44eeb8aa4a20",
+      "source": "card-8b8e64f6b25d94352eeae0f861be6d5f7279555ccf6921f52fdaea1659167d71.png",
+      "path": "public/img/chars/padre-parapsicologo.webp"
+    },
+    "corpo": {
+      "id": "padre-parapsicologo",
+      "char": "padre-parapsicologo",
+      "weapon": "revolver38",
+      "manifestSha256": "4b4469d1b7ac82274066b7bd4eeb9bef4afb6e905af0cfe97648971aa5f146c7",
+      "modelSha256": "8b8e64f6b25d94352eeae0f861be6d5f7279555ccf6921f52fdaea1659167d71",
+      "yaw": 20,
+      "fov": 34,
+      "dist": 3.9691629895711573,
+      "alvo": 0.8939409992253814,
+      "exp": 1.1,
+      "sha256": "7125db4c40c1ef565bb15de74d8759bce24f06e088674f16a06ed3f3316387ac",
+      "sourceSha256": "91ac455dc6f8026251b99bbf2122ee6bfbc3788e52ff39c76ec5f8f5e3469849",
+      "source": "corpo-8b8e64f6b25d94352eeae0f861be6d5f7279555ccf6921f52fdaea1659167d71.png",
+      "path": "public/img/chars-body/padre-parapsicologo.webp"
+    }
+  }
+}
