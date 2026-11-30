@@ -20,7 +20,9 @@ const el = (tag, cls, txt) => {
 function retrato(id) {
   const img = el('img');
   img.alt = ''; img.decoding = 'async';
-  const fontes = [corpoUrl(id), heroUrl(id), bustoUrl(id), recorteUrl(id)].filter(Boolean).map((u) => `${u}?v=${VERSION}`);
+  const corpo = corpoUrl(id);
+  if (corpo) img.dataset.retratoStudio = '';
+  const fontes = [corpo, heroUrl(id), bustoUrl(id), recorteUrl(id)].filter(Boolean).map((u) => `${u}?v=${VERSION}`);
   img.src = fontes.shift();
   img.addEventListener('error', () => { if (fontes.length) img.src = fontes.shift(); });
   return img;

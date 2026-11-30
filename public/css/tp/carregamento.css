@@ -33,6 +33,7 @@
   --tp-carga-base:color-mix(in srgb,var(--tp-esq) 50%,black);--tp-carga-k:color-mix(in srgb,var(--tp-esq-claro) 40%,white)}
 .tp-carga__lado[data-time="B"] .tp-carga__ban{--tp-carga-base:color-mix(in srgb,var(--tp-dir) 50%,black);--tp-carga-k:color-mix(in srgb,var(--tp-dir-claro) 40%,white)}
 .tp-carga__ban img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover}
+.tp-carga__ban img[data-retrato-studio]{object-fit:contain}
 .tp-carga__sombra{position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,color-mix(in srgb,var(--tp-carga-base) 95%,transparent) 100%)}
 .tp-carga__nm{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;gap:2px;padding:10px 12px 14px}
 .tp-carga__k{font:800 15px/1 var(--tp-ui);letter-spacing:.04em;text-transform:uppercase;color:var(--tp-carga-k)}
@@ -46,6 +47,7 @@
 .tp-carga[data-forma="banners"] .tp-carga__vaga{flex:0 1 132px;min-width:0}
 .tp-carga[data-forma="banners"] .tp-carga__ban{height:400px;transform:skewX(-8deg)}
 .tp-carga[data-forma="banners"] .tp-carga__ban img{left:-30%;width:160%;transform:skewX(8deg)}
+.tp-carga[data-forma="banners"] .tp-carga__ban img[data-retrato-studio]{left:0;width:100%}
 .tp-carga[data-forma="banners"] .tp-carga__ban[data-javaporco] img{left:0;width:100%;object-position:70% center}
 .tp-carga[data-forma="banners"] .tp-carga__nm{transform:skewX(8deg)}
 .tp-carga[data-forma="banners"] .tp-carga__n{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
