@@ -1,0 +1,16 @@
+{
+  "id": "bebezao-de-feira",
+  "char": "bebezao-de-feira",
+  "weapon": "lmg",
+  "manifestSha256": "2c92b27f555c3005542195e3b749b3707a407bb75da07e41980b6aaa15e12b87",
+  "modelSha256": "da0c4bcfdf9ba673f8e96b18e39ca242b06acff1c107805d4b29962910060011",
+  "yaw": 20,
+  "fov": 34,
+  "dist": 3.8770077112853585,
+  "alvo": 0.8675123688246306,
+  "exp": 1.1,
+  "sha256": "a9cd0453442d275009151b00a9184e6fb38cd512ce45e3f14e19e82454846d25",
+  "sourceSha256": "bdb0453fca3f1f87d775bbafeb72198fac9ec9cc76eb5b57137f5717450a1d1a",
+  "source": "card-da0c4bcfdf9ba673f8e96b18e39ca242b06acff1c107805d4b29962910060011.png",
+  "data": "2026-11-30T11:41:27.138Z"
+}
