@@ -1,0 +1,16 @@
+{
+  "id": "boneca-da-cristaleira",
+  "char": "boneca-da-cristaleira",
+  "weapon": "pistol",
+  "manifestSha256": "f22f4f1b1541800d69c6b22fe018c454dfc6fa15270c36380f0ed041b879dcd8",
+  "modelSha256": "feac9c4c66e910c7228ce8e9559917489ad06f0d3ad0a7e83ca1969108a67c0e",
+  "yaw": 20,
+  "fov": 34,
+  "dist": 3.9063600313348146,
+  "alvo": 0.8747149154761081,
+  "exp": 1.1,
+  "sha256": "3895aed4c0af2fa5a4a14d196e78f74b2ceb4813c0487d7edb673da7b358f777",
+  "sourceSha256": "c548d9f5c7d135242156a566a412ef9acec3ca2eab905c0dc30024443c157406",
+  "source": "card-feac9c4c66e910c7228ce8e9559917489ad06f0d3ad0a7e83ca1969108a67c0e.png",
+  "data": "2026-11-30T11:41:31.778Z"
+}
