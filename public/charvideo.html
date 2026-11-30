@@ -194,9 +194,6 @@ if (ALPHA) {
 const ctrl = built.ctrl;
 if (RETRATO && ID === 'chupa-cabra' && ctrl.tpMount) {
   ctrl.tpMount.carry.setFromEuler(new THREE.Euler(0.36, 0.35, 0, 'YXZ'));
-  built.group.traverse(bone => {
-    if (bone.isBone && /^Curl_[LR]$/.test(bone.name)) bone.rotateX(0.65);
-  });
 }
 let t = 0;
 let activePose = POSE0;
@@ -222,6 +219,34 @@ function avanca(dt) {
   }
   if (SPIN) built.group.rotation.y = Math.PI + THREE.MathUtils.degToRad(YAW0 + SPIN * t);
   built.group.updateMatrixWorld(true);
+}
+
+function giraMao(hand, anchor, axis, angle) {
+  const original = hand.quaternion.clone();
+  const posicao = hand.position.clone();
+  const pivot = anchor.clone().multiply(hand.scale);
+  const before = pivot.clone().applyQuaternion(original);
+  const delta = new THREE.Quaternion().setFromAxisAngle(axis, angle);
+  hand.quaternion.multiply(delta);
+  hand.position.add(before.sub(pivot.applyQuaternion(hand.quaternion)));
+  return { original, posicao, delta };
+}
+
+function retratoMaos() {
+  const { tpMount, ikL } = ctrl;
+  if (!RETRATO || ID !== 'chupa-cabra' || !tpMount?.palmLocal || !ikL?.endOffset) return;
+  const { handBone, mount } = tpMount;
+  const orientacao = mount.quaternion.clone();
+  const direita = giraMao(handBone, tpMount.palmLocal, new THREE.Vector3(1, 0, 0), -0.75);
+  const esquerda = giraMao(ikL.end, ikL.endOffset, new THREE.Vector3(0, 0, 1), 0.55);
+  mount.quaternion.premultiply(direita.delta.invert());
+  return () => {
+    handBone.position.copy(direita.posicao);
+    handBone.quaternion.copy(direita.original);
+    ikL.end.position.copy(esquerda.posicao);
+    ikL.end.quaternion.copy(esquerda.original);
+    mount.quaternion.copy(orientacao);
+  };
 }
 
 function reinicia() {
@@ -268,7 +293,15 @@ if (ALPHA || RETRATO) {
   enableLightBloom(renderer, { quality: qp.get('q') || 'high' });
 }
 
-renderer.render(scene, camera);
+function renderFrame() {
+  const restore = retratoMaos();
+  try {
+    renderer.render(scene, camera);
+  } finally {
+    restore?.();
+  }
+}
+renderFrame();
 
 /* Personagem de release do Studio (data/content-releases.js): `studio` diz de onde
    vieram corpo e clipes (Blob URLs verificadas + SHA-256). `ctrl` e `render()` deixam
@@ -280,9 +313,9 @@ window.CHARVID = {
   studio, ctrl,
   framing: { min: fit.bounds.min.toArray(), max: fit.bounds.max.toArray(), distance: D, targetY: gy + ALVO, samples: envelope.length, seconds: captureSeconds },
   pose(s) { aplicaPose(s); },
-  reset() { reinicia(); renderer.render(scene, camera); },
-  step(dt) { const d = dt || 1 / FPS; t += d; avanca(d); renderer.render(scene, camera); return t; },
-  render() { built.group.updateMatrixWorld(true); renderer.render(scene, camera); },
+  reset() { reinicia(); renderFrame(); },
+  step(dt) { const d = dt || 1 / FPS; t += d; avanca(d); renderFrame(); return t; },
+  render() { built.group.updateMatrixWorld(true); renderFrame(); },
   grab() { return renderer.domElement.toDataURL('image/png'); },
 };
 
