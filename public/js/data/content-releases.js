@@ -322,9 +322,9 @@ export const CHARACTER_RELEASES = Object.freeze({
   'vlad': Object.freeze({
     kind: 'character',
     id: 'vlad',
-    version: '0.2.2',
-    manifestSha256: '35556ec1c9daf8175fec6d12f931fed24bd0ef8a89b08addf5e419d4ad4e082a',
-    manifestUrl: '/packs/character/vlad/0.2.2/manifest.json',
+    version: '0.2.3',
+    manifestSha256: 'bf2a38b4d8ddda48533637735734a8557b48179291af0314e3c1e78304198db2',
+    manifestUrl: '/packs/character/vlad/0.2.3/manifest.json',
     minRuntime: '2.1.0-alpha.138',
     skeleton: STUDIO_CHARACTER_SKELETON,
   }),
