@@ -1,0 +1,16 @@
+{
+  "id": "assombracao-lanhouse",
+  "char": "assombracao-lanhouse",
+  "weapon": "p90",
+  "manifestSha256": "9f1430d40c47f3b5f7f12fcd656713b98eaaf0d1b181ed479cfa7f7413f77034",
+  "modelSha256": "a290d8e4ee35caaaa4dde5a517193a1ce5e890f2511b0d1c84d37fcd5b8807d3",
+  "yaw": 20,
+  "fov": 34,
+  "dist": 3.873590206250546,
+  "alvo": 0.8686656844882039,
+  "exp": 1.1,
+  "sha256": "592562288a8dc22e239c1b97a945e8b775fc216b858ceb2398ba34ee58b88d2f",
+  "sourceSha256": "ddc1508565536e9a37cac2063d8e4195a06b3e47b1988def9d76a71106eb2d0b",
+  "source": "card-a290d8e4ee35caaaa4dde5a517193a1ce5e890f2511b0d1c84d37fcd5b8807d3.png",
+  "data": "2026-11-30T11:36:27.507Z"
+}
