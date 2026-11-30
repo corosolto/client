@@ -1,0 +1,16 @@
+{
+  "id": "dom-pedro-i",
+  "char": "dom-pedro-i",
+  "weapon": "mosin",
+  "manifestSha256": "c82a45a1a77b52d703d5e78dcf099adee6726df04741517fd71a458d59e98aaf",
+  "modelSha256": "fc77b7eea11ac551c786b4e9107199dea58747138e7fa590ff6c90687831820e",
+  "yaw": 20,
+  "fov": 34,
+  "dist": 3.8451380441233267,
+  "alvo": 0.8601362225205993,
+  "exp": 1.1,
+  "sha256": "2f452392340ea2033c80d174c20aa0b3d9cfb62f2db53f20623c9cf74f581673",
+  "sourceSha256": "d83585293c634b4fb73c395da85d1e07f507ab67ed4186ce75591cfd42b505b6",
+  "source": "card-fc77b7eea11ac551c786b4e9107199dea58747138e7fa590ff6c90687831820e.png",
+  "data": "2026-11-30T11:38:05.606Z"
+}

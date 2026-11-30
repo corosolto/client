@@ -1,0 +1,70 @@
+{
+  "id": "dom-pedro-i",
+  "data": "2026-11-30T11:38:05.606Z",
+  "formats": {
+    "avatar": {
+      "id": "dom-pedro-i",
+      "char": "dom-pedro-i",
+      "weapon": "mosin",
+      "manifestSha256": "c82a45a1a77b52d703d5e78dcf099adee6726df04741517fd71a458d59e98aaf",
+      "modelSha256": "fc77b7eea11ac551c786b4e9107199dea58747138e7fa590ff6c90687831820e",
+      "yaw": 20,
+      "fov": 30,
+      "dist": 1.875071740569705,
+      "alvo": 1.4045561934544635,
+      "exp": 1.1,
+      "sha256": "0a64956570ac76aaf95d2f9719fa42e44eb350ff27e74e4cce6170536883bab5",
+      "sourceSha256": "b46892faf9f508a714398e7fd1d61a7ebda761b5f503ae1dfe708de278511ddf",
+      "source": "avatar-fc77b7eea11ac551c786b4e9107199dea58747138e7fa590ff6c90687831820e.png",
+      "path": "public/img/chars/avatars/dom-pedro-i.webp"
+    },
+    "hero": {
+      "id": "dom-pedro-i",
+      "char": "dom-pedro-i",
+      "weapon": "mosin",
+      "manifestSha256": "c82a45a1a77b52d703d5e78dcf099adee6726df04741517fd71a458d59e98aaf",
+      "modelSha256": "fc77b7eea11ac551c786b4e9107199dea58747138e7fa590ff6c90687831820e",
+      "yaw": 20,
+      "fov": 30,
+      "dist": 1.875071740569705,
+      "alvo": 1.4045561934544635,
+      "exp": 1.1,
+      "sha256": "a509a0cd73bd8172ed9416736caa4a436f1ac76a8275e1578931d2be1599a1d2",
+      "sourceSha256": "9d3a1b42159e9b4a978d71a130b9982652600f448caf6be670433237e92f686a",
+      "source": "hero-fc77b7eea11ac551c786b4e9107199dea58747138e7fa590ff6c90687831820e.png",
+      "path": "public/img/chars-hero/dom-pedro-i.webp"
+    },
+    "card": {
+      "id": "dom-pedro-i",
+      "char": "dom-pedro-i",
+      "weapon": "mosin",
+      "manifestSha256": "c82a45a1a77b52d703d5e78dcf099adee6726df04741517fd71a458d59e98aaf",
+      "modelSha256": "fc77b7eea11ac551c786b4e9107199dea58747138e7fa590ff6c90687831820e",
+      "yaw": 20,
+      "fov": 34,
+      "dist": 3.8451380441233267,
+      "alvo": 0.8601362225205993,
+      "exp": 1.1,
+      "sha256": "2f452392340ea2033c80d174c20aa0b3d9cfb62f2db53f20623c9cf74f581673",
+      "sourceSha256": "d83585293c634b4fb73c395da85d1e07f507ab67ed4186ce75591cfd42b505b6",
+      "source": "card-fc77b7eea11ac551c786b4e9107199dea58747138e7fa590ff6c90687831820e.png",
+      "path": "public/img/chars/dom-pedro-i.webp"
+    },
+    "corpo": {
+      "id": "dom-pedro-i",
+      "char": "dom-pedro-i",
+      "weapon": "mosin",
+      "manifestSha256": "c82a45a1a77b52d703d5e78dcf099adee6726df04741517fd71a458d59e98aaf",
+      "modelSha256": "fc77b7eea11ac551c786b4e9107199dea58747138e7fa590ff6c90687831820e",
+      "yaw": 20,
+      "fov": 34,
+      "dist": 3.8818402641038503,
+      "alvo": 0.8601362225205993,
+      "exp": 1.1,
+      "sha256": "4016fddfd3438da1c11d55dc9d07b7041fea880e35643d22b19aa53c8634d9c3",
+      "sourceSha256": "185a5ce06a9e275f076d5e794e84f9fd262b1db07243eddffe4b3928b12dc2c5",
+      "source": "corpo-fc77b7eea11ac551c786b4e9107199dea58747138e7fa590ff6c90687831820e.png",
+      "path": "public/img/chars-body/dom-pedro-i.webp"
+    }
+  }
+}
