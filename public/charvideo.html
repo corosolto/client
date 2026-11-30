@@ -52,7 +52,7 @@ import { preloadCharacterAssets, preloadCosmeticAssets, buildCharacterModel, stu
 import { assetUrl } from './js/data/asseturl.js';
 import { enableLightBloom } from './js/bloom.js';
 
-import { sampleAnimatedEnvelope, fitPerspectiveFrame } from './js/charvideo-frame.js';
+import { sampleAnimatedEnvelope, visibleFrameBounds, fitPerspectiveFrame } from './js/charvideo-frame.js';
 const qp = new URLSearchParams(location.search);
 /* ?skin=<id da loja> veste o personagem base com o GLB aprovado no manifesto
    versionado por conteúdo, pelo mesmo preloadCosmeticAssets() do jogo. O id do
@@ -67,6 +67,7 @@ const WPN = qp.get('wpn') || (REMOTE ? 'awp' : charWeapon(ID));
 const MAPID = resolveMapId(qp.get('map') || 'loja_h');
 const BG = (qp.get('bg') || 'cena').toLowerCase();       // 'cena' | 'alpha'
 const ALPHA = BG === 'alpha';
+const RETRATO = qp.get('light') === 'retrato';
 const W = +(qp.get('w') || (ALPHA ? 512 : 1280));
 const H = +(qp.get('h') || (ALPHA ? 512 : 720));
 const FPS = +(qp.get('fps') || 30);
@@ -92,13 +93,33 @@ document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(FOV, W / H, 0.05, 400);
-const textures = initTextures();
-const world = await comMapaCarregado(MAPID, (mapa) => mapa.build(scene, textures));
+const world = RETRATO ? {} : await comMapaCarregado(MAPID, (mapa) => mapa.build(scene, initTextures()));
+
+if (RETRATO) {
+  const target = new THREE.Object3D();
+  target.position.y = 1;
+  scene.add(target);
+  const luz = (color, intensity, yaw, pitch) => {
+    const light = new THREE.DirectionalLight(color, intensity);
+    const a = THREE.MathUtils.degToRad(yaw), b = THREE.MathUtils.degToRad(pitch);
+    light.position.set(5 * Math.sin(a) * Math.cos(b), 1 + 5 * Math.sin(b), -5 * Math.cos(a) * Math.cos(b));
+    light.target = target;
+    scene.add(light);
+    return light;
+  };
+  const key = luz(0xfff2dc, 2.2, 45, 35);
+  key.castShadow = true;
+  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.normalBias = 0.015;
+  luz(0xcfe0ff, 0.6, -60, 20);
+  luz(0xffffff, 1.4, 165, 45);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xffffff, 0.25));
+}
 
 /* IBL — CÓPIA FIEL de game.js `_buildEnv()`, igual ao charlineup.html. Sem isto o
    iblIrradiance é zero e o personagem sai com o piso de luz errado: seria outro
    personagem, com o mesmo rig. */
-(function buildEnv() {
+if (!RETRATO) (function buildEnv() {
   const W2 = 512, H2 = 256;
   const sun = world.sun;
   const sd = new THREE.Vector3(0.35, 0.75, -0.25);
@@ -171,6 +192,12 @@ if (ALPHA) {
   scene.fog = null;
 }
 const ctrl = built.ctrl;
+if (RETRATO && ID === 'chupa-cabra' && ctrl.tpMount) {
+  ctrl.tpMount.carry.setFromEuler(new THREE.Euler(0.36, 0.35, 0, 'YXZ'));
+  built.group.traverse(bone => {
+    if (bone.isBone && /^Curl_[LR]$/.test(bone.name)) bone.rotateX(0.65);
+  });
+}
 let t = 0;
 let activePose = POSE0;
 
@@ -212,17 +239,20 @@ reinicia();
 /* Box3 padrão reaproveita a caixa da bind pose calculada na normalização.
    A régua charvideo-frame-check cobre skin, tempo, profundidade e aspect. */
 const captureSeconds = Math.max(2, ctrl.cur?.getClip?.().duration || 0);
-const envelope = sampleAnimatedEnvelope(built.group, (dt) => {
+const envelope = RETRATO ? [visibleFrameBounds(built.group)] : sampleAnimatedEnvelope(built.group, (dt) => {
   t += dt;
   avanca(dt);
 }, { seconds: captureSeconds, fps: FPS });
+const headY = RETRATO && qp.get('fit') !== 'legacy' && SHOT === 'busto' && ctrl.headBone
+  ? ctrl.headBone.getWorldPosition(new THREE.Vector3()).y
+  : undefined;
 const fit = fitPerspectiveFrame(envelope, {
   fov: FOV, aspect: W / H, originX: sp.x, originZ: sp.z, shot: SHOT,
   fatia: parseFloat(qp.get('fatia')) || 1.16,
-  targetY: parseFloat(qp.get('alvoy')) ? gy + parseFloat(qp.get('alvoy')) : undefined,
+  targetY: parseFloat(qp.get('alvoy')) ? gy + parseFloat(qp.get('alvoy')) : headY,
 });
-const ALVO = fit.targetY - gy;
-const D = parseFloat(qp.get('dist')) || fit.distance;
+const ALVO = fit.targetY - gy + (Number(qp.get('mira')) || 0);
+const D = parseFloat(qp.get('dist')) || fit.distance * (Number(qp.get('zoom')) || 1);
 reinicia();
 camera.position.set(sp.x, gy + ALVO, sp.z - D);
 camera.lookAt(sp.x, gy + ALVO, sp.z);
@@ -231,9 +261,9 @@ camera.lookAt(sp.x, gy + ALVO, sp.z);
    que faz o render parecer o jogo. No modo alpha ele NÃO pode entrar: o composer
    desenha num alvo opaco e comeria a transparência. Ali o tonemap é o mesmo
    ACESFilmic que o game.js:2271 usa no caminho sem composer. */
-if (ALPHA) {
+if (ALPHA || RETRATO) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = parseFloat(qp.get('exp')) || 1.0;   // ?exp= p/ casar com a luz da TretaStage (1.4)
+  renderer.toneMappingExposure = parseFloat(qp.get('exp')) || (RETRATO ? 1.1 : 1.0);   // ?exp= p/ casar com a luz da TretaStage (1.4)
 } else {
   enableLightBloom(renderer, { quality: qp.get('q') || 'high' });
 }
@@ -248,7 +278,7 @@ window.CHARVID = {
   ready: true, verified: true, id: ID, skin: SKIN || null, weapon: WPN, skinned: !!SKIN && built.ctrl?.charId === SKIN,
   idleSecs: ctrl?.actions?.idle?.getClip?.().duration || 0, w: W, h: H, fps: FPS, bg: BG, shot: SHOT,
   studio, ctrl,
-  framing: { min: fit.bounds.min.toArray(), max: fit.bounds.max.toArray(), distance: D, targetY: fit.targetY, samples: envelope.length, seconds: captureSeconds },
+  framing: { min: fit.bounds.min.toArray(), max: fit.bounds.max.toArray(), distance: D, targetY: gy + ALVO, samples: envelope.length, seconds: captureSeconds },
   pose(s) { aplicaPose(s); },
   reset() { reinicia(); renderer.render(scene, camera); },
   step(dt) { const d = dt || 1 / FPS; t += d; avanca(d); renderer.render(scene, camera); return t; },
