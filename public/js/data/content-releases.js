@@ -59,9 +59,9 @@ export const CHARACTER_RELEASES = Object.freeze({
   'capitao-caveira': Object.freeze({
     kind: 'character',
     id: 'capitao-caveira',
-    version: '0.2.2',
-    manifestSha256: '0f58df6316047dfd8d952a13c1b4db9b58a3fc4954f8b6a67561bb676d876edb',
-    manifestUrl: '/packs/character/capitao-caveira/0.2.2/manifest.json',
+    version: '0.2.3',
+    manifestSha256: '3c86db91389d5f59a552ea7007c649960ae743ccbf3d822169160e93dc1575da',
+    manifestUrl: '/packs/character/capitao-caveira/0.2.3/manifest.json',
     minRuntime: '2.1.0-alpha.138',
     skeleton: STUDIO_CHARACTER_SKELETON,
   }),
