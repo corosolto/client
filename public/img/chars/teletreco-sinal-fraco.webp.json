@@ -1,0 +1,16 @@
+{
+  "id": "teletreco-sinal-fraco",
+  "char": "teletreco-sinal-fraco",
+  "weapon": "uzi",
+  "manifestSha256": "d0f4e6d79d9933bb5b109c1ae9838652e777f4ad3d0b01174d367e294802a288",
+  "modelSha256": "e6dd1d6a636702a35df2a0fc04e13dc22cb1d790f3f0b467966d07119c542dbf",
+  "yaw": 20,
+  "fov": 34,
+  "dist": 4.15339967674539,
+  "alvo": 0.9424359335745338,
+  "exp": 1.1,
+  "sha256": "03f68772a75832d4daafe0bf3249c44f174d325a24ebf856f87ec67577ac8746",
+  "sourceSha256": "98277ceea1c737c7130c8bbd2af3482b106b03e3594dc22c8940ce681018ec74",
+  "source": "card-e6dd1d6a636702a35df2a0fc04e13dc22cb1d790f3f0b467966d07119c542dbf.png",
+  "data": "2026-11-30T11:41:17.542Z"
+}

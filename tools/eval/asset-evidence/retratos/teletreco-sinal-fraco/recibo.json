@@ -1,0 +1,86 @@
+{
+  "id": "teletreco-sinal-fraco",
+  "data": "2026-11-30T11:41:17.542Z",
+  "formats": {
+    "avatar": {
+      "id": "teletreco-sinal-fraco",
+      "char": "teletreco-sinal-fraco",
+      "weapon": "uzi",
+      "manifestSha256": "d0f4e6d79d9933bb5b109c1ae9838652e777f4ad3d0b01174d367e294802a288",
+      "modelSha256": "e6dd1d6a636702a35df2a0fc04e13dc22cb1d790f3f0b467966d07119c542dbf",
+      "yaw": 20,
+      "fov": 30,
+      "zoom": 1.45,
+      "mira": -0.24,
+      "fit": "legacy",
+      "dist": 2.8964086573070555,
+      "alvo": 1.2825341834306636,
+      "exp": 1.1,
+      "crop": {
+        "left": 12,
+        "top": 34,
+        "side": 192
+      },
+      "sha256": "96df718c2eedcc5e66ae4efa0ec54c7e29c9cb009690f6a12f847bf3738bd1a2",
+      "sourceSha256": "08ca8871636d4f770bda50f7b335d1f2036a9c6d28e5d4784efe299733cba0ae",
+      "source": "avatar-e6dd1d6a636702a35df2a0fc04e13dc22cb1d790f3f0b467966d07119c542dbf.png",
+      "path": "public/img/chars/avatars/teletreco-sinal-fraco.webp"
+    },
+    "hero": {
+      "id": "teletreco-sinal-fraco",
+      "char": "teletreco-sinal-fraco",
+      "weapon": "uzi",
+      "manifestSha256": "d0f4e6d79d9933bb5b109c1ae9838652e777f4ad3d0b01174d367e294802a288",
+      "modelSha256": "e6dd1d6a636702a35df2a0fc04e13dc22cb1d790f3f0b467966d07119c542dbf",
+      "yaw": 20,
+      "fov": 30,
+      "zoom": 1.45,
+      "mira": -0.24,
+      "fit": "legacy",
+      "dist": 2.8964086573070555,
+      "alvo": 1.2825341834306636,
+      "exp": 1.1,
+      "crop": {
+        "left": 12,
+        "top": 34,
+        "side": 192
+      },
+      "sha256": "fb81dfd28da3a5152c04bb35f5034ed70d3c29791553e10c841ecbabe4c63199",
+      "sourceSha256": "141b8fec331d865c935f41368d79b8ac7b9a1081eaf80e16c2a8534d0fe80faf",
+      "source": "hero-e6dd1d6a636702a35df2a0fc04e13dc22cb1d790f3f0b467966d07119c542dbf.png",
+      "path": "public/img/chars-hero/teletreco-sinal-fraco.webp"
+    },
+    "card": {
+      "id": "teletreco-sinal-fraco",
+      "char": "teletreco-sinal-fraco",
+      "weapon": "uzi",
+      "manifestSha256": "d0f4e6d79d9933bb5b109c1ae9838652e777f4ad3d0b01174d367e294802a288",
+      "modelSha256": "e6dd1d6a636702a35df2a0fc04e13dc22cb1d790f3f0b467966d07119c542dbf",
+      "yaw": 20,
+      "fov": 34,
+      "dist": 4.15339967674539,
+      "alvo": 0.9424359335745338,
+      "exp": 1.1,
+      "sha256": "03f68772a75832d4daafe0bf3249c44f174d325a24ebf856f87ec67577ac8746",
+      "sourceSha256": "98277ceea1c737c7130c8bbd2af3482b106b03e3594dc22c8940ce681018ec74",
+      "source": "card-e6dd1d6a636702a35df2a0fc04e13dc22cb1d790f3f0b467966d07119c542dbf.png",
+      "path": "public/img/chars/teletreco-sinal-fraco.webp"
+    },
+    "corpo": {
+      "id": "teletreco-sinal-fraco",
+      "char": "teletreco-sinal-fraco",
+      "weapon": "uzi",
+      "manifestSha256": "d0f4e6d79d9933bb5b109c1ae9838652e777f4ad3d0b01174d367e294802a288",
+      "modelSha256": "e6dd1d6a636702a35df2a0fc04e13dc22cb1d790f3f0b467966d07119c542dbf",
+      "yaw": 20,
+      "fov": 34,
+      "dist": 4.15339967674539,
+      "alvo": 0.9424359335745338,
+      "exp": 1.1,
+      "sha256": "105632bcdf262ce1e35768e3cc14f33bea31cc27b8082da31f7761d4b9ea1af2",
+      "sourceSha256": "d69b023c6eae474840f78996b95ef807d6827b85ad1cc9cad6b1b3466a04edde",
+      "source": "corpo-e6dd1d6a636702a35df2a0fc04e13dc22cb1d790f3f0b467966d07119c542dbf.png",
+      "path": "public/img/chars-body/teletreco-sinal-fraco.webp"
+    }
+  }
+}
