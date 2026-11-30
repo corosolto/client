@@ -1,0 +1,16 @@
+{
+  "id": "pm-arrego",
+  "char": "pm-arrego",
+  "weapon": "md97",
+  "manifestSha256": "84026cb5e4adcfc7c953cdc873d685072b41fde18f7b9eb31a94b2f55ff5c594",
+  "modelSha256": "75a194f7e357f2c9f47ad70899ae72920addd25da370cd72b335c159b2de08f2",
+  "yaw": 20,
+  "fov": 34,
+  "dist": 3.7855737094832906,
+  "alvo": 0.841508586898443,
+  "exp": 1.1,
+  "sha256": "86805a582aa9bdf769debe56371cdc08bc0625c91b97b26ab9b8f4cefc5d07f3",
+  "sourceSha256": "92fb816cd9da52fea9b1d86fbf62025406af6b7cc2042c8ddb71b151b70b0f52",
+  "source": "card-75a194f7e357f2c9f47ad70899ae72920addd25da370cd72b335c159b2de08f2.png",
+  "data": "2026-11-30T11:37:37.825Z"
+}

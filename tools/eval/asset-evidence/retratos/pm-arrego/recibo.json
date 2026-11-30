@@ -1,0 +1,70 @@
+{
+  "id": "pm-arrego",
+  "data": "2026-11-30T11:37:37.825Z",
+  "formats": {
+    "avatar": {
+      "id": "pm-arrego",
+      "char": "pm-arrego",
+      "weapon": "md97",
+      "manifestSha256": "84026cb5e4adcfc7c953cdc873d685072b41fde18f7b9eb31a94b2f55ff5c594",
+      "modelSha256": "75a194f7e357f2c9f47ad70899ae72920addd25da370cd72b335c159b2de08f2",
+      "yaw": 20,
+      "fov": 30,
+      "dist": 1.8514108640746942,
+      "alvo": 1.4067859013988058,
+      "exp": 1.1,
+      "sha256": "63e75c6942d04e4bc468d493e1b101c96c22bff1d2e86a50d809c563f8d81970",
+      "sourceSha256": "ab47eab617e3be5ae7d333037e3eb98642c5d6c365d2ac7ccef8220fd09f4193",
+      "source": "avatar-75a194f7e357f2c9f47ad70899ae72920addd25da370cd72b335c159b2de08f2.png",
+      "path": "public/img/chars/avatars/pm-arrego.webp"
+    },
+    "hero": {
+      "id": "pm-arrego",
+      "char": "pm-arrego",
+      "weapon": "md97",
+      "manifestSha256": "84026cb5e4adcfc7c953cdc873d685072b41fde18f7b9eb31a94b2f55ff5c594",
+      "modelSha256": "75a194f7e357f2c9f47ad70899ae72920addd25da370cd72b335c159b2de08f2",
+      "yaw": 20,
+      "fov": 30,
+      "dist": 1.8514108640746942,
+      "alvo": 1.4067859013988058,
+      "exp": 1.1,
+      "sha256": "ce0245d762aef94b536e25150f21a4a01eda5bdf40161975656dbd61a0fa0d4d",
+      "sourceSha256": "5209c8020afd6ed5505e02d4f84816e72e916be2021a767d7a4b1ebf9618397c",
+      "source": "hero-75a194f7e357f2c9f47ad70899ae72920addd25da370cd72b335c159b2de08f2.png",
+      "path": "public/img/chars-hero/pm-arrego.webp"
+    },
+    "card": {
+      "id": "pm-arrego",
+      "char": "pm-arrego",
+      "weapon": "md97",
+      "manifestSha256": "84026cb5e4adcfc7c953cdc873d685072b41fde18f7b9eb31a94b2f55ff5c594",
+      "modelSha256": "75a194f7e357f2c9f47ad70899ae72920addd25da370cd72b335c159b2de08f2",
+      "yaw": 20,
+      "fov": 34,
+      "dist": 3.7855737094832906,
+      "alvo": 0.841508586898443,
+      "exp": 1.1,
+      "sha256": "86805a582aa9bdf769debe56371cdc08bc0625c91b97b26ab9b8f4cefc5d07f3",
+      "sourceSha256": "92fb816cd9da52fea9b1d86fbf62025406af6b7cc2042c8ddb71b151b70b0f52",
+      "source": "card-75a194f7e357f2c9f47ad70899ae72920addd25da370cd72b335c159b2de08f2.png",
+      "path": "public/img/chars/pm-arrego.webp"
+    },
+    "corpo": {
+      "id": "pm-arrego",
+      "char": "pm-arrego",
+      "weapon": "md97",
+      "manifestSha256": "84026cb5e4adcfc7c953cdc873d685072b41fde18f7b9eb31a94b2f55ff5c594",
+      "modelSha256": "75a194f7e357f2c9f47ad70899ae72920addd25da370cd72b335c159b2de08f2",
+      "yaw": 20,
+      "fov": 34,
+      "dist": 3.859336594000466,
+      "alvo": 0.841508586898443,
+      "exp": 1.1,
+      "sha256": "97d3841a9d6f73b057203dd2ad640b82aa17ff4b2f72e8bc266bdd4405fdea4c",
+      "sourceSha256": "6d5775ccb0d83f7c28f048572d07a4243975f7c1ae3e394136ad25c1df26d731",
+      "source": "corpo-75a194f7e357f2c9f47ad70899ae72920addd25da370cd72b335c159b2de08f2.png",
+      "path": "public/img/chars-body/pm-arrego.webp"
+    }
+  }
+}
