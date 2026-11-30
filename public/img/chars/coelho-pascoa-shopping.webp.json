@@ -1,0 +1,16 @@
+{
+  "id": "coelho-pascoa-shopping",
+  "char": "coelho-pascoa-shopping",
+  "weapon": "revolver38",
+  "manifestSha256": "ecc4605a4ee01df1ed7a8577d23f0503ba6217244085c38412d613a9f628c6e1",
+  "modelSha256": "dd43eacdf34e0726fc9da0e82ffc1b552bfad424dad399663c1c21050fa3bb7c",
+  "yaw": 20,
+  "fov": 34,
+  "dist": 3.6922328411802243,
+  "alvo": 0.8177431560972127,
+  "exp": 1.1,
+  "sha256": "05abbadd0119458bdafc2b56a84bcc0ae87f837891aa5605b6954f69f2ffaba0",
+  "sourceSha256": "6bb8f7ff864ab82f162b86037073613ea42c509420485f70ad8539a90699da1b",
+  "source": "card-dd43eacdf34e0726fc9da0e82ffc1b552bfad424dad399663c1c21050fa3bb7c.png",
+  "data": "2026-11-30T11:41:40.836Z"
+}
