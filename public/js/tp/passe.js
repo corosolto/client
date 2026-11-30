@@ -4,6 +4,7 @@
    (RESGATAR TUDO é a mesma fila, em sequência). Régua: tools/eval/passe-browser.mjs. */
 import { tr, frase, LANG } from '../i18n.js';
 import { CHARACTERS } from '../characters.js';
+import { cardPasseUrl, bustoUrl } from '../data/retratos.js';
 import { TRETA_COIN_ART, TRETA_PASSE_WEAPON_SKINS } from '../treta-catalog.js';
 import { abrirLoginPrompt } from '../login-prompt.js';
 import { passeEstado, passeFalhou, carregarPasse, resgatarNivel, resgatarTodos, resgatandoTodos, progressoNivel, registrarEventoPasse, PASSE_EVENTO } from '../passe.js';
@@ -39,7 +40,7 @@ export function retratoPersonagem(id, cls = 'tp-passe-premio__retrato') {
   const semFoto = () => no('span', 'tp-disp tp-passe-premio__iniciais', iniciais(nome));
   if (def) {
     const img = no('img');
-    img.src = def.preview || `/img/chars/avatars/${def.id}.webp`; img.alt = ''; img.loading = 'lazy'; img.decoding = 'async';
+    img.src = cardPasseUrl(id) || def.preview || bustoUrl(id); img.alt = ''; img.loading = 'lazy'; img.decoding = 'async';
     img.addEventListener('error', () => img.replaceWith(semFoto()), { once: true });
     arte.appendChild(img);
   } else arte.appendChild(semFoto());

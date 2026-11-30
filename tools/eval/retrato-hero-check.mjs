@@ -40,7 +40,10 @@ const trocar = (texto, de, para) => {
   if (texto.split(de).length !== 2) { console.error(`MUTAÇÃO NÃO APLICADA: ${MUT} (âncora "${de}")`); process.exit(4); }
   return texto.replace(de, para);
 };
-let fonteRetratos = ler('public/js/data/retratos.js');
+let fonteRetratos = ler('public/js/data/retratos.js').replace(
+  './content-releases.js',
+  new URL('../../public/js/data/content-releases.js', import.meta.url).href,
+);
 if (MUT === 'hero-fantasma') fonteRetratos = trocar(fonteRetratos, 'export const HERO_IDS = new Set([', "export const HERO_IDS = new Set(['julia-zanatta', ");
 if (MUT === 'helper-cego') fonteRetratos = trocar(fonteRetratos, '(HERO_IDS.has(id) ?', '(true ?');
 const retratos = await import(`data:text/javascript,${encodeURIComponent(fonteRetratos)}`);
