@@ -1,0 +1,16 @@
+{
+  "id": "muro-de-caco",
+  "char": "muro-de-caco",
+  "weapon": "g3",
+  "manifestSha256": "96a56379d3f377caaeccb5a60362328784d29efc53478af49fae2e79111cdfed",
+  "modelSha256": "292227ea848dc70739ee5f6e928805f82739fa36d8ec5845bc92510cd08d9c81",
+  "yaw": 20,
+  "fov": 34,
+  "dist": 3.846816443221913,
+  "alvo": 0.8608385304468559,
+  "exp": 1.1,
+  "sha256": "7c87c7c5d0f85bc056ff17ece158e9ee520a81e31ce78f2e39717bbf7fb640f2",
+  "sourceSha256": "7cffa9e40e9eeb6366c30a25adde73bfaaa3e8481d9794ec334bf10e3926cef5",
+  "source": "card-292227ea848dc70739ee5f6e928805f82739fa36d8ec5845bc92510cd08d9c81.png",
+  "data": "2026-11-30T11:37:22.235Z"
+}

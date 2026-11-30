@@ -1,0 +1,70 @@
+{
+  "id": "muro-de-caco",
+  "data": "2026-11-30T11:37:22.235Z",
+  "formats": {
+    "avatar": {
+      "id": "muro-de-caco",
+      "char": "muro-de-caco",
+      "weapon": "g3",
+      "manifestSha256": "96a56379d3f377caaeccb5a60362328784d29efc53478af49fae2e79111cdfed",
+      "modelSha256": "292227ea848dc70739ee5f6e928805f82739fa36d8ec5845bc92510cd08d9c81",
+      "yaw": 20,
+      "fov": 30,
+      "dist": 1.8757384548714926,
+      "alvo": 1.4317645602195157,
+      "exp": 1.1,
+      "sha256": "2297ca9237496eb3a12938c775a6fc08395666ac6b91a36db502520ac6440c16",
+      "sourceSha256": "6c8e46715020e95668c0e807e8b61dd06a9b4ab310c417aece3b0e5419e4b99e",
+      "source": "avatar-292227ea848dc70739ee5f6e928805f82739fa36d8ec5845bc92510cd08d9c81.png",
+      "path": "public/img/chars/avatars/muro-de-caco.webp"
+    },
+    "hero": {
+      "id": "muro-de-caco",
+      "char": "muro-de-caco",
+      "weapon": "g3",
+      "manifestSha256": "96a56379d3f377caaeccb5a60362328784d29efc53478af49fae2e79111cdfed",
+      "modelSha256": "292227ea848dc70739ee5f6e928805f82739fa36d8ec5845bc92510cd08d9c81",
+      "yaw": 20,
+      "fov": 30,
+      "dist": 1.8757384548714926,
+      "alvo": 1.4317645602195157,
+      "exp": 1.1,
+      "sha256": "c3f35adc36cd6feda51150416c674a38cf7d43d6b1cbbe5dabebfc28e613454d",
+      "sourceSha256": "c3b4a6f1ccee96624120080bcd35e7818fa6acda026f463caac06d1568b0913b",
+      "source": "hero-292227ea848dc70739ee5f6e928805f82739fa36d8ec5845bc92510cd08d9c81.png",
+      "path": "public/img/chars-hero/muro-de-caco.webp"
+    },
+    "card": {
+      "id": "muro-de-caco",
+      "char": "muro-de-caco",
+      "weapon": "g3",
+      "manifestSha256": "96a56379d3f377caaeccb5a60362328784d29efc53478af49fae2e79111cdfed",
+      "modelSha256": "292227ea848dc70739ee5f6e928805f82739fa36d8ec5845bc92510cd08d9c81",
+      "yaw": 20,
+      "fov": 34,
+      "dist": 3.846816443221913,
+      "alvo": 0.8608385304468559,
+      "exp": 1.1,
+      "sha256": "7c87c7c5d0f85bc056ff17ece158e9ee520a81e31ce78f2e39717bbf7fb640f2",
+      "sourceSha256": "7cffa9e40e9eeb6366c30a25adde73bfaaa3e8481d9794ec334bf10e3926cef5",
+      "source": "card-292227ea848dc70739ee5f6e928805f82739fa36d8ec5845bc92510cd08d9c81.png",
+      "path": "public/img/chars/muro-de-caco.webp"
+    },
+    "corpo": {
+      "id": "muro-de-caco",
+      "char": "muro-de-caco",
+      "weapon": "g3",
+      "manifestSha256": "96a56379d3f377caaeccb5a60362328784d29efc53478af49fae2e79111cdfed",
+      "modelSha256": "292227ea848dc70739ee5f6e928805f82739fa36d8ec5845bc92510cd08d9c81",
+      "yaw": 20,
+      "fov": 34,
+      "dist": 3.859336594000466,
+      "alvo": 0.8608385304468559,
+      "exp": 1.1,
+      "sha256": "ff2176473aeae17f1254806d1026d29559451acc65ddcedadcfa0cf92a9fde20",
+      "sourceSha256": "37f0a091226c76f9ab4f52d0b5f25c043905cc05edb328d86d768dfcbed01e4f",
+      "source": "corpo-292227ea848dc70739ee5f6e928805f82739fa36d8ec5845bc92510cd08d9c81.png",
+      "path": "public/img/chars-body/muro-de-caco.webp"
+    }
+  }
+}
