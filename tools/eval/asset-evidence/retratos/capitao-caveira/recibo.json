@@ -1,0 +1,70 @@
+{
+  "id": "capitao-caveira",
+  "data": "2026-11-30T11:36:09.655Z",
+  "formats": {
+    "avatar": {
+      "id": "capitao-caveira",
+      "char": "capitao-caveira",
+      "weapon": "ak",
+      "manifestSha256": "0f58df6316047dfd8d952a13c1b4db9b58a3fc4954f8b6a67561bb676d876edb",
+      "modelSha256": "c096c3ef795bcbf9a3811c58512f5a6988b0159a321d4b8ce401d08785469263",
+      "yaw": 20,
+      "fov": 30,
+      "dist": 1.8908169477139773,
+      "alvo": 1.4844977903053838,
+      "exp": 1.1,
+      "sha256": "0ac88976864a0f947ec16a7f2bf01bbdd3b7bd398129b9b0eefcc678326ea28a",
+      "sourceSha256": "2112a9c478eb9a08eeb41f5c2fc0633fad80505f79786371160294d27e5f6669",
+      "source": "avatar-c096c3ef795bcbf9a3811c58512f5a6988b0159a321d4b8ce401d08785469263.png",
+      "path": "public/img/chars/avatars/capitao-caveira.webp"
+    },
+    "hero": {
+      "id": "capitao-caveira",
+      "char": "capitao-caveira",
+      "weapon": "ak",
+      "manifestSha256": "0f58df6316047dfd8d952a13c1b4db9b58a3fc4954f8b6a67561bb676d876edb",
+      "modelSha256": "c096c3ef795bcbf9a3811c58512f5a6988b0159a321d4b8ce401d08785469263",
+      "yaw": 20,
+      "fov": 30,
+      "dist": 1.8908169477139773,
+      "alvo": 1.4844977903053838,
+      "exp": 1.1,
+      "sha256": "32184a1f016968db1e872ca1f5b03d331c6d08be288d944b35322943627e721b",
+      "sourceSha256": "2b047ef99036bc78538e607661f75f5c793e27315195ac4302f782751070c8a8",
+      "source": "hero-c096c3ef795bcbf9a3811c58512f5a6988b0159a321d4b8ce401d08785469263.png",
+      "path": "public/img/chars-hero/capitao-caveira.webp"
+    },
+    "card": {
+      "id": "capitao-caveira",
+      "char": "capitao-caveira",
+      "weapon": "ak",
+      "manifestSha256": "0f58df6316047dfd8d952a13c1b4db9b58a3fc4954f8b6a67561bb676d876edb",
+      "modelSha256": "c096c3ef795bcbf9a3811c58512f5a6988b0159a321d4b8ce401d08785469263",
+      "yaw": 20,
+      "fov": 34,
+      "dist": 3.8847753241503753,
+      "alvo": 0.8680441650017752,
+      "exp": 1.1,
+      "sha256": "7a37e4581adfeb593b848dd701fec8f49c60ebafafb12838b5ab5de048a9665d",
+      "sourceSha256": "2cb435bd943a8e1cfce3f29d6653497688fade9247521f48df291aeb2130af98",
+      "source": "card-c096c3ef795bcbf9a3811c58512f5a6988b0159a321d4b8ce401d08785469263.png",
+      "path": "public/img/chars/capitao-caveira.webp"
+    },
+    "corpo": {
+      "id": "capitao-caveira",
+      "char": "capitao-caveira",
+      "weapon": "ak",
+      "manifestSha256": "0f58df6316047dfd8d952a13c1b4db9b58a3fc4954f8b6a67561bb676d876edb",
+      "modelSha256": "c096c3ef795bcbf9a3811c58512f5a6988b0159a321d4b8ce401d08785469263",
+      "yaw": 20,
+      "fov": 34,
+      "dist": 3.8847753241503753,
+      "alvo": 0.8680441650017752,
+      "exp": 1.1,
+      "sha256": "cab9d060f8ac5edc45f45732f1375345f55e37534846d60c5a462b13b82e2875",
+      "sourceSha256": "749b72b66cea1a38fc0b157aa2b2edd81eb3dfa03168b2ff6c0cf7379fc345f3",
+      "source": "corpo-c096c3ef795bcbf9a3811c58512f5a6988b0159a321d4b8ce401d08785469263.png",
+      "path": "public/img/chars-body/capitao-caveira.webp"
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "id": "capitao-caveira",
+  "char": "capitao-caveira",
+  "weapon": "ak",
+  "manifestSha256": "0f58df6316047dfd8d952a13c1b4db9b58a3fc4954f8b6a67561bb676d876edb",
+  "modelSha256": "c096c3ef795bcbf9a3811c58512f5a6988b0159a321d4b8ce401d08785469263",
+  "yaw": 20,
+  "fov": 34,
+  "dist": 3.8847753241503753,
+  "alvo": 0.8680441650017752,
+  "exp": 1.1,
+  "sha256": "7a37e4581adfeb593b848dd701fec8f49c60ebafafb12838b5ab5de048a9665d",
+  "sourceSha256": "2cb435bd943a8e1cfce3f29d6653497688fade9247521f48df291aeb2130af98",
+  "source": "card-c096c3ef795bcbf9a3811c58512f5a6988b0159a321d4b8ce401d08785469263.png",
+  "data": "2026-11-30T11:36:09.655Z"
+}
