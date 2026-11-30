@@ -195,15 +195,14 @@ function ondaLimpa(state) {
   }
 }
 
-/* Onda inteira na rua e o relógio dela zerou: a próxima vem com as sobras ainda vivas; na última, sobreviveu. */
 function venceuOTempo(state) {
-  if (!state.alive.length) return;
   if (state.maxWaves && state.wave === state.maxWaves) {
     state.teamBonus += Math.round(3000 * (1 - (state.dominio || 0)));
     state.phase = 'finished';
     state.winner = 'E';
     return;
   }
+  state.remaining = 0;
   state.phase = 'prep';
   state.prepLeft = PREP_SECONDS;
 }
@@ -226,10 +225,7 @@ export function passoHorda(state, dt, dtOnda = dt) {
     state.spawnClock -= cadencia;
     spawnAnimal(state);
   }
-  /* Na última onda o relógio fecha a partida mesmo com bichos por nascer: com o teto de vivos
-     cheio, esperar os 150 nascerem empurrava o fim para depois dos 13 min. */
-  const ultima = state.maxWaves && state.wave === state.maxWaves;
-  if (!state.combatLeft && (!state.remaining || ultima) && state.mutante !== 'onda-eterna') venceuOTempo(state);
+  if (!state.combatLeft && state.mutante !== 'onda-eterna') venceuOTempo(state);
   ondaLimpa(state);
   return state;
 }
@@ -266,7 +262,6 @@ export function registrarAbate(state, animalId, killerId, mutant = '') {
     score.points += Math.round(pool * damage / danoAssistente);
     score.assists++;
   }
-  ondaLimpa(state);
   return true;
 }
 
@@ -1070,6 +1065,7 @@ class InvasaoJavaporcos {
     this.listarJogadores();
     if (!this.game.online || this.game.dedicated) {
       const phase = this.state.phase, winner = this.state.winner, wave = this.state.wave;
+      if (this.state.mutante !== 'sem-derrota') this.state.winner ||= avaliarFimDaInvasao(this.state, this.regras, this.game.combatants, this.game.playerTeam);
       passoHorda(this.state, dt, dtOnda);
       /* A fábrica fecha a última onda com 'E'; na disputa tripla quem leva é o critério do limite. */
       if (this.state.winner === 'E' && this.regras.times === 3) this.state.winner = vencedorPorLimite(this.state, this.regras);

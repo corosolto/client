@@ -249,6 +249,14 @@ regra('um sobrevivente mantém a resistência; wipe encerra a invasão', () => {
   ctx.modo.update(.016);assert.equal(ctx.modo.state.winner,null);
   aliado.alive=false;ctx.modo.update(.016);assert.equal(ctx.modo.state.winner,'J');
 });
+regra('wipe no mesmo quadro do fim da última onda não dá vitória', () => {
+  const ctx = jogoFalso(), s = ctx.modo.state;
+  ctx.game._endRound = () => {};
+  s.wave = WAVE_COUNTS.length; s.phase = 'combat'; s.combatLeft = 0.01; s.remaining = 1;
+  ctx.player.alive = false;
+  ctx.modo.update(0.1);
+  assert.equal(s.winner, 'J');
+});
 /* Bicho já fora da trilha: as cláusulas de rumo, comida e muro medem o comportamento na cidade. */
 const soltar = (bots) => { for (const bot of bots) { bot._boarPasso = bot._boarPlano?.length || 0; bot._boarExplorarAte = 0; } };
 /* 2,5 s de onda: a cadência base é um bicho a cada 0,18 s, então um quadro só não
@@ -696,16 +704,44 @@ regra('onda que não é limpa no relógio não trava: a próxima vem com as sobr
     passoHorda(horda, 0.1);
     if (horda.remaining && horda.alive.length >= horda.maxAlive) registrarAbate(horda, horda.alive[0].id, 'defensor');
   }
-  assert.equal(horda.winner, 'E', 'sobreviver à última onda no relógio não deu vitória');
+  for (let g = 0; g < 4000 && !horda.winner; g++) {
+    passoHorda(horda, 0.1);
+    for (const animal of [...horda.alive]) registrarAbate(horda, animal.id, 'defensor');
+  }
+  assert.equal(horda.winner, 'E', 'limpar a última onda não deu vitória');
 });
 
-regra('a última onda fecha no relógio mesmo com o teto de vivos cheio e bichos por nascer', () => {
+regra('relógio descarta pendentes da onda intermediária e preserva vivos; última encerra no relógio ou limpa', () => {
   const horda = hordaDoModo(33);
-  horda.wave = WAVE_COUNTS.length - 1;
+  horda.maxAlive = 1;
   iniciarOnda(horda);
-  for (let g = 0; g < 900 && !horda.winner; g++) passoHorda(horda, 0.1);
-  assert.equal(horda.winner, 'E', `a 8ª onda não fechou no relógio: ${horda.remaining} por nascer, ${horda.alive.length} vivos`);
-  assert.ok(horda.remaining > 0, 'a cláusula não exercitou bicho por nascer');
+  passoHorda(horda, 1);
+  const vivo = horda.alive[0].id;
+  assert.ok(horda.remaining > 0);
+  horda.combatLeft = 0.1;
+  passoHorda(horda, 0.1);
+  assert.equal(horda.phase, 'prep');
+  assert.equal(horda.remaining, 0, 'pendentes não foram descartados no fim da onda');
+  assert.equal(horda.alive[0].id, vivo);
+  iniciarOnda(horda);
+  assert.equal(horda.remaining, WAVE_COUNTS[1]);
+  registrarAbate(horda, vivo, 'defensor');
+  passoHorda(horda, 1);
+  assert.match(horda.alive[0].id, /^2\./);
+  assert.equal(horda.alive.length, 1);
+  horda.wave = WAVE_COUNTS.length;
+  horda.combatLeft = 0.1;
+  passoHorda(horda, 0.1);
+  assert.equal(horda.winner, 'E');
+  const limpa = hordaDoModo(34);
+  limpa.wave = WAVE_COUNTS.length - 1;
+  iniciarOnda(limpa);
+  for (let i = 0; i < 4000 && !limpa.winner; i++) {
+    passoHorda(limpa, 0.1);
+    for (const animal of [...limpa.alive]) registrarAbate(limpa, animal.id, 'defensor');
+  }
+  assert.equal(limpa.winner, 'E');
+  assert.ok(limpa.combatLeft > 0);
 });
 
 regra('um quadro lento avança os relógios do modo pelo tempo real e preserva a cadência de spawn', () => {
@@ -735,7 +771,11 @@ regra('partida solo padrão do modo termina na 8ª onda e chama o fim da rodada;
   ctx.game._endRound = (vencedor) => { fins.push(vencedor); ctx.game.state = 'roundEnd'; };
   assert.equal(s.maxWaves, WAVE_COUNTS.length, `o modo nasceu com maxWaves ${s.maxWaves}`);
   s.wave = WAVE_COUNTS.length - 1; s.phase = 'prep'; s.prepLeft = 0.1;
-  for (let i = 0; i < 1000 && ctx.game.state === 'live'; i++) passo(ctx, 0.1);
+  for (let i = 0; i < 4000 && ctx.game.state === 'live'; i++) {
+    passo(ctx, 0.1);
+    for (const animal of [...s.alive]) registrarAbate(s, animal.id, 'defensor');
+    if (s.winner && ctx.game.state === 'live') passo(ctx, 0.1);
+  }
   assert.equal(s.winner, 'E', `8ª onda não fechou: onda ${s.wave}, fase ${s.phase}`);
   assert.deepEqual(fins, ['E']);
   assert.ok(ctx.eventos.some((e) => e.k === 'HORDE_FINISHED' && e.wave === WAVE_COUNTS.length), 'HORDE_FINISHED não saiu');
@@ -888,7 +928,7 @@ regra('o HUD conta ONDA x/8 desde a primeira e anuncia a última; INFINITO segue
   assert.match(hud(), /^ONDA 1\/8 · PRÓXIMA ONDA EM 12s/);
   iniciarOnda(s);
   assert.match(hud(), /^ONDA 1\/8 · PRÓXIMA ONDA EM \d+s · FALTAM 24 · /);
-  s.wave = WAVE_COUNTS.length - 1; s.phase = 'prep'; s.prepLeft = 12;
+  s.wave = WAVE_COUNTS.length - 1; s.phase = 'prep'; s.prepLeft = 12; s.remaining = 0;
   assert.match(hud(), /^ONDA 7\/8 · ÚLTIMA ONDA EM 12s/);
   iniciarOnda(s);
   assert.match(hud(), /^ONDA 8\/8 · ÚLTIMA ONDA · FALTAM 150 · SEGURE \d+s · /);
