@@ -6,26 +6,33 @@ let source=readFileSync(new URL('../../public/js/privacy-runtime.js',import.meta
 const which=process.argv.find(x=>x.startsWith('--case='))?.slice(7);
 const mutant=process.argv.find(x=>x.startsWith('--mutant='))?.slice(9);
 function mutate(before,after){assert(source.includes(before),'Mutation must apply');source=source.replace(before,after);}
-if(mutant==='passive-account-reconsent')mutate('if(analytics && options.explicit===false && record?.analytics===false)return choice();','if(false)return choice();');
-if(mutant==='no-lock-telemetry' || mutant==='no-lock-page')mutate("return navigator.locks.request('cs-privacy-choice',callback);",'return Promise.resolve(callback());');
+if(mutant==='late-error-rollback')mutate('if(revision!==pageRevision || (enabled && telemetryAt!==telemetryRevision))return null;pageBlocked=true;notifyPage();throw e;', 'pageBlocked=true;notifyPage();throw e;');
+if(mutant==='forget-page-invalidation')mutate('if(analytics && !invalidatePage && record?.analytics!==false && record?.pageUsage)', 'if(analytics && record?.analytics!==false && record?.pageUsage)');
+if(mutant==='timeout-late-commit')mutate('if(expired)return null;','if(false)return null;');
+if(mutant==='prewrite-telemetry')mutate('if(revision!==telemetryRevision)return null;','if(false)return null;');
+if(mutant==='prewrite-page')mutate('if(revision!==pageRevision || (enabled && telemetryAt!==telemetryRevision))return null;','if(false)return null;');
+if(mutant==='no-lock-telemetry' || mutant==='no-lock-page')mutate("const request=navigator.locks.request('cs-privacy-choice',{signal:controller.signal},()=>{\n        if(expired)return null;\n        clearTimeout(timer);\n        return callback();\n      });","const request=Promise.resolve((()=>{\n        if(expired)return null;\n        clearTimeout(timer);\n        return callback();\n      })());");
 if(mutant==='unknown-is-refusal')mutate('if(telemetry(record)?.analytics===false){knownRefusal=true;clearSessionStorage();}','if(record?.analytics===false){knownRefusal=true;clearSessionStorage();}');
 if(mutant==='no-session-cleanup'){mutate('if(telemetry(record)?.analytics===false){knownRefusal=true;clearSessionStorage();}','if(telemetry(record)?.analytics===false){knownRefusal=true;}');mutate('if(!allowed())clearSessionStorage();','if(false)clearSessionStorage();');}
-assert(!mutant || ['no-lock-telemetry','no-lock-page','no-session-cleanup','qa-unconditional-restore','passive-account-reconsent','unknown-is-refusal'].includes(mutant),'Unknown mutation');
+assert(!mutant || ['no-lock-telemetry','no-lock-page','no-session-cleanup','qa-unconditional-restore','prewrite-telemetry','prewrite-page','unknown-is-refusal','timeout-late-commit','forget-page-invalidation','late-error-rollback'].includes(mutant),'Unknown mutation');
 const initial=(page=true)=>JSON.stringify({version:'corosolto-analytics-v1',analytics:true,...(page?{pageUsage:{version:'corosolto-page-view-v1',enabled:true}}:{})});
 function fixture(){
-  const values=new Map([['cs_privacy',initial()]]),queue=[];let locked=false;
-  const locks={request(_name,fn){return new Promise((resolve,reject)=>{queue.push({fn,resolve,reject});drain();});}};
+  const values=new Map([['cs_privacy',initial()]]),queue=[],writes=[],timers=new Map();let locked=false,nextTimer=0;
+  const setTimer=(fn,ms)=>{const id=++nextTimer;timers.set(id,{fn,ms});return id;};
+  const clearTimer=id=>timers.delete(id);
+  const advance=ms=>{for(const [id,timer] of [...timers])if(timer.ms<=ms){timers.delete(id);timer.fn();}};
+  const locks={request(_name,options,callback){const fn=callback||options;return new Promise((resolve,reject)=>{queue.push({fn,resolve,reject});drain();});}};
   function drain(){if(locked || !queue.length)return;locked=true;const job=queue.shift();Promise.resolve().then(job.fn).then(job.resolve,job.reject).finally(()=>{locked=false;drain();});}
   function tab({noLocks=false}={}){
     const state={onRead:null,failRead:false,readsBeforeThrow:null,failWrite:false,failRemove:false},sessions=new Map([['cs_session','fixture'],['cs_invite_landing','fixture'],['essential','fixture']]),listeners=new Map();
-    const localStorage={getItem(key){if(state.failRead || (key==='cs_privacy' && state.readsBeforeThrow!==null && state.readsBeforeThrow--<=0))throw new Error('blocked');const value=values.get(key)??null;if(key==='cs_privacy' && state.onRead){const fn=state.onRead;state.onRead=null;fn();}return value;},setItem(key,value){if(state.failWrite && key==='cs_privacy')throw new Error('blocked');values.set(key,value);},removeItem(key){if(state.failRemove)throw new Error('blocked');values.delete(key);}};
+    const localStorage={getItem(key){if(state.failRead || (key==='cs_privacy' && state.readsBeforeThrow!==null && state.readsBeforeThrow--<=0))throw new Error('blocked');const value=values.get(key)??null;if(key==='cs_privacy' && state.onRead){const fn=state.onRead;state.onRead=null;fn();}return value;},setItem(key,value){if(state.failWrite && key==='cs_privacy')throw new Error('blocked');values.set(key,value);if(key==='cs_privacy')writes.push(JSON.parse(value));},removeItem(key){if(state.failRemove)throw new Error('blocked');values.delete(key);}};
     const sessionStorage={getItem:key=>sessions.get(key)??null,setItem:(key,value)=>sessions.set(key,value),removeItem:key=>sessions.delete(key)};
     const window={addEventListener(type,fn){listeners.set(type,[...(listeners.get(type)||[]),fn]);},dispatchEvent(event){for(const fn of listeners.get(event.type)||[])fn(event);}};
-    const context={window,localStorage,sessionStorage,navigator:noLocks?{}:{locks},location:{protocol:'https:',hostname:'corosolto.com.br',port:''},document:{createElement:()=>({}),head:{appendChild(){}}},CustomEvent:class{constructor(type,opts){this.type=type;this.detail=opts?.detail;}},JSON,Date};
+    const context={window,localStorage,sessionStorage,navigator:noLocks?{}:{locks},setTimeout:setTimer,clearTimeout:clearTimer,AbortController,location:{protocol:'https:',hostname:'corosolto.com.br',port:''},document:{createElement:()=>({}),head:{appendChild(){}}},CustomEvent:class{constructor(type,opts){this.type=type;this.detail=opts?.detail;}},JSON,Date};
     vm.runInNewContext(source,context);
     return {privacy:window.__csPrivacy,state,sessions,context,storage(event){for(const fn of listeners.get('storage')||[])fn(event);}};
   }
-  return {values,tab};
+  return {values,tab,locks,writes,advance};
 }
 async function concurrent(){
   for(const mode of ['telemetry-refusal','page-refusal']){
@@ -33,19 +40,68 @@ async function concurrent(){
     if(mutant==='no-lock-page' && mode!=='page-refusal')continue;
     const f=fixture(),a=f.tab(),b=f.tab();let second;
     a.state.onRead=()=>{second=mode==='telemetry-refusal'?b.privacy.set(false):b.privacy.setPageUsage(false);};
-    const first=mode==='telemetry-refusal'?a.privacy.setPageUsage(true):a.privacy.set(true,{explicit:true});
+    const first=mode==='telemetry-refusal'?a.privacy.setPageUsage(true):a.privacy.set(true);
     await first;await second;
     const record=JSON.parse(f.values.get('cs_privacy'));
     if(mode==='telemetry-refusal')assert.equal(record.analytics,false,'Concurrent page opt-in must not erase telemetry refusal');
     else assert.equal(record.pageUsage?.enabled,false,'Concurrent telemetry opt-in must not erase page refusal');
   }
 }
-async function passiveAccount(){
-  const f=fixture(),a=f.tab(),b=f.tab();
-  await b.privacy.set(false);
-  await a.privacy.set(true,{explicit:false});
-  assert.equal(JSON.parse(f.values.get('cs_privacy')).analytics,false,'A stale account checkbox must not overwrite a newer refusal');
-  assert.equal(a.privacy.allowed(),false,'A stale account checkbox must preserve the effective refusal');
+async function superseded(){
+  for(const purpose of ['telemetry','page'])for(const newer of [false,true]){
+    if(mutant==='prewrite-telemetry' && purpose!=='telemetry')continue;
+    if(mutant==='prewrite-page' && purpose!=='page')continue;
+    const f=fixture(),a=f.tab(),b=f.tab();let release;
+    const held=f.locks.request('cs-privacy-choice',()=>new Promise(resolve=>{release=resolve;}));
+    await Promise.resolve();
+    const set=value=>purpose==='telemetry'?a.privacy.set(value):a.privacy.setPageUsage(value);
+    const first=set(!newer),second=set(newer);
+    assert.equal(f.writes.length,0,'Held lock must prevent writes');
+    release();await held;
+    assert.equal(await first,null,'Superseded intent must report suppression');
+    await second;
+    assert.equal(f.writes.length,1,'Superseded intent must not write');
+    const value=JSON.parse(f.values.get('cs_privacy'));
+    assert.equal(purpose==='telemetry'?value.analytics:value.pageUsage?.enabled,newer,'Only the newest intention may commit');
+    assert.equal(purpose==='telemetry'?b.privacy.choice()?.analytics:b.privacy.pageAllowed(),newer,'Another tab must observe only the newest choice');
+  }
+}
+async function lateFailure(){
+  for(const newer of [false,true]){
+    const f=fixture(),a=f.tab();let failOld,calls=0;
+    a.context.navigator.locks.request=(_name,_options,callback)=>{
+      calls++;if(calls===1)return new Promise((_,reject)=>{failOld=reject;});
+      try{return Promise.resolve(callback());}catch(error){return Promise.reject(error);}
+    };
+    const old=a.privacy.setPageUsage(!newer),latest=a.privacy.setPageUsage(newer);
+    await latest;failOld(new Error('fixture failure'));
+    await assert.doesNotReject(old,'A superseded error must not undo the newer page choice');
+    assert.equal(await old,null,'An obsolete failure must report suppression');
+    assert.equal(a.privacy.pageAllowed(),newer,'An obsolete failure must not change the effective page choice');
+  }
+}
+async function revokeThenReaccept(){
+  const f=fixture(),a=f.tab(),b=f.tab();let release;
+  const held=f.locks.request('cs-privacy-choice',()=>new Promise(resolve=>{release=resolve;}));await Promise.resolve();
+  const refusal=a.privacy.set(false),acceptance=a.privacy.set(true);
+  release();await held;
+  assert.equal(await refusal,null,'Superseded refusal must not write');await acceptance;
+  assert.equal(a.privacy.allowed(),true,'A newer explicit telemetry acceptance must persist');
+  assert.equal(a.privacy.pageAllowed(),false,'A telemetry refusal must invalidate old page consent even when superseded');
+  assert.equal(b.privacy.pageAllowed(),false,'Another tab must not recover old page consent');
+}
+async function timeout(){
+  const f=fixture(),a=f.tab();let release;
+  const held=f.locks.request('cs-privacy-choice',()=>new Promise(resolve=>{release=resolve;}));await Promise.resolve();
+  const old=a.privacy.set(true),latest=a.privacy.set(false);
+  const rejected=latest.then(()=>null,error=>error);
+  assert.equal(a.privacy.allowed(),false,'Refusal must be immediate while the lock is held');
+  f.advance(2000);
+  assert.equal(await old,null,'A superseded timeout must not override the latest intention');
+  assert(await rejected,'The latest timed-out write must report failure');
+  assert.equal(a.privacy.allowed(),false,'A timed-out refusal must remain locally effective');
+  release();await held;await f.locks.request('cs-privacy-choice',()=>{});
+  assert.equal(f.writes.length,0,'Timed-out lock callbacks must never commit later');
 }
 async function session(){
   const f=fixture(),a=f.tab(),b=f.tab();
@@ -55,7 +111,7 @@ async function session(){
   a.state.readsBeforeThrow=null;
   assert(!a.sessions.has('cs_session') && !a.sessions.has('cs_invite_landing'),'Cross-tab refusal must clear this tab session markers');
   assert.equal(a.sessions.get('essential'),'fixture','Essential session state must survive');
-  await b.privacy.set(true,{explicit:true});
+  await b.privacy.set(true);
   a.sessions.set('cs_session','later');
   a.storage({key:'cs_privacy',oldValue:initial(),newValue:JSON.stringify({version:'corosolto-analytics-v1',analytics:false})});
   assert.equal(a.sessions.get('cs_session'),'later','A stale refusal event must not clear later session state');
@@ -115,6 +171,9 @@ async function withoutLocks(){
 if((!which && (!mutant || mutant==='no-lock-telemetry' || mutant==='no-lock-page')) || which==='concurrent')await concurrent();
 if((!which && (!mutant || mutant==='no-session-cleanup' || mutant==='unknown-is-refusal')) || which==='session')await session();
 if((!which && (!mutant || mutant==='qa-unconditional-restore')) || which==='qa')await qa();
-if(!which && (!mutant || mutant==='passive-account-reconsent'))await passiveAccount();
+if(which==='superseded' || (!which && (!mutant || mutant==='prewrite-telemetry' || mutant==='prewrite-page')))await superseded();
+if(which==='timeout' || (!which && (!mutant || mutant==='timeout-late-commit')))await timeout();
+if(which==='reaccept' || (!which && (!mutant || mutant==='forget-page-invalidation')))await revokeThenReaccept();
+if(which==='late-failure' || (!which && (!mutant || mutant==='late-error-rollback')))await lateFailure();
 if(!which && !mutant){await withoutLocks();qaFps();}
 console.log('PASS concurrent preferences, QA and session cleanup');

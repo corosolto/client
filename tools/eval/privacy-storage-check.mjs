@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { usageScript } from '../../src/lib/usage-script.mjs';
-const fixtureNavigator={locks:{request(_name,callback){try{return Promise.resolve(callback());}catch(error){return Promise.reject(error);}}}};
+const fixtureNavigator={locks:{request(_name,_options,callback){try{return Promise.resolve(callback());}catch(error){return Promise.reject(error);}}}};
 
 const mutant = process.argv.find(arg=>arg.startsWith('--mutant='))?.slice(9);
 let source = readFileSync(new URL('../../public/js/privacy-runtime.js', import.meta.url), 'utf8');
@@ -25,7 +25,7 @@ if (mutant === 'unconfirmed-telemetry') {
 if (mutant === 'stale-refusal') {
   const before = 'const record=analytics?readRecord():null;';
   assert(source.includes(before), 'Mutation must apply');source=source.replace(before,'const record=readRecord();');
-  source=source.replace('if(analytics && record?.analytics!==false && record?.pageUsage)', 'if(record?.pageUsage)');
+  source=source.replace('if(analytics && !invalidatePage && record?.analytics!==false && record?.pageUsage)', 'if(record?.pageUsage)');
 }
 assert(!mutant || ['unguarded','unguarded-listener','unconfirmed-page','unconfirmed-telemetry','stale-refusal'].includes(mutant), 'Unknown mutation');
 const securityError = () => { throw new DOMException('Storage unavailable', 'SecurityError'); };
@@ -44,7 +44,7 @@ function create({getterThrows=false, getThrows=false, removeThrows=false, refuse
     addEventListener(type, fn){const list=listeners.get(type)||[];list.push(fn);listeners.set(type,list);},
     dispatchEvent(event){for(const fn of listeners.get(event.type)||[])fn(event);},
   };
-  const context={window,navigator:fixtureNavigator,document:{createElement(){return {};},head:{appendChild(script){scripts.push(script);}}},
+  const context={window,navigator:fixtureNavigator,setTimeout,clearTimeout,AbortController,document:{createElement(){return {};},head:{appendChild(script){scripts.push(script);}}},
     location:{protocol:'https:',hostname:'corosolto.com.br',port:''},sessionStorage:{removeItem(){}},
     CustomEvent:class{constructor(type,options){this.type=type;this.detail=options?.detail;}},
     Date,JSON,AbortController,fetch(_url,options){requests.push(options);return new Promise(()=>{});},

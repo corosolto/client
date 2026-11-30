@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {build} from 'esbuild';
 import vm from 'node:vm';
-const fixtureNavigator={locks:{request(_name,callback){try{return Promise.resolve(callback());}catch(error){return Promise.reject(error);}}}};
+const fixtureNavigator={locks:{request(_name,_options,callback){try{return Promise.resolve(callback());}catch(error){return Promise.reject(error);}}}};
 
 const scenario=process.argv.find(arg=>arg.startsWith('--case='))?.slice(7);
 const mutant=process.argv.find(arg=>arg.startsWith('--mutant='))?.slice(9);
@@ -19,7 +19,7 @@ function tab(values) {
   const listeners=new Map(),requests=[],state={failTelemetryWrite:false,failRead:false};
   const localStorage={getItem(key){if(state.failRead)throw new Error('read unavailable');return values.get(key)??null;},setItem(key,value){if(state.failTelemetryWrite && key==='cs_privacy')throw new Error('write unavailable');values.set(key,value);},removeItem(key){values.delete(key);}};
   const window={addEventListener(type,fn){listeners.set(type,[...(listeners.get(type)||[]),fn]);},dispatchEvent(event){for(const fn of listeners.get(event.type)||[])fn(event);}};
-  const context={window,navigator:fixtureNavigator,localStorage,sessionStorage:{removeItem(){}},location:{protocol:'https:',hostname:'corosolto.com.br',port:'',search:'?utm_source=fixture'},document:{referrer:'',createElement:()=>({}),head:{appendChild(){}}},CustomEvent:class {constructor(type,options){this.type=type;this.detail=options?.detail;}},URL,URLSearchParams,Date,JSON,fetch(_url,options){requests.push(JSON.parse(options.body));return Promise.resolve();}};
+  const context={window,navigator:fixtureNavigator,setTimeout,clearTimeout,AbortController,localStorage,sessionStorage:{removeItem(){}},location:{protocol:'https:',hostname:'corosolto.com.br',port:'',search:'?utm_source=fixture'},document:{referrer:'',createElement:()=>({}),head:{appendChild(){}}},CustomEvent:class {constructor(type,options){this.type=type;this.detail=options?.detail;}},URL,URLSearchParams,Date,JSON,fetch(_url,options){requests.push(JSON.parse(options.body));return Promise.resolve();}};
   vm.runInNewContext(code,context);
   return {api:context.fixture,privacy:window.__csPrivacy,state,requests,storage(key,newValue){for(const fn of listeners.get('storage')||[])fn({key,newValue});}};
 }
@@ -55,7 +55,7 @@ async function runTabs() {
     a.state.failTelemetryWrite=fail;
     try{await a.privacy.set(false);}catch(e){if(!fail)throw e;}
     const old=telemetry(false);
-    await b.privacy.set(true,{explicit:true});await b.privacy.setPageUsage(true);
+    await b.privacy.set(true);await b.privacy.setPageUsage(true);
     assert.equal(JSON.stringify(JSON.parse(values.get('cs_privacy')).pageUsage),page,'The second tab must establish page consent');
     a.storage('cs_privacy',old);
     a.state.failRead=true;a.storage('cs_privacy',old);a.state.failRead=false;

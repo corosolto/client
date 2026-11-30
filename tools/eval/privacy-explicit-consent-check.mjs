@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-const fixtureNavigator={locks:{request(_name,callback){try{return Promise.resolve(callback());}catch(error){return Promise.reject(error);}}}};
+const fixtureNavigator={locks:{request(_name,_options,callback){try{return Promise.resolve(callback());}catch(error){return Promise.reject(error);}}}};
 
 const selected = process.argv.find(arg => !arg.startsWith('-') && ['legacy','origin'].includes(arg));
 const mutant = process.argv.find(arg => arg.startsWith('--mutant='))?.slice(9);
@@ -22,7 +22,7 @@ if (!selected || selected === 'legacy') {
   const document = {createElement(){return {};},head:{appendChild(script){scripts.push(script);}}};
   vm.runInNewContext(runtime, {
     window, document, location: {origin:'https://corosolto.com.br',protocol:'https:',hostname:'corosolto.com.br',port:''},
-    navigator:fixtureNavigator, localStorage:{getItem:key=>values.get(key) ?? null, setItem:(key,value)=>values.set(key,value), removeItem:key=>values.delete(key)},
+    navigator:fixtureNavigator,setTimeout,clearTimeout,AbortController, localStorage:{getItem:key=>values.get(key) ?? null, setItem:(key,value)=>values.set(key,value), removeItem:key=>values.delete(key)},
     sessionStorage:{removeItem(){}}, CustomEvent:class {}, Date, JSON,
   });
   assert.equal(scripts.length, 0, 'A legacy telemetry choice must not enable page views');

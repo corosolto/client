@@ -2,7 +2,7 @@
 (function () {
   if (window.__csPrivacy) return;
   const VERSION='corosolto-analytics-v1',KEY='cs_privacy',PAGE_VERSION='corosolto-page-view-v1';
-  let pageBlocked=false,localRefusal=false,localPageRefusal=false,knownRefusal=false,telemetryRevision=0,pageRevision=0;
+  let pageBlocked=false,localRefusal=false,localPageRefusal=false,knownRefusal=false,invalidatePage=false,telemetryRevision=0,pageRevision=0;
   function parseRecord(raw) {
     try { const value=JSON.parse(raw || 'null');return value && typeof value==='object' && !Array.isArray(value)?value:null; } catch { return null; }
   }
@@ -27,23 +27,33 @@
     } catch { pageBlocked=true;return false; }
   }
   function withLock(callback) {
+    let timer;
     try {
       if(!navigator.locks?.request)return Promise.reject(new Error('privacy_lock_unavailable'));
-      return navigator.locks.request('cs-privacy-choice',callback);
-    } catch(e) { return Promise.reject(e); }
+      const controller=new AbortController();let expired=false;
+      const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>{expired=true;controller.abort();reject(new Error('privacy_lock_timeout'));},2000);});
+      const request=navigator.locks.request('cs-privacy-choice',{signal:controller.signal},()=>{
+        if(expired)return null;
+        clearTimeout(timer);
+        return callback();
+      });
+      return Promise.race([request,timeout]).finally(()=>clearTimeout(timer));
+    } catch(e) { clearTimeout(timer);return Promise.reject(e); }
   }
   function setPageUsage(enabled) {
     if(typeof enabled!=='boolean')return Promise.reject(new TypeError('privacy_invalid'));
     const revision=++pageRevision;
     if(!enabled){localPageRefusal=true;pageBlocked=true;notifyPage();}
+    const telemetryAt=telemetryRevision;
     return withLock(()=>{
+      if(revision!==pageRevision || (enabled && telemetryAt!==telemetryRevision))return null;
       if(localRefusal){pageBlocked=true;notifyPage();return false;}
       const record=readRecord();
       if(enabled && record?.analytics===false){pageBlocked=true;notifyPage();return false;}
       localStorage.setItem(KEY,JSON.stringify({...record,pageUsage:{version:PAGE_VERSION,enabled}}));
       if(revision===pageRevision){localPageRefusal=false;pageBlocked=!enabled;notifyPage();}
       return enabled;
-    }).catch(e=>{pageBlocked=true;notifyPage();throw e;});
+    }).then(result=>revision===pageRevision && (!enabled || telemetryAt===telemetryRevision)?result:null).catch(e=>{if(revision!==pageRevision || (enabled && telemetryAt!==telemetryRevision))return null;pageBlocked=true;notifyPage();throw e;});
   }
   let usageScript;
   function enableUsage() {
@@ -64,25 +74,24 @@
   }
   function notify(value) { window.dispatchEvent(new CustomEvent('cs-privacy-change',{detail:value})); }
   function notifyPage() { window.dispatchEvent(new CustomEvent('cs-page-usage-change',{detail:null})); }
-  function set(analytics,options={}) {
+  function set(analytics) {
     if(typeof analytics!=='boolean')return Promise.reject(new TypeError('privacy_invalid'));
-    if(analytics && localRefusal && options.explicit===false)return Promise.resolve(choice());
     const revision=++telemetryRevision;
     const value={version:VERSION,analytics,updatedAt:new Date().toISOString()};
-    if(!analytics){localRefusal=true;pageBlocked=true;clearOptionalStorage();notify(value);notifyPage();}
+    if(!analytics){pageRevision++;invalidatePage=true;localRefusal=true;pageBlocked=true;clearOptionalStorage();notify(value);notifyPage();}
     return withLock(()=>{
+      if(revision!==telemetryRevision)return null;
       const record=analytics?readRecord():null;
-      if(analytics && options.explicit===false && record?.analytics===false)return choice();
-      if(analytics && record?.analytics!==false && record?.pageUsage)value.pageUsage=record.pageUsage;
+      if(analytics && !invalidatePage && record?.analytics!==false && record?.pageUsage)value.pageUsage=record.pageUsage;
       localStorage.setItem(KEY,JSON.stringify(value));
       knownRefusal=!analytics;
       if(revision===telemetryRevision){
-        localRefusal=false;
+        localRefusal=false;invalidatePage=false;
         if(!analytics)localPageRefusal=false;
         if(analytics)notify(value);
       }
       return value;
-    }).catch(e=>{if(analytics){pageBlocked=true;notifyPage();}throw e;});
+    }).then(result=>revision===telemetryRevision?result:null).catch(e=>{if(revision!==telemetryRevision)return null;if(analytics){pageBlocked=true;notifyPage();}throw e;});
   }
   if(!allowed())clearOptionalStorage();
   window.addEventListener('cs-page-usage-change', enableUsage);

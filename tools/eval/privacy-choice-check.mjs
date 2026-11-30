@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import vm from 'node:vm';
-const fixtureNavigator={locks:{request(_name,callback){try{return Promise.resolve(callback());}catch(error){return Promise.reject(error);}}}};
+const fixtureNavigator={locks:{request(_name,_options,callback){try{return Promise.resolve(callback());}catch(error){return Promise.reject(error);}}}};
 
 const read = (path) => readFileSync(new URL('../../' + path, import.meta.url), 'utf8');
 const ORIGIN = 'https://corosolto.com.br';
@@ -145,7 +145,7 @@ async function boot(analytics, { pending = false, usage = script, page = false, 
     head: { appendChild(element) { scripts.push(element); if (!pending) load(element); } },
   };
   const runtime = vm.createContext({
-    window, document, CustomEvent, AbortController, console, navigator:fixtureNavigator, location:{protocol,hostname:host,port},
+    window, document, CustomEvent, AbortController, console, navigator:fixtureNavigator,setTimeout,clearTimeout,AbortController, location:{protocol,hostname:host,port},
     localStorage: { getItem: (key) => store.get(key) ?? null, setItem: (key, value) => store.set(key, value), removeItem: (key) => store.delete(key) },
     sessionStorage: { removeItem: (key) => session.delete(key) },
     fetch(path, options) {
