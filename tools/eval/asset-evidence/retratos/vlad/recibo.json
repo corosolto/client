@@ -1,0 +1,70 @@
+{
+  "id": "vlad",
+  "data": "2026-11-30T11:38:19.406Z",
+  "formats": {
+    "avatar": {
+      "id": "vlad",
+      "char": "vlad",
+      "weapon": "g3sg1",
+      "manifestSha256": "35556ec1c9daf8175fec6d12f931fed24bd0ef8a89b08addf5e419d4ad4e082a",
+      "modelSha256": "db71df7d9d04d2f3b0d08d0e92ee856d85ba07676b05aaa42ff26fd56c57d4f8",
+      "yaw": 20,
+      "fov": 30,
+      "dist": 1.86285658485125,
+      "alvo": 1.4722782416846487,
+      "exp": 1.1,
+      "sha256": "b49ee6230340134c74cea96570369a4583cc617c89be15144a2edc153f5b9888",
+      "sourceSha256": "5332f6e007cce410e6505af67af3bc33ca9b71c995d48bfcf8ddfb603f75f65f",
+      "source": "avatar-db71df7d9d04d2f3b0d08d0e92ee856d85ba07676b05aaa42ff26fd56c57d4f8.png",
+      "path": "public/img/chars/avatars/vlad.webp"
+    },
+    "hero": {
+      "id": "vlad",
+      "char": "vlad",
+      "weapon": "g3sg1",
+      "manifestSha256": "35556ec1c9daf8175fec6d12f931fed24bd0ef8a89b08addf5e419d4ad4e082a",
+      "modelSha256": "db71df7d9d04d2f3b0d08d0e92ee856d85ba07676b05aaa42ff26fd56c57d4f8",
+      "yaw": 20,
+      "fov": 30,
+      "dist": 1.86285658485125,
+      "alvo": 1.4722782416846487,
+      "exp": 1.1,
+      "sha256": "03a337ad7c75f3e84a4ec2a0b210346a2bbf83edd439ae23d56b19d0131e6292",
+      "sourceSha256": "8387c353f6a5051ac8fb2d897f1c085dcf7c96a23812b4a81ae6dedf1d87a87a",
+      "source": "hero-db71df7d9d04d2f3b0d08d0e92ee856d85ba07676b05aaa42ff26fd56c57d4f8.png",
+      "path": "public/img/chars-hero/vlad.webp"
+    },
+    "card": {
+      "id": "vlad",
+      "char": "vlad",
+      "weapon": "g3sg1",
+      "manifestSha256": "35556ec1c9daf8175fec6d12f931fed24bd0ef8a89b08addf5e419d4ad4e082a",
+      "modelSha256": "db71df7d9d04d2f3b0d08d0e92ee856d85ba07676b05aaa42ff26fd56c57d4f8",
+      "yaw": 20,
+      "fov": 34,
+      "dist": 3.814387381820194,
+      "alvo": 0.8520892456220849,
+      "exp": 1.1,
+      "sha256": "e0d6e2211e1707dfcecd0450b0a17f083e350d785436811898234cb7de35462c",
+      "sourceSha256": "0ee78b700f55fae3369062ce03c114a9bf95760611d9c4ee2cae3cb06f9e44e4",
+      "source": "card-db71df7d9d04d2f3b0d08d0e92ee856d85ba07676b05aaa42ff26fd56c57d4f8.png",
+      "path": "public/img/chars/vlad.webp"
+    },
+    "corpo": {
+      "id": "vlad",
+      "char": "vlad",
+      "weapon": "g3sg1",
+      "manifestSha256": "35556ec1c9daf8175fec6d12f931fed24bd0ef8a89b08addf5e419d4ad4e082a",
+      "modelSha256": "db71df7d9d04d2f3b0d08d0e92ee856d85ba07676b05aaa42ff26fd56c57d4f8",
+      "yaw": 20,
+      "fov": 34,
+      "dist": 4.054668048483332,
+      "alvo": 0.8520892456220849,
+      "exp": 1.1,
+      "sha256": "9200170b857dd0c695f990ec3f0067761497b9c01ef3f64a0f434be93a14134f",
+      "sourceSha256": "f3b78048d833251558a6ef7583676fe55035080687d9c4e8b1ba8ca0269c8326",
+      "source": "corpo-db71df7d9d04d2f3b0d08d0e92ee856d85ba07676b05aaa42ff26fd56c57d4f8.png",
+      "path": "public/img/chars-body/vlad.webp"
+    }
+  }
+}

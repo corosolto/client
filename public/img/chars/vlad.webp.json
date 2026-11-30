@@ -1,0 +1,16 @@
+{
+  "id": "vlad",
+  "char": "vlad",
+  "weapon": "g3sg1",
+  "manifestSha256": "35556ec1c9daf8175fec6d12f931fed24bd0ef8a89b08addf5e419d4ad4e082a",
+  "modelSha256": "db71df7d9d04d2f3b0d08d0e92ee856d85ba07676b05aaa42ff26fd56c57d4f8",
+  "yaw": 20,
+  "fov": 34,
+  "dist": 3.814387381820194,
+  "alvo": 0.8520892456220849,
+  "exp": 1.1,
+  "sha256": "e0d6e2211e1707dfcecd0450b0a17f083e350d785436811898234cb7de35462c",
+  "sourceSha256": "0ee78b700f55fae3369062ce03c114a9bf95760611d9c4ee2cae3cb06f9e44e4",
+  "source": "card-db71df7d9d04d2f3b0d08d0e92ee856d85ba07676b05aaa42ff26fd56c57d4f8.png",
+  "data": "2026-11-30T11:38:19.406Z"
+}
