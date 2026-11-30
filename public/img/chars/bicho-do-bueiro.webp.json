@@ -1,0 +1,16 @@
+{
+  "id": "bicho-do-bueiro",
+  "char": "bicho-do-bueiro",
+  "weapon": "shotgun",
+  "manifestSha256": "e7d0b4e04a4fc6e7f305c4a3be6ee1e944c2213185977b710b7165daf196afae",
+  "modelSha256": "fdeda7473e7701bedb05a2ab2133f9b68a92d955cc7356070e2e2cfd12545ef7",
+  "yaw": 20,
+  "fov": 34,
+  "dist": 3.865760510974556,
+  "alvo": 0.8664740929274528,
+  "exp": 1.1,
+  "sha256": "918c28147cbab2c72fc7948c1a369d8fecdbdb0cbedcd4e39d3d6f7dce7450ff",
+  "sourceSha256": "cc8909b0a1796d2df52f80afafb26327df4434e3f9c20ebb25777f2ccc491280",
+  "source": "card-fdeda7473e7701bedb05a2ab2133f9b68a92d955cc7356070e2e2cfd12545ef7.png",
+  "data": "2026-11-30T11:36:54.680Z"
+}
