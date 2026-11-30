@@ -286,9 +286,9 @@ export const CHARACTER_RELEASES = Object.freeze({
   'prata': Object.freeze({
     kind: 'character',
     id: 'prata',
-    version: '0.2.2',
-    manifestSha256: 'ffc21d81d943aed8ef557e348c199338b1d5ff955fb9324201c854f2062a4b23',
-    manifestUrl: '/packs/character/prata/0.2.2/manifest.json',
+    version: '0.2.3',
+    manifestSha256: '3ad0cac09c991b9881089d59daa1b35d4c0471d4e10f9aa4e22bd5a87d377621',
+    manifestUrl: '/packs/character/prata/0.2.3/manifest.json',
     minRuntime: '2.1.0-alpha.138',
     skeleton: STUDIO_CHARACTER_SKELETON,
   }),
