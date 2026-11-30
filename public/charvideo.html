@@ -276,11 +276,12 @@ const fit = fitPerspectiveFrame(envelope, {
   fatia: parseFloat(qp.get('fatia')) || 1.16,
   targetY: parseFloat(qp.get('alvoy')) ? gy + parseFloat(qp.get('alvoy')) : headY,
 });
+const ALVO_X = sp.x + (RETRATO ? Number(qp.get('alvox')) || 0 : 0);
 const ALVO = fit.targetY - gy + (Number(qp.get('mira')) || 0);
 const D = parseFloat(qp.get('dist')) || fit.distance * (Number(qp.get('zoom')) || 1);
 reinicia();
-camera.position.set(sp.x, gy + ALVO, sp.z - D);
-camera.lookAt(sp.x, gy + ALVO, sp.z);
+camera.position.set(ALVO_X, gy + ALVO, sp.z - D);
+camera.lookAt(ALVO_X, gy + ALVO, sp.z);
 
 /* No modo cena o composite do jogo entra por cima (AgX + bloom + vinheta) — é o
    que faz o render parecer o jogo. No modo alpha ele NÃO pode entrar: o composer

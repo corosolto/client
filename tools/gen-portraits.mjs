@@ -35,7 +35,7 @@ const approvedCrop = {
 function cameraFor(id, shot) {
   const bust = shot === 'busto';
   if (bust && id === 'dracula') return { yaw: -25, fov: 32 };
-  if (bust && id === 'chupa-cabra') return { yaw: 20, fov: 30, dist: 1.77, mira: -0.015, fit: 'legacy' };
+  if (bust && id === 'chupa-cabra') return { yaw: 20, fov: 30, dist: 1.77, mira: -0.015, alvox: -0.028, fit: 'legacy' };
   if (bust && id === 'teletreco-sinal-fraco') return { yaw: 20, fov: 30, zoom: 1.45, mira: -0.24, fit: 'legacy' };
   return { yaw: 20, fov: bust ? 30 : 34, ...(bust ? bustAdjustments[id] : null) };
 }
