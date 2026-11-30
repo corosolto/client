@@ -1,0 +1,70 @@
+{
+  "id": "clovis-fora-do-ar",
+  "data": "2026-11-30T11:36:46.348Z",
+  "formats": {
+    "avatar": {
+      "id": "clovis-fora-do-ar",
+      "char": "clovis-fora-do-ar",
+      "weapon": "shotgun",
+      "manifestSha256": "c2a709c09e24234fc9c7067f1ebf4907b1fde0a02dc19aa11b59c92aefaac2a6",
+      "modelSha256": "81b8f252ad47c68e13b51cdda29ee9f01be1405b584912a37688260f0652c21f",
+      "yaw": 20,
+      "fov": 30,
+      "dist": 1.8892402927594216,
+      "alvo": 1.412244533072798,
+      "exp": 1.1,
+      "sha256": "acfcccb7e2f21a4ae7ada61fce33fefdbb3ffe7e2ff9572c15be819c93236adb",
+      "sourceSha256": "eef492d4e57f52638083288bf6bcea53947b7417dc14fb8d2dd84f7e35e38120",
+      "source": "avatar-81b8f252ad47c68e13b51cdda29ee9f01be1405b584912a37688260f0652c21f.png",
+      "path": "public/img/chars/avatars/clovis-fora-do-ar.webp"
+    },
+    "hero": {
+      "id": "clovis-fora-do-ar",
+      "char": "clovis-fora-do-ar",
+      "weapon": "shotgun",
+      "manifestSha256": "c2a709c09e24234fc9c7067f1ebf4907b1fde0a02dc19aa11b59c92aefaac2a6",
+      "modelSha256": "81b8f252ad47c68e13b51cdda29ee9f01be1405b584912a37688260f0652c21f",
+      "yaw": 20,
+      "fov": 30,
+      "dist": 1.8892402927594216,
+      "alvo": 1.412244533072798,
+      "exp": 1.1,
+      "sha256": "4198e345d245ec43449de14764b141547abcf11a1baabcc639519474ae113504",
+      "sourceSha256": "10ca472fd7aa0575dda6496e4451fefb8ba25b8691a437e7942424e2b5ad4a0d",
+      "source": "hero-81b8f252ad47c68e13b51cdda29ee9f01be1405b584912a37688260f0652c21f.png",
+      "path": "public/img/chars-hero/clovis-fora-do-ar.webp"
+    },
+    "card": {
+      "id": "clovis-fora-do-ar",
+      "char": "clovis-fora-do-ar",
+      "weapon": "shotgun",
+      "manifestSha256": "c2a709c09e24234fc9c7067f1ebf4907b1fde0a02dc19aa11b59c92aefaac2a6",
+      "modelSha256": "81b8f252ad47c68e13b51cdda29ee9f01be1405b584912a37688260f0652c21f",
+      "yaw": 20,
+      "fov": 34,
+      "dist": 3.880806223371509,
+      "alvo": 0.8705733034500254,
+      "exp": 1.1,
+      "sha256": "a312034191fb6c0c4179f26bb261f1aec3f12cae7f5297595e8cdb5aea27ac71",
+      "sourceSha256": "8eb9fa9cda12e8e15b485cad37fd7d688a3c04a95c9d0c85853bf5c105c2f5f4",
+      "source": "card-81b8f252ad47c68e13b51cdda29ee9f01be1405b584912a37688260f0652c21f.png",
+      "path": "public/img/chars/clovis-fora-do-ar.webp"
+    },
+    "corpo": {
+      "id": "clovis-fora-do-ar",
+      "char": "clovis-fora-do-ar",
+      "weapon": "shotgun",
+      "manifestSha256": "c2a709c09e24234fc9c7067f1ebf4907b1fde0a02dc19aa11b59c92aefaac2a6",
+      "modelSha256": "81b8f252ad47c68e13b51cdda29ee9f01be1405b584912a37688260f0652c21f",
+      "yaw": 20,
+      "fov": 34,
+      "dist": 3.981969544542065,
+      "alvo": 0.8705733034500254,
+      "exp": 1.1,
+      "sha256": "2bca2222570b11208112d27bbc63114e825470d4264f7963a448b113bf35230e",
+      "sourceSha256": "145b20331ff0f0543d7a89c8fcd03881bbfa108d969292dd929bcbfed9d2e594",
+      "source": "corpo-81b8f252ad47c68e13b51cdda29ee9f01be1405b584912a37688260f0652c21f.png",
+      "path": "public/img/chars-body/clovis-fora-do-ar.webp"
+    }
+  }
+}
