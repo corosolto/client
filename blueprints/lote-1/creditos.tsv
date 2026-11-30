@@ -1,0 +1,22 @@
+rodada	personagem	job_id	modelo	creditos	resultado
+r1	chupa-cabra	0c1a492f-4f00-46f7-98c1-7bf8c1885bf8	nano_banana_pro 2k 16:9	2	reprovada por mim: cabeça ~14%, olho vermelho (cor)
+r1	dom-pedro-i	de4baa97-0ff0-46b9-bb88-8f4a96c3526d	nano_banana_pro 2k 16:9	2	reprovada por mim: cabeça ~13,5%
+r1	tiradentes	b474838b-9e49-40be-99cb-bfe66f687957	nano_banana_pro 2k 16:9	2	reprovada por mim: cabeça ~11%
+r1	corisco	5bab2730-4c18-4d7a-aa66-0dd36e19ca4a	nano_banana_pro 2k 16:9	2	reprovada por mim: cabeça ~14%
+r1	vlad	f008d04e-a972-4b9c-9643-cfe477e8cc3c	nano_banana_pro 2k 16:9	2	reprovada por mim: cabeça ~16%
+r2	chupa-cabra	f0f016f1-d1b1-425b-9ca0-6159db966e37	nano_banana_pro 2k 16:9	2	reprovada por mim: pés da frente 2,6% abaixo das outras vistas; perfil para a esquerda
+r2	dom-pedro-i	95498382-b24f-4613-9dc9-d689b30f29b7	nano_banana_pro 2k 16:9	2	reprovada por mim: gola amarela (cor)
+r2	tiradentes	768c0432-c5f5-4377-b907-841d84bd1aa9	nano_banana_pro 2k 16:9	2	reprovada por mim: cabeça ~13%
+r2	corisco	1b730286-abc2-4945-ba99-886f0b11ed47	nano_banana_pro 2k 16:9	2	reprovada por mim: cabeça ~24% (acima de 20%)
+r2	vlad	f4d3b9f0-8e05-4705-a002-0cea4aeff87a	nano_banana_pro 2k 16:9	2	reprovada por mim: linhas-guia geradas na imagem
+r3	chupa-cabra	e38d4dd2-bf6b-4665-9268-deb7cdea1af2	nano_banana_pro 2k 16:9 + gabarito	2	reprovada por mim: cabeça ~15%, mãos encostam na borda e dedos fechados
+r3	dom-pedro-i	0658173e-3b75-4889-959f-645b327e9bf6	nano_banana_pro 2k 16:9 + gabarito	2	reprovada por mim: cabeça ~15,5%, mão na borda
+r3	tiradentes	3158f3f6-a6b0-4b5c-b30a-8ad0ec74938d	nano_banana_pro 2k 16:9 + gabarito	2	reprovada por mim: cabeça ~14,5%, mão cortada na borda
+r3	corisco	d818fe2b-f0c3-46b3-8b3d-855ed365c3b2	nano_banana_pro 2k 16:9 + gabarito	2	reprovada por mim: cabeça ~16%
+r3	vlad	ce846330-54a8-44af-a4ed-0609ca089062	nano_banana_pro 2k 16:9 + gabarito	2	candidata: cabeça ~18%, alturas 0,3%, sem cor, perfil direito
+r4	chupa-cabra	d0ceac64-4628-49a7-b0e7-928e1254ee59	nano_banana_pro 2k 16:9 + gabarito 21%	2	reprovada por mim: cabeça ~14,6%
+r4	dom-pedro-i	5370800f-0477-43ae-8f42-4b4de90fe49e	nano_banana_pro 2k 16:9 + gabarito 21%	2	candidata: cabeça ~16,5% (limite), alturas 0,3%, sem cor
+r4	tiradentes	e736e302-a0a3-409e-b4d0-24b328aea1dd	nano_banana_pro 2k 16:9 + gabarito 21%	2	reprovada por mim: cabeça ~15,6%
+r4	corisco	bfcf58b4-c423-4844-8eed-1b499b5f528b	nano_banana_pro 2k 16:9 + gabarito 21%	2	candidata: cabeça ~20% (limite), alturas 0,8%, sem cor
+r5	chupa-cabra	a4cc01fa-000c-4675-bcc1-bf69e3a24dd5	nano_banana_pro 2k 16:9 + gabarito 24%	2	candidata: cabeça ~19,5%, pés 1,7%, sem cor
+r5	tiradentes	50d348ab-9171-4e0f-b716-74475c61b5b5	nano_banana_pro 2k 16:9 + gabarito 24%	2	candidata: cabeça ~20% (limite), alturas 0,4%, sem cor

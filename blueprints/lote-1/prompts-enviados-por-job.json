@@ -1,0 +1,445 @@
+{
+  "0c1a492f-4f00-46f7-98c1-7bf8c1885bf8": {
+    "params": {
+      "model": "nano_banana_pro",
+      "resolution": "2k",
+      "aspect_ratio": "16:9",
+      "use_unlim": false,
+      "medias": [
+        {
+          "value": "7163333f-af5c-40a8-9b3f-7529f799a90b",
+          "role": "image_references"
+        },
+        {
+          "value": "5637091f-145f-4e26-9a4e-711df93c7db2",
+          "role": "image_references"
+        }
+      ],
+      "prompt": "Turnaround of the fictional Chupa-Cabra creature shown in the two reference images (the game's 3D model), ignoring the rifle and the pose. Keep its identity: reptilian alien head with a forward snout, LARGE readable eyes with a clear white sclera ring and heavy brow, a visible mouth shape with small fangs, pointed ears, a long row of big dorsal spikes from head down the spine over a pronounced hunchback, slender limbs, four clawed fingers per hand, clawed feet with long toes, torn denim overalls (dungarees) with one strap, ragged hems. The dorsal spikes and hunchback must read clearly in the profile and back views and must not touch the arms. Three separate full-body orthographic views of ONE identical character side by side on a wide sheet, left to right: exact front view, exact right profile at 90 degrees, exact back view. Same scale in all views, all feet standing on one common ground line, identical levels for top of head, eyes, chin, shoulders, waist, crotch and knees across the three views. Stylized cartoon game proportions: the character is 5.5 heads tall, the head (chin to top of skull) is 18 percent of the full standing height. Relaxed A-pose, both arms about 40 degrees away from the torso, legs slightly apart, feet fully visible. Large readable hands, both open and relaxed, palms toward the body, fingers clearly spread and separated from each other and from the body, no fused fingers. Completely unarmed: no gun, rifle, weapon, prop or anything in the hands. Technical character-design line art only: clean black #141414 lines on pure white, bold outer contour and thinner inner lines, only a few section lines for volume; no color, no gray, no shading, no hatching, no texture, no ground shadow. No text, letters, numbers, labels, logos, guides, grids, borders or measurements anywhere. No perspective, no cropping, no extra figures, no extra poses."
+    }
+  },
+  "de4baa97-0ff0-46b9-bb88-8f4a96c3526d": {
+    "params": {
+      "model": "nano_banana_pro",
+      "resolution": "2k",
+      "aspect_ratio": "16:9",
+      "use_unlim": false,
+      "medias": [
+        {
+          "value": "c4c76bce-302f-4850-a7ac-f54623b41ea5",
+          "role": "image_references"
+        },
+        {
+          "value": "34e51436-6400-4fc4-9e4f-ce182e59c820",
+          "role": "image_references"
+        }
+      ],
+      "prompt": "Turnaround of the stylized cartoon emperor character shown in the two reference images (the game's 3D model), ignoring the rifle and the pose. Fictional cartoon face, not a portrait of any real person: large readable eyes, strong eyebrows, curly dark hair and sideburns. Big bicorne hat worn sideways with a round cockade on the front, high gold-trimmed collar, double-breasted long tailcoat with big fringed epaulettes on both shoulders, a sash crossing the chest diagonally from the right shoulder, white breeches, tall riding boots. The bicorne hat and epaulettes must read clearly in front and profile; the coat tails must not touch the legs in the back view. Three separate full-body orthographic views of ONE identical character side by side on a wide sheet, left to right: exact front view, exact right profile at 90 degrees, exact back view. Same scale in all views, all feet standing on one common ground line, identical levels for top of head, eyes, chin, shoulders, waist, crotch and knees across the three views. Stylized cartoon game proportions: the character is 5.5 heads tall, the head (chin to top of skull) is 18 percent of the full standing height. Relaxed A-pose, both arms about 40 degrees away from the torso, legs slightly apart, feet fully visible. Large readable hands, both open and relaxed, palms toward the body, fingers clearly spread and separated from each other and from the body, no fused fingers. Completely unarmed: no gun, rifle, weapon, prop or anything in the hands. Technical character-design line art only: clean black #141414 lines on pure white, bold outer contour and thinner inner lines, only a few section lines for volume; no color, no gray, no shading, no hatching, no texture, no ground shadow. No text, letters, numbers, labels, logos, guides, grids, borders or measurements anywhere. No perspective, no cropping, no extra figures, no extra poses."
+    }
+  },
+  "b474838b-9e49-40be-99cb-bfe66f687957": {
+    "params": {
+      "model": "nano_banana_pro",
+      "resolution": "2k",
+      "aspect_ratio": "16:9",
+      "use_unlim": false,
+      "medias": [
+        {
+          "value": "88ceb3e1-463f-49aa-996b-11530b33f3ee",
+          "role": "image_references"
+        },
+        {
+          "value": "4291d97e-bb08-4113-a87d-f3f91e97c887",
+          "role": "image_references"
+        }
+      ],
+      "prompt": "Turnaround of the stylized cartoon colonial soldier character shown in the two reference images (the game's 3D model), ignoring the rifle and the pose. Fictional cartoon face, not a portrait of any real person: large readable eyes, strong eyebrows, long wavy hair falling past the shoulders. Tricorn hat, colonial long coat with wide contrasting cuffs and collar, waistcoat, white breeches, tall cuffed riding boots. The tricorn hat and the long hair must read clearly in front, profile and back; hair and coat tails must not touch the arms. Three separate full-body orthographic views of ONE identical character side by side on a wide sheet, left to right: exact front view, exact right profile at 90 degrees, exact back view. Same scale in all views, all feet standing on one common ground line, identical levels for top of head, eyes, chin, shoulders, waist, crotch and knees across the three views. Stylized cartoon game proportions: the character is 5.5 heads tall, the head (chin to top of skull) is 18 percent of the full standing height. Relaxed A-pose, both arms about 40 degrees away from the torso, legs slightly apart, feet fully visible. Large readable hands, both open and relaxed, palms toward the body, fingers clearly spread and separated from each other and from the body, no fused fingers. Completely unarmed: no gun, rifle, weapon, prop or anything in the hands. Technical character-design line art only: clean black #141414 lines on pure white, bold outer contour and thinner inner lines, only a few section lines for volume; no color, no gray, no shading, no hatching, no texture, no ground shadow. No text, letters, numbers, labels, logos, guides, grids, borders or measurements anywhere. No perspective, no cropping, no extra figures, no extra poses."
+    }
+  },
+  "5bab2730-4c18-4d7a-aa66-0dd36e19ca4a": {
+    "params": {
+      "model": "nano_banana_pro",
+      "resolution": "2k",
+      "aspect_ratio": "16:9",
+      "use_unlim": false,
+      "medias": [
+        {
+          "value": "71c99b74-8ff4-4100-a46c-066ab33e611b",
+          "role": "image_references"
+        },
+        {
+          "value": "692f45ee-a943-4c31-a5fa-778963446e6e",
+          "role": "image_references"
+        }
+      ],
+      "prompt": "Turnaround of a stylized cartoon Brazilian cangaceiro character based on the two reference images (the game's untextured 3D model), ignoring the rifle and the pose. Fictional cartoon face, not a portrait of any real person: large readable eyes, strong eyebrows. Signature large half-moon leather hat with the front brim folded up into a big fan shape decorated with simple star medallions, chin strap, neckerchief, long-sleeved shirt, two ammunition belts crossed over the chest, a wide cartridge belt at the waist, two shoulder bags (bornais) each hanging on its own strap crossing the torso, trousers, leather sandals (alpercatas). Bare hands, no gloves. The fan-shaped hat must read clearly in front and profile; the bags must not touch the arms. Three separate full-body orthographic views of ONE identical character side by side on a wide sheet, left to right: exact front view, exact right profile at 90 degrees, exact back view. Same scale in all views, all feet standing on one common ground line, identical levels for top of head, eyes, chin, shoulders, waist, crotch and knees across the three views. Stylized cartoon game proportions: the character is 5.5 heads tall, the head (chin to top of skull) is 18 percent of the full standing height. Relaxed A-pose, both arms about 40 degrees away from the torso, legs slightly apart, feet fully visible. Large readable hands, both open and relaxed, palms toward the body, fingers clearly spread and separated from each other and from the body, no fused fingers. Completely unarmed: no gun, rifle, weapon, prop or anything in the hands. Technical character-design line art only: clean black #141414 lines on pure white, bold outer contour and thinner inner lines, only a few section lines for volume; no color, no gray, no shading, no hatching, no texture, no ground shadow. No text, letters, numbers, labels, logos, guides, grids, borders or measurements anywhere. No perspective, no cropping, no extra figures, no extra poses."
+    }
+  },
+  "f008d04e-a972-4b9c-9643-cfe477e8cc3c": {
+    "params": {
+      "model": "nano_banana_pro",
+      "resolution": "2k",
+      "aspect_ratio": "16:9",
+      "use_unlim": false,
+      "medias": [
+        {
+          "value": "545b2585-7ac5-48b7-81ce-6a4e705e535b",
+          "role": "image_references"
+        },
+        {
+          "value": "9e087b46-c179-491b-a6e4-47b23545078c",
+          "role": "image_references"
+        }
+      ],
+      "prompt": "Turnaround of the stylized cartoon Wallachian prince character shown in the two reference images (the game's 3D model), ignoring the rifle and the pose. Fictional cartoon face, not a portrait of any real person: large readable eyes, heavy eyebrows, long thick mustache, long dark hair to the shoulders. Tall rounded cap with a front jewel and a tall upright feather plume, brocade tunic with a belt, long fur-trimmed cape-coat open at the front reaching below the knees and hanging behind the arms, tall boots. The cap with plume and the cape must read clearly in front, profile and back; the cape must not touch the arms. Three separate full-body orthographic views of ONE identical character side by side on a wide sheet, left to right: exact front view, exact right profile at 90 degrees, exact back view. Same scale in all views, all feet standing on one common ground line, identical levels for top of head, eyes, chin, shoulders, waist, crotch and knees across the three views. Stylized cartoon game proportions: the character is 5.5 heads tall, the head (chin to top of skull) is 18 percent of the full standing height. Relaxed A-pose, both arms about 40 degrees away from the torso, legs slightly apart, feet fully visible. Large readable hands, both open and relaxed, palms toward the body, fingers clearly spread and separated from each other and from the body, no fused fingers. Completely unarmed: no gun, rifle, weapon, prop or anything in the hands. Technical character-design line art only: clean black #141414 lines on pure white, bold outer contour and thinner inner lines, only a few section lines for volume; no color, no gray, no shading, no hatching, no texture, no ground shadow. No text, letters, numbers, labels, logos, guides, grids, borders or measurements anywhere. No perspective, no cropping, no extra figures, no extra poses."
+    }
+  },
+  "f0f016f1-d1b1-425b-9ca0-6159db966e37": {
+    "params": {
+      "model": "nano_banana_pro",
+      "resolution": "2k",
+      "aspect_ratio": "16:9",
+      "use_unlim": false,
+      "medias": [
+        {
+          "value": "7163333f-af5c-40a8-9b3f-7529f799a90b",
+          "role": "image_references"
+        },
+        {
+          "value": "5637091f-145f-4e26-9a4e-711df93c7db2",
+          "role": "image_references"
+        }
+      ],
+      "prompt": "Turnaround of the fictional Chupa-Cabra creature shown in the two reference images (the game's 3D model), ignoring the rifle and the pose. Keep its identity: reptilian alien head with a forward snout, LARGE readable eyes with a clear white sclera ring and heavy brow, a visible mouth shape with small fangs, pointed ears, a long row of big dorsal spikes from head down the spine over a pronounced hunchback, slender limbs, four clawed fingers per hand, clawed feet with long toes, torn denim overalls (dungarees) with one strap, ragged hems. The dorsal spikes and hunchback must read clearly in the profile and back views and must not touch the arms. Three separate full-body orthographic views of ONE identical character side by side on a wide sheet, left to right: exact front view, exact right profile at 90 degrees, exact back view. Same scale in all views, all feet standing on one common ground line, identical levels for top of head, eyes, chin, shoulders, waist, crotch and knees across the three views. CHUNKY STYLIZED CARTOON PROPORTIONS like a hero-shooter mascot, NOT realistic anatomy: an oversized head, the whole figure is only 5.5 head-heights tall from soles to top of skull (hat not counted), so the head from chin to top of skull is about 18 percent of the standing height, clearly bigger than a realistic 7.5-head human; big hands and big feet to match. Relaxed A-pose, both arms about 40 degrees away from the torso, legs slightly apart, feet fully visible. Large readable hands, both open and relaxed, palms toward the body, fingers clearly spread and separated from each other and from the body, no fused fingers. Completely unarmed: no gun, rifle, weapon, prop or anything in the hands. Technical character-design line art only: clean black #141414 lines on pure white, bold outer contour and thinner inner lines, only a few section lines for volume; pure black and white only, eyes drawn as line art with white sclera, no red or any color, no gray, no shading, no hatching, no texture, no ground shadow. No text, letters, numbers, labels, logos, guides, grids, borders or measurements anywhere. No perspective, no cropping, no extra figures, no extra poses."
+    }
+  },
+  "95498382-b24f-4613-9dc9-d689b30f29b7": {
+    "params": {
+      "model": "nano_banana_pro",
+      "resolution": "2k",
+      "aspect_ratio": "16:9",
+      "use_unlim": false,
+      "medias": [
+        {
+          "value": "c4c76bce-302f-4850-a7ac-f54623b41ea5",
+          "role": "image_references"
+        },
+        {
+          "value": "34e51436-6400-4fc4-9e4f-ce182e59c820",
+          "role": "image_references"
+        }
+      ],
+      "prompt": "Turnaround of the stylized cartoon emperor character shown in the two reference images (the game's 3D model), ignoring the rifle and the pose. Fictional cartoon face, not a portrait of any real person: large readable eyes, strong eyebrows, curly dark hair and sideburns. Big bicorne hat worn sideways with a round cockade on the front, high gold-trimmed collar, double-breasted long tailcoat with big fringed epaulettes on both shoulders, a sash crossing the chest diagonally from the right shoulder, white breeches, tall riding boots. The bicorne hat and epaulettes must read clearly in front and profile; the coat tails must not touch the legs in the back view. Three separate full-body orthographic views of ONE identical character side by side on a wide sheet, left to right: exact front view, exact right profile at 90 degrees, exact back view. Same scale in all views, all feet standing on one common ground line, identical levels for top of head, eyes, chin, shoulders, waist, crotch and knees across the three views. CHUNKY STYLIZED CARTOON PROPORTIONS like a hero-shooter mascot, NOT realistic anatomy: an oversized head, the whole figure is only 5.5 head-heights tall from soles to top of skull (hat not counted), so the head from chin to top of skull is about 18 percent of the standing height, clearly bigger than a realistic 7.5-head human; big hands and big feet to match. Relaxed A-pose, both arms about 40 degrees away from the torso, legs slightly apart, feet fully visible. Large readable hands, both open and relaxed, palms toward the body, fingers clearly spread and separated from each other and from the body, no fused fingers. Completely unarmed: no gun, rifle, weapon, prop or anything in the hands. Technical character-design line art only: clean black #141414 lines on pure white, bold outer contour and thinner inner lines, only a few section lines for volume; pure black and white only, eyes drawn as line art with white sclera, no red or any color, no gray, no shading, no hatching, no texture, no ground shadow. No text, letters, numbers, labels, logos, guides, grids, borders or measurements anywhere. No perspective, no cropping, no extra figures, no extra poses."
+    }
+  },
+  "768c0432-c5f5-4377-b907-841d84bd1aa9": {
+    "params": {
+      "model": "nano_banana_pro",
+      "resolution": "2k",
+      "aspect_ratio": "16:9",
+      "use_unlim": false,
+      "medias": [
+        {
+          "value": "88ceb3e1-463f-49aa-996b-11530b33f3ee",
+          "role": "image_references"
+        },
+        {
+          "value": "4291d97e-bb08-4113-a87d-f3f91e97c887",
+          "role": "image_references"
+        }
+      ],
+      "prompt": "Turnaround of the stylized cartoon colonial soldier character shown in the two reference images (the game's 3D model), ignoring the rifle and the pose. Fictional cartoon face, not a portrait of any real person: large readable eyes, strong eyebrows, long wavy hair falling past the shoulders. Tricorn hat, colonial long coat with wide contrasting cuffs and collar, waistcoat, white breeches, tall cuffed riding boots. The tricorn hat and the long hair must read clearly in front, profile and back; hair and coat tails must not touch the arms. Three separate full-body orthographic views of ONE identical character side by side on a wide sheet, left to right: exact front view, exact right profile at 90 degrees, exact back view. Same scale in all views, all feet standing on one common ground line, identical levels for top of head, eyes, chin, shoulders, waist, crotch and knees across the three views. CHUNKY STYLIZED CARTOON PROPORTIONS like a hero-shooter mascot, NOT realistic anatomy: an oversized head, the whole figure is only 5.5 head-heights tall from soles to top of skull (hat not counted), so the head from chin to top of skull is about 18 percent of the standing height, clearly bigger than a realistic 7.5-head human; big hands and big feet to match. Relaxed A-pose, both arms about 40 degrees away from the torso, legs slightly apart, feet fully visible. Large readable hands, both open and relaxed, palms toward the body, fingers clearly spread and separated from each other and from the body, no fused fingers. Completely unarmed: no gun, rifle, weapon, prop or anything in the hands. Technical character-design line art only: clean black #141414 lines on pure white, bold outer contour and thinner inner lines, only a few section lines for volume; pure black and white only, eyes drawn as line art with white sclera, no red or any color, no gray, no shading, no hatching, no texture, no ground shadow. No text, letters, numbers, labels, logos, guides, grids, borders or measurements anywhere. No perspective, no cropping, no extra figures, no extra poses."
+    }
+  },
+  "1b730286-abc2-4945-ba99-886f0b11ed47": {
+    "params": {
+      "model": "nano_banana_pro",
+      "resolution": "2k",
+      "aspect_ratio": "16:9",
+      "use_unlim": false,
+      "medias": [
+        {
+          "value": "71c99b74-8ff4-4100-a46c-066ab33e611b",
+          "role": "image_references"
+        },
+        {
+          "value": "692f45ee-a943-4c31-a5fa-778963446e6e",
+          "role": "image_references"
+        }
+      ],
+      "prompt": "Turnaround of a stylized cartoon Brazilian cangaceiro character based on the two reference images (the game's untextured 3D model), ignoring the rifle and the pose. Fictional cartoon face, not a portrait of any real person: large readable eyes, strong eyebrows. Signature large half-moon leather hat with the front brim folded up into a big fan shape decorated with simple star medallions, chin strap, neckerchief, long-sleeved shirt, two ammunition belts crossed over the chest, a wide cartridge belt at the waist, two shoulder bags (bornais) each hanging on its own strap crossing the torso, trousers, leather sandals (alpercatas). Bare hands, no gloves. The fan-shaped hat must read clearly in front and profile; the bags must not touch the arms. Three separate full-body orthographic views of ONE identical character side by side on a wide sheet, left to right: exact front view, exact right profile at 90 degrees, exact back view. Same scale in all views, all feet standing on one common ground line, identical levels for top of head, eyes, chin, shoulders, waist, crotch and knees across the three views. CHUNKY STYLIZED CARTOON PROPORTIONS like a hero-shooter mascot, NOT realistic anatomy: an oversized head, the whole figure is only 5.5 head-heights tall from soles to top of skull (hat not counted), so the head from chin to top of skull is about 18 percent of the standing height, clearly bigger than a realistic 7.5-head human; big hands and big feet to match. Relaxed A-pose, both arms about 40 degrees away from the torso, legs slightly apart, feet fully visible. Large readable hands, both open and relaxed, palms toward the body, fingers clearly spread and separated from each other and from the body, no fused fingers. Completely unarmed: no gun, rifle, weapon, prop or anything in the hands. Technical character-design line art only: clean black #141414 lines on pure white, bold outer contour and thinner inner lines, only a few section lines for volume; pure black and white only, eyes drawn as line art with white sclera, no red or any color, no gray, no shading, no hatching, no texture, no ground shadow. No text, letters, numbers, labels, logos, guides, grids, borders or measurements anywhere. No perspective, no cropping, no extra figures, no extra poses."
+    }
+  },
+  "f4d3b9f0-8e05-4705-a002-0cea4aeff87a": {
+    "params": {
+      "model": "nano_banana_pro",
+      "resolution": "2k",
+      "aspect_ratio": "16:9",
+      "use_unlim": false,
+      "medias": [
+        {
+          "value": "545b2585-7ac5-48b7-81ce-6a4e705e535b",
+          "role": "image_references"
+        },
+        {
+          "value": "9e087b46-c179-491b-a6e4-47b23545078c",
+          "role": "image_references"
+        }
+      ],
+      "prompt": "Turnaround of the stylized cartoon Wallachian prince character shown in the two reference images (the game's 3D model), ignoring the rifle and the pose. Fictional cartoon face, not a portrait of any real person: large readable eyes, heavy eyebrows, long thick mustache, long dark hair to the shoulders. Tall rounded cap with a front jewel and a tall upright feather plume, brocade tunic with a belt, long fur-trimmed cape-coat open at the front reaching below the knees and hanging behind the arms, tall boots. The cap with plume and the cape must read clearly in front, profile and back; the cape must not touch the arms. Three separate full-body orthographic views of ONE identical character side by side on a wide sheet, left to right: exact front view, exact right profile at 90 degrees, exact back view. Same scale in all views, all feet standing on one common ground line, identical levels for top of head, eyes, chin, shoulders, waist, crotch and knees across the three views. CHUNKY STYLIZED CARTOON PROPORTIONS like a hero-shooter mascot, NOT realistic anatomy: an oversized head, the whole figure is only 5.5 head-heights tall from soles to top of skull (hat not counted), so the head from chin to top of skull is about 18 percent of the standing height, clearly bigger than a realistic 7.5-head human; big hands and big feet to match. Relaxed A-pose, both arms about 40 degrees away from the torso, legs slightly apart, feet fully visible. Large readable hands, both open and relaxed, palms toward the body, fingers clearly spread and separated from each other and from the body, no fused fingers. Completely unarmed: no gun, rifle, weapon, prop or anything in the hands. Technical character-design line art only: clean black #141414 lines on pure white, bold outer contour and thinner inner lines, only a few section lines for volume; pure black and white only, eyes drawn as line art with white sclera, no red or any color, no gray, no shading, no hatching, no texture, no ground shadow. No text, letters, numbers, labels, logos, guides, grids, borders or measurements anywhere. No perspective, no cropping, no extra figures, no extra poses."
+    }
+  },
+  "e38d4dd2-bf6b-4665-9268-deb7cdea1af2": {
+    "params": {
+      "model": "nano_banana_pro",
+      "resolution": "2k",
+      "aspect_ratio": "16:9",
+      "use_unlim": false,
+      "medias": [
+        {
+          "value": "7163333f-af5c-40a8-9b3f-7529f799a90b",
+          "role": "image_references"
+        },
+        {
+          "value": "5637091f-145f-4e26-9a4e-711df93c7db2",
+          "role": "image_references"
+        },
+        {
+          "value": "95768ec7-a211-45c5-a8ce-ac0e0b0f4e80",
+          "role": "image_references"
+        }
+      ],
+      "prompt": "Turnaround of the fictional Chupa-Cabra creature shown in the first two reference images (the game's 3D model), ignoring the rifle and the pose. Keep its identity: reptilian alien head with a forward snout, LARGE readable eyes with a clear white sclera ring and heavy brow, a visible mouth shape with small fangs, pointed ears, a long row of big dorsal spikes from head down the spine over a pronounced hunchback, slender limbs, four clawed fingers per hand, clawed feet with long toes, torn denim overalls (dungarees) with one strap, ragged hems. The dorsal spikes and hunchback must read clearly in the profile and back views and must not touch the arms. Three separate full-body orthographic views of ONE identical character side by side, left to right: exact front view, exact right profile at 90 degrees facing the right edge of the image, exact back view. The THIRD reference image is a gray proportion mannequin sheet: draw the character exactly on top of it, matching its head size and position, top-of-skull level, shoulder, waist, crotch and knee levels, arm angle (A-pose, arms about 40 degrees from the torso), hand positions, feet positions and the common ground level, in all three views. The head (chin to top of skull) must be as large as the mannequin head: 18 percent of the standing height. Hats, hair and crests may extend above the mannequin head. Do not draw the mannequin or its gray lines. Large readable hands, both open and relaxed, fingers clearly spread and separated from each other and from the body, no fused fingers. Completely unarmed: no gun, rifle, weapon, prop or anything in the hands. Technical character-design line art only: clean black #141414 lines on pure white, bold outer contour and thinner inner lines, few section lines for volume; strictly black and white, no yellow, gold, red or any color, no gray, no shading, no hatching, no texture, no ground shadow. No text, letters, numbers, labels, logos, guide lines, grids, borders or measurements anywhere. No perspective, no cropping, no extra figures, no extra poses."
+    }
+  },
+  "0658173e-3b75-4889-959f-645b327e9bf6": {
+    "params": {
+      "model": "nano_banana_pro",
+      "resolution": "2k",
+      "aspect_ratio": "16:9",
+      "use_unlim": false,
+      "medias": [
+        {
+          "value": "c4c76bce-302f-4850-a7ac-f54623b41ea5",
+          "role": "image_references"
+        },
+        {
+          "value": "34e51436-6400-4fc4-9e4f-ce182e59c820",
+          "role": "image_references"
+        },
+        {
+          "value": "95768ec7-a211-45c5-a8ce-ac0e0b0f4e80",
+          "role": "image_references"
+        }
+      ],
+      "prompt": "Turnaround of the stylized cartoon emperor character shown in the first two reference images (the game's 3D model), ignoring the rifle and the pose. Fictional cartoon face, not a portrait of any real person: large readable eyes, strong eyebrows, curly dark hair and sideburns. Big bicorne hat worn sideways with a round cockade on the front, high trimmed collar, double-breasted long tailcoat with big fringed epaulettes on both shoulders, a sash crossing the chest diagonally from the right shoulder, white breeches, tall riding boots. The bicorne hat and epaulettes must read clearly in front and profile; the coat tails must not touch the legs in the back view. Three separate full-body orthographic views of ONE identical character side by side, left to right: exact front view, exact right profile at 90 degrees facing the right edge of the image, exact back view. The THIRD reference image is a gray proportion mannequin sheet: draw the character exactly on top of it, matching its head size and position, top-of-skull level, shoulder, waist, crotch and knee levels, arm angle (A-pose, arms about 40 degrees from the torso), hand positions, feet positions and the common ground level, in all three views. The head (chin to top of skull) must be as large as the mannequin head: 18 percent of the standing height. Hats, hair and crests may extend above the mannequin head. Do not draw the mannequin or its gray lines. Large readable hands, both open and relaxed, fingers clearly spread and separated from each other and from the body, no fused fingers. Completely unarmed: no gun, rifle, weapon, prop or anything in the hands. Technical character-design line art only: clean black #141414 lines on pure white, bold outer contour and thinner inner lines, few section lines for volume; strictly black and white, no yellow, gold, red or any color, no gray, no shading, no hatching, no texture, no ground shadow. No text, letters, numbers, labels, logos, guide lines, grids, borders or measurements anywhere. No perspective, no cropping, no extra figures, no extra poses."
+    }
+  },
+  "3158f3f6-a6b0-4b5c-b30a-8ad0ec74938d": {
+    "params": {
+      "model": "nano_banana_pro",
+      "resolution": "2k",
+      "aspect_ratio": "16:9",
+      "use_unlim": false,
+      "medias": [
+        {
+          "value": "88ceb3e1-463f-49aa-996b-11530b33f3ee",
+          "role": "image_references"
+        },
+        {
+          "value": "4291d97e-bb08-4113-a87d-f3f91e97c887",
+          "role": "image_references"
+        },
+        {
+          "value": "95768ec7-a211-45c5-a8ce-ac0e0b0f4e80",
+          "role": "image_references"
+        }
+      ],
+      "prompt": "Turnaround of the stylized cartoon colonial soldier character shown in the first two reference images (the game's 3D model), ignoring the rifle and the pose. Fictional cartoon face, not a portrait of any real person: large readable eyes, strong eyebrows, long wavy hair falling past the shoulders. Tricorn hat, colonial long coat with wide contrasting cuffs and collar, waistcoat, white breeches, tall cuffed riding boots. The tricorn hat and the long hair must read clearly in front, profile and back; hair and coat tails must not touch the arms. Three separate full-body orthographic views of ONE identical character side by side, left to right: exact front view, exact right profile at 90 degrees facing the right edge of the image, exact back view. The THIRD reference image is a gray proportion mannequin sheet: draw the character exactly on top of it, matching its head size and position, top-of-skull level, shoulder, waist, crotch and knee levels, arm angle (A-pose, arms about 40 degrees from the torso), hand positions, feet positions and the common ground level, in all three views. The head (chin to top of skull) must be as large as the mannequin head: 18 percent of the standing height. Hats, hair and crests may extend above the mannequin head. Do not draw the mannequin or its gray lines. Large readable hands, both open and relaxed, fingers clearly spread and separated from each other and from the body, no fused fingers. Completely unarmed: no gun, rifle, weapon, prop or anything in the hands. Technical character-design line art only: clean black #141414 lines on pure white, bold outer contour and thinner inner lines, few section lines for volume; strictly black and white, no yellow, gold, red or any color, no gray, no shading, no hatching, no texture, no ground shadow. No text, letters, numbers, labels, logos, guide lines, grids, borders or measurements anywhere. No perspective, no cropping, no extra figures, no extra poses."
+    }
+  },
+  "d818fe2b-f0c3-46b3-8b3d-855ed365c3b2": {
+    "params": {
+      "model": "nano_banana_pro",
+      "resolution": "2k",
+      "aspect_ratio": "16:9",
+      "use_unlim": false,
+      "medias": [
+        {
+          "value": "71c99b74-8ff4-4100-a46c-066ab33e611b",
+          "role": "image_references"
+        },
+        {
+          "value": "692f45ee-a943-4c31-a5fa-778963446e6e",
+          "role": "image_references"
+        },
+        {
+          "value": "95768ec7-a211-45c5-a8ce-ac0e0b0f4e80",
+          "role": "image_references"
+        }
+      ],
+      "prompt": "Turnaround of a stylized cartoon Brazilian cangaceiro character based on the first two reference images (the game's untextured 3D model), ignoring the rifle and the pose. Fictional cartoon face, not a portrait of any real person: large readable eyes, strong eyebrows. Signature large half-moon leather hat with the front brim folded up into a big fan shape decorated with simple star medallions, chin strap, neckerchief, long-sleeved shirt, two ammunition belts crossed over the chest, a wide cartridge belt at the waist, two shoulder bags (bornais) each hanging on its own strap crossing the torso, trousers, leather sandals (alpercatas). Bare hands, no gloves. The fan-shaped hat must read clearly in front and profile; the bags must not touch the arms. Three separate full-body orthographic views of ONE identical character side by side, left to right: exact front view, exact right profile at 90 degrees facing the right edge of the image, exact back view. The THIRD reference image is a gray proportion mannequin sheet: draw the character exactly on top of it, matching its head size and position, top-of-skull level, shoulder, waist, crotch and knee levels, arm angle (A-pose, arms about 40 degrees from the torso), hand positions, feet positions and the common ground level, in all three views. The head (chin to top of skull) must be as large as the mannequin head: 18 percent of the standing height. Hats, hair and crests may extend above the mannequin head. Do not draw the mannequin or its gray lines. Large readable hands, both open and relaxed, fingers clearly spread and separated from each other and from the body, no fused fingers. Completely unarmed: no gun, rifle, weapon, prop or anything in the hands. Technical character-design line art only: clean black #141414 lines on pure white, bold outer contour and thinner inner lines, few section lines for volume; strictly black and white, no yellow, gold, red or any color, no gray, no shading, no hatching, no texture, no ground shadow. No text, letters, numbers, labels, logos, guide lines, grids, borders or measurements anywhere. No perspective, no cropping, no extra figures, no extra poses."
+    }
+  },
+  "ce846330-54a8-44af-a4ed-0609ca089062": {
+    "params": {
+      "model": "nano_banana_pro",
+      "resolution": "2k",
+      "aspect_ratio": "16:9",
+      "use_unlim": false,
+      "medias": [
+        {
+          "value": "545b2585-7ac5-48b7-81ce-6a4e705e535b",
+          "role": "image_references"
+        },
+        {
+          "value": "9e087b46-c179-491b-a6e4-47b23545078c",
+          "role": "image_references"
+        },
+        {
+          "value": "95768ec7-a211-45c5-a8ce-ac0e0b0f4e80",
+          "role": "image_references"
+        }
+      ],
+      "prompt": "Turnaround of the stylized cartoon Wallachian prince character shown in the first two reference images (the game's 3D model), ignoring the rifle and the pose. Fictional cartoon face, not a portrait of any real person: large readable eyes, heavy eyebrows, long thick mustache, long dark hair to the shoulders. Tall rounded cap with a front jewel and a tall upright feather plume, brocade tunic with a belt, long fur-trimmed cape-coat open at the front reaching below the knees and hanging behind the arms, tall boots. The cap with plume and the cape must read clearly in front, profile and back; the cape must not touch the arms. Three separate full-body orthographic views of ONE identical character side by side, left to right: exact front view, exact right profile at 90 degrees facing the right edge of the image, exact back view. The THIRD reference image is a gray proportion mannequin sheet: draw the character exactly on top of it, matching its head size and position, top-of-skull level, shoulder, waist, crotch and knee levels, arm angle (A-pose, arms about 40 degrees from the torso), hand positions, feet positions and the common ground level, in all three views. The head (chin to top of skull) must be as large as the mannequin head: 18 percent of the standing height. Hats, hair and crests may extend above the mannequin head. Do not draw the mannequin or its gray lines. Large readable hands, both open and relaxed, fingers clearly spread and separated from each other and from the body, no fused fingers. Completely unarmed: no gun, rifle, weapon, prop or anything in the hands. Technical character-design line art only: clean black #141414 lines on pure white, bold outer contour and thinner inner lines, few section lines for volume; strictly black and white, no yellow, gold, red or any color, no gray, no shading, no hatching, no texture, no ground shadow. No text, letters, numbers, labels, logos, guide lines, grids, borders or measurements anywhere. No perspective, no cropping, no extra figures, no extra poses."
+    }
+  },
+  "d0ceac64-4628-49a7-b0e7-928e1254ee59": {
+    "params": {
+      "model": "nano_banana_pro",
+      "resolution": "2k",
+      "aspect_ratio": "16:9",
+      "use_unlim": false,
+      "medias": [
+        {
+          "value": "7163333f-af5c-40a8-9b3f-7529f799a90b",
+          "role": "image_references"
+        },
+        {
+          "value": "5637091f-145f-4e26-9a4e-711df93c7db2",
+          "role": "image_references"
+        },
+        {
+          "value": "5fd77dca-5134-4972-b303-05c8c2028ea3",
+          "role": "image_references"
+        }
+      ],
+      "prompt": "Turnaround of the fictional Chupa-Cabra creature shown in the first two reference images (the game's 3D model), ignoring the rifle and the pose. Keep its identity: reptilian alien head with a forward snout, LARGE readable eyes with a clear white sclera ring and heavy brow, a visible mouth shape with small fangs, pointed ears, a long row of big dorsal spikes from head down the spine over a pronounced hunchback, slender limbs, four clawed fingers per hand, clawed feet with long toes, torn denim overalls (dungarees) with one strap, ragged hems. The dorsal spikes and hunchback must read clearly in the profile and back views and must not touch the arms. Three separate full-body orthographic views of ONE identical character side by side, left to right: exact front view, exact right profile at 90 degrees facing the right edge of the image, exact back view. The THIRD reference image is a gray proportion mannequin sheet: draw the character exactly on top of it, matching its big head size and position, top-of-skull level, shoulder, waist, crotch and knee levels, arm angle (A-pose, arms about 40 degrees from the torso), hand positions, feet positions and the common ground level, in all three views. The head (chin to top of skull) must be as large as the mannequin head. Hats, hair and crests may extend above the mannequin head. Do not draw the mannequin or its gray lines. Keep a clear white margin around every figure; nothing touches the image edges. Large readable hands, both wide open and relaxed, fingers clearly spread and separated from each other and from the body, no fused or curled fingers. Completely unarmed: no gun, rifle, weapon, prop or anything in the hands. Technical character-design line art only: clean black #141414 lines on pure white, bold outer contour and thinner inner lines, few section lines for volume; strictly black and white, no yellow, gold, red or any color, no gray, no shading, no hatching, no texture, no ground shadow. No text, letters, numbers, labels, logos, guide lines, grids, borders or measurements anywhere. No perspective, no cropping, no extra figures, no extra poses."
+    }
+  },
+  "5370800f-0477-43ae-8f42-4b4de90fe49e": {
+    "params": {
+      "model": "nano_banana_pro",
+      "resolution": "2k",
+      "aspect_ratio": "16:9",
+      "use_unlim": false,
+      "medias": [
+        {
+          "value": "c4c76bce-302f-4850-a7ac-f54623b41ea5",
+          "role": "image_references"
+        },
+        {
+          "value": "34e51436-6400-4fc4-9e4f-ce182e59c820",
+          "role": "image_references"
+        },
+        {
+          "value": "5fd77dca-5134-4972-b303-05c8c2028ea3",
+          "role": "image_references"
+        }
+      ],
+      "prompt": "Turnaround of the stylized cartoon emperor character shown in the first two reference images (the game's 3D model), ignoring the rifle and the pose. Fictional cartoon face, not a portrait of any real person: large readable eyes, strong eyebrows, curly dark hair and sideburns. Big bicorne hat worn sideways with a round cockade on the front, high trimmed collar, double-breasted long tailcoat with big fringed epaulettes on both shoulders, a sash crossing the chest diagonally from the right shoulder, white breeches, tall riding boots. The bicorne hat and epaulettes must read clearly in front and profile; the coat tails must not touch the legs in the back view. Three separate full-body orthographic views of ONE identical character side by side, left to right: exact front view, exact right profile at 90 degrees facing the right edge of the image, exact back view. The THIRD reference image is a gray proportion mannequin sheet: draw the character exactly on top of it, matching its big head size and position, top-of-skull level, shoulder, waist, crotch and knee levels, arm angle (A-pose, arms about 40 degrees from the torso), hand positions, feet positions and the common ground level, in all three views. The head (chin to top of skull) must be as large as the mannequin head. Hats, hair and crests may extend above the mannequin head. Do not draw the mannequin or its gray lines. Keep a clear white margin around every figure; nothing touches the image edges. Large readable hands, both wide open and relaxed, fingers clearly spread and separated from each other and from the body, no fused or curled fingers. Completely unarmed: no gun, rifle, weapon, prop or anything in the hands. Technical character-design line art only: clean black #141414 lines on pure white, bold outer contour and thinner inner lines, few section lines for volume; strictly black and white, no yellow, gold, red or any color, no gray, no shading, no hatching, no texture, no ground shadow. No text, letters, numbers, labels, logos, guide lines, grids, borders or measurements anywhere. No perspective, no cropping, no extra figures, no extra poses."
+    }
+  },
+  "e736e302-a0a3-409e-b4d0-24b328aea1dd": {
+    "params": {
+      "model": "nano_banana_pro",
+      "resolution": "2k",
+      "aspect_ratio": "16:9",
+      "use_unlim": false,
+      "medias": [
+        {
+          "value": "88ceb3e1-463f-49aa-996b-11530b33f3ee",
+          "role": "image_references"
+        },
+        {
+          "value": "4291d97e-bb08-4113-a87d-f3f91e97c887",
+          "role": "image_references"
+        },
+        {
+          "value": "5fd77dca-5134-4972-b303-05c8c2028ea3",
+          "role": "image_references"
+        }
+      ],
+      "prompt": "Turnaround of the stylized cartoon colonial soldier character shown in the first two reference images (the game's 3D model), ignoring the rifle and the pose. Fictional cartoon face, not a portrait of any real person: large readable eyes, strong eyebrows, long wavy hair falling past the shoulders. Tricorn hat, colonial long coat with wide contrasting cuffs and collar, waistcoat, white breeches, tall cuffed riding boots. The tricorn hat and the long hair must read clearly in front, profile and back; hair and coat tails must not touch the arms. Three separate full-body orthographic views of ONE identical character side by side, left to right: exact front view, exact right profile at 90 degrees facing the right edge of the image, exact back view. The THIRD reference image is a gray proportion mannequin sheet: draw the character exactly on top of it, matching its big head size and position, top-of-skull level, shoulder, waist, crotch and knee levels, arm angle (A-pose, arms about 40 degrees from the torso), hand positions, feet positions and the common ground level, in all three views. The head (chin to top of skull) must be as large as the mannequin head. Hats, hair and crests may extend above the mannequin head. Do not draw the mannequin or its gray lines. Keep a clear white margin around every figure; nothing touches the image edges. Large readable hands, both wide open and relaxed, fingers clearly spread and separated from each other and from the body, no fused or curled fingers. Completely unarmed: no gun, rifle, weapon, prop or anything in the hands. Technical character-design line art only: clean black #141414 lines on pure white, bold outer contour and thinner inner lines, few section lines for volume; strictly black and white, no yellow, gold, red or any color, no gray, no shading, no hatching, no texture, no ground shadow. No text, letters, numbers, labels, logos, guide lines, grids, borders or measurements anywhere. No perspective, no cropping, no extra figures, no extra poses."
+    }
+  },
+  "bfcf58b4-c423-4844-8eed-1b499b5f528b": {
+    "params": {
+      "model": "nano_banana_pro",
+      "resolution": "2k",
+      "aspect_ratio": "16:9",
+      "use_unlim": false,
+      "medias": [
+        {
+          "value": "71c99b74-8ff4-4100-a46c-066ab33e611b",
+          "role": "image_references"
+        },
+        {
+          "value": "692f45ee-a943-4c31-a5fa-778963446e6e",
+          "role": "image_references"
+        },
+        {
+          "value": "5fd77dca-5134-4972-b303-05c8c2028ea3",
+          "role": "image_references"
+        }
+      ],
+      "prompt": "Turnaround of a stylized cartoon Brazilian cangaceiro character based on the first two reference images (the game's untextured 3D model), ignoring the rifle and the pose. Fictional cartoon face, not a portrait of any real person: large readable eyes, strong eyebrows. Signature large half-moon leather hat with the front brim folded up into a big fan shape decorated with simple star medallions, chin strap, neckerchief, long-sleeved shirt, two ammunition belts crossed over the chest, a wide cartridge belt at the waist, two shoulder bags (bornais) each hanging on its own strap crossing the torso, trousers, leather sandals (alpercatas). Bare hands, no gloves. The fan-shaped hat must read clearly in front and profile; the bags must not touch the arms. Three separate full-body orthographic views of ONE identical character side by side, left to right: exact front view, exact right profile at 90 degrees facing the right edge of the image, exact back view. The THIRD reference image is a gray proportion mannequin sheet: draw the character exactly on top of it, matching its big head size and position, top-of-skull level, shoulder, waist, crotch and knee levels, arm angle (A-pose, arms about 40 degrees from the torso), hand positions, feet positions and the common ground level, in all three views. The head (chin to top of skull) must be as large as the mannequin head. Hats, hair and crests may extend above the mannequin head. Do not draw the mannequin or its gray lines. Keep a clear white margin around every figure; nothing touches the image edges. Large readable hands, both wide open and relaxed, fingers clearly spread and separated from each other and from the body, no fused or curled fingers. Completely unarmed: no gun, rifle, weapon, prop or anything in the hands. Technical character-design line art only: clean black #141414 lines on pure white, bold outer contour and thinner inner lines, few section lines for volume; strictly black and white, no yellow, gold, red or any color, no gray, no shading, no hatching, no texture, no ground shadow. No text, letters, numbers, labels, logos, guide lines, grids, borders or measurements anywhere. No perspective, no cropping, no extra figures, no extra poses."
+    }
+  },
+  "a4cc01fa-000c-4675-bcc1-bf69e3a24dd5": {
+    "params": {
+      "model": "nano_banana_pro",
+      "resolution": "2k",
+      "aspect_ratio": "16:9",
+      "use_unlim": false,
+      "medias": [
+        {
+          "value": "7163333f-af5c-40a8-9b3f-7529f799a90b",
+          "role": "image_references"
+        },
+        {
+          "value": "5637091f-145f-4e26-9a4e-711df93c7db2",
+          "role": "image_references"
+        },
+        {
+          "value": "1621b193-6d62-4ba2-a839-57d5569137ea",
+          "role": "image_references"
+        }
+      ],
+      "prompt": "Turnaround of the fictional Chupa-Cabra creature shown in the first two reference images (the game's 3D model), ignoring the rifle and the pose. Keep its identity: big reptilian alien head with a forward snout, LARGE readable eyes with a clear white sclera ring and heavy brow, a visible mouth shape with small fangs, pointed ears, a long row of big dorsal spikes from head down the spine over a pronounced hunchback, slender limbs, four clawed fingers per hand, clawed feet with long toes, torn denim overalls (dungarees) with one strap, ragged hems. The dorsal spikes and hunchback must read clearly in the profile and back views and must not touch the arms. Three separate full-body orthographic views of ONE identical character side by side, left to right: exact front view, exact right profile at 90 degrees facing the right edge of the image, exact back view. The THIRD reference image is a gray proportion mannequin sheet: draw the character exactly on top of it, matching its very big head size and position, top-of-skull level, shoulder, waist, crotch and knee levels, arm angle (A-pose, arms about 40 degrees from the torso), hand positions, feet positions and the common ground level, in all three views. The head itself (skull and jaw, not counting the spikes) must fill the mannequin head oval completely. Spikes may extend above it. Do not draw the mannequin or its gray lines. Keep a clear white margin around every figure; nothing touches the image edges. Large readable hands, both wide open and relaxed, fingers clearly spread and separated from each other and from the body, no fused or curled fingers. Completely unarmed: no gun, rifle, weapon, prop or anything in the hands. Technical character-design line art only: clean black #141414 lines on pure white, bold outer contour and thinner inner lines, few section lines for volume; strictly black and white, no yellow, gold, red or any color, no gray, no shading, no hatching, no texture, no ground shadow. No text, letters, numbers, labels, logos, guide lines, grids, borders or measurements anywhere. No perspective, no cropping, no extra figures, no extra poses."
+    }
+  },
+  "50d348ab-9171-4e0f-b716-74475c61b5b5": {
+    "params": {
+      "model": "nano_banana_pro",
+      "resolution": "2k",
+      "aspect_ratio": "16:9",
+      "use_unlim": false,
+      "medias": [
+        {
+          "value": "88ceb3e1-463f-49aa-996b-11530b33f3ee",
+          "role": "image_references"
+        },
+        {
+          "value": "4291d97e-bb08-4113-a87d-f3f91e97c887",
+          "role": "image_references"
+        },
+        {
+          "value": "1621b193-6d62-4ba2-a839-57d5569137ea",
+          "role": "image_references"
+        }
+      ],
+      "prompt": "Turnaround of the stylized cartoon colonial soldier character shown in the first two reference images (the game's 3D model), ignoring the rifle and the pose. Fictional cartoon face, not a portrait of any real person: large readable eyes, strong eyebrows, long wavy hair falling past the shoulders. Tricorn hat, colonial long coat with wide contrasting cuffs and collar, waistcoat, white breeches, tall cuffed riding boots. The tricorn hat and the long hair must read clearly in front, profile and back; hair and coat tails must not touch the arms. Three separate full-body orthographic views of ONE identical character side by side, left to right: exact front view, exact right profile at 90 degrees facing the right edge of the image, exact back view. The THIRD reference image is a gray proportion mannequin sheet: draw the character exactly on top of it, matching its very big head size and position, top-of-skull level, shoulder, waist, crotch and knee levels, arm angle (A-pose, arms about 40 degrees from the torso), hand positions, feet positions and the common ground level, in all three views. The face and skull (chin to top of skull, under the hat) must fill the mannequin head oval completely; the hat sits on top and extends above it. Do not draw the mannequin or its gray lines. Keep a clear white margin around every figure; nothing touches the image edges. Large readable hands, both wide open and relaxed, fingers clearly spread and separated from each other and from the body, no fused or curled fingers. Completely unarmed: no gun, rifle, weapon, prop or anything in the hands. Technical character-design line art only: clean black #141414 lines on pure white, bold outer contour and thinner inner lines, few section lines for volume; strictly black and white, no yellow, gold, red or any color, no gray, no shading, no hatching, no texture, no ground shadow. No text, letters, numbers, labels, logos, guide lines, grids, borders or measurements anywhere. No perspective, no cropping, no extra figures, no extra poses."
+    }
+  }
+}
