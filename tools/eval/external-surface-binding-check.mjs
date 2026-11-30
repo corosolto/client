@@ -13,25 +13,30 @@ const extractRepetido = source => source.match(/const repetido = (\(base, rx, ry
 function measure(body, { details, detalhe = null, roughness = .9, metalness = 0, deriva = false, relevo } = {}) {
   const callbacks = [], tex = new THREE.Texture({ width: 4, height: 4 }), fallback = new THREE.Texture();
   tex.anisotropy = 8;
-  const registros = [], registerDetail = (t, img) => registros.push([t, img]);
+  const registros = [], derivados = new Map();
+  const gerado = { normalMap: new THREE.Texture(), roughnessMap: new THREE.Texture() };
+  const registerDetail = (t, img) => {
+    registros.push([t, img]);
+    derivados.set(t, gerado);
+  };
   const oldNormal = new THREE.Texture(), oldRough = new THREE.Texture();
   const loader = { load(_url, onLoad) { callbacks.push(onLoad); return tex; } };
   const fonteRelevo = img => img;   // imagem 4x4 do teste: menor que qualquer resolução de Sobel
-  const external = new Function('loader', 'detailFor', 'THREE', 'registerDetail', 'RELEVO_WEBP', 'fonteRelevo', `return (${body})`)(loader, () => details, THREE, registerDetail, true, fonteRelevo);
+  const external = new Function('loader', 'detailFor', 'THREE', 'registerDetail', 'RELEVO_WEBP', 'fonteRelevo', `return (${body})`)(loader, t => details ?? derivados.get(t) ?? null, THREE, registerDetail, true, fonteRelevo);
   const mat = new THREE.MeshStandardMaterial({ map: fallback, normalMap: oldNormal, roughnessMap: oldRough, roughness, metalness });
   if (detalhe) mat.userData.detalhe = detalhe;
   external(mat, '/img/textures/probe.webp', 4, 3, ...(relevo ? [relevo] : []));
   const fallbackHeld = mat.map === fallback && mat.normalMap === oldNormal && mat.roughnessMap === oldRough;
   if (callbacks.length !== 1) throw Error('callback ausente ou duplicado');
   callbacks[0]();
-  const ef = detalhe || details;
+  const ef = detalhe || details || (deriva ? gerado : null);
   return {
     fallbackHeld, albedo: mat.map === tex,
     normal: mat.normalMap === (ef?.normalMap || null),
     roughness: mat.roughnessMap === (ef?.roughnessMap || null),
     mineralScale: !ef?.normalMap || roughness < .8 || metalness >= .2 || mat.normalScale.toArray().every(v => v === (relevo?.[3] ?? .4)),
     // relevo calibrado: normal com a mesma anisotropia do albedo, senão borra no chão rasante
-    anisotropia: !deriva || !ef?.normalMap || mat.normalMap.anisotropy === tex.anisotropy,
+    anisotropia: !deriva || !ef?.normalMap || mat.normalMap?.anisotropy === tex.anisotropy,
     sampler: tex.repeat.equals(new THREE.Vector2(4, 3)) && tex.colorSpace === THREE.SRGBColorSpace && tex.wrapS === THREE.RepeatWrapping && tex.wrapT === THREE.RepeatWrapping,
     upload: mat.version > 0,
     // webp sem detalhe registrado: o relevo tem de ser derivado da imagem que chegou
@@ -111,6 +116,7 @@ for (const file of files) {
       cloneSamplerDaBase: repetidoBody && body.includes('c.map.repeat.copy(c.userData.baseRepeat);') ? replaceOnce(body, 'c.map.repeat.copy(c.userData.baseRepeat);', 'c.map.repeat.copy(tex.repeat);', 'cloneSamplerDaBase') : null,
       cloneDerivadoStale: repetidoBody && body.includes('c.normalMap = cd.normalMap || null;') ? replaceOnce(body, 'c.normalMap = cd.normalMap || null;', 'c.normalMap = c.normalMap;', 'cloneDerivadoStale') : null,
       semRelevo: deriva ? replaceOnce(body, /if \(RELEVO_WEBP[^\n]*\n/, '', 'semRelevo') : null,
+      relevoEmOutraTextura: deriva ? replaceOnce(body, 'registerDetail(tex, fonteRelevo', 'registerDetail(new THREE.Texture(), fonteRelevo', 'relevoEmOutraTextura') : null,
       escalaIgnorada: deriva ? replaceOnce(body, 'escala ??', 'undefined ??', 'escalaIgnorada') : null,
       semAnisotropia: deriva ? replaceOnce(body, /mat\.normalMap\.anisotropy = [^;]+;/, '', 'semAnisotropia') : null,
     };
@@ -119,6 +125,10 @@ for (const file of files) {
       const r = check(mutado, repetidoBody, deriva);
       const rowsM = r.clones ? [...r.cases, ...r.clones] : r.cases;
       if (green(rowsM)) throw Error(`${file}: mutante cego ${name}`);
+      if (['semRelevo', 'relevoEmOutraTextura'].includes(name)) {
+        const red = redClauses(rowsM);
+        if (!red.includes('normal') || !red.includes('roughness')) throw Error(`${file}: ${name} não detectado nos mapas derivados`);
+      }
       console.log(`${file}: mutante ${name} RED <- ${[...new Set(redClauses(rowsM))].join(',')}`);
     }
   }
