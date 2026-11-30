@@ -17,12 +17,27 @@ const base = process.env.BASE || 'http://127.0.0.1:8123';
 const proofs = process.env.PORTRAIT_PROOFS || '/tmp/csbr-portrait-proofs';
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 
+const bustAdjustments = {
+  'bebezao-de-feira': { mira: 0.13, zoom: 1.08 },
+  'boneca-da-cristaleira': { mira: 0.14, zoom: 1.08 },
+  'boneco-falante-87': { mira: 0.10, zoom: 1.08 },
+  'coelho-pascoa-shopping': { mira: 0.16, zoom: 1.10 },
+  nanica: { mira: 0.15, zoom: 1.12 },
+  'teletreco-antenao': { mira: 0.12, zoom: 1.10 },
+  'teletreco-fora-do-ar': { mira: 0.06, zoom: 1.08 },
+};
+
+const approvedCrop = {
+  'teletreco-sinal-fraco': { left: 12, top: 34, side: 192 },
+  dracula: { left: 36, top: 54, side: 158 },
+};
+
 function cameraFor(id, shot) {
   const bust = shot === 'busto';
   if (bust && id === 'dracula') return { yaw: -25, fov: 32 };
-  if (bust && id === 'chupa-cabra') return { yaw: 20, fov: 30, dist: 1.62, mira: -0.015, fit: 'legacy' };
+  if (bust && id === 'chupa-cabra') return { yaw: 20, fov: 30, dist: 1.77, mira: -0.015, fit: 'legacy' };
   if (bust && id === 'teletreco-sinal-fraco') return { yaw: 20, fov: 30, zoom: 1.45, mira: -0.24, fit: 'legacy' };
-  return { yaw: 20, fov: bust ? 30 : 34 };
+  return { yaw: 20, fov: bust ? 30 : 34, ...(bust ? bustAdjustments[id] : null) };
 }
 
 async function capture(page, id, format) {
@@ -47,12 +62,18 @@ async function capture(page, id, format) {
   const { manifestSha256, modelSha256 } = studio;
   const png = Buffer.from(result.url.split(',')[1], 'base64');
   const source = `${format.name}-${modelSha256}.png`;
-  const webp = await compose(png, format);
-  return { png, webp, source, meta: { id, char: id, weapon, manifestSha256, modelSha256, ...camera, dist: framing.distance, alvo: framing.targetY, exp: 1.1, sha256: sha(webp), sourceSha256: sha(png), source } };
+  const crop = shot === 'busto' ? approvedCrop[id] : undefined;
+  const webp = await compose(png, format, crop);
+  return { png, webp, source, meta: { id, char: id, weapon, manifestSha256, modelSha256, ...camera, dist: framing.distance, alvo: framing.targetY, exp: 1.1, crop, sha256: sha(webp), sourceSha256: sha(png), source } };
 }
 
-async function compose(png, { width, height, quality, name }) {
-  const { data, info } = await sharp(png).resize(width, height).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+async function compose(png, { width, height, quality, name }, crop) {
+  const image = sharp(png);
+  if (crop) {
+    const scale = width / 128;
+    image.extract({ left: crop.left * scale, top: crop.top * scale, width: crop.side * scale, height: crop.side * scale });
+  }
+  const { data, info } = await image.resize(width, height).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const alpha = Buffer.alloc(width * height);
   for (let i = 0; i < alpha.length; i++) {
     const offset = i * 4;
