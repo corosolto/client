@@ -1,0 +1,70 @@
+{
+  "id": "prata",
+  "data": "2026-11-30T11:38:00.926Z",
+  "formats": {
+    "avatar": {
+      "id": "prata",
+      "char": "prata",
+      "weapon": "deagle",
+      "manifestSha256": "ffc21d81d943aed8ef557e348c199338b1d5ff955fb9324201c854f2062a4b23",
+      "modelSha256": "15251199420b7972d7f4208c7d7cd1b76eae8f8bce4277c8c2868a050299ad28",
+      "yaw": 20,
+      "fov": 30,
+      "dist": 1.8017654896249982,
+      "alvo": 1.2887796411810288,
+      "exp": 1.1,
+      "sha256": "11877e19e77ad0e62b0ac9b7bc5c7150169752840029701a16cde746eadceea5",
+      "sourceSha256": "b65a01212ee7f05bd1c3b163f3e29bb3e5997198b4b3cd2f948e86755abb89ab",
+      "source": "avatar-15251199420b7972d7f4208c7d7cd1b76eae8f8bce4277c8c2868a050299ad28.png",
+      "path": "public/img/chars/avatars/prata.webp"
+    },
+    "hero": {
+      "id": "prata",
+      "char": "prata",
+      "weapon": "deagle",
+      "manifestSha256": "ffc21d81d943aed8ef557e348c199338b1d5ff955fb9324201c854f2062a4b23",
+      "modelSha256": "15251199420b7972d7f4208c7d7cd1b76eae8f8bce4277c8c2868a050299ad28",
+      "yaw": 20,
+      "fov": 30,
+      "dist": 1.8017654896249982,
+      "alvo": 1.2887796411810288,
+      "exp": 1.1,
+      "sha256": "9c07dbe4bc7a0f0e1aa7ea5ed4f2d27a470c6ed178a6c57b0de72dbaaf4bcd6f",
+      "sourceSha256": "e75cbabfede97f1ed5130736030d6e5b57a0ffa32c798a60d57a207108cb1228",
+      "source": "hero-15251199420b7972d7f4208c7d7cd1b76eae8f8bce4277c8c2868a050299ad28.png",
+      "path": "public/img/chars-hero/prata.webp"
+    },
+    "card": {
+      "id": "prata",
+      "char": "prata",
+      "weapon": "deagle",
+      "manifestSha256": "ffc21d81d943aed8ef557e348c199338b1d5ff955fb9324201c854f2062a4b23",
+      "modelSha256": "15251199420b7972d7f4208c7d7cd1b76eae8f8bce4277c8c2868a050299ad28",
+      "yaw": 20,
+      "fov": 34,
+      "dist": 3.660595511922638,
+      "alvo": 0.8130218930269261,
+      "exp": 1.1,
+      "sha256": "b68a31f97a9d3056a31c69e9eff76063268a23216d22d1fa4e61314b30fd5e63",
+      "sourceSha256": "0b4770677661e1de6b4822b06d30b1c8e5f653a2602873742ca0e54df4b2a73f",
+      "source": "card-15251199420b7972d7f4208c7d7cd1b76eae8f8bce4277c8c2868a050299ad28.png",
+      "path": "public/img/chars/prata.webp"
+    },
+    "corpo": {
+      "id": "prata",
+      "char": "prata",
+      "weapon": "deagle",
+      "manifestSha256": "ffc21d81d943aed8ef557e348c199338b1d5ff955fb9324201c854f2062a4b23",
+      "modelSha256": "15251199420b7972d7f4208c7d7cd1b76eae8f8bce4277c8c2868a050299ad28",
+      "yaw": 20,
+      "fov": 34,
+      "dist": 3.859336594000466,
+      "alvo": 0.8130218930269261,
+      "exp": 1.1,
+      "sha256": "bff1208334a7a9827f6a526cc9238dd59803121d8488828e415c1df0d2957a02",
+      "sourceSha256": "dadfd6e270ba32b7df2dd2b01fdb5008befbfbeb9c9395c31a23c0529110f6d9",
+      "source": "corpo-15251199420b7972d7f4208c7d7cd1b76eae8f8bce4277c8c2868a050299ad28.png",
+      "path": "public/img/chars-body/prata.webp"
+    }
+  }
+}
