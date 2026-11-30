@@ -23,9 +23,18 @@ r5	tiradentes	50d348ab-9171-4e0f-b716-74475c61b5b5	nano_banana_pro 2k 16:9 + gab
 c1	dom-pedro-i	91308632-64ff-4295-aab5-03819a9571cb	nano_banana_pro 2k cor	2	cor: IoU silhueta 0,9869 (≥0,97); feita antes do parecer revisado, não aceita
 c1	vlad	ec3914ce-032b-4cb3-89b0-03b924939273	nano_banana_pro 2k cor	2	cor: IoU silhueta 0,9926 (≥0,97); feita antes do parecer revisado, não aceita
 r6	chupa-cabra	1adba924-b437-40c4-9d94-a2736f2ab1c9	nano_banana_pro 2k + gabarito 24% + r5	2	estacionado (Canarinho e Lampião), não enviado
-r6	tiradentes	9d749d19-d62e-4717-ab60-a6c822969f2a	nano_banana_pro 2k + gabarito 24% + r5	2	candidata 2ª: contorno novo, cabeça ~19,6%%
-r6	corisco	c9cc295c-c5ff-4b81-b90b-fb14031bd352	nano_banana_pro 2k + gabarito 21% + r4	2	candidata 2ª: chapéu com raios nas 3 vistas, cabeça ~18,8%%
+r6	tiradentes	9d749d19-d62e-4717-ab60-a6c822969f2a	nano_banana_pro 2k + gabarito 24% + r5	2	ACEITA pelo Lampião (rodada 2)
+r6	corisco	c9cc295c-c5ff-4b81-b90b-fb14031bd352	nano_banana_pro 2k + gabarito 21% + r4	2	ACEITA pelo Lampião (rodada 2)
 t1	dom-pedro-i	e2b2e40b-ffea-43fb-867e-9c6df49b7df1	nano_banana_pro 2k textura	2	feita antes do parecer revisado, não aceita
 t1	vlad	35f0cac1-f078-4467-8858-edfae7d668b0	nano_banana_pro 2k textura	2	feita antes do parecer revisado, não aceita
-r7	dom-pedro-i	932f4cd3-5bea-4010-a963-4d5518ab4bce	nano_banana_pro 2k 21:9 4 vistas + gabarito 23%	2	
-r7	dom-pedro-i	35a52f53-3f31-412d-a21b-b99a16255d31	nano_banana_pro 2k 21:9 4 vistas + gabarito 23%	2	
+r7	dom-pedro-i	932f4cd3-5bea-4010-a963-4d5518ab4bce	nano_banana_pro 2k 21:9 4 vistas + gabarito 23%	2	ACEITA pelo Lampião (rodada 2)
+r7	dom-pedro-i	35a52f53-3f31-412d-a21b-b99a16255d31	nano_banana_pro 2k 21:9 4 vistas + gabarito 23%	2	variante não usada
+c2	dom-pedro-i	8d635b79-6c0e-4cdd-905f-1f22d4251c68	nano_banana_pro 2k 21:9 cor	2	reprovada por mim: mão direita das costas borrada sem contorno; faixa saiu verde (IoU 0,9953)
+c2	tiradentes	d5856027-d8ca-4ccc-ae8a-5dd6a0df3bc1	nano_banana_pro 2k cor	2	cor ok: IoU 0,9926
+c2	corisco	82eca119-0bda-492e-8690-e993931ca5d1	nano_banana_pro 2k cor	2	cor ok: IoU 0,9891
+r3	vlad	(rodada 2 = mesma arte limpa)	-	0	reprovada pelo Lampião (2ª): restos de guia junto às solas; estacionado
+c3	dom-pedro-i	e77e5a7b-0f06-45b7-b44f-907388e6e8af	nano_banana_pro 2k 21:9 cor	2	cor ok: IoU 0,9964, faixa dourada, mãos com contorno
+t2	tiradentes	c5d50cee-115e-41a8-8dcc-05aaf5f89211	nano_banana_pro 2k textura	2	reprovada por mim: texto gerado dentro da imagem
+t2	corisco	86d26c65-23db-4a72-b3c0-d2322872c80e	nano_banana_pro 2k textura	2	ok, sem texto
+t2	dom-pedro-i	e5b9d5df-fcd4-495f-8a77-252b4c8bb7a5	nano_banana_pro 2k textura	2	ok, sem texto
+t3	tiradentes	641f7e29-2a72-4eb3-aca3-3cd27509a316	nano_banana_pro 2k textura	2	

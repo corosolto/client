@@ -652,5 +652,157 @@
       ],
       "prompt": "Turnaround of the stylized cartoon emperor character shown in the first two reference images (the game's 3D model), ignoring the rifle and the pose. The FOURTH reference image is our previous line-art version: keep its design, clothes and line style, but make the head clearly BIGGER and add a second profile. FOUR separate full-body orthographic views of ONE identical character side by side, left to right: exact front view, exact right profile at 90 degrees facing the right edge of the image, exact left profile at 90 degrees facing the left edge of the image, exact back view. The diagonal sash goes from the character's right shoulder to the left hip: it must be drawn consistently in all four views (each profile shows it from its own side). The THIRD reference image is a gray proportion mannequin sheet with the same four views: draw the character exactly on top of it, matching its very big head size and position, shoulder, waist, crotch and knee levels, arm angle (A-pose, arms about 40 degrees from the torso) and the common ground level. The face and skull (chin to top of skull, under the hat) must fill the mannequin head oval completely; the bicorne sits on top and extends above it. Do not draw the mannequin or its gray lines. Fictional cartoon face, not a portrait of any real person: large readable eyes, strong eyebrows, curly dark hair and sideburns. Big bicorne hat worn sideways with a round cockade on the front, high trimmed collar, double-breasted tailcoat with big fringed epaulettes on both shoulders, white breeches, tall riding boots. Keep a clear white margin around every figure; nothing touches the image edges. Large readable hands, wide open, fingers clearly spread and separated. Completely unarmed. Technical character-design line art only: clean black #141414 lines on pure white, bold outer contour and thinner inner lines, few section lines; strictly black and white, no color, no gray, no shading, no hatching, no texture, NO ground line, no ground shadow. No text, letters, numbers, labels, logos, guide lines, grids, borders or measurements anywhere. No perspective, no cropping, no extra figures, no extra poses."
     }
+  },
+  "8d635b79-6c0e-4cdd-905f-1f22d4251c68": {
+    "params": {
+      "model": "nano_banana_pro",
+      "resolution": "2k",
+      "aspect_ratio": "21:9",
+      "use_unlim": false,
+      "medias": [
+        {
+          "value": "932f4cd3-5bea-4010-a963-4d5518ab4bce",
+          "role": "image_references"
+        },
+        {
+          "value": "c4c76bce-302f-4850-a7ac-f54623b41ea5",
+          "role": "image_references"
+        },
+        {
+          "value": "34e51436-6400-4fc4-9e4f-ce182e59c820",
+          "role": "image_references"
+        }
+      ],
+      "prompt": "Color the FIRST reference image, which is an approved line-art character turnaround with four views (front, right profile, left profile, back). Keep every line, contour, shape, proportion and position exactly as drawn: do not redraw, move, resize or add anything and do not change the outer silhouette; only fill the regions inside the existing lines, keeping the black line art on top. Style: flat cel-painted stylized game concept, '2D painted on 3D': flat matte base colors with at most one painted shadow tone per material, no gradients, no glossy highlights, no texture noise, no realistic rendering. Palette (the second and third reference images show the in-game colors, for reference only): three clearly separated values plus one accent. Light value: warm light skin, white breeches and white shirt collar. Medium value: dark emerald green tailcoat. Dark value: black bicorne hat, black riding boots, dark brown curly hair. Accent: golden yellow on the epaulettes, collar and cuff trim, buttons, the diagonal sash and the round green-and-yellow cockade. Pure white background, no ground line, no ground shadow, no text, letters, labels or logos."
+    }
+  },
+  "d5856027-d8ca-4ccc-ae8a-5dd6a0df3bc1": {
+    "params": {
+      "model": "nano_banana_pro",
+      "resolution": "2k",
+      "aspect_ratio": "16:9",
+      "use_unlim": false,
+      "medias": [
+        {
+          "value": "cb43a409-276e-42d3-ac9b-853691a3be1b",
+          "role": "image_references"
+        },
+        {
+          "value": "88ceb3e1-463f-49aa-996b-11530b33f3ee",
+          "role": "image_references"
+        },
+        {
+          "value": "4291d97e-bb08-4113-a87d-f3f91e97c887",
+          "role": "image_references"
+        }
+      ],
+      "prompt": "Color the FIRST reference image, which is an approved line-art character turnaround (front, right profile, back). Keep every line, contour, shape, proportion and position exactly as drawn: do not redraw, move, resize or add anything and do not change the outer silhouette; only fill the regions inside the existing lines, keeping the black line art on top. Style: flat cel-painted stylized game concept, '2D painted on 3D': flat matte base colors with at most one painted shadow tone per material, no gradients, no glossy highlights, no texture noise, no realistic rendering. Palette (the second and third reference images show the in-game colors, for reference only): three clearly separated values plus one accent. Light value: light skin, white cravat, white waistcoat, white breeches and white stockings. Medium value: warm chestnut brown long hair and tan brown short boots. Dark value: deep navy blue long coat and black tricorn hat. Accent: bright red on the coat cuffs, collar and lapel facings. Pure white background, no ground line, no ground shadow, no text, letters, labels or logos."
+    }
+  },
+  "82eca119-0bda-492e-8690-e993931ca5d1": {
+    "params": {
+      "model": "nano_banana_pro",
+      "resolution": "2k",
+      "aspect_ratio": "16:9",
+      "use_unlim": false,
+      "medias": [
+        {
+          "value": "367e9050-9bb5-4ea7-b1cf-279968c92707",
+          "role": "image_references"
+        },
+        {
+          "value": "71c99b74-8ff4-4100-a46c-066ab33e611b",
+          "role": "image_references"
+        },
+        {
+          "value": "692f45ee-a943-4c31-a5fa-778963446e6e",
+          "role": "image_references"
+        }
+      ],
+      "prompt": "Color the FIRST reference image, which is an approved line-art character turnaround of a Brazilian cangaceiro (front, right profile, back). Keep every line, contour, shape, proportion and position exactly as drawn: do not redraw, move, resize or add anything and do not change the outer silhouette; only fill the regions inside the existing lines, keeping the black line art on top. Style: flat cel-painted stylized game concept, '2D painted on 3D': flat matte base colors with at most one painted shadow tone per material, no gradients, no glossy highlights, no texture noise, no realistic rendering. Palette inspired by the traditional sertão cangaceiro outfit (the other reference images are the untextured game model, for shape only): three clearly separated values plus one accent. Light value: pale khaki cotton shirt and trousers. Medium value: tan leather half-moon hat and medium brown skin. Dark value: dark brown leather ammunition belts, cartridge belt, bornal shoulder bags and sandals, black hair. Accent: red neckerchief, with small brass yellow star medallions and cartridge tips. Pure white background, no ground line, no ground shadow, no text, letters, labels or logos."
+    }
+  },
+  "e77e5a7b-0f06-45b7-b44f-907388e6e8af": {
+    "params": {
+      "model": "nano_banana_pro",
+      "resolution": "2k",
+      "aspect_ratio": "21:9",
+      "use_unlim": false,
+      "medias": [
+        {
+          "value": "932f4cd3-5bea-4010-a963-4d5518ab4bce",
+          "role": "image_references"
+        },
+        {
+          "value": "c4c76bce-302f-4850-a7ac-f54623b41ea5",
+          "role": "image_references"
+        },
+        {
+          "value": "34e51436-6400-4fc4-9e4f-ce182e59c820",
+          "role": "image_references"
+        }
+      ],
+      "prompt": "Color the FIRST reference image, which is an approved line-art character turnaround with four views (front, right profile, left profile, back). Keep every line, contour, shape, proportion and position exactly as drawn: do not redraw, move, resize or add anything and do not change the outer silhouette; only fill the regions inside the existing lines, keeping the crisp black line art on top everywhere, including all eight hands, every finger outlined and fully opaque, nothing faded or blurred. Style: flat cel-painted stylized game concept, '2D painted on 3D': flat matte base colors with at most one painted shadow tone per material, no gradients, no glossy highlights, no texture noise, no realistic rendering. Palette (the second and third reference images show the in-game colors, for reference only): three clearly separated values plus one accent. Light value: warm light skin, white breeches and white shirt collar. Medium value: dark emerald green tailcoat. Dark value: black bicorne hat, black riding boots, dark brown curly hair. Accent: golden yellow on the epaulettes, collar and cuff trim, buttons and the whole diagonal sash (the sash is golden yellow, not green), plus a round green-and-yellow cockade. Pure white background, no ground line, no ground shadow, no text, letters, labels or logos."
+    }
+  },
+  "c5d50cee-115e-41a8-8dcc-05aaf5f89211": {
+    "params": {
+      "model": "nano_banana_pro",
+      "resolution": "2k",
+      "aspect_ratio": "16:9",
+      "use_unlim": false,
+      "medias": [
+        {
+          "value": "d5856027-d8ca-4ccc-ae8a-5dd6a0df3bc1",
+          "role": "image_references"
+        }
+      ],
+      "prompt": "Material texture board for the stylized game character in the reference image (its approved colored turnaround). A clean grid of 8 large square material swatches, 4 columns by 2 rows, evenly spaced on a pure white background, each swatch a flat square tile filled edge to edge with one material, using exactly the colors of the reference: 1 light skin, 2 deep navy blue wool of the long coat, 3 bright red wool of the cuffs and collar, 4 white linen cravat and waistcoat, 5 white breeches and stockings cloth, 6 tan brown leather boot, 7 chestnut brown long wavy hair, 8 navy felt of the tricorn hat. Style '2D painted on 3D' for a stylized game: each material is a flat matte base color with one painted shadow tone and a few simple hand-painted brush strokes that show the material (weave direction, leather creases, hair as clumped strands), low detail that reads at a distance; no photographic texture, no noise, no normal-map detail, no gloss or metallic shine, no gradients. No text, letters, numbers, labels, logos or borders anywhere."
+    }
+  },
+  "86d26c65-23db-4a72-b3c0-d2322872c80e": {
+    "params": {
+      "model": "nano_banana_pro",
+      "resolution": "2k",
+      "aspect_ratio": "16:9",
+      "use_unlim": false,
+      "medias": [
+        {
+          "value": "82eca119-0bda-492e-8690-e993931ca5d1",
+          "role": "image_references"
+        }
+      ],
+      "prompt": "Material texture board for the stylized game character in the reference image (its approved colored turnaround, a Brazilian cangaceiro). A clean grid of 8 large square material swatches, 4 columns by 2 rows, evenly spaced on a pure white background, each swatch a flat square tile filled edge to edge with one material, using exactly the colors of the reference: 1 medium brown skin, 2 pale khaki cotton of shirt and trousers, 3 tan leather of the half-moon hat with a small brass star stud, 4 dark brown tooled leather of the ammunition belts with brass cartridge tips, 5 dark brown leather of the bornal bags, 6 red cotton neckerchief, 7 dark brown leather sandal, 8 black hair. Style '2D painted on 3D' for a stylized game: each material is a flat matte base color with one painted shadow tone and a few simple hand-painted brush strokes that show the material (weave direction, leather creases and stitching, hair as clumped strands), low detail that reads at a distance; no photographic texture, no noise, no normal-map detail, no gloss or metallic shine, no gradients. No text, letters, numbers, labels, logos or borders anywhere."
+    }
+  },
+  "e5b9d5df-fcd4-495f-8a77-252b4c8bb7a5": {
+    "params": {
+      "model": "nano_banana_pro",
+      "resolution": "2k",
+      "aspect_ratio": "16:9",
+      "use_unlim": false,
+      "medias": [
+        {
+          "value": "e77e5a7b-0f06-45b7-b44f-907388e6e8af",
+          "role": "image_references"
+        }
+      ],
+      "prompt": "Material texture board for the stylized game character in the reference image (its approved colored turnaround). A clean grid of 8 large square material swatches, 4 columns by 2 rows, evenly spaced on a pure white background, each swatch a flat square tile filled edge to edge with one material, using exactly the colors of the reference: 1 warm light skin, 2 dark emerald green wool of the tailcoat, 3 golden yellow fringed epaulette and braided trim, 4 golden yellow silk sash, 5 white breeches cloth, 6 black felt of the bicorne hat with golden edge, 7 black leather riding boot, 8 dark brown curly hair. Style '2D painted on 3D' for a stylized game: each material is a flat matte base color with one painted shadow tone and a few simple hand-painted brush strokes that show the material (weave direction, leather creases, hair as clumped curls), low detail that reads at a distance; no photographic texture, no noise, no normal-map detail, no gloss or metallic shine, no gradients. No text, letters, numbers, labels, logos or borders anywhere."
+    }
+  },
+  "641f7e29-2a72-4eb3-aca3-3cd27509a316": {
+    "params": {
+      "model": "nano_banana_pro",
+      "resolution": "2k",
+      "aspect_ratio": "16:9",
+      "use_unlim": false,
+      "medias": [
+        {
+          "value": "d5856027-d8ca-4ccc-ae8a-5dd6a0df3bc1",
+          "role": "image_references"
+        }
+      ],
+      "prompt": "Material texture board for the stylized game character in the reference image (its approved colored turnaround). A clean grid of 8 large square material swatches, 4 columns by 2 rows, evenly spaced on a pure white background, each swatch a square tile filled edge to edge with one material shown as a close-up of that part of the character: 1 light skin of a hand, 2 deep navy blue wool of the long coat with a fold, 3 bright red wool cuff with its seam, 4 white linen cravat knot, 5 white breeches and stocking cloth, 6 tan brown leather boot with creases, 7 chestnut brown long wavy hair in clumped strands, 8 navy felt tricorn hat brim. Style '2D painted on 3D' for a stylized game: flat matte base colors with one painted shadow tone and a few simple hand-painted brush strokes, black cartoon outlines like the reference, low detail that reads at a distance; no photographic texture, no noise, no gloss, no gradients. ABSOLUTELY NO TEXT: no captions, titles, words, letters, numbers, labels, logos or borders anywhere in the image."
+    }
   }
 }

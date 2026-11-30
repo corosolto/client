@@ -1,0 +1,1 @@
+Vlad está estacionado depois da 2ª reprovação do Lampião (rodada 2, commit 6bc86b0). Motivo: o p1.png ainda tinha segmentos horizontais da guia junto às solas, que sobraram da limpeza da linha de chão. O desenho em si (cabeça de 17,4% e silhueta legível a 56 px) não foi reprovado.

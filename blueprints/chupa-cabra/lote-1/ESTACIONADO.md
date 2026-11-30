@@ -1,0 +1,1 @@
+Chupa-cabra está estacionado (parecer revisado do Lampião e decisão do Canarinho, 01/12/2026). Já tinha reprovações de P1 antes do lote 1 (rodada-2/). A tentativa r6 em estacionado/ resolve o braço no perfil, mas não foi enviada; a alça única exige os dois perfis.
