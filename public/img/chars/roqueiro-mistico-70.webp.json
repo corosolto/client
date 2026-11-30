@@ -1,0 +1,16 @@
+{
+  "id": "roqueiro-mistico-70",
+  "char": "roqueiro-mistico-70",
+  "weapon": "akm",
+  "manifestSha256": "04d55d0d6cf5ae485329907c05509f57307e1679aaf4e691f3e601c29a603084",
+  "modelSha256": "2f3503037558895aa2b3572e7a2542c158c9ecd7139cb5845e23bec3455d9b00",
+  "yaw": 20,
+  "fov": 34,
+  "dist": 3.8049266810636815,
+  "alvo": 0.8413811013577722,
+  "exp": 1.1,
+  "sha256": "8e8b8d1b4fa95e0ad6769e3bebd07aa469a16155d07d5889f4246c7f8231871e",
+  "sourceSha256": "5a5c54f582f5fb806c2cf186fbc036316fcbc303435d4d535f1bafcef76aacc3",
+  "source": "card-2f3503037558895aa2b3572e7a2542c158c9ecd7139cb5845e23bec3455d9b00.png",
+  "data": "2026-11-30T11:37:47.077Z"
+}

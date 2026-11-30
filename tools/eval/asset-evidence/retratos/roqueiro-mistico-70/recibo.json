@@ -1,0 +1,70 @@
+{
+  "id": "roqueiro-mistico-70",
+  "data": "2026-11-30T11:37:47.077Z",
+  "formats": {
+    "avatar": {
+      "id": "roqueiro-mistico-70",
+      "char": "roqueiro-mistico-70",
+      "weapon": "akm",
+      "manifestSha256": "04d55d0d6cf5ae485329907c05509f57307e1679aaf4e691f3e601c29a603084",
+      "modelSha256": "2f3503037558895aa2b3572e7a2542c158c9ecd7139cb5845e23bec3455d9b00",
+      "yaw": 20,
+      "fov": 30,
+      "dist": 1.8590984891131057,
+      "alvo": 1.4455172440310886,
+      "exp": 1.1,
+      "sha256": "d5999b030a5b226e7bde5931f5640c5d24475d37479723a6b746c8bd520b5db7",
+      "sourceSha256": "5414729829cddc0917571ffc616826c333c3a8a6bb6e0656eccb416fd0fe4a39",
+      "source": "avatar-2f3503037558895aa2b3572e7a2542c158c9ecd7139cb5845e23bec3455d9b00.png",
+      "path": "public/img/chars/avatars/roqueiro-mistico-70.webp"
+    },
+    "hero": {
+      "id": "roqueiro-mistico-70",
+      "char": "roqueiro-mistico-70",
+      "weapon": "akm",
+      "manifestSha256": "04d55d0d6cf5ae485329907c05509f57307e1679aaf4e691f3e601c29a603084",
+      "modelSha256": "2f3503037558895aa2b3572e7a2542c158c9ecd7139cb5845e23bec3455d9b00",
+      "yaw": 20,
+      "fov": 30,
+      "dist": 1.8590984891131057,
+      "alvo": 1.4455172440310886,
+      "exp": 1.1,
+      "sha256": "5d962d7f0550ede758f64cbf55c43e644f3155724427774c5b1b373c13fed6ce",
+      "sourceSha256": "1db1301b5d4b1371e3a56e12bccb8473563501f9f970b6fdea50e42e4e568d55",
+      "source": "hero-2f3503037558895aa2b3572e7a2542c158c9ecd7139cb5845e23bec3455d9b00.png",
+      "path": "public/img/chars-hero/roqueiro-mistico-70.webp"
+    },
+    "card": {
+      "id": "roqueiro-mistico-70",
+      "char": "roqueiro-mistico-70",
+      "weapon": "akm",
+      "manifestSha256": "04d55d0d6cf5ae485329907c05509f57307e1679aaf4e691f3e601c29a603084",
+      "modelSha256": "2f3503037558895aa2b3572e7a2542c158c9ecd7139cb5845e23bec3455d9b00",
+      "yaw": 20,
+      "fov": 34,
+      "dist": 3.8049266810636815,
+      "alvo": 0.8413811013577722,
+      "exp": 1.1,
+      "sha256": "8e8b8d1b4fa95e0ad6769e3bebd07aa469a16155d07d5889f4246c7f8231871e",
+      "sourceSha256": "5a5c54f582f5fb806c2cf186fbc036316fcbc303435d4d535f1bafcef76aacc3",
+      "source": "card-2f3503037558895aa2b3572e7a2542c158c9ecd7139cb5845e23bec3455d9b00.png",
+      "path": "public/img/chars/roqueiro-mistico-70.webp"
+    },
+    "corpo": {
+      "id": "roqueiro-mistico-70",
+      "char": "roqueiro-mistico-70",
+      "weapon": "akm",
+      "manifestSha256": "04d55d0d6cf5ae485329907c05509f57307e1679aaf4e691f3e601c29a603084",
+      "modelSha256": "2f3503037558895aa2b3572e7a2542c158c9ecd7139cb5845e23bec3455d9b00",
+      "yaw": 20,
+      "fov": 34,
+      "dist": 3.859336594000466,
+      "alvo": 0.8413811013577722,
+      "exp": 1.1,
+      "sha256": "be04f23da594dad4068dc2a2e8dca6ee294f668602a6c16f4af814a9b960c92d",
+      "sourceSha256": "76cae7b419242847da6e51c7d25fb0db4fefb9dd4ac2682d8c052c5534f5a53c",
+      "source": "corpo-2f3503037558895aa2b3572e7a2542c158c9ecd7139cb5845e23bec3455d9b00.png",
+      "path": "public/img/chars-body/roqueiro-mistico-70.webp"
+    }
+  }
+}
