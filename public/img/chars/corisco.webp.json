@@ -1,0 +1,16 @@
+{
+  "id": "corisco",
+  "char": "corisco",
+  "weapon": "m4",
+  "manifestSha256": "061c3822aa6e77b613021e95a74813c502df7563cfa1ca9f9805e0ecd43cde91",
+  "modelSha256": "f68261d144ccaf3f14199744c6f8166f46845c987c89d6f47e54624133df191e",
+  "yaw": 20,
+  "fov": 34,
+  "dist": 3.8413470480522167,
+  "alvo": 0.8602481251205117,
+  "exp": 1.1,
+  "sha256": "c45a958a5d4523f699ce396e5bf450f47c4e0776cc194898d846d20eb3903076",
+  "sourceSha256": "223f227646ffd326f759443d00b94da51aa70d47ac49b45a508fd18638889ed2",
+  "source": "card-f68261d144ccaf3f14199744c6f8166f46845c987c89d6f47e54624133df191e.png",
+  "data": "2026-11-30T11:38:14.400Z"
+}

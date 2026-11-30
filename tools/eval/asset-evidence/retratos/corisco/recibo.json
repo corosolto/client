@@ -1,0 +1,70 @@
+{
+  "id": "corisco",
+  "data": "2026-11-30T11:38:14.400Z",
+  "formats": {
+    "avatar": {
+      "id": "corisco",
+      "char": "corisco",
+      "weapon": "m4",
+      "manifestSha256": "061c3822aa6e77b613021e95a74813c502df7563cfa1ca9f9805e0ecd43cde91",
+      "modelSha256": "f68261d144ccaf3f14199744c6f8166f46845c987c89d6f47e54624133df191e",
+      "yaw": 20,
+      "fov": 30,
+      "dist": 1.8735658345544073,
+      "alvo": 1.4481396661678083,
+      "exp": 1.1,
+      "sha256": "effc8323e0f99b5cea019f2a0322b8a2bf08c5afb06b602be4eab3448194d98b",
+      "sourceSha256": "a805025461ff9b4d6ef6c47cd024ba21892ccc4b310a825a3ad0c0fbf6bbb87e",
+      "source": "avatar-f68261d144ccaf3f14199744c6f8166f46845c987c89d6f47e54624133df191e.png",
+      "path": "public/img/chars/avatars/corisco.webp"
+    },
+    "hero": {
+      "id": "corisco",
+      "char": "corisco",
+      "weapon": "m4",
+      "manifestSha256": "061c3822aa6e77b613021e95a74813c502df7563cfa1ca9f9805e0ecd43cde91",
+      "modelSha256": "f68261d144ccaf3f14199744c6f8166f46845c987c89d6f47e54624133df191e",
+      "yaw": 20,
+      "fov": 30,
+      "dist": 1.8735658345544073,
+      "alvo": 1.4481396661678083,
+      "exp": 1.1,
+      "sha256": "906fffd11d1a08da7d48428ac2cee7d6b5666a8a9275937f32e71643afb16850",
+      "sourceSha256": "c9aa98f5b3720607317d6565c44fb31884127c88b7c0fcb921ee593abd3d316e",
+      "source": "hero-f68261d144ccaf3f14199744c6f8166f46845c987c89d6f47e54624133df191e.png",
+      "path": "public/img/chars-hero/corisco.webp"
+    },
+    "card": {
+      "id": "corisco",
+      "char": "corisco",
+      "weapon": "m4",
+      "manifestSha256": "061c3822aa6e77b613021e95a74813c502df7563cfa1ca9f9805e0ecd43cde91",
+      "modelSha256": "f68261d144ccaf3f14199744c6f8166f46845c987c89d6f47e54624133df191e",
+      "yaw": 20,
+      "fov": 34,
+      "dist": 3.8413470480522167,
+      "alvo": 0.8602481251205117,
+      "exp": 1.1,
+      "sha256": "c45a958a5d4523f699ce396e5bf450f47c4e0776cc194898d846d20eb3903076",
+      "sourceSha256": "223f227646ffd326f759443d00b94da51aa70d47ac49b45a508fd18638889ed2",
+      "source": "card-f68261d144ccaf3f14199744c6f8166f46845c987c89d6f47e54624133df191e.png",
+      "path": "public/img/chars/corisco.webp"
+    },
+    "corpo": {
+      "id": "corisco",
+      "char": "corisco",
+      "weapon": "m4",
+      "manifestSha256": "061c3822aa6e77b613021e95a74813c502df7563cfa1ca9f9805e0ecd43cde91",
+      "modelSha256": "f68261d144ccaf3f14199744c6f8166f46845c987c89d6f47e54624133df191e",
+      "yaw": 20,
+      "fov": 34,
+      "dist": 3.859336594000466,
+      "alvo": 0.8602481251205117,
+      "exp": 1.1,
+      "sha256": "9840439f6453694249ab5f2f475880df65f49f3ca5036bf8dc99ec29b6096acf",
+      "sourceSha256": "d5b75df45b669d06b8ccad1d5f431642fb6b81be50507cdda43491781efb4b26",
+      "source": "corpo-f68261d144ccaf3f14199744c6f8166f46845c987c89d6f47e54624133df191e.png",
+      "path": "public/img/chars-body/corisco.webp"
+    }
+  }
+}
