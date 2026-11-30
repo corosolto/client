@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict';
+import { classifyGpuEnvironment, linuxGpuEvidence } from './lib/gpu-profile.mjs';
 import { lstatSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { abrirOperacaoEgo } from './operacao-flavio-ego.mjs';
 
@@ -11,16 +12,6 @@ const ego = globalThis.operacaoEgo != null || Object.hasOwn(process.env, 'EGO_TA
 class EnvironmentUnavailable extends Error {}
 
 const supportedPlatform = (platform) => platform === 'darwin' || platform === 'linux';
-const classifyGpuEnvironment = (platform, gpu, webgl2, acceleration) => {
-  if (!supportedPlatform(platform)) return { ok: false, stage: 'platform', reason: 'platform_not_supported' };
-  if (webgl2 !== true) return { ok: false, stage: 'webgl2', reason: 'webgl2_unavailable' };
-  if (!gpu) return { ok: false, stage: 'gpu', reason: 'gpu_absent' };
-  if (/swiftshader|software|llvmpipe|softpipe|swrast|lavapipe/i.test(gpu)) return { ok: false, stage: 'gpu', reason: 'gpu_software' };
-  if (platform === 'darwin' && !/Apple M4 Pro|Metal/i.test(gpu)) return { ok: false, stage: 'gpu', reason: 'gpu_not_supported' };
-  if (platform === 'linux' && !/\bAMD\b.*\bRadeon\b/i.test(gpu)) return { ok: false, stage: 'gpu', reason: 'gpu_not_supported' };
-  if (platform === 'linux' && acceleration !== 'enabled') return { ok: false, stage: 'gpu', reason: 'gpu_acceleration_unavailable' };
-  return { ok: true, stage: 'profile' };
-};
 const instanceOfSafe = (value, type) => {
   try { return value instanceof type; } catch { return false; }
 };
@@ -102,7 +93,7 @@ if (process.argv.includes('--selftest-env')) {
   const failures = [];
   let cases = 0;
   const check = (condition, label) => { cases++; if (!condition) failures.push(label); };
-  const gpu = (...args) => classifyGpuEnvironment(...args);
+  const gpu = (...args) => classifyGpuEnvironment(...(args.length === 4 && args[0] === 'linux' ? [...args, { vendorId: 4098, deviceId: 5710 }] : args));
   check(gpu('darwin', 'Apple M4 Pro (Metal)', true).ok, 'darwin+apple+webgl2 deve ser aceito');
   check(!gpu('darwin', null, true).ok, 'gpu ausente deve ser EnvironmentUnavailable');
   check(!gpu('darwin', 'SwiftShader (software)', true).ok, 'gpu software deve ser EnvironmentUnavailable');
@@ -117,6 +108,14 @@ if (process.argv.includes('--selftest-env')) {
   check(!gpu('linux', 'AMD Radeon Graphics llvmpipe', true, 'enabled').ok, 'linux llvmpipe deve falhar');
   check(!gpu('linux', 'AMD Radeon Graphics softpipe', true, 'enabled').ok, 'linux softpipe deve falhar');
   check(!gpu('linux', 'Apple M4 Pro', true, 'enabled').ok, 'linux sem Radeon deve falhar');
+  check(gpu('linux', 'ANGLE (AMD, Vulkan 1.3.0 (RADV RAPHAEL_MENDOCINO) (0x0000164E)), radv)', true, 'enabled', { vendorId: 4098, deviceId: 5710 }).ok, 'RADV medido deve ser aceito');
+  check(!gpu('linux', 'AMD Radeon Graphics', true, 'enabled', null).ok, 'dispositivo ausente deve falhar');
+  check(!gpu('linux', 'AMD Radeon Graphics', true, 'enabled', { vendorId: 65535, deviceId: 5710 }).ok, 'vendor incorreto deve falhar');
+  check(!gpu('linux', 'AMD Radeon Graphics', true, 'enabled', { vendorId: 4098 }).ok, 'device ausente deve falhar');
+  check(!gpu('linux', 'AMD Radeon Graphics', true, undefined, { vendorId: 4098, deviceId: 5710 }).ok, 'status ausente deve falhar');
+  check(!gpu('linux', 'Unknown GPU', true, 'enabled', { vendorId: 4098, deviceId: 5710 }).ok, 'renderer desconhecido deve falhar');
+  check(!gpu('linux', 'AMD Radeon lavapipe', true, 'enabled', { vendorId: 4098, deviceId: 5710 }).ok, 'lavapipe deve falhar');
+  check(!gpu('linux', 'AMD Radeon Graphics', true, 'enabled', { vendorId: 4098, deviceId: 0 }).ok, 'device zero deve falhar');
   check(!gpu('win32', 'Apple M4 Pro', true).ok, 'windows deve ser EnvironmentUnavailable');
   check(exitCodeFor(new assert.AssertionError({ message: 'mapa' })) === 1, 'assert nativa deve sair 1');
   check(exitCodeFor(Object.assign(new Error('forjada'), { name: 'AssertionError' })) === 2, 'nome forjado deve sair 2');
@@ -275,7 +274,7 @@ const primary = async () => {
   } else {
     const { chromium } = await import('playwright');
     browser = await chromium.launch(process.platform === 'linux'
-      ? { channel: 'chromium', headless: true, args: ['--mute-audio', '--enable-gpu'] }
+      ? { channel: 'chromium', headless: true, args: ['--mute-audio', '--enable-gpu', '--use-angle=vulkan'] }
       : { channel: 'chrome', headless: true, args: ['--mute-audio'] });
     context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
     page = await context.newPage();
@@ -404,16 +403,13 @@ const views = [
   }, process.platform === 'linux');
   stage = 'profile';
   observedGpu = runtime.gpu ?? null;
-  let acceleration;
-  if (process.platform === 'linux' && browser) {
-    const session = await browser.newBrowserCDPSession();
-    try { acceleration = (await session.send('SystemInfo.getInfo')).gpu?.featureStatus?.webgl2; }
-    finally { await session.detach(); }
-  }
-  const profile = classifyGpuEnvironment(process.platform, runtime.gpu, runtime.webgl2, acceleration);
+  const evidence = process.platform === 'linux' && browser ? await linuxGpuEvidence(browser, page) : null;
+  const profile = classifyGpuEnvironment(process.platform, runtime.gpu, runtime.webgl2, evidence?.acceleration, evidence?.device);
+  if (evidence && (!evidence.webgl2 || evidence.gpu !== runtime.gpu)) throw new EnvironmentUnavailable(`stage=gpu reason=page_evidence_mismatch evidence=${JSON.stringify(evidence)}`);
   if (!profile.ok) {
-    throw new EnvironmentUnavailable(`stage=${profile.stage} platform=${process.platform} reason=${profile.reason} gpu=${runtime.gpu ?? null} webgl2=${runtime.webgl2} acceleration=${acceleration ?? null}: ambiente fora do perfil suportado, nao e falha do mapa`);
+    throw new EnvironmentUnavailable(`stage=${profile.stage} platform=${process.platform} reason=${profile.reason} evidence=${JSON.stringify(evidence)}: ambiente fora do perfil suportado, nao e falha do mapa`);
   }
+  runtime.gpuEvidence = evidence;
   stage = 'feature';
   assert.equal(runtime.map, 'operacao_flavio');
   assert.equal(runtime.mode, 'escort');

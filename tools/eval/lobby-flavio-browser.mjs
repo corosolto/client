@@ -13,6 +13,7 @@
           entrar no painel da partida; sem a coluna, Quests continua à vista na esquerda
    Os anúncios de abertura (Javaporco, Operação Flávio e o passe) entram como já vistos: são outra régua.
    Capturas em OUT (padrão tools/eval/out/lobby-flavio). Um navegador por vez (with-browser-lock.sh). */
+import { classifyGpuEnvironment, linuxGpuEvidence } from './lib/gpu-profile.mjs';
 import { execSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -25,12 +26,25 @@ const pw = process.platform === 'linux'
   ? await import('playwright')
   : await import(pathToFileURL(`${execSync('npm root -g').toString().trim()}/playwright/index.js`).href);
 const chromium = pw.chromium || pw.default?.chromium;
-const launchBrowser = () => chromium.launch(process.platform === 'linux' ? {
-  channel: 'chromium', headless: true, args: ['--mute-audio', '--enable-gpu'],
+const launchBrowser = async () => {
+  const instance = await chromium.launch(process.platform === 'linux' ? {
+  channel: 'chromium', headless: true, args: ['--mute-audio', '--enable-gpu', '--use-angle=vulkan'],
 } : {
   executablePath: process.env.CHROME_BIN || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   args: ['--headless=new', '--mute-audio'],
-});
+  });
+  if (process.platform === 'linux') {
+    try {
+      const page = await instance.newPage();
+      const evidence = await linuxGpuEvidence(instance, page);
+      await page.close();
+      const profile = classifyGpuEnvironment('linux', evidence.gpu, evidence.webgl2, evidence.acceleration, evidence.device);
+      console.log(JSON.stringify({ gpuEvidence: evidence, profile }));
+      if (!profile.ok) throw new Error(`GPU environment unavailable: ${profile.reason}`);
+    } catch (error) { await instance.close(); throw error; }
+  }
+  return instance;
+};
 const closeBrowser = async (instance) => {
   let timer;
   try {
