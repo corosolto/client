@@ -1,0 +1,16 @@
+{
+  "id": "profeta-auditorio",
+  "char": "profeta-auditorio",
+  "weapon": "scar",
+  "manifestSha256": "e264b2fe396daaa543df1d7b3da1fd3c7a3d51a0d49231bdb1dc98796d29e7ac",
+  "modelSha256": "7b268b448aac5b14a1d8f790733b40a33457b830e9e03f4c21d6ba561cd04ca6",
+  "yaw": 20,
+  "fov": 34,
+  "dist": 3.9262380746719363,
+  "alvo": 0.8815251832984572,
+  "exp": 1.1,
+  "sha256": "7d092b1accc4ac74ec9dfdc731c52202348b035b7b4c32fde02e20f15bdfacc4",
+  "sourceSha256": "1b7e3af421dad41aded426e34234c371e26b6c53c4390f09f05f32b149e41912",
+  "source": "card-7b268b448aac5b14a1d8f790733b40a33457b830e9e03f4c21d6ba561cd04ca6.png",
+  "data": "2026-11-30T11:37:51.475Z"
+}

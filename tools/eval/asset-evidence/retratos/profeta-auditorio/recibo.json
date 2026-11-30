@@ -1,0 +1,70 @@
+{
+  "id": "profeta-auditorio",
+  "data": "2026-11-30T11:37:51.475Z",
+  "formats": {
+    "avatar": {
+      "id": "profeta-auditorio",
+      "char": "profeta-auditorio",
+      "weapon": "scar",
+      "manifestSha256": "e264b2fe396daaa543df1d7b3da1fd3c7a3d51a0d49231bdb1dc98796d29e7ac",
+      "modelSha256": "7b268b448aac5b14a1d8f790733b40a33457b830e9e03f4c21d6ba561cd04ca6",
+      "yaw": 20,
+      "fov": 30,
+      "dist": 1.907287290666061,
+      "alvo": 1.4417262859143907,
+      "exp": 1.1,
+      "sha256": "4ea306c22ebb15bbf483bcde7065f87ed130dbc26c6b0c5d3d27f0704d6cd67e",
+      "sourceSha256": "e2dc7947b84086c235d795f902a18fc9f0d0d53552c5024fe192ae7c78f19898",
+      "source": "avatar-7b268b448aac5b14a1d8f790733b40a33457b830e9e03f4c21d6ba561cd04ca6.png",
+      "path": "public/img/chars/avatars/profeta-auditorio.webp"
+    },
+    "hero": {
+      "id": "profeta-auditorio",
+      "char": "profeta-auditorio",
+      "weapon": "scar",
+      "manifestSha256": "e264b2fe396daaa543df1d7b3da1fd3c7a3d51a0d49231bdb1dc98796d29e7ac",
+      "modelSha256": "7b268b448aac5b14a1d8f790733b40a33457b830e9e03f4c21d6ba561cd04ca6",
+      "yaw": 20,
+      "fov": 30,
+      "dist": 1.907287290666061,
+      "alvo": 1.4417262859143907,
+      "exp": 1.1,
+      "sha256": "93a4d1d7f0a051696e5aac1c7323637d2e6d194ccea4d6233f211a9e1a05e69b",
+      "sourceSha256": "502474c9a0899d94063ddd0b3d2a07d1402cf5114c3ccce4308f07942a090c65",
+      "source": "hero-7b268b448aac5b14a1d8f790733b40a33457b830e9e03f4c21d6ba561cd04ca6.png",
+      "path": "public/img/chars-hero/profeta-auditorio.webp"
+    },
+    "card": {
+      "id": "profeta-auditorio",
+      "char": "profeta-auditorio",
+      "weapon": "scar",
+      "manifestSha256": "e264b2fe396daaa543df1d7b3da1fd3c7a3d51a0d49231bdb1dc98796d29e7ac",
+      "modelSha256": "7b268b448aac5b14a1d8f790733b40a33457b830e9e03f4c21d6ba561cd04ca6",
+      "yaw": 20,
+      "fov": 34,
+      "dist": 3.9262380746719363,
+      "alvo": 0.8815251832984572,
+      "exp": 1.1,
+      "sha256": "7d092b1accc4ac74ec9dfdc731c52202348b035b7b4c32fde02e20f15bdfacc4",
+      "sourceSha256": "1b7e3af421dad41aded426e34234c371e26b6c53c4390f09f05f32b149e41912",
+      "source": "card-7b268b448aac5b14a1d8f790733b40a33457b830e9e03f4c21d6ba561cd04ca6.png",
+      "path": "public/img/chars/profeta-auditorio.webp"
+    },
+    "corpo": {
+      "id": "profeta-auditorio",
+      "char": "profeta-auditorio",
+      "weapon": "scar",
+      "manifestSha256": "e264b2fe396daaa543df1d7b3da1fd3c7a3d51a0d49231bdb1dc98796d29e7ac",
+      "modelSha256": "7b268b448aac5b14a1d8f790733b40a33457b830e9e03f4c21d6ba561cd04ca6",
+      "yaw": 20,
+      "fov": 34,
+      "dist": 3.9262380746719363,
+      "alvo": 0.8815251832984572,
+      "exp": 1.1,
+      "sha256": "2d02e57324b16a6a422b7518d9d2b7e4688fcf033fb4abb3a0b2f875186e4b05",
+      "sourceSha256": "6ccf3c737916deb69c0861fcbd010652fbfb684c7ede81122b079f0736efa3ff",
+      "source": "corpo-7b268b448aac5b14a1d8f790733b40a33457b830e9e03f4c21d6ba561cd04ca6.png",
+      "path": "public/img/chars-body/profeta-auditorio.webp"
+    }
+  }
+}
