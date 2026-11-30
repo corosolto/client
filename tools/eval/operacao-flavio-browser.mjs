@@ -10,13 +10,15 @@ const ego = globalThis.operacaoEgo != null || Object.hasOwn(process.env, 'EGO_TA
 
 class EnvironmentUnavailable extends Error {}
 
-const supportedPlatform = (platform) => platform === 'darwin';
-const classifyGpuEnvironment = (platform, gpu, webgl2) => {
+const supportedPlatform = (platform) => platform === 'darwin' || platform === 'linux';
+const classifyGpuEnvironment = (platform, gpu, webgl2, acceleration) => {
   if (!supportedPlatform(platform)) return { ok: false, stage: 'platform', reason: 'platform_not_supported' };
   if (webgl2 !== true) return { ok: false, stage: 'webgl2', reason: 'webgl2_unavailable' };
   if (!gpu) return { ok: false, stage: 'gpu', reason: 'gpu_absent' };
-  if (/swiftshader|software|llvmpipe/i.test(gpu)) return { ok: false, stage: 'gpu', reason: 'gpu_software' };
-  if (!/Apple M4 Pro|Metal/i.test(gpu)) return { ok: false, stage: 'gpu', reason: 'gpu_not_supported' };
+  if (/swiftshader|software|llvmpipe|softpipe|swrast|lavapipe/i.test(gpu)) return { ok: false, stage: 'gpu', reason: 'gpu_software' };
+  if (platform === 'darwin' && !/Apple M4 Pro|Metal/i.test(gpu)) return { ok: false, stage: 'gpu', reason: 'gpu_not_supported' };
+  if (platform === 'linux' && !/\bAMD\b.*\bRadeon\b/i.test(gpu)) return { ok: false, stage: 'gpu', reason: 'gpu_not_supported' };
+  if (platform === 'linux' && acceleration !== 'enabled') return { ok: false, stage: 'gpu', reason: 'gpu_acceleration_unavailable' };
   return { ok: true, stage: 'profile' };
 };
 const instanceOfSafe = (value, type) => {
@@ -107,7 +109,14 @@ if (process.argv.includes('--selftest-env')) {
   check(!gpu('darwin', 'Metal via SwiftShader software', true).ok, 'software precede perfil na classificacao');
   check(!gpu('darwin', 'ANGLE (NVIDIA GeForce RTX)', true).ok, 'gpu nao Apple deve ser EnvironmentUnavailable');
   check(!gpu('darwin', 'Apple M4 Pro', false).ok, 'sem WebGL2 deve ser EnvironmentUnavailable');
-  check(!gpu('linux', 'Apple M4 Pro', true).ok, 'linux deve ser EnvironmentUnavailable');
+  check(gpu('linux', 'ANGLE (AMD, AMD Radeon Graphics (radeonsi, raphael_mendocino, LLVM 19.1.7), OpenGL 4.6)', true, 'enabled').ok, 'linux Radeon com WebGL2 acelerado deve ser aceito');
+  check(!gpu('linux', 'AMD Radeon Graphics', false, 'enabled').ok, 'linux sem WebGL2 deve falhar');
+  check(!gpu('linux', null, true, 'enabled').ok, 'linux sem renderer medido deve falhar');
+  check(!gpu('linux', 'AMD Radeon Graphics', true, 'disabled_software').ok, 'linux sem aceleracao deve falhar');
+  check(!gpu('linux', 'AMD Radeon Graphics SwiftShader', true, 'enabled').ok, 'linux SwiftShader deve falhar');
+  check(!gpu('linux', 'AMD Radeon Graphics llvmpipe', true, 'enabled').ok, 'linux llvmpipe deve falhar');
+  check(!gpu('linux', 'AMD Radeon Graphics softpipe', true, 'enabled').ok, 'linux softpipe deve falhar');
+  check(!gpu('linux', 'Apple M4 Pro', true, 'enabled').ok, 'linux sem Radeon deve falhar');
   check(!gpu('win32', 'Apple M4 Pro', true).ok, 'windows deve ser EnvironmentUnavailable');
   check(exitCodeFor(new assert.AssertionError({ message: 'mapa' })) === 1, 'assert nativa deve sair 1');
   check(exitCodeFor(Object.assign(new Error('forjada'), { name: 'AssertionError' })) === 2, 'nome forjado deve sair 2');
@@ -255,7 +264,7 @@ const cleanup = async () => {
 const primary = async () => {
   reserveOut();
   if (!supportedPlatform(process.platform)) {
-    throw new EnvironmentUnavailable(`stage=platform platform=${process.platform} reason=platform_not_supported: perfil suportado deste ensaio e Mac nativo atual (Apple M4 Pro|Metal + WebGL2)`);
+    throw new EnvironmentUnavailable(`stage=platform platform=${process.platform} reason=platform_not_supported`);
   }
   stage = 'browser';
   let page;
@@ -265,7 +274,9 @@ const primary = async () => {
     page = egoBrowser.page;
   } else {
     const { chromium } = await import('playwright');
-    browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--mute-audio'] });
+    browser = await chromium.launch(process.platform === 'linux'
+      ? { channel: 'chromium', headless: true, args: ['--mute-audio', '--enable-gpu'] }
+      : { channel: 'chrome', headless: true, args: ['--mute-audio'] });
     context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
     page = await context.newPage();
     await page.route(/\.astro\/eval-vite|dev-toolbar/, (route) => route.fulfill({
@@ -297,7 +308,7 @@ const views = [
   await page.waitForTimeout(3200);
   await page.addStyleTag({ content: '#crash-overlay,astro-dev-toolbar{display:none!important}' });
 
-  const runtime = await page.evaluate(() => {
+  const runtime = await page.evaluate((processPlatformLinux) => {
     const g = window.__game;
     const vip = g.bots.find((bot) => bot._objectiveNpc === 'flavio');
     const gl = g.renderer.getContext();
@@ -385,17 +396,23 @@ const views = [
         const to = g.world.nearestWaypoint(point.x, point.z);
         return from !== to && g.world.findPath(from, to).length <= 1 ? [index] : [];
       }),
-      gpu: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : g.renderer.__csWebgl,
+      gpu: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : (processPlatformLinux ? null : g.renderer.__csWebgl),
       webgl2: g.renderer.capabilities.isWebGL2,
       modeLabel: document.getElementById('map-mode')?.textContent,
       objectiveLabel: document.getElementById('escort-objective')?.textContent,
     };
-  });
+  }, process.platform === 'linux');
   stage = 'profile';
   observedGpu = runtime.gpu ?? null;
-  const profile = classifyGpuEnvironment(process.platform, runtime.gpu, runtime.webgl2);
+  let acceleration;
+  if (process.platform === 'linux' && browser) {
+    const session = await browser.newBrowserCDPSession();
+    try { acceleration = (await session.send('SystemInfo.getInfo')).gpu?.featureStatus?.webgl2; }
+    finally { await session.detach(); }
+  }
+  const profile = classifyGpuEnvironment(process.platform, runtime.gpu, runtime.webgl2, acceleration);
   if (!profile.ok) {
-    throw new EnvironmentUnavailable(`stage=${profile.stage} platform=${process.platform} reason=${profile.reason} gpu=${runtime.gpu ?? null} webgl2=${runtime.webgl2}: ambiente fora do perfil suportado (Apple M4 Pro|Metal + WebGL2), nao e falha do mapa`);
+    throw new EnvironmentUnavailable(`stage=${profile.stage} platform=${process.platform} reason=${profile.reason} gpu=${runtime.gpu ?? null} webgl2=${runtime.webgl2} acceleration=${acceleration ?? null}: ambiente fora do perfil suportado, nao e falha do mapa`);
   }
   stage = 'feature';
   assert.equal(runtime.map, 'operacao_flavio');

@@ -21,10 +21,13 @@ import { MUT, TELAS, TOQUE, escapeFailures, idiomaVerdict, inspectLobbyDOM, insp
 const BASE = process.env.BASE || 'http://127.0.0.1:9428';
 /* desktop do dono, Full HD, notebook 1536×864 e 1280×720, celular deitado (Android grande e iPhone) */
 const OUT = process.env.OUT || 'tools/eval/out/lobby-flavio';
-const gRoot = execSync('npm root -g').toString().trim();
-const pw = await import(pathToFileURL(`${gRoot}/playwright/index.js`).href);
+const pw = process.platform === 'linux'
+  ? await import('playwright')
+  : await import(pathToFileURL(`${execSync('npm root -g').toString().trim()}/playwright/index.js`).href);
 const chromium = pw.chromium || pw.default?.chromium;
-const launchBrowser = () => chromium.launch({
+const launchBrowser = () => chromium.launch(process.platform === 'linux' ? {
+  channel: 'chromium', headless: true, args: ['--mute-audio', '--enable-gpu'],
+} : {
   executablePath: process.env.CHROME_BIN || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   args: ['--headless=new', '--mute-audio'],
 });
