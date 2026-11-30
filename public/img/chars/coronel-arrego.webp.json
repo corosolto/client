@@ -1,0 +1,16 @@
+{
+  "id": "coronel-arrego",
+  "char": "coronel-arrego",
+  "weapon": "pistol",
+  "manifestSha256": "83b8fef61a417fad38d11aa4a111141bce35be46ba6d43e83fc443e46d32dbf9",
+  "modelSha256": "cf7e3d4d32ae6015edbf7cdf9f18e603997a8dbc3b60763c055cc02a48ceca49",
+  "yaw": 20,
+  "fov": 34,
+  "dist": 3.842902370718484,
+  "alvo": 0.8560067323220971,
+  "exp": 1.1,
+  "sha256": "602161bb29c9bad73bdc9b04f0028c63f9ec95ec09ad25ea87e6bfbee75d61e9",
+  "sourceSha256": "de5a754b5b7cd42727e437a441bef8eb4588d75aa44d5595052ca4a7497cbcc6",
+  "source": "card-cf7e3d4d32ae6015edbf7cdf9f18e603997a8dbc3b60763c055cc02a48ceca49.png",
+  "data": "2026-11-30T11:36:59.403Z"
+}

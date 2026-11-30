@@ -1,0 +1,70 @@
+{
+  "id": "coronel-arrego",
+  "data": "2026-11-30T11:36:59.403Z",
+  "formats": {
+    "avatar": {
+      "id": "coronel-arrego",
+      "char": "coronel-arrego",
+      "weapon": "pistol",
+      "manifestSha256": "83b8fef61a417fad38d11aa4a111141bce35be46ba6d43e83fc443e46d32dbf9",
+      "modelSha256": "cf7e3d4d32ae6015edbf7cdf9f18e603997a8dbc3b60763c055cc02a48ceca49",
+      "yaw": 20,
+      "fov": 30,
+      "dist": 1.8741836589242902,
+      "alvo": 1.3489265344948078,
+      "exp": 1.1,
+      "sha256": "d9bdf4e6d538e51827a2bf9c2b58f972b3e7528eadcb6044c0bab3671faa52e8",
+      "sourceSha256": "f76f982928dfa113f4ebeb322ea531d25c6dd281f2b829e9fdca5a219bbbbbc6",
+      "source": "avatar-cf7e3d4d32ae6015edbf7cdf9f18e603997a8dbc3b60763c055cc02a48ceca49.png",
+      "path": "public/img/chars/avatars/coronel-arrego.webp"
+    },
+    "hero": {
+      "id": "coronel-arrego",
+      "char": "coronel-arrego",
+      "weapon": "pistol",
+      "manifestSha256": "83b8fef61a417fad38d11aa4a111141bce35be46ba6d43e83fc443e46d32dbf9",
+      "modelSha256": "cf7e3d4d32ae6015edbf7cdf9f18e603997a8dbc3b60763c055cc02a48ceca49",
+      "yaw": 20,
+      "fov": 30,
+      "dist": 1.8741836589242902,
+      "alvo": 1.3489265344948078,
+      "exp": 1.1,
+      "sha256": "70c56d075b5bba25ebc17bae367102bed8aed448d29b0f860876fd6571b5bb2d",
+      "sourceSha256": "800b4ef86c07299ad1112be41a00a2484d0c335ee1883da95e2ba542a88c3c03",
+      "source": "hero-cf7e3d4d32ae6015edbf7cdf9f18e603997a8dbc3b60763c055cc02a48ceca49.png",
+      "path": "public/img/chars-hero/coronel-arrego.webp"
+    },
+    "card": {
+      "id": "coronel-arrego",
+      "char": "coronel-arrego",
+      "weapon": "pistol",
+      "manifestSha256": "83b8fef61a417fad38d11aa4a111141bce35be46ba6d43e83fc443e46d32dbf9",
+      "modelSha256": "cf7e3d4d32ae6015edbf7cdf9f18e603997a8dbc3b60763c055cc02a48ceca49",
+      "yaw": 20,
+      "fov": 34,
+      "dist": 3.842902370718484,
+      "alvo": 0.8560067323220971,
+      "exp": 1.1,
+      "sha256": "602161bb29c9bad73bdc9b04f0028c63f9ec95ec09ad25ea87e6bfbee75d61e9",
+      "sourceSha256": "de5a754b5b7cd42727e437a441bef8eb4588d75aa44d5595052ca4a7497cbcc6",
+      "source": "card-cf7e3d4d32ae6015edbf7cdf9f18e603997a8dbc3b60763c055cc02a48ceca49.png",
+      "path": "public/img/chars/coronel-arrego.webp"
+    },
+    "corpo": {
+      "id": "coronel-arrego",
+      "char": "coronel-arrego",
+      "weapon": "pistol",
+      "manifestSha256": "83b8fef61a417fad38d11aa4a111141bce35be46ba6d43e83fc443e46d32dbf9",
+      "modelSha256": "cf7e3d4d32ae6015edbf7cdf9f18e603997a8dbc3b60763c055cc02a48ceca49",
+      "yaw": 20,
+      "fov": 34,
+      "dist": 3.859336594000466,
+      "alvo": 0.8560067323220971,
+      "exp": 1.1,
+      "sha256": "493bc508e19ec154398be9b3686beee10b8072b188e861eb156a5b8ebbff88d4",
+      "sourceSha256": "ee98467d193fadf21434a0a61198628ee49ff82ba86c665040fc690088946d93",
+      "source": "corpo-cf7e3d4d32ae6015edbf7cdf9f18e603997a8dbc3b60763c055cc02a48ceca49.png",
+      "path": "public/img/chars-body/coronel-arrego.webp"
+    }
+  }
+}
