@@ -1,0 +1,70 @@
+{
+  "id": "bicheiro-barracao",
+  "data": "2026-11-30T11:37:56.257Z",
+  "formats": {
+    "avatar": {
+      "id": "bicheiro-barracao",
+      "char": "bicheiro-barracao",
+      "weapon": "revolver38",
+      "manifestSha256": "ec4db5c4f57486965694b1e1cf7da0c9c6ff7d9e0719d6928f11b23c9dbed46c",
+      "modelSha256": "a3a861f104f3fe443a99440c07437c218fb4fbda9437e323cacf403fd9335cd5",
+      "yaw": 20,
+      "fov": 30,
+      "dist": 1.8711192018801095,
+      "alvo": 1.4079992700388677,
+      "exp": 1.1,
+      "sha256": "4f32c32d79ade6fe2178800346e1a35cbd4a8730d195ecb217460d9b4cf83793",
+      "sourceSha256": "d8fda9dcc8cf52b0d12786fcd628feeaa0a1202f69cabc5050f660c9427b9118",
+      "source": "avatar-a3a861f104f3fe443a99440c07437c218fb4fbda9437e323cacf403fd9335cd5.png",
+      "path": "public/img/chars/avatars/bicheiro-barracao.webp"
+    },
+    "hero": {
+      "id": "bicheiro-barracao",
+      "char": "bicheiro-barracao",
+      "weapon": "revolver38",
+      "manifestSha256": "ec4db5c4f57486965694b1e1cf7da0c9c6ff7d9e0719d6928f11b23c9dbed46c",
+      "modelSha256": "a3a861f104f3fe443a99440c07437c218fb4fbda9437e323cacf403fd9335cd5",
+      "yaw": 20,
+      "fov": 30,
+      "dist": 1.8711192018801095,
+      "alvo": 1.4079992700388677,
+      "exp": 1.1,
+      "sha256": "3838bac93764d82513099a4689d260d3ffb72e7e38e0012e5a1d8180095eaedc",
+      "sourceSha256": "d54365d0d65dfa6309f8c76a939690491a4a2906e2f26c073d173dd276a2c9fe",
+      "source": "hero-a3a861f104f3fe443a99440c07437c218fb4fbda9437e323cacf403fd9335cd5.png",
+      "path": "public/img/chars-hero/bicheiro-barracao.webp"
+    },
+    "card": {
+      "id": "bicheiro-barracao",
+      "char": "bicheiro-barracao",
+      "weapon": "revolver38",
+      "manifestSha256": "ec4db5c4f57486965694b1e1cf7da0c9c6ff7d9e0719d6928f11b23c9dbed46c",
+      "modelSha256": "a3a861f104f3fe443a99440c07437c218fb4fbda9437e323cacf403fd9335cd5",
+      "yaw": 20,
+      "fov": 34,
+      "dist": 3.8351878490308327,
+      "alvo": 0.8589687043791453,
+      "exp": 1.1,
+      "sha256": "c0fb556af82fb21f5aef1abcd76711fff2fa2f4e2e546652fd81b1b08e354998",
+      "sourceSha256": "62da4bee0643ddcd0310f48d40e8384c8ac2eb08bdff5daa6c025da48c3350a0",
+      "source": "card-a3a861f104f3fe443a99440c07437c218fb4fbda9437e323cacf403fd9335cd5.png",
+      "path": "public/img/chars/bicheiro-barracao.webp"
+    },
+    "corpo": {
+      "id": "bicheiro-barracao",
+      "char": "bicheiro-barracao",
+      "weapon": "revolver38",
+      "manifestSha256": "ec4db5c4f57486965694b1e1cf7da0c9c6ff7d9e0719d6928f11b23c9dbed46c",
+      "modelSha256": "a3a861f104f3fe443a99440c07437c218fb4fbda9437e323cacf403fd9335cd5",
+      "yaw": 20,
+      "fov": 34,
+      "dist": 3.859336594000466,
+      "alvo": 0.8589687043791453,
+      "exp": 1.1,
+      "sha256": "aabf191f6f71b449f95f408c9a307328bb6b15eecc8675fafc57666e8bed0426",
+      "sourceSha256": "edb230b2b36600a392d41dc0bd1d1a9240c58cbda4b008ac2a03d49dd9d9ce04",
+      "source": "corpo-a3a861f104f3fe443a99440c07437c218fb4fbda9437e323cacf403fd9335cd5.png",
+      "path": "public/img/chars-body/bicheiro-barracao.webp"
+    }
+  }
+}
