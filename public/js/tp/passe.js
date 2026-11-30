@@ -40,7 +40,9 @@ export function retratoPersonagem(id, cls = 'tp-passe-premio__retrato') {
   const semFoto = () => no('span', 'tp-disp tp-passe-premio__iniciais', iniciais(nome));
   if (def) {
     const img = no('img');
-    img.src = cardPasseUrl(id) || def.preview || bustoUrl(id); img.alt = ''; img.loading = 'lazy'; img.decoding = 'async';
+    const card = cardPasseUrl(id);
+    if (card) arte.dataset.retratoStudio = '';
+    img.src = card || def.preview || bustoUrl(id); img.alt = ''; img.loading = 'lazy'; img.decoding = 'async';
     img.addEventListener('error', () => img.replaceWith(semFoto()), { once: true });
     arte.appendChild(img);
   } else arte.appendChild(semFoto());

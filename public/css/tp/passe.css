@@ -153,6 +153,7 @@
 .tp-passe-modelo__palco>canvas:active{cursor:grabbing}
 .tp-passe-modelo__figura{display:grid;place-items:center;width:min(70%,360px);aspect-ratio:1;border-radius:12px;overflow:hidden}
 .tp-passe-modelo__figura img{width:100%;height:100%;object-fit:cover}
+.tp-passe-premio__retrato[data-retrato-studio] img,.tp-passe-modelo__figura[data-retrato-studio] img{object-fit:contain}
 .tp-passe-modelo__figura .tp-passe-premio__iniciais{font-size:96px}
 .tp-passe-modelo__figura--arma{width:92%;aspect-ratio:16/9}
 .tp-passe-modelo__figura--arma img{object-fit:contain}
