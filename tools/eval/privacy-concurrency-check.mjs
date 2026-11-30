@@ -8,8 +8,9 @@ const mutant=process.argv.find(x=>x.startsWith('--mutant='))?.slice(9);
 function mutate(before,after){assert(source.includes(before),'Mutation must apply');source=source.replace(before,after);}
 if(mutant==='passive-account-reconsent')mutate('if(analytics && options.explicit===false && record?.analytics===false)return choice();','if(false)return choice();');
 if(mutant==='no-lock-telemetry' || mutant==='no-lock-page')mutate("return navigator.locks.request('cs-privacy-choice',callback);",'return Promise.resolve(callback());');
-if(mutant==='no-session-cleanup'){mutate('if(record?.analytics===false){knownRefusal=true;clearSessionStorage();}','if(record?.analytics===false){knownRefusal=true;}');mutate('if(!allowed())clearSessionStorage();','if(false)clearSessionStorage();');}
-assert(!mutant || ['no-lock-telemetry','no-lock-page','no-session-cleanup','qa-unconditional-restore','passive-account-reconsent'].includes(mutant),'Unknown mutation');
+if(mutant==='unknown-is-refusal')mutate('if(telemetry(record)?.analytics===false){knownRefusal=true;clearSessionStorage();}','if(record?.analytics===false){knownRefusal=true;clearSessionStorage();}');
+if(mutant==='no-session-cleanup'){mutate('if(telemetry(record)?.analytics===false){knownRefusal=true;clearSessionStorage();}','if(telemetry(record)?.analytics===false){knownRefusal=true;}');mutate('if(!allowed())clearSessionStorage();','if(false)clearSessionStorage();');}
+assert(!mutant || ['no-lock-telemetry','no-lock-page','no-session-cleanup','qa-unconditional-restore','passive-account-reconsent','unknown-is-refusal'].includes(mutant),'Unknown mutation');
 const initial=(page=true)=>JSON.stringify({version:'corosolto-analytics-v1',analytics:true,...(page?{pageUsage:{version:'corosolto-page-view-v1',enabled:true}}:{})});
 function fixture(){
   const values=new Map([['cs_privacy',initial()]]),queue=[];let locked=false;
@@ -61,6 +62,11 @@ async function session(){
   const local=fixture().tab();local.state.failRemove=true;
   await local.privacy.set(false);
   assert(!local.sessions.has('cs_session') && !local.sessions.has('cs_invite_landing'),'Blocked localStorage cleanup must not prevent session cleanup');
+  const unknown=fixture(),other=unknown.tab(),invalid=JSON.stringify({version:'fixture-unknown',analytics:false});
+  unknown.values.set('cs_privacy',invalid);other.state.readsBeforeThrow=1;
+  other.storage({key:'cs_privacy',oldValue:initial(),newValue:invalid});
+  assert.equal(other.sessions.get('cs_session'),'fixture','An unknown version must not be treated as a refusal');
+  assert.equal(other.privacy.allowed(),true,'An unknown version must retain legacy default when later reads fail');
 }
 async function qa(){
   const f=fixture(),a=f.tab(),b=f.tab();let qaSource=readFileSync(new URL('../../public/js/qa-mobile.js',import.meta.url),'utf8');
@@ -107,7 +113,7 @@ async function withoutLocks(){
   assert.equal(a.privacy.pageAllowed(),false,'Unavailable locks must keep pages disabled');
 }
 if((!which && (!mutant || mutant==='no-lock-telemetry' || mutant==='no-lock-page')) || which==='concurrent')await concurrent();
-if((!which && (!mutant || mutant==='no-session-cleanup')) || which==='session')await session();
+if((!which && (!mutant || mutant==='no-session-cleanup' || mutant==='unknown-is-refusal')) || which==='session')await session();
 if((!which && (!mutant || mutant==='qa-unconditional-restore')) || which==='qa')await qa();
 if(!which && (!mutant || mutant==='passive-account-reconsent'))await passiveAccount();
 if(!which && !mutant){await withoutLocks();qaFps();}

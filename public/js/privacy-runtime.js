@@ -90,7 +90,7 @@
     if(event.key!==KEY && event.key!==null)return;
     try {
       const raw=localStorage.getItem(KEY),record=parseRecord(raw);
-      if(record?.analytics===false){knownRefusal=true;clearSessionStorage();}
+      if(telemetry(record)?.analytics===false){knownRefusal=true;clearSessionStorage();}
       if(event.key===KEY && raw===event.newValue) {
         if(!localRefusal && !localPageRefusal && record?.analytics!==false && record?.pageUsage?.version===PAGE_VERSION && record.pageUsage.enabled===true)pageBlocked=false;
         const before=telemetry(parseRecord(event.oldValue))?.analytics;

@@ -31,6 +31,7 @@ const cases = [
   ['privacy-concurrency-check.mjs', 'passive-account-reconsent', 'A stale account checkbox must not overwrite a newer refusal'],
   ['privacy-concurrency-check.mjs', 'no-lock-telemetry', 'Concurrent page opt-in must not erase telemetry refusal'],
   ['privacy-concurrency-check.mjs', 'no-lock-page', 'Concurrent telemetry opt-in must not erase page refusal'],
+  ['privacy-concurrency-check.mjs', 'unknown-is-refusal', 'An unknown version must not be treated as a refusal'],
   ['privacy-concurrency-check.mjs', 'no-session-cleanup', 'Cross-tab refusal must clear this tab session markers'],
   ['privacy-concurrency-check.mjs', 'qa-unconditional-restore', 'QA exit must preserve a newer cross-tab refusal'],
   ['privacy-worker-check.mjs', 'get-route', 'Usage route must bypass cache'],
