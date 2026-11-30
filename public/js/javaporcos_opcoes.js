@@ -1,3 +1,4 @@
+import { ONDAS_SOLO } from './javaporcos_partida.js';
 export function sincronizarOpcoesJavaporcos(host, ativo, settings, salvar) {
   if (!host) return;
   let panel = host.querySelector('[data-javaporcos-opcoes]');
@@ -7,7 +8,7 @@ export function sincronizarOpcoesJavaporcos(host, ativo, settings, salvar) {
     panel.style.cssText = 'display:flex;gap:16px;flex-wrap:wrap;flex-basis:100%';
     panel.innerHTML = `<label><span>DEFENSORES (VOCÊ + BOTS)</span><select data-regra="defensores">${[4,5,6,7,8].map(n=>`<option value="${n}">${n} DEFENSORES</option>`).join('')}</select></label>
 <label><span>LADOS EM DISPUTA</span><select data-regra="times"><option value="2">SEU TIME × JAVAPORCOS</option><option value="3">E × B × JAVAPORCOS</option></select></label>
-<label><span>FIM DA PARTIDA SOLO</span><select data-regra="fim"><option value="ondas">8 ONDAS</option><option value="infinito">INFINITO</option><option value="abates">LIMITE DE ABATES</option><option value="mortes">LIMITE DE MORTES</option><option value="tempo">LIMITE DE TEMPO</option></select></label>
+<label><span>FIM DA PARTIDA SOLO</span><select data-regra="fim"><option value="ondas">${ONDAS_SOLO} ONDAS</option><option value="infinito">INFINITO</option><option value="abates">LIMITE DE ABATES</option><option value="mortes">LIMITE DE MORTES</option><option value="tempo">LIMITE DE TEMPO</option></select></label>
 <label data-limite="abates"><span>ABATES DE JAVAPORCOS</span><input data-regra="abates" type="number" min="1" max="100000" value="1000"></label>
 <label data-limite="mortes"><span>MORTES DO SEU TIME</span><input data-regra="mortes" type="number" min="1" max="10000" value="20"></label>
 <label data-limite="tempo"><span>MINUTOS</span><input data-regra="minutos" type="number" min="1" max="1440" value="30"></label>

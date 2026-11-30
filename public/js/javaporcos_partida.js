@@ -1,7 +1,6 @@
+import { WAVE_COUNTS, PREP_SECONDS, COMBAT_SECONDS } from './javaporcos_ondas.js';
 const natural = (value, fallback = 0) => Number.isSafeInteger(Number(value)) && Number(value) >= 0 ? Number(value) : fallback;
-/* Solo fecha ao limpar (ou sobreviver) a 8ª onda: é o tamanho de WAVE_COUNTS, que termina no ariete.
-   INFINITO e os limites seguem como opção; o multiplayer tem o fim do servidor. */
-export const ONDAS_SOLO = 8;
+export const ONDAS_SOLO = WAVE_COUNTS.length;
 export function regrasDaInvasao(raw = {}, multiplayer = false) {
   const fim = ['ondas', 'infinito', 'abates', 'mortes', 'tempo'].includes(raw.fim) ? raw.fim : 'ondas';
   return {
@@ -14,8 +13,7 @@ export function regrasDaInvasao(raw = {}, multiplayer = false) {
     criterio: raw.criterio === 'abates' ? 'abates' : 'territorio',
   };
 }
-/* Aviso do preset no menu e no lobby: só a partida de ondas tem duração prevista (8 × 87 s ≈ 12 min). */
-export const RESUMO_ONDAS = `${ONDAS_SOLO} ONDAS · ~12 MIN · SOBREVIVA À ÚLTIMA`;
+export const RESUMO_ONDAS = `${ONDAS_SOLO} ONDAS · ~${Math.round(ONDAS_SOLO * (PREP_SECONDS + COMBAT_SECONDS) / 60)} MIN · SOBREVIVA À ÚLTIMA`;
 export function resumoDoFimJavaporcos(raw = {}) {
   return regrasDaInvasao(raw).ondas ? RESUMO_ONDAS : '';
 }

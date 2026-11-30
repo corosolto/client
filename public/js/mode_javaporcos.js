@@ -1,3 +1,5 @@
+import { WAVE_COUNTS, PREP_SECONDS, COMBAT_SECONDS } from './javaporcos_ondas.js';
+export { WAVE_COUNTS } from './javaporcos_ondas.js';
 import * as THREE from 'three';
 import { regrasDaInvasao, avaliarFimDaInvasao, repartirTerritorio, vencedorPorLimite } from './javaporcos_partida.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -9,7 +11,6 @@ import { DIRECAO_FLUIDA, direcaoDaHorda, curvarRumo } from './javaporcos_direcao
 /* Teto de vivos MEDIDO em tools/eval/javaporcos-perf.mjs (64 vivos = 0,22 ms/quadro).
    Subir daqui sem medir de novo é chutar o orçamento de quadro. */
 export const MAX_ALIVE = 64;
-export const WAVE_COUNTS = Object.freeze([24, 36, 48, 64, 80, 96, 120, 150]);
 export const BOAR_POINTS = Object.freeze({ jovem: 100, adulto: 180, matriarca: 300, ariete: 500 });
 /* Vida baixa é o que faz horda GIGANTE ler como horda e não como esponja de bala:
    618 bichos na partida inteira só funcionam se cada um cai em poucos tiros. */
@@ -38,8 +39,6 @@ const VAGAR_RITMO = 0.55;
 const VAGAR_TROCA = 5;
 
 const DEFAULT_MAX_ALIVE = MAX_ALIVE;
-const PREP_SECONDS = 12;
-const COMBAT_SECONDS = 75;
 const DEATH_SECONDS = 120;
 const MAX_CORPSES = 8;
 const MODEL_SPEEDS = Object.freeze({ jovem: 1.08, adulto: 1, matriarca: 0.88, ariete: 0.8 });
@@ -81,7 +80,7 @@ function scoreDe(state, playerId) {
   return state.scores[playerId] ||= { points: 0, kills: 0, assists: 0, combo: 0, bestCombo: 0, damagePrevented: 0, lastKillAt: -Infinity };
 }
 
-export function criarHorda({ seed = 1, maxAlive = DEFAULT_MAX_ALIVE, entradas = FRENTES, becos = 0, setores = 16, maxWaves = 8, mutante = '' } = {}) {
+export function criarHorda({ seed = 1, maxAlive = DEFAULT_MAX_ALIVE, entradas = FRENTES, becos = 0, setores = 16, maxWaves = WAVE_COUNTS.length, mutante = '' } = {}) {
   const magra = mutante === 'horda-magra';
   return {
     seed: seed >>> 0,
