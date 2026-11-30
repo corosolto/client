@@ -1,0 +1,16 @@
+{
+  "id": "nanica",
+  "char": "nanica",
+  "weapon": "mp5",
+  "manifestSha256": "0aa7073f20cd6db05180a36783c50326edaa9d002d43381169ccef05bccd0a06",
+  "modelSha256": "cc1b79128f9933f00e9a82649fb7afa73c09507874638c8dd9178ba0b68f9979",
+  "yaw": 20,
+  "fov": 34,
+  "dist": 3.8915702923498587,
+  "alvo": 0.8734485872944598,
+  "exp": 1.1,
+  "sha256": "ec7b414c4916a867125f792ca44a450aa2635060da5eaf7cc087e87b34e7b3df",
+  "sourceSha256": "aa14858263aebc95fe58119f99c2e76243af5fe1aa82ce48774660c9223247f8",
+  "source": "card-cc1b79128f9933f00e9a82649fb7afa73c09507874638c8dd9178ba0b68f9979.png",
+  "data": "2026-11-30T11:41:45.568Z"
+}
