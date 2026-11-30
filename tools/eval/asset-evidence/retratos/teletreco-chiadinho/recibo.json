@@ -1,0 +1,70 @@
+{
+  "id": "teletreco-chiadinho",
+  "data": "2026-11-30T11:36:50.331Z",
+  "formats": {
+    "avatar": {
+      "id": "teletreco-chiadinho",
+      "char": "teletreco-chiadinho",
+      "weapon": "uzi",
+      "manifestSha256": "0485acdc0bec14203bdc2c0af50c9fdb5ae12ff04ae543a93850470ac6a190f6",
+      "modelSha256": "7a1713c1662b7c1b8a4c9f7979c60f57653e19018b33163099cc9bb656c2c67e",
+      "yaw": 20,
+      "fov": 30,
+      "dist": 1.8705358667438352,
+      "alvo": 1.2223493586588303,
+      "exp": 1.1,
+      "sha256": "aa7448a3a56189b629a3c929ec80aca6e987f0f09039d943541fb5640816b156",
+      "sourceSha256": "2545f824276e108d1f38b0d7a896dc7b0449f4b56698afa094d43dd1b0407498",
+      "source": "avatar-7a1713c1662b7c1b8a4c9f7979c60f57653e19018b33163099cc9bb656c2c67e.png",
+      "path": "public/img/chars/avatars/teletreco-chiadinho.webp"
+    },
+    "hero": {
+      "id": "teletreco-chiadinho",
+      "char": "teletreco-chiadinho",
+      "weapon": "uzi",
+      "manifestSha256": "0485acdc0bec14203bdc2c0af50c9fdb5ae12ff04ae543a93850470ac6a190f6",
+      "modelSha256": "7a1713c1662b7c1b8a4c9f7979c60f57653e19018b33163099cc9bb656c2c67e",
+      "yaw": 20,
+      "fov": 30,
+      "dist": 1.8705358667438352,
+      "alvo": 1.2223493586588303,
+      "exp": 1.1,
+      "sha256": "837755ef51d41474c1822745579cec270777c6c048ca86f302cd786fe5227a14",
+      "sourceSha256": "585b852876f54b9bf55156b118ff9da4217cc03ff8bcd3f4e762372aa2aa008c",
+      "source": "hero-7a1713c1662b7c1b8a4c9f7979c60f57653e19018b33163099cc9bb656c2c67e.png",
+      "path": "public/img/chars-hero/teletreco-chiadinho.webp"
+    },
+    "card": {
+      "id": "teletreco-chiadinho",
+      "char": "teletreco-chiadinho",
+      "weapon": "uzi",
+      "manifestSha256": "0485acdc0bec14203bdc2c0af50c9fdb5ae12ff04ae543a93850470ac6a190f6",
+      "modelSha256": "7a1713c1662b7c1b8a4c9f7979c60f57653e19018b33163099cc9bb656c2c67e",
+      "yaw": 20,
+      "fov": 34,
+      "dist": 3.833719350208667,
+      "alvo": 0.8583447134469478,
+      "exp": 1.1,
+      "sha256": "a95d76f6bca4c607a7070ca6037898c6491a1540f1190503cd3b035a4788499f",
+      "sourceSha256": "3132f74d885b574331a83a2e2ea186fae1c8af0e21ccc06c85eb1ecdbd5620ae",
+      "source": "card-7a1713c1662b7c1b8a4c9f7979c60f57653e19018b33163099cc9bb656c2c67e.png",
+      "path": "public/img/chars/teletreco-chiadinho.webp"
+    },
+    "corpo": {
+      "id": "teletreco-chiadinho",
+      "char": "teletreco-chiadinho",
+      "weapon": "uzi",
+      "manifestSha256": "0485acdc0bec14203bdc2c0af50c9fdb5ae12ff04ae543a93850470ac6a190f6",
+      "modelSha256": "7a1713c1662b7c1b8a4c9f7979c60f57653e19018b33163099cc9bb656c2c67e",
+      "yaw": 20,
+      "fov": 34,
+      "dist": 3.859336594000466,
+      "alvo": 0.8583447134469478,
+      "exp": 1.1,
+      "sha256": "4f5fd536dcac3a9ca12cca725166103807f03889dd4c7d88bd998b4059cdf1bc",
+      "sourceSha256": "af3f126f55a915675c109eb3909b949006006d486eea523da1db86a6ab9b327b",
+      "source": "corpo-7a1713c1662b7c1b8a4c9f7979c60f57653e19018b33163099cc9bb656c2c67e.png",
+      "path": "public/img/chars-body/teletreco-chiadinho.webp"
+    }
+  }
+}

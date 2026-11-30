@@ -1,0 +1,16 @@
+{
+  "id": "teletreco-chiadinho",
+  "char": "teletreco-chiadinho",
+  "weapon": "uzi",
+  "manifestSha256": "0485acdc0bec14203bdc2c0af50c9fdb5ae12ff04ae543a93850470ac6a190f6",
+  "modelSha256": "7a1713c1662b7c1b8a4c9f7979c60f57653e19018b33163099cc9bb656c2c67e",
+  "yaw": 20,
+  "fov": 34,
+  "dist": 3.833719350208667,
+  "alvo": 0.8583447134469478,
+  "exp": 1.1,
+  "sha256": "a95d76f6bca4c607a7070ca6037898c6491a1540f1190503cd3b035a4788499f",
+  "sourceSha256": "3132f74d885b574331a83a2e2ea186fae1c8af0e21ccc06c85eb1ecdbd5620ae",
+  "source": "card-7a1713c1662b7c1b8a4c9f7979c60f57653e19018b33163099cc9bb656c2c67e.png",
+  "data": "2026-11-30T11:36:50.331Z"
+}
