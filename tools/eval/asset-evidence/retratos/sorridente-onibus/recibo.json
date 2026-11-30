@@ -1,0 +1,70 @@
+{
+  "id": "sorridente-onibus",
+  "data": "2026-11-30T11:37:03.816Z",
+  "formats": {
+    "avatar": {
+      "id": "sorridente-onibus",
+      "char": "sorridente-onibus",
+      "weapon": "mp5",
+      "manifestSha256": "3d87628a94bdb28d64f456e165f3648ead40faf488b5e0b3622ab59b04016c97",
+      "modelSha256": "af635189850de4ae6975f41981ed82e0262bdf671912e837539a75adf96d0c9c",
+      "yaw": 20,
+      "fov": 30,
+      "dist": 1.8656657131145806,
+      "alvo": 1.4391841933909337,
+      "exp": 1.1,
+      "sha256": "10c4ba62e7044d6597ba024ee93b67f6d27bd0f7a26afb78f7dff1990f91d8ed",
+      "sourceSha256": "c62ae1582dc7d9ca841abfa79b56137d28ada5cd074392ec9d7dcead92727a2c",
+      "source": "avatar-af635189850de4ae6975f41981ed82e0262bdf671912e837539a75adf96d0c9c.png",
+      "path": "public/img/chars/avatars/sorridente-onibus.webp"
+    },
+    "hero": {
+      "id": "sorridente-onibus",
+      "char": "sorridente-onibus",
+      "weapon": "mp5",
+      "manifestSha256": "3d87628a94bdb28d64f456e165f3648ead40faf488b5e0b3622ab59b04016c97",
+      "modelSha256": "af635189850de4ae6975f41981ed82e0262bdf671912e837539a75adf96d0c9c",
+      "yaw": 20,
+      "fov": 30,
+      "dist": 1.8656657131145806,
+      "alvo": 1.4391841933909337,
+      "exp": 1.1,
+      "sha256": "14c323e70030dea6979dc733cdfea6565901b7ec89f7a1ee1dcb1178e9ccfc79",
+      "sourceSha256": "08eaf5ec8cbc110be2ca5a0c819e3a5cd056948691e7a73b1e8a81a70bb3c6db",
+      "source": "hero-af635189850de4ae6975f41981ed82e0262bdf671912e837539a75adf96d0c9c.png",
+      "path": "public/img/chars-hero/sorridente-onibus.webp"
+    },
+    "card": {
+      "id": "sorridente-onibus",
+      "char": "sorridente-onibus",
+      "weapon": "mp5",
+      "manifestSha256": "3d87628a94bdb28d64f456e165f3648ead40faf488b5e0b3622ab59b04016c97",
+      "modelSha256": "af635189850de4ae6975f41981ed82e0262bdf671912e837539a75adf96d0c9c",
+      "yaw": 20,
+      "fov": 34,
+      "dist": 3.8214591340420148,
+      "alvo": 0.8520629786867071,
+      "exp": 1.1,
+      "sha256": "bd9a00105aa9c976e0434a5b95cccea80c49b20d29f99609ff919ba94411215b",
+      "sourceSha256": "1823e5e8837bfd362b019c598aaad37d92603b58ba91827ac32e3a03328b9e94",
+      "source": "card-af635189850de4ae6975f41981ed82e0262bdf671912e837539a75adf96d0c9c.png",
+      "path": "public/img/chars/sorridente-onibus.webp"
+    },
+    "corpo": {
+      "id": "sorridente-onibus",
+      "char": "sorridente-onibus",
+      "weapon": "mp5",
+      "manifestSha256": "3d87628a94bdb28d64f456e165f3648ead40faf488b5e0b3622ab59b04016c97",
+      "modelSha256": "af635189850de4ae6975f41981ed82e0262bdf671912e837539a75adf96d0c9c",
+      "yaw": 20,
+      "fov": 34,
+      "dist": 3.859336594000466,
+      "alvo": 0.8520629786867071,
+      "exp": 1.1,
+      "sha256": "f35f3a1e2d98fc18400211ad58da95074d43afed0b21de45e07a606a5c5008e1",
+      "sourceSha256": "031ed5b81433894a98ac899f0f504db246972401105cd288c2e255e43b759c72",
+      "source": "corpo-af635189850de4ae6975f41981ed82e0262bdf671912e837539a75adf96d0c9c.png",
+      "path": "public/img/chars-body/sorridente-onibus.webp"
+    }
+  }
+}

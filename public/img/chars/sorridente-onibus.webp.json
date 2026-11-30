@@ -1,0 +1,16 @@
+{
+  "id": "sorridente-onibus",
+  "char": "sorridente-onibus",
+  "weapon": "mp5",
+  "manifestSha256": "3d87628a94bdb28d64f456e165f3648ead40faf488b5e0b3622ab59b04016c97",
+  "modelSha256": "af635189850de4ae6975f41981ed82e0262bdf671912e837539a75adf96d0c9c",
+  "yaw": 20,
+  "fov": 34,
+  "dist": 3.8214591340420148,
+  "alvo": 0.8520629786867071,
+  "exp": 1.1,
+  "sha256": "bd9a00105aa9c976e0434a5b95cccea80c49b20d29f99609ff919ba94411215b",
+  "sourceSha256": "1823e5e8837bfd362b019c598aaad37d92603b58ba91827ac32e3a03328b9e94",
+  "source": "card-af635189850de4ae6975f41981ed82e0262bdf671912e837539a75adf96d0c9c.png",
+  "data": "2026-11-30T11:37:03.816Z"
+}
