@@ -223,9 +223,9 @@ export const CHARACTER_RELEASES = Object.freeze({
   'teletreco-fora-do-ar': Object.freeze({
     kind: 'character',
     id: 'teletreco-fora-do-ar',
-    version: '0.2.1',
-    manifestSha256: 'bc166b0dbc56da505ffd1522b95765a8bf59292946e7ef5638b55cf1e55785c7',
-    manifestUrl: '/packs/character/teletreco-fora-do-ar/0.2.1/manifest.json',
+    version: '0.2.2',
+    manifestSha256: '6fd00d20d94044d2b5efbecfaa6634100a210705fd47251b9c21088637355551',
+    manifestUrl: '/packs/character/teletreco-fora-do-ar/0.2.2/manifest.json',
     minRuntime: '2.1.0-alpha.138',
     skeleton: STUDIO_CHARACTER_SKELETON,
   }),
