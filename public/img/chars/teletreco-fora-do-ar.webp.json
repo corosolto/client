@@ -1,0 +1,16 @@
+{
+  "id": "teletreco-fora-do-ar",
+  "char": "teletreco-fora-do-ar",
+  "weapon": "famas",
+  "manifestSha256": "bc166b0dbc56da505ffd1522b95765a8bf59292946e7ef5638b55cf1e55785c7",
+  "modelSha256": "456e589475a61edf021718ad18c2e49f6ec3f8cad912af9b82633408be0b72e4",
+  "yaw": 20,
+  "fov": 34,
+  "dist": 3.9528041153397737,
+  "alvo": 0.8770804930712954,
+  "exp": 1.1,
+  "sha256": "2bf24b67f70eef5b77c7c69d365af7b6c58f20a85d3347a66c596ba5ab4dd752",
+  "sourceSha256": "5168fadbaba7b6a45bb24d8495b5fcc7ae25ff568540c448f58c310cafb7d380",
+  "source": "card-456e589475a61edf021718ad18c2e49f6ec3f8cad912af9b82633408be0b72e4.png",
+  "data": "2026-11-30T11:41:54.504Z"
+}
