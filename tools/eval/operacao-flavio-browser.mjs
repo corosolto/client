@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict';
+import { useEgo } from './lib/browser-routing.mjs';
 import { classifyGpuEnvironment, linuxGpuEvidence } from './lib/gpu-profile.mjs';
 import { lstatSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { abrirOperacaoEgo } from './operacao-flavio-ego.mjs';
@@ -7,7 +8,7 @@ import { abrirOperacaoEgo } from './operacao-flavio-ego.mjs';
 const option = (name, fallback) => process.argv.find((arg) => arg.startsWith(`--${name}=`))?.split('=').slice(1).join('=') || fallback;
 const base = option('base', 'http://127.0.0.1:9326');
 const out = option('out', 'artifacts/operacao-flavio');
-const ego = globalThis.operacaoEgo != null || Object.hasOwn(process.env, 'EGO_TASK_SPACE');
+const ego = process.platform !== 'linux' && (globalThis.operacaoEgo != null || useEgo(process.platform, process.env));
 
 class EnvironmentUnavailable extends Error {}
 
@@ -295,6 +296,13 @@ const views = [
   { id: '03-hangar', camera: [-10, 4.2, 17], target: [4, 2.2, 39], description: 'equipamentos de manutenção, carga e eixo protegido do hangar' },
   { id: '04-apron', camera: [27, 5.2, 61], target: [0, 2.2, 55], description: 'avião nivelado, balizamento, escada e equipamentos detalhados do pátio' },
 ];
+
+  if (process.platform === 'linux' && browser) {
+    stage = 'profile';
+    const evidence = await linuxGpuEvidence(browser, page);
+    const profile = classifyGpuEnvironment('linux', evidence.gpu, evidence.webgl2, evidence.acceleration, evidence.device);
+    if (!profile.ok) throw new EnvironmentUnavailable(`stage=${profile.stage} reason=${profile.reason} evidence=${JSON.stringify(evidence)}`);
+  }
 
   await page.addInitScript(() => {
     localStorage.setItem('awpbr_settings', JSON.stringify({ quality: 'med', allyBots: 3, enemyBots: 4, bots: 4, vol: 0, speech: false }));
