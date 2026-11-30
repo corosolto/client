@@ -1,0 +1,16 @@
+{
+  "id": "bebe-reborn",
+  "char": "bebe-reborn",
+  "weapon": "pistol",
+  "manifestSha256": "6f76cf2bf23a7aa3d02cefd75c721400acc97ce66300e864b6bc6e5ece0d5c13",
+  "modelSha256": "abb1679a21244dea4b04c359733ccbc4ce7187af5b148a2d366c8c56985a2f01",
+  "yaw": 20,
+  "fov": 34,
+  "dist": 4.02724898282382,
+  "alvo": 0.9094921474269931,
+  "exp": 1.1,
+  "sha256": "f3a18704b0ec7d802424d554e6b6ee1432e0c6a14836417fb83454575b13f9e1",
+  "sourceSha256": "580d0b50cf6dd5379c62c6cad2ba37e532ab6c1735c2b62c4cb068f1b67d68d3",
+  "source": "card-abb1679a21244dea4b04c359733ccbc4ce7187af5b148a2d366c8c56985a2f01.png",
+  "data": "2026-11-30T11:36:18.541Z"
+}

@@ -1,0 +1,70 @@
+{
+  "id": "bebe-reborn",
+  "data": "2026-11-30T11:36:18.541Z",
+  "formats": {
+    "avatar": {
+      "id": "bebe-reborn",
+      "char": "bebe-reborn",
+      "weapon": "pistol",
+      "manifestSha256": "6f76cf2bf23a7aa3d02cefd75c721400acc97ce66300e864b6bc6e5ece0d5c13",
+      "modelSha256": "abb1679a21244dea4b04c359733ccbc4ce7187af5b148a2d366c8c56985a2f01",
+      "yaw": 20,
+      "fov": 30,
+      "dist": 1.9474120840826925,
+      "alvo": 1.2957672584300268,
+      "exp": 1.1,
+      "sha256": "2cce04db7a0a24922a898d36d94947b1eb07f0856d681356180cf87281185ebe",
+      "sourceSha256": "d27aadefc4ec189e57330cd1e5680ebd3daf48b9a84b5679bccff4bda7ca4853",
+      "source": "avatar-abb1679a21244dea4b04c359733ccbc4ce7187af5b148a2d366c8c56985a2f01.png",
+      "path": "public/img/chars/avatars/bebe-reborn.webp"
+    },
+    "hero": {
+      "id": "bebe-reborn",
+      "char": "bebe-reborn",
+      "weapon": "pistol",
+      "manifestSha256": "6f76cf2bf23a7aa3d02cefd75c721400acc97ce66300e864b6bc6e5ece0d5c13",
+      "modelSha256": "abb1679a21244dea4b04c359733ccbc4ce7187af5b148a2d366c8c56985a2f01",
+      "yaw": 20,
+      "fov": 30,
+      "dist": 1.9474120840826925,
+      "alvo": 1.2957672584300268,
+      "exp": 1.1,
+      "sha256": "15656b6c0bfc5de5e72f7e079d0870da3a89328112625269cb5f8a8120c7af1f",
+      "sourceSha256": "38cdf78134e07397a7a2d7ee91cf81cd84973d6daa2afac4a72add69ebd80994",
+      "source": "hero-abb1679a21244dea4b04c359733ccbc4ce7187af5b148a2d366c8c56985a2f01.png",
+      "path": "public/img/chars-hero/bebe-reborn.webp"
+    },
+    "card": {
+      "id": "bebe-reborn",
+      "char": "bebe-reborn",
+      "weapon": "pistol",
+      "manifestSha256": "6f76cf2bf23a7aa3d02cefd75c721400acc97ce66300e864b6bc6e5ece0d5c13",
+      "modelSha256": "abb1679a21244dea4b04c359733ccbc4ce7187af5b148a2d366c8c56985a2f01",
+      "yaw": 20,
+      "fov": 34,
+      "dist": 4.02724898282382,
+      "alvo": 0.9094921474269931,
+      "exp": 1.1,
+      "sha256": "f3a18704b0ec7d802424d554e6b6ee1432e0c6a14836417fb83454575b13f9e1",
+      "sourceSha256": "580d0b50cf6dd5379c62c6cad2ba37e532ab6c1735c2b62c4cb068f1b67d68d3",
+      "source": "card-abb1679a21244dea4b04c359733ccbc4ce7187af5b148a2d366c8c56985a2f01.png",
+      "path": "public/img/chars/bebe-reborn.webp"
+    },
+    "corpo": {
+      "id": "bebe-reborn",
+      "char": "bebe-reborn",
+      "weapon": "pistol",
+      "manifestSha256": "6f76cf2bf23a7aa3d02cefd75c721400acc97ce66300e864b6bc6e5ece0d5c13",
+      "modelSha256": "abb1679a21244dea4b04c359733ccbc4ce7187af5b148a2d366c8c56985a2f01",
+      "yaw": 20,
+      "fov": 34,
+      "dist": 4.02724898282382,
+      "alvo": 0.9094921474269931,
+      "exp": 1.1,
+      "sha256": "1cd9c6385eaea7cd3f17919c86eeecf06231fc167f7edfd5d2f867a3dba0ce00",
+      "sourceSha256": "826f1fe4a5c7c1ad605dd3f546a93ee2bd30a4d9768d33bd5c2da44d4d18d13e",
+      "source": "corpo-abb1679a21244dea4b04c359733ccbc4ce7187af5b148a2d366c8c56985a2f01.png",
+      "path": "public/img/chars-body/bebe-reborn.webp"
+    }
+  }
+}
