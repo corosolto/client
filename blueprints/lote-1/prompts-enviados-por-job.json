@@ -441,5 +441,216 @@
       ],
       "prompt": "Turnaround of the stylized cartoon colonial soldier character shown in the first two reference images (the game's 3D model), ignoring the rifle and the pose. Fictional cartoon face, not a portrait of any real person: large readable eyes, strong eyebrows, long wavy hair falling past the shoulders. Tricorn hat, colonial long coat with wide contrasting cuffs and collar, waistcoat, white breeches, tall cuffed riding boots. The tricorn hat and the long hair must read clearly in front, profile and back; hair and coat tails must not touch the arms. Three separate full-body orthographic views of ONE identical character side by side, left to right: exact front view, exact right profile at 90 degrees facing the right edge of the image, exact back view. The THIRD reference image is a gray proportion mannequin sheet: draw the character exactly on top of it, matching its very big head size and position, top-of-skull level, shoulder, waist, crotch and knee levels, arm angle (A-pose, arms about 40 degrees from the torso), hand positions, feet positions and the common ground level, in all three views. The face and skull (chin to top of skull, under the hat) must fill the mannequin head oval completely; the hat sits on top and extends above it. Do not draw the mannequin or its gray lines. Keep a clear white margin around every figure; nothing touches the image edges. Large readable hands, both wide open and relaxed, fingers clearly spread and separated from each other and from the body, no fused or curled fingers. Completely unarmed: no gun, rifle, weapon, prop or anything in the hands. Technical character-design line art only: clean black #141414 lines on pure white, bold outer contour and thinner inner lines, few section lines for volume; strictly black and white, no yellow, gold, red or any color, no gray, no shading, no hatching, no texture, no ground shadow. No text, letters, numbers, labels, logos, guide lines, grids, borders or measurements anywhere. No perspective, no cropping, no extra figures, no extra poses."
     }
+  },
+  "91308632-64ff-4295-aab5-03819a9571cb": {
+    "params": {
+      "model": "nano_banana_pro",
+      "resolution": "2k",
+      "aspect_ratio": "16:9",
+      "use_unlim": false,
+      "medias": [
+        {
+          "value": "58a6a65d-9194-440b-b42b-808d7ff274db",
+          "role": "image_references"
+        },
+        {
+          "value": "c4c76bce-302f-4850-a7ac-f54623b41ea5",
+          "role": "image_references"
+        },
+        {
+          "value": "34e51436-6400-4fc4-9e4f-ce182e59c820",
+          "role": "image_references"
+        }
+      ],
+      "prompt": "Color the FIRST reference image, which is an approved line-art character turnaround (front, right profile, back). Keep every line, contour, shape, proportion and position exactly as drawn: do not redraw, move, resize or add anything and do not change the outer silhouette; only fill the regions inside the existing lines, keeping the black line art on top. Style: flat cel-painted stylized game concept, '2D painted on 3D': flat matte base colors with at most one painted shadow tone per material, no gradients, no glossy highlights, no texture noise, no realistic rendering. Palette (the second and third reference images show the in-game colors, for reference only): three clearly separated values plus one accent. Light value: warm light skin, white breeches and white shirt collar. Medium value: dark emerald green tailcoat. Dark value: black bicorne hat, black riding boots, dark brown curly hair. Accent: golden yellow on the epaulettes, collar and cuff trim, buttons, the diagonal sash and the round green-and-yellow cockade. Pure white background, no ground line, no ground shadow, no text, letters, labels or logos."
+    }
+  },
+  "ec3914ce-032b-4cb3-89b0-03b924939273": {
+    "params": {
+      "model": "nano_banana_pro",
+      "resolution": "2k",
+      "aspect_ratio": "16:9",
+      "use_unlim": false,
+      "medias": [
+        {
+          "value": "346db4cc-93ba-4d64-a6a7-c7017e5a5606",
+          "role": "image_references"
+        },
+        {
+          "value": "545b2585-7ac5-48b7-81ce-6a4e705e535b",
+          "role": "image_references"
+        },
+        {
+          "value": "9e087b46-c179-491b-a6e4-47b23545078c",
+          "role": "image_references"
+        }
+      ],
+      "prompt": "Color the FIRST reference image, which is an approved line-art character turnaround (front, right profile, back). Keep every line, contour, shape, proportion and position exactly as drawn: do not redraw, move, resize or add anything and do not change the outer silhouette; only fill the regions inside the existing lines, keeping the black line art on top. Style: flat cel-painted stylized game concept, '2D painted on 3D': flat matte base colors with at most one painted shadow tone per material, no gradients, no glossy highlights, no texture noise, no realistic rendering. Palette (the second and third reference images show the in-game colors, for reference only): three clearly separated values plus one accent. Light value: light skin, cream white fur trim on the cape and cuffs, white feather plume. Medium value: deep crimson red long cape-coat and red cap. Dark value: very dark brown tunic and trousers, black boots, black hair and mustache. Accent: gold on the cap jewel and band, the belt buckle, the tunic brocade pattern and the frog fasteners. Pure white background, no ground line, no ground shadow, no text, letters, labels or logos."
+    }
+  },
+  "1adba924-b437-40c4-9d94-a2736f2ab1c9": {
+    "params": {
+      "model": "nano_banana_pro",
+      "resolution": "2k",
+      "aspect_ratio": "16:9",
+      "use_unlim": false,
+      "medias": [
+        {
+          "value": "7163333f-af5c-40a8-9b3f-7529f799a90b",
+          "role": "image_references"
+        },
+        {
+          "value": "5637091f-145f-4e26-9a4e-711df93c7db2",
+          "role": "image_references"
+        },
+        {
+          "value": "1621b193-6d62-4ba2-a839-57d5569137ea",
+          "role": "image_references"
+        },
+        {
+          "value": "a4cc01fa-000c-4675-bcc1-bf69e3a24dd5",
+          "role": "image_references"
+        }
+      ],
+      "prompt": "Turnaround of the fictional Chupa-Cabra creature shown in the first two reference images (the game's 3D model), ignoring the rifle and the pose. The FOURTH reference image is our previous line-art version: keep its design, head size and line style, but fix two problems. First, in the right profile view the creature's near arm and open clawed hand must be fully drawn and clearly visible, hanging slightly forward of the torso, not hidden. Second, the soles of all three views must stand exactly on the same horizontal ground level (the front view must not stand lower). Keep its identity: big reptilian alien head with a forward snout, LARGE readable eyes with a clear white sclera ring and heavy brow, a visible mouth shape with small fangs, pointed ears, a long row of big dorsal spikes from head down the spine over a pronounced hunchback, slender limbs, four clawed fingers per hand, clawed feet with long toes, torn denim overalls (dungarees) with one strap, ragged hems. Three separate full-body orthographic views of ONE identical character side by side, left to right: exact front view, exact right profile at 90 degrees facing the right edge of the image, exact back view. The THIRD reference image is a gray proportion mannequin sheet: match its very big head size and position, shoulder, waist, crotch and knee levels, arm angle (A-pose, arms about 40 degrees from the torso) and the common ground level in all three views. The head itself (skull and jaw, not counting the spikes) must fill the mannequin head oval. Do not draw the mannequin or its gray lines. Keep a clear white margin around every figure; nothing touches the image edges. Large readable hands, wide open, fingers clearly spread and separated from each other and from the body. Completely unarmed. Technical character-design line art only: clean black #141414 lines on pure white, bold outer contour and thinner inner lines, few section lines; strictly black and white, no color, no gray, no shading, no hatching, no texture, no ground line, no ground shadow. No text, letters, numbers, labels, logos, guide lines, grids, borders or measurements anywhere. No perspective, no cropping, no extra figures, no extra poses."
+    }
+  },
+  "9d749d19-d62e-4717-ab60-a6c822969f2a": {
+    "params": {
+      "model": "nano_banana_pro",
+      "resolution": "2k",
+      "aspect_ratio": "16:9",
+      "use_unlim": false,
+      "medias": [
+        {
+          "value": "88ceb3e1-463f-49aa-996b-11530b33f3ee",
+          "role": "image_references"
+        },
+        {
+          "value": "4291d97e-bb08-4113-a87d-f3f91e97c887",
+          "role": "image_references"
+        },
+        {
+          "value": "1621b193-6d62-4ba2-a839-57d5569137ea",
+          "role": "image_references"
+        },
+        {
+          "value": "50d348ab-9171-4e0f-b716-74475c61b5b5",
+          "role": "image_references"
+        }
+      ],
+      "prompt": "Turnaround of the stylized cartoon colonial soldier character shown in the first two reference images (the game's 3D model), ignoring the rifle and the pose. The FOURTH reference image is our previous line-art version, rejected because from front and back its outline looks too much like another character in the cast (a uniformed emperor with a wide hat, long coat and boots). Redesign the OUTER SILHOUETTE so it is unmistakable from front and back: very long, voluminous wavy hair flowing loose well below the shoulders and spreading wider than the neck on both sides; a small tricorn hat tilted back with one corner pointing straight forward; a loose knee-length coat whose skirt flares wide like a bell from the waist, worn open, with big turned-back cuffs; a long scarf (cravat) hanging down the chest; short boots under knee breeches with visible stockings. Fictional cartoon face, not a portrait of any real person: large readable eyes, strong eyebrows. Three separate full-body orthographic views of ONE identical character side by side, left to right: exact front view, exact right profile at 90 degrees facing the right edge of the image, exact back view. The THIRD reference image is a gray proportion mannequin sheet: match its very big head size and position, shoulder, waist, crotch and knee levels, arm angle (A-pose, arms about 40 degrees from the torso) and the common ground level in all three views. The face and skull (chin to top of skull, under the hat) must fill the mannequin head oval; the hat sits on top. Do not draw the mannequin or its gray lines. Hair and coat must not touch the arms. Keep a clear white margin around every figure; nothing touches the image edges. Large readable hands, wide open, fingers clearly spread and separated. Completely unarmed. Technical character-design line art only: clean black #141414 lines on pure white, bold outer contour and thinner inner lines, few section lines; strictly black and white, no color, no gray, no shading, no hatching, no texture, no ground line, no ground shadow. No text, letters, numbers, labels, logos, guide lines, grids, borders or measurements anywhere. No perspective, no cropping, no extra figures, no extra poses."
+    }
+  },
+  "c9cc295c-c5ff-4b81-b90b-fb14031bd352": {
+    "params": {
+      "model": "nano_banana_pro",
+      "resolution": "2k",
+      "aspect_ratio": "16:9",
+      "use_unlim": false,
+      "medias": [
+        {
+          "value": "71c99b74-8ff4-4100-a46c-066ab33e611b",
+          "role": "image_references"
+        },
+        {
+          "value": "692f45ee-a943-4c31-a5fa-778963446e6e",
+          "role": "image_references"
+        },
+        {
+          "value": "5fd77dca-5134-4972-b303-05c8c2028ea3",
+          "role": "image_references"
+        },
+        {
+          "value": "bfcf58b4-c423-4844-8eed-1b499b5f528b",
+          "role": "image_references"
+        }
+      ],
+      "prompt": "Turnaround of a stylized cartoon Brazilian cangaceiro character based on the first two reference images (the game's untextured 3D model), ignoring the rifle and the pose. The FOURTH reference image is our previous line-art version: keep its design, head size, clothes, crossed ammunition belts and bags, but fix the hat. The hat is ONE rigid object that must have the SAME shape in all three views: a half-moon leather hat whose front brim is folded straight up into a tall flat fan with radiating ray-shaped cutouts and star medallions. In the BACK view the same tall rayed fan must be visible rising behind the crown, with the same jagged ray outline as in the front view (seen from behind), never a smooth arc. In the right profile view the fan is seen edge-on as a thin tall upright plate in front of the crown with the ray tips visible. Fictional cartoon face, not a portrait of any real person: large readable eyes, strong eyebrows. Bare hands, no gloves. Three separate full-body orthographic views of ONE identical character side by side, left to right: exact front view, exact right profile at 90 degrees facing the right edge of the image, exact back view. The THIRD reference image is a gray proportion mannequin sheet: match its big head size and position, shoulder, waist, crotch and knee levels, arm angle (A-pose, arms about 40 degrees from the torso) and the common ground level in all three views. The head (chin to top of skull) must be as large as the mannequin head; the hat extends above it. Do not draw the mannequin or its gray lines. Keep a clear white margin around every figure; nothing touches the image edges. Large readable hands, wide open, fingers clearly spread and separated. Completely unarmed. Technical character-design line art only: clean black #141414 lines on pure white, bold outer contour and thinner inner lines, few section lines; strictly black and white, no color, no gray, no shading, no hatching, no texture, no ground line, no ground shadow. No text, letters, numbers, labels, logos, guide lines, grids, borders or measurements anywhere. No perspective, no cropping, no extra figures, no extra poses."
+    }
+  },
+  "e2b2e40b-ffea-43fb-867e-9c6df49b7df1": {
+    "params": {
+      "model": "nano_banana_pro",
+      "resolution": "2k",
+      "aspect_ratio": "16:9",
+      "use_unlim": false,
+      "medias": [
+        {
+          "value": "91308632-64ff-4295-aab5-03819a9571cb",
+          "role": "image_references"
+        }
+      ],
+      "prompt": "Material texture board for the stylized game character in the reference image (its approved colored turnaround). A clean grid of 8 large square material swatches, 4 columns by 2 rows, evenly spaced on a pure white background, each swatch a flat square tile filled edge to edge with one material, using exactly the colors of the reference: 1 warm light skin, 2 dark emerald green wool of the tailcoat, 3 golden yellow fringed epaulette and braided trim, 4 golden yellow silk sash, 5 white breeches cloth, 6 black felt of the bicorne hat, 7 black leather riding boot, 8 dark brown curly hair. Style '2D painted on 3D' for a stylized game: each material is a flat matte base color with one painted shadow tone and a few simple hand-painted brush strokes that show the material (weave direction, leather creases, hair strands as clumped shapes), low detail that reads at a distance; no photographic texture, no noise, no normal-map detail, no gloss or metallic shine, no gradients. No text, letters, numbers, labels, logos or borders anywhere."
+    }
+  },
+  "35f0cac1-f078-4467-8858-edfae7d668b0": {
+    "params": {
+      "model": "nano_banana_pro",
+      "resolution": "2k",
+      "aspect_ratio": "16:9",
+      "use_unlim": false,
+      "medias": [
+        {
+          "value": "ec3914ce-032b-4cb3-89b0-03b924939273",
+          "role": "image_references"
+        }
+      ],
+      "prompt": "Material texture board for the stylized game character in the reference image (its approved colored turnaround). A clean grid of 8 large square material swatches, 4 columns by 2 rows, evenly spaced on a pure white background, each swatch a flat square tile filled edge to edge with one material, using exactly the colors of the reference: 1 light skin, 2 deep crimson red velvet of the long cape-coat, 3 cream white fur trim, 4 very dark brown tunic with gold brocade pattern, 5 gold jewel, buckle and fastener metal (painted, matte), 6 black leather boot, 7 black hair and mustache, 8 crimson red cap cloth with the white feather plume. Style '2D painted on 3D' for a stylized game: each material is a flat matte base color with one painted shadow tone and a few simple hand-painted brush strokes that show the material (velvet folds, fur as clumped tufts, leather creases, hair strands as clumped shapes), low detail that reads at a distance; no photographic texture, no noise, no normal-map detail, no gloss or metallic shine, no gradients. No text, letters, numbers, labels, logos or borders anywhere."
+    }
+  },
+  "932f4cd3-5bea-4010-a963-4d5518ab4bce": {
+    "params": {
+      "model": "nano_banana_pro",
+      "resolution": "2k",
+      "aspect_ratio": "21:9",
+      "use_unlim": false,
+      "medias": [
+        {
+          "value": "c4c76bce-302f-4850-a7ac-f54623b41ea5",
+          "role": "image_references"
+        },
+        {
+          "value": "34e51436-6400-4fc4-9e4f-ce182e59c820",
+          "role": "image_references"
+        },
+        {
+          "value": "ea0512cc-25dd-44d1-a538-11ee33352955",
+          "role": "image_references"
+        },
+        {
+          "value": "5370800f-0477-43ae-8f42-4b4de90fe49e",
+          "role": "image_references"
+        }
+      ],
+      "prompt": "Turnaround of the stylized cartoon emperor character shown in the first two reference images (the game's 3D model), ignoring the rifle and the pose. The FOURTH reference image is our previous line-art version: keep its design, clothes and line style, but make the head clearly BIGGER and add a second profile. FOUR separate full-body orthographic views of ONE identical character side by side, left to right: exact front view, exact right profile at 90 degrees facing the right edge of the image, exact left profile at 90 degrees facing the left edge of the image, exact back view. The diagonal sash goes from the character's right shoulder to the left hip: it must be drawn consistently in all four views (each profile shows it from its own side). The THIRD reference image is a gray proportion mannequin sheet with the same four views: draw the character exactly on top of it, matching its very big head size and position, shoulder, waist, crotch and knee levels, arm angle (A-pose, arms about 40 degrees from the torso) and the common ground level. The face and skull (chin to top of skull, under the hat) must fill the mannequin head oval completely; the bicorne sits on top and extends above it. Do not draw the mannequin or its gray lines. Fictional cartoon face, not a portrait of any real person: large readable eyes, strong eyebrows, curly dark hair and sideburns. Big bicorne hat worn sideways with a round cockade on the front, high trimmed collar, double-breasted tailcoat with big fringed epaulettes on both shoulders, white breeches, tall riding boots. Keep a clear white margin around every figure; nothing touches the image edges. Large readable hands, wide open, fingers clearly spread and separated. Completely unarmed. Technical character-design line art only: clean black #141414 lines on pure white, bold outer contour and thinner inner lines, few section lines; strictly black and white, no color, no gray, no shading, no hatching, no texture, NO ground line, no ground shadow. No text, letters, numbers, labels, logos, guide lines, grids, borders or measurements anywhere. No perspective, no cropping, no extra figures, no extra poses."
+    }
+  },
+  "35a52f53-3f31-412d-a21b-b99a16255d31": {
+    "params": {
+      "model": "nano_banana_pro",
+      "resolution": "2k",
+      "aspect_ratio": "21:9",
+      "use_unlim": false,
+      "medias": [
+        {
+          "value": "c4c76bce-302f-4850-a7ac-f54623b41ea5",
+          "role": "image_references"
+        },
+        {
+          "value": "34e51436-6400-4fc4-9e4f-ce182e59c820",
+          "role": "image_references"
+        },
+        {
+          "value": "ea0512cc-25dd-44d1-a538-11ee33352955",
+          "role": "image_references"
+        },
+        {
+          "value": "5370800f-0477-43ae-8f42-4b4de90fe49e",
+          "role": "image_references"
+        }
+      ],
+      "prompt": "Turnaround of the stylized cartoon emperor character shown in the first two reference images (the game's 3D model), ignoring the rifle and the pose. The FOURTH reference image is our previous line-art version: keep its design, clothes and line style, but make the head clearly BIGGER and add a second profile. FOUR separate full-body orthographic views of ONE identical character side by side, left to right: exact front view, exact right profile at 90 degrees facing the right edge of the image, exact left profile at 90 degrees facing the left edge of the image, exact back view. The diagonal sash goes from the character's right shoulder to the left hip: it must be drawn consistently in all four views (each profile shows it from its own side). The THIRD reference image is a gray proportion mannequin sheet with the same four views: draw the character exactly on top of it, matching its very big head size and position, shoulder, waist, crotch and knee levels, arm angle (A-pose, arms about 40 degrees from the torso) and the common ground level. The face and skull (chin to top of skull, under the hat) must fill the mannequin head oval completely; the bicorne sits on top and extends above it. Do not draw the mannequin or its gray lines. Fictional cartoon face, not a portrait of any real person: large readable eyes, strong eyebrows, curly dark hair and sideburns. Big bicorne hat worn sideways with a round cockade on the front, high trimmed collar, double-breasted tailcoat with big fringed epaulettes on both shoulders, white breeches, tall riding boots. Keep a clear white margin around every figure; nothing touches the image edges. Large readable hands, wide open, fingers clearly spread and separated. Completely unarmed. Technical character-design line art only: clean black #141414 lines on pure white, bold outer contour and thinner inner lines, few section lines; strictly black and white, no color, no gray, no shading, no hatching, no texture, NO ground line, no ground shadow. No text, letters, numbers, labels, logos, guide lines, grids, borders or measurements anywhere. No perspective, no cropping, no extra figures, no extra poses."
+    }
   }
 }

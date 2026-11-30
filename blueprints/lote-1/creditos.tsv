@@ -13,10 +13,19 @@ r3	chupa-cabra	e38d4dd2-bf6b-4665-9268-deb7cdea1af2	nano_banana_pro 2k 16:9 + ga
 r3	dom-pedro-i	0658173e-3b75-4889-959f-645b327e9bf6	nano_banana_pro 2k 16:9 + gabarito	2	reprovada por mim: cabeça ~15,5%, mão na borda
 r3	tiradentes	3158f3f6-a6b0-4b5c-b30a-8ad0ec74938d	nano_banana_pro 2k 16:9 + gabarito	2	reprovada por mim: cabeça ~14,5%, mão cortada na borda
 r3	corisco	d818fe2b-f0c3-46b3-8b3d-855ed365c3b2	nano_banana_pro 2k 16:9 + gabarito	2	reprovada por mim: cabeça ~16%
-r3	vlad	ce846330-54a8-44af-a4ed-0609ca089062	nano_banana_pro 2k 16:9 + gabarito	2	candidata: cabeça ~18%, alturas 0,3%, sem cor, perfil direito
+r3	vlad	ce846330-54a8-44af-a4ed-0609ca089062	nano_banana_pro 2k 16:9 + gabarito	2	aceita e depois reprovada no parecer revisado (linha de chão, faltam provas)
 r4	chupa-cabra	d0ceac64-4628-49a7-b0e7-928e1254ee59	nano_banana_pro 2k 16:9 + gabarito 21%	2	reprovada por mim: cabeça ~14,6%
-r4	dom-pedro-i	5370800f-0477-43ae-8f42-4b4de90fe49e	nano_banana_pro 2k 16:9 + gabarito 21%	2	candidata: cabeça ~16,5% (limite), alturas 0,3%, sem cor
+r4	dom-pedro-i	5370800f-0477-43ae-8f42-4b4de90fe49e	nano_banana_pro 2k 16:9 + gabarito 21%	2	aceita e depois reprovada no parecer revisado (cabeça 16,5%%, linha de chão)
 r4	tiradentes	e736e302-a0a3-409e-b4d0-24b328aea1dd	nano_banana_pro 2k 16:9 + gabarito 21%	2	reprovada por mim: cabeça ~15,6%
-r4	corisco	bfcf58b4-c423-4844-8eed-1b499b5f528b	nano_banana_pro 2k 16:9 + gabarito 21%	2	candidata: cabeça ~20% (limite), alturas 0,8%, sem cor
-r5	chupa-cabra	a4cc01fa-000c-4675-bcc1-bf69e3a24dd5	nano_banana_pro 2k 16:9 + gabarito 24%	2	candidata: cabeça ~19,5%, pés 1,7%, sem cor
-r5	tiradentes	50d348ab-9171-4e0f-b716-74475c61b5b5	nano_banana_pro 2k 16:9 + gabarito 24%	2	candidata: cabeça ~20% (limite), alturas 0,4%, sem cor
+r4	corisco	bfcf58b4-c423-4844-8eed-1b499b5f528b	nano_banana_pro 2k 16:9 + gabarito 21%	2	reprovada pelo Lampião (1ª): chapéu muda de forma nas costas
+r5	chupa-cabra	a4cc01fa-000c-4675-bcc1-bf69e3a24dd5	nano_banana_pro 2k 16:9 + gabarito 24%	2	reprovada pelo Lampião (1ª): perfil sem braço e mão; sola da frente fora do chão comum
+r5	tiradentes	50d348ab-9171-4e0f-b716-74475c61b5b5	nano_banana_pro 2k 16:9 + gabarito 24%	2	reprovada pelo Lampião (1ª): contorno parecido com o de Dom Pedro I
+c1	dom-pedro-i	91308632-64ff-4295-aab5-03819a9571cb	nano_banana_pro 2k cor	2	cor: IoU silhueta 0,9869 (≥0,97); feita antes do parecer revisado, não aceita
+c1	vlad	ec3914ce-032b-4cb3-89b0-03b924939273	nano_banana_pro 2k cor	2	cor: IoU silhueta 0,9926 (≥0,97); feita antes do parecer revisado, não aceita
+r6	chupa-cabra	1adba924-b437-40c4-9d94-a2736f2ab1c9	nano_banana_pro 2k + gabarito 24% + r5	2	estacionado (Canarinho e Lampião), não enviado
+r6	tiradentes	9d749d19-d62e-4717-ab60-a6c822969f2a	nano_banana_pro 2k + gabarito 24% + r5	2	candidata 2ª: contorno novo, cabeça ~19,6%%
+r6	corisco	c9cc295c-c5ff-4b81-b90b-fb14031bd352	nano_banana_pro 2k + gabarito 21% + r4	2	candidata 2ª: chapéu com raios nas 3 vistas, cabeça ~18,8%%
+t1	dom-pedro-i	e2b2e40b-ffea-43fb-867e-9c6df49b7df1	nano_banana_pro 2k textura	2	feita antes do parecer revisado, não aceita
+t1	vlad	35f0cac1-f078-4467-8858-edfae7d668b0	nano_banana_pro 2k textura	2	feita antes do parecer revisado, não aceita
+r7	dom-pedro-i	932f4cd3-5bea-4010-a963-4d5518ab4bce	nano_banana_pro 2k 21:9 4 vistas + gabarito 23%	2	
+r7	dom-pedro-i	35a52f53-3f31-412d-a21b-b99a16255d31	nano_banana_pro 2k 21:9 4 vistas + gabarito 23%	2	
