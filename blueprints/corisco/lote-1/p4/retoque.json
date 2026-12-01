@@ -1,0 +1,50 @@
+{
+  "3/4": {
+    "regiao_xywh": [
+      280,
+      300,
+      90,
+      70
+    ],
+    "bbox_janela_xy": [
+      306,
+      318,
+      346,
+      345
+    ],
+    "pixels_de_traco": 158,
+    "pixels_apagados": 854
+  },
+  "perfil": {
+    "regiao_xywh": [
+      780,
+      320,
+      80,
+      60
+    ],
+    "bbox_janela_xy": [
+      800,
+      335,
+      828,
+      359
+    ],
+    "pixels_de_traco": 107,
+    "pixels_apagados": 544
+  },
+  "close": {
+    "regiao_xywh": [
+      1220,
+      270,
+      140,
+      110
+    ],
+    "bbox_janela_xy": [
+      1243,
+      292,
+      1329,
+      355
+    ],
+    "pixels_de_traco": 625,
+    "pixels_apagados": 3248
+  }
+}

@@ -43,7 +43,7 @@
   "seed": "não exposta",
   "seed_nota": "o gen-image.mjs não envia seed e a API de imagem do OpenRouter não devolve uma",
   "prompt": "Black and white line-art POSE SHEET for the stylized cartoon character in the reference images: a fictional Brazilian cangaceiro with a big half-moon leather hat whose front brim is folded up into a tall fan with ray cutouts and star medallions, crossed ammunition belts, two shoulder bags, long-sleeved shirt, trousers and sandals, big bare hands with five fingers and no gloves. The first reference is his approved line-art turnaround (identity, proportions, every clothing piece, line style); the second is his approved color sheet (identity only, output must be line art); the third is his approved hand sheet (hand shape, five fingers, how the hands close on a grip and on a handguard). He is a fictional game character, not a portrait of any real person.\nHe holds a GENERIC NEUTRAL RIFLE VOLUME, not a real gun: a simple blocky shape made only of a rectangular stock, a plain box receiver, a short vertical pistol grip with a simple trigger guard and trigger, a plain round handguard tube and a thin plain barrel tube. No magazine detail, no sights, no screws, no brand, no realistic weapon detail.\nPose: relaxed LOW READY rifle stance, the rifle held diagonally across the body pointing down and forward, well below the chin, so it never covers the face, the hat or the hat fan. RIGHT hand (dominant) wraps the pistol grip with the INDEX finger straight on the trigger, the other three fingers curled around the grip and the thumb wrapping around the opposite side. LEFT hand supports the handguard FROM BELOW, palm up, fingers curling around one side of the tube and the thumb on the other side. No finger passes through the rifle.\nLayout on one wide sheet, pure white background, three separate drawings side by side with clear white space between them: LEFT = full body in 3/4 FRONT view; CENTER = full body in exact RIGHT PROFILE (facing the right edge of the image), same pose and same scale; RIGHT = a large CLOSE-UP of only the two hands on the rifle volume in the same grip, showing all five fingers of each hand.\nKeep his proportions, big head, hat, belts, bags and clothes exactly as in the turnaround. Technical character-design line art: clean black lines on pure white, bold outer contour and thinner inner lines. STRICTLY MONOCHROME: no color, no gray fills, no solid black fills, no shading, no hatching. No text, letters, numbers, labels, arrows, markers, guide lines, grids, frames, borders or measurements anywhere. No extra figures, no background, no ground shadow.",
-  "tentativas_total": 2,
+  "tentativas_total": 4,
   "tentativas": [
     {
       "tentativa": 1,
@@ -106,7 +106,7 @@
     "maos_p2": "mãos nuas, sem luva, mesma forma da P2"
   },
   "defeitos_declarados": [
-    "o volume neutro inclui um bloco de carregador e uma janela retangular no receptor; não é ainda um volume canônico do elenco, porque ainda não existe folha desse volume na branch",
+    "o volume mantém o bloco liso do carregador (o Lampião disse que, sozinho, não bloqueia); a janela do receptor foi removida na rodada 2",
     "no close, a coronha e o cano saem pela borda direita da imagem (corte do enquadramento do close, não da arte de corpo)",
     "os pontos P e G foram marcados à mão sobre a fonte; são aproximados (raio de cerca de 10 px)"
   ],
@@ -114,14 +114,14 @@
     "prancha": {
       "caminho": "blueprints/corisco/lote-1/p4/p4-fuzil.png",
       "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/corisco/lote-1/p4/p4-fuzil.png",
-      "sha256": "9fd39e5ff7840cd7180fc75a92e0c9f066ff1fe9cf99f82f4db32abe340e8ca5",
-      "nota": "fonte colada 1:1 com marcas P/G e rótulos por composição"
+      "sha256": "c99f164da18ee691b94d57d76b1b9c8f0f8386255a3dd22a225bfabdec1c9352",
+      "nota": "rodada 2: fonte sem janela colada 1:1, com marcas P/G e rótulos por composição"
     },
     "fonte": {
       "caminho": "blueprints/corisco/lote-1/p4/fonte-p4-gerada.png",
       "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/corisco/lote-1/p4/fonte-p4-gerada.png",
       "sha256": "66d484d5b338c2d31f1061e717e1bcc74504464391a8c4e8d435fc262a8d38f8",
-      "nota": "saída bruta da tentativa 1, sem nenhuma alteração"
+      "nota": "saída bruta da tentativa 1 (rodada 1), mantida sem alteração como origem"
     },
     "pontos": {
       "caminho": "blueprints/corisco/lote-1/p4/pontos-punho-guarda.json",
@@ -130,9 +130,139 @@
     "script": {
       "caminho": "blueprints/corisco/lote-1/p4/p4marcas.py",
       "sha256": "7b2641dca12facde697ce478178d6451021e3b3a3bee9bf230a48b3b3c4cccaf"
+    },
+    "fonte_rodada_2": {
+      "caminho": "blueprints/corisco/lote-1/p4/fonte-p4-r2-sem-janela.png",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/corisco/lote-1/p4/fonte-p4-r2-sem-janela.png",
+      "sha256": "8014054fb659fb754ce388ac68569df6c2a40d4e0e550422d64193529b5c7fd2",
+      "nota": "PNG-fonte da rodada 2 = fonte-p4-gerada.png com a janela apagada por p4retoque.py"
+    },
+    "retoque_script": {
+      "caminho": "blueprints/corisco/lote-1/p4/p4retoque.py",
+      "sha256": "b75cbb3c7f8818385e3cbd3c5e0251610544b438ebdbabc874b4d7a0a4616c9f"
+    },
+    "retoque_log": {
+      "caminho": "blueprints/corisco/lote-1/p4/retoque.json",
+      "sha256": "712cb4ed07699008a99d7f43ae5349d8c6347550beda03f888a51786a542f5c4"
     }
   },
   "sha256_deste_recibo": "em recibo-p4.json.sha256",
   "aprovado_por": null,
-  "aprovacao": "pendente"
+  "aprovacao": "pendente",
+  "rodada_1": {
+    "commit": "085ffc9d9391da8d0aeeec58d22b596561ed1642",
+    "veredito": "NÃO ACEITO pelo Lampião (msg_56b8b9c1a729): janela retangular no receptor é detalhe incompatível com volume simples; o resto passou",
+    "prancha_sha256": "9fd39e5ff7840cd7180fc75a92e0c9f066ff1fe9cf99f82f4db32abe340e8ca5",
+    "recibo_sha256": "88c8cbca189ccf0ceffc0fbfe8b811749190cb6d87864ae5f22de69c1000f652"
+  },
+  "rodada_2": {
+    "pedido": "remover apenas a janela do receptor, preservando pose e pegada aceitas",
+    "tentativas_edicao_por_ia": [
+      {
+        "tentativa": 3,
+        "id": "corisco-p4-t3",
+        "enviado_utc": "2026-12-01T04:29:33.591Z",
+        "concluido_utc": "2026-12-01T04:29:49.636Z",
+        "duracao_s": 16.045,
+        "duracao_relatada_pelo_gen_image_s": 15,
+        "resultado": "reprovada por mim: a janela continuou nas três vistas e o modelo redesenhou de leve o resto (1,42% dos pixels mudaram, espalhados)"
+      },
+      {
+        "tentativa": 4,
+        "id": "corisco-p4-t4",
+        "enviado_utc": "2026-12-01T04:29:33.591Z",
+        "concluido_utc": "2026-12-01T04:30:02.043Z",
+        "duracao_s": 28.452,
+        "duracao_relatada_pelo_gen_image_s": 28,
+        "resultado": "reprovada por mim: mesmo defeito da 3"
+      }
+    ],
+    "prompt_edicao": "Edit the reference image, which is an approved black and white line-art pose sheet of a fictional cartoon character holding a generic neutral rifle volume. Make exactly ONE change: on the rifle's receiver box, remove the small rectangular window/panel outline drawn on its side, in all three drawings (the 3/4 front view, the right profile view and the hands close-up), so that the receiver becomes a plain empty box outline with no inner rectangle and no other marking.\nKeep EVERYTHING else identical: the same three drawings in the same positions, the same character, pose, hat, clothes, bags, belts, hands, fingers, trigger finger, the same rectangular stock, pistol grip, trigger guard, trigger, plain handguard tube, plain barrel tube and the plain smooth magazine block, the same line weights and the same white background. Do not add any detail, sight, handle, screw, text, letters, numbers, labels or markers. Strictly black lines on pure white, no color, no gray, no shading.",
+    "paralelismo_edicao": "as tentativas 3 e 4 foram enviadas no mesmo instante, em dois processos paralelos, com a fonte da rodada 1 como única --ref",
+    "correcao_aplicada": {
+      "metodo": "retoque determinístico em p4retoque.py sobre a fonte da rodada 1: em cada vista, o laço fechado da janela (componente escuro solto, sem ligação com o contorno da arma) e sua franja clara de até 4 px viram branco; traços escuros de outras peças ficam protegidos",
+      "nao_e_redesenho": "nenhum traço foi desenhado ou movido; só a janela foi apagada",
+      "pixels_alterados": 2799,
+      "percentual": "0,263% da imagem, todos dentro das três regiões da janela",
+      "regioes": {
+        "3/4": {
+          "regiao_xywh": [
+            280,
+            300,
+            90,
+            70
+          ],
+          "bbox_janela_xy": [
+            306,
+            318,
+            346,
+            345
+          ],
+          "pixels_de_traco": 158,
+          "pixels_apagados": 854
+        },
+        "perfil": {
+          "regiao_xywh": [
+            780,
+            320,
+            80,
+            60
+          ],
+          "bbox_janela_xy": [
+            800,
+            335,
+            828,
+            359
+          ],
+          "pixels_de_traco": 107,
+          "pixels_apagados": 544
+        },
+        "close": {
+          "regiao_xywh": [
+            1220,
+            270,
+            140,
+            110
+          ],
+          "bbox_janela_xy": [
+            1243,
+            292,
+            1329,
+            355
+          ],
+          "pixels_de_traco": 625,
+          "pixels_apagados": 3248
+        }
+      },
+      "tempo_s": 0.27
+    },
+    "pontos": "pontos-punho-guarda.json sem mudança: a pose e as mãos não mudaram",
+    "composicao_prancha_s": 0.11,
+    "revisao_e_retrabalho": "não medido",
+    "custo": {
+      "moeda": "USD (créditos OpenRouter)",
+      "estimativa": true,
+      "estimativa_tentativas_3_e_4": 0.14,
+      "retoque": 0,
+      "medicao_direta": "inconclusiva (chave compartilhada)",
+      "leituras": {
+        "antes": {
+          "total_credits": 270,
+          "total_usage": 232.266747242,
+          "at": "2026-12-01T04:29:33.586Z"
+        },
+        "depois": {
+          "total_credits": 270,
+          "total_usage": 232.266747242,
+          "at": "2026-12-01T04:30:02.152Z"
+        },
+        "final": {
+          "total_credits": 270,
+          "total_usage": 232.547143242,
+          "at": "2026-12-01T04:31:41.099Z"
+        }
+      }
+    },
+    "volume_resultante": "coronha retangular, receptor em caixa lisa sem janela, punho com guarda-mato e gatilho, guarda e cano em tubos, bloco liso do carregador"
+  }
 }
