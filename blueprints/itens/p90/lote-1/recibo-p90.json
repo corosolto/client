@@ -1,0 +1,113 @@
+{
+  "item": "197",
+  "item_lampiao": 157,
+  "folha": "folha de item da P90 (qualidade-personagem 10.6), compartilhada pelo arsenal",
+  "status": "candidata; revisão independente pendente; sem autoaceite do gerador",
+  "tipo_item": "rígido de mão",
+  "autorizacao": "Lampião, item 157: continuação do item 197, somente esta folha; sem IA, P6, itens fixos ou PR novo",
+  "metodo": "render de traço derivado do GLB do jogo por Node.js stdlib; nenhuma geração ou redesenho por IA",
+  "fonte": {
+    "glb": "public/models/weapons/p90.glb",
+    "glb_sha256": "6fda87809ab60e1fea7a1e7bf5ebc5355e6ee70d595f7c4610ed88e847560aa2",
+    "glb_commit_origem": "ebbd9500a53033e0c32a07dc8cb9262e79071edc",
+    "weaponver_prefixo": "6fda87809a (WORLD_VER.p90 em public/js/data/weaponver.js)",
+    "weaponver_sha256": "7944c0d8bbc4c230b66b25768afb2b277799bad05257fa2b77cb015b79a62ea2",
+    "codigo": {"arquivo": "public/js/weapons.js", "commit": "ebbd9500a53033e0c32a07dc8cb9262e79071edc", "sha256": "ed3d287b3e2ba29bf5567869698d60156be8bac18089c1179a14d85ed2ded35d"},
+    "personagens_referencia": ["dollynho", "padata", "fluxo", "assombracao-lanhouse"],
+    "uso_no_jogo": "WEAPON_IDS e CFG.p90 em weapons.js, definição P90 \"CHINELÃO\" em data/weapons.js, entrada em compra-catalogo.js e quatro usuários em CHAR_WEAPON; MODEL_ALIAS está vazio",
+    "characters_sha256": "5e16c26627159b314b2ac0f997b4379ccad5be52239c2c45709642e3e70794d5",
+    "data_weapons_sha256": "5f7c1dd54df62f64a96839e5001e026254bcdd96d95339e6b50badd54add7c14",
+    "compra_catalogo_sha256": "b26e7925d37c2627e86f796ff63db87216d251b3d3c4a0f5fa1352047249793c",
+    "nota": "fontes de produção no worktree somente de leitura /var/lib/corosolto/projects/worktrees/lampiao-lmg-source-151, fixado no commit indicado; a branch pre-producao não contém a árvore pública"
+  },
+  "transformacao": {
+    "replica": "weaponModel('p90') sem skin; carregador superior incorporado ao GLB e nenhum pente procedural",
+    "cfg": {"len": 0.52, "rot": [0, 90, 0], "gripZ": 0.55, "vm": "1,22; exclusivo da viewmodel de primeira pessoa e não aplicado a esta folha"},
+    "rotacao": "yaw de 90 graus em Y antes do box, da normalização e do deslocamento do grip, reproduzindo model.rotation.set do runtime",
+    "escala_s": 0.521018,
+    "zlen_apos_rotacao_antes_escala": 0.998047,
+    "deslocamento_model_z": 0.049902,
+    "convencao": "gun-space: grip na origem, cano +Z, cima +Y, metros reais",
+    "parse": "GLB 2.0; um nó ('p90') sem transformação, uma malha, 6.121 vértices e 4.942 triângulos; EXT_texture_webp não altera a geometria"
+  },
+  "camera_e_projecao": {
+    "tipo": "ortográfica",
+    "escala": "2000 px por metro, igual nas quatro vistas",
+    "vistas": {
+      "perfil": {"arquivo": "fonte-perfil.png", "tamanho_px": [1120, 542], "eixos_tela": {"direita": [0, 0, 1], "cima": [0, 1, 0], "olhar": [1, 0, 0]}},
+      "frente": {"arquivo": "fonte-frente.png", "tamanho_px": [217, 542], "eixos_tela": {"direita": [1, 0, 0], "cima": [0, 1, 0], "olhar": [0, 0, -1]}},
+      "costas": {"arquivo": "fonte-costas.png", "tamanho_px": [217, 542], "eixos_tela": {"direita": [-1, 0, 0], "cima": [0, 1, 0], "olhar": [0, 0, 1]}},
+      "topo": {"arquivo": "fonte-topo.png", "tamanho_px": [1120, 217], "eixos_tela": {"direita": [0, 0, 1], "cima": [1, 0, 0], "olhar": [0, -1, 0]}}
+    },
+    "traco": "z-buffer por pixel; contorno da cobertura rasterizada, silhueta geométrica e borda com 2 px de raio; vincos entre faces a pelo menos 30 graus com 1 px",
+    "triangulos": 4942,
+    "vertices": 6121
+  },
+  "comando": "node blueprints/itens/p90/lote-1/p90-folha.mjs /var/lib/corosolto/projects/worktrees/lampiao-lmg-source-151/public/models/weapons/p90.glb /var/lib/corosolto/projects/worktrees/lampiao-lmg-source-151/public/js/weapons.js blueprints/itens/p90/lote-1 2000 && ffmpeg -hide_banner -loglevel error -y -i blueprints/itens/p90/lote-1/p90-folha.svg -frames:v 1 blueprints/itens/p90/lote-1/p90-folha.png",
+  "ambiente": {"node": "v26.12.1", "python_verificacao": "/usr/bin/python3, somente stdlib", "ffmpeg": "6.1.1-3ubuntu5, decoder SVG/librsvg", "dependencias_adicionais": "nenhuma; sem navegador ou pacote novo"},
+  "ancoras": {
+    "punho": {"ponto_m": [0, 0, 0], "direcao": {"cima": [0, 1, 0], "frente": [0, 0, 1]}, "origem": "gripPoints('p90').grip"},
+    "guarda": {"ponto_m": [0.005, -0.045, 0.1382], "direcao": {"cima": [0, 1, 0], "frente": [0, 0, 1]}, "origem": "gripPoints('p90').fore; len 0,52 e gripZ 0,55"},
+    "boca": {"ponto_m": [-0.0010, -0.0029, 0.2847], "direcao": {"cima": [0, 1, 0], "frente": [0, 0, 1]}, "origem": "weaponMetrics('p90').muzzle pelo algoritmo de measureGun", "vertices_usados": 193},
+    "coronha": {"ponto_m": [0.0003, -0.0142, -0.2289], "direcao": {"cima": [0, 1, 0], "frente": [0, 0, 1]}, "origem": "DERIVADA: centroide dos vértices nos 2% mais recuados em -Z", "vertices_usados": 386}
+  },
+  "escala_real": {"comprimento_canonico_m": 0.52, "comprimento_medido_box_z_m": 0.52, "boneco_m": 1.8, "painel": "boneco e arma a 380 px por metro, sem esticar"},
+  "composicao": "p90-folha.svg cola os PNGs-fonte em 1:1 e acrescenta rótulos, âncoras com ponto+direção, barra de 10 cm e boneco; FFmpeg gera o PNG sem alterar as fontes",
+  "tempo": {
+    "render_s": 0.281,
+    "geracao_total_ate_svg_s": 0.309,
+    "composicao_ffmpeg_s": null,
+    "composicao_ffmpeg_nota": "não medido separadamente na primeira geração",
+    "reproducao_render_s": 0.245,
+    "reproducao_ate_svg_s": 0.273,
+    "reproducao_ffmpeg_s": 0.18,
+    "reproducao_total_s": 0.453,
+    "revisao_e_retrabalho": "não medido separadamente; nenhuma correção de arte após a primeira geração"
+  },
+  "custo": {"valor": 0, "nota": "nenhum serviço pago"},
+  "seed": "não se aplica (render determinístico)",
+  "tentativas": 1,
+  "validacao": {
+    "asserts_do_gerador": "CFG, yaw 90, P90 fora de ONE_HANDED, ausência de alias e MAG.p90, fórmulas do runtime, nó único sem transformações, 0,52 m, vistas não vazias, 16 projeções dentro dos limites, dez rótulos sem conflito e cobertura integral da silhueta",
+    "silhueta": {
+      "perfil": {"pixels_sem_traco": 0, "pixels_silhueta": 5922},
+      "frente": {"pixels_sem_traco": 0, "pixels_silhueta": 1822},
+      "costas": {"pixels_sem_traco": 0, "pixels_silhueta": 1820},
+      "topo": {"pixels_sem_traco": 0, "pixels_silhueta": 2564},
+      "total_pixels_sem_traco": 0,
+      "total_pixels_silhueta": 12128,
+      "mutante": "um pixel obrigatório removido por vista foi detectado nas quatro"
+    },
+    "recompute_separado_do_gerador": "Python stdlib /var/lib/corosolto/projects/worktrees/lampiao-p90-verify-157.py, SHA-256 f1f736fed780568633f27dd793aa1c1074d46ac2b818d054ba05a2cea45b489a: hash do GLB, 6.121 vértices, 4.942 triângulos, escala 0,5210176125244619, deslocamento 0,04990234375, boca com 193 vértices, coronha com 386 e guarda (0,005; -0,045; 0,1381536) conferem; 16 projeções recalculadas",
+    "mutante_sem_rotacao": "sem yaw diverge até 2,0871089128397893 m; com yaw 270 graus, até 0,5230033404588095 m",
+    "pngs": "decoder separado struct+zlib: assinatura, CRCs, filtros e dimensões conferem; fontes grayscale 8-bit somente 0/255; prancha RGBA 8-bit 2514×2193; cinco imagens embutidas no SVG são byte a byte iguais às fontes",
+    "inspecao_visual": "prancha completa, quatro fontes e recorte nativo abertos; coronha integrada, receptor, carregador superior, trilho, mira, gatilho, punho, guarda-mão e quebra-chamas preservados; frente/costas com contornos contínuos, título completo, textos legíveis, dez marcadores sem conflito e escala de 0,52 m; segunda prancha reaberta",
+    "reproducao": "segunda geração em /var/lib/corosolto/projects/worktrees/lampiao-p90-repro-157 repetiu oito artefatos byte a byte; vistas-p90.json equivalente após remover somente tempos",
+    "runtime_three": "não executado neste worktree; crítica independente continua obrigatória",
+    "prancha_png_px": [2514, 2193],
+    "prancha_sha256_reproduzido": "9f4f95f6d528b1225935cf244c7a57028c370ec16c98ec2afcf26a51a1436184",
+    "rotulos": {"quantidade": 10, "sobre_traco": 0, "sobre_outro_rotulo": 0}
+  },
+  "observacoes": [
+    "punho e guarda são coordenadas do runtime, não prova de contato; no perfil, o punho cai no receptor e a guarda dentro da abertura à frente do gatilho; a futura régua 3D/IK deve medir a pose",
+    "a coronha usa o método derivado dos 2% mais recuados em -Z, declarado no JSON",
+    "o perfil mostra o lado -X; o lado +X exigiria câmera espelhada e não está incluído",
+    "quatro personagens usam P90 em CHAR_WEAPON: dollynho, padata, fluxo e assombracao-lanhouse",
+    "candidata sem autoaceite; Hipster Alternativo fará a crítica independente"
+  ],
+  "arquivos": {
+    "p90-folha.mjs": {"caminho": "blueprints/itens/p90/lote-1/p90-folha.mjs", "sha256": "a609d968f3cb3c0c5e125c271cb3506d6a859c2ac8b8fc5e9b08d7a19c41d12c"},
+    "ancoras-p90.json": {"caminho": "blueprints/itens/p90/lote-1/ancoras-p90.json", "sha256": "058e2ec8300be3f0507aafe186818db97295f1f10ec8d5c39a424572356f3615"},
+    "fonte-perfil.png": {"caminho": "blueprints/itens/p90/lote-1/fonte-perfil.png", "sha256": "221f4bc2d17f0a4a24cd4d152bda21530fde74cc372360c3f3f2808073af86f3"},
+    "fonte-frente.png": {"caminho": "blueprints/itens/p90/lote-1/fonte-frente.png", "sha256": "e55bef8b842c41cf15cf3244acf4706e5ce8501d2ca37725b50ea4ff7c8f1f3d"},
+    "fonte-costas.png": {"caminho": "blueprints/itens/p90/lote-1/fonte-costas.png", "sha256": "1ea3efc654a63b1834e3ed20aaf013642d534f4612491c8dd00bf68f1569e6b2"},
+    "fonte-topo.png": {"caminho": "blueprints/itens/p90/lote-1/fonte-topo.png", "sha256": "788316014e33d613e389212cb576f77ad6d6eb38760bd90022ddbfdcd725e20e"},
+    "vistas-p90.json": {"caminho": "blueprints/itens/p90/lote-1/vistas-p90.json", "sha256": "6083f4531cf099854484e8750752d2ad6d762caaa62ff4704ae712a324b1c636"},
+    "p90-folha-rotulos.json": {"caminho": "blueprints/itens/p90/lote-1/p90-folha-rotulos.json", "sha256": "149e412d793345fbf9e1cce2960c88f0f68186f62bdd4f3091986bd08b33c05d"},
+    "p90-folha.svg": {"caminho": "blueprints/itens/p90/lote-1/p90-folha.svg", "sha256": "790268ecfc78b68290e3de33e645b7db1435132591c6c1a2545c77f3540b4186"},
+    "p90-folha.png": {"caminho": "blueprints/itens/p90/lote-1/p90-folha.png", "sha256": "9f4f95f6d528b1225935cf244c7a57028c370ec16c98ec2afcf26a51a1436184"}
+  },
+  "sha256_deste_recibo": "em recibo-p90.json.sha256",
+  "aprovado_por": null,
+  "revisao_independente": null
+}
