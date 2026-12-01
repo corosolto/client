@@ -1,0 +1,243 @@
+{
+  "item": "197",
+  "item_lampiao": 70,
+  "folha": "folha de item da AWP (qualidade-personagem 10.6), compartilhada pelo elenco",
+  "status": "candidata; revisão independente pendente; sem autoaceite do gerador",
+  "tipo_item": "rígido de mão",
+  "autorizacao": "Lampião, item 70: continuação do item 197, somente esta folha; sem IA, P6, itens fixos ou PR novo",
+  "metodo": "render de traço derivado do GLB do jogo por Node.js stdlib; nenhuma geração ou redesenho por IA",
+  "fonte": {
+    "glb": "public/models/weapons/awp.glb",
+    "glb_sha256": "6a303a1b97dfd23b9e1e9c979700119dffbb0ee3c48551751887f7f86a372a2a",
+    "glb_commit_origem": "b6bf47afa02b458d2af63ee37922b9b5bd766461",
+    "weaponver_prefixo": "6a303a1b97 (WORLD_VER.awp em public/js/data/weaponver.js)",
+    "weaponver_sha256": "7944c0d8bbc4c230b66b25768afb2b277799bad05257fa2b77cb015b79a62ea2",
+    "codigo": {
+      "arquivo": "public/js/weapons.js",
+      "commit": "b6bf47afa02b458d2af63ee37922b9b5bd766461",
+      "sha256": "ed3d287b3e2ba29bf5567869698d60156be8bac18089c1179a14d85ed2ded35d"
+    },
+    "personagem_referencia": {
+      "id": "mariabonita",
+      "arma_canonica": "awp",
+      "outros_usuarios_canonicos_confirmados": ["et"],
+      "arquivo": "public/js/characters.js",
+      "commit": "b6bf47afa02b458d2af63ee37922b9b5bd766461",
+      "sha256": "5e16c26627159b314b2ac0f997b4379ccad5be52239c2c45709642e3e70794d5"
+    },
+    "nota": "GLB, weapons.js, characters.js e weaponver.js estão no worktree /var/lib/corosolto/projects/worktrees/lampiao-awp-source, fixado no commit indicado; a branch pre-producao não contém a árvore pública de produção"
+  },
+  "transformacao": {
+    "replica": "weaponModel('awp') sem skin; o GLB não recebe pente procedural",
+    "cfg": {
+      "len": 1.15,
+      "rot": [0, 90, 0],
+      "gripZ": 0.72,
+      "vm": 0.78
+    },
+    "rotacao": "yaw de 90 graus em Y aplicado aos vértices antes do box, da normalização e do deslocamento do grip, reproduzindo model.rotation.set do runtime",
+    "escala_s": 1.152250,
+    "zlen_apos_rotacao_antes_escala": 0.998047,
+    "deslocamento_model_z": 0.219570,
+    "convencao": "gun-space: grip na origem, cano +Z, cima +Y, metros reais",
+    "parse": "GLB 2.0 lido diretamente; um nó sem transformação, 6.455 vértices; nenhuma textura entra no traço"
+  },
+  "camera_e_projecao": {
+    "tipo": "ortográfica",
+    "escala": "2000 px por metro, igual nas quatro vistas",
+    "vistas": {
+      "perfil": {
+        "arquivo": "fonte-perfil.png",
+        "tamanho_px": [2380, 679],
+        "descricao": "lado -X da arma; boca à direita (+Z), cima +Y",
+        "eixos_tela": {
+          "direita": [0, 0, 1],
+          "cima": [0, 1, 0],
+          "olhar": [1, 0, 0]
+        }
+      },
+      "frente": {
+        "arquivo": "fonte-frente.png",
+        "tamanho_px": [454, 679],
+        "descricao": "de frente para a boca; direita da tela = +X, cima +Y",
+        "eixos_tela": {
+          "direita": [1, 0, 0],
+          "cima": [0, 1, 0],
+          "olhar": [0, 0, -1]
+        }
+      },
+      "costas": {
+        "arquivo": "fonte-costas.png",
+        "tamanho_px": [454, 679],
+        "descricao": "de frente para a coronha; direita da tela = -X, cima +Y",
+        "eixos_tela": {
+          "direita": [-1, 0, 0],
+          "cima": [0, 1, 0],
+          "olhar": [0, 0, 1]
+        }
+      },
+      "topo": {
+        "arquivo": "fonte-topo.png",
+        "tamanho_px": [2380, 454],
+        "descricao": "de cima; boca à direita (+Z), cima da tela = +X",
+        "eixos_tela": {
+          "direita": [0, 0, 1],
+          "cima": [1, 0, 0],
+          "olhar": [0, -1, 0]
+        }
+      }
+    },
+    "traco": "z-buffer por pixel; contorno da cobertura rasterizada, silhueta geométrica e borda com 2 px de raio; vincos entre faces a pelo menos 30 graus com 1 px",
+    "triangulos": 4733,
+    "vertices": 6455
+  },
+  "comando": "node blueprints/itens/awp/lote-1/awp-folha.mjs /var/lib/corosolto/projects/worktrees/lampiao-awp-source/public/models/weapons/awp.glb /var/lib/corosolto/projects/worktrees/lampiao-awp-source/public/js/weapons.js blueprints/itens/awp/lote-1 2000 && ffmpeg -hide_banner -loglevel error -y -i blueprints/itens/awp/lote-1/awp-folha.svg -frames:v 1 blueprints/itens/awp/lote-1/awp-folha.png",
+  "ambiente": {
+    "node": "v26.12.1",
+    "python_verificacao": "/usr/bin/python3, somente stdlib",
+    "ffmpeg": "6.1.1-3ubuntu5, decoder SVG/librsvg",
+    "dependencias_adicionais": "nenhuma; PNGs-fonte usam zlib da stdlib do Node e a prancha SVG é rasterizada pelo FFmpeg instalado, sem concorrer com o navegador de outra lane"
+  },
+  "ancoras": {
+    "punho": {
+      "ponto_m": [0, 0, 0],
+      "direcao": {
+        "cima": [0, 1, 0],
+        "frente": [0, 0, 1]
+      },
+      "origem": "gripPoints('awp').grip"
+    },
+    "guarda": {
+      "ponto_m": [0.005, -0.045, 0.1901],
+      "direcao": {
+        "cima": [0, 1, 0],
+        "frente": [0, 0, 1]
+      },
+      "origem": "gripPoints('awp').fore = (0.005, -0.045, 0.82 * len * (1 - gripZ) * 0.72), com len 1,15 e gripZ 0,72"
+    },
+    "boca": {
+      "ponto_m": [-0.0144, 0.0324, 0.828],
+      "direcao": {
+        "cima": [0, 1, 0],
+        "frente": [0, 0, 1]
+      },
+      "origem": "weaponMetrics('awp').muzzle, recalculado pelo algoritmo de measureGun: centroide dos vértices nos 2% mais avançados em +Z",
+      "vertices_usados": 68
+    },
+    "coronha": {
+      "ponto_m": [-0.0157, -0.0601, -0.3209],
+      "direcao": {
+        "cima": [0, 1, 0],
+        "frente": [0, 0, 1]
+      },
+      "origem": "DERIVADA, sem âncora nomeada no runtime: centroide dos vértices nos 2% mais recuados em -Z",
+      "vertices_usados": 62
+    }
+  },
+  "escala_real": {
+    "comprimento_canonico_m": 1.15,
+    "comprimento_medido_box_z_m": 1.15,
+    "boneco_m": 1.8,
+    "painel": "boneco e perfil da arma reduzidos juntos para 380 px por metro, sem esticar"
+  },
+  "composicao": "awp-folha.svg cola os PNGs-fonte em 1:1 e acrescenta rótulos, âncoras com ponto+direção, barra de 10 cm e boneco; o FFmpeg gera awp-folha.png sem alterar as fontes",
+  "tempo": {
+    "render_s": 0.378,
+    "geracao_total_ate_svg_s": 0.405,
+    "composicao_inicial_s": "não medida separadamente",
+    "reproducao_render_e_svg_s": 0.404,
+    "reproducao_ffmpeg_s": "não medida separadamente",
+    "revisao_e_retrabalho": "não medido; nenhuma correção de arte foi necessária antes desta candidata"
+  },
+  "custo": {
+    "valor": 0,
+    "nota": "nenhum serviço pago; geração e composição locais"
+  },
+  "seed": "não se aplica (render determinístico)",
+  "tentativas": 1,
+  "validacao": {
+    "asserts_do_gerador": "CFG, rotação do runtime, fórmulas de grip/medida, GLB, comprimento de 1,15 m, vistas não vazias, 16 projeções de âncora dentro dos limites, dez rótulos sem conflito e cobertura integral da silhueta",
+    "silhueta": {
+      "perfil": {
+        "pixels_sem_traco": 0,
+        "pixels_silhueta": 9261
+      },
+      "frente": {
+        "pixels_sem_traco": 0,
+        "pixels_silhueta": 2638
+      },
+      "costas": {
+        "pixels_sem_traco": 0,
+        "pixels_silhueta": 2634
+      },
+      "topo": {
+        "pixels_sem_traco": 0,
+        "pixels_silhueta": 5756
+      },
+      "total_pixels_sem_traco": 0,
+      "total_pixels_silhueta": 20289,
+      "mutante": "remover um pixel obrigatório por vista produz um pixel sem traço e é detectado nas quatro vistas"
+    },
+    "recompute_independente": "Python stdlib em /var/lib/corosolto/projects/worktrees/lampiao-awp-verify.py, SHA-256 26473d8a2991a51ab67e435e69cf9eac73e43c515a9f06c51eaa14e7c8f161ff, código separado do gerador: 6.455 vértices, 4.733 triângulos, escala 1,1522504892367904, deslocamento 0,2195703125, boca com 68 vértices, coronha com 62 e guarda (0,005; -0,045; 0,1901088) conferem com os arredondamentos publicados; as 16 projeções foram recalculadas com os pontos em precisão completa",
+    "mutante_sem_rotacao": "o recompute sem o yaw de 90 graus diverge até 3,657985742 m dos vértices normalizados; a rotação não é decorativa nem omitida",
+    "pngs": "decoder independente com struct+zlib: quatro fontes grayscale 8-bit não interlaçadas e somente pixels 0/255; dimensões conferem com vistas-awp.json; prancha RGBA 8-bit 4248×2567 não interlaçada",
+    "inspecao_visual": "prancha completa, quatro fontes e recortes nativos abertos; coronha com polegar vazado, receptor, ferrolho, luneta, guarda-mão e boca preservados, frente/costas com contornos contínuos, textos legíveis, marcadores sem conflito e painel de escala com 1,15 m contra boneco de 1,8 m",
+    "reproducao": "segunda geração em /var/lib/corosolto/projects/worktrees/lampiao-awp-repro-70: quatro fontes, âncoras, rótulos, SVG e PNG final byte a byte iguais; vistas-awp.json equivalente após remover somente os tempos de execução",
+    "prancha_png_px": [4248, 2567],
+    "prancha_sha256_reproduzido": "b9ba54e583d3042026921d196e37ecf1ebe1e8d5938cd87bdd2bdb8bf191c79a",
+    "rotulos": {
+      "quantidade": 10,
+      "sobre_traco": 0,
+      "sobre_outro_rotulo": 0
+    }
+  },
+  "observacoes": [
+    "punho e guarda reproduzem os pontos do runtime, não estimativas visuais de contato; a futura régua 3D deve medir pose/IK sem presumir apoio nesses pontos",
+    "a coronha não tem âncora nomeada no runtime; o ponto entregue é derivado e está declarado",
+    "o perfil mostra o lado -X; o lado +X exigiria câmera espelhada e não está incluído",
+    "esta publicação é candidata: o gerador Lampião não registra aceite; Hipster Alternativo fará a crítica independente"
+  ],
+  "arquivos": {
+    "awp-folha.mjs": {
+      "caminho": "blueprints/itens/awp/lote-1/awp-folha.mjs",
+      "sha256": "b65790210074e5a628ee4542b62ea334a1c693cab0c66869762fdd57645a3905"
+    },
+    "ancoras-awp.json": {
+      "caminho": "blueprints/itens/awp/lote-1/ancoras-awp.json",
+      "sha256": "64f6e198f4f7661e98bc6763c3d61d62f82ef1f9aeb1ec248913ac9212945687"
+    },
+    "fonte-perfil.png": {
+      "caminho": "blueprints/itens/awp/lote-1/fonte-perfil.png",
+      "sha256": "cfde219b8f8a61cdfa65bf864b35a6bc676821d3bcdc2b7da0cb64ea212d2993"
+    },
+    "fonte-frente.png": {
+      "caminho": "blueprints/itens/awp/lote-1/fonte-frente.png",
+      "sha256": "21956752c3b3855e8c0b70875ca2510a480a08d88fc1482c670877c7ad8fb9ba"
+    },
+    "fonte-costas.png": {
+      "caminho": "blueprints/itens/awp/lote-1/fonte-costas.png",
+      "sha256": "1492f4ad454f3b4fa5687bcfdfcb6f24203bbada0bfb362a66466f0c5ef6ee55"
+    },
+    "fonte-topo.png": {
+      "caminho": "blueprints/itens/awp/lote-1/fonte-topo.png",
+      "sha256": "18f3c653c4e76572674d0d17b6048f211024d35572c0108cfef8d3ab7bc0211c"
+    },
+    "vistas-awp.json": {
+      "caminho": "blueprints/itens/awp/lote-1/vistas-awp.json",
+      "sha256": "333e569541f87bb1b84071d708563f06c9d0111eacee28c2567e371576a5b5ab"
+    },
+    "awp-folha-rotulos.json": {
+      "caminho": "blueprints/itens/awp/lote-1/awp-folha-rotulos.json",
+      "sha256": "cd594b904a84d390b51da0d6728cb084ca169dcddb07290bb53415ba32ae0378"
+    },
+    "awp-folha.svg": {
+      "caminho": "blueprints/itens/awp/lote-1/awp-folha.svg",
+      "sha256": "77a5ca0616fdb30d5b417981dc0df3437bded5aec3f3814381fb9460fa2bb43a"
+    },
+    "awp-folha.png": {
+      "caminho": "blueprints/itens/awp/lote-1/awp-folha.png",
+      "sha256": "b9ba54e583d3042026921d196e37ecf1ebe1e8d5938cd87bdd2bdb8bf191c79a"
+    }
+  },
+  "sha256_deste_recibo": "em recibo-awp.json.sha256"
+}
