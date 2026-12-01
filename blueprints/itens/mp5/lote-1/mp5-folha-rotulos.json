@@ -1,0 +1,122 @@
+[
+  {
+    "vista": "perfil",
+    "ancora": "coronha",
+    "caixa": [
+      60,
+      128,
+      310,
+      174
+    ],
+    "sobre_traco": null,
+    "sobre_outro_rotulo": []
+  },
+  {
+    "vista": "perfil",
+    "ancora": "punho",
+    "caixa": [
+      529,
+      128,
+      779,
+      174
+    ],
+    "sobre_traco": null,
+    "sobre_outro_rotulo": []
+  },
+  {
+    "vista": "perfil",
+    "ancora": "guarda",
+    "caixa": [
+      856,
+      128,
+      1106,
+      174
+    ],
+    "sobre_traco": null,
+    "sobre_outro_rotulo": []
+  },
+  {
+    "vista": "perfil",
+    "ancora": "boca",
+    "caixa": [
+      1210,
+      128,
+      1460,
+      174
+    ],
+    "sobre_traco": null,
+    "sobre_outro_rotulo": []
+  },
+  {
+    "vista": "topo",
+    "ancora": "coronha",
+    "caixa": [
+      60,
+      1192,
+      310,
+      1238
+    ],
+    "sobre_traco": null,
+    "sobre_outro_rotulo": []
+  },
+  {
+    "vista": "topo",
+    "ancora": "punho",
+    "caixa": [
+      529,
+      1192,
+      779,
+      1238
+    ],
+    "sobre_traco": null,
+    "sobre_outro_rotulo": []
+  },
+  {
+    "vista": "topo",
+    "ancora": "guarda",
+    "caixa": [
+      856,
+      1192,
+      1106,
+      1238
+    ],
+    "sobre_traco": null,
+    "sobre_outro_rotulo": []
+  },
+  {
+    "vista": "topo",
+    "ancora": "boca",
+    "caixa": [
+      1210,
+      1192,
+      1460,
+      1238
+    ],
+    "sobre_traco": null,
+    "sobre_outro_rotulo": []
+  },
+  {
+    "vista": "frente",
+    "ancora": "boca",
+    "caixa": [
+      1760,
+      883,
+      2010,
+      929
+    ],
+    "sobre_traco": null,
+    "sobre_outro_rotulo": []
+  },
+  {
+    "vista": "costas",
+    "ancora": "coronha",
+    "caixa": [
+      2293,
+      883,
+      2543,
+      929
+    ],
+    "sobre_traco": null,
+    "sobre_outro_rotulo": []
+  }
+]
