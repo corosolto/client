@@ -1,0 +1,128 @@
+{
+  "item": "197",
+  "item_lampiao": 151,
+  "folha": "folha de item da LMG (qualidade-personagem 10.6), compartilhada pelo arsenal",
+  "status": "candidata; revisão independente pendente; sem autoaceite do gerador",
+  "tipo_item": "rígido de mão",
+  "autorizacao": "Lampião, item 151: continuação do item 197, somente esta folha; sem IA, P6, itens fixos ou PR novo",
+  "metodo": "render de traço derivado do GLB do jogo por Node.js stdlib; nenhuma geração ou redesenho por IA",
+  "fonte": {
+    "glb": "public/models/weapons/lmg.glb",
+    "glb_sha256": "025954f12c40aa62253ac8c30ad8eddce889eec600713ac138b5798e11e6c7fe",
+    "glb_commit_origem": "ebbd9500a53033e0c32a07dc8cb9262e79071edc",
+    "weaponver_prefixo": "025954f12c (WORLD_VER.lmg em public/js/data/weaponver.js)",
+    "weaponver_sha256": "7944c0d8bbc4c230b66b25768afb2b277799bad05257fa2b77cb015b79a62ea2",
+    "codigo": {
+      "arquivo": "public/js/weapons.js",
+      "commit": "ebbd9500a53033e0c32a07dc8cb9262e79071edc",
+      "sha256": "ed3d287b3e2ba29bf5567869698d60156be8bac18089c1179a14d85ed2ded35d"
+    },
+    "personagens_referencia": ["bombado", "bebezao-de-feira"],
+    "uso_no_jogo": "WEAPON_IDS e CFG.lmg em weapons.js, definição METRALHA \"TRETA PESADA\" em data/weapons.js, entrada em compra-catalogo.js e CHAR_WEAPON de bombado e bebezao-de-feira em characters.js; MODEL_ALIAS está vazio",
+    "characters_sha256": "5e16c26627159b314b2ac0f997b4379ccad5be52239c2c45709642e3e70794d5",
+    "data_weapons_sha256": "5f7c1dd54df62f64a96839e5001e026254bcdd96d95339e6b50badd54add7c14",
+    "compra_catalogo_sha256": "b26e7925d37c2627e86f796ff63db87216d251b3d3c4a0f5fa1352047249793c",
+    "nota": "GLB, weapons.js, characters.js e weaponver.js estão no worktree somente de leitura /var/lib/corosolto/projects/worktrees/lampiao-lmg-source-151, fixado no commit indicado; a branch pre-producao não contém a árvore pública de produção"
+  },
+  "transformacao": {
+    "replica": "weaponModel('lmg') sem skin; o GLB contém toda a geometria da arma, inclusive caixa de munição e correia, e não recebe pente procedural",
+    "cfg": {"len": 1.10, "rot": [0, 90, 0], "gripZ": 0.58, "vm": "0,72; exclusivo da viewmodel de primeira pessoa e não aplicado a esta folha"},
+    "rotacao": "yaw de 90 graus em Y aplicado aos vértices antes do box, da normalização e do deslocamento do grip, reproduzindo model.rotation.set do runtime",
+    "escala_s": 1.102153,
+    "zlen_apos_rotacao_antes_escala": 0.998047,
+    "deslocamento_model_z": 0.079844,
+    "convencao": "gun-space: grip na origem, cano +Z, cima +Y, metros reais",
+    "parse": "GLB 2.0 lido diretamente; um nó ('lmg') sem transformação, uma malha, 7.466 vértices e 4.834 triângulos; EXT_texture_webp não altera a geometria e nenhuma textura entra no traço"
+  },
+  "camera_e_projecao": {
+    "tipo": "ortográfica",
+    "escala": "2000 px por metro, igual nas quatro vistas",
+    "vistas": {
+      "perfil": {"arquivo": "fonte-perfil.png", "tamanho_px": [2280, 782], "descricao": "lado -X da arma; boca à direita (+Z), cima +Y", "eixos_tela": {"direita": [0, 0, 1], "cima": [0, 1, 0], "olhar": [1, 0, 0]}},
+      "frente": {"arquivo": "fonte-frente.png", "tamanho_px": [636, 782], "descricao": "de frente para a boca; direita da tela = +X, cima +Y", "eixos_tela": {"direita": [1, 0, 0], "cima": [0, 1, 0], "olhar": [0, 0, -1]}},
+      "costas": {"arquivo": "fonte-costas.png", "tamanho_px": [636, 782], "descricao": "de frente para a coronha; direita da tela = -X, cima +Y", "eixos_tela": {"direita": [-1, 0, 0], "cima": [0, 1, 0], "olhar": [0, 0, 1]}},
+      "topo": {"arquivo": "fonte-topo.png", "tamanho_px": [2280, 636], "descricao": "de cima; boca à direita, cima da tela = +X", "eixos_tela": {"direita": [0, 0, 1], "cima": [1, 0, 0], "olhar": [0, -1, 0]}}
+    },
+    "traco": "z-buffer por pixel; contorno da cobertura rasterizada, silhueta geométrica e borda com 2 px de raio; vincos entre faces a pelo menos 30 graus com 1 px",
+    "triangulos": 4834,
+    "vertices": 7466
+  },
+  "comando": "node blueprints/itens/lmg/lote-1/lmg-folha.mjs /var/lib/corosolto/projects/worktrees/lampiao-lmg-source-151/public/models/weapons/lmg.glb /var/lib/corosolto/projects/worktrees/lampiao-lmg-source-151/public/js/weapons.js blueprints/itens/lmg/lote-1 2000 && ffmpeg -hide_banner -loglevel error -y -i blueprints/itens/lmg/lote-1/lmg-folha.svg -frames:v 1 blueprints/itens/lmg/lote-1/lmg-folha.png",
+  "ambiente": {
+    "node": "v26.12.1",
+    "python_verificacao": "/usr/bin/python3, somente stdlib",
+    "ffmpeg": "6.1.1-3ubuntu5, decoder SVG/librsvg",
+    "dependencias_adicionais": "nenhuma; PNGs-fonte usam zlib da stdlib do Node e a prancha SVG é rasterizada pelo FFmpeg instalado, sem navegador"
+  },
+  "ancoras": {
+    "punho": {"ponto_m": [0, 0, 0], "direcao": {"cima": [0, 1, 0], "frente": [0, 0, 1]}, "origem": "gripPoints('lmg').grip"},
+    "guarda": {"ponto_m": [0.005, -0.045, 0.2728], "direcao": {"cima": [0, 1, 0], "frente": [0, 0, 1]}, "origem": "gripPoints('lmg').fore = (0.005, -0.045, 0.82 * len * (1 - gripZ) * 0.72), len 1,10 e gripZ 0,58"},
+    "boca": {"ponto_m": [-0.0084, 0.0691, 0.6334], "direcao": {"cima": [0, 1, 0], "frente": [0, 0, 1]}, "origem": "weaponMetrics('lmg').muzzle, recalculado pelo algoritmo de measureGun: centroide dos vértices nos 2% mais avançados em +Z", "vertices_usados": 174},
+    "coronha": {"ponto_m": [-0.0076, 0.0654, -0.4489], "direcao": {"cima": [0, 1, 0], "frente": [0, 0, 1]}, "origem": "DERIVADA, sem âncora nomeada no runtime: centroide dos vértices nos 2% mais recuados em -Z", "vertices_usados": 82}
+  },
+  "escala_real": {
+    "comprimento_canonico_m": 1.10,
+    "comprimento_medido_box_z_m": 1.10,
+    "boneco_m": 1.8,
+    "painel": "boneco e perfil da arma reduzidos juntos para 380 px por metro, sem esticar"
+  },
+  "composicao": "lmg-folha.svg cola os PNGs-fonte em 1:1 e acrescenta rótulos, âncoras com ponto+direção, barra de 10 cm e boneco; o FFmpeg gera lmg-folha.png sem alterar as fontes",
+  "tempo": {
+    "render_s": 0.537,
+    "geracao_total_ate_svg_s": 0.565,
+    "composicao_ffmpeg_s": null,
+    "composicao_ffmpeg_nota": "não medido separadamente na primeira geração",
+    "reproducao_render_s": 0.449,
+    "reproducao_ate_svg_s": 0.477,
+    "reproducao_ffmpeg_s": 0.34,
+    "reproducao_total_s": 0.817,
+    "reproducao_total_metodo": "soma do total até SVG informado pelo gerador e do FFmpeg medido por /usr/bin/time",
+    "revisao_e_retrabalho": "não medido separadamente; nenhuma correção de arte foi necessária após a primeira geração"
+  },
+  "custo": {"valor": 0, "nota": "nenhum serviço pago; geração e composição locais"},
+  "seed": "não se aplica (render determinístico)",
+  "tentativas": 1,
+  "validacao": {
+    "asserts_do_gerador": "CFG, yaw de 90 graus, LMG fora de ONE_HANDED, ausência de alias e de MAG.lmg, fórmulas de grip/medida, GLB com nó único sem transformações, comprimento de 1,10 m, vistas não vazias, 16 projeções de âncora dentro dos limites, dez rótulos sem conflito e cobertura integral da silhueta",
+    "silhueta": {
+      "perfil": {"pixels_sem_traco": 0, "pixels_silhueta": 10196},
+      "frente": {"pixels_sem_traco": 0, "pixels_silhueta": 3972},
+      "costas": {"pixels_sem_traco": 0, "pixels_silhueta": 3982},
+      "topo": {"pixels_sem_traco": 0, "pixels_silhueta": 6309},
+      "total_pixels_sem_traco": 0,
+      "total_pixels_silhueta": 24459,
+      "mutante": "remover um pixel obrigatório por vista produz um pixel sem traço e é detectado nas quatro vistas"
+    },
+    "recompute_separado_do_gerador": "Python stdlib em /var/lib/corosolto/projects/worktrees/lampiao-lmg-verify-151.py, SHA-256 6d8973c0547302eb3c851a94f48e5c00c80e75583a312e3490013c999d7fe69e: hash do GLB, 7.466 vértices, 4.834 triângulos, escala 1,1021526418786693, deslocamento 0,07984375, boca com 174 vértices, coronha com 82 e guarda (0,005; -0,045; 0,2727648) conferem com os arredondamentos publicados; as 16 projeções foram recalculadas em precisão completa",
+    "mutante_sem_rotacao": "o recompute sem o yaw de 90 graus diverge até 2,2639893829908773 m dos vértices normalizados; com yaw de 270 graus, até 1,1028797595396016 m; a rotação não é decorativa nem omitida",
+    "pngs": "decoder separado com struct+zlib: assinatura, CRCs, filtros e dimensões conferem; quatro fontes grayscale 8-bit não interlaçadas e somente pixels 0/255; prancha RGBA 8-bit 4512×2852 não interlaçada; SVG embute perfil duas vezes e as outras três fontes uma vez, byte a byte",
+    "inspecao_visual": "prancha completa, quatro fontes e recortes nativos abertos; coronha, receptor, trilho, alça de transporte, caixa de munição, correia, guarda-mão, bipé, gatilho, punho e quebra-chamas preservados; frente/costas com contornos contínuos, textos legíveis, dez marcadores sem conflito e painel de escala com 1,10 m contra boneco de 1,8 m; prancha da segunda geração reaberta",
+    "reproducao": "segunda geração em /var/lib/corosolto/projects/worktrees/lampiao-lmg-repro-151: quatro fontes, âncoras, rótulos, SVG e PNG final byte a byte iguais; vistas-lmg.json equivalente após remover somente os tempos de execução",
+    "runtime_three": "não executado neste worktree; a derivação usa o mesmo algoritmo do runtime e a crítica independente continua obrigatória",
+    "prancha_png_px": [4512, 2852],
+    "prancha_sha256_reproduzido": "6a71ef6ae2d0c00de8162e79ca9c798346a26ee5fbf330aba7648b4d3bc77cab",
+    "rotulos": {"quantidade": 10, "sobre_traco": 0, "sobre_outro_rotulo": 0}
+  },
+  "observacoes": [
+    "punho e guarda reproduzem pontos do runtime, não estimativas visuais de contato; no perfil, o punho cai no receptor acima do gatilho e a guarda fica abaixo do guarda-mão; a futura régua 3D deve medir pose/IK sem presumir apoio nesses pontos",
+    "a coronha não tem âncora nomeada no runtime; o ponto derivado usa os 2% mais recuados em -Z e está declarado",
+    "o perfil mostra o lado -X; o lado +X exigiria câmera espelhada e não está incluído",
+    "CHAR_WEAPON declara a LMG para Bombado e Bebezão de Feira; a mesma folha rígida serve ao arsenal",
+    "esta publicação é candidata: o gerador Lampião não registra aceite; Hipster Alternativo fará a crítica independente"
+  ],
+  "arquivos": {
+    "lmg-folha.mjs": {"caminho": "blueprints/itens/lmg/lote-1/lmg-folha.mjs", "sha256": "cec8cfffebfebab3d58eda98f157fb47b42861743f3927967f2000ad227e558f"},
+    "ancoras-lmg.json": {"caminho": "blueprints/itens/lmg/lote-1/ancoras-lmg.json", "sha256": "0349b70a5751b750e275560da18c74b9799ff45848a88900999707e3ba8e5285"},
+    "fonte-perfil.png": {"caminho": "blueprints/itens/lmg/lote-1/fonte-perfil.png", "sha256": "71a9c3434df91f7c7946e909e8929949d0a097c034d606d9c76530a1bb9e99c4"},
+    "fonte-frente.png": {"caminho": "blueprints/itens/lmg/lote-1/fonte-frente.png", "sha256": "9dac6d53fe1b6551abe120bb041b4518b4498546535c4750c598dfd4b3af956c"},
+    "fonte-costas.png": {"caminho": "blueprints/itens/lmg/lote-1/fonte-costas.png", "sha256": "f3c54707c7401af45b46296c4dbb4bcf4c5df0a66b2d7b48ed7e5e42b8c4780b"},
+    "fonte-topo.png": {"caminho": "blueprints/itens/lmg/lote-1/fonte-topo.png", "sha256": "a9c91c6952b9782f5d8dc6e79e070d099be2d0b169511d3f46373c28bcb26609"},
+    "vistas-lmg.json": {"caminho": "blueprints/itens/lmg/lote-1/vistas-lmg.json", "sha256": "3a305d31e0e2df59725283c2fc7ad0f6c50f1d0340e553bc7d7dc8656b1a13a3"},
+    "lmg-folha-rotulos.json": {"caminho": "blueprints/itens/lmg/lote-1/lmg-folha-rotulos.json", "sha256": "b63b822f94377ded609fdf5d236176c0517f675652191c954879484635786111"},
+    "lmg-folha.svg": {"caminho": "blueprints/itens/lmg/lote-1/lmg-folha.svg", "sha256": "be77806591102794bcf8a1c29a4f7e6504e5c6397b249e024d07682d9fc67046"},
+    "lmg-folha.png": {"caminho": "blueprints/itens/lmg/lote-1/lmg-folha.png", "sha256": "6a71ef6ae2d0c00de8162e79ca9c798346a26ee5fbf330aba7648b4d3bc77cab"}
+  },
+  "sha256_deste_recibo": "em recibo-lmg.json.sha256",
+  "aprovado_por": null,
+  "revisao_independente": null
+}
