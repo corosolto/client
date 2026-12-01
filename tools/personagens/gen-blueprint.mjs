@@ -3,15 +3,17 @@
 //
 // Uso:
 //   node tools/personagens/gen-blueprint.mjs <ficha.json> --prancha <nome> [--item <id>]            # imprime o prompt
-//   node tools/personagens/gen-blueprint.mjs <ficha.json> --prancha <nome> --gerar [--ref <png>]... [--n 2] [--model <id>]
-//   Camada acima da p1-traco: a primeira --ref é a P1 de traço aprovada; --recibo <json> aponta o recibo dela
-//   (padrão /tmp/gen-image/<id>-bp-p1-traco.recibo.json) com `aprovadoPor` preenchido.
+//   node tools/personagens/gen-blueprint.mjs <ficha.json> --prancha <nome> --gerar [--out <dir>] [--ref <png>]... [--n 2] [--model <id>]
+//   Recibo e cópia dos PNG vão para --out; sem ele, para um diretório novo desta execução, impresso no fim.
+//   Camada acima da p1-traco: a primeira --ref é a P1 de traço aprovada e --recibo <json> é o recibo dela,
+//   com `aprovadoPor` preenchido.
 //   node tools/personagens/gen-blueprint.mjs <ficha.json> --lista                                   # ordem das pranchas
 //
 // Ordem: item (um por item fixo) → p1-traco → p1-cor → p2-maos → p3-expressoes. Só a p1-cor alimenta o 3D.
-import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { dentroDe, lerMascara, medirTurnaround, montarPrancha, PRANCHAS } from './blueprint.mjs';
@@ -43,15 +45,17 @@ if (arg('prancha') !== 'p1-traco' && arg('prancha') !== 'item' && !refs.length) 
   console.error(`ERRO: ${arg('prancha')} exige --ref com a P1 de traço aprovada (camada de cima não redesenha a de baixo)`);
   process.exit(2);
 }
-const RAW = '/tmp/gen-image';
+// Onde o gen-image do Studio deixa o PNG cru. Aqui só se lê: recibo e cópias vão para --out.
+const RAW = process.env.CSBRASIL_GEN_IMAGE_RAW || '/tmp/gen-image';
 const sha = (p) => createHash('sha256').update(readFileSync(p)).digest('hex');
 const recusa = (motivo) => { console.error(`ERRO: ${motivo}`); process.exit(2); };
 
 // Camada de cima custa dinheiro: só sai com a P1 de traço aprovada por alguém, a mesma do recibo, e verde na régua.
 if (arg('prancha') !== 'p1-traco' && arg('prancha') !== 'item') {
   const tracoId = `${ficha.id}-bp-p1-traco`;
-  const reciboTraco = arg('recibo') || dentroDe(RAW, `${tracoId}.recibo.json`);
-  if (!existsSync(reciboTraco)) recusa(`recibo da P1 de traço ausente em ${reciboTraco} (gere a p1-traco ou aponte --recibo)`);
+  const reciboTraco = arg('recibo');
+  if (!reciboTraco) recusa(`${arg('prancha')} exige --recibo <json> com o recibo da P1 de traço aprovada`);
+  if (!existsSync(reciboTraco)) recusa(`recibo da P1 de traço ausente em ${reciboTraco}`);
   let r;
   try { r = JSON.parse(readFileSync(reciboTraco, 'utf8')); } catch (e) { recusa(`recibo ilegível em ${reciboTraco}: ${e.message}`); }
   if (r?.personagem !== ficha.id || r?.prancha !== tracoId) recusa(`recibo ${reciboTraco} é de outra prancha (${r?.personagem}/${r?.prancha}), esperado ${tracoId}`);
@@ -64,18 +68,28 @@ if (arg('prancha') !== 'p1-traco' && arg('prancha') !== 'item') {
 }
 const MODELO = arg('model', 'openai/gpt-image-2.6-sunburst');
 const N = arg('n', '2');
-const reciboPath = dentroDe(RAW, `${prancha.id}.recibo.json`);
-const inicio = Date.now();
 // O Studio é o repo irmão do client; o caminho sai deste arquivo, não do diretório de quem chama.
 const GERADOR = process.env.CSBRASIL_GEN_IMAGE || fileURLToPath(new URL('../../../studio/tools/gen-image.mjs', import.meta.url));
 if (!existsSync(GERADOR)) { console.error(`ERRO: gerador ausente em ${GERADOR} (clone corosolto/studio ao lado do client ou aponte CSBRASIL_GEN_IMAGE)`); process.exit(2); }
+// Recibo é trabalho de alguém: destino pedido ou diretório novo desta execução, e nunca sobrescrito.
+if (arg('out') && existsSync(join(resolve(arg('out')), `${prancha.id}.recibo.json`))) recusa(`já existe recibo em ${join(resolve(arg('out')), `${prancha.id}.recibo.json`)}: use outro --out`);
+const OUT = arg('out') ? resolve(arg('out')) : mkdtempSync(join(tmpdir(), `blueprint-${ficha.id}-`));
+mkdirSync(OUT, { recursive: true });
+const reciboPath = dentroDe(OUT, `${prancha.id}.recibo.json`);
+const inicio = Date.now();
 const flags = [GERADOR, '--id', prancha.id, '--raw-only', '--n', N, '--aspect', prancha.aspect, '--model', MODELO];
 for (const r of refs) flags.push('--ref', r);
 flags.push('--prompt', prancha.prompt);
 execFileSync('node', flags, { stdio: 'inherit' });
 
-const saidas = readdirSync(RAW).filter((n) => n.startsWith(prancha.id) && n.endsWith('.png'))
-  .map((n) => join(RAW, n)).filter((p) => statSync(p).mtimeMs >= inicio);
+const crus = (existsSync(RAW) ? readdirSync(RAW) : []).filter((n) => n.startsWith(prancha.id) && n.endsWith('.png'))
+  .map((n) => join(RAW, n)).filter((p) => { const s = lstatSync(p); return s.isFile() && s.mtimeMs >= inicio; });
+if (!crus.length) { console.error(`ERRO: o gerador não deixou PNG de ${prancha.id} em ${RAW}`); process.exit(1); }
+const saidas = crus.map((p) => {
+  const copia = dentroDe(OUT, basename(p));
+  writeFileSync(copia, readFileSync(p), { flag: 'wx' });
+  return copia;
+});
 const recibo = {
   personagem: ficha.id,
   prancha: prancha.id,
@@ -90,5 +104,5 @@ const recibo = {
   saidas: saidas.map((p) => ({ arquivo: p, sha256: sha(p) })),
   aprovadoPor: null,
 };
-writeFileSync(reciboPath, `${JSON.stringify(recibo, null, 2)}\n`);
+writeFileSync(reciboPath, `${JSON.stringify(recibo, null, 2)}\n`, { flag: 'wx' });
 console.log(`recibo: ${reciboPath} (preencha custo, seed e aprovadoPor)`);

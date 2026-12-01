@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { dentroDe, iou, IOU_COR_MIN, lerMascara, medirTurnaround, montarPrancha, PRANCHAS } from './blueprint.mjs';
@@ -83,41 +83,84 @@ test('ficha fora de 5–6 cabeças, sem aceno com fonte ou sem bloco blueprint �
 });
 
 const CLI = fileURLToPath(new URL('./gen-blueprint.mjs', import.meta.url));
+const CHECK = fileURLToPath(new URL('./blueprint-check.mjs', import.meta.url));
 const FICHA = fileURLToPath(new URL('./fichas/corisco.json', import.meta.url));
-const gerar = (env, cwd) => spawnSync(process.execPath, [CLI, FICHA, '--prancha', 'p1-traco', '--gerar', '--n', '1'], { cwd, env: { ...process.env, ...env }, encoding: 'utf8' });
+const sha = (p) => createHash('sha256').update(readFileSync(p)).digest('hex');
 
-test('--gerar acha o gerador de qualquer diretório e grava o recibo do que saiu', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'blueprint-gerar-'));
-  const stub = join(dir, 'gen-image-stub.mjs');
-  writeFileSync(stub, `import { mkdirSync, writeFileSync } from 'node:fs';
+// Cada teste trabalha num diretório próprio (TMPDIR incluído) e só apaga esse diretório.
+function palco(t) {
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'blueprint-teste-')));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const p = { dir, raw: join(dir, 'cru'), out: join(dir, 'saida'), chamado: join(dir, 'gerador-chamado'), stub: join(dir, 'gen-image-stub.mjs') };
+  mkdirSync(p.raw);
+  writeFileSync(p.stub, `import { writeFileSync } from 'node:fs';
 const a = process.argv; const id = a[a.indexOf('--id') + 1];
-mkdirSync('/tmp/gen-image', { recursive: true });
-writeFileSync('/tmp/gen-image/' + id + '-v1.png', a[a.indexOf('--prompt') + 1]);
+writeFileSync(${JSON.stringify(p.chamado)}, 'x');
+writeFileSync(${JSON.stringify(p.raw)} + '/' + id + '-v1.png', a[a.indexOf('--prompt') + 1]);
 `);
-  const saida = '/tmp/gen-image/corisco-bp-p1-traco-v1.png';
-  const recibo = '/tmp/gen-image/corisco-bp-p1-traco.recibo.json';
-  try {
-    const r = gerar({ CSBRASIL_GEN_IMAGE: stub }, dir);
-    assert.equal(r.status, 0, r.stderr);
-    const j = JSON.parse(readFileSync(recibo, 'utf8'));
-    assert.equal(j.personagem, 'corisco');
-    assert.equal(j.saidas.length, 1);
-    assert.equal(j.saidas[0].arquivo, saida);
-    assert.match(j.saidas[0].sha256, /^[0-9a-f]{64}$/);
-    assert.equal(readFileSync(saida, 'utf8'), j.prompt);
-  } finally {
-    for (const f of [saida, recibo]) rmSync(f, { force: true });
-    rmSync(dir, { recursive: true, force: true });
+  p.env = { ...process.env, CSBRASIL_GEN_IMAGE: p.stub, CSBRASIL_GEN_IMAGE_RAW: p.raw, TMPDIR: dir };
+  const roda = (script) => (args, fichaPath = FICHA) => spawnSync(process.execPath, [script, fichaPath, ...args], { cwd: dir, env: p.env, encoding: 'utf8' });
+  p.gerar = roda(CLI);
+  p.conferir = roda(CHECK);
+  p.fichaCom = (id) => { const f = join(dir, 'ficha-de-teste.json'); writeFileSync(f, JSON.stringify({ ...ficha('corisco'), id })); return f; };
+  return p;
+}
+const P1 = ['--prancha', 'p1-traco', '--gerar', '--n', '1'];
+
+test('--gerar grava o recibo e a cópia do que saiu só no --out pedido', (t) => {
+  const p = palco(t);
+  const r = p.gerar([...P1, '--out', p.out]);
+  assert.equal(r.status, 0, r.stderr);
+  const j = JSON.parse(readFileSync(join(p.out, 'corisco-bp-p1-traco.recibo.json'), 'utf8'));
+  assert.equal(j.personagem, 'corisco');
+  assert.deepEqual(j.saidas.map((s) => s.arquivo), [join(p.out, 'corisco-bp-p1-traco-v1.png')]);
+  assert.equal(j.saidas[0].sha256, sha(j.saidas[0].arquivo));
+  assert.equal(readFileSync(j.saidas[0].arquivo, 'utf8'), j.prompt);
+  assert.deepEqual(readdirSync(p.out).sort(), ['corisco-bp-p1-traco-v1.png', 'corisco-bp-p1-traco.recibo.json']);
+});
+
+test('sem --out o destino é um diretório novo e próprio da execução', (t) => {
+  const p = palco(t);
+  const a = p.gerar(P1), b = p.gerar(P1);
+  assert.equal(a.status, 0, a.stderr);
+  assert.equal(b.status, 0, b.stderr);
+  const recibo = (r) => /^recibo: (\S+)/m.exec(r.stdout)[1];
+  assert.notEqual(dirname(recibo(a)), dirname(recibo(b)));
+  for (const r of [a, b]) {
+    assert.equal(dirname(dirname(recibo(r))), p.dir);
+    assert.match(basename(dirname(recibo(r))), /^blueprint-corisco-/);
+    assert.equal(JSON.parse(readFileSync(recibo(r), 'utf8')).prancha, 'corisco-bp-p1-traco');
   }
 });
 
-test('--gerar sem o gerador no lugar para antes de gastar, com o caminho na mensagem', () => {
-  const r = gerar({ CSBRASIL_GEN_IMAGE: '/nao/existe/gen-image.mjs' }, tmpdir());
-  assert.equal(r.status, 2);
-  assert.match(r.stderr, /gerador ausente em \/nao\/existe\/gen-image\.mjs/);
+test('recibo que já existe sobrevive: nada é sobrescrito, apagado nem gasto', (t) => {
+  const p = palco(t);
+  mkdirSync(p.out);
+  const real = join(p.out, 'corisco-bp-p1-traco.recibo.json');
+  writeFileSync(real, '{"aprovadoPor":"Ruben","custo":"trabalho de verdade"}\n');
+  const antes = sha(real);
+  const r = p.gerar([...P1, '--out', p.out]);
+  assert.equal(r.status, 2, r.stdout + r.stderr);
+  assert.match(r.stderr, /já existe recibo/);
+  assert.equal(sha(real), antes);
+  assert.equal(existsSync(p.chamado), false);
+  assert.deepEqual(readdirSync(p.out), ['corisco-bp-p1-traco.recibo.json']);
 });
 
-const CHECK = fileURLToPath(new URL('./blueprint-check.mjs', import.meta.url));
+test('a suíte não aponta para os diretórios fixos de trabalho', () => {
+  const fonte = readFileSync(fileURLToPath(import.meta.url), 'utf8');
+  for (const fixo of ['gen-image', 'blueprint-check']) assert.equal(fonte.includes(`/tmp/${fixo}`), false, fixo);
+});
+
+test('--gerar sem o gerador no lugar para antes de gastar, com o caminho na mensagem', (t) => {
+  const p = palco(t);
+  p.env.CSBRASIL_GEN_IMAGE = '/nao/existe/gen-image.mjs';
+  const r = p.gerar([...P1, '--out', p.out]);
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /gerador ausente em \/nao\/existe\/gen-image\.mjs/);
+  assert.equal(existsSync(p.out), false);
+});
+
 const IDS_HOSTIS = (marca) => [`../${marca}`, `/tmp/${marca}`, `ok/../../${marca}`, `${marca}.x`, 'Corisco', ''];
 
 test('id de ficha ou de item fora de [a-z0-9-] é recusado antes de virar caminho', () => {
@@ -127,89 +170,60 @@ test('id de ficha ou de item fora de [a-z0-9-] é recusado antes de virar caminh
     const itens = [{ ...f.blueprint.itensFixos[0], id }];
     assert.throws(() => montarPrancha({ ...f, blueprint: { ...f.blueprint, itensFixos: itens } }, 'p1-traco'), /id inválido/, `item ${JSON.stringify(id)}`);
   }
-  assert.throws(() => dentroDe('/tmp/gen-image', '../fora.json'), /fora de/);
-  assert.throws(() => dentroDe('/tmp/gen-image', '/etc/fora.json'), /fora de/);
-  assert.equal(dentroDe('/tmp/gen-image', 'corisco-bp-p1-traco.recibo.json'), '/tmp/gen-image/corisco-bp-p1-traco.recibo.json');
+  assert.throws(() => dentroDe('/destino/de/teste', '../fora.json'), /fora de/);
+  assert.throws(() => dentroDe('/destino/de/teste', '/etc/fora.json'), /fora de/);
+  assert.equal(dentroDe('/destino/de/teste', 'corisco-bp-p1-traco.recibo.json'), '/destino/de/teste/corisco-bp-p1-traco.recibo.json');
 });
 
-test('blueprint-check não grava fora do destino com id em ../ ou absoluto', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'blueprint-check-'));
-  const marca = `blueprint-fuga-${process.pid}-check`;
-  const fora = [join(tmpdir(), marca), join('/tmp', marca), join('/tmp/blueprint-check/tmp', marca)];
-  const p1 = join(dir, 'p1.png');
+test('id em ../ ou absoluto não grava nada, nem dentro nem fora do destino', async (t) => {
+  const p = palco(t);
+  const p1 = join(p.dir, 'p1.png');
   writeFileSync(p1, await folha(tres()));
-  try {
-    for (const id of IDS_HOSTIS(marca).slice(0, 2)) {
-      const fichaHostil = join(dir, 'hostil.json');
-      writeFileSync(fichaHostil, JSON.stringify({ ...ficha('corisco'), id }));
-      const r = spawnSync(process.execPath, [CHECK, fichaHostil, '--traco', p1], { cwd: dir, encoding: 'utf8' });
+  const marca = `blueprint-fuga-${basename(p.dir)}`;
+  const antes = readdirSync(p.dir).sort();
+  for (const id of IDS_HOSTIS(marca).slice(0, 2)) {
+    const hostil = p.fichaCom(id);
+    for (const r of [p.conferir(['--traco', p1, '--out', p.out], hostil), p.conferir(['--traco', p1], hostil), p.gerar([...P1, '--out', p.out], hostil), p.gerar(P1, hostil)]) {
       assert.equal(r.status, 2, `${id}: ${r.stdout}${r.stderr}`);
       assert.match(r.stderr, /id inválido/);
-      for (const f of fora) assert.equal(existsSync(f), false, `${id} gravou em ${f}`);
     }
-  } finally {
-    for (const f of [dir, ...fora]) rmSync(f, { recursive: true, force: true });
+    assert.equal(existsSync(p.chamado), false, `${id} chegou ao gerador`);
+    assert.equal(existsSync(join(dirname(p.dir), marca)), false, `${id} gravou ao lado do destino`);
+    assert.equal(existsSync(join('/tmp', marca)), false, `${id} gravou no caminho absoluto`);
+    assert.deepEqual(readdirSync(p.dir).filter((n) => n !== 'ficha-de-teste.json').sort(), antes);
   }
 });
 
-test('gen-blueprint não chama o gerador nem grava recibo fora do destino com id em ../ ou absoluto', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'blueprint-gerar-'));
-  const marca = `blueprint-fuga-${process.pid}-gerar`;
-  const chamado = join(dir, 'gerador-chamado');
-  const stub = join(dir, 'gen-image-stub.mjs');
-  writeFileSync(stub, `import { writeFileSync } from 'node:fs';\nwriteFileSync(${JSON.stringify(chamado)}, 'x');\n`);
-  const fora = [join('/tmp', `${marca}-bp-p1-traco.recibo.json`), join('/tmp/gen-image/tmp', `${marca}-bp-p1-traco.recibo.json`)];
-  try {
-    for (const id of IDS_HOSTIS(marca).slice(0, 2)) {
-      const fichaHostil = join(dir, 'hostil.json');
-      writeFileSync(fichaHostil, JSON.stringify({ ...ficha('corisco'), id }));
-      const r = spawnSync(process.execPath, [CLI, fichaHostil, '--prancha', 'p1-traco', '--gerar', '--n', '1'], { cwd: dir, env: { ...process.env, CSBRASIL_GEN_IMAGE: stub }, encoding: 'utf8' });
-      assert.equal(r.status, 2, `${id}: ${r.stdout}${r.stderr}`);
-      assert.match(r.stderr, /id inválido/);
-      assert.equal(existsSync(chamado), false, `${id} chegou ao gerador`);
-      for (const f of fora) assert.equal(existsSync(f), false, `${id} gravou em ${f}`);
-    }
-  } finally {
-    for (const f of [dir, ...fora]) rmSync(f, { recursive: true, force: true });
-  }
-});
-
-test('camada de cima só gera com a P1 de traço aprovada: recibo assinado, mesmo SHA e régua verde', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'blueprint-aprovacao-'));
-  const chamado = join(dir, 'gerador-chamado');
-  const stub = join(dir, 'gen-image-stub.mjs');
-  writeFileSync(stub, `import { writeFileSync } from 'node:fs';\nwriteFileSync(${JSON.stringify(chamado)}, 'x');\n`);
-  const boa = join(dir, 'p1-boa.png'), outra = join(dir, 'p1-outra.png'), ruim = join(dir, 'p1-duas-vistas.png');
+test('camada de cima só gera com a P1 de traço aprovada: recibo assinado, mesmo SHA e régua verde', async (t) => {
+  const p = palco(t);
+  const boa = join(p.dir, 'p1-boa.png'), outra = join(p.dir, 'p1-outra.png'), ruim = join(p.dir, 'p1-duas-vistas.png');
   writeFileSync(boa, await folha(tres()));
   writeFileSync(outra, await folha(tres({ topo: [0, 5, 0] })));
   writeFileSync(ruim, await folha(tres().slice(0, 2)));
-  const sha = (p) => createHash('sha256').update(readFileSync(p)).digest('hex');
-  const recibo = join(dir, 'p1-traco.recibo.json');
+  const recibo = join(p.dir, 'p1-traco.recibo.json');
   const grava = (r) => writeFileSync(recibo, JSON.stringify({ personagem: 'corisco', prancha: 'corisco-bp-p1-traco', aprovadoPor: 'Ruben', saidas: [{ arquivo: boa, sha256: sha(boa) }], ...r }));
-  const roda = (ref, extra = ['--recibo', recibo]) => spawnSync(process.execPath, [CLI, FICHA, '--prancha', 'p1-cor', '--gerar', '--n', '1', '--ref', ref, ...extra], { cwd: dir, env: { ...process.env, CSBRASIL_GEN_IMAGE: stub }, encoding: 'utf8' });
+  const roda = (ref, extra = ['--recibo', recibo]) => p.gerar(['--prancha', 'p1-cor', '--gerar', '--n', '1', '--out', p.out, '--ref', ref, ...extra]);
   const recusa = (r, motivo) => {
     assert.equal(r.status, 2, `${motivo}: ${r.stdout}${r.stderr}`);
     assert.match(r.stderr, motivo);
-    assert.equal(existsSync(chamado), false, `${motivo}: chegou ao gerador`);
+    assert.equal(existsSync(p.chamado), false, `${motivo}: chegou ao gerador`);
+    assert.equal(existsSync(p.out), false, `${motivo}: criou o destino`);
   };
-  try {
-    recusa(roda(boa, ['--recibo', join(dir, 'nao-existe.json')]), /recibo da P1 de traço ausente/);
-    grava({ aprovadoPor: null });
-    recusa(roda(boa), /sem aprovadoPor/);
-    grava({ aprovadoPor: '   ' });
-    recusa(roda(boa), /sem aprovadoPor/);
-    grava({ personagem: 'tiradentes' });
-    recusa(roda(boa), /é de outra prancha/);
-    grava({});
-    recusa(roda(outra), /não é saída do recibo/);
-    grava({ saidas: [{ arquivo: ruim, sha256: sha(ruim) }] });
-    recusa(roda(ruim), /reprova na régua/);
-    grava({});
-    const ok = roda(boa);
-    assert.equal(ok.status, 0, ok.stderr);
-    assert.equal(existsSync(chamado), true);
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-    rmSync('/tmp/gen-image/corisco-bp-p1-cor.recibo.json', { force: true });
-  }
+  recusa(roda(boa, []), /exige --recibo/);
+  recusa(roda(boa, ['--recibo', join(p.dir, 'nao-existe.json')]), /recibo da P1 de traço ausente/);
+  grava({ aprovadoPor: null });
+  recusa(roda(boa), /sem aprovadoPor/);
+  grava({ aprovadoPor: '   ' });
+  recusa(roda(boa), /sem aprovadoPor/);
+  grava({ personagem: 'tiradentes' });
+  recusa(roda(boa), /é de outra prancha/);
+  grava({});
+  recusa(roda(outra), /não é saída do recibo/);
+  grava({ saidas: [{ arquivo: ruim, sha256: sha(ruim) }] });
+  recusa(roda(ruim), /reprova na régua/);
+  grava({});
+  const ok = roda(boa);
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.equal(existsSync(p.chamado), true);
+  assert.deepEqual(readdirSync(p.out).sort(), ['corisco-bp-p1-cor-v1.png', 'corisco-bp-p1-cor.recibo.json']);
 });
