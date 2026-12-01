@@ -1,0 +1,166 @@
+{
+  "item": "197",
+  "item_lampiao": 87,
+  "folha": "folha de item da Deagle (qualidade-personagem 10.6), compartilhada pelo elenco",
+  "status": "candidata; revisão independente pendente; sem autoaceite do gerador",
+  "tipo_item": "rígido de mão",
+  "autorizacao": "Lampião, item 87: continuação do item 197, somente esta folha; sem IA, P6, itens fixos ou PR novo",
+  "metodo": "render de traço derivado do GLB do jogo por Node.js stdlib; nenhuma geração ou redesenho por IA",
+  "fonte": {
+    "glb": "public/models/weapons/deagle.glb",
+    "glb_sha256": "8ee26366d66873f98aa78d83a1a5b8da05c0b187512428e2dca282f743a304ac",
+    "glb_commit_origem": "b6bf47afa02b458d2af63ee37922b9b5bd766461",
+    "weaponver_prefixo": "8ee26366d6 (WORLD_VER.deagle em public/js/data/weaponver.js)",
+    "weaponver_sha256": "7944c0d8bbc4c230b66b25768afb2b277799bad05257fa2b77cb015b79a62ea2",
+    "codigo": {
+      "arquivo": "public/js/weapons.js",
+      "commit": "b6bf47afa02b458d2af63ee37922b9b5bd766461",
+      "sha256": "ed3d287b3e2ba29bf5567869698d60156be8bac18089c1179a14d85ed2ded35d"
+    },
+    "personagem_referencia": {
+      "id": "canarinho",
+      "arma_canonica": "deagle",
+      "outros_usuarios_canonicos_confirmados": ["raul", "ostentacao", "boto", "dracula", "prata"],
+      "arquivo": "public/js/characters.js",
+      "commit": "b6bf47afa02b458d2af63ee37922b9b5bd766461",
+      "sha256": "5e16c26627159b314b2ac0f997b4379ccad5be52239c2c45709642e3e70794d5"
+    },
+    "nota": "GLB, weapons.js, characters.js e weaponver.js estão no worktree /var/lib/corosolto/projects/worktrees/lampiao-deagle-source, fixado no commit indicado; a branch pre-producao não contém a árvore pública de produção"
+  },
+  "transformacao": {
+    "replica": "weaponModel('deagle') sem skin; o GLB não recebe pente procedural",
+    "cfg": {"len": 0.30, "rot": [0, 90, 0], "gripZ": 0.7, "vm": 0.94},
+    "rotacao": "yaw de 90 graus em Y aplicado aos vértices depois das translações hierárquicas dos nós e antes do box, da normalização e do deslocamento do grip, reproduzindo model.rotation.set do runtime",
+    "escala_s": 0.300587,
+    "zlen_apos_rotacao_antes_escala": 0.998047,
+    "deslocamento_model_z": 0.199609,
+    "convencao": "gun-space: grip na origem, cano +Z, cima +Y, metros reais",
+    "parse": "GLB 2.0 lido diretamente; cena ativa com 12 nós e 9 malhas, translações hierárquicas aplicadas; nenhum nó tem matriz, rotação ou escala; 9.866 vértices; nenhuma textura entra no traço"
+  },
+  "camera_e_projecao": {
+    "tipo": "ortográfica",
+    "escala": "2000 px por metro, igual nas quatro vistas",
+    "vistas": {
+      "perfil": {
+        "arquivo": "fonte-perfil.png",
+        "tamanho_px": [680, 434],
+        "descricao": "lado -X da arma; boca à direita (+Z), cima +Y",
+        "eixos_tela": {"direita": [0, 0, 1], "cima": [0, 1, 0], "olhar": [1, 0, 0]}
+      },
+      "frente": {
+        "arquivo": "fonte-frente.png",
+        "tamanho_px": [185, 434],
+        "descricao": "de frente para a boca; direita da tela = +X, cima +Y",
+        "eixos_tela": {"direita": [1, 0, 0], "cima": [0, 1, 0], "olhar": [0, 0, -1]}
+      },
+      "costas": {
+        "arquivo": "fonte-costas.png",
+        "tamanho_px": [185, 434],
+        "descricao": "de frente para a coronha; direita da tela = -X, cima +Y",
+        "eixos_tela": {"direita": [-1, 0, 0], "cima": [0, 1, 0], "olhar": [0, 0, 1]}
+      },
+      "topo": {
+        "arquivo": "fonte-topo.png",
+        "tamanho_px": [680, 185],
+        "descricao": "de cima; boca à direita (+Z), cima da tela = +X",
+        "eixos_tela": {"direita": [0, 0, 1], "cima": [1, 0, 0], "olhar": [0, -1, 0]}
+      }
+    },
+    "traco": "z-buffer por pixel; contorno da cobertura rasterizada, silhueta geométrica e borda com 2 px de raio; vincos entre faces a pelo menos 30 graus com 1 px",
+    "triangulos": 7678,
+    "vertices": 9866
+  },
+  "comando": "node blueprints/itens/deagle/lote-1/deagle-folha.mjs /var/lib/corosolto/projects/worktrees/lampiao-deagle-source/public/models/weapons/deagle.glb /var/lib/corosolto/projects/worktrees/lampiao-deagle-source/public/js/weapons.js blueprints/itens/deagle/lote-1 2000 && ffmpeg -hide_banner -loglevel error -y -i blueprints/itens/deagle/lote-1/deagle-folha.svg -frames:v 1 blueprints/itens/deagle/lote-1/deagle-folha.png",
+  "ambiente": {
+    "node": "v26.12.1",
+    "python_verificacao": "/usr/bin/python3, somente stdlib",
+    "ffmpeg": "6.1.1-3ubuntu5, decoder SVG/librsvg",
+    "dependencias_adicionais": "nenhuma; PNGs-fonte usam zlib da stdlib do Node e a prancha SVG é rasterizada pelo FFmpeg instalado, sem navegador"
+  },
+  "ancoras": {
+    "punho": {
+      "ponto_m": [0, 0, 0],
+      "direcao": {"cima": [0, 1, 0], "frente": [0, 0, 1]},
+      "origem": "gripPoints('deagle').grip"
+    },
+    "guarda": {
+      "ponto_m": null,
+      "direcao": null,
+      "origem": "gripPoints('deagle').fore = null porque ONE_HANDED inclui deagle; nenhum ponto foi estimado nem desenhado",
+      "pose": "na P4 de Deagle, a mão esquerda apoia a direita no punho, não numa guarda-mão inexistente"
+    },
+    "boca": {
+      "ponto_m": [-0.0038, 0.0669, 0.2089],
+      "direcao": {"cima": [0, 1, 0], "frente": [0, 0, 1]},
+      "origem": "weaponMetrics('deagle').muzzle, recalculado pelo algoritmo de measureGun: centroide dos vértices nos 2% mais avançados em +Z",
+      "vertices_usados": 794
+    },
+    "coronha": {
+      "ponto_m": [-0.0036, 0.0265, -0.0884],
+      "direcao": {"cima": [0, 1, 0], "frente": [0, 0, 1]},
+      "origem": "DERIVADA, sem âncora nomeada no runtime: centroide dos vértices nos 2% mais recuados em -Z; nesta Deagle corresponde à região posterior do cão/ferrolho, não ao fundo do punho",
+      "vertices_usados": 113
+    }
+  },
+  "escala_real": {
+    "comprimento_canonico_m": 0.30,
+    "comprimento_medido_box_z_m": 0.30,
+    "boneco_m": 1.8,
+    "painel": "boneco e perfil da arma reduzidos juntos para 380 px por metro, sem esticar"
+  },
+  "composicao": "deagle-folha.svg cola os PNGs-fonte em 1:1 e acrescenta rótulos, âncoras com ponto+direção, barra de 10 cm e boneco; o FFmpeg gera deagle-folha.png sem alterar as fontes",
+  "tempo": {
+    "render_s": 0.394,
+    "geracao_total_ate_svg_s": 0.471,
+    "composicao_inicial_s": "não medida separadamente",
+    "reproducao_render_s": 0.219,
+    "reproducao_ffmpeg_s": "não medida separadamente",
+    "revisao_e_retrabalho": "a primeira execução foi bloqueada pelo assert de nó único; o parser foi corrigido para aplicar as translações da cena e a segunda execução gerou a candidata; tempo de revisão não medido separadamente"
+  },
+  "custo": {"valor": 0, "nota": "nenhum serviço pago; geração e composição locais"},
+  "seed": "não se aplica (render determinístico)",
+  "tentativas": 2,
+  "validacao": {
+    "asserts_do_gerador": "CFG, rotação do runtime, contrato ONE_HANDED e fore=null, GLB, cena ativa, translações hierárquicas, ausência de matriz/rotação/escala de nó, comprimento de 0,30 m, vistas não vazias, 12 projeções de âncora dentro dos limites, oito rótulos sem conflito e cobertura integral da silhueta",
+    "silhueta": {
+      "perfil": {"pixels_sem_traco": 0, "pixels_silhueta": 3105},
+      "frente": {"pixels_sem_traco": 0, "pixels_silhueta": 1080},
+      "costas": {"pixels_sem_traco": 0, "pixels_silhueta": 1075},
+      "topo": {"pixels_sem_traco": 0, "pixels_silhueta": 1426},
+      "total_pixels_sem_traco": 0,
+      "total_pixels_silhueta": 6686,
+      "mutante": "remover um pixel obrigatório por vista produz um pixel sem traço e é detectado nas quatro vistas"
+    },
+    "recompute_separado_do_gerador": "Python stdlib em /var/lib/corosolto/projects/worktrees/lampiao-deagle-verify.py, SHA-256 b25fce0cb7f0820b50c93791fe71ee80a81dbf1f02913d096e2878cd9039773a, código separado do gerador: 12 nós, 9 malhas, 9.866 vértices, 7.678 triângulos, escala 0,300587084148728, deslocamento 0,199609375, boca com 794 vértices, coronha com 113 e guarda null conferem com os arredondamentos publicados; as 12 projeções foram recalculadas com os pontos em precisão completa",
+    "mutante_sem_rotacao": "o recompute sem o yaw de 90 graus diverge até 0,9546835636715392 m dos vértices normalizados; a rotação não é decorativa nem omitida",
+    "mutante_de_no": "somar 0,01 m à translação X do nó GEO-deagle-barrel desloca o primeiro vértice desse nó em 0,01 m no recompute; restaurado antes das medidas finais",
+    "pngs": "decoder separado com struct+zlib: CRCs, filtros e dimensões conferem; quatro fontes grayscale 8-bit não interlaçadas e somente pixels 0/255; prancha RGBA 8-bit 2010×2053 não interlaçada; SVG embute as quatro fontes byte a byte",
+    "inspecao_visual": "prancha completa e quatro fontes abertas em resolução nativa; mira, ferrolho e serrilhado, cão, gatilho e guarda-mato, empunhadura, boca e base do carregador preservados; frente/costas com contornos contínuos, textos legíveis, oito marcadores sem conflito e painel de escala com 0,30 m contra boneco de 1,8 m",
+    "reproducao": "segunda geração em /var/lib/corosolto/projects/worktrees/lampiao-deagle-repro-87: quatro fontes, âncoras, rótulos, SVG e PNG final byte a byte iguais; vistas-deagle.json equivalente após remover somente os tempos de execução; prancha reaberta em resolução nativa",
+    "prancha_png_px": [2010, 2053],
+    "prancha_sha256_reproduzido": "9eb8c9db6dba886e75da114bb680da7df755283b139bf64e8c8a91f92fa7e846",
+    "rotulos": {"quantidade": 8, "sobre_traco": 0, "sobre_outro_rotulo": 0}
+  },
+  "observacoes": [
+    "a Deagle é arma de uma mão: fore=null e não há âncora de guarda; a P4 usa apoio da mão esquerda no punho",
+    "o punho reproduz o ponto do runtime, não uma estimativa visual de contato; a futura régua 3D deve medir pose/IK sem presumir apoio nesse ponto",
+    "a coronha não tem âncora nomeada no runtime; o ponto derivado fica na região posterior do cão/ferrolho e está declarado, sem ser apresentado como coronha de ombro ou fundo do punho",
+    "o perfil mostra o lado -X; o lado +X exigiria câmera espelhada e não está incluído",
+    "esta publicação é candidata: o gerador Lampião não registra aceite; Hipster Alternativo fará a crítica independente"
+  ],
+  "arquivos": {
+    "deagle-folha.mjs": {"caminho": "blueprints/itens/deagle/lote-1/deagle-folha.mjs", "sha256": "f55de1eca9e56eee8b727251ed0cfae4034222246be6285bec79128d13a76886"},
+    "ancoras-deagle.json": {"caminho": "blueprints/itens/deagle/lote-1/ancoras-deagle.json", "sha256": "85c1c9935791ad56c049c03cc21cb070a7b990d03dcbf51d6bc0a3b2a99bee1b"},
+    "fonte-perfil.png": {"caminho": "blueprints/itens/deagle/lote-1/fonte-perfil.png", "sha256": "cedcde34a039e944bc68bd3e85804ac0ef0012aef18ebd10272e88554184a3cb"},
+    "fonte-frente.png": {"caminho": "blueprints/itens/deagle/lote-1/fonte-frente.png", "sha256": "4e27993e7cc9770f3221d74c429344382e62eca344b81ba01e788cda4dc562ad"},
+    "fonte-costas.png": {"caminho": "blueprints/itens/deagle/lote-1/fonte-costas.png", "sha256": "9b96282f81950e02c23b4efc6e84caad0db94ebb5e9343feb7071c39f1aae688"},
+    "fonte-topo.png": {"caminho": "blueprints/itens/deagle/lote-1/fonte-topo.png", "sha256": "9d7f8b88878552ef96620faa3aab6985a0e449e72292cba9a364c3d4284817e6"},
+    "vistas-deagle.json": {"caminho": "blueprints/itens/deagle/lote-1/vistas-deagle.json", "sha256": "4882d35afe6b8eefa3af77b5b94cc866060c24bb6a4ea1dd1f86c453ca3436b5"},
+    "deagle-folha-rotulos.json": {"caminho": "blueprints/itens/deagle/lote-1/deagle-folha-rotulos.json", "sha256": "4eedf2a7da3c937ee270e82dd30407ed45d54cd8e300a8ee44a1d4d618e41398"},
+    "deagle-folha.svg": {"caminho": "blueprints/itens/deagle/lote-1/deagle-folha.svg", "sha256": "87ebfa34539ebc170c6b4f691e55d1502395c815298420b4271fe1d802eaeb4f"},
+    "deagle-folha.png": {"caminho": "blueprints/itens/deagle/lote-1/deagle-folha.png", "sha256": "9eb8c9db6dba886e75da114bb680da7df755283b139bf64e8c8a91f92fa7e846"}
+  },
+  "sha256_deste_recibo": "em recibo-deagle.json.sha256",
+  "aprovado_por": null,
+  "revisao_independente": {"status": "pendente", "revisor": "Hipster Alternativo"}
+}
