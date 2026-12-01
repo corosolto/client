@@ -4635,6 +4635,8 @@ addEventListener('resize', aplicarResize);
 addEventListener('orientationchange', () => { aplicarResize(); setTimeout(aplicarResize, 250); setTimeout(aplicarResize, 600); });
 if (window.visualViewport) visualViewport.addEventListener('resize', aplicarResize);
 const clock = new THREE.Clock();
+// Descarte o intervalo da aba oculta ao retomar o quadro.
+document.addEventListener('visibilitychange', () => clock.getDelta());
 let menuAngle = 0;
 /* #295: o clamp de 50 ms é teto POR PASSO, não por frame. Como teto por frame ele
    descartava metade do tempo real abaixo de 20 FPS e o jogo virava câmera lenta.
@@ -4694,7 +4696,9 @@ function loop(agoraMs = performance.now()) {
     for (let n = 0; n < PASSO_TETO && resto > 1e-6; n++) {
       const passo = Math.min(0.05, resto);
       resto -= passo;
-      game.update(passo, resto <= 1e-6 || n === PASSO_TETO - 1);   // só o último passo desenha, inclusive ao esgotar o teto
+      const ultimo = resto <= 1e-6 || n === PASSO_TETO - 1;
+      // O último passo desenha e entrega ao cronômetro os segundos que a física descartou.
+      game.update(passo, ultimo, passo + (ultimo ? resto : 0));
     }
   } else if (!game) {
     if (!splashAtiva) {
