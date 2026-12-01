@@ -2395,7 +2395,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
     velho_oeste: ['./map_sertao_hd.js', 'aplicaSertaoHD', {}],
   }[game._mapId];
   if (kitHD && new URLSearchParams(location.search).get('hd') === '1') {
-    void import(kitHD[0]).then((m) => { if (window.__game === game) window.__kitHD = m[kitHD[1]](game.scene, game.renderer, kitHD[2]); }).catch(() => {});
+    void import(kitHD[0]).then((m) => { if (window.__game === game) window.__kitHD = m[kitHD[1]](game.scene, game.renderer, kitHD[2]); }).catch((error) => { console.error('[kit-hd] falha', game._mapId, kitHD[0], error); });
   }
   /* RÉGUA:launch-race nascimento fim */
   if (ADAPTATIVA && escada.degrau) aplicaDegrau(escada.degrau);   // Game.applySettings não pode desfazer o perfil móvel

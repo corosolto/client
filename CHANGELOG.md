@@ -10,7 +10,7 @@
 >
 <!-- BEGIN:GERADO:versao_atual — não edite à mão, rode `npm run docs` -->
 
-**O jogo está em `2.1.0-alpha.157`.** Prerelease do semver ordena sozinho
+**O jogo está em `2.1.0-alpha.160`.** Prerelease do semver ordena sozinho
 (`alpha` < `beta` < release), e o fluxo automático cuida do bump.
 
 > Bloco gerado por `node tools/gen-docs.mjs`. Fonte: `grep VERSION public/js/version.js · node -p "require('./package.json').version"`
@@ -49,6 +49,8 @@
 - Escort recovery includes physical path replanning, stable formation slots and online-authoritative respawn waves.
 
 ### Changed
+- Os portões locais da Operação Flávio, lobby e troca de viewmodel aceitam uma aba própria no perfil Ego do CORO SOLTO via `EGO_TASK_SPACE` e `EGO_PAGE`. Mantêm cenários e mutantes; o CI sem essas variáveis continua em Playwright.
+- A régua de orçamento de boot usa a mesma aba Ego, com isolamento por passada, janela READY+50 e as mesmas provas de corpo HTTP e mutantes de cartaz e fauna.
 - Release/pre-push reliability after the Cloudflare cutover: the boot budget pins guest identity, character, side and order-independent random choices, while decorative posters and menu fauna wait 250 ms after essential props so their variable completion no longer enters the fixed READY+50 ms window or steals boot bandwidth; the 3P animation LOD proof measures the same bot near then far instead of double-wrapping one controller when only one bot is alive; the production viewmodel gate reads `borda.json` through the shared Worker matcher plus `build:cf`, without the removed Vercel router dependency; and UI regression gives its simultaneous base/head Cloudflare runtimes distinct inspector ports instead of racing on `9229`. A successful Workers promotion no longer becomes a failed deploy solely because `CF_API_TOKEN` cannot list or purge the zone: the workflow emits the Cloudflare reason as a warning while `prod-watch` keeps the independent production probe. The Flávio lobby browser worker still checks all six viewports but runs their isolated contexts concurrently and bounds Chromium shutdown to five seconds, so a fully green contract run cannot be reclassified as a timeout.
 - The viewmodel network fixture now invokes every announced mutant with a literal `--mutante=<name>` while preserving exact exit-1 enforcement; the mutant-consistency gate can prove all five cases instead of treating the former dynamic shell loop as missing coverage.
 - The mythical-roster integration fixture now removes every `export function` declaration from the extracted `game.js` slice before evaluating it; adding the exported escort-roster helper no longer makes the existing gate fail with a parser error before it reaches its roster invariants.
@@ -78,6 +80,7 @@
 - Edge traffic count (`src/lib/server-traffic.mjs`) now names in-app browsers: TikTok (`musical_ly`/`BytedanceWebview`/`TikTok`), Instagram, Facebook (`FBAN`/`FBAV`/`FB_IAB`), LinkedIn (`LinkedInApp`) and X (`TwitterAndroid`/`Twitter for iPhone`) stay `kind: browser` (they are people) with `agent: app/<name>`; open browsers keep the empty agent. Reason: the 08/11 TikTok paid campaign sent 517 visits in one hour, 72% loaded the game and 85% left in under a minute without entering, and the admin had no way to tell them from Chrome. `server-traffic-check.mjs` gains the five UA cases plus the open-Chrome and `facebookexternalhit` counter-cases, and is finally wired as `eval:servertraffic` inside `check:fast` (it had no script since #988).
 
 ### Fixed
+- Bebê Reborn ganha mais espaço no quadro em terceira pessoa fora da mira. A câmera baixa e recua para deixar a silhueta visível ao orbitar; em ADS mantém o enquadramento original. Ombro, primeira pessoa e testes de oclusão seguem a mesma régua.
 - Visitante com nick salvo que fecha o convite de login aberto pelo passe ("Entre para jogar o passe") não leva logo atrás o convite do bônus de cadastro ("T$ 10.000 para começar"): o pedido conta como o convite da visita. Antes, quando o `/api/treta` respondia depois do clique em fechar, o mesmo diálogo reabria na hora; era isso que derrubava o `portao-passe` no CI (a espera de 3 s do `eval:passe:browser` nunca via o convite fechado). A régua segura o `/api/treta` até depois de fechar e mede que o convite decide sem reabrir (mutante `convite-volta`).
 - The local pre-push (`check:prepush`) no longer fails on a clean branch when the machine runs Node 26 (CI stays on 22). `authored-lifecycle` and `quebrada-prop-physics` spawn their mutant runs with `--test-reporter=tap` (Node 23+ defaults to the spec reporter, so the TAP summary they assert never appeared); the `tp-drip-source` loader moves from `module.register()` (DEP0205 on Node 26, whose warning on the child's stderr invalidated every injected case) to `module.registerHooks()`; and `eval:tp-glove-origin`, pinned to Node 22 for comparable receipts, re-executes itself under an installed Node 22 (`CSBRASIL_NODE22`, Homebrew `node@22`, asdf, nvm, fnm or Volta; `tests/node22-resolver.test.mjs`) and still fails, naming the fix, when there is none. Two staging reds that blocked every fallback push regardless of Node are fixed too: `vm-serving-config` SP3 (dead after #1405 removed `vercel.json`'s `buildCommand` and `@vercel/routing-utils`) now evaluates the Cloudflare `_headers` generated from `borda.json` and the published `dist/client/_headers` with Workers Static Assets semantics, and checks that `build:cf` generates `_headers` and fetches the viewmodels before the build; `docs/ARMAS-MATRIZ.md` is regenerated.
 - Operação Flávio without the arch GLB: the procedural fallback drew a 3 × 3 m box that closed the X-ray arch passage and was walked through (render-only). It now draws the same two pillars and lintel as the mesh, from the `ARCO` constants shared with the pillar colliders. `solid-looking-props-collide-as-drawn` runs on both the GLB and the fallback map; mutants `arco-fallback-caixa` and `arco-fallback-largo`.
@@ -309,6 +312,85 @@
 - A animação de recarga em terceira pessoa deixa de reiniciar ao terminar; o clipe ainda retoma quando uma reação de dano o interrompe.
 - As réguas de emote validam a composição exata dos 16 itens do menu, e os harnesses de snapshot injetam o catálogo v9 ao avaliar `netgame.js`.
 - Estados assados por personagem só entram quando não aumentam nenhum teto congelado de deformação; os offsets de pé e as catracas de chão são regenerados sobre o conjunto aprovado.
+
+## [2.1.0-alpha.160] — 2026-11-28
+
+### Mudado
+- hotfix: attest the live base so classify survives staging pushes (#1488)
+- Attest the live base instead of the frozen PR base
+- Make attestation emit injectable for selftests
+
+## [2.1.0-alpha.159] — 2026-11-28
+
+### Mudado
+- fix: keep the import map in Firefox and stop updating a disposed game (#1477)
+- Jogo descartado para de atualizar enquanto a próxima partida carrega
+- Beacon da Cloudflare volta a ser script clássico pra não derrubar o importmap no Firefox
+
+## [2.1.0-alpha.158] — 2026-11-27
+
+### Mudado
+- ci: drive monitoring cron from a Cloudflare Worker (vigia-cron), keep GitHub schedule as fallback (#1403)
+- Derive or ratchet the exact-count gates that fail unrelated PRs (#1404)
+- ci: native auto-merge with politica-merge status, drop dead deploy-prod and skipped bot runs (#1387)
+- fix(passe): stop the signup invite from reopening behind the pass login invite (portao-passe flake) (#1399)
+- fix(ci): stabilize pre-push budgets and Cloudflare release gates (#1422)
+- fix(ranking): validate portrait fallback and counter cache on staging (#1438)
+- release: daily batch 2026-11-18 (#1424)
+- fix(crash): group crash issues by crash family (#1460)
+- fix(crash): agrupa a issue pela família do crash
+- fix(ranking): keep portrait selection on the server
+- fix(ranking): send the available portrait catalog
+- fix(cache): isolate public counter entries for rollback
+- fix(ranking): keep avatars visible during image loading
+- fix(ci): remove waivers for the withdrawn picomatch advisory
+- test(ranking): load portrait assets in profile fixtures
+- test(routing): use health as the direct route in the geo check
+- fix(ranking): serve character avatars and cache public counters
+- fix(ci): keep lobby browser gate within deadline
+- fix(ci): preserve poster loads outside menu boot
+- test(passe): count only invite decisions that follow the held /api/treta
+- fix(ci): evaluate exported roster helpers in mythical gate
+- fix(ci): expose viewmodel network mutants to consistency gate
+- fix(ci): disarm auto-merge armed with a method other than merge commit
+- ci(vigia-cron): publish the Worker only from main
+- test(passe): register the invite decision listener before closing the prompt
+- fix(ci): keep politica-merge pending for sensitive paths without human labels
+- fix(ci): keep reconnect fixture inside CSP
+- fix(ci): stabilize boot and dual dev servers
+- fix(release): keep Cloudflare promotion authoritative
+- fix(ci): stabilize browser budget and LOD gates
+- ci(vigia-cron): prove dispatch permission with a real 204 before deploying
+- fix(vigia-cron): bound each GitHub dispatch with a 10 s AbortSignal
+- ci(vigia-cron): keep GitHub schedule as fallback, gate backend target on deploy
+- ci(vigia-cron): pass Worker secrets as JSON on stdin
+- ci(vigia-cron): run the cron contract test before deploying
+- docs(ops): add vigia-cron runbook
+- ci: deploy vigia-cron and drop GitHub schedule from prod-watch/ops-diag
+- feat(ops): add vigia-cron Worker that dispatches monitoring workflows
+- chore(assets): migrate asset inventory to v2
+- docs(changelog): note derived exact-count gates
+- fix(assets): migrate v1 inventory manifests in the generator
+- fix(assets): bind inventory to reviewed orphans, ratchet known set
+- test(eval): add frozen suite baseline fixture
+- test(eval): ratchet migrated suite order instead of exact count
+- fix(eval): derive AF7 call count from the parsed workflow
+- fix(eval): measure contagens-pr against base drift
+- fix(ci): leave open conversations to the native rule and survive disabled auto-merge
+- fix(passe): keep the signup invite from reopening behind the pass login invite
+- fix(ci): direct merge requires every target context present and green
+- fix(ci): read PR metadata with the repository token in automerge
+- fix(ci): require review-thread resolution rule before arming auto-merge
+- test(ci): pin the real rules/branches response shape in the automerge selftest
+- docs(arch): regenerate the game.js index for staging
+- fix(scripts): restore five eval scripts lost in the #1378 merge
+- docs: name cf-prod-deploy as the Worker production path
+- ci: skip the automerge dispatch for closed pull requests
+- ci: replace automerge polling with native GitHub auto-merge
+- ci: decide politica-merge and native auto-merge in check_automerge
+- ci: run pr-gates on pull requests to staging
+- ci: drop bot triggers that only produce skipped runs
+- ci: remove dead deploy-prod workflow
 
 ## [2.1.0-alpha.157] — 2026-11-22
 
