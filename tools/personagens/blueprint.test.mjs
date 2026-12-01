@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { iou, IOU_COR_MIN, lerMascara, medirTurnaround, montarPrancha, PRANCHAS } from './blueprint.mjs';
 
@@ -75,4 +79,39 @@ test('ficha fora de 5–6 cabeças, sem aceno com fonte ou sem bloco blueprint �
   assert.throws(() => montarPrancha({ ...f, blueprint: { ...f.blueprint, acenoBrasileiro: { oque: 'x' } } }, 'p1-traco'), /sem fonte/);
   assert.throws(() => montarPrancha({ ...f, blueprint: undefined }, 'p1-traco'), /falta blueprint/);
   assert.throws(() => montarPrancha(f, 'item', { item: 'fuzil' }), /--item/);
+});
+
+const CLI = fileURLToPath(new URL('./gen-blueprint.mjs', import.meta.url));
+const FICHA = fileURLToPath(new URL('./fichas/corisco.json', import.meta.url));
+const gerar = (env, cwd) => spawnSync(process.execPath, [CLI, FICHA, '--prancha', 'p1-traco', '--gerar', '--n', '1'], { cwd, env: { ...process.env, ...env }, encoding: 'utf8' });
+
+test('--gerar acha o gerador de qualquer diretório e grava o recibo do que saiu', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'blueprint-gerar-'));
+  const stub = join(dir, 'gen-image-stub.mjs');
+  writeFileSync(stub, `import { mkdirSync, writeFileSync } from 'node:fs';
+const a = process.argv; const id = a[a.indexOf('--id') + 1];
+mkdirSync('/tmp/gen-image', { recursive: true });
+writeFileSync('/tmp/gen-image/' + id + '-v1.png', a[a.indexOf('--prompt') + 1]);
+`);
+  const saida = '/tmp/gen-image/corisco-bp-p1-traco-v1.png';
+  const recibo = '/tmp/gen-image/corisco-bp-p1-traco.recibo.json';
+  try {
+    const r = gerar({ CSBRASIL_GEN_IMAGE: stub }, dir);
+    assert.equal(r.status, 0, r.stderr);
+    const j = JSON.parse(readFileSync(recibo, 'utf8'));
+    assert.equal(j.personagem, 'corisco');
+    assert.equal(j.saidas.length, 1);
+    assert.equal(j.saidas[0].arquivo, saida);
+    assert.match(j.saidas[0].sha256, /^[0-9a-f]{64}$/);
+    assert.equal(readFileSync(saida, 'utf8'), j.prompt);
+  } finally {
+    for (const f of [saida, recibo]) rmSync(f, { force: true });
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('--gerar sem o gerador no lugar para antes de gastar, com o caminho na mensagem', () => {
+  const r = gerar({ CSBRASIL_GEN_IMAGE: '/nao/existe/gen-image.mjs' }, tmpdir());
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /gerador ausente em \/nao\/existe\/gen-image\.mjs/);
 });

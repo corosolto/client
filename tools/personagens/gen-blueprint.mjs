@@ -1,5 +1,5 @@
 // Folha de blueprint de personagem (skill qualidade-personagem §10): uma prancha por chamada.
-// A geração é PAGA (OpenRouter, via ../studio/tools/gen-image.mjs) e só roda com --gerar.
+// A geração é PAGA (OpenRouter, via tools/gen-image.mjs do repo irmão studio) e só roda com --gerar.
 //
 // Uso:
 //   node tools/personagens/gen-blueprint.mjs <ficha.json> --prancha <nome> [--item <id>]            # imprime o prompt
@@ -8,9 +8,10 @@
 //
 // Ordem: item (um por item fixo) → p1-traco → p1-cor → p2-maos → p3-expressoes. Cada prancha só
 // roda depois de a anterior passar no blueprint-check.mjs e no olho. Só a p1-cor alimenta o 3D.
-import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { montarPrancha, PRANCHAS } from './blueprint.mjs';
 
@@ -44,7 +45,10 @@ if (arg('prancha') !== 'p1-traco' && arg('prancha') !== 'item' && !refs.length) 
 const MODELO = arg('model', 'openai/gpt-image-2.6-sunburst');
 const N = arg('n', '2');
 const inicio = Date.now();
-const flags = ['../studio/tools/gen-image.mjs', '--id', prancha.id, '--raw-only', '--n', N, '--aspect', prancha.aspect, '--model', MODELO];
+// O Studio é o repo irmão do client; o caminho sai deste arquivo, não do diretório de quem chama.
+const GERADOR = process.env.CSBRASIL_GEN_IMAGE || fileURLToPath(new URL('../../../studio/tools/gen-image.mjs', import.meta.url));
+if (!existsSync(GERADOR)) { console.error(`ERRO: gerador ausente em ${GERADOR} (clone corosolto/studio ao lado do client ou aponte CSBRASIL_GEN_IMAGE)`); process.exit(2); }
+const flags = [GERADOR, '--id', prancha.id, '--raw-only', '--n', N, '--aspect', prancha.aspect, '--model', MODELO];
 for (const r of refs) flags.push('--ref', r);
 flags.push('--prompt', prancha.prompt);
 execFileSync('node', flags, { stdio: 'inherit' });
@@ -56,7 +60,7 @@ const sha = (p) => createHash('sha256').update(readFileSync(p)).digest('hex');
 const recibo = {
   personagem: ficha.id,
   prancha: prancha.id,
-  ferramenta: '../studio/tools/gen-image.mjs (OpenRouter)',
+  ferramenta: 'studio/tools/gen-image.mjs (OpenRouter)',
   modelo: MODELO,
   prompt: prancha.prompt,
   referencias: refs.map((r) => ({ arquivo: r, sha256: sha(r) })),
