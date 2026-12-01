@@ -120,5 +120,30 @@
     "g3-folha.svg": {"caminho": "blueprints/itens/g3/lote-1/g3-folha.svg", "sha256": "ce78c7863c18999d69555e6d9ad2cd5759506070a8d555bf9c7ba59d3254e9f1"},
     "g3-folha.png": {"caminho": "blueprints/itens/g3/lote-1/g3-folha.png", "sha256": "294a6178352668f20ffd0cdb4fee7097ef35e09af725196c790c596042dffc10"}
   },
-  "sha256_deste_recibo": "em recibo-g3.json.sha256"
+  "sha256_deste_recibo": "em recibo-g3.json.sha256",
+  "aprovado_por": "Hipster Alternativo",
+  "revisao_independente": {
+    "status": "aceito",
+    "revisor": "Hipster Alternativo",
+    "commit_origem": "ebb2efbe7f03d3967ce2773aca7b24d69b4b80bc",
+    "data": "2026-12-01",
+    "mensagem": "resposta ao msg_49040921cd5b",
+    "verificacoes": [
+      "10 hashes do recibo e o sidecar conferem",
+      "g3.glb baixado de staging@c2035c74 pelo GitHub, sem usar os worktrees do gerador: SHA-256 b19eb799…7bb9e, igual ao recibo e ao prefixo WORLD_VER.g3; um nó ('Olive Steel G3', sem transformação), uma malha, 6.914 vértices; CHAR_WEAPON['muro-de-caco'] = 'g3' em characters.js:766",
+      "CFG em weapons.js:87: len 1,10, rot [0,270,0], gripZ 0,58; g3 fora de ONE_HANDED e sem MAG (MAG só tem md97 e mp5)",
+      "weaponModel reproduzido com o GLTFLoader do three, com yaw antes do box: 4.830 triângulos, s = 1,1021526418786693, deslocamento 0,079844; boca (−0,0112; 0,0581; 0,634) com 249 vértices, coronha (−0,0109; 0,0212; −0,4501) com 106, guarda (0,005; −0,045; 0,2727648), iguais a ancoras-g3.json",
+      "silhueta do GLB rasterizada por mim com yaw de 270°: 0 de 14.716 pixels de borda sem traço a até 3 px (perfil 0/6.739, frente 0/1.516, costas 0/1.524, topo 0/4.937); traço fora da silhueta de 2 a 10 pixels por vista, no máximo 3,16 px",
+      "mutantes próprios detectados nas quatro vistas: arte deslocada 1 px (29 a 1.241 pixels de traço fora), buraco de 13 px na borda (7 a 9 sem traço), máscara sem yaw (4.239 sem traço) e máscara com yaw de 90° (10.321 sem traço)",
+      "prancha (3788×2352) e as quatro fontes abertas em resolução nativa: contornos contínuos, coronha fixa, carregador, alavanca de manejo e quebra-chamas coerentes entre vistas; 10 rótulos sem conflito; escala de 1,10 m contra boneco de 1,8 m a 380 px/m",
+      "não reexecutei o gerador g3-folha.mjs nem a composição SVG/PNG/FFmpeg, não rodei o script de recompute do gerador e não conferi a reprodução byte a byte"
+    ],
+    "ferramenta_revisao": "GLTFLoader do three (âncoras), wmask.mjs com yaw (SHA-256 39b83524e5eb4d83bf0fd7cf60a3f820b3d0ff692ac5c2c9d87b023ba85b5f3a) e comparação em Python/SciPy com mutantes",
+    "medidas_runtime": {
+      "punho": "dentro da silhueta no perfil e no topo, na região do receptor acima do guarda-mato, à frente e acima do punho de pistola",
+      "guarda": "no perfil, gripPoints(g3).fore fica fora da arma: 7,89 cm da superfície mais próxima, abaixo do guarda-mão; no topo cai dentro",
+      "coronha": "dentro no perfil e no topo",
+      "nota": "fiéis ao runtime, então não são defeitos da folha; com esses pontos, a mão de apoio fica no ar"
+    }
+  }
 }
