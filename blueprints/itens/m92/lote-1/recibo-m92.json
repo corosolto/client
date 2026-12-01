@@ -118,6 +118,29 @@
     "m92-folha.png": {"caminho": "blueprints/itens/m92/lote-1/m92-folha.png", "sha256": "6738e571f7e2b8c20f7a44bc38e2f81912bcae2ac1ccf894e596f07445cd25e8"}
   },
   "sha256_deste_recibo": "em recibo-m92.json.sha256",
-  "aprovado_por": null,
-  "revisao_independente": {"status": "pendente", "revisor": "Hipster Alternativo"}
+  "aprovado_por": "Hipster Alternativo",
+  "revisao_independente": {
+    "status": "aceito",
+    "revisor": "Hipster Alternativo",
+    "commit_origem": "ef9319ea48cd73c33e99e399a4dbee81091dee6f",
+    "data": "2026-12-01",
+    "mensagem": "resposta ao msg_306471f47146",
+    "verificacoes": [
+      "10 hashes do recibo e o sidecar conferem",
+      "m92.glb, weapons.js e weaponver.js baixados de staging@c2035c74 pelo GitHub, sem usar os worktrees do gerador: GLB SHA-256 575ff58a…0230, igual ao recibo e ao prefixo WORLD_VER.m92; um nó ('Wood Booster Draco', sem transformação), uma malha, 6.811 vértices",
+      "CFG em weapons.js:86: len 0,76, rot [0,270,0], gripZ 0,6; m92 fora de ONE_HANDED, sem MAG e sem MODEL_ALIAS",
+      "weaponModel reproduzido com o GLTFLoader do three: 4.899 triângulos, s = 0,7614872798434442, deslocamento 0,099805; boca (0,0201; 0,1036; 0,451) com 134 vértices, coronha (0,0223; 0,0851; −0,2976) com 247, guarda (0,005; −0,045; 0,1794816), iguais a ancoras-m92.json",
+      "silhueta do GLB rasterizada por mim com yaw de 270°: 0 de 14.527 pixels de borda sem traço a até 3 px (perfil 0/6.742, frente 0/1.878, costas 0/1.879, topo 0/4.028); traço fora da silhueta de 13 a 14 pixels por vista, no máximo 3,16 px",
+      "mutantes próprios detectados nas quatro vistas: arte deslocada 1 px (11 a 1.468 pixels de traço fora), buraco de 13 px na borda (7 a 9 sem traço), máscara sem yaw (6.165 sem traço) e máscara com yaw de 90° em vez de 270° (9.912 sem traço)",
+      "prancha (3156×2541) e as quatro fontes abertas em resolução nativa: contornos contínuos, carregador curvo, coronha rebatida e quebra-chamas coerentes entre vistas; 10 rótulos sem conflito; escala de 0,76 m contra boneco de 1,8 m a 380 px/m",
+      "não reexecutei o gerador m92-folha.mjs nem a composição SVG/PNG, não rodei o script de recompute do gerador e não conferi a reprodução byte a byte"
+    ],
+    "ferramenta_revisao": "GLTFLoader do three (âncoras), wmask.mjs com yaw (SHA-256 39b83524e5eb4d83bf0fd7cf60a3f820b3d0ff692ac5c2c9d87b023ba85b5f3a) e comparação em Python/SciPy com mutantes",
+    "medidas_runtime": {
+      "punho": "no perfil, gripPoints(m92).grip cai dentro da silhueta, mas sobre o carregador, à frente do punho de pistola (cerca de 20 cm, medida aproximada no traço); no topo cai dentro",
+      "guarda": "no perfil, gripPoints(m92).fore fica fora da arma: 9,13 cm da superfície mais próxima, abaixo do guarda-mão; no topo cai dentro",
+      "coronha": "centroide derivado 0,25 cm fora da silhueta no perfil, na borda da soleira, e dentro no topo",
+      "nota": "fiéis ao runtime, então não são defeitos da folha; com esses pontos, a mão direita segura o carregador e a esquerda fica no ar"
+    }
+  }
 }
