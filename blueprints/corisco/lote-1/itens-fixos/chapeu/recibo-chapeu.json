@@ -243,8 +243,13 @@
       "sha256": "c3daf46fb96d5ad664c226a3863707d6f92fa2f0c81ae0025553cc59a540616d"
     }
   },
-  "aprovado_por": null,
-  "aprovacao": "pendente",
+  "aprovado_por": "Lampião",
+  "aprovacao": {
+    "commit_origem": "7d8af4798187d052f1d0ae5f4d3738263e7f59eb",
+    "data": "2026-12-01",
+    "mensagem": "msg_4f06c4f2603b",
+    "nota": "aceite por inspeção visual, cálculo independente da seleção e da âncora e integridade dos arquivos; o Lampião não reexecutou o render"
+  },
   "rodada_1": {
     "commit": "ca4210c197d7baef5562a23969a7c79fda6c06db",
     "veredito": "NÃO ACEITO pelo Lampião (msg_49fab8a96f92) só pela âncora cabeca: o filtro pegava vértices abaixo da linha da testa sem limite (até −2,42 cm), contra o texto do recibo; seleção, vistas, camadas, balões e hashes passaram",
