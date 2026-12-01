@@ -1,0 +1,41 @@
+{
+ "sistema": "pixels da fonte-p4.png (1912x672), origem no canto superior esquerdo; corpo até x=972, close reduzido a 0,75 e deslocado 1012 px",
+ "vistas": [
+  {
+   "nome": "3/4 de frente",
+   "rotulo_x": 160,
+   "P": [
+    240,
+    338
+   ],
+   "G": [
+    372,
+    382
+   ]
+  },
+  {
+   "nome": "perfil direito",
+   "rotulo_x": 620,
+   "P": [
+    740,
+    362
+   ],
+   "G": [
+    848,
+    392
+   ]
+  },
+  {
+   "nome": "close das mãos",
+   "rotulo_x": 1292,
+   "P": [
+    1307,
+    352
+   ],
+   "G": [
+    1722,
+    360
+   ]
+  }
+ ]
+}
