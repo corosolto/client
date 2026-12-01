@@ -11,6 +11,8 @@
    segurado nas automáticas) parte do olho e obedece ao mesmo teto angular. Procedência da folga
    de origem: a 1ª pessoa da mesma execução mede 0,0000 m em 13 de 13 células de engate; a margem
    é o arredondamento de 4 casas (0,0001 m). Antes do conserto: 1,7323 m (third), 0,9209 m (shoulder).
+   O traçante é comparado pela distância ao olho: a 1ª pessoa mede 1,5000 m em 13 de 13 células
+   (a direção varia ~2 cm com a fase do viewmodel, a distância não); no boom media 1,33 m e 1,21 m.
    Mutação: --gate=luneta-3p --mutante=origem-boom --cams=third tem de sair 1.
    Fora da 1ª pessoa o viewmodel não aparece em nenhum quadro do engate (antes da vista efetiva
    eram 0 quadros; com ela, 3 de 12) e escolher uma dança solta a luneta e devolve o corpo. */
@@ -281,7 +283,7 @@ function ensaioEngate(arma, camView, forma) {
   tracos = null;
   if (!tiro) return null;
   const row = { arma, cam: camView, forma, origemOlhoM: arred(tiro.origemOlhoM, 4),
-    tracoOlho: traco ? traco.toArray().map(x => arred(x, 4)) : null, porD: {} };
+    tracoOlho: traco ? traco.toArray().map(x => arred(x, 4)) : null, tracoOlhoM: traco ? arred(traco.length(), 4) : null, porD: {} };
   for (const D of DISTANCIAS) {
     const b = tiro.porD[D].balas[0];
     row.porD[D] = { reticulo: tiro.porD[D].reticulo, sistGraus: arred(b.graus, 4), sistCm: arred(modulo(b) * 100, 2) };
@@ -490,14 +492,14 @@ function portaoEngate(tetoGraus, falhas) {
     if (!e || !r) { falhas.push(`engate ${id}: sem tiro medido`); continue; }
     celulas++;
     const graus = Math.max(...DISTANCIAS.map(D => e.porD[D].sistGraus));
-    const traco = e.tracoOlho && r.tracoOlho ? arred(Math.hypot(...e.tracoOlho.map((x, i) => x - r.tracoOlho[i])), 4) : null;
+    const traco = e.tracoOlhoM !== null && r.tracoOlhoM !== null ? arred(Math.abs(e.tracoOlhoM - r.tracoOlhoM), 4) : null;
     if (e.origemOlhoM > piorOrigem.m) piorOrigem = { id, m: e.origemOlhoM };
     if (graus > piorGraus.graus) piorGraus = { id, graus };
     if (traco !== null && traco > piorTraco.m) piorTraco = { id, m: traco };
     if (e.origemOlhoM > tetoOrigem) falhas.push(`engate ${id}: origem do raio a ${e.origemOlhoM} m do olho (teto ${tetoOrigem.toFixed(4)} m)`);
     if (graus > tetoGraus) falhas.push(`engate ${id}: retículo × raio ${graus}° acima de ${tetoGraus.toFixed(4)}°`);
     if (traco === null) falhas.push(`engate ${id}: sem traçante medido`);
-    else if (traco > GATE_MARGEM_ORIGEM_M) falhas.push(`engate ${id}: traçante nasce a ${traco} m de onde nasce na 1ª pessoa`);
+    else if (traco > GATE_MARGEM_ORIGEM_M) falhas.push(`engate ${id}: traçante nasce a ${e.tracoOlhoM} m do olho; na 1ª pessoa, a ${r.tracoOlhoM} m`);
   }
   return { celulas, origem1pM: origem1p, tetoOrigemM: arred(tetoOrigem, 4), piorOrigem, piorGraus, piorTraco };
 }
@@ -613,7 +615,7 @@ if (portao) {
   console.log(`\nPORTÃO ${GATE} · margem ${GATE_MARGEM_GRAUS}° · 1ª pessoa: ${portao.celulas1p} células, pior ${portao.pior1p.graus}° (${portao.pior1p.id})`
     + ` · 3ª/ombro: ${portao.celulasFora} células, pior ${portao.piorFora.graus}° = ${portao.piorFora.cm} cm (${portao.piorFora.id}), teto ${portao.tetoForaGraus}°`);
   console.log(`  engate: ${portao.engate.celulas} células fora da 1ª pessoa · origem 1ª pessoa ${portao.engate.origem1pM} m, teto ${portao.engate.tetoOrigemM} m, pior ${portao.engate.piorOrigem.m} m (${portao.engate.piorOrigem.id})`
-    + ` · retículo × raio pior ${portao.engate.piorGraus.graus}° (${portao.engate.piorGraus.id}) · traçante × 1ª pessoa pior ${portao.engate.piorTraco.m} m (${portao.engate.piorTraco.id})`);
+    + ` · retículo × raio pior ${portao.engate.piorGraus.graus}° (${portao.engate.piorGraus.id}) · distância traçante−olho × 1ª pessoa: pior diferença ${portao.engate.piorTraco.m} m (${portao.engate.piorTraco.id})`);
   for (const f of portao.falhas.slice(0, 12)) console.log(`  ✗ ${f}`);
   if (portao.falhas.length > 12) console.log(`  … e mais ${portao.falhas.length - 12}`);
   console.log(portao.verde ? `PORTÃO ${GATE}: VERDE` : `PORTÃO ${GATE}: VERMELHO`);
