@@ -309,8 +309,13 @@
     }
   },
   "sha256_deste_recibo": "em recibo-m4.json.sha256",
-  "aprovado_por": null,
-  "aprovacao": "pendente",
+  "aprovado_por": "Lampião",
+  "aprovacao": {
+    "commit_origem": "0e6ed2edb96a08c44a239b601f293a9f5d3d63cf",
+    "data": "2026-12-01",
+    "mensagem": "msg_99691ee27355",
+    "nota": "folha M4 compartilhada do elenco aprovada; nenhuma mudança de gameplay autorizada por este aceite"
+  },
   "rodada_1": {
     "commit": "830b9a676894c805a26314cc899f4ef877a1d7ba",
     "veredito": "NÃO ACEITO pelo Lampião (msg_b8b9a67e6cd0) só por legibilidade: rótulos e coordenadas sobre o traço denso no perfil e no topo; fontes, âncoras, escala e recibo passaram",
