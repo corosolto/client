@@ -309,11 +309,13 @@ function ensaioDanca(arma, camView, comLuneta) {
   const tp = g.playerTP, ctrl = tp.ctrl;
   let tocando = null;
   tp.ctrl = { emote: id => { tocando = id; }, emoteAtual: () => tocando, pararEmote: () => { tocando = null; }, update() {} };
-  if (comLuneta) g._scope(true, true);
+  if (comLuneta === true) g._scope(true, true);
   for (let i = 0; i < 30; i++) quadro();
   g._emoteCamK = 0;
   g._emotePick('passinho');
   const scopedNoPick = p.scoped;
+  // 'depois': a luneta engata com a dança já tocando (a ordem que o _emotePick não vê).
+  if (comLuneta === 'depois') { for (let i = 0; i < 5; i++) quadro(); g._scope(true, true); }
   for (let i = 0; i < 90; i++) quadro();
   const row = { arma, cam: camView, luneta: comLuneta, dancando: g._emoteAtual, scopedNoPick, scoped: p.scoped,
     corpoVisivel: tp.group.visible, camOlhoM: arred(cam.getWorldPosition(new V3()).distanceTo(g._eyeWorld), 4) };
@@ -415,7 +417,7 @@ for (const arma of ARMAS.filter(w => WEAPONS[w].scope)) for (const camView of CA
 }
 for (const arma of ARMAS.filter(w => WEAPONS[w].scope)) {
   for (const camView of CAMS_ENGATE) viewmodels.push(ensaioViewmodel(arma, camView));
-  for (const camView of CAMS_ENGATE.slice(1)) for (const comLuneta of [false, true]) dancas.push(ensaioDanca(arma, camView, comLuneta));
+  for (const camView of CAMS_ENGATE.slice(1)) for (const comLuneta of [false, true, 'depois']) dancas.push(ensaioDanca(arma, camView, comLuneta));
 }
 g.dispose?.();
 
@@ -462,7 +464,9 @@ function portaoLuneta() {
   if (ruinsFora.length) falhas.push(`3ª pessoa/ombro: ${ruinsFora.length} de ${celulas.fora.length} células acima de ${teto.toFixed(4)}° — pior ${piorFora.id} ${piorFora.graus}° (${piorFora.cm} cm)`);
   const engate = portaoEngate(teto, falhas);
   for (const v of viewmodels.filter(x => x.cam !== 'first' && x.visiveis)) falhas.push(`viewmodel ${v.arma}/${v.cam}: braços de 1ª pessoa em ${v.visiveis} de ${v.fita.length} quadros (${v.fita})`);
-  for (const d of dancas.filter(x => x.luneta)) {
+  for (const d of dancas.filter(x => x.luneta === 'depois'))
+    if (d.dancando && d.scoped) falhas.push(`dança ${d.arma}/${d.cam}: luneta engatada no meio da dança (corpo ${d.corpoVisivel ? 'visível' : 'oculto'})`);
+  for (const d of dancas.filter(x => x.luneta === true)) {
     const ref = dancas.find(x => x.arma === d.arma && x.cam === d.cam && !x.luneta);
     const id = `dança ${d.arma}/${d.cam}`;
     if (d.dancando !== 'passinho' || ref.dancando !== 'passinho') { falhas.push(`${id}: a dança não começou`); continue; }
@@ -590,7 +594,7 @@ for (const e of engates) {
 
 console.log('\n[H] VIEWMODEL NO ENGATE (V = desenhado; 1º quadro é antes de engatar) e DANÇA COM LUNETA');
 for (const v of viewmodels) console.log(`${pad(v.arma, 11)}${pad(v.cam, 9)}${v.fita}`);
-for (const d of dancas) console.log(`${pad(d.arma, 11)}${pad(d.cam, 9)}${pad(d.luneta ? 'luneta' : 'quadril', 9)}dança ${d.dancando} · scoped ${d.scoped} · corpo ${d.corpoVisivel ? 'visível' : 'oculto'} · câmera−olho ${d.camOlhoM} m`);
+for (const d of dancas) console.log(`${pad(d.arma, 11)}${pad(d.cam, 9)}${pad(d.luneta === 'depois' ? 'depois' : d.luneta ? 'luneta' : 'quadril', 9)}dança ${d.dancando} · scoped ${d.scoped} · corpo ${d.corpoVisivel ? 'visível' : 'oculto'} · câmera−olho ${d.camOlhoM} m`);
 
 console.log(`\ninstrumento: ${foraDoCone} raios do 1º tiro fora do cone nominal (pior excesso ${resumo.piorExcessoGraus}°) · sistemático médio do 1º tiro a 25 m: ${sistMedioGraus}°`);
 
