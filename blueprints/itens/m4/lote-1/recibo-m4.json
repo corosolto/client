@@ -295,12 +295,12 @@
     "m4-folha.png": {
       "caminho": "blueprints/itens/m4/lote-1/m4-folha.png",
       "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/itens/m4/lote-1/m4-folha.png",
-      "sha256": "96b62d3d611712cb5057b3d8ac0dfc2289bec38fd7c17251ae6a9275eb3b635c"
+      "sha256": "27a6eebc40fd16c37dc080a3adc730def268e01189fe5b08c20bed22e980ed0f"
     },
     "m4-prancha.py": {
       "caminho": "blueprints/itens/m4/lote-1/m4-prancha.py",
       "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/itens/m4/lote-1/m4-prancha.py",
-      "sha256": "05a575dfb963c22ae4fc47b7ba60a4687637e701ed745a618a2d8fa48a50dc95"
+      "sha256": "837308c119d4925b52e13f6f605b4488949e7183924d612ca5d08b1f37470bfa"
     },
     "vistas-m4.json": {
       "caminho": "blueprints/itens/m4/lote-1/vistas-m4.json",
@@ -310,5 +310,31 @@
   },
   "sha256_deste_recibo": "em recibo-m4.json.sha256",
   "aprovado_por": null,
-  "aprovacao": "pendente"
+  "aprovacao": "pendente",
+  "rodada_1": {
+    "commit": "830b9a676894c805a26314cc899f4ef877a1d7ba",
+    "veredito": "NÃO ACEITO pelo Lampião (msg_b8b9a67e6cd0) só por legibilidade: rótulos e coordenadas sobre o traço denso no perfil e no topo; fontes, âncoras, escala e recibo passaram",
+    "prancha_sha256": "96b62d3d611712cb5057b3d8ac0dfc2289bec38fd7c17251ae6a9275eb3b635c",
+    "m4_prancha_py_sha256": "05a575dfb963c22ae4fc47b7ba60a4687637e701ed745a618a2d8fa48a50dc95",
+    "recibo_sha256": "8544a113a99317d83c39bae86f6f10d20a14ec342c0c9489f62104ffa6cf7c82"
+  },
+  "rodada_2": {
+    "pedido": "alterar só m4-prancha.py e m4-folha.png para nenhum rótulo cruzar o traço ou outro texto",
+    "mudancas": [
+      "faixa branca de 120 px acima do perfil e abaixo do topo; os rótulos de âncora (nome e coordenadas) ficam nessas faixas, com fundo branco, borda da cor da âncora e linha-guia fina até o marcador",
+      "frente e costas: rótulo abaixo da vista, também com linha-guia",
+      "os textos curtos \"+Y\" e \"+Z\" junto às setas saíram; as setas e os símbolos ficam, e a legenda diz verde = +Y, azul = +Z, círculo com ponto = saindo da tela, com xis = entrando",
+      "título do perfil subiu para cima da faixa de rótulos; barra de 10 cm desceu para baixo da faixa do topo"
+    ],
+    "inalterado": "os quatro PNGs-fonte, ancoras-m4.json, vistas-m4.json e m4-folha.mjs são byte a byte os mesmos; marcadores e setas continuam nos mesmos pixels de cada vista (as vistas só desceram juntas na prancha para abrir a faixa)",
+    "conferencia_automatica": {
+      "metodo": "m4-prancha.py mede cada caixa de rótulo contra os pixels escuros (<128) das fontes coladas e contra as outras caixas",
+      "rotulos": 10,
+      "sobre_traco": 0,
+      "sobre_outro_rotulo": 0
+    },
+    "composicao_s": 0.18,
+    "revisao_e_retrabalho": "não medido; houve dois passes de ajuste da composição nesta rodada",
+    "custo": 0
+  }
 }
