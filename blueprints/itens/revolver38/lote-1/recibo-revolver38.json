@@ -119,6 +119,30 @@
     "revolver38-folha.png": {"caminho": "blueprints/itens/revolver38/lote-1/revolver38-folha.png", "sha256": "c7a6ad45fd14c5ede4a97cc282e78f163c58ff6a9a429be10e18290724162dc3"}
   },
   "sha256_deste_recibo": "em recibo-revolver38.json.sha256",
-  "aprovado_por": null,
-  "revisao_independente": {"status": "pendente", "revisor": "Hipster Alternativo"}
+  "aprovado_por": "Hipster Alternativo",
+  "revisao_independente": {
+    "status": "aceito",
+    "revisor": "Hipster Alternativo",
+    "commit_origem": "1ffc05ce3fc3a2e342f29371c74b761cc57642aa",
+    "data": "2026-12-01",
+    "mensagem": "resposta ao msg_10fe5e31395d",
+    "verificacoes": [
+      "10 hashes do recibo e o sidecar conferem; GLB baixado de staging@c2035c74 pelo GitHub com SHA-256 2e4df847150e8752277dd8567945e5dcd0f73f4fce9411ec9bbf757e456238cd, igual a WORLD_VER.revolver38",
+      "CFG len 0,24, rot [0,270,0], gripZ 0,68; revolver38 em ONE_HANDED, guarda null e nenhum marcador/rótulo de guarda na folha",
+      "hierarquia real: 32 nós, 22 malhas, uma raiz, 29 translações, 12 quaternions e uma escala, sem matriz",
+      "weaponModel reproduzido com GLTFLoader do three: 9.508 vértices, 6.954 triângulos, escala 0,2404696635 (diferença de float32 de 1e-9 para o recompute do gerador) e deslocamento 0,1796484; boca com 204 vértices e coronha com 29, iguais às âncoras publicadas",
+      "punho, boca e coronha caem dentro da silhueta no perfil e no topo",
+      "rasterização independente dos triângulos com hierarquia: zero de 4.968 pixels de borda sem traço a até 3 px (perfil 0/2.240, frente 0/755, costas 0/756, topo 0/1.217); traço fora da silhueta no máximo 3,16 px",
+      "mutantes próprios: hierarquia ignorada deixou 913 pixels sem traço e até 269 px fora; sem yaw deixou 4.730; yaw de 90° deixou 1.998; deslocamento de 1 px e buraco de 13 px foram detectados nas quatro vistas",
+      "prancha 1878×2018 e quatro fontes abertas em resolução nativa; tambor, cão, guarda-mato e cano coerentes, título sem corte, oito rótulos sem conflito e escala de 0,24 m contra boneco a 380 px/m",
+      "nota não bloqueante preservada sem alterar a arte aceita: a legenda da escala usa 'a REVÓLVER .38'; a forma gramatical preferível seria 'o REVÓLVER .38'",
+      "o revisor não reexecutou revolver38-folha.mjs nem a composição SVG/PNG, não rodou o recompute do gerador e não conferiu a reprodução byte a byte; essas provas já constam na validação do gerador"
+    ],
+    "ferramenta_revisao": "GLTFLoader do three para reproduzir weaponModel; rasterização e mutantes próprios; inspeção visual em resolução nativa",
+    "medidas_runtime": {
+      "punho": "dentro da silhueta no perfil e no topo",
+      "guarda": "null, corretamente ausente por ser arma de uma mão",
+      "nota": "coordenadas fiéis ao runtime; a régua 3D/IK continua separada"
+    }
+  }
 }
