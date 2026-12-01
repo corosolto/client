@@ -1,0 +1,78 @@
+{
+  "img/textures/hd_lajes/chapa_color.webp": {
+    "source": "018b5b66745955f86dfccadb0483d11b952a8e0274f808470158ccd12554e20d",
+    "derived": "f34eab6e2fcf658d86838374633389b6658e773268eedf44f9c74cf1e8f00656"
+  },
+  "img/textures/hd_lajes/chapa_normal.webp": {
+    "source": "34cfa98bf11c07168867ca149af31d3ee5c0813a47e50253e66347d944fddce7",
+    "derived": "dfe37cc2c39ee53b962d841e81462546d6ee3469a3b1ee519bcd3e85dd185672"
+  },
+  "img/textures/hd_lajes/forma_color.webp": {
+    "source": "f7f240798b6a3c3a08f883ec60020c2e558ee1e57e5f455e7c6bf7d4c90d053d",
+    "derived": "592b5abade8b581c92a778e2783519e9fa0763c108fc8ac361bf3988fa358131"
+  },
+  "img/textures/hd_lajes/forma_normal.webp": {
+    "source": "e17aadf4340e1f7d79cf81efb1b5007ed5efc4435d7e5389029a1f690acee05e",
+    "derived": "93492ef328fe89905a6ef8cb69369c7a21be81d66325b2d04a997c7f2065f178"
+  },
+  "img/textures/hd_lajes/piso_cor_rug.webp": {
+    "source": "03bca9f9fa81e333726724429f2f6e845e8751856e25ae83caafaf95625ee68e",
+    "derived": "ca0d3de51d6237199f1f28a600cf3943804877e71f7ec62566b709043593407d"
+  },
+  "img/textures/hd_lajes/piso_normal.webp": {
+    "source": "956b373239f871717283352807550467bbff1e63fa30591bfdc721d0cdcd92f5",
+    "derived": "b0440781727e1198d1eb043de1aa39c47390e3ab65b963d9ad74288aa665072c"
+  },
+  "img/textures/hd_lajes/reboco_cor_rug.webp": {
+    "source": "877f6699daa2d4326e7d365db4d25b2ec60af76fe2a04896d3399796c618ed08",
+    "derived": "6dadcab14eb5a2c06a05766b3368005e275de294fbe5440e17cc184e0bfda214"
+  },
+  "img/textures/hd_lajes/reboco_normal.webp": {
+    "source": "f1a8b614ca72b7cd527a446dcc3cd82029ba6fd1d1d9a5bee95ba6f21818458e",
+    "derived": "46c74f80f14e277813fafe8cc0a34e78cedf6239c57f5207948af9b436283ab6"
+  },
+  "img/textures/hd_sertao/clay_block_wall_cor.webp": {
+    "source": "b1c8eaa763633d04c058cb19459be1761cda084556d33942c626c1d5670b96a8",
+    "derived": "2e221593ac61a0d278e6e0c1d05bce6c5e834348d246ec59d6e19f687647c0a7"
+  },
+  "img/textures/hd_sertao/clay_roof_tiles_02_cor.webp": {
+    "source": "7f736bda1899b781591a1989b2f65efc8f23b760ff1c4d69b03a326d6476a7ce",
+    "derived": "7eec2b1434f75ee1b58f0d841c042e9e3b74a6a206045aa0d58d80768d6a767e"
+  },
+  "img/textures/hd_sertao/clay_roof_tiles_02_normal.webp": {
+    "source": "0c10fbcba9d14c7d5b01b075660358b5cc5bf627a4b51b3af758b4b54a9e729a",
+    "derived": "81ec20241fb2d5be5191e3e22bef2cb071aeda985f48c5a7d7aeacfe997792ab"
+  },
+  "img/textures/hd_sertao/dry_ground_01_cor.webp": {
+    "source": "37fec99ad7a61dc91ff82d04f4b9ca837da5a747c7d5e3efee54a295a4abfcc9",
+    "derived": "03b958a250b292e5cffb646aea09ae01c107cd82da60de542d97bff503888843"
+  },
+  "img/textures/hd_sertao/dry_ground_01_normal.webp": {
+    "source": "15d65dd6a7850a4c35b91320fe3e7873d8acb430441a62c0ec26ce071d8d8ded",
+    "derived": "3115fd8cb9c6f39cefa2b54b5eaef024cb586bef38adca1c1d1704fc54f0c4f9"
+  },
+  "img/textures/hd_sertao/dry_ground_01_rough.webp": {
+    "source": "54c7321d7dc0079945d41674648bc79c82af7fb697324221352f39e196d09e69",
+    "derived": "a349158e94a876695928cd95fc1708323cc4f43f6b1fa24ba455b7d0fab03348"
+  },
+  "img/textures/hd_sertao/dry_ground_rocks_cor.webp": {
+    "source": "0639e2b60860f5992f84ae86536e099b011e336d5eaf2c57d98214e78f045ee7",
+    "derived": "d7a3facb12d12513b13e2a14377e97c6ea0ad7b00100caa4cdf69655d1c326ae"
+  },
+  "img/textures/hd_sertao/old_planks_02_cor.webp": {
+    "source": "9d0ded4d1461e1e35818cc30e46882543118640c2e2ce680fa4f3e11113a1df0",
+    "derived": "57a7a89049237a2a8b1234e4f06cf0f623b61447657c221416e351cafe5f34c4"
+  },
+  "img/textures/hd_sertao/old_planks_02_normal.webp": {
+    "source": "631fdfdde6e9048c9564b3ed9b4f8e7d997d98d59673b518780a3383459a242c",
+    "derived": "0b9c2d9eb875c6e293f9c7f6f164eeafb315902c06b774a5c2ff580487367734"
+  },
+  "img/textures/hd_sertao/white_rough_plaster_cor.webp": {
+    "source": "c461a56709bc8b0f9941b9c9f69543cf1e8cf74faa257f728d53819df481e9f7",
+    "derived": "1ba8e804df60a8c1dc780a410a86c176c8e17955de7e287ac99175781c4096e8"
+  },
+  "img/textures/hd_sertao/white_rough_plaster_normal.webp": {
+    "source": "3d6614e385a5b402b824a8b607110347088a11a15ee77c7ab54684f23d151aa2",
+    "derived": "f9390429a1bd95bc36daafa4a59d547905b8de536204454043e5f10e1d242016"
+  }
+}
