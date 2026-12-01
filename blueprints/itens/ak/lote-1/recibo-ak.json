@@ -241,9 +241,25 @@
     }
   },
   "sha256_deste_recibo": "em recibo-ak.json.sha256",
-  "aprovado_por": null,
+  "aprovado_por": "Hipster Alternativo",
   "revisao_independente": {
-    "status": "pendente",
-    "revisor": "Hipster Alternativo"
+    "status": "aceito",
+    "revisor": "Hipster Alternativo",
+    "commit_origem": "3b1bb17fcae6f086ce25a5c3eb941b7dc3fc6f41",
+    "data": "2026-12-01",
+    "mensagem": "resposta ao msg_543fb428dbf5",
+    "verificacoes": [
+      "10 hashes do recibo e sidecar conferem",
+      "GLB public/models/weapons/ak.glb em staging@869a3e83 tem SHA-256 aae400d6…6eca, igual a WORLD_VER.ak; FAMILY_VER.ak (2a2d5d470d) é outro asset e não se aplica",
+      "normalização e âncoras recalculadas com script próprio (CFG ak len 0,88, rot [0,270,0], gripZ 0,62, yaw antes do box): s = 0,8817221135029354, deslocamento 0,119766, box idêntico; punho, guarda (0,005; −0,045; 0,1974), boca (77 vértices) e coronha (135 vértices) idênticos a ancoras-ak.json",
+      "silhueta do GLB rasterizada com o yaw aplicado, na mesma câmera, escala e enquadramento: 0 pixel de borda sem traço a até 3 px (perfil 0/6.724, frente 0/1.265, costas 0/1.271, topo 0/3.763; total 0/13.023); traço fora da silhueta só em cantos de antialias, no máximo 3,16 px, e um canto côncavo na base do carregador a 4,12 px",
+      "frente, costas e prancha inspecionadas: contornos contínuos, quatro vistas coerentes, 10 rótulos sem conflito"
+    ],
+    "ferramenta_revisao": "wmask.mjs com parâmetro de yaw (SHA-256 39b83524e5eb4d83bf0fd7cf60a3f820b3d0ff692ac5c2c9d87b023ba85b5f3a)",
+    "medidas_runtime": {
+      "punho": "no perfil, (0,0,0) fica 0,9 cm abaixo da borda inferior do receptor na mesma coluna, junto ao guarda-mato e fora da silhueta; no topo cai dentro",
+      "guarda": "no perfil, gripPoints(ak).fore fica 9,3 cm abaixo da borda inferior do guarda-mão na mesma coluna e a 3,2 cm do ponto mais próximo da arma (o carregador); no topo cai dentro",
+      "nota": "coordenadas do runtime, não contato; dados para a régua 3D e o IK, não defeito da folha"
+    }
   }
 }
