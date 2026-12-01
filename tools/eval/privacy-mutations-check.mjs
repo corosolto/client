@@ -11,6 +11,8 @@ const cases = [
   ['privacy-choice-check.mjs', 'cross-reconsent', 'A verified explicit page choice in another tab must activate the loader'],
   ['privacy-choice-check.mjs', 'v2-telemetry', 'A v2 refusal must remain refused for telemetry'],
   ['privacy-choice-check.mjs', 'late-load', 'A late emitter must respect a v2 refusal'],
+  ['privacy-choice-check.mjs', 'drop-withdraw-retry', 'Explicit reconsent must retry an aborted page view'],
+  ['privacy-choice-check.mjs', 'detach-new-request', 'Completion of the old request must not detach the new controller'],
   ['privacy-workflow-check.mjs', 'step', 'The browser gate must execute the privacy fixture after Chromium setup'],
   ['privacy-workflow-check.mjs', 'trigger', 'Privacy path must select the browser gate'],
   ['privacy-workflow-check.mjs', 'worker-trigger', 'Privacy path must select the browser gate: src/cf/worker.ts'],

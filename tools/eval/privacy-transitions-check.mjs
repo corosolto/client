@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
-const fixtureNavigator={locks:{request(_name,_options,callback){try{return Promise.resolve(callback());}catch(error){return Promise.reject(error);}}}};
+import { privacyIndexedDB } from "./lib/privacy-indexeddb-fixture.mjs";
 
 let source=readFileSync(new URL('../../public/js/privacy-runtime.js',import.meta.url),'utf8');
 const mutant=process.argv.find(arg=>arg.startsWith('--mutant='))?.slice(9);
@@ -11,12 +11,12 @@ if(mutant==='forget-refusal')mutate('localRefusal=true;pageBlocked=true;','local
 if(mutant==='revive-page')mutate('if(analytics && !invalidatePage && record?.analytics!==false && record?.pageUsage)','if(analytics && record?.pageUsage)');
 if(mutant==='mixed-events')mutate("function notifyPage() { window.dispatchEvent(new CustomEvent('cs-page-usage-change',{detail:null})); }","function notifyPage() { notify(choice());window.dispatchEvent(new CustomEvent('cs-page-usage-change',{detail:null})); }");
 assert(!mutant || ['post-write-read','forget-refusal','mixed-events','revive-page'].includes(mutant),'Unknown mutation');
-function tab(values=new Map()) {
+function tab(values=new Map([['cs_privacy_v2','{}']])) {
   const listeners=new Map(),events=[];
   const state={failWrite:false,failRead:false,failReadAfterWrite:false};
-  const store={getItem(key){if(state.failRead)throw new Error('read blocked');return values.get(key)??null;},setItem(key,value){if(state.failWrite)throw new Error('write blocked');values.set(key,value);if(key==='cs_privacy' && state.failReadAfterWrite)state.failRead=true;},removeItem(key){if(state.failWrite)throw new Error('write blocked');values.delete(key);}};
+  const store={getItem(key){if(state.failRead)throw new Error('read blocked');return values.get(key)??null;},setItem(key,value){if(state.failWrite)throw new Error('write blocked');values.set(key,value);if(key==='cs_privacy_v2' && state.failReadAfterWrite)state.failRead=true;},removeItem(key){if(state.failWrite)throw new Error('write blocked');values.delete(key);}};
   const window={addEventListener(type,fn){listeners.set(type,[...(listeners.get(type)||[]),fn]);},dispatchEvent(event){events.push(event.type);for(const fn of listeners.get(event.type)||[])fn(event);}};
-  const context={window,navigator:fixtureNavigator,setTimeout,clearTimeout,AbortController,localStorage:store,sessionStorage:{removeItem(){}},location:{protocol:'https:',port:'',hostname:'corosolto.com.br'},document:{createElement:()=>({}),head:{appendChild(){}}},CustomEvent:class {constructor(type,options){this.type=type;this.detail=options?.detail;}},Date,JSON};
+  const context={window,indexedDB:privacyIndexedDB(),setTimeout,clearTimeout,AbortController,localStorage:store,sessionStorage:{removeItem(){}},location:{protocol:'https:',port:'',hostname:'corosolto.com.br'},document:{createElement:()=>({}),head:{appendChild(){}}},CustomEvent:class {constructor(type,options){this.type=type;this.detail=options?.detail;}},Date,JSON};
   vm.runInNewContext(source,context);
   return {privacy:window.__csPrivacy,state,events,listeners,values};
 }
@@ -50,9 +50,9 @@ function tab(values=new Map()) {
 }
 {
   const first=tab();await first.privacy.set(false);
-  first.values.set('cs_privacy',JSON.stringify({version:'corosolto-analytics-v1',analytics:false,pageUsage:{version:'corosolto-page-view-v1',enabled:true}}));
+  first.values.set('cs_privacy_v2',JSON.stringify({version:'corosolto-analytics-v1',analytics:false,pageUsage:{version:'corosolto-page-view-v1',enabled:true}}));
   await first.privacy.set(true);
   assert.equal(first.privacy.pageAllowed(),false,'Telemetry reconsent must not revive concurrent stale page consent');
-  assert.equal(JSON.parse(first.values.get('cs_privacy')).pageUsage,undefined,'Telemetry reconsent must discard stale page consent');
+  assert.equal(JSON.parse(first.values.get('cs_privacy_v2')).pageUsage,undefined,'Telemetry reconsent must discard stale page consent');
 }
 console.log('PASS consent commit, local refusal and purpose notifications');

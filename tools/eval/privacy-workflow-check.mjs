@@ -31,6 +31,7 @@ for (const path of [
   'public/js/privacy-runtime.js', 'public/js/privacy-preferences.js', 'public/js/account-entry.js',
   'src/cf/worker.ts', 'src/lib/usage-script.mjs', 'src/pages/privacidade.astro', 'src/pages/api/usage-event.ts',
   'tools/eval/privacy-browser-check.mjs', 'tools/eval/privacy-choice-check.mjs',
+  'tools/eval/lib/privacy-indexeddb-fixture.mjs',
   'tools/eval/privacy-explicit-consent-check.mjs', 'tools/eval/privacy-mutations-check.mjs',
   'tools/eval/privacy-workflow-check.mjs', 'tools/eval/privacy-storage-check.mjs', 'tools/eval/privacy-worker-check.mjs', 'tools/eval/privacy-transitions-check.mjs', 'tools/eval/privacy-effective-check.mjs', 'tools/eval/privacy-atomic-check.mjs', 'tools/eval/privacy-concurrency-check.mjs',
 ]) assert(casa('portao',path), `Privacy path must select the browser gate: ${path}`);

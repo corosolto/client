@@ -10,12 +10,18 @@ export const usageScript = `(() => {
   let pending;
   function update() {
     if (window.__csPrivacy?.pageAllowed() !== true) {
-      pending?.abort();
+      if (pending) {
+        const request = pending;
+        pending = null;
+        sent = false;
+        request.abort();
+      }
       return;
     }
     if (sent) return;
     sent = true;
-    pending = new AbortController();
+    const request = new AbortController();
+    pending = request;
     fetch(${JSON.stringify(USAGE_EVENT_PATH)}, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -25,8 +31,8 @@ export const usageScript = `(() => {
       redirect: 'error',
       referrer: '',
       referrerPolicy: 'strict-origin',
-      signal: pending.signal,
-    }).catch(() => {}).finally(() => { pending = null; });
+      signal: request.signal,
+    }).catch(() => {}).finally(() => { if (pending === request) pending = null; });
   }
   window.addEventListener('cs-page-usage-change', update);
   update();

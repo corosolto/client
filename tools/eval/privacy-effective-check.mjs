@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {build} from 'esbuild';
 import vm from 'node:vm';
-const fixtureNavigator={locks:{request(_name,_options,callback){try{return Promise.resolve(callback());}catch(error){return Promise.reject(error);}}}};
+import { privacyIndexedDB } from "./lib/privacy-indexeddb-fixture.mjs";
 
 const scenario=process.argv.find(arg=>arg.startsWith('--case='))?.slice(7);
 const mutant=process.argv.find(arg=>arg.startsWith('--mutant='))?.slice(9);
@@ -17,15 +17,15 @@ const telemetry=value=>JSON.stringify({version:'corosolto-analytics-v1',analytic
 const page=JSON.stringify({version:'corosolto-page-view-v1',enabled:true});
 function tab(values) {
   const listeners=new Map(),requests=[],state={failTelemetryWrite:false,failRead:false};
-  const localStorage={getItem(key){if(state.failRead)throw new Error('read unavailable');return values.get(key)??null;},setItem(key,value){if(state.failTelemetryWrite && key==='cs_privacy')throw new Error('write unavailable');values.set(key,value);},removeItem(key){values.delete(key);}};
+  const localStorage={getItem(key){if(state.failRead)throw new Error('read unavailable');return values.get(key)??null;},setItem(key,value){if(state.failTelemetryWrite && key==='cs_privacy_v2')throw new Error('write unavailable');values.set(key,value);},removeItem(key){values.delete(key);}};
   const window={addEventListener(type,fn){listeners.set(type,[...(listeners.get(type)||[]),fn]);},dispatchEvent(event){for(const fn of listeners.get(event.type)||[])fn(event);}};
-  const context={window,navigator:fixtureNavigator,setTimeout,clearTimeout,AbortController,localStorage,sessionStorage:{removeItem(){}},location:{protocol:'https:',hostname:'corosolto.com.br',port:'',search:'?utm_source=fixture'},document:{referrer:'',createElement:()=>({}),head:{appendChild(){}}},CustomEvent:class {constructor(type,options){this.type=type;this.detail=options?.detail;}},URL,URLSearchParams,Date,JSON,fetch(_url,options){requests.push(JSON.parse(options.body));return Promise.resolve();}};
+  const context={window,indexedDB:privacyIndexedDB(),setTimeout,clearTimeout,AbortController,localStorage,sessionStorage:{removeItem(){}},location:{protocol:'https:',hostname:'corosolto.com.br',port:'',search:'?utm_source=fixture'},document:{referrer:'',createElement:()=>({}),head:{appendChild(){}}},CustomEvent:class {constructor(type,options){this.type=type;this.detail=options?.detail;}},URL,URLSearchParams,Date,JSON,fetch(_url,options){requests.push(JSON.parse(options.body));return Promise.resolve();}};
   vm.runInNewContext(code,context);
   return {api:context.fixture,privacy:window.__csPrivacy,state,requests,storage(key,newValue){for(const fn of listeners.get('storage')||[])fn({key,newValue});}};
 }
 async function runCollector() {
   for(const fail of [false,true]) {
-    const values=new Map([['cs_privacy',telemetry(true)],['cs_anon','fixture-uuid']]);
+    const values=new Map([['cs_privacy_v2',telemetry(true)],['cs_anon','fixture-uuid']]);
     const a=tab(values);
     a.api.jogadoresUnicos.evento('page_view','fixture');
     assert.equal(a.requests.at(-1).consent,'granted');
@@ -50,19 +50,19 @@ async function runCollector() {
 }
 async function runTabs() {
   for(const fail of [false,true]) {
-    const values=new Map([['cs_privacy',telemetry(true)],['cs_anon','fixture-uuid']]);
+    const values=new Map([['cs_privacy_v2',telemetry(true)],['cs_anon','fixture-uuid']]);
     const a=tab(values),b=tab(values);
     a.state.failTelemetryWrite=fail;
     try{await a.privacy.set(false);}catch(e){if(!fail)throw e;}
     const old=telemetry(false);
     await b.privacy.set(true);await b.privacy.setPageUsage(true);
-    assert.equal(JSON.stringify(JSON.parse(values.get('cs_privacy')).pageUsage),page,'The second tab must establish page consent');
-    a.storage('cs_privacy',old);
-    a.state.failRead=true;a.storage('cs_privacy',old);a.state.failRead=false;
+    assert.equal(JSON.stringify(JSON.parse(values.get('cs_privacy_v2')).pageUsage),page,'The second tab must establish page consent');
+    a.storage('cs_privacy_v2',old);
+    a.state.failRead=true;a.storage('cs_privacy_v2',old);a.state.failRead=false;
     if(fail)assert.equal(await a.privacy.setPageUsage(true),false,'Local refusal must not grant page consent');
-    a.storage('cs_privacy',values.get('cs_privacy'));
-    a.storage('cs_privacy',values.get('cs_privacy'));
-    assert.equal(JSON.stringify(JSON.parse(values.get('cs_privacy') || '{}').pageUsage),page,'A stale event or local veto must not delete newer page consent');
+    a.storage('cs_privacy_v2',values.get('cs_privacy_v2'));
+    a.storage('cs_privacy_v2',values.get('cs_privacy_v2'));
+    assert.equal(JSON.stringify(JSON.parse(values.get('cs_privacy_v2') || '{}').pageUsage),page,'A stale event or local veto must not delete newer page consent');
     assert.equal(b.privacy.pageAllowed(),true,'The consenting tab remains eligible');
     assert.equal(a.privacy.allowed(),!fail,'Only unsaved local refusal remains effective');
     assert.equal(a.privacy.pageAllowed(),!fail,'Persisted refusal must allow later cross-tab consent');

@@ -1,14 +1,29 @@
 /* A telemetria do jogo mantém a escolha padrão. A contagem de páginas exige consentimento gravado. */
 (function () {
   if (window.__csPrivacy) return;
-  const VERSION='corosolto-analytics-v1',KEY='cs_privacy',PAGE_VERSION='corosolto-page-view-v1';
+  const VERSION='corosolto-analytics-v2',KEY='cs_privacy_v2',LEGACY_KEY='cs_privacy',PAGE_VERSION='corosolto-page-view-v1';
   let pageBlocked=false,localRefusal=false,localPageRefusal=false,knownRefusal=false,invalidatePage=false,telemetryRevision=0,pageRevision=0;
+  let migrationSeed;
   function parseRecord(raw) {
     try { const value=JSON.parse(raw || 'null');return value && typeof value==='object' && !Array.isArray(value)?value:null; } catch { return null; }
   }
-  function readRecord() { return parseRecord(localStorage.getItem(KEY)); }
+  function readRecord() {
+    const raw=localStorage.getItem(KEY);
+    if(raw===null)return migrationSeed || null;
+    migrationSeed=undefined;
+    return parseRecord(raw);
+  }
   function telemetry(value) {
-    return [VERSION,'corosolto-analytics-v2'].includes(value?.version) && typeof value.analytics==='boolean'?value:null;
+    return ['corosolto-analytics-v1',VERSION].includes(value?.version) && typeof value.analytics==='boolean'?value:null;
+  }
+  function legacySeed() {
+    const record=parseRecord(localStorage.getItem(LEGACY_KEY));
+    const seed=telemetry(record)?{version:VERSION,analytics:record.analytics}: {};
+    if(typeof record?.updatedAt==='string' && 'analytics' in seed)seed.updatedAt=record.updatedAt;
+    if(record?.analytics!==false && record?.pageUsage?.version===PAGE_VERSION && typeof record.pageUsage.enabled==='boolean'){
+      seed.pageUsage={version:PAGE_VERSION,enabled:record.pageUsage.enabled};
+    }
+    return seed;
   }
   function choice() {
     if(localRefusal)return {version:VERSION,analytics:false};
@@ -22,23 +37,53 @@
   function pageAllowed() {
     if(pageBlocked || localRefusal || localPageRefusal)return false;
     try {
-      const record=readRecord(),page=record?.pageUsage;
+      const record=parseRecord(localStorage.getItem(KEY)),page=record?.pageUsage;
       return record?.analytics!==false && page?.version===PAGE_VERSION && page.enabled===true;
     } catch { pageBlocked=true;return false; }
   }
   function withLock(callback) {
-    let timer;
-    try {
-      if(!navigator.locks?.request)return Promise.reject(new Error('privacy_lock_unavailable'));
-      const controller=new AbortController();let expired=false;
-      const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>{expired=true;controller.abort();reject(new Error('privacy_lock_timeout'));},2000);});
-      const request=navigator.locks.request('cs-privacy-choice',{signal:controller.signal},()=>{
-        if(expired)return null;
+    return new Promise((resolve,reject)=>{
+      let db,transaction,finished=false;
+      const timer=setTimeout(()=>fail(new Error('privacy_lock_timeout')),2000);
+      function finish() {
+        finished=true;
         clearTimeout(timer);
-        return callback();
-      });
-      return Promise.race([request,timeout]).finally(()=>clearTimeout(timer));
-    } catch(e) { clearTimeout(timer);return Promise.reject(e); }
+        db?.close();
+      }
+      function fail(error) {
+        if(finished)return;
+        finish();
+        try { transaction?.abort(); } catch {}
+        reject(error);
+      }
+      try {
+        const open=indexedDB.open('cs-privacy-choice',1);
+        open.onupgradeneeded=()=>{
+          if(finished)open.transaction.abort();
+          else open.result.createObjectStore('lock');
+        };
+        open.onblocked=()=>fail(new Error('privacy_lock_blocked'));
+        open.onerror=()=>fail(open.error);
+        open.onsuccess=()=>{
+          db=open.result;
+          if(finished){db.close();return;}
+          try {
+            transaction=db.transaction('lock','readwrite');
+            transaction.onabort=()=>fail(transaction.error || new Error('privacy_lock_aborted'));
+            const request=transaction.objectStore('lock').get(0);
+            // O callback roda com a transação ativa. A gravação no localStorage é o commit.
+            request.onsuccess=()=>{
+              if(finished)return;
+              try {
+                const result=callback();
+                finish();
+                resolve(result);
+              } catch(error) { fail(error); }
+            };
+          } catch(error) { fail(error); }
+        };
+      } catch(error) { fail(error); }
+    });
   }
   function setPageUsage(enabled) {
     if(typeof enabled!=='boolean')return Promise.reject(new TypeError('privacy_invalid'));
@@ -93,6 +138,7 @@
       return value;
     }).then(result=>revision===telemetryRevision?result:null).catch(e=>{if(revision!==telemetryRevision)return null;if(analytics){pageBlocked=true;notifyPage();}throw e;});
   }
+  try { if(localStorage.getItem(KEY)===null)migrationSeed=legacySeed(); } catch {}
   if(!allowed())clearOptionalStorage();
   window.addEventListener('cs-page-usage-change', enableUsage);
   window.addEventListener('storage',event=>{
@@ -111,5 +157,13 @@
     notifyPage();
   });
   window.__csPrivacy={allowed,choice,set,pageAllowed,setPageUsage};
+  if(migrationSeed) {
+    const seed=migrationSeed;
+    void withLock(()=>{
+      if(localStorage.getItem(KEY)===null)localStorage.setItem(KEY,JSON.stringify(seed));
+      migrationSeed=undefined;
+      notifyPage();
+    }).catch(()=>{});
+  }
   enableUsage();
 })();

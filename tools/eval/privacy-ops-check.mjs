@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
-const fixtureNavigator={locks:{request(_name,_options,callback){try{return Promise.resolve(callback());}catch(error){return Promise.reject(error);}}}};
+import { privacyIndexedDB } from "./lib/privacy-indexeddb-fixture.mjs";
 
 const read=p=>readFileSync(new URL('../../'+p,import.meta.url),'utf8');
 const mutant=process.argv.find(s=>s.startsWith('--mutant='))?.slice(9);
@@ -15,7 +15,7 @@ const context={
   localStorage:{getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},
   sessionStorage:{removeItem(){}},
   CustomEvent:class{constructor(type,opts){this.type=type;this.detail=opts.detail;}},
-  URL,URLSearchParams,Date,JSON,navigator:fixtureNavigator,setTimeout,clearTimeout,AbortController,
+  URL,URLSearchParams,Date,JSON,indexedDB:privacyIndexedDB(),setTimeout,clearTimeout,AbortController,
   setTimeout:fn=>timers.push(fn),setInterval:fn=>intervals.push(fn),
   requestAnimationFrame:fn=>rafs.push(fn),performance:{now:()=>now},
   location:{href:'http://127.0.0.1:8137/',hostname:'127.0.0.1',search:''},
@@ -29,7 +29,7 @@ const context={
 context.analyticsAllowed=()=>context.window.__csPrivacy.allowed();
 vm.createContext(context);
 // Medição é ligada por padrão: só a recusa gravada antes do boot segura o ops.js.
-store.set('cs_privacy',JSON.stringify({version:'corosolto-analytics-v1',analytics:false}));
+store.set('cs_privacy_v2',JSON.stringify({version:'corosolto-analytics-v1',analytics:false}));
 vm.runInContext(read('public/js/privacy-runtime.js'),context,{timeout:1000});
 let ops=read('public/js/ops.js').replace(/^import .*;$/gm,'').replace(/^export .*;$/gm,'');
 if(mutant==='ops-ignore-refusal'){

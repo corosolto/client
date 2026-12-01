@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import vm from 'node:vm';
-const fixtureNavigator={locks:{request(_name,_options,callback){try{return Promise.resolve(callback());}catch(error){return Promise.reject(error);}}}};
+import { privacyIndexedDB } from "./lib/privacy-indexeddb-fixture.mjs";
 
 const read = (path) => readFileSync(new URL('../../' + path, import.meta.url), 'utf8');
 const ORIGIN = 'https://corosolto.com.br';
@@ -30,7 +30,7 @@ if (mutant === 'origin-client') mutateSource("location.protocol !== 'https:' || 
 if (mutant === 'v2-refusal') mutateSource("record?.analytics!==false && page?.version===PAGE_VERSION", "true && page?.version===PAGE_VERSION");
 if (mutant === 'cross-tab') mutateSource('if(event.key!==KEY && event.key!==null)return;', 'if(event.key!==null)return;');
 if (mutant === 'cross-reconsent') mutateSource("if(!localRefusal && !localPageRefusal && record?.analytics!==false && record?.pageUsage?.version===PAGE_VERSION && record.pageUsage.enabled===true)pageBlocked=false;", "if(false)pageBlocked=false;");
-if (mutant === 'v2-telemetry') mutateSource("[VERSION,'corosolto-analytics-v2'].includes(value?.version)", '[VERSION].includes(value?.version)');
+if (mutant === 'v2-telemetry') mutateSource("['corosolto-analytics-v1',VERSION].includes(value?.version)", "value?.version==='corosolto-analytics-v1'");
 
 
 const stub = new URL('data:text/javascript,export const env = new Proxy({}, { get: (_, key) => globalThis.__privacyFixtureBinding?.[key] });').href;
@@ -80,6 +80,49 @@ assert.equal(scriptResponse.headers.get('cross-origin-resource-policy'), 'same-o
 assert.equal(scriptResponse.headers.get('x-content-type-options'), 'nosniff');
 const script = await scriptResponse.text();
 assert(script.length > 0, 'Configured binding must serve the local emitter');
+{
+  const listeners = new EventTarget();
+  const deliveries = [];
+  let allowed = true;
+  const window = {
+    __csPrivacy: { pageAllowed: () => allowed },
+    addEventListener: listeners.addEventListener.bind(listeners),
+  };
+  const change = value => {
+    allowed = value;
+    listeners.dispatchEvent(new Event('cs-page-usage-change'));
+  };
+  let emitter = script;
+  if (mutant === 'drop-withdraw-retry') {
+    assert(emitter.includes('sent = false;\n        request.abort();'), 'Mutation must apply');
+    emitter = emitter.replace('sent = false;\n        request.abort();', 'request.abort();');
+  }
+  if (mutant === 'detach-new-request') {
+    assert(emitter.includes('if (pending === request) pending = null;'), 'Mutation must apply');
+    emitter = emitter.replace('if (pending === request) pending = null;', 'pending = null;');
+  }
+  vm.runInNewContext(emitter, {
+    window, AbortController,
+    fetch(_path, { signal }) {
+      return new Promise(resolve => deliveries.push({ signal, resolve }));
+    },
+  });
+  change(false);
+  assert(deliveries[0].signal.aborted, 'Withdrawal must abort the pending page view');
+  change(true);
+  assert.equal(deliveries.length, 2, 'Explicit reconsent must retry an aborted page view');
+  deliveries[0].resolve();
+  await new Promise(setImmediate);
+  change(false);
+  assert(deliveries[1].signal.aborted, 'Completion of the old request must not detach the new controller');
+  change(true);
+  assert.equal(deliveries.length, 3);
+  deliveries[2].resolve();
+  await new Promise(setImmediate);
+  change(false);
+  change(true);
+  assert.equal(deliveries.length, 3, 'A completed page view must count only once per document');
+}
 requireSafeText(script, 'The emitted script must only carry first-party code and settings');
 requireSafeText(JSON.stringify([...scriptResponse.headers]), 'Script headers carry server-only data');
 assert.equal(await (await getScript('https://retired-fixture.invalid')).text(), '', 'Other origins must stay disabled');
@@ -130,7 +173,7 @@ written.length = 0;
 
 async function boot(analytics, { pending = false, usage = script, page = false, host = 'corosolto.com.br', protocol = 'https:', port = '' } = {}) {
   const store = new Map([['cs_acq', 'old'], ['cs_ops_last', 'old'], ['cs_anon', 'fixture-identity'], ['awpbr_token', 'fixture-auth']]);
-  if (analytics != null || page) store.set('cs_privacy', JSON.stringify({ ...(analytics != null ? {version:VERSION,analytics}:{}), ...(page?{pageUsage:{version:'corosolto-page-view-v1',enabled:true}}:{}) }));
+  if (analytics != null || page) store.set('cs_privacy_v2', JSON.stringify({ ...(analytics != null ? {version:VERSION,analytics}:{}), ...(page?{pageUsage:{version:'corosolto-page-view-v1',enabled:true}}:{}) }));
   const session = new Map([['cs_session', 'old'], ['cs_invite_landing', 'old']]);
   const listeners = new EventTarget();
   const scripts = [];
@@ -145,7 +188,7 @@ async function boot(analytics, { pending = false, usage = script, page = false, 
     head: { appendChild(element) { scripts.push(element); if (!pending) load(element); } },
   };
   const runtime = vm.createContext({
-    window, document, CustomEvent, AbortController, console, navigator:fixtureNavigator,setTimeout,clearTimeout,AbortController, location:{protocol,hostname:host,port},
+    window, document, CustomEvent, AbortController, console, indexedDB:privacyIndexedDB(),setTimeout,clearTimeout,AbortController, location:{protocol,hostname:host,port},
     localStorage: { getItem: (key) => store.get(key) ?? null, setItem: (key, value) => store.set(key, value), removeItem: (key) => store.delete(key) },
     sessionStorage: { removeItem: (key) => session.delete(key) },
     fetch(path, options) {
@@ -159,13 +202,13 @@ async function boot(analytics, { pending = false, usage = script, page = false, 
     assert.notEqual(element.type, 'module', 'An early module invalidates the Firefox import map');
     if (element.loaded) return;
     element.loaded = true;
-    if (mutant === 'sem-parada-retirada') usage = usage.replace('pending?.abort();', '');
+    if (mutant === 'sem-parada-retirada') usage = usage.replace('request.abort();', '');
     if (mutant === 'late-load' && usage) { assert(usage.includes('window.__csPrivacy?.pageAllowed() !== true'), 'Mutation must apply'); usage = usage.replace('window.__csPrivacy?.pageAllowed() !== true', 'false'); }
     vm.runInContext(usage, runtime);
     element.dispatchEvent(new Event('load'));
   }
   const flush = () => Promise.all(jobs.splice(0).map((job) => job()));
-  const crossTab = (key = 'cs_privacy', newValue = store.get(key) ?? null) => listeners.dispatchEvent(Object.assign(new Event('storage'), { key, newValue }));
+  const crossTab = (key = 'cs_privacy_v2', newValue = store.get(key) ?? null) => listeners.dispatchEvent(Object.assign(new Event('storage'), { key, newValue }));
   vm.runInContext(source, runtime);
   return { privacy: window.__csPrivacy, store, session, requests, scripts, load, flush, crossTab };
 }
@@ -174,10 +217,10 @@ const fresh = await boot();
 assert.equal(fresh.privacy.allowed(), true, 'Game telemetry keeps the existing default');
 assert.equal(fresh.privacy.choice(), null);
 assert.equal(fresh.scripts.length, 0, 'Page view must wait for recorded consent');
-fresh.store.set('cs_privacy', 'broken');
+fresh.store.set('cs_privacy_v2', 'broken');
 fresh.crossTab();
 assert.equal(fresh.scripts.length, 0, 'Malformed preference must never grant page-view consent');
-fresh.store.set('cs_privacy', JSON.stringify({ version: 'fixture-old', analytics: true }));
+fresh.store.set('cs_privacy_v2', JSON.stringify({ version: 'fixture-old', analytics: true }));
 fresh.crossTab();
 assert.equal(fresh.scripts.length, 0, 'Old preferences must never grant page-view consent');
 await fresh.privacy.set(true);
@@ -199,8 +242,8 @@ for (const result of await fresh.flush()) await assertNeutral(result);
 await fresh.privacy.set(true);
 assert.equal(fresh.requests.length, 1, 'A document can emit only one event');
 await fresh.privacy.set(false);
-assert(!JSON.parse(fresh.store.get('cs_privacy')).pageUsage, 'Telemetry refusal must clear page consent');
-assert.equal(fresh.privacy.allowed(), false);
+assert(!JSON.parse(fresh.store.get('cs_privacy_v2')).pageUsage, 'Telemetry refusal must clear page consent');
+assert.equal(fresh.privacy.allowed(), false, 'A v2 refusal must remain refused for telemetry');
 assert(!fresh.store.has('cs_acq') && !fresh.store.has('cs_ops_last'), 'Withdrawal purges optional storage');
 assert(!fresh.session.has('cs_session') && !fresh.session.has('cs_invite_landing'));
 assert.equal(fresh.store.get('cs_anon'), 'fixture-identity');
@@ -227,32 +270,32 @@ const v1Refusal = await boot(false, {page:true});
 assert.equal(v1Refusal.scripts.length, 0, 'A v1 refusal must remain effective');
 assert.equal(v1Refusal.privacy.pageAllowed(),false, 'A v1 refusal must disable page consent');
 const crossRefusal = await boot(true, { page: true, pending: true });
-crossRefusal.store.set('cs_privacy', JSON.stringify({ version: 'corosolto-analytics-v2', analytics: false }));
+crossRefusal.store.set('cs_privacy_v2', JSON.stringify({ version: 'corosolto-analytics-v2', analytics: false }));
 crossRefusal.crossTab();
 assert.equal(crossRefusal.privacy.allowed(), false, 'A v2 refusal must remain refused for telemetry');
 assert.equal(crossRefusal.privacy.pageAllowed(),false, 'A v2 refusal must disable page consent');
 crossRefusal.load(crossRefusal.scripts[0]);
 assert.equal(crossRefusal.requests.length, 0, 'A late emitter must respect a v2 refusal');
-crossRefusal.store.set('cs_privacy', JSON.stringify({ version: 'corosolto-analytics-v2', analytics: true }));
+crossRefusal.store.set('cs_privacy_v2', JSON.stringify({ version: 'corosolto-analytics-v2', analytics: true }));
 crossRefusal.crossTab();
 assert.equal(crossRefusal.requests.length, 0, 'Changing telemetry after refusal must not revive page consent');
 const crossRemoval = await boot(true, { page: true });
-crossRemoval.store.delete('cs_privacy');
+crossRemoval.store.delete('cs_privacy_v2');
 crossRemoval.crossTab();
 assert.equal(crossRemoval.privacy.pageAllowed(),false, 'Removing telemetry preference must disable page consent');
 assert(crossRemoval.requests[0].options.signal.aborted, 'Removing telemetry preference aborts a pending page view');
 const crossPageRemoval = await boot(true, { page: true });
-crossPageRemoval.store.set('cs_privacy', JSON.stringify({version:VERSION,analytics:true}));
+crossPageRemoval.store.set('cs_privacy_v2', JSON.stringify({version:VERSION,analytics:true}));
 crossPageRemoval.crossTab();
 assert(crossPageRemoval.requests[0].options.signal.aborted, 'Cross-tab page consent removal aborts a pending page view');
 const crossReconsent = await boot(false, { page: true });
 await crossReconsent.privacy.setPageUsage(true);
-crossReconsent.store.set('cs_privacy', JSON.stringify({version:VERSION,analytics:true}));
+crossReconsent.store.set('cs_privacy_v2', JSON.stringify({version:VERSION,analytics:true}));
 crossReconsent.crossTab();
 assert.equal(crossReconsent.scripts.length,0,'Telemetry reconsent alone must not restore page views');
 const explicitPageChoice=JSON.stringify({version:VERSION,analytics:true,pageUsage:{version:'corosolto-page-view-v1',enabled:true}});
-crossReconsent.store.set('cs_privacy', explicitPageChoice);
-crossReconsent.crossTab('cs_privacy', explicitPageChoice);
+crossReconsent.store.set('cs_privacy_v2', explicitPageChoice);
+crossReconsent.crossTab('cs_privacy_v2', explicitPageChoice);
 assert.equal(crossReconsent.scripts.length,1,'A verified explicit page choice in another tab must activate the loader');
 
 const denied = await boot(false);
@@ -268,7 +311,7 @@ pending.load(pending.scripts[0]);
 assert.equal(pending.requests.length, 0, 'A late script must observe a newer refusal');
 await pending.privacy.setPageUsage(true);
 assert.equal(pending.requests.length, 1, 'Consent after late load starts the emitter');
-pending.store.set('cs_privacy', JSON.stringify({ version: VERSION, analytics: false }));
+pending.store.set('cs_privacy_v2', JSON.stringify({ version: VERSION, analytics: false }));
 pending.crossTab();
 assert(pending.requests[0].options.signal.aborted, 'Cross-tab withdrawal must abort pending delivery');
 assert.deepEqual(await pending.flush(), [null]);
