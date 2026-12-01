@@ -165,6 +165,27 @@
     "pistol-folha.png": {"caminho": "blueprints/itens/pistol/lote-1/pistol-folha.png", "sha256": "708dab9200872bf8228c54b6cc991a1a5872497f7fbb3e2798046410dad74d02"}
   },
   "sha256_deste_recibo": "em recibo-pistol.json.sha256",
-  "aprovado_por": null,
-  "revisao_independente": {"status": "pendente", "revisor": "Hipster Alternativo"}
+  "aprovado_por": "Hipster Alternativo",
+  "revisao_independente": {
+    "status": "aceito",
+    "revisor": "Hipster Alternativo",
+    "commit_origem": "9a9d40e8380871b0ae891115027be2e1a0f5a4c7",
+    "data": "2026-12-01",
+    "mensagem": "resposta ao msg_bb8847568b6f",
+    "verificacoes": [
+      "10 hashes do recibo e o sidecar conferem",
+      "pistol.glb, weapons.js e weaponver.js baixados de staging@b6bf47afa pelo GitHub: SHA-256 1b7a497f…1596, ed3d287b…d35d e 7944c0d8…2ea2, iguais ao recibo; WORLD_VER.pistol = 1b7a497f6b",
+      "CFG lida em weapons.js:54 (len 0,26, rot [0,90,0], gripZ 0,7); ONE_HANDED (weapons.js:258) contém pistol e gripPoints devolve fore = null (weapons.js:272); MAG só tem md97 e mp5, então a pistola não recebe pente procedural",
+      "normalização e âncoras recalculadas com script próprio (yaw antes do box): s = 0,26050880626223094, deslocamento 0,199609, zlen 0,998047; boca (−0,0014; 0,0581; 0,1789) com 643 vértices e coronha (−0,0015; −0,0463; −0,0754) com 38, iguais a ancoras-pistol.json; guarda null, sem marcador na prancha",
+      "silhueta do GLB rasterizada com yaw de 90° na mesma câmera e escala: 0 de 6.043 pixels de borda sem traço a até 3 px (perfil 0/3.008, frente 0/936, costas 0/935, topo 0/1.164); traço fora da silhueta: 2 pixels por vista, no máximo 3,16 px",
+      "mutantes detectados nas quatro vistas: arte deslocada 1 px em cada sentido (8 a 311 pixels de traço fora), buraco de 13 px na borda (7 a 14 pixels sem traço) e máscara sem yaw (3.459 pixels sem traço, até 229 px fora)",
+      "prancha (1914×2087) e as quatro fontes abertas em resolução nativa: contornos contínuos, ferrolho, gatilho e carregador coerentes entre vistas; 8 rótulos sem conflito; escala de 0,26 m contra boneco de 1,8 m conferida a 380 px/m",
+      "não reexecutei o gerador pistol-folha.mjs nem a composição SVG/PNG, e não conferi a reprodução byte a byte"
+    ],
+    "ferramenta_revisao": "wmask.mjs com parâmetro de yaw (SHA-256 39b83524e5eb4d83bf0fd7cf60a3f820b3d0ff692ac5c2c9d87b023ba85b5f3a) e comparação em Python/SciPy com mutantes",
+    "observacoes": [
+      "boca segue o measureGun do runtime e fica perto da junção ferrolho/armação, uns 1,5 a 2 cm abaixo do centro do cano visto de frente; é fiel ao runtime, então não é defeito da folha, mas é a origem do clarão no jogo",
+      "coronha de pistola é o fundo do punho (2% mais recuados), derivada e rotulada como tal"
+    ]
+  }
 }
