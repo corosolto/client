@@ -49,9 +49,10 @@
   "prompts": {
     "prompt.txt": "Black and white line-art POSE SHEET for the stylized cartoon character in the first three reference images: a fictional colonial soldier with long voluminous wavy hair, a small tricorn hat with one corner pointing forward, a long knotted cravat, a loose knee-length coat flaring like a bell with big turned-back cuffs, knee breeches with stockings and short boots, big bare cartoon hands with five fingers. The first reference is his approved line-art turnaround (identity, proportions, every clothing piece, line style); the second is his approved color sheet (identity only, output must be line art); the third is his approved hand sheet (hand shape, five fingers, how the hands close on a grip and on a handguard). He is a fictional game character, not a portrait of any real person.\nThe FOURTH reference image shows ANOTHER character: use it ONLY for the shape of the neutral rifle volume and for how the hands hold it; do not copy that character, his face, hat or clothes. The rifle is the same GENERIC NEUTRAL RIFLE VOLUME: a rectangular stock, a plain smooth box receiver with NO window, NO panel and NO marking on it, a short vertical pistol grip with a simple trigger guard and trigger, a plain round handguard tube, a thin plain barrel tube, and optionally a plain smooth magazine block. No scope, no sights, no carry handle, no flash hider, no screws, no brand, no realistic weapon detail.\nPose: relaxed LOW READY rifle stance, the rifle held diagonally across the body pointing down and forward, well below the chin, so it never covers the face, the hat or the hair. RIGHT hand (dominant) wraps the pistol grip with the INDEX finger straight on the trigger, the other three fingers curled around the grip and the thumb wrapping around the opposite side. LEFT hand supports the handguard FROM BELOW, palm up, fingers curling around one side of the tube and the thumb on the other side. No finger passes through the rifle.\nLayout on one wide sheet, pure white background, three separate drawings side by side with clear white space between them: LEFT = full body in 3/4 FRONT view; CENTER = full body in exact RIGHT PROFILE (facing the right edge of the image), same pose and same scale; RIGHT = a large CLOSE-UP of only the two hands on the rifle volume in the same grip, showing all five fingers of each hand.\nKeep his proportions, big head, hat, hair, cravat, coat, cuffs and boots exactly as in the turnaround. Technical character-design line art: clean black lines on pure white, bold outer contour and thinner inner lines. STRICTLY MONOCHROME: no color, no gray fills, no solid black fills, no shading, no hatching. No text, letters, numbers, labels, arrows, markers, guide lines, grids, frames, borders or measurements anywhere. No extra figures, no background, no ground shadow.",
     "prompt-r2.txt": "Black and white line-art POSE SHEET for the stylized cartoon character in the first three reference images: a fictional colonial soldier with long voluminous wavy hair, a small tricorn hat with one corner pointing forward, a long knotted cravat, a loose knee-length coat flaring like a bell with big turned-back cuffs, knee breeches with stockings and short boots, big bare cartoon hands with five fingers. The first reference is his approved line-art turnaround (identity, proportions, every clothing piece, line style); the second is his approved color sheet (identity only, output must be line art); the third is his approved hand sheet (hand shape, five fingers, how the hands close on a grip and on a handguard). He is a fictional game character, not a portrait of any real person.\nThe FOURTH reference image shows ANOTHER character (two full-body views only): use it ONLY for the shape of the neutral rifle volume and for how the hands hold it; do not copy that character, his face, hat or clothes. The rifle is the same GENERIC NEUTRAL RIFLE VOLUME: a rectangular stock, a plain smooth box receiver with NO window, NO panel and NO marking on it, a short vertical pistol grip with a simple trigger guard and trigger, a plain round handguard tube, a thin plain barrel tube, and optionally a plain smooth magazine block. No scope, no sights, no carry handle, no flash hider, no screws, no brand, no realistic weapon detail.\nPose: relaxed LOW READY rifle stance, the rifle held diagonally across the body pointing down and forward, well below the chin, so it never covers the face, the hat or the hair. RIGHT hand (dominant) wraps the pistol grip with the INDEX finger straight on the trigger, the other three fingers curled around the grip and the thumb wrapping around the opposite side. LEFT hand supports the handguard FROM BELOW, palm up, fingers curling around one side of the tube and the thumb on the other side. No finger passes through the rifle.\nLayout on one wide sheet, pure white background, three separate drawings side by side with clear white space between them: LEFT = full body in 3/4 FRONT view; CENTER = full body in exact RIGHT PROFILE (facing the right edge of the image), same pose and same scale; RIGHT = a large CLOSE-UP of only the two hands on the rifle volume in the same grip, showing all five fingers of each hand, drawn fresh for THIS character: each wrist comes out of HIS big turned-back coat cuff (wide folded cuff as in the first reference), not a plain sleeve.\nKeep his proportions, big head, hat, hair, cravat, coat, cuffs and boots exactly as in the turnaround. Technical character-design line art: clean black lines on pure white, bold outer contour and thinner inner lines. STRICTLY MONOCHROME: no color, no gray fills, no solid black fills, no shading, no hatching. No text, letters, numbers, labels, arrows, markers, guide lines, grids, frames, borders or measurements anywhere. No extra figures, no background, no ground shadow.",
-    "prompt-close.txt": "Black and white line-art CLOSE-UP for a character-design pose sheet: ONLY the two hands of the stylized cartoon colonial soldier holding the rifle, exactly as he holds it in the FIRST reference image (his own pose sheet, full body views), seen from his front-right in 3/4. Same rifle: the GENERIC NEUTRAL RIFLE VOLUME of the first reference, a rectangular stock, a plain smooth box receiver with NO window, NO panel and NO marking, a short vertical pistol grip with a simple trigger guard and trigger, a plain round handguard tube, a thin plain barrel tube and a plain smooth magazine block. No scope, no sights, no flintlock, no hammer, no musket parts, no screws, no realistic detail. RIGHT hand wraps the pistol grip with the INDEX finger straight on the trigger, the other three fingers curled around the grip, the thumb wrapping around the opposite side. LEFT hand holds the handguard FROM BELOW, palm up, four fingers curling over one side and the thumb on the other side. Both hands complete with all FIVE fingers visible, big cartoon hands as in the SECOND reference (his hand sheet), and each wrist coming out of HIS big wide turned-back coat cuff as drawn in the THIRD reference (his turnaround). The stock and the barrel may be cut by the image edges, the two hands must be complete. No finger passes through the rifle. Technical character-design line art: clean black lines on pure white, bold outer contour and thinner inner lines. STRICTLY MONOCHROME: no color, no gray fills, no solid black fills, no shading, no hatching. No text, letters, numbers, labels, arrows, markers, guide lines, frames, borders or measurements anywhere. No face, no body, no extra objects."
+    "prompt-close.txt": "Black and white line-art CLOSE-UP for a character-design pose sheet: ONLY the two hands of the stylized cartoon colonial soldier holding the rifle, exactly as he holds it in the FIRST reference image (his own pose sheet, full body views), seen from his front-right in 3/4. Same rifle: the GENERIC NEUTRAL RIFLE VOLUME of the first reference, a rectangular stock, a plain smooth box receiver with NO window, NO panel and NO marking, a short vertical pistol grip with a simple trigger guard and trigger, a plain round handguard tube, a thin plain barrel tube and a plain smooth magazine block. No scope, no sights, no flintlock, no hammer, no musket parts, no screws, no realistic detail. RIGHT hand wraps the pistol grip with the INDEX finger straight on the trigger, the other three fingers curled around the grip, the thumb wrapping around the opposite side. LEFT hand holds the handguard FROM BELOW, palm up, four fingers curling over one side and the thumb on the other side. Both hands complete with all FIVE fingers visible, big cartoon hands as in the SECOND reference (his hand sheet), and each wrist coming out of HIS big wide turned-back coat cuff as drawn in the THIRD reference (his turnaround). The stock and the barrel may be cut by the image edges, the two hands must be complete. No finger passes through the rifle. Technical character-design line art: clean black lines on pure white, bold outer contour and thinner inner lines. STRICTLY MONOCHROME: no color, no gray fills, no solid black fills, no shading, no hatching. No text, letters, numbers, labels, arrows, markers, guide lines, frames, borders or measurements anywhere. No face, no body, no extra objects.",
+    "prompt-close2.txt": "Black and white line-art CLOSE-UP for a character-design pose sheet: ONLY the two hands of the stylized cartoon colonial soldier holding the rifle, seen from his front-right side, slightly from below so that BOTH the trigger guard and the underside of the handguard are clearly visible. Same rifle as in the FIRST reference image (his own pose sheet): the GENERIC NEUTRAL RIFLE VOLUME, a rectangular stock, a plain smooth box receiver with NO window, NO panel and NO marking, a short vertical pistol grip with a simple OPEN trigger guard loop and a visible trigger inside it, a plain round handguard tube, a thin plain barrel tube and a plain smooth magazine block. No scope, no sights, no flintlock, no hammer, no musket parts, no screws, no realistic detail.\nRIGHT HAND: wraps the pistol grip; the INDEX FINGER goes INSIDE the trigger guard loop and its fingertip PRESSES the trigger (finger visibly in contact with the trigger, inside the loop, not resting on the receiver); the middle, ring and little fingers curl around the front of the grip below the trigger guard; the thumb wraps around the far side of the grip, its tip visible above the grip.\nLEFT HAND: palm UP under the handguard tube, holding it FROM BELOW; the four fingers curl up over the NEAR side of the tube, and the THUMB is clearly VISIBLE curling up over the FAR side of the tube, on the opposite side from the four fingers, its tip and nail showing above the tube. No finger passes through the tube.\nBoth hands complete with all FIVE fingers each, big cartoon hands as in the SECOND reference (his hand sheet), each wrist coming out of HIS big wide turned-back coat cuff as in the THIRD reference (his turnaround). The stock and the barrel may be cut by the image edges; the two hands must be complete. Technical character-design line art: clean black lines on pure white, bold outer contour and thinner inner lines. STRICTLY MONOCHROME: no color, no gray fills, no solid black fills, no shading, no hatching. No text, letters, numbers, labels, arrows, markers, guide lines, frames, borders or measurements anywhere. No face, no body, no extra objects."
   },
-  "tentativas_total": 6,
+  "tentativas_total": 9,
   "tentativas": [
     {
       "tentativa": 1,
@@ -135,7 +136,7 @@
       "concluido_utc": "2026-12-01T06:42:13.075Z",
       "duracao_s": 28.711,
       "duracao_relatada_pelo_gen_image_s": 28,
-      "resultado": "USADA no close das mãos: receptor liso, punhos largos do Tiradentes, indicador no gatilho, esquerda por baixo da guarda"
+      "resultado": "usada na rodada 1; reprovada pelo Lampião: indicador fora do guarda-mato, polegar esquerdo oculto"
     },
     {
       "tentativa": 6,
@@ -152,17 +153,67 @@
       "duracao_s": 27.301,
       "duracao_relatada_pelo_gen_image_s": 27,
       "resultado": "reprovada: punho da mão esquerda deformado (manga recortada)"
+    },
+    {
+      "tentativa": 7,
+      "lote_de_envio": "D",
+      "aspecto": "4:3",
+      "prompt": "prompt-close2.txt",
+      "referencias": [
+        "t1_corpo",
+        "p2",
+        "p1"
+      ],
+      "enviado_utc": "2026-12-01T06:51:54.805Z",
+      "concluido_utc": "2026-12-01T06:52:14.907Z",
+      "duracao_s": 20.102,
+      "duracao_relatada_pelo_gen_image_s": 19,
+      "resultado": "USADA no close (rodada 2): indicador direito dentro do guarda-mato, encostado no gatilho; polegar esquerdo visível por cima do tubo, do lado oposto aos quatro dedos; receptor liso"
+    },
+    {
+      "tentativa": 8,
+      "lote_de_envio": "D",
+      "aspecto": "4:3",
+      "prompt": "prompt-close2.txt",
+      "referencias": [
+        "t1_corpo",
+        "p2",
+        "p1"
+      ],
+      "enviado_utc": "2026-12-01T06:51:54.805Z",
+      "concluido_utc": "2026-12-01T06:52:13.027Z",
+      "duracao_s": 18.222,
+      "duracao_relatada_pelo_gen_image_s": 18,
+      "resultado": "reprovada: arma virou modelo de alavanca com cão (detalhe real)"
+    },
+    {
+      "tentativa": 9,
+      "lote_de_envio": "D",
+      "aspecto": "4:3",
+      "prompt": "prompt-close2.txt",
+      "referencias": [
+        "t1_corpo",
+        "p2",
+        "p1"
+      ],
+      "enviado_utc": "2026-12-01T06:51:54.805Z",
+      "concluido_utc": "2026-12-01T06:52:14.395Z",
+      "duracao_s": 19.59,
+      "duracao_relatada_pelo_gen_image_s": 19,
+      "resultado": "reprovada: janela no receptor e corpo do personagem no quadro"
     }
   ],
   "tempo": {
-    "paralelismo": "três lotes de envio (A: 1 e 2; B: 3 e 4; C: 5 e 6); em cada lote as duas tentativas foram enviadas no mesmo instante, em processos paralelos",
+    "paralelismo": "quatro lotes de envio (A: 1 e 2; B: 3 e 4; C: 5 e 6; D: 7, 8 e 9); em cada lote as tentativas foram enviadas no mesmo instante, em processos paralelos",
     "polling": "não há: a chamada do OpenRouter é síncrona; os carimbos são do envio e do retorno",
     "montagem_s": 0.29,
     "composicao_marcas_s": 0.09,
-    "revisao_e_retrabalho": "não medido; houve uma remontagem porque o primeiro recorte fixo cortava o cano no perfil"
+    "revisao_e_retrabalho": "não medido; houve uma remontagem na rodada 1 (recorte fixo cortava o cano) e a troca do close na rodada 2",
+    "montagem_s_rodada_2": 0.33,
+    "composicao_marcas_s_rodada_2": 0.08
   },
   "montagem": {
-    "metodo": "p4montagem.py: vistas de corpo da tentativa 1 separadas do close por componentes conexos (fica o traço cujo componente começa antes de x=890) e close da tentativa 5 reduzido por 0,75 para 672 px de altura, lado a lado; nenhum traço redesenhado",
+    "metodo": "p4montagem.py: vistas de corpo da tentativa 1 separadas do close por componentes conexos (fica o traço cujo componente começa antes de x=890) e close da tentativa 7 reduzido por 0,75 para 672 px de altura, lado a lado; nenhum traço redesenhado",
     "dados": {
       "corpo_largura": 972,
       "offset_close": 1012,
@@ -172,14 +223,14 @@
         672
       ]
     },
-    "escala": "o close está em escala própria (ampliado); 3/4 e perfil na mesma escala entre si"
+    "escala": "o close está em escala própria (ampliado); 3/4 e perfil na mesma escala entre si",
+    "vistas_de_corpo": "byte a byte iguais às da rodada 1 (conferido com diferença de imagem); o indicador entra no guarda-mato nas duas"
   },
   "marcas": "pontos de punho (P) e guarda (G) marcados à mão sobre a fonte, aproximados (cerca de 10 px), só por composição em p4marcas.py; são referência de pose, não prova da régua 3D",
   "custo": {
     "moeda": "USD (créditos OpenRouter)",
     "estimativa": true,
-    "estimativa_seis_tentativas": 0.42,
-    "metodo": "preço observado na P2 do Tiradentes (US$ 0,07 por imagem do mesmo modelo); leitura direta inconclusiva por chave compartilhada",
+    "metodo": "preço observado na P2 do Tiradentes (US$ 0,07 por imagem do mesmo modelo), vezes 9; leitura direta inconclusiva por chave compartilhada",
     "leituras": {
       "antes_A": {
         "total_credits": 270,
@@ -213,23 +264,36 @@
       },
       "final": {
         "total_credits": 270,
+        "total_usage": 233.828502842,
+        "at": "2026-12-01T06:53:44.224Z"
+      },
+      "antes_D": {
+        "total_credits": 270,
         "total_usage": 233.398350842,
-        "at": "2026-12-01T06:44:07.034Z"
+        "at": "2026-12-01T06:51:54.800Z"
+      },
+      "depois_D": {
+        "total_credits": 270,
+        "total_usage": 233.398350842,
+        "at": "2026-12-01T06:52:14.995Z"
       }
-    }
+    },
+    "estimativa_nove_tentativas": 0.63
   },
   "verificacoes": {
     "pixels_coloridos": 0,
     "texto_na_fonte": "nenhum",
     "receptor": "liso, sem janela, nas três vistas (conferido em recorte nativo)",
-    "pegada": "direita no punho com indicador no gatilho; esquerda por baixo da guarda, quatro dedos de um lado e polegar do outro; nenhum dedo atravessa",
+    "pegada": "close: indicador direito dentro do guarda-mato tocando o gatilho, demais dedos fechados no punho; mão esquerda por baixo do tubo, quatro dedos do lado de perto e polegar visível do lado de longe; nenhum dedo atravessa. Vistas de corpo: indicador entra no guarda-mato até o gatilho",
     "rosto_chapeu": "arma abaixo do queixo nas duas vistas de corpo",
     "close": "as duas mãos inteiras; coronha e cano cortados pela borda, como autorizado"
   },
   "defeitos_declarados": [
     "o cano termina num pequeno ressalto na boca, igual ao da P4 aceita do Corisco",
-    "o close é uma segunda geração, não um recorte da mesma imagem das vistas de corpo; a pegada é a mesma, mas não é a mesma figura",
-    "no close, o polegar esquerdo fica escondido atrás da guarda"
+    "o close é uma segunda geração, não um recorte da mesma imagem das vistas de corpo",
+    "o close não tem o bloco liso do carregador, que aparece nas vistas de corpo (o carregador é opcional no volume neutro, mas a diferença fica registrada)",
+    "nas vistas de corpo o polegar esquerdo fica do lado de longe e não aparece",
+    "P e G marcados à mão, precisão de cerca de 10 px"
   ],
   "arquivos": {
     "fonte-gerada-t1-corpo.png": {
@@ -237,10 +301,10 @@
       "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/tiradentes/lote-1/p4/fonte-gerada-t1-corpo.png",
       "sha256": "60b3abe356530cbe1c7cc30e5ee6430b5d4bdb89b09689155798bcdff12e9690"
     },
-    "fonte-gerada-t5-close.png": {
-      "caminho": "blueprints/tiradentes/lote-1/p4/fonte-gerada-t5-close.png",
-      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/tiradentes/lote-1/p4/fonte-gerada-t5-close.png",
-      "sha256": "9f81f6a5b31d93d6f26ff2316bb842320e30677d2ca9dfddd6a1d18052c85ba8"
+    "fonte-gerada-t7-close.png": {
+      "caminho": "blueprints/tiradentes/lote-1/p4/fonte-gerada-t7-close.png",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/tiradentes/lote-1/p4/fonte-gerada-t7-close.png",
+      "sha256": "db8f9c7a6431537f050ac27f834286077c29f9f2bf706983531d8bdabe16b0f9"
     },
     "fonte-p4-montagem.json": {
       "caminho": "blueprints/tiradentes/lote-1/p4/fonte-p4-montagem.json",
@@ -250,12 +314,12 @@
     "fonte-p4.png": {
       "caminho": "blueprints/tiradentes/lote-1/p4/fonte-p4.png",
       "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/tiradentes/lote-1/p4/fonte-p4.png",
-      "sha256": "8222932c45a0776e7484cbfd262c66731ee928ef0aa2814c95c5108da4d28e7a"
+      "sha256": "45a8b02a122e28efebf53596f76ae1863de29f9e06f5c9e121fcc0bd03914ce8"
     },
     "p4-fuzil.png": {
       "caminho": "blueprints/tiradentes/lote-1/p4/p4-fuzil.png",
       "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/tiradentes/lote-1/p4/p4-fuzil.png",
-      "sha256": "913d557777ee09f3c045226bec46934c2b885b85ea1ac1558fd15a681e3619ce"
+      "sha256": "ffb0d50dd3a96ec04927fd4464bef89fef5cc6c64e1ac221f1f686145d4ec1bf"
     },
     "p4marcas.py": {
       "caminho": "blueprints/tiradentes/lote-1/p4/p4marcas.py",
@@ -270,9 +334,15 @@
     "pontos-punho-guarda.json": {
       "caminho": "blueprints/tiradentes/lote-1/p4/pontos-punho-guarda.json",
       "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/tiradentes/lote-1/p4/pontos-punho-guarda.json",
-      "sha256": "33eabf76fa3ca6df19ebb2e02a463696166bd6d49cab331ccb865fd27ad81bb7"
+      "sha256": "406a92aec1a9e59cd5b8ad1085169891c271c7925fb89494f9838d47edfc3c52"
     }
   },
   "aprovado_por": null,
-  "aprovacao": "pendente"
+  "aprovacao": "pendente",
+  "rodada_1": {
+    "commit": "f6b862bf114dd5cd037b87edaaf35c6dd595fd85",
+    "veredito": "NÃO ACEITO pelo Lampião (msg_d9c0c37c0448): no close da tentativa 5, o indicador direito ficava fora do guarda-mato e o polegar esquerdo ficava oculto",
+    "prancha_sha256": "913d557777ee09f3c045226bec46934c2b885b85ea1ac1558fd15a681e3619ce",
+    "recibo_sha256": "e9df6f653646fa4a9a10676fc7238e67f1b3d0535645a3db87472f4d4aa197b7"
+  }
 }
