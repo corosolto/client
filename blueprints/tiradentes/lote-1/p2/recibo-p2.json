@@ -1,0 +1,123 @@
+{
+  "item": "197",
+  "lote": 1,
+  "personagem": "tiradentes",
+  "prancha": "P2 maos (qualidade-personagem 10.2)",
+  "classe_canonica": {
+    "arma": "carbine",
+    "classe": "fuzil",
+    "fonte": "public/js/characters.js CHAR_WEAPON",
+    "volumes": "cilindro vertical neutro = punho; barra horizontal neutra = guarda; sem detalhe de arma"
+  },
+  "p1_base": {
+    "arquivo": "blueprints/tiradentes/lote-1/rodada-2/p1.png",
+    "commit_aceite": "6bc86b0",
+    "aceito_por": "Lampião"
+  },
+  "layout": {
+    "linhas": [
+      "direita",
+      "esquerda"
+    ],
+    "colunas": [
+      "aberta palma",
+      "aberta dorso",
+      "fechada no punho",
+      "fechada na guarda"
+    ]
+  },
+  "dedos": {
+    "por_mao": 5,
+    "descricao": "polegar + 4, articulações marcadas por dobras"
+  },
+  "ferramenta": "OpenRouter via studio/tools/gen-image.mjs (corosolto/studio@83e2a5c513582a562201c560d9f6b7cf14195447), --raw-only, --aspect 21:9, uma --ref",
+  "modelo": "google/gemini-3-pro-image (padrão do gen-image.mjs)",
+  "saida_bruta": "1584x672 PNG",
+  "seed": null,
+  "seed_nota": "o gen-image.mjs não envia seed e a API de imagem do OpenRouter não devolve uma",
+  "referencia": {
+    "arquivo": "blueprints/tiradentes/lote-1/rodada-2/p1.png",
+    "sha256": "fd77015d7676157d259d41288bf387e7872852e85293da9354c3a4e34f36bd35",
+    "nota": "reduzida para 1024 px no corpo do request pelo próprio gen-image.mjs"
+  },
+  "prompt": "Black and white line-art HAND SHEET for the stylized cartoon character in the reference line-art image (a colonial soldier with big cartoon hands and large turned-back coat cuffs): his big cartoon RIGHT hand only, drawn four times in one row, evenly spaced on pure white, same scale, each hand fully visible with the wrist and a short piece of his large turned-back coat cuff drawn only as an outline. Left to right: 1 open RIGHT hand seen from the PALM side, fingers pointing up and spread apart, thumb on the right side of the drawing, NO fingernails visible on the palm side; 2 open RIGHT hand seen from the BACK side, fingers pointing up and spread apart, thumb on the left side of the drawing, fingernails visible; 3 RIGHT hand closed in a firm fist around a plain vertical cylinder (a neutral grip volume, simple outline, no detail), four fingers curling around the front, thumb wrapping around the other side; 4 RIGHT hand closed around a plain horizontal rounded bar (a neutral handguard volume, simple outline, no detail), fingers over one side, thumb over the other. Every hand has exactly FIVE fingers (thumb plus four), each finger with its knuckle joints clearly marked by small crease lines, no fused or extra fingers, no finger passing through the cylinder or bar. Technical character-design line art: clean black lines on pure white, bold outer contour and thinner inner lines. STRICTLY MONOCHROME: no color of any kind, no skin tone, no gray fills, no shading, no hatching. No text, letters, numbers, labels, arrows, guide lines, grids, frames, borders or measurements anywhere. No weapon details, no other objects, no arm beyond the cuff.",
+  "tentativas": [
+    {
+      "tentativa": 1,
+      "id": "tiradentes-p2-t1",
+      "enviado_utc": "2026-12-01T02:25:21.303Z",
+      "concluido_utc": "2026-12-01T02:25:40.005Z",
+      "duracao_s": 18.702,
+      "resultado": "reprovada por mim: a mão fechada na guarda virou luva, sem polegar nem dedos contáveis"
+    },
+    {
+      "tentativa": 2,
+      "id": "tiradentes-p2-t2",
+      "enviado_utc": "2026-12-01T02:25:21.303Z",
+      "concluido_utc": "2026-12-01T02:25:40.437Z",
+      "duracao_s": 19.134,
+      "resultado": "usada"
+    }
+  ],
+  "tempo": {
+    "escopo": "geração por tentativa, composição e total",
+    "paralelismo": "as tentativas 1 e 2 foram enviadas no mesmo instante, em dois processos paralelos",
+    "polling": "não há: a chamada /api/v1/chat/completions do OpenRouter é síncrona; os carimbos são do envio e do retorno da chamada",
+    "geracao_relogio_s": 19.134,
+    "geracao_relatada_pelo_gen_image_s": {
+      "t1": 18,
+      "t2": 19
+    },
+    "composicao_s": 0.4,
+    "composicao_metodo": "/usr/bin/time em p2compose.py sobre a fonte, medido separado da geração",
+    "revisao_e_retrabalho": "não medido"
+  },
+  "custo": {
+    "moeda": "USD (créditos OpenRouter)",
+    "duas_tentativas": 0.139898,
+    "por_tentativa_aprox": 0.069949,
+    "metodo": "diferença de total_usage em /api/v1/credits antes e depois",
+    "antes": {
+      "total_credits": 270,
+      "total_usage": 230.137339642,
+      "at": "2026-12-01T02:24:56.666Z"
+    },
+    "depois": {
+      "total_credits": 270,
+      "total_usage": 230.277237642,
+      "at": "2026-12-01T02:25:40.514Z"
+    }
+  },
+  "inspecao_antes_de_espelhar": {
+    "palma": "sem unha, polegar à direita (mão direita vista pela palma)",
+    "dorso": "com unhas, polegar à esquerda",
+    "punho": "polegar por cima, 4 dedos em volta do cilindro",
+    "guarda": "polegar de um lado, 4 dedos do outro",
+    "conclusao": "espelhamento liberado"
+  },
+  "composicao": "fileira de cima = mão direita gerada; fileira de baixo = cada célula espelhada horizontalmente (mão esquerda), mesma ordem de colunas; células separadas por componentes conexos; nenhum traço redesenhado; script p2compose.py",
+  "verificacoes": {
+    "pixels_coloridos": 0,
+    "texto_na_arte": "nenhum",
+    "dedos_contados": "5 em cada uma das 8 mãos"
+  },
+  "arquivos": {
+    "prancha": {
+      "caminho": "blueprints/tiradentes/lote-1/p2/p2-maos.png",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/tiradentes/lote-1/p2/p2-maos.png",
+      "sha256": "88e36fe4a8e714010317fd17bbf0e3ce63771b8fae9c0745f525dd4e7f4e4dac"
+    },
+    "fonte": {
+      "caminho": "blueprints/tiradentes/lote-1/p2/fonte-mao-direita-gerada.png",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/tiradentes/lote-1/p2/fonte-mao-direita-gerada.png",
+      "sha256": "2d64ce51a8ac3f1d3d41a8a9f010bb520420aa7a1421195a2dfac945c4a1fc3c"
+    },
+    "visualizacao": {
+      "caminho": "blueprints/tiradentes/lote-1/p2/p2-maos-visualizacao.png",
+      "sha256": "78426d1515aae06b4058dc64e09682847b19a3f0a7a8d1029722758030fe8d2f",
+      "nota": "rótulos por composição, fora da arte"
+    }
+  },
+  "sha256_deste_recibo": "em recibo-p2.json.sha256",
+  "aprovado_por": null
+}
