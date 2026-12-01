@@ -121,5 +121,29 @@
     "famas-folha.svg": {"caminho": "blueprints/itens/famas/lote-1/famas-folha.svg", "sha256": "d793a2152082975596815b99448b00322545aaf2be6c63af51b788c5b9d4f888"},
     "famas-folha.png": {"caminho": "blueprints/itens/famas/lote-1/famas-folha.png", "sha256": "5008e33f1cc72143169e12262cd60c87caf782044722459e66d4e9d8182ae738"}
   },
-  "sha256_deste_recibo": "em recibo-famas.json.sha256"
+  "sha256_deste_recibo": "em recibo-famas.json.sha256",
+  "aprovado_por": "Hipster Alternativo",
+  "revisao_independente": {
+    "status": "aceito",
+    "revisor": "Hipster Alternativo",
+    "commit_origem": "861ee0cc348a60644e4e5cb56351372cf4a4322b",
+    "data": "2026-12-01",
+    "mensagem": "resposta ao msg_97a3a31eb0be",
+    "verificacoes": [
+      "10 hashes do recibo e o sidecar conferem",
+      "famas.glb baixado de staging@c2035c74 pelo GitHub: SHA-256 159c0750…405a, igual ao recibo e ao prefixo WORLD_VER.famas; um nó ('famas', sem transformação), uma malha, 6.532 vértices; CHAR_WEAPON senador (characters.js:758) e teletreco-fora-do-ar (characters.js:766) = 'famas'",
+      "CFG em weapons.js:99: len 0,76, rot [0,90,0], gripZ 0,5; famas fora de ONE_HANDED e sem MAG",
+      "weaponModel reproduzido com o GLTFLoader do three, com yaw antes do box: 4.827 triângulos, s = 0,7614872798434442, deslocamento 0; boca (0,0062; 0,0451; 0,3779) com 122 vértices, coronha (0,0058; 0,0455; −0,3722) com 76, guarda (0,005; −0,045; 0,224352), iguais a ancoras-famas.json",
+      "silhueta do GLB rasterizada por mim com yaw de 90°: 0 de 14.894 pixels de borda sem traço a até 3 px (perfil 0/7.881, frente 0/1.607, costas 0/1.608, topo 0/3.798); traço fora da silhueta de 5 a 17 pixels por vista, no máximo 3,16 px",
+      "mutantes próprios detectados nas quatro vistas: arte deslocada 1 px (95 a 1.615 pixels de traço fora), buraco de 13 px na borda (7 a 9 sem traço), máscara sem yaw (5.341 sem traço) e máscara com yaw de 270° (9.011 sem traço)",
+      "prancha (3024×2327) e as quatro fontes abertas em resolução nativa: contornos contínuos, alça de transporte, carregador, punho e bipé coerentes entre vistas; 10 rótulos sem conflito; escala de 0,76 m contra boneco de 1,8 m a 380 px/m",
+      "não reexecutei o gerador famas-folha.mjs nem a composição SVG/PNG, não rodei o recompute nem o decoder do gerador e não conferi a reprodução byte a byte"
+    ],
+    "ferramenta_revisao": "GLTFLoader do three (âncoras), wmask.mjs com yaw (SHA-256 39b83524e5eb4d83bf0fd7cf60a3f820b3d0ff692ac5c2c9d87b023ba85b5f3a) e comparação em Python/SciPy com mutantes",
+    "medidas_runtime": {
+      "punho": "no perfil, gripPoints(famas).grip fica na borda inferior entre guarda-mato e guarda-mão, 0,14 cm fora da silhueta, à frente e acima do punho de pistola; no topo cai dentro",
+      "guarda": "no perfil, gripPoints(famas).fore fica fora da arma, a 6,52 cm da superfície mais próxima, abaixo do guarda-mão; no topo cai dentro",
+      "nota": "fiéis ao runtime, então não são defeitos da folha; a mão de apoio fica no ar e a direita fica à frente do punho de pistola"
+    }
+  }
 }
