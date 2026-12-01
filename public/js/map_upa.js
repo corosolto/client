@@ -43,7 +43,7 @@ export function buildUpa(scene, T) {
   const semente = (n) => () => ((n = Math.imul(n, 1664525) + 1013904223 >>> 0) / 4294967296);
   const ladrilho = (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
   // Textura extra não pode sortear uuid no RNG da partida (eval:map-surface-upgrade).
-  const texIsolada = (c) => withSurfaceAllocation(() => ladrilho(tex(c)), true);
+  const texIsolada = (c) => withSurfaceAllocation(() => { const t = ladrilho(tex(c)); t.anisotropy = 4; return t; }, true);
   // Repete a pincelada nas bordas para o ladrilho não mostrar emenda.
   const emVolta = (S, px, py, r, desenha) => { for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) if (px + ox > -r && px + ox < S + r && py + oy > -r && py + oy < S + r) desenha(px + ox, py + oy); };
 
@@ -84,7 +84,7 @@ export function buildUpa(scene, T) {
     x.fillStyle = '#5b5d5a'; x.fillRect(0, y(.1), S, S - y(.1)); x.fillStyle = 'rgba(214,214,206,.3)'; x.fillRect(0, y(.1), S, 1.5);
     const pe = x.createLinearGradient(0, y(.55), 0, S); pe.addColorStop(0, 'rgba(28,30,26,0)'); pe.addColorStop(1, 'rgba(28,30,26,.5)'); x.fillStyle = pe; x.fillRect(0, y(.55), S, S - y(.55));
     const alto = x.createLinearGradient(0, 0, 0, y(WH - .45)); alto.addColorStop(0, 'rgba(40,44,46,.3)'); alto.addColorStop(1, 'rgba(40,44,46,0)'); x.fillStyle = alto; x.fillRect(0, 0, S, y(WH - .45));
-    return ladrilho(tex(c));
+    const t = ladrilho(tex(c)); t.anisotropy = 4; return t;
   }
   function vergaTex() {
     const W = 512, H = 256, [c, x] = mkCanvas(W, H), r = semente(613);
@@ -410,7 +410,7 @@ export function buildUpa(scene, T) {
     linha('#e0a92a', [[2.6, -33], [2.6, -25], [7, -25]]);
     linha('#e07b2a', [[1.7, -33], [1.7, 0], [7, 0]]);
     linha('#c0392b', [[0.8, -33], [0.8, 25], [7, 25]]);
-    const t = withSurfaceAllocation(() => tex(c), true); t.premultiplyAlpha = true; return t;
+    const t = withSurfaceAllocation(() => tex(c), true); t.premultiplyAlpha = true; t.anisotropy = 4; return t;
   }
   // O slot de emissão carrega a camada com a UV crua do piso; o shader a compõe sobre o albedo.
   MAT.piso.emissiveMap = pisoCamada();
