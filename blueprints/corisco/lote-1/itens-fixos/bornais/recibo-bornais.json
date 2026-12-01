@@ -404,6 +404,11 @@
       "sha256": "3ae5152e9725f0700e9c7eab1f55750f8a4e08675bf393afa1cc661461ad6634"
     }
   },
-  "aprovado_por": null,
-  "aprovacao": "pendente"
+  "aprovado_por": "Lampião",
+  "aprovacao": {
+    "commit_origem": "ca4210c197d7baef5562a23969a7c79fda6c06db",
+    "data": "2026-12-01",
+    "mensagem": "status do Lampião \"Corisco: chapéu e bornais aceitos em ca4210c\" (id da mensagem não veio no aviso)",
+    "nota": "aceite cobre arte, seleção, dados e integridade dos arquivos; o Lampião não reexecutou o render"
+  }
 }
