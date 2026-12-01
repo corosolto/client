@@ -1,0 +1,4 @@
+{"fonte":"fonte-gerada-t7-close.png (1200x896)","espaco":"pixels da fonte, origem no canto superior esquerdo",
+ "receptor_fundo":{"de":[627,520],"ate":[740,563],"nota":"borda inferior do receptor medida a olho numa grade de 20 px; inclinação 0,38"},
+ "carregador":{"canto_inf_tras":[606,664],"largura_px":78,"direcao_ao_longo_do_receptor":[0.935,0.355],"direcao_para_baixo":[-0.355,0.935],"espessura_linha_px":8,
+  "nota":"posição e tamanho AJUSTADOS A OLHO: à frente do guarda-mato e atrás da mão esquerda, como nas vistas de corpo; as laterais sobem até tocar o traço do receptor"}}

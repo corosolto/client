@@ -38,7 +38,7 @@
     "t1_corpo": {
       "arquivo": "tentativa 1 recortada em x<880 (vistas de corpo do próprio Tiradentes)",
       "sha256": "62e521594848f431f08556b9e9dabf670b0582bb0b6e0721cd1189c33cffd0de",
-      "papel": "volume e pegada para o close (tentativas 5 e 6)"
+      "papel": "volume e pegada para o close (tentativas 5 e 6 na rodada 1 e 7 a 9 na rodada 2)"
     }
   },
   "nao_retrato": "personagem fictício; o prompt pede que não seja retrato de pessoa real",
@@ -208,12 +208,12 @@
     "polling": "não há: a chamada do OpenRouter é síncrona; os carimbos são do envio e do retorno",
     "montagem_s": 0.29,
     "composicao_marcas_s": 0.09,
-    "revisao_e_retrabalho": "não medido; houve uma remontagem na rodada 1 (recorte fixo cortava o cano) e a troca do close na rodada 2",
+    "revisao_e_retrabalho": "não medido; houve uma remontagem na rodada 1 (recorte fixo cortava o cano), a troca do close na rodada 2 e o retoque do carregador na rodada 3, ajustado em três passes (folga no topo, depois largura)",
     "montagem_s_rodada_2": 0.33,
     "composicao_marcas_s_rodada_2": 0.08
   },
   "montagem": {
-    "metodo": "p4montagem.py: vistas de corpo da tentativa 1 separadas do close por componentes conexos (fica o traço cujo componente começa antes de x=890) e close da tentativa 7 reduzido por 0,75 para 672 px de altura, lado a lado; nenhum traço redesenhado",
+    "metodo": "p4montagem.py: vistas de corpo da tentativa 1 separadas do close por componentes conexos (fica o traço cujo componente começa antes de x=890) e close da tentativa 7 com o carregador acrescentado por retoque (fonte-t7-close-com-carregador.png) reduzido por 0,75 para 672 px de altura, lado a lado; nenhum traço redesenhado",
     "dados": {
       "corpo_largura": 972,
       "offset_close": 1012,
@@ -291,11 +291,21 @@
   "defeitos_declarados": [
     "o cano termina num pequeno ressalto na boca, igual ao da P4 aceita do Corisco",
     "o close é uma segunda geração, não um recorte da mesma imagem das vistas de corpo",
-    "o close não tem o bloco liso do carregador, que aparece nas vistas de corpo (o carregador é opcional no volume neutro, mas a diferença fica registrada)",
     "nas vistas de corpo o polegar esquerdo fica do lado de longe e não aparece",
-    "P e G marcados à mão, precisão de cerca de 10 px"
+    "P e G marcados à mão, precisão de cerca de 10 px",
+    "o carregador do close é retoque sobre a geração, com posição e tamanho ajustados a olho, não um desenho do modelo"
   ],
   "arquivos": {
+    "carregador-resultado.json": {
+      "caminho": "blueprints/tiradentes/lote-1/p4/carregador-resultado.json",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/tiradentes/lote-1/p4/carregador-resultado.json",
+      "sha256": "daec90d7413ac2b307e69fbbce53a43f851e1b1b633131554f4eca4e24bbaff2"
+    },
+    "carregador.json": {
+      "caminho": "blueprints/tiradentes/lote-1/p4/carregador.json",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/tiradentes/lote-1/p4/carregador.json",
+      "sha256": "732a97981d2c9f9d4117554c9361001ad746af82ec1313dc1067c47ff4e1c0d8"
+    },
     "fonte-gerada-t1-corpo.png": {
       "caminho": "blueprints/tiradentes/lote-1/p4/fonte-gerada-t1-corpo.png",
       "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/tiradentes/lote-1/p4/fonte-gerada-t1-corpo.png",
@@ -314,12 +324,22 @@
     "fonte-p4.png": {
       "caminho": "blueprints/tiradentes/lote-1/p4/fonte-p4.png",
       "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/tiradentes/lote-1/p4/fonte-p4.png",
-      "sha256": "45a8b02a122e28efebf53596f76ae1863de29f9e06f5c9e121fcc0bd03914ce8"
+      "sha256": "54568fe5f07f7c52ad0439dd00b54f5c7927d62f5777ef06f53e308bfed6ec2c"
+    },
+    "fonte-t7-close-com-carregador.png": {
+      "caminho": "blueprints/tiradentes/lote-1/p4/fonte-t7-close-com-carregador.png",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/tiradentes/lote-1/p4/fonte-t7-close-com-carregador.png",
+      "sha256": "69141c3dbe67b1fb337bce06c47f6398c21db1a1bee38ffab7ebe8e8b58ca11a"
     },
     "p4-fuzil.png": {
       "caminho": "blueprints/tiradentes/lote-1/p4/p4-fuzil.png",
       "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/tiradentes/lote-1/p4/p4-fuzil.png",
-      "sha256": "ffb0d50dd3a96ec04927fd4464bef89fef5cc6c64e1ac221f1f686145d4ec1bf"
+      "sha256": "f8099d78151dd9a9663d3ff7e86ff24ccce60bd2f63620b6fd230546d7221f3f"
+    },
+    "p4carregador.py": {
+      "caminho": "blueprints/tiradentes/lote-1/p4/p4carregador.py",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/tiradentes/lote-1/p4/p4carregador.py",
+      "sha256": "f5e29e7e0922dbdb60e95cba108140bb42bedaefbaea5fe268251248bc49409f"
     },
     "p4marcas.py": {
       "caminho": "blueprints/tiradentes/lote-1/p4/p4marcas.py",
@@ -344,5 +364,46 @@
     "veredito": "NÃO ACEITO pelo Lampião (msg_d9c0c37c0448): no close da tentativa 5, o indicador direito ficava fora do guarda-mato e o polegar esquerdo ficava oculto",
     "prancha_sha256": "913d557777ee09f3c045226bec46934c2b885b85ea1ac1558fd15a681e3619ce",
     "recibo_sha256": "e9df6f653646fa4a9a10676fc7238e67f1b3d0535645a3db87472f4d4aa197b7"
+  },
+  "rodada_2": {
+    "commit": "f227b5a3a9e6034908e18889db451c2921557f85",
+    "veredito": "NÃO ACEITO pelo Lampião (msg_836724b65bfe) só por faltar o bloco do carregador no close, presente nas vistas de corpo; pegada e mãos passaram"
+  },
+  "rodada_3": {
+    "correcao": "retoque determinístico do close da tentativa 7: bloco liso do carregador desenhado por p4carregador.py com coordenadas em carregador.json; sem nova geração",
+    "metodo": "fundo do bloco e duas laterais perpendiculares ao receptor; cada lateral sobe do canto inferior até tocar o primeiro traço escuro (o fundo do receptor). Só pixels brancos (>= 245) são pintados; nenhum traço existente é apagado, movido ou escurecido",
+    "resultado": {
+      "canto_inf_tras": [
+        606,
+        664
+      ],
+      "canto_inf_frente": [
+        678.9,
+        691.7
+      ],
+      "contato_lateral_tras": [
+        655.3,
+        534.1
+      ],
+      "contato_lateral_frente": [
+        726.8,
+        565.5
+      ],
+      "altura_lateral_px": [
+        139,
+        135
+      ],
+      "pixels_pintados": 2806,
+      "pixels_nao_brancos_alterados": 0
+    },
+    "ajuste_a_olho": "posição, largura (78 px) e altura (cerca de 137 px) do bloco foram ajustadas a olho para casar com as vistas de corpo; ficam declaradas em carregador.json",
+    "saida_bruta_preservada": "fonte-gerada-t7-close.png segue sem alteração; a montagem usa a derivada fonte-t7-close-com-carregador.png",
+    "tempo": {
+      "retoque_s": 0.15,
+      "montagem_s": 0.31,
+      "composicao_marcas_s": 0.08
+    },
+    "custo": 0,
+    "inalterado": "vistas de corpo byte a byte iguais; pontos-punho-guarda.json sem mudança (o carregador não mexe nas mãos)"
   }
 }
