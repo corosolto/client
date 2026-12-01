@@ -1,0 +1,90 @@
+{
+  "item": "197",
+  "lote": 1,
+  "personagem": "dom-pedro-i",
+  "prancha": "P2 maos (qualidade-personagem 10.2)",
+  "classe_canonica": {
+    "arma": "mosin",
+    "classe": "sniper",
+    "fonte": "public/js/characters.js CHAR_WEAPON",
+    "volumes": "cilindro vertical neutro = punho; barra horizontal neutra = guarda; sem detalhe de arma"
+  },
+  "p1_base": {
+    "arquivo": "blueprints/dom-pedro-i/lote-1/rodada-2/p1.png",
+    "commit_aceite": "6bc86b0",
+    "aceito_por": "Lampião"
+  },
+  "layout": {
+    "linhas": [
+      "direita",
+      "esquerda"
+    ],
+    "colunas": [
+      "aberta palma",
+      "aberta dorso",
+      "fechada no punho",
+      "fechada na guarda"
+    ]
+  },
+  "dedos": {
+    "por_mao": 5,
+    "descricao": "polegar + 4, articulações marcadas por dobras"
+  },
+  "ferramenta": "Higgsfield MCP generate_image_batch",
+  "modelo": "nano_banana_pro 2K, 21:9 (o job reporta nano_banana_2)",
+  "seed": null,
+  "seed_nota": "o Higgsfield não expõe seed para este modelo",
+  "referencia": "job 932f4cd3-5bea-4010-a963-4d5518ab4bce (P1 aceita)",
+  "job_usado": "19b361ff-60dd-423a-939b-f37b96e31015",
+  "prompt": "Black and white line-art HAND SHEET for the stylized cartoon character in the reference line-art image: his big cartoon RIGHT hand only, drawn four times in one row, evenly spaced on pure white, same scale, each hand fully visible with the wrist and a short plain coat cuff drawn only as an outline. Left to right: 1 open RIGHT hand seen from the PALM side, fingers pointing up and spread apart, thumb on the right side of the drawing; 2 open RIGHT hand seen from the BACK side, fingers pointing up and spread apart, thumb on the left side of the drawing; 3 RIGHT hand closed in a firm fist around a plain vertical cylinder (a neutral grip volume, simple outline, no detail), four fingers curling around the front, thumb wrapping around the other side; 4 RIGHT hand seen from below, cupped and closed around a plain horizontal rounded bar (a neutral handguard volume, simple outline, no detail), fingers over one side, thumb over the other. Every hand has exactly FIVE fingers (thumb plus four), each finger with its knuckle joints clearly marked by small crease lines, simple nails, no fused or extra fingers, no finger passing through the cylinder or bar. Technical character-design line art: clean black lines on pure white, bold outer contour and thinner inner lines. STRICTLY MONOCHROME: no green, no skin tone, no color of any kind, no gray fills, no shading, no hatching. No text, letters, numbers, labels, arrows, guide lines, grids, frames, borders or measurements anywhere. No weapon details, no other objects, no arm beyond the cuff.",
+  "composicao": "fileira de cima = mão direita gerada; fileira de baixo = cada célula espelhada horizontalmente (mão esquerda), mesma ordem de colunas; células separadas por componentes conexos; nenhum traço redesenhado; script p2compose.py",
+  "tentativas": [
+    {
+      "job": "cb18d825-6d46-4ace-9ec0-b83f156560c1",
+      "creditos": 2,
+      "resultado": "reprovada por mim: cor verde, fileira esquerda repetia a direita"
+    },
+    {
+      "job": "14e8a156-d02a-425e-b950-4d4dde06a576",
+      "creditos": 2,
+      "resultado": "reprovada por mim: cor verde, mesmo defeito"
+    },
+    {
+      "job": "8d8b9335-4cc3-4e87-b5a8-b0ebe1930a63",
+      "creditos": 2,
+      "resultado": "reprovada por mim: unhas desenhadas no lado da palma"
+    },
+    {
+      "job": "19b361ff-60dd-423a-939b-f37b96e31015",
+      "creditos": 2,
+      "resultado": "usada"
+    }
+  ],
+  "custo_creditos_total": 8,
+  "custo_creditos_lote_1_acumulado": 84,
+  "verificacoes": {
+    "pixels_coloridos": 0,
+    "texto_na_arte": "nenhum",
+    "dedos_contados": "5 em cada uma das 8 mãos",
+    "polegar": "palma direita com polegar à direita; dorso direito com polegar à esquerda"
+  },
+  "arquivos": {
+    "prancha": {
+      "caminho": "blueprints/dom-pedro-i/lote-1/p2/p2-maos.png",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/dom-pedro-i/lote-1/p2/p2-maos.png",
+      "sha256": "48f1d716dbade25371e640589be55d3974286ce21fdbcd2b9e9abe46d5913fe3"
+    },
+    "visualizacao": {
+      "caminho": "blueprints/dom-pedro-i/lote-1/p2/p2-maos-visualizacao.png",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/dom-pedro-i/lote-1/p2/p2-maos-visualizacao.png",
+      "sha256": "5b0dbbb4ff39f3b8ed1266157d2f3f95042fea83388761a43d6bbbae6df6616a",
+      "nota": "rótulos por composição, fora da arte"
+    },
+    "fonte_gerada": {
+      "caminho": "blueprints/dom-pedro-i/lote-1/p2/fonte-mao-direita-gerada.png",
+      "sha256": "ae4f21f09a7f1571af8cd6cfd9328d037deb146049aed39f582de92c81c9cec6"
+    }
+  },
+  "sha256_deste_recibo": "em recibo-p2.json.sha256",
+  "aprovado_por": null
+}
