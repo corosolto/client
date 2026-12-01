@@ -1,0 +1,409 @@
+{
+  "item": "197",
+  "item_lampiao": 47,
+  "folha": "bornais do Corisco (item fixo, qualidade-personagem 10.6)",
+  "decisao": "Lampião msg_9a178aca1363: opção A (volumes declarados) para chapéu e bornais",
+  "metodo": "derivado só do corisco.glb; nenhuma IA; faces atribuídas por volumes.json via assign.mjs, sem seleção manual oculta",
+  "fonte": {
+    "glb": "blueprints/corisco/lote-1/fontes/studio-0.2.0/model/corisco.glb",
+    "glb_sha256": "f68261d144ccaf3f14199744c6f8166f46845c987c89d6f47e54624133df191e",
+    "manifest_sha256": "061c3822aa6e77b613021e95a74813c502df7563cfa1ca9f9805e0ecd43cde91",
+    "commit_fonte": "450fffb19b6b3388d6f100df3591314d10e08bb4",
+    "pose": "pose de ligação em T, sem animação; nó da malha sem transformação (conferido)"
+  },
+  "selecao": {
+    "fronteiras_declaradas": [
+      "corpo de cada bornal: faces da ilha do tronco com centroide dentro da caixa |x| ∈ [0,165; 0,300], y ∈ [0,895; 1,100], z ∈ [−0,150; 0,145], excluindo faces cuja junta dominante é Hips, LeftUpLeg ou RightUpLeg (abas da casaca). Limites AJUSTADOS A OLHO sobre render de conferência",
+      "alças cruzadas e cinto NÃO entram: a fronteira superior é y = 1,100 m, logo abaixo de onde a alça toca o bornal; as faces da alça entre y 1,095 e 1,20 só servem para achar os pontos de junção",
+      "limitação: no GLB as alças e o corpo do bornal são a mesma ilha soldada, então o corte em y = 1,100 é geométrico, não uma costura da malha; na frente a alça não toca o bornal (a âncora da frente é aproximada, até 3 cm)"
+    ],
+    "faces": 385,
+    "vertices": 601,
+    "volumes_arquivo": "volumes.json",
+    "volumes_sha256": "b0e3d14154cebac1f960cafb6b8204e4a7dab517e9c28560bbbb2463cbfe4a62"
+  },
+  "camera_e_projecao": {
+    "tipo": "ortográfica",
+    "escala_fontes": "2000 px por metro, igual nas 4 vistas",
+    "escala_conferencia": "500 px por metro, com cota de 1,8 m",
+    "vistas": {
+      "frente": {
+        "arquivo": "fonte-frente.png",
+        "tamanho_px": [
+          1218,
+          473
+        ],
+        "descricao": "frente do personagem (câmera em +Z olhando -Z); direita da tela = +X, cima +Y"
+      },
+      "perfil": {
+        "arquivo": "fonte-perfil.png",
+        "tamanho_px": [
+          599,
+          473
+        ],
+        "descricao": "perfil direito do personagem (câmera em -X olhando +X, lado da mão direita, que fica em -X); direita da tela = +Z (frente), cima +Y"
+      },
+      "costas": {
+        "arquivo": "fonte-costas.png",
+        "tamanho_px": [
+          1218,
+          473
+        ],
+        "descricao": "costas (câmera em -Z olhando +Z); direita da tela = -X, cima +Y"
+      },
+      "topo": {
+        "arquivo": "fonte-topo.png",
+        "tamanho_px": [
+          1218,
+          599
+        ],
+        "descricao": "de cima (câmera em +Y olhando -Y); direita da tela = +X, cima da tela = -Z (costas)"
+      }
+    },
+    "traco": "por imagem: contorno = borda da máscara do item; linhas internas = salto de profundidade > 1,5 cm ou mudança de normal > 35° (normal sem sinal, porque a malha tem faces de enrolamento invertido)"
+  },
+  "camadas": {
+    "frente": {
+      "arquivo": "camada-frente.png",
+      "faces": 363
+    },
+    "tras": {
+      "arquivo": "camada-tras.png",
+      "faces": 22
+    },
+    "metodo": "face vai para \"frente\" quando, no centroide projetado, a profundidade dela é maior ou igual à do corpo sem o item (tolerância de 2 mm); senão vai para \"tras\""
+  },
+  "deformacao": {
+    "pesos_medios_por_junta": {
+      "Spine02": 0.453,
+      "Spine01": 0.422,
+      "LeftShoulder": 0.079,
+      "RightShoulder": 0.046
+    },
+    "juntas_com_peso": 4
+  },
+  "ancoras": {
+    "bornal_esquerdo_corpo": {
+      "ponto": [
+        0.2118,
+        1.0152,
+        -0.0353
+      ],
+      "metodo": "centroide dos vértices do corpo rígido do bornal",
+      "vertices": 299,
+      "junta_associada": {
+        "nome": "Spine02",
+        "posicao_ligacao": [
+          0,
+          1.0206,
+          -0.0108
+        ],
+        "nota": "junta de maior peso nos vértices do bornal"
+      },
+      "unidade": "metro",
+      "espaco": "modelo do corisco.glb, pose de ligação em T, pés em y=0, frente +Z",
+      "direcao": {
+        "cima": [
+          0,
+          1,
+          0
+        ],
+        "frente": [
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    "bornal_esquerdo_juncao_alca_tras": {
+      "ponto": [
+        0.1963,
+        1.0962,
+        -0.0926
+      ],
+      "metodo": "DERIVADA: centroide dos vértices do bornal a menos de 1,2 cm de uma face da alça (contato); a alça NÃO está nesta folha",
+      "vertices": 18,
+      "faces_alca_consideradas": 109,
+      "junta_associada": {
+        "nome": "Spine02",
+        "posicao_ligacao": [
+          0,
+          1.0206,
+          -0.0108
+        ],
+        "nota": "junta de maior peso nos vértices do bornal"
+      },
+      "unidade": "metro",
+      "espaco": "modelo do corisco.glb, pose de ligação em T, pés em y=0, frente +Z",
+      "direcao": {
+        "cima": [
+          0,
+          1,
+          0
+        ],
+        "frente": [
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    "bornal_esquerdo_juncao_alca_frente": {
+      "ponto": [
+        0.1665,
+        1.0779,
+        0.0765
+      ],
+      "metodo": "DERIVADA e APROXIMADA: na frente a alça não toca o bornal; centroide dos vértices do bornal a menos de 3 cm da alça, com z > -0,02",
+      "vertices": 9,
+      "junta_associada": {
+        "nome": "Spine02",
+        "posicao_ligacao": [
+          0,
+          1.0206,
+          -0.0108
+        ],
+        "nota": "junta de maior peso nos vértices do bornal"
+      },
+      "unidade": "metro",
+      "espaco": "modelo do corisco.glb, pose de ligação em T, pés em y=0, frente +Z",
+      "direcao": {
+        "cima": [
+          0,
+          1,
+          0
+        ],
+        "frente": [
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    "bornal_direito_corpo": {
+      "ponto": [
+        -0.2138,
+        1.0164,
+        -0.0369
+      ],
+      "metodo": "centroide dos vértices do corpo rígido do bornal",
+      "vertices": 302,
+      "junta_associada": {
+        "nome": "Spine02",
+        "posicao_ligacao": [
+          0,
+          1.0206,
+          -0.0108
+        ],
+        "nota": "junta de maior peso nos vértices do bornal"
+      },
+      "unidade": "metro",
+      "espaco": "modelo do corisco.glb, pose de ligação em T, pés em y=0, frente +Z",
+      "direcao": {
+        "cima": [
+          0,
+          1,
+          0
+        ],
+        "frente": [
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    "bornal_direito_juncao_alca_tras": {
+      "ponto": [
+        -0.1979,
+        1.0965,
+        -0.0924
+      ],
+      "metodo": "DERIVADA: centroide dos vértices do bornal a menos de 1,2 cm de uma face da alça (contato); a alça NÃO está nesta folha",
+      "vertices": 17,
+      "faces_alca_consideradas": 122,
+      "junta_associada": {
+        "nome": "Spine02",
+        "posicao_ligacao": [
+          0,
+          1.0206,
+          -0.0108
+        ],
+        "nota": "junta de maior peso nos vértices do bornal"
+      },
+      "unidade": "metro",
+      "espaco": "modelo do corisco.glb, pose de ligação em T, pés em y=0, frente +Z",
+      "direcao": {
+        "cima": [
+          0,
+          1,
+          0
+        ],
+        "frente": [
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    "bornal_direito_juncao_alca_frente": {
+      "ponto": [
+        -0.1697,
+        1.0782,
+        0.0762
+      ],
+      "metodo": "DERIVADA e APROXIMADA: na frente a alça não toca o bornal; centroide dos vértices do bornal a menos de 3 cm da alça, com z > -0,02",
+      "vertices": 12,
+      "junta_associada": {
+        "nome": "Spine02",
+        "posicao_ligacao": [
+          0,
+          1.0206,
+          -0.0108
+        ],
+        "nota": "junta de maior peso nos vértices do bornal"
+      },
+      "unidade": "metro",
+      "espaco": "modelo do corisco.glb, pose de ligação em T, pés em y=0, frente +Z",
+      "direcao": {
+        "cima": [
+          0,
+          1,
+          0
+        ],
+        "frente": [
+          0,
+          0,
+          1
+        ]
+      }
+    }
+  },
+  "bbox": {
+    "min": [
+      -0.2911,
+      0.8982,
+      -0.1364
+    ],
+    "max": [
+      0.2878,
+      1.1045,
+      0.1331
+    ],
+    "dimensoes_m": [
+      0.5789,
+      0.2063,
+      0.2695
+    ]
+  },
+  "comando": "node itens-folha.mjs corisco.glb volumes.json out 2000 && python itens-prancha.py out/<item> <item> \"<título>\" out/<item>/folha-<item>.png (three não é usado; leitura do GLB própria em glbmesh.mjs; sharp 0.35.6; Pillow)",
+  "tempo": {
+    "render_s": 0.59,
+    "composicao_s": 0.29,
+    "revisao_e_retrabalho": "não medido; antes de publicar houve um bloqueio de isolamento (msg_7febff0d4170), uma troca do traço por normal para traço por imagem e uma troca de rótulos em caixa para balões numerados"
+  },
+  "rotulos": {
+    "tipo": "balões numerados fora do traço, com linha-guia; tabela de âncoras à parte",
+    "total": 24,
+    "sobre_traco": 0,
+    "sobre_outro_rotulo": 0
+  },
+  "custo": {
+    "valor": 0,
+    "nota": "render local"
+  },
+  "seed": "não se aplica (render determinístico)",
+  "arquivos": {
+    "bornais/camada-frente.png": {
+      "caminho": "blueprints/corisco/lote-1/itens-fixos/bornais/camada-frente.png",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/corisco/lote-1/itens-fixos/bornais/camada-frente.png",
+      "sha256": "9d0c4074e34a52f3c18974273f721d38333e97787319d3069504b9b252dd7447"
+    },
+    "bornais/camada-tras.png": {
+      "caminho": "blueprints/corisco/lote-1/itens-fixos/bornais/camada-tras.png",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/corisco/lote-1/itens-fixos/bornais/camada-tras.png",
+      "sha256": "666770f62e8076c64a8f61036daf7caab5bb6cd108295d383bf09ecfee8ab32a"
+    },
+    "bornais/conferencia-costas.png": {
+      "caminho": "blueprints/corisco/lote-1/itens-fixos/bornais/conferencia-costas.png",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/corisco/lote-1/itens-fixos/bornais/conferencia-costas.png",
+      "sha256": "21f68bba72ce532f22088337b14f88c1eb0bf8b28fb6f706ec336b47627e821d"
+    },
+    "bornais/conferencia-frente.png": {
+      "caminho": "blueprints/corisco/lote-1/itens-fixos/bornais/conferencia-frente.png",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/corisco/lote-1/itens-fixos/bornais/conferencia-frente.png",
+      "sha256": "03248d951428b89796547dea84c25bc8e87b7bb7be5db24399794301d0e81eb9"
+    },
+    "bornais/conferencia-perfil.png": {
+      "caminho": "blueprints/corisco/lote-1/itens-fixos/bornais/conferencia-perfil.png",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/corisco/lote-1/itens-fixos/bornais/conferencia-perfil.png",
+      "sha256": "d38ed7ef5c59721df38dbda4b88673bed79b18bb67a56c05167fd990cdfaba95"
+    },
+    "bornais/dados-bornais.json": {
+      "caminho": "blueprints/corisco/lote-1/itens-fixos/bornais/dados-bornais.json",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/corisco/lote-1/itens-fixos/bornais/dados-bornais.json",
+      "sha256": "ebc3a1f635174fc505a90965870fce06a6c196bedd6239f55c0687537a8383f8"
+    },
+    "bornais/folha-bornais-rotulos.json": {
+      "caminho": "blueprints/corisco/lote-1/itens-fixos/bornais/folha-bornais-rotulos.json",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/corisco/lote-1/itens-fixos/bornais/folha-bornais-rotulos.json",
+      "sha256": "4f143934d9909fe2bfbcde4a3a6f08b540ce141ac9e70eeb41bb18f827c43bf9"
+    },
+    "bornais/folha-bornais.png": {
+      "caminho": "blueprints/corisco/lote-1/itens-fixos/bornais/folha-bornais.png",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/corisco/lote-1/itens-fixos/bornais/folha-bornais.png",
+      "sha256": "5fed801340f576e2d3040ca77668ecdbee567d22d1e54072855e0c39831fa4ae"
+    },
+    "bornais/fonte-costas.png": {
+      "caminho": "blueprints/corisco/lote-1/itens-fixos/bornais/fonte-costas.png",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/corisco/lote-1/itens-fixos/bornais/fonte-costas.png",
+      "sha256": "5d225c32cfde4acf8a7cb2f0999ac54d1dbb733463ba6802abd1922a9c0baabb"
+    },
+    "bornais/fonte-frente.png": {
+      "caminho": "blueprints/corisco/lote-1/itens-fixos/bornais/fonte-frente.png",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/corisco/lote-1/itens-fixos/bornais/fonte-frente.png",
+      "sha256": "7e301e3b6ccd675af10581aa4470a1773f7b41f84766345da332f24f96b316ad"
+    },
+    "bornais/fonte-perfil.png": {
+      "caminho": "blueprints/corisco/lote-1/itens-fixos/bornais/fonte-perfil.png",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/corisco/lote-1/itens-fixos/bornais/fonte-perfil.png",
+      "sha256": "4173eb72ca1d817ca41f02a921f102b5cbc00aeb5164e82cb983419d655564b6"
+    },
+    "bornais/fonte-topo.png": {
+      "caminho": "blueprints/corisco/lote-1/itens-fixos/bornais/fonte-topo.png",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/corisco/lote-1/itens-fixos/bornais/fonte-topo.png",
+      "sha256": "20a74bc23aebcd44af4d05f7b3c1d37210ed0ab5e99496900cdc9e2f8e104dc5"
+    },
+    "glbmesh.mjs": {
+      "caminho": "blueprints/corisco/lote-1/itens-fixos/glbmesh.mjs",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/corisco/lote-1/itens-fixos/glbmesh.mjs",
+      "sha256": "1f81c9e97ac47b4fcab86549cf406b792603006ff3177a6392961acdf84afe88"
+    },
+    "assign.mjs": {
+      "caminho": "blueprints/corisco/lote-1/itens-fixos/assign.mjs",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/corisco/lote-1/itens-fixos/assign.mjs",
+      "sha256": "6d83397bdda77e62f21f0844ada86d065c418ffb818c4ad1adfd457d75b750c2"
+    },
+    "itens-folha.mjs": {
+      "caminho": "blueprints/corisco/lote-1/itens-fixos/itens-folha.mjs",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/corisco/lote-1/itens-fixos/itens-folha.mjs",
+      "sha256": "5957fccf3141b621ea26a4369a3fd93c6951bf0988a6e853f330e8fe5123c0a8"
+    },
+    "itens-prancha.py": {
+      "caminho": "blueprints/corisco/lote-1/itens-fixos/itens-prancha.py",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/corisco/lote-1/itens-fixos/itens-prancha.py",
+      "sha256": "1d97e48d099827d50d5ac45dc3dc152cbb54f48f8fac22d0464423fe3e5aa006"
+    },
+    "volumes.json": {
+      "caminho": "blueprints/corisco/lote-1/itens-fixos/volumes.json",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/corisco/lote-1/itens-fixos/volumes.json",
+      "sha256": "b0e3d14154cebac1f960cafb6b8204e4a7dab517e9c28560bbbb2463cbfe4a62"
+    },
+    "execucao.json": {
+      "caminho": "blueprints/corisco/lote-1/itens-fixos/execucao.json",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/corisco/lote-1/itens-fixos/execucao.json",
+      "sha256": "3ae5152e9725f0700e9c7eab1f55750f8a4e08675bf393afa1cc661461ad6634"
+    }
+  },
+  "aprovado_por": null,
+  "aprovacao": "pendente"
+}

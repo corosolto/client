@@ -1,0 +1,244 @@
+{
+  "item": "197",
+  "item_lampiao": 47,
+  "folha": "chapeu do Corisco (item fixo, qualidade-personagem 10.6)",
+  "decisao": "Lampião msg_9a178aca1363: opção A (volumes declarados) para chapéu e bornais",
+  "metodo": "derivado só do corisco.glb; nenhuma IA; faces atribuídas por volumes.json via assign.mjs, sem seleção manual oculta",
+  "fonte": {
+    "glb": "blueprints/corisco/lote-1/fontes/studio-0.2.0/model/corisco.glb",
+    "glb_sha256": "f68261d144ccaf3f14199744c6f8166f46845c987c89d6f47e54624133df191e",
+    "manifest_sha256": "061c3822aa6e77b613021e95a74813c502df7563cfa1ca9f9805e0ecd43cde91",
+    "commit_fonte": "450fffb19b6b3388d6f100df3591314d10e08bb4",
+    "pose": "pose de ligação em T, sem animação; nó da malha sem transformação (conferido)"
+  },
+  "selecao": {
+    "fronteiras_declaradas": [
+      "leque: ilha própria do GLB (junta dominante Head, a mais alta), entra inteira, sem ajuste",
+      "copa: faces da ilha cabeça+cabelo com centroide acima do plano y = 1,535 + 0,146·(z − 0,07) e dentro da caixa x ∈ [−0,16; 0,16], y ∈ [1,45; 1,72], z ∈ [−0,20; 0,12]. A linha da testa foi AJUSTADA A OLHO sobre render com faixas de 1 cm. Algumas faces na borda inferior da copa ficam serrilhadas, porque a malha não tem aresta na linha da testa"
+    ],
+    "faces": 467,
+    "vertices": 734,
+    "volumes_arquivo": "volumes.json",
+    "volumes_sha256": "b0e3d14154cebac1f960cafb6b8204e4a7dab517e9c28560bbbb2463cbfe4a62"
+  },
+  "camera_e_projecao": {
+    "tipo": "ortográfica",
+    "escala_fontes": "2000 px por metro, igual nas 4 vistas",
+    "escala_conferencia": "500 px por metro, com cota de 1,8 m",
+    "vistas": {
+      "frente": {
+        "arquivo": "fonte-frente.png",
+        "tamanho_px": [
+          799,
+          493
+        ],
+        "descricao": "frente do personagem (câmera em +Z olhando -Z); direita da tela = +X, cima +Y"
+      },
+      "perfil": {
+        "arquivo": "fonte-perfil.png",
+        "tamanho_px": [
+          553,
+          493
+        ],
+        "descricao": "perfil direito do personagem (câmera em -X olhando +X, lado da mão direita, que fica em -X); direita da tela = +Z (frente), cima +Y"
+      },
+      "costas": {
+        "arquivo": "fonte-costas.png",
+        "tamanho_px": [
+          799,
+          493
+        ],
+        "descricao": "costas (câmera em -Z olhando +Z); direita da tela = -X, cima +Y"
+      },
+      "topo": {
+        "arquivo": "fonte-topo.png",
+        "tamanho_px": [
+          799,
+          553
+        ],
+        "descricao": "de cima (câmera em +Y olhando -Y); direita da tela = +X, cima da tela = -Z (costas)"
+      }
+    },
+    "traco": "por imagem: contorno = borda da máscara do item; linhas internas = salto de profundidade > 1,5 cm ou mudança de normal > 35° (normal sem sinal, porque a malha tem faces de enrolamento invertido)"
+  },
+  "camadas": {
+    "frente": {
+      "arquivo": "camada-frente.png",
+      "faces": 399
+    },
+    "tras": {
+      "arquivo": "camada-tras.png",
+      "faces": 68
+    },
+    "metodo": "face vai para \"frente\" quando, no centroide projetado, a profundidade dela é maior ou igual à do corpo sem o item (tolerância de 2 mm); senão vai para \"tras\""
+  },
+  "deformacao": {
+    "pesos_medios_por_junta": {
+      "Head": 0.746,
+      "neck": 0.147,
+      "Spine": 0.107
+    },
+    "juntas_com_peso": 3
+  },
+  "ancoras": {
+    "cabeca": {
+      "ponto": [
+        -0.0041,
+        1.514,
+        -0.028
+      ],
+      "metodo": "DERIVADA: centroide dos vértices da copa a até 1,2 cm acima da linha da testa (a borda inferior da copa, onde o chapéu assenta na cabeça)",
+      "vertices": 22,
+      "junta_associada": {
+        "nome": "Head",
+        "posicao_ligacao": [
+          0,
+          1.484,
+          -0.043
+        ]
+      },
+      "unidade": "metro",
+      "espaco": "modelo do corisco.glb, pose de ligação em T, pés em y=0, frente +Z",
+      "direcao": {
+        "cima": [
+          0,
+          1,
+          0
+        ],
+        "frente": [
+          0,
+          0,
+          1
+        ]
+      }
+    }
+  },
+  "bbox": {
+    "min": [
+      -0.1813,
+      1.4838,
+      -0.173
+    ],
+    "max": [
+      0.188,
+      1.7,
+      0.0732
+    ],
+    "dimensoes_m": [
+      0.3693,
+      0.2162,
+      0.2462
+    ]
+  },
+  "comando": "node itens-folha.mjs corisco.glb volumes.json out 2000 && python itens-prancha.py out/<item> <item> \"<título>\" out/<item>/folha-<item>.png (three não é usado; leitura do GLB própria em glbmesh.mjs; sharp 0.35.6; Pillow)",
+  "tempo": {
+    "render_s": 0.59,
+    "composicao_s": 0.2,
+    "revisao_e_retrabalho": "não medido; antes de publicar houve um bloqueio de isolamento (msg_7febff0d4170), uma troca do traço por normal para traço por imagem e uma troca de rótulos em caixa para balões numerados"
+  },
+  "rotulos": {
+    "tipo": "balões numerados fora do traço, com linha-guia; tabela de âncoras à parte",
+    "total": 4,
+    "sobre_traco": 0,
+    "sobre_outro_rotulo": 0
+  },
+  "custo": {
+    "valor": 0,
+    "nota": "render local"
+  },
+  "seed": "não se aplica (render determinístico)",
+  "arquivos": {
+    "chapeu/camada-frente.png": {
+      "caminho": "blueprints/corisco/lote-1/itens-fixos/chapeu/camada-frente.png",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/corisco/lote-1/itens-fixos/chapeu/camada-frente.png",
+      "sha256": "abce5ee9b67d1b74920a09f17520b72c7cd5c00afdefbe7f444be7c55b59b68a"
+    },
+    "chapeu/camada-tras.png": {
+      "caminho": "blueprints/corisco/lote-1/itens-fixos/chapeu/camada-tras.png",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/corisco/lote-1/itens-fixos/chapeu/camada-tras.png",
+      "sha256": "f458a361ec9b119def7511454d3687c453cb838e30fe186636f3e069b9e909dd"
+    },
+    "chapeu/conferencia-costas.png": {
+      "caminho": "blueprints/corisco/lote-1/itens-fixos/chapeu/conferencia-costas.png",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/corisco/lote-1/itens-fixos/chapeu/conferencia-costas.png",
+      "sha256": "39fc978c606861e77faffb83383ea872773f9128f3653593ccef003779d5cadb"
+    },
+    "chapeu/conferencia-frente.png": {
+      "caminho": "blueprints/corisco/lote-1/itens-fixos/chapeu/conferencia-frente.png",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/corisco/lote-1/itens-fixos/chapeu/conferencia-frente.png",
+      "sha256": "f216648db9377f9aa2bef73e6b5db215e040d8f4380e2d146a275043b8dae04f"
+    },
+    "chapeu/conferencia-perfil.png": {
+      "caminho": "blueprints/corisco/lote-1/itens-fixos/chapeu/conferencia-perfil.png",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/corisco/lote-1/itens-fixos/chapeu/conferencia-perfil.png",
+      "sha256": "83c272101e63c0dc404312da0eec7cd43243b60d82309de5fcce59f6124faa15"
+    },
+    "chapeu/dados-chapeu.json": {
+      "caminho": "blueprints/corisco/lote-1/itens-fixos/chapeu/dados-chapeu.json",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/corisco/lote-1/itens-fixos/chapeu/dados-chapeu.json",
+      "sha256": "002e772353e3400f3fd2be090e44fb8e90d758776c1f05a4fa86daa75a08b4d9"
+    },
+    "chapeu/folha-chapeu-rotulos.json": {
+      "caminho": "blueprints/corisco/lote-1/itens-fixos/chapeu/folha-chapeu-rotulos.json",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/corisco/lote-1/itens-fixos/chapeu/folha-chapeu-rotulos.json",
+      "sha256": "c11884a6210c4eb1bd962c276740edc62e71cf4609d73b19a50ed1cc62241a2d"
+    },
+    "chapeu/folha-chapeu.png": {
+      "caminho": "blueprints/corisco/lote-1/itens-fixos/chapeu/folha-chapeu.png",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/corisco/lote-1/itens-fixos/chapeu/folha-chapeu.png",
+      "sha256": "40c5ea49f9f7c9999bb20fdd0c29cd577a95ae125ca2d622bb262d915a69e544"
+    },
+    "chapeu/fonte-costas.png": {
+      "caminho": "blueprints/corisco/lote-1/itens-fixos/chapeu/fonte-costas.png",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/corisco/lote-1/itens-fixos/chapeu/fonte-costas.png",
+      "sha256": "9684819e9fdfd4790759795aad3211cc2c114d54629ab20c41963827789ce057"
+    },
+    "chapeu/fonte-frente.png": {
+      "caminho": "blueprints/corisco/lote-1/itens-fixos/chapeu/fonte-frente.png",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/corisco/lote-1/itens-fixos/chapeu/fonte-frente.png",
+      "sha256": "4b504ba8e0a5809bbde84914615c8dff3741e8ec8b0a87ac797ae7f132b721ec"
+    },
+    "chapeu/fonte-perfil.png": {
+      "caminho": "blueprints/corisco/lote-1/itens-fixos/chapeu/fonte-perfil.png",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/corisco/lote-1/itens-fixos/chapeu/fonte-perfil.png",
+      "sha256": "23104495e784b3071216bd7e803fc4a8a3c44cc416f14432a668cf8afe831a02"
+    },
+    "chapeu/fonte-topo.png": {
+      "caminho": "blueprints/corisco/lote-1/itens-fixos/chapeu/fonte-topo.png",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/corisco/lote-1/itens-fixos/chapeu/fonte-topo.png",
+      "sha256": "d15db39383cbce5361a19394eb9a8bbabec789a3f148a154680e602120854224"
+    },
+    "glbmesh.mjs": {
+      "caminho": "blueprints/corisco/lote-1/itens-fixos/glbmesh.mjs",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/corisco/lote-1/itens-fixos/glbmesh.mjs",
+      "sha256": "1f81c9e97ac47b4fcab86549cf406b792603006ff3177a6392961acdf84afe88"
+    },
+    "assign.mjs": {
+      "caminho": "blueprints/corisco/lote-1/itens-fixos/assign.mjs",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/corisco/lote-1/itens-fixos/assign.mjs",
+      "sha256": "6d83397bdda77e62f21f0844ada86d065c418ffb818c4ad1adfd457d75b750c2"
+    },
+    "itens-folha.mjs": {
+      "caminho": "blueprints/corisco/lote-1/itens-fixos/itens-folha.mjs",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/corisco/lote-1/itens-fixos/itens-folha.mjs",
+      "sha256": "5957fccf3141b621ea26a4369a3fd93c6951bf0988a6e853f330e8fe5123c0a8"
+    },
+    "itens-prancha.py": {
+      "caminho": "blueprints/corisco/lote-1/itens-fixos/itens-prancha.py",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/corisco/lote-1/itens-fixos/itens-prancha.py",
+      "sha256": "1d97e48d099827d50d5ac45dc3dc152cbb54f48f8fac22d0464423fe3e5aa006"
+    },
+    "volumes.json": {
+      "caminho": "blueprints/corisco/lote-1/itens-fixos/volumes.json",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/corisco/lote-1/itens-fixos/volumes.json",
+      "sha256": "b0e3d14154cebac1f960cafb6b8204e4a7dab517e9c28560bbbb2463cbfe4a62"
+    },
+    "execucao.json": {
+      "caminho": "blueprints/corisco/lote-1/itens-fixos/execucao.json",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/corisco/lote-1/itens-fixos/execucao.json",
+      "sha256": "3ae5152e9725f0700e9c7eab1f55750f8a4e08675bf393afa1cc661461ad6634"
+    }
+  },
+  "aprovado_por": null,
+  "aprovacao": "pendente"
+}
