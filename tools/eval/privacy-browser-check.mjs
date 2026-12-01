@@ -48,7 +48,7 @@ await context.route('**/*', async route => {
     try { body=readFileSync(new URL('.'+url.pathname,root),'utf8'); } catch { return route.fulfill({status:404,body:''}); }
     const mutations={
       'storage-report':['Não foi possível salvar a escolha neste navegador.','Escolha salva neste navegador.'],
-      'legacy-writer':["const raw=localStorage.getItem(KEY);","const raw=localStorage.getItem(LEGACY_KEY) ?? localStorage.getItem(KEY);"],
+      'legacy-writer':["const raw=localStorage.getItem(KEY);","const saved=localStorage.getItem(KEY);const raw=saved===null?null:localStorage.getItem(LEGACY_KEY) ?? saved;"],
       remigrate:["if(localStorage.getItem(KEY)===null)migrationSeed=legacySeed();","migrationSeed=legacySeed();"],
       'stale-migration':["if(localStorage.getItem(KEY)===null)localStorage.setItem(KEY,JSON.stringify(seed));","localStorage.setItem(KEY,JSON.stringify(seed));"],
       'entry-passive-grant':["...(typeof choice?.analytics==='boolean'?{analytics:choice.analytics}:{})","...{analytics:window.__csPrivacy.allowed()}"],
