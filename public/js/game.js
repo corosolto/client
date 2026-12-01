@@ -2761,6 +2761,7 @@ export class Game {
     if (!ctrl || !id) return;
     this._emoteClose();
     if (this._emoteAtual === id) { this._emoteStop(); return; }
+    this._scope(false, true);
     if (this.camView === 'first') { this.emoteCam = this.camView; this.setCamView('third'); }
     if (!this._emoteCtrl()) return;
     this._emoteCtrl().emote(id);
