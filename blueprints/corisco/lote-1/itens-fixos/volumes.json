@@ -1,0 +1,127 @@
+{
+  "espaco": "espaço do modelo do corisco.glb (pose de ligação em T), metros, Y para cima, frente do personagem em +Z, pés em y=0",
+  "regra": "cada face (triângulo) vai para um item quando o centroide dela satisfaz as condições; ilha = componente soldado por posição (quantização 0,1 mm)",
+  "itens": {
+    "chapeu": {
+      "inclui": [
+        {
+          "tipo": "ilha_mais_alta_dominada_por_junta",
+          "junta": "Head",
+          "nota": "leque inteiro (ilha própria no GLB)"
+        },
+        {
+          "tipo": "plano_acima",
+          "ilha_contendo_ponto": [
+            0.0,
+            1.58,
+            -0.02
+          ],
+          "plano": {
+            "y0": 1.535,
+            "z0": 0.07,
+            "dydz": 0.146
+          },
+          "caixa": {
+            "min": [
+              -0.16,
+              1.45,
+              -0.2
+            ],
+            "max": [
+              0.16,
+              1.72,
+              0.12
+            ]
+          },
+          "nota": "copa: faces da ilha cabeça+cabelo acima da linha da testa; linha AJUSTADA A OLHO na grade de 1 cm"
+        }
+      ]
+    },
+    "bornal_esquerdo": {
+      "inclui": [
+        {
+          "tipo": "caixa",
+          "ilha_contendo_ponto": [
+            0.0,
+            1.2,
+            0.0
+          ],
+          "caixa": {
+            "min": [
+              0.165,
+              0.895,
+              -0.15
+            ],
+            "max": [
+              0.3,
+              1.1,
+              0.145
+            ]
+          },
+          "nota": "corpo rígido do bornal no lado +X (mão esquerda); limites AJUSTADOS A OLHO",
+          "exclui_junta_dominante": [
+            "Hips",
+            "LeftUpLeg",
+            "RightUpLeg"
+          ]
+        }
+      ],
+      "alca_acima": {
+        "min": [
+          0.14,
+          1.095,
+          -0.15
+        ],
+        "max": [
+          0.24,
+          1.2,
+          0.15
+        ],
+        "nota": "faces da alça logo acima do bornal, só para achar a junção; não entram na folha"
+      }
+    },
+    "bornal_direito": {
+      "inclui": [
+        {
+          "tipo": "caixa",
+          "ilha_contendo_ponto": [
+            0.0,
+            1.2,
+            0.0
+          ],
+          "caixa": {
+            "min": [
+              -0.3,
+              0.895,
+              -0.15
+            ],
+            "max": [
+              -0.165,
+              1.1,
+              0.145
+            ]
+          },
+          "nota": "espelho do esquerdo no lado -X (mão direita)",
+          "exclui_junta_dominante": [
+            "Hips",
+            "LeftUpLeg",
+            "RightUpLeg"
+          ]
+        }
+      ],
+      "alca_acima": {
+        "min": [
+          -0.24,
+          1.095,
+          -0.15
+        ],
+        "max": [
+          -0.14,
+          1.2,
+          0.15
+        ],
+        "nota": "espelho"
+      }
+    }
+  }
+}

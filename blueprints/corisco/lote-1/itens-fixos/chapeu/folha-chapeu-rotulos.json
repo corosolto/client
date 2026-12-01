@@ -1,0 +1,54 @@
+[
+  {
+    "vista": "frente",
+    "ancora": "cabeca",
+    "numero": 1,
+    "balao": [
+      488,
+      606,
+      520,
+      638
+    ],
+    "sobre_traco": null,
+    "sobre_outro_rotulo": []
+  },
+  {
+    "vista": "perfil",
+    "ancora": "cabeca",
+    "numero": 1,
+    "balao": [
+      1340,
+      621,
+      1372,
+      653
+    ],
+    "sobre_traco": null,
+    "sobre_outro_rotulo": []
+  },
+  {
+    "vista": "costas",
+    "ancora": "cabeca",
+    "numero": 1,
+    "balao": [
+      2050,
+      546,
+      2082,
+      578
+    ],
+    "sobre_traco": null,
+    "sobre_outro_rotulo": []
+  },
+  {
+    "vista": "topo",
+    "ancora": "cabeca",
+    "numero": 1,
+    "balao": [
+      2939,
+      464,
+      2971,
+      496
+    ],
+    "sobre_traco": null,
+    "sobre_outro_rotulo": []
+  }
+]

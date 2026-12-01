@@ -1,0 +1,127 @@
+{
+  "gerado_em": "2026-12-01T05:35:12.911Z",
+  "px_por_metro": 2000,
+  "itens": {
+    "chapeu": {
+      "faces": 467,
+      "camadas": [
+        399,
+        68
+      ],
+      "pesos": {
+        "Head": 0.746,
+        "neck": 0.147,
+        "Spine": 0.107
+      }
+    },
+    "bornais": {
+      "faces": 385,
+      "camadas": [
+        363,
+        22
+      ],
+      "pesos": {
+        "Spine02": 0.453,
+        "Spine01": 0.422,
+        "LeftShoulder": 0.079,
+        "RightShoulder": 0.046
+      }
+    }
+  },
+  "tempo_s": 0.535,
+  "selecao": {
+    "chapeu": [
+      {
+        "tipo": "ilha_mais_alta_dominada_por_junta",
+        "junta": "Head",
+        "nota": "leque inteiro (ilha própria no GLB)",
+        "ilha_resolvida": 7174
+      },
+      {
+        "tipo": "plano_acima",
+        "ilha_contendo_ponto": [
+          0,
+          1.58,
+          -0.02
+        ],
+        "plano": {
+          "y0": 1.535,
+          "z0": 0.07,
+          "dydz": 0.146
+        },
+        "caixa": {
+          "min": [
+            -0.16,
+            1.45,
+            -0.2
+          ],
+          "max": [
+            0.16,
+            1.72,
+            0.12
+          ]
+        },
+        "nota": "copa: faces da ilha cabeça+cabelo acima da linha da testa; linha AJUSTADA A OLHO na grade de 1 cm",
+        "ilha_resolvida": 7041
+      }
+    ],
+    "bornal_esquerdo": [
+      {
+        "tipo": "caixa",
+        "ilha_contendo_ponto": [
+          0,
+          1.2,
+          0
+        ],
+        "caixa": {
+          "min": [
+            0.165,
+            0.895,
+            -0.15
+          ],
+          "max": [
+            0.3,
+            1.1,
+            0.145
+          ]
+        },
+        "nota": "corpo rígido do bornal no lado +X (mão esquerda); limites AJUSTADOS A OLHO",
+        "exclui_junta_dominante": [
+          "Hips",
+          "LeftUpLeg",
+          "RightUpLeg"
+        ],
+        "ilha_resolvida": 7274
+      }
+    ],
+    "bornal_direito": [
+      {
+        "tipo": "caixa",
+        "ilha_contendo_ponto": [
+          0,
+          1.2,
+          0
+        ],
+        "caixa": {
+          "min": [
+            -0.3,
+            0.895,
+            -0.15
+          ],
+          "max": [
+            -0.165,
+            1.1,
+            0.145
+          ]
+        },
+        "nota": "espelho do esquerdo no lado -X (mão direita)",
+        "exclui_junta_dominante": [
+          "Hips",
+          "LeftUpLeg",
+          "RightUpLeg"
+        ],
+        "ilha_resolvida": 7274
+      }
+    ]
+  }
+}

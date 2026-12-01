@@ -1,0 +1,254 @@
+{
+  "itens": [
+    "chapeu"
+  ],
+  "faces": 467,
+  "vertices": 734,
+  "bbox": {
+    "min": [
+      -0.1813,
+      1.4838,
+      -0.173
+    ],
+    "max": [
+      0.188,
+      1.7,
+      0.0732
+    ],
+    "dimensoes_m": [
+      0.3693,
+      0.2162,
+      0.2462
+    ]
+  },
+  "vistas": {
+    "frente": {
+      "arquivo": "fonte-frente.png",
+      "tamanho_px": [
+        799,
+        493
+      ],
+      "margem_px": 30,
+      "origem_tela_m": [
+        -0.1813112199306488,
+        1.7000000476837158
+      ],
+      "descricao": "frente do personagem (câmera em +Z olhando -Z); direita da tela = +X, cima +Y",
+      "eixos_tela": {
+        "direita": [
+          1,
+          0,
+          0
+        ],
+        "cima": [
+          0,
+          1,
+          0
+        ],
+        "olhar": [
+          0,
+          0,
+          -1
+        ]
+      },
+      "cima_mais_Y_na_tela": [
+        0,
+        -1
+      ],
+      "frente_mais_Z_na_tela": [
+        0,
+        0
+      ],
+      "ancoras_px": {
+        "cabeca": [
+          384.4,
+          402
+        ]
+      }
+    },
+    "perfil": {
+      "arquivo": "fonte-perfil.png",
+      "tamanho_px": [
+        553,
+        493
+      ],
+      "margem_px": 30,
+      "origem_tela_m": [
+        -0.17299412190914154,
+        1.7000000476837158
+      ],
+      "descricao": "perfil direito do personagem (câmera em -X olhando +X, lado da mão direita, que fica em -X); direita da tela = +Z (frente), cima +Y",
+      "eixos_tela": {
+        "direita": [
+          0,
+          0,
+          1
+        ],
+        "cima": [
+          0,
+          1,
+          0
+        ],
+        "olhar": [
+          1,
+          0,
+          0
+        ]
+      },
+      "cima_mais_Y_na_tela": [
+        0,
+        -1
+      ],
+      "frente_mais_Z_na_tela": [
+        1,
+        0
+      ],
+      "ancoras_px": {
+        "cabeca": [
+          320,
+          402
+        ]
+      }
+    },
+    "costas": {
+      "arquivo": "fonte-costas.png",
+      "tamanho_px": [
+        799,
+        493
+      ],
+      "margem_px": 30,
+      "origem_tela_m": [
+        -0.18796470761299133,
+        1.7000000476837158
+      ],
+      "descricao": "costas (câmera em -Z olhando +Z); direita da tela = -X, cima +Y",
+      "eixos_tela": {
+        "direita": [
+          -1,
+          0,
+          0
+        ],
+        "cima": [
+          0,
+          1,
+          0
+        ],
+        "olhar": [
+          0,
+          0,
+          1
+        ]
+      },
+      "cima_mais_Y_na_tela": [
+        0,
+        -1
+      ],
+      "frente_mais_Z_na_tela": [
+        0,
+        0
+      ],
+      "ancoras_px": {
+        "cabeca": [
+          414.1,
+          402
+        ]
+      }
+    },
+    "topo": {
+      "arquivo": "fonte-topo.png",
+      "tamanho_px": [
+        799,
+        553
+      ],
+      "margem_px": 30,
+      "origem_tela_m": [
+        -0.1813112199306488,
+        0.17299412190914154
+      ],
+      "descricao": "de cima (câmera em +Y olhando -Y); direita da tela = +X, cima da tela = -Z (costas)",
+      "eixos_tela": {
+        "direita": [
+          1,
+          0,
+          0
+        ],
+        "cima": [
+          0,
+          0,
+          -1
+        ],
+        "olhar": [
+          0,
+          -1,
+          0
+        ]
+      },
+      "cima_mais_Y_na_tela": [
+        0,
+        0
+      ],
+      "frente_mais_Z_na_tela": [
+        0,
+        1
+      ],
+      "ancoras_px": {
+        "cabeca": [
+          384.4,
+          320
+        ]
+      }
+    }
+  },
+  "camadas_vista_frente": {
+    "frente": {
+      "arquivo": "camada-frente.png",
+      "faces": 399
+    },
+    "tras": {
+      "arquivo": "camada-tras.png",
+      "faces": 68
+    },
+    "metodo": "face vai para \"frente\" quando, no centroide projetado, a profundidade dela é maior ou igual à do corpo sem o item (tolerância de 2 mm); senão vai para \"tras\""
+  },
+  "deformacao": {
+    "pesos_medios_por_junta": {
+      "Head": 0.746,
+      "neck": 0.147,
+      "Spine": 0.107
+    },
+    "juntas_com_peso": 3
+  },
+  "ancoras": {
+    "cabeca": {
+      "ponto": [
+        -0.0041,
+        1.514,
+        -0.028
+      ],
+      "metodo": "DERIVADA: centroide dos vértices da copa a até 1,2 cm acima da linha da testa (a borda inferior da copa, onde o chapéu assenta na cabeça)",
+      "vertices": 22,
+      "junta_associada": {
+        "nome": "Head",
+        "posicao_ligacao": [
+          0,
+          1.484,
+          -0.043
+        ]
+      },
+      "unidade": "metro",
+      "espaco": "modelo do corisco.glb, pose de ligação em T, pés em y=0, frente +Z",
+      "direcao": {
+        "cima": [
+          0,
+          1,
+          0
+        ],
+        "frente": [
+          0,
+          0,
+          1
+        ]
+      }
+    }
+  }
+}
