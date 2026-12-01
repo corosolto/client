@@ -255,6 +255,15 @@ test('character picker keeps portraits visible and scrollable', async ({ page })
         await route.fulfill({ response, body: css.replace(original, replacement) });
       });
     }
+    if (MUTANTE === 'picker-filter') {
+      await page.route('**/js/main.js*', async route => {
+        const response = await route.fetch();
+        const source = await response.text();
+        const original = 'row.hidden = !!faccao && row.dataset.faction !== faccao;';
+        expect(source).toContain(original);
+        await route.fulfill({ response, body: source.replace(original, 'row.hidden = false;') });
+      });
+    }
     await page.goto(`${base}/?debug=1&nav=1&home=legacy&ui=legacy`);
     await page.addStyleTag({ content: 'astro-dev-toolbar{display:none!important}' });
     await page.locator('#splash-enter').waitFor({ state: 'visible' });
@@ -274,6 +283,17 @@ test('character picker keeps portraits visible and scrollable', async ({ page })
     expect(geometry.scrollable).toBe(true);
     const nameFits = await page.locator('#char-info-name').evaluate(el => el.getBoundingClientRect().right <= el.closest('.char-sheet').getBoundingClientRect().right);
     expect(nameFits).toBe(true);
+    const filter = page.locator('#char-faction-filter');
+    const faction = await filter.locator('option').evaluateAll(options => options.find(option => option.value)?.value);
+    expect(faction).toBeTruthy();
+    const countBefore = await list.locator('.char-row:visible').count();
+    await filter.selectOption(faction);
+    const shown = await list.locator('.char-row:visible').evaluateAll(rows => rows.map(row => row.dataset.faction));
+    expect(shown.length).toBeGreaterThan(0);
+    expect(shown.every(value => value === faction)).toBe(true);
+    await filter.selectOption('');
+    await expect(list.locator('.char-row:visible')).toHaveCount(countBefore);
     if (['picker-rows', 'picker-name'].includes(MUTANTE)) await page.unroute('**/style.css*');
+    if (MUTANTE === 'picker-filter') await page.unroute('**/js/main.js*');
   }
 });
