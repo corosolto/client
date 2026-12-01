@@ -93,15 +93,17 @@ function palco(t) {
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const p = { dir, raw: join(dir, 'cru'), out: join(dir, 'saida'), chamado: join(dir, 'gerador-chamado'), stub: join(dir, 'gen-image-stub.mjs') };
   mkdirSync(p.raw);
-  // Mesmo escritor do gen-image do Studio: nome pelo --id, sufixo -vN só com --n > 1, writeFileSync comum.
-  writeFileSync(p.stub, `import { mkdirSync, writeFileSync } from 'node:fs';
+  // Mesmo escritor do gen-image do Studio: RAW_DIR constante no fonte, nome pelo --id, -vN só com --n > 1.
+  p.geradorCom = (linhaRawDir) => writeFileSync(p.stub, `import { mkdirSync, writeFileSync } from 'node:fs';
 const a = process.argv; const de = (n) => a[a.indexOf('--' + n) + 1];
-const RAW_DIR = ${JSON.stringify(p.raw)}; const ID = de('id'); const N = Number(de('n'));
+${linhaRawDir}
+const ID = de('id'); const N = Number(de('n'));
 writeFileSync(${JSON.stringify(p.chamado)}, 'x');
 mkdirSync(RAW_DIR, { recursive: true });
 for (let i = 1; i <= N; i++) writeFileSync(RAW_DIR + '/' + ID + (N > 1 ? '-v' + i : '') + '.png', de('prompt'));
 `);
-  p.env = { ...process.env, CSBRASIL_GEN_IMAGE: p.stub, CSBRASIL_GEN_IMAGE_RAW: p.raw, TMPDIR: dir };
+  p.geradorCom(`const RAW_DIR = '${p.raw}';`);
+  p.env = { ...process.env, CSBRASIL_GEN_IMAGE: p.stub, TMPDIR: dir };
   const roda = (script) => (args, fichaPath = FICHA) => spawnSync(process.execPath, [script, fichaPath, ...args], { cwd: dir, env: p.env, encoding: 'utf8' });
   p.gerar = roda(CLI);
   p.conferir = roda(CHECK);
@@ -327,7 +329,7 @@ test('o cru de outra execução sobrevive: cada execução usa nomes só dela no
   assert.deepEqual(readdirSync(join(p.dir, 'b')).sort(), ['corisco-bp-p1-traco-v1.png', 'corisco-bp-p1-traco-v2.png', 'corisco-bp-p1-traco.recibo.json']);
 });
 
-test('diretório do gerador que é link, de escrita aberta ou sem pai é recusado antes de gastar', (t) => {
+test('diretório que o gerador declara é conferido antes de gastar: link, escrita aberta ou sem pai recusam', (t) => {
   const p = palco(t);
   const outro = join(p.dir, 'outro');
   mkdirSync(outro);
@@ -336,15 +338,43 @@ test('diretório do gerador que é link, de escrita aberta ou sem pai é recusad
   mkdirSync(aberto);
   chmodSync(aberto, 0o777);
   for (const [cru, motivo] of [[join(p.dir, 'cru-link'), /link simbólico/], [aberto, /escrita de outros/], [join(p.dir, 'nao', 'existe'), /diretório do gerador/]]) {
-    const r = p.gerar([...P1, '--out', p.out, '--cru', cru]);
+    p.geradorCom(`const RAW_DIR = '${cru}';`);
+    const r = p.gerar([...P1, '--out', p.out]);
     assert.equal(r.status, 2, `${cru}: ${r.stdout}${r.stderr}`);
     assert.match(r.stderr, motivo);
     assert.equal(existsSync(p.chamado), false, `${cru}: gastou antes de recusar`);
     assert.equal(existsSync(p.out), false);
   }
   assert.deepEqual(readdirSync(outro), []);
-  const ok = p.gerar([...P1, '--out', p.out, '--cru', p.raw]);
-  assert.equal(ok.status, 0, ok.stderr);
+});
+
+test('nenhuma opção desvia a conferência do diretório em que o gerador escreve de fato', (t) => {
+  const p = palco(t);
+  const aberto = join(p.dir, 'cru-aberto');
+  mkdirSync(aberto);
+  chmodSync(aberto, 0o777);
+  p.geradorCom(`const RAW_DIR = '${aberto}';`);
+  p.env.CSBRASIL_GEN_IMAGE_RAW = p.raw;
+  const porEnv = p.gerar([...P1, '--out', p.out]);
+  assert.equal(porEnv.status, 2, porEnv.stdout + porEnv.stderr);
+  assert.match(porEnv.stderr, /escrita de outros/);
+  const porFlag = p.gerar([...P1, '--out', p.out, '--cru', p.raw]);
+  assert.equal(porFlag.status, 2, porFlag.stdout + porFlag.stderr);
+  assert.match(porFlag.stderr, /--cru não existe/);
+  assert.equal(existsSync(p.chamado), false, 'gastou com o diretório real sem conferir');
+  assert.equal(existsSync(p.out), false);
+  assert.deepEqual(readdirSync(aberto), []);
+});
+
+test('gerador que não declara RAW_DIR absoluto e literal não é chamado', (t) => {
+  const p = palco(t);
+  for (const linha of ['const RAW_DIR = process.env.RAW || "/tmp/x";', "const RAW_DIR = 'cru-relativo';", `const RAW_DIR = '${p.raw}';\nconst RAW_DIR = '${p.raw}-outro';`]) {
+    p.geradorCom(linha);
+    const r = p.gerar([...P1, '--out', p.out]);
+    assert.equal(r.status, 2, `${linha}: ${r.stdout}${r.stderr}`);
+    assert.match(r.stderr, /RAW_DIR/);
+    assert.equal(existsSync(p.chamado), false);
+  }
 });
 
 test('--out reutilizado não trunca arquivo ligado por link físico: a entrada é trocada, o inode alheio fica', async (t) => {

@@ -3,9 +3,8 @@
 //
 // Uso:
 //   node tools/personagens/gen-blueprint.mjs <ficha.json> --prancha <nome> [--item <id>]            # imprime o prompt
-//   node tools/personagens/gen-blueprint.mjs <ficha.json> --prancha <nome> --gerar [--out <dir>] [--cru <dir>] [--ref <png>]... [--n 2] [--model <id>]
+//   node tools/personagens/gen-blueprint.mjs <ficha.json> --prancha <nome> --gerar [--out <dir>] [--ref <png>]... [--n 2] [--model <id>]
 //   Recibo e cópia dos PNG vão para --out; sem ele, para um diretório novo desta execução, impresso no fim.
-//   --cru é o diretório onde o gen-image do Studio grava o PNG cru (padrão: o RAW_DIR dele, /tmp/gen-image).
 //   Camada acima da p1-traco: a primeira --ref é a P1 de traço aprovada e --recibo <json> é o recibo dela,
 //   com `aprovadoPor` preenchido.
 //   node tools/personagens/gen-blueprint.mjs <ficha.json> --lista                                   # ordem das pranchas
@@ -13,7 +12,7 @@
 // Ordem: item (um por item fixo) → p1-traco → p1-cor → p2-maos → p3-expressoes. Só a p1-cor alimenta o 3D.
 import { existsSync, lstatSync, readFileSync, readdirSync, unlinkSync } from 'node:fs';
 import { createHash, randomBytes } from 'node:crypto';
-import { basename, join } from 'node:path';
+import { basename, isAbsolute, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { abrirDestino, conferirDestino, conferirDirPrivado, escreverDentro, lerMascara, medirTurnaround, montarPrancha, PRANCHAS } from './blueprint.mjs';
@@ -45,9 +44,6 @@ if (arg('prancha') !== 'p1-traco' && arg('prancha') !== 'item' && !refs.length) 
   console.error(`ERRO: ${arg('prancha')} exige --ref com a P1 de traço aprovada (camada de cima não redesenha a de baixo)`);
   process.exit(2);
 }
-// O gen-image do Studio grava o PNG cru num diretório fixo dele (RAW_DIR). Aqui esse diretório é
-// conferido antes de gastar, e cada execução pede um --id só dela para não cruzar com outra.
-const CRU = arg('cru') || process.env.CSBRASIL_GEN_IMAGE_RAW || '/tmp/gen-image';
 const sha = (p) => createHash('sha256').update(readFileSync(p)).digest('hex');
 const recusa = (motivo) => { console.error(`ERRO: ${motivo}`); process.exit(2); };
 
@@ -72,6 +68,12 @@ const N = arg('n', '2');
 // O Studio é o repo irmão do client; o caminho sai deste arquivo, não do diretório de quem chama.
 const GERADOR = process.env.CSBRASIL_GEN_IMAGE || fileURLToPath(new URL('../../../studio/tools/gen-image.mjs', import.meta.url));
 if (!existsSync(GERADOR)) { console.error(`ERRO: gerador ausente em ${GERADOR} (clone corosolto/studio ao lado do client ou aponte CSBRASIL_GEN_IMAGE)`); process.exit(2); }
+// O gerador grava o PNG cru num diretório fixo no fonte dele (RAW_DIR) e não aceita outro. O que se
+// confere é esse, lido do próprio arquivo que vai rodar; nenhuma opção daqui o troca.
+if (argv.includes('--cru')) recusa('--cru não existe: o diretório do cru é o RAW_DIR declarado no gerador');
+const declarados = [...readFileSync(GERADOR, 'utf8').matchAll(/^const RAW_DIR = (['"])([^'"\n]+)\1;/gm)].map((m) => m[2]);
+if (declarados.length !== 1 || !isAbsolute(declarados[0])) recusa(`${GERADOR} não declara um RAW_DIR absoluto e literal, uma única vez (achei ${declarados.length}): sem saber onde ele grava, não chamo`);
+const CRU = declarados[0];
 // Recibo é trabalho de alguém: destino pedido ou diretório novo desta execução, e nada que já está lá é tocado.
 let OUT, RAW;
 try {
