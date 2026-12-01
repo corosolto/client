@@ -2536,6 +2536,7 @@ export class Game {
   _releaseInput() {
     this._fxTiroPendente = null;
     this._adsAposLock = false; this.keys = {}; this.mouseDown0 = false;
+    if (this.player) this.player.miraNoTiro = false;
     for (const release of this._sticksSoltar || []) release();
     if (this.touchMove) { this.touchMove.x = 0; this.touchMove.z = 0; }
     if (this.touchLook) { this.touchLook.x = 0; this.touchLook.y = 0; }
@@ -4028,6 +4029,7 @@ export class Game {
   }
   _scope(on, silent = false) {
     const p = this.player, w = p.weapon;
+    p.miraNoTiro = false;
     // any weapon (except knife) can aim-zoom; only real scopes show the circle.
     // G2-R14A: a shotgun era bloqueada aqui ("shotgun não mira" — dono) — agora faz o
     // mesmo ADS AUG-style do rifle (zoom leve + VM desliza pra fora + crosshair fina).
@@ -4297,7 +4299,8 @@ export class Game {
     this._claraoLocalEm = this.time;   // o eco online do mesmo tiro não acende outro (netgame.tiroDeRede)
     this._ejectCasing();
     // bolt-action snipers drop the scope after each shot (CS-style); autos stay aimed
-    if (p.scoped && (p.weapon === 'awp' || p.weapon === 'mosin')) this._scope(false, true);
+    // O pacote deste gatilho ainda não saiu: `miraNoTiro` leva a ele a luneta que o ferrolho solta aqui.
+    if (p.scoped && (p.weapon === 'awp' || p.weapon === 'mosin')) { this._scope(false, true); p.miraNoTiro = true; }
     if (!this.online && a.mag === 0 && a.res > 0) this._startReload();
   }
   _tryKnifeAttack(kind = 'quick') {
