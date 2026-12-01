@@ -483,10 +483,15 @@ try {
   servidor?.kill();
 }
 
-receipt.status = failure ? (MUTANTE ? 'mutante-detectado' : 'failed') : (MUTANTE ? 'mutante-sobreviveu' : 'passed');
+// Só o oráculo de dano prova o mutante sem-dano; boot, fixture ou timeout quebrados não são detecção.
+const mordeu = !!failure && / dano sem queda de HP$/.test(failure.message || '');
+receipt.status = MUTANTE
+  ? (mordeu ? 'mutante-detectado' : failure ? 'mutante-nao-medido' : 'mutante-sobreviveu')
+  : (failure ? 'failed' : 'passed');
 writeFileSync(path.join(OUT, 'receipt.json'), JSON.stringify(receipt, null, 2) + '\n');
 if (MUTANTE) {
   if (!failure) throw new Error(`mutante ${MUTANTE} passou: a régua não morde`);
+  if (!mordeu) throw new Error(`mutante ${MUTANTE} não foi medido: a régua quebrou antes do oráculo de dano\n${failure.message}`);
   console.log(`${TAREFA} mutante ${MUTANTE} detectado; recibo em ${path.join(OUT, 'receipt.json')}`);
 } else if (failure) {
   console.error(`${TAREFA} FALHOU; recibo em ${path.join(OUT, 'receipt.json')}\n${failure.message}`);
