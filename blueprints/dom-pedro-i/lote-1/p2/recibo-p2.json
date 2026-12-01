@@ -42,22 +42,66 @@
     {
       "job": "cb18d825-6d46-4ace-9ec0-b83f156560c1",
       "creditos": 2,
-      "resultado": "reprovada por mim: cor verde, fileira esquerda repetia a direita"
+      "resultado": "reprovada por mim: cor verde, fileira esquerda repetia a direita",
+      "tempo": {
+        "escopo": "geração no Higgsfield, por tentativa (as duas tentativas de cada lote rodaram em paralelo)",
+        "enviado_utc": "2026-12-01T01:39:54.8Z",
+        "ainda_em_andamento_utc": "2026-12-01T01:40:36.3Z",
+        "visto_concluido_utc": "2026-12-01T01:40:55.0Z",
+        "duracao_s": {
+          "min": 42,
+          "max": 60
+        },
+        "metodo": "carimbos de hora do envio e das consultas jobs_wait; o término exato fica entre a última consulta em andamento e a primeira concluída"
+      }
     },
     {
       "job": "14e8a156-d02a-425e-b950-4d4dde06a576",
       "creditos": 2,
-      "resultado": "reprovada por mim: cor verde, mesmo defeito"
+      "resultado": "reprovada por mim: cor verde, mesmo defeito",
+      "tempo": {
+        "escopo": "geração no Higgsfield, por tentativa (as duas tentativas de cada lote rodaram em paralelo)",
+        "enviado_utc": "2026-12-01T01:39:54.8Z",
+        "ainda_em_andamento_utc": "2026-12-01T01:40:36.3Z",
+        "visto_concluido_utc": "2026-12-01T01:40:55.0Z",
+        "duracao_s": {
+          "min": 42,
+          "max": 60
+        },
+        "metodo": "carimbos de hora do envio e das consultas jobs_wait; o término exato fica entre a última consulta em andamento e a primeira concluída"
+      }
     },
     {
       "job": "8d8b9335-4cc3-4e87-b5a8-b0ebe1930a63",
       "creditos": 2,
-      "resultado": "reprovada por mim: unhas desenhadas no lado da palma"
+      "resultado": "reprovada por mim: unhas desenhadas no lado da palma",
+      "tempo": {
+        "escopo": "geração no Higgsfield, por tentativa (as duas tentativas de cada lote rodaram em paralelo)",
+        "enviado_utc": "2026-12-01T01:41:28.7Z",
+        "ainda_em_andamento_utc": "2026-12-01T01:42:32.5Z",
+        "visto_concluido_utc": "2026-12-01T01:42:39.0Z",
+        "duracao_s": {
+          "min": 64,
+          "max": 70
+        },
+        "metodo": "carimbos de hora do envio e das consultas jobs_wait; o término exato fica entre a última consulta em andamento e a primeira concluída"
+      }
     },
     {
       "job": "19b361ff-60dd-423a-939b-f37b96e31015",
       "creditos": 2,
-      "resultado": "usada"
+      "resultado": "usada",
+      "tempo": {
+        "escopo": "geração no Higgsfield, por tentativa (as duas tentativas de cada lote rodaram em paralelo)",
+        "enviado_utc": "2026-12-01T01:41:28.7Z",
+        "ainda_em_andamento_utc": "2026-12-01T01:42:32.5Z",
+        "visto_concluido_utc": "2026-12-01T01:42:39.0Z",
+        "duracao_s": {
+          "min": 64,
+          "max": 70
+        },
+        "metodo": "carimbos de hora do envio e das consultas jobs_wait; o término exato fica entre a última consulta em andamento e a primeira concluída"
+      }
     }
   ],
   "custo_creditos_total": 8,
@@ -86,5 +130,20 @@
     }
   },
   "sha256_deste_recibo": "em recibo-p2.json.sha256",
-  "aprovado_por": null
+  "aprovado_por": null,
+  "tempo": {
+    "escopo": "P2 inteira",
+    "geracao_relogio_s": {
+      "min": 106,
+      "max": 130,
+      "nota": "dois lotes de 2 tentativas em paralelo: 42–60 s + 64–70 s"
+    },
+    "composicao_s": 0.89,
+    "composicao_metodo": "p2compose.py executado de novo sobre fonte-mao-direita-gerada.png em 01/12/2026; saída byte a byte igual à p2-maos.png (mesmo SHA-256)",
+    "revisao_e_retrabalho": "não medido",
+    "janela_total_utc": {
+      "inicio": "2026-12-01T01:39:54.8Z",
+      "fim_geracao": "2026-12-01T01:42:39.0Z"
+    }
+  }
 }
