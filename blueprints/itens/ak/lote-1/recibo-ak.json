@@ -1,0 +1,249 @@
+{
+  "item": "197",
+  "item_lampiao": 67,
+  "folha": "folha de item da AK (qualidade-personagem 10.6), compartilhada pelo elenco",
+  "status": "candidata; revisão independente pendente; sem autoaceite do gerador",
+  "tipo_item": "rígido de mão",
+  "autorizacao": "Lampião, item 67: continuação do item 197, somente esta folha; sem IA, P6, itens fixos ou PR novo",
+  "metodo": "render de traço derivado do GLB do jogo por Node.js stdlib; nenhuma geração ou redesenho por IA",
+  "fonte": {
+    "glb": "public/models/weapons/ak.glb",
+    "glb_sha256": "aae400d6e93372ddd0e138b6ac24b2cd4b8efc7cd0169483ac0755703a456eca",
+    "glb_commit_origem": "869a3e83a3614e65632aceac0a3741f4b1a736fd",
+    "weaponver_prefixo": "aae400d6e9 (WORLD_VER.ak em public/js/data/weaponver.js)",
+    "weaponver_sha256": "7944c0d8bbc4c230b66b25768afb2b277799bad05257fa2b77cb015b79a62ea2",
+    "codigo": {
+      "arquivo": "public/js/weapons.js",
+      "commit": "869a3e83a3614e65632aceac0a3741f4b1a736fd",
+      "sha256": "ed3d287b3e2ba29bf5567869698d60156be8bac18089c1179a14d85ed2ded35d"
+    },
+    "personagem_referencia": {
+      "id": "capitao-caveira",
+      "arma_canonica": "ak",
+      "outros_usuarios_canonicos_confirmados": ["mst", "mandrake"],
+      "arquivo": "public/js/characters.js",
+      "commit": "869a3e83a3614e65632aceac0a3741f4b1a736fd",
+      "sha256": "5e16c26627159b314b2ac0f997b4379ccad5be52239c2c45709642e3e70794d5"
+    },
+    "nota": "GLB, weapons.js, characters.js e weaponver.js foram extraídos dos objetos Git do commit indicado para /var/lib/corosolto/projects/worktrees/lampiao-ak-input; a branch pre-producao não contém a árvore pública de produção"
+  },
+  "transformacao": {
+    "replica": "weaponModel('ak') sem skin; o GLB não recebe pente procedural",
+    "cfg": {
+      "len": 0.88,
+      "rot": [0, 270, 0],
+      "gripZ": 0.62,
+      "vm": "1, padrão do runtime; não há override para ak"
+    },
+    "rotacao": "yaw de 270 graus em Y aplicado aos vértices antes do box, da normalização e do deslocamento do grip, reproduzindo model.rotation.set do runtime",
+    "escala_s": 0.881722,
+    "zlen_apos_rotacao_antes_escala": 0.998047,
+    "deslocamento_model_z": 0.119766,
+    "convencao": "gun-space: grip na origem, cano +Z, cima +Y, metros reais",
+    "parse": "GLB 2.0 lido diretamente; um nó sem transformação, 5.877 vértices; nenhuma textura entra no traço"
+  },
+  "camera_e_projecao": {
+    "tipo": "ortográfica",
+    "escala": "2000 px por metro, igual nas quatro vistas",
+    "vistas": {
+      "perfil": {
+        "arquivo": "fonte-perfil.png",
+        "tamanho_px": [1840, 614],
+        "descricao": "lado -X da arma; boca à direita (+Z), cima +Y",
+        "eixos_tela": {
+          "direita": [0, 0, 1],
+          "cima": [0, 1, 0],
+          "olhar": [1, 0, 0]
+        }
+      },
+      "frente": {
+        "arquivo": "fonte-frente.png",
+        "tamanho_px": [201, 614],
+        "descricao": "de frente para a boca; direita da tela = +X, cima +Y",
+        "eixos_tela": {
+          "direita": [1, 0, 0],
+          "cima": [0, 1, 0],
+          "olhar": [0, 0, -1]
+        }
+      },
+      "costas": {
+        "arquivo": "fonte-costas.png",
+        "tamanho_px": [201, 614],
+        "descricao": "de frente para a coronha; direita da tela = -X, cima +Y",
+        "eixos_tela": {
+          "direita": [-1, 0, 0],
+          "cima": [0, 1, 0],
+          "olhar": [0, 0, 1]
+        }
+      },
+      "topo": {
+        "arquivo": "fonte-topo.png",
+        "tamanho_px": [1840, 201],
+        "descricao": "de cima; boca à direita (+Z), cima da tela = +X",
+        "eixos_tela": {
+          "direita": [0, 0, 1],
+          "cima": [1, 0, 0],
+          "olhar": [0, -1, 0]
+        }
+      }
+    },
+    "traco": "z-buffer por pixel; contorno da cobertura rasterizada, silhueta geométrica e borda com 2 px de raio; vincos entre faces a pelo menos 30 graus com 1 px",
+    "triangulos": 4576,
+    "vertices": 5877
+  },
+  "comando": "node blueprints/itens/ak/lote-1/ak-folha.mjs /var/lib/corosolto/projects/worktrees/lampiao-ak-input/ak.glb /var/lib/corosolto/projects/worktrees/lampiao-ak-input/weapons.js blueprints/itens/ak/lote-1 2000 && google-chrome --headless --disable-gpu --hide-scrollbars --force-device-scale-factor=1 --window-size=3202,2249 --screenshot=blueprints/itens/ak/lote-1/ak-folha.png file://<caminho-absoluto>/blueprints/itens/ak/lote-1/ak-folha.svg",
+  "ambiente": {
+    "node": "v26.12.1",
+    "python_verificacao": "/usr/bin/python3, somente stdlib",
+    "chrome": "Google Chrome 158.0.8127.88",
+    "dependencias_adicionais": "nenhuma; PNGs-fonte usam zlib da stdlib do Node e a prancha é um SVG rasterizado pelo Chrome instalado"
+  },
+  "ancoras": {
+    "punho": {
+      "ponto_m": [0, 0, 0],
+      "direcao": {
+        "cima": [0, 1, 0],
+        "frente": [0, 0, 1]
+      },
+      "origem": "gripPoints('ak').grip"
+    },
+    "guarda": {
+      "ponto_m": [0.005, -0.045, 0.1974],
+      "direcao": {
+        "cima": [0, 1, 0],
+        "frente": [0, 0, 1]
+      },
+      "origem": "gripPoints('ak').fore = (0.005, -0.045, 0.82 * len * (1 - gripZ) * 0.72), com len 0,88 e gripZ 0,62"
+    },
+    "boca": {
+      "ponto_m": [0.0087, 0.0774, 0.5391],
+      "direcao": {
+        "cima": [0, 1, 0],
+        "frente": [0, 0, 1]
+      },
+      "origem": "weaponMetrics('ak').muzzle, recalculado pelo algoritmo de measureGun: centroide dos vértices nos 2% mais avançados em +Z",
+      "vertices_usados": 77
+    },
+    "coronha": {
+      "ponto_m": [0.0086, 0.049, -0.327],
+      "direcao": {
+        "cima": [0, 1, 0],
+        "frente": [0, 0, 1]
+      },
+      "origem": "DERIVADA, sem âncora nomeada no runtime: centroide dos vértices nos 2% mais recuados em -Z",
+      "vertices_usados": 135
+    }
+  },
+  "escala_real": {
+    "comprimento_canonico_m": 0.88,
+    "comprimento_medido_box_z_m": 0.88,
+    "boneco_m": 1.8,
+    "painel": "boneco e perfil da arma reduzidos juntos para 380 px por metro, sem esticar"
+  },
+  "composicao": "ak-folha.svg cola os PNGs-fonte em 1:1 e acrescenta rótulos, âncoras com ponto+direção, barra de 10 cm e boneco; o Chrome gera ak-folha.png sem alterar as fontes",
+  "tempo": {
+    "render_s": 0.304,
+    "geracao_total_ate_svg_s": 0.329,
+    "composicao_inicial_s": "não medida separadamente",
+    "reproducao_render_e_svg_s": 0.338046422,
+    "reproducao_chrome_s": 0.431885168,
+    "reproducao_total_s": 0.76993159,
+    "revisao_e_retrabalho": "não medido; nenhuma correção de arte foi necessária antes desta candidata"
+  },
+  "custo": {
+    "valor": 0,
+    "nota": "nenhum serviço pago; geração e composição locais"
+  },
+  "seed": "não se aplica (render determinístico)",
+  "tentativas": 1,
+  "validacao": {
+    "asserts_do_gerador": "CFG, rotação do runtime, fórmulas de grip/medida, GLB, comprimento de 0,88 m, vistas não vazias, 16 projeções de âncora dentro dos limites, dez rótulos sem conflito e cobertura integral da silhueta",
+    "silhueta": {
+      "perfil": {
+        "pixels_sem_traco": 0,
+        "pixels_silhueta": 8032
+      },
+      "frente": {
+        "pixels_sem_traco": 0,
+        "pixels_silhueta": 1348
+      },
+      "costas": {
+        "pixels_sem_traco": 0,
+        "pixels_silhueta": 1356
+      },
+      "topo": {
+        "pixels_sem_traco": 0,
+        "pixels_silhueta": 3870
+      },
+      "total_pixels_sem_traco": 0,
+      "total_pixels_silhueta": 14606,
+      "mutante": "remover um pixel obrigatório por vista produz um pixel sem traço e é detectado nas quatro vistas"
+    },
+    "recompute_independente": "Python stdlib em /var/lib/corosolto/projects/worktrees/lampiao-ak-verify.py, SHA-256 8330cfdbf18eb6c7d765a23e63ecbc86e714deb5bca2de2fa8d01793dd4dd843, código separado do gerador: 5.877 vértices, 4.576 triângulos, escala 0,8817221135029354, deslocamento 0,119765625, boca com 77 vértices, coronha com 135 e guarda (0,005; -0,045; 0,19742976) conferem com os arredondamentos publicados; as 16 projeções foram recalculadas com os pontos em precisão completa",
+    "mutante_sem_rotacao": "o recompute sem o yaw de 270 graus diverge mais de 0,10 m dos vértices normalizados; a rotação não é decorativa nem omitida",
+    "pngs": "decoder independente com struct+zlib: quatro fontes grayscale 8-bit não interlaçadas e somente pixels 0/255; dimensões conferem com vistas-ak.json; prancha RGB 3202×2249 não interlaçada",
+    "inspecao_visual": "prancha completa, quatro fontes e quatro recortes nativos abertos; coronha, receptor, carregador, guarda-mão e boca preservados, frente/costas com contornos contínuos, textos legíveis, marcadores sem conflito e painel de escala com 0,88 m contra boneco de 1,8 m",
+    "reproducao": "segunda geração em /var/lib/corosolto/projects/worktrees/lampiao-ak-repro-67: quatro fontes, âncoras, rótulos, SVG e PNG final byte a byte iguais; vistas-ak.json equivalente após remover somente os tempos de execução",
+    "prancha_png_px": [3202, 2249],
+    "prancha_sha256_reproduzido": "1cf3c9996149f4e55e46b5b1c4ed9ce5f9930bcb0f08b84b32e49126bcef4143",
+    "rotulos": {
+      "quantidade": 10,
+      "sobre_traco": 0,
+      "sobre_outro_rotulo": 0
+    }
+  },
+  "observacoes": [
+    "punho e guarda reproduzem os pontos do runtime, não estimativas visuais de contato; no perfil, o punho cai junto ao guarda-mato e a guarda fica abaixo do guarda-mão, e a futura régua 3D deve medir a pose/IK sem presumir apoio nesses pontos",
+    "a coronha não tem âncora nomeada no runtime; o ponto entregue é derivado e está declarado",
+    "o perfil mostra o lado -X; o lado +X exigiria câmera espelhada e não está incluído",
+    "esta publicação é candidata: o gerador Lampião não registra aceite; Hipster Alternativo fará a crítica independente"
+  ],
+  "arquivos": {
+    "ak-folha.mjs": {
+      "caminho": "blueprints/itens/ak/lote-1/ak-folha.mjs",
+      "sha256": "af3cb7421d59bd11f550a2422214d14520ae0d52cd1499555bfa3a37f6babab7"
+    },
+    "ancoras-ak.json": {
+      "caminho": "blueprints/itens/ak/lote-1/ancoras-ak.json",
+      "sha256": "0236ef3ff059f69b63976f7d40ee33f5f7e6e7219c7b19231154ff10236155a4"
+    },
+    "fonte-perfil.png": {
+      "caminho": "blueprints/itens/ak/lote-1/fonte-perfil.png",
+      "sha256": "86b0e7c9854c6e4bbe5a988fa5dbf41e416c249eb4143bd61dd483ea521c180f"
+    },
+    "fonte-frente.png": {
+      "caminho": "blueprints/itens/ak/lote-1/fonte-frente.png",
+      "sha256": "1af6001e1ac35001774d994196dd3ea6c6e6235f0885fd21b2ec0331b30e23ae"
+    },
+    "fonte-costas.png": {
+      "caminho": "blueprints/itens/ak/lote-1/fonte-costas.png",
+      "sha256": "906c4cb096fc5279b91889a1b7057d0a59690c5708cba1d4bce4a8fb65c80490"
+    },
+    "fonte-topo.png": {
+      "caminho": "blueprints/itens/ak/lote-1/fonte-topo.png",
+      "sha256": "b19de9e70bd91f255d3f30ea02679bc15e0894a0b61161612e410e3091a69d73"
+    },
+    "vistas-ak.json": {
+      "caminho": "blueprints/itens/ak/lote-1/vistas-ak.json",
+      "sha256": "654b852ef8690916aebd4f9b2cb496d5c640e1c14c8393973bdc889ca62d708f"
+    },
+    "ak-folha-rotulos.json": {
+      "caminho": "blueprints/itens/ak/lote-1/ak-folha-rotulos.json",
+      "sha256": "240b75af6c196afd7f9b72af9f980ba04eb7d700338efe03ee922c3f49cc7e4b"
+    },
+    "ak-folha.svg": {
+      "caminho": "blueprints/itens/ak/lote-1/ak-folha.svg",
+      "sha256": "b167f3471d385038c16acd06fe1d5f522c19d2198986e4d683b7f4a2a158af87"
+    },
+    "ak-folha.png": {
+      "caminho": "blueprints/itens/ak/lote-1/ak-folha.png",
+      "sha256": "1cf3c9996149f4e55e46b5b1c4ed9ce5f9930bcb0f08b84b32e49126bcef4143"
+    }
+  },
+  "sha256_deste_recibo": "em recibo-ak.json.sha256",
+  "aprovado_por": null,
+  "revisao_independente": {
+    "status": "pendente",
+    "revisor": "Hipster Alternativo"
+  }
+}
