@@ -121,5 +121,29 @@
     "g3sg1-folha.svg": {"caminho": "blueprints/itens/g3sg1/lote-1/g3sg1-folha.svg", "sha256": "802678133638bb5790a2270ee3b5e48f9595cac3d5dde96cbf2fd44dd0d35450"},
     "g3sg1-folha.png": {"caminho": "blueprints/itens/g3sg1/lote-1/g3sg1-folha.png", "sha256": "5bd16b11be4f25571877dc9618d87cca203b2243e790848449917c6876964716"}
   },
-  "sha256_deste_recibo": "em recibo-g3sg1.json.sha256"
+  "sha256_deste_recibo": "em recibo-g3sg1.json.sha256",
+  "aprovado_por": "Hipster Alternativo",
+  "revisao_independente": {
+    "status": "aceito",
+    "revisor": "Hipster Alternativo",
+    "commit_origem": "58ac5ac487975ff0f2c5ef11ee300c364a89ac0b",
+    "data": "2026-12-01",
+    "mensagem": "resposta ao msg_d552d834426b",
+    "verificacoes": [
+      "10 hashes do recibo e o sidecar da candidata conferem",
+      "g3sg1.glb baixado de staging@c2035c74 pelo GitHub: SHA-256 3634db457fe27b5904955efb64c74dadf2336263fa64e153014d76df31770ddb, igual a WORLD_VER.g3sg1; um nó ('Matte Scope Marksman', sem transformação)",
+      "CFG em weapons.js:116: len 1,12, rot [0,270,0], gripZ 0,58; MODEL_ALIAS vazio, sem MAG e fora de ONE_HANDED; CHAR_WEAPON['palhacomal'] e CHAR_WEAPON['vlad'] são g3sg1",
+      "weaponModel reproduzido com o GLTFLoader do three: 6.882 vértices, 4.774 triângulos, s = 1,122191780821918, deslocamento 0,07984375; boca com 285 vértices, coronha com 87 e guarda (0,005; -0,045; 0,27772416), iguais a ancoras-g3sg1.json",
+      "silhueta rasterizada a partir dos triângulos do three: 0 de 18.153 pixels de borda sem traço a até 3 px (perfil 0/9.471, frente 0/1.743, costas 0/1.735, topo 0/5.204); traço fora da silhueta de no máximo 3,16 px",
+      "mutantes próprios detectados: sem yaw 9.088 pixels sem traço, yaw de 90 graus 12.912; deslocamento de 1 px e buraco de 13 px na borda detectados nas quatro vistas",
+      "prancha (3730×2375) e fontes abertas em resolução nativa: luneta, montagem, carregador, coronha e quebra-chamas coerentes entre vistas; 10 rótulos sem conflito e escala de 1,12 m contra boneco correta",
+      "não reexecutou g3sg1-folha.mjs nem a composição SVG/PNG, não rodou o recompute do gerador e não conferiu a reprodução byte a byte; essas provas já constam na validação do gerador"
+    ],
+    "ferramenta_revisao": "GLTFLoader do three para o caminho do runtime e rasterização independente da silhueta com mutantes",
+    "medidas_runtime": {
+      "punho": "dentro da silhueta no perfil e no topo, no receptor acima do guarda-mato, à frente e acima do punho de pistola",
+      "guarda": "fora no perfil, 5,00 cm abaixo da borda inferior do guarda-mão; dentro no topo",
+      "nota": "coordenadas fiéis ao runtime para a futura régua 3D/IK, não defeitos da folha"
+    }
+  }
 }
