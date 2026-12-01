@@ -1,0 +1,123 @@
+{
+  "item": "197",
+  "item_lampiao": 34,
+  "lote": 1,
+  "personagem": "dom-pedro-i",
+  "prancha": "P3 expressões (qualidade-personagem 10.2)",
+  "layout": {
+    "linhas": [
+      "frente",
+      "3/4 virado para a direita do observador"
+    ],
+    "colunas": [
+      "neutra",
+      "ataque",
+      "dano",
+      "vitória"
+    ],
+    "celulas": 8,
+    "enquadramento": "do topo do chapéu à gola, mesma escala nas 8"
+  },
+  "referencias": [
+    {
+      "arquivo": "blueprints/dom-pedro-i/lote-1/rodada-2/p1.png",
+      "papel": "identidade, proporção e traço",
+      "sha256": "f014618c4a2bc3819fffa25e54083ac2e3abe1f1d9e7c46f8830057b5588034f",
+      "nota": "a P1 aceita do Dom Pedro I é a rodada-2 (4 vistas, aceita no 6bc86b0); a p1-r4.png citada no pedido foi a versão reprovada no parecer revisado"
+    },
+    {
+      "arquivo": "blueprints/dom-pedro-i/lote-1/cor-textura/cor.png",
+      "papel": "aparência, só para identidade (saída em traço)",
+      "sha256": "6edfba84783216eb7026219a55ed09cb1c389e7e031a2a1bee2606d16f789589"
+    }
+  ],
+  "nao_retrato": "personagem fictício; o prompt pede explicitamente que não seja retrato de pessoa real",
+  "ferramenta": "OpenRouter via studio/tools/gen-image.mjs (corosolto/studio@83e2a5c513582a562201c560d9f6b7cf14195447), --raw-only, --aspect 16:9, duas --ref",
+  "modelo": "google/gemini-3-pro-image (padrão do gen-image.mjs)",
+  "saida_bruta": "1376x768 PNG",
+  "seed": "não exposta",
+  "seed_nota": "o gen-image.mjs não envia seed e a API de imagem do OpenRouter não devolve uma",
+  "prompt": "Black and white line-art EXPRESSION SHEET (head studies) for the stylized cartoon character in the reference images: a fictional cartoon emperor with big readable eyes, strong eyebrows, curly dark hair with sideburns, a big bicorne hat worn sideways with a round cockade on the front, and a high trimmed collar. The first reference is his approved line art (identity, proportions, line style); the second is his approved color sheet (for identity only; the output must be line art). He is a fictional game character, not a portrait of any real person.\nLayout: a clean grid of 8 head-and-collar drawings on pure white, 4 columns by 2 rows, evenly spaced, all the SAME scale and the SAME framing (top of the hat to the collar). TOP ROW = head seen exactly from the FRONT. BOTTOM ROW = the same head in 3/4 view turned toward the viewer's right. Columns, left to right, same expression in both rows: 1 NEUTRAL calm face, eyes open, mouth closed in a relaxed line, eyebrows relaxed; 2 ATTACK fierce shout, eyebrows pulled down into a V, eyes narrowed, mouth wide open showing teeth; 3 DAMAGE pain, one eye squeezed shut, eyebrows raised in the middle, mouth grimacing sideways with clenched teeth; 4 VICTORY confident grin, eyebrows raised, eyes bright, wide closed-mouth smile.\nKeep identity identical in all 8: same face shape, same nose, same hair curls and sideburns, same bicorne hat shape and cockade, same collar; only the eyes, eyebrows and mouth change. Eyes must always be large and readable with white sclera and pupils; eyebrows bold; mouth shape clear.\nTechnical character-design line art: clean black lines on pure white, bold outer contour and thinner inner lines. STRICTLY MONOCHROME: no color of any kind, no skin tone, no gray fills, no shading, no hatching. No text, letters, numbers, labels, arrows, guide lines, grids, frames, borders or measurements anywhere. No weapon, no hands, no body below the collar.",
+  "tentativas_total": 2,
+  "tentativas": [
+    {
+      "tentativa": 1,
+      "id": "dom-pedro-i-p3-t1",
+      "enviado_utc": "2026-12-01T02:59:07.023Z",
+      "concluido_utc": "2026-12-01T02:59:26.003Z",
+      "duracao_s": 18.98,
+      "duracao_relatada_pelo_gen_image_s": 18,
+      "resultado": "reprovada por mim: cabelo em preto chapado (foge do traço da P1) e 3/4 virado para o lado oposto ao pedido"
+    },
+    {
+      "tentativa": 2,
+      "id": "dom-pedro-i-p3-t2",
+      "enviado_utc": "2026-12-01T02:59:07.023Z",
+      "concluido_utc": "2026-12-01T02:59:25.832Z",
+      "duracao_s": 18.809,
+      "duracao_relatada_pelo_gen_image_s": 18,
+      "resultado": "usada"
+    }
+  ],
+  "tempo": {
+    "escopo": "geração por tentativa, composição e total",
+    "paralelismo": "as tentativas 1 e 2 foram enviadas no mesmo instante, em dois processos paralelos",
+    "polling": "não há: a chamada /api/v1/chat/completions do OpenRouter é síncrona; os carimbos são do envio e do retorno da chamada",
+    "geracao_relogio_s": 18.98,
+    "composicao_s": 0.08,
+    "composicao_escopo": "só a visualização rotulada (p3viz.py); a prancha é a saída bruta da tentativa 2, sem recorte nem composição",
+    "revisao_e_retrabalho": "não medido"
+  },
+  "custo": {
+    "moeda": "USD (créditos OpenRouter)",
+    "estimativa": true,
+    "estimativa_duas_tentativas": 0.14,
+    "metodo_estimativa": "mesmo modelo e preço observado na P2 do Tiradentes (US$ 0,139898 por duas imagens); aqui são duas referências e saída 1376x768",
+    "medicao_direta": "inconclusiva: total_usage não mudou até 21 s após o retorno, e a chave é compartilhada com outros processos",
+    "leituras": {
+      "antes": {
+        "total_credits": 270,
+        "total_usage": 231.123757642,
+        "at": "2026-12-01T02:59:07.017Z"
+      },
+      "logo_depois": {
+        "total_credits": 270,
+        "total_usage": 231.123757642,
+        "at": "2026-12-01T02:59:26.078Z"
+      },
+      "depois_21s": {
+        "total_credits": 270,
+        "total_usage": 231.123757642,
+        "at": "2026-12-01T02:59:47.286Z"
+      }
+    }
+  },
+  "verificacoes": {
+    "pixels_coloridos": 0,
+    "texto_na_arte": "nenhum",
+    "arma": "nenhuma",
+    "identidade": "mesmo rosto, nariz, cachos, costeletas, bicorne com tope e gola nas 8 células; só olhos, sobrancelhas e boca mudam",
+    "neutra": "olhos com esclera e pupila, sobrancelhas marcadas, boca em linha legível"
+  },
+  "arquivos": {
+    "prancha": {
+      "caminho": "blueprints/dom-pedro-i/lote-1/p3/p3-expressoes.png",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/dom-pedro-i/lote-1/p3/p3-expressoes.png",
+      "sha256": "833afe40b946341c5f9a6f0231ce7f549ff11bfe11d91fa9751fc0249046bff9",
+      "nota": "idêntica byte a byte à saída bruta da tentativa 2; serve também de PNG-fonte"
+    },
+    "visualizacao": {
+      "caminho": "blueprints/dom-pedro-i/lote-1/p3/p3-expressoes-visualizacao.png",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/dom-pedro-i/lote-1/p3/p3-expressoes-visualizacao.png",
+      "sha256": "1f75b2eb0ef9e139c64fe456b207cd59f7a0de99f0160946d6ebf56f42b54c9d",
+      "nota": "arte colada em 1:1, sem reamostragem, rótulos só na margem"
+    },
+    "script_visualizacao": {
+      "caminho": "blueprints/dom-pedro-i/lote-1/p3/p3viz.py",
+      "sha256": "9b3d9dcc70c2961749a06cc93a89991f6bcb7368c82b82a421f511880fb82dec"
+    }
+  },
+  "sha256_deste_recibo": "em recibo-p3.json.sha256",
+  "aprovado_por": null,
+  "aprovacao": "pendente"
+}
