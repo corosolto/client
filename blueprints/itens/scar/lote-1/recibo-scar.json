@@ -108,6 +108,30 @@
     "scar-folha.png": {"caminho": "blueprints/itens/scar/lote-1/scar-folha.png", "sha256": "d0f016fb5805ff1833dbbbbc391a0f2d57363c38a25b3ecb3669543fe8c468b7"}
   },
   "sha256_deste_recibo": "em recibo-scar.json.sha256",
-  "aprovado_por": null,
-  "revisao_independente": null
+  "aprovado_por": "Hipster Alternativo",
+  "revisao_independente": {
+    "status": "aceito",
+    "revisor": "Hipster Alternativo",
+    "commit_origem": "0006cdb80814bac1220931a5e69808abe827cbd2",
+    "data": "2026-12-01",
+    "mensagem": "resposta ao msg_ef68dd73c5e5",
+    "verificacoes": [
+      "10 hashes do recibo e o sidecar da candidata conferem; o commit de origem acrescenta somente os 12 arquivos de blueprints/itens/scar/lote-1",
+      "scar.glb e código obtidos por git de staging@ebbd9500a53033e0c32a07dc8cb9262e79071edc, sem usar o worktree do gerador; GLB SHA-256 16f0bc90aba6cb1c236e95e45acd51d6e9f1fdf6fd328b313ab46d033eebd99f, igual a WORLD_VER.scar, com nó único 'scar' sem transformação",
+      "CFG len 0,90, rot [0,90,0], gripZ 0,62; MODEL_ALIAS vazio, sem MAG, SCAR fora de ONE_HANDED e CHAR_WEAPON coach/trapfunk/caipora/juiz/satanista-talkshow/profeta-auditorio",
+      "weaponModel reproduzido com GLTFLoader do three: 7.017 vértices, 4.704 triângulos, escala 0,901761252446184 e deslocamento 0,119766; boca com 171 vértices, coronha com 124 e guarda (0,005; -0,045; 0,2019168) iguais a ancoras-scar.json",
+      "silhueta rasterizada pelo revisor a partir dos triângulos do three: 0 de 15.536 pixels de borda sem traço a até 3 px (perfil 0/7.575, frente 0/1.601, costas 0/1.599, topo 0/4.761); traço fora da silhueta no máximo 4 px (2 mm), em antialias, somando 110 px no perfil",
+      "mutantes próprios detectados nas quatro vistas: sem yaw 7.296 pixels sem traço; yaw 270 em vez de 90, 9.876; deslocamento de 1 px produziu 35 a 1.321 pixels de traço fora; buraco de 13 px na borda também detectado",
+      "prancha 3488×2370 e fontes abertas em resolução nativa: coronha dobrável, trilhos, alavanca de manejo, carregador e quebra-chamas coerentes; dez rótulos sem conflito e escala de 0,90 m correta",
+      "não reexecutou scar-folha.mjs nem a composição SVG/PNG, não rodou o recompute Python do gerador e não conferiu a reprodução byte a byte; essas provas já constam na validação do gerador"
+    ],
+    "ferramenta_revisao": "GLTFLoader do three para o caminho do runtime e rasterização independente da silhueta com mutantes",
+    "medidas_runtime": {
+      "punho": "dentro no topo, na frente e nas costas; no perfil, 0,85 cm fora, sobre o guarda-mato e à frente do punho de pistola",
+      "guarda": "dentro no topo; no perfil, 8,15 cm abaixo do guarda-mão, no ar; na frente e nas costas, 0,4–0,5 cm fora da borda",
+      "boca": "dentro nas quatro vistas",
+      "coronha": "dentro nas quatro vistas",
+      "nota": "coordenadas fiéis ao runtime para a futura régua 3D/IK, não defeitos da folha"
+    }
+  }
 }
