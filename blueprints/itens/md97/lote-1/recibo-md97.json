@@ -1,0 +1,144 @@
+{
+  "item": "197",
+  "item_lampiao": 131,
+  "folha": "folha de item da MD97 (qualidade-personagem 10.6), compartilhada pelo elenco",
+  "status": "candidata; revisão independente pendente; sem autoaceite do gerador",
+  "tipo_item": "rígido de mão",
+  "autorizacao": "Lampião, item 131: continuação do item 197, somente esta folha; sem IA, P6, itens fixos ou PR novo",
+  "metodo": "render de traço derivado do GLB e do carregador procedural do jogo por Node.js stdlib; nenhuma geração ou redesenho por IA",
+  "fonte": {
+    "glb": "public/models/weapons/md97.glb",
+    "glb_sha256": "16dd73c34583cd96ec6bfe71771ad32fe98caadf3966bb70f15c6d43d67ec9d5",
+    "glb_commit_origem": "c2035c7472a7572e695b45893cc830c3f89b0758",
+    "weaponver_prefixo": "16dd73c345 (WORLD_VER.md97 em public/js/data/weaponver.js)",
+    "weaponver_sha256": "7944c0d8bbc4c230b66b25768afb2b277799bad05257fa2b77cb015b79a62ea2",
+    "codigo": {
+      "arquivo": "public/js/weapons.js",
+      "commit": "c2035c7472a7572e695b45893cc830c3f89b0758",
+      "sha256": "ed3d287b3e2ba29bf5567869698d60156be8bac18089c1179a14d85ed2ded35d"
+    },
+    "personagem_referencia": {
+      "id": "caminhoneiro",
+      "arma_canonica": "md97",
+      "outros_usuarios_canonicos_confirmados": ["proerd", "oakley", "capitao", "pm-arrego"],
+      "arquivo": "public/js/characters.js",
+      "commit": "c2035c7472a7572e695b45893cc830c3f89b0758",
+      "sha256": "5e16c26627159b314b2ac0f997b4379ccad5be52239c2c45709642e3e70794d5"
+    },
+    "data_weapons_sha256": "5f7c1dd54df62f64a96839e5001e026254bcdd96d95339e6b50badd54add7c14",
+    "nota": "GLB, weapons.js, characters.js e weaponver.js estão no worktree /var/lib/corosolto/projects/worktrees/lampiao-next-source, fixado no commit indicado; a branch pre-producao não contém a árvore pública de produção"
+  },
+  "transformacao": {
+    "replica": "weaponModel('md97') sem skin e com MAG_ON ativo por padrão; o carregador procedural é incluído porque faz parte da arma renderizada",
+    "cfg": {"len": 1.05, "rot": [0, 270, 0], "gripZ": 0.62, "vm": "0,87; exclusivo da viewmodel de primeira pessoa e não aplicado a esta folha"},
+    "rotacao": "yaw de 270 graus em Y aplicado aos vértices antes do box, da normalização e do deslocamento do grip, reproduzindo model.rotation.set do runtime",
+    "escala_s": 1.052055,
+    "zlen_apos_rotacao_antes_escala": 0.998047,
+    "deslocamento_model_z": 0.119766,
+    "convencao": "gun-space: grip na origem, cano +Z, cima +Y, metros reais",
+    "parse": "GLB 2.0 com um nó ('md97') e uma malha, sem transformações de nó; 6.462 vértices e 4.731 triângulos no GLB; MAG.md97 acrescenta 48 vértices e 24 triângulos, como dois BoxGeometry com 24 vértices cada; nenhuma textura entra no traço",
+    "carregador_procedural": {
+      "presente_no_glb": false,
+      "origem": "MAG.md97 e buildMag('md97') em public/js/weapons.js",
+      "x": 0.009,
+      "segmentos": [
+        {"w": 0.040, "h": 0.150, "d": 0.074, "y": -0.050, "z": 0.040, "rake": -7},
+        {"w": 0.046, "h": 0.014, "d": 0.082, "y": -0.121, "z": 0.049, "rake": -7}
+      ],
+      "transformacao": "rotação X=rake e translação (MAG.x,y,z); a escala 1/s do grupo cancela a escala s do wrap, mantendo as dimensões em metros no gun-space"
+    }
+  },
+  "camera_e_projecao": {
+    "tipo": "ortográfica",
+    "escala": "2000 px por metro, igual nas quatro vistas",
+    "vistas": {
+      "perfil": {"arquivo": "fonte-perfil.png", "tamanho_px": [2180, 595], "descricao": "lado -X da arma; boca à direita (+Z), cima +Y", "eixos_tela": {"direita": [0, 0, 1], "cima": [0, 1, 0], "olhar": [1, 0, 0]}},
+      "frente": {"arquivo": "fonte-frente.png", "tamanho_px": [249, 595], "descricao": "de frente para a boca; direita da tela = +X, cima +Y", "eixos_tela": {"direita": [1, 0, 0], "cima": [0, 1, 0], "olhar": [0, 0, -1]}},
+      "costas": {"arquivo": "fonte-costas.png", "tamanho_px": [249, 595], "descricao": "de frente para a coronha; direita da tela = -X, cima +Y", "eixos_tela": {"direita": [-1, 0, 0], "cima": [0, 1, 0], "olhar": [0, 0, 1]}},
+      "topo": {"arquivo": "fonte-topo.png", "tamanho_px": [2180, 249], "descricao": "de cima; boca à direita, cima da tela = +X", "eixos_tela": {"direita": [0, 0, 1], "cima": [1, 0, 0], "olhar": [0, -1, 0]}}
+    },
+    "traco": "z-buffer por pixel; contorno da cobertura rasterizada, silhueta geométrica e borda com 2 px de raio; vincos entre faces a pelo menos 30 graus com 1 px",
+    "triangulos_glb": 4731,
+    "triangulos_runtime": 4755,
+    "vertices_glb": 6462,
+    "vertices_runtime": 6510
+  },
+  "comando": "node blueprints/itens/md97/lote-1/md97-folha.mjs /var/lib/corosolto/projects/worktrees/lampiao-next-source/public/models/weapons/md97.glb /var/lib/corosolto/projects/worktrees/lampiao-next-source/public/js/weapons.js blueprints/itens/md97/lote-1 2000 && ffmpeg -hide_banner -loglevel error -y -i blueprints/itens/md97/lote-1/md97-folha.svg -frames:v 1 blueprints/itens/md97/lote-1/md97-folha.png",
+  "ambiente": {
+    "node": "v26.12.1",
+    "python_verificacao": "/usr/bin/python3, somente stdlib",
+    "ffmpeg": "6.1.1-3ubuntu5, decoder SVG/librsvg",
+    "dependencias_adicionais": "nenhuma; PNGs-fonte usam zlib da stdlib do Node e a prancha SVG é rasterizada pelo FFmpeg instalado, sem navegador"
+  },
+  "ancoras": {
+    "punho": {"ponto_m": [0, 0, 0], "direcao": {"cima": [0, 1, 0], "frente": [0, 0, 1]}, "origem": "gripPoints('md97').grip"},
+    "guarda": {"ponto_m": [0.005, -0.045, 0.2356], "direcao": {"cima": [0, 1, 0], "frente": [0, 0, 1]}, "origem": "gripPoints('md97').fore = (0.005, -0.045, 0.82 * len * (1 - gripZ) * 0.72), len 1,05 e gripZ 0,62"},
+    "boca": {"ponto_m": [0.0100, 0.0432, 0.6451], "direcao": {"cima": [0, 1, 0], "frente": [0, 0, 1]}, "origem": "weaponMetrics('md97').muzzle, recalculado pelo algoritmo de measureGun: centroide dos vértices nos 2% mais avançados em +Z", "vertices_usados": 269},
+    "coronha": {"ponto_m": [0.0115, -0.0201, -0.3906], "direcao": {"cima": [0, 1, 0], "frente": [0, 0, 1]}, "origem": "DERIVADA, sem âncora nomeada no runtime: centroide dos vértices nos 2% mais recuados em -Z", "vertices_usados": 89}
+  },
+  "escala_real": {
+    "comprimento_canonico_m": 1.05,
+    "comprimento_medido_box_z_m": 1.05,
+    "boneco_m": 1.8,
+    "painel": "boneco e perfil da arma reduzidos juntos para 380 px por metro, sem esticar"
+  },
+  "composicao": "md97-folha.svg cola os PNGs-fonte em 1:1 e acrescenta rótulos, âncoras com ponto+direção, barra de 10 cm e boneco; o FFmpeg gera md97-folha.png sem alterar as fontes",
+  "tempo": {
+    "render_s": 0.364,
+    "geracao_total_ate_svg_s": 0.389,
+    "composicao_inicial_s": "não medida separadamente",
+    "reproducao_render_s": 0.293,
+    "reproducao_total_ate_svg_s": 0.319,
+    "reproducao_ffmpeg_s": "não medida separadamente",
+    "revisao_e_retrabalho": "nenhuma correção de arte após a primeira geração; revisão e validação não medidas separadamente"
+  },
+  "custo": {"valor": 0, "nota": "nenhum serviço pago; geração e composição locais"},
+  "seed": "não se aplica (render determinístico)",
+  "tentativas": 1,
+  "validacao": {
+    "asserts_do_gerador": "CFG, yaw de 270 graus, MD97 fora de ONE_HANDED, ausência de alias, fórmula de guarda, measureGun, grip, MAG.md97 com dois segmentos, ativação por padrão, BoxGeometry, posição, rake e cancelamento da escala; GLB, nó único sem transformações, 24 triângulos do carregador, comprimento de 1,05 m, vistas não vazias, 16 projeções de âncora dentro dos limites, dez rótulos sem conflito e cobertura integral da silhueta",
+    "silhueta": {
+      "perfil": {"pixels_sem_traco": 0, "pixels_silhueta": 8705},
+      "frente": {"pixels_sem_traco": 0, "pixels_silhueta": 1542},
+      "costas": {"pixels_sem_traco": 0, "pixels_silhueta": 1549},
+      "topo": {"pixels_sem_traco": 0, "pixels_silhueta": 5004},
+      "total_pixels_sem_traco": 0,
+      "total_pixels_silhueta": 16800,
+      "mutante": "remover um pixel obrigatório por vista produz um pixel sem traço e é detectado nas quatro vistas"
+    },
+    "recompute_separado_do_gerador": "Python stdlib em /var/lib/corosolto/projects/worktrees/lampiao-md97-verify-131.py, SHA-256 c46c5efbe8ffbfe33d4f37fb6a15c4cb830dc34d12bdefb0639970bc528a4c5f: 6.462 vértices/4.731 triângulos do GLB, 48/24 do carregador, escala 1,052054794520548, deslocamento 0,119765625, boca com 269 vértices, coronha com 89 e guarda (0,005; -0,045; 0,2355696) conferem com os arredondamentos publicados; as 16 projeções foram recalculadas em precisão completa",
+    "mutante_sem_rotacao": "o recompute sem o yaw de 270 graus diverge até 4,053631525486921 m dos vértices normalizados; com yaw de 90 graus, até 1,0514646782466353 m",
+    "mutante_de_rake": "retirar o rake de -7 graus desloca o primeiro vértice do carregador em 0,010210995585210447 m",
+    "mutante_sem_carregador": "execução mutante com MAG.md97 omitido: 8.868 pixels diferentes no perfil, 9.096 na frente, 2.977 nas costas e 297 no topo; origens e escalas das vistas foram mantidas na comparação; o perfil mutante foi aberto e mostra o poço vazio, sem o carregador",
+    "limite_inferior_medido": "o mínimo Y passa de -0,12431507633156974 m no GLB para -0,1329444661411003 m após MAG.md97; a diferença de 0,00862938980953056 m comprova a extensão inferior do carregador",
+    "pngs": "decoder separado com struct+zlib: assinatura, CRCs, filtros e dimensões conferem; quatro fontes grayscale 8-bit não interlaçadas e somente pixels 0/255; prancha RGBA 8-bit 3638×2278 não interlaçada; SVG embute perfil duas vezes e as outras três fontes uma vez, byte a byte",
+    "inspecao_visual": "prancha completa aberta, quatro fontes em resolução nativa e recortes nativos da prancha; coronha, alça de transporte, receptor, trilho, miras, gatilho, punho, guarda-mão, quebra-chamas e carregador reto com base preservados; frente/costas com contornos contínuos, textos legíveis, dez marcadores sem conflito e painel de escala com 1,05 m contra boneco de 1,8 m; prancha da segunda geração reaberta",
+    "reproducao": "segunda geração em /var/lib/corosolto/projects/worktrees/lampiao-md97-repro-131: quatro fontes, âncoras, rótulos, SVG e PNG final byte a byte iguais; vistas-md97.json equivalente após remover somente os tempos de execução",
+    "runtime_three": "não executado neste worktree; a derivação usa o mesmo algoritmo do runtime e a crítica independente continua obrigatória",
+    "prancha_png_px": [3638, 2278],
+    "prancha_sha256_reproduzido": "d198f85276ef16fb88db13093a741d2a3f0b4eabe978d97e687274afe6a91d21",
+    "rotulos": {"quantidade": 10, "sobre_traco": 0, "sobre_outro_rotulo": 0}
+  },
+  "observacoes": [
+    "o carregador não está no GLB: ele é geometria procedural de MAG.md97 e precisa aparecer na folha porque weaponModel o adiciona antes de measureGun",
+    "punho e guarda reproduzem pontos do runtime, não estimativas visuais de contato; no perfil, o punho cai na transição receptor/carregador e a guarda fica abaixo do guarda-mão; a futura régua 3D deve medir pose/IK sem presumir apoio nesses pontos",
+    "a coronha não tem âncora nomeada no runtime; o ponto derivado usa os 2% mais recuados em -Z e está declarado",
+    "o perfil mostra o lado -X; o lado +X exigiria câmera espelhada e não está incluído",
+    "a opção ?pente=0 existe como kill-switch de diagnóstico, mas a folha representa a configuração canônica com o carregador ativo",
+    "a MD97 é a arma canônica de Caminhoneiro, Proerd, Oakley, Capitão e PM Arrego; a folha pertence ao item compartilhado, não a um personagem isolado",
+    "esta publicação é candidata: o gerador Lampião não registra aceite; Hipster Alternativo fará a crítica independente"
+  ],
+  "arquivos": {
+    "md97-folha.mjs": {"caminho": "blueprints/itens/md97/lote-1/md97-folha.mjs", "sha256": "9831a8cb70f3e25ecc59878ff1a587c4993c8cae8a5a68a61a789626d8bc2b87"},
+    "ancoras-md97.json": {"caminho": "blueprints/itens/md97/lote-1/ancoras-md97.json", "sha256": "e28699e8eae76abc294b2d84b57daad47f91f238bd9a35f5641e0bb69efd5ac3"},
+    "fonte-perfil.png": {"caminho": "blueprints/itens/md97/lote-1/fonte-perfil.png", "sha256": "3321f0b807e49387870212c11e6b3775cb4693c9d71e828cd17237ffad3f4975"},
+    "fonte-frente.png": {"caminho": "blueprints/itens/md97/lote-1/fonte-frente.png", "sha256": "300f1b24d18dceb1d918194085a54d4b085c5229e679e9ed3aa5ecdbecd57912"},
+    "fonte-costas.png": {"caminho": "blueprints/itens/md97/lote-1/fonte-costas.png", "sha256": "c100b67f2c242069e2aa932b6dd63014b057087bb3184b8a5e0a97d2af320a16"},
+    "fonte-topo.png": {"caminho": "blueprints/itens/md97/lote-1/fonte-topo.png", "sha256": "2e932e1a5687a2ef8f2a4f23fa9aa827007a488f0d3a8a7444054c47eec18892"},
+    "vistas-md97.json": {"caminho": "blueprints/itens/md97/lote-1/vistas-md97.json", "sha256": "e5705f494e2b8ec9d5c01c130315374a49f9de81eae41478ae216fafc7daf54a"},
+    "md97-folha-rotulos.json": {"caminho": "blueprints/itens/md97/lote-1/md97-folha-rotulos.json", "sha256": "3c73534ac323c242cd611d8ec4a4748c8f83841cf2f2b88b4cc7a301a220cc24"},
+    "md97-folha.svg": {"caminho": "blueprints/itens/md97/lote-1/md97-folha.svg", "sha256": "91b3614ae4f816a42334f5d4ba9e4a3e13c301dc4fc44c87f6dcdead88941214"},
+    "md97-folha.png": {"caminho": "blueprints/itens/md97/lote-1/md97-folha.png", "sha256": "d198f85276ef16fb88db13093a741d2a3f0b4eabe978d97e687274afe6a91d21"}
+  },
+  "sha256_deste_recibo": "em recibo-md97.json.sha256"
+}

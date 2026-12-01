@@ -1,0 +1,273 @@
+{
+  "vistas": {
+    "perfil": {
+      "arquivo": "fonte-perfil.png",
+      "largura": 2180,
+      "altura": 595,
+      "px_por_metro": 2000,
+      "margem_px": 40,
+      "origem_tela_m": [
+        -0.399,
+        0.12431506065473166
+      ],
+      "descricao": "lado -X da arma (câmera em -X olhando +X); boca à direita (+Z), cima +Y",
+      "eixos_tela": {
+        "direita": [
+          0,
+          0,
+          1
+        ],
+        "cima": [
+          0,
+          1,
+          0
+        ],
+        "olhar": [
+          1,
+          0,
+          0
+        ]
+      },
+      "ancoras_px": {
+        "punho": [
+          838,
+          288.6
+        ],
+        "guarda": [
+          1309.1,
+          378.6
+        ],
+        "boca": [
+          2128.1,
+          202.2
+        ],
+        "coronha": [
+          56.8,
+          328.7
+        ]
+      },
+      "cima_mais_Y_na_tela": [
+        0,
+        -1
+      ],
+      "frente_mais_Z_na_tela": [
+        1,
+        0
+      ],
+      "arestas_desenhadas_amostras": 58585
+    },
+    "frente": {
+      "arquivo": "fonte-frente.png",
+      "largura": 249,
+      "altura": 595,
+      "px_por_metro": 2000,
+      "margem_px": 40,
+      "origem_tela_m": [
+        -0.04212328767123288,
+        0.12431506065473166
+      ],
+      "descricao": "de frente para a boca (câmera em +Z olhando -Z); direita da tela = +X, cima +Y",
+      "eixos_tela": {
+        "direita": [
+          1,
+          0,
+          0
+        ],
+        "cima": [
+          0,
+          1,
+          0
+        ],
+        "olhar": [
+          0,
+          0,
+          -1
+        ]
+      },
+      "ancoras_px": {
+        "punho": [
+          124.2,
+          288.6
+        ],
+        "guarda": [
+          134.2,
+          378.6
+        ],
+        "boca": [
+          144.2,
+          202.2
+        ],
+        "coronha": [
+          147.2,
+          328.7
+        ]
+      },
+      "cima_mais_Y_na_tela": [
+        0,
+        -1
+      ],
+      "frente_mais_Z_na_tela": [
+        0,
+        0
+      ],
+      "arestas_desenhadas_amostras": 10045
+    },
+    "costas": {
+      "arquivo": "fonte-costas.png",
+      "largura": 249,
+      "altura": 595,
+      "px_por_metro": 2000,
+      "margem_px": 40,
+      "origem_tela_m": [
+        -0.042123287671232884,
+        0.12431506065473166
+      ],
+      "descricao": "de frente para a coronha (câmera em -Z olhando +Z); direita da tela = -X, cima +Y",
+      "eixos_tela": {
+        "direita": [
+          -1,
+          0,
+          0
+        ],
+        "cima": [
+          0,
+          1,
+          0
+        ],
+        "olhar": [
+          0,
+          0,
+          1
+        ]
+      },
+      "ancoras_px": {
+        "punho": [
+          124.2,
+          288.6
+        ],
+        "guarda": [
+          114.2,
+          378.6
+        ],
+        "boca": [
+          104.3,
+          202.2
+        ],
+        "coronha": [
+          101.3,
+          328.7
+        ]
+      },
+      "cima_mais_Y_na_tela": [
+        0,
+        -1
+      ],
+      "frente_mais_Z_na_tela": [
+        0,
+        0
+      ],
+      "arestas_desenhadas_amostras": 12244
+    },
+    "topo": {
+      "arquivo": "fonte-topo.png",
+      "largura": 2180,
+      "altura": 249,
+      "px_por_metro": 2000,
+      "margem_px": 40,
+      "origem_tela_m": [
+        -0.399,
+        0.042123287671232884
+      ],
+      "descricao": "de cima (câmera em +Y olhando -Y); boca à direita (+Z), cima da tela = +X",
+      "eixos_tela": {
+        "direita": [
+          0,
+          0,
+          1
+        ],
+        "cima": [
+          1,
+          0,
+          0
+        ],
+        "olhar": [
+          0,
+          -1,
+          0
+        ]
+      },
+      "ancoras_px": {
+        "punho": [
+          838,
+          124.2
+        ],
+        "guarda": [
+          1309.1,
+          114.2
+        ],
+        "boca": [
+          2128.1,
+          104.3
+        ],
+        "coronha": [
+          56.8,
+          101.3
+        ]
+      },
+      "cima_mais_Y_na_tela": [
+        0,
+        0
+      ],
+      "frente_mais_Z_na_tela": [
+        1,
+        0
+      ],
+      "arestas_desenhadas_amostras": 44344
+    }
+  },
+  "render_s": 0.364,
+  "total_s": 0.389,
+  "triangulos": 4755,
+  "vertices": 6510,
+  "pontos_medida": 6510,
+  "triangulos_glb": 4731,
+  "vertices_glb": 6462,
+  "carregador_procedural": {
+    "vertices": 48,
+    "triangulos": 24,
+    "segmentos": 2
+  },
+  "vinco_graus": 30,
+  "dependencias": "Node.js stdlib; SVG composto pelo ffmpeg/librsvg instalado",
+  "prancha_svg_px": [
+    3638,
+    2278
+  ],
+  "rotulos": {
+    "quantidade": 10,
+    "sobre_traco": 0,
+    "sobre_outro_rotulo": 0
+  },
+  "silhueta": {
+    "perfil": {
+      "pixels_silhueta": 8705,
+      "pixels_sem_traco": 0,
+      "mutante_pixels_sem_traco": 1
+    },
+    "frente": {
+      "pixels_silhueta": 1542,
+      "pixels_sem_traco": 0,
+      "mutante_pixels_sem_traco": 1
+    },
+    "costas": {
+      "pixels_silhueta": 1549,
+      "pixels_sem_traco": 0,
+      "mutante_pixels_sem_traco": 1
+    },
+    "topo": {
+      "pixels_silhueta": 5004,
+      "pixels_sem_traco": 0,
+      "mutante_pixels_sem_traco": 1
+    }
+  }
+}

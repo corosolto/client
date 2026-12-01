@@ -1,0 +1,152 @@
+{
+  "arma": "md97",
+  "glb": "public/models/weapons/md97.glb",
+  "unidade": "metro",
+  "espaco": "gun-space de weaponModel('md97'): grip na origem, cano +Z, cima +Y, escala real (len 1.05)",
+  "eixos": {
+    "cima": [
+      0,
+      1,
+      0
+    ],
+    "frente": [
+      0,
+      0,
+      1
+    ]
+  },
+  "ancoras": {
+    "punho": {
+      "ponto": [
+        0,
+        0,
+        0
+      ],
+      "direcao": {
+        "cima": [
+          0,
+          1,
+          0
+        ],
+        "frente": [
+          0,
+          0,
+          1
+        ]
+      },
+      "origem": "gripPoints('md97').grip (public/js/weapons.js)"
+    },
+    "guarda": {
+      "ponto": [
+        0.005,
+        -0.045,
+        0.2356
+      ],
+      "direcao": {
+        "cima": [
+          0,
+          1,
+          0
+        ],
+        "frente": [
+          0,
+          0,
+          1
+        ]
+      },
+      "origem": "gripPoints('md97').fore = (0.005, -0.045, 0.82 * len * (1 - gripZ) * 0.72) com len 1.05, gripZ 0.62"
+    },
+    "boca": {
+      "ponto": [
+        0.01,
+        0.0432,
+        0.6451
+      ],
+      "direcao": {
+        "cima": [
+          0,
+          1,
+          0
+        ],
+        "frente": [
+          0,
+          0,
+          1
+        ]
+      },
+      "origem": "weaponMetrics('md97').muzzle, recalculado pelo mesmo algoritmo de measureGun: centroide dos vértices nos 2% mais avançados em +Z",
+      "vertices_usados": 269
+    },
+    "coronha": {
+      "ponto": [
+        0.0115,
+        -0.0201,
+        -0.3906
+      ],
+      "direcao": {
+        "cima": [
+          0,
+          1,
+          0
+        ],
+        "frente": [
+          0,
+          0,
+          1
+        ]
+      },
+      "origem": "DERIVADA, não existe âncora nomeada no runtime: centroide dos vértices nos 2% mais recuados em -Z do mesmo box medido (espelho do método da boca)",
+      "vertices_usados": 89
+    }
+  },
+  "box_medido": {
+    "min": [
+      -0.0421,
+      -0.1329,
+      -0.399
+    ],
+    "max": [
+      0.0421,
+      0.1243,
+      0.651
+    ],
+    "comprimento_z": 1.05
+  },
+  "normalizacao": {
+    "rot_graus": [
+      0,
+      270,
+      0
+    ],
+    "escala_s": 1.052055,
+    "zlen_antes": 0.998047,
+    "gripZ": 0.62,
+    "deslocamento_model_z": 0.119766
+  },
+  "carregador_procedural": {
+    "presente_no_glb": false,
+    "origem": "MAG.md97 e buildMag('md97') em public/js/weapons.js; geometria ausente no GLB e acrescentada por weaponModel",
+    "x": 0.009,
+    "segmentos": [
+      {
+        "w": 0.04,
+        "h": 0.15,
+        "d": 0.074,
+        "y": -0.05,
+        "z": 0.04,
+        "rake": -7
+      },
+      {
+        "w": 0.046,
+        "h": 0.014,
+        "d": 0.082,
+        "y": -0.121,
+        "z": 0.049,
+        "rake": -7
+      }
+    ],
+    "vertices": 48,
+    "triangulos": 24,
+    "transformacao": "BoxGeometry por segmento, rotação X=rake e translação (MAG.x,y,z); a escala 1/s do grupo cancela a escala s do wrap, preservando metros no gun-space"
+  }
+}
