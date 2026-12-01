@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -170,5 +171,45 @@ test('gen-blueprint não chama o gerador nem grava recibo fora do destino com id
     }
   } finally {
     for (const f of [dir, ...fora]) rmSync(f, { recursive: true, force: true });
+  }
+});
+
+test('camada de cima só gera com a P1 de traço aprovada: recibo assinado, mesmo SHA e régua verde', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'blueprint-aprovacao-'));
+  const chamado = join(dir, 'gerador-chamado');
+  const stub = join(dir, 'gen-image-stub.mjs');
+  writeFileSync(stub, `import { writeFileSync } from 'node:fs';\nwriteFileSync(${JSON.stringify(chamado)}, 'x');\n`);
+  const boa = join(dir, 'p1-boa.png'), outra = join(dir, 'p1-outra.png'), ruim = join(dir, 'p1-duas-vistas.png');
+  writeFileSync(boa, await folha(tres()));
+  writeFileSync(outra, await folha(tres({ topo: [0, 5, 0] })));
+  writeFileSync(ruim, await folha(tres().slice(0, 2)));
+  const sha = (p) => createHash('sha256').update(readFileSync(p)).digest('hex');
+  const recibo = join(dir, 'p1-traco.recibo.json');
+  const grava = (r) => writeFileSync(recibo, JSON.stringify({ personagem: 'corisco', prancha: 'corisco-bp-p1-traco', aprovadoPor: 'Ruben', saidas: [{ arquivo: boa, sha256: sha(boa) }], ...r }));
+  const roda = (ref, extra = ['--recibo', recibo]) => spawnSync(process.execPath, [CLI, FICHA, '--prancha', 'p1-cor', '--gerar', '--n', '1', '--ref', ref, ...extra], { cwd: dir, env: { ...process.env, CSBRASIL_GEN_IMAGE: stub }, encoding: 'utf8' });
+  const recusa = (r, motivo) => {
+    assert.equal(r.status, 2, `${motivo}: ${r.stdout}${r.stderr}`);
+    assert.match(r.stderr, motivo);
+    assert.equal(existsSync(chamado), false, `${motivo}: chegou ao gerador`);
+  };
+  try {
+    recusa(roda(boa, ['--recibo', join(dir, 'nao-existe.json')]), /recibo da P1 de traço ausente/);
+    grava({ aprovadoPor: null });
+    recusa(roda(boa), /sem aprovadoPor/);
+    grava({ aprovadoPor: '   ' });
+    recusa(roda(boa), /sem aprovadoPor/);
+    grava({ personagem: 'tiradentes' });
+    recusa(roda(boa), /é de outra prancha/);
+    grava({});
+    recusa(roda(outra), /não é saída do recibo/);
+    grava({ saidas: [{ arquivo: ruim, sha256: sha(ruim) }] });
+    recusa(roda(ruim), /reprova na régua/);
+    grava({});
+    const ok = roda(boa);
+    assert.equal(ok.status, 0, ok.stderr);
+    assert.equal(existsSync(chamado), true);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+    rmSync('/tmp/gen-image/corisco-bp-p1-cor.recibo.json', { force: true });
   }
 });

@@ -4,16 +4,17 @@
 // Uso:
 //   node tools/personagens/gen-blueprint.mjs <ficha.json> --prancha <nome> [--item <id>]            # imprime o prompt
 //   node tools/personagens/gen-blueprint.mjs <ficha.json> --prancha <nome> --gerar [--ref <png>]... [--n 2] [--model <id>]
+//   Camada acima da p1-traco: a primeira --ref é a P1 de traço aprovada; --recibo <json> aponta o recibo dela
+//   (padrão /tmp/gen-image/<id>-bp-p1-traco.recibo.json) com `aprovadoPor` preenchido.
 //   node tools/personagens/gen-blueprint.mjs <ficha.json> --lista                                   # ordem das pranchas
 //
-// Ordem: item (um por item fixo) → p1-traco → p1-cor → p2-maos → p3-expressoes. Cada prancha só
-// roda depois de a anterior passar no blueprint-check.mjs e no olho. Só a p1-cor alimenta o 3D.
+// Ordem: item (um por item fixo) → p1-traco → p1-cor → p2-maos → p3-expressoes. Só a p1-cor alimenta o 3D.
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import { dentroDe, montarPrancha, PRANCHAS } from './blueprint.mjs';
+import { dentroDe, lerMascara, medirTurnaround, montarPrancha, PRANCHAS } from './blueprint.mjs';
 
 const argv = process.argv.slice(2);
 const arg = (n, d) => { const i = argv.indexOf(`--${n}`); return i >= 0 ? argv[i + 1] : d; };
@@ -42,9 +43,27 @@ if (arg('prancha') !== 'p1-traco' && arg('prancha') !== 'item' && !refs.length) 
   console.error(`ERRO: ${arg('prancha')} exige --ref com a P1 de traço aprovada (camada de cima não redesenha a de baixo)`);
   process.exit(2);
 }
+const RAW = '/tmp/gen-image';
+const sha = (p) => createHash('sha256').update(readFileSync(p)).digest('hex');
+const recusa = (motivo) => { console.error(`ERRO: ${motivo}`); process.exit(2); };
+
+// Camada de cima custa dinheiro: só sai com a P1 de traço aprovada por alguém, a mesma do recibo, e verde na régua.
+if (arg('prancha') !== 'p1-traco' && arg('prancha') !== 'item') {
+  const tracoId = `${ficha.id}-bp-p1-traco`;
+  const reciboTraco = arg('recibo') || dentroDe(RAW, `${tracoId}.recibo.json`);
+  if (!existsSync(reciboTraco)) recusa(`recibo da P1 de traço ausente em ${reciboTraco} (gere a p1-traco ou aponte --recibo)`);
+  let r;
+  try { r = JSON.parse(readFileSync(reciboTraco, 'utf8')); } catch (e) { recusa(`recibo ilegível em ${reciboTraco}: ${e.message}`); }
+  if (r?.personagem !== ficha.id || r?.prancha !== tracoId) recusa(`recibo ${reciboTraco} é de outra prancha (${r?.personagem}/${r?.prancha}), esperado ${tracoId}`);
+  if (typeof r.aprovadoPor !== 'string' || !r.aprovadoPor.trim()) recusa(`recibo ${reciboTraco} sem aprovadoPor: a P1 de traço ainda não foi aprovada`);
+  if (!existsSync(refs[0])) recusa(`--ref ausente: ${refs[0]}`);
+  const shaRef = sha(refs[0]);
+  if (!(Array.isArray(r.saidas) && r.saidas.some((o) => o?.sha256 === shaRef))) recusa(`${refs[0]} não é saída do recibo aprovado (sha256 ${shaRef.slice(0, 12)}…): a primeira --ref tem de ser a P1 de traço aprovada`);
+  const { falhas } = medirTurnaround(await lerMascara(refs[0]));
+  if (falhas.length) recusa(`${refs[0]} reprova na régua da P1: ${falhas.join('; ')}`);
+}
 const MODELO = arg('model', 'openai/gpt-image-2.6-sunburst');
 const N = arg('n', '2');
-const RAW = '/tmp/gen-image';
 const reciboPath = dentroDe(RAW, `${prancha.id}.recibo.json`);
 const inicio = Date.now();
 // O Studio é o repo irmão do client; o caminho sai deste arquivo, não do diretório de quem chama.
@@ -57,7 +76,6 @@ execFileSync('node', flags, { stdio: 'inherit' });
 
 const saidas = readdirSync(RAW).filter((n) => n.startsWith(prancha.id) && n.endsWith('.png'))
   .map((n) => join(RAW, n)).filter((p) => statSync(p).mtimeMs >= inicio);
-const sha = (p) => createHash('sha256').update(readFileSync(p)).digest('hex');
 const recibo = {
   personagem: ficha.id,
   prancha: prancha.id,
