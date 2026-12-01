@@ -109,6 +109,30 @@
     "tavor-folha.png": {"caminho": "blueprints/itens/tavor/lote-1/tavor-folha.png", "sha256": "c97ac472245d87d202b6361634917840acd39ff23ccfd03e0b8918fd79619b0e"}
   },
   "sha256_deste_recibo": "em recibo-tavor.json.sha256",
-  "aprovado_por": null,
-  "revisao_independente": null
+  "aprovado_por": "Hipster Alternativo",
+  "revisao_independente": {
+    "status": "aceito",
+    "revisor": "Hipster Alternativo",
+    "commit_origem": "72ffe7c777a09f5b22aea25e9f4fedb463ca46b5",
+    "data": "2026-12-01",
+    "mensagem": "resposta ao msg_abb06363e9de",
+    "verificacoes": [
+      "10 hashes do recibo e o sidecar da candidata conferem; o commit de origem acrescenta somente os 12 arquivos de blueprints/itens/tavor/lote-1",
+      "tavor.glb obtido por git de staging@ebbd9500a53033e0c32a07dc8cb9262e79071edc, sem usar o worktree do gerador; GLB SHA-256 958f09eec9033af88c954d57fef4130827a2b2958109c12f52644e1e7ace573c, igual a WORLD_VER.tavor, com nó único 'tavor' sem transformação",
+      "CFG len 0,72, rot [0,270,0], gripZ 0,50; MODEL_ALIAS vazio, sem MAG, Tavor fora de ONE_HANDED e nenhum CHAR_WEAPON usa tavor",
+      "weaponModel reproduzido com GLTFLoader do three: 6.868 vértices, 4.751 triângulos, escala 0,7214090019569471 e deslocamento zero; boca com 190 vértices, coronha com 78 e guarda (0,005; -0,045; 0,212544) iguais a ancoras-tavor.json",
+      "silhueta rasterizada pelo revisor a partir dos triângulos do three: 0 de 12.231 pixels de borda sem traço a até 3 px (perfil 0/5.642, frente 0/1.660, costas 0/1.661, topo 0/3.268); traço fora da silhueta no máximo 4 px (2 mm), em antialias",
+      "mutantes próprios detectados nas quatro vistas: sem yaw 9.263 pixels sem traço; yaw 90 em vez de 270, 8.627; deslocamento de 1 px produziu 42 a 795 pixels de traço fora; buraco de 13 px na borda também detectado",
+      "prancha 2950×2350 e fontes abertas em resolução nativa: corpo bullpup, carregador atrás do punho, trilho com miras rebatidas e quebra-chamas coerentes; título, dez rótulos e escala de 0,72 m corretos",
+      "não reexecutou tavor-folha.mjs nem a composição SVG/PNG, não rodou o recompute Python do gerador e não conferiu a reprodução byte a byte; essas provas já constam na validação do gerador"
+    ],
+    "ferramenta_revisao": "GLTFLoader do three para o caminho do runtime e rasterização independente da silhueta com mutantes",
+    "medidas_runtime": {
+      "punho": "dentro nas quatro vistas; por ser bullpup, fica logo acima do gatilho, na parte de cima do guarda-mato e à frente do punho de pistola; é a pegada mais plausível da série",
+      "guarda": "dentro no topo, na frente e nas costas; no perfil, fora, a 5,58 cm da superfície mais próxima e 6,40 cm abaixo da borda inferior do guarda-mão na mesma coluna",
+      "boca": "dentro nas quatro vistas",
+      "coronha": "dentro nas quatro vistas",
+      "nota": "coordenadas fiéis ao runtime para a futura régua 3D/IK, não defeitos da folha"
+    }
+  }
 }
