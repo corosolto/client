@@ -267,10 +267,10 @@ test('character picker keeps portraits visible and scrollable', async ({ page })
     await expect(card).toBeVisible();
     const geometry = await card.evaluate(el => {
       const image = el.querySelector('img'), list = el.parentElement;
-      return { card: el.getBoundingClientRect().height, image: image.getBoundingClientRect().height,
+      return { card: el.getBoundingClientRect().height, image: image.getBoundingClientRect().height, label: el.querySelector('span').getBoundingClientRect().height,
         scrollable: list.scrollHeight > list.clientHeight && getComputedStyle(list).overflowY === 'auto' };
     });
-    expect(geometry.card).toBeGreaterThanOrEqual(geometry.image);
+    expect(geometry.card).toBeGreaterThanOrEqual(geometry.image + geometry.label);
     expect(geometry.scrollable).toBe(true);
     const nameFits = await page.locator('#char-info-name').evaluate(el => el.getBoundingClientRect().right <= el.closest('.char-sheet').getBoundingClientRect().right);
     expect(nameFits).toBe(true);
