@@ -1,0 +1,244 @@
+{
+  "vistas": {
+    "perfil": {
+      "arquivo": "fonte-perfil.png",
+      "largura": 2040,
+      "altura": 483,
+      "px_por_metro": 2000,
+      "margem_px": 40,
+      "origem_tela_m": [
+        -0.392,
+        0.10068493150684932
+      ],
+      "descricao": "lado -X da arma (câmera em -X olhando +X); boca à direita (+Z), cima +Y",
+      "eixos_tela": {
+        "direita": [
+          0,
+          0,
+          1
+        ],
+        "cima": [
+          0,
+          1,
+          0
+        ],
+        "olhar": [
+          1,
+          0,
+          0
+        ]
+      },
+      "ancoras_px": {
+        "punho": [
+          824,
+          241.4
+        ],
+        "guarda": [
+          1286.9,
+          331.4
+        ],
+        "boca": [
+          1980.9,
+          111.6
+        ],
+        "coronha": [
+          53.9,
+          225.3
+        ]
+      },
+      "cima_mais_Y_na_tela": [
+        0,
+        -1
+      ],
+      "frente_mais_Z_na_tela": [
+        1,
+        0
+      ],
+      "arestas_desenhadas_amostras": 36981
+    },
+    "frente": {
+      "arquivo": "fonte-frente.png",
+      "largura": 176,
+      "altura": 483,
+      "px_por_metro": 2000,
+      "margem_px": 40,
+      "origem_tela_m": [
+        -0.023972604568690468,
+        0.10068493150684932
+      ],
+      "descricao": "de frente para a boca (câmera em +Z olhando -Z); direita da tela = +X, cima +Y",
+      "eixos_tela": {
+        "direita": [
+          1,
+          0,
+          0
+        ],
+        "cima": [
+          0,
+          1,
+          0
+        ],
+        "olhar": [
+          0,
+          0,
+          -1
+        ]
+      },
+      "ancoras_px": {
+        "punho": [
+          87.9,
+          241.4
+        ],
+        "guarda": [
+          97.9,
+          331.4
+        ],
+        "boca": [
+          87.7,
+          111.6
+        ],
+        "coronha": [
+          87.4,
+          225.3
+        ]
+      },
+      "cima_mais_Y_na_tela": [
+        0,
+        -1
+      ],
+      "frente_mais_Z_na_tela": [
+        0,
+        0
+      ],
+      "arestas_desenhadas_amostras": 8153
+    },
+    "costas": {
+      "arquivo": "fonte-costas.png",
+      "largura": 176,
+      "altura": 483,
+      "px_por_metro": 2000,
+      "margem_px": 40,
+      "origem_tela_m": [
+        -0.023972600910761584,
+        0.10068493150684932
+      ],
+      "descricao": "de frente para a coronha (câmera em -Z olhando +Z); direita da tela = -X, cima +Y",
+      "eixos_tela": {
+        "direita": [
+          -1,
+          0,
+          0
+        ],
+        "cima": [
+          0,
+          1,
+          0
+        ],
+        "olhar": [
+          0,
+          0,
+          1
+        ]
+      },
+      "ancoras_px": {
+        "punho": [
+          87.9,
+          241.4
+        ],
+        "guarda": [
+          77.9,
+          331.4
+        ],
+        "boca": [
+          88.2,
+          111.6
+        ],
+        "coronha": [
+          88.5,
+          225.3
+        ]
+      },
+      "cima_mais_Y_na_tela": [
+        0,
+        -1
+      ],
+      "frente_mais_Z_na_tela": [
+        0,
+        0
+      ],
+      "arestas_desenhadas_amostras": 8415
+    },
+    "topo": {
+      "arquivo": "fonte-topo.png",
+      "largura": 2040,
+      "altura": 176,
+      "px_por_metro": 2000,
+      "margem_px": 40,
+      "origem_tela_m": [
+        -0.392,
+        0.023972600910761584
+      ],
+      "descricao": "de cima (câmera em +Y olhando -Y); boca à direita (+Z), cima da tela = +X",
+      "eixos_tela": {
+        "direita": [
+          0,
+          0,
+          1
+        ],
+        "cima": [
+          1,
+          0,
+          0
+        ],
+        "olhar": [
+          0,
+          -1,
+          0
+        ]
+      },
+      "ancoras_px": {
+        "punho": [
+          824,
+          87.9
+        ],
+        "guarda": [
+          1286.9,
+          77.9
+        ],
+        "boca": [
+          1980.9,
+          88.2
+        ],
+        "coronha": [
+          53.9,
+          88.5
+        ]
+      },
+      "cima_mais_Y_na_tela": [
+        0,
+        0
+      ],
+      "frente_mais_Z_na_tela": [
+        1,
+        0
+      ],
+      "arestas_desenhadas_amostras": 26173
+    }
+  },
+  "render_s": 0.149,
+  "total_s": 0.171,
+  "triangulos": 4428,
+  "vertices": 5311,
+  "pontos_medida": 5311,
+  "vinco_graus": 30,
+  "dependencias": "Node.js stdlib; SVG composto no Chrome instalado",
+  "prancha_svg_px": [
+    3352,
+    2093
+  ],
+  "rotulos": {
+    "quantidade": 10,
+    "sobre_traco": 0,
+    "sobre_outro_rotulo": 0
+  }
+}

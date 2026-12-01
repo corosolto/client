@@ -1,0 +1,160 @@
+{
+  "item": "197",
+  "item_lampiao": 62,
+  "folha": "folha de item da carabina (qualidade-personagem 10.6), compartilhada pelo elenco",
+  "status": "candidata; revisão independente pendente; sem autoaceite do gerador",
+  "tipo_item": "rígido de mão",
+  "autorizacao": "Lampião, item 62: continuação do item 197, somente esta folha; sem IA, P6, itens fixos ou PR novo",
+  "metodo": "render de traço derivado do GLB do jogo por Node.js stdlib; nenhuma geração ou redesenho por IA",
+  "fonte": {
+    "glb": "public/models/weapons/carbine.glb",
+    "glb_sha256": "9bbed4fec57b56c9a0aafe50a74bc4df6c3a138f2671dbb15c0d5cc6a27d4f3f",
+    "glb_commit_origem": "869a3e83a3614e65632aceac0a3741f4b1a736fd",
+    "weaponver_prefixo": "9bbed4fec5 (public/js/data/weaponver.js)",
+    "weaponver_sha256": "7944c0d8bbc4c230b66b25768afb2b277799bad05257fa2b77cb015b79a62ea2",
+    "codigo": {
+      "arquivo": "public/js/weapons.js",
+      "commit": "869a3e83a3614e65632aceac0a3741f4b1a736fd",
+      "sha256": "ed3d287b3e2ba29bf5567869698d60156be8bac18089c1179a14d85ed2ded35d"
+    },
+    "personagem_referencia": {
+      "id": "tiradentes",
+      "arma_canonica": "carbine",
+      "arquivo": "public/js/characters.js",
+      "commit": "869a3e83a3614e65632aceac0a3741f4b1a736fd",
+      "sha256": "5e16c26627159b314b2ac0f997b4379ccad5be52239c2c45709642e3e70794d5"
+    },
+    "nota": "GLB, weapons.js, characters.js e weaponver.js conferidos em staging no commit indicado; os objetos Git têm os mesmos IDs nesse commit e no checkout local usado como entrada"
+  },
+  "transformacao": {
+    "replica": "weaponModel('carbine') sem skin e sem pente procedural (MAG não tem carbine)",
+    "cfg": {
+      "len": 0.98,
+      "rot": [0, 0, 0],
+      "gripZ": 0.6
+    },
+    "escala_s": 0.981918,
+    "zlen_antes": 0.998047,
+    "deslocamento_model_z": 0.099805,
+    "convencao": "gun-space: grip na origem, cano +Z, cima +Y, metros reais",
+    "parse": "GLB 2.0 lido diretamente; um nó sem transformação, uma malha, 5.311 vértices; nenhuma textura entra no traço"
+  },
+  "camera_e_projecao": {
+    "tipo": "ortográfica",
+    "escala": "2000 px por metro, igual nas quatro vistas",
+    "vistas": {
+      "perfil": {
+        "arquivo": "fonte-perfil.png",
+        "tamanho_px": [2040, 483],
+        "descricao": "lado -X da arma; boca à direita (+Z), cima +Y",
+        "eixos_tela": { "direita": [0, 0, 1], "cima": [0, 1, 0], "olhar": [1, 0, 0] }
+      },
+      "frente": {
+        "arquivo": "fonte-frente.png",
+        "tamanho_px": [176, 483],
+        "descricao": "de frente para a boca; direita da tela = +X, cima +Y",
+        "eixos_tela": { "direita": [1, 0, 0], "cima": [0, 1, 0], "olhar": [0, 0, -1] }
+      },
+      "costas": {
+        "arquivo": "fonte-costas.png",
+        "tamanho_px": [176, 483],
+        "descricao": "de frente para a coronha; direita da tela = -X, cima +Y",
+        "eixos_tela": { "direita": [-1, 0, 0], "cima": [0, 1, 0], "olhar": [0, 0, 1] }
+      },
+      "topo": {
+        "arquivo": "fonte-topo.png",
+        "tamanho_px": [2040, 176],
+        "descricao": "de cima; boca à direita (+Z), cima da tela = +X",
+        "eixos_tela": { "direita": [0, 0, 1], "cima": [1, 0, 0], "olhar": [0, -1, 0] }
+      }
+    },
+    "traco": "z-buffer por pixel; silhueta e borda com 2 px de raio, vincos entre faces a pelo menos 30 graus com 1 px",
+    "triangulos": 4428,
+    "vertices": 5311
+  },
+  "comando": "node blueprints/itens/carabina/lote-1/carabina-folha.mjs public/models/weapons/carbine.glb public/js/weapons.js blueprints/itens/carabina/lote-1 2000 && google-chrome --headless --disable-gpu --hide-scrollbars --force-device-scale-factor=1 --window-size=3352,2093 --screenshot=blueprints/itens/carabina/lote-1/carabina-folha.png file://<caminho-absoluto>/blueprints/itens/carabina/lote-1/carabina-folha.svg",
+  "ambiente": {
+    "node": "v26.12.1",
+    "chrome": "Google Chrome 158.0.8127.88",
+    "dependencias_adicionais": "nenhuma; PNGs-fonte usam zlib da stdlib do Node e a prancha é um SVG rasterizado pelo Chrome instalado"
+  },
+  "ancoras": {
+    "punho": {
+      "ponto_m": [0, 0, 0],
+      "direcao": { "cima": [0, 1, 0], "frente": [0, 0, 1] },
+      "origem": "gripPoints('carbine').grip"
+    },
+    "guarda": {
+      "ponto_m": [0.005, -0.045, 0.2314],
+      "direcao": { "cima": [0, 1, 0], "frente": [0, 0, 1] },
+      "origem": "gripPoints('carbine').fore = (0.005, -0.045, 0.82 * len * (1 - gripZ) * 0.72), com len 0.98 e gripZ 0.6"
+    },
+    "boca": {
+      "ponto_m": [-0.0001, 0.0649, 0.5785],
+      "direcao": { "cima": [0, 1, 0], "frente": [0, 0, 1] },
+      "origem": "weaponMetrics('carbine').muzzle, recalculado pelo algoritmo de measureGun: centroide dos vértices nos 2% mais avançados em +Z",
+      "vertices_usados": 147
+    },
+    "coronha": {
+      "ponto_m": [-0.0003, 0.008, -0.385],
+      "direcao": { "cima": [0, 1, 0], "frente": [0, 0, 1] },
+      "origem": "DERIVADA, sem âncora nomeada no runtime: centroide dos vértices nos 2% mais recuados em -Z",
+      "vertices_usados": 139
+    }
+  },
+  "escala_real": {
+    "comprimento_canonico_m": 0.98,
+    "comprimento_medido_box_z_m": 0.98,
+    "boneco_m": 1.8,
+    "painel": "boneco e perfil da arma reduzidos juntos para 380 px por metro, sem esticar"
+  },
+  "composicao": "carabina-folha.svg cola os PNGs-fonte em 1:1 e acrescenta rótulos, âncoras com ponto+direção, barra de 10 cm e boneco; o Chrome gera carabina-folha.png sem alterar as fontes",
+  "tempo": {
+    "render_s": 0.149,
+    "geracao_total_s": 0.171,
+    "composicao_chrome_s": 0.439850678,
+    "reproducao_render_s": 0.194,
+    "reproducao_total_antes_chrome_s": 0.219,
+    "revisao_e_retrabalho": "não medido; houve uma correção de encoder antes da primeira saída e nenhuma alteração artística"
+  },
+  "custo": {
+    "valor": 0,
+    "nota": "nenhum serviço pago; geração e composição locais"
+  },
+  "seed": "não se aplica (render determinístico)",
+  "tentativas": 1,
+  "validacao": {
+    "asserts_do_gerador": "CFG, fórmulas de grip/medida, GLB, comprimento de 0,98 m, vistas não vazias, dez projeções de âncora dentro dos limites e dez rótulos sem conflito",
+    "recompute_independente": "Python stdlib, código separado do gerador: 5.311 vértices, escala/deslocamento, boca, coronha e guarda conferem; quatro PNGs 8-bit grayscale têm somente pixels 0/255, dimensões e filtros válidos",
+    "inspecao_visual": "prancha completa e recortes nativos de perfil, frente, costas, topo, escala e legendas abertos; traço e rótulos legíveis, sem texto sobre a arte",
+    "reproducao": "segunda geração em /tmp/lampiao-carabina-repro-62: quatro fontes, âncoras, rótulos e SVG byte a byte iguais; PNG final também idêntico",
+    "prancha_png_px": [3352, 2093],
+    "prancha_sha256_reproduzido": "5eeae36a0bbead7d43cea83d12a40e4499bcda854e07c77d841a4adf91f4a250",
+    "rotulos": { "quantidade": 10, "sobre_traco": 0, "sobre_outro_rotulo": 0 }
+  },
+  "observacoes": [
+    "a guarda reproduz o ponto do runtime, não uma estimativa visual de contato com a superfície; sua projeção pode ficar fora do traço",
+    "a coronha não tem âncora nomeada no runtime; o ponto entregue é derivado e está declarado",
+    "o perfil mostra o lado -X; o lado +X exigiria câmera espelhada e não está incluído",
+    "esta publicação é candidata: o gerador Lampião não registra aceite; Hipster Alternativo fará a crítica independente"
+  ],
+  "arquivos": {
+    "carabina-folha.mjs": { "caminho": "blueprints/itens/carabina/lote-1/carabina-folha.mjs", "sha256": "c1318d65980bf416090e5fc69823e3afd9cf276658d638dd98c5863fdb645635" },
+    "ancoras-carabina.json": { "caminho": "blueprints/itens/carabina/lote-1/ancoras-carabina.json", "sha256": "b27f1a83d7606a5d0e46cf4c28c1d6d0e0ce2d00cfa5a7eb219754165edb10f6" },
+    "fonte-perfil.png": { "caminho": "blueprints/itens/carabina/lote-1/fonte-perfil.png", "sha256": "bf1e0df0a5b8383c18bd90df11e4b9f4ae416e939f590df5a2aa8fc5e0ef22e7" },
+    "fonte-frente.png": { "caminho": "blueprints/itens/carabina/lote-1/fonte-frente.png", "sha256": "658be76900e284368797894879aa72e913073ebe64b735aa17fc7273c280f768" },
+    "fonte-costas.png": { "caminho": "blueprints/itens/carabina/lote-1/fonte-costas.png", "sha256": "60c2bd95fafd30459a01ee876afad087e6946758a9fbc4a654e8efcfe04d68ee" },
+    "fonte-topo.png": { "caminho": "blueprints/itens/carabina/lote-1/fonte-topo.png", "sha256": "5e9df02ab5e785f38f79e62cd99a243db6ec5cc7b32ed2f9e645a3bcdbdc8ff9" },
+    "vistas-carabina.json": { "caminho": "blueprints/itens/carabina/lote-1/vistas-carabina.json", "sha256": "db77e405c23cfdd52824d70e46844900c3e98dd8ddf067f913f9adbdabe18c2c" },
+    "carabina-folha-rotulos.json": { "caminho": "blueprints/itens/carabina/lote-1/carabina-folha-rotulos.json", "sha256": "fc40ad76c097faf83151c0e81d6c8e375394dadf09df58206689e6b590884caa" },
+    "carabina-folha.svg": { "caminho": "blueprints/itens/carabina/lote-1/carabina-folha.svg", "sha256": "798813aeb576e50c1ecdb288e7f19934d24cb26da00639c0f4f7fe76d36b074d" },
+    "carabina-folha.png": { "caminho": "blueprints/itens/carabina/lote-1/carabina-folha.png", "sha256": "5eeae36a0bbead7d43cea83d12a40e4499bcda854e07c77d841a4adf91f4a250" }
+  },
+  "sha256_deste_recibo": "em recibo-carabina.json.sha256",
+  "aprovado_por": null,
+  "revisao_independente": {
+    "status": "pendente",
+    "revisor_solicitado": "Hipster Alternativo",
+    "nota": "revisar arte, fidelidade ao GLB/runtime, escala, âncoras, recibo e reprodução; o gerador não atribui o veredito"
+  }
+}
