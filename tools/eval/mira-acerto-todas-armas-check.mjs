@@ -6,14 +6,19 @@
    1ª pessoa com luneta = 0,0000° em 144 de 144 células (8 armas × 6 movimentos × 3 distâncias);
    3ª pessoa/ombro com luneta = 1,03°–1,66° (até 148,2 cm a 50 m). A única folga que a 1ª pessoa
    deixa é o arredondamento de 4 casas da tabela, então a margem é 0,001° (0,09 cm a 50 m).
-   Mutação: --gate=luneta-3p --mutante=desvio-yaw --cams=first tem de sair 1. */
+   Mutação: --gate=luneta-3p --mutante=desvio-yaw --cams=first tem de sair 1.
+   Engate: o tiro que sai no quadro em que a luneta engata (clique logo após engatar; gatilho já
+   segurado nas automáticas) parte do olho e obedece ao mesmo teto angular. Procedência da folga
+   de origem: a 1ª pessoa da mesma execução mede 0,0000 m em 13 de 13 células de engate; a margem
+   é o arredondamento de 4 casas (0,0001 m). Antes do conserto: 1,7323 m (third), 0,9209 m (shoulder).
+   Mutação: --gate=luneta-3p --mutante=origem-boom --cams=third tem de sair 1. */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bootGame, initTextures, seedRandom, THREE } from './harness.mjs';
 import { entradaCombatente } from '../../public/js/hitboxes.js';
 
-const { WEAPONS, aberturaCone, perfilArma } = await import('../../public/js/game.js');
+const { WEAPONS, aberturaCone, perfilArma, vistaEfetiva } = await import('../../public/js/game.js');
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const opcao = (nome, padrao = '') => process.argv.find(a => a.startsWith(`--${nome}=`))?.slice(nome.length + 3) || padrao;
@@ -21,10 +26,11 @@ const lista = (nome, padrao) => (opcao(nome) ? opcao(nome).split(',') : padrao);
 
 const MUTANTE = opcao('mutante');
 const MUTANTE_GRAUS = Number(opcao('mutante-graus', '1'));
-if (MUTANTE && MUTANTE !== 'desvio-yaw') throw new Error(`mutante desconhecido: ${MUTANTE}`);
+if (MUTANTE && !['desvio-yaw', 'origem-boom'].includes(MUTANTE)) throw new Error(`mutante desconhecido: ${MUTANTE}`);
 const GATE = opcao('gate');
 if (GATE && GATE !== 'luneta-3p') throw new Error(`gate desconhecido: ${GATE}`);
 const GATE_MARGEM_GRAUS = 0.001;
+const GATE_MARGEM_ORIGEM_M = 0.0001;
 const N = Number(opcao('n', GATE ? '1' : '16'));
 const SEED = Number(opcao('seed', '20261129'));
 const MAPA = opcao('mapa', 'praca_poderes');
@@ -112,7 +118,7 @@ function fotografar() {
 let raios = null;
 const consultar = g._consultarTiro.bind(g);
 g._consultarTiro = (atirador, origem, dir, wid) => {
-  if (raios && atirador === p) raios.push({ origem: origem.clone(), dir: dir.clone() });
+  if (raios && atirador === p) raios.push({ origem: origem.clone(), dir: dir.clone(), olho: g._eyeWorld.clone() });
   return consultar(atirador, origem, dir, wid);
 };
 if (MUTANTE === 'desvio-yaw') {
@@ -121,6 +127,24 @@ if (MUTANTE === 'desvio-yaw') {
   g._fireHitscan = (atirador, origem, dir, ...resto) =>
     hitscan(atirador, origem, atirador === p ? dir.clone().applyAxisAngle(eixoY, -MUTANTE_GRAUS / R2D) : dir, ...resto);
 }
+
+/* Refaz o defeito do engate: a câmera fica no boom até o quadro seguinte e a origem a segue. */
+if (MUTANTE === 'origem-boom') {
+  const engatar = g._scope.bind(g);
+  g._scope = (on, silent) => {
+    const pos = cam.position.clone(), giro = cam.quaternion.clone();
+    engatar(on, silent);
+    cam.position.copy(pos); cam.quaternion.copy(giro);
+  };
+  g._aimOrigin = out => (vistaEfetiva(p, g.camView) === 'first' ? cam.getWorldPosition(out) : out.copy(g._eyeWorld));
+}
+let tracos = null;
+const origemTracer = g._origemTracerJogador.bind(g);
+g._origemTracerJogador = (from, dir) => {
+  const origem = origemTracer(from, dir);
+  if (tracos) tracos.push(origem.clone().sub(g._eyeWorld));
+  return origem;
+};
 
 let tiros = [];
 let semSorteio = false;
@@ -146,6 +170,7 @@ function medir(antes, disparo) {
   const tiro = {
     noAr: !antes.grounded, sp: antes.sp, coneMeioGraus: cone * 0.5 * R2D, porD: {}, cruzPx: antes.foto.cruzPx,
     dirs: disparo.map(r => r.dir),
+    origemOlhoM: Math.max(...disparo.map(r => r.origem.distanceTo(r.olho))),
     conePx: Math.tan(cone * 0.5) / Math.tan(antes.foto.fov / 2 / R2D) * innerHeight / 2,
   };
   for (const D of DISTANCIAS) {
@@ -164,6 +189,9 @@ function medir(antes, disparo) {
   }
   return tiro;
 }
+
+const media = v => v.reduce((s, x) => s + x, 0) / Math.max(1, v.length);
+const arred = (x, c = 3) => Number(x.toFixed(c));
 
 function quadro() {
   g.timeLeft = 1e6;
@@ -229,6 +257,36 @@ function ensaio({ arma, camView, mira, mov, seed, modo = 'rajada', eixo = false 
   return { tiros };
 }
 
+/* Tiro no quadro do engate, sorteio zerado. 'clique' engata e dispara antes do quadro seguinte;
+   'segurando' engata com o gatilho já preso e o disparo sai do auto-fire do quadro seguinte. */
+const FORMAS_ENGATE = arma => (perfilArma(arma).segurar ? ['clique', 'segurando'] : ['clique']);
+function ensaioEngate(arma, camView, forma) {
+  preparar(arma, camView, SEED);
+  semSorteio = true;
+  for (let i = 0; i < 30; i++) quadro();
+  tracos = [];
+  g.mouseDown0 = true;
+  if (forma === 'clique') { g._scope(true, true); g._tryShoot(); }
+  else {
+    p.nextShotAt = 0;
+    g._scope(true, true);
+    for (let i = 0; i < 6 && !tiros.length; i++) quadro();
+  }
+  g.mouseDown0 = false;
+  const tiro = tiros[0] || null;
+  quadro();
+  const traco = tracos[0] || null;
+  tracos = null;
+  if (!tiro) return null;
+  const row = { arma, cam: camView, forma, origemOlhoM: arred(tiro.origemOlhoM, 4),
+    tracoOlho: traco ? traco.toArray().map(x => arred(x, 4)) : null, porD: {} };
+  for (const D of DISTANCIAS) {
+    const b = tiro.porD[D].balas[0];
+    row.porD[D] = { reticulo: tiro.porD[D].reticulo, sistGraus: arred(b.graus, 4), sistCm: arred(modulo(b) * 100, 2) };
+  }
+  return row;
+}
+
 /* Fração de um disco uniforme (raio do cone, centro no desvio sistemático) que cai fora do torso. */
 function fracaoFora(sist, raioCone, pellets) {
   if (raioCone < 1e-9) return modulo(sist) > TORSO_RAIO ? 1 : 0;
@@ -241,8 +299,6 @@ function fracaoFora(sist, raioCone, pellets) {
   return (fora / K) ** pellets;
 }
 
-const media = v => v.reduce((s, x) => s + x, 0) / Math.max(1, v.length);
-const arred = (x, c = 3) => Number(x.toFixed(c));
 
 function linha(chave, indice, amostrasEixo, amostras) {
   const pellets = WEAPONS[chave.arma].pellets || 1;
@@ -275,6 +331,7 @@ function linha(chave, indice, amostrasEixo, amostras) {
 }
 
 const linhas = [];
+const engates = [];
 const recuo = [];
 let foraDoCone = 0;
 let piorResiduo = 0;
@@ -313,6 +370,11 @@ for (const arma of ARMAS) {
     recuo.push({ arma, mira, chuteMaxGraus: arred(Math.max(...r.map(x => x.chute)), 3),
       derivaMediaGraus: arred(media(r.map(x => x.deriva)), 3), derivaMaxGraus: arred(Math.max(...r.map(x => x.deriva)), 3) });
   }
+}
+const CAMS_ENGATE = ['first', ...CAMS.filter(c => c !== 'first')];
+for (const arma of ARMAS.filter(w => WEAPONS[w].scope)) for (const camView of CAMS_ENGATE) for (const forma of FORMAS_ENGATE(arma)) {
+  const row = ensaioEngate(arma, camView, forma);
+  if (row) engates.push(row);
 }
 g.dispose?.();
 
@@ -357,8 +419,40 @@ function portaoLuneta() {
   const ruinsFora = celulas.fora.filter(c => c.graus > teto);
   if (ruins1p.length) falhas.push(`1ª pessoa: ${ruins1p.length} de ${celulas.first.length} células acima de ${GATE_MARGEM_GRAUS}° — pior ${pior1p.id} ${pior1p.graus}° (${pior1p.cm} cm)`);
   if (ruinsFora.length) falhas.push(`3ª pessoa/ombro: ${ruinsFora.length} de ${celulas.fora.length} células acima de ${teto.toFixed(4)}° — pior ${piorFora.id} ${piorFora.graus}° (${piorFora.cm} cm)`);
+  const engate = portaoEngate(teto, falhas);
   return { nome: GATE, margemGraus: GATE_MARGEM_GRAUS, celulas1p: celulas.first.length, celulasFora: celulas.fora.length,
-    pior1p, piorFora, tetoForaGraus: arred(teto, 4), falhas, verde: falhas.length === 0 };
+    pior1p, piorFora, tetoForaGraus: arred(teto, 4), engate, falhas, verde: falhas.length === 0 };
+}
+/* Engate: a 1ª pessoa da mesma execução é a referência de origem e de traçante, célula a célula. */
+function portaoEngate(tetoGraus, falhas) {
+  const ref = new Map();
+  let origem1p = 0, celulas = 0, piorOrigem = { id: '—', m: 0 }, piorGraus = { id: '—', graus: 0 }, piorTraco = { id: '—', m: 0 };
+  for (const arma of ARMAS.filter(w => WEAPONS[w].scope)) for (const forma of FORMAS_ENGATE(arma)) {
+    const e = engates.find(x => x.arma === arma && x.cam === 'first' && x.forma === forma);
+    if (!e) { falhas.push(`engate ${arma}/first/${forma}: sem tiro medido`); continue; }
+    ref.set(`${arma}|${forma}`, e);
+    origem1p = Math.max(origem1p, e.origemOlhoM);
+    const graus = Math.max(...DISTANCIAS.map(D => e.porD[D].sistGraus));
+    if (graus > GATE_MARGEM_GRAUS) falhas.push(`engate ${arma}/first/${forma}: retículo × raio ${graus}° acima de ${GATE_MARGEM_GRAUS}°`);
+  }
+  const tetoOrigem = origem1p + GATE_MARGEM_ORIGEM_M;
+  for (const arma of ARMAS.filter(w => WEAPONS[w].scope)) for (const camView of CAMS_ENGATE.slice(1)) for (const forma of FORMAS_ENGATE(arma)) {
+    const id = `${arma}/${camView}/${forma}`;
+    const e = engates.find(x => x.arma === arma && x.cam === camView && x.forma === forma);
+    const r = ref.get(`${arma}|${forma}`);
+    if (!e || !r) { falhas.push(`engate ${id}: sem tiro medido`); continue; }
+    celulas++;
+    const graus = Math.max(...DISTANCIAS.map(D => e.porD[D].sistGraus));
+    const traco = e.tracoOlho && r.tracoOlho ? arred(Math.hypot(...e.tracoOlho.map((x, i) => x - r.tracoOlho[i])), 4) : null;
+    if (e.origemOlhoM > piorOrigem.m) piorOrigem = { id, m: e.origemOlhoM };
+    if (graus > piorGraus.graus) piorGraus = { id, graus };
+    if (traco !== null && traco > piorTraco.m) piorTraco = { id, m: traco };
+    if (e.origemOlhoM > tetoOrigem) falhas.push(`engate ${id}: origem do raio a ${e.origemOlhoM} m do olho (teto ${tetoOrigem.toFixed(4)} m)`);
+    if (graus > tetoGraus) falhas.push(`engate ${id}: retículo × raio ${graus}° acima de ${tetoGraus.toFixed(4)}°`);
+    if (traco === null) falhas.push(`engate ${id}: sem traçante medido`);
+    else if (traco > GATE_MARGEM_ORIGEM_M) falhas.push(`engate ${id}: traçante nasce a ${traco} m de onde nasce na 1ª pessoa`);
+  }
+  return { celulas, origem1pM: origem1p, tetoOrigemM: arred(tetoOrigem, 4), piorOrigem, piorGraus, piorTraco };
 }
 const portao = GATE ? portaoLuneta() : null;
 
@@ -437,13 +531,20 @@ for (const arma of ARMAS) {
   }).join(''));
 }
 
+console.log('\n[G] ENGATE DA LUNETA: tiro no quadro em que ela engata (origem do raio − olho; retículo visível × raio; traçante − olho)');
+console.log(`${pad('arma', 11)}${pad('câmera', 9)}${pad('forma', 11)}origem m  retículo  graus@10 graus@25 graus@50  traçante−olho (x, y, z) m`);
+for (const e of engates) {
+  console.log(`${pad(e.arma, 11)}${pad(e.cam, 9)}${pad(e.forma, 11)}${num(e.origemOlhoM, 8, 4)}  ${pad(e.porD[25].reticulo, 9)}`
+    + `${DISTANCIAS.map(D => num(e.porD[D].sistGraus, 9, 4)).join('')}  ${e.tracoOlho ? e.tracoOlho.join(', ') : '—'}`);
+}
+
 console.log(`\ninstrumento: ${foraDoCone} raios do 1º tiro fora do cone nominal (pior excesso ${resumo.piorExcessoGraus}°) · sistemático médio do 1º tiro a 25 m: ${sistMedioGraus}°`);
 
 mkdirSync(path.dirname(SAIDA), { recursive: true });
 writeFileSync(SAIDA, JSON.stringify({
   id: 'MIRA-03', gerado: new Date().toISOString(), mapa: MAPA, viewport: [globalThis.innerWidth, globalThis.innerHeight],
   n: N, seed: SEED, mutante: MUTANTE ? { nome: MUTANTE, graus: MUTANTE_GRAUS } : null, torsoRaioM: TORSO_RAIO,
-  resumo, portao, sistematicos, errosPrimeiroTiro, recuo, linhas,
+  resumo, portao, sistematicos, errosPrimeiroTiro, recuo, linhas, engates,
 }, null, 1));
 console.log(`JSON: ${path.relative(process.cwd(), SAIDA)}`);
 
@@ -460,6 +561,8 @@ if (MUTANTE && !GATE) {
 if (portao) {
   console.log(`\nPORTÃO ${GATE} · margem ${GATE_MARGEM_GRAUS}° · 1ª pessoa: ${portao.celulas1p} células, pior ${portao.pior1p.graus}° (${portao.pior1p.id})`
     + ` · 3ª/ombro: ${portao.celulasFora} células, pior ${portao.piorFora.graus}° = ${portao.piorFora.cm} cm (${portao.piorFora.id}), teto ${portao.tetoForaGraus}°`);
+  console.log(`  engate: ${portao.engate.celulas} células fora da 1ª pessoa · origem 1ª pessoa ${portao.engate.origem1pM} m, teto ${portao.engate.tetoOrigemM} m, pior ${portao.engate.piorOrigem.m} m (${portao.engate.piorOrigem.id})`
+    + ` · retículo × raio pior ${portao.engate.piorGraus.graus}° (${portao.engate.piorGraus.id}) · traçante × 1ª pessoa pior ${portao.engate.piorTraco.m} m (${portao.engate.piorTraco.id})`);
   for (const f of portao.falhas.slice(0, 12)) console.log(`  ✗ ${f}`);
   if (portao.falhas.length > 12) console.log(`  … e mais ${portao.falhas.length - 12}`);
   console.log(portao.verde ? `PORTÃO ${GATE}: VERDE` : `PORTÃO ${GATE}: VERMELHO`);
