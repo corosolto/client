@@ -57,6 +57,11 @@ const alvoPorMutante = {
   'video-vaza': 'UIR11',
   'preview-sem-interacao': 'UIR12',
   'selecao-filtro-ignorado': 'UIR13',
+  'selecao-coluna-unica': 'UIR13',
+  'selecao-sem-rolagem': 'UIR13',
+  'selecao-retrato-deformado': 'UIR13',
+  'selecao-ficha-sem-rolagem': 'UIR13',
+  'selecao-touch-empilhada': 'UIR13',
   'preview-gira-sozinho': 'UIR14',
   'resultado-em-video': 'UIR15',
   'resultado-personagem-antigo': 'UIR15',
@@ -304,6 +309,16 @@ main = muta('mapa-categoria-errada', main,
 astro = muta('mapa-sem-navegacao', astro,
   '<button id="ms-prev" class="ms-arrow"',
   '<button id="ms-prev-mutado" class="ms-arrow"');
+css = muta('selecao-coluna-unica', css,
+  'grid-template-areas:"roster preview sheet"', 'grid-template-areas:"roster"');
+css = muta('selecao-sem-rolagem', css,
+  'align-content:start;gap:var(--s-2);overflow:auto;', 'align-content:start;gap:var(--s-2);overflow:hidden;');
+css = muta('selecao-retrato-deformado', css,
+  '.char-row img{width:100%;aspect-ratio:1;', '.char-row img{width:100%;aspect-ratio:auto;');
+css = muta('selecao-ficha-sem-rolagem', css,
+  '.char-sheet-body{flex:1 1 auto;min-height:0;overflow-y:auto;', '.char-sheet-body{flex:1 1 auto;min-height:0;overflow-y:hidden;');
+css = muta('selecao-touch-empilhada', css,
+  'grid-template-areas:"roster sheet";', 'grid-template-areas:"roster" "sheet";');
 main = muta('selecao-filtro-ignorado', main,
   'row.hidden = !!faccao && row.dataset.faction !== faccao;',
   'row.hidden = false;');
@@ -844,6 +859,13 @@ try {
 } catch (erro) {
   filtroElencoEvidencia = erro.message;
 }
+const selecaoLayoutOk = /class="char-stage"/.test(astro)
+  && ['char-roster', 'char-sheet', 'char-preview-box', 'char-list'].every(c => astro.includes(`class="${c}"`))
+  && /\.char-stage\s*\{[^}]*display:grid;[^}]*grid-template-columns:[^;]+;[^}]*grid-template-areas:"roster preview sheet"/s.test(css)
+  && /\.char-list\s*\{[^}]*grid-template-columns:repeat\(auto-fill,minmax\([^)]+\)\);[^}]*overflow:auto;/s.test(css)
+  && /\.char-row img\s*\{[^}]*width:100%;[^}]*aspect-ratio:1;/s.test(css)
+  && /\.char-sheet-body\s*\{[^}]*overflow-y:auto;/s.test(css)
+  && /\.char-stage\s*\{[^}]*grid-template-columns:[^;]+;grid-template-areas:"roster sheet"/s.test(css);
 const previewSobControle = !/pv\.model\.rotation\.y \+= (?:pvDt|dt)/.test(funcLoop)
   && /pointermove[\s\S]{0,180}pv\.model\.rotation\.y = pvDrag\.yaw/.test(main);
 const resultadoEstatico = /--me-art/.test(game)
@@ -1159,7 +1181,7 @@ const resultados = [
     'entrada, loading e resultado não têm vídeo; fallback 3D pausa ao sair'],
   ['UIR12', 'vídeo de seleção é fallback e preserva o preview 3D interativo', previewInterativo,
     'WebGL mantém GIRAR/ZOOM; vídeo só entra quando o renderer não existe'],
-  ['UIR13', 'filtro da seleção troca de facção e restaura o elenco completo', filtroElencoOk, filtroElencoEvidencia],
+  ['UIR13', 'seleção filtra elenco e preserva as grades desktop e toque', filtroElencoOk && selecaoLayoutOk, `${filtroElencoEvidencia}; layout declarativo=${selecaoLayoutOk}`],
   ['UIR14', 'preview preserva a pose de apresentação até o jogador girar', previewSobControle,
     'animação idle continua; yaw só responde ao arraste'],
   ['UIR15', 'resultado usa exclusivamente arte estática do personagem atual', resultadoEstatico,
