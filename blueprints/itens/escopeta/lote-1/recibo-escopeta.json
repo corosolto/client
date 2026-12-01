@@ -1,0 +1,233 @@
+{
+  "item": "197",
+  "item_lampiao": 65,
+  "folha": "folha de item da escopeta (qualidade-personagem 10.6 e 10.7), compartilhada pelo elenco",
+  "status": "candidata; revisão independente pendente; sem autoaceite do gerador",
+  "tipo_item": "rígido de mão",
+  "autorizacao": "Lampião, item 65: continuação do item 197, somente esta folha; sem IA, P6, itens fixos ou PR novo",
+  "metodo": "render de traço derivado do GLB do jogo por Node.js stdlib; nenhuma geração ou redesenho por IA",
+  "fonte": {
+    "glb": "public/models/weapons/shotgun.glb",
+    "glb_sha256": "982c4ce508a512f99662c1e00236412697188e8858a9a68a0071eac74e926093",
+    "glb_commit_origem": "869a3e83a3614e65632aceac0a3741f4b1a736fd",
+    "weaponver_prefixo": "982c4ce508 (WORLD_VER.shotgun em public/js/data/weaponver.js)",
+    "weaponver_sha256": "7944c0d8bbc4c230b66b25768afb2b277799bad05257fa2b77cb015b79a62ea2",
+    "codigo": {
+      "arquivo": "public/js/weapons.js",
+      "commit": "869a3e83a3614e65632aceac0a3741f4b1a736fd",
+      "sha256": "ed3d287b3e2ba29bf5567869698d60156be8bac18089c1179a14d85ed2ded35d"
+    },
+    "personagem_referencia": {
+      "id": "chupa-cabra",
+      "arma_canonica": "shotgun",
+      "arquivo": "public/js/characters.js",
+      "commit": "869a3e83a3614e65632aceac0a3741f4b1a736fd",
+      "sha256": "5e16c26627159b314b2ac0f997b4379ccad5be52239c2c45709642e3e70794d5"
+    },
+    "nota": "GLB, weapons.js, characters.js e weaponver.js foram extraídos dos objetos Git do commit indicado para /tmp/lampiao-escopeta-input; a branch pre-producao não contém a árvore pública de produção"
+  },
+  "transformacao": {
+    "replica": "weaponModel('shotgun') sem skin; o GLB não recebe pente procedural",
+    "cfg": {
+      "len": 1.0,
+      "rot": [0, 0, 0],
+      "gripZ": 0.6,
+      "vm": 0.86
+    },
+    "escala_s": 1.001957,
+    "zlen_antes": 0.998047,
+    "deslocamento_model_z": 0.099805,
+    "convencao": "gun-space: grip na origem, cano +Z, cima +Y, metros reais",
+    "parse": "GLB 2.0 lido diretamente; um nó sem transformação, uma malha, 5.017 vértices; nenhuma textura entra no traço"
+  },
+  "camera_e_projecao": {
+    "tipo": "ortográfica",
+    "escala": "2000 px por metro, igual nas quatro vistas",
+    "vistas": {
+      "perfil": {
+        "arquivo": "fonte-perfil.png",
+        "tamanho_px": [2080, 484],
+        "descricao": "lado -X da arma; boca à direita (+Z), cima +Y",
+        "eixos_tela": {
+          "direita": [0, 0, 1],
+          "cima": [0, 1, 0],
+          "olhar": [1, 0, 0]
+        }
+      },
+      "frente": {
+        "arquivo": "fonte-frente.png",
+        "tamanho_px": [178, 484],
+        "descricao": "de frente para a boca; direita da tela = +X, cima +Y",
+        "eixos_tela": {
+          "direita": [1, 0, 0],
+          "cima": [0, 1, 0],
+          "olhar": [0, 0, -1]
+        }
+      },
+      "costas": {
+        "arquivo": "fonte-costas.png",
+        "tamanho_px": [178, 484],
+        "descricao": "de frente para a coronha; direita da tela = -X, cima +Y",
+        "eixos_tela": {
+          "direita": [-1, 0, 0],
+          "cima": [0, 1, 0],
+          "olhar": [0, 0, 1]
+        }
+      },
+      "topo": {
+        "arquivo": "fonte-topo.png",
+        "tamanho_px": [2080, 178],
+        "descricao": "de cima; boca à direita (+Z), cima da tela = +X",
+        "eixos_tela": {
+          "direita": [0, 0, 1],
+          "cima": [1, 0, 0],
+          "olhar": [0, -1, 0]
+        }
+      }
+    },
+    "traco": "z-buffer por pixel; contorno da cobertura rasterizada, silhueta geométrica e borda com 2 px de raio; vincos entre faces a pelo menos 30 graus com 1 px",
+    "triangulos": 4899,
+    "vertices": 5017
+  },
+  "comando": "node blueprints/itens/escopeta/lote-1/escopeta-folha.mjs /tmp/lampiao-escopeta-input/shotgun.glb /tmp/lampiao-escopeta-input/weapons.js blueprints/itens/escopeta/lote-1 2000 && google-chrome --headless --disable-gpu --hide-scrollbars --force-device-scale-factor=1 --window-size=3396,2096 --screenshot=blueprints/itens/escopeta/lote-1/escopeta-folha.png file://<caminho-absoluto>/blueprints/itens/escopeta/lote-1/escopeta-folha.svg",
+  "ambiente": {
+    "node": "v26.12.1",
+    "python_verificacao": "/usr/bin/python3, somente stdlib",
+    "chrome": "Google Chrome 158.0.8127.88",
+    "dependencias_adicionais": "nenhuma; PNGs-fonte usam zlib da stdlib do Node e a prancha é um SVG rasterizado pelo Chrome instalado"
+  },
+  "ancoras": {
+    "punho": {
+      "ponto_m": [0, 0, 0],
+      "direcao": {
+        "cima": [0, 1, 0],
+        "frente": [0, 0, 1]
+      },
+      "origem": "gripPoints('shotgun').grip"
+    },
+    "guarda": {
+      "ponto_m": [0.005, -0.045, 0.2362],
+      "direcao": {
+        "cima": [0, 1, 0],
+        "frente": [0, 0, 1]
+      },
+      "origem": "gripPoints('shotgun').fore = (0.005, -0.045, 0.82 * len * (1 - gripZ) * 0.72), com len 1.00 e gripZ 0.6"
+    },
+    "boca": {
+      "ponto_m": [0.0018, 0.0785, 0.6],
+      "direcao": {
+        "cima": [0, 1, 0],
+        "frente": [0, 0, 1]
+      },
+      "origem": "weaponMetrics('shotgun').muzzle, recalculado pelo algoritmo de measureGun: centroide dos vértices nos 2% mais avançados em +Z",
+      "vertices_usados": 67
+    },
+    "coronha": {
+      "ponto_m": [0.0016, -0.029, -0.392],
+      "direcao": {
+        "cima": [0, 1, 0],
+        "frente": [0, 0, 1]
+      },
+      "origem": "DERIVADA, sem âncora nomeada no runtime: centroide dos vértices nos 2% mais recuados em -Z",
+      "vertices_usados": 134
+    }
+  },
+  "escala_real": {
+    "comprimento_canonico_m": 1.0,
+    "comprimento_medido_box_z_m": 1.0,
+    "boneco_m": 1.8,
+    "painel": "boneco e perfil da arma reduzidos juntos para 380 px por metro, sem esticar"
+  },
+  "composicao": "escopeta-folha.svg cola os PNGs-fonte em 1:1 e acrescenta rótulos, âncoras com ponto+direção, barra de 10 cm e boneco; o Chrome gera escopeta-folha.png sem alterar as fontes",
+  "tempo": {
+    "render_s": 0.228,
+    "geracao_total_ate_svg_s": 0.253,
+    "composicao_inicial_s": "não medida",
+    "reproducao_render_e_svg_s": 0.273069670,
+    "reproducao_chrome_s": 0.447808825,
+    "reproducao_total_s": 0.720878495,
+    "revisao_e_retrabalho": "não medido; nenhuma correção visual foi necessária antes desta candidata"
+  },
+  "custo": {
+    "valor": 0,
+    "nota": "nenhum serviço pago; geração e composição locais"
+  },
+  "seed": "não se aplica (render determinístico)",
+  "tentativas": 1,
+  "validacao": {
+    "asserts_do_gerador": "CFG, fórmulas de grip/medida, GLB, comprimento de 1,00 m, vistas não vazias, dez projeções de âncora dentro dos limites, dez rótulos sem conflito e cobertura integral da silhueta",
+    "silhueta": {
+      "perfil": {"pixels_sem_traco": 0, "pixels_silhueta": 6701},
+      "frente": {"pixels_sem_traco": 0, "pixels_silhueta": 1006},
+      "costas": {"pixels_sem_traco": 0, "pixels_silhueta": 1006},
+      "topo": {"pixels_sem_traco": 0, "pixels_silhueta": 4240},
+      "total_pixels_sem_traco": 0,
+      "mutante": "remover um pixel obrigatório por vista produz um pixel sem traço e é detectado nas quatro vistas"
+    },
+    "recompute_independente": "Python stdlib em /tmp/lampiao-escopeta-verify.py, código separado do gerador: 5.017 vértices, 4.899 triângulos, escala 1,0019569471624266, deslocamento 0,0998046875, boca com 67 vértices, coronha com 134 e guarda (0,005; -0,045; 0,23616) conferem com os arredondamentos publicados",
+    "pngs": "decoder independente com struct+zlib: quatro fontes grayscale 8-bit não interlaçadas, filtro zero e somente pixels 0/255; dimensões conferem com vistas-escopeta.json; prancha RGB 3396×2096 não interlaçada",
+    "inspecao_visual": "prancha completa, quatro fontes e recortes nativos de frente/costas abertos; contornos laterais contínuos, textos legíveis e marcadores sem conflito",
+    "reproducao": "segunda geração em /tmp/lampiao-escopeta-repro-65: quatro fontes, âncoras, rótulos, SVG e PNG final byte a byte iguais; vistas-escopeta.json não entra na igualdade por conter tempos de execução",
+    "prancha_png_px": [3396, 2096],
+    "prancha_sha256_reproduzido": "ab3ca4a3f1e09e5a137aad32243898c0165c6c9870da4ab6a6a322f97665bb99",
+    "rotulos": {
+      "quantidade": 10,
+      "sobre_traco": 0,
+      "sobre_outro_rotulo": 0
+    }
+  },
+  "observacoes": [
+    "a guarda reproduz o ponto do runtime, não uma estimativa visual de contato com a superfície; sua projeção pode ficar fora do traço",
+    "a coronha não tem âncora nomeada no runtime; o ponto entregue é derivado e está declarado",
+    "o perfil mostra o lado -X; o lado +X exigiria câmera espelhada e não está incluído",
+    "esta publicação é candidata: o gerador Lampião não registra aceite; Hipster Alternativo fará a crítica independente"
+  ],
+  "arquivos": {
+    "escopeta-folha.mjs": {
+      "caminho": "blueprints/itens/escopeta/lote-1/escopeta-folha.mjs",
+      "sha256": "956b325a1e5a116b92f12835c6b70b4545db709bd89b50b1103b80280bc2df9a"
+    },
+    "ancoras-escopeta.json": {
+      "caminho": "blueprints/itens/escopeta/lote-1/ancoras-escopeta.json",
+      "sha256": "9da7089d173d73a8c499f3a56e21b27fce5ce4d1e90b00643fc44e63b604fb9a"
+    },
+    "fonte-perfil.png": {
+      "caminho": "blueprints/itens/escopeta/lote-1/fonte-perfil.png",
+      "sha256": "f5c01cb559fe65efb7d3dd679c9470bf0f9e8e85b95e65bb7cc0c4fe9986a4e4"
+    },
+    "fonte-frente.png": {
+      "caminho": "blueprints/itens/escopeta/lote-1/fonte-frente.png",
+      "sha256": "6c103b57ab4b29d220281581c6f560cbbf0937ccf6c49177aa00bccf7687313f"
+    },
+    "fonte-costas.png": {
+      "caminho": "blueprints/itens/escopeta/lote-1/fonte-costas.png",
+      "sha256": "5e2e76102444d2e0e119c1dc790320f0164c36c8ec2a48fc5fec0529b3489c61"
+    },
+    "fonte-topo.png": {
+      "caminho": "blueprints/itens/escopeta/lote-1/fonte-topo.png",
+      "sha256": "ad71cfe8986e4a96986ed7a7d3683f1f75bc291809c5ec6b5f5fa3dcbdd7756a"
+    },
+    "vistas-escopeta.json": {
+      "caminho": "blueprints/itens/escopeta/lote-1/vistas-escopeta.json",
+      "sha256": "056d2037f17c8139c9127ac45f7e5e0be7f00f82e3855e682ed8f452b361de6f"
+    },
+    "escopeta-folha-rotulos.json": {
+      "caminho": "blueprints/itens/escopeta/lote-1/escopeta-folha-rotulos.json",
+      "sha256": "e69498349d3b350a494d1ed763ccd5b114b2378995a0e6aaf9a742cba9eab82b"
+    },
+    "escopeta-folha.svg": {
+      "caminho": "blueprints/itens/escopeta/lote-1/escopeta-folha.svg",
+      "sha256": "c0797a43b6ce3631da2bbcd7dfa4e8051f87fa4abe354c68ceddf0ceea0f591a"
+    },
+    "escopeta-folha.png": {
+      "caminho": "blueprints/itens/escopeta/lote-1/escopeta-folha.png",
+      "sha256": "ab3ca4a3f1e09e5a137aad32243898c0165c6c9870da4ab6a6a322f97665bb99"
+    }
+  },
+  "sha256_deste_recibo": "em recibo-escopeta.json.sha256",
+  "aprovado_por": null,
+  "revisao_independente": {
+    "status": "pendente",
+    "revisor": "Hipster Alternativo"
+  }
+}
