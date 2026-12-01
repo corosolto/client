@@ -138,6 +138,28 @@
     "mp5-folha.png": {"caminho": "blueprints/itens/mp5/lote-1/mp5-folha.png", "sha256": "fc9695ec572726be056abe9c191a9504f8ec82f11fb0d58e00e67c9e196c25c5"}
   },
   "sha256_deste_recibo": "em recibo-mp5.json.sha256",
-  "aprovado_por": null,
-  "revisao_independente": {"status": "pendente", "revisor": "Hipster Alternativo"}
+  "aprovado_por": "Hipster Alternativo",
+  "revisao_independente": {
+    "status": "aceito",
+    "revisor": "Hipster Alternativo",
+    "commit_origem": "ae16ba65427a319201ce6564b72c04f8238a6f52",
+    "data": "2026-12-01",
+    "mensagem": "resposta ao msg_b4a4b9319977",
+    "verificacoes": [
+      "10 hashes do recibo e o sidecar conferem",
+      "mp5.glb baixado de staging@b6bf47afa pelo GitHub: SHA-256 c623f27c…382d, igual ao recibo e ao prefixo WORLD_VER.mp5; um nó ('smg', sem transformação), uma malha, 6.782 vértices",
+      "CFG em weapons.js:46: len 0,66, rot [0,90,0], gripZ 0,58; mp5 fora de ONE_HANDED, então fore segue a fórmula; MAG.mp5 (weapons.js:189) lido no código: x −0,012, três caixas, rake −5/−15/−15, entrando depois do shift do grip com escala 1/s, antes do measureGun",
+      "weaponModel reproduzido com o GLTFLoader do three mais buildMag reescrito a partir do código: 4.888 triângulos (4.852 do GLB e 36 do pente), s = 0,6612915851272015, deslocamento 0,079844; boca (−0,0118; 0,0432; 0,3817) com 66 vértices, coronha (−0,0118; 0,0253; −0,2692) com 95, guarda (0,005; −0,045; 0,16365888), iguais a ancoras-mp5.json; o pente não muda boca nem coronha; mínimo Y do pente −0,156043 m, igual ao recibo",
+      "silhueta de GLB + pente rasterizada por mim com yaw de 90°: 0 de 11.345 pixels de borda sem traço a até 3 px (perfil 0/5.360, frente 0/1.510, costas 0/1.503, topo 0/2.972); traço fora da silhueta de 4 a 16 pixels por vista, no máximo 3,16 px",
+      "mutantes próprios: sem o pente, 5.573 pixels de traço fora no perfil, 2.548 na frente e 2.740 nas costas (o carregador está desenhado); arte deslocada 1 px (54 a 853 pixels fora), buraco de 13 px na borda (7 sem traço) e máscara sem yaw (3.833 sem traço) detectados nas quatro vistas",
+      "prancha (2826×2296) e as quatro fontes abertas em resolução nativa: carregador visível nas quatro vistas e coerente entre elas; 10 rótulos sem conflito; escala de 0,66 m contra boneco de 1,8 m a 380 px/m",
+      "não reexecutei o gerador mp5-folha.mjs nem a composição SVG/PNG, não conferi a reprodução byte a byte e não repeti o mutante sem o primeiro rake"
+    ],
+    "ferramenta_revisao": "GLTFLoader do three com buildMag reescrito (âncoras), wmask.mjs com yaw e triângulos extras (base SHA-256 39b83524e5eb4d83bf0fd7cf60a3f820b3d0ff692ac5c2c9d87b023ba85b5f3a) e comparação em Python/SciPy com mutantes",
+    "medidas_runtime": {
+      "punho": "dentro do corpo no perfil e no topo",
+      "guarda": "no perfil, gripPoints(mp5).fore fica fora da arma: 5,05 cm abaixo da borda inferior na mesma coluna e 3,64 cm da superfície mais próxima; no topo e na frente cai dentro",
+      "nota": "o recibo já declara que a guarda pode ficar fora do corpo; é fiel ao runtime, então não é defeito da folha, mas a mão de apoio da MP5 fica no ar se a pose usar esse ponto"
+    }
+  }
 }
