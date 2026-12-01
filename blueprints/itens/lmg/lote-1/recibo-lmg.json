@@ -123,6 +123,30 @@
     "lmg-folha.png": {"caminho": "blueprints/itens/lmg/lote-1/lmg-folha.png", "sha256": "6a71ef6ae2d0c00de8162e79ca9c798346a26ee5fbf330aba7648b4d3bc77cab"}
   },
   "sha256_deste_recibo": "em recibo-lmg.json.sha256",
-  "aprovado_por": null,
-  "revisao_independente": null
+  "aprovado_por": "Hipster Alternativo",
+  "revisao_independente": {
+    "status": "aceito",
+    "revisor": "Hipster Alternativo",
+    "commit_origem": "aa5c8b9eb12eabb30eb9c8e572293eaa0e5412cd",
+    "data": "2026-12-01",
+    "mensagem": "resposta ao msg_835ffc73497c",
+    "verificacoes": [
+      "10 hashes do recibo e o sidecar da candidata conferem; o commit de origem acrescenta somente os 12 arquivos de blueprints/itens/lmg/lote-1",
+      "lmg.glb, weapons.js, weaponver.js e characters.js obtidos por git de staging@ebbd9500a53033e0c32a07dc8cb9262e79071edc, sem usar o worktree do gerador; GLB SHA-256 025954f12c40aa62253ac8c30ad8eddce889eec600713ac138b5798e11e6c7fe, igual a WORLD_VER.lmg, com nó único 'lmg' sem transformação",
+      "CFG len 1,10, rot [0,90,0], gripZ 0,58; MODEL_ALIAS vazio, MAG somente md97/mp5, LMG fora de ONE_HANDED e CHAR_WEAPON bombado/bebezao-de-feira",
+      "weaponModel reproduzido com GLTFLoader do three: 7.466 vértices, 4.834 triângulos, escala 1,1021526418786693 e deslocamento 0,079844; boca com 174 vértices, coronha com 82 e guarda (0,005; -0,045; 0,2727648) iguais a ancoras-lmg.json",
+      "silhueta rasterizada pelo revisor a partir dos triângulos do three: 0 de 21.983 pixels de borda sem traço a até 3 px (perfil 0/9.035, frente 0/3.473, costas 0/3.480, topo 0/5.995); traço fora da silhueta no máximo 4 px (2 mm)",
+      "mutantes próprios detectados nas quatro vistas: sem yaw 18.020 pixels sem traço; yaw 270 em vez de 90, 13.082; deslocamento de 1 px produziu 76 a 1.474 pixels de traço fora; buraco de 13 px na borda também detectado",
+      "prancha 4512×2852 e fontes abertas em resolução nativa: alça de transporte, tampa, cofre de munição, fita de cartuchos, bipé dobrado e quebra-chamas coerentes; dez rótulos sem conflito e escala de 1,10 m correta",
+      "não reexecutou lmg-folha.mjs nem a composição SVG/PNG, não rodou o recompute Python do gerador e não conferiu a reprodução byte a byte; essas provas já constam na validação do gerador"
+    ],
+    "ferramenta_revisao": "GLTFLoader do three para o caminho do runtime e rasterização independente da silhueta com mutantes",
+    "medidas_runtime": {
+      "punho": "dentro nas quatro vistas; na frente do receptor, sobre a borda superior do cofre de munição, à frente do punho de pistola",
+      "guarda": "dentro no topo, na frente e nas costas; no perfil, 0,80 cm abaixo do tubo/bipé dobrado sob o cano",
+      "boca": "dentro no perfil, na frente e nas costas; 0,05 cm fora no topo, desprezível",
+      "coronha": "dentro nas quatro vistas",
+      "nota": "coordenadas fiéis ao runtime para a futura régua 3D/IK, não defeitos da folha"
+    }
+  }
 }
