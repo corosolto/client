@@ -1,0 +1,125 @@
+{
+  "item": "197",
+  "item_lampiao": 127,
+  "folha": "folha de item da G3SG1 (qualidade-personagem 10.6), compartilhada pelo arsenal",
+  "status": "candidata; revisão independente pendente; sem autoaceite do gerador",
+  "tipo_item": "rígido de mão",
+  "autorizacao": "Lampião, item 127: continuação do item 197, somente esta folha; sem IA, P6, itens fixos ou PR novo",
+  "metodo": "render de traço derivado do GLB do jogo por Node.js stdlib; nenhuma geração ou redesenho por IA",
+  "fonte": {
+    "glb": "public/models/weapons/g3sg1.glb",
+    "glb_sha256": "3634db457fe27b5904955efb64c74dadf2336263fa64e153014d76df31770ddb",
+    "glb_commit_origem": "c2035c7472a7572e695b45893cc830c3f89b0758",
+    "weaponver_prefixo": "3634db457f (WORLD_VER.g3sg1 em public/js/data/weaponver.js)",
+    "weaponver_sha256": "7944c0d8bbc4c230b66b25768afb2b277799bad05257fa2b77cb015b79a62ea2",
+    "codigo": {
+      "arquivo": "public/js/weapons.js",
+      "commit": "c2035c7472a7572e695b45893cc830c3f89b0758",
+      "sha256": "ed3d287b3e2ba29bf5567869698d60156be8bac18089c1179a14d85ed2ded35d"
+    },
+    "personagem_referencia": "palhacomal e vlad",
+    "uso_no_jogo": "WEAPON_IDS e CFG.g3sg1 em weapons.js, definição G3SG1 em data/weapons.js e CHAR_WEAPON['palhacomal']=CHAR_WEAPON['vlad']='g3sg1' em characters.js; MODEL_ALIAS está vazio e a G3SG1 usa seu próprio GLB",
+    "characters_sha256": "5e16c26627159b314b2ac0f997b4379ccad5be52239c2c45709642e3e70794d5",
+    "data_weapons_sha256": "5f7c1dd54df62f64a96839e5001e026254bcdd96d95339e6b50badd54add7c14",
+    "nota": "GLB, weapons.js, characters.js e weaponver.js estão no worktree /var/lib/corosolto/projects/worktrees/lampiao-g3sg1-source-127, fixado no commit indicado; a branch pre-producao não contém a árvore pública de produção"
+  },
+  "transformacao": {
+    "replica": "weaponModel('g3sg1') sem skin; o GLB já contém carregador e luneta e não recebe pente procedural",
+    "cfg": {"len": 1.12, "rot": [0, 270, 0], "gripZ": 0.58, "vm": "0,71; exclusivo da viewmodel de primeira pessoa e não aplicado a esta folha"},
+    "rotacao": "yaw de 270 graus em Y aplicado aos vértices antes do box, da normalização e do deslocamento do grip, reproduzindo model.rotation.set do runtime",
+    "escala_s": 1.122192,
+    "zlen_apos_rotacao_antes_escala": 0.998047,
+    "deslocamento_model_z": 0.079844,
+    "convencao": "gun-space: grip na origem, cano +Z, cima +Y, metros reais",
+    "parse": "GLB 2.0 lido diretamente; um nó ('Matte Scope Marksman') sem transformação, uma malha, 6.882 vértices e 4.774 triângulos; EXT_texture_webp não altera a geometria e nenhuma textura entra no traço"
+  },
+  "camera_e_projecao": {
+    "tipo": "ortográfica",
+    "escala": "2000 px por metro, igual nas quatro vistas",
+    "vistas": {
+      "perfil": {"arquivo": "fonte-perfil.png", "tamanho_px": [2320, 716], "descricao": "lado -X da arma; boca à direita (+Z), cima +Y", "eixos_tela": {"direita": [0, 0, 1], "cima": [0, 1, 0], "olhar": [1, 0, 0]}},
+      "frente": {"arquivo": "fonte-frente.png", "tamanho_px": [225, 716], "descricao": "de frente para a boca; direita da tela = +X, cima +Y", "eixos_tela": {"direita": [1, 0, 0], "cima": [0, 1, 0], "olhar": [0, 0, -1]}},
+      "costas": {"arquivo": "fonte-costas.png", "tamanho_px": [225, 716], "descricao": "de frente para a coronha; direita da tela = -X, cima +Y", "eixos_tela": {"direita": [-1, 0, 0], "cima": [0, 1, 0], "olhar": [0, 0, 1]}},
+      "topo": {"arquivo": "fonte-topo.png", "tamanho_px": [2320, 225], "descricao": "de cima; boca à direita (+Z), cima da tela = +X", "eixos_tela": {"direita": [0, 0, 1], "cima": [1, 0, 0], "olhar": [0, -1, 0]}}
+    },
+    "traco": "z-buffer por pixel; contorno da cobertura rasterizada, silhueta geométrica e borda com 2 px de raio; vincos entre faces a pelo menos 30 graus com 1 px",
+    "triangulos": 4774,
+    "vertices": 6882
+  },
+  "comando": "node blueprints/itens/g3sg1/lote-1/g3sg1-folha.mjs /var/lib/corosolto/projects/worktrees/lampiao-g3sg1-source-127/public/models/weapons/g3sg1.glb /var/lib/corosolto/projects/worktrees/lampiao-g3sg1-source-127/public/js/weapons.js blueprints/itens/g3sg1/lote-1 2000 && ffmpeg -hide_banner -loglevel error -y -i blueprints/itens/g3sg1/lote-1/g3sg1-folha.svg -frames:v 1 blueprints/itens/g3sg1/lote-1/g3sg1-folha.png",
+  "ambiente": {
+    "node": "v26.12.1",
+    "python_verificacao": "/usr/bin/python3, somente stdlib",
+    "ffmpeg": "6.1.1-3ubuntu5, decoder SVG/librsvg",
+    "dependencias_adicionais": "nenhuma; PNGs-fonte usam zlib da stdlib do Node e a prancha SVG é rasterizada pelo FFmpeg instalado, sem navegador"
+  },
+  "ancoras": {
+    "punho": {"ponto_m": [0, 0, 0], "direcao": {"cima": [0, 1, 0], "frente": [0, 0, 1]}, "origem": "gripPoints('g3sg1').grip"},
+    "guarda": {"ponto_m": [0.005, -0.045, 0.2777], "direcao": {"cima": [0, 1, 0], "frente": [0, 0, 1]}, "origem": "gripPoints('g3sg1').fore = (0.005, -0.045, 0.82 * len * (1 - gripZ) * 0.72), len 1,12 e gripZ 0,58"},
+    "boca": {"ponto_m": [0.0058, 0.0322, 0.6466], "direcao": {"cima": [0, 1, 0], "frente": [0, 0, 1]}, "origem": "weaponMetrics('g3sg1').muzzle, recalculado pelo algoritmo de measureGun: centroide dos vértices nos 2% mais avançados em +Z", "vertices_usados": 285},
+    "coronha": {"ponto_m": [0.0063, -0.0249, -0.4646], "direcao": {"cima": [0, 1, 0], "frente": [0, 0, 1]}, "origem": "DERIVADA, sem âncora nomeada no runtime: centroide dos vértices nos 2% mais recuados em -Z", "vertices_usados": 87}
+  },
+  "escala_real": {
+    "comprimento_canonico_m": 1.12,
+    "comprimento_medido_box_z_m": 1.12,
+    "boneco_m": 1.8,
+    "painel": "boneco e perfil da arma reduzidos juntos para 380 px por metro, sem esticar"
+  },
+  "composicao": "g3sg1-folha.svg cola os PNGs-fonte em 1:1 e acrescenta rótulos, âncoras com ponto+direção, barra de 10 cm e boneco; o FFmpeg gera g3sg1-folha.png sem alterar as fontes",
+  "tempo": {
+    "render_s": 0.335,
+    "geracao_total_ate_svg_s": 0.362,
+    "composicao_inicial_s": 0.25,
+    "reproducao_render_s": 0.359,
+    "reproducao_render_e_svg_s": 0.386,
+    "reproducao_ffmpeg_s": 0.24,
+    "reproducao_total_s": 0.626,
+    "reproducao_total_metodo": "soma do total até SVG informado pelo gerador e do FFmpeg medido por /usr/bin/time",
+    "revisao_e_retrabalho": "não medido separadamente; nenhuma correção de arte foi necessária após a primeira geração"
+  },
+  "custo": {"valor": 0, "nota": "nenhum serviço pago; geração e composição locais"},
+  "seed": "não se aplica (render determinístico)",
+  "tentativas": 1,
+  "validacao": {
+    "asserts_do_gerador": "CFG, yaw, G3SG1 fora de ONE_HANDED, MODEL_ALIAS sem redirecionar o GLB, ausência de MAG.g3sg1, fórmulas de grip/medida, GLB com nó único sem transformações, comprimento de 1,12 m, vistas não vazias, 16 projeções de âncora dentro dos limites, dez rótulos sem conflito e cobertura integral da silhueta",
+    "silhueta": {
+      "perfil": {"pixels_sem_traco": 0, "pixels_silhueta": 10861},
+      "frente": {"pixels_sem_traco": 0, "pixels_silhueta": 1957},
+      "costas": {"pixels_sem_traco": 0, "pixels_silhueta": 1948},
+      "topo": {"pixels_sem_traco": 0, "pixels_silhueta": 5460},
+      "total_pixels_sem_traco": 0,
+      "total_pixels_silhueta": 20226,
+      "mutante": "remover um pixel obrigatório por vista produz um pixel sem traço e é detectado nas quatro vistas"
+    },
+    "recompute_separado_do_gerador": "Python stdlib em /var/lib/corosolto/projects/worktrees/lampiao-g3sg1-verify-127.py, SHA-256 76c29af80a7932ccd93e3cdd01e2051322455e70232cbd39fac07be1ef7afe6d: 6.882 vértices, 4.774 triângulos, escala 1,122191780821918, deslocamento 0,07984375, boca com 285 vértices, coronha com 87 e guarda (0,005; -0,045; 0,27772416) conferem com os arredondamentos publicados; as 16 projeções foram recalculadas em precisão completa",
+    "mutante_sem_rotacao": "o recompute sem o yaw de 270 graus diverge até 4,048716858797567 m dos vértices normalizados; com yaw de 90 graus, até 1,1211339191986085 m; a rotação não é decorativa nem omitida",
+    "pngs": "decoder separado com struct+zlib: assinatura, CRCs, filtros e dimensões conferem; quatro fontes grayscale 8-bit não interlaçadas e somente pixels 0/255; prancha RGBA 8-bit 3730×2375 não interlaçada; SVG embute perfil duas vezes e as outras três fontes uma vez, byte a byte",
+    "inspecao_visual": "prancha completa aberta, quatro fontes em resolução nativa e recortes nativos da prancha; coronha, receptor, carregador, luneta, guarda-mão, gatilho e boca preservados; frente/costas com contornos contínuos, textos legíveis, dez marcadores sem conflito e painel de escala com 1,12 m contra boneco de 1,8 m; prancha da segunda geração reaberta",
+    "reproducao": "segunda geração em /var/lib/corosolto/projects/worktrees/lampiao-g3sg1-repro-127: quatro fontes, âncoras, rótulos, SVG e PNG final byte a byte iguais; vistas-g3sg1.json equivalente após remover somente os tempos de execução",
+    "runtime_three": "não executado neste worktree; a derivação usa o mesmo algoritmo do runtime e a crítica independente continua obrigatória",
+    "prancha_png_px": [3730, 2375],
+    "prancha_sha256_reproduzido": "5bd16b11be4f25571877dc9618d87cca203b2243e790848449917c6876964716",
+    "rotulos": {"quantidade": 10, "sobre_traco": 0, "sobre_outro_rotulo": 0}
+  },
+  "observacoes": [
+    "punho e guarda reproduzem pontos do runtime, não estimativas visuais de contato; no perfil, o punho cai no receptor junto à transição do punho de pistola e a guarda fica abaixo do guarda-mão; a futura régua 3D deve medir pose/IK sem presumir apoio nesses pontos",
+    "a coronha não tem âncora nomeada no runtime; o ponto derivado usa os 2% mais recuados em -Z e está declarado",
+    "o perfil mostra o lado -X; o lado +X exigiria câmera espelhada e não está incluído",
+    "a G3SG1 pertence ao arsenal e é a arma canônica de Palhaço do Mal e Vlad; o GLB próprio e WORLD_VER.g3sg1 prevalecem sobre comentários antigos que ainda mencionam reúso da G3",
+    "a G3 já tem folha própria e não foi usada como substituta desta G3SG1",
+    "esta publicação é candidata: o gerador Lampião não registra aceite; Hipster Alternativo fará a crítica independente"
+  ],
+  "arquivos": {
+    "g3sg1-folha.mjs": {"caminho": "blueprints/itens/g3sg1/lote-1/g3sg1-folha.mjs", "sha256": "ee924cb411836510961b39f8a5f14bcc34f2f50596b357cfd418f070f2c96f94"},
+    "ancoras-g3sg1.json": {"caminho": "blueprints/itens/g3sg1/lote-1/ancoras-g3sg1.json", "sha256": "600025ca5f05e549c74aa46c56a3bfc16843876c87eacedce2e0cce04bd2979f"},
+    "fonte-perfil.png": {"caminho": "blueprints/itens/g3sg1/lote-1/fonte-perfil.png", "sha256": "956089a982bbc4b0de7826ebeaf72f27588e9f9bd3aee35c38287f1829537f94"},
+    "fonte-frente.png": {"caminho": "blueprints/itens/g3sg1/lote-1/fonte-frente.png", "sha256": "969eab5ea6500b386b5177d4b0c1d15239daf6caa620624dc77737c895e4b84e"},
+    "fonte-costas.png": {"caminho": "blueprints/itens/g3sg1/lote-1/fonte-costas.png", "sha256": "7ab71c6ed9cc6b3cd62d2b14fb9ab9d2c89d015373a897acf5c413ac059f2d77"},
+    "fonte-topo.png": {"caminho": "blueprints/itens/g3sg1/lote-1/fonte-topo.png", "sha256": "3c6d08c33822103a9a1c0c3888f5f4fa6194d68968c89454291180d5a773869c"},
+    "vistas-g3sg1.json": {"caminho": "blueprints/itens/g3sg1/lote-1/vistas-g3sg1.json", "sha256": "5ae99995e3c2a2c8b868e7b1f386fbad8e37dbc6f62c3c41293f92fc80c2e949"},
+    "g3sg1-folha-rotulos.json": {"caminho": "blueprints/itens/g3sg1/lote-1/g3sg1-folha-rotulos.json", "sha256": "78f223f37ffa5ffc2c2bcd513ce9dc8a84a7d26daae26d775f6946cd1e2c5f3e"},
+    "g3sg1-folha.svg": {"caminho": "blueprints/itens/g3sg1/lote-1/g3sg1-folha.svg", "sha256": "802678133638bb5790a2270ee3b5e48f9595cac3d5dde96cbf2fd44dd0d35450"},
+    "g3sg1-folha.png": {"caminho": "blueprints/itens/g3sg1/lote-1/g3sg1-folha.png", "sha256": "5bd16b11be4f25571877dc9618d87cca203b2243e790848449917c6876964716"}
+  },
+  "sha256_deste_recibo": "em recibo-g3sg1.json.sha256"
+}
