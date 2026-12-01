@@ -140,5 +140,30 @@
     "md97-folha.svg": {"caminho": "blueprints/itens/md97/lote-1/md97-folha.svg", "sha256": "91b3614ae4f816a42334f5d4ba9e4a3e13c301dc4fc44c87f6dcdead88941214"},
     "md97-folha.png": {"caminho": "blueprints/itens/md97/lote-1/md97-folha.png", "sha256": "d198f85276ef16fb88db13093a741d2a3f0b4eabe978d97e687274afe6a91d21"}
   },
-  "sha256_deste_recibo": "em recibo-md97.json.sha256"
+  "sha256_deste_recibo": "em recibo-md97.json.sha256",
+  "aprovado_por": "Hipster Alternativo",
+  "revisao_independente": {
+    "status": "aceito",
+    "revisor": "Hipster Alternativo",
+    "commit_origem": "55c2832ef417223a3b2bbfe996047fcc9bf1368b",
+    "data": "2026-12-01",
+    "mensagem": "resposta ao msg_ec6a197ece32",
+    "verificacoes": [
+      "10 hashes do recibo e o sidecar da candidata conferem",
+      "md97.glb baixado de staging@c2035c74 pelo GitHub, sem usar o worktree do gerador: SHA-256 16dd73c34583cd96ec6bfe71771ad32fe98caadf3966bb70f15c6d43d67ec9d5, igual a WORLD_VER.md97",
+      "CFG em weapons.js:90: len 1,05, rot [0,270,0], gripZ 0,62; sem alias e fora de ONE_HANDED; MAG.md97 em weapons.js:182 com x 0,009, corpo e base com rake -7; caminhoneiro, proerd, oakley, capitao e pm-arrego usam md97",
+      "weaponModel reproduzido com GLTFLoader do three e buildMag reescrito: 6.510 vértices e 4.755 triângulos, sendo 6.462/4.731 do GLB e 48/24 do pente; s = 1,052054794520548, deslocamento 0,119766, boca com 269 vértices, coronha com 89 e guarda (0,005; -0,045; 0,2355696), iguais a ancoras-md97.json",
+      "silhueta rasterizada pelo revisor a partir dos triângulos do three, GLB + pente: 0 de 15.129 pixels de borda sem traço a até 3 px (perfil 0/7.595, frente 0/1.332, costas 0/1.338, topo 0/4.864); traço fora da silhueta de no máximo 3,16 px",
+      "mutantes próprios detectados: sem pente, 362 pixels sem traço e 5.357 de traço fora no perfil; rake 0, 473 sem traço e 1.146 fora; sem yaw, 6.283 sem traço; yaw 90, 10.194 sem traço; deslocamento de 1 px e buraco de 13 px detectados nas quatro vistas",
+      "prancha 3638×2278 e fontes abertas em resolução nativa: pente, alça, guarda-mão e quebra-chamas coerentes entre vistas; dez rótulos sem conflito e escala de 1,05 m contra boneco correta",
+      "não reexecutou md97-folha.mjs nem a composição SVG/PNG, não rodou o recompute Python do gerador e não conferiu a reprodução byte a byte; essas provas já constam na validação do gerador"
+    ],
+    "ferramenta_revisao": "GLTFLoader do three com buildMag reescrito para o caminho do runtime e rasterização independente da silhueta com mutantes",
+    "medidas_runtime": {
+      "punho": "dentro da silhueta no perfil e no topo, na frente do receptor, junto à borda dianteira do pente e acima do guarda-mato; à frente do punho de pistola",
+      "guarda": "fora no perfil, 5,80 cm abaixo da borda inferior do guarda-mão; dentro no topo",
+      "boca": "centroide 0,1 cm fora no perfil, nas fendas do quebra-chamas; desvio desprezível",
+      "nota": "coordenadas fiéis ao runtime para a futura régua 3D/IK, não defeitos da folha"
+    }
+  }
 }
