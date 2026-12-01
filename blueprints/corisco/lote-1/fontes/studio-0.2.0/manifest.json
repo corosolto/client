@@ -1,0 +1,715 @@
+{
+  "schemaVersion": 1,
+  "kind": "character",
+  "id": "corisco",
+  "version": "0.2.0",
+  "source": {
+    "revision": "7b4b30d4b0b0fc56a58da3686ac987dfc5d36376",
+    "provenance": [
+      "studio-assets characters/corisco @ 7b4b30d4: ficha, concept, rights; Mint final model sha256 f68261d144ccaf3f14199744c6f8166f46845c987c89d6f47e54624133df191e",
+      "Blender character rig pipeline v4 (Studio feat/blender-character-rig-20261109): clean+parts+joints+weights, meshy-28, pose gate PASS (0 failures, batch-final2)",
+      "character-clips@2 (Studio feat/animation-conversion-20261109): 11 states + 45 loco + 14 combat + 7 ceremony + 8 emotes; catalog: mixamo/basic-shooter-pack, mixamo/breakdance-pack, mixamo/capoeira-pack, mixamo/gestures-pack-basic, mixamo/loose, mixamo/pistol-handgun-locomotion-pack, mixamo/pro-rifle-pack, ual/ual1"
+    ]
+  },
+  "files": [
+    {
+      "path": "animations/ceremony.glb",
+      "sha256": "aa87c9ef4dccd5396ba8395b3c6f2b56a19d6d9059fe276c10df34bdd408eb43",
+      "bytes": 184084
+    },
+    {
+      "path": "animations/combat.glb",
+      "sha256": "8c970a47b34d21d28c32f4ce556da545a53bd1d6b50e30c7c41d869ce4696ebb",
+      "bytes": 243092
+    },
+    {
+      "path": "animations/emotes/emote_being_cocky.glb",
+      "sha256": "139e2905a159771a5390c0a2def4c23049bde9dc73b02fa861d92031e7fd881e",
+      "bytes": 23940
+    },
+    {
+      "path": "animations/emotes/emote_breakdance_freeze_var_2.glb",
+      "sha256": "22c554d012a43deb87517454e7acdf447b6a3c769899f8f2b02e565947a88b5b",
+      "bytes": 34756
+    },
+    {
+      "path": "animations/emotes/emote_breakdance_uprock.glb",
+      "sha256": "cf02e13d5231cac7b9ab3f184f78a73a0d90ee0ddf4e0be9d9324f376398976c",
+      "bytes": 24252
+    },
+    {
+      "path": "animations/emotes/emote_capoeira_bencao.glb",
+      "sha256": "ddc9f6dc1484ba17c3349a17618d2da673fea89516268fcf84b61277456d8118",
+      "bytes": 20216
+    },
+    {
+      "path": "animations/emotes/emote_capoeira_capoeira.glb",
+      "sha256": "3d3c0f2c22503e3608209218afcc783b57b64007b012dd56540e0be1b569c6d5",
+      "bytes": 30140
+    },
+    {
+      "path": "animations/emotes/emote_capoeira_meia_lua_de_frente.glb",
+      "sha256": "88cad1ff8e4680d3a4752a1e8e3fac766042766bd5d3814fca2825b10ea4f0b5",
+      "bytes": 26588
+    },
+    {
+      "path": "animations/emotes/emote_happy_hand_gesture.glb",
+      "sha256": "b92bfd9866e6f598c0eeacf67435f94aaccb56cc7a52faab130ba8036cfd2e9a",
+      "bytes": 22268
+    },
+    {
+      "path": "animations/emotes/emote_salute.glb",
+      "sha256": "a45dbad85768d4a5b0f522a1849badb2586dd69ca1a23d43febdc7070ecb3d39",
+      "bytes": 25532
+    },
+    {
+      "path": "animations/loco.glb",
+      "sha256": "a814bfff2d960fd1e58ca2677c834d670b90617b40c201dd2c5cb49e512e575e",
+      "bytes": 512516
+    },
+    {
+      "path": "animations/states.glb",
+      "sha256": "67076b1a09c745b10d412346940fdde52e9b7cce1fd7555a8aa05c590f5c01c3",
+      "bytes": 135564
+    },
+    {
+      "path": "model/corisco.glb",
+      "sha256": "f68261d144ccaf3f14199744c6f8166f46845c987c89d6f47e54624133df191e",
+      "bytes": 2065672
+    },
+    {
+      "path": "previews/portrait-34.png",
+      "sha256": "914f1d2612cffab673e7e57f1757019ef62860423f2f5c433b069256cb5dccf2",
+      "bytes": 370732
+    },
+    {
+      "path": "previews/portrait-front.png",
+      "sha256": "20210ecaa535680ea293cc60b77db48cba9f164dc69d2e51b93facf627c5baf6",
+      "bytes": 383109
+    }
+  ],
+  "model": "model/corisco.glb",
+  "skeleton": "meshy-28",
+  "animations": {
+    "idle": "animations/states.glb",
+    "walk": "animations/states.glb",
+    "run": "animations/states.glb",
+    "shoot": "animations/states.glb",
+    "death": "animations/states.glb",
+    "crouch": "animations/states.glb",
+    "crouchwalk": "animations/states.glb",
+    "jump": "animations/states.glb",
+    "idle1h": "animations/states.glb",
+    "walk1h": "animations/states.glb",
+    "walkfire": "animations/states.glb",
+    "extra": {
+      "strafe_left": {
+        "file": "animations/loco.glb",
+        "duration": 1,
+        "loop": true,
+        "rootMotion": false,
+        "source": "mixamo/pro-rifle-pack/walk-left retargeted to meshy-28 (character-clips@2)",
+        "family": "loco"
+      },
+      "strafe_right": {
+        "file": "animations/loco.glb",
+        "duration": 1,
+        "loop": true,
+        "rootMotion": false,
+        "source": "mixamo/pro-rifle-pack/walk-right retargeted to meshy-28 (character-clips@2)",
+        "family": "loco"
+      },
+      "walk_back": {
+        "file": "animations/loco.glb",
+        "duration": 0.9667,
+        "loop": false,
+        "rootMotion": false,
+        "source": "mixamo/pro-rifle-pack/walk-backward retargeted to meshy-28 (character-clips@2)",
+        "family": "loco"
+      },
+      "run_back": {
+        "file": "animations/loco.glb",
+        "duration": 0.5,
+        "loop": true,
+        "rootMotion": false,
+        "source": "mixamo/pro-rifle-pack/run-backward retargeted to meshy-28 (character-clips@2)",
+        "family": "loco"
+      },
+      "strafe_left_pistol": {
+        "file": "animations/loco.glb",
+        "duration": 0.5667,
+        "loop": false,
+        "rootMotion": false,
+        "source": "mixamo/pistol-handgun-locomotion-pack/pistol-strafe retargeted to meshy-28 (character-clips@2)",
+        "family": "loco"
+      },
+      "strafe_right_pistol": {
+        "file": "animations/loco.glb",
+        "duration": 0.6,
+        "loop": false,
+        "rootMotion": false,
+        "source": "mixamo/pistol-handgun-locomotion-pack/pistol-strafe-2 retargeted to meshy-28 (character-clips@2)",
+        "family": "loco"
+      },
+      "walk_back_pistol": {
+        "file": "animations/loco.glb",
+        "duration": 1.0333,
+        "loop": false,
+        "rootMotion": false,
+        "source": "mixamo/pistol-handgun-locomotion-pack/pistol-walk-backward retargeted to meshy-28 (character-clips@2)",
+        "family": "loco"
+      },
+      "crouch_aim": {
+        "file": "animations/loco.glb",
+        "duration": 2,
+        "loop": true,
+        "rootMotion": false,
+        "source": "mixamo/pro-rifle-pack/idle-crouching-aiming retargeted to meshy-28 (character-clips@2)",
+        "family": "loco"
+      },
+      "crouch_pistol": {
+        "file": "animations/loco.glb",
+        "duration": 3.7333,
+        "loop": true,
+        "rootMotion": false,
+        "source": "mixamo/pistol-handgun-locomotion-pack/pistol-kneeling-idle retargeted to meshy-28 (character-clips@2)",
+        "family": "loco"
+      },
+      "crouch_turn_left": {
+        "file": "animations/loco.glb",
+        "duration": 1.2667,
+        "loop": false,
+        "rootMotion": false,
+        "source": "mixamo/pro-rifle-pack/crouching-turn-90-left retargeted to meshy-28 (character-clips@2)",
+        "family": "loco"
+      },
+      "crouch_turn_right": {
+        "file": "animations/loco.glb",
+        "duration": 1.2667,
+        "loop": false,
+        "rootMotion": false,
+        "source": "mixamo/pro-rifle-pack/crouching-turn-90-right retargeted to meshy-28 (character-clips@2)",
+        "family": "loco"
+      },
+      "crouchwalk_back": {
+        "file": "animations/loco.glb",
+        "duration": 1,
+        "loop": false,
+        "rootMotion": false,
+        "source": "mixamo/pro-rifle-pack/walk-crouching-backward retargeted to meshy-28 (character-clips@2)",
+        "family": "loco"
+      },
+      "crouchwalk_back_left": {
+        "file": "animations/loco.glb",
+        "duration": 1,
+        "loop": false,
+        "rootMotion": false,
+        "source": "mixamo/pro-rifle-pack/walk-crouching-backward-left retargeted to meshy-28 (character-clips@2)",
+        "family": "loco"
+      },
+      "crouchwalk_back_right": {
+        "file": "animations/loco.glb",
+        "duration": 1,
+        "loop": false,
+        "rootMotion": false,
+        "source": "mixamo/pro-rifle-pack/walk-crouching-backward-right retargeted to meshy-28 (character-clips@2)",
+        "family": "loco"
+      },
+      "crouchwalk_fwd_left": {
+        "file": "animations/loco.glb",
+        "duration": 1,
+        "loop": true,
+        "rootMotion": false,
+        "source": "mixamo/pro-rifle-pack/walk-crouching-forward-left retargeted to meshy-28 (character-clips@2)",
+        "family": "loco"
+      },
+      "crouchwalk_fwd_right": {
+        "file": "animations/loco.glb",
+        "duration": 1,
+        "loop": true,
+        "rootMotion": false,
+        "source": "mixamo/pro-rifle-pack/walk-crouching-forward-right retargeted to meshy-28 (character-clips@2)",
+        "family": "loco"
+      },
+      "crouchwalk_left": {
+        "file": "animations/loco.glb",
+        "duration": 1,
+        "loop": false,
+        "rootMotion": false,
+        "source": "mixamo/pro-rifle-pack/walk-crouching-left retargeted to meshy-28 (character-clips@2)",
+        "family": "loco"
+      },
+      "crouchwalk_right": {
+        "file": "animations/loco.glb",
+        "duration": 1,
+        "loop": true,
+        "rootMotion": false,
+        "source": "mixamo/pro-rifle-pack/walk-crouching-right retargeted to meshy-28 (character-clips@2)",
+        "family": "loco"
+      },
+      "idle_aim": {
+        "file": "animations/loco.glb",
+        "duration": 2.1,
+        "loop": true,
+        "rootMotion": false,
+        "source": "mixamo/pro-rifle-pack/idle-aiming retargeted to meshy-28 (character-clips@2)",
+        "family": "loco"
+      },
+      "jump_land": {
+        "file": "animations/loco.glb",
+        "duration": 0.6667,
+        "loop": false,
+        "rootMotion": false,
+        "source": "mixamo/pro-rifle-pack/jump-down retargeted to meshy-28 (character-clips@2)",
+        "family": "loco"
+      },
+      "jump_loop": {
+        "file": "animations/loco.glb",
+        "duration": 0.9333,
+        "loop": false,
+        "rootMotion": false,
+        "source": "mixamo/pro-rifle-pack/jump-loop retargeted to meshy-28 (character-clips@2)",
+        "family": "loco"
+      },
+      "jump_pistol": {
+        "file": "animations/loco.glb",
+        "duration": 1.9333,
+        "loop": false,
+        "rootMotion": false,
+        "source": "mixamo/pistol-handgun-locomotion-pack/pistol-jump retargeted to meshy-28 (character-clips@2)",
+        "family": "loco"
+      },
+      "jump_start": {
+        "file": "animations/loco.glb",
+        "duration": 0.5333,
+        "loop": false,
+        "rootMotion": false,
+        "source": "mixamo/pro-rifle-pack/jump-up retargeted to meshy-28 (character-clips@2)",
+        "family": "loco"
+      },
+      "run_back_left": {
+        "file": "animations/loco.glb",
+        "duration": 0.5,
+        "loop": true,
+        "rootMotion": false,
+        "source": "mixamo/pro-rifle-pack/run-backward-left retargeted to meshy-28 (character-clips@2)",
+        "family": "loco"
+      },
+      "run_back_pistol": {
+        "file": "animations/loco.glb",
+        "duration": 0.5333,
+        "loop": false,
+        "rootMotion": false,
+        "source": "mixamo/pistol-handgun-locomotion-pack/pistol-run-backward retargeted to meshy-28 (character-clips@2)",
+        "family": "loco"
+      },
+      "run_back_right": {
+        "file": "animations/loco.glb",
+        "duration": 0.5,
+        "loop": false,
+        "rootMotion": false,
+        "source": "mixamo/pro-rifle-pack/run-backward-right retargeted to meshy-28 (character-clips@2)",
+        "family": "loco"
+      },
+      "run_fwd_left": {
+        "file": "animations/loco.glb",
+        "duration": 0.5,
+        "loop": true,
+        "rootMotion": false,
+        "source": "mixamo/pro-rifle-pack/run-forward-left retargeted to meshy-28 (character-clips@2)",
+        "family": "loco"
+      },
+      "run_fwd_right": {
+        "file": "animations/loco.glb",
+        "duration": 0.5,
+        "loop": false,
+        "rootMotion": false,
+        "source": "mixamo/pro-rifle-pack/run-forward-right retargeted to meshy-28 (character-clips@2)",
+        "family": "loco"
+      },
+      "run_left": {
+        "file": "animations/loco.glb",
+        "duration": 0.5,
+        "loop": true,
+        "rootMotion": false,
+        "source": "mixamo/pro-rifle-pack/run-left retargeted to meshy-28 (character-clips@2)",
+        "family": "loco"
+      },
+      "run_pistol": {
+        "file": "animations/loco.glb",
+        "duration": 0.5,
+        "loop": true,
+        "rootMotion": false,
+        "source": "mixamo/pistol-handgun-locomotion-pack/pistol-run retargeted to meshy-28 (character-clips@2)",
+        "family": "loco"
+      },
+      "run_right": {
+        "file": "animations/loco.glb",
+        "duration": 0.5,
+        "loop": false,
+        "rootMotion": false,
+        "source": "mixamo/pro-rifle-pack/run-right retargeted to meshy-28 (character-clips@2)",
+        "family": "loco"
+      },
+      "sprint": {
+        "file": "animations/loco.glb",
+        "duration": 0.5,
+        "loop": true,
+        "rootMotion": false,
+        "source": "mixamo/pro-rifle-pack/sprint-forward retargeted to meshy-28 (character-clips@2)",
+        "family": "loco"
+      },
+      "sprint_back": {
+        "file": "animations/loco.glb",
+        "duration": 0.5,
+        "loop": true,
+        "rootMotion": false,
+        "source": "mixamo/pro-rifle-pack/sprint-backward retargeted to meshy-28 (character-clips@2)",
+        "family": "loco"
+      },
+      "sprint_back_left": {
+        "file": "animations/loco.glb",
+        "duration": 0.5,
+        "loop": true,
+        "rootMotion": false,
+        "source": "mixamo/pro-rifle-pack/sprint-backward-left retargeted to meshy-28 (character-clips@2)",
+        "family": "loco"
+      },
+      "sprint_back_right": {
+        "file": "animations/loco.glb",
+        "duration": 0.5,
+        "loop": true,
+        "rootMotion": false,
+        "source": "mixamo/pro-rifle-pack/sprint-backward-right retargeted to meshy-28 (character-clips@2)",
+        "family": "loco"
+      },
+      "sprint_fwd_left": {
+        "file": "animations/loco.glb",
+        "duration": 0.5,
+        "loop": true,
+        "rootMotion": false,
+        "source": "mixamo/pro-rifle-pack/sprint-forward-left retargeted to meshy-28 (character-clips@2)",
+        "family": "loco"
+      },
+      "sprint_fwd_right": {
+        "file": "animations/loco.glb",
+        "duration": 0.5,
+        "loop": false,
+        "rootMotion": false,
+        "source": "mixamo/pro-rifle-pack/sprint-forward-right retargeted to meshy-28 (character-clips@2)",
+        "family": "loco"
+      },
+      "sprint_left": {
+        "file": "animations/loco.glb",
+        "duration": 0.5,
+        "loop": true,
+        "rootMotion": false,
+        "source": "mixamo/pro-rifle-pack/sprint-left retargeted to meshy-28 (character-clips@2)",
+        "family": "loco"
+      },
+      "sprint_right": {
+        "file": "animations/loco.glb",
+        "duration": 0.5,
+        "loop": true,
+        "rootMotion": false,
+        "source": "mixamo/pro-rifle-pack/sprint-right retargeted to meshy-28 (character-clips@2)",
+        "family": "loco"
+      },
+      "turn_left": {
+        "file": "animations/loco.glb",
+        "duration": 1,
+        "loop": false,
+        "rootMotion": false,
+        "source": "mixamo/pro-rifle-pack/turn-90-left retargeted to meshy-28 (character-clips@2)",
+        "family": "loco"
+      },
+      "turn_right": {
+        "file": "animations/loco.glb",
+        "duration": 1,
+        "loop": false,
+        "rootMotion": false,
+        "source": "mixamo/pro-rifle-pack/turn-90-right retargeted to meshy-28 (character-clips@2)",
+        "family": "loco"
+      },
+      "walk_back_left": {
+        "file": "animations/loco.glb",
+        "duration": 1,
+        "loop": true,
+        "rootMotion": false,
+        "source": "mixamo/pro-rifle-pack/walk-backward-left retargeted to meshy-28 (character-clips@2)",
+        "family": "loco"
+      },
+      "walk_back_right": {
+        "file": "animations/loco.glb",
+        "duration": 1,
+        "loop": false,
+        "rootMotion": false,
+        "source": "mixamo/pro-rifle-pack/walk-backward-right retargeted to meshy-28 (character-clips@2)",
+        "family": "loco"
+      },
+      "walk_fwd_left": {
+        "file": "animations/loco.glb",
+        "duration": 1,
+        "loop": true,
+        "rootMotion": false,
+        "source": "mixamo/pro-rifle-pack/walk-forward-left retargeted to meshy-28 (character-clips@2)",
+        "family": "loco"
+      },
+      "walk_fwd_right": {
+        "file": "animations/loco.glb",
+        "duration": 1,
+        "loop": true,
+        "rootMotion": false,
+        "source": "mixamo/pro-rifle-pack/walk-forward-right retargeted to meshy-28 (character-clips@2)",
+        "family": "loco"
+      },
+      "reload_rifle": {
+        "file": "animations/combat.glb",
+        "duration": 3.3,
+        "loop": false,
+        "rootMotion": false,
+        "source": "mixamo/basic-shooter-pack/reloading retargeted to meshy-28 (character-clips@2)",
+        "family": "combat"
+      },
+      "reload_pistol": {
+        "file": "animations/combat.glb",
+        "duration": 1.6667,
+        "loop": false,
+        "rootMotion": false,
+        "source": "ual/ual1/Pistol_Reload retargeted to meshy-28 (character-clips@2)",
+        "family": "combat"
+      },
+      "draw_rifle": {
+        "file": "animations/combat.glb",
+        "duration": 2.0333,
+        "loop": false,
+        "rootMotion": false,
+        "source": "mixamo/loose/rifle-pull-out retargeted to meshy-28 (character-clips@2)",
+        "family": "combat"
+      },
+      "holster_rifle": {
+        "file": "animations/combat.glb",
+        "duration": 2.3,
+        "loop": false,
+        "rootMotion": false,
+        "source": "mixamo/loose/rifle-put-away retargeted to meshy-28 (character-clips@2)",
+        "family": "combat"
+      },
+      "hit_front": {
+        "file": "animations/combat.glb",
+        "duration": 1.2667,
+        "loop": false,
+        "rootMotion": false,
+        "source": "mixamo/loose/standing-react-small-from-front retargeted to meshy-28 (character-clips@2)",
+        "family": "combat"
+      },
+      "hit_back": {
+        "file": "animations/combat.glb",
+        "duration": 1.2667,
+        "loop": false,
+        "rootMotion": false,
+        "source": "mixamo/loose/standing-react-small-from-back retargeted to meshy-28 (character-clips@2)",
+        "family": "combat"
+      },
+      "hit_left": {
+        "file": "animations/combat.glb",
+        "duration": 1.2,
+        "loop": false,
+        "rootMotion": false,
+        "source": "mixamo/loose/standing-react-small-from-left retargeted to meshy-28 (character-clips@2)",
+        "family": "combat"
+      },
+      "hit_right": {
+        "file": "animations/combat.glb",
+        "duration": 1,
+        "loop": false,
+        "rootMotion": false,
+        "source": "mixamo/loose/standing-react-small-from-right retargeted to meshy-28 (character-clips@2)",
+        "family": "combat"
+      },
+      "hit_head": {
+        "file": "animations/combat.glb",
+        "duration": 0.9667,
+        "loop": false,
+        "rootMotion": false,
+        "source": "mixamo/loose/standing-react-small-from-headshot retargeted to meshy-28 (character-clips@2)",
+        "family": "combat"
+      },
+      "grenade_throw": {
+        "file": "animations/combat.glb",
+        "duration": 3.2,
+        "loop": false,
+        "rootMotion": false,
+        "source": "mixamo/basic-shooter-pack/toss-grenade retargeted to meshy-28 (character-clips@2)",
+        "family": "combat"
+      },
+      "knife_idle": {
+        "file": "animations/combat.glb",
+        "duration": 4.4667,
+        "loop": true,
+        "rootMotion": false,
+        "source": "mixamo/loose/knife-idle retargeted to meshy-28 (character-clips@2)",
+        "family": "combat"
+      },
+      "knife_stab": {
+        "file": "animations/combat.glb",
+        "duration": 2.1333,
+        "loop": true,
+        "rootMotion": false,
+        "source": "mixamo/loose/stabbing retargeted to meshy-28 (character-clips@2)",
+        "family": "combat"
+      },
+      "shoot_crouch": {
+        "file": "animations/combat.glb",
+        "duration": 0.7667,
+        "loop": true,
+        "rootMotion": false,
+        "source": "mixamo/loose/crouch-rapid-fire retargeted to meshy-28 (character-clips@2)",
+        "family": "combat"
+      },
+      "shoot_pistol": {
+        "file": "animations/combat.glb",
+        "duration": 0.6333,
+        "loop": true,
+        "rootMotion": false,
+        "source": "ual/ual1/Pistol_Shoot retargeted to meshy-28 (character-clips@2)",
+        "family": "combat"
+      },
+      "victory": {
+        "file": "animations/ceremony.glb",
+        "duration": 4.5,
+        "loop": true,
+        "rootMotion": false,
+        "source": "mixamo/loose/victory retargeted to meshy-28 (character-clips@2)",
+        "family": "ceremony"
+      },
+      "defeat": {
+        "file": "animations/ceremony.glb",
+        "duration": 6.7333,
+        "loop": false,
+        "rootMotion": false,
+        "source": "mixamo/loose/defeated retargeted to meshy-28 (character-clips@2)",
+        "family": "ceremony"
+      },
+      "death_crouch": {
+        "file": "animations/ceremony.glb",
+        "duration": 1.9,
+        "loop": false,
+        "rootMotion": false,
+        "source": "mixamo/pro-rifle-pack/death-crouching-headshot-front retargeted to meshy-28 (character-clips@2)",
+        "family": "ceremony"
+      },
+      "death_front": {
+        "file": "animations/ceremony.glb",
+        "duration": 3.4333,
+        "loop": false,
+        "rootMotion": false,
+        "source": "mixamo/pro-rifle-pack/death-from-the-front retargeted to meshy-28 (character-clips@2)",
+        "family": "ceremony"
+      },
+      "death_headshot_back": {
+        "file": "animations/ceremony.glb",
+        "duration": 3.7,
+        "loop": false,
+        "rootMotion": false,
+        "source": "mixamo/pro-rifle-pack/death-from-back-headshot retargeted to meshy-28 (character-clips@2)",
+        "family": "ceremony"
+      },
+      "death_headshot_front": {
+        "file": "animations/ceremony.glb",
+        "duration": 2.8333,
+        "loop": false,
+        "rootMotion": false,
+        "source": "mixamo/pro-rifle-pack/death-from-front-headshot retargeted to meshy-28 (character-clips@2)",
+        "family": "ceremony"
+      },
+      "death_right": {
+        "file": "animations/ceremony.glb",
+        "duration": 3.3,
+        "loop": false,
+        "rootMotion": false,
+        "source": "mixamo/pro-rifle-pack/death-from-right retargeted to meshy-28 (character-clips@2)",
+        "family": "ceremony"
+      },
+      "emote_capoeira_capoeira": {
+        "file": "animations/emotes/emote_capoeira_capoeira.glb",
+        "duration": 3.4333,
+        "loop": false,
+        "rootMotion": false,
+        "source": "mixamo/capoeira-pack/capoeira retargeted to meshy-28 (character-clips@2)",
+        "family": "emote"
+      },
+      "emote_capoeira_meia_lua_de_frente": {
+        "file": "animations/emotes/emote_capoeira_meia_lua_de_frente.glb",
+        "duration": 2.4667,
+        "loop": true,
+        "rootMotion": false,
+        "source": "mixamo/capoeira-pack/meia-lua-de-frente retargeted to meshy-28 (character-clips@2)",
+        "family": "emote"
+      },
+      "emote_capoeira_bencao": {
+        "file": "animations/emotes/emote_capoeira_bencao.glb",
+        "duration": 1.3667,
+        "loop": true,
+        "rootMotion": false,
+        "source": "mixamo/capoeira-pack/bencao retargeted to meshy-28 (character-clips@2)",
+        "family": "emote"
+      },
+      "emote_breakdance_uprock": {
+        "file": "animations/emotes/emote_breakdance_uprock.glb",
+        "duration": 2.1,
+        "loop": true,
+        "rootMotion": false,
+        "source": "mixamo/breakdance-pack/breakdance-uprock retargeted to meshy-28 (character-clips@2)",
+        "family": "emote"
+      },
+      "emote_breakdance_freeze_var_2": {
+        "file": "animations/emotes/emote_breakdance_freeze_var_2.glb",
+        "duration": 4.8667,
+        "loop": false,
+        "rootMotion": false,
+        "source": "mixamo/breakdance-pack/breakdance-freeze-var-2 retargeted to meshy-28 (character-clips@2)",
+        "family": "emote"
+      },
+      "emote_salute": {
+        "file": "animations/emotes/emote_salute.glb",
+        "duration": 2.8333,
+        "loop": true,
+        "rootMotion": false,
+        "source": "mixamo/loose/salute retargeted to meshy-28 (character-clips@2)",
+        "family": "emote"
+      },
+      "emote_being_cocky": {
+        "file": "animations/emotes/emote_being_cocky.glb",
+        "duration": 2.8667,
+        "loop": true,
+        "rootMotion": false,
+        "source": "mixamo/gestures-pack-basic/being-cocky retargeted to meshy-28 (character-clips@2)",
+        "family": "emote"
+      },
+      "emote_happy_hand_gesture": {
+        "file": "animations/emotes/emote_happy_hand_gesture.glb",
+        "duration": 2.7333,
+        "loop": true,
+        "rootMotion": false,
+        "source": "mixamo/gestures-pack-basic/happy-hand-gesture retargeted to meshy-28 (character-clips@2)",
+        "family": "emote"
+      }
+    }
+  },
+  "previews": [
+    "previews/portrait-front.png",
+    "previews/portrait-34.png"
+  ],
+  "rights": {
+    "status": "public-domain",
+    "basis": "`dominioPublico` in the ficha: historical cangaceiro Cristino Gomes da Silva Cleto (1907–1940), 1930s photographs. The design follows period public-domain iconography only, never a film, TV or game portrayal or costume.",
+    "references": [
+      "Cristino Gomes da Silva Cleto (Corisco, 1907–1940); Benjamin Abrahão photographs 1936–1938 (public domain, Wikimedia Commons)"
+    ]
+  },
+  "budgets": {
+    "triangles": 5000,
+    "bytes": 8388608
+  }
+}
