@@ -275,6 +275,7 @@ function banco() {
     MAPS,
     matchMode: 'rounds',
     game: null,
+    hdCtl: null, hdSegura: false,
     /* o nascimento: `Game` é contado, não simulado — o que a LR7 pergunta é SE ele nasce */
     Game: function Game(opcoes) {
       chamadas.nasceu++;

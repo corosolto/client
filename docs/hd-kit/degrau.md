@@ -44,13 +44,13 @@ degrau `cheio`, o primeiro quadro que o jogador vê já é HD, e nada disso pode
 
 `aplicaDegrau` chama `hdCtl.ajusta()`, que chama `nivel(n)` no objeto devolvido pelo kit (`window.__kitHD`).
 
-- As texturas de arquivo passam por `pbrTex` (`map_sertao_hd.js`) e ficam num registro (`registroTexHD`). Na troca, a
+- As texturas de arquivo passam por `pbrTex` (`map_sertao_hd.js`) e ficam no registro do kit (`registroTexHD`). Na troca, a
   textura recebe `dispose()` (solta a memória de vídeo) e a imagem nova entra no mesmo objeto: nenhum material é
   recompilado.
 - No nível 1 a normal e a rugosidade continuam ligadas ao material, mas apontam para uma imagem 1 × 1. Tirar o mapa do
   material recompilaria o programa no meio da partida.
 - Ao subir, as 1024 são baixadas de novo (cache HTTP) e reenviadas.
-- No nível 0 o kit roda `desliga()` e o registro é esvaziado. Se a escada subir depois, o kit é aplicado de novo.
+- No nível 0 ou na saída da partida, o kit roda `desliga()` e esvazia seu registro. Se a escada subir na mesma partida, o kit é aplicado de novo.
 - A aplicação do kit no meio da partida não pode prender o quadro na compilação de shader: ver
   [lajes.md#aquecimento](lajes.md#aquecimento).
 

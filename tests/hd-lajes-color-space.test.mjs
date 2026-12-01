@@ -18,8 +18,7 @@ if (process.env.HD_NORMAL_MUTANT === '1') {
 }
 source = source.replace(/(from\s+['"])(\.\/[^'"]+)(['"])/g, (_, a, spec, z) => `${a}${new URL(spec, root).href}${z}`)
   .replace(/(from\s+['"])three(['"])/g, `$1${new URL('../vendor/three.module.js', root).href}$2`);
-const { tex } = await import(`data:text/javascript;base64,${Buffer.from(`${source}\nexport { tex };`).toString('base64')}`);
-const textures = await import(new URL('map_sertao_hd.js', root));
+const { tex, nivelTexHD, texAssentadas, soltaTexHD } = await import(`data:text/javascript;base64,${Buffer.from(`${source}\nexport { tex, nivelTexHD, texAssentadas, soltaTexHD };`).toString('base64')}`);
 
 test('normal maps remain linear when called with a 512 URL', () => {
   const normal = tex(['/img/textures/hd_lajes/test_normal_512.webp', null]);
@@ -30,13 +29,13 @@ test('the real quality transition keeps the normal linear and the color sRGB', a
   const normal = tex(['/img/textures/hd_lajes/reboco_normal.webp', '/img/textures/hd_lajes/reboco_normal_512.webp']);
   const color = tex(['/img/textures/hd_lajes/reboco_cor_rug.webp', '/img/textures/hd_lajes/reboco_cor_rug_512.webp']);
   assert.equal(normal.colorSpace, THREE.LinearSRGBColorSpace);
-  textures.nivelTexHD(2);
-  await textures.texAssentadas();
+  nivelTexHD(2);
+  await texAssentadas();
   assert.equal(normal.image?.url, '/img/textures/hd_lajes/reboco_normal_512.webp');
   assert.equal(normal.colorSpace, THREE.LinearSRGBColorSpace);
   assert.equal(color.image?.url, '/img/textures/hd_lajes/reboco_cor_rug_512.webp');
   assert.equal(color.colorSpace, THREE.SRGBColorSpace);
-  textures.soltaTexHD();
+  soltaTexHD();
 });
 
 if (!process.env.HD_NORMAL_MUTANT) test('the original 512 sRGB regression is detected', () => {

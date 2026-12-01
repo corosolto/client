@@ -1706,6 +1706,13 @@ let _lancamento = 0;
    no meio de um `await` de `_startGame`. Quem perdeu a corrida desiste (#608/#609). */
 const novoLancamento = () => ++_lancamento;
 const lancamentoPerdeu = (n) => n !== _lancamento;
+function descartaJogo() {
+  const kit = hdCtl?.handle;
+  hdCtl = null;
+  hdSegura = false;
+  window.__kitHD = null;
+  try { kit?.desliga(); } finally { game?.dispose(); }
+}
 function soltarPartida() {
   game = null; window.__game = null;
   _lancamento++;
@@ -2150,7 +2157,7 @@ async function startGame(team, charId, enemyFaction, online = false) {
     /* Só quem ainda é o lançamento corrente limpa a tela: o `catch` de uma abertura velha
        derrubava a partida NOVA que já estava subindo por cima dela. */
     if (!lancamentoPerdeu(meuLancamento)) {
-      try { if (game) game.dispose(); } catch {}
+      try { descartaJogo(); } catch {}
       soltarPartida();
       try { if (document.pointerLockElement) document.exitPointerLock(); } catch {}
       try { if (document.fullscreenElement) document.exitFullscreen()?.catch?.(() => {}); } catch {}
@@ -2213,7 +2220,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
     { kind: 'arma', key: settings.wpnMode || 'all' },
   ]);
   stopMenuMusic();   // música é só do menu — some (fade) quando a partida começa
-  if (game) game.dispose();
+  descartaJogo();
   show(null);
   /* TELA CHEIA PEDIDA AQUI, E O LUGAR É O QUE IMPORTA. Ela é pré-requisito da Keyboard
      Lock API, que é a única coisa que impede Ctrl+W de fechar a aba no meio da partida
@@ -2400,10 +2407,12 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   hdSoComFlag = kitHD?.[3] === 'so-com-flag';
   // Kit HD por mapa: o nível segue o degrau (hd_kit.js); ?hd=0 desliga, ?hd=1 força. Entra com a cena pronta, atrás
   // da tela de carregamento, e a revelação espera hdPronto(). Ver docs/hd-kit/degrau.md.
+  const jogoHD = game;
   hdCtl = controleHD({
-    kit: kitHD, importa: () => import(kitHD[0]), nivel: nivelHDAgora, vivo: () => window.__game === game,
-    aplica: (fn, n) => (window.__kitHD = fn ? fn(game.scene, game.renderer, { ...kitHD[2], nivel: n }) : null),
-    aviso: (e) => console.error('[kit-hd] falha', game._mapId, kitHD[0], e),
+    kit: kitHD, importa: () => import(kitHD[0]), nivel: nivelHDAgora,
+    vivo: () => !lancamentoPerdeu(meuLancamento) && window.__game === jogoHD,
+    aplica: (fn, n) => (window.__kitHD = fn ? fn(jogoHD.scene, jogoHD.renderer, { ...kitHD[2], nivel: n }) : null),
+    aviso: (e) => console.error('[kit-hd] falha', jogoHD._mapId, kitHD[0], e),
   });
   hdCtl.solta();
   /* Resto das armas em ocioso no desktop usa malha real em cada drop. Mobile conserva
@@ -2528,7 +2537,7 @@ function quitToMenu() {
   clearTelemetryGameContext();
   // dispose protegido: se a limpeza da partida falhar, o menu volta MESMO assim
   // (antes, uma exceção aqui deixava o botão "SAIR PRO MENU" morto e o jogo zumbi)
-  try { if (game) game.dispose(); } catch (e) { console.error('dispose falhou ao sair pro menu', e); }
+  try { descartaJogo(); } catch (e) { console.error('dispose falhou ao sair pro menu', e); }
   soltarPartida();
   if (document.pointerLockElement) document.exitPointerLock();
   // a tela cheia era da PARTIDA (pré-requisito da trava de Ctrl+W); no menu ela não serve
@@ -4672,11 +4681,12 @@ const HD_TETO_MS = 4000;
 // revelação. Online o relógio é do servidor. Ver docs/hd-kit/degrau.md#contagem.
 let hdSegura = false;
 async function hdPronto() {
-  if (!hdCtl) return;
+  const ctl = hdCtl;
+  if (!ctl) return;
   const g = game, t0 = performance.now();
   hdSegura = !!g && !g.online;
-  try { if (await hdCtl.pronto(HD_TETO_MS) === 'teto') { console.warn('[kit-hd] teto', g?._mapId, Math.round(performance.now() - t0), DEGRAUS[escada.degrau].nome); console.error('kit-hd-teto', g?._mapId, DEGRAUS[escada.degrau].nome); } }
-  finally { hdSegura = false; }
+  try { if (await ctl.pronto(HD_TETO_MS) === 'teto' && hdCtl === ctl) { console.warn('[kit-hd] teto', g?._mapId, Math.round(performance.now() - t0), DEGRAUS[escada.degrau].nome); console.error('kit-hd-teto', g?._mapId, DEGRAUS[escada.degrau].nome); } }
+  finally { if (hdCtl === ctl) hdSegura = false; }
 }
 function nivelHDAgora() { return nivelHD({ hdQ: HD_Q, compat: COMPAT_MODE, contido: hdContido, soComFlag: hdSoComFlag, degrau: escada.degrau }); }
 function aplicaDegrau(i) {
@@ -5669,7 +5679,7 @@ function mpDesconectou() {
   mpDevolverEscolhaSp();
   clearTelemetryGameContext();
   mpFecharBarraSpec();
-  try { if (game) game.dispose(); } catch { /* já foi */ }
+  try { descartaJogo(); } catch { /* já foi */ }
   soltarPartida();
   try { if (document.pointerLockElement) document.exitPointerLock(); } catch { /* sem lock */ }
   show('mp-panel');
@@ -5758,7 +5768,7 @@ function mpSair() {
   try { if (game) { sendTelemetry(); sendMatchEvent('quit'); } } catch { /* diagnóstico não bloqueia a saída */ }
   mpEncerrarSessao();
   clearTelemetryGameContext();
-  try { if (game) game.dispose(); } catch { /* já foi */ }
+  try { descartaJogo(); } catch { /* já foi */ }
   soltarPartida();
   try { if (document.pointerLockElement) document.exitPointerLock(); } catch { /* sem lock */ }
   show('main-menu');

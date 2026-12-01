@@ -2,7 +2,7 @@
 // Interruptores ?hd*=0 e chaves de material: docs/hd-kit/lajes.md#interruptores e #materiais.
 import * as THREE from 'three';
 import { cenografiaLajes, ceuLajes, fundidor, ruidoTex, RUIDO_PARS, soltaAoSubir } from './hd_cenografia_lajes.js';
-import { pbrTex, texHD, texHD512, materiaisDe, nivelTexHD, soltaTexHD, sombraCenHD, texAssentadas, doisQuadros, agenda } from './map_sertao_hd.js';
+import { criaTexturasHD, texHD, texHD512, materiaisDe, sombraCenHD, doisQuadros, agenda } from './map_sertao_hd.js';
 import { atlasJanelas, atlasPortas, pichacoes, pintaLetreiro } from './hd_detalhes_lajes.js';
 
 // Conjuntos CC0 em public/img/textures/hd_lajes (FONTE.md). `media` = cor média linear do mapa de cor: o shader
@@ -13,6 +13,7 @@ const CONJ = {
   forma: { media: [.147, .129, .105], metros: 1.8, cor: [texHD('hd_lajes/forma_color'), texHD512('hd_lajes/forma_color')], normal: [texHD('hd_lajes/forma_normal'), texHD512('hd_lajes/forma_normal')] },
   chapa: { media: [.161, .159, .152], cor: [texHD('hd_lajes/chapa_color'), texHD512('hd_lajes/chapa_color')], normal: [texHD('hd_lajes/chapa_normal'), texHD512('hd_lajes/chapa_normal')] },
 };
+const { pbrTex, nivelTexHD, soltaTexHD, texAssentadas } = criaTexturasHD();
 const tex = ([url, meia]) => {
   const normal = /_normal(?:_512)?\.webp$/.test(url);
   const textura = pbrTex(url, !normal, 1, meia);
