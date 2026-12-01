@@ -239,5 +239,27 @@
       "sha256": "b9ba54e583d3042026921d196e37ecf1ebe1e8d5938cd87bdd2bdb8bf191c79a"
     }
   },
-  "sha256_deste_recibo": "em recibo-awp.json.sha256"
+  "sha256_deste_recibo": "em recibo-awp.json.sha256",
+  "aprovado_por": "Hipster Alternativo",
+  "revisao_independente": {
+    "status": "aceito",
+    "revisor": "Hipster Alternativo",
+    "commit_origem": "4916f67970a0b7bea7db93cdc49c747390a65448",
+    "data": "2026-12-01",
+    "mensagem": "resposta ao msg_b266c77e85e4",
+    "verificacoes": [
+      "10 hashes do recibo e sidecar conferem",
+      "GLB public/models/weapons/awp.glb em staging@b6bf47afa tem SHA-256 6a303a1b…2a2a, igual a WORLD_VER.awp",
+      "normalização e âncoras recalculadas com script próprio (CFG awp len 1,15, rot [0,90,0], gripZ 0,72, yaw antes do box): s = 1,1522504892367904, deslocamento 0,21957, box idêntico; punho, guarda (0,005; −0,045; 0,1901), boca (68 vértices) e coronha (62 vértices) idênticos a ancoras-awp.json",
+      "silhueta do GLB rasterizada com yaw de 90°, na mesma câmera, escala e enquadramento: 0 pixel de borda sem traço a até 3 px (perfil 0/8.354, frente 0/2.076, costas 0/2.076, topo 0/5.543; total 0/18.049); traço fora da silhueta só em cantos de antialias, no máximo 3,61 px",
+      "prancha, frente e costas inspecionadas: contornos contínuos, luneta e alavanca coerentes nas quatro vistas, 10 rótulos sem conflito",
+      "não reexecutei o gerador nem a composição FFmpeg/librsvg; a revisão é independente sobre fontes, âncoras e silhueta"
+    ],
+    "ferramenta_revisao": "wmask.mjs com parâmetro de yaw (SHA-256 39b83524e5eb4d83bf0fd7cf60a3f820b3d0ff692ac5c2c9d87b023ba85b5f3a)",
+    "medidas_runtime": {
+      "punho": "no perfil, (0,0,0) fica dentro do corpo da arma, 7,9 cm acima da borda inferior na mesma coluna; no topo cai dentro",
+      "guarda": "no perfil, gripPoints(awp).fore fica 0,1 cm abaixo da borda inferior do guarda-mão, praticamente encostado; no topo cai dentro",
+      "nota": "coordenadas do runtime, não contato; dados para a régua 3D"
+    }
+  }
 }
