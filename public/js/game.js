@@ -3411,9 +3411,10 @@ export class Game {
     this.el.matchEnd.classList.toggle('lose', !mine && !draw);
     this.el.matchEnd.classList.toggle('draw', draw);
     this.el.matchTitle.textContent = draw ? tr('EMPATE') : mine ? tr('VITÓRIA') : tr('DERROTA');
-    this.el.matchSub.textContent = draw ? 'As equipes terminaram empatadas.' : mine
+    const fimDoObjetivo = this.objective?.fraseDoFim?.(winner);
+    this.el.matchSub.textContent = (fimDoObjetivo ? `${fimDoObjetivo} · ` : '') + (draw ? 'As equipes terminaram empatadas.' : mine
       ? frase('venceu', this._teamName(winner))
-      : frase('perdeu', this._teamName(winner));
+      : frase('perdeu', this._teamName(winner)));
     this.el.matchStats.innerHTML = escort
       ? frase('statsFim', this.roundsWon.E, this.roundsWon.B, this.player.kills, this.player.name, this.player.deaths)
       : timesTerritorio
@@ -10144,7 +10145,7 @@ export class Game {
   }
 
   /* ================= main update ================= */
-  update(dt, render = true) {
+  update(dt, render = true, dtObjetivo = dt) {
     /* Descartado continua em `game` durante o preload do próximo ("jogar de novo"), e o rAF
        segue chamando: sem esta saída o puffFx já nulo derrubava o loop (#1407/#1408). */
     if (this.paused || this._disposed) return;
@@ -10170,7 +10171,7 @@ export class Game {
          CTF"). Antes DISSO, o CAPTURA não fechava partida nenhuma. As duas coisas estão
          cobradas agora pela UI4, cada uma com a sua mutação. */
       if (this.objective) {
-        this.objective.update(dt);
+        this.objective.update(dt, dtObjetivo);
         if (this.world.mode === 'escort' && this.state === 'live') {
           this.timeLeft -= dt;
           if (this.timeLeft <= 0) this._endRound(this.objective.state?.winner || 'E');

@@ -58,6 +58,7 @@ function dados(fim) {
     const timesTerritorio = timesComTerritorio(g.objective);
     const abates = g.player.kills | 0;
     return {
+      ondas: g.objective?.fraseDoFim?.(vencedorObjetivo) || '',
       nomes: g.world?.mode === 'horde' ? { E: g._teamName('E'), B: g._teamName('B'), J: g._teamName('J') } : null,
       empate: vencedorObjetivo === 'draw',
       territorio: timesTerritorio ? timesTerritorio.map(team=>[g._teamName(team),Math.round((g.objective.state.territorio[team] || 0)*100)]) : null,
@@ -180,7 +181,7 @@ export function ligar() {
     frase.hidden = !d.vencedor;
     if (d.vencedor) {
       const modelo = vit ? 'A {time} levou a treta. O pastel da vitória está pago.' : 'A {time} levou a melhor. Já pediram CPI da partida.';
-      frase.textContent = d.empate ? 'As equipes terminaram empatadas.' : d.nomes ? `${d.nomes[d.vencedor]} venceram a partida.` : tr(modelo).replace('{time}', tr(TIME[d.vencedor]));
+      frase.textContent = (d.ondas ? `${d.ondas}. ` : '') + (d.empate ? 'As equipes terminaram empatadas.' : d.nomes ? `${d.nomes[d.vencedor]} venceram a partida.` : tr(modelo).replace('{time}', tr(TIME[d.vencedor])));
     }
 
     const stats = q('.tp-res__stats');
