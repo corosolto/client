@@ -1,0 +1,126 @@
+{
+  "arma": "tavor",
+  "glb": "public/models/weapons/tavor.glb",
+  "unidade": "metro",
+  "espaco": "gun-space de weaponModel('tavor'): grip na origem, cano +Z, cima +Y, escala real (len 0.72)",
+  "eixos": {
+    "cima": [
+      0,
+      1,
+      0
+    ],
+    "frente": [
+      0,
+      0,
+      1
+    ]
+  },
+  "ancoras": {
+    "punho": {
+      "ponto": [
+        0,
+        0,
+        0
+      ],
+      "direcao": {
+        "cima": [
+          0,
+          1,
+          0
+        ],
+        "frente": [
+          0,
+          0,
+          1
+        ]
+      },
+      "origem": "gripPoints('tavor').grip (public/js/weapons.js)"
+    },
+    "guarda": {
+      "ponto": [
+        0.005,
+        -0.045,
+        0.2125
+      ],
+      "direcao": {
+        "cima": [
+          0,
+          1,
+          0
+        ],
+        "frente": [
+          0,
+          0,
+          1
+        ]
+      },
+      "origem": "gripPoints('tavor').fore = (0.005, -0.045, 0.82 * len * (1 - gripZ) * 0.72) com len 0.72, gripZ 0.5"
+    },
+    "boca": {
+      "ponto": [
+        0.0096,
+        0.0551,
+        0.3553
+      ],
+      "direcao": {
+        "cima": [
+          0,
+          1,
+          0
+        ],
+        "frente": [
+          0,
+          0,
+          1
+        ]
+      },
+      "origem": "weaponMetrics('tavor').muzzle, recalculado pelo mesmo algoritmo de measureGun: centroide dos vértices nos 2% mais avançados em +Z",
+      "vertices_usados": 190
+    },
+    "coronha": {
+      "ponto": [
+        0.0104,
+        0.0364,
+        -0.3552
+      ],
+      "direcao": {
+        "cima": [
+          0,
+          1,
+          0
+        ],
+        "frente": [
+          0,
+          0,
+          1
+        ]
+      },
+      "origem": "DERIVADA, não existe âncora nomeada no runtime: centroide dos vértices nos 2% mais recuados em -Z do mesmo box medido (espelho do método da boca)",
+      "vertices_usados": 78
+    }
+  },
+  "box_medido": {
+    "min": [
+      -0.0387,
+      -0.1501,
+      -0.36
+    ],
+    "max": [
+      0.0387,
+      0.1501,
+      0.36
+    ],
+    "comprimento_z": 0.72
+  },
+  "normalizacao": {
+    "rot_graus": [
+      0,
+      270,
+      0
+    ],
+    "escala_s": 0.721409,
+    "zlen_antes": 0.998047,
+    "gripZ": 0.5,
+    "deslocamento_model_z": 0
+  }
+}

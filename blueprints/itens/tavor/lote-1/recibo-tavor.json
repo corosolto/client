@@ -1,0 +1,114 @@
+{
+  "item": "197",
+  "item_lampiao": 154,
+  "folha": "folha de item da Tavor (qualidade-personagem 10.6), compartilhada pelo arsenal",
+  "status": "candidata; revisão independente pendente; sem autoaceite do gerador",
+  "tipo_item": "rígido de mão",
+  "autorizacao": "Lampião, item 154: continuação do item 197, somente esta folha; sem IA, P6, itens fixos ou PR novo",
+  "metodo": "render de traço derivado do GLB do jogo por Node.js stdlib; nenhuma geração ou redesenho por IA",
+  "fonte": {
+    "glb": "public/models/weapons/tavor.glb",
+    "glb_sha256": "958f09eec9033af88c954d57fef4130827a2b2958109c12f52644e1e7ace573c",
+    "glb_commit_origem": "ebbd9500a53033e0c32a07dc8cb9262e79071edc",
+    "weaponver_prefixo": "958f09eec9 (WORLD_VER.tavor em public/js/data/weaponver.js)",
+    "weaponver_sha256": "7944c0d8bbc4c230b66b25768afb2b277799bad05257fa2b77cb015b79a62ea2",
+    "codigo": {"arquivo": "public/js/weapons.js", "commit": "ebbd9500a53033e0c32a07dc8cb9262e79071edc", "sha256": "ed3d287b3e2ba29bf5567869698d60156be8bac18089c1179a14d85ed2ded35d"},
+    "personagem_referencia": null,
+    "uso_no_jogo": "WEAPON_IDS e CFG.tavor em weapons.js, definição TAVOR \"CURTINHO\" em data/weapons.js e recompensa fora do catálogo em compra-catalogo.js; nenhum CHAR_WEAPON aponta para tavor e MODEL_ALIAS está vazio",
+    "characters_sha256": "5e16c26627159b314b2ac0f997b4379ccad5be52239c2c45709642e3e70794d5",
+    "data_weapons_sha256": "5f7c1dd54df62f64a96839e5001e026254bcdd96d95339e6b50badd54add7c14",
+    "compra_catalogo_sha256": "b26e7925d37c2627e86f796ff63db87216d251b3d3c4a0f5fa1352047249793c",
+    "nota": "fontes de produção no worktree somente de leitura /var/lib/corosolto/projects/worktrees/lampiao-lmg-source-151, fixado no commit indicado; a branch pre-producao não contém a árvore pública"
+  },
+  "transformacao": {
+    "replica": "weaponModel('tavor') sem skin; carregador incorporado ao GLB e nenhum pente procedural",
+    "cfg": {"len": 0.72, "rot": [0, 270, 0], "gripZ": 0.50, "vm": "0,96; exclusivo da viewmodel de primeira pessoa e não aplicado a esta folha"},
+    "rotacao": "yaw de 270 graus em Y antes do box, da normalização e do deslocamento do grip, reproduzindo model.rotation.set do runtime",
+    "escala_s": 0.721409,
+    "zlen_apos_rotacao_antes_escala": 0.998047,
+    "deslocamento_model_z": 0,
+    "deslocamento_nota": "com gripZ=0,50, o grip fica no centro do box em Z e o deslocamento calculado é zero",
+    "convencao": "gun-space: grip na origem, cano +Z, cima +Y, metros reais",
+    "parse": "GLB 2.0; um nó ('tavor') sem transformação, uma malha, 6.868 vértices e 4.751 triângulos; EXT_texture_webp não altera a geometria"
+  },
+  "camera_e_projecao": {
+    "tipo": "ortográfica",
+    "escala": "2000 px por metro, igual nas quatro vistas",
+    "vistas": {
+      "perfil": {"arquivo": "fonte-perfil.png", "tamanho_px": [1520, 681], "eixos_tela": {"direita": [0, 0, 1], "cima": [0, 1, 0], "olhar": [1, 0, 0]}},
+      "frente": {"arquivo": "fonte-frente.png", "tamanho_px": [235, 681], "eixos_tela": {"direita": [1, 0, 0], "cima": [0, 1, 0], "olhar": [0, 0, -1]}},
+      "costas": {"arquivo": "fonte-costas.png", "tamanho_px": [235, 681], "eixos_tela": {"direita": [-1, 0, 0], "cima": [0, 1, 0], "olhar": [0, 0, 1]}},
+      "topo": {"arquivo": "fonte-topo.png", "tamanho_px": [1520, 235], "eixos_tela": {"direita": [0, 0, 1], "cima": [1, 0, 0], "olhar": [0, -1, 0]}}
+    },
+    "traco": "z-buffer por pixel; contorno da cobertura rasterizada, silhueta geométrica e borda com 2 px de raio; vincos entre faces a pelo menos 30 graus com 1 px",
+    "triangulos": 4751,
+    "vertices": 6868
+  },
+  "comando": "node blueprints/itens/tavor/lote-1/tavor-folha.mjs /var/lib/corosolto/projects/worktrees/lampiao-lmg-source-151/public/models/weapons/tavor.glb /var/lib/corosolto/projects/worktrees/lampiao-lmg-source-151/public/js/weapons.js blueprints/itens/tavor/lote-1 2000 && ffmpeg -hide_banner -loglevel error -y -i blueprints/itens/tavor/lote-1/tavor-folha.svg -frames:v 1 blueprints/itens/tavor/lote-1/tavor-folha.png",
+  "ambiente": {"node": "v26.12.1", "python_verificacao": "/usr/bin/python3, somente stdlib", "ffmpeg": "6.1.1-3ubuntu5, decoder SVG/librsvg", "dependencias_adicionais": "nenhuma; sem navegador ou pacote novo"},
+  "ancoras": {
+    "punho": {"ponto_m": [0, 0, 0], "direcao": {"cima": [0, 1, 0], "frente": [0, 0, 1]}, "origem": "gripPoints('tavor').grip"},
+    "guarda": {"ponto_m": [0.005, -0.045, 0.2125], "direcao": {"cima": [0, 1, 0], "frente": [0, 0, 1]}, "origem": "gripPoints('tavor').fore; len 0,72 e gripZ 0,50"},
+    "boca": {"ponto_m": [0.0096, 0.0551, 0.3553], "direcao": {"cima": [0, 1, 0], "frente": [0, 0, 1]}, "origem": "weaponMetrics('tavor').muzzle pelo algoritmo de measureGun", "vertices_usados": 190},
+    "coronha": {"ponto_m": [0.0104, 0.0364, -0.3552], "direcao": {"cima": [0, 1, 0], "frente": [0, 0, 1]}, "origem": "DERIVADA: centroide dos vértices nos 2% mais recuados em -Z", "vertices_usados": 78}
+  },
+  "escala_real": {"comprimento_canonico_m": 0.72, "comprimento_medido_box_z_m": 0.72, "boneco_m": 1.8, "painel": "boneco e arma a 380 px por metro, sem esticar"},
+  "composicao": "tavor-folha.svg cola os PNGs-fonte em 1:1 e acrescenta rótulos, âncoras com ponto+direção, barra de 10 cm e boneco; FFmpeg gera o PNG sem alterar as fontes",
+  "tempo": {
+    "render_s": 0.283,
+    "geracao_total_ate_svg_s": 0.310,
+    "composicao_ffmpeg_s": null,
+    "composicao_ffmpeg_nota": "não medido separadamente na primeira geração",
+    "reproducao_render_s": 0.324,
+    "reproducao_ate_svg_s": 0.353,
+    "reproducao_ffmpeg_s": 0.25,
+    "reproducao_total_s": 0.603,
+    "revisao_e_retrabalho": "não medido separadamente; nenhuma correção de arte após a primeira geração"
+  },
+  "custo": {"valor": 0, "nota": "nenhum serviço pago"},
+  "seed": "não se aplica (render determinístico)",
+  "tentativas": 1,
+  "validacao": {
+    "asserts_do_gerador": "CFG, yaw 270, Tavor fora de ONE_HANDED, ausência de alias e MAG.tavor, fórmulas do runtime, nó único sem transformações, 0,72 m, vistas não vazias, 16 projeções dentro dos limites, dez rótulos sem conflito e cobertura integral da silhueta",
+    "silhueta": {
+      "perfil": {"pixels_sem_traco": 0, "pixels_silhueta": 6750},
+      "frente": {"pixels_sem_traco": 0, "pixels_silhueta": 1850},
+      "costas": {"pixels_sem_traco": 0, "pixels_silhueta": 1850},
+      "topo": {"pixels_sem_traco": 0, "pixels_silhueta": 3365},
+      "total_pixels_sem_traco": 0,
+      "total_pixels_silhueta": 13815,
+      "mutante": "um pixel obrigatório removido por vista foi detectado nas quatro"
+    },
+    "recompute_separado_do_gerador": "Python stdlib /var/lib/corosolto/projects/worktrees/lampiao-tavor-verify-154.py, SHA-256 d46556aa56d09f0c8660083a2e6bc4f3007fb569986bf549b978cecfeafc4961: hash do GLB, 6.868 vértices, 4.751 triângulos, escala 0,7214090019569471, deslocamento zero, boca com 190 vértices, coronha com 78 e guarda (0,005; -0,045; 0,212544) conferem; 16 projeções recalculadas",
+    "mutante_sem_rotacao": "sem yaw diverge até 3,4504440968257017 m; com yaw 90 graus, até 0,7241584714045054 m",
+    "pngs": "decoder separado struct+zlib: assinatura, CRCs, filtros e dimensões conferem; fontes grayscale 8-bit somente 0/255; prancha RGBA 8-bit 2950×2350; cinco imagens embutidas no SVG são byte a byte iguais às fontes",
+    "inspecao_visual": "prancha completa, quatro fontes e recortes nativos abertos; coronha bullpup, carregador, receptor, trilho, miras, gatilho, punho, guarda-mão e quebra-chamas preservados; frente/costas com contornos contínuos, título completo, textos legíveis, dez marcadores sem conflito e escala de 0,72 m; segunda prancha reaberta",
+    "reproducao": "segunda geração em /var/lib/corosolto/projects/worktrees/lampiao-tavor-repro-154 repetiu oito artefatos byte a byte; vistas-tavor.json equivalente após remover somente tempos",
+    "runtime_three": "não executado neste worktree; crítica independente continua obrigatória",
+    "prancha_png_px": [2950, 2350],
+    "prancha_sha256_reproduzido": "c97ac472245d87d202b6361634917840acd39ff23ccfd03e0b8918fd79619b0e",
+    "rotulos": {"quantidade": 10, "sobre_traco": 0, "sobre_outro_rotulo": 0}
+  },
+  "observacoes": [
+    "punho e guarda são coordenadas do runtime, não prova de contato; no perfil, o punho cai no receptor junto ao gatilho e a guarda fica fora do corpo, abaixo do guarda-mão; a futura régua 3D/IK deve medir a pose",
+    "a coronha usa o método derivado dos 2% mais recuados em -Z, declarado no JSON",
+    "o perfil mostra o lado -X; o lado +X exigiria câmera espelhada e não está incluído",
+    "nenhum personagem canônico usa Tavor em characters.js; a folha declara arsenal, sem dono",
+    "candidata sem autoaceite; Hipster Alternativo fará a crítica independente"
+  ],
+  "arquivos": {
+    "tavor-folha.mjs": {"caminho": "blueprints/itens/tavor/lote-1/tavor-folha.mjs", "sha256": "64a0a094d0e17e6fefe9002ea2c4ec8326cdf8246408a859f6dac26562f8c3d4"},
+    "ancoras-tavor.json": {"caminho": "blueprints/itens/tavor/lote-1/ancoras-tavor.json", "sha256": "381a4584f1f7f953752cdf2bb1bcd60f15bca1eb5bbfa2bf4aff86e1b93dd42a"},
+    "fonte-perfil.png": {"caminho": "blueprints/itens/tavor/lote-1/fonte-perfil.png", "sha256": "9716d0de269e15c2e0397261721bde2c8b517180302fa3333ddf9d8f93b7ca2d"},
+    "fonte-frente.png": {"caminho": "blueprints/itens/tavor/lote-1/fonte-frente.png", "sha256": "4c7e83ae9e276777af90c8a8968aad365df9574675d721b6277a67d8256ccfac"},
+    "fonte-costas.png": {"caminho": "blueprints/itens/tavor/lote-1/fonte-costas.png", "sha256": "d60c77882fce2d5c30f0cb36eec68068ca203d42a721a31f62294efc5a92ab33"},
+    "fonte-topo.png": {"caminho": "blueprints/itens/tavor/lote-1/fonte-topo.png", "sha256": "70453b7afa9df9600ee824c572bf2f045c23dda28fb3ce163137177eeade038e"},
+    "vistas-tavor.json": {"caminho": "blueprints/itens/tavor/lote-1/vistas-tavor.json", "sha256": "d26e2894e9463f23d92afcb4c270e93daf1c702c795b0e903b15a2facff2884e"},
+    "tavor-folha-rotulos.json": {"caminho": "blueprints/itens/tavor/lote-1/tavor-folha-rotulos.json", "sha256": "725c15b3f2da6d51f7c90ef5b2dd7521205107ad353b3d04cde20dfaf68f8303"},
+    "tavor-folha.svg": {"caminho": "blueprints/itens/tavor/lote-1/tavor-folha.svg", "sha256": "4353b5cecd2ed2a5628b7c7298f1223aeda600f9176e8e85a039232d4ec31e00"},
+    "tavor-folha.png": {"caminho": "blueprints/itens/tavor/lote-1/tavor-folha.png", "sha256": "c97ac472245d87d202b6361634917840acd39ff23ccfd03e0b8918fd79619b0e"}
+  },
+  "sha256_deste_recibo": "em recibo-tavor.json.sha256",
+  "aprovado_por": null,
+  "revisao_independente": null
+}
