@@ -1,0 +1,314 @@
+{
+  "item": "197",
+  "item_lampiao": 45,
+  "folha": "folha de item da M4 (qualidade-personagem 10.6), compartilhada pelo elenco",
+  "tipo_item": "rígido de mão",
+  "autorizacao": "Lampião, handoff msg_2d44414ad742: somente esta folha",
+  "metodo": "render de traço derivado do GLB do jogo; nenhuma geração nem redesenho por IA",
+  "fonte": {
+    "glb": "public/models/weapons/m4.glb",
+    "glb_sha256": "e0904b474581b66168d2ec6c190e32528ce7c5ad80a98329da1622f548795932",
+    "glb_commit_origem": "f86367b3d5b29c1adef34e5fae0ca9fd0ed05316",
+    "weaponver_prefixo": "e0904b4745 (public/js/data/weaponver.js)",
+    "codigo": {
+      "arquivo": "public/js/weapons.js",
+      "commit": "f86367b3d5b29c1adef34e5fae0ca9fd0ed05316",
+      "sha256": "ed3d287b3e2ba29bf5567869698d60156be8bac18089c1179a14d85ed2ded35d"
+    },
+    "nota": "GLB e weapons.js lidos de origin/staging no commit indicado (git show), sem checkout"
+  },
+  "transformacao": {
+    "replica": "weaponModel('m4') sem skin e sem pente procedural (MAG não tem m4)",
+    "cfg": {
+      "len": 0.84,
+      "rot": [
+        0,
+        90,
+        0
+      ],
+      "gripZ": 0.62
+    },
+    "escala_s": 0.841644,
+    "zlen_antes": 0.998047,
+    "deslocamento_model_z": 0.119766,
+    "convencao": "gun-space: grip na origem, cano +Z, cima +Y, metros reais",
+    "parse": "texturas removidas do JSON do GLB só para o parse em Node; a geometria (accessors e bufferViews) é a original",
+    "texturas_removidas": {
+      "images": 3,
+      "textures": 3
+    }
+  },
+  "camera_e_projecao": {
+    "tipo": "ortográfica",
+    "escala": "2000 px por metro, igual nas 4 vistas",
+    "vistas": {
+      "perfil": {
+        "arquivo": "fonte-perfil.png",
+        "tamanho_px": [
+          1760,
+          662
+        ],
+        "descricao": "lado -X da arma (câmera em -X olhando +X); boca à direita (+Z), cima +Y",
+        "eixos_tela": {
+          "direita": [
+            0,
+            0,
+            1
+          ],
+          "cima": [
+            0,
+            1,
+            0
+          ],
+          "olhar": [
+            1,
+            0,
+            0
+          ]
+        }
+      },
+      "frente": {
+        "arquivo": "fonte-frente.png",
+        "tamanho_px": [
+          242,
+          662
+        ],
+        "descricao": "de frente para a boca (câmera em +Z olhando -Z); direita da tela = +X, cima +Y",
+        "eixos_tela": {
+          "direita": [
+            1,
+            0,
+            0
+          ],
+          "cima": [
+            0,
+            1,
+            0
+          ],
+          "olhar": [
+            0,
+            0,
+            -1
+          ]
+        }
+      },
+      "costas": {
+        "arquivo": "fonte-costas.png",
+        "tamanho_px": [
+          242,
+          662
+        ],
+        "descricao": "de frente para a coronha (câmera em -Z olhando +Z); direita da tela = -X, cima +Y",
+        "eixos_tela": {
+          "direita": [
+            -1,
+            0,
+            0
+          ],
+          "cima": [
+            0,
+            1,
+            0
+          ],
+          "olhar": [
+            0,
+            0,
+            1
+          ]
+        }
+      },
+      "topo": {
+        "arquivo": "fonte-topo.png",
+        "tamanho_px": [
+          1760,
+          242
+        ],
+        "descricao": "de cima (câmera em +Y olhando -Y); boca à direita (+Z), cima da tela = +X",
+        "eixos_tela": {
+          "direita": [
+            0,
+            0,
+            1
+          ],
+          "cima": [
+            1,
+            0,
+            0
+          ],
+          "olhar": [
+            0,
+            -1,
+            0
+          ]
+        }
+      }
+    },
+    "traco": "z-buffer por pixel; desenha só arestas visíveis: silhueta e borda com 2 px de raio, vincos (ângulo entre faces >= 30°) com 1 px",
+    "triangulos": 5096
+  },
+  "comando": "node m4-folha.mjs m4.glb out 2000 && python m4-prancha.py out out/m4-folha.png (three 0.160.0, sharp 0.35.6, Pillow)",
+  "ancoras": {
+    "punho": {
+      "ponto_m": [
+        0,
+        0,
+        0
+      ],
+      "unidade": "metro",
+      "espaco": "gun-space de weaponModel('m4'): grip na origem, cano +Z, cima +Y, escala real (len 0.84)",
+      "direcao": {
+        "cima": [
+          0,
+          1,
+          0
+        ],
+        "frente": [
+          0,
+          0,
+          1
+        ]
+      },
+      "origem": "gripPoints('m4').grip (public/js/weapons.js)"
+    },
+    "guarda": {
+      "ponto_m": [
+        0.005,
+        -0.045,
+        0.1885
+      ],
+      "unidade": "metro",
+      "espaco": "gun-space de weaponModel('m4'): grip na origem, cano +Z, cima +Y, escala real (len 0.84)",
+      "direcao": {
+        "cima": [
+          0,
+          1,
+          0
+        ],
+        "frente": [
+          0,
+          0,
+          1
+        ]
+      },
+      "origem": "gripPoints('m4').fore = (0.005, -0.045, 0.82 * len * (1 - gripZ) * 0.72) com len 0.84, gripZ 0.62"
+    },
+    "boca": {
+      "ponto_m": [
+        -0.0021,
+        0.0714,
+        0.5187
+      ],
+      "unidade": "metro",
+      "espaco": "gun-space de weaponModel('m4'): grip na origem, cano +Z, cima +Y, escala real (len 0.84)",
+      "direcao": {
+        "cima": [
+          0,
+          1,
+          0
+        ],
+        "frente": [
+          0,
+          0,
+          1
+        ]
+      },
+      "origem": "weaponMetrics('m4').muzzle, recalculado pelo mesmo algoritmo de measureGun: centroide dos vértices nos 2% mais avançados em +Z"
+    },
+    "coronha": {
+      "ponto_m": [
+        -0.0021,
+        0.0022,
+        -0.3106
+      ],
+      "unidade": "metro",
+      "espaco": "gun-space de weaponModel('m4'): grip na origem, cano +Z, cima +Y, escala real (len 0.84)",
+      "direcao": {
+        "cima": [
+          0,
+          1,
+          0
+        ],
+        "frente": [
+          0,
+          0,
+          1
+        ]
+      },
+      "origem": "DERIVADA, não existe âncora nomeada no runtime: centroide dos vértices nos 2% mais recuados em -Z do mesmo box medido (espelho do método da boca)"
+    }
+  },
+  "escala_real": {
+    "comprimento_canonico_m": 0.84,
+    "comprimento_medido_box_z_m": 0.84,
+    "boneco_m": 1.8,
+    "painel": "boneco de 1,8 m e perfil da arma reduzidos juntos para 380 px por metro, sem esticar"
+  },
+  "composicao": "m4-prancha.py cola os PNGs-fonte em 1:1 e desenha por cima rótulos, âncoras (ponto e setas +Y/+Z, ou símbolo de eixo perpendicular à tela), barra de 10 cm e boneco; nada disso está nos PNGs-fonte",
+  "tempo": {
+    "render_s": 0.26,
+    "render_interno_vistas_s": 0.17,
+    "composicao_s": 0.17,
+    "revisao_e_retrabalho": "não medido; houve um ajuste só de composição (rótulos sobrepostos e símbolo de +Y no topo) antes de publicar"
+  },
+  "custo": {
+    "valor": 0,
+    "nota": "nenhum serviço pago: render local"
+  },
+  "seed": "não se aplica (render determinístico)",
+  "tentativas": 1,
+  "observacoes": [
+    "o ponto de punho (0,0,0) do runtime fica acima do punho pistola, na altura do gatilho, porque weaponModel só desloca em Z; registrei como está, sem estimar outro ponto",
+    "a coronha não tem âncora nomeada no runtime; o ponto entregue é derivado, como declarado",
+    "perfil mostra o lado -X da arma; se a folha precisar do lado +X, é o mesmo script com a câmera espelhada"
+  ],
+  "arquivos": {
+    "ancoras-m4.json": {
+      "caminho": "blueprints/itens/m4/lote-1/ancoras-m4.json",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/itens/m4/lote-1/ancoras-m4.json",
+      "sha256": "8a2ba9991730c504359835bb43603ecaa2450dff8b8f02c9501a2c2f2a201e62"
+    },
+    "fonte-costas.png": {
+      "caminho": "blueprints/itens/m4/lote-1/fonte-costas.png",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/itens/m4/lote-1/fonte-costas.png",
+      "sha256": "c429b7a661b33547925301dec9c1cb8bbf08ce14f55e60f3c8a5017f2a5e39ec"
+    },
+    "fonte-frente.png": {
+      "caminho": "blueprints/itens/m4/lote-1/fonte-frente.png",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/itens/m4/lote-1/fonte-frente.png",
+      "sha256": "7ea8f55e9f4df8dc88ace41750b82e0919451dcc22a27d7cd70f40bcdd705ce2"
+    },
+    "fonte-perfil.png": {
+      "caminho": "blueprints/itens/m4/lote-1/fonte-perfil.png",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/itens/m4/lote-1/fonte-perfil.png",
+      "sha256": "6c2d266d09549666e37c693b002bb7938156dc7de5145e80716e8538d4041210"
+    },
+    "fonte-topo.png": {
+      "caminho": "blueprints/itens/m4/lote-1/fonte-topo.png",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/itens/m4/lote-1/fonte-topo.png",
+      "sha256": "b67b67411d2bf549a92519640b20a7f0d4aeb4822490dda236a2d94f8c6f4e4e"
+    },
+    "m4-folha.mjs": {
+      "caminho": "blueprints/itens/m4/lote-1/m4-folha.mjs",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/itens/m4/lote-1/m4-folha.mjs",
+      "sha256": "a9107d1b337d229a1450ca03a9c072bfbdeb4e52faf7dd585e5c0d48fceec11b"
+    },
+    "m4-folha.png": {
+      "caminho": "blueprints/itens/m4/lote-1/m4-folha.png",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/itens/m4/lote-1/m4-folha.png",
+      "sha256": "96b62d3d611712cb5057b3d8ac0dfc2289bec38fd7c17251ae6a9275eb3b635c"
+    },
+    "m4-prancha.py": {
+      "caminho": "blueprints/itens/m4/lote-1/m4-prancha.py",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/itens/m4/lote-1/m4-prancha.py",
+      "sha256": "05a575dfb963c22ae4fc47b7ba60a4687637e701ed745a618a2d8fa48a50dc95"
+    },
+    "vistas-m4.json": {
+      "caminho": "blueprints/itens/m4/lote-1/vistas-m4.json",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/itens/m4/lote-1/vistas-m4.json",
+      "sha256": "eece182ce4aeb1d0902dac4973fef0fe311213b326d52747aff9a42c574dbf36"
+    }
+  },
+  "sha256_deste_recibo": "em recibo-m4.json.sha256",
+  "aprovado_por": null,
+  "aprovacao": "pendente"
+}
