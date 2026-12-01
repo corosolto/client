@@ -1,0 +1,161 @@
+{
+  "item": "197",
+  "item_lampiao": 37,
+  "lote": 1,
+  "personagem": "tiradentes",
+  "prancha": "P3 expressões (qualidade-personagem 10.2)",
+  "layout": {
+    "linhas": [
+      "frente",
+      "3/4 virado para a direita do observador"
+    ],
+    "colunas": [
+      "neutra",
+      "ataque",
+      "dano",
+      "vitória"
+    ],
+    "celulas": 8,
+    "enquadramento": "do topo do chapéu à gola, mesma escala nas 8"
+  },
+  "referencias": [
+    {
+      "arquivo": "blueprints/tiradentes/lote-1/rodada-2/p1.png",
+      "papel": "P1 aceita: identidade, proporção e traço",
+      "sha256": "fd77015d7676157d259d41288bf387e7872852e85293da9354c3a4e34f36bd35"
+    },
+    {
+      "arquivo": "blueprints/tiradentes/lote-1/cor-textura/cor.png",
+      "papel": "só identidade; a saída é traço",
+      "sha256": "9de66864514ce52f8d991529e9963584832c446aa10813166be598f00f40591d"
+    }
+  ],
+  "nao_retrato": "personagem fictício; o prompt pede explicitamente que não seja retrato de pessoa real",
+  "ferramenta": "OpenRouter via studio/tools/gen-image.mjs (corosolto/studio@83e2a5c513582a562201c560d9f6b7cf14195447), --raw-only, --aspect 16:9, duas --ref",
+  "modelo": "google/gemini-3-pro-image (padrão do gen-image.mjs)",
+  "saida_bruta": "1376x768 PNG",
+  "seed": "não exposta",
+  "seed_nota": "o gen-image.mjs não envia seed e a API de imagem do OpenRouter não devolve uma",
+  "prompt_usado": "Black and white line-art EXPRESSION SHEET (head studies) for the stylized cartoon character in the reference images: a fictional cartoon colonial soldier with big readable eyes, strong eyebrows, long voluminous wavy hair falling past the shoulders, a small tricorn hat tilted back with one corner pointing forward, a high collar and a long knotted cravat at the neck. The first reference is his approved line art (identity, proportions, line style); the second is his approved color sheet (for identity only; the output must be line art). He is a fictional game character, not a portrait of any real person.\nLayout: a clean grid of 8 head-and-collar drawings on pure white, 4 columns by 2 rows, evenly spaced with clear white space between cells so that no hair, hat or cravat touches a neighbouring cell, all the SAME scale and the SAME framing (top of the hat to the collar). TOP ROW = head seen exactly from the FRONT. BOTTOM ROW = the same head in 3/4 view, ALL FOUR turned the SAME way: toward the viewer's right, nose pointing to the right side of the image, his right ear visible on the left side of the face. Never mirror any of the four. Columns, left to right, same expression in both rows: 1 NEUTRAL calm face, eyes open, mouth closed in a relaxed line, eyebrows relaxed; 2 ATTACK fierce shout, eyebrows pulled down into a V, eyes narrowed, mouth wide open showing teeth; 3 DAMAGE pain, one eye squeezed shut, eyebrows raised in the middle, mouth grimacing sideways with clenched teeth; 4 VICTORY confident grin, eyebrows raised, eyes bright, wide smile.\nKeep identity identical in all 8: same face shape, same nose, same long wavy hair drawn as outlined locks, EXACTLY the same small tricorn hat in every cell (three corners, one corner pointing forward over the face, same size and tilt; do not flatten it, do not turn it into a bicorne), same collar and cravat knot; only the eyes, eyebrows and mouth change. Eyes must always be large and readable with white sclera and pupils; eyebrows bold; mouth shape clear.\nTechnical character-design line art: clean black lines on pure white, bold outer contour and thinner inner lines. Hair is drawn only with outline strokes, never filled solid black. STRICTLY MONOCHROME: no color of any kind, no skin tone, no gray fills, no solid black fills, no shading, no hatching. No text, letters, numbers, labels, arrows, guide lines, grids, frames, borders or measurements anywhere. No weapon, no hands, no body below the collar.",
+  "prompt_nota": "as tentativas 1 e 2 usaram uma versão anterior sem as três frases de reforço (mesma direção nas quatro 3/4, tricórnio idêntico, espaço entre células); a versão usada nas tentativas 3 e 4 é a acima",
+  "tentativas_total": 4,
+  "tentativas": [
+    {
+      "tentativa": 1,
+      "id": "tiradentes-p3-t1",
+      "lote_de_envio": "A",
+      "enviado_utc": "2026-12-01T03:38:12.310Z",
+      "concluido_utc": "2026-12-01T03:38:36.818Z",
+      "duracao_s": 24.508,
+      "duracao_relatada_pelo_gen_image_s": 24,
+      "resultado": "reprovada por mim: na fileira 3/4 dois rostos viram para a esquerda e dois para a direita; cabeças encostando nas vizinhas"
+    },
+    {
+      "tentativa": 2,
+      "id": "tiradentes-p3-t2",
+      "lote_de_envio": "A",
+      "enviado_utc": "2026-12-01T03:38:12.310Z",
+      "concluido_utc": "2026-12-01T03:38:43.308Z",
+      "duracao_s": 30.998,
+      "duracao_relatada_pelo_gen_image_s": 30,
+      "resultado": "reprovada por mim: na célula 3/4 × dano o tricórnio perde a ponta da frente e muda de forma"
+    },
+    {
+      "tentativa": 3,
+      "id": "tiradentes-p3-t3",
+      "lote_de_envio": "B",
+      "enviado_utc": "2026-12-01T03:39:21.136Z",
+      "concluido_utc": "2026-12-01T03:39:48.813Z",
+      "duracao_s": 27.677,
+      "duracao_relatada_pelo_gen_image_s": 27,
+      "resultado": "reprovada por mim: na célula 3/4 × vitória o rosto vira para a esquerda (espelhado)"
+    },
+    {
+      "tentativa": 4,
+      "id": "tiradentes-p3-t4",
+      "lote_de_envio": "B",
+      "enviado_utc": "2026-12-01T03:39:21.136Z",
+      "concluido_utc": "2026-12-01T03:39:40.942Z",
+      "duracao_s": 19.806,
+      "duracao_relatada_pelo_gen_image_s": 19,
+      "resultado": "usada"
+    }
+  ],
+  "tempo": {
+    "escopo": "geração por tentativa, composição e total",
+    "paralelismo": "dois lotes de envio; dentro de cada lote as duas tentativas foram enviadas no mesmo instante, em dois processos paralelos (A: 1 e 2; B: 3 e 4)",
+    "polling": "não há: a chamada /api/v1/chat/completions do OpenRouter é síncrona; os carimbos são do envio e do retorno da chamada",
+    "geracao_relogio_por_lote_s": {
+      "A": 30.998,
+      "B": 27.677
+    },
+    "composicao_s": 0.17,
+    "composicao_escopo": "só a visualização rotulada (p3viz.py); a prancha é a saída bruta da tentativa 4, sem recorte nem composição",
+    "revisao_e_retrabalho": "não medido"
+  },
+  "custo": {
+    "moeda": "USD (créditos OpenRouter)",
+    "estimativa": true,
+    "estimativa_quatro_tentativas": 0.28,
+    "metodo_estimativa": "preço observado na P2 do Tiradentes (US$ 0,139898 por duas imagens do mesmo modelo), vezes dois",
+    "medicao_direta": "inconclusiva: chave compartilhada com outros processos e total_usage com atraso",
+    "leituras": {
+      "antes_A": {
+        "total_credits": 270,
+        "total_usage": 231.409309642,
+        "at": "2026-12-01T03:38:12.305Z"
+      },
+      "depois_A": {
+        "total_credits": 270,
+        "total_usage": 231.409309642,
+        "at": "2026-12-01T03:38:43.388Z"
+      },
+      "antes_B": {
+        "total_credits": 270,
+        "total_usage": 231.409309642,
+        "at": "2026-12-01T03:39:21.131Z"
+      },
+      "depois_B": {
+        "total_credits": 270,
+        "total_usage": 231.695121642,
+        "at": "2026-12-01T03:39:48.892Z"
+      },
+      "final": {
+        "total_credits": 270,
+        "total_usage": 231.695121642,
+        "at": "2026-12-01T03:40:39.724Z"
+      }
+    }
+  },
+  "verificacoes": {
+    "pixels_coloridos": 0,
+    "texto_na_arte": "nenhum",
+    "arma_maos_corpo": "nenhum",
+    "celulas_separadas": "8 componentes conexos distintos, nenhuma célula encosta na vizinha",
+    "direcao_3_4": "as quatro viradas para a direita do observador",
+    "identidade": "mesmo rosto, nariz, cabelo longo em mechas contornadas, tricórnio, gola e gravata nas 8; só olhos, sobrancelhas e boca mudam",
+    "neutra": "olhos com esclera e pupila, sobrancelhas marcadas, boca em linha legível",
+    "inspecao": "as 8 células olhadas em resolução nativa antes de publicar"
+  },
+  "arquivos": {
+    "prancha": {
+      "caminho": "blueprints/tiradentes/lote-1/p3/p3-expressoes.png",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/tiradentes/lote-1/p3/p3-expressoes.png",
+      "sha256": "79689f592db89e01002d63f8303e91c491595572e638f5269785921be09ff664",
+      "nota": "idêntica byte a byte à saída bruta da tentativa 4; serve também de PNG-fonte"
+    },
+    "visualizacao": {
+      "caminho": "blueprints/tiradentes/lote-1/p3/p3-expressoes-visualizacao.png",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/tiradentes/lote-1/p3/p3-expressoes-visualizacao.png",
+      "sha256": "baf6a89a251aa9f722cf345d0b49da930fc4b6d80b3e33ae52313fa65ba3de64",
+      "nota": "arte colada em 1:1, sem reamostragem, rótulos só na margem"
+    },
+    "script_visualizacao": {
+      "caminho": "blueprints/tiradentes/lote-1/p3/p3viz.py",
+      "sha256": "83c803a5604fb82af61e1df86a5f191765a90b5b7daaab564b2227efa45ec892"
+    }
+  },
+  "sha256_deste_recibo": "em recibo-p3.json.sha256",
+  "aprovado_por": null,
+  "aprovacao": "pendente"
+}
