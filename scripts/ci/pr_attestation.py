@@ -7,8 +7,13 @@ import subprocess
 import sys
 
 SCHEMA_VERSION = 1
+CLASSIFY_ATTEMPTS = 3
 OID = re.compile(r"[0-9a-f]{40}")
 DIGEST = re.compile(r"[0-9a-f]{64}")
+
+
+class BaseMovedError(ValueError):
+    """The live base changed after the Git evidence was fetched."""
 
 
 def _oid(value, field):
@@ -140,10 +145,14 @@ def validate_attestation(attestation, pr, expected_repository, pr_number,
     head_oid = _oid(attestation.get("head_oid"), "head_oid")
     staging_oid = _oid(attestation.get("staging_oid"), "staging_oid")
     main_oid = _oid(attestation.get("main_oid"), "main_oid")
-    if base_oid != pr.get("baseRefOid") or head_oid != pr.get("headRefOid"):
-        raise ValueError("attestation does not match the current PR head/base OIDs")
+    # pr["baseRefOid"] does not follow the base branch; the live base is remote_base_oid.
+    if head_oid != pr.get("headRefOid"):
+        raise ValueError("attestation does not match the current PR head OID")
+    official_batch = base_ref == "main" and head_ref == "staging" and _repository(pr) == expected_repository
+    if official_batch and head_oid != _oid(remote_staging_oid, "remote staging OID"):
+        raise ValueError("official release batch head is not the live staging OID")
     if base_oid != _oid(remote_base_oid, "remote base OID"):
-        raise ValueError("attestation base is stale")
+        raise BaseMovedError("attestation base is stale")
     if staging_oid != _oid(remote_staging_oid, "remote staging OID"):
         raise ValueError("attestation staging-disjoint evidence is stale")
     if main_oid != _oid(remote_main_oid, "remote main OID"):
@@ -188,9 +197,6 @@ def validate_attestation(attestation, pr, expected_repository, pr_number,
     if attestation.get("hotfix_main_only") is not expected_hotfix_main_only:
         raise ValueError("hotfix_main_only is inconsistent with the ancestry facts")
 
-    official_batch = base_ref == "main" and head_ref == "staging" and _repository(pr) == expected_repository
-    if official_batch and head_oid != staging_oid:
-        raise ValueError("official release batch head is not the attested staging OID")
     return attestation
 
 
@@ -219,18 +225,7 @@ def apply_attestation(payload, resolve_remote=_remote_oid,
     return result
 
 
-def emit_attestation(payload):
-    pr = payload.get("pr")
-    if not isinstance(pr, dict):
-        raise ValueError("pr must be an object")
-    expected_repository = payload.get("expected_repository")
-    pr_number = payload.get("pr_number")
-    if not isinstance(expected_repository, str) or not expected_repository:
-        raise ValueError("expected_repository is required")
-    if type(pr_number) is not int or pr_number <= 0:
-        raise ValueError("pr_number must be a positive integer")
-    base_name = _ref(pr.get("baseRefName"), "baseRefName")
-    head_name = _ref(pr.get("headRefName"), "headRefName")
+def _fetch_oids(base_name, pr_number):
     local_base = "refs/remotes/pr-attestation/base"
     local_head = "refs/remotes/pr-attestation/head"
     local_staging = "refs/remotes/pr-attestation/staging"
@@ -242,22 +237,43 @@ def emit_attestation(payload):
         f"+refs/heads/staging:{local_staging}",
         f"+refs/heads/main:{local_main}",
     ], check=True)
-    base_oid = _oid(_git_lines("rev-parse", local_base)[0], "base_oid")
-    head_oid = _oid(_git_lines("rev-parse", local_head)[0], "head_oid")
-    staging_oid = _oid(_git_lines("rev-parse", local_staging)[0], "staging_oid")
-    main_oid = _oid(_git_lines("rev-parse", local_main)[0], "main_oid")
-    if base_oid != pr.get("baseRefOid") or head_oid != pr.get("headRefOid"):
-        raise ValueError("PR head/base moved while Git evidence was being fetched")
+    return tuple(
+        _git_lines("rev-parse", ref)[0]
+        for ref in (local_base, local_head, local_staging, local_main)
+    )
+
+
+def emit_attestation(payload, fetch_oids=_fetch_oids, resolve_remote=_remote_oid,
+                     diff_files=_diff_files, diff_digest=_diff_digest,
+                     ancestry_facts=_ancestry_facts):
+    pr = payload.get("pr")
+    if not isinstance(pr, dict):
+        raise ValueError("pr must be an object")
+    expected_repository = payload.get("expected_repository")
+    pr_number = payload.get("pr_number")
+    if not isinstance(expected_repository, str) or not expected_repository:
+        raise ValueError("expected_repository is required")
+    if type(pr_number) is not int or pr_number <= 0:
+        raise ValueError("pr_number must be a positive integer")
+    base_name = _ref(pr.get("baseRefName"), "baseRefName")
+    head_name = _ref(pr.get("headRefName"), "headRefName")
+    fetched = fetch_oids(base_name, pr_number)
+    base_oid = _oid(fetched[0], "base_oid")
+    head_oid = _oid(fetched[1], "head_oid")
+    staging_oid = _oid(fetched[2], "staging_oid")
+    main_oid = _oid(fetched[3], "main_oid")
+    if head_oid != pr.get("headRefOid"):
+        raise ValueError("PR head moved while Git evidence was being fetched")
 
     official_batch = (
         base_name == "main" and head_name == "staging" and _repository(pr) == expected_repository
     )
     if official_batch and head_oid != staging_oid:
         raise ValueError("release batch head moved before classification or merge")
-    files = _diff_files(base_oid, head_oid)
+    files = diff_files(base_oid, head_oid)
     if official_batch and not files:
         raise ValueError("release batch diff is empty")
-    facts = _ancestry_facts(main_oid, head_oid, staging_oid)
+    facts = ancestry_facts(main_oid, head_oid, staging_oid)
     attestation = {
         "schema_version": SCHEMA_VERSION,
         "expected_repository": expected_repository,
@@ -269,7 +285,7 @@ def emit_attestation(payload):
         "head_repository": _repository(pr),
         "staging_oid": staging_oid,
         "main_oid": main_oid,
-        "diff_digest": _diff_digest(base_oid, head_oid),
+        "diff_digest": diff_digest(base_oid, head_oid),
         "diff_files": files,
         "changed_files": len(files),
         "full_diff_verified": True,
@@ -286,9 +302,26 @@ def emit_attestation(payload):
     # Reuse the exact consumer validation, including live remote revalidation.
     validate_attestation(
         attestation, pr, expected_repository, pr_number,
-        _remote_oid(base_name), _remote_oid("staging"), _remote_oid("main"),
+        resolve_remote(base_name), resolve_remote("staging"), resolve_remote("main"),
+        diff_files=diff_files, diff_digest=diff_digest, ancestry_facts=ancestry_facts,
     )
     return attestation
+
+
+def classify_attestation(payload, fetch_oids=_fetch_oids, resolve_remote=_remote_oid,
+                         diff_files=_diff_files, diff_digest=_diff_digest,
+                         ancestry_facts=_ancestry_facts):
+    evidence = dict(resolve_remote=resolve_remote, diff_files=diff_files,
+                    diff_digest=diff_digest, ancestry_facts=ancestry_facts)
+    for attempt in range(1, CLASSIFY_ATTEMPTS + 1):
+        try:
+            attestation = emit_attestation(payload, fetch_oids=fetch_oids, **evidence)
+            return apply_attestation(dict(payload, attestation=attestation), **evidence)
+        except BaseMovedError:
+            if attempt == CLASSIFY_ATTEMPTS:
+                raise
+            print(f"Base moved during attestation. Retrying ({attempt + 1}/{CLASSIFY_ATTEMPTS}).",
+                  file=sys.stderr)
 
 
 def _fixture():
@@ -413,6 +446,114 @@ def selftest():
     else:
         failures += 1
         print("  FALHOU consumer receives complete verified files")
+
+    live = {"staging": "c" * 40, "main": "a" * 40}
+    emit_kwargs = {
+        "resolve_remote": live.__getitem__,
+        "diff_files": lambda base_oid, head_oid: ["docs/a.md"],
+        "diff_digest": lambda base_oid, head_oid: "d" * 64,
+        "ancestry_facts": lambda main_oid, head_oid, staging_oid: {
+            "head_commit_count": 1, "main_is_ancestor": True, "staging_disjoint": False,
+        },
+    }
+
+    def emitted(pr, head, files=None):
+        kwargs = dict(emit_kwargs)
+        if files is not None:
+            kwargs["diff_files"] = lambda base_oid, head_oid: files
+        return emit_attestation(
+            {"pr": pr, "expected_repository": "corosolto/client", "pr_number": 42},
+            fetch_oids=lambda base_name, pr_number: (live[base_name], head, live["staging"], live["main"]),
+            **kwargs,
+        )
+
+    def emit_rejected(name, message, pr, head, files=None):
+        nonlocal failures
+        try:
+            emitted(pr, head, files)
+        except ValueError as error:
+            if message in str(error):
+                print(f"  ok   {name}")
+                return
+            print(f"  FALHOU {name}: {error}")
+        else:
+            print(f"  FALHOU {name}")
+        failures += 1
+
+    frozen_base = dict(pr, baseRefName="staging", baseRefOid="f" * 40, headRefName="feature")
+    try:
+        moved = emitted(frozen_base, "b" * 40)
+        apply_attestation(
+            {"attestation": moved, "pr": frozen_base,
+             "expected_repository": "corosolto/client", "pr_number": 42},
+            **emit_kwargs,
+        )
+        if moved["base_oid"] != live["staging"]:
+            raise ValueError("attested base is not the live base")
+        print("  ok   base moved with unchanged head attests the live base")
+    except ValueError as error:
+        failures += 1
+        print(f"  FALHOU base moved with unchanged head attests the live base: {error}")
+    emit_rejected("moved head is rejected at emit", "PR head moved", frozen_base, "e" * 40)
+
+    batch = dict(pr, baseRefName="main", headRefName="staging", headRefOid="c" * 40)
+    emit_rejected("release batch head that left staging is rejected",
+                  "release batch head moved", dict(batch, headRefOid="e" * 40), "e" * 40)
+    emit_rejected("empty release batch is rejected", "release batch diff is empty",
+                  batch, "c" * 40, files=[])
+
+    def classify_race(name, retry_pr, change_on_read, changes, expected_fetches,
+                      expected_error=None, change_head=False):
+        nonlocal failures
+        refs = dict(live)
+        fetches = 0
+        reads = 0
+        base_name = retry_pr["baseRefName"]
+
+        def fetch(ref, number):
+            nonlocal fetches, reads
+            fetches += 1
+            reads = 0
+            head = "e" * 40 if change_head and fetches > 1 else retry_pr["headRefOid"]
+            return refs[ref], head, refs["staging"], refs["main"]
+
+        def resolve(ref):
+            nonlocal reads
+            reads += 1
+            if reads == change_on_read and fetches <= changes:
+                refs[base_name] = str(fetches) * 40
+                if retry_pr["headRefName"] == "staging":
+                    refs["staging"] = "f" * 40
+            return refs[ref]
+
+        try:
+            result = classify_attestation(
+                {"pr": retry_pr, "expected_repository": "corosolto/client", "pr_number": 42},
+                **dict(emit_kwargs, fetch_oids=fetch, resolve_remote=resolve,
+                       diff_files=lambda base, head: [f"docs/{base[0]}.md"]),
+            )
+        except ValueError as error:
+            passed = expected_error is not None and expected_error in str(error)
+        else:
+            passed = (
+                expected_error is None
+                and result["full_diff_verified"] is True
+                and result["files"] == [{"path": f"docs/{refs[base_name][0]}.md"}]
+            )
+        if passed and fetches == expected_fetches:
+            print(f"  ok   {name}")
+        else:
+            failures += 1
+            print(f"  FALHOU {name} ({fetches} fetches, expected {expected_fetches})")
+
+    classify_race("refreshes base changed after fetch", frozen_base, 1, 1, 2)
+    classify_race("refreshes base changed between emit and apply", frozen_base, 4, 1, 2)
+    classify_race("stops after three stale base snapshots", frozen_base, 1, 3, 3,
+                  "attestation base is stale")
+    classify_race("rejects moved head on second fetch", frozen_base, 1, 1, 2,
+                  "PR head moved", change_head=True)
+    classify_race("rejects moved release head even when main moves", batch, 1, 1, 1,
+                  "official release batch head is not the live staging OID")
     return 0 if not failures else 1
 
 
@@ -426,11 +567,14 @@ def main():
     if "--apply" in sys.argv:
         print(json.dumps(apply_attestation(payload)))
         return 0
+    if "--classify" in sys.argv:
+        print(json.dumps(classify_attestation(payload)))
+        return 0
     if "--validate" in sys.argv:
         apply_attestation(payload)
         print(json.dumps({"valid": True, "head_oid": payload["attestation"]["head_oid"]}))
         return 0
-    raise ValueError("choose --emit, --apply, --validate, or --selftest")
+    raise ValueError("choose --emit, --apply, --classify, --validate, or --selftest")
 
 
 if __name__ == "__main__":
