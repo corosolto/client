@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { stripTypeScriptTypes } from 'node:module';
 import vm from 'node:vm';
+import { privacyIndexedDB } from './lib/privacy-indexeddb-fixture.mjs';
 import { rotaDoCaminho } from '../../public/js/rotas.js';
 import {execFileSync} from 'node:child_process';
 const vmTimeout=Number(process.env.SOCIAL_VM_TIMEOUT || 1000);
@@ -110,6 +111,7 @@ async function ui(authenticated=false,{nick='Guest',bootSplash=false,runCommunit
   };
   const observers=[];
   const context=vm.createContext({document:{head:new Element('head'),body:new Element('body'),getElementById:id=>ids[id] || null,createElement:tag=>new Element(tag),createTextNode:text=>text,querySelectorAll:()=>[],addEventListener:()=>{},dispatchEvent:()=>{},hidden:false,activeElement:null},CustomEvent:class {constructor(type,{detail}){this.type=type;this.detail=detail}},MutationObserver:class {constructor(fn){observers.push(fn)}observe(){}},localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,String(v)),removeItem:k=>storage.delete(k)},location:{origin:'http://localhost:4323',search:'',assign:p=>navigation.push(p)},navigator:{clipboard:{writeText:async text=>copied.push(text)}},URL,URLSearchParams,fetch,AbortSignal,setInterval:()=>1,setTimeout,clearTimeout,console});
+  context.indexedDB=privacyIndexedDB();
   let entry=null;
   context.window=context;context.dispatchEvent=()=>{};context.addEventListener=()=>{};context.sessionStorage={removeItem:()=>{}};
   vm.runInContext(read(path.join(root,'public/js/profile-character-catalog.js')).replace(/export\s+/g,''),context,{timeout:vmTimeout});
@@ -266,7 +268,7 @@ await check('C03','new users have independent optional cookies and newsletter ch
   const u=await ui(false,{runCommunity:false});const c=new Element('div');u.entry.mountAccountEntry(c,{config:{providers:['google'],email:true},onGuest:()=>{}});
   const inputs=all(c).filter(n=>n.tagName==='INPUT' && n.type==='checkbox');assert.equal(inputs.length,2);assert(inputs.every(i=>!i.checked && !i.required));
   const cookie=inputs.find(i=>i.name==='analytics');cookie.checked=true;const guest=all(c).find(n=>n.tagName==='BUTTON' && /CONVIDADO/.test(n.textContent));await guest.onclick();
-  assert.equal(JSON.parse(u.storage.get('cs_privacy')).analytics,true);assert(!u.calls.some(c=>c.action==='newsletter_start'));
+  assert.equal(JSON.parse(u.storage.get('cs_privacy_v2')).analytics,true);assert(!u.calls.some(c=>c.action==='newsletter_start'));
 });
 await check('C04','disabled providers remain visible without a login action',async()=> {
   const u=await ui(false,{providers:[]});await u.entry.initAccountEntry();u.ids['hub-account-login'].onclick();const buttons=all(u.ids['account-entry-body']).filter(n=>n.tagName==='BUTTON' && /em configuração/i.test(words(n)));
