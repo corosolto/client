@@ -192,12 +192,14 @@ class Netcode {
     const tinhaIntent = p.weapon !== this._authWeapon || this._pickPendente != null
       || this._pickupWeaponPendente || this._reloadPendente;
     const shotAim = anguloDeDisparo(p, vistaEfetiva(p, this.game.camView));
+    const shoot = !!this.game.mouseDown0;
     const seq = this.net.sendInput({
       ax: input.ax, az: input.az, crouch: input.crouch, shift: input.shift, jump: input.jump,
       yaw: shotAim.yaw, pitch: shotAim.pitch,
-      shoot: !!this.game.mouseDown0, weapon: p.weapon,
+      shoot, weapon: p.weapon,
       // INTENÇÃO de mirar (1 bit). Quem integra o `adsF` — e portanto a precisão — é o servidor.
-      ads: !!p.scoped,
+      // O gatilho leva a mira com que o tiro local saiu (game._tryShoot), uma vez só.
+      ads: !!p.scoped || (shoot && !!p.miraNoTiro),
       emote: emoteDeRede(this.net, this.game._emoteAtual),
       px: p.pos.x, py: p.pos.y, pz: p.pos.z, rt: this.renderTime(),
       // duração DESTE passo (teto do laço do navegador): o servidor integra o comando por ela,
@@ -208,6 +210,7 @@ class Netcode {
       ...(this._reloadPendente ? { reload: this._reloadPendente } : {}),
       ...(this._nadePendente ? { nade: this._nadePendente } : {}),
     });
+    p.miraNoTiro = false;
     if (seq > 0) {
       this._predSeq.push(seq); this._predX.push(p.pos.x); this._predY.push(p.pos.y); this._predZ.push(p.pos.z);
       if (this._predSeq.length > 180) { this._predSeq.shift(); this._predX.shift(); this._predY.shift(); this._predZ.shift(); }
