@@ -211,9 +211,10 @@ function cartaoNivel(l, s) {
   const card = no('li', 'tp-passe-nivel');
   card.dataset.nivel = String(l.n);
   card.dataset.estado = estado;
-  if (s.authenticated && (s.level === l.n || (!s.level && l.n === 1))) card.dataset.atual = '';
+  if (s.authenticated && s.level === l.n) card.dataset.atual = '';
   const cab = no('div', 'tp-passe-nivel__cab');
   cab.append(no('span', 'tp-disp tp-passe-nivel__n', frase('passeNivel', l.n)), no('span', 'tp-num tp-passe-nivel__xp', `${numero(l.xp)} XP`));
+  if (s.authenticated && s.level === l.n) cab.appendChild(no('span', 'tp-passe-nivel__atual', tr('ATUAL')));
   if (estado === 'resgatado') { const ok = no('span', 'tp-passe-nivel__ok'); ok.innerHTML = ICONE_CHECK; ok.setAttribute('aria-hidden', 'true'); cab.appendChild(ok); }
   const lista = no('ul', 'tp-passe-nivel__premios');
   const ordem = { character: 0, weapon_skin: 1, coins: 2, xp_boost: 3 };

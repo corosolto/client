@@ -833,7 +833,7 @@ const DICT = {
   'Seu progresso já está contando.': 'Your progress is already counting.',
   'Para ganhar XP e resgatar as recompensas, entre na sua conta.': 'Sign in to earn XP and claim the rewards.',
   'VER O PASSE': 'SEE THE PASS', 'ENTRAR E JOGAR O PASSE': 'SIGN IN AND PLAY THE PASS', 'ENTRAR PARA JOGAR': 'SIGN IN TO PLAY',
-  'SEU NÍVEL': 'YOUR LEVEL', 'XP do nível': 'Level XP', 'NÍVEL MÁXIMO': 'MAX LEVEL', 'Níveis do passe': 'Pass levels',
+  'SEU NÍVEL': 'YOUR LEVEL', 'ATUAL': 'CURRENT', 'XP do nível': 'Level XP', 'NÍVEL MÁXIMO': 'MAX LEVEL', 'Níveis do passe': 'Pass levels',
   'Entre na sua conta para ganhar XP nas partidas e nas missões e resgatar as recompensas. O passe é grátis.':
     'Sign in to earn XP from matches and missions and claim the rewards. The pass is free.',
   'RESGATAR': 'CLAIM', 'RESGATANDO…': 'CLAIMING…', 'RESGATADO': 'CLAIMED', 'ENTRE PARA LIBERAR': 'SIGN IN TO UNLOCK',
