@@ -3811,7 +3811,7 @@ export class Game {
     const presentation = this._vmPresentation || { authored: false, melee: false, utility: false };
     const state = viewmodelVisibility({
       alive: this.player.alive,
-      firstPerson: vistaEfetiva(this.player, this.camView) === 'first',
+      firstPerson: this.camView === 'first',
       realScope,
       scopeMask,
       meleeReady: presentation.melee,
