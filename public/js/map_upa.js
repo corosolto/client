@@ -410,13 +410,17 @@ export function buildUpa(scene, T) {
     linha('#e0a92a', [[2.6, -33], [2.6, -25], [7, -25]]);
     linha('#e07b2a', [[1.7, -33], [1.7, 0], [7, 0]]);
     linha('#c0392b', [[0.8, -33], [0.8, 25], [7, 25]]);
-    const t = withSurfaceAllocation(() => tex(c), true); t.premultiplyAlpha = true; t.anisotropy = 4; return t;
+    // Sem espaço de cor: o sampler entrega o RGB premultiplicado ainda em sRGB e o shader desfaz nessa ordem.
+    const t = withSurfaceAllocation(() => tex(c), true); t.colorSpace = THREE.NoColorSpace; t.premultiplyAlpha = true; t.anisotropy = 4; return t;
   }
   // O slot de emissão carrega a camada com a UV crua do piso; o shader a compõe sobre o albedo.
   MAT.piso.emissiveMap = pisoCamada();
   MAT.piso.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>',
-      'vec4 upaCamada = texture2D( emissiveMap, vEmissiveMapUv );\n\tdiffuseColor.rgb = diffuseColor.rgb * ( 1.0 - upaCamada.a ) + upaCamada.rgb;');
+      `vec4 upaCamada = texture2D( emissiveMap, vEmissiveMapUv );
+	vec3 upaCor = upaCamada.rgb / max( upaCamada.a, 0.004 );
+	upaCor = mix( pow( ( upaCor + 0.055 ) / 1.055, vec3( 2.4 ) ), upaCor / 12.92, vec3( lessThanEqual( upaCor, vec3( 0.04045 ) ) ) );
+	diffuseColor.rgb = mix( diffuseColor.rgb, upaCor, upaCamada.a );`);
   };
   MAT.piso.customProgramCacheKey = () => 'upa-piso-camada';
 
