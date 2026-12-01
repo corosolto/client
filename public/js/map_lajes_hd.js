@@ -13,7 +13,12 @@ const CONJ = {
   forma: { media: [.147, .129, .105], metros: 1.8, cor: [texHD('hd_lajes/forma_color'), texHD512('hd_lajes/forma_color')], normal: [texHD('hd_lajes/forma_normal'), texHD512('hd_lajes/forma_normal')] },
   chapa: { media: [.161, .159, .152], cor: [texHD('hd_lajes/chapa_color'), texHD512('hd_lajes/chapa_color')], normal: [texHD('hd_lajes/chapa_normal'), texHD512('hd_lajes/chapa_normal')] },
 };
-const tex = ([url, meia]) => pbrTex(url, !/_normal(?:_512)?\.webp$/.test(url), 1, meia);
+const tex = ([url, meia]) => {
+  const normal = /_normal(?:_512)?\.webp$/.test(url);
+  const textura = pbrTex(url, !normal, 1, meia);
+  if (normal) textura.colorSpace = THREE.LinearSRGBColorSpace;
+  return textura;
+};
 // Chave = nome do material do mapa (lajes_houses.js nomeia todos); tabela em docs/hd-kit/lajes.md#materiais.
 // O tijolo NÃO muda de escala nem de UV (fiada de 19,3 cm no tile de 2 m); reboco e cimento puxam para o frio.
 const REGRAS = {

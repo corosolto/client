@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import * as THREE from '../../public/vendor/three.module.js';
+import { THREE } from './three-node.mjs';
 
 const root = new URL('../../public/js/', import.meta.url);
 const mutation = process.argv[2] || '';
@@ -22,8 +22,7 @@ async function kitModule(file) {
     else throw new Error(`mutação desconhecida: ${mutation}`);
     assert.notEqual(source, before, `mutação não aplicada em ${file}`);
   }
-  source = source.replace(/(from\s+['"])(\.\/[^'"]+)(['"])/g, (_, a, spec, z) => `${a}${new URL(spec, root).href}${z}`)
-    .replace(/(from\s+['"])three(['"])/g, `$1${new URL('../vendor/three.module.js', root).href}$2`);
+  source = source.replace(/(from\s+['"])(\.\/[^'"]+)(['"])/g, (_, a, spec, z) => `${a}${new URL(spec, root).href}${z}`);
   return import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
 }
 
