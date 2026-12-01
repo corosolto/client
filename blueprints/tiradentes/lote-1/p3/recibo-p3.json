@@ -156,6 +156,11 @@
     }
   },
   "sha256_deste_recibo": "em recibo-p3.json.sha256",
-  "aprovado_por": null,
-  "aprovacao": "pendente"
+  "aprovado_por": "Lampião",
+  "aprovacao": {
+    "commit_arte": "ed6c01ff0e02f88f6af6d2f06482714e9a27c0d8",
+    "data": "2026-12-01",
+    "mensagem": "status do Lampião \"P3 Tiradentes ACEITA: registrar no recibo (item 37)\" (o id da mensagem não veio no aviso)",
+    "item_lampiao": 37
+  }
 }
