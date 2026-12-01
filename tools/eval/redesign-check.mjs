@@ -60,6 +60,7 @@ const alvoPorMutante = {
   'selecao-coluna-unica': 'UIR13',
   'selecao-sem-rolagem': 'UIR13',
   'selecao-retrato-deformado': 'UIR13',
+  'selecao-retrato-colapsado': 'UIR13',
   'selecao-ficha-sem-rolagem': 'UIR13',
   'selecao-touch-empilhada': 'UIR13',
   'preview-gira-sozinho': 'UIR14',
@@ -313,6 +314,8 @@ css = muta('selecao-coluna-unica', css,
   'grid-template-areas:"roster preview sheet"', 'grid-template-areas:"roster"');
 css = muta('selecao-sem-rolagem', css,
   'align-content:start;gap:var(--s-2);overflow:auto;', 'align-content:start;gap:var(--s-2);overflow:hidden;');
+css = muta('selecao-retrato-colapsado', css,
+  'grid-auto-rows:max-content;', 'grid-auto-rows:minmax(0,1fr);');
 css = muta('selecao-retrato-deformado', css,
   '.char-row img{width:100%;aspect-ratio:1;', '.char-row img{width:100%;aspect-ratio:auto;');
 css = muta('selecao-ficha-sem-rolagem', css,
@@ -862,7 +865,7 @@ try {
 const selecaoLayoutOk = /class="char-stage"/.test(astro)
   && ['char-roster', 'char-sheet', 'char-preview-box', 'char-list'].every(c => astro.includes(`class="${c}"`))
   && /\.char-stage\s*\{[^}]*display:grid;[^}]*grid-template-columns:[^;]+;[^}]*grid-template-areas:"roster preview sheet"/s.test(css)
-  && /\.char-list\s*\{[^}]*grid-template-columns:repeat\(auto-fill,minmax\([^)]+\)\);[^}]*overflow:auto;/s.test(css)
+  && /\.char-list\s*\{[^}]*grid-auto-rows:max-content;[^}]*grid-template-columns:repeat\(auto-fill,minmax\([^)]+\)\);[^}]*overflow:auto;/s.test(css)
   && /\.char-row img\s*\{[^}]*width:100%;[^}]*aspect-ratio:1;/s.test(css)
   && /\.char-sheet-body\s*\{[^}]*overflow-y:auto;/s.test(css)
   && /\.char-stage\s*\{[^}]*grid-template-columns:[^;]+;grid-template-areas:"roster sheet"/s.test(css);
