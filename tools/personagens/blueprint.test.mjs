@@ -346,3 +346,28 @@ test('diretório do gerador que é link, de escrita aberta ou sem pai é recusad
   const ok = p.gerar([...P1, '--out', p.out, '--cru', p.raw]);
   assert.equal(ok.status, 0, ok.stderr);
 });
+
+test('--out reutilizado não trunca arquivo ligado por link físico: a entrada é trocada, o inode alheio fica', async (t) => {
+  const p = palco(t);
+  const p1 = join(p.dir, 'p1.png');
+  writeFileSync(p1, await folha(tres()));
+  const vitima = join(p.dir, 'vitima.txt');
+  writeFileSync(vitima, 'trabalho de verdade');
+  mkdirSync(p.out);
+  linkSync(vitima, join(p.out, 'silhueta.png'));
+  assert.equal(lstatSync(vitima).nlink, 2);
+  const r = p.conferir(['--traco', p1, '--out', p.out]);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.equal(readFileSync(vitima, 'utf8'), 'trabalho de verdade');
+  assert.equal(lstatSync(vitima).nlink, 1);
+  assert.notEqual(lstatSync(join(p.out, 'silhueta.png')).ino, lstatSync(vitima).ino);
+  assert.deepEqual(readdirSync(p.out).sort(), ['20m.png', 'grade-cabecas.png', 'silhueta.png']);
+  assert.equal((await sharp(join(p.out, 'silhueta.png')).metadata()).format, 'png');
+
+  const ligado = join(p.out, 'ligado.png');
+  linkSync(vitima, ligado);
+  escreverDentro(p.out, 'ligado.png', 'novo', { sobrescreve: true });
+  assert.equal(readFileSync(vitima, 'utf8'), 'trabalho de verdade');
+  assert.equal(readFileSync(ligado, 'utf8'), 'novo');
+  assert.deepEqual(readdirSync(p.out).filter((n) => n.includes('.tmp')), []);
+});

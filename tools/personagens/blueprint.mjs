@@ -1,6 +1,7 @@
 // Folha de blueprint de personagem: prompts por prancha e medidas da folha gerada.
 // Regras e limites vêm da skill qualidade-personagem §10 (traço → cor → 3D); nada aqui gera imagem.
-import { constants, lstatSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
+import { randomBytes } from 'node:crypto';
+import { constants, lstatSync, mkdirSync, mkdtempSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, parse, resolve, sep } from 'node:path';
 import sharp from 'sharp';
@@ -55,14 +56,18 @@ export function conferirDirPrivado(pedido, oque) {
   if (s.mode & 0o022) throw new Error(`${oque} ${real} está aberto à escrita de outros (chmod 700)`);
   return real;
 }
+// Nunca abre arquivo existente: grava um novo com O_EXCL e, ao sobrescrever, troca a entrada por rename.
 export function escreverDentro(raiz, nome, dados, { sobrescreve = false } = {}) {
   const alvo = dentroDe(raiz, nome);
   if (dirname(alvo) !== resolve(raiz)) throw new Error(`${nome}: só arquivo direto no destino ${raiz}`);
   const s = lstatOuNada(alvo);
   if (s?.isSymbolicLink()) throw new Error(`${alvo} é link simbólico: nada foi gravado`);
   if (s && !(sobrescreve && s.isFile())) throw new Error(`${alvo} já existe: nada foi gravado`);
-  const { O_WRONLY, O_CREAT, O_EXCL, O_TRUNC, O_NOFOLLOW } = constants;
-  writeFileSync(alvo, dados, { flag: O_WRONLY | O_CREAT | O_NOFOLLOW | (sobrescreve ? O_TRUNC : O_EXCL), mode: 0o600 });
+  const novo = (caminho) => writeFileSync(caminho, dados, { flag: constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW, mode: 0o600 });
+  if (!s) { novo(alvo); return alvo; }
+  const provisorio = join(dirname(alvo), `.${basename(alvo)}.${randomBytes(8).toString('hex')}.tmp`);
+  novo(provisorio);
+  try { renameSync(provisorio, alvo); } catch (e) { rmSync(provisorio, { force: true }); throw e; }
   return alvo;
 }
 export const PRANCHAS = ['item', 'p1-traco', 'p1-cor', 'p2-maos', 'p3-expressoes'];
