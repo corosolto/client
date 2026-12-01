@@ -164,7 +164,7 @@ const NORMAL_REL = THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= no
 // Rua: cimentado em placas, asfalto só no meio da rua, calçada de 1,2 m no pé de cada fachada (hdDs = campoFachadas), sarjeta e poça.
 // Sem campo vale a lista fixa de |x|; cada grão some pelo próprio fwidth. Medidas e albedo: docs/hd-kit/corrego.md#rua.
 function chaoHD(m, poca, campo) {
-  m.map = tex('piso_cor_rug'); m.normalMap = tex('piso_normal', false); m.roughnessMap = null; m.roughness = 1; m.normalScale.set(1.1, 1.1); m.color.setHex(0xffffff);
+  m.map = tex('piso_cor_rug'); m.normalMap = null; m.roughnessMap = null; m.roughness = .9; m.metalness = 0; m.color.setHex(0xffffff);
   m.onBeforeCompile = (s) => { mundo(s, 1.2);
     if (campo) { s.uniforms.hdFachadas = { value: campo }; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D hdFachadas;'); }
     s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
@@ -231,8 +231,7 @@ function chaoHD(m, poca, campo) {
         float hdGr = 1.0 + (1.0 - smoothstep(0.12, 0.5, hdFw * 34.0)) * (hdN(hdP * 34.0) - 0.5) * 0.11 + (1.0 - smoothstep(0.12, 0.5, hdFw * 87.0)) * (hdN(hdP * 87.0) - 0.5) * 0.065;
         diffuseColor.rgb = hdC * hdGr * mix(0.92, 1.08, hdB);
         hdRug = max(mix(mix(hdRug, max(hdRug, 0.72), hdAsf), 0.45, max(hdUm * 0.3, max(hdCan * 0.4, hdSarj * 0.35))), 0.45); hdRug = mix(hdRug, 0.15, hdPoca); hdRel = 1.0 - 0.4 * hdAsf - 0.8 * hdPoca - 0.5 * hdJunta - 0.3 * hdCalc; }`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * hdRug;')
-      .replace('#include <normal_fragment_maps>', NORMAL_REL); };
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness;'); };
   m.customProgramCacheKey = () => `corrego-hd-chao14-${poca ? 1 : 0}-${campo ? 1 : 0}`;
 }
 // Campo de distância às fachadas (hdFachadas), 8 px/m sobre 48 × 80 m: R = distância (0–4 m), GB = normal da fachada mais perto.
@@ -932,7 +931,7 @@ const ESCADA_R26 = `{ float hdAxr = abs(vHdPos.x), hdS = 13.6 - hdAxr, hdPlR = 0
     float hdRxB; float hdTabB = hdFormaR26(hdSl2, vHdPos.z, 0.15, hdRxB), hdInf = smoothstep(0.62, 0.8, hdN(vec2(hdSl2 * 1.7, vHdPos.z * 0.6) + 5.0));
     diffuseColor.rgb = hdUmido(vec3(0.19, 0.185, 0.17) * hdTabB * (0.9 + 0.2 * hdMacro) * hdGrao(vHdPos.xz), 0.5 * hdInf) * (1.0 - 0.25 * hdInf); hdRel = 0.2;
   } }`;
-// Vala de água servida do chão r26 chegando ao canal: canaleta escura no topo do muro (|x| 3–5) e escorrido na face, nos mesmos z do chaoR26.
+// Vala de água servida chegando ao canal: canaleta no topo do muro e escorrido na face.
 const VALA_R26 = `{ float hdZsV = vHdPos.z - (vHdPos.x < 0.0 ? 3.7 : 0.0) - 0.75 + 0.3 * sin(vHdPos.x * 0.7);
   float hdVzC = min(min(abs(hdZsV + 21.0), abs(hdZsV + 8.7)), min(abs(hdZsV - 11.1), abs(hdZsV - 24.3)));
   float hdValaC = (1.0 - smoothstep(0.11, 0.14 + fwidth(vHdPos.z) * 1.5, hdVzC)) * hdPiso * step(-0.05, hdY);
@@ -942,8 +941,8 @@ const VALA_R26 = `{ float hdZsV = vHdPos.z - (vHdPos.x < 0.0 ? 3.7 : 0.0) - 0.75
 // Tijolo cru (pbr_bricks051), r26: regra única do bloco + respingo no pé e eflorescência sob a cinta (y = k·2,8 − 0,17).
 // Faixa do corpo por pavimento (mod 2,8): só tom igualado, junta e relevo; cinta, verga e topo de concreto como na blocoHD.
 function tijoloR26(m, texR26) {
-  const cor = pbrTex(texHD('hd_corrego/bloco_cor_rug'), true, 1, texHD512('hd_corrego/bloco_cor_rug')), nor = pbrTex(texHD('hd_corrego/bloco_normal'), false, 1, texHD512('hd_corrego/bloco_normal')); texR26.push(cor, nor);
-  m.map = cor; m.normalMap = nor; m.roughnessMap = null; m.roughness = 1; m.normalScale.set(1, 1); m.color.setHex(0xffffff);
+  const cor = pbrTex(texHD('hd_corrego/bloco_cor_rug'), true, 1, texHD512('hd_corrego/bloco_cor_rug')); texR26.push(cor);
+  m.map = cor; m.normalMap = null; m.roughnessMap = null; m.roughness = .9; m.metalness = 0; m.color.setHex(0xffffff);
   m.onBeforeCompile = (s) => { mundo(s, 1.0, false, R26_GLSL);
     s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `
       float hdRug = 0.95, hdRel = 1.0; vec2 hdUvB = vec2(0.0); vec4 hdGrB = vec4(0.0); diffuseColor.a = 1.0;
@@ -965,8 +964,7 @@ function tijoloR26(m, texR26) {
         hdC = hdUmido(hdC, 0.45 * hdEsc) * (1.0 - 0.25 * hdEsc);
         float hdSuj = (1.0 - smoothstep(0.04, 0.55, hdY)) * (1.0 - hdPiso); hdC = hdUmido(hdC, 0.5 * hdSuj) * (1.0 - 0.3 * hdSuj);
         diffuseColor.rgb = hdC; hdRug = mix(0.95, 0.8, hdCinta); hdRel = 1.0 - 0.75 * hdCinta; }`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * hdRug;')
-      .replace('#include <normal_fragment_maps>', normalR26(0.153, 0.145)); };
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness;'); };
   m.customProgramCacheKey = () => 'corrego-r26-tijolo3';
 }
 // Mureta do vão da travessia, r26: por dentro o bloco da regra única (tom uniforme acima de 0,6 m do tabuleiro); por fora, com
@@ -1059,116 +1057,20 @@ function pilarR26(m) {
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + R26_NORMAL); };
   m.customProgramCacheKey = () => 'corrego-r26-pilar1';
 }
-// Rua em três faixas (trilha batida nos eixos da planta, margem solta com brita e cacos, cimentado junto às paredes) + vala, remendos,
-// poça na guia e tampa de ferro. Invariante: precisa do campo de distância às fachadas; sem ele quem entra é a chaoHD.
-function chaoR26(m, poca, campo, texR26) {
-  const pedra = pbrTex('hd_sertao/dry_ground_rocks_cor', true); texR26.push(pedra);
-  m.map = tex('piso_cor_rug'); m.normalMap = tex('piso_normal', false); m.roughnessMap = null; m.roughness = 1; m.normalScale.set(1.1, 1.1); m.color.setHex(0xffffff);
-  m.onBeforeCompile = (s) => { mundo(s, 1.9);
-    s.uniforms.hdFachadas = { value: campo }; s.uniforms.hdPedra = { value: pedra };
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D hdFachadas; uniform sampler2D hdPedra;')
-      .replace('#include <map_fragment>', `#include <map_fragment>
-      float hdRug = 1.0, hdRel = 1.0; diffuseColor.a = 1.0;
-      { vec2 hdP = vHdPos.xz; float hdFw = max(fwidth(hdP.x), fwidth(hdP.y)), hdAx = abs(vHdPos.x);
-        float hdB = hdN(hdP * 0.23 + 3.1), hdM = hdN(hdP * 0.9 + 7.0), hdF = hdN(hdP * 3.7);
-        vec4 hdFd = texture2D(hdFachadas, (hdP + vec2(24.0, 40.0)) / vec2(48.0, 80.0)); float hdDs = hdFd.r * 4.0;
-        vec2 hdFn = hdFd.gb * 2.0 - 1.0; hdFn = length(hdFn) > 0.2 ? normalize(hdFn) : vec2(1.0, 0.0);
-        float hdAo = dot(hdP, vec2(-hdFn.y, hdFn.x)), hdPerp = dot(hdP, hdFn);
-        // Terra batida sem trinca: do dry_ground_rocks só entram a mancha (mip +4) e o pedrisco borrado (mip +2); a trinca fina dele some.
-        float hdTerra = clamp(dot(texture2D(hdPedra, vec2(hdP.x * 0.83 + hdP.y * 0.56, hdP.y * 0.83 - hdP.x * 0.56) / 3.1, 4.0).rgb, ${LUMA}) / 0.070, 0.6, 1.5);
-        vec4 hdCt = sampledDiffuseColor; float hdCl = dot(hdCt.rgb, ${LUMA}) / 0.118;
-        float hdPl = dot(texture2D(hdPedra, hdP / 1.4 + 0.37, 2.0).rgb, ${LUMA}) / 0.08;
-        float hdRua = smoothstep(15.2, 15.5, hdAx), hdZs = hdP.y - (hdP.x < 0.0 ? 3.7 : 0.0);
-        float hdTz = min(min(abs(hdZs + 21.0), abs(hdZs + 8.7)), min(abs(hdZs - 11.1), abs(hdZs - 24.3)));
-        float hdZw = hdZs + 0.3 * sin(hdP.x * 0.41 + 1.0), hdTzw = min(min(abs(hdZw + 21.0), abs(hdZw + 8.7)), min(abs(hdZw - 11.1), abs(hdZw - 24.3)));
-        // Cimentado: hdDs = distância à fachada; borda por ruído em duas escalas, sem aresta reta (quase reta só na rua do spawn, sob a guia).
-        float hdQl = (hdN(hdP * 0.62 + 2.0) - 0.5) * 0.9 * (1.0 - hdRua), hdAxV = hdAx + (hdN(hdP * 1.1 + 5.0) - 0.5) * 1.0;
-        float hdQb = ((hdN(hdP * 2.6 + 4.0) - 0.5) * 0.34 + (hdN(hdP * 9.0) - 0.5) * 0.12) * mix(1.0, 0.25, hdRua);
-        float hdWc = mix(0.74 + 0.16 * hdN(vec2(hdAo * 0.35, 2.0)), 1.22, hdRua), hdDsQ = hdDs + hdQb + hdQl * 0.45;
-        float hdViela = (1.0 - smoothstep(1.30, 1.40 + hdFw * 1.5, hdTz + hdQb + hdQl * 0.6)) * smoothstep(7.2, 7.5, hdAxV) * (1.0 - smoothstep(15.3, 15.6, hdAxV));
-        float hdCim = max(1.0 - smoothstep(hdWc - 0.01, hdWc + 0.012 + hdFw * 1.5, hdDsQ), hdViela);
-        float hdDegC = (1.0 - hdCim) * (1.0 - smoothstep(0.0, 0.07, hdDsQ - hdWc)) * (1.0 - hdViela);
-        // Trilha: distância ao eixo mais próximo (os três longitudinais e, entre a beira e a rua do spawn, os becos transversais).
-        float hdW1 = sin(hdP.y * 0.21) * 0.35 + sin(hdP.y * 0.53 + 1.0) * 0.2;
-        float hdDt = min(min(abs(hdAx - 20.6 - hdW1), abs(hdAx - 6.3 - hdW1 * 0.4)), abs(hdAx - 13.65 - hdW1 * 0.5));
-        hdDt = min(hdDt, hdTzw + 9.0 * (1.0 - step(6.0, hdAx) * step(hdAx, 20.8)));
-        float hdTri = (1.0 - smoothstep(0.55, 0.95, hdDt + (hdB - 0.5) * 0.5 + (hdF - 0.5) * 0.15)) * (1.0 - hdCim);
-        float hdEnt = smoothstep(0.50, 0.70, hdN(hdP * 1.1 + 11.0) * 0.6 + hdF * 0.4) * (1.0 - hdTri);
-        vec3 hdBrita = vec3(0.135, 0.122, 0.105) * hdPl;
-        vec3 hdSolta = mix(vec3(0.152, 0.130, 0.104) * mix(0.86, 1.12, hdB) * mix(1.0, hdTerra, 0.7), hdBrita, 0.25 + 0.55 * hdEnt);
-        float hdRoda = (1.0 - smoothstep(0.07, 0.17, abs(abs(hdAx - 20.6 - hdW1) - 0.62))) * hdRua * (0.5 + 0.5 * hdN(vec2(hdP.y * 0.7, 3.0)));
-        float hdPe = smoothstep(0.62, 0.72, hdN(hdP * vec2(3.1, 5.3) + 9.0)), hdMoto = (1.0 - smoothstep(0.025, 0.07, hdDt)) * smoothstep(0.35, 0.6, hdN(hdP * 0.21 + 5.0));
-        vec3 hdBatida = mix(vec3(0.142, 0.122, 0.098) * (0.93 + 0.14 * hdM) * mix(1.0, hdTerra, 0.5) * (1.0 - 0.13 * hdRoda - 0.08 * hdPe - 0.10 * hdMoto), hdBrita, 0.12);
-        vec3 hdC = mix(hdSolta, hdBatida, hdTri) * (1.0 - 0.3 * hdDegC);
-        // Pedrisco: seixo anguloso de 0,5–1,8 cm em 3 de cada 10 células de 7 cm (menos na trilha batida), com meia-luz; some abaixo de ~1 px.
-        { vec2 hdSg = hdP / 0.07, hdSi = floor(hdSg), hdSf = fract(hdSg) - 0.5 - (vec2(hdH(hdSi + 21.0), hdH(hdSi + 29.0)) - 0.5) * 0.5;
-          float hdSa = hdH(hdSi + 2.5) * 6.283, hdSk = hdH(hdSi + 5.5), hdSr = 0.07 + 0.19 * hdSk * hdSk;
-          vec2 hdSq = vec2(hdSf.x * cos(hdSa) - hdSf.y * sin(hdSa), (hdSf.x * sin(hdSa) + hdSf.y * cos(hdSa)) * (1.2 + 0.7 * hdH(hdSi + 9.5)));
-          float hdSd = mix(length(hdSq), max(abs(hdSq.x), abs(hdSq.y)) * 1.15, 0.6);
-          float hdSeixo = step(0.70 + 0.2 * hdTri, hdH(hdSi + 13.5)) * (1.0 - smoothstep(hdSr - 0.04, hdSr + hdFw * 14.3, hdSd)) * (1.0 - smoothstep(0.006, 0.02, hdFw)) * (1.0 - hdCim);
-          hdC = mix(hdC, mix(vec3(0.19, 0.18, 0.16), vec3(0.090, 0.084, 0.075), hdH(hdSi + 7.5)) * (1.0 + 1.2 * (hdSf.x - hdSf.y)), 0.7 * hdSeixo); }
-        { vec2 hdCg = hdP / 0.33, hdCi = floor(hdCg), hdCf = fract(hdCg) - 0.5 - (vec2(hdH(hdCi), hdH(hdCi + 7.0)) - 0.5) * 0.5;
-          float hdCa = hdH(hdCi + 3.0) * 6.283, hdCs = 0.07 + 0.09 * hdH(hdCi + 5.0);
-          vec2 hdCr = vec2(hdCf.x * cos(hdCa) - hdCf.y * sin(hdCa), hdCf.x * sin(hdCa) + hdCf.y * cos(hdCa));
-          float hdCaco = step(0.80, hdH(hdCi + 13.0)) * (1.0 - smoothstep(0.0, 0.02 + hdFw * 4.5, max(abs(hdCr.x) - hdCs, abs(hdCr.y) - hdCs * 0.6))) * (1.0 - smoothstep(0.03, 0.10, hdFw)) * (0.25 + 0.75 * hdEnt) * (1.0 - hdTri) * (1.0 - hdCim);
-          hdC = mix(hdC, (hdH(hdCi + 17.0) < 0.55 ? vec3(0.30, 0.125, 0.065) : vec3(0.24, 0.235, 0.215)) * (0.8 + 0.4 * hdF), hdCaco); }
-        { float hdCj = fract(hdAo / 1.8), hdCd = min(hdCj, 1.0 - hdCj) * 1.8, hdVisJ = (1.0 - smoothstep(0.02, 0.08, hdFw));
-          float hdJc = (1.0 - smoothstep(0.005, 0.012 + hdFw * 1.5, hdCd)) * hdVisJ;
-          float hdTc = floor(hdAo / 3.6), hdTx = hdAo - (hdTc + 0.5 + (hdH(vec2(hdTc, 3.0)) - 0.5) * 0.6) * 3.6;
-          float hdTw = (hdN(vec2(hdTc * 7.31, hdPerp * 2.3)) - 0.5) * 0.5 + (hdN(vec2(hdTc * 3.7 + 9.0, hdPerp * 9.0)) - 0.5) * 0.08;
-          float hdTrc = (1.0 - smoothstep(0.003, 0.006 + hdFw * 1.2, abs(hdTx - hdTw))) * hdVisJ;
-          vec3 hdCimC = vec3(0.200, 0.190, 0.170) * hdCl * mix(0.93, 1.06, hdH(vec2(floor(hdAo / 1.8), floor(hdPerp * 0.5)))) * (0.94 + 0.12 * hdB);
-          hdCimC *= (1.0 - 0.35 * hdJc) * (1.0 - 0.5 * hdTrc) * (1.0 - 0.22 * (1.0 - smoothstep(0.0, 0.25, hdDs)) * (0.6 + 0.4 * hdM));
-          hdC = mix(hdC, hdCimC, hdCim); hdRug = mix(1.0, clamp(hdCt.a * 1.5, 0.55, 1.0), hdCim); hdRel = mix(1.0, 0.3, hdCim); }
-        { vec2 hdRq = abs(hdP);
-          float hdR1 = max(abs(hdRq.x - 20.3) - 0.60, abs(hdRq.y - 6.8) - 0.45), hdR2 = max(abs(hdRq.x - 13.6) - 0.45, abs(hdRq.y - 16.3) - 0.70);
-          float hdR3 = max(abs(hdRq.x - 6.4) - 0.50, abs(hdRq.y - 2.6) - 0.65), hdR4 = max(abs(hdRq.x - 17.2) - 0.70, abs(hdRq.y - 7.2) - 0.50);
-          float hdRd = min(min(hdR1, hdR2), min(hdR3, hdR4)) + (hdN(hdP * 1.7 + 3.0) - 0.5) * 0.50 + (hdN(hdP * 6.1) - 0.5) * 0.16;
-          float hdRem = (1.0 - smoothstep(0.0, 0.015 + hdFw * 1.5, hdRd)) * (1.0 - hdCim), hdRemB = (1.0 - smoothstep(0.0, 0.05 + hdFw, abs(hdRd))) * (1.0 - hdCim);
-          hdC = mix(hdC, vec3(0.215, 0.207, 0.188) * hdCl * (0.92 + 0.16 * hdM), hdRem) * (1.0 - 0.3 * hdRemB); hdRug = mix(hdRug, 0.8, hdRem); hdRel = mix(hdRel, 0.3, hdRem); }
-        { float hdVx = abs(hdAx - 13.25 - 0.35 * sin(hdP.y * 0.45) - 0.12 * sin(hdP.y * 1.3 + 2.0));
-          float hdZv = hdZs - 0.75 + 0.3 * sin(hdP.x * 0.7), hdVz = min(min(abs(hdZv + 21.0), abs(hdZv + 8.7)), min(abs(hdZv - 11.1), abs(hdZv - 24.3)));
-          float hdVd = min(hdVx, hdVz + 9.0 * (1.0 - step(5.0, hdAx) * step(hdAx, 13.4))) + (hdN(hdP * 7.0) - 0.5) * 0.05;
-          float hdVala = 1.0 - smoothstep(0.11, 0.135 + hdFw * 1.5, hdVd), hdLimoV = (1.0 - smoothstep(0.13, 0.26, hdVd)) * (1.0 - hdVala) * (0.5 + 0.5 * hdN(hdP * 5.0 + 3.0));
-          hdC = mix(hdC, vec3(0.072, 0.098, 0.040) * (0.7 + 0.6 * hdF), 0.7 * hdLimoV);
-          hdC = mix(hdC, vec3(0.040, 0.048, 0.043) * (0.8 + 0.4 * hdM), 0.92 * hdVala); hdRug = mix(hdRug, 0.28, hdVala); hdRel *= 1.0 - 0.8 * hdVala; }
-        ${poca ? `{ float hdSarj = step(1.36, hdDs) * hdRua * (1.0 - hdCim);
-          float hdPoG = smoothstep(0.72, 0.78, hdN(vec2(hdAo * 0.31, floor(hdPerp * 0.25) + 5.0)) + (hdN(hdP * 3.0 + 2.0) - 0.5) * 0.10) * (1.0 - smoothstep(1.75, 1.95, hdDs + (hdN(hdP * 2.1) - 0.5) * 0.3)) * hdSarj;
-          float hdUmS = max(hdPoG, (1.0 - smoothstep(1.5, 1.8, hdDs)) * hdSarj * (0.5 + 0.5 * hdN(vec2(hdAo * 0.7, 1.0))));
-          hdC = hdUmido(hdC, 0.4 * hdUmS) * (1.0 - 0.2 * hdUmS);
-          hdC = mix(hdC, vec3(0.040, 0.048, 0.044), 0.9 * hdPoG); hdRug = mix(hdRug, 0.15, hdPoG); hdRel *= 1.0 - 0.9 * hdPoG; }` : ''}
-        { vec2 hdBp = vec2(abs(hdP.x) - 15.6, abs(hdP.y) - 4.6), hdBc = vec2(hdBp.x * 0.985 - hdBp.y * 0.174, hdBp.x * 0.174 + hdBp.y * 0.985); float hdBr = length(hdBp);
-          float hdCol = mix(max(abs(hdBc.x), abs(hdBc.y)), length(hdBc) * 0.82, 0.45) - 0.50 + (hdN(hdP * 4.3 + 6.0) - 0.5) * 0.22 + (hdN(hdP * 13.0) - 0.5) * 0.06 + smoothstep(0.55, 0.8, hdN(hdP * 2.9 + 1.0)) * 0.22 * step(0.0, hdBc.x + hdBc.y);
-          float hdColar = (1.0 - smoothstep(0.0, 0.012 + hdFw * 1.5, hdCol)) * step(0.30, hdBr), hdTampa = 1.0 - smoothstep(0.295, 0.30 + hdFw * 1.5, hdBr), hdAnel = smoothstep(0.255, 0.26 + hdFw, hdBr) * hdTampa;
-          vec2 hdXa = fract(hdBp / 0.055) - 0.5; float hdXad = (1.0 - smoothstep(0.25, 0.32, max(abs(hdXa.x), abs(hdXa.y)))) * (1.0 - smoothstep(0.01, 0.03, hdFw)) * (1.0 - hdAnel);
-          float hdTrC = (1.0 - smoothstep(0.004, 0.008 + hdFw * 1.2, abs(hdBc.x - 0.12 - (hdN(vec2(hdBc.y * 4.0, 7.0)) - 0.5) * 0.2))) * hdColar;
-          hdC *= 1.0 - 0.3 * (1.0 - smoothstep(0.0, 0.06, hdCol)) * step(0.0, hdCol);
-          hdC = mix(hdC, vec3(0.225, 0.215, 0.195) * hdCl * (1.0 - 0.5 * hdTrC), hdColar);
-          hdC = mix(hdC, vec3(0.050, 0.046, 0.042) * (0.85 + 0.3 * hdM) * (1.0 + 0.5 * hdXad) * (1.0 + 0.4 * hdAnel), hdTampa);
-          hdC = mix(hdC, vec3(0.105, 0.060, 0.035), 0.35 * hdTampa * smoothstep(0.5, 0.75, hdN(hdP * 11.0)));
-          hdRug = mix(mix(hdRug, 0.75, hdColar), 0.6, hdTampa); hdRel = mix(hdRel, 0.25, max(hdColar, hdTampa)); }
-        float hdGr = 1.0 + (1.0 - smoothstep(0.12, 0.5, hdFw * 34.0)) * (hdN(hdP * 34.0) - 0.5) * 0.10 + (1.0 - smoothstep(0.12, 0.5, hdFw * 87.0)) * (hdN(hdP * 87.0) - 0.5) * 0.06;
-        diffuseColor.rgb = hdC * hdGr; }`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * hdRug;')
-      .replace('#include <normal_fragment_maps>', NORMAL_REL); };
-  m.customProgramCacheKey = () => `corrego-r26-chao2-${poca ? 1 : 0}`;
-}
-// Telhado, r26: chapas de 1,06 × 2,24 m — 4 em 5 de fibrocimento (hd_corrego/fibro, 12 ondas × 1 recobrimento = 2,124 × 2,24 m), 1 em 5 de
-// zinco. Na placa instanciada (USE_INSTANCING = addPlacaSB) a lateral é pintada como borda de chapa sobre terça; parede de chapa não muda.
 function chapaR26(m, r, U, texR26) {
-  const fibro = pbrTex(texHD('hd_corrego/fibro_cor_rug'), true, 1, texHD512('hd_corrego/fibro_cor_rug')), fibroN = pbrTex(texHD('hd_corrego/fibro_normal'), false, 1, texHD512('hd_corrego/fibro_normal')); texR26.push(fibro, fibroN);
-  m.map = tex('chapa_color'); m.normalMap = tex('chapa_normal', false); m.roughnessMap = null; m.roughness = .66; m.metalness = .35; m.normalScale.set(.6, .6);
+  const fibro = pbrTex(texHD('hd_corrego/fibro_cor_rug'), true, 1, texHD512('hd_corrego/fibro_cor_rug')); texR26.push(fibro);
+  m.map = tex('chapa_color'); m.normalMap = null; m.roughnessMap = null; m.roughness = .9; m.metalness = 0;
   m.onBeforeCompile = (s) => { mundo(s, 1.0, 'caimento');
-    s.uniforms.hdCerA = U.cerA; s.uniforms.hdCerB = U.cerB; s.uniforms.hdFibro = { value: fibro }; s.uniforms.hdFibroN = { value: fibroN };
+    s.uniforms.hdCerA = U.cerA; s.uniforms.hdCerB = U.cerB; s.uniforms.hdFibro = { value: fibro };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vHdLoc; varying vec3 vHdLn;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
       vHdLoc = position; vHdLn = normal;
       #ifdef USE_INSTANCING
         vHdLoc *= vec3(length(instanceMatrix[0].xyz), 1.0, length(instanceMatrix[2].xyz));
       #endif`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 hdCerA[6]; uniform vec4 hdCerB[6]; uniform sampler2D hdFibro; uniform sampler2D hdFibroN; varying vec3 vHdLoc; varying vec3 vHdLn;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 hdCerA[6]; uniform vec4 hdCerB[6]; uniform sampler2D hdFibro; varying vec3 vHdLoc; varying vec3 vHdLn;')
       .replace('#include <map_fragment>', `#include <map_fragment>
-      float hdMetal = 1.0, hdRug = 1.0, hdRel = 1.0, hdTelha = 0.0, hdFibK = 0.0; vec3 hdNF = vec3(0.0, 0.0, 1.0); diffuseColor.a = 1.0;
+      float hdTelha = 0.0; diffuseColor.a = 1.0;
       { vec2 hdQ = vec2(vHdPos.x + vHdPos.z, vHdPos.y);
         vec3 hdGn = normalize(cross(dFdx(vHdPos), dFdy(vHdPos))); hdTelha = smoothstep(0.35, 0.6, abs(hdGn.y)); float hdCorpoC = hdCorpoF(vHdPos.y) * (1.0 - hdTelha);
         { vec3 hdMedC = diffuse * texture2D(map, vMapUv, 5.0).rgb; diffuseColor.rgb = mix(diffuseColor.rgb, hdMedC * clamp(diffuseColor.rgb / max(hdMedC, vec3(1e-4)), 0.93, 1.07), hdCorpoC); }
@@ -1182,7 +1084,6 @@ function chapaR26(m, r, U, texR26) {
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, ${LUMA})) * vec3(0.96, 1.0, 1.05) * 1.7, 0.88 * hdTelha * (1.0 - hdFerr));
         float hdOnda = cos(vMapUv.x * 81.68) * (1.0 - smoothstep(0.12, 0.5, hdPx.x * 13.0));
         diffuseColor.rgb *= 1.0 + 0.12 * hdOnda * hdTelha;
-        hdMetal = (1.0 - 0.8 * hdFerr) * (1.0 - hdTelha); hdRug = 1.0 + 0.3 * hdFerr + 0.35 * hdTelha; hdRel = mix(1.0, 0.6, hdTelha);
         float hdCer = 0.0;
         for (int i = 0; i < 6; i++) { vec4 hA = hdCerA[i], hB = hdCerB[i]; vec2 hdDc = vHdPos.xz - hA.xy;
           vec2 hdLc = vec2(hdDc.x * hA.z - hdDc.y * hA.w, hdDc.x * hA.w + hdDc.y * hA.z);
@@ -1196,9 +1097,9 @@ function chapaR26(m, r, U, texR26) {
           hdTer = mix(hdTer, vec3(0.22, 0.20, 0.16), 0.7 * step(0.86, hdH(floor(hdT) + 7.0)));
           hdTer = mix(hdTer, vec3(0.12, 0.14, 0.08), 0.5 * smoothstep(0.55, 0.75, hdN(vHdPos.xz * 1.1 + 3.0)));
           hdTer *= mix(1.0, (0.78 + 0.32 * hdOndaC) * (1.0 - 0.35 * hdSombra), hdTa);
-          diffuseColor.rgb = mix(diffuseColor.rgb, hdTer, hdCer); hdMetal *= 1.0 - hdCer; hdRug = mix(hdRug, 1.3, hdCer); hdRel = mix(hdRel, 0.3, hdCer); }
+          diffuseColor.rgb = mix(diffuseColor.rgb, hdTer, hdCer); }
         // v do mapa desce o caimento: o ladrilho entra com v invertido (alto da imagem = alto da água) e o recobrimento cai na divisa das chapas.
-        vec2 hdUvF = vec2(vMapUv.x / 2.124, 0.5 - vMapUv.y / 2.24); vec3 hdFt = texture2D(hdFibro, hdUvF).rgb, hdFn2 = texture2D(hdFibroN, hdUvF).xyz * 2.0 - 1.0;
+        vec2 hdUvF = vec2(vMapUv.x / 2.124, 0.5 - vMapUv.y / 2.24); vec3 hdFt = texture2D(hdFibro, hdUvF).rgb;
         if (hdTelha > 0.5 && hdCer < 0.5) {
           float hdUu = vMapUv.x, hdVv = vMapUv.y, hdCima = step(0.0, hdGn.y); vec2 hdCh = vec2(floor(hdUu / 1.062), floor(hdVv / 2.24)), hdPxS = vec2(fwidth(hdUu), fwidth(hdVv));
           float hdFu = fract(hdUu / 1.062) * 1.062, hdFv = fract(hdVv / 2.24) * 2.24, hdZn = step(0.8, hdH(hdCh + 31.0)), hdVelha = step(0.45, hdH(hdCh + 37.0));
@@ -1213,22 +1114,18 @@ function chapaR26(m, r, U, texR26) {
           vec3 hdZin = mix(vec3(0.30, 0.315, 0.325) * mix(0.9, 1.1, hdH(hdCh + 5.0)) * (1.0 + 0.10 * hdWz), vec3(0.22, 0.085, 0.035), min(1.0, 0.8 * hdFerZ + 0.6 * hdPregoF));
           hdZin = mix(hdZin, vec3(0.05), 0.8 * hdPrego) * (1.0 - 0.5 * (1.0 - smoothstep(0.0, 0.03 + hdPxS.y * 1.5, hdFv))) * (1.0 - 0.3 * (1.0 - smoothstep(0.0, 0.012 + hdPxS.x * 1.5, hdFu)));
           diffuseColor.rgb = mix(hdFib, hdZin, hdZn) * mix(0.8, 1.0, hdCima) * hdGrao(vHdPos.xz);
-          float hdLisa = hdZn * (1.0 - hdFerZ);
-          hdMetal = 0.5 * hdLisa; hdRug = mix(1.35, 0.85, hdLisa); hdRel = hdZn; hdFibK = 1.0 - hdZn;
-          hdNF = normalize(vec3((hdFn2.x + 0.051) * 1.3, -(hdFn2.y + 0.145) * 1.3, hdFn2.z)); }
+        }
         #ifdef USE_INSTANCING
         if (abs(vHdLn.y) < 0.5) {
           float hdProf = 0.05 - vHdLoc.y, hdBeiral = step(0.5, abs(vHdLn.x)), hdEspC = 0.012 + hdBeiral * 0.012 * (0.5 + 0.5 * cos(vHdLoc.z * 35.5));
           float hdFolhaB = 1.0 - smoothstep(hdEspC, hdEspC + fwidth(hdProf) * 1.5 + 0.001, hdProf);
           vec3 hdMad = vec3(0.085, 0.070, 0.055) * (0.8 + 0.4 * hdN(vec2(mix(vHdLoc.x, vHdLoc.z, hdBeiral) * 3.0, hdProf * 90.0))) * (0.5 + 0.5 * smoothstep(hdEspC, hdEspC + 0.02, hdProf));
-          diffuseColor.rgb = mix(hdMad, vec3(0.24, 0.235, 0.215), hdFolhaB); hdMetal = 0.0; hdRug = 1.3; hdRel = 0.0; hdFibK = 0.0; }
+          diffuseColor.rgb = mix(hdMad, vec3(0.24, 0.235, 0.215), hdFolhaB); }
         #endif
       }`)
       .replace('#include <color_fragment>', aoMeio('mix(1.0, 0.2, hdTelha)'))
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = min(1.0, roughness * hdRug);')
-      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = metalness * hdMetal;')
-      .replace('#include <normal_fragment_maps>', NORMAL_REL.replace('normal = normalize( tbn * mapN );', 'mapN = mix(mapN, hdNF, hdFibK);\n\tnormal = normalize( tbn * mapN );'))
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * 0.12 * hdTelha;'); };
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness;')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = metalness;'); };
   m.customProgramCacheKey = () => `corrego-r26-chapa2-${r.ferrugem}`;
 }
 // Barraco de passagem (matBar), r26: colcha de panos de 1,10 m (tábua hd_corrego/tabua, madeirite, zinco) no lugar do compensado claro.
@@ -1315,7 +1212,7 @@ export function aplicaCorregoHD(scene, renderer, opts = {}) {
     if (r.semMapa) { m.map = null; m.normalMap = null; m.roughnessMap = null; }
     if (r.janela) { if (!U.janelas.value) criadas.push(U.janelas.value = atlasJanelas(), U.portas.value = atlasPortas()); const d = marcaVaos(obj); if (d) desfazVaos.push(d); }
     if (r.concreto || r.semEmissivo) m.emissive.setHex(0x000000);
-    if (r.chao) { if (o.rua3 && campo) chaoR26(m, o.poca, campo, texR26); else chaoHD(m, o.poca, campo); } else if (r.reboco) rebocoHD(m);
+    if (r.chao) { chaoHD(m, o.poca, campo); } else if (r.reboco) rebocoHD(m);
     else if (r.bloco) { if (o.tijolo) tijoloR26(m, texR26); else blocoHD(m); } else if (r.janela) janelaHD(m, U); else if (r.concreto) concretoHD(m, r);
     else if (r.chapa) { if (o.telha) chapaR26(m, r, U, texR26); else chapaHD(m, r, U); } else if (r.tapume) tapumeR26(m, texR26); else if (r.madeira) madeiraHD(m, r, texR26); else if (r.linhaDagua) linhaDaguaHD(m);
     // Cor pura com shader próprio: ?hdeletro=0 deixa só a cor/rugosidade da regra (fallback chapado, nunca o material original).

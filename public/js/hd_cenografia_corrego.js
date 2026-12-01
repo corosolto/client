@@ -481,18 +481,18 @@ function esgotoCanal(F, rng) {
     // Espuma do despejo: 4 borrões rasos oliva-escuros de raio e tom variados em volta do pé do fio (disco claro lia como tampa/branco).
     for (let b = 0; b < 4; b++) { const a = rng() * 6.28, d = rng() * .3; F.cor([0x4a4a38, 0x3f4032, 0x55543f][b % 3], .9 + rng() * .2).torno(xw + s * .6 + Math.cos(a) * d, -1.608 + b * .002, z + Math.sin(a) * d, [[.09 + rng() * .1, 0], [.12 + rng() * .12, .008], [.05, .014]], 7 + b, rng() * 6.28); }
   }
-  for (const [x, z, sz, cor] of [[-2.72, -4.2, .24, 0x24272a], [2.74, -8.0, .2, 0xb8b9b2], [-2.7, -13.3, .22, 0x2c3238], [2.7, -17.2, .19, 0x2f4a7a]]) {
+  for (const [x, z, sz, cor] of [[-2.72, -4.2, .24, 0x24272a], [2.74, -8.0, .2, 0xb8b9b2], [-2.7, -13.3, .22, 0x2c3238], [2.7, -17.2, .19, 0x504b43]]) {
     const g = rng() * 6.28;
     F.cor(cor, .9 + rng() * .2).torno(x, -1.72, z, [[sz * .55, 0], [sz * 1.05, sz * .3], [sz, sz * .75], [sz * .6, sz * 1.05], [sz * .18, sz * 1.15], [sz * .14, sz * 1.35]], 8, g);
   }
   for (const [x, z, g] of [[2.6, -5.0, .4], [-2.62, -9.6, 2.1]]) {
     const cx = Math.cos(g) * .15, cz = Math.sin(g) * .15, cor = [0x8e978e, 0x9aa39a][Math.floor(rng() * 2)];
-    F.cor(cor, .95).tubo([V(x - cx, -1.59, z - cz), V(x + cx, -1.595, z + cz)], .042, 6).cor(0x2f4a6a).tubo([V(x + cx, -1.595, z + cz), V(x + cx * 1.15, -1.597, z + cz * 1.15)], .018, 5);
+    F.cor(cor, .95).tubo([V(x - cx, -1.59, z - cz), V(x + cx, -1.595, z + cz)], .042, 6).cor(0x504c45).tubo([V(x + cx, -1.595, z + cz), V(x + cx * 1.15, -1.597, z + cz * 1.15)], .018, 5);
   }
   // Flutuantes meio afundados na lâmina (−1,61): 2 PET deitadas (40 % fora), 2 sacolas infladas, 1 bandeja de isopor — perto dos
   // muros no trecho da pose ponte (z 0 → −20), fora dos pilares da travessia (z −11 ± 1,6) e das pontes.
   for (const [x, z, g] of [[1.9, -2.6, .7], [-2.1, -14.6, 2.4]]) { const cx = Math.cos(g) * .16, cz = Math.sin(g) * .16;
-    F.cor(0x9aa39a, .95).tubo([V(x - cx, -1.64, z - cz), V(x + cx * .6, -1.635, z + cz * .6), V(x + cx, -1.64, z + cz)], .045, 6).cor(0x2f4a6a).tubo([V(x + cx, -1.64, z + cz), V(x + cx * 1.15, -1.642, z + cz * 1.15)], .02, 5); }
+    F.cor(0x9aa39a, .95).tubo([V(x - cx, -1.64, z - cz), V(x + cx * .6, -1.635, z + cz * .6), V(x + cx, -1.64, z + cz)], .045, 6).cor(0x504c45).tubo([V(x + cx, -1.64, z + cz), V(x + cx * 1.15, -1.642, z + cz * 1.15)], .02, 5); }
   for (const [x, z, s, cor] of [[-1.6, -6.9, .17, 0x6f6f66], [2.2, -18.9, .15, 0x3e4448]]) F.cor(cor, .95).torno(x, -1.70, z, [[s * .5, 0], [s * 1.0, s * .35], [s * .9, s * .7], [s * .4, s * .9], [s * .12, s * 1.0]], 8, rng() * 6.28);
   F.cor(0x7a7b70, .95).caixa(0.9, -1.655, -9.0, .32, .06, .22, .5).cor(0x5e5f55).caixa(0.9, -1.60, -9.0, .26, .012, .16, .5);
   return 6;
@@ -510,7 +510,7 @@ function margem(F, rng) {
       if (rng() < .5) F.cor(cor, 1.05).torno(x + Math.cos(g) * s * 1.2, 0, z + Math.sin(g) * s * 1.2, [[s * .4, 0], [s * .8, s * .25], [s * .7, s * .6], [s * .2, s * .85]], 7, g + 1); }
     else if (t === 2) { F.cor([0xb8b9b2, 0xc9c6b8][Math.floor(rng() * 2)], .95).torno(x, 0, z, [[.09, 0], [.17, .05], [.15, .14], [.06, .2], [.02, .25]], 12, g); }
     else { const cx = Math.cos(g) * .15, cz = Math.sin(g) * .15, cor = [0x8e978e, 0x9aa39a, 0x7f8a86][Math.floor(rng() * 3)];
-      F.cor(cor, .95).tubo([V(x - cx, .04, z - cz), V(x + cx * .6, .04, z + cz * .6), V(x + cx, .035, z + cz)], .042, 6).cor(0x2f4a6a).tubo([V(x + cx, .035, z + cz), V(x + cx * 1.15, .034, z + cz * 1.15)], .018, 5);
+      F.cor(cor, .95).tubo([V(x - cx, .04, z - cz), V(x + cx * .6, .04, z + cz * .6), V(x + cx, .035, z + cz)], .042, 6).cor(0x504c45).tubo([V(x + cx, .035, z + cz), V(x + cx * 1.15, .034, z + cz * 1.15)], .018, 5);
       if (rng() < .5) F.cor(cor, .95).tubo([V(x + .3, .04, z - .2), V(x + .05, .04, z + .05)], .04, 6); }
     n++;
   }
@@ -527,7 +527,7 @@ function nosDeSaco(F, rng) {
     for (const e of [-1, 1]) F.cor(cor, 1.2).caixa(x + Math.cos(g) * e * .08 * s, y + .14 * s, z - Math.sin(g) * e * .08 * s, .2 * s, .012, .09 * s, g, 0, e * .55);
   }
   // No lugar dos dois sacos que somem: sacolas de mercado (12 lados, achatadas), papelão dobrado e seis tijolos, alguns quebrados.
-  for (const [x, z, s, cor] of [[-17.3, -3.2, .2, 0xb8b6ad], [-17.05, -3.45, .17, 0x2f4a7a], [-17.6, -3.75, .19, 0xc2bfb3]]) {
+  for (const [x, z, s, cor] of [[-17.3, -3.2, .2, 0xb8b6ad], [-17.05, -3.45, .17, 0x504b43], [-17.6, -3.75, .19, 0xc2bfb3]]) {
     const g = rng() * 6.28; F.cor(cor, .9 + rng() * .2).torno(x, 0, z, [[s * .55, 0], [s * 1.1, s * .28], [s * 1.05, s * .62], [s * .5, s * .88], [s * .14, s * 1.0], [s * .11, s * 1.12]], 12, g);
     F.cor(cor, .95).caixa(x + Math.cos(g) * s * .3, s * 1.1, z + Math.sin(g) * s * .3, s * .25, .01, s * .12, g);
   }
@@ -577,7 +577,7 @@ function guias(F, rng, casas, cols) {
 // pisoPass, último montante em |x| 13,52 como no shader; no vão, pingadeira de 16 × 5 cm sobre a mureta. Ver docs/hd-kit/corrego.md#guarda.
 function guardaTravessia(F, rng, { grade = true, capa = true, degraus = true } = {}) {
   let n = 0;
-  const CHUMBO = 0x2e3136, AZUL = 0x27476a, FERRO_PE = 0x4a2e1e, L = PASS.x0 - PASS.x1, incl = Math.atan2(PASS.y, L), hip = Math.hypot(L - .14, PASS.y * (L - .14) / L);
+  const CHUMBO = 0x2e3136, AZUL = 0x514b43, FERRO_PE = 0x4a2e1e, L = PASS.x0 - PASS.x1, incl = Math.atan2(PASS.y, L), hip = Math.hypot(L - .14, PASS.y * (L - .14) / L);
   const tinta = () => (rng() < .4 ? AZUL : CHUMBO);
   if (grade) for (const lado of [-1, 1]) for (const dz of [-PASS.meiaL, PASS.meiaL]) {
     const z = PASS.z + dz, rz = -lado * incl, xm = lado * (PASS.x1 + PASS.x0) / 2, ym = pisoPass(xm);
@@ -609,12 +609,11 @@ function capaMuretaR26(F, rng) {
     while (x < PASS.x1 - .05) { const L = Math.min(1.5 + rng() * 1.5, PASS.x1 - x), falha = rng() < .5 ? .04 + rng() * .1 : 0;
       F.cor(0x8c8983, .88 + rng() * .2).caixa(x + (L - falha) / 2, PASS.y + .9, PASS.z + dz, L - falha, .04 + rng() * .012, .14); x += L; } }
 }
-// Guarda das rampas, r26 (malha F2): tubo de 5 cm a 0,85–0,90 m, montantes de 4 cm, barras de 16 mm a cada 12 cm, 2 m remendados com
-// vergalhão em X; UMA cor por lance (oeste azul, leste cinza). Zarcão, ferrugem e corrimão polido são do shader de materialFerroR26.
+// Guarda das rampas, r26 (malha F2); zarcão e ferrugem são do shader de materialFerroR26.
 function guardaR26Cen(F2, rng) {
   const L = PASS.x0 - PASS.x1, incl = Math.atan2(PASS.y, L), hip = Math.hypot(L - .14, PASS.y * (L - .14) / L);
   let n = 0;
-  for (const lado of [-1, 1]) { const tinta = lado < 0 ? 0x4a6079 : 0x6b6f72;
+  for (const lado of [-1, 1]) { const tinta = lado < 0 ? 0x6d6255 : 0x6b6f72;
     for (const dz of [-PASS.meiaL, PASS.meiaL]) {
       const z = PASS.z + dz, rz = -lado * incl, xm = lado * (PASS.x1 + PASS.x0) / 2, ym = pisoPass(xm), r0 = PASS.x1 + 1.2 + rng() * 4.5, r1 = r0 + 2;
       F2.cor(tinta, .95).caixa(xm, ym + .85, z, hip, .05, .05, 0, 0, rz).cor(tinta, .9).caixa(xm, ym + .10, z, hip, .03, .03, 0, 0, rz);
@@ -627,7 +626,7 @@ function guardaR26Cen(F2, rng) {
   return n;
 }
 function materialFerroR26(res) {
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, metalness: .25, side: THREE.DoubleSide, name: 'hd-ferro-r26' });
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, metalness: 0, side: THREE.DoubleSide, name: 'hd-ferro-r26' });
   mat.onBeforeCompile = (s) => {
     // Piso de 1,5 px de largura (mesma conta do hd-fios): barra de 16 mm ao longe vira pontilhado com moiré sobre os degraus.
     s.uniforms.hdRes = res;
@@ -637,18 +636,17 @@ function materialFerroR26(res) {
         transformed += hdEixo * max(0.0, 1.5 * hdW / (projectionMatrix[1][1] * hdRes.y * 0.71 * hdR) - 1.0); } }`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vHdP;\n${RUIDO_GLSL}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-      float hdRugF = 1.0, hdMetF = 1.0;
       { float hdAx = abs(vHdP.x), hdAlt = vHdP.y - (hdAx <= 5.0 ? 5.6 : 5.6 * (1.0 - (hdAx - 5.0) / 8.6)); vec2 hdQ = vec2(vHdP.x + vHdP.z * 3.0, vHdP.y);
-        // Zarcão à mostra em ≈ 12 % da área; ferrugem marrom nos 10 cm do pé e nas soldas (0,13 e 0,84 m); topo do corrimão polido e escuro.
+        // Zarcão à mostra em ≈ 12 % da área; ferrugem marrom nos 10 cm do pé e nas soldas (0,13 e 0,84 m); topo do corrimão escuro.
         float hdZar = smoothstep(0.66, 0.72, hdN(hdQ * vec2(5.0, 9.0) + 2.0) * 0.6 + hdN(hdQ * 23.0) * 0.4);
         float hdFer = max(1.0 - smoothstep(0.02, 0.12, hdAlt), max(1.0 - smoothstep(0.0, 0.035, abs(hdAlt - 0.13)), 1.0 - smoothstep(0.0, 0.03, abs(hdAlt - 0.84))) * smoothstep(0.35, 0.7, hdN(hdQ * 31.0)));
         float hdCorr = smoothstep(0.885, 0.895, hdAlt) * (1.0 - hdZar);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.200, 0.085, 0.050), 0.85 * hdZar);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.198, 0.069, 0.025) * (0.8 + 0.4 * hdN(hdQ * 47.0)), 0.9 * hdFer);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.042, 0.061, 0.084), 0.8 * hdCorr);
-        hdRugF = 1.0 + 0.5 * hdFer + 0.2 * hdZar - 0.45 * hdCorr; hdMetF = (1.0 - hdFer) * (1.0 - 0.6 * hdZar); }`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = min(1.0, roughness * hdRugF);')
-      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = metalness * hdMetF;');
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.060, 0.055, 0.048), 0.8 * hdCorr);
+      }`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness;')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = metalness;');
   };
   mat.customProgramCacheKey = () => 'hd-ferro-r26-2';
   return mat;
@@ -676,7 +674,7 @@ function obraTravessia(F, W, rng) {
     F.cor(0xb9b5a6, .9).tubo([V(x, y0 + .06, z - dz * .03), V(x, y0 + .04, z + dz * .12)], .025, 6);
     F.cor(0x33362f, .9 + rng() * .2).quad(V(x - a, y0 + .02, zf), V(x + a, y0 + .02, zf), V(x + a * .5, y0 - h, zf), V(x - a * .4, y0 - h, zf)); }
   { const z = PASS.z + PASS.meiaL + .14, y = PASS.y - .42;   // lateral +z: a que as poses `ponte` e `rua` veem
-    F.cor(0x2f4a6b, .9).tubo([V(-5.5, y, z), V(5.5, y, z)], .075, 8);
+    F.cor(0x504c45, .9).tubo([V(-5.5, y, z), V(5.5, y, z)], .075, 8);
     for (const e of [-1, 1]) F.cor(0x7c7a74, .95).caixa(e * 5.62, y - .2, z - .06, .34, .36, .34);
     for (let x = -5; x <= 5; x += 2) F.cor(0x2a2c2e).caixa(x, y - .085, z, .04, .17, .17).caixa(x, y + .075, z - .07, .014, PASS.y - y - .2, .014);
     for (const [o, r] of [[-.115, .012], [-.14, .01]]) { const pts = []; for (let i = 0; i <= 22; i++) { const x = -5.4 + i * 10.8 / 22; pts.push(V(x, y + o - .02 * Math.abs(Math.sin(i * 1.571)) - rng() * .01, z + (i % 2 ? .02 : -.02))); } W.cor(0x0b0b0d).fio(pts, r); } }
@@ -901,7 +899,7 @@ function toldoEm(F, f, y, cores, placa) {
   F.cor(0x4a4c4e); for (const u of [-.48, .48]) { F.tubo([P(u, 0, .02), P(u, 1, .02)], .018, 4).tubo([P(u, 1, .0), P(u, 0, .6)], .014, 3); }
   if (placa) F.cor(0xe0d8b8, .9).caixa(fx + nx * .04, y + .35, fz + nz * .04, W + .1, .46, .06, f.ry).cor(cores[0], .8).caixa(fx + nx * .075, y + .4, fz + nz * .075, W - .3, .14, .01, f.ry);
 }
-const CORES_TOLDO = [[0xb23a2e, 0xe8e2d2], [0x1f4f7a, 0xe8e2d2], [0x2f6b3a, 0xe2d9b8]];
+const CORES_TOLDO = [[0x806c56, 0xe8e2d2], [0x8b765d, 0xe8e2d2], [0x786754, 0xe2d9b8]];
 // Mercadinho/bar de porta: toldo listrado e placa cega acima, em 3 fachadas da fileira B viradas para o beco 1.
 function toldos(F, rng, casas) {
   const B = casas.filter((k) => Math.abs(Math.abs(k.x) - 16.95) < 1), alvos = [];
@@ -939,10 +937,10 @@ function telaComercio() {
     g.fillStyle = '#2a2d2f'; g.fillRect(220, y0 + 492, 72, 10);
     for (let i = 0; i < 46; i++) { const y = y0 + 300 + Math.pow(r(), .6) * 190; g.fillStyle = `rgba(${88 + r() * 30 | 0},${58 + r() * 18 | 0},${34 + r() * 10 | 0},${.12 + r() * .3})`; g.fillRect(30 + r() * 440, y, 3 + r() * 14, 2 + r() * 36 * (y - y0 - 290) / 190); }
     if (tinta) {
-      // Tinta descascada em placas, riscos horizontais de chave/pedra e respingo verde da faixa da fachada no pé.
+      // Tinta descascada em placas, riscos horizontais e respingo da faixa da fachada no pé.
       for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(90,94,98,${.35 + r() * .5})`; g.fillRect(30 + r() * 440, y0 + r() * 480, 6 + r() * 40, 3 + r() * 9); }
       for (let i = 0; i < 28; i++) { g.fillStyle = `rgba(230,232,228,${.2 + r() * .4})`; g.fillRect(40 + r() * 380, y0 + 60 + r() * 380, 20 + r() * 110, 1 + r() * 2); }
-      for (let i = 0; i < 120; i++) { const y = y0 + 400 + Math.pow(r(), .7) * 90; g.fillStyle = `rgba(31,106,58,${.25 + r() * .5})`; g.fillRect(30 + r() * 450, y, 1 + r() * 5, 1 + r() * 4); }
+      for (let i = 0; i < 120; i++) { const y = y0 + 400 + Math.pow(r(), .7) * 90; g.fillStyle = `rgba(120,98,75,${.25 + r() * .5})`; g.fillRect(30 + r() * 450, y, 1 + r() * 5, 1 + r() * 4); }
     }
   };
   enrolar(0, '#585d61', () => `rgb(${126 + r() * 18 | 0},${132 + r() * 16 | 0},${136 + r() * 14 | 0})`, 22, false);
@@ -952,8 +950,8 @@ function telaComercio() {
     pintaLetreiro(g, r, texto, 530, y + 60, 476, px, cor);
     for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(58,50,42,${.04 + r() * .1})`; g.fillRect(512 + r() * 512, y + r() * 120, 2 + r() * 18, 2 + r() * 30); }
   };
-  placa(0, '#e6dcb9', '#163f27', 'BAR DO ZÉ · GELADA', '#163f27', 68);
-  placa(128, '#d6bf4c', '#1d3f8a', 'MERCADINHO', '#1d3f8a', 76);
+  placa(0, '#e6dcb9', '#594b3d', 'BAR DO ZÉ · GELADA', '#594b3d', 68);
+  placa(128, '#d6c6a9', '#594b3d', 'MERCADINHO', '#594b3d', 76);
   // Basculante de alumínio (3 folhas inclinadas, vidro azulado com reflexo em diagonal); a 2ª célula leva grade de ferro.
   const basc = (x0, grade) => {
     g.fillStyle = '#9a9c98'; g.fillRect(x0, 256, 256, 256); g.fillStyle = '#2b3238'; g.fillRect(x0 + 14, 270, 228, 228);
@@ -981,7 +979,7 @@ function telaComercio() {
 }
 // Boca de comércio nas fachadas que as poses enquadram (BOCAS): faixa pintada, porta de enrolar, placa de letrista, toldo, freezer e engradado.
 // A placa fica à FRENTE do fundo escuro; a porta autoral da casa fica na face +z, fora destas faces. Ver docs/hd-kit/corrego.md#comercio.
-const BOCAS = [{ x: -9.75, z: 2.6, eixo: 'z', s: -1, faixa: 0x1f6a3a }, { x: -9.75, z: -24.9, eixo: 'x', s: 1, faixa: 0x1d3f8a }];
+const BOCAS = [{ x: -9.75, z: 2.6, eixo: 'z', s: -1, faixa: 0x78624b }, { x: -9.75, z: -24.9, eixo: 'x', s: 1, faixa: 0x806d55 }];
 function comercio(F, T, rng, casas) {
   let n = 0;
   for (const b of BOCAS) {
@@ -1004,7 +1002,7 @@ function comercio(F, T, rng, casas) {
     F.cor(0x8d8f8a).caixa(ux, 0, uz, .95, .07, .58, f.ry).cor(0xc4c8c4, .95).caixa(ux, .07, uz, .95, .79, .58, f.ry).cor(0x3a3d3f).caixa(ux, .78, uz, .97, .02, .6, f.ry)
       .cor(0x2f3335).caixa(ux + nx * .29, .5, uz + nz * .29, .5, .03, .02, f.ry);
     F.cor(0xd8d9d2).caixa(ux - tx * .12, .88, uz - tz * .12, .56, .36, .4, f.ry + .15).cor(0x9b9c95).caixa(ux - tx * .12, 1.18, uz - tz * .12, .58, .014, .42, f.ry + .15);
-    F.cor(0x2f4a6a, .9).caixa(fx - tx * 1.35 + nx * .2, 0, fz - tz * 1.35 + nz * .2, .36, .3, .28, f.ry + .2).cor(0x8e978e).caixa(fx - tx * 1.35 + nx * .2, .3, fz - tz * 1.35 + nz * .2, .3, .26, .22, f.ry + .2);
+    F.cor(0x504c45, .9).caixa(fx - tx * 1.35 + nx * .2, 0, fz - tz * 1.35 + nz * .2, .36, .3, .28, f.ry + .2).cor(0x8e978e).caixa(fx - tx * 1.35 + nx * .2, .3, fz - tz * 1.35 + nz * .2, .3, .26, .22, f.ry + .2);
     n++;
   }
   return n;
@@ -1085,8 +1083,8 @@ function basculantes(F, T, rng, casas) {
 function becos(F, rng, casas) {
   let n = 0;
   const prop = (i, x, z, g, cs, sn) => {
-    if (i === 0) { F.cor([0x1d3f8a, 0x1b1c1e, 0x8a8c88][Math.floor(rng() * 3)], .9 + rng() * .2).torno(x, 0, z, [[.13, 0], [.15, .02], [.155, .27], [.16, .3]], 10, g); }
-    else if (i === 1) { const cor = [0x1d3f8a, 0x2f6b3a, 0xb59a2a][Math.floor(rng() * 3)]; F.cor(cor, .9).caixa(x, 0, z, .52, .3, .34, g);
+    if (i === 0) { F.cor([0x514b43, 0x1b1c1e, 0x8a8c88][Math.floor(rng() * 3)], .9 + rng() * .2).torno(x, 0, z, [[.13, 0], [.15, .02], [.155, .27], [.16, .3]], 10, g); }
+    else if (i === 1) { const cor = [0x514b43, 0x625e50, 0x817765][Math.floor(rng() * 3)]; F.cor(cor, .9).caixa(x, 0, z, .52, .3, .34, g);
       for (const e of [-1, 1]) F.cor(cor, .45).caixa(x + e * .14 * Math.cos(g), .09, z - e * .14 * Math.sin(g), .16, .14, .35, g); }
     else if (i === 2) { const cor = rng() < .5 ? 0xa9a398 : 0xb9b2a0; F.cor(cor, .9 + rng() * .2).caixa(x, 0, z, .62, .15, .4, g).cor(cor, .95).caixa(x, .15, z, .5, .04, .3, g).cor(cor, .7).caixa(x, .12, z, .56, .012, .36, g); }
     else if (i === 3) { const ax = x - cs * .28, az = z - sn * .28; F.cor(0x9a7a4a).tubo([V(x, .06, z), V(ax, 1.35, az)], .012, 4).cor(0x5a4a30).caixa(x, 0, z, .26, .07, .05, g); }
@@ -1180,7 +1178,7 @@ export function cenografiaCorrego(scene, opts = {}) {
   if (opts.guarda && r26.obra) { info.guardaR26 = guardaR26Cen(F2, rngDe(3121)); info.obra = obraTravessia(F, W, rngDe(3127)); }
   if (r26.telha && lig('telhados')) Object.assign(info, telhadosR26(F, rngDe(50891), placasDe(scene), casas, opts.ceramicos, mundo));
   if (r26.estaca && lig('palafitas')) info.estacas = estacasR26(F, rngDe(8123), cols, mundo);
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, metalness: 0, side: THREE.DoubleSide, name: 'hd-cenografia' });
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, metalness: 0, side: THREE.DoubleSide, name: 'hd-cenografia' });
   if (F.tris()) { const malha = new THREE.Mesh(F.geo(), mat); malha.name = 'hd-cenografia-fundida'; malha.receiveShadow = true; grupo.add(malha); info.tris = F.tris(); }
   if (F2.tris()) { const res = { value: new THREE.Vector2(1920, 1080) }, ferro = new THREE.Mesh(F2.geo(), materialFerroR26(res)); ferro.name = 'hd-cenografia-ferro-r26'; ferro.receiveShadow = true;
     ferro.onBeforeRender = (r) => { const t = r.getRenderTarget(); if (t) res.value.set(t.width, t.height); else r.getDrawingBufferSize(res.value); };
@@ -1191,7 +1189,7 @@ export function cenografiaCorrego(scene, opts = {}) {
     grupo.add(fios); info.fios = W.n();
   }
   if (T.n()) {
-    const tela = telaComercio(), comer = new THREE.Mesh(T.geo(), new THREE.MeshStandardMaterial({ map: tela, roughness: .7, metalness: .15, side: THREE.DoubleSide, name: 'hd-comercio' }));
+    const tela = telaComercio(), comer = new THREE.Mesh(T.geo(), new THREE.MeshStandardMaterial({ map: tela, roughness: .9, metalness: 0, side: THREE.DoubleSide, name: 'hd-comercio' }));
     comer.name = 'hd-cenografia-comercio'; comer.receiveShadow = true; grupo.add(comer);
   }
   if (L.length) grupo.add(lastro(L, rngDe(9013)));

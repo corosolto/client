@@ -24,7 +24,7 @@ Frentes de material e ajustes:
 | Query | Opção | O que desliga |
 | --- | --- | --- |
 | `?hdmadeira=0` | `opts.madeira` | frente `madeira`: tábua e compensado (`madeiraHD`, `tapumeR26`), pilar da travessia (`pilarHD`/`pilarR26`), ripa (`\|8a6a4e`) e ferro de espera (`\|7c6a52`) |
-| `?hdchao=0` | `opts.chao` | rua (`chaoHD`/`chaoR26`), o campo de fachadas e a limpeza dos tufos (`matoHD` exige `chao` e `mato`) |
+| `?hdchao=0` | `opts.chao` | rua (`chaoHD`), o campo de fachadas e a limpeza dos tufos (`matoHD` exige `chao` e `mato`) |
 | `?hdmato=0` | `opts.mato` | mantém todos os tufos de capim autorais |
 | `?hdreboco=0` | `opts.reboco` | reboco pintado (`rebocoHD`) |
 | `?hdcanal=0` | `opts.canal` | concreto e fundo do canal, assoreamento, alagado, lâminas, espuma e limo autorais, `aguaHD` e `afundaEspuma`; também tira os itens `canal` e `margem` da cenografia |
@@ -49,7 +49,7 @@ frente só vale com a geral ligada:
 | --- | --- | --- | --- |
 | `?hdr26=0` | `opts.r26` | todas as frentes abaixo | |
 | `?hdtijolo=0` | `opts.tijolo` | bloco cerâmico 29 × 19 (`tijoloR26`, `guardaR26`) e a capa de argamassa da mureta (`capaMuretaR26`) | `bloco-r26` |
-| `?hdrua3=0` | `opts.rua3` | rua em 3 faixas (trilha, margem, cimentado) com vala, remendos, poças e tampa (`chaoR26`, `VALA_R26`); precisa do campo de fachadas | `rua3` |
+| `?hdrua3=0` | `opts.rua3` | vala no muro do canal (`VALA_R26`); precisa do campo de fachadas | `rua3` |
 | `?hdobra=0` | `opts.obra` | pilares de fôrma de tábua (`FORMA_R26`, `pilarR26`), escada da travessia (piso × espelho por paralaxe, `ESCADA_R26`), sofito, mureta rebocada, guarda de uma cor (`guardaR26Cen`), vigas e adutora (`obraTravessia`) | `obra`, `obra-cenografia` |
 | `?hdtelha=0` | `opts.telha` | fibrocimento/zinco em chapas e borda fina sobre terça (`chapaR26`), caibros, mãos-francesas e lastro (`telhadosR26`); as cumeeiras soltas voltam (`cumeeirasR26`) | `telha` |
 | `?hdtapume=0` | `opts.tapume` | colcha de painéis (tábua em pé, madeirite, zinco) no barraco (`tapumeR26`) e no tapume da palafita (`colcha` em `madeiraHD`); quadro de caibro (`quadroBarracoR26`) | `tapume` |
@@ -99,7 +99,7 @@ até 20 s. A origem de cada cor é `map_corrego.js`.
 
 | Chave | O que é no mapa | Regra | Frente |
 | --- | --- | --- | --- |
-| `asphalt_br\|ffffff` | rua (TEX.asphalt); todo o chão de rua é este, `dirt_field` não chega a material nenhum | `chaoHD`; `chaoR26` com `rua3` e campo | `chao` |
+| `asphalt_br\|ffffff` | rua (TEX.asphalt); todo o chão de rua é este, `dirt_field` não chega a material nenhum | `chaoHD` | `chao` |
 | `pbr_paintedplaster017_color\|*` | reboco pintado (oito tintas de `CORES_ALVENARIA`) | `rebocoHD` | `reboco` |
 | `pbr_bricks051_color\|ffffff` | tijolo cru: último pavimento, faixas do sobrado, pilha de tijolo | `blocoHD`; `tijoloR26` com `tijolo` | `bloco` |
 | `concrete_br\|8f8b80` | parede e rampa do canal | `concretoHD` `canal`; com `rua3` e campo ganha a vala | `canal` |
@@ -189,7 +189,10 @@ várias camadas: leito, rua, andar do sobrado, laje/travessia).
 
 ## rua
 
-`chaoHD` (rodada anterior à r26; continua valendo com `?hdrua3=0` ou sem campo):
+`chaoHD` (ruas jogáveis em todas as opções do kit):
+
+O material de rua é fosco, sem normal map decorativo; a aparência em movimento ainda exige
+validação visual no jogo.
 
 - Cimentado em placas de 2,5 × 3,0 m (junta de 1,5 cm, tom por placa), grão fino, remendo de
   asfalto escuro e frio com borda nítida e cordão de piche (≈ 20 % da área, mais denso a < 3 m das
@@ -201,7 +204,7 @@ várias camadas: leito, rua, andar do sobrado, laje/travessia).
   calçada, mais escuro e com AO no pé das paredes.
 - Sem campo (sem colisores, ou `?hdcalcada=0`) volta a lista fixa de `|x|` (7,45 / 12,2 / 15,1 /
   18,85 / 22,45), que nunca dava calçada à face −z do bar nem às faces do largo do spawn.
-- Poça rasa (rugosidade 0,15, sem cubo) e mancha úmida; duas poças fixas de borda irregular na
+- Poça rasa e mancha úmida, sem brilho especular; duas poças fixas de borda irregular na
   rua da pose `rua`, espelhadas.
 - Hierarquia: calçada (≤ 1,22 m) | guia clara de 15 cm | sarjeta úmida escura (1,37–1,85) | faixa
   de asfalto no meio da rua (≥ 1,9 m de toda fachada, só entre as fileiras: `|x|` > 7, nunca na
@@ -224,19 +227,8 @@ seco: é a razão de `matoHD` (ver `mato`).
 
 ## rua3
 
-`chaoR26` (frente `rua3`): três faixas — trilha batida nos eixos da planta (os três longitudinais
-e, entre a beira e a rua do spawn, os becos transversais), margem solta com brita e cacos, e
-cimentado junto às paredes — mais vala, remendos, poça na guia e tampa de ferro. Precisa do
-campo de fachadas; sem ele quem entra é a `chaoHD`.
-
-- Terra batida sem trinca: do `dry_ground_rocks` só entram a mancha (mip +4) e o pedrisco borrado
-  (mip +2); a trinca fina dele some.
-- Cimentado: borda por ruído em duas escalas, sem aresta reta (quase reta só na rua do spawn, sob
-  a guia).
-- Pedrisco: seixo anguloso de 0,5–1,8 cm em 3 de cada 10 células de 7 cm (menos na trilha
-  batida), com meia-luz; some abaixo de ~1 px.
-- `VALA_R26`: a vala de água servida chega ao canal como canaleta escura no topo do muro (`|x|`
-  3–5) e escorrido na face, nos mesmos z do `chaoR26`.
+`VALA_R26`: com a frente `rua3` e campo de fachadas, a vala de água servida chega ao canal como
+canaleta escura no topo do muro e escorrido na face. O piso usa `chaoHD`, com cimento e asfalto.
 
 ## campo-de-fachadas
 
@@ -387,6 +379,7 @@ onde a onda some no mip); na parede, painel por ruído. Ferrugem só em mancha.
 desce o caimento: o ladrilho entra com v invertido (alto da imagem = alto da água) e o
 recobrimento cai na divisa das chapas. Na placa instanciada (`USE_INSTANCING` = `addPlacaSB`) a
 lateral é pintada como borda de chapa sobre terça; parede de chapa não muda.
+O material é fosco, sem normal map nem emissivo decorativo.
 
 `cumeeirasR26`: na cumeeira autoral as águas sobem para fora e ela flutua sobre o vale como tábua
 em lança; vai a escala zero por instância e a matriz volta em `desliga()`.
@@ -505,8 +498,8 @@ tem de ser a contínua) e com tom ao longo dela; na faixa do corpo o tom de cada
   `hdRelB` = inclinação (ao longo da face, para cima).
 
 `tijoloR26`: regra única + respingo no pé e eflorescência sob a cinta (y = k·2,8 − 0,17). Faixa
-do corpo por pavimento (`mod 2,8`): só tom igualado, junta e relevo; cinta, verga e topo de
-concreto como na `blocoHD`.
+do corpo por pavimento (`mod 2,8`): tom igualado e junta; cinta, verga e topo de concreto como
+na `blocoHD`. O material é fosco, sem normal map decorativo.
 
 Na cenografia, `capaMuretaR26` põe a capa de argamassa da mureta do vão: peças de 1,5–3 m de
 14 × 4–5 cm (pingadeira de 2 cm de cada lado da mureta de 10 cm), tom e altura variando e uma
@@ -762,9 +755,8 @@ esquina só dobra à mesma distância da face perpendicular. Na fileira C a face
 ## obra-cenografia
 
 - `guardaR26Cen` (malha F2): tubo de 5 cm a 0,85–0,90 m, montantes de 4 cm, barras de 16 mm a
-  cada 12 cm, 2 m remendados com vergalhão em X; UMA cor por lance (oeste azul, leste cinza).
-  Zarcão à mostra em ≈ 12 % da área, ferrugem marrom nos 10 cm do pé e nas soldas (0,13 e 0,84 m)
-  e topo do corrimão polido e escuro são do shader de `materialFerroR26`.
+  cada 12 cm, 2 m remendados com vergalhão em X; oeste marrom acinzentado, leste cinza.
+  Zarcão, ferrugem e corrimão escuro são do shader de `materialFerroR26`; o material é fosco.
 - `obraTravessia`: longarinas, transversinas, travessa por par de pilares, buzinotes e adutora
   Ø 150 na lateral +z (a que as poses `ponte` e `rua` veem). Tudo ≥ 1,9 m acima do piso de baixo:
   por isso a longarina da rampa pára em `|x|` 9,6 e o par de pilares do pé fica sem travessa. A
@@ -824,7 +816,7 @@ os pregadores, com a barra dos panos em ≥ 2,1 m. A 3,2 m liam como peças chap
 | Célula (x, y em px) | Conteúdo |
 | --- | --- |
 | 0,0 – 512,512 | porta de aço de enrolar cinza |
-| 0,512 – 512,1024 | variante pintada/riscada: tinta descascada em placas, riscos de chave/pedra e respingo verde da faixa da fachada no pé |
+| 0,512 – 512,1024 | variante pintada/riscada: tinta descascada em placas, riscos de chave/pedra e respingo da faixa da fachada no pé |
 | 512,0 e 512,128 (512 × 120) | duas placas de letrista (proporção 4,2:1 da placa de 2,2 × 0,52 m) |
 | 512,256 e 768,256 (256²) | basculante de alumínio 1 × 1 m (3 folhas inclinadas, vidro azulado com reflexo em diagonal), sem e com grade de ferro |
 | 512,512 – 768,1024 | portão de grade cinza 1 × 2 m: quintal escuro atrás, barras verticais cinza-chumbo, chapa lisa nos 60 cm de baixo, fechadura |
