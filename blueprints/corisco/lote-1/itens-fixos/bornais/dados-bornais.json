@@ -1,0 +1,499 @@
+{
+  "itens": [
+    "bornal_esquerdo",
+    "bornal_direito"
+  ],
+  "faces": 385,
+  "vertices": 601,
+  "bbox": {
+    "min": [
+      -0.2911,
+      0.8982,
+      -0.1364
+    ],
+    "max": [
+      0.2878,
+      1.1045,
+      0.1331
+    ],
+    "dimensoes_m": [
+      0.5789,
+      0.2063,
+      0.2695
+    ]
+  },
+  "vistas": {
+    "frente": {
+      "arquivo": "fonte-frente.png",
+      "tamanho_px": [
+        1218,
+        473
+      ],
+      "margem_px": 30,
+      "origem_tela_m": [
+        -0.29109591245651245,
+        1.1045010089874268
+      ],
+      "descricao": "frente do personagem (câmera em +Z olhando -Z); direita da tela = +X, cima +Y",
+      "eixos_tela": {
+        "direita": [
+          1,
+          0,
+          0
+        ],
+        "cima": [
+          0,
+          1,
+          0
+        ],
+        "olhar": [
+          0,
+          0,
+          -1
+        ]
+      },
+      "cima_mais_Y_na_tela": [
+        0,
+        -1
+      ],
+      "frente_mais_Z_na_tela": [
+        0,
+        0
+      ],
+      "ancoras_px": {
+        "bornal_esquerdo_corpo": [
+          1035.8,
+          208.6
+        ],
+        "bornal_esquerdo_juncao_alca_tras": [
+          1004.8,
+          46.6
+        ],
+        "bornal_esquerdo_juncao_alca_frente": [
+          945.2,
+          83.2
+        ],
+        "bornal_direito_corpo": [
+          184.6,
+          206.2
+        ],
+        "bornal_direito_juncao_alca_tras": [
+          216.4,
+          46
+        ],
+        "bornal_direito_juncao_alca_frente": [
+          272.8,
+          82.6
+        ]
+      }
+    },
+    "perfil": {
+      "arquivo": "fonte-perfil.png",
+      "tamanho_px": [
+        599,
+        473
+      ],
+      "margem_px": 30,
+      "origem_tela_m": [
+        -0.13639920949935913,
+        1.1045010089874268
+      ],
+      "descricao": "perfil direito do personagem (câmera em -X olhando +X, lado da mão direita, que fica em -X); direita da tela = +Z (frente), cima +Y",
+      "eixos_tela": {
+        "direita": [
+          0,
+          0,
+          1
+        ],
+        "cima": [
+          0,
+          1,
+          0
+        ],
+        "olhar": [
+          1,
+          0,
+          0
+        ]
+      },
+      "cima_mais_Y_na_tela": [
+        0,
+        -1
+      ],
+      "frente_mais_Z_na_tela": [
+        1,
+        0
+      ],
+      "ancoras_px": {
+        "bornal_esquerdo_corpo": [
+          232.2,
+          208.6
+        ],
+        "bornal_esquerdo_juncao_alca_tras": [
+          117.6,
+          46.6
+        ],
+        "bornal_esquerdo_juncao_alca_frente": [
+          455.8,
+          83.2
+        ],
+        "bornal_direito_corpo": [
+          229,
+          206.2
+        ],
+        "bornal_direito_juncao_alca_tras": [
+          118,
+          46
+        ],
+        "bornal_direito_juncao_alca_frente": [
+          455.2,
+          82.6
+        ]
+      }
+    },
+    "costas": {
+      "arquivo": "fonte-costas.png",
+      "tamanho_px": [
+        1218,
+        473
+      ],
+      "margem_px": 30,
+      "origem_tela_m": [
+        -0.28776904940605164,
+        1.1045010089874268
+      ],
+      "descricao": "costas (câmera em -Z olhando +Z); direita da tela = -X, cima +Y",
+      "eixos_tela": {
+        "direita": [
+          -1,
+          0,
+          0
+        ],
+        "cima": [
+          0,
+          1,
+          0
+        ],
+        "olhar": [
+          0,
+          0,
+          1
+        ]
+      },
+      "cima_mais_Y_na_tela": [
+        0,
+        -1
+      ],
+      "frente_mais_Z_na_tela": [
+        0,
+        0
+      ],
+      "ancoras_px": {
+        "bornal_esquerdo_corpo": [
+          181.9,
+          208.6
+        ],
+        "bornal_esquerdo_juncao_alca_tras": [
+          212.9,
+          46.6
+        ],
+        "bornal_esquerdo_juncao_alca_frente": [
+          272.5,
+          83.2
+        ],
+        "bornal_direito_corpo": [
+          1033.1,
+          206.2
+        ],
+        "bornal_direito_juncao_alca_tras": [
+          1001.3,
+          46
+        ],
+        "bornal_direito_juncao_alca_frente": [
+          944.9,
+          82.6
+        ]
+      }
+    },
+    "topo": {
+      "arquivo": "fonte-topo.png",
+      "tamanho_px": [
+        1218,
+        599
+      ],
+      "margem_px": 30,
+      "origem_tela_m": [
+        -0.29109591245651245,
+        0.13639920949935913
+      ],
+      "descricao": "de cima (câmera em +Y olhando -Y); direita da tela = +X, cima da tela = -Z (costas)",
+      "eixos_tela": {
+        "direita": [
+          1,
+          0,
+          0
+        ],
+        "cima": [
+          0,
+          0,
+          -1
+        ],
+        "olhar": [
+          0,
+          -1,
+          0
+        ]
+      },
+      "cima_mais_Y_na_tela": [
+        0,
+        0
+      ],
+      "frente_mais_Z_na_tela": [
+        0,
+        1
+      ],
+      "ancoras_px": {
+        "bornal_esquerdo_corpo": [
+          1035.8,
+          232.2
+        ],
+        "bornal_esquerdo_juncao_alca_tras": [
+          1004.8,
+          117.6
+        ],
+        "bornal_esquerdo_juncao_alca_frente": [
+          945.2,
+          455.8
+        ],
+        "bornal_direito_corpo": [
+          184.6,
+          229
+        ],
+        "bornal_direito_juncao_alca_tras": [
+          216.4,
+          118
+        ],
+        "bornal_direito_juncao_alca_frente": [
+          272.8,
+          455.2
+        ]
+      }
+    }
+  },
+  "camadas_vista_frente": {
+    "frente": {
+      "arquivo": "camada-frente.png",
+      "faces": 363
+    },
+    "tras": {
+      "arquivo": "camada-tras.png",
+      "faces": 22
+    },
+    "metodo": "face vai para \"frente\" quando, no centroide projetado, a profundidade dela é maior ou igual à do corpo sem o item (tolerância de 2 mm); senão vai para \"tras\""
+  },
+  "deformacao": {
+    "pesos_medios_por_junta": {
+      "Spine02": 0.453,
+      "Spine01": 0.422,
+      "LeftShoulder": 0.079,
+      "RightShoulder": 0.046
+    },
+    "juntas_com_peso": 4
+  },
+  "ancoras": {
+    "bornal_esquerdo_corpo": {
+      "ponto": [
+        0.2118,
+        1.0152,
+        -0.0353
+      ],
+      "metodo": "centroide dos vértices do corpo rígido do bornal",
+      "vertices": 299,
+      "junta_associada": {
+        "nome": "Spine02",
+        "posicao_ligacao": [
+          0,
+          1.0206,
+          -0.0108
+        ],
+        "nota": "junta de maior peso nos vértices do bornal"
+      },
+      "unidade": "metro",
+      "espaco": "modelo do corisco.glb, pose de ligação em T, pés em y=0, frente +Z",
+      "direcao": {
+        "cima": [
+          0,
+          1,
+          0
+        ],
+        "frente": [
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    "bornal_esquerdo_juncao_alca_tras": {
+      "ponto": [
+        0.1963,
+        1.0962,
+        -0.0926
+      ],
+      "metodo": "DERIVADA: centroide dos vértices do bornal a menos de 1,2 cm de uma face da alça (contato); a alça NÃO está nesta folha",
+      "vertices": 18,
+      "faces_alca_consideradas": 109,
+      "junta_associada": {
+        "nome": "Spine02",
+        "posicao_ligacao": [
+          0,
+          1.0206,
+          -0.0108
+        ],
+        "nota": "junta de maior peso nos vértices do bornal"
+      },
+      "unidade": "metro",
+      "espaco": "modelo do corisco.glb, pose de ligação em T, pés em y=0, frente +Z",
+      "direcao": {
+        "cima": [
+          0,
+          1,
+          0
+        ],
+        "frente": [
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    "bornal_esquerdo_juncao_alca_frente": {
+      "ponto": [
+        0.1665,
+        1.0779,
+        0.0765
+      ],
+      "metodo": "DERIVADA e APROXIMADA: na frente a alça não toca o bornal; centroide dos vértices do bornal a menos de 3 cm da alça, com z > -0,02",
+      "vertices": 9,
+      "junta_associada": {
+        "nome": "Spine02",
+        "posicao_ligacao": [
+          0,
+          1.0206,
+          -0.0108
+        ],
+        "nota": "junta de maior peso nos vértices do bornal"
+      },
+      "unidade": "metro",
+      "espaco": "modelo do corisco.glb, pose de ligação em T, pés em y=0, frente +Z",
+      "direcao": {
+        "cima": [
+          0,
+          1,
+          0
+        ],
+        "frente": [
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    "bornal_direito_corpo": {
+      "ponto": [
+        -0.2138,
+        1.0164,
+        -0.0369
+      ],
+      "metodo": "centroide dos vértices do corpo rígido do bornal",
+      "vertices": 302,
+      "junta_associada": {
+        "nome": "Spine02",
+        "posicao_ligacao": [
+          0,
+          1.0206,
+          -0.0108
+        ],
+        "nota": "junta de maior peso nos vértices do bornal"
+      },
+      "unidade": "metro",
+      "espaco": "modelo do corisco.glb, pose de ligação em T, pés em y=0, frente +Z",
+      "direcao": {
+        "cima": [
+          0,
+          1,
+          0
+        ],
+        "frente": [
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    "bornal_direito_juncao_alca_tras": {
+      "ponto": [
+        -0.1979,
+        1.0965,
+        -0.0924
+      ],
+      "metodo": "DERIVADA: centroide dos vértices do bornal a menos de 1,2 cm de uma face da alça (contato); a alça NÃO está nesta folha",
+      "vertices": 17,
+      "faces_alca_consideradas": 122,
+      "junta_associada": {
+        "nome": "Spine02",
+        "posicao_ligacao": [
+          0,
+          1.0206,
+          -0.0108
+        ],
+        "nota": "junta de maior peso nos vértices do bornal"
+      },
+      "unidade": "metro",
+      "espaco": "modelo do corisco.glb, pose de ligação em T, pés em y=0, frente +Z",
+      "direcao": {
+        "cima": [
+          0,
+          1,
+          0
+        ],
+        "frente": [
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    "bornal_direito_juncao_alca_frente": {
+      "ponto": [
+        -0.1697,
+        1.0782,
+        0.0762
+      ],
+      "metodo": "DERIVADA e APROXIMADA: na frente a alça não toca o bornal; centroide dos vértices do bornal a menos de 3 cm da alça, com z > -0,02",
+      "vertices": 12,
+      "junta_associada": {
+        "nome": "Spine02",
+        "posicao_ligacao": [
+          0,
+          1.0206,
+          -0.0108
+        ],
+        "nota": "junta de maior peso nos vértices do bornal"
+      },
+      "unidade": "metro",
+      "espaco": "modelo do corisco.glb, pose de ligação em T, pés em y=0, frente +Z",
+      "direcao": {
+        "cima": [
+          0,
+          1,
+          0
+        ],
+        "frente": [
+          0,
+          0,
+          1
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,314 @@
+[
+  {
+    "vista": "frente",
+    "ancora": "bornal_esquerdo_corpo",
+    "numero": 1,
+    "balao": [
+      1079,
+      352,
+      1111,
+      384
+    ],
+    "sobre_traco": null,
+    "sobre_outro_rotulo": []
+  },
+  {
+    "vista": "frente",
+    "ancora": "bornal_esquerdo_juncao_alca_tras",
+    "numero": 2,
+    "balao": [
+      1048,
+      190,
+      1080,
+      222
+    ],
+    "sobre_traco": null,
+    "sobre_outro_rotulo": []
+  },
+  {
+    "vista": "frente",
+    "ancora": "bornal_esquerdo_juncao_alca_frente",
+    "numero": 3,
+    "balao": [
+      989,
+      227,
+      1021,
+      259
+    ],
+    "sobre_traco": null,
+    "sobre_outro_rotulo": []
+  },
+  {
+    "vista": "frente",
+    "ancora": "bornal_direito_corpo",
+    "numero": 4,
+    "balao": [
+      228,
+      350,
+      260,
+      382
+    ],
+    "sobre_traco": null,
+    "sobre_outro_rotulo": []
+  },
+  {
+    "vista": "frente",
+    "ancora": "bornal_direito_juncao_alca_tras",
+    "numero": 5,
+    "balao": [
+      260,
+      190,
+      292,
+      222
+    ],
+    "sobre_traco": null,
+    "sobre_outro_rotulo": []
+  },
+  {
+    "vista": "frente",
+    "ancora": "bornal_direito_juncao_alca_frente",
+    "numero": 6,
+    "balao": [
+      332,
+      228,
+      364,
+      260
+    ],
+    "sobre_traco": null,
+    "sobre_outro_rotulo": []
+  },
+  {
+    "vista": "perfil",
+    "ancora": "bornal_esquerdo_corpo",
+    "numero": 1,
+    "balao": [
+      1614,
+      352,
+      1646,
+      384
+    ],
+    "sobre_traco": null,
+    "sobre_outro_rotulo": []
+  },
+  {
+    "vista": "perfil",
+    "ancora": "bornal_esquerdo_juncao_alca_tras",
+    "numero": 2,
+    "balao": [
+      1499,
+      190,
+      1531,
+      222
+    ],
+    "sobre_traco": null,
+    "sobre_outro_rotulo": []
+  },
+  {
+    "vista": "perfil",
+    "ancora": "bornal_esquerdo_juncao_alca_frente",
+    "numero": 3,
+    "balao": [
+      1837,
+      227,
+      1869,
+      259
+    ],
+    "sobre_traco": null,
+    "sobre_outro_rotulo": []
+  },
+  {
+    "vista": "perfil",
+    "ancora": "bornal_direito_corpo",
+    "numero": 4,
+    "balao": [
+      1653,
+      367,
+      1685,
+      399
+    ],
+    "sobre_traco": null,
+    "sobre_outro_rotulo": []
+  },
+  {
+    "vista": "perfil",
+    "ancora": "bornal_direito_juncao_alca_tras",
+    "numero": 5,
+    "balao": [
+      1542,
+      207,
+      1574,
+      239
+    ],
+    "sobre_traco": null,
+    "sobre_outro_rotulo": []
+  },
+  {
+    "vista": "perfil",
+    "ancora": "bornal_direito_juncao_alca_frente",
+    "numero": 6,
+    "balao": [
+      1879,
+      244,
+      1911,
+      276
+    ],
+    "sobre_traco": null,
+    "sobre_outro_rotulo": []
+  },
+  {
+    "vista": "costas",
+    "ancora": "bornal_esquerdo_corpo",
+    "numero": 1,
+    "balao": [
+      2325,
+      370,
+      2357,
+      402
+    ],
+    "sobre_traco": null,
+    "sobre_outro_rotulo": []
+  },
+  {
+    "vista": "costas",
+    "ancora": "bornal_esquerdo_juncao_alca_tras",
+    "numero": 2,
+    "balao": [
+      2313,
+      190,
+      2345,
+      222
+    ],
+    "sobre_traco": null,
+    "sobre_outro_rotulo": []
+  },
+  {
+    "vista": "costas",
+    "ancora": "bornal_esquerdo_juncao_alca_frente",
+    "numero": 3,
+    "balao": [
+      2389,
+      229,
+      2421,
+      261
+    ],
+    "sobre_traco": null,
+    "sobre_outro_rotulo": []
+  },
+  {
+    "vista": "costas",
+    "ancora": "bornal_direito_corpo",
+    "numero": 4,
+    "balao": [
+      3104,
+      462,
+      3136,
+      494
+    ],
+    "sobre_traco": null,
+    "sobre_outro_rotulo": []
+  },
+  {
+    "vista": "costas",
+    "ancora": "bornal_direito_juncao_alca_tras",
+    "numero": 5,
+    "balao": [
+      3102,
+      190,
+      3134,
+      222
+    ],
+    "sobre_traco": null,
+    "sobre_outro_rotulo": []
+  },
+  {
+    "vista": "costas",
+    "ancora": "bornal_direito_juncao_alca_frente",
+    "numero": 6,
+    "balao": [
+      3045,
+      226,
+      3077,
+      258
+    ],
+    "sobre_traco": null,
+    "sobre_outro_rotulo": []
+  },
+  {
+    "vista": "topo",
+    "ancora": "bornal_esquerdo_corpo",
+    "numero": 1,
+    "balao": [
+      4504,
+      384,
+      4536,
+      416
+    ],
+    "sobre_traco": null,
+    "sobre_outro_rotulo": []
+  },
+  {
+    "vista": "topo",
+    "ancora": "bornal_esquerdo_juncao_alca_tras",
+    "numero": 2,
+    "balao": [
+      4495,
+      291,
+      4527,
+      323
+    ],
+    "sobre_traco": null,
+    "sobre_outro_rotulo": []
+  },
+  {
+    "vista": "topo",
+    "ancora": "bornal_esquerdo_juncao_alca_frente",
+    "numero": 3,
+    "balao": [
+      4436,
+      629,
+      4468,
+      661
+    ],
+    "sobre_traco": null,
+    "sobre_outro_rotulo": []
+  },
+  {
+    "vista": "topo",
+    "ancora": "bornal_direito_corpo",
+    "numero": 4,
+    "balao": [
+      3653,
+      381,
+      3685,
+      413
+    ],
+    "sobre_traco": null,
+    "sobre_outro_rotulo": []
+  },
+  {
+    "vista": "topo",
+    "ancora": "bornal_direito_juncao_alca_tras",
+    "numero": 5,
+    "balao": [
+      3685,
+      373,
+      3717,
+      405
+    ],
+    "sobre_traco": null,
+    "sobre_outro_rotulo": []
+  },
+  {
+    "vista": "topo",
+    "ancora": "bornal_direito_juncao_alca_frente",
+    "numero": 6,
+    "balao": [
+      3711,
+      599,
+      3743,
+      631
+    ],
+    "sobre_traco": null,
+    "sobre_outro_rotulo": []
+  }
+]
