@@ -266,9 +266,19 @@ await check('A06','existing accounts link identities without signing in again',a
 });
 await check('C03','new users have independent optional cookies and newsletter choices',async()=> {
   const u=await ui(false,{runCommunity:false});const c=new Element('div');u.entry.mountAccountEntry(c,{config:{providers:['google'],email:true},onGuest:()=>{}});
-  const inputs=all(c).filter(n=>n.tagName==='INPUT' && n.type==='checkbox');assert.equal(inputs.length,2);assert(inputs.every(i=>!i.checked && !i.required));
-  const cookie=inputs.find(i=>i.name==='analytics');cookie.checked=true;const guest=all(c).find(n=>n.tagName==='BUTTON' && /CONVIDADO/.test(n.textContent));await guest.onclick();
-  assert.equal(JSON.parse(u.storage.get('cs_privacy_v2')).analytics,true);assert(!u.calls.some(c=>c.action==='newsletter_start'));
+  const inputs=all(c).filter(n=>n.tagName==='INPUT' && n.type==='checkbox');assert.equal(inputs.length,2);assert(inputs.every(i=>!i.required));
+  const cookie=inputs.find(i=>i.name==='analytics'),newsletter=inputs.find(i=>i.name==='newsletter');
+  assert.equal(cookie.checked,true);assert.equal(newsletter.checked,false);
+  const guest=all(c).find(n=>n.tagName==='BUTTON' && /CONVIDADO/.test(n.textContent));
+  const initial=u.storage.get('cs_privacy_v2');
+  assert.equal(JSON.parse(initial).analytics,undefined);
+  await guest.onclick();
+  assert.equal(u.storage.get('cs_privacy_v2'),initial,'Guest entry must leave unknown consent untouched');
+  cookie.checked=false;await cookie.onchange();
+  const refusal=u.storage.get('cs_privacy_v2');assert.equal(JSON.parse(refusal).analytics,false);
+  await guest.onclick();
+  assert.equal(u.storage.get('cs_privacy_v2'),refusal,'Guest entry must preserve the explicit refusal');
+  assert(!u.calls.some(c=>c.action==='newsletter_start'));
 });
 await check('C04','disabled providers remain visible without a login action',async()=> {
   const u=await ui(false,{providers:[]});await u.entry.initAccountEntry();u.ids['hub-account-login'].onclick();const buttons=all(u.ids['account-entry-body']).filter(n=>n.tagName==='BUTTON' && /em configuração/i.test(words(n)));
