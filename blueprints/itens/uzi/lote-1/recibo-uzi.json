@@ -1,0 +1,113 @@
+{
+  "item": "197",
+  "item_lampiao": 156,
+  "folha": "folha de item da Uzi (qualidade-personagem 10.6), compartilhada pelo arsenal",
+  "status": "candidata; revisão independente pendente; sem autoaceite do gerador",
+  "tipo_item": "rígido de mão",
+  "autorizacao": "Lampião, item 156: continuação do item 197, somente esta folha; sem IA, P6, itens fixos ou PR novo",
+  "metodo": "render de traço derivado do GLB do jogo por Node.js stdlib; nenhuma geração ou redesenho por IA",
+  "fonte": {
+    "glb": "public/models/weapons/uzi.glb",
+    "glb_sha256": "213b06a54610f35bf7315d6e85946604688315b9074f01f6040c2c33b3cf5edd",
+    "glb_commit_origem": "ebbd9500a53033e0c32a07dc8cb9262e79071edc",
+    "weaponver_prefixo": "213b06a546 (WORLD_VER.uzi em public/js/data/weaponver.js)",
+    "weaponver_sha256": "7944c0d8bbc4c230b66b25768afb2b277799bad05257fa2b77cb015b79a62ea2",
+    "codigo": {"arquivo": "public/js/weapons.js", "commit": "ebbd9500a53033e0c32a07dc8cb9262e79071edc", "sha256": "ed3d287b3e2ba29bf5567869698d60156be8bac18089c1179a14d85ed2ded35d"},
+    "personagens_referencia": ["hipster", "adjim", "criarj", "deputado", "teletreco-sinal-fraco", "teletreco-chiadinho"],
+    "uso_no_jogo": "WEAPON_IDS e CFG.uzi em weapons.js, definição UZI \"RÁ-TÁ-TÁ\" em data/weapons.js, entrada em compra-catalogo.js e seis usuários em CHAR_WEAPON; MODEL_ALIAS está vazio",
+    "characters_sha256": "5e16c26627159b314b2ac0f997b4379ccad5be52239c2c45709642e3e70794d5",
+    "data_weapons_sha256": "5f7c1dd54df62f64a96839e5001e026254bcdd96d95339e6b50badd54add7c14",
+    "compra_catalogo_sha256": "b26e7925d37c2627e86f796ff63db87216d251b3d3c4a0f5fa1352047249793c",
+    "nota": "fontes de produção no worktree somente de leitura /var/lib/corosolto/projects/worktrees/lampiao-lmg-source-151, fixado no commit indicado; a branch pre-producao não contém a árvore pública"
+  },
+  "transformacao": {
+    "replica": "weaponModel('uzi') sem skin; carregador incorporado ao GLB e nenhum pente procedural",
+    "cfg": {"len": 0.47, "rot": [0, 270, 0], "gripZ": 0.58, "vm": "0,81; exclusivo da viewmodel de primeira pessoa e não aplicado a esta folha"},
+    "rotacao": "yaw de 270 graus em Y antes do box, da normalização e do deslocamento do grip, reproduzindo model.rotation.set do runtime",
+    "escala_s": 0.470920,
+    "zlen_apos_rotacao_antes_escala": 0.998047,
+    "deslocamento_model_z": 0.079844,
+    "convencao": "gun-space: grip na origem, cano +Z, cima +Y, metros reais",
+    "parse": "GLB 2.0; um nó ('uzi') sem transformação, uma malha, 6.597 vértices e 4.760 triângulos; EXT_texture_webp não altera a geometria"
+  },
+  "camera_e_projecao": {
+    "tipo": "ortográfica",
+    "escala": "2000 px por metro, igual nas quatro vistas",
+    "vistas": {
+      "perfil": {"arquivo": "fonte-perfil.png", "tamanho_px": [1020, 734], "eixos_tela": {"direita": [0, 0, 1], "cima": [0, 1, 0], "olhar": [1, 0, 0]}},
+      "frente": {"arquivo": "fonte-frente.png", "tamanho_px": [296, 734], "eixos_tela": {"direita": [1, 0, 0], "cima": [0, 1, 0], "olhar": [0, 0, -1]}},
+      "costas": {"arquivo": "fonte-costas.png", "tamanho_px": [296, 734], "eixos_tela": {"direita": [-1, 0, 0], "cima": [0, 1, 0], "olhar": [0, 0, 1]}},
+      "topo": {"arquivo": "fonte-topo.png", "tamanho_px": [1020, 296], "eixos_tela": {"direita": [0, 0, 1], "cima": [1, 0, 0], "olhar": [0, -1, 0]}}
+    },
+    "traco": "z-buffer por pixel; contorno da cobertura rasterizada, silhueta geométrica e borda com 2 px de raio; vincos entre faces a pelo menos 30 graus com 1 px",
+    "triangulos": 4760,
+    "vertices": 6597
+  },
+  "comando": "node blueprints/itens/uzi/lote-1/uzi-folha.mjs /var/lib/corosolto/projects/worktrees/lampiao-lmg-source-151/public/models/weapons/uzi.glb /var/lib/corosolto/projects/worktrees/lampiao-lmg-source-151/public/js/weapons.js blueprints/itens/uzi/lote-1 2000 && ffmpeg -hide_banner -loglevel error -y -i blueprints/itens/uzi/lote-1/uzi-folha.svg -frames:v 1 blueprints/itens/uzi/lote-1/uzi-folha.png",
+  "ambiente": {"node": "v26.12.1", "python_verificacao": "/usr/bin/python3, somente stdlib", "ffmpeg": "6.1.1-3ubuntu5, decoder SVG/librsvg", "dependencias_adicionais": "nenhuma; sem navegador ou pacote novo"},
+  "ancoras": {
+    "punho": {"ponto_m": [0, 0, 0], "direcao": {"cima": [0, 1, 0], "frente": [0, 0, 1]}, "origem": "gripPoints('uzi').grip"},
+    "guarda": {"ponto_m": [0.005, -0.045, 0.1165], "direcao": {"cima": [0, 1, 0], "frente": [0, 0, 1]}, "origem": "gripPoints('uzi').fore; len 0,47 e gripZ 0,58"},
+    "boca": {"ponto_m": [0.0005, 0.0985, 0.2721], "direcao": {"cima": [0, 1, 0], "frente": [0, 0, 1]}, "origem": "weaponMetrics('uzi').muzzle pelo algoritmo de measureGun", "vertices_usados": 159},
+    "coronha": {"ponto_m": [-0.0009, -0.0070, -0.1919], "direcao": {"cima": [0, 1, 0], "frente": [0, 0, 1]}, "origem": "DERIVADA: centroide dos vértices nos 2% mais recuados em -Z", "vertices_usados": 58}
+  },
+  "escala_real": {"comprimento_canonico_m": 0.47, "comprimento_medido_box_z_m": 0.47, "boneco_m": 1.8, "painel": "boneco e arma a 380 px por metro, sem esticar"},
+  "composicao": "uzi-folha.svg cola os PNGs-fonte em 1:1 e acrescenta rótulos, âncoras com ponto+direção, barra de 10 cm e boneco; FFmpeg gera o PNG sem alterar as fontes",
+  "tempo": {
+    "render_s": 0.278,
+    "geracao_total_ate_svg_s": 0.307,
+    "composicao_ffmpeg_s": null,
+    "composicao_ffmpeg_nota": "não medido separadamente na primeira geração",
+    "reproducao_render_s": 0.278,
+    "reproducao_ate_svg_s": 0.305,
+    "reproducao_ffmpeg_s": 0.19,
+    "reproducao_total_s": 0.495,
+    "revisao_e_retrabalho": "não medido separadamente; nenhuma correção de arte após a primeira geração"
+  },
+  "custo": {"valor": 0, "nota": "nenhum serviço pago"},
+  "seed": "não se aplica (render determinístico)",
+  "tentativas": 1,
+  "validacao": {
+    "asserts_do_gerador": "CFG, yaw 270, Uzi fora de ONE_HANDED, ausência de alias e MAG.uzi, fórmulas do runtime, nó único sem transformações, 0,47 m, vistas não vazias, 16 projeções dentro dos limites, dez rótulos sem conflito e cobertura integral da silhueta",
+    "silhueta": {
+      "perfil": {"pixels_sem_traco": 0, "pixels_silhueta": 5560},
+      "frente": {"pixels_sem_traco": 0, "pixels_silhueta": 1892},
+      "costas": {"pixels_sem_traco": 0, "pixels_silhueta": 1897},
+      "topo": {"pixels_sem_traco": 0, "pixels_silhueta": 2408},
+      "total_pixels_sem_traco": 0,
+      "total_pixels_silhueta": 11757,
+      "mutante": "um pixel obrigatório removido por vista foi detectado nas quatro"
+    },
+    "recompute_separado_do_gerador": "Python stdlib /var/lib/corosolto/projects/worktrees/lampiao-uzi-verify-156.py, SHA-256 cb7816c29535692ddefb01aed3d3f6b341d9e5fa22dbc9d8571ac870b25aadfd: hash do GLB, 6.597 vértices, 4.760 triângulos, escala 0,4709197651663405, deslocamento 0,07984375, boca com 159 vértices, coronha com 58 e guarda (0,005; -0,045; 0,11654496) conferem; 16 projeções recalculadas",
+    "mutante_sem_rotacao": "sem yaw diverge até 1,1140507465294875 m; com yaw 90 graus, até 0,4718189113647916 m",
+    "pngs": "decoder separado struct+zlib: assinatura, CRCs, filtros e dimensões conferem; fontes grayscale 8-bit somente 0/255; prancha RGBA 8-bit 2572×2464; cinco imagens embutidas no SVG são byte a byte iguais às fontes",
+    "inspecao_visual": "prancha completa, quatro fontes e recortes nativos abertos; coronha dobrável, receptor, miras, carregador, gatilho, punho, guarda-mão e cano preservados; frente/costas com contornos contínuos, título completo, textos legíveis, dez marcadores sem conflito e escala de 0,47 m; segunda prancha reaberta",
+    "reproducao": "segunda geração em /var/lib/corosolto/projects/worktrees/lampiao-uzi-repro-156 repetiu oito artefatos byte a byte; vistas-uzi.json equivalente após remover somente tempos",
+    "runtime_three": "não executado neste worktree; crítica independente continua obrigatória",
+    "prancha_png_px": [2572, 2464],
+    "prancha_sha256_reproduzido": "7087f9beb3f6458fa5ccce3b59b8d42f4ce05540e626f2363dad7411e93455f2",
+    "rotulos": {"quantidade": 10, "sobre_traco": 0, "sobre_outro_rotulo": 0}
+  },
+  "observacoes": [
+    "punho e guarda são coordenadas do runtime, não prova de contato; no perfil, o punho cai dentro do punho visual e a guarda fica fora do corpo, abaixo do guarda-mão; a futura régua 3D/IK deve medir a pose",
+    "a coronha usa o método derivado dos 2% mais recuados em -Z, declarado no JSON",
+    "o perfil mostra o lado -X; o lado +X exigiria câmera espelhada e não está incluído",
+    "seis personagens usam Uzi em CHAR_WEAPON: hipster, adjim, criarj, deputado, teletreco-sinal-fraco e teletreco-chiadinho",
+    "candidata sem autoaceite; Hipster Alternativo fará a crítica independente"
+  ],
+  "arquivos": {
+    "uzi-folha.mjs": {"caminho": "blueprints/itens/uzi/lote-1/uzi-folha.mjs", "sha256": "d205599f53e6405ecc035bde52b04e20395ba448a419e0ec7b0a83bc7782ceab"},
+    "ancoras-uzi.json": {"caminho": "blueprints/itens/uzi/lote-1/ancoras-uzi.json", "sha256": "1419ee06553ac109640ee8165c473ee34daa9753fa0f1d03aca2b219b5b370d9"},
+    "fonte-perfil.png": {"caminho": "blueprints/itens/uzi/lote-1/fonte-perfil.png", "sha256": "c7508dbeb8c06ae64abcebd683da2be81a23d148de20a08aaff1e5bc8183ae20"},
+    "fonte-frente.png": {"caminho": "blueprints/itens/uzi/lote-1/fonte-frente.png", "sha256": "26b5ec732972f2146ae816c4fccffdfcbb0efbf6a5e6feac4bfdd45b951e4ce3"},
+    "fonte-costas.png": {"caminho": "blueprints/itens/uzi/lote-1/fonte-costas.png", "sha256": "8716e6f2343f90691e533b00b968e1b5ed78b8fd6505bbb640d973f084a7cec7"},
+    "fonte-topo.png": {"caminho": "blueprints/itens/uzi/lote-1/fonte-topo.png", "sha256": "3d7eaf9676d9e51c20940ace6395a32e56e660ad01fb0df5826113b72431ff0d"},
+    "vistas-uzi.json": {"caminho": "blueprints/itens/uzi/lote-1/vistas-uzi.json", "sha256": "88ed57fa24882e17206b69fc33b680c41f76e4a42d86c4019f4bbebe69910fde"},
+    "uzi-folha-rotulos.json": {"caminho": "blueprints/itens/uzi/lote-1/uzi-folha-rotulos.json", "sha256": "e1b098dd509bbb6b9e552dfb51d255347b6625ae5aeeb148a0f61f6a9665cb73"},
+    "uzi-folha.svg": {"caminho": "blueprints/itens/uzi/lote-1/uzi-folha.svg", "sha256": "ec4133ef0b6ba260f506e5aa269651c2bc7eb5f4ed3a5a268bcbe8c8f2df2db9"},
+    "uzi-folha.png": {"caminho": "blueprints/itens/uzi/lote-1/uzi-folha.png", "sha256": "7087f9beb3f6458fa5ccce3b59b8d42f4ce05540e626f2363dad7411e93455f2"}
+  },
+  "sha256_deste_recibo": "em recibo-uzi.json.sha256",
+  "aprovado_por": null,
+  "revisao_independente": null
+}
