@@ -510,3 +510,5 @@ test('runner e prod-coherence importam a guarda de Node antes de qualquer outro 
     assert.equal(primeiro, "import './lib/node-minimo.mjs';", arquivo);
   }
 });
+
+import "./prepush-metal-platform.test.mjs";
