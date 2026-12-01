@@ -30,7 +30,11 @@
     "replica": "weaponModel('carbine') sem skin e sem pente procedural (MAG não tem carbine)",
     "cfg": {
       "len": 0.98,
-      "rot": [0, 0, 0],
+      "rot": [
+        0,
+        0,
+        0
+      ],
       "gripZ": 0.6
     },
     "escala_s": 0.981918,
@@ -45,27 +49,103 @@
     "vistas": {
       "perfil": {
         "arquivo": "fonte-perfil.png",
-        "tamanho_px": [2040, 483],
+        "tamanho_px": [
+          2040,
+          483
+        ],
         "descricao": "lado -X da arma; boca à direita (+Z), cima +Y",
-        "eixos_tela": { "direita": [0, 0, 1], "cima": [0, 1, 0], "olhar": [1, 0, 0] }
+        "eixos_tela": {
+          "direita": [
+            0,
+            0,
+            1
+          ],
+          "cima": [
+            0,
+            1,
+            0
+          ],
+          "olhar": [
+            1,
+            0,
+            0
+          ]
+        }
       },
       "frente": {
         "arquivo": "fonte-frente.png",
-        "tamanho_px": [176, 483],
+        "tamanho_px": [
+          176,
+          483
+        ],
         "descricao": "de frente para a boca; direita da tela = +X, cima +Y",
-        "eixos_tela": { "direita": [1, 0, 0], "cima": [0, 1, 0], "olhar": [0, 0, -1] }
+        "eixos_tela": {
+          "direita": [
+            1,
+            0,
+            0
+          ],
+          "cima": [
+            0,
+            1,
+            0
+          ],
+          "olhar": [
+            0,
+            0,
+            -1
+          ]
+        }
       },
       "costas": {
         "arquivo": "fonte-costas.png",
-        "tamanho_px": [176, 483],
+        "tamanho_px": [
+          176,
+          483
+        ],
         "descricao": "de frente para a coronha; direita da tela = -X, cima +Y",
-        "eixos_tela": { "direita": [-1, 0, 0], "cima": [0, 1, 0], "olhar": [0, 0, 1] }
+        "eixos_tela": {
+          "direita": [
+            -1,
+            0,
+            0
+          ],
+          "cima": [
+            0,
+            1,
+            0
+          ],
+          "olhar": [
+            0,
+            0,
+            1
+          ]
+        }
       },
       "topo": {
         "arquivo": "fonte-topo.png",
-        "tamanho_px": [2040, 176],
+        "tamanho_px": [
+          2040,
+          176
+        ],
         "descricao": "de cima; boca à direita (+Z), cima da tela = +X",
-        "eixos_tela": { "direita": [0, 0, 1], "cima": [1, 0, 0], "olhar": [0, -1, 0] }
+        "eixos_tela": {
+          "direita": [
+            0,
+            0,
+            1
+          ],
+          "cima": [
+            1,
+            0,
+            0
+          ],
+          "olhar": [
+            0,
+            -1,
+            0
+          ]
+        }
       }
     },
     "traco": "z-buffer por pixel; contorno da cobertura rasterizada, silhueta geométrica e borda com 2 px de raio; vincos entre faces a pelo menos 30 graus com 1 px",
@@ -80,24 +160,84 @@
   },
   "ancoras": {
     "punho": {
-      "ponto_m": [0, 0, 0],
-      "direcao": { "cima": [0, 1, 0], "frente": [0, 0, 1] },
+      "ponto_m": [
+        0,
+        0,
+        0
+      ],
+      "direcao": {
+        "cima": [
+          0,
+          1,
+          0
+        ],
+        "frente": [
+          0,
+          0,
+          1
+        ]
+      },
       "origem": "gripPoints('carbine').grip"
     },
     "guarda": {
-      "ponto_m": [0.005, -0.045, 0.2314],
-      "direcao": { "cima": [0, 1, 0], "frente": [0, 0, 1] },
+      "ponto_m": [
+        0.005,
+        -0.045,
+        0.2314
+      ],
+      "direcao": {
+        "cima": [
+          0,
+          1,
+          0
+        ],
+        "frente": [
+          0,
+          0,
+          1
+        ]
+      },
       "origem": "gripPoints('carbine').fore = (0.005, -0.045, 0.82 * len * (1 - gripZ) * 0.72), com len 0.98 e gripZ 0.6"
     },
     "boca": {
-      "ponto_m": [-0.0001, 0.0649, 0.5785],
-      "direcao": { "cima": [0, 1, 0], "frente": [0, 0, 1] },
+      "ponto_m": [
+        -0.0001,
+        0.0649,
+        0.5785
+      ],
+      "direcao": {
+        "cima": [
+          0,
+          1,
+          0
+        ],
+        "frente": [
+          0,
+          0,
+          1
+        ]
+      },
       "origem": "weaponMetrics('carbine').muzzle, recalculado pelo algoritmo de measureGun: centroide dos vértices nos 2% mais avançados em +Z",
       "vertices_usados": 147
     },
     "coronha": {
-      "ponto_m": [-0.0003, 0.008, -0.385],
-      "direcao": { "cima": [0, 1, 0], "frente": [0, 0, 1] },
+      "ponto_m": [
+        -0.0003,
+        0.008,
+        -0.385
+      ],
+      "direcao": {
+        "cima": [
+          0,
+          1,
+          0
+        ],
+        "frente": [
+          0,
+          0,
+          1
+        ]
+      },
       "origem": "DERIVADA, sem âncora nomeada no runtime: centroide dos vértices nos 2% mais recuados em -Z",
       "vertices_usados": 139
     }
@@ -126,16 +266,36 @@
   "validacao": {
     "asserts_do_gerador": "CFG, fórmulas de grip/medida, GLB, comprimento de 0,98 m, vistas não vazias, dez projeções de âncora dentro dos limites, dez rótulos sem conflito e cobertura integral da silhueta",
     "silhueta": {
-      "antes_da_correcao": { "perfil": 3, "frente": 233, "costas": 114, "topo": 11, "total_pixels_sem_traco": 361 },
-      "depois_da_correcao": { "perfil": 0, "frente": 0, "costas": 0, "topo": 0, "total_pixels_sem_traco": 0, "pixels_de_silhueta_cobertos": 13919 },
+      "antes_da_correcao": {
+        "perfil": 3,
+        "frente": 233,
+        "costas": 114,
+        "topo": 11,
+        "total_pixels_sem_traco": 361
+      },
+      "depois_da_correcao": {
+        "perfil": 0,
+        "frente": 0,
+        "costas": 0,
+        "topo": 0,
+        "total_pixels_sem_traco": 0,
+        "pixels_de_silhueta_cobertos": 13919
+      },
       "mutante": "remover um pixel obrigatório por vista produz um pixel sem traço e é detectado nas quatro vistas"
     },
     "recompute_independente": "Python stdlib, código separado do gerador: 5.311 vértices, escala/deslocamento, boca, coronha e guarda conferem; quatro PNGs 8-bit grayscale têm somente pixels 0/255, dimensões e filtros válidos. As âncoras e os rótulos da rodada 2 são byte a byte os mesmos da rodada 1",
     "inspecao_visual": "fontes e prancha da rodada 2 abertas; recorte nativo de frente/costas confirma contornos laterais contínuos, marcadores preservados e textos legíveis",
     "reproducao": "segunda geração da rodada 2 em /tmp/lampiao-carabina-repro-fix-62: quatro fontes, âncoras, rótulos e SVG byte a byte iguais; PNG final também idêntico",
-    "prancha_png_px": [3352, 2093],
+    "prancha_png_px": [
+      3352,
+      2093
+    ],
     "prancha_sha256_reproduzido": "28ab9140595862ebca46fac0735a8eedef6362f9b7a3c08ca0390fc5f14fd90f",
-    "rotulos": { "quantidade": 10, "sobre_traco": 0, "sobre_outro_rotulo": 0 }
+    "rotulos": {
+      "quantidade": 10,
+      "sobre_traco": 0,
+      "sobre_outro_rotulo": 0
+    }
   },
   "observacoes": [
     "a guarda reproduz o ponto do runtime, não uma estimativa visual de contato com a superfície; sua projeção pode ficar fora do traço",
@@ -144,16 +304,46 @@
     "esta publicação é candidata: o gerador Lampião não registra aceite; Hipster Alternativo fará a crítica independente"
   ],
   "arquivos": {
-    "carabina-folha.mjs": { "caminho": "blueprints/itens/carabina/lote-1/carabina-folha.mjs", "sha256": "6b8a505553058d3af2e5490153117fbef4fe3b7b9fd9ed40ba58eaecfed2c2bc" },
-    "ancoras-carabina.json": { "caminho": "blueprints/itens/carabina/lote-1/ancoras-carabina.json", "sha256": "b27f1a83d7606a5d0e46cf4c28c1d6d0e0ce2d00cfa5a7eb219754165edb10f6" },
-    "fonte-perfil.png": { "caminho": "blueprints/itens/carabina/lote-1/fonte-perfil.png", "sha256": "26d237b71fbea637d6e72872ea4d34394064489334d215e371895ff3e3374fde" },
-    "fonte-frente.png": { "caminho": "blueprints/itens/carabina/lote-1/fonte-frente.png", "sha256": "3d9de87698a0641a082b83aecefe4cb3baf0c2df532d81c04bf8fc3ac7aa3a38" },
-    "fonte-costas.png": { "caminho": "blueprints/itens/carabina/lote-1/fonte-costas.png", "sha256": "94af55c6ef8790f069a2792e4df6f3298de987274d48943781cd443c936efff1" },
-    "fonte-topo.png": { "caminho": "blueprints/itens/carabina/lote-1/fonte-topo.png", "sha256": "4abae596d61877051ba593e263809547fc3784f6b9d45fe11bc58ad5cc6025c6" },
-    "vistas-carabina.json": { "caminho": "blueprints/itens/carabina/lote-1/vistas-carabina.json", "sha256": "5f05d85b65990382cab24be8189b7d5833d2b814f13c328bb142606e8af808ff" },
-    "carabina-folha-rotulos.json": { "caminho": "blueprints/itens/carabina/lote-1/carabina-folha-rotulos.json", "sha256": "fc40ad76c097faf83151c0e81d6c8e375394dadf09df58206689e6b590884caa" },
-    "carabina-folha.svg": { "caminho": "blueprints/itens/carabina/lote-1/carabina-folha.svg", "sha256": "07779e751ef6112aa98399046a868dafc28c20aa613ec5468dd4a4a7a8414376" },
-    "carabina-folha.png": { "caminho": "blueprints/itens/carabina/lote-1/carabina-folha.png", "sha256": "28ab9140595862ebca46fac0735a8eedef6362f9b7a3c08ca0390fc5f14fd90f" }
+    "carabina-folha.mjs": {
+      "caminho": "blueprints/itens/carabina/lote-1/carabina-folha.mjs",
+      "sha256": "6b8a505553058d3af2e5490153117fbef4fe3b7b9fd9ed40ba58eaecfed2c2bc"
+    },
+    "ancoras-carabina.json": {
+      "caminho": "blueprints/itens/carabina/lote-1/ancoras-carabina.json",
+      "sha256": "b27f1a83d7606a5d0e46cf4c28c1d6d0e0ce2d00cfa5a7eb219754165edb10f6"
+    },
+    "fonte-perfil.png": {
+      "caminho": "blueprints/itens/carabina/lote-1/fonte-perfil.png",
+      "sha256": "26d237b71fbea637d6e72872ea4d34394064489334d215e371895ff3e3374fde"
+    },
+    "fonte-frente.png": {
+      "caminho": "blueprints/itens/carabina/lote-1/fonte-frente.png",
+      "sha256": "3d9de87698a0641a082b83aecefe4cb3baf0c2df532d81c04bf8fc3ac7aa3a38"
+    },
+    "fonte-costas.png": {
+      "caminho": "blueprints/itens/carabina/lote-1/fonte-costas.png",
+      "sha256": "94af55c6ef8790f069a2792e4df6f3298de987274d48943781cd443c936efff1"
+    },
+    "fonte-topo.png": {
+      "caminho": "blueprints/itens/carabina/lote-1/fonte-topo.png",
+      "sha256": "4abae596d61877051ba593e263809547fc3784f6b9d45fe11bc58ad5cc6025c6"
+    },
+    "vistas-carabina.json": {
+      "caminho": "blueprints/itens/carabina/lote-1/vistas-carabina.json",
+      "sha256": "5f05d85b65990382cab24be8189b7d5833d2b814f13c328bb142606e8af808ff"
+    },
+    "carabina-folha-rotulos.json": {
+      "caminho": "blueprints/itens/carabina/lote-1/carabina-folha-rotulos.json",
+      "sha256": "fc40ad76c097faf83151c0e81d6c8e375394dadf09df58206689e6b590884caa"
+    },
+    "carabina-folha.svg": {
+      "caminho": "blueprints/itens/carabina/lote-1/carabina-folha.svg",
+      "sha256": "07779e751ef6112aa98399046a868dafc28c20aa613ec5468dd4a4a7a8414376"
+    },
+    "carabina-folha.png": {
+      "caminho": "blueprints/itens/carabina/lote-1/carabina-folha.png",
+      "sha256": "28ab9140595862ebca46fac0735a8eedef6362f9b7a3c08ca0390fc5f14fd90f"
+    }
   },
   "rodada_1": {
     "commit": "58a0bb3d8ec6432c549090dcce292b15f2022f9b",
@@ -165,10 +355,25 @@
     "recibo_sha256": "088c8c56b622370c2c5849bd694a464cd064ce5d9f49c2cdc3dd732eb0a9e26b"
   },
   "sha256_deste_recibo": "em recibo-carabina.json.sha256",
-  "aprovado_por": null,
+  "aprovado_por": "Hipster Alternativo",
   "revisao_independente": {
-    "status": "pendente",
-    "revisor_solicitado": "Hipster Alternativo",
-    "nota": "revisar arte, fidelidade ao GLB/runtime, escala, âncoras, recibo e reprodução; o gerador não atribui o veredito"
+    "status": "aceito",
+    "revisor": "Hipster Alternativo",
+    "commit_origem": "9a8335afa483fe7479cfd9e0032b6e97048e302c",
+    "data": "2026-12-01",
+    "mensagem": "resposta ao msg_032253b24030",
+    "rodada_1": {
+      "commit": "58a0bb3d8ec6432c549090dcce292b15f2022f9b",
+      "veredito": "não aceito: contorno externo faltante em frente (18,8%) e costas (8,4%) (msg_248e7ee918cf)"
+    },
+    "verificacoes": [
+      "10 hashes do recibo e sidecar conferem na head 9a8335afa",
+      "âncoras e normalização recalculadas de forma independente (script próprio, CFG carbine len 0,98, rot [0,0,0], gripZ 0,6): s = 0,981918; punho, guarda, boca (147 vértices) e coronha (139 vértices) idênticos a ancoras-carabina.json",
+      "silhueta do GLB rasterizada na mesma câmera, escala e enquadramento das quatro fontes: 0 pixel de borda sem traço a até 3 px (perfil 0/6.542, frente 0/926, costas 0/926, topo 0/4.072); traço fora da silhueta só em cantos de antialias, no máximo 3,16 px",
+      "ancoras-carabina.json e carabina-folha-rotulos.json sem mudança desde a rodada 1",
+      "frente e costas inspecionadas na prancha: laterais contínuas"
+    ],
+    "ferramenta_revisao": "carbmask.mjs (SHA-256 068c07ff7850eb10d51fae9485b8e0e08e1359356f537f834d66cdd1c308234e), máscara por cobertura de z-buffer",
+    "observacao_menor": "rótulos imprimem -0.000 quando o valor arredonda para zero; não bloqueia"
   }
 }
