@@ -3,19 +3,20 @@
 //
 // Uso:
 //   node tools/personagens/gen-blueprint.mjs <ficha.json> --prancha <nome> [--item <id>]            # imprime o prompt
-//   node tools/personagens/gen-blueprint.mjs <ficha.json> --prancha <nome> --gerar [--out <dir>] [--ref <png>]... [--n 2] [--model <id>]
+//   node tools/personagens/gen-blueprint.mjs <ficha.json> --prancha <nome> --gerar [--out <dir>] [--cru <dir>] [--ref <png>]... [--n 2] [--model <id>]
 //   Recibo e cópia dos PNG vão para --out; sem ele, para um diretório novo desta execução, impresso no fim.
+//   --cru é o diretório onde o gen-image do Studio grava o PNG cru (padrão: o RAW_DIR dele, /tmp/gen-image).
 //   Camada acima da p1-traco: a primeira --ref é a P1 de traço aprovada e --recibo <json> é o recibo dela,
 //   com `aprovadoPor` preenchido.
 //   node tools/personagens/gen-blueprint.mjs <ficha.json> --lista                                   # ordem das pranchas
 //
 // Ordem: item (um por item fixo) → p1-traco → p1-cor → p2-maos → p3-expressoes. Só a p1-cor alimenta o 3D.
-import { existsSync, lstatSync, readFileSync, readdirSync } from 'node:fs';
-import { createHash } from 'node:crypto';
+import { existsSync, lstatSync, readFileSync, readdirSync, unlinkSync } from 'node:fs';
+import { createHash, randomBytes } from 'node:crypto';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import { abrirDestino, conferirDestino, escreverDentro, lerMascara, medirTurnaround, montarPrancha, PRANCHAS } from './blueprint.mjs';
+import { abrirDestino, conferirDestino, conferirDirPrivado, escreverDentro, lerMascara, medirTurnaround, montarPrancha, PRANCHAS } from './blueprint.mjs';
 
 const argv = process.argv.slice(2);
 const arg = (n, d) => { const i = argv.indexOf(`--${n}`); return i >= 0 ? argv[i + 1] : d; };
@@ -44,8 +45,9 @@ if (arg('prancha') !== 'p1-traco' && arg('prancha') !== 'item' && !refs.length) 
   console.error(`ERRO: ${arg('prancha')} exige --ref com a P1 de traço aprovada (camada de cima não redesenha a de baixo)`);
   process.exit(2);
 }
-// Onde o gen-image do Studio deixa o PNG cru. Aqui só se lê: recibo e cópias vão para --out.
-const RAW = process.env.CSBRASIL_GEN_IMAGE_RAW || '/tmp/gen-image';
+// O gen-image do Studio grava o PNG cru num diretório fixo dele (RAW_DIR). Aqui esse diretório é
+// conferido antes de gastar, e cada execução pede um --id só dela para não cruzar com outra.
+const CRU = arg('cru') || process.env.CSBRASIL_GEN_IMAGE_RAW || '/tmp/gen-image';
 const sha = (p) => createHash('sha256').update(readFileSync(p)).digest('hex');
 const recusa = (motivo) => { console.error(`ERRO: ${motivo}`); process.exit(2); };
 
@@ -71,25 +73,32 @@ const N = arg('n', '2');
 const GERADOR = process.env.CSBRASIL_GEN_IMAGE || fileURLToPath(new URL('../../../studio/tools/gen-image.mjs', import.meta.url));
 if (!existsSync(GERADOR)) { console.error(`ERRO: gerador ausente em ${GERADOR} (clone corosolto/studio ao lado do client ou aponte CSBRASIL_GEN_IMAGE)`); process.exit(2); }
 // Recibo é trabalho de alguém: destino pedido ou diretório novo desta execução, e nada que já está lá é tocado.
-let OUT;
+let OUT, RAW;
 try {
   if (arg('out')) {
     const pedido = conferirDestino(arg('out'));
     const ocupado = existsSync(pedido) ? readdirSync(pedido).filter((n) => n.startsWith(prancha.id)) : [];
     if (ocupado.length) recusa(`${pedido} já tem saída de ${prancha.id} (${ocupado.join(', ')}): use outro --out`);
   }
+  RAW = conferirDirPrivado(CRU, 'diretório do gerador');
   OUT = abrirDestino(arg('out'), `blueprint-${ficha.id}-`);
 } catch (e) { recusa(e.message); }
 const inicio = Date.now();
-const flags = [GERADOR, '--id', prancha.id, '--raw-only', '--n', N, '--aspect', prancha.aspect, '--model', MODELO];
+const corrida = randomBytes(8).toString('hex');
+const idCru = `${prancha.id}-${corrida}`;
+const flags = [GERADOR, '--id', idCru, '--raw-only', '--n', N, '--aspect', prancha.aspect, '--model', MODELO];
 for (const r of refs) flags.push('--ref', r);
 flags.push('--prompt', prancha.prompt);
 execFileSync('node', flags, { stdio: 'inherit' });
 
-const crus = (existsSync(RAW) ? readdirSync(RAW) : []).filter((n) => n.startsWith(prancha.id) && n.endsWith('.png'))
-  .map((n) => join(RAW, n)).filter((p) => { const s = lstatSync(p); return s.isFile() && s.mtimeMs >= inicio; });
-if (!crus.length) { console.error(`ERRO: o gerador não deixou PNG de ${prancha.id} em ${RAW}`); process.exit(1); }
-const saidas = crus.map((p) => escreverDentro(OUT, basename(p), readFileSync(p)));
+const crus = readdirSync(RAW).filter((n) => n.startsWith(idCru) && n.endsWith('.png')).map((n) => join(RAW, n))
+  .filter((p) => { const s = lstatSync(p); return s.isFile() && s.nlink === 1; });
+if (!crus.length) { console.error(`ERRO: o gerador não deixou PNG de ${idCru} em ${RAW}`); process.exit(1); }
+const saidas = crus.map((p) => {
+  const copia = escreverDentro(OUT, basename(p).replace(`-${corrida}`, ''), readFileSync(p));
+  unlinkSync(p);
+  return copia;
+});
 const recibo = {
   personagem: ficha.id,
   prancha: prancha.id,

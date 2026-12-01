@@ -2,7 +2,7 @@
 // Regras e limites vêm da skill qualidade-personagem §10 (traço → cor → 3D); nada aqui gera imagem.
 import { constants, lstatSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, parse, resolve, sep } from 'node:path';
+import { basename, dirname, join, parse, resolve, sep } from 'node:path';
 import sharp from 'sharp';
 
 // Id de ficha e de item vira nome de arquivo: só [a-z0-9-], e todo caminho final fica no destino.
@@ -39,6 +39,20 @@ export function abrirDestino(pedido, prefixo, base = tmpdir()) {
   mkdirSync(alvo, { recursive: true, mode: 0o700 });
   const real = realpathSync(alvo);
   if (real !== alvo || lstatSync(alvo).isSymbolicLink()) throw new Error(`destino ${alvo} é link simbólico ou resolve para ${real}`);
+  return real;
+}
+// Diretório onde outro programa nosso escreve: sem link, do próprio usuário e fechado à escrita de outros.
+export function conferirDirPrivado(pedido, oque) {
+  const alvo = resolve(pedido);
+  let pai;
+  try { pai = realpathSync(dirname(alvo)); } catch { throw new Error(`${oque} ${alvo}: o diretório pai não existe`); }
+  const real = join(pai, basename(alvo));
+  if (!lstatOuNada(real)) mkdirSync(real, { mode: 0o700 });
+  const s = lstatSync(real);
+  if (s.isSymbolicLink()) throw new Error(`${oque} ${real} é link simbólico`);
+  if (!s.isDirectory()) throw new Error(`${oque} ${real} não é diretório`);
+  if (s.uid !== process.getuid()) throw new Error(`${oque} ${real} pertence a outro usuário`);
+  if (s.mode & 0o022) throw new Error(`${oque} ${real} está aberto à escrita de outros (chmod 700)`);
   return real;
 }
 export function escreverDentro(raiz, nome, dados, { sobrescreve = false } = {}) {

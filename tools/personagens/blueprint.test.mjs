@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, linkSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
@@ -93,10 +93,13 @@ function palco(t) {
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const p = { dir, raw: join(dir, 'cru'), out: join(dir, 'saida'), chamado: join(dir, 'gerador-chamado'), stub: join(dir, 'gen-image-stub.mjs') };
   mkdirSync(p.raw);
-  writeFileSync(p.stub, `import { writeFileSync } from 'node:fs';
-const a = process.argv; const id = a[a.indexOf('--id') + 1];
+  // Mesmo escritor do gen-image do Studio: nome pelo --id, sufixo -vN só com --n > 1, writeFileSync comum.
+  writeFileSync(p.stub, `import { mkdirSync, writeFileSync } from 'node:fs';
+const a = process.argv; const de = (n) => a[a.indexOf('--' + n) + 1];
+const RAW_DIR = ${JSON.stringify(p.raw)}; const ID = de('id'); const N = Number(de('n'));
 writeFileSync(${JSON.stringify(p.chamado)}, 'x');
-writeFileSync(${JSON.stringify(p.raw)} + '/' + id + '-v1.png', a[a.indexOf('--prompt') + 1]);
+mkdirSync(RAW_DIR, { recursive: true });
+for (let i = 1; i <= N; i++) writeFileSync(RAW_DIR + '/' + ID + (N > 1 ? '-v' + i : '') + '.png', de('prompt'));
 `);
   p.env = { ...process.env, CSBRASIL_GEN_IMAGE: p.stub, CSBRASIL_GEN_IMAGE_RAW: p.raw, TMPDIR: dir };
   const roda = (script) => (args, fichaPath = FICHA) => spawnSync(process.execPath, [script, fichaPath, ...args], { cwd: dir, env: p.env, encoding: 'utf8' });
@@ -113,10 +116,10 @@ test('--gerar grava o recibo e a cópia do que saiu só no --out pedido', (t) =>
   assert.equal(r.status, 0, r.stderr);
   const j = JSON.parse(readFileSync(join(p.out, 'corisco-bp-p1-traco.recibo.json'), 'utf8'));
   assert.equal(j.personagem, 'corisco');
-  assert.deepEqual(j.saidas.map((s) => s.arquivo), [join(p.out, 'corisco-bp-p1-traco-v1.png')]);
+  assert.deepEqual(j.saidas.map((s) => s.arquivo), [join(p.out, 'corisco-bp-p1-traco.png')]);
   assert.equal(j.saidas[0].sha256, sha(j.saidas[0].arquivo));
   assert.equal(readFileSync(j.saidas[0].arquivo, 'utf8'), j.prompt);
-  assert.deepEqual(readdirSync(p.out).sort(), ['corisco-bp-p1-traco-v1.png', 'corisco-bp-p1-traco.recibo.json']);
+  assert.deepEqual(readdirSync(p.out).sort(), ['corisco-bp-p1-traco.png', 'corisco-bp-p1-traco.recibo.json']);
 });
 
 test('sem --out o destino é um diretório novo e próprio da execução', (t) => {
@@ -225,7 +228,7 @@ test('camada de cima só gera com a P1 de traço aprovada: recibo assinado, mesm
   const ok = roda(boa);
   assert.equal(ok.status, 0, ok.stderr);
   assert.equal(existsSync(p.chamado), true);
-  assert.deepEqual(readdirSync(p.out).sort(), ['corisco-bp-p1-cor-v1.png', 'corisco-bp-p1-cor.recibo.json']);
+  assert.deepEqual(readdirSync(p.out).sort(), ['corisco-bp-p1-cor.png', 'corisco-bp-p1-cor.recibo.json']);
 });
 
 test('blueprint-check sem --out grava num diretório novo e próprio da execução', async (t) => {
@@ -279,7 +282,7 @@ test('link simbólico no lugar de um arquivo de saída não é seguido', async (
   assert.equal(readFileSync(vitima, 'utf8'), 'trabalho de verdade');
   assert.equal(lstatSync(join(outCheck, 'silhueta.png')).isSymbolicLink(), true);
 
-  for (const [nome, alvo] of [['corisco-bp-p1-traco.recibo.json', ausente], ['corisco-bp-p1-traco-v1.png', vitima]]) {
+  for (const [nome, alvo] of [['corisco-bp-p1-traco.recibo.json', ausente], ['corisco-bp-p1-traco.png', vitima]]) {
     const out = join(p.dir, `saida-${nome}`);
     mkdirSync(out);
     symlinkSync(alvo, join(out, nome));
@@ -308,4 +311,38 @@ test('escreverDentro só grava arquivo regular direto no destino, sem seguir lin
   assert.equal(readFileSync(vitima, 'utf8'), 'intacto');
   assert.throws(() => abrirDestino(join(p.out, 'link.png', 'x')), /link simbólico/);
   assert.equal(dirname(abrirDestino(undefined, 'blueprint-unidade-', p.dir)), p.dir);
+});
+
+test('o cru de outra execução sobrevive: cada execução usa nomes só dela no diretório do gerador', (t) => {
+  const p = palco(t);
+  const alheios = ['corisco-bp-p1-traco.png', 'corisco-bp-p1-traco-v1.png', 'corisco-bp-p1-traco-v2.png'];
+  for (const n of alheios) writeFileSync(join(p.raw, n), `cru de outra execução: ${n}`);
+  const a = p.gerar([...P1, '--out', join(p.dir, 'a')]);
+  const b = p.gerar(['--prancha', 'p1-traco', '--gerar', '--n', '2', '--out', join(p.dir, 'b')]);
+  assert.equal(a.status, 0, a.stderr);
+  assert.equal(b.status, 0, b.stderr);
+  for (const n of alheios) assert.equal(readFileSync(join(p.raw, n), 'utf8'), `cru de outra execução: ${n}`);
+  assert.deepEqual(readdirSync(p.raw).sort(), alheios.slice().sort());
+  assert.deepEqual(readdirSync(join(p.dir, 'a')).sort(), ['corisco-bp-p1-traco.png', 'corisco-bp-p1-traco.recibo.json']);
+  assert.deepEqual(readdirSync(join(p.dir, 'b')).sort(), ['corisco-bp-p1-traco-v1.png', 'corisco-bp-p1-traco-v2.png', 'corisco-bp-p1-traco.recibo.json']);
+});
+
+test('diretório do gerador que é link, de escrita aberta ou sem pai é recusado antes de gastar', (t) => {
+  const p = palco(t);
+  const outro = join(p.dir, 'outro');
+  mkdirSync(outro);
+  symlinkSync(outro, join(p.dir, 'cru-link'));
+  const aberto = join(p.dir, 'cru-aberto');
+  mkdirSync(aberto);
+  chmodSync(aberto, 0o777);
+  for (const [cru, motivo] of [[join(p.dir, 'cru-link'), /link simbólico/], [aberto, /escrita de outros/], [join(p.dir, 'nao', 'existe'), /diretório do gerador/]]) {
+    const r = p.gerar([...P1, '--out', p.out, '--cru', cru]);
+    assert.equal(r.status, 2, `${cru}: ${r.stdout}${r.stderr}`);
+    assert.match(r.stderr, motivo);
+    assert.equal(existsSync(p.chamado), false, `${cru}: gastou antes de recusar`);
+    assert.equal(existsSync(p.out), false);
+  }
+  assert.deepEqual(readdirSync(outro), []);
+  const ok = p.gerar([...P1, '--out', p.out, '--cru', p.raw]);
+  assert.equal(ok.status, 0, ok.stderr);
 });
