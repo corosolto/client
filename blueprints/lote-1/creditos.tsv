@@ -38,3 +38,8 @@ t2	tiradentes	c5d50cee-115e-41a8-8dcc-05aaf5f89211	nano_banana_pro 2k textura	2	
 t2	corisco	86d26c65-23db-4a72-b3c0-d2322872c80e	nano_banana_pro 2k textura	2	ok, sem texto
 t2	dom-pedro-i	e5b9d5df-fcd4-495f-8a77-252b4c8bb7a5	nano_banana_pro 2k textura	2	ok, sem texto
 t3	tiradentes	641f7e29-2a72-4eb3-aca3-3cd27509a316	nano_banana_pro 2k textura	2	
+p2a	dom-pedro-i	cb18d825-6d46-4ace-9ec0-b83f156560c1	nano_banana_pro 2k P2 mãos	2	reprovada por mim: cor verde; fileira esquerda repete a direita; punho com manga dos dois lados
+p2a	dom-pedro-i	14e8a156-d02a-425e-b950-4d4dde06a576	nano_banana_pro 2k P2 mãos	2	reprovada por mim: cor verde, mesmo defeito da fileira esquerda
+p2b	dom-pedro-i	8d8b9335-4cc3-4e87-b5a8-b0ebe1930a63	nano_banana_pro 2k 21:9 P2 mão direita	2	
+p2b	dom-pedro-i	19b361ff-60dd-423a-939b-f37b96e31015	nano_banana_pro 2k 21:9 P2 mão direita	2	
+p2c	dom-pedro-i	-	P2 final	0	p2b 19b361ff usada; 8d8b9335 reprovada por mim (unhas na palma)
