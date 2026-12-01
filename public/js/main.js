@@ -1671,7 +1671,7 @@ function openHubRoster(updateRoute = true) {
       for (const skin of skinsDoChar) {
         const skinCell = document.createElement('div'); skinCell.className = 'hub-roster-cell hub-roster-cell--skin';
         const skinButton = document.createElement('button'); skinButton.type = 'button';
-        skinButton.setAttribute('aria-pressed', String(skin.equipped && def.id === currentChar));
+        skinButton.setAttribute('aria-pressed', String(skin.equipped && def.id === efetivo));
         const skinArt = document.createElement('img'); skinArt.src = skin.poster;
         skinArt.alt = ''; skinArt.loading = 'lazy';
         const skinName = document.createElement('span'); skinName.textContent = skin.name;
