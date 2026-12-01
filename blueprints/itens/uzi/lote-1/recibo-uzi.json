@@ -108,6 +108,30 @@
     "uzi-folha.png": {"caminho": "blueprints/itens/uzi/lote-1/uzi-folha.png", "sha256": "7087f9beb3f6458fa5ccce3b59b8d42f4ce05540e626f2363dad7411e93455f2"}
   },
   "sha256_deste_recibo": "em recibo-uzi.json.sha256",
-  "aprovado_por": null,
-  "revisao_independente": null
+  "aprovado_por": "Hipster Alternativo",
+  "revisao_independente": {
+    "status": "aceito",
+    "revisor": "Hipster Alternativo",
+    "commit_origem": "afc005dd1041a3b30faa66fed13f31f48e54e8b1",
+    "data": "2026-12-01",
+    "mensagem": "resposta ao msg_ff02f96c7f91",
+    "verificacoes": [
+      "10 hashes do recibo e o sidecar da candidata conferem; o commit de origem acrescenta somente os 12 arquivos de blueprints/itens/uzi/lote-1",
+      "uzi.glb obtido por git de staging@ebbd9500a53033e0c32a07dc8cb9262e79071edc, sem usar o worktree do gerador; GLB SHA-256 213b06a54610f35bf7315d6e85946604688315b9074f01f6040c2c33b3cf5edd, igual a WORLD_VER.uzi, com nó único 'uzi' sem transformação",
+      "CFG len 0,47, rot [0,270,0], gripZ 0,58; MODEL_ALIAS vazio, sem MAG, Uzi fora de ONE_HANDED e CHAR_WEAPON hipster/adjim/criarj/deputado/teletreco-sinal-fraco/teletreco-chiadinho",
+      "weaponModel reproduzido com GLTFLoader do three: 6.597 vértices, 4.760 triângulos, escala 0,4709197651663405 e deslocamento 0,079844; boca com 159 vértices, coronha com 58 e guarda (0,005; -0,045; 0,11654496) iguais a ancoras-uzi.json",
+      "silhueta rasterizada pelo revisor a partir dos triângulos do three: 0 de 10.382 pixels de borda sem traço a até 3 px (perfil 0/4.802, frente 0/1.646, costas 0/1.652, topo 0/2.282); traço fora da silhueta no máximo 3,16 px",
+      "mutantes próprios detectados nas quatro vistas: sem yaw 7.883 pixels sem traço; yaw 90 em vez de 270, 4.139, com frente/costas quase simétricas mas 1.947/1.644 pixels de traço fora; deslocamento de 1 px produziu 4 a 551 pixels de traço fora; buraco de 13 px na borda também detectado",
+      "prancha 2572×2464 e fontes abertas em resolução nativa: coronha rebatida, alça, carregador no punho, guarda-mato e cano coerentes; título, dez rótulos e escala de 0,47 m corretos",
+      "não reexecutou uzi-folha.mjs nem a composição SVG/PNG, não rodou o recompute Python do gerador e não conferiu a reprodução byte a byte; essas provas já constam na validação do gerador"
+    ],
+    "ferramenta_revisao": "GLTFLoader do three para o caminho do runtime e rasterização independente da silhueta com mutantes",
+    "medidas_runtime": {
+      "punho": "dentro nas quatro vistas; dentro do punho de pistola, que na Uzi também é o poço do carregador: pegada plausível",
+      "guarda": "dentro no topo, na frente e nas costas; no perfil, fora, a 5,74 cm da superfície mais próxima e 6,40 cm abaixo da borda inferior na mesma coluna, à frente do guarda-mato",
+      "boca": "dentro nas quatro vistas",
+      "coronha": "dentro nas quatro vistas",
+      "nota": "coordenadas fiéis ao runtime para a futura régua 3D/IK, não defeitos da folha"
+    }
+  }
 }
