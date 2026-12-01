@@ -121,5 +121,32 @@
     "sks-folha.svg": {"caminho": "blueprints/itens/sks/lote-1/sks-folha.svg", "sha256": "5318090adfdbcd66a48475034d3f7c95b628cdc096175011c6f20adc1612647f"},
     "sks-folha.png": {"caminho": "blueprints/itens/sks/lote-1/sks-folha.png", "sha256": "f44b80313697f0e1c73f715b183de71c034f1d0de614c00924bdde3128409b74"}
   },
-  "sha256_deste_recibo": "em recibo-sks.json.sha256"
+  "sha256_deste_recibo": "em recibo-sks.json.sha256",
+  "aprovado_por": "Hipster Alternativo",
+  "revisao_independente": {
+    "status": "aceito",
+    "revisor": "Hipster Alternativo",
+    "commit_origem": "45b27231a1c95605e24d930e6f38fea66cb2ef3f",
+    "data": "2026-12-01",
+    "mensagem": "resposta ao msg_aea13e670e66",
+    "verificacoes": [
+      "10 hashes do recibo e o sidecar da candidata conferem",
+      "sks.glb obtido por git de staging@5e89ddedf: SHA-256 5c88a3ab53e236f0557bf974cff79d63351cf5331ba3e710a0698f5045a8936a, igual a WORLD_VER.sks, com um nó ('Scoped Bayonet Carbine', sem transformação)",
+      "CFG em weapons.js:117: len 1,02, rot [0,270,0], gripZ 0,60; MODEL_ALIAS vazio, sem MAG.sks, SKS fora de ONE_HANDED e nenhum CHAR_WEAPON usa sks",
+      "weaponModel reproduzido com GLTFLoader do three: 6.969 vértices, 4.848 triângulos, s = 1,0219960861056752 e deslocamento 0,099805; boca (0,0115; 0,0308; 0,6027) com 367 vértices, coronha (0,011; -0,0504; -0,3998) com 59 e guarda (0,005; -0,045; 0,2408832), iguais a ancoras-sks.json",
+      "silhueta rasterizada pelo revisor a partir dos triângulos do three: 0 de 16.880 pixels de borda sem traço a até 3 px (perfil 0/9.680, frente 0/1.357, costas 0/1.356, topo 0/4.487)",
+      "traço fora da silhueta: frente/costas/topo só antialias até 3,16 px; no perfil, 136 px acima de 3 px em três pontos, o maior com 75 px e até 8 px (4 mm) na junção guarda-mão/cano (x≈1433–1453, y≈270), e os demais até 5 px; peça mais fina que um pixel não preenchida pelo raster por centro de pixel, não deslocamento",
+      "mutantes próprios detectados nas quatro vistas: sem yaw, 7.026 pixels sem traço; yaw 90, 12.821; deslocamento de 1 px, de 37 a 2.932 pixels de traço fora; buraco de 13 px na borda também detectado",
+      "prancha 3552×2210 e fontes abertas em resolução nativa: luneta, baioneta rebatida, carregador fixo, guarda-mato e coronha coerentes entre vistas; dez rótulos sem conflito e escala de 1,02 m contra boneco correta",
+      "não reexecutou sks-folha.mjs nem a composição SVG/PNG, não rodou o recompute Python do gerador e não conferiu a reprodução byte a byte; essas provas já constam na validação do gerador"
+    ],
+    "ferramenta_revisao": "GLTFLoader do three para o caminho do runtime e rasterização independente da silhueta com mutantes",
+    "medidas_runtime": {
+      "punho": "dentro nas quatro vistas; no receptor, à frente e acima do punho da coronha",
+      "guarda": "dentro no topo, na frente e nas costas; fora no perfil, 3,30 cm abaixo da borda inferior do guarda-mão",
+      "boca": "dentro nas quatro vistas",
+      "coronha": "dentro nas quatro vistas",
+      "nota": "coordenadas fiéis ao runtime para a futura régua 3D/IK, não defeitos da folha; o excesso localizado de traço no perfil decorre de peça subpixel e não reprova a folha"
+    }
+  }
 }
