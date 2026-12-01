@@ -2271,7 +2271,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
     enemy: _escalados.filter((id) => !_podeNoLadoSp(id)),
   };
   const matchRoster = sessao
-    ? rosterDoServidor(side, charId)
+    ? rosterDoServidor(sessao, side, charId)
     : pickMatchRoster(faction, enemyFac, { allies: settingsDaPartida.allyBots, enemies: settingsDaPartida.enemyBots }, charId, false, _pinned);
   // Operação Flávio: VIP é corpo a mais em B; Zero Um escolhido no B é o próprio VIP. Só
   // offline — online o elenco do servidor já traz o VIP.
@@ -2395,7 +2395,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
     velho_oeste: ['./map_sertao_hd.js', 'aplicaSertaoHD', {}],
   }[game._mapId];
   if (kitHD && new URLSearchParams(location.search).get('hd') === '1') {
-    void import(kitHD[0]).then((m) => { if (window.__game === game) window.__kitHD = m[kitHD[1]](game.scene, game.renderer, kitHD[2]); }).catch(() => {});
+    void import(kitHD[0]).then((m) => { if (window.__game === game) window.__kitHD = m[kitHD[1]](game.scene, game.renderer, kitHD[2]); }).catch((error) => { console.error('[kit-hd] falha', game._mapId, kitHD[0], error); });
   }
   /* RÉGUA:launch-race nascimento fim */
   if (ADAPTATIVA && escada.degrau) aplicaDegrau(escada.degrau);   // Game.applySettings não pode desfazer o perfil móvel
@@ -4635,6 +4635,8 @@ addEventListener('resize', aplicarResize);
 addEventListener('orientationchange', () => { aplicarResize(); setTimeout(aplicarResize, 250); setTimeout(aplicarResize, 600); });
 if (window.visualViewport) visualViewport.addEventListener('resize', aplicarResize);
 const clock = new THREE.Clock();
+// Descarte o intervalo da aba oculta ao retomar o quadro.
+document.addEventListener('visibilitychange', () => clock.getDelta());
 let menuAngle = 0;
 /* #295: o clamp de 50 ms é teto POR PASSO, não por frame. Como teto por frame ele
    descartava metade do tempo real abaixo de 20 FPS e o jogo virava câmera lenta.
@@ -4694,7 +4696,9 @@ function loop(agoraMs = performance.now()) {
     for (let n = 0; n < PASSO_TETO && resto > 1e-6; n++) {
       const passo = Math.min(0.05, resto);
       resto -= passo;
-      game.update(passo, resto <= 1e-6 || n === PASSO_TETO - 1);   // só o último passo desenha, inclusive ao esgotar o teto
+      const ultimo = resto <= 1e-6 || n === PASSO_TETO - 1;
+      // O último passo desenha e entrega ao cronômetro os segundos que a física descartou.
+      game.update(passo, ultimo, passo + (ultimo ? resto : 0));
     }
   } else if (!game) {
     if (!splashAtiva) {
@@ -4801,9 +4805,11 @@ async function openInspectionScreen(target) {
 
 /* `matchRoster` a partir do elenco do servidor. Personagem desconhecido cai no fallback em
    vez de sumir e desalinhar o casamento de ids. */
-function rosterDoServidor(lado, charId) {
-  const roster = mpSessao.net.meta.roster || [];
-  const meu = mpSessao.net.yourEnt;
+/* Recebe a sessão capturada no início do lançamento: uma queda durante o `await` do preload zera
+   `mpSessao`, e ler o global aqui derrubava a abertura (#1383). Quem perdeu a corrida sai logo depois. */
+function rosterDoServidor(sessao, lado, charId) {
+  const roster = sessao.net.meta.roster || [];
+  const meu = sessao.net.yourEnt;
   const def = (r) => ({...(CHARACTERS.find((c) => c.id === r.char) || CHARACTERS[0]), skinId:r.skinId || null,eyewearId:r.eyewearId || null});
   return {
     allyDefs: roster.filter((r) => r.team === lado && r.id !== meu).map(def),

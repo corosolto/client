@@ -36,7 +36,7 @@ async function mede(dir) {
 
 function arvoreMutante() {
   const dir = mkdtempSync(join(tmpdir(), 'modgraph-'));
-  for (const p of ['package.json', 'scripts/module-cache.mjs', 'tools/eval/prod-coherence.mjs', 'public/js', 'public/vendor'])
+  for (const p of ['package.json', 'scripts/module-cache.mjs', 'tools/eval/prod-coherence.mjs', 'tools/eval/lib/node-minimo.mjs', 'public/js', 'public/vendor'])
     cpSync(join(raiz, p), join(dir, p), { recursive: true });
   const alvo = join(dir, 'public/js/sertao_map_preview.js');
   const src = readFileSync(alvo, 'utf8');

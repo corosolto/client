@@ -3405,9 +3405,10 @@ export class Game {
     this.el.matchEnd.classList.toggle('lose', !mine && !draw);
     this.el.matchEnd.classList.toggle('draw', draw);
     this.el.matchTitle.textContent = draw ? tr('EMPATE') : mine ? tr('VITÓRIA') : tr('DERROTA');
-    this.el.matchSub.textContent = draw ? 'As equipes terminaram empatadas.' : mine
+    const fimDoObjetivo = this.objective?.fraseDoFim?.(winner);
+    this.el.matchSub.textContent = (fimDoObjetivo ? `${fimDoObjetivo} · ` : '') + (draw ? 'As equipes terminaram empatadas.' : mine
       ? frase('venceu', this._teamName(winner))
-      : frase('perdeu', this._teamName(winner));
+      : frase('perdeu', this._teamName(winner)));
     this.el.matchStats.innerHTML = escort
       ? frase('statsFim', this.roundsWon.E, this.roundsWon.B, this.player.kills, this.player.name, this.player.deaths)
       : timesTerritorio
@@ -7084,14 +7085,17 @@ export class Game {
     const shoulder = this.camView === 'shoulder';
     const ads = p.scoped ? Math.min(1, (this._tpAdsF || 0) + dt / 0.11) : Math.max(0, (this._tpAdsF || 0) - dt / 0.11);
     this._tpAdsF = ads;
+    // Abre o enquadramento do Reborn vivo sem alterar a câmera de morte nem a mira estabilizada.
+    const rebornHip = !shoulder && p.alive && p.def?.id === 'bebe-reborn' ? 1 - ads : 0;
     const orbitBlend = Math.min(1, Math.abs(this._tpOrbitYaw) / 0.45);
     /* Dancando, a camera de COMBATE cola nas costas e esconde o passo: afasta e sobe
        enquanto o emote roda (rampa pra nao dar solavanco). */
     this._emoteCamK = (this._emoteCamK || 0) + ((this._emoteAtual ? 1 : 0) - (this._emoteCamK || 0)) * Math.min(1, dt * 5);
     const danca = this._emoteCamK;
-    const TP_DIST = (shoulder ? 0.85 : 1.7) + (shoulder ? 0.30 : 0.50) * ads + (shoulder ? 0.85 : 0) * orbitBlend + 1.5 * danca;
-    const TP_UP = shoulder ? 0.10 : 0.18;
-    const TP_SIDE = (shoulder ? 0.34 : 0.28) + (shoulder ? 0.16 : 0.22) * ads;
+    const TP_DIST = (shoulder ? 0.85 : 1.7) + 0.35 * rebornHip
+      + (shoulder ? 0.30 : 0.50) * ads + (shoulder ? 0.85 : 0) * orbitBlend + 1.5 * danca;
+    const TP_UP = shoulder ? 0.10 : 0.18 - 0.14 * rebornHip;
+    const TP_SIDE = (shoulder ? 0.34 : 0.28 - 0.06 * rebornHip) + (shoulder ? 0.16 : 0.22) * ads;
     const eyePos = this._tpEyePos || (this._tpEyePos = new THREE.Vector3());
     if (anchor) eyePos.copy(anchor);
     else eyePos.set(p.pos.x, p.pos.y + eye, p.pos.z);
@@ -10126,7 +10130,7 @@ export class Game {
   }
 
   /* ================= main update ================= */
-  update(dt, render = true) {
+  update(dt, render = true, dtObjetivo = dt) {
     /* Descartado continua em `game` durante o preload do próximo ("jogar de novo"), e o rAF
        segue chamando: sem esta saída o puffFx já nulo derrubava o loop (#1407/#1408). */
     if (this.paused || this._disposed) return;
@@ -10152,7 +10156,7 @@ export class Game {
          CTF"). Antes DISSO, o CAPTURA não fechava partida nenhuma. As duas coisas estão
          cobradas agora pela UI4, cada uma com a sua mutação. */
       if (this.objective) {
-        this.objective.update(dt);
+        this.objective.update(dt, dtObjetivo);
         if (this.world.mode === 'escort' && this.state === 'live') {
           this.timeLeft -= dt;
           if (this.timeLeft <= 0) this._endRound(this.objective.state?.winner || 'E');
