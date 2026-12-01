@@ -121,6 +121,28 @@
     "akm-folha.png": {"caminho": "blueprints/itens/akm/lote-1/akm-folha.png", "sha256": "b6b5e656d7cf19ab4e17ad9dc05040770dea40b23849700dc8196888740373fd"}
   },
   "sha256_deste_recibo": "em recibo-akm.json.sha256",
-  "aprovado_por": null,
-  "revisao_independente": null
+  "aprovado_por": "Hipster Alternativo",
+  "revisao_independente": {
+    "status": "aceito",
+    "revisor": "Hipster Alternativo",
+    "commit_origem": "c5f635442ed06b754fbffcc655d74520f94c16e2",
+    "data": "2026-12-01",
+    "mensagem": "resposta ao msg_71058eb3312e",
+    "verificacoes": [
+      "10 hashes do recibo e o sidecar conferem",
+      "akm.glb baixado de staging@c2035c74 pelo GitHub: SHA-256 3b835674…d0b3, igual ao recibo e ao prefixo WORLD_VER.akm; um nó ('akm', sem transformação), uma malha, 6.944 vértices; CHAR_WEAPON roqueiro-mistico-70 = 'akm' (characters.js:767)",
+      "CFG em weapons.js:88: len 0,88, rot [0,90,0], gripZ 0,62; akm fora de ONE_HANDED, sem MAG e sem MODEL_ALIAS",
+      "weaponModel reproduzido com o GLTFLoader do three, com yaw antes do box: 4.698 triângulos, s = 0,8817221135029354, deslocamento 0,119766; boca (0,0091; 0,0729; 0,5333) com 250 vértices, coronha (0,0084; 0,0431; −0,3284) com 71, guarda (0,005; −0,045; 0,19742976), iguais a ancoras-akm.json",
+      "silhueta do GLB rasterizada por mim com yaw de 90°: 0 de 14.167 pixels de borda sem traço a até 3 px (perfil 0/7.695, frente 0/1.305, costas 0/1.307, topo 0/3.860); traço fora da silhueta de 6 a 29 pixels por vista, em pontos de antialias espalhados, no máximo 4,12 px (2 mm)",
+      "mutantes próprios detectados nas quatro vistas: arte deslocada 1 px (44 a 1.865 pixels de traço fora), buraco de 13 px na borda (7 sem traço), máscara sem yaw (4.531 sem traço) e máscara com yaw de 270° (10.367 sem traço)",
+      "prancha (3244×2263) e as quatro fontes abertas em resolução nativa: contornos contínuos, carregador curvo, coronha, alça e freio de boca coerentes entre vistas; 10 rótulos sem conflito; escala de 0,88 m contra boneco de 1,8 m a 380 px/m",
+      "não reexecutei o gerador akm-folha.mjs nem a composição SVG/PNG, não rodei o recompute do gerador e não conferi a reprodução byte a byte"
+    ],
+    "ferramenta_revisao": "GLTFLoader do three (âncoras), wmask.mjs com yaw (SHA-256 39b83524e5eb4d83bf0fd7cf60a3f820b3d0ff692ac5c2c9d87b023ba85b5f3a) e comparação em Python/SciPy com mutantes",
+    "medidas_runtime": {
+      "punho": "no perfil, gripPoints(akm).grip fica 1,15 cm fora da silhueta, logo abaixo do guarda-mato, à frente do punho de pistola; no topo cai dentro",
+      "guarda": "no perfil, gripPoints(akm).fore fica fora da arma, a 3,73 cm da superfície mais próxima, abaixo do guarda-mão; no topo cai dentro",
+      "nota": "fiéis ao runtime, então não são defeitos da folha; dados para a régua 3D/IK"
+    }
+  }
 }
