@@ -115,7 +115,7 @@
 .tp-medalha[data-estado="ganha"]{overflow:hidden;color:var(--tp-lima-tinta);background:radial-gradient(circle at 34% 28%,var(--tp-lima-claro),var(--tp-lima) 55%,color-mix(in srgb,var(--tp-lima) 50%,var(--tp-asfalto)));
   box-shadow:0 0 0 2px color-mix(in srgb,var(--tp-ambar) 75%,transparent),0 0 16px color-mix(in srgb,var(--tp-lima) 45%,transparent)}
 .tp-medalha[data-estado="ganha"]::after{content:'';position:absolute;inset:0;background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.6) 50%,transparent 62%);transform:translateX(-120%)}
-:is(.tp-perfil__destaque--medalha,.tp-perfil__medalha):is(:hover,:focus-visible) .tp-medalha[data-estado="ganha"]::after,.tp-pmodal[open] .tp-medalha[data-estado="ganha"]::after{animation:tp-medalha-brilho .9s .15s var(--tp-ease-saida) both}
+:root[data-ui="v3"] .tp-perfil__destaque--medalha:hover .tp-medalha[data-estado="ganha"]::after,:root[data-ui="v3"] .tp-perfil__destaque--medalha:focus-visible .tp-medalha[data-estado="ganha"]::after,:root[data-ui="v3"] .tp-perfil__medalha:hover .tp-medalha[data-estado="ganha"]::after,:root[data-ui="v3"] .tp-perfil__medalha:focus-visible .tp-medalha[data-estado="ganha"]::after,:root[data-ui="v3"] .tp-pmodal[open] .tp-medalha[data-estado="ganha"]::after{animation:tp-medalha-brilho .9s .15s var(--tp-ease-saida) both}
 @keyframes tp-medalha-brilho{from{transform:translateX(-120%)}to{transform:translateX(120%)}}
 .tp-medalha--grande{width:72px;height:72px}
 :root[data-ui="v3"] .tp-perfil .tp-perfil__destaque--medalha{width:100%;padding:12px 8px;border:1px solid rgba(180,217,46,.35);color:var(--tp-tinta-1);font:inherit;letter-spacing:0;text-transform:none;cursor:pointer;
