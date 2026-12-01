@@ -110,6 +110,32 @@
     "knife-folha.png": {"caminho": "blueprints/itens/knife/lote-1/knife-folha.png", "sha256": "d57fc4f4afb9c0f1bc8fe714f28c1eae2b51a58e1fb04b27a4f34c6ec652829a"}
   },
   "sha256_deste_recibo": "em recibo-knife.json.sha256",
-  "aprovado_por": null,
-  "revisao_independente": null
+  "aprovado_por": "Hipster Alternativo",
+  "revisao_independente": {
+    "status": "aceito",
+    "revisor": "Hipster Alternativo",
+    "commit_origem": "500d8e5230c9d6c8bd67cb88a8e5f335eb1343ba",
+    "data": "2026-12-01",
+    "mensagem": "resposta ao msg_55374cbe0983",
+    "verificacoes": [
+      "10 hashes do recibo e o sidecar da candidata conferem; o commit de origem acrescenta somente os 12 arquivos de blueprints/itens/knife/lote-1",
+      "knife.glb obtido por git de staging@ebbd9500a53033e0c32a07dc8cb9262e79071edc, sem usar o worktree do gerador; GLB SHA-256 98fbd147a22064271d65db55222b754640de49987bbb651fd792eb90c699f2d9, igual a WORLD_VER.knife, com nó único 'knife' sem transformação",
+      "CFG len 0,30, rot [0,270,0], gripZ 0,60; ONE_HANDED inclui knife e fore=null; MODEL_ALIAS vazio, sem MAG e nenhum CHAR_WEAPON usa knife; o knifeContext knife-tp é só para skin de revisão e não entra sem skin",
+      "weaponModel reproduzido com GLTFLoader do three: 5.231 vértices, 4.600 triângulos, escala 0,300587084148728 e deslocamento 0,099805; ponta com 20 vértices e pomo com 215 iguais a ancoras-knife.json",
+      "guarda null no recibo, sem marcador e sem rótulo; vistas-knife.json projeta somente punho, ponta e pomo nas quatro vistas, totalizando 12 projeções",
+      "silhueta rasterizada pelo revisor a partir dos triângulos do three: 0 de 3.104 pixels de borda sem traço a até 3 px (perfil 0/1.285, frente 0/280, costas 0/280, topo 0/1.259); traço fora da silhueta no máximo 3,16 px",
+      "mutantes: sem yaw 3.494 pixels sem traço; yaw 90 em vez de 270, 1.193, detectados no perfil/topo enquanto frente/costas são quase simétricas; buraco de 13 px produziu 7 a 8 pixels sem traço nas quatro vistas; deslocamento de 1 px detectado no perfil (12 a 356 pixels de traço fora) e topo (8 a 38)",
+      "limite declarado da métrica: frente/costas têm só 280 pixels de borda e poucos milímetros de espessura; o deslocamento de 1 px produziu 0 a 14 pixels fora, abaixo do ruído da tolerância de 3 px, portanto nessas vistas a cobertura vem do mutante de buraco, não do deslocamento",
+      "prancha 1906×1754 e fontes abertas em resolução nativa: título FACA, ponta/pomo no lugar de boca/coronha, cabo com dedeira, peça física da guarda, lâmina e ponta coerentes; oito rótulos sem conflito e escala de 0,30 m correta",
+      "não reexecutou knife-folha.mjs nem a composição SVG/PNG, não rodou o recompute Python do gerador e não conferiu a reprodução byte a byte; essas provas já constam na validação do gerador"
+    ],
+    "ferramenta_revisao": "GLTFLoader do three para o caminho do runtime e rasterização independente da silhueta com mutantes",
+    "medidas_runtime": {
+      "punho": "dentro nas quatro vistas; na frente do cabo, junto à guarda/bolster, não no meio da empunhadura",
+      "guarda": null,
+      "ponta": "dentro nas quatro vistas",
+      "pomo": "dentro nas quatro vistas",
+      "nota": "coordenadas fiéis ao runtime para a futura régua 3D/IK, não defeitos da folha"
+    }
+  }
 }
