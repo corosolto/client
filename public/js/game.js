@@ -2786,7 +2786,8 @@ export class Game {
     if (!this._emoteAtual) return;
     const andou = Math.abs(input?.ax || 0) > 0.01 || Math.abs(input?.az || 0) > 0.01;
     const atirou = !!this.mouseDown0 || this.player.reloadUntil > this.time;
-    if (andou || atirou || !this.player.alive || this.state !== 'live') { this._emoteStop(); return; }
+    const naLuneta = vistaEfetiva(this.player, this.camView) !== this.camView;   // corpo some sob a máscara
+    if (andou || atirou || naLuneta || !this.player.alive || this.state !== 'live') { this._emoteStop(); return; }
     if (!this.playerTP?.ctrl?.emoteAtual?.()) this._emoteStop();   // acabou sozinho (gesto)
   }
   _radioPick(n) {
@@ -4040,7 +4041,7 @@ export class Game {
     // máscara preta da luneta ainda no FOV 70 (o "frame quase preto" da transição de ADS);
     // quem sobe a opacidade é o _updatePlayer, no ritmo do zoom do FOV.
     if (showMask) this.el.scope.style.opacity = '0';
-    // O engate chega antes do quadro: sem a câmera já no olho, o tiro desse intervalo sai do boom.
+    // O engate chega antes do quadro: traçante e clarão desse intervalo leem a câmera, ainda no boom.
     if (showMask && this.camView !== 'first') {
       this.camera.position.copy(this._eyeWorld);
       this.camera.rotation.set(p.pitch, p.yaw, 0);
