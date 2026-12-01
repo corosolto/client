@@ -161,6 +161,28 @@
     "deagle-folha.png": {"caminho": "blueprints/itens/deagle/lote-1/deagle-folha.png", "sha256": "9eb8c9db6dba886e75da114bb680da7df755283b139bf64e8c8a91f92fa7e846"}
   },
   "sha256_deste_recibo": "em recibo-deagle.json.sha256",
-  "aprovado_por": null,
-  "revisao_independente": {"status": "pendente", "revisor": "Hipster Alternativo"}
+  "aprovado_por": "Hipster Alternativo",
+  "revisao_independente": {
+    "status": "aceito",
+    "revisor": "Hipster Alternativo",
+    "commit_origem": "892e1c38243bc7c43483935149b18f40896ec7aa",
+    "data": "2026-12-01",
+    "mensagem": "resposta ao msg_4d02241a6acd",
+    "verificacoes": [
+      "10 hashes do recibo e o sidecar conferem",
+      "deagle.glb baixado de staging@b6bf47afa pelo GitHub: SHA-256 8ee26366…04ac, igual ao recibo e ao prefixo WORLD_VER.deagle; weapons.js e weaponver.js com os mesmos SHAs do recibo",
+      "CFG em weapons.js:53: len 0,30, rot [0,90,0], gripZ 0,7; ONE_HANDED (weapons.js:258) contém deagle e gripPoints devolve fore = null; MAG só tem md97 e mp5",
+      "hierarquia lida por conta própria: 5 raízes, 12 nós, 9 malhas, sem matriz, rotação ou escala; BarrelFixed, Magazine e Slide têm translação e cada filho tem a oposta, então a posição de mundo de todas as 9 malhas é zero",
+      "weaponModel reproduzido com o GLTFLoader do three, que aplica a hierarquia de verdade (caminho independente do parser do gerador): 7.678 triângulos, s = 0,300587084148728, deslocamento 0,199609; boca (−0,0038; 0,0669; 0,2089) com 794 vértices e coronha (−0,0036; 0,0265; −0,0884) com 113, iguais a ancoras-deagle.json; guarda null, sem marcador",
+      "silhueta do GLB rasterizada com yaw de 90° na mesma câmera e escala: 0 de 5.813 pixels de borda sem traço a até 3 px (perfil 0/2.604, frente 0/944, costas 0/937, topo 0/1.328); traço fora da silhueta de 1 a 6 pixels por vista, no máximo 3,16 px",
+      "mutantes próprios detectados nas quatro vistas: arte deslocada 1 px em cada sentido (15 a 485 pixels de traço fora), buraco de 13 px na borda (7 pixels sem traço por vista) e máscara sem yaw (2.658 pixels sem traço)",
+      "prancha (2010×2053) e as quatro fontes abertas em resolução nativa: contornos contínuos, ferrolho, cão, gatilho e carregador coerentes entre vistas; boca centrada no cano na vista de frente; 8 rótulos sem conflito; escala de 0,30 m contra boneco de 1,8 m a 380 px/m",
+      "não reexecutei o gerador deagle-folha.mjs nem a composição SVG/PNG, não conferi a reprodução byte a byte e não repeti a mutação de +0,01 m no nó do cano"
+    ],
+    "ferramenta_revisao": "GLTFLoader do three (âncoras), wmask.mjs com parâmetro de yaw (SHA-256 39b83524e5eb4d83bf0fd7cf60a3f820b3d0ff692ac5c2c9d87b023ba85b5f3a) e comparação em Python/SciPy com mutantes",
+    "observacoes": [
+      "coronha derivada cai na traseira do cão/ferrolho, como o recibo declara; não é o fundo do punho",
+      "a contagem de pixels de borda difere da do gerador (5.813 contra 6.686) porque a medida de borda é outra; nas duas, nenhum pixel ficou sem traço"
+    ]
+  }
 }
