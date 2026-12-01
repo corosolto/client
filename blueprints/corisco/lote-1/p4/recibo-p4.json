@@ -147,8 +147,13 @@
     }
   },
   "sha256_deste_recibo": "em recibo-p4.json.sha256",
-  "aprovado_por": null,
-  "aprovacao": "pendente",
+  "aprovado_por": "Lampião",
+  "aprovacao": {
+    "commit_origem": "fc71990e33bbac7f30498cd23e9a38b3ee35e15b",
+    "data": "2026-12-01",
+    "mensagem": "msg_6f6f3fa7d996",
+    "nota": "geometria do volume aprovada como referência neutra das próximas P4 de fuzil do piloto"
+  },
   "rodada_1": {
     "commit": "085ffc9d9391da8d0aeeec58d22b596561ed1642",
     "veredito": "NÃO ACEITO pelo Lampião (msg_56b8b9c1a729): janela retangular no receptor é detalhe incompatível com volume simples; o resto passou",
