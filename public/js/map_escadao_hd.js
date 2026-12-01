@@ -48,7 +48,7 @@ const PARS = `varying vec3 vHdPos; varying vec3 vHdJc; varying vec3 vHdJs; varyi
     vec2 u = q / (per * 32.0); float g = texture2D(hdRuido, u).r;
     if (vis > 0.01) g = 0.5 * g + 0.5 * texture2D(hdRuido, vec2(u.y, -u.x) * 1.7 + 0.37).g;
     return mix(0.5, g, vis); }
-  float hdNitido(){ return smoothstep(0.014, 0.004, max(length(dFdx(vHdPos)), length(dFdy(vHdPos)))); }
+  float hdNitido(){ return (1.0 - smoothstep(0.004, 0.014, max(length(dFdx(vHdPos)), length(dFdy(vHdPos))))); }
   float hdRampa(float z, float z1, float yb){ return yb + 2.52 * clamp((z1 - z) / 3.48, 0.0, 1.0); }
   float hdChao(vec3 p){ float ax = abs(p.x);
     if (p.z <= -5.44) return 7.56;
@@ -72,7 +72,7 @@ const PARS = `varying vec3 vHdPos; varying vec3 vHdJc; varying vec3 vHdJs; varyi
     float r = length(d) + 0.07 * (n.g - 0.5) + 0.05 * (n.r - 0.5); return vec2(1.0 - smoothstep(0.96, 1.0, r), 1.0 - smoothstep(1.0, 1.28, r)); }
   // Trinca: célula de 1,7 m, posição e sorteio (38 %) por célula E por caixa (cs): nunca repete a cada 1,7 m no mesmo bloco.
   float hdTrinca(vec2 q, float w, float cs){ float c = floor(q.x / 1.7), k = cs * 7.0, fx = q.x - (c + 0.5) * 1.7, l = fwidth(q.x);
-    return (1.0 - smoothstep(0.003, 0.005 + l * 1.2, abs(fx - (hdH(vec2(c, 5.0 + k)) - 0.5) * 1.3 - (w - 0.5) * 0.3))) * step(0.62, hdH(vec2(c, 3.0 + k))) * smoothstep(0.03, 0.008, l); }
+    return (1.0 - smoothstep(0.003, 0.005 + l * 1.2, abs(fx - (hdH(vec2(c, 5.0 + k)) - 0.5) * 1.3 - (w - 0.5) * 0.3))) * step(0.62, hdH(vec2(c, 3.0 + k))) * (1.0 - smoothstep(0.008, 0.03, l)); }
   // Parede: comprimento ≤ 1,2 m (centro sorteado entre 0,5 e 2,2 m de altura local y): nunca atravessa a parede inteira.
   float hdTrinca(vec2 q, float w, float cs, float y){ float yc = 0.5 + 1.7 * hdH(vec2(floor(q.x / 1.7), 9.0 + cs * 7.0));
     return hdTrinca(q, w, cs) * (1.0 - smoothstep(0.45, 0.6, abs(y - yc))); }
@@ -83,24 +83,24 @@ const PARS = `varying vec3 vHdPos; varying vec3 vHdJc; varying vec3 vHdJs; varyi
     for (int i = 0; i < 2; i++) { vec2 c = i == 0 ? vec2(3.1, -27.6) : vec2(-3.4, -25.5), h = i == 0 ? vec2(0.62, 0.45) : vec2(0.48, 0.70);
       vec2 d = abs(p - c) - h + 0.06 * (n.gb - 0.5); r = max(r, 1.0 - smoothstep(-0.02, 0.02, max(d.x, d.y))); } return r; }
   vec4 hdTijolo(vec2 q, float n, float v){ vec2 b = vec2(q.x / 0.29 + 0.5 * floor(q.y / 0.193), q.y / 0.193), f = abs(fract(b) - 0.5), px = fwidth(q);
-    float ja = smoothstep(0.035, 0.012, max(px.x, px.y)), jf = smoothstep(0.05, 0.02, px.y);
+    float ja = (1.0 - smoothstep(0.012, 0.035, max(px.x, px.y))), jf = (1.0 - smoothstep(0.02, 0.05, px.y));
     float j = max((1.0 - smoothstep(0.006, 0.008 + px.x, (0.5 - f.x) * 0.29)) * ja, (1.0 - smoothstep(0.006, 0.008 + px.y, (0.5 - f.y) * 0.193)) * jf);
     vec3 c = vec3(0.25, 0.105, 0.072) * (1.0 + v * (hdH(floor(b)) - 0.5) * ja) * (1.0 - 0.10 * ja * step(0.5, fract(b.y * 5.0))) * (0.84 + 0.32 * n);
     return vec4(mix(c, vec3(0.27, 0.265, 0.25) * (0.8 + 0.4 * n), max(j, 0.13 * (1.0 - jf))), j); }
   vec4 hdBloco(vec2 q, float v){ vec2 b = vec2(q.x / 0.40 + 0.5 * floor(q.y / 0.20), q.y / 0.20), f = abs(fract(b) - 0.5), px = fwidth(q);
-    float ja = smoothstep(0.06, 0.02, max(px.x, px.y));
+    float ja = (1.0 - smoothstep(0.02, 0.06, max(px.x, px.y)));
     float j = max(1.0 - smoothstep(0.005, 0.008 + px.x, (0.5 - f.x) * 0.40), 1.0 - smoothstep(0.005, 0.008 + px.y, (0.5 - f.y) * 0.20)) * ja;
     return vec4(mix(vec3(0.80 + v * (hdH(floor(b)) - 0.5) * ja), vec3(1.04, 1.02, 0.98), j), j); }
   // Tijolo baiano 19 x 14 cm (passo 21 x 16), junta ESCURA de 1 cm, croma ×1,2; remendo e pó (12 %) só fora do corpo. rgb = albedo,
   // a = relevo em metros, jun = máscara da junta. Mesma escala em tijoloHD e casaTijoloHD. Ver docs/hd-kit/escadao.md#tijolo.
   vec4 hdBaiano(vec2 q, float cs, float corpo, vec4 a, vec4 m, out float jun){ vec4 mic = texture2D(hdRuido, q * 5.3 + 0.11); float fora = 1.0 - corpo;
-    vec2 px = fwidth(q); float ja = smoothstep(0.03, 0.01, max(px.x, px.y)), qy = q.y + 0.004 * sin((q.x + cs * 3.0) * 2.7 + floor(q.y / 0.16) * 1.7);
+    vec2 px = fwidth(q); float ja = (1.0 - smoothstep(0.01, 0.03, max(px.x, px.y))), qy = q.y + 0.004 * sin((q.x + cs * 3.0) * 2.7 + floor(q.y / 0.16) * 1.7);
     vec2 b = vec2((q.x + cs * 3.0) / 0.21 + 0.5 * floor(qy / 0.16), qy / 0.16), id = floor(b), f = (fract(b) - 0.5) * vec2(0.21, 0.16) + 0.004 * (mic.rg - 0.5);
     float jw = 0.005 + 0.002 * (hdH(id + 3.0) - 0.5);
     float jx = 1.0 - smoothstep(jw, jw + px.x, 0.105 - abs(f.x)), jy = 1.0 - smoothstep(jw, jw + px.y, 0.08 - abs(f.y));
     float sobD = 0.08 - abs(f.y) - jw, sob = step(0.5, hdH(vec2(id.y, 5.0))) * step(0.0, f.y) * step(0.0, sobD) * (1.0 - smoothstep(0.004, 0.012 + px.y, sobD)) * smoothstep(0.4, 0.6, mic.r) * ja;
     float j = max(mix(0.15, max(jx, jy), ja), sob), fam = step(0.55, hdH(id + 7.0)), tom = hdH(id + 11.0);
-    float ran = (1.0 - smoothstep(0.0012, 0.0025 + px.y, min(abs(f.y), abs(abs(f.y) - 0.035)))) * (1.0 - j) * smoothstep(0.012, 0.004, px.y);
+    float ran = (1.0 - smoothstep(0.0012, 0.0025 + px.y, min(abs(f.y), abs(abs(f.y) - 0.035)))) * (1.0 - j) * (1.0 - smoothstep(0.004, 0.012, px.y));
     vec3 brick = mix(vec3(0.372, 0.153, 0.107), vec3(0.437, 0.20, 0.149), fam) * (1.0 + (tom - 0.5) * mix(0.30, 0.20, corpo)) * mix(mix(0.84, 1.14, a.r), 0.97, corpo) * (0.92 + 0.16 * mic.r) * (1.0 - 0.06 * ran);
     brick = vec3(dot(brick, ${LUMA})) + (brick - vec3(dot(brick, ${LUMA}))) * 1.2;
     vec3 massa = vec3(0.17, 0.165, 0.155) * (0.86 + 0.28 * mic.b) * (0.92 + 0.16 * m.r);
@@ -115,23 +115,23 @@ const PARS = `varying vec3 vHdPos; varying vec3 vHdJc; varying vec3 vHdJs; varyi
   float hdEscorrido(vec2 q, float topo, float cs){ float c = floor(q.x / 1.5), s = hdH(vec2(c, cs * 17.0)), s2 = hdH(vec2(c + 7.0, cs * 17.0));
     vec4 n = texture2D(hdRuido, vec2(q.x * 2.3, q.y * 0.7) + cs * 31.7);
     float w = 0.04 + 0.03 * s2, d = abs(q.x - (c + 0.15 + 0.7 * s) * 1.5 + 0.03 * (n.g - 0.5));
-    return step(0.2, s) * (1.0 - smoothstep(w * 0.5, w + fwidth(q.x), d)) * smoothstep(0.9, 0.12, topo) * smoothstep(0.0, 0.04, topo) * (0.55 + 0.45 * n.r); }
+    return step(0.2, s) * (1.0 - smoothstep(w * 0.5, w + fwidth(q.x), d)) * (1.0 - smoothstep(0.12, 0.9, topo)) * smoothstep(0.0, 0.04, topo) * (0.55 + 0.45 * n.r); }
   // Concreto de forma: junta de tábua (22 cm, 4 mm) em .x, tom por tábua (−0,5..0,5) em .y, boca do barbacã (Ø 7,5 cm a 0,45 m da
   // base, a cada 2 m com jitter, 75 % das células) em .z, escorrido escuro abaixo dele (≤ 0,45 m: fora do corpo) em .w; aro de PVC em aro.
   vec4 hdBarbaca(vec2 q, float y, float cs, vec4 m, vec4 a, float wy, out float aro){ float t = (y + 0.07) / 0.22, tf = fract(t) * 0.22;
     float j = (1.0 - smoothstep(0.003, 0.005 + wy, min(tf, 0.22 - tf))) * hdVis(0.01, q), tom = hdH(vec2(floor(t), floor(q.x / 1.8) + cs)) - 0.5;
     float bx = (q.x + cs * 10.0) / 2.0, bi = floor(bx), bo = (fract(bx) - 0.5) * 2.0 - (hdH(vec2(bi, 21.0)) - 0.5) * 0.8, on = step(0.25, hdH(vec2(bi, 22.0)));
     float d = length(vec2(bo, y - 0.45)), tubo = (1.0 - smoothstep(0.034, 0.04 + wy, d)) * on; aro = (1.0 - smoothstep(0.046, 0.052 + wy, d)) * on * (1.0 - tubo);
-    float esc = on * (1.0 - smoothstep(0.03 + 0.03 * m.g, 0.07 + 0.03 * m.g, abs(bo + 0.03 * (a.g - 0.5)))) * smoothstep(0.45, 0.32, y) * (0.5 + 0.5 * m.r);
+    float esc = on * (1.0 - smoothstep(0.03 + 0.03 * m.g, 0.07 + 0.03 * m.g, abs(bo + 0.03 * (a.g - 0.5)))) * (1.0 - smoothstep(0.32, 0.45, y)) * (0.5 + 0.5 * m.r);
     return vec4(j, tom, tubo, esc); }
   // Sombra de contato sob beiral/laje: altura da cobertura (hdCob) menos a do fragmento, 0–30 cm; sem cobertura (hdCob vazio) dá 0.
-  float hdBeiral(vec3 p){ float hb = texture2D(hdCob, vec2(p.x / 40.0 + 0.5, 0.5 - p.z / 84.0)).r; return smoothstep(0.32, 0.04, hb - p.y) * step(p.y - 0.03, hb); }`;
+  float hdBeiral(vec3 p){ float hb = texture2D(hdCob, vec2(p.x / 40.0 + 0.5, 0.5 - p.z / 84.0)).r; return (1.0 - smoothstep(0.04, 0.32, hb - p.y)) * step(p.y - 0.03, hb); }`;
 const NORMAL = THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale * hdRel;');
 // Face de costas para o sol não pode ganhar sol pelo relevo: a sombra não cobre e vira faísca.
 const SEM_FAISCA = `
   #if NUM_DIR_LIGHTS > 0
   { vec3 hdGeo = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))), hdLz = directionalLights[0].direction; float hdDl = dot(normal, hdLz);
-    if (hdDl > 0.0) normal = normalize(normal - hdLz * hdDl * smoothstep(0.12, 0.0, dot(hdGeo, hdLz)));
+    if (hdDl > 0.0) normal = normalize(normal - hdLz * hdDl * (1.0 - smoothstep(0.0, 0.12, dot(hdGeo, hdLz))));
     float hdRl = dot(normal - hdGeo, normalize((viewMatrix * vec4(0.25, 1.0, 0.15, 0.0)).xyz));
     diffuseColor.rgb *= 1.0 + clamp(hdLuzRel * hdRl * smoothstep(0.24, 0.50, abs(hdRl)), -0.42, 0.42); }
   #endif`;
@@ -290,11 +290,11 @@ function rebocoHD(m, r, U, queiOk) {
       if (hdGua > 0.5) { float hdAro; vec4 hdFo = hdBarbaca(hdQ, hdY, hdS, hdM, hdA, hdWy, hdAro);
         // Escorrido sob o cano a 0,8 / −45 %: mais fraco que isso não lê na pose da escada.
         diffuseColor.rgb *= (1.0 + 0.06 * hdFo.y) * (1.0 - 0.18 * hdFo.x); diffuseColor.rgb = hdUmido(diffuseColor.rgb, 0.8 * hdFo.w) * (1.0 - 0.45 * hdFo.w);
-        diffuseColor.rgb = mix(diffuseColor.rgb, dot(diffuseColor.rgb, ${LUMA}) * vec3(0.5, 0.66, 0.3), 0.6 * hdFo.w * smoothstep(0.30, 0.05, hdY));
+        diffuseColor.rgb = mix(diffuseColor.rgb, dot(diffuseColor.rgb, ${LUMA}) * vec3(0.5, 0.66, 0.3), 0.6 * hdFo.w * (1.0 - smoothstep(0.05, 0.30, hdY)));
         diffuseColor.rgb = mix(mix(diffuseColor.rgb, vec3(0.55, 0.53, 0.48), hdAro), vec3(0.05, 0.05, 0.045), hdFo.z); hdAlt += 0.012 * hdAro - 0.012 * hdFo.z - 0.002 * hdFo.x; hdRel *= 1.0 - 0.5 * hdFo.z; }
       // Sombra de contato: sob beiral/laje (cobertura acima, 0–30 cm, caixas ≥ 1,5 m) e no pé da parede (≤ 22 cm).
       // Rodapé escuro de 10 cm com borda dura (cimento queimado sujo, −32 %) em toda caixa que toca o piso.
-      float hdBei = hdBeiral(vHdPos) * step(0.75, vHdJs.y) * (1.0 - hdCima), hdPe = smoothstep(0.22, 0.0, hdY) * hdAltoBox() * (1.0 - hdCima);
+      float hdBei = hdBeiral(vHdPos) * step(0.75, vHdJs.y) * (1.0 - hdCima), hdPe = (1.0 - smoothstep(0.0, 0.22, hdY)) * hdAltoBox() * (1.0 - hdCima);
       float hdRod = (1.0 - smoothstep(0.10, 0.11 + hdWy, hdY + 0.006 * (hdM.g - 0.5))) * hdAltoBox() * (1.0 - hdCima) * (1.0 - hdBat);
       diffuseColor.rgb *= (1.0 - 0.28 * hdBei) * (1.0 - 0.18 * hdPe);
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, ${LUMA})) * vec3(0.62, 0.62, 0.60) * (0.9 + 0.2 * hdM.r), hdRod); hdRug = mix(hdRug, 0.75, hdRod);
@@ -306,7 +306,7 @@ function rebocoHD(m, r, U, queiOk) {
       // Variante 1: escorrido de calha a partir do topo, 1 coluna por 3 m (8–11 cm), desce 1,6–2,6 m; no corpo é só um fio ≤ 11 cm, −12 %.
       float hdV1x = (hdQ.x + hdS * 7.0) / 3.0, hdV1i = floor(hdV1x), hdV1w = 0.04 + 0.015 * hdH(vec2(hdV1i, 42.0)), hdV1l = 1.6 + hdH(vec2(hdV1i, 43.0));
       float hdV1d = abs(fract(hdV1x) * 3.0 - 1.5 - (hdH(vec2(hdV1i, 41.0)) - 0.5) * 2.0 + 0.02 * (hdM.g - 0.5) + 0.03 * (hdA.g - 0.5));
-      float hdEscL = step(0.5, hdVarA) * step(hdVarA, 1.5) * hdNcru * hdAltoBox() * (1.0 - hdCima) * step(0.001, vHdJs.y) * (1.0 - smoothstep(hdV1w * 0.6, hdV1w + fwidth(hdQ.x), hdV1d)) * smoothstep(hdV1l, hdV1l * 0.45, hdTopo) * smoothstep(0.0, 0.05, hdTopo) * (0.6 + 0.4 * hdM.r);
+      float hdEscL = step(0.5, hdVarA) * step(hdVarA, 1.5) * hdNcru * hdAltoBox() * (1.0 - hdCima) * step(0.001, vHdJs.y) * (1.0 - smoothstep(hdV1w * 0.6, hdV1w + fwidth(hdQ.x), hdV1d)) * (1.0 - smoothstep(hdV1l * 0.45, hdV1l, hdTopo)) * smoothstep(0.0, 0.05, hdTopo) * (0.6 + 0.4 * hdM.r);
       diffuseColor.rgb = hdUmido(diffuseColor.rgb, 0.5 * hdEscL) * (1.0 - mix(0.22, 0.12, hdCorpo) * hdEscL);
       // Bairro instanciado: escorrido fino de sujeira sob os peitoris autorais (janelas em u = −1,25 / 1,1 da face, peitoril em
       // 1,4 + 2,9·andar − 0,48 m): 3 fios de 1–2,5 cm por janela descendo 0,75 m, −20 %.
@@ -315,19 +315,19 @@ function rebocoHD(m, r, U, queiOk) {
         float hdJu = abs(hdU + 1.25) < abs(hdU - 1.1) ? hdU + 1.25 : hdU - 1.1, hdJw = 0.33 + 0.12 * hdH(vec2(hdAnd, floor(hdS * 97.0)));
         float hdFioP = 0.0; for (int i = 0; i < 3; i++) { float hdPx = (hdH(vec2(float(i), hdAnd + hdS * 50.0)) - 0.5) * 2.0 * hdJw, hdWf = 0.01 + 0.015 * hdH(vec2(float(i) + 3.0, hdAnd + hdS * 50.0));
           hdFioP = max(hdFioP, 1.0 - smoothstep(hdWf, hdWf + fwidth(hdU) * 1.5, abs(hdJu - hdPx + 0.01 * (hdM.g - 0.5)))); }
-        float hdPeit = hdFioP * step(0.0, hdAnd) * smoothstep(0.0, 0.05, hdDy) * smoothstep(0.75, 0.2, hdDy) * (0.5 + 0.5 * hdM.r) * step(abs(hdJu), hdJw + 0.02) * (1.0 - hdCima);
+        float hdPeit = hdFioP * step(0.0, hdAnd) * smoothstep(0.0, 0.05, hdDy) * (1.0 - smoothstep(0.2, 0.75, hdDy)) * (0.5 + 0.5 * hdM.r) * step(abs(hdJu), hdJw + 0.02) * (1.0 - hdCima);
         diffuseColor.rgb = hdUmido(diffuseColor.rgb, 0.5 * hdPeit) * (1.0 - 0.2 * hdPeit); }
       float hdTr = hdTrinca(hdQ + hdS * 5.0, hdA.a, hdS, hdY); diffuseColor.rgb *= 1.0 - 0.42 * mix(1.0, 0.25, hdCorpo) * hdTr; hdAlt -= 0.003 * hdTr;
-      float hdSuj = smoothstep(0.50, 0.04, hdY) * (0.45 + 0.55 * hdA.r) * (1.0 - 0.35 * hdPele) * hdAltoBox() * hdFora;
+      float hdSuj = (1.0 - smoothstep(0.04, 0.50, hdY)) * (0.45 + 0.55 * hdA.r) * (1.0 - 0.35 * hdPele) * hdAltoBox() * hdFora;
       diffuseColor.rgb = hdUmido(diffuseColor.rgb, 0.45 * hdSuj) * (1.0 - 0.15 * hdSuj);
       // Mofo cinza-verde no rodapé (< 0,45 m).
-      float hdMusgo = smoothstep(0.45, 0.05, hdY) * smoothstep(0.40, 0.65, hdM.a) * hdAltoBox();
+      float hdMusgo = (1.0 - smoothstep(0.05, 0.45, hdY)) * smoothstep(0.40, 0.65, hdM.a) * hdAltoBox();
       // Respingo de barro nos 40 cm de baixo (fora do corpo): mancha parda de ruído médio.
-      float hdBarroM = smoothstep(0.42, 0.10, hdY) * smoothstep(0.48, 0.70, hdM2.g * 0.6 + hdM.a * 0.4) * hdAltoBox() * (1.0 - hdCima);
+      float hdBarroM = (1.0 - smoothstep(0.10, 0.42, hdY)) * smoothstep(0.48, 0.70, hdM2.g * 0.6 + hdM.a * 0.4) * hdAltoBox() * (1.0 - hdCima);
       diffuseColor.rgb = hdBarro(diffuseColor.rgb, 0.5 * hdBarroM) * (1.0 - 0.12 * hdBarroM);
       diffuseColor.rgb = mix(diffuseColor.rgb, dot(diffuseColor.rgb, ${LUMA}) * vec3(0.72, 0.86, 0.60), 0.65 * hdMusgo);
       // Umidade no pé (≤ 0,4 m, hdRebP.w: mureta 1, cimento 0,7, reboco 0,35): escurece, perde brilho, linha de maré a 0,4 m.
-      float hdUmi = smoothstep(0.42, 0.05, hdY) * max(hdAltoBox(), step(0.99, hdRebP.w)) * max(hdRebP.w, 0.7 * hdChap) * (0.6 + 0.4 * hdA.g);
+      float hdUmi = (1.0 - smoothstep(0.05, 0.42, hdY)) * max(hdAltoBox(), step(0.99, hdRebP.w)) * max(hdRebP.w, 0.7 * hdChap) * (0.6 + 0.4 * hdA.g);
       float hdMare = (1.0 - smoothstep(0.0, 0.05, abs(hdY - 0.40 - 0.05 * (hdM.g - 0.5)))) * hdRebP.w * (0.5 + 0.5 * hdA.g) * (1.0 - hdCima);
       diffuseColor.rgb = hdUmido(diffuseColor.rgb, 0.5 * hdUmi) * (1.0 - 0.22 * hdUmi - 0.06 * hdMare); hdRug = mix(hdRug, 0.6, 0.6 * hdUmi);
       diffuseColor.rgb *= mix(1.0, 0.74, hdCima);
@@ -399,11 +399,11 @@ function concretoHD(m, r, U, o) {
         float hdCc = hdCanalC(vHdPos), hdCanC = (1.0 - smoothstep(0.065, 0.085 + px, hdCc)) * hdNariz * hdPisoP.z, hdFioC = (1.0 - smoothstep(0.006, 0.014 + px, hdCc)) * hdNariz * hdPisoP.z;
         float hdLimoC = smoothstep(0.05, 0.09, hdCc) * (1.0 - smoothstep(0.11, 0.17, hdCc)) * smoothstep(0.3, 0.55, m2.a) * hdNariz * hdPisoP.z;
         c = hdUmido(c, 0.85 * hdCanC) * (1.0 - 0.5 * hdCanC) * (1.0 - 0.35 * hdFioC); c = mix(c, dot(c, ${LUMA}) * vec3(0.42, 0.58, 0.28), 0.6 * hdLimoC); hdAlt -= 0.02 * hdCanC;
-        float hdMusC = step(hdCc, 9.0) * smoothstep(0.30, 0.05, 1.81 - abs(p.x)) * smoothstep(0.35, 0.6, m2.a * 0.5 + a.g * 0.5) * hdNariz * hdPisoP.z;
+        float hdMusC = step(hdCc, 9.0) * (1.0 - smoothstep(0.05, 0.30, 1.81 - abs(p.x))) * smoothstep(0.35, 0.6, m2.a * 0.5 + a.g * 0.5) * hdNariz * hdPisoP.z;
         c = mix(c, dot(c, ${LUMA}) * vec3(0.40, 0.56, 0.26), 0.65 * hdMusC);
         c = hdUmido(c, 0.8 * hdCanM) * (1.0 - 0.6 * hdCanM) * (1.0 - 0.3 * hdCanF) * (1.0 + 0.14 * hdCanB) * (1.0 + 0.03 * hdReb) * (1.0 - 0.18 * hdRebL); hdAlt -= 0.035 * hdCanM + 0.02 * hdReb;
         // Mancha de água direcional no patamar 1 (y 2,53): faixa de 50 cm em x −0,6 descendo para o lance (z 6,6 → 3,0).
-        float hdMan = step(abs(vHdPos.y - 2.53), 0.08) * (1.0 - smoothstep(0.22 + 0.1 * (m2.g - 0.5), 0.40, abs(p.x + 0.6 + 0.15 * (a.g - 0.5)))) * smoothstep(6.6, 4.0, p.y) * step(3.0, p.y) * (0.6 + 0.4 * m2.r);
+        float hdMan = step(abs(vHdPos.y - 2.53), 0.08) * (1.0 - smoothstep(0.22 + 0.1 * (m2.g - 0.5), 0.40, abs(p.x + 0.6 + 0.15 * (a.g - 0.5)))) * (1.0 - smoothstep(4.0, 6.6, p.y)) * step(3.0, p.y) * (0.6 + 0.4 * m2.r);
         c = hdUmido(c, 0.45 * hdMan) * (1.0 - 0.22 * hdMan);
         c = mix(c, dot(c, ${LUMA}) * vec3(0.45, 0.62, 0.30), 0.55 * hdLimo);
         // Poça: halo úmido de 10 cm, água escura que puxa levemente para o cinza-azulado do céu, superfície lisa.
@@ -413,7 +413,7 @@ function concretoHD(m, r, U, o) {
         c = hdUmido(c, 0.4 * parede) * (1.0 - 0.25 * parede);
         c = mix(c, dot(c, ${LUMA}) * vec3(0.42, 0.56, 0.28), 0.6 * musgo);
         if (hdNariz > 0.5 && vHdJs.z > 0.001) { float d = vHdJc.z + vHdJs.z - vHdPos.z, lasca = step(0.8, hdH(vec2(floor(vHdJc.z * 7.0), 4.0))) * smoothstep(0.45, 0.60, texture2D(hdRuido, vec2(vHdPos.x * 0.9, vHdJc.z * 3.1)).a);
-          float nariz = lasca * smoothstep(0.03 + 0.04 * lasca, 0.0, d), aresta = (1.0 - smoothstep(0.012, 0.02 + fwidth(vHdPos.z), d)) * (1.0 - nariz);
+          float nariz = lasca * (1.0 - smoothstep(0.0, 0.03 + 0.04 * lasca, d)), aresta = (1.0 - smoothstep(0.012, 0.02 + fwidth(vHdPos.z), d)) * (1.0 - nariz);
           c *= (1.0 - 0.30 * nariz) * (1.0 + 0.16 * aresta); hdAlt -= 0.006 * nariz; }
         diffuseColor.rgb = c; hdRug = mix(mix(mix(mix(mix(mix(hdRug, 0.72, 0.5 * parede), 0.30, canal), 0.25, hdPo.x), 0.95, hdAsf), 0.6, hdMan), 0.32, hdOleo); hdRel *= (1.0 - hdPo.x) * (1.0 - 0.7 * hdAsf) * (1.0 - hdOleo);
         hdAlt += (0.004 * (m2.b - 0.5) * hdVis(0.02, p) - 0.004 * junta) * (1.0 - hdPo.x) * (1.0 - hdAsf); }
@@ -433,12 +433,12 @@ function concretoHD(m, r, U, o) {
         float hdMuro = (1.0 - hdNariz) * step(0.7, vHdJs.y), hdWy = max(fwidth(hdY) * 1.5, 0.004);
         if (hdMuro > 0.5) { float hdAro; vec4 hdFo = hdBarbaca(hdQ, hdY, hdS, hdM, hdA, hdWy, hdAro);
           c *= (1.0 + 0.06 * hdFo.y) * (1.0 - 0.18 * hdFo.x); c = hdUmido(c, 0.6 * hdFo.w) * (1.0 - 0.3 * hdFo.w);
-          c = mix(c, dot(c, ${LUMA}) * vec3(0.5, 0.66, 0.3), 0.5 * hdFo.w * smoothstep(0.30, 0.05, hdY));
+          c = mix(c, dot(c, ${LUMA}) * vec3(0.5, 0.66, 0.3), 0.5 * hdFo.w * (1.0 - smoothstep(0.05, 0.30, hdY)));
           c = mix(mix(c, vec3(0.55, 0.53, 0.48), hdAro), vec3(0.05, 0.05, 0.045), hdFo.z); hdAlt += 0.012 * hdAro - 0.012 * hdFo.z - 0.002 * hdFo.x; hdRel *= 1.0 - 0.5 * hdFo.z; }
-        c *= (1.0 - 0.28 * hdBeiral(vHdPos) * hdMuro) * (1.0 - 0.18 * smoothstep(0.22, 0.0, hdY) * hdAltoBox() * (1.0 - hdNariz));
+        c *= (1.0 - 0.28 * hdBeiral(vHdPos) * hdMuro) * (1.0 - 0.18 * (1.0 - smoothstep(0.0, 0.22, hdY)) * hdAltoBox() * (1.0 - hdNariz));
         float hdTr = hdTrinca(hdQ + 2.0 + hdS * 5.0, hdA.a, hdS, hdY); c *= 1.0 - 0.4 * mix(1.0, 0.25, hdCorpo) * hdTr; hdAlt -= 0.003 * hdTr;
-        float hdSuj = smoothstep(0.50, 0.04, hdY) * (0.45 + 0.55 * hdA.r) * hdAltoBox() * hdFora; c = hdUmido(c, 0.45 * hdSuj) * (1.0 - 0.15 * hdSuj);
-        float hdMusgo = smoothstep(0.30, 0.03, hdY) * smoothstep(0.50, 0.70, hdM.a) * hdAltoBox(); c = mix(c, dot(c, ${LUMA}) * vec3(0.83, 1.10, 0.50), 0.45 * hdMusgo);
+        float hdSuj = (1.0 - smoothstep(0.04, 0.50, hdY)) * (0.45 + 0.55 * hdA.r) * hdAltoBox() * hdFora; c = hdUmido(c, 0.45 * hdSuj) * (1.0 - 0.15 * hdSuj);
+        float hdMusgo = (1.0 - smoothstep(0.03, 0.30, hdY)) * smoothstep(0.50, 0.70, hdM.a) * hdAltoBox(); c = mix(c, dot(c, ${LUMA}) * vec3(0.83, 1.10, 0.50), 0.45 * hdMusgo);
         // Espelho do degrau: a faixa úmida da canaleta desce pelo espelho (continuidade da água), com limo onde o ruído deixa.
         float hdCanE = max(1.0 - smoothstep(0.075, 0.14, hdCanalD(vHdPos)), 1.0 - smoothstep(0.065, 0.09, hdCanalC(vHdPos))) * hdNariz * hdPisoP.z;
         // Espelho do degrau remendado (k = 7 do lance 2, z 4,78) acompanha o remendo do piso.
@@ -446,7 +446,7 @@ function concretoHD(m, r, U, o) {
         c = mix(c, hdParT * 0.95 * vec3(0.90, 0.91, 0.95) * (0.96 + 0.08 * hdM.g), hdRemE);
         c = hdUmido(c, 0.5 * hdCanE) * (1.0 - 0.3 * hdCanE); c = mix(c, dot(c, ${LUMA}) * vec3(0.45, 0.62, 0.30), 0.35 * hdCanE * smoothstep(0.4, 0.6, hdM.a)); hdRug = mix(hdRug, 0.45, hdCanE);
         if (hdNariz > 0.5 && vHdJs.y > 0.001) { float d = vHdJc.y + vHdJs.y - vHdPos.y, lasca = step(0.8, hdH(vec2(floor(vHdJc.z * 7.0), 4.0))) * smoothstep(0.45, 0.60, texture2D(hdRuido, vec2(vHdPos.x * 0.9, vHdJc.z * 3.1)).a);
-          float nariz = lasca * smoothstep(0.03 + 0.04 * lasca, 0.0, d), aresta = (1.0 - smoothstep(0.012, 0.02 + fwidth(vHdPos.y), d)) * (1.0 - nariz);
+          float nariz = lasca * (1.0 - smoothstep(0.0, 0.03 + 0.04 * lasca, d)), aresta = (1.0 - smoothstep(0.012, 0.02 + fwidth(vHdPos.y), d)) * (1.0 - nariz);
           c *= (1.0 - 0.30 * nariz) * (1.0 + 0.16 * aresta); hdAlt -= 0.006 * nariz; }
         diffuseColor.rgb = c; }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * hdRug;')
@@ -475,7 +475,7 @@ function tijoloHD(m, U) {
         // Argamassa escorrida sob a junta (35 % das fiadas, 1–3 cm); reboco parcial só acima de 2,1 m em 50 % das caixas; na QUINA
         // (face cuja normal segue a dimensão fina da caixa, ≤ 35 cm) os 6 furos do bloco (2 x 3 de Ø 2,2 cm) em escuro e relevo.
         vec2 hdBq = vec2((hdQ.x + hdS * 3.0) / 0.21 + 0.5 * floor(hdQ.y / 0.16), hdQ.y / 0.16), hdBid = floor(hdBq), hdBf = (fract(hdBq) - 0.5) * vec2(0.21, 0.16);
-        float hdSmL = 0.01 + 0.02 * hdH(hdBid + 41.0), hdSm = step(0.65, hdH(vec2(hdBid.y, 44.0))) * step(0.4, hdH(hdBid + 45.0)) * (1.0 - smoothstep(hdSmL * 0.5, hdSmL, 0.08 - hdBf.y - 0.006)) * step(0.0, hdBf.y) * smoothstep(0.012, 0.004, fwidth(hdQ.y)) * (1.0 - hdJ);
+        float hdSmL = 0.01 + 0.02 * hdH(hdBid + 41.0), hdSm = step(0.65, hdH(vec2(hdBid.y, 44.0))) * step(0.4, hdH(hdBid + 45.0)) * (1.0 - smoothstep(hdSmL * 0.5, hdSmL, 0.08 - hdBf.y - 0.006)) * step(0.0, hdBf.y) * (1.0 - smoothstep(0.004, 0.012, fwidth(hdQ.y))) * (1.0 - hdJ);
         hdBai.rgb = mix(hdBai.rgb, vec3(0.19, 0.185, 0.17) * (0.85 + 0.3 * hdM.g), 0.8 * hdSm); hdBai.a += 0.002 * hdSm;
         float hdRebP2 = step(0.5, hdH(vec2(floor(hdS * 97.0), 51.0))) * smoothstep(2.1, 2.25, hdY) * smoothstep(0.52, 0.58, texture2D(hdRuido, hdQ * 0.31 + hdS * 4.0, 2.0).g + 0.06 * (hdM.r - 0.5));
         vec3 hdEmb = vec3(0.40, 0.385, 0.35) * (0.8 + 0.4 * hdM.r) * (0.95 + 0.1 * hdGraoP(hdQ, 0.012)); hdBai.rgb = mix(hdBai.rgb, hdEmb, hdRebP2); hdBai.a = mix(hdBai.a, 0.008, hdRebP2);
@@ -488,9 +488,9 @@ function tijoloHD(m, U) {
       float hdEsc = hdEscorrido(hdQ, hdTopo, hdS) * hdFora;
       diffuseColor.rgb = hdUmido(diffuseColor.rgb, 0.15 * hdEsc) * (1.0 - 0.05 * hdEsc);
       float hdTr = hdTrinca(hdQ + hdS * 5.0, hdA.a, hdS, hdY); diffuseColor.rgb *= 1.0 - 0.42 * mix(1.0, 0.25, hdCorpo) * hdTr; hdAlt -= 0.003 * hdTr;
-      float hdSuj = smoothstep(0.45, 0.04, hdY) * (0.45 + 0.55 * hdA.r) * hdAltoBox() * hdFora;
+      float hdSuj = (1.0 - smoothstep(0.04, 0.45, hdY)) * (0.45 + 0.55 * hdA.r) * hdAltoBox() * hdFora;
       diffuseColor.rgb = hdUmido(diffuseColor.rgb, 0.8 * hdSuj) * (1.0 - 0.40 * hdSuj);
-      float hdMusgo = smoothstep(0.30, 0.03, hdY) * smoothstep(0.50, 0.70, hdM.a) * hdAltoBox();
+      float hdMusgo = (1.0 - smoothstep(0.03, 0.30, hdY)) * smoothstep(0.50, 0.70, hdM.a) * hdAltoBox();
       diffuseColor.rgb = mix(diffuseColor.rgb, dot(diffuseColor.rgb, ${LUMA}) * vec3(0.50, 0.66, 0.30), 0.55 * hdMusgo); }`);
     ganchos(shader); };
   m.customProgramCacheKey = () => 'escadao-hd-tijolo9';
@@ -550,7 +550,7 @@ function portaHD(m, U) {
             hdAlt = hdSol > 0.5 ? (hdTx.a - 0.55) * 0.035 : hdTx.a * 0.005;
             vec3 hdTinta = hdK < 0.5 ? vec3(1.0) : hdK < 1.5 ? vec3(0.70, 0.80, 0.92) : hdK < 2.5 ? vec3(0.68, 0.80, 0.66) : hdK < 3.5 ? vec3(0.93, 0.88, 0.78) : vec3(0.58, 0.62, 0.66);
             vec4 hdN = texture2D(hdRuido, hdQ * 0.8 + hdId * 7.0);
-            diffuseColor.rgb = hdTx.rgb * hdTinta * (0.82 + 0.3 * fract(hdId * 7.0)) * (0.9 + 0.2 * hdN.r) * (1.0 - 0.35 * smoothstep(0.35, 0.0, hdU0.y) * hdN.a); } }`)
+            diffuseColor.rgb = hdTx.rgb * hdTinta * (0.82 + 0.3 * fract(hdId * 7.0)) * (0.9 + 0.2 * hdN.r) * (1.0 - 0.35 * (1.0 - smoothstep(0.0, 0.35, hdU0.y)) * hdN.a); } }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, mix(0.22, 0.78, hdSol), hdPor);')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = hdBump(normal, -vViewPosition, hdAlt);'); };
   m.customProgramCacheKey = () => 'escadao-hd-porta1';
@@ -590,7 +590,7 @@ function ferroHD(m, U) {
             float hdDrip = step(0.5, hdH(vec2(hdRiL, sign(hdQ.x) + hdId * 9.0))) * step(hdRy, 0.125) * (1.0 - (0.125 - hdRy) / 0.125 * (0.6 + 0.4 * hdN.r)) * (1.0 - smoothstep(0.004, 0.008, abs(hdRv.x) + 0.003 * (hdN.g - 0.5)));
             float hdDr2 = step(0.6, hdH(vec2(floor(hdQ.x / 0.12), hdId * 7.0))) * (1.0 - smoothstep(0.003, 0.006, abs(fract(hdQ.x / 0.12) * 0.12 - 0.06 + 0.01 * (hdN.g - 0.5)))) * smoothstep(-0.12, -0.02, hdQ.y) * step(hdQ.y, -0.02);
             vec3 hdRust = vec3(0.26, 0.14, 0.08) * (0.7 + 0.5 * hdN.g);
-            hdFerr = min(1.0, smoothstep(0.45, 0.75, hdN.a + 0.4 * smoothstep(0.4, 0.0, hdHb)) * smoothstep(0.45, 0.08, hdHb) + 0.5 * smoothstep(0.86, 0.94, hdN.a));
+            hdFerr = min(1.0, smoothstep(0.45, 0.75, hdN.a + 0.4 * (1.0 - smoothstep(0.0, 0.4, hdHb))) * (1.0 - smoothstep(0.08, 0.45, hdHb)) + 0.5 * smoothstep(0.86, 0.94, hdN.a));
             float hdTrilho = 1.0 - smoothstep(0.03, 0.07, hdHb);
             diffuseColor.rgb = mix(hdCor, hdRust, max(hdFerr, 0.7 * max(hdDrip, hdDr2))) * (1.0 - 0.6 * hdTrilho);
             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.30, 0.30, 0.28) * (0.8 + 0.4 * hdN.r), hdRiv);
@@ -635,7 +635,7 @@ function ferroHD(m, U) {
             hdSomb = mix(hdSomb, 0.78, hdLonge) * hdAoV;
             float hdK = fract(hdId * 13.0); vec3 hdTinta = (hdK < 0.4 ? vec3(0.21, 0.24, 0.12) : (hdK < 0.7 ? vec3(0.16, 0.26, 0.20) : vec3(0.26, 0.29, 0.31))) * (0.9 + 0.2 * fract(hdId * 29.0));
             vec4 hdN2 = texture2D(hdRuido, vec2(vHdPos.x + vHdPos.z, vHdPos.y) * 6.3 + hdId * 3.0); float hdDesc = smoothstep(0.68, 0.74, hdN2.a * 0.6 + hdN.g * 0.4) * (1.0 - hdCaix);
-            hdFerr = max(smoothstep(0.5, 0.78, hdN.a + 0.35 * smoothstep(0.2, 0.0, hdHb)) * smoothstep(0.25, 0.04, hdHb), 0.6 * hdDesc);
+            hdFerr = max(smoothstep(0.5, 0.78, hdN.a + 0.35 * (1.0 - smoothstep(0.0, 0.2, hdHb))) * (1.0 - smoothstep(0.04, 0.25, hdHb)), 0.6 * hdDesc);
             diffuseColor.rgb = mix(hdTinta * mix(hdSomb, 1.06, hdCaix) * (0.9 + 0.2 * hdN.r), vec3(0.26, 0.14, 0.08) * (0.7 + 0.5 * hdN.g), hdFerr);
             hdAlt = 0.0015 * hdN.b * hdFerr + 0.006 * hdCaix + 0.005 * (hdLam - 0.5) * (1.0 - hdCaix) * (1.0 - hdLonge); }
           else { hdFerr = smoothstep(0.62, 0.84, hdN.a) * 0.6;
@@ -686,16 +686,16 @@ function casaTijoloHD(m, U) {
       #ifdef USE_MAP
       { vec4 hdT = texture2D(map, vMapUv); vec3 hdC = texture2D(map, vMapUv, 3.0).rgb;
         float hdMx = max(hdC.r, max(hdC.g, hdC.b)), hdCh = hdMx - min(hdC.r, min(hdC.g, hdC.b));
-        float hdLar = step(hdC.g, hdC.r) * smoothstep(0.10, 0.145, hdCh) * smoothstep(0.285, 0.235, (hdC.g - hdC.b) / max(hdCh, 1e-4)) * smoothstep(0.5, 0.65, hdCh / max(hdMx, 1e-4));
+        float hdLar = step(hdC.g, hdC.r) * smoothstep(0.10, 0.145, hdCh) * (1.0 - smoothstep(0.235, 0.285, (hdC.g - hdC.b) / max(hdCh, 1e-4))) * smoothstep(0.5, 0.65, hdCh / max(hdMx, 1e-4));
         vec3 hdGn = normalize(cross(dFdx(vHdPos), dFdy(vHdPos))); float hdMask = hdLar * step(abs(hdGn.y), 0.5) * (1.0 - vHdCol);
         vec2 hdQ = vec2(vHdPos.x + vHdPos.z, vHdPos.y) + 0.7; float hdY = hdAltura(vHdPos), hdCorpo = hdFaixaCorpo(hdY), hdJ;
         vec4 hdA = texture2D(hdRuido, hdQ * 0.137 + 1.1), hdM = texture2D(hdRuido, hdQ * 0.83 + 2.96); vec4 hdBai = hdBaiano(hdQ, 0.37, hdCorpo, hdA, hdM, hdJ);
         vec3 hdTij = vec3(dot(hdBai.rgb, ${LUMA})) + (hdBai.rgb - vec3(dot(hdBai.rgb, ${LUMA}))) * 1.15;
         diffuseColor.rgb = mix(diffuseColor.rgb * hdT.rgb, hdTij, hdMask); diffuseColor.a *= hdT.a; hdAlt += hdBai.a * hdMask; hdRel = mix(1.0, 0.15, hdMask);
         if (vHdCol > 0.5) { float hdFx = 1.0 - smoothstep(0.004, 0.008 + fwidth(hdY), abs(fract(hdY / 0.45) - 0.5) * 0.45);
-          diffuseColor.rgb = vec3(0.42, 0.41, 0.38) * (0.86 + 0.28 * hdM.r) * (0.94 + 0.12 * hdA.g) * (1.0 - 0.12 * hdFx) * (1.0 - 0.28 * smoothstep(0.45, 0.05, hdY));
-          diffuseColor.rgb = hdUmido(diffuseColor.rgb, 0.4 * smoothstep(0.3, 0.05, hdY)); hdRel = 0.0; hdAlt = 0.003 * (hdM.b - 0.5) - 0.004 * hdFx; }
-        float hdDentro = smoothstep(0.03, 0.10, min(0.47 - abs(vHdLoc.x), 0.50 - abs(vHdLoc.z))) * (1.0 - vHdCol) * step(hdGn.y, 0.7) * smoothstep(0.08, -0.02, vHdLoc.y);
+          diffuseColor.rgb = vec3(0.42, 0.41, 0.38) * (0.86 + 0.28 * hdM.r) * (0.94 + 0.12 * hdA.g) * (1.0 - 0.12 * hdFx) * (1.0 - 0.28 * (1.0 - smoothstep(0.05, 0.45, hdY)));
+          diffuseColor.rgb = hdUmido(diffuseColor.rgb, 0.4 * (1.0 - smoothstep(0.05, 0.3, hdY))); hdRel = 0.0; hdAlt = 0.003 * (hdM.b - 0.5) - 0.004 * hdFx; }
+        float hdDentro = smoothstep(0.03, 0.10, min(0.47 - abs(vHdLoc.x), 0.50 - abs(vHdLoc.z))) * (1.0 - vHdCol) * step(hdGn.y, 0.7) * (1.0 - smoothstep(-0.02, 0.08, vHdLoc.y));
         diffuseColor.rgb *= 1.0 - 0.4 * hdDentro; }
       #endif`).replace('#include <normal_fragment_maps>', NORMAL + '\nif (vHdCol > 0.5) normal = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition)));' + ALTURA); };
   m.customProgramCacheKey = () => 'escadao-hd-casa6';
@@ -717,11 +717,11 @@ function casaAzulHD(m, U) {
         vec4 hdA = texture2D(hdRuido, hdQ * 0.08 + 1.7, 4.0), hdM = texture2D(hdRuido, hdQ * 0.83 + 0.37 + 2.3); float hdG = hdGraoP(hdQ, 0.019), hdTopo = 0.5 - vHdLoc.y;
         vec3 hdPint = vec3(0.10, 0.19, 0.30) * mix(0.9, 1.1, hdA.r) * (1.0 + 0.09 * (hdG - 0.5)) * (0.96 + 0.08 * hdM.r);
         vec3 hdEmb = vec3(0.40, 0.39, 0.36) * (0.8 + 0.4 * hdM.r) * (1.0 + 0.1 * (hdG - 0.5));
-        float hdPeelN = texture2D(hdRuido, hdQ * 0.55 + 2.9).g * 0.55 + hdA.r * 0.45, hdPeelOk = (1.0 - hdCorpo) * max(smoothstep(2.1, 2.3, hdY), smoothstep(0.25, 0.05, hdTopo));
+        float hdPeelN = texture2D(hdRuido, hdQ * 0.55 + 2.9).g * 0.55 + hdA.r * 0.45, hdPeelOk = (1.0 - hdCorpo) * max(smoothstep(2.1, 2.3, hdY), (1.0 - smoothstep(0.05, 0.25, hdTopo)));
         float hdPeel = smoothstep(0.60, 0.66, hdPeelN) * hdPeelOk, hdPeelR = smoothstep(0.54, 0.60, hdPeelN) * (1.0 - hdPeel) * hdPeelOk;
         vec3 hdPar = mix(hdPint, hdEmb, hdPeel) * (1.0 + 0.08 * hdPeelR);
         float hdEsc = hdEscorrido(hdQ, hdTopo, 0.37) * (1.0 - hdCorpo); hdPar = hdUmido(hdPar, 0.45 * hdEsc) * (1.0 - 0.18 * hdEsc);
-        float hdSuj = smoothstep(0.50, 0.04, hdY) * (0.45 + 0.55 * hdA.r), hdMusgo = smoothstep(0.45, 0.05, hdY) * smoothstep(0.40, 0.65, hdM.a);
+        float hdSuj = (1.0 - smoothstep(0.04, 0.50, hdY)) * (0.45 + 0.55 * hdA.r), hdMusgo = (1.0 - smoothstep(0.05, 0.45, hdY)) * smoothstep(0.40, 0.65, hdM.a);
         hdPar = hdUmido(hdPar, 0.45 * hdSuj) * (1.0 - 0.2 * hdSuj); hdPar = mix(hdPar, dot(hdPar, ${LUMA}) * vec3(0.72, 0.86, 0.60), 0.5 * hdMusgo);
         float hdLu = dot(hdT.rgb, ${LUMA}) / max(dot(hdC, ${LUMA}), 1e-3);
         vec3 hdTelha = vec3(0.12, 0.20, 0.28) * clamp(hdLu, 0.7, 1.3) * (0.85 + 0.3 * hdM.r);
