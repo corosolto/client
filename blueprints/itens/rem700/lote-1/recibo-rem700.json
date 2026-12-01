@@ -1,0 +1,125 @@
+{
+  "item": "197",
+  "item_lampiao": 140,
+  "folha": "folha de item da REM700 (qualidade-personagem 10.6), compartilhada pelo arsenal",
+  "status": "candidata; revisão independente pendente; sem autoaceite do gerador",
+  "tipo_item": "rígido de mão",
+  "autorizacao": "Lampião, item 140: continuação do item 197, somente esta folha; sem IA, P6, itens fixos ou PR novo",
+  "metodo": "render de traço derivado do GLB do jogo por Node.js stdlib; nenhuma geração ou redesenho por IA",
+  "fonte": {
+    "glb": "public/models/weapons/rem700.glb",
+    "glb_sha256": "65f27ce977bc651a58d46510f91cd46df1d13d6a7e4cfade1790be9799ec2141",
+    "glb_commit_origem": "5e89ddedfee18b1409e0827eed7e403b8bf51b3b",
+    "weaponver_prefixo": "65f27ce977 (WORLD_VER.rem700 em public/js/data/weaponver.js)",
+    "weaponver_sha256": "7944c0d8bbc4c230b66b25768afb2b277799bad05257fa2b77cb015b79a62ea2",
+    "codigo": {
+      "arquivo": "public/js/weapons.js",
+      "commit": "5e89ddedfee18b1409e0827eed7e403b8bf51b3b",
+      "sha256": "ed3d287b3e2ba29bf5567869698d60156be8bac18089c1179a14d85ed2ded35d"
+    },
+    "personagem_referencia": null,
+    "uso_no_jogo": "WEAPON_IDS e CFG.rem700 em weapons.js, definição REM 700 \"CAÇADOR\" em data/weapons.js e entrada em compra-catalogo.js; nenhum CHAR_WEAPON aponta para rem700 em characters.js e MODEL_ALIAS está vazio",
+    "characters_sha256": "5e16c26627159b314b2ac0f997b4379ccad5be52239c2c45709642e3e70794d5",
+    "data_weapons_sha256": "5f7c1dd54df62f64a96839e5001e026254bcdd96d95339e6b50badd54add7c14",
+    "compra_catalogo_sha256": "b26e7925d37c2627e86f796ff63db87216d251b3d3c4a0f5fa1352047249793c",
+    "nota": "GLB, weapons.js, characters.js e weaponver.js estão no worktree /var/lib/corosolto/projects/worktrees/lampiao-rem700-source-140, fixado no commit indicado; a branch pre-producao não contém a árvore pública de produção"
+  },
+  "transformacao": {
+    "replica": "weaponModel('rem700') sem skin; o GLB contém toda a geometria da arma e não recebe pente procedural",
+    "cfg": {"len": 1.15, "rot": [0, 270, 0], "gripZ": 0.66, "vm": "0,78; exclusivo da viewmodel de primeira pessoa e não aplicado a esta folha"},
+    "rotacao": "yaw de 270 graus em Y aplicado aos vértices antes do box, da normalização e do deslocamento do grip, reproduzindo model.rotation.set do runtime",
+    "escala_s": 1.152250,
+    "zlen_apos_rotacao_antes_escala": 0.998047,
+    "deslocamento_model_z": 0.159688,
+    "convencao": "gun-space: grip na origem, cano +Z, cima +Y, metros reais",
+    "parse": "GLB 2.0 lido diretamente; um nó ('rem700') sem transformação, uma malha, 6.868 vértices e 4.786 triângulos; EXT_texture_webp não altera a geometria e nenhuma textura entra no traço"
+  },
+  "camera_e_projecao": {
+    "tipo": "ortográfica",
+    "escala": "2000 px por metro, igual nas quatro vistas",
+    "vistas": {
+      "perfil": {"arquivo": "fonte-perfil.png", "tamanho_px": [2380, 742], "descricao": "lado -X da arma; boca à direita (+Z), cima +Y", "eixos_tela": {"direita": [0, 0, 1], "cima": [0, 1, 0], "olhar": [1, 0, 0]}},
+      "frente": {"arquivo": "fonte-frente.png", "tamanho_px": [355, 742], "descricao": "de frente para a boca; direita da tela = +X, cima +Y", "eixos_tela": {"direita": [1, 0, 0], "cima": [0, 1, 0], "olhar": [0, 0, -1]}},
+      "costas": {"arquivo": "fonte-costas.png", "tamanho_px": [355, 742], "descricao": "de frente para a coronha; direita da tela = -X, cima +Y", "eixos_tela": {"direita": [-1, 0, 0], "cima": [0, 1, 0], "olhar": [0, 0, 1]}},
+      "topo": {"arquivo": "fonte-topo.png", "tamanho_px": [2380, 355], "descricao": "de cima; boca à direita, cima da tela = +X", "eixos_tela": {"direita": [0, 0, 1], "cima": [1, 0, 0], "olhar": [0, -1, 0]}}
+    },
+    "traco": "z-buffer por pixel; contorno da cobertura rasterizada, silhueta geométrica e borda com 2 px de raio; vincos entre faces a pelo menos 30 graus com 1 px",
+    "triangulos": 4786,
+    "vertices": 6868
+  },
+  "comando": "node blueprints/itens/rem700/lote-1/rem700-folha.mjs /var/lib/corosolto/projects/worktrees/lampiao-rem700-source-140/public/models/weapons/rem700.glb /var/lib/corosolto/projects/worktrees/lampiao-rem700-source-140/public/js/weapons.js blueprints/itens/rem700/lote-1 2000 && ffmpeg -hide_banner -loglevel error -y -i blueprints/itens/rem700/lote-1/rem700-folha.svg -frames:v 1 blueprints/itens/rem700/lote-1/rem700-folha.png",
+  "ambiente": {
+    "node": "v26.12.1",
+    "python_verificacao": "/usr/bin/python3, somente stdlib",
+    "ffmpeg": "6.1.1-3ubuntu5, decoder SVG/librsvg",
+    "dependencias_adicionais": "nenhuma; PNGs-fonte usam zlib da stdlib do Node e a prancha SVG é rasterizada pelo FFmpeg instalado, sem navegador"
+  },
+  "ancoras": {
+    "punho": {"ponto_m": [0, 0, 0], "direcao": {"cima": [0, 1, 0], "frente": [0, 0, 1]}, "origem": "gripPoints('rem700').grip"},
+    "guarda": {"ponto_m": [0.005, -0.045, 0.2308], "direcao": {"cima": [0, 1, 0], "frente": [0, 0, 1]}, "origem": "gripPoints('rem700').fore = (0.005, -0.045, 0.82 * len * (1 - gripZ) * 0.72), len 1,15 e gripZ 0,66"},
+    "boca": {"ponto_m": [0.0246, 0.0767, 0.7548], "direcao": {"cima": [0, 1, 0], "frente": [0, 0, 1]}, "origem": "weaponMetrics('rem700').muzzle, recalculado pelo algoritmo de measureGun: centroide dos vértices nos 2% mais avançados em +Z", "vertices_usados": 141},
+    "coronha": {"ponto_m": [0.0262, -0.0422, -0.3796], "direcao": {"cima": [0, 1, 0], "frente": [0, 0, 1]}, "origem": "DERIVADA, sem âncora nomeada no runtime: centroide dos vértices nos 2% mais recuados em -Z", "vertices_usados": 178}
+  },
+  "escala_real": {
+    "comprimento_canonico_m": 1.15,
+    "comprimento_medido_box_z_m": 1.15,
+    "boneco_m": 1.8,
+    "painel": "boneco e perfil da arma reduzidos juntos para 380 px por metro, sem esticar"
+  },
+  "composicao": "rem700-folha.svg cola os PNGs-fonte em 1:1 e acrescenta rótulos, âncoras com ponto+direção, barra de 10 cm e boneco; o FFmpeg gera rem700-folha.png sem alterar as fontes",
+  "tempo": {
+    "render_s": 0.373,
+    "geracao_total_ate_svg_s": 0.400,
+    "composicao_ffmpeg_s": 0.28,
+    "reproducao_render_s": 0.366,
+    "reproducao_ate_svg_s": 0.393,
+    "reproducao_ffmpeg_s": 0.28,
+    "reproducao_total_s": 0.673,
+    "reproducao_total_metodo": "soma do total até SVG informado pelo gerador e do FFmpeg medido por /usr/bin/time",
+    "revisao_e_retrabalho": "não medido separadamente; nenhuma correção de arte foi necessária após a primeira geração"
+  },
+  "custo": {"valor": 0, "nota": "nenhum serviço pago; geração e composição locais"},
+  "seed": "não se aplica (render determinístico)",
+  "tentativas": 1,
+  "validacao": {
+    "asserts_do_gerador": "CFG, yaw de 270 graus, REM700 fora de ONE_HANDED, ausência de alias e de MAG.rem700, fórmulas de grip/medida, GLB com nó único sem transformações, comprimento de 1,15 m, vistas não vazias, 16 projeções de âncora dentro dos limites, dez rótulos sem conflito e cobertura integral da silhueta",
+    "silhueta": {
+      "perfil": {"pixels_sem_traco": 0, "pixels_silhueta": 9117},
+      "frente": {"pixels_sem_traco": 0, "pixels_silhueta": 2377},
+      "costas": {"pixels_sem_traco": 0, "pixels_silhueta": 2376},
+      "topo": {"pixels_sem_traco": 0, "pixels_silhueta": 5627},
+      "total_pixels_sem_traco": 0,
+      "total_pixels_silhueta": 19497,
+      "mutante": "remover um pixel obrigatório por vista produz um pixel sem traço e é detectado nas quatro vistas"
+    },
+    "recompute_separado_do_gerador": "Python stdlib em /var/lib/corosolto/projects/worktrees/lampiao-rem700-verify-140.py, SHA-256 9523831dc6566d53ec5ed4dd9d164903e3b6c1dce407fa25aa00ddd3b8ef043b: 6.868 vértices, 4.786 triângulos, escala 1,1522504892367904, deslocamento 0,1596875, boca com 141 vértices, coronha com 178 e guarda (0,005; -0,045; 0,2308464) conferem com os arredondamentos publicados; as 16 projeções foram recalculadas em precisão completa",
+    "mutante_sem_rotacao": "o recompute sem o yaw de 270 graus diverge até 4,097988397143034 m dos vértices normalizados; com yaw de 90 graus, até 1,1566420029377515 m; a rotação não é decorativa nem omitida",
+    "pngs": "decoder separado com struct+zlib: assinatura, CRCs, filtros e dimensões conferem; quatro fontes grayscale 8-bit não interlaçadas e somente pixels 0/255; prancha RGBA 8-bit 4050×2531 não interlaçada; SVG embute perfil duas vezes e as outras três fontes uma vez, byte a byte",
+    "inspecao_visual": "prancha completa, quatro fontes e recortes nativos abertos; coronha, ferrolho, receptor, luneta, trilhos, guarda-mão, gatilho, punho e cano preservados; frente/costas com contornos contínuos, textos legíveis, dez marcadores sem conflito e painel de escala com 1,15 m contra boneco de 1,8 m; prancha da segunda geração reaberta",
+    "reproducao": "segunda geração em /var/lib/corosolto/projects/worktrees/lampiao-rem700-repro-140: quatro fontes, âncoras, rótulos, SVG e PNG final byte a byte iguais; vistas-rem700.json equivalente após remover somente os tempos de execução",
+    "runtime_three": "não executado neste worktree; a derivação usa o mesmo algoritmo do runtime e a crítica independente continua obrigatória",
+    "prancha_png_px": [4050, 2531],
+    "prancha_sha256_reproduzido": "b802ebcd9462d94cfed10bedc2c755aac089a51c5236493a80f4a72afdeb1b0c",
+    "rotulos": {"quantidade": 10, "sobre_traco": 0, "sobre_outro_rotulo": 0}
+  },
+  "observacoes": [
+    "punho e guarda reproduzem pontos do runtime, não estimativas visuais de contato; no perfil, o punho cai sobre a manopla do ferrolho, acima do gatilho e fora do punho de madeira, e a guarda fica abaixo do guarda-mão; a futura régua 3D deve medir pose/IK sem presumir apoio nesses pontos",
+    "a coronha não tem âncora nomeada no runtime; o ponto derivado usa os 2% mais recuados em -Z e está declarado",
+    "o perfil mostra o lado -X; o lado +X exigiria câmera espelhada e não está incluído",
+    "a REM700 pertence ao arsenal e ao catálogo; nenhum personagem canônico a usa em characters.js, portanto a folha não declara um dono",
+    "esta publicação é candidata: o gerador Lampião não registra aceite; Hipster Alternativo fará a crítica independente"
+  ],
+  "arquivos": {
+    "rem700-folha.mjs": {"caminho": "blueprints/itens/rem700/lote-1/rem700-folha.mjs", "sha256": "81a6866486a181938a77a7fe0653408cd19c79bf9f7ff48152d64eaddff0a39b"},
+    "ancoras-rem700.json": {"caminho": "blueprints/itens/rem700/lote-1/ancoras-rem700.json", "sha256": "4eecb53f46771a7150844cbe8b78913107e0c28c8940b9b48e6f92439a4c78c2"},
+    "fonte-perfil.png": {"caminho": "blueprints/itens/rem700/lote-1/fonte-perfil.png", "sha256": "4e052a5ced8b360844c8220f5dd1b7dc338aa19704f4f5aea284c23ada147cbc"},
+    "fonte-frente.png": {"caminho": "blueprints/itens/rem700/lote-1/fonte-frente.png", "sha256": "3292ba0380b8cdd51a3271fd0f255f74686a80bdf0c5a1f15588b3c5c12973ec"},
+    "fonte-costas.png": {"caminho": "blueprints/itens/rem700/lote-1/fonte-costas.png", "sha256": "adc9558dbe0d57848ef64bd198f2b11c207f2f59c16b24357122aee90fec2927"},
+    "fonte-topo.png": {"caminho": "blueprints/itens/rem700/lote-1/fonte-topo.png", "sha256": "fdee8abbdd69a4319b18283963b9a3d81a586eb1faea0bfed8d488b893d600c6"},
+    "vistas-rem700.json": {"caminho": "blueprints/itens/rem700/lote-1/vistas-rem700.json", "sha256": "cdacd418e28b27b9499791471de893b2a6f67df14b016679e20ef3e7d6386682"},
+    "rem700-folha-rotulos.json": {"caminho": "blueprints/itens/rem700/lote-1/rem700-folha-rotulos.json", "sha256": "d1364bea4b21f0d74ca16ac7b439cb604d5012d2c7fbac3a9f0c086cba7eda7d"},
+    "rem700-folha.svg": {"caminho": "blueprints/itens/rem700/lote-1/rem700-folha.svg", "sha256": "782085f1c4f91bca64d072a986abfcfda7377aff04a97b603c2b61c0a9508af0"},
+    "rem700-folha.png": {"caminho": "blueprints/itens/rem700/lote-1/rem700-folha.png", "sha256": "b802ebcd9462d94cfed10bedc2c755aac089a51c5236493a80f4a72afdeb1b0c"}
+  },
+  "sha256_deste_recibo": "em recibo-rem700.json.sha256"
+}
