@@ -34,6 +34,7 @@
    Se o dia em que alguém "melhorar" este script o selftest continuar verde,
    a régua virou decoração.
    ============================================================================ */
+import './lib/node-minimo.mjs';
 import http from 'node:http';
 
 const BASE = process.argv.find((a) => !a.startsWith('--') && a.includes('://')) || 'https://www.corosolto.com.br';
