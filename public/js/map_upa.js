@@ -6,6 +6,8 @@ import { grafitar } from './graffiti_pass.js';
 import { createFavelaAmbience } from './ambientlife.js';
 import { AMB_LOOPS } from './soundscape.js';
 import { hasProp, placeProp } from './mapprops.js';
+import { TEXEL_ALVO, metrosPorUV, caixaUV } from './map_uv.js';
+import { withSurfaceAllocation } from './map_surface_finish.js';
 
 export const UPA_PROPS = ['upa_maca', 'upa_monitor', 'upa_soro', 'upa_oxigenio', 'upa_biombo', 'upa_longarina', 'upa_cadeira_rodas', 'upa_armario', 'upa_balcao'];
 
@@ -38,50 +40,87 @@ export function buildUpa(scene, T) {
   const mkCanvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
   const tex = (c) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 
-  // PISO: vinílico creme com ladrilho + tons por setor + FAIXAS coloridas de sinalização no chão
-  function floorTex() {
-    const W = 1024, H = 1229;                                   // aspecto 60:72
-    const [c, x] = mkCanvas(W, H);
-    const px = (wx) => (wx + HALF_X) / (HALF_X * 2) * W, py = (wz) => (wz + HALF_Z) / (HALF_Z * 2) * H;
-    x.fillStyle = '#dad4c8'; x.fillRect(0, 0, W, H);
-    x.fillStyle = '#d2c6b1'; x.fillRect(0, 0, px(-3.5), py(-14));            // recepção (tan)
-    x.fillStyle = '#cdd2d4'; x.fillRect(0, py(14), px(-3.5), H);            // enfermaria (cinza)
-    x.fillStyle = '#cdd2d4'; x.fillRect(px(3.5), py(14), W - px(3.5), H);   // emergência (cinza)
-    x.fillStyle = '#cfcabb'; x.fillRect(px(3.5), 0, W - px(3.5), py(-14));  // farmácia
-    x.strokeStyle = 'rgba(120,120,120,.16)'; x.lineWidth = 1;               // ladrilho ~1,2 m
-    for (let wx = -HALF_X; wx <= HALF_X; wx += 1.2) { x.beginPath(); x.moveTo(px(wx), 0); x.lineTo(px(wx), H); x.stroke(); }
-    for (let wz = -HALF_Z; wz <= HALF_Z; wz += 1.2) { x.beginPath(); x.moveTo(0, py(wz)); x.lineTo(W, py(wz)); x.stroke(); }
-    // CADA cor é o CAMINHO até um setor: desce o corredor na sua faixa e VIRA pra dentro da porta
-    // (portas do corredor em x=∓3,5, z ∈ {-25, 0, 25}). Fina e sem cruzar parede.
-    const linha = (cor, pts) => { x.strokeStyle = cor; x.lineWidth = 3; x.lineJoin = 'round'; x.lineCap = 'round'; x.beginPath(); pts.forEach(([a, b], i) => i ? x.lineTo(px(a), py(b)) : x.moveTo(px(a), py(b))); x.stroke(); };
-    linha('#2f9e5e', [[-2.6, -33], [-2.6, -25], [-7, -25]]);   // verde  → RECEPÇÃO (oeste-sul)
-    linha('#2f6fb0', [[-1.7, -33], [-1.7, 0], [-7, 0]]);       // azul   → CONSULTÓRIOS (oeste)
-    linha('#8e44ad', [[-0.8, -33], [-0.8, 25], [-7, 25]]);     // roxo   → ENFERMARIA (oeste-norte)
-    linha('#e0a92a', [[2.6, -33], [2.6, -25], [7, -25]]);      // amarelo→ FARMÁCIA (leste-sul)
-    linha('#e07b2a', [[1.7, -33], [1.7, 0], [7, 0]]);          // laranja→ TRIAGEM / RAIO-X (leste)
-    linha('#c0392b', [[0.8, -33], [0.8, 25], [7, 25]]);        // vermelho→ EMERGÊNCIA (leste-norte)
-    return tex(c);
+  const semente = (n) => () => ((n = Math.imul(n, 1664525) + 1013904223 >>> 0) / 4294967296);
+  const ladrilho = (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
+  // Textura extra não pode sortear uuid no RNG da partida (eval:map-surface-upgrade).
+  const texIsolada = (c) => withSurfaceAllocation(() => ladrilho(tex(c)), true);
+  // Repete a pincelada nas bordas para o ladrilho não mostrar emenda.
+  const emVolta = (S, px, py, r, desenha) => { for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) if (px + ox > -r && px + ox < S + r && py + oy > -r && py + oy < S + r) desenha(px + ox, py + oy); };
+
+  // Granilite: 512 px cobrem 4 m, com junta de dilatação a cada metro.
+  function granilite() {
+    const S = 512, [c, x] = mkCanvas(S, S), r = semente(4127);
+    x.fillStyle = '#a9a69b'; x.fillRect(0, 0, S, S);
+    for (let i = 0; i < 9; i++) {
+      const px = r() * S, py = r() * S, raio = S * (.16 + r() * .2), cor = i % 2 ? '84,80,72' : '204,200,188';
+      emVolta(S, px, py, raio, (ax, ay) => { const g = x.createRadialGradient(ax, ay, 0, ax, ay, raio); g.addColorStop(0, `rgba(${cor},.16)`); g.addColorStop(1, `rgba(${cor},0)`); x.fillStyle = g; x.fillRect(0, 0, S, S); });
+    }
+    const pedras = ['#e9e6dc', '#d6d1c2', '#77736a', '#4c4a45', '#b08f62', '#8f9794', '#f4f2ea', '#5f5a50'];
+    for (let i = 0; i < 9000; i++) {
+      const px = r() * S, py = r() * S, w = .8 + r() * r() * 4.2, h = .8 + r() * r() * 3.4, cor = pedras[(r() * pedras.length) | 0], giro = r() * Math.PI;
+      emVolta(S, px, py, 6, (ax, ay) => { x.save(); x.translate(ax, ay); x.rotate(giro); x.fillStyle = cor; x.globalAlpha = .55 + r() * .4; x.fillRect(-w / 2, -h / 2, w, h); x.restore(); });
+    }
+    x.globalAlpha = 1;
+    for (let j = 0; j < 4; j++) for (const [cor, dx, lw] of [['rgba(52,48,40,.75)', 0, 1.6], ['rgba(232,226,208,.35)', 1.4, 1]]) {
+      x.strokeStyle = cor; x.lineWidth = lw; const p = j * S / 4 + dx + .8;
+      x.beginPath(); x.moveTo(p, 0); x.lineTo(p, S); x.moveTo(0, p); x.lineTo(S, p); x.stroke();
+    }
+    const t = ladrilho(tex(c)); t.repeat.set(HALF_X * 2 * TEXEL_ALVO / S, HALF_Z * 2 * TEXEL_ALVO / S); return t;
   }
-  // PAREDE: perfil vertical bicolor (rodapé escuro · creme · faixa lilás na altura do peito · branco)
-  function wallTex() {
-    const H = 256, [c, x] = mkCanvas(8, H);
-    x.fillStyle = '#f2f0ea'; x.fillRect(0, 0, 8, H);                        // branco (topo)
-    x.fillStyle = '#e8e2d4'; x.fillRect(0, H * 0.78, 8, H * 0.19);         // creme (miolo)
-    x.fillStyle = '#a8a9ba'; x.fillRect(0, H * 0.74, 8, H * 0.05);         // faixa lilás (peito ~1 m)
-    x.fillStyle = '#5c4d3b'; x.fillRect(0, H * 0.97, 8, H * 0.03);         // rodapé de madeira
-    return tex(c);
+  // Barra hospitalar: o perfil ocupa a altura inteira da parede e o comprimento corre em metros.
+  function paredeTex() {
+    const S = 512, [c, x] = mkCanvas(S, S), r = semente(977), y = (m) => S - m / WH * S;
+    x.fillStyle = '#e4e2d8'; x.fillRect(0, 0, S, S);
+    for (let i = 0; i < 2600; i++) { x.fillStyle = i % 2 ? 'rgba(255,255,250,.07)' : 'rgba(120,116,104,.06)'; x.fillRect(r() * S, r() * y(1.2), 1 + r() * 2, 4 + r() * 26); }
+    for (let i = 0; i < 3; i++) { const px = r() * S, w = 26 + r() * 70, g = x.createLinearGradient(0, 0, 0, y(1.2)); g.addColorStop(0, 'rgba(96,88,66,.08)'); g.addColorStop(.5 + r() * .4, 'rgba(96,88,66,0)'); x.fillStyle = g; emVolta(S, px, 0, w, (ax) => x.fillRect(ax - w / 2, 0, w, y(1.2))); }
+    x.fillStyle = '#84b8a3'; x.fillRect(0, y(1.2), S, y(.1) - y(1.2));
+    for (let i = 0; i < 2200; i++) { x.fillStyle = i % 2 ? 'rgba(214,236,226,.09)' : 'rgba(40,70,58,.08)'; x.fillRect(r() * S, y(1.2) + r() * (y(.1) - y(1.2)), 2 + r() * 16, 1 + r() * 2); }
+    const friso = x.createLinearGradient(0, y(1.2) - 4, 0, y(1.2) + 5); friso.addColorStop(0, 'rgba(228,226,216,1)'); friso.addColorStop(.45, '#6f9a89'); friso.addColorStop(1, 'rgba(132,184,163,1)'); x.fillStyle = friso; x.fillRect(0, y(1.2) - 4, S, 9);
+    for (let i = 0; i < 46; i++) { const px = r() * S, py = y(.25 + r() * .8), w = 10 + r() * 70; x.strokeStyle = `rgba(48,52,50,${.1 + r() * .22})`; x.lineWidth = .6 + r() * 1.6; emVolta(S, px, py, w, (ax, ay) => { x.beginPath(); x.moveTo(ax, ay); x.lineTo(ax + w, ay + (r() - .5) * 3); x.stroke(); }); }
+    x.fillStyle = 'rgba(30,34,32,.35)'; x.fillRect(0, y(.82), S, 5);
+    const maca = x.createLinearGradient(0, y(.98), 0, y(.83)); maca.addColorStop(0, '#aab6bc'); maca.addColorStop(.25, '#8795a0'); maca.addColorStop(1, '#5d6973');
+    x.fillStyle = maca; x.fillRect(0, y(.98), S, y(.83) - y(.98));
+    for (const px of [64, 320]) { x.fillStyle = 'rgba(38,44,50,.5)'; x.fillRect(px, y(.98), 2, y(.83) - y(.98)); }
+    x.fillStyle = '#5b5d5a'; x.fillRect(0, y(.1), S, S - y(.1)); x.fillStyle = 'rgba(214,214,206,.3)'; x.fillRect(0, y(.1), S, 1.5);
+    const pe = x.createLinearGradient(0, y(.55), 0, S); pe.addColorStop(0, 'rgba(28,30,26,0)'); pe.addColorStop(1, 'rgba(28,30,26,.5)'); x.fillStyle = pe; x.fillRect(0, y(.55), S, S - y(.55));
+    const alto = x.createLinearGradient(0, 0, 0, y(WH - .45)); alto.addColorStop(0, 'rgba(40,44,46,.3)'); alto.addColorStop(1, 'rgba(40,44,46,0)'); x.fillStyle = alto; x.fillRect(0, 0, S, y(WH - .45));
+    return ladrilho(tex(c));
+  }
+  function vergaTex() {
+    const W = 512, H = 256, [c, x] = mkCanvas(W, H), r = semente(613);
+    x.fillStyle = '#e4e2d8'; x.fillRect(0, 0, W, H);
+    for (let i = 0; i < 1300; i++) { x.fillStyle = i % 2 ? 'rgba(255,255,250,.07)' : 'rgba(120,116,104,.06)'; x.fillRect(r() * W, r() * H, 1 + r() * 2, 4 + r() * 26); }
+    const alto = x.createLinearGradient(0, 0, 0, H * .25); alto.addColorStop(0, 'rgba(40,44,46,.3)'); alto.addColorStop(1, 'rgba(40,44,46,0)'); x.fillStyle = alto; x.fillRect(0, 0, W, H * .25);
+    const vao = x.createLinearGradient(0, H * .86, 0, H); vao.addColorStop(0, 'rgba(40,44,46,0)'); vao.addColorStop(1, 'rgba(40,44,46,.4)'); x.fillStyle = vao; x.fillRect(0, H * .86, W, H * .14);
+    return texIsolada(c);
+  }
+  // Forro mineral em placas: 4×4 placas por textura, perfil T claro com sombra de encaixe.
+  function forroTex() {
+    const S = 512, N = 4, P = S / N, [c, x] = mkCanvas(S, S), r = semente(2203);
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+      const v = 236 + Math.round((r() - .5) * 14); x.fillStyle = `rgb(${v},${v},${v - 5})`; x.fillRect(i * P, j * P, P, P);
+      for (let k = 0; k < 150; k++) { x.fillStyle = `rgba(92,92,84,${.14 + r() * .3})`; x.fillRect(i * P + 5 + r() * (P - 10), j * P + 5 + r() * (P - 10), 1 + r() * 3.5, 1 + r() * 1.4); }
+    }
+    for (let i = 0; i <= N; i++) for (const [cor, dx, lw] of [['rgba(70,72,70,.55)', 3.2, 2.2], ['#fbfbf6', 0, 4.6]]) {
+      x.strokeStyle = cor; x.lineWidth = lw; const p = i * P + dx;
+      x.beginPath(); x.moveTo(p, 0); x.lineTo(p, S); x.moveTo(0, p); x.lineTo(S, p); x.stroke();
+    }
+    return texIsolada(c);
   }
 
   const MAT = {
-    piso: lam({ map: floorTex() }), parede: lam({ map: wallTex() }), paredeAlta: lam({ color: 0xd4d8ce }),
-    teto: lam({ color: 0x91989b }), maca: lam({ color: 0xf2f5f7 }), aco: lam({ color: 0x9aa0a6 }),
+    piso: lam({ map: granilite() }), parede: lam({ map: paredeTex() }), paredeAlta: lam({ map: vergaTex() }),
+    teto: lam({ color: 0xc6cac4, map: forroTex() }), maca: lam({ color: 0xf2f5f7 }), aco: lam({ color: 0x9aa0a6 }),
     mesa: lam({ color: 0xc9b896 }), cadeira: lam({ color: 0x2f4a63 }), armario: lam({ color: 0xd6dbe0 }),
     verde: lam({ color: 0x3f9a86 }), vermelho: lam({ color: 0xc0392b }), vidro: lam({ color: 0x9fd0e6, transparent: true, opacity: 0.4 }),
   };
+  MAT.parede.userData.uvElevacao = MAT.paredeAlta.userData.uvElevacao = true;
+  // 192 px/m: quatro placas de 2/3 m por textura; o passo de 8 m das luminárias cai sempre em encaixe.
+  const UV_METROS = new Map([[MAT.parede, metrosPorUV(MAT.parede)], [MAT.paredeAlta, metrosPorUV(MAT.paredeAlta)], [MAT.teto, metrosPorUV(MAT.teto, 192)]]);
   const LUZ = new THREE.MeshBasicMaterial({ color: 0xfbfdff });
 
   function addBox(w, h, d, mat, x, y, z, opts = {}) {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    const m = new THREE.Mesh(caixaUV(new THREE.BoxGeometry(w, h, d), w, h, d, UV_METROS.get(mat)), mat);
     m.position.set(x, y + h / 2, z); m.castShadow = opts.cast !== false; m.receiveShadow = true;
     if (opts.ry) m.rotation.y = opts.ry;
     if (opts.name) m.name = opts.name;
@@ -157,7 +196,7 @@ export function buildUpa(scene, T) {
   panelPositions.forEach(([x, z], i) => panels.setMatrixAt(i, panelMatrix.compose(new THREE.Vector3(x, CEIL - 0.05, z), panelQuat, new THREE.Vector3(1, 1, 1))));
   panels.name = 'upa-clinical-ceiling-panels'; root.add(panels);
   for (const [x, z, color] of [[-18, -23, 0xf0fbff], [18, -23, 0xe9fff4], [-18, 0, 0xf0fbff], [18, 0, 0xfff5e0], [-18, 24, 0xf0fbff], [18, 24, 0xffeeee]]) {
-    const light = new THREE.PointLight(color, 0.32, 24, 2); light.position.set(x, CEIL - 0.35, z); root.add(light);
+    const light = new THREE.PointLight(color, 0.9, 30, 2); light.position.set(x, CEIL - 0.35, z); root.add(light);
   }
 
   const wX = HALF_X - 0.4, wZ = HALF_Z - 0.4;
@@ -310,8 +349,8 @@ export function buildUpa(scene, T) {
   ARSENAL.forEach((k, i) => place(k, 25 - i * 3, 34, Math.PI)); // emergência (Time B), faixa junto à parede norte
   place('ak', -1.6, 3, 0); place('m4', 1.6, -3, 0);            // disputadas no cruzamento central
 
-  const hemi = new THREE.HemisphereLight(0xf4f8ff, 0xb8c0c8, 0.92); scene.add(hemi);
-  const sun = new THREE.DirectionalLight(0xffffff, 0.68);
+  const hemi = new THREE.HemisphereLight(0xf1f8f4, 0xd9d5c8, 0.7); scene.add(hemi);
+  const sun = new THREE.DirectionalLight(0xffffff, 0.4);
   // Ambiente integralmente coberto: iluminação setorial dá volume sem redesenhar o mapa
   // inteiro num shadow pass a cada quadro (diferença relevante no 8×8 WebGL).
   sun.position.set(6, 30, -8); sun.castShadow = false; scene.add(sun);
@@ -343,6 +382,43 @@ export function buildUpa(scene, T) {
       { y0: 0.9, y1: 2.4, larg: 1.6, alturas: [1.2, 0.9], chance: 16, fonte: 'poster', pool: (T.posterFiles || []).map((_, i) => i) },
     ],
   });
+
+  // Faixas de setor e sombra de contato numa camada só, esticada no piso inteiro por cima do granilite.
+  function pisoCamada() {
+    const W = 1024, H = 1229, [c, x] = mkCanvas(W, H);
+    const px = (wx) => (wx + HALF_X) / (HALF_X * 2) * W, py = (wz) => (wz + HALF_Z) / (HALF_Z * 2) * H;
+    for (const [cor, x0, z0, x1, z1] of [['#c9a86a', -HALF_X, -HALF_Z, -3.5, -14], ['#8fa3ad', -HALF_X, 14, -3.5, HALF_Z], ['#8fa3ad', 3.5, 14, HALF_X, HALF_Z], ['#b9ad84', 3.5, -HALF_Z, HALF_X, -14]]) {
+      x.globalAlpha = .16; x.fillStyle = cor; x.fillRect(px(x0), py(z0), px(x1) - px(x0), py(z1) - py(z0));
+    }
+    x.globalAlpha = 1; x.fillStyle = '#000';
+    // O retângulo é desenhado fora da tela: só a sombra borrada cai no canvas.
+    const LONGE = 4 * W; x.shadowOffsetX = LONGE;
+    for (const col of colliders) {
+      if (col.minY > .45) continue;
+      const parede = col.maxY - col.minY > 3;
+      x.shadowColor = parede ? 'rgba(14,16,14,.5)' : 'rgba(14,16,14,.42)'; x.shadowBlur = parede ? 10 : 6;
+      const m = parede ? .3 : .1;
+      x.fillRect(px(col.minX - m) - LONGE, py(col.minZ - m), px(col.maxX + m) - px(col.minX - m), py(col.maxZ + m) - py(col.minZ - m));
+    }
+    x.shadowColor = 'transparent'; x.shadowBlur = 0; x.shadowOffsetX = 0;
+    // CADA cor é o CAMINHO até um setor: desce o corredor na sua faixa e VIRA pra dentro da porta
+    // (portas do corredor em x=∓3,5, z ∈ {-25, 0, 25}). Fina e sem cruzar parede.
+    const linha = (cor, pts) => { x.strokeStyle = cor; x.lineWidth = 3; x.lineJoin = 'round'; x.lineCap = 'round'; x.beginPath(); pts.forEach(([a, b], i) => i ? x.lineTo(px(a), py(b)) : x.moveTo(px(a), py(b))); x.stroke(); };
+    linha('#2f9e5e', [[-2.6, -33], [-2.6, -25], [-7, -25]]);
+    linha('#2f6fb0', [[-1.7, -33], [-1.7, 0], [-7, 0]]);
+    linha('#8e44ad', [[-0.8, -33], [-0.8, 25], [-7, 25]]);
+    linha('#e0a92a', [[2.6, -33], [2.6, -25], [7, -25]]);
+    linha('#e07b2a', [[1.7, -33], [1.7, 0], [7, 0]]);
+    linha('#c0392b', [[0.8, -33], [0.8, 25], [7, 25]]);
+    const t = withSurfaceAllocation(() => tex(c), true); t.premultiplyAlpha = true; return t;
+  }
+  // O slot de emissão carrega a camada com a UV crua do piso; o shader a compõe sobre o albedo.
+  MAT.piso.emissiveMap = pisoCamada();
+  MAT.piso.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>',
+      'vec4 upaCamada = texture2D( emissiveMap, vEmissiveMapUv );\n\tdiffuseColor.rgb = diffuseColor.rgb * ( 1.0 - upaCamada.a ) + upaCamada.rgb;');
+  };
+  MAT.piso.customProgramCacheKey = () => 'upa-piso-camada';
 
   const spawns = {
     E: [-25, -20, -15, -10].map(x => ({ x, z: -31, yaw: 0 })),
