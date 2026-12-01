@@ -240,8 +240,22 @@
     }
   },
   "sha256_deste_recibo": "em recibo-mosin.json.sha256",
+  "aprovado_por": "Hipster Alternativo",
   "revisao_independente": {
-    "status": "pendente",
-    "revisor": "Hipster Alternativo"
+    "status": "aceito",
+    "revisor": "Hipster Alternativo",
+    "commit_origem": "5d3b11a1815a1ebcde08916fdebadba08825ea8d",
+    "data": "2026-12-01",
+    "mensagem": "resposta ao msg_f2a670acdd8c",
+    "verificacoes": [
+      "10 hashes do recibo e sidecar conferem",
+      "GLB public/models/weapons/mosin.glb em staging@869a3e83 tem SHA-256 bea36493…39a9, igual a WORLD_VER.mosin; CHAR_WEAPON dom-pedro-i = mosin",
+      "normalização e âncoras recalculadas com script próprio (CFG mosin len 1,20, rot [0,270,0], gripZ 0,66): s = 1,202348, deslocamento 0,159688, box idêntico; punho, guarda, boca (52 vértices) e coronha (253 vértices) idênticos a ancoras-mosin.json",
+      "silhueta do GLB rasterizada com o yaw de 270° aplicado antes da escala e do deslocamento, na mesma câmera, escala e enquadramento: 0 pixel de borda sem traço a até 3 px (perfil 0/7.966, frente 0/1.681, costas 0/1.678, topo 0/6.090); traço fora da silhueta só em cantos de antialias, no máximo 3,16 px, e um canto côncavo no perfil a 4,47 px",
+      "frente e costas inspecionadas: contornos contínuos; as duas alavancas laterais e a luneta existem no GLB (a máscara confirma)",
+      "10 rótulos sem conflito"
+    ],
+    "ferramenta_revisao": "wmask.mjs com parâmetro de yaw (SHA-256 39b83524e5eb4d83bf0fd7cf60a3f820b3d0ff692ac5c2c9d87b023ba85b5f3a)",
+    "guarda_medida": "no perfil, o ponto gripPoints(mosin).fore fica 5,0 cm abaixo da borda inferior do guarda-mão (fora da silhueta); no topo ele cai dentro da silhueta. A folha está correta ao mostrar o ponto do runtime; o afastamento de 5 cm é um dado para a régua 3D e para o IK da mão de apoio, não um defeito da folha"
   }
 }
