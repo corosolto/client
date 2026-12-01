@@ -1,0 +1,113 @@
+{
+  "item": "197",
+  "item_lampiao": 153,
+  "folha": "folha de item da SCAR (qualidade-personagem 10.6), compartilhada pelo arsenal",
+  "status": "candidata; revisão independente pendente; sem autoaceite do gerador",
+  "tipo_item": "rígido de mão",
+  "autorizacao": "Lampião, item 153: continuação do item 197, somente esta folha; sem IA, P6, itens fixos ou PR novo",
+  "metodo": "render de traço derivado do GLB do jogo por Node.js stdlib; nenhuma geração ou redesenho por IA",
+  "fonte": {
+    "glb": "public/models/weapons/scar.glb",
+    "glb_sha256": "16f0bc90aba6cb1c236e95e45acd51d6e9f1fdf6fd328b313ab46d033eebd99f",
+    "glb_commit_origem": "ebbd9500a53033e0c32a07dc8cb9262e79071edc",
+    "weaponver_prefixo": "16f0bc90ab (WORLD_VER.scar em public/js/data/weaponver.js)",
+    "weaponver_sha256": "7944c0d8bbc4c230b66b25768afb2b277799bad05257fa2b77cb015b79a62ea2",
+    "codigo": {"arquivo": "public/js/weapons.js", "commit": "ebbd9500a53033e0c32a07dc8cb9262e79071edc", "sha256": "ed3d287b3e2ba29bf5567869698d60156be8bac18089c1179a14d85ed2ded35d"},
+    "personagens_referencia": ["coach", "trapfunk", "caipora", "juiz", "satanista-talkshow", "profeta-auditorio"],
+    "uso_no_jogo": "WEAPON_IDS e CFG.scar em weapons.js, definição SCAR \"PAGA-PAU\" em data/weapons.js, entrada em compra-catalogo.js e seis usuários em CHAR_WEAPON; MODEL_ALIAS está vazio",
+    "characters_sha256": "5e16c26627159b314b2ac0f997b4379ccad5be52239c2c45709642e3e70794d5",
+    "data_weapons_sha256": "5f7c1dd54df62f64a96839e5001e026254bcdd96d95339e6b50badd54add7c14",
+    "compra_catalogo_sha256": "b26e7925d37c2627e86f796ff63db87216d251b3d3c4a0f5fa1352047249793c",
+    "nota": "fontes de produção no worktree somente de leitura /var/lib/corosolto/projects/worktrees/lampiao-lmg-source-151, fixado no commit indicado; a branch pre-producao não contém a árvore pública"
+  },
+  "transformacao": {
+    "replica": "weaponModel('scar') sem skin; carregador incorporado ao GLB e nenhum pente procedural",
+    "cfg": {"len": 0.90, "rot": [0, 90, 0], "gripZ": 0.62, "vm": "1,00 (default); exclusivo da viewmodel de primeira pessoa e não aplicado a esta folha"},
+    "rotacao": "yaw de 90 graus em Y antes do box, da normalização e do deslocamento do grip, reproduzindo model.rotation.set do runtime",
+    "escala_s": 0.901761,
+    "zlen_apos_rotacao_antes_escala": 0.998047,
+    "deslocamento_model_z": 0.119766,
+    "convencao": "gun-space: grip na origem, cano +Z, cima +Y, metros reais",
+    "parse": "GLB 2.0; um nó ('scar') sem transformação, uma malha, 7.017 vértices e 4.704 triângulos; EXT_texture_webp não altera a geometria"
+  },
+  "camera_e_projecao": {
+    "tipo": "ortográfica",
+    "escala": "2000 px por metro, igual nas quatro vistas",
+    "vistas": {
+      "perfil": {"arquivo": "fonte-perfil.png", "tamanho_px": [1880, 612], "eixos_tela": {"direita": [0, 0, 1], "cima": [0, 1, 0], "olhar": [1, 0, 0]}},
+      "frente": {"arquivo": "fonte-frente.png", "tamanho_px": [324, 612], "eixos_tela": {"direita": [1, 0, 0], "cima": [0, 1, 0], "olhar": [0, 0, -1]}},
+      "costas": {"arquivo": "fonte-costas.png", "tamanho_px": [324, 612], "eixos_tela": {"direita": [-1, 0, 0], "cima": [0, 1, 0], "olhar": [0, 0, 1]}},
+      "topo": {"arquivo": "fonte-topo.png", "tamanho_px": [1880, 324], "eixos_tela": {"direita": [0, 0, 1], "cima": [1, 0, 0], "olhar": [0, -1, 0]}}
+    },
+    "traco": "z-buffer por pixel; contorno da cobertura rasterizada, silhueta geométrica e borda com 2 px de raio; vincos entre faces a pelo menos 30 graus com 1 px",
+    "triangulos": 4704,
+    "vertices": 7017
+  },
+  "comando": "node blueprints/itens/scar/lote-1/scar-folha.mjs /var/lib/corosolto/projects/worktrees/lampiao-lmg-source-151/public/models/weapons/scar.glb /var/lib/corosolto/projects/worktrees/lampiao-lmg-source-151/public/js/weapons.js blueprints/itens/scar/lote-1 2000 && ffmpeg -hide_banner -loglevel error -y -i blueprints/itens/scar/lote-1/scar-folha.svg -frames:v 1 blueprints/itens/scar/lote-1/scar-folha.png",
+  "ambiente": {"node": "v26.12.1", "python_verificacao": "/usr/bin/python3, somente stdlib", "ffmpeg": "6.1.1-3ubuntu5, decoder SVG/librsvg", "dependencias_adicionais": "nenhuma; sem navegador ou pacote novo"},
+  "ancoras": {
+    "punho": {"ponto_m": [0, 0, 0], "direcao": {"cima": [0, 1, 0], "frente": [0, 0, 1]}, "origem": "gripPoints('scar').grip"},
+    "guarda": {"ponto_m": [0.005, -0.045, 0.2019], "direcao": {"cima": [0, 1, 0], "frente": [0, 0, 1]}, "origem": "gripPoints('scar').fore; len 0,90 e gripZ 0,62"},
+    "boca": {"ponto_m": [-0.0182, 0.0704, 0.5524], "direcao": {"cima": [0, 1, 0], "frente": [0, 0, 1]}, "origem": "weaponMetrics('scar').muzzle pelo algoritmo de measureGun", "vertices_usados": 171},
+    "coronha": {"ponto_m": [-0.0181, 0.0227, -0.3338], "direcao": {"cima": [0, 1, 0], "frente": [0, 0, 1]}, "origem": "DERIVADA: centroide dos vértices nos 2% mais recuados em -Z", "vertices_usados": 124}
+  },
+  "escala_real": {"comprimento_canonico_m": 0.90, "comprimento_medido_box_z_m": 0.90, "boneco_m": 1.8, "painel": "boneco e arma a 380 px por metro, sem esticar"},
+  "composicao": "scar-folha.svg cola os PNGs-fonte em 1:1 e acrescenta rótulos, âncoras com ponto+direção, barra de 10 cm e boneco; FFmpeg gera o PNG sem alterar as fontes",
+  "tempo": {
+    "render_s": 0.320,
+    "geracao_total_ate_svg_s": 0.348,
+    "composicao_ffmpeg_s": null,
+    "composicao_ffmpeg_nota": "não medido separadamente na primeira geração",
+    "reproducao_render_s": 0.383,
+    "reproducao_ate_svg_s": 0.412,
+    "reproducao_ffmpeg_s": 0.25,
+    "reproducao_total_s": 0.662,
+    "revisao_e_retrabalho": "não medido separadamente; nenhuma correção de arte após a primeira geração"
+  },
+  "custo": {"valor": 0, "nota": "nenhum serviço pago"},
+  "seed": "não se aplica (render determinístico)",
+  "tentativas": 1,
+  "validacao": {
+    "asserts_do_gerador": "CFG, yaw 90, SCAR fora de ONE_HANDED, ausência de alias e MAG.scar, fórmulas do runtime, nó único sem transformações, 0,90 m, vistas não vazias, 16 projeções dentro dos limites, dez rótulos sem conflito e cobertura integral da silhueta",
+    "silhueta": {
+      "perfil": {"pixels_sem_traco": 0, "pixels_silhueta": 8345},
+      "frente": {"pixels_sem_traco": 0, "pixels_silhueta": 1806},
+      "costas": {"pixels_sem_traco": 0, "pixels_silhueta": 1804},
+      "topo": {"pixels_sem_traco": 0, "pixels_silhueta": 4956},
+      "total_pixels_sem_traco": 0,
+      "total_pixels_silhueta": 16911,
+      "mutante": "um pixel obrigatório removido por vista foi detectado nas quatro"
+    },
+    "recompute_separado_do_gerador": "Python stdlib /var/lib/corosolto/projects/worktrees/lampiao-scar-verify-153.py, SHA-256 42caf78f6ef60e4cf63726afacc0ed02e3f5fc77b8f594e60e2e99fa13ebd1ab: hash do GLB, 7.017 vértices, 4.704 triângulos, escala 0,901761252446184, deslocamento 0,119765625, boca com 171 vértices, coronha com 124 e guarda (0,005; -0,045; 0,2019168) conferem; 16 projeções recalculadas",
+    "mutante_sem_rotacao": "sem yaw diverge até 3,4234888305181155 m; com yaw 270 graus, até 0,9028922854422983 m",
+    "pngs": "decoder separado struct+zlib: assinatura, CRCs, filtros e dimensões conferem; fontes grayscale 8-bit somente 0/255; prancha RGBA 8-bit 3488×2370; cinco imagens embutidas no SVG são byte a byte iguais às fontes",
+    "inspecao_visual": "prancha completa, quatro fontes e recorte nativo abertos; coronha, receptor, trilhos, carregador, seletor, gatilho, punho, cano e quebra-chamas preservados; frente/costas com contornos contínuos, textos legíveis, dez marcadores sem conflito e escala de 0,90 m; segunda prancha reaberta",
+    "reproducao": "segunda geração em /var/lib/corosolto/projects/worktrees/lampiao-scar-repro-153 repetiu oito artefatos byte a byte; vistas-scar.json equivalente após remover somente tempos",
+    "runtime_three": "não executado neste worktree; crítica independente continua obrigatória",
+    "prancha_png_px": [3488, 2370],
+    "prancha_sha256_reproduzido": "d0f016fb5805ff1833dbbbbc391a0f2d57363c38a25b3ecb3669543fe8c468b7",
+    "rotulos": {"quantidade": 10, "sobre_traco": 0, "sobre_outro_rotulo": 0}
+  },
+  "observacoes": [
+    "punho e guarda são coordenadas do runtime, não prova de contato; no perfil, o punho cai no receptor junto ao guarda-mato e a guarda fica abaixo do guarda-mão; a futura régua 3D/IK deve medir a pose",
+    "a coronha usa o método derivado dos 2% mais recuados em -Z, declarado no JSON",
+    "o perfil mostra o lado -X; o lado +X exigiria câmera espelhada e não está incluído",
+    "seis personagens usam SCAR em CHAR_WEAPON: coach, trapfunk, caipora, juiz, satanista-talkshow e profeta-auditorio",
+    "candidata sem autoaceite; Hipster Alternativo fará a crítica independente"
+  ],
+  "arquivos": {
+    "scar-folha.mjs": {"caminho": "blueprints/itens/scar/lote-1/scar-folha.mjs", "sha256": "b1b3b3293809816cdcc52678eb1ae4a08d520b386783c692cf3a49f40132c07d"},
+    "ancoras-scar.json": {"caminho": "blueprints/itens/scar/lote-1/ancoras-scar.json", "sha256": "e39ae85472d7eb6cb26a353f4b9518c4001639ed89efd4a342f18ef89c4663ca"},
+    "fonte-perfil.png": {"caminho": "blueprints/itens/scar/lote-1/fonte-perfil.png", "sha256": "85bda858356de8d178d613e8ffba2ba9c00d50ef72a76acc827d56c794225937"},
+    "fonte-frente.png": {"caminho": "blueprints/itens/scar/lote-1/fonte-frente.png", "sha256": "7a330edcdce601247666f10a41b69050d1c5c12d3ce49f0b906ddb9983392ecb"},
+    "fonte-costas.png": {"caminho": "blueprints/itens/scar/lote-1/fonte-costas.png", "sha256": "2b83d20cf760aaac5244916e8017786a2da7eb36176f3ddac98253f01c216f6c"},
+    "fonte-topo.png": {"caminho": "blueprints/itens/scar/lote-1/fonte-topo.png", "sha256": "d294facae4d81d71e1baf630c300f8d4522a52bd00e51cdf3b89d4423194e770"},
+    "vistas-scar.json": {"caminho": "blueprints/itens/scar/lote-1/vistas-scar.json", "sha256": "a14b962cf753bc29d9c7e13560ddde4438db8a20809ef2a3c75afbe57a253c3a"},
+    "scar-folha-rotulos.json": {"caminho": "blueprints/itens/scar/lote-1/scar-folha-rotulos.json", "sha256": "2878180dc7e88f23a7bfbdfc72a2fb1740ef3cbaa8fe85c2d67140b1881046d3"},
+    "scar-folha.svg": {"caminho": "blueprints/itens/scar/lote-1/scar-folha.svg", "sha256": "59bcea6d77d7f58701188344517b71bf62c23951855b054bec912cea236da4a5"},
+    "scar-folha.png": {"caminho": "blueprints/itens/scar/lote-1/scar-folha.png", "sha256": "d0f016fb5805ff1833dbbbbc391a0f2d57363c38a25b3ecb3669543fe8c468b7"}
+  },
+  "sha256_deste_recibo": "em recibo-scar.json.sha256",
+  "aprovado_por": null,
+  "revisao_independente": null
+}
