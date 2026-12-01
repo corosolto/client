@@ -1,0 +1,170 @@
+{
+  "item": "197",
+  "item_lampiao": 82,
+  "folha": "folha de item da pistola (qualidade-personagem 10.6), compartilhada pelo elenco",
+  "status": "candidata; revisão independente pendente; sem autoaceite do gerador",
+  "tipo_item": "rígido de mão",
+  "autorizacao": "Lampião, item 82: continuação do item 197, somente esta folha; sem IA, P6, itens fixos ou PR novo",
+  "metodo": "render de traço derivado do GLB do jogo por Node.js stdlib; nenhuma geração ou redesenho por IA",
+  "fonte": {
+    "glb": "public/models/weapons/pistol.glb",
+    "glb_sha256": "1b7a497f6b60a69fe218212db73bf677349c39f9f6234c05c4069ecc6a841596",
+    "glb_commit_origem": "b6bf47afa02b458d2af63ee37922b9b5bd766461",
+    "weaponver_prefixo": "1b7a497f6b (WORLD_VER.pistol em public/js/data/weaponver.js)",
+    "weaponver_sha256": "7944c0d8bbc4c230b66b25768afb2b277799bad05257fa2b77cb015b79a62ea2",
+    "codigo": {
+      "arquivo": "public/js/weapons.js",
+      "commit": "b6bf47afa02b458d2af63ee37922b9b5bd766461",
+      "sha256": "ed3d287b3e2ba29bf5567869698d60156be8bac18089c1179a14d85ed2ded35d"
+    },
+    "personagem_referencia": {
+      "id": "esquerdomacho",
+      "arma_canonica": "pistol",
+      "outros_usuarios_canonicos_confirmados": ["padati", "pagodeiro", "bebe-reborn", "boneca-da-cristaleira", "coronel-arrego", "boneco-falante-87"],
+      "arquivo": "public/js/characters.js",
+      "commit": "b6bf47afa02b458d2af63ee37922b9b5bd766461",
+      "sha256": "5e16c26627159b314b2ac0f997b4379ccad5be52239c2c45709642e3e70794d5"
+    },
+    "nota": "GLB, weapons.js, characters.js e weaponver.js estão no worktree /var/lib/corosolto/projects/worktrees/lampiao-pistol-source, fixado no commit indicado; a branch pre-producao não contém a árvore pública de produção"
+  },
+  "transformacao": {
+    "replica": "weaponModel('pistol') sem skin; o GLB não recebe pente procedural",
+    "cfg": {
+      "len": 0.26,
+      "rot": [0, 90, 0],
+      "gripZ": 0.7,
+      "vm": 1.10
+    },
+    "rotacao": "yaw de 90 graus em Y aplicado aos vértices antes do box, da normalização e do deslocamento do grip, reproduzindo model.rotation.set do runtime",
+    "escala_s": 0.260509,
+    "zlen_apos_rotacao_antes_escala": 0.998047,
+    "deslocamento_model_z": 0.199609,
+    "convencao": "gun-space: grip na origem, cano +Z, cima +Y, metros reais",
+    "parse": "GLB 2.0 lido diretamente; um nó sem transformação, 5.742 vértices; nenhuma textura entra no traço"
+  },
+  "camera_e_projecao": {
+    "tipo": "ortográfica",
+    "escala": "2000 px por metro, igual nas quatro vistas",
+    "vistas": {
+      "perfil": {
+        "arquivo": "fonte-perfil.png",
+        "tamanho_px": [600, 476],
+        "descricao": "lado -X da arma; boca à direita (+Z), cima +Y",
+        "eixos_tela": {"direita": [0, 0, 1], "cima": [0, 1, 0], "olhar": [1, 0, 0]}
+      },
+      "frente": {
+        "arquivo": "fonte-frente.png",
+        "tamanho_px": [177, 476],
+        "descricao": "de frente para a boca; direita da tela = +X, cima +Y",
+        "eixos_tela": {"direita": [1, 0, 0], "cima": [0, 1, 0], "olhar": [0, 0, -1]}
+      },
+      "costas": {
+        "arquivo": "fonte-costas.png",
+        "tamanho_px": [177, 476],
+        "descricao": "de frente para a coronha; direita da tela = -X, cima +Y",
+        "eixos_tela": {"direita": [-1, 0, 0], "cima": [0, 1, 0], "olhar": [0, 0, 1]}
+      },
+      "topo": {
+        "arquivo": "fonte-topo.png",
+        "tamanho_px": [600, 177],
+        "descricao": "de cima; boca à direita (+Z), cima da tela = +X",
+        "eixos_tela": {"direita": [0, 0, 1], "cima": [1, 0, 0], "olhar": [0, -1, 0]}
+      }
+    },
+    "traco": "z-buffer por pixel; contorno da cobertura rasterizada, silhueta geométrica e borda com 2 px de raio; vincos entre faces a pelo menos 30 graus com 1 px",
+    "triangulos": 4869,
+    "vertices": 5742
+  },
+  "comando": "node blueprints/itens/pistol/lote-1/pistol-folha.mjs /var/lib/corosolto/projects/worktrees/lampiao-pistol-source/public/models/weapons/pistol.glb /var/lib/corosolto/projects/worktrees/lampiao-pistol-source/public/js/weapons.js blueprints/itens/pistol/lote-1 2000 && ffmpeg -hide_banner -loglevel error -y -i blueprints/itens/pistol/lote-1/pistol-folha.svg -frames:v 1 blueprints/itens/pistol/lote-1/pistol-folha.png",
+  "ambiente": {
+    "node": "v26.12.1",
+    "python_verificacao": "/usr/bin/python3, somente stdlib",
+    "ffmpeg": "6.1.1-3ubuntu5, decoder SVG/librsvg",
+    "dependencias_adicionais": "nenhuma; PNGs-fonte usam zlib da stdlib do Node e a prancha SVG é rasterizada pelo FFmpeg instalado, sem navegador"
+  },
+  "ancoras": {
+    "punho": {
+      "ponto_m": [0, 0, 0],
+      "direcao": {"cima": [0, 1, 0], "frente": [0, 0, 1]},
+      "origem": "gripPoints('pistol').grip"
+    },
+    "guarda": {
+      "ponto_m": null,
+      "direcao": null,
+      "origem": "gripPoints('pistol').fore = null porque ONE_HANDED inclui pistol; nenhum ponto foi estimado nem desenhado",
+      "pose": "na P4 de pistola, a mão esquerda apoia a direita no punho, não numa guarda-mão inexistente"
+    },
+    "boca": {
+      "ponto_m": [-0.0014, 0.0581, 0.1789],
+      "direcao": {"cima": [0, 1, 0], "frente": [0, 0, 1]},
+      "origem": "weaponMetrics('pistol').muzzle, recalculado pelo algoritmo de measureGun: centroide dos vértices nos 2% mais avançados em +Z",
+      "vertices_usados": 643
+    },
+    "coronha": {
+      "ponto_m": [-0.0015, -0.0463, -0.0754],
+      "direcao": {"cima": [0, 1, 0], "frente": [0, 0, 1]},
+      "origem": "DERIVADA, sem âncora nomeada no runtime: centroide dos vértices nos 2% mais recuados em -Z",
+      "vertices_usados": 38
+    }
+  },
+  "escala_real": {
+    "comprimento_canonico_m": 0.26,
+    "comprimento_medido_box_z_m": 0.26,
+    "boneco_m": 1.8,
+    "painel": "boneco e perfil da arma reduzidos juntos para 380 px por metro, sem esticar"
+  },
+  "composicao": "pistol-folha.svg cola os PNGs-fonte em 1:1 e acrescenta rótulos, âncoras com ponto+direção, barra de 10 cm e boneco; o FFmpeg gera pistol-folha.png sem alterar as fontes",
+  "tempo": {
+    "render_s": 0.298,
+    "geracao_total_ate_svg_s": 0.348,
+    "composicao_inicial_s": "não medida separadamente",
+    "reproducao_render_e_svg_s": 0.488,
+    "reproducao_ffmpeg_s": "não medida separadamente",
+    "revisao_e_retrabalho": "não medido; nenhuma correção de arte foi necessária antes desta candidata"
+  },
+  "custo": {"valor": 0, "nota": "nenhum serviço pago; geração e composição locais"},
+  "seed": "não se aplica (render determinístico)",
+  "tentativas": 1,
+  "validacao": {
+    "asserts_do_gerador": "CFG, rotação do runtime, contrato ONE_HANDED e fore=null, GLB, comprimento de 0,26 m, vistas não vazias, 12 projeções de âncora dentro dos limites, oito rótulos sem conflito e cobertura integral da silhueta",
+    "silhueta": {
+      "perfil": {"pixels_sem_traco": 0, "pixels_silhueta": 3438},
+      "frente": {"pixels_sem_traco": 0, "pixels_silhueta": 1020},
+      "costas": {"pixels_sem_traco": 0, "pixels_silhueta": 1018},
+      "topo": {"pixels_sem_traco": 0, "pixels_silhueta": 1244},
+      "total_pixels_sem_traco": 0,
+      "total_pixels_silhueta": 6720,
+      "mutante": "remover um pixel obrigatório por vista produz um pixel sem traço e é detectado nas quatro vistas"
+    },
+    "recompute_separado_do_gerador": "Python stdlib em /var/lib/corosolto/projects/worktrees/lampiao-pistol-verify.py, SHA-256 8b960fef38c66c79d62af6d69e820702ee39dc93d07550b0f25808c86ef6ecef, código separado do gerador: 5.742 vértices, 4.869 triângulos, escala 0,26050880626223094, deslocamento 0,199609375, boca com 643 vértices, coronha com 38 e guarda null conferem com os arredondamentos publicados; as 12 projeções foram recalculadas com os pontos em precisão completa",
+    "mutante_sem_rotacao": "o recompute sem o yaw de 90 graus diverge até 0,8084749048600063 m dos vértices normalizados; a rotação não é decorativa nem omitida",
+    "pngs": "decoder separado com struct+zlib: CRCs, filtros e dimensões conferem; quatro fontes grayscale 8-bit não interlaçadas e somente pixels 0/255; prancha RGBA 8-bit 1914×2087 não interlaçada; SVG embute as quatro fontes byte a byte",
+    "inspecao_visual": "prancha completa e quatro fontes abertas em resolução nativa; mira, ferrolho e serrilhado, gatilho e seu guarda-mato, empunhadura, boca e base do carregador preservados; frente/costas com contornos contínuos, textos legíveis, oito marcadores sem conflito e painel de escala com 0,26 m contra boneco de 1,8 m",
+    "reproducao": "segunda geração em /var/lib/corosolto/projects/worktrees/lampiao-pistol-repro-82: quatro fontes, âncoras, rótulos, SVG e PNG final byte a byte iguais; vistas-pistol.json equivalente após remover somente os tempos de execução",
+    "prancha_png_px": [1914, 2087],
+    "prancha_sha256_reproduzido": "708dab9200872bf8228c54b6cc991a1a5872497f7fbb3e2798046410dad74d02",
+    "rotulos": {"quantidade": 8, "sobre_traco": 0, "sobre_outro_rotulo": 0}
+  },
+  "observacoes": [
+    "a pistola é arma de uma mão: fore=null e não há âncora de guarda; a P4 usa apoio da mão esquerda no punho",
+    "o punho reproduz o ponto do runtime, não uma estimativa visual de contato; a futura régua 3D deve medir pose/IK sem presumir apoio nesse ponto",
+    "a coronha não tem âncora nomeada no runtime; o ponto entregue é derivado e está declarado",
+    "o perfil mostra o lado -X; o lado +X exigiria câmera espelhada e não está incluído",
+    "esta publicação é candidata: o gerador Lampião não registra aceite; Hipster Alternativo fará a crítica independente"
+  ],
+  "arquivos": {
+    "pistol-folha.mjs": {"caminho": "blueprints/itens/pistol/lote-1/pistol-folha.mjs", "sha256": "e1fcf9fbecd1d88db8a60aaa40644bf57ad1dc3e3a8f05b831e800d56cee6bcf"},
+    "ancoras-pistol.json": {"caminho": "blueprints/itens/pistol/lote-1/ancoras-pistol.json", "sha256": "e610826275f25273d97a615e15006eed86a8dc5eecb0010db841c70db7bc91e3"},
+    "fonte-perfil.png": {"caminho": "blueprints/itens/pistol/lote-1/fonte-perfil.png", "sha256": "cfe32c5f70587f6cf85c66d9b7ffce1fde1ff0e0318606048ece9c7047b15af9"},
+    "fonte-frente.png": {"caminho": "blueprints/itens/pistol/lote-1/fonte-frente.png", "sha256": "b2a31831ed866b5ef407be13290f2987ce33a9b42ee1caab0e77ed542f72d759"},
+    "fonte-costas.png": {"caminho": "blueprints/itens/pistol/lote-1/fonte-costas.png", "sha256": "d9c86f3f3b443847aa5c9cec2ed256bc52ca20bf526c034b7ab6d3374ededdc2"},
+    "fonte-topo.png": {"caminho": "blueprints/itens/pistol/lote-1/fonte-topo.png", "sha256": "efe83ce03738e0da5e5c18539345813a98f55a056c03dd566db9f0d0af74cfe2"},
+    "vistas-pistol.json": {"caminho": "blueprints/itens/pistol/lote-1/vistas-pistol.json", "sha256": "0f9d6e9b158e19e070a56507e347d20f57b04ec8a444adf28e09a7a10e172ca5"},
+    "pistol-folha-rotulos.json": {"caminho": "blueprints/itens/pistol/lote-1/pistol-folha-rotulos.json", "sha256": "094ef116030018a85cc678805114dca288d3cacd88a8929d6bc06604b5c516de"},
+    "pistol-folha.svg": {"caminho": "blueprints/itens/pistol/lote-1/pistol-folha.svg", "sha256": "b09dd794769da293a2b472f109d6b577f04c8e7f2405041a9c08fb0316abd423"},
+    "pistol-folha.png": {"caminho": "blueprints/itens/pistol/lote-1/pistol-folha.png", "sha256": "708dab9200872bf8228c54b6cc991a1a5872497f7fbb3e2798046410dad74d02"}
+  },
+  "sha256_deste_recibo": "em recibo-pistol.json.sha256",
+  "aprovado_por": null,
+  "revisao_independente": {"status": "pendente", "revisor": "Hipster Alternativo"}
+}

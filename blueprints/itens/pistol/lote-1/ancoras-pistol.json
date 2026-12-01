@@ -1,0 +1,111 @@
+{
+  "arma": "pistol",
+  "glb": "public/models/weapons/pistol.glb",
+  "unidade": "metro",
+  "espaco": "gun-space de weaponModel('pistol'): grip na origem, cano +Z, cima +Y, escala real (len 0.26)",
+  "eixos": {
+    "cima": [
+      0,
+      1,
+      0
+    ],
+    "frente": [
+      0,
+      0,
+      1
+    ]
+  },
+  "ancoras": {
+    "punho": {
+      "ponto": [
+        0,
+        0,
+        0
+      ],
+      "direcao": {
+        "cima": [
+          0,
+          1,
+          0
+        ],
+        "frente": [
+          0,
+          0,
+          1
+        ]
+      },
+      "origem": "gripPoints('pistol').grip (public/js/weapons.js)"
+    },
+    "guarda": {
+      "ponto": null,
+      "direcao": null,
+      "origem": "gripPoints('pistol').fore = null: ONE_HANDED inclui pistol; não há ponto de guarda-mão nem mão de apoio nesta âncora"
+    },
+    "boca": {
+      "ponto": [
+        -0.0014,
+        0.0581,
+        0.1789
+      ],
+      "direcao": {
+        "cima": [
+          0,
+          1,
+          0
+        ],
+        "frente": [
+          0,
+          0,
+          1
+        ]
+      },
+      "origem": "weaponMetrics('pistol').muzzle, recalculado pelo mesmo algoritmo de measureGun: centroide dos vértices nos 2% mais avançados em +Z",
+      "vertices_usados": 643
+    },
+    "coronha": {
+      "ponto": [
+        -0.0015,
+        -0.0463,
+        -0.0754
+      ],
+      "direcao": {
+        "cima": [
+          0,
+          1,
+          0
+        ],
+        "frente": [
+          0,
+          0,
+          1
+        ]
+      },
+      "origem": "DERIVADA, não existe âncora nomeada no runtime: centroide dos vértices nos 2% mais recuados em -Z do mesmo box medido (espelho do método da boca)",
+      "vertices_usados": 38
+    }
+  },
+  "box_medido": {
+    "min": [
+      -0.0242,
+      -0.099,
+      -0.078
+    ],
+    "max": [
+      0.0242,
+      0.099,
+      0.182
+    ],
+    "comprimento_z": 0.26
+  },
+  "normalizacao": {
+    "rot_graus": [
+      0,
+      90,
+      0
+    ],
+    "escala_s": 0.260509,
+    "zlen_antes": 0.998047,
+    "gripZ": 0.7,
+    "deslocamento_model_z": 0.199609
+  }
+}
