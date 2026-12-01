@@ -1,0 +1,78 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import sharp from 'sharp';
+import { iou, IOU_COR_MIN, lerMascara, medirTurnaround, montarPrancha, PRANCHAS } from './blueprint.mjs';
+
+const ficha = (id) => JSON.parse(readFileSync(new URL(`./fichas/${id}.json`, import.meta.url), 'utf8'));
+const IDS = ['tiradentes', 'corisco'];
+
+// Boneco de traço: contorno fechado com miolo branco, como a P1 de verdade.
+const boneco = (x, topo, chao, { largura = 120, cheio = false } = {}) =>
+  `<rect x="${x}" y="${topo}" width="${largura}" height="${chao - topo}" rx="30" fill="${cheio ? '#3355aa' : '#ffffff'}" stroke="#141414" stroke-width="6"/>`;
+const folha = (figuras) => sharp(Buffer.from(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="600"><rect width="900" height="600" fill="#ffffff"/>${figuras.join('')}</svg>`,
+)).png().toBuffer();
+const tres = (ajuste = {}) => [100, 390, 680].map((x, i) => boneco(x, 60 + (ajuste.topo?.[i] || 0), 540 + (ajuste.chao?.[i] || 0), ajuste.opcoes?.[i]));
+const medir = async (figuras) => medirTurnaround(await lerMascara(await folha(figuras)));
+
+test('folha boa: três vistas na mesma escala passam', async () => {
+  const m = await medir(tres());
+  assert.equal(m.vistas.length, 3);
+  assert.deepEqual(m.falhas, []);
+});
+
+test('mutante: vista 10 % mais baixa reprova na altura', async () => {
+  const m = await medir(tres({ topo: [0, 48, 0] }));
+  assert.ok(m.falhas.some((f) => f.startsWith('topo')), m.falhas.join(' | '));
+  assert.ok(m.falhas.some((f) => f.startsWith('altura')));
+});
+
+test('mutante: pés fora da linha de chão reprovam', async () => {
+  const m = await medir(tres({ topo: [0, 0, -30], chao: [0, 0, -30] }));
+  assert.ok(m.falhas.some((f) => f.startsWith('chao')), m.falhas.join(' | '));
+});
+
+test('mutante: duas vistas ou vistas encostadas reprovam na contagem', async () => {
+  assert.ok((await medir(tres().slice(0, 2))).falhas.some((f) => f.startsWith('vistas')));
+  const colada = [boneco(100, 60, 540), boneco(214, 60, 540), boneco(680, 60, 540)];
+  assert.ok((await medir(colada)).falhas.some((f) => f.startsWith('vistas')));
+});
+
+test('diferença de 1 % entre vistas fica dentro do teto de 2 %', async () => {
+  assert.deepEqual((await medir(tres({ topo: [0, 5, 0] }))).falhas, []);
+});
+
+test('cor por dentro do traço mantém a silhueta; cor que engorda a figura reprova', async () => {
+  const traco = await lerMascara(await folha(tres()));
+  const pintada = await lerMascara(await folha(tres({ opcoes: [{ cheio: true }, { cheio: true }, { cheio: true }] })));
+  assert.ok(iou(traco, pintada) >= IOU_COR_MIN);
+  const gorda = await lerMascara(await folha([100, 390, 680].map((x) => boneco(x - 8, 60, 540, { largura: 136, cheio: true }))));
+  assert.ok(iou(traco, gorda) < IOU_COR_MIN, `IoU ${iou(traco, gorda)}`);
+});
+
+test('toda prancha das duas fichas monta, sem arma e sem texto na P1', () => {
+  for (const id of IDS) {
+    const f = ficha(id);
+    for (const p of PRANCHAS.filter((p) => p !== 'item')) {
+      const { prompt, id: nome } = montarPrancha(f, p);
+      assert.match(nome, new RegExp(`^${id}-bp-`));
+      assert.ok(prompt.length > 200);
+    }
+    for (const item of f.blueprint.itensFixos) assert.match(montarPrancha(f, 'item', { item: item.id }).prompt, /Item sheet/);
+    const p1 = montarPrancha(f, 'p1-traco').prompt;
+    assert.match(p1, /NO weapon/);
+    assert.match(p1, /NO text/);
+    assert.match(p1, /exactly 5\.5 heads tall/);
+    assert.match(p1, /NOT a portrait or likeness of any real person/);
+  }
+});
+
+test('ficha fora de 5–6 cabeças, sem aceno com fonte ou sem bloco blueprint é recusada', () => {
+  const f = ficha('corisco');
+  assert.throws(() => montarPrancha({ ...f, blueprint: { ...f.blueprint, cabecas: 7.5 } }, 'p1-traco'), /fora de 5–6/);
+  assert.doesNotThrow(() => montarPrancha({ ...f, blueprint: { ...f.blueprint, cabecas: 7.5, decisaoProporcao: 'registrada' } }, 'p1-traco'));
+  assert.throws(() => montarPrancha({ ...f, blueprint: { ...f.blueprint, acenoBrasileiro: { oque: 'x' } } }, 'p1-traco'), /sem fonte/);
+  assert.throws(() => montarPrancha({ ...f, blueprint: undefined }, 'p1-traco'), /falta blueprint/);
+  assert.throws(() => montarPrancha(f, 'item', { item: 'fuzil' }), /--item/);
+});
