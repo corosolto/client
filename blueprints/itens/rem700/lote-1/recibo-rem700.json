@@ -121,5 +121,31 @@
     "rem700-folha.svg": {"caminho": "blueprints/itens/rem700/lote-1/rem700-folha.svg", "sha256": "782085f1c4f91bca64d072a986abfcfda7377aff04a97b603c2b61c0a9508af0"},
     "rem700-folha.png": {"caminho": "blueprints/itens/rem700/lote-1/rem700-folha.png", "sha256": "b802ebcd9462d94cfed10bedc2c755aac089a51c5236493a80f4a72afdeb1b0c"}
   },
-  "sha256_deste_recibo": "em recibo-rem700.json.sha256"
+  "sha256_deste_recibo": "em recibo-rem700.json.sha256",
+  "aprovado_por": "Hipster Alternativo",
+  "revisao_independente": {
+    "status": "aceito",
+    "revisor": "Hipster Alternativo",
+    "commit_origem": "1aa228c1e50b59b3e973c2f0843766cf03b3fee4",
+    "data": "2026-12-01",
+    "mensagem": "resposta ao msg_d85691de97da",
+    "verificacoes": [
+      "10 hashes do recibo e o sidecar da candidata conferem",
+      "rem700.glb, weapons.js, weaponver.js e characters.js obtidos por git fetch de staging@5e89ddedf; GLB SHA-256 65f27ce977bc651a58d46510f91cd46df1d13d6a7e4cfade1790be9799ec2141, igual a WORLD_VER.rem700, com um nó ('rem700', sem transformação)",
+      "CFG em weapons.js:94: len 1,15, rot [0,270,0], gripZ 0,66; MODEL_ALIAS vazio, MAG somente para md97/mp5, REM700 fora de ONE_HANDED e nenhum CHAR_WEAPON usa rem700",
+      "weaponModel reproduzido com GLTFLoader do three: 6.868 vértices, 4.786 triângulos, s = 1,1522504892367904 e deslocamento 0,159688; boca (0,0246; 0,0767; 0,7548) com 141 vértices, coronha (0,0262; -0,0422; -0,3796) com 178 e guarda (0,005; -0,045; 0,2308464), iguais a ancoras-rem700.json",
+      "silhueta rasterizada pelo revisor a partir dos triângulos do three: 0 de 17.061 pixels de borda sem traço a até 3 px (perfil 0/8.044, frente 0/1.857, costas 0/1.855, topo 0/5.305); traço fora da silhueta de no máximo 3,16 px",
+      "mutantes próprios detectados nas quatro vistas: sem yaw, 10.996 pixels sem traço; yaw 90, 13.506; deslocamento de 1 px, de 31 a 1.360 pixels de traço fora; buraco de 13 px na borda também detectado",
+      "prancha 4050×2531 e fontes abertas em resolução nativa: luneta, anéis, ferrolho com alavanca, guarda-mato e coronha coerentes entre vistas; dez rótulos sem conflito e escala de 1,15 m contra boneco correta",
+      "não reexecutou rem700-folha.mjs nem a composição SVG/PNG, não rodou o recompute Python do gerador e não conferiu a reprodução byte a byte; essas provas já constam na validação do gerador"
+    ],
+    "ferramenta_revisao": "GLTFLoader do three para o caminho do runtime e rasterização independente da silhueta com mutantes",
+    "medidas_runtime": {
+      "punho": "dentro nas quatro vistas; no perfil, sobre a bola da alavanca do ferrolho, acima do guarda-mato, não no punho da coronha; dado para a pose da mão direita",
+      "guarda": "dentro no topo, na frente e nas costas; fora no perfil, 3,75 cm abaixo da borda inferior da coronha/guarda-mão",
+      "boca": "dentro nas quatro vistas",
+      "coronha": "dentro nas quatro vistas",
+      "nota": "coordenadas fiéis ao runtime para a futura régua 3D/IK, não defeitos da folha"
+    }
+  }
 }
