@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
+import { WAVE_COUNTS } from '../../public/js/javaporcos_ondas.js';
 
 await import('./three-node.mjs');
 const { MAX_ALIVE } = await import('../../public/js/mode_javaporcos.js');
@@ -88,7 +89,7 @@ try {
   assert.equal(runtime.webgl2, true);
   assert.match(runtime.gpu || '', /Apple M4 Pro|Metal/i);
   assert.match(runtime.modeLabel || '', /HORDAS/);
-  assert.match(runtime.objectiveLabel || '', /^ONDA 1\/8 · /);
+  assert.ok(runtime.objectiveLabel?.startsWith(`ONDA 1/${WAVE_COUNTS.length} · `), runtime.objectiveLabel);
   for (const file of ['javali_jovem.glb', 'javaporco_adulto.glb', 'matriarca_javali.glb', 'ariete_javali.glb']) {
     assert.ok(glbs.some((url) => url.includes(file)), `${file} não carregou por HTTP 200`);
   }
