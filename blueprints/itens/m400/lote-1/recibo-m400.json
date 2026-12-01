@@ -1,0 +1,125 @@
+{
+  "item": "197",
+  "item_lampiao": 137,
+  "folha": "folha de item da M400 (qualidade-personagem 10.6), compartilhada pelo arsenal",
+  "status": "candidata; revisão independente pendente; sem autoaceite do gerador",
+  "tipo_item": "rígido de mão",
+  "autorizacao": "Lampião, item 137: continuação do item 197, somente esta folha; sem IA, P6, itens fixos ou PR novo",
+  "metodo": "render de traço derivado do GLB do jogo por Node.js stdlib; nenhuma geração ou redesenho por IA",
+  "fonte": {
+    "glb": "public/models/weapons/m400.glb",
+    "glb_sha256": "f5a0bb493381eba107dd23fb5e702c2719bdba2f4f8b01bec62c832467b91109",
+    "glb_commit_origem": "c2035c7472a7572e695b45893cc830c3f89b0758",
+    "weaponver_prefixo": "f5a0bb4933 (WORLD_VER.m400 em public/js/data/weaponver.js)",
+    "weaponver_sha256": "7944c0d8bbc4c230b66b25768afb2b277799bad05257fa2b77cb015b79a62ea2",
+    "codigo": {
+      "arquivo": "public/js/weapons.js",
+      "commit": "c2035c7472a7572e695b45893cc830c3f89b0758",
+      "sha256": "ed3d287b3e2ba29bf5567869698d60156be8bac18089c1179a14d85ed2ded35d"
+    },
+    "personagem_referencia": null,
+    "uso_no_jogo": "WEAPON_IDS e CFG.m400 em weapons.js, definição M400 MIRA FINA em data/weapons.js e pickups nos mapas Lajes, Escadão, Mansão e Campo Morro; nenhum CHAR_WEAPON aponta para m400 em characters.js e MODEL_ALIAS está vazio",
+    "characters_sha256": "5e16c26627159b314b2ac0f997b4379ccad5be52239c2c45709642e3e70794d5",
+    "data_weapons_sha256": "5f7c1dd54df62f64a96839e5001e026254bcdd96d95339e6b50badd54add7c14",
+    "nota": "GLB, weapons.js, characters.js e weaponver.js estão no worktree /var/lib/corosolto/projects/worktrees/lampiao-m400-source, fixado no commit indicado; a branch pre-producao não contém a árvore pública de produção"
+  },
+  "transformacao": {
+    "replica": "weaponModel('m400') sem skin; o GLB já contém carregador e luneta e não recebe pente procedural",
+    "cfg": {"len": 0.92, "rot": [0, 270, 0], "gripZ": 0.62, "vm": "0,85; exclusivo da viewmodel de primeira pessoa e não aplicado a esta folha"},
+    "rotacao": "yaw de 270 graus em Y aplicado aos vértices antes do box, da normalização e do deslocamento do grip, reproduzindo model.rotation.set do runtime",
+    "escala_s": 0.921800,
+    "zlen_apos_rotacao_antes_escala": 0.998047,
+    "deslocamento_model_z": 0.119766,
+    "convencao": "gun-space: grip na origem, cano +Z, cima +Y, metros reais",
+    "parse": "GLB 2.0 lido diretamente; um nó ('m400scope') sem transformação, uma malha, 7.609 vértices e 5.018 triângulos; EXT_texture_webp não altera a geometria e nenhuma textura entra no traço"
+  },
+  "camera_e_projecao": {
+    "tipo": "ortográfica",
+    "escala": "2000 px por metro, igual nas quatro vistas",
+    "vistas": {
+      "perfil": {"arquivo": "fonte-perfil.png", "tamanho_px": [1920, 754], "descricao": "lado -X da arma; boca à direita (+Z), cima +Y", "eixos_tela": {"direita": [0, 0, 1], "cima": [0, 1, 0], "olhar": [1, 0, 0]}},
+      "frente": {"arquivo": "fonte-frente.png", "tamanho_px": [271, 754], "descricao": "de frente para a boca; direita da tela = +X, cima +Y", "eixos_tela": {"direita": [1, 0, 0], "cima": [0, 1, 0], "olhar": [0, 0, -1]}},
+      "costas": {"arquivo": "fonte-costas.png", "tamanho_px": [271, 754], "descricao": "de frente para a coronha; direita da tela = -X, cima +Y", "eixos_tela": {"direita": [-1, 0, 0], "cima": [0, 1, 0], "olhar": [0, 0, 1]}},
+      "topo": {"arquivo": "fonte-topo.png", "tamanho_px": [1920, 271], "descricao": "de cima; boca à direita, cima da tela = +X", "eixos_tela": {"direita": [0, 0, 1], "cima": [1, 0, 0], "olhar": [0, -1, 0]}}
+    },
+    "traco": "z-buffer por pixel; contorno da cobertura rasterizada, silhueta geométrica e borda com 2 px de raio; vincos entre faces a pelo menos 30 graus com 1 px",
+    "triangulos": 5018,
+    "vertices": 7609
+  },
+  "comando": "node blueprints/itens/m400/lote-1/m400-folha.mjs /var/lib/corosolto/projects/worktrees/lampiao-m400-source/public/models/weapons/m400.glb /var/lib/corosolto/projects/worktrees/lampiao-m400-source/public/js/weapons.js blueprints/itens/m400/lote-1 2000 && ffmpeg -hide_banner -loglevel error -y -i blueprints/itens/m400/lote-1/m400-folha.svg -frames:v 1 blueprints/itens/m400/lote-1/m400-folha.png",
+  "ambiente": {
+    "node": "v26.12.1",
+    "python_verificacao": "/usr/bin/python3, somente stdlib",
+    "ffmpeg": "6.1.1-3ubuntu5, decoder SVG/librsvg",
+    "dependencias_adicionais": "nenhuma; PNGs-fonte usam zlib da stdlib do Node e a prancha SVG é rasterizada pelo FFmpeg instalado, sem navegador"
+  },
+  "ancoras": {
+    "punho": {"ponto_m": [0, 0, 0], "direcao": {"cima": [0, 1, 0], "frente": [0, 0, 1]}, "origem": "gripPoints('m400').grip"},
+    "guarda": {"ponto_m": [0.005, -0.045, 0.2064], "direcao": {"cima": [0, 1, 0], "frente": [0, 0, 1]}, "origem": "gripPoints('m400').fore = (0.005, -0.045, 0.82 * len * (1 - gripZ) * 0.72), len 0,92 e gripZ 0,62"},
+    "boca": {"ponto_m": [0.013, 0.050, 0.5675], "direcao": {"cima": [0, 1, 0], "frente": [0, 0, 1]}, "origem": "weaponMetrics('m400').muzzle, recalculado pelo algoritmo de measureGun: centroide dos vértices nos 2% mais avançados em +Z", "vertices_usados": 147},
+    "coronha": {"ponto_m": [0.0118, 0.008, -0.3401], "direcao": {"cima": [0, 1, 0], "frente": [0, 0, 1]}, "origem": "DERIVADA, sem âncora nomeada no runtime: centroide dos vértices nos 2% mais recuados em -Z", "vertices_usados": 174}
+  },
+  "escala_real": {
+    "comprimento_canonico_m": 0.92,
+    "comprimento_medido_box_z_m": 0.92,
+    "boneco_m": 1.8,
+    "painel": "boneco e perfil da arma reduzidos juntos para 380 px por metro, sem esticar"
+  },
+  "composicao": "m400-folha.svg cola os PNGs-fonte em 1:1 e acrescenta rótulos, âncoras com ponto+direção, barra de 10 cm e boneco; o FFmpeg gera m400-folha.png sem alterar as fontes",
+  "tempo": {
+    "render_s": 0.333,
+    "geracao_total_ate_svg_s": 0.358,
+    "composicao_inicial_s": null,
+    "composicao_inicial_nota": "não medida isoladamente; o relógio do primeiro comando incluiu node --check, geração e FFmpeg",
+    "reproducao_render_s": 0.345,
+    "reproducao_render_e_svg_s": 0.372,
+    "reproducao_ffmpeg_s": 0.24,
+    "reproducao_total_s": 0.612,
+    "reproducao_total_metodo": "soma do total até SVG informado pelo gerador e do FFmpeg medido por /usr/bin/time",
+    "revisao_e_retrabalho": "não medido separadamente; nenhuma correção de arte foi necessária após a primeira geração"
+  },
+  "custo": {"valor": 0, "nota": "nenhum serviço pago; geração e composição locais"},
+  "seed": "não se aplica (render determinístico)",
+  "tentativas": 1,
+  "validacao": {
+    "asserts_do_gerador": "CFG, yaw de 270 graus, M400 fora de ONE_HANDED, ausência de alias e de MAG.m400, fórmulas de grip/medida, GLB com nó único sem transformações, comprimento de 0,92 m, vistas não vazias, 16 projeções de âncora dentro dos limites, dez rótulos sem conflito e cobertura integral da silhueta",
+    "silhueta": {
+      "perfil": {"pixels_sem_traco": 0, "pixels_silhueta": 11408},
+      "frente": {"pixels_sem_traco": 0, "pixels_silhueta": 2266},
+      "costas": {"pixels_sem_traco": 0, "pixels_silhueta": 2258},
+      "topo": {"pixels_sem_traco": 0, "pixels_silhueta": 5422},
+      "total_pixels_sem_traco": 0,
+      "total_pixels_silhueta": 21354,
+      "mutante": "remover um pixel obrigatório por vista produz um pixel sem traço e é detectado nas quatro vistas"
+    },
+    "recompute_separado_do_gerador": "Python stdlib em /var/lib/corosolto/projects/worktrees/lampiao-m400-verify-137.py, SHA-256 75f64ed9da7d7f4c17eeed0f1e63f46de7b63342233fec52bf4fca1f975995a0: 7.609 vértices, 5.018 triângulos, escala 0,9218003913894325, deslocamento 0,119765625, boca com 147 vértices, coronha com 174 e guarda (0,005; -0,045; 0,20640384) conferem com os arredondamentos publicados; as 16 projeções foram recalculadas em precisão completa",
+    "mutante_sem_rotacao": "o recompute sem o yaw de 270 graus diverge até 4,057929682535208 m dos vértices normalizados; com yaw de 90 graus, até 0,9232515180208798 m; a rotação não é decorativa nem omitida",
+    "pngs": "decoder separado com struct+zlib: assinatura, CRCs, filtros e dimensões conferem; quatro fontes grayscale 8-bit não interlaçadas e somente pixels 0/255; prancha RGBA 8-bit 3422×2459 não interlaçada; SVG embute perfil duas vezes e as outras três fontes uma vez, byte a byte",
+    "inspecao_visual": "prancha completa, quatro fontes e recortes nativos abertos; coronha, luneta, receptor, carregador, trilhos, guarda-mão, gatilho, punho e quebra-chamas preservados; frente/costas com contornos contínuos, textos legíveis, dez marcadores sem conflito e painel de escala com 0,92 m contra boneco de 1,8 m; prancha da segunda geração reaberta",
+    "reproducao": "segunda geração em /var/lib/corosolto/projects/worktrees/lampiao-m400-repro-137: quatro fontes, âncoras, rótulos, SVG e PNG final byte a byte iguais; vistas-m400.json equivalente após remover somente os tempos de execução",
+    "runtime_three": "não executado neste worktree; a derivação usa o mesmo algoritmo do runtime e a crítica independente continua obrigatória",
+    "prancha_png_px": [3422, 2459],
+    "prancha_sha256_reproduzido": "1d047bd4d4af97c5ffb177e73fb536a6e5c2844e9fb3c02c74db1745708df270",
+    "rotulos": {"quantidade": 10, "sobre_traco": 0, "sobre_outro_rotulo": 0}
+  },
+  "observacoes": [
+    "punho e guarda reproduzem pontos do runtime, não estimativas visuais de contato; no perfil, o punho cai no receptor junto ao gatilho, à frente e acima do punho de pistola, e a guarda fica abaixo do guarda-mão; a futura régua 3D deve medir pose/IK sem presumir apoio nesses pontos",
+    "a coronha não tem âncora nomeada no runtime; o ponto derivado usa os 2% mais recuados em -Z e está declarado",
+    "o perfil mostra o lado -X; o lado +X exigiria câmera espelhada e não está incluído",
+    "a M400 pertence ao arsenal e aparece como pickup nos mapas; nenhum personagem canônico a usa em characters.js, portanto a folha não declara um dono",
+    "esta publicação é candidata: o gerador Lampião não registra aceite; Hipster Alternativo fará a crítica independente"
+  ],
+  "arquivos": {
+    "m400-folha.mjs": {"caminho": "blueprints/itens/m400/lote-1/m400-folha.mjs", "sha256": "287bcb4bcf18bc12ab4f715a1550dc511e21467a9c19dfe1d95a5846254eb815"},
+    "ancoras-m400.json": {"caminho": "blueprints/itens/m400/lote-1/ancoras-m400.json", "sha256": "cceec9c9d0ed93d96b5d1a5083d5c89fea4800f87f2f1b846cdfb4dcc4f2fcc3"},
+    "fonte-perfil.png": {"caminho": "blueprints/itens/m400/lote-1/fonte-perfil.png", "sha256": "238c40f408c94ecdfa8ef39656bf02ce6a888884aefa7adc3b0bc31dba77b4bf"},
+    "fonte-frente.png": {"caminho": "blueprints/itens/m400/lote-1/fonte-frente.png", "sha256": "626e6a84b8472762c19e8c56da60bbd723331b4aae2fcfa5516f03edd9ed45b3"},
+    "fonte-costas.png": {"caminho": "blueprints/itens/m400/lote-1/fonte-costas.png", "sha256": "2bc45740000c634d11d3e826e0b106029c9e381f746129a51063976eea947fdb"},
+    "fonte-topo.png": {"caminho": "blueprints/itens/m400/lote-1/fonte-topo.png", "sha256": "67d47c546f0ee05ab21721fb8c61a57983cb159edc9c38a7065e1b5381ceabd3"},
+    "vistas-m400.json": {"caminho": "blueprints/itens/m400/lote-1/vistas-m400.json", "sha256": "be7137c57f02e3edc51dc118b27915631cc21e4b37a2a42e4e70216858a17d89"},
+    "m400-folha-rotulos.json": {"caminho": "blueprints/itens/m400/lote-1/m400-folha-rotulos.json", "sha256": "59a883ec77a663576dea5341448306a5aff05af0435c33cf758f6eaa9f63b9e7"},
+    "m400-folha.svg": {"caminho": "blueprints/itens/m400/lote-1/m400-folha.svg", "sha256": "ffdd9605f5a8d45f2a3f7941f921ae51be1a916251f19f4717c1cdf58e386f23"},
+    "m400-folha.png": {"caminho": "blueprints/itens/m400/lote-1/m400-folha.png", "sha256": "1d047bd4d4af97c5ffb177e73fb536a6e5c2844e9fb3c02c74db1745708df270"}
+  },
+  "sha256_deste_recibo": "em recibo-m400.json.sha256"
+}
