@@ -4039,6 +4039,11 @@ export class Game {
     // máscara preta da luneta ainda no FOV 70 (o "frame quase preto" da transição de ADS);
     // quem sobe a opacidade é o _updatePlayer, no ritmo do zoom do FOV.
     if (showMask) this.el.scope.style.opacity = '0';
+    // O engate chega antes do quadro: sem a câmera já no olho, o tiro desse intervalo sai do boom.
+    if (showMask && this.camView !== 'first') {
+      this.camera.position.copy(this._eyeWorld);
+      this.camera.rotation.set(p.pitch, p.yaw, 0);
+    }
     if (!silent) on ? this.sfx.scopeIn() : this.sfx.scopeOut();
   }
   // Target FOV while aiming: strong for scoped snipers, light ADS for the rest.
@@ -5372,7 +5377,7 @@ export class Game {
   // Origem do tiro/raycast: olho do jogador. Em 3ª pessoa a câmera está atrás — usar a
   // câmera faria a bala nascer nas costas. Ver _eyeWorld (capturado no _updatePlayer).
   _aimOrigin(out) {
-    return vistaEfetiva(this.player, this.camView) === 'first' ? this.camera.getWorldPosition(out) : out.copy(this._eyeWorld);
+    return this.camView === 'first' ? this.camera.getWorldPosition(out) : out.copy(this._eyeWorld);
   }
   // Porta com SENSOR (Havan): desliza as 2 folhas ao chegar perto (player ou bot). Painéis são
   // só visuais (não colidem), então quando você alcança a porta já está aberta.
