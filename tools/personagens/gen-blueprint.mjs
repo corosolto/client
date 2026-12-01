@@ -13,7 +13,7 @@ import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import { montarPrancha, PRANCHAS } from './blueprint.mjs';
+import { dentroDe, montarPrancha, PRANCHAS } from './blueprint.mjs';
 
 const argv = process.argv.slice(2);
 const arg = (n, d) => { const i = argv.indexOf(`--${n}`); return i >= 0 ? argv[i + 1] : d; };
@@ -44,6 +44,8 @@ if (arg('prancha') !== 'p1-traco' && arg('prancha') !== 'item' && !refs.length) 
 }
 const MODELO = arg('model', 'openai/gpt-image-2.6-sunburst');
 const N = arg('n', '2');
+const RAW = '/tmp/gen-image';
+const reciboPath = dentroDe(RAW, `${prancha.id}.recibo.json`);
 const inicio = Date.now();
 // O Studio é o repo irmão do client; o caminho sai deste arquivo, não do diretório de quem chama.
 const GERADOR = process.env.CSBRASIL_GEN_IMAGE || fileURLToPath(new URL('../../../studio/tools/gen-image.mjs', import.meta.url));
@@ -53,7 +55,6 @@ for (const r of refs) flags.push('--ref', r);
 flags.push('--prompt', prancha.prompt);
 execFileSync('node', flags, { stdio: 'inherit' });
 
-const RAW = '/tmp/gen-image';
 const saidas = readdirSync(RAW).filter((n) => n.startsWith(prancha.id) && n.endsWith('.png'))
   .map((n) => join(RAW, n)).filter((p) => statSync(p).mtimeMs >= inicio);
 const sha = (p) => createHash('sha256').update(readFileSync(p)).digest('hex');
@@ -71,6 +72,5 @@ const recibo = {
   saidas: saidas.map((p) => ({ arquivo: p, sha256: sha(p) })),
   aprovadoPor: null,
 };
-const reciboPath = join(RAW, `${prancha.id}.recibo.json`);
 writeFileSync(reciboPath, `${JSON.stringify(recibo, null, 2)}\n`);
 console.log(`recibo: ${reciboPath} (preencha custo, seed e aprovadoPor)`);

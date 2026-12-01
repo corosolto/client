@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
-import { iou, IOU_COR_MIN, lerMascara, medirTurnaround, montarPrancha, PRANCHAS } from './blueprint.mjs';
+import { dentroDe, iou, IOU_COR_MIN, lerMascara, medirTurnaround, montarPrancha, PRANCHAS } from './blueprint.mjs';
 
 const ficha = (id) => JSON.parse(readFileSync(new URL(`./fichas/${id}.json`, import.meta.url), 'utf8'));
 const IDS = ['tiradentes', 'corisco'];
@@ -114,4 +114,61 @@ test('--gerar sem o gerador no lugar para antes de gastar, com o caminho na mens
   const r = gerar({ CSBRASIL_GEN_IMAGE: '/nao/existe/gen-image.mjs' }, tmpdir());
   assert.equal(r.status, 2);
   assert.match(r.stderr, /gerador ausente em \/nao\/existe\/gen-image\.mjs/);
+});
+
+const CHECK = fileURLToPath(new URL('./blueprint-check.mjs', import.meta.url));
+const IDS_HOSTIS = (marca) => [`../${marca}`, `/tmp/${marca}`, `ok/../../${marca}`, `${marca}.x`, 'Corisco', ''];
+
+test('id de ficha ou de item fora de [a-z0-9-] é recusado antes de virar caminho', () => {
+  const f = ficha('corisco');
+  for (const id of IDS_HOSTIS('fuga')) {
+    assert.throws(() => montarPrancha({ ...f, id }, 'p1-traco'), /id inválido/, `ficha ${JSON.stringify(id)}`);
+    const itens = [{ ...f.blueprint.itensFixos[0], id }];
+    assert.throws(() => montarPrancha({ ...f, blueprint: { ...f.blueprint, itensFixos: itens } }, 'p1-traco'), /id inválido/, `item ${JSON.stringify(id)}`);
+  }
+  assert.throws(() => dentroDe('/tmp/gen-image', '../fora.json'), /fora de/);
+  assert.throws(() => dentroDe('/tmp/gen-image', '/etc/fora.json'), /fora de/);
+  assert.equal(dentroDe('/tmp/gen-image', 'corisco-bp-p1-traco.recibo.json'), '/tmp/gen-image/corisco-bp-p1-traco.recibo.json');
+});
+
+test('blueprint-check não grava fora do destino com id em ../ ou absoluto', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'blueprint-check-'));
+  const marca = `blueprint-fuga-${process.pid}-check`;
+  const fora = [join(tmpdir(), marca), join('/tmp', marca), join('/tmp/blueprint-check/tmp', marca)];
+  const p1 = join(dir, 'p1.png');
+  writeFileSync(p1, await folha(tres()));
+  try {
+    for (const id of IDS_HOSTIS(marca).slice(0, 2)) {
+      const fichaHostil = join(dir, 'hostil.json');
+      writeFileSync(fichaHostil, JSON.stringify({ ...ficha('corisco'), id }));
+      const r = spawnSync(process.execPath, [CHECK, fichaHostil, '--traco', p1], { cwd: dir, encoding: 'utf8' });
+      assert.equal(r.status, 2, `${id}: ${r.stdout}${r.stderr}`);
+      assert.match(r.stderr, /id inválido/);
+      for (const f of fora) assert.equal(existsSync(f), false, `${id} gravou em ${f}`);
+    }
+  } finally {
+    for (const f of [dir, ...fora]) rmSync(f, { recursive: true, force: true });
+  }
+});
+
+test('gen-blueprint não chama o gerador nem grava recibo fora do destino com id em ../ ou absoluto', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'blueprint-gerar-'));
+  const marca = `blueprint-fuga-${process.pid}-gerar`;
+  const chamado = join(dir, 'gerador-chamado');
+  const stub = join(dir, 'gen-image-stub.mjs');
+  writeFileSync(stub, `import { writeFileSync } from 'node:fs';\nwriteFileSync(${JSON.stringify(chamado)}, 'x');\n`);
+  const fora = [join('/tmp', `${marca}-bp-p1-traco.recibo.json`), join('/tmp/gen-image/tmp', `${marca}-bp-p1-traco.recibo.json`)];
+  try {
+    for (const id of IDS_HOSTIS(marca).slice(0, 2)) {
+      const fichaHostil = join(dir, 'hostil.json');
+      writeFileSync(fichaHostil, JSON.stringify({ ...ficha('corisco'), id }));
+      const r = spawnSync(process.execPath, [CLI, fichaHostil, '--prancha', 'p1-traco', '--gerar', '--n', '1'], { cwd: dir, env: { ...process.env, CSBRASIL_GEN_IMAGE: stub }, encoding: 'utf8' });
+      assert.equal(r.status, 2, `${id}: ${r.stdout}${r.stderr}`);
+      assert.match(r.stderr, /id inválido/);
+      assert.equal(existsSync(chamado), false, `${id} chegou ao gerador`);
+      for (const f of fora) assert.equal(existsSync(f), false, `${id} gravou em ${f}`);
+    }
+  } finally {
+    for (const f of [dir, ...fora]) rmSync(f, { recursive: true, force: true });
+  }
 });

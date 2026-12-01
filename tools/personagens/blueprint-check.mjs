@@ -8,7 +8,7 @@
 // (olhos, queixo, ombro, cintura, virilha, joelho; mesmas peças do mesmo lado) sai como NÃO MEDIDO.
 import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { gravar20m, gravarGradeDeCabecas, gravarSilhueta, iou, IOU_COR_MIN, lerMascara, medirTurnaround } from './blueprint.mjs';
+import { dentroDe, exige, gravar20m, gravarGradeDeCabecas, gravarSilhueta, iou, IOU_COR_MIN, lerMascara, medirTurnaround } from './blueprint.mjs';
 
 const argv = process.argv.slice(2);
 const arg = (n, d) => { const i = argv.indexOf(`--${n}`); return i >= 0 ? argv[i + 1] : d; };
@@ -16,7 +16,8 @@ const fichaPath = argv.find((a) => a.endsWith('.json'));
 const traco = arg('traco');
 if (!fichaPath || !traco) { console.error('uso: blueprint-check.mjs <ficha.json> --traco <png> [--cor <png>] [--out <dir>]'); process.exit(2); }
 const ficha = JSON.parse(readFileSync(fichaPath, 'utf8'));
-const out = arg('out', `/tmp/blueprint-check/${ficha.id}`);
+let out;
+try { exige(ficha); out = arg('out') || dentroDe('/tmp/blueprint-check', ficha.id); } catch (e) { console.error(`ERRO: ${e.message}`); process.exit(2); }
 mkdirSync(out, { recursive: true });
 
 const mTraco = await lerMascara(traco);

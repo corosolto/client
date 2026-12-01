@@ -1,7 +1,20 @@
 // Folha de blueprint de personagem: prompts por prancha e medidas da folha gerada.
 // Regras e limites vêm da skill qualidade-personagem §10 (traço → cor → 3D); nada aqui gera imagem.
+import { resolve, sep } from 'node:path';
 import sharp from 'sharp';
 
+// Id de ficha e de item vira nome de arquivo: só [a-z0-9-], e todo caminho final fica no destino.
+const ID_SEGURO = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const idSeguro = (id, oque) => {
+  if (typeof id !== 'string' || !ID_SEGURO.test(id)) throw new Error(`${oque}: id inválido ${JSON.stringify(id)} (use só a-z, 0-9 e -)`);
+  return id;
+};
+export function dentroDe(destino, ...partes) {
+  const raiz = resolve(destino);
+  const alvo = resolve(raiz, ...partes);
+  if (!alvo.startsWith(raiz + sep)) throw new Error(`caminho ${alvo} fora de ${raiz}`);
+  return alvo;
+}
 export const PRANCHAS = ['item', 'p1-traco', 'p1-cor', 'p2-maos', 'p3-expressoes'];
 
 // §10.2 P1: erro máximo entre vistas, em fração da altura. §10.3: corte da silhueta cor × traço.
@@ -23,13 +36,16 @@ const ROSTO = 'FACE: an original cartoon face. It is NOT a portrait or likeness 
 
 const quem = (f) => (f.genero === 'f' ? 'ONE adult woman' : 'ONE adult man');
 
-function exige(f) {
+export function exige(f) {
+  idSeguro(f?.id, 'ficha');
   const b = f.blueprint;
   const falta = ['cabecas', 'formaPropria', 'acenoBrasileiro', 'valores', 'itensFixos', 'maos'].filter((k) => b?.[k] == null);
   if (!b || falta.length) throw new Error(`ficha ${f.id}: falta blueprint.${falta.join(', blueprint.') || '*'}`);
   if (!(b.cabecas >= 5 && b.cabecas <= 6) && !b.decisaoProporcao) {
     throw new Error(`ficha ${f.id}: blueprint.cabecas=${b.cabecas} fora de 5–6 sem blueprint.decisaoProporcao (skill §1, §8.7)`);
   }
+  if (!Array.isArray(b.itensFixos)) throw new Error(`ficha ${f.id}: blueprint.itensFixos tem de ser lista`);
+  for (const i of b.itensFixos) idSeguro(i?.id, `ficha ${f.id}, item fixo`);
   if (!b.acenoBrasileiro.fonte) throw new Error(`ficha ${f.id}: blueprint.acenoBrasileiro sem fonte (skill §7)`);
   return b;
 }
