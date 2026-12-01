@@ -1,0 +1,124 @@
+{
+  "item": "197",
+  "item_lampiao": 120,
+  "folha": "folha de item do revólver .38 (qualidade-personagem 10.6), compartilhada pelo arsenal",
+  "status": "candidata; revisão independente pendente; sem autoaceite do gerador",
+  "tipo_item": "rígido de mão; arma de uma mão",
+  "autorizacao": "Lampião, item 120: continuação do item 197, somente esta folha; sem IA, P6, itens fixos ou PR novo",
+  "metodo": "render de traço derivado do GLB do jogo por Node.js stdlib; nenhuma geração ou redesenho por IA",
+  "fonte": {
+    "glb": "public/models/weapons/revolver38.glb",
+    "glb_sha256": "2e4df847150e8752277dd8567945e5dcd0f73f4fce9411ec9bbf757e456238cd",
+    "glb_commit_origem": "c2035c7472a7572e695b45893cc830c3f89b0758",
+    "weaponver_prefixo": "2e4df84715 (WORLD_VER.revolver38 em public/js/data/weaponver.js)",
+    "weaponver_sha256": "7944c0d8bbc4c230b66b25768afb2b277799bad05257fa2b77cb015b79a62ea2",
+    "codigo": {
+      "arquivo": "public/js/weapons.js",
+      "commit": "c2035c7472a7572e695b45893cc830c3f89b0758",
+      "sha256": "ed3d287b3e2ba29bf5567869698d60156be8bac18089c1179a14d85ed2ded35d"
+    },
+    "personagens_referencia": ["sertanejo", "bonzo", "cadequinha", "padre-parapsicologo", "coelho-pascoa-shopping", "bicheiro-barracao"],
+    "uso_no_jogo": "WEAPON_IDS e CFG.revolver38 em weapons.js; WEAPONS.revolver38 em data/weapons.js; CHAR_WEAPON declara revolver38 para os personagens de referência; ONE_HANDED inclui revolver38; não há MAG.revolver38 nem MODEL_ALIAS",
+    "characters_sha256": "5e16c26627159b314b2ac0f997b4379ccad5be52239c2c45709642e3e70794d5",
+    "data_weapons_sha256": "5f7c1dd54df62f64a96839e5001e026254bcdd96d95339e6b50badd54add7c14",
+    "nota": "GLB, weapons.js, characters.js e weaponver.js estão fixados no worktree /var/lib/corosolto/projects/worktrees/lampiao-item197-source; a branch pre-producao contém os artefatos de blueprint, não a árvore pública de produção"
+  },
+  "transformacao": {
+    "replica": "weaponModel('revolver38') sem skin; o GLB já contém suas peças e não recebe pente procedural",
+    "cfg": {"len": 0.24, "rot": [0, 270, 0], "gripZ": 0.68, "vm": 1.30, "vm_aplicado": false},
+    "rotacao": "yaw de 270 graus em Y aplicado depois das transformações hierárquicas do GLB e antes do box, da escala e do deslocamento do grip, reproduzindo model.rotation.set do runtime",
+    "hierarquia": "cena ativa com 32 nós e 22 malhas; translação, quaternion e escala são aplicados em cada nó e compostos dos pais para os filhos; nenhum nó usa matrix; MintSourceFrame é a raiz",
+    "escala_s": 0.24047,
+    "zlen_apos_rotacao_antes_escala": 0.998047,
+    "deslocamento_model_z": 0.179648,
+    "convencao": "gun-space: grip na origem, cano +Z, cima +Y, metros reais",
+    "parse": "GLB 2.0 lido diretamente; 9.508 vértices de posição e 6.954 triângulos; texturas não entram no traço"
+  },
+  "camera_e_projecao": {
+    "tipo": "ortográfica",
+    "escala": "2000 px por metro, igual nas quatro vistas",
+    "vistas": {
+      "perfil": {"arquivo": "fonte-perfil.png", "tamanho_px": [560, 405], "descricao": "lado -X da arma; boca à direita (+Z), cima +Y"},
+      "frente": {"arquivo": "fonte-frente.png", "tamanho_px": [179, 405], "descricao": "de frente para a boca; direita da tela = +X, cima +Y"},
+      "costas": {"arquivo": "fonte-costas.png", "tamanho_px": [179, 405], "descricao": "de frente para a coronha; direita da tela = -X, cima +Y"},
+      "topo": {"arquivo": "fonte-topo.png", "tamanho_px": [560, 179], "descricao": "de cima; boca à direita (+Z), cima da tela = +X"}
+    },
+    "traco": "z-buffer por pixel; contorno da cobertura rasterizada, silhueta geométrica e borda com 2 px de raio; vincos entre faces a pelo menos 30 graus com 1 px",
+    "triangulos": 6954,
+    "vertices": 9508
+  },
+  "comando": "node blueprints/itens/revolver38/lote-1/revolver38-folha.mjs /var/lib/corosolto/projects/worktrees/lampiao-item197-source/public/models/weapons/revolver38.glb /var/lib/corosolto/projects/worktrees/lampiao-item197-source/public/js/weapons.js blueprints/itens/revolver38/lote-1 2000 && ffmpeg -hide_banner -loglevel error -y -i blueprints/itens/revolver38/lote-1/revolver38-folha.svg -frames:v 1 blueprints/itens/revolver38/lote-1/revolver38-folha.png",
+  "ambiente": {
+    "node": "v26.12.1",
+    "python_verificacao": "/usr/bin/python3, somente stdlib",
+    "ffmpeg": "6.1.1-3ubuntu5, decoder SVG/librsvg",
+    "dependencias_adicionais": "nenhuma; PNGs-fonte usam zlib da stdlib do Node e a prancha SVG é rasterizada pelo FFmpeg instalado, sem navegador"
+  },
+  "ancoras": {
+    "punho": {"ponto_m": [0, 0, 0], "direcao": {"cima": [0, 1, 0], "frente": [0, 0, 1]}, "origem": "gripPoints('revolver38').grip"},
+    "guarda": {"ponto_m": null, "direcao": null, "origem": "gripPoints('revolver38').fore = null porque ONE_HANDED inclui revolver38; não há mão de apoio nem âncora de guarda-mão"},
+    "boca": {"ponto_m": [0.0006, 0.0629, 0.1613], "direcao": {"cima": [0, 1, 0], "frente": [0, 0, 1]}, "origem": "weaponMetrics('revolver38').muzzle, recalculado pelo algoritmo de measureGun: centroide dos vértices nos 2% mais avançados em +Z", "vertices_usados": 204},
+    "coronha": {"ponto_m": [0.0007, -0.076, -0.075], "direcao": {"cima": [0, 1, 0], "frente": [0, 0, 1]}, "origem": "DERIVADA, sem âncora nomeada no runtime: centroide dos vértices nos 2% mais recuados em -Z", "vertices_usados": 29}
+  },
+  "escala_real": {
+    "comprimento_canonico_m": 0.24,
+    "comprimento_medido_box_z_m": 0.24,
+    "boneco_m": 1.8,
+    "painel": "boneco e perfil da arma reduzidos juntos para 380 px por metro, sem esticar"
+  },
+  "composicao": "revolver38-folha.svg cola os PNGs-fonte em 1:1 e acrescenta rótulos, âncoras com ponto+direção, barra de 10 cm e boneco; o FFmpeg gera revolver38-folha.png sem alterar as fontes",
+  "tempo": {
+    "render_s": 0.156,
+    "geracao_total_ate_svg_s": 0.193,
+    "composicao_inicial": "FFmpeg executado, mas não cronometrado separadamente",
+    "reproducao": "segunda geração e composição executadas; oito artefatos comparados byte a byte; vistas-revolver38.json equivalente após remover somente os tempos",
+    "revisao_e_retrabalho": "a primeira composição tinha o título cortado na prancha estreita; o título foi encurtado sem mudar arte ou âncoras e a prancha foi regenerada; crítica independente ainda pendente"
+  },
+  "custo": {"valor": 0, "nota": "nenhum serviço pago; geração e composição locais"},
+  "seed": "não se aplica (render determinístico)",
+  "tentativas": 2,
+  "validacao": {
+    "asserts_do_gerador": "CFG, yaw de 270 graus, revolver38 em ONE_HANDED, ausência de MAG.revolver38 e de alias, fórmulas de grip/medida, cena GLB completa com transformações hierárquicas, comprimento de 0,24 m, vistas não vazias, 12 projeções de âncora dentro dos limites, oito rótulos sem conflito e cobertura integral da silhueta",
+    "silhueta": {
+      "perfil": {"pixels_sem_traco": 0, "pixels_silhueta": 2761},
+      "frente": {"pixels_sem_traco": 0, "pixels_silhueta": 886},
+      "costas": {"pixels_sem_traco": 0, "pixels_silhueta": 889},
+      "topo": {"pixels_sem_traco": 0, "pixels_silhueta": 1340},
+      "total_pixels_sem_traco": 0,
+      "total_pixels_silhueta": 5876,
+      "mutante": "remover um pixel obrigatório por vista produz um pixel sem traço e é detectado nas quatro vistas"
+    },
+    "recompute_separado_do_gerador": "Python stdlib em /var/lib/corosolto/projects/worktrees/lampiao-revolver38-verify-120.py, SHA-256 8430d2aac4d06a3966781ec9ca68a679c0c75ab64eccb0acdaa55a6e7bd3ef8b: 32 nós, 22 malhas, 9.508 vértices e 6.954 triângulos; escala 0,2404696647322581, deslocamento 0,17964843695840077, boca com 204 vértices, coronha com 29, âncoras e as 12 projeções conferem",
+    "mutante_sem_rotacao": "o recompute sem o yaw de 270 graus diverge até 0,7087045371267225 m; com yaw de 90 graus, até 1,0022595681199575 m; a rotação não é decorativa nem omitida",
+    "pngs": "decoder separado com struct+zlib: assinatura, CRCs, filtros e dimensões conferem; quatro fontes grayscale 8-bit não interlaçadas e somente pixels 0/255; prancha RGBA 8-bit 1878×2018 não interlaçada; SVG embute perfil duas vezes e as outras três fontes uma vez, byte a byte",
+    "inspecao_visual": "prancha completa, quatro fontes e prancha reproduzida abertas em resolução nativa; coronha, tambor, cão, gatilho, guarda-mato, cano e mira preservados; frente/costas com contornos contínuos, título legível após o encurtamento, oito marcadores sem conflito e painel de escala com 0,24 m contra boneco de 1,8 m",
+    "reproducao": "segunda geração em /var/lib/corosolto/projects/worktrees/lampiao-revolver38-repro-120: quatro fontes, âncoras, rótulos, SVG e PNG final byte a byte iguais; vistas-revolver38.json é equivalente após remover somente os tempos de execução",
+    "runtime_three": "não executado: o worktree de fonte não tem o pacote three resolvível para GLTFLoader; nenhuma dependência foi instalada ou contornada",
+    "prancha_png_px": [1878, 2018],
+    "prancha_sha256_reproduzido": "c7a6ad45fd14c5ede4a97cc282e78f163c58ff6a9a429be10e18290724162dc3",
+    "rotulos": {"quantidade": 8, "sobre_traco": 0, "sobre_outro_rotulo": 0}
+  },
+  "observacoes": [
+    "o revólver é arma de uma mão: gripPoints('revolver38').fore é null; a folha não inventa guarda-mão nem mão de apoio",
+    "a coronha não tem âncora nomeada no runtime; o ponto derivado usa os 2% mais recuados em -Z e está declarado",
+    "o perfil mostra o lado -X; o lado +X exigiria câmera espelhada e não está incluído",
+    "o vm 1,30 é exclusivo da viewmodel de primeira pessoa e não foi aplicado à folha de mundo/3ª pessoa",
+    "o AGENTS.md pede ../progress/docs/LICOES.md antes de tocar no asset, mas esse arquivo não existe neste VPS; a leitura não foi tratada como feita e nenhuma dependência foi instalada ou contornada",
+    "esta publicação é candidata: o gerador Lampião não registra aceite; Hipster Alternativo fará a crítica independente"
+  ],
+  "arquivos": {
+    "revolver38-folha.mjs": {"caminho": "blueprints/itens/revolver38/lote-1/revolver38-folha.mjs", "sha256": "95c49b5411560bee3b557b475ecfd7782977786d0a4bc20a831fb5786fda8eed"},
+    "ancoras-revolver38.json": {"caminho": "blueprints/itens/revolver38/lote-1/ancoras-revolver38.json", "sha256": "b0204fa79feebac0eb17ebdf38fe17348653714beb5e18c8be1de8cd4c4ee5ef"},
+    "fonte-perfil.png": {"caminho": "blueprints/itens/revolver38/lote-1/fonte-perfil.png", "sha256": "cbb8277e5617a8db7c8c2a240aad308f7d8dd15999fd52d44414ed19c02ca46d"},
+    "fonte-frente.png": {"caminho": "blueprints/itens/revolver38/lote-1/fonte-frente.png", "sha256": "d8e56efe624934f0c2154c32d7cb4dca073dd227cf0b2b7d7329f461a9775915"},
+    "fonte-costas.png": {"caminho": "blueprints/itens/revolver38/lote-1/fonte-costas.png", "sha256": "bca2d9a7306e0dca277387e6125ac2bc5f6816d9de9b0084604356df0659192a"},
+    "fonte-topo.png": {"caminho": "blueprints/itens/revolver38/lote-1/fonte-topo.png", "sha256": "619cce15c92b0cbeb282bf580dc31956e1435501af3177da6db3004dc7d26eac"},
+    "vistas-revolver38.json": {"caminho": "blueprints/itens/revolver38/lote-1/vistas-revolver38.json", "sha256": "e61906bff73d62fccf9a6df5c570a6a4724e627cbb61c471fb402e9883fa675e"},
+    "revolver38-folha-rotulos.json": {"caminho": "blueprints/itens/revolver38/lote-1/revolver38-folha-rotulos.json", "sha256": "43ab7ad03455e53cb28514926e29f3532693e63aad42217b9107d0c24e2588b6"},
+    "revolver38-folha.svg": {"caminho": "blueprints/itens/revolver38/lote-1/revolver38-folha.svg", "sha256": "77cca843df0a639af624679259555ddd041b4aa61d829d954c324cd56ac19b69"},
+    "revolver38-folha.png": {"caminho": "blueprints/itens/revolver38/lote-1/revolver38-folha.png", "sha256": "c7a6ad45fd14c5ede4a97cc282e78f163c58ff6a9a429be10e18290724162dc3"}
+  },
+  "sha256_deste_recibo": "em recibo-revolver38.json.sha256",
+  "aprovado_por": null,
+  "revisao_independente": {"status": "pendente", "revisor": "Hipster Alternativo"}
+}
