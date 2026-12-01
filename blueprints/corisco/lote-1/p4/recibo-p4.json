@@ -1,0 +1,138 @@
+{
+  "item": "197",
+  "item_lampiao": 42,
+  "lote": 1,
+  "personagem": "corisco",
+  "prancha": "P4 pose de fuzil (qualidade-personagem 10.2)",
+  "autorizacao": "Lampião, handoff msg_22e4a3cc72f9: somente a P4 de fuzil do Corisco",
+  "classe_arma": {
+    "classe": "fuzil",
+    "char_weapon": "m4",
+    "volume": "volume simples e neutro da classe fuzil (coronha retangular, receptor em caixa, punho curto com guarda-mato e gatilho, guarda em tubo, cano em tubo), sem detalhe de M4"
+  },
+  "layout": {
+    "vistas": [
+      "3/4 de frente, corpo inteiro",
+      "perfil direito, corpo inteiro",
+      "close das duas mãos"
+    ],
+    "pose": "pronto-baixo: fuzil na diagonal, abaixo do queixo",
+    "pegada": "direita dominante no punho com indicador no gatilho; esquerda por baixo da guarda"
+  },
+  "referencias": [
+    {
+      "arquivo": "blueprints/corisco/lote-1/rodada-2/p1.png",
+      "papel": "P1 aceita",
+      "sha256": "0cd156c3fffb614107bde35f56fc901b3d6c49269218746a89f8d2f4599df3da"
+    },
+    {
+      "arquivo": "blueprints/corisco/lote-1/cor-textura/cor.png",
+      "papel": "só identidade; saída em traço",
+      "sha256": "425a48fc8965283c07212d5f5c1e9e15c23792a7e7ddc6ab216e56a9e376fe43"
+    },
+    {
+      "arquivo": "blueprints/corisco/lote-1/p2/p2-maos.png",
+      "papel": "P2 aceita: forma das mãos e pegadas",
+      "sha256": "55faac67d06d99871f8f5a7a6e18b00b5f311bed5a444912028878ba3cdd86dd"
+    }
+  ],
+  "nao_retrato": "personagem fictício; o prompt pede que não seja retrato de pessoa real",
+  "ferramenta": "OpenRouter via studio/tools/gen-image.mjs (corosolto/studio@83e2a5c513582a562201c560d9f6b7cf14195447), --raw-only, --aspect 21:9, três --ref",
+  "modelo": "google/gemini-3-pro-image (padrão do gen-image.mjs)",
+  "saida_bruta": "1584x672 PNG",
+  "seed": "não exposta",
+  "seed_nota": "o gen-image.mjs não envia seed e a API de imagem do OpenRouter não devolve uma",
+  "prompt": "Black and white line-art POSE SHEET for the stylized cartoon character in the reference images: a fictional Brazilian cangaceiro with a big half-moon leather hat whose front brim is folded up into a tall fan with ray cutouts and star medallions, crossed ammunition belts, two shoulder bags, long-sleeved shirt, trousers and sandals, big bare hands with five fingers and no gloves. The first reference is his approved line-art turnaround (identity, proportions, every clothing piece, line style); the second is his approved color sheet (identity only, output must be line art); the third is his approved hand sheet (hand shape, five fingers, how the hands close on a grip and on a handguard). He is a fictional game character, not a portrait of any real person.\nHe holds a GENERIC NEUTRAL RIFLE VOLUME, not a real gun: a simple blocky shape made only of a rectangular stock, a plain box receiver, a short vertical pistol grip with a simple trigger guard and trigger, a plain round handguard tube and a thin plain barrel tube. No magazine detail, no sights, no screws, no brand, no realistic weapon detail.\nPose: relaxed LOW READY rifle stance, the rifle held diagonally across the body pointing down and forward, well below the chin, so it never covers the face, the hat or the hat fan. RIGHT hand (dominant) wraps the pistol grip with the INDEX finger straight on the trigger, the other three fingers curled around the grip and the thumb wrapping around the opposite side. LEFT hand supports the handguard FROM BELOW, palm up, fingers curling around one side of the tube and the thumb on the other side. No finger passes through the rifle.\nLayout on one wide sheet, pure white background, three separate drawings side by side with clear white space between them: LEFT = full body in 3/4 FRONT view; CENTER = full body in exact RIGHT PROFILE (facing the right edge of the image), same pose and same scale; RIGHT = a large CLOSE-UP of only the two hands on the rifle volume in the same grip, showing all five fingers of each hand.\nKeep his proportions, big head, hat, belts, bags and clothes exactly as in the turnaround. Technical character-design line art: clean black lines on pure white, bold outer contour and thinner inner lines. STRICTLY MONOCHROME: no color, no gray fills, no solid black fills, no shading, no hatching. No text, letters, numbers, labels, arrows, markers, guide lines, grids, frames, borders or measurements anywhere. No extra figures, no background, no ground shadow.",
+  "tentativas_total": 2,
+  "tentativas": [
+    {
+      "tentativa": 1,
+      "id": "corisco-p4-t1",
+      "enviado_utc": "2026-12-01T04:22:54.779Z",
+      "concluido_utc": "2026-12-01T04:23:17.615Z",
+      "duracao_s": 22.836,
+      "duracao_relatada_pelo_gen_image_s": 22,
+      "resultado": "usada"
+    },
+    {
+      "tentativa": 2,
+      "id": "corisco-p4-t2",
+      "enviado_utc": "2026-12-01T04:22:54.779Z",
+      "concluido_utc": "2026-12-01T04:23:25.646Z",
+      "duracao_s": 30.867,
+      "duracao_relatada_pelo_gen_image_s": 30,
+      "resultado": "reprovada por mim: o volume ganhou alça, mira e quebra-chamas (detalhe de M4), fugindo do volume neutro"
+    }
+  ],
+  "tempo": {
+    "escopo": "geração por tentativa, composição e total",
+    "paralelismo": "as tentativas 1 e 2 foram enviadas no mesmo instante, em dois processos paralelos",
+    "polling": "não há: a chamada /api/v1/chat/completions do OpenRouter é síncrona; os carimbos são do envio e do retorno",
+    "geracao_relogio_s": 30.867,
+    "composicao_s": 0.08,
+    "composicao_escopo": "p4marcas.py: cola a fonte sem alterar o traço e desenha as marcas P/G e os rótulos de vista; pontos estimados à mão sobre a fonte em pontos-punho-guarda.json",
+    "revisao_e_retrabalho": "não medido"
+  },
+  "custo": {
+    "moeda": "USD (créditos OpenRouter)",
+    "estimativa": true,
+    "estimativa_duas_tentativas": 0.14,
+    "metodo_estimativa": "preço observado na P2 do Tiradentes (US$ 0,139898 por duas imagens do mesmo modelo)",
+    "medicao_direta": "inconclusiva: chave compartilhada com outros processos e total_usage com atraso",
+    "leituras": {
+      "antes": {
+        "total_credits": 270,
+        "total_usage": 231.980865642,
+        "at": "2026-12-01T04:22:54.773Z"
+      },
+      "logo_depois": {
+        "total_credits": 270,
+        "total_usage": 231.980865642,
+        "at": "2026-12-01T04:23:25.724Z"
+      },
+      "final": {
+        "total_credits": 270,
+        "total_usage": 232.266747242,
+        "at": "2026-12-01T04:24:52.703Z"
+      }
+    }
+  },
+  "verificacoes": {
+    "pixels_coloridos_na_fonte": 0,
+    "texto_na_fonte": "nenhum (rótulos e letras P/G só por composição na prancha)",
+    "pegada": "3/4, perfil e close: direita no punho com indicador estendido no gatilho, demais dedos fechados; esquerda por baixo da guarda com 4 dedos de um lado e polegar do outro; nenhum dedo atravessa",
+    "rosto_chapeu": "o fuzil fica abaixo do queixo nas duas vistas de corpo; não cobre rosto, chapéu nem leque",
+    "pecas_p1": "chapéu de leque, cartucheiras cruzadas, bornais, lenço, camisa, calça e alpercatas presentes nas vistas de corpo",
+    "maos_p2": "mãos nuas, sem luva, mesma forma da P2"
+  },
+  "defeitos_declarados": [
+    "o volume neutro inclui um bloco de carregador e uma janela retangular no receptor; não é ainda um volume canônico do elenco, porque ainda não existe folha desse volume na branch",
+    "no close, a coronha e o cano saem pela borda direita da imagem (corte do enquadramento do close, não da arte de corpo)",
+    "os pontos P e G foram marcados à mão sobre a fonte; são aproximados (raio de cerca de 10 px)"
+  ],
+  "arquivos": {
+    "prancha": {
+      "caminho": "blueprints/corisco/lote-1/p4/p4-fuzil.png",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/corisco/lote-1/p4/p4-fuzil.png",
+      "sha256": "9fd39e5ff7840cd7180fc75a92e0c9f066ff1fe9cf99f82f4db32abe340e8ca5",
+      "nota": "fonte colada 1:1 com marcas P/G e rótulos por composição"
+    },
+    "fonte": {
+      "caminho": "blueprints/corisco/lote-1/p4/fonte-p4-gerada.png",
+      "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/corisco/lote-1/p4/fonte-p4-gerada.png",
+      "sha256": "66d484d5b338c2d31f1061e717e1bcc74504464391a8c4e8d435fc262a8d38f8",
+      "nota": "saída bruta da tentativa 1, sem nenhuma alteração"
+    },
+    "pontos": {
+      "caminho": "blueprints/corisco/lote-1/p4/pontos-punho-guarda.json",
+      "sha256": "73c7f22289c5f037d09aadc48014a4e4f7da51d36eafb08870e6c22afedfd68f"
+    },
+    "script": {
+      "caminho": "blueprints/corisco/lote-1/p4/p4marcas.py",
+      "sha256": "7b2641dca12facde697ce478178d6451021e3b3a3bee9bf230a48b3b3c4cccaf"
+    }
+  },
+  "sha256_deste_recibo": "em recibo-p4.json.sha256",
+  "aprovado_por": null,
+  "aprovacao": "pendente"
+}
