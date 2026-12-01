@@ -1,0 +1,124 @@
+{
+  "item": "197",
+  "item_lampiao": 106,
+  "folha": "folha de item da G3 (qualidade-personagem 10.6), compartilhada pelo arsenal",
+  "status": "candidata; revisão independente pendente; sem autoaceite do gerador",
+  "tipo_item": "rígido de mão",
+  "autorizacao": "Lampião, item 106: continuação do item 197, somente esta folha; sem IA, P6, itens fixos ou PR novo",
+  "metodo": "render de traço derivado do GLB do jogo por Node.js stdlib; nenhuma geração ou redesenho por IA",
+  "fonte": {
+    "glb": "public/models/weapons/g3.glb",
+    "glb_sha256": "b19eb799350ce0a264b6cce90552bb9849ec34fb95260177357c3f53c7b7bb9e",
+    "glb_commit_origem": "c2035c7472a7572e695b45893cc830c3f89b0758",
+    "weaponver_prefixo": "b19eb79935 (WORLD_VER.g3 em public/js/data/weaponver.js)",
+    "weaponver_sha256": "7944c0d8bbc4c230b66b25768afb2b277799bad05257fa2b77cb015b79a62ea2",
+    "codigo": {
+      "arquivo": "public/js/weapons.js",
+      "commit": "c2035c7472a7572e695b45893cc830c3f89b0758",
+      "sha256": "ed3d287b3e2ba29bf5567869698d60156be8bac18089c1179a14d85ed2ded35d"
+    },
+    "personagem_referencia": "muro-de-caco",
+    "uso_no_jogo": "WEAPON_IDS e CFG.g3 em weapons.js, definição HK G3 em data/weapons.js e CHAR_WEAPON['muro-de-caco']='g3' em characters.js; MODEL_ALIAS está vazio e a G3 usa seu próprio GLB",
+    "characters_sha256": "5e16c26627159b314b2ac0f997b4379ccad5be52239c2c45709642e3e70794d5",
+    "data_weapons_sha256": "5f7c1dd54df62f64a96839e5001e026254bcdd96d95339e6b50badd54add7c14",
+    "nota": "GLB, weapons.js, characters.js e weaponver.js estão no worktree /var/lib/corosolto/projects/worktrees/lampiao-g3-source-106, fixado no commit indicado; a branch pre-producao não contém a árvore pública de produção"
+  },
+  "transformacao": {
+    "replica": "weaponModel('g3') sem skin; o GLB já contém o carregador e não recebe pente procedural",
+    "cfg": {"len": 1.10, "rot": [0, 270, 0], "gripZ": 0.58, "vm": "0,75; exclusivo da viewmodel de primeira pessoa e não aplicado a esta folha"},
+    "rotacao": "yaw de 270 graus em Y aplicado aos vértices antes do box, da normalização e do deslocamento do grip, reproduzindo model.rotation.set do runtime",
+    "escala_s": 1.102153,
+    "zlen_apos_rotacao_antes_escala": 0.998047,
+    "deslocamento_model_z": 0.079844,
+    "convencao": "gun-space: grip na origem, cano +Z, cima +Y, metros reais",
+    "parse": "GLB 2.0 lido diretamente; um nó sem transformação, uma malha, 6.914 vértices e 4.830 triângulos; EXT_texture_webp não altera a geometria e nenhuma textura entra no traço"
+  },
+  "camera_e_projecao": {
+    "tipo": "ortográfica",
+    "escala": "2000 px por metro, igual nas quatro vistas",
+    "vistas": {
+      "perfil": {"arquivo": "fonte-perfil.png", "tamanho_px": [2280, 644], "descricao": "lado -X da arma; boca à direita (+Z), cima +Y", "eixos_tela": {"direita": [0, 0, 1], "cima": [0, 1, 0], "olhar": [1, 0, 0]}},
+      "frente": {"arquivo": "fonte-frente.png", "tamanho_px": [274, 644], "descricao": "de frente para a boca; direita da tela = +X, cima +Y", "eixos_tela": {"direita": [1, 0, 0], "cima": [0, 1, 0], "olhar": [0, 0, -1]}},
+      "costas": {"arquivo": "fonte-costas.png", "tamanho_px": [274, 644], "descricao": "de frente para a coronha; direita da tela = -X, cima +Y", "eixos_tela": {"direita": [-1, 0, 0], "cima": [0, 0, 1]}},
+      "topo": {"arquivo": "fonte-topo.png", "tamanho_px": [2280, 274], "descricao": "de cima; boca à direita (+Z), cima da tela = +X", "eixos_tela": {"direita": [0, 0, 1], "cima": [1, 0, 0], "olhar": [0, -1, 0]}}
+    },
+    "traco": "z-buffer por pixel; contorno da cobertura rasterizada, silhueta geométrica e borda com 2 px de raio; vincos entre faces a pelo menos 30 graus com 1 px",
+    "triangulos": 4830,
+    "vertices": 6914
+  },
+  "comando": "node blueprints/itens/g3/lote-1/g3-folha.mjs /var/lib/corosolto/projects/worktrees/lampiao-g3-source-106/public/models/weapons/g3.glb /var/lib/corosolto/projects/worktrees/lampiao-g3-source-106/public/js/weapons.js blueprints/itens/g3/lote-1 2000 && ffmpeg -hide_banner -loglevel error -y -i blueprints/itens/g3/lote-1/g3-folha.svg -frames:v 1 blueprints/itens/g3/lote-1/g3-folha.png",
+  "ambiente": {
+    "node": "v26.12.1",
+    "python_verificacao": "/usr/bin/python3, somente stdlib",
+    "ffmpeg": "6.1.1-3ubuntu5, decoder SVG/librsvg",
+    "dependencias_adicionais": "nenhuma; PNGs-fonte usam zlib da stdlib do Node e a prancha SVG é rasterizada pelo FFmpeg instalado, sem navegador"
+  },
+  "ancoras": {
+    "punho": {"ponto_m": [0, 0, 0], "direcao": {"cima": [0, 1, 0], "frente": [0, 0, 1]}, "origem": "gripPoints('g3').grip"},
+    "guarda": {"ponto_m": [0.005, -0.045, 0.2728], "direcao": {"cima": [0, 1, 0], "frente": [0, 0, 1]}, "origem": "gripPoints('g3').fore = (0.005, -0.045, 0.82 * len * (1 - gripZ) * 0.72), len 1,10 e gripZ 0,58"},
+    "boca": {"ponto_m": [-0.0112, 0.0581, 0.634], "direcao": {"cima": [0, 1, 0], "frente": [0, 0, 1]}, "origem": "weaponMetrics('g3').muzzle, recalculado pelo algoritmo de measureGun: centroide dos vértices nos 2% mais avançados em +Z", "vertices_usados": 249},
+    "coronha": {"ponto_m": [-0.0109, 0.0212, -0.4501], "direcao": {"cima": [0, 1, 0], "frente": [0, 0, 1]}, "origem": "DERIVADA, sem âncora nomeada no runtime: centroide dos vértices nos 2% mais recuados em -Z", "vertices_usados": 106}
+  },
+  "escala_real": {
+    "comprimento_canonico_m": 1.10,
+    "comprimento_medido_box_z_m": 1.10,
+    "boneco_m": 1.8,
+    "painel": "boneco e perfil da arma reduzidos juntos para 380 px por metro, sem esticar"
+  },
+  "composicao": "g3-folha.svg cola os PNGs-fonte em 1:1 e acrescenta rótulos, âncoras com ponto+direção, barra de 10 cm e boneco; o FFmpeg gera g3-folha.png sem alterar as fontes",
+  "tempo": {
+    "render_s": 0.595,
+    "geracao_total_ate_svg_s": 0.657,
+    "composicao_inicial_s": null,
+    "composicao_inicial_nota": "não medida isoladamente; o relógio do primeiro comando incluiu node --check, geração e FFmpeg",
+    "reproducao_render_s": 0.329,
+    "reproducao_render_e_svg_s": 0.358,
+    "reproducao_ffmpeg_s": 0.27,
+    "reproducao_total_s": 0.628,
+    "reproducao_total_metodo": "soma do total até SVG informado pelo gerador e do FFmpeg medido por /usr/bin/time",
+    "revisao_e_retrabalho": "não medido separadamente; nenhuma correção de arte foi necessária após a primeira geração"
+  },
+  "custo": {"valor": 0, "nota": "nenhum serviço pago; geração e composição locais"},
+  "seed": "não se aplica (render determinístico)",
+  "tentativas": 1,
+  "validacao": {
+    "asserts_do_gerador": "CFG, yaw, G3 fora de ONE_HANDED, ausência de MAG.g3, fórmulas de grip/medida, GLB com nó único sem transformações, comprimento de 1,10 m, vistas não vazias, 16 projeções de âncora dentro dos limites, dez rótulos sem conflito e cobertura integral da silhueta",
+    "silhueta": {
+      "perfil": {"pixels_sem_traco": 0, "pixels_silhueta": 7784},
+      "frente": {"pixels_sem_traco": 0, "pixels_silhueta": 1783},
+      "costas": {"pixels_sem_traco": 0, "pixels_silhueta": 1796},
+      "topo": {"pixels_sem_traco": 0, "pixels_silhueta": 5104},
+      "total_pixels_sem_traco": 0,
+      "total_pixels_silhueta": 16467,
+      "mutante": "remover um pixel obrigatório por vista produz um pixel sem traço e é detectado nas quatro vistas"
+    },
+    "recompute_separado_do_gerador": "Python stdlib em /var/lib/corosolto/projects/worktrees/lampiao-g3-verify-106.py, SHA-256 759712d81d8247e14835f96f08eb2eb4302bdc9a7cccc17f082e146b62b56361: 6.914 vértices, 4.830 triângulos, escala 1,1021526418786693, deslocamento 0,07984374999999996, boca com 249 vértices, coronha com 106 e guarda (0,005; -0,045; 0,27276480000000003) conferem com os arredondamentos publicados; as 16 projeções foram recalculadas em precisão completa",
+    "mutante_sem_rotacao": "o recompute sem o yaw de 270 graus diverge até 4,058849646060419 m dos vértices normalizados; com yaw de 90 graus, até 1,1025772023517475 m; a rotação não é decorativa nem omitida",
+    "pngs": "decoder separado com struct+zlib: assinatura, CRCs, filtros e dimensões conferem; quatro fontes grayscale 8-bit não interlaçadas e somente pixels 0/255; prancha RGBA 8-bit 3788×2352 não interlaçada; SVG embute perfil duas vezes e as outras três fontes uma vez, byte a byte",
+    "inspecao_visual": "prancha completa e quatro fontes abertas em resolução nativa; coronha, receptor, carregador, guarda-mão, miras, gatilho e boca preservados; frente/costas com contornos contínuos, textos legíveis, dez marcadores sem conflito e painel de escala com 1,10 m contra boneco de 1,8 m; prancha da segunda geração reaberta",
+    "reproducao": "segunda geração em /var/lib/corosolto/projects/worktrees/lampiao-g3-repro-106: quatro fontes, âncoras, rótulos, SVG e PNG final byte a byte iguais; vistas-g3.json equivalente após remover somente os tempos de execução",
+    "prancha_png_px": [3788, 2352],
+    "prancha_sha256_reproduzido": "294a6178352668f20ffd0cdb4fee7097ef35e09af725196c790c596042dffc10",
+    "rotulos": {"quantidade": 10, "sobre_traco": 0, "sobre_outro_rotulo": 0}
+  },
+  "observacoes": [
+    "punho e guarda reproduzem pontos do runtime, não estimativas visuais de contato; no perfil, o punho cai na região receptor/guarda-mato, à frente e acima do punho de pistola, e a guarda fica abaixo do guarda-mão; a futura régua 3D deve medir pose/IK sem presumir apoio nesses pontos",
+    "a coronha não tem âncora nomeada no runtime; o ponto derivado usa os 2% mais recuados em -Z e está declarado",
+    "o perfil mostra o lado -X; o lado +X exigiria câmera espelhada e não está incluído",
+    "a G3 pertence ao arsenal e é a arma canônica de Muro de Caco; G3SG1 é outro item e não foi derivado nem substituído por esta folha",
+    "esta publicação é candidata: o gerador Lampião não registra aceite; Hipster Alternativo fará a crítica independente"
+  ],
+  "arquivos": {
+    "g3-folha.mjs": {"caminho": "blueprints/itens/g3/lote-1/g3-folha.mjs", "sha256": "aad0296aa0674284f08d3cfde6f5ee489c8a4cce90b92dc16f6c30c7c02a3429"},
+    "ancoras-g3.json": {"caminho": "blueprints/itens/g3/lote-1/ancoras-g3.json", "sha256": "f9dd41b34e21b4f024d4cf8fcfbd037e3b04553e7906bff1383e7c76aa2b4171"},
+    "fonte-perfil.png": {"caminho": "blueprints/itens/g3/lote-1/fonte-perfil.png", "sha256": "03a75fb629067454bad7356f1d0e7a8e8af20fe1de5c4732a65c1d20ccf19fb3"},
+    "fonte-frente.png": {"caminho": "blueprints/itens/g3/lote-1/fonte-frente.png", "sha256": "e762221f6f19f8cb172f0f064326711b37bf8a5ceb46646fea4da20e1b1701ce"},
+    "fonte-costas.png": {"caminho": "blueprints/itens/g3/lote-1/fonte-costas.png", "sha256": "719f250681443be56413076a7edf38465b55046431be6243468ea6a807df5fcf"},
+    "fonte-topo.png": {"caminho": "blueprints/itens/g3/lote-1/fonte-topo.png", "sha256": "c21d50cc4adf547b09a99f3e0ea191f3ae6156ef0ec0d440887e77b3ddf86f49"},
+    "vistas-g3.json": {"caminho": "blueprints/itens/g3/lote-1/vistas-g3.json", "sha256": "d6f216db1929e89eeb6b88866a282a5e9bbbe1a1f4b1915e5cd041ee2b5c0141"},
+    "g3-folha-rotulos.json": {"caminho": "blueprints/itens/g3/lote-1/g3-folha-rotulos.json", "sha256": "6a23adf5e554cf856cd96b626f425bf32856993ef9407ede93dc79ad6791b6fe"},
+    "g3-folha.svg": {"caminho": "blueprints/itens/g3/lote-1/g3-folha.svg", "sha256": "ce78c7863c18999d69555e6d9ad2cd5759506070a8d555bf9c7ba59d3254e9f1"},
+    "g3-folha.png": {"caminho": "blueprints/itens/g3/lote-1/g3-folha.png", "sha256": "294a6178352668f20ffd0cdb4fee7097ef35e09af725196c790c596042dffc10"}
+  },
+  "sha256_deste_recibo": "em recibo-g3.json.sha256"
+}
