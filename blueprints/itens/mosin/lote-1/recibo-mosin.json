@@ -1,0 +1,247 @@
+{
+  "item": "197",
+  "item_lampiao": 66,
+  "folha": "folha de item da Mosin (qualidade-personagem 10.6), compartilhada pelo elenco",
+  "status": "candidata; revisão independente pendente; sem autoaceite do gerador",
+  "tipo_item": "rígido de mão",
+  "autorizacao": "Lampião, item 66: continuação do item 197, somente esta folha; sem IA, P6, itens fixos ou PR novo",
+  "metodo": "render de traço derivado do GLB do jogo por Node.js stdlib; nenhuma geração ou redesenho por IA",
+  "fonte": {
+    "glb": "public/models/weapons/mosin.glb",
+    "glb_sha256": "bea36493dc9005436e9e65d969ef3d9e480dedba6c76564200dc534d48ae39a9",
+    "glb_commit_origem": "869a3e83a3614e65632aceac0a3741f4b1a736fd",
+    "weaponver_prefixo": "bea36493dc (WORLD_VER.mosin em public/js/data/weaponver.js)",
+    "weaponver_sha256": "7944c0d8bbc4c230b66b25768afb2b277799bad05257fa2b77cb015b79a62ea2",
+    "codigo": {
+      "arquivo": "public/js/weapons.js",
+      "commit": "869a3e83a3614e65632aceac0a3741f4b1a736fd",
+      "sha256": "ed3d287b3e2ba29bf5567869698d60156be8bac18089c1179a14d85ed2ded35d"
+    },
+    "personagem_referencia": {
+      "id": "dom-pedro-i",
+      "arma_canonica": "mosin",
+      "arquivo": "public/js/characters.js",
+      "commit": "869a3e83a3614e65632aceac0a3741f4b1a736fd",
+      "sha256": "5e16c26627159b314b2ac0f997b4379ccad5be52239c2c45709642e3e70794d5"
+    },
+    "nota": "GLB, weapons.js, characters.js e weaponver.js foram extraídos dos objetos Git do commit indicado para /tmp/lampiao-mosin-input; a branch pre-producao não contém a árvore pública de produção"
+  },
+  "transformacao": {
+    "replica": "weaponModel('mosin') sem skin; o GLB não recebe pente procedural",
+    "cfg": {
+      "len": 1.2,
+      "rot": [0, 270, 0],
+      "gripZ": 0.66,
+      "vm": 1.0
+    },
+    "rotacao": "yaw de 270 graus em Y aplicado aos vértices antes do box, da normalização e do deslocamento do grip, reproduzindo model.rotation.set do runtime",
+    "escala_s": 1.202348,
+    "zlen_apos_rotacao_antes_escala": 0.998047,
+    "deslocamento_model_z": 0.159688,
+    "convencao": "gun-space: grip na origem, cano +Z, cima +Y, metros reais",
+    "parse": "GLB 2.0 lido diretamente; um nó sem transformação, uma malha, 6.478 vértices; nenhuma textura entra no traço"
+  },
+  "camera_e_projecao": {
+    "tipo": "ortográfica",
+    "escala": "2000 px por metro, igual nas quatro vistas",
+    "vistas": {
+      "perfil": {
+        "arquivo": "fonte-perfil.png",
+        "tamanho_px": [2480, 686],
+        "descricao": "lado -X da arma; boca à direita (+Z), cima +Y",
+        "eixos_tela": {
+          "direita": [0, 0, 1],
+          "cima": [0, 1, 0],
+          "olhar": [1, 0, 0]
+        }
+      },
+      "frente": {
+        "arquivo": "fonte-frente.png",
+        "tamanho_px": [320, 686],
+        "descricao": "de frente para a boca; direita da tela = +X, cima +Y",
+        "eixos_tela": {
+          "direita": [1, 0, 0],
+          "cima": [0, 1, 0],
+          "olhar": [0, 0, -1]
+        }
+      },
+      "costas": {
+        "arquivo": "fonte-costas.png",
+        "tamanho_px": [320, 686],
+        "descricao": "de frente para a coronha; direita da tela = -X, cima +Y",
+        "eixos_tela": {
+          "direita": [-1, 0, 0],
+          "cima": [0, 1, 0],
+          "olhar": [0, 0, 1]
+        }
+      },
+      "topo": {
+        "arquivo": "fonte-topo.png",
+        "tamanho_px": [2480, 320],
+        "descricao": "de cima; boca à direita (+Z), cima da tela = +X",
+        "eixos_tela": {
+          "direita": [0, 0, 1],
+          "cima": [1, 0, 0],
+          "olhar": [0, -1, 0]
+        }
+      }
+    },
+    "traco": "z-buffer por pixel; contorno da cobertura rasterizada, silhueta geométrica e borda com 2 px de raio; vincos entre faces a pelo menos 30 graus com 1 px",
+    "triangulos": 5096,
+    "vertices": 6478
+  },
+  "comando": "node blueprints/itens/mosin/lote-1/mosin-folha.mjs /tmp/lampiao-mosin-input/mosin.glb /tmp/lampiao-mosin-input/weapons.js blueprints/itens/mosin/lote-1 2000 && google-chrome --headless --disable-gpu --hide-scrollbars --force-device-scale-factor=1 --window-size=4080,2440 --screenshot=blueprints/itens/mosin/lote-1/mosin-folha.png file://<caminho-absoluto>/blueprints/itens/mosin/lote-1/mosin-folha.svg",
+  "ambiente": {
+    "node": "v26.12.1",
+    "python_verificacao": "/usr/bin/python3, somente stdlib",
+    "chrome": "Google Chrome 158.0.8127.88",
+    "dependencias_adicionais": "nenhuma; PNGs-fonte usam zlib da stdlib do Node e a prancha é um SVG rasterizado pelo Chrome instalado"
+  },
+  "ancoras": {
+    "punho": {
+      "ponto_m": [0, 0, 0],
+      "direcao": {
+        "cima": [0, 1, 0],
+        "frente": [0, 0, 1]
+      },
+      "origem": "gripPoints('mosin').grip"
+    },
+    "guarda": {
+      "ponto_m": [0.005, -0.045, 0.2409],
+      "direcao": {
+        "cima": [0, 1, 0],
+        "frente": [0, 0, 1]
+      },
+      "origem": "gripPoints('mosin').fore = (0.005, -0.045, 0.82 * len * (1 - gripZ) * 0.72), com len 1,20 e gripZ 0,66"
+    },
+    "boca": {
+      "ponto_m": [0.0257, 0.0762, 0.792],
+      "direcao": {
+        "cima": [0, 1, 0],
+        "frente": [0, 0, 1]
+      },
+      "origem": "weaponMetrics('mosin').muzzle, recalculado pelo algoritmo de measureGun: centroide dos vértices nos 2% mais avançados em +Z",
+      "vertices_usados": 52
+    },
+    "coronha": {
+      "ponto_m": [0.0257, -0.0504, -0.3947],
+      "direcao": {
+        "cima": [0, 1, 0],
+        "frente": [0, 0, 1]
+      },
+      "origem": "DERIVADA, sem âncora nomeada no runtime: centroide dos vértices nos 2% mais recuados em -Z",
+      "vertices_usados": 253
+    }
+  },
+  "escala_real": {
+    "comprimento_canonico_m": 1.2,
+    "comprimento_medido_box_z_m": 1.2,
+    "boneco_m": 1.8,
+    "painel": "boneco e perfil da arma reduzidos juntos para 380 px por metro, sem esticar"
+  },
+  "composicao": "mosin-folha.svg cola os PNGs-fonte em 1:1 e acrescenta rótulos, âncoras com ponto+direção, barra de 10 cm e boneco; o Chrome gera mosin-folha.png sem alterar as fontes",
+  "tempo": {
+    "render_s": 0.352,
+    "geracao_total_ate_svg_s": 0.382,
+    "composicao_inicial_s": "não medida separadamente",
+    "reproducao_render_e_svg_s": 0.456678406,
+    "reproducao_chrome_s": 0.451986623,
+    "reproducao_total_s": 0.908665029,
+    "revisao_e_retrabalho": "não medido; nenhuma correção de arte foi necessária antes desta candidata"
+  },
+  "custo": {
+    "valor": 0,
+    "nota": "nenhum serviço pago; geração e composição locais"
+  },
+  "seed": "não se aplica (render determinístico)",
+  "tentativas": 1,
+  "validacao": {
+    "asserts_do_gerador": "CFG, rotação do runtime, fórmulas de grip/medida, GLB, comprimento de 1,20 m, vistas não vazias, 16 projeções de âncora dentro dos limites, dez rótulos sem conflito e cobertura integral da silhueta",
+    "silhueta": {
+      "perfil": {
+        "pixels_sem_traco": 0,
+        "pixels_silhueta": 9197
+      },
+      "frente": {
+        "pixels_sem_traco": 0,
+        "pixels_silhueta": 2072
+      },
+      "costas": {
+        "pixels_sem_traco": 0,
+        "pixels_silhueta": 2072
+      },
+      "topo": {
+        "pixels_sem_traco": 0,
+        "pixels_silhueta": 6288
+      },
+      "total_pixels_sem_traco": 0,
+      "total_pixels_silhueta": 19629,
+      "mutante": "remover um pixel obrigatório por vista produz um pixel sem traço e é detectado nas quatro vistas"
+    },
+    "recompute_independente": "Python stdlib em /tmp/lampiao-mosin-verify.py, SHA-256 a997fed043839dbdd627d993c6872487901996c4156281a9a16ef876eb863b9a, código separado do gerador: 6.478 vértices, 5.096 triângulos, escala 1,202348336594912, deslocamento 0,1596875, boca com 52 vértices, coronha com 253 e guarda (0,005; -0,045; 0,2408832) conferem com os arredondamentos publicados; as 16 projeções foram recalculadas com os pontos em precisão completa",
+    "mutante_sem_rotacao": "o recompute sem o yaw de 270 graus diverge mais de 0,10 m dos vértices normalizados; a rotação não é decorativa nem omitida",
+    "pngs": "decoder independente com struct+zlib: quatro fontes grayscale 8-bit não interlaçadas e somente pixels 0/255; dimensões conferem com vistas-mosin.json; prancha RGB 4080×2440 não interlaçada",
+    "inspecao_visual": "prancha completa, quatro fontes e seis recortes nativos abertos; contornos laterais contínuos, luneta e ferrolho preservados, textos legíveis, marcadores sem conflito e painel de escala com 1,20 m contra boneco de 1,8 m",
+    "reproducao": "segunda geração em /tmp/lampiao-mosin-repro-66: quatro fontes, âncoras, rótulos, SVG e PNG final byte a byte iguais; vistas-mosin.json equivalente após remover somente os tempos de execução",
+    "prancha_png_px": [4080, 2440],
+    "prancha_sha256_reproduzido": "4b0d8fb2195c7c6b0e7d6d4ae32f2d38cea0280031f343698a20bba29373c880",
+    "rotulos": {
+      "quantidade": 10,
+      "sobre_traco": 0,
+      "sobre_outro_rotulo": 0
+    }
+  },
+  "observacoes": [
+    "a guarda reproduz o ponto do runtime, não uma estimativa visual de contato com a superfície; no perfil ela fica abaixo e fora do corpo da arma, e a futura régua 3D não deve presumir apoio nesse ponto sem medir a pose",
+    "a coronha não tem âncora nomeada no runtime; o ponto entregue é derivado e está declarado",
+    "o perfil mostra o lado -X; o lado +X exigiria câmera espelhada e não está incluído",
+    "esta publicação é candidata: o gerador Lampião não registra aceite; Hipster Alternativo fará a crítica independente"
+  ],
+  "arquivos": {
+    "mosin-folha.mjs": {
+      "caminho": "blueprints/itens/mosin/lote-1/mosin-folha.mjs",
+      "sha256": "b586c78ca2f3c2b2ba26b5867020b1a307c3bc052786a5da8d98bb8c9c6856d9"
+    },
+    "ancoras-mosin.json": {
+      "caminho": "blueprints/itens/mosin/lote-1/ancoras-mosin.json",
+      "sha256": "a65eb65984cfae253f4b30d1d6f09f063136064832f6af546ec55e4e6b541a7e"
+    },
+    "fonte-perfil.png": {
+      "caminho": "blueprints/itens/mosin/lote-1/fonte-perfil.png",
+      "sha256": "1daaecb6f56210ee24add0db428a6e0a5c54add85cc1db3b9f50d6952a7ba8f4"
+    },
+    "fonte-frente.png": {
+      "caminho": "blueprints/itens/mosin/lote-1/fonte-frente.png",
+      "sha256": "26b09b4dc5dd2bdc667de5cd8f23f273e686869d0049d2de0e76f676971d4320"
+    },
+    "fonte-costas.png": {
+      "caminho": "blueprints/itens/mosin/lote-1/fonte-costas.png",
+      "sha256": "c64f1e2f829ac41a8fb8d9cc0c18bbd853bed1059451c8876ca2e9c49779159b"
+    },
+    "fonte-topo.png": {
+      "caminho": "blueprints/itens/mosin/lote-1/fonte-topo.png",
+      "sha256": "ac4a4a578cae78c18d848092fac4cbb2408391b6e1b0523ff1ea065c50189820"
+    },
+    "vistas-mosin.json": {
+      "caminho": "blueprints/itens/mosin/lote-1/vistas-mosin.json",
+      "sha256": "4b684a7b3b5b8d12775138f993e5bbdff84918f1d88fe7a2d73fad86067ee006"
+    },
+    "mosin-folha-rotulos.json": {
+      "caminho": "blueprints/itens/mosin/lote-1/mosin-folha-rotulos.json",
+      "sha256": "b3499844f56587e4a102f9aa9ad8f51574e3e0fc5aa703da2519e62503720a31"
+    },
+    "mosin-folha.svg": {
+      "caminho": "blueprints/itens/mosin/lote-1/mosin-folha.svg",
+      "sha256": "384c028be2601c73939a794c370fee48be31db2420f590339fadde0de02ffa69"
+    },
+    "mosin-folha.png": {
+      "caminho": "blueprints/itens/mosin/lote-1/mosin-folha.png",
+      "sha256": "4b0d8fb2195c7c6b0e7d6d4ae32f2d38cea0280031f343698a20bba29373c880"
+    }
+  },
+  "sha256_deste_recibo": "em recibo-mosin.json.sha256",
+  "revisao_independente": {
+    "status": "pendente",
+    "revisor": "Hipster Alternativo"
+  }
+}
