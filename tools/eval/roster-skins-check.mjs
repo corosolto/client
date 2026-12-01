@@ -23,6 +23,7 @@ const MUTANTES = {
   'sem-disponivel': ['loja', "    if(!posse || server.available!==true || (server.slot || 'character')!=='character')continue;\n", "    if(!posse || (server.slot || 'character')!=='character')continue;\n"],
   'sem-aprovado': ['loja', '    if(!arte || arte.approved!==true || arte.model!==server.model_path || arte.character!==server.character_id)continue;\n', ''],
   'sem-posse': ['loja', '    const posse=inventory.find(p=>p.skin_id===server.id);\n', '    const posse=inventory.find(p=>p.skin_id!==server.id);\n'],
+  'fallback-sem-skin': ['main', '!travado && def.id === efetivo && !equipada', '!travado && def.id === efetivo && !equipada && currentChar === efetivo'],
   'base-invertida': ['main', "String(!travado && def.id === efetivo && !equipada)", "String(!(!travado && def.id === efetivo && !equipada))"],
   'fallback-travado': ['main', 'def && !personagemTravado(def) ? def', 'def && personagemTravado(def) ? def'],
   'skin-sem-fallback': ['main', 'skin.equipped && def.id === efetivo', 'skin.equipped && def.id === currentChar'],
@@ -155,6 +156,9 @@ caso('RS5', 'fiação do modal: armário no openHubRoster, equipar na célula de
   const base = renderRoster(fonteMain, 'livre', false);
   assert.equal(base.find((c) => c.nome === 'Livre').pressed, 'true', 'card base livre não está selecionado');
   assert.equal(base.find((c) => c.nome === 'Travado').pressed, 'false', 'card travado selecionado');
+  const fallbackSemSkin = renderRoster(fonteMain, 'travado', false);
+  assert.equal(fallbackSemSkin.filter((c) => c.pressed === 'true').length, 1, 'fallback sem skin precisa de um card selecionado');
+  assert.equal(fallbackSemSkin.find((c) => c.nome === 'Livre').pressed, 'true', 'card base do fallback sem skin não está selecionado');
   const fallback = renderRoster(fonteMain, 'travado', true);
   assert.equal(fallback.filter((c) => c.pressed === 'true').length, 1, 'fallback com skin precisa de um card selecionado');
   assert.equal(fallback.find((c) => c.nome === 'Skin').pressed, 'true', 'skin equipada do fallback não está selecionada');
@@ -208,7 +212,7 @@ caso('RS6', 'sem conta e sem inventário o armário é vazio: o modal fica igual
 });
 
 if (!MUT) {
-  for (const nome of ['base-com-skin', 'base-travada', 'base-invertida', 'fallback-travado', 'skin-sem-fallback']) {
+  for (const nome of ['base-com-skin', 'base-travada', 'base-invertida', 'fallback-travado', 'skin-sem-fallback', 'fallback-sem-skin']) {
     const resultado = spawnSync(process.execPath, [fileURLToPath(import.meta.url), `--mutante=${nome}`], { encoding: 'utf8' });
     if (resultado.status !== 1 || !/^RED  RS5 /m.test(resultado.stdout)) {
       falhas++;
