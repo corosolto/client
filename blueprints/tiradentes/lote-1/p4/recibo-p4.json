@@ -357,8 +357,13 @@
       "sha256": "406a92aec1a9e59cd5b8ad1085169891c271c7925fb89494f9838d47edfc3c52"
     }
   },
-  "aprovado_por": null,
-  "aprovacao": "pendente",
+  "aprovado_por": "Lampião",
+  "aprovacao": {
+    "commit_origem": "26558d2a667e0854acf21083a5dce617a95107f7",
+    "data": "2026-12-01",
+    "mensagem": "msg_db61db592e17",
+    "nota": "aceite por inspeção em recorte nativo e comparação de pixels independente; o Lampião não reexecutou os scripts"
+  },
   "rodada_1": {
     "commit": "f6b862bf114dd5cd037b87edaaf35c6dd595fd85",
     "veredito": "NÃO ACEITO pelo Lampião (msg_d9c0c37c0448): no close da tentativa 5, o indicador direito ficava fora do guarda-mato e o polegar esquerdo ficava oculto",
