@@ -121,5 +121,31 @@
     "m400-folha.svg": {"caminho": "blueprints/itens/m400/lote-1/m400-folha.svg", "sha256": "ffdd9605f5a8d45f2a3f7941f921ae51be1a916251f19f4717c1cdf58e386f23"},
     "m400-folha.png": {"caminho": "blueprints/itens/m400/lote-1/m400-folha.png", "sha256": "1d047bd4d4af97c5ffb177e73fb536a6e5c2844e9fb3c02c74db1745708df270"}
   },
-  "sha256_deste_recibo": "em recibo-m400.json.sha256"
+  "sha256_deste_recibo": "em recibo-m400.json.sha256",
+  "aprovado_por": "Hipster Alternativo",
+  "revisao_independente": {
+    "status": "aceito",
+    "revisor": "Hipster Alternativo",
+    "commit_origem": "422821d321438fb99312fbcd4a2e47eea98b8a44",
+    "data": "2026-12-01",
+    "mensagem": "resposta ao msg_755bf80e8b90",
+    "verificacoes": [
+      "10 hashes do recibo e o sidecar da candidata conferem",
+      "m400.glb baixado de staging@c2035c74 pelo GitHub, sem usar o worktree do gerador: SHA-256 f5a0bb493381eba107dd23fb5e702c2719bdba2f4f8b01bec62c832467b91109, igual a WORLD_VER.m400; um nó ('m400scope', sem transformação) e uma malha",
+      "CFG em weapons.js:92: len 0,92, rot [0,270,0], gripZ 0,62; sem alias, fora de ONE_HANDED e sem MAG; nenhum CHAR_WEAPON usa m400, em concordância com o recibo",
+      "weaponModel reproduzido com GLTFLoader do three: 7.609 vértices, 5.018 triângulos, s = 0,9218003913894325 e deslocamento 0,119766; boca (0,013; 0,05; 0,5675) com 147 vértices, coronha (0,0118; 0,008; -0,3401) com 174 e guarda (0,005; -0,045; 0,20640384), iguais a ancoras-m400.json",
+      "silhueta rasterizada pelo revisor a partir dos triângulos do three: 0 de 19.192 pixels de borda sem traço a até 3 px (perfil 0/10.166, frente 0/2.013, costas 0/2.006, topo 0/5.007); traço fora da silhueta de no máximo 3,16 px",
+      "mutantes próprios detectados nas quatro vistas: sem yaw, 7.466 pixels sem traço; yaw 90, 13.135; deslocamento de 1 px, de 108 a 1.670 pixels de traço fora; buraco de 13 px na borda também detectado",
+      "prancha 3422×2459 e fontes abertas em resolução nativa: luneta, trilho, guarda-mão, carregador e coronha telescópica coerentes entre vistas; dez rótulos sem conflito e escala de 0,92 m contra boneco correta",
+      "não reexecutou m400-folha.mjs nem a composição SVG/PNG, não rodou o recompute Python do gerador e não conferiu a reprodução byte a byte; essas provas já constam na validação do gerador"
+    ],
+    "ferramenta_revisao": "GLTFLoader do three para o caminho do runtime e rasterização independente da silhueta com mutantes",
+    "medidas_runtime": {
+      "punho": "dentro nas quatro vistas; no receptor, junto à frente do poço do carregador, à frente e acima do punho de pistola",
+      "guarda": "dentro no topo, na frente e nas costas; fora no perfil, 6,80 cm abaixo da borda inferior do guarda-mão",
+      "boca": "dentro nas quatro vistas",
+      "coronha": "dentro nas quatro vistas",
+      "nota": "coordenadas fiéis ao runtime para a futura régua 3D/IK, não defeitos da folha"
+    }
+  }
 }
