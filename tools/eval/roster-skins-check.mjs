@@ -8,6 +8,8 @@
  * Mutantes (--mutante=<nome>), cada um apaga/inverte UMA linha do fonte real:
  * sem-disponivel, sem-aprovado, sem-posse, sem-desequipar, sem-redesenho, sem-nome-skin */
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { TRETA_SKINS, TRETA_WEAPON_SKINS, TRETA_GLOVES, TRETA_PACKS, TRETA_EYEWEAR } from '../../public/js/treta-catalog.js';
@@ -21,6 +23,8 @@ const MUTANTES = {
   'sem-disponivel': ['loja', "    if(!posse || server.available!==true || (server.slot || 'character')!=='character')continue;\n", "    if(!posse || (server.slot || 'character')!=='character')continue;\n"],
   'sem-aprovado': ['loja', '    if(!arte || arte.approved!==true || arte.model!==server.model_path || arte.character!==server.character_id)continue;\n', ''],
   'sem-posse': ['loja', '    const posse=inventory.find(p=>p.skin_id===server.id);\n', '    const posse=inventory.find(p=>p.skin_id!==server.id);\n'],
+  'base-com-skin': ['main', 'def.id === efetivo && !equipada', 'def.id === efetivo'],
+  'base-travada': ['main', '!travado && def.id === efetivo && !equipada', 'def.id === efetivo && !equipada'],
   'sem-desequipar': ['main', '        if (equipada) {\n', '        if (!equipada) {\n'],
   'sem-redesenho': ['main', "if(!$('hub-roster-modal')?.hidden)hubRosterRender?.();", ''],
   'sem-skin-na-frase': ['main', "selected.name, skinAtual ? skinAtual.name : '');", "selected.name);"],
@@ -125,7 +129,8 @@ caso('RS5', 'fiação do modal: armário no openHubRoster, equipar na célula de
   assert.ok(/hub-roster-cell hub-roster-cell--skin/.test(roster), 'não há célula de skin na grade');
   assert.ok(/skinButton\.onclick = async \(\) => \{[\s\S]{0,200}?equiparTretaSkin\(skin\.id\)/.test(roster), 'clique da skin não equipa a skin');
   assert.ok(/if \(equipada\) \{\s*\n\s*try \{ if \(!await desequiparTretaSkin\(\)\) throw new Error/.test(roster), 'clique do personagem base não desequipa a skin equipada');
-  assert.ok(/aria-pressed', String\(def\.id === currentChar && !equipada\)/.test(roster), 'personagem base segue aceso com skin equipada');
+  assert.ok(/const efetivo = personagemLivre\(CHARACTERS\.find\(\(c\) => c\.id === currentChar\) \|\| CHARACTERS\[0\], currentTeam\)\?\.id;/.test(roster), 'personagem efetivo não vem do fallback livre');
+  assert.ok(/aria-pressed', String\(!travado && def\.id === efetivo && !equipada\)/.test(roster), 'personagem base aceso com skin equipada ou travado');
   assert.ok(/aria-pressed', String\(skin\.equipped && def\.id === currentChar\)/.test(roster), 'célula de skin não reflete o equipado');
   const expressao = roster.match(/\$\('hub-roster-selected'\)\.textContent = (frase\('selecionado'[^;]*);/)?.[1];
   assert.ok(expressao, 'a linha Selecionado não usa frase(selecionado, …)');
@@ -151,7 +156,7 @@ caso('RS5', 'fiação do modal: armário no openHubRoster, equipar na célula de
   const start=fonteMain.indexOf('function refreshMenuEquipment()');
   const end=fonteMain.indexOf('let hubMapReturnQuick',start);
   assert.ok(start>=0 && end>start,'handler de equipamento ausente');
-  const registration=fonteMain.split('\n').find(line=>line.startsWith("document.addEventListener('cs-treta-inventory-change',"));
+  const registration=fonteMain.split('\n').find(line=>line.trimStart().startsWith("document.addEventListener('cs-treta-inventory-change',"));
   assert.ok(registration,'evento de equipamento sem inscrição');
   const modal={hidden:false},events=new EventTarget();let renders=0;
   vm.runInNewContext(fonteMain.slice(start,end)+'\n'+registration,{
@@ -172,6 +177,16 @@ caso('RS6', 'sem conta e sem inventário o armário é vazio: o modal fica igual
   assert.deepEqual(aqui(api.skinsDeArmario([posse('lula-drip')], null, MANIFESTO)), []);
   assert.deepEqual(aqui(api.tretaSkinsDoArmario()), [], 'acessor sem estado carregado');
 });
+
+if (!MUT) {
+  for (const nome of ['base-com-skin', 'base-travada']) {
+    const resultado = spawnSync(process.execPath, [fileURLToPath(import.meta.url), `--mutante=${nome}`], { encoding: 'utf8' });
+    if (resultado.status !== 1 || !/^RED  RS5 /m.test(resultado.stdout)) {
+      falhas++;
+      console.log(`RED  mutante ${nome} não reprovou RS5`);
+    } else console.log(`MORDE ${nome}: RS5 reprovou`);
+  }
+}
 
 console.log(falhas ? `\n${falhas} RED${MUT ? ` [mutante ${MUT}]` : ''}` : `\nroster-skins: tudo verde${MUT ? ` [mutante ${MUT} NÃO pegou]` : ''}`);
 process.exit(falhas ? 1 : 0);
