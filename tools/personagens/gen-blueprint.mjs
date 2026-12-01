@@ -10,13 +10,12 @@
 //   node tools/personagens/gen-blueprint.mjs <ficha.json> --lista                                   # ordem das pranchas
 //
 // Ordem: item (um por item fixo) → p1-traco → p1-cor → p2-maos → p3-expressoes. Só a p1-cor alimenta o 3D.
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, readFileSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { tmpdir } from 'node:os';
-import { basename, join, resolve } from 'node:path';
+import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import { dentroDe, lerMascara, medirTurnaround, montarPrancha, PRANCHAS } from './blueprint.mjs';
+import { abrirDestino, conferirDestino, escreverDentro, lerMascara, medirTurnaround, montarPrancha, PRANCHAS } from './blueprint.mjs';
 
 const argv = process.argv.slice(2);
 const arg = (n, d) => { const i = argv.indexOf(`--${n}`); return i >= 0 ? argv[i + 1] : d; };
@@ -71,11 +70,16 @@ const N = arg('n', '2');
 // O Studio é o repo irmão do client; o caminho sai deste arquivo, não do diretório de quem chama.
 const GERADOR = process.env.CSBRASIL_GEN_IMAGE || fileURLToPath(new URL('../../../studio/tools/gen-image.mjs', import.meta.url));
 if (!existsSync(GERADOR)) { console.error(`ERRO: gerador ausente em ${GERADOR} (clone corosolto/studio ao lado do client ou aponte CSBRASIL_GEN_IMAGE)`); process.exit(2); }
-// Recibo é trabalho de alguém: destino pedido ou diretório novo desta execução, e nunca sobrescrito.
-if (arg('out') && existsSync(join(resolve(arg('out')), `${prancha.id}.recibo.json`))) recusa(`já existe recibo em ${join(resolve(arg('out')), `${prancha.id}.recibo.json`)}: use outro --out`);
-const OUT = arg('out') ? resolve(arg('out')) : mkdtempSync(join(tmpdir(), `blueprint-${ficha.id}-`));
-mkdirSync(OUT, { recursive: true });
-const reciboPath = dentroDe(OUT, `${prancha.id}.recibo.json`);
+// Recibo é trabalho de alguém: destino pedido ou diretório novo desta execução, e nada que já está lá é tocado.
+let OUT;
+try {
+  if (arg('out')) {
+    const pedido = conferirDestino(arg('out'));
+    const ocupado = existsSync(pedido) ? readdirSync(pedido).filter((n) => n.startsWith(prancha.id)) : [];
+    if (ocupado.length) recusa(`${pedido} já tem saída de ${prancha.id} (${ocupado.join(', ')}): use outro --out`);
+  }
+  OUT = abrirDestino(arg('out'), `blueprint-${ficha.id}-`);
+} catch (e) { recusa(e.message); }
 const inicio = Date.now();
 const flags = [GERADOR, '--id', prancha.id, '--raw-only', '--n', N, '--aspect', prancha.aspect, '--model', MODELO];
 for (const r of refs) flags.push('--ref', r);
@@ -85,11 +89,7 @@ execFileSync('node', flags, { stdio: 'inherit' });
 const crus = (existsSync(RAW) ? readdirSync(RAW) : []).filter((n) => n.startsWith(prancha.id) && n.endsWith('.png'))
   .map((n) => join(RAW, n)).filter((p) => { const s = lstatSync(p); return s.isFile() && s.mtimeMs >= inicio; });
 if (!crus.length) { console.error(`ERRO: o gerador não deixou PNG de ${prancha.id} em ${RAW}`); process.exit(1); }
-const saidas = crus.map((p) => {
-  const copia = dentroDe(OUT, basename(p));
-  writeFileSync(copia, readFileSync(p), { flag: 'wx' });
-  return copia;
-});
+const saidas = crus.map((p) => escreverDentro(OUT, basename(p), readFileSync(p)));
 const recibo = {
   personagem: ficha.id,
   prancha: prancha.id,
@@ -104,5 +104,5 @@ const recibo = {
   saidas: saidas.map((p) => ({ arquivo: p, sha256: sha(p) })),
   aprovadoPor: null,
 };
-writeFileSync(reciboPath, `${JSON.stringify(recibo, null, 2)}\n`, { flag: 'wx' });
+const reciboPath = escreverDentro(OUT, `${prancha.id}.recibo.json`, `${JSON.stringify(recibo, null, 2)}\n`);
 console.log(`recibo: ${reciboPath} (preencha custo, seed e aprovadoPor)`);

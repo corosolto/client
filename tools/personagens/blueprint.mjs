@@ -1,6 +1,8 @@
 // Folha de blueprint de personagem: prompts por prancha e medidas da folha gerada.
 // Regras e limites vêm da skill qualidade-personagem §10 (traço → cor → 3D); nada aqui gera imagem.
-import { resolve, sep } from 'node:path';
+import { constants, lstatSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, parse, resolve, sep } from 'node:path';
 import sharp from 'sharp';
 
 // Id de ficha e de item vira nome de arquivo: só [a-z0-9-], e todo caminho final fica no destino.
@@ -13,6 +15,40 @@ export function dentroDe(destino, ...partes) {
   const raiz = resolve(destino);
   const alvo = resolve(raiz, ...partes);
   if (!alvo.startsWith(raiz + sep)) throw new Error(`caminho ${alvo} fora de ${raiz}`);
+  return alvo;
+}
+
+const lstatOuNada = (p) => { try { return lstatSync(p); } catch (e) { if (e.code === 'ENOENT') return null; throw e; } };
+
+// Destino pedido não pode ser link simbólico nem passar por um; sem pedido, é um diretório novo desta execução.
+export function conferirDestino(pedido) {
+  const alvo = resolve(pedido);
+  let p = parse(alvo).root;
+  for (const parte of alvo.slice(p.length).split(sep).filter(Boolean)) {
+    p = join(p, parte);
+    const s = lstatOuNada(p);
+    if (!s) break;
+    if (s.isSymbolicLink()) throw new Error(`destino ${alvo}: ${p} é link simbólico (passe o caminho real)`);
+    if (!s.isDirectory()) throw new Error(`destino ${alvo}: ${p} não é diretório`);
+  }
+  return alvo;
+}
+export function abrirDestino(pedido, prefixo, base = tmpdir()) {
+  if (!pedido) return mkdtempSync(join(realpathSync(base), prefixo));
+  const alvo = conferirDestino(pedido);
+  mkdirSync(alvo, { recursive: true, mode: 0o700 });
+  const real = realpathSync(alvo);
+  if (real !== alvo || lstatSync(alvo).isSymbolicLink()) throw new Error(`destino ${alvo} é link simbólico ou resolve para ${real}`);
+  return real;
+}
+export function escreverDentro(raiz, nome, dados, { sobrescreve = false } = {}) {
+  const alvo = dentroDe(raiz, nome);
+  if (dirname(alvo) !== resolve(raiz)) throw new Error(`${nome}: só arquivo direto no destino ${raiz}`);
+  const s = lstatOuNada(alvo);
+  if (s?.isSymbolicLink()) throw new Error(`${alvo} é link simbólico: nada foi gravado`);
+  if (s && !(sobrescreve && s.isFile())) throw new Error(`${alvo} já existe: nada foi gravado`);
+  const { O_WRONLY, O_CREAT, O_EXCL, O_TRUNC, O_NOFOLLOW } = constants;
+  writeFileSync(alvo, dados, { flag: O_WRONLY | O_CREAT | O_NOFOLLOW | (sobrescreve ? O_TRUNC : O_EXCL), mode: 0o600 });
   return alvo;
 }
 export const PRANCHAS = ['item', 'p1-traco', 'p1-cor', 'p2-maos', 'p3-expressoes'];
@@ -216,22 +252,22 @@ export function iou(a, b) {
   return uniao ? inter / uniao : 0;
 }
 
-export async function gravarSilhueta({ w, h, figura }, saida) {
+export function pngSilhueta({ w, h, figura }) {
   const px = Buffer.alloc(w * h);
   for (let i = 0; i < w * h; i++) px[i] = figura[i] ? 0 : 232;
-  await sharp(px, { raw: { width: w, height: h, channels: 1 } }).png().toFile(saida);
+  return sharp(px, { raw: { width: w, height: h, channels: 1 } }).png().toBuffer();
 }
 
 // §0.2: a vista reduzida a 56 px de altura e ampliada sem suavizar.
-export async function gravar20m(entrada, vista, saida, vezes = 8) {
+export async function png20m(entrada, vista, vezes = 8) {
   const reduzida = await sharp(entrada).flatten({ background: '#ffffff' })
     .extract({ left: vista.x0, top: vista.topo, width: vista.x1 - vista.x0 + 1, height: vista.altura })
     .resize({ height: ALTURA_20M_PX }).png().toBuffer();
   const meta = await sharp(reduzida).metadata();
-  await sharp(reduzida).resize(meta.width * vezes, meta.height * vezes, { kernel: 'nearest' }).png().toFile(saida);
+  return sharp(reduzida).resize(meta.width * vezes, meta.height * vezes, { kernel: 'nearest' }).png().toBuffer();
 }
 
-export async function gravarGradeDeCabecas(entrada, medida, cabecas, saida) {
+export async function pngGradeDeCabecas(entrada, medida, cabecas) {
   const { width: w, height: h } = await sharp(entrada).metadata();
   const topo = Math.min(...medida.vistas.map((v) => v.topo));
   const chao = Math.max(...medida.vistas.map((v) => v.chao));
@@ -243,5 +279,5 @@ export async function gravarGradeDeCabecas(entrada, medida, cabecas, saida) {
   }
   linhas.push(`<line x1="0" y1="${chao}" x2="${w}" y2="${chao}" stroke="#1f6fd0" stroke-width="1"/>`);
   const svg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">${linhas.join('')}</svg>`);
-  await sharp(entrada).flatten({ background: '#ffffff' }).composite([{ input: svg }]).png().toFile(saida);
+  return sharp(entrada).flatten({ background: '#ffffff' }).composite([{ input: svg }]).png().toBuffer();
 }

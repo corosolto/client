@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
-import { dentroDe, iou, IOU_COR_MIN, lerMascara, medirTurnaround, montarPrancha, PRANCHAS } from './blueprint.mjs';
+import { abrirDestino, dentroDe, escreverDentro, iou, IOU_COR_MIN, lerMascara, medirTurnaround, montarPrancha, PRANCHAS } from './blueprint.mjs';
 
 const ficha = (id) => JSON.parse(readFileSync(new URL(`./fichas/${id}.json`, import.meta.url), 'utf8'));
 const IDS = ['tiradentes', 'corisco'];
@@ -141,7 +141,7 @@ test('recibo que já existe sobrevive: nada é sobrescrito, apagado nem gasto', 
   const antes = sha(real);
   const r = p.gerar([...P1, '--out', p.out]);
   assert.equal(r.status, 2, r.stdout + r.stderr);
-  assert.match(r.stderr, /já existe recibo/);
+  assert.match(r.stderr, /já tem saída/);
   assert.equal(sha(real), antes);
   assert.equal(existsSync(p.chamado), false);
   assert.deepEqual(readdirSync(p.out), ['corisco-bp-p1-traco.recibo.json']);
@@ -226,4 +226,86 @@ test('camada de cima só gera com a P1 de traço aprovada: recibo assinado, mesm
   assert.equal(ok.status, 0, ok.stderr);
   assert.equal(existsSync(p.chamado), true);
   assert.deepEqual(readdirSync(p.out).sort(), ['corisco-bp-p1-cor-v1.png', 'corisco-bp-p1-cor.recibo.json']);
+});
+
+test('blueprint-check sem --out grava num diretório novo e próprio da execução', async (t) => {
+  const p = palco(t);
+  const p1 = join(p.dir, 'p1.png');
+  writeFileSync(p1, await folha(tres()));
+  const a = p.conferir(['--traco', p1]), b = p.conferir(['--traco', p1]);
+  const destino = (r) => /^derivadas em (\S+)/m.exec(r.stdout)?.[1];
+  for (const r of [a, b]) {
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.equal(dirname(destino(r)), p.dir);
+    assert.match(basename(destino(r)), /^blueprint-check-corisco-/);
+    assert.deepEqual(readdirSync(destino(r)).sort(), ['20m.png', 'grade-cabecas.png', 'silhueta.png']);
+  }
+  assert.notEqual(destino(a), destino(b));
+});
+
+test('destino que é link simbólico, ou que passa por um, é recusado sem gravar nem gastar', async (t) => {
+  const p = palco(t);
+  const p1 = join(p.dir, 'p1.png');
+  writeFileSync(p1, await folha(tres()));
+  const vitima = join(p.dir, 'vitima');
+  mkdirSync(join(vitima, 'sub'), { recursive: true });
+  const atalho = join(p.dir, 'atalho');
+  symlinkSync(vitima, atalho);
+  for (const out of [atalho, join(atalho, 'sub'), join(atalho, 'novo')]) {
+    for (const r of [p.conferir(['--traco', p1, '--out', out]), p.gerar([...P1, '--out', out])]) {
+      assert.equal(r.status, 2, `${out}: ${r.stdout}${r.stderr}`);
+      assert.match(r.stderr, /link simbólico/);
+    }
+  }
+  assert.equal(existsSync(p.chamado), false);
+  assert.deepEqual(readdirSync(vitima), ['sub']);
+  assert.deepEqual(readdirSync(join(vitima, 'sub')), []);
+});
+
+test('link simbólico no lugar de um arquivo de saída não é seguido', async (t) => {
+  const p = palco(t);
+  const p1 = join(p.dir, 'p1.png');
+  writeFileSync(p1, await folha(tres()));
+  const vitima = join(p.dir, 'vitima.txt');
+  writeFileSync(vitima, 'trabalho de verdade');
+  const ausente = join(p.dir, 'nao-deve-nascer.txt');
+
+  const outCheck = join(p.dir, 'saida-check');
+  mkdirSync(outCheck);
+  symlinkSync(vitima, join(outCheck, 'silhueta.png'));
+  const c = p.conferir(['--traco', p1, '--out', outCheck]);
+  assert.equal(c.status, 2, c.stdout + c.stderr);
+  assert.match(c.stderr, /link simbólico/);
+  assert.equal(readFileSync(vitima, 'utf8'), 'trabalho de verdade');
+  assert.equal(lstatSync(join(outCheck, 'silhueta.png')).isSymbolicLink(), true);
+
+  for (const [nome, alvo] of [['corisco-bp-p1-traco.recibo.json', ausente], ['corisco-bp-p1-traco-v1.png', vitima]]) {
+    const out = join(p.dir, `saida-${nome}`);
+    mkdirSync(out);
+    symlinkSync(alvo, join(out, nome));
+    const g = p.gerar([...P1, '--out', out]);
+    assert.equal(g.status, 2, `${nome}: ${g.stdout}${g.stderr}`);
+    assert.match(g.stderr, /já tem saída/);
+    assert.equal(existsSync(p.chamado), false, `${nome}: gastou antes de recusar`);
+    assert.deepEqual(readdirSync(out), [nome]);
+  }
+  assert.equal(readFileSync(vitima, 'utf8'), 'trabalho de verdade');
+  assert.equal(existsSync(ausente), false);
+});
+
+test('escreverDentro só grava arquivo regular direto no destino, sem seguir link', (t) => {
+  const p = palco(t);
+  mkdirSync(p.out);
+  const vitima = join(p.dir, 'vitima.txt');
+  writeFileSync(vitima, 'intacto');
+  symlinkSync(vitima, join(p.out, 'link.png'));
+  assert.throws(() => escreverDentro(p.out, 'link.png', 'x', { sobrescreve: true }), /link simbólico/);
+  assert.throws(() => escreverDentro(p.out, '../fora.png', 'x'), /fora de/);
+  assert.throws(() => escreverDentro(p.out, 'sub/dentro.png', 'x'), /direto no destino/);
+  assert.equal(escreverDentro(p.out, 'a.png', 'um'), join(p.out, 'a.png'));
+  assert.throws(() => escreverDentro(p.out, 'a.png', 'dois'), /já existe/);
+  assert.equal(readFileSync(escreverDentro(p.out, 'a.png', 'dois', { sobrescreve: true }), 'utf8'), 'dois');
+  assert.equal(readFileSync(vitima, 'utf8'), 'intacto');
+  assert.throws(() => abrirDestino(join(p.out, 'link.png', 'x')), /link simbólico/);
+  assert.equal(dirname(abrirDestino(undefined, 'blueprint-unidade-', p.dir)), p.dir);
 });
