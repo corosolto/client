@@ -2,7 +2,7 @@
   "item": "197",
   "item_lampiao": 62,
   "folha": "folha de item da carabina (qualidade-personagem 10.6), compartilhada pelo elenco",
-  "status": "candidata; revisão independente pendente; sem autoaceite do gerador",
+  "status": "candidata rodada 2; contorno externo corrigido após evidência independente; nova revisão pendente; sem autoaceite do gerador",
   "tipo_item": "rígido de mão",
   "autorizacao": "Lampião, item 62: continuação do item 197, somente esta folha; sem IA, P6, itens fixos ou PR novo",
   "metodo": "render de traço derivado do GLB do jogo por Node.js stdlib; nenhuma geração ou redesenho por IA",
@@ -68,7 +68,7 @@
         "eixos_tela": { "direita": [0, 0, 1], "cima": [1, 0, 0], "olhar": [0, -1, 0] }
       }
     },
-    "traco": "z-buffer por pixel; silhueta e borda com 2 px de raio, vincos entre faces a pelo menos 30 graus com 1 px",
+    "traco": "z-buffer por pixel; contorno da cobertura rasterizada, silhueta geométrica e borda com 2 px de raio; vincos entre faces a pelo menos 30 graus com 1 px",
     "triangulos": 4428,
     "vertices": 5311
   },
@@ -110,12 +110,12 @@
   },
   "composicao": "carabina-folha.svg cola os PNGs-fonte em 1:1 e acrescenta rótulos, âncoras com ponto+direção, barra de 10 cm e boneco; o Chrome gera carabina-folha.png sem alterar as fontes",
   "tempo": {
-    "render_s": 0.149,
-    "geracao_total_s": 0.171,
-    "composicao_chrome_s": 0.439850678,
-    "reproducao_render_s": 0.194,
-    "reproducao_total_antes_chrome_s": 0.219,
-    "revisao_e_retrabalho": "não medido; houve uma correção de encoder antes da primeira saída e nenhuma alteração artística"
+    "render_s": 0.213,
+    "geracao_total_s": 0.235,
+    "composicao_chrome_s": 0.433908082,
+    "reproducao_render_s": 0.259,
+    "reproducao_total_antes_chrome_s": 0.282,
+    "revisao_e_retrabalho": "não medido; a rodada 1 teve uma correção de encoder antes da primeira saída; a rodada 2 corrigiu a silhueta após evidência do Hipster"
   },
   "custo": {
     "valor": 0,
@@ -124,12 +124,17 @@
   "seed": "não se aplica (render determinístico)",
   "tentativas": 1,
   "validacao": {
-    "asserts_do_gerador": "CFG, fórmulas de grip/medida, GLB, comprimento de 0,98 m, vistas não vazias, dez projeções de âncora dentro dos limites e dez rótulos sem conflito",
-    "recompute_independente": "Python stdlib, código separado do gerador: 5.311 vértices, escala/deslocamento, boca, coronha e guarda conferem; quatro PNGs 8-bit grayscale têm somente pixels 0/255, dimensões e filtros válidos",
-    "inspecao_visual": "prancha completa e recortes nativos de perfil, frente, costas, topo, escala e legendas abertos; traço e rótulos legíveis, sem texto sobre a arte",
-    "reproducao": "segunda geração em /tmp/lampiao-carabina-repro-62: quatro fontes, âncoras, rótulos e SVG byte a byte iguais; PNG final também idêntico",
+    "asserts_do_gerador": "CFG, fórmulas de grip/medida, GLB, comprimento de 0,98 m, vistas não vazias, dez projeções de âncora dentro dos limites, dez rótulos sem conflito e cobertura integral da silhueta",
+    "silhueta": {
+      "antes_da_correcao": { "perfil": 3, "frente": 233, "costas": 114, "topo": 11, "total_pixels_sem_traco": 361 },
+      "depois_da_correcao": { "perfil": 0, "frente": 0, "costas": 0, "topo": 0, "total_pixels_sem_traco": 0, "pixels_de_silhueta_cobertos": 13919 },
+      "mutante": "remover um pixel obrigatório por vista produz um pixel sem traço e é detectado nas quatro vistas"
+    },
+    "recompute_independente": "Python stdlib, código separado do gerador: 5.311 vértices, escala/deslocamento, boca, coronha e guarda conferem; quatro PNGs 8-bit grayscale têm somente pixels 0/255, dimensões e filtros válidos. As âncoras e os rótulos da rodada 2 são byte a byte os mesmos da rodada 1",
+    "inspecao_visual": "fontes e prancha da rodada 2 abertas; recorte nativo de frente/costas confirma contornos laterais contínuos, marcadores preservados e textos legíveis",
+    "reproducao": "segunda geração da rodada 2 em /tmp/lampiao-carabina-repro-fix-62: quatro fontes, âncoras, rótulos e SVG byte a byte iguais; PNG final também idêntico",
     "prancha_png_px": [3352, 2093],
-    "prancha_sha256_reproduzido": "5eeae36a0bbead7d43cea83d12a40e4499bcda854e07c77d841a4adf91f4a250",
+    "prancha_sha256_reproduzido": "28ab9140595862ebca46fac0735a8eedef6362f9b7a3c08ca0390fc5f14fd90f",
     "rotulos": { "quantidade": 10, "sobre_traco": 0, "sobre_outro_rotulo": 0 }
   },
   "observacoes": [
@@ -139,16 +144,25 @@
     "esta publicação é candidata: o gerador Lampião não registra aceite; Hipster Alternativo fará a crítica independente"
   ],
   "arquivos": {
-    "carabina-folha.mjs": { "caminho": "blueprints/itens/carabina/lote-1/carabina-folha.mjs", "sha256": "c1318d65980bf416090e5fc69823e3afd9cf276658d638dd98c5863fdb645635" },
+    "carabina-folha.mjs": { "caminho": "blueprints/itens/carabina/lote-1/carabina-folha.mjs", "sha256": "6b8a505553058d3af2e5490153117fbef4fe3b7b9fd9ed40ba58eaecfed2c2bc" },
     "ancoras-carabina.json": { "caminho": "blueprints/itens/carabina/lote-1/ancoras-carabina.json", "sha256": "b27f1a83d7606a5d0e46cf4c28c1d6d0e0ce2d00cfa5a7eb219754165edb10f6" },
-    "fonte-perfil.png": { "caminho": "blueprints/itens/carabina/lote-1/fonte-perfil.png", "sha256": "bf1e0df0a5b8383c18bd90df11e4b9f4ae416e939f590df5a2aa8fc5e0ef22e7" },
-    "fonte-frente.png": { "caminho": "blueprints/itens/carabina/lote-1/fonte-frente.png", "sha256": "658be76900e284368797894879aa72e913073ebe64b735aa17fc7273c280f768" },
-    "fonte-costas.png": { "caminho": "blueprints/itens/carabina/lote-1/fonte-costas.png", "sha256": "60c2bd95fafd30459a01ee876afad087e6946758a9fbc4a654e8efcfe04d68ee" },
-    "fonte-topo.png": { "caminho": "blueprints/itens/carabina/lote-1/fonte-topo.png", "sha256": "5e9df02ab5e785f38f79e62cd99a243db6ec5cc7b32ed2f9e645a3bcdbdc8ff9" },
-    "vistas-carabina.json": { "caminho": "blueprints/itens/carabina/lote-1/vistas-carabina.json", "sha256": "db77e405c23cfdd52824d70e46844900c3e98dd8ddf067f913f9adbdabe18c2c" },
+    "fonte-perfil.png": { "caminho": "blueprints/itens/carabina/lote-1/fonte-perfil.png", "sha256": "26d237b71fbea637d6e72872ea4d34394064489334d215e371895ff3e3374fde" },
+    "fonte-frente.png": { "caminho": "blueprints/itens/carabina/lote-1/fonte-frente.png", "sha256": "3d9de87698a0641a082b83aecefe4cb3baf0c2df532d81c04bf8fc3ac7aa3a38" },
+    "fonte-costas.png": { "caminho": "blueprints/itens/carabina/lote-1/fonte-costas.png", "sha256": "94af55c6ef8790f069a2792e4df6f3298de987274d48943781cd443c936efff1" },
+    "fonte-topo.png": { "caminho": "blueprints/itens/carabina/lote-1/fonte-topo.png", "sha256": "4abae596d61877051ba593e263809547fc3784f6b9d45fe11bc58ad5cc6025c6" },
+    "vistas-carabina.json": { "caminho": "blueprints/itens/carabina/lote-1/vistas-carabina.json", "sha256": "5f05d85b65990382cab24be8189b7d5833d2b814f13c328bb142606e8af808ff" },
     "carabina-folha-rotulos.json": { "caminho": "blueprints/itens/carabina/lote-1/carabina-folha-rotulos.json", "sha256": "fc40ad76c097faf83151c0e81d6c8e375394dadf09df58206689e6b590884caa" },
-    "carabina-folha.svg": { "caminho": "blueprints/itens/carabina/lote-1/carabina-folha.svg", "sha256": "798813aeb576e50c1ecdb288e7f19934d24cb26da00639c0f4f7fe76d36b074d" },
-    "carabina-folha.png": { "caminho": "blueprints/itens/carabina/lote-1/carabina-folha.png", "sha256": "5eeae36a0bbead7d43cea83d12a40e4499bcda854e07c77d841a4adf91f4a250" }
+    "carabina-folha.svg": { "caminho": "blueprints/itens/carabina/lote-1/carabina-folha.svg", "sha256": "07779e751ef6112aa98399046a868dafc28c20aa613ec5468dd4a4a7a8414376" },
+    "carabina-folha.png": { "caminho": "blueprints/itens/carabina/lote-1/carabina-folha.png", "sha256": "28ab9140595862ebca46fac0735a8eedef6362f9b7a3c08ca0390fc5f14fd90f" }
+  },
+  "rodada_1": {
+    "commit": "58a0bb3d8ec6432c549090dcce292b15f2022f9b",
+    "resultado": "defeito confirmado por evidência do Hipster Alternativo: contorno externo faltante principalmente nas laterais de frente e costas",
+    "evidencia": "sobreposição da silhueta real em cinza, traço publicado em preto e contorno sem traço a até 3 px em vermelho",
+    "causa": "depender somente das arestas geométricas e do teste de profundidade deixava partes da silhueta sem traço",
+    "correcao": "extrair a borda da cobertura do z-buffer com vizinhança 8 e desenhá-la com raio de 2 px; assert de cobertura e mutante incluídos",
+    "prancha_sha256": "5eeae36a0bbead7d43cea83d12a40e4499bcda854e07c77d841a4adf91f4a250",
+    "recibo_sha256": "088c8c56b622370c2c5849bd694a464cd064ce5d9f49c2cdc3dd732eb0a9e26b"
   },
   "sha256_deste_recibo": "em recibo-carabina.json.sha256",
   "aprovado_por": null,

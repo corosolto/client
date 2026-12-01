@@ -161,6 +161,7 @@ fs.mkdirSync(outDir, { recursive: true });
 const tRender0 = Date.now();
 const vistas = {};
 const art = {};
+const silhouetteAudit = {};
 for (const [name, V] of Object.entries(VIEWS)) {
   const project = (p) => [dot(p, V.right), dot(p, V.up), -dot(p, V.look)];
   let minx = Infinity, maxx = -Infinity, miny = Infinity, maxy = -Infinity;
@@ -220,6 +221,24 @@ for (const [name, V] of Object.entries(VIEWS)) {
       if (z >= zmax - tol || zmax === -Infinity) { plot(xi, yi, weight); drawn++; }
     }
   }
+  const silhouette = new Uint8Array(W * H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x;
+    if (!Number.isFinite(Z[i])) continue;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const X = x + dx, Y = y + dy;
+      if (X < 0 || Y < 0 || X >= W || Y >= H || !Number.isFinite(Z[Y * W + X])) silhouette[i] = 1;
+    }
+  }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (silhouette[y * W + x]) plot(x, y, 2);
+  const missingSilhouette = (image) => silhouette.reduce((sum, required, i) => sum + (required && image[i] !== 0 ? 1 : 0), 0);
+  const firstSilhouette = silhouette.findIndex((v) => v === 1);
+  const mutant = img.slice(); mutant[firstSilhouette] = 255;
+  const mutantMissing = missingSilhouette(mutant);
+  assert.equal(mutantMissing, 1, `mutante de silhueta não detectado em ${name}`);
+  const missing = missingSilhouette(img);
+  silhouetteAudit[name] = { pixels_silhueta: silhouette.reduce((sum, v) => sum + v, 0), pixels_sem_traco: missing, mutante_pixels_sem_traco: mutantMissing };
+  if (missing) console.error(`vista ${name}: ${missing} pixels de silhueta sem traço`);
   assert(img.some((v) => v === 0), `vista ${name} vazia`);
   const file = path.join(outDir, `fonte-${name}.png`);
   writePng(file, W, H, img);
@@ -238,6 +257,8 @@ for (const [name, V] of Object.entries(VIEWS)) {
     cima_mais_Y_na_tela: dir([0, 1, 0]), frente_mais_Z_na_tela: dir([0, 0, 1]), arestas_desenhadas_amostras: drawn,
   };
 }
+const missingTotal = Object.values(silhouetteAudit).reduce((sum, v) => sum + v.pixels_sem_traco, 0);
+assert.equal(missingTotal, 0, `silhueta incompleta: ${JSON.stringify(silhouetteAudit)}`);
 const renderSeconds = (Date.now() - tRender0) / 1000;
 const r4 = (a) => a.map((x) => +x.toFixed(4));
 const anc = {
@@ -394,5 +415,6 @@ fs.writeFileSync(path.join(outDir, 'vistas-carabina.json'), `${JSON.stringify({
   triangulos: tris.length, vertices: points.length, pontos_medida: allPts.length,
   vinco_graus: CREASE_DEG, dependencias: 'Node.js stdlib; SVG composto no Chrome instalado',
   prancha_svg_px: [W, H], rotulos: { quantidade: checks.length, sobre_traco: 0, sobre_outro_rotulo: 0 },
+  silhueta: silhouetteAudit,
 }, null, 2)}\n`);
-console.log(JSON.stringify({ tris: tris.length, vertices: points.length, s, L, muzzle: mz, stock: st, fore, render_s: renderSeconds, prancha_svg_px: [W, H], rotulos: checks.length }));
+console.log(JSON.stringify({ tris: tris.length, vertices: points.length, s, L, muzzle: mz, stock: st, fore, render_s: renderSeconds, prancha_svg_px: [W, H], rotulos: checks.length, silhueta: silhouetteAudit }));

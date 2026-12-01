@@ -225,8 +225,8 @@
       "arestas_desenhadas_amostras": 26173
     }
   },
-  "render_s": 0.149,
-  "total_s": 0.171,
+  "render_s": 0.213,
+  "total_s": 0.235,
   "triangulos": 4428,
   "vertices": 5311,
   "pontos_medida": 5311,
@@ -240,5 +240,27 @@
     "quantidade": 10,
     "sobre_traco": 0,
     "sobre_outro_rotulo": 0
+  },
+  "silhueta": {
+    "perfil": {
+      "pixels_silhueta": 7720,
+      "pixels_sem_traco": 0,
+      "mutante_pixels_sem_traco": 1
+    },
+    "frente": {
+      "pixels_silhueta": 1027,
+      "pixels_sem_traco": 0,
+      "mutante_pixels_sem_traco": 1
+    },
+    "costas": {
+      "pixels_silhueta": 1027,
+      "pixels_sem_traco": 0,
+      "mutante_pixels_sem_traco": 1
+    },
+    "topo": {
+      "pixels_silhueta": 4145,
+      "pixels_sem_traco": 0,
+      "mutante_pixels_sem_traco": 1
+    }
   }
 }
