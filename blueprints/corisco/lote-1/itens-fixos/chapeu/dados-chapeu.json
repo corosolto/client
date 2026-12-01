@@ -61,8 +61,8 @@
       ],
       "ancoras_px": {
         "cabeca": [
-          384.4,
-          402
+          373,
+          386
         ]
       }
     },
@@ -105,8 +105,8 @@
       ],
       "ancoras_px": {
         "cabeca": [
-          320,
-          402
+          364,
+          386
         ]
       }
     },
@@ -149,8 +149,8 @@
       ],
       "ancoras_px": {
         "cabeca": [
-          414.1,
-          402
+          425.5,
+          386
         ]
       }
     },
@@ -193,8 +193,8 @@
       ],
       "ancoras_px": {
         "cabeca": [
-          384.4,
-          320
+          373,
+          364
         ]
       }
     }
@@ -221,12 +221,16 @@
   "ancoras": {
     "cabeca": {
       "ponto": [
-        -0.0041,
-        1.514,
-        -0.028
+        -0.0098,
+        1.522,
+        -0.006
       ],
-      "metodo": "DERIVADA: centroide dos vértices da copa a até 1,2 cm acima da linha da testa (a borda inferior da copa, onde o chapéu assenta na cabeça)",
-      "vertices": 22,
+      "metodo": "DERIVADA: centroide dos vértices da copa a até 1,2 cm da linha da testa (|distância ao plano| ≤ 1,2 cm, medida em Y), a borda inferior da copa, onde o chapéu assenta na cabeça",
+      "vertices": 16,
+      "faixa_assinada_m": {
+        "min": -0.01115,
+        "max": 0.0066
+      },
       "junta_associada": {
         "nome": "Head",
         "posicao_ligacao": [

@@ -386,7 +386,7 @@
     "itens-folha.mjs": {
       "caminho": "blueprints/corisco/lote-1/itens-fixos/itens-folha.mjs",
       "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/corisco/lote-1/itens-fixos/itens-folha.mjs",
-      "sha256": "5957fccf3141b621ea26a4369a3fd93c6951bf0988a6e853f330e8fe5123c0a8"
+      "sha256": "3438c27108909313be524e5ff2ec395fa96ff6cc6d744d442228b78ec45c495c"
     },
     "itens-prancha.py": {
       "caminho": "blueprints/corisco/lote-1/itens-fixos/itens-prancha.py",
@@ -401,14 +401,14 @@
     "execucao.json": {
       "caminho": "blueprints/corisco/lote-1/itens-fixos/execucao.json",
       "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/corisco/lote-1/itens-fixos/execucao.json",
-      "sha256": "3ae5152e9725f0700e9c7eab1f55750f8a4e08675bf393afa1cc661461ad6634"
+      "sha256": "c3daf46fb96d5ad664c226a3863707d6f92fa2f0c81ae0025553cc59a540616d"
     }
   },
   "aprovado_por": "Lampião",
   "aprovacao": {
     "commit_origem": "ca4210c197d7baef5562a23969a7c79fda6c06db",
     "data": "2026-12-01",
-    "mensagem": "status do Lampião \"Corisco: chapéu e bornais aceitos em ca4210c\" (id da mensagem não veio no aviso)",
-    "nota": "aceite cobre arte, seleção, dados e integridade dos arquivos; o Lampião não reexecutou o render"
+    "mensagem": "msg_49fab8a96f92",
+    "nota": "aceite confirmado em revisão independente; o Lampião não reexecutou o render. Depois do aceite, só mudaram os hashes dos arquivos compartilhados itens-folha.mjs (correção do ramo do chapéu) e execucao.json; nada dos bornais mudou"
   }
 }

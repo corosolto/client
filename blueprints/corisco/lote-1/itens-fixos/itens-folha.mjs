@@ -88,8 +88,13 @@ for (const [nome, itens] of Object.entries(GRUPOS)) {
   if (nome === 'chapeu') {
     const def = JSON.parse(fs.readFileSync(volFile)).itens.chapeu.inclui[1].plano;
     const crown = [...sel].filter((i) => A.faces[i].w !== A.resolved.chapeu[0].ilha_resolvida);
-    const base = [...new Set(crown.flatMap((i) => A.faces[i].v))].map((v) => G.P[v]).filter((p) => p[1] <= def.y0 + def.dydz * (p[2] - def.z0) + 0.012);
-    ancoras.cabeca = { ponto: cen(base), metodo: 'DERIVADA: centroide dos vértices da copa a até 1,2 cm acima da linha da testa (a borda inferior da copa, onde o chapéu assenta na cabeça)', vertices: base.length, junta_associada: { nome: 'Head', posicao_ligacao: JOINT_POS.Head } };
+    // distância assinada ao plano da testa, medida em Y: d = y − (y0 + dydz·(z − z0)); a borda serrilhada fica dos dois lados
+    const dist = (p) => p[1] - (def.y0 + def.dydz * (p[2] - def.z0));
+    const base = [...new Set(crown.flatMap((i) => A.faces[i].v))].map((v) => G.P[v]).filter((p) => Math.abs(dist(p)) <= 0.012);
+    if (!base.length || base.some((p) => Math.abs(dist(p)) > 0.012)) throw new Error('âncora cabeca: vértice fora da faixa de ±1,2 cm');
+    const ds = base.map(dist);
+    ancoras.cabeca = { ponto: cen(base), metodo: 'DERIVADA: centroide dos vértices da copa a até 1,2 cm da linha da testa (|distância ao plano| ≤ 1,2 cm, medida em Y), a borda inferior da copa, onde o chapéu assenta na cabeça', vertices: base.length,
+      faixa_assinada_m: { min: +Math.min(...ds).toFixed(5), max: +Math.max(...ds).toFixed(5) }, junta_associada: { nome: 'Head', posicao_ligacao: JOINT_POS.Head } };
   } else {
     for (const b of itens) {
       const fi = [...sel].filter((i) => A.faces[i].item === b); const pts = [...new Set(fi.flatMap((i) => A.faces[i].v))].map((v) => G.P[v]);

@@ -83,12 +83,16 @@
   "ancoras": {
     "cabeca": {
       "ponto": [
-        -0.0041,
-        1.514,
-        -0.028
+        -0.0098,
+        1.522,
+        -0.006
       ],
-      "metodo": "DERIVADA: centroide dos vértices da copa a até 1,2 cm acima da linha da testa (a borda inferior da copa, onde o chapéu assenta na cabeça)",
-      "vertices": 22,
+      "metodo": "DERIVADA: centroide dos vértices da copa a até 1,2 cm da linha da testa (|distância ao plano| ≤ 1,2 cm, medida em Y), a borda inferior da copa, onde o chapéu assenta na cabeça",
+      "vertices": 16,
+      "faixa_assinada_m": {
+        "min": -0.01115,
+        "max": 0.0066
+      },
       "junta_associada": {
         "nome": "Head",
         "posicao_ligacao": [
@@ -132,8 +136,8 @@
   },
   "comando": "node itens-folha.mjs corisco.glb volumes.json out 2000 && python itens-prancha.py out/<item> <item> \"<título>\" out/<item>/folha-<item>.png (three não é usado; leitura do GLB própria em glbmesh.mjs; sharp 0.35.6; Pillow)",
   "tempo": {
-    "render_s": 0.59,
-    "composicao_s": 0.2,
+    "render_s": 0.56,
+    "composicao_s": 0.21,
     "revisao_e_retrabalho": "não medido; antes de publicar houve um bloqueio de isolamento (msg_7febff0d4170), uma troca do traço por normal para traço por imagem e uma troca de rótulos em caixa para balões numerados"
   },
   "rotulos": {
@@ -176,17 +180,17 @@
     "chapeu/dados-chapeu.json": {
       "caminho": "blueprints/corisco/lote-1/itens-fixos/chapeu/dados-chapeu.json",
       "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/corisco/lote-1/itens-fixos/chapeu/dados-chapeu.json",
-      "sha256": "002e772353e3400f3fd2be090e44fb8e90d758776c1f05a4fa86daa75a08b4d9"
+      "sha256": "4579d659784b9aba38b68b53f2c66164b0327eb44d65d16da948986039da23e8"
     },
     "chapeu/folha-chapeu-rotulos.json": {
       "caminho": "blueprints/corisco/lote-1/itens-fixos/chapeu/folha-chapeu-rotulos.json",
       "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/corisco/lote-1/itens-fixos/chapeu/folha-chapeu-rotulos.json",
-      "sha256": "c11884a6210c4eb1bd962c276740edc62e71cf4609d73b19a50ed1cc62241a2d"
+      "sha256": "47a24ee443d9858806384872140fc15ac56a30cca724314740c4b6556364f879"
     },
     "chapeu/folha-chapeu.png": {
       "caminho": "blueprints/corisco/lote-1/itens-fixos/chapeu/folha-chapeu.png",
       "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/corisco/lote-1/itens-fixos/chapeu/folha-chapeu.png",
-      "sha256": "40c5ea49f9f7c9999bb20fdd0c29cd577a95ae125ca2d622bb262d915a69e544"
+      "sha256": "4ef73c3acbc2203279ac67cb3fbd977cfa873888c0649494cb13a82fd6763d33"
     },
     "chapeu/fonte-costas.png": {
       "caminho": "blueprints/corisco/lote-1/itens-fixos/chapeu/fonte-costas.png",
@@ -221,7 +225,7 @@
     "itens-folha.mjs": {
       "caminho": "blueprints/corisco/lote-1/itens-fixos/itens-folha.mjs",
       "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/corisco/lote-1/itens-fixos/itens-folha.mjs",
-      "sha256": "5957fccf3141b621ea26a4369a3fd93c6951bf0988a6e853f330e8fe5123c0a8"
+      "sha256": "3438c27108909313be524e5ff2ec395fa96ff6cc6d744d442228b78ec45c495c"
     },
     "itens-prancha.py": {
       "caminho": "blueprints/corisco/lote-1/itens-fixos/itens-prancha.py",
@@ -236,14 +240,32 @@
     "execucao.json": {
       "caminho": "blueprints/corisco/lote-1/itens-fixos/execucao.json",
       "url": "https://github.com/corosolto/client/blob/pre-producao/blueprints/corisco/lote-1/itens-fixos/execucao.json",
-      "sha256": "3ae5152e9725f0700e9c7eab1f55750f8a4e08675bf393afa1cc661461ad6634"
+      "sha256": "c3daf46fb96d5ad664c226a3863707d6f92fa2f0c81ae0025553cc59a540616d"
     }
   },
-  "aprovado_por": "Lampião",
-  "aprovacao": {
-    "commit_origem": "ca4210c197d7baef5562a23969a7c79fda6c06db",
-    "data": "2026-12-01",
-    "mensagem": "status do Lampião \"Corisco: chapéu e bornais aceitos em ca4210c\" (id da mensagem não veio no aviso)",
-    "nota": "aceite cobre arte, seleção, dados e integridade dos arquivos; o Lampião não reexecutou o render"
+  "aprovado_por": null,
+  "aprovacao": "pendente",
+  "rodada_1": {
+    "commit": "ca4210c197d7baef5562a23969a7c79fda6c06db",
+    "veredito": "NÃO ACEITO pelo Lampião (msg_49fab8a96f92) só pela âncora cabeca: o filtro pegava vértices abaixo da linha da testa sem limite (até −2,42 cm), contra o texto do recibo; seleção, vistas, camadas, balões e hashes passaram",
+    "ancora_antiga": {
+      "ponto": [
+        -0.0041,
+        1.514,
+        -0.028
+      ],
+      "vertices": 22
+    },
+    "registro_indevido": "o commit 62ed560 registrou aprovado_por=Lampião no recibo do chapéu com base num aviso de aceite que esta revisão substituiu; este commit desfaz esse registro"
+  },
+  "rodada_2": {
+    "mudanca": "âncora cabeca: filtro |distância ao plano da testa| ≤ 1,2 cm, medida em Y (d = y − (1,535 + 0,146·(z − 0,07))), com verificação no script de que todos os vértices usados estão na faixa",
+    "inalterado": "volumes.json, a seleção de 467 faces, os quatro PNGs-fonte, as duas camadas e as três conferências do chapéu e todos os arquivos dos bornais: byte a byte iguais (conferido com cmp)",
+    "mudou": [
+      "itens-folha.mjs (só o ramo do chapéu)",
+      "chapeu/dados-chapeu.json (só ancoras e ancoras_px)",
+      "chapeu/folha-chapeu.png e folha-chapeu-rotulos.json",
+      "execucao.json (data e tempo)"
+    ]
   }
 }
