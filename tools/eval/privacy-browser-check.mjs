@@ -50,7 +50,8 @@ await context.route('**/*', async route => {
       'storage-report':['Não foi possível salvar a escolha neste navegador.','Escolha salva neste navegador.'],
       'legacy-writer':["const raw=localStorage.getItem(KEY);","const saved=localStorage.getItem(KEY);const raw=saved===null?null:localStorage.getItem(LEGACY_KEY) ?? saved;"],
       remigrate:["if(localStorage.getItem(KEY)===null)migrationSeed=legacySeed();","migrationSeed=legacySeed();"],
-      'stale-migration':["if(localStorage.getItem(KEY)===null)localStorage.setItem(KEY,JSON.stringify(seed));","localStorage.setItem(KEY,JSON.stringify(seed));"],
+      'stale-migration':["if(localStorage.getItem(KEY)===null){\n        const current=legacySeed();","if(true){\n        const current=legacySeed();"],
+      'stale-legacy-seed':['const current=legacySeed();','const current=migrationSeed;'],
       'entry-passive-grant':["...(typeof choice?.analytics==='boolean'?{analytics:choice.analytics}:{})","...{analytics:window.__csPrivacy.allowed()}"],
       'superseded-profile':['if(!saved)return;try{if(current?.authenticated)','try{if(current?.authenticated)'],
       guest:["newsletterDraft=consent.checked;onGuest();","window.__csPrivacy.setPageUsage(true);newsletterDraft=consent.checked;onGuest();"],
@@ -141,6 +142,23 @@ async function checkCutover() {
     await booting.reload();
     assert.deepEqual(await effective(booting),[false,false],'A concurrent first boot must not overwrite v2 refusal');
     console.log('PASS first boot racing a new-tab refusal');
+
+    await first.evaluate(() => window.holdPrivacyLock());
+    await legacy.evaluate(() => localStorage.removeItem('cs_privacy_v2'));
+    await legacyWrite(true);
+    const waiting = await openNew();
+    assert.equal(await stored(waiting),null,'No record may commit before the migration lock is released');
+    await legacyWrite(false);
+    await first.evaluate(() => window.unlock());
+    await waiting.waitForFunction(() => localStorage.getItem('cs_privacy_v2')!==null,null,{timeout:3000});
+    assert.equal(JSON.parse(await stored(waiting)).analytics,false,'A refusal written before migration commits must win');
+    assert.deepEqual(await effective(waiting),[false,false]);
+    await legacyWrite(true);
+    await waiting.reload();
+    assert.deepEqual(await effective(waiting),[false,false],'A legacy grant after migration cannot erase the refusal');
+    assert.equal(await waiting.evaluate(()=>window.legacyReads),0,'The cutover must not read v1 again after completion');
+    console.log('PASS legacy refusal before the first v2 commit survives migration and reload');
+
     await legacy.evaluate(()=>{
       localStorage.removeItem('cs_privacy');
       localStorage.removeItem('cs_privacy_v2');
@@ -157,7 +175,7 @@ async function checkCutover() {
   } finally { await Promise.all(pages.map(page=>page.close())); }
 }
 
-async function checkWithdrawRetry() {
+async function checkWithdrawOnce() {
   const page = await context.newPage();
   try {
     await page.addInitScript(() => {
@@ -168,11 +186,7 @@ async function checkWithdrawRetry() {
         const request={signal:options.signal};
         const finish=new Promise(resolve => {request.finish=resolve;});
         window.deliveries.push(request);
-        return fetch(url,options).then(async response=>{
-          request.status=response.status;
-          await finish;
-          return response;
-        },async error=>{
+        return fetch(url,options).catch(async error=>{
           await finish;
           throw error;
         });
@@ -181,32 +195,23 @@ async function checkWithdrawRetry() {
     await page.goto(origin, {waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>window.ready);
     const toggle = enabled => page.evaluate(enabled=>window.__csPrivacy.setPageUsage(enabled),enabled);
-    const waitForDelivery = count => page.waitForFunction(count=>window.deliveries.length===count,count,{timeout:3000});
     holdDelivery=true;
-    await toggle(true);
-    await waitForDelivery(1);
+    await Promise.all([
+      page.waitForRequest(req=>req.url()===origin+'/api/usage-event',{timeout:3000}),
+      toggle(true),
+    ]);
     await toggle(false);
     assert.equal(await page.evaluate(()=>window.deliveries[0].signal.aborted),true);
     await toggle(true);
-    await waitForDelivery(2);
+    assert.equal(await page.evaluate(()=>window.deliveries.length),1,'Reconsent must not retry a page view in the same document');
     await page.evaluate(async () => {
       window.deliveries[0].finish();
       await new Promise(resolve=>setTimeout(resolve,0));
     });
     await toggle(false);
-    assert.equal(await page.evaluate(()=>window.deliveries[1].signal.aborted),true,'The older completion must preserve the newer request controller');
-    holdDelivery=false;
     await toggle(true);
-    await waitForDelivery(3);
-    await page.waitForFunction(()=>window.deliveries[2].status===204);
-    await page.evaluate(async () => {
-      window.deliveries[2].finish();
-      await new Promise(resolve=>setTimeout(resolve,0));
-    });
-    await toggle(false);
-    await toggle(true);
-    assert.equal(await page.evaluate(()=>window.deliveries.length),3,'A completed page view must stay counted once');
-    console.log('PASS aborted POST retries after explicit opt-in and completed POST counts once');
+    assert.equal(await page.evaluate(()=>window.deliveries.length),1,'Settling a withdrawn request must not allow another attempt');
+    console.log('PASS withdrawal aborts the POST and reconsent keeps one attempt per document');
   } finally {
     holdDelivery=false;
     for (const release of heldDeliveries.splice(0)) release();
@@ -241,7 +246,7 @@ await context.addInitScript(() => {
   });
 });
 async function checkBrowser() {
-  if (!mutant) await checkWithdrawRetry();
+  if (!mutant) await checkWithdrawOnce();
   const first = await context.newPage();
   await first.addInitScript(() => localStorage.setItem('cs_privacy_v2', JSON.stringify({version:'corosolto-analytics-v1',analytics:true})));
   await first.goto('https://corosolto.com.br/', {waitUntil:'domcontentloaded'});

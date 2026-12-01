@@ -160,7 +160,21 @@
   if(migrationSeed) {
     const seed=migrationSeed;
     void withLock(()=>{
-      if(localStorage.getItem(KEY)===null)localStorage.setItem(KEY,JSON.stringify(seed));
+      if(localStorage.getItem(KEY)===null){
+        const current=legacySeed();
+        const record=current.analytics===false?current:seed;
+        if(record.analytics!==false && current.pageUsage?.enabled===false)record.pageUsage=current.pageUsage;
+        const lateRefusal=record.analytics===false && seed.analytics!==false && !localRefusal;
+        migrationSeed=record;
+        try { localStorage.setItem(KEY,JSON.stringify(record)); }
+        finally {
+          if(lateRefusal){
+            knownRefusal=true;
+            clearOptionalStorage();
+            notify(record);
+          }
+        }
+      }
       migrationSeed=undefined;
       notifyPage();
     }).catch(()=>{});

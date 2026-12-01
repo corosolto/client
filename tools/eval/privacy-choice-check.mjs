@@ -93,13 +93,9 @@ assert(script.length > 0, 'Configured binding must serve the local emitter');
     listeners.dispatchEvent(new Event('cs-page-usage-change'));
   };
   let emitter = script;
-  if (mutant === 'drop-withdraw-retry') {
-    assert(emitter.includes('sent = false;\n        request.abort();'), 'Mutation must apply');
-    emitter = emitter.replace('sent = false;\n        request.abort();', 'request.abort();');
-  }
-  if (mutant === 'detach-new-request') {
-    assert(emitter.includes('if (pending === request) pending = null;'), 'Mutation must apply');
-    emitter = emitter.replace('if (pending === request) pending = null;', 'pending = null;');
+  if (mutant === 'retry-after-withdrawal') {
+    assert(emitter.includes('request.abort();'), 'Mutation must apply');
+    emitter = emitter.replace('request.abort();', 'sent = false; request.abort();');
   }
   vm.runInNewContext(emitter, {
     window, AbortController,
@@ -110,18 +106,12 @@ assert(script.length > 0, 'Configured binding must serve the local emitter');
   change(false);
   assert(deliveries[0].signal.aborted, 'Withdrawal must abort the pending page view');
   change(true);
-  assert.equal(deliveries.length, 2, 'Explicit reconsent must retry an aborted page view');
+  assert.equal(deliveries.length, 1, 'Reconsent must not retry a page view in the same document');
   deliveries[0].resolve();
   await new Promise(setImmediate);
   change(false);
-  assert(deliveries[1].signal.aborted, 'Completion of the old request must not detach the new controller');
   change(true);
-  assert.equal(deliveries.length, 3);
-  deliveries[2].resolve();
-  await new Promise(setImmediate);
-  change(false);
-  change(true);
-  assert.equal(deliveries.length, 3, 'A completed page view must count only once per document');
+  assert.equal(deliveries.length, 1, 'Settling a withdrawn request must not allow another attempt');
 }
 requireSafeText(script, 'The emitted script must only carry first-party code and settings');
 requireSafeText(JSON.stringify([...scriptResponse.headers]), 'Script headers carry server-only data');

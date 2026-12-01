@@ -13,7 +13,6 @@ export const usageScript = `(() => {
       if (pending) {
         const request = pending;
         pending = null;
-        sent = false;
         request.abort();
       }
       return;
@@ -32,7 +31,7 @@ export const usageScript = `(() => {
       referrer: '',
       referrerPolicy: 'strict-origin',
       signal: request.signal,
-    }).catch(() => {}).finally(() => { if (pending === request) pending = null; });
+    }).catch(() => {}).finally(() => { pending = null; });
   }
   window.addEventListener('cs-page-usage-change', update);
   update();

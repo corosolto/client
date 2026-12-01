@@ -14,8 +14,10 @@ if(mutant==='prewrite-telemetry')mutate('if(revision!==telemetryRevision)return 
 if(mutant==='prewrite-page')mutate('if(revision!==pageRevision || (enabled && telemetryAt!==telemetryRevision))return null;','if(false)return null;');
 if(mutant==='no-lock-telemetry' || mutant==='no-lock-page')mutate('function withLock(callback) {','function withLock(callback) { return Promise.resolve(callback());');
 if(mutant==='unknown-is-refusal')mutate('if(telemetry(record)?.analytics===false){knownRefusal=true;clearSessionStorage();}','if(record?.analytics===false){knownRefusal=true;clearSessionStorage();}');
+if(mutant==='stale-legacy-seed')mutate('const current=legacySeed();','const current=migrationSeed;');
+if(mutant==='discard-unsaved-legacy-refusal')mutate('migrationSeed=record;','');
 if(mutant==='no-session-cleanup'){mutate('if(telemetry(record)?.analytics===false){knownRefusal=true;clearSessionStorage();}','if(telemetry(record)?.analytics===false){knownRefusal=true;}');mutate('if(!allowed())clearSessionStorage();','if(false)clearSessionStorage();');}
-assert(!mutant || ['no-lock-telemetry','no-lock-page','no-session-cleanup','qa-unconditional-restore','prewrite-telemetry','prewrite-page','unknown-is-refusal','timeout-late-commit','forget-page-invalidation','late-error-rollback'].includes(mutant),'Unknown mutation');
+assert(!mutant || ['no-lock-telemetry','no-lock-page','no-session-cleanup','qa-unconditional-restore','prewrite-telemetry','prewrite-page','unknown-is-refusal','timeout-late-commit','forget-page-invalidation','late-error-rollback','stale-legacy-seed','discard-unsaved-legacy-refusal'].includes(mutant),'Unknown mutation');
 const initial=(page=true)=>JSON.stringify({version:'corosolto-analytics-v1',analytics:true,...(page?{pageUsage:{version:'corosolto-page-view-v1',enabled:true}}:{})});
 function fixture(){
   const values=new Map([['cs_privacy_v2',initial()]]),queue=[],writes=[],timers=new Map();let locked=false,nextTimer=0;
@@ -170,6 +172,42 @@ async function withoutIndexedDB(){
   assert.equal(JSON.parse(f.values.get('cs_privacy_v2')).analytics,true,'Unavailable locks must not claim a persisted refusal');
   assert.equal(a.privacy.pageAllowed(),false,'Unavailable locks must keep pages disabled');
 }
+async function legacyRefusalDuringMigration(){
+  for(const [purpose,refuseFirst,blockedWrite] of [['analytics',false],['analytics',true],['pageUsage',false],['pageUsage',true],['analytics',false,true]]){
+    const f=fixture();
+    const denied=JSON.parse(initial());
+    if(purpose==='analytics')denied.analytics=false;
+    else denied.pageUsage.enabled=false;
+    f.values.delete('cs_privacy_v2');
+    f.values.set('cs_privacy',refuseFirst?JSON.stringify(denied):initial());
+    let release;
+    const held=f.locks.request('cs-privacy-choice',()=>new Promise(resolve=>{release=resolve;}));
+    await Promise.resolve();
+    const booting=f.tab();
+    assert.equal(f.writes.length,0,'Migration must wait for the lock');
+    if(purpose==='analytics' && refuseFirst)assert.equal(booting.privacy.allowed(),false,'Boot must honor a saved refusal immediately');
+    booting.state.failWrite=blockedWrite;
+    f.values.set('cs_privacy',refuseFirst?initial():JSON.stringify(denied));
+    await Promise.resolve();
+    release();await held;
+    await f.locks.request('cs-privacy-choice',()=>{});
+    if(blockedWrite){
+      assert.equal(f.writes.length,0,'Failed migration must not report a persisted choice');
+      assert.equal(booting.privacy.allowed(),false,'An observed legacy refusal must stay effective when migration cannot write');
+      assert(!booting.sessions.has('cs_session'),'An observed refusal must clear pending attribution even when migration cannot write');
+      continue;
+    }
+    assert.equal(f.writes.length,1,'Migration must write only once');
+    if(purpose==='analytics'){
+      assert.equal(f.writes[0].analytics,false,'A refusal written before migration commits must win');
+      assert.equal(booting.privacy.allowed(),false,'The migrated refusal must become effective in the booting tab');
+      assert(!booting.sessions.has('cs_session'),'The migrated refusal must clear pending attribution');
+    }else{
+      assert.equal(f.writes[0].pageUsage.enabled,false,'A legacy page refusal must survive the cutover');
+    }
+    assert.equal(booting.privacy.pageAllowed(),false,'Migration must respect the legacy refusal of page views');
+  }
+}
 if((!which && (!mutant || mutant==='no-lock-telemetry' || mutant==='no-lock-page')) || which==='concurrent')await concurrent();
 if((!which && (!mutant || mutant==='no-session-cleanup' || mutant==='unknown-is-refusal')) || which==='session')await session();
 if((!which && (!mutant || mutant==='qa-unconditional-restore')) || which==='qa')await qa();
@@ -177,5 +215,6 @@ if(which==='superseded' || (!which && (!mutant || mutant==='prewrite-telemetry' 
 if(which==='timeout' || (!which && (!mutant || mutant==='timeout-late-commit')))await timeout();
 if(which==='reaccept' || (!which && (!mutant || mutant==='forget-page-invalidation')))await revokeThenReaccept();
 if(which==='late-failure' || (!which && (!mutant || mutant==='late-error-rollback')))await lateFailure();
+if(which==='migration' || (!which && (!mutant || mutant==='stale-legacy-seed' || mutant==='discard-unsaved-legacy-refusal')))await legacyRefusalDuringMigration();
 if(!which && !mutant){await withoutIndexedDB();qaFps();}
 console.log('PASS concurrent preferences, QA and session cleanup');
