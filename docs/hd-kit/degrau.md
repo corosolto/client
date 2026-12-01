@@ -70,9 +70,9 @@ cada textura de cada kit passa pelo registro. Essa parte é medida no navegador 
 A espera do kit acontece com a partida já iniciada atrás da tela de carregamento. Medido em 28/11/2026, isso comia
 cerca de 1 s da contagem: o tempo de jogo na revelação era 1,1 a 1,6 s com kit, contra 0,3 a 0,4 s sem kit.
 
-- No solo e nas partidas com bots o relógio é do cliente: enquanto `hdPronto()` espera, o laço de `main.js` chama
-  `game.update(0, true)` (`hdSegura`), que desenha sem andar o relógio. A contagem começa na revelação.
+- No solo e nas partidas com bots, `hdSegura` liga antes de iniciar a carga do kit. Até a revelação, o laço de
+  `main.js` chama `game.update(0, true)`, que desenha com a contagem parada.
 - No multiplayer o relógio é do servidor e nada muda.
-- O launch-watchdog não é afetado: os dois quadros anteriores à espera já andaram o relógio (`g.time > 0`).
+- O launch-watchdog reconhece o primeiro quadro por `_rafFrames`, mesmo com o relógio em zero.
 - Teto vencido vira `console.warn('[kit-hd] teto', mapa, ms, degrau)` e `console.error('kit-hd-teto', mapa, degrau)`:
   o segundo vai ao `js_error`, sem o tempo, para a mensagem ser a mesma em toda ocorrência.

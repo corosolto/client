@@ -2142,9 +2142,8 @@ async function startGame(team, charId, enemyFaction, online = false) {
   let _wp = _lstat.loaded;
   window.__gameLaunch?.begin('partida', 60000, function () {
     const g = window.__game;
-    /* Conclusão é QUADRO (`time` só anda no update() do rAF), não o sub-estado `live`, que
-       falta em countdown/roundEnd. Antes da rede lenta. BUG-167, `eval:launchwatchdog`. */
-    if (g && g.time > 0) return true;
+    /* A cena desenha com o relógio parado durante a carga HD. BUG-167, `eval:launchwatchdog`. */
+    if (g?._rafFrames > 0 && !g._disposed) return true;
     if (_lstat.loaded > _wp) { _wp = _lstat.loaded; return 'rede-lenta'; }
     return false;
   });
@@ -2414,6 +2413,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
     aplica: (fn, n) => (window.__kitHD = fn ? fn(jogoHD.scene, jogoHD.renderer, { ...kitHD[2], nivel: n }) : null),
     aviso: (e) => console.error('[kit-hd] falha', jogoHD._mapId, kitHD[0], e),
   });
+  hdSegura = !jogoHD.online;
   hdCtl.solta();
   /* Resto das armas em ocioso no desktop usa malha real em cada drop. Mobile conserva
      o fallback jogável porque o preload de catálogo durante a partida causava travadas. */
@@ -2466,11 +2466,13 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   game.start();
   // esconde o loading só depois do 1º frame REAL da partida renderizado
   await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  if (lancamentoPerdeu(meuLancamento)) return;
   await hdPronto();
   /* Nestes dois quadros cabe uma saída, uma queda ou uma remontagem: quem perdeu a corrida não
      toca em `game` (era nulo em #608/#609) nem na tela do lançamento que assumiu. */
   if (lancamentoPerdeu(meuLancamento)) return;
   hideLoading();
+  hdSegura = false;
   // registra nick no ranking global (silencioso se a API não estiver no ar)
   const nick = $('nick-input').value.trim();
   registeredNick = nick; heartbeatOff = false; rankingBloqueado = '';
@@ -4684,9 +4686,10 @@ async function hdPronto() {
   const ctl = hdCtl;
   if (!ctl) return;
   const g = game, t0 = performance.now();
-  hdSegura = !!g && !g.online;
-  try { if (await ctl.pronto(HD_TETO_MS) === 'teto' && hdCtl === ctl) { console.warn('[kit-hd] teto', g?._mapId, Math.round(performance.now() - t0), DEGRAUS[escada.degrau].nome); console.error('kit-hd-teto', g?._mapId, DEGRAUS[escada.degrau].nome); } }
-  finally { if (hdCtl === ctl) hdSegura = false; }
+  if (await ctl.pronto(HD_TETO_MS) === 'teto' && hdCtl === ctl) {
+    console.warn('[kit-hd] teto', g?._mapId, Math.round(performance.now() - t0), DEGRAUS[escada.degrau].nome);
+    console.error('kit-hd-teto', g?._mapId, DEGRAUS[escada.degrau].nome);
+  }
 }
 function nivelHDAgora() { return nivelHD({ hdQ: HD_Q, compat: COMPAT_MODE, contido: hdContido, soComFlag: hdSoComFlag, degrau: escada.degrau }); }
 function aplicaDegrau(i) {

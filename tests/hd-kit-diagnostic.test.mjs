@@ -12,11 +12,12 @@ const loader = source.slice(start, end).replace('import(kitHD[0])', 'importa(kit
 assert.notEqual(loader, source.slice(start, end), 'test must substitute the real dynamic import');
 
 async function run({ importa, hdQ = '1', map = 'velho_oeste', active = true }) {
-  const game = { _mapId: map, scene: {}, renderer: {} };
+  const game = { _mapId: map, online: false, scene: {}, renderer: {} };
   const errors = [];
   const window = { __game: active ? game : {} };
   vm.runInNewContext(loader, {
-    game, window, importa, controleHD, hdCtl: null, hdSoComFlag: false,
+    game, window, importa, controleHD, hdCtl: null, hdSoComFlag: false, hdSegura: false,
+    meuLancamento: 1, lancamentoPerdeu: (n) => n !== 1,
     nivelHDAgora: () => nivelHD({ hdQ, degrau: 0 }),
     console: { error: (...args) => errors.push(args) },
   });

@@ -52,9 +52,10 @@ const MUTANTES = {
   'kit-sem-teardown': ['main', (t) => tira(t, 'try { kit?.desliga(); } finally { game?.dispose(); }', 'game?.dispose();'), 'HD5'],
   'pronto-sem-teto': ['kit', (t) => tira(t, "Promise.race([carga.then(() => 'pronto'), new Promise((ok) => relogio(() => ok('teto'), tetoMs))])", "carga.then(() => 'pronto')"), 'HD2'],
   'relogio-anda-na-espera': ['main', (t) => tira(t, '  if (game && !csOpen && hdSegura) game.update(0, true);\n  else if (game && !csOpen) {', '  if (game && !csOpen) {'), 'HD7'],
-  'segura-o-online': ['main', (t) => tira(t, 'hdSegura = !!g && !g.online;', 'hdSegura = !!g;'), 'HD7'],
-  'relogio-preso': ['main', (t) => tira(t, '  finally { if (hdCtl === ctl) hdSegura = false; }\n', ''), 'HD7'],
-  'teto-mudo': ['main', (t) => tira(t, "console.error('kit-hd-teto', g?._mapId, DEGRAUS[escada.degrau].nome); ", ''), 'HD7'],
+  'relogio-anda-antes-da-espera': ['main', (t) => tira(tira(t, '  hdSegura = !jogoHD.online;\n'), '  const g = game, t0 = performance.now();\n', '  const g = game, t0 = performance.now();\n  hdSegura = !g.online;\n'), 'HD7'],
+  'segura-o-online': ['main', (t) => tira(t, 'hdSegura = !jogoHD.online;', 'hdSegura = true;'), 'HD7'],
+  'relogio-preso': ['main', (t) => tira(t, '  hideLoading();\n  hdSegura = false;\n', '  hideLoading();\n'), 'HD7'],
+  'teto-mudo': ['main', (t) => tira(t, "    console.error('kit-hd-teto', g?._mapId, DEGRAUS[escada.degrau].nome);\n"), 'HD7'],
   'falha-sem-url': ['main', (t) => tira(t, "console.error('[kit-hd] falha', jogoHD._mapId, kitHD[0], e)", "console.error('[kit-hd] falha', jogoHD._mapId, e)"), 'HD5'],
   'falha-so-no-console': ['main', (t) => tira(t, "console.error('[kit-hd] falha'", "console.warn('[kit-hd] falha'"), 'HD5'],
   'tabela-fantasma': ['main', (t) => tira(t, "    lajes: ['./map_lajes_hd.js', 'aplicaLajesHD', {}],", "    lajes: ['./map_lajes_hd.js', 'aplicaLajesHD', {}],\n    fantasma: ['./map_fantasma_hd.js', 'aplicaFantasmaHD', {}],"), 'HD5'],
@@ -219,8 +220,31 @@ console.log('\n· o uso em main.js e nos kits');
     'HD5 · a revelação da partida espera hdPronto(), com teto, e a guarda de lançamento perdido vem depois');
   cobra(/nivelHD\(\{ hdQ: HD_Q, compat: COMPAT_MODE, contido: hdContido, soComFlag: hdSoComFlag, degrau: escada\.degrau \}\)/.test(srcMain), 'HD5 · o nível lê ?hd, COMPAT_MODE, máquina contida, a marca so-com-flag e o degrau da escada');
   cobra(/hdSoComFlag = kitHD\?\.\[3\] === 'so-com-flag';/.test(srcMain), 'HD5 · a marca so-com-flag da tabela chega à decisão');
-  cobra(/if \(game && !csOpen && hdSegura\) game\.update\(0, true\);/.test(srcMain) && /hdSegura = !!g && !g\.online;/.test(srcMain) && /finally \{ if \(hdCtl === ctl\) hdSegura = false; \}/.test(srcMain),
-    'HD7 · offline o relógio da partida não anda enquanto a revelação espera o kit, e é solto no fim da espera; online não é tocado');
+  const inicio = srcMain.match(/  game\.start\(\);\n[\s\S]*?  \/\/ registra nick/)?.[0];
+  const espera = srcMain.match(/async function hdPronto\(\) \{[\s\S]*?\n\}/)?.[0];
+  const quadro = srcMain.match(/  if \(game && !csOpen[^\n]*[\s\S]*?(?= else if \(!game\))/)?.[0];
+  if (bloco && inicio && espera && quadro) {
+    for (const online of [false, true]) {
+      let tempo = 0, liberaHD;
+      const quadros = [], tempos = [];
+      const game = { _mapId: 'lajes', online, start() {}, update(dt) { tempo += dt; } };
+      const app = { game, window: { __game: game }, meuLancamento: 1, lancamentoPerdeu: () => false,
+        controleHD: () => ({ solta() {}, pronto: () => new Promise((ok) => { liberaHD = ok; }) }),
+        nivelHDAgora: () => 3, hdSegura: false, performance, HD_TETO_MS: 4000, csOpen: false, dtReal: 0.05, PASSO_TETO: 4,
+        requestAnimationFrame: (fn) => quadros.push(fn), hideLoading: () => tempos.push(tempo) };
+      const desenha = runInNewContext(`() => { ${quadro} }`, app);
+      const revela = runInNewContext(`(async () => { ${bloco}\n${espera}\n${inicio}\n})()`, app);
+      for (let i = 0; i < 2; i++) { desenha(); quadros.shift()(); }
+      await tick();
+      desenha();
+      liberaHD?.('pronto');
+      await revela;
+      desenha();
+      const revelacao = online ? 3 * app.dtReal : 0;
+      cobra(tempos[0] === revelacao && tempo === revelacao + app.dtReal,
+        `HD7 · ${online ? 'online' : 'offline'} usa ${tempos[0]?.toFixed(3) ?? 'sem leitura'} s até a revelação e ${tempo.toFixed(3)} s após mais um quadro`);
+    }
+  } else cobra(false, 'HD7 · faltam os trechos de abertura, espera HD ou atualização');
   cobra(/const HD_TETO_MS = 4000;/.test(srcMain) && /console\.warn\('\[kit-hd\] teto', g\?\._mapId, Math\.round\(performance\.now\(\) - t0\), DEGRAUS\[escada\.degrau\]\.nome\)/.test(srcMain) && /console\.error\('kit-hd-teto', g\?\._mapId, DEGRAUS\[escada\.degrau\]\.nome\)/.test(srcMain),
     'HD7 · teto de 4 s na espera; teto vencido vai ao console (mapa, tempo, degrau) e ao js_error (kit-hd-teto, mapa, degrau)');
   cobra(/aviso: \(e\) => console\.error\('\[kit-hd\] falha', jogoHD\._mapId, kitHD\[0\], e\)/.test(srcMain), 'HD5 · falha de import ou de aplicação do kit vai ao js_error com mapa, URL do import e o erro original');
