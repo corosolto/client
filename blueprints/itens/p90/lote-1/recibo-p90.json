@@ -108,6 +108,30 @@
     "p90-folha.png": {"caminho": "blueprints/itens/p90/lote-1/p90-folha.png", "sha256": "9f4f95f6d528b1225935cf244c7a57028c370ec16c98ec2afcf26a51a1436184"}
   },
   "sha256_deste_recibo": "em recibo-p90.json.sha256",
-  "aprovado_por": null,
-  "revisao_independente": null
+  "aprovado_por": "Hipster Alternativo",
+  "revisao_independente": {
+    "status": "aceito",
+    "revisor": "Hipster Alternativo",
+    "commit_origem": "949892445199eae4bcf49cdffe0402c0f5a74ff3",
+    "data": "2026-12-01",
+    "mensagem": "resposta ao msg_93e1d6f056bb",
+    "verificacoes": [
+      "10 hashes do recibo e o sidecar da candidata conferem; o commit de origem acrescenta somente os 12 arquivos de blueprints/itens/p90/lote-1",
+      "p90.glb obtido por git de staging@ebbd9500a53033e0c32a07dc8cb9262e79071edc, sem usar o worktree do gerador; GLB SHA-256 6fda87809ab60e1fea7a1e7bf5ebc5355e6ee70d595f7c4610ed88e847560aa2, igual a WORLD_VER.p90, com nó único 'p90' sem transformação",
+      "CFG len 0,52, rot [0,90,0], gripZ 0,55; MODEL_ALIAS vazio, sem MAG, P90 fora de ONE_HANDED e CHAR_WEAPON dollynho/padata/fluxo/assombracao-lanhouse",
+      "weaponModel reproduzido com GLTFLoader do three: 6.121 vértices, 4.942 triângulos, escala 0,5210176125244619 e deslocamento 0,049902; boca com 193 vértices, coronha com 386 e guarda (0,005; -0,045; 0,1381536) iguais a ancoras-p90.json",
+      "silhueta rasterizada pelo revisor a partir dos triângulos do three: 0 de 10.758 pixels de borda sem traço a até 3 px (perfil 0/5.227, frente 0/1.537, costas 0/1.537, topo 0/2.457); traço fora da silhueta no máximo 3,16 px",
+      "mutantes próprios detectados: sem yaw 8.519 pixels sem traço; yaw 270 em vez de 90, 4.940, pegos no perfil (3.746) e topo (1.194), enquanto frente/costas sozinhas não distinguem a rotação pela simetria frontal; deslocamento de 1 px produziu 13 a 883 pixels de traço fora; buraco de 13 px na borda detectado nas quatro vistas",
+      "prancha 2514×2193 e fontes abertas em resolução nativa: corpo bullpup, carregador superior, dois vãos do punho, trilho e quebra-chamas coerentes; título, dez rótulos e escala de 0,52 m corretos",
+      "não reexecutou p90-folha.mjs nem a composição SVG/PNG, não rodou o recompute Python do gerador e não conferiu a reprodução byte a byte; essas provas já constam na validação do gerador"
+    ],
+    "ferramenta_revisao": "GLTFLoader do three para o caminho do runtime e rasterização independente da silhueta com mutantes",
+    "medidas_runtime": {
+      "punho": "dentro nas quatro vistas; no corpo, acima e atrás do vão do polegar, não no punho visual",
+      "guarda": "dentro no topo, na frente e nas costas; no perfil, fora do material a 1,46 cm da superfície mais próxima, mas dentro do vão do guarda-mato dianteiro; considerar que ali entra a mão do gatilho numa P90 ao revisar a pose",
+      "boca": "dentro nas quatro vistas",
+      "coronha": "dentro nas quatro vistas",
+      "nota": "coordenadas fiéis ao runtime para a futura régua 3D/IK, não defeitos da folha"
+    }
+  }
 }
