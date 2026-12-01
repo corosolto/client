@@ -29,8 +29,12 @@
   "transformacao": {
     "replica": "weaponModel('shotgun') sem skin; o GLB não recebe pente procedural",
     "cfg": {
-      "len": 1.0,
-      "rot": [0, 0, 0],
+      "len": 1,
+      "rot": [
+        0,
+        0,
+        0
+      ],
       "gripZ": 0.6,
       "vm": 0.86
     },
@@ -46,42 +50,102 @@
     "vistas": {
       "perfil": {
         "arquivo": "fonte-perfil.png",
-        "tamanho_px": [2080, 484],
+        "tamanho_px": [
+          2080,
+          484
+        ],
         "descricao": "lado -X da arma; boca à direita (+Z), cima +Y",
         "eixos_tela": {
-          "direita": [0, 0, 1],
-          "cima": [0, 1, 0],
-          "olhar": [1, 0, 0]
+          "direita": [
+            0,
+            0,
+            1
+          ],
+          "cima": [
+            0,
+            1,
+            0
+          ],
+          "olhar": [
+            1,
+            0,
+            0
+          ]
         }
       },
       "frente": {
         "arquivo": "fonte-frente.png",
-        "tamanho_px": [178, 484],
+        "tamanho_px": [
+          178,
+          484
+        ],
         "descricao": "de frente para a boca; direita da tela = +X, cima +Y",
         "eixos_tela": {
-          "direita": [1, 0, 0],
-          "cima": [0, 1, 0],
-          "olhar": [0, 0, -1]
+          "direita": [
+            1,
+            0,
+            0
+          ],
+          "cima": [
+            0,
+            1,
+            0
+          ],
+          "olhar": [
+            0,
+            0,
+            -1
+          ]
         }
       },
       "costas": {
         "arquivo": "fonte-costas.png",
-        "tamanho_px": [178, 484],
+        "tamanho_px": [
+          178,
+          484
+        ],
         "descricao": "de frente para a coronha; direita da tela = -X, cima +Y",
         "eixos_tela": {
-          "direita": [-1, 0, 0],
-          "cima": [0, 1, 0],
-          "olhar": [0, 0, 1]
+          "direita": [
+            -1,
+            0,
+            0
+          ],
+          "cima": [
+            0,
+            1,
+            0
+          ],
+          "olhar": [
+            0,
+            0,
+            1
+          ]
         }
       },
       "topo": {
         "arquivo": "fonte-topo.png",
-        "tamanho_px": [2080, 178],
+        "tamanho_px": [
+          2080,
+          178
+        ],
         "descricao": "de cima; boca à direita (+Z), cima da tela = +X",
         "eixos_tela": {
-          "direita": [0, 0, 1],
-          "cima": [1, 0, 0],
-          "olhar": [0, -1, 0]
+          "direita": [
+            0,
+            0,
+            1
+          ],
+          "cima": [
+            1,
+            0,
+            0
+          ],
+          "olhar": [
+            0,
+            -1,
+            0
+          ]
         }
       }
     },
@@ -98,43 +162,91 @@
   },
   "ancoras": {
     "punho": {
-      "ponto_m": [0, 0, 0],
+      "ponto_m": [
+        0,
+        0,
+        0
+      ],
       "direcao": {
-        "cima": [0, 1, 0],
-        "frente": [0, 0, 1]
+        "cima": [
+          0,
+          1,
+          0
+        ],
+        "frente": [
+          0,
+          0,
+          1
+        ]
       },
       "origem": "gripPoints('shotgun').grip"
     },
     "guarda": {
-      "ponto_m": [0.005, -0.045, 0.2362],
+      "ponto_m": [
+        0.005,
+        -0.045,
+        0.2362
+      ],
       "direcao": {
-        "cima": [0, 1, 0],
-        "frente": [0, 0, 1]
+        "cima": [
+          0,
+          1,
+          0
+        ],
+        "frente": [
+          0,
+          0,
+          1
+        ]
       },
       "origem": "gripPoints('shotgun').fore = (0.005, -0.045, 0.82 * len * (1 - gripZ) * 0.72), com len 1.00 e gripZ 0.6"
     },
     "boca": {
-      "ponto_m": [0.0018, 0.0785, 0.6],
+      "ponto_m": [
+        0.0018,
+        0.0785,
+        0.6
+      ],
       "direcao": {
-        "cima": [0, 1, 0],
-        "frente": [0, 0, 1]
+        "cima": [
+          0,
+          1,
+          0
+        ],
+        "frente": [
+          0,
+          0,
+          1
+        ]
       },
       "origem": "weaponMetrics('shotgun').muzzle, recalculado pelo algoritmo de measureGun: centroide dos vértices nos 2% mais avançados em +Z",
       "vertices_usados": 67
     },
     "coronha": {
-      "ponto_m": [0.0016, -0.029, -0.392],
+      "ponto_m": [
+        0.0016,
+        -0.029,
+        -0.392
+      ],
       "direcao": {
-        "cima": [0, 1, 0],
-        "frente": [0, 0, 1]
+        "cima": [
+          0,
+          1,
+          0
+        ],
+        "frente": [
+          0,
+          0,
+          1
+        ]
       },
       "origem": "DERIVADA, sem âncora nomeada no runtime: centroide dos vértices nos 2% mais recuados em -Z",
       "vertices_usados": 134
     }
   },
   "escala_real": {
-    "comprimento_canonico_m": 1.0,
-    "comprimento_medido_box_z_m": 1.0,
+    "comprimento_canonico_m": 1,
+    "comprimento_medido_box_z_m": 1,
     "boneco_m": 1.8,
     "painel": "boneco e perfil da arma reduzidos juntos para 380 px por metro, sem esticar"
   },
@@ -143,7 +255,7 @@
     "render_s": 0.228,
     "geracao_total_ate_svg_s": 0.253,
     "composicao_inicial_s": "não medida",
-    "reproducao_render_e_svg_s": 0.273069670,
+    "reproducao_render_e_svg_s": 0.27306967,
     "reproducao_chrome_s": 0.447808825,
     "reproducao_total_s": 0.720878495,
     "revisao_e_retrabalho": "não medido; nenhuma correção visual foi necessária antes desta candidata"
@@ -157,10 +269,22 @@
   "validacao": {
     "asserts_do_gerador": "CFG, fórmulas de grip/medida, GLB, comprimento de 1,00 m, vistas não vazias, dez projeções de âncora dentro dos limites, dez rótulos sem conflito e cobertura integral da silhueta",
     "silhueta": {
-      "perfil": {"pixels_sem_traco": 0, "pixels_silhueta": 6701},
-      "frente": {"pixels_sem_traco": 0, "pixels_silhueta": 1006},
-      "costas": {"pixels_sem_traco": 0, "pixels_silhueta": 1006},
-      "topo": {"pixels_sem_traco": 0, "pixels_silhueta": 4240},
+      "perfil": {
+        "pixels_sem_traco": 0,
+        "pixels_silhueta": 6701
+      },
+      "frente": {
+        "pixels_sem_traco": 0,
+        "pixels_silhueta": 1006
+      },
+      "costas": {
+        "pixels_sem_traco": 0,
+        "pixels_silhueta": 1006
+      },
+      "topo": {
+        "pixels_sem_traco": 0,
+        "pixels_silhueta": 4240
+      },
       "total_pixels_sem_traco": 0,
       "mutante": "remover um pixel obrigatório por vista produz um pixel sem traço e é detectado nas quatro vistas"
     },
@@ -168,7 +292,10 @@
     "pngs": "decoder independente com struct+zlib: quatro fontes grayscale 8-bit não interlaçadas, filtro zero e somente pixels 0/255; dimensões conferem com vistas-escopeta.json; prancha RGB 3396×2096 não interlaçada",
     "inspecao_visual": "prancha completa, quatro fontes e recortes nativos de frente/costas abertos; contornos laterais contínuos, textos legíveis e marcadores sem conflito",
     "reproducao": "segunda geração em /tmp/lampiao-escopeta-repro-65: quatro fontes, âncoras, rótulos, SVG e PNG final byte a byte iguais; vistas-escopeta.json não entra na igualdade por conter tempos de execução",
-    "prancha_png_px": [3396, 2096],
+    "prancha_png_px": [
+      3396,
+      2096
+    ],
     "prancha_sha256_reproduzido": "ab3ca4a3f1e09e5a137aad32243898c0165c6c9870da4ab6a6a322f97665bb99",
     "rotulos": {
       "quantidade": 10,
@@ -225,9 +352,21 @@
     }
   },
   "sha256_deste_recibo": "em recibo-escopeta.json.sha256",
-  "aprovado_por": null,
+  "aprovado_por": "Hipster Alternativo",
   "revisao_independente": {
-    "status": "pendente",
-    "revisor": "Hipster Alternativo"
+    "status": "aceito",
+    "revisor": "Hipster Alternativo",
+    "commit_origem": "f5cc5f5fc582781f3f5816df32741df0307e5cdb",
+    "data": "2026-12-01",
+    "mensagem": "resposta ao msg_5dfc898b6bc1",
+    "verificacoes": [
+      "10 hashes do recibo e sidecar conferem",
+      "GLB public/models/weapons/shotgun.glb em staging@869a3e83 tem SHA-256 982c4ce5…6093, igual a WORLD_VER.shotgun; FAMILY_VER.shotgun (7dd394ac31) é outro asset (família de primeira pessoa) e não se aplica; arma canônica do Chupa-cabra = shotgun em characters.js",
+      "normalização e âncoras recalculadas com script próprio (CFG shotgun len 1,00, rot [0,0,0], gripZ 0,6): s = 1,001957, deslocamento 0,099805; punho, guarda, boca (67 vértices) e coronha (134 vértices) idênticos a ancoras-escopeta.json",
+      "silhueta do GLB rasterizada por cobertura de z-buffer na mesma câmera, escala e enquadramento: 0 pixel de borda sem traço a até 3 px (perfil 0/5.806, frente 0/896, costas 0/895, topo 0/4.194); traço fora da silhueta só em cantos de antialias, no máximo 3,16 px",
+      "10 rótulos sem conflito; frente e costas inspecionadas na prancha"
+    ],
+    "ferramenta_revisao": "wmask.mjs (SHA-256 b5fc30460c4b011dbd3ff99feb097f89b8f126791cfc3de4dd1d3c73a80421b4)",
+    "observacao": "não bloqueia: no perfil, a guarda do runtime (z 0,236) fica atrás e abaixo da telha da bomba; está declarada como coordenada do runtime, mas a régua 3D deve saber que a mão de apoio não cai sobre a bomba"
   }
 }
