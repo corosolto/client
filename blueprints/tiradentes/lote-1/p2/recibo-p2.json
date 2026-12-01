@@ -119,5 +119,10 @@
     }
   },
   "sha256_deste_recibo": "em recibo-p2.json.sha256",
-  "aprovado_por": null
+  "aprovado_por": "Lampião",
+  "aprovacao": {
+    "commit": "f2e261253ca62ea47355213fe2c69ada4a2dc0be",
+    "data": "2026-12-01",
+    "mensagem": "msg_1f643061063b"
+  }
 }
