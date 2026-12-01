@@ -25,6 +25,8 @@ const MUTANTES_APOIO = {
   'empunhadura-escala': ['glbchars.js', 'fore.divideScalar(gunObj.scale.x || 1);', '', ['m4', 'awp']],
   'empunhadura-familia': ['weapons.js', "SUPPORT_Z[SUPPORT_FAMILY[id] || 'rifle']", 'SUPPORT_Z.rifle', ['awp']],
 };
+// Mutantes que tiram a palma do guarda-mão na vitrine.
+const SELECAO_REPROVA = new Set(['empunhadura-legado', 'empunhadura-escala']);
 const mutanteApoio = Object.hasOwn(MUTANTES_APOIO, MUT) ? MUTANTES_APOIO[MUT] : null;
 if (MUT && MUT !== 'fade' && !mutanteApoio) throw new Error(`mutante desconhecido: ${MUT}`);
 let apoioMutado = false;
@@ -70,8 +72,8 @@ const CADENCIA_AK = 0.1;
 
 const corposApoio = [CHAR, 'mariabonita'];
 const armasApoio = [['m4', 0.25, 0.29], ['awp', 0.24, 0.28]];
-const corpos = MUT === 'fade' ? [CHAR] : corposApoio;
-await G.preloadCharacterAssets(corpos, { weapons: mutanteApoio ? ['m4', 'awp'] : [ARMA, 'pistol', 'm4', 'awp'] });
+const corpos = MUT === 'fade' ? [CHAR] : [...corposApoio, 'mandrake'];
+await G.preloadCharacterAssets(corpos, { weapons: mutanteApoio ? ['m4', 'awp', ARMA] : [ARMA, 'pistol', 'm4', 'awp'] });
 for (const id of corpos) if (!G.hasModel(id)) throw new Error(`${id}.glb não carregou — a régua não sabe medir`);
 const def = CHARACTERS.find((c) => c.id === CHAR);
 
@@ -132,6 +134,63 @@ if (!mutanteApoio) {
     if (!ok) throw Error(`${weaponId}: palma não toca o guarda-mão (${palm.toArray().map(v => v.toFixed(3)).join(', ')} m)`);
   }
 }
+
+/* Vitrine da seleção (preview: true): o Mandrake segura a AK com a palma no guarda-mão
+   sem deformar mais que a staging c2035c7 (p99 0,556; ruins/1e4 27,9), medida com a
+   métrica da select-inflate.mjs neste mesmo caminho. */
+const SELECAO_TETO = { p99: 0.556, ruins1e4: 27.9 };
+function deformacao(m, ref) {
+  const malhas = (g) => { const l = []; g.traverse((o) => { if (o.isSkinnedMesh) l.push(o); }); return l; };
+  const ms = malhas(m.group), rs = malhas(ref.group), r = [];
+  const v = new THREE.Vector3();
+  for (let mi = 0; mi < ms.length; mi++) {
+    const sm = ms[mi], sr = rs[mi], n = sm.geometry.attributes.position.count;
+    sm.skeleton.update(); sr.skeleton.update();
+    const pele = (malha) => {
+      const out = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) {
+        v.fromBufferAttribute(malha.geometry.attributes.position, i); malha.applyBoneTransform(i, v);
+        out[i * 3] = v.x; out[i * 3 + 1] = v.y; out[i * 3 + 2] = v.z;
+      }
+      return out;
+    };
+    const b = pele(sr), p = pele(sm), idx = sm.geometry.index, vistas = new Set();
+    const cnt = idx ? idx.count : n, gi = (k) => (idx ? idx.getX(k) : k);
+    const d = (a, x, y) => Math.hypot(a[x * 3] - a[y * 3], a[x * 3 + 1] - a[y * 3 + 1], a[x * 3 + 2] - a[y * 3 + 2]);
+    for (let k = 0; k + 2 < cnt; k += 3) {
+      const t = [gi(k), gi(k + 1), gi(k + 2)];
+      for (const [x, y] of [[t[0], t[1]], [t[1], t[2]], [t[2], t[0]]]) {
+        const key = x < y ? x * 1e7 + y : y * 1e7 + x;
+        if (vistas.has(key)) continue;
+        vistas.add(key);
+        const L0 = d(b, x, y); if (L0 < 1e-6) continue;
+        const L = d(p, x, y);
+        r.push((L >= L0 ? L / L0 : L0 / Math.max(L, 1e-9)) - 1);
+      }
+    }
+  }
+  r.sort((a, c) => a - c);
+  return { p99: +r[Math.min(r.length - 1, Math.floor(r.length * 0.99))].toFixed(3), ruins1e4: +((1e4 * r.filter((x) => x > 1).length) / r.length).toFixed(1) };
+}
+function verificaSelecao() {
+  const def = CHARACTERS.find((c) => c.id === 'mandrake');
+  const m = G.buildCharacterModel(def, { weaponId: ARMA, preview: true });
+  const ref = G.buildCharacterModel(def, { weapon: false });
+  new THREE.Scene().add(ref.group).updateMatrixWorld(true);
+  const cena = new THREE.Scene(); cena.add(m.group);
+  for (let i = 0; i < 60; i++) m.ctrl.update(DT, 0, false, 0);
+  cena.updateMatrixWorld(true);
+  const mesh = weaponModel(ARMA);
+  mesh.updateMatrixWorld(true);
+  const z = mesh.userData.metrics.support.z;
+  const { palm, ok: toca } = contatoApoio(m, mesh, z - 0.02, z + 0.02);
+  const d = deformacao(m, ref);
+  const ok = toca && d.p99 <= SELECAO_TETO.p99 && d.ruins1e4 <= SELECAO_TETO.ruins1e4;
+  const esperado = !SELECAO_REPROVA.has(MUT);
+  console.log(`TPR-selecao · mandrake/${ARMA} · palma z=${palm.z.toFixed(3)} m ${toca ? 'no guarda-mão' : 'fora'} · p99 ${d.p99} (teto ${SELECAO_TETO.p99}) · ruins/1e4 ${d.ruins1e4} (teto ${SELECAO_TETO.ruins1e4}) · ${ok ? 'PASSA' : esperado ? 'FALHA' : 'mutante detectado'}`);
+  if (ok !== esperado) throw Error(`TPR-selecao: ${ok ? 'mutante ' + MUT + ' passou' : 'mandrake na vitrine fora do contato ou da deformação da staging'}`);
+}
+if (MUT !== 'fade') verificaSelecao();
 
 async function verificaRetornoApoio() {
   if (mutanteApoio && !apoioMutado) throw Error(`mutante não aplicado: ${MUT}`);
