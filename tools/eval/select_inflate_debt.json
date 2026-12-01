@@ -19,7 +19,7 @@
     "canarinho": { "p99": 0.655, "ruins1e4": 37.0, "origem": "divida anterior" },
     "esquerdomacho": { "p99": 0.578, "ruins1e4": 31.2, "origem": "divida anterior" },
     "proerd": { "p99": 0.581, "ruins1e4": 30.3, "origem": "divida anterior" },
-    "bombado": { "p99": 0.548, "ruins1e4": 28.7, "origem": "divida anterior" },
+    "bombado": { "p99": 0.555, "ruins1e4": 32.7, "origem": "PR #1449: perda aceita pelo coordenador em 01/12/2026 (era 0.548/28.7); o head sem conserto reprovava 5" },
     "reggae": { "p99": 0.46, "ruins1e4": 26.9, "origem": "divida anterior" },
     "palhacomal": { "p99": 0.531, "ruins1e4": 25.4, "origem": "divida anterior" },
     "adjim": { "p99": 0.578, "ruins1e4": 23.7, "origem": "divida anterior" },
