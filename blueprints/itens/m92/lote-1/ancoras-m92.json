@@ -1,0 +1,126 @@
+{
+  "arma": "m92",
+  "glb": "public/models/weapons/m92.glb",
+  "unidade": "metro",
+  "espaco": "gun-space de weaponModel('m92'): grip na origem, cano +Z, cima +Y, escala real (len 0.76)",
+  "eixos": {
+    "cima": [
+      0,
+      1,
+      0
+    ],
+    "frente": [
+      0,
+      0,
+      1
+    ]
+  },
+  "ancoras": {
+    "punho": {
+      "ponto": [
+        0,
+        0,
+        0
+      ],
+      "direcao": {
+        "cima": [
+          0,
+          1,
+          0
+        ],
+        "frente": [
+          0,
+          0,
+          1
+        ]
+      },
+      "origem": "gripPoints('m92').grip (public/js/weapons.js)"
+    },
+    "guarda": {
+      "ponto": [
+        0.005,
+        -0.045,
+        0.1795
+      ],
+      "direcao": {
+        "cima": [
+          0,
+          1,
+          0
+        ],
+        "frente": [
+          0,
+          0,
+          1
+        ]
+      },
+      "origem": "gripPoints('m92').fore = (0.005, -0.045, 0.82 * len * (1 - gripZ) * 0.72) com len 0.76, gripZ 0.6"
+    },
+    "boca": {
+      "ponto": [
+        0.0201,
+        0.1036,
+        0.451
+      ],
+      "direcao": {
+        "cima": [
+          0,
+          1,
+          0
+        ],
+        "frente": [
+          0,
+          0,
+          1
+        ]
+      },
+      "origem": "weaponMetrics('m92').muzzle, recalculado pelo mesmo algoritmo de measureGun: centroide dos vértices nos 2% mais avançados em +Z",
+      "vertices_usados": 134
+    },
+    "coronha": {
+      "ponto": [
+        0.0223,
+        0.0851,
+        -0.2976
+      ],
+      "direcao": {
+        "cima": [
+          0,
+          1,
+          0
+        ],
+        "frente": [
+          0,
+          0,
+          1
+        ]
+      },
+      "origem": "DERIVADA, não existe âncora nomeada no runtime: centroide dos vértices nos 2% mais recuados em -Z do mesmo box medido (espelho do método da boca)",
+      "vertices_usados": 247
+    }
+  },
+  "box_medido": {
+    "min": [
+      -0.0543,
+      -0.1822,
+      -0.304
+    ],
+    "max": [
+      0.0543,
+      0.1822,
+      0.456
+    ],
+    "comprimento_z": 0.76
+  },
+  "normalizacao": {
+    "rot_graus": [
+      0,
+      270,
+      0
+    ],
+    "escala_s": 0.761487,
+    "zlen_antes": 0.998047,
+    "gripZ": 0.6,
+    "deslocamento_model_z": 0.099805
+  }
+}
