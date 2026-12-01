@@ -130,7 +130,7 @@
     }
   },
   "sha256_deste_recibo": "em recibo-p2.json.sha256",
-  "aprovado_por": null,
+  "aprovado_por": "Lampião",
   "tempo": {
     "escopo": "P2 inteira",
     "geracao_relogio_s": {
@@ -145,5 +145,10 @@
       "inicio": "2026-12-01T01:39:54.8Z",
       "fim_geracao": "2026-12-01T01:42:39.0Z"
     }
+  },
+  "aprovacao": {
+    "commit": "92a207d32e40589cfe8fab192f99978055bb5576",
+    "data": "2026-12-01",
+    "mensagem": "msg_fb4c4faadd6d"
   }
 }
