@@ -118,3 +118,31 @@ export function solveCCDIK(chain, end, targetWorld, opts = {}) {
   // ao alcance; objeto = quanto o alvo excedia o braço.
   return alcanceUsado;
 }
+
+const _twAxis = new THREE.Vector3();
+const _twD = new THREE.Quaternion();
+const _twQ = new THREE.Quaternion();
+function twistAngle(d, axis) {
+  const k = axis.x * d.x + axis.y * d.y + axis.z * d.z;
+  return 2 * Math.atan2(d.w < 0 ? -k : k, Math.abs(d.w));
+}
+// Iguala a torção (desde o bind) do punho e do antebraço em torno do eixo do antebraço, como
+// um twist bone no meio dele; a mão no mundo não muda, então o efetuador não sai do alvo.
+export function balanceTwist(fore, hand, foreRest, handRest) {
+  if (hand.parent !== fore || !foreRest || !handRest || hand.position.lengthSq() < 1e-12) return;
+  _twAxis.copy(hand.position).normalize();
+  const punho = twistAngle(_twD.copy(hand.quaternion).multiply(_twQ.copy(handRest).invert()), _twAxis);
+  const antebraco = twistAngle(_twD.copy(foreRest).invert().multiply(fore.quaternion), _twAxis);
+  _twQ.setFromAxisAngle(_twAxis, (punho - antebraco) / 2);
+  fore.quaternion.multiply(_twQ);
+  hand.quaternion.premultiply(_twQ.invert());
+  fore.updateWorldMatrix(false, true);
+}
+
+// Rotação local de `bone` na pose de bind, lida do esqueleto da malha.
+export function bindLocalQuaternion(skeleton, bone) {
+  const i = skeleton.bones.indexOf(bone), pi = skeleton.bones.indexOf(bone.parent);
+  if (i < 0 || pi < 0) return null;
+  const m = new THREE.Matrix4().copy(skeleton.boneInverses[pi]).multiply(new THREE.Matrix4().copy(skeleton.boneInverses[i]).invert());
+  return new THREE.Quaternion().setFromRotationMatrix(m.extractRotation(m));
+}

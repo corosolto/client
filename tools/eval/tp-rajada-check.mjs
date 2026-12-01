@@ -24,9 +24,10 @@ const MUTANTES_APOIO = {
   'empunhadura-legado': ['glbchars.js', "gripPoints(armId, autorado ? 'fp' : 'tp')", 'gripPoints(armId)', ['m4', 'awp']],
   'empunhadura-escala': ['glbchars.js', 'fore.divideScalar(gunObj.scale.x || 1);', '', ['m4', 'awp']],
   'empunhadura-familia': ['weapons.js', "SUPPORT_Z[SUPPORT_FAMILY[id] || 'rifle']", 'SUPPORT_Z.rifle', ['awp']],
+  'torcao-punho': ['glbchars.js', 'balanceTwist(ik.chain[ik.chain.length - 1], ik.end, ik.foreRest, ik.endRest);', '', []],
 };
-// Mutantes que tiram a palma do guarda-mão na vitrine.
-const SELECAO_REPROVA = new Set(['empunhadura-legado', 'empunhadura-escala']);
+// Mutantes que tiram a palma do guarda-mão ou devolvem a torção ao punho na vitrine.
+const SELECAO_REPROVA = new Set(['empunhadura-legado', 'empunhadura-escala', 'torcao-punho']);
 const mutanteApoio = Object.hasOwn(MUTANTES_APOIO, MUT) ? MUTANTES_APOIO[MUT] : null;
 if (MUT && MUT !== 'fade' && !mutanteApoio) throw new Error(`mutante desconhecido: ${MUT}`);
 let apoioMutado = false;

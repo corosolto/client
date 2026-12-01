@@ -23,7 +23,7 @@ import { buildRifle, CHAR_FX, charRimColor, upgradeCharMaterial, makeContactShad
 import { weaponModel, preloadWeapons, ONE_HANDED, gripPoints } from './weapons.js';
 import { mountEyewear } from './eyewear.js';
 import { gloveSkinStyle } from './data/glove-skin-definitions.js';
-import { solveCCDIK } from './handik.js';
+import { solveCCDIK, balanceTwist, bindLocalQuaternion } from './handik.js';
 import { marcarRef, refsDoCorpo, REFS_PADRAO } from './anim-speed-ref.js';
 import { CHARACTER_RELEASES, STUDIO_CHARACTER_STATES, characterRelease } from './data/content-releases.js';
 import { resolveStudioCharacter, StudioCharacterError } from './studio-character.js';
@@ -1304,7 +1304,10 @@ export function buildCharacterModel(def, opts = {}) {
           // O socket 3P está em metros; localToWorld reaplica a escala do GLB.
           fore.divideScalar(gunObj.scale.x || 1);
         }
-        ctrl.ikL = { chain: [lArm, lFore], end: lhandBone, endOffset: measurePalmLocal(model, lhandBone, curlLs), gun: gunObj, fore };
+        let pele = null;
+        model.traverse((o) => { if (o.isSkinnedMesh && !pele) pele = o; });
+        ctrl.ikL = { chain: [lArm, lFore], end: lhandBone, endOffset: measurePalmLocal(model, lhandBone, curlLs), gun: gunObj, fore,
+          foreRest: pele && bindLocalQuaternion(pele.skeleton, lFore), endRest: pele && bindLocalQuaternion(pele.skeleton, lhandBone) };
       }
     }
     /* Overlay de tronco (recarga/lean): ossos Spine do rig doado + alvos da mão esquerda.
@@ -1990,6 +1993,7 @@ class CharController {
       _ikTgt.copy(ik.fore);
       ik.gun.localToWorld(_ikTgt);
       solveCCDIK(ik.chain, ik.end, _ikTgt, { iterations: 8, endOffset: ik.endOffset });
+      balanceTwist(ik.chain[ik.chain.length - 1], ik.end, ik.foreRest, ik.endRest);
     }
     /* Overlays de tronco por ÚLTIMO; eixo em MUNDO via quadro do pai e undo antes do
        mixer. As duas armadilhas estão contadas em docs/ANIM-3P.md. */
