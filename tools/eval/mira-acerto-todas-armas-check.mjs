@@ -311,6 +311,7 @@ function ensaioDanca(arma, camView, comLuneta) {
   tp.ctrl = { emote: id => { tocando = id; }, emoteAtual: () => tocando, pararEmote: () => { tocando = null; }, update() {} };
   if (comLuneta) g._scope(true, true);
   for (let i = 0; i < 30; i++) quadro();
+  g._emoteCamK = 0;
   g._emotePick('passinho');
   const scopedNoPick = p.scoped;
   for (let i = 0; i < 90; i++) quadro();
