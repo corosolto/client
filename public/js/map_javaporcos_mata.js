@@ -224,6 +224,8 @@ export function construirMata(kit, campo, rnd) {
     const mesh = add(lote.matrizes,horizonteGeo,folha,'mata-copa-horizonte',false);
     lote.cores.forEach((cor,i)=>mesh.setColorAt(i,cor));mesh.instanceColor.needsUpdate=true;
   }
+  const anel = anelHorizonte(campo, TOM), anelMesh = add(anel.matrizes, horizonteGeo, folha, 'mata-anel-horizonte', false);
+  anel.cores.forEach((cor, i) => anelMesh.setColorAt(i, cor)); anelMesh.instanceColor.needsUpdate = true;
   const moitaMesh = add(moitas, moitaGeo, folha, 'mata-subbosque', false);
   const cipoMesh = add(cipos, cipoGeo, MAT.cipo, 'mata-cipo', false);
   const matoMesh = add(matos, matoGeo, MAT.mato, 'mata-capim', false);
@@ -367,6 +369,20 @@ function horizonte(campo, r, copas, cores, TOM) {
       }
     }
   }
+}
+
+/* Franja distante: só a fileira que fecha o céu entre os troncos vista da borda (régua JPFOLHA4).
+   Semente própria: não desloca o sorteio da mata. */
+function anelHorizonte(campo, TOM) {
+  const r = semente(0x2b7e), matrizes = [], cores = [], r0 = HALF + 200, r1 = HALF + 240, passo = 12;
+  for (let x = -r1; x <= r1; x += passo) for (let z = -r1; z <= r1; z += passo) {
+    const rr = Math.max(Math.abs(x), Math.abs(z));
+    if (rr < r0 || rr >= r1) continue;
+    const px = x + (r() - 0.5) * passo * 0.7, pz = z + (r() - 0.5) * passo * 0.7, jr = 11.5 * (0.8 + r() * 0.5);
+    matrizes.push(matriz(px, campo.amostra(px, pz) - 0.3 + 9 + r() * 5, pz, r() * 6.283, jr, jr * 0.7, jr));
+    cores.push(TOM[2].clone().multiplyScalar(0.85 + r() * 0.25));
+  }
+  return { matrizes, cores };
 }
 
 /* Chão de 600 m que segue a borda do relevo (amostra satura fora do mapa); por dentro

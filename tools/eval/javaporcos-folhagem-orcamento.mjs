@@ -15,6 +15,9 @@
      JPFOLHA3  copas na faixa de horizonte entre PISO_HORIZONTE e TETO_HORIZONTE nos três
              mapas que usam esta mata. Staging de 02/12/2026: 7202; aceito na crítica: 4435.
              Teto segura o custo; piso segura o horizonte (o CHAO2 só cobra 50 por lado).
+     JPFOLHA4  a franja distante existe nos três mapas, barata e sem buraco: um desenho, até
+             TETO_ANEL copas, sem sombra, e de v = 58 olhando para fora em cada lado nenhum vão
+             de azimute acima de VAO_MAX graus entre copas. Sem ela o céu a oeste cresceu 17 a 21%.
 
    USO
      node tools/eval/javaporcos-folhagem-orcamento.mjs
@@ -22,12 +25,14 @@
      node tools/eval/javaporcos-folhagem-orcamento.mjs --mutante=emissivemap  # JPFOLHA2 vermelha
      node tools/eval/javaporcos-folhagem-orcamento.mjs --mutante=horizonte    # JPFOLHA3 vermelha (teto)
      node tools/eval/javaporcos-folhagem-orcamento.mjs --mutante=horizonte-ralo  # JPFOLHA3 vermelha (piso)
+     node tools/eval/javaporcos-folhagem-orcamento.mjs --mutante=franja-sem-oeste  # JPFOLHA4 vermelha
    ============================================================================ */
 import { THREE, initTextures, bootGame } from './harness.mjs';
 
 const PISO_HORIZONTE = 4400, TETO_HORIZONTE = 4500;
+const TETO_ANEL = 700, VAO_MAX = 1.5;
 const MAPAS = ['invasao_javaporcos', 'distrito_rural', 'vila_da_mata'];
-const MUTANTES = ['luz-local', 'emissivemap', 'horizonte', 'horizonte-ralo'];
+const MUTANTES = ['luz-local', 'emissivemap', 'horizonte', 'horizonte-ralo', 'franja-sem-oeste'];
 const mutante = process.argv.find((a) => a.startsWith('--mutante='))?.slice(10) || '';
 if (mutante && !MUTANTES.includes(mutante)) throw new Error(`mutante desconhecido: ${mutante}`);
 
@@ -60,6 +65,11 @@ if (mutante === 'horizonte') {
   extra.name = 'mata-copa-horizonte';
   ultimo.world.root.add(extra);
 }
+if (mutante === 'franja-sem-oeste') ultimo.world.root.traverse((o) => {
+  if (o.name !== 'mata-anel-horizonte') return;
+  const m = new THREE.Matrix4(), zero = new THREE.Matrix4().makeScale(0, 0, 0);
+  for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); if (m.elements[12] < -200 && Math.abs(m.elements[14]) < 200) o.setMatrixAt(i, zero); }
+});
 if (mutante === 'horizonte-ralo') ultimo.world.root.traverse((o) => { if (o.name === 'mata-copa-horizonte') o.count >>= 1; });
 
 /* Programa de fragmento como o WebGLProgram monta: onBeforeCompile sobre o ShaderLib
@@ -109,6 +119,29 @@ const porMapa = jogos.map((g, i) => {
 });
 regra('JPFOLHA3', porMapa.every(([, n]) => n >= PISO_HORIZONTE && n <= TETO_HORIZONTE),
   `copas no horizonte ${porMapa.map(([id, n]) => `${id} ${n}`).join(', ')} (piso ${PISO_HORIZONTE}, teto ${TETO_HORIZONTE}; staging 02/12: 7202)`);
+
+const LADOS = { N: [0, -58, 0, -1], S: [0, 58, 0, 1], O: [-58, 0, -1, 0], L: [58, 0, 1, 0] };
+const franjas = jogos.map((g, i) => {
+  const malhas = []; g.world.root.traverse((o) => { if (o.name === 'mata-anel-horizonte') malhas.push(o); });
+  const o = malhas[0], m = new THREE.Matrix4(); let pior = 90;
+  if (o) {
+    pior = 0;
+    for (const [x, z, dx, dz] of Object.values(LADOS)) {
+      const arcos = [];
+      for (let k = 0; k < o.count; k++) {
+        o.getMatrixAt(k, m); const ex = m.elements[12] - x, ez = m.elements[14] - z, raio = m.getMaxScaleOnAxis();
+        if (raio === 0 || ex * dx + ez * dz <= 0) continue;
+        arcos.push([Math.atan2(ex * -dz + ez * dx, ex * dx + ez * dz), Math.atan2(raio * 0.5, Math.hypot(ex, ez))]);
+      }
+      arcos.sort((a, b) => a[0] - b[0]);
+      let fim = -40 * Math.PI / 180;
+      for (const [a, w] of arcos) { if (a - w > fim && fim < 40 * Math.PI / 180) pior = Math.max(pior, (Math.min(a - w, 40 * Math.PI / 180) - fim) * 180 / Math.PI); fim = Math.max(fim, a + w); }
+      if (fim < 40 * Math.PI / 180) pior = Math.max(pior, 40 - fim * 180 / Math.PI);
+    }
+  }
+  return { id: MAPAS[i], n: o?.count || 0, pior, ok: malhas.length === 1 && o.count > 0 && o.count <= TETO_ANEL && !o.castShadow && o.material === folha && pior <= VAO_MAX };
+});
+regra('JPFOLHA4', franjas.every((f) => f.ok), `franja ${franjas.map((f) => `${f.id} ${f.n} copas, maior vão ${f.pior.toFixed(2)}°`).join('; ')} (teto ${TETO_ANEL}, vão ${VAO_MAX}°)`);
 
 if (mutante) {
   if (!falhas.length) { console.error(`✗ mutante ${mutante} passou: a régua não morde`); process.exit(1); }
