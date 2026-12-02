@@ -16,7 +16,7 @@ const ACHATAMENTO = 0.62;          // copa é disco, não bola: proporção medi
 const NAVEGADOR = typeof document !== 'undefined';
 export const FOLHAGEM_URL = '/img/textures/folhagem_mata.webp';
 export const TRONCO_LADOS = 12;
-const HORIZONTE = 160;             // mata impostora além de HALF; o fog fecha em 260 m e a faixa a 240 m só somava camada de alphaTest
+const HORIZONTE = 160;             // mata impostora além de HALF; vista da borda, a última copa fica a 169 m com 52% de névoa (a 240 m: 249 m, 94%)
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler();
 const _p = new THREE.Vector3(), _s = new THREE.Vector3();
@@ -298,7 +298,7 @@ export function materialFolhagem(MAT) {
     color: new THREE.Color(1.1, 1, 1.04), emissive: 0x5a4a54 });
   _folha.name = 'mata-folhagem';
   /* Custo por fragmento da parede de mata (triagem de GPU, 02/12/2026): o emissivo reusa a amostra
-     do `map` e a folha só recebe sol e hemi — régua FOLHA1 em tools/eval/javaporcos-folhagem-orcamento.mjs. */
+     do `map` e a folha só recebe sol e hemi — régua JPFOLHA1 em tools/eval/javaporcos-folhagem-orcamento.mjs. */
   _folha.onBeforeCompile = (sh) => {
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'))

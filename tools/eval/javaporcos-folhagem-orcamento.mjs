@@ -8,19 +8,19 @@
    cada fragmento avalia e as texturas que ele lê.
 
    O QUE ELE MEDE (mapa real via harness, programa de shader resolvido como o three monta)
-     FOLHA1  o fragmento da folhagem não avalia PointLight nem SpotLight: o laço de luz
+     JPFOLHA1  o fragmento da folhagem não avalia PointLight nem SpotLight: o laço de luz
              local some do código vivo (fora de `#if 0`), e o sol e o hemi continuam.
-     FOLHA2  sem `emissiveMap`: o emissivo continua multiplicado pela amostra do `map`
+     JPFOLHA2  sem `emissiveMap`: o emissivo continua multiplicado pela amostra do `map`
              (mesmo resultado, uma leitura de textura a menos).
-     FOLHA3  cópias de copa na faixa de horizonte <= TETO_HORIZONTE. Na staging de
+     JPFOLHA3  cópias de copa na faixa de horizonte <= TETO_HORIZONTE. Na staging de
              02/12/2026 eram 7202; com HORIZONTE 160 m e passo 11 m, 4435. O piso de cobertura
              (>= 50 copas por lado) continua sendo o CHAO2 da javaporcos-mapa-check.
 
    USO
      node tools/eval/javaporcos-folhagem-orcamento.mjs
-     node tools/eval/javaporcos-folhagem-orcamento.mjs --mutante=luz-local    # FOLHA1 vermelha
-     node tools/eval/javaporcos-folhagem-orcamento.mjs --mutante=emissivemap  # FOLHA2 vermelha
-     node tools/eval/javaporcos-folhagem-orcamento.mjs --mutante=horizonte    # FOLHA3 vermelha
+     node tools/eval/javaporcos-folhagem-orcamento.mjs --mutante=luz-local    # JPFOLHA1 vermelha
+     node tools/eval/javaporcos-folhagem-orcamento.mjs --mutante=emissivemap  # JPFOLHA2 vermelha
+     node tools/eval/javaporcos-folhagem-orcamento.mjs --mutante=horizonte    # JPFOLHA3 vermelha
    ============================================================================ */
 import { THREE, initTextures, bootGame } from './harness.mjs';
 
@@ -89,17 +89,17 @@ const regra = (id, ok, msg) => { console.log(`${ok ? '✓' : '✗'} ${id} ${msg}
 const chamada = (fn) => new RegExp(`(?<!\\b(?:void|vec3|float) )\\b${fn}\\s*\\(`).test(frag);   // chamada, não a definição
 const pontual = chamada('getPointLightInfo'), spot = chamada('getSpotLightInfo');
 const sol = chamada('getDirectionalLightInfo'), hemi = chamada('getHemisphereLightIrradiance');
-regra('FOLHA1', !pontual && !spot && sol && hemi,
+regra('JPFOLHA1', !pontual && !spot && sol && hemi,
   `laço de luz da folha: point ${pontual ? 'SIM' : 'não'}, spot ${spot ? 'SIM' : 'não'}, sol ${sol ? 'sim' : 'NÃO'}, hemi ${hemi ? 'sim' : 'NÃO'}`);
 
 const leituraEmissiva = /texture2D\(\s*emissiveMap/.test(frag);
 const emissivoPeloMap = /totalEmissiveRadiance\s*\*=\s*sampledDiffuseColor\.rgb/.test(frag);
-regra('FOLHA2', !folha.emissiveMap && !leituraEmissiva && emissivoPeloMap && folha.emissive.getHex() !== 0,
+regra('JPFOLHA2', !folha.emissiveMap && !leituraEmissiva && emissivoPeloMap && folha.emissive.getHex() !== 0,
   `emissiveMap ${folha.emissiveMap ? 'PRESENTE' : 'ausente'}, emissivo × amostra do map ${emissivoPeloMap ? 'sim' : 'NÃO'}, emissive #${folha.emissive.getHexString()}`);
 
 let horizonte = 0;
 jogo.world.root.traverse((o) => { if (o.name === 'mata-copa-horizonte') horizonte += o.count; });
-regra('FOLHA3', horizonte > 0 && horizonte <= TETO_HORIZONTE, `${horizonte} copas na faixa de horizonte (teto ${TETO_HORIZONTE}; staging 02/12: 7202)`);
+regra('JPFOLHA3', horizonte > 0 && horizonte <= TETO_HORIZONTE, `${horizonte} copas na faixa de horizonte (teto ${TETO_HORIZONTE}; staging 02/12: 7202)`);
 
 if (mutante) {
   if (!falhas.length) { console.error(`✗ mutante ${mutante} passou: a régua não morde`); process.exit(1); }
