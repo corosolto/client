@@ -70,6 +70,7 @@ const browser = await chromium.launch({
    aplica é ERRO, nunca CEGO calado nem mordida falsa. */
 const MUTANTES = {
   'passe-390-duas-colunas': ['PB20', '/css/tp/passe.css', [['@media (max-width:390px){.tp-passe__niveis{grid-template-columns:minmax(0,1fr)}}', '@media (max-width:390px){.tp-passe__niveis{grid-template-columns:repeat(2,minmax(0,1fr))}}']]],
+  'passe-xp-acumulado': ['PB21', '/js/tp/passe.js', [["s.nextLevelXp ? `${numero(p.de)} / ${numero(p.ate)} XP`", "s.nextLevelXp ? `${numero(s.xp)} / ${numero(s.nextLevelXp)} XP`"]]],
   'passe-modal-repete': ['PB1', '/js/passe-anuncio.js', [['  marcarAnuncio();\n', '\n']]],
   'personagem-travado-selecionavel': ['PB4', '/js/main.js', [["if (personagemTravado(def)) { $('hub-roster-selected')", "if (false) { $('hub-roster-selected')"]]],
   'analytics-sem-consentimento': ['PB5', '/js/passe.js', [[' || !globalThis.__csPrivacy?.allowed()) return;', ') return;']]],
@@ -239,7 +240,7 @@ async function medir(mutante = '') {
         xp: d?.querySelector('.tp-passe__xp-legenda')?.textContent || '', missoes: d?.querySelectorAll('.tp-passe-missao').length || 0,
         resgatar: d?.querySelector('.tp-passe__resgatar')?.textContent || '', aba: !!document.querySelector('[data-tp-aba="passe"]:not([hidden])') };
     });
-    add('PB2', tela.aberta && tela.niveis === 15 && tela.cinco && tela.personagens === 30 && /2\.350 \/ 3\.450 XP/.test(tela.xp) && tela.missoes === 7 && tela.aba,
+    add('PB2', tela.aberta && tela.niveis === 15 && tela.cinco && tela.personagens === 30 && /200 \/ 1\.300 XP/.test(tela.xp) && tela.missoes === 7 && tela.aba,
       `tela ${tela.aberta ? 'aberta' : 'FECHADA'}: ${tela.niveis} níveis, ${tela.cinco ? '5 recompensas em todos' : 'nível sem 5 recompensas'}, ${tela.personagens} personagens, XP "${tela.xp}", ${tela.missoes} missões, aba PASSE ${tela.aba ? 'visível' : 'ausente'}`);
     /* PB8: pôster real da skin no cartão; o de arma-02 responde 404 e volta ao ícone */
     await page.waitForFunction(() => {
@@ -662,6 +663,21 @@ async function medir(mutante = '') {
     });
     await foto(page, 'passe-390', mutante);
     add('PB20', tela.colunas === 1 && tela.cabe, `390 px: ${tela.colunas} colunas, ${tela.cabe ? 'sem rolagem horizontal' : 'com rolagem horizontal'}`);
+    await ctx.close();
+  }
+  if (quer('PB21')) {
+    const mock = mockNoAr({ autenticado: true, xp: 2350, claimed: [] });
+    const { page, ctx } = await abrir({ w: 390, h: 844, mock, mutante, anuncioVisto: true });
+    await page.evaluate(() => document.querySelector('[data-tp-aba="passe"]').click());
+    await page.waitForSelector('#tp-passe[open] .tp-passe__barra');
+    const progresso = await page.evaluate(() => {
+      const barra = document.querySelector('.tp-passe__barra');
+      return { de: Number(barra.getAttribute('aria-valuenow')), ate: Number(barra.getAttribute('aria-valuemax')),
+        legenda: document.querySelector('.tp-passe__xp-legenda .tp-num').textContent };
+    });
+    await foto(page, 'passe-progresso-390', mutante);
+    add('PB21', progresso.legenda === `${new Intl.NumberFormat('pt-BR').format(progresso.de)} / ${new Intl.NumberFormat('pt-BR').format(progresso.ate)} XP`,
+      `barra ${progresso.de}/${progresso.ate}, legenda "${progresso.legenda}"`);
     await ctx.close();
   }
   return r;
