@@ -13,7 +13,7 @@ FS = ImageFont.truetype('/usr/share/fonts/truetype/freefont/FreeSans.ttf', 15)
 RED, GRY, INK = (190, 20, 50), (95, 95, 95), (25, 25, 25)
 ACEITE_P1 = 'P1 aceita pelo Lampião (commit 6bc86b0)'
 COR = 'cor e textura pintadas sobre a P1 aceita; sem aprovação registrada no RECIBO'
-B1520 = 'ATENÇÃO #1520: o enunciado desta P3 pedia boca aberta e fechada ao mesmo tempo. Não usar como referência de boca até a correção.'
+B1520 = 'Nota #1520: esta P3 veio do prompt do lote 1, que define a boca expressão por expressão (fechada só no neutro). A contradição da #1520 é do gerador novo (tools/personagens/blueprint.mjs) e não está nesta folha.'
 
 def sha(p): return hashlib.sha256(open(p, 'rb').read()).hexdigest()
 

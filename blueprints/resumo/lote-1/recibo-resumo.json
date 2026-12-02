@@ -11,7 +11,7 @@
       "arquivo": "resumo-dom-pedro-i.png",
       "tamanho": [
         2000,
-        2463
+        2487
       ],
       "fontes": [
         {
@@ -41,7 +41,7 @@
       "arquivo": "resumo-tiradentes.png",
       "tamanho": [
         2000,
-        3589
+        3613
       ],
       "fontes": [
         {
@@ -111,25 +111,26 @@
   ],
   "arquivos": {
     "indice.json": {
-      "sha256": "772a8d6190eb869787e0541a0abc3cdbcbf191d2f2a0e550d7912923c32b91ce"
+      "sha256": "3c9035bc57c49f3e39f1d61759d2c7d9f43617d27d629fb3ce268070425cc1af"
     },
     "resumo-corisco.png": {
       "sha256": "8a422503e7724b20fca9ab6f5c38a092ac3a3f772afb6d5b3119b57d0d21b018"
     },
     "resumo-dom-pedro-i.png": {
-      "sha256": "46c711f7f39252112a9bcc33f06c2a551af0d560bb0cd29a1a58618df56fdb8a"
+      "sha256": "a4778413a0a2ce2b2c5823a721548501b1cc58d293d655b9984afe1f190d3bba"
     },
     "resumo-tiradentes.png": {
-      "sha256": "3f84baae893fd1b8506cc89996b527f1b2f29f173c8668e344cd7c284e2575c4"
+      "sha256": "d7be547f196404fbd5a8414ccaf403754973819a15288e6d273db26ed12d9a70"
     },
     "resumo.py": {
-      "sha256": "e0db3d5de8d93630651d069c7f4d0c26828cc5499b36b864c65c53dce5f9dfac"
+      "sha256": "07abb294f611af5190c8ce9083a3af241340407f3a94ee2195f84b95a4a76dbc"
     },
     "INDICE.md": {
-      "sha256": "25bcf77f9505daf49f1d92c93d0ac49d46c51ce794e58b0dbf6c4bbac1ac751a"
+      "sha256": "2c87b417e7ab096d4dd2910a1ad6260c9e3f13ec6377cf833539535e8cf58b18"
     }
   },
   "sha256_deste_recibo": "em recibo-resumo.json.sha256",
   "autor": "Hipster Alternativo",
-  "data": "2026-12-02"
+  "data": "2026-12-02",
+  "nota_1520": "As P3 de Dom Pedro I e Tiradentes saíram do prompt do lote 1, com boca definida por expressão; a contradição apontada na #1520 é do gerador novo tools/personagens/blueprint.mjs e não afeta essas folhas. A primeira publicação (ec980476) tinha um aviso que dizia o contrário; foi corrigido."
 }
