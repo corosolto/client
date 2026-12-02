@@ -1,0 +1,107 @@
+{
+  "pre_producao": "500d8e5230c9d6c8bd67cb88a8e5f335eb1343ba",
+  "pranchas": [
+    {
+      "personagem": "DOM PEDRO I",
+      "arquivo": "resumo-dom-pedro-i.png",
+      "tamanho": [
+        2000,
+        2463
+      ],
+      "fontes": [
+        {
+          "caminho": "blueprints/dom-pedro-i/lote-1/rodada-2/p1.png",
+          "sha256": "f014618c4a2bc3819fffa25e54083ac2e3abe1f1d9e7c46f8830057b5588034f"
+        },
+        {
+          "caminho": "blueprints/dom-pedro-i/lote-1/cor-textura/cor.png",
+          "sha256": "6edfba84783216eb7026219a55ed09cb1c389e7e031a2a1bee2606d16f789589"
+        },
+        {
+          "caminho": "blueprints/dom-pedro-i/lote-1/cor-textura/textura.png",
+          "sha256": "bc1ea5c4f5359439a9aaffb2ec1c9107c75e65aef9e3300e05eb41ac721d8d0d"
+        },
+        {
+          "caminho": "blueprints/dom-pedro-i/lote-1/p2/p2-maos.png",
+          "sha256": "48f1d716dbade25371e640589be55d3974286ce21fdbcd2b9e9abe46d5913fe3"
+        },
+        {
+          "caminho": "blueprints/dom-pedro-i/lote-1/p3/p3-expressoes.png",
+          "sha256": "833afe40b946341c5f9a6f0231ce7f549ff11bfe11d91fa9751fc0249046bff9"
+        }
+      ]
+    },
+    {
+      "personagem": "TIRADENTES",
+      "arquivo": "resumo-tiradentes.png",
+      "tamanho": [
+        2000,
+        3589
+      ],
+      "fontes": [
+        {
+          "caminho": "blueprints/tiradentes/lote-1/rodada-2/p1.png",
+          "sha256": "fd77015d7676157d259d41288bf387e7872852e85293da9354c3a4e34f36bd35"
+        },
+        {
+          "caminho": "blueprints/tiradentes/lote-1/cor-textura/cor.png",
+          "sha256": "9de66864514ce52f8d991529e9963584832c446aa10813166be598f00f40591d"
+        },
+        {
+          "caminho": "blueprints/tiradentes/lote-1/cor-textura/textura.png",
+          "sha256": "f524bbab4a726067146a11fde67a970be0c3e55e1adb597e33af3c4f3ae99c8f"
+        },
+        {
+          "caminho": "blueprints/tiradentes/lote-1/p2/p2-maos.png",
+          "sha256": "88e36fe4a8e714010317fd17bbf0e3ce63771b8fae9c0745f525dd4e7f4e4dac"
+        },
+        {
+          "caminho": "blueprints/tiradentes/lote-1/p3/p3-expressoes.png",
+          "sha256": "79689f592db89e01002d63f8303e91c491595572e638f5269785921be09ff664"
+        },
+        {
+          "caminho": "blueprints/tiradentes/lote-1/p4/p4-fuzil.png",
+          "sha256": "f8099d78151dd9a9663d3ff7e86ff24ccce60bd2f63620b6fd230546d7221f3f"
+        }
+      ]
+    },
+    {
+      "personagem": "CORISCO",
+      "arquivo": "resumo-corisco.png",
+      "tamanho": [
+        2000,
+        4530
+      ],
+      "fontes": [
+        {
+          "caminho": "blueprints/corisco/lote-1/rodada-2/p1.png",
+          "sha256": "0cd156c3fffb614107bde35f56fc901b3d6c49269218746a89f8d2f4599df3da"
+        },
+        {
+          "caminho": "blueprints/corisco/lote-1/cor-textura/cor.png",
+          "sha256": "425a48fc8965283c07212d5f5c1e9e15c23792a7e7ddc6ab216e56a9e376fe43"
+        },
+        {
+          "caminho": "blueprints/corisco/lote-1/cor-textura/textura.png",
+          "sha256": "aaedd220b06cf3c90303ecb63c7c49f2ffddbd308c4a31ace9db812b44e90664"
+        },
+        {
+          "caminho": "blueprints/corisco/lote-1/p2/p2-maos.png",
+          "sha256": "55faac67d06d99871f8f5a7a6e18b00b5f311bed5a444912028878ba3cdd86dd"
+        },
+        {
+          "caminho": "blueprints/corisco/lote-1/p4/p4-fuzil.png",
+          "sha256": "c99f164da18ee691b94d57d76b1b9c8f0f8386255a3dd22a225bfabdec1c9352"
+        },
+        {
+          "caminho": "blueprints/corisco/lote-1/itens-fixos/chapeu/folha-chapeu.png",
+          "sha256": "4ef73c3acbc2203279ac67cb3fbd977cfa873888c0649494cb13a82fd6763d33"
+        },
+        {
+          "caminho": "blueprints/corisco/lote-1/itens-fixos/bornais/folha-bornais.png",
+          "sha256": "5fed801340f576e2d3040ca77668ecdbee567d22d1e54072855e0c39831fa4ae"
+        }
+      ]
+    }
+  ]
+}
