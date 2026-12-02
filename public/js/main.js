@@ -136,7 +136,7 @@ function clearTelemetryGameContext() {
 import { applyNoPostTone, ajustaPos } from './bloom.js';
 import { criaRenderer, avisaSemWebgl, avisaSoftware } from './glcontext.js';
 import { EscadaAdaptativa, DEGRAUS, LimitadorCadencia, PERFIL_MOBILE, perfilInicial, tetoTextura } from './qualidade-adaptativa.js';
-import { controleHD, nivelHD } from './hd_kit.js';
+import { controleHD, cronometroGpuHD, medeQuadrosHD, nivelHD } from './hd_kit.js';
 import { definirSombraDegrau, definirCorteVegetacao, aplicaSombraSol, aplicaSombraPalco } from './mapquality.js';
 const container = document.getElementById('game-container');
 const SAFE_MODE = new URLSearchParams(location.search).get('safe') === '1';
@@ -4680,21 +4680,43 @@ const escada = new EscadaAdaptativa({
   degrau: degrauInicial,
 });
 const dprBase = MOBILE_AUTO ? 1 : renderer.getPixelRatio();
-// Máquina fraca e aparelho de toque nascem sem HD e só o recebem quando a escada mede folga (hdContido).
-let hdCtl = null, hdContido = WEAK_HW || POINTER_COARSE, hdSoComFlag = false;
+let hdCtl = null, hdSoComFlag = false;
+const hdContido = WEAK_HW || POINTER_COARSE;
 const HD_Q = new URLSearchParams(location.search).get('hd');
 const HD_TETO_MS = 4000;
 // Espera o kit antes de revelar a partida. Offline o relógio não anda nessa espera (hdSegura): a contagem começa na
 // revelação. Online o relógio é do servidor. Ver docs/hd-kit/degrau.md#contagem.
 let hdSegura = false;
+let hdCronometro = null;
 async function hdPronto() {
   const ctl = hdCtl;
   if (!ctl) return;
   const g = game, t0 = performance.now();
-  if (await ctl.pronto(HD_TETO_MS) === 'teto' && hdCtl === ctl) {
+  const resultado = await ctl.pronto(HD_TETO_MS);
+  if (hdCtl !== ctl) return;
+  if (resultado === 'teto') {
     console.warn('[kit-hd] teto', g?._mapId, Math.round(performance.now() - t0), DEGRAUS[escada.degrau].nome);
     console.error('kit-hd-teto', g?._mapId, DEGRAUS[escada.degrau].nome);
   }
+  const forca = HD_Q === '1' && resultado === 'pronto';
+  let anterior;
+  const ativo = () => {
+    const quadro = g._rafFrames;
+    const desenhou = anterior === undefined || quadro > anterior;
+    anterior = quadro;
+    return desenhou && hdCtl === ctl && !document.hidden;
+  };
+  let amostra = null;
+  if (resultado === 'pronto' && ctl.handle && !forca) {
+    const gpu = cronometroGpuHD(renderer.getContext());
+    hdCronometro = gpu;
+    try { amostra = await medeQuadrosHD({ prazo: HD_TETO_MS - (performance.now() - t0), ativo, gpu }); }
+    finally { gpu?.descarta(); if (hdCronometro === gpu) hdCronometro = null; }
+  }
+  if (hdCtl !== ctl) return;
+  const tinhaKit = !!ctl.handle;
+  ctl.revela({ amostra, orcamento: escada.orcamentoMs, forca });
+  if (tinhaKit && !ctl.handle) await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
 }
 function nivelHDAgora() { return nivelHD({ hdQ: HD_Q, compat: COMPAT_MODE, contido: hdContido, soComFlag: hdSoComFlag, degrau: escada.degrau }); }
 function aplicaDegrau(i) {
@@ -4724,7 +4746,6 @@ function loop(agoraMs = performance.now()) {
   if (ADAPTATIVA && game && game.state === 'live') {
     const novo = escada.quadro(dtReal * 1000);
     if (novo !== null) aplicaDegrau(novo);
-    if (hdContido && escada.comFolga) { hdContido = false; hdCtl?.ajusta(); }
   }
   loadingStage.update(Math.min(0.05, dtReal));
   // BUG-177: sem #char-select no DOM (extensão/tradutor que reescreve o body) o `loop`
@@ -4732,6 +4753,7 @@ function loop(agoraMs = performance.now()) {
   const csOpen = $('char-select')?.classList.contains('hidden') === false;
   const splashAtiva = (() => { const splash = $('boot-splash'); return !!splash && !splash.classList.contains('gone'); })();
   // A troca com M pausa a partida; o preview 3D visível continua animando nesse estado.
+  hdCronometro?.inicia();
   if (game && !csOpen && hdSegura) game.update(0, true);
   else if (game && !csOpen) {
     let resto = dtReal;
@@ -4750,6 +4772,7 @@ function loop(agoraMs = performance.now()) {
       renderer.render(menuScene, menuCam);
     }
   }
+  hdCronometro?.termina();
   const hubMenu = $('main-menu');
   const hubPreviewOpen = HUB_ENABLED && hubMenu?.classList.contains('hidden') === false
     && hubMenu?.dataset.hubTab === 'jogar' && hubMenu?.dataset.hubNet === 'sp';

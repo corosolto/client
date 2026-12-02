@@ -34,8 +34,9 @@ const MUTANTES = {
   'sem-hd0': ['kit', (t) => tira(t, "if (hdQ === '0') return 0;"), 'HD1'],
   'sem-hd1': ['kit', (t) => tira(t, "if (hdQ === '1') return HD_COMPLETO;"), 'HD1'],
   'ignora-o-degrau': ['kit', (t) => tira(t, 'return DEGRAUS[degrau]?.hd ?? 0;', 'return HD_COMPLETO;'), 'HD1'],
-  'toque-nasce-com-kit': ['main', (t) => tira(t, 'hdContido = WEAK_HW || POINTER_COARSE,', 'hdContido = WEAK_HW,'), 'HD5'],
-  'contido-para-sempre': ['main', (t) => tira(t, 'if (hdContido && escada.comFolga) { hdContido = false; hdCtl?.ajusta(); }', ''), 'HD5'],
+  'toque-nasce-com-kit': ['main', (t) => tira(t, 'const hdContido = WEAK_HW || POINTER_COARSE;', 'const hdContido = WEAK_HW;'), 'HD5'],
+  'folga-sem-medicao': ['kit', (t) => tira(t, 'forca || folga ? aplicado : 0', 'aplicado'), 'HD8'],
+  'sobe-apos-revelar': ['kit', (t) => tira(t, 'Math.min(nivel(), limite ?? HD_COMPLETO)', 'nivel()'), 'HD8'],
   'compat-com-hd': ['kit', (t) => tira(t, 'if (compat || contido || soComFlag) return 0;', 'if (contido || soComFlag) return 0;'), 'HD1'],
   'flag-ignorada': ['kit', (t) => tira(t, 'if (compat || contido || soComFlag) return 0;', 'if (compat || contido) return 0;'), 'HD1'],
 
@@ -187,6 +188,24 @@ if (kit?.registroTexHD) {
   cobra(naTroca === 0 && naFila === 3 && tex.every((t) => t.anisotropy === 2), `HD4 · textura sem 512: ${naTroca} reenvio(s) no quadro da troca, ${naFila} na fila de um por quadro`);
 }
 
+console.log('\n· orçamento antes da revelação');
+for (const [amostra, esperado] of [[null, 0], [{ quadro: 8, gpu: null }, 3], [{ quadro: 17, gpu: 8 }, 3], [{ quadro: 17, gpu: 20 }, 0], [{ quadro: 20, gpu: 8 }, 0]]) {
+  const b = bancada();
+  b.ctl.solta();
+  await b.ctl.pronto(5000, () => {});
+  b.ctl.revela?.({ amostra, orcamento: 1000 / 60 });
+  cobra((b.ctl.handle ? 3 : 0) === esperado, `HD8 · amostra ${JSON.stringify(amostra)} revela nível ${esperado}`);
+  b.degrau(2);
+  await tick();
+  b.degrau(3);
+  cobra(esperado ? b.visto.texturas.every((t) => t.image?.endsWith('_512.webp')) : !b.ctl.handle,
+    'HD8 · depois da revelação, o nível só pode descer');
+  b.degrau(0);
+  b.degrau(3);
+  await tick();
+  cobra(!b.ctl.handle && b.visto.imports === 1, 'HD8 · depois da revelação, voltar à folga não recria o kit');
+}
+
 console.log('\n· o uso em main.js e nos kits');
 {
   const corpo = (srcMain.match(/function aplicaDegrau\(i\) \{[\s\S]*?\n\}/) || [''])[0];
@@ -229,8 +248,8 @@ console.log('\n· o uso em main.js e nos kits');
       const quadros = [], tempos = [];
       const game = { _mapId: 'lajes', online, start() {}, update(dt) { tempo += dt; } };
       const app = { game, window: { __game: game }, meuLancamento: 1, lancamentoPerdeu: () => false,
-        controleHD: () => ({ solta() {}, pronto: () => new Promise((ok) => { liberaHD = ok; }) }),
-        nivelHDAgora: () => 3, hdSegura: false, performance, HD_TETO_MS: 4000, csOpen: false, dtReal: 0.05, PASSO_TETO: 4,
+        controleHD: () => ({ solta() {}, revela() {}, pronto: () => new Promise((ok) => { liberaHD = ok; }) }),
+        nivelHDAgora: () => 3, hdSegura: false, performance, HD_Q: null, escada: { orcamentoMs: 1000 / 60 }, HD_TETO_MS: 4000, csOpen: false, dtReal: 0.05, PASSO_TETO: 4,
         requestAnimationFrame: (fn) => quadros.push(fn), hideLoading: () => tempos.push(tempo) };
       const desenha = runInNewContext(`() => { ${quadro} }`, app);
       const revela = runInNewContext(`(async () => { ${bloco}\n${espera}\n${inicio}\n})()`, app);
@@ -248,8 +267,8 @@ console.log('\n· o uso em main.js e nos kits');
   cobra(/const HD_TETO_MS = 4000;/.test(srcMain) && /console\.warn\('\[kit-hd\] teto', g\?\._mapId, Math\.round\(performance\.now\(\) - t0\), DEGRAUS\[escada\.degrau\]\.nome\)/.test(srcMain) && /console\.error\('kit-hd-teto', g\?\._mapId, DEGRAUS\[escada\.degrau\]\.nome\)/.test(srcMain),
     'HD7 · teto de 4 s na espera; teto vencido vai ao console (mapa, tempo, degrau) e ao js_error (kit-hd-teto, mapa, degrau)');
   cobra(/aviso: \(e\) => console\.error\('\[kit-hd\] falha', jogoHD\._mapId, kitHD\[0\], e\)/.test(srcMain), 'HD5 · falha de import ou de aplicação do kit vai ao js_error com mapa, URL do import e o erro original');
-  cobra(/hdContido = WEAK_HW \|\| POINTER_COARSE,/.test(srcMain) && /if \(hdContido && escada\.comFolga\) \{ hdContido = false; hdCtl\?\.ajusta\(\); \}/.test(srcMain),
-    'HD5 · máquina fraca e aparelho de toque nascem contidos (sem kit em qualquer degrau) e são soltos quando a escada mede folga');
+  cobra(/const hdContido = WEAK_HW \|\| POINTER_COARSE;/.test(srcMain),
+    'HD5 · máquina fraca e aparelho de toque preservam o perfil contido');
   const tabela = [...((srcMain.match(/const kitHD = \{([\s\S]*?)\}\[game\._mapId\]/) || [])[1] || '').matchAll(/(\w+): \['\.\/([\w.]+)', '(\w+)'/g)];
   const orfas = tabela.filter(([, , arq, fn]) => !new RegExp(`export function ${fn}\\(`).test(le(`public/js/${arq}`)));
   cobra(tabela.length > 0 && orfas.length === 0, `HD5 · ${tabela.length} mapa(s) na tabela kitHD, todos com módulo neste branch${orfas.length ? ` (faltam: ${orfas.map((o) => o[1]).join(', ')})` : ''}`);

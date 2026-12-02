@@ -15,12 +15,7 @@ quadro (`public/js/qualidade-adaptativa.js`), e não um palpite sobre o aparelho
 
 - `?hd=0` desliga em qualquer aparelho. `?hd=1` força o completo e ignora a escada (QA).
 - Modo compatibilidade (`COMPAT_MODE`: WebGL1 ou renderizador de software) fica sem HD; só `?hd=1` liga.
-- Aparelho de toque (`POINTER_COARSE`) nasce contido, como a máquina fraca: sem kit em qualquer degrau, até a escada
-  medir folga. O toque só decide o ponto de partida; a subida é pelo degrau medido. O perfil móvel sozinho não bastava:
-  ele só põe o celular no degrau `minimo` quando o jogador nunca escolheu a qualidade à mão (`MOBILE_AUTO`); com
-  qualidade manual o celular nasce no `cheio` e receberia o kit completo.
-- Máquina fraca (`detectaHwFraco`) nasce no degrau `cheio`, mas contida: sem HD até a escada medir folga pelo tempo de
-  `SOBE_APOS_S` (`EscadaAdaptativa.comFolga`). Com `?adaptativa=0` a escada não mede, e a máquina fraca fica sem HD.
+- Aparelho de toque (`POINTER_COARSE`) e máquina fraca (`detectaHwFraco`) preservam o perfil contido e ficam no mapa base. A flag de QA continua disponível.
 - Mapa marcado `so-com-flag` na tabela `kitHD` de `main.js` fica fora do padrão: só `?hd=1` liga. Nenhum mapa usa a
   marca hoje; ela existe para kit novo que o dono ainda não liberou.
 - A decisão é a função pura `nivelHD` de `public/js/hd_kit.js`.
@@ -28,13 +23,12 @@ quadro (`public/js/qualidade-adaptativa.js`), e não um palpite sobre o aparelho
 ## quando carrega
 
 O spec de 28/11/2026 pedia a carga depois do `live`. Medido, isso abria a partida no mapa base e trocava para o kit
-com ela rodando; o dono recusou no mesmo dia ("não dá pra aceitar um gráfico ruim"). A regra que vale: no desktop, no
-degrau `cheio`, o primeiro quadro que o jogador vê já é HD, e nada disso pode travar o boot nem disparar watchdog.
+com ela rodando; o dono recusou no mesmo dia ("não dá pra aceitar um gráfico ruim"). A regra que vale: no desktop, com medição de folga no aquecimento, o primeiro quadro que o jogador vê já é HD. A preparação respeita o teto de boot.
 
 - O gancho de `main.js` solta a carga (`hdCtl.solta()`) logo depois de `new Game`, com a cena do mapa pronta e a tela
   de carregamento ainda opaca. O `import()` não disputa mais com o preload: os modelos já chegaram.
-- A revelação (`hideLoading()`) espera `hdPronto()`: texturas do nível no lugar, programas compilados, cenografia
-  montada. Teto `HD_TETO_MS`; vencido o teto, a partida abre como estiver.
+- Depois de `hdPronto()` assentar o kit, a primeira janela de medição usa os quadros reais do jogo atrás da tela opaca. A query de GPU mede a renderização quando disponível. O intervalo dos quadros alimenta a decisão quando a query não produz uma amostra representativa.
+- O orçamento e as margens vêm de `EscadaAdaptativa`. Medição ausente, falta de folga ou `HD_TETO_MS` vencido descartam o kit antes da revelação. O mapa base volta a renderizar ainda sob a tela de carregamento.
 - O launch-watchdog (60 s, etapa `partida`) conclui no primeiro `update()` da partida, que acontece antes dessa
   espera: a espera do kit não conta para ele.
 - Falha de import ou de aplicação vira `console.error('[kit-hd] falha', mapa, URL do import, erro)`, que a página
@@ -49,8 +43,8 @@ degrau `cheio`, o primeiro quadro que o jogador vê já é HD, e nada disso pode
   recompilado.
 - No nível 1 a normal e a rugosidade continuam ligadas ao material, mas apontam para uma imagem 1 × 1. Tirar o mapa do
   material recompilaria o programa no meio da partida.
-- Ao subir, as 1024 são baixadas de novo (cache HTTP) e reenviadas.
-- No nível 0 ou na saída da partida, o kit roda `desliga()` e esvazia seu registro. Se a escada subir na mesma partida, o kit é aplicado de novo.
+- A revelação fixa o teto HD da partida. Uma descida baixa esse teto, inclusive até zero. A escada pode recuperar outros efeitos, mas o HD só volta em um novo lançamento.
+- No nível zero ou na saída da partida, o kit roda `desliga()` e esvazia seu registro.
 - A aplicação do kit no meio da partida não pode prender o quadro na compilação de shader: ver
   [lajes.md#aquecimento](lajes.md#aquecimento).
 
