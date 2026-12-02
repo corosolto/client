@@ -295,9 +295,9 @@ export const CHARACTER_RELEASES = Object.freeze({
   'dom-pedro-i': Object.freeze({
     kind: 'character',
     id: 'dom-pedro-i',
-    version: '0.2.3',
-    manifestSha256: '559ed4529700e948d7feb4c5c41c3433e92392570d52643b0f90436fc4252cde',
-    manifestUrl: '/packs/character/dom-pedro-i/0.2.3/manifest.json',
+    version: '0.2.2',
+    manifestSha256: 'c82a45a1a77b52d703d5e78dcf099adee6726df04741517fd71a458d59e98aaf',
+    manifestUrl: '/packs/character/dom-pedro-i/0.2.2/manifest.json',
     minRuntime: '2.1.0-alpha.138',
     skeleton: STUDIO_CHARACTER_SKELETON,
   }),
