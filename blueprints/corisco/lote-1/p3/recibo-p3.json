@@ -2,7 +2,7 @@
   "item": "P3 · expressões",
   "personagem": "corisco",
   "lote": "lote-1",
-  "status": "candidata revisada, aguardando o Lampião (não é aprovação)",
+  "status": "aceita pelo Lampião",
   "pedido": "Canarinho Pistola, msg_6cba3f479f67 e liberação com teto de 10 créditos; enunciado sem a contradição da #1520",
   "referencias": [
     {
@@ -49,7 +49,7 @@
     "na linha de frente, as cartucheiras cruzadas descem um pouco abaixo do lenço, além do recorte da gola pedido; o 3/4 corta na gola",
     "o neutro de frente tem um leve canto de sorriso"
   ],
-  "aprovado_por": null,
+  "aprovado_por": "Lampião",
   "data": "2026-12-02",
   "autor": "Hipster Alternativo",
   "arquivos": {
@@ -70,5 +70,11 @@
     "motivo": "parecer do Lampião, msg_d36e0766aba9: corrigir só essa célula para virar para a direita, mantendo o sorriso de boca fechada e o enquadramento",
     "custo_creditos": 0,
     "efeito_colateral": "peças assimétricas dessa célula trocam de lado (orelha, mechas, lado do nó do lenço e das cartucheiras); o chapéu e o lenço são simétricos"
+  },
+  "aprovacao": {
+    "commit_arte": "5ab1c8d90cde1f45e1cffba574cd791bae2bfc31",
+    "mensagem": "msg_0e4ad03bf5b0",
+    "data": "2026-12-02",
+    "parecer": "oito células revisadas; os quatro rostos em 3/4 viram para a direita; vitória com sorriso de boca fechada; orelha, cabelo, lenço e cartucheiras coerentes com a linha; o espelhamento declarado serve para esta referência de expressão; SHA-256 do PNG eca4543be890f5b43a5672fa591b45713c3459982d934cf92b62d09e78d53383 confere com o recibo"
   }
 }
