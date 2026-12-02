@@ -16,6 +16,11 @@ try { _q = JSON.parse(localStorage.getItem('awpbr_settings') || '{}').quality ||
 export const qualidadeAtual = () => _q;
 export const ehBaixa = () => _q === 'low';
 
+// Lê a preferência agora: o mapa carrega depois do menu, e `_q` ficou no valor da abertura do jogo.
+export function baixaSalva() {
+  try { return JSON.parse(localStorage.getItem('awpbr_settings') || '{}').quality === 'low'; } catch { return false; }
+}
+
 // Degrau de sombra da escada adaptativa: 'baixa' vale como o orçamento de `low` sem mudar a
 // preferência salva do jogador — mudança adaptativa não vira configuração (ver DEGRAUS).
 let _sombraDegrau = null;

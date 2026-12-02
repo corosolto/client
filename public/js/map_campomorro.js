@@ -7,13 +7,13 @@ import { grafitar } from './graffiti_pass.js';
 import { detailFor } from './textures.js';
 import { soilSurface } from './map_surface_finish.js';
 import { applyLook } from './map_sky.js';
-import { aplicaSombraSol } from './mapquality.js';
+import { aplicaSombraSol, baixaSalva } from './mapquality.js';
 import { aplicaVento, updateVento } from './wind.js';
 import { createFavelaAmbience } from './ambientlife.js';
 import { AMB_LOOPS } from './soundscape.js';
 
 const QP = new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
-const LOWQ = (() => { try { return JSON.parse(localStorage.getItem('awpbr_settings') || '{}').quality === 'low'; } catch (e) { return false; } })();
+const LOWQ = baixaSalva();
 
 export const HALF_X = 36, HALF_Z = 30;
 // Piso jogável da VM14: chão ≥ −0,10 m sob todo pickup — FIELD_Y não pode descer mais.
