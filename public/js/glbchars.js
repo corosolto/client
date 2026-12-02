@@ -2164,7 +2164,7 @@ class CharController {
         const rArm = this.corpo.get('RightArm'), rFore = this.corpo.get('RightForeArm');
         this._guardarTpPose(rArm);
         this._guardarTpPose(rFore);
-        this._tpFrontPoseAtiva = this._tpFrontPose.length > 0;
+        this._tpFrontPoseAtiva = !!this._tpFrontPose?.length;
         if (rArm) _deltaMundo(rArm, cosY, 0, -sinY, (canarinho1h ? CANARINHO_P1H_ARM : P1H_ARM) * k1);
         if (rFore) _deltaMundo(rFore, cosY, 0, -sinY, (canarinho1h ? CANARINHO_P1H_FORE : P1H_FORE) * k1);
         /* Mascote de braço-toco (IK_L_SKIP) fica de fora: IK neles vira mão gigante
