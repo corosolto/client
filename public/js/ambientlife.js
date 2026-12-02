@@ -396,6 +396,7 @@ class FavelaAmbience {
       const height = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3()).y;
       contactShadow = makeContactShadow(height);
       contactShadow.name = 'FAUNA_CONTACT_SHADOW';
+      contactShadow.userData.nonSolidSurface = true;
       animalRoot.add(contactShadow);
     }
     this.group.add(animalRoot);

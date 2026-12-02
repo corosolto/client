@@ -53,7 +53,7 @@ import { registerPropTemplate } from '../../public/js/mapprops.js';
 const mutante = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || null;
 const MUTANTES_FALLBACK = ['sem-lento', 'capivara-centro', 'ratos-parados', 'capivara-gigante', 'ratos-ovais',
   'capivara-urso', 'capivara-brinquedo', 'capivara-tapir', 'capivara-dois-apoios', 'ratos-clonados',
-  'ratos-sem-contexto', 'ratos-sob-lixo', 'canal-preto', 'canal-sem-profundidade', 'ponte-prancha'];
+  'sombra-solida', 'ratos-sem-contexto', 'ratos-sob-lixo', 'canal-preto', 'canal-sem-profundidade', 'ponte-prancha'];
 const MUTANTES_GLB = ['proxy-volta', 'agua-morta', 'grama-sumiu', 'veg-nao-carrega', 'rampa-vazada'];
 if (mutante && !MUTANTES_FALLBACK.includes(mutante) && !MUTANTES_GLB.includes(mutante)) {
   throw new Error(`mutante desconhecido: ${mutante}`);
@@ -137,6 +137,7 @@ const ratos = fauna.filter((object) => object.userData.fauna === 'rato');
 if (mutante === 'capivara-centro' && capivara) capivara.position.z = 0;
 if (mutante === 'ratos-parados') for (const rato of ratos) delete rato.userData.motion;
 if (mutante === 'capivara-gigante' && capivara) capivara.scale.multiplyScalar(2.2);
+if (mutante === 'sombra-solida') for (const animal of fauna) animal.traverse((part) => { if (part.name === 'FAUNA_CONTACT_SHADOW') part.userData.nonSolidSurface = false; });
 if (mutante === 'ratos-ovais') for (const rato of ratos) rato.children.splice(1);
 if (mutante === 'capivara-urso' && capivara) for (const part of capivara.children) delete part.userData.capivaraPart;
 if (mutante === 'capivara-brinquedo' && capivara) {
