@@ -1,0 +1,60 @@
+{
+  "id": "corisco",
+  "nome": "Corisco",
+  "lado": "fora-do-ar",
+  "genero": "m",
+  "refs": [],
+  "identidade": "a 1930s cangaceiro of the Brazilian sertão as a cartoon outlaw: straight dark-blond hair down to the shoulders, parted in the middle; long lean clean-shaven face with high cheekbones, sun-tanned skin, hard steady stare.",
+  "roupa": "tall leather hat with the brim folded up into a big half-moon; long dark neckerchief tied at the throat with two wide tails down to the belt; light canvas jacket; two leather cartridge belts crossed over the chest; two embroidered canvas bags (bornais), one on each hip; wide studded cartridge belt at the waist; light baggy trousers tucked into knee-high leather gaiters; leather boots.",
+  "corpo": "about 1.80 m in game scale, lean and long-armed, narrow waist, big hands and big boots.",
+  "naoExagerar": "the hat is the biggest shape but stays one solid half-moon, never a fan of separate blades or feathers",
+  "dominioPublico": "the cangaço outfit of the 1930s (Benjamin Abrahão photographs, 1936-1938, public domain); the face is original and does not portray the historical person",
+  "alvo": {
+    "cabeca": 0.21,
+    "ombros": 0.21,
+    "perna": 0.45
+  },
+  "blueprint": {
+    "cabecas": 5.5,
+    "formaPropria": "the leather half-moon hat: ONE solid crescent as wide as the shoulders, standing up like a sail, with three big eight-pointed stars on it; from the side it reads as a tall curved wall above the face. Below, the two round bags make the hips wider than the waist.",
+    "acenoBrasileiro": {
+      "oque": "the cangaceiro half-moon leather hat with three eight-pointed stars, and the two bornais with simple flower embroidery.",
+      "fonte": "Fotografias de Benjamin Abrahão do bando de Lampião, 1936-1938 (domínio público, Wikimedia Commons: 'Cangaceiro_Corisco.jpg', 'Dadá_e_Corisco_MB.jpg'), usadas só para o traje; estética do couro e do bordado descrita em Frederico Pernambucano de Mello, 'Estrelas de Couro: a estética do cangaço' (2010)."
+    },
+    "valores": {
+      "claro": "pale sand canvas jacket and trousers",
+      "medio": "warm tan leather: bags, crossed belts, gaiters",
+      "escuro": "dark chocolate leather hat, neckerchief, waist belt and boots",
+      "dominante": "warm tan leather",
+      "acento": "red embroidery on the bags and the hat band; the stars and studs are cream, small and flat",
+      "pele": "sun-tanned warm brown, mid value, clearly darker than the jacket and lighter than the hat"
+    },
+    "itensFixos": [
+      {
+        "id": "chapeu",
+        "nome": "cangaceiro half-moon leather hat",
+        "tipo": "rígido vestido (âncora: cabeça)",
+        "descricao": "round leather crown with the front brim folded straight up into ONE solid thick crescent as wide as the wearer's shoulders; three big eight-pointed star appliqués on the crescent, a studded band at its base, a chin strap as thick as a finger. No separate blades, no feathers, no fan.",
+        "topo": true
+      },
+      {
+        "id": "bornal",
+        "nome": "embroidered canvas shoulder bag (bornal)",
+        "tipo": "corpo rígido + alça que deforma (âncora: quadril)",
+        "descricao": "rounded rectangular canvas bag with a flap, a simple flower embroidered on the flap, a wide flat shoulder strap; chunky, the size of the wearer's head."
+      },
+      {
+        "id": "cartucheiras",
+        "nome": "crossed cartridge belts",
+        "tipo": "deforma com o corpo (camada por personagem, sobre a P1)",
+        "descricao": "two wide leather belts crossed over the chest in an X with a round stud at the crossing, each holding one row of big rounded cartridge loops."
+      }
+    ],
+    "maos": {
+      "dedos": 5,
+      "descricao": "Bare hands, no gloves (the pilot must see the hand), with the canvas jacket cuff visible at the wrist."
+    },
+    "classeArma": "fuzil",
+    "rosto": "rosto de cartum original; não retrata a pessoa histórica (skill §10.7, §8.6)"
+  }
+}

@@ -1,5 +1,7 @@
+import { WAVE_COUNTS, PREP_SECONDS, COMBAT_SECONDS } from './javaporcos_ondas.js';
+export { WAVE_COUNTS } from './javaporcos_ondas.js';
 import * as THREE from 'three';
-import { regrasDaInvasao, avaliarFimDaInvasao, repartirTerritorio } from './javaporcos_partida.js';
+import { regrasDaInvasao, avaliarFimDaInvasao, repartirTerritorio, vencedorPorLimite } from './javaporcos_partida.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { assetUrl } from './data/asseturl.js';
 import { MODELOS_JAVAPORCOS, varianteJavaporco } from './data/javaporcos_modelos.js';
@@ -9,7 +11,6 @@ import { DIRECAO_FLUIDA, direcaoDaHorda, curvarRumo } from './javaporcos_direcao
 /* Teto de vivos MEDIDO em tools/eval/javaporcos-perf.mjs (64 vivos = 0,22 ms/quadro).
    Subir daqui sem medir de novo é chutar o orçamento de quadro. */
 export const MAX_ALIVE = 64;
-export const WAVE_COUNTS = Object.freeze([24, 36, 48, 64, 80, 96, 120, 150]);
 export const BOAR_POINTS = Object.freeze({ jovem: 100, adulto: 180, matriarca: 300, ariete: 500 });
 /* Vida baixa é o que faz horda GIGANTE ler como horda e não como esponja de bala:
    618 bichos na partida inteira só funcionam se cada um cai em poucos tiros. */
@@ -38,8 +39,6 @@ const VAGAR_RITMO = 0.55;
 const VAGAR_TROCA = 5;
 
 const DEFAULT_MAX_ALIVE = MAX_ALIVE;
-const PREP_SECONDS = 12;
-const COMBAT_SECONDS = 75;
 const DEATH_SECONDS = 120;
 const MAX_CORPSES = 8;
 const MODEL_SPEEDS = Object.freeze({ jovem: 1.08, adulto: 1, matriarca: 0.88, ariete: 0.8 });
@@ -81,7 +80,7 @@ function scoreDe(state, playerId) {
   return state.scores[playerId] ||= { points: 0, kills: 0, assists: 0, combo: 0, bestCombo: 0, damagePrevented: 0, lastKillAt: -Infinity };
 }
 
-export function criarHorda({ seed = 1, maxAlive = DEFAULT_MAX_ALIVE, entradas = FRENTES, becos = 0, setores = 16, maxWaves = 8, mutante = '' } = {}) {
+export function criarHorda({ seed = 1, maxAlive = DEFAULT_MAX_ALIVE, entradas = FRENTES, becos = 0, setores = 16, maxWaves = WAVE_COUNTS.length, mutante = '' } = {}) {
   const magra = mutante === 'horda-magra';
   return {
     seed: seed >>> 0,
@@ -195,37 +194,37 @@ function ondaLimpa(state) {
   }
 }
 
-/* Onda inteira na rua e o relógio dela zerou: a próxima vem com as sobras ainda vivas; na última, sobreviveu. */
 function venceuOTempo(state) {
-  if (!state.alive.length) return;
   if (state.maxWaves && state.wave === state.maxWaves) {
     state.teamBonus += Math.round(3000 * (1 - (state.dominio || 0)));
     state.phase = 'finished';
     state.winner = 'E';
     return;
   }
+  state.remaining = 0;
   state.phase = 'prep';
   state.prepLeft = PREP_SECONDS;
 }
 
-export function passoHorda(state, dt) {
+export function passoHorda(state, dt, dtOnda = dt) {
   if (state.winner) return state;
-  state.clock += dt;
+  // O cronômetro acompanha o quadro do navegador. Os spawns acompanham a simulação.
+  state.clock += dtOnda;
   recalcularFuria(state);
   if (state.phase === 'prep') {
-    state.prepLeft = Math.max(0, state.prepLeft - dt);
+    state.prepLeft = Math.max(0, state.prepLeft - dtOnda);
     if (!state.prepLeft) iniciarOnda(state);
     return state;
   }
   if (state.phase !== 'combat') return state;
-  state.combatLeft = Math.max(0, state.combatLeft - dt);
+  state.combatLeft = Math.max(0, state.combatLeft - dtOnda);
   state.spawnClock += dt;
   const cadencia = cadenciaDeSpawn(state);
   while (state.remaining > 0 && state.alive.length < state.maxAlive && state.spawnClock >= cadencia) {
     state.spawnClock -= cadencia;
     spawnAnimal(state);
   }
-  if (!state.combatLeft && !state.remaining && state.mutante !== 'onda-eterna') venceuOTempo(state);
+  if (!state.combatLeft && state.mutante !== 'onda-eterna') venceuOTempo(state);
   ondaLimpa(state);
   return state;
 }
@@ -262,7 +261,6 @@ export function registrarAbate(state, animalId, killerId, mutant = '') {
     score.points += Math.round(pool * damage / danoAssistente);
     score.assists++;
   }
-  ondaLimpa(state);
   return true;
 }
 
@@ -823,7 +821,7 @@ class InvasaoJavaporcos {
       entradas: this.horda.frentes.length,
       becos: this.horda.becos.length,
       setores: this.horda.setores.length,
-      maxWaves: 0,
+      maxWaves: this.regras.ondas,
     });
   }
   get frentes() { return this.horda.frentes; }
@@ -1060,13 +1058,16 @@ class InvasaoJavaporcos {
     return ctx;
   }
 
-  update(dt) {
+  update(dt, dtOnda = dt) {
     if (this.game.state !== 'live') return;
     this.orcamentoCampo = 1;
     this.listarJogadores();
     if (!this.game.online || this.game.dedicated) {
       const phase = this.state.phase, winner = this.state.winner, wave = this.state.wave;
-      passoHorda(this.state, dt);
+      if (this.state.mutante !== 'sem-derrota') this.state.winner ||= avaliarFimDaInvasao(this.state, this.regras, this.game.combatants, this.game.playerTeam);
+      passoHorda(this.state, dt, dtOnda);
+      /* A fábrica fecha a última onda com 'E'; na disputa tripla quem leva é o critério do limite. */
+      if (this.state.winner === 'E' && this.regras.times === 3) this.state.winner = vencedorPorLimite(this.state, this.regras);
       this.tickDominio(this.game.time);
       if (this.state.mutante !== 'sem-derrota') this.state.winner ||= avaliarFimDaInvasao(this.state, this.regras, this.game.combatants, this.game.playerTeam);
       if (this.state.winner) this.state.phase = 'finished';
@@ -1504,11 +1505,17 @@ class InvasaoJavaporcos {
     }
     if (!forcar && this.game.time < this.hudAte) return;
     this.hudAte = this.game.time + .12;
-    const phase = this.state.phase === 'prep' ? `PRÓXIMA ONDA EM ${Math.ceil(this.state.prepLeft)}s` : `PRÓXIMA ONDA EM ${Math.ceil(this.state.combatLeft)}s · ${this.state.remaining + this.state.alive.length} RESTANTES`;
+    const total = this.state.maxWaves || 0, faltam = this.state.remaining ? ` · FALTAM ${this.state.remaining}` : '';
+    const onda = `ONDA ${Math.max(1, this.state.wave)}${total ? `/${total}` : ''}`;
+    const phase = this.state.phase === 'prep'
+      ? `${total && this.state.wave === total - 1 ? 'ÚLTIMA ONDA' : 'PRÓXIMA ONDA'} EM ${Math.ceil(this.state.prepLeft)}s`
+      : total && this.state.wave === total
+        ? `ÚLTIMA ONDA${faltam} · SEGURE ${Math.ceil(this.state.combatLeft)}s`
+        : `PRÓXIMA ONDA EM ${Math.ceil(this.state.combatLeft)}s${faltam}`;
     const score = this.state.scores[this.idDo(this.game.player)]?.points || 0;
     const comida = (this.game.world.foodSpots || []).length;
     const lixo = comida ? ` · LIXO ${this.state.foodRevirada}/${comida}` : '';
-    this.hudTexto.textContent = `ONDA ${Math.max(1, this.state.wave)} · ${phase} · ${this.state.alive.length} NA RUA · FÚRIA ${Math.round((this.state.fury || 0) * 100)}%${lixo} · ${score} PTS`;
+    this.hudTexto.textContent = `${onda} · ${phase} · ${this.state.alive.length} NA RUA · FÚRIA ${Math.round((this.state.fury || 0) * 100)}%${lixo} · ${score} PTS`;
     if (this.state.waitingForPlayers) this.hudTexto.textContent = `AGUARDANDO DEFENSORES · ${this.state.players || 0}/${this.state.minPlayers || 4} PARA COMEÇAR · MÁXIMO 8`;
     if (this.state.mutante === 'mapa-mudo') return;
     const dominio = Math.round((this.state.dominio || 0) * 100);
@@ -1555,11 +1562,32 @@ class InvasaoJavaporcos {
     return {x:refugio.x+deslocamento,z:refugio.z,yaw:team === 'E' ? -Math.PI / 2 : Math.PI / 2};
   }
 
+  /* Partida de ondas: em que onda o time caiu, ou que sobreviveu a todas. Vazio no INFINITO e nos limites. */
+  fraseDoFim(winner) {
+    const total = this.state.maxWaves || 0;
+    if (!total || !winner) return '';
+    if (winner === 'J') {
+      if (this.regras.times === 3) {
+        const humanos = this.game.combatants.filter(c => !c._objectiveNpc && (c.team === 'E' || c.team === 'B'));
+        const caiu = c => this.state.eliminados.includes(c.team);
+        const wipe = this.regras.wipe === 'partida'
+          ? humanos.some(caiu)
+          : humanos.length > 0 && humanos.every(caiu);
+        if (!wipe) return '';
+      }
+      return `CAÍRAM NA ONDA ${Math.max(1, Math.min(total, this.state.wave))}/${total}`;
+    }
+    if (this.regras.times === 3 && winner !== 'E') return '';
+    return this.state.wave >= total ? `SOBREVIVEU ${total}/${total}` : '';
+  }
+
   roundResult(winner) {
+    const ondas = this.fraseDoFim(winner), tripla = this.regras.times === 3;
+    const detail = `${this.state.kills} javaporcos abatidos · ${Math.round((this.state.dominio || 0) * 100)}% ocupado pela horda`;
     return {
       duration: winner === 'J' ? 6 : 10,
-      title: winner === 'draw' ? 'DISPUTA EMPATADA' : winner === 'J' ? 'JAVAPORCOS VENCERAM' : `${this.game._teamName(winner)} VENCEU`,
-      detail: `${this.state.kills} javaporcos abatidos · ${Math.round((this.state.dominio || 0) * 100)}% ocupado pela horda`,
+      title: ondas && !tripla ? ondas : winner === 'draw' ? 'DISPUTA EMPATADA' : winner === 'J' ? 'JAVAPORCOS VENCERAM' : `${this.game._teamName(winner)} VENCEU`,
+      detail: ondas && tripla ? `${ondas} · ${detail}` : detail,
     };
   }
   renderScoreboard() {
