@@ -180,8 +180,9 @@ export function vaiPeloBeco(state, ordinal) {
   return (grupoJavaporco(ordinal) * 37 + state.seed * 11) % 100 < BECO.fracao * 100;
 }
 
-function ondaLimpa(state) {
-  if (state.phase !== 'combat' || state.remaining || state.alive.length) return;
+function ondaLimpa(state, prazo = false) {
+  if (state.phase !== 'combat' || (state.remaining && !prazo) || state.alive.length) return;
+  state.remaining = 0;
   const livre = 1 - (state.dominio || 0);
   state.teamBonus += Math.round(1500 * livre);
   if (state.maxWaves && state.wave === state.maxWaves) {
@@ -195,6 +196,7 @@ function ondaLimpa(state) {
 }
 
 function venceuOTempo(state) {
+  if (state.phase !== 'combat') return;
   if (state.maxWaves && state.wave === state.maxWaves) {
     state.teamBonus += Math.round(3000 * (1 - (state.dominio || 0)));
     state.phase = 'finished';
@@ -220,12 +222,13 @@ export function passoHorda(state, dt, dtOnda = dt) {
   state.combatLeft = Math.max(0, state.combatLeft - dtOnda);
   state.spawnClock += dt;
   const cadencia = cadenciaDeSpawn(state);
-  while (state.remaining > 0 && state.alive.length < state.maxAlive && state.spawnClock >= cadencia) {
+  const prazo = !state.combatLeft && state.mutante !== 'onda-eterna';
+  while (!prazo && state.remaining > 0 && state.alive.length < state.maxAlive && state.spawnClock >= cadencia) {
     state.spawnClock -= cadencia;
     spawnAnimal(state);
   }
-  if (!state.combatLeft && state.mutante !== 'onda-eterna') venceuOTempo(state);
-  ondaLimpa(state);
+  ondaLimpa(state, prazo);
+  if (prazo) venceuOTempo(state);
   return state;
 }
 
