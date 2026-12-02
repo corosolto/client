@@ -86,7 +86,7 @@ export async function run3p(args) {
   if (opt.merge) return mergeShards(list(opt.merge), opt.label);
   if (!['rig', 'remote', 'match'].includes(opt.actor)) throw Error('actor inválido');
   if (!['pilot', 'sweep', 'visual'].includes(opt.stage)) throw Error('stage inválido');
-  if (opt.mutant && !['frozen', 'drop-kit'].includes(opt.mutant)) throw Error('mutante inválido');
+  if (opt.mutant && !['frozen', 'drop-kit', 'old-stance'].includes(opt.mutant)) throw Error('mutante inválido');
   const [shard, shards] = opt.shard.split('/').map(Number);
   if (!/^\d+\/\d+$/.test(opt.shard) || !Number.isSafeInteger(shards) || shard < 1 || shard > shards) throw Error('shard inválido');
   const states = [...uniqueIds(list(opt.states ?? (opt.actor === 'match' ? 'idle' : knownStates.join(','))), 'states')];
@@ -98,8 +98,11 @@ export async function run3p(args) {
   const inventory = opt['avatar-inventory'] && readIds(opt['avatar-inventory']);
   const audit = opt['audit-by-character'] && readIds(opt['audit-by-character']);
   const visual = opt.stage !== 'sweep';
-  if (opt.actor === 'match' && (!visual || states.some(state => state !== 'idle') || opt.mutant)) {
-    throw Error('actor=match requer modo visual, estado idle e execução sem mutante');
+  if (opt.actor === 'match' && (!visual || states.some(state => state !== 'idle'))) {
+    throw Error('actor=match requer modo visual e estado idle');
+  }
+  if (opt.mutant && ((opt.mutant === 'old-stance') !== (opt.actor === 'match'))) {
+    throw Error('old-stance executa em partida; frozen e drop-kit executam na cena controlada');
   }
   const base = process.env.BASE ?? `http://127.0.0.1:${process.env.PORTA || '9123'}`;
   const external = !!opt['sem-servidor'];

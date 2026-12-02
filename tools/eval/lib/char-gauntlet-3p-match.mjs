@@ -16,6 +16,7 @@ export async function collectMatch(browser, base, input, sha, renderer) {
     const url = new URL('/', base);
     url.search = new URLSearchParams({ debug: '1', auto: 'E,' + id, map: 'piscina_treta', perfilauto: '0',
       ...(kit ? { colete: '100', capacete: '1' } : {}) });
+    if (input.mutant === 'old-stance') url.searchParams.set('postura3p', '0');
     await page.goto(url.href, { timeout: 120000, waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => window.__game?.state === 'live', null, { timeout: 150000 });
     const served = await page.evaluate(async (weapon) => {

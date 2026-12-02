@@ -54,6 +54,9 @@ export async function setupScene({ visual, requireGpu, remote, probeRenderer = f
     const elbow = forearm && shoulder && pos(hand)
       ? shoulder.clone().sub(forearm).angleTo(pos(hand).sub(forearm)) : null;
     const left = pos(c.ikL?.end ?? bone('LeftHand'), c.ikL?.endOffset);
+    const leftHipBone = pos(bone('LeftUpLeg')), rightHipBone = pos(bone('RightUpLeg'));
+    const leftAxis = leftHipBone && rightHipBone ? leftHipBone.sub(rightHipBone).setY(0).normalize() : null;
+    const wristOnLeft = left && hips && leftAxis?.lengthSq() ? left.clone().sub(hips).dot(leftAxis) : null;
     const chest = pos(bone('Spine02') ?? bone('Spine2') ?? bone('Spine01') ?? bone('Spine1') ?? bone('Spine'));
     const gripPosition = pos(gun, grip);
     return {
@@ -71,6 +74,7 @@ export async function setupScene({ visual, requireGpu, remote, probeRenderer = f
       leftGripAnchor: !fore ? 'single-handed' : c.ikL?.endOffset ? 'palm' : 'wrist',
       leftWeaponAabbDistance: left ? box.distanceToPoint(left) : null,
       leftHip: dist(left, hips),
+      wristOnLeft,
       leftChest: dist(left, chest),
       leftHeightToGrip: left ? left.y - gripPosition.y : null,
       kitSocketDistance: kit ? pieces.map((node, i) => node && (i ? head : hips) ? point(node).distanceToPoint(i ? head : hips) : null) : [],
@@ -191,8 +195,8 @@ export async function setupScene({ visual, requireGpu, remote, probeRenderer = f
   const checkSentinels = (id, weapon, state, kit, c, skins, sample, checks) => {
     const confirmedLowHand = ['lobisomem', 'mandrake'].includes(id) && weapon === 'pistol' && state === 'idle' && !kit;
     if (confirmedLowHand) {
-      if (sample.leftHip === null || sample.leftChest === null) checks.add('free-hand-sentinel-unmeasured');
-      else if (sample.leftHip < sample.leftChest && sample.leftHeightToGrip < 0) checks.add('free-hand-at-hip-sentinel');
+      if (sample.wristOnLeft === null) checks.add('free-hand-sentinel-unmeasured');
+      else if (sample.wristOnLeft <= 0) checks.add('free-hand-crosses-hips-sentinel');
     }
     const sentinel = {};
     if (kit && state === 'idle') {
@@ -356,6 +360,8 @@ export async function setupScene({ visual, requireGpu, remote, probeRenderer = f
     const sentinel = checkSentinels(id, weapon, state, kit, c, skins, last, checks);
     // Same predicates and exceptions as PS1/PS4 in postura-check.mjs (idle, no kit).
     if (state === 'idle' && !kit) {
+      if (last.oneHanded && last.leftHip !== null && last.leftChest !== null
+        && last.leftHip < last.leftChest && last.leftHeightToGrip < 0) review.push('free-hand-low');
       if (last.rightWeaponAabbDistance > (last.oneHanded ? 0.09 : 0.02)) review.push('PS1-palm-outside-weapon');
       const mascot = ['dollynho', 'gotinha', 'et', 'canarinho'].includes(id);
       if (last.oneHanded && !mascot && last.leftWeaponAabbDistance < 0.05 && last.leftWeaponAabbDistance !== null) review.push('PS4-free-hand-near-weapon');
