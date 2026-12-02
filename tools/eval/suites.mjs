@@ -30,6 +30,7 @@ eval:cfborda
 eval:urlassinada
 eval:blueprint
 eval:tprajada:salto
+eval:tppistola-giro
 `);
 const studioDepoisDeCharacterKit = FAST_SEM_STUDIO.indexOf('eval:characterkit') + 1;
 const FAST = Object.freeze([

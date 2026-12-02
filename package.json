@@ -827,6 +827,8 @@
     "eval:duel-metrics": "node tools/eval/duel-metrics-mutations.mjs",
     "eval:bot-crouch-geometry": "node tools/eval/bot-crouch-geometry-mutations.mjs",
     "eval:tphandownership": "node tools/eval/tp-hand-ownership-check.mjs",
+    "//eval:tppistola-giro": "Braço da pistola não gira sozinho parado (restauração antes do mixer) e o saque não passa dos 17,2° do desenho. A restauração tem prova própria em --verificar-mutante. Mutante: guarda-girado",
+    "eval:tppistola-giro": "node tools/eval/tp-pistol-motion-check.mjs && node tools/eval/tp-pistol-motion-check.mjs --verificar-mutante && node tools/eval/tp-saque-giro-check.mjs && node tools/eval/tp-saque-giro-check.mjs --mutante=guarda-girado",
     "//eval:tprajada:salto": "TPR5a tem que reprovar sem a restauração dos braços antes do mixer (o salto de 2,38 cm do IK). Roda à parte porque TPR5b, c e d já reprovam na staging",
     "eval:tprajada:salto": "node tools/eval/tp-rajada-salto-check.mjs",
     "eval:characterkit": "node --test tools/character-kit/*.test.mjs",
