@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { useEgo } from './lib/browser-routing.mjs';
 import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import net from 'node:net';
 import { isAbsolute } from 'node:path';
@@ -6,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { subirServe } from './lib/serve-eval.mjs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
-const ego = Object.hasOwn(process.env, 'EGO_TASK_SPACE');
+const ego = useEgo(process.platform, process.env);
 const out = ego ? process.env.EGO_OPERACAO_OUT : `${root}/artifacts/operacao-flavio`;
 if (ego && (!out || !isAbsolute(out) || existsSync(out))) {
   throw Error('EGO_OPERACAO_OUT deve apontar para um diretório absoluto novo');
