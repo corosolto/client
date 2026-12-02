@@ -70,6 +70,8 @@ const browser = await chromium.launch({
    aplica é ERRO, nunca CEGO calado nem mordida falsa. */
 const MUTANTES = {
   'passe-390-duas-colunas': ['PB20', '/css/tp/passe.css', [['@media (max-width:390px){.tp-passe__niveis{grid-template-columns:minmax(0,1fr)}}', '@media (max-width:390px){.tp-passe__niveis{grid-template-columns:repeat(2,minmax(0,1fr))}}']]],
+  'passe-zero-e-nivel-um': ['PB22', '/js/tp/passe.js', [["if (s.authenticated && s.level === l.n) card.dataset.atual = '';", "if (s.authenticated && (s.level === l.n || (!s.level && l.n === 1))) card.dataset.atual = '';"]]],
+  'passe-sem-nivel-atual': ['PB22', '/js/tp/passe.js', [["  if (s.authenticated && s.level === l.n) cab.appendChild(no('span', 'tp-passe-nivel__atual', tr('ATUAL')));\n", '']]],
   'passe-xp-acumulado': ['PB21', '/js/tp/passe.js', [["s.nextLevelXp ? `${numero(p.de)} / ${numero(p.ate)} XP`", "s.nextLevelXp ? `${numero(s.xp)} / ${numero(s.nextLevelXp)} XP`"]]],
   'passe-modal-repete': ['PB1', '/js/passe-anuncio.js', [['  marcarAnuncio();\n', '\n']]],
   'personagem-travado-selecionavel': ['PB4', '/js/main.js', [["if (personagemTravado(def)) { $('hub-roster-selected')", "if (false) { $('hub-roster-selected')"]]],
@@ -664,6 +666,22 @@ async function medir(mutante = '') {
     await foto(page, 'passe-390', mutante);
     add('PB20', tela.colunas === 1 && tela.cabe, `390 px: ${tela.colunas} colunas, ${tela.cabe ? 'sem rolagem horizontal' : 'com rolagem horizontal'}`);
     await ctx.close();
+  }
+  if (quer('PB22')) {
+    const estados = [];
+    for (const xp of [2350, 0]) {
+      const mock = mockNoAr({ autenticado: true, xp, claimed: [] });
+      const { page, ctx } = await abrir({ w: 390, h: 844, mock, mutante, anuncioVisto: true });
+      await page.evaluate(() => document.querySelector('[data-tp-aba="passe"]').click());
+      await page.waitForSelector('#tp-passe[open] .tp-passe-nivel');
+      estados.push(await page.evaluate(() => [...document.querySelectorAll('.tp-passe-nivel[data-atual]')].map((c) => ({
+        nivel: c.dataset.nivel, rotulo: c.querySelector('.tp-passe-nivel__atual')?.textContent || ''
+      }))));
+      if (xp) await foto(page, 'passe-niveis-390', mutante);
+      await ctx.close();
+    }
+    add('PB22', estados[0].length === 1 && estados[0][0].nivel === '2' && estados[0][0].rotulo === 'ATUAL' && !estados[1].length,
+      `nível 2: ${JSON.stringify(estados[0])}; nível 0: ${JSON.stringify(estados[1])}`);
   }
   if (quer('PB21')) {
     const mock = mockNoAr({ autenticado: true, xp: 2350, claimed: [] });
