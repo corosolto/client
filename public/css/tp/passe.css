@@ -191,7 +191,7 @@
 @media (max-width:1180px){.tp-passe__niveis{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (max-width:900px){.tp-passe__niveis{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:620px){.tp-passe__niveis{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:360px){.tp-passe__niveis{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:390px){.tp-passe__niveis{grid-template-columns:minmax(0,1fr)}}
 /* Celular deitado e telas estreitas: tudo compacto; a trilha continua em grade e só a tela rola. */
 @media (max-height:560px),(max-width:760px){
   .tp-passe__cab{gap:10px;padding:8px 16px 4px}
