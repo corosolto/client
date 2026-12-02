@@ -1888,6 +1888,10 @@ class CharController {
       if (this.actions.walk_back_pistol) this.actions.walk_back_pistol.timeScale = rate(1.16);
       if (this.actions.run_back) this.actions.run_back.timeScale = rate(3.826);
     }
+    if (this._tpFrontPoseAtiva) {
+      for (const [bone, pose] of this._tpFrontPose) bone.quaternion.copy(pose);
+      this._tpFrontPoseAtiva = false;
+    }
     this.mixer.update(dt);
     // Emote de captura tocando: o clipe manda no corpo, então mira/coluna não o torcem.
     const clipeEmote = this._emoteClipeInfo ? this.actions[`emote_${this._emoteClipeInfo.id}`] : null;
@@ -1986,9 +1990,13 @@ class CharController {
         t.handBone.localToWorld(_v);
         t.model.worldToLocal(_v);
         if (_v.z < TP_FRONT_MIN) {
+          if (!this._tpFrontPose || this._tpFrontPose[0][0] !== t.rArm || this._tpFrontPose[1][0] !== t.rFore)
+            this._tpFrontPose = [[t.rArm, new THREE.Quaternion()], [t.rFore, new THREE.Quaternion()]];
+          for (const [bone, pose] of this._tpFrontPose) pose.copy(bone.quaternion);
           _v.z = TP_FRONT_MIN;
           t.model.localToWorld(_v);
           solveCCDIK([t.rArm, t.rFore], t.handBone, _v, { iterations: 6, endOffset: t.palmLocal });
+          this._tpFrontPoseAtiva = this._tpFrontPose.some(([bone, pose]) => !bone.quaternion.equals(pose));
           orientTpMount(t);   // reorienta o cano pós-IK
         }
       }
