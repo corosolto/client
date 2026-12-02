@@ -15,6 +15,7 @@
    Uso: node tools/eval/quality-mapas-check.mjs
         node tools/eval/quality-mapas-check.mjs --mutar=literal   # devolve um 2048 cravado
         node tools/eval/quality-mapas-check.mjs --mutar=carandiru-sombra-solta
+        node tools/eval/quality-mapas-check.mjs --mutar=copia-leitura
 */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -54,6 +55,12 @@ if (MUTAR === 'carandiru-sombra-solta') {
     .replace("import { aplicaSombraSol } from './mapquality.js';\n", '')
     .replace('aplicaSombraSol(sun);', 'sun.shadow.mapSize.set(2048, 2048);'));
   console.log('\n  [MUTANTE: carandiru-sombra-solta] — QMAP1 e QMAP3 TÊM que reprovar');
+}
+
+if (MUTAR === 'copia-leitura') {
+  fonte.set('map_invasao_javaporcos.js', fonte.get('map_invasao_javaporcos.js')
+    .replace('baixaSalva();', "JSON.parse(localStorage.getItem('awpbr_settings') || '{}').quality === 'low';"));
+  console.log('\n  [MUTANTE: copia-leitura] — QMAP4 TEM que reprovar');
 }
 
 console.log('\n· tamanho de sombra: um lugar só');

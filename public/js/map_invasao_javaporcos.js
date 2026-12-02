@@ -1,7 +1,7 @@
 /* INVASÃO DOS JAVAPORCOS — cidade do interior cercada por mata fechada. A mata É o limite
    do mapa; o contrato do mundo e o custo do groundHeightAt estão em docs/maps/invasao-javaporcos.md. */
 import * as THREE from 'three';
-import { aplicaSombraSol } from './mapquality.js';
+import { aplicaSombraSol, baixaSalva } from './mapquality.js';
 import { preloadJavaporcos } from './mode_javaporcos.js';
 import { AMB_LOOPS } from './soundscape.js';
 import { detailFor } from './textures.js';
@@ -16,7 +16,7 @@ import { agruparConstrucoes } from './map_javaporcos_lotes.js';
 import * as TX from './map_javaporcos_texturas.js';
 
 const QP = new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
-const LOWQ = (() => { try { return JSON.parse(localStorage.getItem('awpbr_settings') || '{}').quality === 'low'; } catch (e) { return false; } })();
+const LOWQ = baixaSalva();
 const GLB_ON = QP.get('glb') !== '0';
 
 /* Carros: só scan (1 primitiva) e junk_car (5, repintado por instância); [id, comprimento,
