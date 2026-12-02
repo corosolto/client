@@ -1,0 +1,64 @@
+{
+  "item": "P3 · expressões",
+  "personagem": "corisco",
+  "lote": "lote-1",
+  "status": "candidata, aguardando o Lampião (não é aprovação)",
+  "pedido": "Canarinho Pistola, msg_6cba3f479f67 e liberação com teto de 10 créditos; enunciado sem a contradição da #1520",
+  "referencias": [
+    {
+      "arquivo": "blueprints/corisco/lote-1/rodada-2/p1.png",
+      "papel": "identidade, proporção e traço (P1 aceita no 6bc86b0)",
+      "sha256": "0cd156c3fffb614107bde35f56fc901b3d6c49269218746a89f8d2f4599df3da"
+    },
+    {
+      "arquivo": "blueprints/corisco/lote-1/cor-textura/cor.png",
+      "papel": "aparência, só para identidade (saída em traço)",
+      "sha256": "425a48fc8965283c07212d5f5c1e9e15c23792a7e7ddc6ab216e56a9e376fe43"
+    }
+  ],
+  "ferramenta": "Higgsfield MCP, nano_banana_pro 16:9 (o job reporta nano_banana_2); sem seed exposta",
+  "layout": "4 colunas × 2 linhas: frente em cima, 3/4 para a direita embaixo; colunas neutro, ataque, dano, vitória",
+  "boca_por_expressao": {
+    "neutro": "fechada, linha relaxada",
+    "ataque": "aberta, dentes à mostra",
+    "dano": "careta com dentes cerrados",
+    "vitoria": "sorriso largo de boca fechada, sem dentes, nas duas linhas"
+  },
+  "nota_1520": "sem regra de boca compartilhada; cada coluna define a própria boca, então não há a contradição da #1520",
+  "tentativas": [
+    {
+      "tentativa": 1,
+      "job": "5975ff3c-cf92-4930-aad7-6c666a019fd5",
+      "arquivo": "p3-tentativa-1-reprovada.png",
+      "resultado": "reprovada por mim: a vitória em 3/4 saiu com a boca aberta e os dentes à mostra, diferente da vitória de frente"
+    },
+    {
+      "tentativa": 2,
+      "job": "296ff4c9-24d6-4378-af15-660dc74aad7d",
+      "arquivo": "p3-expressoes.png",
+      "resultado": "usada: as 4 colunas trazem a boca pedida nas duas linhas, o chapéu de meia-lua com estrelas é igual nas 8, e o 3/4 vira todo para a direita"
+    }
+  ],
+  "custo": {
+    "creditos": 4,
+    "saldo_antes": 2816,
+    "saldo_depois": 2812,
+    "lote": "76 + 4 = 80 de 300"
+  },
+  "observacoes": [
+    "na linha de frente, as cartucheiras cruzadas descem um pouco abaixo do lenço, além do recorte da gola pedido; o 3/4 corta na gola",
+    "o neutro de frente tem um leve canto de sorriso"
+  ],
+  "aprovado_por": null,
+  "data": "2026-12-02",
+  "autor": "Hipster Alternativo",
+  "arquivos": {
+    "p3-expressoes.png": {
+      "sha256": "250312dd0ca11de82b16dcb908c1a38bc24cd7fb211c92d451dae805c833dab3"
+    },
+    "p3-tentativa-1-reprovada.png": {
+      "sha256": "18a717635c5a31522520fb3b2db2d81c8d9e1d36360a8c6b4070855f854bb918"
+    }
+  },
+  "sha256_deste_recibo": "em recibo-p3.json.sha256"
+}
