@@ -1817,6 +1817,16 @@ class CharController {
     this._deathPoseBone = null;
   }
 
+  _salvarPoseIKL(ik) {
+    if (this._poseIKLAtiva) return;
+    const chain = ik.chain, pose = this._poseIKL;
+    if (!pose || pose.length !== chain.length + 1 || pose[chain.length][0] !== ik.end
+        || chain.some((bone, i) => pose[i][0] !== bone))
+      this._poseIKL = [...chain, ik.end].map(bone => [bone, new THREE.Quaternion()]);
+    for (const [bone, pose] of this._poseIKL) pose.copy(bone.quaternion);
+    this._poseIKLAtiva = true;
+  }
+
   // moving: 0..1, hasTarget: bool, speed: real ground speed (m/s), back: true when the
   // body is moving BACKWARD relative to its facing (combat retreat). Advances the mixer,
   // picks the locomotion state, and scales the leg-cycle rate to the actual ground speed
@@ -1825,6 +1835,10 @@ class CharController {
   update(dt, moving, hasTarget, speed = 0, back = false, lateral = 0) {
     this._legsMoving = moving > 0.05;
     this._restaurarPoseMorte();
+    if (this._poseIKLAtiva) {
+      for (const [bone, pose] of this._poseIKL) bone.quaternion.copy(pose);
+      this._poseIKLAtiva = false;
+    }
     if (this._drawBone) { this._drawBone.quaternion.copy(this._drawBase); this._drawBone = null; }
     this._drawT = Math.max(0, this._drawT - dt);
     const freeHand = this._previewFreeHand;
@@ -2045,6 +2059,7 @@ class CharController {
     // Roda depois do mixer/pose — corrige o contato por arma sem tocar na orientação.
     if (this.ikL && !this.dead && this.lod < 1 && !this.emotando && !this._upperName) {
       const ik = this.ikL;
+      this._salvarPoseIKL(ik);
       if (this.palmFit?.active) {
         ik.endOffset.copy(ik.end.worldToLocal(palmSurface(this.palmFit.mesh, this.palmFit.left, _palmPoint)));
       }
@@ -2220,6 +2235,7 @@ class CharController {
         if (torso.spines[1]) _deltaMundo(torso.spines[1], cosY, 0, -sinY, k * 0.10);
         // mão esquerda: ao pente (2 mãos, alvo no espaço da arma) ou ao coldre (1 mão)
         if (this.ikL && torso.magLocal && torso.gun) {
+          this._salvarPoseIKL(this.ikL);
           _ikTgt.copy(this.ikL.fore).lerp(torso.magLocal, k);
           torso.gun.localToWorld(_ikTgt);
           solveCCDIK(this.ikL.chain, this.ikL.end, _ikTgt, { iterations: 12, endOffset: this.ikL.endOffset });
