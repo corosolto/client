@@ -221,7 +221,7 @@ O contrato é `npm run eval:postura` (`tools/eval/postura-check.mjs`), no `check
 | PS5 | cotovelo 55°..150° | faixa humana; censo p05=79,8 p95=135,8 |
 | PS6 | tremor ≤0,035 alturas/quadro correndo | quem passa mede ≤0,028; reprovados 0,039–0,075 |
 
-**Dívida, não perdão.** O censo de 23/10 tinha 11 personagens/cláusula fora do contrato; desde 09/11 restam 3. Eles
+**Dívida, não perdão.** O censo de 23/10 tinha 11 personagens/cláusula fora do contrato; desde 03/12 restam 2. Eles
 estão em `DIVIDA` dentro da régua, visível no veredito: personagem NOVO que quebrar reprova
 o CI; entrada da lista que for consertada e não removida também reprova ("dívida paga:
 tire da lista"). A lista encolhe, nunca cresce escondido. Exceção de CORPO (não de defeito)
@@ -231,7 +231,6 @@ A fila de revisão, com o que cada um quebra hoje:
 
 | Personagem | Cláusula | Medida | Caminho de conserto |
 |---|---|---|---|
-| `ancap` | PS3 arma na altura da cabeça | 0,017 | pose no rig ou clipe próprio |
 | `bonzo` | PS3 + PS5 cotovelo 30° | 0,025 | re-rig (o overlay balona a malha dele) |
 | `canarinho` | PS5 cotovelo 43° | — | mascote de braço-toco: decisão editorial |
 
