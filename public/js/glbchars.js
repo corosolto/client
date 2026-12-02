@@ -1817,7 +1817,7 @@ class CharController {
     for (const saved of this._tpFrontPosePool) if (saved[0] === bone) { entry = saved; break; }
     if (!entry) { entry = [bone, new THREE.Quaternion()]; this._tpFrontPosePool.push(entry); }
     if (this._tpFrontPose.includes(entry)) return;
-    entry[1].copy(bone.quaternion);
+    entry[1].copy(bone === this._drawBone ? this._drawBase : bone.quaternion);
     this._tpFrontPose.push(entry);
   }
 
