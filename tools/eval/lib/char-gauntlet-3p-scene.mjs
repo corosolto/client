@@ -1,4 +1,4 @@
-export async function setupScene({ visual, requireGpu, remote }) {
+export async function setupScene({ visual, requireGpu, remote, probeRenderer = false }) {
   const THREE = await import('three');
   const G = await import('/js/glbchars.js');
   const C = await import('/js/characters.js');
@@ -10,14 +10,16 @@ export async function setupScene({ visual, requireGpu, remote }) {
     ? (await import('/js/netgame.js')).makeNetcode({ state: 'live', camera: { position: new THREE.Vector3() } }, { startPing() {} })
     : null;
   let renderer, rendererName, camera;
-  if (visual) {
-    renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  if (visual || probeRenderer) {
+    renderer = new THREE.WebGLRenderer({ antialias: visual, preserveDrawingBuffer: visual });
     const gl = renderer.getContext();
     const ext = gl.getExtension('WEBGL_debug_renderer_info');
     rendererName = ext && gl.getParameter(ext.UNMASKED_RENDERER_WEBGL);
     if (requireGpu && (!/AMD|RADV/i.test(rendererName) || /swiftshader|llvmpipe|software/i.test(rendererName))) {
       throw Error('GPU AMD/RADV indisponível: ' + rendererName);
     }
+  }
+  if (visual) {
     renderer.setSize(720, 480);
     scene.background = new THREE.Color(0x282e37);
     scene.add(new THREE.HemisphereLight(0xe4eeff, 0x7d6d5f, 2));
@@ -112,14 +114,67 @@ export async function setupScene({ visual, requireGpu, remote }) {
     }
     const ray = new THREE.Raycaster();
     const down = new THREE.Vector3(0, -1, 0);
-    let delta = -Infinity;
+    let delta = -Infinity, paired = 0, above = 0;
     for (const sample of samples.values()) {
       ray.set(v.set(sample.x, box.max.y + size.y, sample.z), down);
       const hit = ray.intersectObjects(shell, false)[0];
-      if (hit) delta = Math.max(delta, sample.y - hit.point.y);
+      if (!hit) continue;
+      const gap = sample.y - hit.point.y;
+      paired++;
+      if (gap > 0) above++;
+      delta = Math.max(delta, gap);
     }
     bothFaces.dispose();
-    return Number.isFinite(delta) ? delta * helmet.getWorldScale(v).y : null;
+    return paired ? { maxGap: delta * helmet.getWorldScale(v).y, paired, above } : null;
+  };
+  const vestMeasurements = new WeakMap();
+  const measureVestFit = (vest, skins) => {
+    const body = skins.find(mesh => mesh.skeleton.bones.some(bone => bone.name === 'Head'));
+    if (!vest?.visible || !body) return null;
+    const geometry = body.geometry;
+    const inverse = vest.matrixWorld.clone().invert();
+    const box = new THREE.Box3();
+    const p = new THREE.Vector3();
+    vest.traverse(mesh => {
+      if (!mesh.isMesh) return;
+      const transform = mesh.matrixWorld.clone().premultiply(inverse), positions = mesh.geometry.getAttribute('position');
+      for (let i = 0; i < positions.count; i++) box.expandByPoint(p.fromBufferAttribute(positions, i).applyMatrix4(transform));
+    });
+    if (box.isEmpty()) return null;
+
+    // KIT1/KIT2 from tp3-kit-run1h-check.mjs use the gear anchor's bind space.
+    const { position, skinIndex, skinWeight } = geometry.attributes;
+    const names = body.skeleton.bones.map(bone => bone.name);
+    const channels = ['getX', 'getY', 'getZ', 'getW'];
+    const weight = (i, namesPattern) => channels.reduce((sum, channel) =>
+      sum + (namesPattern.test(names[skinIndex[channel](i)]) ? skinWeight[channel](i) : 0), 0);
+    geometry.computeBoundingBox();
+    const height = geometry.boundingBox.max.y - geometry.boundingBox.min.y;
+    const fit = vestMeasurements.get(geometry);
+    const shouldMeasureFit = !fit;
+    const z = [];
+    let shoulderSum = 0, shoulderCount = 0, deformedSamples = 0, outsideDepth = 0;
+    const toVest = inverse.multiply(body.matrixWorld);
+    for (let i = 0; i < position.count; i++) {
+      p.fromBufferAttribute(position, i);
+      if (shouldMeasureFit && weight(i, /^(Left|Right)Shoulder$/) > 0.5) {
+        shoulderSum += p.y;
+        shoulderCount++;
+      }
+      if (weight(i, /shoulder|arm|hand/i) >= 0.3) continue;
+      if (shouldMeasureFit && p.y >= box.min.y && p.y <= box.max.y) z.push(p.z);
+      body.getVertexPosition(i, p).applyMatrix4(toVest);
+      if (p.y < box.min.y || p.y > box.max.y) continue;
+      deformedSamples++;
+      if (p.z < box.min.z || p.z > box.max.z) outsideDepth++;
+    }
+    z.sort((a, b) => a - b);
+    const depth = z.length ? z[Math.floor(0.98 * (z.length - 1))] - z[Math.floor(0.02 * (z.length - 1))] : 0;
+    const kit1 = depth > 0 ? (box.max.z - box.min.z) / depth : null;
+    const kit2 = shoulderCount && height > 0 ? (box.max.y - (shoulderSum / shoulderCount - 0.04 * height)) / height : null;
+    const result = fit ?? { kit1, kit2, sampledTorsoVertices: z.length, shoulderVertices: shoulderCount };
+    if (shouldMeasureFit) vestMeasurements.set(geometry, result);
+    return { ...result, deformedSamples, outsideDepth, outsideDepthFraction: deformedSamples ? outsideDepth / deformedSamples : null };
   };
   const getRig = (actor) => {
     const bones = new Map(), skins = [];
@@ -129,23 +184,25 @@ export async function setupScene({ visual, requireGpu, remote }) {
     });
     return { bones, skins };
   };
-  const checkSentinels = (id, weapon, state, kit, c, bones, skins, sample, checks) => {
+  const checkSentinels = (id, weapon, state, kit, c, skins, sample, checks) => {
     const confirmedLowHand = ['lobisomem', 'mandrake'].includes(id) && weapon === 'pistol' && state === 'idle' && !kit;
     if (confirmedLowHand) {
       if (sample.leftHip === null || sample.leftChest === null) checks.add('free-hand-sentinel-unmeasured');
       else if (sample.leftHip < sample.leftChest && sample.leftHeightToGrip < 0) checks.add('free-hand-at-hip-sentinel');
     }
     const sentinel = {};
-    if (kit && state === 'idle' && id === 'lobisomem') {
-      const helmet = c.model.getObjectByName('capacete-mint');
+    if (kit && state === 'idle') {
       const vest = c.model.getObjectByName('colete-mint');
-      sentinel.headAboveCrown = helmet?.visible ? headAboveCrown(skins, helmet) : null;
-      const chest = pos(bones.get('Spine02') ?? bones.get('Spine2') ?? bones.get('Spine01') ?? bones.get('Spine1'));
-      sentinel.chestAboveVest = vest?.visible && chest ? chest.y - point(vest).max.y : null;
-      if (sentinel.headAboveCrown === null) checks.add('helmet-sentinel-unmeasured');
-      else if (sentinel.headAboveCrown > 0) checks.add('head-above-helmet-sentinel');
-      if (sentinel.chestAboveVest === null) checks.add('vest-sentinel-unmeasured');
-      else if (sentinel.chestAboveVest > 0) checks.add('chest-above-vest-sentinel');
+      sentinel.vest = measureVestFit(vest, skins);
+      if (sentinel.vest?.kit1 == null || sentinel.vest.kit2 == null) checks.add('vest-fit-unmeasured');
+      if (sentinel.vest?.kit1 < 1) checks.add('KIT1-vest-depth');
+      if (sentinel.vest?.kit2 < 0) checks.add('KIT2-vest-height');
+      if (id === 'lobisomem') {
+        const helmet = c.model.getObjectByName('capacete-mint');
+        sentinel.headAboveCrown = helmet?.visible ? headAboveCrown(skins, helmet) : null;
+        if (sentinel.headAboveCrown === null) checks.add('helmet-sentinel-unmeasured');
+        else if (sentinel.headAboveCrown.maxGap > 0) checks.add('head-above-helmet-sentinel');
+      }
     }
     return sentinel;
   };
@@ -161,7 +218,7 @@ export async function setupScene({ visual, requireGpu, remote }) {
     const { bones, skins } = getRig(actor);
     const metrics = measure(actor.ctrl, gun, weapon, kit, bones);
     const checks = new Set();
-    const sentinel = checkSentinels(id, weapon, 'idle', kit, actor.ctrl, bones, skins, metrics, checks);
+    const sentinel = checkSentinels(id, weapon, 'idle', kit, actor.ctrl, skins, metrics, checks);
     if (!/^idle(?:1h)?$/.test(metrics.clip)) checks.add('unexpected-locomotion-clip');
     return { metrics, sentinel, failures: [...checks], armor: player.armor, helmet: player.helmet, map: g._mapId };
   };
@@ -286,12 +343,13 @@ export async function setupScene({ visual, requireGpu, remote }) {
     if (moving && new Set(metrics.map(m => JSON.stringify(m.feet))).size <= 1) checks.add('feet-frozen');
     if (net && moving && new Set(metrics.map(m => JSON.stringify(m.position))).size <= 1) checks.add('remote-position-frozen');
     if (last.oneHanded !== W.ONE_HANDED.has(weapon)) checks.add('wrong-weapon-class');
-    if (!expected[state].test(last.clip)) checks.add('unexpected-locomotion-clip');
+    const requiresOneHandRun = state === 'run' && last.oneHanded && c.actions.idle1h && c.bodyId !== 'esquerdomacho';
+    if (requiresOneHandRun ? last.clip !== 'run1h' : !expected[state].test(last.clip)) checks.add('unexpected-locomotion-clip');
     if (!last.clip || !last.actions.length) checks.add('no-active-body-animation');
     if (!last.head || last.feet.some(foot => !foot)) checks.add('missing-pose-anchors');
     if (weapon === 'knife' && state === 'idle' && last.upper !== 'knife_idle') checks.add('knife-idle-overlay-missing');
     const review = [];
-    const sentinel = checkSentinels(id, weapon, state, kit, c, bones, skins, last, checks);
+    const sentinel = checkSentinels(id, weapon, state, kit, c, skins, last, checks);
     // Same predicates and exceptions as PS1/PS4 in postura-check.mjs (idle, no kit).
     if (state === 'idle' && !kit) {
       if (last.rightWeaponAabbDistance > (last.oneHanded ? 0.09 : 0.02)) review.push('PS1-palm-outside-weapon');
@@ -302,7 +360,8 @@ export async function setupScene({ visual, requireGpu, remote }) {
     if (grip?.blocked === 2) review.push('grip-view-occluded');
     return {
       asset, camera: visual ? { rigReference: facingReference.pair, forward: forward.toArray(), grip } : null,
-      review, sentinel, metrics: visual ? metrics : [metrics[0], metrics[Math.floor(metrics.length / 2)], last], failures: [...checks], rig: { bones: c.corpo.size, independentSupport: !!c.ikL },
+      review, sentinel, metrics: visual ? metrics : [metrics[0], metrics[Math.floor(metrics.length / 2)], last], failures: [...checks], rig: { bones: bones.size, skeletons: new Set(skins.map(mesh => mesh.skeleton)).size,
+        independentSupport: last.oneHanded ? null : !!c.ikL },
       stills: visual ? {
         front: shot(0, false, c, forward), threeQuarter: shot(-Math.PI / 4, false, c, forward), rear: shot(Math.PI, false, c, forward),
         side: shot(Math.PI / 2, false, c, forward), grip: shot(grip.yaw, true, c, forward),
@@ -312,6 +371,6 @@ export async function setupScene({ visual, requireGpu, remote }) {
   };
   return {
     roster: C.CHARACTERS.map(({ id }) => ({ id, declaredModel: G.GLB_CHARS.has(id) })),
-    weapons: W.WEAPON_IDS, renderer: rendererName || null,
+    weapons: W.WEAPON_IDS, renderer: rendererName || (visual || probeRenderer ? 'debug-info-unavailable' : 'no-webgl-context'),
   };
 }

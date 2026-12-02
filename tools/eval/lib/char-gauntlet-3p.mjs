@@ -78,7 +78,7 @@ export async function run3p(args) {
     stage: { type: 'string', default: 'pilot' }, shard: { type: 'string', default: '1/1' },
     'avatar-inventory': { type: 'string' }, 'audit-by-character': { type: 'string' },
     resume: { type: 'boolean' }, 'sem-servidor': { type: 'boolean' },
-    'allow-software': { type: 'boolean' }, mutant: { type: 'string' },
+    'allow-software': { type: 'boolean' }, 'probe-renderer': { type: 'boolean' }, mutant: { type: 'string' },
     triage: { type: 'string' }, 'expect-sha': { type: 'string' },
     merge: { type: 'string' }, actor: { type: 'string', default: 'rig' },
   } });
@@ -117,11 +117,12 @@ export async function run3p(args) {
       url: base + '/eval-character.html', env: { ...process.env, CS_BUILD_SHA: checkedOut },
     });
     const { chromium } = await import('playwright');
-    const executablePath = process.env.CHROME_BIN || (visual && !opt['allow-software'] && existsSync('/usr/bin/google-chrome') ? '/usr/bin/google-chrome' : undefined);
+    const checkGpu = visual || opt['probe-renderer'];
+    const executablePath = process.env.CHROME_BIN || (checkGpu && !opt['allow-software'] && existsSync('/usr/bin/google-chrome') ? '/usr/bin/google-chrome' : undefined);
     const browserArgs = opt['allow-software']
       ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']
       : ['--use-gl=angle', '--use-angle=vulkan', '--enable-features=Vulkan'];
-    browser = await chromium.launch({ executablePath, args: visual ? browserArgs : [] });
+    browser = await chromium.launch({ executablePath, args: checkGpu ? browserArgs : [] });
     const page = await browser.newPage();
     const documentUrl = new URL('/', base).href;
     const response = await page.request.get(documentUrl, { timeout: 120000 });
@@ -136,7 +137,7 @@ export async function run3p(args) {
     if (!/^[a-f0-9]{40}$/.test(sha) || (!external && sha !== checkedOut) || (opt['expect-sha'] && sha !== opt['expect-sha'])) {
       throw Error('SHA do build ausente ou divergente: ' + sha);
     }
-    const meta = await page.evaluate(setupScene, { visual, requireGpu: visual && !opt['allow-software'], remote: opt.actor === 'remote' });
+    const meta = await page.evaluate(setupScene, { visual, requireGpu: checkGpu && !opt['allow-software'], remote: opt.actor === 'remote', probeRenderer: opt['probe-renderer'] });
     if (weapons.some(weapon => !meta.weapons.includes(weapon))) throw Error('arma desconhecida em ' + weapons.join(','));
     const roster = uniqueIds(meta.roster.map(row => row.id), 'roster do build');
     const universe = [...(inventory || roster)].sort();
@@ -275,7 +276,8 @@ function rankCharacter(id, cells, selected, assigned) {
     maxRightGrip: max(frames.map(frame => frame.rightGrip)),
     maxLeftGrip: max(frames.map(frame => frame.leftGrip)),
     maxKitOverlap: max(frames.flatMap(frame => frame.kitWeaponAabbOverlap)),
-    rig: cells.find(cell => cell.rig)?.rig ?? null,
+    rig: (cells.find(cell => cell.rig?.independentSupport !== null && cell.rig)
+      ?? cells.find(cell => cell.rig))?.rig ?? null,
   };
 }
 
