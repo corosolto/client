@@ -26,6 +26,11 @@ import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { subirServe } from './lib/serve-eval.mjs';
 
+if (process.argv.includes('--3p')) {
+  const { run3p } = await import('./lib/char-gauntlet-3p.mjs');
+  process.exit(await run3p(process.argv.slice(2).filter(arg => arg !== '--3p')));
+}
+
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const arg = (n, d = '') => {
   const a = process.argv.find((x) => x.startsWith(`--${n}=`));
