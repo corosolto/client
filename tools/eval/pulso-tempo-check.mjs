@@ -20,7 +20,7 @@ if (!process.argv.some(a => a.startsWith('--sample'))) {
   for (const row of result) {
     const ref = control.find(r => r.id === row.id && r.fps === row.fps);
     for (const scenario of ['idle', 'transition']) {
-      const allowance = 1; // Owner's bound against the no-twist control (02/12).
+      const allowance = 1; // Bounds the measured deviation from the no-twist control.
       const ok = row[scenario] <= ref[scenario] + allowance;
       if (!ok) failed = true;
       console.log(`${row.id} ${row.fps} ${scenario}: ${row[scenario].toFixed(2)}° (control ${ref[scenario].toFixed(2)}°, allowance ${allowance.toFixed(2)}°) ${ok ? 'PASS' : 'FAIL'}`);
