@@ -35,7 +35,7 @@ CHARS = {
     [('P1 · traço, 4 vistas', 'rodada-2/p1.png', ACEITE_P1)],
     [('Cor', 'cor-textura/cor.png', COR), ('Textura', 'cor-textura/textura.png', '')],
     [('P2 · mãos', 'p2/p2-maos.png', 'aprovado_por: Lampião (recibo-p2.json)'),
-     ('P3 · expressões', None, 'PENDENTE: ainda não gerada (enunciado corrigido da #1520, aceite do Lampião)')],
+     ('P3 · expressões', 'p3/p3-expressoes.png', 'aprovado_por: Lampião (recibo-p3.json, arte 5ab1c8d9); boca definida por expressão, sem a contradição da #1520; vitória em 3/4 espelhada na revisão, declarado no recibo')],
     [('P4 · arma na mão (fuzil)', 'p4/p4-fuzil.png', 'aprovado_por: Lampião (recibo-p4.json)')],
     [('Item fixo · chapéu', 'itens-fixos/chapeu/folha-chapeu.png', 'folha de item aceita (dados no diretório)'),
      ('Item fixo · bornais', 'itens-fixos/bornais/folha-bornais.png', 'folha de item aceita; cartucheiras pendentes de fonte')],

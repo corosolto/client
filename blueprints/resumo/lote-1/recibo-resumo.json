@@ -4,7 +4,7 @@
   "status": "entregue para visualização; não é aceite (aceite final do Ruben)",
   "custo_creditos": 0,
   "metodo": "resumo.py: cola os PNGs-fonte redimensionados para colunas de até 2000 px, com rótulos, status de cada fase e rodapé de fontes; não redesenha",
-  "fontes_commit": "500d8e5230c9d6c8bd67cb88a8e5f335eb1343ba",
+  "fontes_commit": "0685b397f44894b47bce967554971fea6f618d0a",
   "pranchas": [
     {
       "personagem": "DOM PEDRO I",
@@ -75,7 +75,7 @@
       "arquivo": "resumo-corisco.png",
       "tamanho": [
         2000,
-        4530
+        4550
       ],
       "fontes": [
         {
@@ -95,6 +95,10 @@
           "sha256": "55faac67d06d99871f8f5a7a6e18b00b5f311bed5a444912028878ba3cdd86dd"
         },
         {
+          "caminho": "blueprints/corisco/lote-1/p3/p3-expressoes.png",
+          "sha256": "eca4543be890f5b43a5672fa591b45713c3459982d934cf92b62d09e78d53383"
+        },
+        {
           "caminho": "blueprints/corisco/lote-1/p4/p4-fuzil.png",
           "sha256": "c99f164da18ee691b94d57d76b1b9c8f0f8386255a3dd22a225bfabdec1c9352"
         },
@@ -111,26 +115,27 @@
   ],
   "arquivos": {
     "indice.json": {
-      "sha256": "3c9035bc57c49f3e39f1d61759d2c7d9f43617d27d629fb3ce268070425cc1af"
+      "sha256": "927bcfeed028ff7edc050bdc9bed95157560f050d01e7f694a3d973eb61a5bd4"
     },
     "resumo-corisco.png": {
-      "sha256": "8a422503e7724b20fca9ab6f5c38a092ac3a3f772afb6d5b3119b57d0d21b018"
+      "sha256": "7eb200e5fcc207333fcaeb6325ab4ea2b54861dede30f77d079465f82602a2f8"
     },
     "resumo-dom-pedro-i.png": {
-      "sha256": "a4778413a0a2ce2b2c5823a721548501b1cc58d293d655b9984afe1f190d3bba"
+      "sha256": "bc69e4f36399bd1497d5e2332e70ddd1570f77cdfa45cab43032d4a8ffc23e8f"
     },
     "resumo-tiradentes.png": {
-      "sha256": "d7be547f196404fbd5a8414ccaf403754973819a15288e6d273db26ed12d9a70"
+      "sha256": "46ca9a48c37da1d00c61976872058d03eed73bdeef75293b11660cf82b6abcef"
     },
     "resumo.py": {
-      "sha256": "07abb294f611af5190c8ce9083a3af241340407f3a94ee2195f84b95a4a76dbc"
+      "sha256": "f5b24a7bcd36b8aafc025b791606c13c63336afa4370b11cf15fda498f8ed3f0"
     },
     "INDICE.md": {
-      "sha256": "2c87b417e7ab096d4dd2910a1ad6260c9e3f13ec6377cf833539535e8cf58b18"
+      "sha256": "395a66cdfa2ae934bcda3b5a57e85ed237b7bed4d0c73b4e36e4c11a3b24b6dc"
     }
   },
   "sha256_deste_recibo": "em recibo-resumo.json.sha256",
   "autor": "Hipster Alternativo",
   "data": "2026-12-02",
-  "nota_1520": "As P3 de Dom Pedro I e Tiradentes saíram do prompt do lote 1, com boca definida por expressão; a contradição apontada na #1520 é do gerador novo tools/personagens/blueprint.mjs e não afeta essas folhas. A primeira publicação (ec980476) tinha um aviso que dizia o contrário; foi corrigido."
+  "nota_1520": "As P3 de Dom Pedro I e Tiradentes saíram do prompt do lote 1, com boca definida por expressão; a contradição apontada na #1520 é do gerador novo tools/personagens/blueprint.mjs e não afeta essas folhas. A primeira publicação (ec980476) tinha um aviso que dizia o contrário; foi corrigido.",
+  "nota_p3_corisco": "P3 do Corisco gerada à parte (4 créditos, recibo próprio em blueprints/corisco/lote-1/p3) e aceita pelo Lampião; a prancha só a compõe"
 }
