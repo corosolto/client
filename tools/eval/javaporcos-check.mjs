@@ -744,28 +744,36 @@ regra('relógio descarta pendentes da onda intermediária e preserva vivos; últ
   assert.ok(limpa.combatLeft > 0);
 });
 
-/* Regra do Lampião: abate antes do fim do prazo conta; rua limpa paga 1500 uma vez, com ou sem fila. */
-const fimDoPrazo = ({ onda = 2, fila = 0, vivos: quantos = 1, abate = 'antes', settings, rede = {} } = {}) => {
+/* Regra do Lampião: rua vazia no prazo e ao menos um abate na onda pagam 1500, uma vez.
+   `nasce` é o instante do próximo nascimento dentro do quadro; `prazo`, o do fim da onda. */
+const QUADROS = [0.016, 0.1];
+const fimDoPrazo = ({ onda = 2, fila = 0, vivos: quantos = 1, abate = 'antes', dt = 0.016, dtOnda = dt, prazo = dt * 0.6, nasce = Infinity, furia = 0, settings, rede = {} } = {}) => {
   const ctx = jogoFalso({ jogadorEm: [60, 60], settings }), s = ctx.modo.state, jogador = ctx.player;
   Object.assign(ctx.game, rede);
   s.wave = onda - 1; s.phase = 'prep'; iniciarOnda(s);
+  s.kills = furia;
   s.maxAlive = quantos; s.spawnClock = 10;
   passoHorda(s, 0.001);
   assert.equal(s.alive.length, quantos, 'a cláusula não montou os bichos vivos');
   ctx.modo.sincronizarSlots();
-  s.maxAlive = MAX_ALIVE; s.remaining = fila; s.spawnClock = 10; s.combatLeft = 0.01;
+  s.maxAlive = MAX_ALIVE; s.remaining = fila; s.combatLeft = prazo;
   const matar = () => ctx.modo.onKill(ctx.modo.slots.get(s.alive[0].id), jogador);
   if (abate === 'antes') matar();
-  ctx.modo.update(0.016);
+  if (abate === 'perdido') ctx.modo.sumirNaMata(ctx.modo.slots.get(s.alive[0].id));
+  const futuro = { ...s, clock: s.clock + dtOnda };
+  recalcularFuria(futuro);
+  s.spawnClock = Number.isFinite(nasce) ? cadenciaDeSpawn(futuro) - nasce : -1e3;
+  ctx.modo.update(dt, dtOnda);
+  const nascidos = s.alive.length - quantos + (abate === 'antes' || abate === 'perdido' ? 1 : 0);
   if (abate === 'depois' && s.alive.length) matar();
   for (let i = 0; i < 5; i++) ctx.modo.update(0.016);
-  return { ...ctx, s };
+  return { ...ctx, s, nascidos };
 };
 
 regra('abate no quadro do prazo com a rua limpa paga 1500 uma vez, mesmo com fila', () => {
-  for (const fila of [0, 5]) {
-    const { s } = fimDoPrazo({ fila });
-    assert.equal(s.teamBonus, 1500, `fila ${fila}: bônus ${s.teamBonus}`);
+  for (const dt of QUADROS) for (const fila of [0, 5]) {
+    const { s } = fimDoPrazo({ dt, fila });
+    assert.equal(s.teamBonus, 1500, `dt ${dt} fila ${fila}: bônus ${s.teamBonus}`);
     assert.equal(s.phase, 'prep');
     assert.equal(s.remaining, 0, 'fila não foi descartada');
     assert.equal(s.kills, 1, 'bicho da fila virou abate');
@@ -773,36 +781,87 @@ regra('abate no quadro do prazo com a rua limpa paga 1500 uma vez, mesmo com fil
   }
 });
 
+regra('bônus do prazo exige um abate válido na própria onda', () => {
+  for (const dt of QUADROS) {
+    for (const [onda, bonus] of [[1, 0], [2, 0], [WAVE_COUNTS.length, 3000]]) {
+      const { s } = fimDoPrazo({ dt, onda, vivos: 0, abate: '', fila: 5 });
+      assert.equal(s.teamBonus, bonus, `dt ${dt} onda ${onda}: pagou sem abate`);
+      assert.equal(s.remaining === 0 || s.winner === 'E', true);
+    }
+    assert.equal(fimDoPrazo({ dt, abate: 'perdido', fila: 5 }).s.teamBonus, 0, 'bicho perdido na mata contou como abate');
+  }
+  const { s } = fimDoPrazo({ fila: 5 });
+  assert.equal(s.teamBonus, 1500);
+  iniciarOnda(s); s.spawnClock = -1e3; s.combatLeft = 0.01;
+  passoHorda(s, 0.016);
+  assert.equal(s.teamBonus, 1500, 'abate da onda anterior pagou esta onda');
+});
+
+regra('nascimento agendado antes do prazo nasce no mesmo quadro; no prazo ou depois é descartado', () => {
+  for (const dt of QUADROS) for (const prazo of [dt * 0.6, dt]) {
+    for (const [nasce, nascidos, onde] of [[-1, 64, 'vencido há tempo'], [0, 1, 'início do quadro'], [prazo * 0.9, 1, 'antes'], [prazo, 0, 'exatamente no prazo'], [prazo * 1.1, 0, 'depois']]) {
+      const ctx = fimDoPrazo({ dt, prazo, nasce, fila: 90 }), { s } = ctx;
+      const caso = `dt ${dt} prazo ${prazo} ${onde}`;
+      if (nasce < 0) assert.ok(ctx.nascidos >= 1 && ctx.nascidos <= nascidos, caso);
+      else assert.equal(ctx.nascidos, nascidos, `${caso}: nasceram ${ctx.nascidos}`);
+      assert.equal(s.teamBonus, ctx.nascidos ? 0 : 1500, `${caso}: bônus ${s.teamBonus}`);
+      assert.equal(s.remaining, 0, `${caso}: fila sobrou`);
+    }
+  }
+  /* Fúria no teto: dois nascimentos no mesmo quadro de 100 ms, um antes e outro depois do prazo. */
+  const dois = { dt: 0.1, nasce: 0.005, furia: 400, fila: 5 };
+  assert.equal(fimDoPrazo({ ...dois, prazo: 0.05 }).nascidos, 1);
+  assert.equal(fimDoPrazo({ ...dois, prazo: 0.09 }).nascidos, 2);
+  const onda = WAVE_COUNTS.length;
+  assert.equal(fimDoPrazo({ onda, nasce: 0.001, fila: 5 }).s.teamBonus, 3000, 'onda 8 pagou rua limpa com nascido vivo');
+  assert.equal(fimDoPrazo({ onda, nasce: 0.015, fila: 5 }).s.teamBonus, 4500);
+});
+
+regra('quadro lento: o nascimento só usa os segundos que a física simulou antes do prazo', () => {
+  const lento = { dt: 0.05, dtOnda: 0.8, fila: 5 };
+  assert.equal(fimDoPrazo({ ...lento, prazo: 0.03, nasce: 0.02 }).nascidos, 1);
+  assert.equal(fimDoPrazo({ ...lento, prazo: 0.03, nasce: 0.04 }).nascidos, 0);
+  assert.equal(fimDoPrazo({ ...lento, prazo: 0.4, nasce: 0.04 }).nascidos, 1);
+  assert.equal(fimDoPrazo({ ...lento, prazo: 0.4, nasce: 0.06 }).nascidos, 0, 'segundo descartado pela física gerou bicho');
+});
+
 regra('prazo com bicho vivo, sem abate ou com tiro atrasado não paga bônus de rua limpa', () => {
-  assert.equal(fimDoPrazo({ vivos: 2 }).s.teamBonus, 0, 'pagou com um vivo na rua');
-  assert.equal(fimDoPrazo({ abate: '' }).s.teamBonus, 0, 'pagou sem abate');
-  assert.equal(fimDoPrazo({ abate: 'depois' }).s.teamBonus, 0, 'pagou tiro depois do prazo');
+  for (const dt of QUADROS) {
+    assert.equal(fimDoPrazo({ dt, vivos: 2 }).s.teamBonus, 0, 'pagou com um vivo na rua');
+    assert.equal(fimDoPrazo({ dt, abate: '' }).s.teamBonus, 0, 'pagou sem abate');
+    assert.equal(fimDoPrazo({ dt, abate: 'depois' }).s.teamBonus, 0, 'pagou tiro depois do prazo');
+  }
 });
 
 regra('última onda no prazo: 3000 de sobrevivência, mais 1500 só com a rua limpa', () => {
   const onda = WAVE_COUNTS.length;
-  for (const [opcoes, bonus, abates] of [
-    [{ onda }, 4500, 1], [{ onda, fila: 5 }, 4500, 1], [{ onda, vivos: 2 }, 3000, 1],
-    [{ onda, abate: '' }, 3000, 0],
-  ]) {
-    const { s } = fimDoPrazo(opcoes);
-    assert.deepEqual([s.winner, s.teamBonus, s.kills], ['E', bonus, abates], JSON.stringify(opcoes));
+  for (const dt of QUADROS) {
+    for (const [opcoes, bonus, abates] of [
+      [{ onda, dt }, 4500, 1], [{ onda, dt, fila: 5 }, 4500, 1], [{ onda, dt, vivos: 2 }, 3000, 1],
+      [{ onda, dt, abate: '' }, 3000, 0],
+    ]) {
+      const { s } = fimDoPrazo(opcoes);
+      assert.deepEqual([s.winner, s.teamBonus, s.kills], ['E', bonus, abates], JSON.stringify(opcoes));
+    }
+    assert.equal(fimDoPrazo({ onda, dt, abate: 'depois' }).s.teamBonus, 3000, 'tiro depois do prazo pagou rua limpa');
   }
-  assert.equal(fimDoPrazo({ onda, abate: 'depois' }).s.teamBonus, 3000, 'tiro depois do prazo pagou rua limpa');
 });
 
 regra('disputa tripla e modo online pagam o bônus do prazo uma vez só', () => {
-  const tripla = { javaporcos: { times: 3 } };
-  assert.equal(fimDoPrazo({ settings: tripla }).s.teamBonus, 1500);
-  const fim = fimDoPrazo({ onda: WAVE_COUNTS.length, settings: tripla });
-  assert.equal(fim.s.teamBonus, 4500);
-  assert.equal(fim.eventos.filter((e) => e.k === 'HORDE_FINISHED').length, 1);
-  const servidor = fimDoPrazo({ rede: { online: true, dedicated: true } });
-  assert.equal(servidor.s.teamBonus, 1500);
-  const cliente = jogoFalso({ jogadorEm: [60, 60] });
-  cliente.game.online = true;
-  for (let i = 0; i < 3; i++) { cliente.modo.applyNetState(snapshotHorda(servidor.s)); cliente.modo.update(0.016); }
-  assert.equal(cliente.modo.state.teamBonus, 1500, 'cliente somou por conta própria');
+  const onda = WAVE_COUNTS.length, tripla = { javaporcos: { times: 3 } };
+  const casos = [[{ fila: 5 }, 1500], [{ vivos: 0, abate: '', fila: 5 }, 0], [{ fila: 5, nasce: 0.001 }, 0]];
+  for (const dt of QUADROS) for (const [opcoes, bonus] of casos) {
+    assert.equal(fimDoPrazo({ ...opcoes, dt, settings: tripla }).s.teamBonus, bonus, `tripla ${JSON.stringify(opcoes)}`);
+    const fim = fimDoPrazo({ ...opcoes, dt, onda, settings: tripla });
+    assert.equal(fim.s.teamBonus, 3000 + bonus);
+    assert.equal(fim.eventos.filter((e) => e.k === 'HORDE_FINISHED').length, 1);
+    const servidor = fimDoPrazo({ ...opcoes, dt, rede: { online: true, dedicated: true } });
+    assert.equal(servidor.s.teamBonus, bonus, `online ${JSON.stringify(opcoes)}`);
+    const cliente = jogoFalso({ jogadorEm: [60, 60] });
+    cliente.game.online = true;
+    for (let i = 0; i < 3; i++) { cliente.modo.applyNetState(snapshotHorda(servidor.s)); cliente.modo.update(0.016); }
+    assert.equal(cliente.modo.state.teamBonus, bonus, 'cliente somou por conta própria');
+  }
 });
 
 regra('um quadro lento avança os relógios do modo pelo tempo real e preserva a cadência de spawn', () => {
