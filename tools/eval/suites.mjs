@@ -29,6 +29,7 @@ eval:packpublish
 eval:cfborda
 eval:urlassinada
 eval:blueprint
+eval:tprajada:salto
 `);
 const studioDepoisDeCharacterKit = FAST_SEM_STUDIO.indexOf('eval:characterkit') + 1;
 const FAST = Object.freeze([

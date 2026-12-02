@@ -181,9 +181,9 @@ cobra('TPR3', 'rajada MP na cadência da AK (0,1 s), Netcode.updateRemoteBot', m
   if (!ok) falhas.push('TPR4');
 }
 
-/* Locomoção não passa pelo shoot(): a mão L de cada estado fica onde estava na main
-   890ddd060 (medido por este script), com folga de 0,05 cm. */
-const LOCO_MAIN = { idle: 2.38, walk: 0.10, run: 0.96, death: 55.67 };
+/* Locomoção não passa pelo shoot(): a mão L fica onde estava na main 890ddd060 (folga 0,05 cm).
+   Parado vale o teto: os 2,38 cm da main eram um salto do IK, pego pela tp-rajada-salto-check. */
+const LOCO_MAIN = { walk: 0.10, run: 0.96, death: 55.67 };
 for (const [cod, estado, txt, opts] of [
   ['TPR5a', 'idle', 'idle 1,5 s', { segundos: 1.5 }],
   ['TPR5b', 'walk', 'walk 1,1 m/s, 1 s', { segundos: 1.0, vf: 1.1 }],
@@ -192,8 +192,8 @@ for (const [cod, estado, txt, opts] of [
 ]) {
   const serie = sp(monta(), opts);
   const pMin = Math.min(...serie.map((s) => s.peso)), mMax = Math.max(...serie.map((s) => s.mao));
-  const ok = pMin >= PESO_MIN && Math.abs(mMax - LOCO_MAIN[estado]) <= 0.05;
-  console.log(`${cod} · ${txt} inalterado\n   peso mín ${fmt(pMin)} · mão L máx ${fmt(mMax)} cm (main ${fmt(LOCO_MAIN[estado])})\n   ${ok ? 'PASSA' : 'FALHA'}`);
+  const ok = pMin >= PESO_MIN && (estado in LOCO_MAIN ? Math.abs(mMax - LOCO_MAIN[estado]) <= 0.05 : mMax <= MAO_MAX_CM);
+  console.log(`${cod} · ${txt} inalterado\n   peso mín ${fmt(pMin)} · mão L máx ${fmt(mMax)} cm (${estado in LOCO_MAIN ? `main ${fmt(LOCO_MAIN[estado])}` : `teto ${MAO_MAX_CM}`})\n   ${ok ? 'PASSA' : 'FALHA'}`);
   if (!ok) falhas.push(cod);
 }
 
