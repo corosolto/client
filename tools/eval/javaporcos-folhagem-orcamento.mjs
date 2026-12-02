@@ -1,0 +1,110 @@
+/* ============================================================================
+   javaporcos-folhagem-orcamento.mjs — ORÇAMENTO DE GPU DA FOLHAGEM DA MATA
+
+   POR QUE EXISTE
+   Triagem de GPU real (iGPU AMD RADV, 1920×1080, 02/12/2026; relatório
+   /var/lib/corosolto/turnos/perf-gpu-triagem.md): o Javaporcos roda a ~11 FPS e esconder
+   o material `mata-folhagem` leva o quadro de 93 para 48 ms. Cada camada de cartão com
+   alphaTest é sombreada inteira, então o custo é por fragmento da folha: as luzes que
+   cada fragmento avalia e as texturas que ele lê.
+
+   O QUE ELE MEDE (mapa real via harness, programa de shader resolvido como o three monta)
+     FOLHA1  o fragmento da folhagem não avalia PointLight nem SpotLight: o laço de luz
+             local some do código vivo (fora de `#if 0`), e o sol e o hemi continuam.
+     FOLHA2  sem `emissiveMap`: o emissivo continua multiplicado pela amostra do `map`
+             (mesmo resultado, uma leitura de textura a menos).
+     FOLHA3  cópias de copa na faixa de horizonte <= TETO_HORIZONTE. Na staging de
+             02/12/2026 eram 7202; com HORIZONTE 160 m e passo 11 m, 4435. O piso de cobertura
+             (>= 50 copas por lado) continua sendo o CHAO2 da javaporcos-mapa-check.
+
+   USO
+     node tools/eval/javaporcos-folhagem-orcamento.mjs
+     node tools/eval/javaporcos-folhagem-orcamento.mjs --mutante=luz-local    # FOLHA1 vermelha
+     node tools/eval/javaporcos-folhagem-orcamento.mjs --mutante=emissivemap  # FOLHA2 vermelha
+     node tools/eval/javaporcos-folhagem-orcamento.mjs --mutante=horizonte    # FOLHA3 vermelha
+   ============================================================================ */
+import { THREE, initTextures, bootGame } from './harness.mjs';
+
+const TETO_HORIZONTE = 4500;
+const MUTANTES = ['luz-local', 'emissivemap', 'horizonte'];
+const mutante = process.argv.find((a) => a.startsWith('--mutante='))?.slice(10) || '';
+if (mutante && !MUTANTES.includes(mutante)) throw new Error(`mutante desconhecido: ${mutante}`);
+
+const jogo = bootGame('invasao_javaporcos', { textures: initTextures() });
+const folhas = [];
+jogo.world.root.traverse((o) => { if (o.isInstancedMesh && o.material?.name === 'mata-folhagem') folhas.push(o); });
+const folha = folhas[0]?.material;
+if (!folha) throw new Error('mata-folhagem não encontrada no mundo: a régua não sabe medir');
+
+if (mutante === 'luz-local') {
+  const original = folha.onBeforeCompile;
+  folha.onBeforeCompile = (sh, r) => {
+    original(sh, r);
+    sh.fragmentShader = sh.fragmentShader.replaceAll('#if 0', '#if ( NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )');
+  };
+}
+if (mutante === 'emissivemap') {
+  folha.emissiveMap = folha.map;
+  const original = folha.onBeforeCompile;
+  folha.onBeforeCompile = (sh, r) => {
+    original(sh, r);
+    sh.fragmentShader = sh.fragmentShader.replace('totalEmissiveRadiance *= sampledDiffuseColor.rgb;', '#include <emissivemap_fragment>');
+  };
+}
+if (mutante === 'horizonte') {
+  for (const m of folhas.filter((o) => o.name === 'mata-copa-horizonte')) m.count = m.instanceMatrix.count;
+  const extra = new THREE.InstancedMesh(folhas[0].geometry, folha, 3000);
+  extra.name = 'mata-copa-horizonte';
+  jogo.world.root.add(extra);
+}
+
+/* Programa de fragmento como o WebGLProgram monta: onBeforeCompile sobre o ShaderLib
+   do tipo, includes resolvidos e trechos de `#if 0` descartados (o resto do pré-processador
+   fica com o driver; aqui só importa o que a folha sempre executa). */
+const resolve = (src) => src.replace(/^[ \t]*#include +<([\w\d./]+)>/gm, (_, nome) => {
+  const chunk = THREE.ShaderChunk[nome];
+  if (chunk === undefined) throw new Error(`chunk desconhecido: ${nome}`);
+  return resolve(chunk);
+});
+function vivo(src) {
+  const pilha = [], saida = [];
+  const morto = () => pilha.at(-1)?.morto || false;
+  for (const linha of src.split('\n')) {
+    const t = linha.trim();
+    if (/^#if/.test(t)) { const pai = morto(); pilha.push({ pai, zero: /^#if\s+0\b/.test(t), morto: pai || /^#if\s+0\b/.test(t) }); continue; }
+    if (/^#el/.test(t)) { const q = pilha.at(-1); if (q?.zero) { q.zero = false; q.morto = q.pai; } continue; }
+    if (/^#endif/.test(t)) { pilha.pop(); continue; }
+    if (!morto()) saida.push(linha);
+  }
+  return saida.join('\n');
+}
+const tipo = { MeshStandardMaterial: 'physical', MeshPhysicalMaterial: 'physical', MeshLambertMaterial: 'lambert' }[folha.type];
+if (!tipo) throw new Error(`tipo de material inesperado na folhagem: ${folha.type}`);
+const sh = { uniforms: {}, vertexShader: THREE.ShaderLib[tipo].vertexShader, fragmentShader: THREE.ShaderLib[tipo].fragmentShader };
+folha.onBeforeCompile?.(sh, null);
+const frag = vivo(resolve(sh.fragmentShader));
+
+const falhas = [];
+const regra = (id, ok, msg) => { console.log(`${ok ? '✓' : '✗'} ${id} ${msg}`); if (!ok) falhas.push(id); };
+
+const chamada = (fn) => new RegExp(`(?<!\\b(?:void|vec3|float) )\\b${fn}\\s*\\(`).test(frag);   // chamada, não a definição
+const pontual = chamada('getPointLightInfo'), spot = chamada('getSpotLightInfo');
+const sol = chamada('getDirectionalLightInfo'), hemi = chamada('getHemisphereLightIrradiance');
+regra('FOLHA1', !pontual && !spot && sol && hemi,
+  `laço de luz da folha: point ${pontual ? 'SIM' : 'não'}, spot ${spot ? 'SIM' : 'não'}, sol ${sol ? 'sim' : 'NÃO'}, hemi ${hemi ? 'sim' : 'NÃO'}`);
+
+const leituraEmissiva = /texture2D\(\s*emissiveMap/.test(frag);
+const emissivoPeloMap = /totalEmissiveRadiance\s*\*=\s*sampledDiffuseColor\.rgb/.test(frag);
+regra('FOLHA2', !folha.emissiveMap && !leituraEmissiva && emissivoPeloMap && folha.emissive.getHex() !== 0,
+  `emissiveMap ${folha.emissiveMap ? 'PRESENTE' : 'ausente'}, emissivo × amostra do map ${emissivoPeloMap ? 'sim' : 'NÃO'}, emissive #${folha.emissive.getHexString()}`);
+
+let horizonte = 0;
+jogo.world.root.traverse((o) => { if (o.name === 'mata-copa-horizonte') horizonte += o.count; });
+regra('FOLHA3', horizonte > 0 && horizonte <= TETO_HORIZONTE, `${horizonte} copas na faixa de horizonte (teto ${TETO_HORIZONTE}; staging 02/12: 7202)`);
+
+if (mutante) {
+  if (!falhas.length) { console.error(`✗ mutante ${mutante} passou: a régua não morde`); process.exit(1); }
+  console.log(`✓ mutante ${mutante} reprovou ${falhas.join(', ')}, como devia`);
+  process.exit(0);
+}
+process.exit(falhas.length ? 1 : 0);

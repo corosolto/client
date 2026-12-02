@@ -951,6 +951,7 @@
     "eval:bots-perf:browser": "sh tools/eval/with-browser-lock.sh node tools/eval/bots-perf-browser.mjs --mutantes",
     "eval:javaporcos:browser": "node tools/eval/javaporcos-browser.mjs",
     "eval:javaporcosidentidade": "node tools/eval/javaporcos-identidade-check.mjs",
+    "eval:javaporcos-folhagem-orcamento": "node tools/eval/javaporcos-folhagem-orcamento.mjs && node tools/eval/javaporcos-folhagem-orcamento.mjs --mutante=luz-local && node tools/eval/javaporcos-folhagem-orcamento.mjs --mutante=emissivemap && node tools/eval/javaporcos-folhagem-orcamento.mjs --mutante=horizonte",
     "//eval:javaporcosintencao": "Lixo antes da perseguição, entradas variadas, golpe visível, armas distribuídas e salto sobre coberturas. Três mutantes devem falhar somente na cláusula esperada.",
     "eval:javaporcosintencao": "node tools/eval/javaporcos-intencao-check.mjs && node tools/eval/javaporcos-intencao-check.mjs --mutante=lixo-depois && node tools/eval/javaporcos-intencao-check.mjs --mutante=entrada-fixa && node tools/eval/javaporcos-intencao-check.mjs --mutante=sem-ataque",
     "//eval:javaporcosinteriores": "Sobrados acessíveis, teto físico e mercearia aberta. Mutantes de porta, piso, teto, alimento, escada vazada, lateral e vizinha invasora.",
