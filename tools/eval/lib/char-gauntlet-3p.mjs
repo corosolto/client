@@ -295,6 +295,7 @@ function mergeShards(paths, label) {
   if (seen.size !== common.shards) throw Error('faltam shards');
   const ranking = runs.flatMap(run => run.ranking.filter(row => row.status !== 'other-shard' && row.status !== 'not-selected'));
   ranking.sort((a, b) => b.severity - a.severity || (b.maxRightGrip ?? -1) - (a.maxRightGrip ?? -1) || a.id.localeCompare(b.id));
+  ranking.push(...runs[0].ranking.filter(row => row.status === 'not-selected'));
   const measured = runs.reduce((total, run) => total + run.coverage.measured, 0);
   const output = resolve('artifacts/gauntlet', label, common.sha);
   mkdirSync(output, { recursive: true });
