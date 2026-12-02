@@ -12,24 +12,28 @@
              local some do código vivo (fora de `#if 0`), e o sol e o hemi continuam.
      JPFOLHA2  sem `emissiveMap`: o emissivo continua multiplicado pela amostra do `map`
              (mesmo resultado, uma leitura de textura a menos).
-     JPFOLHA3  cópias de copa na faixa de horizonte <= TETO_HORIZONTE. Na staging de
-             02/12/2026 eram 7202; com HORIZONTE 160 m e passo 11 m, 4435. O piso de cobertura
-             (>= 50 copas por lado) continua sendo o CHAO2 da javaporcos-mapa-check.
+     JPFOLHA3  copas na faixa de horizonte entre PISO_HORIZONTE e TETO_HORIZONTE nos três
+             mapas que usam esta mata. Staging de 02/12/2026: 7202; aceito na crítica: 4435.
+             Teto segura o custo; piso segura o horizonte (o CHAO2 só cobra 50 por lado).
 
    USO
      node tools/eval/javaporcos-folhagem-orcamento.mjs
      node tools/eval/javaporcos-folhagem-orcamento.mjs --mutante=luz-local    # JPFOLHA1 vermelha
      node tools/eval/javaporcos-folhagem-orcamento.mjs --mutante=emissivemap  # JPFOLHA2 vermelha
-     node tools/eval/javaporcos-folhagem-orcamento.mjs --mutante=horizonte    # JPFOLHA3 vermelha
+     node tools/eval/javaporcos-folhagem-orcamento.mjs --mutante=horizonte    # JPFOLHA3 vermelha (teto)
+     node tools/eval/javaporcos-folhagem-orcamento.mjs --mutante=horizonte-ralo  # JPFOLHA3 vermelha (piso)
    ============================================================================ */
 import { THREE, initTextures, bootGame } from './harness.mjs';
 
-const TETO_HORIZONTE = 4500;
-const MUTANTES = ['luz-local', 'emissivemap', 'horizonte'];
+const PISO_HORIZONTE = 4400, TETO_HORIZONTE = 4500;
+const MAPAS = ['invasao_javaporcos', 'distrito_rural', 'vila_da_mata'];
+const MUTANTES = ['luz-local', 'emissivemap', 'horizonte', 'horizonte-ralo'];
 const mutante = process.argv.find((a) => a.startsWith('--mutante='))?.slice(10) || '';
 if (mutante && !MUTANTES.includes(mutante)) throw new Error(`mutante desconhecido: ${mutante}`);
 
-const jogo = bootGame('invasao_javaporcos', { textures: initTextures() });
+const texturas = initTextures();
+const jogos = MAPAS.map((id) => bootGame(id, { textures: texturas }));
+const jogo = jogos[0], ultimo = jogos.at(-1);
 const folhas = [];
 jogo.world.root.traverse((o) => { if (o.isInstancedMesh && o.material?.name === 'mata-folhagem') folhas.push(o); });
 const folha = folhas[0]?.material;
@@ -54,8 +58,9 @@ if (mutante === 'horizonte') {
   for (const m of folhas.filter((o) => o.name === 'mata-copa-horizonte')) m.count = m.instanceMatrix.count;
   const extra = new THREE.InstancedMesh(folhas[0].geometry, folha, 3000);
   extra.name = 'mata-copa-horizonte';
-  jogo.world.root.add(extra);
+  ultimo.world.root.add(extra);
 }
+if (mutante === 'horizonte-ralo') ultimo.world.root.traverse((o) => { if (o.name === 'mata-copa-horizonte') o.count >>= 1; });
 
 /* Programa de fragmento como o WebGLProgram monta: onBeforeCompile sobre o ShaderLib
    do tipo, includes resolvidos e trechos de `#if 0` descartados (o resto do pré-processador
@@ -97,9 +102,13 @@ const emissivoPeloMap = /totalEmissiveRadiance\s*\*=\s*sampledDiffuseColor\.rgb/
 regra('JPFOLHA2', !folha.emissiveMap && !leituraEmissiva && emissivoPeloMap && folha.emissive.getHex() !== 0,
   `emissiveMap ${folha.emissiveMap ? 'PRESENTE' : 'ausente'}, emissivo × amostra do map ${emissivoPeloMap ? 'sim' : 'NÃO'}, emissive #${folha.emissive.getHexString()}`);
 
-let horizonte = 0;
-jogo.world.root.traverse((o) => { if (o.name === 'mata-copa-horizonte') horizonte += o.count; });
-regra('JPFOLHA3', horizonte > 0 && horizonte <= TETO_HORIZONTE, `${horizonte} copas na faixa de horizonte (teto ${TETO_HORIZONTE}; staging 02/12: 7202)`);
+const porMapa = jogos.map((g, i) => {
+  let n = 0;
+  g.world.root.traverse((o) => { if (o.name === 'mata-copa-horizonte') n += o.count; });
+  return [MAPAS[i], n];
+});
+regra('JPFOLHA3', porMapa.every(([, n]) => n >= PISO_HORIZONTE && n <= TETO_HORIZONTE),
+  `copas no horizonte ${porMapa.map(([id, n]) => `${id} ${n}`).join(', ')} (piso ${PISO_HORIZONTE}, teto ${TETO_HORIZONTE}; staging 02/12: 7202)`);
 
 if (mutante) {
   if (!falhas.length) { console.error(`✗ mutante ${mutante} passou: a régua não morde`); process.exit(1); }
