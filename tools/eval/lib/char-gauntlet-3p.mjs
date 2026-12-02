@@ -159,7 +159,7 @@ export async function run3p(args) {
         const triage = JSON.parse(readFileSync(path, 'utf8'));
         if (triage.identity?.sha !== sha || triage.identity?.stage !== 'sweep') throw Error('triagem incompatível: ' + path);
         for (const row of triage.ranking.filter(row => row.severity > 0).slice(0, 4)) selected.set(row.id, row.reason);
-        for (const [field, reason] of [['maxLeftGrip', 'maior distância de apoio'], ['maxKitOverlap', 'maior sobreposição AABB arma/kit']]) {
+        for (const [field, reason] of [['maxLeftGrip', 'maior distância de apoio'], ['maxTorsoOutsideVestDepth', 'maior fração do torso fora da profundidade do colete'], ['maxWeaponKitAabb', 'maior sobreposição AABB arma/kit']]) {
           const candidate = triage.ranking.filter(row => Number.isFinite(row[field])).sort((a, b) => b[field] - a[field])[0];
           if (candidate && !selected.has(candidate.id)) selected.set(candidate.id, reason);
         }
@@ -275,7 +275,8 @@ function rankCharacter(id, cells, selected, assigned) {
     executed: counts.flagged + counts.measured, counts, signals,
     maxRightGrip: max(frames.map(frame => frame.rightGrip)),
     maxLeftGrip: max(frames.map(frame => frame.leftGrip)),
-    maxKitOverlap: max(frames.flatMap(frame => frame.kitWeaponAabbOverlap)),
+    maxWeaponKitAabb: max(frames.flatMap(frame => frame.kitWeaponAabbOverlap)),
+    maxTorsoOutsideVestDepth: max(cells.map(cell => cell.sentinel?.vest?.outsideDepthFraction)),
     rig: (cells.find(cell => cell.rig?.independentSupport !== null && cell.rig)
       ?? cells.find(cell => cell.rig))?.rig ?? null,
   };

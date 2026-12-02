@@ -184,6 +184,10 @@ export async function setupScene({ visual, requireGpu, remote, probeRenderer = f
     });
     return { bones, skins };
   };
+  const rigDetails = (ctrl, bones, skins) => ({
+    bones: bones.size, skeletons: new Set(skins.map(mesh => mesh.skeleton)).size,
+    independentSupport: ctrl.oneHanded ? null : !!ctrl.ikL,
+  });
   const checkSentinels = (id, weapon, state, kit, c, skins, sample, checks) => {
     const confirmedLowHand = ['lobisomem', 'mandrake'].includes(id) && weapon === 'pistol' && state === 'idle' && !kit;
     if (confirmedLowHand) {
@@ -220,7 +224,7 @@ export async function setupScene({ visual, requireGpu, remote, probeRenderer = f
     const checks = new Set();
     const sentinel = checkSentinels(id, weapon, 'idle', kit, actor.ctrl, skins, metrics, checks);
     if (!/^idle(?:1h)?$/.test(metrics.clip)) checks.add('unexpected-locomotion-clip');
-    return { metrics, sentinel, failures: [...checks], armor: player.armor, helmet: player.helmet, map: g._mapId };
+    return { metrics, sentinel, failures: [...checks], rig: rigDetails(actor.ctrl, bones, skins), armor: player.armor, helmet: player.helmet, map: g._mapId };
   };
   const facing = (bones) => {
     const toes = ['RightFoot', 'RightToeBase', 'LeftFoot', 'LeftToeBase'];
@@ -360,8 +364,7 @@ export async function setupScene({ visual, requireGpu, remote, probeRenderer = f
     if (grip?.blocked === 2) review.push('grip-view-occluded');
     return {
       asset, camera: visual ? { rigReference: facingReference.pair, forward: forward.toArray(), grip } : null,
-      review, sentinel, metrics: visual ? metrics : [metrics[0], metrics[Math.floor(metrics.length / 2)], last], failures: [...checks], rig: { bones: bones.size, skeletons: new Set(skins.map(mesh => mesh.skeleton)).size,
-        independentSupport: last.oneHanded ? null : !!c.ikL },
+      review, sentinel, metrics: visual ? metrics : [metrics[0], metrics[Math.floor(metrics.length / 2)], last], failures: [...checks], rig: rigDetails(c, bones, skins),
       stills: visual ? {
         front: shot(0, false, c, forward), threeQuarter: shot(-Math.PI / 4, false, c, forward), rear: shot(Math.PI, false, c, forward),
         side: shot(Math.PI / 2, false, c, forward), grip: shot(grip.yaw, true, c, forward),

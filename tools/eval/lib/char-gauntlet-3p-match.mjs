@@ -31,6 +31,7 @@ export async function collectMatch(browser, base, input, sha, renderer) {
       setInterval(() => {
         for (const smoke of game._smokes || []) game.scene.remove(smoke.group);
         if (game._smokes) game._smokes.length = 0;
+        if (game._cegoJ) game._limparCegueira();
       }, 100);
       return { sha: window.__CS_BUILD?.sha, renderer: info && gl.getParameter(info.UNMASKED_RENDERER_WEBGL) };
     }, weapon);
