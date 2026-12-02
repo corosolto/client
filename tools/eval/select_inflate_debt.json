@@ -14,7 +14,7 @@
     "oakley": { "p99": 0.544, "ruins1e4": 44.5, "origem": "divida anterior" },
     "esbirro": { "p99": 0.738, "ruins1e4": 43.6, "origem": "divida anterior" },
     "gotinha": { "p99": 0.67, "ruins1e4": 38.4, "origem": "divida anterior" },
-    "skatista": { "p99": 0.599, "ruins1e4": 39.9, "origem": "PR #1449: perda aceita pelo coordenador em 01/12/2026 (era 0.599/37.9; medido 0.591/39.9); o head sem conserto reprovava 6" },
+    "skatista": { "p99": 0.599, "ruins1e4": 37.9, "origem": "divida anterior" },
     "ancap": { "p99": 0.642, "ruins1e4": 37.8, "origem": "divida anterior" },
     "canarinho": { "p99": 0.655, "ruins1e4": 37.0, "origem": "divida anterior" },
     "esquerdomacho": { "p99": 0.578, "ruins1e4": 31.2, "origem": "divida anterior" },

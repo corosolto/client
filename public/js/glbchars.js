@@ -23,7 +23,7 @@ import { buildRifle, CHAR_FX, charRimColor, upgradeCharMaterial, makeContactShad
 import { weaponModel, preloadWeapons, ONE_HANDED, gripPoints } from './weapons.js';
 import { mountEyewear } from './eyewear.js';
 import { gloveSkinStyle } from './data/glove-skin-definitions.js';
-import { solveCCDIK, balanceTwist, bindLocalQuaternion } from './handik.js';
+import { solveCCDIK, balanceTwist, bindLocalQuaternion, swivelElbow } from './handik.js';
 import { marcarRef, refsDoCorpo, REFS_PADRAO } from './anim-speed-ref.js';
 import { CHARACTER_RELEASES, STUDIO_CHARACTER_STATES, characterRelease } from './data/content-releases.js';
 import { resolveStudioCharacter, StudioCharacterError } from './studio-character.js';
@@ -63,6 +63,9 @@ for (const id of Object.keys(CHARACTER_RELEASES)) GLB_CHARS.add(id);
 // Fora do Ar: o Coronel (rig 0.2.2) ainda deixa a palma L a 10,3 cm do guarda-mão da md97 no
 // idle de jogo; segue com arma de uma mão e fora do IK. Clóvis (5,3 cm) e Bebezão (3,1) voltaram.
 export const IK_L_SKIP = new Set(['dollynho', 'gotinha', 'et', 'canarinho', 'coronel-arrego']);
+
+// Giro do cotovelo de apoio por malha (graus). Régua: select-inflate.mjs.
+const ELBOW_SWIVEL = { skatista: 20 };
 
 const STATES = ['idle', 'walk', 'run', 'shoot', 'death', 'crouch', 'crouchwalk', 'jump'];
 // Clipes OPCIONAIS: 1 mão (pistolas) + andando atirando. Se o arquivo não existir,
@@ -1308,7 +1311,8 @@ export function buildCharacterModel(def, opts = {}) {
         let pele = null;
         model.traverse((o) => { if (o.isSkinnedMesh && !pele) pele = o; });
         ctrl.ikL = { chain: [lArm, lFore], end: lhandBone, endOffset: measurePalmLocal(model, lhandBone, curlLs), gun: gunObj, fore,
-          foreRest: pele && bindLocalQuaternion(pele.skeleton, lFore), endRest: pele && bindLocalQuaternion(pele.skeleton, lhandBone) };
+          foreRest: pele && bindLocalQuaternion(pele.skeleton, lFore), endRest: pele && bindLocalQuaternion(pele.skeleton, lhandBone),
+          swivel: skin ? 0 : (ELBOW_SWIVEL[def.id] || 0) * Math.PI / 180 };
       }
     }
     /* Overlay de tronco (recarga/lean): ossos Spine do rig doado + alvos da mão esquerda.
@@ -2068,6 +2072,7 @@ class CharController {
       ik.gun.localToWorld(_ikTgt);
       solveCCDIK(ik.chain, ik.end, _ikTgt, { iterations: this.palmFit?.active ? 20 : 8, endOffset: ik.endOffset });
       balanceTwist(ik.chain[ik.chain.length - 1], ik.end, ik.foreRest, ik.endRest);
+      if (ik.swivel) swivelElbow(ik.chain[0], ik.end, ik.endOffset, ik.swivel);
     }
     /* Overlays de tronco por ÚLTIMO; eixo em MUNDO via quadro do pai e undo antes do
        mixer. As duas armadilhas estão contadas em docs/ANIM-3P.md. */

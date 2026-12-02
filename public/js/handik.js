@@ -139,6 +139,17 @@ export function balanceTwist(fore, hand, foreRest, handRest) {
   fore.updateWorldMatrix(false, true);
 }
 
+// Gira o braço em torno da reta ombro→palma: muda só o cotovelo e a direção da mão; a palma não sai do alvo.
+export function swivelElbow(arm, end, endOffset, rad) {
+  arm.updateWorldMatrix(true, true);
+  arm.getWorldPosition(_pj);
+  end.localToWorld(_axis.copy(endOffset)).sub(_pj);
+  if (_axis.lengthSq() < 1e-12 || !arm.parent) return;
+  arm.getWorldQuaternion(_wq).premultiply(_q.setFromAxisAngle(_axis.normalize(), rad));
+  arm.quaternion.copy(arm.parent.getWorldQuaternion(_pwq).invert()).multiply(_wq).normalize();
+  arm.updateWorldMatrix(false, true);
+}
+
 // Rotação local de `bone` na pose de bind, lida do esqueleto da malha.
 export function bindLocalQuaternion(skeleton, bone) {
   const i = skeleton.bones.indexOf(bone), pi = skeleton.bones.indexOf(bone.parent);
