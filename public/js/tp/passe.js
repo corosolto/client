@@ -301,7 +301,7 @@ function desenhar() {
   barra.setAttribute('aria-label', tr('XP do nível'));
   barra.appendChild(no('i'));
   const legenda = no('div', 'tp-passe__xp-legenda');
-  legenda.append(no('span', 'tp-num', s.nextLevelXp ? `${numero(s.xp)} / ${numero(s.nextLevelXp)} XP` : `${numero(s.xp)} XP`),
+  legenda.append(no('span', 'tp-num', s.nextLevelXp ? `${numero(p.de)} / ${numero(p.ate)} XP` : `${numero(s.xp)} XP`),
     no('span', '', s.nextLevelXp ? frase('passeFaltaProximo', numero(s.nextLevelXp - s.xp), s.level + 1) : tr('NÍVEL MÁXIMO')));
   meio.append(barra, legenda);
   topo.append(nivel, meio);
