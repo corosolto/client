@@ -16,6 +16,7 @@
         node tools/eval/quality-mapas-check.mjs --mutar=literal   # devolve um 2048 cravado
         node tools/eval/quality-mapas-check.mjs --mutar=carandiru-sombra-solta
         node tools/eval/quality-mapas-check.mjs --mutar=copia-leitura
+        QMAP5: baixa-sempre-falsa | baixa-verdadeira-no-erro | baixa-valor-velho | mapa-usa-abertura
 */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -46,7 +47,7 @@ const fonte = new Map(arquivos.map((f) => [f, fs.readFileSync(path.join(JS, f), 
 
 if (MUTAR === 'literal') {
   // devolve o estado anterior num arquivo só: basta um para a régua morder
-  fonte.set('map_upa.js', fonte.get('map_upa.js').replace('aplicaSombraSol(sun);', 'sun.shadow.mapSize.set(2048, 2048);'));
+  fonte.set('map_atacadao.js', fonte.get('map_atacadao.js').replace('aplicaSombraSol(sun);', 'sun.shadow.mapSize.set(2048, 2048);'));
   console.log('\n  [MUTANTE: literal] — a régua TEM que reprovar');
 }
 if (MUTAR === 'carandiru-sombra-solta') {
@@ -61,6 +62,20 @@ if (MUTAR === 'copia-leitura') {
   fonte.set('map_invasao_javaporcos.js', fonte.get('map_invasao_javaporcos.js')
     .replace('baixaSalva();', "JSON.parse(localStorage.getItem('awpbr_settings') || '{}').quality === 'low';"));
   console.log('\n  [MUTANTE: copia-leitura] — QMAP4 TEM que reprovar');
+}
+
+const MUTANTES_VALOR = {
+  'baixa-sempre-falsa': ['mapquality.js', /(function baixaSalva[\s\S]*?)=== 'low'/, "$1=== 'nunca'"],
+  'baixa-verdadeira-no-erro': ['mapquality.js', /(function baixaSalva[\s\S]*?)return false/, '$1return true'],
+  'baixa-valor-velho': ['mapquality.js', /(function baixaSalva[\s\S]*?return )JSON\.parse[^;]*?=== 'low'/, "$1_q === 'low'"],
+  'mapa-usa-abertura': ['map_campomorro.js', /const LOWQ = baixaSalva\(\)/, 'const LOWQ = ehBaixa()'],
+};
+if (MUTANTES_VALOR[MUTAR]) {
+  const [f, de, para] = MUTANTES_VALOR[MUTAR];
+  const antes = fonte.get(f), depois = antes.replace(de, para);
+  if (depois === antes) throw new Error(`mutante ${MUTAR} não aplicou em ${f}`);
+  fonte.set(f, depois);
+  console.log(`\n  [MUTANTE: ${MUTAR}] — QMAP5 TEM que reprovar`);
 }
 
 console.log('\n· tamanho de sombra: um lugar só');
@@ -105,6 +120,44 @@ for (const [f, s] of fonte) {
 const CATRACA_COPIAS = 14;
 cobra(copias.length <= CATRACA_COPIAS,
   `QMAP4 · a leitura de qualidade não se espalhou (${copias.length} arquivos, catraca ${CATRACA_COPIAS})`);
+
+// QMAP5 · o valor: executa mapquality com a qualidade da abertura e a linha LOWQ dos mapas com a de depois
+const salva = (q) => ({ getItem: () => JSON.stringify({ quality: q }) });
+const cru = (texto) => ({ getItem: () => texto });
+const CASOS_VALOR = [
+  ['low', salva('low'), salva('low'), true],
+  ['med', salva('med'), salva('med'), false],
+  ['high', salva('high'), salva('high'), false],
+  ['storage vazio', cru(null), cru(null), false],
+  ['sem qualidade', cru('{}'), cru('{}'), false],
+  ['JSON quebrado', cru('{x'), cru('{x'), false],
+  ['JSON null', cru('null'), cru('null'), false],
+  ['sem localStorage', undefined, undefined, false],
+  ['storage bloqueado', { getItem() { throw new Error('bloqueado'); } }, { getItem() { throw new Error('bloqueado'); } }, false],
+  ['med → low antes de abrir', salva('med'), salva('low'), true],
+  ['high → low antes de abrir', salva('high'), salva('low'), true],
+  ['vazio → low antes de abrir', cru(null), salva('low'), true],
+  ['low → med antes de abrir', salva('low'), salva('med'), false],
+  ['low → high antes de abrir', salva('low'), salva('high'), false],
+];
+const corpoQualidade = fonte.get('mapquality.js').replace(/^export /gm, '');
+const ALVOS_VALOR = ['baixaSalva()', ...['map_campomorro.js', 'map_invasao_javaporcos.js'].map((f) => {
+  const achado = /^const LOWQ = (.+);$/m.exec(fonte.get(f) || '');
+  if (!achado) throw new Error(`${f} sem a linha const LOWQ — QMAP5 não sabe medir`);
+  return achado[1];
+})];
+const errados = [];
+for (const [nome, abertura, depois, esperado] of CASOS_VALOR) {
+  for (const alvo of ALVOS_VALOR) {
+    const medir = new Function('abertura', 'depois',
+      `let localStorage = abertura;\n${corpoQualidade}\nlocalStorage = depois;\nreturn (${alvo});`);
+    let valor;
+    try { valor = medir(abertura, depois); } catch (e) { valor = e.message; }
+    if (valor !== esperado) errados.push(`${nome}: ${alvo} deu ${valor}`);
+  }
+}
+cobra(errados.length === 0,
+  `QMAP5 · qualidade lida na hora (${CASOS_VALOR.length} casos × ${ALVOS_VALOR.length} leituras)${errados.length ? ` — ${errados.slice(0, 3).join('; ')} (${errados.length} no total)` : ''}`);
 
 console.log(`\n${falhas ? 'REPROVADO' : 'APROVADO'} — ${ok} ok, ${falhas} falha(s)`);
 process.exit(falhas ? 1 : 0);
