@@ -268,9 +268,9 @@ export const CHARACTER_RELEASES = Object.freeze({
   'profeta-auditorio': Object.freeze({
     kind: 'character',
     id: 'profeta-auditorio',
-    version: '0.2.3',
-    manifestSha256: 'e12df88ed5746d73d5a85c0fa280cb1f97be7c5c6d6c071b5d2594bbea3fe284',
-    manifestUrl: '/packs/character/profeta-auditorio/0.2.3/manifest.json',
+    version: '0.2.2',
+    manifestSha256: 'e264b2fe396daaa543df1d7b3da1fd3c7a3d51a0d49231bdb1dc98796d29e7ac',
+    manifestUrl: '/packs/character/profeta-auditorio/0.2.2/manifest.json',
     minRuntime: '2.1.0-alpha.138',
     skeleton: STUDIO_CHARACTER_SKELETON,
   }),
