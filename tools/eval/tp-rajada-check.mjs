@@ -26,8 +26,8 @@ const MUTANTES_APOIO = {
   'empunhadura-familia': ['weapons.js', "SUPPORT_Z[SUPPORT_FAMILY[id] || 'rifle']", 'SUPPORT_Z.rifle', ['awp']],
   'torcao-punho': ['glbchars.js', 'balanceTwist(ik.chain[ik.chain.length - 1], ik.end, ik.foreRest, ik.endRest);', '', []],
 };
-// Mutantes que tiram a palma do guarda-mão ou devolvem a torção ao punho na vitrine.
-const SELECAO_REPROVA = new Set(['empunhadura-legado', 'empunhadura-escala', 'torcao-punho']);
+// Qual medida da vitrine cada mutante tem que derrubar.
+const SELECAO_REPROVA = { 'empunhadura-legado': 'contato', 'empunhadura-escala': 'contato', 'torcao-punho': 'torcao' };
 const mutanteApoio = Object.hasOwn(MUTANTES_APOIO, MUT) ? MUTANTES_APOIO[MUT] : null;
 if (MUT && MUT !== 'fade' && !mutanteApoio) throw new Error(`mutante desconhecido: ${MUT}`);
 let apoioMutado = false;
@@ -66,6 +66,7 @@ GLTFLoader.prototype.load = function (url, done, progress, fail) {
 };
 const G = await import('../../public/js/glbchars.js');
 const { weaponModel } = await import('../../public/js/weapons.js');
+const H = await import('../../public/js/handik.js');
 const { makeNetcode } = await import('../../public/js/netgame.js');
 
 const CHAR = 'mst', ARMA = 'ak', DT = 1 / 60, PESO_MIN = 0.99, MAO_MAX_CM = 2;
@@ -140,6 +141,8 @@ if (!mutanteApoio) {
    sem deformar mais que a staging c2035c7 (p99 0,556; ruins/1e4 27,9), medida com a
    métrica da select-inflate.mjs neste mesmo caminho. */
 const SELECAO_TETO = { p99: 0.556, ruins1e4: 27.9 };
+// balanceTwist iguala punho e antebraço; sem ele a diferença medida aqui é 77,8°.
+const SELECAO_TORCAO_MAX = 1;
 function deformacao(m, ref) {
   const malhas = (g) => { const l = []; g.traverse((o) => { if (o.isSkinnedMesh) l.push(o); }); return l; };
   const ms = malhas(m.group), rs = malhas(ref.group), r = [];
@@ -186,10 +189,19 @@ function verificaSelecao() {
   const z = mesh.userData.metrics.support.z;
   const { palm, ok: toca } = contatoApoio(m, mesh, z - 0.02, z + 0.02);
   const d = deformacao(m, ref);
-  const ok = toca && d.p99 <= SELECAO_TETO.p99 && d.ruins1e4 <= SELECAO_TETO.ruins1e4;
-  const esperado = !SELECAO_REPROVA.has(MUT);
-  console.log(`TPR-selecao · mandrake/${ARMA} · palma z=${palm.z.toFixed(3)} m ${toca ? 'no guarda-mão' : 'fora'} · p99 ${d.p99} (teto ${SELECAO_TETO.p99}) · ruins/1e4 ${d.ruins1e4} (teto ${SELECAO_TETO.ruins1e4}) · ${ok ? 'PASSA' : esperado ? 'FALHA' : 'mutante detectado'}`);
-  if (ok !== esperado) throw Error(`TPR-selecao: ${ok ? 'mutante ' + MUT + ' passou' : 'mandrake na vitrine fora do contato ou da deformação da staging'}`);
+  const { foreRest, endRest, chain, end } = m.ctrl.ikL;
+  const eixo = end.position.clone().normalize();
+  const punho = H.twistAngle(end.quaternion.clone().multiply(endRest.clone().invert()), eixo);
+  const antebraco = H.twistAngle(foreRest.clone().invert().multiply(chain[chain.length - 1].quaternion), eixo);
+  const torcao = Math.abs(punho - antebraco) * 180 / Math.PI;
+  const falhas = [];
+  if (!toca) falhas.push('contato');
+  if (d.p99 > SELECAO_TETO.p99 || d.ruins1e4 > SELECAO_TETO.ruins1e4) falhas.push('deformacao');
+  if (torcao > SELECAO_TORCAO_MAX) falhas.push('torcao');
+  const alvo = SELECAO_REPROVA[MUT];
+  const ok = alvo ? falhas.includes(alvo) : !falhas.length;
+  console.log(`TPR-selecao · mandrake/${ARMA} · palma z=${palm.z.toFixed(3)} m ${toca ? 'no guarda-mão' : 'fora'} · p99 ${d.p99} (teto ${SELECAO_TETO.p99}) · ruins/1e4 ${d.ruins1e4} (teto ${SELECAO_TETO.ruins1e4}) · punho−antebraço ${torcao.toFixed(1)}° (teto ${SELECAO_TORCAO_MAX}°) · ${alvo ? (ok ? `mutante detectado em ${alvo}` : 'MUTANTE PASSOU') : ok ? 'PASSA' : 'FALHA: ' + falhas.join(', ')}`);
+  if (!ok) throw Error(`TPR-selecao: ${alvo ? `mutante ${MUT} não derrubou ${alvo}` : 'mandrake na vitrine reprovou em ' + falhas.join(', ')}`);
 }
 if (MUT !== 'fade') verificaSelecao();
 

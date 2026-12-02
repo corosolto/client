@@ -122,7 +122,7 @@ export function solveCCDIK(chain, end, targetWorld, opts = {}) {
 const _twAxis = new THREE.Vector3();
 const _twD = new THREE.Quaternion();
 const _twQ = new THREE.Quaternion();
-function twistAngle(d, axis) {
+export function twistAngle(d, axis) {
   const k = axis.x * d.x + axis.y * d.y + axis.z * d.z;
   return 2 * Math.atan2(d.w < 0 ? -k : k, Math.abs(d.w));
 }
