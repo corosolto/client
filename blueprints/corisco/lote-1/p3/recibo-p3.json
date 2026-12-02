@@ -2,7 +2,7 @@
   "item": "P3 · expressões",
   "personagem": "corisco",
   "lote": "lote-1",
-  "status": "candidata, aguardando o Lampião (não é aprovação)",
+  "status": "candidata revisada, aguardando o Lampião (não é aprovação)",
   "pedido": "Canarinho Pistola, msg_6cba3f479f67 e liberação com teto de 10 créditos; enunciado sem a contradição da #1520",
   "referencias": [
     {
@@ -35,8 +35,8 @@
     {
       "tentativa": 2,
       "job": "296ff4c9-24d6-4378-af15-660dc74aad7d",
-      "arquivo": "p3-expressoes.png",
-      "resultado": "usada: as 4 colunas trazem a boca pedida nas duas linhas, o chapéu de meia-lua com estrelas é igual nas 8, e o 3/4 vira todo para a direita"
+      "arquivo": "p3-tentativa-2-original.png",
+      "resultado": "reprovada pelo Lampião em 13bd25e7: a vitória em 3/4 (célula inferior direita) vira para a esquerda, e as outras três da linha viram para a direita; bocas, sorriso do neutro e cartucheiras aprovados"
     }
   ],
   "custo": {
@@ -54,11 +54,21 @@
   "autor": "Hipster Alternativo",
   "arquivos": {
     "p3-expressoes.png": {
-      "sha256": "250312dd0ca11de82b16dcb908c1a38bc24cd7fb211c92d451dae805c833dab3"
+      "sha256": "eca4543be890f5b43a5672fa591b45713c3459982d934cf92b62d09e78d53383"
     },
     "p3-tentativa-1-reprovada.png": {
       "sha256": "18a717635c5a31522520fb3b2db2d81c8d9e1d36360a8c6b4070855f854bb918"
+    },
+    "p3-tentativa-2-original.png": {
+      "sha256": "250312dd0ca11de82b16dcb908c1a38bc24cd7fb211c92d451dae805c833dab3"
     }
   },
-  "sha256_deste_recibo": "em recibo-p3.json.sha256"
+  "sha256_deste_recibo": "em recibo-p3.json.sha256",
+  "correcao_pos_revisao": {
+    "arquivo": "p3-expressoes.png",
+    "metodo": "espelho horizontal só da célula inferior direita (caixa x 2040–2528, y 770–1536 no PNG de 2752×1536), sem nova geração; as outras sete células ficam byte a byte iguais à tentativa 2",
+    "motivo": "parecer do Lampião, msg_d36e0766aba9: corrigir só essa célula para virar para a direita, mantendo o sorriso de boca fechada e o enquadramento",
+    "custo_creditos": 0,
+    "efeito_colateral": "peças assimétricas dessa célula trocam de lado (orelha, mechas, lado do nó do lenço e das cartucheiras); o chapéu e o lenço são simétricos"
+  }
 }
