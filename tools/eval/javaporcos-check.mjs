@@ -76,6 +76,7 @@ const {
   alturaDoChao, espacializarJavaporco, registrarModeloJavaporco, criarInvasaoJavaporcos,
 } = await import('../../public/js/mode_javaporcos.js');
 const { encodeSnapshot, decodeSnapshot } = await import('../../public/js/netcodec.js');
+const { avaliarFimDaInvasao, vencedorPorLimite } = await import('../../public/js/javaporcos_partida.js');
 const { MODELOS_JAVAPORCOS, varianteJavaporco } = await import('../../public/js/data/javaporcos_modelos.js');
 
 const mutante = process.argv.find((arg) => arg.startsWith('--mutante='))?.split('=')[1] || '';
@@ -179,7 +180,7 @@ function mundoFalso({ horda = false } = {}) {
 /* ------------------------------------------------------------------ jogo falso */
 const VEL_BASE = 5.35;   // PLAYER_SPEED do game.js; a faca tem MOVE_MUL 1,0
 
-function jogoFalso({ mundo = mundoFalso(), jogadorEm = [0, 0] } = {}) {
+function jogoFalso({ mundo = mundoFalso(), jogadorEm = [0, 0], settings } = {}) {
   const sons = [], eventos = [], danos = [];
   const player = {
     isPlayer: true, team: 'E', alive: true, hp: 100, yaw: 0, def: { id: 'sertanejo' },
@@ -193,7 +194,7 @@ function jogoFalso({ mundo = mundoFalso(), jogadorEm = [0, 0] } = {}) {
   };
   const game = {
     world: mundo, scene: new THREE.Scene(), camera: { position: new THREE.Vector3() },
-    time: 0, state: 'live', online: false, dedicated: false, matchSeed: 7,
+    time: 0, state: 'live', online: false, dedicated: false, matchSeed: 7, settings,
     player, bots: [semente], combatants: [player, semente],
     el: { hud: { dataset: {}, append() {} } },
     sfx: { javaporco(kind, vol = 1, pan = 0, delay = 0) { sons.push({ kind, vol, pan, delay }); return true; } },
@@ -233,11 +234,28 @@ const passo = (ctx, dt) => {
   for (const bot of ctx.modo.boars) ctx.modo.updateBot(bot, dt);
 };
 const vivos = (modo) => modo.boars.filter((bot) => bot._boarId && bot.alive);
+/* A horda como o MODO a cria (menu → regrasDaInvasao → novaHorda), não a fábrica pura com o padrão
+   dela: o runtime rodou com maxWaves 0 enquanto as cláusulas de oito ondas passavam na fábrica. */
+const hordaDoModo = (seed, settings) => {
+  const { game, modo } = jogoFalso({ settings });
+  game.matchSeed = seed;
+  const horda = modo.novaHorda();
+  horda.mutante = mutante;
+  return horda;
+};
 regra('um sobrevivente mantém a resistência; wipe encerra a invasão', () => {
   const ctx=jogoFalso(), aliado={...ctx.player,isPlayer:false,pos:ctx.player.pos.clone()};
   ctx.game.combatants.push(aliado);ctx.player.alive=false;
   ctx.modo.update(.016);assert.equal(ctx.modo.state.winner,null);
   aliado.alive=false;ctx.modo.update(.016);assert.equal(ctx.modo.state.winner,'J');
+});
+regra('wipe no mesmo quadro do fim da última onda não dá vitória', () => {
+  const ctx = jogoFalso(), s = ctx.modo.state;
+  ctx.game._endRound = () => {};
+  s.wave = WAVE_COUNTS.length; s.phase = 'combat'; s.combatLeft = 0.01; s.remaining = 1;
+  ctx.player.alive = false;
+  ctx.modo.update(0.1);
+  assert.equal(s.winner, 'J');
 });
 /* Bicho já fora da trilha: as cláusulas de rumo, comida e muro medem o comportamento na cidade. */
 const soltar = (bots) => { for (const bot of bots) { bot._boarPasso = bot._boarPlano?.length || 0; bot._boarExplorarAte = 0; } };
@@ -262,11 +280,11 @@ regra('oito ondas gigantes: 24 na primeira, 150 na última, 618 no total', () =>
   assert.ok(BOAR_HP.ariete >= 600, `ariete fraco demais para ser o peso da onda: ${BOAR_HP.ariete}`);
 });
 
-regra('vinte sementes fecham as oito ondas, enchem o teto de 64 e nunca passam dele', () => {
+regra('vinte sementes fecham a sequência de ondas, enchem o teto de 64 e nunca passam dele', () => {
   for (let seed = 1; seed <= 20; seed++) {
-    const horda = criarHorda({ seed, mutante });
+    const horda = hordaDoModo(seed);
     let pico = 0;
-    for (let onda = 1; onda <= 8; onda++) {
+    for (let onda = 1; onda <= WAVE_COUNTS.length; onda++) {
       iniciarOnda(horda);
       let guarda = 0;
       while (horda.phase === 'combat' && guarda++ < 40000) {
@@ -298,7 +316,7 @@ regra('as três frentes entram no rodízio e os IDs são estáveis', () => {
 regra('as ondas reais alcançam todas as oito aparências', () => {
   const horda = criarHorda({ seed: 319 }), vistas = new Set();
   const pools = { jovem: ['javali_jovem','leitao_listrado'], adulto: ['javaporco_adulto','javaporco_malhado','javaporco_ruivo'], matriarca: ['matriarca_javali','javaporco_velho_cicatrizado'], ariete: ['ariete_javali'] };
-  for(let onda=0;onda<8;onda++) {
+  for(let onda=0;onda<WAVE_COUNTS.length;onda++) {
     iniciarOnda(horda);let guarda=0;
     while(horda.remaining>0&&guarda++<10000) {
       passoHorda(horda,.25);
@@ -312,9 +330,9 @@ regra('as ondas reais alcançam todas as oito aparências', () => {
   assert.deepEqual([...vistas].sort(),Object.values(MODELOS_JAVAPORCOS).sort());
 });
 
-regra('dois clientes fecham as oito ondas com o mesmo estado', () => {
+regra('dois clientes fecham a sequência de ondas com o mesmo estado', () => {
   const clientes = [criarHorda({ seed: 551, mutante }), criarHorda({ seed: 551, mutante })];
-  for (const horda of clientes) for (let onda = 0; onda < 8; onda++) {
+  for (const horda of clientes) for (let onda = 0; onda < WAVE_COUNTS.length; onda++) {
     iniciarOnda(horda);
     while (horda.phase === 'combat') {
       passoHorda(horda, 0.25);
@@ -675,7 +693,7 @@ regra('a partir da onda 3 parte da horda entra pelo BECO e explora o quarteirão
 });
 
 regra('onda que não é limpa no relógio não trava: a próxima vem com as sobras vivas', () => {
-  const horda = criarHorda({ seed: 31, mutante });
+  const horda = hordaDoModo(31);
   iniciarOnda(horda);
   let guarda = 0;
   while (horda.wave === 1 && guarda++ < 2000) passoHorda(horda, 0.1);
@@ -686,7 +704,86 @@ regra('onda que não é limpa no relógio não trava: a próxima vem com as sobr
     passoHorda(horda, 0.1);
     if (horda.remaining && horda.alive.length >= horda.maxAlive) registrarAbate(horda, horda.alive[0].id, 'defensor');
   }
-  assert.equal(horda.winner, 'E', 'sobreviver à última onda no relógio não deu vitória');
+  for (let g = 0; g < 4000 && !horda.winner; g++) {
+    passoHorda(horda, 0.1);
+    for (const animal of [...horda.alive]) registrarAbate(horda, animal.id, 'defensor');
+  }
+  assert.equal(horda.winner, 'E', 'limpar a última onda não deu vitória');
+});
+
+regra('relógio descarta pendentes da onda intermediária e preserva vivos; última encerra no relógio ou limpa', () => {
+  const horda = hordaDoModo(33);
+  horda.maxAlive = 1;
+  iniciarOnda(horda);
+  passoHorda(horda, 1);
+  const vivo = horda.alive[0].id;
+  assert.ok(horda.remaining > 0);
+  horda.combatLeft = 0.1;
+  passoHorda(horda, 0.1);
+  assert.equal(horda.phase, 'prep');
+  assert.equal(horda.remaining, 0, 'pendentes não foram descartados no fim da onda');
+  assert.equal(horda.alive[0].id, vivo);
+  iniciarOnda(horda);
+  assert.equal(horda.remaining, WAVE_COUNTS[1]);
+  registrarAbate(horda, vivo, 'defensor');
+  passoHorda(horda, 1);
+  assert.match(horda.alive[0].id, /^2\./);
+  assert.equal(horda.alive.length, 1);
+  horda.wave = WAVE_COUNTS.length;
+  horda.combatLeft = 0.1;
+  passoHorda(horda, 0.1);
+  assert.equal(horda.winner, 'E');
+  const limpa = hordaDoModo(34);
+  limpa.wave = WAVE_COUNTS.length - 1;
+  iniciarOnda(limpa);
+  for (let i = 0; i < 4000 && !limpa.winner; i++) {
+    passoHorda(limpa, 0.1);
+    for (const animal of [...limpa.alive]) registrarAbate(limpa, animal.id, 'defensor');
+  }
+  assert.equal(limpa.winner, 'E');
+  assert.ok(limpa.combatLeft > 0);
+});
+
+regra('um quadro lento avança os relógios do modo pelo tempo real e preserva a cadência de spawn', () => {
+  const { game, modo } = jogoFalso({ jogadorEm: [60, 60] });
+  const horda = modo.state;
+  horda.mutante = '';
+  const atualizar = (dt, dtOnda) => {
+    game.time += dt;
+    modo.update(dt, dtOnda);
+  };
+  atualizar(0.05, 0.8);
+  assert.ok(Math.abs(horda.prepLeft - 11.2) < 1e-9, `preparo restante: ${horda.prepLeft} s`);
+  iniciarOnda(horda);
+  const inicioCombate = horda.combatLeft;
+  for (let quadro = 0; quadro < 25; quadro++) {
+    for (let passo = 0; passo < 3; passo++) atualizar(0.05, 0.05);
+    atualizar(0.05, 0.65);
+    if (quadro === 0) assert.equal(horda.spawnOrdinal, 1, 'spawn usou o tempo real em vez dos 200 ms simulados');
+  }
+  assert.ok(Math.abs(horda.combatLeft - (inicioCombate - 20)) < 1e-9,
+    `combate avançou ${inicioCombate - horda.combatLeft} s em 20 s reais`);
+  assert.ok(Math.abs(horda.clock - 20.8) < 1e-9, `tempo total da horda: ${horda.clock} s`);
+});
+
+regra('partida solo padrão termina na última onda e chama o fim da rodada; INFINITO continua', () => {
+  const ctx = jogoFalso({ jogadorEm: [60, 60] }), s = ctx.modo.state, fins = [];
+  ctx.game._endRound = (vencedor) => { fins.push(vencedor); ctx.game.state = 'roundEnd'; };
+  assert.equal(s.maxWaves, WAVE_COUNTS.length, `o modo nasceu com maxWaves ${s.maxWaves}`);
+  s.wave = WAVE_COUNTS.length - 1; s.phase = 'prep'; s.prepLeft = 0.1;
+  for (let i = 0; i < 4000 && ctx.game.state === 'live'; i++) {
+    passo(ctx, 0.1);
+    for (const animal of [...s.alive]) registrarAbate(s, animal.id, 'defensor');
+    if (s.winner && ctx.game.state === 'live') passo(ctx, 0.1);
+  }
+  assert.equal(s.winner, 'E', `a última onda não fechou: onda ${s.wave}, fase ${s.phase}`);
+  assert.deepEqual(fins, ['E']);
+  assert.ok(ctx.eventos.some((e) => e.k === 'HORDE_FINISHED' && e.wave === WAVE_COUNTS.length), 'HORDE_FINISHED não saiu');
+  const infinito = hordaDoModo(31, { javaporcos: { fim: 'infinito' } });
+  assert.equal(infinito.maxWaves, 0);
+  infinito.wave = WAVE_COUNTS.length; infinito.phase = 'prep';
+  assert.equal(iniciarOnda(infinito), true, 'INFINITO parou no fim da sequência');
+  assert.equal(infinito.wave, WAVE_COUNTS.length + 1);
 });
 
 regra('o relógio da partida esquenta a horda: aos 10 min ela vem mais rápido e mais forte que aos 2', () => {
@@ -823,6 +920,84 @@ regra('o HUD mostra a fúria e quantos javaporcos estão na rua', () => {
   assert.ok(/FÚRIA \d+%/.test(texto), `HUD sem fúria: ${texto}`);
   assert.ok(/\d+ NA RUA/.test(texto), `HUD sem contagem de vivos: ${texto}`);
   assert.ok(/LIXO \d+\/\d+/.test(texto), `HUD sem placar de lixo revirado: ${texto}`);
+});
+
+regra('o HUD mostra o total desde a primeira onda e anuncia a última; INFINITO segue sem teto', () => {
+  const ctx = jogoFalso({ jogadorEm: [60, 60] }), s = ctx.modo.state;
+  const total = WAVE_COUNTS.length;
+  const hud = (modo = ctx.modo) => { modo.atualizaHud(true); return modo.hudTexto.textContent; };
+  assert.match(hud(), new RegExp(`^ONDA 1/${total} · PRÓXIMA ONDA EM 12s`));
+  iniciarOnda(s);
+  assert.match(hud(), new RegExp(`^ONDA 1/${total} · PRÓXIMA ONDA EM \\d+s · FALTAM ${WAVE_COUNTS[0]} · `));
+  s.wave = total - 1; s.phase = 'prep'; s.prepLeft = 12; s.remaining = 0;
+  assert.match(hud(), new RegExp(`^ONDA ${total - 1}/${total} · ÚLTIMA ONDA EM 12s`));
+  iniciarOnda(s);
+  assert.match(hud(), new RegExp(`^ONDA ${total}/${total} · ÚLTIMA ONDA · FALTAM ${WAVE_COUNTS.at(-1)} · SEGURE \\d+s · `));
+  s.remaining = 0;
+  assert.doesNotMatch(hud(), /FALTAM/, 'FALTAM deve sumir quando não há bicho por nascer');
+  const infinito = jogoFalso({ jogadorEm: [60, 60], settings: { javaporcos: { fim: 'infinito' } } }).modo;
+  infinito.state.wave = total; infinito.state.phase = 'prep';
+  assert.match(hud(infinito), new RegExp(`^ONDA ${total} · PRÓXIMA ONDA EM`));
+});
+
+regra('o resultado mostra SOBREVIVEU na vitória e a onda atual no wipe; INFINITO mantém o título antigo', () => {
+  const modo = jogoFalso({ jogadorEm: [60, 60] }).modo;
+  modo.state.wave = WAVE_COUNTS.length;
+  assert.equal(modo.roundResult('E').title, `SOBREVIVEU ${WAVE_COUNTS.length}/${WAVE_COUNTS.length}`);
+  modo.state.wave = 5;
+  assert.equal(modo.roundResult('J').title, `CAÍRAM NA ONDA 5/${WAVE_COUNTS.length}`);
+  assert.match(modo.roundResult('J').detail, /javaporcos abatidos/);
+  const infinito = jogoFalso({ jogadorEm: [60, 60], settings: { javaporcos: { fim: 'infinito' } } }).modo;
+  infinito.state.wave = 9;
+  assert.equal(infinito.roundResult('J').title, 'JAVAPORCOS VENCERAM');
+  assert.equal(infinito.fraseDoFim('J'), '');
+});
+
+regra('na disputa tripla só o time da onda recebe SOBREVIVEU no resultado', () => {
+  const modo = jogoFalso({ jogadorEm: [60, 60], settings: { javaporcos: { times: 3 } } }).modo;
+  modo.game._teamName = (team) => team;
+  modo.state.wave = WAVE_COUNTS.length;
+  assert.equal(modo.regras.times, 3);
+  modo.state.territorio = { E: 0.1, B: 0.5, J: 0.4 };
+  const vencedor = vencedorPorLimite(modo.state, modo.regras);
+  assert.equal(vencedor, 'B');
+  assert.doesNotMatch(modo.roundResult(vencedor).detail, /SOBREVIVEU/);
+  assert.match(modo.roundResult(vencedor).title, /VENCEU/);
+  assert.match(modo.roundResult('E').detail, new RegExp(`SOBREVIVEU ${WAVE_COUNTS.length}/${WAVE_COUNTS.length}`));
+  assert.doesNotMatch(modo.roundResult('draw').detail, /SOBREVIVEU/);
+});
+
+regra('na disputa tripla, CAÍRAM só aparece quando um wipe encerra a partida', () => {
+  const { modo, game, player } = jogoFalso({ settings: { javaporcos: { times: 3 } } });
+  const rival = { team: 'B', alive: true };
+  game.combatants.push(rival);
+  modo.state.wave = WAVE_COUNTS.length;
+  modo.state.territorio = { E: 0.2, B: 0.3, J: 0.5 };
+  const porTerritorio = vencedorPorLimite(modo.state, modo.regras);
+  assert.equal(porTerritorio, 'J');
+  assert.equal(modo.fraseDoFim(porTerritorio), '');
+  assert.equal(modo.roundResult(porTerritorio).title, 'JAVAPORCOS VENCERAM');
+  assert.doesNotMatch(modo.roundResult(porTerritorio).detail, /CAÍRAM/);
+
+  player.alive = false;
+  assert.equal(avaliarFimDaInvasao(modo.state, modo.regras, game.combatants), null);
+  assert.deepEqual(modo.state.eliminados, ['E']);
+  assert.equal(modo.fraseDoFim(porTerritorio), '');
+
+  rival.alive = false;
+  const porWipe = avaliarFimDaInvasao(modo.state, modo.regras, game.combatants);
+  assert.equal(porWipe, 'J');
+  assert.match(modo.roundResult(porWipe).detail, new RegExp(`^CAÍRAM NA ONDA ${WAVE_COUNTS.length}/${WAVE_COUNTS.length}`));
+});
+
+regra('wipe da partida na disputa tripla mantém CAÍRAM quando uma equipe é eliminada', () => {
+  const { modo, game, player } = jogoFalso({ settings: { javaporcos: { times: 3, wipe: 'partida' } } });
+  game.combatants.push({ team: 'B', alive: true });
+  modo.state.wave = 5;
+  player.alive = false;
+  const vencedor = avaliarFimDaInvasao(modo.state, modo.regras, game.combatants);
+  assert.equal(vencedor, 'J');
+  assert.match(modo.roundResult(vencedor).detail, new RegExp(`^CAÍRAM NA ONDA 5/${WAVE_COUNTS.length}`));
 });
 
 regra('snapshot v8 replica o estado completo da horda', () => {

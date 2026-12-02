@@ -66,12 +66,12 @@ for (const final of [false, true]) for (const winner of ['E', 'B']) {
     assert.ok(inicio > live && fim > inicio, 'ramo real de objetivo em live');
     let ramo = source.slice(inicio, fim + 1);
     if (mutant === 'timeout-fixo') ramo = ramo.replace(TIMEOUT_ESCOLTA[0], TIMEOUT_ESCOLTA[1]);
-    const executar = new Function('dt', ramo);
+    const executar = new Function('dt', 'dtObjetivo', ramo);
     let vencedor = null;
     const jogo = { state: 'live', timeLeft: .01, world: { mode: 'escort' },
       objective: { update() {}, state: { winner: 'B' } }, _endRound(time) { vencedor = time; } };
-    executar.call(jogo, .02);
-    assert.ok(jogo.timeLeft < 0, 'relógio da escolta esgota');
+    executar.call(jogo, .02, .05);
+    assert.equal(jogo.timeLeft, -.01, 'relógio da escolta esgota pelo passo de simulação');
     assert.equal(vencedor, 'B', 'veredito do objetivo vence no timeout');
     console.log('✓ ' + clause);
   } catch (error) {
