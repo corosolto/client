@@ -178,9 +178,9 @@ export const CHARACTER_RELEASES = Object.freeze({
   'sorridente-onibus': Object.freeze({
     kind: 'character',
     id: 'sorridente-onibus',
-    version: '0.2.3',
-    manifestSha256: 'd55e6bf43740308f3af1bf5739ed6f897fabb59741c03248051ee551bb63ca32',
-    manifestUrl: '/packs/character/sorridente-onibus/0.2.3/manifest.json',
+    version: '0.2.2',
+    manifestSha256: '3d87628a94bdb28d64f456e165f3648ead40faf488b5e0b3622ab59b04016c97',
+    manifestUrl: '/packs/character/sorridente-onibus/0.2.2/manifest.json',
     minRuntime: '2.1.0-alpha.138',
     skeleton: STUDIO_CHARACTER_SKELETON,
   }),
