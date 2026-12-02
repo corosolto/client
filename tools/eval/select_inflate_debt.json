@@ -33,7 +33,7 @@
     "senador": { "p99": 0.834, "ruins1e4": 64.8, "origem": "PR #773" },
     "professor": { "p99": 0.696, "ruins1e4": 56.3, "origem": "PR #773" },
     "capitao": { "p99": 0.758, "ruins1e4": 55.7, "origem": "PR #773" },
-    "bicho-do-bueiro": { "p99": 0.667, "ruins1e4": 46.2, "origem": "PR #1449: terceira perda aceita pelo Canarinho em 02/12/2026 (era 0.659/41.2, pack 0.2.2 do PR #1302); o clipe do pack já torce o antebraço -107 graus; o conserto reduz as reprovações de 12 para 3 e as arestas ruins em 256 no gameplay e 231 no picker" },
+    "bicho-do-bueiro": { "p99": 0.659, "ruins1e4": 41.2, "origem": "pack Studio 0.2.2: repintura de pesos (jointSmooth) baixou a dívida do PR #1302" },
     "coelho-pascoa-shopping": { "p99": 0.721, "ruins1e4": 35.3, "origem": "pack Studio 0.2.2: repintura de pesos (jointSmooth) baixou a dívida do PR #1302" },
     "bebezao-de-feira": { "p99": 0.779, "ruins1e4": 39.6, "origem": "PR #1302: pack Studio 0.2.2; a repintura (39,6 -> 23,3) reprovou o QA do walk1h assado e ficou de fora" },
     "dracula": { "p99": 0.501, "ruins1e4": 33.3, "origem": "PR #1302: pack Studio 0.2.x; a repintura baixava ruins (33,3 -> 24,1) mas subia o p99 (0,501 -> 0,576) e ficou de fora" },

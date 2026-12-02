@@ -34,7 +34,7 @@ if (process.argv.includes('--sem-twist')) {
   registerHooks({load(url, context, next) {
     if (url !== target) return next(url, context);
     const source = fs.readFileSync(new URL(url), 'utf8');
-    const match = 'balanceTwist(ik.chain[ik.chain.length - 1], ik.end, ik.foreRest, ik.endRest);';
+    const match = 'balanceTwist(ik.chain[ik.chain.length - 1], ik.end, ik.foreRest, ik.endRest, ik.twistShare);';
     if (source.split(match).length !== 2) throw Error('twist mutation missing');
     return { format: 'module', source: source.replace(match, ''), shortCircuit: true };
   }});

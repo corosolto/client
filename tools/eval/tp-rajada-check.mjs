@@ -24,7 +24,7 @@ const MUTANTES_APOIO = {
   'empunhadura-legado': ['glbchars.js', "gripPoints(armId, autorado ? 'fp' : 'tp')", 'gripPoints(armId)', ['m4', 'awp']],
   'empunhadura-escala': ['glbchars.js', 'fore.divideScalar(gunObj.scale.x || 1);', '', ['m4', 'awp']],
   'empunhadura-familia': ['weapons.js', "SUPPORT_Z[SUPPORT_FAMILY[id] || 'rifle']", 'SUPPORT_Z.rifle', ['awp']],
-  'torcao-punho': ['glbchars.js', 'balanceTwist(ik.chain[ik.chain.length - 1], ik.end, ik.foreRest, ik.endRest);', '', []],
+  'torcao-punho': ['glbchars.js', 'balanceTwist(ik.chain[ik.chain.length - 1], ik.end, ik.foreRest, ik.endRest, ik.twistShare);', '', []],
 };
 // Qual medida da vitrine cada mutante tem que derrubar.
 const SELECAO_REPROVA = { 'empunhadura-legado': 'contato', 'empunhadura-escala': 'contato', 'torcao-punho': 'torcao' };

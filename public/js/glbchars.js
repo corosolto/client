@@ -65,7 +65,9 @@ for (const id of Object.keys(CHARACTER_RELEASES)) GLB_CHARS.add(id);
 export const IK_L_SKIP = new Set(['dollynho', 'gotinha', 'et', 'canarinho', 'coronel-arrego']);
 
 // Giro do cotovelo de apoio por malha (graus). Régua: select-inflate.mjs.
-const ELBOW_SWIVEL = { skatista: 20 };
+const ELBOW_SWIVEL = { skatista: 20, 'bicho-do-bueiro': 30 };
+// O clipe do bicho já torce o antebraço; igualar por inteiro devolveria a torção ao punho.
+const TWIST_SHARE = { 'bicho-do-bueiro': 0.25 };
 
 const STATES = ['idle', 'walk', 'run', 'shoot', 'death', 'crouch', 'crouchwalk', 'jump'];
 // Clipes OPCIONAIS: 1 mão (pistolas) + andando atirando. Se o arquivo não existir,
@@ -1312,7 +1314,8 @@ export function buildCharacterModel(def, opts = {}) {
         model.traverse((o) => { if (o.isSkinnedMesh && !pele) pele = o; });
         ctrl.ikL = { chain: [lArm, lFore], end: lhandBone, endOffset: measurePalmLocal(model, lhandBone, curlLs), gun: gunObj, fore,
           foreRest: pele && bindLocalQuaternion(pele.skeleton, lFore), endRest: pele && bindLocalQuaternion(pele.skeleton, lhandBone),
-          swivel: skin ? 0 : (ELBOW_SWIVEL[def.id] || 0) * Math.PI / 180 };
+          swivel: skin ? 0 : (ELBOW_SWIVEL[def.id] || 0) * Math.PI / 180,
+          twistShare: skin ? 1 : TWIST_SHARE[def.id] ?? 1 };
       }
     }
     /* Overlay de tronco (recarga/lean): ossos Spine do rig doado + alvos da mão esquerda.
@@ -2071,7 +2074,7 @@ class CharController {
       _ikTgt.copy(ik.fore);
       ik.gun.localToWorld(_ikTgt);
       solveCCDIK(ik.chain, ik.end, _ikTgt, { iterations: this.palmFit?.active ? 20 : 8, endOffset: ik.endOffset });
-      balanceTwist(ik.chain[ik.chain.length - 1], ik.end, ik.foreRest, ik.endRest);
+      balanceTwist(ik.chain[ik.chain.length - 1], ik.end, ik.foreRest, ik.endRest, ik.twistShare);
       if (ik.swivel) swivelElbow(ik.chain[0], ik.end, ik.endOffset, ik.swivel);
     }
     /* Overlays de tronco por ÚLTIMO; eixo em MUNDO via quadro do pai e undo antes do
