@@ -81,31 +81,45 @@ export async function setupScene({ visual, requireGpu, remote }) {
   };
   const headAboveCrown = (skins, helmet) => {
     const inverse = helmet.matrixWorld.clone().invert();
-    const v = new THREE.Vector3();
     const toHelmet = mesh => new THREE.Matrix4().multiplyMatrices(inverse, mesh.matrixWorld);
-    let helmetTop = -Infinity, headTop = -Infinity;
+    const v = new THREE.Vector3();
+    const shell = [];
+    const bothFaces = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+    const box = new THREE.Box3();
     helmet.traverse(mesh => {
       if (!mesh.isMesh) return;
-      const transform = toHelmet(mesh);
-      const positions = mesh.geometry.getAttribute('position');
-      for (let i = 0; i < positions.count; i++) {
-        helmetTop = Math.max(helmetTop, v.fromBufferAttribute(positions, i).applyMatrix4(transform).y);
-      }
+      const proxy = new THREE.Mesh(mesh.geometry, bothFaces);
+      proxy.matrixWorld.copy(toHelmet(mesh));
+      box.union(new THREE.Box3().setFromBufferAttribute(mesh.geometry.getAttribute('position')).applyMatrix4(proxy.matrixWorld));
+      shell.push(proxy);
     });
+    const samples = new Map();
+    const size = box.getSize(new THREE.Vector3());
     for (const mesh of skins) {
       const headIndex = mesh.skeleton.bones.findIndex(bone => bone.name === 'Head');
-      if (headIndex < 0) continue;
+      if (headIndex < 0 || !size.x || !size.z) continue;
       const indices = mesh.geometry.getAttribute('skinIndex');
       const weights = mesh.geometry.getAttribute('skinWeight');
       const transform = toHelmet(mesh);
+      const joint = ['getX', 'getY', 'getZ', 'getW'];
       for (let i = 0; i < indices.count; i++) {
-        const joint = ['getX', 'getY', 'getZ', 'getW'];
         if (!joint.some(access => indices[access](i) === headIndex && weights[access](i) > 0.5)) continue;
-        headTop = Math.max(headTop, mesh.getVertexPosition(i, v).applyMatrix4(transform).y);
+        mesh.getVertexPosition(i, v).applyMatrix4(transform);
+        if (v.x < box.min.x || v.x > box.max.x || v.z < box.min.z || v.z > box.max.z) continue;
+        const key = [Math.floor(12 * (v.x - box.min.x) / size.x), Math.floor(12 * (v.z - box.min.z) / size.z)].join(',');
+        if (!samples.has(key) || v.y > samples.get(key).y) samples.set(key, v.clone());
       }
     }
-    return Number.isFinite(headTop) && Number.isFinite(helmetTop)
-      ? (headTop - helmetTop) * helmet.getWorldScale(v).y : null;
+    const ray = new THREE.Raycaster();
+    const down = new THREE.Vector3(0, -1, 0);
+    let delta = -Infinity;
+    for (const sample of samples.values()) {
+      ray.set(v.set(sample.x, box.max.y + size.y, sample.z), down);
+      const hit = ray.intersectObjects(shell, false)[0];
+      if (hit) delta = Math.max(delta, sample.y - hit.point.y);
+    }
+    bothFaces.dispose();
+    return Number.isFinite(delta) ? delta * helmet.getWorldScale(v).y : null;
   };
   const getRig = (actor) => {
     const bones = new Map(), skins = [];

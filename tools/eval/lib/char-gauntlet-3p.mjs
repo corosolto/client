@@ -182,7 +182,7 @@ export async function run3p(args) {
       }
     }
     const assigned = new Set(universe.filter((_, i) => i % shards === shard - 1));
-    const identity = { sha, harness, base, stage: opt.stage, actor: opt.actor, renderer: meta.renderer, proof: visual ? (opt['allow-software'] ? 'software-diagnostic' : 'hardware') : 'cpu-no-render', shard, shards, states, weapons,
+    const identity = { sha, harness, harnessHead: checkedOut, base, stage: opt.stage, actor: opt.actor, renderer: meta.renderer, proof: visual ? (opt['allow-software'] ? 'software-diagnostic' : 'hardware') : 'cpu-no-render', shard, shards, states, weapons,
       kits, mutant: opt.mutant ?? null, universe, selected: [...selected], inputFindings, manual: !!manual,
       source: inventory && audit ? 'inventory+audit' : inventory ? 'inventory' : 'build-roster' };
     const out = resolve('artifacts/gauntlet', opt.label, sha, `shard-${shard}-of-${shards}`);
