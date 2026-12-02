@@ -4,6 +4,7 @@ export async function setupScene({ visual, requireGpu, remote }) {
   const C = await import('/js/characters.js');
   const W = await import('/js/weapons.js');
   const A = await import('/js/armadura-visual.js');
+  const { characterRelease } = await import('/js/data/content-releases.js');
   const scene = new THREE.Scene();
   const net = remote
     ? (await import('/js/netgame.js')).makeNetcode({ state: 'live', camera: { position: new THREE.Vector3() } }, { startPing() {} })
@@ -34,8 +35,8 @@ export async function setupScene({ visual, requireGpu, remote }) {
     const size = a.clone().intersect(b).getSize(new THREE.Vector3());
     return size.x * size.y * size.z;
   };
-  const measure = (c, gun, weapon, kit) => {
-    const bone = (name) => c.corpo.get(name);
+  const measure = (c, gun, weapon, kit, bones) => {
+    const bone = (name) => bones.get(name);
     const hand = c.tpMount.handBone;
     const hips = pos(bone('Hips'));
     const head = pos(c.headBone);
@@ -50,7 +51,8 @@ export async function setupScene({ visual, requireGpu, remote }) {
     const shoulder = pos(c.tpMount.rArm);
     const elbow = forearm && shoulder && pos(hand)
       ? shoulder.clone().sub(forearm).angleTo(pos(hand).sub(forearm)) : null;
-    const left = pos(bone('LeftHand'), c.ikL?.endOffset);
+    const left = pos(c.ikL?.end ?? bone('LeftHand'), c.ikL?.endOffset);
+    const chest = pos(bone('Spine02') ?? bone('Spine2') ?? bone('Spine01') ?? bone('Spine1') ?? bone('Spine'));
     const gripPosition = pos(gun, grip);
     return {
       clip: c.curName, upper: c._upperName ?? null,
@@ -67,6 +69,8 @@ export async function setupScene({ visual, requireGpu, remote }) {
       leftGripAnchor: !fore ? 'single-handed' : c.ikL?.endOffset ? 'palm' : 'wrist',
       leftWeaponAabbDistance: left ? box.distanceToPoint(left) : null,
       leftHip: dist(left, hips),
+      leftChest: dist(left, chest),
+      leftHeightToGrip: left ? left.y - gripPosition.y : null,
       kitSocketDistance: kit ? pieces.map((node, i) => node && (i ? head : hips) ? point(node).distanceToPoint(i ? head : hips) : null) : [],
       weaponForward: c.group.worldToLocal(gripPosition).z,
       weaponHeadClearance: head ? head.y - gripPosition.y : null,
@@ -75,13 +79,119 @@ export async function setupScene({ visual, requireGpu, remote }) {
       kitWeaponAabbOverlap: kit ? pieces.map(node => node ? overlap(box, point(node)) : null) : [],
     };
   };
-  const shot = (yaw, close, c) => {
+  const headAboveCrown = (skins, helmet) => {
+    const inverse = helmet.matrixWorld.clone().invert();
+    const v = new THREE.Vector3();
+    const toHelmet = mesh => new THREE.Matrix4().multiplyMatrices(inverse, mesh.matrixWorld);
+    let helmetTop = -Infinity, headTop = -Infinity;
+    helmet.traverse(mesh => {
+      if (!mesh.isMesh) return;
+      const transform = toHelmet(mesh);
+      const positions = mesh.geometry.getAttribute('position');
+      for (let i = 0; i < positions.count; i++) {
+        helmetTop = Math.max(helmetTop, v.fromBufferAttribute(positions, i).applyMatrix4(transform).y);
+      }
+    });
+    for (const mesh of skins) {
+      const headIndex = mesh.skeleton.bones.findIndex(bone => bone.name === 'Head');
+      if (headIndex < 0) continue;
+      const indices = mesh.geometry.getAttribute('skinIndex');
+      const weights = mesh.geometry.getAttribute('skinWeight');
+      const transform = toHelmet(mesh);
+      for (let i = 0; i < indices.count; i++) {
+        const joint = ['getX', 'getY', 'getZ', 'getW'];
+        if (!joint.some(access => indices[access](i) === headIndex && weights[access](i) > 0.5)) continue;
+        headTop = Math.max(headTop, mesh.getVertexPosition(i, v).applyMatrix4(transform).y);
+      }
+    }
+    return Number.isFinite(headTop) && Number.isFinite(helmetTop)
+      ? (headTop - helmetTop) * helmet.getWorldScale(v).y : null;
+  };
+  const getRig = (actor) => {
+    const bones = new Map(), skins = [];
+    actor.group.traverse(node => {
+      if (node.isBone) bones.set(node.name, node);
+      if (node.isSkinnedMesh) skins.push(node);
+    });
+    return { bones, skins };
+  };
+  const checkSentinels = (id, weapon, state, kit, c, bones, skins, sample, checks) => {
+    const confirmedLowHand = ['lobisomem', 'mandrake'].includes(id) && weapon === 'pistol' && state === 'idle' && !kit;
+    if (confirmedLowHand) {
+      if (sample.leftHip === null || sample.leftChest === null) checks.add('free-hand-sentinel-unmeasured');
+      else if (sample.leftHip < sample.leftChest && sample.leftHeightToGrip < 0) checks.add('free-hand-at-hip-sentinel');
+    }
+    const sentinel = {};
+    if (kit && state === 'idle' && id === 'lobisomem') {
+      const helmet = c.model.getObjectByName('capacete-mint');
+      const vest = c.model.getObjectByName('colete-mint');
+      sentinel.headAboveCrown = helmet?.visible ? headAboveCrown(skins, helmet) : null;
+      const chest = pos(bones.get('Spine02') ?? bones.get('Spine2') ?? bones.get('Spine01') ?? bones.get('Spine1'));
+      sentinel.chestAboveVest = vest?.visible && chest ? chest.y - point(vest).max.y : null;
+      if (sentinel.headAboveCrown === null) checks.add('helmet-sentinel-unmeasured');
+      else if (sentinel.headAboveCrown > 0) checks.add('head-above-helmet-sentinel');
+      if (sentinel.chestAboveVest === null) checks.add('vest-sentinel-unmeasured');
+      else if (sentinel.chestAboveVest > 0) checks.add('chest-above-vest-sentinel');
+    }
+    return sentinel;
+  };
+  window.charGauntlet3pSampleMatch = ({ id, weapon, kit }) => {
+    const g = window.__game, player = g.player, actor = g.playerTP;
+    if (g._mapId !== 'piscina_treta' || player.def?.id !== id || !player.alive || player.weapon !== weapon) {
+      throw Error('estado da partida diverge da fixture');
+    }
+    if (!actor?.isGLB || !actor.ctrl?.tpMount) throw Error('partida sem rig GLB 3P');
+    if ((!!player.armor !== kit) || (!!player.helmet !== kit)) throw Error('kit da partida diverge da fixture');
+    const gun = actor.ctrl.tpMount.mount.children[0];
+    if (gun?.name !== 'arma-glb') throw Error('partida sem GLB de arma');
+    const { bones, skins } = getRig(actor);
+    const metrics = measure(actor.ctrl, gun, weapon, kit, bones);
+    const checks = new Set();
+    const sentinel = checkSentinels(id, weapon, 'idle', kit, actor.ctrl, bones, skins, metrics, checks);
+    if (!/^idle(?:1h)?$/.test(metrics.clip)) checks.add('unexpected-locomotion-clip');
+    return { metrics, sentinel, failures: [...checks], armor: player.armor, helmet: player.helmet, map: g._mapId };
+  };
+  const facing = (bones) => {
+    const toes = ['RightFoot', 'RightToeBase', 'LeftFoot', 'LeftToeBase'];
+    if (toes.every(name => bones.has(name))) {
+      const forward = pos(bones.get('RightToeBase')).sub(pos(bones.get('RightFoot')))
+        .add(pos(bones.get('LeftToeBase')).sub(pos(bones.get('LeftFoot')))).setY(0);
+      if (forward.lengthSq()) return { pair: toes, forward: forward.normalize() };
+    }
+    const pair = [['RightUpLeg', 'LeftUpLeg'], ['RightArm', 'LeftArm']]
+      .find(names => names.every(name => bones.has(name)));
+    if (!pair) return null;
+    const right = pos(bones.get(pair[0])).sub(pos(bones.get(pair[1])));
+    right.y = 0;
+    if (!right.lengthSq()) return null;
+    return { pair, forward: new THREE.Vector3(0, 1, 0).cross(right).normalize() };
+  };
+  const cameraOffset = (forward, yaw, distance, height) =>
+    forward.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw).multiplyScalar(distance).setY(height);
+  const shot = (yaw, close, c, forward) => {
     const center = close ? pos(c.tpMount.mount) : c.group.position.clone().add(new THREE.Vector3(0, 0.86, 0));
-    const distance = close ? 1.15 : 3.15;
-    camera.position.copy(center).add(new THREE.Vector3(Math.sin(yaw) * distance, 0.22, Math.cos(yaw) * distance));
+    camera.position.copy(center).add(cameraOffset(forward, yaw, close ? 1.15 : 3.15, 0.22));
     camera.lookAt(center);
     renderer.render(scene, camera);
     return renderer.domElement.toDataURL('image/png').split(',')[1];
+  };
+  const gripView = (actor, gun, skins, forward) => {
+    const target = pos(gun);
+    const center = point(gun).getCenter(new THREE.Vector3());
+    const mount = pos(actor.ctrl.tpMount.mount);
+    const ray = new THREE.Raycaster();
+    let best;
+    for (const yaw of [-Math.PI / 3, -Math.PI / 6, 0, Math.PI / 3, -Math.PI / 2, Math.PI / 2]) {
+      const eye = mount.clone().add(cameraOffset(forward, yaw, 1.15, 0.22));
+      const blocked = [target, center].filter(p => {
+        const direction = p.clone().sub(eye);
+        ray.far = direction.length();
+        ray.set(eye, direction.normalize());
+        return ray.intersectObjects(skins, false).length > 0;
+      }).length;
+      if (!best || blocked < best.blocked) best = { yaw, blocked };
+    }
+    return best;
   };
   const poses = {
     idle: [0, 0, false, 0], walk: [1, 1, false, 0], run: [1, 6, false, 0],
@@ -92,15 +202,30 @@ export async function setupScene({ visual, requireGpu, remote }) {
   window.charGauntlet3p = async ({ id, weapon, state, kit, mutant }) => {
     const def = C.byId(id);
     if (previous) scene.remove(previous.group);
-    await G.preloadCharacterAssets([id], { weapons: [weapon] });
+    const release = characterRelease(id);
+    try {
+      await G.preloadCharacterAssets([id], { weapons: [weapon] });
+    } catch (error) {
+      return { asset: release, assetError: { code: error.code ?? null, message: error.message } };
+    }
+    const pack = G.studioCharacterProvenance(id);
+    const asset = pack ? { kind: 'studio', version: pack.version, manifestUrl: release.manifestUrl,
+      manifestSha256: pack.manifestSha256, modelSha256: pack.modelSha256, runtimeVerified: true } : { kind: 'legacy' };
     if (!G.hasModel(id)) throw Error('asset de personagem indisponível');
     const actor = G.buildCharacterModel(def, { weaponId: weapon });
     if (!actor?.ctrl?.tpMount) throw Error('rig sem mount 3P');
     previous = actor;
     const c = actor.ctrl;
+    const { bones, skins } = getRig(actor);
     const gun = c.tpMount.mount.children[0];
     if (gun?.name !== 'arma-glb') throw Error('asset da arma indisponível (fallback)');
     scene.add(actor.group);
+    actor.group.updateMatrixWorld(true);
+    const template = G.getCharTemplate(id);
+    template.updateMatrixWorld(true);
+    const facingReference = facing(getRig({ group: template }).bones);
+    if (visual && !facingReference) throw Error('rig sem referência lateral para orientar câmera');
+    const forward = facingReference?.forward;
     const [moving, speed, back, lateral] = poses[state];
     c.setCrouch(state === 'crouch');
     const remoteActor = net && {
@@ -133,14 +258,14 @@ export async function setupScene({ visual, requireGpu, remote }) {
       }
       actor.group.updateMatrixWorld(true);
       if (frame % 4 !== 3) continue;
-      const sample = measure(c, gun, weapon, kit);
+      const sample = measure(c, gun, weapon, kit, bones);
       metrics.push(sample);
-      if (visual && moving) frames.push(shot(-Math.PI / 4, false, c));
+      if (visual && moving) frames.push(shot(-Math.PI / 4, false, c, forward));
     }
     if (mutant === 'drop-kit' && kit) {
       c.model.getObjectByName('capacete-mint')?.removeFromParent();
       c.model.getObjectByName('capacete-provisorio')?.removeFromParent();
-      metrics.push(measure(c, gun, weapon, kit));
+      metrics.push(measure(c, gun, weapon, kit, bones));
     }
     const last = metrics.at(-1);
     if (kit && !last.kit.every(name => name?.endsWith('-mint'))) checks.add('kit-asset-missing');
@@ -152,17 +277,21 @@ export async function setupScene({ visual, requireGpu, remote }) {
     if (!last.head || last.feet.some(foot => !foot)) checks.add('missing-pose-anchors');
     if (weapon === 'knife' && state === 'idle' && last.upper !== 'knife_idle') checks.add('knife-idle-overlay-missing');
     const review = [];
+    const sentinel = checkSentinels(id, weapon, state, kit, c, bones, skins, last, checks);
     // Same predicates and exceptions as PS1/PS4 in postura-check.mjs (idle, no kit).
     if (state === 'idle' && !kit) {
       if (last.rightWeaponAabbDistance > (last.oneHanded ? 0.09 : 0.02)) review.push('PS1-palm-outside-weapon');
       const mascot = ['dollynho', 'gotinha', 'et', 'canarinho'].includes(id);
       if (last.oneHanded && !mascot && last.leftWeaponAabbDistance < 0.05 && last.leftWeaponAabbDistance !== null) review.push('PS4-free-hand-near-weapon');
     }
+    const grip = visual ? gripView(actor, gun, skins, forward) : null;
+    if (grip?.blocked === 2) review.push('grip-view-occluded');
     return {
-      review, metrics: visual ? metrics : [metrics[0], metrics[Math.floor(metrics.length / 2)], last], failures: [...checks], rig: { bones: c.corpo.size, independentSupport: !!c.ikL },
+      asset, camera: visual ? { rigReference: facingReference.pair, forward: forward.toArray(), grip } : null,
+      review, sentinel, metrics: visual ? metrics : [metrics[0], metrics[Math.floor(metrics.length / 2)], last], failures: [...checks], rig: { bones: c.corpo.size, independentSupport: !!c.ikL },
       stills: visual ? {
-        front: shot(0, false, c), threeQuarter: shot(-Math.PI / 4, false, c), rear: shot(Math.PI, false, c),
-        side: shot(Math.PI / 2, false, c), grip: shot(-Math.PI / 4, true, c),
+        front: shot(0, false, c, forward), threeQuarter: shot(-Math.PI / 4, false, c, forward), rear: shot(Math.PI, false, c, forward),
+        side: shot(Math.PI / 2, false, c, forward), grip: shot(grip.yaw, true, c, forward),
       } : {},
       frames,
     };

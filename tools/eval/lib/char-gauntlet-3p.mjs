@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { subirServe } from './serve-eval.mjs';
+import { collectMatch } from './char-gauntlet-3p-match.mjs';
 import { setupScene } from './char-gauntlet-3p-scene.mjs';
 
 const list = (value) => value.split(',');
@@ -83,12 +84,12 @@ export async function run3p(args) {
   } });
   if (!identifier.test(opt.label)) throw Error('label inválido');
   if (opt.merge) return mergeShards(list(opt.merge), opt.label);
-  if (!['rig', 'remote'].includes(opt.actor)) throw Error('actor inválido');
+  if (!['rig', 'remote', 'match'].includes(opt.actor)) throw Error('actor inválido');
   if (!['pilot', 'sweep', 'visual'].includes(opt.stage)) throw Error('stage inválido');
   if (opt.mutant && !['frozen', 'drop-kit'].includes(opt.mutant)) throw Error('mutante inválido');
   const [shard, shards] = opt.shard.split('/').map(Number);
   if (!/^\d+\/\d+$/.test(opt.shard) || !Number.isSafeInteger(shards) || shard < 1 || shard > shards) throw Error('shard inválido');
-  const states = [...uniqueIds(list(opt.states ?? knownStates.join(',')), 'states')];
+  const states = [...uniqueIds(list(opt.states ?? (opt.actor === 'match' ? 'idle' : knownStates.join(','))), 'states')];
   if (states.some(state => !knownStates.includes(state))) throw Error('estado desconhecido');
   const kits = [...uniqueIds(list(opt.kits ?? defaultKits), 'kits')];
   if (kits.some(kit => !['off', 'on'].includes(kit))) throw Error('kit desconhecido');
@@ -97,13 +98,16 @@ export async function run3p(args) {
   const inventory = opt['avatar-inventory'] && readIds(opt['avatar-inventory']);
   const audit = opt['audit-by-character'] && readIds(opt['audit-by-character']);
   const visual = opt.stage !== 'sweep';
+  if (opt.actor === 'match' && (!visual || states.some(state => state !== 'idle') || opt.mutant)) {
+    throw Error('actor=match requer modo visual, estado idle e execução sem mutante');
+  }
   const base = process.env.BASE ?? `http://127.0.0.1:${process.env.PORTA || '9123'}`;
   const external = !!opt['sem-servidor'];
   if (!external && process.env.BASE) throw Error('BASE exige --sem-servidor');
   const checkedOut = git('rev-parse', 'HEAD');
   if (!external && git('status', '--porcelain', '--', 'public', 'src')) throw Error('runtime local modificado; faça commit para identificar o build');
   const fingerprint = createHash('sha256');
-  for (const file of ['../char-gauntlet.mjs', './char-gauntlet-3p.mjs', './char-gauntlet-3p-scene.mjs']) {
+  for (const file of ['../char-gauntlet.mjs', './char-gauntlet-3p.mjs', './char-gauntlet-3p-scene.mjs', './char-gauntlet-3p-match.mjs']) {
     fingerprint.update(readFileSync(new URL(file, import.meta.url)));
   }
   const harness = fingerprint.digest('hex');
@@ -178,7 +182,7 @@ export async function run3p(args) {
       }
     }
     const assigned = new Set(universe.filter((_, i) => i % shards === shard - 1));
-    const identity = { sha, harness, base, stage: opt.stage, actor: opt.actor, renderer: meta.renderer, shard, shards, states, weapons,
+    const identity = { sha, harness, base, stage: opt.stage, actor: opt.actor, renderer: meta.renderer, proof: visual ? (opt['allow-software'] ? 'software-diagnostic' : 'hardware') : 'cpu-no-render', shard, shards, states, weapons,
       kits, mutant: opt.mutant ?? null, universe, selected: [...selected], inputFindings, manual: !!manual,
       source: inventory && audit ? 'inventory+audit' : inventory ? 'inventory' : 'build-roster' };
     const out = resolve('artifacts/gauntlet', opt.label, sha, `shard-${shard}-of-${shards}`);
@@ -211,8 +215,17 @@ export async function run3p(args) {
         if (prior >= 0) cells.splice(prior, 1);
         let cell;
         try {
-          const { metrics, failures, review, rig, stills, frames } = await page.evaluate(
-            input => window.charGauntlet3p(input), { ...input, kit: kit === 'on', mutant: opt.mutant });
+          const fixtureInput = { ...input, kit: kit === 'on', mutant: opt.mutant };
+          const result = opt.actor === 'match'
+            ? await collectMatch(browser, base, fixtureInput, sha, meta.renderer)
+            : await page.evaluate(input => window.charGauntlet3p(input), fixtureInput);
+          const { metrics, failures, review, sentinel, rig, stills, frames, asset, assetError, camera, map, armor, helmet } = result;
+          if (assetError) {
+            cell = { ...input, status: 'error', reason: assetError.message, asset, assetError };
+            cells.push(cell);
+            console.error(key, assetError.code, assetError.message);
+            continue;
+          }
           const evidence = {};
           for (const [view, data] of Object.entries(stills)) {
             evidence[view] = key + '__' + view + '.png';
@@ -225,7 +238,7 @@ export async function run3p(args) {
             { input: Buffer.concat(frames.map(data => Buffer.from(data, 'base64'))) });
             evidence.motion = clip;
           }
-          cell = { ...input, status: failures.length ? 'flagged' : 'measured', failures, review, rig, metrics, evidence };
+          cell = { ...input, status: failures.length ? 'flagged' : 'measured', failures, review, sentinel, rig, asset, camera, metrics, evidence, map, armor, helmet };
         } catch (error) {
           cell = { ...input, status: 'error', reason: String(error.message).slice(0, 500) };
           console.error(key, cell.reason);
