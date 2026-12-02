@@ -55,8 +55,17 @@
      mapa-mudo        o HUD perde a % de domínio e o mini-mapa
      rede-sem-dominio o snapshot deixa de levar o controle por setor
      onda-eterna      onda com bicho escondido nunca acaba (o relógio da onda é ignorado)
+
+   PRAZO DA ONDA (Lampião, 02/12/2026): mutações no código do modo; ver MUTANTES_FONTE.
+     prazo-sem-abate  o bônus do prazo deixa de exigir abate na onda
+     prazo-exato      nascimento no instante exato do prazo é admitido
+     prazo-exato-lento    idem, só no quadro em que o tempo real passa da física
+     prazo-estrito-sempre o corte exato vale mesmo com o prazo depois da física
+     prazo-sem-dominio    o bônus ignora o território dominado
    ============================================================================ */
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { register } from 'node:module';
 
 /* DOM mínimo: o HUD da horda só existe com `document`, e a fúria tem de aparecer nele. */
 globalThis.window = globalThis;
@@ -65,6 +74,27 @@ globalThis.removeEventListener = () => {};
 globalThis.document = {
   createElement: () => ({ style: {}, textContent: '', append() {}, remove() {} }),
 };
+
+/* Mutação na FONTE do modo, sem tocar o arquivo: [trecho, troca, cláusula que tem de falhar]. */
+const MUTANTES_FONTE = {
+  'prazo-sem-abate': ['(prazo ? !state.abatesNaOnda : state.remaining)', '(prazo ? false : state.remaining)', 'bônus do prazo exige um abate válido'],
+  'prazo-exato': ['state.spawnClock - cadencia > 1e-9', 'state.spawnClock - cadencia >= -1e-9', 'nascimento agendado antes do prazo'],
+  'prazo-exato-lento': ['(prazo && atePrazo <= dt ?', '(prazo && dt === dtOnda && atePrazo <= dt ?', 'quadro lento: o nascimento exatamente no prazo'],
+  'prazo-estrito-sempre': ['(prazo && atePrazo <= dt ?', '(prazo ?', 'quadro lento: o nascimento exatamente no prazo'],
+  'prazo-sem-dominio': ['Math.round(1500 * livre)', '1500', 'domínio reduz o bônus do prazo'],
+};
+const mutanteFonte = MUTANTES_FONTE[process.argv.find((arg) => arg.startsWith('--mutante='))?.split('=')[1]];
+if (mutanteFonte) {
+  const [trecho, troca] = mutanteFonte, url = new URL('../../public/js/mode_javaporcos.js', import.meta.url);
+  const fonte = readFileSync(url, 'utf8');
+  assert.equal(fonte.split(trecho).length, 2, `mutação não encontrou o trecho único: ${trecho}`);
+  register(`data:text/javascript,${encodeURIComponent(`
+    const alvo = ${JSON.stringify(url.href)}, source = ${JSON.stringify(fonte.replace(trecho, () => troca))};
+    export async function load(u, ctx, next) {
+      return u.split('?')[0] === alvo ? { format: 'module', source, shortCircuit: true } : next(u, ctx);
+    }
+  `)}`);
+}
 
 const { THREE } = await import('./three-node.mjs');
 const {
@@ -81,9 +111,10 @@ const { MODELOS_JAVAPORCOS, varianteJavaporco } = await import('../../public/js/
 
 const mutante = process.argv.find((arg) => arg.startsWith('--mutante='))?.split('=')[1] || '';
 let falhas = 0;
+const reprovadas = [];
 const regra = (nome, fn) => {
   try { fn(); console.log(`✓ ${nome}`); }
-  catch (erro) { falhas++; console.error(`✗ ${nome}: ${erro.message}`); }
+  catch (erro) { falhas++; reprovadas.push(nome); console.error(`✗ ${nome}: ${erro.message}`); }
 };
 
 /* ---------------------------------------------------------------- mundo falso */
@@ -747,7 +778,7 @@ regra('relógio descarta pendentes da onda intermediária e preserva vivos; últ
 /* Regra do Lampião: rua vazia no prazo e ao menos um abate na onda pagam 1500, uma vez.
    `nasce` é o instante do próximo nascimento dentro do quadro; `prazo`, o do fim da onda. */
 const QUADROS = [0.016, 0.1];
-const fimDoPrazo = ({ onda = 2, fila = 0, vivos: quantos = 1, abate = 'antes', dt = 0.016, dtOnda = dt, prazo = dt * 0.6, nasce = Infinity, furia = 0, settings, rede = {} } = {}) => {
+const fimDoPrazo = ({ onda = 2, fila = 0, vivos: quantos = 1, abate = 'antes', dt = 0.016, dtOnda = dt, prazo = dt * 0.6, nasce = Infinity, furia = 0, dominio = 0, settings, rede = {} } = {}) => {
   const ctx = jogoFalso({ jogadorEm: [60, 60], settings }), s = ctx.modo.state, jogador = ctx.player;
   Object.assign(ctx.game, rede);
   s.wave = onda - 1; s.phase = 'prep'; iniciarOnda(s);
@@ -756,7 +787,7 @@ const fimDoPrazo = ({ onda = 2, fila = 0, vivos: quantos = 1, abate = 'antes', d
   passoHorda(s, 0.001);
   assert.equal(s.alive.length, quantos, 'a cláusula não montou os bichos vivos');
   ctx.modo.sincronizarSlots();
-  s.maxAlive = MAX_ALIVE; s.remaining = fila; s.combatLeft = prazo;
+  s.maxAlive = MAX_ALIVE; s.remaining = fila; s.combatLeft = prazo; s.dominio = dominio;
   const matar = () => ctx.modo.onKill(ctx.modo.slots.get(s.alive[0].id), jogador);
   if (abate === 'antes') matar();
   if (abate === 'perdido') ctx.modo.sumirNaMata(ctx.modo.slots.get(s.alive[0].id));
@@ -823,6 +854,27 @@ regra('quadro lento: o nascimento só usa os segundos que a física simulou ante
   assert.equal(fimDoPrazo({ ...lento, prazo: 0.03, nasce: 0.04 }).nascidos, 0);
   assert.equal(fimDoPrazo({ ...lento, prazo: 0.4, nasce: 0.04 }).nascidos, 1);
   assert.equal(fimDoPrazo({ ...lento, prazo: 0.4, nasce: 0.06 }).nascidos, 0, 'segundo descartado pela física gerou bicho');
+});
+
+regra('quadro lento: o nascimento exatamente no prazo é descartado, e o anterior ao prazo nasce', () => {
+  const lento = { dt: 0.05, dtOnda: 0.8, fila: 5 };
+  for (const prazo of [0.03, 0.05]) {
+    const exato = fimDoPrazo({ ...lento, prazo, nasce: prazo });
+    assert.deepEqual([exato.nascidos, exato.s.teamBonus], [0, 1500], `prazo ${prazo}`);
+  }
+  /* Fim da física a 350 ms do prazo: a folga de 1e-9 do corte exato não vale aqui. */
+  const antes = fimDoPrazo({ ...lento, prazo: 0.4, nasce: 0.05 - 5e-10 });
+  assert.deepEqual([antes.nascidos, antes.s.teamBonus], [1, 0]);
+});
+
+regra('domínio reduz o bônus do prazo', () => {
+  for (const dt of QUADROS) {
+    assert.equal(fimDoPrazo({ dt, dominio: 0.4 }).s.teamBonus, 900);
+    assert.equal(fimDoPrazo({ dt, dominio: 1 }).s.teamBonus, 0);
+    const onda = WAVE_COUNTS.length;
+    assert.equal(fimDoPrazo({ dt, onda, dominio: 0.4 }).s.teamBonus, 2700);
+    assert.equal(fimDoPrazo({ dt, onda, dominio: 0.4, abate: '' }).s.teamBonus, 1800);
+  }
 });
 
 regra('prazo com bicho vivo, sem abate ou com tiro atrasado não paga bônus de rua limpa', () => {
@@ -1251,6 +1303,7 @@ regra('corpos assentam no chão e a fila preserva os oito mais recentes', () => 
 
 if (mutante) {
   assert.ok(falhas > 0, `mutante ${mutante} passou despercebido`);
+  if (mutanteFonte) assert.ok(reprovadas.some((nome) => nome.startsWith(mutanteFonte[2])), `mutante ${mutante} não acendeu "${mutanteFonte[2]}"`);
   console.log(`✓ mutante ${mutante} acendeu a régua`);
   process.exit(0);
 }
