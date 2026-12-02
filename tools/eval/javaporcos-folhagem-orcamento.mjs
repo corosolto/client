@@ -2,8 +2,7 @@
    javaporcos-folhagem-orcamento.mjs — ORÇAMENTO DE GPU DA FOLHAGEM DA MATA
 
    POR QUE EXISTE
-   Triagem de GPU real (iGPU AMD RADV, 1920×1080, 02/12/2026; relatório
-   /var/lib/corosolto/turnos/perf-gpu-triagem.md): o Javaporcos roda a ~11 FPS e esconder
+   Triagem de GPU real (iGPU AMD RADV, 1920×1080, 02/12/2026): o Javaporcos roda a ~11 FPS e esconder
    o material `mata-folhagem` leva o quadro de 93 para 48 ms. Cada camada de cartão com
    alphaTest é sombreada inteira, então o custo é por fragmento da folha: as luzes que
    cada fragmento avalia e as texturas que ele lê.

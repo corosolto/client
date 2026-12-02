@@ -298,7 +298,7 @@ export function materialFolhagem(MAT) {
     color: new THREE.Color(1.1, 1, 1.04), emissive: 0x5a4a54 });
   _folha.name = 'mata-folhagem';
   /* Custo por fragmento da parede de mata (triagem de GPU, 02/12/2026): o emissivo reusa a amostra
-     do `map` e a folha só recebe sol e hemi — régua FOLHA1 em tools/eval/javaporcos-orcamento-render.mjs. */
+     do `map` e a folha só recebe sol e hemi — régua FOLHA1 em tools/eval/javaporcos-folhagem-orcamento.mjs. */
   _folha.onBeforeCompile = (sh) => {
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'))
