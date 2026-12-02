@@ -42,6 +42,7 @@ const MUTANTES = {
 
   'importa-no-boot': ['kit', (t) => tira(t, 'if (!solto || pedindo || n === 0) return;', 'if (pedindo || n === 0) return;'), 'HD2'],
   'import-mudo': ['kit', (t) => tira(t, 'pedindo = false; aviso(e);', 'pedindo = false;'), 'HD2'],
+  'import-falso-pronto': ['kit', (t) => tira(t, "aviso(e); return 'sem-kit';", "aviso(e); return 'pronto';"), 'HD2'],
   'minimo-vivo': ['kit', (t) => tira(t, 'handle.desliga(); handle = null; aplica(null, 0);', 'handle.nivel(1);'), 'HD3'],
   'sem-dispose': ['kit', (t) => tira(t, 'if (it.viva) it.t.dispose();'), 'HD4'],
   'reenvio-no-mesmo-quadro': ['kit', (t) => tira(t, 'if (it.viva === v && it.t.anisotropy !== an) agenda(() => { if (it.viva === v && itens.has(it)) { it.t.anisotropy = an; it.t.needsUpdate = true; } });', 'if (it.viva === v && it.t.anisotropy !== an) { it.t.anisotropy = an; it.t.needsUpdate = true; }'), 'HD4'],
@@ -51,7 +52,7 @@ const MUTANTES = {
   'solta-antes-da-cena': ['main', (t) => tira(tira(t, '  hdCtl.solta();\n'), '  window.__game = game;\n', '  hdCtl?.solta();\n  window.__game = game;\n'), 'HD5'],
   'kit-atrasado': ['main', (t) => tira(t, 'vivo: () => !lancamentoPerdeu(meuLancamento) && window.__game === jogoHD,', 'vivo: () => window.__game === game,'), 'HD5'],
   'kit-sem-teardown': ['main', (t) => tira(t, 'try { kit?.desliga(); } finally { game?.dispose(); }', 'game?.dispose();'), 'HD5'],
-  'pronto-sem-teto': ['kit', (t) => tira(t, "Promise.race([carga.then(() => 'pronto'), new Promise((ok) => relogio(() => ok('teto'), tetoMs))])", "carga.then(() => 'pronto')"), 'HD2'],
+  'pronto-sem-teto': ['kit', (t) => tira(t, "Promise.race([carga, new Promise((ok) => relogio(() => ok('teto'), tetoMs))])", 'carga'), 'HD2'],
   'relogio-anda-na-espera': ['main', (t) => tira(t, '  if (game && !csOpen && hdSegura) game.update(0, true);\n  else if (game && !csOpen) {', '  if (game && !csOpen) {'), 'HD7'],
   'relogio-anda-antes-da-espera': ['main', (t) => tira(tira(t, '  hdSegura = !jogoHD.online;\n'), '  const g = game, t0 = performance.now();\n', '  const g = game, t0 = performance.now();\n  hdSegura = !g.online;\n'), 'HD7'],
   'segura-o-online': ['main', (t) => tira(t, 'hdSegura = !jogoHD.online;', 'hdSegura = true;'), 'HD7'],
@@ -151,8 +152,10 @@ else {
     cobra(r0 && !antesDoTeto && r1 && comoSaiu === 'teto' && !cedo && r2, `HD2 · pronto(): sem kit resolve na hora (${r0}), espera o kit assentar (${!cedo && r2}) e o teto solta um kit preso (${!antesDoTeto && r1})`);
   }
   const f = bancada({ falha: true });
-  f.ctl.solta(); await tick(); await tick();
-  cobra(f.visto.avisos === 1 && !f.ctl.handle, `HD2 · import que falha vira ${f.visto.avisos} aviso, sem kit aplicado`);
+  f.ctl.solta();
+  const resultadoFalha = await f.ctl.pronto(5000, () => {});
+  cobra(f.visto.avisos === 1 && !f.ctl.handle && resultadoFalha === 'sem-kit',
+    `HD2 · import que falha vira ${f.visto.avisos} aviso e resolve sem-kit (recebeu ${resultadoFalha})`);
 
   console.log('\n· o que fica vivo em cada degrau');
   const b = bancada();

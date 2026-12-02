@@ -34,11 +34,11 @@ export function controleHD({ kit, importa, aplica, nivel, vivo = () => true, avi
         handle = aplica(m[kit[1]], agora);
         aplicado = agora;
       }
-      return handle?.pronto;
-    }).catch((e) => { pedindo = false; aviso(e); });
+      return handle ? Promise.resolve(handle.pronto).then(() => 'pronto') : 'sem-kit';
+    }).catch((e) => { pedindo = false; aviso(e); return 'sem-kit'; });
   }
   // pronto(teto): o que o kit tinha para pôr na tela já entrou (ou não há kit neste nível), ou o teto venceu.
-  const pronto = (tetoMs, relogio = setTimeout) => (carga ? Promise.race([carga.then(() => 'pronto'), new Promise((ok) => relogio(() => ok('teto'), tetoMs))]) : Promise.resolve('sem-kit'));
+  const pronto = (tetoMs, relogio = setTimeout) => (carga ? Promise.race([carga, new Promise((ok) => relogio(() => ok('teto'), tetoMs))]) : Promise.resolve('sem-kit'));
   function revela({ amostra, orcamento, forca = false } = {}) {
     if (limite !== null) return;
     const quadro = amostra?.quadro, gpu = amostra?.gpu;
