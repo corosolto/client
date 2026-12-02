@@ -133,9 +133,9 @@ export const CHARACTER_RELEASES = Object.freeze({
   'satanista-talkshow': Object.freeze({
     kind: 'character',
     id: 'satanista-talkshow',
-    version: '0.2.3',
-    manifestSha256: '83a6b99dc8c09fd9e41e00c9266e7cc06730eb07cbb03dea99be8798b5f16a5e',
-    manifestUrl: '/packs/character/satanista-talkshow/0.2.3/manifest.json',
+    version: '0.2.2',
+    manifestSha256: 'ba7cbc049edf85761d6835c392f58ea86e277cb8c5103fa3a7a6d4bc79cd0e48',
+    manifestUrl: '/packs/character/satanista-talkshow/0.2.2/manifest.json',
     minRuntime: '2.1.0-alpha.138',
     skeleton: STUDIO_CHARACTER_SKELETON,
   }),
