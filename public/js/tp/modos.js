@@ -1,6 +1,7 @@
 /* Treta Pop · 03 modo e mapa, 19 mobile. Carregado por tp/ligar.js só com ?ui=v3. */
 import { tr } from '../i18n.js';
 import { retratoFontes } from '../data/retratos.js';
+import { resumoDoFimJavaporcos } from '../javaporcos_partida.js';
 
 const CHAVE_FAV = 'tp-modos-favoritos';
 /* Selo NOVO: mapa que entrou no jogo (mapcat.js MAP_DATA) há no máximo 30 dias. */
@@ -236,7 +237,7 @@ function pintar() {
     }
   }
   for (const c of tela.lista.querySelectorAll('.tp-modos__mapa')) c.querySelector('.tp-modos__mapa-btn').setAttribute('aria-pressed', String(c.dataset.id === est.mapa));
-  const modo = tr(horda ? 'INVASÃO · DISPUTA TERRITORIAL' : est.objetivo === 'escort' ? 'ESCOLTA' : est.modo === 'arena' ? 'VIRA-CASACA' : (est.modo === 'ctf' ? 'CAPTURA' : 'MATA-MATA'));
+  const modo = tr(horda ? `INVASÃO · ${resumoDoFimJavaporcos(est.javaporcos) || 'DISPUTA TERRITORIAL'}` : est.objetivo === 'escort' ? 'ESCOLTA' : est.modo === 'arena' ? 'VIRA-CASACA' : (est.modo === 'ctf' ? 'CAPTURA' : 'MATA-MATA'));
   tela.ficha.querySelector('.tp-modos__olho').textContent = mapa ? `${modo} · ${mapa.cats.map(tr).join(' · ')}` : modo;
   tela.ficha.querySelector('.tp-modos__nome').textContent = mapa?.nome || '';
   tela.ficha.querySelector('.tp-modos__desc').textContent = mapa?.desc || '';

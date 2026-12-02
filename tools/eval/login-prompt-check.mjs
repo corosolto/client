@@ -154,7 +154,8 @@ await caso('LP15', 'prova antiga do convidado cai automaticamente para login sem
   const ids=Object.fromEntries(['login-prompt','login-prompt-providers','login-prompt-status','login-prompt-close','login-prompt-guest','main-menu'].map(id=>[id,new El()]));
   ids['main-menu'].classList={contains:()=>false};
   const calls=[],navigations=[],listeners={},observers=[],proof={uid:'fixture-guest',token:'fixture-proof'},storage=new Map([['awpbr_stats','{"kills":3}']]);
-  const ctx={analyticsAllowed:()=>false,privacyChoice:()=>null,PROVIDER_ICONS:{},guestProof:()=>proof,accountError:e=>e.message,
+  let choice=null;
+  const ctx={analyticsAllowed:()=>choice?.analytics!==false,privacyChoice:()=>choice,PROVIDER_ICONS:{},guestProof:()=>proof,accountError:e=>e.message,
     socialApi:async(_path,body)=>{calls.push(body);await new Promise(resolve=>setTimeout(resolve,0));if(body.guest)throw new Error('guest_invalid');return {url:'https://provider.example/authorize'};},
     leaveTo:url=>navigations.push(url),localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},
     sessionStorage:{getItem:()=>null,setItem:()=>{}},location:{search:''},URLSearchParams,Date,Number,JSON,
@@ -167,6 +168,7 @@ await caso('LP15', 'prova antiga do convidado cai automaticamente para login sem
   const google=ids['login-prompt-providers'].children.find(b=>b.dataset.provider==='google');assert(google);
   const discord=ids['login-prompt-providers'].children.find(b=>b.dataset.provider==='discord');assert(discord);
   await Promise.all([google.onclick(),discord.onclick()]);
+  choice={analytics:false};
   await google.onclick();
   const starts=calls.filter(body=>body?.action==='start');
   assert.equal(starts.length,5,'cada provider deve ter inicial e retentativa, mais o clique posterior');
@@ -176,6 +178,8 @@ await caso('LP15', 'prova antiga do convidado cai automaticamente para login sem
   assert.equal(starts.filter(body=>!body.guest).length,3,'as retentativas e o clique posterior devem ficar sem prova');
   assert.equal(starts.at(-1).provider,'google');
   assert.equal(starts.at(-1).guest,undefined,'um clique seguinte reenviou a prova inválida');
+  assert(starts.slice(0,-1).every(body=>!Object.hasOwn(body,'analytics')),'Login and retry must omit unknown consent');
+  assert.equal(starts.at(-1).analytics,false,'Login must carry the explicit refusal');
   assert.equal(navigations.length,3,'cada provider escolhido deve navegar uma vez');
   assert(!ids['login-prompt-providers'].children.some(b=>/Entrar sem vincular/.test(b.textContent)),'o fallback continua exigindo uma segunda escolha');
   assert.match(ids['login-prompt-status'].textContent,/preparando sua entrada/i);
@@ -298,7 +302,7 @@ if (BROWSER) {
         localStorage.setItem('cs_aviso_software', 'ok');
         if (nick) localStorage.setItem('awpbr_nick', nick);
         if (token) localStorage.setItem('awpbr_token', token);
-        if (consent !== null) localStorage.setItem('cs_privacy', JSON.stringify({ version: 'corosolto-analytics-v1', analytics: consent, updatedAt: new Date(0).toISOString() }));
+        if (consent !== null) localStorage.setItem('cs_privacy_v2', JSON.stringify({ version: 'corosolto-analytics-v2', analytics: consent, updatedAt: new Date(0).toISOString() }));
         if (seed) localStorage.setItem('cs_login_prompt', JSON.stringify(seed));
         if (intro) localStorage.setItem('cs_treta_intro', 'v1');
       } catch {}
