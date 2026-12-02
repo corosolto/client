@@ -1,24 +1,18 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict';
+import { useEgo } from './lib/browser-routing.mjs';
+import { classifyGpuEnvironment, linuxGpuEvidence } from './lib/gpu-profile.mjs';
 import { lstatSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { abrirOperacaoEgo } from './operacao-flavio-ego.mjs';
 
 const option = (name, fallback) => process.argv.find((arg) => arg.startsWith(`--${name}=`))?.split('=').slice(1).join('=') || fallback;
 const base = option('base', 'http://127.0.0.1:9326');
 const out = option('out', 'artifacts/operacao-flavio');
-const ego = globalThis.operacaoEgo != null || Object.hasOwn(process.env, 'EGO_TASK_SPACE');
+const ego = process.platform !== 'linux' && (globalThis.operacaoEgo != null || useEgo(process.platform, process.env));
 
 class EnvironmentUnavailable extends Error {}
 
-const supportedPlatform = (platform) => platform === 'darwin';
-const classifyGpuEnvironment = (platform, gpu, webgl2) => {
-  if (!supportedPlatform(platform)) return { ok: false, stage: 'platform', reason: 'platform_not_supported' };
-  if (webgl2 !== true) return { ok: false, stage: 'webgl2', reason: 'webgl2_unavailable' };
-  if (!gpu) return { ok: false, stage: 'gpu', reason: 'gpu_absent' };
-  if (/swiftshader|software|llvmpipe/i.test(gpu)) return { ok: false, stage: 'gpu', reason: 'gpu_software' };
-  if (!/Apple M4 Pro|Metal/i.test(gpu)) return { ok: false, stage: 'gpu', reason: 'gpu_not_supported' };
-  return { ok: true, stage: 'profile' };
-};
+const supportedPlatform = (platform) => platform === 'darwin' || platform === 'linux';
 const instanceOfSafe = (value, type) => {
   try { return value instanceof type; } catch { return false; }
 };
@@ -100,14 +94,29 @@ if (process.argv.includes('--selftest-env')) {
   const failures = [];
   let cases = 0;
   const check = (condition, label) => { cases++; if (!condition) failures.push(label); };
-  const gpu = (...args) => classifyGpuEnvironment(...args);
+  const gpu = (...args) => classifyGpuEnvironment(...(args.length === 4 && args[0] === 'linux' ? [...args, { vendorId: 4098, deviceId: 5710 }] : args));
   check(gpu('darwin', 'Apple M4 Pro (Metal)', true).ok, 'darwin+apple+webgl2 deve ser aceito');
   check(!gpu('darwin', null, true).ok, 'gpu ausente deve ser EnvironmentUnavailable');
   check(!gpu('darwin', 'SwiftShader (software)', true).ok, 'gpu software deve ser EnvironmentUnavailable');
   check(!gpu('darwin', 'Metal via SwiftShader software', true).ok, 'software precede perfil na classificacao');
   check(!gpu('darwin', 'ANGLE (NVIDIA GeForce RTX)', true).ok, 'gpu nao Apple deve ser EnvironmentUnavailable');
   check(!gpu('darwin', 'Apple M4 Pro', false).ok, 'sem WebGL2 deve ser EnvironmentUnavailable');
-  check(!gpu('linux', 'Apple M4 Pro', true).ok, 'linux deve ser EnvironmentUnavailable');
+  check(gpu('linux', 'ANGLE (AMD, AMD Radeon Graphics (radeonsi, raphael_mendocino, LLVM 19.1.7), OpenGL 4.6)', true, 'enabled').ok, 'linux Radeon com WebGL2 acelerado deve ser aceito');
+  check(!gpu('linux', 'AMD Radeon Graphics', false, 'enabled').ok, 'linux sem WebGL2 deve falhar');
+  check(!gpu('linux', null, true, 'enabled').ok, 'linux sem renderer medido deve falhar');
+  check(!gpu('linux', 'AMD Radeon Graphics', true, 'disabled_software').ok, 'linux sem aceleracao deve falhar');
+  check(!gpu('linux', 'AMD Radeon Graphics SwiftShader', true, 'enabled').ok, 'linux SwiftShader deve falhar');
+  check(!gpu('linux', 'AMD Radeon Graphics llvmpipe', true, 'enabled').ok, 'linux llvmpipe deve falhar');
+  check(!gpu('linux', 'AMD Radeon Graphics softpipe', true, 'enabled').ok, 'linux softpipe deve falhar');
+  check(!gpu('linux', 'Apple M4 Pro', true, 'enabled').ok, 'linux sem Radeon deve falhar');
+  check(gpu('linux', 'ANGLE (AMD, Vulkan 1.3.0 (RADV RAPHAEL_MENDOCINO) (0x0000164E)), radv)', true, 'enabled', { vendorId: 4098, deviceId: 5710 }).ok, 'RADV medido deve ser aceito');
+  check(!gpu('linux', 'AMD Radeon Graphics', true, 'enabled', null).ok, 'dispositivo ausente deve falhar');
+  check(!gpu('linux', 'AMD Radeon Graphics', true, 'enabled', { vendorId: 65535, deviceId: 5710 }).ok, 'vendor incorreto deve falhar');
+  check(!gpu('linux', 'AMD Radeon Graphics', true, 'enabled', { vendorId: 4098 }).ok, 'device ausente deve falhar');
+  check(!gpu('linux', 'AMD Radeon Graphics', true, undefined, { vendorId: 4098, deviceId: 5710 }).ok, 'status ausente deve falhar');
+  check(!gpu('linux', 'Unknown GPU', true, 'enabled', { vendorId: 4098, deviceId: 5710 }).ok, 'renderer desconhecido deve falhar');
+  check(!gpu('linux', 'AMD Radeon lavapipe', true, 'enabled', { vendorId: 4098, deviceId: 5710 }).ok, 'lavapipe deve falhar');
+  check(!gpu('linux', 'AMD Radeon Graphics', true, 'enabled', { vendorId: 4098, deviceId: 0 }).ok, 'device zero deve falhar');
   check(!gpu('win32', 'Apple M4 Pro', true).ok, 'windows deve ser EnvironmentUnavailable');
   check(exitCodeFor(new assert.AssertionError({ message: 'mapa' })) === 1, 'assert nativa deve sair 1');
   check(exitCodeFor(Object.assign(new Error('forjada'), { name: 'AssertionError' })) === 2, 'nome forjado deve sair 2');
@@ -255,7 +264,7 @@ const cleanup = async () => {
 const primary = async () => {
   reserveOut();
   if (!supportedPlatform(process.platform)) {
-    throw new EnvironmentUnavailable(`stage=platform platform=${process.platform} reason=platform_not_supported: perfil suportado deste ensaio e Mac nativo atual (Apple M4 Pro|Metal + WebGL2)`);
+    throw new EnvironmentUnavailable(`stage=platform platform=${process.platform} reason=platform_not_supported`);
   }
   stage = 'browser';
   let page;
@@ -265,7 +274,9 @@ const primary = async () => {
     page = egoBrowser.page;
   } else {
     const { chromium } = await import('playwright');
-    browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--mute-audio'] });
+    browser = await chromium.launch(process.platform === 'linux'
+      ? { channel: 'chromium', headless: true, args: ['--mute-audio', '--enable-gpu', '--use-angle=vulkan'] }
+      : { channel: 'chrome', headless: true, args: ['--mute-audio'] });
     context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
     page = await context.newPage();
     await page.route(/\.astro\/eval-vite|dev-toolbar/, (route) => route.fulfill({
@@ -286,6 +297,13 @@ const views = [
   { id: '04-apron', camera: [27, 5.2, 61], target: [0, 2.2, 55], description: 'avião nivelado, balizamento, escada e equipamentos detalhados do pátio' },
 ];
 
+  if (process.platform === 'linux' && browser) {
+    stage = 'profile';
+    const evidence = await linuxGpuEvidence(browser, page);
+    const profile = classifyGpuEnvironment('linux', evidence.gpu, evidence.webgl2, evidence.acceleration, evidence.device);
+    if (!profile.ok) throw new EnvironmentUnavailable(`stage=${profile.stage} reason=${profile.reason} evidence=${JSON.stringify(evidence)}`);
+  }
+
   await page.addInitScript(() => {
     localStorage.setItem('awpbr_settings', JSON.stringify({ quality: 'med', allyBots: 3, enemyBots: 4, bots: 4, vol: 0, speech: false }));
   });
@@ -297,7 +315,7 @@ const views = [
   await page.waitForTimeout(3200);
   await page.addStyleTag({ content: '#crash-overlay,astro-dev-toolbar{display:none!important}' });
 
-  const runtime = await page.evaluate(() => {
+  const runtime = await page.evaluate((processPlatformLinux) => {
     const g = window.__game;
     const vip = g.bots.find((bot) => bot._objectiveNpc === 'flavio');
     const gl = g.renderer.getContext();
@@ -385,18 +403,21 @@ const views = [
         const to = g.world.nearestWaypoint(point.x, point.z);
         return from !== to && g.world.findPath(from, to).length <= 1 ? [index] : [];
       }),
-      gpu: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : g.renderer.__csWebgl,
+      gpu: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : (processPlatformLinux ? null : g.renderer.__csWebgl),
       webgl2: g.renderer.capabilities.isWebGL2,
       modeLabel: document.getElementById('map-mode')?.textContent,
       objectiveLabel: document.getElementById('escort-objective')?.textContent,
     };
-  });
+  }, process.platform === 'linux');
   stage = 'profile';
   observedGpu = runtime.gpu ?? null;
-  const profile = classifyGpuEnvironment(process.platform, runtime.gpu, runtime.webgl2);
+  const evidence = process.platform === 'linux' && browser ? await linuxGpuEvidence(browser, page) : null;
+  const profile = classifyGpuEnvironment(process.platform, runtime.gpu, runtime.webgl2, evidence?.acceleration, evidence?.device);
+  if (evidence && (!evidence.webgl2 || evidence.gpu !== runtime.gpu)) throw new EnvironmentUnavailable(`stage=gpu reason=page_evidence_mismatch evidence=${JSON.stringify(evidence)}`);
   if (!profile.ok) {
-    throw new EnvironmentUnavailable(`stage=${profile.stage} platform=${process.platform} reason=${profile.reason} gpu=${runtime.gpu ?? null} webgl2=${runtime.webgl2}: ambiente fora do perfil suportado (Apple M4 Pro|Metal + WebGL2), nao e falha do mapa`);
+    throw new EnvironmentUnavailable(`stage=${profile.stage} platform=${process.platform} reason=${profile.reason} evidence=${JSON.stringify(evidence)}: ambiente fora do perfil suportado, nao e falha do mapa`);
   }
+  runtime.gpuEvidence = evidence;
   stage = 'feature';
   assert.equal(runtime.map, 'operacao_flavio');
   assert.equal(runtime.mode, 'escort');

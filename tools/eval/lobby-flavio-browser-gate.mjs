@@ -1,10 +1,15 @@
 // Portão do card/modal da Operação Flávio no lobby: sobe o serve.mjs numa porta livre
 // (9100–9900) e roda a régua de navegador com e sem mutantes, como o browser gate da escolta.
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
+import { useEgo } from './lib/browser-routing.mjs';
 import net from 'node:net';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { subirServe } from './lib/serve-eval.mjs';
 
-const ego = Object.hasOwn(process.env, 'EGO_TASK_SPACE');
+const ego = useEgo(process.platform, process.env);
 if (ego) {
   const space = Number(process.env.EGO_TASK_SPACE);
   const page = process.env.EGO_PAGE || 'p2';
@@ -12,6 +17,13 @@ if (ego) {
   if (!/^p\d+$/.test(page)) throw new Error(`EGO_PAGE inválido (${page}): use página existente pN`);
 }
 const root = fileURLToPath(new URL('../..', import.meta.url));
+const linux = process.platform === 'linux';
+const runId = randomUUID();
+const out = linux ? resolve(process.env.OUT || 'tools/eval/out/lobby-flavio', runId) : process.env.OUT;
+const receipt = linux ? join(out, 'gpu-evidence.json') : null;
+const result = linux ? { runId, head: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim(), startedAt: new Date().toISOString(), platform: process.platform, nominal: { status: 'unmeasured', probes: [] }, mutants: { status: 'unmeasured', probes: [] } } : null;
+const save = () => { if (linux) writeFileSync(receipt, JSON.stringify(result, null, 2)); };
+if (linux) { mkdirSync(out, { recursive: true }); save(); console.log(`lobby GPU receipt: ${receipt}`); }
 const free = (port) => new Promise((resolve) => {
   const probe = net.createServer().once('error', () => resolve(false));
   probe.listen(port, '127.0.0.1', () => probe.close(() => resolve(true)));
@@ -20,33 +32,34 @@ let port = 0;
 for (let candidate = 9428; candidate <= 9900 && !port; candidate++) if (await free(candidate)) port = candidate;
 if (!port) throw new Error('nenhuma porta livre em 9428-9900');
 const base = `http://127.0.0.1:${port}`;
-const server = spawn(process.execPath, ['tools/eval/serve.mjs', String(port)], { cwd: root, stdio: ['ignore', 'ignore', 'pipe'] });
-let failure = null;
-let diagnostic = '';
-server.stderr.on('data', chunk => { diagnostic = (diagnostic + chunk).slice(-6000); });
-server.once('error', error => { failure = error.message; });
-server.once('exit', (code, signal) => { failure = `serve.mjs terminou (${code ?? signal})`; });
+let server;
 let status = 2;
 try {
-  let ready = false;
-  for (let i = 0; i < 120 && !failure; i++) {
-    try { if ((await fetch(base, { signal: AbortSignal.timeout(1000) })).ok) { ready = true; break; } } catch { /* subindo */ }
-    await new Promise((r) => setTimeout(r, 500));
-  }
-  if (!ready || failure) throw Error(`${failure || `servidor não respondeu em ${base}`}\n${diagnostic}`);
+  server = await subirServe(port, { url: base, cwd: root });
   const runner = ego ? 'tools/eval/lobby-flavio-ego.mjs' : 'tools/eval/lobby-flavio-browser.mjs';
-  const runnerEnv = { ...process.env, BASE: base };
+  const runnerEnv = { ...process.env, BASE: base, ...(linux ? { OUT: out, LOBBY_GPU_RECEIPT: receipt } : {}) };
   delete runnerEnv.LFB;
   delete runnerEnv.GRUPO;
   for (const args of [[], ['--mutantes']]) {
+    const phase = args.length ? 'mutants' : 'nominal';
+    if (linux) { result[phase].status = 'running'; save(); runnerEnv.LOBBY_GPU_PHASE = phase; }
     const run = spawn(process.execPath, [runner, ...args], { cwd: root, stdio: 'inherit', env: runnerEnv });
     status = await new Promise((resolve, reject) => {
       run.once('error', reject);
       run.once('exit', code => resolve(code ?? 2));
     });
+    if (linux) {
+      result[phase] = JSON.parse(readFileSync(receipt, 'utf8'))[phase];
+      result[phase].status = status === 0 ? 'passed' : 'failed';
+      result[phase].exitCode = status;
+      save();
+    }
     if (status !== 0) break;
   }
+} catch (error) {
+  status = 2;
+  console.error(error.message);
 } finally {
-  server.kill('SIGTERM');
+  server?.kill();
 }
 process.exitCode = status;

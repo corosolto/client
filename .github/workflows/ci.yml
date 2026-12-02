@@ -250,6 +250,9 @@ jobs:
         env:
           FILA_BASE: ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha || github.sha }}
         run: npm run eval:lixo
+      - name: Nenhum laboratório publicado em public/js (com mutantes)
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: npm run eval:lab-publico
       - name: Integração Vercel permanece congelada, sem build (com mutantes)
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: npm run eval:vercelignore

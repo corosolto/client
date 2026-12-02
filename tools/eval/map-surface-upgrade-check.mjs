@@ -129,7 +129,7 @@ const FINISH_TARGETS = {
   "loja_h": [[0, "normalScale", 0.4], [1, "normalScale", 0.4], [2, "normalScale", 0.4], [3, "normalScale", 0.4], [5, "normalScale", 0.4], [6, "normalScale", 0.4], [7, "normalScale", 0.4], [10, "normalScale", 0.4], [20, "normalScale", 0.4], [21, "normalScale", 0.4], [22, "normalScale", 0.4], [23, "normalScale", 0.4], [25, "normalScale", 0.4], [37, "normalScale", 0.4], [38, "normalScale", 0.4], [50, "normalScale", 0.4], [54, "normalScale", 0.4], [55, "normalScale", 0.4], [56, "normalScale", 0.4], [57, "normalScale", 0.4]],
   "mansao": [[35, "roughness", 0.42]],
   "campomorro": [[0, "normalScale", 0.4], [1, "normalScale", 0.4], [3, "normalScale", 0.4], [5, "normalScale", 0.4], [16, "normalScale", 0.4]],
-  "upa_24h": [[1, "color", 9541787]],
+  "upa_24h": [[1, "color", 13028036]],
   "praca_poderes": [[0, "normalScale", 0.4], [1, "normalScale", 0.4], [2, "normalScale", 0.4], [3, "normalScale", 0.4], [4, "normalScale", 0.4], [5, "normalScale", 0.4], [6, "normalScale", 0.4], [21, "normalScale", 0.4], [22, "normalScale", 0.4], [45, "normalScale", 0.4], [49, "normalScale", 0.4], [56, "normalScale", 0.4], [57, "normalScale", 0.4], [58, "normalScale", 0.4], [59, "normalScale", 0.4], [61, "normalScale", 0.4], [62, "normalScale", 0.4]],
   "velho_oeste": [[13, "bumpScale", 0.055]],
   "posto_treta": [[101, "color", 12148041]],

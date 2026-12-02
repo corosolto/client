@@ -13,21 +13,47 @@
           entrar no painel da partida; sem a coluna, Quests continua à vista na esquerda
    Os anúncios de abertura (Javaporco, Operação Flávio e o passe) entram como já vistos: são outra régua.
    Capturas em OUT (padrão tools/eval/out/lobby-flavio). Um navegador por vez (with-browser-lock.sh). */
+import { classifyGpuEnvironment, linuxGpuEvidence } from './lib/gpu-profile.mjs';
 import { execSync } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { MUT, TELAS, TOQUE, escapeFailures, idiomaVerdict, inspectLobbyDOM, inspectModalDOM, jogarVerdict, lobbyFailures, modalFailures, telaVerdicts } from './lobby-flavio-common.mjs';
 
 const BASE = process.env.BASE || 'http://127.0.0.1:9428';
 /* desktop do dono, Full HD, notebook 1536×864 e 1280×720, celular deitado (Android grande e iPhone) */
 const OUT = process.env.OUT || 'tools/eval/out/lobby-flavio';
-const gRoot = execSync('npm root -g').toString().trim();
-const pw = await import(pathToFileURL(`${gRoot}/playwright/index.js`).href);
+const pw = process.platform === 'linux'
+  ? await import('playwright')
+  : await import(pathToFileURL(`${execSync('npm root -g').toString().trim()}/playwright/index.js`).href);
 const chromium = pw.chromium || pw.default?.chromium;
-const launchBrowser = () => chromium.launch({
+const recordGpu = (probe) => {
+  if (!process.env.LOBBY_GPU_RECEIPT) return;
+  const path = process.env.LOBBY_GPU_RECEIPT;
+  const receipt = JSON.parse(readFileSync(path, 'utf8'));
+  receipt[process.env.LOBBY_GPU_PHASE].probes.push(probe);
+  writeFileSync(path, JSON.stringify(receipt, null, 2));
+};
+const launchBrowser = async () => {
+  let instance;
+  try { instance = await chromium.launch(process.platform === 'linux' ? {
+  channel: 'chromium', headless: true, args: ['--mute-audio', '--enable-gpu', '--use-angle=vulkan'],
+} : {
   executablePath: process.env.CHROME_BIN || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   args: ['--headless=new', '--mute-audio'],
-});
+  }); } catch (error) { recordGpu({ status: 'failed', error: error.message }); throw error; }
+  if (process.platform === 'linux') {
+    try {
+      const page = await instance.newPage();
+      const evidence = await linuxGpuEvidence(instance, page);
+      await page.close();
+      const profile = classifyGpuEnvironment('linux', evidence.gpu, evidence.webgl2, evidence.acceleration, evidence.device);
+      recordGpu({ status: profile.ok ? 'passed' : 'failed', evidence, profile });
+      console.log(JSON.stringify({ gpuEvidence: evidence, profile }));
+      if (!profile.ok) throw new Error(`GPU environment unavailable: ${profile.reason}`);
+    } catch (error) { recordGpu({ status: 'failed', error: error.message }); await instance.close(); throw error; }
+  }
+  return instance;
+};
 const closeBrowser = async (instance) => {
   let timer;
   try {
