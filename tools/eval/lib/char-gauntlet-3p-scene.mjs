@@ -184,7 +184,7 @@ export async function setupScene({ visual, requireGpu, remote }) {
     forward.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw).multiplyScalar(distance).setY(height);
   const shot = (yaw, close, c, forward) => {
     const center = close ? pos(c.tpMount.mount) : c.group.position.clone().add(new THREE.Vector3(0, 0.86, 0));
-    camera.position.copy(center).add(cameraOffset(forward, yaw, close ? 1.15 : 3.15, 0.22));
+    camera.position.copy(center).add(cameraOffset(forward, yaw, close ? 1.15 : 3.45, 0.22));
     camera.lookAt(center);
     renderer.render(scene, camera);
     return renderer.domElement.toDataURL('image/png').split(',')[1];

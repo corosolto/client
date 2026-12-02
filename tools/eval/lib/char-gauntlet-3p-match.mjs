@@ -18,7 +18,9 @@ export async function collectMatch(browser, base, input, sha, renderer) {
       ...(kit ? { colete: '100', capacete: '1' } : {}) });
     await page.goto(url.href, { timeout: 120000, waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => window.__game?.state === 'live', null, { timeout: 150000 });
-    const served = await page.evaluate((weapon) => {
+    const served = await page.evaluate(async (weapon) => {
+      const { preloadWeapons } = await import('/js/weapons.js');
+      await preloadWeapons([weapon]);
       const game = window.__game, gl = game.renderer.getContext();
       const info = gl.getExtension('WEBGL_debug_renderer_info');
       game.player.pos.set(13, 0, 0);
