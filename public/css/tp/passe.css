@@ -80,9 +80,10 @@
   box-shadow:0 16px 36px rgba(0,0,0,.55),0 0 0 1px var(--tp-borda-forte);transition:opacity var(--tp-d-rapido) var(--tp-ease-saida)}
 .tp-passe-nivel:hover,.tp-passe-nivel:focus-within{transform:translateY(calc(-6px * var(--tp-mov)))}
 .tp-passe-nivel:hover::after,.tp-passe-nivel:focus-within::after{opacity:1}
-.tp-passe-nivel__cab{display:flex;align-items:center;gap:8px}
+.tp-passe-nivel__cab{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}
 .tp-passe-nivel__n{font-size:var(--tp-fs-painel);margin-right:auto}
 .tp-passe-nivel__xp{color:var(--tp-tinta-3);font-size:12px}
+.tp-passe-nivel__atual{padding:3px 5px;border-radius:4px;background:var(--tp-ambar);color:var(--tp-asfalto);font:800 10px/1 var(--tp-ui);letter-spacing:.04em}
 .tp-passe-nivel__ok{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--tp-ganho)}
 .tp-passe-nivel__ok svg{width:14px;height:14px;fill:none;stroke:var(--tp-asfalto);stroke-width:3}
 .tp-passe-nivel__premios{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0;padding:0;list-style:none}
@@ -190,7 +191,7 @@
 @media (max-width:1180px){.tp-passe__niveis{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (max-width:900px){.tp-passe__niveis{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:620px){.tp-passe__niveis{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:360px){.tp-passe__niveis{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:390px){.tp-passe__niveis{grid-template-columns:minmax(0,1fr)}}
 /* Celular deitado e telas estreitas: tudo compacto; a trilha continua em grade e só a tela rola. */
 @media (max-height:560px),(max-width:760px){
   .tp-passe__cab{gap:10px;padding:8px 16px 4px}
