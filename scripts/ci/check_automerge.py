@@ -191,6 +191,10 @@ def decide(pr: dict) -> dict:
         policy = ("pending", "reviews changed since the last classification; re-run the bot")
     elif resolucao_ilegivel_ou_ambigua:
         policy = ("pending", "resolution missing or not after the review; re-run the bot")
+    elif pr.get("english_ok") is not True:
+        # O check `english` por SHA não vê edição de título sem push nem distingue
+        # publicador: a decisão de merge reavalia o idioma com os dados ATUAIS.
+        policy = ("failure", "PR title or description is not English (re-evaluated at merge time)")
     elif "needs-hotfix-review" in labels:
         policy = ("failure", "hotfix ancestry needs review (needs-hotfix-review)")
     elif lista_incompleta and pr.get("full_diff_verified") is not True:
@@ -249,6 +253,7 @@ def decide(pr: dict) -> dict:
         "lista_incompleta": lista_incompleta,
         "review_apos_resolucao": review_apos_resolucao,
         "resolucao_ilegivel_ou_ambigua": resolucao_ilegivel_ou_ambigua,
+        "english_ok": pr.get("english_ok") is True,
     }
 
 
@@ -259,7 +264,8 @@ def decide(pr: dict) -> dict:
 VOLATILE = {"statusCheckRollup", "mergeStateStatus"}
 POLICY_KEYS = ("auto_merge", "policy_state", "policy_description", "merge_kind",
                "estragacodigo_blocked", "touches_workflows", "human_blocked",
-               "lista_incompleta", "review_apos_resolucao", "resolucao_ilegivel_ou_ambigua")
+               "lista_incompleta", "review_apos_resolucao", "resolucao_ilegivel_ou_ambigua",
+               "english_ok")
 
 
 def revalidate_decision(evaluated_pr, evaluated_result, current_pr):
@@ -286,6 +292,7 @@ def selftest() -> int:
         for contexto in REQUIRED_CONTEXTS["staging"] if contexto != POLICY_CONTEXT
     ]
     base = {
+        "english_ok": True,
         "isDraft": False,
         "labels": [{"name": "safe-automerge"}],
         "files": [{"path": "docs/a.md"}],
@@ -372,6 +379,10 @@ def selftest() -> int:
          com(classify_state=dict(fingerprint(base), head_oid="b" * 40)), False),
         ("prova de classificação ausente bloqueia mesmo sem parecer visível",
          com(classify_state=None), False),
+        ("idioma reavaliado na decisão reprova título fora do inglês",
+         com(english_ok=False), False),
+        ("idioma reavaliado ausente reprova (fail-closed)",
+         com(english_ok=None), False),
         ("parecer do estraga-codigo sem estado de classificação legível não mescla",
          com(latestReviews=[{"author": {"login": "estraga-codigo"}, "state": "COMMENTED",
                              "submittedAt": "2026-12-03T10:00:00Z"}],
@@ -542,6 +553,8 @@ def selftest() -> int:
          com(files=[{"path": ".github/workflows/ci.yml"}]), False, "success"),
         ("estraga-codigo pendente: vermelho",
          com(labels=[{"name": "safe-automerge"}, {"name": "needs-estragacodigo-resolution"}]), False, "failure"),
+        ("idioma reavaliado reprova: vermelho",
+         com(english_ok=False), False, "failure"),
         ("parecer novo do estraga-codigo: vermelho",
          com(latestReviews=[{"author": {"login": "estraga-codigo"}, "state": "COMMENTED",
                              "submittedAt": "2026-12-03T10:00:00Z"}],

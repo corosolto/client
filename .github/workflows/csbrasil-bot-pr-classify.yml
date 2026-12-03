@@ -63,17 +63,29 @@ jobs:
         id: pr
         env:
           GH_TOKEN: ${{ github.token }}
-          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          REPO: ${{ github.repository }}
+          RUN_HEAD: ${{ github.event.workflow_run.head_sha }}
+          RUN_PR: ${{ github.event.workflow_run.pull_requests[0].number || '' }}
+        # Resolve antes do checkout: todo gh leva --repo (sem ele, gh pr em
+        # diretório sem git falha). Associação do run primeiro, validando a head;
+        # fork cai no lookup pela head; ambiguidade não escolhe (sweep cobre).
         run: |
-          if [ -z "$PR_NUMBER" ] && [ -n "$HEAD_SHA" ]; then
-            # Duas PRs podem compartilhar a head (PR empilhado). Escolha
-            # determinística: a de menor número; as demais ficam para o sweep
-            # de 15 min, que dispara por PR.
-            PR_NUMBER=$(gh pr list --state open --json number,headRefOid --limit 100 \
-              --jq ".[] | select(.headRefOid == \"$HEAD_SHA\") | .number" | sort -n | head -n 1)
+          if [ -z "$PR_NUMBER" ] && [ -n "$RUN_PR" ]; then
+            INFO=$(gh pr view "$RUN_PR" --repo "$REPO" --json state,headRefOid)
+            STATE=$(jq -r .state <<< "$INFO")
+            HEAD_ATUAL=$(jq -r .headRefOid <<< "$INFO")
+            if [ "$STATE" = "OPEN" ] && [ "$HEAD_ATUAL" = "$RUN_HEAD" ]; then
+              PR_NUMBER="$RUN_PR"
+            fi
+          elif [ -z "$PR_NUMBER" ] && [ -n "$RUN_HEAD" ]; then
+            MATCHES=$(gh pr list --repo "$REPO" --state open --json number,headRefOid --limit 300 \
+              --jq "[.[] | select(.headRefOid == \"$RUN_HEAD\") | .number]")
+            if [ "$(jq length <<< "$MATCHES")" = "1" ]; then
+              PR_NUMBER=$(jq -r '.[0]' <<< "$MATCHES")
+            fi
           fi
           if [ -z "$PR_NUMBER" ]; then
-            echo "::notice::no open pull request for this event; nothing to classify"
+            echo "::notice::no single open pull request for this event; nothing to classify"
             echo "skip=1" >> "$GITHUB_OUTPUT"
           else
             echo "number=$PR_NUMBER" >> "$GITHUB_OUTPUT"

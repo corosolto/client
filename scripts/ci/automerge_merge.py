@@ -107,6 +107,7 @@ def selftest() -> int:
         ],
         'unresolvedReviewThreads': 0,
         'headRefOid': 'b' * 40,
+        'english_ok': True,
     }
     from check_automerge import decide, VOLATILE
     from bot_sweep import fingerprint
@@ -190,6 +191,16 @@ def current_attested_pr(pr: str) -> dict:
     # e com evidência defasada o gate decidiria verde com parecer não avaliado.
     from bot_sweep import classify_evidence
     payload['pr'].update(classify_evidence(int(pr), os.environ['GITHUB_REPOSITORY']))
+    # Idioma reavaliado nas duas leituras: o english_ok da primeira não pode ser
+    # reutilizado se o título mudou entre elas (a revalidação compararia inputs
+    # diferentes e abortaria; recomputar mantém a decisão sobre dados atuais).
+    language = subprocess.run(
+        [sys.executable, 'scripts/ci/pr_language.py'],
+        input=json.dumps({'title': payload['pr'].get('title') or '',
+                          'body': payload['pr'].get('body') or ''}),
+        capture_output=True, text=True,
+    )
+    payload['pr']['english_ok'] = language.returncode == 0
     payload['expected_repository'] = os.environ['GITHUB_REPOSITORY']
     attested = subprocess.run(
         [sys.executable, 'scripts/ci/pr_attestation.py', '--apply'],

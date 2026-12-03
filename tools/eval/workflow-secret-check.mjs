@@ -37,7 +37,7 @@ import { gatilhosDe, ifDe, jobsDe, parseWorkflow, passosDe, runDe } from './work
 
 const DIR = '.github/workflows';
 const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
-const MUTANTES = { 'guard-sem-if': 'WSEC1', 'gatilho-cego-novo': 'WSEC1', 'guarda-em-job': 'WSEC2', 'passo-fura-guarda': 'WSEC2', 'guarda-muda': 'WSEC2', 'fan-in-volta': 'WSEC2', 'resolve-volta-ao-pat': 'WSEC3', 'resolve-com-escrita': 'WSEC3', 'check-na-head-nova': 'WSEC4' };
+const MUTANTES = { 'guard-sem-if': 'WSEC1', 'gatilho-cego-novo': 'WSEC1', 'guarda-em-job': 'WSEC2', 'passo-fura-guarda': 'WSEC2', 'guarda-muda': 'WSEC2', 'fan-in-volta': 'WSEC2', 'resolve-volta-ao-pat': 'WSEC3', 'resolve-com-escrita': 'WSEC3', 'resolve-sem-repo': 'WSEC3', 'check-na-head-nova': 'WSEC4' };
 if (MUT && !MUTANTES[MUT]) { console.error(`mutante desconhecido: ${MUT}`); process.exit(2); }
 
 /* Gatilhos que, num PR de fork, chegam sem secret. `pull_request` entra na lista
@@ -153,25 +153,29 @@ function falhasMetadata(texto) {
     const comandos = [...normalizado.matchAll(
       /\bgh pr (view|list)\b|python3 scripts\/ci\/bot_sweep\.py --list-open\b/g,
     )];
+    const overrides = [...normalizado.matchAll(/(?:^|[;\n]\s*)(?:export\s+)?GH_TOKEN\s*=/g)];
+    const tokenRead = /GH_TOKEN="\$\{\{ github\.token \}\}"/.test(normalizado);
+    const hasWrite = /\bgh api\b|\bgh workflow run\b|\bgh pr (?:edit|comment|review|merge)\b/.test(normalizado);
+    /* Passo de RESOLUÇÃO (watcher): o workflow_run traz o PR pela associação do
+       run (gh pr view --repo, validando estado e head) ou, sem associação (fork),
+       pelo lookup pela head (gh pr list --repo) — caminhos mutuamente exclusivos
+       no mesmo passo. Leitura mínima de roteamento com o token do repositório no
+       ENV do passo, sem override no run e sem escrita. Não é leitura de metadata
+       de decisão, então não pede o conjunto completo — e sem --repo o gh falha
+       antes do checkout. */
+    if (/gh pr list --repo "\$REPO" --state open --json number,headRefOid/.test(normalizado)) {
+      const temAssociacao = /gh pr view "\$RUN_PR" --repo "\$REPO" --json state,headRefOid/.test(normalizado);
+      if (env.GH_TOKEN !== '${{ github.token }}' || overrides.length !== 0 || hasWrite || !temAssociacao) {
+        locais.push(`job ${job} resolve o PR fora do desenho (token, override, escrita ou sem associação do run)`);
+      }
+      return;
+    }
     if (comandos.length > 1) {
       locais.push(`job ${job} mistura ${comandos.length} leituras de metadata no mesmo passo`);
       return;
     }
     if (comandos.length === 1) {
       const helper = comandos[0][1] ? null : 'bot_sweep';
-      const overrides = [...normalizado.matchAll(/(?:^|[;\n]\s*)(?:export\s+)?GH_TOKEN\s*=/g)];
-      const tokenRead = /GH_TOKEN="\$\{\{ github\.token \}\}"/.test(normalizado);
-      const hasWrite = /\bgh api\b|\bgh workflow run\b|\bgh pr (?:edit|comment|review|merge)\b/.test(normalizado);
-      /* Passo de RESOLUÇÃO (watcher): o workflow_run traz o PR pela head do run
-         monitorado. É leitura mínima de roteamento (number,headRefOid), feita com
-         o token do repositório no ENV do passo, sem override no run e sem escrita.
-         Não é leitura de metadata de decisão, então não pede o conjunto completo. */
-      if (helper === null && /gh pr list --state open --json number,headRefOid/.test(normalizado)) {
-        if (env.GH_TOKEN !== '${{ github.token }}' || overrides.length !== 0 || hasWrite) {
-          locais.push(`job ${job} resolve o PR fora do desenho (token, override ou escrita no passo de resolução)`);
-        }
-        return;
-      }
       if (helper
         ? (!tokenRead || overrides.length !== 1 || hasWrite)
         : (Object.hasOwn(env, 'GH_TOKEN') || overrides.length !== 1 || hasWrite)) {
@@ -204,7 +208,8 @@ function falhasMetadata(texto) {
      com as fontes, para a régua base acender (o dict abaixo prova que ela morde). */
   const mutacoesResolve = {
     'resolve-volta-ao-pat': ['GH_TOKEN: ${{ github.token }}', 'GH_TOKEN: ${{ secrets.CSBRASIL_BOT_TOKEN }}'],
-    'resolve-com-escrita': ['gh pr list --state open --json number,headRefOid --limit 100', 'gh api repos/x --jq .number; gh pr list --state open --json number,headRefOid --limit 100'],
+    'resolve-com-escrita': ['gh pr list --repo "$REPO" --state open --json number,headRefOid --limit 300', 'gh api repos/x --jq .number; gh pr list --repo "$REPO" --state open --json number,headRefOid --limit 300'],
+    'resolve-sem-repo': ['gh pr list --repo "$REPO" --state open --json number,headRefOid --limit 300', 'gh pr list --state open --json number,headRefOid --limit 300'],
   };
   const texto = (MUT && mutacoesResolve[MUT])
     ? bruto.replace(mutacoesResolve[MUT][0], mutacoesResolve[MUT][1])
@@ -220,7 +225,8 @@ function falhasMetadata(texto) {
     'escrita-com-env-do-repo': texto.replace('      - name: Ensure labels exist\n', '      - name: Ensure labels exist\n        env:\n          GH_TOKEN: ${{ github.token }}\n'),
     'leitura-com-escrita-do-repo': texto.replace(' > /tmp/pr.json', ' > /tmp/pr.json; GH_TOKEN="${{ github.token }}" gh api -X POST repos/x/issues/1/labels -f labels[]=x'),
     'resolve-volta-ao-pat': bruto.replace('GH_TOKEN: ${{ github.token }}', 'GH_TOKEN: ${{ secrets.CSBRASIL_BOT_TOKEN }}'),
-    'resolve-com-escrita': bruto.replace('gh pr list --state open --json number,headRefOid --limit 100', 'gh api repos/x --jq .number; gh pr list --state open --json number,headRefOid --limit 100'),
+    'resolve-com-escrita': bruto.replace('gh pr list --repo "$REPO" --state open --json number,headRefOid --limit 300', 'gh api repos/x --jq .number; gh pr list --repo "$REPO" --state open --json number,headRefOid --limit 300'),
+    'resolve-sem-repo': bruto.replace('gh pr list --repo "$REPO" --state open --json number,headRefOid --limit 300', 'gh pr list --state open --json number,headRefOid --limit 300'),
   };
   for (const [nome, mutado] of Object.entries(mutantes)) {
     if (!falhasMetadata(mutado).length) falhas.push(`WSEC3 mutante ${nome} não foi detectado`);

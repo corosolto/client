@@ -5,12 +5,13 @@ name: pr-language
 # "pull_request_target blocked by default December 2"). Migração para o padrão
 # watcher: o job roda no contexto da REF PADRÃO (main), nunca no do PR — nem o
 # YAML nem o checkout vêm da head. O `workflow_run` dispara depois do pr-fast do
-# PR completar (push/synchronize); título e descrição entram como DADOS da API,
-# sem executar nada da árvore do PR. O check `english` é PUBLICADO na head do
-# PR por este workflow (checks:write), porque o job do dispatch/schedule não
-# roda na head do PR. A varredura de 15 minutos cobre o que não dispara
-# workflow_run (edição de título sem push, PR de fork aguardando aprovação de
-# primeira contribuição) e dispara o check por PR.
+# PR completar; título e descrição entram como DADOS da API, sem executar nada
+# da árvore do PR. O check `english` é PUBLICADO na head do PR por este workflow
+# (checks:write), porque o job do dispatch/schedule não roda na head do PR. A
+# varredura de 15 minutos cobre o que não dispara workflow_run (edição de título
+# sem push, PR de fork aguardando aprovação de primeira contribuição) e dispara
+# o check por PR — com actions:write no job de varredura e falha de dispatch
+# visível, não silenciada.
 on:
   workflow_run:
     workflows: [pr-fast]
@@ -36,17 +37,26 @@ concurrency:
 jobs:
   varredura:
     if: github.event_name == 'schedule'
+    permissions:
+      actions: write
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      # Varredura roda ANTES de qualquer checkout: todo gh leva --repo.
+      # --limit 300 cobre a lista inteira (o default do gh é 30).
       - name: Dispara o check por PR aberto
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          for pr in $(gh pr list --repo "$REPO" --state open --json number --jq '.[].number'); do
-            gh workflow run pr-language.yml --repo "$REPO" --ref main -f "pr_number=$pr" || true
+          erros=0
+          for pr in $(gh pr list --repo "$REPO" --state open --limit 300 --json number --jq '.[].number'); do
+            if ! gh workflow run pr-language.yml --repo "$REPO" --ref main -f "pr_number=$pr"; then
+              echo "::error::dispatch do check english falhou para o PR #$pr"
+              erros=$((erros + 1))
+            fi
           done
+          [ "$erros" -eq 0 ] || exit 1
 
   check:
     if: github.event_name != 'schedule'
@@ -55,22 +65,35 @@ jobs:
     timeout-minutes: 5
     env:
       PR_NUMBER: ${{ inputs.pr_number || '' }}
+      REPO: ${{ github.repository }}
     steps:
       - name: Resolve the pull request
         id: pr
         env:
           GH_TOKEN: ${{ github.token }}
-          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN_HEAD: ${{ github.event.workflow_run.head_sha }}
+          RUN_PR: ${{ github.event.workflow_run.pull_requests[0].number || '' }}
         run: |
-          if [ -z "$PR_NUMBER" ] && [ -n "$HEAD_SHA" ]; then
-            # Duas PRs podem compartilhar a head (PR empilhado). Escolha
-            # determinística: a de menor número; as demais ficam para o sweep
-            # de 15 min, que dispara por PR.
-            PR_NUMBER=$(gh pr list --state open --json number,headRefOid --limit 100 \
-              --jq ".[] | select(.headRefOid == \"$HEAD_SHA\") | .number" | sort -n | head -n 1)
+          if [ -z "$PR_NUMBER" ] && [ -n "$RUN_PR" ]; then
+            # Associação do RUN: é o PR que o pr-fast mediu. Valida aberto e head
+            # atual igual à head do run — run defasado encerra quieto.
+            INFO=$(gh pr view "$RUN_PR" --repo "$REPO" --json state,headRefOid)
+            STATE=$(jq -r .state <<< "$INFO")
+            HEAD_ATUAL=$(jq -r .headRefOid <<< "$INFO")
+            if [ "$STATE" = "OPEN" ] && [ "$HEAD_ATUAL" = "$RUN_HEAD" ]; then
+              PR_NUMBER="$RUN_PR"
+            fi
+          elif [ -z "$PR_NUMBER" ] && [ -n "$RUN_HEAD" ]; then
+            # Sem associação (fork): head do run. Ambiguidade (duas PRs na mesma
+            # head) NÃO escolhe — o sweep por PR cobre cada uma.
+            MATCHES=$(gh pr list --repo "$REPO" --state open --json number,headRefOid --limit 300 \
+              --jq "[.[] | select(.headRefOid == \"$RUN_HEAD\") | .number]")
+            if [ "$(jq length <<< "$MATCHES")" = "1" ]; then
+              PR_NUMBER=$(jq -r '.[0]' <<< "$MATCHES")
+            fi
           fi
           if [ -z "$PR_NUMBER" ]; then
-            echo "::notice::no open pull request for this event; nothing to check"
+            echo "::notice::no single open pull request for this event; nothing to check"
             echo "skip=1" >> "$GITHUB_OUTPUT"
           else
             echo "number=$PR_NUMBER" >> "$GITHUB_OUTPUT"
@@ -94,7 +117,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ steps.pr.outputs.number }}
         run: |
-          gh api "repos/${{ github.repository }}/pulls/$PR_NUMBER" > /tmp/pr.json
+          gh api "repos/$REPO/pulls/$PR_NUMBER" > /tmp/pr.json
           python3 scripts/ci/pr_language.py --selftest
           python3 - <<'PY'
           import json, os
@@ -124,13 +147,13 @@ jobs:
           SUMMARY: ${{ steps.language.outputs.summary }}
         run: |
           EVALUATED_SHA=$(jq -r .head.sha /tmp/pr.json)
-          HEAD_SHA=$(gh api "repos/${{ github.repository }}/pulls/$PR_NUMBER" --jq '.head.sha')
+          HEAD_SHA=$(gh api "repos/$REPO/pulls/$PR_NUMBER" --jq '.head.sha')
           if [ "$HEAD_SHA" != "$EVALUATED_SHA" ]; then
             echo "::notice::head moved after evaluation (evaluated $EVALUATED_SHA, current $HEAD_SHA); check left absent for the next run"
             exit 0
           fi
           RUN_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-          gh api -X POST "repos/${{ github.repository }}/check-runs" \
+          gh api -X POST "repos/$REPO/check-runs" \
             -f "name=english" -f "head_sha=$EVALUATED_SHA" \
             -f "status=completed" -f "conclusion=$CONCLUSION" \
             -f "output[title]=$SUMMARY" \

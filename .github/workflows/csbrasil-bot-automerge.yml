@@ -86,6 +86,31 @@ jobs:
         run: |
           python3 scripts/ci/pr_threads.py --selftest
           python3 scripts/ci/pr_threads.py --inject /tmp/automerge.json "$PR_NUMBER"
+      - name: Re-evaluate the PR language at merge time
+        if: env.pular != '1'
+        # O check `english` por SHA não vê edição de título sem push. A DECISÃO de
+        # merge reavalia o idioma com o título e a descrição ATUAIS (dados do PR
+        # já em /tmp/automerge.json), com o avaliador da main — a política reprova
+        # se não estiver em inglês, independentemente do estado do check.
+        run: |
+          python3 -m pip install --disable-pip-version-check langdetect==1.0.9
+          python3 scripts/ci/pr_language.py --selftest
+          python3 - <<'PY'
+          import json, subprocess
+          pr = json.load(open('/tmp/automerge.json'))
+          resultado = subprocess.run(
+              ['python3', 'scripts/ci/pr_language.py'],
+              input=json.dumps({'title': pr.get('title') or '', 'body': pr.get('body') or ''}),
+              capture_output=True, text=True,
+          )
+          pr['english_ok'] = resultado.returncode == 0
+          open('/tmp/automerge.json', 'w').write(json.dumps(pr))
+          if pr['english_ok']:
+              print('english_ok=true (re-evaluated at merge time)')
+          else:
+              print('english_ok=false (re-evaluated at merge time):')
+              print(resultado.stdout)
+          PY
       - name: Stamp classification evidence
         if: env.pular != '1'
         # A MESMA evidência que automerge_merge.py coleta antes de revalidar
