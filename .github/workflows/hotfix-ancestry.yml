@@ -60,8 +60,11 @@ jobs:
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           if [ -z "$PR_NUMBER" ] && [ -n "$HEAD_SHA" ]; then
+            # Duas PRs podem compartilhar a head (PR empilhado). Escolha
+            # determinística: a de menor número; as demais ficam para o sweep
+            # de 15 min, que dispara por PR.
             PR_NUMBER=$(gh pr list --state open --json number,headRefOid --limit 100 \
-              --jq ".[] | select(.headRefOid == \"$HEAD_SHA\") | .number" | head -n 1)
+              --jq ".[] | select(.headRefOid == \"$HEAD_SHA\") | .number" | sort -n | head -n 1)
           fi
           if [ -z "$PR_NUMBER" ]; then
             echo "::notice::no open pull request for this event; nothing to verify"
@@ -122,16 +125,25 @@ jobs:
         # Sem conclusão publicável (infra falhou antes de avaliar), o check fica
         # AUSENTE na head — required ausente não mescla, e o próximo sweep refaz.
         # Vermelho só quando a avaliação de fato reprovou.
+        # TOCTOU: o check só sobe na head que foi AVALIADA. Head que andou entre a
+        # avaliação e a publicação deixa o check ausente (o push novo dispara o
+        # pr-fast, que traz o watcher de novo); nunca aprova head não avaliada.
         if: steps.pr.outputs.skip != '1' && always() && steps.ancestry.outputs.conclusion != ''
         env:
+          GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ steps.pr.outputs.number }}
           CONCLUSION: ${{ steps.ancestry.outputs.conclusion }}
           SUMMARY: ${{ steps.ancestry.outputs.summary }}
         run: |
+          EVALUATED_SHA=$(jq -r .headRefOid /tmp/hotfix-ancestry-pr.json)
           HEAD_SHA=$(gh api "repos/${{ github.repository }}/pulls/$PR_NUMBER" --jq '.head.sha')
+          if [ "$HEAD_SHA" != "$EVALUATED_SHA" ]; then
+            echo "::notice::head moved after evaluation (evaluated $EVALUATED_SHA, current $HEAD_SHA); check left absent for the next run"
+            exit 0
+          fi
           RUN_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           gh api -X POST "repos/${{ github.repository }}/check-runs" \
-            -f "name=hotfix-ancestry" -f "head_sha=$HEAD_SHA" \
+            -f "name=hotfix-ancestry" -f "head_sha=$EVALUATED_SHA" \
             -f "status=completed" -f "conclusion=$CONCLUSION" \
             -f "output[title]=$SUMMARY" \
             -f "output[summary]=$SUMMARY (verified by hotfix-ancestry from the default branch)" \

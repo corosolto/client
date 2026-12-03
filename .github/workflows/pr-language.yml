@@ -63,8 +63,11 @@ jobs:
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           if [ -z "$PR_NUMBER" ] && [ -n "$HEAD_SHA" ]; then
+            # Duas PRs podem compartilhar a head (PR empilhado). Escolha
+            # determinística: a de menor número; as demais ficam para o sweep
+            # de 15 min, que dispara por PR.
             PR_NUMBER=$(gh pr list --state open --json number,headRefOid --limit 100 \
-              --jq ".[] | select(.headRefOid == \"$HEAD_SHA\") | .number" | head -n 1)
+              --jq ".[] | select(.headRefOid == \"$HEAD_SHA\") | .number" | sort -n | head -n 1)
           fi
           if [ -z "$PR_NUMBER" ]; then
             echo "::notice::no open pull request for this event; nothing to check"
@@ -110,6 +113,9 @@ jobs:
             echo "summary=PR title or description is not in English" >> "$GITHUB_OUTPUT"
           fi
       - name: Publish the english check on the pull request head
+        # TOCTOU: o check só sobe na head cujo título/descrição foram AVALIADOS
+        # (a head avaliada vem do /tmp/pr.json lido no passo de avaliação). Head
+        # que andou deixa o check ausente; o push novo traz o watcher de novo.
         if: steps.pr.outputs.skip != '1'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -117,10 +123,15 @@ jobs:
           CONCLUSION: ${{ steps.language.outputs.conclusion }}
           SUMMARY: ${{ steps.language.outputs.summary }}
         run: |
+          EVALUATED_SHA=$(jq -r .head.sha /tmp/pr.json)
           HEAD_SHA=$(gh api "repos/${{ github.repository }}/pulls/$PR_NUMBER" --jq '.head.sha')
+          if [ "$HEAD_SHA" != "$EVALUATED_SHA" ]; then
+            echo "::notice::head moved after evaluation (evaluated $EVALUATED_SHA, current $HEAD_SHA); check left absent for the next run"
+            exit 0
+          fi
           RUN_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           gh api -X POST "repos/${{ github.repository }}/check-runs" \
-            -f "name=english" -f "head_sha=$HEAD_SHA" \
+            -f "name=english" -f "head_sha=$EVALUATED_SHA" \
             -f "status=completed" -f "conclusion=$CONCLUSION" \
             -f "output[title]=$SUMMARY" \
             -f "output[summary]=$SUMMARY (checked by pr-language from the default branch)" \

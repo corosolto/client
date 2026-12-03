@@ -37,7 +37,7 @@ import { gatilhosDe, ifDe, jobsDe, parseWorkflow, passosDe, runDe } from './work
 
 const DIR = '.github/workflows';
 const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
-const MUTANTES = { 'guard-sem-if': 'WSEC1', 'gatilho-cego-novo': 'WSEC1', 'guarda-em-job': 'WSEC2', 'passo-fura-guarda': 'WSEC2', 'guarda-muda': 'WSEC2', 'fan-in-volta': 'WSEC2', 'resolve-volta-ao-pat': 'WSEC3', 'resolve-com-escrita': 'WSEC3' };
+const MUTANTES = { 'guard-sem-if': 'WSEC1', 'gatilho-cego-novo': 'WSEC1', 'guarda-em-job': 'WSEC2', 'passo-fura-guarda': 'WSEC2', 'guarda-muda': 'WSEC2', 'fan-in-volta': 'WSEC2', 'resolve-volta-ao-pat': 'WSEC3', 'resolve-com-escrita': 'WSEC3', 'check-na-head-nova': 'WSEC4' };
 if (MUT && !MUTANTES[MUT]) { console.error(`mutante desconhecido: ${MUT}`); process.exit(2); }
 
 /* Gatilhos que, num PR de fork, chegam sem secret. `pull_request` entra na lista
@@ -224,6 +224,32 @@ function falhasMetadata(texto) {
   };
   for (const [nome, mutado] of Object.entries(mutantes)) {
     if (!falhasMetadata(mutado).length) falhas.push(`WSEC3 mutante ${nome} não foi detectado`);
+  }
+}
+
+/* ---- WSEC4: check exigido só sobe na head que foi avaliada ---- */
+{
+  const publicadores = [
+    ['hotfix-ancestry.yml', 'EVALUATED_SHA=$(jq -r .headRefOid /tmp/hotfix-ancestry-pr.json)', 'head_sha=$EVALUATED_SHA'],
+    ['pr-language.yml', 'EVALUATED_SHA=$(jq -r .head.sha /tmp/pr.json)', 'head_sha=$EVALUATED_SHA'],
+  ];
+  for (const [nome, marcaAvaliada, marcaPost] of publicadores) {
+    let texto = readFileSync(join(DIR, nome), 'utf8');
+    /* mutante: a comparação antes do POST desaparece e o check sobe na head nova. */
+    if (MUT === 'check-na-head-nova' && nome === 'hotfix-ancestry.yml') {
+      texto = texto.replace('          if [ "$HEAD_SHA" != "$EVALUATED_SHA" ]; then\n            echo "::notice::head moved after evaluation (evaluated $EVALUATED_SHA, current $HEAD_SHA); check left absent for the next run"\n            exit 0\n          fi\n', '');
+    }
+    const idx = texto.indexOf(marcaAvaliada);
+    if (idx < 0) { falhas.push(`WSEC4 ${nome} não captura a head avaliada antes de publicar o check`); continue; }
+    const janela = texto.slice(idx, idx + 900);
+    if (!/HEAD_SHA=\$\(gh api.*pulls\/\$PR_NUMBER.*head\.sha/.test(janela)) falhas.push(`WSEC4 ${nome} não relê a head atual antes de publicar`);
+    if (!/if \[ "\$HEAD_SHA" != "\$EVALUATED_SHA" \]/.test(janela)) falhas.push(`WSEC4 ${nome} não compara a head atual com a avaliada antes do POST`);
+    if (!texto.includes(marcaPost)) falhas.push(`WSEC4 ${nome} publica o check fora da head avaliada`);
+  }
+  const classifyTxt = readFileSync(join(DIR, 'csbrasil-bot-pr-classify.yml'), 'utf8');
+  if (!/Fail if the head moved before labels and state are published/.test(classifyTxt)
+      || !/HEAD_ATUAL.*HEAD_ATESTADA/.test(classifyTxt)) {
+    falhas.push('WSEC4 csbrasil-bot-pr-classify.yml perdeu a reconferência de head antes de publicar rótulos e estado');
   }
 }
 

@@ -66,8 +66,11 @@ jobs:
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           if [ -z "$PR_NUMBER" ] && [ -n "$HEAD_SHA" ]; then
+            # Duas PRs podem compartilhar a head (PR empilhado). Escolha
+            # determinística: a de menor número; as demais ficam para o sweep
+            # de 15 min, que dispara por PR.
             PR_NUMBER=$(gh pr list --state open --json number,headRefOid --limit 100 \
-              --jq ".[] | select(.headRefOid == \"$HEAD_SHA\") | .number" | head -n 1)
+              --jq ".[] | select(.headRefOid == \"$HEAD_SHA\") | .number" | sort -n | head -n 1)
           fi
           if [ -z "$PR_NUMBER" ]; then
             echo "::notice::no open pull request for this event; nothing to classify"
