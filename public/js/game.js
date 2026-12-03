@@ -821,6 +821,16 @@ export function aguardarPreloads(loads) {
    dev.html: reduzido ~metade do pico percebido; mínimo deixa rastro sem estourar. */
 const FX_CLARAO = { normal: 1, reduzido: 0.45, minimo: 0.15 };
 
+// GLB da arma chegou depois do corpo. Espera recarga, saque, emote e cerimônia: refazer o corpo os cortaria.
+function armaReservaTrocavel(corpo, weapon) {
+  if (!corpo?.isGLB || !hasWeapon(weapon)) return false;
+  if (corpo.armaReserva === undefined) corpo.armaReserva = !!corpo.group.getObjectByName('arma-caixa');
+  const c = corpo.ctrl;
+  return corpo.armaReserva && !(c && (c.dead || c.emotando || c._reloadDur > 0 || c._drawT > 0
+    || (c._upperName && c._upperName !== 'knife_idle')
+    || c._ceremonyPending != null || c.curName === 'victory' || c.curName === 'defeat'));
+}
+
 export class Game {
   constructor({ renderer, textures, sfx, settings, playerCharId, playerSkinId = null, playerEyewearId = null, playerGloveId = null, playerWeaponSkins = {}, playerKnifeSkinId = null, playerTeam, playerFaction, enemyFaction, nickname, mapId, ctf, arena = false, roundsMax, testMode = false, mobile = false, matchRoster = null, matchWeapons = null, onQuit, onMatchEnd, onTrainingFrames, recordTraining = false, dedicated = false, mpFactory = null, net = null, economia = false }) {
     this._ctfOpt = ctf;
@@ -7017,7 +7027,8 @@ export class Game {
       this._tpGloveKey = gloveKey;
       return;
     }
-    if (this.playerTP && !weaponChanged && !wantUpgrade && !gloveChanged) return;
+    const armaChegou = !weaponChanged && !this._tpDead && armaReservaTrocavel(this.playerTP, w);
+    if (this.playerTP && !weaponChanged && !wantUpgrade && !gloveChanged && !armaChegou) return;
     // Tenta o GLB (grip real). Se ainda não carregou e já temos algo, mantém o atual —
     // evita reconstruir o box a cada frame enquanto os clips não chegam.
     const glb = buildCharacterModel(def, { weaponId: w, weaponSkinId: skinTP, gloveSkinId: this.playerGloveId });
@@ -8371,10 +8382,11 @@ export class Game {
   _syncRemoteWeapon(bot, weapon) {
     if (!bot || !bot.def || !WEAPONS[weapon]) return false;
     bot.weapon = weapon;
-    if (bot._meshWeapon === weapon) return false;
+    const armaChegou = bot._meshWeapon === weapon;
+    if (armaChegou && !(bot.alive && bot.mesh?.group?.visible && armaReservaTrocavel(bot.mesh, weapon))) return false;
     const old = bot.mesh, oldGroup = old?.group;
     const veste = this._defNoLado(bot.def, bot.team);
-    const next = buildCharacterModel(veste, { weaponId: weapon }) || buildCharacter(veste);
+    const next = buildCharacterModel(veste, { weaponId: weapon }) || (armaChegou ? null : buildCharacter(veste));
     if (!next?.group) return false;
     if (oldGroup) {
       next.group.position.copy(oldGroup.position);
@@ -8388,9 +8400,16 @@ export class Game {
     next.group.traverse((o) => { o.userData.botOwner = bot; });
     this.scene.add(next.group);
     bot.mesh = next;
-    if (oldGroup) next.ctrl?.draw?.();
+    if (!armaChegou) {
+      if (oldGroup) next.ctrl?.draw?.();
+    }
     bot._meshWeapon = weapon;
     return true;
+  }
+  // Um corpo por quadro: o preload do catálogo libera todas as armas juntas.
+  _trocarArmasReserva() {
+    if (this.dedicated) return;
+    for (const b of this.bots) if (b._meshWeapon === b.weapon && this._syncRemoteWeapon(b, b.weapon)) return;
   }
   _updateTeamMark(b) {
     const m = b._mark;
@@ -10186,6 +10205,7 @@ export class Game {
       // terminar a partida — jogar já grava dado. O fim da partida (_endMatch) manda o resto.
       if (this._recorder.count >= 300) this._flushTraining();
     }
+    this._trocarArmasReserva();
     for (const b of this.bots) this._updateBot(b, dt);
     this.objective?.updatePresentation(dt);
     if (this.espectando()) this._mp.cameraEspectador();   // segue o corpo interpolado a cada quadro, não a cada snapshot (BUG-117)

@@ -135,6 +135,8 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 798 | `BOT_WEAPON_POOL` | 5 |
 | 803 | `pickMatchWeapons` | 9 |
 | 812 | `aguardarPreloads` | 9 |
+| 822 | `FX_CLARAO` | 3 |
+| 825 | `armaReservaTrocavel` | 9 |
 | 824 | `constructor()` | 649 |
 | 1473 | `_dom()` | 47 |
 | 1520 | `_buildEnv()` | 57 |
@@ -416,6 +418,7 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 8327 | `_makeTeamMark()` | 20 |
 | 8347 | `_trocarPersonagem()` | 19 |
 | 8366 | `_syncRemoteWeapon()` | 24 |
+| 8410 | `_trocarArmasReserva()` | 4 |
 | 8390 | `_updateTeamMark()` | 21 |
 | 8411 | `_posturaBot()` | 4 |
 | 8415 | `_botEye()` | 1 |

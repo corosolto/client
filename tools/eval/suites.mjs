@@ -15,6 +15,7 @@ eval:estados3p
 eval:emotes-mocap
 eval:rig-census
 eval:rede3p
+eval:armacaixa3p
 eval:pesos-braco-perna
 eval:rigmaos
 eval:prodcrash
