@@ -14,11 +14,15 @@
 
      english        · controle (texto intacto)    → publica success na head avaliada
                     · texto trocado, MESMA head   → REAVALIA e publica o veredito do texto atual
+                    · head nova + texto trocado    → não publica nada (uma única leitura)
                     · head andou                  → não publica nada (fica para o próximo run)
      hotfix-ancestry· controle (entrada intacta)  → publica o veredito avaliado
                     · título vira "hotfix:"       → publica failure (fail-closed; sweep reavalia)
                     · rótulo novo, MESMA head     → publica failure
+                    · head nova + entrada trocada  → não publica nada (uma única leitura)
                     · head andou                  → não publica nada
+   Em todos os cenários o log do duplo é inspecionado: o bloco não pode voltar
+   a consultar a head em resposta separada da que alimenta a decisão.
 
    Uso: node tools/eval/watcher-publish-check.mjs
    ============================================================================ */
@@ -71,8 +75,12 @@ function escreverJson(caminho, objeto) {
 
 /* Executa um cenário. `prAvaliado` vira o snapshot avaliado no sandbox
    (/tmp/pr.json ou /tmp/hotfix-ancestry-pr.json do bloco); `prAtual` é o que o
-   duplo devolve na releitura feita pelo passo de publicação. */
-function cenario({ nome, bloco, tipo, prAvaliado, prAtual, prViewAtual, headAtual, envExtra = {} }) {
+   duplo devolve na ÚNICA releitura feita pelo passo de publicação — head e
+   dados de decisão vêm dessa mesma resposta (parecer 7169604509: duas leituras
+   separadas deixariam a head andar entre elas). O duplo só serve head por
+   --jq se o bloco regredir para uma consulta separada — e então devolve head
+   NOVA, que o cenário denuncia pelo log. */
+function cenario({ nome, bloco, tipo, prAvaliado, prAtual, prViewAtual, envExtra = {} }) {
   const sandbox = mkdtempSync(join(tmpdir(), 'watcher-publish-'));
   const dir = join(sandbox, 'd');
   mkdirSync(dir);
@@ -93,17 +101,16 @@ function cenario({ nome, bloco, tipo, prAvaliado, prAtual, prViewAtual, headAtua
     GITHUB_REPOSITORY: 'corosolto/client',
     GITHUB_RUN_ID: '47000000001',
     GH_DOUBLE_LOG: log,
-    GH_DOUBLE_HEAD: headAtual,
+    GH_DOUBLE_HEAD: HEAD_NOVA,
     GH_DOUBLE_PR_JSON: join(dir, 'pr-current-source.json'),
     GH_DOUBLE_PR_VIEW_JSON: join(dir, 'pr-view-source.json'),
     ...envExtra,
   };
   const resultado = spawnSync('bash', ['-c', bloco], { env, cwd: RAIZ, encoding: 'utf8' });
-  const publicacoes = existsSync(log)
-    ? readFileSync(log, 'utf8').split('\n').filter((l) => l.includes('-X POST'))
-    : [];
+  const logLines = existsSync(log) ? readFileSync(log, 'utf8').split('\n').filter(Boolean) : [];
+  const publicacoes = logLines.filter((l) => l.includes('-X POST'));
   rmSync(sandbox, { recursive: true, force: true });
-  return { nome, codigo: resultado.status, saida: `${resultado.stdout}\n${resultado.stderr}`, publicacoes };
+  return { nome, codigo: resultado.status, saida: `${resultado.stdout}\n${resultado.stderr}`, publicacoes, logLines };
 }
 
 function resumo(publicacoes) {
@@ -122,24 +129,26 @@ function resumo(publicacoes) {
   const bloco = blocoPublicacao('pr-language.yml', 'Publish the english check');
   const ingles = { title: 'fix: repair lobby reconnect', body: 'Repair the reconnect handling for the lobby player.', head: { sha: HEAD_AVALIADA } };
   const portugues = { title: 'fix: correção do lobby', body: 'Corrige o erro quando o jogador entra no mapa.', head: { sha: HEAD_AVALIADA } };
+  const portuguesHeadNova = { ...portugues, head: { sha: HEAD_NOVA } };
   const envSucesso = { CONCLUSION: 'success', SUMMARY: 'PR title and description are in English' };
 
   const controle = cenario({
     nome: 'english · texto intacto publica o veredito avaliado',
-    bloco, tipo: 'english', prAvaliado: ingles, prAtual: ingles, prViewAtual: ingles, headAtual: HEAD_AVALIADA,
+    bloco, tipo: 'english', prAvaliado: ingles, prAtual: ingles, prViewAtual: ingles,
     envExtra: envSucesso,
   });
   const r = resumo(controle.publicacoes);
   verificar(controle.nome, controle.codigo === 0, `exit ${controle.codigo}`);
   verificar(`${controle.nome} · publica`, r.total === 1 && r.nome === 'english' && r.head === HEAD_AVALIADA, r.post);
   verificar(`${controle.nome} · success`, r.conclusao === 'success', r.conclusao);
+  verificar(`${controle.nome} · uma única leitura (sem consulta separada de head)`, !controle.logLines.some((l) => l.includes('--jq .head.sha')), 'bloco voltou a ler a head em resposta separada');
 
   /* texto trocado SEM push: a head continua a avaliada e o texto atual (lido
-     na publicação) é o que o validador real reprova — o sucesso avaliado não
-     pode representar este texto. */
+     na publicação, na MESMA resposta que traz a head) é o que o validador real
+     reprova — o sucesso avaliado não pode representar este texto. */
   const textoEditado = cenario({
     nome: 'english · texto trocado na MESMA head reavalia e reprova',
-    bloco, tipo: 'english', prAvaliado: ingles, prAtual: portugues, prViewAtual: portugues, headAtual: HEAD_AVALIADA,
+    bloco, tipo: 'english', prAvaliado: ingles, prAtual: portugues, prViewAtual: portugues,
     envExtra: envSucesso,
   });
   const r2 = resumo(textoEditado.publicacoes);
@@ -147,9 +156,19 @@ function resumo(publicacoes) {
   verificar(`${textoEditado.nome} · publica failure`, r2.total === 1 && r2.conclusao === 'failure' && r2.head === HEAD_AVALIADA, r2.post);
   verificar(`${textoEditado.nome} · marca reavaliação`, /re-evaluated/.test(r2.post), r2.post);
 
+  /* head andou E o texto mudou na mesma resposta: a head nova encerra antes
+     de qualquer reavaliação — texto da head nova nunca é publicado na antiga. */
+  const headETexto = cenario({
+    nome: 'english · head nova com texto trocado não publica',
+    bloco, tipo: 'english', prAvaliado: ingles, prAtual: portuguesHeadNova, prViewAtual: portuguesHeadNova,
+    envExtra: envSucesso,
+  });
+  const rHead = resumo(headETexto.publicacoes);
+  verificar(headETexto.nome, headETexto.codigo === 0 && rHead.total === 0, `exit ${headETexto.codigo}, posts ${rHead.total}`);
+
   const headAndou = cenario({
     nome: 'english · head andou não publica',
-    bloco, tipo: 'english', prAvaliado: ingles, prAtual: ingles, prViewAtual: ingles, headAtual: HEAD_NOVA,
+    bloco, tipo: 'english', prAvaliado: ingles, prAtual: { ...ingles, head: { sha: HEAD_NOVA } }, prViewAtual: ingles,
     envExtra: envSucesso,
   });
   const r3 = resumo(headAndou.publicacoes);
@@ -167,23 +186,23 @@ function resumo(publicacoes) {
     headRefOid: HEAD_AVALIADA,
   };
   const envSucesso = { CONCLUSION: 'success', SUMMARY: 'Hotfix ancestry is main-only; complete diff and head/base OIDs are attested.' };
-  const mesmaEntrada = { title: avaliado.title, labels: avaliado.labels, baseRefName: avaliado.baseRefName, baseRefOid: avaliado.baseRefOid, head: { sha: HEAD_AVALIADA } };
+  const mesmaEntrada = { title: avaliado.title, labels: avaliado.labels, baseRefName: avaliado.baseRefName, baseRefOid: avaliado.baseRefOid, headRefOid: HEAD_AVALIADA };
 
   const controle = cenario({
     nome: 'ancestry · entrada intacta publica o veredito avaliado',
-    bloco, tipo: 'ancestry', prAvaliado: avaliado, prAtual: mesmaEntrada, prViewAtual: mesmaEntrada, headAtual: HEAD_AVALIADA,
+    bloco, tipo: 'ancestry', prAvaliado: avaliado, prAtual: mesmaEntrada, prViewAtual: mesmaEntrada,
     envExtra: envSucesso,
   });
   const r = resumo(controle.publicacoes);
   verificar(controle.nome, controle.codigo === 0, `exit ${controle.codigo}`);
   verificar(`${controle.nome} · publica`, r.total === 1 && r.nome === 'hotfix-ancestry' && r.head === HEAD_AVALIADA && r.conclusao === 'success', r.post);
+  verificar(`${controle.nome} · uma única leitura (sem consulta separada de head)`, !controle.logLines.some((l) => l.includes('--jq .head.sha')), 'bloco voltou a ler a head em resposta separada');
 
   const corridaTitulo = cenario({
     nome: 'ancestry · título vira hotfix na MESMA head',
     bloco, tipo: 'ancestry', prAvaliado: avaliado,
     prAtual: { ...mesmaEntrada, title: 'hotfix: urgent fix for the release' },
     prViewAtual: { ...mesmaEntrada, title: 'hotfix: urgent fix for the release' },
-    headAtual: HEAD_AVALIADA,
     envExtra: envSucesso,
   });
   const r2 = resumo(corridaTitulo.publicacoes);
@@ -195,15 +214,26 @@ function resumo(publicacoes) {
     bloco, tipo: 'ancestry', prAvaliado: avaliado,
     prAtual: { ...mesmaEntrada, labels: [{ name: 'area: ci' }, { name: 'hotfix' }] },
     prViewAtual: { ...mesmaEntrada, labels: [{ name: 'area: ci' }, { name: 'hotfix' }] },
-    headAtual: HEAD_AVALIADA,
     envExtra: envSucesso,
   });
   const r3 = resumo(corridaRotulo.publicacoes);
   verificar(corridaRotulo.nome, corridaRotulo.codigo === 0 && r3.total === 1 && r3.conclusao === 'failure', r3.post);
 
+  /* head nova E entrada trocada na mesma resposta: encerra sem POST — a
+     entrada da head nova nunca decide um check publicado na head antiga. */
+  const headEEntrada = cenario({
+    nome: 'ancestry · head nova com entrada trocada não publica',
+    bloco, tipo: 'ancestry', prAvaliado: avaliado,
+    prAtual: { ...mesmaEntrada, title: 'hotfix: urgent fix for the release', headRefOid: HEAD_NOVA },
+    prViewAtual: { ...mesmaEntrada, title: 'hotfix: urgent fix for the release', headRefOid: HEAD_NOVA },
+    envExtra: envSucesso,
+  });
+  const rHead = resumo(headEEntrada.publicacoes);
+  verificar(headEEntrada.nome, headEEntrada.codigo === 0 && rHead.total === 0, `exit ${headEEntrada.codigo}, posts ${rHead.total}`);
+
   const headAndou = cenario({
     nome: 'ancestry · head andou não publica',
-    bloco, tipo: 'ancestry', prAvaliado: avaliado, prAtual: mesmaEntrada, prViewAtual: mesmaEntrada, headAtual: HEAD_NOVA,
+    bloco, tipo: 'ancestry', prAvaliado: avaliado, prAtual: { ...mesmaEntrada, headRefOid: HEAD_NOVA }, prViewAtual: { ...mesmaEntrada, headRefOid: HEAD_NOVA },
     envExtra: envSucesso,
   });
   const r4 = resumo(headAndou.publicacoes);

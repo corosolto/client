@@ -191,13 +191,16 @@ jobs:
           CONCLUSION: ${{ steps.language.outputs.conclusion }}
           SUMMARY: ${{ steps.language.outputs.summary }}
         run: |
+          # Uma ÚNICA leitura alimenta head e decisão: a head e o texto vêm do
+          # MESMO snapshot. Head que anda entre duas leituras separadas nunca
+          # deixa o texto da head nova reavaliado e publicado na head antiga.
+          gh api "repos/$REPO/pulls/$PR_NUMBER" > /tmp/pr-current.json
+          HEAD_SHA=$(jq -r .head.sha /tmp/pr-current.json)
           EVALUATED_SHA=$(jq -r .head.sha /tmp/pr.json)
-          HEAD_SHA=$(gh api "repos/$REPO/pulls/$PR_NUMBER" --jq '.head.sha')
           if [ "$HEAD_SHA" != "$EVALUATED_SHA" ]; then
             echo "::notice::head moved after evaluation (evaluated $EVALUATED_SHA, current $HEAD_SHA); check left absent for the next run"
             exit 0
           fi
-          gh api "repos/$REPO/pulls/$PR_NUMBER" > /tmp/pr-current.json
           EVALUATED_TEXT=$(jq -S '{title: .title, body: .body}' /tmp/pr.json)
           CURRENT_TEXT=$(jq -S '{title: .title, body: .body}' /tmp/pr-current.json)
           CONCLUSION_TO_PUBLISH="$CONCLUSION"

@@ -200,13 +200,17 @@ jobs:
           CONCLUSION: ${{ steps.ancestry.outputs.conclusion }}
           SUMMARY: ${{ steps.ancestry.outputs.summary }}
         run: |
+          # Uma ÚNICA leitura alimenta head e decisão: a head (headRefOid) e a
+          # entrada de política vêm do MESMO snapshot. Head que anda entre
+          # duas leituras separadas nunca deixa a entrada da head nova decidida
+          # e publicada na head antiga.
+          gh pr view "$PR_NUMBER" --repo "$REPO" --json title,labels,baseRefName,baseRefOid,headRefOid > /tmp/hotfix-ancestry-current.json
           EVALUATED_SHA=$(jq -r .headRefOid /tmp/hotfix-ancestry-pr.json)
-          HEAD_SHA=$(gh api "repos/$REPO/pulls/$PR_NUMBER" --jq '.head.sha')
+          HEAD_SHA=$(jq -r .headRefOid /tmp/hotfix-ancestry-current.json)
           if [ "$HEAD_SHA" != "$EVALUATED_SHA" ]; then
             echo "::notice::head moved after evaluation (evaluated $EVALUATED_SHA, current $HEAD_SHA); check left absent for the next run"
             exit 0
           fi
-          gh pr view "$PR_NUMBER" --repo "$REPO" --json title,labels,baseRefName,baseRefOid > /tmp/hotfix-ancestry-current.json
           ENTRADA_AVALIADA=$(jq -S '{title: .title, labels: [.labels[].name] | sort, base: .baseRefName, baseOid: .baseRefOid}' /tmp/hotfix-ancestry-pr.json)
           ENTRADA_ATUAL=$(jq -S '{title: .title, labels: [.labels[].name] | sort, base: .baseRefName, baseOid: .baseRefOid}' /tmp/hotfix-ancestry-current.json)
           CONCLUSION_TO_PUBLISH="$CONCLUSION"
