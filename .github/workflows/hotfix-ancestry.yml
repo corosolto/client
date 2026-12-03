@@ -24,15 +24,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      GH_TOKEN: ${{ secrets.CSBRASIL_BOT_TOKEN }}
+      GH_TOKEN: ${{ github.token }}
       PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
     steps:
-      - name: Guard bot identity
-        run: |
-          if [ -z "$GH_TOKEN" ]; then
-            echo "::error::CSBRASIL_BOT_TOKEN is required to verify hotfix ancestry."
-            exit 1
-          fi
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           fetch-depth: 0
