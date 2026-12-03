@@ -2,7 +2,7 @@
 // Interruptores ?hd*=0 e chaves de material: docs/hd-kit/lajes.md#interruptores e #materiais.
 import * as THREE from 'three';
 import { cenografiaLajes, ceuLajes, fundidor, ruidoTex, RUIDO_PARS, soltaAoSubir } from './hd_cenografia_lajes.js';
-import { pbrTex, texHD, texHD512, materiaisDe, nivelTexHD, soltaTexHD, sombraCenHD, texAssentadas, doisQuadros, agenda } from './map_sertao_hd.js';
+import { criaTexturasHD, texHD, texHD512, materiaisDe, sombraCenHD, doisQuadros, agenda } from './map_sertao_hd.js';
 import { atlasJanelas, atlasPortas, pichacoes, pintaLetreiro } from './hd_detalhes_lajes.js';
 
 // Conjuntos CC0 em public/img/textures/hd_lajes (FONTE.md). `media` = cor média linear do mapa de cor: o shader
@@ -13,7 +13,13 @@ const CONJ = {
   forma: { media: [.147, .129, .105], metros: 1.8, cor: [texHD('hd_lajes/forma_color'), texHD512('hd_lajes/forma_color')], normal: [texHD('hd_lajes/forma_normal'), texHD512('hd_lajes/forma_normal')] },
   chapa: { media: [.161, .159, .152], cor: [texHD('hd_lajes/chapa_color'), texHD512('hd_lajes/chapa_color')], normal: [texHD('hd_lajes/chapa_normal'), texHD512('hd_lajes/chapa_normal')] },
 };
-const tex = ([url, meia]) => pbrTex(url, !url.endsWith('_normal.webp'), 1, meia);
+const { pbrTex, nivelTexHD, soltaTexHD, texAssentadas } = criaTexturasHD();
+const tex = ([url, meia]) => {
+  const normal = /_normal(?:_512)?\.webp$/.test(url);
+  const textura = pbrTex(url, !normal, 1, meia);
+  if (normal) textura.colorSpace = THREE.LinearSRGBColorSpace;
+  return textura;
+};
 // Chave = nome do material do mapa (lajes_houses.js nomeia todos); tabela em docs/hd-kit/lajes.md#materiais.
 // O tijolo NÃO muda de escala nem de UV (fiada de 19,3 cm no tile de 2 m); reboco e cimento puxam para o frio.
 const REGRAS = {
@@ -84,7 +90,9 @@ const PISO_PARS = `uniform sampler2D hdCob; uniform samplerCube hdCuboB; uniform
     float fp = a.r * 0.72 + m.g * 0.22 + m.a * 0.06;
     fp += (m.b - 0.5) * 0.012; poca = smoothstep(hdPisoP.y, hdPisoP.y + 0.10, fp) * aberto; molhado = smoothstep(hdPisoP.y - 0.09, hdPisoP.y + 0.02, fp) * aberto;
     float hdBc = step(altura, 0.3) * step(abs(p.x), 1.0) * step(8.6, abs(p.y)), hdMg = 0.0, hdPe = 0.0, hdAgua = 0.0; canal = 0.0;
-    if (hdBc > 0.5) { vec2 b2 = vec2(p.x * sign(p.y), abs(p.y)); float d = min(length((b2 - vec2(-0.22, 11.6)) / vec2(0.55, 0.95)), min(length((b2 - vec2(0.28, 15.1)) / vec2(0.62, 1.15)), length((b2 - vec2(-0.12, 20.4)) / vec2(0.50, 0.85))));
+    if (hdBc > 0.5) { vec2 b2 = vec2(p.x * sign(p.y), abs(p.y));
+      vec2 d0 = (b2 - vec2(-0.22, 11.6)) / vec2(0.55, 0.95), d1 = (b2 - vec2(0.28, 15.1)) / vec2(0.62, 1.15), d2 = (b2 - vec2(-0.12, 20.4)) / vec2(0.50, 0.85);
+      float d = sqrt(min(dot(d0, d0), min(dot(d1, d1), dot(d2, d2))));
       float pz = 1.0 - d + (m.g - 0.5) * 0.7 + (m.a - 0.5) * 0.3; poca = max(poca, smoothstep(-0.10, 0.12, pz)); molhado = max(molhado, smoothstep(-0.55, 0.0, pz));
       // Canaleta de esgoto no eixo do beco (15 cm): perfil em U de 3 cm por relevo (parede inclinada de 4,5 a 7,5 cm do eixo), água parada no
       // fundo (rugosidade 0,2, reflexo do cubo) e musgo contínuo de 4 cm no rebordo. canal = profundidade; não entra em molhado (achataria a normal).

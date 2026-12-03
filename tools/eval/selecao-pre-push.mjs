@@ -225,6 +225,17 @@ export function arquivosDoPush(env = process.env, blobs) {
   return [...arquivos];
 }
 
+export function planejarPrepushPlataforma(passos, plataforma, refs) {
+  const metal = 'eval:operacao-flavio:browser-gate';
+  if (plataforma !== 'linux' || !passos.includes(metal)) return { passos: [...passos], avisos: [] };
+  const linhas = (refs || '').trim().split('\n').filter(Boolean);
+  const shas = linhas.map(linha => linha.trim().split(/\s+/)).map(campos => campos.length === 4 ? campos[1] : '');
+  if (!shas.length || shas.some(sha => !/^[0-9a-f]{40}$/.test(sha) || sha === ZERO) || new Set(shas).size !== 1) {
+    throw new Error('pre-push Linux exige uma única head identificável para adiar o gate Metal');
+  }
+  return { passos: passos.filter(passo => passo !== metal), avisos: [`metal: pendente no Mac @ ${shas[0]}`] };
+}
+
 function executar(selecao) {
   for (const regra of selecao.regras) console.log(`pre-push: regra ${regra}`);
   if (selecao.fallback) {
@@ -232,7 +243,12 @@ function executar(selecao) {
   } else {
     console.log(`pre-push: suites locais ${selecao.suites.join(', ')} (${selecao.passos.length} passos; CI permanece completo)`);
   }
-  const [comando, args] = selecao.comando;
+  let [comando, args] = selecao.comando;
+  if (process.platform === 'linux' && process.env.PREPUSH_REFS) {
+    const plano = planejarPrepushPlataforma(selecao.passos, process.platform, process.env.PREPUSH_REFS);
+    for (const aviso of plano.avisos) console.log(`pre-push: ${aviso}`);
+    if (plano.avisos.length) [comando, args] = [process.execPath, ['tools/eval/runner.mjs', ...plano.passos]];
+  }
   const r = spawnSync(comando, args, { stdio: 'inherit' });
   if (r.error) {
     console.error(`pre-push: não foi possível executar ${comando}: ${r.error.message}`);

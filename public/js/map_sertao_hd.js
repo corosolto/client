@@ -6,7 +6,7 @@ import { registroTexHD } from './hd_kit.js';
 
 const TEX = '/img/textures/pbr_';
 const imagens = new THREE.ImageLoader();
-const cacheTex = new Map(), planos = {};
+const planos = {};
 // Nível só-cor: normal e rugosidade viram 1 × 1 (plano, rugosidade cheia), sem recompilar material.
 function plano(it) { const cor = it.rug ? '#ffffff' : '#8080ff'; if (!planos[cor]) { const c = planos[cor] = document.createElement('canvas'); c.width = c.height = 1;
   const x = c.getContext('2d'); x.fillStyle = cor; x.fillRect(0, 0, 1, 1); } return planos[cor]; }
@@ -14,31 +14,41 @@ function plano(it) { const cor = it.rug ? '#ffffff' : '#8080ff'; if (!planos[cor
 const fila = [];
 export function agenda(f) { if (fila.push(f) > 1) return; const passo = () => { fila[0](); fila.shift(); if (fila.length) requestAnimationFrame(passo); }; requestAnimationFrame(passo); }
 const decodifica = (img) => (img.decode ? img.decode().then(() => img, () => img) : img);
-const regTex = registroTexHD({ carrega: (u) => (typeof u === 'string' ? imagens.loadAsync(u).then(decodifica) : Promise.resolve(u)), plano, agenda });
-export const nivelTexHD = (n) => regTex.nivel(n);
-export const texAssentadas = () => regTex.assenta();
 // Dois quadros desenhados: os programas novos já compilaram (atrás da tela de carregamento, no launch).
 export const doisQuadros = () => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
-export function soltaTexHD() { regTex.solta(); cacheTex.clear(); cacheRelevo = new WeakMap(); }
 // Sem castShadow na cenografia (grupo `nome`) quando `liga` é falso; o valor de origem fica em userData.hdProjeta.
 export function sombraCenHD(scene, nome, liga) { scene.getObjectByName(nome)?.traverse((o) => { if (o.userData.hdProjeta === undefined) o.userData.hdProjeta = !!o.castShadow;
   if (o.userData.hdProjeta) o.castShadow = liga; }); }
 // Caminho inteiro da textura: os kits que importam pbrTex pedem por aqui, que é a forma que o eval:assetinventory lê.
 export const texHD = (nome) => `/img/textures/${nome}.webp`;
 export const texHD512 = (nome) => `/img/textures/${nome}_512.webp`;
-export function pbrTex(nome, srgb = false, rep = 1, meia = null) {
-  if (nome.endsWith('.webp')) nome = nome.slice('/img/textures/'.length, -'.webp'.length);
-  const [rx, ry] = Array.isArray(rep) ? rep : [rep, rep], chave = `${nome}|${rx}|${ry}`;
-  if (!cacheTex.has(chave)) {
-    const t = new THREE.Texture(), url = nome.startsWith('/') ? `/img/textures${nome}.webp` : nome.includes('/') ? `/img/textures/${nome}.webp` : `${TEX}${nome}.webp`;
-    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry);
-    if (srgb) t.colorSpace = THREE.SRGBColorSpace;
-    t.name = `hd-${nome}`;
-    regTex.registra(t, { url, url512: meia || (nome.startsWith('hd_') ? `/img/textures/${nome}_512.webp` : null), relevo: /_(normal|rough)$/.test(nome), rug: nome.endsWith('_rough') });
-    cacheTex.set(chave, t);
+export function criaTexturasHD() {
+  const cacheTex = new Map();
+  const regTex = registroTexHD({ carrega: (u) => (typeof u === 'string' ? imagens.loadAsync(u).then(decodifica) : Promise.resolve(u)), plano, agenda });
+  function pbrTex(nome, srgb = false, rep = 1, meia = null) {
+    if (nome.endsWith('.webp')) nome = nome.slice('/img/textures/'.length, -'.webp'.length);
+    const [rx, ry] = Array.isArray(rep) ? rep : [rep, rep], chave = `${nome}|${rx}|${ry}`;
+    if (!cacheTex.has(chave)) {
+      const t = new THREE.Texture(), url = nome.startsWith('/') ? `/img/textures${nome}.webp` : nome.includes('/') ? `/img/textures/${nome}.webp` : `${TEX}${nome}.webp`;
+      t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry);
+      if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+      t.name = `hd-${nome}`;
+      regTex.registra(t, { url, url512: meia || (nome.startsWith('hd_') ? `/img/textures/${nome}_512.webp` : null), relevo: /_(normal|rough)$/.test(nome), rug: nome.endsWith('_rough') });
+      cacheTex.set(chave, t);
+    }
+    return cacheTex.get(chave);
   }
-  return cacheTex.get(chave);
+  return {
+    pbrTex,
+    registra: regTex.registra,
+    nivelTexHD: (n) => regTex.nivel(n),
+    texAssentadas: () => regTex.assenta(),
+    soltaTexHD() { regTex.solta(); cacheTex.clear(); },
+  };
 }
+const texturas = criaTexturasHD();
+export const { pbrTex, nivelTexHD, texAssentadas } = texturas;
+export function soltaTexHD() { texturas.soltaTexHD(); cacheRelevo = new WeakMap(); }
 
 // Conjuntos antigos só têm cor: deriva o relevo da luminância (Sobel) uma vez, na carga.
 let cacheRelevo = new WeakMap();
@@ -52,7 +62,7 @@ export function relevoDeCor(tex, forca = 2.2, lado = 512) {
   // As cópias dividem a imagem de `saida`: o registro troca e solta o conjunto de uma vez (hd_kit.js).
   const copias = [], conjunto = { get anisotropy() { return saida.anisotropy; }, set anisotropy(v) { saida.anisotropy = v; for (const c of copias) c.anisotropy = v; },
     set image(v) { saida.image = v; }, set needsUpdate(v) { for (const c of copias) c.needsUpdate = v; }, dispose() { for (const c of copias) c.dispose(); } };
-  regTex.registra(conjunto, { url: cv, relevo: true });
+  texturas.registra(conjunto, { url: cv, relevo: true });
   const ctx = cv.getContext('2d', { willReadFrequently: true }); ctx.fillStyle = '#8080ff'; ctx.fillRect(0, 0, lado, lado);
   const gera = () => {
     const img = tex.image; if (!img || !img.width) return false;

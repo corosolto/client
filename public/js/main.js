@@ -136,7 +136,7 @@ function clearTelemetryGameContext() {
 import { applyNoPostTone, ajustaPos } from './bloom.js';
 import { criaRenderer, avisaSemWebgl, avisaSoftware } from './glcontext.js';
 import { EscadaAdaptativa, DEGRAUS, LimitadorCadencia, PERFIL_MOBILE, perfilInicial, tetoTextura } from './qualidade-adaptativa.js';
-import { controleHD, nivelHD } from './hd_kit.js';
+import { controleHD, cronometroGpuHD, medeQuadrosHD, nivelHD } from './hd_kit.js';
 import { definirSombraDegrau, definirCorteVegetacao, aplicaSombraSol, aplicaSombraPalco } from './mapquality.js';
 const container = document.getElementById('game-container');
 const SAFE_MODE = new URLSearchParams(location.search).get('safe') === '1';
@@ -1068,6 +1068,8 @@ function pvSetFailureUi(active) {
 }
 function clearStaticPreview({finishPending=false}={}) {
   const my=++pvImageToken;pvStaticKey='';pvPosterFailure=null;pvSetFailureUi(false);
+  const placeholder = $('char-preview-placeholder');
+  if (placeholder) placeholder.hidden = true;
   const image=$('char-preview-static');
   if(image){
     const release=()=>{if(my!==pvImageToken)return;image.onload=image.onerror=null;image.removeAttribute('src');};
@@ -1128,6 +1130,8 @@ function pvSetVideo(def) {
     box.classList.add('has-video');
     pvSetFailureUi(false);
     video.classList.remove('hidden');
+    const placeholder = $('char-preview-placeholder');
+    if (placeholder) placeholder.hidden = true;
     const label=$('char-preview-skin');if(label){label.textContent=skin?.name || '';label.hidden=!skin;}
     if (hints) hints.classList.add('hidden');
   };
@@ -1144,6 +1148,11 @@ function showStaticPreview(def) {
   if(label){label.textContent=skin?.name || '';label.hidden=!skin;}
   if(weaponLabel){weaponLabel.textContent=paint?previewPaintCaption(weapon,paint):'';weaponLabel.hidden=!paint;}
   if (canvas) canvas.classList.add('hidden');
+  const placeholder = $('char-preview-placeholder');
+  if (placeholder) {
+    placeholder.textContent = skin?.name || def.name;
+    placeholder.hidden = false;
+  }
   if (image) {
     const my=++pvImageToken;
     image.onload=image.onerror=null;image.removeAttribute('src');image.classList.add('hidden');
@@ -1151,7 +1160,7 @@ function showStaticPreview(def) {
     const src=portraitUrl(def);
     image.alt = skin?.name || def.name;
     if(src){
-      image.onload=()=>{if(my!==pvImageToken)return;image.classList.remove('hidden');pvPosterFailure=null;pvSetFailureUi(false);if(label && !previewVideoVisible()){label.textContent=skin?.name || '';label.hidden=!skin;}};
+      image.onload=()=>{if(my!==pvImageToken)return;image.classList.remove('hidden');if(placeholder)placeholder.hidden=true;pvPosterFailure=null;pvSetFailureUi(false);if(label && !previewVideoVisible()){label.textContent=skin?.name || '';label.hidden=!skin;}};
       image.onerror = () => {if(my!==pvImageToken)return;image.onerror=null;if(skin)unavailable();else{image.onerror=()=>{if(my===pvImageToken)unavailable();};image.src=portraitFallbackUrl(def);}};
       image.src=src;
     }else unavailable();
@@ -1387,7 +1396,8 @@ function pvSetChar(def) {
   const p = ensurePreview();
   if (!p) { showStaticPreview(def); return; }
   const showCanvas=()=>{
-    p.renderDirty = true;
+    p.r.render(p.scene, p.cam);
+    p.renderDirty = false;
     clearStaticPreview({finishPending:true});pvStopVideo();
     $('char-preview')?.classList.remove('hidden');$('char-preview-static')?.classList.add('hidden');
     document.querySelector('.pv-hints')?.classList.remove('hidden');
@@ -1401,6 +1411,9 @@ function pvSetChar(def) {
     p.model = buildCharacter(def).group;
     p.model.rotation.y = -0.4;
     p.scene.add(p.model);
+    const { dataset } = $('char-preview');
+    delete dataset.glb;
+    dataset.character = def.id;
     showCanvas();
   };
   // ?nav=1 mantém o preview procedural; web-assets.spec.js cobre o GLB real.
@@ -1409,7 +1422,7 @@ function pvSetChar(def) {
     // O retrato mantém a identidade selecionada enquanto o GLB carrega ou falha.
     const arma = armaDoPreview(def.id);
     Promise.all([preloadCharacterAssets([def.id], { weapons:[arma.weaponId] }),preloadCosmeticAssets([def.skinId]),preloadEyewearAssets([def.eyewearId]),
-      preloadWeapons([arma.weaponId]),preloadWeaponSkinCandidate(arma.weaponSkinId)])
+      preloadWeaponSkinCandidate(arma.weaponSkinId)])
       .then(() => {
         const pending = arma.gloveSkinId ? getGloveHandle(def.id, def.skinId)?.preload() : null;
         return pending?.catch((e) => { if (!(e instanceof GloveManifestUnavailable)) throw e; e.warn(); });
@@ -1421,7 +1434,6 @@ function pvSetChar(def) {
       // nada muda.
       const m = hasModel(def.id, def.skinId) ? buildCharacterModel(def, { weaponId: arma.weaponId, weaponSkinId: arma.weaponSkinId, gloveSkinId: arma.gloveSkinId, preview: true }) : null;
       if (!m) return;
-      showCanvas();
       if (p.model) p.scene.remove(p.model);
       // Evidência do que foi montado na mão (régua LB20): os valores saem do objeto 3D,
       // não da intenção - canvas não se lê e intenção não prova nada.
@@ -1433,6 +1445,7 @@ function pvSetChar(def) {
         if (!luvaNaMao && o.userData?.gloveSkin) luvaNaMao = o.userData.gloveSkin;
       });
       cv.dataset.glb = '1';
+      cv.dataset.character = def.id;
       cv.dataset.skin = m.skinId || '';
       cv.dataset.arma = armaNaMao ? arma.weaponId : '';
       cv.dataset.armaSkin = pinturaNaMao;
@@ -1448,6 +1461,7 @@ function pvSetChar(def) {
       // ?pvcam=maos (régua): câmera na mão e idle congelado - com o preview animando, duas
       // capturas do MESMO equipamento já saem diferentes e nenhuma comparação vale.
       if (PV_CAM_MAOS) enquadrarMaos(p, m);
+      showCanvas();
     }).catch(() => { if (my === pvToken && previewHeroVisible()) showStaticPreview(def); });
   } else {
     showBox();
@@ -1658,7 +1672,7 @@ function openHubRoster(updateRoute = true) {
       for (const skin of skinsDoChar) {
         const skinCell = document.createElement('div'); skinCell.className = 'hub-roster-cell hub-roster-cell--skin';
         const skinButton = document.createElement('button'); skinButton.type = 'button';
-        skinButton.setAttribute('aria-pressed', String(skin.equipped && def.id === currentChar));
+        skinButton.setAttribute('aria-pressed', String(skin.equipped && def.id === efetivo));
         const skinArt = document.createElement('img'); skinArt.src = skin.poster;
         skinArt.alt = ''; skinArt.loading = 'lazy';
         const skinName = document.createElement('span'); skinName.textContent = skin.name;
@@ -1706,6 +1720,13 @@ let _lancamento = 0;
    no meio de um `await` de `_startGame`. Quem perdeu a corrida desiste (#608/#609). */
 const novoLancamento = () => ++_lancamento;
 const lancamentoPerdeu = (n) => n !== _lancamento;
+function descartaJogo() {
+  const kit = hdCtl?.handle;
+  hdCtl = null;
+  hdSegura = false;
+  window.__kitHD = null;
+  try { kit?.desliga(); } finally { game?.dispose(); }
+}
 function soltarPartida() {
   game = null; window.__game = null;
   _lancamento++;
@@ -2135,9 +2156,8 @@ async function startGame(team, charId, enemyFaction, online = false) {
   let _wp = _lstat.loaded;
   window.__gameLaunch?.begin('partida', 60000, function () {
     const g = window.__game;
-    /* Conclusão é QUADRO (`time` só anda no update() do rAF), não o sub-estado `live`, que
-       falta em countdown/roundEnd. Antes da rede lenta. BUG-167, `eval:launchwatchdog`. */
-    if (g && g.time > 0) return true;
+    /* A cena desenha com o relógio parado durante a carga HD. BUG-167, `eval:launchwatchdog`. */
+    if (g?._rafFrames > 0 && !g._disposed) return true;
     if (_lstat.loaded > _wp) { _wp = _lstat.loaded; return 'rede-lenta'; }
     return false;
   });
@@ -2150,7 +2170,7 @@ async function startGame(team, charId, enemyFaction, online = false) {
     /* Só quem ainda é o lançamento corrente limpa a tela: o `catch` de uma abertura velha
        derrubava a partida NOVA que já estava subindo por cima dela. */
     if (!lancamentoPerdeu(meuLancamento)) {
-      try { if (game) game.dispose(); } catch {}
+      try { descartaJogo(); } catch {}
       soltarPartida();
       try { if (document.pointerLockElement) document.exitPointerLock(); } catch {}
       try { if (document.fullscreenElement) document.exitFullscreen()?.catch?.(() => {}); } catch {}
@@ -2213,7 +2233,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
     { kind: 'arma', key: settings.wpnMode || 'all' },
   ]);
   stopMenuMusic();   // música é só do menu — some (fade) quando a partida começa
-  if (game) game.dispose();
+  descartaJogo();
   show(null);
   /* TELA CHEIA PEDIDA AQUI, E O LUGAR É O QUE IMPORTA. Ela é pré-requisito da Keyboard
      Lock API, que é a única coisa que impede Ctrl+W de fechar a aba no meio da partida
@@ -2272,7 +2292,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
     enemy: _escalados.filter((id) => !_podeNoLadoSp(id)),
   };
   const matchRoster = sessao
-    ? rosterDoServidor(side, charId)
+    ? rosterDoServidor(sessao, side, charId)
     : pickMatchRoster(faction, enemyFac, { allies: settingsDaPartida.allyBots, enemies: settingsDaPartida.enemyBots }, charId, false, _pinned);
   // Operação Flávio: VIP é corpo a mais em B; Zero Um escolhido no B é o próprio VIP. Só
   // offline — online o elenco do servidor já traz o VIP.
@@ -2401,11 +2421,14 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   hdSoComFlag = kitHD?.[3] === 'so-com-flag';
   // Kit HD por mapa: o nível segue o degrau (hd_kit.js); ?hd=0 desliga, ?hd=1 força. Entra com a cena pronta, atrás
   // da tela de carregamento, e a revelação espera hdPronto(). Ver docs/hd-kit/degrau.md.
+  const jogoHD = game;
   hdCtl = controleHD({
-    kit: kitHD, importa: () => import(kitHD[0]), nivel: nivelHDAgora, vivo: () => window.__game === game,
-    aplica: (fn, n) => (window.__kitHD = fn ? fn(game.scene, game.renderer, { ...kitHD[2], nivel: n }) : null),
-    aviso: (e) => console.error('[kit-hd] falha', game._mapId, kitHD[0], e),
+    kit: kitHD, importa: () => import(kitHD[0]), nivel: nivelHDAgora,
+    vivo: () => !lancamentoPerdeu(meuLancamento) && window.__game === jogoHD,
+    aplica: (fn, n) => (window.__kitHD = fn ? fn(jogoHD.scene, jogoHD.renderer, { ...kitHD[2], nivel: n }) : null),
+    aviso: (e) => console.error('[kit-hd] falha', jogoHD._mapId, kitHD[0], e),
   });
+  hdSegura = !jogoHD.online;
   hdCtl.solta();
   /* Resto das armas em ocioso no desktop usa malha real em cada drop. Mobile conserva
      o fallback jogável porque o preload de catálogo durante a partida causava travadas. */
@@ -2458,11 +2481,13 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   game.start();
   // esconde o loading só depois do 1º frame REAL da partida renderizado
   await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  if (lancamentoPerdeu(meuLancamento)) return;
   await hdPronto();
   /* Nestes dois quadros cabe uma saída, uma queda ou uma remontagem: quem perdeu a corrida não
      toca em `game` (era nulo em #608/#609) nem na tela do lançamento que assumiu. */
   if (lancamentoPerdeu(meuLancamento)) return;
   hideLoading();
+  hdSegura = false;
   // registra nick no ranking global (silencioso se a API não estiver no ar)
   const nick = $('nick-input').value.trim();
   registeredNick = nick; heartbeatOff = false; rankingBloqueado = '';
@@ -2529,7 +2554,7 @@ function quitToMenu() {
   clearTelemetryGameContext();
   // dispose protegido: se a limpeza da partida falhar, o menu volta MESMO assim
   // (antes, uma exceção aqui deixava o botão "SAIR PRO MENU" morto e o jogo zumbi)
-  try { if (game) game.dispose(); } catch (e) { console.error('dispose falhou ao sair pro menu', e); }
+  try { descartaJogo(); } catch (e) { console.error('dispose falhou ao sair pro menu', e); }
   soltarPartida();
   if (document.pointerLockElement) document.exitPointerLock();
   // a tela cheia era da PARTIDA (pré-requisito da trava de Ctrl+W); no menu ela não serve
@@ -4353,57 +4378,46 @@ function pickTeam(faction) {
     if (b) b.setAttribute('aria-pressed', String(f.toUpperCase() === faction));
   }
   const chars = CHARACTERS.filter(c => (lado ? podeNoLado(c, lado) : c.team === faction));
-  // ?nav=1 pula o preload 3D do roster (lento) — thumbnails caem no fallback pvThumb, que
-  // nunca dispara GLB. A transição #char-select é o que o smoke de navegação quer provar.
-  const mountCharList = () => {
-    hideLoading();
-    const list = $('char-list');
-    list.innerHTML = '';
-    let firstRow = null, firstChar = null;
-    chars.forEach((c) => {
-      const row = document.createElement('button');
-      row.className = 'char-row';
-      // Avatar = busto cortado da ARTE APROVADA (molde/neutro), não do GLB low-poly —
-      // referência 03: a coluna da esquerda é uma fileira de retratos, não de modelos 3D.
-      const thumb0 = `/img/chars/avatars/${c.id}.webp?v=${VERSION}`;
-      row.type = 'button'; row.setAttribute('role', 'option'); row.setAttribute('aria-selected', 'false'); row.title = c.name;
-      row.innerHTML = `<img src="${thumb0}" alt="${c.name}" loading="lazy"><span>${c.name}</span>`;
-      if (personagemTravado(c)) {
-        row.classList.add('char-row--travado'); row.setAttribute('aria-disabled', 'true');
-        const trava = document.createElement('b'); trava.className = 'hub-roster-trava';
-        trava.dataset.passeNivel = String(nivelDoPersonagem(c) || '');
-        trava.innerHTML = ICONE_CADEADO_PASSE; trava.append(frase('passeTravado', nivelDoPersonagem(c) || '?'));
-        row.append(trava);
-      }
-      row.onmouseenter = () => ui.hover();
-      // A faixa é horizontal, mas ↑↓ continuam aceitos para quem já usava o fluxo antigo.
-      row.onkeydown = (e) => {
-        const rows = [...list.children];
-        const k = rows.indexOf(row);
-        let n = -1;
-        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') n = (k + 1) % rows.length;
-        else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') n = (k - 1 + rows.length) % rows.length;
-        if (n < 0) return;
-        e.preventDefault(); rows[n].focus(); rows[n].click();
-      };
-      row.onclick = () => {
-        if (personagemTravado(c)) { $('char-info-blurb').textContent = frase('passeTravadoAviso', c.name, nivelDoPersonagem(c) || '?'); return; }
-        selectCharacterFromAvatar(c, row, chars);
-      };
-      list.appendChild(row);
-      if (!firstRow && !personagemTravado(c)) { firstRow = row; firstChar = c; }
-    });
-    // seleciona DEPOIS de gerar todos os thumbs — senão o preview fica com o último
-    show('char-select');
-    if (firstRow) selectChar(firstChar, firstRow);
-  };
-  if (navOnly || previewUsesStills()) { mountCharList(); return; }
-  // LOADING REAL da seleção de personagem: os GLBs do roster entram ANTES da tela abrir —
-  // nada de thumbnails de caixa montando aos poucos (o "minecraft" que o dono viu)
-  showLoading('CARREGANDO PERSONAGENS…');
-  /* Travado pelo passe não é escolhível (o clique só explica o nível): a fileira usa o avatar
-     estático e o pack Studio dele não é baixado aqui. */
-  preloadCharacterAssets(chars.filter(c => !personagemTravado(c)).map(c => c.id)).catch(() => {}).then(mountCharList);
+  hideLoading();
+  const list = $('char-list');
+  list.innerHTML = '';
+  let firstRow = null, firstChar = null;
+  for (const c of chars) {
+    const row = document.createElement('button');
+    row.className = 'char-row';
+    const thumb0 = `/img/chars/avatars/${c.id}.webp?v=${VERSION}`;
+    row.type = 'button'; row.setAttribute('role', 'option'); row.setAttribute('aria-selected', 'false'); row.title = c.name;
+    row.innerHTML = `<img src="${thumb0}" alt="${c.name}" loading="lazy"><span>${c.name}</span>`;
+    if (personagemTravado(c)) {
+      row.classList.add('char-row--travado'); row.setAttribute('aria-disabled', 'true');
+      const trava = document.createElement('b'); trava.className = 'hub-roster-trava';
+      trava.dataset.passeNivel = String(nivelDoPersonagem(c) || '');
+      trava.innerHTML = ICONE_CADEADO_PASSE; trava.append(frase('passeTravado', nivelDoPersonagem(c) || '?'));
+      row.append(trava);
+    }
+    row.onmouseenter = () => {
+      ui.hover();
+      if (navOnly || previewUsesStills() || !GLB_CHARS.has(c.id) || hasModel(c.id) || personagemTravado(c)) return;
+      void preloadCharacterAssets([c.id], { weapons: [] }).catch(() => {});
+    };
+    row.onkeydown = (e) => {
+      const rows = [...list.children];
+      const k = rows.indexOf(row);
+      let n = -1;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') n = (k + 1) % rows.length;
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') n = (k - 1 + rows.length) % rows.length;
+      if (n < 0) return;
+      e.preventDefault(); rows[n].focus(); rows[n].click();
+    };
+    row.onclick = () => {
+      if (personagemTravado(c)) { $('char-info-blurb').textContent = frase('passeTravadoAviso', c.name, nivelDoPersonagem(c) || '?'); return; }
+      selectCharacterFromAvatar(c, row, chars);
+    };
+    list.appendChild(row);
+    if (!firstRow && !personagemTravado(c)) { firstRow = row; firstChar = c; }
+  }
+  show('char-select');
+  if (firstRow) selectChar(firstChar, firstRow);
 }
 /* Ficha do personagem (tela de seleção): raridade + atributos derivados da arma inicial
    (charWeapon) e de um hash estável do id. É FLAVOR de apresentação no estilo CS2/Valorant —
@@ -4644,6 +4658,8 @@ addEventListener('resize', aplicarResize);
 addEventListener('orientationchange', () => { aplicarResize(); setTimeout(aplicarResize, 250); setTimeout(aplicarResize, 600); });
 if (window.visualViewport) visualViewport.addEventListener('resize', aplicarResize);
 const clock = new THREE.Clock();
+// Descarte o intervalo da aba oculta ao retomar o quadro.
+document.addEventListener('visibilitychange', () => clock.getDelta());
 let menuAngle = 0;
 /* #295: o clamp de 50 ms é teto POR PASSO, não por frame. Como teto por frame ele
    descartava metade do tempo real abaixo de 20 FPS e o jogo virava câmera lenta.
@@ -4665,19 +4681,43 @@ const escada = new EscadaAdaptativa({
   degrau: degrauInicial,
 });
 const dprBase = MOBILE_AUTO ? 1 : renderer.getPixelRatio();
-// Máquina fraca e aparelho de toque nascem sem HD e só o recebem quando a escada mede folga (hdContido).
-let hdCtl = null, hdContido = WEAK_HW || POINTER_COARSE, hdSoComFlag = false;
+let hdCtl = null, hdSoComFlag = false;
+const hdContido = WEAK_HW || POINTER_COARSE;
 const HD_Q = new URLSearchParams(location.search).get('hd');
 const HD_TETO_MS = 4000;
 // Espera o kit antes de revelar a partida. Offline o relógio não anda nessa espera (hdSegura): a contagem começa na
 // revelação. Online o relógio é do servidor. Ver docs/hd-kit/degrau.md#contagem.
 let hdSegura = false;
+let hdCronometro = null;
 async function hdPronto() {
-  if (!hdCtl) return;
+  const ctl = hdCtl;
+  if (!ctl) return;
   const g = game, t0 = performance.now();
-  hdSegura = !!g && !g.online;
-  try { if (await hdCtl.pronto(HD_TETO_MS) === 'teto') { console.warn('[kit-hd] teto', g?._mapId, Math.round(performance.now() - t0), DEGRAUS[escada.degrau].nome); console.error('kit-hd-teto', g?._mapId, DEGRAUS[escada.degrau].nome); } }
-  finally { hdSegura = false; }
+  const resultado = await ctl.pronto(HD_TETO_MS);
+  if (hdCtl !== ctl) return;
+  if (resultado === 'teto') {
+    console.warn('[kit-hd] teto', g?._mapId, Math.round(performance.now() - t0), DEGRAUS[escada.degrau].nome);
+    console.error('kit-hd-teto', g?._mapId, DEGRAUS[escada.degrau].nome);
+  }
+  const forca = HD_Q === '1' && resultado === 'pronto';
+  let anterior;
+  const ativo = () => {
+    const quadro = g._rafFrames;
+    const desenhou = anterior === undefined || quadro > anterior;
+    anterior = quadro;
+    return desenhou && hdCtl === ctl && !document.hidden;
+  };
+  let amostra = null;
+  if (resultado === 'pronto' && ctl.handle && !forca) {
+    const gpu = cronometroGpuHD(renderer.getContext());
+    hdCronometro = gpu;
+    try { amostra = await medeQuadrosHD({ prazo: HD_TETO_MS - (performance.now() - t0), ativo, gpu }); }
+    finally { gpu?.descarta(); if (hdCronometro === gpu) hdCronometro = null; }
+  }
+  if (hdCtl !== ctl) return;
+  const tinhaKit = !!ctl.handle;
+  ctl.revela({ amostra, orcamento: escada.orcamentoMs, forca });
+  if (tinhaKit && !ctl.handle) await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
 }
 function nivelHDAgora() { return nivelHD({ hdQ: HD_Q, compat: COMPAT_MODE, contido: hdContido, soComFlag: hdSoComFlag, degrau: escada.degrau }); }
 function aplicaDegrau(i) {
@@ -4707,7 +4747,6 @@ function loop(agoraMs = performance.now()) {
   if (ADAPTATIVA && game && game.state === 'live') {
     const novo = escada.quadro(dtReal * 1000);
     if (novo !== null) aplicaDegrau(novo);
-    if (hdContido && escada.comFolga) { hdContido = false; hdCtl?.ajusta(); }
   }
   loadingStage.update(Math.min(0.05, dtReal));
   // BUG-177: sem #char-select no DOM (extensão/tradutor que reescreve o body) o `loop`
@@ -4715,13 +4754,16 @@ function loop(agoraMs = performance.now()) {
   const csOpen = $('char-select')?.classList.contains('hidden') === false;
   const splashAtiva = (() => { const splash = $('boot-splash'); return !!splash && !splash.classList.contains('gone'); })();
   // A troca com M pausa a partida; o preview 3D visível continua animando nesse estado.
+  hdCronometro?.inicia();
   if (game && !csOpen && hdSegura) game.update(0, true);
   else if (game && !csOpen) {
     let resto = dtReal;
     for (let n = 0; n < PASSO_TETO && resto > 1e-6; n++) {
       const passo = Math.min(0.05, resto);
       resto -= passo;
-      game.update(passo, resto <= 1e-6 || n === PASSO_TETO - 1);   // só o último passo desenha, inclusive ao esgotar o teto
+      const ultimo = resto <= 1e-6 || n === PASSO_TETO - 1;
+      // O último passo desenha e entrega ao cronômetro os segundos que a física descartou.
+      game.update(passo, ultimo, passo + (ultimo ? resto : 0));
     }
   } else if (!game) {
     if (!splashAtiva) {
@@ -4731,6 +4773,7 @@ function loop(agoraMs = performance.now()) {
       renderer.render(menuScene, menuCam);
     }
   }
+  hdCronometro?.termina();
   const hubMenu = $('main-menu');
   const hubPreviewOpen = HUB_ENABLED && hubMenu?.classList.contains('hidden') === false
     && hubMenu?.dataset.hubTab === 'jogar' && hubMenu?.dataset.hubNet === 'sp';
@@ -4828,9 +4871,11 @@ async function openInspectionScreen(target) {
 
 /* `matchRoster` a partir do elenco do servidor. Personagem desconhecido cai no fallback em
    vez de sumir e desalinhar o casamento de ids. */
-function rosterDoServidor(lado, charId) {
-  const roster = mpSessao.net.meta.roster || [];
-  const meu = mpSessao.net.yourEnt;
+/* Recebe a sessão capturada no início do lançamento: uma queda durante o `await` do preload zera
+   `mpSessao`, e ler o global aqui derrubava a abertura (#1383). Quem perdeu a corrida sai logo depois. */
+function rosterDoServidor(sessao, lado, charId) {
+  const roster = sessao.net.meta.roster || [];
+  const meu = sessao.net.yourEnt;
   const def = (r) => ({...(CHARACTERS.find((c) => c.id === r.char) || CHARACTERS[0]), skinId:r.skinId || null,eyewearId:r.eyewearId || null});
   return {
     allyDefs: roster.filter((r) => r.team === lado && r.id !== meu).map(def),
@@ -5670,7 +5715,7 @@ function mpDesconectou() {
   mpDevolverEscolhaSp();
   clearTelemetryGameContext();
   mpFecharBarraSpec();
-  try { if (game) game.dispose(); } catch { /* já foi */ }
+  try { descartaJogo(); } catch { /* já foi */ }
   soltarPartida();
   try { if (document.pointerLockElement) document.exitPointerLock(); } catch { /* sem lock */ }
   show('mp-panel');
@@ -5759,7 +5804,7 @@ function mpSair() {
   try { if (game) { sendTelemetry(); sendMatchEvent('quit'); } } catch { /* diagnóstico não bloqueia a saída */ }
   mpEncerrarSessao();
   clearTelemetryGameContext();
-  try { if (game) game.dispose(); } catch { /* já foi */ }
+  try { descartaJogo(); } catch { /* já foi */ }
   soltarPartida();
   try { if (document.pointerLockElement) document.exitPointerLock(); } catch { /* sem lock */ }
   show('main-menu');
