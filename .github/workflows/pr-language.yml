@@ -88,7 +88,7 @@ jobs:
           RUN_HEAD: ${{ github.event.workflow_run.head_sha }}
           RUN_PR: ${{ github.event.workflow_run.pull_requests[0].number || '' }}
           RUN_BRANCH: ${{ github.event.workflow_run.head_branch || '' }}
-          RUN_REPO_ID: ${{ github.event.workflow_run.head_repository.id || '' }}
+          RUN_REPO_ID: ${{ github.event.workflow_run.head_repository.node_id || '' }}
         run: |
           if [ -z "$PR_NUMBER" ] && [ -n "$RUN_PR" ]; then
             # Associação do RUN: é o PR que o pr-fast mediu. Valida aberto, head

@@ -512,7 +512,10 @@ def selftest() -> int:
         ("hotfix na main com ancestry vermelha não mescla (atestado verde não salva)",
          com(labels=[{"name": "safe-automerge"}, {"name": "hotfix"}, {"name": "release"}],
              baseRefName="main", hotfix_main_only=True,
-             statusCheckRollup=[{"__typename": "CheckRun", "name": "hotfix-ancestry", "conclusion": "FAILURE"}]), False),
+             statusCheckRollup=[
+                 {"__typename": "CheckRun", "workflowName": "gates", "name": "hotfix-ancestry",
+                  "conclusion": "FAILURE"},
+             ] + [item for item in verdes if item["name"] != "hotfix-ancestry"]), False),
         ("hotfix na staging não exige ancestry main-only para integrar",
          com(labels=[{"name": "safe-automerge"}, {"name": "hotfix"}, {"name": "release-hotfix"}],
              baseRefName="staging"), True),

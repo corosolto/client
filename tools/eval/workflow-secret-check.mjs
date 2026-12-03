@@ -37,7 +37,7 @@ import { gatilhosDe, ifDe, jobsDe, parseWorkflow, passosDe, runDe } from './work
 
 const DIR = '.github/workflows';
 const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
-const MUTANTES = { 'guard-sem-if': 'WSEC1', 'gatilho-cego-novo': 'WSEC1', 'guarda-em-job': 'WSEC2', 'passo-fura-guarda': 'WSEC2', 'guarda-muda': 'WSEC2', 'fan-in-volta': 'WSEC2', 'resolve-volta-ao-pat': 'WSEC3', 'resolve-com-escrita': 'WSEC3', 'resolve-sem-repo': 'WSEC3', 'resolve-sem-id': 'WSEC3', 'check-na-head-nova': 'WSEC4' };
+const MUTANTES = { 'guard-sem-if': 'WSEC1', 'gatilho-cego-novo': 'WSEC1', 'guarda-em-job': 'WSEC2', 'passo-fura-guarda': 'WSEC2', 'guarda-muda': 'WSEC2', 'fan-in-volta': 'WSEC2', 'resolve-volta-ao-pat': 'WSEC3', 'resolve-com-escrita': 'WSEC3', 'resolve-sem-repo': 'WSEC3', 'resolve-sem-id': 'WSEC3', 'resolve-id-numerico': 'WSEC3', 'check-na-head-nova': 'WSEC4' };
 if (MUT && !MUTANTES[MUT]) { console.error(`mutante desconhecido: ${MUT}`); process.exit(2); }
 
 /* Gatilhos que, num PR de fork, chegam sem secret. `pull_request` entra na lista
@@ -165,9 +165,14 @@ function falhasMetadata(texto) {
        antes do checkout. */
     if (/gh pr list --repo "\$REPO" --state open[\s\S]*--json number,headRefOid,headRefName,headRepository/.test(normalizado)) {
       const temAssociacao = /gh pr view "\$RUN_PR" --repo "\$REPO" --json state,headRefOid,headRefName,headRepository/.test(normalizado);
-      /* Identidade de origem por ID: gh pr view/list entregam headRepository.full_name
-         nulo (nameWithOwner vazio); o ID bate com head_repository.node_id do run. */
-      const identidadePorId = normalizado.includes('.headRepository.id') && normalizado.includes('RUN_REPO_ID');
+      /* Identidade de origem por node_id: gh pr view/list entregam headRepository.id
+         como STRING (R_kgDO...); workflow_run.head_repository.id é NUMÉRICO e nunca
+         casa. O que coincide é head_repository.node_id — a fonte tem de ser essa, e
+         a comparação por .headRepository.id precisa existir NOS DOIS caminhos
+         (associação do run e lookup de fork). */
+      const identidadePorId = normalizado.includes('RUN_REPO_ID')
+        && (normalizado.match(/\.headRepository\.id/g) || []).length >= 2
+        && texto.includes('workflow_run.head_repository.node_id');
       if (env.GH_TOKEN !== '${{ github.token }}' || overrides.length !== 0 || hasWrite || !temAssociacao || !identidadePorId) {
         locais.push(`job ${job} resolve o PR fora do desenho (token, override, escrita, sem associação do run ou sem identidade por ID)`);
       }
@@ -214,10 +219,13 @@ function falhasMetadata(texto) {
     'resolve-volta-ao-pat': ['GH_TOKEN: ${{ github.token }}', 'GH_TOKEN: ${{ secrets.CSBRASIL_BOT_TOKEN }}'],
     'resolve-com-escrita': [cmdLookup, 'gh api repos/x --jq .number; ' + cmdLookup],
     'resolve-sem-repo': [cmdLookup, cmdLookup.replace(' --repo "$REPO"', '')],
-    'resolve-sem-id': ['.headRepository.id', '.headRepository.full_name'],
+    'resolve-sem-id': ['.headRepository.id', '.headRepository.full_name', true],
+    'resolve-id-numerico': ['workflow_run.head_repository.node_id', 'workflow_run.head_repository.id'],
   };
   const texto = (MUT && mutacoesResolve[MUT])
-    ? bruto.replace(mutacoesResolve[MUT][0], mutacoesResolve[MUT][1])
+    ? (mutacoesResolve[MUT][2]
+        ? bruto.replaceAll(mutacoesResolve[MUT][0], mutacoesResolve[MUT][1])
+        : bruto.replace(mutacoesResolve[MUT][0], mutacoesResolve[MUT][1]))
     : bruto;
   falhasMetadata(texto).forEach((falha) => falhas.push(`WSEC3 ${falha}`));
   const mutantes = {
