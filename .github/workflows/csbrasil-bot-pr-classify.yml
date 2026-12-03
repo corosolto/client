@@ -318,15 +318,21 @@ jobs:
           marker = '## csbrasil-bot classification'
           # BUG-56: casar por AUTOR não vale — sem CSBRASIL_BOT_TOKEN o comentário
           # sai como github-actions[bot], o filtro nunca casa e cada gatilho posta
-          # um NOVO (PR #348 chegou a 5 idênticos). O marcador no corpo é a
+          # um NOVO (PR #348 chegou a 5 idênticos). O marcador no corpo era a única
           # identidade; extras são deletados e o primeiro é atualizado.
+          # Endurecimento: comentário de OUTREM com o marcador no corpo não é do bot —
+          # não é atualizado nem deletado (um leitor não pode se passar pelo classificador
+          # colando o cabeçalho). O login é o do PAT, o mesmo do guard de identidade.
+          bot_login = 'csbrasil-BOT'
           pages = json.loads(subprocess.check_output([
               'gh', 'api', '--paginate', '--slurp',
               f"repos/${{ github.repository }}/issues/{os.environ['PR_NUMBER']}/comments?per_page=100"
           ], text=True))
           comments = [comment for page in pages for comment in page]
           body = open('/tmp/pr-comment.md').read()
-          meus = [c for c in comments if marker in c.get('body', '')]
+          meus = [c for c in comments
+                  if marker in c.get('body', '')
+                  and ((c.get('user') or {}).get('login') == bot_login)]
           for c in meus[1:]:
               subprocess.run(['gh', 'api', '-X', 'DELETE', f"repos/${{ github.repository }}/issues/comments/{c['id']}"], check=False)
           if meus:
