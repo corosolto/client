@@ -495,6 +495,11 @@ window.__GEO_LANG__ = (function () {
     if (!window.__CS_MAIN_READY__ && interna) erroDoBoot = e.error || new Error(String(msg));
     if (lancamento.ativo && interna && !erroDeContexto(String(msg))) lancamento.fail(e.error || new Error(String(msg)), loc);
   });
+  /* Error de outro realm (iframe, extensão) falha no `instanceof` e virava `new Error('Error: Na')`:
+     a mesma rejeição abria duas famílias, `na` e `error: na` (#1494/#1495). */
+  function comoErro(r){
+    return r && typeof r === 'object' && typeof r.message === 'string' ? r : new Error(String(r));
+  }
   window.addEventListener('unhandledrejection', function(e){
     var r = e.reason;
     var interna = origemDoJogo(null, r && r.stack, String((r && r.message) || r || ''));
@@ -503,7 +508,7 @@ window.__GEO_LANG__ = (function () {
     }
     if (interna) showDebug('promise', (r && r.message) || String(r), r && r.stack);
     reporta('promise', (r && r.message) || String(r), null, r && r.stack, !interna);
-    if (lancamento.ativo && interna && !erroIgnoravel(r) && !erroDeRede((r && r.message) || r)) lancamento.fail(r instanceof Error ? r : new Error(String(r)), 'promise');
+    if (lancamento.ativo && interna && !erroIgnoravel(r) && !erroDeRede((r && r.message) || r)) lancamento.fail(comoErro(r), 'promise');
   });
 
   /* Um erro global sozinho não prova que o jogo parou (extensões de carteira injetam

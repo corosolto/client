@@ -25,6 +25,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
 import { classifyCrash, crashFamily, crashFamilyKey, crashFingerprint } from '../../../src/lib/error-provenance.mjs';
 
 const ORIGEM = 'https://www.csbrasil.online';
@@ -196,4 +197,20 @@ test('caminho relativo citado num erro comum não vira módulo fora do mapa', ()
 test('a chave da família é estável e cabe na busca da issue', () => {
   assert.equal(crashFamilyKey(TRES_FORA_DO_MAPA[0]), `familia-${crashFingerprint('familia', 'modulo-nao-mapeado:three', '')}`);
   assert.match(crashFamilyKey('qualquer coisa'), /^familia-[0-9a-f]{8}$/);
+});
+
+test('#1494/#1495: rejeição com Error de outro realm cai na mesma família do erro cru', () => {
+  const pagina = readFileSync(fileURLToPath(new URL('../../../src/pages/index.astro', import.meta.url)), 'utf8');
+  assert.match(pagina, /lancamento\.fail\(comoErro\(r\), 'promise'\)/, 'o watchdog embrulha a rejeição com comoErro');
+  const ini = pagina.indexOf('function comoErro(');
+  assert.ok(ini > 0, 'comoErro sumiu do index.astro');
+  const ctx = vm.createContext({});
+  vm.runInContext(pagina.slice(ini, pagina.indexOf('\n  }', ini) + 4), ctx);
+  const outroRealm = vm.runInContext('(m) => new Error(m)', vm.createContext({}));
+  const comoErro = vm.runInContext('comoErro', ctx);
+  const erro = outroRealm('Na');
+  assert.equal(erro instanceof Error, false, 'o caso só existe com Error de outro realm');
+  const relatado = `Falha ao abrir partida: ${comoErro(erro).message}`;
+  assert.equal(crashFamily(relatado), crashFamily('Na'));
+  assert.equal(comoErro('texto solto').message, 'texto solto');
 });
