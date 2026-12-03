@@ -37,7 +37,7 @@ import { gatilhosDe, ifDe, jobsDe, parseWorkflow, passosDe, runDe } from './work
 
 const DIR = '.github/workflows';
 const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
-const MUTANTES = { 'guard-sem-if': 'WSEC1', 'gatilho-cego-novo': 'WSEC1', 'guarda-em-job': 'WSEC2', 'passo-fura-guarda': 'WSEC2', 'guarda-muda': 'WSEC2', 'fan-in-volta': 'WSEC2', 'resolve-volta-ao-pat': 'WSEC3', 'resolve-com-escrita': 'WSEC3', 'resolve-sem-repo': 'WSEC3', 'check-na-head-nova': 'WSEC4' };
+const MUTANTES = { 'guard-sem-if': 'WSEC1', 'gatilho-cego-novo': 'WSEC1', 'guarda-em-job': 'WSEC2', 'passo-fura-guarda': 'WSEC2', 'guarda-muda': 'WSEC2', 'fan-in-volta': 'WSEC2', 'resolve-volta-ao-pat': 'WSEC3', 'resolve-com-escrita': 'WSEC3', 'resolve-sem-repo': 'WSEC3', 'resolve-sem-id': 'WSEC3', 'check-na-head-nova': 'WSEC4' };
 if (MUT && !MUTANTES[MUT]) { console.error(`mutante desconhecido: ${MUT}`); process.exit(2); }
 
 /* Gatilhos que, num PR de fork, chegam sem secret. `pull_request` entra na lista
@@ -165,8 +165,11 @@ function falhasMetadata(texto) {
        antes do checkout. */
     if (/gh pr list --repo "\$REPO" --state open[\s\S]*--json number,headRefOid,headRefName,headRepository/.test(normalizado)) {
       const temAssociacao = /gh pr view "\$RUN_PR" --repo "\$REPO" --json state,headRefOid,headRefName,headRepository/.test(normalizado);
-      if (env.GH_TOKEN !== '${{ github.token }}' || overrides.length !== 0 || hasWrite || !temAssociacao) {
-        locais.push(`job ${job} resolve o PR fora do desenho (token, override, escrita ou sem associação do run)`);
+      /* Identidade de origem por ID: gh pr view/list entregam headRepository.full_name
+         nulo (nameWithOwner vazio); o ID bate com head_repository.node_id do run. */
+      const identidadePorId = normalizado.includes('.headRepository.id') && normalizado.includes('RUN_REPO_ID');
+      if (env.GH_TOKEN !== '${{ github.token }}' || overrides.length !== 0 || hasWrite || !temAssociacao || !identidadePorId) {
+        locais.push(`job ${job} resolve o PR fora do desenho (token, override, escrita, sem associação do run ou sem identidade por ID)`);
       }
       return;
     }
@@ -206,10 +209,12 @@ function falhasMetadata(texto) {
   const bruto = readFileSync(join(DIR, 'csbrasil-bot-pr-classify.yml'), 'utf8');
   /* --mutante resolve-*: aplica a mutação ao texto LIDO, como WSEC1/WSEC2 fazem
      com as fontes, para a régua base acender (o dict abaixo prova que ela morde). */
+  const cmdLookup = 'gh pr list --repo "$REPO" --state open \\\n              --json number,headRefOid,headRefName,headRepository --limit 300';
   const mutacoesResolve = {
     'resolve-volta-ao-pat': ['GH_TOKEN: ${{ github.token }}', 'GH_TOKEN: ${{ secrets.CSBRASIL_BOT_TOKEN }}'],
-    'resolve-com-escrita': ['gh pr list --repo "$REPO" --state open --json number,headRefOid --limit 300', 'gh api repos/x --jq .number; gh pr list --repo "$REPO" --state open --json number,headRefOid --limit 300'],
-    'resolve-sem-repo': ['gh pr list --repo "$REPO" --state open --json number,headRefOid --limit 300', 'gh pr list --state open --json number,headRefOid --limit 300'],
+    'resolve-com-escrita': [cmdLookup, 'gh api repos/x --jq .number; ' + cmdLookup],
+    'resolve-sem-repo': [cmdLookup, cmdLookup.replace(' --repo "$REPO"', '')],
+    'resolve-sem-id': ['.headRepository.id', '.headRepository.full_name'],
   };
   const texto = (MUT && mutacoesResolve[MUT])
     ? bruto.replace(mutacoesResolve[MUT][0], mutacoesResolve[MUT][1])

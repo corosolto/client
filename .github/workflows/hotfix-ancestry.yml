@@ -87,7 +87,7 @@ jobs:
         env:
           RUN_HEAD: ${{ github.event.workflow_run.head_sha }}
           RUN_BRANCH: ${{ github.event.workflow_run.head_branch || '' }}
-          RUN_REPO: ${{ github.event.workflow_run.head_repository.full_name || '' }}
+          RUN_REPO_ID: ${{ github.event.workflow_run.head_repository.id || '' }}
           RUN_PR: ${{ github.event.workflow_run.pull_requests[0].number || '' }}
         run: |
           if [ -z "$PR_NUMBER" ] && [ -n "$RUN_PR" ]; then
@@ -95,9 +95,12 @@ jobs:
             STATE=$(jq -r .state <<< "$INFO")
             HEAD_ATUAL=$(jq -r .headRefOid <<< "$INFO")
             BRANCH_ATUAL=$(jq -r .headRefName <<< "$INFO")
-            REPO_ATUAL=$(jq -r .headRepository.full_name <<< "$INFO")
+            # Identidade por ID: gh pr view entrega headRepository.full_name null
+            # (nameWithOwner vazio); o ID bate com head_repository.node_id do run.
+            REPO_ATUAL=$(jq -r .headRepository.id <<< "$INFO")
             if [ "$STATE" = "OPEN" ] && [ "$HEAD_ATUAL" = "$RUN_HEAD" ] \
-              && [ "$BRANCH_ATUAL" = "$RUN_BRANCH" ] && [ "$REPO_ATUAL" = "$RUN_REPO" ]; then
+              && [ "$BRANCH_ATUAL" = "$RUN_BRANCH" ] \
+              && [ -n "$REPO_ATUAL" ] && [ -n "$RUN_REPO_ID" ] && [ "$REPO_ATUAL" = "$RUN_REPO_ID" ]; then
               PR_NUMBER="$RUN_PR"
             fi
           elif [ -z "$PR_NUMBER" ] && [ -n "$RUN_HEAD" ]; then
@@ -106,9 +109,9 @@ jobs:
             if [ "$(jq length <<< "$LISTA")" -ge 300 ]; then
               echo "::notice::open PR list truncated at 300; refusing to resolve by head"
             else
-              MATCHES=$(jq --arg h "$RUN_HEAD" --arg b "$RUN_BRANCH" --arg r "$RUN_REPO" \
+              MATCHES=$(jq --arg h "$RUN_HEAD" --arg b "$RUN_BRANCH" --arg r "$RUN_REPO_ID" \
                 '[.[] | select(.headRefOid == $h and .headRefName == $b
-                                and (.headRepository.full_name // "") == $r) | .number]' <<< "$LISTA")
+                                and ((.headRepository.id // "") != "" and .headRepository.id == $r)) | .number]' <<< "$LISTA")
               if [ "$(jq length <<< "$MATCHES")" = "1" ]; then
                 PR_NUMBER=$(jq -r '.[0]' <<< "$MATCHES")
               fi
