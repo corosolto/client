@@ -212,6 +212,58 @@ def should_dispatch(pr, comments, kind):
     return previous != fingerprint(pr)
 
 
+def classify_evidence(pr_number, repository):
+    """Merge-gate evidence about the last bot classification (check_automerge).
+
+    Two proofs, read the same way by the automerge workflow before the first
+    decision and by automerge_merge before revalidation:
+
+    - `classify_state`: the last `classify` sweep state published by the BOT LOGIN
+      ONLY (not github-actions[bot]: for the debounce a forged marker only costs a
+      reevaluation, for the merge gate it would be a forged decision). It carries
+      the evaluated head and the digest of the reviews the classifier actually
+      saw — a review that landed between the classifier's read and its comment is
+      NOT in the digest, and stays out. Unreadable or missing: None.
+    - `estragacodigo_resolved_at`: when the `estragacodigo-resolved` label was
+      applied, so the gate can tell an acceptance written after a review from one
+      written before it. Unreadable: ''.
+
+    Unknown evidence must make the gate decide pending, never green.
+    """
+    if not isinstance(pr_number, int) or pr_number <= 0:
+        raise ValueError("pr_number must be a positive integer")
+    if not isinstance(repository, str) or repository.count("/") != 1:
+        raise ValueError("repository must be owner/name")
+    pages = json.loads(subprocess.check_output([
+        "gh", "api", "--paginate", "--slurp",
+        f"repos/{repository}/issues/{pr_number}/comments?per_page=100",
+    ], text=True))
+    comments = [comment for page in pages for comment in page]
+    do_bot = [
+        comment for comment in comments
+        if ((comment.get("user") or {}).get("login") or "").lower() == BOT_AUTHOR
+    ]
+    try:
+        state = last_evaluated(do_bot, "classify")
+    except ValueError:
+        state = None
+    event_pages = json.loads(subprocess.check_output([
+        "gh", "api", "--paginate", "--slurp",
+        f"repos/{repository}/issues/{pr_number}/events?per_page=100",
+    ], text=True))
+    events = [event for page in event_pages for event in page]
+    applied = [
+        event.get("created_at") or ""
+        for event in events
+        if event.get("event") == "labeled"
+        and (event.get("label") or {}).get("name") == "estragacodigo-resolved"
+    ]
+    return {
+        "classify_state": state,
+        "estragacodigo_resolved_at": max(applied, default=""),
+    }
+
+
 def selftest():
     failures = 0
     pr = {
@@ -297,6 +349,15 @@ def selftest():
         print("  FALHOU state round trip")
     else:
         print("  ok   state round trip")
+
+    for bad_number, bad_repo in ((0, "corosolto/client"), (1, "corosolto"), ("x", "a/b")):
+        try:
+            classify_evidence(bad_number, bad_repo)
+        except ValueError:
+            print(f"  ok   classify_evidence rejeita entrada inválida {bad_number!r}/{bad_repo!r}")
+        else:
+            failures += 1
+            print(f"  FALHOU classify_evidence aceitou entrada inválida {bad_number!r}/{bad_repo!r}")
 
     def raw_open_pr(number):
         return {

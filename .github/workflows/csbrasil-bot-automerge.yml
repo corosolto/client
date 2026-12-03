@@ -86,33 +86,24 @@ jobs:
         run: |
           python3 scripts/ci/pr_threads.py --selftest
           python3 scripts/ci/pr_threads.py --inject /tmp/automerge.json "$PR_NUMBER"
-      - name: Stamp the last classification time
+      - name: Stamp classification evidence
         if: env.pular != '1'
-        # check_automerge.py compara a data do último parecer do estraga-codigo com a
-        # última classificação do bot (comentário com o marcador, escrito pelo login do
-        # bot): parecer mais novo segura o merge até o sweep reclassificar. Sem
-        # comentário legível, o campo fica ausente e o check decide pendente.
+        # A MESMA evidência que automerge_merge.py coleta antes de revalidar
+        # (scripts/ci/bot_sweep.py:classify_evidence): o estado da última
+        # classificação publicada pelo login do bot — com a head e o digest dos
+        # pareceres que o classificador avaliou — e a data de aplicação do rótulo
+        # estragacodigo-resolved. check_automerge.py decide pendente quando a prova
+        # falta, quando a head diverge ou quando um parecer não consta no digest.
         run: |
           python3 - <<'PY'
-          import json, os, subprocess
-          marker = '## csbrasil-bot classification'
-          bot_login = 'csbrasil-BOT'
-          pages = json.loads(subprocess.check_output([
-              'gh', 'api', '--paginate', '--slurp',
-              f"repos/{os.environ['GITHUB_REPOSITORY']}/issues/{os.environ['PR_NUMBER']}/comments?per_page=100"
-          ], text=True))
-          comments = [comment for page in pages for comment in page]
-          meus = [c for c in comments
-                  if marker in c.get('body', '')
-                  and ((c.get('user') or {}).get('login') == bot_login)]
-          if meus:
-              payload = json.load(open('/tmp/automerge.json'))
-              payload['classify_commented_at'] = max(
-                  (c.get('updated_at') or '') for c in meus)
-              open('/tmp/automerge.json', 'w').write(json.dumps(payload))
-              print(f"classify_commented_at={payload['classify_commented_at']}")
-          else:
-              print('no bot classification comment found; check_automerge will treat as unknown')
+          import json, os
+          from scripts.ci.bot_sweep import classify_evidence
+          evidence = classify_evidence(int(os.environ['PR_NUMBER']), os.environ['GITHUB_REPOSITORY'])
+          payload = json.load(open('/tmp/automerge.json'))
+          payload.update(evidence)
+          open('/tmp/automerge.json', 'w').write(json.dumps(payload))
+          print(f"classify_state={'present' if evidence['classify_state'] else 'absent'} "
+                f"estragacodigo_resolved_at={evidence['estragacodigo_resolved_at'] or 'absent'}")
           PY
       - name: Attest complete Git evidence
         if: env.pular != '1'

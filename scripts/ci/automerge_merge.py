@@ -182,6 +182,11 @@ def current_attested_pr(pr: str) -> dict:
     payload = json.load(open('/tmp/automerge-attestation-input.json'))
     payload['pr'] = json.loads(current_raw.stdout)
     payload['pr']['unresolvedReviewThreads'] = unresolved_review_threads(os.environ['GITHUB_REPOSITORY'], int(pr))
+    # A MESMA evidência da primeira leitura (estado de classificação e data da
+    # resolução), coletada de novo: sem isso a revalidação aborta por input novo,
+    # e com evidência defasada o gate decidiria verde com parecer não avaliado.
+    from bot_sweep import classify_evidence
+    payload['pr'].update(classify_evidence(int(pr), os.environ['GITHUB_REPOSITORY']))
     payload['expected_repository'] = os.environ['GITHUB_REPOSITORY']
     attested = subprocess.run(
         [sys.executable, 'scripts/ci/pr_attestation.py', '--apply'],

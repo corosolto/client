@@ -17,6 +17,11 @@ import json
 import os
 import sys
 
+try:
+    from scripts.ci.bot_sweep import fingerprint
+except ImportError:  # executado como script: sys.path[0] é scripts/ci
+    from bot_sweep import fingerprint
+
 GOOD = {"SUCCESS", "SKIPPED", "NEUTRAL"}
 POLICY_CONTEXT = "politica-merge"
 # Workflows do próprio bot não são portão: o run que avalia aparece IN_PROGRESS no rollup
@@ -106,24 +111,31 @@ def decide(pr: dict) -> dict:
         "needs-estragacodigo-resolution" in labels
         and "estragacodigo-resolved" not in labels
     )
-    # Parecer do estraga-codigo mais novo que a ÚLTIMA classificação invalida o que o bot
-    # decidiu: sem os gatilhos de review no classify, o sweep reclassifica com latência
-    # de até 15 min, e o merge não pode usar decisão velha nesse intervalo — nem com
-    # `estragacodigo-resolved` ainda presente, nem em PR já liberado que ganhou parecer
-    # novo. Vale para parecer SEM thread (state COMMENTED): o que invalida é a data, não
-    # a thread. `classify_commented_at` é o `updated_at` do comentário de classificação
-    # do bot; sem comentário legível com parecer do revisor no PR, a data é desconhecida
-    # e trava (mesma regra do resto do arquivo).
+    # Provas de classificação para o merge (sem os gatilhos de review no classify, o
+    # sweep reclassifica com latência de até 15 min; a decisão usada nesse intervalo
+    # tem de provar o que avaliou):
+    # - `classify_state` é o estado de classificação publicado pelo login do bot: carrega
+    #   a head e o digest dos pareceres que o classificador REALMENTE viu — parecer que
+    #   entrou entre a leitura dele e o comentário não está no digest, e fica fora.
+    # - `estragacodigo_resolved_at` responde se houve aceite DEPOIS do último parecer do
+    #   estraga-codigo; parecer mais novo que a resolução é pendência, não limpeza.
+    # Prova ausente, head divergente ou parecer fora do digest: pendente (desconhecimento
+    # trava, mesma regra do resto do arquivo). Nada aqui depende de thread do parecer.
     reviews = pr.get("latestReviews") or []
-    classify_at = pr.get("classify_commented_at") or ""
+    state = pr.get("classify_state")
+    if not isinstance(state, dict):
+        state = None
+    resolved_at = pr.get("estragacodigo_resolved_at") or ""
     reviews_do_estraga = [
         review for review in reviews
         if (review.get("author") or {}).get("login") == "estraga-codigo"
     ]
-    review_apos_classificacao = bool(reviews_do_estraga) and bool(classify_at) and any(
-        (review.get("submittedAt") or "") > classify_at for review in reviews_do_estraga
+    review_apos_resolucao = bool(resolved_at) and any(
+        (review.get("submittedAt") or "") > resolved_at for review in reviews_do_estraga
     )
-    classificacao_desconhecida = bool(reviews_do_estraga) and not classify_at
+    classificacao_desconhecida = state is None and bool(reviews_do_estraga)
+    head_divergente = bool(state) and state.get("head_oid") != pr.get("headRefOid")
+    parecer_fora_do_digest = bool(state) and state.get("review_digest") != fingerprint(pr)["review_digest"]
     checks_green = bool(rollup_bruto) and check_rollup_ok(rollup_bruto)
     hotfix_main = "hotfix" in labels and pr.get("baseRefName") == "main"
     hotfix_verified = any(
@@ -151,17 +163,21 @@ def decide(pr: dict) -> dict:
     batch_review_ok = (
         "estragacodigo-resolved" in labels
         and pr.get("reviewDecision") != "CHANGES_REQUESTED"
-        and not review_apos_classificacao
+        and not review_apos_resolucao
     )
 
     # O status bloqueia merge de gente também, então só o que a política proíbe acende:
     # falha = pendência a consertar; pendente = falta decisão (dono/draft) ou dado.
     if estragacodigo_blocked:
         policy = ("failure", "estraga-codigo findings unresolved (needs-estragacodigo-resolution)")
-    elif review_apos_classificacao:
-        policy = ("failure", "estraga-codigo review newer than the last classification; re-run the classifier")
+    elif review_apos_resolucao:
+        policy = ("failure", "estraga-codigo review newer than the resolution; re-run the classifier")
     elif classificacao_desconhecida:
-        policy = ("pending", "classification timestamp unknown; re-run the bot")
+        policy = ("pending", "classification state unknown; re-run the bot")
+    elif head_divergente:
+        policy = ("pending", "classification predates the current head; re-run the bot")
+    elif parecer_fora_do_digest:
+        policy = ("pending", "reviews changed since the last classification; re-run the bot")
     elif "needs-hotfix-review" in labels:
         policy = ("failure", "hotfix ancestry needs review (needs-hotfix-review)")
     elif lista_incompleta and pr.get("full_diff_verified") is not True:
@@ -218,18 +234,18 @@ def decide(pr: dict) -> dict:
         "touches_workflows": touches_workflows,
         "human_blocked": human_blocked,
         "lista_incompleta": lista_incompleta,
-        "review_apos_classificacao": review_apos_classificacao,
+        "review_apos_resolucao": review_apos_resolucao,
     }
 
 
 # O que muda sem mudar a política: checks terminando e o mergeable recalculado. O resto
 # (head, base, labels, arquivos, revisão, conversas, draft) mudou = decisão velha.
-# latestReviews e classify_commented_at ficam fora de VOLATILE de propósito: um
-# parecer novo do estraga-codigo tem de invalidar a decisão publicada.
+# latestReviews, classify_state e estragacodigo_resolved_at ficam fora de VOLATILE de
+# propósito: um parecer novo do estraga-codigo tem de invalidar a decisão publicada.
 VOLATILE = {"statusCheckRollup", "mergeStateStatus"}
 POLICY_KEYS = ("auto_merge", "policy_state", "policy_description", "merge_kind",
                "estragacodigo_blocked", "touches_workflows", "human_blocked",
-               "lista_incompleta", "review_apos_classificacao")
+               "lista_incompleta", "review_apos_resolucao")
 
 
 def revalidate_decision(evaluated_pr, evaluated_result, current_pr):
@@ -262,14 +278,42 @@ def selftest() -> int:
         "reviewDecision": "APPROVED",
         "mergeStateStatus": "CLEAN",
         "baseRefName": "staging",
+        "baseRefOid": "c" * 40,
+        "headRefName": "feature/example",
+        "headRefOid": "a" * 40,
         "statusCheckRollup": verdes,
         "unresolvedReviewThreads": 0,
     }
 
+    # O próprio base nasce classificado em dia (o caminho feliz é um PR que o bot
+    # já avaliou); com() preserva essa regra para as variações.
+    base["classify_state"] = fingerprint(
+        {k: v for k, v in base.items() if k not in VOLATILE})
+
     def com(**kw):
+        # Toda fixture nasce classificada em dia: o estado publicado pelo bot é o
+        # fingerprint do próprio PR (head e digest dos pareceres que o classificador
+        # viu). Casos de divergência sobrescrevem `classify_state` depois.
+        # O fingerprint da fixture ignora os campos VOLATILE: o estado real vem do
+        # comentário publicado e não muda quando um check termina ou o mergeable é
+        # recalculado — recalculá-lo aqui faria a revalidação abortar à toa.
         pr = dict(base)
         pr.update(kw)
+        volateis = {k: pr.pop(k) for k in ("statusCheckRollup", "mergeStateStatus") if k in pr}
+        if "classify_state" not in kw:
+            pr["classify_state"] = fingerprint(pr)
+        pr.update(volateis)
         return pr
+
+    def digest_sem(review_at, resolved_at):
+        """Estado publicado ANTES de um parecer: o digest não o contém."""
+        pr = dict(base)
+        pr.update(latestReviews=[{
+            "author": {"login": "estraga-codigo"}, "state": "COMMENTED",
+            "submittedAt": review_at,
+        }], estragacodigo_resolved_at=resolved_at)
+        pr["classify_state"] = fingerprint(pr)
+        return pr["classify_state"]
 
     casos = [
         ("caminho feliz mescla", base, True),
@@ -281,27 +325,35 @@ def selftest() -> int:
         ("estragacodigo resolvido libera",
          com(labels=[{"name": "safe-automerge"}, {"name": "needs-estragacodigo-resolution"},
                      {"name": "estragacodigo-resolved"}]), True),
-        ("parecer novo do estraga-codigo invalida a classificação (sem thread)",
+        ("parecer novo do estraga-codigo invalida a resolução (sem thread)",
          com(latestReviews=[{"author": {"login": "estraga-codigo"}, "state": "COMMENTED",
                              "submittedAt": "2026-12-03T10:00:00Z"}],
-             classify_commented_at="2026-12-03T09:00:00Z"), False),
-        ("parecer novo do estraga-codigo invalida mesmo com resolução presente",
+             estragacodigo_resolved_at="2026-12-03T09:00:00Z"), False),
+        ("parecer novo do estraga-codigo invalida mesmo com digest em dia",
          com(labels=[{"name": "safe-automerge"}, {"name": "needs-estragacodigo-resolution"},
                      {"name": "estragacodigo-resolved"}],
              latestReviews=[{"author": {"login": "estraga-codigo"}, "state": "COMMENTED",
                              "submittedAt": "2026-12-03T10:00:00Z"}],
-             classify_commented_at="2026-12-03T09:00:00Z"), False),
-        ("parecer antigo do estraga-codigo não invalida",
+             estragacodigo_resolved_at="2026-12-03T09:00:00Z"), False),
+        ("resolução depois do parecer, digest em dia, mescla",
          com(latestReviews=[{"author": {"login": "estraga-codigo"}, "state": "COMMENTED",
                              "submittedAt": "2026-12-03T08:00:00Z"}],
-             classify_commented_at="2026-12-03T09:00:00Z"), True),
-        ("parecer novo de outro revisor não invalida",
-         com(latestReviews=[{"author": {"login": "humano"}, "state": "APPROVED",
-                             "submittedAt": "2026-12-03T10:00:00Z"}],
-             classify_commented_at="2026-12-03T09:00:00Z"), True),
-        ("parecer do estraga-codigo sem classificação legível não mescla",
+             estragacodigo_resolved_at="2026-12-03T09:00:00Z"), True),
+        ("parecer que chegou depois da leitura do classify não consta no digest",
          com(latestReviews=[{"author": {"login": "estraga-codigo"}, "state": "COMMENTED",
-                             "submittedAt": "2026-12-03T10:00:00Z"}]), False),
+                             "submittedAt": "2026-12-03T10:00:00Z"}],
+             estragacodigo_resolved_at="2026-12-03T11:00:00Z",
+             classify_state=digest_sem("2026-12-03T07:00:00Z", "2026-12-03T06:00:00Z")), False),
+        ("head divergente da classificação: pendente",
+         com(classify_state=dict(fingerprint(base), head_oid="b" * 40)), False),
+        ("parecer do estraga-codigo sem estado de classificação legível não mescla",
+         com(latestReviews=[{"author": {"login": "estraga-codigo"}, "state": "COMMENTED",
+                             "submittedAt": "2026-12-03T10:00:00Z"}],
+             estragacodigo_resolved_at="2026-12-03T11:00:00Z",
+             classify_state=None), False),
+        ("parecer novo de outro revisor com digest em dia não trava",
+         com(latestReviews=[{"author": {"login": "humano"}, "state": "APPROVED",
+                             "submittedAt": "2026-12-03T10:00:00Z"}]), True),
         ("label sem regra de revisão não bloqueia",
          com(labels=[{"name": "safe-automerge"}, {"name": "legacy-review-note"}]), True),
         ("mudança pedida não mescla", com(reviewDecision="CHANGES_REQUESTED"), False),
@@ -341,7 +393,7 @@ def selftest() -> int:
              headRepository={"nameWithOwner": "corosolto/client"}, expected_repository="corosolto/client",
              latestReviews=[{"author": {"login": "estraga-codigo"}, "state": "COMMENTED",
                              "submittedAt": "2026-12-03T10:00:00Z"}],
-             classify_commented_at="2026-12-03T09:00:00Z"), False),
+             estragacodigo_resolved_at="2026-12-03T09:00:00Z"), False),
         ("lote com lista incompleta e diff Git verificado mescla",
          com(labels=[{"name": "release"}, {"name": "estragacodigo-resolved"}],
              files=None, changedFiles=1720, full_diff_verified=True,
@@ -463,10 +515,18 @@ def selftest() -> int:
         ("parecer novo do estraga-codigo: vermelho",
          com(latestReviews=[{"author": {"login": "estraga-codigo"}, "state": "COMMENTED",
                              "submittedAt": "2026-12-03T10:00:00Z"}],
-             classify_commented_at="2026-12-03T09:00:00Z"), False, "failure"),
-        ("parecer sem classificação legível: pendente",
+             estragacodigo_resolved_at="2026-12-03T09:00:00Z"), False, "failure"),
+        ("parecer fora do digest: pendente",
          com(latestReviews=[{"author": {"login": "estraga-codigo"}, "state": "COMMENTED",
-                             "submittedAt": "2026-12-03T10:00:00Z"}]), False, "pending"),
+                             "submittedAt": "2026-12-03T10:00:00Z"}],
+             estragacodigo_resolved_at="2026-12-03T11:00:00Z",
+             classify_state=digest_sem("2026-12-03T07:00:00Z", "2026-12-03T06:00:00Z")),
+         False, "pending"),
+        ("parecer sem estado de classificação legível: pendente",
+         com(latestReviews=[{"author": {"login": "estraga-codigo"}, "state": "COMMENTED",
+                             "submittedAt": "2026-12-03T10:00:00Z"}],
+             estragacodigo_resolved_at="2026-12-03T11:00:00Z",
+             classify_state=None), False, "pending"),
         ("needs-hotfix-review: vermelho",
          com(labels=[{"name": "needs-hotfix-review"}]), False, "failure"),
         ("conversa aberta não pinta o status: a regra nativa segura e reavalia sozinha",
@@ -518,6 +578,10 @@ def selftest() -> int:
             {"name": "safe-automerge"}, {"name": "target:staging"},
         ]), False),
         ("revalidação rejeita review posterior", com(reviewDecision="CHANGES_REQUESTED"), False),
+        ("revalidação rejeita parecer do estraga-codigo posterior à avaliação",
+         com(latestReviews=[{"author": {"login": "estraga-codigo"}, "state": "COMMENTED",
+                             "submittedAt": "2026-12-03T10:00:00Z"}],
+             estragacodigo_resolved_at="2026-12-03T09:00:00Z"), False),
         ("check terminando depois não invalida a política", com(statusCheckRollup=[
             {"__typename": "CheckRun", "conclusion": "FAILURE"},
         ]), True),
@@ -534,6 +598,19 @@ def selftest() -> int:
         ok = aceitou == deve_aceitar
         erros += 0 if ok else 1
         print(f"  {'ok  ' if ok else 'FALHOU'} {nome}")
+
+    # Caso estável com parecer e resolução: a MESMA evidência nas duas leituras
+    # atravessa a revalidação (o que automerge_merge faz coletando de novo).
+    estavel = com(latestReviews=[{"author": {"login": "estraga-codigo"}, "state": "COMMENTED",
+                                  "submittedAt": "2026-12-03T08:00:00Z"}],
+                  estragacodigo_resolved_at="2026-12-03T09:00:00Z")
+    try:
+        revalidate_decision(estavel, decide(estavel), dict(estavel))
+    except ValueError:
+        erros += 1
+        print("  FALHOU caso estável com parecer e resolução atravessa a revalidação")
+    else:
+        print("  ok   caso estável com parecer e resolução atravessa a revalidação")
     return 0 if not erros else 1
 
 
