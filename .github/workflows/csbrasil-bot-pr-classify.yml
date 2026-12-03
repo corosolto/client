@@ -2,22 +2,21 @@ name: csbrasil-bot-pr-classify
 
 on:
   # `pull_request_target` dispara no PUSH, e o estraga-codigo revisa DEPOIS do push.
-  # Sem os gatilhos de review, o rotulador roda cedo demais, não vê o revisor e nunca
-  # volta para bloquear a pendência. Medido na PR #373, cujo autor real dos reviews é
-  # `estraga-codigo`.
+  # Os gatilhos de review SAÍRAM daqui: nesses eventos o workflow e o checkout vêm
+  # do MERGE REF do PR — o job com CSBRASIL_BOT_TOKEN rodava scripts/ci da árvore
+  # do PR com a credencial junto. A reclassificação pós-review agora é do sweep,
+  # que roda da main (contexto base) e dispara o classify pelo workflow_dispatch.
+  # O pareamento de datas (parecer novo invalida resolução velha) fica no
+  # check_automerge.py, então a latência do sweep não reabre janela de merge.
   pull_request_target:
     types: [opened, edited, labeled, unlabeled, reopened, synchronize, ready_for_review]
-  pull_request_review:
-    types: [submitted, dismissed]
-  pull_request_review_comment:
-    types: [created]
-  # Varredura: em PR vindo de FORK, os dois gatilhos de review acima rodam SEM os
-  # secrets do repositório (regra do GitHub), e o job abaixo não pode nem se
-  # identificar. O sweep roda no contexto base, com token, e reclassifica os PRs
-  # abertos pelo `workflow_dispatch` — é o que devolve a cobertura pós-estraga-codigo
-  # que os gatilhos de review dão nos PRs de casa.
+  # Varredura: o sweep roda no contexto base (main), com token, e reclassifica os
+  # PRs abertos pelo `workflow_dispatch` quando algum insumo de decisão mudou —
+  # inclusive um review novo do estraga-codigo (ver bot_sweep.should_dispatch).
+  # Cadência de 15 min: o GitHub pode atrasar ou descartar execuções agendadas,
+  # e a cobertura de fork depende só deste caminho.
   schedule:
-    - cron: '7,37 * * * *'
+    - cron: '7,22,37,52 * * * *'
   workflow_dispatch:
     inputs:
       pr_number:
@@ -43,20 +42,16 @@ concurrency:
   cancel-in-progress: ${{ github.actor != 'csbrasil-BOT' }}
 
 jobs:
-  # PORTÃO QUE NÃO PODE MEDIR NÃO VOTA (mesma regra do #402 para o portão de autoria em
-  # clone raso). `pull_request_review` e `pull_request_review_comment` num PR de FORK não
-  # recebem secret nenhum: o job não tem como se identificar, falhava no guard e pintava
-  # de vermelho um PR cujo autor não tem o que consertar. Medido em 11 dos 14 PRs de fork
-  # dos últimos 29 - e em 0 dos 15 de casa. O run de `pull_request_target` do MESMO commit
-  # passa e é ele que vale; para o resto, o sweep de meia em meia hora cobre.
+  # Só eventos cujo workflow e checkout vêm da BASE (pull_request_target e
+  # workflow_dispatch; o schedule/dispatch do sweep roda da main). Nenhum caminho
+  # com credencial nasce de merge ref do PR.
   # Label que o próprio bot aplicou não é insumo novo: o classify que a aplicou já
   # decidiu com ela e despachou o automerge no fim. Reclassificar só multiplicava runs
   # (cada label do bot = 1 classify + 1 automerge; 66% dos classify saíam cancelados).
   classify:
     if: >-
       (github.event_name == 'pull_request_target' ||
-      github.event_name == 'workflow_dispatch' ||
-      github.event.pull_request.head.repo.full_name == github.repository) &&
+      github.event_name == 'workflow_dispatch') &&
       !(github.event_name == 'pull_request_target' &&
       (github.event.action == 'labeled' || github.event.action == 'unlabeled') &&
       github.actor == 'csbrasil-BOT')
@@ -162,8 +157,6 @@ jobs:
           python3 scripts/ci/pr_classify.py --selftest
           python3 scripts/ci/pr_classify.py < /tmp/pr.json > /tmp/pr-labels.json
       - name: Gate on estraga-codigo review
-        env:
-          NEW_ESTRAGACODIGO_REVIEW: ${{ github.event_name == 'pull_request_review' && github.event.action == 'submitted' && github.event.review.user.login == 'estraga-codigo' }}
         run: |
           python3 - <<'PY'
           import json, os, subprocess
@@ -355,8 +348,11 @@ jobs:
               if not should_dispatch(pr, comments, 'classify'):
                   print(f'PR #{number}: unchanged base/head/labels/rollup/reviews; skipping classify')
                   continue
+              # --ref main explícito: o dispatch é o caminho de confiança deste
+              # endurecimento, e o YAML que roda tem de ser o da main protegida,
+              # nunca um default implícito.
               subprocess.run([
                   'gh', 'workflow', 'run', 'csbrasil-bot-pr-classify.yml',
-                  '--repo', repo, '-f', f'pr_number={number}',
+                  '--repo', repo, '--ref', 'main', '-f', f'pr_number={number}',
               ], check=False)
           PY

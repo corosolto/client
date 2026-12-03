@@ -86,6 +86,34 @@ jobs:
         run: |
           python3 scripts/ci/pr_threads.py --selftest
           python3 scripts/ci/pr_threads.py --inject /tmp/automerge.json "$PR_NUMBER"
+      - name: Stamp the last classification time
+        if: env.pular != '1'
+        # check_automerge.py compara a data do último parecer do estraga-codigo com a
+        # última classificação do bot (comentário com o marcador, escrito pelo login do
+        # bot): parecer mais novo segura o merge até o sweep reclassificar. Sem
+        # comentário legível, o campo fica ausente e o check decide pendente.
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess
+          marker = '## csbrasil-bot classification'
+          bot_login = 'csbrasil-BOT'
+          pages = json.loads(subprocess.check_output([
+              'gh', 'api', '--paginate', '--slurp',
+              f"repos/{os.environ['GITHUB_REPOSITORY']}/issues/{os.environ['PR_NUMBER']}/comments?per_page=100"
+          ], text=True))
+          comments = [comment for page in pages for comment in page]
+          meus = [c for c in comments
+                  if marker in c.get('body', '')
+                  and ((c.get('user') or {}).get('login') == bot_login)]
+          if meus:
+              payload = json.load(open('/tmp/automerge.json'))
+              payload['classify_commented_at'] = max(
+                  (c.get('updated_at') or '') for c in meus)
+              open('/tmp/automerge.json', 'w').write(json.dumps(payload))
+              print(f"classify_commented_at={payload['classify_commented_at']}")
+          else:
+              print('no bot classification comment found; check_automerge will treat as unknown')
+          PY
       - name: Attest complete Git evidence
         if: env.pular != '1'
         run: |
