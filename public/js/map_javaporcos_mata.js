@@ -16,7 +16,7 @@ const ACHATAMENTO = 0.62;          // copa é disco, não bola: proporção medi
 const NAVEGADOR = typeof document !== 'undefined';
 export const FOLHAGEM_URL = '/img/textures/folhagem_mata.webp';
 export const TRONCO_LADOS = 12;
-const HORIZONTE = 160;             // mata impostora além de HALF; vista da borda, a última copa fica a 169 m com 52% de névoa (a 240 m: 249 m, 94%)
+const HORIZONTE = 160;             // faixa cheia de copas além de HALF; a fileira rala até 240 m é do anelHorizonte
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler();
 const _p = new THREE.Vector3(), _s = new THREE.Vector3();
@@ -349,8 +349,8 @@ function cruzadoGeo() {
   return mergeGeometries(g);
 }
 
-/* Mata impostora de HALF a HALF + HORIZONTE: só copa, sem tronco nem colisor, no mesmo
-   lote da copa do mapa (zero chamada de desenho a mais). Passo cresce com a distância. */
+/* Mata impostora de HALF a HALF + HORIZONTE: só copa, sem tronco nem colisor, em
+   lotes de 128 m. O `r` é o da mata: mudar a contagem aqui muda a cor sorteada dos troncos. */
 function horizonte(campo, r, copas, cores, TOM) {
   const faixas = [[HALF - 1, HALF + 40, 4.2, 1], [HALF + 40, HALF + HORIZONTE, 11, 2.3]];
   for (const [r0, r1, passo, esc] of faixas) {
@@ -372,7 +372,7 @@ function horizonte(campo, r, copas, cores, TOM) {
 }
 
 /* Franja distante: só a fileira que fecha o céu entre os troncos vista da borda (régua JPFOLHA4).
-   Semente própria: não desloca o sorteio da mata. */
+   Semente própria: o anel não mexe no sorteio da mata e sai igual em toda partida. */
 function anelHorizonte(campo, TOM) {
   const r = semente(0x2b7e), matrizes = [], cores = [], r0 = HALF + 200, r1 = HALF + 240, passo = 12;
   for (let x = -r1; x <= r1; x += passo) for (let z = -r1; z <= r1; z += passo) {

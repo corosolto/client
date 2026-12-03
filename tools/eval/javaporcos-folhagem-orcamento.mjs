@@ -18,6 +18,8 @@
      JPFOLHA4  a franja distante existe nos três mapas, barata e sem buraco: um desenho, até
              TETO_ANEL copas, sem sombra, e de v = 58 olhando para fora em cada lado nenhum vão
              de azimute acima de VAO_MAX graus entre copas. Sem ela o céu a oeste cresceu 17 a 21%.
+             Cada copa fica entre ALTURA_MIN e ALTURA_MAX do chão (o código põe de 8,7 a 13,7 m), e
+             montar o mapa com outra semente de partida dá o mesmo anel.
 
    USO
      node tools/eval/javaporcos-folhagem-orcamento.mjs
@@ -26,18 +28,23 @@
      node tools/eval/javaporcos-folhagem-orcamento.mjs --mutante=horizonte    # JPFOLHA3 vermelha (teto)
      node tools/eval/javaporcos-folhagem-orcamento.mjs --mutante=horizonte-ralo  # JPFOLHA3 vermelha (piso)
      node tools/eval/javaporcos-folhagem-orcamento.mjs --mutante=franja-sem-oeste  # JPFOLHA4 vermelha
+     node tools/eval/javaporcos-folhagem-orcamento.mjs --mutante=franja-enterrada  # JPFOLHA4 vermelha (altura)
+     node tools/eval/javaporcos-folhagem-orcamento.mjs --mutante=franja-aleatoria  # JPFOLHA4 vermelha (repetível)
+   Mutante só passa se a regra esperada, e só ela, ficar vermelha.
    ============================================================================ */
 import { THREE, initTextures, bootGame } from './harness.mjs';
 
 const PISO_HORIZONTE = 4400, TETO_HORIZONTE = 4500;
-const TETO_ANEL = 700, VAO_MAX = 1.5;
+const TETO_ANEL = 700, VAO_MAX = 1.5, ALTURA_MIN = 8, ALTURA_MAX = 14.5;
 const MAPAS = ['invasao_javaporcos', 'distrito_rural', 'vila_da_mata'];
-const MUTANTES = ['luz-local', 'emissivemap', 'horizonte', 'horizonte-ralo', 'franja-sem-oeste'];
+const MUTANTES = { 'luz-local': 'JPFOLHA1', emissivemap: 'JPFOLHA2', horizonte: 'JPFOLHA3', 'horizonte-ralo': 'JPFOLHA3',
+  'franja-sem-oeste': 'JPFOLHA4', 'franja-enterrada': 'JPFOLHA4', 'franja-aleatoria': 'JPFOLHA4' };
 const mutante = process.argv.find((a) => a.startsWith('--mutante='))?.slice(10) || '';
-if (mutante && !MUTANTES.includes(mutante)) throw new Error(`mutante desconhecido: ${mutante}`);
+if (mutante && !MUTANTES[mutante]) throw new Error(`mutante desconhecido: ${mutante}`);
 
 const texturas = initTextures();
 const jogos = MAPAS.map((id) => bootGame(id, { textures: texturas }));
+const reprises = MAPAS.map((id) => bootGame(id, { textures: texturas, seed: 987654 }));
 const jogo = jogos[0], ultimo = jogos.at(-1);
 const folhas = [];
 jogo.world.root.traverse((o) => { if (o.isInstancedMesh && o.material?.name === 'mata-folhagem') folhas.push(o); });
@@ -70,6 +77,13 @@ if (mutante === 'franja-sem-oeste') ultimo.world.root.traverse((o) => {
   const m = new THREE.Matrix4(), zero = new THREE.Matrix4().makeScale(0, 0, 0);
   for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); if (m.elements[12] < -200 && Math.abs(m.elements[14]) < 200) o.setMatrixAt(i, zero); }
 });
+const cadaCopa = (g, muda) => g.world.root.traverse((o) => {
+  if (o.name !== 'mata-anel-horizonte') return;
+  const m = new THREE.Matrix4();
+  for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); muda(m.elements); o.setMatrixAt(i, m); }
+});
+if (mutante === 'franja-enterrada') for (const g of [ultimo, reprises.at(-1)]) cadaCopa(g, (e) => { e[13] -= 60; });
+if (mutante === 'franja-aleatoria') cadaCopa(reprises.at(-1), (e) => { e[12] += Math.random() - 0.5; });
 if (mutante === 'horizonte-ralo') ultimo.world.root.traverse((o) => { if (o.name === 'mata-copa-horizonte') o.count >>= 1; });
 
 /* Programa de fragmento como o WebGLProgram monta: onBeforeCompile sobre o ShaderLib
@@ -123,9 +137,16 @@ regra('JPFOLHA3', porMapa.every(([, n]) => n >= PISO_HORIZONTE && n <= TETO_HORI
 const LADOS = { N: [0, -58, 0, -1], S: [0, 58, 0, 1], O: [-58, 0, -1, 0], L: [58, 0, 1, 0] };
 const franjas = jogos.map((g, i) => {
   const malhas = []; g.world.root.traverse((o) => { if (o.name === 'mata-anel-horizonte') malhas.push(o); });
-  const o = malhas[0], m = new THREE.Matrix4(); let pior = 90;
+  const o = malhas[0], m = new THREE.Matrix4(); let pior = 90, baixa = Infinity, alta = -Infinity, igual = false;
   if (o) {
     pior = 0;
+    for (let k = 0; k < o.count; k++) {
+      o.getMatrixAt(k, m); const e = m.elements, h = e[13] - g.world.terrainHeightAt(e[12], e[14]);
+      if (m.getMaxScaleOnAxis() > 0) { baixa = Math.min(baixa, h); alta = Math.max(alta, h); }
+    }
+    let outra = null; reprises[i].world.root.traverse((p) => { if (p.name === 'mata-anel-horizonte') outra = p; });
+    const mesmos = (a, b) => !!a && !!b && a.length === b.length && a.every((v, k) => v === b[k]);
+    igual = !!outra && outra.count === o.count && mesmos(o.instanceMatrix.array, outra.instanceMatrix.array) && mesmos(o.instanceColor?.array, outra.instanceColor?.array);
     for (const [x, z, dx, dz] of Object.values(LADOS)) {
       const arcos = [];
       for (let k = 0; k < o.count; k++) {
@@ -139,12 +160,12 @@ const franjas = jogos.map((g, i) => {
       if (fim < 40 * Math.PI / 180) pior = Math.max(pior, 40 - fim * 180 / Math.PI);
     }
   }
-  return { id: MAPAS[i], n: o?.count || 0, pior, ok: malhas.length === 1 && o.count > 0 && o.count <= TETO_ANEL && !o.castShadow && o.material === folha && pior <= VAO_MAX };
+  return { id: MAPAS[i], n: o?.count || 0, pior, baixa, alta, igual, ok: malhas.length === 1 && o.count > 0 && o.count <= TETO_ANEL && !o.castShadow && o.material === folha && pior <= VAO_MAX && baixa >= ALTURA_MIN && alta <= ALTURA_MAX && igual };
 });
-regra('JPFOLHA4', franjas.every((f) => f.ok), `franja ${franjas.map((f) => `${f.id} ${f.n} copas, maior vão ${f.pior.toFixed(2)}°`).join('; ')} (teto ${TETO_ANEL}, vão ${VAO_MAX}°)`);
+regra('JPFOLHA4', franjas.every((f) => f.ok), `franja ${franjas.map((f) => `${f.id} ${f.n} copas, maior vão ${f.pior.toFixed(2)}°, altura ${f.baixa.toFixed(1)} a ${f.alta.toFixed(1)} m, repetível ${f.igual ? 'sim' : 'NÃO'}`).join('; ')} (teto ${TETO_ANEL}, vão ${VAO_MAX}°)`);
 
 if (mutante) {
-  if (!falhas.length) { console.error(`✗ mutante ${mutante} passou: a régua não morde`); process.exit(1); }
+  if (falhas.join() !== MUTANTES[mutante]) { console.error(`✗ mutante ${mutante}: esperava só ${MUTANTES[mutante]} vermelha, veio ${falhas.join(', ') || 'nada'}`); process.exit(1); }
   console.log(`✓ mutante ${mutante} reprovou ${falhas.join(', ')}, como devia`);
   process.exit(0);
 }
