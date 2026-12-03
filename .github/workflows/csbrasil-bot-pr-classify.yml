@@ -1,15 +1,17 @@
 name: csbrasil-bot-pr-classify
 
 on:
-  # `pull_request_target` dispara no PUSH, e o estraga-codigo revisa DEPOIS do push.
-  # Os gatilhos de review SAÍRAM daqui: nesses eventos o workflow e o checkout vêm
-  # do MERGE REF do PR — o job com CSBRASIL_BOT_TOKEN rodava scripts/ci da árvore
-  # do PR com a credencial junto. A reclassificação pós-review agora é do sweep,
-  # que roda da main (contexto base) e dispara o classify pelo workflow_dispatch.
-  # O pareamento de datas (parecer novo invalida resolução velha) fica no
-  # check_automerge.py, então a latência do sweep não reabre janela de merge.
-  pull_request_target:
-    types: [opened, edited, labeled, unlabeled, reopened, synchronize, ready_for_review]
+  # `pull_request_target` (bloqueado por default em repositórios públicos desde
+  # 02/12/2026, changelog "pull_request_target blocked by default December 2") foi
+  # substituído pelo padrão watcher: `workflow_run` dispara DEPOIS do pr-fast do
+  # PR completar e roda o workflow da REF PADRÃO (main) — YAML e checkout da main,
+  # com a credencial, nunca código da head do PR. Os gatilhos de review já tinham
+  # saído: nesses eventos o workflow e o checkout vêm do merge ref do PR. O
+  # pareamento de datas (parecer novo invalida resolução velha) fica no
+  # check_automerge.py, então a latência não reabre janela de merge.
+  workflow_run:
+    workflows: [pr-fast]
+    types: [completed]
   # Varredura: o sweep roda no contexto base (main), com token, e reclassifica os
   # PRs abertos pelo `workflow_dispatch` quando algum insumo de decisão mudou —
   # inclusive um review novo do estraga-codigo (ver bot_sweep.should_dispatch).
@@ -31,41 +33,51 @@ permissions:
   pull-requests: write
   issues: write
 
-# BUG-68: um review com N comentários dispara N gatilhos NO MESMO SEGUNDO; os
-# runs paralelos leem a lista antes de qualquer um postar e cada um publica o
-# seu (PR #348: 5 idênticos mesmo com dedupe). Serializa por PR: 1 run vivo.
-# Label posta pelo PRÓPRIO bot não reclassifica (o job abaixo pula), mas o run pulado
-# ainda nasceria no grupo do PR e, pendente, cancelaria o run pendente de um evento real
-# (o GitHub mantém um só pendente por grupo). Por isso ele ganha grupo próprio.
+# BUG-68: runs paralelos liam a lista antes de qualquer um postar e cada um
+# publicava o seu (PR #348: 5 idênticos mesmo com dedupe). Serializa por PR:
+# 1 run vivo. O workflow_run traz o PR pela head do run monitorado; sem PR
+# aberto casado (push de branch sem PR), o job resolve e encerra quieto.
 concurrency:
-  group: pr-classify-${{ github.event.pull_request.number || inputs.pr_number }}${{ (github.event_name == 'pull_request_target' && (github.event.action == 'labeled' || github.event.action == 'unlabeled') && github.actor == 'csbrasil-BOT') && format('-rotulo-do-bot-{0}', github.run_id) || '' }}
+  group: pr-classify-${{ inputs.pr_number || github.event.workflow_run.pull_requests[0].number || github.event.workflow_run.id || 'sweep' }}
   cancel-in-progress: ${{ github.actor != 'csbrasil-BOT' }}
 
 jobs:
-  # Só eventos cujo workflow e checkout vêm da BASE (pull_request_target e
+  # Só eventos cujo workflow e checkout vêm da REF PADRÃO (workflow_run e
   # workflow_dispatch; o schedule/dispatch do sweep roda da main). Nenhum caminho
   # com credencial nasce de merge ref do PR.
-  # Label que o próprio bot aplicou não é insumo novo: o classify que a aplicou já
-  # decidiu com ela e despachou o automerge no fim. Reclassificar só multiplicava runs
-  # (cada label do bot = 1 classify + 1 automerge; 66% dos classify saíam cancelados).
   classify:
     if: >-
-      (github.event_name == 'pull_request_target' ||
-      github.event_name == 'workflow_dispatch') &&
-      !(github.event_name == 'pull_request_target' &&
-      (github.event.action == 'labeled' || github.event.action == 'unlabeled') &&
-      github.actor == 'csbrasil-BOT')
+      github.event_name == 'workflow_run' ||
+      github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
       # Sem fallback: comentário nascido como github-actions[bot] é o defeito
       # da PR #348 (5 idênticos) — sem o secret o job falha alto na cara.
       GH_TOKEN: ${{ secrets.CSBRASIL_BOT_TOKEN }}
-      PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
+      PR_NUMBER: ${{ inputs.pr_number || '' }}
       DESIRED_BASE_BRANCH: ${{ vars.PR_DEFAULT_BASE_BRANCH || 'staging' }}
       BUGFIX_ASSIGNEE: ${{ vars.BUGFIX_ASSIGNEE || 'nunreasonable' }}
     steps:
+      - name: Resolve the pull request
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          if [ -z "$PR_NUMBER" ] && [ -n "$HEAD_SHA" ]; then
+            PR_NUMBER=$(gh pr list --state open --json number,headRefOid --limit 100 \
+              --jq ".[] | select(.headRefOid == \"$HEAD_SHA\") | .number" | head -n 1)
+          fi
+          if [ -z "$PR_NUMBER" ]; then
+            echo "::notice::no open pull request for this event; nothing to classify"
+            echo "skip=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "number=$PR_NUMBER" >> "$GITHUB_OUTPUT"
+            echo "PR_NUMBER=$PR_NUMBER" >> "$GITHUB_ENV"
+          fi
       - name: Guard de identidade
+        if: steps.pr.outputs.skip != '1'
         run: |
           if [ -z "$GH_TOKEN" ]; then
             echo "::error::CSBRASIL_BOT_TOKEN ausente — crie o secret (PAT da conta csbrasil-bot, scopes: repo/workflow). Sem ele o classify posta como github-actions[bot] ou não posta."
@@ -73,18 +85,23 @@ jobs:
           fi
       # Leve (CL1): o job só roda scripts/ci/*.py e `git ls-remote`; o resto vem da API.
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        if: steps.pr.outputs.skip != '1'
         with:
           fetch-depth: 0
           filter: blob:none
           sparse-checkout: scripts/ci
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        if: steps.pr.outputs.skip != '1'
         with:
           python-version: '3.13'
       - name: Ensure labels exist
+        if: steps.pr.outputs.skip != '1'
         run: python3 scripts/ci/ensure_labels.py safe-automerge needs-staging needs-human-gameplay needs-human-backend target:main target:staging target:release needs-estragacodigo-resolution estragacodigo-resolved bugfix hotfix release release-batch release-hotfix needs-hotfix-review
       - name: Fetch PR metadata
+        if: steps.pr.outputs.skip != '1'
         run: GH_TOKEN="${{ github.token }}" gh pr view "$PR_NUMBER" --json title,body,labels,files,additions,deletions,changedFiles,baseRefName,baseRefOid,mergeStateStatus,headRefName,headRefOid,headRepository,author,assignees,statusCheckRollup,latestReviews,reviewRequests,reviewDecision > /tmp/pr.json
       - name: Route PR and set assignee
+        if: steps.pr.outputs.skip != '1'
         run: |
           python3 - <<'PY'
           import json, os, pathlib
@@ -136,8 +153,10 @@ jobs:
                              input=json.dumps({'assignees': [route['add_assignee']]}), text=True, check=True)
           PY
       - name: Refresh PR metadata after routing
+        if: steps.pr.outputs.skip != '1'
         run: GH_TOKEN="${{ github.token }}" gh pr view "$PR_NUMBER" --json title,body,labels,files,additions,deletions,changedFiles,baseRefName,baseRefOid,mergeStateStatus,headRefName,headRefOid,headRepository,author,assignees,statusCheckRollup,latestReviews,reviewRequests,reviewDecision > /tmp/pr.json
       - name: Attest complete Git evidence
+        if: steps.pr.outputs.skip != '1'
         run: |
           python3 scripts/ci/release_policy.py --selftest
           python3 scripts/ci/pr_attestation.py --selftest
@@ -153,10 +172,12 @@ jobs:
           python3 scripts/ci/pr_attestation.py --classify < /tmp/pr-attestation-input.json > /tmp/pr-attested.json
           mv /tmp/pr-attested.json /tmp/pr.json
       - name: Classify PR
+        if: steps.pr.outputs.skip != '1'
         run: |
           python3 scripts/ci/pr_classify.py --selftest
           python3 scripts/ci/pr_classify.py < /tmp/pr.json > /tmp/pr-labels.json
       - name: Gate on estraga-codigo review
+        if: steps.pr.outputs.skip != '1'
         run: |
           python3 - <<'PY'
           import json, os, subprocess
@@ -219,6 +240,7 @@ jobs:
           python3 scripts/ci/estragacodigo_gate.py --selftest
           python3 scripts/ci/estragacodigo_gate.py < /tmp/pr-estragacodigo.json > /tmp/pr-estragacodigo-labels.json
       - name: Record what the gate actually read
+        if: steps.pr.outputs.skip != '1'
         # O comentário de classificação publica o sweep state; para o merge gate,
         # esse estado tem de provar o que o GATE avaliou — a leitura REST DEPOIS
         # do snapshot inicial, não o snapshot. Sem isto, um parecer que entra
@@ -245,6 +267,7 @@ jobs:
           open('/tmp/pr.json', 'w').write(json.dumps(pr))
           PY
       - name: Fail if the head moved before labels and state are published
+        if: steps.pr.outputs.skip != '1'
         run: |
           HEAD_ATUAL=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq '.head.sha')
           HEAD_ATESTADA=$(python3 -c "import json; print(json.load(open('/tmp/pr.json'))['headRefOid'])")
@@ -253,6 +276,7 @@ jobs:
             exit 1
           fi
       - name: Apply labels
+        if: steps.pr.outputs.skip != '1'
         run: |
           python3 - <<'PY'
           import json, os, subprocess
@@ -270,6 +294,7 @@ jobs:
               subprocess.run(['gh', 'api', '-X', 'DELETE', f'repos/{repo}/issues/{n}/labels/{urllib.parse.quote(lab)}'], check=False)
           PY
       - name: Request estraga-codigo review
+        if: steps.pr.outputs.skip != '1'
         run: |
           python3 - <<'PY'
           import json, os, subprocess
@@ -282,6 +307,7 @@ jobs:
               ], input=json.dumps({'reviewers': ['estraga-codigo']}), text=True, check=True)
           PY
       - name: Update bot classification comment
+        if: steps.pr.outputs.skip != '1'
         run: |
           python3 - <<'PY'
           import json, subprocess, pathlib
@@ -346,7 +372,7 @@ jobs:
       # `politica-merge` e arma/desarma o auto-merge nativo. É o único gatilho dele.
       # PR fechado (label/edição depois do merge) não tem política a decidir.
       - name: Reavalia a política de merge
-        if: github.event.pull_request.state != 'closed'
+        if: steps.pr.outputs.skip != '1'
         run: gh workflow run csbrasil-bot-automerge.yml --repo "$GITHUB_REPOSITORY" -f pr_number="$PR_NUMBER"
 
   # Reclassifica os PRs abertos pelo caminho que TEM secret. Idempotente: o classify

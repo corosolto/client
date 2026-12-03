@@ -1,46 +1,96 @@
 name: hotfix-ancestry-gate
 
+# O check `hotfix-ancestry` (exigido pelo ruleset) rodava em `pull_request_target`,
+# bloqueado por default em repositórios públicos desde 02/12/2026. Migração para o
+# padrão watcher: o job roda no contexto da REF PADRÃO (main) — YAML e checkout da
+# main, dados do PR pela API, nada executado da head. O `workflow_run` dispara
+# depois do pr-fast do PR completar; a varredura de 15 minutos cobre o que não
+# dispara (labels/base, PR de fork aguardando aprovação) e dispara por PR.
+# O check `hotfix-ancestry` é PUBLICADO na head do PR por este workflow porque o
+# job do dispatch/schedule não roda na head do PR.
 on:
-  pull_request_target:
-    types: [opened, edited, labeled, unlabeled, reopened, synchronize, ready_for_review]
+  workflow_run:
+    workflows: [pr-fast]
+    types: [completed]
   workflow_dispatch:
     inputs:
       pr_number:
         description: Pull request number to verify
         required: true
         type: number
+  schedule:
+    - cron: '17,32,47,2 * * * *'
 
 permissions:
   contents: read
   pull-requests: read
+  checks: write
 
 concurrency:
-  group: hotfix-ancestry-${{ github.event.pull_request.number || inputs.pr_number }}
+  group: hotfix-ancestry-${{ inputs.pr_number || github.event.workflow_run.pull_requests[0].number || github.event.workflow_run.id || 'sweep' }}
   cancel-in-progress: true
 
 jobs:
+  varredura:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Dispara o gate por PR aberto
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          for pr in $(gh pr list --repo "$REPO" --state open --json number --jq '.[].number'); do
+            gh workflow run hotfix-ancestry.yml --repo "$REPO" --ref main -f "pr_number=$pr" || true
+          done
+
   verify:
-    name: hotfix-ancestry
+    if: github.event_name != 'schedule'
+    name: hotfix-ancestry-check
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
       GH_TOKEN: ${{ github.token }}
-      PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
+      PR_NUMBER: ${{ inputs.pr_number || '' }}
     steps:
+      - name: Resolve the pull request
+        id: pr
+        env:
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          if [ -z "$PR_NUMBER" ] && [ -n "$HEAD_SHA" ]; then
+            PR_NUMBER=$(gh pr list --state open --json number,headRefOid --limit 100 \
+              --jq ".[] | select(.headRefOid == \"$HEAD_SHA\") | .number" | head -n 1)
+          fi
+          if [ -z "$PR_NUMBER" ]; then
+            echo "::notice::no open pull request for this event; nothing to verify"
+            echo "skip=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "number=$PR_NUMBER" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        if: steps.pr.outputs.skip != '1'
         with:
           fetch-depth: 0
           filter: blob:none
           sparse-checkout: scripts/ci
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        if: steps.pr.outputs.skip != '1'
         with:
           python-version: '3.13'
       - name: Require main-only ancestry for hotfixes targeting main
+        if: steps.pr.outputs.skip != '1'
+        id: ancestry
+        env:
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
         run: |
           gh pr view "$PR_NUMBER" --json title,labels,baseRefName,baseRefOid,headRefName,headRefOid,headRepository > /tmp/hotfix-ancestry-pr.json
           python3 scripts/ci/release_policy.py --selftest
           python3 scripts/ci/pr_attestation.py --selftest
-          python3 - <<'PY'
+          CONCLUSION=success
+          SUMMARY="Hotfix ancestry is main-only; complete diff and head/base OIDs are attested."
+          python3 - <<'PY' || { CONCLUSION=failure; SUMMARY="Hotfix must contain the current main as ancestor and no unpublished staging commits."; }
           import json, os, subprocess, sys
           pr = json.load(open('/tmp/hotfix-ancestry-pr.json'))
           channel = json.loads(subprocess.check_output([
@@ -65,3 +115,24 @@ jobs:
               sys.exit(1)
           print('Hotfix ancestry is main-only; complete diff and head/base OIDs are attested.')
           PY
+          echo "conclusion=$CONCLUSION" >> "$GITHUB_OUTPUT"
+          echo "summary=$SUMMARY" >> "$GITHUB_OUTPUT"
+          [ "$CONCLUSION" = success ] || exit 1
+      - name: Publish the hotfix-ancestry check on the pull request head
+        # Sem conclusão publicável (infra falhou antes de avaliar), o check fica
+        # AUSENTE na head — required ausente não mescla, e o próximo sweep refaz.
+        # Vermelho só quando a avaliação de fato reprovou.
+        if: steps.pr.outputs.skip != '1' && always() && steps.ancestry.outputs.conclusion != ''
+        env:
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+          CONCLUSION: ${{ steps.ancestry.outputs.conclusion }}
+          SUMMARY: ${{ steps.ancestry.outputs.summary }}
+        run: |
+          HEAD_SHA=$(gh api "repos/${{ github.repository }}/pulls/$PR_NUMBER" --jq '.head.sha')
+          RUN_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          gh api -X POST "repos/${{ github.repository }}/check-runs" \
+            -f "name=hotfix-ancestry" -f "head_sha=$HEAD_SHA" \
+            -f "status=completed" -f "conclusion=$CONCLUSION" \
+            -f "output[title]=$SUMMARY" \
+            -f "output[summary]=$SUMMARY (verified by hotfix-ancestry from the default branch)" \
+            -f "details_url=$RUN_URL"

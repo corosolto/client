@@ -11,14 +11,19 @@
 # Sem essa lista, o primeiro conserto errado reescreve o mapa de um colaborador e
 # ninguém repara — e a confiança de todo mundo de fora vai junto.
 #
-# `pull_request_target` porque é o único gatilho que enxerga secret em PR de fork
-# (ver a régua WSEC1). O checkout é do MERGE do PR e roda apenas ferramentas do
-# repositório base sobre ele — nunca `npm run` de script vindo do fork.
+# `pull_request_target` era o único gatilho que enxergava secret em PR de fork
+# (ver a régua WSEC1), e está bloqueado por default em repositórios públicos desde
+# 02/12/2026 (changelog "pull_request_target blocked by default December 2").
+# Migração para o padrão watcher: `workflow_run` dispara DEPOIS do pr-fast do PR
+# completar e roda o workflow da REF PADRÃO (main) — o YAML com a credencial nunca
+# vem da head do PR. O checkout continua sendo do MERGE do PR e roda apenas
+# ferramentas do repositório base sobre ele — nunca `npm run` de script do fork.
 name: autofix
 
 on:
-  pull_request_target:
-    types: [opened, reopened, synchronize, ready_for_review]
+  workflow_run:
+    workflows: [pr-fast]
+    types: [completed]
   # A MAIN ANDANDO é o que desatualiza PR, não o PR se mexendo. Foram 9 `chore(release)`
   # em 20 horas, e cada um reescreve README/STATUS/ARCH/docs — reabrindo conflito em TODO
   # PR aberto ao mesmo tempo. Sem este gatilho o autofix só acorda quando o autor empurra,
@@ -37,7 +42,7 @@ permissions:
   pull-requests: write
 
 concurrency:
-  group: autofix-${{ github.event.pull_request.number || inputs.pr_number || github.sha }}
+  group: autofix-${{ inputs.pr_number || github.event.workflow_run.pull_requests[0].number || github.event.workflow_run.id || github.sha }}
   cancel-in-progress: true
 
 jobs:
@@ -87,12 +92,12 @@ jobs:
           done < /tmp/atrasados.txt
 
   autofix:
-    if: github.event_name != 'push' && github.event.pull_request.draft != true
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
       GH_TOKEN: ${{ secrets.CSBRASIL_BOT_TOKEN }}
-      PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
+      PR_NUMBER: ${{ inputs.pr_number || '' }}
       REPO: ${{ github.repository }}
     steps:
       - name: Guard de identidade
@@ -102,11 +107,32 @@ jobs:
             echo "pular=1" >> "$GITHUB_ENV"
           fi
 
+      - name: Resolve the pull request
+        if: env.pular != '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          if [ -z "$PR_NUMBER" ] && [ -n "$HEAD_SHA" ]; then
+            PR_NUMBER=$(gh pr list --state open --json number,headRefOid --limit 100 \
+              --jq ".[] | select(.headRefOid == \"$HEAD_SHA\") | .number" | head -n 1)
+          fi
+          if [ -z "$PR_NUMBER" ]; then
+            echo "::notice::no open pull request for this event; nothing to fix"
+            echo "pular=1" >> "$GITHUB_ENV"
+          else
+            echo "PR_NUMBER=$PR_NUMBER" >> "$GITHUB_ENV"
+            if [ "$(gh pr view "$PR_NUMBER" --repo "$REPO" --json isDraft --jq '.isDraft')" = "true" ]; then
+              echo "::notice::draft pull request; autofix waits for ready_for_review"
+              echo "pular=1" >> "$GITHUB_ENV"
+            fi
+          fi
+
       - name: Dados do PR
         if: env.pular != '1'
         run: |
           gh pr view "$PR_NUMBER" --repo "$REPO" \
-            --json headRefName,headRepository,headRepositoryOwner,maintainerCanModify > /tmp/pr.json
+            --json headRefName,headRepository,headRepositoryOwner,maintainerCanModify,baseRefName > /tmp/pr.json
           {
             echo "HEAD_REF=$(jq -r .headRefName /tmp/pr.json)"
             echo "HEAD_REPO=$(jq -r '.headRepositoryOwner.login + "/" + .headRepository.name' /tmp/pr.json)"
@@ -136,7 +162,7 @@ jobs:
           git config user.name  "csbrasil-bot"
           git config user.email "csbrasil-bot@users.noreply.github.com"
           git remote add base "https://github.com/$REPO.git" 2>/dev/null || true
-          BASE="${{ github.event.pull_request.base.ref || 'main' }}"
+          BASE="$(jq -r .baseRefName /tmp/pr.json)"
           git fetch base "$BASE"
           # A trava é extraída AQUI, logo depois do fetch: mais adiante o `FETCH_HEAD` já
           # pode ter sido sobrescrito, e o `git show` falhava com "exists on disk, but not
@@ -214,7 +240,7 @@ jobs:
       - name: Restaura as ferramentas da base (somente fork)
         if: env.pular != '1' && env.HEAD_REPO != env.REPO
         run: |
-          git fetch base "${{ github.event.pull_request.base.ref || 'main' }}"
+          git fetch base "$BASE"
           # O lock vem JUNTO com o package.json: `npm ci` exige que os dois batam, e
           # restaurar só um deles quebra a instalação (medido em 22/08, 2 de 10 runs).
           git checkout FETCH_HEAD -- tools/ scripts/ package.json package-lock.json
@@ -241,7 +267,7 @@ jobs:
         if: env.pular != '1' && steps.merge.outputs.humano == '1'
         run: |
           gh pr comment "$PR_NUMBER" --repo "$REPO" --body \
-            "🤖 **autofix**: the base branch advanced and a conflict affects source code. Human review is required. The run log lists the conflicting files. Run \`git merge origin/${{ github.event.pull_request.base.ref || 'main' }}\` and resolve the conflict."
+            "🤖 **autofix**: the base branch advanced and a conflict affects source code. Human review is required. The run log lists the conflicting files. Run \`git merge origin/$(jq -r .baseRefName /tmp/pr.json)\` and resolve the conflict."
 
       # O manifesto do fork volta antes de gerar: o que a doc afirma é o que a ÁRVORE tem.
       # Seguro porque a instalação já aconteceu (com o lock da base) e os dois geradores
