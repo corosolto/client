@@ -143,9 +143,9 @@ jobs:
       - name: Taxa de rede (FPS, travada, relógio congelado e mutantes)
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: npm run eval:netrate
-      - name: Estados remotos v9, compatibilidade v8 e mutantes
+      - name: Estados remotos v9, compatibilidade v8 e arma 3P tardia
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
-        run: node tools/eval/runner.mjs eval:netcodecbin eval:rede3p
+        run: node tools/eval/runner.mjs eval:netcodecbin eval:rede3p eval:armacaixa3p
       - name: Contrato de famílias e marcas do áudio
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: npm run eval:audiomarcas
