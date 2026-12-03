@@ -821,7 +821,7 @@ export function aguardarPreloads(loads) {
    dev.html: reduzido ~metade do pico percebido; mínimo deixa rastro sem estourar. */
 const FX_CLARAO = { normal: 1, reduzido: 0.45, minimo: 0.15 };
 
-// GLB da arma chegou depois do corpo. Espera recarga, saque, emote e cerimônia: refazer o corpo os cortaria.
+// Espera o que termina sozinho; o que pode esperar um pacote que falhou vai em levarEstadoDoCorpo.
 function armaReservaTrocavel(corpo, weapon) {
   if (!corpo?.isGLB || !hasWeapon(weapon)) return false;
   if (corpo.armaReserva === undefined) corpo.armaReserva = !!corpo.group.getObjectByName('arma-caixa');
@@ -829,6 +829,25 @@ function armaReservaTrocavel(corpo, weapon) {
   return corpo.armaReserva && !(c && (c.dead || c.emotando || c._reloadDur > 0 || c._drawT > 0
     || (c._upperName && c._upperName !== 'knife_idle')
     || c._ceremonyPending != null || c.curName === 'victory' || c.curName === 'defeat'));
+}
+
+function levarEstadoDoCorpo(de, para) {
+  if (!de || !para) return;
+  const relogio = para.mixer.time - de.mixer.time;
+  for (const k of ['lod', 'crouch', 'aimPitch', '_ar', '_landT', '_mantleF', '_legsMoving',
+    '_fireT', '_fireDur', '_flinchT', '_flinchDur', '_flinchDir', '_flinchF']) para[k] = de[k];
+  if (de.jumping) para.jump();
+  else if (de.cur === de.actions.jump) para._to('jump');
+  if (de.shooting) { para.shoot(); para._movingShot = de._movingShot; para._fireT = de._fireT; para._fireDur = de._fireDur; para._shootUntil = de._shootUntil + relogio; }
+  for (const nome of ['jump', 'shoot']) if (de.cur === de.actions[nome] && para.cur === para.actions[nome]) para.cur.time = de.cur.time;
+  if (de._grenadePending) para._grenadePending = { ...de._grenadePending, fim: de._grenadePending.fim + relogio };
+  para._drawRequested = de._drawRequested;
+  if (para._drawRequested || para._grenadePending) para._requestExtras();
+  de._drawRequested = false; de._grenadePending = null;
+}
+// Só a geometria: os materiais da caixa são cache compartilhado.
+function descartarArmaReserva(corpo) {
+  if (corpo?.isGLB) corpo.group.getObjectByName('arma-caixa')?.traverse((o) => o.geometry?.dispose());
 }
 
 export class Game {
@@ -7037,6 +7056,7 @@ export class Game {
       this.scene.remove(this.playerTP.group);
       if (!this.playerTP.isGLB) this.playerTP.group.traverse(o => { if (o.geometry) o.geometry.dispose(); });
     }
+    const anterior = this.playerTP;
     const tp = glb || buildCharacter(def);
     tp.selfMeshes = [];
     tp.group.traverse(o => {
@@ -7047,6 +7067,11 @@ export class Game {
     tp.group.visible = (this.camView === 'third');
     this.scene.add(tp.group);
     this.playerTP = tp;
+    if (anterior) {
+      this._refezCorpo = true;
+      if (armaChegou) levarEstadoDoCorpo(anterior.ctrl, tp.ctrl);
+      descartarArmaReserva(anterior);
+    }
     if (weaponChanged) tp.ctrl?.draw?.();
     this._tpGloveId = gloveId;
     this._tpGloveReady = gloveReady;
@@ -8400,16 +8425,22 @@ export class Game {
     next.group.traverse((o) => { o.userData.botOwner = bot; });
     this.scene.add(next.group);
     bot.mesh = next;
-    if (!armaChegou) {
+    this._refezCorpo = true;
+    if (armaChegou) levarEstadoDoCorpo(old.ctrl, next.ctrl);
+    else {
       if (oldGroup) next.ctrl?.draw?.();
     }
+    descartarArmaReserva(old);
     bot._meshWeapon = weapon;
     return true;
   }
-  // Um corpo por quadro: o preload do catálogo libera todas as armas juntas.
+  // Um corpo por quadro, contando o do jogador e as trocas de arma: o catálogo chega de uma vez.
   _trocarArmasReserva() {
     if (this.dedicated) return;
-    for (const b of this.bots) if (b._meshWeapon === b.weapon && this._syncRemoteWeapon(b, b.weapon)) return;
+    const refez = this._refezCorpo;
+    this._refezCorpo = false;
+    if (refez) return;
+    for (const b of this.bots) if (b._meshWeapon === b.weapon && this._syncRemoteWeapon(b, b.weapon)) { this._refezCorpo = false; return; }
   }
   _updateTeamMark(b) {
     const m = b._mark;

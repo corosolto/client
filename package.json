@@ -344,7 +344,7 @@
     "check:prepush": "node tools/eval/selecao-pre-push.mjs",
     "check:borda": "node tools/eval/runner.mjs syntax eval:recoil-contract eval:firing-cadence eval:ballistics-falloff eval:assetfetch eval:apis eval:geoproxy eval:nosgemeos",
     "check:fast": "node tools/eval/runner.mjs --suite=fast",
-    "//eval:armacaixa3p": "Arma que chega tarde troca a caixa na mão em 3ª pessoa (#1530): 26 armas em jogador, bot e remoto, uma troca só, sem carga nova; dez mutantes.",
+    "//eval:armacaixa3p": "Arma que chega tarde troca a caixa na mão em 3ª pessoa (#1530): 26 armas em jogador, bot e remoto, uma troca só, animações preservadas; cada mutante roda só a seção que o reprova.",
     "eval:armacaixa3p": "node tools/eval/arma-caixa-3p-check.mjs --self-test",
     "//eval:rede3p": "Snapshot v9 até o rig real: crouch, recarga por borda e prazo monotônico, dança e ordenação; treze mutantes causais.",
     "eval:rede3p": "node tools/eval/rede3p-mutants-check.mjs && node tools/eval/rede3p-mutants-proof.mjs",

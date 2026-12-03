@@ -137,6 +137,8 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 812 | `aguardarPreloads` | 9 |
 | 822 | `FX_CLARAO` | 3 |
 | 825 | `armaReservaTrocavel` | 9 |
+| 834 | `levarEstadoDoCorpo` | 15 |
+| 849 | `descartarArmaReserva` | 4 |
 | 824 | `constructor()` | 649 |
 | 1473 | `_dom()` | 47 |
 | 1520 | `_buildEnv()` | 57 |
