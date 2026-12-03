@@ -1280,6 +1280,12 @@ class InvasaoJavaporcos {
       this.atualizaVisual(bot);
       return true;
     }
+    if (this.state.winner) {
+      bot.vel.set(0, 0, 0);
+      this.aterrar(bot);
+      this.atualizaVisual(bot);
+      return true;
+    }
     const tempo = this.game.time;
     if ((bot.alertUntil || 0) > tempo) bot._boarAlertaAte = Math.max(bot._boarAlertaAte || 0, tempo + AGGRO.contagio);
     const alvo = escolherAlvo(bot, this.contexto(tempo), bot._boarAlvo ||= {});
