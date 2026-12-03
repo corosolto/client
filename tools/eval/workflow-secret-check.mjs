@@ -37,7 +37,7 @@ import { gatilhosDe, ifDe, jobsDe, parseWorkflow, passosDe, runDe } from './work
 
 const DIR = '.github/workflows';
 const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
-const MUTANTES = { 'guard-sem-if': 'WSEC1', 'gatilho-cego-novo': 'WSEC1', 'guarda-em-job': 'WSEC2', 'passo-fura-guarda': 'WSEC2', 'guarda-muda': 'WSEC2', 'fan-in-volta': 'WSEC2' };
+const MUTANTES = { 'guard-sem-if': 'WSEC1', 'gatilho-cego-novo': 'WSEC1', 'guarda-em-job': 'WSEC2', 'passo-fura-guarda': 'WSEC2', 'guarda-muda': 'WSEC2', 'fan-in-volta': 'WSEC2', 'resolve-volta-ao-pat': 'WSEC3', 'resolve-com-escrita': 'WSEC3' };
 if (MUT && !MUTANTES[MUT]) { console.error(`mutante desconhecido: ${MUT}`); process.exit(2); }
 
 /* Gatilhos que, num PR de fork, chegam sem secret. `pull_request` entra na lista
@@ -162,6 +162,16 @@ function falhasMetadata(texto) {
       const overrides = [...normalizado.matchAll(/(?:^|[;\n]\s*)(?:export\s+)?GH_TOKEN\s*=/g)];
       const tokenRead = /GH_TOKEN="\$\{\{ github\.token \}\}"/.test(normalizado);
       const hasWrite = /\bgh api\b|\bgh workflow run\b|\bgh pr (?:edit|comment|review|merge)\b/.test(normalizado);
+      /* Passo de RESOLUÇÃO (watcher): o workflow_run traz o PR pela head do run
+         monitorado. É leitura mínima de roteamento (number,headRefOid), feita com
+         o token do repositório no ENV do passo, sem override no run e sem escrita.
+         Não é leitura de metadata de decisão, então não pede o conjunto completo. */
+      if (helper === null && /gh pr list --state open --json number,headRefOid/.test(normalizado)) {
+        if (env.GH_TOKEN !== '${{ github.token }}' || overrides.length !== 0 || hasWrite) {
+          locais.push(`job ${job} resolve o PR fora do desenho (token, override ou escrita no passo de resolução)`);
+        }
+        return;
+      }
       if (helper
         ? (!tokenRead || overrides.length !== 1 || hasWrite)
         : (Object.hasOwn(env, 'GH_TOKEN') || overrides.length !== 1 || hasWrite)) {
@@ -189,7 +199,16 @@ function falhasMetadata(texto) {
   return locais;
 }
 {
-  const texto = readFileSync(join(DIR, 'csbrasil-bot-pr-classify.yml'), 'utf8');
+  const bruto = readFileSync(join(DIR, 'csbrasil-bot-pr-classify.yml'), 'utf8');
+  /* --mutante resolve-*: aplica a mutação ao texto LIDO, como WSEC1/WSEC2 fazem
+     com as fontes, para a régua base acender (o dict abaixo prova que ela morde). */
+  const mutacoesResolve = {
+    'resolve-volta-ao-pat': ['GH_TOKEN: ${{ github.token }}', 'GH_TOKEN: ${{ secrets.CSBRASIL_BOT_TOKEN }}'],
+    'resolve-com-escrita': ['gh pr list --state open --json number,headRefOid --limit 100', 'gh api repos/x --jq .number; gh pr list --state open --json number,headRefOid --limit 100'],
+  };
+  const texto = (MUT && mutacoesResolve[MUT])
+    ? bruto.replace(mutacoesResolve[MUT][0], mutacoesResolve[MUT][1])
+    : bruto;
   falhasMetadata(texto).forEach((falha) => falhas.push(`WSEC3 ${falha}`));
   const mutantes = {
     'sem-checks-read': texto.replace('  checks: read\n', ''),
@@ -200,6 +219,8 @@ function falhasMetadata(texto) {
     'escrita-com-token-do-repo': texto.replace('run: python3 scripts/ci/ensure_labels.py', 'run: GH_TOKEN="${{ github.token }}" python3 scripts/ci/ensure_labels.py'),
     'escrita-com-env-do-repo': texto.replace('      - name: Ensure labels exist\n', '      - name: Ensure labels exist\n        env:\n          GH_TOKEN: ${{ github.token }}\n'),
     'leitura-com-escrita-do-repo': texto.replace(' > /tmp/pr.json', ' > /tmp/pr.json; GH_TOKEN="${{ github.token }}" gh api -X POST repos/x/issues/1/labels -f labels[]=x'),
+    'resolve-volta-ao-pat': bruto.replace('GH_TOKEN: ${{ github.token }}', 'GH_TOKEN: ${{ secrets.CSBRASIL_BOT_TOKEN }}'),
+    'resolve-com-escrita': bruto.replace('gh pr list --state open --json number,headRefOid --limit 100', 'gh api repos/x --jq .number; gh pr list --state open --json number,headRefOid --limit 100'),
   };
   for (const [nome, mutado] of Object.entries(mutantes)) {
     if (!falhasMetadata(mutado).length) falhas.push(`WSEC3 mutante ${nome} não foi detectado`);
@@ -208,7 +229,7 @@ function falhasMetadata(texto) {
 
 for (const f of falhas) console.log(`  \x1b[31m✗\x1b[0m ${f}`);
 if (!falhas.length) console.log(`  \x1b[32m✓\x1b[0m WSEC1 nenhum portão reprova PR de fork por secret que aquele gatilho não pode ter (${arquivos.length} workflows)`);
-if (!falhas.length) console.log('  \x1b[32m✓\x1b[0m WSEC3 metadata completa usa github.token com checks/statuses read; escritas preservam o PAT; 8/8 mutantes detectados');
+if (!falhas.length) console.log('  \x1b[32m✓\x1b[0m WSEC3 metadata completa usa github.token com checks/statuses read; escritas preservam o PAT; leitura de resolução tokenizada; 10/10 mutantes detectados');
 if (MUT && !falhas.length) {
   console.log(`  \x1b[31m✗\x1b[0m MUTAÇÃO '${MUT}' não acendeu nenhuma cláusula — portão cego`);
   falhas.push('mutacao-cega');   // prova que não morde é vermelho, não aviso (MC1)
