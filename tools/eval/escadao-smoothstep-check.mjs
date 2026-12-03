@@ -12,9 +12,12 @@ function audit(text) {
   if (/smoothstep\(\s*hdV1l\s*,\s*hdV1l\s*\*\s*0\.45\s*,/.test(text)) errors.push('hdV1l descending ramp');
   return errors;
 }
-const mutant = source.replace('smoothstep(0.004, 0.014,', 'smoothstep(0.014, 0.004,');
-if (mutant !== source) assert.ok(audit(mutant).length, 'mutation must fail');
 const errors = audit(source);
 assert.deepEqual(errors, [], `reversed smoothstep edges: ${errors.join('; ')}`);
+const mutant = source.replace('smoothstep(0.004, 0.014,', 'smoothstep(0.014, 0.004,');
+if (mutant !== source) assert.ok(audit(mutant).length, 'mutation must fail');
+const hdV1lMutant = source.replace('smoothstep(hdV1l * 0.45, hdV1l,', 'smoothstep(hdV1l, hdV1l * 0.45,');
+assert.notEqual(hdV1lMutant, source, 'hdV1l mutation must apply');
+assert.ok(audit(hdV1lMutant).includes('hdV1l descending ramp'), 'hdV1l mutation must fail');
 assert.notEqual(mutant, source, 'hdNitido mutation must apply');
 console.log('Escadão smoothstep literal edges and hdV1l ramp: OK; mutation detected');
