@@ -223,6 +223,9 @@ jobs:
         # esse estado tem de provar o que o GATE avaliou — a leitura REST DEPOIS
         # do snapshot inicial, não o snapshot. Sem isto, um parecer que entra
         # entre o snapshot e o gate aparece no digest sem ter sido avaliado.
+        # A projeção (com o commit de cada parecer, insumo que o gate usa para
+        # amarrar parecer à head) é a MESMA do fingerprint: aqui só entram os
+        # dados brutos da leitura do gate, sem montagem própria.
         # A head dessa leitura tem de ser a MESMA head atestada: rótulos e diff
         # foram decididos sobre ela. Head que andou encerra a execução aqui — o
         # sweep reclassifica com a evidência da head nova.
@@ -237,15 +240,8 @@ jobs:
               raise SystemExit(
                   f"::error::head moved during classification: attested {head_atestada}, "
                   f"gate read {head_do_gate}; aborting so the sweep reclassifies the new head")
-          pr['latestReviews'] = [
-              {'author': {'login': (review.get('author') or {}).get('login')},
-               'state': review.get('state'),
-               'submittedAt': review.get('submittedAt')}
-              for review in gate.get('reviews') or []
-          ]
-          pr['reviewRequests'] = [
-              {'login': user.get('login')} for user in gate.get('reviewRequests') or []
-          ]
+          pr['latestReviews'] = gate.get('reviews') or []
+          pr['reviewRequests'] = gate.get('reviewRequests') or []
           open('/tmp/pr.json', 'w').write(json.dumps(pr))
           PY
       - name: Fail if the head moved before labels and state are published
@@ -371,7 +367,7 @@ jobs:
             > /tmp/classify-sweep.json
           python3 - <<'PY'
           import json, os, subprocess
-          from scripts.ci.bot_sweep import rest_review_reads, should_dispatch
+          from scripts.ci.bot_sweep import debounce_with_rest, rest_review_reads
           repo = os.environ['REPO']
           for pr in json.load(open('/tmp/classify-sweep.json')):
               number = pr['number']
@@ -386,12 +382,14 @@ jobs:
               # Mesma leitura REST paginada que alimenta o estado publicado: o
               # debounce compara a projeção idêntica à que o emissor gravou
               # (GraphQL latestReviews entrega subconjunto diferente do REST).
+              # Sem essa leitura comprovada, o PR NUNCA skipa — digest GraphQL
+              # coincidente com o estado não prova que os pareceres seguem iguais.
+              rest_ok = True
               try:
                   pr.update(rest_review_reads(number, repo))
               except subprocess.CalledProcessError:
-                  pass  # Sem leitura de pareceres, o digest GraphQL diverge e o
-                        # sweep reavalia — conservador, nunca suprime.
-              if not should_dispatch(pr, comments, 'classify'):
+                  rest_ok = False
+              if not debounce_with_rest(pr, comments, rest_ok):
                   print(f'PR #{number}: unchanged base/head/labels/rollup/reviews; skipping classify')
                   continue
               # --ref main explícito: o dispatch é o caminho de confiança deste

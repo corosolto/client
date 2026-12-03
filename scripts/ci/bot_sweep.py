@@ -126,16 +126,20 @@ def review_projection(pr):
     the classify workflow records what the gate read, and the automerge collects
     the same read before deciding and before revalidating. GraphQL `latestReviews`
     delivers a different subset (measured on #1499: 54 REST reviews against 1 in
-    GraphQL), so it never feeds this projection. Only the three fields the REST
-    payload supplies enter it, sorted canonically so source order cannot change
-    the digest.
+    GraphQL), so it never feeds this projection. Only the four fields the REST
+    payload supplies enter it — including the commit each review was submitted
+    on, which the gate uses to tie a review to a head — sorted canonically so
+    source order cannot change the digest.
     """
     projected = []
     for review in pr.get("latestReviews") or []:
         author = (review.get("author") or {}).get("login") or (review.get("user") or {}).get("login")
         submitted = review.get("submittedAt") or review.get("submitted_at") or ""
-        projected.append({"author": author, "state": review.get("state"), "submittedAt": submitted})
-    return sorted(projected, key=lambda item: (item["submittedAt"] or "", item["author"] or "", item["state"] or ""))
+        commit = (review.get("commit") or {}).get("oid") or review.get("commit_id") or ""
+        projected.append({"author": author, "state": review.get("state"),
+                          "submittedAt": submitted, "commit": commit})
+    return sorted(projected, key=lambda item: (item["submittedAt"] or "", item["author"] or "",
+                                               item["state"] or "", item["commit"] or ""))
 
 
 def review_request_projection(pr):
@@ -170,6 +174,7 @@ def rest_review_reads(pr_number, repository):
             "author": {"login": (review.get("user") or {}).get("login")},
             "state": review.get("state"),
             "submittedAt": review.get("submitted_at") or "",
+            "commit": {"oid": review.get("commit_id") or ""},
         }
         for page in pages for review in page
     ]
@@ -281,6 +286,21 @@ def should_dispatch(pr, comments, kind):
     except ValueError:
         return True
     return previous != fingerprint(pr)
+
+
+def debounce_with_rest(pr, comments, rest_ok):
+    """Sweep debounce: an unproven REST read never allows a skip.
+
+    A PR with no reviews (or a single one) can have the SAME projection in the
+    GraphQL snapshot and the REST history, so a failed REST read can collide
+    with the recorded state and mark the PR unchanged without proving the
+    reviews are still the same. Missing REST evidence dispatches.
+    """
+    if not isinstance(rest_ok, bool):
+        raise ValueError("rest_ok must be a bool")
+    if not rest_ok:
+        return True
+    return should_dispatch(pr, comments, "classify")
 
 
 def classify_evidence(pr_number, repository):
@@ -456,6 +476,19 @@ def selftest():
          "submittedAt": "2026-12-04T10:00:00Z"}])
     check("sweep: new review in the REST history dispatches", True,
           comments=[{"body": state, "user": {"login": BOT_AUTHOR}}], current=com_parecer_novo)
+
+    # Digest GraphQL coincidente com o estado gravado (PR sem pareceres) NÃO pode
+    # autorizar skip quando a leitura REST falhou — o skip só com a leitura provada.
+    vazio = dict(pr, latestReviews=[], reviewRequests=[])
+    state_vazio = [{"body": encode_state("classify", vazio), "user": {"login": BOT_AUTHOR}}]
+    for rest_ok, esperado, nome in ((False, True, "sweep: REST falho com digest GraphQL igual ao estado dispara"),
+                                    (True, False, "sweep: REST ok com estado idêntico debounce")):
+        resultado = debounce_with_rest(dict(vazio), state_vazio, rest_ok)
+        if resultado != esperado:
+            failures += 1
+            print(f"  FALHOU {nome}: {resultado} (esperado {esperado})")
+        else:
+            print(f"  ok   {nome}")
 
     # Pedido de revisão com campos extras (gh pr view entrega __typename) não pode
     # mudar o digest em relação ao payload REST sem os extras.
