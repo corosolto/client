@@ -121,12 +121,14 @@ def open_pr_inventory(repository):
 def review_projection(pr):
     """Canonical review projection: the SAME digest from any reader.
 
-    The gate reads reviews from the REST API (`user`, `submitted_at`) and the
-    automerge reads them from GraphQL (`author`, `submittedAt`); the published
-    state must prove which reviews the GATE evaluated, and the merge gate must
-    compare that against what IT reads. Only the three fields both readers can
-    supply enter the projection, sorted canonically so source order cannot
-    change the digest.
+    The proof of classification is computed from the paginated REST read of
+    `/pulls/{n}/reviews` — the read the estraga-codigo gate uses — on BOTH sides:
+    the classify workflow records what the gate read, and the automerge collects
+    the same read before deciding and before revalidating. GraphQL `latestReviews`
+    delivers a different subset (measured on #1499: 54 REST reviews against 1 in
+    GraphQL), so it never feeds this projection. Only the three fields the REST
+    payload supplies enter it, sorted canonically so source order cannot change
+    the digest.
     """
     projected = []
     for review in pr.get("latestReviews") or []:
@@ -134,6 +136,50 @@ def review_projection(pr):
         submitted = review.get("submittedAt") or review.get("submitted_at") or ""
         projected.append({"author": author, "state": review.get("state"), "submittedAt": submitted})
     return sorted(projected, key=lambda item: (item["submittedAt"] or "", item["author"] or "", item["state"] or ""))
+
+
+def review_request_projection(pr):
+    """Canonical review-request projection: `login` only.
+
+    gh pr view delivers review requests with extra fields (`__typename`); the
+    REST requested_reviewers payload does not have them. The digest must not
+    depend on which reader supplied the list.
+    """
+    return sorted(
+        (request.get("login") or "") for request in pr.get("reviewRequests") or []
+    )
+
+
+def rest_review_reads(pr_number, repository):
+    """The paginated REST read of reviews and review requests for one PR.
+
+    Single source of the review projection: the classify gate, the automerge
+    decision, the automerge revalidation and the sweep debounce all call this,
+    so a state published from one read is comparable with every other.
+    """
+    if not isinstance(pr_number, int) or pr_number <= 0:
+        raise ValueError("pr_number must be a positive integer")
+    if not isinstance(repository, str) or repository.count("/") != 1:
+        raise ValueError("repository must be owner/name")
+    pages = json.loads(subprocess.check_output([
+        "gh", "api", "--paginate", "--slurp",
+        f"repos/{repository}/pulls/{pr_number}/reviews?per_page=100",
+    ], text=True))
+    reviews = [
+        {
+            "author": {"login": (review.get("user") or {}).get("login")},
+            "state": review.get("state"),
+            "submittedAt": review.get("submitted_at") or "",
+        }
+        for page in pages for review in page
+    ]
+    requests_raw = json.loads(subprocess.check_output([
+        "gh", "api", f"repos/{repository}/pulls/{pr_number}/requested_reviewers",
+    ], text=True))
+    requests = [
+        {"login": user.get("login")} for user in requests_raw.get("users") or []
+    ]
+    return {"latestReviews": reviews, "reviewRequests": requests}
 
 
 def fingerprint(pr):
@@ -171,7 +217,7 @@ def fingerprint(pr):
         "rollup_digest": _digest(pr.get("statusCheckRollup")),
         "review_digest": _digest({
             "reviews": review_projection(pr),
-            "reviewRequests": pr.get("reviewRequests"),
+            "reviewRequests": review_request_projection(pr),
             "reviewDecision": pr.get("reviewDecision"),
         }),
     }
@@ -240,7 +286,7 @@ def should_dispatch(pr, comments, kind):
 def classify_evidence(pr_number, repository):
     """Merge-gate evidence about the last bot classification (check_automerge).
 
-    Two proofs, read the same way by the automerge workflow before the first
+    Three proofs, read the same way by the automerge workflow before the first
     decision and by automerge_merge before revalidation:
 
     - `classify_state`: the last `classify` sweep state published by the BOT LOGIN
@@ -252,6 +298,9 @@ def classify_evidence(pr_number, repository):
     - `estragacodigo_resolved_at`: when the `estragacodigo-resolved` label was
       applied, so the gate can tell an acceptance written after a review from one
       written before it. Unreadable: ''.
+    - `latestReviews`/`reviewRequests`: the same paginated REST read that feeds
+      the state, so the gate compares the digest against the identical projection
+      the emitter recorded (GraphQL latestReviews delivers a different subset).
 
     Unknown evidence must make the gate decide pending, never green.
     """
@@ -283,10 +332,12 @@ def classify_evidence(pr_number, repository):
         if event.get("event") == "labeled"
         and (event.get("label") or {}).get("name") == "estragacodigo-resolved"
     ]
-    return {
+    evidence = {
         "classify_state": state,
         "estragacodigo_resolved_at": max(applied, default=""),
     }
+    evidence.update(rest_review_reads(pr_number, repository))
+    return evidence
 
 
 def selftest():
@@ -388,6 +439,33 @@ def selftest():
         print("  FALHOU review projection is not reader-independent")
     else:
         print("  ok   review projection is reader-independent")
+
+    # Convergência do sweep: histórico REST de vários pareceres do mesmo autor com
+    # pedido de revisão ativo — o debounce bate com o estado publicado dessa MESMA
+    # leitura (não re-dispara), e um parecer novo dispara.
+    historioco = dict(pr, latestReviews=[
+        {"author": {"login": "estraga-codigo"}, "state": "COMMENTED",
+         "submittedAt": f"2026-12-0{d}T10:00:00Z"} for d in (1, 2, 3)
+    ], reviewRequests=[{"login": "estraga-codigo"}])
+    state = encode_state("classify", historioco)
+    estavel = dict(historioco)
+    check("sweep: REST history with active request debounces", False,
+          comments=[{"body": state, "user": {"login": BOT_AUTHOR}}], current=estavel)
+    com_parecer_novo = dict(historioco, latestReviews=historioco["latestReviews"] + [
+        {"author": {"login": "estraga-codigo"}, "state": "COMMENTED",
+         "submittedAt": "2026-12-04T10:00:00Z"}])
+    check("sweep: new review in the REST history dispatches", True,
+          comments=[{"body": state, "user": {"login": BOT_AUTHOR}}], current=com_parecer_novo)
+
+    # Pedido de revisão com campos extras (gh pr view entrega __typename) não pode
+    # mudar o digest em relação ao payload REST sem os extras.
+    com_typename = dict(historioco, reviewRequests=[
+        {"login": "estraga-codigo", "__typename": "User"}])
+    if fingerprint(com_typename) != fingerprint(historioco):
+        failures += 1
+        print("  FALHOU review request projection is not reader-independent")
+    else:
+        print("  ok   review request projection is not reader-independent")
 
     for bad_number, bad_repo in ((0, "corosolto/client"), (1, "corosolto"), ("x", "a/b")):
         try:

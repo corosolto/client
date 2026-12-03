@@ -223,13 +223,20 @@ jobs:
         # esse estado tem de provar o que o GATE avaliou — a leitura REST DEPOIS
         # do snapshot inicial, não o snapshot. Sem isto, um parecer que entra
         # entre o snapshot e o gate aparece no digest sem ter sido avaliado.
+        # A head dessa leitura tem de ser a MESMA head atestada: rótulos e diff
+        # foram decididos sobre ela. Head que andou encerra a execução aqui — o
+        # sweep reclassifica com a evidência da head nova.
         run: |
           python3 - <<'PY'
           import json
           gate = json.load(open('/tmp/pr-estragacodigo.json'))
           pr = json.load(open('/tmp/pr.json'))
-          if gate.get('headRefOid'):
-              pr['headRefOid'] = gate['headRefOid']
+          head_atestada = pr.get('headRefOid')
+          head_do_gate = gate.get('headRefOid')
+          if head_do_gate and head_do_gate != head_atestada:
+              raise SystemExit(
+                  f"::error::head moved during classification: attested {head_atestada}, "
+                  f"gate read {head_do_gate}; aborting so the sweep reclassifies the new head")
           pr['latestReviews'] = [
               {'author': {'login': (review.get('author') or {}).get('login')},
                'state': review.get('state'),
@@ -241,6 +248,14 @@ jobs:
           ]
           open('/tmp/pr.json', 'w').write(json.dumps(pr))
           PY
+      - name: Fail if the head moved before labels and state are published
+        run: |
+          HEAD_ATUAL=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq '.head.sha')
+          HEAD_ATESTADA=$(python3 -c "import json; print(json.load(open('/tmp/pr.json'))['headRefOid'])")
+          if [ "$HEAD_ATUAL" != "$HEAD_ATESTADA" ]; then
+            echo "::error::head moved during classification: attested $HEAD_ATESTADA, remote $HEAD_ATUAL; aborting so the sweep reclassifies the new head"
+            exit 1
+          fi
       - name: Apply labels
         run: |
           python3 - <<'PY'
@@ -356,7 +371,7 @@ jobs:
             > /tmp/classify-sweep.json
           python3 - <<'PY'
           import json, os, subprocess
-          from scripts.ci.bot_sweep import should_dispatch
+          from scripts.ci.bot_sweep import rest_review_reads, should_dispatch
           repo = os.environ['REPO']
           for pr in json.load(open('/tmp/classify-sweep.json')):
               number = pr['number']
@@ -368,6 +383,14 @@ jobs:
                   comments = [comment for page in pages for comment in page]
               except subprocess.CalledProcessError:
                   comments = []  # Sem estado legível, reavalia em vez de suprimir.
+              # Mesma leitura REST paginada que alimenta o estado publicado: o
+              # debounce compara a projeção idêntica à que o emissor gravou
+              # (GraphQL latestReviews entrega subconjunto diferente do REST).
+              try:
+                  pr.update(rest_review_reads(number, repo))
+              except subprocess.CalledProcessError:
+                  pass  # Sem leitura de pareceres, o digest GraphQL diverge e o
+                        # sweep reavalia — conservador, nunca suprime.
               if not should_dispatch(pr, comments, 'classify'):
                   print(f'PR #{number}: unchanged base/head/labels/rollup/reviews; skipping classify')
                   continue
