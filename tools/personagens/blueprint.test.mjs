@@ -73,6 +73,17 @@ test('toda prancha das duas fichas monta, sem arma e sem texto na P1', () => {
   }
 });
 
+test('a P3 não pede boca fechada nas colunas de dor e vitória (#1520)', () => {
+  for (const id of IDS) {
+    const p3 = montarPrancha(ficha(id), 'p3-expressoes').prompt;
+    assert.match(p3, /hurt \(one eye shut, mouth open\)/);
+    assert.match(p3, /victory \(wide grin\)/);
+    assert.doesNotMatch(p3, /closed mouth/i, 'regra de boca fechada sem escopo contradiz dor e vitória');
+    assert.match(p3, /closed with a defined shape only in the neutral column/);
+    assert.match(montarPrancha(ficha(id), 'p1-traco').prompt, /closed mouth with a defined shape/);
+  }
+});
+
 test('ficha fora de 5–6 cabeças, sem aceno com fonte ou sem bloco blueprint é recusada', () => {
   const f = ficha('corisco');
   assert.throws(() => montarPrancha({ ...f, blueprint: { ...f.blueprint, cabecas: 7.5 } }, 'p1-traco'), /fora de 5–6/);
