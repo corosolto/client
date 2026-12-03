@@ -118,6 +118,24 @@ def open_pr_inventory(repository):
     return _open_prs_from_pages(json.loads(raw))
 
 
+def review_projection(pr):
+    """Canonical review projection: the SAME digest from any reader.
+
+    The gate reads reviews from the REST API (`user`, `submitted_at`) and the
+    automerge reads them from GraphQL (`author`, `submittedAt`); the published
+    state must prove which reviews the GATE evaluated, and the merge gate must
+    compare that against what IT reads. Only the three fields both readers can
+    supply enter the projection, sorted canonically so source order cannot
+    change the digest.
+    """
+    projected = []
+    for review in pr.get("latestReviews") or []:
+        author = (review.get("author") or {}).get("login") or (review.get("user") or {}).get("login")
+        submitted = review.get("submittedAt") or review.get("submitted_at") or ""
+        projected.append({"author": author, "state": review.get("state"), "submittedAt": submitted})
+    return sorted(projected, key=lambda item: (item["submittedAt"] or "", item["author"] or "", item["state"] or ""))
+
+
 def fingerprint(pr):
     """Every mutable input used by classification or automerge is a debounce key.
 
@@ -125,9 +143,16 @@ def fingerprint(pr):
     classifier. External DCO/status changes are represented by the rollup. Base
     advancement changes the diff; repository, branch, draft, labels, assignees,
     title, and body changes can all change routing or merge eligibility.
+
+    Version 3: the review digest is computed over the canonical projection
+    (review_projection), so a state published from the gate's REST read can be
+    compared with a state computed from the automerge's GraphQL read. Version 2
+    states are unreadable on purpose — they cannot prove which reviews fed the
+    decision, so the gate treats them as missing evidence and the sweep
+    reclassifies.
     """
     return {
-        "version": 2,
+        "version": 3,
         "title_digest": _digest(pr.get("title")),
         "body_digest": _digest(pr.get("body")),
         "base_oid": pr.get("baseRefOid"),
@@ -145,7 +170,7 @@ def fingerprint(pr):
         )),
         "rollup_digest": _digest(pr.get("statusCheckRollup")),
         "review_digest": _digest({
-            "latestReviews": pr.get("latestReviews"),
+            "reviews": review_projection(pr),
             "reviewRequests": pr.get("reviewRequests"),
             "reviewDecision": pr.get("reviewDecision"),
         }),
@@ -170,7 +195,7 @@ def decode_state(marker, kind):
         state = json.loads(raw)
     except (ValueError, UnicodeDecodeError, json.JSONDecodeError, binascii.Error) as error:
         raise ValueError("malformed sweep state") from error
-    if not isinstance(state, dict) or state.get("version") != 2:
+    if not isinstance(state, dict) or state.get("version") != 3:
         raise ValueError("unsupported sweep state")
     if not re.fullmatch(r"[0-9a-f]{40}", state.get("head_oid") or ""):
         raise ValueError("sweep state has no canonical evaluated head")
@@ -349,6 +374,20 @@ def selftest():
         print("  FALHOU state round trip")
     else:
         print("  ok   state round trip")
+
+    rest_read = dict(pr, latestReviews=[
+        {"user": {"login": "estraga-codigo"}, "state": "COMMENTED",
+         "submitted_at": "2026-12-03T10:00:00Z"},
+    ])
+    graphql_read = dict(pr, latestReviews=[
+        {"author": {"login": "estraga-codigo"}, "state": "COMMENTED",
+         "submittedAt": "2026-12-03T10:00:00Z"},
+    ])
+    if fingerprint(rest_read) != fingerprint(graphql_read):
+        failures += 1
+        print("  FALHOU review projection is not reader-independent")
+    else:
+        print("  ok   review projection is reader-independent")
 
     for bad_number, bad_repo in ((0, "corosolto/client"), (1, "corosolto"), ("x", "a/b")):
         try:

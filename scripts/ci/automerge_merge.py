@@ -108,7 +108,10 @@ def selftest() -> int:
         'unresolvedReviewThreads': 0,
         'headRefOid': 'b' * 40,
     }
-    from check_automerge import decide
+    from check_automerge import decide, VOLATILE
+    from bot_sweep import fingerprint
+    evaluated['classify_state'] = fingerprint(
+        {k: v for k, v in evaluated.items() if k not in VOLATILE})
     result = decide(evaluated)
     assert result['auto_merge'] and result['eligible'] and result['policy_state'] == 'success'
     sem_portao = dict(evaluated, statusCheckRollup=[

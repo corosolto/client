@@ -218,6 +218,29 @@ jobs:
           PY
           python3 scripts/ci/estragacodigo_gate.py --selftest
           python3 scripts/ci/estragacodigo_gate.py < /tmp/pr-estragacodigo.json > /tmp/pr-estragacodigo-labels.json
+      - name: Record what the gate actually read
+        # O comentário de classificação publica o sweep state; para o merge gate,
+        # esse estado tem de provar o que o GATE avaliou — a leitura REST DEPOIS
+        # do snapshot inicial, não o snapshot. Sem isto, um parecer que entra
+        # entre o snapshot e o gate aparece no digest sem ter sido avaliado.
+        run: |
+          python3 - <<'PY'
+          import json
+          gate = json.load(open('/tmp/pr-estragacodigo.json'))
+          pr = json.load(open('/tmp/pr.json'))
+          if gate.get('headRefOid'):
+              pr['headRefOid'] = gate['headRefOid']
+          pr['latestReviews'] = [
+              {'author': {'login': (review.get('author') or {}).get('login')},
+               'state': review.get('state'),
+               'submittedAt': review.get('submittedAt')}
+              for review in gate.get('reviews') or []
+          ]
+          pr['reviewRequests'] = [
+              {'login': user.get('login')} for user in gate.get('reviewRequests') or []
+          ]
+          open('/tmp/pr.json', 'w').write(json.dumps(pr))
+          PY
       - name: Apply labels
         run: |
           python3 - <<'PY'

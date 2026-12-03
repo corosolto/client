@@ -115,12 +115,16 @@ def decide(pr: dict) -> dict:
     # sweep reclassifica com latência de até 15 min; a decisão usada nesse intervalo
     # tem de provar o que avaliou):
     # - `classify_state` é o estado de classificação publicado pelo login do bot: carrega
-    #   a head e o digest dos pareceres que o classificador REALMENTE viu — parecer que
-    #   entrou entre a leitura dele e o comentário não está no digest, e fica fora.
+    #   a head e o digest da projeção canônica dos pareceres que o classificador
+    #   REALMENTE viu (a leitura que alimentou o gate do estraga-codigo) — parecer que
+    #   entrou depois dessa leitura não está no digest, e fica fora.
     # - `estragacodigo_resolved_at` responde se houve aceite DEPOIS do último parecer do
     #   estraga-codigo; parecer mais novo que a resolução é pendência, não limpeza.
-    # Prova ausente, head divergente ou parecer fora do digest: pendente (desconhecimento
-    # trava, mesma regra do resto do arquivo). Nada aqui depende de thread do parecer.
+    # A decisão de merge exige a prova MESMO SEM parecer visível (lista vazia ou
+    # indisponível não prova classificação da head), e quando a aprovação depende do
+    # rótulo `estragacodigo-resolved`, exige resolução legível E estritamente posterior
+    # ao último parecer dele. Desconhecimento e ambiguidade travam (mesma regra do
+    # resto do arquivo); nada aqui depende de thread do parecer.
     reviews = pr.get("latestReviews") or []
     state = pr.get("classify_state")
     if not isinstance(state, dict):
@@ -130,10 +134,15 @@ def decide(pr: dict) -> dict:
         review for review in reviews
         if (review.get("author") or {}).get("login") == "estraga-codigo"
     ]
-    review_apos_resolucao = bool(resolved_at) and any(
-        (review.get("submittedAt") or "") > resolved_at for review in reviews_do_estraga
+    ultimo_parecer = max(
+        (review.get("submittedAt") or "") for review in reviews_do_estraga
+    ) if reviews_do_estraga else ""
+    review_apos_resolucao = bool(resolved_at) and bool(ultimo_parecer) and ultimo_parecer > resolved_at
+    resolucao_ilegivel_ou_ambigua = (
+        "estragacodigo-resolved" in labels
+        and (not resolved_at or (bool(ultimo_parecer) and ultimo_parecer >= resolved_at))
     )
-    classificacao_desconhecida = state is None and bool(reviews_do_estraga)
+    classificacao_desconhecida = state is None
     head_divergente = bool(state) and state.get("head_oid") != pr.get("headRefOid")
     parecer_fora_do_digest = bool(state) and state.get("review_digest") != fingerprint(pr)["review_digest"]
     checks_green = bool(rollup_bruto) and check_rollup_ok(rollup_bruto)
@@ -164,6 +173,8 @@ def decide(pr: dict) -> dict:
         "estragacodigo-resolved" in labels
         and pr.get("reviewDecision") != "CHANGES_REQUESTED"
         and not review_apos_resolucao
+        and bool(resolved_at)
+        and (not ultimo_parecer or ultimo_parecer < resolved_at)
     )
 
     # O status bloqueia merge de gente também, então só o que a política proíbe acende:
@@ -178,6 +189,8 @@ def decide(pr: dict) -> dict:
         policy = ("pending", "classification predates the current head; re-run the bot")
     elif parecer_fora_do_digest:
         policy = ("pending", "reviews changed since the last classification; re-run the bot")
+    elif resolucao_ilegivel_ou_ambigua:
+        policy = ("pending", "resolution missing or not after the review; re-run the bot")
     elif "needs-hotfix-review" in labels:
         policy = ("failure", "hotfix ancestry needs review (needs-hotfix-review)")
     elif lista_incompleta and pr.get("full_diff_verified") is not True:
@@ -235,6 +248,7 @@ def decide(pr: dict) -> dict:
         "human_blocked": human_blocked,
         "lista_incompleta": lista_incompleta,
         "review_apos_resolucao": review_apos_resolucao,
+        "resolucao_ilegivel_ou_ambigua": resolucao_ilegivel_ou_ambigua,
     }
 
 
@@ -245,7 +259,7 @@ def decide(pr: dict) -> dict:
 VOLATILE = {"statusCheckRollup", "mergeStateStatus"}
 POLICY_KEYS = ("auto_merge", "policy_state", "policy_description", "merge_kind",
                "estragacodigo_blocked", "touches_workflows", "human_blocked",
-               "lista_incompleta", "review_apos_resolucao")
+               "lista_incompleta", "review_apos_resolucao", "resolucao_ilegivel_ou_ambigua")
 
 
 def revalidate_decision(evaluated_pr, evaluated_result, current_pr):
@@ -322,9 +336,19 @@ def selftest() -> int:
         ("PR que toca workflow não mescla", com(files=[{"path": ".github/workflows/ci.yml"}]), False),
         ("estragacodigo pendente bloqueia",
          com(labels=[{"name": "safe-automerge"}, {"name": "needs-estragacodigo-resolution"}]), False),
-        ("estragacodigo resolvido libera",
+        ("estragacodigo resolvido com data legível libera",
          com(labels=[{"name": "safe-automerge"}, {"name": "needs-estragacodigo-resolution"},
-                     {"name": "estragacodigo-resolved"}]), True),
+                     {"name": "estragacodigo-resolved"}],
+             estragacodigo_resolved_at="2026-12-03T12:00:00Z"), True),
+        ("resolução sem data não libera",
+         com(labels=[{"name": "safe-automerge"}, {"name": "needs-estragacodigo-resolution"},
+                     {"name": "estragacodigo-resolved"}]), False),
+        ("resolução na mesma data do parecer é ambígua e não libera",
+         com(labels=[{"name": "safe-automerge"}, {"name": "needs-estragacodigo-resolution"},
+                     {"name": "estragacodigo-resolved"}],
+             latestReviews=[{"author": {"login": "estraga-codigo"}, "state": "COMMENTED",
+                             "submittedAt": "2026-12-03T09:00:00Z"}],
+             estragacodigo_resolved_at="2026-12-03T09:00:00Z"), False),
         ("parecer novo do estraga-codigo invalida a resolução (sem thread)",
          com(latestReviews=[{"author": {"login": "estraga-codigo"}, "state": "COMMENTED",
                              "submittedAt": "2026-12-03T10:00:00Z"}],
@@ -346,6 +370,8 @@ def selftest() -> int:
              classify_state=digest_sem("2026-12-03T07:00:00Z", "2026-12-03T06:00:00Z")), False),
         ("head divergente da classificação: pendente",
          com(classify_state=dict(fingerprint(base), head_oid="b" * 40)), False),
+        ("prova de classificação ausente bloqueia mesmo sem parecer visível",
+         com(classify_state=None), False),
         ("parecer do estraga-codigo sem estado de classificação legível não mescla",
          com(latestReviews=[{"author": {"login": "estraga-codigo"}, "state": "COMMENTED",
                              "submittedAt": "2026-12-03T10:00:00Z"}],
@@ -381,7 +407,8 @@ def selftest() -> int:
         ("rollup nulo não mescla", com(statusCheckRollup=None), False),
         ("rollup vazio não prova build verde", com(statusCheckRollup=[]), False),
         ("lote oficial verde mescla mesmo com superfícies sensíveis já integradas",
-         com(labels=[{"name": "release"}, {"name": "estragacodigo-resolved"}], files=[{"path": ".github/workflows/ci.yml"}],
+         com(labels=[{"name": "release"}, {"name": "estragacodigo-resolved"}],
+             estragacodigo_resolved_at="2026-12-03T12:00:00Z", files=[{"path": ".github/workflows/ci.yml"}],
              baseRefName="main", headRefName="staging",
              headRepository={"nameWithOwner": "corosolto/client"}, expected_repository="corosolto/client"), True),
         ("lote oficial sem resolução de revisão não mescla nem com aprovação",
@@ -396,6 +423,7 @@ def selftest() -> int:
              estragacodigo_resolved_at="2026-12-03T09:00:00Z"), False),
         ("lote com lista incompleta e diff Git verificado mescla",
          com(labels=[{"name": "release"}, {"name": "estragacodigo-resolved"}],
+             estragacodigo_resolved_at="2026-12-03T12:00:00Z",
              files=None, changedFiles=1720, full_diff_verified=True,
              baseRefName="main", headRefName="staging",
              headRepository={"nameWithOwner": "corosolto/client"}, expected_repository="corosolto/client"), True),
@@ -406,6 +434,7 @@ def selftest() -> int:
              headRepository={"nameWithOwner": "corosolto/client"}, expected_repository="corosolto/client"), False),
         ("lote resolvido mescla sem reviewDecision formal",
          com(labels=[{"name": "release"}, {"name": "estragacodigo-resolved"}],
+             estragacodigo_resolved_at="2026-12-03T12:00:00Z",
              reviewDecision=None, baseRefName="main", headRefName="staging",
              headRepository={"nameWithOwner": "corosolto/client"}, expected_repository="corosolto/client"), True),
         ("lote com mudanças pedidas não mescla nem com label de resolução",
@@ -498,6 +527,7 @@ def selftest() -> int:
         print(f"  {'ok  ' if ok else 'FALHOU'} {nome}: eligible={obtido} (esperado {esperado})")
 
     lote = dict(labels=[{"name": "release"}, {"name": "estragacodigo-resolved"}],
+                estragacodigo_resolved_at="2026-12-03T12:00:00Z",
                 baseRefName="main", headRefName="staging",
                 headRepository={"nameWithOwner": "corosolto/client"}, expected_repository="corosolto/client")
     # (nome, pr, auto_merge esperado, policy_state esperado)
