@@ -1,12 +1,13 @@
 // Kit visual HD do Córrego: nivel(n) segue o degrau da qualidade; casa material por `arquivo da textura|cor` (REGRAS); tudo volta em desliga().
 // Interruptores ?hd*=0, opts.* e chaves de material: docs/hd-kit/corrego.md#interruptores e #materiais.
 import * as THREE from 'three';
-import { pbrTex, texHD, texHD512, materiaisDe, projetaMundo, RUIDO_GLSL, GRAO_GLSL, nivelTexHD, soltaTexHD, sombraCenHD, texAssentadas, doisQuadros, agenda } from './map_sertao_hd.js';
+import { criaTexturasHD, texHD, texHD512, materiaisDe, projetaMundo, RUIDO_GLSL, GRAO_GLSL, sombraCenHD, doisQuadros, agenda } from './map_sertao_hd.js';
 import { atlasJanelas, atlasPortas } from './hd_detalhes_lajes.js';
 import { cenografiaCorrego, SACOS_AUTORAIS, folgaPass } from './hd_cenografia_corrego.js';
 
 // tex() lê de hd_lajes (CC0 já no repositório); `*_cor_rug` leva a rugosidade no alfa. Atlas de janela e porta: canvas de
 // hd_detalhes_lajes.js, dispostos em desliga(). Ver docs/hd-kit/corrego.md#materiais.
+const { pbrTex, nivelTexHD, soltaTexHD, texAssentadas } = criaTexturasHD();
 const tex = (nome, srgb = true) => pbrTex(`hd_lajes/${nome}`, srgb);
 const LUMA = 'vec3(0.3, 0.59, 0.11)';
 
