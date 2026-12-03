@@ -65,23 +65,36 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           RUN_HEAD: ${{ github.event.workflow_run.head_sha }}
+          RUN_BRANCH: ${{ github.event.workflow_run.head_branch || '' }}
+          RUN_REPO: ${{ github.event.workflow_run.head_repository.full_name || '' }}
           RUN_PR: ${{ github.event.workflow_run.pull_requests[0].number || '' }}
         # Resolve antes do checkout: todo gh leva --repo (sem ele, gh pr em
-        # diretório sem git falha). Associação do run primeiro, validando a head;
-        # fork cai no lookup pela head; ambiguidade não escolhe (sweep cobre).
+        # diretório sem git falha). Associação do run primeiro, validando head,
+        # branch e repositório; fork cai no lookup pela head com origem validada;
+        # ambiguidade não escolhe (sweep cobre); lista truncada é fail-closed.
         run: |
           if [ -z "$PR_NUMBER" ] && [ -n "$RUN_PR" ]; then
-            INFO=$(gh pr view "$RUN_PR" --repo "$REPO" --json state,headRefOid)
+            INFO=$(gh pr view "$RUN_PR" --repo "$REPO" --json state,headRefOid,headRefName,headRepository)
             STATE=$(jq -r .state <<< "$INFO")
             HEAD_ATUAL=$(jq -r .headRefOid <<< "$INFO")
-            if [ "$STATE" = "OPEN" ] && [ "$HEAD_ATUAL" = "$RUN_HEAD" ]; then
+            BRANCH_ATUAL=$(jq -r .headRefName <<< "$INFO")
+            REPO_ATUAL=$(jq -r .headRepository.full_name <<< "$INFO")
+            if [ "$STATE" = "OPEN" ] && [ "$HEAD_ATUAL" = "$RUN_HEAD" ] \
+              && [ "$BRANCH_ATUAL" = "$RUN_BRANCH" ] && [ "$REPO_ATUAL" = "$RUN_REPO" ]; then
               PR_NUMBER="$RUN_PR"
             fi
           elif [ -z "$PR_NUMBER" ] && [ -n "$RUN_HEAD" ]; then
-            MATCHES=$(gh pr list --repo "$REPO" --state open --json number,headRefOid --limit 300 \
-              --jq "[.[] | select(.headRefOid == \"$RUN_HEAD\") | .number]")
-            if [ "$(jq length <<< "$MATCHES")" = "1" ]; then
-              PR_NUMBER=$(jq -r '.[0]' <<< "$MATCHES")
+            LISTA=$(gh pr list --repo "$REPO" --state open \
+              --json number,headRefOid,headRefName,headRepository --limit 300)
+            if [ "$(jq length <<< "$LISTA")" -ge 300 ]; then
+              echo "::notice::open PR list truncated at 300; refusing to resolve by head"
+            else
+              MATCHES=$(jq --arg h "$RUN_HEAD" --arg b "$RUN_BRANCH" --arg r "$RUN_REPO" \
+                '[.[] | select(.headRefOid == $h and .headRefName == $b
+                                and (.headRepository.full_name // "") == $r) | .number]' <<< "$LISTA")
+              if [ "$(jq length <<< "$MATCHES")" = "1" ]; then
+                PR_NUMBER=$(jq -r '.[0]' <<< "$MATCHES")
+              fi
             fi
           fi
           if [ -z "$PR_NUMBER" ]; then
@@ -114,9 +127,20 @@ jobs:
         run: python3 scripts/ci/ensure_labels.py safe-automerge needs-staging needs-human-gameplay needs-human-backend target:main target:staging target:release needs-estragacodigo-resolution estragacodigo-resolved bugfix hotfix release release-batch release-hotfix needs-hotfix-review
       - name: Fetch PR metadata
         if: steps.pr.outputs.skip != '1'
-        run: GH_TOKEN="${{ github.token }}" gh pr view "$PR_NUMBER" --json title,body,labels,files,additions,deletions,changedFiles,baseRefName,baseRefOid,mergeStateStatus,headRefName,headRefOid,headRepository,author,assignees,statusCheckRollup,latestReviews,reviewRequests,reviewDecision > /tmp/pr.json
+        id: fetch
+        env:
+          RUN_HEAD: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          GH_TOKEN="${{ github.token }}" gh pr view "$PR_NUMBER" --json title,body,labels,files,additions,deletions,changedFiles,baseRefName,baseRefOid,mergeStateStatus,headRefName,headRefOid,headRepository,author,assignees,statusCheckRollup,latestReviews,reviewRequests,reviewDecision > /tmp/pr.json
+          # O snapshot que alimenta roteamento, atestação e classificação tem de
+          # ser da head do RUN: head que andou encerra quieto — o push novo traz
+          # o pr-fast, que traz este watcher de novo com a head certa.
+          if [ -n "$RUN_HEAD" ] && [ "$(python3 -c "import json; print(json.load(open('/tmp/pr.json'))['headRefOid'])")" != "$RUN_HEAD" ]; then
+            echo "::notice::head moved before the snapshot (run $RUN_HEAD); leaving for the next run"
+            echo "skip=1" >> "$GITHUB_OUTPUT"
+          fi
       - name: Route PR and set assignee
-        if: steps.pr.outputs.skip != '1'
+        if: steps.fetch.outputs.skip != '1'
         run: |
           python3 - <<'PY'
           import json, os, pathlib
@@ -168,10 +192,10 @@ jobs:
                              input=json.dumps({'assignees': [route['add_assignee']]}), text=True, check=True)
           PY
       - name: Refresh PR metadata after routing
-        if: steps.pr.outputs.skip != '1'
+        if: steps.fetch.outputs.skip != '1'
         run: GH_TOKEN="${{ github.token }}" gh pr view "$PR_NUMBER" --json title,body,labels,files,additions,deletions,changedFiles,baseRefName,baseRefOid,mergeStateStatus,headRefName,headRefOid,headRepository,author,assignees,statusCheckRollup,latestReviews,reviewRequests,reviewDecision > /tmp/pr.json
       - name: Attest complete Git evidence
-        if: steps.pr.outputs.skip != '1'
+        if: steps.fetch.outputs.skip != '1'
         run: |
           python3 scripts/ci/release_policy.py --selftest
           python3 scripts/ci/pr_attestation.py --selftest
@@ -187,12 +211,12 @@ jobs:
           python3 scripts/ci/pr_attestation.py --classify < /tmp/pr-attestation-input.json > /tmp/pr-attested.json
           mv /tmp/pr-attested.json /tmp/pr.json
       - name: Classify PR
-        if: steps.pr.outputs.skip != '1'
+        if: steps.fetch.outputs.skip != '1'
         run: |
           python3 scripts/ci/pr_classify.py --selftest
           python3 scripts/ci/pr_classify.py < /tmp/pr.json > /tmp/pr-labels.json
       - name: Gate on estraga-codigo review
-        if: steps.pr.outputs.skip != '1'
+        if: steps.fetch.outputs.skip != '1'
         run: |
           python3 - <<'PY'
           import json, os, subprocess
@@ -255,7 +279,7 @@ jobs:
           python3 scripts/ci/estragacodigo_gate.py --selftest
           python3 scripts/ci/estragacodigo_gate.py < /tmp/pr-estragacodigo.json > /tmp/pr-estragacodigo-labels.json
       - name: Record what the gate actually read
-        if: steps.pr.outputs.skip != '1'
+        if: steps.fetch.outputs.skip != '1'
         # O comentário de classificação publica o sweep state; para o merge gate,
         # esse estado tem de provar o que o GATE avaliou — a leitura REST DEPOIS
         # do snapshot inicial, não o snapshot. Sem isto, um parecer que entra
@@ -282,7 +306,7 @@ jobs:
           open('/tmp/pr.json', 'w').write(json.dumps(pr))
           PY
       - name: Fail if the head moved before labels and state are published
-        if: steps.pr.outputs.skip != '1'
+        if: steps.fetch.outputs.skip != '1'
         run: |
           HEAD_ATUAL=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq '.head.sha')
           HEAD_ATESTADA=$(python3 -c "import json; print(json.load(open('/tmp/pr.json'))['headRefOid'])")
@@ -291,7 +315,7 @@ jobs:
             exit 1
           fi
       - name: Apply labels
-        if: steps.pr.outputs.skip != '1'
+        if: steps.fetch.outputs.skip != '1'
         run: |
           python3 - <<'PY'
           import json, os, subprocess
@@ -309,7 +333,7 @@ jobs:
               subprocess.run(['gh', 'api', '-X', 'DELETE', f'repos/{repo}/issues/{n}/labels/{urllib.parse.quote(lab)}'], check=False)
           PY
       - name: Request estraga-codigo review
-        if: steps.pr.outputs.skip != '1'
+        if: steps.fetch.outputs.skip != '1'
         run: |
           python3 - <<'PY'
           import json, os, subprocess
@@ -322,7 +346,7 @@ jobs:
               ], input=json.dumps({'reviewers': ['estraga-codigo']}), text=True, check=True)
           PY
       - name: Update bot classification comment
-        if: steps.pr.outputs.skip != '1'
+        if: steps.fetch.outputs.skip != '1'
         run: |
           python3 - <<'PY'
           import json, subprocess, pathlib
@@ -387,7 +411,7 @@ jobs:
       # `politica-merge` e arma/desarma o auto-merge nativo. É o único gatilho dele.
       # PR fechado (label/edição depois do merge) não tem política a decidir.
       - name: Reavalia a política de merge
-        if: steps.pr.outputs.skip != '1'
+        if: steps.fetch.outputs.skip != '1'
         run: gh workflow run csbrasil-bot-automerge.yml --repo "$GITHUB_REPOSITORY" -f pr_number="$PR_NUMBER"
 
   # Reclassifica os PRs abertos pelo caminho que TEM secret. Idempotente: o classify

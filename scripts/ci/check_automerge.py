@@ -153,6 +153,10 @@ def decide(pr: dict) -> dict:
         and item.get("conclusion") == "SUCCESS"
         for item in _latest_runs(rollup_bruto or [])
     )
+    # A atestação ATUAL (pr_attestation, base viva) é o que vale quando a regra de
+    # hotfix se aplica: o check homônimo por SHA não reage à base andando, e o
+    # rótulo não prova ancestralidade. Sem atestação verde, hotfix na main não passa.
+    hotfix_atestado = pr.get("hotfix_main_only") is True
     release_batch = (
         "release" in labels
         and not labels.intersection(HUMAN_LABELS | {"needs-hotfix-review"})
@@ -191,6 +195,8 @@ def decide(pr: dict) -> dict:
         policy = ("pending", "reviews changed since the last classification; re-run the bot")
     elif resolucao_ilegivel_ou_ambigua:
         policy = ("pending", "resolution missing or not after the review; re-run the bot")
+    elif hotfix_main and not hotfix_atestado:
+        policy = ("failure", "hotfix ancestry not attested for the current base; re-run the bot")
     elif pr.get("english_ok") is not True:
         # O check `english` por SHA não vê edição de título sem push nem distingue
         # publicador: a decisão de merge reavalia o idioma com os dados ATUAIS.
@@ -237,7 +243,7 @@ def decide(pr: dict) -> dict:
         and checks_green
         and required_green
         and not threads_desconhecidas and threads == 0
-        and (not hotfix_main or release_batch or hotfix_verified)
+        and (not hotfix_main or release_batch or (hotfix_verified and hotfix_atestado))
     )
     if auto_merge:
         policy = ("success", "no policy blocker; auto-merge armed")
@@ -254,6 +260,7 @@ def decide(pr: dict) -> dict:
         "review_apos_resolucao": review_apos_resolucao,
         "resolucao_ilegivel_ou_ambigua": resolucao_ilegivel_ou_ambigua,
         "english_ok": pr.get("english_ok") is True,
+        "hotfix_atestado": hotfix_atestado,
     }
 
 
@@ -265,7 +272,7 @@ VOLATILE = {"statusCheckRollup", "mergeStateStatus"}
 POLICY_KEYS = ("auto_merge", "policy_state", "policy_description", "merge_kind",
                "estragacodigo_blocked", "touches_workflows", "human_blocked",
                "lista_incompleta", "review_apos_resolucao", "resolucao_ilegivel_ou_ambigua",
-               "english_ok")
+               "english_ok", "hotfix_atestado")
 
 
 def revalidate_decision(evaluated_pr, evaluated_result, current_pr):
@@ -493,10 +500,16 @@ def selftest() -> int:
          com(labels=[{"name": "safe-automerge"}, {"name": "hotfix"}, {"name": "release"}],
              baseRefName="main",
              statusCheckRollup=[item for item in verdes if item["name"] != "hotfix-ancestry"]), False),
-        ("hotfix na main com ancestry verde mescla",
+        ("hotfix na main com ancestry verde e atestação atual mescla",
          com(labels=[{"name": "safe-automerge"}, {"name": "hotfix"}, {"name": "release"}],
-             baseRefName="main", statusCheckRollup=verdes), True),
-        ("hotfix na main com ancestry vermelha não mescla",
+             baseRefName="main", hotfix_main_only=True, statusCheckRollup=verdes), True),
+        ("hotfix na main sem atestação atual não mescla",
+         com(labels=[{"name": "safe-automerge"}, {"name": "hotfix"}, {"name": "release"}],
+             baseRefName="main", statusCheckRollup=verdes), False),
+        ("hotfix na main com atestação vermelha não mescla",
+         com(labels=[{"name": "safe-automerge"}, {"name": "hotfix"}, {"name": "release"}],
+             baseRefName="main", hotfix_main_only=False, statusCheckRollup=verdes), False),
+        ("hotfix na main com ancestry vermelha não mescla (atestado verde não salva)",
          com(labels=[{"name": "safe-automerge"}, {"name": "hotfix"}, {"name": "release"}],
              baseRefName="main",
              statusCheckRollup=[{"__typename": "CheckRun", "name": "hotfix-ancestry", "conclusion": "FAILURE"}]), False),
@@ -591,8 +604,9 @@ def selftest() -> int:
         ("lote oficial resolvido arma", com(**lote), True, "success"),
         ("lote oficial com mudanças pedidas não arma",
          com(**lote, reviewDecision="CHANGES_REQUESTED"), False, "success"),
-        ("hotfix na main com release arma; hotfix-ancestry exigido pelo ruleset segura",
-         com(labels=[{"name": "safe-automerge"}, {"name": "hotfix"}, {"name": "release"}], baseRefName="main"),
+        ("hotfix na main com release e atestação verde arma; hotfix-ancestry exigido pelo ruleset segura",
+         com(labels=[{"name": "safe-automerge"}, {"name": "hotfix"}, {"name": "release"}],
+             baseRefName="main", hotfix_main_only=True),
          True, "success"),
     ]
     for nome, pr, arma, estado in politica:

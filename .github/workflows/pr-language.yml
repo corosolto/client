@@ -37,20 +37,34 @@ concurrency:
 jobs:
   varredura:
     if: github.event_name == 'schedule'
+    # Permissões por job SUBSTITUEM as do workflow: a varredura precisa das suas
+    # próprias (listar PRs e disparar workflow). Listagem validada antes do loop —
+    # falha do gh pr list sem saída não pode virar zero iterações verdes.
     permissions:
       actions: write
+      pull-requests: read
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       # Varredura roda ANTES de qualquer checkout: todo gh leva --repo.
-      # --limit 300 cobre a lista inteira (o default do gh é 30).
+      # --limit 300: se a lista alcançar o limite, é truncada e desconhecida —
+      # fail-closed, o job reprova em vez de varrer incompleto.
       - name: Dispara o check por PR aberto
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
+          LISTA=$(gh pr list --repo "$REPO" --state open --limit 300 --json number --jq '.[].number') || {
+            echo "::error::listagem de PRs abertos falhou"
+            exit 1
+          }
+          if [ "$(wc -l <<< "$LISTA" | tr -d ' ')" -ge 300 ]; then
+            echo "::error::lista de PRs abertos truncada em 300; varredura incompleta"
+            exit 1
+          fi
+          [ -n "$LISTA" ] || echo "::notice::nenhum PR aberto para o check english"
           erros=0
-          for pr in $(gh pr list --repo "$REPO" --state open --limit 300 --json number --jq '.[].number'); do
+          for pr in $LISTA; do
             if ! gh workflow run pr-language.yml --repo "$REPO" --ref main -f "pr_number=$pr"; then
               echo "::error::dispatch do check english falhou para o PR #$pr"
               erros=$((erros + 1))
@@ -73,23 +87,38 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUN_HEAD: ${{ github.event.workflow_run.head_sha }}
           RUN_PR: ${{ github.event.workflow_run.pull_requests[0].number || '' }}
+          RUN_BRANCH: ${{ github.event.workflow_run.head_branch || '' }}
+          RUN_REPO: ${{ github.event.workflow_run.head_repository.full_name || '' }}
         run: |
           if [ -z "$PR_NUMBER" ] && [ -n "$RUN_PR" ]; then
-            # Associação do RUN: é o PR que o pr-fast mediu. Valida aberto e head
-            # atual igual à head do run — run defasado encerra quieto.
-            INFO=$(gh pr view "$RUN_PR" --repo "$REPO" --json state,headRefOid)
+            # Associação do RUN: é o PR que o pr-fast mediu. Valida aberto, head
+            # atual, branch e repositório de origem — run defasado ou divergente
+            # encerra quieto.
+            INFO=$(gh pr view "$RUN_PR" --repo "$REPO" --json state,headRefOid,headRefName,headRepository)
             STATE=$(jq -r .state <<< "$INFO")
             HEAD_ATUAL=$(jq -r .headRefOid <<< "$INFO")
-            if [ "$STATE" = "OPEN" ] && [ "$HEAD_ATUAL" = "$RUN_HEAD" ]; then
+            BRANCH_ATUAL=$(jq -r .headRefName <<< "$INFO")
+            REPO_ATUAL=$(jq -r .headRepository.full_name <<< "$INFO")
+            if [ "$STATE" = "OPEN" ] && [ "$HEAD_ATUAL" = "$RUN_HEAD" ] \
+              && [ "$BRANCH_ATUAL" = "$RUN_BRANCH" ] && [ "$REPO_ATUAL" = "$RUN_REPO" ]; then
               PR_NUMBER="$RUN_PR"
             fi
           elif [ -z "$PR_NUMBER" ] && [ -n "$RUN_HEAD" ]; then
-            # Sem associação (fork): head do run. Ambiguidade (duas PRs na mesma
-            # head) NÃO escolhe — o sweep por PR cobre cada uma.
-            MATCHES=$(gh pr list --repo "$REPO" --state open --json number,headRefOid --limit 300 \
-              --jq "[.[] | select(.headRefOid == \"$RUN_HEAD\") | .number]")
-            if [ "$(jq length <<< "$MATCHES")" = "1" ]; then
-              PR_NUMBER=$(jq -r '.[0]' <<< "$MATCHES")
+            # Sem associação (fork): casa head E origem (branch e repositório do
+            # run). Ambiguidade (duas PRs na mesma head) NÃO escolhe — o sweep por
+            # PR cobre cada uma. Lista truncada no limite é desconhecimento:
+            # fail-closed, sem escolher.
+            LISTA=$(gh pr list --repo "$REPO" --state open \
+              --json number,headRefOid,headRefName,headRepository --limit 300)
+            if [ "$(jq length <<< "$LISTA")" -ge 300 ]; then
+              echo "::notice::open PR list truncated at 300; refusing to resolve by head"
+            else
+              MATCHES=$(jq --arg h "$RUN_HEAD" --arg b "$RUN_BRANCH" --arg r "$RUN_REPO" \
+                '[.[] | select(.headRefOid == $h and .headRefName == $b
+                                and (.headRepository.full_name // "") == $r) | .number]' <<< "$LISTA")
+              if [ "$(jq length <<< "$MATCHES")" = "1" ]; then
+                PR_NUMBER=$(jq -r '.[0]' <<< "$MATCHES")
+              fi
             fi
           fi
           if [ -z "$PR_NUMBER" ]; then
@@ -116,8 +145,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ steps.pr.outputs.number }}
+          RUN_HEAD: ${{ github.event.workflow_run.head_sha }}
         run: |
           gh api "repos/$REPO/pulls/$PR_NUMBER" > /tmp/pr.json
+          # O snapshot avaliado tem de ser da head do RUN: head que andou deixa a
+          # avaliação para o próximo run (o push novo traz o watcher de novo).
+          if [ -n "$RUN_HEAD" ] && [ "$(jq -r .head.sha /tmp/pr.json)" != "$RUN_HEAD" ]; then
+            echo "::notice::head moved before evaluation (run $RUN_HEAD); leaving for the next run"
+            echo "skip=1" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           python3 scripts/ci/pr_language.py --selftest
           python3 - <<'PY'
           import json, os
@@ -139,7 +176,7 @@ jobs:
         # TOCTOU: o check só sobe na head cujo título/descrição foram AVALIADOS
         # (a head avaliada vem do /tmp/pr.json lido no passo de avaliação). Head
         # que andou deixa o check ausente; o push novo traz o watcher de novo.
-        if: steps.pr.outputs.skip != '1'
+        if: steps.pr.outputs.skip != '1' && steps.language.outputs.skip != '1'
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ steps.pr.outputs.number }}

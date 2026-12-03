@@ -163,8 +163,8 @@ function falhasMetadata(texto) {
        ENV do passo, sem override no run e sem escrita. Não é leitura de metadata
        de decisão, então não pede o conjunto completo — e sem --repo o gh falha
        antes do checkout. */
-    if (/gh pr list --repo "\$REPO" --state open --json number,headRefOid/.test(normalizado)) {
-      const temAssociacao = /gh pr view "\$RUN_PR" --repo "\$REPO" --json state,headRefOid/.test(normalizado);
+    if (/gh pr list --repo "\$REPO" --state open[\s\S]*--json number,headRefOid,headRefName,headRepository/.test(normalizado)) {
+      const temAssociacao = /gh pr view "\$RUN_PR" --repo "\$REPO" --json state,headRefOid,headRefName,headRepository/.test(normalizado);
       if (env.GH_TOKEN !== '${{ github.token }}' || overrides.length !== 0 || hasWrite || !temAssociacao) {
         locais.push(`job ${job} resolve o PR fora do desenho (token, override, escrita ou sem associação do run)`);
       }
@@ -225,8 +225,8 @@ function falhasMetadata(texto) {
     'escrita-com-env-do-repo': texto.replace('      - name: Ensure labels exist\n', '      - name: Ensure labels exist\n        env:\n          GH_TOKEN: ${{ github.token }}\n'),
     'leitura-com-escrita-do-repo': texto.replace(' > /tmp/pr.json', ' > /tmp/pr.json; GH_TOKEN="${{ github.token }}" gh api -X POST repos/x/issues/1/labels -f labels[]=x'),
     'resolve-volta-ao-pat': bruto.replace('GH_TOKEN: ${{ github.token }}', 'GH_TOKEN: ${{ secrets.CSBRASIL_BOT_TOKEN }}'),
-    'resolve-com-escrita': bruto.replace('gh pr list --repo "$REPO" --state open --json number,headRefOid --limit 300', 'gh api repos/x --jq .number; gh pr list --repo "$REPO" --state open --json number,headRefOid --limit 300'),
-    'resolve-sem-repo': bruto.replace('gh pr list --repo "$REPO" --state open --json number,headRefOid --limit 300', 'gh pr list --state open --json number,headRefOid --limit 300'),
+    'resolve-com-escrita': bruto.replace('gh pr list --repo "$REPO" --state open \\\n              --json number,headRefOid,headRefName,headRepository --limit 300', 'gh api repos/x --jq .number; gh pr list --repo "$REPO" --state open \\\n              --json number,headRefOid,headRefName,headRepository --limit 300'),
+    'resolve-sem-repo': bruto.replace('gh pr list --repo "$REPO" --state open \\\n              --json number,headRefOid,headRefName,headRepository --limit 300', 'gh pr list --state open \\\n              --json number,headRefOid,headRefName,headRepository --limit 300'),
   };
   for (const [nome, mutado] of Object.entries(mutantes)) {
     if (!falhasMetadata(mutado).length) falhas.push(`WSEC3 mutante ${nome} não foi detectado`);
