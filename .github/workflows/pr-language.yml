@@ -179,6 +179,11 @@ jobs:
         # TOCTOU: o check só sobe na head cujo título/descrição foram AVALIADOS
         # (a head avaliada vem do /tmp/pr.json lido no passo de avaliação). Head
         # que andou deixa o check ausente; o push novo traz o watcher de novo.
+        # TOCTOU de TEXTO: título/corpo editados sem push mantêm a mesma head,
+        # então a comparação de head não fecha o caso. A publicação relê o PR e,
+        # se o texto atual difere do avaliado, REAVALIA o texto atual neste
+        # passo — a conclusão publicada sempre representa texto que este run
+        # avaliou, nunca um sucesso antigo sobre texto trocado.
         if: steps.pr.outputs.skip != '1' && steps.language.outputs.skip != '1'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -192,10 +197,25 @@ jobs:
             echo "::notice::head moved after evaluation (evaluated $EVALUATED_SHA, current $HEAD_SHA); check left absent for the next run"
             exit 0
           fi
+          gh api "repos/$REPO/pulls/$PR_NUMBER" > /tmp/pr-current.json
+          EVALUATED_TEXT=$(jq -S '{title: .title, body: .body}' /tmp/pr.json)
+          CURRENT_TEXT=$(jq -S '{title: .title, body: .body}' /tmp/pr-current.json)
+          CONCLUSION_TO_PUBLISH="$CONCLUSION"
+          SUMMARY_TO_PUBLISH="$SUMMARY"
+          if [ "$CURRENT_TEXT" != "$EVALUATED_TEXT" ]; then
+            echo "::notice::title/body changed during the run with the same head; re-evaluating the current text"
+            if printf '%s' "$CURRENT_TEXT" | python3 scripts/ci/pr_language.py; then
+              CONCLUSION_TO_PUBLISH=success
+              SUMMARY_TO_PUBLISH="PR title and description are in English (text changed during the run; re-evaluated)"
+            else
+              CONCLUSION_TO_PUBLISH=failure
+              SUMMARY_TO_PUBLISH="PR title or description is not in English (text changed during the run; re-evaluated)"
+            fi
+          fi
           RUN_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           gh api -X POST "repos/$REPO/check-runs" \
             -f "name=english" -f "head_sha=$EVALUATED_SHA" \
-            -f "status=completed" -f "conclusion=$CONCLUSION" \
-            -f "output[title]=$SUMMARY" \
-            -f "output[summary]=$SUMMARY (checked by pr-language from the default branch)" \
+            -f "status=completed" -f "conclusion=$CONCLUSION_TO_PUBLISH" \
+            -f "output[title]=$SUMMARY_TO_PUBLISH" \
+            -f "output[summary]=$SUMMARY_TO_PUBLISH (checked by pr-language from the default branch)" \
             -f "details_url=$RUN_URL"

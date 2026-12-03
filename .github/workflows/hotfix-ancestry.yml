@@ -187,6 +187,12 @@ jobs:
         # TOCTOU: o check só sobe na head que foi AVALIADA. Head que andou entre a
         # avaliação e a publicação deixa o check ausente (o push novo dispara o
         # pr-fast, que traz o watcher de novo); nunca aprova head não avaliada.
+        # CORRIDA da entrada de política: título, rótulos ou base podem mudar SEM
+        # push (mesma head) — o veredito avaliado vale para a entrada que o
+        # alimentou, e um sucesso antigo não pode representar a entrada nova
+        # (ex.: título vira "hotfix:" depois do verde). Entrada divergente
+        # publica reprovação explícita (fail-closed); o sweep de 15 min reavalia
+        # e publica o veredito da entrada atual.
         if: steps.pr.outputs.skip != '1' && steps.ancestry.outputs.skip != '1' && always() && steps.ancestry.outputs.conclusion != ''
         env:
           GH_TOKEN: ${{ github.token }}
@@ -200,10 +206,20 @@ jobs:
             echo "::notice::head moved after evaluation (evaluated $EVALUATED_SHA, current $HEAD_SHA); check left absent for the next run"
             exit 0
           fi
+          gh pr view "$PR_NUMBER" --repo "$REPO" --json title,labels,baseRefName,baseRefOid > /tmp/hotfix-ancestry-current.json
+          ENTRADA_AVALIADA=$(jq -S '{title: .title, labels: [.labels[].name] | sort, base: .baseRefName, baseOid: .baseRefOid}' /tmp/hotfix-ancestry-pr.json)
+          ENTRADA_ATUAL=$(jq -S '{title: .title, labels: [.labels[].name] | sort, base: .baseRefName, baseOid: .baseRefOid}' /tmp/hotfix-ancestry-current.json)
+          CONCLUSION_TO_PUBLISH="$CONCLUSION"
+          SUMMARY_TO_PUBLISH="$SUMMARY"
+          if [ "$ENTRADA_ATUAL" != "$ENTRADA_AVALIADA" ]; then
+            echo "::notice::hotfix policy inputs (title/labels/base) changed during the run with the same head; publishing failure until the next sweep re-evaluates"
+            CONCLUSION_TO_PUBLISH=failure
+            SUMMARY_TO_PUBLISH="Hotfix policy inputs (title, labels, or base) changed during evaluation; re-verification is scheduled within 15 minutes."
+          fi
           RUN_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           gh api -X POST "repos/$REPO/check-runs" \
             -f "name=hotfix-ancestry" -f "head_sha=$EVALUATED_SHA" \
-            -f "status=completed" -f "conclusion=$CONCLUSION" \
-            -f "output[title]=$SUMMARY" \
-            -f "output[summary]=$SUMMARY (verified by hotfix-ancestry from the default branch)" \
+            -f "status=completed" -f "conclusion=$CONCLUSION_TO_PUBLISH" \
+            -f "output[title]=$SUMMARY_TO_PUBLISH" \
+            -f "output[summary]=$SUMMARY_TO_PUBLISH (verified by hotfix-ancestry from the default branch)" \
             -f "details_url=$RUN_URL"

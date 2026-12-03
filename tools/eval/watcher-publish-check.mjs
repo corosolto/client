@@ -1,0 +1,217 @@
+#!/usr/bin/env node
+/* ============================================================================
+   watcher-publish-check.mjs — O CHECK PUBLICADO REPRESENTA O QUE FOI AVALIADO
+   ----------------------------------------------------------------------------
+   Parecer do Capitão Caveira (revisão 6169604509 do PR 1531, 03/12/2026): o
+   passo de publicação dos watchers relia apenas `.head.sha`. Título/corpo
+   (english) e título/rótulos/base (hotfix-ancestry) podem ser editados SEM
+   push — a head continua igual — e um sucesso antigo passava a certificar
+   texto/entrada que nenhum run avaliou.
+
+   Esta regressão executa os blocos `run` REAIS dos passos de publicação (lidos
+   do YAML, com os caminhos /tmp redirecionados para um sandbox) contra um `gh`
+   controlado que serve o PR atual fixo e registra cada publicação:
+
+     english        · controle (texto intacto)    → publica success na head avaliada
+                    · texto trocado, MESMA head   → REAVALIA e publica o veredito do texto atual
+                    · head andou                  → não publica nada (fica para o próximo run)
+     hotfix-ancestry· controle (entrada intacta)  → publica o veredito avaliado
+                    · título vira "hotfix:"       → publica failure (fail-closed; sweep reavalia)
+                    · rótulo novo, MESMA head     → publica failure
+                    · head andou                  → não publica nada
+
+   Uso: node tools/eval/watcher-publish-check.mjs
+   ============================================================================ */
+import { mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { parseWorkflow, jobsDe, passosDe, runDe } from './workflow-yaml.mjs';
+
+const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const DIR = join(RAIZ, '.github/workflows');
+const HEAD_AVALIADA = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+const HEAD_NOVA = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
+
+const falhas = [];
+function verificar(nome, condicao, detalhe) {
+  if (!condicao) falhas.push(`${nome}${detalhe ? ` · ${detalhe}` : ''}`);
+  console.log(`  ${condicao ? 'ok  ' : 'FALHOU'} ${nome}${detalhe ? ` · ${detalhe}` : ''}`);
+}
+
+function blocoPublicacao(arquivo, nomePasso) {
+  const workflow = parseWorkflow(readFileSync(join(DIR, arquivo), 'utf8'), arquivo);
+  for (const job of Object.values(jobsDe(workflow))) {
+    for (const passo of passosDe(job)) {
+      if ((passo.name || '').startsWith(nomePasso)) {
+        /* os caminhos /tmp do bloco são redirecionados ao sandbox, como na
+           verificação do Capitão; nenhum outro texto é alterado. */
+        return runDe(passo).replaceAll('/tmp/', '"$SANDBOX"/');
+      }
+    }
+  }
+  throw new Error(`${arquivo}: passo de publicação "${nomePasso}" não encontrado`);
+}
+
+const GH_DOUBLE = String.raw`
+printf '%s\n' "$*" >> "$GH_DOUBLE_LOG"
+case "$*" in
+  *"-X POST"*) exit 0 ;;
+  *"--jq .head.sha"*) printf '%s\n' "$GH_DOUBLE_HEAD" ;;
+  *"pr view "*) cat "$GH_DOUBLE_PR_VIEW_JSON" ;;
+  *"pulls/"*) cat "$GH_DOUBLE_PR_JSON" ;;
+  *) echo "gh-double: invocação inesperada: $*" >&2; exit 9 ;;
+esac
+`;
+
+function escreverJson(caminho, objeto) {
+  writeFileSync(caminho, JSON.stringify(objeto, null, 2));
+}
+
+/* Executa um cenário. `prAvaliado` vira o snapshot avaliado no sandbox
+   (/tmp/pr.json ou /tmp/hotfix-ancestry-pr.json do bloco); `prAtual` é o que o
+   duplo devolve na releitura feita pelo passo de publicação. */
+function cenario({ nome, bloco, tipo, prAvaliado, prAtual, prViewAtual, headAtual, envExtra = {} }) {
+  const sandbox = mkdtempSync(join(tmpdir(), 'watcher-publish-'));
+  const dir = join(sandbox, 'd');
+  mkdirSync(dir);
+  const log = join(sandbox, 'gh.log');
+  const nomeAvaliado = tipo === 'english' ? 'pr.json' : 'hotfix-ancestry-pr.json';
+  escreverJson(join(dir, nomeAvaliado), prAvaliado);
+  escreverJson(join(dir, 'pr-current-source.json'), prAtual);
+  escreverJson(join(dir, 'pr-view-source.json'), prViewAtual);
+  writeFileSync(join(sandbox, 'gh'), `#!/bin/sh\n${GH_DOUBLE}\n`, { mode: 0o755 });
+  const env = {
+    ...process.env,
+    PATH: `${sandbox}:${process.env.PATH}`,
+    SANDBOX: dir,
+    REPO: 'corosolto/client',
+    PR_NUMBER: '1531',
+    GH_TOKEN: 'token-do-duplo',
+    GITHUB_SERVER_URL: 'https://github.com',
+    GITHUB_REPOSITORY: 'corosolto/client',
+    GITHUB_RUN_ID: '47000000001',
+    GH_DOUBLE_LOG: log,
+    GH_DOUBLE_HEAD: headAtual,
+    GH_DOUBLE_PR_JSON: join(dir, 'pr-current-source.json'),
+    GH_DOUBLE_PR_VIEW_JSON: join(dir, 'pr-view-source.json'),
+    ...envExtra,
+  };
+  const resultado = spawnSync('bash', ['-c', bloco], { env, cwd: RAIZ, encoding: 'utf8' });
+  const publicacoes = existsSync(log)
+    ? readFileSync(log, 'utf8').split('\n').filter((l) => l.includes('-X POST'))
+    : [];
+  rmSync(sandbox, { recursive: true, force: true });
+  return { nome, codigo: resultado.status, saida: `${resultado.stdout}\n${resultado.stderr}`, publicacoes };
+}
+
+function resumo(publicacoes) {
+  const post = publicacoes[0] || '';
+  return {
+    total: publicacoes.length,
+    nome: /-f name=([a-z-]+)/.exec(post)?.[1] || '',
+    head: /-f head_sha=([a-f0-9]+)/.exec(post)?.[1] || '',
+    conclusao: /-f conclusion=([a-z]+)/.exec(post)?.[1] || '',
+    post,
+  };
+}
+
+/* ---- english (pr-language.yml) ---- */
+{
+  const bloco = blocoPublicacao('pr-language.yml', 'Publish the english check');
+  const ingles = { title: 'fix: repair lobby reconnect', body: 'Repair the reconnect handling for the lobby player.', head: { sha: HEAD_AVALIADA } };
+  const portugues = { title: 'fix: correção do lobby', body: 'Corrige o erro quando o jogador entra no mapa.', head: { sha: HEAD_AVALIADA } };
+  const envSucesso = { CONCLUSION: 'success', SUMMARY: 'PR title and description are in English' };
+
+  const controle = cenario({
+    nome: 'english · texto intacto publica o veredito avaliado',
+    bloco, tipo: 'english', prAvaliado: ingles, prAtual: ingles, prViewAtual: ingles, headAtual: HEAD_AVALIADA,
+    envExtra: envSucesso,
+  });
+  const r = resumo(controle.publicacoes);
+  verificar(controle.nome, controle.codigo === 0, `exit ${controle.codigo}`);
+  verificar(`${controle.nome} · publica`, r.total === 1 && r.nome === 'english' && r.head === HEAD_AVALIADA, r.post);
+  verificar(`${controle.nome} · success`, r.conclusao === 'success', r.conclusao);
+
+  /* texto trocado SEM push: a head continua a avaliada e o texto atual (lido
+     na publicação) é o que o validador real reprova — o sucesso avaliado não
+     pode representar este texto. */
+  const textoEditado = cenario({
+    nome: 'english · texto trocado na MESMA head reavalia e reprova',
+    bloco, tipo: 'english', prAvaliado: ingles, prAtual: portugues, prViewAtual: portugues, headAtual: HEAD_AVALIADA,
+    envExtra: envSucesso,
+  });
+  const r2 = resumo(textoEditado.publicacoes);
+  verificar(textoEditado.nome, textoEditado.codigo === 0, `exit ${textoEditado.codigo}`);
+  verificar(`${textoEditado.nome} · publica failure`, r2.total === 1 && r2.conclusao === 'failure' && r2.head === HEAD_AVALIADA, r2.post);
+  verificar(`${textoEditado.nome} · marca reavaliação`, /re-evaluated/.test(r2.post), r2.post);
+
+  const headAndou = cenario({
+    nome: 'english · head andou não publica',
+    bloco, tipo: 'english', prAvaliado: ingles, prAtual: ingles, prViewAtual: ingles, headAtual: HEAD_NOVA,
+    envExtra: envSucesso,
+  });
+  const r3 = resumo(headAndou.publicacoes);
+  verificar(headAndou.nome, headAndou.codigo === 0 && r3.total === 0, `exit ${headAndou.codigo}, posts ${r3.total}`);
+}
+
+/* ---- hotfix-ancestry (hotfix-ancestry.yml) ---- */
+{
+  const bloco = blocoPublicacao('hotfix-ancestry.yml', 'Publish the hotfix-ancestry check');
+  const avaliado = {
+    title: 'Add feature for the lobby',
+    labels: [{ name: 'area: ci' }],
+    baseRefName: 'staging',
+    baseRefOid: '1111111111111111111111111111111111111111',
+    headRefOid: HEAD_AVALIADA,
+  };
+  const envSucesso = { CONCLUSION: 'success', SUMMARY: 'Hotfix ancestry is main-only; complete diff and head/base OIDs are attested.' };
+  const mesmaEntrada = { title: avaliado.title, labels: avaliado.labels, baseRefName: avaliado.baseRefName, baseRefOid: avaliado.baseRefOid, head: { sha: HEAD_AVALIADA } };
+
+  const controle = cenario({
+    nome: 'ancestry · entrada intacta publica o veredito avaliado',
+    bloco, tipo: 'ancestry', prAvaliado: avaliado, prAtual: mesmaEntrada, prViewAtual: mesmaEntrada, headAtual: HEAD_AVALIADA,
+    envExtra: envSucesso,
+  });
+  const r = resumo(controle.publicacoes);
+  verificar(controle.nome, controle.codigo === 0, `exit ${controle.codigo}`);
+  verificar(`${controle.nome} · publica`, r.total === 1 && r.nome === 'hotfix-ancestry' && r.head === HEAD_AVALIADA && r.conclusao === 'success', r.post);
+
+  const corridaTitulo = cenario({
+    nome: 'ancestry · título vira hotfix na MESMA head',
+    bloco, tipo: 'ancestry', prAvaliado: avaliado,
+    prAtual: { ...mesmaEntrada, title: 'hotfix: urgent fix for the release' },
+    prViewAtual: { ...mesmaEntrada, title: 'hotfix: urgent fix for the release' },
+    headAtual: HEAD_AVALIADA,
+    envExtra: envSucesso,
+  });
+  const r2 = resumo(corridaTitulo.publicacoes);
+  verificar(corridaTitulo.nome, corridaTitulo.codigo === 0, `exit ${corridaTitulo.codigo}`);
+  verificar(`${corridaTitulo.nome} · publica failure`, r2.total === 1 && r2.conclusao === 'failure' && r2.head === HEAD_AVALIADA, r2.post);
+
+  const corridaRotulo = cenario({
+    nome: 'ancestry · rótulo hotfix aparece na MESMA head',
+    bloco, tipo: 'ancestry', prAvaliado: avaliado,
+    prAtual: { ...mesmaEntrada, labels: [{ name: 'area: ci' }, { name: 'hotfix' }] },
+    prViewAtual: { ...mesmaEntrada, labels: [{ name: 'area: ci' }, { name: 'hotfix' }] },
+    headAtual: HEAD_AVALIADA,
+    envExtra: envSucesso,
+  });
+  const r3 = resumo(corridaRotulo.publicacoes);
+  verificar(corridaRotulo.nome, corridaRotulo.codigo === 0 && r3.total === 1 && r3.conclusao === 'failure', r3.post);
+
+  const headAndou = cenario({
+    nome: 'ancestry · head andou não publica',
+    bloco, tipo: 'ancestry', prAvaliado: avaliado, prAtual: mesmaEntrada, prViewAtual: mesmaEntrada, headAtual: HEAD_NOVA,
+    envExtra: envSucesso,
+  });
+  const r4 = resumo(headAndou.publicacoes);
+  verificar(headAndou.nome, headAndou.codigo === 0 && r4.total === 0, `exit ${headAndou.codigo}, posts ${r4.total}`);
+}
+
+if (falhas.length) {
+  console.log(`\n  \x1b[31m✗\x1b[0m ${falhas.length} verificação(ões) falharam`);
+  process.exit(1);
+}
+console.log('\n  \x1b[32m✓\x1b[0m watcher-publish: o check publicado sempre representa texto/entrada avaliada neste run (english reavalia; ancestry reprova na corrida; head andada não publica)');

@@ -37,7 +37,7 @@ import { gatilhosDe, ifDe, jobsDe, parseWorkflow, passosDe, runDe } from './work
 
 const DIR = '.github/workflows';
 const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
-const MUTANTES = { 'guard-sem-if': 'WSEC1', 'gatilho-cego-novo': 'WSEC1', 'guarda-em-job': 'WSEC2', 'passo-fura-guarda': 'WSEC2', 'guarda-muda': 'WSEC2', 'fan-in-volta': 'WSEC2', 'resolve-volta-ao-pat': 'WSEC3', 'resolve-com-escrita': 'WSEC3', 'resolve-sem-repo': 'WSEC3', 'resolve-sem-id': 'WSEC3', 'resolve-id-numerico': 'WSEC3', 'check-na-head-nova': 'WSEC4' };
+const MUTANTES = { 'guard-sem-if': 'WSEC1', 'gatilho-cego-novo': 'WSEC1', 'guarda-em-job': 'WSEC2', 'passo-fura-guarda': 'WSEC2', 'guarda-muda': 'WSEC2', 'fan-in-volta': 'WSEC2', 'resolve-volta-ao-pat': 'WSEC3', 'resolve-com-escrita': 'WSEC3', 'resolve-sem-repo': 'WSEC3', 'resolve-sem-id': 'WSEC3', 'resolve-id-numerico': 'WSEC3', 'check-na-head-nova': 'WSEC4', 'texto-trocado': 'WSEC5', 'entrada-trocada': 'WSEC5' };
 if (MUT && !MUTANTES[MUT]) { console.error(`mutante desconhecido: ${MUT}`); process.exit(2); }
 
 /* Gatilhos que, num PR de fork, chegam sem secret. `pull_request` entra na lista
@@ -272,9 +272,51 @@ function falhasMetadata(texto) {
   }
 }
 
+/* ---- WSEC5: o check publicado representa o texto/entrada que foi avaliada ----
+   Head igual não prova entrada igual: título/corpo (english) e título/rótulos/
+   base (hotfix-ancestry) podem mudar SEM push, e um sucesso antigo passaria a
+   representar entrada nunca avaliada. O publicador relê a entrada atual antes
+   do POST e, na divergência, reavalia (english) ou reprova (ancestry). */
+{
+  const comparacaoTexto = 'if [ "$CURRENT_TEXT" != "$EVALUATED_TEXT" ]; then';
+  const comparacaoEntrada = 'if [ "$ENTRADA_ATUAL" != "$ENTRADA_AVALIADA" ]; then';
+  function falhasWsec5(nome, texto) {
+    const f = [];
+    const idx = texto.indexOf('EVALUATED_SHA=');
+    if (idx < 0) return [`WSEC5 ${nome} não captura a head avaliada`];
+    const janela = texto.slice(idx, idx + 2600);
+    if (nome === 'pr-language.yml') {
+      if (!/gh api "repos\/\$REPO\/pulls\/\$PR_NUMBER" > \/(tmp\/)?pr-current\.json/.test(janela)) f.push(`WSEC5 ${nome} não relê o PR atual antes de publicar`);
+      if (!janela.includes("EVALUATED_TEXT=$(jq -S '{title: .title, body: .body}'") || !janela.includes("CURRENT_TEXT=$(jq -S '{title: .title, body: .body}'")) f.push(`WSEC5 ${nome} não projeta título/corpo avaliado e atual para comparação`);
+      if (!janela.includes(comparacaoTexto)) f.push(`WSEC5 ${nome} não compara o texto atual com o avaliado antes do POST — texto trocado sem push herda o sucesso`);
+      if (!/python3 scripts\/ci\/pr_language\.py/.test(janela)) f.push(`WSEC5 ${nome} não reavalia o texto atual quando ele mudou`);
+      if (!janela.includes('-f "conclusion=$CONCLUSION_TO_PUBLISH"') || !janela.includes('-f "output[title]=$SUMMARY_TO_PUBLISH"')) f.push(`WSEC5 ${nome} publica conclusão/summary que não passam pela reavaliação do texto`);
+    } else {
+      if (!/gh pr view "\$PR_NUMBER" --repo "\$REPO" --json title,labels,baseRefName,baseRefOid > \/(tmp\/)?hotfix-ancestry-current\.json/.test(janela)) f.push(`WSEC5 ${nome} não relê a entrada de política atual antes de publicar`);
+      if (!janela.includes("ENTRADA_AVALIADA=$(jq -S") || !janela.includes("ENTRADA_ATUAL=$(jq -S")) f.push(`WSEC5 ${nome} não projeta a entrada de política (título/rótulos/base) avaliada e atual`);
+      if (!janela.includes(comparacaoEntrada)) f.push(`WSEC5 ${nome} não compara a entrada atual com a avaliada antes do POST — corrida de título/rótulo/base herda o sucesso`);
+      if (!/CONCLUSION_TO_PUBLISH=failure/.test(janela)) f.push(`WSEC5 ${nome} entrada divergente não reprova (fail-closed)`);
+      if (!janela.includes('-f "conclusion=$CONCLUSION_TO_PUBLISH"') || !janela.includes('-f "output[title]=$SUMMARY_TO_PUBLISH"')) f.push(`WSEC5 ${nome} publica conclusão/summary que não passam pela guarda de entrada`);
+    }
+    return f;
+  }
+  const alvos = [
+    ['pr-language.yml', 'texto-trocado', comparacaoTexto],
+    ['hotfix-ancestry.yml', 'entrada-trocada', comparacaoEntrada],
+  ];
+  for (const [nome, mutante, comparacao] of alvos) {
+    let texto = readFileSync(join(DIR, nome), 'utf8');
+    if (MUT === mutante) texto = texto.replace(comparacao, 'if false; then');
+    falhasWsec5(nome, texto).forEach((falha) => falhas.push(falha));
+    const mutado = texto.replace(comparacao, 'if false; then');
+    if (!falhasWsec5(nome, mutado).length) falhas.push(`WSEC5 mutante ${mutante} não foi detectado`);
+  }
+}
+
 for (const f of falhas) console.log(`  \x1b[31m✗\x1b[0m ${f}`);
 if (!falhas.length) console.log(`  \x1b[32m✓\x1b[0m WSEC1 nenhum portão reprova PR de fork por secret que aquele gatilho não pode ter (${arquivos.length} workflows)`);
 if (!falhas.length) console.log('  \x1b[32m✓\x1b[0m WSEC3 metadata completa usa github.token com checks/statuses read; escritas preservam o PAT; leitura de resolução tokenizada; 10/10 mutantes detectados');
+if (!falhas.length) console.log('  \x1b[32m✓\x1b[0m WSEC5 o check publicado representa a entrada avaliada: texto relido/reavaliado (english) e entrada de política reprojeta/reprova (hotfix-ancestry); 2/2 mutantes detectados');
 if (MUT && !falhas.length) {
   console.log(`  \x1b[31m✗\x1b[0m MUTAÇÃO '${MUT}' não acendeu nenhuma cláusula — portão cego`);
   falhas.push('mutacao-cega');   // prova que não morde é vermelho, não aviso (MC1)
