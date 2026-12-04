@@ -31,6 +31,7 @@ eval:urlassinada
 eval:blueprint
 eval:tprajada:salto
 eval:tppistola-giro
+eval:vm-proporcao-pistola
 `);
 const studioDepoisDeCharacterKit = FAST_SEM_STUDIO.indexOf('eval:characterkit') + 1;
 const FAST = Object.freeze([
