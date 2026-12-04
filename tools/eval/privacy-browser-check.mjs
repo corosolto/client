@@ -50,6 +50,18 @@ await context.route('**/*', async route => {
       'storage-report':['Não foi possível salvar a escolha neste navegador.','Escolha salva neste navegador.'],
       'legacy-writer':["const raw=localStorage.getItem(KEY);","const saved=localStorage.getItem(KEY);const raw=saved===null?null:localStorage.getItem(LEGACY_KEY) ?? saved;"],
       remigrate:["if(localStorage.getItem(KEY)===null)migrationSeed=legacySeed();","migrationSeed=legacySeed();"],
+      'extra-read':['else reconcileLegacy();','else {reconcileLegacy();reconcileLegacy();}'],
+      'entry-blocked':['newsletterDraft=consent.checked;onGuest();','newsletterDraft=consent.checked;if(window.__csPrivacy.allowed())onGuest();'],
+      'weak-ignored':['legacyAt<currentAt)return;','!legacyAt || legacyAt<currentAt)return;'],
+      'future-own-tab':['refusal=analytics?aheadRefusal(record,clickedAt) || standingRefusal(value):null','refusal=null'],
+      'v2-only':['aheadRefusal(record,clickedAt) || standingRefusal(value)','standingRefusal(value)'],
+      'screen-stays-on':['finally{check.checked=analyticsAllowed();','finally{'],
+      'trust-future-accept':["return at[0]!=='+' && at<=new Date().toISOString()?at:'';",'return at;'],
+      'extra-cutover-read':['migrationSeed=legacySeed();else reconcileLegacy();',"{migrationSeed=legacySeed();if(migrationSeed.analytics)sessionStorage.setItem('grant-seed','1');}else{reconcileLegacy();if(sessionStorage.getItem('grant-seed'))reconcileLegacy();}"],
+      'old-accept-cancels':['if(standing?.analytics!==false && refusedAt','if(latest?.analytics!==true && standing?.analytics!==false && refusedAt'],
+      'tie-grant':['legacyAt<currentAt)return;','legacyAt<=currentAt)return;'],
+      'undated-applied':["new Date(at).toISOString()===at?at:''","new Date(at).toISOString()===at?at:'2099-01-01T00:00:00.000Z'"],
+      'invalid-applied':["try { return typeof at==='string' && new Date(at).toISOString()===at?at:''; } catch { return ''; }","return typeof at==='string'?at:'';"],
       'stale-migration':["if(localStorage.getItem(KEY)===null){\n        const current=legacySeed();","if(true){\n        const current=legacySeed();"],
       'stale-legacy-seed':['const current=legacySeed();','const current=migrationSeed;'],
       'entry-passive-grant':["...(typeof choice?.analytics==='boolean'?{analytics:choice.analytics}:{})","...{analytics:window.__csPrivacy.allowed()}"],
@@ -105,7 +117,7 @@ async function checkCutover() {
     await first.reload();
     assert.deepEqual(await effective(first), [false,false], 'A legacy grant cannot revive consent after reload');
     assert.equal(await stored(first),refusal,'A second load must keep the original migration bytes');
-    assert.equal(await first.evaluate(()=>window.legacyReads),0,'A second load must not read the legacy key');
+    assert.equal(await first.evaluate(()=>window.legacyReads),1,'A second load must only reconcile the legacy record');
     console.log('PASS one-time v1 migration and legacy write isolation across reload');
 
     await consent(first,true);
@@ -156,8 +168,22 @@ async function checkCutover() {
     await legacyWrite(true);
     await waiting.reload();
     assert.deepEqual(await effective(waiting),[false,false],'A legacy grant after migration cannot erase the refusal');
-    assert.equal(await waiting.evaluate(()=>window.legacyReads),0,'The cutover must not read v1 again after completion');
+    assert.equal(await waiting.evaluate(()=>window.legacyReads),1,'The cutover must only reconcile the legacy record after completion');
     console.log('PASS legacy refusal before the first v2 commit survives migration and reload');
+
+    await first.evaluate(() => window.holdPrivacyLock());
+    await legacy.evaluate(() => {
+      localStorage.removeItem('cs_privacy_v2');
+      localStorage.setItem('cs_privacy',JSON.stringify({version:'corosolto-analytics-v1',analytics:true,updatedAt:'2026-12-01T12:00:00.000Z'}));
+    });
+    const dated = await openNew();
+    assert.equal(await stored(dated),null,'The dated migration must wait for the lock');
+    await legacyWrite(false);
+    await first.evaluate(() => window.unlock());
+    await dated.waitForFunction(() => localStorage.getItem('cs_privacy_v2')!==null,null,{timeout:3000});
+    await dated.evaluate(async () => { await window.holdPrivacyLock();window.unlock(); });
+    assert.equal(JSON.parse(await stored(dated)).analytics,false,'Migration itself must re-read the refusal when no other save can apply it');
+    assert.deepEqual(await effective(dated),[false,false],'The refusal read by the migration must take effect');
 
     await legacy.evaluate(()=>{
       localStorage.removeItem('cs_privacy');
@@ -167,7 +193,9 @@ async function checkCutover() {
     await blank.waitForFunction(()=>localStorage.getItem('cs_privacy_v2')==='{}',null,{timeout:3000});
     await legacyWrite(false);
     await blank.reload();
-    assert.equal(await blank.evaluate(()=>window.__csPrivacy.choice()),null,'An empty v2 record must prevent a later import');
+    assert.deepEqual(await effective(blank),[false,false],'An empty v2 record holds no valid acceptance, so the refusal must win');
+    await blank.waitForFunction(()=>JSON.parse(localStorage.getItem('cs_privacy_v2')).analytics===false,null,{timeout:3000});
+    await blank.evaluate(async()=>{await window.holdPrivacyLock();window.unlock();});
     await legacy.evaluate(()=>{
       localStorage.removeItem('cs_privacy');
       localStorage.removeItem('cs_privacy_v2');
@@ -222,6 +250,173 @@ async function checkWithdrawOnce() {
     await page.close();
     events.length=0;
   }
+}
+
+async function checkReconciliation() {
+  const pages = [];
+  try {
+    const open = async path => {
+      const page = await context.newPage();
+      pages.push(page);
+      await page.goto(origin+path, {waitUntil:'domcontentloaded'});
+      if (path==='/') await page.waitForFunction(() => window.ready);
+      return page;
+    };
+    const writer = await open('/legacy');
+    const at = '2026-12-01T12:00:00.000Z', later = '2026-12-02T12:00:00.000Z';
+    const write = (key, value) => writer.evaluate(([key,value]) => localStorage.setItem(key,JSON.stringify(value)), [key,value]);
+    const accept = () => write('cs_privacy_v2', {version:'corosolto-analytics-v2',analytics:true,updatedAt:at,pageUsage:{version:'corosolto-page-view-v1',enabled:true}});
+    const refuse = updatedAt => write('cs_privacy', {version:'corosolto-analytics-v1',analytics:false,...(updatedAt?{updatedAt}:{})});
+    const reset = () => writer.evaluate(() => { localStorage.removeItem('cs_privacy');localStorage.removeItem('cs_privacy_v2'); });
+    const effective = page => page.evaluate(() => [window.__csPrivacy.allowed(),window.__csPrivacy.pageAllowed()]);
+    const off = page => page.waitForFunction(() => !window.__csPrivacy.allowed() && !window.__csPrivacy.pageAllowed(), null, {timeout:3000});
+    const saved = page => page.waitForFunction(() => JSON.parse(localStorage.getItem('cs_privacy_v2'))?.analytics===false, null, {timeout:3000});
+
+    await reset();await accept();
+    const tab = await open('/');
+    assert.deepEqual(await effective(tab), [true,true]);
+    await tab.evaluate(() => { window.seen=0;window.addEventListener('storage',event=>{if(event.key==='cs_privacy')window.seen++;}); });
+    await refuse(null);
+    await tab.waitForFunction(() => window.seen===1, null, {timeout:3000});
+    assert.deepEqual(await effective(tab), [true,true], 'An undated record must be ignored in an open tab');
+    await tab.reload();
+    assert.deepEqual(await effective(tab), [true,true], 'An undated record must be ignored on boot');
+    await refuse('not-a-date');
+    await tab.reload();
+    assert.deepEqual(await effective(tab), [true,true], 'An invalid date must be ignored on boot');
+    await refuse(at);
+    await off(tab).catch(() => assert.fail('A same-time refusal must win in an open tab'));
+    await saved(tab);
+    await tab.reload();
+    assert.deepEqual(await effective(tab), [false,false], 'A refusal must survive a reload');
+    await tab.evaluate(async () => { await window.__csPrivacy.set(true);await window.__csPrivacy.setPageUsage(true); });
+    await tab.reload();
+    assert.deepEqual(await effective(tab), [true,true], 'A newer acceptance must survive a reload');
+    await tab.close();
+
+    await reset();await accept();await refuse(at);
+    const tieClosed = await open('/');
+    assert.deepEqual(await effective(tieClosed), [false,false], 'A same-time refusal must win with no tab open');
+    await saved(tieClosed);await tieClosed.close();
+    await reset();await accept();await refuse(later);
+    const closed = await open('/');
+    assert.deepEqual(await effective(closed), [false,false], 'A dated refusal must win with no tab open');
+    await saved(closed);await closed.close();
+
+    const ahead = '2099-01-01T00:00:00.000Z';
+    for (const start of ['accepted','refused']) {
+      await reset();await accept();
+      const own = await open('/'), another = await open('/');
+      const errors = [];
+      own.on('pageerror',error => errors.push(error.message));
+      if (start==='refused') { await refuse(ahead);for (const page of [own,another]) await off(page);await saved(own); }
+      await own.evaluate(async () => {
+        const box=document.createElement('div');box.id='fixture-future';document.body.append(box);
+        const m=await import('/js/account-entry.js');
+        await m.mountProfilePreferences(box,{auth:{authenticated:true}});
+      });
+      if (start==='accepted') await own.evaluate(() => window.holdPrivacyLock());
+      const calls = entryCalls.length;
+      await own.evaluate(() => { const check=document.querySelector('#fixture-future [name=analytics]');check.checked=true;window.attempt=check.onchange(); });
+      if (start==='accepted') { await refuse(ahead);await off(another);await own.evaluate(() => window.unlock()); }
+      await own.evaluate(() => window.attempt);
+      for (const page of [own,another]) await off(page).catch(() => assert.fail('A refusal dated in the future must win in every tab'));
+      await saved(own);
+      assert.equal(await own.evaluate(() => document.querySelector('#fixture-future [name=analytics]').checked),false,'The screen must show measurement off');
+      assert(!/Permissão salva/.test(await own.locator('#fixture-future').textContent()),'The screen must not say measurement is on');
+      assert(!entryCalls.slice(calls).some(body => body.analytics===true),'No accepted choice may reach the account');
+      assert.equal(await own.evaluate(() => window.__csPrivacy.setPageUsage(true)),false,'Page views must not turn on');
+      const entryCheck = own.locator('#entry [name="analytics"]');
+      await entryCheck.evaluate(async check => { check.checked=true;await check.onchange(); });
+      assert.equal(await entryCheck.isChecked(),false,'The entry screen must show measurement off');
+      const beforeLogin = entryCalls.length;
+      await own.locator('[data-provider="google"]').first().click();
+      for (let i=0;i<100 && entryCalls.length===beforeLogin;i++) await new Promise(resolve => setTimeout(resolve,10));
+      assert.equal(entryCalls[beforeLogin]?.analytics,false,'Login must still start and carry the refusal');
+      await own.getByRole('button',{name:'CONTINUAR COMO CONVIDADO'}).click();
+      await own.waitForFunction(() => window.guest,null,{timeout:3000});
+      assert.deepEqual(errors,[],'A refused acceptance must not leave a loose error');
+      await own.reload();
+      assert.deepEqual(await effective(own),[false,false],'The refusal must survive a reload');
+      await own.close();await another.close();
+    }
+    await reset();await write('cs_privacy_v2',{version:'corosolto-analytics-v2',analytics:false,updatedAt:ahead});
+    const onlyV2 = await open('/'), otherV2 = await open('/');
+    for (const page of [onlyV2,otherV2]) {
+      assert.equal(await page.evaluate(() => window.__csPrivacy.set(true).then(() => 'accepted',error => error.message)),'privacy_refused','A saved refusal dated in the future must win without the old record');
+      assert.equal(await page.evaluate(() => window.__csPrivacy.setPageUsage(true)),false,'Page views must not turn on over a saved refusal');
+      await page.reload();
+      assert.deepEqual(await effective(page),[false,false],'The saved refusal must survive a reload');
+    }
+    await onlyV2.close();await otherV2.close();
+    await reset();await write('cs_privacy_v2',{version:'corosolto-analytics-v2',analytics:true,updatedAt:ahead});await refuse(at);
+    const wrongClock = await open('/');
+    assert.deepEqual(await effective(wrongClock),[false,false],'A refusal must win over an acceptance dated in the future');
+    await saved(wrongClock);
+    await wrongClock.evaluate(() => window.__csPrivacy.set(true));await wrongClock.reload();
+    assert.deepEqual(await effective(wrongClock),[true,false],'A new acceptance must survive a reload');
+    await wrongClock.close();
+
+    for (const updatedAt of [null,'not-a-date']) for (const current of [{},{version:'corosolto-analytics-v2',analytics:true},{version:'corosolto-analytics-v2',analytics:true,updatedAt:'not-a-date'}]) {
+      await reset();await write('cs_privacy_v2',current);
+      const one = await open('/'), two = await open('/');
+      await refuse(updatedAt);
+      for (const page of [one,two]) await off(page).catch(() => assert.fail('Without a valid acceptance the refusal must win in both tabs'));
+      await saved(one);
+      assert.equal(await one.evaluate(() => 'updatedAt' in JSON.parse(localStorage.getItem('cs_privacy_v2'))),false,'A refusal without a valid date must not gain one');
+      await one.reload();
+      assert.deepEqual(await effective(one),[false,false],'The refusal must survive a reload');
+      await one.evaluate(() => window.__csPrivacy.set(true));
+      await one.reload();
+      assert.deepEqual(await effective(one),[true,false],'A later acceptance must survive a reload');
+      await two.waitForFunction(() => window.__csPrivacy.allowed(),null,{timeout:3000});
+      await one.close();await two.close();
+    }
+
+    for (const current of [null,{}]) for (const updatedAt of [later,'2099-01-01T00:00:00.000Z','not-a-date',null]) {
+      await reset();await (current?write('cs_privacy_v2',current):accept());await refuse(updatedAt);
+      await writer.evaluate(() => { localStorage.setItem('awpbr_token','fixture-auth');localStorage.setItem('cs_anon','fixture-id');localStorage.setItem('awpbr_settings','{}'); });
+      const player = await open('/');
+      await player.evaluate(() => { document.cookie='fixture-session=1; path=/';sessionStorage.setItem('fixture-game','1'); });
+      await player.reload();await player.waitForFunction(() => window.ready);
+      await player.getByRole('button',{name:'CONTINUAR COMO CONVIDADO'}).click();
+      await player.waitForFunction(() => window.guest,null,{timeout:3000}).catch(() => assert.fail('A refusal must not block entering the game'));
+      assert.deepEqual(await player.evaluate(() => [localStorage.getItem('awpbr_token'),localStorage.getItem('cs_anon'),localStorage.getItem('awpbr_settings'),sessionStorage.getItem('fixture-game'),document.cookie]),['fixture-auth','fixture-id','{}','1','fixture-session=1'],'A refusal must not end the session or clear local progress');
+      await player.close();
+    }
+    await writer.evaluate(() => { for (const key of ['awpbr_token','cs_anon','awpbr_settings']) localStorage.removeItem(key);document.cookie='fixture-session=; path=/; max-age=0'; });
+
+    await reset();await accept();
+    const waiting = await open('/'), other = await open('/');
+    await other.evaluate(() => window.holdPrivacyLock());
+    await refuse(later);
+    await off(waiting);
+    await waiting.evaluate(() => {
+      const setItem = Storage.prototype.setItem;
+      Storage.prototype.setItem = function(key,value) { if (key==='cs_privacy_v2') throw new DOMException('blocked','SecurityError');return setItem.call(this,key,value); };
+      window.failed = window.__csPrivacy.set(false).then(() => null,error => error.name);
+    });
+    await other.evaluate(() => window.unlock());
+    assert.equal(await waiting.evaluate(() => window.failed),'SecurityError','The fixture save must fail');
+    assert.deepEqual(await effective(waiting), [false,false], 'A failed refusal save must stay effective after the lock wait');
+    await saved(other);
+    assert.deepEqual(await effective(other), [false,false], 'The other tab must also honor the refusal');
+    await waiting.close();
+
+    await reset();await accept();await other.reload();await other.waitForFunction(() => window.ready);
+    const overtaken = await open('/');
+    assert.deepEqual(await effective(overtaken), [true,true]);
+    await other.evaluate(() => window.holdPrivacyLock());
+    await refuse(later);
+    await off(overtaken);await off(other);
+    await write('cs_privacy', {version:'corosolto-analytics-v1',analytics:true,updatedAt:'2026-12-02T12:00:05.000Z'});
+    await other.evaluate(() => window.unlock());
+    await other.evaluate(async () => { await window.holdPrivacyLock();window.unlock(); });
+    assert.equal(await overtaken.evaluate(() => JSON.parse(localStorage.getItem('cs_privacy_v2')).analytics),false,'An older-tab acceptance must not cancel a refusal being saved');
+    assert.deepEqual(await effective(overtaken), [false,false], 'A refusal being saved must stay effective');
+    await reset();
+    console.log('PASS dated, same-time and undated records with two tabs and a failed save');
+  } finally { await Promise.all(pages.map(page => page.close())); events.length=0; }
 }
 
 await context.addInitScript(() => {
@@ -448,11 +643,12 @@ async function checkBrowser() {
     const before=entryCalls.length;await control.click();for(let i=0;i<100 && entryCalls.length===before;i++)await new Promise(resolve=>setTimeout(resolve,10));
     assert(entryCalls.length>before && !Object.hasOwn(entryCalls.at(-1),'analytics'),'Missing locks must not grant account consent');
   }
-  if(mutant)assert(mutationApplied,'The browser mutation must apply');
   console.log('PASS isolated headless consent, guest, login, withdrawal and late load');
 }
 
 try {
   if (!mutant || process.env.PRIVACY_BROWSER_CASE==='cutover') await checkCutover();
-  if (process.env.PRIVACY_BROWSER_CASE!=='cutover') await checkBrowser();
+  if (process.env.PRIVACY_BROWSER_CASE==='reconcile' || !mutant) await checkReconciliation();
+  if (!['cutover','reconcile'].includes(process.env.PRIVACY_BROWSER_CASE)) await checkBrowser();
+  if(mutant)assert(mutationApplied,'The browser mutation must apply');
 } finally { await context.close(); await browser.close(); }

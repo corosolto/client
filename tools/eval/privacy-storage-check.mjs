@@ -17,6 +17,8 @@ if (mutant === 'unguarded-listener') {
 if (mutant === 'unconfirmed-page') {
   const before = 'const raw=localStorage.getItem(KEY);';
   assert(source.includes(before), 'Mutation must apply');source=source.replace(before, 'let raw;try { raw=localStorage.getItem(KEY); } catch { return null; }');
+  const second = 'const refusal=enabled?aheadRefusal(record,clickedAt) || standingRefusal(telemetry(record)):null;';
+  assert(source.includes(second), 'Mutation must apply');source=source.replace(second, 'let refusal=null;try { refusal=enabled?aheadRefusal(record,clickedAt) || standingRefusal(telemetry(record)):null; } catch {}');
 }
 if (mutant === 'unconfirmed-telemetry') {
   const before = 'localRefusal=true;pageBlocked=true;';

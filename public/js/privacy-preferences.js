@@ -7,7 +7,7 @@ export function mountPrivacyChoice(container,{onChange=()=>{},pageUsage=false,on
   const check=document.createElement('input');check.type='checkbox';check.name='analytics';check.checked=analyticsAllowed();
   label.append(check,document.createTextNode('Medir uso e desempenho do jogo com um identificador anônimo deste navegador (sem IP, sem e-mail). Vem ligado; desmarque para parar a qualquer momento.'));
   const note=document.createElement('p');note.className='social-muted';note.textContent='Sessão, segurança, preferências e progresso usam armazenamento necessário para jogar e manter a conta.';
-  check.onchange=async()=>{check.disabled=true;try{await onChange(check.checked);}catch{check.checked=analyticsAllowed();}finally{check.disabled=false;}};
+  check.onchange=async()=>{check.disabled=true;try{await onChange(check.checked);}catch{}finally{check.checked=analyticsAllowed();check.disabled=false;}};
   window.addEventListener('cs-privacy-change',()=>{if(!check.disabled)check.checked=analyticsAllowed();});
   container.append(label,note);if(pageUsage)mountPageUsageChoice(container,{onChange:onPageChange,onError:onPageError});return check;
 }

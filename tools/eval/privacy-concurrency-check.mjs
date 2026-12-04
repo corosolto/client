@@ -16,8 +16,28 @@ if(mutant==='no-lock-telemetry' || mutant==='no-lock-page')mutate('function with
 if(mutant==='unknown-is-refusal')mutate('if(telemetry(record)?.analytics===false){knownRefusal=true;clearSessionStorage();}','if(record?.analytics===false){knownRefusal=true;clearSessionStorage();}');
 if(mutant==='stale-legacy-seed')mutate('const current=legacySeed();','const current=migrationSeed;');
 if(mutant==='discard-unsaved-legacy-refusal')mutate('migrationSeed=record;','');
-if(mutant==='no-session-cleanup'){mutate('if(telemetry(record)?.analytics===false){knownRefusal=true;clearSessionStorage();}','if(telemetry(record)?.analytics===false){knownRefusal=true;}');mutate('if(!allowed())clearSessionStorage();','if(false)clearSessionStorage();');}
-assert(!mutant || ['no-lock-telemetry','no-lock-page','no-session-cleanup','qa-unconditional-restore','prewrite-telemetry','prewrite-page','unknown-is-refusal','timeout-late-commit','forget-page-invalidation','late-error-rollback','stale-legacy-seed','discard-unsaved-legacy-refusal'].includes(mutant),'Unknown mutation');
+if(mutant==='no-session-cleanup'){mutate('if(telemetry(record)?.analytics===false){knownRefusal=true;clearSessionStorage();}','if(telemetry(record)?.analytics===false){knownRefusal=true;}');mutate('\n    if(!allowed())clearSessionStorage();','\n    if(false)clearSessionStorage();');}
+if(mutant==='unlocked-write')mutate('withLock(()=>{\n      const latest=','Promise.resolve().then(()=>{\n      const latest=');
+if(mutant==='invalid-while-waiting')mutate("?refusalAt(latest):''","?latest.updatedAt || '':''");
+if(mutant==='invalid-v2-while-waiting')mutate('standingAt=acceptedAt(standing)',"standingAt=standing?.updatedAt || ''");
+if(mutant==='v2-wait')mutate('aheadRefusal(record,clickedAt) || standingRefusal(value)','standingRefusal(value)');
+if(mutant==='future-wait')mutate('refusal=analytics?aheadRefusal(record,clickedAt) || standingRefusal(value):null','refusal=null');
+if(mutant==='future-wait-unsaved')mutate('    keepLaterDate(refusal);\n    localRefusal=false;','    localRefusal=false;');
+if(mutant==='future-wait-unsaved')mutate('analytics!==false)localStorage.setItem(KEY,JSON.stringify(refusal));','analytics!==false);');
+if(mutant==='future-trust-v2')mutate("return at[0]!=='+' && at<=new Date().toISOString()?at:'';",'return at;');
+if(mutant==='weak-overrules-accept')mutate('refusedAt>=standingAt','(!refusedAt || refusedAt>=standingAt)');
+if(mutant==='weak-old-accept-cancels')mutate('if(standing?.analytics!==false && refusedAt','if(latest?.analytics!==true && standing?.analytics!==false && refusedAt');
+if(mutant==='weak-save-lost')mutate('notifyPage();\n    }).catch(()=>{});\n  }\n  try','notifyPage();\n    }).catch(()=>{localRefusal=false;});\n  }\n  try');
+if(mutant==='old-accept-cancels')mutate('if(standing?.analytics!==false && refusedAt','if(latest?.analytics!==true && standing?.analytics!==false && refusedAt');
+if(mutant==='old-removal-cancels')mutate('if(standing?.analytics!==false && refusedAt','if(latest && standing?.analytics!==false && refusedAt');
+if(mutant==='ignore-newer-refusal')mutate('?latestAt:legacyAt;','?legacyAt:legacyAt;');
+if(mutant==='newer-accept-loses')mutate(' && refusedAt>=standingAt','');
+if(mutant==='tie-while-waiting')mutate('refusedAt>=standingAt','refusedAt>standingAt');
+if(mutant==='player-accept-ignored')mutate('localRefusal=false;invalidatePage=false;','invalidatePage=false;');
+if(mutant==='guard-telemetry')mutate('if(telemetryAt===telemetryRevision)localRefusal=false;','localRefusal=false;');
+if(mutant==='unsaved-reconcile')mutate('notifyPage();\n    }).catch(()=>{});\n  }\n  try','notifyPage();\n    }).catch(()=>{localRefusal=false;});\n  }\n  try');
+if(mutant==='reconcile-unguarded'){mutate('if(telemetryAt===telemetryRevision)localRefusal=false;','localRefusal=false;');mutate('if(pageAt===pageRevision && !localPageRefusal','if(!localPageRefusal');}
+assert(!mutant || ['no-lock-telemetry','no-lock-page','no-session-cleanup','qa-unconditional-restore','prewrite-telemetry','prewrite-page','unknown-is-refusal','timeout-late-commit','forget-page-invalidation','late-error-rollback','stale-legacy-seed','discard-unsaved-legacy-refusal','unlocked-write','reconcile-unguarded','unsaved-reconcile','guard-telemetry','old-accept-cancels','old-removal-cancels','ignore-newer-refusal','newer-accept-loses','tie-while-waiting','player-accept-ignored','invalid-while-waiting','invalid-v2-while-waiting','weak-overrules-accept','weak-old-accept-cancels','weak-save-lost','future-wait','future-wait-unsaved','future-trust-v2','v2-wait'].includes(mutant),'Unknown mutation');
 const initial=(page=true)=>JSON.stringify({version:'corosolto-analytics-v1',analytics:true,...(page?{pageUsage:{version:'corosolto-page-view-v1',enabled:true}}:{})});
 function fixture(){
   const values=new Map([['cs_privacy_v2',initial()]]),queue=[],writes=[],timers=new Map();let locked=false,nextTimer=0;
@@ -208,6 +228,206 @@ async function legacyRefusalDuringMigration(){
     assert.equal(booting.privacy.pageAllowed(),false,'Migration must respect the legacy refusal of page views');
   }
 }
+async function legacyReconcile(){
+  for(const race of [false,true]){
+    const f=fixture();
+    const a=f.tab(),b=f.tab();
+    f.values.set('cs_privacy_v2',JSON.stringify({version:'corosolto-analytics-v2',analytics:true,updatedAt:'2026-11-30T12:00:00.000Z',pageUsage:{version:'corosolto-page-view-v1',enabled:true}}));
+    f.values.set('cs_privacy',JSON.stringify({version:'corosolto-analytics-v1',analytics:false,updatedAt:'2026-12-01T12:00:00.000Z'}));
+    let release;
+    const held=f.locks.request('cs-privacy-choice',()=>new Promise(resolve=>{release=resolve;}));
+    await Promise.resolve();
+    const second=race?b.privacy.set(true):null;
+    a.storage({key:'cs_privacy',newValue:f.values.get('cs_privacy')});
+    await Promise.resolve();
+    assert.equal(f.writes.length,0,'The reconciler must wait for the lock');
+    assert.equal(a.privacy.allowed(),false,'A newer saved legacy choice must take effect immediately in this tab');
+    release();await held;
+    if(second)await second;
+    await f.locks.request('cs-privacy-choice',()=>{});
+    const record=JSON.parse(f.values.get('cs_privacy_v2'));
+    if(race){
+      assert.equal(record.analytics,true,'A newer committed choice must survive the reconciliation');
+      assert.equal(record.pageUsage?.enabled,true,'The surviving choice must keep its page consent');
+      assert.equal(a.privacy.allowed(),true,'The reconciling tab must converge to the newer committed choice');
+      assert.equal(a.privacy.pageAllowed(),true,'The reconciling tab must restore the surviving page consent');
+    }else{
+      assert.equal(record.analytics,false,'The reconciled choice must persist under the v2 key');
+      assert.equal(record.updatedAt,'2026-12-01T12:00:00.000Z','The reconciled choice must keep the newer timestamp');
+      assert(!record.pageUsage,'The reconciled choice must clear page consent');
+      assert.equal(a.privacy.allowed(),false,'The reconciling tab must keep the reconciled choice');
+      assert.equal(b.privacy.allowed(),false,'Another tab must observe the reconciled choice');
+    }
+  }
+}
+async function legacyWindow(){
+  for(const purpose of ['telemetry','page']){
+    const f=fixture();
+    const a=f.tab(),b=f.tab();
+    f.values.set('cs_privacy_v2',JSON.stringify({version:'corosolto-analytics-v2',analytics:true,updatedAt:'2026-11-30T12:00:00.000Z',pageUsage:{version:'corosolto-page-view-v1',enabled:true}}));
+    f.values.set('cs_privacy',JSON.stringify({version:'corosolto-analytics-v1',analytics:false,updatedAt:'2026-12-01T12:00:00.000Z'}));
+    let release;
+    const held=f.locks.request('cs-privacy-choice',()=>new Promise(resolve=>{release=resolve;}));
+    await Promise.resolve();
+    const newer=b.privacy.set(true);
+    a.storage({key:'cs_privacy',newValue:f.values.get('cs_privacy')});
+    assert.equal(a.privacy.allowed(),false,'A newer saved legacy choice must take effect immediately in this tab');
+    a.state.failWrite=true;
+    const refused=(purpose==='telemetry'?a.privacy.set(false):a.privacy.setPageUsage(false)).then(()=>null,error=>error);
+    release();await held;await newer;
+    await f.locks.request('cs-privacy-choice',()=>{});
+    assert(await refused,'The fixture save must fail');
+    const record=JSON.parse(f.values.get('cs_privacy_v2'));
+    assert.equal(record.analytics,true,'The newer committed choice must survive the failed save');
+    if(purpose==='telemetry'){
+      assert.equal(a.privacy.allowed(),false,'A failed refusal save must stay effective during reconciliation');
+      assert.equal(a.privacy.pageAllowed(),false,'A failed refusal save must keep page views off during reconciliation');
+    }else{
+      assert.equal(record.pageUsage?.enabled,true,'The newer committed page consent must survive the failed save');
+      assert.equal(a.privacy.allowed(),true,'A page-only refusal must not suppress the surviving telemetry choice');
+      assert.equal(a.privacy.pageAllowed(),false,'A failed page refusal save must stay effective during reconciliation');
+    }
+  }
+}
+async function refusalWhileWaiting(){
+  const refusedAt='2026-12-01T12:00:00.000Z',newerAt='2026-12-01T12:00:05.000Z';
+  const old=(analytics,updatedAt)=>JSON.stringify({version:'corosolto-analytics-v1',analytics,...(updatedAt?{updatedAt}:{})});
+  const accepted=updatedAt=>JSON.stringify({version:'corosolto-analytics-v2',analytics:true,updatedAt});
+  const only={'old-accept-cancels':'old-accept','old-removal-cancels':'old-removal','ignore-newer-refusal':'newer-refusal','newer-accept-loses':'newer-accept','tie-while-waiting':'same-time-accept','player-accept-ignored':'player-accept','invalid-while-waiting':'invalid-refusal','invalid-v2-while-waiting':'invalid-v2'}[mutant];
+  for(const step of ['old-accept','old-removal','undated','newer-refusal','newer-accept','same-time-accept','player-accept','invalid-refusal','invalid-v2','failed-save']){
+    if(only && step!==only)continue;
+    const f=fixture(),a=f.tab(),b=f.tab();let release,player;
+    f.values.set('cs_privacy_v2',accepted('2026-11-30T12:00:00.000Z'));
+    f.values.set('cs_privacy',old(false,refusedAt));
+    const held=f.locks.request('cs-privacy-choice',()=>new Promise(resolve=>{release=resolve;}));
+    await Promise.resolve();
+    a.storage({key:'cs_privacy',newValue:f.values.get('cs_privacy')});
+    assert.equal(a.privacy.allowed(),false,'A dated refusal must take effect while its save waits');
+    const write=value=>{if(value===null)f.values.delete('cs_privacy');else f.values.set('cs_privacy',value);a.storage({key:'cs_privacy',newValue:value});};
+    if(step==='old-accept')write(old(true,newerAt));
+    if(step==='old-removal')write(null);
+    if(step==='undated')write(old(false));
+    if(step==='newer-refusal')write(old(false,newerAt));
+    if(step==='invalid-refusal')write(old(false,'not-a-date'));
+    if(step==='invalid-v2')f.values.set('cs_privacy_v2',accepted('not-a-date'));
+    if(step==='newer-accept')f.values.set('cs_privacy_v2',accepted(newerAt));
+    if(step==='same-time-accept')f.values.set('cs_privacy_v2',accepted(refusedAt));
+    if(step==='player-accept')player=a.privacy.set(true);
+    if(step==='failed-save'){a.state.failWrite=true;write(old(true,newerAt));}
+    release();await held;await player;
+    await new Promise(setImmediate);
+    await f.locks.request('cs-privacy-choice',()=>{});
+    const record=JSON.parse(f.values.get('cs_privacy_v2'));
+    const kept=step==='newer-accept' || step==='player-accept';
+    if(step==='failed-save')assert.equal(f.writes.length,0,'The fixture save must fail');
+    else assert.equal(record.analytics,kept,`The saved choice must be right after ${step}`);
+    assert.equal(a.privacy.allowed(),kept,`The waiting tab must be right after ${step}`);
+    if(step!=='failed-save')assert.equal(b.privacy.allowed(),kept,`Another tab must be right after ${step}`);
+    if(!kept)assert.equal(a.privacy.pageAllowed(),false,`Page views must stay off after ${step}`);
+    if(step==='newer-refusal')assert.equal(record.updatedAt,newerAt,'The newer refusal date must be saved');
+    else if(!kept && step!=='failed-save')assert.equal(record.updatedAt,refusedAt,`The refusal date must be saved after ${step}`);
+  }
+}
+async function futureRefusalWhileWaiting(){
+  const future='2099-01-01T00:00:00.000Z';
+  const old=JSON.stringify({version:'corosolto-analytics-v1',analytics:false,updatedAt:future});
+  const only={'future-wait':'refused','future-wait-unsaved':'accepted','future-trust-v2':'future-accept'}[mutant];
+  for(const start of ['refused','accepted','future-accept'])for(const delivered of [false,true]){
+    if(only && start!==only)continue;
+    const f=fixture(),a=f.tab(),b=f.tab();let release;
+    f.values.set('cs_privacy_v2',JSON.stringify({version:'corosolto-analytics-v2',analytics:start!=='refused',updatedAt:start==='future-accept'?'2099-06-01T00:00:00.000Z':'2026-11-30T12:00:00.000Z'}));
+    const held=f.locks.request('cs-privacy-choice',()=>new Promise(resolve=>{release=resolve;}));
+    await Promise.resolve();
+    const outcome=a.privacy.set(true).then(value=>value,error=>error.message);
+    f.values.set('cs_privacy',old);
+    if(delivered)for(const tab of [a,b])tab.storage({key:'cs_privacy',newValue:old});
+    release();await held;
+    const result=await outcome;
+    await new Promise(setImmediate);
+    await f.locks.request('cs-privacy-choice',()=>{});
+    const label=`${start}, event ${delivered}`;
+    assert(result===null || result==='privacy_refused',`A refusal arriving during the wait must stop the acceptance: ${label}`);
+    assert.equal(JSON.parse(f.values.get('cs_privacy_v2')).analytics,false,`The refusal must be saved: ${label}`);
+    for(const tab of [a,b])assert.equal(tab.privacy.allowed(),false,`Both tabs must be off: ${label}`);
+    assert.equal(a.privacy.pageAllowed(),false,`Page views must be off: ${label}`);
+    const failing=f.tab();failing.state.failWrite=true;
+    await assert.rejects(failing.privacy.set(true));
+    assert.equal(failing.privacy.allowed(),false,'A refused acceptance must stay off when storage fails');
+  }
+  for(const mode of ['deleted','event']){
+    if(only && !(mutant==='future-trust-v2'))continue;
+    const f=fixture(),a=f.tab();
+    const dated='2026-12-01T12:00:00.000Z';let release;
+    f.values.set('cs_privacy_v2',JSON.stringify({version:'corosolto-analytics-v2',analytics:true,updatedAt:'2026-11-30T12:00:00.000Z'}));
+    const refusal=JSON.stringify({version:'corosolto-analytics-v1',analytics:false,updatedAt:dated});
+    f.values.set('cs_privacy',refusal);
+    const held=f.locks.request('cs-privacy-choice',()=>new Promise(resolve=>{release=resolve;}));
+    await Promise.resolve();
+    a.storage({key:'cs_privacy',newValue:refusal});
+    if(mode==='deleted')f.values.delete('cs_privacy');
+    f.values.set('cs_privacy_v2',JSON.stringify({version:'corosolto-analytics-v2',analytics:true,updatedAt:'2099-06-01T00:00:00.000Z'}));
+    release();await held;await new Promise(setImmediate);await f.locks.request('cs-privacy-choice',()=>{});
+    assert.equal(JSON.parse(f.values.get('cs_privacy_v2')).analytics,false,`An acceptance dated in the future must not end a waiting refusal: ${mode}`);
+    assert.equal(a.privacy.allowed(),false,`The waiting tab must stay off: ${mode}`);
+  }
+}
+async function savedRefusalWhileWaiting(){
+  for(const delivered of [false,true]){
+    const f=fixture(),a=f.tab(),b=f.tab();let release;
+    const held=f.locks.request('cs-privacy-choice',()=>new Promise(resolve=>{release=resolve;}));
+    await Promise.resolve();
+    const outcome=a.privacy.set(true).then(()=>'accepted',error=>error.message);
+    const oldValue=f.values.get('cs_privacy_v2'),newValue=JSON.stringify({version:'corosolto-analytics-v2',analytics:false,updatedAt:'2099-01-01T00:00:00.000Z'});
+    f.values.set('cs_privacy_v2',newValue);
+    if(delivered)for(const tab of [a,b])tab.storage({key:'cs_privacy_v2',oldValue,newValue});
+    release();await held;
+    assert.equal(await outcome,'privacy_refused',`A saved refusal must be re-read inside the lock: event ${delivered}`);
+    assert.equal(f.values.get('cs_privacy_v2'),newValue,'The saved refusal must not change');
+    for(const tab of [a,b])assert.equal(tab.privacy.allowed(),false,'Both tabs must be off');
+  }
+}
+async function weakRefusalWhileWaiting(){
+  const dated='2026-12-01T12:00:00.000Z';
+  const refusal=updatedAt=>JSON.stringify({version:'corosolto-analytics-v1',analytics:false,updatedAt});
+  const accepted=updatedAt=>JSON.stringify({version:'corosolto-analytics-v2',analytics:true,updatedAt});
+  const only={'weak-overrules-accept':'new-tab-accept','weak-old-accept-cancels':'old-accept','weak-save-lost':'failed-save'}[mutant];
+  for(const at of [undefined,'not-a-date'])for(const step of ['nothing','old-accept','new-tab-accept','player-accept','failed-save']){
+    if(only && step!==only)continue;
+    const f=fixture(),a=f.tab(),b=f.tab();let release,player;
+    f.values.set('cs_privacy_v2',accepted());
+    f.values.set('cs_privacy',refusal(at));
+    const held=f.locks.request('cs-privacy-choice',()=>new Promise(resolve=>{release=resolve;}));
+    await Promise.resolve();
+    for(const tab of [a,b])tab.storage({key:'cs_privacy',newValue:f.values.get('cs_privacy')});
+    assert.equal(a.privacy.allowed(),false,'The refusal must take effect in both tabs');
+    assert.equal(b.privacy.allowed(),false,'The refusal must take effect in both tabs');
+    if(step==='old-accept'){const value=JSON.stringify({version:'corosolto-analytics-v1',analytics:true,updatedAt:dated});f.values.set('cs_privacy',value);for(const tab of [a,b])tab.storage({key:'cs_privacy',newValue:value});}
+    if(step==='new-tab-accept')f.values.set('cs_privacy_v2',accepted(dated));
+    if(step==='player-accept')player=a.privacy.set(true);
+    if(step==='failed-save')a.state.failWrite=b.state.failWrite=true;
+    release();await held;await player;
+    await new Promise(setImmediate);
+    await f.locks.request('cs-privacy-choice',()=>{});
+    const kept=step==='new-tab-accept' || step==='player-accept',record=JSON.parse(f.values.get('cs_privacy_v2'));
+    if(step!=='failed-save'){
+      assert.equal(record.analytics,kept,`The weak refusal must save the right choice after ${step}`);
+      if(!kept)assert(!('updatedAt' in record),'A refusal without a valid date must not gain one');
+    }
+    for(const tab of [a,b])assert.equal(tab.privacy.allowed(),kept,`Both tabs must be right after ${step}`);
+  }
+}
+async function reconcileFailedSave(){
+  const f=fixture(),a=f.tab();
+  f.values.set('cs_privacy_v2',JSON.stringify({version:'corosolto-analytics-v2',analytics:true,updatedAt:'2026-11-30T12:00:00.000Z'}));
+  f.values.set('cs_privacy',JSON.stringify({version:'corosolto-analytics-v1',analytics:false,updatedAt:'2026-12-01T12:00:00.000Z'}));
+  a.state.failWrite=true;
+  a.storage({key:'cs_privacy',newValue:f.values.get('cs_privacy')});
+  await new Promise(setImmediate);
+  await f.locks.request('cs-privacy-choice',()=>{});
+  assert.equal(f.writes.length,0,'The fixture save must fail');
+  assert.equal(a.privacy.allowed(),false,'A refusal must stay effective when reconciliation cannot save');
+  assert.equal(a.privacy.pageAllowed(),false,'Page views must stay off when reconciliation cannot save');
+}
 if((!which && (!mutant || mutant==='no-lock-telemetry' || mutant==='no-lock-page')) || which==='concurrent')await concurrent();
 if((!which && (!mutant || mutant==='no-session-cleanup' || mutant==='unknown-is-refusal')) || which==='session')await session();
 if((!which && (!mutant || mutant==='qa-unconditional-restore')) || which==='qa')await qa();
@@ -216,5 +436,12 @@ if(which==='timeout' || (!which && (!mutant || mutant==='timeout-late-commit')))
 if(which==='reaccept' || (!which && (!mutant || mutant==='forget-page-invalidation')))await revokeThenReaccept();
 if(which==='late-failure' || (!which && (!mutant || mutant==='late-error-rollback')))await lateFailure();
 if(which==='migration' || (!which && (!mutant || mutant==='stale-legacy-seed' || mutant==='discard-unsaved-legacy-refusal')))await legacyRefusalDuringMigration();
+if(which==='legacy-reconcile' || (!which && (!mutant || mutant==='unlocked-write')))await legacyReconcile();
+if(which==='legacy-window' || (!which && (!mutant || ['reconcile-unguarded','guard-telemetry'].includes(mutant))))await legacyWindow();
+if(which==='refusal-waiting' || (!which && (!mutant || ['old-accept-cancels','old-removal-cancels','ignore-newer-refusal','newer-accept-loses','tie-while-waiting','player-accept-ignored','invalid-while-waiting','invalid-v2-while-waiting'].includes(mutant))))await refusalWhileWaiting();
+if(which==='future-waiting' || (!which && (!mutant || ['future-wait','future-wait-unsaved','future-trust-v2'].includes(mutant))))await futureRefusalWhileWaiting();
+if(which==='saved-waiting' || (!which && (!mutant || mutant==='v2-wait')))await savedRefusalWhileWaiting();
+if(which==='weak-waiting' || (!which && (!mutant || ['weak-overrules-accept','weak-old-accept-cancels','weak-save-lost'].includes(mutant))))await weakRefusalWhileWaiting();
+if(which==='reconcile-failed-save' || (!which && (!mutant || mutant==='unsaved-reconcile')))await reconcileFailedSave();
 if(!which && !mutant){await withoutIndexedDB();qaFps();}
 console.log('PASS concurrent preferences, QA and session cleanup');

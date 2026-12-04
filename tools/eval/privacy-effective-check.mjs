@@ -53,8 +53,12 @@ async function runTabs() {
     const values=new Map([['cs_privacy_v2',telemetry(true)],['cs_anon','fixture-uuid']]);
     const a=tab(values),b=tab(values);
     a.state.failTelemetryWrite=fail;
+    const calledAt=Date.now();
     try{await a.privacy.set(false);}catch(e){if(!fail)throw e;}
     const old=telemetry(false);
+    // No empate entre abas a recusa vence: o aceite precisa vir num milissegundo posterior.
+    const refusedAt=fail?calledAt:Date.parse(JSON.parse(values.get('cs_privacy_v2')).updatedAt),deadline=performance.now()+1000;
+    while(!(Date.now()>refusedAt)){assert(performance.now()<deadline,'The clock did not pass the refusal date within one second');await new Promise(setImmediate);}
     await b.privacy.set(true);await b.privacy.setPageUsage(true);
     assert.equal(JSON.stringify(JSON.parse(values.get('cs_privacy_v2')).pageUsage),page,'The second tab must establish page consent');
     a.storage('cs_privacy_v2',old);
