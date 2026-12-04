@@ -7,3 +7,5 @@ Composição dos PNGs já existentes na pre-producao, sem arte nova (0 crédito)
 - **CORISCO**: [resumo-corisco.png](resumo-corisco.png) (2000×4550), 8 fontes
 
 Marcas na prancha: P3 de Dom Pedro I e Tiradentes com nota da #1520 (o prompt do lote 1 define a boca por expressão, então a contradição do gerador novo não está nessas folhas); P3 do Corisco aceita pelo Lampião (arte 5ab1c8d9, sem a contradição da #1520); cor e textura sem aprovação registrada no RECIBO de origem.
+
+**Aceite (04/12/2026):** as três pranchas-resumo são a base do 3D, por decisão do Canarinho Pistola, que informou delegação do Ruben. Ressalva: #1520. Não é aceite do 3D, nem frase do Ruben sobre estas pranchas. Cartucheiras do Corisco ficam para depois; colete e capacete sem mudança. O `recibo-resumo.json` fica como foi entregue.
