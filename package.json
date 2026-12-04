@@ -214,7 +214,7 @@
     "eval:fixture": "node tools/eval/fixture-check.mjs",
     "eval:preload": "node tools/eval/preload-check.mjs && node tools/eval/match-weapons-binding-check.mjs --self-test",
     "eval:apis": "node tools/eval/apis-migradas-check.mjs",
-    "eval:geoproxy": "node tools/eval/geo-proxy-check.mjs",
+    "eval:geoproxy": "node --test tests/jserror-environment.test.mjs && node tools/eval/geo-proxy-check.mjs",
     "eval:clans-sessao": "node tools/eval/clans-session-check.mjs",
     "eval:armas": "node tools/eval/armas-check.mjs",
     "eval:comentario": "node tools/eval/comentario-check.mjs",

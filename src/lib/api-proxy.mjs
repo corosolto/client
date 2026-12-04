@@ -58,7 +58,13 @@ export function origemDoJogador(request, clientAddress) {
   return { ip: clientAddress || '', geo, borda: 'vercel' };
 }
 
+// js_error de dev, LAN e preview fica fora da série de produção (#1149). O alvo já traz a rota
+// decodificada pelo roteador; o caminho cru deixaria passar /api/%6aserror.
+const ORIGENS_PRODUCAO = ['https://www.corosolto.com.br', 'https://corosolto.com.br', 'https://www.csbrasil.online', 'https://csbrasil.online'];
+const eJsError = (target) => new URL(target).pathname.replace(/\/+$/, '').endsWith('/api/jserror');
+
 export async function proxyApiRequest(request, target, clientAddress, fetchFn = fetch, { segredo = '', session = false, userAgent = false } = {}) {
+  if (eJsError(target) && !ORIGENS_PRODUCAO.includes(new URL(request.url).origin)) return Response.json({ ok: true, stored: false, environment: 'non-production' });
   const upstreamHeaders = new Headers();
   const contentType = request.headers.get('content-type');
   if (contentType) upstreamHeaders.set('content-type', contentType);
