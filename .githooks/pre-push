@@ -160,7 +160,8 @@ for portao in eval:mapcontrato check:prepush; do
     # então o hook acusava o portão errado e mandava o dono caçar no lugar errado.
     # Aqui só marcador de reprovação; sem nenhum, o fim do log é mais honesto que
     # uma linha verde escolhida a esmo.
-    motivo=$(grep -m1 -E '✗|REPROV|FALHA|VERMELHO|ERRO:|Error:' /tmp/prepush-$$.log | cut -c1-90)
+    motivo=$(grep -m1 -F 'tempo de espera da trava do navegador esgotado' /tmp/prepush-$$.log | cut -c1-90)
+    [ -n "$motivo" ] || motivo=$(grep -m1 -E '✗|REPROV|FALHA|VERMELHO|ERRO:|Error:' /tmp/prepush-$$.log | cut -c1-90)
     [ -z "$motivo" ] && motivo=$(tail -n1 /tmp/prepush-$$.log | cut -c1-90)
     falhas+=("$portao — $motivo")
   elif [ "$portao" = "check:prepush" ]; then

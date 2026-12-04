@@ -133,10 +133,16 @@ function imprimir(r) {
 }
 
 const browserPassos = new Set(['eval:bootorcamento', 'eval:tpanim3p', 'eval:vm-troca-sem-legado', 'eval:ui-v3:lobby-flavio:gate', 'eval:operacao-flavio:browser-gate']);
+const browserWait = process.env.CSBRASIL_PREPUSH_BROWSER_WAIT_SECONDS ?? '2400';
+if (process.env.CSBRASIL_PREPUSH_SLOT && (!/^\d+$/.test(browserWait) || Number(browserWait) < 1 || Number(browserWait) > 2400)) {
+  console.error('pre-push: CSBRASIL_PREPUSH_BROWSER_WAIT_SECONDS deve estar entre 1 e 2400');
+  process.exit(2);
+}
+
 function comandoPasso(p) {
   const args = ['run', '--silent', p];
   return process.env.CSBRASIL_PREPUSH_SLOT && browserPassos.has(p)
-    ? ['flock', ['-w', '2400', process.env.CSBRASIL_BROWSER_LOCK, 'npm', ...args]]
+    ? ['bash', ['tools/eval/with-prepush-browser-flock.sh', process.env.CSBRASIL_BROWSER_LOCK || '/tmp/csbr-browser.lock', browserWait, 'npm', ...args]]
     : ['npm', args];
 }
 
