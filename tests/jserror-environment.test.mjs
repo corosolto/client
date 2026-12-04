@@ -11,6 +11,9 @@ const ORIGENS = [
   ['http://127.0.0.1:4321', false],
   ['http://192.168.1.12:4321', false],
   ['https://csb-prod.example.workers.dev', false],
+  ['https://staging.corosolto.com.br', false],
+  ['http://staging.corosolto.com.br', false],
+  ['https://staging.corosolto.com.br.', false],
   ['https://www.csbrasil.online', true],
   ['https://www.corosolto.com.br', true],
 ];
@@ -51,6 +54,7 @@ const GUARDA = /\n\s*if \(eJsError\(target\)[^\n]*\n/;
 for (const [nome, troca] of [
   ['sem-guarda', (f) => f.replace(GUARDA, '\n')],
   ['caminho-cru', (f) => f.replace('eJsError(target)', "new URL(request.url).pathname.replace(/\\/+$/, '') === '/api/jserror'")],
+  ['aceita-subdominio', (f) => f.replace('ORIGENS_PRODUCAO.includes(new URL(request.url).origin)', '/(^|\\.)(corosolto\\.com\\.br|csbrasil\\.online)\\.?$/.test(new URL(request.url).hostname)')],
   ['aceita-localhost', (f) => f.replace("'https://www.corosolto.com.br',", "'https://www.corosolto.com.br', 'http://localhost:4321',")],
 ]) {
   test(`mutante ${nome} reprova`, async () => {
