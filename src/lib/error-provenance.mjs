@@ -47,8 +47,10 @@ const HTTP_URL_RE = /https?:\/\/[^\s)'"<>]+/gi;
 const OPAQUE_RE = /uncaught exception: undefined|illegal character\s+U\+[0-9a-f]{2,6}|^script error\.?$|^network error$/i;
 /* sem_webgl: o jogo DETECTOU que o browser não tem WebGL (driver desligado/bloqueado)
    e já exibiu o painel amigável (BUG-44). É ambiente do jogador, não defeito de código —
-   não abre issue (#277/#276/#274: 3 issues automáticas pela mesma causa num dia). */
-const AMBIENTE_RE = /^sem_webgl:/i;
+   não abre issue (#277/#276/#274: 3 issues automáticas pela mesma causa num dia).
+   navegador_antigo: a sonda do index.astro viu navegador sem ES2021 ou sem import map
+   (#1522/#1523). O jogo não roda nele, e reescrever a sintaxe só troca o erro de lugar. */
+const AMBIENTE_RE = /^(?:sem_webgl|navegador_antigo):/i;
 // Carteira cripto injeta script inline no documento e o filename vira a própria página:
 // same-origin não inocenta. Estreito, exige o nome do global (KNOWN-BUGS.md, BUG-78).
 const CARTEIRA_RE = /\b(?:window|globalThis|self)\.(?:ethereum|solana|tronWeb|tronLink|phantom|keplr|BinanceChain|coinbaseWalletExtension|web3)\b|\bCannot redefine property:\s*(?:ethereum|solana|web3)\b|\bFailed to connect to MetaMask\b/i;
