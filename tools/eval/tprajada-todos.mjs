@@ -1,17 +1,18 @@
 // Roda cada passo mesmo quando um anterior falha; sai 1 no fim se algum falhou, travou ou nem iniciou.
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-const RAJADA = 'tp-rajada-check.mjs', PULSO = 'pulso-tempo-check.mjs', VOLTA = 'twist-volta-check.mjs';
-const PASSOS = [
-  [RAJADA],
-  ...['fade', 'empunhadura-legado', 'empunhadura-escala', 'empunhadura-familia', 'torcao-punho', 'queda'].map((m) => [RAJADA, `--mutante=${m}`]),
-  [PULSO], [PULSO, '--verificar-mutante'],
-  [VOLTA], [VOLTA, '--mutante=sem-volta'],
-];
-// Prova da fila: --quebra=N falha, --trava=N não termina e --some=N nem inicia o passo N.
-const pede = (nome) => Number((process.argv.find((a) => a.startsWith(`--${nome}=`)) || '').split('=')[1] || 0);
-const quebra = pede('quebra'), trava = pede('trava'), some = pede('some');
-const PRAZO_MS = pede('prazo') || 300000;
+// Os passos vêm do package.json: cada .mjs abre um passo e as opções seguintes são dele.
+const PASSOS = [];
+for (const arg of process.argv.slice(2)) {
+  if (arg.endsWith('.mjs')) PASSOS.push([arg]);
+  else if (PASSOS.length) PASSOS.at(-1).push(arg);
+  else throw new Error(`opção sem passo: ${arg}`);
+}
+if (!PASSOS.length) throw new Error('nenhum passo para rodar');
+// Prova da fila: QUEBRA=N falha, TRAVA=N não termina e SOME=N nem inicia o passo N.
+const pede = (nome) => Number(process.env[`TPRAJADA_${nome}`] || 0);
+const quebra = pede('QUEBRA'), trava = pede('TRAVA'), some = pede('SOME');
+const PRAZO_MS = pede('PRAZO') || 300000;
 const falhas = [];
 PASSOS.forEach(([arquivo, ...args], i) => {
   const n = i + 1, nome = [arquivo, ...args].join(' ');
