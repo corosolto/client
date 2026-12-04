@@ -8,6 +8,7 @@ export const estadoPt = { cookies: [], origins: [{ origin: new URL(base).origin,
 
 export default defineConfig({
   testDir: './tests/smoke',
+  globalSetup: './tests/smoke/build-servido.mjs',
   timeout: 300_000,
   expect: { timeout: 15_000 },
   fullyParallel: false,
