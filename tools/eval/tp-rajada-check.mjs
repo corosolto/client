@@ -70,6 +70,8 @@ const H = await import('../../public/js/handik.js');
 const { makeNetcode } = await import('../../public/js/netgame.js');
 
 const CHAR = 'mst', ARMA = 'ak', DT = 1 / 60, PESO_MIN = 0.99, MAO_MAX_CM = 2;
+// Parado: 0,44 cm com a restauração dos braços, 1,99 sem ela (tp-rajada-salto-check).
+const VIVO_MAX_CM = { idle: 1 };
 const CADENCIA_AK = 0.1;
 
 const corposApoio = [CHAR, 'mariabonita'];
@@ -346,9 +348,9 @@ for (const [cod, estado, txt, opts] of [
   const serie = sp(monta(), opts);
   const pMin = Math.min(...serie.map((s) => s.peso)), mMax = Math.max(...serie.map((s) => s.mao));
   const clipeEstavel = serie.slice(-12).every(s => s.clip === estado);
-  const ok = pMin >= PESO_MIN && clipeEstavel && (opts.morre || mMax <= MAO_MAX_CM);
+  const ok = pMin >= PESO_MIN && clipeEstavel && (opts.morre || mMax <= (VIVO_MAX_CM[estado] ?? MAO_MAX_CM));
   console.log(`${cod} · ${txt}\n   peso mín ${fmt(pMin)} · clipe final ${serie.at(-1).clip}`
-    + `${opts.morre ? '' : ` · mão L máx ${fmt(mMax)} cm (teto ${MAO_MAX_CM})`}\n   ${ok ? 'PASSA' : 'FALHA'}`);
+    + `${opts.morre ? '' : ` · mão L máx ${fmt(mMax)} cm (teto ${VIVO_MAX_CM[estado] ?? MAO_MAX_CM})`}\n   ${ok ? 'PASSA' : 'FALHA'}`);
   if (!ok) falhas.push(cod);
 }
 
