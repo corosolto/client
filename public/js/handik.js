@@ -126,6 +126,7 @@ export function twistAngle(d, axis) {
   const k = axis.x * d.x + axis.y * d.y + axis.z * d.z;
   return 2 * Math.atan2(d.w < 0 ? -k : k, Math.abs(d.w));
 }
+const menorVolta = (a) => (a > Math.PI ? a - 2 * Math.PI : a < -Math.PI ? a + 2 * Math.PI : a);
 // Iguala a torção (desde o bind) do punho e do antebraço em torno do eixo do antebraço, como
 // um twist bone no meio dele; a mão no mundo não muda, então o efetuador não sai do alvo.
 export function balanceTwist(fore, hand, foreRest, handRest, share = 1) {
@@ -133,7 +134,7 @@ export function balanceTwist(fore, hand, foreRest, handRest, share = 1) {
   _twAxis.copy(hand.position).normalize();
   const punho = twistAngle(_twD.copy(hand.quaternion).multiply(_twQ.copy(handRest).invert()), _twAxis);
   const antebraco = twistAngle(_twD.copy(foreRest).invert().multiply(fore.quaternion), _twAxis);
-  _twQ.setFromAxisAngle(_twAxis, (punho - antebraco) / 2 * share);
+  _twQ.setFromAxisAngle(_twAxis, menorVolta(punho - antebraco) / 2 * share);
   fore.quaternion.multiply(_twQ);
   hand.quaternion.premultiply(_twQ.invert());
   fore.updateWorldMatrix(false, true);
