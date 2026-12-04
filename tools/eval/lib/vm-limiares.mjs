@@ -161,8 +161,8 @@ export const MAOS_DEDOS_MAX = 0.2;
 // Saindo do encaixe: até 0,6 palma do repouso E ainda encostado no corpo conta como na arma.
 export const CARREGADOR = { deslocMax: 0.25, encaixeMax: 0.6, encostaMax: 0.12, maoMax: 0.7, fantasmaMax: 0.6, quedaMin: 0.5, pxMin: 30, tocoMin: 0.35 };
 
-// P2 proporção da pistola (px mão ÷ px arma, idle 1440×960, #1129): teto = X18 aprovada em 07/09 + 5%,
-// abaixo do mutante arma-encolhe; o molde CC0 usp (goldsrc) mede bem menos e é piso de leitura, não teto.
+// P2 proporção da pistola (px mão ÷ px arma, idle 1440×960, #1129): teto = maior X18 medida (4,047, BUG-88) + 5%.
+// Medições gravadas com o comando (--modo=kinemation / goldsrc): tools/eval/fixtures/vm-gauntlet-pistola-1129/.
 export const PISTOLA_PROPORCAO_REF = Object.freeze({
   aprovadaMax: 4.047, molde: 1.656, mutanteArmaEncolhe: 4.406, margem: 0.05,
 });

@@ -1,25 +1,32 @@
-// #1129: o teto P2 proporção da pistola tem de passar a aprovada e reprovar o mutante medido.
+// #1129: o veredito real do vm-gauntlet, sobre capturas gravadas, passa a X18 aprovada e reprova o mutante.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { PISTOLA_MAO_ARMA_MAX as TETO, PISTOLA_PROPORCAO_REF as REF } from './lib/vm-limiares.mjs';
 
-test('a pistola aprovada fica abaixo do teto', () => {
-  assert.ok(REF.aprovadaMax <= TETO, `aprovada ${REF.aprovadaMax} > teto ${TETO}`);
+const fixture = (nome) => fileURLToPath(new URL(`./fixtures/vm-gauntlet-pistola-1129/${nome}.json`, import.meta.url));
+const razao = (nome) => JSON.parse(fs.readFileSync(fixture(nome), 'utf8')).relatorio[0].idle.maoArmaRazao;
+const veredito = (nome) => {
+  const r = spawnSync(process.execPath, [fileURLToPath(new URL('./vm-gauntlet.mjs', import.meta.url)),
+    '--modo=kinemation', `--veredito=${fixture(nome)}`], { encoding: 'utf8' });
+  assert.match(r.stdout, /GAUNTLET \[kinemation\]: \d+\/1 limpas/, `veredito não rodou:\n${r.stderr}`);
+  return r.stdout;
+};
+
+test('o gauntlet não reprova a X18 aprovada em P2 proporção', () => {
+  assert.doesNotMatch(veredito('aprovada-x18'), /P2 proporção/);
 });
 
-test('o mutante arma-encolhe (arma −5% linear) fica acima do teto', () => {
-  assert.ok(REF.mutanteArmaEncolhe > TETO, `teto ${TETO} engole o mutante ${REF.mutanteArmaEncolhe}`);
+test('o gauntlet reprova o mutante arma-encolhe em P2 proporção, contra o teto compartilhado', () => {
+  assert.match(veredito('arma-encolhe'), new RegExp(`P2 proporção: mãos ocupam 4\\.41× .*máximo ${TETO}×`));
 });
 
-test('o teto sai da aprovada medida, não de um número solto', () => {
+test('as referências do teto são as medições gravadas', () => {
+  assert.equal(REF.mutanteArmaEncolhe, razao('arma-encolhe'));
+  assert.equal(REF.molde, razao('molde-usp'));
+  assert.ok(razao('aprovada-x18') <= REF.aprovadaMax && REF.aprovadaMax < razao('arma-encolhe'));
   assert.equal(TETO, +(REF.aprovadaMax * (1 + REF.margem)).toFixed(2));
-  assert.ok(REF.margem <= 0.05, `margem ${REF.margem} acima dos 5% medidos`);
-  assert.ok(REF.molde < REF.aprovadaMax, 'o molde usp é o piso de leitura, não o teto');
-});
-
-test('o vm-gauntlet compara com o teto compartilhado', () => {
-  const fonte = fs.readFileSync(new URL('./vm-gauntlet.mjs', import.meta.url), 'utf8');
-  assert.match(fonte, /i\.maoArmaRazao > PISTOLA_MAO_ARMA_MAX\b/);
-  assert.doesNotMatch(fonte, /maoArmaRazao > \d/);
+  assert.ok(REF.margem <= 0.05, `margem ${REF.margem} acima dos 5%`);
 });

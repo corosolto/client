@@ -24,6 +24,7 @@
    Uso: node tools/eval/vm-gauntlet.mjs [--armas=ak,m4] [--porta=8311]
         [--out=tools/eval/out/vm-gauntlet] [--frames] [--largura=1440]
         [--altura=960] [--mutante=sem-arma|sem-pente|pente-estatico|sem-mao-apoio|perfil-estreito|cano-vertical|centro|topo|draw-idle|tiro-estatico|arma-encolhe]
+        [--veredito=relatorio.json]
    Ferramenta LOCAL: precisa dos private-assets, Playwright global e sharp.
    ============================================================================ */
 import fs from 'node:fs/promises';
@@ -46,6 +47,7 @@ const BASE = `http://127.0.0.1:${PORTA}`;
 const OUT = arg('out') || arg('saida') || path.join(ROOT, 'tools/eval/out/vm-gauntlet');
 const SALVA_FRAMES = process.argv.includes('--frames');
 const MUTANTE = arg('mutante');
+const VEREDITO = arg('veredito');
 const AJUSTE_X = Number(arg('ajuste-x')) || 0;
 const quadroNumero = (name) => (arg(name) === '' ? null : Number(arg(name)));
 const QUADRO = {
@@ -79,13 +81,13 @@ const LUVA_MIN_PX = Math.round(2500 * (W * H) / (1440 * 960));
    leitura lateral do gabarito CS 1.6 (≤35°) fica bem abaixo. */
 const CANO_MAX_DEG = 60;
 
-const gRoot = execSync('npm root -g').toString().trim();
-const _pw = await import(pathToFileURL(`${gRoot}/playwright/index.js`).href);
+const gRoot = VEREDITO ? '' : execSync('npm root -g').toString().trim();
+const _pw = VEREDITO ? {} : await import(pathToFileURL(`${gRoot}/playwright/index.js`).href);
 const chromium = _pw.chromium || _pw.default?.chromium;
 
-const srv = await subirServe(PORTA, { url: BASE });
+const srv = VEREDITO ? null : await subirServe(PORTA, { url: BASE });
 
-await fs.mkdir(OUT, { recursive: true });
+if (!VEREDITO) await fs.mkdir(OUT, { recursive: true });
 
 // --- SONDA: pinta o pacote e apaga o resto, para o pixel virar medida --------
 const SONDA = `((ARMA, MUTANTE, AJUSTE_X, QUADRO) => {
@@ -438,12 +440,13 @@ async function medeFrame(buf) {
   };
 }
 
-const browser = await chromium.launch({
+const browser = VEREDITO ? null : await chromium.launch({
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio'],
 });
 
-const relatorio = [];
-for (const arma of ARMAS) {
+// --veredito=<relatorio.json>: julga uma captura gravada sem subir navegador.
+const relatorio = VEREDITO ? JSON.parse(await fs.readFile(VEREDITO, 'utf8')).relatorio : [];
+for (const arma of VEREDITO ? [] : ARMAS) {
   const page = await browser.newPage({ viewport: { width: W, height: H } });
   // O boot passa de 250 recursos; sem buffer maior o GLB servido some do Resource Timing.
   await page.addInitScript(() => performance.setResourceTimingBufferSize(4000));
@@ -851,8 +854,8 @@ for (const arma of ARMAS) {
   console.log(`${arma}: ${r.erros.length ? `ERRO ${r.erros[0]}` : 'capturado'}`);
 }
 
-await browser.close();
-srv.kill();
+await browser?.close();
+srv?.kill();
 
 // --- VEREDITO ---------------------------------------------------------------
 const notas = [];
@@ -988,7 +991,7 @@ for (const r of relatorio) {
   notas.push({ arma: r.arma, falhas: f });
 }
 
-await fs.writeFile(path.join(OUT, 'relatorio.json'), JSON.stringify({ relatorio, notas }, null, 2));
+if (!VEREDITO) await fs.writeFile(path.join(OUT, 'relatorio.json'), JSON.stringify({ relatorio, notas }, null, 2));
 let vermelhas = 0;
 for (const n of notas) {
   if (!n.falhas.length) { console.log(`\x1b[32m✓\x1b[0m ${n.arma}`); continue; }
@@ -996,5 +999,5 @@ for (const n of notas) {
   console.log(`\x1b[31m✗\x1b[0m ${n.arma}`);
   for (const f of n.falhas) console.log(`    ${f}`);
 }
-console.log(`\nGAUNTLET [${MODO}]: ${relatorio.length - vermelhas}/${relatorio.length} limpas · relatório em ${path.relative(ROOT, OUT)}/relatorio.json`);
+console.log(`\nGAUNTLET [${MODO}]: ${relatorio.length - vermelhas}/${relatorio.length} limpas · relatório em ${VEREDITO || `${path.relative(ROOT, OUT)}/relatorio.json`}`);
 process.exitCode = vermelhas ? 1 : 0;
