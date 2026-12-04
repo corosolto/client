@@ -2416,6 +2416,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   const kitHD = {
     velho_oeste: ['./map_sertao_hd.js', 'aplicaSertaoHD', {}],
     lajes: ['./map_lajes_hd.js', 'aplicaLajesHD', {}],
+    corrego: ['./map_corrego_hd.js', 'aplicaCorregoHD', {}],
   }[game._mapId];
   hdSoComFlag = kitHD?.[3] === 'so-com-flag';
   // Kit HD por mapa: o nível segue o degrau (hd_kit.js); ?hd=0 desliga, ?hd=1 força. Entra com a cena pronta, atrás

@@ -1,0 +1,45 @@
+#!/usr/bin/env node
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { runInNewContext } from 'node:vm';
+import { THREE } from './harness.mjs';
+
+THREE.ImageLoader.prototype.loadAsync = async () => ({ width: 1, height: 1 });
+const args = process.argv.slice(2);
+assert.ok(args.length === 0 || (args.length === 1 && args[0] === '--mutante=registro-compartilhado'), 'mutante desconhecido');
+const { pbrTex } = await import('../../public/js/map_sertao_hd.js');
+const caminho = new URL('../../public/js/map_corrego_hd.js', import.meta.url);
+let modulo, fonte = await readFile(caminho, 'utf8');
+if (args.length) {
+  const factory = 'const { pbrTex, nivelTexHD, soltaTexHD, texAssentadas } = criaTexturasHD();';
+  const imported = 'import { criaTexturasHD, ';
+  assert.ok(fonte.includes(factory) && fonte.includes(imported), 'mutante sem âncora');
+  fonte = fonte.replace(imported, 'import { pbrTex, nivelTexHD, soltaTexHD, texAssentadas, ').replace(factory, '');
+  const shared = fonte.replace(/from '(\.\/[^']+)'/g, (_, spec) => `from '${new URL(spec, caminho).href}'`);
+  modulo = `data:text/javascript;charset=utf-8,${encodeURIComponent(shared)}`;
+} else modulo = caminho.href;
+const coherence = await readFile(new URL('./prod-coherence.mjs', import.meta.url), 'utf8');
+const inicio = coherence.indexOf('const RE_IMPORT_FROM ='), fim = coherence.indexOf('function resolveSpec(');
+assert.ok(inicio >= 0 && fim > inicio, 'parser de coerência ausente');
+const parseModule = runInNewContext(`${coherence.slice(inicio, fim)}\nparseModule`);
+const imports = parseModule(fonte).imports.find((i) => i.spec === './map_sertao_hd.js');
+assert.ok(imports?.nomes, 'import do Sertão ausente');
+const exports = parseModule(await readFile(new URL('../../public/js/map_sertao_hd.js', import.meta.url), 'utf8')).exports;
+const missing = Array.from(imports.nomes, ({ quer }) => quer).filter((quer) => !exports.has(quer));
+const { aplicaCorregoHD } = await import(modulo);
+const shared = pbrTex('hd_lajes/piso_cor_rug', true);
+let disposals = 0;
+shared.addEventListener('dispose', () => { disposals++; });
+const scene = new THREE.Scene(), asphalt = new THREE.Texture();
+asphalt.name = 'asphalt_br';
+const material = new THREE.MeshStandardMaterial({ color: 0xffffff, map: asphalt });
+scene.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), material));
+const mundo = { colliders: [{ minX: 8, maxX: 11, minY: 0, maxY: 3, minZ: -2, maxZ: 2 }] };
+const kit = aplicaCorregoHD(scene, null, { mundo, cenografia: false, mato: false, canal: false, luz: false, janela: false });
+assert.ok(kit.alvos.has('asphalt_br|ffffff'), 'rua HD não aplicada');
+const reused = material.map === shared;
+kit.desliga();
+console.log(`exports ausentes para prod-coherence=${missing.join(',') || 'nenhum'}; textura compartilhada reutilizada=${reused}; disposes=${disposals}`);
+assert.equal(reused, false, 'o Córrego não deve usar o registro compartilhado');
+assert.equal(disposals, 0, 'desligar o Córrego não deve descartar texturas de outro kit');
+assert.deepEqual(missing, [], 'import deve ser reconhecido pelo prod-coherence');
