@@ -71,7 +71,7 @@ const { makeNetcode } = await import('../../public/js/netgame.js');
 
 const CHAR = 'mst', ARMA = 'ak', DT = 1 / 60, PESO_MIN = 0.99, MAO_MAX_CM = 2;
 // Parado: 0,44 cm com a restauração dos braços, 1,99 sem ela (tp-rajada-salto-check).
-const VIVO_MAX_CM = { idle: 1 };
+const VIVO_MAX_CM = { idle: 1, walk: 1, run: 1 };
 const CADENCIA_AK = 0.1;
 
 const corposApoio = [CHAR, 'mariabonita'];
