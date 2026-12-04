@@ -252,7 +252,8 @@ test('cor de outro tamanho: 20m-cor recorta a mesma vista que a cor do tamanho d
   const p = palco(t);
   const p1 = join(p.dir, 'p1.png');
   writeFileSync(p1, await folha(tres()));
-  const pintada = await folha(tres({ opcoes: [{ cheio: true }, { cheio: true }, { cheio: true }] }));
+  const cores = ['#c02020', '#20a020', '#2020c0'];
+  const pintada = await folha(tres({ opcoes: cores.map(() => ({ cheio: true })) }).map((f, i) => f.replace('#3355aa', cores[i])));
   const recorte = async (w, h) => {
     const cor = join(p.dir, `cor-${w}.png`), out = join(p.dir, `saida-${w}`);
     writeFileSync(cor, await sharp(pintada).resize(w, h, { fit: 'fill' }).png().toBuffer());
@@ -265,8 +266,12 @@ test('cor de outro tamanho: 20m-cor recorta a mesma vista que a cor do tamanho d
     const r = await recorte(w, h);
     assert.equal(r.info.height, ref.info.height);
     assert.ok(Math.abs(r.info.width - ref.info.width) <= 8, `${w}: largura ${r.info.width}, esperada ${ref.info.width}`);
-    const media = ({ data }) => data.reduce((s, v) => s + v, 0) / data.length;
-    assert.ok(Math.abs(media(r) - media(ref)) < 8, `${w}: cor média ${media(r)}, esperada ${media(ref)}`);
+    const centro = ({ data, info }) => [...data.subarray(((info.height >> 1) * info.width + (info.width >> 1)) * info.channels).subarray(0, 3)];
+    assert.deepEqual(centro(r), [0xc0, 0x20, 0x20], `${w}: o recorte não é da primeira vista`);
+    for (const [lado, x] of [['esquerda', 0], ['direita', r.info.width - 1]]) {
+      const k = ((r.info.height >> 1) * r.info.width + x) * r.info.channels;
+      assert.ok(r.data[k + 1] < 160, `${w}: borda ${lado} do recorte não é o contorno da vista`);
+    }
   }
 });
 
