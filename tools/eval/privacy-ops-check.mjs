@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
+import { privacyIndexedDB } from "./lib/privacy-indexeddb-fixture.mjs";
 
 const read=p=>readFileSync(new URL('../../'+p,import.meta.url),'utf8');
 const mutant=process.argv.find(s=>s.startsWith('--mutant='))?.slice(9);
@@ -14,7 +15,7 @@ const context={
   localStorage:{getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},
   sessionStorage:{removeItem(){}},
   CustomEvent:class{constructor(type,opts){this.type=type;this.detail=opts.detail;}},
-  URL,URLSearchParams,Date,JSON,
+  URL,URLSearchParams,Date,JSON,indexedDB:privacyIndexedDB(),setTimeout,clearTimeout,AbortController,
   setTimeout:fn=>timers.push(fn),setInterval:fn=>intervals.push(fn),
   requestAnimationFrame:fn=>rafs.push(fn),performance:{now:()=>now},
   location:{href:'http://127.0.0.1:8137/',hostname:'127.0.0.1',search:''},
@@ -28,7 +29,7 @@ const context={
 context.analyticsAllowed=()=>context.window.__csPrivacy.allowed();
 vm.createContext(context);
 // Medição é ligada por padrão: só a recusa gravada antes do boot segura o ops.js.
-store.set('cs_privacy',JSON.stringify({version:'corosolto-analytics-v1',analytics:false}));
+store.set('cs_privacy_v2',JSON.stringify({version:'corosolto-analytics-v1',analytics:false}));
 vm.runInContext(read('public/js/privacy-runtime.js'),context,{timeout:1000});
 let ops=read('public/js/ops.js').replace(/^import .*;$/gm,'').replace(/^export .*;$/gm,'');
 if(mutant==='ops-ignore-refusal'){
@@ -59,7 +60,7 @@ console.log('PASS stored refusal starts no collection or persistence');
   console.log('PASS default allow starts collection without a stored choice');
 }
 
-privacy.set(true);
+await privacy.set(true);
 assert.equal(intervals.length,1,'Explicit opt-in must start monitoring');
 assert.equal(observers.length,1,'Explicit opt-in must start resource monitoring');
 context.window.__game={state:'live',_mapId:'consented-fixture-map',ctf:false};
@@ -68,9 +69,13 @@ dispatch(winEvents,{type:'pagehide'});
 assert(store.has('cs_ops_last'),'Explicit opt-in must allow persistence');
 assert.equal(state.partida.mapa,'consented-fixture-map');assert(state.fps.amostras.length>0);
 const pendingFrame=rafs.shift();assert.equal(typeof pendingFrame,'function');
+await privacy.setPageUsage(true);
+assert.equal(state.partida.mapa,'consented-fixture-map','Page consent must preserve game diagnostics');
+await privacy.setPageUsage(false);
+assert.equal(state.partida.mapa,'consented-fixture-map','Page withdrawal must preserve game diagnostics');
 console.log('PASS explicit opt-in records fixture gameplay and FPS');
 
-privacy.set(false);
+await privacy.set(false);
 assert(!store.has('cs_ops_last'),'Withdrawal must remove diagnostics storage');
 assert.equal(context.window.__csbOps.resumoBeacon(),null,'Withdrawal must suppress beacon');
 pendingFrame(3300);intervals[0]();
@@ -89,7 +94,7 @@ assert.equal(state.webgl.perdidos,0,'Denied WebGL callback must not collect erro
 assert(!store.has('cs_ops_last'),'Denied exit callbacks must not repersist diagnostics');
 console.log('PASS withdrawal purges memory/storage and pending callbacks collect nothing');
 
-privacy.set(true);
+await privacy.set(true);
 const after=context.window.__csbOps.resumoBeacon();
 assert.equal(after.ultimaFase,null,'New opt-in must not replay withdrawn session');
 assert.equal(after.mapa,null,'New opt-in must not replay denied map');
@@ -97,6 +102,13 @@ assert.equal(after.fpsAmostras,0,'New opt-in must not replay withdrawn FPS');
 assert.equal(intervals.length,1,'New opt-in must not duplicate game monitoring');
 assert.equal(observers.length,1,'New opt-in must not duplicate resource observers');
 console.log('PASS later opt-in does not replay denied or withdrawn diagnostics');
+
+context.localStorage.setItem=()=>{throw new Error('write blocked');};
+await assert.rejects(privacy.set(false),'A failed refusal must report unsaved storage');
+assert.equal(context.window.__csbOps.resumoBeacon(),null,'A failed persisted refusal must still stop the real beacon locally');
+intervals[0]();
+assert.equal(state.partida.mapa,null,'A failed persisted refusal must stop the real game collector locally');
+
 
 const main=read('public/js/main.js');
 const start=main.indexOf('function _perfMedeFps('),end=main.indexOf('function _perfFinish(',start);

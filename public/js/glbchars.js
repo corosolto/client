@@ -1839,6 +1839,18 @@ class CharController {
   // picks the locomotion state, and scales the leg-cycle rate to the actual ground speed
   // so the feet plant instead of ice-skating (root-motion-free clips have no built-in
   // stride, so we drive the cycle rate from how fast the body is really moving).
+  _guardarTpPose(bone) {
+    if (!bone) return;
+    if (!this._tpFrontPose) this._tpFrontPose = [];
+    if (!this._tpFrontPosePool) this._tpFrontPosePool = [];
+    let entry = null;
+    for (const saved of this._tpFrontPosePool) if (saved[0] === bone) { entry = saved; break; }
+    if (!entry) { entry = [bone, new THREE.Quaternion()]; this._tpFrontPosePool.push(entry); }
+    if (this._tpFrontPose.includes(entry)) return;
+    entry[1].copy(bone === this._drawBone ? this._drawBase : bone.quaternion);
+    this._tpFrontPose.push(entry);
+  }
+
   update(dt, moving, hasTarget, speed = 0, back = false, lateral = 0) {
     this._legsMoving = moving > 0.05;
     this._restaurarPoseMorte();
@@ -1922,6 +1934,11 @@ class CharController {
       if (this.actions.walk_back_pistol) this.actions.walk_back_pistol.timeScale = rate(1.16);
       if (this.actions.run_back) this.actions.run_back.timeScale = rate(3.826);
     }
+    if (this._tpFrontPoseAtiva) {
+      for (const [bone, pose] of this._tpFrontPose) bone.quaternion.copy(pose);
+      this._tpFrontPoseAtiva = false;
+    }
+    if (this._tpFrontPose) this._tpFrontPose.length = 0;
     this.mixer.update(dt);
     // Emote de captura tocando: o clipe manda no corpo, então mira/coluna não o torcem.
     const clipeEmote = this._emoteClipeInfo ? this.actions[`emote_${this._emoteClipeInfo.id}`] : null;
@@ -2020,9 +2037,12 @@ class CharController {
         t.handBone.localToWorld(_v);
         t.model.worldToLocal(_v);
         if (_v.z < TP_FRONT_MIN) {
+          this._guardarTpPose(t.rArm);
+          this._guardarTpPose(t.rFore);
           _v.z = TP_FRONT_MIN;
           t.model.localToWorld(_v);
           solveCCDIK([t.rArm, t.rFore], t.handBone, _v, { iterations: 6, endOffset: t.palmLocal });
+          this._tpFrontPoseAtiva = this._tpFrontPose.some(([bone, pose]) => !bone.quaternion.equals(pose));
           orientTpMount(t);   // reorienta o cano pós-IK
         }
       }
@@ -2179,12 +2199,17 @@ class CharController {
       if (this._porte1hK > 0.004 && this.reloadK <= 0.05 && (!this._upperName || this._upperName === 'knife_idle') && this.corpo?.size) {
         const k1 = this._porte1hK;
         const rArm = this.corpo.get('RightArm'), rFore = this.corpo.get('RightForeArm');
+        this._guardarTpPose(rArm);
+        this._guardarTpPose(rFore);
+        this._tpFrontPoseAtiva = !!this._tpFrontPose?.length;
         if (rArm) _deltaMundo(rArm, cosY, 0, -sinY, (canarinho1h ? CANARINHO_P1H_ARM : P1H_ARM) * k1);
         if (rFore) _deltaMundo(rFore, cosY, 0, -sinY, (canarinho1h ? CANARINHO_P1H_FORE : P1H_FORE) * k1);
         /* Mascote de braço-toco (IK_L_SKIP) fica de fora: IK neles vira mão gigante
            flutuando, a mesma razão por que o guarda-mão de 2 mãos já os pula. */
         if (torso.lArm && torso.lFore && torso.lHand && torso.hips && this.model
             && !IK_L_SKIP.has(this.bodyId)) {
+          this._guardarTpPose(torso.lArm);
+          this._guardarTpPose(torso.lFore);
           _ikTgt.copy(torso.hips.getWorldPosition(_ikTgt));
           this.model.worldToLocal(_ikTgt);
           _ikTgt.set(_ikTgt.x + P1H_MAO_L[0], _ikTgt.y + P1H_MAO_L[1], _ikTgt.z + P1H_MAO_L[2]);

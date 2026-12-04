@@ -46,7 +46,10 @@ for(const [scenario,reject] of scenarios){
   async evaluate(fn,arg){const value=fn(arg);if(scenario==='prazo-curto'&&g.objective.cinematic)g.stateUntil=g.objective.cinematic.startedAt+4;return value;},
   async waitForTimeout(ms){for(let left=ms;left>0;left-=100)advance(Math.min(100,left));},
   async waitForFunction(fn,arg){for(let i=0;i<100;i++){if(fn(arg))return;advance(100);}throw new Error('timeline fixture timeout');},
-  async screenshot(){},
+  async screenshot({path}) {
+   // Na captura final o compositor pode devolver os bytes só depois de o jogo terminar a cena.
+   if(path.endsWith('/06-cinematica-vitoria.png'))advance(2000);
+  },
  };
  try{
   let ownedChecks=0;

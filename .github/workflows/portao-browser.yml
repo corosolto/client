@@ -397,6 +397,9 @@ jobs:
       - name: Setup Playwright Chromium
         uses: ./.github/actions/setup-browser
 
+      - name: Consentimento e coleta de páginas no navegador
+        run: node tools/eval/privacy-choice-check.mjs --browser
+
       - name: Sobe o eval:serve em background
         run: |
           test -n "${CHROME_BIN:-}" || { echo '::error::CHROME_BIN ausente depois do setup-browser'; exit 1; }
