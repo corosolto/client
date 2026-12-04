@@ -670,6 +670,8 @@
     "eval:vm-cobertura": "node tools/eval/vm-reguas-check.mjs --regua=cobertura",
     "eval:vm-pistola-ref": "node tools/eval/vm-reguas-check.mjs --regua=pistola-ref",
     "eval:vm-maos": "node tools/eval/vm-reguas-check.mjs --regua=maos",
+    "eval:vm-proporcao-pistola": "node --test tools/eval/vm-proporcao-pistola.test.mjs",
+    "//eval:vm-proporcao-pistola": "Teto P2 proporção mão/arma da pistola (#1129): passa a X18 aprovada (4,047×), reprova o mutante arma-encolhe medido (4,406×) e o teto inflado; medições em tools/eval/lib/vm-limiares.mjs.",
     "eval:vm-carregador": "node tools/eval/vm-reguas-check.mjs --regua=carregador",
     "eval:vm-reguas": "VM_PALCO_QS='vmfabrica=1' node tools/eval/vm-reguas-check.mjs --regua=todas",
     "//eval:vm-placar": "PORTÃO DA #679: o alvo fica visível ao mirar em TODO o catálogo (26 armas) em 3:2 E 16:9. As réguas de imagem (vm-reguas) precisam do catálogo privado e de navegador, então o CI cobra o placar assado: P1 medido sobre as entradas atuais (tocar pose/fov/limiar sem remedir = vermelho nos dois aspectos), P2 vermelho com dono, P3 vermelho novo ou piorado com VM_LAUNCH. Mutantes: placar-velho, sem-dono, chave-ligada, celula-nova, pose-defeituosa (devolve a receita de foco do ADS sem o off[1]=-0,08) e quadro-pistola (goldFrame da PT-38 fora do placar)",

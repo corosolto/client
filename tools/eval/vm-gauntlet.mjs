@@ -23,7 +23,7 @@
 
    Uso: node tools/eval/vm-gauntlet.mjs [--armas=ak,m4] [--porta=8311]
         [--out=tools/eval/out/vm-gauntlet] [--frames] [--largura=1440]
-        [--altura=960] [--mutante=sem-arma|sem-pente|pente-estatico|sem-mao-apoio|perfil-estreito|cano-vertical|centro|topo|draw-idle|tiro-estatico]
+        [--altura=960] [--mutante=sem-arma|sem-pente|pente-estatico|sem-mao-apoio|perfil-estreito|cano-vertical|centro|topo|draw-idle|tiro-estatico|arma-encolhe]
    Ferramenta LOCAL: precisa dos private-assets, Playwright global e sharp.
    ============================================================================ */
 import fs from 'node:fs/promises';
@@ -37,6 +37,7 @@ import { summarizeMagazineSupportContact } from './lib/vm-contact-diagnostic.mjs
 
 import { WEAPON_IDS } from '../../public/js/weapons.js';
 import { VM_FAMILY, VM_WEAPON } from '../../public/js/data/vmconfig.js';
+import { PISTOLA_MAO_ARMA_MAX } from './lib/vm-limiares.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const arg = (n) => (process.argv.find((a) => a.startsWith(`--${n}=`)) || '').split('=')[1] || '';
@@ -255,6 +256,11 @@ const SONDA = `((ARMA, MUTANTE, AJUSTE_X, QUADRO) => {
     if (socket) socket.rotation.set(0, 0, 0);
   }
   if (MUTANTE === 'topo') e.frame.y += 0.5;
+  if (MUTANTE === 'arma-encolhe') {
+    const socket = e.scene.getObjectByName('SOCKET_WEAPON_PISTOL');
+    if (!socket) return 'mutante-sem-socket';
+    socket.scale.multiplyScalar(0.95);
+  }
   g.scene.visible = false;                                 // mundo apagado
   // o canvas mora DENTRO de #game-container: esconder "tudo que não é canvas"
   // apagava o jogo inteiro (frame preto). Some só com o HUD, que tem texto
@@ -886,8 +892,8 @@ for (const r of relatorio) {
     if (r.cano && r.cano.anguloDeg > CANO_MAX_DEG) {
       f.push(`P2 cano: eixo do cano a ${r.cano.anguloDeg}° do eixo óptico (máximo ${CANO_MAX_DEG}°; cano vertical/lâmina)`);
     }
-    if (r.arma === 'pistol' && i.maoArmaRazao > 4.0) {
-      f.push(`P2 proporção: mãos ocupam ${i.maoArmaRazao.toFixed(1)}× os pixels da arma; máximo 4,0×`);
+    if (r.arma === 'pistol' && i.maoArmaRazao > PISTOLA_MAO_ARMA_MAX) {
+      f.push(`P2 proporção: mãos ocupam ${i.maoArmaRazao.toFixed(2)}× os pixels da arma; máximo ${PISTOLA_MAO_ARMA_MAX}×`);
     }
     if (i.vmFrac && (i.vmFrac[0] < 0.50 || i.vmFrac[0] > 0.66 || i.vmFrac[1] < 0.45)) {
       f.push(`P2 enquadramento: VM começa em ${i.vmFrac[0].toFixed(2)},${i.vmFrac[1].toFixed(2)}; contrato C5 = x 0,50–0,66 e y ≥0,45`);
