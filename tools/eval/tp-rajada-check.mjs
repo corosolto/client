@@ -28,11 +28,15 @@ const MUTANTES_APOIO = {
 };
 // Qual medida da vitrine cada mutante tem que derrubar.
 const SELECAO_REPROVA = { 'empunhadura-legado': 'contato', 'empunhadura-escala': 'contato', 'torcao-punho': 'torcao' };
+const MUTANTES_QUEDA = {
+  queda: ['glbchars.js', 'if (this.ikL && !this.dead && this.lod < 1', 'if (this.ikL && this.lod < 1'],
+};
 const mutanteApoio = Object.hasOwn(MUTANTES_APOIO, MUT) ? MUTANTES_APOIO[MUT] : null;
-if (MUT && MUT !== 'fade' && !mutanteApoio) throw new Error(`mutante desconhecido: ${MUT}`);
+const mutanteFonte = mutanteApoio || (Object.hasOwn(MUTANTES_QUEDA, MUT) ? MUTANTES_QUEDA[MUT] : null);
+if (MUT && MUT !== 'fade' && !mutanteFonte) throw new Error(`mutante desconhecido: ${MUT}`);
 let apoioMutado = false;
-if (mutanteApoio) {
-  const [arquivo, antes, depois] = mutanteApoio;
+if (mutanteFonte) {
+  const [arquivo, antes, depois] = mutanteFonte;
   const alvo = new URL(`../../public/js/${arquivo}`, import.meta.url).href;
   registerHooks({ load(url, contexto, seguinte) {
     if (url !== alvo) return seguinte(url, contexto);
@@ -338,7 +342,9 @@ cobra('TPR3', 'rajada MP na cadência da AK (0,1 s), Netcode.updateRemoteBot', m
   if (!ok) falhas.push('TPR4');
 }
 
-// Em vida, a palma acompanha o socket; na morte o clipe manda e a mão pode sair da arma.
+/* Em vida a palma acompanha o ponto de apoio. Na morte o clipe manda: a distância máxima ao ponto
+   novo é referência (54,03 cm ao ponto antigo na staging 4ff5ee645, com o corpo idêntico). */
+const MORTE_REF_CM = 60.30, MORTE_FOLGA_CM = 0.05;
 for (const [cod, estado, txt, opts] of [
   ['TPR5a', 'idle', 'idle 1,5 s', { segundos: 1.5 }],
   ['TPR5b', 'walk', 'walk 1,1 m/s, 1 s', { segundos: 1.0, vf: 1.1 }],
@@ -348,9 +354,9 @@ for (const [cod, estado, txt, opts] of [
   const serie = sp(monta(), opts);
   const pMin = Math.min(...serie.map((s) => s.peso)), mMax = Math.max(...serie.map((s) => s.mao));
   const clipeEstavel = serie.slice(-12).every(s => s.clip === estado);
-  const ok = pMin >= PESO_MIN && clipeEstavel && (opts.morre || mMax <= (VIVO_MAX_CM[estado] ?? MAO_MAX_CM));
+  const ok = pMin >= PESO_MIN && clipeEstavel && (opts.morre ? Math.abs(mMax - MORTE_REF_CM) <= MORTE_FOLGA_CM : mMax <= (VIVO_MAX_CM[estado] ?? MAO_MAX_CM));
   console.log(`${cod} · ${txt}\n   peso mín ${fmt(pMin)} · clipe final ${serie.at(-1).clip}`
-    + `${opts.morre ? '' : ` · mão L máx ${fmt(mMax)} cm (teto ${VIVO_MAX_CM[estado] ?? MAO_MAX_CM})`}\n   ${ok ? 'PASSA' : 'FALHA'}`);
+    + ` · mão L máx ${fmt(mMax)} cm (${opts.morre ? `referência ${fmt(MORTE_REF_CM)}` : `teto ${VIVO_MAX_CM[estado] ?? MAO_MAX_CM}`})\n   ${ok ? 'PASSA' : 'FALHA'}`);
   if (!ok) falhas.push(cod);
 }
 
@@ -375,7 +381,7 @@ for (const [name, speed, back, lateral] of [
   }
 }
 
-const esperadas = ['TPR1', 'TPR2', 'TPR3'];
+const esperadas = Object.hasOwn(MUTANTES_QUEDA, MUT) ? ['TPR5d'] : ['TPR1', 'TPR2', 'TPR3'];
 if (MUT) {
   const pegou = esperadas.filter((c) => falhas.includes(c));
   if (pegou.length !== esperadas.length) { console.error(`✗ mutante ${MUT} NÃO foi pego em ${esperadas.filter((c) => !pegou.includes(c)).join(', ')} — a régua está cega`); process.exit(1); }
