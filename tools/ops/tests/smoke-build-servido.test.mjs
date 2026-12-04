@@ -2,7 +2,7 @@
    produção em 1256bdbb, que não marca esse atributo; o smoke reprovava a cada 6 h sem defeito no site. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { conferir, gitLocal, shaServido, veredito } from '../../../tests/smoke/build-servido.mjs';
 
@@ -19,7 +19,7 @@ test('roteiro diferente do build servido reprova antes do navegador, com o arqui
   const v = veredito({ base: 'https://www.csbrasil.online', html: pagina(PROD_1518), git: git(['tests/smoke/web-assets.spec.js']) });
   assert.equal(v.ok, false);
   assert.match(v.motivo, /web-assets\.spec\.js/);
-  assert.match(v.motivo, new RegExp(`git restore --source=${PROD_1518}`));
+  assert.ok(v.motivo.includes(`git restore --source=${PROD_1518} -- tests/smoke playwright.smoke.config.mjs && git clean -f -- tests/smoke`), v.motivo);
 });
 
 test('roteiro igual, host local, build sem commit ou commit fora do clone seguem para o smoke', () => {
@@ -41,4 +41,19 @@ test('caso real #1518: roteiro desta árvore contra a produção de 1256bdbb', a
   if (!roteiroMudou) return t.skip('roteiro desta árvore é o mesmo de 1256bdbb');
   const buscar = async () => ({ text: async () => pagina(PROD_1518) });
   await assert.rejects(conferir('https://www.csbrasil.online', { fetch: buscar }), /difere do build servido/);
+});
+
+test('o fetch do build servido tem prazo e não segura o plantão', async () => {
+  let opcoes;
+  const buscar = async (_url, o) => { opcoes = o; return { text: async () => pagina(PROD_1518) }; };
+  await conferir('https://www.csbrasil.online', { fetch: buscar, git: git([]) });
+  assert.ok(opcoes?.signal instanceof AbortSignal, 'fetch sem AbortSignal');
+  assert.equal(opcoes.signal.aborted, false);
+});
+
+test('spec novo não rastreado em tests/smoke conta como diferença', (t) => {
+  const novo = fileURLToPath(new URL('../../../tests/smoke/zz-nao-rastreado-1518.spec.js', import.meta.url));
+  writeFileSync(novo, '');
+  t.after(() => rmSync(novo, { force: true }));
+  assert.ok(gitLocal.difere('HEAD', ['tests/smoke']).includes('tests/smoke/zz-nao-rastreado-1518.spec.js'));
 });
