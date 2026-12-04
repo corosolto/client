@@ -8,7 +8,8 @@
 // Sai 0 quando passa, 1 quando reprova, 2 em erro de uso. O que não é medível por imagem
 // (olhos, queixo, ombro, cintura, virilha, joelho; mesmas peças do mesmo lado) sai como NÃO MEDIDO.
 import { readFileSync } from 'node:fs';
-import { abrirDestino, conferirDestino, escreverDentro, exige, iou, IOU_COR_MIN, lerMascara, medirTurnaround, png20m, pngGradeDeCabecas, pngSilhueta } from './blueprint.mjs';
+import sharp from 'sharp';
+import { abrirDestino, conferirDestino, escalarVista, escreverDentro, exige, iou, IOU_COR_MIN, lerMascara, medirTurnaround, png20m, pngGradeDeCabecas, pngSilhueta } from './blueprint.mjs';
 
 const argv = process.argv.slice(2);
 const arg = (n, d) => { const i = argv.indexOf(`--${n}`); return i >= 0 ? argv[i + 1] : d; };
@@ -39,7 +40,10 @@ if (cor) {
   console.log(`  silhueta cor × traço: IoU ${v.toFixed(3)} (corte ${IOU_COR_MIN})`);
   if (v < IOU_COR_MIN) falhas.push(`cor redesenhou o traço: IoU ${v.toFixed(3)} < ${IOU_COR_MIN} (skill §10.3)`);
   derivadas.push(['silhueta-cor.png', await pngSilhueta(mCor)]);
-  if (medida.vistas.length) derivadas.push(['20m-cor.png', await png20m(cor, medida.vistas[0])]);
+  if (medida.vistas.length) {
+    const { width: w, height: h } = await sharp(cor).metadata();
+    derivadas.push(['20m-cor.png', await png20m(cor, escalarVista(medida.vistas[0], mTraco, { w, h }))]);
+  }
 }
 
 let out;
