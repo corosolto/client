@@ -135,8 +135,10 @@ export const shouldDispatchCrash = (classification) => classification !== 'exter
   && classification !== 'recuperavel' && classification !== 'log';
 
 /* Família agrupa a issue: a mesma falha chega traduzida (#1425 GL, #1439 TR, #1445 FR) e com o
-   prefixo do launch watchdog. O fingerprint segue por mensagem, igual ao `index.astro`. */
-const PREFIXO_CRASH_RE = /^(?:falha ao abrir (?:a |o )?[^:]{1,40}:\s*|uncaught\s+|(?:type|reference|syntax|range)error:\s*)+/i;
+   prefixo do launch watchdog. O fingerprint segue por mensagem, igual ao `index.astro`.
+   `Error:` simples também sai: o window.onerror manda "Uncaught Error: x" e o watchdog manda
+   "Falha ao abrir partida: x" para o MESMO throw, e eram duas famílias. */
+const PREFIXO_CRASH_RE = /^(?:falha ao abrir (?:a |o )?[^:]{1,40}:\s*|uncaught\s+|(?:type|reference|syntax|range)?error:\s*)+/i;
 const ESPECIFICADOR_RE = /[“"'«‘]\s*([^”"'»’\s]+?)\s*[”"'»’]/;
 const NAO_MAPEADO_RE = /Failed to resolve module specifier|does not resolve to a valid URL|Module specifier, .*? does not start with/i;
 export function crashFamily(message = '') {

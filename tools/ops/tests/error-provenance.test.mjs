@@ -188,6 +188,16 @@ test('o prefixo do launch watchdog não separa a família do erro cru', () => {
   assert.notEqual(crashFamily(cru), crashFamily("Falha ao abrir partida: Cannot read properties of null (reading 'net')"));
 });
 
+test('`Error:` simples do onerror e o embrulho do watchdog caem na mesma família', () => {
+  const embrulhado = 'Falha ao abrir partida: arena sem spawn';
+  for (const cru of ['Uncaught Error: arena sem spawn', 'Error: arena sem spawn', 'Falha ao abrir partida: Error: arena sem spawn']) {
+    assert.equal(crashFamily(cru), crashFamily(embrulhado), cru);
+  }
+  // Só o nome genérico no começo sai: outro nome de erro e `error:` no meio continuam.
+  assert.notEqual(crashFamily('AbortError: arena sem spawn'), crashFamily(embrulhado));
+  assert.equal(crashFamily('falhou com error: x'), 'falhou com error: x');
+});
+
 test('caminho relativo citado num erro comum não vira módulo fora do mapa', () => {
   assert.notEqual(crashFamily('Error: "./js/main.js" failed, see ../docs'), 'modulo-nao-mapeado:.');
   assert.doesNotMatch(crashFamily("Cannot read properties of undefined (reading './x')"), /^modulo-nao-mapeado/);
