@@ -248,6 +248,28 @@ test('blueprint-check sem --out grava num diretório novo e próprio da execuç�
   assert.notEqual(destino(a), destino(b));
 });
 
+test('cor de outro tamanho: 20m-cor recorta a mesma vista que a cor do tamanho do traço', async (t) => {
+  const p = palco(t);
+  const p1 = join(p.dir, 'p1.png');
+  writeFileSync(p1, await folha(tres()));
+  const pintada = await folha(tres({ opcoes: [{ cheio: true }, { cheio: true }, { cheio: true }] }));
+  const recorte = async (w, h) => {
+    const cor = join(p.dir, `cor-${w}.png`), out = join(p.dir, `saida-${w}`);
+    writeFileSync(cor, await sharp(pintada).resize(w, h, { fit: 'fill' }).png().toBuffer());
+    const r = p.conferir(['--traco', p1, '--cor', cor, '--out', out]);
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    return sharp(join(out, '20m-cor.png')).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  };
+  const ref = await recorte(900, 600);
+  for (const [w, h] of [[450, 300], [613, 409], [1800, 1200]]) {
+    const r = await recorte(w, h);
+    assert.equal(r.info.height, ref.info.height);
+    assert.ok(Math.abs(r.info.width - ref.info.width) <= 8, `${w}: largura ${r.info.width}, esperada ${ref.info.width}`);
+    const media = ({ data }) => data.reduce((s, v) => s + v, 0) / data.length;
+    assert.ok(Math.abs(media(r) - media(ref)) < 8, `${w}: cor média ${media(r)}, esperada ${media(ref)}`);
+  }
+});
+
 test('destino que é link simbólico, ou que passa por um, é recusado sem gravar nem gastar', async (t) => {
   const p = palco(t);
   const p1 = join(p.dir, 'p1.png');
