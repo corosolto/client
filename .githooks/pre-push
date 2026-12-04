@@ -76,6 +76,14 @@ if [ "${CSBRASIL_PREPUSH_LOCKED:-0}" != 1 ]; then
   fi
 
   trava=${CSBRASIL_PREPUSH_V2_LOCK:-/tmp/csbrasil-prepush-v2.lock}
+  if [ "${CSBRASIL_PREPUSH_SLOTS:-0}" = 1 ] && [ "$(hostname)" = coro-solto-vps ]; then
+    if [ "$trava" != /tmp/csbrasil-prepush-v2.lock ] || [ "${CSBRASIL_PREPUSH_SLOT_DIR:-/tmp/csbrasil-prepush-slots-v3}" != /tmp/csbrasil-prepush-slots-v3 ]; then
+      echo "pre-push: slots exigem os caminhos compartilhados de trava" >&2
+      exit 1
+    fi
+    raiz_slot=$(git rev-parse --show-toplevel) || exit 1
+    exec bash "$raiz_slot/scripts/prepush-slot-leases.sh" env CSBRASIL_PREPUSH_LOCKED=1 "$0" "$@"
+  fi
   if command -v flock >/dev/null 2>&1; then
     exec flock -w 2400 "$trava" env CSBRASIL_PREPUSH_LOCKED=1 "$0" "$@"
   elif command -v lockf >/dev/null 2>&1; then

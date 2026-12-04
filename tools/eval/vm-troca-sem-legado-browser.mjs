@@ -86,7 +86,7 @@ const label = process.env.EGO_PAGE ?? 'p1';
 if (ego && (!Number.isSafeInteger(space) || space <= 0 || !/^p\d+$/.test(label))) {
   throw Error('EGO_TASK_SPACE deve ser inteiro positivo e EGO_PAGE deve ser pN');
 }
-const srv = await P.subirServidor(arg('porta', ego && MUTANTE ? '9178' : '9177'));
+const srv = await P.subirServidor(arg('porta', process.env.CSBRASIL_PREPUSH_VM_PORT || (ego && MUTANTE ? '9178' : '9177')));
 let browser;
 try {
   const qs = new URLSearchParams({ debug: '1', auto: 'P,mst', map: 'piscina_treta', perfilauto: '0', economia: '0',

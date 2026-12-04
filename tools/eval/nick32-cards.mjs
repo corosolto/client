@@ -5,10 +5,13 @@
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
+import { isAbsolute, join } from 'node:path';
 import { Resvg } from '@resvg/resvg-js';
 import { profileCardSvg } from '../../src/lib/profile-card.mjs';
 
-const OUT = process.env.OUT || '/tmp/nick32';
+const proofRoot = process.env.CSBRASIL_PREPUSH_PROOF_DIR;
+if (proofRoot && !isAbsolute(proofRoot)) throw new Error('CSBRASIL_PREPUSH_PROOF_DIR deve ser absoluto');
+const OUT = proofRoot ? join(proofRoot, 'nick32') : process.env.OUT || '/tmp/nick32';
 const mutante = process.argv.find((a) => a.startsWith('--mutante='))?.split('=')[1] || '';
 mkdirSync(OUT, { recursive: true });
 const font = readFileSync('src/lib/font-data.ts', 'utf8');

@@ -132,9 +132,18 @@ function imprimir(r) {
       : `${VERM}FALHOU${OFF} ${CINZA}${r.s.toFixed(1)}s${OFF}`);
 }
 
+const browserPassos = new Set(['eval:bootorcamento', 'eval:tpanim3p', 'eval:vm-troca-sem-legado', 'eval:ui-v3:lobby-flavio:gate', 'eval:operacao-flavio:browser-gate']);
+function comandoPasso(p) {
+  const args = ['run', '--silent', p];
+  return process.env.CSBRASIL_PREPUSH_SLOT && browserPassos.has(p)
+    ? ['flock', ['-w', '2400', process.env.CSBRASIL_BROWSER_LOCK, 'npm', ...args]]
+    : ['npm', args];
+}
+
 function spawnAssincrono(p) {
   return new Promise((resolve) => {
-    const filho = spawn('npm', ['run', '--silent', p], { stdio: ['ignore', 'pipe', 'pipe'] });
+    const [comando, args] = comandoPasso(p);
+    const filho = spawn(comando, args, { stdio: ['ignore', 'pipe', 'pipe'] });
     let stdout = '', stderr = '', resolvido = false;
     filho.stdout.setEncoding('utf8');
     filho.stderr.setEncoding('utf8');
@@ -184,7 +193,8 @@ if (jobs === 2) {
   for (const [indice, p] of passos.entries()) {
     process.stdout.write(`  ${p} … `);
     const t = Date.now();
-    const r = spawnSync('npm', ['run', '--silent', p], {
+    const [comando, args] = comandoPasso(p);
+    const r = spawnSync(comando, args, {
       encoding: 'utf8',
       maxBuffer: MAX_BUFFER_PASSO,
     });

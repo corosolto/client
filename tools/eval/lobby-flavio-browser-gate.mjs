@@ -5,7 +5,7 @@ import { useEgo } from './lib/browser-routing.mjs';
 import net from 'node:net';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
-import { resolve, join } from 'node:path';
+import { isAbsolute, resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { subirServe } from './lib/serve-eval.mjs';
 
@@ -19,7 +19,9 @@ if (ego) {
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const linux = process.platform === 'linux';
 const runId = randomUUID();
-const out = linux ? resolve(process.env.OUT || 'tools/eval/out/lobby-flavio', runId) : process.env.OUT;
+const proof = process.env.CSBRASIL_PREPUSH_PROOF_DIR;
+if (proof && !isAbsolute(proof)) throw new Error('CSBRASIL_PREPUSH_PROOF_DIR deve ser absoluto');
+const out = linux ? resolve(proof ? join(proof, 'lobby') : process.env.OUT || 'tools/eval/out/lobby-flavio', runId) : process.env.OUT;
 const receipt = linux ? join(out, 'gpu-evidence.json') : null;
 const result = linux ? { runId, head: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim(), startedAt: new Date().toISOString(), platform: process.platform, nominal: { status: 'unmeasured', probes: [] }, mutants: { status: 'unmeasured', probes: [] } } : null;
 const save = () => { if (linux) writeFileSync(receipt, JSON.stringify(result, null, 2)); };
@@ -28,9 +30,15 @@ const free = (port) => new Promise((resolve) => {
   const probe = net.createServer().once('error', () => resolve(false));
   probe.listen(port, '127.0.0.1', () => probe.close(() => resolve(true)));
 });
+const leasedPort = process.env.CSBRASIL_PREPUSH_LOBBY_PORT;
 let port = 0;
-for (let candidate = 9428; candidate <= 9900 && !port; candidate++) if (await free(candidate)) port = candidate;
-if (!port) throw new Error('nenhuma porta livre em 9428-9900');
+if (leasedPort) {
+  port = Number(leasedPort);
+  if (!/^\d+$/.test(leasedPort) || !Number.isInteger(port) || port < 1 || port > 65535) throw new Error('CSBRASIL_PREPUSH_LOBBY_PORT inválida');
+} else {
+  for (let candidate = 9428; candidate <= 9900 && !port; candidate++) if (await free(candidate)) port = candidate;
+  if (!port) throw new Error('nenhuma porta livre em 9428-9900');
+}
 const base = `http://127.0.0.1:${port}`;
 let server;
 let status = 2;
