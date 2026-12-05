@@ -50,9 +50,9 @@ for (const orbit of [0, Math.PI / 4, Math.PI / 2, 3 * Math.PI / 4, Math.PI]) {
     previous = short._tpAdsF;
   }
   assert.equal(short._tpAdsF, 1, 'aim reaches the settled legacy geometry');
-  assert.deepEqual(step(short, 20), step(medium, 28), 'settled ADS keeps the shared camera and reticle');
+  assert.deepEqual(step(short, 60), step(medium, 68), 'settled ADS keeps the shared camera and reticle');
   short.player.scoped = false;
-  assert.deepEqual(step(short, 28), hip, 'leaving ADS restores hip composition');
+  assert.deepEqual(step(short, 68), hip, 'leaving ADS restores hip composition');
 }
 for (const side of [-1, 1]) {
   assert.deepEqual(step(boot(ids[0], { mode: 'shoulder', side })), step(boot(ids[1], { mode: 'shoulder', side })));
