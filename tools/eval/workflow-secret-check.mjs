@@ -37,7 +37,7 @@ import { gatilhosDe, ifDe, jobsDe, parseWorkflow, passosDe, runDe } from './work
 
 const DIR = '.github/workflows';
 const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
-const MUTANTES = { 'guard-sem-if': 'WSEC1', 'gatilho-cego-novo': 'WSEC1', 'guarda-em-job': 'WSEC2', 'passo-fura-guarda': 'WSEC2', 'guarda-muda': 'WSEC2', 'fan-in-volta': 'WSEC2', 'resolve-volta-ao-pat': 'WSEC3', 'resolve-com-escrita': 'WSEC3', 'resolve-sem-repo': 'WSEC3', 'resolve-sem-id': 'WSEC3', 'resolve-id-numerico': 'WSEC3', 'check-na-head-nova': 'WSEC4', 'texto-trocado': 'WSEC5', 'entrada-trocada': 'WSEC5', 'head-do-avaliado': 'WSEC5' };
+const MUTANTES = { 'guard-sem-if': 'WSEC1', 'gatilho-cego-novo': 'WSEC1', 'guarda-em-job': 'WSEC2', 'passo-fura-guarda': 'WSEC2', 'guarda-muda': 'WSEC2', 'fan-in-volta': 'WSEC2', 'resolve-volta-ao-pat': 'WSEC3', 'resolve-com-escrita': 'WSEC3', 'resolve-sem-repo': 'WSEC3', 'resolve-sem-id': 'WSEC3', 'resolve-id-numerico': 'WSEC3', 'resolve-pr-fechado': 'WSEC3', 'check-na-head-nova': 'WSEC4', 'texto-trocado': 'WSEC5', 'entrada-trocada': 'WSEC5', 'head-do-avaliado': 'WSEC5' };
 if (MUT && !MUTANTES[MUT]) { console.error(`mutante desconhecido: ${MUT}`); process.exit(2); }
 
 /* Gatilhos que, num PR de fork, chegam sem secret. `pull_request` entra na lista
@@ -173,8 +173,13 @@ function falhasMetadata(texto) {
       const identidadePorId = normalizado.includes('RUN_REPO_ID')
         && (normalizado.match(/\.headRepository\.id/g) || []).length >= 2
         && texto.includes('workflow_run.head_repository.node_id');
-      if (env.GH_TOKEN !== '${{ github.token }}' || overrides.length !== 0 || hasWrite || !temAssociacao || !identidadePorId) {
-        locais.push(`job ${job} resolve o PR fora do desenho (token, override, escrita, sem associação do run ou sem identidade por ID)`);
+      /* Dispatch traz o PR pelo input: o resolve TEM de validar que o PR segue
+         ABERTO — job contra PR fechado decide nada e o Estraga mediu isso como
+         major (revisão 6200056128 do #1531). */
+      const validaAberto = /gh pr view "\$PR_NUMBER" --repo "\$REPO" --json state --jq \.state/.test(normalizado)
+        && /\[ "\$STATE_INPUT" = "OPEN" \] \|\| PR_NUMBER=""/.test(normalizado);
+      if (env.GH_TOKEN !== '${{ github.token }}' || overrides.length !== 0 || hasWrite || !temAssociacao || !identidadePorId || !validaAberto) {
+        locais.push(`job ${job} resolve o PR fora do desenho (token, override, escrita, sem associação do run, sem identidade por ID ou sem validar PR aberto no dispatch)`);
       }
       return;
     }
@@ -221,6 +226,7 @@ function falhasMetadata(texto) {
     'resolve-sem-repo': [cmdLookup, cmdLookup.replace(' --repo "$REPO"', '')],
     'resolve-sem-id': ['.headRepository.id', '.headRepository.full_name', true],
     'resolve-id-numerico': ['workflow_run.head_repository.node_id', 'workflow_run.head_repository.id'],
+    'resolve-pr-fechado': ['[ "$STATE_INPUT" = "OPEN" ] || PR_NUMBER=""', 'true'],
   };
   const texto = (MUT && mutacoesResolve[MUT])
     ? (mutacoesResolve[MUT][2]

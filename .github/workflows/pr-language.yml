@@ -90,6 +90,12 @@ jobs:
           RUN_BRANCH: ${{ github.event.workflow_run.head_branch || '' }}
           RUN_REPO_ID: ${{ github.event.workflow_run.head_repository.node_id || '' }}
         run: |
+          if [ -n "$PR_NUMBER" ]; then
+            # Dispatch traz o PR pelo input: valida que ele segue ABERTO —
+            # job contra PR fechado não decide nada.
+            STATE_INPUT=$(gh pr view "$PR_NUMBER" --repo "$REPO" --json state --jq .state)
+            [ "$STATE_INPUT" = "OPEN" ] || PR_NUMBER=""
+          fi
           if [ -z "$PR_NUMBER" ] && [ -n "$RUN_PR" ]; then
             # Associação do RUN: é o PR que o pr-fast mediu. Valida aberto, head
             # atual, branch e repositório de origem — run defasado ou divergente

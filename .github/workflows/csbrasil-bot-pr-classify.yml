@@ -73,6 +73,13 @@ jobs:
         # branch e repositório; fork cai no lookup pela head com origem validada;
         # ambiguidade não escolhe (sweep cobre); lista truncada é fail-closed.
         run: |
+          if [ -n "$PR_NUMBER" ]; then
+            # Dispatch traz o PR pelo input: valida que ele segue ABERTO —
+            # job contra PR fechado não decide nada (o sweep não re-dispara
+            # PR fechado, e rótulos de PR morto não têm efeito).
+            STATE_INPUT=$(gh pr view "$PR_NUMBER" --repo "$REPO" --json state --jq .state)
+            [ "$STATE_INPUT" = "OPEN" ] || PR_NUMBER=""
+          fi
           if [ -z "$PR_NUMBER" ] && [ -n "$RUN_PR" ]; then
             INFO=$(gh pr view "$RUN_PR" --repo "$REPO" --json state,headRefOid,headRefName,headRepository)
             STATE=$(jq -r .state <<< "$INFO")
