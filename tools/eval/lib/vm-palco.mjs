@@ -13,7 +13,7 @@
    ?vmauthored=1&vmqa=precision, relógio do controlador segurado e avançado em
    passos de 1/60 s — quadro determinístico sem pular a lógica real.
    ============================================================================ */
-import { execFileSync } from 'node:child_process';
+import { execFileSync, execSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -25,16 +25,15 @@ import { subirServe } from './serve-eval.mjs';
 export const ASPECTOS = { '3x2': [1440, 960], '16x9': [1440, 810] };
 
 export async function abrirNavegador() {
-  const pw = await import('playwright');
+  const gRoot = execSync('npm root -g').toString().trim();
+  const pw = await import(pathToFileURL(`${gRoot}/playwright/index.js`).href);
   const chromium = pw.chromium || pw.default?.chromium;
   return chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio'] });
 }
 
 export async function subirServidor(porta) {
   const base = `http://127.0.0.1:${porta}`;
-  if (!process.env.CSBRASIL_PREPUSH_VM_PORT) {
-    try { if ((await fetch(base)).ok) return { base, kill: () => {} }; } catch { /* sobe */ }
-  }
+  try { if ((await fetch(base)).ok) return { base, kill: () => {} }; } catch { /* sobe */ }
   const srv = await subirServe(porta);
   console.error(`servidor de eval na porta ${porta}: ${(srv.ms / 1000).toFixed(1)} s de boot`);
   return { base, kill: srv.kill };

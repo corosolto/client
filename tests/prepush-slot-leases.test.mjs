@@ -4,6 +4,7 @@ import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync, rmSync
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
+import { classificadorBrowser } from '../tools/eval/lib/browser-gates.mjs';
 
 const script = resolve('scripts/prepush-slot-leases.sh');
 const waitFor = async (predicate, ms = 5000) => { const end = Date.now() + ms; while (Date.now() < end) { if (predicate()) return; await new Promise(r => setTimeout(r, 25)); } throw Error('fixture timed out'); };
@@ -113,6 +114,57 @@ test('browser gates wait on the QA flock without changing its inode', { skip: pr
     await exit(qa);
     if (runner) await exit(runner);
     rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('browser lock discovery follows new gate scripts and their imported launchers', () => {
+  const root = mkdtempSync(join(tmpdir(), 'prepush-browser-discovery-'));
+  try {
+    mkdirSync(join(root, 'tools'));
+    writeFileSync(join(root, 'tools/gate.mjs'), "import './launcher.mjs';\n");
+    writeFileSync(join(root, 'tools/launcher.mjs'), "import { chromium } from 'playwright'; chromium.launch();\n");
+    writeFileSync(join(root, 'tools/pure.mjs'), 'console.log("pure node");\n');
+    const precisaTrava = classificadorBrowser({ raizProjeto: root, scripts: {
+      'eval:new-gate': 'npm run eval:nested',
+      'eval:nested': 'node tools/gate.mjs',
+      'eval:node-only': 'node tools/pure.mjs',
+      'eval:already-locked': 'sh tools/eval/with-browser-lock.sh node tools/gate.mjs',
+      'eval:mixed': 'sh tools/eval/with-browser-lock.sh node tools/gate.mjs && node tools/gate.mjs',
+    }});
+    assert.equal(precisaTrava('eval:new-gate'), true);
+    assert.equal(precisaTrava('eval:node-only'), false);
+    assert.equal(precisaTrava('eval:already-locked'), false);
+    assert.equal(precisaTrava('eval:mixed'), true);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('a gate can reuse its ancestor browser lease through the standalone wrapper', { skip: process.platform !== 'linux' }, () => {
+  const root = mkdtempSync(join(tmpdir(), 'prepush-browser-nested-'));
+  try {
+    const lock = join(root, 'browser.lock');
+    const helper = resolve('tools/eval/with-prepush-browser-flock.sh');
+    const result = spawnSync('bash', [helper, lock, '1', 'bash', '-c', 'bash "$1" "$2" 1 printf "%s" nested; true', 'nested', helper, lock], { encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout, 'nested', result.stderr);
+    assert.equal(spawnSync('flock', ['-n', lock, 'true']).status, 0);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('lease files reject symlinks before the command runs', { skip: process.platform !== 'linux' }, async () => {
+  for (const kind of ['checkout', 'slot', 'v2']) {
+    const root = mkdtempSync(join(tmpdir(), 'prepush-lock-link-'));
+    try {
+      const dir = checkout(root, 'a'), slots = join(root, 'slots'), target = join(root, 'target');
+      const { dev, ino } = statSync(dir);
+      mkdirSync(slots);
+      writeFileSync(target, '');
+      const lock = { checkout: join(slots, `checkout-${dev}-${ino}.lock`), slot: join(slots, 'slot-1.lock'), v2: join(root, 'v2') }[kind];
+      symlinkSync(target, lock);
+      const ran = join(root, 'ran');
+      assert.notEqual((await exit(start(dir, root, 'touch "$RAN"', { RAN: ran }))).code, 0, kind);
+      assert.equal(existsSync(ran), false, kind);
+      assert.equal(readFileSync(target, 'utf8'), '');
+    } finally { rmSync(root, { recursive: true, force: true }); }
   }
 });
 

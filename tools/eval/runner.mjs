@@ -39,6 +39,7 @@ import { dirname } from 'node:path';
 import { SUITES, passosDaSuite } from './suites.mjs';
 import { SAIDA_SKIP, causaNaoMedivel } from './sonda-filho.mjs';
 import { carregarDuracoes, selecionarShard } from './lib/duration-shards.mjs';
+import { classificadorBrowser } from './lib/browser-gates.mjs';
 
 const passos = [];
 const suites = [];
@@ -132,7 +133,7 @@ function imprimir(r) {
       : `${VERM}FALHOU${OFF} ${CINZA}${r.s.toFixed(1)}s${OFF}`);
 }
 
-const browserPassos = new Set(['eval:bootorcamento', 'eval:qamobile', 'eval:tpanim3p', 'eval:vm-troca-sem-legado', 'eval:ui-v3:lobby-flavio:gate', 'eval:operacao-flavio:browser-gate']);
+const precisaTravaBrowser = process.env.CSBRASIL_PREPUSH_SLOT ? classificadorBrowser() : null;
 const browserWait = process.env.CSBRASIL_PREPUSH_BROWSER_WAIT_SECONDS ?? '2400';
 if (process.env.CSBRASIL_PREPUSH_SLOT && (!/^\d+$/.test(browserWait) || Number(browserWait) < 1 || Number(browserWait) > 2400)) {
   console.error('pre-push: CSBRASIL_PREPUSH_BROWSER_WAIT_SECONDS deve estar entre 1 e 2400');
@@ -141,7 +142,7 @@ if (process.env.CSBRASIL_PREPUSH_SLOT && (!/^\d+$/.test(browserWait) || Number(b
 
 function comandoPasso(p) {
   const args = ['run', '--silent', p];
-  return process.env.CSBRASIL_PREPUSH_SLOT && browserPassos.has(p)
+  return precisaTravaBrowser?.(p)
     ? ['bash', ['tools/eval/with-prepush-browser-flock.sh', process.env.CSBRASIL_BROWSER_LOCK || '/tmp/csbr-browser.lock', browserWait, 'npm', ...args]]
     : ['npm', args];
 }

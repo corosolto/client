@@ -12,6 +12,23 @@ if [ -n "${BASE:-}${PORTA:-}${EGO_TASK_SPACE:-}" ]; then
 fi
 mkdir -m 700 -p -- "$lock_dir" || exit 1
 [ -d "$lock_dir" ] && [ ! -L "$lock_dir" ] && [ -O "$lock_dir" ] || exit 1
+lock_mode=$(stat -Lc '%a' "$lock_dir") || exit 1
+(( (8#$lock_mode & 022) == 0 )) || exit 1
+
+open_lock() {
+  local path=$1 fd
+  if [ -L "$path" ] || { [ -e "$path" ] && [ ! -f "$path" ]; }; then
+    printf 'pre-push: arquivo de trava inválido: %s\n' "$path" >&2
+    return 1
+  fi
+  exec {fd}>>"$path" || return 1
+  if [ -L "$path" ] || [ ! "/proc/$$/fd/$fd" -ef "$path" ]; then
+    exec {fd}>&-
+    printf 'pre-push: arquivo de trava mudou: %s\n' "$path" >&2
+    return 1
+  fi
+  printf -v "$2" '%s' "$fd"
+}
 root=$(git rev-parse --show-toplevel) || exit 1
 root=$(cd "$root" && pwd -P) || exit 1
 for writable in node_modules dist .astro .vercel artifacts artifacts/prepush tools tools/eval tools/eval/out tools/eval/out/runner-latest.json public public/wasm public/wasm/resvg.wasm public/img public/img/social-card public/js public/js/data public/js/data/assetver.js; do
@@ -20,12 +37,12 @@ done
 checkout_key=$(stat -Lc '%d-%i' "$root") || exit 1
 deadline=$((SECONDS + wait_seconds))
 remaining() { local n=$((deadline - SECONDS)); [ "$n" -gt 0 ] || return 1; printf '%s' "$n"; }
-exec {checkout_fd}>>"$lock_dir/checkout-$checkout_key.lock" || exit 1
+open_lock "$lock_dir/checkout-$checkout_key.lock" checkout_fd || exit 1
 flock -w "$(remaining)" "$checkout_fd" || exit 1
 slot=0
 while [ "$slot" -eq 0 ]; do
   for candidate in 1 2 3; do
-    exec {candidate_fd}>>"$lock_dir/slot-$candidate.lock" || exit 1
+    open_lock "$lock_dir/slot-$candidate.lock" candidate_fd || exit 1
     if flock -n "$candidate_fd"; then slot=$candidate; slot_fd=$candidate_fd; break; fi
     exec {candidate_fd}>&-
   done
@@ -33,7 +50,7 @@ while [ "$slot" -eq 0 ]; do
   remaining >/dev/null || exit 1
   sleep 0.1
 done
-exec {v2_fd}>>"$lock_v2" || exit 1
+open_lock "$lock_v2" v2_fd || exit 1
 flock -s -w "$(remaining)" "$v2_fd" || exit 1
 run_dir=$(mktemp -d "$lock_dir/run-$slot-XXXXXXXX") || exit 1
 cleanup() { rm -rf -- "$run_dir"; }
