@@ -286,6 +286,15 @@ export async function png20m(entrada, vista, vezes = 8) {
   return sharp(reduzida).resize(meta.width * vezes, meta.height * vezes, { kernel: 'nearest' }).png().toBuffer();
 }
 
+// Arredonda para fora, sem passar da borda: `para` é o tamanho real da imagem que vai ser recortada.
+export function escalarVista(vista, de, para) {
+  const x0 = Math.floor(vista.x0 * para.w / de.w);
+  const x1 = Math.ceil((vista.x1 + 1) * para.w / de.w) - 1;
+  const topo = Math.floor(vista.topo * para.h / de.h);
+  const altura = Math.ceil((vista.topo + vista.altura) * para.h / de.h) - topo;
+  return { x0, x1, topo, altura };
+}
+
 export async function pngGradeDeCabecas(entrada, medida, cabecas) {
   const { width: w, height: h } = await sharp(entrada).metadata();
   const topo = Math.min(...medida.vistas.map((v) => v.topo));
