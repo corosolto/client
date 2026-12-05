@@ -47,6 +47,11 @@ do elenco: cabeça ~1/7 da altura (a mediana medida do elenco é 0,21 com cabelo
 pescoço e ombros naturais, corpo da ficha. A variação com cabeça maior quase
 sempre perde. O estilo vem de `tools/personagens/estilo-elenco.jpg`.
 
+Personagem refeito pela folha de blueprint (`qualidade-personagem` §10, em piloto) troca o
+concept único por pranchas: `node tools/personagens/gen-blueprint.mjs <ficha> --lista` dá a
+ordem, cada prancha imprime o prompt e só gera com `--gerar`, e
+`tools/personagens/blueprint-check.mjs` confere a P1 antes de pagar o 3D.
+
 O concept escolhido vai para `tools/eval/asset-evidence/<lote>/concepts/<id>/concept.jpg`
 e precisa estar no remoto: o Mint só lê imagem por URL pública
 (`raw.githubusercontent.com/...`). Peça autorização para o push.

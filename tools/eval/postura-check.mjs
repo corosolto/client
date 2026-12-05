@@ -52,7 +52,7 @@ const EXCECOES = new Map([
    personagem novo que quebra postura não entra — e reprova entrada PAGA que ficou na
    lista: consertou, tire da linha. A dívida encolhe, nunca cresce escondido. */
 const DIVIDA = new Set([
-  'ancap|NA-CABECA', 'bonzo|NA-CABECA', 'bonzo|COTOVELO',
+  'bonzo|NA-CABECA', 'bonzo|COTOVELO',
 ]);
 
 const ESPERADO = {

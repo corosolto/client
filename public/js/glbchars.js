@@ -224,6 +224,7 @@ const TINT_3P = {
 };
 
 let _clips = null;                 // { idle: AnimationClip, ... } shared fallback
+let _sharedClipsRequest;
 const _clipsByChar = {};           // id -> per-character retargeted clip set (fallback to _clips)
 const _extraClips = {};
 const _upperClips = new Map();
@@ -786,41 +787,9 @@ const torsoRadiusAt = (prof, y) => {
 // Release do Studio é tudo ou nada: falha rejeita esta chamada depois que os outros ids
 // assentam (StudioCharacterError, ou AggregateError para vários).
 export async function preloadCharacterAssets(ids, opts = {}) {
-  /* Armas FORA do bootstrap de clipes: a 1ª chamada é a da tela de carregamento, e prender as
-     armas ao `if (!_clips)` fazia a partida herdar a lista errada (ou as 26). Idempotente. */
-  const armas = preloadWeapons(opts.weapons);
-  if (!_clips) {
-    _clips = {};
-    await Promise.all([
-      armas,
-      // Pack compartilhado em 1 GLB MESCLADO (tools/merge-anims.mjs): os 11 requests de
-      // clipe viram 1. O THREE amarra o clipe no esqueleto pelo NOME do osso, então
-      // basta ler as animações nomeadas. Se o mesclado faltar (deploy velho, ?animdir=
-      // experimental), o per-estado de sempre cobre o que faltou.
-      (async () => {
-        try {
-          const g = await loadGLB(assetUrl(`${ANIM_DIR}.glb`));
-          for (const c of g.animations) _clips[c.name] = c;
-        } catch (e) { /* fallback: per-estado abaixo */ }
-        await Promise.all([
-          ...STATES.filter((s) => !_clips[s]).map(async (s) => {
-            try {
-              const g = await loadGLB(assetUrl(`${ANIM_DIR}/${s}.glb`));
-              if (g.animations[0]) { g.animations[0].name = s; _clips[s] = g.animations[0]; }
-            } catch (e) { console.warn('anim load failed', s, e); }
-          }),
-          // Opcionais (idle/walk de 1 mão p/ pistolas): ausência NÃO é erro — sem warn.
-          ...OPT_STATES.filter((s) => !_clips[s]).map(async (s) => {
-            try {
-              const g = await loadGLB(assetUrl(`${ANIM_DIR}/${s}.glb`));
-              if (g.animations[0]) { g.animations[0].name = s; _clips[s] = g.animations[0]; }
-            } catch (e) { /* fallback: idle/walk de 2 mãos */ }
-          }),
-        ]);
-      })(),
-    ]);
-  } else await armas;
-  const wanted = [...new Set(ids)].filter((id) => GLB_CHARS.has(id) && !_base.has(id));
+  const armas = opts.weapons?.length === 0 ? null : preloadWeapons(opts.weapons);
+  await Promise.all([armas, _sharedClipsRequest ??= preloadSharedClips()]);
+  const wanted = [...new Set(ids)].filter(id => GLB_CHARS.has(id) && !_base.has(id));
   const studioFailures = [];
   await Promise.all(wanted.map(async (id) => {
     const release = characterRelease(id);
@@ -829,17 +798,35 @@ export async function preloadCharacterAssets(ids, opts = {}) {
       catch (e) { console.error(`[studio] ${id}@${release.version}: ${e?.code || 'studio_load_failed'}`, e); studioFailures.push(e); }
       return;
     }
+    await preloadLegacyCharacter(id);
+  }));
+  if (studioFailures.length === 1) throw studioFailures[0];
+  if (studioFailures.length) throw new AggregateError(studioFailures, 'studio_character_preload_failed');
+}
+
+async function preloadSharedClips() {
+  _clips = {};
+  try {
+    const g = await loadGLB(assetUrl(`${ANIM_DIR}.glb`));
+    for (const c of g.animations) _clips[c.name] = c;
+  } catch { /* fallback: per-estado */ }
+  await Promise.all([...STATES, ...OPT_STATES].filter(s => !_clips[s]).map(async s => {
     try {
-      const path = `models/characters/${id}.glb`;
-      const origin = Object.freeze({ kind: 'base', character: id, path: `public/${path}`, revision: revDe(path) });
-      const g = await loadGLB(assetUrl(path));
-      _bodyOrigins.set(g.scene, origin);
-      _base.set(id, g.scene);
-    } catch (e) { console.warn('model load failed', id, e); }
-    // Clipes retargetados POR PERSONAGEM (models/anims/<id>/): cada rig do Meshy tem
-    // proporção de esqueleto diferente, então o pack único (assado contra 1 referência)
-    // deformava quem divergia (doutora agachada, dollynho dobrado). Aqui cada char usa
-    // seus próprios clipes; qualquer estado ausente cai no pack compartilhado (_clips).
+      const g = await loadGLB(assetUrl(`${ANIM_DIR}/${s}.glb`));
+      if (g.animations[0]) { g.animations[0].name = s; _clips[s] = g.animations[0]; }
+    } catch (e) { if (STATES.includes(s)) console.warn('anim load failed', s, e); }
+  }));
+}
+
+const _legacyRequests = new Map();
+function preloadLegacyCharacter(id) {
+  const pending = _legacyRequests.get(id);
+  if (pending) return pending;
+  const request = (async () => {
+    const path = `models/characters/${id}.glb`;
+    let body;
+    try { body = (await loadGLB(assetUrl(path))).scene; }
+    catch (e) { console.warn('model load failed', id, e); }
     const set = { ..._clips };
     // GUARDA DE DISPONIBILIDADE — ver o comentário do animIndex(). `disponiveis === null`
     // (manifesto ausente ou fetch falhou) mantém o comportamento antigo: pede tudo.
@@ -868,9 +855,13 @@ export async function preloadCharacterAssets(ids, opts = {}) {
       } catch (e) { /* fallback: clipe compartilhado */ }
     }));
     _clipsByChar[id] = set;
-  }));
-  if (studioFailures.length === 1) throw studioFailures[0];
-  if (studioFailures.length) throw new AggregateError(studioFailures, 'studio_character_preload_failed');
+    if (body) {
+      _bodyOrigins.set(body, Object.freeze({ kind: 'base', character: id, path: `public/${path}`, revision: revDe(path) }));
+      _base.set(id, body);
+    }
+  })().finally(() => _legacyRequests.delete(id));
+  _legacyRequests.set(id, request);
+  return request;
 }
 
 /* Modelo e 11 clipes só das Blob URLs verificadas (sem animIndex, mesclado ou compartilhado);
@@ -1818,6 +1809,18 @@ class CharController {
   // picks the locomotion state, and scales the leg-cycle rate to the actual ground speed
   // so the feet plant instead of ice-skating (root-motion-free clips have no built-in
   // stride, so we drive the cycle rate from how fast the body is really moving).
+  _guardarTpPose(bone) {
+    if (!bone) return;
+    if (!this._tpFrontPose) this._tpFrontPose = [];
+    if (!this._tpFrontPosePool) this._tpFrontPosePool = [];
+    let entry = null;
+    for (const saved of this._tpFrontPosePool) if (saved[0] === bone) { entry = saved; break; }
+    if (!entry) { entry = [bone, new THREE.Quaternion()]; this._tpFrontPosePool.push(entry); }
+    if (this._tpFrontPose.includes(entry)) return;
+    entry[1].copy(bone === this._drawBone ? this._drawBase : bone.quaternion);
+    this._tpFrontPose.push(entry);
+  }
+
   update(dt, moving, hasTarget, speed = 0, back = false, lateral = 0) {
     this._legsMoving = moving > 0.05;
     this._restaurarPoseMorte();
@@ -1897,6 +1900,11 @@ class CharController {
       if (this.actions.walk_back_pistol) this.actions.walk_back_pistol.timeScale = rate(1.16);
       if (this.actions.run_back) this.actions.run_back.timeScale = rate(3.826);
     }
+    if (this._tpFrontPoseAtiva) {
+      for (const [bone, pose] of this._tpFrontPose) bone.quaternion.copy(pose);
+      this._tpFrontPoseAtiva = false;
+    }
+    if (this._tpFrontPose) this._tpFrontPose.length = 0;
     this.mixer.update(dt);
     // Emote de captura tocando: o clipe manda no corpo, então mira/coluna não o torcem.
     const clipeEmote = this._emoteClipeInfo ? this.actions[`emote_${this._emoteClipeInfo.id}`] : null;
@@ -1995,9 +2003,12 @@ class CharController {
         t.handBone.localToWorld(_v);
         t.model.worldToLocal(_v);
         if (_v.z < TP_FRONT_MIN) {
+          this._guardarTpPose(t.rArm);
+          this._guardarTpPose(t.rFore);
           _v.z = TP_FRONT_MIN;
           t.model.localToWorld(_v);
           solveCCDIK([t.rArm, t.rFore], t.handBone, _v, { iterations: 6, endOffset: t.palmLocal });
+          this._tpFrontPoseAtiva = this._tpFrontPose.some(([bone, pose]) => !bone.quaternion.equals(pose));
           orientTpMount(t);   // reorienta o cano pós-IK
         }
       }
@@ -2151,12 +2162,17 @@ class CharController {
       if (this._porte1hK > 0.004 && this.reloadK <= 0.05 && (!this._upperName || this._upperName === 'knife_idle') && this.corpo?.size) {
         const k1 = this._porte1hK;
         const rArm = this.corpo.get('RightArm'), rFore = this.corpo.get('RightForeArm');
+        this._guardarTpPose(rArm);
+        this._guardarTpPose(rFore);
+        this._tpFrontPoseAtiva = !!this._tpFrontPose?.length;
         if (rArm) _deltaMundo(rArm, cosY, 0, -sinY, (canarinho1h ? CANARINHO_P1H_ARM : P1H_ARM) * k1);
         if (rFore) _deltaMundo(rFore, cosY, 0, -sinY, (canarinho1h ? CANARINHO_P1H_FORE : P1H_FORE) * k1);
         /* Mascote de braço-toco (IK_L_SKIP) fica de fora: IK neles vira mão gigante
            flutuando, a mesma razão por que o guarda-mão de 2 mãos já os pula. */
         if (torso.lArm && torso.lFore && torso.lHand && torso.hips && this.model
             && !IK_L_SKIP.has(this.bodyId)) {
+          this._guardarTpPose(torso.lArm);
+          this._guardarTpPose(torso.lFore);
           _ikTgt.copy(torso.hips.getWorldPosition(_ikTgt));
           this.model.worldToLocal(_ikTgt);
           _ikTgt.set(_ikTgt.x + P1H_MAO_L[0], _ikTgt.y + P1H_MAO_L[1], _ikTgt.z + P1H_MAO_L[2]);

@@ -30,10 +30,10 @@ export const PRAZO_BOOT_MS = (() => {
 
 const segundos = (ms) => (ms / 1000).toFixed(1);
 
-/* Sobe `node <script> <porta>` (padrão tools/eval/serve.mjs) e resolve quando `url` responde ok, ou quando
+/* Sobe `node <script> <porta> ...args` (padrão tools/eval/serve.mjs) e resolve quando `url` responde ok, ou quando
    `aceita(resposta)` diz que sim. A resposta só vale depois que o filho imprime `eval server ->` (ele ligou a
    porta): sem isso, um intruso que entra entre a sonda e o spawn passaria por servidor pronto. Devolve { base, filho, ms, kill, saiu, stderr() }; o filho morre junto com a régua. */
-export async function subirServe(porta, { url, aceita, env, cwd = RAIZ, script = 'tools/eval/serve.mjs' } = {}) {
+export async function subirServe(porta, { url, aceita, env, cwd = RAIZ, script = 'tools/eval/serve.mjs', args = [] } = {}) {
   const base = `http://127.0.0.1:${porta}`;
   const alvo = url || `${base}/`;
   const t0 = Date.now();
@@ -44,7 +44,7 @@ export async function subirServe(porta, { url, aceita, env, cwd = RAIZ, script =
   });
   if (ocupada) throw new Error(`servidor de eval não subiu na porta ${porta}: porta ocupada (${ocupada}), serve.mjs nem foi iniciado`);
   const fim = t0 + PRAZO_BOOT_MS;
-  const filho = spawn(process.execPath, [script, String(porta)], {
+  const filho = spawn(process.execPath, [script, String(porta), ...args], {
     cwd, env: env || process.env, stdio: ['ignore', 'pipe', 'pipe'],
   });
   let stderr = '';
