@@ -99,7 +99,7 @@ test('browser gates wait on the QA flock without changing its inode', { skip: pr
   let runner;
   try {
     await waitFor(() => existsSync(ready));
-    runner = track(spawn(process.execPath, [resolve('tools/eval/runner.mjs'), 'eval:bootorcamento', 'eval:qamobile', '--json-out=' + join(root, 'result.json')], {
+    runner = track(spawn(process.execPath, [resolve('tools/eval/runner.mjs'), 'eval:bootorcamento', 'eval:qamobile', 'eval:toquecontroles', '--json-out=' + join(root, 'result.json')], {
       env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, CSBRASIL_PREPUSH_SLOT: '1', CSBRASIL_BROWSER_LOCK: browserLock, RAN: ran },
       stdio: 'ignore',
     }));
@@ -107,7 +107,7 @@ test('browser gates wait on the QA flock without changing its inode', { skip: pr
     assert.equal(existsSync(ran), false);
     writeFileSync(release, '');
     assert.equal((await exit(runner)).code, 0);
-    assert.equal(readFileSync(ran, 'utf8'), 'eval:bootorcamento\neval:qamobile\n');
+    assert.equal(readFileSync(ran, 'utf8'), 'eval:bootorcamento\neval:qamobile\neval:toquecontroles\n');
     assert.equal(statSync(browserLock).ino, inode);
   } finally {
     writeFileSync(release, '');
@@ -137,6 +137,13 @@ test('browser lock discovery follows new gate scripts and their imported launche
     assert.equal(precisaTrava('eval:already-locked'), false);
     assert.equal(precisaTrava('eval:mixed'), true);
   } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('current fast gates that launch Chromium acquire the browser lock', () => {
+  const precisaTrava = classificadorBrowser();
+  for (const passo of ['eval:toquecontroles', 'eval:emotes', 'eval:emotepartida', 'eval:postura']) {
+    assert.equal(precisaTrava(passo), true, passo);
+  }
 });
 
 test('a gate can reuse its ancestor browser lease through the standalone wrapper', { skip: process.platform !== 'linux' }, () => {
