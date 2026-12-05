@@ -127,9 +127,11 @@ function resumo(publicacoes) {
 
 /* ---- classify: o Fetch só libera roteamento com PIN, head igual e OPEN ---- */
 {
-  /* O bloco do fetch lê /tmp/pr.json com python3 -c literal: redirecionar /tmp
-     quebraria o python. O cenário roda o bloco REAL e limpa o /tmp/pr.json que
-     ele mesmo escreve (o gh é o duplo do sandbox; nenhum dado sai da máquina). */
+  /* O caminho /tmp/pr.json do bloco é reapontado ao diretório mkdtemp desta
+     execução: no bash, '"$SANDBOX"/pr.json' expande $SANDBOX e o python recebe
+     a mesma string entre aspas — leitura e escrita isoladas, sem tocar no /tmp
+     global (nada de apagar arquivo de outro processo nem misturar snapshots
+     de execuções paralelas). */
   const workflowCls = parseWorkflow(readFileSync(join(DIR, 'csbrasil-bot-pr-classify.yml'), 'utf8'), 'classify');
   let bloco = null;
   for (const job of Object.values(jobsDe(workflowCls))) {
@@ -140,6 +142,7 @@ function resumo(publicacoes) {
   if (!bloco) throw new Error('Fetch PR metadata não encontrado');
   /* A expressão de token é do runner: no bash de teste vira o token do duplo. */
   bloco = bloco.replaceAll('${{ github.token }}', 'token-do-duplo');
+  bloco = bloco.replaceAll('/tmp/pr.json', '"$SANDBOX"/pr.json');
   const run = (prView, pin) => {
     const sandbox = mkdtempSync(join(tmpdir(), 'watcher-publish-'));
     const dir = join(sandbox, 'd');
@@ -164,11 +167,9 @@ function resumo(publicacoes) {
       GH_DOUBLE_PR_VIEW_JSON: join(dir, 'pr-view-source.json'),
       PIN: pin,
     };
-    rmSync('/tmp/pr.json', { force: true });
     const resultado = spawnSync('bash', ['-c', bloco], { env, cwd: RAIZ, encoding: 'utf8' });
     const escreveuOk = readFileSync(out, 'utf8').includes('ok=1');
     const posts = (existsSync(log) ? readFileSync(log, 'utf8') : '').split('\n').filter((l) => l.includes('-X POST'));
-    rmSync('/tmp/pr.json', { force: true });
     rmSync(sandbox, { recursive: true, force: true });
     return { codigo: resultado.status, escreveuOk, posts, saida: `${resultado.stdout}\n${resultado.stderr}` };
   };
