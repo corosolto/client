@@ -1,5 +1,7 @@
 const mutacoes = {
-  'lateral-mudo': ['const lat = vx * Math.cos(fwdYaw) - vz * Math.sin(fwdYaw);', 'const lat = 0;'],
+  'lateral-mudo': ['const lat = vz * Math.sin(fwdYaw) - vx * Math.cos(fwdYaw);', 'const lat = 0;'],
+  'lateral-espelhado': ['const lat = vz * Math.sin(fwdYaw) - vx * Math.cos(fwdYaw);', 'const lat = vx * Math.cos(fwdYaw) - vz * Math.sin(fwdYaw);'],
+  'lateral-sem-z': ['const lat = vz * Math.sin(fwdYaw) - vx * Math.cos(fwdYaw);', 'const lat = -vx * Math.cos(fwdYaw);'],
   'flinch-remoto-mudo': ['vic.mesh?.ctrl?.flinch?.({ x: vic.pos.x - att.pos.x, z: vic.pos.z - att.pos.z }, d / 100, h);', 'void d;'],
   'flinch-remoto-sem-cabeca': ['vic.mesh?.ctrl?.flinch?.({ x: vic.pos.x - att.pos.x, z: vic.pos.z - att.pos.z }, d / 100, h);', 'vic.mesh?.ctrl?.flinch?.({ x: vic.pos.x - att.pos.x, z: vic.pos.z - att.pos.z }, d / 100);'],
   'morte-sem-direcao': ['vic.mesh?.ctrl?.die?.({ x: vic.pos.x - att.pos.x, z: vic.pos.z - att.pos.z });', 'vic.mesh?.ctrl?.die?.();'],

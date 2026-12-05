@@ -347,7 +347,8 @@ arma, `_syncRemoteWeapon`, golpe local de faca e `_endRound`. Mutantes: `strafe-
 `jogo-saque-bot-mudo`, `jogo-cerimonia-muda`, `jogo-cerimonia-invertida`,
 `jogo-faca-tp-muda`, `bot-strafe-espelhado`.
 `npm run eval:remotos3p` cobre o headshot até `hit_head`, o início da cerimônia pelo winner
-autoritativo e o reset por identidade da rodada seguinte, com sete mutantes causais.
+autoritativo e o reset por identidade da rodada seguinte, com mutantes causais; a lateral remota
+segue a direita do corpo (−X local) para bot e humano, e `lateral-espelhado` reprova o sinal trocado.
 EX11 anda o bot do single-player 2 m/s para cada lado pelo `_updateBot` real (posição e yaw
 roteirizados): a lateral chega +2,00 à direita com `strafe_right` e −2,00 à esquerda com
 `strafe_left`. Antes o bot projetava em +X local e trocava os dois lados (−2,00 → `strafe_left`
