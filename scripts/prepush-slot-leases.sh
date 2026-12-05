@@ -4,7 +4,7 @@ set -uo pipefail
 lock_v2=${CSBRASIL_PREPUSH_V2_LOCK:-/tmp/csbrasil-prepush-v2.lock}
 lock_dir=${CSBRASIL_PREPUSH_SLOT_DIR:-/tmp/csbrasil-prepush-slots-v3}
 wait_seconds=${CSBRASIL_PREPUSH_WAIT_SECONDS:-2400}
-[[ "$wait_seconds" =~ ^[0-9]+$ ]] && [ "$wait_seconds" -gt 0 ] && [ "$wait_seconds" -le 2400 ] || exit 2
+[[ "$wait_seconds" =~ ^[0-9]+$ ]] && [ "$wait_seconds" -gt 0 ] && [ "$wait_seconds" -le 14400 ] || exit 2
 [ "$#" -gt 0 ] || exit 2
 if [ -n "${BASE:-}${PORTA:-}${EGO_TASK_SPACE:-}" ]; then
   echo 'pre-push: BASE, PORTA e EGO_TASK_SPACE não podem ser usados com slots' >&2
