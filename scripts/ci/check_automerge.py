@@ -19,8 +19,10 @@ import sys
 
 try:
     from scripts.ci.bot_sweep import fingerprint
+    from scripts.ci.release_policy import is_hotfix
 except ImportError:  # executado como script: sys.path[0] é scripts/ci
     from bot_sweep import fingerprint
+    from release_policy import is_hotfix
 
 GOOD = {"SUCCESS", "SKIPPED", "NEUTRAL"}
 POLICY_CONTEXT = "politica-merge"
@@ -146,7 +148,7 @@ def decide(pr: dict) -> dict:
     head_divergente = bool(state) and state.get("head_oid") != pr.get("headRefOid")
     parecer_fora_do_digest = bool(state) and state.get("review_digest") != fingerprint(pr)["review_digest"]
     checks_green = bool(rollup_bruto) and check_rollup_ok(rollup_bruto)
-    hotfix_main = "hotfix" in labels and pr.get("baseRefName") == "main"
+    hotfix_main = is_hotfix(pr) and pr.get("baseRefName") == "main"
     hotfix_verified = any(
         item.get("__typename") == "CheckRun"
         and item.get("name") == "hotfix-ancestry"
@@ -503,6 +505,15 @@ def selftest() -> int:
         ("hotfix na main com ancestry verde e atestação atual mescla",
          com(labels=[{"name": "safe-automerge"}, {"name": "hotfix"}, {"name": "release"}],
              baseRefName="main", hotfix_main_only=True, statusCheckRollup=verdes), True),
+        ("título hotfix na main sem atestação não mescla",
+         com(labels=[{"name": "safe-automerge"}, {"name": "release"}], title="hotfix: fix a crash",
+             baseRefName="main", statusCheckRollup=verdes), False),
+        ("título hotfix na main com ancestry verde e atestação atual mescla",
+         com(labels=[{"name": "safe-automerge"}, {"name": "release"}], title="hotfix: fix a crash",
+             baseRefName="main", hotfix_main_only=True, statusCheckRollup=verdes), True),
+        ("título hotfix na staging segue a política da base",
+         com(labels=[{"name": "safe-automerge"}], title="hotfix: fix a crash",
+             baseRefName="staging", statusCheckRollup=verdes), True),
         ("hotfix na main sem atestação atual não mescla",
          com(labels=[{"name": "safe-automerge"}, {"name": "hotfix"}, {"name": "release"}],
              baseRefName="main", statusCheckRollup=verdes), False),
