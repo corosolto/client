@@ -426,11 +426,14 @@ let teto = {
   p99: refs.length ? +(Math.max(...refs.map((r) => r.p99)) * FOLGA).toFixed(3) : null,
   ruins1e4: refs.length ? +(Math.max(...refs.map((r) => r.ruins1e4)) * FOLGA).toFixed(1) : null,
 };
-if (!MUT && (teto.p99 !== DIVIDA.tetoGlobalPreservado.p99
-  || teto.ruins1e4 !== DIVIDA.tetoGlobalPreservado.ruins1e4)) {
-  console.error(`ERRO: teto global mudou de ${DIVIDA.tetoGlobalPreservado.p99}/${DIVIDA.tetoGlobalPreservado.ruins1e4} para ${teto.p99}/${teto.ruins1e4}; revise referências e dívida juntas.`);
+/* O teto aplicado é o congelado: referência que melhora não pode apertar o elenco todo
+   (a dívida foi medida contra ele); referência que piora acima dele reprova. */
+if (!MUT && (teto.p99 > DIVIDA.tetoGlobalPreservado.p99
+  || teto.ruins1e4 > DIVIDA.tetoGlobalPreservado.ruins1e4)) {
+  console.error(`ERRO: referências subiram o teto de ${DIVIDA.tetoGlobalPreservado.p99}/${DIVIDA.tetoGlobalPreservado.ruins1e4} para ${teto.p99}/${teto.ruins1e4}; revise referências e dívida juntas.`);
   process.exit(2);
 }
+if (!MUT) teto = { ...DIVIDA.tetoGlobalPreservado };
 /* TETO CONGELADO NA MUTAÇÃO. Sem isto o teste de mutação é teatro: o mutante piora
    TAMBÉM as referências, o teto sobe junto e a régua continua verde enquanto o jogo
    inteiro derrete. Com `--mutate` o teto vem da última execução limpa (o JSON), então
@@ -443,7 +446,7 @@ if (MUT && !ABLACOES.has(MUT)) {
   console.log('   (mutação: teto CONGELADO da execução limpa -> p99 <= ' + teto.p99 + ', ruins/1e4 <= ' + teto.ruins1e4 + ')');
 }
 if (SO_REF || refs.length) {
-  console.log('\nTETO (pior dos elogiados × ' + FOLGA + '):');
+  console.log('\nTETO (congelado; referências medidas, × ' + FOLGA + ', não podem passar dele):');
   for (const r of refs) console.log('   ref ' + r.id.padEnd(12) + ' p99=' + r.p99 + '  ruins/1e4=' + r.ruins1e4);
   console.log('   -> p99 <= ' + teto.p99 + ' e ruins/1e4 <= ' + teto.ruins1e4);
 }

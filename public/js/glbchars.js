@@ -23,7 +23,7 @@ import { buildRifle, CHAR_FX, charRimColor, upgradeCharMaterial, makeContactShad
 import { weaponModel, preloadWeapons, ONE_HANDED, gripPoints } from './weapons.js';
 import { mountEyewear } from './eyewear.js';
 import { gloveSkinStyle } from './data/glove-skin-definitions.js';
-import { solveCCDIK } from './handik.js';
+import { solveCCDIK, balanceTwist, bindLocalQuaternion, swivelElbow } from './handik.js';
 import { marcarRef, refsDoCorpo, REFS_PADRAO } from './anim-speed-ref.js';
 import { CHARACTER_RELEASES, STUDIO_CHARACTER_STATES, characterRelease } from './data/content-releases.js';
 import { resolveStudioCharacter, StudioCharacterError } from './studio-character.js';
@@ -63,6 +63,11 @@ for (const id of Object.keys(CHARACTER_RELEASES)) GLB_CHARS.add(id);
 // Fora do Ar: o Coronel (rig 0.2.2) ainda deixa a palma L a 10,3 cm do guarda-mão da md97 no
 // idle de jogo; segue com arma de uma mão e fora do IK. Clóvis (5,3 cm) e Bebezão (3,1) voltaram.
 export const IK_L_SKIP = new Set(['dollynho', 'gotinha', 'et', 'canarinho', 'coronel-arrego']);
+
+// Giro do cotovelo de apoio por malha (graus). Régua: select-inflate.mjs.
+const ELBOW_SWIVEL = { skatista: 20, 'bicho-do-bueiro': 30 };
+// O clipe do bicho já torce o antebraço; igualar por inteiro devolveria a torção ao punho.
+const TWIST_SHARE = { 'bicho-do-bueiro': 0.25 };
 
 const STATES = ['idle', 'walk', 'run', 'shoot', 'death', 'crouch', 'crouchwalk', 'jump'];
 // Clipes OPCIONAIS: 1 mão (pistolas) + andando atirando. Se o arquivo não existir,
@@ -1294,9 +1299,24 @@ export function buildCharacterModel(def, opts = {}) {
     if (twoHanded && lhandBone) {
       let lArm = null, lFore = null;
       model.traverse(o => { if (o.isBone) { if (o.name === 'LeftArm') lArm = o; if (o.name === 'LeftForeArm') lFore = o; } });
-      const gp = gripPoints(opts.weaponId || 'awp');
-      if (skin?.gripProfile === 'mint24-curl-v1' && gp.fore) { gp.fore.z *= 1.35; gp.fore.y += def.skinId === 'lula-drip' ? 0.07 : 0.035; }
-      if (lArm && lFore && gp.fore && gunObj && !IK_L_SKIP.has(def.id)) ctrl.ikL = { chain: [lArm, lFore], end: lhandBone, endOffset: measurePalmLocal(model, lhandBone, curlLs), gun: gunObj, fore: gp.fore.clone() };
+      const armId = opts.weaponId || 'awp';
+      const autorado = skin?.gripProfile === 'mint24-curl-v1';
+      const { fore } = gripPoints(armId, autorado ? 'fp' : 'tp');
+      if (fore && lArm && lFore && gunObj && !IK_L_SKIP.has(def.id)) {
+        if (autorado) {
+          fore.z *= 1.35;
+          fore.y += def.skinId === 'lula-drip' ? 0.07 : 0.035;
+        } else {
+          // O socket 3P está em metros; localToWorld reaplica a escala do GLB.
+          fore.divideScalar(gunObj.scale.x || 1);
+        }
+        let pele = null;
+        model.traverse((o) => { if (o.isSkinnedMesh && !pele) pele = o; });
+        ctrl.ikL = { chain: [lArm, lFore], end: lhandBone, endOffset: measurePalmLocal(model, lhandBone, curlLs), gun: gunObj, fore,
+          foreRest: pele && bindLocalQuaternion(pele.skeleton, lFore), endRest: pele && bindLocalQuaternion(pele.skeleton, lhandBone),
+          swivel: skin ? 0 : (ELBOW_SWIVEL[def.id] || 0) * Math.PI / 180,
+          twistShare: skin ? 1 : TWIST_SHARE[def.id] ?? 1 };
+      }
     }
     /* Overlay de tronco (recarga/lean): ossos Spine do rig doado + alvos da mão esquerda.
        2 mãos: a mão vai ao PENTE (abaixo do guarda-mão). 1 mão: ao porta-carregador no
@@ -1804,6 +1824,16 @@ class CharController {
     this._deathPoseBone = null;
   }
 
+  _salvarPoseIKL(ik) {
+    if (this._poseIKLAtiva) return;
+    const chain = ik.chain, pose = this._poseIKL;
+    if (!pose || pose.length !== chain.length + 1 || pose[chain.length][0] !== ik.end
+        || chain.some((bone, i) => pose[i][0] !== bone))
+      this._poseIKL = [...chain, ik.end].map(bone => [bone, new THREE.Quaternion()]);
+    for (const [bone, pose] of this._poseIKL) pose.copy(bone.quaternion);
+    this._poseIKLAtiva = true;
+  }
+
   // moving: 0..1, hasTarget: bool, speed: real ground speed (m/s), back: true when the
   // body is moving BACKWARD relative to its facing (combat retreat). Advances the mixer,
   // picks the locomotion state, and scales the leg-cycle rate to the actual ground speed
@@ -1824,6 +1854,10 @@ class CharController {
   update(dt, moving, hasTarget, speed = 0, back = false, lateral = 0) {
     this._legsMoving = moving > 0.05;
     this._restaurarPoseMorte();
+    if (this._poseIKLAtiva) {
+      for (const [bone, pose] of this._poseIKL) bone.quaternion.copy(pose);
+      this._poseIKLAtiva = false;
+    }
     if (this._drawBone) { this._drawBone.quaternion.copy(this._drawBase); this._drawBone = null; }
     this._drawT = Math.max(0, this._drawT - dt);
     const freeHand = this._previewFreeHand;
@@ -2052,6 +2086,7 @@ class CharController {
     // Roda depois do mixer/pose — corrige o contato por arma sem tocar na orientação.
     if (this.ikL && !this.dead && this.lod < 1 && !this.emotando && !this._upperName) {
       const ik = this.ikL;
+      this._salvarPoseIKL(ik);
       if (this.palmFit?.active) {
         ik.endOffset.copy(ik.end.worldToLocal(palmSurface(this.palmFit.mesh, this.palmFit.left, _palmPoint)));
       }
@@ -2059,6 +2094,8 @@ class CharController {
       _ikTgt.copy(ik.fore);
       ik.gun.localToWorld(_ikTgt);
       solveCCDIK(ik.chain, ik.end, _ikTgt, { iterations: this.palmFit?.active ? 20 : 8, endOffset: ik.endOffset });
+      balanceTwist(ik.chain[ik.chain.length - 1], ik.end, ik.foreRest, ik.endRest, ik.twistShare);
+      if (ik.swivel) swivelElbow(ik.chain[0], ik.end, ik.endOffset, ik.swivel);
     }
     /* Overlays de tronco por ÚLTIMO; eixo em MUNDO via quadro do pai e undo antes do
        mixer. As duas armadilhas estão contadas em docs/ANIM-3P.md. */
@@ -2231,6 +2268,7 @@ class CharController {
         if (torso.spines[1]) _deltaMundo(torso.spines[1], cosY, 0, -sinY, k * 0.10);
         // mão esquerda: ao pente (2 mãos, alvo no espaço da arma) ou ao coldre (1 mão)
         if (this.ikL && torso.magLocal && torso.gun) {
+          this._salvarPoseIKL(this.ikL);
           _ikTgt.copy(this.ikL.fore).lerp(torso.magLocal, k);
           torso.gun.localToWorld(_ikTgt);
           solveCCDIK(this.ikL.chain, this.ikL.end, _ikTgt, { iterations: 12, endOffset: this.ikL.endOffset });
