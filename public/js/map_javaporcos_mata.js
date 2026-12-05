@@ -16,7 +16,7 @@ const ACHATAMENTO = 0.62;          // copa é disco, não bola: proporção medi
 const NAVEGADOR = typeof document !== 'undefined';
 export const FOLHAGEM_URL = '/img/textures/folhagem_mata.webp';
 export const TRONCO_LADOS = 12;
-const HORIZONTE = 240;             // mata impostora além de HALF, para o mapa não flutuar no vazio
+const HORIZONTE = 160;             // faixa cheia de copas além de HALF; a fileira rala até 240 m é do anelHorizonte
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler();
 const _p = new THREE.Vector3(), _s = new THREE.Vector3();
@@ -224,6 +224,8 @@ export function construirMata(kit, campo, rnd) {
     const mesh = add(lote.matrizes,horizonteGeo,folha,'mata-copa-horizonte',false);
     lote.cores.forEach((cor,i)=>mesh.setColorAt(i,cor));mesh.instanceColor.needsUpdate=true;
   }
+  const anel = anelHorizonte(campo, TOM), anelMesh = add(anel.matrizes, horizonteGeo, folha, 'mata-anel-horizonte', false);
+  anel.cores.forEach((cor, i) => anelMesh.setColorAt(i, cor)); anelMesh.instanceColor.needsUpdate = true;
   const moitaMesh = add(moitas, moitaGeo, folha, 'mata-subbosque', false);
   const cipoMesh = add(cipos, cipoGeo, MAT.cipo, 'mata-cipo', false);
   const matoMesh = add(matos, matoGeo, MAT.mato, 'mata-capim', false);
@@ -283,7 +285,10 @@ function pisada(campo, x, z, ry, sx, sz) {
 /* Folhagem em cartão alfa sobre atlas de folhas escaneadas (Poly Haven CC0): metade
    esquerda é tufo de copa, a direita é moita. Um material para copa e sub-bosque. */
 let _folha = null;
-function materialFolhagem(MAT) {
+const SEM_LUZ_LOCAL = THREE.ShaderChunk.lights_fragment_begin
+  .replace('#if ( NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )', '#if 0')
+  .replace('#if ( NUM_SPOT_LIGHTS > 0 ) && defined( RE_Direct )', '#if 0');
+export function materialFolhagem(MAT) {
   if (_folha) return _folha;
   let map = MAT.copa.map;
   if (NAVEGADOR) {
@@ -292,13 +297,17 @@ function materialFolhagem(MAT) {
   }
   // luz que atravessa a folha (dossel por baixo L* 19 → 24); o tom rosado segura a copa em 139° com o hemi 1,35
   _folha = new THREE.MeshStandardMaterial({ map, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.82, metalness: 0,
-    color: new THREE.Color(1.1, 1, 1.04), emissive: 0x5a4a54, emissiveMap: map });
+    color: new THREE.Color(1.1, 1, 1.04), emissive: 0x5a4a54 });
   _folha.name = 'mata-folhagem';
+  /* Custo por fragmento da parede de mata (triagem de GPU, 02/12/2026): o emissivo reusa a amostra
+     do `map` e a folha só recebe sol e hemi — régua JPFOLHA1 em tools/eval/javaporcos-folhagem-orcamento.mjs. */
   _folha.onBeforeCompile = (sh) => {
-    sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>',
-      THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'));
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'))
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= sampledDiffuseColor.rgb;')
+      .replace('#include <lights_fragment_begin>', SEM_LUZ_LOCAL);
   };
-  _folha.customProgramCacheKey = () => 'jp-folhagem-sem-verso';
+  _folha.customProgramCacheKey = () => 'jp-folhagem-sol-hemi';
   return _folha;
 }
 
@@ -340,10 +349,10 @@ function cruzadoGeo() {
   return mergeGeometries(g);
 }
 
-/* Mata impostora de HALF a HALF + HORIZONTE: só copa, sem tronco nem colisor, no mesmo
-   lote da copa do mapa (zero chamada de desenho a mais). Passo cresce com a distância. */
+/* Mata impostora de HALF a HALF + HORIZONTE: só copa, sem tronco nem colisor, em
+   lotes de 128 m. O `r` é o da mata: mudar a contagem aqui muda a cor sorteada dos troncos. */
 function horizonte(campo, r, copas, cores, TOM) {
-  const faixas = [[HALF - 1, HALF + 40, 4.2, 1], [HALF + 40, HALF + HORIZONTE, 9, 2]];
+  const faixas = [[HALF - 1, HALF + 40, 4.2, 1], [HALF + 40, HALF + HORIZONTE, 11, 2.3]];
   for (const [r0, r1, passo, esc] of faixas) {
     for (let x = -r1; x <= r1; x += passo) {
       for (let z = -r1; z <= r1; z += passo) {
@@ -360,6 +369,20 @@ function horizonte(campo, r, copas, cores, TOM) {
       }
     }
   }
+}
+
+/* Franja distante: só a fileira que fecha o céu entre os troncos vista da borda (régua JPFOLHA4).
+   Semente própria: o anel não mexe no sorteio da mata e sai igual em toda partida. */
+function anelHorizonte(campo, TOM) {
+  const r = semente(0x2b7e), matrizes = [], cores = [], r0 = HALF + 200, r1 = HALF + 240, passo = 12;
+  for (let x = -r1; x <= r1; x += passo) for (let z = -r1; z <= r1; z += passo) {
+    const rr = Math.max(Math.abs(x), Math.abs(z));
+    if (rr < r0 || rr >= r1) continue;
+    const px = x + (r() - 0.5) * passo * 0.7, pz = z + (r() - 0.5) * passo * 0.7, jr = 11.5 * (0.8 + r() * 0.5);
+    matrizes.push(matriz(px, campo.amostra(px, pz) - 0.3 + 9 + r() * 5, pz, r() * 6.283, jr, jr * 0.7, jr));
+    cores.push(TOM[2].clone().multiplyScalar(0.85 + r() * 0.25));
+  }
+  return { matrizes, cores };
 }
 
 /* Chão de 600 m que segue a borda do relevo (amostra satura fora do mapa); por dentro
