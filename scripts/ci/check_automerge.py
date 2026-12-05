@@ -199,10 +199,12 @@ def decide(pr: dict) -> dict:
         policy = ("pending", "resolution missing or not after the review; re-run the bot")
     elif hotfix_main and not hotfix_atestado:
         policy = ("failure", "hotfix ancestry not attested for the current base; re-run the bot")
-    elif pr.get("english_ok") is not True:
+    elif pr.get("english_ok") is False:
         # O check `english` por SHA não vê edição de título sem push nem distingue
         # publicador: a decisão de merge reavalia o idioma com os dados ATUAIS.
         policy = ("failure", "PR title or description is not English (re-evaluated at merge time)")
+    elif pr.get("english_ok") is not True:
+        policy = ("pending", "current PR language evidence unavailable; re-run the bot")
     elif "needs-hotfix-review" in labels:
         policy = ("failure", "hotfix ancestry needs review (needs-hotfix-review)")
     elif lista_incompleta and pr.get("full_diff_verified") is not True:
@@ -390,7 +392,7 @@ def selftest() -> int:
          com(classify_state=None), False),
         ("idioma reavaliado na decisão reprova título fora do inglês",
          com(english_ok=False), False),
-        ("idioma reavaliado ausente reprova (fail-closed)",
+        ("idioma reavaliado desconhecido bloqueia o merge",
          com(english_ok=None), False),
         ("parecer do estraga-codigo sem estado de classificação legível não mescla",
          com(latestReviews=[{"author": {"login": "estraga-codigo"}, "state": "COMMENTED",
@@ -568,6 +570,8 @@ def selftest() -> int:
                 estragacodigo_resolved_at="2026-12-03T12:00:00Z",
                 baseRefName="main", headRefName="staging",
                 headRepository={"nameWithOwner": "corosolto/client"}, expected_repository="corosolto/client")
+    sem_idioma = com()
+    del sem_idioma["english_ok"]
     # (nome, pr, auto_merge esperado, policy_state esperado)
     politica = [
         ("caminho feliz arma e fica verde", base, True, "success"),
@@ -582,6 +586,12 @@ def selftest() -> int:
          com(labels=[{"name": "safe-automerge"}, {"name": "needs-estragacodigo-resolution"}]), False, "failure"),
         ("idioma reavaliado reprova: vermelho",
          com(english_ok=False), False, "failure"),
+        ("prova de idioma ausente: pendente mesmo com checks verdes",
+         sem_idioma, False, "pending"),
+        ("prova de idioma nula: pendente",
+         com(english_ok=None), False, "pending"),
+        ("prova de idioma não booleana: pendente",
+         com(english_ok="true"), False, "pending"),
         ("parecer novo do estraga-codigo: vermelho",
          com(latestReviews=[{"author": {"login": "estraga-codigo"}, "state": "COMMENTED",
                              "submittedAt": "2026-12-03T10:00:00Z"}],
