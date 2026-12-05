@@ -25,6 +25,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
 import { classifyCrash, crashFamily, crashFamilyKey, crashFingerprint } from '../../../src/lib/error-provenance.mjs';
 
 const ORIGEM = 'https://www.csbrasil.online';
@@ -116,8 +117,16 @@ test('o watchdog do cliente consulta erroDeRede antes de derrubar o launch', () 
 const EVAL_CSP_798 = "Uncaught EvalError: Evaluating a string as JavaScript violates the following Content Security Policy directive because 'unsafe-eval' is not an allowed source of script: script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com\".";
 const BLOB_798 = 'blob:https://www.csbrasil.online/a5428b51-d0be-4e18-a6da-fd19c6f8ad38:2:1320381';
 
+/* O 1cda8537 publicado é da receita anterior à #1151, sobre o texto bruto: confere a
+   procedência do payload, não a chave de agrupamento de hoje. */
+const fnvBruto = (texto) => {
+  let h = 2166136261;
+  for (let i = 0; i < texto.length; i++) { h ^= texto.charCodeAt(i); h = (h * 16777619) >>> 0; }
+  return `0000000${h.toString(16)}`.slice(-8);
+};
+
 test('#798 (1): o payload do teste é o da issue (fingerprint 1cda8537)', () => {
-  assert.equal(crashFingerprint('error', EVAL_CSP_798, BLOB_798), '1cda8537');
+  assert.equal(fnvBruto(`error|${EVAL_CSP_798}|${BLOB_798}`), '1cda8537');
 });
 
 test('#798 (2): EvalError de CSP com source blob: é externo', () => {
@@ -196,4 +205,51 @@ test('caminho relativo citado num erro comum não vira módulo fora do mapa', ()
 test('a chave da família é estável e cabe na busca da issue', () => {
   assert.equal(crashFamilyKey(TRES_FORA_DO_MAPA[0]), `familia-${crashFingerprint('familia', 'modulo-nao-mapeado:three', '')}`);
   assert.match(crashFamilyKey('qualquer coisa'), /^familia-[0-9a-f]{8}$/);
+});
+
+/* ── #1151: UUID DE blob: NÃO ENTRA NA CHAVE ───────────────────────────────────────────
+   O GLTFLoader cria um object URL por textura, e cada UUID novo virava uma linha de 1 hit
+   no js_error (106 linhas de uma família só). A origem continua na chave: localhost e
+   produção não podem dividir o mesmo balde. */
+
+const TEXTURA_1151 = (uuid, host = 'https://www.corosolto.com.br') =>
+  `THREE.GLTFLoader: Couldn't load texture blob:${host}/${uuid}`;
+
+test('#1151 (1): dois UUIDs da mesma origem dão o mesmo fingerprint', () => {
+  assert.equal(
+    crashFingerprint('warn', TEXTURA_1151('689c89d8-2851-4666-9d3f-f7a651f69583'), null),
+    crashFingerprint('warn', TEXTURA_1151('12282842-f62c-48d1-978d-448b82325a94'), null),
+  );
+  assert.equal(
+    crashFingerprint('error', EVAL_CSP_798, BLOB_798),
+    crashFingerprint('error', EVAL_CSP_798, BLOB_798.replace('a5428b51-d0be-4e18-a6da-fd19c6f8ad38', 'ea680e47-79f1-4a5b-bc15-fa0bb7ab250e')),
+  );
+});
+
+test('#1151 (2): origens diferentes continuam em chaves diferentes', () => {
+  const uuid = 'ea680e47-79f1-4a5b-bc15-fa0bb7ab250e';
+  assert.notEqual(
+    crashFingerprint('warn', TEXTURA_1151(uuid), null),
+    crashFingerprint('warn', TEXTURA_1151(uuid, 'http://localhost:4321'), null),
+  );
+});
+
+test('#1151 (3): o index.astro calcula o mesmo fingerprint que o servidor', () => {
+  const pagina = readFileSync(fileURLToPath(new URL('../../../src/pages/index.astro', import.meta.url)), 'utf8');
+  assert.match(pagina, /digital\(kind \+ '\|' \+ normalizaFingerprint\(mFinal\) \+ '\|' \+ normalizaFingerprint\(sFinal \|\| ''\)\)/);
+  const trecho = (nome) => {
+    const ini = pagina.indexOf(`function ${nome}(`);
+    assert.ok(ini > 0, `${nome} sumiu do index.astro`);
+    return pagina.slice(ini, pagina.indexOf('\n  }', ini) + 4);
+  };
+  const ctx = vm.createContext({});
+  vm.runInContext(`${trecho('digital')}\n${trecho('normalizaFingerprint')}`, ctx);
+  const cliente = vm.runInContext("(k, m, s) => digital(k + '|' + normalizaFingerprint(m) + '|' + normalizaFingerprint(s || ''))", ctx);
+  const casos = [
+    ['error', EVAL_CSP_798, BLOB_798],
+    ['warn', TEXTURA_1151('689c89d8-2851-4666-9d3f-f7a651f69583'), null],
+    ['warn', TEXTURA_1151('ea680e47-79f1-4a5b-bc15-fa0bb7ab250e', 'http://localhost:4321'), 'blob:http://localhost:4321/12282842-f62c-48d1-978d-448b82325a94:1:2'],
+    ['error', 'Erro sem blob nenhum', 'https://www.csbrasil.online/js/main.js:10:5'],
+  ];
+  for (const [k, m, s] of casos) assert.equal(cliente(k, m, s), crashFingerprint(k, m, s), m);
 });
