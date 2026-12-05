@@ -32,6 +32,7 @@
      node tools/eval/runner.mjs --suite=fast --shard=off  (ignora o manifesto)
      node tools/eval/runner.mjs --npm syntax audio:check      (padrão: são scripts npm)
    ============================================================================ */
+import './lib/node-minimo.mjs';
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';

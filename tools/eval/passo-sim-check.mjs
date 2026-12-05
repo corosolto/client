@@ -99,9 +99,9 @@ if (game.radarCtx) {
    fazia quando as duas linhas ficavam acima do `if (!render) return`. Sem gancho em produção. */
 if (MUTAR === 'antes-do-portao') {
   const update0 = game.update.bind(game);
-  game.update = (dt, render) => {
+  game.update = (dt, render, dtObjetivo) => {
     if (!render) { game._updateHud(); game._updateRadar(); }
-    return update0(dt, render);
+    return update0(dt, render, dtObjetivo);
   };
   console.log('\n  [MUTANTE: antes-do-portao] — a régua TEM que reprovar');
 }
@@ -144,6 +144,20 @@ cobra(Math.abs(game.time - tempo0 - 0.2) < 1e-12,
   `PASSO8 · frame de 300ms simula só os 200ms originais (${(game.time - tempo0).toFixed(3)}s)`);
 cobra(game._rafFrames - frames0 === 1 && conta.hud === 1 && conta.radar === 1 && conta.desenho > 0,
   `PASSO9 · laço real desenha um quadro/HUD/radar em 300ms (${game._rafFrames - frames0} quadro, ${conta.hud} HUD, ${conta.radar} radar)`);
+
+const deltasObjetivo = [];
+game.state = 'live';
+game.objective = {
+  update(dt, dtOnda = dt) { deltasObjetivo.push(dtOnda); },
+  updateBot() { return true; },
+  updatePresentation() {},
+};
+quadro(game, 0.8, teto);
+cobra(deltasObjetivo.length === 4 && Math.abs(deltasObjetivo.reduce((soma, dt) => soma + dt, 0) - 0.8) < 1e-12,
+  `PASSO10 · o objetivo recebe os 800 ms reais uma vez (${deltasObjetivo.join(', ')}s)`);
+game.setPaused(true);
+quadro(game, 0.8, teto);
+cobra(deltasObjetivo.length === 4, 'PASSO11 · quadro em pausa não avança o objetivo');
 
 console.log(`\n${falhas ? 'REPROVADO' : 'APROVADO'} — ${ok} ok, ${falhas} falha(s)`);
 process.exit(falhas ? 1 : 0);
