@@ -140,11 +140,20 @@ function resumo(publicacoes) {
     }
   }
   if (!bloco) throw new Error('Fetch PR metadata não encontrado');
-  /* A expressão de token é do runner: no bash de teste vira o token do duplo. */
+  /* A expressão de token é do runner: no bash de teste vira o token do duplo.
+     O redirect do shell é reapontado ao diretório do cenário; o caminho chega
+     ao python como DADO (PR_JSON no ambiente), nunca interpolado em aspas —
+     diretório com espaço não muda a estrutura do python3 -c. */
   bloco = bloco.replaceAll('${{ github.token }}', 'token-do-duplo');
-  bloco = bloco.replaceAll('/tmp/pr.json', '"$SANDBOX"/pr.json');
-  const run = (prView, pin) => {
-    const sandbox = mkdtempSync(join(tmpdir(), 'watcher-publish-'));
+  bloco = bloco.replace('> /tmp/pr.json', '> "$SANDBOX"/pr.json');
+  bloco = bloco.replace(
+    `python3 -c "import json; print(json.load(open('/tmp/pr.json'))['headRefOid'])"`,
+    `python3 -c "import json, os; print(json.load(open(os.environ['PR_JSON']))['headRefOid'])"`);
+  bloco = bloco.replace(
+    `python3 -c "import json; print(json.load(open('/tmp/pr.json'))['state'])"`,
+    `python3 -c "import json, os; print(json.load(open(os.environ['PR_JSON']))['state'])"`);
+  const run = (prView, pin, baseTmp = tmpdir()) => {
+    const sandbox = mkdtempSync(join(baseTmp, 'watcher-publish-'));
     const dir = join(sandbox, 'd');
     mkdirSync(dir);
     const log = join(sandbox, 'gh.log');
@@ -166,6 +175,7 @@ function resumo(publicacoes) {
       GH_DOUBLE_PR_JSON: join(dir, 'pr-current-source.json'),
       GH_DOUBLE_PR_VIEW_JSON: join(dir, 'pr-view-source.json'),
       PIN: pin,
+      PR_JSON: join(dir, 'pr.json'),
     };
     const resultado = spawnSync('bash', ['-c', bloco], { env, cwd: RAIZ, encoding: 'utf8' });
     const escreveuOk = readFileSync(out, 'utf8').includes('ok=1');
@@ -174,14 +184,25 @@ function resumo(publicacoes) {
     return { codigo: resultado.status, escreveuOk, posts, saida: `${resultado.stdout}\n${resultado.stderr}` };
   };
   const prAberto = { headRefOid: HEAD_AVALIADA, state: 'OPEN' };
-  const controle = run(prAberto, HEAD_AVALIADA);
-  verificar('classify · fetch com PR aberto e pin igual libera ok', controle.codigo === 0 && controle.escreveuOk, `exit ${controle.codigo}, ok=${controle.escreveuOk}`);
-  const fechado = run({ headRefOid: HEAD_AVALIADA, state: 'closed' }, HEAD_AVALIADA);
-  verificar('classify · fetch com PR fechado (mesma head) NÃO libera roteamento', fechado.codigo === 0 && !fechado.escreveuOk && fechado.posts.length === 0, `exit ${fechado.codigo}, ok=${fechado.escreveuOk}, posts ${fechado.posts.length}`);
-  const headMovida = run({ headRefOid: HEAD_NOVA, state: 'OPEN' }, HEAD_AVALIADA);
-  verificar('classify · fetch com head movida NÃO libera roteamento', headMovida.codigo === 0 && !headMovida.escreveuOk && headMovida.posts.length === 0, `exit ${headMovida.codigo}, ok=${headMovida.escreveuOk}`);
-  const semPin = run(prAberto, '');
-  verificar('classify · fetch sem PIN não valida opcionalmente: NÃO libera', semPin.codigo === 0 && !semPin.escreveuOk, `exit ${semPin.codigo}, ok=${semPin.escreveuOk}`);
+  /* A recusa tem de vir da RAZÃO certa (notice específica, exit 0): erro de
+     leitura do snapshot NÃO pode passar por recusa nem o controle por verde. */
+  const conferir = (nome, r, esperadoOk, motivo) => verificar(
+    nome,
+    r.codigo === 0 && r.escreveuOk === esperadoOk && r.posts.length === 0
+      && (!esperadoOk ? r.saida.includes(motivo) : !r.saida.includes('::notice::')),
+    `exit ${r.codigo}, ok=${r.escreveuOk}, posts ${r.posts.length}, saida ${r.saida.split('\n')[0]}`,
+  );
+  conferir('classify · fetch com PR aberto e pin igual libera ok', run(prAberto, HEAD_AVALIADA), true);
+  conferir('classify · fetch com PR fechado (mesma head) NÃO libera roteamento', run({ headRefOid: HEAD_AVALIADA, state: 'closed' }, HEAD_AVALIADA), false, 'pull request closed before the snapshot');
+  conferir('classify · fetch com head movida NÃO libera roteamento', run({ headRefOid: HEAD_NOVA, state: 'OPEN' }, HEAD_AVALIADA), false, 'head moved before the snapshot');
+  conferir('classify · fetch sem PIN não valida opcionalmente: NÃO libera', run(prAberto, ''), false, 'no head pin from the resolver');
+
+  /* TMPDIR com espaço: mesma régua, caminho como dado — o controle segue
+     emitindo ok=1 (prova que a leitura não quebrou pela estrutura de aspas). */
+  const baseEspaco = mkdtempSync(join(tmpdir(), 'watcher publish espaco-'));
+  conferir('classify · fetch com PR aberto e pin igual libera ok (TMPDIR com espaço)', run(prAberto, HEAD_AVALIADA, baseEspaco), true);
+  conferir('classify · fetch com PR fechado NÃO libera (TMPDIR com espaço)', run({ headRefOid: HEAD_AVALIADA, state: 'closed' }, HEAD_AVALIADA, baseEspaco), false, 'pull request closed before the snapshot');
+  rmSync(baseEspaco, { recursive: true, force: true });
 }
 
 /* ---- english (pr-language.yml) ---- */
