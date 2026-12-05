@@ -150,6 +150,12 @@ window.__GEO_LANG__ = (function () {
 })();
 </script>
 <script is:inline>
+/* Sonda de sintaxe (#1522/#1523). O jogo usa `||=` e `30_000` (ES2021); navegador que não
+   entende isso nem chega a rodar este bloco, então a marca fica ausente. Fica ANTES do coletor
+   de propósito: o SyntaxError da sonda não vira relatório. */
+(function(){ var a; a ||= 1_0; window.__CS_ES2021__ = a === 10; })();
+</script>
+<script is:inline>
 (function(){
   var TETO_SESSAO = 10;      /* no máximo 10 erros DISTINTOS por carregamento de página */
   var TETO_EXTERNO = 3;      // externos ficam no banco, mas com cota própria (BUG-51)
@@ -240,8 +246,21 @@ window.__GEO_LANG__ = (function () {
     return c;
   }
 
+  /* Navegador sem ES2021 ou sem import map não roda o jogo: o main.js para no parser
+     (`||=`, #1522/#1523) ou no `import 'three'`. Não é defeito de código, é ambiente, igual
+     ao sem_webgl. Sem `HTMLScriptElement.supports` não dá pra afirmar nada sobre o import map. */
+  function navegadorAntigo(){
+    var es2021 = window.__CS_ES2021__ === true;
+    var importmap = null;
+    try { if (window.HTMLScriptElement && HTMLScriptElement.supports) importmap = !!HTMLScriptElement.supports('importmap'); } catch(_) {}
+    if (es2021 && importmap !== false) return null;
+    return 'navegador_antigo: es2021=' + (es2021 ? 1 : 0) + ' importmap=' + (importmap === null ? '?' : (importmap ? 1 : 0));
+  }
+
   function reporta(kind, msg, source, stack, externa){
     if (!window.__csPrivacy?.allowed()) return null;
+    /* Um registro só por página, com a mensagem fixa da sonda: o resto é consequência. */
+    if (window.__navegadorAntigo && String(msg) !== window.__navegadorAntigo) return null;
     if (reportando) return null;                           // guarda de laço
     try{
       var mFinal = corta(msg, 500) || '?', sFinal = corta(source, 300) || null;
@@ -447,6 +466,24 @@ window.__GEO_LANG__ = (function () {
   });
   /* RÉGUA:launch-watchdog fim */
   window.__gameLaunch = lancamento;
+
+  /* #1522/#1523: navegador antigo registra UMA linha que o crash-fix classifica como ambiente
+     (AMBIENTE_RE em src/lib/error-provenance.mjs) e ganha um aviso no lugar da splash parada. */
+  window.__navegadorAntigo = navegadorAntigo();
+  if (window.__navegadorAntigo) {
+    reporta('error', window.__navegadorAntigo, null, null, true);
+    document.addEventListener('DOMContentLoaded', function(){
+      try {
+        var el = document.createElement('div');
+        el.id = 'navegador-antigo';
+        el.setAttribute('role', 'alert');
+        el.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:8vw;background:#090704;color:#f4efe6;font:16px/1.6 system-ui,sans-serif;text-align:center';
+        el.innerHTML = '<div style="max-width:46rem"><h1 style="font-size:1.6rem;margin:0 0 1rem">Seu navegador está desatualizado</h1>'
+          + '<p style="margin:0">O jogo precisa de um navegador mais recente. Atualize este navegador ou abra o jogo no Chrome, Edge, Firefox ou Safari atualizados.</p></div>';
+        document.body.appendChild(el);
+      } catch(_) {}
+    });
+  }
 
   document.addEventListener('DOMContentLoaded', function(){
     ligaFalha();

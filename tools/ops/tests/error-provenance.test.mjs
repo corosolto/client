@@ -24,6 +24,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+import { parse } from 'acorn';
 import { fileURLToPath } from 'node:url';
 import { classifyCrash, crashFamily, crashFamilyKey, crashFingerprint } from '../../../src/lib/error-provenance.mjs';
 
@@ -196,4 +198,66 @@ test('caminho relativo citado num erro comum não vira módulo fora do mapa', ()
 test('a chave da família é estável e cabe na busca da issue', () => {
   assert.equal(crashFamilyKey(TRES_FORA_DO_MAPA[0]), `familia-${crashFingerprint('familia', 'modulo-nao-mapeado:three', '')}`);
   assert.match(crashFamilyKey('qualquer coisa'), /^familia-[0-9a-f]{8}$/);
+});
+
+/* #1522/#1523: `||=` em navegador sem ES2021. Reescrever a sintaxe só move o erro para o
+   `import 'three'` (quem não tem ES2021 também não tem import map), então o cliente detecta
+   o navegador antigo, manda UMA linha `navegador_antigo:` e o servidor chama isso de ambiente. */
+const INDEX_1522 = readFileSync(raiz('src/pages/index.astro'), 'utf8');
+const SONDA_1522 = INDEX_1522.match(/\(function\(\)\{ var a; a \|\|= [^\n]*\}\)\(\);/)?.[0];
+const trechoDaFuncao = (nome) => {
+  const ini = INDEX_1522.indexOf(`  function ${nome}(`);
+  assert.ok(ini >= 0, `${nome} sumiu do index.astro`);
+  const fim = INDEX_1522.indexOf('\n  }\n', ini);
+  return INDEX_1522.slice(ini, fim + 4);
+};
+
+test('#1522: a sonda do index.astro só passa no parser ES2021', () => {
+  assert.ok(SONDA_1522, 'sonda de sintaxe sumiu do index.astro');
+  assert.throws(() => parse(SONDA_1522, { ecmaVersion: 2020 }), SyntaxError);
+  parse(SONDA_1522, { ecmaVersion: 2021 });
+  const janela = {};
+  vm.runInNewContext(SONDA_1522, { window: janela });
+  assert.equal(janela.__CS_ES2021__, true);
+});
+
+test('#1522: o coletor reconhece o navegador antigo e o servidor não abre issue', () => {
+  const caso = (es2021, supports) => {
+    const window = { __CS_ES2021__: es2021 };
+    if (supports !== undefined) window.HTMLScriptElement = { supports: (t) => t === 'importmap' && supports };
+    const ctx = { window, HTMLScriptElement: window.HTMLScriptElement };
+    return vm.runInNewContext(`${trechoDaFuncao('navegadorAntigo')}\nnavegadorAntigo();`, ctx);
+  };
+  assert.equal(caso(true, true), null);
+  assert.equal(caso(true, undefined), null, 'sem supports() não dá pra acusar o import map');
+  const semEs2021 = caso(undefined, undefined);
+  const semMapa = caso(true, false);
+  assert.equal(semEs2021, 'navegador_antigo: es2021=0 importmap=?');
+  assert.equal(semMapa, 'navegador_antigo: es2021=1 importmap=0');
+  for (const message of [semEs2021, semMapa]) {
+    assert.equal(classifyCrash({ message }, ORIGEM), 'externo');
+  }
+  // O erro de verdade continua sendo código quando o navegador passou na sonda.
+  assert.equal(classifyCrash({
+    message: "Uncaught SyntaxError: Unexpected token '='",
+    source: `${ORIGEM}/js/community.js?v=2.1.0-alpha.160-76d4c91448ca:365:49`,
+    stack: "SyntaxError: Unexpected token '='",
+  }, ORIGEM), 'codigo');
+});
+
+test('#1522: com navegador antigo o coletor só deixa passar a linha da sonda', () => {
+  const window = { __navegadorAntigo: 'navegador_antigo: es2021=0 importmap=?', __csPrivacy: { allowed: () => true } };
+  const enviados = [];
+  const ctx = {
+    window, reportando: false, enviados: {}, corpos: {}, nEnviados: 0, nExternos: 0, nConsole: 0, nMidia: 0,
+    TETO_SESSAO: 10, TETO_EXTERNO: 3, TETO_CONSOLE: 3, TETO_MIDIA: 2,
+    corta: (v, max) => String(v ?? '').trim().slice(0, max), digital: (t) => t, erroIgnoravel: () => false,
+    contexto: () => ({}), Blob: class { constructor(p) { this.p = p; } },
+    navigator: { sendBeacon: (_u, b) => { enviados.push(JSON.parse(b.p[0]).message); return true; } },
+  };
+  vm.runInNewContext(`${trechoDaFuncao('reporta')}
+    reporta('error', "Uncaught SyntaxError: Unexpected token '='", 'x', null);
+    reporta('error', 'Falha ao abrir a arena: o código do jogo não chegou', 'boot-watchdog', null);
+    reporta('error', window.__navegadorAntigo, null, null, true);`, ctx);
+  assert.deepEqual(enviados, ['navegador_antigo: es2021=0 importmap=?']);
 });
