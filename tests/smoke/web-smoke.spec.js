@@ -240,3 +240,60 @@ test('queda do nó mostra estado de reconexão e permite entrar de novo', async 
     await expect(page.locator('#mp-erro')).toBeHidden();
   }
 });
+
+test('character picker keeps portraits visible and scrollable', async ({ page }) => {
+  const base = process.env.BASE_URL || 'http://127.0.0.1:4321';
+  for (const viewport of [{ width: 1200, height: 800 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(viewport);
+    if (['picker-rows', 'picker-name'].includes(MUTANTE)) {
+      await page.route('**/style.css*', async route => {
+        const response = await route.fetch();
+        const css = await response.text();
+        const original = MUTANTE === 'picker-rows' ? 'grid-auto-rows:max-content;' : 'max-width:100%;overflow-wrap:anywhere;font-size:';
+        const replacement = MUTANTE === 'picker-rows' ? 'grid-auto-rows:minmax(0,1fr);' : 'font-size:';
+        expect(css).toContain(original);
+        await route.fulfill({ response, body: css.replace(original, replacement) });
+      });
+    }
+    if (MUTANTE === 'picker-filter') {
+      await page.route('**/js/main.js*', async route => {
+        const response = await route.fetch();
+        const source = await response.text();
+        const original = 'row.hidden = !!faccao && row.dataset.faction !== faccao;';
+        expect(source).toContain(original);
+        await route.fulfill({ response, body: source.replace(original, 'row.hidden = false;') });
+      });
+    }
+    await page.goto(`${base}/?debug=1&nav=1&home=legacy&ui=legacy`);
+    await page.addStyleTag({ content: 'astro-dev-toolbar{display:none!important}' });
+    await page.locator('#splash-enter').waitFor({ state: 'visible' });
+    await page.keyboard.press('Enter');
+    await page.locator('.cs-item[data-act="single-player"]').click();
+    await page.locator('.cs-item[data-act="sp"]:visible').click();
+    await page.locator('#ms-continue').click();
+    await page.locator('#btn-team-e').click();
+    const list = page.locator('#char-list'), card = list.locator('.char-row').first();
+    await expect(card).toBeVisible();
+    const geometry = await card.evaluate(el => {
+      const image = el.querySelector('img'), list = el.parentElement;
+      return { card: el.getBoundingClientRect().height, image: image.getBoundingClientRect().height, label: el.querySelector('span').getBoundingClientRect().height,
+        scrollable: list.scrollHeight > list.clientHeight && getComputedStyle(list).overflowY === 'auto' };
+    });
+    expect(geometry.card).toBeGreaterThanOrEqual(geometry.image + geometry.label);
+    expect(geometry.scrollable).toBe(true);
+    const nameFits = await page.locator('#char-info-name').evaluate(el => el.getBoundingClientRect().right <= el.closest('.char-sheet').getBoundingClientRect().right);
+    expect(nameFits).toBe(true);
+    const filter = page.locator('#char-faction-filter');
+    const faction = await filter.locator('option').evaluateAll(options => options.find(option => option.value)?.value);
+    expect(faction).toBeTruthy();
+    const countBefore = await list.locator('.char-row:visible').count();
+    await filter.selectOption(faction);
+    const shown = await list.locator('.char-row:visible').evaluateAll(rows => rows.map(row => row.dataset.faction));
+    expect(shown.length).toBeGreaterThan(0);
+    expect(shown.every(value => value === faction)).toBe(true);
+    await filter.selectOption('');
+    await expect(list.locator('.char-row:visible')).toHaveCount(countBefore);
+    if (['picker-rows', 'picker-name'].includes(MUTANTE)) await page.unroute('**/style.css*');
+    if (MUTANTE === 'picker-filter') await page.unroute('**/js/main.js*');
+  }
+});

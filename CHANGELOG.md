@@ -48,6 +48,7 @@
 - Attacker respawns are forward/base-only: never behind the convoy, never inside the boarding lounge (south terminal pocket, `x∈(-29,29) z∈(-57,-44)` mirrored in map evals and docs), always ≥7 m from the VIP and route-reachable from the next checkpoint; defenders keep the rear wave.
 - Attackers actively contest the escort, while VIP always carries armor, a helmet and a working PT-38.
 - Escort recovery includes physical path replanning, stable formation slots and online-authoritative respawn waves.
+- A seleção de personagem da partida tem tela cheia com grade rolável e filtro por facção. O preview 3D ganha uma coluna própria no desktop, e a ficha mantém nome, facção, skin e confirmação à vista. Em celular deitado, o retrato fica ao lado do elenco.
 
 ### Changed
 - Os portões locais da Operação Flávio, lobby e troca de viewmodel aceitam uma aba própria no perfil Ego do CORO SOLTO via `EGO_TASK_SPACE` e `EGO_PAGE`. Mantêm cenários e mutantes; o CI sem essas variáveis continua em Playwright.
