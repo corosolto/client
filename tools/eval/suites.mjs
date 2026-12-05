@@ -31,6 +31,8 @@ eval:urlassinada
 eval:blueprint
 eval:tprajada:salto
 eval:tppistola-giro
+eval:qr-ler
+eval:ui-v3:social:elos
 `);
 const studioDepoisDeCharacterKit = FAST_SEM_STUDIO.indexOf('eval:characterkit') + 1;
 const FAST = Object.freeze([

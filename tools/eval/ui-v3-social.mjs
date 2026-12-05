@@ -6,6 +6,8 @@
 import { execSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { PASSE_ANUNCIO_CHAVE, PASSE_ANUNCIO_VERSAO, PASSE_EVENTO, PASSE_TEMPORADA } from '../../public/js/passe.js';
+import { lerQr } from './lib/qr-ler.mjs';
 
 const BASE = process.env.BASE || 'http://127.0.0.1:9428';
 const OUT = process.env.OUT || 'tools/eval/out/ui-v3-social';
@@ -68,6 +70,9 @@ async function preparar(page, mutante, { conta = true, registro = [] } = {}) {
     if (a === 'conversation') return json(fx.conversa);
     return json({ error: 'not_found' }, 404);
   });
+  /* temporada no ar em relação ao relógio da régua: o anúncio do passe abre se a régua não o marcar visto */
+  await page.route((u) => u.pathname === '/api/passe', (r) => r.fulfill({ status: 200, contentType: 'application/json',
+    body: JSON.stringify({ season: PASSE_TEMPORADA, starts_at: new Date(Date.now() - 864e5).toISOString(), ends_at: new Date(Date.now() + 30 * 864e5).toISOString(), authenticated: false, levels: [] }) }));
   const reescreve = (teste, troca) => page.route(teste, async (r) => {
     const res = await r.fetch().catch(() => r.fetch());
     const antes = await res.text();
@@ -84,13 +89,15 @@ async function preparar(page, mutante, { conta = true, registro = [] } = {}) {
   if (mutante === 'bolha-trocada') await reescreve(css, (t) => t.replace('.tp-msg[data-de="eu"]{align-self:flex-end', '.tp-msg[data-de="eu"]{align-self:flex-start'));
   if (mutante === 'vazio-sem-acao') await reescreve(js, (t) => t.replace('if (acao) v.append(acao);', ''));
   if (mutante === 'dois-lima') await reescreve(css, (t) => t.replace('.tp-convidar__entrar{height:52px;padding:0 28px;border-radius:10px;border:2px solid var(--tp-lima);background:none;', '.tp-convidar__entrar{height:52px;padding:0 28px;border-radius:10px;border:2px solid var(--tp-lima);background:var(--tp-lima);'));
-  if (mutante === 'qr-torto') await reescreve(js, (t) => t.replace('qrSvg(publico,', "qrSvg(publico.replace('corosolto','errado'),"));
+  if (mutante === 'qr-torto') await reescreve(js, (t) => t.replace('qrSvg(publico,', "qrSvg(publico.replace('/sala/','/errado/'),"));
   if (mutante === 'cartao-fixo') await reescreve(css, (t) => t.replace('width:min(1120px,calc(100vw - 32px))', 'width:1400px'));
   if (mutante === 'pwa-por-cima') await reescreve(css, (t) => t.replace(':root[data-ui="v3"] #main-menu:has(.tp-resenha[data-aberta]) .pwa-install{visibility:hidden}', ':root[data-ui="v3"] #main-menu:has(.tp-resenha[data-aberta]) .pwa-install{visibility:visible!important;display:block!important;position:fixed!important;inset:0!important;z-index:2147483647!important;pointer-events:auto!important}'));
   if (mutante === 'toque-30') await reescreve(css, (t) => t.replace('@media (pointer:coarse){', '@media (pointer:fine) and (pointer:coarse){'));
   if (mutante === 'en-vaza') await reescreve(/\/js\/i18n\.js/, (t) => t.replace("'Chama a turma': 'Call the crew',", ''));
   if (mutante === 'offline-junto') await reescreve(js, (t) => t.replace('.filter((f) => f.profile?.presence?.online)', '.filter((f) => f)'));
   if (mutante === 'codigo-perdido') await reescreve(js, (t) => t.replace('window.__mpConvite?.(txt)', "window.__mpConvite?.('')"));
+  if (mutante === 'anuncio-por-cima') await reescreve(/\/js\/passe\.js/, (t) => t.replace('if (visto === PASSE_ANUNCIO_VERSAO) return false;', ''));
+  if (mutante === 'qr-mascara') await reescreve(/\/js\/tp\/qr\.js/, (t) => t.replace('formato(melhor);', 'formato((melhor + 1) % 8);'));
   if (mutante === 'em-breve') await reescreve(js, (t) => t.replace('  vagas.append(voce);', "  vagas.append(voce);\n  for (let i = 0; i < 3; i++) vagas.append(el('li', 'tp-convidar__vaga', 'Em breve'));"));
   return registro;
 }
@@ -101,11 +108,13 @@ async function lobby(opcoes = {}) {
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: BASE });
   const page = await ctx.newPage();
   page.setDefaultTimeout(6000);
-  /* anúncios de abertura (Javaporco e Operação Flávio) já vistos: são de outra régua e tapam o lobby */
-  await page.addInitScript(() => {
+  /* anúncios de abertura (Javaporco, Operação Flávio e passe) já vistos: são de outra régua e tapam o lobby */
+  await page.addInitScript(([chave, versao]) => {
     localStorage.setItem('csbr-mode-ann-seen', JSON.stringify(['operacao_flavio']));
     localStorage.setItem('cs-javaporcos-cidade-anuncio-v1', '1');
-  });
+    localStorage.setItem(chave, versao);
+  }, [PASSE_ANUNCIO_CHAVE, PASSE_ANUNCIO_VERSAO]);
+  await page.addInitScript(`window.__reguaLerQr = ${lerQr.toString()}; document.addEventListener(${JSON.stringify(PASSE_EVENTO)}, () => { window.__reguaPasse = true; });`);
   const registro = await preparar(page, mutante, { conta });
   await page.goto(`${BASE}/?${flag ? '' : 'ui=legacy&'}lang=${lang}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
   await page.addStyleTag({ content: 'astro-dev-toolbar{display:none!important;pointer-events:none!important}' });
@@ -115,6 +124,11 @@ async function lobby(opcoes = {}) {
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => { const s = document.getElementById('boot-splash'); return !s || s.classList.contains('gone'); }, null, { timeout: 20000 }).catch(() => {});
   await page.waitForTimeout(2500);
+  try {
+    if (flag) { await page.waitForFunction(() => window.__reguaPasse, null, { timeout: 15000 }); await page.waitForTimeout(300); }
+    const dialogo = await page.evaluate(() => { const d = document.querySelector('dialog[open]'); return d ? d.id || d.className : ''; });
+    if (dialogo) throw new Error(`diálogo aberto por cima do lobby: ${dialogo}`);
+  } catch (e) { await ctx.close(); throw e; }
   return { page, ctx, registro };
 }
 const abrirModal = (page) => page.evaluate(() => window.__mpModalSala?.({ convite: 'BR-7K3M', players: 1, max: 10, name: 'SALA DO ZE' }));
@@ -273,11 +287,12 @@ async function fluxo(mutante, cap) {
     const limas = [...card.querySelectorAll('*')].filter((e) => e.checkVisibility() && getComputedStyle(e).backgroundColor === lima).map((e) => e.id || e.className);
     let qr = '';
     const svg = card.querySelector('.tp-convidar__qr svg');
-    if (svg && 'BarcodeDetector' in window) {
+    const bd = 'BarcodeDetector' in window;
+    if (svg) {
       const img = new Image(); img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(svg))}`;
       await img.decode();
       const c = document.createElement('canvas'); c.width = c.height = 420; c.getContext('2d').drawImage(img, 0, 0, 420, 420);
-      qr = (await new BarcodeDetector({ formats: ['qr_code'] }).detect(c))[0]?.rawValue || 'ilegível';
+      qr = (bd ? (await new BarcodeDetector({ formats: ['qr_code'] }).detect(c))[0]?.rawValue : window.__reguaLerQr(c.getContext('2d').getImageData(0, 0, 420, 420))) || 'ilegível';
     }
     return {
       v3: card.classList.contains('tp-convidar'), vagas: card.querySelectorAll('.tp-convidar__vaga').length, reais: card.querySelectorAll('.tp-convidar__vaga[data-real]').length,
@@ -285,7 +300,7 @@ async function fluxo(mutante, cap) {
       link: card.querySelector('.tp-convidar__link')?.textContent || '', local, publico,
       zap: document.getElementById('mp-modal-zap')?.href || '', tele: document.getElementById('tp-convidar-telegram')?.href || '',
       discord: !!document.getElementById('tp-convidar-discord')?.checkVisibility(), limas,
-      blur: getComputedStyle(document.getElementById('mp-modal')).backdropFilter, qr, bd: 'BarcodeDetector' in window,
+      blur: getComputedStyle(document.getElementById('mp-modal')).backdropFilter, qr, bd,
       amigos: [...card.querySelectorAll('[data-amigo]')].map((a) => ({ id: a.dataset.amigo, botao: a.querySelector('button')?.textContent || a.querySelector('.tp-convidar__enviado')?.textContent || '' })),
     };
   }, LIMA);
@@ -300,7 +315,8 @@ async function fluxo(mutante, cap) {
   if (m.limas.length !== 1) e8.push(`${m.limas.length} blocos lima no cartão (${m.limas.join(', ')}); a tela pede um`);
   if (m.blur !== 'none') e8.push(`fundo do modal com ${m.blur} sobre o canvas`);
   r.push({ id: 'SO8', ok: !e8.length, msg: e8.length ? e8.join('; ') : 'só o seu cartão, instrução real do convite, link /sala/, WhatsApp, Discord e Telegram, um lima, sem blur' });
-  r.push({ id: 'SO9', ok: m.bd && m.qr === m.publico, msg: !m.bd ? 'Chrome sem BarcodeDetector: QR não medido' : m.qr === m.publico ? `QR lido pelo Chrome = ${m.qr}` : `QR lido "${m.qr || 'nenhum'}", quer ${m.publico}` });
+  const leitor = m.bd ? 'BarcodeDetector do Chrome' : 'leitor da régua (lib/qr-ler.mjs)';
+  r.push({ id: 'SO9', ok: m.qr === m.publico, msg: m.qr === m.publico ? `QR lido pelo ${leitor} = ${m.qr}` : `QR lido pelo ${leitor} "${m.qr || 'nenhum'}", quer ${m.publico}` });
 
   const e13 = [];
   const ids = m.amigos.map((a) => a.id).sort().join(',');
@@ -418,6 +434,7 @@ const MUT = [
   ['inventa', 'SO5', 'fluxo'], ['bolha-trocada', 'SO6', 'fluxo'], ['vazio-sem-acao', 'SO7', 'semConta'], ['dois-lima', 'SO8', 'fluxo'],
   ['qr-torto', 'SO9', 'fluxo'], ['cartao-fixo', 'SO10', 'telas'], ['toque-30', 'SO11', 'toque'], ['pwa-por-cima', 'SO11', 'toque'], ['en-vaza', 'SO12', 'idioma'],
   ['offline-junto', 'SO13', 'fluxo'], ['codigo-perdido', 'SO15', 'fluxo'], ['em-breve', 'SO8', 'fluxo'],
+  ['qr-mascara', 'SO9', 'fluxo'], ['anuncio-por-cima', 'SO0', 'semConta'],
 ];
 mkdirSync(OUT, { recursive: true });
 let sair = 0;
@@ -425,7 +442,8 @@ if (process.argv.includes('--mutantes')) {
   for (const [mut, alvo, grupo] of MUT.filter(([m]) => !process.env.SO || process.env.SO === m)) {
     let c;
     try { c = (await GRUPOS[grupo](mut, false)).find((x) => x.id === alvo); }
-    catch (e) { c = { ok: true, msg: `erro: ${e.message.split('\n')[0]}` }; }
+    catch (e) { c = { ok: alvo !== 'SO0' || !/^diálogo aberto/.test(e.message), msg: `erro: ${e.message.split('\n')[0]}` }; }
+    c ??= { ok: true, msg: 'a guarda do diálogo não disparou' };
     if (c.ok) sair = 1;
     console.log(`${c.ok ? 'CEGO  ' : 'MORDE '} ${alvo} (${mut})  ${c.msg}`);
   }
