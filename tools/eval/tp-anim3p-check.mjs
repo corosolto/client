@@ -43,13 +43,15 @@
 
    Uso: BASE=http://127.0.0.1:9321 node tools/eval/tp-anim3p-check.mjs
    ============================================================================ */
-import { execFileSync, execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { subirServe } from './lib/serve-eval.mjs';
 
+const slotPort = process.env.CSBRASIL_PREPUSH_TP_PORT;
+if (slotPort && (process.env.BASE || process.env.PORTA)) throw new Error('BASE/PORTA conflitante com a porta do slot');
 const BASE_EXTERNA = process.env.BASE;
-const PORTA = process.env.PORTA || '9326';
+const PORTA = slotPort || process.env.PORTA || '9326';
 const BASE = BASE_EXTERNA || `http://127.0.0.1:${PORTA}`;
 const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
 const ESPERADO = { 'pega-morta': ['AN1'], 'torso-mudo': ['AN1', 'AN2'], 'lean-morto': ['AN3'], 'reload-mudo': ['AN4'], 'opcional-fantasma': ['AN5'],
@@ -59,8 +61,7 @@ if (MUT && !ESPERADO[MUT]) throw new Error(`mutante desconhecido: ${MUT}`);
 if (!MUT) execFileSync(process.execPath, [fileURLToPath(new URL('./tp-reload-paired-check.mjs', import.meta.url)), '--self-test'], { stdio: 'inherit' });
 
 const PARTIDA = 'debug=1&economia=0&auto=E,esquerdomacho&map=praca_poderes';
-const gRoot = execSync('npm root -g').toString().trim();
-const pw = await import(pathToFileURL(`${gRoot}/playwright/index.js`).href);
+const pw = await import('playwright');
 const chromium = pw.chromium || pw.default?.chromium;
 
 const servidor = BASE_EXTERNA ? null : await subirServe(PORTA, { url: BASE });
@@ -69,7 +70,7 @@ const STUB = 'export default {};export const createHotContext=()=>({accept(){},d
   + 'export const updateStyle=()=>{};export const removeStyle=()=>{};export const injectQuery=(u)=>u;export class ErrorOverlay{}';
 
 const browser = await chromium.launch({
-  ...(process.env.CHROME_BIN ? { executablePath: process.env.CHROME_BIN } : { executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' }),
+  ...(process.env.CHROME_BIN ? { executablePath: process.env.CHROME_BIN } : process.platform === 'darwin' ? { executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' } : {}),
   /* Regra do boot-orcamento: no Darwin usa a GPU real (args vazios); nas demais
      plataformas mantém o software GL explícito (2 flags SwiftShader). Isto é infra
      de lançamento — o perfil efetivo pode variar e não garante verde por si só. */

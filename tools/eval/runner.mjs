@@ -39,6 +39,7 @@ import { dirname } from 'node:path';
 import { SUITES, passosDaSuite } from './suites.mjs';
 import { SAIDA_SKIP, causaNaoMedivel } from './sonda-filho.mjs';
 import { carregarDuracoes, selecionarShard } from './lib/duration-shards.mjs';
+import { classificadorBrowser } from './lib/browser-gates.mjs';
 
 const passos = [];
 const suites = [];
@@ -132,9 +133,24 @@ function imprimir(r) {
       : `${VERM}FALHOU${OFF} ${CINZA}${r.s.toFixed(1)}s${OFF}`);
 }
 
+const precisaTravaBrowser = process.env.CSBRASIL_PREPUSH_SLOT ? classificadorBrowser() : null;
+const browserWait = process.env.CSBRASIL_PREPUSH_BROWSER_WAIT_SECONDS ?? '2400';
+if (process.env.CSBRASIL_PREPUSH_SLOT && (!/^\d+$/.test(browserWait) || Number(browserWait) < 1 || Number(browserWait) > 2400)) {
+  console.error('pre-push: CSBRASIL_PREPUSH_BROWSER_WAIT_SECONDS deve estar entre 1 e 2400');
+  process.exit(2);
+}
+
+function comandoPasso(p) {
+  const args = ['run', '--silent', p];
+  return precisaTravaBrowser?.(p)
+    ? ['bash', ['tools/eval/with-prepush-browser-flock.sh', process.env.CSBRASIL_BROWSER_LOCK || '/tmp/csbr-browser.lock', browserWait, 'npm', ...args]]
+    : ['npm', args];
+}
+
 function spawnAssincrono(p) {
   return new Promise((resolve) => {
-    const filho = spawn('npm', ['run', '--silent', p], { stdio: ['ignore', 'pipe', 'pipe'] });
+    const [comando, args] = comandoPasso(p);
+    const filho = spawn(comando, args, { stdio: ['ignore', 'pipe', 'pipe'] });
     let stdout = '', stderr = '', resolvido = false;
     filho.stdout.setEncoding('utf8');
     filho.stderr.setEncoding('utf8');
@@ -184,7 +200,8 @@ if (jobs === 2) {
   for (const [indice, p] of passos.entries()) {
     process.stdout.write(`  ${p} … `);
     const t = Date.now();
-    const r = spawnSync('npm', ['run', '--silent', p], {
+    const [comando, args] = comandoPasso(p);
+    const r = spawnSync(comando, args, {
       encoding: 'utf8',
       maxBuffer: MAX_BUFFER_PASSO,
     });

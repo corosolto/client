@@ -8,6 +8,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import * as P from './lib/vm-palco.mjs';
+import { subirServe } from './lib/serve-eval.mjs';
 
 const arg = (n, d = '') => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d;
 const MUTANTE = arg('mutante');
@@ -86,7 +87,10 @@ const label = process.env.EGO_PAGE ?? 'p1';
 if (ego && (!Number.isSafeInteger(space) || space <= 0 || !/^p\d+$/.test(label))) {
   throw Error('EGO_TASK_SPACE deve ser inteiro positivo e EGO_PAGE deve ser pN');
 }
-const srv = await P.subirServidor(arg('porta', ego && MUTANTE ? '9178' : '9177'));
+const slotPort = process.env.CSBRASIL_PREPUSH_VM_PORT;
+const srv = slotPort
+  ? await subirServe(slotPort)
+  : await P.subirServidor(arg('porta', ego && MUTANTE ? '9178' : '9177'));
 let browser;
 try {
   const qs = new URLSearchParams({ debug: '1', auto: 'P,mst', map: 'piscina_treta', perfilauto: '0', economia: '0',
