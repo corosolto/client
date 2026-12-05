@@ -87,7 +87,11 @@ const TRACO = [
   'NO text, letters, numbers, labels, arrows, measurement lines, grid, frame, logo, watermark or signature anywhere in the image.',
 ].join(' ');
 
-const ROSTO = 'FACE: an original cartoon face. It is NOT a portrait or likeness of any real person, painting, actor, or film/TV/game version of this figure. Big eyes with a clear white sclera, strongly marked eyebrows, closed mouth with a defined shape.';
+/* A boca fechada vale para a pose neutra; a P3 pede boca aberta e sorriso largo em colunas
+   próprias, e a regra comum não pode desmentir isso no mesmo prompt (#1520). */
+const ROSTO_BASE = 'FACE: an original cartoon face. It is NOT a portrait or likeness of any real person, painting, actor, or film/TV/game version of this figure. Big eyes with a clear white sclera, strongly marked eyebrows';
+const ROSTO = `${ROSTO_BASE}, closed mouth with a defined shape.`;
+const ROSTO_EXPRESSOES = `${ROSTO_BASE}. The mouth follows each column: closed with a defined shape only in the neutral column.`;
 
 const quem = (f) => (f.genero === 'f' ? 'ONE adult woman' : 'ONE adult man');
 
@@ -169,7 +173,7 @@ const BUILDERS = {
       `Expression sheet for the character in image 1 (${quem(f)}): head and shoulders only, the same head, hat and hair as image 1.`,
       'Two rows of four heads. Top row: FRONT view. Bottom row: THREE-QUARTER view. Columns, left to right: neutral; attacking (brows down, teeth set); hurt (one eye shut, mouth open); victory (wide grin).',
       'The eyes, the mouth and the expression must read without zooming. Same scale for all eight heads.',
-      ROSTO,
+      ROSTO_EXPRESSOES,
       '',
       TRACO,
     ].join('\n'),
