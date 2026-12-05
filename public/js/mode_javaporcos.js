@@ -97,6 +97,7 @@ export function criarHorda({ seed = 1, maxAlive = DEFAULT_MAX_ALIVE, entradas = 
     prepLeft: PREP_SECONDS,
     combatLeft: COMBAT_SECONDS,
     remaining: 0,
+    abatesNaOnda: 0,
     spawnOrdinal: 0,
     spawnClock: 0,
     clock: 0,
@@ -154,6 +155,7 @@ export function iniciarOnda(state) {
   state.combatLeft = COMBAT_SECONDS;
   state.prepLeft = 0;
   state.remaining = tamanhoDaOnda(state);
+  state.abatesNaOnda = 0;
   state.spawnOrdinal = 0;
   state.spawnClock = 0;
   recalcularFuria(state);
@@ -180,8 +182,9 @@ export function vaiPeloBeco(state, ordinal) {
   return (grupoJavaporco(ordinal) * 37 + state.seed * 11) % 100 < BECO.fracao * 100;
 }
 
-function ondaLimpa(state) {
-  if (state.phase !== 'combat' || state.remaining || state.alive.length) return;
+function ondaLimpa(state, prazo = false) {
+  if (state.phase !== 'combat' || (prazo ? !state.abatesNaOnda : state.remaining) || state.alive.length) return;
+  state.remaining = 0;
   const livre = 1 - (state.dominio || 0);
   state.teamBonus += Math.round(1500 * livre);
   if (state.maxWaves && state.wave === state.maxWaves) {
@@ -195,6 +198,7 @@ function ondaLimpa(state) {
 }
 
 function venceuOTempo(state) {
+  if (state.phase !== 'combat') return;
   if (state.maxWaves && state.wave === state.maxWaves) {
     state.teamBonus += Math.round(3000 * (1 - (state.dominio || 0)));
     state.phase = 'finished';
@@ -217,15 +221,19 @@ export function passoHorda(state, dt, dtOnda = dt) {
     return state;
   }
   if (state.phase !== 'combat') return state;
-  state.combatLeft = Math.max(0, state.combatLeft - dtOnda);
-  state.spawnClock += dt;
+  const atePrazo = state.combatLeft;
+  state.combatLeft = Math.max(0, atePrazo - dtOnda);
+  const prazo = !state.combatLeft && state.mutante !== 'onda-eterna';
+  state.spawnClock += prazo ? Math.min(dt, atePrazo) : dt;
   const cadencia = cadenciaDeSpawn(state);
-  while (state.remaining > 0 && state.alive.length < state.maxAlive && state.spawnClock >= cadencia) {
+  // No quadro do prazo, nascimento exatamente no zero já é tarde; a folga absorve o erro de ponto flutuante.
+  const devido = () => (prazo && atePrazo <= dt ? state.spawnClock - cadencia > 1e-9 : state.spawnClock >= cadencia);
+  while (state.remaining > 0 && state.alive.length < state.maxAlive && devido()) {
     state.spawnClock -= cadencia;
     spawnAnimal(state);
   }
-  if (!state.combatLeft && state.mutante !== 'onda-eterna') venceuOTempo(state);
-  ondaLimpa(state);
+  ondaLimpa(state, prazo);
+  if (prazo) venceuOTempo(state);
   return state;
 }
 
@@ -251,6 +259,7 @@ export function registrarAbate(state, animalId, killerId, mutant = '') {
     killer.points += Math.round(points * multiplier);
     killer.kills++;
     state.kills++;
+    state.abatesNaOnda++;
     recalcularFuria(state);
   }
   const assistentes = Object.entries(animal.damage).filter(([id, damage]) => id !== killerId && damage > 0);
