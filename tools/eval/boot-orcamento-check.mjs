@@ -1,11 +1,9 @@
 // Transporte HTTP real e contrato: docs/visual-consistency/BOOT-COHERENT-OVERLAY.md.
-import { execSync } from 'node:child_process';
 import { startBootOrigin,snapshotPublicJs,assertSnapshotLive,publicApiOrigin } from './boot-network-origin.mjs';
 import {freezeWindow,awaitWindow,validateReadyExact} from './boot-network-window.mjs';
 import {verifyDecoded,verifyResponseRecord,awaitBodies} from './boot-network-body.mjs';
 import {writeFileSync,mkdirSync} from 'node:fs';
 import {randomUUID} from 'node:crypto';
-import { pathToFileURL } from 'node:url';
 import { chaveDeCarga, InfraError, JS_EXCLUSOS, somaCargas, aceitaMutante, cancelaUi, prefixoRecebido, validaEnc } from './boot-overlay.mjs';
 import {createGuestProfileObserver,readGuestPageIdentity} from './boot-guest-profile.mjs';
 import {instrumentPosterIntent,collectPosterProof,lazyPosterSubset} from './boot-poster-intent.mjs';
@@ -76,11 +74,10 @@ try {
     const { createEgoBrowser } = await import('./boot-orcamento-ego-adapter.mjs');
     browser = await createEgoBrowser(EGO_CONFIG);
   } else {
-    const gRoot=execSync('npm root -g').toString().trim();
-    const pw=await import(pathToFileURL(`${gRoot}/playwright/index.js`).href);
+    const pw=await import('playwright');
     const chromium=pw.chromium||pw.default?.chromium;
     const softwareGLArgs=process.platform==='darwin'?[]:['--use-angle=swiftshader','--enable-unsafe-swiftshader'];
-    browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    browser=await chromium.launch({executablePath:process.env.CHROME_BIN||(process.platform==='darwin'?'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome':undefined),
       args:[...softwareGLArgs,'--headless=new','--mute-audio','--disable-dev-shm-usage']});
   }
 } catch(e) {console.error(`INFRA78 browser indisponível: ${e.message}`);process.exit(78);}
