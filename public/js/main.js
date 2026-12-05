@@ -11,7 +11,7 @@ import {initLoginPrompt,noteLoginPromptMatch} from './login-prompt.js';
 import {analyticsAllowed} from './privacy-preferences.js';
 import { contagem } from './contagem.js';   // contagem agregada sem id, independe do consentimento
 import { clientUuid, getAnonId } from './client-id.js';
-import {initTretaStore,equippedTretaSkin,equippedTretaEyewear,equippedTretaGlove,equippedTretaWeaponSkin,equippedTretaPack,tretaSkinPresentation,tretaWeaponPresentation,tretaVitrine,tretaSkinsDoArmario,equiparTretaSkin,desequiparTretaSkin} from './treta-store.js';
+import {initTretaStore,equippedTretaSkin,equippedTretaEyewear,equippedTretaGlove,equippedTretaWeaponSkin,equippedTretaPack,tretaSkinPresentation,tretaWeaponPresentation,tretaVitrine,tretaSkinsDoArmario,equiparTretaSkin,desequiparTretaSkin,tretaEquipmentReady} from './treta-store.js';
 import {carregarPasse,trocarContaPasse,acompanharPartidaPasse,personagemTravado as travadoNoPasse,nivelDoPersonagem,PASSE_EVENTO} from './passe.js';
 import { passeDebugAtivo } from './passe-debug.js';
 /* QA local (passe-debug.js): só loopback + ?debug=1&passeDev=1 joga com o elenco do passe sem resgate. */
@@ -810,7 +810,9 @@ const _armMusic = () => {
 // em capture ANTES do _armMusic, que vira no-op (musicArmed já true).
 /* RÉGUA:boot-splash-dismiss início */
 function dismissSplash(e) {
-  if (document.querySelector('#javaporcos-intro:modal')) return;
+  /* `.open` e não `:modal`: navegador sem a pseudo-classe lança SyntaxError no querySelector (#1503).
+     O intro só abre por showModal(), então aberto é o mesmo que modal. */
+  if (document.getElementById('javaporcos-intro')?.open) return;
   const sp = document.getElementById('boot-splash');
   if (!sp || !_splashReady || sp.classList.contains('gone')) return;
   if (e?.target?.closest?.('[data-splash-fica]')) return;
@@ -1067,6 +1069,8 @@ function pvSetFailureUi(active) {
 }
 function clearStaticPreview({finishPending=false}={}) {
   const my=++pvImageToken;pvStaticKey='';pvPosterFailure=null;pvSetFailureUi(false);
+  const placeholder = $('char-preview-placeholder');
+  if (placeholder) placeholder.hidden = true;
   const image=$('char-preview-static');
   if(image){
     const release=()=>{if(my!==pvImageToken)return;image.onload=image.onerror=null;image.removeAttribute('src');};
@@ -1127,6 +1131,8 @@ function pvSetVideo(def) {
     box.classList.add('has-video');
     pvSetFailureUi(false);
     video.classList.remove('hidden');
+    const placeholder = $('char-preview-placeholder');
+    if (placeholder) placeholder.hidden = true;
     const label=$('char-preview-skin');if(label){label.textContent=skin?.name || '';label.hidden=!skin;}
     if (hints) hints.classList.add('hidden');
   };
@@ -1143,6 +1149,11 @@ function showStaticPreview(def) {
   if(label){label.textContent=skin?.name || '';label.hidden=!skin;}
   if(weaponLabel){weaponLabel.textContent=paint?previewPaintCaption(weapon,paint):'';weaponLabel.hidden=!paint;}
   if (canvas) canvas.classList.add('hidden');
+  const placeholder = $('char-preview-placeholder');
+  if (placeholder) {
+    placeholder.textContent = skin?.name || def.name;
+    placeholder.hidden = false;
+  }
   if (image) {
     const my=++pvImageToken;
     image.onload=image.onerror=null;image.removeAttribute('src');image.classList.add('hidden');
@@ -1150,7 +1161,7 @@ function showStaticPreview(def) {
     const src=portraitUrl(def);
     image.alt = skin?.name || def.name;
     if(src){
-      image.onload=()=>{if(my!==pvImageToken)return;image.classList.remove('hidden');pvPosterFailure=null;pvSetFailureUi(false);if(label && !previewVideoVisible()){label.textContent=skin?.name || '';label.hidden=!skin;}};
+      image.onload=()=>{if(my!==pvImageToken)return;image.classList.remove('hidden');if(placeholder)placeholder.hidden=true;pvPosterFailure=null;pvSetFailureUi(false);if(label && !previewVideoVisible()){label.textContent=skin?.name || '';label.hidden=!skin;}};
       image.onerror = () => {if(my!==pvImageToken)return;image.onerror=null;if(skin)unavailable();else{image.onerror=()=>{if(my===pvImageToken)unavailable();};image.src=portraitFallbackUrl(def);}};
       image.src=src;
     }else unavailable();
@@ -1386,7 +1397,8 @@ function pvSetChar(def) {
   const p = ensurePreview();
   if (!p) { showStaticPreview(def); return; }
   const showCanvas=()=>{
-    p.renderDirty = true;
+    p.r.render(p.scene, p.cam);
+    p.renderDirty = false;
     clearStaticPreview({finishPending:true});pvStopVideo();
     $('char-preview')?.classList.remove('hidden');$('char-preview-static')?.classList.add('hidden');
     document.querySelector('.pv-hints')?.classList.remove('hidden');
@@ -1400,6 +1412,9 @@ function pvSetChar(def) {
     p.model = buildCharacter(def).group;
     p.model.rotation.y = -0.4;
     p.scene.add(p.model);
+    const { dataset } = $('char-preview');
+    delete dataset.glb;
+    dataset.character = def.id;
     showCanvas();
   };
   // ?nav=1 mantém o preview procedural; web-assets.spec.js cobre o GLB real.
@@ -1408,7 +1423,7 @@ function pvSetChar(def) {
     // O retrato mantém a identidade selecionada enquanto o GLB carrega ou falha.
     const arma = armaDoPreview(def.id);
     Promise.all([preloadCharacterAssets([def.id], { weapons:[arma.weaponId] }),preloadCosmeticAssets([def.skinId]),preloadEyewearAssets([def.eyewearId]),
-      preloadWeapons([arma.weaponId]),preloadWeaponSkinCandidate(arma.weaponSkinId)])
+      preloadWeaponSkinCandidate(arma.weaponSkinId)])
       .then(() => {
         const pending = arma.gloveSkinId ? getGloveHandle(def.id, def.skinId)?.preload() : null;
         return pending?.catch((e) => { if (!(e instanceof GloveManifestUnavailable)) throw e; e.warn(); });
@@ -1420,7 +1435,6 @@ function pvSetChar(def) {
       // nada muda.
       const m = hasModel(def.id, def.skinId) ? buildCharacterModel(def, { weaponId: arma.weaponId, weaponSkinId: arma.weaponSkinId, gloveSkinId: arma.gloveSkinId, preview: true }) : null;
       if (!m) return;
-      showCanvas();
       if (p.model) p.scene.remove(p.model);
       // Evidência do que foi montado na mão (régua LB20): os valores saem do objeto 3D,
       // não da intenção - canvas não se lê e intenção não prova nada.
@@ -1432,6 +1446,7 @@ function pvSetChar(def) {
         if (!luvaNaMao && o.userData?.gloveSkin) luvaNaMao = o.userData.gloveSkin;
       });
       cv.dataset.glb = '1';
+      cv.dataset.character = def.id;
       cv.dataset.skin = m.skinId || '';
       cv.dataset.arma = armaNaMao ? arma.weaponId : '';
       cv.dataset.armaSkin = pinturaNaMao;
@@ -1447,6 +1462,7 @@ function pvSetChar(def) {
       // ?pvcam=maos (régua): câmera na mão e idle congelado - com o preview animando, duas
       // capturas do MESMO equipamento já saem diferentes e nenhuma comparação vale.
       if (PV_CAM_MAOS) enquadrarMaos(p, m);
+      showCanvas();
     }).catch(() => { if (my === pvToken && previewHeroVisible()) showStaticPreview(def); });
   } else {
     showBox();
@@ -1560,7 +1576,9 @@ function openHubRoster(updateRoute = true) {
   hubRosterLado = ladoValido(CHARACTERS.find((c) => c.id === currentChar) || CHARACTERS[0], currentTeam);
   const temPoliticos = (lado) => CHARACTERS.some((c) => c.team === 'P' && podeNoLado(c, lado));
   hubRosterCat = temPoliticos(hubRosterLado) ? 'P' : null;
+  let rosterActionRevision = 0;
   const lados = $('hub-roster-lados'), filters = $('hub-roster-factions'), grid = $('hub-roster-grid');
+  // O redesenho após gravar na loja não pode cancelar a intenção que o disparou.
   const render = () => {
     lados.replaceChildren(); filters.replaceChildren(); grid.replaceChildren();
     for (const lado of ['E', 'B']) {
@@ -1569,7 +1587,7 @@ function openHubRoster(updateRoute = true) {
       button.append(crest, tr(FACTION_NAME[lado]));
       button.style.setProperty('--lado', PALETA[lado].base);
       button.setAttribute('aria-selected', String(lado === hubRosterLado));
-      button.onclick = () => { hubRosterLado = lado; hubRosterCat = temPoliticos(lado) ? 'P' : null; render(); };
+      button.onclick = () => { ++rosterActionRevision; hubRosterLado = lado; hubRosterCat = temPoliticos(lado) ? 'P' : null; render(); };
       lados.appendChild(button);
     }
     const doLado = CHARACTERS.filter((c) => podeNoLado(c, hubRosterLado));
@@ -1582,7 +1600,7 @@ function openHubRoster(updateRoute = true) {
       const button = document.createElement('button'); button.type = 'button';
       button.textContent = cat ? tr(FACTION_NAME[cat] || cat) : tr('TODOS');
       button.setAttribute('aria-pressed', String(cat === hubRosterCat));
-      button.onclick = () => { hubRosterCat = cat; render(); };
+      button.onclick = () => { ++rosterActionRevision; hubRosterCat = cat; render(); };
       filters.appendChild(button);
     }
     /* Armário: skin de personagem comprada é personagem selecionável aqui (dono, 23/10).
@@ -1623,13 +1641,21 @@ function openHubRoster(updateRoute = true) {
         button.append(trava);
       }
       button.onclick = async () => {
+        const action = ++rosterActionRevision;
         ui.click();
         if (personagemTravado(def)) { $('hub-roster-selected').textContent = frase('passeTravadoAviso', def.name, nivel || '?'); return; }
-        // Voltar ao personagem base com skin equipada TIRA a skin no servidor antes de trocar.
-        if (equipada) {
-          try { if (!await desequiparTretaSkin()) throw new Error('unequip_recusado'); }
-          catch { $('hub-roster-selected').textContent = frase('skinTirarErro'); return; }
+        // A gravação pode ter começado antes de o redesenho ler a skin equipada.
+        try {
+          await tretaEquipmentReady();
+          if (action !== rosterActionRevision) return;
+          const equipadaAgora = tretaSkinsDoArmario().find(s => s.equipped && s.character === def.id);
+          if (equipadaAgora && !await desequiparTretaSkin()) throw new Error('unequip_recusado');
+          if (action !== rosterActionRevision) return;
+        } catch {
+          if (action === rosterActionRevision) $('hub-roster-selected').textContent = frase('skinTirarErro');
+          return;
         }
+        if (action !== rosterActionRevision) return;
         escolher(def.id);
       };
       cell.appendChild(button);
@@ -1649,7 +1675,7 @@ function openHubRoster(updateRoute = true) {
           settings.pinnedChars = ehPin
             ? settings.pinnedChars.filter((id) => id !== def.id)
             : [...settings.pinnedChars, def.id];
-          saveSettings(); ui.click(); render();
+          saveSettings(); ui.click(); ++rosterActionRevision; render();
         };
         cell.appendChild(pin);
       }
@@ -1657,15 +1683,21 @@ function openHubRoster(updateRoute = true) {
       for (const skin of skinsDoChar) {
         const skinCell = document.createElement('div'); skinCell.className = 'hub-roster-cell hub-roster-cell--skin';
         const skinButton = document.createElement('button'); skinButton.type = 'button';
-        skinButton.setAttribute('aria-pressed', String(skin.equipped && def.id === currentChar));
+        skinButton.setAttribute('aria-pressed', String(skin.equipped && def.id === efetivo));
         const skinArt = document.createElement('img'); skinArt.src = skin.poster;
         skinArt.alt = ''; skinArt.loading = 'lazy';
         const skinName = document.createElement('span'); skinName.textContent = skin.name;
         skinButton.append(skinArt, skinName);
         skinButton.onclick = async () => {
+          const action = ++rosterActionRevision;
           ui.click();
-          try { if (!await equiparTretaSkin(skin.id)) throw new Error('equip_recusado'); }
-          catch { $('hub-roster-selected').textContent = frase('skinEquiparErro'); return; }
+          try {
+            if (!await equiparTretaSkin(skin.id)) throw new Error('equip_recusado');
+            if (action !== rosterActionRevision) return;
+          } catch {
+            if (action === rosterActionRevision) $('hub-roster-selected').textContent = frase('skinEquiparErro');
+            return;
+          }
           escolher(def.id);
         };
         skinCell.appendChild(skinButton);
@@ -2271,7 +2303,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
     enemy: _escalados.filter((id) => !_podeNoLadoSp(id)),
   };
   const matchRoster = sessao
-    ? rosterDoServidor(side, charId)
+    ? rosterDoServidor(sessao, side, charId)
     : pickMatchRoster(faction, enemyFac, { allies: settingsDaPartida.allyBots, enemies: settingsDaPartida.enemyBots }, charId, false, _pinned);
   // Operação Flávio: VIP é corpo a mais em B; Zero Um escolhido no B é o próprio VIP. Só
   // offline — online o elenco do servidor já traz o VIP.
@@ -2390,6 +2422,13 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
     onTrainingFrames: sendTrainingFrames,
   });
   window.__game = game;
+  // Demo de gráficos: kit HD por mapa só com ?hd=1 (map_*_hd.js); sem a flag nada carrega.
+  const kitHD = {
+    velho_oeste: ['./map_sertao_hd.js', 'aplicaSertaoHD', {}],
+  }[game._mapId];
+  if (kitHD && new URLSearchParams(location.search).get('hd') === '1') {
+    void import(kitHD[0]).then((m) => { if (window.__game === game) window.__kitHD = m[kitHD[1]](game.scene, game.renderer, kitHD[2]); }).catch((error) => { console.error('[kit-hd] falha', game._mapId, kitHD[0], error); });
+  }
   /* RÉGUA:launch-race nascimento fim */
   if (ADAPTATIVA && escada.degrau) aplicaDegrau(escada.degrau);   // Game.applySettings não pode desfazer o perfil móvel
   /* Resto das armas em ocioso no desktop usa malha real em cada drop. Mobile conserva
@@ -4337,57 +4376,46 @@ function pickTeam(faction) {
     if (b) b.setAttribute('aria-pressed', String(f.toUpperCase() === faction));
   }
   const chars = CHARACTERS.filter(c => (lado ? podeNoLado(c, lado) : c.team === faction));
-  // ?nav=1 pula o preload 3D do roster (lento) — thumbnails caem no fallback pvThumb, que
-  // nunca dispara GLB. A transição #char-select é o que o smoke de navegação quer provar.
-  const mountCharList = () => {
-    hideLoading();
-    const list = $('char-list');
-    list.innerHTML = '';
-    let firstRow = null, firstChar = null;
-    chars.forEach((c) => {
-      const row = document.createElement('button');
-      row.className = 'char-row';
-      // Avatar = busto cortado da ARTE APROVADA (molde/neutro), não do GLB low-poly —
-      // referência 03: a coluna da esquerda é uma fileira de retratos, não de modelos 3D.
-      const thumb0 = `/img/chars/avatars/${c.id}.webp?v=${VERSION}`;
-      row.type = 'button'; row.setAttribute('role', 'option'); row.setAttribute('aria-selected', 'false'); row.title = c.name;
-      row.innerHTML = `<img src="${thumb0}" alt="${c.name}" loading="lazy"><span>${c.name}</span>`;
-      if (personagemTravado(c)) {
-        row.classList.add('char-row--travado'); row.setAttribute('aria-disabled', 'true');
-        const trava = document.createElement('b'); trava.className = 'hub-roster-trava';
-        trava.dataset.passeNivel = String(nivelDoPersonagem(c) || '');
-        trava.innerHTML = ICONE_CADEADO_PASSE; trava.append(frase('passeTravado', nivelDoPersonagem(c) || '?'));
-        row.append(trava);
-      }
-      row.onmouseenter = () => ui.hover();
-      // A faixa é horizontal, mas ↑↓ continuam aceitos para quem já usava o fluxo antigo.
-      row.onkeydown = (e) => {
-        const rows = [...list.children];
-        const k = rows.indexOf(row);
-        let n = -1;
-        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') n = (k + 1) % rows.length;
-        else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') n = (k - 1 + rows.length) % rows.length;
-        if (n < 0) return;
-        e.preventDefault(); rows[n].focus(); rows[n].click();
-      };
-      row.onclick = () => {
-        if (personagemTravado(c)) { $('char-info-blurb').textContent = frase('passeTravadoAviso', c.name, nivelDoPersonagem(c) || '?'); return; }
-        selectCharacterFromAvatar(c, row, chars);
-      };
-      list.appendChild(row);
-      if (!firstRow && !personagemTravado(c)) { firstRow = row; firstChar = c; }
-    });
-    // seleciona DEPOIS de gerar todos os thumbs — senão o preview fica com o último
-    show('char-select');
-    if (firstRow) selectChar(firstChar, firstRow);
-  };
-  if (navOnly || previewUsesStills()) { mountCharList(); return; }
-  // LOADING REAL da seleção de personagem: os GLBs do roster entram ANTES da tela abrir —
-  // nada de thumbnails de caixa montando aos poucos (o "minecraft" que o dono viu)
-  showLoading('CARREGANDO PERSONAGENS…');
-  /* Travado pelo passe não é escolhível (o clique só explica o nível): a fileira usa o avatar
-     estático e o pack Studio dele não é baixado aqui. */
-  preloadCharacterAssets(chars.filter(c => !personagemTravado(c)).map(c => c.id)).catch(() => {}).then(mountCharList);
+  hideLoading();
+  const list = $('char-list');
+  list.innerHTML = '';
+  let firstRow = null, firstChar = null;
+  for (const c of chars) {
+    const row = document.createElement('button');
+    row.className = 'char-row';
+    const thumb0 = `/img/chars/avatars/${c.id}.webp?v=${VERSION}`;
+    row.type = 'button'; row.setAttribute('role', 'option'); row.setAttribute('aria-selected', 'false'); row.title = c.name;
+    row.innerHTML = `<img src="${thumb0}" alt="${c.name}" loading="lazy"><span>${c.name}</span>`;
+    if (personagemTravado(c)) {
+      row.classList.add('char-row--travado'); row.setAttribute('aria-disabled', 'true');
+      const trava = document.createElement('b'); trava.className = 'hub-roster-trava';
+      trava.dataset.passeNivel = String(nivelDoPersonagem(c) || '');
+      trava.innerHTML = ICONE_CADEADO_PASSE; trava.append(frase('passeTravado', nivelDoPersonagem(c) || '?'));
+      row.append(trava);
+    }
+    row.onmouseenter = () => {
+      ui.hover();
+      if (navOnly || previewUsesStills() || !GLB_CHARS.has(c.id) || hasModel(c.id) || personagemTravado(c)) return;
+      void preloadCharacterAssets([c.id], { weapons: [] }).catch(() => {});
+    };
+    row.onkeydown = (e) => {
+      const rows = [...list.children];
+      const k = rows.indexOf(row);
+      let n = -1;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') n = (k + 1) % rows.length;
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') n = (k - 1 + rows.length) % rows.length;
+      if (n < 0) return;
+      e.preventDefault(); rows[n].focus(); rows[n].click();
+    };
+    row.onclick = () => {
+      if (personagemTravado(c)) { $('char-info-blurb').textContent = frase('passeTravadoAviso', c.name, nivelDoPersonagem(c) || '?'); return; }
+      selectCharacterFromAvatar(c, row, chars);
+    };
+    list.appendChild(row);
+    if (!firstRow && !personagemTravado(c)) { firstRow = row; firstChar = c; }
+  }
+  show('char-select');
+  if (firstRow) selectChar(firstChar, firstRow);
 }
 /* Ficha do personagem (tela de seleção): raridade + atributos derivados da arma inicial
    (charWeapon) e de um hash estável do id. É FLAVOR de apresentação no estilo CS2/Valorant —
@@ -4628,6 +4656,8 @@ addEventListener('resize', aplicarResize);
 addEventListener('orientationchange', () => { aplicarResize(); setTimeout(aplicarResize, 250); setTimeout(aplicarResize, 600); });
 if (window.visualViewport) visualViewport.addEventListener('resize', aplicarResize);
 const clock = new THREE.Clock();
+// Descarte o intervalo da aba oculta ao retomar o quadro.
+document.addEventListener('visibilitychange', () => clock.getDelta());
 let menuAngle = 0;
 /* #295: o clamp de 50 ms é teto POR PASSO, não por frame. Como teto por frame ele
    descartava metade do tempo real abaixo de 20 FPS e o jogo virava câmera lenta.
@@ -4687,7 +4717,9 @@ function loop(agoraMs = performance.now()) {
     for (let n = 0; n < PASSO_TETO && resto > 1e-6; n++) {
       const passo = Math.min(0.05, resto);
       resto -= passo;
-      game.update(passo, resto <= 1e-6 || n === PASSO_TETO - 1);   // só o último passo desenha, inclusive ao esgotar o teto
+      const ultimo = resto <= 1e-6 || n === PASSO_TETO - 1;
+      // O último passo desenha e entrega ao cronômetro os segundos que a física descartou.
+      game.update(passo, ultimo, passo + (ultimo ? resto : 0));
     }
   } else if (!game) {
     if (!splashAtiva) {
@@ -4794,9 +4826,11 @@ async function openInspectionScreen(target) {
 
 /* `matchRoster` a partir do elenco do servidor. Personagem desconhecido cai no fallback em
    vez de sumir e desalinhar o casamento de ids. */
-function rosterDoServidor(lado, charId) {
-  const roster = mpSessao.net.meta.roster || [];
-  const meu = mpSessao.net.yourEnt;
+/* Recebe a sessão capturada no início do lançamento: uma queda durante o `await` do preload zera
+   `mpSessao`, e ler o global aqui derrubava a abertura (#1383). Quem perdeu a corrida sai logo depois. */
+function rosterDoServidor(sessao, lado, charId) {
+  const roster = sessao.net.meta.roster || [];
+  const meu = sessao.net.yourEnt;
   const def = (r) => ({...(CHARACTERS.find((c) => c.id === r.char) || CHARACTERS[0]), skinId:r.skinId || null,eyewearId:r.eyewearId || null});
   return {
     allyDefs: roster.filter((r) => r.team === lado && r.id !== meu).map(def),

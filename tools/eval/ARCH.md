@@ -10,8 +10,8 @@
 | Arquivo | Linhas | Símbolos |
 |---|---:|---:|
 | `public/js/game.js` | 10303 | 438 |
-| `public/js/main.js` | 5804 | 449 |
-| `public/js/glbchars.js` | 2170 | 156 |
+| `public/js/main.js` | 5811 | 449 |
+| `public/js/glbchars.js` | 2187 | 157 |
 | `public/js/characters.js` | 1243 | 40 |
 | `public/js/vmattach.js` | 353 | 3 |
 | `public/js/springs.js` | 260 | 28 |

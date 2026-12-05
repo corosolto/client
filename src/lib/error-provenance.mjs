@@ -54,7 +54,7 @@ const AMBIENTE_RE = /^sem_webgl:/i;
 const CARTEIRA_RE = /\b(?:window|globalThis|self)\.(?:ethereum|solana|tronWeb|tronLink|phantom|keplr|BinanceChain|coinbaseWalletExtension|web3)\b|\bCannot redefine property:\s*(?:ethereum|solana|web3)\b|\bFailed to connect to MetaMask\b/i;
 // Ponte de navegador/WebView/extensão injetada no documento: o filename vira a própria
 // página, e same-origin não inocenta. Nome de terceiro, com a caixa dele (BUG-76).
-const PONTE_INJETADA_RE = /\b(?:__gCrWeb[A-Za-z0-9_$]*|__firefox__|DarkReader|__REACT_DEVTOOLS_GLOBAL_HOOK__|__VUE_DEVTOOLS_GLOBAL_HOOK__|webkit\.messageHandlers)\b/;
+const PONTE_INJETADA_RE = /\b(?:__gCrWeb[A-Za-z0-9_$]*|__firefox__|DarkReader|__REACT_DEVTOOLS_GLOBAL_HOOK__|__VUE_DEVTOOLS_GLOBAL_HOOK__|__XL_CALLBACK_xl(?:ReportStatistics|GetAppMetaData)_[0-9a-f]+|addEL_hook|webkit\.messageHandlers)\b/;
 
 const normalizedOrigin = (value, base) => {
   if (!value) return null;
@@ -135,8 +135,10 @@ export const shouldDispatchCrash = (classification) => classification !== 'exter
   && classification !== 'recuperavel' && classification !== 'log';
 
 /* Família agrupa a issue: a mesma falha chega traduzida (#1425 GL, #1439 TR, #1445 FR) e com o
-   prefixo do launch watchdog. O fingerprint segue por mensagem, igual ao `index.astro`. */
-const PREFIXO_CRASH_RE = /^(?:falha ao abrir (?:a |o )?[^:]{1,40}:\s*|uncaught\s+|(?:type|reference|syntax|range)error:\s*)+/i;
+   prefixo do launch watchdog. O fingerprint segue por mensagem, igual ao `index.astro`.
+   `Error:` simples também sai: o window.onerror manda "Uncaught Error: x" e o watchdog manda
+   "Falha ao abrir partida: x" para o MESMO throw, e eram duas famílias. */
+const PREFIXO_CRASH_RE = /^(?:falha ao abrir (?:a |o )?[^:]{1,40}:\s*|uncaught\s+|(?:type|reference|syntax|range)?error:\s*)+/i;
 const ESPECIFICADOR_RE = /[“"'«‘]\s*([^”"'»’\s]+?)\s*[”"'»’]/;
 const NAO_MAPEADO_RE = /Failed to resolve module specifier|does not resolve to a valid URL|Module specifier, .*? does not start with/i;
 export function crashFamily(message = '') {

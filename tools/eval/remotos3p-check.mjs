@@ -16,7 +16,21 @@ const remoto = {
 };
 mp._relogioAgora = () => mp.interpAtrasoMs + 50;
 mp.updateRemoteBot(remoto, 1 / 60);
-assert.equal(lateral, 2, `inclinação remota perdeu velocidade lateral: ${lateral}`);
+// Lateral > 0 é a direita do corpo renderizado (−X local), o lado do strafe_right (docs/ANIM-3P.md).
+const direita = new THREE.Vector3(-1, 0, 0).applyQuaternion(remoto.mesh.group.quaternion);
+const esperada = 2 * direita.x;
+assert.ok(esperada < 0, `corpo com yaw 0 deixou de olhar +Z: direita ${direita.x}`);
+assert.ok(lateral !== 0 && Number.isFinite(lateral), `inclinação remota perdeu velocidade lateral: ${lateral}`);
+assert.ok(Math.abs(lateral - esperada) < 1e-9, `lateral remota com sinal trocado: ${lateral}, direita do corpo dá ${esperada}`);
+const lateralMedida = lateral;
+const humano = {
+  ...remoto, pos: new THREE.Vector3(), yaw: Math.PI / 2, _netBot: false, mesh: { ...remoto.mesh, group: new THREE.Group() },
+  _bufX: [0, 0], _bufZ: [0, 0.2], _bufYaw: [Math.PI / 2, Math.PI / 2],
+};
+mp.updateRemoteBot(humano, 1 / 60);
+const direitaHumano = new THREE.Vector3(-1, 0, 0).applyQuaternion(humano.mesh.group.quaternion);
+assert.ok(direitaHumano.z < -0.99, `humano remoto com yaw π/2 deixou de ter a direita em −Z: ${direitaHumano.z}`);
+assert.ok(Math.abs(lateral - 2 * direitaHumano.z) < 1e-9, `lateral remota com sinal trocado no humano andando em Z: ${lateral}, direita do corpo dá ${2 * direitaHumano.z}`);
 game.camera.position.set(100, 0, 0);
 mp.updateRemoteBot(remoto, 1 / 60);
 assert.equal(remoto.mesh.ctrl.lod, 2, 'remoto distante não recebeu LOD de animação');
@@ -67,4 +81,4 @@ net.snap = { tick: 3, t: 1.1, state: 'countdown', roundNum: 2, ents: [] };
 mp.applySnapshot();
 assert.equal(retomadas, 1, 'rodada online nova não encerrou a cerimônia dos corpos');
 mp.dispose();
-console.log('VERDE remotos3p: velocidade lateral 2 m/s');
+console.log(`VERDE remotos3p: lateral ${lateralMedida} m/s andando +X com yaw 0 (esquerda do corpo)`);

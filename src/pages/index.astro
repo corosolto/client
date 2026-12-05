@@ -319,7 +319,7 @@ window.__GEO_LANG__ = (function () {
     if (carteira.test(sourceText + '\n' + String(stack || '') + '\n' + String(mensagem || ''))) return false;
     // MESMA redação da `PONTE_INJETADA_RE` de `src/lib/error-provenance.mjs` - se os dois
     // lados discordarem, a ponte come cota aqui ou volta a abrir issue lá (BUG-76).
-    var injetado = /\b(?:__gCrWeb[A-Za-z0-9_$]*|__firefox__|DarkReader|__REACT_DEVTOOLS_GLOBAL_HOOK__|__VUE_DEVTOOLS_GLOBAL_HOOK__|webkit\.messageHandlers)\b/;
+    var injetado = /\b(?:__gCrWeb[A-Za-z0-9_$]*|__firefox__|DarkReader|__REACT_DEVTOOLS_GLOBAL_HOOK__|__VUE_DEVTOOLS_GLOBAL_HOOK__|__XL_CALLBACK_xl(?:ReportStatistics|GetAppMetaData)_[0-9a-f]+|addEL_hook|webkit\.messageHandlers)\b/;
     if (injetado.test(sourceText + '\n' + String(stack || '') + '\n' + String(mensagem || ''))) return false;
     // MESMA redação da `AUTOMACAO_RE` de `src/lib/error-provenance.mjs`: se os dois lados
     // discordarem, o arnês come cota aqui ou volta a abrir issue lá (BUG-151).
@@ -495,6 +495,11 @@ window.__GEO_LANG__ = (function () {
     if (!window.__CS_MAIN_READY__ && interna) erroDoBoot = e.error || new Error(String(msg));
     if (lancamento.ativo && interna && !erroDeContexto(String(msg))) lancamento.fail(e.error || new Error(String(msg)), loc);
   });
+  /* Error de outro realm (iframe, extensão) falha no `instanceof` e virava `new Error('Error: Na')`:
+     a mesma rejeição abria duas famílias, `na` e `error: na` (#1494/#1495). */
+  function comoErro(r){
+    return r && typeof r === 'object' && typeof r.message === 'string' ? r : new Error(String(r));
+  }
   window.addEventListener('unhandledrejection', function(e){
     var r = e.reason;
     var interna = origemDoJogo(null, r && r.stack, String((r && r.message) || r || ''));
@@ -503,7 +508,7 @@ window.__GEO_LANG__ = (function () {
     }
     if (interna) showDebug('promise', (r && r.message) || String(r), r && r.stack);
     reporta('promise', (r && r.message) || String(r), null, r && r.stack, !interna);
-    if (lancamento.ativo && interna && !erroIgnoravel(r) && !erroDeRede((r && r.message) || r)) lancamento.fail(r instanceof Error ? r : new Error(String(r)), 'promise');
+    if (lancamento.ativo && interna && !erroIgnoravel(r) && !erroDeRede((r && r.message) || r)) lancamento.fail(comoErro(r), 'promise');
   });
 
   /* Um erro global sozinho não prova que o jogo parou (extensões de carteira injetam
@@ -1383,6 +1388,7 @@ if (document.documentElement.dataset.ui === 'v3') TP_CSS.arquivos.forEach(functi
     <span id="char-preview-return" hidden></span>
     <div class="char-preview-box">
       <canvas id="char-preview" width="640" height="640"></canvas>
+      <div id="char-preview-placeholder" aria-hidden="true" hidden></div>
       <img id="char-preview-static" class="hidden" alt="">
       <video id="char-preview-video" class="hidden" muted loop playsinline></video>
       <div class="pv-equipment"><span id="char-preview-skin" hidden></span><span id="char-preview-weapon" hidden></span></div>
