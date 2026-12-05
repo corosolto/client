@@ -73,12 +73,19 @@ jobs:
         # branch e repositório; fork cai no lookup pela head com origem validada;
         # ambiguidade não escolhe (sweep cobre); lista truncada é fail-closed.
         run: |
+          PIN=""
           if [ -n "$PR_NUMBER" ]; then
-            # Dispatch traz o PR pelo input: valida que ele segue ABERTO —
-            # job contra PR fechado não decide nada (o sweep não re-dispara
-            # PR fechado, e rótulos de PR morto não têm efeito).
-            STATE_INPUT=$(gh pr view "$PR_NUMBER" --repo "$REPO" --json state --jq .state)
-            [ "$STATE_INPUT" = "OPEN" ] || PR_NUMBER=""
+            # Dispatch traz o PR pelo input: valida que ele segue ABERTO e
+            # captura a head como PIN da resolução — as leituras seguintes
+            # comparam com o PIN (job contra PR fechado não decide nada, e a
+            # head andando troca a decisão por outra).
+            INFO_INPUT=$(gh pr view "$PR_NUMBER" --repo "$REPO" --json state,headRefOid)
+            STATE_INPUT=$(jq -r .state <<< "$INFO_INPUT")
+            if [ "$STATE_INPUT" = "OPEN" ]; then
+              PIN=$(jq -r .headRefOid <<< "$INFO_INPUT")
+            else
+              PR_NUMBER=""
+            fi
           fi
           if [ -z "$PR_NUMBER" ] && [ -n "$RUN_PR" ]; then
             INFO=$(gh pr view "$RUN_PR" --repo "$REPO" --json state,headRefOid,headRefName,headRepository)
@@ -92,6 +99,7 @@ jobs:
               && [ "$BRANCH_ATUAL" = "$RUN_BRANCH" ] \
               && [ -n "$REPO_ATUAL" ] && [ -n "$RUN_REPO_ID" ] && [ "$REPO_ATUAL" = "$RUN_REPO_ID" ]; then
               PR_NUMBER="$RUN_PR"
+              PIN="$RUN_HEAD"
             fi
           elif [ -z "$PR_NUMBER" ] && [ -n "$RUN_HEAD" ]; then
             LISTA=$(gh pr list --repo "$REPO" --state open \
@@ -104,6 +112,7 @@ jobs:
                                 and ((.headRepository.id // "") != "" and .headRepository.id == $r)) | .number]' <<< "$LISTA")
               if [ "$(jq length <<< "$MATCHES")" = "1" ]; then
                 PR_NUMBER=$(jq -r '.[0]' <<< "$MATCHES")
+                PIN="$RUN_HEAD"
               fi
             fi
           fi
@@ -112,6 +121,7 @@ jobs:
             echo "skip=1" >> "$GITHUB_OUTPUT"
           else
             echo "number=$PR_NUMBER" >> "$GITHUB_OUTPUT"
+            echo "head=$PIN" >> "$GITHUB_OUTPUT"
             echo "PR_NUMBER=$PR_NUMBER" >> "$GITHUB_ENV"
           fi
       - name: Guard de identidade
@@ -139,17 +149,20 @@ jobs:
         if: steps.pr.outputs.skip != '1'
         id: fetch
         env:
-          RUN_HEAD: ${{ github.event.workflow_run.head_sha }}
+          # PIN da resolução (head validada no resolve; == head do run no
+          # workflow_run): head que andou desde a resolução encerra o run.
+          PIN: ${{ steps.pr.outputs.head }}
         run: |
           GH_TOKEN="${{ github.token }}" gh pr view "$PR_NUMBER" --json title,body,labels,files,additions,deletions,changedFiles,baseRefName,baseRefOid,mergeStateStatus,headRefName,headRefOid,headRepository,author,assignees,statusCheckRollup,latestReviews,reviewRequests,reviewDecision > /tmp/pr.json
           # O snapshot que alimenta roteamento, atestação e classificação tem de
-          # ser da head do RUN: head que andou encerra quieto — o push novo traz
-          # o pr-fast, que traz este watcher de novo com a head certa.
+          # ser da head do PIN da resolução: head que andou encerra quieto — o
+          # push novo traz o pr-fast, que traz este watcher de novo com a head
+          # certa. PR fechado idem: nada a decidir.
           # ok=1 é EXIGÊNCIA POSITIVA dos passos seguintes: passo pulado deixa
           # output vazio, e output vazio não pode autorizar (steps pulados
           # preservam o sucesso do job).
-          if [ -n "$RUN_HEAD" ] && [ "$(python3 -c "import json; print(json.load(open('/tmp/pr.json'))['headRefOid'])")" != "$RUN_HEAD" ]; then
-            echo "::notice::head moved before the snapshot (run $RUN_HEAD); leaving for the next run"
+          if [ -n "$PIN" ] && [ "$(python3 -c "import json; print(json.load(open('/tmp/pr.json'))['headRefOid'])")" != "$PIN" ]; then
+            echo "::notice::head moved before the snapshot (pin $PIN); leaving for the next run"
           else
             echo "ok=1" >> "$GITHUB_OUTPUT"
           fi
@@ -209,14 +222,15 @@ jobs:
         if: steps.fetch.outputs.ok == '1'
         id: refresh
         env:
-          RUN_HEAD: ${{ github.event.workflow_run.head_sha }}
+          PIN: ${{ steps.pr.outputs.head }}
         run: |
           GH_TOKEN="${{ github.token }}" gh pr view "$PR_NUMBER" --json title,body,labels,files,additions,deletions,changedFiles,baseRefName,baseRefOid,mergeStateStatus,headRefName,headRefOid,headRepository,author,assignees,statusCheckRollup,latestReviews,reviewRequests,reviewDecision > /tmp/pr.json
-          # Este snapshot entra na atestação: mesma exigência de head do RUN — head
-          # que andou entre o fetch e o refresh encerra o run (o pr-fast do push
-          # novo traz o watcher de novo). ok=1 positivo para os passos seguintes.
-          if [ -n "$RUN_HEAD" ] && [ "$(python3 -c "import json; print(json.load(open('/tmp/pr.json'))['headRefOid'])")" != "$RUN_HEAD" ]; then
-            echo "::notice::head moved before the refreshed snapshot (run $RUN_HEAD); leaving for the next run"
+          # Este snapshot entra na atestação: mesma exigência de head do PIN —
+          # head que andou entre o fetch e o refresh encerra o run (o pr-fast do
+          # push novo traz o watcher de novo), e PR fechado não decide.
+          # ok=1 positivo para os passos seguintes.
+          if [ -n "$PIN" ] && [ "$(python3 -c "import json; print(json.load(open('/tmp/pr.json'))['headRefOid'])")" != "$PIN" ]; then
+            echo "::notice::head moved before the refreshed snapshot (pin $PIN); leaving for the next run"
           else
             echo "ok=1" >> "$GITHUB_OUTPUT"
           fi
@@ -331,13 +345,22 @@ jobs:
           pr['reviewRequests'] = gate.get('reviewRequests') or []
           open('/tmp/pr.json', 'w').write(json.dumps(pr))
           PY
-      - name: Fail if the head moved before labels and state are published
+      - name: Fail if the head moved or the PR closed before effects
         if: steps.refresh.outputs.ok == '1'
+        # Última barreira antes dos efeitos (rótulos, review pedida, comentário
+        # de estado): UMA leitura da API traz head E estado — head que andou
+        # aborta (o sweep reclassifica a nova) e PR fechado não decide nada.
         run: |
-          HEAD_ATUAL=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq '.head.sha')
+          INFO_EFEITO=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER")
+          HEAD_ATUAL=$(jq -r .head.sha <<< "$INFO_EFEITO")
+          STATE_ATUAL=$(jq -r .state <<< "$INFO_EFEITO")
           HEAD_ATESTADA=$(python3 -c "import json; print(json.load(open('/tmp/pr.json'))['headRefOid'])")
           if [ "$HEAD_ATUAL" != "$HEAD_ATESTADA" ]; then
             echo "::error::head moved during classification: attested $HEAD_ATESTADA, remote $HEAD_ATUAL; aborting so the sweep reclassifies the new head"
+            exit 1
+          fi
+          if [ "$STATE_ATUAL" != "open" ]; then
+            echo "::error::pull request closed during classification (state $STATE_ATUAL); no effects on a closed PR"
             exit 1
           fi
       - name: Apply labels

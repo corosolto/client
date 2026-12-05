@@ -176,8 +176,8 @@ function falhasMetadata(texto) {
       /* Dispatch traz o PR pelo input: o resolve TEM de validar que o PR segue
          ABERTO — job contra PR fechado decide nada e o Estraga mediu isso como
          major (revisão 6200056128 do #1531). */
-      const validaAberto = /gh pr view "\$PR_NUMBER" --repo "\$REPO" --json state --jq \.state/.test(normalizado)
-        && /\[ "\$STATE_INPUT" = "OPEN" \] \|\| PR_NUMBER=""/.test(normalizado);
+      const validaAberto = /gh pr view "\$PR_NUMBER" --repo "\$REPO" --json state,headRefOid/.test(normalizado)
+        && /if \[ "\$STATE_INPUT" = "OPEN" \]; then/.test(normalizado);
       if (env.GH_TOKEN !== '${{ github.token }}' || overrides.length !== 0 || hasWrite || !temAssociacao || !identidadePorId || !validaAberto) {
         locais.push(`job ${job} resolve o PR fora do desenho (token, override, escrita, sem associação do run, sem identidade por ID ou sem validar PR aberto no dispatch)`);
       }
@@ -226,7 +226,7 @@ function falhasMetadata(texto) {
     'resolve-sem-repo': [cmdLookup, cmdLookup.replace(' --repo "$REPO"', '')],
     'resolve-sem-id': ['.headRepository.id', '.headRepository.full_name', true],
     'resolve-id-numerico': ['workflow_run.head_repository.node_id', 'workflow_run.head_repository.id'],
-    'resolve-pr-fechado': ['[ "$STATE_INPUT" = "OPEN" ] || PR_NUMBER=""', 'true'],
+    'resolve-pr-fechado': ['if [ "$STATE_INPUT" = "OPEN" ]; then', 'if true; then'],
   };
   const texto = (MUT && mutacoesResolve[MUT])
     ? (mutacoesResolve[MUT][2]
@@ -275,9 +275,11 @@ function falhasMetadata(texto) {
     if (!texto.includes(marcaPost)) falhas.push(`WSEC4 ${nome} publica o check fora da head avaliada`);
   }
   const classifyTxt = readFileSync(join(DIR, 'csbrasil-bot-pr-classify.yml'), 'utf8');
-  if (!/Fail if the head moved before labels and state are published/.test(classifyTxt)
-      || !/HEAD_ATUAL.*HEAD_ATESTADA/.test(classifyTxt)) {
-    falhas.push('WSEC4 csbrasil-bot-pr-classify.yml perdeu a reconferência de head antes de publicar rótulos e estado');
+  if (!/Fail if the head moved or the PR closed before effects/.test(classifyTxt)
+      || !/HEAD_ATUAL.*HEAD_ATESTADA/.test(classifyTxt)
+      || !/\[ "\$STATE_ATUAL" != "open" \]/.test(classifyTxt)
+      || !/gh api "repos\/\$GITHUB_REPOSITORY\/pulls\/\$PR_NUMBER"\s*\n?\s*HEAD_ATUAL|INFO_EFEITO=\$\(gh api "repos\/\$GITHUB_REPOSITORY\/pulls\/\$PR_NUMBER"\)/.test(classifyTxt)) {
+    falhas.push('WSEC4 csbrasil-bot-pr-classify.yml perdeu a reconferência de head/estado antes de publicar rótulos e estado');
   }
 }
 
@@ -304,9 +306,11 @@ function falhasMetadata(texto) {
       if (!janela.includes("EVALUATED_TEXT=$(jq -S '{title: .title, body: .body}'") || !janela.includes("CURRENT_TEXT=$(jq -S '{title: .title, body: .body}'")) f.push(`WSEC5 ${nome} não projeta título/corpo avaliado e atual para comparação`);
       if (!janela.includes(comparacaoTexto)) f.push(`WSEC5 ${nome} não compara o texto atual com o avaliado antes do POST — texto trocado sem push herda o sucesso`);
       if (!/python3 scripts\/ci\/pr_language\.py/.test(janela)) f.push(`WSEC5 ${nome} não reavalia o texto atual quando ele mudou`);
+      if (!/STATE_ATUAL=\$\(jq -r \.state \/tmp\/pr-current\.json\)/.test(janela) || !/\[ "\$STATE_ATUAL" != "open" \]/.test(janela)) f.push(`WSEC5 ${nome} não recusa publicação em PR fechado`);
       if (!janela.includes('-f "conclusion=$CONCLUSION_TO_PUBLISH"') || !janela.includes('-f "output[title]=$SUMMARY_TO_PUBLISH"')) f.push(`WSEC5 ${nome} publica conclusão/summary que não passam pela reavaliação do texto`);
     } else {
-      if (!/gh pr view "\$PR_NUMBER" --repo "\$REPO" --json title,labels,baseRefName,baseRefOid,headRefOid > \/(tmp\/)?hotfix-ancestry-current\.json/.test(janela)) f.push(`WSEC5 ${nome} não relê a entrada de política atual (com headRefOid) antes de publicar`);
+      if (!/gh pr view "\$PR_NUMBER" --repo "\$REPO" --json title,labels,baseRefName,baseRefOid,headRefOid,state > \/(tmp\/)?hotfix-ancestry-current\.json/.test(janela)) f.push(`WSEC5 ${nome} não relê a entrada de política atual (com headRefOid e estado) antes de publicar`);
+      if (!/\[ "\$STATE_ATUAL" != "OPEN" \]/.test(janela)) f.push(`WSEC5 ${nome} não recusa publicação em PR fechado`);
       if (!janela.includes(headEntrada[0])) f.push(`WSEC5 ${nome} não extrai a head da MESMA leitura que alimenta a decisão — head e entrada de snapshots diferentes`);
       if (!janela.includes("ENTRADA_AVALIADA=$(jq -S") || !janela.includes("ENTRADA_ATUAL=$(jq -S")) f.push(`WSEC5 ${nome} não projeta a entrada de política (título/rótulos/base) avaliada e atual`);
       if (!janela.includes(comparacaoEntrada)) f.push(`WSEC5 ${nome} não compara a entrada atual com a avaliada antes do POST — corrida de título/rótulo/base herda o sucesso`);

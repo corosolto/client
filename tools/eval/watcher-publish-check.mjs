@@ -127,8 +127,8 @@ function resumo(publicacoes) {
 /* ---- english (pr-language.yml) ---- */
 {
   const bloco = blocoPublicacao('pr-language.yml', 'Publish the english check');
-  const ingles = { title: 'fix: repair lobby reconnect', body: 'Repair the reconnect handling for the lobby player.', head: { sha: HEAD_AVALIADA } };
-  const portugues = { title: 'fix: correção do lobby', body: 'Corrige o erro quando o jogador entra no mapa.', head: { sha: HEAD_AVALIADA } };
+  const ingles = { title: 'fix: repair lobby reconnect', body: 'Repair the reconnect handling for the lobby player.', head: { sha: HEAD_AVALIADA }, state: 'open' };
+  const portugues = { title: 'fix: correção do lobby', body: 'Corrige o erro quando o jogador entra no mapa.', head: { sha: HEAD_AVALIADA }, state: 'open' };
   const portuguesHeadNova = { ...portugues, head: { sha: HEAD_NOVA } };
   const envSucesso = { CONCLUSION: 'success', SUMMARY: 'PR title and description are in English' };
 
@@ -171,8 +171,15 @@ function resumo(publicacoes) {
     bloco, tipo: 'english', prAvaliado: ingles, prAtual: { ...ingles, head: { sha: HEAD_NOVA } }, prViewAtual: ingles,
     envExtra: envSucesso,
   });
+  const fechado = cenario({
+    nome: 'english · PR fechado na mesma head não publica',
+    bloco, tipo: 'english', prAvaliado: ingles, prAtual: { ...ingles, state: 'closed' }, prViewAtual: { ...ingles, state: 'closed' },
+    envExtra: envSucesso,
+  });
   const r3 = resumo(headAndou.publicacoes);
   verificar(headAndou.nome, headAndou.codigo === 0 && r3.total === 0, `exit ${headAndou.codigo}, posts ${r3.total}`);
+  const rFech = resumo(fechado.publicacoes);
+  verificar(fechado.nome, fechado.codigo === 0 && rFech.total === 0, `exit ${fechado.codigo}, posts ${rFech.total}`);
 }
 
 /* ---- hotfix-ancestry (hotfix-ancestry.yml) ---- */
@@ -184,9 +191,10 @@ function resumo(publicacoes) {
     baseRefName: 'staging',
     baseRefOid: '1111111111111111111111111111111111111111',
     headRefOid: HEAD_AVALIADA,
+    state: 'OPEN',
   };
   const envSucesso = { CONCLUSION: 'success', SUMMARY: 'Hotfix ancestry is main-only; complete diff and head/base OIDs are attested.' };
-  const mesmaEntrada = { title: avaliado.title, labels: avaliado.labels, baseRefName: avaliado.baseRefName, baseRefOid: avaliado.baseRefOid, headRefOid: HEAD_AVALIADA };
+  const mesmaEntrada = { title: avaliado.title, labels: avaliado.labels, baseRefName: avaliado.baseRefName, baseRefOid: avaliado.baseRefOid, headRefOid: HEAD_AVALIADA, state: 'OPEN' };
 
   const controle = cenario({
     nome: 'ancestry · entrada intacta publica o veredito avaliado',
@@ -230,6 +238,15 @@ function resumo(publicacoes) {
   });
   const rHead = resumo(headEEntrada.publicacoes);
   verificar(headEEntrada.nome, headEEntrada.codigo === 0 && rHead.total === 0, `exit ${headEEntrada.codigo}, posts ${rHead.total}`);
+
+  const fechadoAnc = cenario({
+    nome: 'ancestry · PR fechado na mesma head não publica',
+    bloco, tipo: 'ancestry', prAvaliado: avaliado,
+    prAtual: { ...mesmaEntrada, state: 'closed' }, prViewAtual: { ...mesmaEntrada, state: 'closed' },
+    envExtra: envSucesso,
+  });
+  const rFechado = resumo(fechadoAnc.publicacoes);
+  verificar(fechadoAnc.nome, fechadoAnc.codigo === 0 && rFechado.total === 0, `exit ${fechadoAnc.codigo}, posts ${rFechado.total}`);
 
   const headAndou = cenario({
     nome: 'ancestry · head andou não publica',
