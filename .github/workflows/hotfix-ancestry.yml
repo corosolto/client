@@ -1,52 +1,186 @@
 name: hotfix-ancestry-gate
 
+# O check `hotfix-ancestry` (exigido pelo ruleset) rodava em `pull_request_target`,
+# bloqueado por default em repositórios públicos desde 02/12/2026. Migração para o
+# padrão watcher: o job roda no contexto da REF PADRÃO (main) — YAML e checkout da
+# main, dados do PR pela API, nada executado da head. O `workflow_run` dispara
+# depois do pr-fast do PR completar; a varredura de 15 minutos cobre o que não
+# dispara (labels/base, PR de fork aguardando aprovação) e dispara por PR.
+# O check `hotfix-ancestry` é PUBLICADO na head do PR por este workflow porque o
+# job do dispatch/schedule não roda na head do PR.
 on:
-  pull_request_target:
-    types: [opened, edited, labeled, unlabeled, reopened, synchronize, ready_for_review]
+  workflow_run:
+    workflows: [pr-fast]
+    types: [completed]
   workflow_dispatch:
     inputs:
       pr_number:
         description: Pull request number to verify
         required: true
         type: number
+  schedule:
+    - cron: '17,32,47,2 * * * *'
 
 permissions:
   contents: read
   pull-requests: read
+  checks: write
 
 concurrency:
-  group: hotfix-ancestry-${{ github.event.pull_request.number || inputs.pr_number }}
+  group: hotfix-ancestry-${{ inputs.pr_number || github.event.workflow_run.pull_requests[0].number || github.event.workflow_run.id || 'sweep' }}
   cancel-in-progress: true
 
 jobs:
+  varredura:
+    if: github.event_name == 'schedule'
+    # Dispatch por workflow_run precisa de actions:write; sem isso a varredura
+    # falhava silenciosamente (403 mascarada). Falha de dispatch agora é
+    # visível: ::error:: e o job reprova no fim.
+    permissions:
+      actions: write
+      pull-requests: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Varredura roda ANTES de qualquer checkout: todo gh leva --repo. Permissões
+      # por job SUBSTITUEM as do workflow — a varredura precisa das suas próprias.
+      # Listagem validada antes do loop: falha sem saída não vira zero iterações
+      # verdes; lista no limite é truncada e desconhecida — fail-closed.
+      - name: Dispara o gate por PR aberto
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          LISTA=$(gh pr list --repo "$REPO" --state open --limit 300 --json number --jq '.[].number') || {
+            echo "::error::listagem de PRs abertos falhou"
+            exit 1
+          }
+          if [ "$(wc -l <<< "$LISTA" | tr -d ' ')" -ge 300 ]; then
+            echo "::error::lista de PRs abertos truncada em 300; varredura incompleta"
+            exit 1
+          fi
+          [ -n "$LISTA" ] || echo "::notice::nenhum PR aberto para o hotfix-ancestry"
+          erros=0
+          for pr in $LISTA; do
+            if ! gh workflow run hotfix-ancestry.yml --repo "$REPO" --ref main -f "pr_number=$pr"; then
+              echo "::error::dispatch do hotfix-ancestry falhou para o PR #$pr"
+              erros=$((erros + 1))
+            fi
+          done
+          [ "$erros" -eq 0 ] || exit 1
+
   verify:
-    name: hotfix-ancestry
+    if: github.event_name != 'schedule'
+    name: hotfix-ancestry-check
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      GH_TOKEN: ${{ secrets.CSBRASIL_BOT_TOKEN }}
-      PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
+      GH_TOKEN: ${{ github.token }}
+      PR_NUMBER: ${{ inputs.pr_number || '' }}
+      REPO: ${{ github.repository }}
     steps:
-      - name: Guard bot identity
+      # Resolve antes do checkout: todo gh leva --repo (sem ele, gh pr em
+      # diretório sem git falha). Associação do run primeiro, validando a head;
+      # fork cai no lookup pela head; ambiguidade não escolhe (sweep cobre).
+      - name: Resolve the pull request
+        id: pr
+        env:
+          RUN_HEAD: ${{ github.event.workflow_run.head_sha }}
+          RUN_BRANCH: ${{ github.event.workflow_run.head_branch || '' }}
+          RUN_REPO_ID: ${{ github.event.workflow_run.head_repository.node_id || '' }}
+          RUN_PR: ${{ github.event.workflow_run.pull_requests[0].number || '' }}
         run: |
-          if [ -z "$GH_TOKEN" ]; then
-            echo "::error::CSBRASIL_BOT_TOKEN is required to verify hotfix ancestry."
-            exit 1
+          PIN=""
+          if [ -n "$PR_NUMBER" ]; then
+            # Dispatch traz o PR pelo input: valida que ele segue ABERTO e
+            # captura a head como PIN da resolução — job contra PR fechado não
+            # decide nada e a head que andou troca a decisão por outra.
+            INFO_INPUT=$(gh pr view "$PR_NUMBER" --repo "$REPO" --json state,headRefOid)
+            STATE_INPUT=$(jq -r .state <<< "$INFO_INPUT")
+            if [ "$STATE_INPUT" = "OPEN" ]; then
+              PIN=$(jq -r .headRefOid <<< "$INFO_INPUT")
+            else
+              PR_NUMBER=""
+            fi
+          fi
+          if [ -z "$PR_NUMBER" ] && [ -n "$RUN_PR" ]; then
+            INFO=$(gh pr view "$RUN_PR" --repo "$REPO" --json state,headRefOid,headRefName,headRepository)
+            STATE=$(jq -r .state <<< "$INFO")
+            HEAD_ATUAL=$(jq -r .headRefOid <<< "$INFO")
+            BRANCH_ATUAL=$(jq -r .headRefName <<< "$INFO")
+            # Identidade por ID: gh pr view entrega headRepository.full_name null
+            # (nameWithOwner vazio); o ID bate com head_repository.node_id do run.
+            REPO_ATUAL=$(jq -r .headRepository.id <<< "$INFO")
+            if [ "$STATE" = "OPEN" ] && [ "$HEAD_ATUAL" = "$RUN_HEAD" ] \
+              && [ "$BRANCH_ATUAL" = "$RUN_BRANCH" ] \
+              && [ -n "$REPO_ATUAL" ] && [ -n "$RUN_REPO_ID" ] && [ "$REPO_ATUAL" = "$RUN_REPO_ID" ]; then
+              PR_NUMBER="$RUN_PR"
+              PIN="$RUN_HEAD"
+            fi
+          elif [ -z "$PR_NUMBER" ] && [ -n "$RUN_HEAD" ]; then
+            LISTA=$(gh pr list --repo "$REPO" --state open \
+              --json number,headRefOid,headRefName,headRepository --limit 300)
+            if [ "$(jq length <<< "$LISTA")" -ge 300 ]; then
+              echo "::notice::open PR list truncated at 300; refusing to resolve by head"
+            else
+              MATCHES=$(jq --arg h "$RUN_HEAD" --arg b "$RUN_BRANCH" --arg r "$RUN_REPO_ID" \
+                '[.[] | select(.headRefOid == $h and .headRefName == $b
+                                and ((.headRepository.id // "") != "" and .headRepository.id == $r)) | .number]' <<< "$LISTA")
+              if [ "$(jq length <<< "$MATCHES")" = "1" ]; then
+                PR_NUMBER=$(jq -r '.[0]' <<< "$MATCHES")
+                PIN="$RUN_HEAD"
+              fi
+            fi
+          fi
+          if [ -z "$PR_NUMBER" ]; then
+            echo "::notice::no single open pull request for this event; nothing to verify"
+            echo "skip=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "number=$PR_NUMBER" >> "$GITHUB_OUTPUT"
+            echo "head=$PIN" >> "$GITHUB_OUTPUT"
           fi
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        if: steps.pr.outputs.skip != '1'
         with:
           fetch-depth: 0
           filter: blob:none
           sparse-checkout: scripts/ci
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        if: steps.pr.outputs.skip != '1'
         with:
           python-version: '3.13'
       - name: Require main-only ancestry for hotfixes targeting main
+        if: steps.pr.outputs.skip != '1'
+        id: ancestry
+        env:
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+          # PIN da resolução (== head do run no workflow_run; no dispatch é a
+          # head capturada na validação OPEN) — cobre os dois gatilhos.
+          PIN: ${{ steps.pr.outputs.head }}
         run: |
-          gh pr view "$PR_NUMBER" --json title,labels,baseRefName,baseRefOid,headRefName,headRefOid,headRepository > /tmp/hotfix-ancestry-pr.json
+          gh pr view "$PR_NUMBER" --repo "$REPO" --json title,labels,baseRefName,baseRefOid,headRefName,headRefOid,headRepository,state > /tmp/hotfix-ancestry-pr.json
+          # O snapshot avaliado tem de ser da head do PIN da resolução: head que
+          # andou deixa a avaliação para o próximo run; PR fechado não decide.
+          if [ -z "$PIN" ]; then
+            echo "::notice::no head pin from the resolver; leaving for the next run"
+            echo "skip=1" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$(jq -r .headRefOid /tmp/hotfix-ancestry-pr.json)" != "$PIN" ]; then
+            echo "::notice::head moved before evaluation (pin $PIN); leaving for the next run"
+            echo "skip=1" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$(jq -r .state /tmp/hotfix-ancestry-pr.json)" != "OPEN" ]; then
+            echo "::notice::pull request closed before evaluation; nothing to verify"
+            echo "skip=1" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           python3 scripts/ci/release_policy.py --selftest
           python3 scripts/ci/pr_attestation.py --selftest
-          python3 - <<'PY'
+          CONCLUSION=success
+          SUMMARY="Hotfix ancestry is main-only; complete diff and head/base OIDs are attested."
+          python3 - <<'PY' || { CONCLUSION=failure; SUMMARY="Hotfix must contain the current main as ancestor and no unpublished staging commits."; }
           import json, os, subprocess, sys
           pr = json.load(open('/tmp/hotfix-ancestry-pr.json'))
           channel = json.loads(subprocess.check_output([
@@ -71,3 +205,58 @@ jobs:
               sys.exit(1)
           print('Hotfix ancestry is main-only; complete diff and head/base OIDs are attested.')
           PY
+          echo "conclusion=$CONCLUSION" >> "$GITHUB_OUTPUT"
+          echo "summary=$SUMMARY" >> "$GITHUB_OUTPUT"
+          [ "$CONCLUSION" = success ] || exit 1
+      - name: Publish the hotfix-ancestry check on the pull request head
+        # Sem conclusão publicável (infra falhou antes de avaliar), o check fica
+        # AUSENTE na head — required ausente não mescla, e o próximo sweep refaz.
+        # Vermelho só quando a avaliação de fato reprovou.
+        # TOCTOU: o check só sobe na head que foi AVALIADA. Head que andou entre a
+        # avaliação e a publicação deixa o check ausente (o push novo dispara o
+        # pr-fast, que traz o watcher de novo); nunca aprova head não avaliada.
+        # CORRIDA da entrada de política: título, rótulos ou base podem mudar SEM
+        # push (mesma head) — o veredito avaliado vale para a entrada que o
+        # alimentou, e um sucesso antigo não pode representar a entrada nova
+        # (ex.: título vira "hotfix:" depois do verde). Entrada divergente
+        # publica reprovação explícita (fail-closed); o sweep de 15 min reavalia
+        # e publica o veredito da entrada atual.
+        if: steps.pr.outputs.skip != '1' && steps.ancestry.outputs.skip != '1' && always() && steps.ancestry.outputs.conclusion != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+          CONCLUSION: ${{ steps.ancestry.outputs.conclusion }}
+          SUMMARY: ${{ steps.ancestry.outputs.summary }}
+        run: |
+          # Uma ÚNICA leitura alimenta head e decisão: a head (headRefOid) e a
+          # entrada de política vêm do MESMO snapshot. Head que anda entre
+          # duas leituras separadas nunca deixa a entrada da head nova decidida
+          # e publicada na head antiga.
+          gh pr view "$PR_NUMBER" --repo "$REPO" --json title,labels,baseRefName,baseRefOid,headRefOid,state > /tmp/hotfix-ancestry-current.json
+          EVALUATED_SHA=$(jq -r .headRefOid /tmp/hotfix-ancestry-pr.json)
+          HEAD_SHA=$(jq -r .headRefOid /tmp/hotfix-ancestry-current.json)
+          if [ "$HEAD_SHA" != "$EVALUATED_SHA" ]; then
+            echo "::notice::head moved after evaluation (evaluated $EVALUATED_SHA, current $HEAD_SHA); check left absent for the next run"
+            exit 0
+          fi
+          STATE_ATUAL=$(jq -r .state /tmp/hotfix-ancestry-current.json)
+          if [ "$STATE_ATUAL" != "OPEN" ]; then
+            echo "::notice::pull request closed ($STATE_ATUAL); no check published on a closed PR"
+            exit 0
+          fi
+          ENTRADA_AVALIADA=$(jq -S '{title: .title, labels: [.labels[].name] | sort, base: .baseRefName, baseOid: .baseRefOid}' /tmp/hotfix-ancestry-pr.json)
+          ENTRADA_ATUAL=$(jq -S '{title: .title, labels: [.labels[].name] | sort, base: .baseRefName, baseOid: .baseRefOid}' /tmp/hotfix-ancestry-current.json)
+          CONCLUSION_TO_PUBLISH="$CONCLUSION"
+          SUMMARY_TO_PUBLISH="$SUMMARY"
+          if [ "$ENTRADA_ATUAL" != "$ENTRADA_AVALIADA" ]; then
+            echo "::notice::hotfix policy inputs (title/labels/base) changed during the run with the same head; publishing failure until the next sweep re-evaluates"
+            CONCLUSION_TO_PUBLISH=failure
+            SUMMARY_TO_PUBLISH="Hotfix policy inputs (title, labels, or base) changed during evaluation; re-verification is scheduled within 15 minutes."
+          fi
+          RUN_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          gh api -X POST "repos/$REPO/check-runs" \
+            -f "name=hotfix-ancestry" -f "head_sha=$EVALUATED_SHA" \
+            -f "status=completed" -f "conclusion=$CONCLUSION_TO_PUBLISH" \
+            -f "output[title]=$SUMMARY_TO_PUBLISH" \
+            -f "output[summary]=$SUMMARY_TO_PUBLISH (verified by hotfix-ancestry from the default branch)" \
+            -f "details_url=$RUN_URL"

@@ -17,6 +17,13 @@ import json
 import os
 import sys
 
+try:
+    from scripts.ci.bot_sweep import fingerprint
+    from scripts.ci.release_policy import is_hotfix
+except ImportError:  # executado como script: sys.path[0] é scripts/ci
+    from bot_sweep import fingerprint
+    from release_policy import is_hotfix
+
 GOOD = {"SUCCESS", "SKIPPED", "NEUTRAL"}
 POLICY_CONTEXT = "politica-merge"
 # Workflows do próprio bot não são portão: o run que avalia aparece IN_PROGRESS no rollup
@@ -106,14 +113,52 @@ def decide(pr: dict) -> dict:
         "needs-estragacodigo-resolution" in labels
         and "estragacodigo-resolved" not in labels
     )
+    # Provas de classificação para o merge (sem os gatilhos de review no classify, o
+    # sweep reclassifica com latência de até 15 min; a decisão usada nesse intervalo
+    # tem de provar o que avaliou):
+    # - `classify_state` é o estado de classificação publicado pelo login do bot: carrega
+    #   a head e o digest da projeção canônica dos pareceres que o classificador
+    #   REALMENTE viu (a leitura que alimentou o gate do estraga-codigo) — parecer que
+    #   entrou depois dessa leitura não está no digest, e fica fora.
+    # - `estragacodigo_resolved_at` responde se houve aceite DEPOIS do último parecer do
+    #   estraga-codigo; parecer mais novo que a resolução é pendência, não limpeza.
+    # A decisão de merge exige a prova MESMO SEM parecer visível (lista vazia ou
+    # indisponível não prova classificação da head), e quando a aprovação depende do
+    # rótulo `estragacodigo-resolved`, exige resolução legível E estritamente posterior
+    # ao último parecer dele. Desconhecimento e ambiguidade travam (mesma regra do
+    # resto do arquivo); nada aqui depende de thread do parecer.
+    reviews = pr.get("latestReviews") or []
+    state = pr.get("classify_state")
+    if not isinstance(state, dict):
+        state = None
+    resolved_at = pr.get("estragacodigo_resolved_at") or ""
+    reviews_do_estraga = [
+        review for review in reviews
+        if (review.get("author") or {}).get("login") == "estraga-codigo"
+    ]
+    ultimo_parecer = max(
+        (review.get("submittedAt") or "") for review in reviews_do_estraga
+    ) if reviews_do_estraga else ""
+    review_apos_resolucao = bool(resolved_at) and bool(ultimo_parecer) and ultimo_parecer > resolved_at
+    resolucao_ilegivel_ou_ambigua = (
+        "estragacodigo-resolved" in labels
+        and (not resolved_at or (bool(ultimo_parecer) and ultimo_parecer >= resolved_at))
+    )
+    classificacao_desconhecida = state is None
+    head_divergente = bool(state) and state.get("head_oid") != pr.get("headRefOid")
+    parecer_fora_do_digest = bool(state) and state.get("review_digest") != fingerprint(pr)["review_digest"]
     checks_green = bool(rollup_bruto) and check_rollup_ok(rollup_bruto)
-    hotfix_main = "hotfix" in labels and pr.get("baseRefName") == "main"
+    hotfix_main = is_hotfix(pr) and pr.get("baseRefName") == "main"
     hotfix_verified = any(
         item.get("__typename") == "CheckRun"
         and item.get("name") == "hotfix-ancestry"
         and item.get("conclusion") == "SUCCESS"
         for item in _latest_runs(rollup_bruto or [])
     )
+    # A atestação ATUAL (pr_attestation, base viva) é o que vale quando a regra de
+    # hotfix se aplica: o check homônimo por SHA não reage à base andando, e o
+    # rótulo não prova ancestralidade. Sem atestação verde, hotfix na main não passa.
+    hotfix_atestado = pr.get("hotfix_main_only") is True
     release_batch = (
         "release" in labels
         and not labels.intersection(HUMAN_LABELS | {"needs-hotfix-review"})
@@ -130,12 +175,36 @@ def decide(pr: dict) -> dict:
         and not human_blocked
         and (not hotfix_main or "release" in labels)
     )
-    batch_review_ok = "estragacodigo-resolved" in labels and pr.get("reviewDecision") != "CHANGES_REQUESTED"
+    batch_review_ok = (
+        "estragacodigo-resolved" in labels
+        and pr.get("reviewDecision") != "CHANGES_REQUESTED"
+        and not review_apos_resolucao
+        and bool(resolved_at)
+        and (not ultimo_parecer or ultimo_parecer < resolved_at)
+    )
 
     # O status bloqueia merge de gente também, então só o que a política proíbe acende:
     # falha = pendência a consertar; pendente = falta decisão (dono/draft) ou dado.
     if estragacodigo_blocked:
         policy = ("failure", "estraga-codigo findings unresolved (needs-estragacodigo-resolution)")
+    elif review_apos_resolucao:
+        policy = ("failure", "estraga-codigo review newer than the resolution; re-run the classifier")
+    elif classificacao_desconhecida:
+        policy = ("pending", "classification state unknown; re-run the bot")
+    elif head_divergente:
+        policy = ("pending", "classification predates the current head; re-run the bot")
+    elif parecer_fora_do_digest:
+        policy = ("pending", "reviews changed since the last classification; re-run the bot")
+    elif resolucao_ilegivel_ou_ambigua:
+        policy = ("pending", "resolution missing or not after the review; re-run the bot")
+    elif hotfix_main and not hotfix_atestado:
+        policy = ("failure", "hotfix ancestry not attested for the current base; re-run the bot")
+    elif pr.get("english_ok") is False:
+        # O check `english` por SHA não vê edição de título sem push nem distingue
+        # publicador: a decisão de merge reavalia o idioma com os dados ATUAIS.
+        policy = ("failure", "PR title or description is not English (re-evaluated at merge time)")
+    elif pr.get("english_ok") is not True:
+        policy = ("pending", "current PR language evidence unavailable; re-run the bot")
     elif "needs-hotfix-review" in labels:
         policy = ("failure", "hotfix ancestry needs review (needs-hotfix-review)")
     elif lista_incompleta and pr.get("full_diff_verified") is not True:
@@ -178,7 +247,7 @@ def decide(pr: dict) -> dict:
         and checks_green
         and required_green
         and not threads_desconhecidas and threads == 0
-        and (not hotfix_main or release_batch or hotfix_verified)
+        and (not hotfix_main or release_batch or (hotfix_verified and hotfix_atestado))
     )
     if auto_merge:
         policy = ("success", "no policy blocker; auto-merge armed")
@@ -192,14 +261,22 @@ def decide(pr: dict) -> dict:
         "touches_workflows": touches_workflows,
         "human_blocked": human_blocked,
         "lista_incompleta": lista_incompleta,
+        "review_apos_resolucao": review_apos_resolucao,
+        "resolucao_ilegivel_ou_ambigua": resolucao_ilegivel_ou_ambigua,
+        "english_ok": pr.get("english_ok") is True,
+        "hotfix_atestado": hotfix_atestado,
     }
 
 
 # O que muda sem mudar a política: checks terminando e o mergeable recalculado. O resto
 # (head, base, labels, arquivos, revisão, conversas, draft) mudou = decisão velha.
+# latestReviews, classify_state e estragacodigo_resolved_at ficam fora de VOLATILE de
+# propósito: um parecer novo do estraga-codigo tem de invalidar a decisão publicada.
 VOLATILE = {"statusCheckRollup", "mergeStateStatus"}
 POLICY_KEYS = ("auto_merge", "policy_state", "policy_description", "merge_kind",
-               "estragacodigo_blocked", "touches_workflows", "human_blocked", "lista_incompleta")
+               "estragacodigo_blocked", "touches_workflows", "human_blocked",
+               "lista_incompleta", "review_apos_resolucao", "resolucao_ilegivel_ou_ambigua",
+               "english_ok", "hotfix_atestado")
 
 
 def revalidate_decision(evaluated_pr, evaluated_result, current_pr):
@@ -226,20 +303,49 @@ def selftest() -> int:
         for contexto in REQUIRED_CONTEXTS["staging"] if contexto != POLICY_CONTEXT
     ]
     base = {
+        "english_ok": True,
         "isDraft": False,
         "labels": [{"name": "safe-automerge"}],
         "files": [{"path": "docs/a.md"}],
         "reviewDecision": "APPROVED",
         "mergeStateStatus": "CLEAN",
         "baseRefName": "staging",
+        "baseRefOid": "c" * 40,
+        "headRefName": "feature/example",
+        "headRefOid": "a" * 40,
         "statusCheckRollup": verdes,
         "unresolvedReviewThreads": 0,
     }
 
+    # O próprio base nasce classificado em dia (o caminho feliz é um PR que o bot
+    # já avaliou); com() preserva essa regra para as variações.
+    base["classify_state"] = fingerprint(
+        {k: v for k, v in base.items() if k not in VOLATILE})
+
     def com(**kw):
+        # Toda fixture nasce classificada em dia: o estado publicado pelo bot é o
+        # fingerprint do próprio PR (head e digest dos pareceres que o classificador
+        # viu). Casos de divergência sobrescrevem `classify_state` depois.
+        # O fingerprint da fixture ignora os campos VOLATILE: o estado real vem do
+        # comentário publicado e não muda quando um check termina ou o mergeable é
+        # recalculado — recalculá-lo aqui faria a revalidação abortar à toa.
         pr = dict(base)
         pr.update(kw)
+        volateis = {k: pr.pop(k) for k in ("statusCheckRollup", "mergeStateStatus") if k in pr}
+        if "classify_state" not in kw:
+            pr["classify_state"] = fingerprint(pr)
+        pr.update(volateis)
         return pr
+
+    def digest_sem(review_at, resolved_at):
+        """Estado publicado ANTES de um parecer: o digest não o contém."""
+        pr = dict(base)
+        pr.update(latestReviews=[{
+            "author": {"login": "estraga-codigo"}, "state": "COMMENTED",
+            "submittedAt": review_at,
+        }], estragacodigo_resolved_at=resolved_at)
+        pr["classify_state"] = fingerprint(pr)
+        return pr["classify_state"]
 
     casos = [
         ("caminho feliz mescla", base, True),
@@ -248,9 +354,54 @@ def selftest() -> int:
         ("PR que toca workflow não mescla", com(files=[{"path": ".github/workflows/ci.yml"}]), False),
         ("estragacodigo pendente bloqueia",
          com(labels=[{"name": "safe-automerge"}, {"name": "needs-estragacodigo-resolution"}]), False),
-        ("estragacodigo resolvido libera",
+        ("estragacodigo resolvido com data legível libera",
          com(labels=[{"name": "safe-automerge"}, {"name": "needs-estragacodigo-resolution"},
-                     {"name": "estragacodigo-resolved"}]), True),
+                     {"name": "estragacodigo-resolved"}],
+             estragacodigo_resolved_at="2026-12-03T12:00:00Z"), True),
+        ("resolução sem data não libera",
+         com(labels=[{"name": "safe-automerge"}, {"name": "needs-estragacodigo-resolution"},
+                     {"name": "estragacodigo-resolved"}]), False),
+        ("resolução na mesma data do parecer é ambígua e não libera",
+         com(labels=[{"name": "safe-automerge"}, {"name": "needs-estragacodigo-resolution"},
+                     {"name": "estragacodigo-resolved"}],
+             latestReviews=[{"author": {"login": "estraga-codigo"}, "state": "COMMENTED",
+                             "submittedAt": "2026-12-03T09:00:00Z"}],
+             estragacodigo_resolved_at="2026-12-03T09:00:00Z"), False),
+        ("parecer novo do estraga-codigo invalida a resolução (sem thread)",
+         com(latestReviews=[{"author": {"login": "estraga-codigo"}, "state": "COMMENTED",
+                             "submittedAt": "2026-12-03T10:00:00Z"}],
+             estragacodigo_resolved_at="2026-12-03T09:00:00Z"), False),
+        ("parecer novo do estraga-codigo invalida mesmo com digest em dia",
+         com(labels=[{"name": "safe-automerge"}, {"name": "needs-estragacodigo-resolution"},
+                     {"name": "estragacodigo-resolved"}],
+             latestReviews=[{"author": {"login": "estraga-codigo"}, "state": "COMMENTED",
+                             "submittedAt": "2026-12-03T10:00:00Z"}],
+             estragacodigo_resolved_at="2026-12-03T09:00:00Z"), False),
+        ("resolução depois do parecer, digest em dia, mescla",
+         com(latestReviews=[{"author": {"login": "estraga-codigo"}, "state": "COMMENTED",
+                             "submittedAt": "2026-12-03T08:00:00Z"}],
+             estragacodigo_resolved_at="2026-12-03T09:00:00Z"), True),
+        ("parecer que chegou depois da leitura do classify não consta no digest",
+         com(latestReviews=[{"author": {"login": "estraga-codigo"}, "state": "COMMENTED",
+                             "submittedAt": "2026-12-03T10:00:00Z"}],
+             estragacodigo_resolved_at="2026-12-03T11:00:00Z",
+             classify_state=digest_sem("2026-12-03T07:00:00Z", "2026-12-03T06:00:00Z")), False),
+        ("head divergente da classificação: pendente",
+         com(classify_state=dict(fingerprint(base), head_oid="b" * 40)), False),
+        ("prova de classificação ausente bloqueia mesmo sem parecer visível",
+         com(classify_state=None), False),
+        ("idioma reavaliado na decisão reprova título fora do inglês",
+         com(english_ok=False), False),
+        ("idioma reavaliado desconhecido bloqueia o merge",
+         com(english_ok=None), False),
+        ("parecer do estraga-codigo sem estado de classificação legível não mescla",
+         com(latestReviews=[{"author": {"login": "estraga-codigo"}, "state": "COMMENTED",
+                             "submittedAt": "2026-12-03T10:00:00Z"}],
+             estragacodigo_resolved_at="2026-12-03T11:00:00Z",
+             classify_state=None), False),
+        ("parecer novo de outro revisor com digest em dia não trava",
+         com(latestReviews=[{"author": {"login": "humano"}, "state": "APPROVED",
+                             "submittedAt": "2026-12-03T10:00:00Z"}]), True),
         ("label sem regra de revisão não bloqueia",
          com(labels=[{"name": "safe-automerge"}, {"name": "legacy-review-note"}]), True),
         ("mudança pedida não mescla", com(reviewDecision="CHANGES_REQUESTED"), False),
@@ -278,14 +429,23 @@ def selftest() -> int:
         ("rollup nulo não mescla", com(statusCheckRollup=None), False),
         ("rollup vazio não prova build verde", com(statusCheckRollup=[]), False),
         ("lote oficial verde mescla mesmo com superfícies sensíveis já integradas",
-         com(labels=[{"name": "release"}, {"name": "estragacodigo-resolved"}], files=[{"path": ".github/workflows/ci.yml"}],
+         com(labels=[{"name": "release"}, {"name": "estragacodigo-resolved"}],
+             estragacodigo_resolved_at="2026-12-03T12:00:00Z", files=[{"path": ".github/workflows/ci.yml"}],
              baseRefName="main", headRefName="staging",
              headRepository={"nameWithOwner": "corosolto/client"}, expected_repository="corosolto/client"), True),
         ("lote oficial sem resolução de revisão não mescla nem com aprovação",
-         com(labels=[{"name": "release"}], baseRefName="main", headRefName="staging",
-             headRepository={"nameWithOwner": "corosolto/client"}, expected_repository="corosolto/client"), False),
+          com(labels=[{"name": "release"}], baseRefName="main", headRefName="staging",
+              headRepository={"nameWithOwner": "corosolto/client"}, expected_repository="corosolto/client"), False),
+        ("lote resolvido com parecer novo do estraga-codigo não mescla",
+         com(labels=[{"name": "release"}, {"name": "estragacodigo-resolved"}],
+             baseRefName="main", headRefName="staging",
+             headRepository={"nameWithOwner": "corosolto/client"}, expected_repository="corosolto/client",
+             latestReviews=[{"author": {"login": "estraga-codigo"}, "state": "COMMENTED",
+                             "submittedAt": "2026-12-03T10:00:00Z"}],
+             estragacodigo_resolved_at="2026-12-03T09:00:00Z"), False),
         ("lote com lista incompleta e diff Git verificado mescla",
          com(labels=[{"name": "release"}, {"name": "estragacodigo-resolved"}],
+             estragacodigo_resolved_at="2026-12-03T12:00:00Z",
              files=None, changedFiles=1720, full_diff_verified=True,
              baseRefName="main", headRefName="staging",
              headRepository={"nameWithOwner": "corosolto/client"}, expected_repository="corosolto/client"), True),
@@ -296,6 +456,7 @@ def selftest() -> int:
              headRepository={"nameWithOwner": "corosolto/client"}, expected_repository="corosolto/client"), False),
         ("lote resolvido mescla sem reviewDecision formal",
          com(labels=[{"name": "release"}, {"name": "estragacodigo-resolved"}],
+             estragacodigo_resolved_at="2026-12-03T12:00:00Z",
              reviewDecision=None, baseRefName="main", headRefName="staging",
              headRepository={"nameWithOwner": "corosolto/client"}, expected_repository="corosolto/client"), True),
         ("lote com mudanças pedidas não mescla nem com label de resolução",
@@ -343,13 +504,31 @@ def selftest() -> int:
          com(labels=[{"name": "safe-automerge"}, {"name": "hotfix"}, {"name": "release"}],
              baseRefName="main",
              statusCheckRollup=[item for item in verdes if item["name"] != "hotfix-ancestry"]), False),
-        ("hotfix na main com ancestry verde mescla",
+        ("hotfix na main com ancestry verde e atestação atual mescla",
          com(labels=[{"name": "safe-automerge"}, {"name": "hotfix"}, {"name": "release"}],
-             baseRefName="main", statusCheckRollup=verdes), True),
-        ("hotfix na main com ancestry vermelha não mescla",
+             baseRefName="main", hotfix_main_only=True, statusCheckRollup=verdes), True),
+        ("título hotfix na main sem atestação não mescla",
+         com(labels=[{"name": "safe-automerge"}, {"name": "release"}], title="hotfix: fix a crash",
+             baseRefName="main", statusCheckRollup=verdes), False),
+        ("título hotfix na main com ancestry verde e atestação atual mescla",
+         com(labels=[{"name": "safe-automerge"}, {"name": "release"}], title="hotfix: fix a crash",
+             baseRefName="main", hotfix_main_only=True, statusCheckRollup=verdes), True),
+        ("título hotfix na staging segue a política da base",
+         com(labels=[{"name": "safe-automerge"}], title="hotfix: fix a crash",
+             baseRefName="staging", statusCheckRollup=verdes), True),
+        ("hotfix na main sem atestação atual não mescla",
          com(labels=[{"name": "safe-automerge"}, {"name": "hotfix"}, {"name": "release"}],
-             baseRefName="main",
-             statusCheckRollup=[{"__typename": "CheckRun", "name": "hotfix-ancestry", "conclusion": "FAILURE"}]), False),
+             baseRefName="main", statusCheckRollup=verdes), False),
+        ("hotfix na main com atestação vermelha não mescla",
+         com(labels=[{"name": "safe-automerge"}, {"name": "hotfix"}, {"name": "release"}],
+             baseRefName="main", hotfix_main_only=False, statusCheckRollup=verdes), False),
+        ("hotfix na main com ancestry vermelha não mescla (atestado verde não salva)",
+         com(labels=[{"name": "safe-automerge"}, {"name": "hotfix"}, {"name": "release"}],
+             baseRefName="main", hotfix_main_only=True,
+             statusCheckRollup=[
+                 {"__typename": "CheckRun", "workflowName": "gates", "name": "hotfix-ancestry",
+                  "conclusion": "FAILURE"},
+             ] + [item for item in verdes if item["name"] != "hotfix-ancestry"]), False),
         ("hotfix na staging não exige ancestry main-only para integrar",
          com(labels=[{"name": "safe-automerge"}, {"name": "hotfix"}, {"name": "release-hotfix"}],
              baseRefName="staging"), True),
@@ -388,8 +567,11 @@ def selftest() -> int:
         print(f"  {'ok  ' if ok else 'FALHOU'} {nome}: eligible={obtido} (esperado {esperado})")
 
     lote = dict(labels=[{"name": "release"}, {"name": "estragacodigo-resolved"}],
+                estragacodigo_resolved_at="2026-12-03T12:00:00Z",
                 baseRefName="main", headRefName="staging",
                 headRepository={"nameWithOwner": "corosolto/client"}, expected_repository="corosolto/client")
+    sem_idioma = com()
+    del sem_idioma["english_ok"]
     # (nome, pr, auto_merge esperado, policy_state esperado)
     politica = [
         ("caminho feliz arma e fica verde", base, True, "success"),
@@ -402,6 +584,29 @@ def selftest() -> int:
          com(files=[{"path": ".github/workflows/ci.yml"}]), False, "success"),
         ("estraga-codigo pendente: vermelho",
          com(labels=[{"name": "safe-automerge"}, {"name": "needs-estragacodigo-resolution"}]), False, "failure"),
+        ("idioma reavaliado reprova: vermelho",
+         com(english_ok=False), False, "failure"),
+        ("prova de idioma ausente: pendente mesmo com checks verdes",
+         sem_idioma, False, "pending"),
+        ("prova de idioma nula: pendente",
+         com(english_ok=None), False, "pending"),
+        ("prova de idioma não booleana: pendente",
+         com(english_ok="true"), False, "pending"),
+        ("parecer novo do estraga-codigo: vermelho",
+         com(latestReviews=[{"author": {"login": "estraga-codigo"}, "state": "COMMENTED",
+                             "submittedAt": "2026-12-03T10:00:00Z"}],
+             estragacodigo_resolved_at="2026-12-03T09:00:00Z"), False, "failure"),
+        ("parecer fora do digest: pendente",
+         com(latestReviews=[{"author": {"login": "estraga-codigo"}, "state": "COMMENTED",
+                             "submittedAt": "2026-12-03T10:00:00Z"}],
+             estragacodigo_resolved_at="2026-12-03T11:00:00Z",
+             classify_state=digest_sem("2026-12-03T07:00:00Z", "2026-12-03T06:00:00Z")),
+         False, "pending"),
+        ("parecer sem estado de classificação legível: pendente",
+         com(latestReviews=[{"author": {"login": "estraga-codigo"}, "state": "COMMENTED",
+                             "submittedAt": "2026-12-03T10:00:00Z"}],
+             estragacodigo_resolved_at="2026-12-03T11:00:00Z",
+             classify_state=None), False, "pending"),
         ("needs-hotfix-review: vermelho",
          com(labels=[{"name": "needs-hotfix-review"}]), False, "failure"),
         ("conversa aberta não pinta o status: a regra nativa segura e reavalia sozinha",
@@ -423,8 +628,9 @@ def selftest() -> int:
         ("lote oficial resolvido arma", com(**lote), True, "success"),
         ("lote oficial com mudanças pedidas não arma",
          com(**lote, reviewDecision="CHANGES_REQUESTED"), False, "success"),
-        ("hotfix na main com release arma; hotfix-ancestry exigido pelo ruleset segura",
-         com(labels=[{"name": "safe-automerge"}, {"name": "hotfix"}, {"name": "release"}], baseRefName="main"),
+        ("hotfix na main com release e atestação verde arma; hotfix-ancestry exigido pelo ruleset segura",
+         com(labels=[{"name": "safe-automerge"}, {"name": "hotfix"}, {"name": "release"}],
+             baseRefName="main", hotfix_main_only=True),
          True, "success"),
     ]
     for nome, pr, arma, estado in politica:
@@ -453,6 +659,10 @@ def selftest() -> int:
             {"name": "safe-automerge"}, {"name": "target:staging"},
         ]), False),
         ("revalidação rejeita review posterior", com(reviewDecision="CHANGES_REQUESTED"), False),
+        ("revalidação rejeita parecer do estraga-codigo posterior à avaliação",
+         com(latestReviews=[{"author": {"login": "estraga-codigo"}, "state": "COMMENTED",
+                             "submittedAt": "2026-12-03T10:00:00Z"}],
+             estragacodigo_resolved_at="2026-12-03T09:00:00Z"), False),
         ("check terminando depois não invalida a política", com(statusCheckRollup=[
             {"__typename": "CheckRun", "conclusion": "FAILURE"},
         ]), True),
@@ -469,6 +679,19 @@ def selftest() -> int:
         ok = aceitou == deve_aceitar
         erros += 0 if ok else 1
         print(f"  {'ok  ' if ok else 'FALHOU'} {nome}")
+
+    # Caso estável com parecer e resolução: a MESMA evidência nas duas leituras
+    # atravessa a revalidação (o que automerge_merge faz coletando de novo).
+    estavel = com(latestReviews=[{"author": {"login": "estraga-codigo"}, "state": "COMMENTED",
+                                  "submittedAt": "2026-12-03T08:00:00Z"}],
+                  estragacodigo_resolved_at="2026-12-03T09:00:00Z")
+    try:
+        revalidate_decision(estavel, decide(estavel), dict(estavel))
+    except ValueError:
+        erros += 1
+        print("  FALHOU caso estável com parecer e resolução atravessa a revalidação")
+    else:
+        print("  ok   caso estável com parecer e resolução atravessa a revalidação")
     return 0 if not erros else 1
 
 

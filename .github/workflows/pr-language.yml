@@ -1,42 +1,258 @@
 name: pr-language
 
+# O check `english` (exigido pelo ruleset) rodava em `pull_request_target`,
+# bloqueado por default em repositórios públicos desde 02/12/2026 (changelog
+# "pull_request_target blocked by default December 2"). Migração para o padrão
+# watcher: o job roda no contexto da REF PADRÃO (main), nunca no do PR — nem o
+# YAML nem o checkout vêm da head. O `workflow_run` dispara depois do pr-fast do
+# PR completar; título e descrição entram como DADOS da API, sem executar nada
+# da árvore do PR. O check `english` é PUBLICADO na head do PR por este workflow
+# (checks:write), porque o job do dispatch/schedule não roda na head do PR. A
+# varredura de 15 minutos cobre o que não dispara workflow_run (edição de título
+# sem push, PR de fork aguardando aprovação de primeira contribuição) e dispara
+# o check por PR — com actions:write no job de varredura e falha de dispatch
+# visível, não silenciada.
 on:
-  pull_request_target:
-    types: [opened, edited, reopened, synchronize]
+  workflow_run:
+    workflows: [pr-fast]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Pull request number to check
+        required: true
+        type: number
+  schedule:
+    - cron: '12,27,42,57 * * * *'
 
 permissions:
   contents: read
+  pull-requests: read
+  checks: write
 
 concurrency:
-  group: pr-language-${{ github.event.pull_request.number }}
+  group: pr-language-${{ inputs.pr_number || github.event.workflow_run.pull_requests[0].number || github.event.workflow_run.id || 'sweep' }}
   cancel-in-progress: true
 
 jobs:
-  english:
+  varredura:
+    if: github.event_name == 'schedule'
+    # Permissões por job SUBSTITUEM as do workflow: a varredura precisa das suas
+    # próprias (listar PRs e disparar workflow). Listagem validada antes do loop —
+    # falha do gh pr list sem saída não pode virar zero iterações verdes.
+    permissions:
+      actions: write
+      pull-requests: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Varredura roda ANTES de qualquer checkout: todo gh leva --repo.
+      # --limit 300: se a lista alcançar o limite, é truncada e desconhecida —
+      # fail-closed, o job reprova em vez de varrer incompleto.
+      - name: Dispara o check por PR aberto
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          LISTA=$(gh pr list --repo "$REPO" --state open --limit 300 --json number --jq '.[].number') || {
+            echo "::error::listagem de PRs abertos falhou"
+            exit 1
+          }
+          if [ "$(wc -l <<< "$LISTA" | tr -d ' ')" -ge 300 ]; then
+            echo "::error::lista de PRs abertos truncada em 300; varredura incompleta"
+            exit 1
+          fi
+          [ -n "$LISTA" ] || echo "::notice::nenhum PR aberto para o check english"
+          erros=0
+          for pr in $LISTA; do
+            if ! gh workflow run pr-language.yml --repo "$REPO" --ref main -f "pr_number=$pr"; then
+              echo "::error::dispatch do check english falhou para o PR #$pr"
+              erros=$((erros + 1))
+            fi
+          done
+          [ "$erros" -eq 0 ] || exit 1
+
+  check:
+    if: github.event_name != 'schedule'
+    name: pr-language-check
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
-      PR_TITLE: ${{ github.event.pull_request.title }}
-      PR_BODY: ${{ github.event.pull_request.body }}
+      PR_NUMBER: ${{ inputs.pr_number || '' }}
+      REPO: ${{ github.repository }}
     steps:
+      - name: Resolve the pull request
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_HEAD: ${{ github.event.workflow_run.head_sha }}
+          RUN_PR: ${{ github.event.workflow_run.pull_requests[0].number || '' }}
+          RUN_BRANCH: ${{ github.event.workflow_run.head_branch || '' }}
+          RUN_REPO_ID: ${{ github.event.workflow_run.head_repository.node_id || '' }}
+        run: |
+          PIN=""
+          if [ -n "$PR_NUMBER" ]; then
+            # Dispatch traz o PR pelo input: valida que ele segue ABERTO e
+            # captura a head como PIN da resolução — job contra PR fechado não
+            # decide nada e a head que andou troca a decisão por outra.
+            INFO_INPUT=$(gh pr view "$PR_NUMBER" --repo "$REPO" --json state,headRefOid)
+            STATE_INPUT=$(jq -r .state <<< "$INFO_INPUT")
+            if [ "$STATE_INPUT" = "OPEN" ]; then
+              PIN=$(jq -r .headRefOid <<< "$INFO_INPUT")
+            else
+              PR_NUMBER=""
+            fi
+          fi
+          if [ -z "$PR_NUMBER" ] && [ -n "$RUN_PR" ]; then
+            # Associação do RUN: é o PR que o pr-fast mediu. Valida aberto, head
+            # atual, branch e repositório de origem — run defasado ou divergente
+            # encerra quieto.
+            INFO=$(gh pr view "$RUN_PR" --repo "$REPO" --json state,headRefOid,headRefName,headRepository)
+            STATE=$(jq -r .state <<< "$INFO")
+            HEAD_ATUAL=$(jq -r .headRefOid <<< "$INFO")
+            BRANCH_ATUAL=$(jq -r .headRefName <<< "$INFO")
+            # Identidade por ID: gh pr view entrega headRepository.full_name null
+            # (nameWithOwner vazio); o ID bate com head_repository.node_id do run.
+            REPO_ATUAL=$(jq -r .headRepository.id <<< "$INFO")
+            if [ "$STATE" = "OPEN" ] && [ "$HEAD_ATUAL" = "$RUN_HEAD" ] \
+              && [ "$BRANCH_ATUAL" = "$RUN_BRANCH" ] \
+              && [ -n "$REPO_ATUAL" ] && [ -n "$RUN_REPO_ID" ] && [ "$REPO_ATUAL" = "$RUN_REPO_ID" ]; then
+              PR_NUMBER="$RUN_PR"
+              PIN="$RUN_HEAD"
+            fi
+          elif [ -z "$PR_NUMBER" ] && [ -n "$RUN_HEAD" ]; then
+            # Sem associação (fork): casa head E origem (branch e repositório do
+            # run). Ambiguidade (duas PRs na mesma head) NÃO escolhe — o sweep por
+            # PR cobre cada uma. Lista truncada no limite é desconhecimento:
+            # fail-closed, sem escolher.
+            LISTA=$(gh pr list --repo "$REPO" --state open \
+              --json number,headRefOid,headRefName,headRepository --limit 300)
+            if [ "$(jq length <<< "$LISTA")" -ge 300 ]; then
+              echo "::notice::open PR list truncated at 300; refusing to resolve by head"
+            else
+              MATCHES=$(jq --arg h "$RUN_HEAD" --arg b "$RUN_BRANCH" --arg r "$RUN_REPO_ID" \
+                '[.[] | select(.headRefOid == $h and .headRefName == $b
+                                and ((.headRepository.id // "") != "" and .headRepository.id == $r)) | .number]' <<< "$LISTA")
+              if [ "$(jq length <<< "$MATCHES")" = "1" ]; then
+                PR_NUMBER=$(jq -r '.[0]' <<< "$MATCHES")
+                PIN="$RUN_HEAD"
+              fi
+            fi
+          fi
+          if [ -z "$PR_NUMBER" ]; then
+            echo "::notice::no single open pull request for this event; nothing to check"
+            echo "skip=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "number=$PR_NUMBER" >> "$GITHUB_OUTPUT"
+            echo "head=$PIN" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        if: steps.pr.outputs.skip != '1'
         with:
           filter: blob:none
           sparse-checkout: scripts/ci
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        if: steps.pr.outputs.skip != '1'
         with:
           python-version: '3.13'
       - name: Install the pinned language detector
+        if: steps.pr.outputs.skip != '1'
         run: python3 -m pip install --disable-pip-version-check langdetect==1.0.9
       - name: Require English PR title and description
+        if: steps.pr.outputs.skip != '1'
+        id: language
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+          # PIN da resolução (== head do run no workflow_run; no dispatch é a
+          # head capturada na validação OPEN) — cobre os dois gatilhos.
+          PIN: ${{ steps.pr.outputs.head }}
         run: |
+          gh api "repos/$REPO/pulls/$PR_NUMBER" > /tmp/pr.json
+          # O snapshot avaliado tem de ser da head do PIN da resolução: head que
+          # andou deixa a avaliação para o próximo run (o push novo traz o
+          # watcher de novo); PR fechado não decide nada.
+          if [ -z "$PIN" ]; then
+            echo "::notice::no head pin from the resolver; leaving for the next run"
+            echo "skip=1" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$(jq -r .head.sha /tmp/pr.json)" != "$PIN" ]; then
+            echo "::notice::head moved before evaluation (pin $PIN); leaving for the next run"
+            echo "skip=1" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$(jq -r .state /tmp/pr.json)" != "open" ]; then
+            echo "::notice::pull request closed before evaluation; nothing to check"
+            echo "skip=1" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           python3 scripts/ci/pr_language.py --selftest
           python3 - <<'PY'
           import json, os
           from pathlib import Path
+          pr = json.load(open('/tmp/pr.json'))
           Path('/tmp/pr-language.json').write_text(json.dumps({
-              'title': os.environ.get('PR_TITLE', ''),
-              'body': os.environ.get('PR_BODY', ''),
+              'title': pr.get('title') or '',
+              'body': pr.get('body') or '',
           }))
           PY
-          python3 scripts/ci/pr_language.py < /tmp/pr-language.json
+          if python3 scripts/ci/pr_language.py < /tmp/pr-language.json; then
+            echo "conclusion=success" >> "$GITHUB_OUTPUT"
+            echo "summary=PR title and description are in English" >> "$GITHUB_OUTPUT"
+          else
+            echo "conclusion=failure" >> "$GITHUB_OUTPUT"
+            echo "summary=PR title or description is not in English" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Publish the english check on the pull request head
+        # TOCTOU: o check só sobe na head cujo título/descrição foram AVALIADOS
+        # (a head avaliada vem do /tmp/pr.json lido no passo de avaliação). Head
+        # que andou deixa o check ausente; o push novo traz o watcher de novo.
+        # TOCTOU de TEXTO: título/corpo editados sem push mantêm a mesma head,
+        # então a comparação de head não fecha o caso. A publicação relê o PR e,
+        # se o texto atual difere do avaliado, REAVALIA o texto atual neste
+        # passo — a conclusão publicada sempre representa texto que este run
+        # avaliou, nunca um sucesso antigo sobre texto trocado.
+        if: steps.pr.outputs.skip != '1' && steps.language.outputs.skip != '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+          CONCLUSION: ${{ steps.language.outputs.conclusion }}
+          SUMMARY: ${{ steps.language.outputs.summary }}
+        run: |
+          # Uma ÚNICA leitura alimenta head e decisão: a head e o texto vêm do
+          # MESMO snapshot. Head que anda entre duas leituras separadas nunca
+          # deixa o texto da head nova reavaliado e publicado na head antiga.
+          gh api "repos/$REPO/pulls/$PR_NUMBER" > /tmp/pr-current.json
+          HEAD_SHA=$(jq -r .head.sha /tmp/pr-current.json)
+          STATE_ATUAL=$(jq -r .state /tmp/pr-current.json)
+          EVALUATED_SHA=$(jq -r .head.sha /tmp/pr.json)
+          if [ "$HEAD_SHA" != "$EVALUATED_SHA" ]; then
+            echo "::notice::head moved after evaluation (evaluated $EVALUATED_SHA, current $HEAD_SHA); check left absent for the next run"
+            exit 0
+          fi
+          if [ "$STATE_ATUAL" != "open" ]; then
+            echo "::notice::pull request closed ($STATE_ATUAL); no check published on a closed PR"
+            exit 0
+          fi
+          EVALUATED_TEXT=$(jq -S '{title: .title, body: .body}' /tmp/pr.json)
+          CURRENT_TEXT=$(jq -S '{title: .title, body: .body}' /tmp/pr-current.json)
+          CONCLUSION_TO_PUBLISH="$CONCLUSION"
+          SUMMARY_TO_PUBLISH="$SUMMARY"
+          if [ "$CURRENT_TEXT" != "$EVALUATED_TEXT" ]; then
+            echo "::notice::title/body changed during the run with the same head; re-evaluating the current text"
+            if printf '%s' "$CURRENT_TEXT" | python3 scripts/ci/pr_language.py; then
+              CONCLUSION_TO_PUBLISH=success
+              SUMMARY_TO_PUBLISH="PR title and description are in English (text changed during the run; re-evaluated)"
+            else
+              CONCLUSION_TO_PUBLISH=failure
+              SUMMARY_TO_PUBLISH="PR title or description is not in English (text changed during the run; re-evaluated)"
+            fi
+          fi
+          RUN_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          gh api -X POST "repos/$REPO/check-runs" \
+            -f "name=english" -f "head_sha=$EVALUATED_SHA" \
+            -f "status=completed" -f "conclusion=$CONCLUSION_TO_PUBLISH" \
+            -f "output[title]=$SUMMARY_TO_PUBLISH" \
+            -f "output[summary]=$SUMMARY_TO_PUBLISH (checked by pr-language from the default branch)" \
+            -f "details_url=$RUN_URL"

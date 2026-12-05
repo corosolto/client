@@ -1,23 +1,24 @@
 name: csbrasil-bot-pr-classify
 
 on:
-  # `pull_request_target` dispara no PUSH, e o estraga-codigo revisa DEPOIS do push.
-  # Sem os gatilhos de review, o rotulador roda cedo demais, não vê o revisor e nunca
-  # volta para bloquear a pendência. Medido na PR #373, cujo autor real dos reviews é
-  # `estraga-codigo`.
-  pull_request_target:
-    types: [opened, edited, labeled, unlabeled, reopened, synchronize, ready_for_review]
-  pull_request_review:
-    types: [submitted, dismissed]
-  pull_request_review_comment:
-    types: [created]
-  # Varredura: em PR vindo de FORK, os dois gatilhos de review acima rodam SEM os
-  # secrets do repositório (regra do GitHub), e o job abaixo não pode nem se
-  # identificar. O sweep roda no contexto base, com token, e reclassifica os PRs
-  # abertos pelo `workflow_dispatch` — é o que devolve a cobertura pós-estraga-codigo
-  # que os gatilhos de review dão nos PRs de casa.
+  # `pull_request_target` (bloqueado por default em repositórios públicos desde
+  # 02/12/2026, changelog "pull_request_target blocked by default December 2") foi
+  # substituído pelo padrão watcher: `workflow_run` dispara DEPOIS do pr-fast do
+  # PR completar e roda o workflow da REF PADRÃO (main) — YAML e checkout da main,
+  # com a credencial, nunca código da head do PR. Os gatilhos de review já tinham
+  # saído: nesses eventos o workflow e o checkout vêm do merge ref do PR. O
+  # pareamento de datas (parecer novo invalida resolução velha) fica no
+  # check_automerge.py, então a latência não reabre janela de merge.
+  workflow_run:
+    workflows: [pr-fast]
+    types: [completed]
+  # Varredura: o sweep roda no contexto base (main), com token, e reclassifica os
+  # PRs abertos pelo `workflow_dispatch` quando algum insumo de decisão mudou —
+  # inclusive um review novo do estraga-codigo (ver bot_sweep.should_dispatch).
+  # Cadência de 15 min: o GitHub pode atrasar ou descartar execuções agendadas,
+  # e a cobertura de fork depende só deste caminho.
   schedule:
-    - cron: '7,37 * * * *'
+    - cron: '7,22,37,52 * * * *'
   workflow_dispatch:
     inputs:
       pr_number:
@@ -32,45 +33,99 @@ permissions:
   pull-requests: write
   issues: write
 
-# BUG-68: um review com N comentários dispara N gatilhos NO MESMO SEGUNDO; os
-# runs paralelos leem a lista antes de qualquer um postar e cada um publica o
-# seu (PR #348: 5 idênticos mesmo com dedupe). Serializa por PR: 1 run vivo.
-# Label posta pelo PRÓPRIO bot não reclassifica (o job abaixo pula), mas o run pulado
-# ainda nasceria no grupo do PR e, pendente, cancelaria o run pendente de um evento real
-# (o GitHub mantém um só pendente por grupo). Por isso ele ganha grupo próprio.
+# BUG-68: runs paralelos liam a lista antes de qualquer um postar e cada um
+# publicava o seu (PR #348: 5 idênticos mesmo com dedupe). Serializa por PR:
+# 1 run vivo. O workflow_run traz o PR pela head do run monitorado; sem PR
+# aberto casado (push de branch sem PR), o job resolve e encerra quieto.
 concurrency:
-  group: pr-classify-${{ github.event.pull_request.number || inputs.pr_number }}${{ (github.event_name == 'pull_request_target' && (github.event.action == 'labeled' || github.event.action == 'unlabeled') && github.actor == 'csbrasil-BOT') && format('-rotulo-do-bot-{0}', github.run_id) || '' }}
+  group: pr-classify-${{ inputs.pr_number || github.event.workflow_run.pull_requests[0].number || github.event.workflow_run.id || 'sweep' }}
   cancel-in-progress: ${{ github.actor != 'csbrasil-BOT' }}
 
 jobs:
-  # PORTÃO QUE NÃO PODE MEDIR NÃO VOTA (mesma regra do #402 para o portão de autoria em
-  # clone raso). `pull_request_review` e `pull_request_review_comment` num PR de FORK não
-  # recebem secret nenhum: o job não tem como se identificar, falhava no guard e pintava
-  # de vermelho um PR cujo autor não tem o que consertar. Medido em 11 dos 14 PRs de fork
-  # dos últimos 29 - e em 0 dos 15 de casa. O run de `pull_request_target` do MESMO commit
-  # passa e é ele que vale; para o resto, o sweep de meia em meia hora cobre.
-  # Label que o próprio bot aplicou não é insumo novo: o classify que a aplicou já
-  # decidiu com ela e despachou o automerge no fim. Reclassificar só multiplicava runs
-  # (cada label do bot = 1 classify + 1 automerge; 66% dos classify saíam cancelados).
+  # Só eventos cujo workflow e checkout vêm da REF PADRÃO (workflow_run e
+  # workflow_dispatch; o schedule/dispatch do sweep roda da main). Nenhum caminho
+  # com credencial nasce de merge ref do PR.
   classify:
     if: >-
-      (github.event_name == 'pull_request_target' ||
-      github.event_name == 'workflow_dispatch' ||
-      github.event.pull_request.head.repo.full_name == github.repository) &&
-      !(github.event_name == 'pull_request_target' &&
-      (github.event.action == 'labeled' || github.event.action == 'unlabeled') &&
-      github.actor == 'csbrasil-BOT')
+      github.event_name == 'workflow_run' ||
+      github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
       # Sem fallback: comentário nascido como github-actions[bot] é o defeito
       # da PR #348 (5 idênticos) — sem o secret o job falha alto na cara.
       GH_TOKEN: ${{ secrets.CSBRASIL_BOT_TOKEN }}
-      PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
+      PR_NUMBER: ${{ inputs.pr_number || '' }}
       DESIRED_BASE_BRANCH: ${{ vars.PR_DEFAULT_BASE_BRANCH || 'staging' }}
       BUGFIX_ASSIGNEE: ${{ vars.BUGFIX_ASSIGNEE || 'nunreasonable' }}
     steps:
+      - name: Resolve the pull request
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_HEAD: ${{ github.event.workflow_run.head_sha }}
+          RUN_BRANCH: ${{ github.event.workflow_run.head_branch || '' }}
+          RUN_REPO_ID: ${{ github.event.workflow_run.head_repository.node_id || '' }}
+          RUN_PR: ${{ github.event.workflow_run.pull_requests[0].number || '' }}
+        # Resolve antes do checkout: todo gh leva --repo (sem ele, gh pr em
+        # diretório sem git falha). Associação do run primeiro, validando head,
+        # branch e repositório; fork cai no lookup pela head com origem validada;
+        # ambiguidade não escolhe (sweep cobre); lista truncada é fail-closed.
+        run: |
+          PIN=""
+          if [ -n "$PR_NUMBER" ]; then
+            # Dispatch traz o PR pelo input: valida que ele segue ABERTO e
+            # captura a head como PIN da resolução — as leituras seguintes
+            # comparam com o PIN (job contra PR fechado não decide nada, e a
+            # head andando troca a decisão por outra).
+            INFO_INPUT=$(gh pr view "$PR_NUMBER" --repo "$REPO" --json state,headRefOid)
+            STATE_INPUT=$(jq -r .state <<< "$INFO_INPUT")
+            if [ "$STATE_INPUT" = "OPEN" ]; then
+              PIN=$(jq -r .headRefOid <<< "$INFO_INPUT")
+            else
+              PR_NUMBER=""
+            fi
+          fi
+          if [ -z "$PR_NUMBER" ] && [ -n "$RUN_PR" ]; then
+            INFO=$(gh pr view "$RUN_PR" --repo "$REPO" --json state,headRefOid,headRefName,headRepository)
+            STATE=$(jq -r .state <<< "$INFO")
+            HEAD_ATUAL=$(jq -r .headRefOid <<< "$INFO")
+            BRANCH_ATUAL=$(jq -r .headRefName <<< "$INFO")
+            # Identidade por ID: gh pr view entrega headRepository.full_name null
+            # (nameWithOwner vazio); o ID bate com head_repository.node_id do run.
+            REPO_ATUAL=$(jq -r .headRepository.id <<< "$INFO")
+            if [ "$STATE" = "OPEN" ] && [ "$HEAD_ATUAL" = "$RUN_HEAD" ] \
+              && [ "$BRANCH_ATUAL" = "$RUN_BRANCH" ] \
+              && [ -n "$REPO_ATUAL" ] && [ -n "$RUN_REPO_ID" ] && [ "$REPO_ATUAL" = "$RUN_REPO_ID" ]; then
+              PR_NUMBER="$RUN_PR"
+              PIN="$RUN_HEAD"
+            fi
+          elif [ -z "$PR_NUMBER" ] && [ -n "$RUN_HEAD" ]; then
+            LISTA=$(gh pr list --repo "$REPO" --state open \
+              --json number,headRefOid,headRefName,headRepository --limit 300)
+            if [ "$(jq length <<< "$LISTA")" -ge 300 ]; then
+              echo "::notice::open PR list truncated at 300; refusing to resolve by head"
+            else
+              MATCHES=$(jq --arg h "$RUN_HEAD" --arg b "$RUN_BRANCH" --arg r "$RUN_REPO_ID" \
+                '[.[] | select(.headRefOid == $h and .headRefName == $b
+                                and ((.headRepository.id // "") != "" and .headRepository.id == $r)) | .number]' <<< "$LISTA")
+              if [ "$(jq length <<< "$MATCHES")" = "1" ]; then
+                PR_NUMBER=$(jq -r '.[0]' <<< "$MATCHES")
+                PIN="$RUN_HEAD"
+              fi
+            fi
+          fi
+          if [ -z "$PR_NUMBER" ]; then
+            echo "::notice::no single open pull request for this event; nothing to classify"
+            echo "skip=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "number=$PR_NUMBER" >> "$GITHUB_OUTPUT"
+            echo "head=$PIN" >> "$GITHUB_OUTPUT"
+            echo "PR_NUMBER=$PR_NUMBER" >> "$GITHUB_ENV"
+          fi
       - name: Guard de identidade
+        if: steps.pr.outputs.skip != '1'
         run: |
           if [ -z "$GH_TOKEN" ]; then
             echo "::error::CSBRASIL_BOT_TOKEN ausente — crie o secret (PAT da conta csbrasil-bot, scopes: repo/workflow). Sem ele o classify posta como github-actions[bot] ou não posta."
@@ -78,18 +133,53 @@ jobs:
           fi
       # Leve (CL1): o job só roda scripts/ci/*.py e `git ls-remote`; o resto vem da API.
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        if: steps.pr.outputs.skip != '1'
         with:
           fetch-depth: 0
           filter: blob:none
           sparse-checkout: scripts/ci
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        if: steps.pr.outputs.skip != '1'
         with:
           python-version: '3.13'
       - name: Ensure labels exist
+        if: steps.pr.outputs.skip != '1'
         run: python3 scripts/ci/ensure_labels.py safe-automerge needs-staging needs-human-gameplay needs-human-backend target:main target:staging target:release needs-estragacodigo-resolution estragacodigo-resolved bugfix hotfix release release-batch release-hotfix needs-hotfix-review
       - name: Fetch PR metadata
-        run: GH_TOKEN="${{ github.token }}" gh pr view "$PR_NUMBER" --json title,body,labels,files,additions,deletions,changedFiles,baseRefName,baseRefOid,mergeStateStatus,headRefName,headRefOid,headRepository,author,assignees,statusCheckRollup,latestReviews,reviewRequests,reviewDecision > /tmp/pr.json
+        if: steps.pr.outputs.skip != '1'
+        id: fetch
+        env:
+          # PIN da resolução (head validada no resolve; == head do run no
+          # workflow_run): head que andou desde a resolução encerra o run.
+          PIN: ${{ steps.pr.outputs.head }}
+        run: |
+          GH_TOKEN="${{ github.token }}" gh pr view "$PR_NUMBER" --json title,body,labels,files,additions,deletions,changedFiles,baseRefName,baseRefOid,mergeStateStatus,headRefName,headRefOid,headRepository,author,assignees,statusCheckRollup,latestReviews,reviewRequests,reviewDecision,state > /tmp/pr.json
+          # O snapshot que alimenta roteamento, atestação e classificação exige
+          # PIN VÁLIDO (a validação não é opcional), head igual ao PIN e PR
+          # ABERTO: sem qualquer um deles o roteamento (base/assignee) e a
+          # classificação não rodam — head que andou encerra quieto (o push
+          # novo traz o pr-fast deste watcher de novo) e PR fechado não decide.
+          # Leitura inválida ou incompleta é ERRO, não recusa: ::error:: e exit 1
+          # (recusa é notice + exit 0) — os avisos só saem depois da leitura
+          # validada, para nunca mascararem KeyError por head movida.
+          # ok=1 é EXIGÊNCIA POSITIVA dos passos seguintes: passo pulado deixa
+          # output vazio, e output vazio não pode autorizar (steps pulados
+          # preservam o sucesso do job).
+          if ! python3 -c "import json; d=json.load(open('/tmp/pr.json')); assert 'headRefOid' in d and 'state' in d" 2>/dev/null; then
+            echo "::error::snapshot unreadable or incomplete (headRefOid/state missing); refusing to decide"
+            exit 1
+          fi
+          if [ -z "$PIN" ]; then
+            echo "::notice::no head pin from the resolver; leaving for the next run"
+          elif [ "$(python3 -c "import json; print(json.load(open('/tmp/pr.json'))['headRefOid'])")" != "$PIN" ]; then
+            echo "::notice::head moved before the snapshot (pin $PIN); leaving for the next run"
+          elif [ "$(python3 -c "import json; print(json.load(open('/tmp/pr.json'))['state'])")" != "OPEN" ]; then
+            echo "::notice::pull request closed before the snapshot; nothing to classify"
+          else
+            echo "ok=1" >> "$GITHUB_OUTPUT"
+          fi
       - name: Route PR and set assignee
+        if: steps.fetch.outputs.ok == '1'
         run: |
           python3 - <<'PY'
           import json, os, pathlib
@@ -141,8 +231,32 @@ jobs:
                              input=json.dumps({'assignees': [route['add_assignee']]}), text=True, check=True)
           PY
       - name: Refresh PR metadata after routing
-        run: GH_TOKEN="${{ github.token }}" gh pr view "$PR_NUMBER" --json title,body,labels,files,additions,deletions,changedFiles,baseRefName,baseRefOid,mergeStateStatus,headRefName,headRefOid,headRepository,author,assignees,statusCheckRollup,latestReviews,reviewRequests,reviewDecision > /tmp/pr.json
+        if: steps.fetch.outputs.ok == '1'
+        id: refresh
+        env:
+          PIN: ${{ steps.pr.outputs.head }}
+        run: |
+          GH_TOKEN="${{ github.token }}" gh pr view "$PR_NUMBER" --json title,body,labels,files,additions,deletions,changedFiles,baseRefName,baseRefOid,mergeStateStatus,headRefName,headRefOid,headRepository,author,assignees,statusCheckRollup,latestReviews,reviewRequests,reviewDecision,state > /tmp/pr.json
+          # Este snapshot entra na atestação: PIN válido, head igual e PR
+          # aberto — head que andou entre o fetch e o refresh encerra o run
+          # (o pr-fast do push novo traz o watcher de novo) e PR fechado
+          # não decide. Leitura inválida/incompleta é ERRO (::error:: + exit 1),
+          # distinto de recusa (notice + exit 0). ok=1 positivo para os seguintes.
+          if ! python3 -c "import json; d=json.load(open('/tmp/pr.json')); assert 'headRefOid' in d and 'state' in d" 2>/dev/null; then
+            echo "::error::refreshed snapshot unreadable or incomplete (headRefOid/state missing); refusing to decide"
+            exit 1
+          fi
+          if [ -z "$PIN" ]; then
+            echo "::notice::no head pin from the resolver; leaving for the next run"
+          elif [ "$(python3 -c "import json; print(json.load(open('/tmp/pr.json'))['headRefOid'])")" != "$PIN" ]; then
+            echo "::notice::head moved before the refreshed snapshot (pin $PIN); leaving for the next run"
+          elif [ "$(python3 -c "import json; print(json.load(open('/tmp/pr.json'))['state'])")" != "OPEN" ]; then
+            echo "::notice::pull request closed before the refreshed snapshot; nothing to classify"
+          else
+            echo "ok=1" >> "$GITHUB_OUTPUT"
+          fi
       - name: Attest complete Git evidence
+        if: steps.refresh.outputs.ok == '1'
         run: |
           python3 scripts/ci/release_policy.py --selftest
           python3 scripts/ci/pr_attestation.py --selftest
@@ -158,12 +272,12 @@ jobs:
           python3 scripts/ci/pr_attestation.py --classify < /tmp/pr-attestation-input.json > /tmp/pr-attested.json
           mv /tmp/pr-attested.json /tmp/pr.json
       - name: Classify PR
+        if: steps.refresh.outputs.ok == '1'
         run: |
           python3 scripts/ci/pr_classify.py --selftest
           python3 scripts/ci/pr_classify.py < /tmp/pr.json > /tmp/pr-labels.json
       - name: Gate on estraga-codigo review
-        env:
-          NEW_ESTRAGACODIGO_REVIEW: ${{ github.event_name == 'pull_request_review' && github.event.action == 'submitted' && github.event.review.user.login == 'estraga-codigo' }}
+        if: steps.refresh.outputs.ok == '1'
         run: |
           python3 - <<'PY'
           import json, os, subprocess
@@ -225,7 +339,53 @@ jobs:
           PY
           python3 scripts/ci/estragacodigo_gate.py --selftest
           python3 scripts/ci/estragacodigo_gate.py < /tmp/pr-estragacodigo.json > /tmp/pr-estragacodigo-labels.json
+      - name: Record what the gate actually read
+        if: steps.refresh.outputs.ok == '1'
+        # O comentário de classificação publica o sweep state; para o merge gate,
+        # esse estado tem de provar o que o GATE avaliou — a leitura REST DEPOIS
+        # do snapshot inicial, não o snapshot. Sem isto, um parecer que entra
+        # entre o snapshot e o gate aparece no digest sem ter sido avaliado.
+        # A projeção (com o commit de cada parecer, insumo que o gate usa para
+        # amarrar parecer à head) é a MESMA do fingerprint: aqui só entram os
+        # dados brutos da leitura do gate, sem montagem própria.
+        # A head dessa leitura tem de ser a MESMA head atestada: rótulos e diff
+        # foram decididos sobre ela. Head que andou encerra a execução aqui — o
+        # sweep reclassifica com a evidência da head nova.
+        run: |
+          python3 - <<'PY'
+          import json
+          gate = json.load(open('/tmp/pr-estragacodigo.json'))
+          pr = json.load(open('/tmp/pr.json'))
+          head_atestada = pr.get('headRefOid')
+          head_do_gate = gate.get('headRefOid')
+          if head_do_gate and head_do_gate != head_atestada:
+              raise SystemExit(
+                  f"::error::head moved during classification: attested {head_atestada}, "
+                  f"gate read {head_do_gate}; aborting so the sweep reclassifies the new head")
+          pr['latestReviews'] = gate.get('reviews') or []
+          pr['reviewRequests'] = gate.get('reviewRequests') or []
+          open('/tmp/pr.json', 'w').write(json.dumps(pr))
+          PY
+      - name: Fail if the head moved or the PR closed before effects
+        if: steps.refresh.outputs.ok == '1'
+        # Última barreira antes dos efeitos (rótulos, review pedida, comentário
+        # de estado): UMA leitura da API traz head E estado — head que andou
+        # aborta (o sweep reclassifica a nova) e PR fechado não decide nada.
+        run: |
+          INFO_EFEITO=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER")
+          HEAD_ATUAL=$(jq -r .head.sha <<< "$INFO_EFEITO")
+          STATE_ATUAL=$(jq -r .state <<< "$INFO_EFEITO")
+          HEAD_ATESTADA=$(python3 -c "import json; print(json.load(open('/tmp/pr.json'))['headRefOid'])")
+          if [ "$HEAD_ATUAL" != "$HEAD_ATESTADA" ]; then
+            echo "::error::head moved during classification: attested $HEAD_ATESTADA, remote $HEAD_ATUAL; aborting so the sweep reclassifies the new head"
+            exit 1
+          fi
+          if [ "$STATE_ATUAL" != "open" ]; then
+            echo "::error::pull request closed during classification (state $STATE_ATUAL); no effects on a closed PR"
+            exit 1
+          fi
       - name: Apply labels
+        if: steps.refresh.outputs.ok == '1'
         run: |
           python3 - <<'PY'
           import json, os, subprocess
@@ -243,6 +403,7 @@ jobs:
               subprocess.run(['gh', 'api', '-X', 'DELETE', f'repos/{repo}/issues/{n}/labels/{urllib.parse.quote(lab)}'], check=False)
           PY
       - name: Request estraga-codigo review
+        if: steps.refresh.outputs.ok == '1'
         run: |
           python3 - <<'PY'
           import json, os, subprocess
@@ -255,6 +416,7 @@ jobs:
               ], input=json.dumps({'reviewers': ['estraga-codigo']}), text=True, check=True)
           PY
       - name: Update bot classification comment
+        if: steps.refresh.outputs.ok == '1'
         run: |
           python3 - <<'PY'
           import json, subprocess, pathlib
@@ -291,15 +453,21 @@ jobs:
           marker = '## csbrasil-bot classification'
           # BUG-56: casar por AUTOR não vale — sem CSBRASIL_BOT_TOKEN o comentário
           # sai como github-actions[bot], o filtro nunca casa e cada gatilho posta
-          # um NOVO (PR #348 chegou a 5 idênticos). O marcador no corpo é a
+          # um NOVO (PR #348 chegou a 5 idênticos). O marcador no corpo era a única
           # identidade; extras são deletados e o primeiro é atualizado.
+          # Endurecimento: comentário de OUTREM com o marcador no corpo não é do bot —
+          # não é atualizado nem deletado (um leitor não pode se passar pelo classificador
+          # colando o cabeçalho). O login é o do PAT, o mesmo do guard de identidade.
+          bot_login = 'csbrasil-BOT'
           pages = json.loads(subprocess.check_output([
               'gh', 'api', '--paginate', '--slurp',
               f"repos/${{ github.repository }}/issues/{os.environ['PR_NUMBER']}/comments?per_page=100"
           ], text=True))
           comments = [comment for page in pages for comment in page]
           body = open('/tmp/pr-comment.md').read()
-          meus = [c for c in comments if marker in c.get('body', '')]
+          meus = [c for c in comments
+                  if marker in c.get('body', '')
+                  and ((c.get('user') or {}).get('login') == bot_login)]
           for c in meus[1:]:
               subprocess.run(['gh', 'api', '-X', 'DELETE', f"repos/${{ github.repository }}/issues/comments/{c['id']}"], check=False)
           if meus:
@@ -313,7 +481,7 @@ jobs:
       # `politica-merge` e arma/desarma o auto-merge nativo. É o único gatilho dele.
       # PR fechado (label/edição depois do merge) não tem política a decidir.
       - name: Reavalia a política de merge
-        if: github.event.pull_request.state != 'closed'
+        if: steps.refresh.outputs.ok == '1'
         run: gh workflow run csbrasil-bot-automerge.yml --repo "$GITHUB_REPOSITORY" -f pr_number="$PR_NUMBER"
 
   # Reclassifica os PRs abertos pelo caminho que TEM secret. Idempotente: o classify
@@ -340,7 +508,7 @@ jobs:
             > /tmp/classify-sweep.json
           python3 - <<'PY'
           import json, os, subprocess
-          from scripts.ci.bot_sweep import should_dispatch
+          from scripts.ci.bot_sweep import debounce_with_rest, rest_review_reads
           repo = os.environ['REPO']
           for pr in json.load(open('/tmp/classify-sweep.json')):
               number = pr['number']
@@ -352,11 +520,24 @@ jobs:
                   comments = [comment for page in pages for comment in page]
               except subprocess.CalledProcessError:
                   comments = []  # Sem estado legível, reavalia em vez de suprimir.
-              if not should_dispatch(pr, comments, 'classify'):
+              # Mesma leitura REST paginada que alimenta o estado publicado: o
+              # debounce compara a projeção idêntica à que o emissor gravou
+              # (GraphQL latestReviews entrega subconjunto diferente do REST).
+              # Sem essa leitura comprovada, o PR NUNCA skipa — digest GraphQL
+              # coincidente com o estado não prova que os pareceres seguem iguais.
+              rest_ok = True
+              try:
+                  pr.update(rest_review_reads(number, repo))
+              except subprocess.CalledProcessError:
+                  rest_ok = False
+              if not debounce_with_rest(pr, comments, rest_ok):
                   print(f'PR #{number}: unchanged base/head/labels/rollup/reviews; skipping classify')
                   continue
+              # --ref main explícito: o dispatch é o caminho de confiança deste
+              # endurecimento, e o YAML que roda tem de ser o da main protegida,
+              # nunca um default implícito.
               subprocess.run([
                   'gh', 'workflow', 'run', 'csbrasil-bot-pr-classify.yml',
-                  '--repo', repo, '-f', f'pr_number={number}',
+                  '--repo', repo, '--ref', 'main', '-f', f'pr_number={number}',
               ], check=False)
           PY
