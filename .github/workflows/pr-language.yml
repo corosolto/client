@@ -172,8 +172,18 @@ jobs:
           # O snapshot avaliado tem de ser da head do PIN da resolução: head que
           # andou deixa a avaliação para o próximo run (o push novo traz o
           # watcher de novo); PR fechado não decide nada.
-          if [ -n "$PIN" ] && [ "$(jq -r .head.sha /tmp/pr.json)" != "$PIN" ]; then
+          if [ -z "$PIN" ]; then
+            echo "::notice::no head pin from the resolver; leaving for the next run"
+            echo "skip=1" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$(jq -r .head.sha /tmp/pr.json)" != "$PIN" ]; then
             echo "::notice::head moved before evaluation (pin $PIN); leaving for the next run"
+            echo "skip=1" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$(jq -r .state /tmp/pr.json)" != "open" ]; then
+            echo "::notice::pull request closed before evaluation; nothing to check"
             echo "skip=1" >> "$GITHUB_OUTPUT"
             exit 0
           fi

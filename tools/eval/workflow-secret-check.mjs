@@ -133,7 +133,7 @@ function falhasMetadata(texto) {
   const permissoes = workflow.permissions || {};
   if (permissoes.checks !== 'read') locais.push('token do repositório sem checks: read');
   if (permissoes.statuses !== 'read') locais.push('token do repositório sem statuses: read');
-  const camposView = 'title,body,labels,files,additions,deletions,changedFiles,baseRefName,baseRefOid,mergeStateStatus,headRefName,headRefOid,headRepository,author,assignees,statusCheckRollup,latestReviews,reviewRequests,reviewDecision'.split(',').sort();
+  const camposView = 'title,body,labels,files,additions,deletions,changedFiles,baseRefName,baseRefOid,mergeStateStatus,headRefName,headRefOid,headRepository,author,assignees,statusCheckRollup,latestReviews,reviewRequests,reviewDecision,state'.split(',').sort();
   const camposList = 'number,title,body,isDraft,baseRefName,baseRefOid,mergeStateStatus,assignees,labels,headRefName,headRefOid,headRepository,statusCheckRollup,latestReviews,reviewRequests,reviewDecision'.split(',').sort();
   const jobs = jobsDe(workflow);
   for (const id of ['classify', 'sweep']) {
@@ -238,7 +238,7 @@ function falhasMetadata(texto) {
     'sem-checks-read': texto.replace('  checks: read\n', ''),
     'sem-statuses-read': texto.replace('  statuses: read\n', ''),
     'metadata-volta-ao-pat': texto.replace('GH_TOKEN="${{ github.token }}" gh pr view', 'gh pr view'),
-    'metadata-incompleta': texto.replace(',reviewDecision > /tmp/pr.json', ' > /tmp/pr.json'),
+    'metadata-incompleta': texto.replace(',reviewDecision,state > /tmp/pr.json', ',state > /tmp/pr.json'),
     'metadata-dupla': texto.replace(' > /tmp/pr.json', ' > /tmp/pr.json; gh pr view "$PR_NUMBER" --json title > /tmp/pr.json'),
     'escrita-com-token-do-repo': texto.replace('run: python3 scripts/ci/ensure_labels.py', 'run: GH_TOKEN="${{ github.token }}" python3 scripts/ci/ensure_labels.py'),
     'escrita-com-env-do-repo': texto.replace('      - name: Ensure labels exist\n', '      - name: Ensure labels exist\n        env:\n          GH_TOKEN: ${{ github.token }}\n'),
@@ -278,6 +278,9 @@ function falhasMetadata(texto) {
   if (!/Fail if the head moved or the PR closed before effects/.test(classifyTxt)
       || !/HEAD_ATUAL.*HEAD_ATESTADA/.test(classifyTxt)
       || !/\[ "\$STATE_ATUAL" != "open" \]/.test(classifyTxt)
+      || !/reviewDecision,state > \/tmp\/pr\.json/.test(classifyTxt)
+      || !/\[ -z "\$PIN" \]; then/.test(classifyTxt)
+      || !/pull request closed before (the|refreshed) snapshot/.test(classifyTxt)
       || !/gh api "repos\/\$GITHUB_REPOSITORY\/pulls\/\$PR_NUMBER"\s*\n?\s*HEAD_ATUAL|INFO_EFEITO=\$\(gh api "repos\/\$GITHUB_REPOSITORY\/pulls\/\$PR_NUMBER"\)/.test(classifyTxt)) {
     falhas.push('WSEC4 csbrasil-bot-pr-classify.yml perdeu a reconferência de head/estado antes de publicar rótulos e estado');
   }

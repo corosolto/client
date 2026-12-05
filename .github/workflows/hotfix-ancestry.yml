@@ -158,11 +158,21 @@ jobs:
           # head capturada na validação OPEN) — cobre os dois gatilhos.
           PIN: ${{ steps.pr.outputs.head }}
         run: |
-          gh pr view "$PR_NUMBER" --repo "$REPO" --json title,labels,baseRefName,baseRefOid,headRefName,headRefOid,headRepository > /tmp/hotfix-ancestry-pr.json
+          gh pr view "$PR_NUMBER" --repo "$REPO" --json title,labels,baseRefName,baseRefOid,headRefName,headRefOid,headRepository,state > /tmp/hotfix-ancestry-pr.json
           # O snapshot avaliado tem de ser da head do PIN da resolução: head que
           # andou deixa a avaliação para o próximo run; PR fechado não decide.
-          if [ -n "$PIN" ] && [ "$(jq -r .headRefOid /tmp/hotfix-ancestry-pr.json)" != "$PIN" ]; then
+          if [ -z "$PIN" ]; then
+            echo "::notice::no head pin from the resolver; leaving for the next run"
+            echo "skip=1" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$(jq -r .headRefOid /tmp/hotfix-ancestry-pr.json)" != "$PIN" ]; then
             echo "::notice::head moved before evaluation (pin $PIN); leaving for the next run"
+            echo "skip=1" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$(jq -r .state /tmp/hotfix-ancestry-pr.json)" != "OPEN" ]; then
+            echo "::notice::pull request closed before evaluation; nothing to verify"
             echo "skip=1" >> "$GITHUB_OUTPUT"
             exit 0
           fi

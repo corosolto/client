@@ -124,6 +124,65 @@ function resumo(publicacoes) {
   };
 }
 
+
+/* ---- classify: o Fetch só libera roteamento com PIN, head igual e OPEN ---- */
+{
+  /* O bloco do fetch lê /tmp/pr.json com python3 -c literal: redirecionar /tmp
+     quebraria o python. O cenário roda o bloco REAL e limpa o /tmp/pr.json que
+     ele mesmo escreve (o gh é o duplo do sandbox; nenhum dado sai da máquina). */
+  const workflowCls = parseWorkflow(readFileSync(join(DIR, 'csbrasil-bot-pr-classify.yml'), 'utf8'), 'classify');
+  let bloco = null;
+  for (const job of Object.values(jobsDe(workflowCls))) {
+    for (const passo of passosDe(job)) {
+      if ((passo.name || '') === 'Fetch PR metadata') bloco = runDe(passo);
+    }
+  }
+  if (!bloco) throw new Error('Fetch PR metadata não encontrado');
+  /* A expressão de token é do runner: no bash de teste vira o token do duplo. */
+  bloco = bloco.replaceAll('${{ github.token }}', 'token-do-duplo');
+  const run = (prView, pin) => {
+    const sandbox = mkdtempSync(join(tmpdir(), 'watcher-publish-'));
+    const dir = join(sandbox, 'd');
+    mkdirSync(dir);
+    const log = join(sandbox, 'gh.log');
+    const out = join(sandbox, 'github-output');
+    writeFileSync(out, '');
+    escreverJson(join(dir, 'pr-view-source.json'), prView);
+    writeFileSync(join(sandbox, 'gh'), `#!/bin/sh\n${GH_DOUBLE}\n`, { mode: 0o755 });
+    const env = {
+      ...process.env,
+      PATH: `${sandbox}:${process.env.PATH}`,
+      SANDBOX: dir,
+      REPO: 'corosolto/client',
+      PR_NUMBER: '1531',
+      GH_TOKEN: 'token-do-duplo',
+      GITHUB_REPOSITORY: 'corosolto/client',
+      GITHUB_OUTPUT: out,
+      GH_DOUBLE_LOG: log,
+      GH_DOUBLE_HEAD: HEAD_NOVA,
+      GH_DOUBLE_PR_JSON: join(dir, 'pr-current-source.json'),
+      GH_DOUBLE_PR_VIEW_JSON: join(dir, 'pr-view-source.json'),
+      PIN: pin,
+    };
+    rmSync('/tmp/pr.json', { force: true });
+    const resultado = spawnSync('bash', ['-c', bloco], { env, cwd: RAIZ, encoding: 'utf8' });
+    const escreveuOk = readFileSync(out, 'utf8').includes('ok=1');
+    const posts = (existsSync(log) ? readFileSync(log, 'utf8') : '').split('\n').filter((l) => l.includes('-X POST'));
+    rmSync('/tmp/pr.json', { force: true });
+    rmSync(sandbox, { recursive: true, force: true });
+    return { codigo: resultado.status, escreveuOk, posts, saida: `${resultado.stdout}\n${resultado.stderr}` };
+  };
+  const prAberto = { headRefOid: HEAD_AVALIADA, state: 'OPEN' };
+  const controle = run(prAberto, HEAD_AVALIADA);
+  verificar('classify · fetch com PR aberto e pin igual libera ok', controle.codigo === 0 && controle.escreveuOk, `exit ${controle.codigo}, ok=${controle.escreveuOk}`);
+  const fechado = run({ headRefOid: HEAD_AVALIADA, state: 'closed' }, HEAD_AVALIADA);
+  verificar('classify · fetch com PR fechado (mesma head) NÃO libera roteamento', fechado.codigo === 0 && !fechado.escreveuOk && fechado.posts.length === 0, `exit ${fechado.codigo}, ok=${fechado.escreveuOk}, posts ${fechado.posts.length}`);
+  const headMovida = run({ headRefOid: HEAD_NOVA, state: 'OPEN' }, HEAD_AVALIADA);
+  verificar('classify · fetch com head movida NÃO libera roteamento', headMovida.codigo === 0 && !headMovida.escreveuOk && headMovida.posts.length === 0, `exit ${headMovida.codigo}, ok=${headMovida.escreveuOk}`);
+  const semPin = run(prAberto, '');
+  verificar('classify · fetch sem PIN não valida opcionalmente: NÃO libera', semPin.codigo === 0 && !semPin.escreveuOk, `exit ${semPin.codigo}, ok=${semPin.escreveuOk}`);
+}
+
 /* ---- english (pr-language.yml) ---- */
 {
   const bloco = blocoPublicacao('pr-language.yml', 'Publish the english check');

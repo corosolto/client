@@ -153,16 +153,21 @@ jobs:
           # workflow_run): head que andou desde a resolução encerra o run.
           PIN: ${{ steps.pr.outputs.head }}
         run: |
-          GH_TOKEN="${{ github.token }}" gh pr view "$PR_NUMBER" --json title,body,labels,files,additions,deletions,changedFiles,baseRefName,baseRefOid,mergeStateStatus,headRefName,headRefOid,headRepository,author,assignees,statusCheckRollup,latestReviews,reviewRequests,reviewDecision > /tmp/pr.json
-          # O snapshot que alimenta roteamento, atestação e classificação tem de
-          # ser da head do PIN da resolução: head que andou encerra quieto — o
-          # push novo traz o pr-fast, que traz este watcher de novo com a head
-          # certa. PR fechado idem: nada a decidir.
+          GH_TOKEN="${{ github.token }}" gh pr view "$PR_NUMBER" --json title,body,labels,files,additions,deletions,changedFiles,baseRefName,baseRefOid,mergeStateStatus,headRefName,headRefOid,headRepository,author,assignees,statusCheckRollup,latestReviews,reviewRequests,reviewDecision,state > /tmp/pr.json
+          # O snapshot que alimenta roteamento, atestação e classificação exige
+          # PIN VÁLIDO (a validação não é opcional), head igual ao PIN e PR
+          # ABERTO: sem qualquer um deles o roteamento (base/assignee) e a
+          # classificação não rodam — head que andou encerra quieto (o push
+          # novo traz o pr-fast deste watcher de novo) e PR fechado não decide.
           # ok=1 é EXIGÊNCIA POSITIVA dos passos seguintes: passo pulado deixa
           # output vazio, e output vazio não pode autorizar (steps pulados
           # preservam o sucesso do job).
-          if [ -n "$PIN" ] && [ "$(python3 -c "import json; print(json.load(open('/tmp/pr.json'))['headRefOid'])")" != "$PIN" ]; then
+          if [ -z "$PIN" ]; then
+            echo "::notice::no head pin from the resolver; leaving for the next run"
+          elif [ "$(python3 -c "import json; print(json.load(open('/tmp/pr.json'))['headRefOid'])")" != "$PIN" ]; then
             echo "::notice::head moved before the snapshot (pin $PIN); leaving for the next run"
+          elif [ "$(python3 -c "import json; print(json.load(open('/tmp/pr.json'))['state'])")" != "OPEN" ]; then
+            echo "::notice::pull request closed before the snapshot; nothing to classify"
           else
             echo "ok=1" >> "$GITHUB_OUTPUT"
           fi
@@ -224,13 +229,17 @@ jobs:
         env:
           PIN: ${{ steps.pr.outputs.head }}
         run: |
-          GH_TOKEN="${{ github.token }}" gh pr view "$PR_NUMBER" --json title,body,labels,files,additions,deletions,changedFiles,baseRefName,baseRefOid,mergeStateStatus,headRefName,headRefOid,headRepository,author,assignees,statusCheckRollup,latestReviews,reviewRequests,reviewDecision > /tmp/pr.json
-          # Este snapshot entra na atestação: mesma exigência de head do PIN —
-          # head que andou entre o fetch e o refresh encerra o run (o pr-fast do
-          # push novo traz o watcher de novo), e PR fechado não decide.
-          # ok=1 positivo para os passos seguintes.
-          if [ -n "$PIN" ] && [ "$(python3 -c "import json; print(json.load(open('/tmp/pr.json'))['headRefOid'])")" != "$PIN" ]; then
+          GH_TOKEN="${{ github.token }}" gh pr view "$PR_NUMBER" --json title,body,labels,files,additions,deletions,changedFiles,baseRefName,baseRefOid,mergeStateStatus,headRefName,headRefOid,headRepository,author,assignees,statusCheckRollup,latestReviews,reviewRequests,reviewDecision,state > /tmp/pr.json
+          # Este snapshot entra na atestação: PIN válido, head igual e PR
+          # aberto — head que andou entre o fetch e o refresh encerra o run
+          # (o pr-fast do push novo traz o watcher de novo) e PR fechado
+          # não decide. ok=1 positivo para os passos seguintes.
+          if [ -z "$PIN" ]; then
+            echo "::notice::no head pin from the resolver; leaving for the next run"
+          elif [ "$(python3 -c "import json; print(json.load(open('/tmp/pr.json'))['headRefOid'])")" != "$PIN" ]; then
             echo "::notice::head moved before the refreshed snapshot (pin $PIN); leaving for the next run"
+          elif [ "$(python3 -c "import json; print(json.load(open('/tmp/pr.json'))['state'])")" != "OPEN" ]; then
+            echo "::notice::pull request closed before the refreshed snapshot; nothing to classify"
           else
             echo "ok=1" >> "$GITHUB_OUTPUT"
           fi
