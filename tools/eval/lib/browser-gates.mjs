@@ -43,7 +43,7 @@ export function classificadorBrowser({ raizProjeto = raiz, scripts = JSON.parse(
       if (visitados.has(nome)) return false;
       visitados.add(nome);
       const comando = scripts[nome];
-      if (!comando) return true;
+      if (!comando) return false;
       return (comando.match(segmentos) || []).some(trecho => {
         const parte = trecho.trim();
         if (!parte || lockProprio.test(parte) || /^(?:for [\w]+ in [\w./* -]+|done|exit \d+)$/.test(parte)

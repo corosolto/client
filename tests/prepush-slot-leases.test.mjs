@@ -133,6 +133,7 @@ test('browser lock discovery follows new gate scripts and their imported launche
     }});
     assert.equal(precisaTrava('eval:new-gate'), true);
     assert.equal(precisaTrava('eval:node-only'), false);
+    assert.equal(precisaTrava('eval:missing'), false);
     assert.equal(precisaTrava('eval:already-locked'), false);
     assert.equal(precisaTrava('eval:mixed'), true);
   } finally { rmSync(root, { recursive: true, force: true }); }
