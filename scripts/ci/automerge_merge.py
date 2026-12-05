@@ -107,8 +107,12 @@ def selftest() -> int:
         ],
         'unresolvedReviewThreads': 0,
         'headRefOid': 'b' * 40,
+        'english_ok': True,
     }
-    from check_automerge import decide
+    from check_automerge import decide, VOLATILE
+    from bot_sweep import fingerprint
+    evaluated['classify_state'] = fingerprint(
+        {k: v for k, v in evaluated.items() if k not in VOLATILE})
     result = decide(evaluated)
     assert result['auto_merge'] and result['eligible'] and result['policy_state'] == 'success'
     sem_portao = dict(evaluated, statusCheckRollup=[
@@ -182,6 +186,21 @@ def current_attested_pr(pr: str) -> dict:
     payload = json.load(open('/tmp/automerge-attestation-input.json'))
     payload['pr'] = json.loads(current_raw.stdout)
     payload['pr']['unresolvedReviewThreads'] = unresolved_review_threads(os.environ['GITHUB_REPOSITORY'], int(pr))
+    # A MESMA evidência da primeira leitura (estado de classificação e data da
+    # resolução), coletada de novo: sem isso a revalidação aborta por input novo,
+    # e com evidência defasada o gate decidiria verde com parecer não avaliado.
+    from bot_sweep import classify_evidence
+    payload['pr'].update(classify_evidence(int(pr), os.environ['GITHUB_REPOSITORY']))
+    # Idioma reavaliado nas duas leituras: o english_ok da primeira não pode ser
+    # reutilizado se o título mudou entre elas (a revalidação compararia inputs
+    # diferentes e abortaria; recomputar mantém a decisão sobre dados atuais).
+    language = subprocess.run(
+        [sys.executable, 'scripts/ci/pr_language.py'],
+        input=json.dumps({'title': payload['pr'].get('title') or '',
+                          'body': payload['pr'].get('body') or ''}),
+        capture_output=True, text=True,
+    )
+    payload['pr']['english_ok'] = language.returncode == 0
     payload['expected_repository'] = os.environ['GITHUB_REPOSITORY']
     attested = subprocess.run(
         [sys.executable, 'scripts/ci/pr_attestation.py', '--apply'],

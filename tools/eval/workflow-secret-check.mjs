@@ -37,7 +37,7 @@ import { gatilhosDe, ifDe, jobsDe, parseWorkflow, passosDe, runDe } from './work
 
 const DIR = '.github/workflows';
 const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
-const MUTANTES = { 'guard-sem-if': 'WSEC1', 'gatilho-cego-novo': 'WSEC1', 'guarda-em-job': 'WSEC2', 'passo-fura-guarda': 'WSEC2', 'guarda-muda': 'WSEC2', 'fan-in-volta': 'WSEC2' };
+const MUTANTES = { 'guard-sem-if': 'WSEC1', 'gatilho-cego-novo': 'WSEC1', 'guarda-em-job': 'WSEC2', 'passo-fura-guarda': 'WSEC2', 'guarda-muda': 'WSEC2', 'fan-in-volta': 'WSEC2', 'resolve-volta-ao-pat': 'WSEC3', 'resolve-com-escrita': 'WSEC3', 'resolve-sem-repo': 'WSEC3', 'resolve-sem-id': 'WSEC3', 'resolve-id-numerico': 'WSEC3', 'resolve-pr-fechado': 'WSEC3', 'check-na-head-nova': 'WSEC4', 'texto-trocado': 'WSEC5', 'entrada-trocada': 'WSEC5', 'head-do-avaliado': 'WSEC5' };
 if (MUT && !MUTANTES[MUT]) { console.error(`mutante desconhecido: ${MUT}`); process.exit(2); }
 
 /* Gatilhos que, num PR de fork, chegam sem secret. `pull_request` entra na lista
@@ -133,7 +133,7 @@ function falhasMetadata(texto) {
   const permissoes = workflow.permissions || {};
   if (permissoes.checks !== 'read') locais.push('token do repositório sem checks: read');
   if (permissoes.statuses !== 'read') locais.push('token do repositório sem statuses: read');
-  const camposView = 'title,body,labels,files,additions,deletions,changedFiles,baseRefName,baseRefOid,mergeStateStatus,headRefName,headRefOid,headRepository,author,assignees,statusCheckRollup,latestReviews,reviewRequests,reviewDecision'.split(',').sort();
+  const camposView = 'title,body,labels,files,additions,deletions,changedFiles,baseRefName,baseRefOid,mergeStateStatus,headRefName,headRefOid,headRepository,author,assignees,statusCheckRollup,latestReviews,reviewRequests,reviewDecision,state'.split(',').sort();
   const camposList = 'number,title,body,isDraft,baseRefName,baseRefOid,mergeStateStatus,assignees,labels,headRefName,headRefOid,headRepository,statusCheckRollup,latestReviews,reviewRequests,reviewDecision'.split(',').sort();
   const jobs = jobsDe(workflow);
   for (const id of ['classify', 'sweep']) {
@@ -153,15 +153,42 @@ function falhasMetadata(texto) {
     const comandos = [...normalizado.matchAll(
       /\bgh pr (view|list)\b|python3 scripts\/ci\/bot_sweep\.py --list-open\b/g,
     )];
+    const overrides = [...normalizado.matchAll(/(?:^|[;\n]\s*)(?:export\s+)?GH_TOKEN\s*=/g)];
+    const tokenRead = /GH_TOKEN="\$\{\{ github\.token \}\}"/.test(normalizado);
+    const hasWrite = /\bgh api\b|\bgh workflow run\b|\bgh pr (?:edit|comment|review|merge)\b/.test(normalizado);
+    /* Passo de RESOLUÇÃO (watcher): o workflow_run traz o PR pela associação do
+       run (gh pr view --repo, validando estado e head) ou, sem associação (fork),
+       pelo lookup pela head (gh pr list --repo) — caminhos mutuamente exclusivos
+       no mesmo passo. Leitura mínima de roteamento com o token do repositório no
+       ENV do passo, sem override no run e sem escrita. Não é leitura de metadata
+       de decisão, então não pede o conjunto completo — e sem --repo o gh falha
+       antes do checkout. */
+    if (/gh pr list --repo "\$REPO" --state open[\s\S]*--json number,headRefOid,headRefName,headRepository/.test(normalizado)) {
+      const temAssociacao = /gh pr view "\$RUN_PR" --repo "\$REPO" --json state,headRefOid,headRefName,headRepository/.test(normalizado);
+      /* Identidade de origem por node_id: gh pr view/list entregam headRepository.id
+         como STRING (R_kgDO...); workflow_run.head_repository.id é NUMÉRICO e nunca
+         casa. O que coincide é head_repository.node_id — a fonte tem de ser essa, e
+         a comparação por .headRepository.id precisa existir NOS DOIS caminhos
+         (associação do run e lookup de fork). */
+      const identidadePorId = normalizado.includes('RUN_REPO_ID')
+        && (normalizado.match(/\.headRepository\.id/g) || []).length >= 2
+        && texto.includes('workflow_run.head_repository.node_id');
+      /* Dispatch traz o PR pelo input: o resolve TEM de validar que o PR segue
+         ABERTO — job contra PR fechado decide nada e o Estraga mediu isso como
+         major (revisão 6200056128 do #1531). */
+      const validaAberto = /gh pr view "\$PR_NUMBER" --repo "\$REPO" --json state,headRefOid/.test(normalizado)
+        && /if \[ "\$STATE_INPUT" = "OPEN" \]; then/.test(normalizado);
+      if (env.GH_TOKEN !== '${{ github.token }}' || overrides.length !== 0 || hasWrite || !temAssociacao || !identidadePorId || !validaAberto) {
+        locais.push(`job ${job} resolve o PR fora do desenho (token, override, escrita, sem associação do run, sem identidade por ID ou sem validar PR aberto no dispatch)`);
+      }
+      return;
+    }
     if (comandos.length > 1) {
       locais.push(`job ${job} mistura ${comandos.length} leituras de metadata no mesmo passo`);
       return;
     }
     if (comandos.length === 1) {
       const helper = comandos[0][1] ? null : 'bot_sweep';
-      const overrides = [...normalizado.matchAll(/(?:^|[;\n]\s*)(?:export\s+)?GH_TOKEN\s*=/g)];
-      const tokenRead = /GH_TOKEN="\$\{\{ github\.token \}\}"/.test(normalizado);
-      const hasWrite = /\bgh api\b|\bgh workflow run\b|\bgh pr (?:edit|comment|review|merge)\b/.test(normalizado);
       if (helper
         ? (!tokenRead || overrides.length !== 1 || hasWrite)
         : (Object.hasOwn(env, 'GH_TOKEN') || overrides.length !== 1 || hasWrite)) {
@@ -189,26 +216,133 @@ function falhasMetadata(texto) {
   return locais;
 }
 {
-  const texto = readFileSync(join(DIR, 'csbrasil-bot-pr-classify.yml'), 'utf8');
+  const bruto = readFileSync(join(DIR, 'csbrasil-bot-pr-classify.yml'), 'utf8');
+  /* --mutante resolve-*: aplica a mutação ao texto LIDO, como WSEC1/WSEC2 fazem
+     com as fontes, para a régua base acender (o dict abaixo prova que ela morde). */
+  const cmdLookup = 'gh pr list --repo "$REPO" --state open \\\n              --json number,headRefOid,headRefName,headRepository --limit 300';
+  const mutacoesResolve = {
+    'resolve-volta-ao-pat': ['GH_TOKEN: ${{ github.token }}', 'GH_TOKEN: ${{ secrets.CSBRASIL_BOT_TOKEN }}'],
+    'resolve-com-escrita': [cmdLookup, 'gh api repos/x --jq .number; ' + cmdLookup],
+    'resolve-sem-repo': [cmdLookup, cmdLookup.replace(' --repo "$REPO"', '')],
+    'resolve-sem-id': ['.headRepository.id', '.headRepository.full_name', true],
+    'resolve-id-numerico': ['workflow_run.head_repository.node_id', 'workflow_run.head_repository.id'],
+    'resolve-pr-fechado': ['if [ "$STATE_INPUT" = "OPEN" ]; then', 'if true; then'],
+  };
+  const texto = (MUT && mutacoesResolve[MUT])
+    ? (mutacoesResolve[MUT][2]
+        ? bruto.replaceAll(mutacoesResolve[MUT][0], mutacoesResolve[MUT][1])
+        : bruto.replace(mutacoesResolve[MUT][0], mutacoesResolve[MUT][1]))
+    : bruto;
   falhasMetadata(texto).forEach((falha) => falhas.push(`WSEC3 ${falha}`));
   const mutantes = {
     'sem-checks-read': texto.replace('  checks: read\n', ''),
     'sem-statuses-read': texto.replace('  statuses: read\n', ''),
     'metadata-volta-ao-pat': texto.replace('GH_TOKEN="${{ github.token }}" gh pr view', 'gh pr view'),
-    'metadata-incompleta': texto.replace(',reviewDecision > /tmp/pr.json', ' > /tmp/pr.json'),
+    'metadata-incompleta': texto.replace(',reviewDecision,state > /tmp/pr.json', ',state > /tmp/pr.json'),
     'metadata-dupla': texto.replace(' > /tmp/pr.json', ' > /tmp/pr.json; gh pr view "$PR_NUMBER" --json title > /tmp/pr.json'),
     'escrita-com-token-do-repo': texto.replace('run: python3 scripts/ci/ensure_labels.py', 'run: GH_TOKEN="${{ github.token }}" python3 scripts/ci/ensure_labels.py'),
     'escrita-com-env-do-repo': texto.replace('      - name: Ensure labels exist\n', '      - name: Ensure labels exist\n        env:\n          GH_TOKEN: ${{ github.token }}\n'),
     'leitura-com-escrita-do-repo': texto.replace(' > /tmp/pr.json', ' > /tmp/pr.json; GH_TOKEN="${{ github.token }}" gh api -X POST repos/x/issues/1/labels -f labels[]=x'),
+    'resolve-volta-ao-pat': bruto.replace('GH_TOKEN: ${{ github.token }}', 'GH_TOKEN: ${{ secrets.CSBRASIL_BOT_TOKEN }}'),
+    'resolve-com-escrita': bruto.replace('gh pr list --repo "$REPO" --state open \\\n              --json number,headRefOid,headRefName,headRepository --limit 300', 'gh api repos/x --jq .number; gh pr list --repo "$REPO" --state open \\\n              --json number,headRefOid,headRefName,headRepository --limit 300'),
+    'resolve-sem-repo': bruto.replace('gh pr list --repo "$REPO" --state open \\\n              --json number,headRefOid,headRefName,headRepository --limit 300', 'gh pr list --state open \\\n              --json number,headRefOid,headRefName,headRepository --limit 300'),
   };
   for (const [nome, mutado] of Object.entries(mutantes)) {
     if (!falhasMetadata(mutado).length) falhas.push(`WSEC3 mutante ${nome} não foi detectado`);
   }
 }
 
+/* ---- WSEC4: check exigido só sobe na head que foi avaliada ---- */
+{
+  /* fonteHead: a head atual sai da MESMA leitura que alimenta a decisão
+     (parecer 7169604509: duas leituras separadas deixam texto da head nova
+     avaliado e publicado na head antiga). */
+  const publicadores = [
+    ['hotfix-ancestry.yml', 'EVALUATED_SHA=$(jq -r .headRefOid /tmp/hotfix-ancestry-pr.json)', 'head_sha=$EVALUATED_SHA', 'HEAD_SHA=$(jq -r .headRefOid /tmp/hotfix-ancestry-current.json)'],
+    ['pr-language.yml', 'EVALUATED_SHA=$(jq -r .head.sha /tmp/pr.json)', 'head_sha=$EVALUATED_SHA', 'HEAD_SHA=$(jq -r .head.sha /tmp/pr-current.json)'],
+  ];
+  for (const [nome, marcaAvaliada, marcaPost, fonteHead] of publicadores) {
+    let texto = readFileSync(join(DIR, nome), 'utf8');
+    /* mutante: a comparação antes do POST desaparece e o check sobe na head nova. */
+    if (MUT === 'check-na-head-nova' && nome === 'hotfix-ancestry.yml') {
+      texto = texto.replace('          if [ "$HEAD_SHA" != "$EVALUATED_SHA" ]; then\n            echo "::notice::head moved after evaluation (evaluated $EVALUATED_SHA, current $HEAD_SHA); check left absent for the next run"\n            exit 0\n          fi\n', '');
+    }
+    const idx = texto.indexOf(marcaAvaliada);
+    if (idx < 0) { falhas.push(`WSEC4 ${nome} não captura a head avaliada antes de publicar o check`); continue; }
+    const janela = texto.slice(Math.max(0, idx - 600), idx + 900);
+    if (!janela.includes(fonteHead)) falhas.push(`WSEC4 ${nome} não relê a head atual (da mesma leitura que alimenta a decisão) antes de publicar`);
+    if (!/if \[ "\$HEAD_SHA" != "\$EVALUATED_SHA" \]/.test(janela)) falhas.push(`WSEC4 ${nome} não compara a head atual com a avaliada antes do POST`);
+    if (!texto.includes(marcaPost)) falhas.push(`WSEC4 ${nome} publica o check fora da head avaliada`);
+  }
+  const classifyTxt = readFileSync(join(DIR, 'csbrasil-bot-pr-classify.yml'), 'utf8');
+  if (!/Fail if the head moved or the PR closed before effects/.test(classifyTxt)
+      || !/HEAD_ATUAL.*HEAD_ATESTADA/.test(classifyTxt)
+      || !/\[ "\$STATE_ATUAL" != "open" \]/.test(classifyTxt)
+      || !/reviewDecision,state > \/tmp\/pr\.json/.test(classifyTxt)
+      || !/\[ -z "\$PIN" \]; then/.test(classifyTxt)
+      || !/pull request closed before (the|refreshed) snapshot/.test(classifyTxt)
+      || !/gh api "repos\/\$GITHUB_REPOSITORY\/pulls\/\$PR_NUMBER"\s*\n?\s*HEAD_ATUAL|INFO_EFEITO=\$\(gh api "repos\/\$GITHUB_REPOSITORY\/pulls\/\$PR_NUMBER"\)/.test(classifyTxt)) {
+    falhas.push('WSEC4 csbrasil-bot-pr-classify.yml perdeu a reconferência de head/estado antes de publicar rótulos e estado');
+  }
+}
+
+/* ---- WSEC5: o check publicado representa o texto/entrada que foi avaliada ----
+   Head igual não prova entrada igual: título/corpo (english) e título/rótulos/
+   base (hotfix-ancestry) podem mudar SEM push, e um sucesso antigo passaria a
+   representar entrada nunca avaliada. O publicador relê a entrada atual antes
+   do POST e, na divergência, reavalia (english) ou reprova (ancestry). A head
+   e a entrada vêm da MESMA leitura: duas leituras separadas deixariam a head
+   andar entre elas (parecer 7169604509). */
+{
+  const comparacaoTexto = 'if [ "$CURRENT_TEXT" != "$EVALUATED_TEXT" ]; then';
+  const comparacaoEntrada = 'if [ "$ENTRADA_ATUAL" != "$ENTRADA_AVALIADA" ]; then';
+  const headTexto = ['HEAD_SHA=$(jq -r .head.sha /tmp/pr-current.json)', 'HEAD_SHA=$(jq -r .head.sha /tmp/pr.json)'];
+  const headEntrada = ['HEAD_SHA=$(jq -r .headRefOid /tmp/hotfix-ancestry-current.json)', 'HEAD_SHA=$(jq -r .headRefOid /tmp/hotfix-ancestry-pr.json)'];
+  function falhasWsec5(nome, texto) {
+    const f = [];
+    const idx = texto.indexOf('EVALUATED_SHA=');
+    if (idx < 0) return [`WSEC5 ${nome} não captura a head avaliada`];
+    const janela = texto.slice(Math.max(0, idx - 600), idx + 2600);
+    if (nome === 'pr-language.yml') {
+      if (!/gh api "repos\/\$REPO\/pulls\/\$PR_NUMBER" > \/(tmp\/)?pr-current\.json/.test(janela)) f.push(`WSEC5 ${nome} não relê o PR atual antes de publicar`);
+      if (!janela.includes(headTexto[0])) f.push(`WSEC5 ${nome} não extrai a head da MESMA leitura que alimenta a decisão — head e texto de snapshots diferentes`);
+      if (!janela.includes("EVALUATED_TEXT=$(jq -S '{title: .title, body: .body}'") || !janela.includes("CURRENT_TEXT=$(jq -S '{title: .title, body: .body}'")) f.push(`WSEC5 ${nome} não projeta título/corpo avaliado e atual para comparação`);
+      if (!janela.includes(comparacaoTexto)) f.push(`WSEC5 ${nome} não compara o texto atual com o avaliado antes do POST — texto trocado sem push herda o sucesso`);
+      if (!/python3 scripts\/ci\/pr_language\.py/.test(janela)) f.push(`WSEC5 ${nome} não reavalia o texto atual quando ele mudou`);
+      if (!/STATE_ATUAL=\$\(jq -r \.state \/tmp\/pr-current\.json\)/.test(janela) || !/\[ "\$STATE_ATUAL" != "open" \]/.test(janela)) f.push(`WSEC5 ${nome} não recusa publicação em PR fechado`);
+      if (!janela.includes('-f "conclusion=$CONCLUSION_TO_PUBLISH"') || !janela.includes('-f "output[title]=$SUMMARY_TO_PUBLISH"')) f.push(`WSEC5 ${nome} publica conclusão/summary que não passam pela reavaliação do texto`);
+    } else {
+      if (!/gh pr view "\$PR_NUMBER" --repo "\$REPO" --json title,labels,baseRefName,baseRefOid,headRefOid,state > \/(tmp\/)?hotfix-ancestry-current\.json/.test(janela)) f.push(`WSEC5 ${nome} não relê a entrada de política atual (com headRefOid e estado) antes de publicar`);
+      if (!/\[ "\$STATE_ATUAL" != "OPEN" \]/.test(janela)) f.push(`WSEC5 ${nome} não recusa publicação em PR fechado`);
+      if (!janela.includes(headEntrada[0])) f.push(`WSEC5 ${nome} não extrai a head da MESMA leitura que alimenta a decisão — head e entrada de snapshots diferentes`);
+      if (!janela.includes("ENTRADA_AVALIADA=$(jq -S") || !janela.includes("ENTRADA_ATUAL=$(jq -S")) f.push(`WSEC5 ${nome} não projeta a entrada de política (título/rótulos/base) avaliada e atual`);
+      if (!janela.includes(comparacaoEntrada)) f.push(`WSEC5 ${nome} não compara a entrada atual com a avaliada antes do POST — corrida de título/rótulo/base herda o sucesso`);
+      if (!/CONCLUSION_TO_PUBLISH=failure/.test(janela)) f.push(`WSEC5 ${nome} entrada divergente não reprova (fail-closed)`);
+      if (!janela.includes('-f "conclusion=$CONCLUSION_TO_PUBLISH"') || !janela.includes('-f "output[title]=$SUMMARY_TO_PUBLISH"')) f.push(`WSEC5 ${nome} publica conclusão/summary que não passam pela guarda de entrada`);
+    }
+    return f;
+  }
+  const alvos = [
+    ['pr-language.yml', { 'texto-trocado': [comparacaoTexto, 'if false; then'], 'head-do-avaliado': headTexto }],
+    ['hotfix-ancestry.yml', { 'entrada-trocada': [comparacaoEntrada, 'if false; then'], 'head-do-avaliado': headEntrada }],
+  ];
+  for (const [nome, mutantes] of alvos) {
+    let texto = readFileSync(join(DIR, nome), 'utf8');
+    for (const [mutante, [de, para]] of Object.entries(mutantes)) {
+      if (MUT === mutante) texto = texto.replace(de, para);
+    }
+    falhasWsec5(nome, texto).forEach((falha) => falhas.push(falha));
+    for (const [mutante, [de, para]] of Object.entries(mutantes)) {
+      const mutado = texto.replace(de, para);
+      if (!falhasWsec5(nome, mutado).length) falhas.push(`WSEC5 mutante ${mutante} não foi detectado`);
+    }
+  }
+}
+
 for (const f of falhas) console.log(`  \x1b[31m✗\x1b[0m ${f}`);
 if (!falhas.length) console.log(`  \x1b[32m✓\x1b[0m WSEC1 nenhum portão reprova PR de fork por secret que aquele gatilho não pode ter (${arquivos.length} workflows)`);
-if (!falhas.length) console.log('  \x1b[32m✓\x1b[0m WSEC3 metadata completa usa github.token com checks/statuses read; escritas preservam o PAT; 8/8 mutantes detectados');
+if (!falhas.length) console.log('  \x1b[32m✓\x1b[0m WSEC3 metadata completa usa github.token com checks/statuses read; escritas preservam o PAT; leitura de resolução tokenizada; 10/10 mutantes detectados');
+if (!falhas.length) console.log('  \x1b[32m✓\x1b[0m WSEC5 o check publicado representa a entrada avaliada: texto relido/reavaliado (english) e entrada de política reprojeta/reprova (hotfix-ancestry); head e decisão da MESMA leitura; 3/3 mutantes detectados');
 if (MUT && !falhas.length) {
   console.log(`  \x1b[31m✗\x1b[0m MUTAÇÃO '${MUT}' não acendeu nenhuma cláusula — portão cego`);
   falhas.push('mutacao-cega');   // prova que não morde é vermelho, não aviso (MC1)
