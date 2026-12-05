@@ -132,7 +132,7 @@ function imprimir(r) {
       : `${VERM}FALHOU${OFF} ${CINZA}${r.s.toFixed(1)}s${OFF}`);
 }
 
-const browserPassos = new Set(['eval:bootorcamento', 'eval:tpanim3p', 'eval:vm-troca-sem-legado', 'eval:ui-v3:lobby-flavio:gate', 'eval:operacao-flavio:browser-gate']);
+const browserPassos = new Set(['eval:bootorcamento', 'eval:qamobile', 'eval:tpanim3p', 'eval:vm-troca-sem-legado', 'eval:ui-v3:lobby-flavio:gate', 'eval:operacao-flavio:browser-gate']);
 const browserWait = process.env.CSBRASIL_PREPUSH_BROWSER_WAIT_SECONDS ?? '2400';
 if (process.env.CSBRASIL_PREPUSH_SLOT && (!/^\d+$/.test(browserWait) || Number(browserWait) < 1 || Number(browserWait) > 2400)) {
   console.error('pre-push: CSBRASIL_PREPUSH_BROWSER_WAIT_SECONDS deve estar entre 1 e 2400');

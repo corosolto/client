@@ -85,7 +85,7 @@ test('a push waiting for a slot leaves the v2 lock available', { skip: process.p
   }
 });
 
-test('a browser gate waits on the QA flock without changing its inode', { skip: process.platform !== 'linux' }, async () => {
+test('browser gates wait on the QA flock without changing its inode', { skip: process.platform !== 'linux' }, async () => {
   const root = mkdtempSync(join(tmpdir(), 'prepush-qa-flock-'));
   const browserLock = join(root, 'browser.lock');
   const ready = join(root, 'ready'), release = join(root, 'release'), ran = join(root, 'ran');
@@ -93,12 +93,12 @@ test('a browser gate waits on the QA flock without changing its inode', { skip: 
   mkdirSync(bin);
   writeFileSync(browserLock, '');
   const inode = statSync(browserLock).ino;
-  writeFileSync(join(bin, 'npm'), '#!/bin/sh\nflock -n "$CSBRASIL_BROWSER_LOCK" true && exit 5\ntouch "$RAN"\n', { mode: 0o755 });
+  writeFileSync(join(bin, 'npm'), '#!/bin/sh\nflock -n "$CSBRASIL_BROWSER_LOCK" true && exit 5\nprintf "%s\\n" "$3" >> "$RAN"\n', { mode: 0o755 });
   const qa = track(spawn('flock', [browserLock, 'bash', '-c', 'touch "$1"; while [ ! -e "$2" ]; do sleep 0.05; done', 'qa', ready, release], { stdio: 'ignore' }));
   let runner;
   try {
     await waitFor(() => existsSync(ready));
-    runner = track(spawn(process.execPath, [resolve('tools/eval/runner.mjs'), 'eval:bootorcamento', '--json-out=' + join(root, 'result.json')], {
+    runner = track(spawn(process.execPath, [resolve('tools/eval/runner.mjs'), 'eval:bootorcamento', 'eval:qamobile', '--json-out=' + join(root, 'result.json')], {
       env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, CSBRASIL_PREPUSH_SLOT: '1', CSBRASIL_BROWSER_LOCK: browserLock, RAN: ran },
       stdio: 'ignore',
     }));
@@ -106,7 +106,7 @@ test('a browser gate waits on the QA flock without changing its inode', { skip: 
     assert.equal(existsSync(ran), false);
     writeFileSync(release, '');
     assert.equal((await exit(runner)).code, 0);
-    assert.equal(existsSync(ran), true);
+    assert.equal(readFileSync(ran, 'utf8'), 'eval:bootorcamento\neval:qamobile\n');
     assert.equal(statSync(browserLock).ino, inode);
   } finally {
     writeFileSync(release, '');
