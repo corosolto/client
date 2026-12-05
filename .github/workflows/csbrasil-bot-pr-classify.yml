@@ -159,9 +159,16 @@ jobs:
           # ABERTO: sem qualquer um deles o roteamento (base/assignee) e a
           # classificação não rodam — head que andou encerra quieto (o push
           # novo traz o pr-fast deste watcher de novo) e PR fechado não decide.
+          # Leitura inválida ou incompleta é ERRO, não recusa: ::error:: e exit 1
+          # (recusa é notice + exit 0) — os avisos só saem depois da leitura
+          # validada, para nunca mascararem KeyError por head movida.
           # ok=1 é EXIGÊNCIA POSITIVA dos passos seguintes: passo pulado deixa
           # output vazio, e output vazio não pode autorizar (steps pulados
           # preservam o sucesso do job).
+          if ! python3 -c "import json; d=json.load(open('/tmp/pr.json')); assert 'headRefOid' in d and 'state' in d" 2>/dev/null; then
+            echo "::error::snapshot unreadable or incomplete (headRefOid/state missing); refusing to decide"
+            exit 1
+          fi
           if [ -z "$PIN" ]; then
             echo "::notice::no head pin from the resolver; leaving for the next run"
           elif [ "$(python3 -c "import json; print(json.load(open('/tmp/pr.json'))['headRefOid'])")" != "$PIN" ]; then
@@ -233,7 +240,12 @@ jobs:
           # Este snapshot entra na atestação: PIN válido, head igual e PR
           # aberto — head que andou entre o fetch e o refresh encerra o run
           # (o pr-fast do push novo traz o watcher de novo) e PR fechado
-          # não decide. ok=1 positivo para os passos seguintes.
+          # não decide. Leitura inválida/incompleta é ERRO (::error:: + exit 1),
+          # distinto de recusa (notice + exit 0). ok=1 positivo para os seguintes.
+          if ! python3 -c "import json; d=json.load(open('/tmp/pr.json')); assert 'headRefOid' in d and 'state' in d" 2>/dev/null; then
+            echo "::error::refreshed snapshot unreadable or incomplete (headRefOid/state missing); refusing to decide"
+            exit 1
+          fi
           if [ -z "$PIN" ]; then
             echo "::notice::no head pin from the resolver; leaving for the next run"
           elif [ "$(python3 -c "import json; print(json.load(open('/tmp/pr.json'))['headRefOid'])")" != "$PIN" ]; then

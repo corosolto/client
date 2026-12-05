@@ -146,12 +146,14 @@ function resumo(publicacoes) {
      diretório com espaço não muda a estrutura do python3 -c. */
   bloco = bloco.replaceAll('${{ github.token }}', 'token-do-duplo');
   bloco = bloco.replace('> /tmp/pr.json', '> "$SANDBOX"/pr.json');
-  bloco = bloco.replace(
+  for (const de of [
     `python3 -c "import json; print(json.load(open('/tmp/pr.json'))['headRefOid'])"`,
-    `python3 -c "import json, os; print(json.load(open(os.environ['PR_JSON']))['headRefOid'])"`);
-  bloco = bloco.replace(
     `python3 -c "import json; print(json.load(open('/tmp/pr.json'))['state'])"`,
-    `python3 -c "import json, os; print(json.load(open(os.environ['PR_JSON']))['state'])"`);
+    `python3 -c "import json; d=json.load(open('/tmp/pr.json')); assert 'headRefOid' in d and 'state' in d"`,
+  ]) {
+    bloco = bloco.replaceAll(de, de.replaceAll("'/tmp/pr.json'", "os.environ['PR_JSON']")
+      .replace('import json;', 'import json, os;'));
+  }
   const run = (prView, pin, baseTmp = tmpdir()) => {
     const sandbox = mkdtempSync(join(baseTmp, 'watcher-publish-'));
     const dir = join(sandbox, 'd');
@@ -181,7 +183,7 @@ function resumo(publicacoes) {
     const escreveuOk = readFileSync(out, 'utf8').includes('ok=1');
     const posts = (existsSync(log) ? readFileSync(log, 'utf8') : '').split('\n').filter((l) => l.includes('-X POST'));
     rmSync(sandbox, { recursive: true, force: true });
-    return { codigo: resultado.status, escreveuOk, posts, saida: `${resultado.stdout}\n${resultado.stderr}` };
+    return { codigo: resultado.status, escreveuOk, posts, saida: `${resultado.stdout}\n${resultado.stderr}`, err: resultado.stderr || '' };
   };
   const prAberto = { headRefOid: HEAD_AVALIADA, state: 'OPEN' };
   /* A recusa tem de vir da RAZÃO certa (notice específica, exit 0): erro de
@@ -189,13 +191,24 @@ function resumo(publicacoes) {
   const conferir = (nome, r, esperadoOk, motivo) => verificar(
     nome,
     r.codigo === 0 && r.escreveuOk === esperadoOk && r.posts.length === 0
+      && r.err === '' /* recusa tem stderr LIMPO: KeyError não passa por aviso */
       && (!esperadoOk ? r.saida.includes(motivo) : !r.saida.includes('::notice::')),
+    `exit ${r.codigo}, ok=${r.escreveuOk}, posts ${r.posts.length}, err=${r.err.slice(0, 80)}`,
+  );
+  /* Snapshot incompleto é ERRO DE LEITURA, distinto de recusa: exit 1, ::error::,
+     sem ok=1 — não o aviso de head movida/PR fechado. */
+  const conferirErro = (nome, r) => verificar(
+    nome,
+    r.codigo !== 0 && !r.escreveuOk && r.posts.length === 0 && r.saida.includes('::error::snapshot unreadable or incomplete'),
     `exit ${r.codigo}, ok=${r.escreveuOk}, posts ${r.posts.length}, saida ${r.saida.split('\n')[0]}`,
   );
   conferir('classify · fetch com PR aberto e pin igual libera ok', run(prAberto, HEAD_AVALIADA), true);
   conferir('classify · fetch com PR fechado (mesma head) NÃO libera roteamento', run({ headRefOid: HEAD_AVALIADA, state: 'closed' }, HEAD_AVALIADA), false, 'pull request closed before the snapshot');
   conferir('classify · fetch com head movida NÃO libera roteamento', run({ headRefOid: HEAD_NOVA, state: 'OPEN' }, HEAD_AVALIADA), false, 'head moved before the snapshot');
   conferir('classify · fetch sem PIN não valida opcionalmente: NÃO libera', run(prAberto, ''), false, 'no head pin from the resolver');
+
+  conferirErro('classify · fetch com snapshot sem headRefOid é ERRO, não recusa', run({ state: 'OPEN' }, HEAD_AVALIADA));
+  conferirErro('classify · fetch com snapshot sem state é ERRO, não recusa', run({ headRefOid: HEAD_AVALIADA }, HEAD_AVALIADA));
 
   /* TMPDIR com espaço: mesma régua, caminho como dado — o controle segue
      emitindo ok=1 (prova que a leitura não quebrou pela estrutura de aspas). */
