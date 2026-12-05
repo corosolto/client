@@ -2,20 +2,23 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import vm from 'node:vm';
+import { controleHD, nivelHD } from '../public/js/hd_kit.js';
 
 const source = readFileSync(new URL('../public/js/main.js', import.meta.url), 'utf8');
 const start = source.indexOf('  const kitHD = {');
-const end = source.indexOf('  /* RÉGUA:launch-race nascimento fim */', start);
+const end = source.indexOf('  hdCtl.solta();', start) + '  hdCtl.solta();'.length;
 assert.ok(start >= 0 && end > start, 'HD loader must exist in main.js');
 const loader = source.slice(start, end).replace('import(kitHD[0])', 'importa(kitHD[0])');
 assert.notEqual(loader, source.slice(start, end), 'test must substitute the real dynamic import');
 
-async function run({ importa, search = '?hd=1', map = 'velho_oeste', active = true }) {
-  const game = { _mapId: map, scene: {}, renderer: {} };
+async function run({ importa, hdQ = '1', map = 'velho_oeste', active = true }) {
+  const game = { _mapId: map, online: false, scene: {}, renderer: {} };
   const errors = [];
   const window = { __game: active ? game : {} };
   vm.runInNewContext(loader, {
-    game, window, location: { search }, URLSearchParams, importa,
+    game, window, importa, controleHD, hdCtl: null, hdSoComFlag: false, hdSegura: false,
+    meuLancamento: 1, lancamentoPerdeu: (n) => n !== 1,
+    nivelHDAgora: () => nivelHD({ hdQ, degrau: 0 }),
     console: { error: (...args) => errors.push(args) },
   });
   await new Promise((resolve) => setImmediate(resolve));
@@ -35,15 +38,17 @@ for (const phase of ['import', 'initialization']) {
   });
 }
 
-test('HD loader applies only to the active game when enabled', async () => {
-  let calls = 0;
+test('HD loader applies to the active game and respects the quality ladder and override', async () => {
+  const calls = [];
   const kit = {};
-  const importa = () => { calls++; return Promise.resolve({ aplicaSertaoHD: () => kit }); };
+  const importa = (url) => { calls.push(url); return Promise.resolve({ aplicaSertaoHD: () => kit, aplicaLajesHD: () => kit }); };
   const enabled = await run({ importa });
   assert.equal(enabled.window.__kitHD, kit);
-  await run({ importa, search: '' });
-  await run({ importa, map: 'lajes' });
+  const automatic = await run({ importa, hdQ: null, map: 'lajes' });
+  assert.equal(automatic.window.__kitHD, kit);
+  await run({ importa, hdQ: '0' });
+  await run({ importa, map: 'sem_kit' });
   const stale = await run({ importa, active: false });
   assert.equal(stale.window.__kitHD, undefined);
-  assert.equal(calls, 2);
+  assert.deepEqual(calls, ['./map_sertao_hd.js', './map_lajes_hd.js']);
 });

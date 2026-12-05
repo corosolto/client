@@ -136,6 +136,7 @@ function clearTelemetryGameContext() {
 import { applyNoPostTone, ajustaPos } from './bloom.js';
 import { criaRenderer, avisaSemWebgl, avisaSoftware } from './glcontext.js';
 import { EscadaAdaptativa, DEGRAUS, LimitadorCadencia, PERFIL_MOBILE, perfilInicial, tetoTextura } from './qualidade-adaptativa.js';
+import { controleHD, cronometroGpuHD, medeQuadrosHD, nivelHD } from './hd_kit.js';
 import { definirSombraDegrau, definirCorteVegetacao, aplicaSombraSol, aplicaSombraPalco } from './mapquality.js';
 const container = document.getElementById('game-container');
 const SAFE_MODE = new URLSearchParams(location.search).get('safe') === '1';
@@ -1737,6 +1738,13 @@ let _lancamento = 0;
    no meio de um `await` de `_startGame`. Quem perdeu a corrida desiste (#608/#609). */
 const novoLancamento = () => ++_lancamento;
 const lancamentoPerdeu = (n) => n !== _lancamento;
+function descartaJogo() {
+  const kit = hdCtl?.handle;
+  hdCtl = null;
+  hdSegura = false;
+  window.__kitHD = null;
+  try { kit?.desliga(); } finally { game?.dispose(); }
+}
 function soltarPartida() {
   game = null; window.__game = null;
   _lancamento++;
@@ -2166,9 +2174,8 @@ async function startGame(team, charId, enemyFaction, online = false) {
   let _wp = _lstat.loaded;
   window.__gameLaunch?.begin('partida', 60000, function () {
     const g = window.__game;
-    /* Conclusão é QUADRO (`time` só anda no update() do rAF), não o sub-estado `live`, que
-       falta em countdown/roundEnd. Antes da rede lenta. BUG-167, `eval:launchwatchdog`. */
-    if (g && g.time > 0) return true;
+    /* A cena desenha com o relógio parado durante a carga HD. BUG-167, `eval:launchwatchdog`. */
+    if (g?._rafFrames > 0 && !g._disposed) return true;
     if (_lstat.loaded > _wp) { _wp = _lstat.loaded; return 'rede-lenta'; }
     return false;
   });
@@ -2181,7 +2188,7 @@ async function startGame(team, charId, enemyFaction, online = false) {
     /* Só quem ainda é o lançamento corrente limpa a tela: o `catch` de uma abertura velha
        derrubava a partida NOVA que já estava subindo por cima dela. */
     if (!lancamentoPerdeu(meuLancamento)) {
-      try { if (game) game.dispose(); } catch {}
+      try { descartaJogo(); } catch {}
       soltarPartida();
       try { if (document.pointerLockElement) document.exitPointerLock(); } catch {}
       try { if (document.fullscreenElement) document.exitFullscreen()?.catch?.(() => {}); } catch {}
@@ -2244,7 +2251,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
     { kind: 'arma', key: settings.wpnMode || 'all' },
   ]);
   stopMenuMusic();   // música é só do menu — some (fade) quando a partida começa
-  if (game) game.dispose();
+  descartaJogo();
   show(null);
   /* TELA CHEIA PEDIDA AQUI, E O LUGAR É O QUE IMPORTA. Ela é pré-requisito da Keyboard
      Lock API, que é a única coisa que impede Ctrl+W de fechar a aba no meio da partida
@@ -2422,15 +2429,24 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
     onTrainingFrames: sendTrainingFrames,
   });
   window.__game = game;
-  // Demo de gráficos: kit HD por mapa só com ?hd=1 (map_*_hd.js); sem a flag nada carrega.
-  const kitHD = {
-    velho_oeste: ['./map_sertao_hd.js', 'aplicaSertaoHD', {}],
-  }[game._mapId];
-  if (kitHD && new URLSearchParams(location.search).get('hd') === '1') {
-    void import(kitHD[0]).then((m) => { if (window.__game === game) window.__kitHD = m[kitHD[1]](game.scene, game.renderer, kitHD[2]); }).catch((error) => { console.error('[kit-hd] falha', game._mapId, kitHD[0], error); });
-  }
   /* RÉGUA:launch-race nascimento fim */
   if (ADAPTATIVA && escada.degrau) aplicaDegrau(escada.degrau);   // Game.applySettings não pode desfazer o perfil móvel
+  const kitHD = {
+    velho_oeste: ['./map_sertao_hd.js', 'aplicaSertaoHD', {}],
+    lajes: ['./map_lajes_hd.js', 'aplicaLajesHD', {}],
+  }[game._mapId];
+  hdSoComFlag = kitHD?.[3] === 'so-com-flag';
+  // Kit HD por mapa: o nível segue o degrau (hd_kit.js); ?hd=0 desliga, ?hd=1 força. Entra com a cena pronta, atrás
+  // da tela de carregamento, e a revelação espera hdPronto(). Ver docs/hd-kit/degrau.md.
+  const jogoHD = game;
+  hdCtl = controleHD({
+    kit: kitHD, importa: () => import(kitHD[0]), nivel: nivelHDAgora,
+    vivo: () => !lancamentoPerdeu(meuLancamento) && window.__game === jogoHD,
+    aplica: (fn, n) => (window.__kitHD = fn ? fn(jogoHD.scene, jogoHD.renderer, { ...kitHD[2], nivel: n }) : null),
+    aviso: (e) => console.error('[kit-hd] falha', jogoHD._mapId, kitHD[0], e),
+  });
+  hdSegura = !jogoHD.online;
+  hdCtl.solta();
   /* Resto das armas em ocioso no desktop usa malha real em cada drop. Mobile conserva
      o fallback jogável porque o preload de catálogo durante a partida causava travadas. */
   if (!navOnly && !MOBILE_AUTO && params.get('armaslazy') !== '0') {
@@ -2482,10 +2498,13 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   game.start();
   // esconde o loading só depois do 1º frame REAL da partida renderizado
   await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  if (lancamentoPerdeu(meuLancamento)) return;
+  await hdPronto();
   /* Nestes dois quadros cabe uma saída, uma queda ou uma remontagem: quem perdeu a corrida não
      toca em `game` (era nulo em #608/#609) nem na tela do lançamento que assumiu. */
   if (lancamentoPerdeu(meuLancamento)) return;
   hideLoading();
+  hdSegura = false;
   // registra nick no ranking global (silencioso se a API não estiver no ar)
   const nick = $('nick-input').value.trim();
   registeredNick = nick; heartbeatOff = false; rankingBloqueado = '';
@@ -2552,7 +2571,7 @@ function quitToMenu() {
   clearTelemetryGameContext();
   // dispose protegido: se a limpeza da partida falhar, o menu volta MESMO assim
   // (antes, uma exceção aqui deixava o botão "SAIR PRO MENU" morto e o jogo zumbi)
-  try { if (game) game.dispose(); } catch (e) { console.error('dispose falhou ao sair pro menu', e); }
+  try { descartaJogo(); } catch (e) { console.error('dispose falhou ao sair pro menu', e); }
   soltarPartida();
   if (document.pointerLockElement) document.exitPointerLock();
   // a tela cheia era da PARTIDA (pré-requisito da trava de Ctrl+W); no menu ela não serve
@@ -4679,6 +4698,45 @@ const escada = new EscadaAdaptativa({
   degrau: degrauInicial,
 });
 const dprBase = MOBILE_AUTO ? 1 : renderer.getPixelRatio();
+let hdCtl = null, hdSoComFlag = false;
+const hdContido = WEAK_HW || POINTER_COARSE;
+const HD_Q = new URLSearchParams(location.search).get('hd');
+const HD_TETO_MS = 4000;
+// Espera o kit antes de revelar a partida. Offline o relógio não anda nessa espera (hdSegura): a contagem começa na
+// revelação. Online o relógio é do servidor. Ver docs/hd-kit/degrau.md#contagem.
+let hdSegura = false;
+let hdCronometro = null;
+async function hdPronto() {
+  const ctl = hdCtl;
+  if (!ctl) return;
+  const g = game, t0 = performance.now();
+  const resultado = await ctl.pronto(HD_TETO_MS);
+  if (hdCtl !== ctl) return;
+  if (resultado === 'teto') {
+    console.warn('[kit-hd] teto', g?._mapId, Math.round(performance.now() - t0), DEGRAUS[escada.degrau].nome);
+    console.error('kit-hd-teto', g?._mapId, DEGRAUS[escada.degrau].nome);
+  }
+  const forca = HD_Q === '1' && resultado === 'pronto';
+  let anterior;
+  const ativo = () => {
+    const quadro = g._rafFrames;
+    const desenhou = anterior === undefined || quadro > anterior;
+    anterior = quadro;
+    return desenhou && hdCtl === ctl && !document.hidden;
+  };
+  let amostra = null;
+  if (resultado === 'pronto' && ctl.handle && !forca) {
+    const gpu = cronometroGpuHD(renderer.getContext());
+    hdCronometro = gpu;
+    try { amostra = await medeQuadrosHD({ prazo: HD_TETO_MS - (performance.now() - t0), ativo, gpu }); }
+    finally { gpu?.descarta(); if (hdCronometro === gpu) hdCronometro = null; }
+  }
+  if (hdCtl !== ctl) return;
+  const tinhaKit = !!ctl.handle;
+  ctl.revela({ amostra, orcamento: escada.orcamentoMs, forca });
+  if (tinhaKit && !ctl.handle) await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+}
+function nivelHDAgora() { return nivelHD({ hdQ: HD_Q, compat: COMPAT_MODE, contido: hdContido, soComFlag: hdSoComFlag, degrau: escada.degrau }); }
 function aplicaDegrau(i) {
   const d = DEGRAUS[i];
   renderer.setPixelRatio(dprBase * d.dpr);   // o composer acompanha (bloom.js, cp._dpr)
@@ -4689,6 +4747,7 @@ function aplicaDegrau(i) {
   if (MOBILE_AUTO) {
     try { localStorage.setItem(PERFIL_MOBILE.chaveDegrau, String(i)); } catch { /* storage bloqueado */ }
   }
+  hdCtl?.ajusta();
   if (game?.world?.sun) aplicaSombraSol(game.world.sun);
   try { console.info(`[perf] qualidade adaptativa → ${d.nome}`); } catch { /* console mudo */ }
 }
@@ -4712,7 +4771,9 @@ function loop(agoraMs = performance.now()) {
   const csOpen = $('char-select')?.classList.contains('hidden') === false;
   const splashAtiva = (() => { const splash = $('boot-splash'); return !!splash && !splash.classList.contains('gone'); })();
   // A troca com M pausa a partida; o preview 3D visível continua animando nesse estado.
-  if (game && !csOpen) {
+  hdCronometro?.inicia();
+  if (game && !csOpen && hdSegura) game.update(0, true);
+  else if (game && !csOpen) {
     let resto = dtReal;
     for (let n = 0; n < PASSO_TETO && resto > 1e-6; n++) {
       const passo = Math.min(0.05, resto);
@@ -4729,6 +4790,7 @@ function loop(agoraMs = performance.now()) {
       renderer.render(menuScene, menuCam);
     }
   }
+  hdCronometro?.termina();
   const hubMenu = $('main-menu');
   const hubPreviewOpen = HUB_ENABLED && hubMenu?.classList.contains('hidden') === false
     && hubMenu?.dataset.hubTab === 'jogar' && hubMenu?.dataset.hubNet === 'sp';
@@ -5670,7 +5732,7 @@ function mpDesconectou() {
   mpDevolverEscolhaSp();
   clearTelemetryGameContext();
   mpFecharBarraSpec();
-  try { if (game) game.dispose(); } catch { /* já foi */ }
+  try { descartaJogo(); } catch { /* já foi */ }
   soltarPartida();
   try { if (document.pointerLockElement) document.exitPointerLock(); } catch { /* sem lock */ }
   show('mp-panel');
@@ -5759,7 +5821,7 @@ function mpSair() {
   try { if (game) { sendTelemetry(); sendMatchEvent('quit'); } } catch { /* diagnóstico não bloqueia a saída */ }
   mpEncerrarSessao();
   clearTelemetryGameContext();
-  try { if (game) game.dispose(); } catch { /* já foi */ }
+  try { descartaJogo(); } catch { /* já foi */ }
   soltarPartida();
   try { if (document.pointerLockElement) document.exitPointerLock(); } catch { /* sem lock */ }
   show('main-menu');
