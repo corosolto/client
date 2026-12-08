@@ -1799,16 +1799,8 @@ export function buildHavan(scene, T) {
     return melhor;
   }
 
-  // carros de proteção do spawn P (flanqueiam a bandeira ESTACIONAMENTO, fora do anel).
-  // G2-R6B: linha alargada (±13) + carro de frente (0, 44.5) — o respawn do estacionamento
-  // nasce atrás de uma BARREIRA de veículos (cover físico imediato; A* contorna, h=1.4
-  // não interfere no LOS spawn↔spawn que já é 0).
-  /* ±13 -> ±14,5 nos carros de fora (map_havan.js:1531). A barreira continua a mesma coisa
-     (5 carros, mesmos vãos de 4,6 m entre eles), mas a COLUNA de waypoints de x = ∓12,2 —
-     a única que existe entre o carro de fora e o de dentro na grade de 3,4 m — deixa de cair
-     dentro do colisor inflado do carro. Sem ela o respawn do estacionamento tinha UMA saída
-     útil no grafo (x = ∓8,8) e todo caminho do time P começava por ela: medido, 1 rota
-     separada até a bandeira LOJA L (invariante CTF2). */
+  // Os colisores de proteção do estacionamento devem existir antes do grafo.
+  // Regressão: tests/map-lojah-parking-nav.test.mjs.
   for (const [cx, cz, cry] of [[-6, 50.5, 0.1], [6, 50.5, -0.1], [-14.5, 50.5, 0.06], [14.5, 50.5, -0.06], [0, 44.5, 0.04]]) {
     const id = carPool[ci++ % carPool.length];
     placeCar(id, cx, cz, Math.PI + cry);
