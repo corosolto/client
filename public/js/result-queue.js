@@ -10,7 +10,7 @@ export function createResultQueue({ send, storage, notify = () => {}, now = Date
   limit = RESULT_QUEUE_LIMIT, retentionMs = RESULT_RETENTION_MS } = {}) {
   let pending = [], history = [], busy = false, timer = null;
   const signal = (reason, item) => {
-    try { notify({ reason, matchId: item?.payload?.matchId }); } catch { /* observer cannot stop delivery */ }
+    try { notify({ reason, matchId: item?.payload?.matchId }); } catch { /* observador não pode bloquear a fila */ }
   };
   const save = () => {
     try { storage?.setItem(RESULT_QUEUE_KEY, JSON.stringify({ pending, history })); }
@@ -28,7 +28,7 @@ export function createResultQueue({ send, storage, notify = () => {}, now = Date
       history = saved.history.filter(x => typeof x?.id === 'string' && x.until > now()).slice(-HISTORY_LIMIT);
     }
   } catch { signal('storage_unavailable'); }
-  // An interrupted POST may already be committed; backend#259 has no idempotent replay.
+  // POST interrompido pode já ter sido gravado; backend#259 não garante reenvio idempotente.
   pending = pending.filter(item => {
     if (!item.inFlight) return true;
     remember(item); signal('unconfirmed', item); return false;
