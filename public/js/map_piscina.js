@@ -525,10 +525,17 @@ export function buildPoolDay(scene, T) {
     const fl = new THREE.Mesh(geoPlano(POOL.hx * 2, POOL.hz * 2, MAT.pool), MAT.pool);
     fl.rotation.x = -Math.PI / 2; fl.position.set(POOL.cx, -POOL.depth + 0.02, POOL.cz); fl.receiveShadow = true; root.add(fl);
     const ang = Math.atan2(POOL.depth, POOL.m), L = Math.hypot(POOL.depth, POOL.m);
-    addBox(POOL.hx * 2, 0.1, L, MAT.pool, POOL.cx, -POOL.depth / 2, POOL.cz + POOL.hz + POOL.m / 2, { collide: false, rx: -ang, cast: false });
-    addBox(POOL.hx * 2, 0.1, L, MAT.pool, POOL.cx, -POOL.depth / 2, POOL.cz - POOL.hz - POOL.m / 2, { collide: false, rx: ang, cast: false });
-    addBox(L, 0.1, POOL.hz * 2, MAT.pool, POOL.cx + POOL.hx + POOL.m / 2, -POOL.depth / 2, POOL.cz, { collide: false, rz: ang, cast: false });
-    addBox(L, 0.1, POOL.hz * 2, MAT.pool, POOL.cx - POOL.hx - POOL.m / 2, -POOL.depth / 2, POOL.cz, { collide: false, rz: -ang, cast: false });
+    function addPoolRamp(w, d, x, z, opts) {
+      const espessura = 0.1;
+      const rampa = addBox(w, espessura, d, MAT.pool, x, -POOL.depth / 2 - espessura / 2, z, opts);
+      const normal = new THREE.Vector3(0, 1, 0).applyEuler(rampa.rotation);
+      // A espessura fica abaixo do plano da rampa, sem deslocar seus extremos.
+      rampa.position.addScaledVector(normal, -espessura / 2);
+    }
+    addPoolRamp(OUTX * 2, L, POOL.cx, POOL.cz + POOL.hz + POOL.m / 2, { collide: false, rx: -ang, cast: false });
+    addPoolRamp(OUTX * 2, L, POOL.cx, POOL.cz - POOL.hz - POOL.m / 2, { collide: false, rx: ang, cast: false });
+    addPoolRamp(L, OUTZ * 2, POOL.cx + POOL.hx + POOL.m / 2, POOL.cz, { collide: false, rz: ang, cast: false });
+    addPoolRamp(L, OUTZ * 2, POOL.cx - POOL.hx - POOL.m / 2, POOL.cz, { collide: false, rz: -ang, cast: false });
     const agua = createWater(scene, T, 'piscina_treta', { nivel: -0.4, centro: [POOL.cx, POOL.cz],
       tamanho: [OUTX * 2 - 0.3, OUTZ * 2 - 0.3], segmentos: 8, raso: 0x5ad8ea, fundo: 0x168fc4,
       profEscala: 3.5, espumaFaixa: 0.04, espumaMiolo: 0.01, profFallback: 0.6, ampEscala: 0.05, parent: root });
