@@ -4009,7 +4009,10 @@ async function api(path, body) {
       ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
         ...(path === '/api/submit-match' ? { keepalive: true, credentials: 'omit', signal: AbortSignal.timeout(15_000) } : {}) }
       : undefined);
-    const j = await r.json().catch(() => ({}));
+    const j = await r.json().catch(error => {
+      if (path === '/api/submit-match' && r.status !== 429) throw error;
+      return {};
+    });
     return r.ok ? { ...j, status: r.status } : {
       error: j?.error || `http_${r.status}`, message: j?.message,
       status: r.status, retryAfter: r.headers.get('Retry-After'),

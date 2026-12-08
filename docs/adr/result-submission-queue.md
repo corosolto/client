@@ -28,8 +28,12 @@ emit a reason through the queue's notification callback, mapped to the existing
 ranking warning in `main.js`; neither blocks the next result. Completed identifiers
 are retained only within the bounded history and retention window.
 
-Only one POST is active per queue. HTTP 429, HTTP 503 and the legacy
-`submit_cooldown` error retain the head. Numeric and HTTP-date `Retry-After` values
+Only one POST is active per queue. HTTP 429 and the legacy `submit_cooldown`
+error retain the head. HTTP 503 retains it only for `submit_cooldown`,
+`rate_limit_unavailable`, `identity_unavailable`, `submit_unavailable` or
+`not_configured`: these refusals precede the ranking write in backend PR 259 at commit
+`2566ac3e2cf95450758235bd6bde77a27a263f2f` (`api/submit-match.ts` and
+`api/_lib/supabase.ts`). Numeric and HTTP-date `Retry-After` values
 take precedence over capped exponential backoff; a minimum delay prevents a zero
 or past deadline from spinning. Results expire even if the server's deadline is
 later than retention. The same-origin proxy forwards `Retry-After` unchanged.
@@ -38,8 +42,11 @@ There is no backend idempotency guarantee: backend PR 259 explicitly distinguish
 `submit_unconfirmed` from a pre-write refusal. An unconfirmed write, proxy
 `upstream_unavailable` response, network failure,
 timeout or POST interrupted by reload is therefore signaled and never automatically
-replayed. This trades possible ranking loss for avoiding a duplicated score. The
-client match identifier alone cannot make a server write idempotent. Ordinary
+replayed. A submit response whose body cannot be consumed or decoded is also
+unconfirmed, except HTTP 429, whose status proves refusal. A 503 with empty,
+malformed, null, missing or unknown error data supplies no pre-write evidence and
+must not authorize replay. `Retry-After` alone does not prove a safe refusal. This
+trades possible ranking loss for avoiding a duplicated score. The client match identifier alone cannot make a server write idempotent. Ordinary
 non-transient responses are final and let the next result proceed.
 
 `node tools/eval/result-queue-check.mjs` exercises the real main submission wrapper,

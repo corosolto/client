@@ -12,10 +12,12 @@ const mutations = {
   delay: ['Math.max(MIN_RETRY_MS, delay)', '0'],
   expiry: ['now() - item.created < retentionMs', 'true'],
   capacity: ['pending.length >= limit', 'false'],
-  uncertain: ["['submit_unconfirmed', 'upstream_unavailable'].includes(reply.error)", 'false'],
+  uncertain: ["const uncertain = !reply || ['submit_unconfirmed', 'upstream_unavailable'].includes(reply.error)\n          || (reply.status === 503 && !safe503);", 'const uncertain = false;'],
+  'unknown-503': ["['submit_cooldown', 'rate_limit_unavailable',\n          'identity_unavailable', 'submit_unavailable', 'not_configured'].includes(reply.error)", 'true'],
 };
 const endEvent = "document.dispatchEvent(new CustomEvent('cs-match-end', { detail: { mode: mpSessao ? 'multiplayer' : 'singleplayer' } }));";
 const lifecycleMutations = {
+  'body-read': ["if (path === '/api/submit-match' && r.status !== 429) throw error;", ''],
   departure: ["addEventListener('beforeunload', (e) => {", "addEventListener('beforeunload', (e) => {\n  const pl = partialPayload(); if (pl) { submitted = true; submitGlobal(pl); }"],
   bfcache: ['if (e.persisted) return;', 'if (false) return;'],
   'missing-departure': ["addEventListener('pagehide', (e) => {", "addEventListener('unused-pagehide', (e) => {"],
@@ -40,8 +42,8 @@ if (mutant && mutant !== 'proxy') {
 }
 const queueModule = queueSource ? await import(`data:text/javascript;base64,${Buffer.from(queueSource).toString('base64')}`) : {};
 const flush = async () => { for (let i = 0; i < 30; i++) await Promise.resolve(); };
-function clock() {
-  let time = Date.UTC(2026, 11, 8), id = 0;
+function clock(start = Date.UTC(2026, 11, 8)) {
+  let time = start, id = 0;
   const timers = new Map();
   return {
     now: () => time,
@@ -63,15 +65,19 @@ function storage() {
   const data = new Map();
   return { getItem: k => data.get(k) ?? null, setItem: (k, v) => data.set(k, v), removeItem: k => data.delete(k) };
 }
-function mainHarness({ lifecycle = false, onMatchEnd = () => {} } = {}) {
-  const c = clock(), calls = [], responses = [], notes = [], store = storage();
+function mainHarness({ lifecycle = false, onMatchEnd = () => {}, store = storage(), start } = {}) {
+  const c = clock(start), calls = [], responses = [], notes = [];
   const listeners = new Map(), telemetry = [], matchEvents = [];
   const addEventListener = (name, fn) => {
     if (!listeners.has(name)) listeners.set(name, []);
     listeners.get(name).push(fn);
   };
   let active = 0, peak = 0;
-  const context = vm.createContext({ ...queueModule, AbortSignal, localStorage: store, sessionStorage: store,
+  const context = vm.createContext({ ...queueModule, AbortSignal: { timeout(ms) {
+      const controller = new AbortController();
+      c.setTimeout(() => controller.abort(new DOMException('Timed out', 'TimeoutError')), ms);
+      return controller.signal;
+    } }, localStorage: store, sessionStorage: store,
     addEventListener, document: { hidden: false, addEventListener,
       dispatchEvent: event => onMatchEnd(event, context) },
     CustomEvent: class { constructor(type, options) { this.type = type; this.detail = options.detail; } },
@@ -91,7 +97,7 @@ function mainHarness({ lifecycle = false, onMatchEnd = () => {} } = {}) {
       active++; peak = Math.max(peak, active);
       calls.push({ payload: JSON.parse(init.body), at: c.now(), options: init });
       const response = responses.shift() || new Response('{}');
-      try { return await response; } finally { active--; }
+      try { return await (typeof response === 'function' ? response(init) : response); } finally { active--; }
     },
   });
   vm.runInContext(source.slice(source.indexOf('const TOKEN_KEY ='), source.indexOf('function submitNote(')) +
@@ -250,7 +256,7 @@ test('real lifecycle: synchronous rematch does not inherit the previous match su
 
 test('real main: three results survive 503 / 429, FIFO, dedupe and single flight', async () => {
   const h = mainHarness();
-  h.responses.push(new Response('{}', { status: 503, headers: { 'Retry-After': '2' } }),
+  h.responses.push(new Response('{"error":"submit_unavailable"}', { status: 503, headers: { 'Retry-After': '2' } }),
     new Response('{}', { status: 429, headers: { 'Retry-After': new Date(h.c.now() + 5000).toUTCString() } }));
   for (const matchId of ['a', 'b', 'c', 'a']) h.context.submitGlobal({ matchId });
   h.context.retryPending(); h.context.retryPending();
@@ -273,7 +279,7 @@ function fixture(options = {}) {
 }
 
 test('bounded queue rejects newest; expiry and permanent refusal signal and advance', async () => {
-  const f = fixture({ send: async () => ({ status: 503, retryAfter: '100' }), limit: 2, retentionMs: 3000 });
+  const f = fixture({ send: async () => ({ status: 503, error: 'submit_unavailable', retryAfter: '100' }), limit: 2, retentionMs: 3000 });
   assert.equal(f.q.enqueue({ matchId: 'a' }).queued, true);
   f.q.enqueue({ matchId: 'b' });
   assert.equal(f.q.enqueue({ matchId: 'c' }).error, 'queue_full');
@@ -288,7 +294,7 @@ test('bounded queue rejects newest; expiry and permanent refusal signal and adva
 test('backoff is bounded and zero/past/invalid Retry-After cannot spin', async () => {
   for (const retryAfter of [null, '0', '-1', 'invalid', 'Mon, 01 Jan 2001 00:00:00 GMT']) {
     const calls = [];
-    const f = fixture({ send: async () => { calls.push(f.c.now()); return { status: 503, retryAfter }; } });
+    const f = fixture({ send: async () => { calls.push(f.c.now()); return { status: 503, error: 'submit_unavailable', retryAfter }; } });
     f.q.enqueue({ matchId: 'a' }); await flush();
     await f.c.advance(999); assert.equal(calls.length, 1);
     await f.c.advance(1); assert.equal(calls.length, 2);
@@ -322,12 +328,137 @@ test('real proxy lost reply remains unconfirmed through main and does not replay
   assert.ok(h.notes.some(note => note.includes('sem confirmação')));
 });
 
-test('real main preserves transient HTTP status with a null JSON body', async () => {
+const response503 = body => new Response(body, { status: 503, headers: { 'Retry-After': '60' } });
+const uncertainResponses = [
+  ['json throws after headers', () => ({ status: 503, ok: false,
+    headers: new Headers({ 'Retry-After': '60' }), json: async () => { throw Error('body read failed'); } })],
+  ['upstream stream rejects after headers', async () => proxyApiRequest(
+    new Request('https://client.invalid/api/submit-match', { method: 'POST', body: '{}' }),
+    'https://backend.invalid/api/submit-match', '203.0.113.9', async () => {
+      let pulls = 0;
+      return response503(new ReadableStream({ pull(controller) {
+        if (++pulls === 1) controller.enqueue(new TextEncoder().encode('{"error":"submit_unconfirmed"'));
+        else controller.error(Error('connection lost after headers'));
+      } }));
+    })],
+  ['empty body', () => response503('')],
+  ['malformed JSON', () => response503('{"error":')],
+  ['valid JSON null', () => response503('null')],
+  ['missing error', () => response503('{}')],
+  ['unknown error', () => response503('{"error":"unknown_outcome"}')],
+  ['submit_unconfirmed', () => response503('{"error":"submit_unconfirmed"}')],
+  ['upstream_unavailable', () => response503('{"error":"upstream_unavailable"}')],
+];
+
+test('ambiguous 503 matrix: actual POST counts, warning, repeated callback, deadline and reload', async t => {
+  for (const [label, response] of uncertainResponses) await t.test(label, async st => {
+    const h = mainHarness({ lifecycle: true });
+    h.context._matchEventId = 'uncertain';
+    h.context.registeredNick = 'private-nick';
+    h.context.getAnonId = () => 'private-uid';
+    h.context.localStorage.setItem('awpbr_token', 'private-token');
+    h.responses.push(await response());
+    await h.context.recordMatchStats(finalStats);
+    await h.context.recordMatchStats(finalStats);
+    h.context.submitGlobal({ matchId: 'next' });
+    await flush();
+    await h.c.advance(60001);
+    assert.deepEqual(h.calls.map(x => x.payload.matchId), ['uncertain', 'next'], 'uncertain POST must not replay beyond Retry-After');
+    assert.equal(h.notes.length, 1, 'one uncertainty warning per result');
+    assert.ok(h.notes[0].includes('sem confirmação'));
+    assert.ok(!/private-|uncertain/.test(h.notes[0]), 'warning must not disclose player data or identifier');
+    await h.context.recordMatchStats(finalStats);
+    await flush();
+    assert.equal(h.calls.length, 2);
+    const restored = mainHarness({ store: h.context.sessionStorage, start: h.c.now() });
+    restored.context.submitGlobal({ matchId: 'uncertain' });
+    restored.context.retryPending();
+    await restored.c.advance(queueModule.RESULT_RETENTION_MS - 60002);
+    assert.equal(restored.calls.length, 0, 'reload must preserve the uncertainty tombstone through retention');
+    assert.equal(restored.notes.length, 0, 'reload must not warn again for a completed uncertainty');
+    st.diagnostic(JSON.stringify({ resultPosts: h.calls.filter(x => x.payload.matchId === 'uncertain').length,
+      nextPosts: h.calls.filter(x => x.payload.matchId === 'next').length,
+      warnings: h.notes.length, reloadPosts: restored.calls.length,
+      elapsedMs: restored.c.now() - h.calls[0].at }));
+  });
+});
+
+test('submit response decoder preserves failed body reads as uncertainty', async () => {
+  for (const [label, response] of uncertainResponses.slice(0, 4)) {
+    const h = mainHarness();
+    h.responses.push(await response());
+    assert.equal(await h.context.api('/api/submit-match', { matchId: 'decode' }), null, label);
+  }
   const h = mainHarness();
-  h.responses.push(new Response('null', { status: 503, headers: { 'Retry-After': '1' } }));
-  h.context.submitGlobal({ matchId: 'a' }); await flush();
-  await h.c.advance(999); assert.equal(h.calls.length, 1);
-  await h.c.advance(1); assert.equal(h.calls.length, 2);
+  h.responses.push(new Response('', { status: 503 }));
+  assert.equal((await h.context.api('/api/other', {})).status, 503, 'other API routes retain existing decoding fallback');
+});
+
+test('body timeout after 503 headers never replays before or after its deadline and reload', async () => {
+  const h = mainHarness();
+  h.responses.push(init => response503(new ReadableStream({ start(controller) {
+    init.signal.addEventListener('abort', () => controller.error(init.signal.reason), { once: true });
+  } })));
+  h.context.submitGlobal({ matchId: 'timeout' });
+  h.context.submitGlobal({ matchId: 'next' });
+  await flush();
+  await h.c.advance(14999);
+  assert.deepEqual(h.calls.map(x => x.payload.matchId), ['timeout']);
+  h.context.retryPending(); await flush();
+  assert.equal(h.calls.length, 1);
+  await h.c.advance(1);
+  await h.c.advance(60001);
+  assert.deepEqual(h.calls.map(x => x.payload.matchId), ['timeout', 'next']);
+  assert.equal(h.notes.length, 1);
+  assert.ok(h.notes[0].includes('sem confirmação'));
+  const restored = mainHarness({ store: h.context.sessionStorage, start: h.c.now() });
+  restored.context.submitGlobal({ matchId: 'timeout' });
+  await restored.c.advance(queueModule.RESULT_RETENTION_MS - 75002);
+  assert.equal(restored.calls.length, 0);
+});
+
+test('authenticated precommit 503 codes and 429 retain exact Retry-After deadlines across reload', async t => {
+  const safeCodes = ['submit_cooldown', 'rate_limit_unavailable', 'identity_unavailable', 'submit_unavailable', 'not_configured'];
+  for (const error of safeCodes) await t.test(error, async () => {
+    const h = mainHarness();
+    h.responses.push(response503(JSON.stringify({ error })));
+    h.context.submitGlobal({ matchId: 'safe' });
+    h.context.submitGlobal({ matchId: 'next' });
+    await flush();
+    assert.equal(h.calls.length, 1);
+    assert.equal(h.notes.length, 0);
+    const restored = mainHarness({ store: h.context.sessionStorage, start: h.c.now() });
+    restored.context.submitGlobal({ matchId: 'safe' });
+    await restored.c.advance(59999);
+    assert.equal(restored.calls.length, 0, 'must wait until persisted retry deadline');
+    await restored.c.advance(1);
+    assert.deepEqual(restored.calls.map(x => x.payload.matchId), ['safe', 'next']);
+    assert.equal(restored.notes.length, 0);
+  });
+  for (const body of ['{}', '', 'null', '{']) await t.test(`429 body ${JSON.stringify(body)}`, async () => {
+    const h = mainHarness();
+    h.responses.push(new Response(body, { status: 429, headers: { 'Retry-After': '60' } }));
+    h.context.submitGlobal({ matchId: 'limited' });
+    await flush();
+    await h.c.advance(59999); assert.equal(h.calls.length, 1);
+    await h.c.advance(1); assert.equal(h.calls.length, 2);
+    assert.equal(h.notes.length, 0);
+  });
+});
+
+test('queue treats unknown 503 outcomes as unconfirmed even without the main wrapper', async () => {
+  for (const reply of [{ status: 503 }, { status: 503, error: 'unknown_outcome' }]) {
+    const f = fixture({ send: async p => { f.sent.push(p); return reply; } });
+    f.q.enqueue({ matchId: 'uncertain' });
+    f.q.enqueue({ matchId: 'uncertain' });
+    await f.c.advance(queueModule.RESULT_RETENTION_MS - 1);
+    assert.equal(f.sent.length, 1);
+    assert.deepEqual(f.events.map(e => e.reason), ['unconfirmed']);
+    const restored = fixture({ storage: f.store });
+    restored.q.enqueue({ matchId: 'uncertain' });
+    await restored.c.advance(queueModule.RESULT_RETENTION_MS - 1);
+    assert.equal(restored.sent.length, 0);
+  }
 });
 
 test('reload honors persisted retry deadline, dedupe and interrupted POST', async () => {
@@ -363,7 +494,7 @@ test('payload snapshot is immutable and storage errors retain an in-memory queue
 });
 
 test('huge Retry-After expires without overflowing a browser timer', async () => {
-  const f = fixture({ send: async p => { f.sent.push(p); return { status: 503, retryAfter: '999999999' }; } });
+  const f = fixture({ send: async p => { f.sent.push(p); return { status: 503, error: 'submit_unavailable', retryAfter: '999999999' }; } });
   f.q.enqueue({ matchId: 'a' }); await f.c.advance(queueModule.RESULT_RETENTION_MS);
   assert.equal(f.sent.length, 1); assert.equal(f.events.at(-1).reason, 'expired');
 });
