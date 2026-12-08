@@ -55,7 +55,7 @@ function evaluate(src, search = '') {
   class Texture {
     constructor(image) { this.image = image; this.userData = {}; this.source = {}; this.repeat = vector(); this.offset = vector(0, 0); this.anisotropy = 1; }
   }
-  const THREE = { CanvasTexture: Texture, TextureLoader: class { load(url) { const t = new Texture(null); t.url = url; return t; } }, SRGBColorSpace: 'srgb', NoColorSpace: '', NearestFilter: 'nearest', LinearFilter: 'linear', LinearMipmapLinearFilter: 'mipmap', RepeatWrapping: 'repeat', ClampToEdgeWrapping: 'clamp' };
+  const THREE = { Texture, CanvasTexture: Texture, ImageLoader: class { load(url, onLoad) { onLoad({ src: url }); } }, TextureLoader: class { load(url) { const t = new Texture(null); t.url = url; return t; } }, SRGBColorSpace: 'srgb', NoColorSpace: '', NearestFilter: 'nearest', LinearFilter: 'linear', LinearMipmapLinearFilter: 'mipmap', RepeatWrapping: 'repeat', ClampToEdgeWrapping: 'clamp' };
   const context = vm.createContext({ THREE, Math: math, location: { search }, localStorage: { getItem: () => '{"quality":"low"}' }, URLSearchParams, document: { createElement: makeCanvas }, console });
   const executable = src.replace(/^import[^\n]*\n/gm, '').replace(/\bexport\s+(?=(?:function|const|let)\b)/g, '');
   vm.runInContext(executable + '\n;globalThis.result = initTextures(); globalThis.probeMacro = macro; globalThis.probeStains = stains;', context, { timeout: 60000 });
@@ -64,11 +64,11 @@ function evaluate(src, search = '') {
     const items = Array.isArray(t) ? t : [t];
     if (!items.length || !items.some((item) => item instanceof Texture)) continue;
     textures[name] = items.map((item) => item instanceof Texture ? {
-      size: item.image ? [item.image.width, item.image.height] : null,
+      size: item.image?.signature ? [item.image.width, item.image.height] : null,
       repeat: [item.repeat.x, item.repeat.y], colorSpace: item.colorSpace,
       mag: item.magFilter, min: item.minFilter, anisotropy: item.anisotropy,
-      wrap: [item.wrapS, item.wrapT], url: item.url || null,
-      imageHash: item.image?.signature() || null,
+      wrap: [item.wrapS, item.wrapT], url: item.url || item.image?.src || null,
+      imageHash: item.image?.signature?.() || null,
     } : null);
   }
   return { context, randomCalls, canvases: canvases.length, textures };

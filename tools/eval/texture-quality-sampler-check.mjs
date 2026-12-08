@@ -51,7 +51,9 @@ function transitions(src, gameSrc = gameSource, mainSrc = mainSource) {
   const low = clone.anisotropy, lowNew = ctx.probe.tex({}).anisotropy;
   game.settings.quality = 'med'; ctx.applyGame.call(game);
   const med = clone.anisotropy, medNew = ctx.probe.tex({}).anisotropy;
-  const boot = mainSrc.includes('ajustarAnisotropia(null, settings.quality);') && mainSrc.indexOf('ajustarAnisotropia(null, settings.quality);') < mainSrc.indexOf('const textures = initTextures();');
+  const bootSampler = mainSrc.indexOf('ajustarAnisotropia(null, settings.quality);');
+  const bootTextures = mainSrc.indexOf('const textures = initTextures(');
+  const boot = bootSampler >= 0 && bootTextures >= 0 && bootSampler < bootTextures;
   const menuTexture = ctx.probe.tex({}), menuClone = new Texture();
   menuClone.source = menuTexture.source; menuClone.anisotropy = menuTexture.anisotropy;
   ctx.menuScene = { traverse(fn) { fn({ material: { map: menuClone } }); } };
@@ -59,6 +61,7 @@ function transitions(src, gameSrc = gameSource, mainSrc = mainSource) {
   vm.runInContext(mainSrc.split('\n').find(l => l.startsWith('qualEl.onchange = ')), ctx);
   ctx.qualEl.onchange(); const menuLow = menuClone.anisotropy;
   ctx.THREE.Scene = class { traverse(fn) { fn({ material: { map: menuClone } }); } };
+  ctx.menuBackdropWorld = null;
   ctx.MAPS = { test: { build() { menuClone.anisotropy = menuTexture.anisotropy; } } }; ctx.currentMap = 'test'; ctx.textures = {}; ctx.renderer = { liberaPosDaCena() {} };
   const rebuild = mainSrc.slice(mainSrc.indexOf('function rebuildMenuBackdrop('), mainSrc.indexOf('\nfunction menuProps('));
   vm.runInContext(rebuild + '\nrebuildMenuBackdrop(MAPS.test);', ctx);
