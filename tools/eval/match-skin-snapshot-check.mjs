@@ -45,7 +45,7 @@ const enviados = [];
 const jogo = { playerDef: { id: 'senador', skinId: 'zero-um-mandrake' }, _mapId: 'escadao' };
 const ctx = vm.createContext({
   document: { dispatchEvent() {} }, CustomEvent: class { constructor(t, d) { this.type = t; this.detail = d?.detail; } },
-  mpSessao: null, submitted: false, sendTelemetry() {}, sendMatchEvent() {}, _funnel() {}, _tipoDaPartida: () => 'singleplayer',
+  mpSessao: null, submitted: false, _matchEventId: 'match-skin-snapshot-fixture', sendTelemetry() {}, sendMatchEvent() {}, _funnel() {}, _tipoDaPartida: () => 'singleplayer',
   contagem: { partidaTerminada() {} }, game: jogo, currentMap: 'escadao', activeModeId: () => 'rounds', telemetryGameContext: { gameType: 'single_player' },
   loadStats: () => ({ matches: 0, wins: 0, kills: 0, deaths: 0, headshots: 0, bestStreak: 0 }), playerXp: () => 0, showLevelUp() {},
   localStorage: { setItem() {} }, STATS_KEY: 'k', registeredNick: 'ZeDoAWP', nickEl: { value: '' }, testMode: false,
