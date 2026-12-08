@@ -964,7 +964,7 @@ function repairLegacyCurl(model) {
         const inverse = boneInverses[parent];
         const world = new THREE.Vector3().setFromMatrixPosition(inverse.clone().invert()).add(bone.position);
         const exported = new THREE.Matrix4().makeTranslation(-world.x, -world.y, -world.z).multiply(inverse);
-        // tools/finger-curl.mjs exported a world offset as local; recognize its Float32 bind formula.
+        // Reconhece a fórmula Float32 do bind de tools/finger-curl.mjs, que exportava deslocamento de mundo como local.
         if (!exported.elements.every((v, k) => Math.abs(v - boneInverses[i].elements[k]) <= 2 ** -20 * Math.max(1, Math.abs(v)))) continue;
         const pivot = new THREE.Vector3(0, bone.position.length() * new THREE.Vector3().setFromMatrixScale(inverse).y, 0);
         correction = { pivot, offset: bone.position.clone().sub(pivot) };
@@ -972,7 +972,7 @@ function repairLegacyCurl(model) {
         bone.position.copy(pivot);
       }
       const { offset } = correction;
-      // Moving the hinge must preserve the exported rest surface, including its existing bind correction.
+      // Mover o pivô preserva a superfície de repouso exportada, inclusive a correção de bind existente.
       boneInverses[i] = new THREE.Matrix4().makeTranslation(offset.x, offset.y, offset.z).multiply(boneInverses[i]);
     }
   });
