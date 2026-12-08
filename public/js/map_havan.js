@@ -751,9 +751,14 @@ export function buildHavan(scene, T) {
      estacionamento. As portas novas são ROTA LATERAL, não substituição. */
   const PORTAS_FRENTE = [[-23.8, -20.2], [-4, 4], [20.2, 23.8]];
   {
+    const [entradaX0, entradaX1] = PORTAS_FRENTE[1];
     let x = -SW;
     for (const [g0, g1] of PORTAS_FRENTE) {
-      if (g0 > x) addBox(g0 - x, 5, 1, MAT.wall, (x + g0) / 2, 0, SF);
+      if (g0 > x) {
+        const pano = addBox(g0 - x, 5, 1, MAT.wall, (x + g0) / 2, 0, SF);
+        // Troca após addBox preserva a UV existente; acabamento compartilhado com o mezanino.
+        if (g0 === entradaX0 || x === entradaX1) pano.material = VAO_BANDS ? aoMat(MAT.mez) : MAT.mez;
+      }
       x = g1;
     }
     if (SW > x) addBox(SW - x, 5, 1, MAT.wall, (x + SW) / 2, 0, SF);
