@@ -112,14 +112,15 @@ async function abrirCard(page, toque) {
 /* A · 6 telas: posição, história, saída e as colunas. */
 async function telas(mutante, cap) {
   const e1 = [], e2 = [], e3 = [], e6 = [];
-  await Promise.all(TELAS.map(async ([w, h, toque]) => {
+  // Cada viewport carrega o jogo inteiro; fechar um contexto antes do próximo limita o pico da bancada.
+  for (const [w, h, toque] of TELAS) {
     const tag = `${w}x${h}`;
     const { page, ctx } = await lobby({ w, h, toque, mutante });
     if (cap) await page.screenshot({ path: `${OUT}/lobby-${tag}.png` });
     const c = await page.evaluate(inspectLobbyDOM);
     const l = lobbyFailures(c, tag, w, h, toque);
     e1.push(...l.e1); e6.push(...l.e6);
-    if (!(await abrirCard(page, toque))) { e2.push(`${tag}: o card não abre a história`); await ctx.close(); return; }
+    if (!(await abrirCard(page, toque))) { e2.push(`${tag}: o card não abre a história`); await ctx.close(); continue; }
     await page.waitForFunction(() => document.querySelector('dialog[data-historia] .cs-modes-bg')?.complete, null, { timeout: 15000 }).catch(() => {});
     await page.waitForTimeout(500);
     if (cap) await page.screenshot({ path: `${OUT}/historia-${tag}.png` });
@@ -135,7 +136,7 @@ async function telas(mutante, cap) {
     const s = await page.evaluate(() => ({ aberto: !!document.querySelector('dialog[open]'), foco: document.activeElement?.id || document.activeElement?.tagName }));
     e3.push(...escapeFailures(gaveta, s, tag));
     await ctx.close();
-  }));
+  }
   return telaVerdicts(e1, e2, e3, e6);
 }
 /* B · JOGAR começa a partida da escolta. */
