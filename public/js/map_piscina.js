@@ -536,6 +536,25 @@ export function buildPoolDay(scene, T) {
     addPoolRamp(OUTX * 2, L, POOL.cx, POOL.cz - POOL.hz - POOL.m / 2, { collide: false, rx: ang, cast: false });
     addPoolRamp(L, OUTZ * 2, POOL.cx + POOL.hx + POOL.m / 2, POOL.cz, { collide: false, rz: ang, cast: false });
     addPoolRamp(L, OUTZ * 2, POOL.cx - POOL.hx - POOL.m / 2, POOL.cz, { collide: false, rz: -ang, cast: false });
+    const alturaJunta = fl.position.y + POOL.depth;
+    const { position, normal, uv } = fl.geometry.attributes;
+    const posicoes = Array.from(position.array), normais = Array.from(normal.array);
+    const uvs = Array.from(uv.array), indices = Array.from(fl.geometry.index.array);
+    const escalaU = uv.getX(1) / (POOL.hx * 2), escalaV = uv.getY(0) / (POOL.hz * 2);
+    const perimetro = [[-POOL.hx, -POOL.hz], [-POOL.hx, POOL.hz], [POOL.hx, POOL.hz], [POOL.hx, -POOL.hz]];
+    // Estender a geometria existente preserva o RNG consumido pelos UUIDs do Three.js.
+    for (let i = 0; i < perimetro.length; i++) {
+      const [ax, ay] = perimetro[i], [bx, by] = perimetro[(i + 1) % perimetro.length];
+      const dx = bx - ax, dy = by - ay, comprimento = Math.hypot(dx, dy), base = posicoes.length / 3;
+      posicoes.push(ax, ay, 0, bx, by, 0, ax, ay, -alturaJunta, bx, by, -alturaJunta);
+      for (let v = 0; v < 4; v++) normais.push(-dy / comprimento, dx / comprimento, 0);
+      uvs.push(0, alturaJunta * escalaV, comprimento * escalaU, alturaJunta * escalaV, 0, 0, comprimento * escalaU, 0);
+      indices.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+    }
+    fl.geometry.setAttribute('position', new THREE.Float32BufferAttribute(posicoes, 3));
+    fl.geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normais, 3));
+    fl.geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    fl.geometry.setIndex(indices);
     const agua = createWater(scene, T, 'piscina_treta', { nivel: -0.4, centro: [POOL.cx, POOL.cz],
       tamanho: [OUTX * 2 - 0.3, OUTZ * 2 - 0.3], segmentos: 8, raso: 0x5ad8ea, fundo: 0x168fc4,
       profEscala: 3.5, espumaFaixa: 0.04, espumaMiolo: 0.01, profFallback: 0.6, ampEscala: 0.05, parent: root });
