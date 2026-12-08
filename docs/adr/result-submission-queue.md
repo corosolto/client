@@ -13,11 +13,19 @@ or reload must leave both the match and its result identifier open. A non-persis
 entering the back-forward cache keeps the live match without submitting a partial;
 restoring it continues that match. Backgrounding or minimizing does not submit a
 ranking result. Abrupt termination without `pagehide` can still lose a partial.
+The cached document suspends queue timers and fences callbacks from its previous
+drain. On restoration it reads the current session-storage record before sending
+or saving: another document in the same tab may have completed those results or
+added newer pending results. A failed restoration read blocks draining until it
+can reconcile; it does not authorize using the cached snapshot.
 
 The FIFO is scoped to a browser tab and stored in session storage. Reloading the
 tab preserves pending results, retry deadlines and bounded deduplication history;
-closing it ends retention. Storage failures fall back to memory and emit a ranking
-warning. This deliberately does not claim cross-tab exclusion or offline delivery
+closing it ends retention. Storage failures emit a ranking warning. A POST requires
+either a saved `inFlight` marker or successful removal of the persisted snapshot;
+only the latter permits falling back to memory. If both writes and invalidation
+fail, the result stays unsent and waits for storage recovery. Memory fallback can
+lose queued results on navigation. This deliberately does not claim cross-tab exclusion or offline delivery
 after a tab is closed. The legacy local-storage pending slot is migrated once.
 
 Queue capacity and retention are policy choices exported from

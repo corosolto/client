@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 
 const files = ['tools/ops/tests/result-queue.test.mjs', 'tools/ops/tests/api-proxy.test.mjs'];
 for (const mutant of ['', 'dedupe', 'flight', 'delay', 'expiry', 'capacity', 'uncertain', 'match-id', 'proxy',
-  'departure', 'bfcache', 'missing-departure', 'rematch-state', 'body-read', 'unknown-503']) {
+  'departure', 'bfcache', 'missing-departure', 'rematch-state', 'body-read', 'unknown-503',
+  'cache-suspend', 'cache-reconcile', 'cache-generation', 'cache-finally', 'checkpoint', 'invalidation']) {
   const result = spawnSync(process.execPath, ['--test', ...files], {
     encoding: 'utf8', timeout: 30_000, env: { ...process.env, RESULT_QUEUE_MUTANT: mutant },
   });

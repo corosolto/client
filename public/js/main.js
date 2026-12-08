@@ -4070,7 +4070,7 @@ addEventListener('beforeunload', (e) => {
   if (emPartida()) { e.preventDefault(); e.returnValue = ''; }
 });
 addEventListener('pagehide', (e) => {
-  if (e.persisted) return;   // bfcache preserva a partida para continuar na volta.
+  if (e.persisted) { resultQueue.suspend(); return; }
   sendTelemetry();
   if (emPartida()) { sendMatchEvent('quit'); _funnel('quit', _tipoDaPartida()); }
   const pl = partialPayload();
@@ -4081,13 +4081,15 @@ addEventListener('pagehide', (e) => {
 const PENDING_KEY = 'awpbr_pending_submit';
 const resultQueue = createResultQueue({
   send: pl => api('/api/submit-match', pl),
-  storage: { getItem: key => sessionStorage.getItem(key), setItem: (key, value) => sessionStorage.setItem(key, value) },
+  storage: { getItem: key => sessionStorage.getItem(key), setItem: (key, value) => sessionStorage.setItem(key, value),
+    removeItem: key => sessionStorage.removeItem(key) },
   notify: ({ reason }) => submitNote({
     expired: 'resultado expirou na fila do ranking', queue_full: 'fila do ranking cheia; resultado não guardado',
     rejected: 'resultado recusado pelo ranking', unconfirmed: 'envio sem confirmação; não será repetido para evitar duplicação',
-    storage_unavailable: 'fila do ranking disponível apenas nesta página',
+    storage_unavailable: 'falha ao guardar a fila do ranking; envio depende de armazenamento seguro',
   }[reason]),
 });
+addEventListener('pageshow', (e) => { if (e.persisted) void resultQueue.resume(); });
 function submitGlobal(pl) { return resultQueue.enqueue(pl); }
 function retryPending() { return resultQueue.drain(); }
 try {

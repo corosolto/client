@@ -12,6 +12,11 @@ const mutations = {
   delay: ['Math.max(MIN_RETRY_MS, delay)', '0'],
   expiry: ['now() - item.created < retentionMs', 'true'],
   capacity: ['pending.length >= limit', 'false'],
+  'cache-reconcile': ['restoreNeeded = true;', 'restoreNeeded = false;'],
+  'cache-generation': ['if (activeGeneration !== generation) return;', ''],
+  'cache-finally': ['if (activeGeneration === generation) { busy = false; save(); schedule(); }', '{ busy = false; save(); schedule(); }'],
+  checkpoint: ['if (!save()) {', 'if ((save(), false)) {'],
+  invalidation: ['catch { return false; }', 'catch { return true; }'],
   uncertain: ["const uncertain = !reply || ['submit_unconfirmed', 'upstream_unavailable'].includes(reply.error)\n          || (reply.status === 503 && !safe503);", 'const uncertain = false;'],
   'unknown-503': ["['submit_cooldown', 'rate_limit_unavailable',\n          'identity_unavailable', 'submit_unavailable', 'not_configured'].includes(reply.error)", 'true'],
 };
@@ -19,7 +24,8 @@ const endEvent = "document.dispatchEvent(new CustomEvent('cs-match-end', { detai
 const lifecycleMutations = {
   'body-read': ["if (path === '/api/submit-match' && r.status !== 429) throw error;", ''],
   departure: ["addEventListener('beforeunload', (e) => {", "addEventListener('beforeunload', (e) => {\n  const pl = partialPayload(); if (pl) { submitted = true; submitGlobal(pl); }"],
-  bfcache: ['if (e.persisted) return;', 'if (false) return;'],
+  bfcache: ['if (e.persisted) { resultQueue.suspend(); return; }', 'if (false) { resultQueue.suspend(); return; }'],
+  'cache-suspend': ['resultQueue.suspend();', ''],
   'missing-departure': ["addEventListener('pagehide', (e) => {", "addEventListener('unused-pagehide', (e) => {"],
   'rematch-state': [`submitted = true;\n  ${endEvent}`, `${endEvent}\n  submitted = true;`],
 };
@@ -65,8 +71,8 @@ function storage() {
   const data = new Map();
   return { getItem: k => data.get(k) ?? null, setItem: (k, v) => data.set(k, v), removeItem: k => data.delete(k) };
 }
-function mainHarness({ lifecycle = false, onMatchEnd = () => {}, store = storage(), start } = {}) {
-  const c = clock(start), calls = [], responses = [], notes = [];
+function mainHarness({ lifecycle = false, onMatchEnd = () => {}, store = storage(), start, initialResponses = [] } = {}) {
+  const c = clock(start), calls = [], responses = [...initialResponses], notes = [];
   const listeners = new Map(), telemetry = [], matchEvents = [];
   const addEventListener = (name, fn) => {
     if (!listeners.has(name)) listeners.set(name, []);
@@ -208,6 +214,227 @@ test('real lifecycle: a restored cached match can still be abandoned once', asyn
   assert.equal(h.calls.length, 1);
   assert.equal(h.calls[0].payload.kills, 4);
   assert.equal(h.calls[0].payload.won, false);
+});
+
+test('real lifecycle: bfcache restoration reads a newer document before any retry or save', async t => {
+  const store = storage(), a = mainHarness({ lifecycle: true, store });
+  a.responses.push(response503('{"error":"submit_unavailable"}'));
+  a.context.submitGlobal({ matchId: 'finished-by-b' });
+  await flush();
+  a.dispatch('pagehide', { persisted: true });
+  const b = mainHarness({ lifecycle: true, store, start: a.c.now() + 60000 });
+  await flush();
+  assert.deepEqual(b.calls.map(x => x.payload.matchId), ['finished-by-b']);
+  b.responses.push(new Response('{}', { status: 429, headers: { 'Retry-After': '5' } }));
+  b.context.submitGlobal({ matchId: 'newer-pending' });
+  await flush();
+  const newer = store.getItem(queueModule.RESULT_QUEUE_KEY);
+  assert.ok(JSON.parse(newer).history.some(x => x.id === 'finished-by-b'));
+  assert.equal(JSON.parse(newer).pending[0].payload.matchId, 'newer-pending');
+  b.dispatch('pagehide', { persisted: true });
+  a.context.retryPending();
+  await a.c.advance(60000);
+  assert.equal(a.calls.length, 1, 'cached timer/drain must stay suspended before pageshow');
+  assert.equal(store.getItem(queueModule.RESULT_QUEUE_KEY), newer, 'cached page must not overwrite the newer record');
+  a.dispatch('pageshow', { persisted: true });
+  a.context.retryPending();
+  a.context.submitGlobal({ matchId: 'finished-by-b' });
+  await flush();
+  await a.c.advance(4999);
+  assert.equal(a.calls.length, 1, 'restored page must honor the newer pending deadline');
+  await a.c.advance(1);
+  assert.deepEqual(a.calls.map(x => x.payload.matchId), ['finished-by-b', 'newer-pending']);
+  assert.equal(JSON.parse(store.getItem(queueModule.RESULT_QUEUE_KEY)).pending.length, 0);
+  assert.ok(JSON.parse(store.getItem(queueModule.RESULT_QUEUE_KEY)).history.some(x => x.id === 'finished-by-b'));
+  assert.equal(a.context._matchEventId, 'active');
+  assert.equal(a.context.submitted, false);
+  assert.equal(a.telemetry.length, 0);
+  t.diagnostic(JSON.stringify({ aPosts: a.calls.map(x => x.payload.matchId),
+    bPosts: b.calls.map(x => x.payload.matchId), newerRecordPreserved: true }));
+});
+
+test('real lifecycle: a pre-cache POST completion cannot overwrite a newer document after restoration', async () => {
+  const store = storage();
+  let release;
+  const a = mainHarness({ lifecycle: true, store });
+  a.responses.push(new Promise(resolve => { release = resolve; }));
+  a.context.submitGlobal({ matchId: 'interrupted-a' });
+  await flush();
+  a.dispatch('pagehide', { persisted: true });
+  const b = mainHarness({ store });
+  b.context.submitGlobal({ matchId: 'finished-b' });
+  await flush();
+  const newer = store.getItem(queueModule.RESULT_QUEUE_KEY);
+  assert.equal(b.calls.length, 1);
+  assert.ok(JSON.parse(newer).history.some(x => x.id === 'interrupted-a'));
+  a.dispatch('pageshow', { persisted: true });
+  release(new Response('{}'));
+  await flush();
+  assert.equal(store.getItem(queueModule.RESULT_QUEUE_KEY), newer);
+  a.context.submitGlobal({ matchId: 'finished-b' });
+  a.context.retryPending();
+  await a.c.advance(60000);
+  assert.equal(a.calls.length, 1);
+  assert.ok(JSON.parse(store.getItem(queueModule.RESULT_QUEUE_KEY)).history.some(x => x.id === 'finished-b'));
+});
+
+test('real lifecycle: unreadable storage after bfcache blocks stale retries and saves until reconciliation', async () => {
+  const backing = storage();
+  let unreadable = false;
+  const store = { ...backing, getItem(key) {
+    if (unreadable && key === queueModule.RESULT_QUEUE_KEY) throw Error('temporarily unreadable');
+    return backing.getItem(key);
+  } };
+  const a = mainHarness({ lifecycle: true, store });
+  a.responses.push(response503('{"error":"submit_unavailable"}'));
+  a.context.submitGlobal({ matchId: 'finished-by-b' }); await flush();
+  a.dispatch('pagehide', { persisted: true });
+  const b = mainHarness({ lifecycle: true, store, start: a.c.now() + 60000 });
+  await flush();
+  b.dispatch('pagehide', { persisted: true });
+  const newer = backing.getItem(queueModule.RESULT_QUEUE_KEY);
+  assert.ok(JSON.parse(newer).history.some(x => x.id === 'finished-by-b'));
+  unreadable = true;
+  a.dispatch('pageshow', { persisted: true });
+  a.context.retryPending();
+  assert.equal(a.context.submitGlobal({ matchId: 'other' }).error, 'storage_unavailable');
+  await a.c.advance(60000);
+  assert.equal(a.calls.length, 1);
+  assert.equal(backing.getItem(queueModule.RESULT_QUEUE_KEY), newer);
+  unreadable = false;
+  await a.c.advance(1000);
+  a.context.submitGlobal({ matchId: 'finished-by-b' });
+  await flush();
+  assert.equal(a.calls.length + b.calls.length, 2, 'only the safe refusal and the confirmed retry may POST');
+  assert.ok(JSON.parse(backing.getItem(queueModule.RESULT_QUEUE_KEY)).history.some(x => x.id === 'finished-by-b'));
+});
+
+test('real lifecycle: a late pre-cache callback cannot release a restored drain single-flight guard', async () => {
+  const store = storage();
+  let releaseOld, releaseNew;
+  const a = mainHarness({ lifecycle: true, store });
+  a.responses.push(new Promise(resolve => { releaseOld = resolve; }));
+  a.context.submitGlobal({ matchId: 'old-flight' }); await flush();
+  a.dispatch('pagehide', { persisted: true });
+  const b = mainHarness({ lifecycle: true, store });
+  b.responses.push(new Response('{}', { status: 429, headers: { 'Retry-After': '1' } }));
+  b.context.submitGlobal({ matchId: 'new-flight' }); await flush();
+  b.dispatch('pagehide', { persisted: true });
+  a.responses.push(new Promise(resolve => { releaseNew = resolve; }));
+  a.dispatch('pageshow', { persisted: true });
+  await a.c.advance(1000);
+  assert.deepEqual(a.calls.map(x => x.payload.matchId), ['old-flight', 'new-flight']);
+  releaseOld(new Response('{}')); await flush();
+  const saved = JSON.parse(store.getItem(queueModule.RESULT_QUEUE_KEY));
+  assert.equal(saved.pending[0].payload.matchId, 'new-flight');
+  assert.equal(saved.pending[0].inFlight, true);
+  a.context.retryPending(); a.context.retryPending(); await flush();
+  assert.deepEqual(a.calls.map(x => x.payload.matchId), ['old-flight', 'new-flight']);
+  releaseNew(new Response('{}')); await flush();
+  assert.equal(JSON.parse(store.getItem(queueModule.RESULT_QUEUE_KEY)).pending.length, 0);
+  assert.ok(JSON.parse(store.getItem(queueModule.RESULT_QUEUE_KEY)).history.some(x => x.id === 'new-flight'));
+});
+
+test('real lifecycle: removal by another document is authoritative over a cached durable queue', async () => {
+  const backing = storage();
+  let failWrites = false;
+  const store = { ...backing, setItem(key, value) {
+    if (failWrites && key === queueModule.RESULT_QUEUE_KEY) throw Error('quota');
+    backing.setItem(key, value);
+  } };
+  const a = mainHarness({ lifecycle: true, store });
+  a.responses.push(response503('{"error":"submit_unavailable"}'));
+  a.context.submitGlobal({ matchId: 'removed-by-b' }); await flush();
+  a.dispatch('pagehide', { persisted: true });
+  failWrites = true;
+  const b = mainHarness({ lifecycle: true, store, start: a.c.now() + 60000 });
+  await flush();
+  b.dispatch('pagehide', { persisted: true });
+  assert.equal(b.calls.length, 1);
+  assert.equal(backing.getItem(queueModule.RESULT_QUEUE_KEY), null);
+  failWrites = false;
+  a.dispatch('pageshow', { persisted: true });
+  a.context.retryPending();
+  await a.c.advance(60000);
+  assert.equal(a.calls.length, 1);
+  assert.equal(JSON.parse(backing.getItem(queueModule.RESULT_QUEUE_KEY)).pending.length, 0);
+});
+
+test('real persistence: failed checkpoint and invalidation block POST before a readable snapshot can replay', async t => {
+  const backing = storage();
+  let fail = true, failedWrites = 0, failedRemovals = 0, release;
+  const store = { getItem: backing.getItem, setItem(key, value) {
+    if (fail && key === queueModule.RESULT_QUEUE_KEY && JSON.parse(value).pending.some(x => x.inFlight)) {
+      failedWrites++; throw Error('quota at checkpoint');
+    }
+    backing.setItem(key, value);
+  }, removeItem() { failedRemovals++; throw Error('cannot invalidate'); } };
+  const a = mainHarness({ store, initialResponses: [new Promise(() => {})] });
+  a.context.submitGlobal({ matchId: 'checkpoint' });
+  await flush();
+  const saved = JSON.parse(backing.getItem(queueModule.RESULT_QUEUE_KEY));
+  assert.equal(saved.pending[0].payload.matchId, 'checkpoint');
+  assert.ok(!saved.pending[0].inFlight, 'old replayable snapshot must actually exist');
+  const postsBeforeReload = a.calls.length;
+  a.context.retryPending();
+  await a.c.advance(999);
+  const postsAfterRetry = a.calls.length;
+  fail = false;
+  const b = mainHarness({ store, start: a.c.now() + 1000,
+    initialResponses: [new Promise(resolve => { release = resolve; })] });
+  await flush();
+  assert.equal(b.calls.length, 1);
+  assert.equal(JSON.parse(backing.getItem(queueModule.RESULT_QUEUE_KEY)).pending[0].inFlight, true);
+  const reloaded = mainHarness({ store, start: b.c.now() });
+  await reloaded.c.advance(60000);
+  assert.equal(reloaded.calls.length, 0, 'reload during the actual POST must not replay it');
+  assert.ok(reloaded.notes.some(x => x.includes('sem confirmação')));
+  t.diagnostic(JSON.stringify({ failedWrites, failedRemovals, aPosts: a.calls.length,
+    bPosts: b.calls.length, reloadPosts: reloaded.calls.length,
+    totalPosts: a.calls.length + b.calls.length + reloaded.calls.length }));
+  assert.equal(a.calls.length + b.calls.length + reloaded.calls.length, 1, 'checkpoint failure and reload must allow only one actual POST');
+  assert.equal(postsBeforeReload, 0, 'must not POST after failed checkpoint and invalidation');
+  assert.equal(postsAfterRetry, 0);
+  assert.ok(failedWrites > 0);
+  assert.ok(failedRemovals > 0);
+  release(new Response('{}')); await flush();
+});
+
+test('real persistence: successful invalidation permits memory delivery without a replayable snapshot', async () => {
+  const backing = storage();
+  let removals = 0, release;
+  const store = { getItem: backing.getItem, removeItem(key) { removals++; backing.removeItem(key); },
+    setItem(key, value) {
+      if (key === queueModule.RESULT_QUEUE_KEY && JSON.parse(value).pending.some(x => x.inFlight))
+        throw Error('quota at checkpoint');
+      backing.setItem(key, value);
+    } };
+  const a = mainHarness({ store, initialResponses: [new Promise(resolve => { release = resolve; })] });
+  a.context.submitGlobal({ matchId: 'memory' }); await flush();
+  assert.equal(a.calls.length, 1);
+  assert.ok(removals > 0);
+  assert.equal(backing.getItem(queueModule.RESULT_QUEUE_KEY), null);
+  const reloaded = mainHarness({ store });
+  await reloaded.c.advance(60000);
+  assert.equal(reloaded.calls.length, 0);
+  release(new Response('{}')); await flush();
+});
+
+test('real persistence: a blocked checkpoint retries only after a bounded delay and storage recovery', async () => {
+  const backing = storage();
+  let denied = true;
+  const store = { getItem: backing.getItem, setItem(key, value) {
+    if (denied) throw Error('denied');
+    backing.setItem(key, value);
+  }, removeItem() { throw Error('denied'); } };
+  const h = mainHarness({ store });
+  h.context.submitGlobal({ matchId: 'blocked' });
+  await h.c.advance(999);
+  assert.equal(h.calls.length, 0);
+  denied = false;
+  await h.c.advance(1);
+  assert.equal(h.calls.length, 1);
+  assert.ok(h.notes.some(x => x.includes('ranking')));
 });
 
 test('real lifecycle: final result races with departure while a POST is in flight', async () => {
@@ -483,7 +710,7 @@ test('reload honors persisted retry deadline, dedupe and interrupted POST', asyn
 test('payload snapshot is immutable and storage errors retain an in-memory queue', async () => {
   let release;
   const f = fixture({ send: p => { f.sent.push(p); return new Promise(r => { release = r; }); },
-    storage: { getItem() { throw Error('denied'); }, setItem() { throw Error('denied'); } } });
+    storage: { getItem() { throw Error('denied'); }, setItem() { throw Error('denied'); }, removeItem() {} } });
   const payload = { matchId: 'a', kills: 1 };
   f.q.enqueue(payload); payload.kills = 99;
   f.q.enqueue({ matchId: 'b' }); f.q.drain();
