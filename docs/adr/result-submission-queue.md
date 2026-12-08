@@ -17,21 +17,34 @@ The cached document suspends queue timers and fences callbacks from its previous
 drain. On restoration it reads the current session-storage record before sending
 or saving: another document in the same tab may have completed those results or
 added newer pending results. A failed restoration read blocks draining until it
-can reconcile; it does not authorize using the cached snapshot.
+can reconcile; it does not authorize using the cached snapshot. The same read barrier
+applies at bootstrap, before any save or invalidation of an unknown record. While
+blocked, the queue retains bounded, immutable local admissions and retries the read.
+After recovery it merges them behind the authentic pending results, honoring retry
+deadlines and completed or interrupted-POST identifiers. Recovery only retries
+transport; it does not repeat local match statistics or match-end events.
+Unwritten admissions remain in the document across another cache cycle. Failed
+writes also retain unsent items locally; a later snapshot cannot erase those items
+unless it supplies a matching pending result or terminal fact. Local terminal
+history is reconciled with persisted history so a failed terminal save cannot
+turn a known outcome back into a sendable result.
 
 The FIFO is scoped to a browser tab and stored in session storage. Reloading the
 tab preserves pending results, retry deadlines and bounded deduplication history;
 closing it ends retention. Storage failures emit a ranking warning. A POST requires
-either a saved `inFlight` marker or successful removal of the persisted snapshot;
-only the latter permits falling back to memory. If both writes and invalidation
-fail, the result stays unsent and waits for storage recovery. Memory fallback can
-lose queued results on navigation. This deliberately does not claim cross-tab exclusion or offline delivery
+a saved `inFlight` marker. Successful removal of an older persisted snapshot
+invalidates that copy but does not authorize a POST. When the checkpoint cannot
+be saved, the result stays unsent and waits for storage recovery. The in-memory
+queue can lose results on navigation. This deliberately does not claim cross-tab exclusion or offline delivery
 after a tab is closed. The legacy local-storage pending slot is migrated once.
 
 Queue capacity and retention are policy choices exported from
 `public/js/result-queue.js`, along with the storage key. They bound memory and
 stale ranking submissions rather than represent measured gameplay thresholds.
-On overflow, the newest result is refused. Expired and permanently refused results
+On overflow, the newest result is refused. Admissions made before an unknown FIFO
+can be read have their own bounded memory buffer; after reconciliation they wait
+for FIFO capacity. Those admissions become durable as space is available and a
+save succeeds. Navigation that destroys the document can lose that buffer. Expired and permanently refused results
 emit a reason through the queue's notification callback, mapped to the existing
 ranking warning in `main.js`; neither blocks the next result. Completed identifiers
 are retained only within the bounded history and retention window.

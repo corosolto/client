@@ -7,11 +7,17 @@ import { proxyApiRequest } from '../../../src/lib/api-proxy.mjs';
 let source = readFileSync('public/js/main.js', 'utf8');
 let queueSource = existsSync('public/js/result-queue.js') ? readFileSync('public/js/result-queue.js', 'utf8') : '';
 const mutations = {
+  'admission-loss': ['else schedule();', 'else { admissions = []; schedule(); }'],
+  'invalidation-authority': ['storage.removeItem(RESULT_QUEUE_KEY); memoryOnly = true; return false;', 'storage.removeItem(RESULT_QUEUE_KEY); memoryOnly = true; return true;'],
+  'bootstrap-read': ['restoreNeeded = !restore();', 'restore();'],
+  'admission-history': ["if (history.some(x => x.id === item.payload.matchId)) return false;\n      const existing", 'if (false) return false;\n      const existing'],
+  'history-merge': ['[...history, ...restoredHistory]', '[...restoredHistory]'],
+  'unsaved-admission': ['if (!item.inFlight && !admissions.some(x => x.payload.matchId === item.payload.matchId)) admissions.push(item);', ''],
   dedupe: ['pending.some(x => x.payload.matchId === payload.matchId) || history.some(x => x.id === payload.matchId)', 'false'],
   flight: ['if (busy) return;', 'if (false) return;'],
   delay: ['Math.max(MIN_RETRY_MS, delay)', '0'],
   expiry: ['now() - item.created < retentionMs', 'true'],
-  capacity: ['pending.length >= limit', 'false'],
+  capacity: ['(reconciled ? pending.length + admissions.filter(x => !pending.includes(x)).length : admissions.length) >= limit', 'false'],
   'cache-reconcile': ['restoreNeeded = true;', 'restoreNeeded = false;'],
   'cache-generation': ['if (activeGeneration !== generation) return;', ''],
   'cache-finally': ['if (activeGeneration === generation) { busy = false; save(); schedule(); }', '{ busy = false; save(); schedule(); }'],
@@ -98,7 +104,7 @@ function mainHarness({ lifecycle = false, onMatchEnd = () => {}, store = storage
     createResultQueue: options => queueModule.createResultQueue({ now: c.now,
       setTimer: c.setTimeout, clearTimer: c.clearTimeout, ...options }),
     Date: class extends Date { static now = c.now; }, setTimeout: c.setTimeout, clearTimeout: c.clearTimeout,
-    apiUrl: p => p, submitNote: msg => notes.push(msg), clientUuid: () => 'legacy-id',
+    rankingBloqueado: '', apiUrl: p => p, submitNote: msg => notes.push(msg), clientUuid: () => 'legacy-id',
     fetch: async (path, init) => {
       active++; peak = Math.max(peak, active);
       calls.push({ payload: JSON.parse(init.body), at: c.now(), options: init });
@@ -107,6 +113,7 @@ function mainHarness({ lifecycle = false, onMatchEnd = () => {}, store = storage
     },
   });
   vm.runInContext(source.slice(source.indexOf('const TOKEN_KEY ='), source.indexOf('function submitNote(')) +
+    source.slice(source.indexOf('function traduErroSubmit('), source.indexOf('// stats parciais quando')) +
     source.slice(source.indexOf(lifecycle ? 'function emPartida()' : 'const PENDING_KEY ='),
       source.indexOf('/* ---------------- local stats')), context);
   if (lifecycle) vm.runInContext(
@@ -297,7 +304,7 @@ test('real lifecycle: unreadable storage after bfcache blocks stale retries and 
   unreadable = true;
   a.dispatch('pageshow', { persisted: true });
   a.context.retryPending();
-  assert.equal(a.context.submitGlobal({ matchId: 'other' }).error, 'storage_unavailable');
+  assert.equal(a.context.submitGlobal({ matchId: 'other' }).queued, true);
   await a.c.advance(60000);
   assert.equal(a.calls.length, 1);
   assert.equal(backing.getItem(queueModule.RESULT_QUEUE_KEY), newer);
@@ -305,8 +312,201 @@ test('real lifecycle: unreadable storage after bfcache blocks stale retries and 
   await a.c.advance(1000);
   a.context.submitGlobal({ matchId: 'finished-by-b' });
   await flush();
-  assert.equal(a.calls.length + b.calls.length, 2, 'only the safe refusal and the confirmed retry may POST');
+  assert.deepEqual(a.calls.map(x => x.payload.matchId), ['finished-by-b', 'other']);
+  assert.equal(a.calls.length + b.calls.length, 3, 'the safe retry and the retained new admission must each POST once');
   assert.ok(JSON.parse(backing.getItem(queueModule.RESULT_QUEUE_KEY)).history.some(x => x.id === 'finished-by-b'));
+});
+
+test('R3: final results during blocked restoration survive recovery without repeating local stats', async t => {
+  const backing = storage();
+  let unreadable = false;
+  const store = { ...backing, getItem(key) {
+    if (unreadable && key === queueModule.RESULT_QUEUE_KEY) throw Error('read unavailable');
+    return backing.getItem(key);
+  } };
+  const a = mainHarness({ lifecycle: true, store });
+  a.dispatch('pagehide', { persisted: true });
+  const b = mainHarness({ store });
+  b.context.submitGlobal({ matchId: 'finished-b' }); await flush();
+  b.responses.push(response503('{"error":"submit_unconfirmed"}'));
+  b.context.submitGlobal({ matchId: 'ambiguous-b' }); await flush();
+  const newer = backing.getItem(queueModule.RESULT_QUEUE_KEY);
+  unreadable = true;
+  a.dispatch('pageshow', { persisted: true });
+  await a.context.recordMatchStats(finalStats);
+  a.context._matchEventId = 'second-final'; a.context.submitted = false;
+  await a.context.recordMatchStats({ ...finalStats, kills: 12 });
+  a.context.submitGlobal({ matchId: 'active', kills: 99 });
+  await a.c.advance(3000);
+  assert.equal(a.calls.length, 0, 'unread state cannot authorize a POST');
+  assert.equal(backing.getItem(queueModule.RESULT_QUEUE_KEY), newer, 'unread state cannot authorize a save');
+  assert.equal(JSON.parse(backing.getItem('stats')).matches, 2);
+  assert.equal(a.telemetry.length, 2); assert.equal(a.matchEvents.length, 2);
+  unreadable = false;
+  await a.c.advance(1000);
+  assert.deepEqual(a.calls.map(x => [x.payload.matchId, x.payload.kills]), [['active', 9], ['second-final', 12]],
+    'both consumed final payloads must be delivered once, in order');
+  assert.equal(JSON.parse(backing.getItem('stats')).matches, 2, 'transport recovery must not rerun recordMatchStats');
+  assert.equal(a.telemetry.length, 2); assert.equal(a.matchEvents.length, 2);
+  const saved = JSON.parse(backing.getItem(queueModule.RESULT_QUEUE_KEY));
+  for (const id of ['finished-b', 'ambiguous-b', 'active', 'second-final'])
+    assert.ok(saved.history.some(x => x.id === id));
+  t.diagnostic(JSON.stringify({ posts: a.calls.map(x => x.payload.matchId), localMatches: 2, statsEvents: a.matchEvents.length }));
+});
+
+test('R4: bootstrap read failure preserves unknown bytes, history and retry deadline', async t => {
+  for (const failWrites of [false, true]) await t.test(`writes fail: ${failWrites}`, async () => {
+    const backing = storage(), c = clock(), sent = [], events = [];
+    const original = JSON.stringify({ pending: [{ payload: { matchId: 'authentic' }, created: c.now(),
+      next: c.now() + 60000, attempts: 1 }], history: [{ id: 'completed', until: c.now() + 100000 }] });
+    backing.setItem(queueModule.RESULT_QUEUE_KEY, original);
+    let unreadable = true, writesDenied = failWrites, writes = 0, removals = 0;
+    const store = { getItem(key) { if (unreadable) throw Error('read unavailable'); return backing.getItem(key); },
+      setItem(key, value) { writes++; if (writesDenied) throw Error('quota'); backing.setItem(key, value); },
+      removeItem(key) { removals++; backing.removeItem(key); } };
+    const q = queueModule.createResultQueue({ storage: store, now: c.now, setTimer: c.setTimeout,
+      clearTimer: c.clearTimeout, notify: e => events.push(e), send: async p => { sent.push(p.matchId); return { status: 200 }; } });
+    assert.equal(backing.getItem(queueModule.RESULT_QUEUE_KEY), original, 'bootstrap must preserve the unread snapshot');
+    assert.equal(writes, 0); assert.equal(removals, 0);
+    await c.advance(1000);
+    assert.equal(backing.getItem(queueModule.RESULT_QUEUE_KEY), original);
+    unreadable = false;
+    await c.advance(1000);
+    assert.equal(q.enqueue({ matchId: 'completed' }).duplicate, true);
+    writesDenied = false;
+    await c.advance(57999); assert.deepEqual(sent, []);
+    await c.advance(1); assert.deepEqual(sent, ['authentic']);
+    assert.ok(events.some(x => x.reason === 'storage_unavailable'));
+  });
+});
+
+test('reconciliation deduplicates deferred IDs against newer pending, completed and interrupted POST facts', async () => {
+  const backing = storage(), c = clock(), sent = [], events = [];
+  let unreadable = true;
+  const store = { ...backing, getItem(key) { if (unreadable) throw Error('read unavailable'); return backing.getItem(key); } };
+  const q = queueModule.createResultQueue({ storage: store, now: c.now, setTimer: c.setTimeout,
+    clearTimer: c.clearTimeout, notify: e => events.push(e), send: async p => { sent.push(p); return { status: 200 }; } });
+  for (const matchId of ['completed', 'interrupted', 'resumed', 'new-one', 'new-two']) {
+    const payload = { matchId, kills: 7 };
+    assert.equal(q.enqueue(payload).queued, true);
+    payload.kills = 99;
+    assert.equal(q.enqueue(payload).duplicate, true);
+  }
+  backing.setItem(queueModule.RESULT_QUEUE_KEY, JSON.stringify({ pending: [
+    { payload: { matchId: 'interrupted' }, created: c.now(), next: c.now(), attempts: 0, inFlight: true },
+    { payload: { matchId: 'resumed', kills: 3 }, created: c.now(), next: c.now() + 5000, attempts: 1 },
+  ], history: [{ id: 'completed', until: c.now() + 60000 }] }));
+  unreadable = false;
+  await c.advance(4999); assert.deepEqual(sent, []);
+  await c.advance(1);
+  assert.deepEqual(sent.map(x => [x.matchId, x.kills]), [['resumed', 3], ['new-one', 7], ['new-two', 7]]);
+  assert.equal(events.filter(x => x.reason === 'unconfirmed').length, 1);
+  assert.equal(q.enqueue({ matchId: 'interrupted' }).duplicate, true);
+  q.suspend(); await q.resume(); await c.advance(60000);
+  assert.equal(sent.length, 3);
+});
+
+test('deferred admission is bounded and waits for space in the authentic FIFO', async () => {
+  const backing = storage(), c = clock(), sent = [], events = [];
+  let unreadable = true;
+  const q = queueModule.createResultQueue({ storage: { ...backing, getItem(key) {
+    if (unreadable) throw Error('read unavailable'); return backing.getItem(key);
+  } }, limit: 2, now: c.now, setTimer: c.setTimeout, clearTimer: c.clearTimeout,
+  notify: e => events.push(e), send: async p => { sent.push(p.matchId); return { status: 200 }; } });
+  assert.equal(q.enqueue({ matchId: 'new-one' }).queued, true);
+  assert.equal(q.enqueue({ matchId: 'new-two' }).queued, true);
+  assert.equal(q.enqueue({ matchId: 'overflow' }).error, 'queue_full');
+  backing.setItem(queueModule.RESULT_QUEUE_KEY, JSON.stringify({ pending: ['old-one', 'old-two'].map(matchId => ({
+    payload: { matchId }, created: c.now(), next: c.now() + 5000, attempts: 1 })), history: [] }));
+  unreadable = false;
+  await c.advance(4999); assert.deepEqual(sent, []);
+  await c.advance(1);
+  assert.deepEqual(sent, ['old-one', 'old-two', 'new-one', 'new-two']);
+  assert.equal(events.filter(x => x.reason === 'queue_full').length, 1);
+});
+
+test('unwritten local admissions survive another cache cycle and write recovery before consecutive deliveries', async () => {
+  const backing = storage();
+  let unreadable = false, unwritable = false;
+  const store = { getItem(key) { if (unreadable && key === queueModule.RESULT_QUEUE_KEY) throw Error('read unavailable'); return backing.getItem(key); },
+    setItem(key, value) { if (unwritable && key === queueModule.RESULT_QUEUE_KEY) throw Error('quota'); backing.setItem(key, value); },
+    removeItem(key) { if (unwritable) throw Error('invalidation denied'); backing.removeItem(key); } };
+  const a = mainHarness({ lifecycle: true, store });
+  a.dispatch('pagehide', { persisted: true });
+  unreadable = true;
+  a.dispatch('pageshow', { persisted: true });
+  await a.context.recordMatchStats(finalStats);
+  a.context._matchEventId = 'second-final'; a.context.submitted = false;
+  await a.context.recordMatchStats({ ...finalStats, kills: 12 });
+  unreadable = false; unwritable = true;
+  await a.c.advance(1000);
+  assert.equal(a.calls.length, 0);
+  a.dispatch('pagehide', { persisted: true });
+  unwritable = false;
+  const b = mainHarness({ store });
+  b.context.submitGlobal({ matchId: 'finished-b' }); await flush();
+  a.dispatch('pageshow', { persisted: true });
+  await a.c.advance(1000);
+  assert.deepEqual(a.calls.map(x => x.payload.matchId), ['active', 'second-final']);
+  const saved = JSON.parse(backing.getItem(queueModule.RESULT_QUEUE_KEY));
+  for (const id of ['active', 'second-final', 'finished-b']) assert.ok(saved.history.some(x => x.id === id));
+  assert.ok(a.notes.some(x => x.includes('armazenamento seguro')));
+});
+
+test('blocked restoration retains an effective departure partial until storage recovery', async () => {
+  const backing = storage(); let unreadable = false;
+  const store = { ...backing, getItem(key) {
+    if (unreadable && key === queueModule.RESULT_QUEUE_KEY) throw Error('read unavailable');
+    return backing.getItem(key);
+  } };
+  const h = mainHarness({ lifecycle: true, store });
+  h.dispatch('pagehide', { persisted: true }); unreadable = true;
+  h.dispatch('pageshow', { persisted: true });
+  h.dispatch('pagehide', { persisted: false });
+  await h.c.advance(1000); assert.equal(h.calls.length, 0);
+  unreadable = false; await h.c.advance(1000);
+  assert.deepEqual(h.calls.map(x => [x.payload.matchId, x.payload.won]), [['active', false]]);
+  assert.equal(h.context.submitted, true);
+});
+
+test('quota invalidation retains safely refused unsent results across another document in the same tab', async () => {
+  const backing = storage(); let failWrites = false, release;
+  const store = { ...backing, setItem(key, value) {
+    if (failWrites && key === queueModule.RESULT_QUEUE_KEY) throw Error('quota');
+    backing.setItem(key, value);
+  } };
+  const a = mainHarness({ lifecycle: true, store, initialResponses: [new Promise(resolve => { release = resolve; })] });
+  a.context.submitGlobal({ matchId: 'safe-refusal' }); await flush();
+  failWrites = true;
+  release(new Response('{}', { status: 429, headers: { 'Retry-After': '60' } })); await flush();
+  assert.equal(backing.getItem(queueModule.RESULT_QUEUE_KEY), null);
+  a.dispatch('pagehide', { persisted: true }); failWrites = false;
+  const b = mainHarness({ store }); b.context.submitGlobal({ matchId: 'finished-b' }); await flush();
+  a.dispatch('pageshow', { persisted: true });
+  await a.c.advance(59999); assert.equal(a.calls.length, 1);
+  await a.c.advance(1);
+  assert.deepEqual(a.calls.map(x => x.payload.matchId), ['safe-refusal', 'safe-refusal']);
+  assert.ok(JSON.parse(backing.getItem(queueModule.RESULT_QUEUE_KEY)).history.some(x => x.id === 'finished-b'));
+});
+
+test('unwritten terminal history wins over an older replayable snapshot after a failed save', async () => {
+  const backing = storage(); let failWrites = false, release;
+  const store = { getItem: backing.getItem, setItem(key, value) {
+    if (failWrites && key === queueModule.RESULT_QUEUE_KEY) throw Error('quota');
+    backing.setItem(key, value);
+  }, removeItem() { throw Error('invalidation denied'); } };
+  const a = mainHarness({ lifecycle: true, store, initialResponses: [new Promise(resolve => { release = resolve; })] });
+  a.context.submitGlobal({ matchId: 'terminal' }); await flush();
+  failWrites = true; release(response503('{"error":"submit_unconfirmed"}')); await flush();
+  a.dispatch('pagehide', { persisted: true });
+  failWrites = false;
+  backing.setItem(queueModule.RESULT_QUEUE_KEY, JSON.stringify({ pending: [{ payload: { matchId: 'terminal' },
+    created: a.c.now(), next: a.c.now(), attempts: 0 }], history: [{ id: 'finished-b', until: a.c.now() + 60000 }] }));
+  a.dispatch('pageshow', { persisted: true }); await a.c.advance(1000);
+  assert.equal(a.calls.length, 1, 'a locally known terminal fact cannot be forgotten after write failure');
+  assert.equal(a.context.submitGlobal({ matchId: 'terminal' }).duplicate, true);
+  const saved = JSON.parse(backing.getItem(queueModule.RESULT_QUEUE_KEY));
+  assert.ok(saved.history.some(x => x.id === 'terminal')); assert.ok(saved.history.some(x => x.id === 'finished-b'));
 });
 
 test('real lifecycle: a late pre-cache callback cannot release a restored drain single-flight guard', async () => {
@@ -350,7 +550,7 @@ test('real lifecycle: removal by another document is authoritative over a cached
   const b = mainHarness({ lifecycle: true, store, start: a.c.now() + 60000 });
   await flush();
   b.dispatch('pagehide', { persisted: true });
-  assert.equal(b.calls.length, 1);
+  assert.equal(b.calls.length, 0, 'B must also await a durable checkpoint');
   assert.equal(backing.getItem(queueModule.RESULT_QUEUE_KEY), null);
   failWrites = false;
   a.dispatch('pageshow', { persisted: true });
@@ -358,6 +558,10 @@ test('real lifecycle: removal by another document is authoritative over a cached
   await a.c.advance(60000);
   assert.equal(a.calls.length, 1);
   assert.equal(JSON.parse(backing.getItem(queueModule.RESULT_QUEUE_KEY)).pending.length, 0);
+  b.dispatch('pageshow', { persisted: true });
+  await b.c.advance(1000);
+  assert.equal(b.calls.length, 1, 'B retains the unsent result until its own storage recovery');
+  assert.equal(a.calls.length, 1);
 });
 
 test('real persistence: failed checkpoint and invalidation block POST before a readable snapshot can replay', async t => {
@@ -400,20 +604,23 @@ test('real persistence: failed checkpoint and invalidation block POST before a r
   release(new Response('{}')); await flush();
 });
 
-test('real persistence: successful invalidation permits memory delivery without a replayable snapshot', async () => {
+test('real persistence: invalidation alone cannot authorize POST without a durable inFlight checkpoint', async () => {
   const backing = storage();
-  let removals = 0, release;
+  let removals = 0, release, failWrites = true;
   const store = { getItem: backing.getItem, removeItem(key) { removals++; backing.removeItem(key); },
     setItem(key, value) {
-      if (key === queueModule.RESULT_QUEUE_KEY && JSON.parse(value).pending.some(x => x.inFlight))
+      if (failWrites && key === queueModule.RESULT_QUEUE_KEY && JSON.parse(value).pending.some(x => x.inFlight))
         throw Error('quota at checkpoint');
       backing.setItem(key, value);
     } };
   const a = mainHarness({ store, initialResponses: [new Promise(resolve => { release = resolve; })] });
   a.context.submitGlobal({ matchId: 'memory' }); await flush();
-  assert.equal(a.calls.length, 1);
+  assert.equal(a.calls.length, 0, 'successful removal is not a durable inFlight checkpoint');
   assert.ok(removals > 0);
-  assert.equal(backing.getItem(queueModule.RESULT_QUEUE_KEY), null);
+  await a.c.advance(999); assert.equal(a.calls.length, 0);
+  failWrites = false; await a.c.advance(1);
+  assert.equal(a.calls.length, 1);
+  assert.equal(JSON.parse(backing.getItem(queueModule.RESULT_QUEUE_KEY)).pending[0].inFlight, true);
   const reloaded = mainHarness({ store });
   await reloaded.c.advance(60000);
   assert.equal(reloaded.calls.length, 0);
@@ -707,13 +914,15 @@ test('reload honors persisted retry deadline, dedupe and interrupted POST', asyn
   assert.equal(resumed.events[0].reason, 'unconfirmed');
 });
 
-test('payload snapshot is immutable and storage errors retain an in-memory queue', async () => {
-  let release;
+test('payload snapshot is immutable and storage errors retain an unsent in-memory queue', async () => {
+  let release, denied = true;
   const f = fixture({ send: p => { f.sent.push(p); return new Promise(r => { release = r; }); },
-    storage: { getItem() { throw Error('denied'); }, setItem() { throw Error('denied'); }, removeItem() {} } });
+    storage: { getItem() { return null; }, setItem() { if (denied) throw Error('quota'); }, removeItem() {} } });
   const payload = { matchId: 'a', kills: 1 };
   f.q.enqueue(payload); payload.kills = 99;
   f.q.enqueue({ matchId: 'b' }); f.q.drain();
+  assert.equal(f.sent.length, 0);
+  denied = false; await f.c.advance(1000);
   assert.equal(f.sent.length, 1); assert.equal(f.sent[0].kills, 1);
   release({ status: 200 }); await flush(); assert.equal(f.sent[1].matchId, 'b');
   release({ status: 200 }); await flush();

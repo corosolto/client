@@ -8,20 +8,24 @@ const HISTORY_LIMIT = 100;
 export function createResultQueue({ send, storage, notify = () => {}, now = Date.now,
   setTimer = setTimeout, clearTimer = clearTimeout,
   limit = RESULT_QUEUE_LIMIT, retentionMs = RESULT_RETENTION_MS } = {}) {
-  let pending = [], history = [], busy = false, timer = null;
+  let pending = [], history = [], admissions = [], busy = false, timer = null;
   let suspended = false, generation = 0, restoreNeeded = false, memoryOnly = !storage;
   const signal = (reason, item) => {
     try { notify({ reason, matchId: item?.payload?.matchId }); } catch { /* observador não pode bloquear a fila */ }
   };
   const save = () => {
     if (suspended || restoreNeeded) return false;
-    if (!storage) return true;
+    if (!storage) { signal('storage_unavailable'); return false; }
     try {
       storage.setItem(RESULT_QUEUE_KEY, JSON.stringify({ pending, history }));
       memoryOnly = false;
+      admissions = admissions.filter(x => !pending.includes(x));
       return true;
     } catch { signal('storage_unavailable'); }
-    try { storage.removeItem(RESULT_QUEUE_KEY); memoryOnly = true; return true; }
+    for (const item of pending) {
+      if (!item.inFlight && !admissions.some(x => x.payload.matchId === item.payload.matchId)) admissions.push(item);
+    }
+    try { storage.removeItem(RESULT_QUEUE_KEY); memoryOnly = true; return false; }
     catch { return false; }
   };
   const remember = item => {
@@ -35,24 +39,40 @@ export function createResultQueue({ send, storage, notify = () => {}, now = Date
         && Number.isFinite(x.created) && Number.isFinite(x.next) && Number.isInteger(x.attempts)).slice(0, limit) : [];
       const restoredHistory = saved ? saved.history.filter(x => typeof x?.id === 'string'
         && x.until > now()).slice(-HISTORY_LIMIT) : [];
-      if (saved || !memoryOnly) { pending = restoredPending; history = restoredHistory; }
+      if (saved || !memoryOnly) {
+        pending = restoredPending;
+        history = [...new Map([...history, ...restoredHistory].filter(x => x.until > now())
+          .map(x => [x.id, x])).values()].slice(-HISTORY_LIMIT);
+      }
     } catch { signal('storage_unavailable'); return false; }
     // POST interrompido pode já ter sido gravado; backend#259 não garante reenvio idempotente.
     pending = pending.filter(item => {
+      if (history.some(x => x.id === item.payload.matchId)) return false;
       if (!item.inFlight) return true;
       remember(item); signal('unconfirmed', item); return false;
     });
     restoreNeeded = false;
     return true;
   }
-  restore();
+  restoreNeeded = !restore();
 
+  function mergeAdmissions() {
+    admissions = admissions.filter(item => {
+      if (history.some(x => x.id === item.payload.matchId)) return false;
+      const existing = pending.find(x => x.payload.matchId === item.payload.matchId);
+      if (existing) return existing === item;
+      if (now() - item.created >= retentionMs) { remember(item); signal('expired', item); return false; }
+      if (pending.length < limit) pending.push(item);
+      return true;
+    });
+  }
   function prune() {
     pending = pending.filter(item => {
       if (item.inFlight || now() - item.created < retentionMs) return true;
       remember(item); signal('expired', item); return false;
     });
     history = history.filter(x => x.until > now());
+    mergeAdmissions();
   }
   function schedule() {
     if (timer !== null) clearTimer(timer);
@@ -90,6 +110,7 @@ export function createResultQueue({ send, storage, notify = () => {}, now = Date
           item.next = now() + MIN_RETRY_MS;
           break;
         }
+        admissions = admissions.filter(x => x !== item);
         let reply;
         try { reply = await send(item.payload); } catch { reply = null; }
         if (activeGeneration !== generation) return;
@@ -117,14 +138,18 @@ export function createResultQueue({ send, storage, notify = () => {}, now = Date
   }
   function enqueue(payload) {
     if (suspended) return { error: 'queue_suspended' };
-    if (restoreNeeded && !restore()) return { error: 'storage_unavailable' };
-    prune();
     if (typeof payload?.matchId !== 'string' || !payload.matchId) return { error: 'missing_match_id' };
-    if (pending.some(x => x.payload.matchId === payload.matchId) || history.some(x => x.id === payload.matchId))
+    const reconciled = !restoreNeeded || restore();
+    if (reconciled) prune();
+    if (admissions.some(x => x.payload.matchId === payload.matchId) || (reconciled &&
+      (pending.some(x => x.payload.matchId === payload.matchId) || history.some(x => x.id === payload.matchId))))
       return { queued: true, duplicate: true };
-    if (pending.length >= limit) { signal('queue_full', { payload }); return { error: 'queue_full' }; }
-    pending.push({ payload: JSON.parse(JSON.stringify(payload)), created: now(), next: now(), attempts: 0 });
-    save(); void drain();
+    if ((reconciled ? pending.length + admissions.filter(x => !pending.includes(x)).length : admissions.length) >= limit) {
+      signal('queue_full', { payload }); return { error: 'queue_full' };
+    }
+    admissions.push({ payload: JSON.parse(JSON.stringify(payload)), created: now(), next: now(), attempts: 0 });
+    if (reconciled) { mergeAdmissions(); save(); void drain(); }
+    else schedule();
     return { queued: true };
   }
   function suspend() {
@@ -139,6 +164,6 @@ export function createResultQueue({ send, storage, notify = () => {}, now = Date
     suspended = false;
     return drain();
   }
-  save();
+  save(); schedule();
   return { enqueue, drain, suspend, resume };
 }
