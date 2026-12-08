@@ -833,6 +833,11 @@ function preloadLegacyCharacter(id) {
       clip.tracks = clip.tracks.filter((t) => !/^Curl_[RL]\./.test(t.name));
       return clip;
     };
+    for (const [state, clip] of Object.entries(set)) {
+      if (clip.tracks.some((t) => /^Curl_[RL]\./.test(t.name))) {
+        set[state] = clipParaGrip(clip.clone());
+      }
+    }
     // GUARDA DE DISPONIBILIDADE — ver o comentário do animIndex(). `disponiveis === null`
     // (manifesto ausente ou fetch falhou) mantém o comportamento antigo: pede tudo.
     const _idx = await animIndex();

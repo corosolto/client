@@ -7,10 +7,12 @@ import * as THREE from '../public/vendor/three.module.js';
 const source = readFileSync(new URL('../public/js/glbchars.js', import.meta.url), 'utf8');
 const start = source.indexOf('const _legacyRequests = new Map();');
 const end = source.indexOf('\n/* Modelo e 11 clipes', start);
-assert.ok(start >= 0 && end > start);
+assert.ok(start >= 0, 'legacy resolver start marker must exist');
+assert.ok(end > start, 'legacy resolver end marker must follow its start');
 const resolver = source.slice(start, end);
+assert.match(resolver, /function preloadLegacyCharacter\(id\)/);
 
-async function admit(code, route) {
+async function admit(code, route, fallbackCurl = false) {
   const clip = (name) => new THREE.AnimationClip(name, 1, [
     new THREE.QuaternionKeyframeTrack('Curl_R.quaternion', [0, 1], [0, 0, 0, 1, 0.01, 0, 0, Math.sqrt(1 - 0.01 ** 2)]),
     new THREE.QuaternionKeyframeTrack('Curl_L.quaternion', [0, 1], [0, 0, 0, 1, 0.01, 0, 0, Math.sqrt(1 - 0.01 ** 2)]),
@@ -19,6 +21,13 @@ async function admit(code, route) {
   const clips = ['idle', 'walk'].map(clip);
   const tracks = clips.map(c => [...c.tracks]);
   const shared = { idle: clip('idle'), walk: clip('walk'), jump: clip('jump') };
+  if (!fallbackCurl) {
+    for (const c of Object.values(shared)) c.tracks = c.tracks.filter(t => t.name === 'Finger_R.quaternion');
+  }
+  shared.jump.duration = 2;
+  shared.jump.blendMode = THREE.AdditiveAnimationBlendMode;
+  const sharedTracks = Object.fromEntries(Object.entries(shared).map(([state, c]) => [state, [...c.tracks]]));
+  const sharedSnapshots = Object.fromEntries(Object.entries(shared).map(([state, c]) => [state, c.toJSON()]));
   const refs = new WeakMap();
   const ctx = vm.createContext({
     console, STATES: ['idle', 'walk', 'jump'], OPT_STATES: [], _clips: shared,
@@ -38,11 +47,12 @@ async function admit(code, route) {
     },
   });
   vm.runInContext(code, ctx);
+  assert.equal(vm.runInContext('typeof preloadLegacyCharacter', ctx), 'function', 'legacy resolver must be callable');
   await vm.runInContext('preloadLegacyCharacter("fixture")', ctx);
-  return { set: ctx._clipsByChar.fixture, shared, clips, tracks, refs };
+  return { set: ctx._clipsByChar.fixture, shared, sharedTracks, sharedSnapshots, clips, tracks, refs };
 }
 
-function keepsGrip(set) {
+function keepsGrip(set, includeJump = false) {
   const root = new THREE.Group();
   for (const name of ['Curl_R', 'Curl_L', 'Finger_R']) {
     const bone = new THREE.Bone(); bone.name = name; root.add(bone);
@@ -62,7 +72,15 @@ function keepsGrip(set) {
   sample();
   walk.reset().play(); idle.crossFadeTo(walk, 0.2, false); sample();
   idle.reset().play(); walk.crossFadeTo(idle, 0.2, false); sample();
+  if (includeJump) {
+    const jump = mixer.clipAction(set.jump);
+    jump.reset().play(); idle.crossFadeTo(jump, 0.2, false); sample();
+  }
 }
+
+test('legacy resolver extraction rejects a missing declaration', async () => {
+  await assert.rejects(admit('', 'merged'), /legacy resolver must be callable/);
+});
 
 for (const route of ['merged', 'per-state']) {
   test(`${route}: legacy clips preserve runtime grip, identity, speed and shared fallback`, async () => {
@@ -75,7 +93,7 @@ for (const route of ['merged', 'per-state']) {
       assert.equal(refs.get(c), i === 0 ? 1.3 : 1.7);
     }
     assert.equal(set.jump, shared.jump);
-    assert.equal(shared.idle.tracks.length, 3);
+    assert.equal(shared.idle.tracks.length, 1);
     keepsGrip(set);
   });
 
@@ -85,5 +103,33 @@ for (const route of ['merged', 'per-state']) {
     assert.notEqual(mutant, resolver, 'mutation must change the resolver');
     const { set } = await admit(mutant, route);
     assert.throws(() => keepsGrip(set), /mixer overwrote runtime Curl/);
+  });
+
+  test(`${route}: unsafe shared fallback preserves runtime grip and the global clip`, async () => {
+    const { set, shared, sharedTracks, sharedSnapshots, clips, refs } = await admit(resolver, route, true);
+    keepsGrip(set, true);
+    assert.notEqual(set.jump, shared.jump);
+    assert.ok(set.jump instanceof THREE.AnimationClip);
+    assert.equal(Object.getPrototypeOf(set.jump), Object.getPrototypeOf(shared.jump));
+    assert.equal(set.jump.name, shared.jump.name);
+    assert.equal(set.jump.duration, shared.jump.duration);
+    assert.equal(set.jump.blendMode, shared.jump.blendMode);
+    assert.equal(set.jump.tracks.length, 1);
+    assert.deepEqual(THREE.KeyframeTrack.toJSON(set.jump.tracks[0]), THREE.KeyframeTrack.toJSON(sharedTracks.jump[2]));
+    for (const [state, c] of Object.entries(shared)) {
+      assert.deepEqual(c.tracks, sharedTracks[state]);
+      assert.deepEqual(c.toJSON(), sharedSnapshots[state]);
+    }
+    for (let i = 0; i < clips.length; i++) {
+      assert.equal(set[clips[i].name], clips[i]);
+      assert.equal(refs.get(clips[i]), i === 0 ? 1.3 : 1.7);
+    }
+  });
+
+  test(`${route}: restoring shared fallback Curl breaks the real mixer assertion`, async () => {
+    const mutant = resolver.replace('set[state] = clipParaGrip(clip.clone());', 'set[state] = clip;');
+    assert.notEqual(mutant, resolver, 'fallback mutation must change the resolver');
+    const { set } = await admit(mutant, route, true);
+    assert.throws(() => keepsGrip(set, true), /mixer overwrote runtime Curl/);
   });
 }
