@@ -364,15 +364,25 @@ function tintaTex(color) {
 // textura. O mapa segue sendo a paródia da loja de rodovia com colunata e estátua.
 const LOJA_NOME = 'LOJA H';
 
-function letreiroTex(txt, w, h) {
+function letreiroTex(txt, w, h, entrada = false) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d');
   x.fillStyle = '#1f2a70'; x.fillRect(0, 0, w, h);
   x.fillStyle = '#2f3a8c'; x.fillRect(4, 4, w - 8, h - 8);
   x.textAlign = 'center'; x.textBaseline = 'middle';
-  let px = h * 0.78; x.font = `bold ${px}px "Arial Black",Impact,sans-serif`;
+  let px = h * (entrada ? 0.60 : 0.78); x.font = `bold ${px}px "Arial Black",Impact,sans-serif`;
   while (x.measureText(txt).width > w * 0.88 && px > 12) { px -= 4; x.font = `bold ${px}px "Arial Black",Impact,sans-serif`; }
-  x.lineWidth = Math.max(2, px * 0.06); x.strokeStyle = '#ffffff'; x.strokeText(txt, w / 2, h * 0.54);
-  x.fillStyle = '#f4c020'; x.fillText(txt, w / 2, h * 0.54);
+  const cy = h * (entrada ? 0.38 : 0.54);
+  x.lineWidth = Math.max(2, px * 0.06); x.strokeStyle = '#ffffff'; x.strokeText(txt, w / 2, cy);
+  x.fillStyle = '#f4c020'; x.fillText(txt, w / 2, cy);
+  if (entrada) {
+    x.fillStyle = '#f2ead8'; x.fillRect(8, h * 0.72, w - 16, h * 0.28 - 8);
+    x.fillStyle = '#1f2a70'; x.font = `bold ${h * 0.18}px "Arial Black",Impact,sans-serif`;
+    x.fillText('ENTRADA', w * 0.46, h * 0.85);
+    x.beginPath(); x.moveTo(w * 0.65, h * 0.77); x.lineTo(w * 0.67, h * 0.77);
+    x.lineTo(w * 0.67, h * 0.85); x.lineTo(w * 0.69, h * 0.85);
+    x.lineTo(w * 0.66, h * 0.93); x.lineTo(w * 0.63, h * 0.85);
+    x.lineTo(w * 0.65, h * 0.85); x.closePath(); x.fill();
+  }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
@@ -758,7 +768,8 @@ export function buildHavan(scene, T) {
   // HAVAN azul, 10 colunas (base + fuste + capitel simples) e banners coloridos.
   {
     // reboco branco TEXTURIZADO (era cor chapada = "paredão liso"): mottle + escorrimento
-    const plaster = lam({ map: REBOCO_TEX, roughness: 0.85 });   // canvas de reboco ÚNICO no mapa
+    const plaster = lam({ map: REBOCO_TEX, roughness: 0.92 });   // canvas de reboco ÚNICO no mapa
+    plaster.normalScale.set(0.22, 0.22);
     const plasterCol = lam({ map: caneluraTex(), roughness: 0.8 });   // fuste canelado
     const FZ = SF + 0.5;   // face frontal da parede da fachada (z=-5.5)
     // reboco branco por cima do ACM azul (frente da loja + fechos laterais de corredor)
@@ -797,16 +808,40 @@ export function buildHavan(scene, T) {
        de sx repetia os mesmos 4 rótulos). Agora é UM atlas 1024×512 com as 4 tiras lado a
        lado; cada banner é um clone com repeat 0,25 e offset — mesmo `source`, uma textura
        na GPU, 1 rasterização em vez de 8. */
-    const bannerDefs = [['#2f3a8c', 'OFERTAS'], ['#c8342e', 'ELETRO'], ['#e9a614', 'MERCADO'], ['#2e7d4f', 'MODA']];
+    const bannerDefs = [['OFERTAS', 'PREÇO BAIXO'], ['ELETRO', 'PARA SUA CASA'], ['MERCADO', 'DIA A DIA'], ['MODA', 'SEU ESTILO']];
     const bannerAtlas = (() => {
       const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const x2 = c.getContext('2d');
-      bannerDefs.forEach(([bg, label], i) => {
+      bannerDefs.forEach(([label, detalhe], i) => {
         const ox = i * 256;
-        x2.fillStyle = bg; x2.fillRect(ox, 0, 256, 512);
-        x2.fillStyle = 'rgba(255,255,255,0.18)'; x2.fillRect(ox, 0, 256, 36); x2.fillRect(ox, 476, 256, 36);
-        x2.fillStyle = '#ffffff'; x2.textAlign = 'center';
-        x2.save(); x2.translate(ox + 128, 256); x2.rotate(-Math.PI / 2);
-        x2.font = 'bold 76px "Arial Black",Impact,sans-serif'; x2.fillText(label, 0, 27); x2.restore();
+        x2.save(); x2.translate(ox, 0);
+        x2.fillStyle = '#1f2a70'; x2.fillRect(0, 0, 256, 512);
+        x2.fillStyle = '#f4c020'; x2.fillRect(16, 16, 224, 6); x2.fillRect(16, 490, 224, 6);
+        x2.fillStyle = '#f2ead8'; x2.fillRect(16, 78, 224, 354);
+        x2.textAlign = 'center'; x2.textBaseline = 'middle';
+        x2.font = 'bold 30px "Arial Black",Impact,sans-serif'; x2.fillText(LOJA_NOME, 128, 49);
+        x2.strokeStyle = '#1f2a70'; x2.lineWidth = 4; x2.lineJoin = 'round'; x2.beginPath();
+        if (i === 0) {
+          x2.moveTo(106, 98); x2.lineTo(133, 98); x2.lineTo(152, 117);
+          x2.lineTo(130, 139); x2.lineTo(106, 115); x2.closePath(); x2.stroke();
+          x2.beginPath(); x2.arc(116, 108, 3, 0, Math.PI * 2); x2.stroke();
+        } else if (i === 1) {
+          x2.strokeRect(105, 99, 46, 30);
+          x2.moveTo(128, 129); x2.lineTo(128, 137); x2.moveTo(116, 137); x2.lineTo(140, 137); x2.stroke();
+        } else if (i === 2) {
+          x2.moveTo(103, 113); x2.lineTo(153, 113); x2.lineTo(146, 137);
+          x2.lineTo(110, 137); x2.closePath(); x2.stroke();
+          x2.beginPath(); x2.moveTo(115, 113); x2.lineTo(128, 97); x2.lineTo(141, 113); x2.stroke();
+        } else {
+          x2.moveTo(128, 112); x2.lineTo(128, 106); x2.arc(128, 101, 5, Math.PI / 2, Math.PI * 2);
+          x2.moveTo(128, 112); x2.lineTo(102, 132); x2.lineTo(154, 132); x2.closePath(); x2.stroke();
+        }
+        x2.save(); x2.translate(128, 286); x2.rotate(-Math.PI / 2);
+        let px = 64;
+        do { x2.font = `bold ${px}px "Arial Black",Impact,sans-serif`; px -= 2; }
+        while (x2.measureText(label).width > 266 && px > 12);
+        x2.fillStyle = '#1f2a70'; x2.fillText(label, 0, 0); x2.restore();
+        x2.fillStyle = '#f2ead8'; x2.font = 'bold 19px "Arial Black",Impact,sans-serif';
+        x2.fillText(detalhe, 128, 460); x2.restore();
       });
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
     })();
@@ -844,7 +879,7 @@ export function buildHavan(scene, T) {
       const tri = new THREE.Shape(); tri.moveTo(-13, 0); tri.lineTo(13, 0); tri.lineTo(0, 3.8); tri.closePath();
       const ped = new THREE.Mesh(new THREE.ExtrudeGeometry(tri, { depth: 1.6, bevelEnabled: false }), plaster);
       ped.position.set(0, 5.75, SF + 0.1); ped.castShadow = true; deco(ped);
-      const map = letreiroTex(LOJA_NOME, 1024, 256);
+      const map = letreiroTex(LOJA_NOME, 1024, 256, true);
       // emissive: o letreiro é luminoso (é de acrílico retroiluminado na loja real) —
       // em quality low cai pra Basic, que não paga o custo de emissive no shader
       const mat = _q === 'low' ? new THREE.MeshBasicMaterial({ map })
@@ -863,9 +898,9 @@ export function buildHavan(scene, T) {
     }
   }
   // VITRINES da fachada (crítico gauntlet: "parede única lisa"): painéis de vidro c/ moldura
-  // branca dos 2 lados da porta, como na Havan real — sem collider (a parede está atrás)
+  // de metal pintado dos 2 lados da porta — sem collider (a parede está atrás)
   {
-    const frame = lam({ color: 0xe8ecef });
+    const frame = lam({ color: 0x52616b, roughness: 0.48, metalness: 0.35 });
     // 3 -> 2 vitrines por lado. A terceira ficava centrada em x = ±20,5, com 6,2 m de
     // moldura: exatamente por cima do vão da porta de canto nova. Vitrine sobre porta é o
     // mesmo defeito do reboco — o jogador vê parede de vidro onde a física tem passagem.
