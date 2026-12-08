@@ -117,9 +117,10 @@ function tpModel(skin, skinId, template) {
   const source = read('public/js/weapons.js');
   const cfgStart = source.indexOf('const CFG =');
   const CFG = new Function(`${source.slice(cfgStart, source.indexOf('\n};', cfgStart) + 3)}\nreturn CFG;`)();
+  const templateFn = source.slice(source.indexOf('function weaponTemplate('), source.indexOf('\nexport function hasWeapon('));
   const fn = source.slice(source.indexOf('export function weaponModel(')).replace(/^export /, '');
   const weaponModel = new Function('THREE', 'MODEL_ALIAS', '_cache', 'CFG', 'buildMag', 'applyWeaponSkinCandidate', 'reviewWeaponSkinId', 'measureGun',
-    `${fn}\nreturn weaponModel;`)(THREE, {}, new Map([['knife', template]]), CFG, () => null, skin.applyWeaponSkinCandidate, () => null, () => null);
+    `${templateFn}\n${fn}\nreturn weaponModel;`)(THREE, {}, new Map([['knife', template]]), CFG, () => null, skin.applyWeaponSkinCandidate, () => null, () => null);
   return weaponModel('knife', skinId);
 }
 

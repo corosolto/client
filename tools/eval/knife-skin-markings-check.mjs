@@ -241,8 +241,9 @@ function makeWeaponModelFactory(skin, tpTemplate) {
   const source = read('public/js/weapons.js');
   const cfgStart = source.indexOf('const CFG =');
   const CFG = new Function(`${source.slice(cfgStart, source.indexOf('\n};', cfgStart) + 3)}\nreturn CFG;`)();
+  const templateFn = source.slice(source.indexOf('function weaponTemplate('), source.indexOf('\nexport function hasWeapon('));
   const fn = source.slice(source.indexOf('export function weaponModel(')).replace(/^export /, '');
-  return new Function('THREE', 'MODEL_ALIAS', '_cache', 'CFG', 'buildMag', 'applyWeaponSkinCandidate', 'reviewWeaponSkinId', 'measureGun', `${fn}\nreturn weaponModel;`)(
+  return new Function('THREE', 'MODEL_ALIAS', '_cache', 'CFG', 'buildMag', 'applyWeaponSkinCandidate', 'reviewWeaponSkinId', 'measureGun', `${templateFn}\n${fn}\nreturn weaponModel;`)(
     THREE, {}, new Map([['knife', tpTemplate]]), CFG, () => null, skin.applyWeaponSkinCandidate, () => null, () => null);
 }
 
