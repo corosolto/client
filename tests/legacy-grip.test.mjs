@@ -80,8 +80,8 @@ for (const route of ['merged', 'per-state']) {
   });
 
   test(`${route}: restoring admission of Curl tracks breaks the real mixer assertion`, async () => {
-    const mutant = resolver.replace('set[s] = clipParaGrip(c)', 'set[s] = c')
-      .replace('set[s] = clipParaGrip(g.animations[0])', 'set[s] = g.animations[0]');
+    const mutant = resolver.replace('clipParaGrip(c); ', '')
+      .replace('clipParaGrip(g.animations[0]); ', '');
     assert.notEqual(mutant, resolver, 'mutation must change the resolver');
     const { set } = await admit(mutant, route);
     assert.throws(() => keepsGrip(set), /mixer overwrote runtime Curl/);

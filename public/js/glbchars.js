@@ -851,12 +851,12 @@ function preloadLegacyCharacter(id) {
       if (disponiveis && !disponiveis.includes(s)) return;   // não pede o que o build sabe que não existe
       if (mesclado) {
         const c = mesclado.find((a) => a.name === s);
-        if (c) { set[s] = clipParaGrip(c); marcarRef(c, refs[s]); return; }
+        if (c) { clipParaGrip(c); set[s] = c; marcarRef(c, refs[s]); return; }
         if (disponiveis) return;  // mesclado em dia (manifesto) e sem o clipe: compartilhado
       }
       try {
         const g = await loadGLB(assetUrl(`models/anims/${id}/${s}.glb`));
-        if (g.animations[0]) { g.animations[0].name = s; set[s] = clipParaGrip(g.animations[0]); marcarRef(set[s], refs[s]); }
+        if (g.animations[0]) { g.animations[0].name = s; clipParaGrip(g.animations[0]); set[s] = g.animations[0]; marcarRef(set[s], refs[s]); }
       } catch (e) { /* fallback: clipe compartilhado */ }
     }));
     _clipsByChar[id] = set;
