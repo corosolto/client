@@ -4011,7 +4011,7 @@ async function api(path, body) {
       : undefined);
     const j = await r.json().catch(() => ({}));
     return r.ok ? { ...j, status: r.status } : {
-      error: j.error || `http_${r.status}`, message: j.message,
+      error: j?.error || `http_${r.status}`, message: j?.message,
       status: r.status, retryAfter: r.headers.get('Retry-After'),
     };
   } catch { return null; }

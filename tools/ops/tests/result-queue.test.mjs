@@ -146,6 +146,14 @@ test('real proxy lost reply remains unconfirmed through main and does not replay
   assert.ok(h.notes.some(note => note.includes('sem confirmação')));
 });
 
+test('real main preserves transient HTTP status with a null JSON body', async () => {
+  const h = mainHarness();
+  h.responses.push(new Response('null', { status: 503, headers: { 'Retry-After': '1' } }));
+  h.context.submitGlobal({ matchId: 'a' }); await flush();
+  await h.c.advance(999); assert.equal(h.calls.length, 1);
+  await h.c.advance(1); assert.equal(h.calls.length, 2);
+});
+
 test('reload honors persisted retry deadline, dedupe and interrupted POST', async () => {
   const f = fixture({ send: async () => ({ status: 429, retryAfter: '10' }) });
   f.q.enqueue({ matchId: 'a' }); await flush();
