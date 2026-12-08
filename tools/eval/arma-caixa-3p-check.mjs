@@ -75,6 +75,11 @@ if (process.argv.includes('--self-test')) {
   const restored = spawnSync(process.execPath, [fileURLToPath(import.meta.url), '--secao=cache'], { cwd: root, encoding: 'utf8' });
   assert.equal(restored.status, 0, restored.stderr.slice(-1500));
   console.log('RESTAURADO: cache inválido estável e GLB real nos três atores');
+  if (process.env.STUDIO_PACK_ROOT) {
+    const palm = spawnSync(process.execPath, [path.join(root, 'tools/eval/palma-tardia-3p-check.mjs'), '--self-test'], { cwd: root, encoding: 'utf8' });
+    assert.equal(palm.status, 0, palm.stdout + palm.stderr);
+    console.log(palm.stdout.trim());
+  } else console.log('PALMA REAL NÃO MEDIDA: configure STUDIO_PACK_ROOT e execute palma-tardia-3p-check.mjs --self-test');
   process.exit(0);
 }
 if (mutant) registerHooks({ load(url, ctx, next) {

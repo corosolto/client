@@ -939,6 +939,14 @@ function orientTpMount(t) {
   t.mount.quaternion.copy(_pq.invert().multiply(_wq));
 }
 
+function palmSupportOnGun(gun, probePoint) {
+  gun.updateWorldMatrix(true, true);
+  const probe = new THREE.Vector3().fromArray(probePoint).divideScalar(gun.scale.x || 1);
+  const ray = new THREE.Raycaster(gun.localToWorld(probe), new THREE.Vector3(0, 1, 0).transformDirection(gun.matrixWorld));
+  const hit = ray.intersectObject(gun, true)[0];
+  return hit ? gun.worldToLocal(hit.point.clone()) : null;
+}
+
 // Build a bot mesh from a loaded GLB. Returns an object shaped like buildCharacter()'s
 // result ({ group, parts }) plus animation control (isGLB, mixer, ctrl). Returns null
 // if the character has no model loaded.
@@ -1343,12 +1351,8 @@ export function buildCharacterModel(def, opts = {}) {
     let mesh = null;
     model.traverse(o => { if (o.isSkinnedMesh && o.name === palmFit.mesh) mesh = o; });
     if (mesh && [...palmFit.right.vertices, ...palmFit.left.vertices].every(i => i < mesh.geometry.attributes.position.count)) {
-      const ik = ctrl.ikL, gunScale = ik.gun.scale.x || 1;
-      ik.gun.updateWorldMatrix(true, true);
-      const probe = new THREE.Vector3().fromArray(palmFit.previewSupportProbe).divideScalar(gunScale);
-      const ray = new THREE.Raycaster(ik.gun.localToWorld(probe), new THREE.Vector3(0, 1, 0).transformDirection(ik.gun.matrixWorld));
-      const hit = ray.intersectObject(ik.gun, true)[0];
-      const previewSupport = hit ? ik.gun.worldToLocal(hit.point.clone()) : null;
+      const ik = ctrl.ikL;
+      const previewSupport = palmSupportOnGun(ik.gun, palmFit.previewSupportProbe);
       ctrl.palmFit = { ...palmFit, mesh, previewSupport, mountOffset: ctrl.tpMount.palmLocal.clone(), supportOffset: ik.endOffset.clone(),
         supportFore: ik.fore.clone(), gunOrigin: ik.gun.position.clone(), carry: ctrl.tpMount.carry.clone(),
         previewGrip: ctrl.tpMount.pegada?.clone(), active: false };
@@ -1367,6 +1371,11 @@ export function buildCharacterModel(def, opts = {}) {
       next.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; o.userData.noHit = true; } });
       mount.add(next);
       if (ctrl.ikL) ctrl.ikL.gun = next;
+      if (ctrl.palmFit && ctrl.ikL) {
+        const fit = ctrl.palmFit;
+        fit.previewSupport = palmSupportOnGun(next, fit.previewSupportProbe);
+        if (fit.active) ctrl.ikL.fore.copy(fit.previewSupport || fit.supportFore);
+      }
       if (ctrl.torso?.gun === previous) ctrl.torso.gun = next;
       if (ctrl._armaNos) ctrl._armaNos = ctrl._armaNos.map(o => o === previous ? next : o);
       gunObj = next;
