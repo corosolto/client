@@ -828,6 +828,11 @@ function preloadLegacyCharacter(id) {
     try { body = (await loadGLB(assetUrl(path))).scene; }
     catch (e) { console.warn('model load failed', id, e); }
     const set = { ..._clips };
+    // Curl_R/L pertencem à preensão de runtime; clipes legados podem preceder o filtro do retarget.
+    const clipParaGrip = (clip) => {
+      clip.tracks = clip.tracks.filter((t) => !/^Curl_[RL]\./.test(t.name));
+      return clip;
+    };
     // GUARDA DE DISPONIBILIDADE — ver o comentário do animIndex(). `disponiveis === null`
     // (manifesto ausente ou fetch falhou) mantém o comportamento antigo: pede tudo.
     const _idx = await animIndex();
@@ -846,12 +851,12 @@ function preloadLegacyCharacter(id) {
       if (disponiveis && !disponiveis.includes(s)) return;   // não pede o que o build sabe que não existe
       if (mesclado) {
         const c = mesclado.find((a) => a.name === s);
-        if (c) { set[s] = c; marcarRef(c, refs[s]); return; }
+        if (c) { set[s] = clipParaGrip(c); marcarRef(c, refs[s]); return; }
         if (disponiveis) return;  // mesclado em dia (manifesto) e sem o clipe: compartilhado
       }
       try {
         const g = await loadGLB(assetUrl(`models/anims/${id}/${s}.glb`));
-        if (g.animations[0]) { g.animations[0].name = s; set[s] = g.animations[0]; marcarRef(set[s], refs[s]); }
+        if (g.animations[0]) { g.animations[0].name = s; set[s] = clipParaGrip(g.animations[0]); marcarRef(set[s], refs[s]); }
       } catch (e) { /* fallback: clipe compartilhado */ }
     }));
     _clipsByChar[id] = set;
