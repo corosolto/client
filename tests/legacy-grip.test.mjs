@@ -133,3 +133,71 @@ for (const route of ['merged', 'per-state']) {
     assert.throws(() => keepsGrip(set, true), /mixer overwrote runtime Curl/);
   });
 }
+
+test('legacy world-space Curl pivots preserve rest skin, clone ownership and finger closure', async () => {
+  const { carregaRuntime, step, once } = await import('../tools/eval/lib/glbchars-node.mjs');
+  const C = await import('../public/js/characters.js');
+  const { G } = await carregaRuntime();
+  const call = "  if (!skin && bodyOrigin?.kind === 'base') repairLegacyCurl(model);";
+  const { G: broken } = await carregaRuntime({ glbchars: s => once(s, call, '') });
+  const ids = ['gotinha', 'ancap', 'esquerdomacho', 'bombado', 'caminhoneiro'];
+  const meshes = m => { const out = []; m.group.traverse(o => { if (o.isSkinnedMesh) out.push(o); }); return out; };
+  const hinge = (mesh, i, original) => {
+    const bone = mesh.skeleton.bones[i];
+    const parent = mesh.skeleton.bones.indexOf(bone.parent);
+    const scale = new THREE.Vector3().setFromMatrixScale(mesh.skeleton.boneInverses[parent]).y;
+    assert.ok(bone.position.distanceTo(new THREE.Vector3(0, original.length() * scale, 0)) < 1e-5, 'Curl hinge must use the hand-local finger axis and units');
+  };
+  for (const id of ids) {
+    await G.preloadCharacterAssets([id]); await broken.preloadCharacterAssets([id]);
+    const def = C.CHARACTERS.find(c => c.id === id);
+    const old = broken.buildCharacterModel(def, { weapon: false });
+    const a = G.buildCharacterModel(def, { weapon: false });
+    const b = G.buildCharacterModel(def, { weapon: false });
+    const ma = meshes(a), mb = meshes(b), mo = meshes(old);
+    a.group.updateMatrixWorld(true); old.group.updateMatrixWorld(true);
+    let curls = 0;
+    for (let mi = 0; mi < ma.length; mi++) {
+      const sk = ma[mi].skeleton, os = mo[mi].skeleton;
+      assert.notEqual(sk.boneInverses, mb[mi].skeleton.boneInverses);
+      for (let i = 0; i < sk.bones.length; i++) {
+        if (!/^Curl_[RL]$/.test(sk.bones[i].name)) continue;
+        curls++;
+        hinge(ma[mi], i, os.bones[i].position);
+        hinge(mb[mi], i, os.bones[i].position);
+        assert.throws(() => hinge(mo[mi], i, os.bones[i].position), /hand-local finger axis/);
+        assert.notEqual(sk.boneInverses[i], mb[mi].skeleton.boneInverses[i]);
+      }
+      sk.update(); os.update();
+      for (let i = 0; i < ma[mi].geometry.attributes.position.count; i++) {
+        const p = ma[mi].getVertexPosition(i, new THREE.Vector3()).applyMatrix4(ma[mi].matrixWorld);
+        const q = mo[mi].getVertexPosition(i, new THREE.Vector3()).applyMatrix4(mo[mi].matrixWorld);
+        assert.ok(p.distanceTo(q) < 1e-5, `${id}: moving the hinge changed the rest skin`);
+      }
+    }
+    assert.equal(curls, 2, `${id}: real Curl inputs must be present`);
+    const actor = G.buildCharacterModel(def, { weaponId: C.charWeapon(id) });
+    const before = []; actor.group.traverse(o => { if (/^Curl_[RL]$/.test(o.name)) before.push([o, o.quaternion.clone()]); });
+    assert.ok(before.some(([bone]) => bone.rotation.x > 0), `${id}: finger closure must stay active`);
+    step(actor, 60, 1); step(actor, 60, 0);
+    for (const [bone, q] of before) assert.ok(bone.quaternion.angleTo(q) < 1e-6, `${id}: the mixer took Curl ownership`);
+  }
+});
+
+test('correct hand-local Curl bindings are unchanged', () => {
+  const from = source.indexOf('function repairLegacyCurl(model)');
+  const to = source.indexOf('// Build a bot mesh', from);
+  assert.ok(from >= 0 && to > from, 'Curl repair extraction markers must exist');
+  const repair = vm.runInNewContext(`(${source.slice(from, to)})`, { THREE });
+  for (const [position, scale] of [[[1, 2, 3], 1], [[0, 0, 0], 0.01]]) {
+    const hand = new THREE.Bone(), curl = new THREE.Bone();
+    hand.position.fromArray(position); curl.name = 'Curl_R'; curl.position.set(0, 7, 0); hand.add(curl);
+    const root = new THREE.Group(); root.scale.setScalar(scale); root.add(hand); root.updateMatrixWorld(true);
+    const mesh = new THREE.SkinnedMesh(new THREE.BufferGeometry());
+    mesh.skeleton = new THREE.Skeleton([hand, curl]); root.add(mesh);
+    const original = mesh.skeleton.boneInverses.map(m => m.clone());
+    repair(root);
+    assert.deepEqual(curl.position.toArray(), [0, 7, 0]);
+    mesh.skeleton.boneInverses.forEach((m, i) => assert.deepEqual(m.elements, original[i].elements));
+  }
+});

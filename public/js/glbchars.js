@@ -949,6 +949,35 @@ function orientTpMount(t) {
   t.mount.quaternion.copy(_pq.invert().multiply(_wq));
 }
 
+function repairLegacyCurl(model) {
+  const pivots = new Map();
+  model.traverse((mesh) => {
+    if (!mesh.isSkinnedMesh) return;
+    mesh.skeleton.boneInverses = mesh.skeleton.boneInverses.slice();
+    const { bones, boneInverses } = mesh.skeleton;
+    for (let i = 0; i < bones.length; i++) {
+      const bone = bones[i], parent = bones.indexOf(bone.parent);
+      if (!/^Curl_[RL]$/.test(bone.name) || parent < 0) continue;
+      let correction = pivots.get(bone);
+      if (!correction) {
+        if (bone.position.x === 0 && bone.position.z === 0) continue;
+        const inverse = boneInverses[parent];
+        const world = new THREE.Vector3().setFromMatrixPosition(inverse.clone().invert()).add(bone.position);
+        const exported = new THREE.Matrix4().makeTranslation(-world.x, -world.y, -world.z).multiply(inverse);
+        // tools/finger-curl.mjs exported a world offset as local; recognize its Float32 bind formula.
+        if (!exported.elements.every((v, k) => Math.abs(v - boneInverses[i].elements[k]) <= 2 ** -20 * Math.max(1, Math.abs(v)))) continue;
+        const pivot = new THREE.Vector3(0, bone.position.length() * new THREE.Vector3().setFromMatrixScale(inverse).y, 0);
+        correction = { pivot, offset: bone.position.clone().sub(pivot) };
+        pivots.set(bone, correction);
+        bone.position.copy(pivot);
+      }
+      const { offset } = correction;
+      // Moving the hinge must preserve the exported rest surface, including its existing bind correction.
+      boneInverses[i] = new THREE.Matrix4().makeTranslation(offset.x, offset.y, offset.z).multiply(boneInverses[i]);
+    }
+  });
+}
+
 // Build a bot mesh from a loaded GLB. Returns an object shaped like buildCharacter()'s
 // result ({ group, parts }) plus animation control (isGLB, mixer, ctrl). Returns null
 // if the character has no model loaded.
@@ -966,6 +995,7 @@ export function buildCharacterModel(def, opts = {}) {
   if (owned && (opts.weapon !== false || opts.gloveSkinId)) return null;
 
   const model = skeletonClone(template);
+  if (!skin && bodyOrigin?.kind === 'base') repairLegacyCurl(model);
   if (owned) model.traverse(o => { if (o.isSkinnedMesh && o.skeleton) owned.add(o.skeleton); });
   // Luva equipada: entra ANTES do passe de materiais para herdar sombra/rim como o corpo.
   let gloveMeshes = opts.gloveSkinId ? attachGloves(model, opts.gloveSkinId, gloveHandle) || [] : [];
