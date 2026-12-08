@@ -91,8 +91,8 @@ async function abrir() {
   if (MUT === 'arma-na-mao') await reescreve(/\/js\/glbchars\.js/, (t) => t.replace('for (const n of this._armaNos) n.visible = !this.emotando;', 'void this._armaNos;'));
   if (MUT === 'braco-preso') await reescreve(/\/js\/emotes\.js/, (t) => t.replace("['RightForeArm', 'r', 1.40 * k]", "['RightForeArm', 'r', 0 * k]"));
   if (MUT === 'dança-blindada') await reescreve(/\/js\/glbchars\.js/, (t) => t.replace("    this._emoteId = null;   // levar tiro derruba o emote na hora", '    void 0;'));
-  if (MUT === 'porta-aberta') await reescreve((u) => u.pathname === '/', (t) => t.replace('<div class="pv-hints">',
-    '<div class="pv-emotes" id="pv-emotes"><button id="pv-emote-abrir" class="pv-emote-btn pv-emote-abrir" type="button">DANÇAR</button></div><div class="pv-hints">'));
+  if (MUT === 'porta-aberta') await reescreve((u) => u.pathname === '/', (t) => t.replace('<div class="pv-hints"',
+    '<div class="pv-emotes" id="pv-emotes"><button id="pv-emote-abrir" class="pv-emote-btn pv-emote-abrir" type="button">DANÇAR</button></div><div class="pv-hints"'));
   await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded', timeout: 120000 });
   await page.waitForTimeout(2500);
   return { page, fechar: () => ctx.close() };
