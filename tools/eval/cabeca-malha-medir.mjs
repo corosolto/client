@@ -33,6 +33,7 @@ USO
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import path from 'node:path';
+import { classifyGpuEnvironment, linuxGpuEvidence } from './lib/gpu-profile.mjs';
 
 const BASE = process.env.BASE;
 if (!BASE) { console.error('defina BASE=http://localhost:<porta> (nunca a 8123 de outra sessão)'); process.exit(2); }
@@ -43,8 +44,16 @@ const IDS = (args.find((a) => !a.startsWith('-')) || '').split(',').filter(Boole
 export const JSON_PATH = 'tools/eval/cabecas-malha.json';
 
 const { chromium } = await import('playwright');
-const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
+const browser = await chromium.launch(process.platform === 'linux'
+  ? { channel: 'chromium', headless: true, args: ['--mute-audio', '--enable-gpu', '--use-angle=vulkan'] }
+  : { args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
 const page = await browser.newPage({ viewport: { width: 900, height: 600 } });
+if (process.platform === 'linux') {
+  const evidence = await linuxGpuEvidence(browser, page);
+  const profile = classifyGpuEnvironment('linux', evidence.gpu, evidence.webgl2, evidence.acceleration, evidence.device);
+  console.log(JSON.stringify({ gpuEvidence: evidence, profile }));
+  if (!profile.ok) { await browser.close(); throw new Error(`GPU environment unavailable: ${profile.reason}`); }
+}
 page.on('pageerror', (e) => console.error('[pageerror]', e.message));
 await page.goto(`${BASE}/eval-character.html?debug=1`, { waitUntil: 'domcontentloaded', timeout: 120000 });
 
