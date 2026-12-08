@@ -1759,6 +1759,21 @@ export function buildHavan(scene, T) {
     return melhor;
   }
 
+  // carros de proteção do spawn P (flanqueiam a bandeira ESTACIONAMENTO, fora do anel).
+  // G2-R6B: linha alargada (±13) + carro de frente (0, 44.5) — o respawn do estacionamento
+  // nasce atrás de uma BARREIRA de veículos (cover físico imediato; A* contorna, h=1.4
+  // não interfere no LOS spawn↔spawn que já é 0).
+  /* ±13 -> ±14,5 nos carros de fora (map_havan.js:1531). A barreira continua a mesma coisa
+     (5 carros, mesmos vãos de 4,6 m entre eles), mas a COLUNA de waypoints de x = ∓12,2 —
+     a única que existe entre o carro de fora e o de dentro na grade de 3,4 m — deixa de cair
+     dentro do colisor inflado do carro. Sem ela o respawn do estacionamento tinha UMA saída
+     útil no grafo (x = ∓8,8) e todo caminho do time P começava por ela: medido, 1 rota
+     separada até a bandeira LOJA L (invariante CTF2). */
+  for (const [cx, cz, cry] of [[-6, 50.5, 0.1], [6, 50.5, -0.1], [-14.5, 50.5, 0.06], [14.5, 50.5, -0.06], [0, 44.5, 0.04]]) {
+    const id = carPool[ci++ % carPool.length];
+    placeCar(id, cx, cz, Math.PI + cry);
+    carCover(cx, cz, 1.2, 2.2, 1.4);
+  }
   // ===== waypoints + A* =====
   const nodes = [], adj = [], STEP = 3.4;
   const blocked = (x, z, inf) => { const g = groundHeightAt(x, z); for (const c of colliders) { if (x > c.minX - inf && x < c.maxX + inf && z > c.minZ - inf && z < c.maxZ + inf && c.minY < g + 1.6 && c.maxY > g + 0.15) return true; } return false; };
@@ -1877,21 +1892,6 @@ export function buildHavan(scene, T) {
     B: [0, -6, 6, 3].map(x => ({ x, z: MZ.z0 + 2.4, yaw: 0 })),        // depósito do mezanino
     E: [-8, -3, 3, 8].map(x => ({ x, z: HALF_Z - 3, yaw: Math.PI })), // fundo do estacionamento
   };
-  // carros de proteção do spawn P (flanqueiam a bandeira ESTACIONAMENTO, fora do anel).
-  // G2-R6B: linha alargada (±13) + carro de frente (0, 44.5) — o respawn do estacionamento
-  // nasce atrás de uma BARREIRA de veículos (cover físico imediato; A* contorna, h=1.4
-  // não interfere no LOS spawn↔spawn que já é 0).
-  /* ±13 -> ±14,5 nos carros de fora (map_havan.js:1531). A barreira continua a mesma coisa
-     (5 carros, mesmos vãos de 4,6 m entre eles), mas a COLUNA de waypoints de x = ∓12,2 —
-     a única que existe entre o carro de fora e o de dentro na grade de 3,4 m — deixa de cair
-     dentro do colisor inflado do carro. Sem ela o respawn do estacionamento tinha UMA saída
-     útil no grafo (x = ∓8,8) e todo caminho do time P começava por ela: medido, 1 rota
-     separada até a bandeira LOJA L (invariante CTF2). */
-  for (const [cx, cz, cry] of [[-6, 50.5, 0.1], [6, 50.5, -0.1], [-14.5, 50.5, 0.06], [14.5, 50.5, -0.06], [0, 44.5, 0.04]]) {
-    const id = carPool[ci++ % carPool.length];
-    placeCar(id, cx, cz, Math.PI + cry);
-    carCover(cx, cz, 1.2, 2.2, 1.4);
-  }
   // 3 bandeiras: estacionamento, estátua, gôndolas (corredor central da loja)
   /* 3 bandeiras — DISTRIBUÍDAS, não enfileiradas. As três estavam em x=0: a mesma reta que
      liga o spawn do estacionamento ao spawn da loja. Duas consequências MEDIDAS:
