@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import vm from 'node:vm';
+import { proxyApiRequest } from '../../../src/lib/api-proxy.mjs';
 
 let source = readFileSync('public/js/main.js', 'utf8');
 let queueSource = existsSync('public/js/result-queue.js') ? readFileSync('public/js/result-queue.js', 'utf8') : '';
@@ -11,6 +12,7 @@ const mutations = {
   delay: ['Math.max(MIN_RETRY_MS, delay)', '0'],
   expiry: ['now() - item.created < retentionMs', 'true'],
   capacity: ['pending.length >= limit', 'false'],
+  uncertain: ["['submit_unconfirmed', 'upstream_unavailable'].includes(reply.error)", 'false'],
 };
 const mutant = process.env.RESULT_QUEUE_MUTANT;
 if (mutant && mutant !== 'proxy') {
@@ -124,11 +126,24 @@ test('backoff is bounded and zero/past/invalid Retry-After cannot spin', async (
 });
 
 test('unconfirmed write or lost reply never replays automatically', async () => {
-  for (const reply of [null, { status: 503, error: 'submit_unconfirmed' }]) {
+  for (const reply of [null, { status: 503, error: 'submit_unconfirmed' },
+    { status: 503, error: 'upstream_unavailable' }]) {
     const f = fixture({ send: async p => { f.sent.push(p); return reply; } });
     f.q.enqueue({ matchId: 'a' }); await flush(); await f.c.advance(60000);
     assert.equal(f.sent.length, 1); assert.equal(f.events[0].reason, 'unconfirmed');
   }
+});
+
+test('real proxy lost reply remains unconfirmed through main and does not replay', async () => {
+  const h = mainHarness();
+  h.responses.push(await proxyApiRequest(new Request('https://client.invalid/api/submit-match',
+    { method: 'POST', body: '{}' }), 'https://backend.invalid/api/submit-match', '203.0.113.9',
+    async () => { throw Error('reply lost after commit'); }));
+  h.context.submitGlobal({ matchId: 'uncertain' });
+  h.context.submitGlobal({ matchId: 'next' });
+  await flush(); await h.c.advance(60000);
+  assert.deepEqual(h.calls.map(x => x.payload.matchId), ['uncertain', 'next']);
+  assert.ok(h.notes.some(note => note.includes('sem confirmação')));
 });
 
 test('reload honors persisted retry deadline, dedupe and interrupted POST', async () => {

@@ -28,7 +28,8 @@ or past deadline from spinning. Results expire even if the server's deadline is
 later than retention. The same-origin proxy forwards `Retry-After` unchanged.
 
 There is no backend idempotency guarantee: backend PR 259 explicitly distinguishes
-`submit_unconfirmed` from a pre-write refusal. An unconfirmed write, network failure,
+`submit_unconfirmed` from a pre-write refusal. An unconfirmed write, proxy
+`upstream_unavailable` response, network failure,
 timeout or POST interrupted by reload is therefore signaled and never automatically
 replayed. This trades possible ranking loss for avoiding a duplicated score. The
 client match identifier alone cannot make a server write idempotent. Ordinary

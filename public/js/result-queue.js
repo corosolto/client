@@ -71,7 +71,7 @@ export function createResultQueue({ send, storage, notify = () => {}, now = Date
         let reply;
         try { reply = await send(item.payload); } catch { reply = null; }
         item.inFlight = false;
-        const uncertain = !reply || reply.error === 'submit_unconfirmed';
+        const uncertain = !reply || ['submit_unconfirmed', 'upstream_unavailable'].includes(reply.error);
         const transient = !uncertain && (reply.status === 429 || reply.status === 503
           || reply.error === 'submit_cooldown');
         if (transient) {
