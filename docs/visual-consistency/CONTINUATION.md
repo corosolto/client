@@ -969,3 +969,16 @@ A revisão R1988 cobriu os 292 caminhos do cliente 39ada e encontrou apenas os f
 O gerador oficial `--so-impressao`, com motivo específico, preservou exatamente todos os bytes da constante GRAFITE e alterou somente os dois fingerprints. A parede x=-24,z=10.5 do Campo permaneceu; as alterações da Quebrada afetaram UV de calçada e colisores sem malha. R2012: nominal determinístico verde e mutantes de geometria/passada detectados isoladamente; manifesto de assets continua atual. O gerador oficial de SIM_HASH publicou 3c9a4b204a4dc55b.
 
 Objetivo completo permanece ativo: integrar PRs autorizados, excluir Flávio, acompanhar release e validar mapas, personagens, skins, motion e ADS. Próximo passo: revisão focada deste delta, build/boot e push normal com hook completo; parear backend com este SHA e acompanhar ambos até merge e release, sem herdar aprovação de heads anteriores. Evidência privada fica em audits/2026-10-31-visual-consistency, arquivos R1988/R2007–R2012.
+
+## Piscina north access partition — visual review pending
+
+The candidate described in [PISCINA-ACCESS-WALL.md](PISCINA-ACCESS-WALL.md) is a direct
+child of the coping material slice. It changes only the existing north partition's
+wall material and preserves the earlier corner/floor fixes. Retained parent GPU
+images and Sesc reference photographs informed the decision; they are not renders
+of this candidate. Evidence and the recoverable checkpoint are recorded outside Git
+under `piscina-poolside-wall-material-v1` in the local harness state directory.
+
+Next gate: native GPU A/B against the coping slice, then independent visual critique
+after the reserved GPU queue. No whole-map acceptance, new render, build, push or PR
+is claimed by this delivery.

@@ -234,6 +234,60 @@ function poolRimFinish(navy, floor, outX, outZ) {
     material.customProgramCacheKey = () => `piscina-rim-finish-v1-${deck ? 'deck' : 'coping'}`;
   }
 }
+// Só a divisória de acesso norte recebe o acabamento; portal e demais paredes ficam no material original.
+// Referências e gate visual pendente: docs/visual-consistency/PISCINA-ACCESS-WALL.md.
+function poolAccessWallFinish(material) {
+  try { if (new URLSearchParams(location.search).get('piscinaAccessWall') === '0') return; } catch { /* node */ }
+  const uniforms = {
+    piscinaAccessCeramic: { value: new THREE.Color('#c8d6d3') },
+    piscinaAccessGrout: { value: new THREE.Color('#b2bfbb') },
+    piscinaAccessPlaster: { value: new THREE.Color('#e2dfd3') },
+    piscinaAccessZ: { value: SPAWN_WALL_Z },
+    piscinaAccessTop: { value: FAIXA_AZUL_Y1 },
+  };
+  material.extensions = { ...material.extensions, derivatives: true };
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>
+      varying vec3 vPiscinaAccessPosition;
+      varying vec3 vPiscinaAccessNormal;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+      vec4 piscinaAccessPosition = vec4(position, 1.0);
+      vec3 piscinaAccessNormal = normal;
+      #ifdef USE_INSTANCING
+        piscinaAccessPosition = instanceMatrix * piscinaAccessPosition;
+        piscinaAccessNormal = mat3(instanceMatrix) * piscinaAccessNormal;
+      #endif
+      vPiscinaAccessPosition = (modelMatrix * piscinaAccessPosition).xyz;
+      vPiscinaAccessNormal = normalize(mat3(modelMatrix) * piscinaAccessNormal);`);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vPiscinaAccessPosition;
+      varying vec3 vPiscinaAccessNormal;
+      uniform vec3 piscinaAccessCeramic, piscinaAccessGrout, piscinaAccessPlaster;
+      uniform float piscinaAccessZ, piscinaAccessTop;
+      vec2 piscinaAccessTileIntegral(vec2 p) {
+        return floor(p) * 0.984 + clamp(fract(p) - 0.008, 0.0, 0.984);
+      }`)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+      vec2 piscinaAccessCell = vPiscinaAccessPosition.xy / 0.25;
+      vec2 piscinaAccessAA = max(fwidth(piscinaAccessCell), vec2(0.0001));
+      float piscinaAccessEdgeAA = max(fwidth(vPiscinaAccessPosition.y), 0.004);
+      if (abs(vPiscinaAccessPosition.z - piscinaAccessZ) < 0.301
+          && abs(vPiscinaAccessNormal.z) > 0.5) {
+        vec2 piscinaAccessTile = clamp((piscinaAccessTileIntegral(piscinaAccessCell + piscinaAccessAA * 0.5)
+          - piscinaAccessTileIntegral(piscinaAccessCell - piscinaAccessAA * 0.5)) / piscinaAccessAA, 0.0, 1.0);
+        vec3 piscinaAccessBase = mix(piscinaAccessGrout, piscinaAccessCeramic,
+          piscinaAccessTile.x * piscinaAccessTile.y);
+        float piscinaAccessMineral = sin(vPiscinaAccessPosition.x * 1.7)
+          * sin(vPiscinaAccessPosition.y * 2.3) * 0.006;
+        vec3 piscinaAccessUpper = piscinaAccessPlaster * (1.0 + piscinaAccessMineral);
+        float piscinaAccessTransition = smoothstep(piscinaAccessTop - piscinaAccessEdgeAA,
+          piscinaAccessTop + piscinaAccessEdgeAA, vPiscinaAccessPosition.y);
+        diffuseColor.rgb = diffuse * mix(piscinaAccessBase, piscinaAccessUpper, piscinaAccessTransition);
+      }`);
+  };
+  material.customProgramCacheKey = () => 'piscina-access-wall-v1';
+}
 function lockerTex(base = '#a9b7c2', dark = '#586875') {
   const c = document.createElement('canvas'); c.width = c.height = 256;
   const x = c.getContext('2d');
@@ -484,6 +538,7 @@ export function buildPoolDay(scene, T) {
        Custo: UM canvas 128² a mais no boot do mapa (os outros três já existiam). */
     ceil: lam({ map: tileTex('#e4ebef', '#c6cfd6', 4, 10, 6) }),
   };
+  poolAccessWallFinish(MAT.wall);
 
   let propsOn = true;
   try { propsOn = new URLSearchParams(location.search).get('piscinaProps') !== '0'; } catch { /* node */ }
