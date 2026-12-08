@@ -71,6 +71,7 @@ function fixture(cenario) {
   w('public/style.css', 'body{}');
   mkdirSync(join(raiz, 'scripts'), { recursive: true }); mkdirSync(join(raiz, 'tools/eval'), { recursive: true });
   copyFileSync(join(RAIZ_PADRAO, 'scripts/module-cache.mjs'), join(raiz, 'scripts/module-cache.mjs'));
+  w('tools/eval/lib/node-minimo.mjs', readFileSync(join(RAIZ_PADRAO, 'tools/eval/lib/node-minimo.mjs')));
   if (cenario === 'coerencia-explode') w('tools/eval/prod-coherence.mjs', "throw new Error('fetch failed [mutante coerencia-explode]');\n");
   else copyFileSync(join(RAIZ_PADRAO, 'tools/eval/prod-coherence.mjs'), join(raiz, 'tools/eval/prod-coherence.mjs'));
   return raiz;
