@@ -180,6 +180,60 @@ function tileTex(base, line, n, rx, rz) {
   for (let i = 0; i < 120; i++) { x.fillStyle = `rgba(120,140,160,${Math.random() * 0.05})`; x.fillRect(Math.random() * 128, Math.random() * 128, 4, 4); }
   return mkTex(c, rx, rz);
 }
+// O material azul também veste faixas e raias; a máscara preserva esses usos.
+// Referências: docs/visual-consistency/PISCINA-RIM-FINISH.md.
+function poolRimFinish(navy, floor, outX, outZ) {
+  try { if (new URLSearchParams(location.search).get('piscinaSurface') === '0') return; } catch { /* node */ }
+  const colors = {
+    piscinaCoping: { value: new THREE.Color('#e6e3d6') },
+    piscinaDeck: { value: new THREE.Color('#d9d8ce') },
+    piscinaGrout: { value: new THREE.Color('#a6b0ad') },
+    piscinaBlue: { value: new THREE.Color('#294862') },
+    piscinaExtent: { value: new THREE.Vector2(outX, outZ) },
+  };
+  for (const [material, deck] of [[navy, false], [floor, true]]) {
+    material.extensions = { ...material.extensions, derivatives: true };
+    material.onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, colors);
+      shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>
+        varying vec3 vPiscinaSurface;
+        varying float vPiscinaUp;`)
+        .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vec4 piscinaPosition = vec4(position, 1.0);
+        vec3 piscinaNormal = normal;
+        #ifdef USE_INSTANCING
+          piscinaPosition = instanceMatrix * piscinaPosition;
+          piscinaNormal = mat3(instanceMatrix) * piscinaNormal;
+        #endif
+        vPiscinaSurface = (modelMatrix * piscinaPosition).xyz;
+        vPiscinaUp = normalize(mat3(modelMatrix) * piscinaNormal).y;`);
+      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>
+        varying vec3 vPiscinaSurface;
+        varying float vPiscinaUp;
+        uniform vec3 piscinaCoping, piscinaDeck, piscinaGrout, piscinaBlue;
+        uniform vec2 piscinaExtent;
+        vec2 piscinaTileIntegral(vec2 p) {
+          return floor(p) * 0.984 + clamp(fract(p) - 0.008, 0.0, 0.984);
+        }`)
+        .replace('#include <map_fragment>', `#include <map_fragment>
+        vec2 piscinaEdge = abs(vPiscinaSurface.xz) - piscinaExtent;
+        float piscinaDistance = max(piscinaEdge.x, piscinaEdge.y);
+        vec2 piscinaCoord = ${deck ? 'vPiscinaSurface.xz' : '(vPiscinaUp > 0.5 ? vPiscinaSurface.xz : vec2(vPiscinaSurface.x + vPiscinaSurface.z, vPiscinaSurface.y))'};
+        vec2 piscinaCell = piscinaCoord / 0.25;
+        vec2 piscinaAA = max(fwidth(piscinaCell), vec2(0.0001));
+        if (${deck ? 'vPiscinaUp > 0.5 && abs(vPiscinaSurface.y) < 0.001 && piscinaDistance > 0.4 && piscinaDistance < 0.9' : 'vPiscinaSurface.y >= 0.0 && vPiscinaSurface.y <= 0.161 && piscinaDistance >= -0.101 && piscinaDistance <= 0.401'}) {
+          vec2 piscinaTile = clamp((piscinaTileIntegral(piscinaCell + piscinaAA * 0.5)
+            - piscinaTileIntegral(piscinaCell - piscinaAA * 0.5)) / piscinaAA, 0.0, 1.0);
+          float piscinaFace = piscinaTile.x * piscinaTile.y;
+          vec3 piscinaBody = ${deck ? 'piscinaDeck' : '(vPiscinaUp > 0.5 && piscinaDistance > -0.02 ? piscinaCoping : piscinaBlue)'};
+          float piscinaContact = 1.0 - smoothstep(0.4, 0.47, piscinaDistance);
+          vec3 piscinaSeam = piscinaGrout * ${deck ? 'mix(1.0, 0.92, piscinaContact)' : '0.94'};
+          diffuseColor.rgb = diffuse * mix(piscinaSeam, piscinaBody, piscinaFace);
+        }`);
+    };
+    material.customProgramCacheKey = () => `piscina-rim-finish-v1-${deck ? 'deck' : 'coping'}`;
+  }
+}
 function lockerTex(base = '#a9b7c2', dark = '#586875') {
   const c = document.createElement('canvas'); c.width = c.height = 256;
   const x = c.getContext('2d');
@@ -500,6 +554,7 @@ export function buildPoolDay(scene, T) {
      dominando a sala, que é a identidade deste arquivo (ver cabeçalho). */
   const POOL = { cx: 0, cz: 0, hx: 7.5, hz: 9.5, m: 2.5, depth: 1.5 };
   const OUTX = POOL.hx + POOL.m, OUTZ = POOL.hz + POOL.m;
+  poolRimFinish(MAT.navy, MAT.floor, OUTX, OUTZ);
   const nX = POOL.cx + OUTX, sX = POOL.cx - OUTX, nZ = POOL.cz + OUTZ, sZ = POOL.cz - OUTZ;
   function poolDepth(x, z) {
     const ox = Math.abs(x - POOL.cx), oz = Math.abs(z - POOL.cz);
