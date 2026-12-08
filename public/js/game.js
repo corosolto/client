@@ -821,7 +821,7 @@ export function aguardarPreloads(loads) {
    dev.html: reduzido ~metade do pico percebido; mínimo deixa rastro sem estourar. */
 const FX_CLARAO = { normal: 1, reduzido: 0.45, minimo: 0.15 };
 
-// Espera o que termina sozinho; o que pode esperar um pacote que falhou vai em levarEstadoDoCorpo.
+// Pedidos pendentes continuam no controlador vivo; só ações em curso adiam a troca.
 function armaReservaTrocavel(corpo, weapon) {
   if (!corpo?.isGLB || !hasWeapon(weapon)) return false;
   if (corpo.armaReserva === undefined) corpo.armaReserva = !!corpo.group.getObjectByName('arma-caixa');
@@ -831,20 +831,6 @@ function armaReservaTrocavel(corpo, weapon) {
     || c._ceremonyPending != null || c.curName === 'victory' || c.curName === 'defeat'));
 }
 
-function levarEstadoDoCorpo(de, para) {
-  if (!de || !para) return;
-  const relogio = para.mixer.time - de.mixer.time;
-  for (const k of ['lod', 'crouch', 'aimPitch', '_ar', '_landT', '_mantleF', '_legsMoving',
-    '_fireT', '_fireDur', '_flinchT', '_flinchDur', '_flinchDir', '_flinchF']) para[k] = de[k];
-  if (de.jumping) para.jump();
-  else if (de.cur === de.actions.jump) para._to('jump');
-  if (de.shooting) { para.shoot(); para._movingShot = de._movingShot; para._fireT = de._fireT; para._fireDur = de._fireDur; para._shootUntil = de._shootUntil + relogio; }
-  for (const nome of ['jump', 'shoot']) if (de.cur === de.actions[nome] && para.cur === para.actions[nome]) para.cur.time = de.cur.time;
-  if (de._grenadePending) para._grenadePending = { ...de._grenadePending, fim: de._grenadePending.fim + relogio };
-  para._drawRequested = de._drawRequested;
-  if (para._drawRequested || para._grenadePending) para._requestExtras();
-  de._drawRequested = false; de._grenadePending = null;
-}
 // Só a geometria: os materiais da caixa são cache compartilhado.
 function descartarArmaReserva(corpo) {
   if (corpo?.isGLB) corpo.group.getObjectByName('arma-caixa')?.traverse((o) => o.geometry?.dispose());
@@ -7047,6 +7033,20 @@ export class Game {
       return;
     }
     const armaChegou = !weaponChanged && !this._tpDead && armaReservaTrocavel(this.playerTP, w);
+    if (armaChegou && !wantUpgrade && !gloveChanged) {
+      const tp = this.playerTP;
+      if (tp.upgradeWeapon?.()) {
+        tp.armaReserva = false;
+        tp.selfMeshes = tp.selfMeshes.filter(item => tp.group.getObjectById(item.object.id));
+        const gun = tp.group.getObjectByName('arma-glb');
+        gun.traverse(o => {
+          o.userData.noHit = true; o.userData.selfBody = true;
+          if (o.isMesh) { tp.selfMeshes.push({ object: o, visible: o.visible }); if (tp.selfOccluded) o.visible = false; }
+        });
+        this._refezCorpo = true;
+      }
+      return;
+    }
     if (this.playerTP && !weaponChanged && !wantUpgrade && !gloveChanged && !armaChegou) return;
     // Tenta o GLB (grip real). Se ainda não carregou e já temos algo, mantém o atual —
     // evita reconstruir o box a cada frame enquanto os clips não chegam.
@@ -7069,7 +7069,6 @@ export class Game {
     this.playerTP = tp;
     if (anterior) {
       this._refezCorpo = true;
-      if (armaChegou) levarEstadoDoCorpo(anterior.ctrl, tp.ctrl);
       descartarArmaReserva(anterior);
     }
     if (weaponChanged) tp.ctrl?.draw?.();
@@ -8409,6 +8408,13 @@ export class Game {
     bot.weapon = weapon;
     const armaChegou = bot._meshWeapon === weapon;
     if (armaChegou && !(bot.alive && bot.mesh?.group?.visible && armaReservaTrocavel(bot.mesh, weapon))) return false;
+    if (armaChegou) {
+      if (!bot.mesh.upgradeWeapon?.()) return false;
+      bot.mesh.armaReserva = false;
+      bot.mesh.group.getObjectByName('arma-glb').traverse(o => { o.userData.botOwner = bot; });
+      this._refezCorpo = true;
+      return true;
+    }
     const old = bot.mesh, oldGroup = old?.group;
     const veste = this._defNoLado(bot.def, bot.team);
     const next = buildCharacterModel(veste, { weaponId: weapon }) || (armaChegou ? null : buildCharacter(veste));
@@ -8426,10 +8432,7 @@ export class Game {
     this.scene.add(next.group);
     bot.mesh = next;
     this._refezCorpo = true;
-    if (armaChegou) levarEstadoDoCorpo(old.ctrl, next.ctrl);
-    else {
-      if (oldGroup) next.ctrl?.draw?.();
-    }
+    if (oldGroup) next.ctrl?.draw?.();
     descartarArmaReserva(old);
     bot._meshWeapon = weapon;
     return true;

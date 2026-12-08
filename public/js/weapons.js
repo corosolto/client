@@ -247,7 +247,14 @@ export async function preloadWeapons(ids) {
   ]);
 }
 
-export function hasWeapon(id) { return _cache.has(MODEL_ALIAS[id] || id); }
+function weaponTemplate(id) {
+  const template = _cache.get(MODEL_ALIAS[id] || id);
+  if (!template?.isObject3D) return null;
+  let usable = false;
+  template.traverse(o => { if (o.isMesh && o.geometry?.attributes.position?.count > 0) usable = true; });
+  return usable ? template : null;
+}
+export function hasWeapon(id) { return weaponTemplate(id) !== null; }
 // Costura da régua (BUG-121): simula o GLB que ainda não chegou. Nada de produção chama isto.
 export function unloadWeaponModel(id) { _cache.delete(MODEL_ALIAS[id] || id); }
 export function setWeaponModel(id, scene) { _cache.set(MODEL_ALIAS[id] || id, scene); }
@@ -322,7 +329,7 @@ export function weaponMetrics(id) { return _metrics.get(id) || null; }
 export function weaponModel(id, skinId = reviewWeaponSkinId()) {
   const requested = MODEL_ALIAS[id] || id;
   const source = _cache.has(requested) ? requested : null;
-  const tpl = source ? _cache.get(source) : null;
+  const tpl = weaponTemplate(id);
   if (!tpl) return null;
   const cfg = CFG[id] || CFG.awp;
   const model = tpl.clone(true);

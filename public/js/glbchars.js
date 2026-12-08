@@ -1355,6 +1355,26 @@ export function buildCharacterModel(def, opts = {}) {
     }
   }
   return { group, parts: { head }, isGLB: true, mixer, ctrl, skinId: skin ? def.skinId : null, gloveHandle,
+    upgradeWeapon() {
+      if (gunObj?.name !== 'arma-caixa' || !gunObj.parent) return false;
+      const next = weaponModel(opts.weaponId || 'awp', opts.weaponSkinId ?? undefined);
+      if (!next) return false;
+      const previous = gunObj, mount = previous.parent;
+      next.name = 'arma-glb';
+      if (TP_FLIP_Y.has(opts.weaponId)) next.rotateY(Math.PI);
+      next.position.copy(previous.position);
+      next.visible = previous.visible;
+      next.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; o.userData.noHit = true; } });
+      mount.add(next);
+      if (ctrl.ikL) ctrl.ikL.gun = next;
+      if (ctrl.torso?.gun === previous) ctrl.torso.gun = next;
+      if (ctrl._armaNos) ctrl._armaNos = ctrl._armaNos.map(o => o === previous ? next : o);
+      gunObj = next;
+      previous.removeFromParent();
+      // O rifle procedural possui geometria própria e materiais de cache compartilhados.
+      previous.traverse(o => o.geometry?.dispose());
+      return true;
+    },
     setGloveSkin(id) {
       const removed = gloveMeshes;
       for (const mesh of removed) {
