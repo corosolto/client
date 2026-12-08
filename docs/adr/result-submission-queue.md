@@ -1,0 +1,41 @@
+# Retrying ranking results
+
+Issue: https://github.com/corosolto/client/issues/1491
+
+Ranking results previously shared a single overwritten pending slot. The result
+queue now owns every submission, including partial results on departure. The
+payload captures the match identifier before dispatching callbacks that can
+start a rematch. Retries reuse that snapshot.
+
+The FIFO is scoped to a browser tab and stored in session storage. Reloading the
+tab preserves pending results, retry deadlines and bounded deduplication history;
+closing it ends retention. Storage failures fall back to memory and emit a ranking
+warning. This deliberately does not claim cross-tab exclusion or offline delivery
+after a tab is closed. The legacy local-storage pending slot is migrated once.
+
+Queue capacity and retention are policy choices exported from
+`public/js/result-queue.js`, along with the storage key. They bound memory and
+stale ranking submissions rather than represent measured gameplay thresholds.
+On overflow, the newest result is refused. Expired and permanently refused results
+emit a reason through the queue's notification callback, mapped to the existing
+ranking warning in `main.js`; neither blocks the next result. Completed identifiers
+are retained only within the bounded history and retention window.
+
+Only one POST is active per queue. HTTP 429, HTTP 503 and the legacy
+`submit_cooldown` error retain the head. Numeric and HTTP-date `Retry-After` values
+take precedence over capped exponential backoff; a minimum delay prevents a zero
+or past deadline from spinning. Results expire even if the server's deadline is
+later than retention. The same-origin proxy forwards `Retry-After` unchanged.
+
+There is no backend idempotency guarantee: backend PR 259 explicitly distinguishes
+`submit_unconfirmed` from a pre-write refusal. An unconfirmed write, network failure,
+timeout or POST interrupted by reload is therefore signaled and never automatically
+replayed. This trades possible ranking loss for avoiding a duplicated score. The
+client match identifier alone cannot make a server write idempotent. Ordinary
+non-transient responses are final and let the next result proceed.
+
+`node tools/eval/result-queue-check.mjs` exercises the real main submission wrapper,
+proxy and queue with controlled time, including rematch callbacks, reloads,
+uncertain writes, overflow and expiry. It also requires behavioral mutations to
+fail. It runs under `eval:apis`. No live ranking writes or browser captures are
+needed for these transport assertions.

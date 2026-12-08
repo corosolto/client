@@ -90,7 +90,7 @@ export async function proxyApiRequest(request, target, clientAddress, fetchFn = 
   });} catch {return new Response(JSON.stringify({error:'upstream_unavailable'}),{status:503,headers:{'content-type':'application/json','cache-control':'no-store'}});}
 
   const responseHeaders = new Headers();
-  for (const nome of ['content-type', 'cache-control', 'etag', 'last-modified']) {
+  for (const nome of ['content-type', 'cache-control', 'etag', 'last-modified', 'retry-after']) {
     const valor = upstream.headers.get(nome);
     if (valor) responseHeaders.set(nome, valor);
   }

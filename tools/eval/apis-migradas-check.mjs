@@ -198,3 +198,4 @@ if (falhas.length) {
   process.exit(1);
 }
 console.log(`✓ API1 ${doJogo.length} rotas migradas e fora do cliente; ficam ${Object.keys(FICAM).length} (${Object.keys(FICAM).join(', ')})`);
+if (!mut) await import('./result-queue-check.mjs');

@@ -1,0 +1,189 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+import vm from 'node:vm';
+
+let source = readFileSync('public/js/main.js', 'utf8');
+let queueSource = existsSync('public/js/result-queue.js') ? readFileSync('public/js/result-queue.js', 'utf8') : '';
+const mutations = {
+  dedupe: ['pending.some(x => x.payload.matchId === payload.matchId) || history.some(x => x.id === payload.matchId)', 'false'],
+  flight: ['if (busy) return;', 'if (false) return;'],
+  delay: ['Math.max(MIN_RETRY_MS, delay)', '0'],
+  expiry: ['now() - item.created < retentionMs', 'true'],
+  capacity: ['pending.length >= limit', 'false'],
+};
+const mutant = process.env.RESULT_QUEUE_MUTANT;
+if (mutant && mutant !== 'proxy') {
+  if (mutant === 'match-id') {
+    assert.ok(source.includes('matchId: resultMatchId,'));
+    source = source.replace('matchId: resultMatchId,', 'matchId: _matchEventId,');
+  } else {
+    assert.ok(mutations[mutant], `unknown mutant ${mutant}`);
+    const [before, after] = mutations[mutant];
+    assert.ok(queueSource.includes(before), `mutation did not apply: ${mutant}`);
+    queueSource = queueSource.replace(before, after);
+  }
+  console.log(`MUTATION_APPLIED:${mutant}`);
+}
+const queueModule = queueSource ? await import(`data:text/javascript;base64,${Buffer.from(queueSource).toString('base64')}`) : {};
+const flush = async () => { for (let i = 0; i < 30; i++) await Promise.resolve(); };
+function clock() {
+  let time = Date.UTC(2026, 11, 8), id = 0;
+  const timers = new Map();
+  return {
+    now: () => time,
+    setTimeout: (fn, delay) => { timers.set(++id, { fn, at: time + delay }); return id; },
+    clearTimeout: id => timers.delete(id),
+    async advance(ms) {
+      const end = time + ms;
+      for (let guard = 0; guard < 1000; guard++) {
+        await flush();
+        const next = [...timers].sort((a, b) => a[1].at - b[1].at)[0];
+        if (!next || next[1].at > end) { time = end; await flush(); return; }
+        time = next[1].at; timers.delete(next[0]); next[1].fn();
+      }
+      throw new Error('retry loop');
+    },
+  };
+}
+function storage() {
+  const data = new Map();
+  return { getItem: k => data.get(k) ?? null, setItem: (k, v) => data.set(k, v), removeItem: k => data.delete(k) };
+}
+function mainHarness() {
+  const c = clock(), calls = [], responses = [], notes = [], store = storage();
+  let active = 0, peak = 0;
+  const context = vm.createContext({ ...queueModule, AbortSignal, localStorage: store, sessionStorage: store,
+    createResultQueue: options => queueModule.createResultQueue({ now: c.now,
+      setTimer: c.setTimeout, clearTimer: c.clearTimeout, ...options }),
+    Date: class extends Date { static now = c.now; }, setTimeout: c.setTimeout, clearTimeout: c.clearTimeout,
+    apiUrl: p => p, submitNote: msg => notes.push(msg), clientUuid: () => 'legacy-id',
+    fetch: async (path, init) => {
+      active++; peak = Math.max(peak, active);
+      calls.push({ payload: JSON.parse(init.body), at: c.now() });
+      const response = responses.shift() || new Response('{}');
+      await Promise.resolve(); active--; return response;
+    },
+  });
+  vm.runInContext(source.slice(source.indexOf('async function api('), source.indexOf('function submitNote(')) +
+    source.slice(source.indexOf('const PENDING_KEY ='), source.indexOf('/* ---------------- local stats')), context);
+  return { c, calls, responses, notes, context, peak: () => peak };
+}
+
+test('real main: three results survive 503 / 429, FIFO, dedupe and single flight', async () => {
+  const h = mainHarness();
+  h.responses.push(new Response('{}', { status: 503, headers: { 'Retry-After': '2' } }),
+    new Response('{}', { status: 429, headers: { 'Retry-After': new Date(h.c.now() + 5000).toUTCString() } }));
+  for (const matchId of ['a', 'b', 'c', 'a']) h.context.submitGlobal({ matchId });
+  h.context.retryPending(); h.context.retryPending();
+  await flush();
+  assert.deepEqual(h.calls.map(x => x.payload.matchId), ['a']);
+  await h.c.advance(1999); assert.equal(h.calls.length, 1);
+  await h.c.advance(1); assert.equal(h.calls.length, 2);
+  await h.c.advance(2999); assert.equal(h.calls.length, 2);
+  await h.c.advance(1);
+  assert.deepEqual(h.calls.map(x => x.payload.matchId), ['a', 'a', 'a', 'b', 'c']);
+  assert.equal(h.peak(), 1);
+  h.context.submitGlobal({ matchId: 'a' }); await flush(); assert.equal(h.calls.length, 5);
+});
+
+function fixture(options = {}) {
+  const c = clock(), events = [], sent = [], store = storage();
+  const q = queueModule.createResultQueue({ now: c.now, setTimer: c.setTimeout, clearTimer: c.clearTimeout,
+    storage: store, notify: e => events.push(e), send: async p => { sent.push(p); return { status: 200 }; }, ...options });
+  return { c, events, sent, store, q };
+}
+
+test('bounded queue rejects newest; expiry and permanent refusal signal and advance', async () => {
+  const f = fixture({ send: async () => ({ status: 503, retryAfter: '100' }), limit: 2, retentionMs: 3000 });
+  assert.equal(f.q.enqueue({ matchId: 'a' }).queued, true);
+  f.q.enqueue({ matchId: 'b' });
+  assert.equal(f.q.enqueue({ matchId: 'c' }).error, 'queue_full');
+  await f.c.advance(3000);
+  assert.deepEqual(f.events.map(e => e.reason), ['queue_full', 'expired', 'expired']);
+  const g = fixture({ send: async p => { g.sent.push(p); return { status: p.matchId === 'a' ? 400 : 200 }; } });
+  g.q.enqueue({ matchId: 'a' }); g.q.enqueue({ matchId: 'b' }); await flush();
+  assert.deepEqual(g.sent.map(p => p.matchId), ['a', 'b']);
+  assert.equal(g.events[0].reason, 'rejected');
+});
+
+test('backoff is bounded and zero/past/invalid Retry-After cannot spin', async () => {
+  for (const retryAfter of [null, '0', '-1', 'invalid', 'Mon, 01 Jan 2001 00:00:00 GMT']) {
+    const calls = [];
+    const f = fixture({ send: async () => { calls.push(f.c.now()); return { status: 503, retryAfter }; } });
+    f.q.enqueue({ matchId: 'a' }); await flush();
+    await f.c.advance(999); assert.equal(calls.length, 1);
+    await f.c.advance(1); assert.equal(calls.length, 2);
+    if (retryAfter == null || retryAfter === 'invalid' || retryAfter === '-1') {
+      await f.c.advance(1999); assert.equal(calls.length, 2);
+      await f.c.advance(1); assert.equal(calls.length, 3);
+      await f.c.advance(600000);
+      assert.ok(calls.slice(1).every((t, i) => t - calls[i] <= 60000));
+    }
+  }
+});
+
+test('unconfirmed write or lost reply never replays automatically', async () => {
+  for (const reply of [null, { status: 503, error: 'submit_unconfirmed' }]) {
+    const f = fixture({ send: async p => { f.sent.push(p); return reply; } });
+    f.q.enqueue({ matchId: 'a' }); await flush(); await f.c.advance(60000);
+    assert.equal(f.sent.length, 1); assert.equal(f.events[0].reason, 'unconfirmed');
+  }
+});
+
+test('reload honors persisted retry deadline, dedupe and interrupted POST', async () => {
+  const f = fixture({ send: async () => ({ status: 429, retryAfter: '10' }) });
+  f.q.enqueue({ matchId: 'a' }); await flush();
+  const g = fixture({ storage: f.store });
+  g.q.drain(); await flush(); assert.equal(g.sent.length, 0);
+  assert.equal(g.q.enqueue({ matchId: 'a' }).duplicate, true);
+  await g.c.advance(9999); assert.equal(g.sent.length, 0);
+  await g.c.advance(1); assert.equal(g.sent.length, 1);
+  const h = fixture({ storage: f.store });
+  assert.equal(h.q.enqueue({ matchId: 'a' }).duplicate, true);
+
+  const inflight = fixture({ send: () => new Promise(() => {}) });
+  inflight.q.enqueue({ matchId: 'x' });
+  const resumed = fixture({ storage: inflight.store });
+  resumed.q.drain(); await flush();
+  assert.equal(resumed.sent.length, 0);
+  assert.equal(resumed.events[0].reason, 'unconfirmed');
+});
+
+test('payload snapshot is immutable and storage errors retain an in-memory queue', async () => {
+  let release;
+  const f = fixture({ send: p => { f.sent.push(p); return new Promise(r => { release = r; }); },
+    storage: { getItem() { throw Error('denied'); }, setItem() { throw Error('denied'); } } });
+  const payload = { matchId: 'a', kills: 1 };
+  f.q.enqueue(payload); payload.kills = 99;
+  f.q.enqueue({ matchId: 'b' }); f.q.drain();
+  assert.equal(f.sent.length, 1); assert.equal(f.sent[0].kills, 1);
+  release({ status: 200 }); await flush(); assert.equal(f.sent[1].matchId, 'b');
+  release({ status: 200 }); await flush();
+  assert.ok(f.events.some(e => e.reason === 'storage_unavailable'));
+});
+
+test('huge Retry-After expires without overflowing a browser timer', async () => {
+  const f = fixture({ send: async p => { f.sent.push(p); return { status: 503, retryAfter: '999999999' }; } });
+  f.q.enqueue({ matchId: 'a' }); await f.c.advance(queueModule.RESULT_RETENTION_MS);
+  assert.equal(f.sent.length, 1); assert.equal(f.events.at(-1).reason, 'expired');
+});
+
+test('real result callback snapshots match ID before a synchronous rematch listener', async () => {
+  const payloads = [];
+  const context = vm.createContext({ _matchEventId: 'finished',
+    document: { dispatchEvent() { context._matchEventId = 'rematch'; } }, CustomEvent: class {},
+    mpSessao: null, submitted: false, sendTelemetry() {}, sendMatchEvent() {}, _funnel() {}, _tipoDaPartida() {},
+    contagem: { partidaTerminada() {} }, game: {}, currentMap: 'test', activeModeId() {},
+    telemetryGameContext: {}, loadStats: () => ({ matches: 0, wins: 0, kills: 0, deaths: 0, headshots: 0, bestStreak: 0 }),
+    playerXp: () => 0, localStorage: storage(), STATS_KEY: 'stats', registeredNick: 'test', testMode: false,
+    getAnonId: () => 'uid', getToken: () => 'token', currentFaction: 'E', modoEfetivoAtual: () => 'abate',
+    submitGlobal: p => { payloads.push(p); return { queued: true }; }, renderPlayerPlate() {},
+  });
+  vm.runInContext(source.slice(source.indexOf('async function recordMatchStats('),
+    source.indexOf('/* ---------------- player plate')), context);
+  const stats = { kills: 1, deaths: 0, headshots: 0, bestStreak: 1, roundsP: 1, roundsB: 0 };
+  await context.recordMatchStats(stats);
+  await context.recordMatchStats(stats);
+  assert.deepEqual(payloads.map(p => p.matchId), ['finished', 'rematch']);
+});

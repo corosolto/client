@@ -3,7 +3,24 @@
    presence.city morrem em silêncio no backend (api/_lib/geo.ts lê esses headers). */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { proxyApiRequest } from '../../../src/lib/api-proxy.mjs';
+import { readFileSync } from 'node:fs';
+let source = readFileSync(new URL('../../../src/lib/api-proxy.mjs', import.meta.url), 'utf8');
+if (process.env.RESULT_QUEUE_MUTANT === 'proxy') {
+  assert.ok(source.includes(", 'retry-after'"), 'proxy mutation did not apply');
+  source = source.replace(", 'retry-after'", '');
+  console.log('MUTATION_APPLIED:proxy');
+}
+const { proxyApiRequest } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
+
+test('proxy preserves Retry-After seconds and HTTP dates on 429/503', async () => {
+  for (const status of [429, 503]) for (const value of ['0', '95', 'Tue, 08 Dec 2026 12:00:00 GMT']) {
+    const result = await proxyApiRequest(new Request('https://client.invalid/api/submit-match'),
+      'https://backend.invalid/api/submit-match', '203.0.113.9',
+      async () => new Response('{}', { status, headers: { 'Retry-After': value } }));
+    assert.equal(result.status, status);
+    assert.equal(result.headers.get('Retry-After'), value);
+  }
+});
 
 test('proxy: repassa x-vercel-ip-* e x-forwarded-for; barra cookie e authorization', async () => {
   let visto = null;

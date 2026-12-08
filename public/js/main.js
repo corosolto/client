@@ -11,6 +11,7 @@ import {initLoginPrompt,noteLoginPromptMatch} from './login-prompt.js';
 import {analyticsAllowed} from './privacy-preferences.js';
 import { contagem } from './contagem.js';   // contagem agregada sem id, independe do consentimento
 import { clientUuid, getAnonId } from './client-id.js';
+import { createResultQueue } from './result-queue.js';
 import {initTretaStore,equippedTretaSkin,equippedTretaEyewear,equippedTretaGlove,equippedTretaWeaponSkin,equippedTretaPack,tretaSkinPresentation,tretaWeaponPresentation,tretaVitrine,tretaSkinsDoArmario,equiparTretaSkin,desequiparTretaSkin,tretaEquipmentReady} from './treta-store.js';
 import {carregarPasse,trocarContaPasse,acompanharPartidaPasse,personagemTravado as travadoNoPasse,nivelDoPersonagem,PASSE_EVENTO} from './passe.js';
 import { passeDebugAtivo } from './passe-debug.js';
@@ -4005,10 +4006,14 @@ function getToken() {
 async function api(path, body) {
   try {
     const r = await fetch(apiUrl(path), body
-      ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }
+      ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
+        ...(path === '/api/submit-match' ? { keepalive: true, credentials: 'omit', signal: AbortSignal.timeout(15_000) } : {}) }
       : undefined);
     const j = await r.json().catch(() => ({}));
-    return r.ok ? j : { error: j.error || `http_${r.status}`, message: j.message };
+    return r.ok ? { ...j, status: r.status } : {
+      error: j.error || `http_${r.status}`, message: j.message,
+      status: r.status, retryAfter: r.headers.get('Retry-After'),
+    };
   } catch { return null; }
 }
 function submitNote(msg) {
@@ -4039,6 +4044,7 @@ function partialPayload() {
      dominação e fechar a aba manda `rounds: 1` com `seconds` de poucas dezenas. Sem o
      modo, o servidor aplicava o piso do ABATE (80 s/rodada) e recusava. */
   return {
+    matchId: _matchEventId,
     uid: getAnonId(), nick, token: getToken(), won: false, kills: p.kills, deaths: p.deaths,
     headshots: p.headshots || 0, bestStreak: g.mk.best || 0, rounds, team: g.playerTeam,
     faction: g.playerFaction || currentFaction,
@@ -4050,7 +4056,7 @@ addEventListener('beforeunload', (e) => {
   sendTelemetry();   // aba fechando no meio da partida ainda conta como tempo jogado
   if (emPartida()) { sendMatchEvent('quit'); _funnel('quit', _tipoDaPartida()); }   // feat/telemetria
   const pl = partialPayload();
-  if (pl) sendJsonKeepalive('/api/submit-match', pl);
+  if (pl) { submitted = true; submitGlobal(pl); }
   /* SEGUNDA CAMADA CONTRA O CTRL+W (relato do Daniel Diniz: *"quando fica muito tempo com
      a tecla Control pressionada a página fecha"* — é agachar + andar pra frente formando
      Ctrl+W no Windows). A trava de atalho do game.js resolve de verdade, mas é Chromium e
@@ -4067,26 +4073,26 @@ addEventListener('beforeunload', (e) => {
 
 /* ---------------- fila de reenvio (rate limit do servidor) ---------------- */
 const PENDING_KEY = 'awpbr_pending_submit';
-function isSubmitCooldown(res) {
-  const error = typeof res?.error === 'string' ? res.error : '';
-  const message = typeof res?.message === 'string' ? res.message : '';
-  return error === 'submit_cooldown' || /aguarde/i.test(error) || /aguarde/i.test(message);
-}
-async function submitGlobal(pl) {
-  const res = await api('/api/submit-match', pl);
-  if (isSubmitCooldown(res)) {
-    localStorage.setItem(PENDING_KEY, JSON.stringify(pl));
-    setTimeout(retryPending, 95_000);   // reenvia sozinho quando a janela abrir
-  }
-  return res;
-}
-async function retryPending() {
+const resultQueue = createResultQueue({
+  send: pl => api('/api/submit-match', pl),
+  storage: { getItem: key => sessionStorage.getItem(key), setItem: (key, value) => sessionStorage.setItem(key, value) },
+  notify: ({ reason }) => submitNote({
+    expired: 'resultado expirou na fila do ranking', queue_full: 'fila do ranking cheia; resultado não guardado',
+    rejected: 'resultado recusado pelo ranking', unconfirmed: 'envio sem confirmação; não será repetido para evitar duplicação',
+    storage_unavailable: 'fila do ranking disponível apenas nesta página',
+  }[reason]),
+});
+function submitGlobal(pl) { return resultQueue.enqueue(pl); }
+function retryPending() { return resultQueue.drain(); }
+try {
   const raw = localStorage.getItem(PENDING_KEY);
-  if (!raw) return;
-  const res = await api('/api/submit-match', JSON.parse(raw));
-  if (res && !res.error) localStorage.removeItem(PENDING_KEY);
-  else if (isSubmitCooldown(res)) setTimeout(retryPending, 95_000);
-}
+  if (raw) {
+    const pl = JSON.parse(raw);
+    if (!pl.matchId) pl.matchId = clientUuid();
+    if (!submitGlobal(pl).error) localStorage.removeItem(PENDING_KEY);
+  }
+} catch { submitNote('não foi possível recuperar o resultado pendente antigo'); }
+retryPending();
 
 /* ---------------- local stats (espelhados pro ranking global) ----------------
    STATS_KEY mora no bloco de storage lá em cima (TDZ: renderPlayerPlate roda antes daqui). */
@@ -4095,6 +4101,7 @@ function loadStats() {
     JSON.parse(localStorage.getItem(STATS_KEY) || '{}'));
 }
 async function recordMatchStats(s) {
+  const resultMatchId = _matchEventId;
   document.dispatchEvent(new CustomEvent('cs-match-end', { detail: { mode: mpSessao ? 'multiplayer' : 'singleplayer' } }));
   submitted = true;
   sendTelemetry();   // ANTES do guard de nick lá embaixo: telemetria cobre quem não registrou
@@ -4116,6 +4123,7 @@ async function recordMatchStats(s) {
   const nick = registeredNick || (nickEl.value || '').trim();
   if (nick && !testMode) {
     const res = await submitGlobal({
+      matchId: resultMatchId,
       uid: getAnonId(), nick, token: getToken(), won: s.won, kills: s.kills, deaths: s.deaths,
       headshots: s.headshots, bestStreak: s.bestStreak,
       rounds: s.roundsP + s.roundsB, team: s.team, faction: currentFaction, seconds: s.seconds || 0,
