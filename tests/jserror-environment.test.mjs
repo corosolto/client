@@ -14,8 +14,12 @@ const ORIGENS = [
   ['https://staging.corosolto.com.br', false],
   ['http://staging.corosolto.com.br', false],
   ['https://staging.corosolto.com.br.', false],
+  ['https://www.corosolto.com.br:8443', false],
   ['https://www.csbrasil.online', true],
   ['https://www.corosolto.com.br', true],
+  ['https://www.corosolto.com.br:443', true],
+  ['https://csbrasil.online', true],
+  ['https://corosolto.com.br', true],
 ];
 const CAMINHOS = ['/api/jserror', '/api/jserror/', '/api/%6aserror', '/api/js%65rror'];
 const MENSAGENS = ['%cAstro audit failed', 'Vite HMR failed', 'viewmodel local missing', 'TypeError: game failed'];
@@ -55,6 +59,7 @@ for (const [nome, troca] of [
   ['sem-guarda', (f) => f.replace(GUARDA, '\n')],
   ['caminho-cru', (f) => f.replace('eJsError(target)', "new URL(request.url).pathname.replace(/\\/+$/, '') === '/api/jserror'")],
   ['aceita-subdominio', (f) => f.replace('ORIGENS_PRODUCAO.includes(new URL(request.url).origin)', '/(^|\\.)(corosolto\\.com\\.br|csbrasil\\.online)\\.?$/.test(new URL(request.url).hostname)')],
+  ['sem-apex', (f) => f.replace(", 'https://csbrasil.online'", '')],
   ['aceita-localhost', (f) => f.replace("'https://www.corosolto.com.br',", "'https://www.corosolto.com.br', 'http://localhost:4321',")],
 ]) {
   test(`mutante ${nome} reprova`, async () => {
