@@ -7,6 +7,13 @@ queue now owns every submission, including partial results on departure. The
 payload captures the match identifier before dispatching callbacks that can
 start a rematch. Retries reuse that snapshot.
 
+`beforeunload` only requests confirmation during a live match. A cancelled close
+or reload must leave both the match and its result identifier open. A non-persisted
+`pagehide` submits the partial result through the same keepalive queue. A page
+entering the back-forward cache keeps the live match without submitting a partial;
+restoring it continues that match. Backgrounding or minimizing does not submit a
+ranking result. Abrupt termination without `pagehide` can still lose a partial.
+
 The FIFO is scoped to a browser tab and stored in session storage. Reloading the
 tab preserves pending results, retry deadlines and bounded deduplication history;
 closing it ends retention. Storage failures fall back to memory and emit a ranking

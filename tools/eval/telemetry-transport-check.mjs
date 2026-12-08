@@ -1,7 +1,8 @@
 /* TT1–TT5 — telemetria cross-origin precisa sobreviver ao unload sem credenciais.
  * Mutantes provam que a régua detecta a regressão que deixou 02–06/09 invisível. */
 import { readFileSync } from 'node:fs';
-import vm from 'node:vm';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 const mut = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
 let source = readFileSync(new URL('../../public/js/main.js', import.meta.url), 'utf8');
@@ -19,20 +20,12 @@ cobra(!/sendBeacon\([^\n]*apiUrl|sendBeacon\(apiUrl/.test(source), 'TT4 JSON vol
 for (const rota of ['telemetry', 'pick', 'presence', 'funnel', 'perf', 'match']) {
   cobra(source.includes(`sendJsonKeepalive('/api/${rota}'`), `TT5 /api/${rota} não usa o transporte confiável`);
 }
-let submitOptions, unload, queued;
-const submitContext = vm.createContext({ AbortSignal, apiUrl: p => p,
-  fetch: async (_url, options) => { submitOptions = options; return { ok: true, status: 200, json: async () => ({}) }; },
-  addEventListener: (_event, handler) => { unload = handler; },
-  sendTelemetry() {}, emPartida: () => false, partialPayload: () => ({ matchId: 'unload' }),
-  submitGlobal: payload => { queued = payload; }, submitted: false,
+const departure = spawnSync(process.execPath, ['--test', '--test-reporter=tap', '--test-name-pattern=real lifecycle: effective departure',
+  'tools/ops/tests/result-queue.test.mjs'], {
+  cwd: fileURLToPath(new URL('../../', import.meta.url)), encoding: 'utf8', timeout: 10_000,
 });
-vm.runInContext(source.slice(source.indexOf('async function api('), source.indexOf('function submitNote(')), submitContext);
-await submitContext.api('/api/submit-match', { matchId: 'test' });
-vm.runInContext(source.slice(source.indexOf("addEventListener('beforeunload', (e) => {"),
-  source.indexOf('/* ---------------- fila de reenvio')), submitContext);
-unload({});
-cobra(queued?.matchId === 'unload' && submitOptions?.keepalive === true
-  && submitOptions?.credentials === 'omit', 'TT5 /api/submit-match perdeu fila ou transporte confiável no unload');
+cobra(!departure.error && departure.status === 0 && /^# pass 1$/m.test(departure.stdout),
+  `TT5 /api/submit-match perdeu fila ou transporte confiável na saída: ${departure.stdout}${departure.stderr}`);
 const pick = source.slice(source.indexOf('function _pick('), source.indexOf('function _picks('));
 cobra(pick.includes('try {') && pick.includes('getAnonId()'), 'TT6 pick de boot perdeu isolamento fail-silent');
 

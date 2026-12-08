@@ -14,9 +14,20 @@ const mutations = {
   capacity: ['pending.length >= limit', 'false'],
   uncertain: ["['submit_unconfirmed', 'upstream_unavailable'].includes(reply.error)", 'false'],
 };
+const endEvent = "document.dispatchEvent(new CustomEvent('cs-match-end', { detail: { mode: mpSessao ? 'multiplayer' : 'singleplayer' } }));";
+const lifecycleMutations = {
+  departure: ["addEventListener('beforeunload', (e) => {", "addEventListener('beforeunload', (e) => {\n  const pl = partialPayload(); if (pl) { submitted = true; submitGlobal(pl); }"],
+  bfcache: ['if (e.persisted) return;', 'if (false) return;'],
+  'missing-departure': ["addEventListener('pagehide', (e) => {", "addEventListener('unused-pagehide', (e) => {"],
+  'rematch-state': [`submitted = true;\n  ${endEvent}`, `${endEvent}\n  submitted = true;`],
+};
 const mutant = process.env.RESULT_QUEUE_MUTANT;
 if (mutant && mutant !== 'proxy') {
-  if (mutant === 'match-id') {
+  if (lifecycleMutations[mutant]) {
+    const [before, after] = lifecycleMutations[mutant];
+    assert.ok(source.includes(before), `mutation did not apply: ${mutant}`);
+    source = source.replace(before, after);
+  } else if (mutant === 'match-id') {
     assert.ok(source.includes('matchId: resultMatchId,'));
     source = source.replace('matchId: resultMatchId,', 'matchId: _matchEventId,');
   } else {
@@ -52,25 +63,190 @@ function storage() {
   const data = new Map();
   return { getItem: k => data.get(k) ?? null, setItem: (k, v) => data.set(k, v), removeItem: k => data.delete(k) };
 }
-function mainHarness() {
+function mainHarness({ lifecycle = false, onMatchEnd = () => {} } = {}) {
   const c = clock(), calls = [], responses = [], notes = [], store = storage();
+  const listeners = new Map(), telemetry = [], matchEvents = [];
+  const addEventListener = (name, fn) => {
+    if (!listeners.has(name)) listeners.set(name, []);
+    listeners.get(name).push(fn);
+  };
   let active = 0, peak = 0;
   const context = vm.createContext({ ...queueModule, AbortSignal, localStorage: store, sessionStorage: store,
+    addEventListener, document: { hidden: false, addEventListener,
+      dispatchEvent: event => onMatchEnd(event, context) },
+    CustomEvent: class { constructor(type, options) { this.type = type; this.detail = options.detail; } },
+    game: { state: 'live', time: 120, player: { kills: 1, deaths: 0, headshots: 0 },
+      roundsWon: { E: 1, B: 0 }, mk: { best: 1 }, playerTeam: 'E', playerCharId: 'test' },
+    _matchEventId: 'active', submitted: false, testMode: false, registeredNick: 'test', nickEl: { value: 'test' },
+    currentMap: 'test', currentChar: 'test', currentFaction: 'E', mpSessao: null,
+    getAnonId: () => 'uid', modoEfetivoAtual: () => 'abate', activeModeId: () => 'abate',
+    sendTelemetry: () => telemetry.push('sent'), sendMatchEvent: kind => matchEvents.push(kind),
+    _funnel() {}, _tipoDaPartida() {}, contagem: { partidaTerminada() {} }, telemetryGameContext: {},
+    STATS_KEY: 'stats', renderPlayerPlate() {}, showLevelUp() {},
     createResultQueue: options => queueModule.createResultQueue({ now: c.now,
       setTimer: c.setTimeout, clearTimer: c.clearTimeout, ...options }),
     Date: class extends Date { static now = c.now; }, setTimeout: c.setTimeout, clearTimeout: c.clearTimeout,
     apiUrl: p => p, submitNote: msg => notes.push(msg), clientUuid: () => 'legacy-id',
     fetch: async (path, init) => {
       active++; peak = Math.max(peak, active);
-      calls.push({ payload: JSON.parse(init.body), at: c.now() });
+      calls.push({ payload: JSON.parse(init.body), at: c.now(), options: init });
       const response = responses.shift() || new Response('{}');
-      await Promise.resolve(); active--; return response;
+      try { return await response; } finally { active--; }
     },
   });
-  vm.runInContext(source.slice(source.indexOf('async function api('), source.indexOf('function submitNote(')) +
-    source.slice(source.indexOf('const PENDING_KEY ='), source.indexOf('/* ---------------- local stats')), context);
-  return { c, calls, responses, notes, context, peak: () => peak };
+  vm.runInContext(source.slice(source.indexOf('const TOKEN_KEY ='), source.indexOf('function submitNote(')) +
+    source.slice(source.indexOf(lifecycle ? 'function emPartida()' : 'const PENDING_KEY ='),
+      source.indexOf('/* ---------------- local stats')), context);
+  if (lifecycle) vm.runInContext(
+    source.slice(source.indexOf('function loadStats()'), source.indexOf('/* ---------------- player plate')) +
+    source.slice(source.indexOf('function playerXp('), source.indexOf('function showLevelUp(')), context);
+  const dispatch = (name, options = {}) => {
+    const event = { defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, ...options };
+    for (const fn of listeners.get(name) || []) fn(event);
+    return event;
+  };
+  return { c, calls, responses, notes, context, telemetry, matchEvents, dispatch, peak: () => peak };
 }
+
+const finalStats = { won: true, kills: 9, deaths: 2, headshots: 2, bestStreak: 4,
+  roundsP: 3, roundsB: 1, seconds: 500, team: 'E', character: 'test' };
+
+test('real lifecycle: cancelled departures preserve the match and submit only its final statistics', async () => {
+  for (const response of [new Response('{}'), new Response('{}', { status: 403 }),
+    new Response('{"error":"submit_unconfirmed"}', { status: 503 })]) {
+    const h = mainHarness({ lifecycle: true });
+    h.responses.push(response);
+    for (let attempt = 0; attempt < 3; attempt++) {
+      assert.equal(h.dispatch('beforeunload').defaultPrevented, true);
+      await flush();
+      assert.equal(h.calls.length, 0, 'cancelled departure must not consume the match ID');
+      assert.equal(h.context.submitted, false);
+      assert.equal(h.context._matchEventId, 'active');
+      assert.equal(h.telemetry.length, 0);
+      assert.equal(h.matchEvents.length, 0);
+    }
+    Object.assign(h.context.game.player, { kills: 9, deaths: 2 });
+    h.context.game.time = 500;
+    await h.context.recordMatchStats(finalStats);
+    await h.context.recordMatchStats(finalStats);
+    await flush(); await h.c.advance(60000);
+    assert.equal(h.calls.length, 1, 'double callback must not replay even refused or unconfirmed results');
+    assert.equal(h.calls[0].payload.matchId, 'active');
+    assert.equal(h.calls[0].payload.kills, 9);
+    assert.equal(h.calls[0].payload.won, true);
+    assert.equal(h.calls[0].payload.seconds, 500);
+  }
+});
+
+test('real lifecycle: cancelled departure cannot replace the final result with an accepted or refused partial', async t => {
+  for (const [label, status, body] of [['accepted', 200, '{}'], ['refused', 403, '{}'],
+    ['unconfirmed', 503, '{"error":"submit_unconfirmed"}']]) {
+    await t.test(label, async () => {
+      const h = mainHarness({ lifecycle: true });
+      h.responses.push(new Response(body, { status }));
+      h.dispatch('beforeunload');
+      await flush();
+      await h.context.recordMatchStats(finalStats);
+      await flush(); await h.c.advance(60000);
+      assert.equal(h.calls.length, 1);
+      assert.equal(h.calls[0].payload.matchId, 'active');
+      assert.equal(h.calls[0].payload.kills, 9, 'the completed match must replace no earlier cancelled-exit snapshot');
+      assert.equal(h.calls[0].payload.won, true);
+    });
+  }
+});
+
+test('real lifecycle: effective departure submits a single partial through the keepalive queue', async () => {
+  const h = mainHarness({ lifecycle: true });
+  assert.equal(h.dispatch('beforeunload').defaultPrevented, true);
+  h.dispatch('pagehide', { persisted: false });
+  h.dispatch('pagehide', { persisted: false });
+  await flush();
+  assert.equal(h.calls.length, 1);
+  assert.equal(h.calls[0].payload.matchId, 'active');
+  assert.equal(h.calls[0].payload.kills, 1);
+  assert.equal(h.calls[0].payload.won, false);
+  assert.equal(h.calls[0].options.keepalive, true);
+  assert.equal(h.calls[0].options.credentials, 'omit');
+  assert.equal(h.context.submitted, true);
+});
+
+test('real lifecycle: bfcache and backgrounding preserve the live match until its final result', async () => {
+  const h = mainHarness({ lifecycle: true });
+  h.context.document.hidden = true;
+  h.dispatch('visibilitychange');
+  h.dispatch('pagehide', { persisted: true });
+  await flush();
+  assert.equal(h.calls.length, 0);
+  assert.equal(h.context.submitted, false);
+  assert.equal(h.telemetry.length, 0);
+  assert.equal(h.matchEvents.length, 0);
+  h.dispatch('pageshow', { persisted: true });
+  h.context.document.hidden = false;
+  h.dispatch('visibilitychange');
+  await h.context.recordMatchStats(finalStats);
+  h.dispatch('pagehide', { persisted: false });
+  await flush();
+  assert.equal(h.calls.length, 1);
+  assert.equal(h.calls[0].payload.kills, 9);
+  assert.equal(h.calls[0].payload.won, true);
+});
+
+test('real lifecycle: a restored cached match can still be abandoned once', async () => {
+  const h = mainHarness({ lifecycle: true });
+  h.dispatch('pagehide', { persisted: true });
+  h.dispatch('pageshow', { persisted: true });
+  Object.assign(h.context.game.player, { kills: 4 });
+  h.dispatch('pagehide', { persisted: false });
+  await flush();
+  assert.equal(h.calls.length, 1);
+  assert.equal(h.calls[0].payload.kills, 4);
+  assert.equal(h.calls[0].payload.won, false);
+});
+
+test('real lifecycle: final result races with departure while a POST is in flight', async () => {
+  const h = mainHarness({ lifecycle: true });
+  let release;
+  h.responses.push(new Promise(resolve => { release = resolve; }));
+  const first = h.context.recordMatchStats(finalStats);
+  const second = h.context.recordMatchStats(finalStats);
+  h.dispatch('beforeunload');
+  h.dispatch('pagehide', { persisted: false });
+  await flush();
+  assert.equal(h.calls.length, 1);
+  release(new Response('{}'));
+  await Promise.all([first, second]); await flush();
+  h.dispatch('pagehide', { persisted: false });
+  assert.equal(h.calls.length, 1);
+  assert.equal(h.calls[0].payload.won, true);
+  assert.equal(h.peak(), 1);
+});
+
+test('real lifecycle: departure inside a synchronous end listener cannot consume the final result ID', async () => {
+  const h = mainHarness({ lifecycle: true, onMatchEnd() {
+    h.dispatch('beforeunload');
+    h.dispatch('pagehide', { persisted: false });
+  } });
+  await h.context.recordMatchStats(finalStats);
+  await flush();
+  assert.equal(h.calls.length, 1);
+  assert.equal(h.calls[0].payload.matchId, 'active');
+  assert.equal(h.calls[0].payload.kills, 9);
+  assert.equal(h.calls[0].payload.won, true);
+});
+
+test('real lifecycle: synchronous rematch does not inherit the previous match submission flag', async () => {
+  const h = mainHarness({ lifecycle: true, onMatchEnd(_event, context) {
+    context._matchEventId = 'rematch'; context.submitted = false;
+    context.game = { ...context.game, player: { kills: 3, deaths: 1 } };
+  } });
+  await h.context.recordMatchStats(finalStats);
+  h.dispatch('beforeunload');
+  h.dispatch('pagehide', { persisted: false });
+  await flush();
+  assert.deepEqual(h.calls.map(x => x.payload.matchId), ['active', 'rematch']);
+  assert.deepEqual(h.calls.map(x => x.payload.kills), [9, 3]);
+});
 
 test('real main: three results survive 503 / 429, FIFO, dedupe and single flight', async () => {
   const h = mainHarness();

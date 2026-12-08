@@ -4053,10 +4053,6 @@ function partialPayload() {
   };
 }
 addEventListener('beforeunload', (e) => {
-  sendTelemetry();   // aba fechando no meio da partida ainda conta como tempo jogado
-  if (emPartida()) { sendMatchEvent('quit'); _funnel('quit', _tipoDaPartida()); }   // feat/telemetria
-  const pl = partialPayload();
-  if (pl) { submitted = true; submitGlobal(pl); }
   /* SEGUNDA CAMADA CONTRA O CTRL+W (relato do Daniel Diniz: *"quando fica muito tempo com
      a tecla Control pressionada a página fecha"* — é agachar + andar pra frente formando
      Ctrl+W no Windows). A trava de atalho do game.js resolve de verdade, mas é Chromium e
@@ -4069,6 +4065,13 @@ addEventListener('beforeunload', (e) => {
      em duas semanas alguém arranca ela inteira — e leva o conserto junto. Cláusula CW3 da
      `tools/eval/ctrlw-check.mjs` existe pra cobrar exatamente esse silêncio no menu. */
   if (emPartida()) { e.preventDefault(); e.returnValue = ''; }
+});
+addEventListener('pagehide', (e) => {
+  if (e.persisted) return;   // bfcache preserva a partida para continuar na volta.
+  sendTelemetry();
+  if (emPartida()) { sendMatchEvent('quit'); _funnel('quit', _tipoDaPartida()); }
+  const pl = partialPayload();
+  if (pl) { submitted = true; submitGlobal(pl); }
 });
 
 /* ---------------- fila de reenvio (rate limit do servidor) ---------------- */
@@ -4102,8 +4105,8 @@ function loadStats() {
 }
 async function recordMatchStats(s) {
   const resultMatchId = _matchEventId;
-  document.dispatchEvent(new CustomEvent('cs-match-end', { detail: { mode: mpSessao ? 'multiplayer' : 'singleplayer' } }));
   submitted = true;
+  document.dispatchEvent(new CustomEvent('cs-match-end', { detail: { mode: mpSessao ? 'multiplayer' : 'singleplayer' } }));
   sendTelemetry();   // ANTES do guard de nick lá embaixo: telemetria cobre quem não registrou
   sendMatchEvent(s?.won ? 'won' : 'lost');   // evento rico anônimo (feat/telemetria, 016)
   _funnel('match_end', _tipoDaPartida());      // funil: terminou (017), separado por tipo
