@@ -28,6 +28,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { renderer, bootGame, initTextures, Game, THREE } from './harness.mjs';
 import { enableLightBloom, alvoDoPos } from '../../public/js/bloom.js';
+import { liberaGeometriasStaticBatch } from '../../public/js/mapprops.js';
 import { enableStylize } from '../../public/js/stylize.js';
 
 const MUTANTE = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
@@ -74,7 +75,7 @@ const fundoVelho = new THREE.Scene();
 fundoVelho.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial()));
 renderer.render(fundoVelho, g.camera);
 const menuAntes = alvoDoPos(fundoVelho);
-const ctx = vm.createContext({ renderer, THREE, menuScene: fundoVelho, menuBackdropWorld: null, currentMap: 'm', textures: null, MAPS: { m: { build() {} } }, settings: { quality: 'med' }, ajustarAnisotropia() {} });
+const ctx = vm.createContext({ renderer, THREE, liberaGeometriasStaticBatch, menuScene: fundoVelho, menuBackdropWorld: null, currentMap: 'm', textures: null, MAPS: { m: { build() {} } }, settings: { quality: 'med' }, ajustarAnisotropia() {} });
 vm.runInContext(`${rebuild}\nrebuildMenuBackdrop(MAPS.m);`, ctx);
 const menuDepois = alvoDoPos(fundoVelho);
 

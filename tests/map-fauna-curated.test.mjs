@@ -17,7 +17,7 @@ const { createFavelaAmbience } = await import('../public/js/ambientlife.js');
 const { makeContactShadow } = await import('../public/js/contact-shadow.js');
 const { aguardarPreloads } = await import('../public/js/game.js');
 const { ehMapaJavaporcos } = await import('../public/js/maps.js');
-const { mapPropIds } = await import('../public/js/mapprops.js');
+const { mapPropIds, liberaGeometriasStaticBatch } = await import('../public/js/mapprops.js');
 import { snapshotPublicJs, startBootOrigin } from '../tools/eval/boot-network-origin.mjs';
 import { somaCargas, chaveDeCarga, JS_EXCLUSOS } from '../tools/eval/boot-overlay.mjs';
 import http from 'node:http';
@@ -504,7 +504,7 @@ async function exerciseMenuFaunaLifecycle(production=menuLifecycleSource){
   for(const resource of [shadow.geometry,shadow.material.map])resource.addEventListener('dispose',()=>sharedDisposals.push(resource));
   return world;
  }}]));
- const context=vm.createContext({THREE,menuScene:new THREE.Scene(),menuBackdropWorld:null,textures:initTextures(),settings:{quality:'low'},currentMap:'escadao',MAPS:maps,mapPropIds,
+ const context=vm.createContext({THREE,liberaGeometriasStaticBatch,menuScene:new THREE.Scene(),menuBackdropWorld:null,textures:initTextures(),settings:{quality:'low'},currentMap:'escadao',MAPS:maps,mapPropIds,
   setTimeout:callback=>{queueMicrotask(callback);return 1;},
   renderer:{liberaPosDaCena(){}},ajustarAnisotropia(){},comMapaCarregado:(id,use)=>Promise.resolve(use(maps[id])),
   preloadMapProps:ids=>{const d=deferred();loads.set('props',d);return d.promise;},

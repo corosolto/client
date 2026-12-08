@@ -26,7 +26,7 @@ import { EMOTES_ENABLED } from './emote-features.js';
 import { preloadEyewearAssets } from './eyewear.js';
 import { preloadCharacterAssets, preloadCosmeticAssets, getGloveHandle, buildCharacterModel, hasModel, GLB_CHARS , setEmoteDriver, GloveManifestUnavailable } from './glbchars.js';
 import { preloadFPArms } from './fparms.js';
-import { preloadMapProps, mapPropIds } from './mapprops.js';
+import { preloadMapProps, mapPropIds, liberaGeometriasStaticBatch } from './mapprops.js';
 import { preloadMapAmbientLife } from './ambientlife.js';   // fauna do mapa (MAPS[id].ambience)
 import { apiUrl, fetchComRetry, versaoComOrigem } from './apibase.js';   // rotas /api de banco moram no backend (docs/APIS.md)
 import { MAPS, DEFAULT_MAP, ehMapaJavaporcos, resolveMapId, mapaDaSessao, mapasDoMenu, MAPAS_PARADOS, comMapaCarregado, defineSeedHavan } from './maps.js';
@@ -468,6 +468,7 @@ function rebuildMenuBackdrop(mapa) {
   menuBackdropWorld?.ambience?.dispose?.();
   menuBackdropWorld = null;
   renderer.liberaPosDaCena?.(menuScene);
+  liberaGeometriasStaticBatch(menuScene);
   menuScene = new THREE.Scene();
   menuBackdropWorld = mapa.build(menuScene, textures);
   ajustarAnisotropia(menuScene, settings.quality);

@@ -744,7 +744,7 @@ export function aplicaLajesHD(scene, renderer, opts = {}) {
       if (r.madeira) madeiraHD(m, U);
       if (r.aco && hdq.get('hdaco') !== '0') acoHD(m, U);
       if (r.janela && opts.janelas !== false) { if (!U.hdJanelas.value) criadas.push(U.hdJanelas.value = atlasJanelas()); janelas = marcaJanelas(scene, m); janelaHD(m, U); }
-      for (const t of [m.map, m.normalMap]) if (t && t.anisotropy < 8) { aniso.push([t, t.anisotropy]); t.anisotropy = 8; t.needsUpdate = true; }
+      for (const t of [m.map, m.normalMap]) if (t && t.anisotropy < 8) { aniso.push([t, t.anisotropy]); t.anisotropy = 8; if (t.image) t.needsUpdate = true; }
       // O programa antigo fica vivo até desliga(): é ele que desenha a cena durante o aquecimento (aquece()).
       m.needsUpdate = true;
     }
@@ -808,14 +808,15 @@ export function aplicaLajesHD(scene, renderer, opts = {}) {
   const quente = opts.texturas === false ? (ligaLuz(), { volta() {}, pronto: null }) : aquece(scene, renderer, antes, trocas, () => { ligaLuz(); if (vivo) cubos?.captura(); });
   const pronto = Promise.all([texAssentadas(), quente.pronto, cenNaTela]).then(doisQuadros);
   const nivel = (n) => { nAtual = n; nivelTexHD(n); sombraCenHD(scene, 'hd-cenografia', n > 1);
-    for (const [t, an] of aniso) { const a = n > 2 ? 8 : Math.max(an, 2); if (t.anisotropy !== a) agenda(() => { t.anisotropy = a; t.needsUpdate = true; }); } };
+    for (const [t, an] of aniso) { const a = n > 2 ? 8 : Math.max(an, 2); if (t.anisotropy !== a) agenda(() => { if (!vivo) return; t.anisotropy = a; if (t.image) t.needsUpdate = true; }); } };
   nivel(opts.nivel ?? 3);
   return { alvos: [...porNome.keys()].filter((n) => REGRAS[n]), portas: portas.length, cenografia: cen, janelas: janelas.janelas.length, pichacao: pixo?.info, reflexos: cubos, cobertura: cob, pronto, nivel, desliga() {
+    if (!vivo) return;
     vivo = false; quente.volta(); cenPronta(); soltaTexHD();
     for (const s of antes) { Object.assign(s.m, { map: s.map, normalMap: s.normalMap, roughnessMap: s.roughnessMap, bumpMap: s.bumpMap, roughness: s.roughness,
       metalness: s.metalness, onBeforeCompile: s.obc, customProgramCacheKey: s.key }); s.m.color.setHex(s.cor); s.m.normalScale.set(s.ns, s.ns); s.m.needsUpdate = true; }
     for (const [p, m] of trocas) p.material = m;
-    for (const [t, an] of aniso) { t.anisotropy = an; t.needsUpdate = true; }
+    for (const [t, an] of aniso) { t.anisotropy = an; if (t.image) t.needsUpdate = true; }
     for (const c of criadas) c.dispose();
     janelas.desfaz(); voltaGrades(); tiraMiudos(); tiraEixos(); prendePlacas(); desfazCorrimao(); pixo?.desliga(); cubos?.desliga(); cob?.desliga(); desfazLuz(); cen?.desliga(); ruido.dispose();
     if (cadeados) { scene.remove(cadeados); cadeados.geometry.dispose(); }

@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import './three-node.mjs';
+const { liberaGeometriasStaticBatch } = await import('../../public/js/mapprops.js');
 
 const source = fs.readFileSync(new URL('../../public/js/textures.js', import.meta.url), 'utf8');
 const gameSource = fs.readFileSync(new URL('../../public/js/game.js', import.meta.url), 'utf8');
@@ -51,7 +53,7 @@ function transitions(src, gameSrc = gameSource, mainSrc = mainSource) {
   const low = clone.anisotropy, lowNew = ctx.probe.tex({}).anisotropy;
   game.settings.quality = 'med'; ctx.applyGame.call(game);
   const med = clone.anisotropy, medNew = ctx.probe.tex({}).anisotropy;
-  const boot = mainSrc.includes('ajustarAnisotropia(null, settings.quality);') && mainSrc.indexOf('ajustarAnisotropia(null, settings.quality);') < mainSrc.indexOf('const textures = initTextures();');
+  const boot = mainSrc.includes('ajustarAnisotropia(null, settings.quality);') && mainSrc.indexOf('ajustarAnisotropia(null, settings.quality);') < mainSrc.indexOf('const textures = initTextures(');
   const menuTexture = ctx.probe.tex({}), menuClone = new Texture();
   menuClone.source = menuTexture.source; menuClone.anisotropy = menuTexture.anisotropy;
   ctx.menuScene = { traverse(fn) { fn({ material: { map: menuClone } }); } };
@@ -60,6 +62,7 @@ function transitions(src, gameSrc = gameSource, mainSrc = mainSource) {
   ctx.qualEl.onchange(); const menuLow = menuClone.anisotropy;
   ctx.THREE.Scene = class { traverse(fn) { fn({ material: { map: menuClone } }); } };
   ctx.MAPS = { test: { build() { menuClone.anisotropy = menuTexture.anisotropy; } } }; ctx.currentMap = 'test'; ctx.textures = {}; ctx.renderer = { liberaPosDaCena() {} };
+  ctx.menuBackdropWorld = null; ctx.liberaGeometriasStaticBatch = liberaGeometriasStaticBatch;
   const rebuild = mainSrc.slice(mainSrc.indexOf('function rebuildMenuBackdrop('), mainSrc.indexOf('\nfunction menuProps('));
   vm.runInContext(rebuild + '\nrebuildMenuBackdrop(MAPS.test);', ctx);
   const rebuiltLow = menuClone.anisotropy;

@@ -170,6 +170,16 @@ export function mergeParts(list) {
    colunata, meio-fio, guias pintadas, degraus): mesma imagem na tela, 1 draw call por
    material em vez de 1 por caixa. Nao mexe em collider — o mapa continua registrando
    os colliders que sempre registrou; aqui so entra a malha. */
+const geometriasStaticBatch = new WeakMap();
+export function liberaGeometriasStaticBatch(scene) {
+  scene?.traverse((root) => {
+    const owned = geometriasStaticBatch.get(root);
+    if (!owned) return;
+    geometriasStaticBatch.delete(root);
+    for (const geometry of owned) geometry.dispose();
+  });
+}
+
 export class StaticBatch {
   constructor(opts = {}) { this.groups = new Map(); this.name = opts.name || 'batch'; }
   /* geo: BufferGeometry ja no espaco local do objeto; mtx: Matrix4 de mundo;
@@ -202,6 +212,9 @@ export class StaticBatch {
       mesh.name = this.name;
       root.add(mesh); out.push(mesh);
     }
+    let owned = geometriasStaticBatch.get(root);
+    if (!owned) geometriasStaticBatch.set(root, owned = new Set());
+    for (const mesh of out) owned.add(mesh.geometry);
     this.groups.clear();
     return out;
   }
