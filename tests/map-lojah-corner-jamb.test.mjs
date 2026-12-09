@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 // Loja H front wall: only the central opening uses the light finish (docs/visual-consistency/LOJA-H-ACESSO.md).
-// Run: node tests/map-lojah-corner-jamb.test.mjs [--mutante=mez-canto]
+// Run: node tests/map-lojah-corner-jamb.test.mjs [--mutante=mez-canto|vidro-coplanar]
 const MODES = { vao: '', 'vao=0': 'vao=0' };
 const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').slice(10);
 
@@ -90,8 +90,30 @@ check('CJ5 hit consumers read the wall unchanged', () => {
     assert.equal(superficieGrafitavel(m), superficieGrafitavel(face('-23.8+').mesh));
   }
 });
+const RECUO = 0.019, glass = [];
+if (MUT === 'vidro-coplanar') for (const d of w.doors) if (Math.abs(d.x) > 1) {
+  const meia = d.closedR - d.closedL; d.openL = d.x - meia * 1.5; d.openR = d.x + meia * 1.5;
+}
+check('CJ6 open corner leaves sit behind the wall returns', () => {
+  const corner = w.doors.filter((d) => Math.abs(d.x) > 1);
+  assert.equal(corner.length, 2, `portas de canto=${corner.length}`);
+  for (const d of corner) for (const [panel, open, jamb, side] of [[d.panelL, d.openL, '+', -1], [d.panelR, d.openR, '-', 1]]) {
+    const x0 = panel.position.x;
+    panel.position.x = open; panel.updateMatrixWorld(true);
+    const b = new THREE.Box3().setFromObject(panel), r = face(`${Math.round((d.x + side * (d.closedR - d.closedL)) * 100) / 100}${jamb}`);
+    const rb = new THREE.Box3().setFromObject(r.mesh), rx = side < 0 ? rb.max.x : rb.min.x;
+    panel.position.x = x0; panel.updateMatrixWorld(true);
+    const folga = side < 0 ? rx - b.max.x : b.min.x - rx;
+    const yz = b.min.y < rb.max.y && b.max.y > rb.min.y && b.min.z < rb.max.z && b.max.z > rb.min.z;
+    glass.push({ x: d.x, side, open, rx, folga, yz, glass: [b.min.toArray(), b.max.toArray()], wall: [rb.min.toArray(), rb.max.toArray()] });
+  }
+  for (const g of glass) {
+    assert.ok(g.yz, `vidro x=${g.open} fora do retorno em y/z`);
+    assert.ok(g.folga >= RECUO, `vidro aberto x=${g.open}: folga ${g.folga.toFixed(4)} m < ${RECUO} atrás do retorno x=${g.rx}`);
+  }
+});
 
-console.log(JSON.stringify({ ok: failures.length === 0, VAO_BANDS, mutante: MUT || null,
+console.log(JSON.stringify({ ok: failures.length === 0, VAO_BANDS, mutante: MUT || null, glass,
   faces: Object.fromEntries([...faces].map(([k, f]) => [k, { x: f.mesh.position.x, group: f.group.materialIndex,
     color: f.mat.color.getHexString(), map: f.mat.map?.uuid?.slice(0, 8) ?? null, blue: f.mat === blue }])), failures }));
 process.exit(failures.length ? 1 : 0);

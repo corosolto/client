@@ -956,7 +956,7 @@ export function buildHavan(scene, T) {
       const b2 = addBox(meia, 4, 0.2, MAT.glass, cxp + meia / 2, 0, SF, { cast: false, collide: false, batch: false });
       doors.push({ panelL: a2, panelR: b2, x: cxp, z: SF,
         closedL: cxp - meia / 2, closedR: cxp + meia / 2,
-        openL: cxp - meia * 1.5, openR: cxp + meia * 1.5, open: 0 });
+        openL: cxp - meia * 1.5 - 0.02, openR: cxp + meia * 1.5 + 0.02, open: 0 });
     }
   }
 
