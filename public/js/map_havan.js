@@ -757,7 +757,14 @@ export function buildHavan(scene, T) {
       if (g0 > x) {
         const pano = addBox(g0 - x, 5, 1, MAT.wall, (x + g0) / 2, 0, SF);
         // Troca após addBox preserva a UV existente; acabamento compartilhado com o mezanino.
-        if (g0 === entradaX0 || x === entradaX1) pano.material = VAO_BANDS ? aoMat(MAT.mez) : MAT.mez;
+        if (g0 === entradaX0 || x === entradaX1) {
+          const claro = VAO_BANDS ? aoMat(MAT.mez) : MAT.mez;
+          const azul = VAO_BANDS ? aoMat(MAT.wall) : MAT.wall;
+          // BoxGeometry: +X, -X, +Y, -Y, +Z, -Z. Só o retorno da porta de canto volta ao azul.
+          const faces = [claro, claro, claro, claro, claro, claro];
+          faces[g0 === entradaX0 ? 1 : 0] = azul;
+          pano.material = faces;
+        }
       }
       x = g1;
     }
