@@ -206,3 +206,91 @@ for (const sinal of ['SIGTERM', 'SIGINT']) {
     }
   });
 }
+
+for (const ordem of ['antes', 'depois']) {
+  test('handler once anterior ou posterior conserva limpeza assíncrona: ' + ordem, async () => {
+    const porta = await portaLivre();
+    const helper = new URL('../tools/eval/lib/serve-eval.mjs', import.meta.url).href;
+    const instalar = "process.once('SIGTERM', () => { console.log('handler'); setTimeout(() => { console.log('limpeza'); process.exit(0); }, 180); });";
+    const code = [
+      "import { subirServe } from " + JSON.stringify(helper) + ";",
+      ordem === 'antes' ? instalar : '',
+      "const srv = await subirServe(" + porta + ", {script:" + JSON.stringify(fixture('filho-dono.mjs')) + "});",
+      ordem === 'depois' ? instalar : '',
+      "console.log('pronto:' + srv.filho.pid);",
+    ].join('\n');
+    const pai = spawn(process.execPath, ['--input-type=module', '-e', code], { stdio: ['ignore', 'pipe', 'pipe'] });
+    let texto = '', stderr = '', pid;
+    pai.stderr.on('data', chunk => { stderr += chunk; });
+    const pronto = new Promise((resolve, reject) => {
+      pai.stdout.on('data', chunk => { texto += chunk; const m = texto.match(/pronto:(\d+)/); if (m) resolve(Number(m[1])); });
+      pai.once('error', reject);
+    });
+    const fechado = new Promise(resolve => pai.once('close', (status, signal) => resolve({ status, signal })));
+    const limite = setTimeout(() => pai.kill('SIGKILL'), 5000);
+    try {
+      pid = await Promise.race([pronto, fechado.then(() => { throw new Error('pai terminou antes de pronto: ' + stderr); })]);
+      pai.kill('SIGTERM');
+      assert.deepEqual(await fechado, { status: 0, signal: null }, stderr);
+      assert.match(texto, /handler\nlimpeza\n/, 'a limpeza assíncrona do handler precisa terminar');
+      await assert.rejects(fetch('http://127.0.0.1:' + porta + '/', { signal: AbortSignal.timeout(100) }));
+    } finally {
+      clearTimeout(limite);
+      pai.kill('SIGKILL');
+      if (pid) { try { process.kill(pid, 'SIGKILL'); } catch (e) { if (e.code !== 'ESRCH') throw e; } }
+    }
+  });
+}
+
+for (const sinal of ['SIGTERM', 'SIGINT', 'SIGKILL']) {
+  test(sinal + ' no pai em spawnSync encerra o servidor sem esperar o comando síncrono', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'serve-sincrono-'));
+    const workerFile = join(dir, 'worker-pid');
+    const pidFile = join(dir, 'server-pid');
+    const porta = await portaLivre();
+    const helper = new URL('../tools/eval/lib/serve-eval.mjs', import.meta.url).href;
+    const worker = "import { writeFileSync } from 'node:fs'; writeFileSync(" + JSON.stringify(workerFile) + ", String(process.pid)); setTimeout(() => {}, 4000);";
+    const code = [
+      "import { spawnSync } from 'node:child_process';",
+      "import { subirServe } from " + JSON.stringify(helper) + ";",
+      "await subirServe(" + porta + ", {script:" + JSON.stringify(fixture('filho-dono.mjs')) + "});",
+      "spawnSync(process.execPath, ['--input-type=module', '-e', " + JSON.stringify(worker) + "], {stdio:'ignore'});",
+    ].join('\n');
+    const pai = spawn(process.execPath, ['--input-type=module', '-e', code], {
+      env: { ...process.env, FILHO_PID_FILE: pidFile, FILHO_IGNORA_TERM: '1' },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    let stderr = '';
+    pai.stdout.resume();
+    pai.stderr.on('data', chunk => { stderr += chunk; });
+    const fechado = new Promise(resolve => pai.once('close', (status, signal) => resolve({ status, signal })));
+    const limite = setTimeout(() => pai.kill('SIGKILL'), 6000);
+    try {
+      const fim = Date.now() + 3000;
+      for (;;) {
+        try { await readFile(workerFile); break; }
+        catch (e) { if (e.code !== 'ENOENT' || Date.now() > fim) throw e; await new Promise(resolve => setTimeout(resolve, 10)); }
+      }
+      pai.kill(sinal);
+      let respondeu = true;
+      const prazo = Date.now() + 600;
+      while (respondeu && Date.now() < prazo) {
+        try { const r = await fetch('http://127.0.0.1:' + porta + '/', { signal: AbortSignal.timeout(60) }); await r.body?.cancel(); }
+        catch { respondeu = false; }
+        if (respondeu) await new Promise(resolve => setTimeout(resolve, 10));
+      }
+      assert.equal(respondeu, false, 'o servidor deve encerrar antes do comando síncrono de 4 s');
+      const resultado = await Promise.race([fechado, new Promise(resolve => setTimeout(() => resolve('pai ainda ativo'), 600))]);
+      assert.deepEqual(resultado, { status: null, signal: sinal }, stderr);
+    } finally {
+      clearTimeout(limite);
+      pai.kill('SIGKILL');
+      for (const arquivo of [pidFile, workerFile]) {
+        try { process.kill(Number(await readFile(arquivo, 'utf8')), 'SIGKILL'); }
+        catch (e) { if (!['ENOENT', 'ESRCH'].includes(e.code)) throw e; }
+      }
+      await fechado;
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+}

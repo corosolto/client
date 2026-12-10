@@ -28,8 +28,9 @@ export async function subirServe(porta, { url, aceita, env, cwd = RAIZ, script =
   });
   if (ocupada) throw new Error(`servidor de eval não subiu na porta ${porta}: porta ocupada (${ocupada}), serve.mjs nem foi iniciado`);
   const fim = t0 + PRAZO_BOOT_MS;
-  const filho = spawn(process.execPath, [script, String(porta)], {
-    cwd, env: env || process.env, stdio: ['ignore', 'pipe', 'pipe'],
+  const guardaPai = new URL('./serve-parent.mjs', import.meta.url).href;
+  const filho = spawn(process.execPath, ['--import', guardaPai, script, String(porta)], {
+    cwd, env: env || process.env, stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
   });
   let stderr = '';
   let anuncio = '';
@@ -53,14 +54,6 @@ export async function subirServe(porta, { url, aceita, env, cwd = RAIZ, script =
     // O filho de QA tem um segundo de graça; ignorar SIGTERM não pode prender a régua.
     if (!prazoKill) { prazoKill = setTimeout(killExit, 1000); prazoKill.unref(); }
   };
-  const aoSinal = (sinal) => {
-    killExit();
-    if (process.listenerCount(sinal) === 0) process.kill(process.pid, sinal);
-  };
-  const aoTerm = () => aoSinal('SIGTERM');
-  const aoInt = () => aoSinal('SIGINT');
-  process.once('SIGTERM', aoTerm);
-  process.once('SIGINT', aoInt);
   process.on('exit', killExit);
 
   let saida = null;
@@ -71,8 +64,6 @@ export async function subirServe(porta, { url, aceita, env, cwd = RAIZ, script =
     filho.once('close', () => {
       clearTimeout(prazoKill);
       process.removeListener('exit', killExit);
-      process.removeListener('SIGTERM', aoTerm);
-      process.removeListener('SIGINT', aoInt);
       encerrado.abort();
       resolve();
     });
