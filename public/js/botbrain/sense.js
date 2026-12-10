@@ -33,7 +33,9 @@ export function sense(game, self, eye, mem, now) {
   for (const e of enemies) {
     const d = self.pos.distanceTo(e.pos);
     if (d >= bd) continue;
-    const teye = e.isPlayer ? game.camera.position : game._botEye(e);
+    // Olho REAL do jogador (BOTS-01): em 3ª pessoa a câmera fica atrás e acima do corpo.
+    const teye = typeof game._olhoAlvo === 'function' ? game._olhoAlvo(e)
+      : (e.isPlayer ? game.camera.position : game._botEye(e));
     const vis = game._losClear(eye, teye);
     if (vis) { best = e; bd = d; bestVisible = true; }
   }

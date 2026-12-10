@@ -272,6 +272,8 @@
     "eval:abateshud": "node tools/eval/abateshud-check.mjs",
     "eval:botfaca": "node tools/eval/botfaca-check.mjs",
     "eval:botsentidos": "node tools/eval/bot-sentidos-check.mjs",
+    "eval:bot-olho": "node tools/eval/bots-01b-olho-check.mjs",
+    "eval:bot-ceu": "node tools/eval/bots-01-ceu-check.mjs",
     "eval:select:mutate": "node tools/eval/select-inflate.mjs mandrake,pagodeiro --mutate=skin",
     "assert:assets": "node tools/eval/assets-check.mjs",
     "strip:decalbg": "node tools/strip-decal-bg.mjs",

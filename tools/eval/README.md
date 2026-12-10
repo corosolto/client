@@ -31,6 +31,8 @@ com código 1 em falha crítica.
 | `vm-kick-sim.mjs` | Coice do viewmodel: near plane + pitch em rajada. Prova que a coronha não atravessa a lente no pico. | `vm_kick_sim.json` |
 | `duel-metrics-check.mjs` | BOT4 observa dano efetivo desde HP cheio, proteção, acerto fatal e cura; conserva a rajada final em diagnóstico e mata quatro mutantes. | `npm run eval:duel-metrics` |
 | `botsim.mjs` | Navegação dos bots: 60 s × 5 mapas com sementes fixas. Roda a classe `Game` de verdade com os mapas de verdade. | `npm run eval:bots` |
+| `bots-01b-olho-check.mjs` | Olho físico do jogador em aquisição, LOS, faca e mira NN: muro com jogador agachado, câmera alta/baixa e stubs externos. Entra em fast e deploy. Mutação causal: `--mutante=camera` deve reprovar as cláusulas geométricas. | `npm run eval:bot-olho` |
+| `bots-01-ceu-check.mjs` | Mira e tiros contra a geometria do alvo em Lajes e Escadão, com controles de desnível e vistas primeira/terceira pessoa. Entra em deploy; mede todos os ticks e guarda só amostras diagnósticas. Mutação causal: `--mutante=camera`. | `npm run eval:bot-ceu` |
 | `release-check.mjs` | Release usa o nome CSBR e as notas nativas do GitHub, que preservam PRs e contribuidores. | `npm run eval:release` |
 | `error-provenance-check.mjs` | Preserva erro externo no console/banco sem atribuí-lo ao jogo ou abrir issue automática. | `npm run eval:error-origin` |
 | `shader-budget-check.mjs` | Deriva do GLB real o orçamento de varyings da urna e protege fog/triplanar no piso WebGL1. | `npm run eval:shaderbudget` |
