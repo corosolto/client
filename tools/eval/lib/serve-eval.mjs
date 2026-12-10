@@ -44,8 +44,24 @@ export async function subirServe(porta, { url, aceita, env, cwd = RAIZ, script =
   });
   filho.stderr.setEncoding('utf8');
   filho.stderr.on('data', (parte) => { stderr = (stderr + parte).slice(-CAUDA_STDERR); });
-  const kill = () => { if (filho.exitCode === null && filho.signalCode === null) filho.kill(); };
-  process.on('exit', kill);
+  let prazoKill;
+  const vivo = () => filho.exitCode === null && filho.signalCode === null;
+  const killExit = () => { if (vivo()) filho.kill('SIGKILL'); };
+  const kill = () => {
+    if (!vivo()) return;
+    filho.kill();
+    // O filho de QA tem um segundo de graça; ignorar SIGTERM não pode prender a régua.
+    if (!prazoKill) { prazoKill = setTimeout(killExit, 1000); prazoKill.unref(); }
+  };
+  const aoSinal = (sinal) => {
+    killExit();
+    if (process.listenerCount(sinal) === 0) process.kill(process.pid, sinal);
+  };
+  const aoTerm = () => aoSinal('SIGTERM');
+  const aoInt = () => aoSinal('SIGINT');
+  process.once('SIGTERM', aoTerm);
+  process.once('SIGINT', aoInt);
+  process.on('exit', killExit);
 
   let saida = null;
   const encerrado = new AbortController();
@@ -53,7 +69,10 @@ export async function subirServe(porta, { url, aceita, env, cwd = RAIZ, script =
     filho.once('exit', (code, signal) => { saida = { code, signal }; });
     filho.once('error', (erro) => { saida = { erro }; });
     filho.once('close', () => {
-      process.removeListener('exit', kill);
+      clearTimeout(prazoKill);
+      process.removeListener('exit', killExit);
+      process.removeListener('SIGTERM', aoTerm);
+      process.removeListener('SIGINT', aoInt);
       encerrado.abort();
       resolve();
     });

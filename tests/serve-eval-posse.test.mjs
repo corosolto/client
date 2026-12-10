@@ -118,3 +118,91 @@ test('serve real recusa porta ocupada antes de resolver Astro', async () => {
     assert.doesNotMatch(stderr, /Error: ASTRO_NAO_DEVE_IMPORTAR/);
   } finally { await new Promise(resolve => intruso.close(resolve)); }
 });
+
+for (const caminho of ['tools/eval/lib/vm-palco.mjs', 'tools/eval/vm-attach-fallback-check.mjs', 'tools/eval/vm-maos-time.mjs']) {
+  test(`${caminho} recusa HTTP alheio antes de abrir o navegador`, async () => {
+    const intruso = http.createServer((_, res) => res.end('alheio'));
+    await new Promise(resolve => intruso.listen(0, '127.0.0.1', resolve));
+    const porta = intruso.address().port;
+    const base = `http://127.0.0.1:${porta}`;
+    try {
+      let iniciar;
+      if (caminho.endsWith('vm-palco.mjs')) {
+        const { subirServidor } = await import('../tools/eval/lib/vm-palco.mjs');
+        iniciar = () => subirServidor(porta);
+      } else {
+        const src = await readFile(new URL(`../${caminho}`, import.meta.url), 'utf8');
+        if (caminho.endsWith('vm-maos-time.mjs')) {
+          const inicio = src.indexOf('async function servidor() {');
+          const fim = src.indexOf('\n}\n', inicio) + 2;
+          assert.ok(inicio > 0 && fim > inicio);
+          iniciar = new Function('subirServe', 'base', 'port', 'root', `${src.slice(inicio, fim)}; return servidor;`)(subirServe, base, porta, process.cwd());
+        } else {
+          const inicio = src.indexOf('const srv = await subirServe(') >= 0 ? src.indexOf('const srv = await subirServe(') : src.indexOf('let srv = null;');
+          const fim = src.indexOf('const gRoot =', inicio);
+          assert.ok(inicio > 0 && fim > inicio);
+          const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+          iniciar = () => new AsyncFunction('subirServe', 'PORTA', 'BASE', `${src.slice(inicio, fim)}; return srv;`)(subirServe, porta, base);
+        }
+      }
+      await assert.rejects(iniciar, /porta ocupada.*nem foi iniciado/);
+    } finally { await new Promise(resolve => intruso.close(resolve)); }
+  });
+}
+
+test('prazo também encerra filho que ignora SIGTERM', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'serve-term-'));
+  const pidFile = join(dir, 'pid');
+  const helper = new URL('../tools/eval/lib/serve-eval.mjs', import.meta.url).href;
+  const code = `import { subirServe } from ${JSON.stringify(helper)}; try { await subirServe(${await portaLivre()}, {script:${JSON.stringify(fixture('filho-dono.mjs'))}}); process.exitCode=2; } catch(e) { console.error(e.message); process.exitCode=1; }`;
+  const child = spawn(process.execPath, ['--input-type=module', '-e', code], { env: { ...process.env, EVAL_BOOT_TIMEOUT_MS: '500', FILHO_SEM_RESPOSTA: '1', FILHO_IGNORA_TERM: '1', FILHO_PID_FILE: pidFile }, stdio: ['ignore', 'pipe', 'pipe'] });
+  let stderr = '';
+  child.stderr.on('data', chunk => { stderr += chunk; });
+  const limite = setTimeout(() => child.kill('SIGKILL'), 5000);
+  try {
+    const result = await new Promise(resolve => child.once('close', (status, signal) => resolve({ status, signal })));
+    assert.deepEqual(result, { status: 1, signal: null }, stderr);
+    assert.match(stderr, /prazo EVAL_BOOT_TIMEOUT_MS=500/);
+    const pid = Number(await readFile(pidFile, 'utf8'));
+    assert.throws(() => process.kill(pid, 0), { code: 'ESRCH' });
+  } finally {
+    clearTimeout(limite);
+    child.kill('SIGKILL');
+    try { process.kill(Number(await readFile(pidFile, 'utf8')), 'SIGKILL'); } catch (e) { if (!['ENOENT', 'ESRCH'].includes(e.code)) throw e; }
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+for (const sinal of ['SIGTERM', 'SIGINT']) {
+  test(`${sinal} no pai não deixa o servidor filho vivo`, async () => {
+    const porta = await portaLivre();
+    const helper = new URL('../tools/eval/lib/serve-eval.mjs', import.meta.url).href;
+    const code = `import { subirServe } from ${JSON.stringify(helper)}; const srv = await subirServe(${porta}, {script:${JSON.stringify(fixture('filho-dono.mjs'))}}); console.log(srv.filho.pid);`;
+    const pai = spawn(process.execPath, ['--input-type=module', '-e', code], { stdio: ['ignore', 'pipe', 'pipe'] });
+    let texto = '', stderr = '', pid;
+    pai.stderr.on('data', chunk => { stderr += chunk; });
+    const pronto = new Promise((resolve, reject) => {
+      pai.stdout.on('data', chunk => { texto += chunk; if (/^\d+\s*$/.test(texto)) resolve(Number(texto.trim())); });
+      pai.once('error', reject);
+    });
+    const fechado = new Promise(resolve => pai.once('close', (status, signal) => resolve({ status, signal })));
+    const limite = setTimeout(() => pai.kill('SIGKILL'), 5000);
+    try {
+      pid = await Promise.race([pronto, fechado.then(() => { throw new Error(`pai terminou antes do anúncio: ${stderr}`); })]);
+      pai.kill(sinal);
+      assert.deepEqual(await fechado, { status: null, signal: sinal }, stderr);
+      let respondeu = true;
+      const fim = Date.now() + 1000;
+      while (respondeu && Date.now() < fim) {
+        try { const r = await fetch(`http://127.0.0.1:${porta}/`, { signal: AbortSignal.timeout(100) }); await r.body?.cancel(); }
+        catch { respondeu = false; }
+        if (respondeu) await new Promise(resolve => setTimeout(resolve, 10));
+      }
+      assert.equal(respondeu, false, 'o filho não pode continuar servindo depois do cancelamento do pai');
+    } finally {
+      clearTimeout(limite);
+      pai.kill('SIGKILL');
+      if (pid) { try { process.kill(pid, 'SIGKILL'); } catch (e) { if (e.code !== 'ESRCH') throw e; } }
+    }
+  });
+}

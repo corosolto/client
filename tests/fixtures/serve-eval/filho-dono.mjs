@@ -1,6 +1,7 @@
 import http from 'node:http';
 import { writeFileSync } from 'node:fs';
 const porta = Number(process.argv[2]);
+if (process.env.FILHO_IGNORA_TERM) process.on('SIGTERM', () => {});
 const ruido = 'x'.repeat(Number(process.env.FILHO_RUIDO || 0));
 if (process.env.FILHO_PID_FILE) writeFileSync(process.env.FILHO_PID_FILE, String(process.pid));
 http.createServer((_, res) => { if (!process.env.FILHO_SEM_RESPOSTA) res.end('dono'); }).listen(porta, '127.0.0.1', () => {

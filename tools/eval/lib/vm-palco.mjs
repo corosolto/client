@@ -33,7 +33,6 @@ export async function abrirNavegador() {
 
 export async function subirServidor(porta) {
   const base = `http://127.0.0.1:${porta}`;
-  try { if ((await fetch(base)).ok) return { base, kill: () => {} }; } catch { /* sobe */ }
   const srv = await subirServe(porta);
   console.error(`servidor de eval na porta ${porta}: ${(srv.ms / 1000).toFixed(1)} s de boot`);
   return { base, kill: srv.kill };
