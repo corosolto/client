@@ -271,6 +271,9 @@ jobs:
       - name: Todo mapa devolve o que o game.js consome
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: npm run eval:mapcontrato
+      - name: Piscina fecha cantos, alturas e juntas (com controles negativos)
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: npm run eval:piscina-corners
       - name: Spawns orientam jogador e bots pelo consumidor real
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: |
