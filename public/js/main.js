@@ -810,7 +810,9 @@ const _armMusic = () => {
 // em capture ANTES do _armMusic, que vira no-op (musicArmed já true).
 /* RÉGUA:boot-splash-dismiss início */
 function dismissSplash(e) {
-  if (document.querySelector('#javaporcos-intro:modal')) return;
+  /* `.open` e não `:modal`: navegador sem a pseudo-classe lança SyntaxError no querySelector (#1503).
+     O intro só abre por showModal(), então aberto é o mesmo que modal. */
+  if (document.getElementById('javaporcos-intro')?.open) return;
   const sp = document.getElementById('boot-splash');
   if (!sp || !_splashReady || sp.classList.contains('gone')) return;
   if (e?.target?.closest?.('[data-splash-fica]')) return;
