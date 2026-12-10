@@ -187,6 +187,10 @@ window.__GEO_LANG__ = (function () {
     for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = (h * 16777619) >>> 0; }
     return ('0000000' + h.toString(16)).slice(-8);
   }
+  // Mesma normalização do backend; o payload conserva mensagem e source brutos (#1151).
+  function normalizaFingerprint(v){
+    return String(v === null || v === undefined ? '' : v).replace(/\bblob:(https?:\/\/[^\/\s]+)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, 'blob:$1');
+  }
 
   /* Espelha o `str()` de `src/pages/api/jserror.ts` (trim, depois corte): o que é hasheado
      tem que ser o que vai no corpo, ou o servidor não reconstrói o fingerprint (BUG-71). */
@@ -245,7 +249,7 @@ window.__GEO_LANG__ = (function () {
     if (reportando) return null;                           // guarda de laço
     try{
       var mFinal = corta(msg, 500) || '?', sFinal = corta(source, 300) || null;
-      var fp = digital(kind + '|' + mFinal + '|' + (sFinal || ''));
+      var fp = digital(kind + '|' + normalizaFingerprint(mFinal) + '|' + normalizaFingerprint(sFinal || ''));
       if (enviados[fp]) return { fp: fp, corpo: corpos[fp] || null }; // 1 envio automático por erro distinto
       if (!enviados[fp]) {
         if (externa) {
@@ -319,7 +323,7 @@ window.__GEO_LANG__ = (function () {
     if (carteira.test(sourceText + '\n' + String(stack || '') + '\n' + String(mensagem || ''))) return false;
     // MESMA redação da `PONTE_INJETADA_RE` de `src/lib/error-provenance.mjs` - se os dois
     // lados discordarem, a ponte come cota aqui ou volta a abrir issue lá (BUG-76).
-    var injetado = /\b(?:__gCrWeb[A-Za-z0-9_$]*|__firefox__|DarkReader|__REACT_DEVTOOLS_GLOBAL_HOOK__|__VUE_DEVTOOLS_GLOBAL_HOOK__|webkit\.messageHandlers)\b/;
+    var injetado = /\b(?:__gCrWeb[A-Za-z0-9_$]*|__firefox__|DarkReader|__REACT_DEVTOOLS_GLOBAL_HOOK__|__VUE_DEVTOOLS_GLOBAL_HOOK__|__XL_CALLBACK_xl(?:ReportStatistics|GetAppMetaData)_[0-9a-f]+|addEL_hook|webkit\.messageHandlers)\b/;
     if (injetado.test(sourceText + '\n' + String(stack || '') + '\n' + String(mensagem || ''))) return false;
     // MESMA redação da `AUTOMACAO_RE` de `src/lib/error-provenance.mjs`: se os dois lados
     // discordarem, o arnês come cota aqui ou volta a abrir issue lá (BUG-151).
@@ -495,6 +499,11 @@ window.__GEO_LANG__ = (function () {
     if (!window.__CS_MAIN_READY__ && interna) erroDoBoot = e.error || new Error(String(msg));
     if (lancamento.ativo && interna && !erroDeContexto(String(msg))) lancamento.fail(e.error || new Error(String(msg)), loc);
   });
+  /* Error de outro realm (iframe, extensão) falha no `instanceof` e virava `new Error('Error: Na')`:
+     a mesma rejeição abria duas famílias, `na` e `error: na` (#1494/#1495). */
+  function comoErro(r){
+    return r && typeof r === 'object' && typeof r.message === 'string' ? r : new Error(String(r));
+  }
   window.addEventListener('unhandledrejection', function(e){
     var r = e.reason;
     var interna = origemDoJogo(null, r && r.stack, String((r && r.message) || r || ''));
@@ -503,7 +512,7 @@ window.__GEO_LANG__ = (function () {
     }
     if (interna) showDebug('promise', (r && r.message) || String(r), r && r.stack);
     reporta('promise', (r && r.message) || String(r), null, r && r.stack, !interna);
-    if (lancamento.ativo && interna && !erroIgnoravel(r) && !erroDeRede((r && r.message) || r)) lancamento.fail(r instanceof Error ? r : new Error(String(r)), 'promise');
+    if (lancamento.ativo && interna && !erroIgnoravel(r) && !erroDeRede((r && r.message) || r)) lancamento.fail(comoErro(r), 'promise');
   });
 
   /* Um erro global sozinho não prova que o jogo parou (extensões de carteira injetam
