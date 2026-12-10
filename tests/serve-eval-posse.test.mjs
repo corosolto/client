@@ -1,0 +1,120 @@
+// subirServe só aceita a resposta HTTP depois que o PRÓPRIO filho anuncia que ligou a porta.
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import net from 'node:net';
+import { spawn } from 'node:child_process';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { subirServe } from '../tools/eval/lib/serve-eval.mjs';
+
+const fixture = (nome) => fileURLToPath(new URL(`./fixtures/serve-eval/${nome}`, import.meta.url));
+const portaLivre = () => new Promise((resolve) => {
+  const s = net.createServer();
+  s.listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => resolve(port)); });
+});
+
+test('intruso que pega a porta entre a sonda e o spawn não vira servidor pronto', async () => {
+  const porta = await portaLivre();
+  let atendidas = 0;
+  const intruso = http.createServer((_, res) => { atendidas++; res.end('intruso'); });
+  // Tenta ligar a cada 2 ms: entra assim que a sonda do subirServe solta a porta.
+  const insiste = setInterval(() => { if (!intruso.listening) intruso.listen(porta, '127.0.0.1').once('error', () => {}); }, 2);
+  try {
+    await assert.rejects(
+      subirServe(porta, { script: fixture('filho-sem-porta.mjs') }),
+      /filho-sem-porta\.mjs saiu com código 1/,
+    );
+    assert.ok(atendidas > 0, 'o intruso precisa ter respondido ao subirServe para o teste medir a corrida');
+  } finally {
+    clearInterval(insiste);
+    await new Promise((resolve) => (intruso.listening ? intruso.close(resolve) : resolve()));
+  }
+});
+
+test('filho que liga a porta e anuncia é aceito, mesmo com saída longa colada no anúncio', async () => {
+  const porta = await portaLivre();
+  const listeners = process.listenerCount('exit');
+  const srv = await subirServe(porta, { script: fixture('filho-dono.mjs'), env: { ...process.env, FILHO_RUIDO: '400', FILHO_PARCIAL: '1' } });
+  try {
+    assert.equal(await (await fetch(`${srv.base}/`)).text(), 'dono');
+  } finally {
+    srv.kill();
+    await srv.saiu;
+  }
+  assert.equal(process.listenerCount('exit'), listeners, 'listener do filho encerrado removido');
+});
+
+test('porta ocupada recusa antes de iniciar o filho', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'serve-posse-'));
+  const pidFile = join(dir, 'pid');
+  const intruso = http.createServer((_, res) => res.end('intruso'));
+  await new Promise(resolve => intruso.listen(0, '127.0.0.1', resolve));
+  try {
+    await assert.rejects(subirServe(intruso.address().port, { script: fixture('filho-dono.mjs'), env: { ...process.env, FILHO_PID_FILE: pidFile } }), /porta ocupada.*nem foi iniciado/);
+    await assert.rejects(readFile(pidFile), { code: 'ENOENT' });
+  } finally { await new Promise(resolve => intruso.close(resolve)); await rm(dir, { recursive: true, force: true }); }
+});
+
+test('anúncio de outra porta não autentica resposta HTTP', async () => {
+  const porta = await portaLivre();
+  let srv;
+  try {
+    await assert.rejects(async () => { srv = await subirServe(porta, { script: fixture('filho-dono.mjs'), env: { ...process.env, FILHO_ANUNCIO_PORTA: String(porta + 1) } }); }, /saiu com código 1/);
+  } finally { srv?.kill(); await srv?.saiu; }
+});
+
+test('saída antes de pronto conserva código e stderr sem reter listener', async () => {
+  const listeners = process.listenerCount('exit');
+  await assert.rejects(subirServe(await portaLivre(), { script: fixture('filho-sem-porta.mjs'), env: { ...process.env, FILHO_VIVE_MS: '20', FILHO_ERRO: 'falha intencional de boot' } }), /saiu com código 1[\s\S]*falha intencional de boot/);
+  assert.equal(process.listenerCount('exit'), listeners);
+});
+
+test('prazo único interrompe HTTP pendente e encerra o filho', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'serve-prazo-'));
+  const pidFile = join(dir, 'pid');
+  const porta = await portaLivre();
+  const helper = new URL('../tools/eval/lib/serve-eval.mjs', import.meta.url).href;
+  const code = `import { subirServe } from ${JSON.stringify(helper)}; try { await subirServe(${porta}, {script:${JSON.stringify(fixture('filho-dono.mjs'))}}); process.exitCode=2; } catch(e) { console.error(e.message); process.exitCode=1; }`;
+  const child = spawn(process.execPath, ['--input-type=module', '-e', code], { env: { ...process.env, EVAL_BOOT_TIMEOUT_MS: '500', FILHO_SEM_RESPOSTA: '1', FILHO_PID_FILE: pidFile }, stdio: ['ignore', 'pipe', 'pipe'] });
+  let stderr = '';
+  child.stderr.on('data', chunk => { stderr += chunk; });
+  const timer = setTimeout(() => child.kill('SIGKILL'), 5000);
+  try {
+    const result = await new Promise(resolve => child.once('close', (status, signal) => resolve({ status, signal })));
+    assert.deepEqual(result, { status: 1, signal: null }, stderr);
+    assert.match(stderr, /prazo EVAL_BOOT_TIMEOUT_MS=500/);
+    const pid = Number(await readFile(pidFile, 'utf8'));
+    assert.throws(() => process.kill(pid, 0), { code: 'ESRCH' });
+  } finally { clearTimeout(timer); await rm(dir, { recursive: true, force: true }); }
+});
+
+test('saída da régua encerra o servidor que ela iniciou', async () => {
+  const porta = await portaLivre();
+  const helper = new URL('../tools/eval/lib/serve-eval.mjs', import.meta.url).href;
+  const code = `import { subirServe } from ${JSON.stringify(helper)}; const srv = await subirServe(${porta}, {script:${JSON.stringify(fixture('filho-dono.mjs'))}}); console.log(srv.filho.pid); process.exit(0);`;
+  const child = spawn(process.execPath, ['--input-type=module', '-e', code], { stdio: ['ignore', 'pipe', 'pipe'] });
+  let stdout = '', stderr = '';
+  child.stdout.on('data', chunk => { stdout += chunk; });
+  child.stderr.on('data', chunk => { stderr += chunk; });
+  const status = await new Promise(resolve => child.once('close', resolve));
+  assert.equal(status, 0, stderr);
+  assert.match(stdout, /^\d+\s*$/);
+  await assert.rejects(fetch(`http://127.0.0.1:${porta}/`));
+});
+
+test('serve real recusa porta ocupada antes de resolver Astro', async () => {
+  const intruso = http.createServer((_, res) => res.end('intruso'));
+  await new Promise(resolve => intruso.listen(0, '127.0.0.1', resolve));
+  const loader = 'data:text/javascript,' + encodeURIComponent(`export function resolve(s,c,n) { if(s==='astro') throw Error('ASTRO_NAO_DEVE_IMPORTAR'); return n(s,c); }`);
+  const child = spawn(process.execPath, [`--experimental-loader=${loader}`, fileURLToPath(new URL('../tools/eval/serve.mjs', import.meta.url)), String(intruso.address().port)], { stdio: ['ignore', 'pipe', 'pipe'] });
+  let stderr = '';
+  child.stderr.on('data', chunk => { stderr += chunk; });
+  try {
+    assert.equal(await new Promise(resolve => child.once('close', resolve)), 1, stderr);
+    assert.match(stderr, /indisponível: EADDRINUSE/);
+    assert.doesNotMatch(stderr, /Error: ASTRO_NAO_DEVE_IMPORTAR/);
+  } finally { await new Promise(resolve => intruso.close(resolve)); }
+});

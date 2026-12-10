@@ -177,6 +177,7 @@ O gate é focal e não substitui QA visual dos corpos e skins.
 | Arquivo | O que faz |
 |---|---|
 | `serve.mjs` | Servidor estático pro harness. `npm run eval:serve` |
+| `lib/serve-eval.mjs` | `subirServe(porta, { url, aceita })`: inicia o filho, exige seu anúncio completo da porta e a resposta esperada dentro de `EVAL_BOOT_TIMEOUT_MS` (padrão em `PRAZO_BOOT_MS`). Porta ocupada reprova antes do spawn; saída precoce inclui código e stderr. `kill()` encerra o filho e `saiu` confirma o fechamento. O prazo vale só para boot, sem alterar réguas de desempenho. |
 | `harness.mjs` | Base compartilhada dos capturadores com Chrome. |
 | `measure.mjs` | Utilitários de medição. |
 | `shot.mjs`, `vmshot.mjs` | Screenshot simples. |
