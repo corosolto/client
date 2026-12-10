@@ -25,8 +25,11 @@ if (!config) throw new Error(`arma sem família paga: ${arma}`);
 const familia = config.family;
 const cfg = weaponCFG(arma);
 
+const manifest = process.argv.find(a => a.startsWith('--manifest='))?.slice('--manifest='.length)
+  || path.join(SCRIPT_DIR, 'paid-pack-manifest.json');
 const argumentos = [
   `--familia=${familia}`,
+  `--manifest=${manifest}`,
   `--arma=${arma}`,
   `--mint=${path.join(REPO_ROOT, `public/models/weapons/${arma}.glb`)}`,
   `--len=${cfg.len}`,
@@ -80,6 +83,7 @@ const runtime = path.join(PRIVATE_ROOT, familia, `${arma}-baked-runtime.glb`);
 const assemble = spawnSync('node', [
   path.join(REPO_ROOT, 'tools/viewmodels/assemble_paid_family.mjs'),
   '--family', familia, '--input', baked, '--output', runtime,
+  '--manifest', manifest,
 ], { encoding: 'utf8' });
 process.stdout.write(assemble.stdout.split('\n').filter((line) => line.includes('CORO_')).join('\n'));
 if (assemble.status !== 0) { console.error(assemble.stderr.slice(-2000)); process.exit(1); }

@@ -8,6 +8,8 @@
  * Mutantes (--mutante=<nome>), cada um apaga/inverte UMA linha do fonte real:
  * sem-disponivel, sem-aprovado, sem-posse, sem-desequipar, sem-redesenho, sem-nome-skin */
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { TRETA_SKINS, TRETA_WEAPON_SKINS, TRETA_GLOVES, TRETA_PACKS, TRETA_EYEWEAR } from '../../public/js/treta-catalog.js';
@@ -21,6 +23,11 @@ const MUTANTES = {
   'sem-disponivel': ['loja', "    if(!posse || server.available!==true || (server.slot || 'character')!=='character')continue;\n", "    if(!posse || (server.slot || 'character')!=='character')continue;\n"],
   'sem-aprovado': ['loja', '    if(!arte || arte.approved!==true || arte.model!==server.model_path || arte.character!==server.character_id)continue;\n', ''],
   'sem-posse': ['loja', '    const posse=inventory.find(p=>p.skin_id===server.id);\n', '    const posse=inventory.find(p=>p.skin_id!==server.id);\n'],
+  'fallback-sem-skin': ['main', '!travado && def.id === efetivo && !equipada', '!travado && def.id === efetivo && !equipada && currentChar === efetivo'],
+  'base-invertida': ['main', "String(!travado && def.id === efetivo && !equipada)", "String(!(!travado && def.id === efetivo && !equipada))"],
+  'fallback-travado': ['main', 'def && !personagemTravado(def) ? def', 'def && personagemTravado(def) ? def'],
+  'skin-sem-fallback': ['main', 'skin.equipped && def.id === efetivo', 'skin.equipped && def.id === currentChar'],
+  'base-com-skin': ['main', 'def.id === efetivo && !equipada', 'def.id === efetivo'],
   'sem-desequipar': ['main', '        if (equipada) {\n', '        if (!equipada) {\n'],
   'sem-redesenho': ['main', "if(!$('hub-roster-modal')?.hidden)hubRosterRender?.();", ''],
   'sem-skin-na-frase': ['main', "selected.name, skinAtual ? skinAtual.name : '');", "selected.name);"],
@@ -112,6 +119,26 @@ caso('RS4', 'equipped vem do inventário e o nome vem do catálogo do SERVIDOR',
   assert.equal(aqui(ligado).some((s) => s.name === localDoCliente), false, `nome saiu do catálogo local (${localDoCliente})`);
 });
 
+function renderRoster(fonte, currentChar, equipada) {
+  const nodes = new Map();
+  const element = () => ({ children: [], attrs: {}, dataset: {}, style: { setProperty() {} }, classList: { add() {} },
+    append(...items) { this.children.push(...items); }, appendChild(item) { this.children.push(item); },
+    replaceChildren() { this.children = []; }, setAttribute(k, v) { this.attrs[k] = v; }, focus() {} });
+  const $ = (id) => { if (!nodes.has(id)) nodes.set(id, element()); return nodes.get(id); };
+  const chars = [{ id: 'livre', team: 'E', name: 'Livre' }, { id: 'travado', team: 'E', name: 'Travado' }];
+  const contexto = { document: { createElement: element }, $, CHARACTERS: chars, currentChar, currentTeam: 'E',
+    hubRosterLado: 'E', hubRosterCat: null, hubRosterRender: null, settings: { pinnedChars: [], allyBots: 0, enemyBots: 0 },
+    personagemTravado: (def) => def.id === 'travado', nivelDoPersonagem: () => 1, podeNoLado: () => true,
+    ladoValido: () => 'E', ladosDe: () => ['E'], tretaSkinsDoArmario: () => equipada ? [{ character: 'livre', equipped: true, name: 'Skin', poster: '' }] : [],
+    factionDefinition: () => ({ crest: '' }), urlDoBrasao: () => '', tr: (x) => x, frase: () => '', FACTION_NAME: { E: 'E', B: 'B' },
+    PALETA: { E: { base: '' }, B: { base: '' } }, ICONE_CADEADO_PASSE: '',
+  };
+  const livre = fonte.slice(fonte.indexOf('const personagemLivre = '), fonte.indexOf('\n', fonte.indexOf('  : CHARACTERS.find(', fonte.indexOf('const personagemLivre = '))));
+  const roster = fonte.slice(fonte.indexOf('function openHubRoster('), fonte.indexOf('\nlet currentEnemyFaction', fonte.indexOf('function openHubRoster(')));
+  vm.runInNewContext(`${livre}\n${roster}\nopenHubRoster(false);`, contexto);
+  return $('hub-roster-grid').children.map((cell) => ({ classe: cell.className, nome: cell.children[0].children[1].textContent, pressed: cell.children[0].attrs['aria-pressed'] }));
+}
+
 caso('RS5', 'fiação do modal: armário no openHubRoster, equipar na célula de skin, desequipar no personagem base', () => {
   const importa = fonteMain.split('\n').find((l) => l.includes("from './treta-store.js'"));
   for (const nome of ['tretaSkinsDoArmario', 'equiparTretaSkin', 'desequiparTretaSkin']) {
@@ -125,8 +152,17 @@ caso('RS5', 'fiação do modal: armário no openHubRoster, equipar na célula de
   assert.ok(/hub-roster-cell hub-roster-cell--skin/.test(roster), 'não há célula de skin na grade');
   assert.ok(/skinButton\.onclick = async \(\) => \{[\s\S]{0,200}?equiparTretaSkin\(skin\.id\)/.test(roster), 'clique da skin não equipa a skin');
   assert.ok(/if \(equipada\) \{\s*\n\s*try \{ if \(!await desequiparTretaSkin\(\)\) throw new Error/.test(roster), 'clique do personagem base não desequipa a skin equipada');
-  assert.ok(/aria-pressed', String\(def\.id === currentChar && !equipada\)/.test(roster), 'personagem base segue aceso com skin equipada');
-  assert.ok(/aria-pressed', String\(skin\.equipped && def\.id === currentChar\)/.test(roster), 'célula de skin não reflete o equipado');
+  const base = renderRoster(fonteMain, 'livre', false);
+  assert.equal(base.find((c) => c.nome === 'Livre').pressed, 'true', 'card base livre não está selecionado');
+  assert.equal(base.find((c) => c.nome === 'Travado').pressed, 'false', 'card travado selecionado');
+  const fallbackSemSkin = renderRoster(fonteMain, 'travado', false);
+  assert.equal(fallbackSemSkin.filter((c) => c.pressed === 'true').length, 1, 'fallback sem skin precisa de um card selecionado');
+  assert.equal(fallbackSemSkin.find((c) => c.nome === 'Livre').pressed, 'true', 'card base do fallback sem skin não está selecionado');
+  const fallback = renderRoster(fonteMain, 'travado', true);
+  assert.equal(fallback.filter((c) => c.pressed === 'true').length, 1, 'fallback com skin precisa de um card selecionado');
+  assert.equal(fallback.find((c) => c.nome === 'Skin').pressed, 'true', 'skin equipada do fallback não está selecionada');
+  assert.ok(/const efetivo = personagemLivre\(CHARACTERS\.find\(\(c\) => c\.id === currentChar\) \|\| CHARACTERS\[0\], currentTeam\)\?\.id;/.test(roster), 'personagem efetivo não vem do fallback livre');
+  assert.ok(/skinButton\.setAttribute\('aria-pressed', String\(skin\.equipped && def\.id === efetivo\)/.test(roster), 'célula de skin não reflete o equipado');
   const expressao = roster.match(/\$\('hub-roster-selected'\)\.textContent = (frase\('selecionado'[^;]*);/)?.[1];
   assert.ok(expressao, 'a linha Selecionado não usa frase(selecionado, …)');
   const textoSelecionado = (skinAtual) => vm.runInNewContext(expressao, {
@@ -151,7 +187,7 @@ caso('RS5', 'fiação do modal: armário no openHubRoster, equipar na célula de
   const start=fonteMain.indexOf('function refreshMenuEquipment()');
   const end=fonteMain.indexOf('let hubMapReturnQuick',start);
   assert.ok(start>=0 && end>start,'handler de equipamento ausente');
-  const registration=fonteMain.split('\n').find(line=>line.startsWith("document.addEventListener('cs-treta-inventory-change',"));
+  const registration=fonteMain.split('\n').find(line=>line.trimStart().startsWith("document.addEventListener('cs-treta-inventory-change',"));
   assert.ok(registration,'evento de equipamento sem inscrição');
   const modal={hidden:false},events=new EventTarget();let renders=0;
   vm.runInNewContext(fonteMain.slice(start,end)+'\n'+registration,{
@@ -172,6 +208,24 @@ caso('RS6', 'sem conta e sem inventário o armário é vazio: o modal fica igual
   assert.deepEqual(aqui(api.skinsDeArmario([posse('lula-drip')], null, MANIFESTO)), []);
   assert.deepEqual(aqui(api.tretaSkinsDoArmario()), [], 'acessor sem estado carregado');
 });
+
+if (!MUT) {
+  const falhasEsperadas = {
+    'base-com-skin': 'fallback com skin precisa de um card selecionado',
+    'base-invertida': 'card base livre não está selecionado',
+    'fallback-travado': 'fallback sem skin precisa de um card selecionado',
+    'skin-sem-fallback': 'fallback com skin precisa de um card selecionado',
+    'fallback-sem-skin': 'fallback sem skin precisa de um card selecionado',
+  };
+  for (const [nome, mensagem] of Object.entries(falhasEsperadas)) {
+    const resultado = spawnSync(process.execPath, [fileURLToPath(import.meta.url), `--mutante=${nome}`], { encoding: 'utf8' });
+    const falhaCausal = resultado.stdout.split('\n').some((linha) => linha.startsWith('RED  RS5 ') && linha.endsWith(`: ${mensagem}`));
+    if (resultado.status !== 1 || !falhaCausal) {
+      falhas++;
+      console.log(`RED  mutante ${nome} não reprovou RS5`);
+    } else console.log(`MORDE ${nome}: RS5 reprovou`);
+  }
+}
 
 console.log(falhas ? `\n${falhas} RED${MUT ? ` [mutante ${MUT}]` : ''}` : `\nroster-skins: tudo verde${MUT ? ` [mutante ${MUT} NÃO pegou]` : ''}`);
 process.exit(falhas ? 1 : 0);

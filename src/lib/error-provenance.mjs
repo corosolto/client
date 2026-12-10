@@ -37,6 +37,11 @@ const AUTOMACAO_RE = /\bUtilityScript\b|\b__puppeteer_evaluation_script__\b|\bpp
 // (script-src sem blob: e sem 'unsafe-eval'). ESTREITA, exige source blob: — #798.
 const EVAL_CSP_RE = /\bEvalError\b.*'unsafe-eval' is not an allowed source of script/;
 const HTTP_URL_RE = /https?:\/\/[^\s)'"<>]+/gi;
+// Espelha o backend: só o UUID da object URL sai da chave; origem e sufixo ficam (#1151).
+const BLOB_UUID_RE = /\bblob:(https?:\/\/[^/\s]+)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
+export function normalizeFingerprintValue(value) {
+  return String(value ?? '').replace(BLOB_UUID_RE, 'blob:$1');
+}
 /* Assinaturas opacas de terceiro/extensão/resposta corrompida: mensagens sem
    pilha e sem nome de arquivo do próprio jogo que o navegador entrega já
    anonimizadas (CORS mascara "Script error.", Firefox emite "uncaught
@@ -54,7 +59,7 @@ const AMBIENTE_RE = /^sem_webgl:/i;
 const CARTEIRA_RE = /\b(?:window|globalThis|self)\.(?:ethereum|solana|tronWeb|tronLink|phantom|keplr|BinanceChain|coinbaseWalletExtension|web3)\b|\bCannot redefine property:\s*(?:ethereum|solana|web3)\b|\bFailed to connect to MetaMask\b/i;
 // Ponte de navegador/WebView/extensão injetada no documento: o filename vira a própria
 // página, e same-origin não inocenta. Nome de terceiro, com a caixa dele (BUG-76).
-const PONTE_INJETADA_RE = /\b(?:__gCrWeb[A-Za-z0-9_$]*|__firefox__|DarkReader|__REACT_DEVTOOLS_GLOBAL_HOOK__|__VUE_DEVTOOLS_GLOBAL_HOOK__|webkit\.messageHandlers)\b/;
+const PONTE_INJETADA_RE = /\b(?:__gCrWeb[A-Za-z0-9_$]*|__firefox__|DarkReader|__REACT_DEVTOOLS_GLOBAL_HOOK__|__VUE_DEVTOOLS_GLOBAL_HOOK__|__XL_CALLBACK_xl(?:ReportStatistics|GetAppMetaData)_[0-9a-f]+|addEL_hook|webkit\.messageHandlers)\b/;
 
 const normalizedOrigin = (value, base) => {
   if (!value) return null;
@@ -136,7 +141,7 @@ export const shouldDispatchCrash = (classification) => classification !== 'exter
 
 /* Família agrupa a issue: a mesma falha chega traduzida (#1425 GL, #1439 TR, #1445 FR) e com o
    prefixo do launch watchdog. O fingerprint segue por mensagem, igual ao `index.astro`. */
-const PREFIXO_CRASH_RE = /^(?:falha ao abrir (?:a |o )?[^:]{1,40}:\s*|uncaught\s+|(?:type|reference|syntax|range)error:\s*)+/i;
+const PREFIXO_CRASH_RE = /^(?:falha ao abrir (?:a |o )?[^:]{1,40}:\s*|uncaught\s+|(?:type|reference|syntax|range)?error:\s*)+/i;
 const ESPECIFICADOR_RE = /[“"'«‘]\s*([^”"'»’\s]+?)\s*[”"'»’]/;
 const NAO_MAPEADO_RE = /Failed to resolve module specifier|does not resolve to a valid URL|Module specifier, .*? does not start with/i;
 export function crashFamily(message = '') {
@@ -156,7 +161,7 @@ export const crashFamilyKey = (message) => `familia-${crashFingerprint('familia'
 /* Mesma receita do `digital()` de `index.astro`. A multiplicação é em ponto FLUTUANTE de
    propósito: passa de 2^53 e perde precisão — `Math.imul` daria outro número (BUG-71). */
 export function crashFingerprint(kind, message, source) {
-  const texto = `${kind}|${message ?? ''}|${source ?? ''}`;
+  const texto = `${kind}|${normalizeFingerprintValue(message)}|${normalizeFingerprintValue(source)}`;
   let h = 2166136261;
   for (let i = 0; i < texto.length; i++) { h ^= texto.charCodeAt(i); h = (h * 16777619) >>> 0; }
   return `0000000${h.toString(16)}`.slice(-8);

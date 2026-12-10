@@ -810,7 +810,9 @@ const _armMusic = () => {
 // em capture ANTES do _armMusic, que vira no-op (musicArmed já true).
 /* RÉGUA:boot-splash-dismiss início */
 function dismissSplash(e) {
-  if (document.querySelector('#javaporcos-intro:modal')) return;
+  /* `.open` e não `:modal`: navegador sem a pseudo-classe lança SyntaxError no querySelector (#1503).
+     O intro só abre por showModal(), então aberto é o mesmo que modal. */
+  if (document.getElementById('javaporcos-intro')?.open) return;
   const sp = document.getElementById('boot-splash');
   if (!sp || !_splashReady || sp.classList.contains('gone')) return;
   if (e?.target?.closest?.('[data-splash-fica]')) return;
@@ -1657,7 +1659,7 @@ function openHubRoster(updateRoute = true) {
       for (const skin of skinsDoChar) {
         const skinCell = document.createElement('div'); skinCell.className = 'hub-roster-cell hub-roster-cell--skin';
         const skinButton = document.createElement('button'); skinButton.type = 'button';
-        skinButton.setAttribute('aria-pressed', String(skin.equipped && def.id === currentChar));
+        skinButton.setAttribute('aria-pressed', String(skin.equipped && def.id === efetivo));
         const skinArt = document.createElement('img'); skinArt.src = skin.poster;
         skinArt.alt = ''; skinArt.loading = 'lazy';
         const skinName = document.createElement('span'); skinName.textContent = skin.name;
@@ -2271,7 +2273,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
     enemy: _escalados.filter((id) => !_podeNoLadoSp(id)),
   };
   const matchRoster = sessao
-    ? rosterDoServidor(side, charId)
+    ? rosterDoServidor(sessao, side, charId)
     : pickMatchRoster(faction, enemyFac, { allies: settingsDaPartida.allyBots, enemies: settingsDaPartida.enemyBots }, charId, false, _pinned);
   // Operação Flávio: VIP é corpo a mais em B; Zero Um escolhido no B é o próprio VIP. Só
   // offline — online o elenco do servidor já traz o VIP.
@@ -4792,11 +4794,11 @@ async function openInspectionScreen(target) {
 /* MULTIPLAYER — navegador de servidores, salas e sessão de rede. Aqui só se escolhe ONDE e
    EM QUE sala; a autoridade é do servidor. Desenho e decisões: docs/MULTIPLAYER.md. */
 
-/* `matchRoster` a partir do elenco do servidor. Personagem desconhecido cai no fallback em
-   vez de sumir e desalinhar o casamento de ids. */
-function rosterDoServidor(lado, charId) {
-  const roster = mpSessao.net.meta.roster || [];
-  const meu = mpSessao.net.yourEnt;
+/* Usa a sessão capturada: uma queda durante o preload zera `mpSessao` (#1383).
+   Personagem desconhecido preserva o slot com o fallback. */
+function rosterDoServidor(sessao, lado, charId) {
+  const roster = sessao.net.meta.roster || [];
+  const meu = sessao.net.yourEnt;
   const def = (r) => ({...(CHARACTERS.find((c) => c.id === r.char) || CHARACTERS[0]), skinId:r.skinId || null,eyewearId:r.eyewearId || null});
   return {
     allyDefs: roster.filter((r) => r.team === lado && r.id !== meu).map(def),
