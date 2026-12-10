@@ -130,6 +130,12 @@ com espaços e preservação das opções. `--mutante=sem-manifest` deve sair ve
 Com `--studio=../studio`, também executa o parser/main reais do endpoint via AST e
 sentinela no builder, sem importar Blender nem abrir manifests ou assets privados.
 
+`node tools/eval/torso-template-cache-check.mjs` mede o helper e o caller reais com
+geometrias sintéticas sob o mesmo id, ordens base/skin invertidas, reuso entre clones,
+filtros de ossos e ausência de malha/mão. `--mutante=por-id` reintroduz a herança do
+raio; `--mutante=clone` quebra o reuso por template. Ambos devem sair vermelho.
+O gate é focal e não substitui QA visual dos corpos e skins.
+
 | Arquivo | O que faz |
 |---|---|
 | `vmrig-test.mjs` | Rig do viewmodel a 240 Hz, em node puro. |
