@@ -44,7 +44,7 @@ prefix = prefix.replace("await import('node:fs')", '__fs');
 const rows = [];
 for (const arma of ['ak', 'pistol']) {
   for (const explicit of [false, true]) {
-    const manifest = explicit ? '/unused/licensed pack/paid manifest.json'
+    const manifest = explicit ? '/unused/licensed pack/paid=manifest.json'
       : path.join(root, 'tools/viewmodels/paid-pack-manifest.json');
     const args = [`--arma=${arma}`, '--render-only', '--template=/unused/template dir',
       '--bst=/unused/source tools', '--template-origin=1,2,3', '--template-scale=0.5'];
@@ -97,7 +97,7 @@ assemblyPrefix = assemblyPrefix.replaceAll('import.meta.url', '__callerURL').rep
 assemblyPrefix = assemblyPrefix.replace("await import('node:fs')", '__fs');
 for (const arma of ['ak', 'pistol']) {
   for (const explicit of [false, true]) {
-    const manifest = explicit ? '/unused/licensed pack/paid manifest.json'
+    const manifest = explicit ? '/unused/licensed pack/paid=manifest.json'
       : path.join(root, 'tools/viewmodels/paid-pack-manifest.json');
     const args = [`--arma=${arma}`];
     if (explicit) args.push(`--manifest=${manifest}`);

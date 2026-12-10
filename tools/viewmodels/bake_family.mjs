@@ -25,7 +25,8 @@ if (!config) throw new Error(`arma sem família paga: ${arma}`);
 const familia = config.family;
 const cfg = weaponCFG(arma);
 
-const manifest = arg('manifest') || path.join(SCRIPT_DIR, 'paid-pack-manifest.json');
+const manifest = process.argv.find(a => a.startsWith('--manifest='))?.slice('--manifest='.length)
+  || path.join(SCRIPT_DIR, 'paid-pack-manifest.json');
 const argumentos = [
   `--familia=${familia}`,
   `--manifest=${manifest}`,
