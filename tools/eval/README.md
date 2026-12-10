@@ -124,6 +124,12 @@ com mutante que restaura o raio central apesar do erro sorteado.
 
 ## 4. Viewmodel e rig — a família mais densa
 
+`node tools/eval/baked-manifest-check.mjs` executa o caller real até o primeiro
+`spawnSync`, interrompido pelo recorder, e cobra manifest absoluto padrão, override
+com espaços e preservação das opções. `--mutante=sem-manifest` deve sair vermelho.
+Com `--studio=../studio`, também executa o parser/main reais do endpoint via AST e
+sentinela no builder, sem importar Blender nem abrir manifests ou assets privados.
+
 | Arquivo | O que faz |
 |---|---|
 | `vmrig-test.mjs` | Rig do viewmodel a 240 Hz, em node puro. |
