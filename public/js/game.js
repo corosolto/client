@@ -1429,7 +1429,9 @@ export class Game {
        pediu número customizado. Fora do intervalo cai no padrão do modo. Empate em teto
        PAR (2×2 no melhor de 4) segue pro desempate por abates (já existente no _endMatch).
        Vira-Casaca é uma única disputa contínua, encerrada pela conversão do último rival. */
-    const requestedRounds = sanitizeRounds(roundsMax);
+    // O cenário (só solo, só na Piscina) traz o próprio teto, que passa pelo mesmo sanitizeRounds.
+    const cenarioDaPartida = !this.online && this._mapId === 'piscina_treta' ? cenario : null;
+    const requestedRounds = sanitizeRounds(cenarioDaPartida ? cenarioDaPartida.rounds : roundsMax);
     this._roundsMax = this.arena ? 1 : (requestedRounds || (this.ctf ? CTF_ROUNDS_MAX : ROUNDS_MAX));
     this.ctfPts = [];
     this.ctfCaps = { E: 0, B: 0 };   // total de capturas de bandeira por time (cumulativo na partida)
@@ -1488,9 +1490,7 @@ export class Game {
     for (const pk of this.world.pickups || []) {
       if (pk.mesh) this._assentarNoChao(pk.mesh, pk.x, pk.z, pk.folga ?? 0.01);
     }
-    this.cenario = !this.online && this._mapId === 'piscina_treta' ? cenario : null;
-    // O cenário é sempre melhor de 5, fora da expressão de `roundsMax` do main.js (régua: tools/eval/match-options-check.mjs).
-    if (this.cenario) this._roundsMax = this.cenario.rounds;
+    this.cenario = cenarioDaPartida;
   }
 
   /* ================= setup ================= */
