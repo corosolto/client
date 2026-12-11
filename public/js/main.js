@@ -2594,7 +2594,8 @@ function quitToMenu() {
   soltarPartida();
   if (typeof cenario !== 'undefined' && cenario) {
     const url = new URL(location.href);
-    url.searchParams.delete('cenario');
+    // `auto` lançaria outra partida no boot seguinte: quem sai do cenário pediu o menu
+    for (const chave of ['cenario', 'auto']) url.searchParams.delete(chave);
     location.replace(url.href);
     return;
   }
