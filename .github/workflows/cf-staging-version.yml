@@ -138,8 +138,11 @@ jobs:
           SHA: ${{ inputs.sha }}
         run: |
           set -euo pipefail
+          # Sem provisionamento automático: se um binding não resolver, o wrangler falha em vez
+          # de criar bucket, KV ou banco antes de enviar a versão.
           npx --no-install wrangler versions upload \
             --config wrangler.staging.toml \
+            --no-experimental-provision --no-experimental-auto-create \
             --message "version $SHA" 2>&1 | tee "$RUNNER_TEMP/wrangler-version-upload.log"
           VERSION_ID=$(grep 'Worker Version ID:' "$RUNNER_TEMP/wrangler-version-upload.log" | grep -Eo '[0-9a-fA-F]{8}-[0-9a-fA-F-]{27,}' | tail -n 1)
           URL=$(grep '^Version Preview URL: ' "$RUNNER_TEMP/wrangler-version-upload.log" | grep -Eo 'https://[^[:space:]]+\.workers\.dev' | tail -n 1)
