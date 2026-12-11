@@ -3,29 +3,37 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 // --self-test: cada mutante roda em processo à parte e precisa reprovar pelo motivo que mira; o caso nominal e
 // as cadências precisam passar. Só o processo pai decide.
 if (process.argv.includes('--self-test')) {
   const { spawnSync } = await import('node:child_process');
-  // o clipe compartilhado também afunda o pé: o mutante dele precisa reprovar pela altura, com ou sem pé
-  const motivo = { 'shared-strafe': /ART-002 FAIL: (?:foot,)?height\b/, afunda: /ART-002 FAIL: foot\n/, flutua: /ART-002 FAIL: hover\n/, 'piloto-compartilhado': /controlador usa o clipe compartilhado/, 'lados-trocados': /ART-002 FAIL: direction\n/, 'tempo-invertido': /ART-002 FAIL: direction\n/, 'compartilhado-trocado': /ART-002 FAIL: direction\n/, 'ciclo-invertido': /ART-002 FAIL: direction\n/, 'estado-trocado': /ART-002 FAIL: direction\b/ };
-  for (const mutant of ['', 'shared-strafe', 'afunda', 'flutua', 'piloto-compartilhado', 'lados-trocados', 'tempo-invertido', 'compartilhado-trocado', 'ciclo-invertido', 'estado-trocado']) {
+  // cada mutante precisa reprovar por um motivo que mira, não só reprovar
+  const motivos = (out) => new Set((out.match(/ART-002 FAIL: ([a-z,]+)/)?.[1] || '').split(',').filter(Boolean));
+  const mira = {
+    'shared-strafe': (o) => motivos(o).has('height'), afunda: (o) => motivos(o).has('foot'), flutua: (o) => motivos(o).has('hover'),
+    'piloto-compartilhado': (o) => /controlador usa o clipe compartilhado/.test(o), 'asset-ausente': (o) => /asset do piloto ausente ou inválido/.test(o),
+    'lados-trocados': (o) => motivos(o).has('asset') && motivos(o).has('direction'), 'tempo-invertido': (o) => motivos(o).has('direction'),
+    'compartilhado-trocado': (o) => motivos(o).has('direction'), 'ciclo-invertido': (o) => motivos(o).has('asset'),
+    'estado-trocado': (o) => motivos(o).has('direction'), 'tempo-negativo': (o) => motivos(o).has('direction'),
+  };
+  for (const mutant of ['', ...Object.keys(mira)]) {
     const result = spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...(mutant ? [`--mutante=${mutant}`] : [])], { cwd: root, encoding: 'utf8' });
-    assert.equal(result.status, mutant ? 1 : 0, `ART-002 ${mutant ? 'mutation' : 'baseline'}: ${result.stderr.slice(-900)}`);
-    // cada mutante precisa reprovar pelo motivo que mira, não só reprovar
-    assert.ok((mutant ? motivo[mutant].test(result.stdout + result.stderr) : (result.stdout + result.stderr).includes('ART-002 PASS')), `ART-002 ${mutant || 'baseline'}: ${(result.stdout + result.stderr).slice(-300)}`);
-    console.log(result.stdout.trim());
+    const out = result.stdout + result.stderr;
+    assert.equal(result.status, mutant ? 1 : 0, `ART-002 ${mutant || 'baseline'}: ${out.slice(-900)}`);
+    assert.ok(mutant ? mira[mutant](out) : out.includes('ART-002 PASS'), `ART-002 ${mutant || 'baseline'}: ${out.slice(-300)}`);
+    console.log(mutant ? `MUTANTE ${mutant} REPROVADO: ${[...motivos(out)].join(',') || 'assert'}` : result.stdout.trim());
   }
   // a direção não pode depender da janela: aquecimento, quadros por segundo e velocidade mudam e o veredito não
   const cadencias = [['--aquecimento=75'], ['--aquecimento=150'], ['--fps=15', '--aquecimento=19'], ['--fps=60', '--velocidade=0.9']];
-  for (const cadencia of cadencias) for (const mutant of ['', 'lados-trocados', 'ciclo-invertido']) {
+  for (const cadencia of cadencias) for (const mutant of ['', 'lados-trocados', 'tempo-negativo']) {
     const rotulo = cadencia.join(' ');
     const result = spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...cadencia, ...(mutant ? [`--mutante=${mutant}`] : [])], { cwd: root, encoding: 'utf8' });
     const out = result.stdout + result.stderr;
     assert.equal(result.status, mutant ? 1 : 0, `ART-002 ${rotulo} ${mutant || 'baseline'}: ${out.slice(-300)}`);
-    assert.ok(mutant ? motivo[mutant].test(out) : out.includes('ART-002 PASS'), `ART-002 ${rotulo} ${mutant || 'baseline'}: ${out.slice(-300)}`);
+    assert.ok(mutant ? mira[mutant](out) : out.includes('ART-002 PASS'), `ART-002 ${rotulo} ${mutant || 'baseline'}: ${out.slice(-300)}`);
     console.log(`${rotulo} ${mutant || 'baseline'}: ${mutant ? 'REPROVADO por direction' : 'PASS'}`);
   }
   console.log('ART-002 SELF-TEST PASS');
@@ -101,8 +109,14 @@ function measure(name, action) {
   for (let i = 0; i < aquecimento; i++) step(1, lat);
   const heights = [];
   let minFoot = Infinity, maxLowestFoot = -Infinity;
+  // o controlador precisa tocar o clipe para a frente: soma do avanço do tempo da ação, dando a volta no laço
+  let avanco = 0, tAntes = action.time;
   for (let i = 0; i < 60; i++) {
     step(1, lat);
+    const dur = action.getClip().duration;
+    let dt = action.time - tAntes;
+    if (dt > dur / 2) dt -= dur; else if (dt < -dur / 2) dt += dur;
+    avanco += dt; tAntes = action.time;
     if (i % 5) continue;
     model.group.updateMatrixWorld(true);
     mesh.skeleton.update();
@@ -119,38 +133,45 @@ function measure(name, action) {
     heights.push(head.y - hip.y);
   }
   // o controlador precisa ter escolhido o estado do lado pedido
-  return { height: heights.reduce((a, b) => a + b, 0) / heights.length, minFoot, maxLowestFoot, estado: c.curName };
+  return { height: heights.reduce((a, b) => a + b, 0) / heights.length, minFoot, maxLowestFoot, estado: c.curName, avanco };
 }
-// Direção medida no próprio clipe, não na janela do controlador: assim não depende de fase, quadros por
-// segundo nem velocidade. O pé no ar vai para o lado do passo; o deslocamento lateral de cada pé contra o
-// quadril, ponderado pela altura dele sobre o outro, soma positivo para a esquerda do modelo (+x).
-// Toda janela do tamanho de um ciclo de referência, em qualquer início, precisa andar para o lado certo:
-// um clipe certo na maior parte e invertido num trecho reprova.
+// Os dois clipes do piloto aprovados, fixados pelo conteúdo. Arte nova exige trocar o pin num commit revisado:
+// assim nenhum GLB montado para enganar a régua de direção chega a ser medido como se fosse o aprovado.
+const PILOTO_SHA256 = {
+  strafe_left: '4f54c3dc3edcea2f8960d5a7f5fe2ac07ccdc229f04b4bcd28af7e2881450b27',
+  strafe_right: 'c7a4e9a3c7b7da55ed977db21c67e9c97720d33a815216288e64c083adcf0a00',
+};
+async function clipeFixado(name) {
+  const bytes = fs.readFileSync(assetPath(`models/anims/esquerdomacho/${name}.glb`));
+  const sha = createHash('sha256').update(bytes).digest('hex');
+  const loader = new GLTFLoader();
+  const gltf = await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
+  return { sha, clip: gltf.animations[0] };
+}
+const mesmoClipe = (a, b) => a && b && a.tracks.length === b.tracks.length && a.tracks.every((t, i) => {
+  const u = b.tracks[i];
+  return t.name === u.name && t.times.length === u.times.length && t.times.every((x, j) => x === u.times[j]) && t.values.every((x, j) => x === u.values[j]);
+});
+// Direção medida no próprio clipe, num laço inteiro amostrado por igual: não depende de fase, quadros por
+// segundo, velocidade nem da duração do ciclo. O pé no ar vai para o lado do passo; o deslocamento lateral de
+// cada pé contra o quadril, ponderado pela altura dele sobre o outro, soma positivo para a esquerda do modelo (+x).
 const POR_SEGUNDO = 240;
-function clipDrift(clip, ciclo) {
+function clipDrift(clip) {
   const mixer = new THREE.AnimationMixer(c.mixer.getRoot());
   const action = mixer.clipAction(clip); action.play();
-  const n = Math.max(POR_SEGUNDO, Math.round(clip.duration * POR_SEGUNDO)), passos = new Float64Array(n);
-  let prev = null;
+  const n = Math.max(POR_SEGUNDO, Math.round(clip.duration * POR_SEGUNDO));
+  let prev = null, drift = 0;
   for (let i = 0; i <= n; i++) {
     mixer.setTime(clip.duration * (i % n) / n);
     model.group.updateMatrixWorld(true);
     const hips = model.group.worldToLocal(c.corpo.get('Hips').getWorldPosition(new THREE.Vector3()));
     const feet = ['LeftFoot', 'RightFoot'].map((bone) => model.group.worldToLocal(c.corpo.get(bone).getWorldPosition(new THREE.Vector3())));
     const low = Math.min(feet[0].y, feet[1].y), x = feet.map((foot) => foot.x - hips.x);
-    if (prev) for (const k of [0, 1]) passos[i - 1] += (feet[k].y - low) * (x[k] - prev[k]);
+    if (prev) for (const k of [0, 1]) drift += (feet[k].y - low) * (x[k] - prev[k]);
     prev = x;
   }
   action.stop(); mixer.uncacheRoot(mixer.getRoot());
-  // janelas de um ciclo de referência, com início a cada oitavo de ciclo, dando a volta no laço
-  const largura = Math.max(1, Math.round(ciclo / clip.duration * n)), passo = Math.max(1, Math.floor(largura / 8));
-  const janelas = [];
-  for (let inicio = 0; inicio < n; inicio += passo) {
-    let soma = 0;
-    for (let j = 0; j < largura; j++) soma += passos[(inicio + j) % n];
-    janelas.push(soma);
-  }
-  return { drift: passos.reduce((x, y) => x + y, 0) * Math.min(1, ciclo / clip.duration), janelas };
+  return { drift };
 }
 const reasons = new Set();
 for (const name of ['strafe_left', 'strafe_right']) {
@@ -190,6 +211,13 @@ for (const name of ['strafe_left', 'strafe_right']) {
     clip.duration = d * 3;
     selected = c.mixer.clipAction(clip);
   }
+  if (process.argv.includes('--mutante=tempo-negativo')) {
+    // mutante: o controlador toca o clipe certo de trás para frente (timeScale negado a cada leitura)
+    const acao = c.mixer.clipAction(selected.getClip().clone());
+    let escala = 1;
+    Object.defineProperty(acao, 'timeScale', { configurable: true, get: () => -escala, set: (v) => { escala = v; } });
+    selected = acao;
+  }
   if (sinkMutant || hoverMutant) {
     const clip = selected.getClip().clone();
     const hip = clip.tracks.find((track) => track.name === 'Hips.position');
@@ -198,19 +226,20 @@ for (const name of ['strafe_left', 'strafe_right']) {
     selected = c.mixer.clipAction(clip);
   }
   assert.ok(selected && shared, `${name}: both clips are required`);
-  // o ciclo de referência é o laço do clipe compartilhado do mesmo lado
-  const ciclo = shared.getClip().duration;
-  const dirActual = clipDrift(selected.getClip(), ciclo), dirShared = clipDrift(shared.getClip(), ciclo);
+  // o clipe que o controlador toca precisa ser, faixa a faixa, o GLB fixado do piloto
+  const fixado = await clipeFixado(name);
+  if (fixado.sha !== PILOTO_SHA256[name] || !mesmoClipe(selected.getClip(), fixado.clip)) reasons.add('asset');
+  const dirActual = clipDrift(selected.getClip()), dirShared = clipDrift(shared.getClip());
   const actual = measure(name, selected), baseline = measure(name, shared);
-  console.log(`${name}: selected=${actual.height.toFixed(4)}m shared=${baseline.height.toFixed(4)}m improvement=${(actual.height-baseline.height).toFixed(4)}m foot=${actual.minFoot.toFixed(4)}m maxLowest=${actual.maxLowestFoot.toFixed(4)}m sharedMax=${baseline.maxLowestFoot.toFixed(4)}m swing=${dirActual.drift.toFixed(4)} [${Math.min(...dirActual.janelas.map(Math.abs)).toFixed(4)}..] sharedSwing=${dirShared.drift.toFixed(4)} state=${actual.estado}`);
+  console.log(`${name}: selected=${actual.height.toFixed(4)}m shared=${baseline.height.toFixed(4)}m improvement=${(actual.height-baseline.height).toFixed(4)}m foot=${actual.minFoot.toFixed(4)}m maxLowest=${actual.maxLowestFoot.toFixed(4)}m sharedMax=${baseline.maxLowestFoot.toFixed(4)}m swing=${dirActual.drift.toFixed(4)} sharedSwing=${dirShared.drift.toFixed(4)} state=${actual.estado} playback=${actual.avanco.toFixed(3)}s`);
   if (actual.height <= baseline.height + 0.02) reasons.add('height');
   if (actual.minFoot < -0.01) reasons.add('foot');
   if (actual.maxLowestFoot > Math.max(0.02, baseline.maxLowestFoot + 0.01)) reasons.add('hover');
   // direção fixa por lado no espaço do modelo (esquerda = +x): o piloto e o clipe compartilhado do mesmo lado
   // precisam andar para ela, então nem uma troca do piloto nem uma troca do compartilhado passam
   const esperado = name.endsWith('left') ? 1 : -1;
-  if ([...dirActual.janelas, ...dirShared.janelas].some((d) => Math.sign(d) !== esperado || Math.abs(d) < 0.03)) reasons.add('direction');
-  if (actual.estado !== name || baseline.estado !== name) reasons.add('direction');
+  if ([dirActual.drift, dirShared.drift].some((d) => Math.sign(d) !== esperado || Math.abs(d) < 0.03)) reasons.add('direction');
+  if (actual.estado !== name || baseline.estado !== name || !(actual.avanco > 0) || !(baseline.avanco > 0)) reasons.add('direction');
   for (let i = 0; i < 120; i++) step(0, 0);
   assert.equal(c.curName, 'idle', `${name}: return to idle`);
   assert.ok(Math.abs(c.leanK) < 0.001, `${name}: lean returns to zero`);
