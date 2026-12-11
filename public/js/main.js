@@ -2411,7 +2411,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   game = new Game({
     /* MP: o servidor manda no tamanho — sobrescreve AMBOS os campos do formato local
        (o allyBots/enemyBots do save não pode vencer o teamSize da sala). */
-    settings: settingsDaPartida, cenario: sessao ? null : cenario,
+    settings: settingsDaPartida, cenario: sessao || typeof cenario === 'undefined' ? null : cenario,
     renderer, textures, sfx,
     playerCharId: charId, playerSkinId, playerEyewearId, playerGloveId, playerWeaponSkins, playerKnifeSkinId, playerTeam: side, playerFaction: faction, enemyFaction: enemyFac, mapId: currentMap,
     nickname: $('nick-input').value, testMode, mobile: TOUCH, matchRoster, matchWeapons, economia,
