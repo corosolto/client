@@ -291,7 +291,7 @@ const oficina = new URLSearchParams(location.search).get('oficina') === '1';
 const MAPAS_MENU = mapasDoMenu(oficina);
 let currentMap = mapaDaSessao({ urlMap, savedMap: settings.map, pinned: settings.mapPinned, oficina });
 // sem save a rotação não avança; com ?map= o save pisaria a escolha fixada do jogador
-if (!urlMap) { settings.map = currentMap; saveSettings(); }
+if (!urlMap && !cenario) { settings.map = currentMap; saveSettings(); }
 
 /* ---------------- menu backdrop (orbiting map) ---------------- */
 let menuScene = new THREE.Scene();
@@ -5846,7 +5846,7 @@ function finishBoot() {
   // Boot no fim do módulo: `restoreHubRoute()` pode abrir o multiplayer, que lê `mpEl`/`mpNos` (#707).
 show('main-menu');   // mobile agora entra no menu normal (fase 1: controles de toque)
   if (HUB_ENABLED) {
-    if (!location.pathname.startsWith('/u/')) hubNavigate({ map: currentMap, personagem: currentChar }, true); // /u/<perfil> fica limpo para compartilhar
+    if (!cenario && !location.pathname.startsWith('/u/')) hubNavigate({ map: currentMap, personagem: currentChar }, true); // /u/<perfil> fica limpo para compartilhar
     restoreHubRoute();
   }
   /* RÉGUA:boot-pending-entry início */
