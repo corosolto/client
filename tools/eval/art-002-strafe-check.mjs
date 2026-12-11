@@ -76,7 +76,7 @@ function measure(name, action) {
   }
   return { height: heights.reduce((a, b) => a + b, 0) / heights.length, minFoot, maxLowestFoot };
 }
-let failed = false;
+const reasons = new Set();
 for (const name of ['strafe_left', 'strafe_right']) {
   const shared = c.mixer.clipAction(pack.animations.find((a) => a.name === name));
   let pilot;
@@ -99,7 +99,9 @@ for (const name of ['strafe_left', 'strafe_right']) {
   assert.ok(selected && shared, `${name}: both clips are required`);
   const actual = measure(name, selected), baseline = measure(name, shared);
   console.log(`${name}: selected=${actual.height.toFixed(4)}m shared=${baseline.height.toFixed(4)}m improvement=${(actual.height-baseline.height).toFixed(4)}m foot=${actual.minFoot.toFixed(4)}m maxLowest=${actual.maxLowestFoot.toFixed(4)}m sharedMax=${baseline.maxLowestFoot.toFixed(4)}m`);
-  if (actual.height <= baseline.height + 0.02 || actual.minFoot < -0.01 || actual.maxLowestFoot > Math.max(0.02, baseline.maxLowestFoot + 0.01)) failed = true;
+  if (actual.height <= baseline.height + 0.02) reasons.add('height');
+  if (actual.minFoot < -0.01) reasons.add('foot');
+  if (actual.maxLowestFoot > Math.max(0.02, baseline.maxLowestFoot + 0.01)) reasons.add('hover');
   for (let i = 0; i < 120; i++) step(0, 0);
   assert.equal(c.curName, 'idle', `${name}: return to idle`);
   assert.ok(Math.abs(c.leanK) < 0.001, `${name}: lean returns to zero`);
@@ -115,5 +117,5 @@ for (const [id, weapon] of [['esquerdomacho', 'pistol'], ['mst', 'ak']]) {
     assert.deepEqual(Array.from(actual.values), Array.from(shared.values), `${id}/${weapon}/${name}: must use shared clip`);
   }
 }
-if (failed) { console.error('ART-002 FAIL: torso or foot measurement failed'); process.exitCode = 1; }
+if (reasons.size) { console.error(`ART-002 FAIL: ${[...reasons].sort().join(',')}`); process.exitCode = 1; }
 else console.log('ART-002 PASS: both directions improve over the shared clips');
