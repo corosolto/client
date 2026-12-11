@@ -181,6 +181,8 @@ test('scenario round count lives in the scenario entry', async () => {
   // o teto do cenário passa pelo sanitizeRounds, como qualquer partida, e não é reescrito depois
   assert.match(game, /if \(cenarioDaPartida\) roundsMax = cenarioDaPartida\.rounds;\n\s*const requestedRounds = sanitizeRounds\(roundsMax\);/);
   assert.doesNotMatch(game, /this\._roundsMax = this\.cenario\.rounds/);
+  // CTF e arena offline na Piscina não recebem o cenário, nem passado direto ao construtor
+  assert.match(game, /const cenarioDaPartida = !this\.online && !this\.ctf && !this\.arena && this\._mapId === 'piscina_treta' \? cenario : null;/);
   assert.match(main, /cenarioLancamento \? cenarioLancamento\.rounds : matchRounds\(\)/);
 });
 
