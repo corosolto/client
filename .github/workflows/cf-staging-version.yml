@@ -180,7 +180,9 @@ jobs:
           PROXY_CF_TOKEN: ${{ secrets.CF_STAGING_VERSION_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           SHA: ${{ inputs.sha }}
+          REVISAO: ${{ inputs.revisao }}
           HASH_FERRAMENTAS: ${{ steps.ferramentas.outputs.hash }}
+          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler-saida.ndjson
         run: |
           set -euo pipefail
           [ "$(bash "$FERRAMENTAS/tools/cf/versao-staging/hash-ferramentas.sh" "$FERRAMENTAS")" = "$HASH_FERRAMENTAS" ] \
@@ -204,19 +206,31 @@ jobs:
             --tag "$TAG" --message "version $SHA" 2>&1 | tee "$RUNNER_TEMP/wrangler-version-upload.log"
           ENVIO=${PIPESTATUS[0]}
           set -e
+          # O resumo sai antes de qualquer conferência: um run que falha depois ainda registra
+          # a versão enviada.
+          VERSION_ID=$(jq -r 'select(.type == "version-upload") | .version_id // empty' "$WRANGLER_OUTPUT_FILE_PATH" 2>/dev/null | tail -n 1 || true)
+          URL=$(jq -r 'select(.type == "version-upload") | .preview_url // empty' "$WRANGLER_OUTPUT_FILE_PATH" 2>/dev/null | tail -n 1 || true)
+          {
+            echo "### Versão do csb-staging enviada sem promover"
+            echo "Commit: $SHA"
+            echo "Revisão: $REVISAO"
+            echo "Tag: $TAG"
+            echo "Versão: ${VERSION_ID:-não informada pelo wrangler (saída $ENVIO)}"
+            echo "URL: ${URL:-ausente}"
+          } >> "$GITHUB_STEP_SUMMARY"
           # Com erro ou timeout o POST pode ter gravado: a lista por tag diz o que existe.
           "${PROXY[@]}" -- "${LISTA[@]}" --tag="$TAG" > "$RUNNER_TEMP/versoes-depois.json"
           COM_TAG=$(jq -r '.comTag | join(" ")' "$RUNNER_TEMP/versoes-depois.json")
           QTD=$(jq '.comTag | length' "$RUNNER_TEMP/versoes-depois.json")
-          [ "$ENVIO" = 0 ] || { echo "::error::o envio saiu com $ENVIO; versões com a tag $TAG: ${COM_TAG:-nenhuma}"; exit 1; }
-          [ "$QTD" = 1 ] || { echo "::error::$QTD versões com a tag $TAG: ${COM_TAG:-nenhuma}"; exit 1; }
-          VERSION_ID=$(grep 'Worker Version ID:' "$RUNNER_TEMP/wrangler-version-upload.log" | grep -Eo '[0-9a-fA-F]{8}-[0-9a-fA-F-]{27,}' | tail -n 1)
-          URL=$(grep '^Version Preview URL: ' "$RUNNER_TEMP/wrangler-version-upload.log" | grep -Eo 'https://[^[:space:]]+\.workers\.dev' | tail -n 1)
-          [ -n "$VERSION_ID" ] && [ -n "$URL" ] || {
-            echo "::error::Wrangler não retornou ID e URL da versão"
+          echo "Versões com a tag $TAG: ${COM_TAG:-nenhuma}" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$ENVIO" != 0 ]; then echo "::error::o envio saiu com $ENVIO; versões com a tag $TAG: ${COM_TAG:-nenhuma}"; exit 1; fi
+          if [ "$QTD" != 1 ]; then echo "::error::$QTD versões com a tag $TAG: ${COM_TAG:-nenhuma}"; exit 1; fi
+          if [ -z "$VERSION_ID" ] || [ -z "$URL" ]; then
+            echo "::error::Wrangler não retornou ID e URL da versão (ID: ${VERSION_ID:-ausente}; URL: ${URL:-ausente}; com a tag: $COM_TAG)"
             exit 1
-          }
-          [ "$VERSION_ID" = "$COM_TAG" ] || { echo "::error::a versão enviada ($VERSION_ID) não é a que leva a tag $TAG ($COM_TAG)"; exit 1; }
+          fi
+          if [ "$VERSION_ID" != "$COM_TAG" ]; then echo "::error::a versão enviada ($VERSION_ID) não é a que leva a tag $TAG ($COM_TAG)"; exit 1; fi
+          if [[ "$URL" != "https://${VERSION_ID:0:8}-"*.workers.dev ]]; then echo "::error::URL de preview inesperada: $URL"; exit 1; fi
           echo "version_id=$VERSION_ID" >> "$GITHUB_OUTPUT"
           echo "url=$URL" >> "$GITHUB_OUTPUT"
       - name: Verifica a versão (build, áudio e viewmodels)
@@ -226,20 +240,6 @@ jobs:
         run: |
           set -euo pipefail
           node tools/cf/verifica-deploy.mjs --base="$CANDIDATE_URL" --sha="$SHA" | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Resumo
-        env:
-          SHA: ${{ inputs.sha }}
-          REVISAO: ${{ inputs.revisao }}
-          URL: ${{ steps.upload.outputs.url }}
-          VERSION_ID: ${{ steps.upload.outputs.version_id }}
-        run: |
-          {
-            echo "### Versão do csb-staging enviada sem promover"
-            echo "Commit: $SHA"
-            echo "Revisão: $REVISAO"
-            echo "Versão: $VERSION_ID"
-            echo "URL: $URL"
-          } >> "$GITHUB_STEP_SUMMARY"
       - name: Registro do proxy da API
         if: always()
         run: |
