@@ -111,6 +111,7 @@ for (const [id, weapon] of [['esquerdomacho', 'pistol'], ['mst', 'ak']]) {
   for (const name of ['strafe_left', 'strafe_right']) {
     const actual = other.ctrl.actions[name]?.getClip().tracks.find((track) => track.name === 'Hips.quaternion');
     const shared = pack.animations.find((clip) => clip.name === name).tracks.find((track) => track.name === 'Hips.quaternion');
+    assert.ok(actual, `${id}/${weapon}/${name}: shared strafe clip is not bound`);
     assert.deepEqual(Array.from(actual.values), Array.from(shared.values), `${id}/${weapon}/${name}: must use shared clip`);
   }
 }
