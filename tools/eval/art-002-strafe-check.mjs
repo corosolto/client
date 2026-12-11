@@ -60,28 +60,23 @@ const pack = await new Promise((resolve, reject) => new GLTFLoader().load('model
 const mutant = process.argv.includes('--mutante=shared-strafe');
 const sinkMutant = process.argv.includes('--mutante=afunda');
 const hoverMutant = process.argv.includes('--mutante=flutua');
-// quadros de corrida antes da janela medida: muda a fase em que a medição começa
+// quadros de corrida antes da janela de altura e de pé; a direção não usa essa janela
 const aquecimento = Number(process.argv.find((a) => a.startsWith('--aquecimento='))?.slice(14) ?? 60);
 assert.ok(Number.isInteger(aquecimento) && aquecimento >= 0, 'aquecimento inválido');
-const step = (moving, lateral) => c.update(1 / 60, moving, !!moving, Math.abs(lateral), false, lateral);
+// cadência da simulação: quadros por segundo e velocidade lateral em m/s
+const fps = Number(process.argv.find((a) => a.startsWith('--fps='))?.slice(6) ?? 60);
+const velocidade = Number(process.argv.find((a) => a.startsWith('--velocidade='))?.slice(13) ?? 3.5);
+assert.ok(fps > 0 && velocidade > 0, 'cadência inválida');
+const step = (moving, lateral) => c.update(1 / fps, moving, !!moving, Math.abs(lateral), false, lateral);
 function measure(name, action) {
   c.actions[name]?.stop(); c.actions[name] = action;
   for (let i = 0; i < 120; i++) step(0, 0);
-  const lat = name.endsWith('left') ? -3.5 : 3.5;
+  const lat = (name.endsWith('left') ? -velocidade : velocidade) * (process.argv.includes('--mutante=estado-trocado') ? -1 : 1);
   for (let i = 0; i < aquecimento; i++) step(1, lat);
   const heights = [];
   let minFoot = Infinity, maxLowestFoot = -Infinity;
-  // Direção: o pé que está no ar vai para o lado do passo. Ponderar o deslocamento lateral de cada pé
-  // (contra o quadril) pela altura dele sobre o outro não depende da fase em que a janela começa.
-  let drift = 0, prevStance = null;
   for (let i = 0; i < 60; i++) {
     step(1, lat);
-    model.group.updateMatrixWorld(true);
-    const hips = model.group.worldToLocal(c.corpo.get('Hips').getWorldPosition(new THREE.Vector3()));
-    const feet = ['LeftFoot', 'RightFoot'].map((bone) => model.group.worldToLocal(c.corpo.get(bone).getWorldPosition(new THREE.Vector3())));
-    const low = Math.min(feet[0].y, feet[1].y);
-    if (prevStance) for (const k of [0, 1]) drift += (feet[k].y - low) * ((feet[k].x - hips.x) - prevStance[k]);
-    prevStance = feet.map((foot) => foot.x - hips.x);
     if (i % 5) continue;
     model.group.updateMatrixWorld(true);
     mesh.skeleton.update();
@@ -97,7 +92,39 @@ function measure(name, action) {
     const hip = c.corpo.get('Hips').getWorldPosition(new THREE.Vector3());
     heights.push(head.y - hip.y);
   }
-  return { height: heights.reduce((a, b) => a + b, 0) / heights.length, minFoot, maxLowestFoot, drift };
+  // o controlador precisa ter escolhido o estado do lado pedido
+  return { height: heights.reduce((a, b) => a + b, 0) / heights.length, minFoot, maxLowestFoot, estado: c.curName };
+}
+// Direção medida no próprio clipe, não na janela do controlador: assim não depende de fase, quadros por
+// segundo nem velocidade. O pé no ar vai para o lado do passo; o deslocamento lateral de cada pé contra o
+// quadril, ponderado pela altura dele sobre o outro, soma positivo para a esquerda do modelo (+x).
+// Toda janela do tamanho de um ciclo de referência, em qualquer início, precisa andar para o lado certo:
+// um clipe certo na maior parte e invertido num trecho reprova.
+const POR_SEGUNDO = 240;
+function clipDrift(clip, ciclo) {
+  const mixer = new THREE.AnimationMixer(c.mixer.getRoot());
+  const action = mixer.clipAction(clip); action.play();
+  const n = Math.max(POR_SEGUNDO, Math.round(clip.duration * POR_SEGUNDO)), passos = new Float64Array(n);
+  let prev = null;
+  for (let i = 0; i <= n; i++) {
+    mixer.setTime(clip.duration * (i % n) / n);
+    model.group.updateMatrixWorld(true);
+    const hips = model.group.worldToLocal(c.corpo.get('Hips').getWorldPosition(new THREE.Vector3()));
+    const feet = ['LeftFoot', 'RightFoot'].map((bone) => model.group.worldToLocal(c.corpo.get(bone).getWorldPosition(new THREE.Vector3())));
+    const low = Math.min(feet[0].y, feet[1].y), x = feet.map((foot) => foot.x - hips.x);
+    if (prev) for (const k of [0, 1]) passos[i - 1] += (feet[k].y - low) * (x[k] - prev[k]);
+    prev = x;
+  }
+  action.stop(); mixer.uncacheRoot(mixer.getRoot());
+  // janelas de um ciclo de referência, com início a cada oitavo de ciclo, dando a volta no laço
+  const largura = Math.max(1, Math.round(ciclo / clip.duration * n)), passo = Math.max(1, Math.floor(largura / 8));
+  const janelas = [];
+  for (let inicio = 0; inicio < n; inicio += passo) {
+    let soma = 0;
+    for (let j = 0; j < largura; j++) soma += passos[(inicio + j) % n];
+    janelas.push(soma);
+  }
+  return { drift: passos.reduce((x, y) => x + y, 0) * Math.min(1, ciclo / clip.duration), janelas };
 }
 const reasons = new Set();
 for (const name of ['strafe_left', 'strafe_right']) {
@@ -121,6 +148,22 @@ for (const name of ['strafe_left', 'strafe_right']) {
     }
     selected = c.mixer.clipAction(clip);
   }
+  if (process.argv.includes('--mutante=ciclo-invertido')) {
+    // mutante: dois ciclos certos e um terceiro tocado ao contrário, no mesmo clipe
+    const base = selected.getClip(), clip = base.clone(), d = base.duration;
+    for (const track of clip.tracks) {
+      const n = track.times.length, size = track.getValueSize(), v = track.values;
+      const times = new Float32Array(n * 3), values = new v.constructor(v.length * 3);
+      for (let ciclo = 0; ciclo < 3; ciclo++) for (let i = 0; i < n; i++) {
+        times[ciclo * n + i] = track.times[i] + ciclo * d + (ciclo ? 1e-4 : 0);
+        const origem = ciclo === 2 ? n - 1 - i : i;
+        values.set(v.subarray(origem * size, (origem + 1) * size), (ciclo * n + i) * size);
+      }
+      track.times = times; track.values = values;
+    }
+    clip.duration = d * 3;
+    selected = c.mixer.clipAction(clip);
+  }
   if (sinkMutant || hoverMutant) {
     const clip = selected.getClip().clone();
     const hip = clip.tracks.find((track) => track.name === 'Hips.position');
@@ -129,15 +172,19 @@ for (const name of ['strafe_left', 'strafe_right']) {
     selected = c.mixer.clipAction(clip);
   }
   assert.ok(selected && shared, `${name}: both clips are required`);
+  // o ciclo de referência é o laço do clipe compartilhado do mesmo lado
+  const ciclo = shared.getClip().duration;
+  const dirActual = clipDrift(selected.getClip(), ciclo), dirShared = clipDrift(shared.getClip(), ciclo);
   const actual = measure(name, selected), baseline = measure(name, shared);
-  console.log(`${name}: selected=${actual.height.toFixed(4)}m shared=${baseline.height.toFixed(4)}m improvement=${(actual.height-baseline.height).toFixed(4)}m foot=${actual.minFoot.toFixed(4)}m maxLowest=${actual.maxLowestFoot.toFixed(4)}m sharedMax=${baseline.maxLowestFoot.toFixed(4)}m swing=${actual.drift.toFixed(4)} sharedSwing=${baseline.drift.toFixed(4)}`);
+  console.log(`${name}: selected=${actual.height.toFixed(4)}m shared=${baseline.height.toFixed(4)}m improvement=${(actual.height-baseline.height).toFixed(4)}m foot=${actual.minFoot.toFixed(4)}m maxLowest=${actual.maxLowestFoot.toFixed(4)}m sharedMax=${baseline.maxLowestFoot.toFixed(4)}m swing=${dirActual.drift.toFixed(4)} [${Math.min(...dirActual.janelas.map(Math.abs)).toFixed(4)}..] sharedSwing=${dirShared.drift.toFixed(4)} state=${actual.estado}`);
   if (actual.height <= baseline.height + 0.02) reasons.add('height');
   if (actual.minFoot < -0.01) reasons.add('foot');
   if (actual.maxLowestFoot > Math.max(0.02, baseline.maxLowestFoot + 0.01)) reasons.add('hover');
   // direção fixa por lado no espaço do modelo (esquerda = +x): o piloto e o clipe compartilhado do mesmo lado
   // precisam andar para ela, então nem uma troca do piloto nem uma troca do compartilhado passam
   const esperado = name.endsWith('left') ? 1 : -1;
-  if ([actual.drift, baseline.drift].some((d) => Math.sign(d) !== esperado || Math.abs(d) < 0.03)) reasons.add('direction');
+  if ([...dirActual.janelas, ...dirShared.janelas].some((d) => Math.sign(d) !== esperado || Math.abs(d) < 0.03)) reasons.add('direction');
+  if (actual.estado !== name || baseline.estado !== name) reasons.add('direction');
   for (let i = 0; i < 120; i++) step(0, 0);
   assert.equal(c.curName, 'idle', `${name}: return to idle`);
   assert.ok(Math.abs(c.leanK) < 0.001, `${name}: lean returns to zero`);
