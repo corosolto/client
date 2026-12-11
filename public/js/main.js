@@ -2363,8 +2363,8 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   const economia = sessao
     ? economiaLigada({ busca: location.search, online: true, meta: sessao.net?.meta || null, wpnMode: 'all', mapa: currentMap })
     : economiaLigada({ busca: location.search, wpnMode: selecaoArmas.wpnMode, mapa: currentMap });
-  const _armasDaPartida = [...new Set([charWeapon(charId), ...matchWeapons, _qaVmWeapon, cenario?.weapon, economia ? 'pistol' : null])].filter(Boolean);
-  const _vmStartWeapon = _qaVmWeapon || (sessao
+  const _armasDaPartida = [...new Set([charWeapon(charId), ...matchWeapons, _qaVmWeapon, !sessao && cenario?.weapon, economia ? 'pistol' : null])].filter(Boolean);
+  const _vmStartWeapon = (!sessao && cenario?.weapon) || _qaVmWeapon || (sessao
     ? sessao.net.meta.roster.find((r) => r.id === sessao.net.yourEnt)?.weapon || charWeapon(charId)
     : economia ? 'pistol' : settings.wpnMode === 'awp' ? 'awp' : settings.wpnMode === 'knife' ? 'knife'
       : settings.wpnMode === 'pistols' ? 'pistol' : charWeapon(charId));
