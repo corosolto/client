@@ -39,9 +39,11 @@ concurrency:
 
 jobs:
   version:
-    # Só a definição revisada em main roda com o token. Uma cópia numa branch pode tirar
-    # esta linha; a barreira de verdade é o environment restrito a main (pedido ao Ruben).
+    # Só a definição revisada em main roda com o token. A linha abaixo vale na cópia
+    # revisada; a barreira é o environment, que só libera o segredo para runs de main
+    # (DEC-018). O segredo é exclusivo dele: os workflows de deploy seguem com os seus.
     if: github.ref == 'refs/heads/main'
+    environment: csb-staging-version
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -89,14 +91,14 @@ jobs:
         env:
           AUDIO_PACK_URL: ${{ vars.AUDIO_PACK_URL }}
           AUDIO_PACK_SHA256: ${{ vars.AUDIO_PACK_SHA256 }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_WORKERS_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_STAGING_VERSION_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
         run: bash scripts/fetch-audio.sh --prefetch-r2
       - name: Baixa viewmodels privados do R2
         env:
           VM_R2_BUCKET: corosolto-private
           VM_REQUIRED: '1'
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_WORKERS_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_STAGING_VERSION_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
         run: bash scripts/fetch-viewmodels.sh
       # O build consome o cache verificado, sem token.
@@ -112,7 +114,7 @@ jobs:
       # esperado para o job.
       - name: Confere que o upload não muda tags do Worker
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_WORKERS_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_STAGING_VERSION_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           SHA: ${{ inputs.sha }}
         run: |
@@ -133,7 +135,7 @@ jobs:
       - name: Envia a versão sem promover
         id: upload
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_WORKERS_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_STAGING_VERSION_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           SHA: ${{ inputs.sha }}
         run: |
