@@ -163,6 +163,20 @@ test('registro tem método e caminho, sem cabeçalhos, token, chave ou conta', a
   }
 });
 
+test('perfil r2 só lê objetos do bucket privado', async (t) => {
+  const c = await cenario(t, { perfil: 'r2' });
+  const base = `/client/v4/accounts/${CONTA}/r2/buckets/corosolto-private/objects`;
+  assert.equal((await pede(c.porta, 'GET', `${base}/viewmodels/abc123.glb`, { auth: c.chave })).status, 200);
+  assert.equal((await pede(c.porta, 'GET', `${base}/audio/pack.zip`, { auth: c.chave })).status, 200);
+  assert.equal((await pede(c.porta, 'PUT', `${base}/audio/pack.zip`, { auth: c.chave, corpo: 'x' })).status, 403);
+  assert.equal((await pede(c.porta, 'DELETE', `${base}/audio/pack.zip`, { auth: c.chave })).status, 403);
+  assert.equal((await pede(c.porta, 'GET', `${base}/../objects/x`, { auth: c.chave })).status, 403);
+  assert.equal((await pede(c.porta, 'GET', `${base}/.hidden`, { auth: c.chave })).status, 403);
+  assert.equal((await pede(c.porta, 'GET', `/client/v4/accounts/${CONTA}/r2/buckets/outro/objects/x`, { auth: c.chave })).status, 403);
+  assert.equal((await pede(c.porta, 'GET', `/client/v4/accounts/${CONTA}/workers/services/${WORKER}`, { auth: c.chave })).status, 403);
+  assert.equal(c.up.pedidos.length, 2);
+});
+
 test('o comando recebe a chave e a base do proxy, nunca o token real; recusa vira código 3', async (t) => {
   const up = await upstreamFalso();
   t.after(() => up.fecha());

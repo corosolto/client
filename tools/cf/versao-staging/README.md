@@ -42,12 +42,19 @@ entre outros: `PATCH .../script-settings` (o wrangler o chama quando as tags rel
 `cf:service=`/`cf:environment=`), deployments, schedules, subdomain, rotas, domínios e
 qualquer escrita em R2.
 
-Ao subir o wrangler em `main`, refaça o ensaio: rode o `versions upload` dentro do proxy contra
-uma API falsa e compare as linhas do registro com a tabela.
+O workflow para se o wrangler instalado em `main` não for o `WRANGLER_VERSAO` do proxy. Ao
+subir o wrangler, refaça o ensaio (o `versions upload` e o `r2 object get` dentro do proxy, contra
+uma API falsa), compare as linhas do registro com as tabelas e só então mude a constante.
 
 O POST de versão passa uma vez por execução do workflow: o primeiro cria o marcador
 `post-versao` em `--estado` (abertura exclusiva) antes de repassar, e qualquer outro POST,
 inclusive o retry interno do wrangler depois de timeout ou 5xx, recebe 403.
+
+### Perfil `r2`
+
+Para as duas leituras de pacote privado com `CF_WORKERS_TOKEN`: só `GET
+/accounts/<conta>/r2/buckets/corosolto-private/objects/<chave>`, com a chave restrita a
+segmentos `[A-Za-z0-9._-]` sem `.`/`..`. É a única chamada do `wrangler r2 object get --remote`.
 
 ## `listar-versoes.mjs`
 
@@ -55,6 +62,25 @@ Roda dentro do proxy e lê todas as versões do `csb-staging`, página a página
 (`page`/`per_page`), até a página vazia ou `result_info.total_count`. Imprime
 `{"versoes": N, "comTag": [ids]}` com as versões cuja anotação `workers/tag` é a tag pedida.
 Página repetida, resposta fora do formato ou mais de 400 páginas reprovam.
+
+## Isolamento do build
+
+O `npm ci` e o `npm run build:cf` do commit enviado rodam código de terceiros. Por isso:
+
+1. As ferramentas (este diretório e o wrangler de `main`) são instaladas com
+   `npm ci --ignore-scripts`, sem `go+w`, e o `hash-ferramentas.sh` (caminho, tipo, modo, dono,
+   alvo de link e conteúdo) vira saída do passo antes de qualquer script de terceiros rodar.
+2. Os pacotes privados são lidos em seguida, no checkout do runner, pelo wrangler das
+   ferramentas (`bin/npx` atende só `npx --no-install wrangler r2 object get`) dentro do proxy
+   no perfil `r2`. O `fetch-audio.sh` sem `--prefetch-r2` e o `fetch-viewmodels.mjs` pulam o
+   download quando o `manifest.json` e os GLB conferidos já estão no lugar.
+3. `build-isolado.sh` cria o usuário `construtor` (só o próprio grupo, em `cron.deny` e
+   `at.deny`), prova que ele não usa sudo nem escreve nas ferramentas, no checkout, no
+   diretório do node ou nos arquivos do runner, copia a árvore sem `node_modules`/`dist` para a
+   casa dele e roda `npm ci && npm run build:cf` num `systemd-run` com ambiente limpo (sem token),
+   `NoNewPrivileges` e `/tmp` próprio. Depois mata todo processo do usuário, trava a conta, aceita
+   em `dist/` só arquivo comum (sem hard link) e diretório, copia `dist/` de volta e confere o
+   hash das ferramentas.
 
 ## Testes
 

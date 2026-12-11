@@ -101,31 +101,49 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 22
-      - run: npm ci
+      # Antes de qualquer script de terceiros: ferramentas sem lifecycle, hash delas e os pacotes
+      # privados. Depois, o build roda como outro usuário, sem token (build-isolado.sh).
+      - name: Instala as ferramentas sem scripts de terceiros
+        id: ferramentas
+        run: |
+          set -euo pipefail
+          cd "$FERRAMENTAS"
+          npm ci --ignore-scripts --no-audit --no-fund
+          esperado=$(node tools/cf/versao-staging/proxy-api.mjs --versao-wrangler)
+          instalado=$(node -p 'require("./node_modules/wrangler/package.json").version')
+          [ "$instalado" = "$esperado" ] || { echo "::error::wrangler $instalado em main; a lista do proxy é do $esperado (tools/cf/versao-staging/README.md)"; exit 1; }
+          chmod -R go-w "$FERRAMENTAS"
+          echo "hash=$(bash tools/cf/versao-staging/hash-ferramentas.sh "$FERRAMENTAS")" >> "$GITHUB_OUTPUT"
       # A leitura dos pacotes privados usa a credencial que o CI já tem para isso, a mesma
-      # destas duas etapas no cf-staging-deploy. O segredo do environment fica só com o
-      # envio: o token do Worker csb-staging não recebe leitura do R2 (DEC-018).
+      # destas duas etapas no cf-staging-deploy, injetada pelo proxy no perfil r2. O segredo do
+      # environment fica só com o envio: o token do Worker não recebe leitura do R2 (DEC-018).
       - name: Baixa pacote de áudio privado
         env:
           AUDIO_PACK_URL: ${{ vars.AUDIO_PACK_URL }}
           AUDIO_PACK_SHA256: ${{ vars.AUDIO_PACK_SHA256 }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_WORKERS_TOKEN }}
+          PROXY_CF_TOKEN: ${{ secrets.CF_WORKERS_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-        run: bash scripts/fetch-audio.sh --prefetch-r2
+        run: |
+          set -euo pipefail
+          PATH="$FERRAMENTAS/tools/cf/versao-staging/bin:$PATH" node "$FERRAMENTAS/tools/cf/versao-staging/proxy-api.mjs" --perfil=r2 \
+            --registro="$RUNNER_TEMP/proxy-api.log" --estado="$RUNNER_TEMP/proxy-estado" -- bash scripts/fetch-audio.sh --prefetch-r2
       - name: Baixa viewmodels privados do R2
         env:
           VM_R2_BUCKET: corosolto-private
           VM_REQUIRED: '1'
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_WORKERS_TOKEN }}
+          PROXY_CF_TOKEN: ${{ secrets.CF_WORKERS_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-        run: bash scripts/fetch-viewmodels.sh
-      # O build consome o cache verificado, sem token.
-      - name: Build Cloudflare
+        run: |
+          set -euo pipefail
+          PATH="$FERRAMENTAS/tools/cf/versao-staging/bin:$PATH" node "$FERRAMENTAS/tools/cf/versao-staging/proxy-api.mjs" --perfil=r2 \
+            --registro="$RUNNER_TEMP/proxy-api.log" --estado="$RUNNER_TEMP/proxy-estado" -- bash scripts/fetch-viewmodels.sh
+      - name: Build Cloudflare isolado
         env:
           AUDIO_PACK_URL: ${{ vars.AUDIO_PACK_URL }}
           AUDIO_PACK_SHA256: ${{ vars.AUDIO_PACK_SHA256 }}
           CS_BUILD_SHA: ${{ inputs.sha }}
-        run: npm run build:cf
+          HASH_FERRAMENTAS: ${{ steps.ferramentas.outputs.hash }}
+        run: bash "$FERRAMENTAS/tools/cf/versao-staging/build-isolado.sh"
       # O `versions upload` faz PATCH nas configurações do Worker quando as tags relidas têm
       # `cf:service=` ou `cf:environment=`. O proxy recusa esse PATCH em qualquer caso; esta
       # leitura só falha antes do envio no caso comum. Resposta fora do formato para o job.
@@ -136,7 +154,7 @@ jobs:
           SHA: ${{ inputs.sha }}
         run: |
           set -euo pipefail
-          # O build divide a árvore com este passo: a configuração enviada é a do commit.
+          # dist/ voltou do build isolado para este checkout: a configuração enviada é a do commit.
           git diff --quiet "$SHA" -- wrangler.staging.toml || { echo "::error::wrangler.staging.toml mudou depois do checkout"; exit 1; }
           # shellcheck disable=SC2016 # o curl expande no bash filho, com a chave e a base do proxy
           node "$FERRAMENTAS/tools/cf/versao-staging/proxy-api.mjs" --perfil=upload \
@@ -159,8 +177,11 @@ jobs:
           PROXY_CF_TOKEN: ${{ secrets.CF_STAGING_VERSION_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           SHA: ${{ inputs.sha }}
+          HASH_FERRAMENTAS: ${{ steps.ferramentas.outputs.hash }}
         run: |
           set -euo pipefail
+          [ "$(bash "$FERRAMENTAS/tools/cf/versao-staging/hash-ferramentas.sh" "$FERRAMENTAS")" = "$HASH_FERRAMENTAS" ] \
+            || { echo "::error::as ferramentas mudaram depois do hash"; exit 1; }
           PROXY=(node "$FERRAMENTAS/tools/cf/versao-staging/proxy-api.mjs" --perfil=upload
             --registro="$RUNNER_TEMP/proxy-api.log" --estado="$RUNNER_TEMP/proxy-estado")
           LISTA=(node "$FERRAMENTAS/tools/cf/versao-staging/listar-versoes.mjs")
@@ -174,7 +195,7 @@ jobs:
           # de criar bucket, KV ou banco antes de enviar a versão. O proxy deixa passar um só
           # POST de versão, então o retry interno do wrangler não cria uma segunda.
           set +e
-          "${PROXY[@]}" -- npx --no-install wrangler versions upload \
+          "${PROXY[@]}" -- node "$FERRAMENTAS/node_modules/wrangler/bin/wrangler.js" versions upload \
             --config wrangler.staging.toml \
             --no-experimental-provision --no-experimental-auto-create \
             --tag "$TAG" --message "version $SHA" 2>&1 | tee "$RUNNER_TEMP/wrangler-version-upload.log"

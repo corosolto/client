@@ -10,6 +10,8 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 export const WORKER = 'csb-staging';
+export const BUCKET_PRIVADO = 'corosolto-private';
+export const WRANGLER_VERSAO = '4.164.0';
 export const UPSTREAM_PADRAO = 'https://api.cloudflare.com/client/v4';
 const PREFIXO = '/client/v4';
 const LIMITE_CORPO = 256 * 1024 * 1024;
@@ -21,7 +23,7 @@ const ENV_REMOVIDAS = [
   'CLOUDFLARE_API_HEADERS', 'CLOUDFLARE_COMPLIANCE_REGION', 'WRANGLER_CI_MATCH_TAG',
 ];
 
-// Derivada do wrangler 4.164.0 (README.md ao lado); fora desta lista, tudo é recusado.
+// Derivada do wrangler WRANGLER_VERSAO (README.md ao lado); fora desta lista, tudo é recusado.
 export function regras(perfil, conta) {
   const a = `/accounts/${conta}`;
   const w = `${a}/workers/scripts/${WORKER}`;
@@ -36,6 +38,14 @@ export function regras(perfil, conta) {
       { metodo: 'POST', caminho: `${w}/versions`, query: ['bindings_inherit'], unico: 'post-versao' },
       { metodo: 'GET', caminho: `${a}/workers/workers/${WORKER}`, query: [] },
     ];
+  }
+  if (perfil === 'r2') {
+    const base = `${a}/r2/buckets/${BUCKET_PRIVADO}/objects/`;
+    return [{
+      metodo: 'GET',
+      casa: (p) => p.startsWith(base) && /^[A-Za-z0-9_-][A-Za-z0-9._-]*(\/[A-Za-z0-9_-][A-Za-z0-9._-]*)*$/.test(p.slice(base.length)),
+      query: [],
+    }];
   }
   throw new Error(`perfil desconhecido: ${perfil}`);
 }
@@ -187,6 +197,7 @@ function args(argv) {
 }
 
 async function main() {
+  if (process.argv[2] === '--versao-wrangler') { process.stdout.write(`${WRANGLER_VERSAO}\n`); return; }
   const { opcoes, comando } = args(process.argv.slice(2));
   for (const k of ['perfil', 'registro', 'estado']) if (!opcoes[k]) throw new Error(`--${k} é obrigatório`);
   const conta = process.env.CLOUDFLARE_ACCOUNT_ID;
