@@ -2479,7 +2479,9 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   retryPending();
   armSwitchHook();
   game.onOpenSettings = () => { game.setPaused(true); settingsReturn = 'pause-menu'; show('settings-panel'); };
-  game.onCamViewChange = (mode) => { if (!cenarioLancamento) { settings.camView = mode; $('set-camera').value = mode; saveSettings(); } };
+  // o seletor da pausa mostra sempre a câmera em uso; só fora do cenário ela vira preferência salva
+  game.onCamViewChange = (mode) => { $('set-camera').value = mode; if (!cenarioLancamento) { settings.camView = mode; saveSettings(); } };
+  if (cenarioLancamento) $('set-camera').value = game.camView;
   // pausa nova = botão destrutivo desarmado (senão um "CLIQUE DE NOVO" velho sobrevive
   // até a pausa seguinte e o primeiro clique já confirmaria)
   /* `applyCinematicScreen` morreu no 495a6d889 e a chamada ficou: o `ReferenceError` dentro

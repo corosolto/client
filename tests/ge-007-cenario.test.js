@@ -176,3 +176,11 @@ test('scenario round count lives in the scenario entry', async () => {
   assert.match(game, /if \(this\.cenario\) this\._roundsMax = this\.cenario\.rounds;/);
   assert.match(main, /cenarioLancamento \? cenarioLancamento\.rounds : matchRounds\(\)/);
 });
+
+test('the pause camera selector shows the camera the scenario uses', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const source = await readFile(new URL('../public/js/main.js', import.meta.url), 'utf8');
+  // salvo em terceira pessoa, o cenário começa em primeira: o seletor precisa mostrar primeira
+  assert.match(source, /game\.onCamViewChange = \(mode\) => \{ \$\('set-camera'\)\.value = mode; if \(!cenarioLancamento\) \{ settings\.camView = mode; saveSettings\(\); \} \};/);
+  assert.match(source, /if \(cenarioLancamento\) \$\('set-camera'\)\.value = game\.camView;/);
+});
