@@ -58,11 +58,11 @@ jobs:
           # Só código que já entrou em staging pela política de merge roda com o token:
           # o commit precisa ser ancestral de origin/staging (merge de PR revisado).
           git merge-base --is-ancestor "$SHA" origin/staging || { echo "::error::$SHA não está em staging"; exit 1; }
-          # Um [build] no wrangler.toml roda comando dentro do `versions upload`, já com o token.
-          if grep -Eq '^\s*\[build\]' wrangler.staging.toml; then
-            echo "::error::wrangler.staging.toml com [build]: o upload rodaria um comando com o token"; exit 1
-          fi
-          grep -Eq '^name = "csb-staging"$' wrangler.staging.toml || { echo "::error::wrangler.staging.toml não aponta para csb-staging"; exit 1; }
+          # A configuração do Worker é a mesma da ponta de staging, que o cf-staging-deploy já
+          # aplica: o upload não roda [build], não aplica migração e não muda tags do Worker.
+          git diff --quiet origin/staging "$SHA" -- wrangler.staging.toml || {
+            echo "::error::wrangler.staging.toml de $SHA difere do de origin/staging"; exit 1
+          }
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 22
