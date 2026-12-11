@@ -855,7 +855,11 @@ function preloadLegacyCharacter(id) {
           const verifiedBody = (await loader.parseAsync(bytes, url.slice(0, url.lastIndexOf('/') + 1))).scene;
           sha256 = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
           body = verifiedBody;
-        } catch { body = (await loadGLB(url)).scene; }
+        } catch (e) {
+          // sem identidade verificada o ajuste de palma fica desligado; o corpo carrega mesmo assim
+          console.warn('[glbchars] body identity unverified, palm fit off', id, e);
+          body = (await loadGLB(url)).scene;
+        }
       } else body = (await loadGLB(url)).scene;
     }
     catch (e) { console.warn('model load failed', id, e); }
