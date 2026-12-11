@@ -65,6 +65,24 @@ jobs:
           git diff --quiet "$STAGING" "$SHA" -- wrangler.staging.toml || {
             echo "::error::wrangler.staging.toml de $SHA difere do de staging ($STAGING)"; exit 1
           }
+          # Sem [env.*], o wrangler não acrescenta tags de serviço ou ambiente ao Worker.
+          if grep -Eq '^\s*\[+env\.' wrangler.staging.toml; then echo "::error::wrangler.staging.toml define ambientes"; exit 1; fi
+      # O `versions upload` só faz PATCH nas configurações do Worker quando as tags atuais têm
+      # `cf:service=` ou `cf:environment=` (ele as removeria). Lido antes de qualquer
+      # dependência instalada; com tags assim, para sem enviar nada.
+      - name: Confere que o upload não muda tags do Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_WORKERS_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          resposta=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/services/csb-staging")
+          tags=$(jq -r '.result.default_environment.script.tags // [] | .[]' <<< "$resposta")
+          if grep -Eq '^cf:(service|environment)=' <<< "$tags"; then
+            echo "::error::csb-staging tem tags de serviço ou ambiente; o upload as removeria"; exit 1
+          fi
+          echo "tags do csb-staging conferidas: o upload não as altera"
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 22
