@@ -4521,7 +4521,7 @@ sensEl.value = settings.sens; volEl.value = settings.vol; qualEl.value = setting
 if (sensToqueEl) sensToqueEl.value = settings.sensToque;
 cameraEl.value = settings.camView;
 cameraEl.onchange = () => {
-  if (game) game.setCamView(game.cenario ? 'first' : cameraEl.value);
+  if (game) game.setCamView(cameraEl.value);
   else { settings.camView = cameraEl.value; saveSettings(); }
   ui.click();
 };
