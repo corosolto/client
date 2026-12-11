@@ -1495,7 +1495,7 @@ const randomInitialCharacter = () => {
 };
 const rememberedDef = CHARACTERS.find((c) => c.id === rememberedChar);
 const initialChar = rememberedDef || randomInitialCharacter();
-if (!cenario && !routeCharacterId && !rememberedDef) {
+if ((typeof cenario === 'undefined' || !cenario) && !routeCharacterId && !rememberedDef) {
   try { localStorage.setItem('csbr-home-character', initialChar.id); } catch {}
 }
 const ladoValido = (def, lado) => (podeNoLado(def, lado) ? lado : ladosDe(def)[0]);
@@ -5827,7 +5827,7 @@ const perfilCompartilhado = Boolean(params.get('perfil') || estadoDaUrl(location
   // Logar com a aba RANKING aberta tira o convite de nick na hora, sem refazer a lista.
   document.addEventListener('cs-account-change',(e)=>{const nick=e.detail?.profile?.nick || '';const mudou=Boolean(nick && nick!==contaNick);contaNick=nick;const convite=$('hub-rank-profile');if(convite)convite.hidden=Boolean(registeredNick || contaNick);if(mudou)pingPresencaConta();});
   // A régua de equipamento avalia esta chamada fora do módulo.
-  tretaStoreReady=Promise.resolve(initTretaStore({skipPrompt:Boolean((typeof cenario !== 'undefined' && cenario) || inspectionScreen || testMode || params.get('sala') || perfilCompartilhado),onEquipped:skin=>{currentChar=skin.character;const def=CHARACTERS.find(c=>c.id===currentChar);currentTeam=ladoValido(def,currentTeam);currentFaction=currentTeam;if(!cenario){localStorage.setItem('csbr-home-character',currentChar);localStorage.setItem('csbr-home-side',currentTeam);}syncHomeCharacter();if(!cenario)hubNavigate({personagem:currentChar},true);}}));
+  tretaStoreReady=Promise.resolve(initTretaStore({skipPrompt:Boolean((typeof cenario !== 'undefined' && cenario) || inspectionScreen || testMode || params.get('sala') || perfilCompartilhado),onEquipped:skin=>{currentChar=skin.character;const def=CHARACTERS.find(c=>c.id===currentChar);currentTeam=ladoValido(def,currentTeam);currentFaction=currentTeam;if(typeof cenario==='undefined'||!cenario){localStorage.setItem('csbr-home-character',currentChar);localStorage.setItem('csbr-home-side',currentTeam);}syncHomeCharacter();if(typeof cenario==='undefined'||!cenario){hubNavigate({personagem:currentChar},true);}}}));
   document.addEventListener('cs-treta-inventory-change',refreshMenuEquipment);
   /* Passe Sessão da Treta: o GET com conta também registra o login do dia no servidor. Conta trocada
      esquece o status anterior (o id do perfil separa a memória de novidades de cada conta); fim de
