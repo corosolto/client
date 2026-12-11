@@ -65,11 +65,14 @@ if (!process.argv[2]) {
   if (scenario === 'delay') {
     await waitFor(() => grenade._strafeReady, 'pilot becomes ready');
     assert.notEqual(grenade.actions.strafe_right, shared, 'pilot replaces shared action');
+    const sharedBefore = shared.getEffectiveWeight();
+    assert.ok(sharedBefore > 0 && sharedBefore < 1, 'pilot arrives while the shared strafe is still fading in');
     assert.equal(changed._strafeReady, false, 'pilot guard is rechecked on arrival');
     assert.equal(changed.actions.strafe_right.getClip(), shared.getClip(), 'changed weapon keeps shared strafe');
     grenade.update(1 / 60, 1, true, 3.5, false, 3.5);
     assert.ok(grenade.actions.strafe_right.isRunning(), 'pilot plays on existing controller');
     assert.ok(grenade.actions.strafe_right._weightInterpolant, 'pilot fades in');
+    assert.ok(shared.getEffectiveWeight() <= sharedBefore + 1e-6, `shared strafe fades out from its current weight (${sharedBefore.toFixed(3)} -> ${shared.getEffectiveWeight().toFixed(3)})`);
   } else {
     await waitFor(() => grenade._strafeFailed, 'failure is reported');
     assert.equal(grenade._strafeReady, false, 'failed pilot is not ready');

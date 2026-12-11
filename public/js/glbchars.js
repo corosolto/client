@@ -1548,8 +1548,11 @@ class CharController {
          (run|strafe_right) ↔ (strafe_left|run) a cada quadro e o reset() devolvia o run ao
          quadro 0 com peso de fade-in — bot deslizando parado na pose (Operação Flávio). */
       const vivos = this._locoA ? [this._locoA, this._locoB] : [this.cur];
-      if (this.cur && !vivos.includes(this.cur)) this.cur.fadeOut(FADE);
-      for (const x of vivos) if (x && x !== a && x !== b) x.fadeOut(FADE);
+      /* fadeOut parte do peso 1: quem sai no meio do próprio fade-in (clipe do piloto
+         chegando logo depois do compartilhado) saltava de pose. Sai do peso que tinha. */
+      const sai = x => { x.weight = x.getEffectiveWeight(); x.fadeOut(FADE); };
+      if (this.cur && !vivos.includes(this.cur)) sai(this.cur);
+      for (const x of vivos) if (x && x !== a && x !== b) sai(x);
       for (const action of b ? [a, b] : [a]) {
         if (vivos.includes(action) && action.isRunning()) continue;
         action.reset(); action.setLoop(THREE.LoopRepeat, Infinity); action.enabled = true; action.fadeIn(FADE).play();
