@@ -65,6 +65,7 @@ import { makeNetcode } from './netgame.js';
 /* ---------------- settings & nickname ---------------- */
 const SETTINGS_KEY = 'awpbr_settings';
 let cenario = cenarioDaUrl(location.search);
+let selecaoAntesCenario = null;
 const POINTER_COARSE = matchMedia('(pointer: coarse)').matches;
 const savedSettings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
 const AUTO_QUALITY_KEY = 'cs_quality_auto';
@@ -95,7 +96,7 @@ settings.pinnedChars = Array.isArray(settings.pinnedChars) ? settings.pinnedChar
 const formatoPartida = () => `${1 + settings.allyBots} vs ${settings.enemyBots}`;
 let preferredQuality = null;
 const saveSettings = () => localStorage.setItem(SETTINGS_KEY, JSON.stringify(cenario
-  ? { ...settings, quality: savedSettings.quality }
+  ? { ...settings, ...(selecaoAntesCenario ? { map: selecaoAntesCenario.settingsMap, mapPinned: selecaoAntesCenario.mapPinned, rounds: selecaoAntesCenario.rounds } : {}), quality: savedSettings.quality }
   : { ...settings, quality: preferredQuality ?? settings.quality }));
 // Ajustes da Treta Pop (tp/ajustes.js) gravam nas mesmas settings, senão o próximo save apagaria a escolha.
 if (document.documentElement.dataset.ui === 'v3') document.addEventListener('tp-ajuste', (e) => { if (cenario && e.detail.chave === 'quality') return; settings[e.detail.chave] = e.detail.valor || undefined; if (e.detail.chave === 'quality') marcarQualidadeManual(); saveSettings(); });
@@ -2155,6 +2156,7 @@ addEventListener('keydown', _menuOnce);
 
 async function startGame(team, charId, enemyFaction, online = false) {
   if (cenario && !online) {
+    selecaoAntesCenario ??= { currentMap, matchMode, currentChar, currentTeam, currentFaction, currentEnemyFaction, settingsMap: settings.map, mapPinned: settings.mapPinned, rounds: settings.rounds };
     currentMap = cenario.map; matchMode = 'rounds';
     team = cenario.team; charId = cenario.character; enemyFaction = null;
   }
@@ -4716,6 +4718,22 @@ if (escada.degrau) aplicaDegrau(escada.degrau);
 function encerrarCenario() {
   if (!cenario) return;
   cenario = null;
+  if (selecaoAntesCenario) {
+    currentMap = selecaoAntesCenario.currentMap;
+    matchMode = selecaoAntesCenario.matchMode;
+    currentChar = selecaoAntesCenario.currentChar;
+    currentTeam = selecaoAntesCenario.currentTeam;
+    currentFaction = selecaoAntesCenario.currentFaction;
+    currentEnemyFaction = selecaoAntesCenario.currentEnemyFaction;
+    settings.map = selecaoAntesCenario.settingsMap;
+    settings.mapPinned = selecaoAntesCenario.mapPinned;
+    settings.rounds = selecaoAntesCenario.rounds;
+    mapIdx = Math.max(0, MAPAS_MENU.indexOf(currentMap));
+    selecaoAntesCenario = null;
+    mapNameEl.textContent = MAPS[currentMap].name;
+    setMapThumb(); setMapMode(); renderMapScreen();
+    void loadMenuBackdrop();
+  }
   AUTO_PROFILE = new URLSearchParams(location.search).get('perfilauto') !== '0';
   MOBILE_AUTO = !COMPAT_MODE && AUTO_PROFILE && !QUALITY_WAS_MANUAL && POINTER_COARSE;
   WEAK_HW = !COMPAT_MODE && AUTO_PROFILE && !QUALITY_WAS_MANUAL && detectaHwFraco();

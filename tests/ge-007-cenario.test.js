@@ -73,7 +73,7 @@ test('leaving a scenario restores the ordinary session', async () => {
   const quit = source.match(/function quitToMenu\(\) \{([\s\S]*?)\n\}\n\n\/\* ---------------- presença/)[1];
   assert.match(quit, /encerrarCenario\s*\(/, 'quit must end scenario overrides');
   const restore = source.match(/function encerrarCenario\(\) \{([\s\S]*?)\n\}/)[1];
-  const run = new Function(`let cenario = {}, AUTO_PROFILE, MOBILE_AUTO, WEAK_HW, AUTO_LOW, ADAPTATIVA, dprBase; const window = {__escada: {}}, location = {search: ''}, COMPAT_MODE = false, QUALITY_WAS_MANUAL = false, POINTER_COARSE = true, SOFTWARE = false, qualidadeAntesCenario = 'high', settings = {quality:'med'}, qualEl = {disabled:true}, AUTO_QUALITY_KEY = 'auto', PERFIL_MOBILE = {chaveDegrau:'step'}, localStorage = {setItem(){},getItem(){return '4'}}, renderer = {shadowMap:{}}, menuScene = {}, escada = {}, detectaHwFraco = () => false, perfilInicial = ({degrauSalvo}) => Number(degrauSalvo), ajustarAnisotropia = () => {}, aplicaDegrau = () => {}; ${restore}; return {cenario, AUTO_PROFILE, MOBILE_AUTO, ADAPTATIVA, settings, qualEl, escada};`);
+  const run = new Function(`let selecaoAntesCenario = null; let cenario = {}, AUTO_PROFILE, MOBILE_AUTO, WEAK_HW, AUTO_LOW, ADAPTATIVA, dprBase; const window = {__escada: {}}, location = {search: ''}, COMPAT_MODE = false, QUALITY_WAS_MANUAL = false, POINTER_COARSE = true, SOFTWARE = false, qualidadeAntesCenario = 'high', settings = {quality:'med'}, qualEl = {disabled:true}, AUTO_QUALITY_KEY = 'auto', PERFIL_MOBILE = {chaveDegrau:'step'}, localStorage = {setItem(){},getItem(){return '4'}}, renderer = {shadowMap:{}}, menuScene = {}, escada = {}, detectaHwFraco = () => false, perfilInicial = ({degrauSalvo}) => Number(degrauSalvo), ajustarAnisotropia = () => {}, aplicaDegrau = () => {}; ${restore}; return {cenario, AUTO_PROFILE, MOBILE_AUTO, ADAPTATIVA, settings, qualEl, escada};`);
   const state = run();
   assert.equal(state.cenario, null);
   assert.equal(state.AUTO_PROFILE, true);
@@ -95,4 +95,14 @@ test('scenario launch binds map, mode and scenario across awaits', async () => {
   assert.match(launch, /mapId: mapaLancamento/);
   assert.match(launch, /cenario: sessao.*cenarioLancamento/);
   assert.match(launch, /modoLancamento === 'ctf'/);
+});
+
+test('scenario saves and restores menu selections', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const source = await readFile(new URL('../public/js/main.js', import.meta.url), 'utf8');
+  assert.match(source, /selecaoAntesCenario \?\?= \{[\s\S]*?currentMap[\s\S]*?matchMode[\s\S]*?currentChar/);
+  const restore = source.match(/function encerrarCenario\(\) \{([\s\S]*?)\n\}/)[1];
+  assert.match(restore, /currentMap = selecaoAntesCenario.currentMap/);
+  assert.match(restore, /currentChar = selecaoAntesCenario.currentChar/);
+  assert.match(restore, /matchMode = selecaoAntesCenario.matchMode/);
 });
