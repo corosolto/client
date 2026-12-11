@@ -27,6 +27,12 @@ on:
 permissions:
   contents: read
 
+# DEC-017 autoriza um commit fixo: a head do GE-007 aprovada pela revisão independente.
+# Os dois valores entram aqui por PR revisado para main; vazios, o workflow não envia nada.
+env:
+  SHA_APROVADO: ''
+  REVISAO_APROVADA: ''
+
 concurrency:
   group: cf-staging-version-${{ inputs.sha }}
   cancel-in-progress: false
@@ -47,6 +53,11 @@ jobs:
           set -euo pipefail
           [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::sha precisa ter 40 hex minúsculos"; exit 1; }
           [[ "$REVISAO" =~ ^https://github\.com/corosolto/client/pull/[0-9]+(#[A-Za-z0-9_-]+)?$ ]] || { echo "::error::revisao precisa ser um link de PR do corosolto/client, numa linha"; exit 1; }
+          # Ancestral de staging não basta: staging aceita merge sem aprovação. Só o commit
+          # aprovado, gravado acima por PR revisado, recebe o token.
+          [ -n "$SHA_APROVADO" ] && [ -n "$REVISAO_APROVADA" ] || { echo "::error::nenhum commit aprovado gravado no workflow"; exit 1; }
+          [ "$SHA" = "$SHA_APROVADO" ] || { echo "::error::$SHA não é o commit aprovado ($SHA_APROVADO)"; exit 1; }
+          [ "$REVISAO" = "$REVISAO_APROVADA" ] || { echo "::error::revisao não é a que aprovou $SHA_APROVADO"; exit 1; }
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           ref: ${{ inputs.sha }}
