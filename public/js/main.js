@@ -3165,6 +3165,9 @@ if (HUB_ENABLED) {
     else if (menuSetup.dataset.step === 'profile') setSetupStep('match');
   };
   addEventListener('popstate', () => { if (cenario) quitToMenu(); else restoreHubRoute(); });
+} else {
+  // home legado: sem rota de hub, o voltar do navegador só encerra o cenário
+  addEventListener('popstate', () => { if (cenario) quitToMenu(); });
 }
 function openHubQuick(updateRoute = true) {
   const def = CHARACTERS.find((c) => c.id === currentChar) || CHARACTERS[0];

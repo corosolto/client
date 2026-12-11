@@ -74,6 +74,8 @@ test('scenario exit tears down then reloads without only the scenario parameter'
   assert.match(quit, /soltarPartida\(\);[\s\S]*searchParams.delete\('cenario'\);[\s\S]*location.replace\(url.href\)/);
   assert.match(source, /game\?\.cenario\) \{ quitToMenu\(\); return; \}/);
   assert.match(source, /popstate', \(\) => \{ if \(cenario\) quitToMenu\(\)/);
+  // home legado (?home=legacy): sem o bloco do hub, o voltar do navegador também encerra o cenário
+  assert.match(source, /\n\} else \{\n[^\n]*\n  addEventListener\('popstate', \(\) => \{ if \(cenario\) quitToMenu\(\); \}\);\n\}\n/);
   assert.match(source, /async function abrirMultiplayer\(\) \{\s*if \([^\n]*game\?\.cenario\) \{ quitToMenu\(\); return; \}/);
   assert.match(source, /async function mpEntrar\([^\n]*\) \{\s*if \([^\n]*game\?\.cenario\) \{ quitToMenu\(\); return; \}/);
   const url = new URL('https://example.test/jogar?x=1&cenario=piscina-vestiario-canto&x=2#fim');
