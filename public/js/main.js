@@ -2503,6 +2503,10 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   /* RÉGUA:launch-race cauda início — extraído por `tools/eval/launch-race-check.mjs` */
   game.start();
   document.getElementById('cenario-dica')?.remove();
+  // no HUD legado a barra de atalhos ocupa o mesmo lugar da dica e anuncia M, que o cenário bloqueia:
+  // no cenário a dica a substitui; fora dele a barra volta
+  const atalhos = document.getElementById('hud-shortcuts');
+  if (atalhos) atalhos.style.display = game.cenario ? 'none' : '';
   if (game.cenario) {   // a dica segue o cenário que o Game de fato aplicou
     const dica = document.createElement('div');
     dica.id = 'cenario-dica';
