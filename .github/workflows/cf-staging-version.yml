@@ -69,8 +69,8 @@ jobs:
         run: |
           set -euo pipefail
           [ "$(git rev-parse HEAD)" = "$SHA" ] || { echo "::error::checkout não está em $SHA"; exit 1; }
-          # Ref completa: uma tag chamada `origin/staging` não pode se passar pela branch.
-          STAGING=$(git rev-parse --verify --end-of-options 'refs/remotes/origin/staging^{commit}')
+          # Ref exata, sem adivinhação de nome: sem a branch remota, nenhuma tag se passa por ela.
+          STAGING=$(git show-ref --verify --hash refs/remotes/origin/staging) || { echo "::error::refs/remotes/origin/staging não existe"; exit 1; }
           # Só código que já entrou em staging pela política de merge roda com o token:
           # o commit precisa ser ancestral da ponta de staging.
           git merge-base --is-ancestor "$SHA" "$STAGING" || { echo "::error::$SHA não está em staging ($STAGING)"; exit 1; }
