@@ -73,11 +73,13 @@ test('leaving a scenario restores the ordinary session', async () => {
   const quit = source.match(/function quitToMenu\(\) \{([\s\S]*?)\n\}\n\n\/\* ---------------- presença/)[1];
   assert.match(quit, /encerrarCenario\s*\(/, 'quit must end scenario overrides');
   const restore = source.match(/function encerrarCenario\(\) \{([\s\S]*?)\n\}/)[1];
-  const run = new Function(`let selecaoAntesCenario = null; let cenario = {}, AUTO_PROFILE, MOBILE_AUTO, WEAK_HW, AUTO_LOW, ADAPTATIVA, dprBase; const window = {__escada: {}}, location = {search: ''}, COMPAT_MODE = false, QUALITY_WAS_MANUAL = false, POINTER_COARSE = true, SOFTWARE = false, qualidadeAntesCenario = 'high', settings = {quality:'med'}, qualEl = {disabled:true}, AUTO_QUALITY_KEY = 'auto', PERFIL_MOBILE = {chaveDegrau:'step'}, localStorage = {setItem(){},getItem(){return '4'}}, renderer = {shadowMap:{}}, menuScene = {}, escada = {}, detectaHwFraco = () => false, perfilInicial = ({degrauSalvo}) => Number(degrauSalvo), ajustarAnisotropia = () => {}, aplicaDegrau = () => {}; ${restore}; return {cenario, AUTO_PROFILE, MOBILE_AUTO, ADAPTATIVA, settings, qualEl, escada};`);
+  const run = new Function(`let selecaoAntesCenario = null, LEAN = false, staticPreviews = false; const ASSET_CHECK = false; let cenario = {}, AUTO_PROFILE, MOBILE_AUTO, WEAK_HW, AUTO_LOW, ADAPTATIVA, dprBase; const window = {__escada: {}}, location = {search: ''}, COMPAT_MODE = false, QUALITY_WAS_MANUAL = false, POINTER_COARSE = true, SOFTWARE = false, qualidadeAntesCenario = 'high', settings = {quality:'med'}, qualEl = {disabled:true}, AUTO_QUALITY_KEY = 'auto', PERFIL_MOBILE = {chaveDegrau:'step'}, localStorage = {setItem(){},getItem(){return '4'}}, renderer = {shadowMap:{}}, menuScene = {}, escada = {}, detectaHwFraco = () => false, perfilInicial = ({degrauSalvo}) => Number(degrauSalvo), ajustarAnisotropia = () => {}, aplicaDegrau = () => {}; ${restore}; return {cenario, AUTO_PROFILE, MOBILE_AUTO, ADAPTATIVA, settings, qualEl, escada, LEAN, staticPreviews};`);
   const state = run();
   assert.equal(state.cenario, null);
   assert.equal(state.AUTO_PROFILE, true);
   assert.equal(state.MOBILE_AUTO, true);
+  assert.equal(state.LEAN, true);
+  assert.equal(state.staticPreviews, true);
   assert.equal(state.ADAPTATIVA, true);
   assert.equal(state.settings.quality, 'low');
   assert.equal(state.qualEl.disabled, false);

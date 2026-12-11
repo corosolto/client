@@ -196,7 +196,7 @@ if (AUTO_LOW) {
   try { localStorage.setItem(AUTO_QUALITY_KEY, '1'); } catch { /* storage bloqueado */ }
   try { console.info(`[perf] ${MOBILE_AUTO ? 'celular' : 'hardware modesto'} detectado — qualidade em BAIXA por padrão (mude em Configurações)`); } catch {}
 }
-const LEAN = COMPAT_MODE || AUTO_LOW;   // qualquer caminho leve: previews estáticos + DPR menor
+let LEAN = COMPAT_MODE || AUTO_LOW;   // qualquer caminho leve: previews estáticos + DPR menor
 const TEXTURE_MAX = tetoTextura({ pointerCoarse: POINTER_COARSE, maxTextureSize: renderer.capabilities.maxTextureSize });
 if (TEXTURE_MAX) globalThis.__CS_TEXTURA_MAX__ = TEXTURE_MAX;
 if (SOFTWARE) avisaSoftware(GLMETA.renderer);   // contar é o que faltava; o jogo já se rebaixou
@@ -4738,6 +4738,8 @@ function encerrarCenario() {
   MOBILE_AUTO = !COMPAT_MODE && AUTO_PROFILE && !QUALITY_WAS_MANUAL && POINTER_COARSE;
   WEAK_HW = !COMPAT_MODE && AUTO_PROFILE && !QUALITY_WAS_MANUAL && detectaHwFraco();
   AUTO_LOW = WEAK_HW || MOBILE_AUTO;
+  LEAN = COMPAT_MODE || AUTO_LOW;
+  staticPreviews = LEAN && !ASSET_CHECK;
   settings.quality = AUTO_LOW ? 'low' : qualidadeAntesCenario;
   if (AUTO_LOW) { try { localStorage.setItem(AUTO_QUALITY_KEY, '1'); } catch {} }
   qualEl.value = settings.quality;
