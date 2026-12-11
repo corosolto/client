@@ -5,9 +5,9 @@ name: cf-staging-version
 # versão (`https://<id>-csb-staging...workers.dev`) de um commit revisado que não está na
 # branch staging, como o link Antes da entrega Piscina + Esquerdomacho (DEC-016).
 #
-# Só disparo manual. Quem dispara afirma que o commit passou por revisão independente e
-# informa onde está essa prova; o token roda só o código desse commit, igual ao
-# cf-staging-deploy roda o da branch staging.
+# Só disparo manual, e só para um commit que já está na história de staging: o token roda
+# apenas código que passou pela política de merge de staging, como no cf-staging-deploy.
+# O link da revisão independente fica no resumo do run.
 #
 # Fora daqui de propósito: `bootstrap-worker.sh`, `wrangler triggers deploy` e
 # `wrangler versions deploy`. Nada neste workflow muda configuração ou tráfego do Worker.
@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
     inputs:
       sha:
-        description: Commit de 40 hex revisado a enviar como versão do csb-staging
+        description: Commit de 40 hex, já na história de staging, a enviar como versão do csb-staging
         required: true
         type: string
       revisao:
@@ -47,6 +47,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           ref: ${{ inputs.sha }}
+          fetch-depth: 0
           persist-credentials: false
       - name: Confere o commit e a configuração do Worker
         env:
@@ -54,6 +55,9 @@ jobs:
         run: |
           set -euo pipefail
           [ "$(git rev-parse HEAD)" = "$SHA" ] || { echo "::error::checkout não está em $SHA"; exit 1; }
+          # Só código que já entrou em staging pela política de merge roda com o token:
+          # o commit precisa ser ancestral de origin/staging (merge de PR revisado).
+          git merge-base --is-ancestor "$SHA" origin/staging || { echo "::error::$SHA não está em staging"; exit 1; }
           # Um [build] no wrangler.toml roda comando dentro do `versions upload`, já com o token.
           if grep -Eq '^\s*\[build\]' wrangler.staging.toml; then
             echo "::error::wrangler.staging.toml com [build]: o upload rodaria um comando com o token"; exit 1
