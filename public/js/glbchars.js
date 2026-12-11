@@ -232,13 +232,17 @@ let _extrasP = null;
 let _esquerdomachoAkStrafeP = null;
 function esquerdomachoAkStrafe() {
   if (!_esquerdomachoAkStrafeP) {
-    _esquerdomachoAkStrafeP = Promise.all(['strafe_left', 'strafe_right'].map(async name => {
-      const glb = await loadGLB(assetUrl(`models/anims/esquerdomacho/${name}.glb`));
+    _esquerdomachoAkStrafeP = Promise.all([
+      ['strafe_left', loadGLB(assetUrl('models/anims/esquerdomacho/strafe_left.glb'))],
+      ['strafe_right', loadGLB(assetUrl('models/anims/esquerdomacho/strafe_right.glb'))],
+    ].map(async ([name, request]) => {
+      const glb = await request;
       if (!glb.animations[0]) throw new Error(`Missing ${name} animation`);
       return [name, glb.animations[0]];
     })).then(Object.fromEntries).catch(error => {
       console.warn('[glbchars] Esquerdomacho AK strafe unavailable', error);
-      return {};
+      _esquerdomachoAkStrafeP = null;
+      return null;
     });
   }
   return _esquerdomachoAkStrafeP;
@@ -842,7 +846,7 @@ function preloadLegacyCharacter(id) {
     let body, sha256;
     try {
       const url = assetUrl(path);
-      if (CHARACTER_PALM_FITS[id] && globalThis.crypto?.subtle) {
+      if (globalThis.crypto?.subtle && CHARACTER_PALM_FITS[id]) {
         try {
           const response = await fetch(url);
           if (!response.ok) throw new Error(`body_http_${response.status}`);
@@ -1439,7 +1443,7 @@ class CharController {
     this.weaponId = 'awp';
     this._upperName = null; this._upperDur = 0; this._upperT = 0; this._upperAction = null;
     this._upperActions = new Map(); this._drawPending = false; this._drawRequested = false; this._reloadClip = false; this._hitClip = false; this._grenadePending = null; this._ceremonyPending = null;
-    this._extrasReady = false;
+    this._extrasReady = false; this._strafeReady = false; this._strafeFailed = false;
     this._locoA = null; this._locoB = null; this._locoAName = null; this._locoBName = null; this._locoMix = 0;
     this._loco = 'idle'; // current locomotion state (hysteresis memory for walk/run choice)
     for (const name of EXTRA_STATES) if (_extraClips[name]) actions[name] = mixer.clipAction(_extraClips[name]);
@@ -1451,21 +1455,25 @@ class CharController {
   }
 
   _requestExtras() {
-    if (this._extrasBind) return;
-    this._extrasBind = true;
-    const pilot = this.charId === 'esquerdomacho' && this.bodyId === 'esquerdomacho' && this.weaponId === 'ak';
-    void Promise.all([extrasPack(), pilot ? esquerdomachoAkStrafe() : Promise.resolve({})]).then(([, clips]) => {
-      this._extrasReady = true;
-      for (const name of EXTRA_STATES) if (_extraClips[name] && !this.actions[name]) this.actions[name] = this.mixer.clipAction(_extraClips[name]);
-      for (const [name, clip] of Object.entries(clips)) {
-        const old = this.actions[name];
-        if (old?.isRunning()) old.fadeOut(FADE);
-        this.actions[name] = this.mixer.clipAction(clip);
-      }
-      if (this._reloadDur > 0 && !this._reloadClip) this._startReloadClip();
-      if (this._grenadePending) this._retomaGranada();
-      if (this._drawRequested) { this._drawRequested = false; this.draw(); }
-      if (this._ceremonyPending != null) { const v = this._ceremonyPending; this._ceremonyPending = null; this.ceremony(v); }
+    if (!this._extrasBind) {
+      this._extrasBind = true;
+      void extrasPack().then(() => {
+        this._extrasReady = true;
+        for (const name of EXTRA_STATES) if (_extraClips[name] && !this.actions[name]) this.actions[name] = this.mixer.clipAction(_extraClips[name]);
+        if (this._reloadDur > 0 && !this._reloadClip) this._startReloadClip();
+        if (this._grenadePending) this._retomaGranada();
+        if (this._drawRequested) { this._drawRequested = false; this.draw(); }
+        if (this._ceremonyPending != null) { const v = this._ceremonyPending; this._ceremonyPending = null; this.ceremony(v); }
+      });
+    }
+    const pilot = () => this.charId === 'esquerdomacho' && this.bodyId === 'esquerdomacho' && this.weaponId === 'ak';
+    if (!pilot() || this._strafeBind) return;
+    this._strafeBind = true;
+    void esquerdomachoAkStrafe().then(clips => {
+      if (!clips) { this._strafeFailed = true; return; }
+      if (!pilot()) return;
+      for (const [name, clip] of Object.entries(clips)) this.actions[name] = this.mixer.clipAction(clip);
+      this._strafeReady = true;
     });
   }
 

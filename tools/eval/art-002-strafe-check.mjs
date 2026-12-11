@@ -18,6 +18,7 @@ GLTFLoader.prototype.load = function (url, done, progress, fail) {
     texture.needsUpdate = true; return texture;
   } }));
   Promise.resolve().then(async () => {
+    if (process.argv.includes('--mutante=asset-ausente') && String(url).includes('/anims/esquerdomacho/strafe_')) throw new Error('simulated missing pilot');
     const bytes = fs.readFileSync(assetPath(url));
     done(await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), ''));
   }).catch((error) => { if (fail) fail(error); else throw error; });
@@ -42,6 +43,8 @@ assert.ok(footVertices.length, 'foot vertices required');
 c._requestExtras();
 for (let i = 0; i < 200 && !c._extrasReady; i++) await new Promise((resolve) => setTimeout(resolve, 10));
 assert.ok(c._extrasReady, 'extras must load');
+for (let i = 0; i < 200 && !c._strafeReady && !c._strafeFailed; i++) await new Promise((resolve) => setTimeout(resolve, 10));
+assert.ok(c._strafeReady, 'asset do piloto ausente ou inválido');
 const pack = await new Promise((resolve, reject) => new GLTFLoader().load('models/anims/extras.glb', resolve, undefined, reject));
 const mutant = process.argv.includes('--mutante=shared-strafe');
 const sinkMutant = process.argv.includes('--mutante=afunda');
@@ -76,6 +79,15 @@ function measure(name, action) {
 let failed = false;
 for (const name of ['strafe_left', 'strafe_right']) {
   const shared = c.mixer.clipAction(pack.animations.find((a) => a.name === name));
+  let pilot;
+  try { pilot = await new Promise((resolve, reject) => new GLTFLoader().load(`models/anims/esquerdomacho/${name}.glb`, resolve, undefined, reject)); }
+  catch { assert.fail(`${name}: asset do piloto ausente ou inválido`); }
+  assert.ok(pilot.animations[0], `${name}: asset do piloto ausente ou inválido`);
+  const actualTrack = c.actions[name]?.getClip().tracks.find((track) => track.name === 'Hips.quaternion');
+  const pilotTrack = pilot.animations[0].tracks.find((track) => track.name === 'Hips.quaternion');
+  assert.ok(actualTrack && pilotTrack, `${name}: asset do piloto ausente ou inválido`);
+  assert.deepEqual(Array.from(actualTrack.values), Array.from(pilotTrack.values), `${name}: controlador não usa o clipe do piloto`);
+  assert.notDeepEqual(Array.from(actualTrack.values), Array.from(shared.getClip().tracks.find((track) => track.name === 'Hips.quaternion').values), `${name}: controlador usa o clipe compartilhado`);
   let selected = mutant ? shared : c.actions[name];
   if (sinkMutant || hoverMutant) {
     const clip = selected.getClip().clone();
