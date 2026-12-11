@@ -197,6 +197,13 @@ test('the pause camera selector shows the camera the scenario uses', async () =>
   assert.match(source, /if \(cenarioLancamento\) \$\('set-camera'\)\.value = game\.camView;/);
 });
 
+test('switching team inside the scenario keeps the saved home character', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const source = await readFile(new URL('../public/js/main.js', import.meta.url), 'utf8');
+  assert.match(source, /if \(HUB_ENABLED && !game\.cenario\) localStorage\.setItem\('csbr-home-character', currentChar\);/);
+  assert.doesNotMatch(source, /if \(HUB_ENABLED\) localStorage\.setItem\('csbr-home-character', currentChar\);/);
+});
+
 test('scenario point is free on the Piscina, and a wall there fails the check', async () => {
   const { spawnSync } = await import('node:child_process');
   const roda = (...args) => spawnSync(process.execPath, ['tools/eval/ge-007-cenario-spawn-check.mjs', ...args], { cwd: new URL('..', import.meta.url), encoding: 'utf8' });

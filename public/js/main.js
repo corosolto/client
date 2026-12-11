@@ -3921,7 +3921,8 @@ $('char-confirm').onclick = () => {
   if (switchMode && game) {
     switchMode = false;
     currentChar = selChar.id;
-    if (HUB_ENABLED) localStorage.setItem('csbr-home-character', currentChar);
+    // o cenário é uma cena fixa: trocar de lado nele não muda o personagem salvo do jogador
+    if (HUB_ENABLED && !game.cenario) localStorage.setItem('csbr-home-character', currentChar);
     show(null);
     try {
       game._switchTeam(selChar.id);
