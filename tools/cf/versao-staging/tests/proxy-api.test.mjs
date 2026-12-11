@@ -1,0 +1,169 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { criaProxy, WORKER } from '../proxy-api.mjs';
+
+const CONTA = '0123456789abcdef0123456789abcdef';
+const TOKEN = 'token-real-que-nao-pode-vazar';
+const SCRIPT = fileURLToPath(new URL('../proxy-api.mjs', import.meta.url));
+const W = `/client/v4/accounts/${CONTA}/workers/scripts/${WORKER}`;
+
+async function upstreamFalso({ atraso = 0 } = {}) {
+  const pedidos = [];
+  const server = http.createServer((req, res) => {
+    const partes = [];
+    req.on('data', (c) => partes.push(c));
+    req.on('end', () => {
+      pedidos.push({ metodo: req.method, url: req.url, auth: req.headers.authorization, corpo: Buffer.concat(partes).toString() });
+      setTimeout(() => {
+        res.writeHead(200, { 'content-type': 'application/json', 'set-cookie': 'x=1' });
+        res.end(JSON.stringify({ success: true, result: { ok: req.url }, errors: [], messages: [] }));
+      }, atraso);
+    });
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  return { pedidos, url: `http://127.0.0.1:${server.address().port}/client/v4`, fecha: () => new Promise((r) => { server.closeAllConnections(); server.close(r); }) };
+}
+
+function pede(porta, metodo, caminho, { auth, corpo } = {}) {
+  return new Promise((resolve, reject) => {
+    const req = http.request({ host: '127.0.0.1', port: porta, method: metodo, path: caminho, headers: auth ? { authorization: auth } : {} }, (res) => {
+      const partes = [];
+      res.on('data', (c) => partes.push(c));
+      res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, corpo: Buffer.concat(partes).toString() }));
+    });
+    req.on('error', reject);
+    req.end(corpo);
+  });
+}
+
+async function cenario(t, { perfil = 'upload', atraso = 0, timeoutMs, estado } = {}) {
+  const up = await upstreamFalso({ atraso });
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'proxy-api-'));
+  const linhas = [];
+  const proxy = criaProxy({
+    perfil, conta: CONTA, token: TOKEN, upstream: up.url,
+    registro: path.join(dir, 'registro.log'), estado: estado || path.join(dir, 'estado'), timeoutMs, log: (l) => linhas.push(l),
+  });
+  const porta = await proxy.escuta();
+  t.after(async () => { await proxy.fecha(); await up.fecha(); });
+  const chave = `Bearer ${proxy.chave}`;
+  return { up, proxy, porta, chave, linhas, dir, registro: () => readFileSync(path.join(dir, 'registro.log'), 'utf8') };
+}
+
+test('repassa chamada da lista com o token real e devolve a resposta', async (t) => {
+  const c = await cenario(t);
+  const r = await pede(c.porta, 'GET', `/client/v4/accounts/${CONTA}/workers/services/${WORKER}`, { auth: c.chave });
+  assert.equal(r.status, 200);
+  assert.equal(c.up.pedidos.length, 1);
+  assert.equal(c.up.pedidos[0].auth, `Bearer ${TOKEN}`);
+  assert.equal(c.up.pedidos[0].url, `/client/v4/accounts/${CONTA}/workers/services/${WORKER}`);
+  assert.equal(r.headers['set-cookie'], undefined);
+  assert.deepEqual(c.proxy.recusas, []);
+});
+
+test('recusa tudo fora da lista sem tocar o upstream', async (t) => {
+  const c = await cenario(t);
+  const fora = [
+    ['PATCH', `${W}/script-settings`],
+    ['GET', `${W}/script-settings`],
+    ['PUT', W],
+    ['DELETE', W],
+    ['POST', `${W}/deployments`],
+    ['GET', `${W}/deployments`],
+    ['PUT', `${W}/schedules`],
+    ['PUT', `${W}/subdomain`],
+    ['POST', `/client/v4/accounts/${CONTA}/workers/domains/records`],
+    ['GET', `/client/v4/zones/abc/workers/routes`],
+    ['PATCH', `/client/v4/accounts/${CONTA}/workers/services/${WORKER}`],
+    ['GET', `/client/v4/accounts/${CONTA}/workers/scripts/csb-prod/versions`],
+    ['POST', `/client/v4/accounts/${CONTA}/r2/buckets`],
+    ['GET', `/client/v4/accounts/${CONTA}/r2/buckets/corosolto-private/objects/x`],
+    ['GET', `/client/v4/accounts/ffffffffffffffffffffffffffffffff/workers/services/${WORKER}`],
+    ['GET', `${W}/../../csb-prod/versions`],
+    ['GET', `${W}/%2e%2e/versions`],
+    ['GET', `/accounts/${CONTA}/workers/services/${WORKER}`],
+  ];
+  for (const [m, p] of fora) {
+    const r = await pede(c.porta, m, p, { auth: c.chave, corpo: m === 'GET' ? undefined : '{}' });
+    assert.equal(r.status, 403, `${m} ${p}`);
+    assert.equal(JSON.parse(r.corpo).success, false);
+  }
+  assert.equal(c.up.pedidos.length, 0);
+  assert.equal(c.proxy.recusas.length, fora.length);
+  assert.equal(c.registro().split('\n').filter((l) => l.includes('RECUSADO')).length, fora.length);
+});
+
+test('recusa query fora da lista e chave ausente ou errada', async (t) => {
+  const c = await cenario(t);
+  assert.equal((await pede(c.porta, 'GET', `${W}/versions?page=1&force=true`, { auth: c.chave })).status, 403);
+  assert.equal((await pede(c.porta, 'GET', `${W}/versions?page=1&page=2`, { auth: c.chave })).status, 403);
+  assert.equal((await pede(c.porta, 'GET', `${W}/versions?page=1`)).status, 403);
+  assert.equal((await pede(c.porta, 'GET', `${W}/versions?page=1`, { auth: `Bearer ${TOKEN}` })).status, 403);
+  assert.equal((await pede(c.porta, 'GET', `${W}/versions?page=2&per_page=25`, { auth: c.chave })).status, 200);
+  assert.equal(c.up.pedidos.length, 1);
+  assert.equal(c.proxy.recusas.length, 4);
+});
+
+test('upload de asset leva o JWT da sessão, nunca o token real', async (t) => {
+  const c = await cenario(t);
+  const ok = await pede(c.porta, 'POST', `/client/v4/accounts/${CONTA}/workers/assets/upload?base64=true`, { auth: 'Bearer jwt-da-sessao', corpo: 'x' });
+  assert.equal(ok.status, 200);
+  assert.equal(c.up.pedidos[0].auth, 'Bearer jwt-da-sessao');
+  assert.equal((await pede(c.porta, 'POST', `/client/v4/accounts/${CONTA}/workers/assets/upload?base64=true`, { corpo: 'x' })).status, 403);
+  assert.equal((await pede(c.porta, 'POST', `/client/v4/accounts/${CONTA}/workers/assets/upload?base64=true`, { auth: c.chave, corpo: 'x' })).status, 403);
+  const hash = '0123456789abcdef0123456789abcdef';
+  assert.equal((await pede(c.porta, 'POST', `/client/v4/accounts/${CONTA}/workers/assets/upload/${hash}`, { auth: 'Bearer jwt-da-sessao', corpo: 'x' })).status, 200);
+  assert.equal((await pede(c.porta, 'POST', `/client/v4/accounts/${CONTA}/workers/assets/upload/${hash}/x`, { auth: 'Bearer jwt-da-sessao', corpo: 'x' })).status, 403);
+  assert.equal((await pede(c.porta, 'POST', `/client/v4/accounts/${CONTA}/workers/assets/upload/${hash}`, { auth: c.chave, corpo: 'x' })).status, 403);
+  assert.equal(c.up.pedidos.length, 2);
+  assert.ok(!c.up.pedidos.some((p) => p.auth === `Bearer ${TOKEN}`));
+});
+
+test('registro tem método e caminho, sem cabeçalhos, token, chave ou conta', async (t) => {
+  const c = await cenario(t);
+  await pede(c.porta, 'GET', `/client/v4/accounts/${CONTA}/workers/services/${WORKER}`, { auth: c.chave });
+  await pede(c.porta, 'PATCH', `${W}/script-settings`, { auth: c.chave, corpo: '{"tags":[]}' });
+  await pede(c.porta, 'POST', `/client/v4/accounts/${CONTA}/workers/assets/upload?base64=true`, { auth: 'Bearer jwt-da-sessao', corpo: 'x' });
+  const tudo = `${c.registro()}\n${c.linhas.join('\n')}`;
+  assert.match(tudo, /GET \/client\/v4\/accounts\/<conta>\/workers\/services\/csb-staging -> 200/);
+  assert.match(tudo, /PATCH \/client\/v4\/accounts\/<conta>\/workers\/scripts\/csb-staging\/script-settings -> 403 RECUSADO/);
+  for (const proibido of [TOKEN, c.proxy.chave, CONTA, 'jwt-da-sessao', 'authorization', 'Authorization', 'Bearer', 'tags']) {
+    assert.ok(!tudo.includes(proibido), `registro contém ${proibido}`);
+  }
+});
+
+test('o comando recebe a chave e a base do proxy, nunca o token real; recusa vira código 3', async (t) => {
+  const up = await upstreamFalso();
+  t.after(() => up.fecha());
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'proxy-main-'));
+  const filho = `
+    const e = process.env;
+    const ok = !JSON.stringify(e).includes(${JSON.stringify(TOKEN)}) && !e.PROXY_CF_TOKEN && !e.CF_API_TOKEN
+      && /^http:\\/\\/127\\.0\\.0\\.1:\\d+\\/client\\/v4$/.test(e.CLOUDFLARE_API_BASE_URL) && /^[0-9a-f]{64}$/.test(e.CLOUDFLARE_API_TOKEN);
+    if (!ok) process.exit(9);
+    const u = e.CLOUDFLARE_API_BASE_URL + '/accounts/' + e.CLOUDFLARE_ACCOUNT_ID + '/workers/scripts/${WORKER}/' + (process.argv[1] || 'secrets');
+    fetch(u, { method: process.argv[2] || 'GET', headers: { authorization: 'Bearer ' + e.CLOUDFLARE_API_TOKEN } })
+      .then((r) => process.exit(r.status === 200 || r.status === 403 ? 0 : 8));`;
+  const roda = (...extra) => new Promise((resolve) => {
+    const p = spawn(process.execPath, [SCRIPT, '--perfil=upload', `--registro=${dir}/r.log`, `--estado=${dir}/e`, `--upstream=${up.url}`, '--', process.execPath, '-e', filho, ...extra], {
+      env: { ...process.env, PROXY_CF_TOKEN: TOKEN, CF_API_TOKEN: TOKEN, CLOUDFLARE_ACCOUNT_ID: CONTA },
+    });
+    let stderr = '';
+    p.stderr.on('data', (c) => { stderr += c; });
+    p.on('close', (status) => resolve({ status, stderr }));
+  });
+  const ok = await roda();
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.equal(up.pedidos.at(-1).auth, `Bearer ${TOKEN}`);
+  const recusado = await roda('script-settings', 'PATCH');
+  assert.equal(recusado.status, 3, recusado.stderr);
+  assert.match(recusado.stderr, /::error::proxy da API recusou PATCH/);
+  assert.ok(!recusado.stderr.includes(TOKEN) && !ok.stderr.includes(TOKEN));
+});
