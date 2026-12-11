@@ -46,13 +46,21 @@ if (process.argv.includes('--self-test')) {
     console.log(result.stdout.trim());
   }
   // o clipe compartilhado também afunda o pé: o mutante dele precisa reprovar pela altura, com ou sem pé
-  const motivo = { 'shared-strafe': /ART-002 FAIL: (?:foot,)?height\b/, afunda: /ART-002 FAIL: foot\n/, flutua: /ART-002 FAIL: hover\n/, 'piloto-compartilhado': /controlador usa o clipe compartilhado/, 'lados-trocados': /ART-002 FAIL: direction\n/ };
-  for (const mutant of ['', 'shared-strafe', 'afunda', 'flutua', 'piloto-compartilhado', 'lados-trocados']) {
+  const motivo = { 'shared-strafe': /ART-002 FAIL: (?:foot,)?height\b/, afunda: /ART-002 FAIL: foot\n/, flutua: /ART-002 FAIL: hover\n/, 'piloto-compartilhado': /controlador usa o clipe compartilhado/, 'lados-trocados': /ART-002 FAIL: direction\n/, 'tempo-invertido': /ART-002 FAIL: direction\n/ };
+  for (const mutant of ['', 'shared-strafe', 'afunda', 'flutua', 'piloto-compartilhado', 'lados-trocados', 'tempo-invertido']) {
     const result = spawnSync(process.execPath, ['tools/eval/art-002-strafe-check.mjs', ...(mutant ? [`--mutante=${mutant}`] : [])], { cwd: root, encoding: 'utf8' });
     assert.equal(result.status, mutant ? 1 : 0, `ART-002 ${mutant ? 'mutation' : 'baseline'}: ${result.stderr.slice(-900)}`);
     // cada mutante precisa reprovar pelo motivo que mira, não só reprovar
     assert.ok((mutant ? motivo[mutant].test(result.stdout + result.stderr) : (result.stdout + result.stderr).includes('ART-002 PASS')), `ART-002 ${mutant || 'baseline'}: ${(result.stdout + result.stderr).slice(-300)}`);
     console.log(result.stdout.trim());
+  }
+  // a direção não pode depender da fase em que a janela começa
+  for (const aquecimento of [75, 120]) for (const mutant of ['', 'lados-trocados']) {
+    const result = spawnSync(process.execPath, ['tools/eval/art-002-strafe-check.mjs', `--aquecimento=${aquecimento}`, ...(mutant ? [`--mutante=${mutant}`] : [])], { cwd: root, encoding: 'utf8' });
+    const out = result.stdout + result.stderr;
+    assert.equal(result.status, mutant ? 1 : 0, `ART-002 aquecimento ${aquecimento} ${mutant || 'baseline'}: ${out.slice(-300)}`);
+    assert.ok(mutant ? motivo[mutant].test(out) : out.includes('ART-002 PASS'), `ART-002 aquecimento ${aquecimento} ${mutant || 'baseline'}: ${out.slice(-300)}`);
+    console.log(`aquecimento ${aquecimento} ${mutant || 'baseline'}: ${mutant ? 'REPROVADO por direction' : 'PASS'}`);
   }
   process.exit(0);
 }

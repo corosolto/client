@@ -56,24 +56,28 @@ const pack = await new Promise((resolve, reject) => new GLTFLoader().load('model
 const mutant = process.argv.includes('--mutante=shared-strafe');
 const sinkMutant = process.argv.includes('--mutante=afunda');
 const hoverMutant = process.argv.includes('--mutante=flutua');
+// quadros de corrida antes da janela medida: muda a fase em que a medição começa
+const aquecimento = Number(process.argv.find((a) => a.startsWith('--aquecimento='))?.slice(14) ?? 60);
+assert.ok(Number.isInteger(aquecimento) && aquecimento >= 0, 'aquecimento inválido');
 const step = (moving, lateral) => c.update(1 / 60, moving, !!moving, Math.abs(lateral), false, lateral);
 function measure(name, action) {
   c.actions[name]?.stop(); c.actions[name] = action;
   for (let i = 0; i < 120; i++) step(0, 0);
   const lat = name.endsWith('left') ? -3.5 : 3.5;
-  for (let i = 0; i < 60; i++) step(1, lat);
+  for (let i = 0; i < aquecimento; i++) step(1, lat);
   const heights = [];
   let minFoot = Infinity, maxLowestFoot = -Infinity;
-  // Direção: o pé de apoio corre para o lado oposto ao do passo, medido contra o quadril.
+  // Direção: o pé que está no ar vai para o lado do passo. Ponderar o deslocamento lateral de cada pé
+  // (contra o quadril) pela altura dele sobre o outro não depende da fase em que a janela começa.
   let drift = 0, prevStance = null;
   for (let i = 0; i < 60; i++) {
     step(1, lat);
     model.group.updateMatrixWorld(true);
     const hips = model.group.worldToLocal(c.corpo.get('Hips').getWorldPosition(new THREE.Vector3()));
     const feet = ['LeftFoot', 'RightFoot'].map((bone) => model.group.worldToLocal(c.corpo.get(bone).getWorldPosition(new THREE.Vector3())));
-    const stance = feet[0].y <= feet[1].y ? 0 : 1, rel = feet[stance].x - hips.x;
-    if (prevStance?.foot === stance) drift += rel - prevStance.rel;
-    prevStance = { foot: stance, rel };
+    const low = Math.min(feet[0].y, feet[1].y);
+    if (prevStance) for (const k of [0, 1]) drift += (feet[k].y - low) * ((feet[k].x - hips.x) - prevStance[k]);
+    prevStance = feet.map((foot) => foot.x - hips.x);
     if (i % 5) continue;
     model.group.updateMatrixWorld(true);
     mesh.skeleton.update();
@@ -104,6 +108,15 @@ for (const name of ['strafe_left', 'strafe_right']) {
   assert.deepEqual(Array.from(actualTrack.values), Array.from(pilotTrack.values), `${name}: controlador não usa o clipe do piloto`);
   assert.notDeepEqual(Array.from(actualTrack.values), Array.from(shared.getClip().tracks.find((track) => track.name === 'Hips.quaternion').values), `${name}: controlador usa o clipe compartilhado`);
   let selected = mutant ? shared : c.actions[name];
+  if (process.argv.includes('--mutante=tempo-invertido')) {
+    // mutante: o clipe do piloto tocado de trás para frente
+    const clip = selected.getClip().clone();
+    for (const track of clip.tracks) {
+      const n = track.times.length, size = track.getValueSize(), values = track.values.slice();
+      for (let i = 0; i < n; i++) track.values.set(values.subarray((n - 1 - i) * size, (n - i) * size), i * size);
+    }
+    selected = c.mixer.clipAction(clip);
+  }
   if (sinkMutant || hoverMutant) {
     const clip = selected.getClip().clone();
     const hip = clip.tracks.find((track) => track.name === 'Hips.position');
@@ -113,12 +126,12 @@ for (const name of ['strafe_left', 'strafe_right']) {
   }
   assert.ok(selected && shared, `${name}: both clips are required`);
   const actual = measure(name, selected), baseline = measure(name, shared);
-  console.log(`${name}: selected=${actual.height.toFixed(4)}m shared=${baseline.height.toFixed(4)}m improvement=${(actual.height-baseline.height).toFixed(4)}m foot=${actual.minFoot.toFixed(4)}m maxLowest=${actual.maxLowestFoot.toFixed(4)}m sharedMax=${baseline.maxLowestFoot.toFixed(4)}m drift=${actual.drift.toFixed(4)}m sharedDrift=${baseline.drift.toFixed(4)}m`);
+  console.log(`${name}: selected=${actual.height.toFixed(4)}m shared=${baseline.height.toFixed(4)}m improvement=${(actual.height-baseline.height).toFixed(4)}m foot=${actual.minFoot.toFixed(4)}m maxLowest=${actual.maxLowestFoot.toFixed(4)}m sharedMax=${baseline.maxLowestFoot.toFixed(4)}m swing=${actual.drift.toFixed(4)} sharedSwing=${baseline.drift.toFixed(4)}`);
   if (actual.height <= baseline.height + 0.02) reasons.add('height');
   if (actual.minFoot < -0.01) reasons.add('foot');
   if (actual.maxLowestFoot > Math.max(0.02, baseline.maxLowestFoot + 0.01)) reasons.add('hover');
   // o clipe compartilhado do mesmo lado é a referência de direção: o do piloto precisa andar para o mesmo lado
-  if (Math.abs(baseline.drift) < 0.05 || Math.sign(actual.drift) !== Math.sign(baseline.drift) || Math.abs(actual.drift) < 0.05) reasons.add('direction');
+  if (Math.abs(baseline.drift) < 0.03 || Math.sign(actual.drift) !== Math.sign(baseline.drift) || Math.abs(actual.drift) < 0.03) reasons.add('direction');
   for (let i = 0; i < 120; i++) step(0, 0);
   assert.equal(c.curName, 'idle', `${name}: return to idle`);
   assert.ok(Math.abs(c.leanK) < 0.001, `${name}: lean returns to zero`);
