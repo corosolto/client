@@ -163,3 +163,12 @@ test('scenario launch uses captured effective mode in roster and counter', async
   assert.match(launch, /ctf: modoEfetivoLancamento === 'ctf'/);
   assert.match(launch, /mode: \(typeof modoEfetivoLancamento !== 'undefined' \? modoEfetivoLancamento : modoEfetivoAtual\(\)\)/);
 });
+
+test('scenario round count lives in the scenario entry', async () => {
+  assert.equal(cenarioDaUrl('?cenario=piscina-vestiario-canto').rounds, 5);
+  const { readFile } = await import('node:fs/promises');
+  const game = await readFile(new URL('../public/js/game.js', import.meta.url), 'utf8');
+  const main = await readFile(new URL('../public/js/main.js', import.meta.url), 'utf8');
+  assert.match(game, /if \(this\.cenario\) this\._roundsMax = this\.cenario\.rounds;/);
+  assert.match(main, /cenarioLancamento \? cenarioLancamento\.rounds : matchRounds\(\)/);
+});

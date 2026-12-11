@@ -2327,7 +2327,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
     window.__tpElenco = {
       javaporcosTimes: cooperativo ? 2 : sessao || settingsDaPartida.javaporcos?.times === 3 ? 3 : 2,
       lado: side, eu: CHARACTERS.find((c) => c.id === charId), aliados: matchRoster.allyDefs, inimigos: matchRoster.enemyDefs,
-      online: !!sessao, tamanho: tamanhoTime || 0, ctf: modoEfetivoLancamento === 'ctf', arena: !sessao && !MAPS[mapaLancamento].objectiveMode && modoLancamento === 'arena', rounds: sessao ? sanitizeRounds(sessao.net.meta.roundsMax) : cenarioLancamento ? 5 : matchRounds(),
+      online: !!sessao, tamanho: tamanhoTime || 0, ctf: modoEfetivoLancamento === 'ctf', arena: !sessao && !MAPS[mapaLancamento].objectiveMode && modoLancamento === 'arena', rounds: sessao ? sanitizeRounds(sessao.net.meta.roundsMax) : cenarioLancamento ? cenarioLancamento.rounds : matchRounds(),
       mapa: MAPS[mapaLancamento].name, desc: MAP_DESC[mapaLancamento] || '', arte: mapPreviewPoster(mapaLancamento, VERSION) };
     window.dispatchEvent(new CustomEvent('tp:elenco', { detail: window.__tpElenco }));
   }

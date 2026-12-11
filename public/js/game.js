@@ -822,7 +822,7 @@ export function aguardarPreloads(loads) {
 const FX_CLARAO = { normal: 1, reduzido: 0.45, minimo: 0.15 };
 
 const CENARIOS = Object.freeze({
-  'piscina-vestiario-canto': Object.freeze({ map: 'piscina_treta', character: 'esquerdomacho', team: 'E', weapon: 'ak', x: -12, y: 0, z: -21.5, yaw: Math.PI, pitch: -0.03 }),
+  'piscina-vestiario-canto': Object.freeze({ map: 'piscina_treta', rounds: 5, character: 'esquerdomacho', team: 'E', weapon: 'ak', x: -12, y: 0, z: -21.5, yaw: Math.PI, pitch: -0.03 }),
 });
 
 export function cenarioDaUrl(search) {
@@ -1490,7 +1490,7 @@ export class Game {
     }
     this.cenario = !this.online && this._mapId === 'piscina_treta' ? cenario : null;
     // O cenário é sempre melhor de 5, fora da expressão de `roundsMax` do main.js (régua: tools/eval/match-options-check.mjs).
-    if (this.cenario) this._roundsMax = 5;
+    if (this.cenario) this._roundsMax = this.cenario.rounds;
   }
 
   /* ================= setup ================= */
