@@ -2489,7 +2489,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   /* RÉGUA:launch-race cauda início — extraído por `tools/eval/launch-race-check.mjs` */
   game.start();
   document.getElementById('cenario-dica')?.remove();
-  if (cenario && !sessao) {
+  if (game.cenario) {   // a dica segue o cenário que o Game de fato aplicou
     const dica = document.createElement('div');
     dica.id = 'cenario-dica';
     dica.textContent = `N · ${tr('Alternar câmera')}  |  Esc · ${tr('Pausar')} → ${tr('REINICIAR PARTIDA')}`;
