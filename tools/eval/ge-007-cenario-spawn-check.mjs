@@ -11,6 +11,7 @@ if (process.argv.includes('--self-test')) {
     { args: ['--mutante=parede-no-ponto'], status: 1, livre: false, nome: 'parede-no-ponto' },
     { args: ['--controle=canto-diagonal'], status: 0, livre: true, nome: 'canto-diagonal' },
   ];
+  const medidos = {};
   for (const caso of casos) {
     const r = spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...caso.args], { encoding: 'utf8', timeout: 120000, maxBuffer: 1024 * 1024 });
     assert.ifError(r.error);
@@ -23,8 +24,14 @@ if (process.argv.includes('--self-test')) {
     assert.ok(rel.colisores > 0 && rel.dentro, `${caso.nome}: mapa sem colisores ou ponto fora dos limites`);
     assert.equal(rel.desvio < 1e-6, caso.livre, `${caso.nome}: desvio ${rel.desvio}`);
     assert.equal(r.status, caso.status, `${caso.nome}: saída ${r.status}\n${r.stderr.slice(-1500)}`);
-    console.log(JSON.stringify({ caso: caso.nome, status: 'PASS', desvio: rel.desvio }));
+    medidos[caso.nome] = rel;
+    console.log(JSON.stringify({ caso: caso.nome, status: 'PASS', desvio: rel.desvio, caixa: rel.caixa }));
   }
+  // o controle só prova algo se o colisor dele existe e está perto: um a mais que o nominal, e dentro da
+  // caixa de 0,38 m que a régua antiga usava, embora fora do círculo do jogo
+  assert.equal(medidos['canto-diagonal'].colisores, medidos.nominal.colisores + 1, 'controle sem o colisor diagonal');
+  assert.ok(medidos['canto-diagonal'].caixa > medidos.nominal.caixa, 'controle com o colisor longe do ponto');
+  console.log('GE-007 SPAWN SELF-TEST PASS');
   process.exit(0);
 }
 
@@ -52,11 +59,13 @@ const dentro = cenario.x - R >= b.minX && cenario.x + R <= b.maxX && cenario.z -
 const pos = { x: cenario.x, y: cenario.y, z: cenario.z };
 game._collide(pos, R);
 const desvio = Math.hypot(pos.x - cenario.x, pos.z - cenario.z);
+// colisores na caixa quadrada de lado 2R em volta do ponto: o controle diagonal precisa cair aqui
+const caixa = W.colliders.filter((c) => c.minX < cenario.x + R && c.maxX > cenario.x - R && c.minZ < cenario.z + R && c.maxZ > cenario.z - R).length;
 console.log(`${dentro ? '✓' : '✗'} dentro do mapa: (${cenario.x}, ${cenario.z}) em x ${b.minX}..${b.maxX}, z ${b.minZ}..${b.maxZ}`);
 console.log(`${desvio < 1e-6 ? '✓' : '✗'} livre: o _collide do jogo moveu o ponto ${desvio.toFixed(4)} m (${W.colliders.length} colisores)`);
 game.world.ambience?.dispose();
 const ok = dentro && desvio < 1e-6;
-console.log(JSON.stringify({ contract: 'ge-007-spawn', mutante: mutant || null, controle: controle || null, dentro, desvio, colisores: W.colliders.length }));
+console.log(JSON.stringify({ contract: 'ge-007-spawn', mutante: mutant || null, controle: controle || null, dentro, desvio, caixa, colisores: W.colliders.length }));
 if (mutant) console.log(`MUTANTE ${mutant} ${ok ? 'SOBREVIVEU' : 'REPROVADO'}`);
 if (controle) console.log(`CONTROLE ${controle} ${ok ? 'APROVADO' : 'REPROVADO'}`);
 process.exitCode = ok ? 0 : 1;
