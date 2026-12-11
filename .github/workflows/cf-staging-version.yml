@@ -138,12 +138,19 @@ jobs:
           SHA: ${{ inputs.sha }}
         run: |
           set -euo pipefail
+          # Uma versão por commit aprovado: a tag curta marca a versão, e uma nova execução
+          # para se ela já existe (o POST pode ter passado mesmo com o run falhando depois).
+          # O wrangler lista só as 10 versões mais recentes: cobre a nova execução logo depois da falha.
+          TAG="${SHA:0:12}"
+          npx --no-install wrangler versions list --config wrangler.staging.toml --json > "$RUNNER_TEMP/versions.json"
+          EXISTENTE=$(jq -r --arg tag "$TAG" '[.[] | select(.annotations["workers/tag"] == $tag) | .id] | first // empty' "$RUNNER_TEMP/versions.json")
+          [ -z "$EXISTENTE" ] || { echo "::error::já existe a versão $EXISTENTE com a tag $TAG; registre-a em vez de enviar outra"; exit 1; }
           # Sem provisionamento automático: se um binding não resolver, o wrangler falha em vez
           # de criar bucket, KV ou banco antes de enviar a versão.
           npx --no-install wrangler versions upload \
             --config wrangler.staging.toml \
             --no-experimental-provision --no-experimental-auto-create \
-            --message "version $SHA" 2>&1 | tee "$RUNNER_TEMP/wrangler-version-upload.log"
+            --tag "$TAG" --message "version $SHA" 2>&1 | tee "$RUNNER_TEMP/wrangler-version-upload.log"
           VERSION_ID=$(grep 'Worker Version ID:' "$RUNNER_TEMP/wrangler-version-upload.log" | grep -Eo '[0-9a-fA-F]{8}-[0-9a-fA-F-]{27,}' | tail -n 1)
           URL=$(grep '^Version Preview URL: ' "$RUNNER_TEMP/wrangler-version-upload.log" | grep -Eo 'https://[^[:space:]]+\.workers\.dev' | tail -n 1)
           [ -n "$VERSION_ID" ] && [ -n "$URL" ] || {
