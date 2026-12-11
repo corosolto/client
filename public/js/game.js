@@ -1426,7 +1426,8 @@ export class Game {
     // com CTF nem depende de query string escondida.
     this.arena = !!this._arenaOpt;
     this.ctf = !this.arena && this.world.mode !== 'horde' && this.world.mode !== 'escort'
-      && (!!this._ctfOpt || (new URLSearchParams(location.search).get('ctf') === '1'));
+      // o cenário fixa o modo em rounds: o `?ctf=1` do link não o troca por Captura
+      && (!!this._ctfOpt || (!cenario && new URLSearchParams(location.search).get('ctf') === '1'));
     /* TETO DE RODADAS LIVRE (1–15, ROUNDS_CUSTOM_MAX): era whitelist [1,3,5,7] — o dono
        pediu número customizado. Fora do intervalo cai no padrão do modo. Empate em teto
        PAR (2×2 no melhor de 4) segue pro desempate por abates (já existente no _endMatch).

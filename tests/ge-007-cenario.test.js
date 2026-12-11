@@ -207,6 +207,27 @@ test('the VS card and the game read the same round count for the scenario', asyn
   assert.equal(roundsDoCenario({ rounds: 0 }), 5);
 });
 
+test('ctf=1 on the link does not turn the scenario into Capture the Flag', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const codigo = `
+    const { bootGame, initTextures } = await import('./tools/eval/harness.mjs');
+    const { cenarioDaUrl } = await import('./public/js/game.js');
+    const c = cenarioDaUrl('?cenario=piscina-vestiario-canto');
+    const r = [];
+    for (const com of [false, true]) {
+      const g = bootGame(c.map, { textures: initTextures(), bots: 0, cenario: com ? c : null });
+      r.push({ com, ctf: g.ctf, cenario: !!g.cenario, rounds: g.roundsMax });
+      g.world.ambience?.dispose();
+    }
+    console.log('RESULTADO ' + JSON.stringify(r));`;
+  const res = spawnSync(process.execPath, ['--input-type=module', '-e', codigo], { cwd: new URL('..', import.meta.url), encoding: 'utf8', env: { ...process.env, SIM_QS: 'ctf=1' } });
+  assert.equal(res.status, 0, res.stderr.slice(-1500));
+  const [sem, com] = JSON.parse(res.stdout.match(/RESULTADO (.*)/)[1]);
+  // sem cenário o `?ctf=1` segue valendo; com o cenário a partida fica em rounds, com a cena fixa
+  assert.deepEqual(sem, { com: false, ctf: true, cenario: false, rounds: sem.rounds });
+  assert.deepEqual(com, { com: true, ctf: false, cenario: true, rounds: 5 });
+});
+
 test('the scenario does not switch sides', async () => {
   const { readFile } = await import('node:fs/promises');
   const game = await readFile(new URL('../public/js/game.js', import.meta.url), 'utf8');
