@@ -87,18 +87,21 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
+      # A leitura dos pacotes privados usa a credencial que o CI já tem para isso, a mesma
+      # destas duas etapas no cf-staging-deploy. O segredo do environment fica só com o
+      # envio: o token do Worker csb-staging não recebe leitura do R2 (DEC-018).
       - name: Baixa pacote de áudio privado
         env:
           AUDIO_PACK_URL: ${{ vars.AUDIO_PACK_URL }}
           AUDIO_PACK_SHA256: ${{ vars.AUDIO_PACK_SHA256 }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_STAGING_VERSION_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_WORKERS_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
         run: bash scripts/fetch-audio.sh --prefetch-r2
       - name: Baixa viewmodels privados do R2
         env:
           VM_R2_BUCKET: corosolto-private
           VM_REQUIRED: '1'
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_STAGING_VERSION_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_WORKERS_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
         run: bash scripts/fetch-viewmodels.sh
       # O build consome o cache verificado, sem token.
