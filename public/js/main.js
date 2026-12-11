@@ -2311,7 +2311,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
      do jogador = aliado; senão inimigo (pickMatchRoster re-filtra por lado). Escalado travado pelo
      passe (pin salvo antes da trava ou sem o servidor ter destravado) fica de fora da partida. */
   const _podeNoLadoSp = (id) => { const c = CHARACTERS.find((x) => x.id === id); return !!(c && podeNoLado(c, side)); };
-  const _escalados = sessao ? [] : settings.pinnedChars.filter((id) => id !== charId && !personagemTravado(CHARACTERS.find((c) => c.id === id)));
+  const _escalados = sessao ? [] : (typeof cenarioLancamento !== 'undefined' && cenarioLancamento ? settingsDaPartida : settings).pinnedChars.filter((id) => id !== charId && !personagemTravado(CHARACTERS.find((c) => c.id === id)));
   const _pinned = sessao ? null : {
     ally: _escalados.filter(_podeNoLadoSp),
     enemy: _escalados.filter((id) => !_podeNoLadoSp(id)),
