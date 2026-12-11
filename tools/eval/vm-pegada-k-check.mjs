@@ -27,7 +27,8 @@
  *  PG10 à vista a luva de apoio aparece ≥ 60% na câmera do runtime (pixels com a arma ÷ sem a
  *              arma, sem a manga estendida do runtime): m4 0,85, md97 0,77; shotgun do catálogo 0,39.
  *  pacote      o frame vem da câmera perspectiva embutida, como no jogo (authoredvm.js:376):
- *              pacote sem ela é recusado antes de medir.
+ *              pacote sem ela é recusado antes de medir; a chave do frame é a que o jogo usa
+ *              para servir esse arquivo (vmFonteDe na rota K).
  *  PG11 enterra juntas dos dedos de apoio no máximo 1 cm dentro da malha (paridade de 5 raios
  *              + distância ao triângulo, dedo com luva = 0,9 cm): shotgun reprovada 1,74 cm.
  *
@@ -112,11 +113,11 @@ function enterrarJunta(p, malha, fundo) {
   p.copy(perto).addScaledVector(rumo.normalize(), fundo);
 }
 
-export async function medir(arma, raiz, { enterrar = '' } = {}) {
+export async function medir(arma, raiz, { enterrar = '', chave = '' } = {}) {
   const cfg = ARMAS[arma];
   const arquivo = path.join(raiz, cfg.arquivo);
   const pose = await carregar(arquivo);
-  const frame = await frameDa(arma, { pose });
+  const frame = await frameDa(arma, { pose, chave, arquivo });
   const W = pose.mundo(pose.local('idle', 0));
   const metro = new Vector3().setFromMatrixScale(W[pose.byName.get('hand_r')]).x / 0.01;
   const out = { arma, arquivo };
@@ -314,6 +315,15 @@ if (process.argv.includes('--mutantes')) {
       console.log(`MUTANTE pacote-${nome} ${mordeu ? 'VERMELHO (mordeu)' : 'VERDE (CEGA)'} falhas=${linha.falhas.join(',')} ${linha.pacote || ''}`);
       ok &&= mordeu;
     } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+  }
+  // Mutante 7: frame pela chave de família em vez da chave do pacote; revolver/revolver38 servem o mesmo
+  // arquivo, então só conferir o caminho não basta. Tem de reprovar pela chave.
+  for (const [arma, chave] of [['shotgun', 'shotgun'], ['revolver38', 'revolver']]) {
+    let erro = '';
+    try { await medir(arma, SERVIDO, { chave }); } catch (e) { erro = e.message; }
+    const mordeu = erro.includes(`chave do frame ${chave} não é a do pacote`);
+    console.log(`MUTANTE chave-errada ${arma.padEnd(11)} ${mordeu ? 'VERMELHO (mordeu)' : 'VERDE (CEGA)'} ${erro || 'mediu com a chave errada'}`);
+    ok &&= mordeu;
   }
   // Mutante 2: produto novo com o ADS sem resíduo (só o socket `sight`) — PG6 tem de reprovar.
   for (const arma of ['md97', 'shotgun', 'm92']) {

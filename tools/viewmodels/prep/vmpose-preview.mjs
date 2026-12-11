@@ -24,13 +24,37 @@ export function cameraDoPacote(pose, rotulo = 'pacote') {
   throw new Error(`${rotulo}: embedded VIEWMODEL camera is missing`);
 }
 
-export async function frameDa(arma, { pose, chave } = {}) {
+// Chave e URL que o jogo serve para a arma na rota K (?vmgolden=0&vmfabrica=0, authoredvm.js:305-346);
+// instância própria do módulo porque ele lê a query na importação.
+let rotaK;
+export async function fonteK(arma) {
+  rotaK ||= (async () => {
+    const antes = globalThis.window;
+    globalThis.window = { location: { search: '?vmgolden=0&vmfabrica=0' } };
+    try { return await import(`${pathToFileURL(path.join(ROOT, 'public/js/authoredvm.js')).href}?rota=k`); }
+    finally { if (antes === undefined) delete globalThis.window; else globalThis.window = antes; }
+  })();
+  return (await rotaK).vmFonteDe(arma);
+}
+
+// `arquivo` dado: a chave do frame tem de ser a que o jogo usa para servir exatamente esse pacote.
+async function conferirChave(arma, k, arquivo) {
+  const { chave, url } = await fonteK(arma);
+  const servido = new URL(url, 'http://x').pathname.replace(/^\/private-assets\/viewmodels\//, '').replace(/^\//, '');
+  const medido = path.resolve(arquivo).split(path.sep).join('/');
+  if (k !== chave || !medido.endsWith(`/${servido}`)) {
+    throw new Error(`${arma}: chave do frame ${k} não é a do pacote medido (o jogo serve ${servido} pela chave ${chave || 'nenhuma'})`);
+  }
+}
+
+export async function frameDa(arma, { pose, chave, arquivo } = {}) {
   const { authoredFrameFor, VM_WEAPON } = await import(pathToFileURL(path.join(ROOT, 'public/js/data/vmconfig.js')).href);
   const w = VM_WEAPON[arma];
   if (!w) throw new Error(`frameDa: arma desconhecida ${arma}`);
   if (!pose) throw new Error(`frameDa: ${arma} sem pacote medido`);
   const { fov } = cameraDoPacote(pose, arma);
   const k = chave || chaveK(arma, w);
+  if (arquivo) await conferirChave(arma, k, arquivo);
   return authoredFrameFor(k.split('#')[1] || '', w.family, k, fov);
 }
 
