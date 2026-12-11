@@ -127,8 +127,8 @@ const contrato = (pattern, name, equivalente = '') => {
 };
 const CONTRATOS = {
   evento: contrato(/map: currentMap, mode: ([^\n,]+),/, 'evento', 'modoEfetivoAtual()'),
-  inicio: contrato(/contagem\.partidaIniciada\(\{ map: [^\n,]+, mode: ([^\n,]+),/, 'início', 'modoEfetivoAtual()'),
-  elenco: contrato(/online: !!sessao, tamanho: tamanhoTime \|\| 0, ctf: ([^\n,]+),/, 'elenco', "modoEfetivoAtual() === 'ctf'"),
+  inicio: contrato(/contagem\.partidaIniciada\(\{ map: [^\n,]+, mode: ([^\n,]+),/, 'início'),
+  elenco: contrato(/online: !!sessao, tamanho: tamanhoTime \|\| 0, ctf: ([^\n,]+),/, 'elenco'),
   sala: contrato(/const ctf = (modoEfetivoAtual\(\) === 'ctf');/, 'sala'),
   confirmacao: contrato(/\['MODO', (.+)\],/, 'confirmação',
     "modoObjetivoAtual() ? 'OPERAÇÃO FLÁVIO' : (matchMode === 'ctf' ? 'CAPTURE A BANDEIRA' : 'VIRA-CASACA')"),
@@ -171,7 +171,7 @@ function novoMenu(mapaInicial) {
     return {
       // o modo que o Game receberia — expressões literais do startGame
       jogar: () => (${ARENA_EXPR}) ? 'arena' : ((${CTF_EXPR}) ? 'ctf' : 'rounds'),
-      contratos: () => ({${Object.entries(CONTRATOS).map(([key, expression]) => JSON.stringify(key)+': ('+expression+')').join(',')}}),
+      contratos: () => { const mapaLancamento = currentMap, modoLancamento = matchMode; const modoEfetivoLancamento = MAPS[mapaLancamento]?.objectiveMode ? 'rounds' : modoLancamento; return ({${Object.entries(CONTRATOS).map(([key, expression]) => JSON.stringify(key)+': ('+expression+')').join(',')}}); },
       modo: () => matchMode,
       mapa: () => currentMap,
       idx: () => mapIdx,
