@@ -821,6 +821,25 @@ export function aguardarPreloads(loads) {
    dev.html: reduzido ~metade do pico percebido; mínimo deixa rastro sem estourar. */
 const FX_CLARAO = { normal: 1, reduzido: 0.45, minimo: 0.15 };
 
+const CENARIOS = Object.freeze({
+  'piscina-vestiario-canto': Object.freeze({ map: 'piscina_treta', character: 'esquerdomacho', team: 'E', weapon: 'ak', x: -12, y: 0, z: -21.5, yaw: Math.PI, pitch: -0.03 }),
+});
+
+export function cenarioDaUrl(search) {
+  const name = new URLSearchParams(search).get('cenario');
+  return Object.hasOwn(CENARIOS, name) ? CENARIOS[name] : null;
+}
+
+export function aplicarCenarioVida(game, cenario) {
+  if (!cenario) return;
+  const p = game.player, weapon = cenario.weapon;
+  p.pos.set(cenario.x, cenario.y, cenario.z);
+  p.yaw = cenario.yaw; p.pitch = cenario.pitch;
+  p.primary = weapon; p.weapon = weapon;
+  p.ammo[weapon] = { mag: WEAPONS[weapon].mag, res: WEAPONS[weapon].reserve };
+  game.setCamView('first');
+}
+
 export class Game {
   constructor({ renderer, textures, sfx, settings, playerCharId, playerSkinId = null, playerEyewearId = null, playerGloveId = null, playerWeaponSkins = {}, playerKnifeSkinId = null, playerTeam, playerFaction, enemyFaction, nickname, mapId, ctf, arena = false, roundsMax, testMode = false, mobile = false, matchRoster = null, matchWeapons = null, onQuit, onMatchEnd, onTrainingFrames, recordTraining = false, dedicated = false, mpFactory = null, net = null, economia = false }) {
     this._ctfOpt = ctf;
@@ -1468,6 +1487,7 @@ export class Game {
     for (const pk of this.world.pickups || []) {
       if (pk.mesh) this._assentarNoChao(pk.mesh, pk.x, pk.z, pk.folga ?? 0.01);
     }
+    this.cenario = !this.online && this._mapId === 'piscina_treta' ? cenarioDaUrl(location.search) : null;
   }
 
   /* ================= setup ================= */
@@ -3067,6 +3087,7 @@ export class Game {
       if (slot && this._pickupAllowed(slot) && this.player.ammo[slot])
         this.player.ammo[slot] = { mag: WEAPONS[slot].mag, res: WEAPONS[slot].reserve };
     }
+    aplicarCenarioVida(this, this.cenario);
     // QA visual: congela o ADS somente nas URLs de debug para permitir validar
     // enquadramento/linha de mira sem depender de manter o RMB pressionado.
     this.player.scoped = VM_QA_ADS && this.player.weapon !== 'knife'; this.player.reloadUntil = 0;
@@ -8223,6 +8244,8 @@ export class Game {
       if (WEAPONS[volta] && this._pickupAllowed(volta)) this._switchWeapon(volta);
     }
     if (this._compra && ![p.primary, p.secondary, 'knife'].includes(p.weapon)) this._switchWeapon(p.secondary || 'pistol');
+    if (this.cenario) this._switchWeapon(this.cenario.weapon);
+    aplicarCenarioVida(this, this.cenario);
     this.camera.rotation.z = 0;
     this.el.respawn?.classList.add('hidden');
     this.sfx.respawn();

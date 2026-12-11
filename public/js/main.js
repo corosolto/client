@@ -37,7 +37,7 @@ import { preloadWeapons, WEAPON_IDS } from './weapons.js';
 import {preloadWeaponSkinCandidate} from './weapon-skins.js';
 import { preloadAuthoredFamilies, authoredBootFamilies } from './authoredvm.js';
 import { Sfx } from './audio.js';
-import { Game, confirmGate, CONFIRM_MAX_MS, pickMatchRoster, pickMatchWeapons, sanitizeRounds, ROUNDS_CUSTOM_MAX, aguardarPreloads, elencoDaEscolta } from './game.js';
+import { Game, cenarioDaUrl, confirmGate, CONFIRM_MAX_MS, pickMatchRoster, pickMatchWeapons, sanitizeRounds, ROUNDS_CUSTOM_MAX, aguardarPreloads, elencoDaEscolta } from './game.js';
 import { economiaLigada } from './economia-partida.js';
 import { VERSION } from './version.js';
 import { bindMapPreview, stopMapPreviews, previewRevision } from './amazonia_map_preview.js';
@@ -64,6 +64,7 @@ import { makeNetcode } from './netgame.js';
 
 /* ---------------- settings & nickname ---------------- */
 const SETTINGS_KEY = 'awpbr_settings';
+const cenario = cenarioDaUrl(location.search);
 const POINTER_COARSE = matchMedia('(pointer: coarse)').matches;
 const savedSettings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
 const AUTO_QUALITY_KEY = 'cs_quality_auto';
@@ -95,10 +96,10 @@ const formatoPartida = () => `${1 + settings.allyBots} vs ${settings.enemyBots}`
 let preferredQuality = null;
 const saveSettings = () => localStorage.setItem(SETTINGS_KEY, JSON.stringify({
   ...settings,
-  quality: preferredQuality ?? settings.quality,
+  quality: cenario ? savedSettings.quality : (preferredQuality ?? settings.quality),
 }));
 // Ajustes da Treta Pop (tp/ajustes.js) gravam nas mesmas settings, senão o próximo save apagaria a escolha.
-if (document.documentElement.dataset.ui === 'v3') document.addEventListener('tp-ajuste', (e) => { settings[e.detail.chave] = e.detail.valor || undefined; if (e.detail.chave === 'quality') marcarQualidadeManual(); saveSettings(); });
+if (document.documentElement.dataset.ui === 'v3') document.addEventListener('tp-ajuste', (e) => { if (cenario && e.detail.chave === 'quality') return; settings[e.detail.chave] = e.detail.valor || undefined; if (e.detail.chave === 'quality') marcarQualidadeManual(); saveSettings(); });
 const NICK_KEY = 'awpbr_nick';
 // A coleta de jogadas exige consentimento explícito e persistente.
 const TRAIN_CONSENT_KEY = 'csbr_training_consent';
@@ -153,7 +154,7 @@ const COMPAT_MODE = SAFE_MODE || SOFTWARE || GLMETA.semWebgl2 === true || GLMETA
 if (COMPAT_MODE) { preferredQuality = settings.quality; settings.quality = 'low'; }
 /* AUTO-PERFIL PARA MÁQUINA FRACA: cai pra 'low' por padrão só se o jogador NUNCA escolheu
    qualidade à mão (a escolha manual sempre vence). ?perfilauto=0 desliga a heurística. */
-const AUTO_PROFILE = new URLSearchParams(location.search).get('perfilauto') !== '0';
+const AUTO_PROFILE = !cenario && new URLSearchParams(location.search).get('perfilauto') !== '0';
 const MOBILE_AUTO = !COMPAT_MODE && AUTO_PROFILE && !QUALITY_WAS_MANUAL && POINTER_COARSE;
 const HUB_ENABLED = new URLSearchParams(location.search).get('home') !== 'legacy';
 /* A tela mora no CAMINHO (public/js/rotas.js, ADR 0008): /jogar/multiplayer, /loja,
@@ -188,6 +189,7 @@ function detectaHwFraco() {
 }
 const WEAK_HW = !COMPAT_MODE && AUTO_PROFILE && !QUALITY_WAS_MANUAL && detectaHwFraco();
 const AUTO_LOW = WEAK_HW || MOBILE_AUTO;
+if (cenario) settings.quality = 'med';
 if (AUTO_LOW) {
   settings.quality = 'low';
   try { localStorage.setItem(AUTO_QUALITY_KEY, '1'); } catch { /* storage bloqueado */ }
@@ -2151,6 +2153,10 @@ addEventListener('pointerdown', _menuOnce);
 addEventListener('keydown', _menuOnce);
 
 async function startGame(team, charId, enemyFaction, online = false) {
+  if (cenario && !online) {
+    currentMap = cenario.map; matchMode = 'rounds';
+    team = cenario.team; charId = cenario.character; enemyFaction = null;
+  }
   const meuLancamento = novoLancamento();
   window.__javaporcosIntroAbort?.abort();
   const introAbort = new AbortController();
@@ -2289,6 +2295,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   const settingsDaPartida = sessao
     ? {...settings, bots: tamanhoTime, allyBots: Math.max(0, tamanhoTime - 1), enemyBots: cooperativo ? 0 : tamanhoTime,
       javaporcos: {...settings.javaporcos, coop: cooperativo}}
+    : cenario ? { ...settings, quality: 'med', fxFlash: 'normal', camView: 'first', wpnMode: 'all', allyBots: 0, enemyBots: 1, difficulty: 'easy', pinnedChars: [] }
     : ehMapaJavaporcos(currentMap) ? equipeJavaporcos(settings) : settings;
   /* ELENCO: no multiplayer ele vem PRONTO do servidor (welcome.roster). Sortear o próprio faria
      cada jogador da mesma sala ver bonecos diferentes, e o nome do killfeed não bateria com o
@@ -2344,7 +2351,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
      No SP o sorteio cobre TODOS os corpos da partida (jogador + aliados + inimigos). */
   const matchWeapons = sessao
     ? sessao.net.meta.roster.map((r) => r.weapon).filter(Boolean)
-    : pickMatchWeapons({ mode: settings.wpnMode || 'all', teamSize: Math.max(1, Math.ceil((1 + settings.allyBots + settings.enemyBots) / 2)) });
+    : pickMatchWeapons({ mode: settingsDaPartida.wpnMode || 'all', teamSize: Math.max(1, Math.ceil((1 + settingsDaPartida.allyBots + settingsDaPartida.enemyBots) / 2)) });
   // A sonda de QA do viewmodel inclui a arma pedida no preload; sem isso a HUD podia
   // selecionar uma arma de teste cujo GLB não tinha entrado nesta partida reduzida.
   const _qaVmWeapon = testMode && WEAPON_IDS.includes(params.get('vmweapon')) ? params.get('vmweapon') : null;
@@ -2354,8 +2361,8 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
      hoje. VS BOTS: regra de sempre, e o mapa Javaporcos fica sem loja (armas grátis no chão). */
   const economia = sessao
     ? economiaLigada({ busca: location.search, online: true, meta: sessao.net?.meta || null, wpnMode: 'all', mapa: currentMap })
-    : economiaLigada({ busca: location.search, wpnMode: settings.wpnMode, mapa: currentMap });
-  const _armasDaPartida = [...new Set([charWeapon(charId), ...matchWeapons, _qaVmWeapon, economia ? 'pistol' : null])].filter(Boolean);
+    : economiaLigada({ busca: location.search, wpnMode: settingsDaPartida.wpnMode, mapa: currentMap });
+  const _armasDaPartida = [...new Set([charWeapon(charId), ...matchWeapons, _qaVmWeapon, cenario?.weapon, economia ? 'pistol' : null])].filter(Boolean);
   const _vmStartWeapon = _qaVmWeapon || (sessao
     ? sessao.net.meta.roster.find((r) => r.id === sessao.net.yourEnt)?.weapon || charWeapon(charId)
     : economia ? 'pistol' : settings.wpnMode === 'awp' ? 'awp' : settings.wpnMode === 'knife' ? 'knife'
@@ -2416,7 +2423,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
     dedicated: !!(sessao && sessao.net.espectador),
     /* online: o teto é o da sala (meta.roundsMax do servidor; nó antigo sem o campo = padrão
        5 / 3) e o fim vem do servidor; o teto local (1–15) só vale offline. */
-    roundsMax: ehMapaJavaporcos(currentMap) ? 1 : (sessao ? (sanitizeRounds(sessao.net.meta.roundsMax) || undefined) : matchRounds()),
+    roundsMax: cenario && !sessao ? 5 : ehMapaJavaporcos(currentMap) ? 1 : (sessao ? (sanitizeRounds(sessao.net.meta.roundsMax) || undefined) : matchRounds()),
     onMatchEnd: recordMatchStats,
     recordTraining: trainingEnabled(),
     onTrainingFrames: sendTrainingFrames,
@@ -2463,7 +2470,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   retryPending();
   armSwitchHook();
   game.onOpenSettings = () => { game.setPaused(true); settingsReturn = 'pause-menu'; show('settings-panel'); };
-  game.onCamViewChange = (mode) => { settings.camView = mode; $('set-camera').value = mode; saveSettings(); };
+  game.onCamViewChange = (mode) => { if (!cenario) { settings.camView = mode; $('set-camera').value = mode; saveSettings(); } };
   // pausa nova = botão destrutivo desarmado (senão um "CLIQUE DE NOVO" velho sobrevive
   // até a pausa seguinte e o primeiro clique já confirmaria)
   /* `applyCinematicScreen` morreu no 495a6d889 e a chamada ficou: o `ReferenceError` dentro
@@ -2480,6 +2487,14 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   };
   /* RÉGUA:launch-race cauda início — extraído por `tools/eval/launch-race-check.mjs` */
   game.start();
+  document.getElementById('cenario-dica')?.remove();
+  if (cenario && !sessao) {
+    const dica = document.createElement('div');
+    dica.id = 'cenario-dica';
+    dica.textContent = `N · ${tr('Alternar câmera')}  |  Esc · ${tr('Pausar')} → ${tr('REINICIAR PARTIDA')}`;
+    Object.assign(dica.style, { position: 'absolute', bottom: '8px', left: '50%', transform: 'translateX(-50%)', color: 'white', background: 'rgba(0,0,0,.55)', padding: '4px 8px', font: '12px sans-serif', pointerEvents: 'none', whiteSpace: 'nowrap' });
+    game.el.hud.appendChild(dica);
+  }
   // esconde o loading só depois do 1º frame REAL da partida renderizado
   await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
   /* Nestes dois quadros cabe uma saída, uma queda ou uma remontagem: quem perdeu a corrida não
@@ -4503,6 +4518,7 @@ cameraEl.onchange = () => {
 };
 invertEl.checked = settings.invertY === true;
 if (COMPAT_MODE) { qualEl.disabled = true; qualEl.title = 'Modo compatibilidade usa qualidade baixa nesta sessão'; }
+if (cenario) qualEl.disabled = true;
 const updLabels = () => {
   $('set-sens-val').textContent = Number(settings.sens).toFixed(1);
   $('set-vol-val').textContent = Math.round(settings.vol * 100) + '%';
@@ -4668,12 +4684,12 @@ const PASSO_TETO = 4;
 
 /* ESCADA ADAPTATIVA. A detecção de máquina fraca roda uma vez no boot; mapa caro, partida
    cheia e fumaça acontecem depois. Ver docs/QUALIDADE-ADAPTATIVA.md. */
-const ADAPTATIVA = new URLSearchParams(location.search).get('adaptativa') !== '0';
+const ADAPTATIVA = !cenario && new URLSearchParams(location.search).get('adaptativa') !== '0';
 let degrauMobileSalvo = null;
 if (MOBILE_AUTO) {
   try { degrauMobileSalvo = localStorage.getItem(PERFIL_MOBILE.chaveDegrau); } catch { /* storage bloqueado */ }
 }
-const degrauInicial = perfilInicial({ pointerCoarse: MOBILE_AUTO, software: SOFTWARE, degrauSalvo: degrauMobileSalvo });
+const degrauInicial = cenario ? 0 : perfilInicial({ pointerCoarse: MOBILE_AUTO, software: SOFTWARE, degrauSalvo: degrauMobileSalvo });
 const escada = new EscadaAdaptativa({
   orcamentoMs: 1000 / PERFIL_MOBILE.fpsJogo,
   degrau: degrauInicial,
@@ -5793,10 +5809,10 @@ contagem.evento('game_loaded');
   // Convite de sala e perfil compartilhado (/u/<perfil>) chegam com destino: nem o convite de conta nem o da loja cobrem esse destino.
   // /u/<perfil> é o hub (SSR); ?perfil= é o link antigo.
 const perfilCompartilhado = Boolean(params.get('perfil') || estadoDaUrl(location.href)?.perfil);
-  void initAccountEntry({skipPrompt:Boolean(inspectionScreen || testMode || params.get('sala') || perfilCompartilhado),onSession:auth=>{contaNick=auth?.profile?.nick || '';if(auth?.profile){nickEl.value=auth.profile.nick;nickEl.readOnly=true;}else{nickEl.value=localStorage.getItem(NICK_KEY) || '';nickEl.readOnly=false;}syncPlayState();},onReady:ready=>initLoginPrompt({...ready,skip:Boolean(inspectionScreen || testMode || params.get('sala') || perfilCompartilhado),track:_loginPromptTrack})});
+  void initAccountEntry({skipPrompt:Boolean(cenario || inspectionScreen || testMode || params.get('sala') || perfilCompartilhado),onSession:auth=>{contaNick=auth?.profile?.nick || '';if(auth?.profile){nickEl.value=auth.profile.nick;nickEl.readOnly=true;}else{nickEl.value=localStorage.getItem(NICK_KEY) || '';nickEl.readOnly=false;}syncPlayState();},onReady:ready=>initLoginPrompt({...ready,skip:Boolean(cenario || inspectionScreen || testMode || params.get('sala') || perfilCompartilhado),track:_loginPromptTrack})});
   // Logar com a aba RANKING aberta tira o convite de nick na hora, sem refazer a lista.
   document.addEventListener('cs-account-change',(e)=>{const nick=e.detail?.profile?.nick || '';const mudou=Boolean(nick && nick!==contaNick);contaNick=nick;const convite=$('hub-rank-profile');if(convite)convite.hidden=Boolean(registeredNick || contaNick);if(mudou)pingPresencaConta();});
-  tretaStoreReady=Promise.resolve(initTretaStore({skipPrompt:Boolean(inspectionScreen || testMode || params.get('sala') || perfilCompartilhado),onEquipped:skin=>{currentChar=skin.character;const def=CHARACTERS.find(c=>c.id===currentChar);currentTeam=ladoValido(def,currentTeam);currentFaction=currentTeam;localStorage.setItem('csbr-home-character',currentChar);localStorage.setItem('csbr-home-side',currentTeam);syncHomeCharacter();hubNavigate({personagem:currentChar},true);}}));
+  tretaStoreReady=Promise.resolve(initTretaStore({skipPrompt:Boolean(cenario || inspectionScreen || testMode || params.get('sala') || perfilCompartilhado),onEquipped:skin=>{currentChar=skin.character;const def=CHARACTERS.find(c=>c.id===currentChar);currentTeam=ladoValido(def,currentTeam);currentFaction=currentTeam;localStorage.setItem('csbr-home-character',currentChar);localStorage.setItem('csbr-home-side',currentTeam);syncHomeCharacter();hubNavigate({personagem:currentChar},true);}}));
   document.addEventListener('cs-treta-inventory-change',refreshMenuEquipment);
   /* Passe Sessão da Treta: o GET com conta também registra o login do dia no servidor. Conta trocada
      esquece o status anterior (o id do perfil separa a memória de novidades de cada conta); fim de
@@ -5811,7 +5827,9 @@ const perfilCompartilhado = Boolean(params.get('perfil') || estadoDaUrl(location
   if (directRoute) document.getElementById('boot-splash')?.remove();
   const abrirVitrine=()=>{if(!tretaVitrine()?.length)return;document.removeEventListener('cs-treta-state',abrirVitrine);void import('./treta-vitrine.js').then(m=>m.iniciarVitrine()).catch(()=>{});};
   document.addEventListener('cs-treta-state',abrirVitrine);
-  if (inspectionScreen) {
+  if (cenario) {
+    startGame(cenario.team, cenario.character);
+  } else if (inspectionScreen) {
     void openInspectionScreen(inspectionScreen).catch((error) => window.__gameLaunch?.fail(error, 'screen-query'));
   } else if (testMode && params.get('auto')) {
     const [team, char] = params.get('auto').split(',');
