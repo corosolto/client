@@ -30,7 +30,7 @@ export async function simularAds({ arquivo, arma, ref, alca, massa, ads: adsExtr
   const pose = await carregar(arquivo);
   const frame = { ...(await frameDa(arma, { pose })), ...frameExtra };
   const W = pose.mundo(trsDoAds(pose, poseAds));
-  const cam = W[pose.byName.get('VIEWMODEL_CAMERA')].clone().invert();
+  const cam = pose.cameraJogo(arma).matriz.clone().invert();
   const refW = W[pose.byName.get(ref)];
   const cena = (v) => new THREE.Vector3(...v).applyMatrix4(refW).applyMatrix4(cam);
   const sock = (n) => new THREE.Vector3().setFromMatrixPosition(W[pose.byName.get(n)]).applyMatrix4(cam);

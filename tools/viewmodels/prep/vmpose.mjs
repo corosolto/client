@@ -138,14 +138,30 @@ export class Pose {
   // FOV vertical que o runtime usa no aspecto da tela (AuthoredViewModels.fov: meia-tangente
   // horizontal constante a partir do aspecto gravado na câmera do GLB).
   fovTela(fov, aspecto = 1.5) {
-    const ref = this.root.listCameras()[0]?.getAspectRatio() || 16 / 9;
+    const ref = this.cameraJogo().aspecto;
     return (2 * Math.atan(Math.tan((fov * Math.PI) / 360) * ref / aspecto) * 180) / Math.PI;
   }
 
-  // Matriz mundo→câmera do runtime: inversa da câmera embutida, depois o mount do frame.
-  camera(world, frame) {
-    const ci = this.byName.get('VIEWMODEL_CAMERA');
-    const inv = world[ci].clone().invert();
+  // Câmera que o jogo adota (authoredvm.js:373-381): 1ª PerspectiveCamera na travessia da cena padrão,
+  // matriz de mundo do repouso (antes do mixer) e aspecto do GLTFLoader (aspectRatio || 1).
+  cameraJogo(rotulo = 'pacote') {
+    const busca = (no) => {
+      if (no.getCamera()?.getType() === 'perspective') return no;
+      for (const filho of no.listChildren()) { const c = busca(filho); if (c) return c; }
+      return null;
+    };
+    const cena = this.root.getDefaultScene() || this.root.listScenes()[0];
+    let no = null;
+    for (const raiz of cena?.listChildren() || []) if ((no = busca(raiz))) break;
+    if (!no) throw new Error(`${rotulo}: embedded VIEWMODEL camera is missing`);
+    const repouso = this.mundo(this.nodes.map((n) => ({ t: n.getTranslation(), r: n.getRotation(), s: n.getScale() })));
+    const cam = no.getCamera();
+    return { no: no.getName(), fov: (cam.getYFov() * 180) / Math.PI, aspecto: cam.getAspectRatio() || 1, matriz: repouso[this.index.get(no)] };
+  }
+
+  // Matriz mundo→câmera do runtime: inversa da câmera do jogo, depois o mount do frame.
+  camera(frame) {
+    const inv = this.cameraJogo().matriz.clone().invert();
     const r = frame.rotDeg || [0, 0, 0];
     const mount = new Matrix4().compose(new Vector3(frame.x, frame.y, frame.z),
       new Quaternion().setFromEuler(new Euler(r[0] * Math.PI / 180, r[1] * Math.PI / 180, r[2] * Math.PI / 180)),

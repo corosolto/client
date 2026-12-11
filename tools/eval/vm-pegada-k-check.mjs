@@ -26,7 +26,7 @@
  *              reprovado (r2 e fix-grips, "luvas ~1,8× as da pistola") 10,5%.
  *  PG10 à vista a luva de apoio aparece ≥ 60% na câmera do runtime (pixels com a arma ÷ sem a
  *              arma, sem a manga estendida do runtime): m4 0,85, md97 0,77; shotgun do catálogo 0,39.
- *  pacote      o frame vem da câmera perspectiva embutida, como no jogo (authoredvm.js:376):
+ *  pacote      frame e projeção (matriz, FOV, aspecto) vêm da câmera que o jogo adota (authoredvm.js:373-381):
  *              pacote sem ela é recusado antes de medir; a chave do frame é a que o jogo usa
  *              para servir esse arquivo (vmFonteDe na rota K).
  *  PG11 enterra juntas dos dedos de apoio no máximo 1 cm dentro da malha (paridade de 5 raios
@@ -166,7 +166,7 @@ export async function medir(arma, raiz, { enterrar = '', chave = '' } = {}) {
       const c = new Vector3((t.p[0] + t.p[3] + t.p[6]) / 3, (t.p[1] + t.p[4] + t.p[7]) / 3, (t.p[2] + t.p[5] + t.p[8]) / 3);
       return c.distanceTo(hl) < c.distanceTo(hr) ? t : { ...t, mat: 'OutraMao' };
     });
-    const view = pose.camera(W, frame), fov = pose.fovTela(frame.fov, 1.5);
+    const view = pose.camera(frame), fov = pose.fovTela(frame.fov, 1.5);
     const com = await desenhar(tris, view, { fov });
     const sem = await desenhar(tris.filter((t) => /Glove|Cloth|Hand|OutraMao/i.test(t.mat)), view, { fov });
     const visivel = sem.luva > 0 ? com.luva / sem.luva : 0;
@@ -324,6 +324,25 @@ if (process.argv.includes('--mutantes')) {
     const mordeu = erro.includes(`chave do frame ${chave} não é a do pacote`);
     console.log(`MUTANTE chave-errada ${arma.padEnd(11)} ${mordeu ? 'VERMELHO (mordeu)' : 'VERDE (CEGA)'} ${erro || 'mediu com a chave errada'}`);
     ok &&= mordeu;
+  }
+  // Mutante 8: VIEWMODEL_CAMERA ortográfica + perspectiva deslocada 10 000 un. O jogo projeta pela
+  // perspectiva e a luva some; PG10 tem de reprovar por cobertura, não pelo pacote.
+  {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vm-pegada-'));
+    try {
+      const doc = await io.read(path.join(SERVIDO, ARMAS.shotgun.arquivo));
+      const antiga = doc.getRoot().listNodes().find((n) => n.getName() === 'VIEWMODEL_CAMERA').getCamera();
+      const nova = doc.createCamera('PERSPECTIVA_DESLOCADA').setType('perspective').setYFov(antiga.getYFov())
+        .setAspectRatio(antiga.getAspectRatio()).setZNear(antiga.getZNear()).setZFar(antiga.getZFar());
+      antiga.setType('orthographic').setXMag(1).setYMag(1);
+      (doc.getRoot().getDefaultScene() || doc.getRoot().listScenes()[0]).addChild(doc.createNode('PERSPECTIVA_DESLOCADA').setTranslation([10000, 0, 0]).setCamera(nova));
+      fs.mkdirSync(path.dirname(path.join(tmp, ARMAS.shotgun.arquivo)), { recursive: true });
+      await io.write(path.join(tmp, ARMAS.shotgun.arquivo), doc);
+      const [linha] = await rodada(tmp, null, ['shotgun']);
+      const mordeu = !linha.pacote && linha.falhas.includes('PG10') && linha.PG10.visivel === 0;
+      console.log(`MUTANTE camera-deslocada ${mordeu ? 'VERMELHO (mordeu)' : 'VERDE (CEGA)'} falhas=${linha.falhas.join(',')} PG10=${JSON.stringify(linha.PG10)} PG6=${JSON.stringify(linha.PG6)} ${linha.pacote || ''}`);
+      ok &&= mordeu;
+    } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
   }
   // Mutante 2: produto novo com o ADS sem resíduo (só o socket `sight`) — PG6 tem de reprovar.
   for (const arma of ['md97', 'shotgun', 'm92']) {

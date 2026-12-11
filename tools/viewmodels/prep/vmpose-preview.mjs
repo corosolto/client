@@ -10,20 +10,6 @@ const opt = (n, d = '') => { const h = process.argv.find((v) => v.startsWith(`--
 // Chave K do pacote assado, como entryKeyFor de authoredvm.js.
 export const chaveK = (arma, w) => (w.baked ? `${w.family}#${arma}` : w.family);
 
-// Mesma câmera que o jogo adota (authoredvm.js:373-376): a 1ª PerspectiveCamera na travessia da cena
-// padrão; sem ela o jogo recusa o pacote, e a régua também.
-export function cameraDoPacote(pose, rotulo = 'pacote') {
-  const busca = (no) => {
-    const cam = no.getCamera();
-    if (cam?.getType() === 'perspective') return cam;
-    for (const filho of no.listChildren()) { const c = busca(filho); if (c) return c; }
-    return null;
-  };
-  const cena = pose.root.getDefaultScene() || pose.root.listScenes()[0];
-  for (const no of cena?.listChildren() || []) { const cam = busca(no); if (cam) return { fov: (cam.getYFov() * 180) / Math.PI }; }
-  throw new Error(`${rotulo}: embedded VIEWMODEL camera is missing`);
-}
-
 // Chave e URL que o jogo serve para a arma na rota K (?vmgolden=0&vmfabrica=0, authoredvm.js:305-346);
 // instância própria do módulo porque ele lê a query na importação.
 let rotaK;
@@ -52,7 +38,7 @@ export async function frameDa(arma, { pose, chave, arquivo } = {}) {
   const w = VM_WEAPON[arma];
   if (!w) throw new Error(`frameDa: arma desconhecida ${arma}`);
   if (!pose) throw new Error(`frameDa: ${arma} sem pacote medido`);
-  const { fov } = cameraDoPacote(pose, arma);
+  const { fov } = pose.cameraJogo(arma);
   const k = chave || chaveK(arma, w);
   if (arquivo) await conferirChave(arma, k, arquivo);
   return authoredFrameFor(k.split('#')[1] || '', w.family, k, fov);
@@ -67,7 +53,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   for (const clipe of clipes) for (const t of ts) {
     const world = pose.mundo(pose.local(clipe, t * pose.duracao(clipe)));
     const out = opt('out').replace('%', `${clipe}-${Math.round(t * 100)}`);
-    let view = pose.camera(world, frame);
+    let view = pose.camera(frame);
     let fov = pose.fovTela(frame.fov, (+opt('w', 720)) / (+opt('h', 480)));
     // --foco=<nó>: gira a câmera para o nó e fecha o fov (lupa sobre a pegada).
     if (opt('foco')) {
