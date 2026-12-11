@@ -2160,7 +2160,6 @@ async function startGame(team, charId, enemyFaction, online = false) {
     currentMap = cenario.map; matchMode = 'rounds';
     team = cenario.team; charId = cenario.character; enemyFaction = null;
   }
-  const mapaLancamento = currentMap, modoLancamento = matchMode, cenarioLancamento = cenario;
   const meuLancamento = novoLancamento();
   window.__javaporcosIntroAbort?.abort();
   const introAbort = new AbortController();
@@ -2184,7 +2183,7 @@ async function startGame(team, charId, enemyFaction, online = false) {
   });
   /* RÉGUA:launch-watchdog fim */
   try {
-    await _startGame(meuLancamento, team, charId, enemyFaction, online, introAbort, { mapaLancamento, modoLancamento, cenarioLancamento, roundsLancamento: matchRounds() });
+    await _startGame(meuLancamento, team, charId, enemyFaction, online, introAbort);
     window.__gameLaunch?.ready('partida');
   } catch (e) {
     /* RÉGUA:launch-race queda início — extraído por `tools/eval/launch-race-check.mjs` */
@@ -2206,7 +2205,9 @@ async function startGame(team, charId, enemyFaction, online = false) {
     /* RÉGUA:launch-race queda fim */
   }
 }
-async function _startGame(meuLancamento, team, charId, enemyFaction, online = false, introAbort, { mapaLancamento, modoLancamento, cenarioLancamento, roundsLancamento }) {
+async function _startGame(meuLancamento, team, charId, enemyFaction, online = false, introAbort) {
+  // Voltar/avançar durante os awaits pode trocar currentMap: a partida usa o que valia no início.
+  const mapaLancamento = currentMap, modoLancamento = matchMode, cenarioLancamento = typeof cenario === 'undefined' ? null : cenario, roundsLancamento = matchRounds();
   const sessao = online ? mpSessao : null;
   const metaMp = sessao?.net?.meta || {};
   pingPresencaConta();   // posse navegador→conta + last_active desde o 1º segundo de jogo
@@ -2471,7 +2472,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   _funnel('match_start', _tipoDaPartida());    // funil: começou a jogar (017), separado por tipo
   _lobbySaiuPraPartida();    // funil (084): quem entrou em partida não é mais "parado no lobby"
   if (!continuaPartida) sendGameStarted();
-  if (!continuaPartida) contagem.partidaIniciada({ map: mapaLancamento, mode: modoEfetivoAtual(), game: sessao ? 'mp' : 'sp' });
+  if (!continuaPartida) contagem.partidaIniciada({ map: (typeof mapaLancamento !== 'undefined' ? mapaLancamento : currentMap), mode: modoEfetivoAtual(), game: sessao ? 'mp' : 'sp' });
   retryPending();
   armSwitchHook();
   game.onOpenSettings = () => { game.setPaused(true); settingsReturn = 'pause-menu'; show('settings-panel'); };
