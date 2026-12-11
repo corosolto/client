@@ -840,7 +840,8 @@ function dismissSplash(e) {
     sp.classList.add('gone');
     setTimeout(() => sp.remove(), 480);
   };
-  if (cenario || inspectionScreen || testMode || params.get('sala')) { entrarNoLobby(); soltaSplash(); }
+  // mode-announcements-entry-check avalia este bloco fora do módulo, sem o cenário.
+  if ((typeof cenario !== 'undefined' && cenario) || inspectionScreen || testMode || params.get('sala')) { entrarNoLobby(); soltaSplash(); }
   else {
     const menuIds = mapasDoMenu().map((m) => (typeof m === 'string' ? m : m?.id)).filter(Boolean);
     let prazo = setTimeout(() => { prazo = null; entrarNoLobby(); soltaSplash(); }, 2500); // prazo operacional curto: libera UMA vez; o import em si NÃO é cancelado
