@@ -2276,7 +2276,8 @@ export class Game {
       if (e.code === 'KeyQ' && this.player.lastInv && this.player.lastInv !== this.player.weapon)
         this._switchWeapon(this.player.lastInv);   // #261: lastinv - Q alterna as duas últimas
       if (e.code === 'KeyE') this._grabNearPickup();
-      if (e.code === 'KeyM') { if (this.onRequestSwitch) this.onRequestSwitch(); else this._switchTeam(); }
+      // o cenário é uma cena fixa: lado, ponto, arma e câmera não trocam pelo M
+      if (e.code === 'KeyM' && !this.cenario) { if (this.onRequestSwitch) this.onRequestSwitch(); else this._switchTeam(); }
       if (e.code === 'KeyR') this._startReload();
       if (e.code === 'KeyI' && !e.repeat) this._inspectWeapon();
       if (VM_QA_CICLO && (e.code === 'BracketLeft' || e.code === 'BracketRight')) {
@@ -3634,7 +3635,7 @@ export class Game {
 
   /* ================= team switch (M) ================= */
   _switchTeam(charId) {
-    if (!this.player.alive || (this.state !== 'live' && this.state !== 'countdown')) return;
+    if (this.cenario || !this.player.alive || (this.state !== 'live' && this.state !== 'countdown')) return;
     const p = this.player;
     const oldTeam = p.team;
     const newTeam = oldTeam === 'E' ? 'B' : 'E';

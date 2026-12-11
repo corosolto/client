@@ -205,6 +205,13 @@ test('the VS card and the game read the same round count for the scenario', asyn
   assert.equal(roundsDoCenario({ rounds: 0 }), 5);
 });
 
+test('the scenario does not switch sides', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const game = await readFile(new URL('../public/js/game.js', import.meta.url), 'utf8');
+  assert.match(game, /if \(e\.code === 'KeyM' && !this\.cenario\) \{ if \(this\.onRequestSwitch\) this\.onRequestSwitch\(\); else this\._switchTeam\(\); \}/);
+  assert.match(game, /  _switchTeam\(charId\) \{\n    if \(this\.cenario \|\| !this\.player\.alive/);
+});
+
 test('switching team inside the scenario keeps the saved home character', async () => {
   const { readFile } = await import('node:fs/promises');
   const source = await readFile(new URL('../public/js/main.js', import.meta.url), 'utf8');
