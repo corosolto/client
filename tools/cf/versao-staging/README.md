@@ -45,6 +45,17 @@ qualquer escrita em R2.
 Ao subir o wrangler em `main`, refaça o ensaio: rode o `versions upload` dentro do proxy contra
 uma API falsa e compare as linhas do registro com a tabela.
 
+O POST de versão passa uma vez por execução do workflow: o primeiro cria o marcador
+`post-versao` em `--estado` (abertura exclusiva) antes de repassar, e qualquer outro POST,
+inclusive o retry interno do wrangler depois de timeout ou 5xx, recebe 403.
+
+## `listar-versoes.mjs`
+
+Roda dentro do proxy e lê todas as versões do `csb-staging`, página a página
+(`page`/`per_page`), até a página vazia ou `result_info.total_count`. Imprime
+`{"versoes": N, "comTag": [ids]}` com as versões cuja anotação `workers/tag` é a tag pedida.
+Página repetida, resposta fora do formato ou mais de 400 páginas reprovam.
+
 ## Testes
 
 ```bash

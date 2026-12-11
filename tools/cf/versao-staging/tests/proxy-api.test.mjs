@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
@@ -109,6 +109,30 @@ test('recusa query fora da lista e chave ausente ou errada', async (t) => {
   assert.equal((await pede(c.porta, 'GET', `${W}/versions?page=2&per_page=25`, { auth: c.chave })).status, 200);
   assert.equal(c.up.pedidos.length, 1);
   assert.equal(c.proxy.recusas.length, 4);
+});
+
+test('aceita um único POST de versão por execução, mesmo entre instâncias', async (t) => {
+  const estado = mkdtempSync(path.join(os.tmpdir(), 'proxy-estado-'));
+  const a = await cenario(t, { estado });
+  const r1 = await pede(a.porta, 'POST', `${W}/versions?bindings_inherit=strict`, { auth: a.chave, corpo: 'bundle' });
+  assert.equal(r1.status, 200);
+  const r2 = await pede(a.porta, 'POST', `${W}/versions?bindings_inherit=strict`, { auth: a.chave, corpo: 'bundle' });
+  assert.equal(r2.status, 403);
+  assert.match(r2.corpo, /segundo POST/);
+  const b = await cenario(t, { estado });
+  const r3 = await pede(b.porta, 'POST', `${W}/versions?bindings_inherit=strict`, { auth: b.chave, corpo: 'bundle' });
+  assert.equal(r3.status, 403);
+  assert.equal(a.up.pedidos.length + b.up.pedidos.length, 1);
+  assert.ok(existsSync(path.join(estado, 'post-versao')));
+});
+
+test('POST que estoura o tempo conta como o único; a nova tentativa é recusada', async (t) => {
+  const c = await cenario(t, { atraso: 400, timeoutMs: 100 });
+  const r1 = await pede(c.porta, 'POST', `${W}/versions?bindings_inherit=strict`, { auth: c.chave, corpo: 'bundle' });
+  assert.equal(r1.status, 504);
+  const r2 = await pede(c.porta, 'POST', `${W}/versions?bindings_inherit=strict`, { auth: c.chave, corpo: 'bundle' });
+  assert.equal(r2.status, 403);
+  assert.equal(c.up.pedidos.length, 1);
 });
 
 test('upload de asset leva o JWT da sessão, nunca o token real', async (t) => {

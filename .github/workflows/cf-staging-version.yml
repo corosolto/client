@@ -163,25 +163,36 @@ jobs:
           set -euo pipefail
           PROXY=(node "$FERRAMENTAS/tools/cf/versao-staging/proxy-api.mjs" --perfil=upload
             --registro="$RUNNER_TEMP/proxy-api.log" --estado="$RUNNER_TEMP/proxy-estado")
+          LISTA=(node "$FERRAMENTAS/tools/cf/versao-staging/listar-versoes.mjs")
           # Uma versão por commit aprovado: a tag curta marca a versão, e uma nova execução
           # para se ela já existe (o POST pode ter passado mesmo com o run falhando depois).
-          # O wrangler lista só as 10 versões mais recentes: cobre a nova execução logo depois da falha.
           TAG="${SHA:0:12}"
-          "${PROXY[@]}" -- npx --no-install wrangler versions list --config wrangler.staging.toml --json > "$RUNNER_TEMP/versions.json"
-          EXISTENTE=$(jq -r --arg tag "$TAG" '[.[] | select(.annotations["workers/tag"] == $tag) | .id] | first // empty' "$RUNNER_TEMP/versions.json")
-          [ -z "$EXISTENTE" ] || { echo "::error::já existe a versão $EXISTENTE com a tag $TAG; registre-a em vez de enviar outra"; exit 1; }
+          "${PROXY[@]}" -- "${LISTA[@]}" --tag="$TAG" > "$RUNNER_TEMP/versoes-antes.json"
+          EXISTENTES=$(jq -r '.comTag | join(" ")' "$RUNNER_TEMP/versoes-antes.json")
+          [ -z "$EXISTENTES" ] || { echo "::error::já existe versão com a tag $TAG ($EXISTENTES); registre-a em vez de enviar outra"; exit 1; }
           # Sem provisionamento automático: se um binding não resolver, o wrangler falha em vez
-          # de criar bucket, KV ou banco antes de enviar a versão.
+          # de criar bucket, KV ou banco antes de enviar a versão. O proxy deixa passar um só
+          # POST de versão, então o retry interno do wrangler não cria uma segunda.
+          set +e
           "${PROXY[@]}" -- npx --no-install wrangler versions upload \
             --config wrangler.staging.toml \
             --no-experimental-provision --no-experimental-auto-create \
             --tag "$TAG" --message "version $SHA" 2>&1 | tee "$RUNNER_TEMP/wrangler-version-upload.log"
+          ENVIO=${PIPESTATUS[0]}
+          set -e
+          # Com erro ou timeout o POST pode ter gravado: a lista por tag diz o que existe.
+          "${PROXY[@]}" -- "${LISTA[@]}" --tag="$TAG" > "$RUNNER_TEMP/versoes-depois.json"
+          COM_TAG=$(jq -r '.comTag | join(" ")' "$RUNNER_TEMP/versoes-depois.json")
+          QTD=$(jq '.comTag | length' "$RUNNER_TEMP/versoes-depois.json")
+          [ "$ENVIO" = 0 ] || { echo "::error::o envio saiu com $ENVIO; versões com a tag $TAG: ${COM_TAG:-nenhuma}"; exit 1; }
+          [ "$QTD" = 1 ] || { echo "::error::$QTD versões com a tag $TAG: ${COM_TAG:-nenhuma}"; exit 1; }
           VERSION_ID=$(grep 'Worker Version ID:' "$RUNNER_TEMP/wrangler-version-upload.log" | grep -Eo '[0-9a-fA-F]{8}-[0-9a-fA-F-]{27,}' | tail -n 1)
           URL=$(grep '^Version Preview URL: ' "$RUNNER_TEMP/wrangler-version-upload.log" | grep -Eo 'https://[^[:space:]]+\.workers\.dev' | tail -n 1)
           [ -n "$VERSION_ID" ] && [ -n "$URL" ] || {
             echo "::error::Wrangler não retornou ID e URL da versão"
             exit 1
           }
+          [ "$VERSION_ID" = "$COM_TAG" ] || { echo "::error::a versão enviada ($VERSION_ID) não é a que leva a tag $TAG ($COM_TAG)"; exit 1; }
           echo "version_id=$VERSION_ID" >> "$GITHUB_OUTPUT"
           echo "url=$URL" >> "$GITHUB_OUTPUT"
       - name: Verifica a versão (build, áudio e viewmodels)

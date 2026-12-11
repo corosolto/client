@@ -3,9 +3,10 @@
 // real; o comando filho recebe uma chave aleatória. Uso e lista: tools/cf/versao-staging/README.md.
 import { spawn } from 'node:child_process';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
-import { appendFileSync, mkdirSync } from 'node:fs';
+import { appendFileSync, mkdirSync, openSync, closeSync, writeSync } from 'node:fs';
 import http from 'node:http';
 import https from 'node:https';
+import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 export const WORKER = 'csb-staging';
@@ -32,7 +33,7 @@ export function regras(perfil, conta) {
       { metodo: 'POST', caminho: `${w}/assets-upload-session`, query: [] },
       { metodo: 'POST', caminho: `${a}/workers/assets/upload`, query: ['base64'], jwt: true },
       { metodo: 'POST', casa: (p) => new RegExp(`^${a}/workers/assets/upload/[0-9a-f]{32}$`).test(p), query: [], jwt: true },
-      { metodo: 'POST', caminho: `${w}/versions`, query: ['bindings_inherit'] },
+      { metodo: 'POST', caminho: `${w}/versions`, query: ['bindings_inherit'], unico: 'post-versao' },
       { metodo: 'GET', caminho: `${a}/workers/workers/${WORKER}`, query: [] },
     ];
   }
@@ -111,6 +112,17 @@ export function criaProxy({ perfil, conta, token, upstream = UPSTREAM_PADRAO, re
     } else {
       if (!iguais(auth, `Bearer ${chave}`)) { recusa('chave do proxy ausente ou errada'); return; }
       authIda = `Bearer ${token}`;
+    }
+
+    if (regra.unico) {
+      try {
+        const fd = openSync(path.join(estado, regra.unico), 'wx');
+        writeSync(fd, `${new Date().toISOString()}\n`);
+        closeSync(fd);
+      } catch (error) {
+        recusa(error.code === 'EEXIST' ? 'segundo POST de versão nesta execução' : `marcador de POST único indisponível (${error.code || error.message})`);
+        return;
+      }
     }
 
     let corpo;
