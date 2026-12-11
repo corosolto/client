@@ -14,17 +14,13 @@
    Os anúncios de abertura (Javaporco, Operação Flávio e o passe) entram como já vistos: são outra régua.
    Capturas em OUT (padrão tools/eval/out/lobby-flavio). Um navegador por vez (with-browser-lock.sh). */
 import { classifyGpuEnvironment, linuxGpuEvidence } from './lib/gpu-profile.mjs';
-import { execSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
 import { MUT, TELAS, TOQUE, escapeFailures, idiomaVerdict, inspectLobbyDOM, inspectModalDOM, jogarVerdict, lobbyFailures, modalFailures, telaVerdicts } from './lobby-flavio-common.mjs';
 
 const BASE = process.env.BASE || 'http://127.0.0.1:9428';
 /* desktop do dono, Full HD, notebook 1536×864 e 1280×720, celular deitado (Android grande e iPhone) */
 const OUT = process.env.OUT || 'tools/eval/out/lobby-flavio';
-const pw = process.platform === 'linux'
-  ? await import('playwright')
-  : await import(pathToFileURL(`${execSync('npm root -g').toString().trim()}/playwright/index.js`).href);
+const pw = await import('playwright');
 const chromium = pw.chromium || pw.default?.chromium;
 const recordGpu = (probe) => {
   if (!process.env.LOBBY_GPU_RECEIPT) return;

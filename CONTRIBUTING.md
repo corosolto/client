@@ -217,6 +217,9 @@ cross-cutting path (`package.json`, `game.js`, `main.js`, boot/network, workflow
 `check:deploy`. Selection is local only; CI still runs everything. Run `npm run check:fast` or
 `npm run check:deploy` directly whenever you want the full suite before the first push.
 
+Set `TMPDIR` to an existing writable directory to keep the temporary pre-push
+log on the worktree's volume. The hook removes the log when it exits.
+
 For a proven pre-existing failure, `PREPUSH=0 git push` skips the hook — and CI remains
 the safety net. Do not use this escape hatch for a failure caused by your own diff.
 

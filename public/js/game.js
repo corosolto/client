@@ -4335,7 +4335,7 @@ export class Game {
     this.sfx.knife();
     if (b.mesh?.isGLB) b.mesh.ctrl.shoot();
     const from = this._botEye(b);
-    const alvo = e.isPlayer ? this.camera.position.clone() : this._botEye(e);
+    const alvo = this._olhoAlvo(e);
     const to = alvo.clone().sub(from);
     const d = to.length();
     const dir = to.clone().normalize();
@@ -8175,7 +8175,7 @@ export class Game {
       }
       const eye = new THREE.Vector3(s.x, 1.5, s.z);
       const seen = nearest && near < 60 &&
-        this._losClear(eye, nearest.isPlayer ? this.camera.position : this._botEye(nearest));
+        this._losClear(eye, this._olhoAlvo(nearest));
       // ruído pequeno pra não usar SEMPRE o mesmo canto quando o mapa está calmo
       const score = Math.min(near, 45) - (seen ? 30 : 0) + Math.random() * 4;
       if (score > bestScore) { bestScore = score; best = s; }
@@ -8418,6 +8418,11 @@ export class Game {
     if (b.mesh?.isGLB) b.mesh.ctrl.setCrouch(b.crouchF > 0.5);
   }
   _botEye(b) { return new THREE.Vector3(b.pos.x, b.pos.y + alturaDoOlho(b.crouchF || 0, BOT_EYE), b.pos.z); }
+  // A câmera em terceira pessoa não representa o corpo do jogador.
+  // Régua: tools/eval/bots-01b-olho-check.mjs.
+  _olhoAlvo(e) {
+    return e.isPlayer ? new THREE.Vector3(e.pos.x, e.pos.y + alturaDoOlho(e.crouchF || 0), e.pos.z) : this._botEye(e);
+  }
   _enemyOf(bot) { return this.combatants.filter(c => c.team !== bot.team && c.alive); }
   /* TURNO DE DUELO (attack token) — ver o comentário de BOT_DUEL_TOKENS.
      POR QUE existe: medido em botdiag, as rajadas que matavam o jogador vinham de 2-3 bots
@@ -8636,7 +8641,7 @@ export class Game {
             if (Math.abs(Math.atan2(Math.sin(ang), Math.cos(ang))) > BOT_FOV_HALF) continue;
           }
           const eye = this._botEye(b);
-          const teye = e.isPlayer ? this.camera.position.clone() : this._botEye(e);
+          const teye = this._olhoAlvo(e);
           if (this._losClear(eye, teye)) { best = e; bd = d; }
         }
       }
@@ -8745,7 +8750,7 @@ export class Game {
       const hurt = !!this.__mutBotSideCover && b.hp < 40 && this.time - (b._hurtAt || -99) < 4;
       if (hurt && this.time > (b._coverAt || 0)) {
         b._coverAt = this.time + 1.6;
-        const te = e.isPlayer ? this.camera.position : this._botEye(e);
+        const te = this._olhoAlvo(e);
         let bestA = b.yaw + Math.PI;
         for (let i = 0; i < 4; i++) {
           const a = b.yaw + Math.PI + (i - 1.5) * 0.6;
@@ -8956,7 +8961,7 @@ export class Game {
       if (b.smokes > 0 && this.time > (b._nextNade || 0) && dist > 16 && dist < 55 && Math.random() < dt * 0.12) {
         b.smokes--; b._nextNade = this.time + 10;
         const from = this._botEye(b);
-        const tgt = e.isPlayer ? this.camera.position : this._botEye(e);
+        const tgt = this._olhoAlvo(e);
         const ndir = tgt.clone().sub(from); ndir.y += ndir.length() * 0.18;
         this._spawnGrenade(from, ndir.normalize(), 'smoke', b);
       }
@@ -9501,7 +9506,7 @@ export class Game {
         const e = b.target;
         let aim = 0;
         if (e) {
-          const teyeY = e.isPlayer ? this.camera.position.y : this._botEye(e).y;
+          const teyeY = this._olhoAlvo(e).y;
           const hd = Math.hypot(e.pos.x - b.pos.x, e.pos.z - b.pos.z) || 1;
           aim = Math.max(-BOT_AIM_PITCH, Math.min(BOT_AIM_PITCH, Math.atan2(teyeY - this._botEye(b).y, hd)));
         }
@@ -9620,7 +9625,7 @@ export class Game {
     if (b.mesh.isGLB) {
       let aim = 0;
       if (e) {
-        const teyeY = e.isPlayer ? this.camera.position.y : this._botEye(e).y;
+        const teyeY = this._olhoAlvo(e).y;
         const hd = Math.hypot(e.pos.x - b.pos.x, e.pos.z - b.pos.z) || 1;
         aim = Math.max(-BOT_AIM_PITCH, Math.min(BOT_AIM_PITCH, Math.atan2(teyeY - this._botEye(b).y, hd)));
       }

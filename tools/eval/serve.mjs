@@ -46,7 +46,7 @@ const completeModuleManifest = () => {
   const vendor = moduleCacheManifest('public/vendor');
   return { ...main, vendorModules: vendor.modules, vendorRevision: vendor.revision };
 };
-// Porta ocupada sai já, com código 1: o import do Astro (até 40 s) e o boot dele vêm depois da sonda.
+// Porta ocupada reprova antes de importar ou iniciar o renderer.
 await new Promise((resolve) => {
   const sonda = net.createServer();
   sonda.once('error', (error) => { console.error(`[serve] porta ${PORT} indisponível: ${error.code || error.message}`); process.exit(1); });

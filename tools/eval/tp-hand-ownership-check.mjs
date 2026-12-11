@@ -153,12 +153,28 @@ try {
     assert.deepEqual(G.measurePalmLocal(model([hand, child], [row(99, [1, 0, 0, 0], [1, 0, 0, 0])]), hand, []).toArray(), [0, 2.5, 0]);
     assert.deepEqual(G.measurePalmLocal(model([hand, hips], [row(1, [1, 0, 0, 0], [1, 0, 0, 0])]), hand, []).toArray(), [0, 2.5, 0]);
   });
-  check('torso cache retains existing same-ID behavior', () => {
-    const hips = bone('Hips'), id = `cache-${profileId++}`;
+  check('torso cache isolates different templates sharing the same ID', () => {
+    const hips = bone('Hips'), id = 'cache-' + profileId++;
     const first = G.__torsoProbe(id, model([hips], [row(1, [0, 0, 0, 0], [1, 0, 0, 0])]));
     const second = G.__torsoProbe(id, model([hips], [row(8, [0, 0, 0, 0], [1, 0, 0, 0])]));
+    assert.notEqual(first, second);
+    assert.equal(first[20], 1);
+    assert.equal(second[20], 8);
+  });
+  check('torso cache reuses the same template across different IDs', () => {
+    const hips = bone('Hips'), fixture = model([hips], [row(3, [0, 0, 0, 0], [1, 0, 0, 0])]);
+    const first = G.__torsoProbe('cache-' + profileId++, fixture);
+    const second = G.__torsoProbe('cache-' + profileId++, fixture);
     assert.equal(first, second);
-    assert.equal(second[20], 1);
+    assert.equal(second[20], 3);
+  });
+  check('torso cache preserves isolation for different IDs and templates', () => {
+    const hips = bone('Hips');
+    const first = G.__torsoProbe('cache-' + profileId++, model([hips], [row(2, [0, 0, 0, 0], [1, 0, 0, 0])]));
+    const second = G.__torsoProbe('cache-' + profileId++, model([hips], [row(9, [0, 0, 0, 0], [1, 0, 0, 0])]));
+    assert.notEqual(first, second);
+    assert.equal(first[20], 2);
+    assert.equal(second[20], 9);
   });
   check('known limit: weighted same-mesh accessory inherits hand ownership', () => {
     const hand = bone('RightHand'), accessory = bone('AttachedCharm', hand);

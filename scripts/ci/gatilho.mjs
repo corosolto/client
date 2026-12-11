@@ -78,7 +78,7 @@ export const GATILHOS = {
       /^src\/pages\/privacidade\.astro$/,
       /^src\/cf\/worker\.ts$/,
       /^tools\/eval\/with-browser-lock\.sh$/,
-      /^tools\/eval\/lib\/serve-eval\.mjs$/,
+      /^tools\/eval\/lib\/serve-(?:eval|parent)\.mjs$/,
       /^tools\/eval\/(graffiti_census|graffiti_audit|select_inflate|select_inflate_debt)\.json$/,
       /^tools\/eval\/assets-check\.mjs$/,
       /^tools\/eval\/map-fauna-curated(?:-(?:ci|collector|browser|capture))?\.(?:mjs|json)$/,

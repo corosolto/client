@@ -60,9 +60,7 @@ const gRoot = execSync('npm root -g').toString().trim();
 const _pw = await import(pathToFileURL(`${gRoot}/playwright/index.js`).href);
 const chromium = _pw.chromium || _pw.default?.chromium;
 
-// Aquecimento: a 1ª requisição compila o index.astro no dev server. `fetch` só
-// lança em erro de REDE: sem o `ok`, um 500 do Astro vira "aquecido" e a
-// jornada inteira mede uma página de erro (lição 5: falha silenciosa).
+// Aquecimento exige HTTP ok e importmap para não medir uma página de erro.
 let srv = null;
 if (!arg('base')) {
   try {

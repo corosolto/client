@@ -4824,10 +4824,8 @@ async function openInspectionScreen(target) {
 /* MULTIPLAYER — navegador de servidores, salas e sessão de rede. Aqui só se escolhe ONDE e
    EM QUE sala; a autoridade é do servidor. Desenho e decisões: docs/MULTIPLAYER.md. */
 
-/* `matchRoster` a partir do elenco do servidor. Personagem desconhecido cai no fallback em
-   vez de sumir e desalinhar o casamento de ids. */
-/* Recebe a sessão capturada no início do lançamento: uma queda durante o `await` do preload zera
-   `mpSessao`, e ler o global aqui derrubava a abertura (#1383). Quem perdeu a corrida sai logo depois. */
+/* Usa a sessão capturada: uma queda durante o preload zera `mpSessao` (#1383).
+   Personagem desconhecido preserva o slot com o fallback. */
 function rosterDoServidor(sessao, lado, charId) {
   const roster = sessao.net.meta.roster || [];
   const meu = sessao.net.yourEnt;

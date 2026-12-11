@@ -419,6 +419,7 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 8390 | `_updateTeamMark()` | 21 |
 | 8411 | `_posturaBot()` | 4 |
 | 8415 | `_botEye()` | 1 |
+| 8418 | `_olhoAlvo()` | 3 |
 | 8416 | `_enemyOf()` | 8 |
 | 8424 | `_duelToken()` | 22 |
 | 8446 | `_respawnEntity()` | 37 |
