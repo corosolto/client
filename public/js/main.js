@@ -5814,10 +5814,10 @@ function finishBoot() {
     `v${VERSION} · Sátira política fictícia. Nenhum político real foi consultado (ou poupado).`;
   const sv = document.getElementById('splash-ver'); if (sv) sv.textContent = `v${VERSION}`;
   // Boot no fim do módulo: `restoreHubRoute()` pode abrir o multiplayer, que lê `mpEl`/`mpNos` (#707).
+  // No cenário a URL fica como veio: a saída recarrega a mesma URL só sem `cenario`.
+  // A linha do hubNavigate fica sozinha porque eval:profile-in-game (PG5) a roda fora do módulo.
 show('main-menu');   // mobile agora entra no menu normal (fase 1: controles de toque)
   if (HUB_ENABLED) {
-    // no cenário a URL fica como veio: a saída recarrega a mesma URL só sem `cenario`.
-    // A linha do hubNavigate fica sozinha porque eval:profile-in-game (PG5) a roda fora do módulo.
     if (!cenario)
       if (!location.pathname.startsWith('/u/')) hubNavigate({ map: currentMap, personagem: currentChar }, true); // /u/<perfil> fica limpo para compartilhar
     restoreHubRoute();
