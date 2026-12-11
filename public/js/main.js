@@ -75,7 +75,7 @@ const QUALITY_WAS_AUTOMATIC = QUALITY_MARKER === '1';
 const QUALITY_WAS_MANUAL = QUALITY_MARKER === 'manual'
   || (savedSettings.quality !== undefined && !QUALITY_WAS_AUTOMATIC
     && !(POINTER_COARSE && savedSettings.quality === 'low'));
-const marcarQualidadeManual = () => { try { localStorage.setItem(AUTO_QUALITY_KEY, 'manual'); } catch { /* storage bloqueado */ } };
+const marcarQualidadeManual = () => { if (cenario) return; try { localStorage.setItem(AUTO_QUALITY_KEY, 'manual'); } catch { /* storage bloqueado */ } };
 if (savedSettings.invertY == null && savedSettings.invY != null) savedSettings.invertY = savedSettings.invY;
 /* FORMATO LIVRE DA PARTIDA: `bots` (N×N simétrico) virou `allyBots` (bots ao SEU lado,
    sem contar você) + `enemyBots` — 1v4, solo vs 8, 5v5, o que o jogador montar.
@@ -2349,9 +2349,10 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   /* Armas: no multiplayer também são do servidor (ele é dono do estado de arma de cada corpo).
      Pré-carregar as erradas faria a arma certa chegar como caixa procedural no meio do tiroteio.
      No SP o sorteio cobre TODOS os corpos da partida (jogador + aliados + inimigos). */
+  const selecaoArmas = cenario && !sessao ? settingsDaPartida : settings;
   const matchWeapons = sessao
     ? sessao.net.meta.roster.map((r) => r.weapon).filter(Boolean)
-    : pickMatchWeapons({ mode: settingsDaPartida.wpnMode || 'all', teamSize: Math.max(1, Math.ceil((1 + settingsDaPartida.allyBots + settingsDaPartida.enemyBots) / 2)) });
+    : pickMatchWeapons({ mode: selecaoArmas.wpnMode || 'all', teamSize: Math.max(1, Math.ceil((1 + selecaoArmas.allyBots + selecaoArmas.enemyBots) / 2)) });
   // A sonda de QA do viewmodel inclui a arma pedida no preload; sem isso a HUD podia
   // selecionar uma arma de teste cujo GLB não tinha entrado nesta partida reduzida.
   const _qaVmWeapon = testMode && WEAPON_IDS.includes(params.get('vmweapon')) ? params.get('vmweapon') : null;
@@ -2361,7 +2362,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
      hoje. VS BOTS: regra de sempre, e o mapa Javaporcos fica sem loja (armas grátis no chão). */
   const economia = sessao
     ? economiaLigada({ busca: location.search, online: true, meta: sessao.net?.meta || null, wpnMode: 'all', mapa: currentMap })
-    : economiaLigada({ busca: location.search, wpnMode: settingsDaPartida.wpnMode, mapa: currentMap });
+    : economiaLigada({ busca: location.search, wpnMode: selecaoArmas.wpnMode, mapa: currentMap });
   const _armasDaPartida = [...new Set([charWeapon(charId), ...matchWeapons, _qaVmWeapon, cenario?.weapon, economia ? 'pistol' : null])].filter(Boolean);
   const _vmStartWeapon = _qaVmWeapon || (sessao
     ? sessao.net.meta.roster.find((r) => r.id === sessao.net.yourEnt)?.weapon || charWeapon(charId)
