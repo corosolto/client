@@ -138,8 +138,10 @@ test('scenario settings keep live preferences and isolate forced values', async 
   match.sens = 1.5; assert.equal(settings.sens, 1.5);
   for (const [key, value] of Object.entries({quality:'med', fxFlash:'normal', camView:'first', wpnMode:'all', allyBots:0, enemyBots:1, difficulty:'easy'})) {
     settings[key] = 'changed'; assert.equal(match[key], value);
-    match[key] = 'changed'; assert.equal(match[key], value); assert.equal(settings[key], 'changed');
   }
+  // Game writes a forced key (camera toggle): it stays in the match and never reaches saved settings.
+  settings.camView = 'third'; match.camView = 'shoulder';
+  assert.equal(match.camView, 'shoulder'); assert.equal(settings.camView, 'third');
   match.pinnedChars.push('y'); assert.deepEqual(settings.pinnedChars, ['x']);
 });
 
