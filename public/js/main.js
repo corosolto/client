@@ -37,7 +37,7 @@ import { preloadWeapons, WEAPON_IDS } from './weapons.js';
 import {preloadWeaponSkinCandidate} from './weapon-skins.js';
 import { preloadAuthoredFamilies, authoredBootFamilies } from './authoredvm.js';
 import { Sfx } from './audio.js';
-import { Game, cenarioDaUrl, confirmGate, CONFIRM_MAX_MS, pickMatchRoster, pickMatchWeapons, sanitizeRounds, ROUNDS_CUSTOM_MAX, aguardarPreloads, elencoDaEscolta } from './game.js';
+import { Game, cenarioDaUrl, roundsDoCenario, confirmGate, CONFIRM_MAX_MS, pickMatchRoster, pickMatchWeapons, sanitizeRounds, ROUNDS_CUSTOM_MAX, aguardarPreloads, elencoDaEscolta } from './game.js';
 import { economiaLigada } from './economia-partida.js';
 import { VERSION } from './version.js';
 import { bindMapPreview, stopMapPreviews, previewRevision } from './amazonia_map_preview.js';
@@ -2329,7 +2329,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
     window.__tpElenco = {
       javaporcosTimes: cooperativo ? 2 : sessao || settingsDaPartida.javaporcos?.times === 3 ? 3 : 2,
       lado: side, eu: CHARACTERS.find((c) => c.id === charId), aliados: matchRoster.allyDefs, inimigos: matchRoster.enemyDefs,
-      online: !!sessao, tamanho: tamanhoTime || 0, ctf: modoEfetivoLancamento === 'ctf', arena: !sessao && !MAPS[mapaLancamento].objectiveMode && modoLancamento === 'arena', rounds: sessao ? sanitizeRounds(sessao.net.meta.roundsMax) : cenarioLancamento ? sanitizeRounds(cenarioLancamento.rounds) : matchRounds(),
+      online: !!sessao, tamanho: tamanhoTime || 0, ctf: modoEfetivoLancamento === 'ctf', arena: !sessao && !MAPS[mapaLancamento].objectiveMode && modoLancamento === 'arena', rounds: sessao ? sanitizeRounds(sessao.net.meta.roundsMax) : cenarioLancamento ? roundsDoCenario(cenarioLancamento) : matchRounds(),
       mapa: MAPS[mapaLancamento].name, desc: MAP_DESC[mapaLancamento] || '', arte: mapPreviewPoster(mapaLancamento, VERSION) };
     window.dispatchEvent(new CustomEvent('tp:elenco', { detail: window.__tpElenco }));
   }

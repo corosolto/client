@@ -156,6 +156,8 @@ export const sanitizeRounds = (v) => {
   const n = Math.round(Number(v));
   return Number.isFinite(n) && n >= 1 && n <= ROUNDS_CUSTOM_MAX ? n : 0;
 };
+// O cenário é só em rounds: teto inválido cai no padrão. O Game e o card VS leem daqui, então não divergem.
+export const roundsDoCenario = (cenario) => sanitizeRounds(cenario.rounds) || ROUNDS_MAX;
 const CTF_MATCH_TIME = 480;
 const CTF_CLOCK_SHOW = 60;
 // O round SEMPRE queimava os 99s e ganhava quem tivesse mais kills — sem virada, sem clímax.
@@ -1431,7 +1433,7 @@ export class Game {
        Vira-Casaca é uma única disputa contínua, encerrada pela conversão do último rival. */
     // O cenário (só solo, só em rounds, só na Piscina) traz o próprio teto, que passa pelo mesmo sanitizeRounds.
     const cenarioDaPartida = !this.online && !this.ctf && !this.arena && this._mapId === 'piscina_treta' ? cenario : null;
-    if (cenarioDaPartida) roundsMax = cenarioDaPartida.rounds;
+    if (cenarioDaPartida) roundsMax = roundsDoCenario(cenarioDaPartida);
     const requestedRounds = sanitizeRounds(roundsMax);
     this._roundsMax = this.arena ? 1 : (requestedRounds || (this.ctf ? CTF_ROUNDS_MAX : ROUNDS_MAX));
     this.ctfPts = [];
