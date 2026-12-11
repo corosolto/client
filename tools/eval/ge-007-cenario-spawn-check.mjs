@@ -59,8 +59,10 @@ const dentro = cenario.x - R >= b.minX && cenario.x + R <= b.maxX && cenario.z -
 const pos = { x: cenario.x, y: cenario.y, z: cenario.z };
 game._collide(pos, R);
 const desvio = Math.hypot(pos.x - cenario.x, pos.z - cenario.z);
-// colisores na caixa quadrada de lado 2R em volta do ponto: o controle diagonal precisa cair aqui
-const caixa = W.colliders.filter((c) => c.minX < cenario.x + R && c.maxX > cenario.x - R && c.minZ < cenario.z + R && c.maxZ > cenario.z - R).length;
+// colisores na caixa quadrada de lado 2R em volta do ponto, na faixa vertical que o _collide testa
+// (+0,3 a +1,5 m do pé): o controle diagonal precisa cair aqui, e não acima nem abaixo do jogador
+const caixa = W.colliders.filter((c) => c.minX < cenario.x + R && c.maxX > cenario.x - R && c.minZ < cenario.z + R && c.maxZ > cenario.z - R
+  && (c.minY ?? -Infinity) < cenario.y + 1.5 && (c.maxY ?? Infinity) > cenario.y + 0.3).length;
 console.log(`${dentro ? '✓' : '✗'} dentro do mapa: (${cenario.x}, ${cenario.z}) em x ${b.minX}..${b.maxX}, z ${b.minZ}..${b.maxZ}`);
 console.log(`${desvio < 1e-6 ? '✓' : '✗'} livre: o _collide do jogo moveu o ponto ${desvio.toFixed(4)} m (${W.colliders.length} colisores)`);
 game.world.ambience?.dispose();
