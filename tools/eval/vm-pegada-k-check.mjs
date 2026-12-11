@@ -98,7 +98,18 @@ function centroPunho(pose, W, lado = 'l') {
   return o.clone().add(u.multiplyScalar(s[0] / 2)).add(v.multiplyScalar(s[1] / 2));
 }
 
-export async function medir(arma, raiz) {
+// Mutante do PG11: leva a junta à superfície mais próxima da malha e segue `fundo` para dentro.
+function enterrarJunta(p, malha, fundo) {
+  const cp = new Vector3(), perto = new Vector3();
+  let d = Infinity;
+  for (const tr of malha) { tr.closestPointToPoint(p, cp); const dd = cp.distanceTo(p); if (dd < d) { d = dd; perto.copy(cp); } }
+  const ray = new THREE.Ray(p.clone(), perto.clone().sub(p).normalize()), hit = new Vector3();
+  const dentro = malha.filter((tr) => ray.intersectTriangle(tr.a, tr.b, tr.c, false, hit)).length % 2 === 1;
+  const rumo = dentro ? p.clone().sub(perto) : perto.clone().sub(p);
+  p.copy(perto).addScaledVector(rumo.normalize(), fundo);
+}
+
+export async function medir(arma, raiz, { enterrar = '' } = {}) {
   const cfg = ARMAS[arma];
   const arquivo = path.join(raiz, cfg.arquivo);
   const pose = await carregar(arquivo);
@@ -166,6 +177,7 @@ export async function medir(arma, raiz) {
     let pior = { junta: null, cm: 0 };
     for (const nome of [...dedos('l'), 'thumb_02_l', 'thumb_03_l']) {
       const p = pos(W[pose.byName.get(nome)]);
+      if (nome === enterrar) enterrarJunta(p, malha, 0.02 * metro);
       let d = Infinity, votos = 0;
       for (const tr of malha) { tr.closestPointToPoint(p, cp); d = Math.min(d, cp.distanceTo(p)); }
       for (const dir of raios) { ray.set(p, dir); let k = 0; for (const tr of malha) if (ray.intersectTriangle(tr.a, tr.b, tr.c, false, hit)) k++; if (k % 2) votos++; }
@@ -276,6 +288,13 @@ if (process.argv.includes('--mutantes')) {
     const r = await mira('revolver38', SERVIDO, {}, {}, false);
     console.log(`MUTANTE revolver-sem-pose-ads ${r.PG9.ok ? 'VERDE (CEGA)' : 'VERMELHO (mordeu)'} luvas=${r.PG9.luvas}%`);
     ok &&= !r.PG9.ok;
+  }
+  // Mutante 5: falange de apoio 2 cm dentro da shotgun servida — PG11 tem de reprovar com o frame resolvido.
+  {
+    const m = await medir('shotgun', SERVIDO, { enterrar: 'ring_02_l' });
+    const mordeu = Boolean(m.PG10) && m.PG11.junta === 'ring_02_l' && !m.PG11.ok;
+    console.log(`MUTANTE falange-enterrada ${mordeu ? 'VERMELHO (mordeu)' : 'VERDE (CEGA)'} PG11=${JSON.stringify(m.PG11)}`);
+    ok &&= mordeu;
   }
   // Mutante 2: produto novo com o ADS sem resíduo (só o socket `sight`) — PG6 tem de reprovar.
   for (const arma of ['md97', 'shotgun', 'm92']) {
