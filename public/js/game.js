@@ -1431,7 +1431,8 @@ export class Game {
        Vira-Casaca é uma única disputa contínua, encerrada pela conversão do último rival. */
     // O cenário (só solo, só na Piscina) traz o próprio teto, que passa pelo mesmo sanitizeRounds.
     const cenarioDaPartida = !this.online && this._mapId === 'piscina_treta' ? cenario : null;
-    const requestedRounds = sanitizeRounds(cenarioDaPartida ? cenarioDaPartida.rounds : roundsMax);
+    if (cenarioDaPartida) roundsMax = cenarioDaPartida.rounds;
+    const requestedRounds = sanitizeRounds(roundsMax);
     this._roundsMax = this.arena ? 1 : (requestedRounds || (this.ctf ? CTF_ROUNDS_MAX : ROUNDS_MAX));
     this.ctfPts = [];
     this.ctfCaps = { E: 0, B: 0 };   // total de capturas de bandeira por time (cumulativo na partida)

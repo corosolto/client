@@ -174,7 +174,7 @@ test('scenario round count lives in the scenario entry', async () => {
   const game = await readFile(new URL('../public/js/game.js', import.meta.url), 'utf8');
   const main = await readFile(new URL('../public/js/main.js', import.meta.url), 'utf8');
   // o teto do cenário passa pelo sanitizeRounds, como qualquer partida, e não é reescrito depois
-  assert.match(game, /const requestedRounds = sanitizeRounds\(cenarioDaPartida \? cenarioDaPartida\.rounds : roundsMax\);/);
+  assert.match(game, /if \(cenarioDaPartida\) roundsMax = cenarioDaPartida\.rounds;\n\s*const requestedRounds = sanitizeRounds\(roundsMax\);/);
   assert.doesNotMatch(game, /this\._roundsMax = this\.cenario\.rounds/);
   assert.match(main, /cenarioLancamento \? cenarioLancamento\.rounds : matchRounds\(\)/);
 });
