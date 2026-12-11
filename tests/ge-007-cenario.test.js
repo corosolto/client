@@ -196,3 +196,13 @@ test('the pause camera selector shows the camera the scenario uses', async () =>
   assert.match(source, /game\.onCamViewChange = \(mode\) => \{ \$\('set-camera'\)\.value = mode; if \(!cenarioLancamento\) \{ settings\.camView = mode; saveSettings\(\); \} \};/);
   assert.match(source, /if \(cenarioLancamento\) \$\('set-camera'\)\.value = game\.camView;/);
 });
+
+test('scenario point is free on the Piscina, and a wall there fails the check', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const roda = (...args) => spawnSync(process.execPath, ['tools/eval/ge-007-cenario-spawn-check.mjs', ...args], { cwd: new URL('..', import.meta.url), encoding: 'utf8' });
+  const normal = roda();
+  assert.equal(normal.status, 0, normal.stdout + normal.stderr);
+  const parede = roda('--mutante=parede-no-ponto');
+  assert.equal(parede.status, 0, parede.stdout + parede.stderr);
+  assert.match(parede.stdout, /MUTANTE parede-no-ponto REPROVADO/);
+});
