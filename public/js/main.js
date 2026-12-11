@@ -94,10 +94,9 @@ settings.pinnedChars = Array.isArray(settings.pinnedChars) ? settings.pinnedChar
 /* Formato escolhido, UMA fonte para todos os rótulos (cartaz, resumo, chips). */
 const formatoPartida = () => `${1 + settings.allyBots} vs ${settings.enemyBots}`;
 let preferredQuality = null;
-const saveSettings = () => localStorage.setItem(SETTINGS_KEY, JSON.stringify({
-  ...settings,
-  quality: cenario ? savedSettings.quality : (preferredQuality ?? settings.quality),
-}));
+const saveSettings = () => localStorage.setItem(SETTINGS_KEY, JSON.stringify(cenario
+  ? { ...settings, quality: savedSettings.quality }
+  : { ...settings, quality: preferredQuality ?? settings.quality }));
 // Ajustes da Treta Pop (tp/ajustes.js) gravam nas mesmas settings, senão o próximo save apagaria a escolha.
 if (document.documentElement.dataset.ui === 'v3') document.addEventListener('tp-ajuste', (e) => { if (cenario && e.detail.chave === 'quality') return; settings[e.detail.chave] = e.detail.valor || undefined; if (e.detail.chave === 'quality') marcarQualidadeManual(); saveSettings(); });
 const NICK_KEY = 'awpbr_nick';
