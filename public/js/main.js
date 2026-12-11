@@ -2359,9 +2359,12 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
      Pré-carregar as erradas faria a arma certa chegar como caixa procedural no meio do tiroteio.
      No SP o sorteio cobre TODOS os corpos da partida (jogador + aliados + inimigos). */
   const selecaoArmas = cenarioLancamento && !sessao ? settingsDaPartida : settings;
+  const tamanhoArmas = Math.max(1, Math.ceil((1 + selecaoArmas.allyBots + selecaoArmas.enemyBots) / 2));
+  // No cenário o adversário já é fixo; a arma dele também, para o Antes e o Depois mostrarem a mesma cena.
   const matchWeapons = sessao
     ? sessao.net.meta.roster.map((r) => r.weapon).filter(Boolean)
-    : pickMatchWeapons({ mode: selecaoArmas.wpnMode || 'all', teamSize: Math.max(1, Math.ceil((1 + selecaoArmas.allyBots + selecaoArmas.enemyBots) / 2)) });
+    : cenarioLancamento ? Array.from({ length: tamanhoArmas * 2 }, () => cenarioLancamento.weapon)
+    : pickMatchWeapons({ mode: selecaoArmas.wpnMode || 'all', teamSize: tamanhoArmas });
   // A sonda de QA do viewmodel inclui a arma pedida no preload; sem isso a HUD podia
   // selecionar uma arma de teste cujo GLB não tinha entrado nesta partida reduzida.
   const _qaVmWeapon = testMode && WEAPON_IDS.includes(params.get('vmweapon')) ? params.get('vmweapon') : null;
