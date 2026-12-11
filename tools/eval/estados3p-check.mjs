@@ -46,8 +46,8 @@ if (process.argv.includes('--self-test')) {
     console.log(result.stdout.trim());
   }
   // o clipe compartilhado também afunda o pé: o mutante dele precisa reprovar pela altura, com ou sem pé
-  const motivo = { 'shared-strafe': /ART-002 FAIL: (?:foot,)?height\b/, afunda: /ART-002 FAIL: foot\n/, flutua: /ART-002 FAIL: hover\n/ };
-  for (const mutant of ['', 'shared-strafe', 'afunda', 'flutua']) {
+  const motivo = { 'shared-strafe': /ART-002 FAIL: (?:foot,)?height\b/, afunda: /ART-002 FAIL: foot\n/, flutua: /ART-002 FAIL: hover\n/, 'piloto-compartilhado': /controlador usa o clipe compartilhado/ };
+  for (const mutant of ['', 'shared-strafe', 'afunda', 'flutua', 'piloto-compartilhado']) {
     const result = spawnSync(process.execPath, ['tools/eval/art-002-strafe-check.mjs', ...(mutant ? [`--mutante=${mutant}`] : [])], { cwd: root, encoding: 'utf8' });
     assert.equal(result.status, mutant ? 1 : 0, `ART-002 ${mutant ? 'mutation' : 'baseline'}: ${result.stderr.slice(-900)}`);
     // cada mutante precisa reprovar pelo motivo que mira, não só reprovar

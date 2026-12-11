@@ -19,8 +19,12 @@ GLTFLoader.prototype.load = function (url, done, progress, fail) {
   } }));
   Promise.resolve().then(async () => {
     if (process.argv.includes('--mutante=asset-ausente') && String(url).includes('/anims/esquerdomacho/strafe_')) throw new Error('simulated missing pilot');
-    const bytes = fs.readFileSync(assetPath(url));
-    done(await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), ''));
+    // mutante: o asset do piloto vira uma cópia do clipe compartilhado de extras.glb
+    const copy = process.argv.includes('--mutante=piloto-compartilhado') && String(url).match(/\/anims\/esquerdomacho\/(strafe_\w+)\.glb/);
+    const bytes = fs.readFileSync(assetPath(copy ? 'models/anims/extras.glb' : url));
+    const gltf = await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
+    if (copy) gltf.animations = gltf.animations.filter((clip) => clip.name === copy[1]);
+    done(gltf);
   }).catch((error) => { if (fail) fail(error); else throw error; });
 };
 const G = await import('../../public/js/glbchars.js');
