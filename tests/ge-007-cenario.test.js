@@ -183,7 +183,8 @@ test('scenario round count lives in the scenario entry', async () => {
   assert.doesNotMatch(game, /this\._roundsMax = this\.cenario\.rounds/);
   // CTF e arena offline na Piscina não recebem o cenário, nem passado direto ao construtor
   assert.match(game, /const cenarioDaPartida = !this\.online && !this\.ctf && !this\.arena && this\._mapId === 'piscina_treta' \? cenario : null;/);
-  assert.match(main, /cenarioLancamento \? cenarioLancamento\.rounds : matchRounds\(\)/);
+  // o card VS mostra o mesmo teto que o Game usa
+  assert.match(main, /cenarioLancamento \? sanitizeRounds\(cenarioLancamento\.rounds\) : matchRounds\(\)/);
 });
 
 test('the pause camera selector shows the camera the scenario uses', async () => {
