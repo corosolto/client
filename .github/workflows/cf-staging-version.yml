@@ -81,22 +81,6 @@ jobs:
           }
           # Sem [env.*], o wrangler não acrescenta tags de serviço ou ambiente ao Worker.
           if grep -Eq '^\s*\[+env\.' wrangler.staging.toml; then echo "::error::wrangler.staging.toml define ambientes"; exit 1; fi
-      # O `versions upload` só faz PATCH nas configurações do Worker quando as tags atuais têm
-      # `cf:service=` ou `cf:environment=` (ele as removeria). Lido antes de qualquer
-      # dependência instalada; com tags assim, para sem enviar nada.
-      - name: Confere que o upload não muda tags do Worker
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_WORKERS_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          set -euo pipefail
-          resposta=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/services/csb-staging")
-          tags=$(jq -r '.result.default_environment.script.tags // [] | .[]' <<< "$resposta")
-          if grep -Eq '^cf:(service|environment)=' <<< "$tags"; then
-            echo "::error::csb-staging tem tags de serviço ou ambiente; o upload as removeria"; exit 1
-          fi
-          echo "tags do csb-staging conferidas: o upload não as altera"
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 22
@@ -122,6 +106,27 @@ jobs:
           AUDIO_PACK_SHA256: ${{ vars.AUDIO_PACK_SHA256 }}
           CS_BUILD_SHA: ${{ inputs.sha }}
         run: npm run build:cf
+      # O `versions upload` só faz PATCH nas configurações do Worker quando as tags atuais têm
+      # `cf:service=` ou `cf:environment=` (ele as removeria). Lido logo antes do envio, para
+      # que a janela até o wrangler reler as tags seja de segundos; resposta fora do formato
+      # esperado para o job.
+      - name: Confere que o upload não muda tags do Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_WORKERS_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          resposta=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/services/csb-staging")
+          jq -e '.success == true
+            and (.result.default_environment.script | type == "object")
+            and ((.result.default_environment.script.tags // []) | type == "array")' <<< "$resposta" > /dev/null \
+            || { echo "::error::resposta da API do csb-staging fora do formato esperado"; exit 1; }
+          tags=$(jq -r '(.result.default_environment.script.tags // [])[]' <<< "$resposta")
+          if grep -Eq '^cf:(service|environment)=' <<< "$tags"; then
+            echo "::error::csb-staging tem tags de serviço ou ambiente; o upload as removeria"; exit 1
+          fi
+          echo "tags do csb-staging conferidas: o upload não as altera"
       - name: Envia a versão sem promover
         id: upload
         env:
