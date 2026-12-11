@@ -27,6 +27,10 @@ GLTFLoader.prototype.load = function (url, done, progress, fail) {
     const bytes = fs.readFileSync(assetPath(copy ? 'models/anims/extras.glb' : swapped));
     const gltf = await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
     if (copy) gltf.animations = gltf.animations.filter((clip) => clip.name === copy[1]);
+    // mutante: os clipes compartilhados de strafe trocam de nome no extras.glb (a referência troca de lado)
+    if (process.argv.includes('--mutante=compartilhado-trocado') && String(url).includes('anims/extras.glb')) {
+      for (const clip of gltf.animations) if (/^strafe_(left|right)$/.test(clip.name)) clip.name = clip.name === 'strafe_left' ? 'strafe_right' : 'strafe_left';
+    }
     done(gltf);
   }).catch((error) => { if (fail) fail(error); else throw error; });
 };
@@ -130,8 +134,10 @@ for (const name of ['strafe_left', 'strafe_right']) {
   if (actual.height <= baseline.height + 0.02) reasons.add('height');
   if (actual.minFoot < -0.01) reasons.add('foot');
   if (actual.maxLowestFoot > Math.max(0.02, baseline.maxLowestFoot + 0.01)) reasons.add('hover');
-  // o clipe compartilhado do mesmo lado é a referência de direção: o do piloto precisa andar para o mesmo lado
-  if (Math.abs(baseline.drift) < 0.03 || Math.sign(actual.drift) !== Math.sign(baseline.drift) || Math.abs(actual.drift) < 0.03) reasons.add('direction');
+  // direção fixa por lado no espaço do modelo (esquerda = +x): o piloto e o clipe compartilhado do mesmo lado
+  // precisam andar para ela, então nem uma troca do piloto nem uma troca do compartilhado passam
+  const esperado = name.endsWith('left') ? 1 : -1;
+  if ([actual.drift, baseline.drift].some((d) => Math.sign(d) !== esperado || Math.abs(d) < 0.03)) reasons.add('direction');
   for (let i = 0; i < 120; i++) step(0, 0);
   assert.equal(c.curName, 'idle', `${name}: return to idle`);
   assert.ok(Math.abs(c.leanK) < 0.001, `${name}: lean returns to zero`);
