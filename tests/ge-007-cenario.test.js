@@ -123,3 +123,19 @@ test('launch race fixture supports the scenario hint lookup', async () => {
   const hint = source.match(/  document\.getElementById\('cenario-dica'\)\?\.remove\(\);[\s\S]*?\n  \}/)[0];
   assert.doesNotThrow(() => new Function('document', 'game', hint)(document, { cenario: null }));
 });
+
+test('scenario settings keep live preferences and isolate forced values', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const source = await readFile(new URL('../public/js/main.js', import.meta.url), 'utf8');
+  const expression = source.match(/: cenarioLancamento \? (.*)\n    : ehMapaJavaporcos/)[1];
+  const settings = { sens: 1, invertY: false, quality: 'low', fxFlash: 'off', camView: 'third', wpnMode: 'primary', allyBots: 2, enemyBots: 3, difficulty: 'hard', pinnedChars: ['x'] };
+  const match = new Function('settings', `return ${expression}`)(settings);
+  settings.sens = 2; settings.invertY = true;
+  assert.equal(match.sens, 2); assert.equal(match.invertY, true);
+  match.sens = 1.5; assert.equal(settings.sens, 1.5);
+  for (const [key, value] of Object.entries({quality:'med', fxFlash:'normal', camView:'first', wpnMode:'all', allyBots:0, enemyBots:1, difficulty:'easy'})) {
+    settings[key] = 'changed'; assert.equal(match[key], value);
+    match[key] = value; assert.equal(settings[key], 'changed');
+  }
+  match.pinnedChars.push('y'); assert.deepEqual(settings.pinnedChars, ['x']);
+});
