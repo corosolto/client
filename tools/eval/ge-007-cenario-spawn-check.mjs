@@ -1,7 +1,35 @@
 // GE-007: o ponto fixo do cenário precisa estar livre na Piscina, dentro do mapa e fora de qualquer colisor.
 import assert from 'node:assert/strict';
-import { bootGame, initTextures } from './harness.mjs';
-import { cenarioDaUrl } from '../../public/js/game.js';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+// --self-test: roda o caso nominal, o mutante e o controle como processos à parte. Cada um precisa
+// terminar o boot e imprimir um relatório; o código de saída e o desvio medido decidem, juntos.
+if (process.argv.includes('--self-test')) {
+  const casos = [
+    { args: [], status: 0, livre: true, nome: 'nominal' },
+    { args: ['--mutante=parede-no-ponto'], status: 1, livre: false, nome: 'parede-no-ponto' },
+    { args: ['--controle=canto-diagonal'], status: 0, livre: true, nome: 'canto-diagonal' },
+  ];
+  for (const caso of casos) {
+    const r = spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...caso.args], { encoding: 'utf8', timeout: 120000, maxBuffer: 1024 * 1024 });
+    assert.ifError(r.error);
+    assert.equal(r.signal, null, `${caso.nome}: sinal inesperado`);
+    const relatorios = r.stdout.split('\n').flatMap((linha) => {
+      try { const j = JSON.parse(linha); return j.contract === 'ge-007-spawn' ? [j] : []; } catch { return []; }
+    });
+    assert.equal(relatorios.length, 1, `${caso.nome}: o boot precisa terminar e relatar uma vez\n${r.stderr.slice(-1500)}`);
+    const rel = relatorios[0];
+    assert.ok(rel.colisores > 0 && rel.dentro, `${caso.nome}: mapa sem colisores ou ponto fora dos limites`);
+    assert.equal(rel.desvio < 1e-6, caso.livre, `${caso.nome}: desvio ${rel.desvio}`);
+    assert.equal(r.status, caso.status, `${caso.nome}: saída ${r.status}\n${r.stderr.slice(-1500)}`);
+    console.log(JSON.stringify({ caso: caso.nome, status: 'PASS', desvio: rel.desvio }));
+  }
+  process.exit(0);
+}
+
+const { bootGame, initTextures } = await import('./harness.mjs');
+const { cenarioDaUrl } = await import('../../public/js/game.js');
 
 const mutant = process.argv.find((a) => a.startsWith('--mutante='))?.slice(10);
 const controle = process.argv.find((a) => a.startsWith('--controle='))?.slice(11);
@@ -28,8 +56,7 @@ console.log(`${dentro ? '✓' : '✗'} dentro do mapa: (${cenario.x}, ${cenario.
 console.log(`${desvio < 1e-6 ? '✓' : '✗'} livre: o _collide do jogo moveu o ponto ${desvio.toFixed(4)} m (${W.colliders.length} colisores)`);
 game.world.ambience?.dispose();
 const ok = dentro && desvio < 1e-6;
-if (mutant) { assert.ok(!ok, `MUTANTE SOBREVIVEU: ${mutant}`); console.log(`MUTANTE ${mutant} REPROVADO`); }
-else {
-  if (controle) console.log(`CONTROLE ${controle} ${ok ? 'APROVADO' : 'REPROVADO'}`);
-  process.exitCode = ok ? 0 : 1;
-}
+console.log(JSON.stringify({ contract: 'ge-007-spawn', mutante: mutant || null, controle: controle || null, dentro, desvio, colisores: W.colliders.length }));
+if (mutant) console.log(`MUTANTE ${mutant} ${ok ? 'SOBREVIVEU' : 'REPROVADO'}`);
+if (controle) console.log(`CONTROLE ${controle} ${ok ? 'APROVADO' : 'REPROVADO'}`);
+process.exitCode = ok ? 0 : 1;

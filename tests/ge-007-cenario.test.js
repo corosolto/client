@@ -215,12 +215,7 @@ test('switching team inside the scenario keeps the saved home character', async 
 test('scenario point is free on the Piscina, and a wall there fails the check', async () => {
   const { spawnSync } = await import('node:child_process');
   const roda = (...args) => spawnSync(process.execPath, ['tools/eval/ge-007-cenario-spawn-check.mjs', ...args], { cwd: new URL('..', import.meta.url), encoding: 'utf8' });
-  const normal = roda();
-  assert.equal(normal.status, 0, normal.stdout + normal.stderr);
-  const parede = roda('--mutante=parede-no-ponto');
-  assert.equal(parede.status, 0, parede.stdout + parede.stderr);
-  assert.match(parede.stdout, /MUTANTE parede-no-ponto REPROVADO/);
-  const diagonal = roda('--controle=canto-diagonal');
-  assert.equal(diagonal.status, 0, diagonal.stdout + diagonal.stderr);
-  assert.match(diagonal.stdout, /CONTROLE canto-diagonal APROVADO/);
+  const r = roda('--self-test');
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  for (const caso of ['nominal', 'parede-no-ponto', 'canto-diagonal']) assert.match(r.stdout, new RegExp(`"caso":"${caso}","status":"PASS"`));
 });
