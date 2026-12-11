@@ -7,22 +7,37 @@ import { carregar, desenhar, THREE } from './vmpose.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const opt = (n, d = '') => { const h = process.argv.find((v) => v.startsWith(`--${n}=`)); return h ? h.slice(n.length + 3) : d; };
 
-// Chave K do pacote assado e fov da câmera embutida, como entryKeyFor e o load de authoredvm.js.
+// Chave K do pacote assado, como entryKeyFor de authoredvm.js.
 export const chaveK = (arma, w) => (w.baked ? `${w.family}#${arma}` : w.family);
-export const fovDoPacote = (pose) => (pose.root.listCameras()[0]?.getYFov() * 180) / Math.PI;
 
-export async function frameDa(arma, { chave, fov } = {}) {
+// Mesma câmera que o jogo adota (authoredvm.js:373-376): a 1ª PerspectiveCamera na travessia da cena
+// padrão; sem ela o jogo recusa o pacote, e a régua também.
+export function cameraDoPacote(pose, rotulo = 'pacote') {
+  const busca = (no) => {
+    const cam = no.getCamera();
+    if (cam?.getType() === 'perspective') return cam;
+    for (const filho of no.listChildren()) { const c = busca(filho); if (c) return c; }
+    return null;
+  };
+  const cena = pose.root.getDefaultScene() || pose.root.listScenes()[0];
+  for (const no of cena?.listChildren() || []) { const cam = busca(no); if (cam) return { fov: (cam.getYFov() * 180) / Math.PI }; }
+  throw new Error(`${rotulo}: embedded VIEWMODEL camera is missing`);
+}
+
+export async function frameDa(arma, { pose, chave } = {}) {
   const { authoredFrameFor, VM_WEAPON } = await import(pathToFileURL(path.join(ROOT, 'public/js/data/vmconfig.js')).href);
   const w = VM_WEAPON[arma];
   if (!w) throw new Error(`frameDa: arma desconhecida ${arma}`);
+  if (!pose) throw new Error(`frameDa: ${arma} sem pacote medido`);
+  const { fov } = cameraDoPacote(pose, arma);
   const k = chave || chaveK(arma, w);
-  return authoredFrameFor(k.split('#')[1] || '', w.family, k, Number.isFinite(fov) ? fov : undefined);
+  return authoredFrameFor(k.split('#')[1] || '', w.family, k, fov);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const arma = opt('arma');
   const pose = await carregar(opt('glb'));
-  const frame = { ...(await frameDa(arma, { chave: opt('chave'), fov: fovDoPacote(pose) })), ...JSON.parse(opt('frame', '{}')) };
+  const frame = { ...(await frameDa(arma, { pose, chave: opt('chave') })), ...JSON.parse(opt('frame', '{}')) };
   const clipes = opt('clipe', 'idle').split(',');
   const ts = opt('t', '0').split(',').map(Number);
   for (const clipe of clipes) for (const t of ts) {

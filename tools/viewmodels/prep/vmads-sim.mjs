@@ -5,7 +5,7 @@
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { carregar, desenhar, THREE } from './vmpose.mjs';
-import { fovDoPacote, frameDa } from './vmpose-preview.mjs';
+import { frameDa } from './vmpose-preview.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const opt = (n, d = '') => { const h = process.argv.find((v) => v.startsWith(`--${n}=`)); return h ? h.slice(n.length + 3) : d; };
@@ -28,7 +28,7 @@ export async function simularAds({ arquivo, arma, ref, alca, massa, ads: adsExtr
   const { VM_WEAPON } = await import(pathToFileURL(path.join(ROOT, 'public/js/data/vmconfig.js')).href);
   const ads = { ...VM_WEAPON[arma].ads, ...adsExtra };
   const pose = await carregar(arquivo);
-  const frame = { ...(await frameDa(arma, { fov: fovDoPacote(pose) })), ...frameExtra };
+  const frame = { ...(await frameDa(arma, { pose })), ...frameExtra };
   const W = pose.mundo(trsDoAds(pose, poseAds));
   const cam = W[pose.byName.get('VIEWMODEL_CAMERA')].clone().invert();
   const refW = W[pose.byName.get(ref)];

@@ -26,6 +26,8 @@
  *              reprovado (r2 e fix-grips, "luvas ~1,8× as da pistola") 10,5%.
  *  PG10 à vista a luva de apoio aparece ≥ 60% na câmera do runtime (pixels com a arma ÷ sem a
  *              arma, sem a manga estendida do runtime): m4 0,85, md97 0,77; shotgun do catálogo 0,39.
+ *  pacote      o frame vem da câmera perspectiva embutida, como no jogo (authoredvm.js:376):
+ *              pacote sem ela é recusado antes de medir.
  *  PG11 enterra juntas dos dedos de apoio no máximo 1 cm dentro da malha (paridade de 5 raios
  *              + distância ao triângulo, dedo com luva = 0,9 cm): shotgun reprovada 1,74 cm.
  *
@@ -37,11 +39,12 @@
  *   node tools/eval/vm-pegada-k-check.mjs --mutantes # produtos reprovados do catálogo + ADS sem resíduo
  */
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { carregar, THREE } from '../viewmodels/prep/vmpose.mjs';
+import { carregar, io, THREE } from '../viewmodels/prep/vmpose.mjs';
 import { simularAds } from '../viewmodels/prep/vmads-sim.mjs';
-import { fovDoPacote, frameDa } from '../viewmodels/prep/vmpose-preview.mjs';
+import { frameDa } from '../viewmodels/prep/vmpose-preview.mjs';
 import { desenhar } from '../viewmodels/prep/vmpose.mjs';
 import { VM_WEAPON } from '../../public/js/data/vmconfig.js';
 
@@ -113,6 +116,7 @@ export async function medir(arma, raiz, { enterrar = '' } = {}) {
   const cfg = ARMAS[arma];
   const arquivo = path.join(raiz, cfg.arquivo);
   const pose = await carregar(arquivo);
+  const frame = await frameDa(arma, { pose });
   const W = pose.mundo(pose.local('idle', 0));
   const metro = new Vector3().setFromMatrixScale(W[pose.byName.get('hand_r')]).x / 0.01;
   const out = { arma, arquivo };
@@ -155,7 +159,6 @@ export async function medir(arma, raiz, { enterrar = '' } = {}) {
   if (cfg.checks.includes('PG8')) out.PG8 = corte('r', cfg.cabo);
   if (cfg.checks.includes('PG10')) {
     // Luva esquerda = triângulos de luva mais perto de hand_l que de hand_r.
-    const frame = await frameDa(arma, { fov: fovDoPacote(pose) });
     const hl = pos(W[pose.byName.get('hand_l')]), hr = pos(W[pose.byName.get('hand_r')]);
     const tris = pose.triangulos(W).map((t) => {
       if (!/Glove/i.test(t.mat)) return t;
@@ -241,11 +244,12 @@ export async function mira(arma, raiz, ads = {}, frame = {}, poseAds = true) {
     PG9: { luvas: +(r.cobertura.luva * 100).toFixed(2), ok: r.cobertura.luva <= 0.08 } };
 }
 
-async function rodada(raiz, adsMutante = null) {
+async function rodada(raiz, adsMutante = null, armas = Object.keys(ARMAS)) {
   const linhas = [];
-  for (const arma of Object.keys(ARMAS)) {
+  for (const arma of armas) {
     const r = raiz === CATALOGO && ARMAS[arma].antes ? ARMAS[arma].antes : raiz;
-    const m = await medir(arma, r);
+    let m;
+    try { m = await medir(arma, r); } catch (e) { linhas.push({ arma, pacote: e.message, falhas: ['pacote'] }); continue; }
     if (ARMAS[arma].checks.includes('PG6')) {
       const { PG7, PG9, ...pg6 } = await mira(arma, r, adsMutante ? adsMutante(arma) : {});
       m.PG6 = pg6;
@@ -259,7 +263,7 @@ async function rodada(raiz, adsMutante = null) {
 }
 
 const servidos = await rodada(SERVIDO);
-for (const l of servidos) console.log(`${l.falhas.length ? 'FALHA' : 'ok   '} ${l.arma.padEnd(11)} ${ARMAS[l.arma].checks.map((k) => `${k}=${JSON.stringify(l[k])}`).join(' ')}`);
+for (const l of servidos) console.log(`${l.falhas.length ? 'FALHA' : 'ok   '} ${l.arma.padEnd(11)} ${l.pacote ? `pacote=${JSON.stringify(l.pacote)}` : ARMAS[l.arma].checks.map((k) => `${k}=${JSON.stringify(l[k])}`).join(' ')}`);
 let ok = servidos.every((l) => l.falhas.length === 0);
 
 if (process.argv.includes('--mutantes')) {
@@ -295,6 +299,21 @@ if (process.argv.includes('--mutantes')) {
     const mordeu = Boolean(m.PG10) && m.PG11.junta === 'ring_02_l' && !m.PG11.ok;
     console.log(`MUTANTE falange-enterrada ${mordeu ? 'VERMELHO (mordeu)' : 'VERDE (CEGA)'} PG11=${JSON.stringify(m.PG11)}`);
     ok &&= mordeu;
+  }
+  // Mutante 6: cópia da shotgun servida sem câmera perspectiva (nó VIEWMODEL_CAMERA mantido; o jogo
+  // recusa as duas): a régua tem de recusar o pacote pela câmera, e não por outra razão.
+  for (const [nome, mutar] of [['sem-camera', (c) => c.dispose()], ['camera-ortografica', (c) => c.setType('orthographic').setXMag(1).setYMag(1)]]) {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vm-pegada-'));
+    try {
+      const doc = await io.read(path.join(SERVIDO, ARMAS.shotgun.arquivo));
+      doc.getRoot().listCameras().forEach(mutar);
+      fs.mkdirSync(path.dirname(path.join(tmp, ARMAS.shotgun.arquivo)), { recursive: true });
+      await io.write(path.join(tmp, ARMAS.shotgun.arquivo), doc);
+      const [linha] = await rodada(tmp, null, ['shotgun']);
+      const mordeu = /embedded VIEWMODEL camera is missing/.test(linha.pacote || '');
+      console.log(`MUTANTE pacote-${nome} ${mordeu ? 'VERMELHO (mordeu)' : 'VERDE (CEGA)'} falhas=${linha.falhas.join(',')} ${linha.pacote || ''}`);
+      ok &&= mordeu;
+    } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
   }
   // Mutante 2: produto novo com o ADS sem resíduo (só o socket `sight`) — PG6 tem de reprovar.
   for (const arma of ['md97', 'shotgun', 'm92']) {
