@@ -566,8 +566,8 @@ export function buildPoolDay(scene, T) {
     fl.geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
     fl.geometry.setIndex(indices);
     const agua = createWater(scene, T, 'piscina_treta', { nivel: -0.4, centro: [POOL.cx, POOL.cz],
-      tamanho: [OUTX * 2 - 0.3, OUTZ * 2 - 0.3], segmentos: 8, raso: 0x5ad8ea, fundo: 0x168fc4,
-      profEscala: 3.5, espumaFaixa: 0.04, espumaMiolo: 0.01, profFallback: 0.6, ampEscala: 0.05, parent: root });
+      tamanho: [OUTX * 2 - 0.3, OUTZ * 2 - 0.3], segmentos: 8, raso: 0x8be4e4, fundo: 0x0870a6,
+      profEscala: 2.0, espumaFaixa: 0.35, espumaMiolo: 0.07, profFallback: 0.6, ampEscala: 0.3, parent: root });
     agua.mesh.userData.nonSolidSurface = true;
     agua.material.uniforms.uCeuCor.value.set(0xdff3fb);   // salão coberto: reflete forro/claraboia, não o horizonte do LOOK
     agua.material.side = THREE.DoubleSide;   // piscina é entrável: de dentro o fundo lê a película
@@ -642,7 +642,8 @@ export function buildPoolDay(scene, T) {
       corridor.maxZ - corridor.minZ + 1, MAT.ceil, corridor.axisX, CEIL - 0.35, 0,
       { collide: false, cast: false });
   }
-  const localCeramic = new THREE.MeshPhongMaterial({ map: TEX.wall, color: 0xe4c6a5, bumpMap: TEX.wall, bumpScale: 0.012, shininess: 42, specular: 0x454b50 });
+  const localTile = tileTex('#eef3f6', '#8797a0', 4, 8, 3);
+  const localCeramic = new THREE.MeshPhongMaterial({ map: localTile, color: 0xe4c6a5, bumpMap: localTile, bumpScale: 0.018, shininess: 55, specular: 0x777777 });
   localCeramic.userData.graffitiWhiteWall = true;
   const localMetal = new THREE.MeshPhongMaterial({ map: MAT.navy.map, shininess: 75, specular: 0x777f86 });
 
@@ -672,7 +673,7 @@ export function buildPoolDay(scene, T) {
   for (const x of [-12.65, -11.35])
     addBox(0.035, 2.7, 0.035, localMetal, x, 4.28, -15.58, { collide: false, cast: false });
   addBox(1.7, 0.16, 0.26, localMetal, -12, 4.12, -15.42, { collide: false, cast: false });
-  addBox(1.45, 0.075, 0.05, new THREE.MeshBasicMaterial({ color: 0xffd29a }), -12, 4.16, -15.58, { collide: false, cast: false });
+  addBox(1.45, 0.09, 0.12, new THREE.MeshLambertMaterial({ color: 0xffdfae, emissive: 0xffb95f, emissiveIntensity: 0.8 }), -12, 4.1, -15.59, { collide: false, cast: false });
   // Placa fixada ao anteparo, fora do vão e apoiada na parede existente.
   if (paredeAtras([root], -9.3, 1.8, -15.37, Math.PI, 2.2, 1.1)) {
     const rules = document.createElement('canvas'); rules.width = 512; rules.height = 256;
@@ -1168,7 +1169,7 @@ export function buildPoolDay(scene, T) {
 
   // Promenade: só mobiliário baixo sem colisão; a borda da piscina permanece legível.
   for (const sx of [-1, 1]) for (const z of [-8, -3, 3, 8]) {
-    const chairX = sx * 12.1;
+    const chairX = sx === -1 && (z === -8 || z === -3) ? -13.2 : sx * 12.1;
     if (temProp('piscina_espreguicadeira')) {
       encaixa('piscina_espreguicadeira', chairX, 0, z - 0.1, 0.8, 0.85, 1.95, 0);
       continue;
@@ -1200,7 +1201,7 @@ export function buildPoolDay(scene, T) {
     const notes = document.createElement('canvas'); notes.width = 512; notes.height = 256;
     const ctx = notes.getContext('2d'); ctx.fillStyle = '#745c49'; ctx.fillRect(0, 0, 512, 256);
     ctx.fillStyle = '#f6f1dc'; ctx.font = 'bold 38px Arial'; ctx.textAlign = 'center'; ctx.fillText('AVISOS', 256, 48);
-    for (const x of [30, 188, 346]) { ctx.fillStyle = '#f1ead5'; ctx.fillRect(x, 70, 135, 155); ctx.fillStyle = '#727268'; for (let y = 95; y < 200; y += 24) ctx.fillRect(x + 12, y, 108, 3); }
+    for (const [i, x] of [30, 188, 346].entries()) { ctx.fillStyle = '#f1ead5'; ctx.fillRect(x, 70, 135, 155); ctx.fillStyle = '#313f49'; ctx.textAlign = 'left'; ctx.font = 'bold 16px Arial'; ctx.fillText(['HORÁRIOS', 'AULAS', 'ATENÇÃO'][i], x + 8, 95); ctx.font = '12px Arial'; ['SEG A SÁB', 'CONSULTE', 'SECRETARIA'].forEach((line, j) => ctx.fillText(line, x + 8, 125 + j * 24)); }
     const board = lam({ map: mkTex(notes, 1, 1, true), side: THREE.DoubleSide });
     addPlane(1.25, 0.7, board, -15.55, 3.55, -15.37, Math.PI);
   }
@@ -1236,8 +1237,8 @@ export function buildPoolDay(scene, T) {
   const fill = new THREE.DirectionalLight(0xdfeeff, 0.55);
   fill.position.set(-15, 35, 15); scene.add(fill);
 
-  const vestiarioLight = new THREE.PointLight(0xffbf78, 70, 13, 2);
-  vestiarioLight.position.set(-12, 3.2, -18);
+  const vestiarioLight = new THREE.PointLight(0xffbf78, 35, 13, 2);
+  vestiarioLight.position.set(-12, 3.8, -16.2);
   scene.add(vestiarioLight);
 
   /* ---------------- ground height ---------------- */
