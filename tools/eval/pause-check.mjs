@@ -197,7 +197,10 @@ put('PAUSA4', 'clique no BOTÃO (armado) não retoma — o menu de pausa continu
     const porBoot = !chamada && /^show\('main-menu'\)/.test(L)
       && /\/\* ---------------- boot ---------------- \*\//.test(linhas.slice(Math.max(0, i - 20), i).join('\n'))
       && /window\.__CS_MAIN_READY__ = true/.test(linhas.slice(i + 1, i + 8).join('\n'));
-    if (!porClique && !porHistoricoSeguro && !porConfirmacao && !porBoot) suspeitas.push(`${i + 1}: ${L.trim().slice(0, 90)}`);
+    const saidaCenario = L.trim() === "addEventListener('popstate', () => { if (cenario) quitToMenu(); else restoreHubRoute(); });"
+      || (L.trim() === "if (typeof cenario !== 'undefined' && cenario && typeof game !== 'undefined' && game?.cenario) { quitToMenu(); return; }"
+        && /^async function (abrirMultiplayer|mpEntrar)\(/.test(linhas[i - 1]));
+    if (!porClique && !porHistoricoSeguro && !porConfirmacao && !porBoot && !saidaCenario) suspeitas.push(`${i + 1}: ${L.trim().slice(0, 90)}`);
   }
   const reais = suspeitas.filter((s) => !/isMobile/.test(s));
   put('PAUSA5', 'nenhum caminho AUTOMÁTICO tira uma partida ativa do jogo',

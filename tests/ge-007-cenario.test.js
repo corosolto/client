@@ -67,33 +67,38 @@ test('pending splash gesture skips announcements for a scenario', async () => {
   assert.equal(imports, 0);
 });
 
-test('leaving a scenario restores the ordinary session', async () => {
+test('scenario exit tears down then reloads without only the scenario parameter', async () => {
   const { readFile } = await import('node:fs/promises');
   const source = await readFile(new URL('../public/js/main.js', import.meta.url), 'utf8');
   const quit = source.match(/function quitToMenu\(\) \{([\s\S]*?)\n\}\n\n\/\* ---------------- presença/)[1];
-  assert.match(quit, /encerrarCenario\s*\(/, 'quit must end scenario overrides');
-  const restore = source.match(/function encerrarCenario\(\) \{([\s\S]*?)\n\}/)[1];
-  const run = new Function('coarse', 'weak', `let desligamentos = 0, tons = 0; let selecaoAntesCenario = null, LEAN = false, staticPreviews = false, desligarPost = () => desligamentos++; const applyNoPostTone = () => tons++; const ASSET_CHECK = false; let cenario = {}, AUTO_PROFILE, MOBILE_AUTO, WEAK_HW, AUTO_LOW, ADAPTATIVA, dprBase; const window = {__escada: {}}, location = {search: ''}, COMPAT_MODE = false, QUALITY_WAS_MANUAL = false, POINTER_COARSE = coarse, SOFTWARE = false, qualidadeAntesCenario = 'high', settings = {quality:'med'}, qualEl = {disabled:true}, AUTO_QUALITY_KEY = 'auto', PERFIL_MOBILE = {chaveDegrau:'step'}, localStorage = {setItem(){},getItem(){return '4'}}, renderer = {shadowMap:{}}, menuScene = {}, escada = {}, detectaHwFraco = () => weak, perfilInicial = ({degrauSalvo}) => Number(degrauSalvo), ajustarAnisotropia = () => {}, aplicaDegrau = () => {}; ${restore}; return {cenario, AUTO_PROFILE, MOBILE_AUTO, ADAPTATIVA, settings, qualEl, escada, LEAN, staticPreviews, desligamentos, tons};`);
-  const state = run(true, false);
-  assert.equal(state.cenario, null);
-  assert.equal(state.AUTO_PROFILE, true);
-  assert.equal(state.MOBILE_AUTO, true);
-  assert.equal(state.LEAN, true);
-  assert.equal(state.staticPreviews, true);
-  assert.equal(state.ADAPTATIVA, true);
-  assert.equal(state.settings.quality, 'low');
-  assert.equal(state.desligamentos, 1);
-  assert.equal(state.tons, 1);
-  assert.equal(run(false, false).desligamentos, 0);
-  assert.equal(state.qualEl.disabled, false);
-  assert.equal(state.escada.degrau, 4);
-  const desktop = run(false, true);
-  assert.equal(desktop.LEAN, true);
-  assert.equal(desktop.staticPreviews, true);
-  assert.match(source, /if \(!LEAN\) loadingStage\.show/);
-  assert.match(source, /return staticPreviews \|\| pvCompact/);
-  const gameSource = await readFile(new URL('../public/js/game.js', import.meta.url), 'utf8');
-  assert.doesNotMatch(gameSource, /this\.cenario\s*=.*cenarioDaUrl\(location\.search\)/, 'later games must not reread the scenario URL');
+  assert.match(quit, /soltarPartida\(\);[\s\S]*searchParams.delete\('cenario'\);[\s\S]*location.replace\(url.href\)/);
+  assert.match(source, /game\?\.cenario\) \{ quitToMenu\(\); return; \}/);
+  assert.match(source, /popstate', \(\) => \{ if \(cenario\) quitToMenu\(\)/);
+  assert.match(source, /async function abrirMultiplayer\(\) \{\s*if \([^\n]*game\?\.cenario\) \{ quitToMenu\(\); return; \}/);
+  assert.match(source, /async function mpEntrar\([^\n]*\) \{\s*if \([^\n]*game\?\.cenario\) \{ quitToMenu\(\); return; \}/);
+  const url = new URL('https://example.test/jogar?x=1&cenario=piscina-vestiario-canto&x=2#fim');
+  url.searchParams.delete('cenario');
+  assert.equal(url.href, 'https://example.test/jogar?x=1&x=2#fim');
+  assert.doesNotMatch(source, /function encerrarCenario/);
+});
+
+test('scenario boot does not save rotated map', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const source = await readFile(new URL('../public/js/main.js', import.meta.url), 'utf8');
+  assert.match(source, /if \(!urlMap && !cenario\) \{ settings.map = currentMap; saveSettings\(\); \}/);
+  assert.match(source, /if \(!cenario && !location.pathname.startsWith\('\/u\/'\)\) hubNavigate/);
+});
+
+test('scenario roster uses match settings and pause camera uses selection', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const source = await readFile(new URL('../public/js/main.js', import.meta.url), 'utf8');
+  assert.match(source, /const _escalados = sessao \? \[\] : \(typeof cenarioLancamento !== \'undefined\' && cenarioLancamento \? settingsDaPartida : settings\).pinnedChars.filter/);
+});
+
+test('scenario pause camera applies the selected view', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const source = await readFile(new URL('../public/js/main.js', import.meta.url), 'utf8');
+  assert.match(source, /if \(game\) game.setCamView\(cameraEl.value\)/);
 });
 
 test('scenario launch binds map, mode and scenario across awaits', async () => {
@@ -105,16 +110,6 @@ test('scenario launch binds map, mode and scenario across awaits', async () => {
   assert.match(launch, /mapId: .*mapaLancamento/);
   assert.match(launch, /cenario: sessao.*cenarioLancamento/);
   assert.match(launch, /modoLancamento.*=== 'ctf'/);
-});
-
-test('scenario saves and restores menu selections', async () => {
-  const { readFile } = await import('node:fs/promises');
-  const source = await readFile(new URL('../public/js/main.js', import.meta.url), 'utf8');
-  assert.match(source, /selecaoAntesCenario \?\?= \{[\s\S]*?currentMap[\s\S]*?matchMode[\s\S]*?currentChar/);
-  const restore = source.match(/function encerrarCenario\(\) \{([\s\S]*?)\n\}/)[1];
-  assert.match(restore, /currentMap = selecaoAntesCenario.currentMap/);
-  assert.match(restore, /currentChar = selecaoAntesCenario.currentChar/);
-  assert.match(restore, /matchMode = selecaoAntesCenario.matchMode/);
 });
 
 test('launch race fixture supports the scenario hint lookup', async () => {
@@ -143,16 +138,6 @@ test('scenario settings keep live preferences and isolate forced values', async 
   settings.camView = 'third'; match.camView = 'shoulder';
   assert.equal(match.camView, 'shoulder'); assert.equal(settings.camView, 'third');
   match.pinnedChars.push('y'); assert.deepEqual(settings.pinnedChars, ['x']);
-});
-
-test('scenario exit disables postprocessing for restored low quality', async () => {
-  const { readFile } = await import('node:fs/promises');
-  const source = await readFile(new URL('../public/js/main.js', import.meta.url), 'utf8');
-  assert.match(source, /desligarPost\s*=\s*enableLightBloom/);
-  assert.match(source, /desligarPost\s*=\s*enableStylize/);
-  const restore = source.match(/function encerrarCenario\(\) \{([\s\S]*?)\n\}/)[1];
-  assert.match(restore, /desligarPost\?\.\(\)/);
-  assert.match(restore, /applyNoPostTone\(renderer\)/);
 });
 
 test('scenario launch uses captured effective mode in roster and counter', async () => {

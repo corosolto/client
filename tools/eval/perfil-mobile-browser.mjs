@@ -55,8 +55,8 @@ const mutar = async (page) => {
   if (MUTANTE !== 'sem-perfil') return;
   await page.route('**/js/main.js*', async (route) => {
     const changed = fonteMain.replace(
-      "let MOBILE_AUTO = !COMPAT_MODE && AUTO_PROFILE && !QUALITY_WAS_MANUAL && POINTER_COARSE;",
-      'let MOBILE_AUTO = false;',
+      "const MOBILE_AUTO = !COMPAT_MODE && AUTO_PROFILE && !QUALITY_WAS_MANUAL && POINTER_COARSE;",
+      'const MOBILE_AUTO = false;',
     );
     if (changed === fonteMain) throw new Error('mutante sem-perfil não aplicou');
     await route.fulfill({ status: 200, contentType: 'application/javascript; charset=utf-8', body: changed });

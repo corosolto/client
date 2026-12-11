@@ -64,8 +64,7 @@ import { makeNetcode } from './netgame.js';
 
 /* ---------------- settings & nickname ---------------- */
 const SETTINGS_KEY = 'awpbr_settings';
-let cenario = cenarioDaUrl(location.search);
-let selecaoAntesCenario = null;
+const cenario = cenarioDaUrl(location.search);
 const POINTER_COARSE = matchMedia('(pointer: coarse)').matches;
 const savedSettings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
 const AUTO_QUALITY_KEY = 'cs_quality_auto';
@@ -96,7 +95,7 @@ settings.pinnedChars = Array.isArray(settings.pinnedChars) ? settings.pinnedChar
 const formatoPartida = () => `${1 + settings.allyBots} vs ${settings.enemyBots}`;
 let preferredQuality = null;
 const saveSettings = () => localStorage.setItem(SETTINGS_KEY, JSON.stringify(cenario
-  ? { ...settings, ...(selecaoAntesCenario ? { map: selecaoAntesCenario.settingsMap, mapPinned: selecaoAntesCenario.mapPinned, rounds: selecaoAntesCenario.rounds } : {}), quality: savedSettings.quality }
+  ? { ...settings, map: savedSettings.map, mapPinned: savedSettings.mapPinned, rounds: savedSettings.rounds, quality: savedSettings.quality }
   : { ...settings, quality: preferredQuality ?? settings.quality }));
 // Ajustes da Treta Pop (tp/ajustes.js) gravam nas mesmas settings, senão o próximo save apagaria a escolha.
 if (document.documentElement.dataset.ui === 'v3') document.addEventListener('tp-ajuste', (e) => { if (cenario && e.detail.chave === 'quality') return; settings[e.detail.chave] = e.detail.valor || undefined; if (e.detail.chave === 'quality') marcarQualidadeManual(); saveSettings(); });
@@ -154,8 +153,8 @@ const COMPAT_MODE = SAFE_MODE || SOFTWARE || GLMETA.semWebgl2 === true || GLMETA
 if (COMPAT_MODE) { preferredQuality = settings.quality; settings.quality = 'low'; }
 /* AUTO-PERFIL PARA MÁQUINA FRACA: cai pra 'low' por padrão só se o jogador NUNCA escolheu
    qualidade à mão (a escolha manual sempre vence). ?perfilauto=0 desliga a heurística. */
-let AUTO_PROFILE = !cenario && new URLSearchParams(location.search).get('perfilauto') !== '0';
-let MOBILE_AUTO = !COMPAT_MODE && AUTO_PROFILE && !QUALITY_WAS_MANUAL && POINTER_COARSE;
+const AUTO_PROFILE = !cenario && new URLSearchParams(location.search).get('perfilauto') !== '0';
+const MOBILE_AUTO = !COMPAT_MODE && AUTO_PROFILE && !QUALITY_WAS_MANUAL && POINTER_COARSE;
 const HUB_ENABLED = new URLSearchParams(location.search).get('home') !== 'legacy';
 /* A tela mora no CAMINHO (public/js/rotas.js, ADR 0008): /jogar/multiplayer, /loja,
    /comunidade/amigos... Parâmetro que não é tela (map, personagem, sala) segue na query. */
@@ -187,16 +186,15 @@ function detectaHwFraco() {
   const cores = navigator.hardwareConcurrency || 8;
   return integrada || (typeof mem === 'number' && mem <= 4) || cores <= 4;
 }
-let WEAK_HW = !COMPAT_MODE && AUTO_PROFILE && !QUALITY_WAS_MANUAL && detectaHwFraco();
-let AUTO_LOW = WEAK_HW || MOBILE_AUTO;
-const qualidadeAntesCenario = settings.quality;
+const WEAK_HW = !COMPAT_MODE && AUTO_PROFILE && !QUALITY_WAS_MANUAL && detectaHwFraco();
+const AUTO_LOW = WEAK_HW || MOBILE_AUTO;
 if (cenario) settings.quality = 'med';
 if (AUTO_LOW) {
   settings.quality = 'low';
   try { localStorage.setItem(AUTO_QUALITY_KEY, '1'); } catch { /* storage bloqueado */ }
   try { console.info(`[perf] ${MOBILE_AUTO ? 'celular' : 'hardware modesto'} detectado — qualidade em BAIXA por padrão (mude em Configurações)`); } catch {}
 }
-let LEAN = COMPAT_MODE || AUTO_LOW;   // qualquer caminho leve: previews estáticos + DPR menor
+const LEAN = COMPAT_MODE || AUTO_LOW;   // qualquer caminho leve: previews estáticos + DPR menor
 const TEXTURE_MAX = tetoTextura({ pointerCoarse: POINTER_COARSE, maxTextureSize: renderer.capabilities.maxTextureSize });
 if (TEXTURE_MAX) globalThis.__CS_TEXTURA_MAX__ = TEXTURE_MAX;
 if (SOFTWARE) avisaSoftware(GLMETA.renderer);   // contar é o que faltava; o jogo já se rebaixou
@@ -248,16 +246,15 @@ renderer.domElement.addEventListener('webglcontextrestored', () => {
   // força a recriação dos mesmos (mesmo caminho de uma mudança de janela)
   try { dispatchEvent(new Event('resize')); } catch (_) {}
 });
-let desligarPost = null;
 // bloom leve (FASE 4) — ligado por padrão, pulado na qualidade 'low' ou com ?bloom=0
 // (escape hatch p/ GPUs/extensões que derrubam a aba — suspeita do "jogo fechar sozinho")
 {
   const _qp = new URLSearchParams(location.search);
   const _bloomOn = !COMPAT_MODE && settings.quality !== 'low' && _qp.get('bloom') !== '0';
   // pipeline estilizado (cel+contorno) atrás de ?style=1 — prova de conceito reversível.
-  if (!COMPAT_MODE && _qp.get('style') === '1') desligarPost = enableStylize(renderer, { bloom: _bloomOn, quality: settings.quality });
+  if (!COMPAT_MODE && _qp.get('style') === '1') enableStylize(renderer, { bloom: _bloomOn, quality: settings.quality });
   else if (_bloomOn) {
-    desligarPost = enableLightBloom(renderer, { quality: settings.quality });
+    enableLightBloom(renderer, { quality: settings.quality });
     if (_qp.get('post') !== 'output') renderer.toneMapping = THREE.NoToneMapping;   // AgX manda
   } else {
     // 'low' / ?bloom=0: MESMA exposição por mapa e MESMO piso de ambiente do composite,
@@ -2156,8 +2153,8 @@ addEventListener('pointerdown', _menuOnce);
 addEventListener('keydown', _menuOnce);
 
 async function startGame(team, charId, enemyFaction, online = false) {
+  if (typeof cenario !== 'undefined' && cenario && typeof game !== 'undefined' && game?.cenario) { quitToMenu(); return; }
   if (cenario && !online) {
-    selecaoAntesCenario ??= { currentMap, matchMode, currentChar, currentTeam, currentFaction, currentEnemyFaction, settingsMap: settings.map, mapPinned: settings.mapPinned, rounds: settings.rounds };
     currentMap = cenario.map; matchMode = 'rounds';
     team = cenario.team; charId = cenario.character; enemyFaction = null;
   }
@@ -2570,6 +2567,7 @@ function quitToMenu() {
       _funnel('quit', _tipoDaPartida());           // funil: saiu deliberado (017)
     }
   } catch {}
+  if (typeof cenario !== 'undefined' && cenario && typeof sendTelemetry === 'function') sendTelemetry();
   switchMode = false;   // never carry an in-match team-switch into the menu
   mpEncerrarSessao();
   clearTelemetryGameContext();
@@ -2577,7 +2575,12 @@ function quitToMenu() {
   // (antes, uma exceção aqui deixava o botão "SAIR PRO MENU" morto e o jogo zumbi)
   try { if (game) game.dispose(); } catch (e) { console.error('dispose falhou ao sair pro menu', e); }
   soltarPartida();
-  encerrarCenario();
+  if (typeof cenario !== 'undefined' && cenario) {
+    const url = new URL(location.href);
+    url.searchParams.delete('cenario');
+    location.replace(url.href);
+    return;
+  }
   if (document.pointerLockElement) document.exitPointerLock();
   // a tela cheia era da PARTIDA (pré-requisito da trava de Ctrl+W); no menu ela não serve
   // pra nada e prender o jogador nela é rude. O `dispose()` acima já soltou os atalhos.
@@ -3157,7 +3160,7 @@ if (HUB_ENABLED) {
     else if (net === 'sp' && modal === 'confirmar') openHubQuick(false);
     else if (menuSetup.dataset.step === 'profile') setSetupStep('match');
   };
-  addEventListener('popstate', restoreHubRoute);
+  addEventListener('popstate', () => { if (cenario) quitToMenu(); else restoreHubRoute(); });
 }
 function openHubQuick(updateRoute = true) {
   const def = CHARACTERS.find((c) => c.id === currentChar) || CHARACTERS[0];
@@ -4693,7 +4696,7 @@ const PASSO_TETO = 4;
 
 /* ESCADA ADAPTATIVA. A detecção de máquina fraca roda uma vez no boot; mapa caro, partida
    cheia e fumaça acontecem depois. Ver docs/QUALIDADE-ADAPTATIVA.md. */
-let ADAPTATIVA = !cenario && new URLSearchParams(location.search).get('adaptativa') !== '0';
+const ADAPTATIVA = !cenario && new URLSearchParams(location.search).get('adaptativa') !== '0';
 let degrauMobileSalvo = null;
 if (MOBILE_AUTO) {
   try { degrauMobileSalvo = localStorage.getItem(PERFIL_MOBILE.chaveDegrau); } catch { /* storage bloqueado */ }
@@ -4703,7 +4706,7 @@ const escada = new EscadaAdaptativa({
   orcamentoMs: 1000 / PERFIL_MOBILE.fpsJogo,
   degrau: degrauInicial,
 });
-let dprBase = MOBILE_AUTO ? 1 : renderer.getPixelRatio();
+const dprBase = MOBILE_AUTO ? 1 : renderer.getPixelRatio();
 function aplicaDegrau(i) {
   const d = DEGRAUS[i];
   renderer.setPixelRatio(dprBase * d.dpr);   // o composer acompanha (bloom.js, cp._dpr)
@@ -4718,50 +4721,6 @@ function aplicaDegrau(i) {
   try { console.info(`[perf] qualidade adaptativa → ${d.nome}`); } catch { /* console mudo */ }
 }
 if (escada.degrau) aplicaDegrau(escada.degrau);
-function encerrarCenario() {
-  if (!cenario) return;
-  cenario = null;
-  if (selecaoAntesCenario) {
-    currentMap = selecaoAntesCenario.currentMap;
-    matchMode = selecaoAntesCenario.matchMode;
-    currentChar = selecaoAntesCenario.currentChar;
-    currentTeam = selecaoAntesCenario.currentTeam;
-    currentFaction = selecaoAntesCenario.currentFaction;
-    currentEnemyFaction = selecaoAntesCenario.currentEnemyFaction;
-    settings.map = selecaoAntesCenario.settingsMap;
-    settings.mapPinned = selecaoAntesCenario.mapPinned;
-    settings.rounds = selecaoAntesCenario.rounds;
-    mapIdx = Math.max(0, MAPAS_MENU.indexOf(currentMap));
-    selecaoAntesCenario = null;
-    mapNameEl.textContent = MAPS[currentMap].name;
-    setMapThumb(); setMapMode(); renderMapScreen();
-    void loadMenuBackdrop();
-  }
-  AUTO_PROFILE = new URLSearchParams(location.search).get('perfilauto') !== '0';
-  MOBILE_AUTO = !COMPAT_MODE && AUTO_PROFILE && !QUALITY_WAS_MANUAL && POINTER_COARSE;
-  WEAK_HW = !COMPAT_MODE && AUTO_PROFILE && !QUALITY_WAS_MANUAL && detectaHwFraco();
-  AUTO_LOW = WEAK_HW || MOBILE_AUTO;
-  LEAN = COMPAT_MODE || AUTO_LOW;
-  staticPreviews = LEAN && !ASSET_CHECK;
-  settings.quality = AUTO_LOW ? 'low' : qualidadeAntesCenario;
-  if (COMPAT_MODE || settings.quality === 'low' || new URLSearchParams(location.search).get('bloom') === '0') {
-    desligarPost?.();
-    desligarPost = null;
-    applyNoPostTone(renderer);
-  }
-  if (AUTO_LOW) { try { localStorage.setItem(AUTO_QUALITY_KEY, '1'); } catch {} }
-  qualEl.value = settings.quality;
-  qualEl.disabled = COMPAT_MODE;
-  ADAPTATIVA = new URLSearchParams(location.search).get('adaptativa') !== '0';
-  let salvo = null;
-  if (MOBILE_AUTO) { try { salvo = localStorage.getItem(PERFIL_MOBILE.chaveDegrau); } catch {} }
-  escada.degrau = perfilInicial({ pointerCoarse: MOBILE_AUTO, software: SOFTWARE, degrauSalvo: salvo });
-  dprBase = MOBILE_AUTO ? 1 : SOFTWARE ? 0.5 : (COMPAT_MODE || AUTO_LOW) ? 0.75 : 1;
-  window.__escada.dprBase = dprBase;
-  renderer.shadowMap.enabled = settings.quality !== 'low' && !COMPAT_MODE;
-  ajustarAnisotropia(menuScene, settings.quality);
-  aplicaDegrau(escada.degrau);
-}
 // mesmo precedente de `__mpConvite`: gancho de sonda/captura, nunca caminho de jogo
 const cadencia = new LimitadorCadencia();
 window.__escada = { escada, aplicaDegrau, DEGRAUS, dprBase, renderer, cadencia };
@@ -5048,6 +5007,7 @@ function mpEstado(s, txt) {
 const mpQualidade = (ms) => (ms == null ? 'ruim' : ms <= 60 ? 'bom' : ms <= 120 ? 'medio' : 'ruim');
 
 async function abrirMultiplayer() {
+  if (typeof cenario !== 'undefined' && cenario && typeof game !== 'undefined' && game?.cenario) { quitToMenu(); return; }
   if (HUB_ENABLED) mpEl('mp-panel').classList.remove('hidden');
   else show('mp-panel');
   mpErro('');
@@ -5517,6 +5477,7 @@ function mpMontarFormulario() {
    facções e o modo que o servidor está rodando — é ele que manda, não o que estava
    escolhido no menu. Começar antes seria carregar o mapa errado e trocar na cara do jogador. */
 async function mpEntrar(sala, team = 'auto', senha = '') {
+  if (typeof cenario !== 'undefined' && cenario && typeof game !== 'undefined' && game?.cenario) { quitToMenu(); return; }
   if (mpConectando) return;   // dois cliques em ENTRAR não podem abrir dois sockets
   mpErro('');
   const nick = ($('nick-input').value || '').trim();
