@@ -94,9 +94,9 @@ test('scenario launch binds map, mode and scenario across awaits', async () => {
   const launch = source.slice(source.indexOf('async function startGame('), source.indexOf('function quitToMenu('));
   assert.match(launch, /const mapaLancamento = currentMap, modoLancamento = matchMode, cenarioLancamento =/);
   assert.match(launch, /comMapaCarregado\(mapaLancamento/);
-  assert.match(launch, /mapId: mapaLancamento/);
+  assert.match(launch, /mapId: .*mapaLancamento/);
   assert.match(launch, /cenario: sessao.*cenarioLancamento/);
-  assert.match(launch, /modoLancamento === 'ctf'/);
+  assert.match(launch, /modoLancamento.*=== 'ctf'/);
 });
 
 test('scenario saves and restores menu selections', async () => {

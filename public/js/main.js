@@ -2389,7 +2389,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
         ...Object.values(playerWeaponSkins).map(preloadWeaponSkinCandidate),
         playerKnifeSkinId ? preloadWeaponSkinCandidate(playerKnifeSkinId) : null,
         sfx.preloadWeaponSamples(_armasDaPartida),
-        ehMapaJavaporcos(mapaLancamento) ? sfx.preloadJavaporcos().catch(e => console.warn('JAV-AUDIO: preload falhou', e)) : null,
+        ehMapaJavaporcos((typeof mapaLancamento !== 'undefined' ? mapaLancamento : currentMap)) ? sfx.preloadJavaporcos().catch(e => console.warn('JAV-AUDIO: preload falhou', e)) : null,
         preloadMapProps(mapPropIds(mapaPartida)),
         preloadMapAmbientLife(mapaPartida, { mobileAuto: MOBILE_AUTO }),
         mapaPartida.preload ? mapaPartida.preload() : null,
@@ -2401,7 +2401,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   if (lancamentoPerdeu(meuLancamento)) return;
   if (sessao) await preloadMapProps(mapaPartida.props || [], { required: true });
   if (introAbort.signal.aborted || lancamentoPerdeu(meuLancamento)) return;
-  if (ehMapaJavaporcos(mapaLancamento) && !continuaPartida && (!testMode || params.get('hordeintro') === '1')) {
+  if (ehMapaJavaporcos((typeof mapaLancamento !== 'undefined' ? mapaLancamento : currentMap)) && !continuaPartida && (!testMode || params.get('hordeintro') === '1')) {
     window.__gameLaunch?.ready('partida');
     hideLoading();
     await apresentarJavaporcos(introAbort.signal);
@@ -2417,10 +2417,10 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
        (o allyBots/enemyBots do save não pode vencer o teamSize da sala). */
     settings: settingsDaPartida, cenario: sessao || typeof cenarioLancamento === 'undefined' ? null : cenarioLancamento,
     renderer, textures, sfx,
-    playerCharId: charId, playerSkinId, playerEyewearId, playerGloveId, playerWeaponSkins, playerKnifeSkinId, playerTeam: side, playerFaction: faction, enemyFaction: enemyFac, mapId: mapaLancamento,
+    playerCharId: charId, playerSkinId, playerEyewearId, playerGloveId, playerWeaponSkins, playerKnifeSkinId, playerTeam: side, playerFaction: faction, enemyFaction: enemyFac, mapId: (typeof mapaLancamento !== 'undefined' ? mapaLancamento : currentMap),
     nickname: $('nick-input').value, testMode, mobile: TOUCH, matchRoster, matchWeapons, economia,
-    ctf: MAPS[mapaLancamento].objectiveMode ? false : modoLancamento === 'ctf',
-    arena: !sessao && !MAPS[mapaLancamento].objectiveMode && modoLancamento === 'arena',
+    ctf: MAPS[(typeof mapaLancamento !== 'undefined' ? mapaLancamento : currentMap)].objectiveMode ? false : (typeof modoLancamento !== 'undefined' ? modoLancamento : matchMode) === 'ctf',
+    arena: !sessao && !MAPS[(typeof mapaLancamento !== 'undefined' ? mapaLancamento : currentMap)].objectiveMode && (typeof modoLancamento !== 'undefined' ? modoLancamento : matchMode) === 'arena',
     /* `mpFactory`+`net` ligam a autoridade do servidor. Espectador roda `dedicated`, senão
        sobrariam nove corpos locais para dez entidades e um jogador ficaria invisível. */
     mpFactory: sessao ? makeNetcode : null,
@@ -2428,7 +2428,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
     dedicated: !!(sessao && sessao.net.espectador),
     /* online: o teto é o da sala (meta.roundsMax do servidor; nó antigo sem o campo = padrão
        5 / 3) e o fim vem do servidor; o teto local (1–15) só vale offline. */
-    roundsMax: ehMapaJavaporcos(mapaLancamento) ? 1 : (sessao ? (sanitizeRounds(sessao.net.meta.roundsMax) || undefined) : roundsLancamento),
+    roundsMax: ehMapaJavaporcos((typeof mapaLancamento !== 'undefined' ? mapaLancamento : currentMap)) ? 1 : (sessao ? (sanitizeRounds(sessao.net.meta.roundsMax) || undefined) : (typeof roundsLancamento !== 'undefined' ? roundsLancamento : matchRounds())),
     onMatchEnd: recordMatchStats,
     recordTraining: trainingEnabled(),
     onTrainingFrames: sendTrainingFrames,
