@@ -646,6 +646,9 @@ export function buildPoolDay(scene, T) {
   const localCeramic = new THREE.MeshPhongMaterial({ map: localTile, color: 0xe4c6a5, bumpMap: localTile, bumpScale: 0.018, shininess: 55, specular: 0x777777 });
   localCeramic.userData.graffitiWhiteWall = true;
   const localMetal = new THREE.MeshPhongMaterial({ map: MAT.navy.map, shininess: 75, specular: 0x777f86 });
+  const farPortalTile = MAT.wall.clone();
+  farPortalTile.color.multiplyScalar(0.98);
+  farPortalTile.userData.graffitiWhiteWall = true;
 
   // Vestiários reais: parede transversal protege cada faixa de spawn. Os três vãos
   // de 3 m ficam desalinhados dos spawns x=±9/±3 e mantêm leitura imediata do salão.
@@ -656,7 +659,8 @@ export function buildPoolDay(scene, T) {
       addBox(b - a, WALL_H, 0.6, side === -1 && a < -1.5 ? localCeramic : MAT.wall, (a + b) / 2, 0, z);
     for (const x of SPAWN_PORTALS) {
       const local = side === -1 && x === -12;
-      recordTrimReference('portal-opening-top', addBox(3, WALL_H - 3.1, 0.6, local ? localCeramic : MAT.wall, x, 3.1, z));
+      const topTile = local ? localCeramic : side === 1 && x === -12 ? farPortalTile : MAT.wall;
+      recordTrimReference('portal-opening-top', addBox(3, WALL_H - 3.1, 0.6, topTile, x, 3.1, z));
       // Moldura naval de alto contraste: o vão continua 3 m e a colisão continua na parede.
       const jamb = trimConstructionLayout.portal.jamb, header = trimConstructionLayout.portal.header;
       for (const dx of [-jamb.offset, jamb.offset])
@@ -1183,15 +1187,26 @@ export function buildPoolDay(scene, T) {
   const plastic = new THREE.MeshPhongMaterial({ color: 0xcbbd94, shininess: 42, specular: 0x77705a });
   const chairX = -15.45, chairZ = -16.05;
   addBox(0.7, 0.9, 0.7, OCULTO, chairX, 0, chairZ, { cast: false });
-  addBox(0.68, 0.08, 0.64, plastic, chairX, 0.42, chairZ, { collide: false });
-  addBox(0.68, 0.48, 0.07, plastic, chairX, 0.42, chairZ + 0.28, { collide: false });
+  const furnitureBoxes = [
+    [0.68, 0.08, 0.64, chairX, 0.42, chairZ],
+    [0.68, 0.48, 0.07, chairX, 0.42, chairZ + 0.28],
+  ];
   for (const dx of [-0.26, 0.26]) for (const dz of [-0.24, 0.24])
-    addBox(0.06, 0.42, 0.06, plastic, chairX + dx, 0, chairZ + dz, { collide: false });
+    furnitureBoxes.push([0.06, 0.42, 0.06, chairX + dx, 0, chairZ + dz]);
   const tableX = -14.55, tableZ = -16.05;
   addBox(0.8, 0.72, 0.7, OCULTO, tableX, 0, tableZ, { cast: false });
-  addBox(0.8, 0.07, 0.7, plastic, tableX, 0.65, tableZ, { collide: false });
+  furnitureBoxes.push([0.8, 0.07, 0.7, tableX, 0.65, tableZ]);
   for (const dx of [-0.31, 0.31]) for (const dz of [-0.26, 0.26])
-    addBox(0.06, 0.65, 0.06, plastic, tableX + dx, 0, tableZ + dz, { collide: false });
+    furnitureBoxes.push([0.06, 0.65, 0.06, tableX + dx, 0, tableZ + dz]);
+  const furniture = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), plastic, furnitureBoxes.length);
+  const furnitureMatrix = new THREE.Matrix4();
+  furnitureBoxes.forEach(([w, h, d, x, y, z], i) => {
+    furnitureMatrix.makeScale(w, h, d).setPosition(x, y + h / 2, z);
+    furniture.setMatrixAt(i, furnitureMatrix);
+  });
+  furniture.instanceMatrix.needsUpdate = true;
+  furniture.castShadow = true; furniture.receiveShadow = true;
+  root.add(furniture);
   addBox(0.5, 0.56, 0.5, OCULTO, -16.2, 0, -17.2, { cast: false });
   const bucket = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.2, 0.56, 12), lam({ color: 0xe9e5cd }));
   bucket.position.set(-16.2, 0.28, -17.2); root.add(bucket); occluders.push(bucket);
@@ -1206,9 +1221,7 @@ export function buildPoolDay(scene, T) {
     addPlane(1.25, 0.7, board, -15.55, 3.55, -15.37, Math.PI);
   }
 
-  const sticker = lam({ map: signTexture('#ece6c9', '#245071', 'CLUBE', 'Nº 12', 62, 28), side: THREE.DoubleSide });
-  addPlane(0.26, 0.16, sticker, -20.22, 1.48, -7.2, Math.PI / 2);
-  addBox(0.08, 0.16, 0.11, localMetal, -20.2, 0.95, -7.05, { collide: false, cast: false });
+  addBox(0.08, 0.16, 0.11, localMetal, -20.32, 0.95, -7.05, { collide: false, cast: false });
   addBox(0.07, 0.85, 0.07, localMetal, -7.6, 3.05, -15.39, { collide: false, cast: false });
   addBox(0.28, 0.07, 0.32, localMetal, -7.6, 3.0, -15.52, { collide: false, cast: false });
   const drops = [0, 0.55].map(() => {
@@ -1237,8 +1250,8 @@ export function buildPoolDay(scene, T) {
   const fill = new THREE.DirectionalLight(0xdfeeff, 0.55);
   fill.position.set(-15, 35, 15); scene.add(fill);
 
-  const vestiarioLight = new THREE.PointLight(0xffbf78, 35, 13, 2);
-  vestiarioLight.position.set(-12, 3.8, -16.2);
+  const vestiarioLight = new THREE.PointLight(0xffbf78, 35, 4, 2);
+  vestiarioLight.position.set(-12, 3.8, -19.2);
   scene.add(vestiarioLight);
 
   /* ---------------- ground height ---------------- */
