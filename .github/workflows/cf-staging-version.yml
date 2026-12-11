@@ -114,8 +114,11 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CF_WORKERS_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          SHA: ${{ inputs.sha }}
         run: |
           set -euo pipefail
+          # O build divide a árvore com este passo: a configuração enviada é a do commit.
+          git diff --quiet "$SHA" -- wrangler.staging.toml || { echo "::error::wrangler.staging.toml mudou depois do checkout"; exit 1; }
           resposta=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
             "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/services/csb-staging")
           jq -e '.success == true
