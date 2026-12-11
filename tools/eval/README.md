@@ -26,11 +26,14 @@ com código 1 em falha crítica.
 | `tp-jump-ownership-check.mjs` | Salto interrompido: seleção real cancela ownership, recusa preserva ação e revive permite retorno; rigs reais em CPU, sem aceite visual. | `npm run eval:tpjumpownership` |
 | `tp-identity-check.mjs` | Arma do bot e luva própria no TP: Game/GLBs reais em CPU, boot frio com latch, todas as partes da luva, recusa atômica e mutantes causais; sem aceite visual. | `npm run eval:tp-identity` |
 | `ranking-home-status.mjs` | Estado real dos renderers da home: 38 casos entre loading/OFF/rede/vazio/sucesso e oito mutantes; DOM em Node, sem aceite visual. | `npm run eval:ranking-home-status` |
+| `piscina-corners-check.mjs` | Suporte nos cantos, altura das rampas e fechamento oblíquo da junta fundo-rampa; self-test exige falhas semânticas com e sem batching. `--ref=<commit>` emite hashes e próximo RNG para comparação explícita entre versões no mesmo modo; o self-test não prova essa paridade. | `npm run eval:piscina-corners` |
 | `invariants.mjs` | **O portão principal.** As invariantes permanentes: toda vez que o dono reporta um bug, ele vira uma invariante aqui e nunca mais volta. Regenera `vm_kick_sim.json` sozinho e LÊ `vm_mint_audit.json`. | `npm run eval:invariants` |
 | `vm-mint-audit.mjs` | Enquadramento do viewmodel arma por arma, nos 26 GLBs reais. Mede a seção transversal perto de cada ponta em Z pra descobrir se a arma está de ré. | `vm_mint_audit.json` (**versionado — sem ele as invariantes VM1–VM6/VM9/VM10 viram PULADAS, que é portão verde por ausência de dado**) |
 | `vm-kick-sim.mjs` | Coice do viewmodel: near plane + pitch em rajada. Prova que a coronha não atravessa a lente no pico. | `vm_kick_sim.json` |
 | `duel-metrics-check.mjs` | BOT4 observa dano efetivo desde HP cheio, proteção, acerto fatal e cura; conserva a rajada final em diagnóstico e mata quatro mutantes. | `npm run eval:duel-metrics` |
 | `botsim.mjs` | Navegação dos bots: 60 s × 5 mapas com sementes fixas. Roda a classe `Game` de verdade com os mapas de verdade. | `npm run eval:bots` |
+| `bots-01b-olho-check.mjs` | Olho físico do jogador em aquisição, LOS, faca e mira NN: muro com jogador agachado, câmera alta/baixa e stubs externos. Entra em fast e deploy. Mutação causal: `--mutante=camera` deve reprovar as cláusulas geométricas. | `npm run eval:bot-olho` |
+| `bots-01-ceu-check.mjs` | Mira e tiros contra a geometria do alvo em Lajes e Escadão, com controles de desnível e vistas primeira/terceira pessoa. Entra em deploy; mede todos os ticks e guarda só amostras diagnósticas. Mutação causal: `--mutante=camera`. | `npm run eval:bot-ceu` |
 | `release-check.mjs` | Release usa o nome CSBR e as notas nativas do GitHub, que preservam PRs e contribuidores. | `npm run eval:release` |
 | `error-provenance-check.mjs` | Preserva erro externo no console/banco sem atribuí-lo ao jogo ou abrir issue automática. | `npm run eval:error-origin` |
 | `shader-budget-check.mjs` | Deriva do GLB real o orçamento de varyings da urna e protege fog/triplanar no piso WebGL1. | `npm run eval:shaderbudget` |
@@ -122,6 +125,18 @@ com mutante que restaura o raio central apesar do erro sorteado.
 
 ## 4. Viewmodel e rig — a família mais densa
 
+`node tools/eval/baked-manifest-check.mjs` executa o caller real até o primeiro
+`spawnSync`, interrompido pelo recorder, e cobra manifest absoluto padrão, override
+com espaços e preservação das opções. `--mutante=sem-manifest` deve sair vermelho.
+Com `--studio=../studio`, também executa o parser/main reais do endpoint via AST e
+sentinela no builder, sem importar Blender nem abrir manifests ou assets privados.
+
+`node tools/eval/torso-template-cache-check.mjs` mede o helper e o caller reais com
+geometrias sintéticas sob o mesmo id, ordens base/skin invertidas, reuso entre clones,
+filtros de ossos e ausência de malha/mão. `--mutante=por-id` reintroduz a herança do
+raio; `--mutante=clone` quebra o reuso por template. Ambos devem sair vermelho.
+O gate é focal e não substitui QA visual dos corpos e skins.
+
 | Arquivo | O que faz |
 |---|---|
 | `vmrig-test.mjs` | Rig do viewmodel a 240 Hz, em node puro. |
@@ -162,7 +177,7 @@ com mutante que restaura o raio central apesar do erro sorteado.
 | Arquivo | O que faz |
 |---|---|
 | `serve.mjs` | Servidor estático pro harness. `npm run eval:serve` |
-| `lib/serve-eval.mjs` | `subirServe(porta, { url })`: sobe o `serve.mjs` para a régua e espera responder num prazo único, `EVAL_BOOT_TIMEOUT_MS` (padrão 180000). Porta ocupada reprova antes do spawn; filho que sai antes de responder reprova na hora com o código de saída. Toda régua que sobe o próprio `serve.mjs` passa por aqui. |
+| `lib/serve-eval.mjs` | `subirServe(porta, { url, aceita })`: inicia o filho, exige seu anúncio completo da porta e a resposta esperada dentro de `EVAL_BOOT_TIMEOUT_MS` (padrão em `PRAZO_BOOT_MS`). Porta ocupada reprova antes do spawn; saída precoce inclui código e stderr. `kill()` encerra o filho e `saiu` confirma o fechamento. O prazo vale só para boot, sem alterar réguas de desempenho. |
 | `harness.mjs` | Base compartilhada dos capturadores com Chrome. |
 | `measure.mjs` | Utilitários de medição. |
 | `shot.mjs`, `vmshot.mjs` | Screenshot simples. |

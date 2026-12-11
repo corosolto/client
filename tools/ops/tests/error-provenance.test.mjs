@@ -117,8 +117,15 @@ test('o watchdog do cliente consulta erroDeRede antes de derrubar o launch', () 
 const EVAL_CSP_798 = "Uncaught EvalError: Evaluating a string as JavaScript violates the following Content Security Policy directive because 'unsafe-eval' is not an allowed source of script: script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com\".";
 const BLOB_798 = 'blob:https://www.csbrasil.online/a5428b51-d0be-4e18-a6da-fd19c6f8ad38:2:1320381';
 
+const fnvBruto = (texto) => {
+  let h = 2166136261;
+  for (let i = 0; i < texto.length; i++) { h ^= texto.charCodeAt(i); h = (h * 16777619) >>> 0; }
+  return `0000000${h.toString(16)}`.slice(-8);
+};
+
 test('#798 (1): o payload do teste é o da issue (fingerprint 1cda8537)', () => {
-  assert.equal(crashFingerprint('error', EVAL_CSP_798, BLOB_798), '1cda8537');
+  // A chave publicada usava o texto bruto, antes da normalização de object URLs (#1151).
+  assert.equal(fnvBruto(`error|${EVAL_CSP_798}|${BLOB_798}`), '1cda8537');
 });
 
 test('#798 (2): EvalError de CSP com source blob: é externo', () => {
@@ -209,6 +216,76 @@ test('a chave da família é estável e cabe na busca da issue', () => {
   assert.match(crashFamilyKey('qualquer coisa'), /^familia-[0-9a-f]{8}$/);
 });
 
+const UUID_A = '689c89d8-2851-4666-9d3f-f7a651f69583';
+const UUID_B = '12282842-f62c-48d1-978d-448b82325a94';
+const texturaBlob = (uuid, origem = ORIGEM) => `THREE.GLTFLoader: Couldn't load texture blob:${origem}/${uuid}`;
+
+function coletorInline() {
+  const pagina = readFileSync(raiz('src/pages/index.astro'), 'utf8');
+  const trecho = (nome, obrigatorio = true) => {
+    const ini = pagina.indexOf(`function ${nome}(`);
+    if (!obrigatorio && ini < 0) return '';
+    assert.ok(ini > 0, `${nome} sumiu do index.astro`);
+    return pagina.slice(ini, pagina.indexOf('\n  }', ini) + 4);
+  };
+  const ctx = vm.createContext({
+    window: { __csPrivacy: { allowed: () => true } },
+    navigator: { sendBeacon: () => true }, Blob: class {},
+    contexto: () => ({}), erroIgnoravel: () => false,
+    reportando: false, enviados: {}, corpos: {},
+    nExternos: 0, nMidia: 0, nConsole: 0, nEnviados: 0,
+    TETO_EXTERNO: 3, TETO_MIDIA: 2, TETO_CONSOLE: 3, TETO_SESSAO: 10,
+  });
+  vm.runInContext(['digital', 'corta', 'reporta'].map((nome) => trecho(nome)).join('\n')
+    + '\n' + trecho('normalizaFingerprint', false), ctx);
+  return (kind, message, source) => {
+    const resultado = ctx.reporta(kind, message, source, 'pilha do jogo', false);
+    assert.ok(resultado?.corpo, 'o coletor real precisa produzir um payload');
+    return JSON.parse(resultado.corpo);
+  };
+}
+
+test('#1151: UUIDs blob diferentes colapsam na mensagem e no source', () => {
+  assert.equal(crashFingerprint('warn', texturaBlob(UUID_A), null), crashFingerprint('warn', texturaBlob(UUID_B), null));
+  assert.equal(crashFingerprint('error', EVAL_CSP_798, BLOB_798), crashFingerprint('error', EVAL_CSP_798, BLOB_798.replace(/a5428b51-d0be-4e18-a6da-fd19c6f8ad38/, UUID_B)));
+});
+
+test('#1151: só o UUID blob sai da chave; origem, sufixo e mensagem ficam', () => {
+  const origem = `blob:${ORIGEM}/${UUID_A}`;
+  const fp = crashFingerprint('error', 'falha', `${origem}:2:10`);
+  assert.equal(fp, fnvBruto(`error|falha|blob:${ORIGEM}:2:10`));
+  for (const source of [origem.replace('https:', 'http:'), origem.replace('.online', '.online:4321'), `${origem}:3:10`, `${origem}/outra-textura`])
+    assert.notEqual(fp, crashFingerprint('error', 'falha', source), source);
+  assert.notEqual(fp, crashFingerprint('error', 'outra falha', `${origem}:2:10`));
+});
+
+test('#1151: mensagens comuns, UUIDs fora de blob e tokens incompletos mantêm o hash bruto', () => {
+  for (const [kind, message, source] of [
+    ['error', 'Erro sem blob nenhum', `${ORIGEM}/js/main.js:10:5`],
+    ['error', `UUID ${UUID_A}`, `${ORIGEM}/${UUID_A}`],
+    ['warn', `blob:${ORIGEM}/nao-e-uuid`, null],
+    ['warn', `blob:${ORIGEM}/689c89d8-2851-4666-9d3f-f7a651f6958`, null],
+    ['warn', `blob:${ORIGEM}/689c89d8-2851-4666-9d3f-f7a651f69583suffix`, null],
+    ['error', null, undefined],
+  ]) assert.equal(crashFingerprint(kind, message, source), fnvBruto(`${kind}|${message ?? ''}|${source ?? ''}`));
+});
+
+test('#1151: reporta usa a mesma chave e preserva o texto bruto no payload', () => {
+  const reporta = coletorInline();
+  for (const [kind, message, source] of [
+    ['warn', texturaBlob(UUID_A), null],
+    ['error', EVAL_CSP_798, BLOB_798],
+    ['error', 'Erro sem blob nenhum', `${ORIGEM}/js/main.js:10:5`],
+    ['error', `  ${texturaBlob(UUID_B)}  `, `  blob:http://localhost:4321/${UUID_A}:1:2  `],
+  ]) {
+    const corpo = reporta(kind, message, source);
+    assert.equal(corpo.message, message.trim().slice(0, 500).trim());
+    assert.equal(corpo.source, source?.trim().slice(0, 300).trim() || null);
+    assert.equal(corpo.fingerprint, crashFingerprint(corpo.kind, corpo.message, corpo.source));
+  }
+  assert.equal(reporta('warn', texturaBlob(UUID_B), null).fingerprint, crashFingerprint('warn', texturaBlob(UUID_A), null));
+});
+
 test('#1494/#1495: rejeição com Error de outro realm cai na mesma família do erro cru', () => {
   const pagina = readFileSync(fileURLToPath(new URL('../../../src/pages/index.astro', import.meta.url)), 'utf8');
   assert.match(pagina, /lancamento\.fail\(comoErro\(r\), 'promise'\)/, 'o watchdog embrulha a rejeição com comoErro');
@@ -223,4 +300,60 @@ test('#1494/#1495: rejeição com Error de outro realm cai na mesma família do 
   const relatado = `Falha ao abrir partida: ${comoErro(erro).message}`;
   assert.equal(crashFamily(relatado), crashFamily('Na'));
   assert.equal(comoErro('texto solto').message, 'texto solto');
+});
+
+test('`Error:` simples do onerror e o embrulho do watchdog caem na mesma família', () => {
+  const embrulhado = 'Falha ao abrir partida: arena sem spawn';
+  for (const cru of ['Uncaught Error: arena sem spawn', 'Error: arena sem spawn', 'Falha ao abrir partida: Error: arena sem spawn']) {
+    assert.equal(crashFamily(cru), crashFamily(embrulhado), cru);
+  }
+  // Só o nome genérico no começo sai: outro nome de erro e `error:` no meio continuam.
+  assert.notEqual(crashFamily('AbortError: arena sem spawn'), crashFamily(embrulhado));
+  assert.equal(crashFamily('falhou com error: x'), 'falhou com error: x');
+});
+
+
+test('injected bridge signatures stay external in the helper and real inline classifier', () => {
+  const page = readFileSync(raiz('src/pages/index.astro'), 'utf8');
+  const start = page.indexOf('  function origemDoJogo(');
+  const end = page.indexOf('\n  function ligaFalha(', start);
+  assert.ok(start > 0 && end > start);
+  const context = vm.createContext({ URL, location: { origin: ORIGEM, href: `${ORIGEM}/` } });
+  vm.runInContext(page.slice(start, end), context);
+  const own = `${ORIGEM}/js/main.js:10:5`;
+  for (const signature of ['__XL_CALLBACK_xlReportStatistics_a4c', '__XL_CALLBACK_xlGetAppMetaData_abc1', 'addEL_hook']) {
+    const message = `ReferenceError: ${signature} is not defined`;
+    assert.equal(classifyCrash({ message, source: own }, ORIGEM), 'externo');
+    assert.equal(context.origemDoJogo(own, '', message), false);
+  }
+  for (const message of ['ReferenceError: addEL_hooked is not defined', 'ReferenceError: my_addEL_hook is not defined', 'ReferenceError: __XL_CALLBACK_xlReportStatistics_Abc is not defined', 'TypeError: player.update is not a function']) {
+    assert.equal(classifyCrash({ message, source: own }, ORIGEM), 'codigo');
+    assert.equal(context.origemDoJogo(own, '', message), true);
+  }
+});
+
+test('real rejection listener preserves the cross-realm message and original error object', () => {
+  const page = readFileSync(raiz('src/pages/index.astro'), 'utf8');
+  const start = page.indexOf("  window.addEventListener('unhandledrejection', function(e){");
+  const end = page.indexOf('\n  });', start) + 6;
+  const helperStart = page.indexOf('  function comoErro(');
+  const helperEnd = page.indexOf('\n  }', helperStart) + 4;
+  assert.ok(start > 0 && end > start && helperStart > 0 && helperEnd > helperStart);
+  let listener;
+  const failures = [];
+  const reports = [];
+  const context = vm.createContext({
+    window: { addEventListener: (type, callback) => { assert.equal(type, 'unhandledrejection'); listener = callback; } },
+    origemDoJogo: () => true, consoleErroNativo: null, showDebug: () => {},
+    reporta: (...args) => reports.push(args), erroIgnoravel: () => false, erroDeRede: () => false,
+    lancamento: { ativo: true, fail: (error, source) => failures.push({ error, source }) },
+  });
+  vm.runInContext(page.slice(helperStart, helperEnd) + '\n' + page.slice(start, end), context);
+  const error = vm.runInNewContext('new Error("Na")');
+  assert.equal(error instanceof Error, false);
+  listener({ reason: error });
+  assert.equal(reports[0][1], 'Na');
+  assert.equal(failures[0].error, error);
+  assert.equal(failures[0].error.message, 'Na');
+  assert.equal(failures[0].source, 'promise');
 });

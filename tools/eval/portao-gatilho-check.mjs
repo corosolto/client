@@ -449,6 +449,7 @@ for (const [alvo, g] of Object.entries(GATILHOS)) {
     ['fetch público acorda o portão', 'portao', ['scripts/fetch-decals.sh'], leitor(pacoteBase), true],
     ['assert de decalques acorda o portão', 'portao', ['tools/eval/assets-check.mjs'], leitor(pacoteBase), true],
     ['net.js acorda o portão', 'portao', ['public/js/net.js'], leitor(pacoteBase), true],
+    ['guarda do servidor acorda o portão', 'portao', ['tools/eval/lib/serve-parent.mjs'], leitor(pacoteBase), true],
     ['community.js acorda o smoke', 'smoke', ['public/js/community.js'], leitor(pacoteBase), true],
     ['script novo no package.json não acorda', 'portao', ['package.json'], leitor(comScript), false],
     ['dependência nova acorda', 'portao', ['package.json'], leitor(comDep), true],

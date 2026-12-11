@@ -113,7 +113,6 @@ function julgar(amostras, time) {
 }
 
 async function servidor() {
-  try { if ((await fetch(base, { signal: AbortSignal.timeout(1500) })).ok) return null; } catch {}
   return subirServe(port, { url: base, cwd: root });
 }
 

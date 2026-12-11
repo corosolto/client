@@ -32,8 +32,7 @@ const BASE = `http://127.0.0.1:${PORTA}`;
 
 // Sobe o servidor como os irmaos do check:vm (authored-ads-check.mjs) — porta
 // propria, para nao brigar com bancada de lane que ja esteja de pe.
-let srv = null;
-if (!(await fetch(BASE).then((r) => r.ok).catch(() => false))) srv = await subirServe(PORTA, { url: BASE });
+const srv = await subirServe(PORTA, { url: BASE });
 const gRoot = execSync('npm root -g').toString().trim();
 const _pw = await import(pathToFileURL(`${gRoot}/playwright/index.js`).href);
 const chromium = _pw.chromium || _pw.default?.chromium;

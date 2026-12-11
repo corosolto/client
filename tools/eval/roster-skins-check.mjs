@@ -29,7 +29,7 @@ const MUTANTES = {
   'skin-sem-fallback': ['main', 'skin.equipped && def.id === efetivo', 'skin.equipped && def.id === currentChar'],
   'base-com-skin': ['main', 'def.id === efetivo && !equipada', 'def.id === efetivo'],
   'base-travada': ['main', '!travado && def.id === efetivo && !equipada', 'def.id === efetivo && !equipada'],
-  'sem-desequipar': ['main', '        if (equipada) {\n', '        if (!equipada) {\n'],
+  'sem-desequipar': ['main', 'if (equipadaAgora && !await desequiparTretaSkin())', 'if (false && !await desequiparTretaSkin())'],
   'sem-redesenho': ['main', "if(!$('hub-roster-modal')?.hidden)hubRosterRender?.();", ''],
   'sem-skin-na-frase': ['main', "selected.name, skinAtual ? skinAtual.name : '');", "selected.name);"],
   'sem-nome-skin': ['main', "selected.name, skinAtual ? skinAtual.name : ''", "selected.name, ''"],
@@ -152,7 +152,7 @@ caso('RS5', 'fiação do modal: armário no openHubRoster, equipar na célula de
   assert.ok(/const armario = tretaSkinsDoArmario\(\);/.test(roster), 'openHubRoster não lê o armário');
   assert.ok(/hub-roster-cell hub-roster-cell--skin/.test(roster), 'não há célula de skin na grade');
   assert.ok(/skinButton\.onclick = async \(\) => \{[\s\S]{0,200}?equiparTretaSkin\(skin\.id\)/.test(roster), 'clique da skin não equipa a skin');
-  assert.ok(/if \(equipada\) \{\s*\n\s*try \{ if \(!await desequiparTretaSkin\(\)\) throw new Error/.test(roster), 'clique do personagem base não desequipa a skin equipada');
+  assert.ok(/if \(equipadaAgora && !await desequiparTretaSkin\(\)\) throw new Error/.test(roster), 'clique do personagem base não desequipa a skin equipada');
   const base = renderRoster(fonteMain, 'livre', false);
   assert.equal(base.find((c) => c.nome === 'Livre').pressed, 'true', 'card base livre não está selecionado');
   assert.equal(base.find((c) => c.nome === 'Travado').pressed, 'false', 'card travado selecionado');
@@ -212,9 +212,18 @@ caso('RS6', 'sem conta e sem inventário o armário é vazio: o modal fica igual
 });
 
 if (!MUT) {
-  for (const nome of ['base-com-skin', 'base-travada', 'base-invertida', 'fallback-travado', 'skin-sem-fallback', 'fallback-sem-skin']) {
+  const falhasEsperadas = {
+    'base-com-skin': 'fallback com skin precisa de um card selecionado',
+    'base-travada': 'personagem base aceso com skin equipada ou travado',
+    'base-invertida': 'card base livre não está selecionado',
+    'fallback-travado': 'fallback sem skin precisa de um card selecionado',
+    'skin-sem-fallback': 'fallback com skin precisa de um card selecionado',
+    'fallback-sem-skin': 'fallback sem skin precisa de um card selecionado',
+  };
+  for (const [nome, mensagem] of Object.entries(falhasEsperadas)) {
     const resultado = spawnSync(process.execPath, [fileURLToPath(import.meta.url), `--mutante=${nome}`], { encoding: 'utf8' });
-    if (resultado.status !== 1 || !/^RED  RS5 /m.test(resultado.stdout)) {
+    const falhaCausal = resultado.stdout.split('\n').some((linha) => linha.startsWith('RED  RS5 ') && linha.endsWith(`: ${mensagem}`));
+    if (resultado.status !== 1 || !falhaCausal) {
       falhas++;
       console.log(`RED  mutante ${nome} não reprovou RS5`);
     } else console.log(`MORDE ${nome}: RS5 reprovou`);

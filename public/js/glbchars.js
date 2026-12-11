@@ -741,13 +741,14 @@ export function measurePalmLocal(model, hand, curl) {
 // fora só de quem precisa, na medida exata, em vez de chutar offset por personagem.
 // Espaço: com o GLTFLoader do three o bind é IDENTIDADE, então a posição crua do
 // vértice já está no espaço local do `model` (o mesmo de model.worldToLocal).
-// Cache por id: o custo (uma passada com stride) é pago uma vez por personagem.
-const _torsoCache = new Map();
+// O primeiro preview não pode emprestar o raio de uma skin ao corpo base ou a outra skin.
+// O perfil só é compartilhado entre clones do mesmo modelo carregado.
+const _torsoCache = new WeakMap();
 const BUCKET = 0.05;
-function torsoProfile(id, model) {
-  if (_torsoCache.has(id)) return _torsoCache.get(id);
+function torsoProfile(id, template) {
+  if (_torsoCache.has(template)) return _torsoCache.get(template);
   let sk = null;
-  model.traverse((o) => { if (o.isSkinnedMesh && !sk) sk = o; });
+  template.traverse((o) => { if (o.isSkinnedMesh && !sk) sk = o; });
   let prof = null;
   if (sk) {
     const bones = sk.skeleton.bones;
@@ -770,7 +771,7 @@ function torsoProfile(id, model) {
     }
     prof = r;
   }
-  _torsoCache.set(id, prof);
+  _torsoCache.set(template, prof);
   return prof;
 }
 const torsoRadiusAt = (prof, y) => {
@@ -1193,7 +1194,7 @@ export function buildCharacterModel(def, opts = {}) {
       // 3) FOLGA: se a palma nasce dentro da silhueta do corpo, empurra a arma pra fora
       // na medida exata (Dollynho: 25 cm dentro da garrafa; humano típico: 0).
       const palmM = model.worldToLocal(palmW.clone());
-      const prof = torsoProfile(def.id, model);
+      const prof = torsoProfile(def.id, template);
       const rNow = Math.hypot(palmM.x, palmM.z);
       const need = Math.min(TP_CLEAR_MAX, torsoRadiusAt(prof, palmM.y) + TP_CLEAR - rNow - TP_BURIED_TOL);
       if (need > 0.005) {

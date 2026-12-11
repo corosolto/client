@@ -22,3 +22,36 @@ test('roster usa a sessão capturada mesmo depois da queda', () => {
   assert.deepEqual(r.allyDefs.map((d) => d.id), ['b']);
   assert.deepEqual(r.enemyDefs.map((d) => d.id), ['a']);
 });
+
+test('lançamento usa sua sessão após desconexão durante o preload', async () => {
+  const inicio = main.indexOf('async function _startGame(');
+  const fimRoster = main.indexOf('\n  // Operação Flávio: VIP', inicio);
+  assert.ok(inicio > 0 && fimRoster > inicio, 'trecho do lançamento até o roster encontrado');
+  let liberarMapa;
+  const preload = new Promise((resolve) => { liberarMapa = resolve; });
+  const noop = () => {};
+  const sessao = { net: { yourEnt: 1, meta: { teamSize: 2, roster: [
+    { id: 1, team: 'E', char: 'a' }, { id: 2, team: 'E', char: 'b' },
+    { id: 3, team: 'B', char: 'desconhecido', skinId: 'skin', eyewearId: 'oculos' },
+  ] } } };
+  const ctx = vm.createContext({ mpSessao: sessao, CHARACTERS: [{ id: 'a' }, { id: 'b' }],
+    pingPresencaConta: noop, sendTelemetry: noop, noteLoginPromptMatch: noop,
+    telemetryGameContext: {}, clientUuid: () => 'partida', game: null,
+    ladoOnline: (lado) => lado, resolvePlayerSide: (lado) => lado,
+    currentEnemyFaction: 'B', currentMap: 'teste', settings: { pinnedChars: [] },
+    _picks: noop, modoEfetivoAtual: () => 'rounds', stopMenuMusic: noop, show: noop,
+    testMode: true, loadingStage: { hide: noop }, dockLoadingCharacter: noop,
+    document: { getElementById: () => null }, showLoading: noop, frase: () => '',
+    MAPS: { teste: { name: 'Teste' } }, comMapaCarregado: () => preload,
+    sfxReady: Promise.resolve(),
+  });
+  vm.runInContext(`${main.slice(ini, fim + 2)}\n${main.slice(inicio, fimRoster)}\nreturn matchRoster;\n}`, ctx);
+  const partida = vm.runInContext("_startGame(1, 'E', 'a', 'B', true)", ctx);
+  ctx.mpSessao = null;
+  liberarMapa({});
+  const roster = JSON.parse(JSON.stringify(await partida));
+  assert.deepEqual(roster.allyDefs.map((d) => d.id), ['b']);
+  assert.deepEqual(roster.enemyDefs.map((d) => d.id), ['a']);
+  assert.equal(roster.enemyDefs[0].skinId, 'skin');
+  assert.equal(roster.enemyDefs[0].eyewearId, 'oculos');
+});
