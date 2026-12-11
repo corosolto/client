@@ -127,12 +127,13 @@ const contrato = (pattern, name, equivalente = '') => {
 };
 const CONTRATOS = {
   evento: contrato(/map: currentMap, mode: ([^\n,]+),/, 'evento', 'modoEfetivoAtual()'),
-  inicio: contrato(/contagem\.partidaIniciada\(\{ map: [^\n,]+, mode: ([^\n,]+),/, 'início'),
+  // o mapa do início e do analytics é o capturado no lançamento (ou o atual fora do módulo), nunca outro
+  inicio: contrato(/contagem\.partidaIniciada\(\{ map: (?:currentMap|\(typeof mapaLancamento !== 'undefined' \? mapaLancamento : currentMap\)), mode: ([^\n,]+),/, 'início'),
   elenco: contrato(/online: !!sessao, tamanho: tamanhoTime \|\| 0, ctf: ([^\n,]+),/, 'elenco'),
   sala: contrato(/const ctf = (modoEfetivoAtual\(\) === 'ctf');/, 'sala'),
   confirmacao: contrato(/\['MODO', (.+)\],/, 'confirmação',
     "modoObjetivoAtual() ? 'OPERAÇÃO FLÁVIO' : (matchMode === 'ctf' ? 'CAPTURE A BANDEIRA' : 'VIRA-CASACA')"),
-  analytics: contrato(/name: 'game_start', data: \{ team, character: charId, map: [^\n,]+, mode: ([^\n}]+) \}/, 'analytics', 'modoEfetivoAtual()'),
+  analytics: contrato(/name: 'game_start', data: \{ team, character: charId, map: (?:currentMap|mapaLancamento), mode: ([^\n}]+) \}/, 'analytics', 'modoEfetivoAtual()'),
 };
 
 /* ---- registro de mapas: isola MAPS para não confundir outros registros do mesmo arquivo ---- */
