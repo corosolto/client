@@ -43,7 +43,7 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::sha precisa ter 40 hex minúsculos"; exit 1; }
-          [[ "$REVISAO" =~ ^https://github\.com/corosolto/ ]] || { echo "::error::revisao precisa ser um link do GitHub da corosolto"; exit 1; }
+          [[ "$REVISAO" =~ ^https://github\.com/corosolto/client/pull/[0-9]+(#[A-Za-z0-9_-]+)?$ ]] || { echo "::error::revisao precisa ser um link de PR do corosolto/client, numa linha"; exit 1; }
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           ref: ${{ inputs.sha }}
