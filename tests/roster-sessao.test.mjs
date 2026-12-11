@@ -38,7 +38,7 @@ test('lançamento usa sua sessão após desconexão durante o preload', async ()
     pingPresencaConta: noop, sendTelemetry: noop, noteLoginPromptMatch: noop,
     telemetryGameContext: {}, clientUuid: () => 'partida', game: null,
     ladoOnline: (lado) => lado, resolvePlayerSide: (lado) => lado,
-    currentEnemyFaction: 'B', currentMap: 'teste', settings: { pinnedChars: [] },
+    currentEnemyFaction: 'B', currentMap: 'teste', matchMode: 'rounds', matchRounds: () => null, settings: { pinnedChars: [] },
     _picks: noop, modoEfetivoAtual: () => 'rounds', stopMenuMusic: noop, show: noop,
     testMode: true, loadingStage: { hide: noop }, dockLoadingCharacter: noop,
     document: { getElementById: () => null }, showLoading: noop, frase: () => '',
