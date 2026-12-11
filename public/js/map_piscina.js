@@ -214,14 +214,14 @@ function utilityTex(base, seam, accent) {
   }
   return mkTex(c, 1.25, 1.25);
 }
-function signTexture(bg, fg, title, sub) {
+function signTexture(bg, fg, title, sub, titleSize = 44, subSize = 20) {
   const c = document.createElement('canvas'); c.width = 512; c.height = 128;
   const x = c.getContext('2d');
   x.fillStyle = bg; x.fillRect(0, 0, 512, 128);
   x.strokeStyle = fg; x.lineWidth = 8; x.strokeRect(6, 6, 500, 116);
   x.textAlign = 'center'; x.fillStyle = fg;
-  x.font = 'bold 44px "Arial Black",Impact,sans-serif'; x.fillText(title, 256, 60);
-  if (sub) { x.font = 'bold 20px Arial,sans-serif'; x.fillText(sub, 256, 96); }
+  x.font = `bold ${titleSize}px "Arial Black",Impact,sans-serif`; x.fillText(title, 256, 60);
+  if (sub) { x.font = `bold ${subSize}px Arial,sans-serif`; x.fillText(sub, 256, 96); }
   return mkTex(c, 1, 1, true);
 }
 
@@ -253,7 +253,7 @@ export function buildPoolDay(scene, T) {
     if (opts.rx) m.rotation.x = opts.rx;
     if (opts.rz) m.rotation.z = opts.rz;
     m.userData.piscinaStaticBox = true;
-    m.userData.graffitiWhiteWall = mat === MAT.wall;
+    m.userData.graffitiWhiteWall = mat === MAT.wall || mat.userData.graffitiWhiteWall === true;
     root.add(m);
     if (opts.collide !== false) {
       const pad = opts.pad || 0;
@@ -273,9 +273,9 @@ export function buildPoolDay(scene, T) {
     };
   }
 
-  function addTrimBox(id, w, h, d, x, y, z) {
+  function addTrimBox(id, w, h, d, x, y, z, material = MAT.navy) {
     const before = colliders.length;
-    const m = addBox(w, h, d, MAT.navy, x, y, z,
+    const m = addBox(w, h, d, material, x, y, z,
       { collide: trimConstructionLayout.render.collide, cast: trimConstructionLayout.render.castShadow });
     if (id.startsWith('wall-band') && graffitiMutant !== 'faixa') m.userData.graffitiSupportExcluded = true;
     trimEvidence.push({ ...actualBox(id, m), colliderDelta: colliders.length - before, castShadow: m.castShadow });
@@ -632,25 +632,41 @@ export function buildPoolDay(scene, T) {
       corridor.maxZ - corridor.minZ + 1, MAT.ceil, corridor.axisX, CEIL - 0.35, 0,
       { collide: false, cast: false });
   }
+  const localCeramic = new THREE.MeshPhongMaterial({ map: TEX.wall, bumpMap: TEX.wall, bumpScale: 0.012, shininess: 42, specular: 0x454b50 });
+  localCeramic.userData.graffitiWhiteWall = true;
+  const localMetal = new THREE.MeshPhongMaterial({ map: MAT.navy.map, shininess: 75, specular: 0x777f86 });
+
   // Vestiários reais: parede transversal protege cada faixa de spawn. Os três vãos
   // de 3 m ficam desalinhados dos spawns x=±9/±3 e mantêm leitura imediata do salão.
   const spawnSpans = [[-17.5, -13.5], [-10.5, -1.5], [1.5, 10.5], [13.5, 17.5]];
   for (const side of [-1, 1]) {
     const z = side * SPAWN_WALL_Z;
     for (const [a, b] of spawnSpans)
-      addBox(b - a, WALL_H, 0.6, MAT.wall, (a + b) / 2, 0, z);
+      addBox(b - a, WALL_H, 0.6, side === -1 && a < -1.5 ? localCeramic : MAT.wall, (a + b) / 2, 0, z);
     for (const x of SPAWN_PORTALS) {
-      recordTrimReference('portal-opening-top', addBox(3, WALL_H - 3.1, 0.6, MAT.wall, x, 3.1, z));
+      const local = side === -1 && x === -12;
+      recordTrimReference('portal-opening-top', addBox(3, WALL_H - 3.1, 0.6, local ? localCeramic : MAT.wall, x, 3.1, z));
       // Moldura naval de alto contraste: o vão continua 3 m e a colisão continua na parede.
       const jamb = trimConstructionLayout.portal.jamb, header = trimConstructionLayout.portal.header;
       for (const dx of [-jamb.offset, jamb.offset])
-        addTrimBox('portal-jamb', jamb.width, jamb.height, jamb.depth, x + dx, jamb.bottom, z);
-      addTrimBox('portal-header', header.width, header.height, header.depth, x, header.bottom, z);
+        addTrimBox('portal-jamb', jamb.width, jamb.height, jamb.depth, x + dx, jamb.bottom, z, local ? localMetal : MAT.navy);
+      addTrimBox('portal-header', header.width, header.height, header.depth, x, header.bottom, z, local ? localMetal : MAT.navy);
       const route = x < 0 ? 'OESTE' : x > 0 ? 'LESTE' : 'PISCINA';
       const routeMat = lam({ map: signTexture('#1b3566', '#e8f6ff', route, 'ACESSO'), side: THREE.DoubleSide });
       addPlane(2.35, 0.72, routeMat, x, 3.72, z - side * 0.32, 0);
     }
   }
+  // Placa fixada ao anteparo, fora do vão e apoiada na parede existente.
+  if (paredeAtras([root], -9.3, 1.8, -15.37, Math.PI, 1.7, 0.9)) {
+    const notice = lam({ map: signTexture('#f4f0dc', '#253950', 'PISCINA', 'USE A DUCHA', 60, 30), side: THREE.DoubleSide });
+    addPlane(1.7, 0.9, notice, -9.3, 1.8, -15.37, Math.PI);
+  }
+  for (const x of [-13.5, -10.5])
+    addBox(0.08, 3.0, 0.6, localMetal, x, 0, -15, { collide: false, cast: false });
+  const boia = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.065, 6, 16), lam({ color: 0xe58935 }));
+  boia.position.set(-14.55, 1.85, -15.4);
+  root.add(boia);
+  occluders.push(boia);
   const band = trimConstructionLayout.band;
   for (const [w, d, x, z] of [[HALF_X * 2 + 2, band.thickness, 0, -HALF_Z], [HALF_X * 2 + 2, band.thickness, 0, HALF_Z], [band.thickness, HALF_Z * 2 + 2, -HALF_X, 0], [band.thickness, HALF_Z * 2 + 2, HALF_X, 0]])
     addTrimBox('wall-band', w, band.height, d, x, 2.0, z);
@@ -1149,6 +1165,10 @@ export function buildPoolDay(scene, T) {
   scene.add(sun);
   const fill = new THREE.DirectionalLight(0xdfeeff, 0.55);
   fill.position.set(-15, 35, 15); scene.add(fill);
+
+  const vestiarioLight = new THREE.PointLight(0xffd3a0, 35, 11, 2);
+  vestiarioLight.position.set(-12, 3.2, -18);
+  scene.add(vestiarioLight);
 
   /* ---------------- ground height ---------------- */
   function groundHeightAt(x, z) { return poolDepth(x, z); }
