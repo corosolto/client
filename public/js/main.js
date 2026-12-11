@@ -2302,7 +2302,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   const settingsDaPartida = sessao
     ? {...settings, bots: tamanhoTime, allyBots: Math.max(0, tamanhoTime - 1), enemyBots: cooperativo ? 0 : tamanhoTime,
       javaporcos: {...settings.javaporcos, coop: cooperativo}}
-    : cenarioLancamento ? new Proxy({ quality: 'med', fxFlash: 'normal', camView: 'first', wpnMode: 'all', allyBots: 0, enemyBots: 1, difficulty: 'easy', pinnedChars: [] }, { get: (forced, key) => Object.prototype.hasOwnProperty.call(forced, key) ? forced[key] : settings[key], set: (forced, key, value) => { if (Object.prototype.hasOwnProperty.call(forced, key)) forced[key] = value; else settings[key] = value; return true; } })
+    : cenarioLancamento ? new Proxy({ quality: 'med', fxFlash: 'normal', camView: 'first', wpnMode: 'all', allyBots: 0, enemyBots: 1, difficulty: 'easy', pinnedChars: [] }, { get: (forced, key) => Object.prototype.hasOwnProperty.call(forced, key) ? forced[key] : settings[key], set: (forced, key, value) => { if (!Object.prototype.hasOwnProperty.call(forced, key)) settings[key] = value; return true; } })
     : ehMapaJavaporcos(mapaLancamento) ? equipeJavaporcos(settings) : settings;
   /* ELENCO: no multiplayer ele vem PRONTO do servidor (welcome.roster). Sortear o próprio faria
      cada jogador da mesma sala ver bonecos diferentes, e o nome do killfeed não bateria com o
@@ -4521,7 +4521,7 @@ sensEl.value = settings.sens; volEl.value = settings.vol; qualEl.value = setting
 if (sensToqueEl) sensToqueEl.value = settings.sensToque;
 cameraEl.value = settings.camView;
 cameraEl.onchange = () => {
-  if (game) game.setCamView(cameraEl.value);
+  if (game) game.setCamView(game.cenario ? 'first' : cameraEl.value);
   else { settings.camView = cameraEl.value; saveSettings(); }
   ui.click();
 };

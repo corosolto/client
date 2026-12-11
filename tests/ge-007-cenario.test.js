@@ -135,7 +135,7 @@ test('scenario settings keep live preferences and isolate forced values', async 
   match.sens = 1.5; assert.equal(settings.sens, 1.5);
   for (const [key, value] of Object.entries({quality:'med', fxFlash:'normal', camView:'first', wpnMode:'all', allyBots:0, enemyBots:1, difficulty:'easy'})) {
     settings[key] = 'changed'; assert.equal(match[key], value);
-    match[key] = value; assert.equal(settings[key], 'changed');
+    match[key] = 'changed'; assert.equal(match[key], value); assert.equal(settings[key], 'changed');
   }
   match.pinnedChars.push('y'); assert.deepEqual(settings.pinnedChars, ['x']);
 });
