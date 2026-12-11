@@ -108,3 +108,13 @@ test('scenario saves and restores menu selections', async () => {
   assert.match(restore, /currentChar = selecaoAntesCenario.currentChar/);
   assert.match(restore, /matchMode = selecaoAntesCenario.matchMode/);
 });
+
+test('launch race fixture supports the scenario hint lookup', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const source = await readFile(new URL('../public/js/main.js', import.meta.url), 'utf8');
+  const fixture = await readFile(new URL('../tools/eval/launch-race-check.mjs', import.meta.url), 'utf8');
+  const documentLiteral = fixture.match(/document: (\{ pointerLockElement: null[^\n]*\}),/)[1];
+  const document = new Function(`return (${documentLiteral})`)();
+  const hint = source.match(/  document\.getElementById\('cenario-dica'\)\?\.remove\(\);[\s\S]*?\n  \}/)[0];
+  assert.doesNotThrow(() => new Function('document', 'game', hint)(document, { cenario: null }));
+});
