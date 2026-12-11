@@ -21,7 +21,10 @@ GLTFLoader.prototype.load = function (url, done, progress, fail) {
     if (process.argv.includes('--mutante=asset-ausente') && String(url).includes('/anims/esquerdomacho/strafe_')) throw new Error('simulated missing pilot');
     // mutante: o asset do piloto vira uma cópia do clipe compartilhado de extras.glb
     const copy = process.argv.includes('--mutante=piloto-compartilhado') && String(url).match(/\/anims\/esquerdomacho\/(strafe_\w+)\.glb/);
-    const bytes = fs.readFileSync(assetPath(copy ? 'models/anims/extras.glb' : url));
+    // mutante: cada lado do piloto servido na URL do lado oposto
+    const swapped = process.argv.includes('--mutante=lados-trocados')
+      ? String(url).replace(/strafe_(left|right)\.glb/, (_, side) => `strafe_${side === 'left' ? 'right' : 'left'}.glb`) : url;
+    const bytes = fs.readFileSync(assetPath(copy ? 'models/anims/extras.glb' : swapped));
     const gltf = await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
     if (copy) gltf.animations = gltf.animations.filter((clip) => clip.name === copy[1]);
     done(gltf);
@@ -61,8 +64,16 @@ function measure(name, action) {
   for (let i = 0; i < 60; i++) step(1, lat);
   const heights = [];
   let minFoot = Infinity, maxLowestFoot = -Infinity;
+  // Direção: o pé de apoio corre para o lado oposto ao do passo, medido contra o quadril.
+  let drift = 0, prevStance = null;
   for (let i = 0; i < 60; i++) {
     step(1, lat);
+    model.group.updateMatrixWorld(true);
+    const hips = model.group.worldToLocal(c.corpo.get('Hips').getWorldPosition(new THREE.Vector3()));
+    const feet = ['LeftFoot', 'RightFoot'].map((bone) => model.group.worldToLocal(c.corpo.get(bone).getWorldPosition(new THREE.Vector3())));
+    const stance = feet[0].y <= feet[1].y ? 0 : 1, rel = feet[stance].x - hips.x;
+    if (prevStance?.foot === stance) drift += rel - prevStance.rel;
+    prevStance = { foot: stance, rel };
     if (i % 5) continue;
     model.group.updateMatrixWorld(true);
     mesh.skeleton.update();
@@ -78,7 +89,7 @@ function measure(name, action) {
     const hip = c.corpo.get('Hips').getWorldPosition(new THREE.Vector3());
     heights.push(head.y - hip.y);
   }
-  return { height: heights.reduce((a, b) => a + b, 0) / heights.length, minFoot, maxLowestFoot };
+  return { height: heights.reduce((a, b) => a + b, 0) / heights.length, minFoot, maxLowestFoot, drift };
 }
 const reasons = new Set();
 for (const name of ['strafe_left', 'strafe_right']) {
@@ -102,10 +113,12 @@ for (const name of ['strafe_left', 'strafe_right']) {
   }
   assert.ok(selected && shared, `${name}: both clips are required`);
   const actual = measure(name, selected), baseline = measure(name, shared);
-  console.log(`${name}: selected=${actual.height.toFixed(4)}m shared=${baseline.height.toFixed(4)}m improvement=${(actual.height-baseline.height).toFixed(4)}m foot=${actual.minFoot.toFixed(4)}m maxLowest=${actual.maxLowestFoot.toFixed(4)}m sharedMax=${baseline.maxLowestFoot.toFixed(4)}m`);
+  console.log(`${name}: selected=${actual.height.toFixed(4)}m shared=${baseline.height.toFixed(4)}m improvement=${(actual.height-baseline.height).toFixed(4)}m foot=${actual.minFoot.toFixed(4)}m maxLowest=${actual.maxLowestFoot.toFixed(4)}m sharedMax=${baseline.maxLowestFoot.toFixed(4)}m drift=${actual.drift.toFixed(4)}m sharedDrift=${baseline.drift.toFixed(4)}m`);
   if (actual.height <= baseline.height + 0.02) reasons.add('height');
   if (actual.minFoot < -0.01) reasons.add('foot');
   if (actual.maxLowestFoot > Math.max(0.02, baseline.maxLowestFoot + 0.01)) reasons.add('hover');
+  // o clipe compartilhado do mesmo lado é a referência de direção: o do piloto precisa andar para o mesmo lado
+  if (Math.abs(baseline.drift) < 0.05 || Math.sign(actual.drift) !== Math.sign(baseline.drift) || Math.abs(actual.drift) < 0.05) reasons.add('direction');
   for (let i = 0; i < 120; i++) step(0, 0);
   assert.equal(c.curName, 'idle', `${name}: return to idle`);
   assert.ok(Math.abs(c.leanK) < 0.001, `${name}: lean returns to zero`);
