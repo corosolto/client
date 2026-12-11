@@ -103,6 +103,15 @@ test('scenario roster uses match settings and pause camera uses selection', asyn
   assert.match(source, /const _escalados = sessao \? \[\] : \(typeof cenarioLancamento !== \'undefined\' && cenarioLancamento \? settingsDaPartida : settings\).pinnedChars.filter/);
 });
 
+test('scenario opponent is independent of the roster draw', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const source = await readFile(new URL('../public/js/main.js', import.meta.url), 'utf8');
+  const block = source.match(/  if \(typeof cenarioLancamento !== 'undefined' && cenarioLancamento && !sessao\) \{[\s\S]*?\n  \}/)[0];
+  const choose = new Function('CHARACTERS', 'matchRoster', 'podeNoLado', `const cenarioLancamento = {}, sessao = null, charId = 'player', enemyFac = 'B'; ${block} return matchRoster.enemyDefs[0].id;`);
+  const chars = [{id:'locked', passe:true}, {id:'first', team:'B'}, {id:'second', team:'B'}];
+  for (const drawn of ['first', 'second']) assert.equal(choose(chars, {enemyDefs:[{id:drawn}]}, (c, side) => c.team === side), 'first');
+});
+
 test('scenario pause camera applies the selected view', async () => {
   const { readFile } = await import('node:fs/promises');
   const source = await readFile(new URL('../public/js/main.js', import.meta.url), 'utf8');

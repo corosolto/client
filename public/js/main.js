@@ -2316,6 +2316,10 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   const matchRoster = sessao
     ? rosterDoServidor(sessao, side, charId)
     : pickMatchRoster(faction, enemyFac, { allies: settingsDaPartida.allyBots, enemies: settingsDaPartida.enemyBots }, charId, false, _pinned);
+  if (typeof cenarioLancamento !== 'undefined' && cenarioLancamento && !sessao) {
+    const adversario = CHARACTERS.find((c) => !c.passe && c.id !== charId && podeNoLado(c, enemyFac));
+    if (adversario) matchRoster.enemyDefs = [adversario];
+  }
   // Operação Flávio: VIP é corpo a mais em B; Zero Um escolhido no B é o próprio VIP. Só
   // offline — online o elenco do servidor já traz o VIP.
   if (!sessao && mapaLancamento === 'operacao_flavio') elencoDaEscolta(matchRoster, side, charId);
