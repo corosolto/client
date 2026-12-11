@@ -127,8 +127,8 @@ const contrato = (pattern, name, equivalente = '') => {
 };
 const CONTRATOS = {
   evento: contrato(/map: currentMap, mode: ([^\n,]+),/, 'evento', 'modoEfetivoAtual()'),
-  inicio: contrato(/contagem\.partidaIniciada\(\{ map: [^\n,]+, mode: ([^\n,]+),/, 'início'),
-  elenco: contrato(/online: !!sessao, tamanho: tamanhoTime \|\| 0, ctf: ([^\n,]+),/, 'elenco'),
+  inicio: contrato(/contagem\.partidaIniciada\(\{ map: [^\n,]+, mode: ([^\n,]+),/, 'início', 'modoEfetivoAtual()'),
+  elenco: contrato(/online: !!sessao, tamanho: tamanhoTime \|\| 0, ctf: ([^\n,]+),/, 'elenco', "modoEfetivoAtual() === 'ctf'"),
   sala: contrato(/const ctf = (modoEfetivoAtual\(\) === 'ctf');/, 'sala'),
   confirmacao: contrato(/\['MODO', (.+)\],/, 'confirmação',
     "modoObjetivoAtual() ? 'OPERAÇÃO FLÁVIO' : (matchMode === 'ctf' ? 'CAPTURE A BANDEIRA' : 'VIRA-CASACA')"),

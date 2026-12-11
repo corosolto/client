@@ -45,15 +45,15 @@ const trocaUnica = (alvo, velho, novo) => {
   return troca(alvo, velho, novo);
 };
 if (mut === 'modo-preferido') {
-  main = trocaUnica(main, "if (!continuaPartida) contagem.partidaIniciada({ map: (typeof mapaLancamento !== 'undefined' ? mapaLancamento : currentMap), mode: modoEfetivoAtual(), game: sessao ? 'mp' : 'sp' });", "if (!continuaPartida) contagem.partidaIniciada({ map: (typeof mapaLancamento !== 'undefined' ? mapaLancamento : currentMap), mode: matchMode, game: sessao ? 'mp' : 'sp' });");
+  main = trocaUnica(main, "if (!continuaPartida) contagem.partidaIniciada({ map: (typeof mapaLancamento !== 'undefined' ? mapaLancamento : currentMap), mode: (typeof modoEfetivoLancamento !== 'undefined' ? modoEfetivoLancamento : modoEfetivoAtual()), game: sessao ? 'mp' : 'sp' });", "if (!continuaPartida) contagem.partidaIniciada({ map: (typeof mapaLancamento !== 'undefined' ? mapaLancamento : currentMap), mode: matchMode, game: sessao ? 'mp' : 'sp' });");
   console.log('CT9_MUTACAO_APLICADA:modo-preferido');
 }
 if (mut === 'repete-continuacao') {
-  main = trocaUnica(main, "if (!continuaPartida) contagem.partidaIniciada({ map: (typeof mapaLancamento !== 'undefined' ? mapaLancamento : currentMap), mode: modoEfetivoAtual(), game: sessao ? 'mp' : 'sp' });", "contagem.partidaIniciada({ map: (typeof mapaLancamento !== 'undefined' ? mapaLancamento : currentMap), mode: modoEfetivoAtual(), game: sessao ? 'mp' : 'sp' });");
+  main = trocaUnica(main, "if (!continuaPartida) contagem.partidaIniciada({ map: (typeof mapaLancamento !== 'undefined' ? mapaLancamento : currentMap), mode: (typeof modoEfetivoLancamento !== 'undefined' ? modoEfetivoLancamento : modoEfetivoAtual()), game: sessao ? 'mp' : 'sp' });", "contagem.partidaIniciada({ map: (typeof mapaLancamento !== 'undefined' ? mapaLancamento : currentMap), mode: (typeof modoEfetivoLancamento !== 'undefined' ? modoEfetivoLancamento : modoEfetivoAtual()), game: sessao ? 'mp' : 'sp' });");
   console.log('CT9_MUTACAO_APLICADA:repete-continuacao');
 }
 if (mut === 'mp-como-sp') {
-  main = trocaUnica(main, "mode: modoEfetivoAtual(), game: sessao ? 'mp' : 'sp' });", "mode: modoEfetivoAtual(), game: 'sp' });");
+  main = trocaUnica(main, "mode: (typeof modoEfetivoLancamento !== 'undefined' ? modoEfetivoLancamento : modoEfetivoAtual()), game: sessao ? 'mp' : 'sp' });", "mode: (typeof modoEfetivoLancamento !== 'undefined' ? modoEfetivoLancamento : modoEfetivoAtual()), game: 'sp' });");
   console.log('CT9_MUTACAO_APLICADA:mp-como-sp');
 }
 

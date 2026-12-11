@@ -149,3 +149,12 @@ test('scenario exit disables postprocessing for restored low quality', async () 
   assert.match(restore, /desligarPost\?\.\(\)/);
   assert.match(restore, /applyNoPostTone\(renderer\)/);
 });
+
+test('scenario launch uses captured effective mode in roster and counter', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const source = await readFile(new URL('../public/js/main.js', import.meta.url), 'utf8');
+  const launch = source.slice(source.indexOf('async function _startGame('), source.indexOf('function quitToMenu('));
+  assert.match(launch, /const modoEfetivoLancamento = MAPS\[mapaLancamento\]\?\.objectiveMode \? 'rounds' : modoLancamento/);
+  assert.match(launch, /ctf: modoEfetivoLancamento === 'ctf'/);
+  assert.match(launch, /mode: \(typeof modoEfetivoLancamento !== 'undefined' \? modoEfetivoLancamento : modoEfetivoAtual\(\)\)/);
+});
