@@ -5,6 +5,32 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+// --self-test: cada mutante roda em processo à parte e precisa reprovar pelo motivo que mira; o caso nominal e
+// as cadências precisam passar. Só o processo pai decide.
+if (process.argv.includes('--self-test')) {
+  const { spawnSync } = await import('node:child_process');
+  // o clipe compartilhado também afunda o pé: o mutante dele precisa reprovar pela altura, com ou sem pé
+  const motivo = { 'shared-strafe': /ART-002 FAIL: (?:foot,)?height\b/, afunda: /ART-002 FAIL: foot\n/, flutua: /ART-002 FAIL: hover\n/, 'piloto-compartilhado': /controlador usa o clipe compartilhado/, 'lados-trocados': /ART-002 FAIL: direction\n/, 'tempo-invertido': /ART-002 FAIL: direction\n/, 'compartilhado-trocado': /ART-002 FAIL: direction\n/, 'ciclo-invertido': /ART-002 FAIL: direction\n/, 'estado-trocado': /ART-002 FAIL: direction\b/ };
+  for (const mutant of ['', 'shared-strafe', 'afunda', 'flutua', 'piloto-compartilhado', 'lados-trocados', 'tempo-invertido', 'compartilhado-trocado', 'ciclo-invertido', 'estado-trocado']) {
+    const result = spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...(mutant ? [`--mutante=${mutant}`] : [])], { cwd: root, encoding: 'utf8' });
+    assert.equal(result.status, mutant ? 1 : 0, `ART-002 ${mutant ? 'mutation' : 'baseline'}: ${result.stderr.slice(-900)}`);
+    // cada mutante precisa reprovar pelo motivo que mira, não só reprovar
+    assert.ok((mutant ? motivo[mutant].test(result.stdout + result.stderr) : (result.stdout + result.stderr).includes('ART-002 PASS')), `ART-002 ${mutant || 'baseline'}: ${(result.stdout + result.stderr).slice(-300)}`);
+    console.log(result.stdout.trim());
+  }
+  // a direção não pode depender da janela: aquecimento, quadros por segundo e velocidade mudam e o veredito não
+  const cadencias = [['--aquecimento=75'], ['--aquecimento=150'], ['--fps=15', '--aquecimento=19'], ['--fps=60', '--velocidade=0.9']];
+  for (const cadencia of cadencias) for (const mutant of ['', 'lados-trocados', 'ciclo-invertido']) {
+    const rotulo = cadencia.join(' ');
+    const result = spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...cadencia, ...(mutant ? [`--mutante=${mutant}`] : [])], { cwd: root, encoding: 'utf8' });
+    const out = result.stdout + result.stderr;
+    assert.equal(result.status, mutant ? 1 : 0, `ART-002 ${rotulo} ${mutant || 'baseline'}: ${out.slice(-300)}`);
+    assert.ok(mutant ? motivo[mutant].test(out) : out.includes('ART-002 PASS'), `ART-002 ${rotulo} ${mutant || 'baseline'}: ${out.slice(-300)}`);
+    console.log(`${rotulo} ${mutant || 'baseline'}: ${mutant ? 'REPROVADO por direction' : 'PASS'}`);
+  }
+  console.log('ART-002 SELF-TEST PASS');
+  process.exit(0);
+}
 const assetPath = (url) => path.resolve(root, 'public', String(url).split('?')[0].replace(/^\//, ''));
 const localFetch = async (url) => fs.existsSync(assetPath(url)) ? new Response(fs.readFileSync(assetPath(url))) : new Response('', { status: 404 });
 Object.defineProperty(globalThis, 'fetch', { configurable: true, get: () => localFetch, set() {} });
