@@ -229,6 +229,20 @@ const _clipsByChar = {};           // id -> per-character retargeted clip set (f
 const _extraClips = {};
 const _upperClips = new Map();
 let _extrasP = null;
+let _esquerdomachoAkStrafeP = null;
+function esquerdomachoAkStrafe() {
+  if (!_esquerdomachoAkStrafeP) {
+    _esquerdomachoAkStrafeP = Promise.all(['strafe_left', 'strafe_right'].map(async name => {
+      const glb = await loadGLB(assetUrl(`models/anims/esquerdomacho/${name}.glb`));
+      if (!glb.animations[0]) throw new Error(`Missing ${name} animation`);
+      return [name, glb.animations[0]];
+    })).then(Object.fromEntries).catch(error => {
+      console.warn('[glbchars] Esquerdomacho AK strafe unavailable', error);
+      return {};
+    });
+  }
+  return _esquerdomachoAkStrafeP;
+}
 function extrasPack() {
   if (!_extrasP) {
     _extrasP = loadGLB(assetUrl('models/anims/extras.glb')).then((g) => {
@@ -1426,9 +1440,15 @@ class CharController {
   _requestExtras() {
     if (this._extrasBind) return;
     this._extrasBind = true;
-    void extrasPack().then(() => {
+    const pilot = this.charId === 'esquerdomacho' && this.bodyId === 'esquerdomacho' && this.weaponId === 'ak';
+    void Promise.all([extrasPack(), pilot ? esquerdomachoAkStrafe() : Promise.resolve({})]).then(([, clips]) => {
       this._extrasReady = true;
       for (const name of EXTRA_STATES) if (_extraClips[name] && !this.actions[name]) this.actions[name] = this.mixer.clipAction(_extraClips[name]);
+      for (const [name, clip] of Object.entries(clips)) {
+        const old = this.actions[name];
+        if (old?.isRunning()) old.fadeOut(FADE);
+        this.actions[name] = this.mixer.clipAction(clip);
+      }
       if (this._reloadDur > 0 && !this._reloadClip) this._startReloadClip();
       if (this._grenadePending) this._retomaGranada();
       if (this._drawRequested) { this._drawRequested = false; this.draw(); }
