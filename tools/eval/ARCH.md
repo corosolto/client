@@ -135,6 +135,9 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 798 | `BOT_WEAPON_POOL` | 5 |
 | 803 | `pickMatchWeapons` | 9 |
 | 812 | `aguardarPreloads` | 9 |
+| 824 | `CENARIOS` | 4 |
+| 828 | `cenarioDaUrl` | 5 |
+| 833 | `aplicarCenarioVida` | 10 |
 | 824 | `constructor()` | 649 |
 | 1473 | `_dom()` | 47 |
 | 1520 | `_buildEnv()` | 57 |
