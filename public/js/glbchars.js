@@ -839,8 +839,21 @@ function preloadLegacyCharacter(id) {
   if (pending) return pending;
   const request = (async () => {
     const path = `models/characters/${id}.glb`;
-    let body;
-    try { body = (await loadGLB(assetUrl(path))).scene; }
+    let body, sha256;
+    try {
+      const url = assetUrl(path);
+      if (CHARACTER_PALM_FITS[id] && globalThis.crypto?.subtle) {
+        try {
+          const response = await fetch(url);
+          if (!response.ok) throw new Error(`body_http_${response.status}`);
+          const bytes = await response.arrayBuffer();
+          const digest = await globalThis.crypto.subtle.digest('SHA-256', bytes);
+          const verifiedBody = (await loader.parseAsync(bytes, url.slice(0, url.lastIndexOf('/') + 1))).scene;
+          sha256 = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+          body = verifiedBody;
+        } catch { body = (await loadGLB(url)).scene; }
+      } else body = (await loadGLB(url)).scene;
+    }
     catch (e) { console.warn('model load failed', id, e); }
     const set = { ..._clips };
     // GUARDA DE DISPONIBILIDADE — ver o comentário do animIndex(). `disponiveis === null`
@@ -871,7 +884,7 @@ function preloadLegacyCharacter(id) {
     }));
     _clipsByChar[id] = set;
     if (body) {
-      _bodyOrigins.set(body, Object.freeze({ kind: 'base', character: id, path: `public/${path}`, revision: revDe(path) }));
+      _bodyOrigins.set(body, Object.freeze({ kind: 'base', character: id, path: `public/${path}`, revision: revDe(path), sha256 }));
       _base.set(id, body);
     }
   })().finally(() => _legacyRequests.delete(id));
