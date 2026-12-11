@@ -205,4 +205,7 @@ test('scenario point is free on the Piscina, and a wall there fails the check', 
   const parede = roda('--mutante=parede-no-ponto');
   assert.equal(parede.status, 0, parede.stdout + parede.stderr);
   assert.match(parede.stdout, /MUTANTE parede-no-ponto REPROVADO/);
+  const diagonal = roda('--controle=canto-diagonal');
+  assert.equal(diagonal.status, 0, diagonal.stdout + diagonal.stderr);
+  assert.match(diagonal.stdout, /CONTROLE canto-diagonal APROVADO/);
 });
