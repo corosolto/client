@@ -5816,7 +5816,10 @@ function finishBoot() {
   // Boot no fim do módulo: `restoreHubRoute()` pode abrir o multiplayer, que lê `mpEl`/`mpNos` (#707).
 show('main-menu');   // mobile agora entra no menu normal (fase 1: controles de toque)
   if (HUB_ENABLED) {
-    if (!cenario && !location.pathname.startsWith('/u/')) hubNavigate({ map: currentMap, personagem: currentChar }, true); // /u/<perfil> fica limpo para compartilhar
+    // no cenário a URL fica como veio: a saída recarrega a mesma URL só sem `cenario`.
+    // A linha do hubNavigate fica sozinha porque eval:profile-in-game (PG5) a roda fora do módulo.
+    if (!cenario)
+      if (!location.pathname.startsWith('/u/')) hubNavigate({ map: currentMap, personagem: currentChar }, true); // /u/<perfil> fica limpo para compartilhar
     restoreHubRoute();
   }
   /* RÉGUA:boot-pending-entry início */

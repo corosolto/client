@@ -88,7 +88,7 @@ test('scenario boot does not save rotated map', async () => {
   const { readFile } = await import('node:fs/promises');
   const source = await readFile(new URL('../public/js/main.js', import.meta.url), 'utf8');
   assert.match(source, /if \(!urlMap && !cenario\) \{ settings.map = currentMap; saveSettings\(\); \}/);
-  assert.match(source, /if \(!cenario && !location.pathname.startsWith\('\/u\/'\)\) hubNavigate/);
+  assert.match(source, /if \(!cenario\)\n\s*if \(!location.pathname.startsWith\('\/u\/'\)\) hubNavigate/);
 
 });
 
