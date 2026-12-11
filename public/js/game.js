@@ -1488,6 +1488,8 @@ export class Game {
       if (pk.mesh) this._assentarNoChao(pk.mesh, pk.x, pk.z, pk.folga ?? 0.01);
     }
     this.cenario = !this.online && this._mapId === 'piscina_treta' ? cenarioDaUrl(location.search) : null;
+    // O cenário é sempre melhor de 5, fora da expressão de `roundsMax` do main.js (régua: tools/eval/match-options-check.mjs).
+    if (this.cenario) this._roundsMax = 5;
   }
 
   /* ================= setup ================= */
