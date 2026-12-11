@@ -41,7 +41,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { carregar, THREE } from '../viewmodels/prep/vmpose.mjs';
 import { simularAds } from '../viewmodels/prep/vmads-sim.mjs';
-import { frameDa } from '../viewmodels/prep/vmpose-preview.mjs';
+import { fovDoPacote, frameDa } from '../viewmodels/prep/vmpose-preview.mjs';
 import { desenhar } from '../viewmodels/prep/vmpose.mjs';
 import { VM_WEAPON } from '../../public/js/data/vmconfig.js';
 
@@ -144,7 +144,7 @@ export async function medir(arma, raiz) {
   if (cfg.checks.includes('PG8')) out.PG8 = corte('r', cfg.cabo);
   if (cfg.checks.includes('PG10')) {
     // Luva esquerda = triângulos de luva mais perto de hand_l que de hand_r.
-    const frame = await frameDa(arma);
+    const frame = await frameDa(arma, { fov: fovDoPacote(pose) });
     const hl = pos(W[pose.byName.get('hand_l')]), hr = pos(W[pose.byName.get('hand_r')]);
     const tris = pose.triangulos(W).map((t) => {
       if (!/Glove/i.test(t.mat)) return t;

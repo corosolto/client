@@ -16,7 +16,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { carregar, io, THREE } from './vmpose.mjs';
 import { ik } from './grip-support.mjs';
-import { frameDa } from './vmpose-preview.mjs';
+import { fovDoPacote, frameDa } from './vmpose-preview.mjs';
 
 const { Vector3, Quaternion, Matrix4, Euler } = THREE;
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -57,7 +57,7 @@ export async function reanimar({ arma, entrada, saida, receita, medir = false })
   const doc = pose.doc;
   const buffer = doc.getRoot().listBuffers()[0];
   const I = (n) => { const i = pose.byName.get(n); if (i == null) throw new Error(`${arma}: nó ${n} ausente`); return i; };
-  const frame = { ...(await frameDa(arma)), ...(receita.frame || {}) };
+  const frame = { ...(await frameDa(arma, { fov: fovDoPacote(pose) })), ...(receita.frame || {}) };
   const iGun = I(receita.corpo);
   const iCam = I('VIEWMODEL_CAMERA');
   const L = 'l', R = 'r';
