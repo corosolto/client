@@ -271,6 +271,9 @@ jobs:
       - name: Wrapper de portal embeda o site (frame-ancestors, UTM, pointer-lock)
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: npm run eval:portalembed
+      - name: ART-002 strafe do piloto fixado, direção e mutantes
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: npm run eval:art-002
       # Pendurar a régua só no `check:fast` a faria rodar na máquina de quem lembra
       # de rodar, e NÃO no portão: este job lista cada `npm run eval:*` explicitamente.
       - name: Telemetria preserva modo real e consentimento
