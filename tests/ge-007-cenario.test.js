@@ -73,8 +73,8 @@ test('leaving a scenario restores the ordinary session', async () => {
   const quit = source.match(/function quitToMenu\(\) \{([\s\S]*?)\n\}\n\n\/\* ---------------- presença/)[1];
   assert.match(quit, /encerrarCenario\s*\(/, 'quit must end scenario overrides');
   const restore = source.match(/function encerrarCenario\(\) \{([\s\S]*?)\n\}/)[1];
-  const run = new Function(`let selecaoAntesCenario = null, LEAN = false, staticPreviews = false; const ASSET_CHECK = false; let cenario = {}, AUTO_PROFILE, MOBILE_AUTO, WEAK_HW, AUTO_LOW, ADAPTATIVA, dprBase; const window = {__escada: {}}, location = {search: ''}, COMPAT_MODE = false, QUALITY_WAS_MANUAL = false, POINTER_COARSE = true, SOFTWARE = false, qualidadeAntesCenario = 'high', settings = {quality:'med'}, qualEl = {disabled:true}, AUTO_QUALITY_KEY = 'auto', PERFIL_MOBILE = {chaveDegrau:'step'}, localStorage = {setItem(){},getItem(){return '4'}}, renderer = {shadowMap:{}}, menuScene = {}, escada = {}, detectaHwFraco = () => false, perfilInicial = ({degrauSalvo}) => Number(degrauSalvo), ajustarAnisotropia = () => {}, aplicaDegrau = () => {}; ${restore}; return {cenario, AUTO_PROFILE, MOBILE_AUTO, ADAPTATIVA, settings, qualEl, escada, LEAN, staticPreviews};`);
-  const state = run();
+  const run = new Function('coarse', 'weak', `let selecaoAntesCenario = null, LEAN = false, staticPreviews = false; const ASSET_CHECK = false; let cenario = {}, AUTO_PROFILE, MOBILE_AUTO, WEAK_HW, AUTO_LOW, ADAPTATIVA, dprBase; const window = {__escada: {}}, location = {search: ''}, COMPAT_MODE = false, QUALITY_WAS_MANUAL = false, POINTER_COARSE = coarse, SOFTWARE = false, qualidadeAntesCenario = 'high', settings = {quality:'med'}, qualEl = {disabled:true}, AUTO_QUALITY_KEY = 'auto', PERFIL_MOBILE = {chaveDegrau:'step'}, localStorage = {setItem(){},getItem(){return '4'}}, renderer = {shadowMap:{}}, menuScene = {}, escada = {}, detectaHwFraco = () => weak, perfilInicial = ({degrauSalvo}) => Number(degrauSalvo), ajustarAnisotropia = () => {}, aplicaDegrau = () => {}; ${restore}; return {cenario, AUTO_PROFILE, MOBILE_AUTO, ADAPTATIVA, settings, qualEl, escada, LEAN, staticPreviews};`);
+  const state = run(true, false);
   assert.equal(state.cenario, null);
   assert.equal(state.AUTO_PROFILE, true);
   assert.equal(state.MOBILE_AUTO, true);
@@ -84,6 +84,11 @@ test('leaving a scenario restores the ordinary session', async () => {
   assert.equal(state.settings.quality, 'low');
   assert.equal(state.qualEl.disabled, false);
   assert.equal(state.escada.degrau, 4);
+  const desktop = run(false, true);
+  assert.equal(desktop.LEAN, true);
+  assert.equal(desktop.staticPreviews, true);
+  assert.match(source, /if \(!LEAN\) loadingStage\.show/);
+  assert.match(source, /return staticPreviews \|\| pvCompact/);
   const gameSource = await readFile(new URL('../public/js/game.js', import.meta.url), 'utf8');
   assert.doesNotMatch(gameSource, /this\.cenario\s*=.*cenarioDaUrl\(location\.search\)/, 'later games must not reread the scenario URL');
 });
