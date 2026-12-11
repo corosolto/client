@@ -100,7 +100,7 @@ jobs:
             --config wrangler.staging.toml \
             --message "version $SHA" 2>&1 | tee "$RUNNER_TEMP/wrangler-version-upload.log"
           VERSION_ID=$(grep 'Worker Version ID:' "$RUNNER_TEMP/wrangler-version-upload.log" | grep -Eo '[0-9a-fA-F]{8}-[0-9a-fA-F-]{27,}' | tail -n 1)
-          URL=$(grep -Eo 'https://[^[:space:]]+\.workers\.dev' "$RUNNER_TEMP/wrangler-version-upload.log" | tail -n 1 | sed 's/[),.]$//')
+          URL=$(grep '^Version Preview URL: ' "$RUNNER_TEMP/wrangler-version-upload.log" | grep -Eo 'https://[^[:space:]]+\.workers\.dev' | tail -n 1)
           [ -n "$VERSION_ID" ] && [ -n "$URL" ] || {
             echo "::error::Wrangler não retornou ID e URL da versão"
             exit 1
