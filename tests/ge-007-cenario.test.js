@@ -87,6 +87,12 @@ test('scenario boot does not save rotated map', async () => {
   const source = await readFile(new URL('../public/js/main.js', import.meta.url), 'utf8');
   assert.match(source, /if \(!urlMap && !cenario\) \{ settings.map = currentMap; saveSettings\(\); \}/);
   assert.match(source, /if \(!cenario && !location.pathname.startsWith\('\/u\/'\)\) hubNavigate/);
+
+});
+
+test('scenario boot does not persist a character choice', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const source = await readFile(new URL('../public/js/main.js', import.meta.url), 'utf8');
   assert.match(source, /if \(\(typeof cenario === 'undefined' \|\| !cenario\) && !routeCharacterId && !rememberedDef\)/);
   assert.match(source, /if\(typeof cenario==='undefined'\|\|!cenario\)\{localStorage.setItem\('csbr-home-character',currentChar\);localStorage.setItem\('csbr-home-side',currentTeam\);\}/);
 });
