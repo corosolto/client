@@ -826,8 +826,9 @@ const CENARIOS = Object.freeze({
 });
 
 export function cenarioDaUrl(search) {
-  const name = new URLSearchParams(search).get('cenario');
-  return Object.hasOwn(CENARIOS, name) ? CENARIOS[name] : null;
+  const params = new URLSearchParams(search);
+  const name = params.get('cenario');
+  return !params.get('sala') && Object.prototype.hasOwnProperty.call(CENARIOS, name) ? CENARIOS[name] : null;
 }
 
 export function aplicarCenarioVida(game, cenario) {
@@ -841,7 +842,7 @@ export function aplicarCenarioVida(game, cenario) {
 }
 
 export class Game {
-  constructor({ renderer, textures, sfx, settings, playerCharId, playerSkinId = null, playerEyewearId = null, playerGloveId = null, playerWeaponSkins = {}, playerKnifeSkinId = null, playerTeam, playerFaction, enemyFaction, nickname, mapId, ctf, arena = false, roundsMax, testMode = false, mobile = false, matchRoster = null, matchWeapons = null, onQuit, onMatchEnd, onTrainingFrames, recordTraining = false, dedicated = false, mpFactory = null, net = null, economia = false }) {
+  constructor({ renderer, textures, sfx, settings, cenario = null, playerCharId, playerSkinId = null, playerEyewearId = null, playerGloveId = null, playerWeaponSkins = {}, playerKnifeSkinId = null, playerTeam, playerFaction, enemyFaction, nickname, mapId, ctf, arena = false, roundsMax, testMode = false, mobile = false, matchRoster = null, matchWeapons = null, onQuit, onMatchEnd, onTrainingFrames, recordTraining = false, dedicated = false, mpFactory = null, net = null, economia = false }) {
     this._ctfOpt = ctf;
     this._arenaOpt = arena;
     /* Texturas criadas POR ESTA PARTIDA (sangue, fumaça, bandeira, zona, decalques).
@@ -1487,7 +1488,7 @@ export class Game {
     for (const pk of this.world.pickups || []) {
       if (pk.mesh) this._assentarNoChao(pk.mesh, pk.x, pk.z, pk.folga ?? 0.01);
     }
-    this.cenario = !this.online && this._mapId === 'piscina_treta' ? cenarioDaUrl(location.search) : null;
+    this.cenario = !this.online && this._mapId === 'piscina_treta' ? cenario : null;
     // O cenário é sempre melhor de 5, fora da expressão de `roundsMax` do main.js (régua: tools/eval/match-options-check.mjs).
     if (this.cenario) this._roundsMax = 5;
   }

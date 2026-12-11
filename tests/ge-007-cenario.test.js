@@ -41,3 +41,47 @@ test('scenario life restores point, first-person camera and full AK', () => {
   assert.equal(player.primary, 'ak');
   assert.ok(player.ammo.ak.mag > 0 && player.ammo.ak.res > 0);
 });
+
+test('invite takes precedence over the scenario', () => {
+  assert.equal(cenarioDaUrl('?sala=ABC&cenario=piscina-vestiario-canto'), null);
+});
+
+test('scenario lookup works without Object.hasOwn', async () => {
+  const original = Object.hasOwn;
+  try {
+    Object.hasOwn = undefined;
+    const module = await import('../public/js/game.js?ge007-no-hasown');
+    assert.equal(module.cenarioDaUrl('?cenario=piscina-vestiario-canto').map, 'piscina_treta');
+    assert.equal(module.cenarioDaUrl('?cenario=toString'), null);
+  } finally { Object.hasOwn = original; }
+});
+
+test('pending splash gesture skips announcements for a scenario', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const source = await readFile(new URL('../public/js/main.js', import.meta.url), 'utf8');
+  const body = source.match(/function dismissSplash\(e\) \{([\s\S]*?)\n\}\n\/\* RÉGUA:boot-splash-dismiss fim/)[1];
+  let imports = 0;
+  const splash = { dataset: {csEntradaPendente: '1'}, classList: { contains: () => false, add() {} }, remove() {} };
+  const fn = new Function('document', 'cenario', 'onImport', `let e, _splashReady = true, _entradaEm, musicArmed, musicFade; const inspectionScreen = false, testMode = false, params = new URLSearchParams(); const loadingStage = {hide(){}}; const dockLoadingCharacter = () => {}; const window = {}; const contagem = {evento(){}}; const marcoFunil = () => {}; const _lobbyEntrou = () => {}; const focusMenu = () => {}; const startMenuMusic = () => {}; const mapasDoMenu = () => []; const setTimeout = () => 1; function dismissSplash(e) { ${body.replace("import('./mode-announcements.js')", 'onImport()')} } const entradaPendente = document.getElementById('boot-splash'); if (entradaPendente?.dataset.csEntradaPendente) { delete entradaPendente.dataset.csEntradaPendente; dismissSplash(); }`);
+  fn({getElementById: () => splash}, {}, () => { imports++; return Promise.resolve({}); });
+  assert.equal(imports, 0);
+});
+
+test('leaving a scenario restores the ordinary session', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const source = await readFile(new URL('../public/js/main.js', import.meta.url), 'utf8');
+  const quit = source.match(/function quitToMenu\(\) \{([\s\S]*?)\n\}\n\n\/\* ---------------- presença/)[1];
+  assert.match(quit, /encerrarCenario\s*\(/, 'quit must end scenario overrides');
+  const restore = source.match(/function encerrarCenario\(\) \{([\s\S]*?)\n\}/)[1];
+  const run = new Function(`let cenario = {}, AUTO_PROFILE, MOBILE_AUTO, WEAK_HW, AUTO_LOW, ADAPTATIVA, dprBase; const window = {__escada: {}}, location = {search: ''}, COMPAT_MODE = false, QUALITY_WAS_MANUAL = false, POINTER_COARSE = true, SOFTWARE = false, qualidadeAntesCenario = 'high', settings = {quality:'med'}, qualEl = {disabled:true}, AUTO_QUALITY_KEY = 'auto', PERFIL_MOBILE = {chaveDegrau:'step'}, localStorage = {setItem(){},getItem(){return '4'}}, renderer = {shadowMap:{}}, menuScene = {}, escada = {}, detectaHwFraco = () => false, perfilInicial = ({degrauSalvo}) => Number(degrauSalvo), ajustarAnisotropia = () => {}, aplicaDegrau = () => {}; ${restore}; return {cenario, AUTO_PROFILE, MOBILE_AUTO, ADAPTATIVA, settings, qualEl, escada};`);
+  const state = run();
+  assert.equal(state.cenario, null);
+  assert.equal(state.AUTO_PROFILE, true);
+  assert.equal(state.MOBILE_AUTO, true);
+  assert.equal(state.ADAPTATIVA, true);
+  assert.equal(state.settings.quality, 'low');
+  assert.equal(state.qualEl.disabled, false);
+  assert.equal(state.escada.degrau, 4);
+  const gameSource = await readFile(new URL('../public/js/game.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(gameSource, /this\.cenario\s*=.*cenarioDaUrl\(location\.search\)/, 'later games must not reread the scenario URL');
+});

@@ -64,7 +64,7 @@ import { makeNetcode } from './netgame.js';
 
 /* ---------------- settings & nickname ---------------- */
 const SETTINGS_KEY = 'awpbr_settings';
-const cenario = cenarioDaUrl(location.search);
+let cenario = cenarioDaUrl(location.search);
 const POINTER_COARSE = matchMedia('(pointer: coarse)').matches;
 const savedSettings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
 const AUTO_QUALITY_KEY = 'cs_quality_auto';
@@ -153,8 +153,8 @@ const COMPAT_MODE = SAFE_MODE || SOFTWARE || GLMETA.semWebgl2 === true || GLMETA
 if (COMPAT_MODE) { preferredQuality = settings.quality; settings.quality = 'low'; }
 /* AUTO-PERFIL PARA MÁQUINA FRACA: cai pra 'low' por padrão só se o jogador NUNCA escolheu
    qualidade à mão (a escolha manual sempre vence). ?perfilauto=0 desliga a heurística. */
-const AUTO_PROFILE = !cenario && new URLSearchParams(location.search).get('perfilauto') !== '0';
-const MOBILE_AUTO = !COMPAT_MODE && AUTO_PROFILE && !QUALITY_WAS_MANUAL && POINTER_COARSE;
+let AUTO_PROFILE = !cenario && new URLSearchParams(location.search).get('perfilauto') !== '0';
+let MOBILE_AUTO = !COMPAT_MODE && AUTO_PROFILE && !QUALITY_WAS_MANUAL && POINTER_COARSE;
 const HUB_ENABLED = new URLSearchParams(location.search).get('home') !== 'legacy';
 /* A tela mora no CAMINHO (public/js/rotas.js, ADR 0008): /jogar/multiplayer, /loja,
    /comunidade/amigos... Parâmetro que não é tela (map, personagem, sala) segue na query. */
@@ -186,8 +186,9 @@ function detectaHwFraco() {
   const cores = navigator.hardwareConcurrency || 8;
   return integrada || (typeof mem === 'number' && mem <= 4) || cores <= 4;
 }
-const WEAK_HW = !COMPAT_MODE && AUTO_PROFILE && !QUALITY_WAS_MANUAL && detectaHwFraco();
-const AUTO_LOW = WEAK_HW || MOBILE_AUTO;
+let WEAK_HW = !COMPAT_MODE && AUTO_PROFILE && !QUALITY_WAS_MANUAL && detectaHwFraco();
+let AUTO_LOW = WEAK_HW || MOBILE_AUTO;
+const qualidadeAntesCenario = settings.quality;
 if (cenario) settings.quality = 'med';
 if (AUTO_LOW) {
   settings.quality = 'low';
@@ -839,7 +840,7 @@ function dismissSplash(e) {
     sp.classList.add('gone');
     setTimeout(() => sp.remove(), 480);
   };
-  if (inspectionScreen || testMode || params.get('sala')) { entrarNoLobby(); soltaSplash(); }
+  if (cenario || inspectionScreen || testMode || params.get('sala')) { entrarNoLobby(); soltaSplash(); }
   else {
     const menuIds = mapasDoMenu().map((m) => (typeof m === 'string' ? m : m?.id)).filter(Boolean);
     let prazo = setTimeout(() => { prazo = null; entrarNoLobby(); soltaSplash(); }, 2500); // prazo operacional curto: libera UMA vez; o import em si NÃO é cancelado
@@ -2319,7 +2320,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
     window.__tpElenco = {
       javaporcosTimes: cooperativo ? 2 : sessao || settingsDaPartida.javaporcos?.times === 3 ? 3 : 2,
       lado: side, eu: CHARACTERS.find((c) => c.id === charId), aliados: matchRoster.allyDefs, inimigos: matchRoster.enemyDefs,
-      online: !!sessao, tamanho: tamanhoTime || 0, ctf: modoEfetivoAtual() === 'ctf', arena: !sessao && !MAPS[currentMap].objectiveMode && matchMode === 'arena', rounds: sessao ? sanitizeRounds(sessao.net.meta.roundsMax) : matchRounds(),
+      online: !!sessao, tamanho: tamanhoTime || 0, ctf: modoEfetivoAtual() === 'ctf', arena: !sessao && !MAPS[currentMap].objectiveMode && matchMode === 'arena', rounds: sessao ? sanitizeRounds(sessao.net.meta.roundsMax) : cenario ? 5 : matchRounds(),
       mapa: MAPS[currentMap].name, desc: MAP_DESC[currentMap] || '', arte: mapPreviewPoster(currentMap, VERSION) };
     window.dispatchEvent(new CustomEvent('tp:elenco', { detail: window.__tpElenco }));
   }
@@ -2410,7 +2411,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   game = new Game({
     /* MP: o servidor manda no tamanho — sobrescreve AMBOS os campos do formato local
        (o allyBots/enemyBots do save não pode vencer o teamSize da sala). */
-    settings: settingsDaPartida,
+    settings: settingsDaPartida, cenario: sessao ? null : cenario,
     renderer, textures, sfx,
     playerCharId: charId, playerSkinId, playerEyewearId, playerGloveId, playerWeaponSkins, playerKnifeSkinId, playerTeam: side, playerFaction: faction, enemyFaction: enemyFac, mapId: currentMap,
     nickname: $('nick-input').value, testMode, mobile: TOUCH, matchRoster, matchWeapons, economia,
@@ -2569,6 +2570,7 @@ function quitToMenu() {
   // (antes, uma exceção aqui deixava o botão "SAIR PRO MENU" morto e o jogo zumbi)
   try { if (game) game.dispose(); } catch (e) { console.error('dispose falhou ao sair pro menu', e); }
   soltarPartida();
+  encerrarCenario();
   if (document.pointerLockElement) document.exitPointerLock();
   // a tela cheia era da PARTIDA (pré-requisito da trava de Ctrl+W); no menu ela não serve
   // pra nada e prender o jogador nela é rude. O `dispose()` acima já soltou os atalhos.
@@ -4684,7 +4686,7 @@ const PASSO_TETO = 4;
 
 /* ESCADA ADAPTATIVA. A detecção de máquina fraca roda uma vez no boot; mapa caro, partida
    cheia e fumaça acontecem depois. Ver docs/QUALIDADE-ADAPTATIVA.md. */
-const ADAPTATIVA = !cenario && new URLSearchParams(location.search).get('adaptativa') !== '0';
+let ADAPTATIVA = !cenario && new URLSearchParams(location.search).get('adaptativa') !== '0';
 let degrauMobileSalvo = null;
 if (MOBILE_AUTO) {
   try { degrauMobileSalvo = localStorage.getItem(PERFIL_MOBILE.chaveDegrau); } catch { /* storage bloqueado */ }
@@ -4694,7 +4696,7 @@ const escada = new EscadaAdaptativa({
   orcamentoMs: 1000 / PERFIL_MOBILE.fpsJogo,
   degrau: degrauInicial,
 });
-const dprBase = MOBILE_AUTO ? 1 : renderer.getPixelRatio();
+let dprBase = MOBILE_AUTO ? 1 : renderer.getPixelRatio();
 function aplicaDegrau(i) {
   const d = DEGRAUS[i];
   renderer.setPixelRatio(dprBase * d.dpr);   // o composer acompanha (bloom.js, cp._dpr)
@@ -4709,6 +4711,27 @@ function aplicaDegrau(i) {
   try { console.info(`[perf] qualidade adaptativa → ${d.nome}`); } catch { /* console mudo */ }
 }
 if (escada.degrau) aplicaDegrau(escada.degrau);
+function encerrarCenario() {
+  if (!cenario) return;
+  cenario = null;
+  AUTO_PROFILE = new URLSearchParams(location.search).get('perfilauto') !== '0';
+  MOBILE_AUTO = !COMPAT_MODE && AUTO_PROFILE && !QUALITY_WAS_MANUAL && POINTER_COARSE;
+  WEAK_HW = !COMPAT_MODE && AUTO_PROFILE && !QUALITY_WAS_MANUAL && detectaHwFraco();
+  AUTO_LOW = WEAK_HW || MOBILE_AUTO;
+  settings.quality = AUTO_LOW ? 'low' : qualidadeAntesCenario;
+  if (AUTO_LOW) { try { localStorage.setItem(AUTO_QUALITY_KEY, '1'); } catch {} }
+  qualEl.value = settings.quality;
+  qualEl.disabled = COMPAT_MODE;
+  ADAPTATIVA = new URLSearchParams(location.search).get('adaptativa') !== '0';
+  let salvo = null;
+  if (MOBILE_AUTO) { try { salvo = localStorage.getItem(PERFIL_MOBILE.chaveDegrau); } catch {} }
+  escada.degrau = perfilInicial({ pointerCoarse: MOBILE_AUTO, software: SOFTWARE, degrauSalvo: salvo });
+  dprBase = MOBILE_AUTO ? 1 : SOFTWARE ? 0.5 : (COMPAT_MODE || AUTO_LOW) ? 0.75 : 1;
+  window.__escada.dprBase = dprBase;
+  renderer.shadowMap.enabled = settings.quality !== 'low' && !COMPAT_MODE;
+  ajustarAnisotropia(menuScene, settings.quality);
+  aplicaDegrau(escada.degrau);
+}
 // mesmo precedente de `__mpConvite`: gancho de sonda/captura, nunca caminho de jogo
 const cadencia = new LimitadorCadencia();
 window.__escada = { escada, aplicaDegrau, DEGRAUS, dprBase, renderer, cadencia };
@@ -5809,9 +5832,10 @@ contagem.evento('game_loaded');
   // Convite de sala e perfil compartilhado (/u/<perfil>) chegam com destino: nem o convite de conta nem o da loja cobrem esse destino.
   // /u/<perfil> é o hub (SSR); ?perfil= é o link antigo.
 const perfilCompartilhado = Boolean(params.get('perfil') || estadoDaUrl(location.href)?.perfil);
-  void initAccountEntry({skipPrompt:Boolean((typeof cenario !== 'undefined' && cenario) || inspectionScreen || testMode || params.get('sala') || perfilCompartilhado),onSession:auth=>{contaNick=auth?.profile?.nick || '';if(auth?.profile){nickEl.value=auth.profile.nick;nickEl.readOnly=true;}else{nickEl.value=localStorage.getItem(NICK_KEY) || '';nickEl.readOnly=false;}syncPlayState();},onReady:ready=>initLoginPrompt({...ready,skip:Boolean(cenario || inspectionScreen || testMode || params.get('sala') || perfilCompartilhado),track:_loginPromptTrack})});
+  void initAccountEntry({skipPrompt:Boolean(cenario || inspectionScreen || testMode || params.get('sala') || perfilCompartilhado),onSession:auth=>{contaNick=auth?.profile?.nick || '';if(auth?.profile){nickEl.value=auth.profile.nick;nickEl.readOnly=true;}else{nickEl.value=localStorage.getItem(NICK_KEY) || '';nickEl.readOnly=false;}syncPlayState();},onReady:ready=>initLoginPrompt({...ready,skip:Boolean(cenario || inspectionScreen || testMode || params.get('sala') || perfilCompartilhado),track:_loginPromptTrack})});
   // Logar com a aba RANKING aberta tira o convite de nick na hora, sem refazer a lista.
   document.addEventListener('cs-account-change',(e)=>{const nick=e.detail?.profile?.nick || '';const mudou=Boolean(nick && nick!==contaNick);contaNick=nick;const convite=$('hub-rank-profile');if(convite)convite.hidden=Boolean(registeredNick || contaNick);if(mudou)pingPresencaConta();});
+  // A régua de equipamento avalia esta chamada fora do módulo.
   tretaStoreReady=Promise.resolve(initTretaStore({skipPrompt:Boolean((typeof cenario !== 'undefined' && cenario) || inspectionScreen || testMode || params.get('sala') || perfilCompartilhado),onEquipped:skin=>{currentChar=skin.character;const def=CHARACTERS.find(c=>c.id===currentChar);currentTeam=ladoValido(def,currentTeam);currentFaction=currentTeam;localStorage.setItem('csbr-home-character',currentChar);localStorage.setItem('csbr-home-side',currentTeam);syncHomeCharacter();hubNavigate({personagem:currentChar},true);}}));
   document.addEventListener('cs-treta-inventory-change',refreshMenuEquipment);
   /* Passe Sessão da Treta: o GET com conta também registra o login do dia no servidor. Conta trocada
