@@ -162,10 +162,13 @@ jobs:
             bash -c 'curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$CLOUDFLARE_API_BASE_URL/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/services/csb-staging"' \
             > "$RUNNER_TEMP/servico.json"
           resposta=$(cat "$RUNNER_TEMP/servico.json")
+          # `tags` ausente ou null vira [] no wrangler; presente, só array de strings.
           jq -e '.success == true
             and (.result.default_environment.script | type == "object")
-            and ((.result.default_environment.script.tags // []) | type == "array")' <<< "$resposta" > /dev/null \
-            || { echo "::error::resposta da API do csb-staging fora do formato esperado"; exit 1; }
+            and (.result.default_environment.script
+              | (has("tags") | not) or .tags == null
+                or ((.tags | type == "array") and all(.tags[]; type == "string")))' <<< "$resposta" > /dev/null \
+            || { echo "::error::resposta da API do csb-staging fora do formato esperado (tags precisa ser ausente ou array de strings)"; exit 1; }
           tags=$(jq -r '(.result.default_environment.script.tags // [])[]' <<< "$resposta")
           if grep -Eq '^cf:(service|environment)=' <<< "$tags"; then
             echo "::error::csb-staging tem tags de serviço ou ambiente; o upload as removeria"; exit 1
