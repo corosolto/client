@@ -248,15 +248,16 @@ renderer.domElement.addEventListener('webglcontextrestored', () => {
   // força a recriação dos mesmos (mesmo caminho de uma mudança de janela)
   try { dispatchEvent(new Event('resize')); } catch (_) {}
 });
+let desligarPost = null;
 // bloom leve (FASE 4) — ligado por padrão, pulado na qualidade 'low' ou com ?bloom=0
 // (escape hatch p/ GPUs/extensões que derrubam a aba — suspeita do "jogo fechar sozinho")
 {
   const _qp = new URLSearchParams(location.search);
   const _bloomOn = !COMPAT_MODE && settings.quality !== 'low' && _qp.get('bloom') !== '0';
   // pipeline estilizado (cel+contorno) atrás de ?style=1 — prova de conceito reversível.
-  if (!COMPAT_MODE && _qp.get('style') === '1') enableStylize(renderer, { bloom: _bloomOn, quality: settings.quality });
+  if (!COMPAT_MODE && _qp.get('style') === '1') desligarPost = enableStylize(renderer, { bloom: _bloomOn, quality: settings.quality });
   else if (_bloomOn) {
-    enableLightBloom(renderer, { quality: settings.quality });
+    desligarPost = enableLightBloom(renderer, { quality: settings.quality });
     if (_qp.get('post') !== 'output') renderer.toneMapping = THREE.NoToneMapping;   // AgX manda
   } else {
     // 'low' / ?bloom=0: MESMA exposição por mapa e MESMO piso de ambiente do composite,
@@ -4742,6 +4743,11 @@ function encerrarCenario() {
   LEAN = COMPAT_MODE || AUTO_LOW;
   staticPreviews = LEAN && !ASSET_CHECK;
   settings.quality = AUTO_LOW ? 'low' : qualidadeAntesCenario;
+  if (COMPAT_MODE || settings.quality === 'low' || new URLSearchParams(location.search).get('bloom') === '0') {
+    desligarPost?.();
+    desligarPost = null;
+    applyNoPostTone(renderer);
+  }
   if (AUTO_LOW) { try { localStorage.setItem(AUTO_QUALITY_KEY, '1'); } catch {} }
   qualEl.value = settings.quality;
   qualEl.disabled = COMPAT_MODE;

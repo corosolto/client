@@ -73,7 +73,7 @@ test('leaving a scenario restores the ordinary session', async () => {
   const quit = source.match(/function quitToMenu\(\) \{([\s\S]*?)\n\}\n\n\/\* ---------------- presença/)[1];
   assert.match(quit, /encerrarCenario\s*\(/, 'quit must end scenario overrides');
   const restore = source.match(/function encerrarCenario\(\) \{([\s\S]*?)\n\}/)[1];
-  const run = new Function('coarse', 'weak', `let selecaoAntesCenario = null, LEAN = false, staticPreviews = false; const ASSET_CHECK = false; let cenario = {}, AUTO_PROFILE, MOBILE_AUTO, WEAK_HW, AUTO_LOW, ADAPTATIVA, dprBase; const window = {__escada: {}}, location = {search: ''}, COMPAT_MODE = false, QUALITY_WAS_MANUAL = false, POINTER_COARSE = coarse, SOFTWARE = false, qualidadeAntesCenario = 'high', settings = {quality:'med'}, qualEl = {disabled:true}, AUTO_QUALITY_KEY = 'auto', PERFIL_MOBILE = {chaveDegrau:'step'}, localStorage = {setItem(){},getItem(){return '4'}}, renderer = {shadowMap:{}}, menuScene = {}, escada = {}, detectaHwFraco = () => weak, perfilInicial = ({degrauSalvo}) => Number(degrauSalvo), ajustarAnisotropia = () => {}, aplicaDegrau = () => {}; ${restore}; return {cenario, AUTO_PROFILE, MOBILE_AUTO, ADAPTATIVA, settings, qualEl, escada, LEAN, staticPreviews};`);
+  const run = new Function('coarse', 'weak', `let selecaoAntesCenario = null, LEAN = false, staticPreviews = false, desligarPost = null; const applyNoPostTone = () => {}; const ASSET_CHECK = false; let cenario = {}, AUTO_PROFILE, MOBILE_AUTO, WEAK_HW, AUTO_LOW, ADAPTATIVA, dprBase; const window = {__escada: {}}, location = {search: ''}, COMPAT_MODE = false, QUALITY_WAS_MANUAL = false, POINTER_COARSE = coarse, SOFTWARE = false, qualidadeAntesCenario = 'high', settings = {quality:'med'}, qualEl = {disabled:true}, AUTO_QUALITY_KEY = 'auto', PERFIL_MOBILE = {chaveDegrau:'step'}, localStorage = {setItem(){},getItem(){return '4'}}, renderer = {shadowMap:{}}, menuScene = {}, escada = {}, detectaHwFraco = () => weak, perfilInicial = ({degrauSalvo}) => Number(degrauSalvo), ajustarAnisotropia = () => {}, aplicaDegrau = () => {}; ${restore}; return {cenario, AUTO_PROFILE, MOBILE_AUTO, ADAPTATIVA, settings, qualEl, escada, LEAN, staticPreviews};`);
   const state = run(true, false);
   assert.equal(state.cenario, null);
   assert.equal(state.AUTO_PROFILE, true);
@@ -138,4 +138,14 @@ test('scenario settings keep live preferences and isolate forced values', async 
     match[key] = value; assert.equal(settings[key], 'changed');
   }
   match.pinnedChars.push('y'); assert.deepEqual(settings.pinnedChars, ['x']);
+});
+
+test('scenario exit disables postprocessing for restored low quality', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const source = await readFile(new URL('../public/js/main.js', import.meta.url), 'utf8');
+  assert.match(source, /desligarPost\s*=\s*enableLightBloom/);
+  assert.match(source, /desligarPost\s*=\s*enableStylize/);
+  const restore = source.match(/function encerrarCenario\(\) \{([\s\S]*?)\n\}/)[1];
+  assert.match(restore, /desligarPost\?\.\(\)/);
+  assert.match(restore, /applyNoPostTone\(renderer\)/);
 });
