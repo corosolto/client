@@ -2158,6 +2158,7 @@ async function startGame(team, charId, enemyFaction, online = false) {
     currentMap = cenario.map; matchMode = 'rounds';
     team = cenario.team; charId = cenario.character; enemyFaction = null;
   }
+  const mapaLancamento = currentMap, modoLancamento = matchMode, cenarioLancamento = cenario;
   const meuLancamento = novoLancamento();
   window.__javaporcosIntroAbort?.abort();
   const introAbort = new AbortController();
@@ -2181,7 +2182,7 @@ async function startGame(team, charId, enemyFaction, online = false) {
   });
   /* RÉGUA:launch-watchdog fim */
   try {
-    await _startGame(meuLancamento, team, charId, enemyFaction, online, introAbort);
+    await _startGame(meuLancamento, team, charId, enemyFaction, online, introAbort, { mapaLancamento, modoLancamento, cenarioLancamento, roundsLancamento: matchRounds() });
     window.__gameLaunch?.ready('partida');
   } catch (e) {
     /* RÉGUA:launch-race queda início — extraído por `tools/eval/launch-race-check.mjs` */
@@ -2203,7 +2204,7 @@ async function startGame(team, charId, enemyFaction, online = false) {
     /* RÉGUA:launch-race queda fim */
   }
 }
-async function _startGame(meuLancamento, team, charId, enemyFaction, online = false, introAbort) {
+async function _startGame(meuLancamento, team, charId, enemyFaction, online = false, introAbort, { mapaLancamento, modoLancamento, cenarioLancamento, roundsLancamento }) {
   const sessao = online ? mpSessao : null;
   const metaMp = sessao?.net?.meta || {};
   pingPresencaConta();   // posse navegador→conta + last_active desde o 1º segundo de jogo
@@ -2274,13 +2275,13 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   const _sp = document.getElementById('boot-splash'); if (_sp) _sp.remove();   // fluxo ?auto= pula a splash
   // LOADING REAL da partida: overlay opaco cobre TUDO enquanto os GLBs entram e o mundo
   // é construído — nada de cena parcial/"minecraft" aparecendo aos poucos
-  showLoading(frase('carregando', MAPS[currentMap].name.toUpperCase()), 'CARREGANDO MODELOS 3D…', MAPS[currentMap].name.toUpperCase());
+  showLoading(frase('carregando', MAPS[mapaLancamento].name.toUpperCase()), 'CARREGANDO MODELOS 3D…', MAPS[mapaLancamento].name.toUpperCase());
   let mapaPartida;
-  if (currentMap === 'loja_h') {
+  if (mapaLancamento === 'loja_h') {
     const seedMapa = sessao ? (sessao.net.meta.mapSeed ?? 1) : (Math.random() * 1e9) | 0;
     mapaPartida = await defineSeedHavan(seedMapa);
   } else {
-    mapaPartida = await comMapaCarregado(currentMap, (mapa) => mapa);
+    mapaPartida = await comMapaCarregado(mapaLancamento, (mapa) => mapa);
   }
   await sfxReady;   // make sure voice/CS samples are registered before round 1 sounds
   // Preload real GLB character models + shared animation clips (bots). Falls back to
@@ -2296,8 +2297,8 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   const settingsDaPartida = sessao
     ? {...settings, bots: tamanhoTime, allyBots: Math.max(0, tamanhoTime - 1), enemyBots: cooperativo ? 0 : tamanhoTime,
       javaporcos: {...settings.javaporcos, coop: cooperativo}}
-    : cenario ? { ...settings, quality: 'med', fxFlash: 'normal', camView: 'first', wpnMode: 'all', allyBots: 0, enemyBots: 1, difficulty: 'easy', pinnedChars: [] }
-    : ehMapaJavaporcos(currentMap) ? equipeJavaporcos(settings) : settings;
+    : cenarioLancamento ? { ...settings, quality: 'med', fxFlash: 'normal', camView: 'first', wpnMode: 'all', allyBots: 0, enemyBots: 1, difficulty: 'easy', pinnedChars: [] }
+    : ehMapaJavaporcos(mapaLancamento) ? equipeJavaporcos(settings) : settings;
   /* ELENCO: no multiplayer ele vem PRONTO do servidor (welcome.roster). Sortear o próprio faria
      cada jogador da mesma sala ver bonecos diferentes, e o nome do killfeed não bateria com o
      rosto que apareceu na tela. Fora do multiplayer, sorteio normal — com a ESCALAÇÃO do
@@ -2315,14 +2316,14 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
     : pickMatchRoster(faction, enemyFac, { allies: settingsDaPartida.allyBots, enemies: settingsDaPartida.enemyBots }, charId, false, _pinned);
   // Operação Flávio: VIP é corpo a mais em B; Zero Um escolhido no B é o próprio VIP. Só
   // offline — online o elenco do servidor já traz o VIP.
-  if (!sessao && currentMap === 'operacao_flavio') elencoDaEscolta(matchRoster, side, charId);
+  if (!sessao && mapaLancamento === 'operacao_flavio') elencoDaEscolta(matchRoster, side, charId);
   /* Treta Pop: o carregamento VS mostra o elenco sorteado; o global cobre o ?auto=, que lança antes de tp/ligar.js chegar */
   if (document.documentElement.dataset.ui === 'v3') {
     window.__tpElenco = {
       javaporcosTimes: cooperativo ? 2 : sessao || settingsDaPartida.javaporcos?.times === 3 ? 3 : 2,
       lado: side, eu: CHARACTERS.find((c) => c.id === charId), aliados: matchRoster.allyDefs, inimigos: matchRoster.enemyDefs,
-      online: !!sessao, tamanho: tamanhoTime || 0, ctf: modoEfetivoAtual() === 'ctf', arena: !sessao && !MAPS[currentMap].objectiveMode && matchMode === 'arena', rounds: sessao ? sanitizeRounds(sessao.net.meta.roundsMax) : cenario ? 5 : matchRounds(),
-      mapa: MAPS[currentMap].name, desc: MAP_DESC[currentMap] || '', arte: mapPreviewPoster(currentMap, VERSION) };
+      online: !!sessao, tamanho: tamanhoTime || 0, ctf: modoEfetivoAtual() === 'ctf', arena: !sessao && !MAPS[mapaLancamento].objectiveMode && modoLancamento === 'arena', rounds: sessao ? sanitizeRounds(sessao.net.meta.roundsMax) : cenarioLancamento ? 5 : matchRounds(),
+      mapa: MAPS[mapaLancamento].name, desc: MAP_DESC[mapaLancamento] || '', arte: mapPreviewPoster(mapaLancamento, VERSION) };
     window.dispatchEvent(new CustomEvent('tp:elenco', { detail: window.__tpElenco }));
   }
   await tretaStoreReady.catch(()=>{});
@@ -2350,7 +2351,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   /* Armas: no multiplayer também são do servidor (ele é dono do estado de arma de cada corpo).
      Pré-carregar as erradas faria a arma certa chegar como caixa procedural no meio do tiroteio.
      No SP o sorteio cobre TODOS os corpos da partida (jogador + aliados + inimigos). */
-  const selecaoArmas = cenario && !sessao ? settingsDaPartida : settings;
+  const selecaoArmas = cenarioLancamento && !sessao ? settingsDaPartida : settings;
   const matchWeapons = sessao
     ? sessao.net.meta.roster.map((r) => r.weapon).filter(Boolean)
     : pickMatchWeapons({ mode: selecaoArmas.wpnMode || 'all', teamSize: Math.max(1, Math.ceil((1 + selecaoArmas.allyBots + selecaoArmas.enemyBots) / 2)) });
@@ -2362,10 +2363,10 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
      sala online é sempre 'all' (o seletor de Armas é da partida local). Nó velho = loadout de
      hoje. VS BOTS: regra de sempre, e o mapa Javaporcos fica sem loja (armas grátis no chão). */
   const economia = sessao
-    ? economiaLigada({ busca: location.search, online: true, meta: sessao.net?.meta || null, wpnMode: 'all', mapa: currentMap })
-    : economiaLigada({ busca: location.search, wpnMode: selecaoArmas.wpnMode, mapa: currentMap });
-  const _armasDaPartida = [...new Set([charWeapon(charId), ...matchWeapons, _qaVmWeapon, !sessao && cenario?.weapon, economia ? 'pistol' : null])].filter(Boolean);
-  const _vmStartWeapon = (!sessao && cenario?.weapon) || _qaVmWeapon || (sessao
+    ? economiaLigada({ busca: location.search, online: true, meta: sessao.net?.meta || null, wpnMode: 'all', mapa: mapaLancamento })
+    : economiaLigada({ busca: location.search, wpnMode: selecaoArmas.wpnMode, mapa: mapaLancamento });
+  const _armasDaPartida = [...new Set([charWeapon(charId), ...matchWeapons, _qaVmWeapon, !sessao && cenarioLancamento?.weapon, economia ? 'pistol' : null])].filter(Boolean);
+  const _vmStartWeapon = (!sessao && cenarioLancamento?.weapon) || _qaVmWeapon || (sessao
     ? sessao.net.meta.roster.find((r) => r.id === sessao.net.yourEnt)?.weapon || charWeapon(charId)
     : economia ? 'pistol' : settings.wpnMode === 'awp' ? 'awp' : settings.wpnMode === 'knife' ? 'knife'
       : settings.wpnMode === 'pistols' ? 'pistol' : charWeapon(charId));
@@ -2386,7 +2387,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
         ...Object.values(playerWeaponSkins).map(preloadWeaponSkinCandidate),
         playerKnifeSkinId ? preloadWeaponSkinCandidate(playerKnifeSkinId) : null,
         sfx.preloadWeaponSamples(_armasDaPartida),
-        ehMapaJavaporcos(currentMap) ? sfx.preloadJavaporcos().catch(e => console.warn('JAV-AUDIO: preload falhou', e)) : null,
+        ehMapaJavaporcos(mapaLancamento) ? sfx.preloadJavaporcos().catch(e => console.warn('JAV-AUDIO: preload falhou', e)) : null,
         preloadMapProps(mapPropIds(mapaPartida)),
         preloadMapAmbientLife(mapaPartida, { mobileAuto: MOBILE_AUTO }),
         mapaPartida.preload ? mapaPartida.preload() : null,
@@ -2398,7 +2399,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   if (lancamentoPerdeu(meuLancamento)) return;
   if (sessao) await preloadMapProps(mapaPartida.props || [], { required: true });
   if (introAbort.signal.aborted || lancamentoPerdeu(meuLancamento)) return;
-  if (ehMapaJavaporcos(currentMap) && !continuaPartida && (!testMode || params.get('hordeintro') === '1')) {
+  if (ehMapaJavaporcos(mapaLancamento) && !continuaPartida && (!testMode || params.get('hordeintro') === '1')) {
     window.__gameLaunch?.ready('partida');
     hideLoading();
     await apresentarJavaporcos(introAbort.signal);
@@ -2412,12 +2413,12 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   game = new Game({
     /* MP: o servidor manda no tamanho — sobrescreve AMBOS os campos do formato local
        (o allyBots/enemyBots do save não pode vencer o teamSize da sala). */
-    settings: settingsDaPartida, cenario: sessao || typeof cenario === 'undefined' ? null : cenario,
+    settings: settingsDaPartida, cenario: sessao || typeof cenarioLancamento === 'undefined' ? null : cenarioLancamento,
     renderer, textures, sfx,
-    playerCharId: charId, playerSkinId, playerEyewearId, playerGloveId, playerWeaponSkins, playerKnifeSkinId, playerTeam: side, playerFaction: faction, enemyFaction: enemyFac, mapId: currentMap,
+    playerCharId: charId, playerSkinId, playerEyewearId, playerGloveId, playerWeaponSkins, playerKnifeSkinId, playerTeam: side, playerFaction: faction, enemyFaction: enemyFac, mapId: mapaLancamento,
     nickname: $('nick-input').value, testMode, mobile: TOUCH, matchRoster, matchWeapons, economia,
-    ctf: MAPS[currentMap].objectiveMode ? false : matchMode === 'ctf',
-    arena: !sessao && !MAPS[currentMap].objectiveMode && matchMode === 'arena',
+    ctf: MAPS[mapaLancamento].objectiveMode ? false : modoLancamento === 'ctf',
+    arena: !sessao && !MAPS[mapaLancamento].objectiveMode && modoLancamento === 'arena',
     /* `mpFactory`+`net` ligam a autoridade do servidor. Espectador roda `dedicated`, senão
        sobrariam nove corpos locais para dez entidades e um jogador ficaria invisível. */
     mpFactory: sessao ? makeNetcode : null,
@@ -2425,7 +2426,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
     dedicated: !!(sessao && sessao.net.espectador),
     /* online: o teto é o da sala (meta.roundsMax do servidor; nó antigo sem o campo = padrão
        5 / 3) e o fim vem do servidor; o teto local (1–15) só vale offline. */
-    roundsMax: ehMapaJavaporcos(currentMap) ? 1 : (sessao ? (sanitizeRounds(sessao.net.meta.roundsMax) || undefined) : matchRounds()),
+    roundsMax: ehMapaJavaporcos(mapaLancamento) ? 1 : (sessao ? (sanitizeRounds(sessao.net.meta.roundsMax) || undefined) : roundsLancamento),
     onMatchEnd: recordMatchStats,
     recordTraining: trainingEnabled(),
     onTrainingFrames: sendTrainingFrames,
@@ -2468,11 +2469,11 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   _funnel('match_start', _tipoDaPartida());    // funil: começou a jogar (017), separado por tipo
   _lobbySaiuPraPartida();    // funil (084): quem entrou em partida não é mais "parado no lobby"
   if (!continuaPartida) sendGameStarted();
-  if (!continuaPartida) contagem.partidaIniciada({ map: currentMap, mode: modoEfetivoAtual(), game: sessao ? 'mp' : 'sp' });
+  if (!continuaPartida) contagem.partidaIniciada({ map: mapaLancamento, mode: modoEfetivoAtual(), game: sessao ? 'mp' : 'sp' });
   retryPending();
   armSwitchHook();
   game.onOpenSettings = () => { game.setPaused(true); settingsReturn = 'pause-menu'; show('settings-panel'); };
-  game.onCamViewChange = (mode) => { if (!cenario) { settings.camView = mode; $('set-camera').value = mode; saveSettings(); } };
+  game.onCamViewChange = (mode) => { if (!cenarioLancamento) { settings.camView = mode; $('set-camera').value = mode; saveSettings(); } };
   // pausa nova = botão destrutivo desarmado (senão um "CLIQUE DE NOVO" velho sobrevive
   // até a pausa seguinte e o primeiro clique já confirmaria)
   /* `applyCinematicScreen` morreu no 495a6d889 e a chamada ficou: o `ReferenceError` dentro
@@ -2533,7 +2534,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   /* `mode` faltava, e sem ele metade da pergunta não tem resposta: dá para saber QUE MAPA
      as pessoas escolhem, não SE escolhem captura ou rodadas. O `match_end` manda os quatro
      com os mesmos nomes — é o que permite comparar quem começa com quem termina. */
-  try { window.va?.('event', { name: 'game_start', data: { team, character: charId, map: currentMap, mode: activeModeId(game) } }); } catch {}
+  try { window.va?.('event', { name: 'game_start', data: { team, character: charId, map: mapaLancamento, mode: activeModeId(game) } }); } catch {}
   /* UM FUNIL SÓ pra "assumir o input". Isto era um `requestPointerLock` duplicado do que
      o `game._requestLock()` já fazia — e a duplicata é que deixava a trava de atalhos sem
      lugar pra morar no começo da partida (o RETOMAR passava pelo funil, o COMEÇAR não). */

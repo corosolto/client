@@ -85,3 +85,14 @@ test('leaving a scenario restores the ordinary session', async () => {
   const gameSource = await readFile(new URL('../public/js/game.js', import.meta.url), 'utf8');
   assert.doesNotMatch(gameSource, /this\.cenario\s*=.*cenarioDaUrl\(location\.search\)/, 'later games must not reread the scenario URL');
 });
+
+test('scenario launch binds map, mode and scenario across awaits', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const source = await readFile(new URL('../public/js/main.js', import.meta.url), 'utf8');
+  const launch = source.slice(source.indexOf('async function startGame('), source.indexOf('function quitToMenu('));
+  assert.match(launch, /const mapaLancamento = currentMap, modoLancamento = matchMode, cenarioLancamento =/);
+  assert.match(launch, /comMapaCarregado\(mapaLancamento/);
+  assert.match(launch, /mapId: mapaLancamento/);
+  assert.match(launch, /cenario: sessao.*cenarioLancamento/);
+  assert.match(launch, /modoLancamento === 'ctf'/);
+});
