@@ -73,6 +73,11 @@ test('scenario exit tears down then reloads without only the scenario parameter'
   const quit = source.match(/function quitToMenu\(\) \{([\s\S]*?)\n\}\n\n\/\* ---------------- presença/)[1];
   assert.match(quit, /soltarPartida\(\);[\s\S]*searchParams.delete\('cenario'\);[\s\S]*location.replace\(url.href\)/);
   assert.match(source, /game\?\.cenario\) \{ quitToMenu\(\); return; \}/);
+  // reiniciar e revanche (startGame) repetem o cenário no mesmo link; só a saída para o menu o remove
+  assert.match(source, /async function startGame\([^\n]*\) \{\n[^\n]*\n  if \([^\n]*game\?\.cenario\) \{ if \(online\) quitToMenu\(\); else repetirCenario\(\); return; \}/);
+  const repetir = source.match(/function repetirCenario\(\) \{([\s\S]*?)\n\}\n/)[1];
+  assert.match(repetir, /soltarPartida\(\);\n  location\.reload\(\);/);
+  assert.doesNotMatch(repetir, /searchParams\.delete/);
   assert.match(source, /popstate', \(\) => \{ if \(cenario\) quitToMenu\(\)/);
   // home legado (?home=legacy): sem o bloco do hub, o voltar do navegador também encerra o cenário
   assert.match(source, /\n\} else \{\n[^\n]*\n  addEventListener\('popstate', \(\) => \{ if \(cenario\) quitToMenu\(\); \}\);\n\}\n/);

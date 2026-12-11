@@ -2153,7 +2153,8 @@ addEventListener('pointerdown', _menuOnce);
 addEventListener('keydown', _menuOnce);
 
 async function startGame(team, charId, enemyFaction, online = false) {
-  if (typeof cenario !== 'undefined' && cenario && typeof game !== 'undefined' && game?.cenario) { quitToMenu(); return; }
+  // Reiniciar e revanche repetem o cenário: a página volta ao mesmo link, no mesmo estado inicial.
+  if (typeof cenario !== 'undefined' && cenario && typeof game !== 'undefined' && game?.cenario) { if (online) quitToMenu(); else repetirCenario(); return; }
   if (cenario && !online) {
     currentMap = cenario.map; matchMode = 'rounds';
     team = cenario.team; charId = cenario.character; enemyFaction = null;
@@ -2549,6 +2550,13 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   if (!testMode) game._requestLock();
   /* RÉGUA:launch-race cauda fim */
 }
+function repetirCenario() {
+  try { if (typeof sendTelemetry === 'function') sendTelemetry(); } catch {}
+  try { if (game) game.dispose(); } catch (e) { console.error('dispose falhou ao repetir o cenário', e); }
+  soltarPartida();
+  location.reload();
+}
+
 function quitToMenu() {
   // corta a vinheta de round ao sair da partida (pedido do dono): o teto de 25 s do
   // audio.js e o corte no _startRound cobrem a partida em andamento, mas nenhum dos dois
