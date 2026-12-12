@@ -34,7 +34,7 @@ sem Durable Objects, filas ou workflows, com `[vars]`, R2 e assets):
 |---|---|---|
 | GET | `/workers/services/csb-staging` | `preUploadApiChecks` (tags e tag do script) |
 | GET | `/workers/scripts/csb-staging/secrets` | `checkRemoteSecretsOverride` (há `[vars]` e bindings) |
-| GET | `/workers/scripts/csb-staging/versions` | lista de versões, query `page`, `per_page`, `deployable` |
+| GET | `/workers/workers/csb-staging/versions` | `listar-versoes.mjs`, query `page`, `per_page` (o wrangler não chama) |
 | POST | `/workers/scripts/csb-staging/assets-upload-session` | `syncAssets` abre a sessão |
 | POST | `/workers/assets/upload` (`?base64=true`) | `syncAssets` envia os lotes com o JWT da sessão |
 | POST | `/workers/assets/upload/<hash de 32 hex>` | `syncAssets` no modo de um asset por pedido, decidido pelo JWT |
@@ -71,18 +71,24 @@ segmentos `[A-Za-z0-9._-]` sem `.`/`..`. É a única chamada do `wrangler r2 obj
 Roda dentro do proxy e lê todas as versões do `csb-staging`, página a página. Imprime
 `{"versoes": N, "comTag": [ids]}` com as versões cuja anotação `workers/tag` é a tag pedida.
 
-A [listagem documentada](https://developers.cloudflare.com/api/workers/legacy/scripts/versions/methods/list/)
-aceita `page` e `per_page` e responde só `result.items[]` (com `id`), sem `result_info`. A prova
-de lista completa usa só isso: a primeira página com menos de `per_page` versões é a última, e,
-se ela não veio vazia, a página seguinte precisa vir vazia. Essa página a mais reprova a API que
-corta `per_page` abaixo do pedido ou ignora `page`, que de outro modo pareceriam uma lista curta.
+Lê a [lista da Workers API](https://developers.cloudflare.com/api/workers/versions/methods/list/),
+`GET /accounts/<conta>/workers/workers/csb-staging/versions` (`worker_id` "can be ID or name"). É ela
+que documenta `annotations["workers/tag"]` ("User-provided identifier for the version") em cada
+versão; a [lista legada](https://developers.cloudflare.com/api/workers/legacy/scripts/versions/methods/list/)
+em `/workers/scripts/.../versions` documenta só `id`, `metadata` e `number`, e nela a ausência da tag
+não prova nada. `result` é a lista; `annotations` fora de objeto ou `workers/tag` fora de string
+reprovam, e a resposta no formato legado (`result.items`) também. `per_page` documentado vai de 1 a 100.
 
-Quando `result_info` vem, cada campo presente é conferido e nunca dispensa a prova acima:
-`page`, `per_page` e `count` iguais ao pedido e ao recebido; `total_count` e `total_pages` iguais
-em todas as páginas e coerentes entre si (`total_pages` = teto de `total_count`/`per_page`, ou 0
-ou 1 para lista vazia); página curta ou vazia antes do total, versões acima do total ou além das
-páginas declaradas, e fim numa página diferente da declarada reprovam. Também reprovam página
-repetida, versão sem `id`, resposta fora do formato e mais de 400 páginas.
+A primeira página com menos de `per_page` versões é a última, e, se ela não veio vazia, a página
+seguinte precisa vir vazia. Essa página a mais reprova a API que corta `per_page` abaixo do pedido
+ou ignora `page`, que de outro modo pareceriam uma lista curta.
+
+`result_info` é opcional no contrato. Quando vem, cada campo presente é conferido e nunca dispensa
+a prova acima: `page`, `per_page` e `count` iguais ao pedido e ao recebido; `total_count` e
+`total_pages` iguais em todas as páginas e coerentes entre si (`total_pages` = teto de
+`total_count`/`per_page`, ou 0 ou 1 para lista vazia); página curta ou vazia antes do total, versões
+acima do total ou além das páginas declaradas, e fim numa página diferente da declarada reprovam.
+Também reprovam página repetida, versão sem `id`, resposta fora do formato e mais de 400 páginas.
 
 ## Isolamento
 

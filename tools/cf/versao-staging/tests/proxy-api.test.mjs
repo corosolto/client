@@ -13,6 +13,7 @@ const CONTA = '0123456789abcdef0123456789abcdef';
 const TOKEN = 'token-real-que-nao-pode-vazar';
 const SCRIPT = fileURLToPath(new URL('../proxy-api.mjs', import.meta.url));
 const W = `/client/v4/accounts/${CONTA}/workers/scripts/${WORKER}`;
+const WW = `/client/v4/accounts/${CONTA}/workers/workers/${WORKER}`;
 
 async function upstreamFalso({ atraso = 0, resultado = (req) => ({ ok: req.url }), status = 200, perde = false } = {}) {
   const pedidos = [];
@@ -84,6 +85,10 @@ test('recusa tudo fora da lista sem tocar o upstream', async (t) => {
     ['GET', `/client/v4/zones/abc/workers/routes`],
     ['PATCH', `/client/v4/accounts/${CONTA}/workers/services/${WORKER}`],
     ['GET', `/client/v4/accounts/${CONTA}/workers/scripts/csb-prod/versions`],
+    ['GET', `${W}/versions?page=1&per_page=25`],
+    ['GET', `${W}/versions?deployable=true`],
+    ['GET', `/client/v4/accounts/${CONTA}/workers/workers/csb-prod/versions`],
+    ['POST', `${WW}/versions`],
     ['POST', `/client/v4/accounts/${CONTA}/r2/buckets`],
     ['GET', `/client/v4/accounts/${CONTA}/r2/buckets/corosolto-private/objects/x`],
     ['GET', `/client/v4/accounts/ffffffffffffffffffffffffffffffff/workers/services/${WORKER}`],
@@ -103,11 +108,11 @@ test('recusa tudo fora da lista sem tocar o upstream', async (t) => {
 
 test('recusa query fora da lista e chave ausente ou errada', async (t) => {
   const c = await cenario(t);
-  assert.equal((await pede(c.porta, 'GET', `${W}/versions?page=1&force=true`, { auth: c.chave })).status, 403);
-  assert.equal((await pede(c.porta, 'GET', `${W}/versions?page=1&page=2`, { auth: c.chave })).status, 403);
-  assert.equal((await pede(c.porta, 'GET', `${W}/versions?page=1`)).status, 403);
-  assert.equal((await pede(c.porta, 'GET', `${W}/versions?page=1`, { auth: `Bearer ${TOKEN}` })).status, 403);
-  assert.equal((await pede(c.porta, 'GET', `${W}/versions?page=2&per_page=25`, { auth: c.chave })).status, 200);
+  assert.equal((await pede(c.porta, 'GET', `${WW}/versions?page=1&force=true`, { auth: c.chave })).status, 403);
+  assert.equal((await pede(c.porta, 'GET', `${WW}/versions?page=1&page=2`, { auth: c.chave })).status, 403);
+  assert.equal((await pede(c.porta, 'GET', `${WW}/versions?page=1`)).status, 403);
+  assert.equal((await pede(c.porta, 'GET', `${WW}/versions?page=1`, { auth: `Bearer ${TOKEN}` })).status, 403);
+  assert.equal((await pede(c.porta, 'GET', `${WW}/versions?page=2&per_page=100`, { auth: c.chave })).status, 200);
   assert.equal(c.up.pedidos.length, 1);
   assert.equal(c.proxy.recusas.length, 4);
 });
@@ -170,7 +175,7 @@ test('sem 2xx, sem resposta ou sem id, nada é gravado como versão', async (t) 
     if (caso.nota) assert.match(c.registro(), caso.nota);
   }
   const c = await cenario(t, { upstream: { resultado: () => ({ id: 'x' }) } });
-  await pede(c.porta, 'GET', `${W}/versions?page=1&per_page=25`, { auth: c.chave });
+  await pede(c.porta, 'GET', `${WW}/versions?page=1&per_page=100`, { auth: c.chave });
   assert.ok(!existsSync(path.join(c.dir, 'estado', 'versao-enviada')));
 });
 

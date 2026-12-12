@@ -1,12 +1,8 @@
 #!/usr/bin/env node
 // Lê TODAS as versões do csb-staging, página a página, e imprime as que levam a tag:
 //   node listar-versoes.mjs --tag=<12 hex>  ->  {"versoes": N, "comTag": ["<id>", ...]}
-// Roda dentro do proxy-api.mjs (usa CLOUDFLARE_API_BASE_URL e a chave dele).
-//
-// O contrato documentado da listagem só garante `page` e `per_page` no pedido e
-// `result.items[].id` na resposta, sem `result_info`. Fim provado só com isso: a primeira página
-// com menos de `per_page` itens e, se ela não vier vazia, a seguinte vazia (pega `per_page` cortado
-// pela API e `page` ignorado). `result_info`, quando vem, é conferido e nunca dispensa essa prova.
+// Roda dentro do proxy-api.mjs (usa CLOUDFLARE_API_BASE_URL e a chave dele). Contrato documentado
+// e prova de lista completa: README.md, seção listar-versoes.mjs.
 import { pathToFileURL } from 'node:url';
 
 import { WORKER } from './proxy-api.mjs';
@@ -33,21 +29,31 @@ function confereInfo(info, { pagina, porPagina, itens, declarado }) {
   return { total, paginas };
 }
 
-export async function listarVersoes({ base, chave, conta, tag, porPagina = 25, maxPaginas = 400, buscar = fetch }) {
+function tagDe(v, pagina) {
+  const { annotations } = v;
+  if (annotations === undefined) return undefined;
+  if (annotations === null || typeof annotations !== 'object' || Array.isArray(annotations)) throw new Error(`página ${pagina}: versão ${v.id} com annotations fora do formato`);
+  const valor = annotations['workers/tag'];
+  if (valor !== undefined && typeof valor !== 'string') throw new Error(`página ${pagina}: versão ${v.id} com workers/tag fora do formato`);
+  return valor;
+}
+
+export async function listarVersoes({ base, chave, conta, tag, porPagina = 100, maxPaginas = 400, buscar = fetch }) {
   if (!/^[0-9a-f]{12}$/.test(tag || '')) throw new Error('--tag precisa ter 12 hex');
+  if (!Number.isInteger(porPagina) || porPagina < 1 || porPagina > 100) throw new Error('per_page documentado vai de 1 a 100');
   const vistos = new Set();
   const comTag = [];
   const declarado = {};
   let curta = 0;
   for (let pagina = 1; ; pagina += 1) {
     if (pagina > maxPaginas) throw new Error(`mais de ${maxPaginas} páginas de versões; lista incompleta`);
-    const url = `${base}/accounts/${conta}/workers/scripts/${WORKER}/versions?page=${pagina}&per_page=${porPagina}`;
+    const url = `${base}/accounts/${conta}/workers/workers/${WORKER}/versions?page=${pagina}&per_page=${porPagina}`;
     const res = await buscar(url, { headers: { authorization: `Bearer ${chave}` } });
     const json = await res.json().catch(() => null);
-    if (!res.ok || json?.success !== true || !Array.isArray(json.result?.items)) {
+    if (!res.ok || json?.success !== true || !Array.isArray(json.result)) {
       throw new Error(`página ${pagina} da lista de versões fora do formato (HTTP ${res.status})`);
     }
-    const { items } = json.result;
+    const items = json.result;
     const { total, paginas } = confereInfo(json.result_info, { pagina, porPagina, itens: items.length, declarado });
     if (items.length > porPagina) throw new Error(`página ${pagina} trouxe ${items.length} versões, acima de ${porPagina}`);
     if (curta) {
@@ -58,7 +64,7 @@ export async function listarVersoes({ base, chave, conta, tag, porPagina = 25, m
       if (typeof v?.id !== 'string' || !v.id) throw new Error(`página ${pagina} tem versão sem id`);
       if (vistos.has(v.id)) throw new Error(`página ${pagina} repetiu a versão ${v.id}; paginação não confiável`);
       vistos.add(v.id);
-      if (v.annotations?.['workers/tag'] === tag) comTag.push(v.id);
+      if (tagDe(v, pagina) === tag) comTag.push(v.id);
     }
     if (total !== undefined && vistos.size > total) throw new Error(`${vistos.size} versões lidas, acima das ${total} declaradas`);
     if (paginas !== undefined && items.length && pagina > Math.max(paginas, 1)) throw new Error(`página ${pagina} trouxe versões além das ${paginas} páginas declaradas`);

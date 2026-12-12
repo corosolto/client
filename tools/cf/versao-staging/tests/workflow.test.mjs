@@ -143,7 +143,7 @@ test('POST sem resposta: o resumo marca inconclusivo e o run falha sem segundo P
   assert.match(r.resumo, /POST enviado sem resposta com ID; inconclusivo/);
 });
 
-test('lista no formato documentado da Cloudflare, sem result_info: o envio passa com um POST', async (t) => {
+test('lista no formato documentado da Workers API, sem result_info: o envio passa com um POST', async (t) => {
   const antigas = Array.from({ length: 27 }, (_, i) => ({ id: `antiga-${i}`, annotations: { 'workers/tag': 'outra' } }));
   const api = await apiFalsa({ documentado: true, versoes: antigas });
   t.after(api.fecha);
@@ -152,9 +152,9 @@ test('lista no formato documentado da Cloudflare, sem result_info: o envio passa
   assert.equal(api.estado.posts, 1);
   assert.match(r.resumo, new RegExp(`Versão criada \\(resposta do POST\\): ${ID}\\n`));
   assert.match(r.saidas, new RegExp(`version_id=${ID}\\n`));
-  const listas = api.estado.trafego.filter((l) => l.startsWith('GET /workers/scripts/csb-staging/versions'));
-  assert.deepEqual(listas, ['?page=1&per_page=25', '?page=2&per_page=25', '?page=3&per_page=25', '?page=1&per_page=25', '?page=2&per_page=25', '?page=3&per_page=25']
-    .map((q) => `GET /workers/scripts/csb-staging/versions${q}`));
+  const listas = api.estado.trafego.filter((l) => l.includes('/versions') && l.startsWith('GET '));
+  assert.deepEqual(listas, ['?page=1&per_page=100', '?page=2&per_page=100', '?page=1&per_page=100', '?page=2&per_page=100']
+    .map((q) => `GET /workers/workers/csb-staging/versions${q}`));
 });
 
 test('lista sem versões que declara 7 páginas para o envio antes do POST', async (t) => {
@@ -163,7 +163,7 @@ test('lista sem versões que declara 7 páginas para o envio antes do POST', asy
   const r = await ensaioEnvio(t, api);
   assert.equal(r.codigo, 1, r.saida);
   assert.equal(api.estado.posts, 0);
-  assert.match(r.saida, /0 versões em 7 páginas de 25; paginação incoerente/);
+  assert.match(r.saida, /0 versões em 7 páginas de 100; paginação incoerente/);
   assert.ok(!existsSync(path.join(r.f.raiz, 'systemd-run.args')), 'o wrangler não pode ter rodado');
 });
 

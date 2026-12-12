@@ -26,13 +26,15 @@ export async function apiFalsa({ modo = 'normal', versoes = [], info = {}, docum
     };
     if (!url.pathname.startsWith(`${base}/`) || req.headers.authorization !== `Bearer ${TOKEN_FALSO}`) { envia(null, 401); return; }
     if (req.method === 'GET' && fim === '/workers/services/csb-staging') { envia({ default_environment: { script: { tag: 'abc', tags: [] } } }); return; }
-    if (req.method === 'GET' && fim === '/workers/scripts/csb-staging/versions') {
+    if (req.method === 'GET' && fim === '/workers/workers/csb-staging/versions') {
       if (estado.modo === 'sem-preview-e-lista' && estado.posts > 0) { envia(null, 503); return; }
       const visiveis = ['resposta-perdida', 'lista-atrasada'].includes(estado.modo) ? estado.versoes.filter((v) => !v.atrasada) : estado.versoes;
       const page = Number(url.searchParams.get('page'));
       const per = Number(url.searchParams.get('per_page'));
-      const items = visiveis.slice((page - 1) * per, page * per).map(({ id, annotations }) => ({ id, number: 1, metadata: { source: 'wrangler' }, annotations }));
-      envia({ items }, 200, documentado ? {} : { result_info: { page, per_page: per, total_count: visiveis.length, ...(estado.posts ? {} : info) } });
+      const items = visiveis.slice((page - 1) * per, page * per).map(({ id, annotations }, i) => ({
+        id, number: (page - 1) * per + i + 1, created_on: '2026-12-01T00:00:00Z', urls: [], source: 'wrangler', annotations,
+      }));
+      envia(items, 200, documentado ? {} : { result_info: { page, per_page: per, total_count: visiveis.length, ...(estado.posts ? {} : info) } });
       return;
     }
     if (req.method === 'POST' && fim === '/workers/scripts/csb-staging/versions') {
