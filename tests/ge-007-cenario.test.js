@@ -260,6 +260,30 @@ test('diff on the link does not change the scenario difficulty', async () => {
   assert.equal(comHard.mul, 0.5);
 });
 
+test('economia=0 on the link does not turn the scenario shop off', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const { readFile } = await import('node:fs/promises');
+  const main = await readFile(new URL('../public/js/main.js', import.meta.url), 'utf8');
+  assert.match(main, /: economiaLigada\(\{ busca: cenarioLancamento \? '' : location\.search, wpnMode: selecaoArmas\.wpnMode/);
+  const codigo = `
+    const { bootGame, initTextures } = await import('./tools/eval/harness.mjs');
+    const { cenarioDaUrl } = await import('./public/js/game.js');
+    const c = cenarioDaUrl('?cenario=piscina-vestiario-canto');
+    const r = [];
+    for (const com of [false, true]) {
+      const g = bootGame(c.map, { textures: initTextures(), bots: 0, cenario: com ? c : null, economia: true });
+      r.push({ com, loja: g._ecoLigada });
+      g.world.ambience?.dispose();
+    }
+    console.log('RESULTADO ' + JSON.stringify(r));`;
+  const res = spawnSync(process.execPath, ['--input-type=module', '-e', codigo], { cwd: new URL('..', import.meta.url), encoding: 'utf8', env: { ...process.env, SIM_QS: 'economia=0' } });
+  assert.equal(res.status, 0, res.stderr.slice(-1500));
+  const [sem, com] = JSON.parse(res.stdout.match(/RESULTADO (.*)/)[1]);
+  // sem cenário o `?economia=0` segue desligando a loja; com o cenário ela fica ligada
+  assert.deepEqual(sem, { com: false, loja: false });
+  assert.deepEqual(com, { com: true, loja: true });
+});
+
 test('the scenario hint replaces the legacy shortcut bar, which announces M', async () => {
   const { readFile } = await import('node:fs/promises');
   const main = await readFile(new URL('../public/js/main.js', import.meta.url), 'utf8');

@@ -899,7 +899,8 @@ export class Game {
     this.flashTex = textures.flash;
     // TRETA$ substitui o arsenal; contraprovas em docs/visual-consistency/PICKUPS-FLASH.md.
     this.dedicated = !!dedicated;
-    this._ecoLigada = !!economia && economiaLigada({ busca: location.search, online: this.online, dedicado: this.dedicated, meta: net?.meta || null, wpnMode: this._wpnMode(), mapa: this._mapId });
+    // o cenário fixa a loja ligada: o `?economia=0` do link não a desliga
+    this._ecoLigada = !!economia && economiaLigada({ busca: cenario ? '' : location.search, online: this.online, dedicado: this.dedicated, meta: net?.meta || null, wpnMode: this._wpnMode(), mapa: this._mapId });
     // TRETA$ substitui o arsenal; ARMAS GRÁTIS NO CHÃO só no modo Javaporcos (economia
     // desligada nele): fora dele o chão só entrega arma que alguém derrubou.
     const gratisNoChao = MAPAS_PICKUP_GRATIS.has(this._mapId);

@@ -2374,7 +2374,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
      hoje. VS BOTS: regra de sempre, e o mapa Javaporcos fica sem loja (armas grátis no chão). */
   const economia = sessao
     ? economiaLigada({ busca: location.search, online: true, meta: sessao.net?.meta || null, wpnMode: 'all', mapa: mapaLancamento })
-    : economiaLigada({ busca: location.search, wpnMode: selecaoArmas.wpnMode, mapa: mapaLancamento });
+    : economiaLigada({ busca: cenarioLancamento ? '' : location.search, wpnMode: selecaoArmas.wpnMode, mapa: mapaLancamento });
   const _armasDaPartida = [...new Set([charWeapon(charId), ...matchWeapons, _qaVmWeapon, !sessao && cenarioLancamento?.weapon, economia ? 'pistol' : null])].filter(Boolean);
   const _vmStartWeapon = (!sessao && cenarioLancamento?.weapon) || _qaVmWeapon || (sessao
     ? sessao.net.meta.roster.find((r) => r.id === sessao.net.yourEnt)?.weapon || charWeapon(charId)
