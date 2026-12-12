@@ -63,6 +63,8 @@ GLTFLoader.prototype.load = function (url, done, progress, fail) {
     const bytes = fs.readFileSync(assetPath(copy ? 'models/anims/extras.glb' : swapped));
     const gltf = await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
     if (copy) gltf.animations = gltf.animations.filter((clip) => clip.name === copy[1]);
+    // os bytes trocados levam o nome do lado pedido, para passar o nome que o loader confere e chegar à medição
+    if (swapped !== url) for (const clip of gltf.animations) clip.name = String(url).match(/strafe_(left|right)\.glb/)[0].replace('.glb', '');
     // mutante: os clipes compartilhados de strafe trocam de nome no extras.glb (a referência troca de lado)
     if (process.argv.includes('--mutante=compartilhado-trocado') && String(url).includes('anims/extras.glb')) {
       for (const clip of gltf.animations) if (/^strafe_(left|right)$/.test(clip.name)) clip.name = clip.name === 'strafe_left' ? 'strafe_right' : 'strafe_left';

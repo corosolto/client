@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 
 if (!process.argv[2]) {
-  for (const scenario of ['delay', '404']) {
+  for (const scenario of ['delay', '404', 'trocado']) {
     const child = spawnSync(process.execPath, [fileURLToPath(import.meta.url), scenario], { stdio: 'inherit' });
     if (child.status !== 0) process.exitCode = 1;
   }
@@ -37,7 +37,10 @@ if (!process.argv[2]) {
         }
       }
       if (String(url).includes('/anims/extras.glb')) await extrasGate;
-      const bytes = fs.readFileSync(assetPath(url));
+      // trocado: a primeira resposta do lado direito traz os bytes do lado esquerdo
+      const servido = scenario === 'trocado' && rightRequests === 1 && String(url).includes('/esquerdomacho/strafe_right.glb')
+        ? String(url).replace('strafe_right.glb', 'strafe_left.glb') : url;
+      const bytes = fs.readFileSync(assetPath(servido));
       done(await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), ''));
     }).catch((error) => { if (fail) fail(error); else throw error; });
   };

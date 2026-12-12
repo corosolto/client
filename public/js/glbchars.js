@@ -237,8 +237,10 @@ function esquerdomachoAkStrafe() {
       ['strafe_right', loadGLB(assetUrl('models/anims/esquerdomacho/strafe_right.glb'))],
     ].map(async ([name, request]) => {
       const glb = await request;
-      if (!glb.animations[0]) throw new Error(`Missing ${name} animation`);
-      return [name, glb.animations[0]];
+      // o clipe vem pelo nome do lado: um arquivo trocado na entrega (o esquerdo servido como direito) não liga
+      const clip = glb.animations.find((a) => a.name === name);
+      if (!clip) throw new Error(`Missing ${name} animation (got ${glb.animations.map((a) => a.name).join(', ') || 'none'})`);
+      return [name, clip];
     })).then(Object.fromEntries).catch(error => {
       console.warn('[glbchars] Esquerdomacho AK strafe unavailable', error);
       _esquerdomachoAkStrafeP = null;
