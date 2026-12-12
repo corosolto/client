@@ -188,9 +188,11 @@ check_suite_id, created, event, head_sha, status", e `head_sha` seria o commit d
 workflow, não o enviado. Para o run, e nada é enviado, se:
 
 - alguma página vier fora do formato (`total_count` inteiro, `workflow_runs` lista; cada run com `id`,
-  `run_number` e `display_title`), repetir `id` ou `run_number`, ou `total_count` mudar entre páginas
+  `run_number`, `workflow_id` e `display_title`), repetir `id` ou `run_number`, ou `total_count` mudar entre páginas
   ou não for o número de runs lidos;
 - houver mais de 1000 runs;
+- algum run da resposta tiver `workflow_id` diferente do deste run: o endpoint lista só os runs do
+  workflow pedido, e um run de outro workflow com o mesmo número taparia uma lacuna;
 - a lista não trouxer este run (`GITHUB_RUN_ID` com o `GITHUB_RUN_NUMBER`) com `display_title` igual a
   `cf-staging-version <sha>`;
 - faltar algum `run_number` entre 1 e o deste run. O [contexto

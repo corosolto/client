@@ -53,6 +53,15 @@ test('um run posterior do mesmo commit, ainda na fila, não barra o anterior', a
   assert.match(r.saida, /sem lacuna até o #2/);
 });
 
+test('run de outro workflow na resposta recusa, mesmo tapando uma lacuna', async (t) => {
+  const r = await confere(t, [run(1, OUTRO, { workflow_id: 777 })]);
+  assert.equal(r.codigo, 1, r.saida);
+  assert.match(r.saida, /a lista trouxe o run #1 de outro workflow \(777, este é 4242\); leitura não confiável/);
+  const semId = await confere(t, [run(1, OUTRO, { workflow_id: null })]);
+  assert.equal(semId.codigo, 1, semId.saida);
+  assert.match(semId.saida, /workflow_id e display_title são obrigatórios/);
+});
+
 test('run apagado antes deste, de qualquer commit, recusa: pode ter enviado', async (t) => {
   const r = await confere(t, [run(1), run(3)]);
   assert.equal(r.codigo, 1, r.saida);

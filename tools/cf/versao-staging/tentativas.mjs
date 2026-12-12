@@ -35,8 +35,9 @@ export async function conferirTentativas({ api, repo, token, sha, runId, runNumb
     if (total > MAX_RUNS) throw new Error(`${total} runs, acima de ${MAX_RUNS}; histórico incompleto`);
     if (json.workflow_runs.length > porPagina) throw new Error(`página ${pagina} trouxe ${json.workflow_runs.length} runs, acima de ${porPagina}`);
     for (const r of json.workflow_runs) {
-      if (!r || !Number.isSafeInteger(r.id) || r.id < 1 || !Number.isSafeInteger(r.run_number) || r.run_number < 1 || typeof r.display_title !== 'string') {
-        throw new Error(`página ${pagina} com run fora do formato (id, run_number e display_title são obrigatórios)`);
+      if (!r || !Number.isSafeInteger(r.id) || r.id < 1 || !Number.isSafeInteger(r.run_number) || r.run_number < 1 || typeof r.display_title !== 'string'
+        || !Number.isSafeInteger(r.workflow_id) || r.workflow_id < 1) {
+        throw new Error(`página ${pagina} com run fora do formato (id, run_number, workflow_id e display_title são obrigatórios)`);
       }
       if (porId.has(r.id) || porNumero.has(r.run_number)) throw new Error(`página ${pagina} repetiu o run ${r.id} (#${r.run_number}); leitura não confiável`);
       porId.set(r.id, r);
@@ -47,6 +48,9 @@ export async function conferirTentativas({ api, repo, token, sha, runId, runNumb
   if (porId.size !== total) throw new Error(`${porId.size} runs lidos, ${total} declarados; histórico incompleto`);
   const proprio = porId.get(meuId);
   if (!proprio || proprio.run_number !== meuNumero) throw new Error(`a lista não traz este run (${meuId}, #${meuNumero}); histórico incompleto`);
+  // Só runs deste workflow contam: um run de outro workflow com o mesmo número taparia uma lacuna.
+  const alheio = [...porId.values()].find((r) => r.workflow_id !== proprio.workflow_id);
+  if (alheio) throw new Error(`a lista trouxe o run #${alheio.run_number} de outro workflow (${alheio.workflow_id}, este é ${proprio.workflow_id}); leitura não confiável`);
   if (proprio.display_title !== titulo(sha)) {
     throw new Error(`este run aparece como ${JSON.stringify(proprio.display_title)}, não ${JSON.stringify(titulo(sha))}; o run-name não identifica o commit`);
   }

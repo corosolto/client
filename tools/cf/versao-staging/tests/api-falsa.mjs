@@ -121,6 +121,7 @@ const conta = e.CLOUDFLARE_API_BASE_URL + '/accounts/' + e.CLOUDFLARE_ACCOUNT_ID
 export const REPO = 'corosolto/client';
 export const GH_TOKEN_FALSO = 'gh-token-falso-so-local';
 export const tituloRun = (sha) => `cf-staging-version ${sha}`;
+export const WORKFLOW_ID = 4242;
 
 // API de runs do GitHub falsa: GET /repos/<repo>/actions/workflows/cf-staging-version.yml/runs, do
 // mais novo ao mais antigo. runs: [{ id, run_number, display_title, status, conclusion }].
@@ -136,7 +137,7 @@ export async function githubFalso({ runs = [], ajusta } = {}) {
     const page = Number(url.searchParams.get('page'));
     const per = Number(url.searchParams.get('per_page'));
     const todos = [...estado.runs].sort((a, b) => b.run_number - a.run_number);
-    const json = { total_count: todos.length, workflow_runs: todos.slice((page - 1) * per, page * per).map((r) => ({ path: '.github/workflows/cf-staging-version.yml', event: 'workflow_dispatch', head_branch: 'main', ...r })) };
+    const json = { total_count: todos.length, workflow_runs: todos.slice((page - 1) * per, page * per).map((r) => ({ path: '.github/workflows/cf-staging-version.yml', workflow_id: WORKFLOW_ID, event: 'workflow_dispatch', head_branch: 'main', ...r })) };
     responde(200, ajusta?.(json, page) ?? json);
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
