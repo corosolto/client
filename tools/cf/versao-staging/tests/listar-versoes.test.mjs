@@ -298,7 +298,28 @@ test('a tag legível de latest conta mesmo quando a lista omite annotations', as
   const outra = doze();
   await assert.rejects(lista(api(outra, { ultima: { ...outra[0], annotations: { 'workers/tag': TAG } } })), /latest|mais recente traz a tag abcdef012345 e a lista traz outra/);
   const depois = { ...v[0], annotations: { 'workers/tag': TAG } };
-  assert.deepEqual(so(await lista(api(v, { ultimaDepois: depois }), { desde: 12 })), { versoes: 12, comTag: [id(12)] });
+  await assert.rejects(lista(api(v, { ultimaDepois: depois }), { desde: 12 }), new RegExp(`versão mais recente ${id(12)} mudou entre as duas leituras de latest`));
+});
+
+test('o mesmo id com campos diferentes em latest, na lista ou no deployment reprova antes da cobertura', async () => {
+  // A lista dá 32 dias à mais recente e às listadas, e latest dá 1: a idade da lista não pode reduzir o piso.
+  const velha = historico(200, { idade: () => 32, tags: [50] }).filter((v) => v.number >= 101);
+  const ultima = { ...velha[0], created_on: new Date(AGORA - DIA).toISOString() };
+  await assert.rejects(lista(api(velha, { ultima }), { porPagina: 100 }), new RegExp(`versão ${id(200)} traz created_on diferente no latest e na lista`));
+  const v = doze();
+  for (const [campo, valor] of [['urls', ['https://x.workers.dev']], ['annotations', { 'workers/tag': 'outra', 'workers/message': 'm' }], ['source', 'api']]) {
+    const listada = { ...v[0], source: 'wrangler' };
+    const lido = { ...v[0], source: 'wrangler', [campo]: valor };
+    await assert.rejects(lista(api([listada, ...v.slice(1)], { ultima: lido })), new RegExp(`traz ${campo} diferente no latest e na lista`), campo);
+  }
+  const mudou = { ...v[0], created_on: new Date(AGORA - 2 * DIA).toISOString() };
+  await assert.rejects(lista(api(v, { ultimaDepois: mudou })), /mudou entre as duas leituras de latest/);
+  const outraUrl = { ...v[0], urls: ['https://y.workers.dev'] };
+  await assert.rejects(lista(api(v, { ultimaDepois: outraUrl })), /mudou entre as duas leituras de latest/);
+  const repetida = { deployments: [{ id: 'd', versions: [{ version_id: id(12), percentage: 50 }, { version_id: id(12), percentage: 50 }] }] };
+  await assert.rejects(lista(api(v, { deployments: repetida })), new RegExp(`deployment atual repete a versão ${id(12)}`));
+  const reordenada = { ...v[0], annotations: { ...v[0].annotations }, urls: [...v[0].urls] };
+  assert.deepEqual(so(await lista(api(v, { ultima: Object.fromEntries(Object.entries(reordenada).reverse()) }))), { versoes: 12, comTag: [] });
 });
 
 test('resposta fora do formato e paginação sem fim reprovam', async () => {

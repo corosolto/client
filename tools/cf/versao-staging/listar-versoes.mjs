@@ -77,6 +77,18 @@ function confereInfo(info, { pagina, porPagina, itens, declarado, ultima }) {
   return { total, paginas };
 }
 
+const canonico = (x) => JSON.stringify(x, (_, v) => (v && typeof v === 'object' && !Array.isArray(v)
+  ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, v[k]])) : v));
+
+// Um id, um valor por campo: campo presente nas duas leituras e diferente torna a fotografia contraditória.
+function confereMesmaVersao(a, b, ondeA, ondeB) {
+  for (const k of Object.keys(a)) {
+    if (Object.hasOwn(b, k) && canonico(a[k]) !== canonico(b[k])) {
+      throw new Error(`a versão ${a.id} traz ${k} diferente ${ondeA} e ${ondeB}; leitura contraditória`);
+    }
+  }
+}
+
 // undefined quando a leitura não traz a tag: `annotations` e `workers/tag` são opcionais no contrato.
 function tagDe(v, onde) {
   const { annotations } = v;
@@ -101,7 +113,7 @@ export async function listarVersoes({ base, chave, conta, tag, desde, porPagina 
   const objeto = (r) => r !== null && typeof r === 'object' && !Array.isArray(r);
   const maisRecente = async () => {
     const { result } = await pede(`${raiz}/latest`, 'versão mais recente', objeto);
-    return { ...versaoDocumentada(result, 'versão mais recente'), tag: tagDe(result, 'versão mais recente') };
+    return { ...versaoDocumentada(result, 'versão mais recente'), tag: tagDe(result, 'versão mais recente'), bruta: result };
   };
   const ultima = await maisRecente();
   const vistos = new Set();
@@ -127,7 +139,7 @@ export async function listarVersoes({ base, chave, conta, tag, desde, porPagina 
       if (porNumero.has(doc.number)) throw new Error(`página ${pagina} repetiu o number ${doc.number}; paginação não confiável`);
       if (doc.number > ultima.number) throw new Error(`versão ${v.id} com number ${doc.number}, acima da mais recente (${ultima.number})`);
       vistos.add(v.id);
-      porNumero.set(doc.number, { ...doc, tag: tagDe(v, `página ${pagina}`) });
+      porNumero.set(doc.number, { ...doc, tag: tagDe(v, `página ${pagina}`), bruta: v });
     }
     if (total !== undefined && vistos.size > total) throw new Error(`${vistos.size} versões lidas, acima das ${total} declaradas`);
     if (paginas !== undefined && items.length && pagina > Math.max(paginas, 1)) throw new Error(`página ${pagina} trouxe versões além das ${paginas} páginas declaradas`);
@@ -147,9 +159,12 @@ export async function listarVersoes({ base, chave, conta, tag, desde, porPagina 
   const atual = deployments[0];
   if (!objeto(atual) || !Array.isArray(atual.versions) || !atual.versions.length) throw new Error('sem deployment atual com versões; o csb-staging está implantado');
   let soma = 0;
+  const implantadas = new Set();
   for (const item of atual.versions) {
     const { version_id: id, percentage } = objeto(item) ? item : {};
     if (typeof id !== 'string' || !UUID.test(id)) throw new Error('deployment atual com version_id fora do formato');
+    if (implantadas.has(id)) throw new Error(`deployment atual repete a versão ${id}; leitura contraditória`);
+    implantadas.add(id);
     if (typeof percentage !== 'number' || !(percentage >= 0 && percentage <= 100)) throw new Error(`deployment atual com percentage fora do formato em ${id}`);
     soma += percentage;
     if (!vistos.has(id)) throw new Error(`a versão implantada ${id} não está na lista`);
@@ -159,8 +174,10 @@ export async function listarVersoes({ base, chave, conta, tag, desde, porPagina 
   if (depois.id !== ultima.id || depois.number !== ultima.number) {
     throw new Error(`a versão mais recente mudou durante a leitura (${ultima.number} -> ${depois.number}); dispare de novo`);
   }
+  if (canonico(depois.bruta) !== canonico(ultima.bruta)) throw new Error(`a versão mais recente ${ultima.id} mudou entre as duas leituras de latest; dispare de novo`);
   const listada = porNumero.get(ultima.number);
   if (listada?.id !== ultima.id) throw new Error(`a lista não traz a versão mais recente ${ultima.id} (number ${ultima.number})`);
+  confereMesmaVersao(ultima.bruta, listada.bruta, 'no latest', 'na lista');
   for (const t of [ultima.tag, depois.tag]) {
     if (t === undefined) continue;
     if (listada.tag !== undefined && listada.tag !== t) throw new Error(`a versão mais recente traz a tag ${t} e a lista traz ${listada.tag}; leitura contraditória`);

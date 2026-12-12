@@ -93,8 +93,11 @@ POST quando a completude é provada por dados documentados, e qualquer falha par
 envio:
 
 1. `GET .../versions/latest` ("the most recently created Worker version") antes e depois da leitura
-   tem o mesmo `id` e `number`, e essa versão está na lista. Nenhuma versão listada passa do
-   `number` dela, e nenhum `number` se repete.
+   devolve o mesmo objeto, campo a campo, e essa versão está na lista. Nenhuma versão listada passa
+   do `number` dela, e nenhum `number` se repete. Um mesmo `id` não pode trazer valores diferentes:
+   todo campo presente em `latest` e na lista (`created_on`, `urls`, `annotations` e os demais) precisa
+   ser igual nas duas, e o deployment atual não pode repetir um `version_id`. Essa conferência vem
+   antes da prova de cobertura do item 4, porque a idade de uma versão define o piso dela.
 2. Toda versão listada tem `id` UUID, `number` inteiro a partir de 1 e `created_on` (os três
    obrigatórios no contrato), e `created_on` não diminui quando `number` cresce. `created_on` é
    `date-time` no contrato: só vale RFC 3339 com data e hora completas e data de calendário real
