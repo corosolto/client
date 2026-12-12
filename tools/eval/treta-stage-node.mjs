@@ -5,8 +5,10 @@ import {registerHooks} from 'node:module';
 import {readGLB} from './tp-mount-probe.mjs';
 
 const PALCO = new URL('../../public/js/treta-stage.js', import.meta.url).href;
-const THREE_URL = import.meta.resolve('three');
-const GLTF_URL = import.meta.resolve('three/addons/loaders/GLTFLoader.js');
+// three vem do vendor, como no navegador (importmap); não depende de node_modules
+const VENDOR = new URL('../../public/vendor/', import.meta.url);
+const THREE_URL = new URL('three.module.js', VENDOR).href;
+const GLTF_URL = new URL('addons/loaders/GLTFLoader.js', VENDOR).href;
 
 // three do palco: tudo real, menos o que precisa de GPU
 const threeFalso = `export * from ${JSON.stringify(THREE_URL)};
@@ -22,6 +24,8 @@ registerHooks({
   resolve(specifier, context, next) {
     if (context.parentURL === PALCO && specifier === 'three') return {url: 'data:text/javascript,' + encodeURIComponent(threeFalso), shortCircuit: true};
     if (context.parentURL === PALCO && specifier === 'three/addons/loaders/GLTFLoader.js') return {url: 'data:text/javascript,' + encodeURIComponent(loaderFalso), shortCircuit: true};
+    if (specifier === 'three') return {url: THREE_URL, shortCircuit: true};
+    if (specifier.startsWith('three/addons/')) return {url: new URL(specifier.slice('three/'.length), VENDOR).href, shortCircuit: true};
     return next(specifier, context);
   },
   load(url, context, next) {
