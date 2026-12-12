@@ -3,7 +3,7 @@
 // real; o comando filho recebe uma chave aleatória. Uso e lista: tools/cf/versao-staging/README.md.
 import { spawn } from 'node:child_process';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
-import { appendFileSync, mkdirSync, openSync, closeSync, writeSync } from 'node:fs';
+import { appendFileSync, mkdirSync, openSync, closeSync, writeFileSync, writeSync } from 'node:fs';
 import http from 'node:http';
 import https from 'node:https';
 import path from 'node:path';
@@ -15,6 +15,7 @@ export const WRANGLER_VERSAO = '4.164.0';
 export const UPSTREAM_PADRAO = 'https://api.cloudflare.com/client/v4';
 const PREFIXO = '/client/v4';
 const LIMITE_CORPO = 256 * 1024 * 1024;
+export const ARQUIVO_VERSAO = 'versao-enviada';
 const CABECALHOS_IDA = ['content-type', 'accept', 'user-agent', 'cloudflare-workers-script-api-date'];
 const CABECALHOS_VOLTA = ['content-type', 'retry-after', 'cf-ray'];
 const ENV_REMOVIDAS = [
@@ -35,7 +36,7 @@ export function regras(perfil, conta) {
       { metodo: 'POST', caminho: `${w}/assets-upload-session`, query: [] },
       { metodo: 'POST', caminho: `${a}/workers/assets/upload`, query: ['base64'], jwt: true },
       { metodo: 'POST', casa: (p) => new RegExp(`^${a}/workers/assets/upload/[0-9a-f]{32}$`).test(p), query: [], jwt: true },
-      { metodo: 'POST', caminho: `${w}/versions`, query: ['bindings_inherit'], unico: 'post-versao' },
+      { metodo: 'POST', caminho: `${w}/versions`, query: ['bindings_inherit'], unico: 'post-versao', guardaId: ARQUIVO_VERSAO },
       { metodo: 'GET', caminho: `${a}/workers/workers/${WORKER}`, query: [] },
     ];
   }
@@ -84,10 +85,23 @@ export function criaProxy({ perfil, conta, token, upstream = UPSTREAM_PADRAO, re
   const recusas = [];
   if (estado) mkdirSync(estado, { recursive: true });
 
-  const registra = (metodo, alvo, status, motivo) => {
-    const linha = `${new Date().toISOString()} ${metodo} ${alvo.split(conta).join('<conta>')} -> ${status}${motivo ? ` RECUSADO: ${motivo}` : ''}`;
+  const registra = (metodo, alvo, status, motivo, nota) => {
+    const linha = `${new Date().toISOString()} ${metodo} ${alvo.split(conta).join('<conta>')} -> ${status}${motivo ? ` RECUSADO: ${motivo}` : ''}${nota ? ` ${nota}` : ''}`;
     log(`[proxy-api] ${linha}`);
     if (registro) appendFileSync(registro, `${linha}\n`);
+  };
+
+  // Grava o ID antes de devolver a resposta: o resumo do run o tem mesmo que o cliente a perca.
+  const guardaId = (arquivo, resposta) => {
+    let id;
+    try { id = JSON.parse(resposta.toString('utf8'))?.result?.id; } catch { id = undefined; }
+    if (typeof id !== 'string' || !/^[0-9A-Za-z-]{1,64}$/.test(id)) return 'versão sem id na resposta';
+    try {
+      writeFileSync(path.join(estado, arquivo), `${id}\n`, { flag: 'wx', mode: 0o600 });
+    } catch (error) {
+      return `versão ${id} não gravada (${error.code || error.message})`;
+    }
+    return `versão ${id}`;
   };
 
   const server = http.createServer(async (req, res) => {
@@ -159,8 +173,10 @@ export function criaProxy({ perfil, conta, token, upstream = UPSTREAM_PADRAO, re
       volta.on('end', () => {
         const fora = {};
         for (const nome of CABECALHOS_VOLTA) if (volta.headers[nome] !== undefined) fora[nome] = volta.headers[nome];
-        registra(metodo, alvo, volta.statusCode, null);
-        responde(volta.statusCode, Buffer.concat(partes), fora);
+        const resposta = Buffer.concat(partes);
+        const nota = regra.guardaId && volta.statusCode >= 200 && volta.statusCode < 300 ? guardaId(regra.guardaId, resposta) : null;
+        registra(metodo, alvo, volta.statusCode, null, nota);
+        responde(volta.statusCode, resposta, fora);
       });
       volta.on('error', () => { registra(metodo, alvo, 502, null); responde(502, corpoErro('resposta do upstream interrompida')); });
     });

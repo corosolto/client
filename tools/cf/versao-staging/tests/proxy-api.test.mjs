@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, statSync } from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
@@ -14,7 +14,7 @@ const TOKEN = 'token-real-que-nao-pode-vazar';
 const SCRIPT = fileURLToPath(new URL('../proxy-api.mjs', import.meta.url));
 const W = `/client/v4/accounts/${CONTA}/workers/scripts/${WORKER}`;
 
-async function upstreamFalso({ atraso = 0 } = {}) {
+async function upstreamFalso({ atraso = 0, resultado = (req) => ({ ok: req.url }), status = 200, perde = false } = {}) {
   const pedidos = [];
   const server = http.createServer((req, res) => {
     const partes = [];
@@ -22,8 +22,9 @@ async function upstreamFalso({ atraso = 0 } = {}) {
     req.on('end', () => {
       pedidos.push({ metodo: req.method, url: req.url, auth: req.headers.authorization, corpo: Buffer.concat(partes).toString() });
       setTimeout(() => {
-        res.writeHead(200, { 'content-type': 'application/json', 'set-cookie': 'x=1' });
-        res.end(JSON.stringify({ success: true, result: { ok: req.url }, errors: [], messages: [] }));
+        if (perde) { req.socket.destroy(); return; }
+        res.writeHead(status, { 'content-type': 'application/json', 'set-cookie': 'x=1' });
+        res.end(JSON.stringify({ success: status < 300, result: resultado(req), errors: [], messages: [] }));
       }, atraso);
     });
   });
@@ -43,8 +44,8 @@ function pede(porta, metodo, caminho, { auth, corpo } = {}) {
   });
 }
 
-async function cenario(t, { perfil = 'upload', atraso = 0, timeoutMs, estado } = {}) {
-  const up = await upstreamFalso({ atraso });
+async function cenario(t, { perfil = 'upload', atraso = 0, timeoutMs, estado, upstream = {} } = {}) {
+  const up = await upstreamFalso({ atraso, ...upstream });
   const dir = mkdtempSync(path.join(os.tmpdir(), 'proxy-api-'));
   const linhas = [];
   const proxy = criaProxy({
@@ -133,6 +134,44 @@ test('POST que estoura o tempo conta como o único; a nova tentativa é recusada
   const r2 = await pede(c.porta, 'POST', `${W}/versions?bindings_inherit=strict`, { auth: c.chave, corpo: 'bundle' });
   assert.equal(r2.status, 403);
   assert.equal(c.up.pedidos.length, 1);
+});
+
+test('grava o ID da versão quando o POST volta 2xx, mesmo que o cliente perca a resposta', async (t) => {
+  const id = 'aabbccdd-0000-4000-8000-0123456789ab';
+  const c = await cenario(t, { atraso: 150, upstream: { resultado: () => ({ id, metadata: { has_preview: true } }) } });
+  const arquivo = path.join(c.dir, 'estado', 'versao-enviada');
+  // O cliente desiste antes da resposta, como um wrangler que perde a conexão.
+  const req = http.request({ host: '127.0.0.1', port: c.porta, method: 'POST', path: `${W}/versions?bindings_inherit=strict`, headers: { authorization: c.chave } });
+  req.on('error', () => {});
+  req.end('bundle');
+  await new Promise((r) => setTimeout(r, 50));
+  req.destroy();
+  for (let i = 0; i < 50 && !existsSync(arquivo); i += 1) await new Promise((r) => setTimeout(r, 20));
+  assert.equal(c.up.pedidos.length, 1);
+  assert.equal(readFileSync(arquivo, 'utf8'), `${id}\n`);
+  assert.equal(statSync(arquivo).mode & 0o777, 0o600);
+  assert.match(c.registro(), new RegExp(`POST \\S+/versions\\?bindings_inherit=strict -> 200 versão ${id}`));
+  assert.ok(!readFileSync(arquivo, 'utf8').includes(TOKEN));
+});
+
+test('sem 2xx, sem resposta ou sem id, nada é gravado como versão', async (t) => {
+  const casos = [
+    { upstream: { status: 500, resultado: () => ({ id: 'aabbccdd-0000-4000-8000-0123456789ab' }) }, status: 500 },
+    { upstream: { perde: true }, status: 502 },
+    { upstream: { resultado: () => ({ id: 'id com espaço\n' }) }, status: 200, nota: /versão sem id na resposta/ },
+    { upstream: { resultado: () => ({}) }, status: 200, nota: /versão sem id na resposta/ },
+  ];
+  for (const caso of casos) {
+    const c = await cenario(t, { upstream: caso.upstream });
+    const r = await pede(c.porta, 'POST', `${W}/versions?bindings_inherit=strict`, { auth: c.chave, corpo: 'bundle' });
+    assert.equal(r.status, caso.status);
+    assert.ok(!existsSync(path.join(c.dir, 'estado', 'versao-enviada')));
+    assert.ok(existsSync(path.join(c.dir, 'estado', 'post-versao')));
+    if (caso.nota) assert.match(c.registro(), caso.nota);
+  }
+  const c = await cenario(t, { upstream: { resultado: () => ({ id: 'x' }) } });
+  await pede(c.porta, 'GET', `${W}/versions?page=1&per_page=25`, { auth: c.chave });
+  assert.ok(!existsSync(path.join(c.dir, 'estado', 'versao-enviada')));
 });
 
 test('upload de asset leva o JWT da sessão, nunca o token real', async (t) => {

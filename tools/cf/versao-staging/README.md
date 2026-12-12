@@ -48,7 +48,11 @@ uma API falsa), compare as linhas do registro com as tabelas e só então mude a
 
 O POST de versão passa uma vez por execução do workflow: o primeiro cria o marcador
 `post-versao` em `--estado` (abertura exclusiva) antes de repassar, e qualquer outro POST,
-inclusive o retry interno do wrangler depois de timeout ou 5xx, recebe 403. A reexecução do
+inclusive o retry interno do wrangler depois de timeout ou 5xx, recebe 403. Quando esse POST volta
+2xx, o proxy grava o `result.id` da resposta em `--estado/versao-enviada` (modo 600) antes de
+devolvê-la ao cliente e acrescenta `versão <id>` à linha do registro. O passo de envio escreve
+esse ID no resumo antes de ler a saída do wrangler, o subdomínio ou a lista; com o marcador
+`post-versao` e sem `versao-enviada`, o resumo marca o POST como inconclusivo. A reexecução do
 run (`github.run_attempt` acima de 1) é recusada no primeiro passo, porque o `--estado` do run
 anterior se perdeu e o POST dele pode ter gravado a versão sem aparecer ainda na lista.
 

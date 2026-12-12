@@ -198,8 +198,9 @@ jobs:
           set -euo pipefail
           [ "$(bash "$FERRAMENTAS/tools/cf/versao-staging/hash-ferramentas.sh" "$FERRAMENTAS")" = "$HASH_FERRAMENTAS" ] \
             || { echo "::error::as ferramentas mudaram depois do hash"; exit 1; }
+          ESTADO="$RUNNER_TEMP/proxy-estado"
           PROXY=(node "$FERRAMENTAS/tools/cf/versao-staging/proxy-api.mjs" --perfil=upload
-            --registro="$RUNNER_TEMP/proxy-api.log" --estado="$RUNNER_TEMP/proxy-estado")
+            --registro="$RUNNER_TEMP/proxy-api.log" --estado="$ESTADO")
           LISTA=(node "$FERRAMENTAS/tools/cf/versao-staging/listar-versoes.mjs")
           # Uma versão por commit aprovado: a tag curta marca a versão, e uma nova execução
           # para se ela já existe (o POST pode ter passado mesmo com o run falhando depois).
@@ -217,16 +218,27 @@ jobs:
             --tag "$TAG" --message "version $SHA" 2>&1 | tee "$RUNNER_TEMP/wrangler-version-upload.log"
           ENVIO=${PIPESTATUS[0]}
           set -e
-          # O resumo sai antes de qualquer conferência: um run que falha depois ainda registra
-          # a versão enviada.
-          VERSION_ID=$(jq -r 'select(.type == "version-upload") | .version_id // empty' "$WRANGLER_OUTPUT_FILE_PATH" 2>/dev/null | tail -n 1 || true)
-          URL=$(jq -r 'select(.type == "version-upload") | .preview_url // empty' "$WRANGLER_OUTPUT_FILE_PATH" 2>/dev/null | tail -n 1 || true)
+          # Primeiro o que o proxy viu na resposta do POST, antes de qualquer outra leitura: um
+          # run que falha depois ainda registra a versão criada.
+          POSTADA=$(head -n 1 "$ESTADO/versao-enviada" 2>/dev/null || true)
+          if [ -n "$POSTADA" ]; then
+            RESULTADO_POST="Versão criada (resposta do POST): $POSTADA"
+          elif [ -e "$ESTADO/post-versao" ]; then
+            RESULTADO_POST="Versão: POST enviado sem resposta com ID; inconclusivo até conferir a lista de versões do csb-staging"
+          else
+            RESULTADO_POST="Versão: nenhum POST de versão"
+          fi
           {
             echo "### Versão do csb-staging enviada sem promover"
             echo "Commit: $SHA"
             echo "Revisão: $REVISAO"
             echo "Tag: $TAG"
-            echo "Versão: ${VERSION_ID:-não informada pelo wrangler (saída $ENVIO)}"
+            echo "$RESULTADO_POST"
+          } >> "$GITHUB_STEP_SUMMARY"
+          VERSION_ID=$(jq -r 'select(.type == "version-upload") | .version_id // empty' "$WRANGLER_OUTPUT_FILE_PATH" 2>/dev/null | tail -n 1 || true)
+          URL=$(jq -r 'select(.type == "version-upload") | .preview_url // empty' "$WRANGLER_OUTPUT_FILE_PATH" 2>/dev/null | tail -n 1 || true)
+          {
+            echo "Versão segundo o wrangler: ${VERSION_ID:-não informada (saída $ENVIO)}"
             echo "URL: ${URL:-ausente}"
           } >> "$GITHUB_STEP_SUMMARY"
           # Com erro ou timeout o POST pode ter gravado: a lista por tag diz o que existe.
@@ -236,10 +248,12 @@ jobs:
           echo "Versões com a tag $TAG: ${COM_TAG:-nenhuma}" >> "$GITHUB_STEP_SUMMARY"
           if [ "$ENVIO" != 0 ]; then echo "::error::o envio saiu com $ENVIO; versões com a tag $TAG: ${COM_TAG:-nenhuma}"; exit 1; fi
           if [ "$QTD" != 1 ]; then echo "::error::$QTD versões com a tag $TAG: ${COM_TAG:-nenhuma}"; exit 1; fi
+          if [ -z "$POSTADA" ]; then echo "::error::o proxy não registrou o ID da resposta do POST (com a tag: $COM_TAG)"; exit 1; fi
           if [ -z "$VERSION_ID" ] || [ -z "$URL" ]; then
             echo "::error::Wrangler não retornou ID e URL da versão (ID: ${VERSION_ID:-ausente}; URL: ${URL:-ausente}; com a tag: $COM_TAG)"
             exit 1
           fi
+          if [ "$VERSION_ID" != "$POSTADA" ]; then echo "::error::o wrangler informou $VERSION_ID, mas o POST criou $POSTADA"; exit 1; fi
           if [ "$VERSION_ID" != "$COM_TAG" ]; then echo "::error::a versão enviada ($VERSION_ID) não é a que leva a tag $TAG ($COM_TAG)"; exit 1; fi
           if [[ "$URL" != "https://${VERSION_ID:0:8}-"*.workers.dev ]]; then echo "::error::URL de preview inesperada: $URL"; exit 1; fi
           echo "version_id=$VERSION_ID" >> "$GITHUB_OUTPUT"
