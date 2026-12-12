@@ -327,6 +327,36 @@ test('tuning parameters on the scenario link do not reach the game', async () =>
   assert.equal(rodar('sala=ABC&cenario=piscina-vestiario-canto&pace=1').busca, 'sala=ABC&cenario=piscina-vestiario-canto&pace=1');
 });
 
+test('the page cleans the scenario link before any other script reads the URL', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const vm = await import('node:vm');
+  const astro = await readFile(new URL('../src/pages/index.astro', import.meta.url), 'utf8');
+  const { buscaLimpaDoCenario, IDS_DE_CENARIO, PARAMETROS_DE_BORDA } = await import('../public/js/cenarios.js');
+  // apibase (`api`), contagem (`debug`), o tema (`ui`) e o i18n (`lang`) leem a busca ao carregar: o primeiro script da página limpa antes
+  const head = astro.slice(astro.indexOf('<head>'));
+  const primeiro = head.match(/<script\b[^>]*>([\s\S]*?)<\/script>/);
+  assert.match(primeiro[0], /^<script is:inline define:vars=\{\{ IDS_DE_CENARIO, PARAMETROS_DE_BORDA \}\}>/);
+  assert.match(astro, /^import \{ IDS_DE_CENARIO, PARAMETROS_DE_BORDA \} from '\.\.\/\.\.\/public\/js\/cenarios\.js';$/m);
+  const rodar = (search) => {
+    const loc = { pathname: '/jogar', search, hash: '#x' };
+    const history = { state: { s: 1 }, replaceState(estado, _t, url) { assert.deepEqual(estado, { s: 1 }); const u = new URL(url, 'https://example.test'); loc.pathname = u.pathname; loc.search = u.search; loc.hash = u.hash; } };
+    vm.runInNewContext(primeiro[1], { location: loc, history, URLSearchParams, IDS_DE_CENARIO, PARAMETROS_DE_BORDA });
+    return loc;
+  };
+  const casos = ['', '?api=/review-api&debug=1', '?cenario=piscina-vestiario-canto',
+    '?api=/review-api&cenario=piscina-vestiario-canto&debug=1&ui=legacy&lang=en&botfair=0',
+    '?jogo=1&lang=en&cenario=piscina-vestiario-canto', '?cenario=nao-existe&api=/x', '?sala=ABC&cenario=piscina-vestiario-canto&api=/x',
+    '?cenario=piscina-vestiario-canto&cenario=outro&oficina=1'];
+  for (const busca of casos) {
+    const loc = rodar(busca);
+    assert.equal(loc.search, buscaLimpaDoCenario(busca) ?? busca, busca);
+    assert.equal(loc.hash, '#x');
+    assert.equal(loc.pathname, '/jogar');
+  }
+  assert.equal(rodar('?api=/review-api&cenario=piscina-vestiario-canto&debug=1&ui=legacy&lang=en').search, '?cenario=piscina-vestiario-canto');
+  assert.deepEqual([...IDS_DE_CENARIO], ['piscina-vestiario-canto']);
+});
+
 test('the scenario hint replaces the legacy shortcut bar, which announces M', async () => {
   const { readFile } = await import('node:fs/promises');
   const main = await readFile(new URL('../public/js/main.js', import.meta.url), 'utf8');

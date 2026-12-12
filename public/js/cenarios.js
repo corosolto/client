@@ -13,6 +13,7 @@ export function cenarioDaUrl(search) {
 
 // `jogo=1` é a escolha de jogar na WebView: sem ele a borda manda a página de volta para /app
 export const PARAMETROS_DE_BORDA = Object.freeze(['jogo']);
+export const IDS_DE_CENARIO = Object.freeze(Object.keys(CENARIOS));
 
 // busca do link limpo: `?cenario=` e o que a borda usa; null quando não é link de cenário
 export function buscaLimpaDoCenario(search) {
