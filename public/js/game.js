@@ -60,6 +60,7 @@ import { assetUrl } from './data/asseturl.js';
 import { gradeColisores, candidatosColisao } from './collider_grid.js';
 import { usarIndiceEstatico } from './shot_surfaces.js';
 import { indexLajesRaycast } from './lajes_raycast_index.js';
+export { cenarioDaUrl } from './cenarios.js';
 usarIndiceEstatico(indexLajesRaycast);
 export { saidaPenetracao, resolverRaio };
 // Reexporta pra não quebrar quem já consumia a tabela daqui: server/room.js (servidor
@@ -156,6 +157,8 @@ export const sanitizeRounds = (v) => {
   const n = Math.round(Number(v));
   return Number.isFinite(n) && n >= 1 && n <= ROUNDS_CUSTOM_MAX ? n : 0;
 };
+// O cenário é só em rounds: teto inválido cai no padrão. O Game e o card VS leem daqui, então não divergem.
+export const roundsDoCenario = (cenario) => sanitizeRounds(cenario.rounds) || ROUNDS_MAX;
 const CTF_MATCH_TIME = 480;
 const CTF_CLOCK_SHOW = 60;
 // O round SEMPRE queimava os 99s e ganhava quem tivesse mais kills — sem virada, sem clímax.
@@ -713,11 +716,12 @@ const BOT_SKILLS = [  { p: 0.32, tier: 'ruim', skill: 0.62 },
 // "morri e ENTENDI por que", não "morri do nada": no normal o bot mediano passa a reagir em
 // ~0.5-0.8 s (era ~0.25 s) e a errar os primeiros tiros de rajada.
 const DIFF_MUL = { easy: 0.50, normal: 0.72, hard: 1.00, insane: 1.35 };
-function diffKey(settings) {
-  const k = String(QS.get('diff') || (settings && settings.difficulty) || 'normal').toLowerCase();
+function diffKey(settings, cenario = null) {
+  // o cenário fixa a dificuldade nos settings dele: o `?diff=` do link não a troca
+  const k = String((!cenario && QS.get('diff')) || (settings && settings.difficulty) || 'normal').toLowerCase();
   return DIFF_MUL[k] !== undefined ? k : 'normal';
 }
-function diffMul(settings) { return DIFF_MUL[diffKey(settings)]; }
+function diffMul(settings, cenario = null) { return DIFF_MUL[diffKey(settings, cenario)]; }
 function rollBotSkill(mul = 1) {
   let r = Math.random();
   for (const s of BOT_SKILLS) { if (r < s.p) return s.skill * mul; r -= s.p; }
@@ -821,8 +825,18 @@ export function aguardarPreloads(loads) {
    dev.html: reduzido ~metade do pico percebido; mínimo deixa rastro sem estourar. */
 const FX_CLARAO = { normal: 1, reduzido: 0.45, minimo: 0.15 };
 
+export function aplicarCenarioVida(game, cenario) {
+  if (!cenario) return;
+  const p = game.player, weapon = cenario.weapon;
+  p.pos.set(cenario.x, cenario.y, cenario.z);
+  p.yaw = cenario.yaw; p.pitch = cenario.pitch;
+  p.primary = weapon; p.weapon = weapon;
+  p.ammo[weapon] = { mag: WEAPONS[weapon].mag, res: WEAPONS[weapon].reserve };
+  game.setCamView('first');
+}
+
 export class Game {
-  constructor({ renderer, textures, sfx, settings, playerCharId, playerSkinId = null, playerEyewearId = null, playerGloveId = null, playerWeaponSkins = {}, playerKnifeSkinId = null, playerTeam, playerFaction, enemyFaction, nickname, mapId, ctf, arena = false, roundsMax, testMode = false, mobile = false, matchRoster = null, matchWeapons = null, onQuit, onMatchEnd, onTrainingFrames, recordTraining = false, dedicated = false, mpFactory = null, net = null, economia = false }) {
+  constructor({ renderer, textures, sfx, settings, cenario = null, playerCharId, playerSkinId = null, playerEyewearId = null, playerGloveId = null, playerWeaponSkins = {}, playerKnifeSkinId = null, playerTeam, playerFaction, enemyFaction, nickname, mapId, ctf, arena = false, roundsMax, testMode = false, mobile = false, matchRoster = null, matchWeapons = null, onQuit, onMatchEnd, onTrainingFrames, recordTraining = false, dedicated = false, mpFactory = null, net = null, economia = false }) {
     this._ctfOpt = ctf;
     this._arenaOpt = arena;
     /* Texturas criadas POR ESTA PARTIDA (sangue, fumaça, bandeira, zona, decalques).
@@ -876,7 +890,8 @@ export class Game {
     this.flashTex = textures.flash;
     // TRETA$ substitui o arsenal; contraprovas em docs/visual-consistency/PICKUPS-FLASH.md.
     this.dedicated = !!dedicated;
-    this._ecoLigada = !!economia && economiaLigada({ busca: location.search, online: this.online, dedicado: this.dedicated, meta: net?.meta || null, wpnMode: this._wpnMode(), mapa: this._mapId });
+    // o cenário fixa a loja ligada: o `?economia=0` do link não a desliga
+    this._ecoLigada = !!economia && economiaLigada({ busca: cenario ? '' : location.search, online: this.online, dedicado: this.dedicated, meta: net?.meta || null, wpnMode: this._wpnMode(), mapa: this._mapId });
     // TRETA$ substitui o arsenal; ARMAS GRÁTIS NO CHÃO só no modo Javaporcos (economia
     // desligada nele): fora dele o chão só entrega arma que alguém derrubou.
     const gratisNoChao = MAPAS_PICKUP_GRATIS.has(this._mapId);
@@ -988,10 +1003,10 @@ export class Game {
        `?pace=1` devolve o alvo de abates pra quem quiser comparar (era `?pace=0` que
        desligava; o padrão inverteu junto com a decisão). */
     this.killsToWin = PACE ? Math.max(KILLS_MIN, teamSize * KILLS_PER_PLAYER) : Infinity;
-    this._diffMul = diffMul(this.settings);
+    this._diffMul = diffMul(this.settings, cenario);
     // dano do bot contra o JOGADOR agora depende da dificuldade escolhida no menu (antes era
     // 0.85 fixo — o seletor não mudava nada além do sorteio de skill).
-    this._botDmgPlayer = BOT_FAIR ? (BOT_DMG_BY_DIFF[diffKey(this.settings)] ?? 0.72) : BOT_DMG_PLAYER;
+    this._botDmgPlayer = BOT_FAIR ? (BOT_DMG_BY_DIFF[diffKey(this.settings, cenario)] ?? 0.72) : BOT_DMG_PLAYER;
     // Equilíbrio de times: o roster (regra de N×N garantido, repete com aviso se a facção não
     // tem elenco — ver pickMatchRoster) vem sorteado do main.js ou é sorteado aqui (arnês/testes).
     const vipExtra = !matchRoster && this.world.mode === 'escort';   // VIP é corpo a mais em B (elencoDaEscolta)
@@ -1404,11 +1419,15 @@ export class Game {
     // com CTF nem depende de query string escondida.
     this.arena = !!this._arenaOpt;
     this.ctf = !this.arena && this.world.mode !== 'horde' && this.world.mode !== 'escort'
-      && (!!this._ctfOpt || (new URLSearchParams(location.search).get('ctf') === '1'));
+      // o cenário fixa o modo em rounds: o `?ctf=1` do link não o troca por Captura
+      && (!!this._ctfOpt || (!cenario && new URLSearchParams(location.search).get('ctf') === '1'));
     /* TETO DE RODADAS LIVRE (1–15, ROUNDS_CUSTOM_MAX): era whitelist [1,3,5,7] — o dono
        pediu número customizado. Fora do intervalo cai no padrão do modo. Empate em teto
        PAR (2×2 no melhor de 4) segue pro desempate por abates (já existente no _endMatch).
        Vira-Casaca é uma única disputa contínua, encerrada pela conversão do último rival. */
+    // O cenário (só solo, só em rounds, só na Piscina) traz o próprio teto, que passa pelo mesmo sanitizeRounds.
+    const cenarioDaPartida = !this.online && !this.ctf && !this.arena && this._mapId === 'piscina_treta' ? cenario : null;
+    if (cenarioDaPartida) roundsMax = roundsDoCenario(cenarioDaPartida);
     const requestedRounds = sanitizeRounds(roundsMax);
     this._roundsMax = this.arena ? 1 : (requestedRounds || (this.ctf ? CTF_ROUNDS_MAX : ROUNDS_MAX));
     this.ctfPts = [];
@@ -1468,6 +1487,7 @@ export class Game {
     for (const pk of this.world.pickups || []) {
       if (pk.mesh) this._assentarNoChao(pk.mesh, pk.x, pk.z, pk.folga ?? 0.01);
     }
+    this.cenario = cenarioDaPartida;
   }
 
   /* ================= setup ================= */
@@ -2250,7 +2270,8 @@ export class Game {
       if (e.code === 'KeyQ' && this.player.lastInv && this.player.lastInv !== this.player.weapon)
         this._switchWeapon(this.player.lastInv);   // #261: lastinv - Q alterna as duas últimas
       if (e.code === 'KeyE') this._grabNearPickup();
-      if (e.code === 'KeyM') { if (this.onRequestSwitch) this.onRequestSwitch(); else this._switchTeam(); }
+      // o cenário é uma cena fixa: lado, ponto, arma e câmera não trocam pelo M
+      if (e.code === 'KeyM' && !this.cenario) { if (this.onRequestSwitch) this.onRequestSwitch(); else this._switchTeam(); }
       if (e.code === 'KeyR') this._startReload();
       if (e.code === 'KeyI' && !e.repeat) this._inspectWeapon();
       if (VM_QA_CICLO && (e.code === 'BracketLeft' || e.code === 'BracketRight')) {
@@ -3067,6 +3088,7 @@ export class Game {
       if (slot && this._pickupAllowed(slot) && this.player.ammo[slot])
         this.player.ammo[slot] = { mag: WEAPONS[slot].mag, res: WEAPONS[slot].reserve };
     }
+    aplicarCenarioVida(this, this.cenario);
     // QA visual: congela o ADS somente nas URLs de debug para permitir validar
     // enquadramento/linha de mira sem depender de manter o RMB pressionado.
     this.player.scoped = VM_QA_ADS && this.player.weapon !== 'knife'; this.player.reloadUntil = 0;
@@ -3607,7 +3629,7 @@ export class Game {
 
   /* ================= team switch (M) ================= */
   _switchTeam(charId) {
-    if (!this.player.alive || (this.state !== 'live' && this.state !== 'countdown')) return;
+    if (this.cenario || !this.player.alive || (this.state !== 'live' && this.state !== 'countdown')) return;
     const p = this.player;
     const oldTeam = p.team;
     const newTeam = oldTeam === 'E' ? 'B' : 'E';
@@ -8223,6 +8245,8 @@ export class Game {
       if (WEAPONS[volta] && this._pickupAllowed(volta)) this._switchWeapon(volta);
     }
     if (this._compra && ![p.primary, p.secondary, 'knife'].includes(p.weapon)) this._switchWeapon(p.secondary || 'pistol');
+    if (this.cenario) this._switchWeapon(this.cenario.weapon);
+    aplicarCenarioVida(this, this.cenario);
     this.camera.rotation.z = 0;
     this.el.respawn?.classList.add('hidden');
     this.sfx.respawn();

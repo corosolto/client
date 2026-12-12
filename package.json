@@ -711,6 +711,7 @@
     "eval:recoil-contract": "node tools/eval/recoil-contract-check.mjs && ! node tools/eval/recoil-contract-check.mjs --mutante=rem700 && ! node tools/eval/recoil-contract-check.mjs --mutante=classe-akm",
     "eval:autoReload": "node tools/eval/auto-reload-check.mjs",
     "eval:piscina-corners": "node tools/eval/piscina-corners-check.mjs --self-test",
+    "eval:ge-007-spawn": "node tools/eval/ge-007-cenario-spawn-check.mjs --self-test",
     "eval:piscina-trim": "node tools/eval/piscina-trim-check.mjs && ! node tools/eval/piscina-trim-check.mjs --mutante=coplanar",
     "eval:grafite-support": "node tools/eval/graffiti-support-check.mjs --self-test",
     "eval:grafite-support-browser": "node tools/eval/graffiti-support-browser-check.mjs",
