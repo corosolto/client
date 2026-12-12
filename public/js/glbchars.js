@@ -230,6 +230,11 @@ const _extraClips = {};
 const _upperClips = new Map();
 let _extrasP = null;
 let _esquerdomachoAkStrafeP = null;
+const _trilhaDePerna = new WeakMap();
+function temTrilhaDePerna(clip) {
+  if (!_trilhaDePerna.has(clip)) _trilhaDePerna.set(clip, clip.tracks.some((t) => /UpLeg/.test(t.name)));
+  return _trilhaDePerna.get(clip);
+}
 function esquerdomachoAkStrafe() {
   if (!_esquerdomachoAkStrafeP) {
     _esquerdomachoAkStrafeP = Promise.all([
@@ -1577,7 +1582,25 @@ class CharController {
 
   _setLocoSemDirecao() { this._to(this._loco); }
 
-  _multiplicador(x) { return x.weight > 0 ? Math.min(1, x.getEffectiveWeight() / x.weight) : 0; }
+  // fades que se cruzam em tempos diferentes somam menos de 1, e o mixer completa com a pose de ligação (braço aberto):
+  // só neste avanço, reescala as ações com perna para somar 1, sem mudar a proporção entre elas
+  _normalizaPernas(dt) {
+    const t = this.mixer.time + dt * this.mixer.timeScale;
+    const ativas = []; let soma = 0;
+    for (const a of new Set(Object.values(this.actions))) {
+      if (!a.enabled || !a.isScheduled() || !temTrilhaDePerna(a.getClip())) continue;
+      const peso = a.weight * (a._weightInterpolant ? a._weightInterpolant.evaluate(t)[0] : 1);
+      if (peso > 0) { ativas.push([a, a.weight]); soma += peso; }
+    }
+    if (soma <= 1e-3 || soma >= 1 - 1e-6) return;
+    for (const [a, w] of ativas) a.weight = w / soma;
+    this.mixer.update(dt);
+    for (const [a, w] of ativas) a.weight = w;   // peso base nominal de volta; getEffectiveWeight() mostra o que foi aplicado
+    return true;
+  }
+
+  // multiplicador do fade no instante atual, lido do fade e não do peso efetivo, que a normalização reescala
+  _multiplicador(x) { return x.weight > 0 && x.enabled ? (x._weightInterpolant ? x._weightInterpolant.evaluate(this.mixer.time)[0] : 1) : 0; }
 
   // sai do multiplicador atual (fadeOut parte de 1 e saltava a pose no meio do fade-in), sem mexer em `weight`:
   // tiro e pulo reproduzem a ação com reset(), que preserva o peso base
@@ -2007,7 +2030,7 @@ class CharController {
       this._tpFrontPoseAtiva = false;
     }
     if (this._tpFrontPose) this._tpFrontPose.length = 0;
-    this.mixer.update(dt);
+    if (!this._normalizaPernas(dt)) this.mixer.update(dt);
     // Emote de captura tocando: o clipe manda no corpo, então mira/coluna não o torcem.
     const clipeEmote = this._emoteClipeInfo ? this.actions[`emote_${this._emoteClipeInfo.id}`] : null;
     this._emoteClipeAtivo = !!clipeEmote && this.cur === clipeEmote && !this.dead;

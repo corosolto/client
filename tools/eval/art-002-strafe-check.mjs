@@ -487,7 +487,10 @@ for (const p of pesPorLado.strafe_left) for (const q of pesPorLado.strafe_right)
 const limitePe = passoClipe + passoFade * distanciaLados;
 const pesoTotal = () => c.mixer._actions.filter((a) => a.enabled && a.isScheduled()).reduce((s, a) => s + a.getEffectiveWeight(), 0);
 const ladoDe = (n) => (n.endsWith('left') ? -velocidade : velocidade);
-let piorPeso = 0, piorPe = 0, piorCaso = '';
+let piorPeso = 0, piorPe = 0, piorCaso = '', piorFase = 0, casoFase = '';
+// fase: um strafe que toca antes e depois do quadro avança o próprio passo; reset() o devolve ao zero.
+// O peso total já não denuncia isso: o controlador reescala as ações com perna para somar 1.
+const estadoStrafe = () => ['strafe_left', 'strafe_right'].map((n) => { const a = c.actions[n]; return { a, ativo: a.isRunning(), t: a.time }; });
 for (const [fica, vai] of [['strafe_left', 'strafe_right'], ['strafe_right', 'strafe_left']]) for (let n = 1; n <= 4; n++) {
   // meio segundo no lado de partida passa do fade (0,16 s): quem estava no outro lado já saiu
   for (let i = 0; i < Math.ceil(0.5 * fps); i++) step(1, ladoDe(fica));
@@ -495,14 +498,21 @@ for (const [fica, vai] of [['strafe_left', 'strafe_right'], ['strafe_right', 'st
   let antes = peLocal();
   const sequencia = [...Array(n).fill(vai), ...Array(Math.ceil(0.5 * fps)).fill(fica)];
   sequencia.forEach((lado, i) => {
+    const fases = estadoStrafe();
     step(1, ladoDe(lado)); model.group.updateMatrixWorld(true);
+    for (const { a, ativo, t } of fases) if (ativo && a.isRunning()) {
+      const D = a.getClip().duration, esperado = (a.timeScale / fps) % D, andou = ((a.time - t) % D + D) % D;
+      const erro = Math.min(Math.abs(andou - esperado), D - Math.abs(andou - esperado));
+      if (erro > piorFase) { piorFase = erro; casoFase = `${fica}, ${n}x ${vai}, frame ${i}, ${a.getClip().name}`; }
+    }
     const agora = peLocal(), salto = Math.max(...agora.map((p, k) => p.distanceTo(antes[k]))), desvio = Math.abs(pesoTotal() - 1);
     if (desvio > piorPeso || salto > piorPe) piorCaso = `${fica}, ${n}x ${vai}, frame ${i}`;
     piorPeso = Math.max(piorPeso, desvio); piorPe = Math.max(piorPe, salto); antes = agora;
   });
 }
 console.log(`flick: worst |total weight - 1|=${piorPeso.toFixed(3)} worst foot step=${piorPe.toFixed(4)}m limit=${limitePe.toFixed(4)}m (clip step ${passoClipe.toFixed(4)}m + fade step ${passoFade.toFixed(3)} x side gap ${distanciaLados.toFixed(4)}m) at ${piorCaso}`);
-if (piorPeso > 0.02 || piorPe > limitePe) reasons.add('flick');
+console.log(`flick phase: worst step error ${piorFase.toFixed(4)}s${casoFase ? ` at ${casoFase}` : ''}`);
+if (piorPeso > 0.02 || piorPe > limitePe || piorFase > 1e-3) reasons.add('flick');
 // Diagonal: o lado do clipe segue o sinal da velocidade lateral também quando a velocidade total é maior que a
 // lateral, para a frente e para trás. O par 8-way dá ao strafe do lado o peso ângulo/90°, e o oposto fica de fora.
 if (process.argv.includes('--mutante=reverse-diagonal')) {
