@@ -419,4 +419,3 @@ test('manifesto de viewmodels diferente do de main para antes de qualquer passo 
   const confere = texto.indexOf('- name: Confere o manifesto de viewmodels com o de main');
   assert.ok(confere > 0 && confere < texto.indexOf('secrets.'), 'a conferência do manifesto precisa vir antes de qualquer segredo');
 });
-
