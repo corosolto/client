@@ -52,7 +52,9 @@ globalThis.__glbSemTextura = (path) => {
   return out.buffer.slice(out.byteOffset, out.byteOffset + out.length);
 };
 
-globalThis.matchMedia ??= () => ({matches: false});
+// prefers-reduced-motion responde pela preferência simulada, nas duas formas da consulta
+let reduzir = false;
+globalThis.matchMedia = (q) => ({matches: /prefers-reduced-motion:\s*reduce/.test(q) ? reduzir : /prefers-reduced-motion:\s*no-preference/.test(q) ? !reduzir : false});
 globalThis.devicePixelRatio ??= 1;
 globalThis.ResizeObserver ??= class { observe() {} disconnect() {} };
 globalThis.document ??= {hidden: false};
@@ -76,7 +78,8 @@ export async function carregarPalco(fonte = null) {
 // Carrega o modelo como a loja carrega e roda o laço que o palco registrou, com passo fixo.
 // Mede só depois de `aquecer` s (revelação e uma volta inteira de clipe já passaram), na `janela`:
 // nós cuja matriz de mundo (relativa ao modelo) muda, quadros por passo e malhas visíveis.
-export async function medirPalco(TretaStage, model, opcoes = {}, {aquecer = 6, janela = 2} = {}) {
+export async function medirPalco(TretaStage, model, opcoes = {}, {aquecer = 6, janela = 2, reduzido = false} = {}) {
+  reduzir = reduzido;
   const host = novoHost();
   const stage = new TretaStage(host, opcoes);
   await stage.load(model);
