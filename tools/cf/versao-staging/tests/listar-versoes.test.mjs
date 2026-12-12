@@ -35,8 +35,8 @@ test('acha a tag na segunda página de 12 versões', async () => {
 
 test('confere total_pages quando a API o declara', async () => {
   assert.deepEqual(await lista(api(doze(11), { paginasDeclaradas: 3 })), { versoes: 12, comTag: ['v11'] });
-  await assert.rejects(lista(api(doze(11), { paginasDeclaradas: 2 })), /fim das 2 páginas com 10 de 12/);
-  await assert.rejects(lista(api(doze(11), { paginasDeclaradas: 4 })), /alcançado na página 3, mas a API declara 4/);
+  await assert.rejects(lista(api(doze(11), { paginasDeclaradas: 2 })), /12 versões em 2 páginas de 5; paginação incoerente/);
+  await assert.rejects(lista(api(doze(11), { paginasDeclaradas: 4 })), /12 versões em 4 páginas de 5; paginação incoerente/);
   await assert.rejects(lista(api(doze(11), { paginasDeclaradas: '3' })), /total_pages inválido/);
 });
 
@@ -72,4 +72,12 @@ test('reprova API que ignora a página, resposta fora do formato e paginação s
   await assert.rejects(lista({ buscar: async () => Response.json({ success: true, result: { items: [{}] }, result_info: { total_count: 1 } }) }), /sem id/);
   await assert.rejects(lista({ buscar: async () => Response.json({ success: false, errors: [] }) }), /fora do formato/);
   await assert.rejects(listarVersoes({ base: 'x', chave: 'k', conta: CONTA, tag: 'curta', buscar: async () => null }), /12 hex/);
+});
+
+test('total zero com páginas declaradas para antes de qualquer conclusão', async () => {
+  const a = api([], { paginasDeclaradas: 7 });
+  await assert.rejects(lista(a), /0 versões em 7 páginas de 5; paginação incoerente/);
+  assert.equal(a.pedidos.length, 1);
+  for (const paginas of [0, 1]) assert.deepEqual(await lista(api([], { paginasDeclaradas: paginas })), { versoes: 0, comTag: [] });
+  await assert.rejects(lista(api(doze(-1), { totalDeclarado: 0, paginasDeclaradas: 3 })), /paginação incoerente/);
 });

@@ -32,6 +32,8 @@ export async function listarVersoes({ base, chave, conta, tag, porPagina = 25, m
       if (!Number.isInteger(info.total_pages) || info.total_pages < 0) throw new Error(`página ${pagina} com result_info.total_pages inválido`);
       if (paginas === undefined) paginas = info.total_pages;
       if (info.total_pages !== paginas) throw new Error(`total de páginas mudou de ${paginas} para ${info.total_pages} na página ${pagina}`);
+      const coerentes = total === 0 ? [0, 1] : [Math.ceil(total / porPagina)];
+      if (!coerentes.includes(paginas)) throw new Error(`a API declara ${total} versões em ${paginas} páginas de ${porPagina}; paginação incoerente`);
     }
     const { items } = json.result;
     if (items.length > porPagina) throw new Error(`página ${pagina} trouxe ${items.length} versões, acima de ${porPagina}`);

@@ -8,7 +8,8 @@ export const ID = 'aabbccdd-0000-4000-8000-0123456789ab';
 export const ID2 = 'c0ffee00-0000-4000-8000-0123456789ab';
 
 // modo: normal | sem-preview-e-lista | resposta-perdida | lista-atrasada
-export async function apiFalsa({ modo = 'normal', versoes = [] } = {}) {
+// info: campos extras de result_info na lista de versões, antes do POST.
+export async function apiFalsa({ modo = 'normal', versoes = [], info = {} } = {}) {
   const estado = { modo, versoes: [...versoes], posts: 0, trafego: [], depoisDoPost: false };
   const base = `/client/v4/accounts/${CONTA}`;
   const server = http.createServer(async (req, res) => {
@@ -28,7 +29,7 @@ export async function apiFalsa({ modo = 'normal', versoes = [] } = {}) {
       const visiveis = ['resposta-perdida', 'lista-atrasada'].includes(estado.modo) ? estado.versoes.filter((v) => !v.atrasada) : estado.versoes;
       const page = Number(url.searchParams.get('page'));
       const per = Number(url.searchParams.get('per_page'));
-      envia({ items: visiveis.slice((page - 1) * per, page * per).map(({ id, annotations }) => ({ id, annotations })) }, 200, { result_info: { page, per_page: per, total_count: visiveis.length } });
+      envia({ items: visiveis.slice((page - 1) * per, page * per).map(({ id, annotations }) => ({ id, annotations })) }, 200, { result_info: { page, per_page: per, total_count: visiveis.length, ...(estado.posts ? {} : info) } });
       return;
     }
     if (req.method === 'POST' && fim === '/workers/scripts/csb-staging/versions') {

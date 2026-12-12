@@ -143,6 +143,16 @@ test('POST sem resposta: o resumo marca inconclusivo e o run falha sem segundo P
   assert.match(r.resumo, /POST enviado sem resposta com ID; inconclusivo/);
 });
 
+test('lista sem versões que declara 7 páginas para o envio antes do POST', async (t) => {
+  const api = await apiFalsa({ info: { total_pages: 7 } });
+  t.after(api.fecha);
+  const r = await ensaioEnvio(t, api);
+  assert.equal(r.codigo, 1, r.saida);
+  assert.equal(api.estado.posts, 0);
+  assert.match(r.saida, /0 versões em 7 páginas de 25; paginação incoerente/);
+  assert.ok(!existsSync(path.join(r.f.raiz, 'systemd-run.args')), 'o wrangler não pode ter rodado');
+});
+
 const VERIFICADOR_FERRAMENTAS = `import { readFileSync } from 'node:fs';
 console.log('verificador=ferramentas cwd=' + process.cwd() + ' uid=' + process.getuid());
 console.log('vm=' + readFileSync('tools/viewmodels/vm-assets.manifest.json', 'utf8').trim());
