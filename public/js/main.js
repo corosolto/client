@@ -1,3 +1,5 @@
+// primeiro import de propósito: o link de cenário perde os outros parâmetros antes de o jogo ler a URL
+import './cenario-link.js';
 import { apresentarJavaporcos } from './javaporcos_intro.js';
 import { sincronizarOpcoesJavaporcos } from './javaporcos_opcoes.js';
 import { equipeJavaporcos } from './javaporcos_equipe.js';

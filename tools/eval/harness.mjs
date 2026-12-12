@@ -86,6 +86,10 @@ globalThis.Audio = class { play() {} pause() {} };
    textura. Sem este stub o Game nem constrói com ctf:true ("Image is not defined"). */
 globalThis.Image = class { constructor() { this.onload = null; this.onerror = null; this.width = 1; this.height = 1; } set src(v) { this._src = v; } get src() { return this._src || ''; } };
 
+/* history mínimo: o replaceState troca a busca do location, como no browser. O cenario-link
+   entra antes dos mapas e do game.js, na mesma ordem do main.js. */
+globalThis.history = { state: null, replaceState(_estado, _titulo, url) { const u = new URL(url, 'http://sim/'); globalThis.location.search = u.search; globalThis.location.href = u.href; } };
+await import(`${JS}/cenario-link.js`);
 export const { THREE } = await import('./three-node.mjs');
 export const { MAPS, MAP_IDS, carregaMapa } = await import(`${JS}/maps.js`);
 /* Mapas sob demanda: no browser o módulo da arena só entra por carregaMapa; no

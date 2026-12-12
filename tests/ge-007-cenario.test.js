@@ -284,6 +284,38 @@ test('economia=0 on the link does not turn the scenario shop off', async () => {
   assert.deepEqual(com, { com: true, loja: true });
 });
 
+test('tuning parameters on the scenario link do not reach the game', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const { readFile } = await import('node:fs/promises');
+  const main = await readFile(new URL('../public/js/main.js', import.meta.url), 'utf8');
+  // a limpeza só vale se roda antes de qualquer módulo do jogo ler a URL
+  assert.match(main.split('\n').find((linha) => linha.startsWith('import ')), /^import '\.\/cenario-link\.js';$/);
+  const codigo = `
+    const { bootGame, initTextures } = await import('./tools/eval/harness.mjs');
+    const { cenarioDaUrl } = await import('./public/js/game.js');
+    const c = cenarioDaUrl(location.search);
+    const g = bootGame('piscina_treta', { textures: initTextures(), bots: 0, cenario: c, settings: { difficulty: 'normal' } });
+    console.log('RESULTADO ' + JSON.stringify({ busca: location.search, cenario: !!c, dano: g._botDmgPlayer }));
+    g.world.ambience?.dispose();`;
+  const rodar = (qs) => {
+    const res = spawnSync(process.execPath, ['--input-type=module', '-e', codigo], { cwd: new URL('..', import.meta.url), encoding: 'utf8', env: { ...process.env, SIM_QS: qs } });
+    assert.equal(res.status, 0, res.stderr.slice(-1500));
+    return JSON.parse(res.stdout.match(/RESULTADO (.*)/)[1]);
+  };
+  const limpo = rodar('');
+  const ajustado = rodar('botfair=0&pace=1');
+  // sem cenário os parâmetros de ajuste seguem valendo (o arnês zera o alvo de abates, então o `pace` só aparece na busca)
+  assert.equal(ajustado.dano, 0.85);
+  assert.notEqual(limpo.dano, 0.85);
+  assert.equal(ajustado.busca, 'botfair=0&pace=1');
+  const cena = rodar('cenario=piscina-vestiario-canto');
+  const cenaAjustada = rodar('botfair=0&cenario=piscina-vestiario-canto&pace=1');
+  assert.equal(cena.cenario, true);
+  assert.deepEqual(cenaAjustada, { ...cena, busca: '?cenario=piscina-vestiario-canto' });
+  // convite manda: com `sala` não há cenário nem limpeza
+  assert.equal(rodar('sala=ABC&cenario=piscina-vestiario-canto&pace=1').busca, 'sala=ABC&cenario=piscina-vestiario-canto&pace=1');
+});
+
 test('the scenario hint replaces the legacy shortcut bar, which announces M', async () => {
   const { readFile } = await import('node:fs/promises');
   const main = await readFile(new URL('../public/js/main.js', import.meta.url), 'utf8');
