@@ -1,0 +1,367 @@
+name: cf-staging-version
+
+# Envia UMA versão do csb-staging montada a partir de um commit fixo, sem promover:
+# o tráfego e o deployment ativo de staging não mudam. Serve para publicar um link de
+# versão (`https://<id>-csb-staging...workers.dev`) de um commit revisado que não está na
+# branch staging, como o link Antes da entrega Piscina + Esquerdomacho (DEC-016).
+#
+# Só disparo manual, e só para um commit que já está na história de staging: o token roda
+# apenas código que passou pela política de merge de staging, como no cf-staging-deploy.
+# O link da revisão independente fica no resumo do run.
+#
+# Fora daqui de propósito: `bootstrap-worker.sh`, `wrangler triggers deploy` e
+# `wrangler versions deploy`. Nada neste workflow muda configuração ou tráfego do Worker.
+# Toda chamada à API passa por tools/cf/versao-staging/proxy-api.mjs, que recusa o que não está
+# na lista do envio (inclusive o PATCH de tags) e reprova o run.
+#
+# Uma versão por disparo: o proxy deixa passar um POST de versão, e a reexecução de um run
+# (github.run_attempt > 1) é recusada, porque o POST anterior pode ter gravado a versão sem
+# que a lista já a mostre.
+#
+# Entre disparos, uma tentativa por commit aprovado: tentativas.mjs recusa o run se o histórico de
+# runs deste workflow no GitHub já tem outro run do mesmo commit, em qualquer estado, ou um número
+# apagado antes dele. listar-versoes.mjs ainda para se a Workers API mostra uma versão com a tag
+# (README.md das ferramentas). Nenhuma versão é promovida.
+
+# O nome do run leva o commit: é por ele que tentativas.mjs acha as tentativas anteriores.
+run-name: cf-staging-version ${{ inputs.sha }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Commit de 40 hex, já na história de staging, a enviar como versão do csb-staging
+        required: true
+        type: string
+      revisao:
+        description: Link da revisão independente que aprovou exatamente este commit
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+# DEC-017 autoriza um commit fixo: a head do GE-007 aprovada pela revisão independente.
+# Os valores entram aqui por PR revisado para main; vazios, o workflow não envia nada.
+env:
+  SHA_APROVADO: ''
+  REVISAO_APROVADA: ''
+
+concurrency:
+  group: cf-staging-version-${{ inputs.sha }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    # Só a definição revisada em main roda com o token. A linha abaixo vale na cópia
+    # revisada; a barreira é o environment, que só libera o segredo para runs de main
+    # (DEC-018). O segredo é exclusivo dele: os workflows de deploy seguem com os seus.
+    if: github.ref == 'refs/heads/main'
+    environment: csb-staging-version
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Confere as entradas
+        env:
+          SHA: ${{ inputs.sha }}
+          REVISAO: ${{ inputs.revisao }}
+          TENTATIVA: ${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          [ "$TENTATIVA" = 1 ] || {
+            echo "::error::reexecução (tentativa $TENTATIVA) recusada: o POST anterior pode ter criado a versão. Confira a lista de versões do csb-staging; um novo envio precisa de um novo commit revisado"
+            exit 1
+          }
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::sha precisa ter 40 hex minúsculos"; exit 1; }
+          [[ "$REVISAO" =~ ^https://github\.com/corosolto/client/pull/[0-9]+(#[A-Za-z0-9_-]+)?$ ]] || { echo "::error::revisao precisa ser um link de PR do corosolto/client, numa linha"; exit 1; }
+          # Ancestral de staging não basta: staging aceita merge sem aprovação. Só o commit
+          # aprovado, gravado acima por PR revisado, recebe o token.
+          if [ -z "$SHA_APROVADO" ] || [ -z "$REVISAO_APROVADA" ]; then echo "::error::nenhum commit aprovado gravado no workflow"; exit 1; fi
+          [ "$SHA" = "$SHA_APROVADO" ] || { echo "::error::$SHA não é o commit aprovado ($SHA_APROVADO)"; exit 1; }
+          [ "$REVISAO" = "$REVISAO_APROVADA" ] || { echo "::error::revisao não é a que aprovou $SHA_APROVADO"; exit 1; }
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ inputs.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      # As ferramentas que recebem token vêm do commit de main que roda este workflow; o commit
+      # enviado não as contém nem as altera.
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          path: ferramentas-main
+          persist-credentials: false
+      - name: Separa as ferramentas do commit enviado
+        run: |
+          set -euo pipefail
+          mv ferramentas-main "$RUNNER_TEMP/ferramentas"
+          [ "$(git -C "$RUNNER_TEMP/ferramentas" rev-parse HEAD)" = "$GITHUB_SHA" ] || { echo "::error::ferramentas fora de $GITHUB_SHA"; exit 1; }
+          echo "FERRAMENTAS=$RUNNER_TEMP/ferramentas" >> "$GITHUB_ENV"
+      - name: Confere o commit e a configuração do Worker
+        env:
+          SHA: ${{ inputs.sha }}
+        run: |
+          set -euo pipefail
+          [ "$(git rev-parse HEAD)" = "$SHA" ] || { echo "::error::checkout não está em $SHA"; exit 1; }
+          # Ref exata, sem adivinhação de nome: sem a branch remota, nenhuma tag se passa por ela.
+          STAGING=$(git show-ref --verify --hash refs/remotes/origin/staging) || { echo "::error::refs/remotes/origin/staging não existe"; exit 1; }
+          # Só código que já entrou em staging pela política de merge roda com o token:
+          # o commit precisa ser ancestral da ponta de staging.
+          git merge-base --is-ancestor "$SHA" "$STAGING" || { echo "::error::$SHA não está em staging ($STAGING)"; exit 1; }
+          # A configuração do Worker é a mesma da ponta de staging, que o cf-staging-deploy já
+          # aplica: o upload não roda [build] nem aplica migração.
+          git diff --quiet "$STAGING" "$SHA" -- wrangler.staging.toml || {
+            echo "::error::wrangler.staging.toml de $SHA difere do de staging ($STAGING)"; exit 1
+          }
+          # Sem [env.*], o wrangler não acrescenta tags de serviço ou ambiente ao Worker.
+          if grep -Eq '^\s*\[+env\.' wrangler.staging.toml; then echo "::error::wrangler.staging.toml define ambientes"; exit 1; fi
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      # Antes de qualquer token da Cloudflare: o histórico de runs, que a Cloudflare não controla, é o
+      # registro das tentativas. Lido com o token do job, só leitura (contents e actions).
+      - name: Confere que o commit não teve outro run
+        env:
+          SHA: ${{ inputs.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: node "$FERRAMENTAS/tools/cf/versao-staging/tentativas.mjs" --sha="$SHA"
+      # Antes de qualquer token: um manifesto de viewmodels diferente do de main para o run sem
+      # nenhuma chamada à Cloudflare. A verificação depois do envio repete a conferência.
+      - name: Confere o manifesto de viewmodels com o de main
+        env:
+          SHA: ${{ inputs.sha }}
+        run: |
+          set -euo pipefail
+          VM=tools/viewmodels/vm-assets.manifest.json
+          [ "$(git ls-tree "$SHA" -- "$VM" | cut -f1 | cut -d' ' -f1,2)" = "100644 blob" ] \
+            || { echo "::error::$VM em $SHA não é arquivo comum"; exit 1; }
+          CANDIDATO="$RUNNER_TEMP/vm-candidato.json"
+          git cat-file blob "$SHA:$VM" > "$CANDIDATO"
+          node "$FERRAMENTAS/tools/cf/verifica-deploy.mjs" --so-manifestos --manifesto="$CANDIDATO" \
+            --manifesto-esperado="$FERRAMENTAS/$VM"
+      # Antes de qualquer token: ferramentas sem lifecycle, numa cópia de root só para leitura, e
+      # o hash dela. Depois do token, nenhum código de terceiros ou do commit enviado roda como
+      # runner ou root: o wrangler e os scripts de pacote rodam como `leitor`/`enviador`
+      # (cliente-isolado.sh), o build como `construtor` (build-isolado.sh).
+      - name: Instala as ferramentas sem scripts de terceiros
+        id: ferramentas
+        run: |
+          set -euo pipefail
+          cd "$FERRAMENTAS"
+          npm ci --ignore-scripts --no-audit --no-fund
+          esperado=$(node tools/cf/versao-staging/proxy-api.mjs --versao-wrangler)
+          instalado=$(node -p 'require("./node_modules/wrangler/package.json").version')
+          [ "$instalado" = "$esperado" ] || { echo "::error::wrangler $instalado em main; a lista do proxy é do $esperado (tools/cf/versao-staging/README.md)"; exit 1; }
+          SO_LEITURA=/opt/csb-ferramentas
+          [ ! -e "$SO_LEITURA" ] || { echo "::error::$SO_LEITURA já existe"; exit 1; }
+          sudo install -d -o root -g root -m 755 "$SO_LEITURA"
+          tar -C "$FERRAMENTAS" --exclude=./.git -cf - . | sudo tar -C "$SO_LEITURA" --no-same-owner -xf -
+          sudo chown -R root:root "$SO_LEITURA"
+          sudo chmod -R a+rX,go-w "$SO_LEITURA"
+          diff -r --no-dereference --exclude=.git "$FERRAMENTAS" "$SO_LEITURA" > /dev/null \
+            || { echo "::error::a cópia de $SO_LEITURA difere das ferramentas instaladas"; exit 1; }
+          [ -z "$(find "$SO_LEITURA" ! -user root -print -quit)" ] || { echo "::error::$SO_LEITURA tem entrada fora de root"; exit 1; }
+          # Registro, estado e ambiente do proxy: só do runner, fora do alcance dos usuários isolados.
+          install -d -m 700 "$RUNNER_TEMP/proxy"
+          echo "PROXY_PRIVADO=$RUNNER_TEMP/proxy" >> "$GITHUB_ENV"
+          echo "FERRAMENTAS=$SO_LEITURA" >> "$GITHUB_ENV"
+          echo "hash=$(bash "$SO_LEITURA/tools/cf/versao-staging/hash-ferramentas.sh" "$SO_LEITURA")" >> "$GITHUB_OUTPUT"
+      - name: Prepara o usuário que lê os pacotes privados
+        run: bash "$FERRAMENTAS/tools/cf/versao-staging/cliente-isolado.sh" cria leitor "$GITHUB_WORKSPACE"
+      # A leitura dos pacotes privados usa a credencial que o CI já tem para isso, a mesma
+      # destas duas etapas no cf-staging-deploy, injetada pelo proxy no perfil r2. O segredo do
+      # environment fica só com o envio: o token do Worker não recebe leitura do R2 (DEC-018).
+      # Os scripts de pacote do commit e o wrangler rodam como `leitor`, numa cópia da árvore.
+      - name: Baixa pacote de áudio privado
+        env:
+          AUDIO_PACK_URL: ${{ vars.AUDIO_PACK_URL }}
+          AUDIO_PACK_SHA256: ${{ vars.AUDIO_PACK_SHA256 }}
+          PROXY_CF_TOKEN: ${{ secrets.CF_WORKERS_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          node "$FERRAMENTAS/tools/cf/versao-staging/proxy-api.mjs" --perfil=r2 \
+            --registro="$PROXY_PRIVADO/api.log" --estado="$PROXY_PRIVADO/estado" -- \
+            bash "$FERRAMENTAS/tools/cf/versao-staging/cliente-isolado.sh" roda leitor -- bash scripts/fetch-audio.sh --prefetch-r2
+      - name: Baixa viewmodels privados do R2
+        env:
+          VM_R2_BUCKET: corosolto-private
+          VM_REQUIRED: '1'
+          PROXY_CF_TOKEN: ${{ secrets.CF_WORKERS_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          node "$FERRAMENTAS/tools/cf/versao-staging/proxy-api.mjs" --perfil=r2 \
+            --registro="$PROXY_PRIVADO/api.log" --estado="$PROXY_PRIVADO/estado" -- \
+            bash "$FERRAMENTAS/tools/cf/versao-staging/cliente-isolado.sh" roda leitor -- bash scripts/fetch-viewmodels.sh
+      - name: Traz os pacotes privados e encerra o leitor
+        run: |
+          set -euo pipefail
+          ISOLADO="$FERRAMENTAS/tools/cf/versao-staging/cliente-isolado.sh"
+          bash "$ISOLADO" traz leitor "$GITHUB_WORKSPACE" public/audio public/private-assets/viewmodels
+          bash "$ISOLADO" encerra leitor
+      - name: Build Cloudflare isolado
+        env:
+          AUDIO_PACK_URL: ${{ vars.AUDIO_PACK_URL }}
+          AUDIO_PACK_SHA256: ${{ vars.AUDIO_PACK_SHA256 }}
+          CS_BUILD_SHA: ${{ inputs.sha }}
+          HASH_FERRAMENTAS: ${{ steps.ferramentas.outputs.hash }}
+        run: bash "$FERRAMENTAS/tools/cf/versao-staging/build-isolado.sh"
+      # O `versions upload` faz PATCH nas configurações do Worker quando as tags relidas têm
+      # `cf:service=` ou `cf:environment=`. O proxy recusa esse PATCH em qualquer caso; esta
+      # leitura só falha antes do envio no caso comum. Resposta fora do formato para o job.
+      - name: Confere que o upload não muda tags do Worker
+        env:
+          PROXY_CF_TOKEN: ${{ secrets.CF_STAGING_VERSION_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          SHA: ${{ inputs.sha }}
+        run: |
+          set -euo pipefail
+          # dist/ voltou do build isolado para este checkout: a configuração enviada é a do commit.
+          git diff --quiet "$SHA" -- wrangler.staging.toml || { echo "::error::wrangler.staging.toml mudou depois do checkout"; exit 1; }
+          # shellcheck disable=SC2016 # o curl expande no bash filho, com a chave e a base do proxy
+          node "$FERRAMENTAS/tools/cf/versao-staging/proxy-api.mjs" --perfil=upload \
+            --registro="$PROXY_PRIVADO/api.log" --estado="$PROXY_PRIVADO/estado" -- \
+            bash -c 'curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$CLOUDFLARE_API_BASE_URL/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/services/csb-staging"' \
+            > "$RUNNER_TEMP/servico.json"
+          resposta=$(cat "$RUNNER_TEMP/servico.json")
+          # `tags` ausente ou null vira [] no wrangler; presente, só array de strings.
+          jq -e '.success == true
+            and (.result.default_environment.script | type == "object")
+            and (.result.default_environment.script
+              | (has("tags") | not) or .tags == null
+                or ((.tags | type == "array") and all(.tags[]; type == "string")))' <<< "$resposta" > /dev/null \
+            || { echo "::error::resposta da API do csb-staging fora do formato esperado (tags precisa ser ausente ou array de strings)"; exit 1; }
+          tags=$(jq -r '(.result.default_environment.script.tags // [])[]' <<< "$resposta")
+          if grep -Eq '^cf:(service|environment)=' <<< "$tags"; then
+            echo "::error::csb-staging tem tags de serviço ou ambiente; o upload as removeria"; exit 1
+          fi
+          echo "tags do csb-staging conferidas: o upload não as altera"
+      - name: Prepara o usuário do envio
+        run: bash "$FERRAMENTAS/tools/cf/versao-staging/cliente-isolado.sh" cria enviador "$GITHUB_WORKSPACE"
+      - name: Envia a versão sem promover
+        id: upload
+        env:
+          PROXY_CF_TOKEN: ${{ secrets.CF_STAGING_VERSION_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          SHA: ${{ inputs.sha }}
+          REVISAO: ${{ inputs.revisao }}
+          HASH_FERRAMENTAS: ${{ steps.ferramentas.outputs.hash }}
+        run: |
+          set -euo pipefail
+          [ "$(bash "$FERRAMENTAS/tools/cf/versao-staging/hash-ferramentas.sh" "$FERRAMENTAS")" = "$HASH_FERRAMENTAS" ] \
+            || { echo "::error::as ferramentas mudaram depois do hash"; exit 1; }
+          ESTADO="$PROXY_PRIVADO/estado"
+          ISOLADO="$FERRAMENTAS/tools/cf/versao-staging/cliente-isolado.sh"
+          SAIDA="$RUNNER_TEMP/wrangler-saida.ndjson"
+          PROXY=(node "$FERRAMENTAS/tools/cf/versao-staging/proxy-api.mjs" --perfil=upload
+            --registro="$PROXY_PRIVADO/api.log" --estado="$ESTADO")
+          LISTA=(node "$FERRAMENTAS/tools/cf/versao-staging/listar-versoes.mjs")
+          # Defesa em profundidade, além do histórico de runs: a tag curta marca a versão, e o envio
+          # para se a Workers API já mostra uma versão com ela.
+          TAG="${SHA:0:12}"
+          "${PROXY[@]}" -- "${LISTA[@]}" --tag="$TAG" > "$RUNNER_TEMP/versoes-antes.json"
+          EXISTENTES=$(jq -r '.comTag | join(" ")' "$RUNNER_TEMP/versoes-antes.json")
+          [ -z "$EXISTENTES" ] || { echo "::error::já existe versão com a tag $TAG ($EXISTENTES); registre-a em vez de enviar outra"; exit 1; }
+          # Sem provisionamento automático: se um binding não resolver, o wrangler falha em vez
+          # de criar bucket, KV ou banco antes de enviar a versão. O proxy deixa passar um só
+          # POST de versão, então o retry interno do wrangler não cria uma segunda. O wrangler (e o
+          # esbuild) roda como `enviador`, na cópia da árvore com dist/ feita por cria.
+          set +e
+          "${PROXY[@]}" -- bash "$ISOLADO" roda enviador -- node "$FERRAMENTAS/node_modules/wrangler/bin/wrangler.js" versions upload \
+            --config wrangler.staging.toml \
+            --no-experimental-provision --no-experimental-auto-create \
+            --tag "$TAG" --message "version $SHA" 2>&1 | tee "$RUNNER_TEMP/wrangler-version-upload.log"
+          ENVIO=${PIPESTATUS[0]}
+          set -e
+          # Primeiro o que o proxy viu na resposta do POST, antes de qualquer outra leitura: um
+          # run que falha depois ainda registra a versão criada.
+          POSTADA=$(head -n 1 "$ESTADO/versao-enviada" 2>/dev/null || true)
+          if [ -n "$POSTADA" ]; then
+            RESULTADO_POST="Versão criada (resposta do POST): $POSTADA"
+          elif [ -e "$ESTADO/post-versao" ]; then
+            RESULTADO_POST="Versão: POST enviado sem resposta com ID; inconclusivo até conferir a lista de versões do csb-staging"
+          else
+            RESULTADO_POST="Versão: nenhum POST de versão"
+          fi
+          {
+            echo "### Versão do csb-staging enviada sem promover"
+            echo "Commit: $SHA"
+            echo "Revisão: $REVISAO"
+            echo "Tag: $TAG"
+            echo "$RESULTADO_POST"
+          } >> "$GITHUB_STEP_SUMMARY"
+          bash "$ISOLADO" le enviador saida/wrangler.ndjson > "$SAIDA" 2>/dev/null || true
+          bash "$ISOLADO" encerra enviador
+          VERSION_ID=$(jq -r 'select(.type == "version-upload") | .version_id // empty' "$SAIDA" 2>/dev/null | tail -n 1 || true)
+          URL=$(jq -r 'select(.type == "version-upload") | .preview_url // empty' "$SAIDA" 2>/dev/null | tail -n 1 || true)
+          {
+            echo "Versão segundo o wrangler: ${VERSION_ID:-não informada (saída $ENVIO)}"
+            echo "URL segundo o wrangler, ainda não conferida: ${URL:-ausente}"
+          } >> "$GITHUB_STEP_SUMMARY"
+          # Com erro ou timeout o POST pode ter gravado: a lista por tag diz o que existe.
+          "${PROXY[@]}" -- "${LISTA[@]}" --tag="$TAG" > "$RUNNER_TEMP/versoes-depois.json"
+          COM_TAG=$(jq -r '.comTag | join(" ")' "$RUNNER_TEMP/versoes-depois.json")
+          QTD=$(jq '.comTag | length' "$RUNNER_TEMP/versoes-depois.json")
+          echo "Versões com a tag $TAG: ${COM_TAG:-nenhuma}" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$ENVIO" != 0 ]; then echo "::error::o envio saiu com $ENVIO; versões com a tag $TAG: ${COM_TAG:-nenhuma}"; exit 1; fi
+          if [ "$QTD" != 1 ]; then echo "::error::$QTD versões com a tag $TAG: ${COM_TAG:-nenhuma}"; exit 1; fi
+          if [ -z "$POSTADA" ]; then echo "::error::o proxy não registrou o ID da resposta do POST (com a tag: $COM_TAG)"; exit 1; fi
+          if [ -z "$VERSION_ID" ] || [ -z "$URL" ]; then
+            echo "::error::Wrangler não retornou ID e URL da versão (ID: ${VERSION_ID:-ausente}; URL: ${URL:-ausente}; com a tag: $COM_TAG)"
+            exit 1
+          fi
+          if [ "$VERSION_ID" != "$POSTADA" ]; then echo "::error::o wrangler informou $VERSION_ID, mas o POST criou $POSTADA"; exit 1; fi
+          if [ "$VERSION_ID" != "$COM_TAG" ]; then echo "::error::a versão enviada ($VERSION_ID) não é a que leva a tag $TAG ($COM_TAG)"; exit 1; fi
+          # A URL vira a origem do verificador: só https://<8 hex do ID>-csb-staging.<subdomínio>.workers.dev,
+          # sem usuário, porta, caminho além de /, query ou fragmento. LC_ALL=C deixa [a-z] em ASCII.
+          if ! (export LC_ALL=C
+            [[ "$VERSION_ID" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]] || exit 1
+            PREVIA="^https://${VERSION_ID:0:8}-csb-staging\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.workers\.dev/?\$"
+            [[ "$URL" =~ $PREVIA ]]); then
+            echo "::error::URL de preview inesperada: $URL"; exit 1
+          fi
+          URL="${URL%/}"
+          # A origem precisa ser, inteira, exatamente um elemento das `urls` da versão criada na Workers API.
+          if ! jq -e --arg id "$POSTADA" --arg url "$URL" \
+            '[(.urlsComTag[$id] // [])[] | select(. == $url or . == $url + "/")] | length == 1' "$RUNNER_TEMP/versoes-depois.json" > /dev/null; then
+            echo "::error::URL de preview $URL não está nas urls da versão $POSTADA na Workers API, ou aparece mais de uma vez ($(jq -c --arg id "$POSTADA" '.urlsComTag[$id] // []' "$RUNNER_TEMP/versoes-depois.json"))"; exit 1
+          fi
+          echo "URL conferida com as urls da versão: $URL" >> "$GITHUB_STEP_SUMMARY"
+          echo "version_id=$VERSION_ID" >> "$GITHUB_OUTPUT"
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+      # O verificador é o das ferramentas de main. Do commit enviado entram só dados, copiados para
+      # um diretório do runner: o manifesto de viewmodels (blob comum do commit) e o de áudio do build.
+      # O conjunto de viewmodels que D3 cobra é o do manifesto de main; o do commit precisa ser igual.
+      - name: Verifica a versão (build, áudio e viewmodels)
+        env:
+          CANDIDATE_URL: ${{ steps.upload.outputs.url }}
+          SHA: ${{ inputs.sha }}
+        run: |
+          set -euo pipefail
+          DADOS="$RUNNER_TEMP/verifica"
+          VM=tools/viewmodels/vm-assets.manifest.json
+          AUDIO=dist/client/audio/manifest.json
+          [ ! -e "$DADOS" ] || { echo "::error::$DADOS já existe"; exit 1; }
+          install -d -m 700 "$DADOS" "$DADOS/tools/viewmodels" "$DADOS/dist/client/audio"
+          [ "$(git ls-tree "$SHA" -- "$VM" | cut -f1 | cut -d' ' -f1,2)" = "100644 blob" ] \
+            || { echo "::error::$VM em $SHA não é arquivo comum"; exit 1; }
+          git cat-file blob "$SHA:$VM" > "$DADOS/$VM"
+          if [ ! -f "$AUDIO" ] || [ "$(realpath -e "$AUDIO")" != "$(realpath -e .)/$AUDIO" ]; then
+            echo "::error::$AUDIO do build não é arquivo comum no checkout"; exit 1
+          fi
+          cp -- "$AUDIO" "$DADOS/$AUDIO"
+          cd "$DADOS"
+          node "$FERRAMENTAS/tools/cf/verifica-deploy.mjs" --base="$CANDIDATE_URL" --sha="$SHA" \
+            --manifesto-esperado="$FERRAMENTAS/$VM" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Registro do proxy da API
+        if: always()
+        run: |
+          set -euo pipefail
+          REGISTRO="${PROXY_PRIVADO:-$RUNNER_TEMP/proxy}/api.log"
+          [ -f "$REGISTRO" ] || { echo "nenhuma chamada à API"; exit 0; }
+          cat "$REGISTRO"
+          if grep -q 'RECUSADO' "$REGISTRO"; then
+            echo "::error::o proxy recusou chamadas à API; veja o registro acima"; exit 1
+          fi

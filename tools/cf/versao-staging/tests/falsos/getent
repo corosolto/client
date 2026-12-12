@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+set -euo pipefail
+[ "$1" = passwd ] || exit 2
+grep "^$2:" "${FALSO_RAIZ:?}/passwd" 2>/dev/null || exit 2

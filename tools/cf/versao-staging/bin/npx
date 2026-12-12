@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Só o `npx --no-install wrangler r2 object get` dos scripts de pacote, com o wrangler das ferramentas.
+set -euo pipefail
+if [ "${1:-}" != --no-install ] || [ "${2:-}" != wrangler ] || [ "${3:-}" != r2 ] || [ "${4:-}" != object ] || [ "${5:-}" != get ]; then
+  echo "npx das ferramentas só roda 'npx --no-install wrangler r2 object get ...'" >&2
+  exit 2
+fi
+shift 2
+exec node "$(cd "$(dirname "$0")/../../../.." && pwd)/node_modules/wrangler/bin/wrangler.js" "$@"

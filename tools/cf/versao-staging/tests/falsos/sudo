@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# sudo falso dos testes, sem root. Com FALSO_NEGA=1 (padrão) responde como o kernel responde a
+# outro UID: sem sudo, sem escrita e sem leitura do proxy. FALSO_NEGA=0 imita o mesmo UID, e
+# FALSO_NEGA=environ só deixa ler /proc/<pid>/environ.
+set -euo pipefail
+R=${FALSO_RAIZ:?}
+printf '%s\n' "$*" >> "$R/sudo.log"
+if [ -n "${FALSO_COMO:-}" ]; then exit 1; fi
+if [ "$1" = -n ]; then shift; fi
+case "$1" in
+  -u)
+    shift 2
+    if [ "$1" = -H ]; then shift; fi
+    if [ "$1" = -- ]; then shift; fi
+    export FALSO_COMO=1
+    if [ "${FALSO_NEGA:-1}" != 0 ]; then
+      case "$1" in
+        sudo) exit 1 ;;
+        test) if [ "$2" = -w ] || [ "$2" = -r ]; then exit 1; fi ;;
+        find) for a in "$@"; do if [ "$a" = -writable ]; then exit 0; fi; done ;;
+        head|ls|cat)
+          for a in "$@"; do
+            case "$a" in
+              "$FALSO_PRIVADO"|"$FALSO_PRIVADO"/*) exit 1 ;;
+              /proc/*/environ) if [ "$FALSO_NEGA" != environ ]; then exit 1; fi ;;
+            esac
+          done ;;
+      esac
+    fi
+    exec "$@"
+    ;;
+  useradd)
+    u=${!#}
+    mkdir -p "$R/home/$u"
+    echo "$u:x:9999:9999::$R/home/$u:/usr/sbin/nologin" >> "$R/passwd"
+    ;;
+  tee) cat > /dev/null ;;
+  install)
+    shift
+    dirs=()
+    while [ "$#" -gt 0 ]; do
+      case "$1" in -d) shift ;; -o|-g|-m) shift 2 ;; *) dirs+=("$1"); shift ;; esac
+    done
+    mkdir -m 700 "${dirs[@]}"
+    ;;
+  systemd-run)
+    shift
+    printf '%s\n' "$@" > "$R/systemd-run.args"
+    wd=
+    envf=
+    while [ "$#" -gt 0 ] && [ "$1" != -- ]; do
+      case "$1" in
+        --working-directory=*) wd=${1#*=} ;;
+        -p) if [[ "$2" == EnvironmentFile=* ]]; then envf=${2#*=}; fi; shift ;;
+      esac
+      shift
+    done
+    shift
+    stat -c '%a %u' "$envf" > "$R/systemd-run.env.modo"
+    cp "$envf" "$R/systemd-run.env"
+    mapfile -t vars < "$envf"
+    cd "$wd"
+    exec env -i "${vars[@]}" "$@"
+    ;;
+  systemctl|pkill|usermod|crontab) ;;
+  *) echo "sudo falso: comando não previsto: $*" >&2; exit 97 ;;
+esac
