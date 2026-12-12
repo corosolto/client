@@ -14,7 +14,7 @@ if (process.argv.includes('--self-test')) {
   const motivos = (out) => new Set((out.match(/ART-002 FAIL: ([a-z,]+)/)?.[1] || '').split(',').filter(Boolean));
   const mira = {
     'shared-strafe': (o) => motivos(o).has('height'), afunda: (o) => motivos(o).has('foot'), flutua: (o) => motivos(o).has('hover'),
-    'piloto-compartilhado': (o) => /controlador usa o clipe compartilhado/.test(o), 'asset-ausente': (o) => /asset do piloto ausente ou inválido/.test(o),
+    'piloto-compartilhado': (o) => /controlador usa o clipe compartilhado/.test(o), 'asset-ausente': (o) => /asset do piloto ausente ou inválido/.test(o), 'revisao-errada': (o) => /asset do piloto ausente ou inválido/.test(o),
     'lados-trocados': (o) => motivos(o).has('asset') && motivos(o).has('direction'), 'tempo-invertido': (o) => motivos(o).has('direction'),
     'compartilhado-trocado': (o) => motivos(o).has('direction'), 'ciclo-invertido': (o) => motivos(o).has('asset'),
     'estado-trocado': (o) => motivos(o).has('direction'), 'tempo-negativo': (o) => motivos(o).has('direction'),
@@ -55,6 +55,12 @@ GLTFLoader.prototype.load = function (url, done, progress, fail) {
   } }));
   Promise.resolve().then(async () => {
     if (process.argv.includes('--mutante=asset-ausente') && String(url).includes('/anims/esquerdomacho/strafe_')) throw new Error('simulated missing pilot');
+    // enquanto o jogo carrega, o strafe do piloto só responde na revisão do conteúdo (a borda serve /models como
+    // immutable): uma URL com outra revisão leva 404, como pegaria um cache velho
+    if (conferirRevisao && /\/anims\/esquerdomacho\/strafe_/.test(String(url))) {
+      const pedido = process.argv.includes('--mutante=revisao-errada') ? String(url).replace(/\?v=[^&]*/, '?v=wrong-revision') : String(url);
+      if (pedido !== assetUrl(pedido.split('?')[0])) throw new Error(`simulated 404: ${pedido}`);
+    }
     // mutante: o asset do piloto vira uma cópia do clipe compartilhado de extras.glb
     const copy = process.argv.includes('--mutante=piloto-compartilhado') && String(url).match(/\/anims\/esquerdomacho\/(strafe_\w+)\.glb/);
     // mutante: cada lado do piloto servido na URL do lado oposto
@@ -72,6 +78,8 @@ GLTFLoader.prototype.load = function (url, done, progress, fail) {
     done(gltf);
   }).catch((error) => { if (fail) fail(error); else throw error; });
 };
+const { assetUrl } = await import('../../public/js/data/asseturl.js');
+let conferirRevisao = true;
 const G = await import('../../public/js/glbchars.js');
 await G.preloadCharacterAssets(['esquerdomacho', 'mst'], { weapons: ['ak', 'pistol'] });
 const model = G.buildCharacterModel(CHARACTERS.find((x) => x.id === 'esquerdomacho'), { weaponId: 'ak' });
@@ -94,6 +102,7 @@ for (let i = 0; i < 200 && !c._extrasReady; i++) await new Promise((resolve) => 
 assert.ok(c._extrasReady, 'extras must load');
 for (let i = 0; i < 200 && !c._strafeReady && !c._strafeFailed; i++) await new Promise((resolve) => setTimeout(resolve, 10));
 assert.ok(c._strafeReady, 'asset do piloto ausente ou inválido');
+conferirRevisao = false;
 const pack = await new Promise((resolve, reject) => new GLTFLoader().load('models/anims/extras.glb', resolve, undefined, reject));
 const mutant = process.argv.includes('--mutante=shared-strafe');
 const sinkMutant = process.argv.includes('--mutante=afunda');
