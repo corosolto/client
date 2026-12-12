@@ -59,9 +59,11 @@ segmentos `[A-Za-z0-9._-]` sem `.`/`..`. É a única chamada do `wrangler r2 obj
 ## `listar-versoes.mjs`
 
 Roda dentro do proxy e lê todas as versões do `csb-staging`, página a página
-(`page`/`per_page`), até a página vazia ou `result_info.total_count`. Imprime
+(`page`/`per_page`), até juntar o `result_info.total_count` que a API declara. Imprime
 `{"versoes": N, "comTag": [ids]}` com as versões cuja anotação `workers/tag` é a tag pedida.
-Página repetida, resposta fora do formato ou mais de 400 páginas reprovam.
+Reprovam: `total_count` ausente ou mudando entre páginas, página vazia antes do total, mais
+versões que o total, `total_pages` (quando vem) que não fecha com o total, página repetida,
+resposta fora do formato ou mais de 400 páginas.
 
 ## Isolamento do build
 
