@@ -14,6 +14,7 @@ for (const [label, overrides, expected] of [
   ['nova SP', {}, 1],
   ['Distrito Rural', {currentMap:'distrito_rural'}, 1],
   ['Vila da Mata', {currentMap:'vila_da_mata'}, 1],
+  ['cenário na Vila da Mata', {currentMap:'vila_da_mata', cenarioLancamento:{map:'vila_da_mata'}}, 0],
   ['nova MP', { online: true }, 1],
   ['remontagem MP', { online: true, telemetryGameContext: { gameType: 'multiplayer', roomId: 'sala1' }, game: { _mapId: 'invasao_javaporcos' } }, 0],
   ['outro mapa', { currentMap: 'praca_poderes' }, 0],
