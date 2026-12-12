@@ -22,6 +22,7 @@ if (process.argv.includes('--self-test')) {
     'duracao-maior': (o) => motivos(o).has('asset'), degraus: (o) => motivos(o).has('asset'), 'corte-de-lado': (o) => motivos(o).has('fade'), 'corte-no-fade': (o) => motivos(o).has('fade'), 'pausa-no-fade': (o) => motivos(o).has('fade'),
     'reset-on-return': (o) => motivos(o).has('flick'),
     'freeze-middle': (o) => motivos(o).has('clock') && motivos(o).has('stride'),
+    'reverse-diagonal': (o) => motivos(o).has('diagonal'),
   };
   for (const mutant of ['', ...Object.keys(mira)]) {
     const result = spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...(mutant ? [`--mutante=${mutant}`] : [])], { cwd: root, encoding: 'utf8' });
@@ -470,6 +471,32 @@ for (const [fica, vai] of [['strafe_left', 'strafe_right'], ['strafe_right', 'st
 }
 console.log(`flick: worst |total weight - 1|=${piorPeso.toFixed(3)} worst foot step=${piorPe.toFixed(4)}m limit=${limitePe.toFixed(4)}m (clip step ${passoClipe.toFixed(4)}m + fade step ${passoFade.toFixed(3)} x side gap ${distanciaLados.toFixed(4)}m) at ${piorCaso}`);
 if (piorPeso > 0.02 || piorPe > limitePe) reasons.add('flick');
+// Diagonal: o lado do clipe segue o sinal da velocidade lateral também quando a velocidade total é maior que a
+// lateral, para a frente e para trás. O par 8-way dá ao strafe do lado o peso ângulo/90°, e o oposto fica de fora.
+if (process.argv.includes('--mutante=reverse-diagonal')) {
+  // mutante: só na diagonal o controlador troca os nomes dos dois lados
+  const par = c._setLocoPar.bind(c), direcional = c._setLocoDirecional.bind(c);
+  const troca = (n) => (n === 'strafe_left' ? 'strafe_right' : n === 'strafe_right' ? 'strafe_left' : n);
+  let diagonal = false;
+  c._setLocoDirecional = (speed, back, lateral, usa) => {
+    diagonal = c._strafeReady && Math.abs(lateral) < speed;
+    try { return direcional(speed, back, lateral, usa); } finally { diagonal = false; }
+  };
+  c._setLocoPar = (an, bn, mix) => par(diagonal ? troca(an) : an, diagonal ? troca(bn) : bn, mix);
+}
+const pesoAplicado = (n) => (acoesPiloto[n].isScheduled() && acoesPiloto[n].enabled ? acoesPiloto[n].getEffectiveWeight() : 0);
+let diagonaisErradas = [], diagonais = 0;
+for (const graus of [20, 35, 50, 65, 80]) for (const back of [false, true]) for (const lado of ['strafe_left', 'strafe_right']) {
+  const lateral = (lado === 'strafe_left' ? -1 : 1) * velocidade * Math.sin(graus * Math.PI / 180);
+  for (let i = 0; i < 120; i++) step(0, 0);
+  for (let i = 0; i < aquecimento + 30; i++) c.update(1 / fps, 1, true, velocidade, back, lateral);
+  const oposto = lado === 'strafe_left' ? 'strafe_right' : 'strafe_left', esperado = graus / 90;
+  const noLado = pesoAplicado(lado), noOposto = pesoAplicado(oposto);
+  diagonais++;
+  if (Math.abs(noLado - esperado) > 0.01 || noOposto !== 0) diagonaisErradas.push(`${graus}deg ${back ? 'back' : 'fwd'} lateral=${lateral.toFixed(2)} ${lado}=${noLado.toFixed(3)} (want ${esperado.toFixed(3)}) ${oposto}=${noOposto.toFixed(3)}`);
+}
+console.log(`diagonal: ${diagonais - diagonaisErradas.length}/${diagonais} angles play the side of the lateral velocity${diagonaisErradas.length ? `; wrong: ${diagonaisErradas.join('; ')}` : ''}`);
+if (diagonaisErradas.length) reasons.add('diagonal');
 for (let i = 0; i < 120; i++) step(0, 0);
 for (const [id, weapon] of [['esquerdomacho', 'pistol'], ['mst', 'ak']]) {
   const other = G.buildCharacterModel(CHARACTERS.find((x) => x.id === id), { weaponId: weapon });
