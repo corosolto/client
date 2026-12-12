@@ -67,21 +67,24 @@ export async function carregarPalco(fonte = null) {
   return (await import(PALCO)).TretaStage;
 }
 
-// Carrega o modelo como a loja carrega, roda o laço que o palco registrou com passo fixo
-// e conta nós que mudam de rotação ou posição em `segundos`.
-export async function medirPalco(TretaStage, model, opcoes = {}, segundos = 2) {
+// Carrega o modelo como a loja carrega e roda o laço que o palco registrou, com passo fixo.
+// Mede só depois de `aquecer` s (revelação e uma volta inteira de clipe já passaram):
+// nós que se mexem na `janela`.
+export async function medirPalco(TretaStage, model, opcoes = {}, {aquecer = 6, janela = 2} = {}) {
   const stage = new TretaStage(host, opcoes);
   await stage.load(model);
-  stage.clock.getDelta = () => 1 / 30;
+  const passo = 1 / 30;
+  stage.clock.getDelta = () => passo;
   const asset = stage.model.children[0].children[0];
   const nos = [];
   asset.traverse((o) => { if (o !== asset) nos.push(o); });
+  for (let i = 0; i < Math.round(aquecer / passo); i++) stage.renderer.loop();
   const inicio = nos.map((o) => [o.quaternion.clone(), o.position.clone()]);
   const mexeu = new Set();
-  const passo = 1 / 30;
-  for (let t = 0; t < segundos; t += passo) {
+  const passos = Math.round(janela / passo);
+  for (let i = 0; i < passos; i++) {
     stage.renderer.loop();
-    nos.forEach((o, i) => { if (o.quaternion.angleTo(inicio[i][0]) > 0.01 || o.position.distanceTo(inicio[i][1]) > 1e-3) mexeu.add(o); });
+    nos.forEach((o, k) => { if (o.quaternion.angleTo(inicio[k][0]) > 0.01 || o.position.distanceTo(inicio[k][1]) > 1e-3) mexeu.add(o); });
   }
   const tocando = stage.mixers.flatMap((m) => m._actions.filter((a) => a.isRunning()).map((a) => a.getClip()));
   const ossos = nos.filter((o) => o.isBone);
