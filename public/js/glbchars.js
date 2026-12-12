@@ -1592,11 +1592,9 @@ class CharController {
       const peso = a.weight * (a._weightInterpolant ? a._weightInterpolant.evaluate(t)[0] : 1);
       if (peso > 0) { ativas.push([a, a.weight]); soma += peso; }
     }
-    if (soma <= 1e-3 || soma >= 1 - 1e-6) return;
+    if (soma <= 1e-3 || soma >= 1 - 1e-6) return null;
     for (const [a, w] of ativas) a.weight = w / soma;
-    this.mixer.update(dt);
-    for (const [a, w] of ativas) a.weight = w;   // peso base nominal de volta; getEffectiveWeight() mostra o que foi aplicado
-    return true;
+    return ativas;   // quem chamou devolve o peso base nominal depois do avanço
   }
 
   // multiplicador do fade no instante atual, lido do fade e não do peso efetivo, que a normalização reescala
@@ -2030,7 +2028,9 @@ class CharController {
       this._tpFrontPoseAtiva = false;
     }
     if (this._tpFrontPose) this._tpFrontPose.length = 0;
-    if (!this._normalizaPernas(dt)) this.mixer.update(dt);
+    const escaladas = this._normalizaPernas(dt);
+    this.mixer.update(dt);
+    if (escaladas) for (const [a, w] of escaladas) a.weight = w;   // getEffectiveWeight() fica com o peso aplicado
     // Emote de captura tocando: o clipe manda no corpo, então mira/coluna não o torcem.
     const clipeEmote = this._emoteClipeInfo ? this.actions[`emote_${this._emoteClipeInfo.id}`] : null;
     this._emoteClipeAtivo = !!clipeEmote && this.cur === clipeEmote && !this.dead;
