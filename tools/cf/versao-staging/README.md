@@ -20,7 +20,9 @@ PROXY_CF_TOKEN=<token> CLOUDFLARE_ACCOUNT_ID=<conta> \
   proxy roda com `umask 077`: registro e marcadores ficam em 600, o `--estado` em 700, dentro de
   `$PROXY_PRIVADO` (700, do runner).
 - Fora da lista (método + caminho + chaves de query), a resposta é 403, nada vai à Cloudflare,
-  e o proxy sai com 3 mesmo que o comando tenha passado. O wrangler engole a falha do PATCH de
+  e o proxy sai com 3 mesmo que o comando tenha passado. Rota sem query na tabela recusa qualquer
+  `?`, mesmo vazio; nas outras, cada parte depois do `?` é `chave=valor` com chave da lista, sem
+  `&` sobrando. `#` em qualquer ponto também é recusado. O wrangler engole a falha do PATCH de
   tags; o código 3 é o que reprova o run.
 - Cada pedido vira uma linha no registro: método, caminho com a conta trocada por `<conta>`,
   status e motivo da recusa. Cabeçalhos e corpos não são registrados.

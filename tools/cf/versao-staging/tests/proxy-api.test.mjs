@@ -125,6 +125,26 @@ test('recusa query fora da lista e chave ausente ou errada', async (t) => {
   assert.equal(c.proxy.recusas.length, 4);
 });
 
+test('rota sem query recusa qualquer `?`, e rota com query recusa separador ou par vazio', async (t) => {
+  const c = await cenario(t);
+  const vazias = [
+    `${WW}/versions/latest?`, `${W}/deployments?&`, `${W}/deployments?`, `${W}/secrets?=`,
+    `/client/v4/accounts/${CONTA}/workers/services/${WORKER}?&&`, `${WW}/versions/latest#x`,
+    `${WW}/versions?`, `${WW}/versions?&page=1&per_page=100`, `${WW}/versions?page=1&&per_page=100`,
+    `${WW}/versions?page=1&per_page=100&`, `${WW}/versions?page`, `${WW}/versions?=1&page=1`, `${WW}/versions?page=1=2`,
+    `${W}/versions?bindings_inherit=strict&`, `${WW}/versions?page=1&per_page=100#x`,
+  ];
+  for (const caminho of vazias) {
+    const r = await pede(c.porta, caminho.startsWith(`${W}/versions`) ? 'POST' : 'GET', caminho, { auth: c.chave, corpo: '' });
+    assert.equal(r.status, 403, caminho);
+  }
+  assert.equal(c.up.pedidos.length, 0);
+  assert.equal(c.proxy.recusas.length, vazias.length);
+  assert.equal((await pede(c.porta, 'GET', `${WW}/versions/latest`, { auth: c.chave })).status, 200);
+  assert.equal((await pede(c.porta, 'GET', `${WW}/versions?page=1&per_page=100`, { auth: c.chave })).status, 200);
+  assert.equal(c.up.pedidos.length, 2);
+});
+
 test('aceita um único POST de versão por execução, mesmo entre instâncias', async (t) => {
   const estado = mkdtempSync(path.join(os.tmpdir(), 'proxy-estado-'));
   const a = await cenario(t, { estado });

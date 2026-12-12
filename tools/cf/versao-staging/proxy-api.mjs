@@ -122,12 +122,14 @@ export function criaProxy({ perfil, conta, token, upstream = UPSTREAM_PADRAO, re
 
     let url;
     try { url = new URL(alvo, 'http://proxy.local'); } catch { recusa('URL inválida'); return; }
-    if (!alvo.startsWith(`${PREFIXO}/`) || alvo.includes('%') || alvo.includes('\\')) { recusa('caminho fora do formato'); return; }
+    if (!alvo.startsWith(`${PREFIXO}/`) || alvo.includes('%') || alvo.includes('\\') || alvo.includes('#')) { recusa('caminho fora do formato'); return; }
     const caminho = url.pathname.slice(PREFIXO.length);
     if (caminho.split('/').some((s) => s === '.' || s === '..') || url.pathname !== alvo.split('?')[0]) { recusa('caminho não canônico'); return; }
     const regra = lista.find((r) => r.metodo === metodo && (r.casa ? r.casa(caminho) : r.caminho === caminho));
     if (!regra) { recusa('fora da lista'); return; }
     const chaves = [...url.searchParams.keys()];
+    const bruta = alvo.includes('?') ? alvo.slice(alvo.indexOf('?') + 1) : null;
+    if (bruta !== null && bruta.split('&').some((p) => !/^[^=]+=[^=]*$/.test(p))) { recusa('query fora da lista'); return; }
     if (chaves.some((k) => !regra.query.includes(k)) || new Set(chaves).size !== chaves.length) { recusa('query fora da lista'); return; }
 
     const auth = req.headers.authorization;
