@@ -779,7 +779,7 @@
     "eval:treta-rewards": "node tools/eval/treta-rewards-check.mjs && node tools/eval/treta-rewards-check.mjs --mutations",
     "eval:treta-skins": "node tools/eval/treta-skins-check.mjs && node tools/eval/treta-skins-check.mjs --mutations",
     "eval:treta-manifest-ready": "node --test tests/treta-manifest-readiness.test.mjs",
-    "eval:art-002": "node tools/eval/art-002-strafe-check.mjs --self-test && node tools/eval/esquerdomacho-palm-identity.test.mjs && node tools/eval/art-002-loading.test.mjs",
+    "eval:art-002": "node tools/eval/art-002-strafe-check.mjs --self-test && node tools/eval/esquerdomacho-palm-identity.test.mjs && node tools/eval/esquerdomacho-palm-identity.test.mjs --changed-body && node tools/eval/esquerdomacho-palm-identity.test.mjs --no-crypto && node tools/eval/art-002-loading.test.mjs",
     "eval:character-preview-media": "node --test tests/character-preview-media.test.mjs",
     "eval:treta-nomes": "node tools/eval/treta-nomes-reais-check.mjs && node tools/eval/treta-nomes-reais-check.mjs --mutations",
     "eval:treta-video": "node tools/eval/treta-skin-video-check.mjs && node tools/eval/treta-skin-video-check.mjs --mutations",
