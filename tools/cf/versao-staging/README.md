@@ -95,25 +95,37 @@ envio:
    tem o mesmo `id` e `number`, e essa versão está na lista. Nenhuma versão listada passa do
    `number` dela, e nenhum `number` se repete.
 2. Toda versão listada tem `id` UUID, `number` inteiro a partir de 1 e `created_on` (os três
-   obrigatórios no contrato), e `created_on` não diminui quando `number` cresce.
-3. As versões do deployment atual (primeiro de `GET /workers/scripts/csb-staging/deployments`, "the
-   latest deployment actively serving traffic") estão na lista.
-4. Completude: com `result_info.total_count` em todas as páginas, o total lido é igual a ele (regras
-   abaixo). Sem `total_count`, a lista precisa trazer todo `number` que a [retenção
-   documentada](https://developers.cloudflare.com/workers/configuration/versions-and-deployments/#version-retention)
+   obrigatórios no contrato), e `created_on` não diminui quando `number` cresce. `created_on` é
+   `date-time` no contrato: só vale RFC 3339 com data e hora completas e data de calendário real
+   (`"0"`, data sem hora ou 30 de fevereiro, que o `Date.parse` aceita, reprovam).
+3. O deployment atual (primeiro de `GET /workers/scripts/csb-staging/deployments`, "the latest
+   deployment actively serving traffic") existe e tem `versions` não vazio, cada item com
+   `version_id` UUID e `percentage` de 0 a 100, somando 100 ("percentages across all objects must
+   total 100"). Toda versão dele está na lista.
+4. Completude, sempre, com ou sem totais: a lista precisa trazer todo `number` que a [retenção
+   documentada](https://developers.cloudflare.com/workers/versions-and-deployments/#version-retention)
    mantém: as 100 mais recentes, e toda versão mais nova que alguma listada criada há mais de 31 dias
    (30 documentados e um de folga para o relógio). Abaixo disso, uma ausência é versão apagada; a
    versão implantada, que a retenção também mantém, já foi conferida no item 3.
 
-Com mais de 100 versões em 30 dias e sem `total_count`, nenhuma versão listada prova que as ausentes
-têm mais de 30 dias, e o passo para antes do POST.
+Com mais de 100 versões em 30 dias, nenhuma versão listada prova que as ausentes têm mais de 30
+dias, e o passo para antes do POST. Um `total_count` igual ao que veio não muda isso: a API que
+devolve 4 a 103 de 103 versões de um dia e declara 100 contradiz a retenção e reprova.
 
 `result_info` é opcional no contrato. Quando vem, cada campo presente é conferido e nunca dispensa
 a prova acima: `page`, `per_page` e `count` iguais ao pedido e ao recebido; `total_count` e
 `total_pages` iguais em todas as páginas e coerentes entre si (`total_pages` = teto de
 `total_count`/`per_page`, ou 0 ou 1 para lista vazia); página curta ou vazia antes do total, versões
 acima do total ou além das páginas declaradas, e fim numa página diferente da declarada reprovam.
+Cada total declarado também é conferido contra `latest.number` e a retenção: `total_count` fica
+entre `min(number, 100)` e `number`, e `total_pages` entre os tetos desses dois valores por
+`per_page`. Fora disso a resposta se contradiz e o passo para.
 Também reprovam página repetida, versão sem `id`, resposta fora do formato e mais de 400 páginas.
+
+`total_pages` sozinho não vira contagem. O contrato o descreve como "The number of total pages in
+the entire result set"; com `per_page=1` ele contaria versões, mas a completude já não depende de
+nenhum total (item 4), e a leitura com uma versão por página custaria uma requisição por versão.
+Por isso o pedido segue com `per_page=100` e o total de páginas só serve para achar contradição.
 
 ## Isolamento
 

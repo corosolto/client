@@ -11,17 +11,28 @@ const CAMPOS_INFO = ['page', 'per_page', 'count', 'total_count', 'total_pages'];
 const RETIDAS = 100;
 const RETENCAO_MS = 31 * 24 * 3600 * 1000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const DATA_HORA = /^(\d{4})-(\d{2})-(\d{2})[Tt](\d{2}):(\d{2}):(\d{2})(\.\d+)?([Zz]|[+-]\d{2}:\d{2})$/;
+
+// `created_on` é `date-time` no contrato (RFC 3339): o que o Date.parse aceita além disso reprova.
+function dataHora(texto) {
+  const m = typeof texto === 'string' ? DATA_HORA.exec(texto) : null;
+  if (!m) return NaN;
+  const [ano, mes, dia, hora, minuto, segundo] = m.slice(1, 7).map(Number);
+  const civil = new Date(Date.UTC(ano, mes - 1, dia, hora, minuto, segundo));
+  if (civil.getUTCFullYear() !== ano || civil.getUTCMonth() !== mes - 1 || civil.getUTCDate() !== dia) return NaN;
+  return Date.parse(texto);
+}
 
 function versaoDocumentada(v, onde) {
   if (!v || typeof v !== 'object' || typeof v.id !== 'string' || !UUID.test(v.id)) throw new Error(`${onde}: versão sem id UUID`);
   if (!Number.isSafeInteger(v.number) || v.number < 1) throw new Error(`${onde}: versão ${v.id} sem number inteiro a partir de 1`);
-  const criada = typeof v.created_on === 'string' ? Date.parse(v.created_on) : NaN;
-  if (!Number.isFinite(criada)) throw new Error(`${onde}: versão ${v.id} sem created_on`);
+  const criada = dataHora(v.created_on);
+  if (!Number.isFinite(criada)) throw new Error(`${onde}: versão ${v.id} sem created_on em RFC 3339`);
   return { id: v.id, number: v.number, criada };
 }
 
-// Sem total_count, a lista só é completa se cobre todo number que a retenção documentada mantém:
-// as 100 mais recentes e toda versão mais nova que uma listada com mais de 30 dias (+1 de folga).
+// A lista só é completa se cobre todo number que a retenção documentada mantém: as 100 mais
+// recentes e toda versão mais nova que uma listada com mais de 30 dias (+1 de folga).
 function confereCobertura({ porNumero, ultima, agora }) {
   const ordem = [...porNumero.values()].sort((a, b) => a.number - b.number);
   for (let i = 1; i < ordem.length; i += 1) {
@@ -36,7 +47,7 @@ function confereCobertura({ porNumero, ultima, agora }) {
   }
 }
 
-function confereInfo(info, { pagina, porPagina, itens, declarado }) {
+function confereInfo(info, { pagina, porPagina, itens, declarado, ultima }) {
   if (info === undefined || info === null) info = {};
   else if (typeof info !== 'object' || Array.isArray(info)) throw new Error(`página ${pagina} com result_info fora do formato`);
   for (const k of CAMPOS_INFO) {
@@ -49,6 +60,14 @@ function confereInfo(info, { pagina, porPagina, itens, declarado }) {
   if (declarado.totais === undefined) declarado.totais = totais;
   if (totais !== declarado.totais) throw new Error(`totais declarados mudaram na página ${pagina} (${declarado.totais} -> ${totais})`);
   const { total_count: total, total_pages: paginas } = info;
+  // A retenção mantém as 100 mais recentes, e nenhuma versão passa do number da mais recente.
+  const retidas = Math.min(ultima.number, RETIDAS);
+  if (total !== undefined && (total > ultima.number || total < retidas)) {
+    throw new Error(`a API declara ${total} versões, fora de ${retidas} a ${ultima.number} (retenção e number da mais recente); paginação incoerente`);
+  }
+  if (paginas !== undefined && (paginas > Math.ceil(ultima.number / porPagina) || paginas < Math.ceil(retidas / porPagina))) {
+    throw new Error(`a API declara ${paginas} páginas de ${porPagina}, incompatível com ${retidas} a ${ultima.number} versões; paginação incoerente`);
+  }
   if (total !== undefined && paginas !== undefined) {
     const coerentes = total === 0 ? [0, 1] : [Math.ceil(total / porPagina)];
     if (!coerentes.includes(paginas)) throw new Error(`a API declara ${total} versões em ${paginas} páginas de ${porPagina}; paginação incoerente`);
@@ -88,7 +107,7 @@ export async function listarVersoes({ base, chave, conta, tag, porPagina = 100, 
     if (pagina > maxPaginas) throw new Error(`mais de ${maxPaginas} páginas de versões; lista incompleta`);
     const json = await pede(`${raiz}?page=${pagina}&per_page=${porPagina}`, `página ${pagina} da lista de versões`, Array.isArray);
     const items = json.result;
-    const info = confereInfo(json.result_info, { pagina, porPagina, itens: items.length, declarado });
+    const info = confereInfo(json.result_info, { pagina, porPagina, itens: items.length, declarado, ultima });
     total = info.total;
     const { paginas } = info;
     if (items.length > porPagina) throw new Error(`página ${pagina} trouxe ${items.length} versões, acima de ${porPagina}`);
@@ -121,17 +140,22 @@ export async function listarVersoes({ base, chave, conta, tag, porPagina = 100, 
   const deployments = (await pede(`${base}/accounts/${conta}/workers/scripts/${WORKER}/deployments`, 'lista de deployments',
     (r) => objeto(r) && Array.isArray(r.deployments))).result.deployments;
   const atual = deployments[0];
-  if (atual !== undefined && (!objeto(atual) || !Array.isArray(atual.versions))) throw new Error('deployment atual fora do formato');
-  for (const { version_id: id } of atual?.versions ?? []) {
+  if (!objeto(atual) || !Array.isArray(atual.versions) || !atual.versions.length) throw new Error('sem deployment atual com versões; o csb-staging está implantado');
+  let soma = 0;
+  for (const item of atual.versions) {
+    const { version_id: id, percentage } = objeto(item) ? item : {};
     if (typeof id !== 'string' || !UUID.test(id)) throw new Error('deployment atual com version_id fora do formato');
+    if (typeof percentage !== 'number' || !(percentage >= 0 && percentage <= 100)) throw new Error(`deployment atual com percentage fora do formato em ${id}`);
+    soma += percentage;
     if (!vistos.has(id)) throw new Error(`a versão implantada ${id} não está na lista`);
   }
+  if (Math.abs(soma - 100) > 1e-6) throw new Error(`deployment atual soma ${soma}%, não 100%`);
   const depois = await maisRecente();
   if (depois.id !== ultima.id || depois.number !== ultima.number) {
     throw new Error(`a versão mais recente mudou durante a leitura (${ultima.number} -> ${depois.number}); dispare de novo`);
   }
   if (porNumero.get(ultima.number)?.id !== ultima.id) throw new Error(`a lista não traz a versão mais recente ${ultima.id} (number ${ultima.number})`);
-  if (total === undefined) confereCobertura({ porNumero, ultima, agora });
+  confereCobertura({ porNumero, ultima, agora });
   return { versoes: vistos.size, comTag, maisRecente: ultima.number };
 }
 

@@ -16,7 +16,7 @@ export const BASE = [{ id: '0b000000-0000-4000-8000-000000000001', annotations: 
 // uma ganha number em sequência e created_on de um dia atrás.
 export async function apiFalsa({ modo = 'normal', versoes = BASE, info = {}, documentado = false, sufixo = '-csb-staging.falso.workers.dev', pagina } = {}) {
   const criada = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
-  const estado = { modo, versoes: versoes.map((v, i) => ({ number: i + 1, ...v })), posts: 0, trafego: [], depoisDoPost: false };
+  const estado = { modo, versoes: versoes.map((v, i) => ({ number: i + 1, ...v })), posts: 0, trafego: [], depoisDoPost: false, implantada: versoes.at(-1)?.id };
   const visiveis = () => (['resposta-perdida', 'lista-atrasada'].includes(estado.modo) ? estado.versoes.filter((v) => !v.atrasada) : estado.versoes);
   const publica = ({ id, number, annotations }) => ({ id, number, created_on: criada, urls: [], source: 'wrangler', annotations });
   const base = `/client/v4/accounts/${CONTA}`;
@@ -50,7 +50,7 @@ export async function apiFalsa({ modo = 'normal', versoes = BASE, info = {}, doc
       return;
     }
     if (req.method === 'GET' && fim === '/workers/scripts/csb-staging/deployments') {
-      envia({ deployments: [] });
+      envia({ deployments: [{ id: 'd0000000-0000-4000-8000-000000000001', source: 'wrangler', strategy: 'percentage', created_on: criada, versions: [{ version_id: estado.implantada, percentage: 100 }] }] });
       return;
     }
     if (req.method === 'POST' && fim === '/workers/scripts/csb-staging/versions') {

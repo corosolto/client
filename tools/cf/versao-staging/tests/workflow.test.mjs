@@ -163,7 +163,7 @@ test('lista de uma versão que declara 7 páginas para o envio antes do POST', a
   const r = await ensaioEnvio(t, api);
   assert.equal(r.codigo, 1, r.saida);
   assert.equal(api.estado.posts, 0);
-  assert.match(r.saida, /1 versões em 7 páginas de 100; paginação incoerente/);
+  assert.match(r.saida, /declara 7 páginas de 100, incompatível com 1 a 1 versões; paginação incoerente/);
   assert.ok(!existsSync(path.join(r.f.raiz, 'systemd-run.args')), 'o wrangler não pode ter rodado');
 });
 
