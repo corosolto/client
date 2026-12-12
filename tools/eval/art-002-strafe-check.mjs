@@ -14,7 +14,7 @@ if (process.argv.includes('--self-test')) {
   const motivos = (out) => new Set((out.match(/ART-002 FAIL: ([a-z,]+)/)?.[1] || '').split(',').filter(Boolean));
   const mira = {
     'shared-strafe': (o) => motivos(o).has('height'), afunda: (o) => motivos(o).has('foot'), flutua: (o) => motivos(o).has('hover'),
-    'piloto-compartilhado': (o) => /controlador usa o clipe compartilhado/.test(o), 'asset-ausente': (o) => /asset do piloto ausente ou inválido/.test(o), 'revisao-errada': (o) => /asset do piloto ausente ou inválido/.test(o),
+    'piloto-compartilhado': (o) => /controlador usa o clipe compartilhado/.test(o), 'asset-ausente': (o) => /asset do piloto ausente ou inválido/.test(o), 'revisao-errada': (o) => /asset do piloto ausente ou inválido/.test(o) && /requested v=wrong-revision, bytes on disk give/.test(o),
     'lados-trocados': (o) => motivos(o).has('asset') && motivos(o).has('direction'), 'tempo-invertido': (o) => motivos(o).has('direction'),
     'compartilhado-trocado': (o) => motivos(o).has('direction'), 'ciclo-invertido': (o) => motivos(o).has('asset'),
     'estado-trocado': (o) => motivos(o).has('direction'), 'tempo-negativo': (o) => motivos(o).has('direction'),
@@ -23,6 +23,7 @@ if (process.argv.includes('--self-test')) {
     'reset-on-return': (o) => motivos(o).has('flick'),
     'freeze-middle': (o) => motivos(o).has('clock') && motivos(o).has('stride'),
     'reverse-diagonal': (o) => motivos(o).has('diagonal'),
+    'wrong-helper-revision': (o) => /asset do piloto ausente ou inválido/.test(o) && /strafe_left\.glb requested v=wrong-revision, bytes on disk give/.test(o),
   };
   for (const mutant of ['', ...Object.keys(mira)]) {
     const result = spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...(mutant ? [`--mutante=${mutant}`] : [])], { cwd: root, encoding: 'utf8' });
@@ -44,6 +45,19 @@ if (process.argv.includes('--self-test')) {
   console.log('ART-002 SELF-TEST PASS');
   process.exit(0);
 }
+if (process.argv.includes('--mutante=wrong-helper-revision')) {
+  // mutante: o helper de URL do jogo pede o strafe esquerdo do piloto numa revisão que não é a dos bytes
+  const { registerHooks } = await import('node:module');
+  const ancora = 'export const assetUrl = (caminho) => urlComRev(caminho, revDe(caminho), VERSION);';
+  registerHooks({ load(url, context, nextLoad) {
+    const result = nextLoad(url, context);
+    if (!url.split('?')[0].endsWith('/public/js/data/asseturl.js')) return result;
+    const fonte = typeof result.source === 'string' ? result.source : new TextDecoder().decode(result.source);
+    assert.equal(fonte.split(ancora).length, 2, 'wrong-helper-revision: âncora do helper');
+    return { ...result, source: fonte.replace(ancora, `export const assetUrl = (caminho) => urlComRev(caminho,
+  caminho === 'models/anims/esquerdomacho/strafe_left.glb' ? 'wrong-revision' : revDe(caminho), VERSION);`) };
+  } });
+}
 const assetPath = (url) => path.resolve(root, 'public', String(url).split('?')[0].replace(/^\//, ''));
 const localFetch = async (url) => fs.existsSync(assetPath(url)) ? new Response(fs.readFileSync(assetPath(url))) : new Response('', { status: 404 });
 Object.defineProperty(globalThis, 'fetch', { configurable: true, get: () => localFetch, set() {} });
@@ -60,9 +74,17 @@ GLTFLoader.prototype.load = function (url, done, progress, fail) {
     if (process.argv.includes('--mutante=asset-ausente') && String(url).includes('/anims/esquerdomacho/strafe_')) throw new Error('simulated missing pilot');
     // enquanto o jogo carrega, o strafe do piloto só responde na revisão do conteúdo (a borda serve /models como
     // immutable): uma URL com outra revisão leva 404, como pegaria um cache velho
+    // a revisão esperada sai dos bytes no disco, como tools/gen-asset-rev.mjs documenta (sha256, 10 hex), e não do
+    // helper que monta a URL: helper e régua com a mesma fonte erravam juntos
     if (conferirRevisao && /\/anims\/esquerdomacho\/strafe_/.test(String(url))) {
       const pedido = process.argv.includes('--mutante=revisao-errada') ? String(url).replace(/\?v=[^&]*/, '?v=wrong-revision') : String(url);
-      if (pedido !== assetUrl(pedido.split('?')[0])) throw new Error(`simulated 404: ${pedido}`);
+      const pedida = new URL(pedido, 'https://art-002.invalid/').searchParams.get('v');
+      const esperada = createHash('sha256').update(fs.readFileSync(assetPath(pedido))).digest('hex').slice(0, 10);
+      revisoesPedidas.push(pedido.split('?')[0]);
+      if (pedida !== esperada) {
+        console.error(`ART-002 revision: ${pedido.split('?')[0]} requested v=${pedida}, bytes on disk give ${esperada}`);
+        throw new Error(`simulated 404: ${pedido}`);
+      }
     }
     // mutante: o asset do piloto vira uma cópia do clipe compartilhado de extras.glb
     const copy = process.argv.includes('--mutante=piloto-compartilhado') && String(url).match(/\/anims\/esquerdomacho\/(strafe_\w+)\.glb/);
@@ -81,8 +103,8 @@ GLTFLoader.prototype.load = function (url, done, progress, fail) {
     done(gltf);
   }).catch((error) => { if (fail) fail(error); else throw error; });
 };
-const { assetUrl } = await import('../../public/js/data/asseturl.js');
 let conferirRevisao = true;
+const revisoesPedidas = [];
 const G = await import('../../public/js/glbchars.js');
 await G.preloadCharacterAssets(['esquerdomacho', 'mst'], { weapons: ['ak', 'pistol'] });
 const model = G.buildCharacterModel(CHARACTERS.find((x) => x.id === 'esquerdomacho'), { weaponId: 'ak' });
@@ -105,6 +127,7 @@ for (let i = 0; i < 200 && !c._extrasReady; i++) await new Promise((resolve) => 
 assert.ok(c._extrasReady, 'extras must load');
 for (let i = 0; i < 200 && !c._strafeReady && !c._strafeFailed; i++) await new Promise((resolve) => setTimeout(resolve, 10));
 assert.ok(c._strafeReady, 'asset do piloto ausente ou inválido');
+for (const lado of ['strafe_left', 'strafe_right']) assert.ok(revisoesPedidas.some((p) => p.endsWith(`/esquerdomacho/${lado}.glb`)), `${lado}: o jogo não pediu o piloto`);
 conferirRevisao = false;
 const pack = await new Promise((resolve, reject) => new GLTFLoader().load('models/anims/extras.glb', resolve, undefined, reject));
 const mutant = process.argv.includes('--mutante=shared-strafe');
