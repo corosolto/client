@@ -18,6 +18,7 @@ if (process.argv.includes('--self-test')) {
     'lados-trocados': (o) => motivos(o).has('asset') && motivos(o).has('direction'), 'tempo-invertido': (o) => motivos(o).has('direction'),
     'compartilhado-trocado': (o) => motivos(o).has('direction'), 'ciclo-invertido': (o) => motivos(o).has('asset'),
     'estado-trocado': (o) => motivos(o).has('direction'), 'tempo-negativo': (o) => motivos(o).has('direction'),
+    'relogio-vaivem': (o) => motivos(o).has('clock'), 'relogio-lento': (o) => motivos(o).has('clock'),
   };
   for (const mutant of ['', ...Object.keys(mira)]) {
     const result = spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...(mutant ? [`--mutante=${mutant}`] : [])], { cwd: root, encoding: 'utf8' });
@@ -28,13 +29,13 @@ if (process.argv.includes('--self-test')) {
   }
   // a direção não pode depender da janela: aquecimento, quadros por segundo e velocidade mudam e o veredito não
   const cadencias = [['--aquecimento=75'], ['--aquecimento=150'], ['--fps=15', '--aquecimento=19'], ['--fps=60', '--velocidade=0.9']];
-  for (const cadencia of cadencias) for (const mutant of ['', 'lados-trocados', 'tempo-negativo']) {
+  for (const cadencia of cadencias) for (const mutant of ['', 'lados-trocados', 'tempo-negativo', 'relogio-lento']) {
     const rotulo = cadencia.join(' ');
     const result = spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...cadencia, ...(mutant ? [`--mutante=${mutant}`] : [])], { cwd: root, encoding: 'utf8' });
     const out = result.stdout + result.stderr;
     assert.equal(result.status, mutant ? 1 : 0, `ART-002 ${rotulo} ${mutant || 'baseline'}: ${out.slice(-300)}`);
     assert.ok(mutant ? mira[mutant](out) : out.includes('ART-002 PASS'), `ART-002 ${rotulo} ${mutant || 'baseline'}: ${out.slice(-300)}`);
-    console.log(`${rotulo} ${mutant || 'baseline'}: ${mutant ? 'REPROVADO por direction' : 'PASS'}`);
+    console.log(`${rotulo} ${mutant || 'baseline'}: ${mutant ? `REPROVADO por ${[...motivos(out)].join(',')}` : 'PASS'}`);
   }
   console.log('ART-002 SELF-TEST PASS');
   process.exit(0);
@@ -102,7 +103,39 @@ const fps = Number(process.argv.find((a) => a.startsWith('--fps='))?.slice(6) ??
 const velocidade = Number(process.argv.find((a) => a.startsWith('--velocidade='))?.slice(13) ?? 3.5);
 assert.ok(fps > 0 && velocidade > 0, 'cadência inválida');
 const step = (moving, lateral) => c.update(1 / fps, moving, !!moving, Math.abs(lateral), false, lateral);
-function measure(name, action) {
+// Ritmo aprovado do strafe de fuzil: a velocidade no chão que planta os pés em timeScale 1 (1,53 m/s), com a
+// mesma trava de 0,45 a 3,0 do controlador. Cada quadro precisa avançar a fase do passo por esse ritmo: relógio
+// lento desliza o pé parado, relógio que volta toca o passo ao contrário.
+const REF_STRAFE = 1.53;
+const ritmo = Math.max(0.45, Math.min(3.0, velocidade / REF_STRAFE));
+// Fase do passo lida na pose das pernas: o quadro do clipe de referência (amostrado a 1200/s) cujas pernas mais
+// se parecem com as do modelo. O tempo da ação não basta: em vaivém o three.js mantém action.time subindo e só
+// inverte o tempo na hora de amostrar; numa ação com duração esticada o tempo segue e a pose para no fim.
+const OSSOS_PERNA = ['LeftUpLeg', 'LeftLeg', 'LeftFoot', 'RightUpLeg', 'RightLeg', 'RightFoot'];
+const AMOSTRAS_FASE = 1200;
+function tabelaDeFase(clip) {
+  const mixer = new THREE.AnimationMixer(c.mixer.getRoot());
+  const action = mixer.clipAction(clip); action.play();
+  const n = Math.max(AMOSTRAS_FASE, Math.round(clip.duration * AMOSTRAS_FASE)), poses = [];
+  for (let i = 0; i < n; i++) {
+    mixer.setTime(clip.duration * i / n);
+    poses.push(OSSOS_PERNA.map((bone) => c.corpo.get(bone).quaternion.clone()));
+  }
+  action.stop(); mixer.uncacheRoot(mixer.getRoot());
+  return { duracao: clip.duration, poses };
+}
+function faseDaPose(tabela) {
+  const atual = OSSOS_PERNA.map((bone) => c.corpo.get(bone).quaternion);
+  let melhor = 0, menor = Infinity;
+  tabela.poses.forEach((pose, i) => {
+    let d = 0;
+    for (let k = 0; k < pose.length; k++) d += 1 - Math.abs(pose[k].dot(atual[k]));
+    if (d < menor) { menor = d; melhor = i; }
+  });
+  return { t: tabela.duracao * melhor / tabela.poses.length, residuo: menor };
+}
+function measure(name, action, referencia) {
+  const tabela = tabelaDeFase(referencia);
   c.actions[name]?.stop(); c.actions[name] = action;
   for (let i = 0; i < 120; i++) step(0, 0);
   const lat = (name.endsWith('left') ? -velocidade : velocidade) * (process.argv.includes('--mutante=estado-trocado') ? -1 : 1);
@@ -110,13 +143,18 @@ function measure(name, action) {
   const heights = [];
   let minFoot = Infinity, maxLowestFoot = -Infinity;
   // o controlador precisa tocar o clipe para a frente: soma do avanço do tempo da ação, dando a volta no laço
-  let avanco = 0, tAntes = action.time;
+  let avanco = 0, tAntes = action.time, fase = faseDaPose(tabela), passos = [], residuo = fase.residuo;
   for (let i = 0; i < 60; i++) {
     step(1, lat);
     const dur = action.getClip().duration;
     let dt = action.time - tAntes;
     if (dt > dur / 2) dt -= dur; else if (dt < -dur / 2) dt += dur;
     avanco += dt; tAntes = action.time;
+    // avanço da fase lida nas pernas, dando a volta no laço do clipe de referência
+    const agora = faseDaPose(tabela), D = tabela.duracao;
+    let df = agora.t - fase.t;
+    if (df > D / 2) df -= D; else if (df < -D / 2) df += D;
+    passos.push(df); fase = agora; residuo = Math.max(residuo, agora.residuo);
     if (i % 5) continue;
     model.group.updateMatrixWorld(true);
     mesh.skeleton.update();
@@ -133,7 +171,12 @@ function measure(name, action) {
     heights.push(head.y - hip.y);
   }
   // o controlador precisa ter escolhido o estado do lado pedido
-  return { height: heights.reduce((a, b) => a + b, 0) / heights.length, minFoot, maxLowestFoot, estado: c.curName, avanco };
+  // cada quadro anda entre metade e uma vez e meia o passo esperado (a amostragem da fase é discreta), e a soma
+  // dos 60 quadros fica a 2% do ritmo aprovado
+  const esperado = ritmo / fps, total = passos.reduce((a, b) => a + b, 0);
+  const relogioOk = passos.every((df) => df > esperado * 0.5 && df < esperado * 1.5) && Math.abs(total / (esperado * passos.length) - 1) <= 0.02;
+  return { height: heights.reduce((a, b) => a + b, 0) / heights.length, minFoot, maxLowestFoot, estado: c.curName, avanco, relogioOk,
+    faseTotal: total, faseMin: Math.min(...passos) / esperado, faseMax: Math.max(...passos) / esperado, residuo };
 }
 // Os dois clipes do piloto aprovados, fixados pelo conteúdo. Arte nova exige trocar o pin num commit revisado:
 // assim nenhum GLB montado para enganar a régua de direção chega a ser medido como se fosse o aprovado.
@@ -218,6 +261,19 @@ for (const name of ['strafe_left', 'strafe_right']) {
     Object.defineProperty(acao, 'timeScale', { configurable: true, get: () => -escala, set: (v) => { escala = v; } });
     selected = acao;
   }
+  if (process.argv.includes('--mutante=relogio-lento')) {
+    // mutante: o clipe certo, no lado certo, com o relógio a 1% do ritmo: a pose quase para e o pé desliza
+    const acao = c.mixer.clipAction(selected.getClip().clone());
+    let escala = 1;
+    Object.defineProperty(acao, 'timeScale', { configurable: true, get: () => escala * 0.01, set: (v) => { escala = v; } });
+    selected = acao;
+  }
+  if (process.argv.includes('--mutante=relogio-vaivem')) {
+    // mutante: o clipe certo em vaivém, uma volta para a frente e a seguinte ao contrário
+    const acao = c.mixer.clipAction(selected.getClip().clone());
+    acao.setLoop = function () { return THREE.AnimationAction.prototype.setLoop.call(this, THREE.LoopPingPong, Infinity); };
+    selected = acao;
+  }
   if (sinkMutant || hoverMutant) {
     const clip = selected.getClip().clone();
     const hip = clip.tracks.find((track) => track.name === 'Hips.position');
@@ -230,8 +286,8 @@ for (const name of ['strafe_left', 'strafe_right']) {
   const fixado = await clipeFixado(name);
   if (fixado.sha !== PILOTO_SHA256[name] || !mesmoClipe(selected.getClip(), fixado.clip)) reasons.add('asset');
   const dirActual = clipDrift(selected.getClip()), dirShared = clipDrift(shared.getClip());
-  const actual = measure(name, selected), baseline = measure(name, shared);
-  console.log(`${name}: selected=${actual.height.toFixed(4)}m shared=${baseline.height.toFixed(4)}m improvement=${(actual.height-baseline.height).toFixed(4)}m foot=${actual.minFoot.toFixed(4)}m maxLowest=${actual.maxLowestFoot.toFixed(4)}m sharedMax=${baseline.maxLowestFoot.toFixed(4)}m swing=${dirActual.drift.toFixed(4)} sharedSwing=${dirShared.drift.toFixed(4)} state=${actual.estado} playback=${actual.avanco.toFixed(3)}s`);
+  const actual = measure(name, selected, fixado.clip), baseline = measure(name, shared, shared.getClip());
+  console.log(`${name}: selected=${actual.height.toFixed(4)}m shared=${baseline.height.toFixed(4)}m improvement=${(actual.height-baseline.height).toFixed(4)}m foot=${actual.minFoot.toFixed(4)}m maxLowest=${actual.maxLowestFoot.toFixed(4)}m sharedMax=${baseline.maxLowestFoot.toFixed(4)}m swing=${dirActual.drift.toFixed(4)} sharedSwing=${dirShared.drift.toFixed(4)} state=${actual.estado} playback=${actual.avanco.toFixed(3)}s rate=${ritmo.toFixed(3)} phase=${actual.faseTotal.toFixed(3)}s step=${actual.faseMin.toFixed(2)}..${actual.faseMax.toFixed(2)} residual=${actual.residuo.toFixed(4)} sharedPhase=${baseline.faseTotal.toFixed(3)}s`);
   if (actual.height <= baseline.height + 0.02) reasons.add('height');
   if (actual.minFoot < -0.01) reasons.add('foot');
   if (actual.maxLowestFoot > Math.max(0.02, baseline.maxLowestFoot + 0.01)) reasons.add('hover');
@@ -240,6 +296,8 @@ for (const name of ['strafe_left', 'strafe_right']) {
   const esperado = name.endsWith('left') ? 1 : -1;
   if ([dirActual.drift, dirShared.drift].some((d) => Math.sign(d) !== esperado || Math.abs(d) < 0.03)) reasons.add('direction');
   if (actual.estado !== name || baseline.estado !== name || !(actual.avanco > 0) || !(baseline.avanco > 0)) reasons.add('direction');
+  // todo quadro medido avança o clipe no ritmo aprovado, com 2% de folga para o arredondamento do mixer
+  if (!actual.relogioOk || !baseline.relogioOk) reasons.add('clock');
   for (let i = 0; i < 120; i++) step(0, 0);
   assert.equal(c.curName, 'idle', `${name}: return to idle`);
   assert.ok(Math.abs(c.leanK) < 0.001, `${name}: lean returns to zero`);
