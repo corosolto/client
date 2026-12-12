@@ -45,6 +45,11 @@ if (process.argv.includes('--self-test')) {
     assert.ok(result.stdout.includes(kind ? `MUTANTE ${kind} REPROVADO` : 'ESTADOS3P VERDE'), result.stdout.slice(-900));
     console.log(result.stdout.trim());
   }
+  // ART-002: a varredura de mutantes e cadências mora no próprio portão (--self-test)
+  const art002 = spawnSync(process.execPath, ['tools/eval/art-002-strafe-check.mjs', '--self-test'], { cwd: root, encoding: 'utf8' });
+  assert.equal(art002.status, 0, `ART-002 self-test: ${(art002.stdout + art002.stderr).slice(-900)}`);
+  assert.ok(art002.stdout.includes('ART-002 SELF-TEST PASS'), art002.stdout.slice(-900));
+  console.log(art002.stdout.trim());
   process.exit(0);
 }
 
