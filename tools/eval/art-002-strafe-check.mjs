@@ -21,6 +21,7 @@ if (process.argv.includes('--self-test')) {
     'relogio-vaivem': (o) => motivos(o).has('clock'), 'relogio-lento': (o) => motivos(o).has('clock'), 'voltas-limitadas': (o) => motivos(o).has('clock'),
     'duracao-maior': (o) => motivos(o).has('asset'), degraus: (o) => motivos(o).has('asset'), 'corte-de-lado': (o) => motivos(o).has('fade'), 'corte-no-fade': (o) => motivos(o).has('fade'), 'pausa-no-fade': (o) => motivos(o).has('fade'),
     'reset-on-return': (o) => motivos(o).has('flick'),
+    'freeze-middle': (o) => motivos(o).has('clock') && motivos(o).has('stride'),
   };
   for (const mutant of ['', ...Object.keys(mira)]) {
     const result = spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...(mutant ? [`--mutante=${mutant}`] : [])], { cwd: root, encoding: 'utf8' });
@@ -31,7 +32,7 @@ if (process.argv.includes('--self-test')) {
   }
   // a direção não pode depender da janela: aquecimento, quadros por segundo e velocidade mudam e o veredito não
   const cadencias = [['--aquecimento=75'], ['--aquecimento=150'], ['--fps=15', '--aquecimento=19'], ['--fps=60', '--velocidade=0.9']];
-  for (const cadencia of cadencias) for (const mutant of ['', 'lados-trocados', 'tempo-negativo', 'relogio-lento', 'reset-on-return']) {
+  for (const cadencia of cadencias) for (const mutant of ['', 'lados-trocados', 'tempo-negativo', 'relogio-lento', 'reset-on-return', 'freeze-middle']) {
     const rotulo = cadencia.join(' ');
     const result = spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...cadencia, ...(mutant ? [`--mutante=${mutant}`] : [])], { cwd: root, encoding: 'utf8' });
     const out = result.stdout + result.stderr;
@@ -147,7 +148,24 @@ function faseDaPose(tabela) {
   });
   return { t: tabela.duracao * melhor / tabela.poses.length, residuo: menor };
 }
+const peLocal = () => ['LeftFoot', 'RightFoot'].map((bone) => model.group.worldToLocal(c.corpo.get(bone).getWorldPosition(new THREE.Vector3())));
+function pesDoClipe(clip, tempos) {
+  const mixer = new THREE.AnimationMixer(c.mixer.getRoot());
+  const action = mixer.clipAction(clip); action.play();
+  const pes = tempos.map((t) => { mixer.setTime(t); model.group.updateMatrixWorld(true); return peLocal(); });
+  action.stop(); mixer.uncacheRoot(mixer.getRoot());
+  return pes;
+}
+// percurso dos dois pés contra a raiz num ciclo do clipe, amostrado no passo de um quadro desta cadência
+function cursoDoCiclo(clip) {
+  const D = clip.duration, h = ritmo / fps, n = Math.max(1, Math.floor(D / h));
+  const pes = pesDoClipe(clip, Array.from({ length: n + 1 }, (_, i) => (i * h) % D));
+  let curso = 0;
+  for (let i = 1; i <= n; i++) for (const k of [0, 1]) curso += pes[i][k].distanceTo(pes[i - 1][k]);
+  return { curso, quadros: n };
+}
 function measure(name, action, referencia) {
+  const ciclo = cursoDoCiclo(referencia);
   const tabela = tabelaDeFase(referencia);
   c.actions[name]?.stop(); c.actions[name] = action;
   for (let i = 0; i < 120; i++) step(0, 0);
@@ -187,22 +205,30 @@ function measure(name, action, referencia) {
   // cada quadro anda entre metade e uma vez e meia o passo esperado (a amostragem da fase é discreta), e a soma
   // dos 60 quadros fica a 2% do ritmo aprovado
   const esperado = ritmo / fps, total = passos.reduce((a, b) => a + b, 0);
-  // o laço não acaba: repetição infinita, e depois de 20 s correndo a fase ainda avança no ritmo (um laço de 16
-  // voltas para a pose perto de 7 s e o corpo segue andando com os pés parados)
+  // o laço não acaba: repetição infinita (um laço de 16 voltas para a pose perto de 7 s)
   const lacoInfinito = action.loop === THREE.LoopRepeat && action.repetitions === Infinity;
-  for (let i = 0; i < 20 * fps; i++) step(1, lat);
-  const tardios = [];
+  // A corrida inteira, não só as pontas: a fase avança no ritmo em todo quadro e, em cada janela de um ciclo, os
+  // pés percorrem contra a raiz ao menos metade do que o clipe percorre (pausa no meio deixa o corpo andando com
+  // os pés parados)
+  const tardios = [], janelas = [];
   fase = faseDaPose(tabela);
-  for (let i = 0; i < 10; i++) {
+  model.group.updateMatrixWorld(true);
+  let pes = peLocal(), cursoJanela = 0, quadrosJanela = 0;
+  for (let i = 0; i < 20 * fps + 10; i++) {
     step(1, lat);
     const agora = faseDaPose(tabela), D = tabela.duracao;
     let df = agora.t - fase.t;
     if (df > D / 2) df -= D; else if (df < -D / 2) df += D;
     tardios.push(df); fase = agora;
+    model.group.updateMatrixWorld(true);
+    const novos = peLocal();
+    cursoJanela += novos[0].distanceTo(pes[0]) + novos[1].distanceTo(pes[1]); pes = novos;
+    if (++quadrosJanela === ciclo.quadros) { janelas.push(cursoJanela); cursoJanela = 0; quadrosJanela = 0; }
   }
   const noRitmo = (df) => df > esperado * 0.5 && df < esperado * 1.5;
   const relogioOk = lacoInfinito && passos.every(noRitmo) && tardios.every(noRitmo) && Math.abs(total / (esperado * passos.length) - 1) <= 0.02;
-  return { height: heights.reduce((a, b) => a + b, 0) / heights.length, minFoot, maxLowestFoot, estado: c.curName, avanco, relogioOk,
+  const passadaMin = Math.min(...janelas) / ciclo.curso, passadaOk = janelas.length > 0 && passadaMin >= 0.5;
+  return { height: heights.reduce((a, b) => a + b, 0) / heights.length, minFoot, maxLowestFoot, estado: c.curName, avanco, relogioOk, passadaOk, passadaMin,
     faseTotal: total, faseMin: Math.min(...passos) / esperado, faseMax: Math.max(...passos) / esperado, residuo };
 }
 // Os dois clipes do piloto aprovados, fixados pelo conteúdo. Arte nova exige trocar o pin num commit revisado:
@@ -313,6 +339,17 @@ for (const name of ['strafe_left', 'strafe_right']) {
     Object.defineProperty(acao, 'timeScale', { configurable: true, get: () => escala * 0.01, set: (v) => { escala = v; } });
     selected = acao;
   }
+  if (process.argv.includes('--mutante=freeze-middle')) {
+    // mutante: o relógio do clipe para entre 9 e 11 s depois de a ação começar a tocar e depois retoma
+    const acao = c.mixer.clipAction(selected.getClip().clone());
+    let escala = 1, inicio = null;
+    Object.defineProperty(acao, 'timeScale', { configurable: true, set: (v) => { escala = v; }, get: () => {
+      if (inicio === null && acao.isScheduled()) inicio = c.mixer.time;
+      const decorrido = inicio === null ? 0 : c.mixer.time - inicio;
+      return decorrido >= 9 && decorrido < 11 ? 0 : escala;
+    } });
+    selected = acao;
+  }
   if (process.argv.includes('--mutante=relogio-vaivem')) {
     // mutante: o clipe certo em vaivém, uma volta para a frente e a seguinte ao contrário
     const acao = c.mixer.clipAction(selected.getClip().clone());
@@ -352,7 +389,7 @@ for (const name of ['strafe_left', 'strafe_right']) {
   if (fixado.sha !== PILOTO_SHA256[name] || !mesmoClipe(selected.getClip(), fixado.clip)) reasons.add('asset');
   const dirActual = clipDrift(selected.getClip()), dirShared = clipDrift(shared.getClip());
   const actual = measure(name, selected, fixado.clip), baseline = measure(name, shared, shared.getClip());
-  console.log(`${name}: selected=${actual.height.toFixed(4)}m shared=${baseline.height.toFixed(4)}m improvement=${(actual.height-baseline.height).toFixed(4)}m foot=${actual.minFoot.toFixed(4)}m maxLowest=${actual.maxLowestFoot.toFixed(4)}m sharedMax=${baseline.maxLowestFoot.toFixed(4)}m swing=${dirActual.drift.toFixed(4)} sharedSwing=${dirShared.drift.toFixed(4)} state=${actual.estado} playback=${actual.avanco.toFixed(3)}s rate=${ritmo.toFixed(3)} phase=${actual.faseTotal.toFixed(3)}s step=${actual.faseMin.toFixed(2)}..${actual.faseMax.toFixed(2)} residual=${actual.residuo.toFixed(4)} sharedPhase=${baseline.faseTotal.toFixed(3)}s`);
+  console.log(`${name}: selected=${actual.height.toFixed(4)}m shared=${baseline.height.toFixed(4)}m improvement=${(actual.height-baseline.height).toFixed(4)}m foot=${actual.minFoot.toFixed(4)}m maxLowest=${actual.maxLowestFoot.toFixed(4)}m sharedMax=${baseline.maxLowestFoot.toFixed(4)}m swing=${dirActual.drift.toFixed(4)} sharedSwing=${dirShared.drift.toFixed(4)} state=${actual.estado} playback=${actual.avanco.toFixed(3)}s rate=${ritmo.toFixed(3)} phase=${actual.faseTotal.toFixed(3)}s step=${actual.faseMin.toFixed(2)}..${actual.faseMax.toFixed(2)} residual=${actual.residuo.toFixed(4)} strideMin=${actual.passadaMin.toFixed(2)} sharedStrideMin=${baseline.passadaMin.toFixed(2)} sharedPhase=${baseline.faseTotal.toFixed(3)}s`);
   if (actual.height <= baseline.height + 0.02) reasons.add('height');
   if (actual.minFoot < -0.01) reasons.add('foot');
   if (actual.maxLowestFoot > Math.max(0.02, baseline.maxLowestFoot + 0.01)) reasons.add('hover');
@@ -363,6 +400,7 @@ for (const name of ['strafe_left', 'strafe_right']) {
   if (actual.estado !== name || baseline.estado !== name || !(actual.avanco > 0) || !(baseline.avanco > 0)) reasons.add('direction');
   // todo quadro medido avança o clipe no ritmo aprovado, com 2% de folga para o arredondamento do mixer
   if (!actual.relogioOk || !baseline.relogioOk) reasons.add('clock');
+  if (!actual.passadaOk || !baseline.passadaOk) reasons.add('stride');
   for (let i = 0; i < 120; i++) step(0, 0);
   assert.equal(c.curName, 'idle', `${name}: return to idle`);
   assert.ok(Math.abs(c.leanK) < 0.001, `${name}: lean returns to zero`);
@@ -400,14 +438,6 @@ for (const [sai, entra] of [['strafe_left', 'strafe_right'], ['strafe_right', 's
 }
 // inversão rápida: estabiliza num lado, N quadros (1 a 4) no outro e volta. O lado que volta ainda sai no fade:
 // segue a fase e sobe do multiplicador que tem. Reset() ali derrubava o peso total para 0,29 e o pé saltava 28 cm.
-const peLocal = () => ['LeftFoot', 'RightFoot'].map((bone) => model.group.worldToLocal(c.corpo.get(bone).getWorldPosition(new THREE.Vector3())));
-function pesDoClipe(clip, tempos) {
-  const mixer = new THREE.AnimationMixer(c.mixer.getRoot());
-  const action = mixer.clipAction(clip); action.play();
-  const pes = tempos.map((t) => { mixer.setTime(t); model.group.updateMatrixWorld(true); return peLocal(); });
-  action.stop(); mixer.uncacheRoot(mixer.getRoot());
-  return pes;
-}
 // limite do salto do pé por quadro: o maior passo que o próprio clipe dá num quadro nesta cadência, mais o que o
 // fade move por quadro (passoFade, medido acima) vezes a maior distância entre as poses de pé dos dois lados
 const AMOSTRAS_PE = 240;
