@@ -345,6 +345,6 @@ test('scenario point is free on the Piscina, and a wall there fails the check', 
   const roda = (...args) => spawnSync(process.execPath, ['tools/eval/ge-007-cenario-spawn-check.mjs', ...args], { cwd: new URL('..', import.meta.url), encoding: 'utf8' });
   const r = roda('--self-test');
   assert.equal(r.status, 0, r.stdout + r.stderr);
-  for (const caso of ['nominal', 'parede-no-ponto', 'canto-diagonal']) assert.match(r.stdout, new RegExp(`"caso":"${caso}","status":"PASS"`));
+  for (const caso of ['nominal', 'parede-no-ponto', 'paredes-opostas', 'parede-contra-limite', 'canto-diagonal']) assert.match(r.stdout, new RegExp(`"caso":"${caso}","status":"PASS"`));
   assert.match(r.stdout, /GE-007 SPAWN SELF-TEST PASS/);
 });
