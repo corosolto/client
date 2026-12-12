@@ -136,9 +136,12 @@ const amostrador = () => {
       if (!m) { m = { nome: bot.name, char: c.charId, n: 0, pesoOk: 0, faseReal: 0, faseEsperada: 0, rad: 0, metros: 0, lods: new Set(), ant: null }; porBot.set(bot, m); }
       const leg = coxa(c);
       let dom = null, domW = -1, total = 0;
+      // peso nominal (base × fade): o controlador reescala as pernas para somar 1 no avanço, e o peso
+      // aplicado já não mostra o clipe reiniciado a cada quadro; o nominal mostra, como antes
+      const nominal = (a) => a.weight * (a._weightInterpolant ? a._weightInterpolant.evaluate(c.mixer.time)[0] : 1);
       for (const [nome, a] of Object.entries(c.actions)) {
         if (!a.isRunning()) continue;
-        const w = a.getEffectiveWeight(); total += w;
+        const w = nominal(a); total += w;
         if (LOCO.test(nome) && w > domW) { dom = a; domW = w; }
       }
       const atual = { x: bot.pos.x, z: bot.pos.z, dom, t: dom?.time ?? 0, q: leg ? leg.quaternion.clone() : null };
