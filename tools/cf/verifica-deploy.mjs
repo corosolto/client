@@ -10,12 +10,42 @@
    Uso: node tools/cf/verifica-deploy.mjs --base=https://csb-staging.<sub>.workers.dev --sha=<40 hex>
         [--dist=dist/client] [--sem-viewmodel]  (--sem-viewmodel: Worker sem binding PRIVADO) */
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const arg = (nome) => process.argv.find((a) => a.startsWith(`--${nome}=`))?.slice(nome.length + 3);
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
+const LIMITE_VM = 1024 * 1024;
+const LIMITE_AUDIO = 8 * 1024 * 1024;
+const CAMINHO_VM = /^[A-Za-z0-9_][A-Za-z0-9._-]*(\/[A-Za-z0-9_][A-Za-z0-9._-]*)*$/;
+
+function leLimitado(arquivo, limite) {
+  const { size } = statSync(arquivo);
+  if (size > limite) throw new Error(`${arquivo} tem ${size} B, acima do limite de ${limite} B`);
+  return readFileSync(arquivo);
+}
+
+/* `count` e `totalBytes` vêm do mesmo manifesto (scripts/upload-viewmodels.mjs): conferem que
+   nenhuma entrada sumiu da lista, e lista vazia nunca vira D3 aprovado. */
+export function validaManifestoVm(m) {
+  const erro = (msg) => { throw new Error(`manifesto de viewmodels inválido: ${msg}`); };
+  if (!m || typeof m !== 'object' || Array.isArray(m) || !Array.isArray(m.files)) erro('sem a lista files');
+  if (!m.files.length) erro('lista files vazia');
+  if (m.count !== m.files.length) erro(`count ${m.count} para ${m.files.length} entradas`);
+  const vistos = new Set();
+  let total = 0;
+  for (const f of m.files) {
+    if (!f || typeof f !== 'object' || typeof f.path !== 'string' || f.path.length > 200 || !CAMINHO_VM.test(f.path)) erro(`caminho fora do formato: ${JSON.stringify(f?.path)}`);
+    if (vistos.has(f.path)) erro(`caminho repetido: ${f.path}`);
+    vistos.add(f.path);
+    if (typeof f.sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(f.sha256)) erro(`sha256 fora do formato em ${f.path}`);
+    if (!Number.isSafeInteger(f.bytes) || f.bytes <= 0) erro(`bytes fora do formato em ${f.path}`);
+    total += f.bytes;
+  }
+  if (m.totalBytes !== total) erro(`totalBytes ${m.totalBytes} para ${total} B nas entradas`);
+  return m.files;
+}
 
 export async function verificarDeploy({
   base,
@@ -30,6 +60,9 @@ export async function verificarDeploy({
   if (!/^https:\/\//.test(BASE) || !/^[a-f0-9]{40}$/.test(sha || '')) {
     throw new Error('uso: --base=https://<host> --sha=<commit de 40 hex>');
   }
+
+  const local = leLimitado(path.join(dist, 'audio/manifest.json'), LIMITE_AUDIO);
+  const files = semViewmodel ? [] : validaManifestoVm(JSON.parse(leLimitado(manifestPath, LIMITE_VM).toString('utf8')));
 
   const falhas = [];
   const check = (ok, id, msg) => { log(`${ok ? 'PASS' : 'FAIL'} ${id} ${msg}`); if (!ok) falhas.push(id); };
@@ -49,7 +82,6 @@ export async function verificarDeploy({
   const gravado = /GIT_SHA = "([a-f0-9]*)"/.exec(html)?.[1] ?? '(ausente)';
   check(home.status === 200 && gravado === sha, 'D1', `/ ${home.status}, build ${gravado} (esperado ${sha})`);
 
-  const local = readFileSync(path.join(dist, 'audio/manifest.json'));
   const remoto = await pega(`${BASE}/audio/manifest.json`);
   const corpo = Buffer.from(await remoto.arrayBuffer());
   check(remoto.status === 200 && sha256(corpo) === sha256(local), 'D2',
@@ -58,7 +90,6 @@ export async function verificarDeploy({
   if (semViewmodel) {
     log('SKIP D3 --sem-viewmodel');
   } else {
-    const { files } = JSON.parse(readFileSync(manifestPath, 'utf8'));
     const ruins = [];
     const fila = [...files];
     await Promise.all(Array.from({ length: 8 }, async () => {

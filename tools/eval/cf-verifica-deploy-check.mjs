@@ -18,7 +18,7 @@ const digest = sha256(correto);
 
 mkdirSync(path.join(dist, 'audio'), { recursive: true });
 writeFileSync(path.join(dist, 'audio/manifest.json'), audio);
-writeFileSync(manifestPath, JSON.stringify({ files: [{ path: 'arma.glb', bytes: correto.length, sha256: digest }] }));
+writeFileSync(manifestPath, JSON.stringify({ count: 1, totalBytes: correto.length, files: [{ path: 'arma.glb', bytes: correto.length, sha256: digest }] }));
 
 const executar = async (body) => {
   const metodos = [];
@@ -48,7 +48,9 @@ try {
   const bom = await executar(correto);
   assert.deepEqual(bom.falhas, [], 'o corpo correto precisa passar D1-D3');
   assert.deepEqual(bom.metodos, ['GET']);
-  console.log('PASS CF-DEPLOY: D3 valida bytes mesmo com tamanho e ETag plausíveis');
+  writeFileSync(manifestPath, JSON.stringify({ count: 0, totalBytes: 0, files: [] }));
+  await assert.rejects(executar(correto), /lista files vazia/, 'manifesto vazio não pode virar D3 0/0');
+  console.log('PASS CF-DEPLOY: D3 valida bytes mesmo com tamanho e ETag plausíveis e recusa manifesto vazio');
 } finally {
   rmSync(raiz, { recursive: true, force: true });
 }

@@ -126,7 +126,11 @@ enviado, os scripts de pacote dele e o wrangler com o esbuild são código de te
    diretório próprio em `$RUNNER_TEMP`. Do commit enviado só entram dados copiados para lá: o
    `tools/viewmodels/vm-assets.manifest.json` lido do objeto do commit (precisa ser blob comum,
    modo 100644) e o `dist/client/audio/manifest.json` do build (arquivo comum, sem link em
-   nenhum componente do caminho). O verificador do commit enviado nunca roda.
+   nenhum componente do caminho). O verificador do commit enviado nunca roda. Antes de qualquer
+   pedido, ele lê cada manifesto com limite de tamanho (1 MiB o de viewmodels, 8 MiB o de áudio)
+   e recusa o de viewmodels vazio, com `count` ou `totalBytes` diferentes das entradas, com
+   caminho repetido ou fora de `[A-Za-z0-9._-]` por segmento, ou com `sha256`/`bytes` fora do
+   formato. D3 pede cada entrada uma vez.
 
 Os testes rodam sem root: `tests/falsos/` troca `sudo`, `getent`, `id` e `pgrep`, e o `sudo` falso
 responde às provas como o kernel responde a outro UID. A troca real de UID só acontece no runner;
