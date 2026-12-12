@@ -194,9 +194,10 @@ for (const [id, weapon] of [['mst', 'ak'], ['sertanejo', 'revolver38'], ['gotinh
               const active = a.actions[name];
               if (!active?.running) continue;
               const pairChanged = previousPair && pairKey !== previousPair;
-              // Troca de par reinicia só quem ENTRA parado; quem já tocava, no par anterior ou ainda
+              // Troca de par reinicia só quem ENTRA parado; quem já tocava com peso, no par anterior ou ainda
               // saindo no fade, segue a fase (reiniciar congelava as pernas e saltava a pose no vaivém).
-              const tocava = previousActions[name]?.running;
+              // Fade que já chegou a zero conta como parado: entra do zero, como um quadro depois.
+              const tocava = previousActions[name]?.running && previousActions[name].weight > 0;
               const previous = previousPhases.get(name) || (tocava ? previousActions[name] : undefined);
               const reiniciou = pairChanged && pair.includes(name) && !previousPair.split('|').includes(name) && !tocava;
               if (previous || reiniciou) {

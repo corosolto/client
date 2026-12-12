@@ -1625,7 +1625,7 @@ class CharController {
       for (const action of b ? [a, b] : [a]) {
         if (vivos.includes(action) && action.isRunning()) continue;
         // volta enquanto ainda sai no fade: segue a fase e sobe do multiplicador atual, sem reset()
-        if (saindo.delete(action) && action.isRunning()) { action._scheduleFading(FADE, multiplicador(action), 1); continue; }
+        if (saindo.delete(action) && action.isRunning() && multiplicador(action) > 0) { action._scheduleFading(FADE, multiplicador(action), 1); continue; }
         action.reset(); action.setLoop(THREE.LoopRepeat, Infinity); action.enabled = true; action.fadeIn(FADE).play();
       }
       this._locoA = a; this._locoB = b || null; this._locoAName = an; this._locoBName = b ? bn : null;
