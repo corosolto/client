@@ -19,7 +19,7 @@ if (process.argv.includes('--self-test')) {
     'compartilhado-trocado': (o) => motivos(o).has('direction'), 'ciclo-invertido': (o) => motivos(o).has('asset'),
     'estado-trocado': (o) => motivos(o).has('direction'), 'tempo-negativo': (o) => motivos(o).has('direction'),
     'relogio-vaivem': (o) => motivos(o).has('clock'), 'relogio-lento': (o) => motivos(o).has('clock'),
-    'duracao-maior': (o) => motivos(o).has('asset'),
+    'duracao-maior': (o) => motivos(o).has('asset'), 'corte-de-lado': (o) => motivos(o).has('fade'),
   };
   for (const mutant of ['', ...Object.keys(mira)]) {
     const result = spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...(mutant ? [`--mutante=${mutant}`] : [])], { cwd: root, encoding: 'utf8' });
@@ -219,6 +219,17 @@ function clipDrift(clip) {
   return { drift };
 }
 const reasons = new Set();
+// as ações do piloto que o controlador ligou, antes de a medição trocar cada uma pela variante medida
+const acoesPiloto = { strafe_left: c.actions.strafe_left, strafe_right: c.actions.strafe_right };
+if (process.argv.includes('--mutante=corte-de-lado')) {
+  // mutante: na troca de par o strafe que sai é parado no ato, sem o fade
+  const original = c._setLocoPar.bind(c);
+  c._setLocoPar = (an, bn, mix) => {
+    const r = original(an, bn, mix);
+    for (const n of ['strafe_left', 'strafe_right']) if (c.actions[n] !== c._locoA && c.actions[n] !== c._locoB) c.actions[n]?.stop();
+    return r;
+  };
+}
 for (const name of ['strafe_left', 'strafe_right']) {
   const shared = c.mixer.clipAction(pack.animations.find((a) => a.name === name));
   let pilot;
@@ -310,6 +321,23 @@ for (const name of ['strafe_left', 'strafe_right']) {
   assert.equal(c.curName, 'idle', `${name}: return to idle`);
   assert.ok(Math.abs(c.leanK) < 0.001, `${name}: lean returns to zero`);
 }
+// troca de lado correndo: no primeiro quadro o lado que sai ainda pesa quase tudo e o que entra começa do
+// fade, somando 1; depois do fade só o novo lado toca. Um corte de pose aqui é o pulo que o fade existe para evitar.
+for (const n of ['strafe_left', 'strafe_right']) { c.actions[n]?.stop(); c.actions[n] = acoesPiloto[n]; }
+for (const [sai, entra] of [['strafe_left', 'strafe_right'], ['strafe_right', 'strafe_left']]) {
+  const lado = (n) => (n.endsWith('left') ? -velocidade : velocidade);
+  for (let i = 0; i < 120; i++) step(0, 0);
+  for (let i = 0; i < aquecimento + 30; i++) step(1, lado(sai));
+  step(1, lado(entra));
+  // peso que a ação de fato aplica: parada ou desligada não pesa, mesmo guardando o último peso calculado
+  const peso = (n) => (acoesPiloto[n].isRunning() ? acoesPiloto[n].getEffectiveWeight() : 0);
+  const wSai = peso(sai), wEntra = peso(entra);
+  for (let i = 0; i < Math.ceil(0.5 * fps); i++) step(1, lado(entra));
+  const fimSai = peso(sai), fimEntra = peso(entra);
+  console.log(`${sai}->${entra}: first frame out=${wSai.toFixed(3)} in=${wEntra.toFixed(3)}, after fade out=${fimSai.toFixed(3)} in=${fimEntra.toFixed(3)}`);
+  if (!(wSai > 0.5 && wEntra > 0 && wEntra < 0.5 && Math.abs(wSai + wEntra - 1) < 0.05 && fimSai === 0 && Math.abs(fimEntra - 1) < 1e-6)) reasons.add('fade');
+}
+for (let i = 0; i < 120; i++) step(0, 0);
 for (const [id, weapon] of [['esquerdomacho', 'pistol'], ['mst', 'ak']]) {
   const other = G.buildCharacterModel(CHARACTERS.find((x) => x.id === id), { weaponId: weapon });
   other.ctrl._requestExtras();
