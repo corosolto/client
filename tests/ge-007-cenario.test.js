@@ -190,6 +190,18 @@ test('scenario settings keep live preferences and isolate forced values', async 
   match.pinnedChars.push('y'); assert.deepEqual(settings.pinnedChars, ['x']);
 });
 
+test('stored horde options do not reach the scenario horde', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const { regrasDaInvasao } = await import('../public/js/javaporcos_partida.js');
+  const source = await readFile(new URL('../public/js/main.js', import.meta.url), 'utf8');
+  const expression = source.match(/: cenarioLancamento \? (.*)\n    : ehMapaJavaporcos/)[1];
+  const settings = { javaporcos: { times: 3, defensores: 5, fim: 'tempo', minutos: 9, wipe: 'partida', criterio: 'abates' }, pinnedChars: [] };
+  const match = new Function('settings', `return ${expression}`)(settings);
+  assert.deepEqual(regrasDaInvasao(match.javaporcos), regrasDaInvasao({}));
+  assert.equal(regrasDaInvasao(match.javaporcos).times, 2);
+  assert.equal(regrasDaInvasao(match.javaporcos).ondas, 8);
+});
+
 test('scenario launch uses captured effective mode in roster and counter', async () => {
   const { readFile } = await import('node:fs/promises');
   const source = await readFile(new URL('../public/js/main.js', import.meta.url), 'utf8');
