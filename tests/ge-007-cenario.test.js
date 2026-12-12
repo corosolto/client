@@ -201,6 +201,14 @@ test('scenario launch uses captured effective mode in roster and counter', async
 
 test('scenario round count lives in the scenario entry', async () => {
   assert.equal(cenarioDaUrl('?cenario=piscina-vestiario-canto').rounds, 5);
+  // a tabela é a fonte: todo cenário traz um teto válido, então o padrão do roundsDoCenario nunca entra
+  const { IDS_DE_CENARIO } = await import('../public/js/cenarios.js');
+  const { roundsDoCenario, sanitizeRounds } = await import('../public/js/game.js');
+  for (const id of IDS_DE_CENARIO) {
+    const c = cenarioDaUrl(`?cenario=${id}`);
+    assert.equal(sanitizeRounds(c.rounds), c.rounds, `${id}: teto inválido na tabela`);
+    assert.equal(roundsDoCenario(c), c.rounds, id);
+  }
   const { readFile } = await import('node:fs/promises');
   const game = await readFile(new URL('../public/js/game.js', import.meta.url), 'utf8');
   const main = await readFile(new URL('../public/js/main.js', import.meta.url), 'utf8');
