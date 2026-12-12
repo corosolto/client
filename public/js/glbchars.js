@@ -1674,7 +1674,7 @@ class CharController {
     this._locoA = null; this._locoB = null; this._locoAName = null; this._locoBName = null; this._locoMix = 0;
     if (a !== this.actions.jump) this.jumping = false;
     const estavaSaindo = this._locoSaindo?.delete(a);   // quem entra deixa de sair
-    const volta = estavaSaindo && !once && !herda && restart && a !== this.actions.jump && a.isRunning();
+    const volta = estavaSaindo && !once && !herda && restart && a !== this.actions.jump && a.isRunning() && this._multiplicador(a) > 0;
     const pesoAntes = volta ? a.weight * this._multiplicador(a) : 0;
     // O par escreve `weight` (1−mix / mix): sem devolver 1, o clipe voltava com o peso velho
     // do par (até 0) e o resto do esqueleto ia para a pose de ligação.
