@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 
 if (!process.argv[2]) {
-  for (const scenario of ['delay', '404', 'trocado']) {
+  for (const scenario of ['delay', '404', 'trocado', 'vazio']) {
     const child = spawnSync(process.execPath, [fileURLToPath(import.meta.url), scenario], { stdio: 'inherit' });
     if (child.status !== 0) process.exitCode = 1;
   }
@@ -41,7 +41,10 @@ if (!process.argv[2]) {
       const servido = scenario === 'trocado' && rightRequests === 1 && String(url).includes('/esquerdomacho/strafe_right.glb')
         ? String(url).replace('strafe_right.glb', 'strafe_left.glb') : url;
       const bytes = fs.readFileSync(assetPath(servido));
-      done(await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), ''));
+      const gltf = await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
+      // vazio: a primeira resposta do lado direito traz o clipe com duração zero
+      if (scenario === 'vazio' && rightRequests === 1 && String(url).includes('/esquerdomacho/strafe_right.glb')) for (const a of gltf.animations) a.duration = 0;
+      done(gltf);
     }).catch((error) => { if (fail) fail(error); else throw error; });
   };
   const G = await import('../../public/js/glbchars.js');

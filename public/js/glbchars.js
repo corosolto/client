@@ -240,6 +240,7 @@ function esquerdomachoAkStrafe() {
       // o clipe vem pelo nome do lado: um arquivo trocado na entrega (o esquerdo servido como direito) não liga
       const clip = glb.animations.find((a) => a.name === name);
       if (!clip) throw new Error(`Missing ${name} animation (got ${glb.animations.map((a) => a.name).join(', ') || 'none'})`);
+      if (!(clip.duration > 0)) throw new Error(`Empty ${name} animation`);   // duração zero vira NaN na fase do LoopRepeat
       return [name, clip];
     })).then(Object.fromEntries).catch(error => {
       console.warn('[glbchars] Esquerdomacho AK strafe unavailable', error);
