@@ -11,17 +11,13 @@ export function cenarioDaUrl(search) {
   return !params.get('sala') && Object.prototype.hasOwnProperty.call(CENARIOS, name) ? CENARIOS[name] : null;
 }
 
-// `jogo=1` é a escolha de jogar na WebView: sem ele a borda manda a página de volta para /app
-export const PARAMETROS_DE_BORDA = Object.freeze(['jogo']);
 export const IDS_DE_CENARIO = Object.freeze(Object.keys(CENARIOS));
 
-// busca do link limpo: `?cenario=` e o que a borda usa; null quando não é link de cenário
+// link limpo: `?cenario=` e `jogo=1`, porque abrir o cenário é escolher jogar e sem ele a WebView vai para /app
 export function buscaLimpaDoCenario(search) {
   const params = new URLSearchParams(search);
   if (!cenarioDaUrl(params)) return null;
-  const limpa = new URLSearchParams({ cenario: params.get('cenario') });
-  for (const chave of PARAMETROS_DE_BORDA) if (params.has(chave)) limpa.set(chave, params.get(chave));
-  return `?${limpa}`;
+  return `?${new URLSearchParams({ cenario: params.get('cenario'), jogo: '1' })}`;
 }
 
 // sair do cenário é pedir o menu: volta à raiz e tira o que o boot seguinte abriria sozinho

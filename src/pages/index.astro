@@ -3,7 +3,7 @@ import { HOME_FAQ, HOME_FAQ_EN } from '../data/home-faq';
 import { MAPAS } from '../data/jogo';
 import { BRASAO_VERSAO } from '../../public/js/brasoes_versao.js';
 import { EMOTES_ENABLED } from '../../public/js/emote-features.js';
-import { IDS_DE_CENARIO, PARAMETROS_DE_BORDA } from '../../public/js/cenarios.js';
+import { IDS_DE_CENARIO } from '../../public/js/cenarios.js';
 import pkg from '../../package.json';
 import Community from '../components/Community.astro';
 import AccountEntry from '../components/AccountEntry.astro';
@@ -91,15 +91,13 @@ const IMPORTMAP = JSON.stringify({
 <head>
 {import.meta.env.DEV && import.meta.env.SOCIAL_LOCAL_GAME_URL && <meta name="cs-local-game" content={import.meta.env.SOCIAL_LOCAL_GAME_URL} />}
 <meta charset="UTF-8">
-<script is:inline define:vars={{ IDS_DE_CENARIO, PARAMETROS_DE_BORDA }}>
+<script is:inline define:vars={{ IDS_DE_CENARIO }}>
 /* link de cenário limpo antes de qualquer script ler a URL; mesma regra de buscaLimpaDoCenario (public/js/cenarios.js) */
 (function () {
   try {
     var p = new URLSearchParams(location.search), id = p.get('cenario');
     if (p.get('sala') || IDS_DE_CENARIO.indexOf(id) < 0) return;
-    var limpa = new URLSearchParams({ cenario: id });
-    PARAMETROS_DE_BORDA.forEach(function (k) { if (p.has(k)) limpa.set(k, p.get(k)); });
-    var busca = '?' + limpa;
+    var busca = '?' + new URLSearchParams({ cenario: id, jogo: '1' });
     if (location.search !== busca) history.replaceState(history.state, '', location.pathname + busca + location.hash);
   } catch (e) { /* sem history: o cenario-link.js do main.js tenta de novo */ }
 })();

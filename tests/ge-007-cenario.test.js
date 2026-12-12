@@ -101,6 +101,15 @@ test('scenario exit tears down then reloads without the scenario, auto launch an
   assert.equal(saidaWebview, 'https://www.corosolto.com.br/?jogo=1');
   assert.equal(webview(saidaWebview), null);
   assert.equal(webview('https://www.corosolto.com.br/'), 'https://www.corosolto.com.br/app');
+  // entrada sem `jogo=1` que a borda deixou passar (`sala=` vazio, tela no caminho): reiniciar e sair seguem no jogo
+  const { buscaLimpaDoCenario } = await import('../public/js/cenarios.js');
+  for (const entrada of ['https://www.corosolto.com.br/?cenario=piscina-vestiario-canto&sala=', 'https://www.corosolto.com.br/configuracoes?cenario=piscina-vestiario-canto']) {
+    const u = new URL(entrada);
+    const limpo = `${u.origin}${u.pathname}${buscaLimpaDoCenario(u.search)}`;
+    assert.equal(webview(`${u.origin}/${buscaLimpaDoCenario(u.search)}`), null, `reiniciar ${entrada}`);
+    assert.equal(urlDeSaidaDoCenario(limpo), 'https://www.corosolto.com.br/?jogo=1', `sair ${entrada}`);
+    assert.equal(webview(urlDeSaidaDoCenario(limpo)), null, `sair ${entrada}`);
+  }
   const { resolveInspectionScreen } = await import('../public/js/screenquery.js');
   assert.equal(resolveInspectionScreen(url.searchParams), null);
   assert.doesNotMatch(source, /function encerrarCenario/);
@@ -320,8 +329,9 @@ test('tuning parameters on the scenario link do not reach the game', async () =>
   const cena = rodar('cenario=piscina-vestiario-canto');
   const cenaAjustada = rodar('botfair=0&cenario=piscina-vestiario-canto&pace=1');
   assert.equal(cena.cenario, true);
-  assert.deepEqual(cenaAjustada, { ...cena, busca: '?cenario=piscina-vestiario-canto' });
-  // `jogo=1` é a escolha de jogar na WebView e fica no link limpo, que o reiniciar recarrega
+  assert.equal(cena.busca, '?cenario=piscina-vestiario-canto&jogo=1');
+  assert.deepEqual(cenaAjustada, cena);
+  // `jogo=1` entra sempre no link limpo, que o reiniciar recarrega: abrir o cenário é escolher jogar
   assert.deepEqual(rodar('botfair=0&cenario=piscina-vestiario-canto&jogo=1'), { ...cena, busca: '?cenario=piscina-vestiario-canto&jogo=1' });
   // convite manda: com `sala` não há cenário nem limpeza
   assert.equal(rodar('sala=ABC&cenario=piscina-vestiario-canto&pace=1').busca, 'sala=ABC&cenario=piscina-vestiario-canto&pace=1');
@@ -331,16 +341,16 @@ test('the page cleans the scenario link before any other script reads the URL', 
   const { readFile } = await import('node:fs/promises');
   const vm = await import('node:vm');
   const astro = await readFile(new URL('../src/pages/index.astro', import.meta.url), 'utf8');
-  const { buscaLimpaDoCenario, IDS_DE_CENARIO, PARAMETROS_DE_BORDA } = await import('../public/js/cenarios.js');
+  const { buscaLimpaDoCenario, IDS_DE_CENARIO } = await import('../public/js/cenarios.js');
   // apibase (`api`), contagem (`debug`), o tema (`ui`) e o i18n (`lang`) leem a busca ao carregar: o primeiro script da página limpa antes
   const head = astro.slice(astro.indexOf('<head>'));
   const primeiro = head.match(/<script\b[^>]*>([\s\S]*?)<\/script>/);
-  assert.match(primeiro[0], /^<script is:inline define:vars=\{\{ IDS_DE_CENARIO, PARAMETROS_DE_BORDA \}\}>/);
-  assert.match(astro, /^import \{ IDS_DE_CENARIO, PARAMETROS_DE_BORDA \} from '\.\.\/\.\.\/public\/js\/cenarios\.js';$/m);
+  assert.match(primeiro[0], /^<script is:inline define:vars=\{\{ IDS_DE_CENARIO \}\}>/);
+  assert.match(astro, /^import \{ IDS_DE_CENARIO \} from '\.\.\/\.\.\/public\/js\/cenarios\.js';$/m);
   const rodar = (search) => {
     const loc = { pathname: '/jogar', search, hash: '#x' };
     const history = { state: { s: 1 }, replaceState(estado, _t, url) { assert.deepEqual(estado, { s: 1 }); const u = new URL(url, 'https://example.test'); loc.pathname = u.pathname; loc.search = u.search; loc.hash = u.hash; } };
-    vm.runInNewContext(primeiro[1], { location: loc, history, URLSearchParams, IDS_DE_CENARIO, PARAMETROS_DE_BORDA });
+    vm.runInNewContext(primeiro[1], { location: loc, history, URLSearchParams, IDS_DE_CENARIO });
     return loc;
   };
   const casos = ['', '?api=/review-api&debug=1', '?cenario=piscina-vestiario-canto',
@@ -353,7 +363,7 @@ test('the page cleans the scenario link before any other script reads the URL', 
     assert.equal(loc.hash, '#x');
     assert.equal(loc.pathname, '/jogar');
   }
-  assert.equal(rodar('?api=/review-api&cenario=piscina-vestiario-canto&debug=1&ui=legacy&lang=en').search, '?cenario=piscina-vestiario-canto');
+  assert.equal(rodar('?api=/review-api&cenario=piscina-vestiario-canto&debug=1&ui=legacy&lang=en').search, '?cenario=piscina-vestiario-canto&jogo=1');
   assert.deepEqual([...IDS_DE_CENARIO], ['piscina-vestiario-canto']);
 });
 
