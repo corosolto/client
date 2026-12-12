@@ -9,7 +9,6 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 // --self-test: cada mutante roda em processo à parte e precisa reprovar pelo motivo que mira; o caso nominal e
 // as cadências precisam passar. Só o processo pai decide.
 if (process.argv.includes('--self-test')) {
-  const { spawnSync } = await import('node:child_process');
   // cada mutante precisa reprovar por um motivo que mira, não só reprovar
   const motivos = (out) => new Set((out.match(/ART-002 FAIL: ([a-z,]+)/)?.[1] || '').split(',').filter(Boolean));
   const mira = {
@@ -25,23 +24,33 @@ if (process.argv.includes('--self-test')) {
     'reverse-diagonal': (o) => motivos(o).has('diagonal'),
     'wrong-helper-revision': (o) => /asset do piloto ausente ou inválido/.test(o) && /strafe_left\.glb requested v=wrong-revision, bytes on disk give/.test(o),
   };
-  for (const mutant of ['', ...Object.keys(mira)]) {
-    const result = spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...(mutant ? [`--mutante=${mutant}`] : [])], { cwd: root, encoding: 'utf8' });
-    const out = result.stdout + result.stderr;
-    assert.equal(result.status, mutant ? 1 : 0, `ART-002 ${mutant || 'baseline'}: ${out.slice(-900)}`);
-    assert.ok(mutant ? mira[mutant](out) : out.includes('ART-002 PASS'), `ART-002 ${mutant || 'baseline'}: ${out.slice(-300)}`);
-    console.log(mutant ? `MUTANTE ${mutant} REPROVADO: ${[...motivos(out)].join(',') || 'assert'}` : result.stdout.trim());
-  }
   // a direção não pode depender da janela: aquecimento, quadros por segundo e velocidade mudam e o veredito não
   const cadencias = [['--aquecimento=75'], ['--aquecimento=150'], ['--fps=15', '--aquecimento=19'], ['--fps=60', '--velocidade=0.9']];
-  for (const cadencia of cadencias) for (const mutant of ['', 'lados-trocados', 'tempo-negativo', 'relogio-lento', 'reset-on-return', 'freeze-middle']) {
-    const rotulo = cadencia.join(' ');
-    const result = spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...cadencia, ...(mutant ? [`--mutante=${mutant}`] : [])], { cwd: root, encoding: 'utf8' });
-    const out = result.stdout + result.stderr;
-    assert.equal(result.status, mutant ? 1 : 0, `ART-002 ${rotulo} ${mutant || 'baseline'}: ${out.slice(-300)}`);
-    assert.ok(mutant ? mira[mutant](out) : out.includes('ART-002 PASS'), `ART-002 ${rotulo} ${mutant || 'baseline'}: ${out.slice(-300)}`);
-    console.log(`${rotulo} ${mutant || 'baseline'}: ${mutant ? `REPROVADO por ${[...motivos(out)].join(',')}` : 'PASS'}`);
-  }
+  const casos = [...['', ...Object.keys(mira)].map((mutant) => ({ cadencia: [], mutant })),
+    ...cadencias.flatMap((cadencia) => ['', 'lados-trocados', 'tempo-negativo', 'relogio-lento', 'reset-on-return', 'freeze-middle'].map((mutant) => ({ cadencia, mutant })))];
+  // os casos são processos independentes: rodam em paralelo (até 4) e o veredito segue a ordem da lista
+  const { spawn } = await import('node:child_process');
+  const { availableParallelism } = await import('node:os');
+  const roda = ({ cadencia, mutant }) => new Promise((resolve) => {
+    const filho = spawn(process.execPath, [fileURLToPath(import.meta.url), ...cadencia, ...(mutant ? [`--mutante=${mutant}`] : [])], { cwd: root });
+    let stdout = '', stderr = '';
+    filho.stdout.setEncoding('utf8').on('data', (d) => { stdout += d; });
+    filho.stderr.setEncoding('utf8').on('data', (d) => { stderr += d; });
+    filho.on('close', (status) => resolve({ status, stdout, stderr }));
+  });
+  const resultados = new Array(casos.length);
+  let proximo = 0;
+  await Promise.all(Array.from({ length: Math.min(4, availableParallelism()) }, async () => {
+    while (proximo < casos.length) { const i = proximo++; resultados[i] = await roda(casos[i]); }
+  }));
+  casos.forEach(({ cadencia, mutant }, i) => {
+    const result = resultados[i], out = result.stdout + result.stderr, rotulo = cadencia.join(' ');
+    const nome = `ART-002 ${rotulo ? `${rotulo} ` : ''}${mutant || 'baseline'}`;
+    assert.equal(result.status, mutant ? 1 : 0, `${nome}: ${out.slice(rotulo ? -300 : -900)}`);
+    assert.ok(mutant ? mira[mutant](out) : out.includes('ART-002 PASS'), `${nome}: ${out.slice(-300)}`);
+    if (!rotulo) console.log(mutant ? `MUTANTE ${mutant} REPROVADO: ${[...motivos(out)].join(',') || 'assert'}` : result.stdout.trim());
+    else console.log(`${rotulo} ${mutant || 'baseline'}: ${mutant ? `REPROVADO por ${[...motivos(out)].join(',')}` : 'PASS'}`);
+  });
   console.log('ART-002 SELF-TEST PASS');
   process.exit(0);
 }
