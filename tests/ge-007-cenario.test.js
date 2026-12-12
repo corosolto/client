@@ -341,22 +341,23 @@ test('the page cleans the scenario link before any other script reads the URL', 
   const { readFile } = await import('node:fs/promises');
   const vm = await import('node:vm');
   const astro = await readFile(new URL('../src/pages/index.astro', import.meta.url), 'utf8');
-  const { buscaLimpaDoCenario, IDS_DE_CENARIO } = await import('../public/js/cenarios.js');
+  const { buscaLimpaDoCenario, IDS_DE_CENARIO, PARAMETROS_DE_ORIGEM } = await import('../public/js/cenarios.js');
   // apibase (`api`), contagem (`debug`), o tema (`ui`) e o i18n (`lang`) leem a busca ao carregar: o primeiro script da página limpa antes
   const head = astro.slice(astro.indexOf('<head>'));
   const primeiro = head.match(/<script\b[^>]*>([\s\S]*?)<\/script>/);
-  assert.match(primeiro[0], /^<script is:inline define:vars=\{\{ IDS_DE_CENARIO \}\}>/);
-  assert.match(astro, /^import \{ IDS_DE_CENARIO \} from '\.\.\/\.\.\/public\/js\/cenarios\.js';$/m);
+  assert.match(primeiro[0], /^<script is:inline define:vars=\{\{ IDS_DE_CENARIO, PARAMETROS_DE_ORIGEM \}\}>/);
+  assert.match(astro, /^import \{ IDS_DE_CENARIO, PARAMETROS_DE_ORIGEM \} from '\.\.\/\.\.\/public\/js\/cenarios\.js';$/m);
   const rodar = (search) => {
     const loc = { pathname: '/jogar', search, hash: '#x' };
     const history = { state: { s: 1 }, replaceState(estado, _t, url) { assert.deepEqual(estado, { s: 1 }); const u = new URL(url, 'https://example.test'); loc.pathname = u.pathname; loc.search = u.search; loc.hash = u.hash; } };
-    vm.runInNewContext(primeiro[1], { location: loc, history, URLSearchParams, IDS_DE_CENARIO });
+    vm.runInNewContext(primeiro[1], { location: loc, history, URLSearchParams, IDS_DE_CENARIO, PARAMETROS_DE_ORIGEM });
     return loc;
   };
   const casos = ['', '?api=/review-api&debug=1', '?cenario=piscina-vestiario-canto',
     '?api=/review-api&cenario=piscina-vestiario-canto&debug=1&ui=legacy&lang=en&botfair=0',
     '?jogo=1&lang=en&cenario=piscina-vestiario-canto', '?cenario=nao-existe&api=/x', '?sala=ABC&cenario=piscina-vestiario-canto&api=/x',
-    '?cenario=piscina-vestiario-canto&cenario=outro&oficina=1'];
+    '?cenario=piscina-vestiario-canto&cenario=outro&oficina=1',
+    '?utm_source=ge007&cenario=piscina-vestiario-canto&utm_medium=share&utm_campaign=piscina&treta=x&gclid=1&botfair=0'];
   for (const busca of casos) {
     const loc = rodar(busca);
     assert.equal(loc.search, buscaLimpaDoCenario(busca) ?? busca, busca);
@@ -364,6 +365,11 @@ test('the page cleans the scenario link before any other script reads the URL', 
     assert.equal(loc.pathname, '/jogar');
   }
   assert.equal(rodar('?api=/review-api&cenario=piscina-vestiario-canto&debug=1&ui=legacy&lang=en').search, '?cenario=piscina-vestiario-canto&jogo=1');
+  // a origem da campanha chega à contagem de jogadores únicos; o convite `treta` (aviso na tela) sai
+  const { atribuirVisita } = await import('../public/js/player-unique.js');
+  const campanha = rodar('?utm_source=ge007-review&utm_medium=share&utm_campaign=piscina&treta=abc&botfair=0&cenario=piscina-vestiario-canto');
+  assert.equal(campanha.search, '?cenario=piscina-vestiario-canto&jogo=1&utm_source=ge007-review&utm_medium=share&utm_campaign=piscina');
+  assert.deepEqual(atribuirVisita({ search: campanha.search }), { source: 'ge007-review', medium: 'share', campaign: 'piscina' });
   assert.deepEqual([...IDS_DE_CENARIO], ['piscina-vestiario-canto']);
 });
 
