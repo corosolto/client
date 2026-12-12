@@ -214,14 +214,14 @@ function utilityTex(base, seam, accent) {
   }
   return mkTex(c, 1.25, 1.25);
 }
-function signTexture(bg, fg, title, sub) {
+function signTexture(bg, fg, title, sub, titleSize = 44, subSize = 20) {
   const c = document.createElement('canvas'); c.width = 512; c.height = 128;
   const x = c.getContext('2d');
   x.fillStyle = bg; x.fillRect(0, 0, 512, 128);
   x.strokeStyle = fg; x.lineWidth = 8; x.strokeRect(6, 6, 500, 116);
   x.textAlign = 'center'; x.fillStyle = fg;
-  x.font = 'bold 44px "Arial Black",Impact,sans-serif'; x.fillText(title, 256, 60);
-  if (sub) { x.font = 'bold 20px Arial,sans-serif'; x.fillText(sub, 256, 96); }
+  x.font = `bold ${titleSize}px "Arial Black",Impact,sans-serif`; x.fillText(title, 256, 60);
+  if (sub) { x.font = `bold ${subSize}px Arial,sans-serif`; x.fillText(sub, 256, 96); }
   return mkTex(c, 1, 1, true);
 }
 
@@ -253,7 +253,7 @@ export function buildPoolDay(scene, T) {
     if (opts.rx) m.rotation.x = opts.rx;
     if (opts.rz) m.rotation.z = opts.rz;
     m.userData.piscinaStaticBox = true;
-    m.userData.graffitiWhiteWall = mat === MAT.wall;
+    m.userData.graffitiWhiteWall = mat === MAT.wall || mat.userData.graffitiWhiteWall === true;
     root.add(m);
     if (opts.collide !== false) {
       const pad = opts.pad || 0;
@@ -273,9 +273,9 @@ export function buildPoolDay(scene, T) {
     };
   }
 
-  function addTrimBox(id, w, h, d, x, y, z) {
+  function addTrimBox(id, w, h, d, x, y, z, material = MAT.navy) {
     const before = colliders.length;
-    const m = addBox(w, h, d, MAT.navy, x, y, z,
+    const m = addBox(w, h, d, material, x, y, z,
       { collide: trimConstructionLayout.render.collide, cast: trimConstructionLayout.render.castShadow });
     if (id.startsWith('wall-band') && graffitiMutant !== 'faixa') m.userData.graffitiSupportExcluded = true;
     trimEvidence.push({ ...actualBox(id, m), colliderDelta: colliders.length - before, castShadow: m.castShadow });
@@ -520,6 +520,16 @@ export function buildPoolDay(scene, T) {
     addFloor(corridor.maxX - corridor.minX, corridor.maxZ - corridor.minZ,
       (corridor.minX + corridor.maxX) / 2, 0);
 
+  const wetPatch = new THREE.Mesh(new THREE.CircleGeometry(0.7, 24), new THREE.MeshPhongMaterial({ color: 0x667c84, transparent: true, opacity: 0.6, shininess: 110, specular: 0xd6e8ed, depthWrite: false }));
+  wetPatch.rotation.x = -Math.PI / 2; wetPatch.scale.set(1.5, 0.65, 1); wetPatch.position.set(-10.8, 0.018, -11.1); root.add(wetPatch);
+
+  const coneMat = new THREE.MeshPhongMaterial({ color: 0xe7a629, shininess: 40 });
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.65, 12), coneMat);
+  cone.position.set(-10.85, 0.325, -12.75); root.add(cone); occluders.push(cone);
+  colliders.push({ minX: -11.1, maxX: -10.6, minY: 0, maxY: 0.65, minZ: -13.0, maxZ: -12.5 });
+  const coneLabel = lam({ map: signTexture('#f3c629', '#222222', 'PISO', 'MOLHADO', 68, 32), side: THREE.DoubleSide });
+  addPlane(0.20, 0.14, coneLabel, -10.85, 0.32, -12.995, Math.PI);
+
   /* ---------------- the pool ---------------- */
   {
     const fl = new THREE.Mesh(geoPlano(POOL.hx * 2, POOL.hz * 2, MAT.pool), MAT.pool);
@@ -556,8 +566,8 @@ export function buildPoolDay(scene, T) {
     fl.geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
     fl.geometry.setIndex(indices);
     const agua = createWater(scene, T, 'piscina_treta', { nivel: -0.4, centro: [POOL.cx, POOL.cz],
-      tamanho: [OUTX * 2 - 0.3, OUTZ * 2 - 0.3], segmentos: 8, raso: 0x5ad8ea, fundo: 0x168fc4,
-      profEscala: 3.5, espumaFaixa: 0.04, espumaMiolo: 0.01, profFallback: 0.6, ampEscala: 0.05, parent: root });
+      tamanho: [OUTX * 2 - 0.3, OUTZ * 2 - 0.3], segmentos: 8, raso: 0x8be4e4, fundo: 0x0870a6,
+      profEscala: 2.0, espumaFaixa: 0.35, espumaMiolo: 0.07, profFallback: 0.6, ampEscala: 0.3, parent: root });
     agua.mesh.userData.nonSolidSurface = true;
     agua.material.uniforms.uCeuCor.value.set(0xdff3fb);   // salão coberto: reflete forro/claraboia, não o horizonte do LOOK
     agua.material.side = THREE.DoubleSide;   // piscina é entrável: de dentro o fundo lê a película
@@ -632,25 +642,68 @@ export function buildPoolDay(scene, T) {
       corridor.maxZ - corridor.minZ + 1, MAT.ceil, corridor.axisX, CEIL - 0.35, 0,
       { collide: false, cast: false });
   }
+  const localTile = tileTex('#eef3f6', '#8797a0', 4, 8, 3);
+  const localCeramic = new THREE.MeshPhongMaterial({ map: localTile, color: 0xe4c6a5, bumpMap: localTile, bumpScale: 0.018, shininess: 55, specular: 0x777777 });
+  localCeramic.userData.graffitiWhiteWall = true;
+  const localMetal = new THREE.MeshPhongMaterial({ map: MAT.navy.map, shininess: 75, specular: 0x777f86 });
+  const farPortalTile = MAT.wall.clone();
+  farPortalTile.color.multiplyScalar(0.98);
+  farPortalTile.userData.graffitiWhiteWall = true;
+
   // Vestiários reais: parede transversal protege cada faixa de spawn. Os três vãos
   // de 3 m ficam desalinhados dos spawns x=±9/±3 e mantêm leitura imediata do salão.
   const spawnSpans = [[-17.5, -13.5], [-10.5, -1.5], [1.5, 10.5], [13.5, 17.5]];
   for (const side of [-1, 1]) {
     const z = side * SPAWN_WALL_Z;
     for (const [a, b] of spawnSpans)
-      addBox(b - a, WALL_H, 0.6, MAT.wall, (a + b) / 2, 0, z);
+      addBox(b - a, WALL_H, 0.6, side === -1 && a < -1.5 ? localCeramic : MAT.wall, (a + b) / 2, 0, z);
     for (const x of SPAWN_PORTALS) {
-      recordTrimReference('portal-opening-top', addBox(3, WALL_H - 3.1, 0.6, MAT.wall, x, 3.1, z));
+      const local = side === -1 && x === -12;
+      const topTile = local ? localCeramic : side === 1 && x === -12 ? farPortalTile : MAT.wall;
+      recordTrimReference('portal-opening-top', addBox(3, WALL_H - 3.1, 0.6, topTile, x, 3.1, z));
       // Moldura naval de alto contraste: o vão continua 3 m e a colisão continua na parede.
       const jamb = trimConstructionLayout.portal.jamb, header = trimConstructionLayout.portal.header;
       for (const dx of [-jamb.offset, jamb.offset])
-        addTrimBox('portal-jamb', jamb.width, jamb.height, jamb.depth, x + dx, jamb.bottom, z);
-      addTrimBox('portal-header', header.width, header.height, header.depth, x, header.bottom, z);
+        addTrimBox('portal-jamb', jamb.width, jamb.height, jamb.depth, x + dx, jamb.bottom, z, local ? localMetal : MAT.navy);
+      addTrimBox('portal-header', header.width, header.height, header.depth, x, header.bottom, z, local ? localMetal : MAT.navy);
       const route = x < 0 ? 'OESTE' : x > 0 ? 'LESTE' : 'PISCINA';
       const routeMat = lam({ map: signTexture('#1b3566', '#e8f6ff', route, 'ACESSO'), side: THREE.DoubleSide });
       addPlane(2.35, 0.72, routeMat, x, 3.72, z - side * 0.32, 0);
     }
   }
+  for (const x of [-13.48, -10.52])
+    addBox(0.06, 3.0, 0.12, localMetal, x, 0, -14.66, { collide: false, cast: false });
+  addBox(2.95, 0.04, 0.42, localMetal, -12, 0.01, -15, { collide: false, cast: false });
+  for (const x of [-12.65, -11.35])
+    addBox(0.035, 2.7, 0.035, localMetal, x, 4.28, -15.58, { collide: false, cast: false });
+  addBox(1.7, 0.16, 0.26, localMetal, -12, 4.12, -15.42, { collide: false, cast: false });
+  addBox(1.45, 0.09, 0.12, new THREE.MeshLambertMaterial({ color: 0xffdfae, emissive: 0xffb95f, emissiveIntensity: 0.8 }), -12, 4.1, -15.59, { collide: false, cast: false });
+  // Placa fixada ao anteparo, fora do vão e apoiada na parede existente.
+  if (paredeAtras([root], -9.3, 1.8, -15.37, Math.PI, 2.2, 1.1)) {
+    const rules = document.createElement('canvas'); rules.width = 512; rules.height = 256;
+    const ctx = rules.getContext('2d'); ctx.fillStyle = '#f4f0dc'; ctx.fillRect(0, 0, 512, 256);
+    ctx.strokeStyle = '#253950'; ctx.lineWidth = 8; ctx.strokeRect(5, 5, 502, 246);
+    ctx.textAlign = 'center'; ctx.fillStyle = '#253950'; ctx.font = 'bold 42px Arial'; ctx.fillText('REGRAS DA PISCINA', 256, 57);
+    ctx.font = 'bold 24px Arial'; ['PROIBIDO CORRER NA BORDA', 'TOMAR BANHO ANTES DE ENTRAR', 'NÃO MERGULHAR NA PARTE RASA'].forEach((line, i) => ctx.fillText(line, 256, 112 + i * 50));
+    const notice = lam({ map: mkTex(rules, 1, 1, true), side: THREE.DoubleSide });
+    addPlane(2.2, 1.1, notice, -9.3, 1.8, -15.37, Math.PI);
+  }
+  if (paredeAtras([root], -9.3, 3.5, -14.63, 0, 2.2, 0.7)) {
+    addPlane(2.2, 0.7, lam({ map: signTexture('#173b63', '#ffffff', 'VESTIÁRIO', '←', 52, 35), side: THREE.DoubleSide }), -9.3, 3.5, -14.63, 0);
+  }
+  const hose = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.09, 8, 24), new THREE.MeshPhongMaterial({ color: 0x426b4c, shininess: 35 }));
+  hose.position.set(-15.6, 1.6, -15.4); root.add(hose);
+  for (const radius of [0.26, 0.34]) {
+    const loop = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.045, 6, 24), hose.material);
+    loop.position.set(-15.6, 1.6, -15.43); root.add(loop);
+  }
+  for (const x of [-13.5, -10.5])
+    addBox(0.08, 3.0, 0.6, localMetal, x, 0, -15, { collide: false, cast: false });
+  const boia = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.065, 6, 16), lam({ color: 0xe58935 }));
+  boia.position.set(-14.55, 1.85, -15.4);
+  root.add(boia);
+  occluders.push(boia);
+  addBox(0.08, 0.18, 0.14, localMetal, -14.55, 2.19, -15.42, { collide: false, cast: false });
   const band = trimConstructionLayout.band;
   for (const [w, d, x, z] of [[HALF_X * 2 + 2, band.thickness, 0, -HALF_Z], [HALF_X * 2 + 2, band.thickness, 0, HALF_Z], [band.thickness, HALF_Z * 2 + 2, -HALF_X, 0], [band.thickness, HALF_Z * 2 + 2, HALF_X, 0]])
     addTrimBox('wall-band', w, band.height, d, x, 2.0, z);
@@ -1120,15 +1173,62 @@ export function buildPoolDay(scene, T) {
 
   // Promenade: só mobiliário baixo sem colisão; a borda da piscina permanece legível.
   for (const sx of [-1, 1]) for (const z of [-8, -3, 3, 8]) {
+    const chairX = sx === -1 && (z === -8 || z === -3) ? -13.2 : sx * 12.1;
     if (temProp('piscina_espreguicadeira')) {
-      encaixa('piscina_espreguicadeira', sx * 12.1, 0, z - 0.1, 0.8, 0.85, 1.95, 0);
+      encaixa('piscina_espreguicadeira', chairX, 0, z - 0.1, 0.8, 0.85, 1.95, 0);
       continue;
     }
-    addBox(0.85, 0.25, 1.9, MAT.chair, sx * 12.1, 0.2, z, { collide: false });
-    const back = addBox(0.85, 0.85, 0.2, MAT.chair, sx * 12.1, 0.2, z - 0.85,
+    addBox(0.85, 0.25, 1.9, MAT.chair, chairX, 0.2, z, { collide: false });
+    const back = addBox(0.85, 0.85, 0.2, MAT.chair, chairX, 0.2, z - 0.85,
       { collide: false });
     back.rotation.x = -0.5;
   }
+
+  const plastic = new THREE.MeshPhongMaterial({ color: 0xcbbd94, shininess: 42, specular: 0x77705a });
+  const chairX = -15.45, chairZ = -16.05;
+  addBox(0.7, 0.9, 0.7, OCULTO, chairX, 0, chairZ, { cast: false });
+  const furnitureBoxes = [
+    [0.68, 0.08, 0.64, chairX, 0.42, chairZ],
+    [0.68, 0.48, 0.07, chairX, 0.42, chairZ + 0.28],
+  ];
+  for (const dx of [-0.26, 0.26]) for (const dz of [-0.24, 0.24])
+    furnitureBoxes.push([0.06, 0.42, 0.06, chairX + dx, 0, chairZ + dz]);
+  const tableX = -14.55, tableZ = -16.05;
+  addBox(0.8, 0.72, 0.7, OCULTO, tableX, 0, tableZ, { cast: false });
+  furnitureBoxes.push([0.8, 0.07, 0.7, tableX, 0.65, tableZ]);
+  for (const dx of [-0.31, 0.31]) for (const dz of [-0.26, 0.26])
+    furnitureBoxes.push([0.06, 0.65, 0.06, tableX + dx, 0, tableZ + dz]);
+  const furniture = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), plastic, furnitureBoxes.length);
+  const furnitureMatrix = new THREE.Matrix4();
+  furnitureBoxes.forEach(([w, h, d, x, y, z], i) => {
+    furnitureMatrix.makeScale(w, h, d).setPosition(x, y + h / 2, z);
+    furniture.setMatrixAt(i, furnitureMatrix);
+  });
+  furniture.instanceMatrix.needsUpdate = true;
+  furniture.castShadow = true; furniture.receiveShadow = true;
+  root.add(furniture);
+  addBox(0.5, 0.56, 0.5, OCULTO, -16.2, 0, -17.2, { cast: false });
+  const bucket = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.2, 0.56, 12), lam({ color: 0xe9e5cd }));
+  bucket.position.set(-16.2, 0.28, -17.2); root.add(bucket); occluders.push(bucket);
+  const bucketLabel = lam({ map: signTexture('#e9e5cd', '#174778', 'CLORO', '', 68), side: THREE.DoubleSide });
+  addPlane(0.42, 0.18, bucketLabel, -16.2, 0.32, -17.46, Math.PI);
+  if (paredeAtras([root], -15.55, 3.55, -15.37, Math.PI, 1.25, 0.7)) {
+    const notes = document.createElement('canvas'); notes.width = 512; notes.height = 256;
+    const ctx = notes.getContext('2d'); ctx.fillStyle = '#745c49'; ctx.fillRect(0, 0, 512, 256);
+    ctx.fillStyle = '#f6f1dc'; ctx.font = 'bold 38px Arial'; ctx.textAlign = 'center'; ctx.fillText('AVISOS', 256, 48);
+    for (const [i, x] of [30, 188, 346].entries()) { ctx.fillStyle = '#f1ead5'; ctx.fillRect(x, 70, 135, 155); ctx.fillStyle = '#313f49'; ctx.textAlign = 'left'; ctx.font = 'bold 16px Arial'; ctx.fillText(['HORÁRIOS', 'AULAS', 'ATENÇÃO'][i], x + 8, 95); ctx.font = '12px Arial'; ['SEG A SÁB', 'CONSULTE', 'SECRETARIA'].forEach((line, j) => ctx.fillText(line, x + 8, 125 + j * 24)); }
+    const board = lam({ map: mkTex(notes, 1, 1, true), side: THREE.DoubleSide });
+    addPlane(1.25, 0.7, board, -15.55, 3.55, -15.37, Math.PI);
+  }
+
+  addBox(0.08, 0.16, 0.11, localMetal, -20.32, 0.95, -7.05, { collide: false, cast: false });
+  addBox(0.07, 0.85, 0.07, localMetal, -7.6, 3.05, -15.39, { collide: false, cast: false });
+  addBox(0.28, 0.07, 0.32, localMetal, -7.6, 3.0, -15.52, { collide: false, cast: false });
+  const drops = [0, 0.55].map(() => {
+    const drop = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 4), new THREE.MeshBasicMaterial({ color: 0x9bd5ed }));
+    root.add(drop); return drop;
+  });
+  let showerTime = 0;
 
   // AGORA pilastra, armário e guarita existem — só aqui o `paredeAtras` deles acha sólido.
   if (pintaCobertura) pintaCobertura();
@@ -1149,6 +1249,10 @@ export function buildPoolDay(scene, T) {
   scene.add(sun);
   const fill = new THREE.DirectionalLight(0xdfeeff, 0.55);
   fill.position.set(-15, 35, 15); scene.add(fill);
+
+  const vestiarioLight = new THREE.PointLight(0xffbf78, 35, 4, 2);
+  vestiarioLight.position.set(-12, 3.8, -19.2);
+  scene.add(vestiarioLight);
 
   /* ---------------- ground height ---------------- */
   function groundHeightAt(x, z) { return poolDepth(x, z); }
@@ -1305,7 +1409,11 @@ export function buildPoolDay(scene, T) {
   return {
     ambience,
     root, colliders, occluders, camBlockers, decalSolids: [root], groundHeightAt, slowAt, waterSurfaceAt,
-    update(dt) { for (const w of scene.userData.waters || []) w.update(dt); },
+    update(dt) {
+      for (const w of scene.userData.waters || []) w.update(dt);
+      showerTime += dt;
+      drops.forEach((drop, i) => drop.position.set(-7.6, 2.95 - ((showerTime * 1.3 + i * 0.55) % 2.8), -15.55));
+    },
     spawns, sun, hemi, pickups,
     /* BANDEIRAS DO CTF — DECLARADAS (06/08, defeito do dono: "bandeiras com nome do pátio
        brasília" jogando aqui). O fallback do game.js punha as 3 bandeiras de spawn×0,42 —

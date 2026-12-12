@@ -127,12 +127,13 @@ const contrato = (pattern, name, equivalente = '') => {
 };
 const CONTRATOS = {
   evento: contrato(/map: currentMap, mode: ([^\n,]+),/, 'evento', 'modoEfetivoAtual()'),
-  inicio: contrato(/contagem\.partidaIniciada\(\{ map: currentMap, mode: ([^\n,]+),/, 'início'),
+  // o mapa do início e do analytics é o capturado no lançamento (ou o atual fora do módulo), nunca outro
+  inicio: contrato(/contagem\.partidaIniciada\(\{ map: (?:currentMap|\(typeof mapaLancamento !== 'undefined' \? mapaLancamento : currentMap\)), mode: ([^\n,]+),/, 'início'),
   elenco: contrato(/online: !!sessao, tamanho: tamanhoTime \|\| 0, ctf: ([^\n,]+),/, 'elenco'),
   sala: contrato(/const ctf = (modoEfetivoAtual\(\) === 'ctf');/, 'sala'),
   confirmacao: contrato(/\['MODO', (.+)\],/, 'confirmação',
     "modoObjetivoAtual() ? 'OPERAÇÃO FLÁVIO' : (matchMode === 'ctf' ? 'CAPTURE A BANDEIRA' : 'VIRA-CASACA')"),
-  analytics: contrato(/name: 'game_start', data: \{ team, character: charId, map: currentMap, mode: ([^\n}]+) \}/, 'analytics', 'modoEfetivoAtual()'),
+  analytics: contrato(/name: 'game_start', data: \{ team, character: charId, map: (?:currentMap|mapaLancamento), mode: ([^\n}]+) \}/, 'analytics', 'modoEfetivoAtual()'),
 };
 
 /* ---- registro de mapas: isola MAPS para não confundir outros registros do mesmo arquivo ---- */
@@ -171,7 +172,7 @@ function novoMenu(mapaInicial) {
     return {
       // o modo que o Game receberia — expressões literais do startGame
       jogar: () => (${ARENA_EXPR}) ? 'arena' : ((${CTF_EXPR}) ? 'ctf' : 'rounds'),
-      contratos: () => ({${Object.entries(CONTRATOS).map(([key, expression]) => JSON.stringify(key)+': ('+expression+')').join(',')}}),
+      contratos: () => { const mapaLancamento = currentMap, modoLancamento = matchMode; const modoEfetivoLancamento = MAPS[mapaLancamento]?.objectiveMode ? 'rounds' : modoLancamento; return ({${Object.entries(CONTRATOS).map(([key, expression]) => JSON.stringify(key)+': ('+expression+')').join(',')}}); },
       modo: () => matchMode,
       mapa: () => currentMap,
       idx: () => mapIdx,
