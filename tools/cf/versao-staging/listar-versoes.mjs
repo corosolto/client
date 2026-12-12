@@ -1,19 +1,44 @@
 #!/usr/bin/env node
 // Lê TODAS as versões do csb-staging, página a página, e imprime as que levam a tag:
 //   node listar-versoes.mjs --tag=<12 hex>  ->  {"versoes": N, "comTag": ["<id>", ...]}
-// Roda dentro do proxy-api.mjs (usa CLOUDFLARE_API_BASE_URL e a chave dele). Resposta fora
-// do formato, página repetida, total declarado ausente ou não alcançado reprovam: sem lista
-// completa, sem envio.
+// Roda dentro do proxy-api.mjs (usa CLOUDFLARE_API_BASE_URL e a chave dele).
+//
+// O contrato documentado da listagem só garante `page` e `per_page` no pedido e
+// `result.items[].id` na resposta, sem `result_info`. Fim provado só com isso: a primeira página
+// com menos de `per_page` itens e, se ela não vier vazia, a seguinte vazia (pega `per_page` cortado
+// pela API e `page` ignorado). `result_info`, quando vem, é conferido e nunca dispensa essa prova.
 import { pathToFileURL } from 'node:url';
 
 import { WORKER } from './proxy-api.mjs';
+
+const CAMPOS_INFO = ['page', 'per_page', 'count', 'total_count', 'total_pages'];
+
+function confereInfo(info, { pagina, porPagina, itens, declarado }) {
+  if (info === undefined || info === null) info = {};
+  else if (typeof info !== 'object' || Array.isArray(info)) throw new Error(`página ${pagina} com result_info fora do formato`);
+  for (const k of CAMPOS_INFO) {
+    if (info[k] !== undefined && (!Number.isInteger(info[k]) || info[k] < 0)) throw new Error(`página ${pagina} com result_info.${k} inválido`);
+  }
+  if (info.page !== undefined && info.page !== pagina) throw new Error(`pedida a página ${pagina}, a API respondeu a ${info.page}; paginação não confiável`);
+  if (info.per_page !== undefined && info.per_page !== porPagina) throw new Error(`pedidas ${porPagina} por página, a API usou ${info.per_page}`);
+  if (info.count !== undefined && info.count !== itens) throw new Error(`página ${pagina} declara ${info.count} versões e trouxe ${itens}`);
+  const totais = JSON.stringify(['total_count', 'total_pages'].map((k) => info[k] ?? null));
+  if (declarado.totais === undefined) declarado.totais = totais;
+  if (totais !== declarado.totais) throw new Error(`totais declarados mudaram na página ${pagina} (${declarado.totais} -> ${totais})`);
+  const { total_count: total, total_pages: paginas } = info;
+  if (total !== undefined && paginas !== undefined) {
+    const coerentes = total === 0 ? [0, 1] : [Math.ceil(total / porPagina)];
+    if (!coerentes.includes(paginas)) throw new Error(`a API declara ${total} versões em ${paginas} páginas de ${porPagina}; paginação incoerente`);
+  }
+  return { total, paginas };
+}
 
 export async function listarVersoes({ base, chave, conta, tag, porPagina = 25, maxPaginas = 400, buscar = fetch }) {
   if (!/^[0-9a-f]{12}$/.test(tag || '')) throw new Error('--tag precisa ter 12 hex');
   const vistos = new Set();
   const comTag = [];
-  let total;
-  let paginas;
+  const declarado = {};
+  let curta = 0;
   for (let pagina = 1; ; pagina += 1) {
     if (pagina > maxPaginas) throw new Error(`mais de ${maxPaginas} páginas de versões; lista incompleta`);
     const url = `${base}/accounts/${conta}/workers/scripts/${WORKER}/versions?page=${pagina}&per_page=${porPagina}`;
@@ -22,23 +47,11 @@ export async function listarVersoes({ base, chave, conta, tag, porPagina = 25, m
     if (!res.ok || json?.success !== true || !Array.isArray(json.result?.items)) {
       throw new Error(`página ${pagina} da lista de versões fora do formato (HTTP ${res.status})`);
     }
-    const info = json.result_info;
-    if (!Number.isInteger(info?.total_count) || info.total_count < 0) {
-      throw new Error(`página ${pagina} sem result_info.total_count; lista sem total declarado`);
-    }
-    if (total === undefined) total = info.total_count;
-    if (info.total_count !== total) throw new Error(`total declarado mudou de ${total} para ${info.total_count} na página ${pagina}`);
-    if (info.total_pages !== undefined) {
-      if (!Number.isInteger(info.total_pages) || info.total_pages < 0) throw new Error(`página ${pagina} com result_info.total_pages inválido`);
-      if (paginas === undefined) paginas = info.total_pages;
-      if (info.total_pages !== paginas) throw new Error(`total de páginas mudou de ${paginas} para ${info.total_pages} na página ${pagina}`);
-      const coerentes = total === 0 ? [0, 1] : [Math.ceil(total / porPagina)];
-      if (!coerentes.includes(paginas)) throw new Error(`a API declara ${total} versões em ${paginas} páginas de ${porPagina}; paginação incoerente`);
-    }
     const { items } = json.result;
+    const { total, paginas } = confereInfo(json.result_info, { pagina, porPagina, itens: items.length, declarado });
     if (items.length > porPagina) throw new Error(`página ${pagina} trouxe ${items.length} versões, acima de ${porPagina}`);
-    if (items.length === 0) {
-      if (vistos.size !== total) throw new Error(`página ${pagina} vazia com ${vistos.size} de ${total} versões declaradas`);
+    if (curta) {
+      if (items.length) throw new Error(`página ${pagina} trouxe ${items.length} versões depois da página curta ${curta}; paginação não confiável`);
       break;
     }
     for (const v of items) {
@@ -47,12 +60,18 @@ export async function listarVersoes({ base, chave, conta, tag, porPagina = 25, m
       vistos.add(v.id);
       if (v.annotations?.['workers/tag'] === tag) comTag.push(v.id);
     }
-    if (vistos.size > total) throw new Error(`${vistos.size} versões lidas, acima das ${total} declaradas`);
-    if (vistos.size === total) {
-      if (paginas !== undefined && pagina !== paginas) throw new Error(`total de ${total} alcançado na página ${pagina}, mas a API declara ${paginas} páginas`);
-      break;
+    if (total !== undefined && vistos.size > total) throw new Error(`${vistos.size} versões lidas, acima das ${total} declaradas`);
+    if (paginas !== undefined && items.length && pagina > Math.max(paginas, 1)) throw new Error(`página ${pagina} trouxe versões além das ${paginas} páginas declaradas`);
+    if (items.length === porPagina) continue;
+    if (total !== undefined && vistos.size !== total) {
+      throw new Error(`página ${pagina} ${items.length ? 'curta' : 'vazia'} com ${vistos.size} de ${total} versões declaradas`);
     }
-    if (paginas !== undefined && pagina >= paginas) throw new Error(`fim das ${paginas} páginas com ${vistos.size} de ${total} versões declaradas`);
+    const ultima = items.length ? pagina : pagina - 1;
+    if (paginas !== undefined && ultima !== paginas && !(ultima === 0 && paginas === 1)) {
+      throw new Error(`a lista terminou na página ${ultima}, mas a API declara ${paginas} páginas`);
+    }
+    if (!items.length) break;
+    curta = pagina;
   }
   return { versoes: vistos.size, comTag };
 }

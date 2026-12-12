@@ -143,6 +143,20 @@ test('POST sem resposta: o resumo marca inconclusivo e o run falha sem segundo P
   assert.match(r.resumo, /POST enviado sem resposta com ID; inconclusivo/);
 });
 
+test('lista no formato documentado da Cloudflare, sem result_info: o envio passa com um POST', async (t) => {
+  const antigas = Array.from({ length: 27 }, (_, i) => ({ id: `antiga-${i}`, annotations: { 'workers/tag': 'outra' } }));
+  const api = await apiFalsa({ documentado: true, versoes: antigas });
+  t.after(api.fecha);
+  const r = await ensaioEnvio(t, api);
+  assert.equal(r.codigo, 0, r.saida);
+  assert.equal(api.estado.posts, 1);
+  assert.match(r.resumo, new RegExp(`Versão criada \\(resposta do POST\\): ${ID}\\n`));
+  assert.match(r.saidas, new RegExp(`version_id=${ID}\\n`));
+  const listas = api.estado.trafego.filter((l) => l.startsWith('GET /workers/scripts/csb-staging/versions'));
+  assert.deepEqual(listas, ['?page=1&per_page=25', '?page=2&per_page=25', '?page=3&per_page=25', '?page=1&per_page=25', '?page=2&per_page=25', '?page=3&per_page=25']
+    .map((q) => `GET /workers/scripts/csb-staging/versions${q}`));
+});
+
 test('lista sem versões que declara 7 páginas para o envio antes do POST', async (t) => {
   const api = await apiFalsa({ info: { total_pages: 7 } });
   t.after(api.fecha);

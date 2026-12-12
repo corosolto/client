@@ -68,12 +68,21 @@ segmentos `[A-Za-z0-9._-]` sem `.`/`..`. É a única chamada do `wrangler r2 obj
 
 ## `listar-versoes.mjs`
 
-Roda dentro do proxy e lê todas as versões do `csb-staging`, página a página
-(`page`/`per_page`), até juntar o `result_info.total_count` que a API declara. Imprime
+Roda dentro do proxy e lê todas as versões do `csb-staging`, página a página. Imprime
 `{"versoes": N, "comTag": [ids]}` com as versões cuja anotação `workers/tag` é a tag pedida.
-Reprovam: `total_count` ausente ou mudando entre páginas, página vazia antes do total, mais
-versões que o total, `total_pages` (quando vem) que não fecha com o total, página repetida,
-resposta fora do formato ou mais de 400 páginas.
+
+A [listagem documentada](https://developers.cloudflare.com/api/workers/legacy/scripts/versions/methods/list/)
+aceita `page` e `per_page` e responde só `result.items[]` (com `id`), sem `result_info`. A prova
+de lista completa usa só isso: a primeira página com menos de `per_page` versões é a última, e,
+se ela não veio vazia, a página seguinte precisa vir vazia. Essa página a mais reprova a API que
+corta `per_page` abaixo do pedido ou ignora `page`, que de outro modo pareceriam uma lista curta.
+
+Quando `result_info` vem, cada campo presente é conferido e nunca dispensa a prova acima:
+`page`, `per_page` e `count` iguais ao pedido e ao recebido; `total_count` e `total_pages` iguais
+em todas as páginas e coerentes entre si (`total_pages` = teto de `total_count`/`per_page`, ou 0
+ou 1 para lista vazia); página curta ou vazia antes do total, versões acima do total ou além das
+páginas declaradas, e fim numa página diferente da declarada reprovam. Também reprovam página
+repetida, versão sem `id`, resposta fora do formato e mais de 400 páginas.
 
 ## Isolamento
 
