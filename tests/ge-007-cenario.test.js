@@ -233,6 +233,33 @@ test('ctf=1 on the link does not turn the scenario into Capture the Flag', async
   assert.deepEqual(com, { com: true, ctf: false, cenario: true, rounds: 5 });
 });
 
+test('diff on the link does not change the scenario difficulty', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const codigo = `
+    const { bootGame, initTextures } = await import('./tools/eval/harness.mjs');
+    const { cenarioDaUrl } = await import('./public/js/game.js');
+    const c = cenarioDaUrl('?cenario=piscina-vestiario-canto');
+    const r = [];
+    for (const com of [false, true]) {
+      const g = bootGame(c.map, { textures: initTextures(), bots: 0, cenario: com ? c : null, settings: { difficulty: 'easy' } });
+      r.push({ com, mul: g._diffMul, dano: g._botDmgPlayer });
+      g.world.ambience?.dispose();
+    }
+    console.log('RESULTADO ' + JSON.stringify(r));`;
+  const rodar = (qs) => {
+    const res = spawnSync(process.execPath, ['--input-type=module', '-e', codigo], { cwd: new URL('..', import.meta.url), encoding: 'utf8', env: { ...process.env, SIM_QS: qs } });
+    assert.equal(res.status, 0, res.stderr.slice(-1500));
+    return JSON.parse(res.stdout.match(/RESULTADO (.*)/)[1]);
+  };
+  const [semLimpo, comLimpo] = rodar('');
+  const [semHard, comHard] = rodar('diff=hard');
+  // sem cenário o `?diff=hard` segue valendo; com o cenário fica a dificuldade fácil dos settings dele
+  assert.equal(semLimpo.mul, 0.5);
+  assert.equal(semHard.mul, 1);
+  assert.deepEqual(comHard, comLimpo);
+  assert.equal(comHard.mul, 0.5);
+});
+
 test('the scenario hint replaces the legacy shortcut bar, which announces M', async () => {
   const { readFile } = await import('node:fs/promises');
   const main = await readFile(new URL('../public/js/main.js', import.meta.url), 'utf8');

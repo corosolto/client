@@ -715,11 +715,12 @@ const BOT_SKILLS = [  { p: 0.32, tier: 'ruim', skill: 0.62 },
 // "morri e ENTENDI por que", não "morri do nada": no normal o bot mediano passa a reagir em
 // ~0.5-0.8 s (era ~0.25 s) e a errar os primeiros tiros de rajada.
 const DIFF_MUL = { easy: 0.50, normal: 0.72, hard: 1.00, insane: 1.35 };
-function diffKey(settings) {
-  const k = String(QS.get('diff') || (settings && settings.difficulty) || 'normal').toLowerCase();
+function diffKey(settings, cenario = null) {
+  // o cenário fixa a dificuldade nos settings dele: o `?diff=` do link não a troca
+  const k = String((!cenario && QS.get('diff')) || (settings && settings.difficulty) || 'normal').toLowerCase();
   return DIFF_MUL[k] !== undefined ? k : 'normal';
 }
-function diffMul(settings) { return DIFF_MUL[diffKey(settings)]; }
+function diffMul(settings, cenario = null) { return DIFF_MUL[diffKey(settings, cenario)]; }
 function rollBotSkill(mul = 1) {
   let r = Math.random();
   for (const s of BOT_SKILLS) { if (r < s.p) return s.skill * mul; r -= s.p; }
@@ -1010,10 +1011,10 @@ export class Game {
        `?pace=1` devolve o alvo de abates pra quem quiser comparar (era `?pace=0` que
        desligava; o padrão inverteu junto com a decisão). */
     this.killsToWin = PACE ? Math.max(KILLS_MIN, teamSize * KILLS_PER_PLAYER) : Infinity;
-    this._diffMul = diffMul(this.settings);
+    this._diffMul = diffMul(this.settings, cenario);
     // dano do bot contra o JOGADOR agora depende da dificuldade escolhida no menu (antes era
     // 0.85 fixo — o seletor não mudava nada além do sorteio de skill).
-    this._botDmgPlayer = BOT_FAIR ? (BOT_DMG_BY_DIFF[diffKey(this.settings)] ?? 0.72) : BOT_DMG_PLAYER;
+    this._botDmgPlayer = BOT_FAIR ? (BOT_DMG_BY_DIFF[diffKey(this.settings, cenario)] ?? 0.72) : BOT_DMG_PLAYER;
     // Equilíbrio de times: o roster (regra de N×N garantido, repete com aviso se a facção não
     // tem elenco — ver pickMatchRoster) vem sorteado do main.js ou é sorteado aqui (arnês/testes).
     const vipExtra = !matchRoster && this.world.mode === 'escort';   // VIP é corpo a mais em B (elencoDaEscolta)
