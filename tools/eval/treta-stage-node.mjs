@@ -13,7 +13,7 @@ const GLTF_URL = new URL('addons/loaders/GLTFLoader.js', VENDOR).href;
 // three do palco: tudo real, menos o que precisa de GPU
 const threeFalso = `export * from ${JSON.stringify(THREE_URL)};
 export class WebGLRenderer { constructor(){ this.domElement={setAttribute(){},remove(){},toDataURL(){return '';}}; this.info={render:{triangles:0,calls:0}}; }
- setPixelRatio(){} setSize(){} setAnimationLoop(f){ this.loop=f; } render(){} dispose(){} forceContextLoss(){} }
+ setPixelRatio(){} setSize(){} setAnimationLoop(f){ this.loop=f; } render(){ this.quadros=(this.quadros||0)+1; } dispose(){} forceContextLoss(){} }
 export class PMREMGenerator { fromEquirectangular(){ return {texture:null,dispose(){}}; } dispose(){} }`;
 // GLTFLoader real sobre o GLB sem texturas (imagem precisa de DOM)
 const loaderFalso = `import {GLTFLoader as Real} from ${JSON.stringify(GLTF_URL)};
@@ -69,7 +69,7 @@ export async function carregarPalco(fonte = null) {
 
 // Carrega o modelo como a loja carrega e roda o laço que o palco registrou, com passo fixo.
 // Mede só depois de `aquecer` s (revelação e uma volta inteira de clipe já passaram):
-// nós que se mexem na `janela`.
+// nós que se mexem na `janela` e quadros desenhados por passo.
 export async function medirPalco(TretaStage, model, opcoes = {}, {aquecer = 6, janela = 2} = {}) {
   const stage = new TretaStage(host, opcoes);
   await stage.load(model);
@@ -81,14 +81,14 @@ export async function medirPalco(TretaStage, model, opcoes = {}, {aquecer = 6, j
   for (let i = 0; i < Math.round(aquecer / passo); i++) stage.renderer.loop();
   const inicio = nos.map((o) => [o.quaternion.clone(), o.position.clone()]);
   const mexeu = new Set();
-  const passos = Math.round(janela / passo);
+  const passos = Math.round(janela / passo), quadros0 = stage.renderer.quadros || 0;
   for (let i = 0; i < passos; i++) {
     stage.renderer.loop();
     nos.forEach((o, k) => { if (o.quaternion.angleTo(inicio[k][0]) > 0.01 || o.position.distanceTo(inicio[k][1]) > 1e-3) mexeu.add(o); });
   }
   const tocando = stage.mixers.flatMap((m) => m._actions.filter((a) => a.isRunning()).map((a) => a.getClip()));
   const ossos = nos.filter((o) => o.isBone);
-  const resultado = {clipes: tocando.map((c) => `${c.name}:${c.duration.toFixed(2)}s`), ossos: ossos.length, ossosMexeram: ossos.filter((o) => mexeu.has(o)).length, nosMexeram: mexeu.size};
+  const resultado = {clipes: tocando.map((c) => `${c.name}:${c.duration.toFixed(2)}s`), ossos: ossos.length, ossosMexeram: ossos.filter((o) => mexeu.has(o)).length, nosMexeram: mexeu.size, quadros: (stage.renderer.quadros || 0) - quadros0, passos};
   stage.dispose();
   return resultado;
 }

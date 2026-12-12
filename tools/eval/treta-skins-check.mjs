@@ -9,11 +9,11 @@ import {readGLB,accessor} from './tp-mount-probe.mjs';
 import {carregarPalco,medirPalco} from './treta-stage-node.mjs';
 const manifest=JSON.parse(fs.readFileSync('public/models/skins/manifest.json'));
 if(process.argv.includes('--mutations')){
- for(const [id,message] of [['sem-combate','clipe shoot ausente'],['sem-flexao','osso Curl_R ausente'],['vitrine-parada','vitrine parada'],['palco-antigo','palco parado'],['palco-primeiro-clipe','palco parado'],['palco-sem-mixer','palco parado'],['moeda-sem-giro','moeda: palco parado'],['vitrine-uma-vez','palco parado'],['moeda-pausada','moeda: palco parado']]){
+ for(const [id,message] of [['sem-combate','clipe shoot ausente'],['sem-flexao','osso Curl_R ausente'],['vitrine-parada','vitrine parada'],['palco-antigo','palco parado'],['palco-primeiro-clipe','palco parado'],['palco-sem-mixer','palco parado'],['moeda-sem-giro','moeda: palco parado'],['palco-sem-quadro','palco sem quadro'],['vitrine-uma-vez','palco parado'],['moeda-pausada','moeda: palco parado']]){
   const r=spawnSync(process.execPath,[new URL(import.meta.url).pathname,`--mutante=${id}`],{encoding:'utf8'});
   assert(r.status!==0 && r.stderr.includes(message),`Mutante ${id} não foi detectado pelo contrato esperado`);
  }
- console.log('PASS: 9/9 mutações de asset e vitrine detectadas');process.exit(0);
+ console.log('PASS: 10/10 mutações de asset e vitrine detectadas');process.exit(0);
 }
 const mutation=process.argv.find(a=>a.startsWith('--mutante='))?.split('=')[1];
 let mutated=false;
@@ -27,6 +27,7 @@ const fontePalco=fs.readFileSync('public/js/treta-stage.js','utf8');
 const palcos={'palco-antigo':['const spin=clipeDaVitrine(gltf.animations,this.coin);',antigo],'palco-primeiro-clipe':['}else mixer.clipAction(spin).play();','}else mixer.clipAction(this.coin?spin:gltf.animations[0]).play();'],
  'palco-sem-mixer':['else for(const mixer of this.mixers)mixer.update(delta);','else if(this.coin)for(const mixer of this.mixers)mixer.update(delta);'],
  'moeda-sem-giro':['action.stop();mixer.clipAction(spin).play();','action.stop();'],
+ 'palco-sem-quadro':['this.renderer.render(this.scene,this.camera);});','});'],
  'vitrine-uma-vez':['}else mixer.clipAction(spin).play();','}else{const a=mixer.clipAction(spin);a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true;a.play();}'],
  'moeda-pausada':['action.stop();mixer.clipAction(spin).play();','action.stop();mixer.clipAction(spin).play();mixer.timeScale=0;']};
 let fonteMutada=null;
@@ -56,6 +57,7 @@ for(const spec of TRETA_SKINS){
  assert(vitrine.duration>.2,`${spec.id}: vitrine parada (${vitrine.name} com ${vitrine.duration.toFixed(3)} s)`);
  if(clipeDaVitrine(clips)!==clips.find(c=>c.name==='showroomIdle'))paradas.push(spec.id);
  const palco=await medirPalco(TretaStage,entry.model);
+ assert(palco.quadros>=palco.passos,`${spec.id}: palco sem quadro (${palco.quadros} quadros em ${palco.passos} passos)`);
  assert(palco.ossosMexeram>=8,`${spec.id}: palco parado (${palco.clipes.join(', ')}, ${palco.ossosMexeram}/${palco.ossos} ossos mexeram)`);
  for(const skin of j.skins){
   const joints=skin.joints.map(i=>j.nodes[i].name);
@@ -78,6 +80,7 @@ for(const spec of TRETA_SKINS){
 }
 for(const opcoes of [{coin:true},{coin:true,celebrate:true}]){
  const palco=await medirPalco(TretaStage,TRETA_COIN_ART.model,opcoes);
+ assert(palco.quadros>=palco.passos,`moeda: palco sem quadro (${palco.quadros} quadros em ${palco.passos} passos)`);
  assert(palco.nosMexeram>=1 && palco.clipes.length>0 && palco.clipes.every(c=>c.startsWith('CoinSpin')),`moeda: palco parado (${JSON.stringify(opcoes)}: ${palco.clipes.join(', ')})`);
 }
 assert(!mutation || mutated,'MUTANTE NÃO APLICOU');
