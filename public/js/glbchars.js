@@ -1504,6 +1504,7 @@ class CharController {
       const fase = velha.getClip().duration > 0 ? velha.time / velha.getClip().duration : 0;
       nova.setLoop(THREE.LoopRepeat, Infinity); nova.time = fase * nova.getClip().duration;
       nova.weight = velha.weight; nova.enabled = true; nova.play();
+      nova._effectiveWeight = velha.getEffectiveWeight();   // o par lê esse peso antes do mixer recalcular
       const fade = velha._weightInterpolant, agora = this.mixer.time;
       if (fade) nova._scheduleFading(Math.max(0, fade.parameterPositions[1] - agora), fade.evaluate(agora)[0], fade.sampleValues[1]);
     }

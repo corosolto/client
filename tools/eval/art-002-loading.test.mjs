@@ -51,8 +51,11 @@ if (!process.argv[2]) {
   // um controle por direção de chegada (W+D e as outras sete) e um para diagonal, um quadro reto, diagonal
   const direcoes = Array.from({ length: 8 }, (_, k) => ({ k, ang: k * Math.PI / 4, ctrl: make() }));
   const flick = make();
+  // gêmeos: cada A espera o piloto; o B correspondente nasce com ele e repete as mesmas entradas
+  const gemeos = [make(), make()];
   for (const d of direcoes) d.ctrl._requestExtras();
   flick._requestExtras();
+  for (const g of gemeos) g._requestExtras();
   grenade.grenade(2); reload.reload(2); changed._requestExtras(); changed.weaponId = 'pistol';
   const waitFor = async (predicate, message) => {
     for (let i = 0; i < 400 && !predicate(); i++) await new Promise((r) => setTimeout(r, 5));
@@ -80,6 +83,7 @@ if (!process.argv[2]) {
   };
   for (const d of direcoes) for (let i = 0; i < 20; i++) passo(d.ctrl, d.ang);
   for (let i = 0; i < 20; i++) passo(flick, Math.PI / 4);
+  for (const g of gemeos) for (let i = 0; i < 30; i++) passo(g, Math.PI / 4);
   releaseRight();
   if (scenario === 'delay') {
     // W+D (e as outras direções) na chegada, depois só W com resíduo lateral de ponto flutuante: a troca não pode ficar presa
@@ -94,6 +98,42 @@ if (!process.argv[2]) {
       assert.ok(Math.abs(p - 1) < 0.02, `direction ${d.k}: locomotion weight ${p.toFixed(3)} settles at 1 after the swap`);
       console.log(`direction ${d.k}: swap after ${quadros} frame(s)`);
     }
+    // a mistura não depende do clipe: o controle que troca no caminho tem, quadro a quadro, os mesmos pesos do que nasceu com o piloto
+    const nomesLoco = ['run', 'strafe_left', 'strafe_right', 'run_back', 'walk', 'walk_back'];
+    const pesos = (c) => nomesLoco.map(n => { const a = c.actions[n]; return a && a.isScheduled() && a.enabled ? a.getEffectiveWeight() : 0; });
+    const semStrafeNoAr = (c) => ['strafe_left', 'strafe_right'].every(n => { const a = c.actions[n]; return !(a?.isScheduled() && a.enabled && a.getEffectiveWeight() > 0.02); });
+    const comparaGemeos = async (A, rotulo, entrada) => {
+      await waitFor(() => A._strafePiloto, `${rotulo}: pilot pending`);
+      const B = make(); B._requestExtras();
+      await waitFor(() => B._strafeReady, `${rotulo}: twin starts with the pilot`);
+      for (let i = 0; i < 30; i++) passo(B, Math.PI / 4);
+      let troca = -1;
+      for (let i = 0, fim = -1; i < 120 && (fim < 0 || i <= fim); i++) {
+        const lateral = entrada(i, A);
+        const antes = A._strafeReady;
+        for (const c of [A, B]) c.update(1 / 60, 1, true, Math.hypot(lateral[0], lateral[1]), lateral[0] < 0, lateral[1]);
+        if (!antes && A._strafeReady) { troca = i; fim = i + 10; }
+        const wa = pesos(A), wb = pesos(B);
+        wa.forEach((w, k) => assert.ok(Math.abs(w - wb[k]) < 1e-6, `${rotulo}: ${nomesLoco[k]} weight ${w.toFixed(4)} vs twin ${wb[k].toFixed(4)} at frame ${i}`));
+      }
+      assert.ok(troca >= 0, `${rotulo}: pilot binds`);
+      console.log(`${rotulo}: swap at frame ${troca}, weights equal to the twin on every frame`);
+    };
+    const F = VEL * Math.cos(Math.PI / 4), L = VEL * Math.sin(Math.PI / 4);
+    // W+D, D solto com a lateral caindo aos poucos, D de volta no quadro em que a troca acontece
+    let volta = -1;
+    await comparaGemeos(gemeos[0], 'release and re-press', (i, A) => {
+      if (volta < 0 && i > 0 && semStrafeNoAr(A)) volta = i;
+      return [F, volta < 0 ? L * Math.pow(0.82, i + 1) : L];
+    });
+    // diagonal esquerda a 27 graus, reto até a troca, diagonal de novo no quadro dela
+    const D27 = [VEL * Math.cos(27 * Math.PI / 180), -VEL * Math.sin(27 * Math.PI / 180)];
+    let volta27 = -1;
+    await comparaGemeos(gemeos[1], 'diagonal, straight, diagonal', (i, A) => {
+      if (i < 20) return D27;
+      if (volta27 < 0 && semStrafeNoAr(A)) volta27 = i;
+      return volta27 < 0 ? [VEL, 0] : D27;
+    });
     // diagonal, um quadro reto, diagonal de novo: a ação do piloto assume o lugar e o peso total segue em 1
     await waitFor(() => flick._strafePiloto, 'pilot arrives on the flick controller');
     const sequencia = [...Array(10).fill(Math.PI / 4), 0, ...Array(40).fill(Math.PI / 4)];
