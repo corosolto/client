@@ -373,6 +373,26 @@ test('the page cleans the scenario link before any other script reads the URL', 
   assert.deepEqual([...IDS_DE_CENARIO], ['piscina-vestiario-canto']);
 });
 
+test('the app landing keeps the scenario the game will read', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const { cenarioDaUrl } = await import('../public/js/cenarios.js');
+  // processo limpo: sem o `document` do arnês, a landing não se liga sozinha ao ser importada
+  const codigo = `
+    globalThis.location = { origin: 'https://www.corosolto.com.br', search: '?cenario=piscina-vestiario-canto&cenario=outro&jogo=0' };
+    Object.defineProperty(globalThis, 'navigator', { value: { userAgent: 'Mozilla/5.0 (Macintosh)' }, configurable: true });
+    const { ligar } = await import('./public/js/landing-app.js');
+    const no = () => ({ href: '', hidden: false, addEventListener() {} });
+    const nos = { 'app-abrir': no(), 'app-dica': no(), 'app-aqui': no() };
+    ligar({ documento: { getElementById: (id) => nos[id], querySelectorAll: () => [] } });
+    console.log('RESULTADO ' + nos['app-aqui'].href);`;
+  const res = spawnSync(process.execPath, ['--input-type=module', '-e', codigo], { cwd: new URL('..', import.meta.url), encoding: 'utf8' });
+  assert.equal(res.status, 0, res.stderr.slice(-1500));
+  const href = res.stdout.match(/RESULTADO (.*)/)[1];
+  // `/app?cenario=a&cenario=b` abre o mesmo cenário que `/?cenario=a&cenario=b`: o primeiro valor
+  assert.equal(href, '/?cenario=piscina-vestiario-canto&cenario=outro&jogo=1');
+  assert.equal(cenarioDaUrl(new URL(href, 'https://x.test').search)?.map, 'piscina_treta');
+});
+
 test('the scenario hint replaces the legacy shortcut bar, which announces M', async () => {
   const { readFile } = await import('node:fs/promises');
   const main = await readFile(new URL('../public/js/main.js', import.meta.url), 'utf8');

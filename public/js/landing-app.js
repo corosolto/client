@@ -18,7 +18,8 @@ export function ligar({ documento = document, aoClicar = () => {}, agora = () =>
   const ios = /iPhone|iPad|iPod/i.test(ua);
   const webview = /musical_ly|BytedanceWebview|TikTok|Instagram|FBAN|FBAV|FB_IAB|LinkedInApp|TwitterAndroid|Twitter for iPhone/i.test(ua) || (android && /\bwv\b/.test(ua));
   const destino = new URL('/', location.origin);
-  new URLSearchParams(location.search).forEach((v, k) => { if (k !== 'jogo') destino.searchParams.set(k, v); });
+  // append mantém chave repetida na ordem: o jogo lê o primeiro valor, como na landing
+  new URLSearchParams(location.search).forEach((v, k) => { if (k !== 'jogo') destino.searchParams.append(k, v); });
   destino.searchParams.set('jogo', '1');
   botao.href = destino.pathname + destino.search;
   documento.getElementById('app-aqui').href = botao.href;
