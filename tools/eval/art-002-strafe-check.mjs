@@ -19,6 +19,7 @@ if (process.argv.includes('--self-test')) {
     'compartilhado-trocado': (o) => motivos(o).has('direction'), 'ciclo-invertido': (o) => motivos(o).has('asset'),
     'estado-trocado': (o) => motivos(o).has('direction'), 'tempo-negativo': (o) => motivos(o).has('direction'),
     'relogio-vaivem': (o) => motivos(o).has('clock'), 'relogio-lento': (o) => motivos(o).has('clock'),
+    'duracao-maior': (o) => motivos(o).has('asset'),
   };
   for (const mutant of ['', ...Object.keys(mira)]) {
     const result = spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...(mutant ? [`--mutante=${mutant}`] : [])], { cwd: root, encoding: 'utf8' });
@@ -191,7 +192,8 @@ async function clipeFixado(name) {
   const gltf = await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
   return { sha, clip: gltf.animations[0] };
 }
-const mesmoClipe = (a, b) => a && b && a.tracks.length === b.tracks.length && a.tracks.every((t, i) => {
+// a duração conta: o mesmo conjunto de faixas num ciclo mais longo para na última pose até a volta
+const mesmoClipe = (a, b) => a && b && a.duration === b.duration && a.tracks.length === b.tracks.length && a.tracks.every((t, i) => {
   const u = b.tracks[i];
   return t.name === u.name && t.times.length === u.times.length && t.times.every((x, j) => x === u.times[j]) && t.values.every((x, j) => x === u.values[j]);
 });
@@ -273,6 +275,12 @@ for (const name of ['strafe_left', 'strafe_right']) {
     const acao = c.mixer.clipAction(selected.getClip().clone());
     acao.setLoop = function () { return THREE.AnimationAction.prototype.setLoop.call(this, THREE.LoopPingPong, Infinity); };
     selected = acao;
+  }
+  if (process.argv.includes('--mutante=duracao-maior')) {
+    // mutante: as mesmas faixas num ciclo 20% mais longo, com uma pausa na última pose
+    const clip = selected.getClip().clone();
+    clip.duration *= 1.2;
+    selected = c.mixer.clipAction(clip);
   }
   if (sinkMutant || hoverMutant) {
     const clip = selected.getClip().clone();
