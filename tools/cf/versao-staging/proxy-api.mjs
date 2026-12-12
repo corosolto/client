@@ -83,12 +83,12 @@ export function criaProxy({ perfil, conta, token, upstream = UPSTREAM_PADRAO, re
   const destino = new URL(upstream);
   const cliente = destino.protocol === 'https:' ? https : http;
   const recusas = [];
-  if (estado) mkdirSync(estado, { recursive: true });
+  if (estado) mkdirSync(estado, { recursive: true, mode: 0o700 });
 
   const registra = (metodo, alvo, status, motivo, nota) => {
     const linha = `${new Date().toISOString()} ${metodo} ${alvo.split(conta).join('<conta>')} -> ${status}${motivo ? ` RECUSADO: ${motivo}` : ''}${nota ? ` ${nota}` : ''}`;
     log(`[proxy-api] ${linha}`);
-    if (registro) appendFileSync(registro, `${linha}\n`);
+    if (registro) appendFileSync(registro, `${linha}\n`, { mode: 0o600 });
   };
 
   // Grava o ID antes de devolver a resposta: o resumo do run o tem mesmo que o cliente a perca.
@@ -214,6 +214,7 @@ function args(argv) {
 
 async function main() {
   if (process.argv[2] === '--versao-wrangler') { process.stdout.write(`${WRANGLER_VERSAO}\n`); return; }
+  process.umask(0o077);
   const { opcoes, comando } = args(process.argv.slice(2));
   for (const k of ['perfil', 'registro', 'estado']) if (!opcoes[k]) throw new Error(`--${k} é obrigatório`);
   const conta = process.env.CLOUDFLARE_ACCOUNT_ID;

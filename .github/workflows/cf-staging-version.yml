@@ -112,8 +112,10 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 22
-      # Antes de qualquer script de terceiros: ferramentas sem lifecycle, hash delas e os pacotes
-      # privados. Depois, o build roda como outro usuário, sem token (build-isolado.sh).
+      # Antes de qualquer token: ferramentas sem lifecycle, numa cópia de root só para leitura, e
+      # o hash dela. Depois do token, nenhum código de terceiros roda como runner ou root: o
+      # wrangler e os scripts de pacote rodam como `leitor`/`enviador` (cliente-isolado.sh), e o
+      # build como `construtor` (build-isolado.sh).
       - name: Instala as ferramentas sem scripts de terceiros
         id: ferramentas
         run: |
@@ -123,11 +125,26 @@ jobs:
           esperado=$(node tools/cf/versao-staging/proxy-api.mjs --versao-wrangler)
           instalado=$(node -p 'require("./node_modules/wrangler/package.json").version')
           [ "$instalado" = "$esperado" ] || { echo "::error::wrangler $instalado em main; a lista do proxy é do $esperado (tools/cf/versao-staging/README.md)"; exit 1; }
-          chmod -R go-w "$FERRAMENTAS"
-          echo "hash=$(bash tools/cf/versao-staging/hash-ferramentas.sh "$FERRAMENTAS")" >> "$GITHUB_OUTPUT"
+          SO_LEITURA=/opt/csb-ferramentas
+          [ ! -e "$SO_LEITURA" ] || { echo "::error::$SO_LEITURA já existe"; exit 1; }
+          sudo install -d -o root -g root -m 755 "$SO_LEITURA"
+          tar -C "$FERRAMENTAS" --exclude=./.git -cf - . | sudo tar -C "$SO_LEITURA" --no-same-owner -xf -
+          sudo chown -R root:root "$SO_LEITURA"
+          sudo chmod -R a+rX,go-w "$SO_LEITURA"
+          diff -r --no-dereference --exclude=.git "$FERRAMENTAS" "$SO_LEITURA" > /dev/null \
+            || { echo "::error::a cópia de $SO_LEITURA difere das ferramentas instaladas"; exit 1; }
+          [ -z "$(find "$SO_LEITURA" ! -user root -print -quit)" ] || { echo "::error::$SO_LEITURA tem entrada fora de root"; exit 1; }
+          # Registro, estado e ambiente do proxy: só do runner, fora do alcance dos usuários isolados.
+          install -d -m 700 "$RUNNER_TEMP/proxy"
+          echo "PROXY_PRIVADO=$RUNNER_TEMP/proxy" >> "$GITHUB_ENV"
+          echo "FERRAMENTAS=$SO_LEITURA" >> "$GITHUB_ENV"
+          echo "hash=$(bash "$SO_LEITURA/tools/cf/versao-staging/hash-ferramentas.sh" "$SO_LEITURA")" >> "$GITHUB_OUTPUT"
+      - name: Prepara o usuário que lê os pacotes privados
+        run: bash "$FERRAMENTAS/tools/cf/versao-staging/cliente-isolado.sh" cria leitor "$GITHUB_WORKSPACE"
       # A leitura dos pacotes privados usa a credencial que o CI já tem para isso, a mesma
       # destas duas etapas no cf-staging-deploy, injetada pelo proxy no perfil r2. O segredo do
       # environment fica só com o envio: o token do Worker não recebe leitura do R2 (DEC-018).
+      # Os scripts de pacote do commit e o wrangler rodam como `leitor`, numa cópia da árvore.
       - name: Baixa pacote de áudio privado
         env:
           AUDIO_PACK_URL: ${{ vars.AUDIO_PACK_URL }}
@@ -136,8 +153,9 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -euo pipefail
-          PATH="$FERRAMENTAS/tools/cf/versao-staging/bin:$PATH" node "$FERRAMENTAS/tools/cf/versao-staging/proxy-api.mjs" --perfil=r2 \
-            --registro="$RUNNER_TEMP/proxy-api.log" --estado="$RUNNER_TEMP/proxy-estado" -- bash scripts/fetch-audio.sh --prefetch-r2
+          node "$FERRAMENTAS/tools/cf/versao-staging/proxy-api.mjs" --perfil=r2 \
+            --registro="$PROXY_PRIVADO/api.log" --estado="$PROXY_PRIVADO/estado" -- \
+            bash "$FERRAMENTAS/tools/cf/versao-staging/cliente-isolado.sh" roda leitor -- bash scripts/fetch-audio.sh --prefetch-r2
       - name: Baixa viewmodels privados do R2
         env:
           VM_R2_BUCKET: corosolto-private
@@ -146,8 +164,15 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -euo pipefail
-          PATH="$FERRAMENTAS/tools/cf/versao-staging/bin:$PATH" node "$FERRAMENTAS/tools/cf/versao-staging/proxy-api.mjs" --perfil=r2 \
-            --registro="$RUNNER_TEMP/proxy-api.log" --estado="$RUNNER_TEMP/proxy-estado" -- bash scripts/fetch-viewmodels.sh
+          node "$FERRAMENTAS/tools/cf/versao-staging/proxy-api.mjs" --perfil=r2 \
+            --registro="$PROXY_PRIVADO/api.log" --estado="$PROXY_PRIVADO/estado" -- \
+            bash "$FERRAMENTAS/tools/cf/versao-staging/cliente-isolado.sh" roda leitor -- bash scripts/fetch-viewmodels.sh
+      - name: Traz os pacotes privados e encerra o leitor
+        run: |
+          set -euo pipefail
+          ISOLADO="$FERRAMENTAS/tools/cf/versao-staging/cliente-isolado.sh"
+          bash "$ISOLADO" traz leitor "$GITHUB_WORKSPACE" public/audio public/private-assets/viewmodels
+          bash "$ISOLADO" encerra leitor
       - name: Build Cloudflare isolado
         env:
           AUDIO_PACK_URL: ${{ vars.AUDIO_PACK_URL }}
@@ -169,7 +194,7 @@ jobs:
           git diff --quiet "$SHA" -- wrangler.staging.toml || { echo "::error::wrangler.staging.toml mudou depois do checkout"; exit 1; }
           # shellcheck disable=SC2016 # o curl expande no bash filho, com a chave e a base do proxy
           node "$FERRAMENTAS/tools/cf/versao-staging/proxy-api.mjs" --perfil=upload \
-            --registro="$RUNNER_TEMP/proxy-api.log" --estado="$RUNNER_TEMP/proxy-estado" -- \
+            --registro="$PROXY_PRIVADO/api.log" --estado="$PROXY_PRIVADO/estado" -- \
             bash -c 'curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$CLOUDFLARE_API_BASE_URL/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/services/csb-staging"' \
             > "$RUNNER_TEMP/servico.json"
           resposta=$(cat "$RUNNER_TEMP/servico.json")
@@ -185,6 +210,8 @@ jobs:
             echo "::error::csb-staging tem tags de serviço ou ambiente; o upload as removeria"; exit 1
           fi
           echo "tags do csb-staging conferidas: o upload não as altera"
+      - name: Prepara o usuário do envio
+        run: bash "$FERRAMENTAS/tools/cf/versao-staging/cliente-isolado.sh" cria enviador "$GITHUB_WORKSPACE"
       - name: Envia a versão sem promover
         id: upload
         env:
@@ -193,14 +220,15 @@ jobs:
           SHA: ${{ inputs.sha }}
           REVISAO: ${{ inputs.revisao }}
           HASH_FERRAMENTAS: ${{ steps.ferramentas.outputs.hash }}
-          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler-saida.ndjson
         run: |
           set -euo pipefail
           [ "$(bash "$FERRAMENTAS/tools/cf/versao-staging/hash-ferramentas.sh" "$FERRAMENTAS")" = "$HASH_FERRAMENTAS" ] \
             || { echo "::error::as ferramentas mudaram depois do hash"; exit 1; }
-          ESTADO="$RUNNER_TEMP/proxy-estado"
+          ESTADO="$PROXY_PRIVADO/estado"
+          ISOLADO="$FERRAMENTAS/tools/cf/versao-staging/cliente-isolado.sh"
+          SAIDA="$RUNNER_TEMP/wrangler-saida.ndjson"
           PROXY=(node "$FERRAMENTAS/tools/cf/versao-staging/proxy-api.mjs" --perfil=upload
-            --registro="$RUNNER_TEMP/proxy-api.log" --estado="$ESTADO")
+            --registro="$PROXY_PRIVADO/api.log" --estado="$ESTADO")
           LISTA=(node "$FERRAMENTAS/tools/cf/versao-staging/listar-versoes.mjs")
           # Uma versão por commit aprovado: a tag curta marca a versão, e uma nova execução
           # para se ela já existe (o POST pode ter passado mesmo com o run falhando depois).
@@ -210,9 +238,10 @@ jobs:
           [ -z "$EXISTENTES" ] || { echo "::error::já existe versão com a tag $TAG ($EXISTENTES); registre-a em vez de enviar outra"; exit 1; }
           # Sem provisionamento automático: se um binding não resolver, o wrangler falha em vez
           # de criar bucket, KV ou banco antes de enviar a versão. O proxy deixa passar um só
-          # POST de versão, então o retry interno do wrangler não cria uma segunda.
+          # POST de versão, então o retry interno do wrangler não cria uma segunda. O wrangler (e o
+          # esbuild) roda como `enviador`, na cópia da árvore com dist/ feita por cria.
           set +e
-          "${PROXY[@]}" -- node "$FERRAMENTAS/node_modules/wrangler/bin/wrangler.js" versions upload \
+          "${PROXY[@]}" -- bash "$ISOLADO" roda enviador -- node "$FERRAMENTAS/node_modules/wrangler/bin/wrangler.js" versions upload \
             --config wrangler.staging.toml \
             --no-experimental-provision --no-experimental-auto-create \
             --tag "$TAG" --message "version $SHA" 2>&1 | tee "$RUNNER_TEMP/wrangler-version-upload.log"
@@ -235,8 +264,10 @@ jobs:
             echo "Tag: $TAG"
             echo "$RESULTADO_POST"
           } >> "$GITHUB_STEP_SUMMARY"
-          VERSION_ID=$(jq -r 'select(.type == "version-upload") | .version_id // empty' "$WRANGLER_OUTPUT_FILE_PATH" 2>/dev/null | tail -n 1 || true)
-          URL=$(jq -r 'select(.type == "version-upload") | .preview_url // empty' "$WRANGLER_OUTPUT_FILE_PATH" 2>/dev/null | tail -n 1 || true)
+          bash "$ISOLADO" le enviador saida/wrangler.ndjson > "$SAIDA" 2>/dev/null || true
+          bash "$ISOLADO" encerra enviador
+          VERSION_ID=$(jq -r 'select(.type == "version-upload") | .version_id // empty' "$SAIDA" 2>/dev/null | tail -n 1 || true)
+          URL=$(jq -r 'select(.type == "version-upload") | .preview_url // empty' "$SAIDA" 2>/dev/null | tail -n 1 || true)
           {
             echo "Versão segundo o wrangler: ${VERSION_ID:-não informada (saída $ENVIO)}"
             echo "URL: ${URL:-ausente}"
@@ -269,8 +300,9 @@ jobs:
         if: always()
         run: |
           set -euo pipefail
-          [ -f "$RUNNER_TEMP/proxy-api.log" ] || { echo "nenhuma chamada à API"; exit 0; }
-          cat "$RUNNER_TEMP/proxy-api.log"
-          if grep -q 'RECUSADO' "$RUNNER_TEMP/proxy-api.log"; then
+          REGISTRO="${PROXY_PRIVADO:-$RUNNER_TEMP/proxy}/api.log"
+          [ -f "$REGISTRO" ] || { echo "nenhuma chamada à API"; exit 0; }
+          cat "$REGISTRO"
+          if grep -q 'RECUSADO' "$REGISTRO"; then
             echo "::error::o proxy recusou chamadas à API; veja o registro acima"; exit 1
           fi

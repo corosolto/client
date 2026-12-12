@@ -15,6 +15,10 @@ PROXY_CF_TOKEN=<token> CLOUDFLARE_ACCOUNT_ID=<conta> \
 - O comando filho recebe `CLOUDFLARE_API_TOKEN` com uma chave aleatória desta execução. O proxy
   troca essa chave pelo token real só nas chamadas da lista. O token real não entra no ambiente
   do filho.
+- O token fica no ambiente do proxy e do passo, processos do runner. No workflow, todo filho que
+  roda código de terceiros passa por `cliente-isolado.sh roda` e vira outro UID (abaixo). O
+  proxy roda com `umask 077`: registro e marcadores ficam em 600, o `--estado` em 700, dentro de
+  `$PROXY_PRIVADO` (700, do runner).
 - Fora da lista (método + caminho + chaves de query), a resposta é 403, nada vai à Cloudflare,
   e o proxy sai com 3 mesmo que o comando tenha passado. O wrangler engole a falha do PATCH de
   tags; o código 3 é o que reprova o run.
@@ -71,24 +75,49 @@ Reprovam: `total_count` ausente ou mudando entre páginas, página vazia antes d
 versões que o total, `total_pages` (quando vem) que não fecha com o total, página repetida,
 resposta fora do formato ou mais de 400 páginas.
 
-## Isolamento do build
+## Isolamento
 
-O `npm ci` e o `npm run build:cf` do commit enviado rodam código de terceiros. Por isso:
+Depois que um passo carrega um token, nenhum código de terceiros roda como o runner (que tem
+sudo sem senha no `ubuntu-latest`) nem como root. O `npm ci` e o `npm run build:cf` do commit
+enviado, os scripts de pacote dele e o wrangler com o esbuild são código de terceiros. Por isso:
 
-1. As ferramentas (este diretório e o wrangler de `main`) são instaladas com
-   `npm ci --ignore-scripts`, sem `go+w`, e o `hash-ferramentas.sh` (caminho, tipo, modo, dono,
-   alvo de link e conteúdo) vira saída do passo antes de qualquer script de terceiros rodar.
-2. Os pacotes privados são lidos em seguida, no checkout do runner, pelo wrangler das
-   ferramentas (`bin/npx` atende só `npx --no-install wrangler r2 object get`) dentro do proxy
-   no perfil `r2`. O `fetch-audio.sh` sem `--prefetch-r2` e o `fetch-viewmodels.mjs` pulam o
-   download quando o `manifest.json` e os GLB conferidos já estão no lugar.
-3. `build-isolado.sh` cria o usuário `construtor` (só o próprio grupo, em `cron.deny` e
-   `at.deny`), prova que ele não usa sudo nem escreve nas ferramentas, no checkout, no
-   diretório do node ou nos arquivos do runner, copia a árvore sem `node_modules`/`dist` para a
-   casa dele e roda `npm ci && npm run build:cf` num `systemd-run` com ambiente limpo (sem token),
-   `NoNewPrivileges` e `/tmp` próprio. Depois mata todo processo do usuário, trava a conta, aceita
-   em `dist/` só arquivo comum (sem hard link) e diretório, copia `dist/` de volta e confere o
-   hash das ferramentas.
+1. Antes de qualquer token, as ferramentas (este diretório e o wrangler de `main`) são
+   instaladas com `npm ci --ignore-scripts` e copiadas para `/opt/csb-ferramentas`, de root, sem
+   escrita de grupo e outros. Dali em diante `FERRAMENTAS` aponta para essa cópia, e o
+   `hash-ferramentas.sh` dela (caminho, tipo, modo, dono, alvo de link e conteúdo) vira saída do
+   passo. O mesmo passo cria `$PROXY_PRIVADO`.
+2. `cliente-isolado.sh cria <usuário> <origem>` cria um usuário só com o próprio grupo, sem
+   shell, em `cron.deny` e `at.deny`, prova que ele não usa sudo, não escreve nas ferramentas,
+   no checkout, no diretório do node nem nos arquivos do runner e não lista `$PROXY_PRIVADO`, e
+   copia a árvore do checkout (sem `node_modules` e `.git`) para a casa dele.
+3. `cliente-isolado.sh roda <usuário> -- <comando>` é o filho do proxy. Antes de iniciar o
+   comando, prova de novo que o usuário não lê `$PROXY_PRIVADO`, nenhum arquivo dele, nem o
+   `/proc/<pid>/environ` do proxy e do passo, que guardam o token. Então roda o comando num
+   `systemd-run` com `--uid` do usuário, `NoNewPrivileges`, `/tmp` próprio, `ProtectSystem=strict`,
+   `ProtectHome=read-only` e escrita só na casa dele. O ambiente vem só de uma lista (chave e base
+   do proxy, conta, `HOME`, `PATH` com `bin/` e o node, `CI`, a saída do wrangler e as variáveis
+   dos pacotes), num arquivo 600 em `$PROXY_PRIVADO` que o systemd lê como root e que é apagado
+   em seguida. Depois mata todo processo do usuário.
+4. Pacotes privados: o usuário `leitor` roda `fetch-audio.sh --prefetch-r2` e `fetch-viewmodels.sh`
+   na cópia dele, com o wrangler das ferramentas (`bin/npx` atende só `npx --no-install wrangler
+   r2 object get`) dentro do proxy no perfil `r2`. `traz` copia `public/audio` e
+   `public/private-assets/viewmodels` de volta (só diretório e arquivo comum sem hard link, lidos
+   como o usuário) e `encerra` mata os processos e trava a conta. O `fetch-audio.sh` sem
+   `--prefetch-r2` e o `fetch-viewmodels.mjs` do build pulam o download quando o `manifest.json` e
+   os GLB conferidos já estão no lugar.
+5. Build: `build-isolado.sh` cria o usuário `construtor` com as mesmas provas, copia a árvore sem
+   `node_modules`/`dist` para a casa dele e roda `npm ci && npm run build:cf` num `systemd-run`
+   com ambiente limpo (sem token), `NoNewPrivileges` e `/tmp` próprio. Depois mata todo processo
+   do usuário, trava a conta, aceita em `dist/` só arquivo comum (sem hard link) e diretório,
+   copia `dist/` de volta e confere o hash das ferramentas.
+6. Envio: o usuário `enviador` recebe a cópia com `dist/` e roda o `wrangler versions upload`.
+   A saída estruturada do wrangler fica em `saida/` na casa dele, e o runner a lê com `le`, como
+   o usuário. `encerra` vem antes de qualquer conferência.
+
+Os testes rodam sem root: `tests/falsos/` troca `sudo`, `getent`, `id` e `pgrep`, e o `sudo` falso
+responde às provas como o kernel responde a outro UID. A troca real de UID só acontece no runner;
+lá, as provas do passo 3 rodam antes de cada comando e reprovam o run se o usuário alcançar o
+proxy.
 
 ## Testes
 

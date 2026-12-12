@@ -1,12 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import os from 'node:os';
+import { cpSync, existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { apiFalsa, CONTA, ID, TOKEN_FALSO, WRANGLER_FALSO } from './api-falsa.mjs';
+import { ambienteIsolado } from './isolado.mjs';
 import { passo, roda } from './passos.mjs';
 
 const SHA = '0123456789abcdef0123456789abcdef01234567';
@@ -36,35 +36,79 @@ test('sem os pins gravados, nada passa', async () => {
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 
-// Roda o passo real de envio com o proxy apontado para a API falsa e o wrangler falso.
-async function ensaioEnvio(t, api) {
-  const dir = mkdtempSync(path.join(os.tmpdir(), 'cf-envio-'));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
-  const ferr = path.join(dir, 'ferramentas');
+// Ferramentas (com o wrangler falso), checkout e comandos falsos de root; os passos reais rodam
+// com o proxy apontado para a API falsa.
+function fixtura(t, api) {
+  const c = ambienteIsolado(t);
+  const ferr = path.join(c.raiz, 'ferramentas');
   mkdirSync(path.join(ferr, 'tools/cf'), { recursive: true });
   cpSync(path.resolve(AQUI, '..'), path.join(ferr, 'tools/cf/versao-staging'), { recursive: true });
   mkdirSync(path.join(ferr, 'node_modules/wrangler/bin'), { recursive: true });
   writeFileSync(path.join(ferr, 'node_modules/wrangler/bin/wrangler.js'), WRANGLER_FALSO);
-  const obra = path.join(dir, 'obra');
-  mkdirSync(obra);
-  const temp = path.join(dir, 'temp');
+  mkdirSync(path.join(ferr, 'node_modules/.bin'));
+  symlinkSync('../wrangler/bin/wrangler.js', path.join(ferr, 'node_modules/.bin/wrangler'));
+  execFileSync('chmod', ['-R', 'go-w', ferr]);
+  const checkout = path.join(c.raiz, 'checkout');
+  mkdirSync(path.join(checkout, 'scripts'), { recursive: true });
+  writeFileSync(path.join(checkout, 'wrangler.staging.toml'), 'name = "csb-staging"\n');
+  const temp = path.join(c.raiz, 'temp');
   mkdirSync(temp);
-  const hash = execFileSync('bash', [path.join(ferr, 'tools/cf/versao-staging/hash-ferramentas.sh'), ferr], { encoding: 'utf8' }).trim();
-  const real = passo('upload');
-  const script = real.replaceAll('--perfil=upload', `--perfil=upload --upstream=${api.url}`);
-  assert.ok(script.split('--perfil=').length > 1 && script.split('--perfil=').slice(1).every((p) => p.startsWith(`upload --upstream=${api.url}`)));
   const env = {
-    PATH: process.env.PATH, HOME: dir, RUNNER_TEMP: temp, FERRAMENTAS: ferr, HASH_FERRAMENTAS: hash,
+    ...c.env, HOME: c.raiz, RUNNER_TEMP: temp, FERRAMENTAS: ferr, GITHUB_WORKSPACE: checkout,
+    HASH_FERRAMENTAS: execFileSync('bash', [path.join(ferr, 'tools/cf/versao-staging/hash-ferramentas.sh'), ferr], { encoding: 'utf8' }).trim(),
     GITHUB_STEP_SUMMARY: path.join(temp, 'resumo'), GITHUB_OUTPUT: path.join(temp, 'saida'),
-    WRANGLER_OUTPUT_FILE_PATH: path.join(temp, 'wrangler-saida.ndjson'),
     PROXY_CF_TOKEN: TOKEN_FALSO, CLOUDFLARE_ACCOUNT_ID: CONTA, SHA, REVISAO,
   };
-  const r = await roda(script, { cwd: obra, env });
   const le = (f) => (existsSync(f) ? readFileSync(f, 'utf8') : '');
-  const resultado = { ...r, resumo: le(env.GITHUB_STEP_SUMMARY), saidas: le(env.GITHUB_OUTPUT) };
-  assert.ok(!JSON.stringify(resultado).includes(TOKEN_FALSO));
+  const rodaPasso = async (nome, extra = {}) => {
+    const script = passo(nome).replace(/--perfil=(upload|r2)/g, `--perfil=$1 --upstream=${api.url}`);
+    assert.ok(script.split('--perfil=').slice(1).every((p) => /^(upload|r2) --upstream=http:\/\/127\.0\.0\.1:/.test(p)));
+    const r = await roda(script, { cwd: checkout, env: { ...env, ...extra } });
+    assert.ok(!JSON.stringify(r).includes(TOKEN_FALSO));
+    return r;
+  };
+  return { ...c, ferr, checkout, env, rodaPasso, resumo: () => le(env.GITHUB_STEP_SUMMARY), saidas: () => le(env.GITHUB_OUTPUT) };
+}
+
+async function ensaioEnvio(t, api) {
+  const f = fixtura(t, api);
+  const cria = await f.rodaPasso('Prepara o usuário do envio');
+  assert.equal(cria.codigo, 0, cria.saida);
+  const r = await f.rodaPasso('upload');
+  const resultado = { ...r, resumo: f.resumo(), saidas: f.saidas(), f };
+  assert.ok(!resultado.resumo.includes(TOKEN_FALSO));
   return resultado;
 }
+
+test('pacotes privados: os scripts do commit rodam como leitor e o resultado volta ao checkout', async (t) => {
+  const api = await apiFalsa();
+  t.after(api.fecha);
+  const f = fixtura(t, api);
+  writeFileSync(path.join(f.checkout, 'scripts/fetch-audio.sh'), [
+    'set -euo pipefail',
+    '[ "$1" = --prefetch-r2 ] && [ -z "${PROXY_CF_TOKEN:-}" ] && [ -z "${GITHUB_WORKSPACE:-}" ]',
+    'npx --no-install wrangler r2 object get "${AUDIO_PACK_URL#r2://}" --file /tmp/pack-$$ --remote',
+    'mkdir -p public/audio && mv /tmp/pack-$$ public/audio/manifest.json',
+  ].join('\n'));
+  writeFileSync(path.join(f.checkout, 'scripts/fetch-viewmodels.sh'), [
+    'set -euo pipefail',
+    '[ "$VM_R2_BUCKET" = corosolto-private ] && [ "$VM_REQUIRED" = 1 ]',
+    'mkdir -p public/private-assets/viewmodels',
+    'npx --no-install wrangler r2 object get corosolto-private/viewmodels/a.glb --file public/private-assets/viewmodels/a.glb --remote',
+  ].join('\n'));
+  assert.equal((await f.rodaPasso('Prepara o usuário que lê os pacotes privados')).codigo, 0);
+  const audio = await f.rodaPasso('Baixa pacote de áudio privado', { AUDIO_PACK_URL: 'r2://corosolto-private/audio/pack.zip', AUDIO_PACK_SHA256: 'ab' });
+  assert.equal(audio.codigo, 0, audio.saida);
+  const vm = await f.rodaPasso('Baixa viewmodels privados do R2', { VM_R2_BUCKET: 'corosolto-private', VM_REQUIRED: '1' });
+  assert.equal(vm.codigo, 0, vm.saida);
+  assert.ok(!existsSync(path.join(f.checkout, 'public')), 'nada escrito no checkout antes de traz');
+  const traz = await f.rodaPasso('Traz os pacotes privados e encerra o leitor');
+  assert.equal(traz.codigo, 0, traz.saida);
+  assert.equal(readFileSync(path.join(f.checkout, 'public/audio/manifest.json'), 'utf8'), 'objeto audio/pack.zip');
+  assert.equal(readFileSync(path.join(f.checkout, 'public/private-assets/viewmodels/a.glb'), 'utf8'), 'objeto viewmodels/a.glb');
+  assert.match(readFileSync(path.join(f.raiz, 'sudo.log'), 'utf8'), /^usermod --lock --expiredate 1 .* leitor$/m);
+  assert.deepEqual(api.estado.trafego, ['GET /r2/buckets/corosolto-private/objects/audio/pack.zip', 'GET /r2/buckets/corosolto-private/objects/viewmodels/a.glb']);
+});
 
 test('envio normal: o resumo traz o ID da resposta do POST, e o ID confere com wrangler e lista', async (t) => {
   const api = await apiFalsa();
@@ -74,6 +118,10 @@ test('envio normal: o resumo traz o ID da resposta do POST, e o ID confere com w
   assert.equal(api.estado.posts, 1);
   assert.match(r.resumo, new RegExp(`Versão criada \\(resposta do POST\\): ${ID}\\n`));
   assert.match(r.saidas, new RegExp(`version_id=${ID}\\n`));
+  const args = readFileSync(path.join(r.f.raiz, 'systemd-run.args'), 'utf8');
+  assert.match(args, /^--uid=enviador$/m);
+  assert.match(args, new RegExp(`^${r.f.ferr}/node_modules/wrangler/bin/wrangler\\.js$`, 'm'));
+  assert.match(readFileSync(path.join(r.f.raiz, 'sudo.log'), 'utf8'), /^usermod --lock --expiredate 1 .* enviador$/m);
 });
 
 test('POST 200 com subdomínio e lista falhando: o resumo ainda traz o ID', async (t) => {

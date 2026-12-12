@@ -40,6 +40,11 @@ export async function apiFalsa({ modo = 'normal', versoes = [] } = {}) {
       envia({ id, startup_time_ms: 1 });
       return;
     }
+    if (req.method === 'GET' && fim.startsWith('/r2/buckets/corosolto-private/objects/')) {
+      res.writeHead(200, { 'content-type': 'application/octet-stream' });
+      res.end(`objeto ${fim.split('/objects/')[1]}`);
+      return;
+    }
     if (req.method === 'GET' && fim === '/workers/workers/csb-staging') {
       if (estado.modo === 'sem-preview-e-lista') { envia(null, 403); return; }
       envia({ subdomain: { enabled: true, previews_enabled: true, preview_url_suffix: '-csb-staging.falso.workers.dev' } });
@@ -56,8 +61,14 @@ export async function apiFalsa({ modo = 'normal', versoes = [] } = {}) {
 }
 
 export const WRANGLER_FALSO = `
-const { appendFileSync } = require('node:fs');
+const { appendFileSync, writeFileSync } = require('node:fs');
 const e = process.env;
+if (process.argv[2] === 'r2') {
+  const arquivo = process.argv[process.argv.indexOf('--file') + 1];
+  fetch(e.CLOUDFLARE_API_BASE_URL + '/accounts/' + e.CLOUDFLARE_ACCOUNT_ID + '/r2/buckets/' + process.argv[5].replace('/', '/objects/'), { headers: { authorization: 'Bearer ' + e.CLOUDFLARE_API_TOKEN } })
+    .then(async (r) => { if (!r.ok) process.exit(1); writeFileSync(arquivo, Buffer.from(await r.arrayBuffer())); });
+  return;
+}
 const tag = process.argv[process.argv.indexOf('--tag') + 1];
 const h = { authorization: 'Bearer ' + e.CLOUDFLARE_API_TOKEN, 'content-type': 'application/json' };
 const conta = e.CLOUDFLARE_API_BASE_URL + '/accounts/' + e.CLOUDFLARE_ACCOUNT_ID;
