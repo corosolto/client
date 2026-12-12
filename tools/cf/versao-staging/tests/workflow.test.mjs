@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 import { apiFalsa, BASE, CONTA, ID, ID2, TOKEN_FALSO, WRANGLER_FALSO } from './api-falsa.mjs';
 import { ambienteIsolado } from './isolado.mjs';
-import { passo, roda } from './passos.mjs';
+import { passo, roda, WORKFLOW } from './passos.mjs';
 
 const SHA = '0123456789abcdef0123456789abcdef01234567';
 const REVISAO = 'https://github.com/corosolto/client/pull/1565';
@@ -372,3 +372,39 @@ test('verificação: manifesto do commit que não é arquivo comum, ou áudio fo
   assert.equal(r3.codigo, 1, r3.saida);
   assert.doesNotMatch(r3.saida, /verificador=|nao-deve-sair/);
 });
+
+test('manifesto de viewmodels diferente do de main para antes de qualquer passo com token, sem pedido', async (t) => {
+  const entrada = (p, bytes) => ({ path: p, bytes, sha256: (p.length % 10).toString().repeat(64) });
+  const pacote = (...files) => `${JSON.stringify({ count: files.length, totalBytes: files.reduce((n, f) => n + f.bytes, 0), files })}\n`;
+  const principal = pacote(entrada('a.glb', 3), entrada('bb.glb', 4));
+  const ensaio = async (doCommit) => {
+    const f = fixtura(t, { url: '' });
+    mkdirSync(path.join(f.ferr, 'tools/viewmodels'), { recursive: true });
+    cpSync(path.resolve(AQUI, '../../verifica-deploy.mjs'), path.join(f.ferr, 'tools/cf/verifica-deploy.mjs'));
+    writeFileSync(path.join(f.ferr, 'tools/viewmodels/vm-assets.manifest.json'), principal);
+    mkdirSync(path.join(f.checkout, 'tools/viewmodels'), { recursive: true });
+    writeFileSync(path.join(f.checkout, 'tools/viewmodels/vm-assets.manifest.json'), doCommit);
+    git(f.checkout, 'init', '-q');
+    git(f.checkout, 'add', '-A');
+    git(f.checkout, 'commit', '-q', '-m', 'candidato');
+    writeFileSync(path.join(f.checkout, 'tools/viewmodels/vm-assets.manifest.json'), principal);
+    return f.rodaPasso('Confere o manifesto de viewmodels com o de main', { SHA: git(f.checkout, 'rev-parse', 'HEAD') });
+  };
+  const igual = await ensaio(pacote(entrada('bb.glb', 4), entrada('a.glb', 3)));
+  assert.equal(igual.codigo, 0, igual.saida);
+  assert.match(igual.saida, /manifesto de viewmodels igual ao esperado \(2 entradas\)/);
+  for (const [doCommit, erro] of [
+    [pacote(entrada('a.glb', 3)), /difere do esperado: faltam 1 \(bb\.glb\)/],
+    [pacote(entrada('a.glb', 3), entrada('bb.glb', 5)), /difere do esperado: mudam 1 \(bb\.glb\)/],
+    [pacote(entrada('a.glb', 3), entrada('bb.glb', 4), entrada('c.glb', 1)), /difere do esperado: sobram 1 \(c\.glb\)/],
+    [pacote(), /lista files vazia/],
+  ]) {
+    const r = await ensaio(doCommit);
+    assert.equal(r.codigo, 2, r.saida);
+    assert.match(r.saida, erro);
+  }
+  const texto = readFileSync(WORKFLOW, 'utf8');
+  const confere = texto.indexOf('- name: Confere o manifesto de viewmodels com o de main');
+  assert.ok(confere > 0 && confere < texto.indexOf('secrets.'), 'a conferência do manifesto precisa vir antes de qualquer segredo');
+});
+

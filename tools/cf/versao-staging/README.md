@@ -226,10 +226,13 @@ enviado, os scripts de pacote dele e o wrangler com o esbuild são código de te
    caminho repetido ou fora de `[A-Za-z0-9._-]` por segmento, ou com `sha256`/`bytes` fora do
    formato. `count` e `totalBytes` só provam que o manifesto é coerente: o commit enviado pode tirar
    uma entrada e recalcular os dois. Por isso o conjunto que D3 cobra vem de fora do commit: o
-   passo passa `--manifesto-esperado` com o `tools/viewmodels/vm-assets.manifest.json` das
-   ferramentas, o commit de `main` que roda o workflow, e o verificador para antes de qualquer
-   pedido se o manifesto do commit não tiver exatamente os mesmos caminhos, cada um com o mesmo
-   `sha256` e `bytes`. D3 pede cada entrada uma vez.
+   `tools/viewmodels/vm-assets.manifest.json` das ferramentas, o commit de `main` que roda o
+   workflow. O manifesto do commit precisa ter exatamente os mesmos caminhos, cada um com o mesmo
+   `sha256` e `bytes`. A conferência roda duas vezes: no passo `Confere o manifesto de viewmodels
+   com o de main`, antes de qualquer token (`verifica-deploy.mjs --so-manifestos`, sem nenhum
+   pedido), de modo que um manifesto reduzido para o run sem leitura no R2, build ou POST; e de
+   novo no verificador (`--manifesto-esperado`), antes do primeiro pedido ao preview. D3 pede cada
+   entrada uma vez.
 
    A ponta de `staging` não serve de fonte: o commit enviado já é ancestral dela, e staging aceita
    merge sem aprovação. O `cf-staging-deploy` e o `cf-prod-deploy` seguem sem a opção, como antes:

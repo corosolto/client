@@ -9,7 +9,8 @@
 
    Uso: node tools/cf/verifica-deploy.mjs --base=https://csb-staging.<sub>.workers.dev --sha=<40 hex>
         [--dist=dist/client] [--sem-viewmodel]  (--sem-viewmodel: Worker sem binding PRIVADO)
-        [--manifesto-esperado=<json>]  (o conjunto de D3 precisa ser igual ao dele) */
+        [--manifesto-esperado=<json>]  (o conjunto de D3 precisa ser igual ao dele)
+   Só manifestos, sem pedido: node tools/cf/verifica-deploy.mjs --so-manifestos --manifesto=<json> --manifesto-esperado=<json> */
 import { createHash } from 'node:crypto';
 import { readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
@@ -63,6 +64,14 @@ export function confereMesmoConjunto(doBuild, esperado) {
   }
 }
 
+// Sem nenhum pedido: o manifesto de viewmodels precisa ser válido e ter o conjunto do esperado.
+export function conferirManifestos({ manifestPath, manifestoEsperado }) {
+  const leVm = (arquivo) => validaManifestoVm(JSON.parse(leLimitado(arquivo, LIMITE_VM).toString('utf8')));
+  const files = leVm(manifestPath);
+  if (manifestoEsperado !== undefined) confereMesmoConjunto(files, leVm(manifestoEsperado));
+  return files;
+}
+
 export async function verificarDeploy({
   base,
   sha,
@@ -79,12 +88,8 @@ export async function verificarDeploy({
   }
 
   const local = leLimitado(path.join(dist, 'audio/manifest.json'), LIMITE_AUDIO);
-  const leVm = (arquivo) => validaManifestoVm(JSON.parse(leLimitado(arquivo, LIMITE_VM).toString('utf8')));
-  const files = semViewmodel ? [] : leVm(manifestPath);
-  if (manifestoEsperado !== undefined) {
-    if (semViewmodel) throw new Error('--manifesto-esperado e --sem-viewmodel não combinam');
-    confereMesmoConjunto(files, leVm(manifestoEsperado));
-  }
+  if (semViewmodel && manifestoEsperado !== undefined) throw new Error('--manifesto-esperado e --sem-viewmodel não combinam');
+  const files = semViewmodel ? [] : conferirManifestos({ manifestPath, manifestoEsperado });
 
   const falhas = [];
   const check = (ok, id, msg) => { log(`${ok ? 'PASS' : 'FAIL'} ${id} ${msg}`); if (!ok) falhas.push(id); };
@@ -135,7 +140,17 @@ export async function verificarDeploy({
   return { falhas };
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href && process.argv.includes('--so-manifestos')) {
+  try {
+    const [manifestPath, manifestoEsperado] = [arg('manifesto'), arg('manifesto-esperado')];
+    if (!manifestPath || !manifestoEsperado) throw new Error('uso: --so-manifestos --manifesto=<json> --manifesto-esperado=<json>');
+    const files = conferirManifestos({ manifestPath, manifestoEsperado });
+    console.log(`verifica-deploy: manifesto de viewmodels igual ao esperado (${files.length} entradas)`);
+  } catch (erro) {
+    console.error(erro.message);
+    process.exitCode = 2;
+  }
+} else if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   const base = arg('base') || '';
   const sha = arg('sha') || '';
   try {
