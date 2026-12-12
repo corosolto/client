@@ -48,6 +48,9 @@ if (!process.argv[2]) {
   await G.preloadCharacterAssets(['esquerdomacho'], { weapons: ['ak'] });
   const make = () => G.buildCharacterModel(CHARACTERS.find((x) => x.id === 'esquerdomacho'), { weaponId: 'ak' }).ctrl;
   const grenade = make(), reload = make(), changed = make();
+  // um controle por direção de chegada: W+D e as outras sete
+  const direcoes = Array.from({ length: 8 }, (_, k) => ({ k, ang: k * Math.PI / 4, ctrl: make() }));
+  for (const d of direcoes) d.ctrl._requestExtras();
   grenade.grenade(2); reload.reload(2); changed._requestExtras(); changed.weaponId = 'pistol';
   const waitFor = async (predicate, message) => {
     for (let i = 0; i < 400 && !predicate(); i++) await new Promise((r) => setTimeout(r, 5));
@@ -64,8 +67,30 @@ if (!process.argv[2]) {
   assert.ok(shared.isRunning(), 'shared strafe plays while pilot is delayed');
   const fresh = make(); fresh.grenade(2);
   assert.equal(fresh._upperName, 'grenade_throw', 'new controller plays grenade after extras load');
+  const VEL = 3.5;
+  const passo = (ctrl, ang) => ctrl.update(1 / 60, 1, true, VEL, Math.cos(ang) < -1e-9, VEL * Math.sin(ang));
+  // peso total de locomoção, contando também as ações compartilhadas que já saíram de `actions`
+  const vistas = new Set();
+  const pesoTotal = (ctrl) => {
+    for (const [nome, a] of Object.entries(ctrl.actions)) if (/^(run|walk|strafe)/.test(nome)) vistas.add(a);
+    let soma = 0; for (const a of vistas) if (a.getMixer() === ctrl.mixer && a.isScheduled() && a.enabled) soma += a.getEffectiveWeight();
+    return soma;
+  };
+  for (const d of direcoes) for (let i = 0; i < 20; i++) passo(d.ctrl, d.ang);
   releaseRight();
   if (scenario === 'delay') {
+    // W+D (e as outras direções) na chegada, depois só W com resíduo lateral de ponto flutuante: a troca não pode ficar presa
+    await waitFor(() => direcoes.every(d => d.ctrl._strafePiloto || d.ctrl._strafeReady), 'pilot arrives on every direction');
+    for (const d of direcoes) {
+      const residuo = (d.k % 2 ? 1 : -1) * 1e-9;
+      let quadros = 0;
+      while (!d.ctrl._strafeReady && quadros < 120) { d.ctrl.update(1 / 60, 1, true, VEL, false, residuo); quadros++; }
+      assert.ok(d.ctrl._strafeReady, `direction ${d.k}: pilot binds within 2 s of straight running with lateral residue`);
+      for (let i = 0; i < 30; i++) d.ctrl.update(1 / 60, 1, true, VEL, false, residuo);
+      const p = pesoTotal(d.ctrl);
+      assert.ok(Math.abs(p - 1) < 0.02, `direction ${d.k}: locomotion weight ${p.toFixed(3)} settles at 1 after the swap`);
+      console.log(`direction ${d.k}: swap after ${quadros} frame(s)`);
+    }
     // o piloto chega com o strafe compartilhado no ar: a troca espera o strafe sair, sem salto de pose
     await waitFor(() => grenade._strafePiloto, 'pilot arrives');
     const sharedBefore = shared.getEffectiveWeight();
@@ -83,9 +108,10 @@ if (!process.argv[2]) {
     assert.equal(grenade._strafeReady, false, 'still waiting after half a second of strafe');
     // correndo reto o strafe sai no fade; a troca acontece quando o peso dele chega a zero
     let quadros = 0;
-    while (!grenade._strafeReady && quadros < 120) { grenade.update(1 / 60, 1, true, 3.5, false, 0); quadros++; }
-    assert.ok(grenade._strafeReady, 'pilot binds once no strafe is playing');
-    assert.equal(shared.getEffectiveWeight(), 0, 'swap only after the shared strafe reached zero weight');
+    let pesoNaTroca = shared.getEffectiveWeight();
+    while (!grenade._strafeReady && quadros < 120) { pesoNaTroca = shared.getEffectiveWeight(); grenade.update(1 / 60, 1, true, 3.5, false, 0); quadros++; }
+    assert.ok(grenade._strafeReady, 'pilot binds once the strafe has almost no weight');
+    assert.ok(pesoNaTroca <= 0.02, `swap only with the shared strafe at or below 0.02 weight (was ${pesoNaTroca})`);
     assert.notEqual(grenade.actions.strafe_right, shared, 'pilot replaces shared action');
     grenade.update(1 / 60, 1, true, 3.5, false, 3.5);
     assert.ok(grenade.actions.strafe_right.isRunning(), 'pilot plays on existing controller');

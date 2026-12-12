@@ -1419,6 +1419,7 @@ export function setEmoteDriver(api) { _emoteDriver = (api && api.pose) ? api : n
 export function temEmoteDriver() { return !!_emoteDriver; }
 
 const FADE = 0.16;
+const PESO_DE_TROCA = 0.02;   // peso abaixo do qual a troca do strafe do piloto não se vê na pose
 const SHOOT_FADE = 0.06;
 
 class CharController {
@@ -1483,12 +1484,12 @@ class CharController {
     });
   }
 
-  // troca o strafe compartilhado pelo do piloto só sem strafe no ar: trocar no meio do passo saltava a pose
+  // troca o strafe compartilhado pelo do piloto só com ele quase sem peso: trocar no meio do passo saltava a pose
   _aplicaStrafePiloto() {
     const pendente = this._strafePiloto;
     if (!pendente) return false;
     if (!pendente.pilot()) { this._strafePiloto = null; return false; }
-    const noAr = (a) => a?.isScheduled() && a.enabled && a.getEffectiveWeight() > 0;   // ação parada guarda peso 1
+    const noAr = (a) => a?.isScheduled() && a.enabled && a.getEffectiveWeight() > PESO_DE_TROCA;   // ação parada guarda peso 1
     if (Object.keys(pendente.clips).some(name => noAr(this.actions[name]))) return false;
     for (const [name, clip] of Object.entries(pendente.clips)) this.actions[name] = this.mixer.clipAction(clip);
     this._strafePiloto = null;
