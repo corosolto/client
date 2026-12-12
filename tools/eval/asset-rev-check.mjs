@@ -24,12 +24,15 @@
         não passou pelo gerador PRECISA continuar carregando.
    AR6  todo consumidor runtime do manifesto mutável de skins usa assetUrl(), cuja
         revisão por conteúdo vence o cache immutable do navegador.
+   AR7  assetUrl(), o helper que o jogo chama, devolve para TODA entrada do mapa a
+        revisão dela: com AR1 (mapa = bytes), a URL pedida é a dos bytes.
 
    MUTAÇÕES (aplicam no disco e são restauradas no finally):
      `versao-crua`    devolve um consumidor ao `?v=${VERSION}` → AR2 tem que morder;
      `rev-ignorada`   faz o helper ignorar a rev e usar sempre a versão → AR3 tem que morder;
      `manifesto-cru` devolve a loja à URL sem revisão → AR6 tem que morder;
      `mapa-defasado`  envelhece o mapa publicado (no gerador) → AR1 tem que morder.
+     `helper-desviado` faz assetUrl() pedir outra revisão para um GLB do mapa → AR7 tem que morder.
 
    Uso: node tools/eval/asset-rev-check.mjs [--mutante=<nome>]
    ============================================================================ */
@@ -44,7 +47,8 @@ import { mapaDoDisco, revDeBytes, TAMANHO_REV } from '../gen-asset-rev.mjs';
 const ROOT = join(import.meta.dirname, '../..');
 const mutante = process.argv.find((a) => a.startsWith('--mutante='))?.split('=')[1];
 
-/* [arquivo, trecho original, trecho mutado, prefixo da cláusula que tem que morder] */
+/* [arquivo, trecho original, trecho mutado, prefixo da cláusula que tem que morder (ou lista: a primeira
+   tem que morder e as outras podem morder junto)] */
 const mutacoes = {
   'versao-crua': [
     'public/js/mapprops.js',
@@ -56,13 +60,19 @@ const mutacoes = {
     'public/js/data/asseturl.js',
     'encodeURIComponent(rev || versao)',
     'encodeURIComponent(versao)',
-    'AR3:',
+    ['AR3:', 'AR7:'],
   ],
   'manifesto-cru': [
     'public/js/treta-store.js',
     "fetch(assetUrl('models/skins/manifest.json')",
     "fetch('models/skins/manifest.json'",
     'AR6:',
+  ],
+  'helper-desviado': [
+    'public/js/data/asseturl.js',
+    'export const assetUrl = (caminho) => urlComRev(caminho, revDe(caminho), VERSION);',
+    "export const assetUrl = (caminho) => urlComRev(caminho,\n  caminho === 'models/anims/esquerdomacho/strafe_left.glb' ? 'wrong-revision' : revDe(caminho), VERSION);",
+    'AR7:',
   ],
   'mapa-defasado': [null, null, null, 'AR1:'],
 };
@@ -137,7 +147,7 @@ try {
 
   // ── AR3 / AR5 ──────────────────────────────────────────────────────────────
   const selo = `${mutante || 'base'}-${Date.now()}`;
-  const { urlComRev } = await import(`${pathToFileURL(join(ROOT, 'public/js/data/asseturl.js')).href}?m=${selo}`);
+  const { urlComRev, assetUrl } = await import(`${pathToFileURL(join(ROOT, 'public/js/data/asseturl.js')).href}?m=${selo}`);
   const { ASSET_REV, revDe } = await import(`${pathToFileURL(join(ROOT, 'public/js/data/assetver.js')).href}?m=${selo}`);
 
   const RELEASE_A = '2.1.0-alpha.111';
@@ -160,6 +170,12 @@ try {
     if (new RegExp(`^[0-9a-f]{${TAMANHO_REV}}$`).test(rev)) continue;
     falhas.push(`AR3: revisão fora do formato em ${caminho}: ${JSON.stringify(rev)}`);
     break;
+  }
+
+  // ── AR7 ────────────────────────────────────────────────────────────────────
+  const desviados = Object.entries(ASSET_REV).filter(([caminho, rev]) => assetUrl(caminho) !== `${caminho}?v=${rev}`);
+  for (const [caminho, rev] of desviados.slice(0, 3)) {
+    falhas.push(`AR7: assetUrl('${caminho}') pediu ${assetUrl(caminho)}, o mapa diz ?v=${rev}`);
   }
 
   const novoNoDisco = 'models/props/asset-que-ainda-nao-passou-pelo-gerador.glb';
@@ -203,8 +219,8 @@ try {
 
   // ── veredito ───────────────────────────────────────────────────────────────
   if (mutante) {
-    const prefixo = especificacao[3];
-    const morde = falhas.length > 0 && falhas.every((f) => f.startsWith(prefixo));
+    const prefixos = [especificacao[3]].flat();
+    const morde = falhas.some((f) => f.startsWith(prefixos[0])) && falhas.every((f) => prefixos.some((p) => f.startsWith(p)));
     if (morde) {
       console.log(`mutante ${mutante} reprovado como devia: ${falhas[0]}`);
       falhas = [];

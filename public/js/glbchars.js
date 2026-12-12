@@ -229,6 +229,32 @@ const _clipsByChar = {};           // id -> per-character retargeted clip set (f
 const _extraClips = {};
 const _upperClips = new Map();
 let _extrasP = null;
+let _esquerdomachoAkStrafeP = null;
+const _trilhaDePerna = new WeakMap();
+function temTrilhaDePerna(clip) {
+  if (!_trilhaDePerna.has(clip)) _trilhaDePerna.set(clip, clip.tracks.some((t) => /UpLeg/.test(t.name)));
+  return _trilhaDePerna.get(clip);
+}
+function esquerdomachoAkStrafe() {
+  if (!_esquerdomachoAkStrafeP) {
+    _esquerdomachoAkStrafeP = Promise.all([
+      ['strafe_left', loadGLB(assetUrl('models/anims/esquerdomacho/strafe_left.glb'))],
+      ['strafe_right', loadGLB(assetUrl('models/anims/esquerdomacho/strafe_right.glb'))],
+    ].map(async ([name, request]) => {
+      const glb = await request;
+      // o clipe vem pelo nome do lado: um arquivo trocado na entrega (o esquerdo servido como direito) não liga
+      const clip = glb.animations.find((a) => a.name === name);
+      if (!clip) throw new Error(`Missing ${name} animation (got ${glb.animations.map((a) => a.name).join(', ') || 'none'})`);
+      if (!(clip.duration > 0)) throw new Error(`Empty ${name} animation`);   // duração zero vira NaN na fase do LoopRepeat
+      return [name, clip];
+    })).then(Object.fromEntries).catch(error => {
+      console.warn('[glbchars] Esquerdomacho AK strafe unavailable', error);
+      _esquerdomachoAkStrafeP = null;
+      return null;
+    });
+  }
+  return _esquerdomachoAkStrafeP;
+}
 function extrasPack() {
   if (!_extrasP) {
     _extrasP = loadGLB(assetUrl('models/anims/extras.glb')).then((g) => {
@@ -825,8 +851,25 @@ function preloadLegacyCharacter(id) {
   if (pending) return pending;
   const request = (async () => {
     const path = `models/characters/${id}.glb`;
-    let body;
-    try { body = (await loadGLB(assetUrl(path))).scene; }
+    let body, sha256;
+    try {
+      const url = assetUrl(path);
+      if (globalThis.crypto?.subtle && CHARACTER_PALM_FITS[id]) {
+        try {
+          const response = await fetch(url);
+          if (!response.ok) throw new Error(`body_http_${response.status}`);
+          const bytes = await response.arrayBuffer();
+          const digest = await globalThis.crypto.subtle.digest('SHA-256', bytes);
+          const verifiedBody = (await loader.parseAsync(bytes, url.slice(0, url.lastIndexOf('/') + 1))).scene;
+          sha256 = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+          body = verifiedBody;
+        } catch (e) {
+          // sem identidade verificada o ajuste de palma fica desligado; o corpo carrega mesmo assim
+          console.warn('[glbchars] body identity unverified, palm fit off', id, e);
+          body = (await loadGLB(url)).scene;
+        }
+      } else body = (await loadGLB(url)).scene;
+    }
     catch (e) { console.warn('model load failed', id, e); }
     const set = { ..._clips };
     // GUARDA DE DISPONIBILIDADE — ver o comentário do animIndex(). `disponiveis === null`
@@ -857,7 +900,7 @@ function preloadLegacyCharacter(id) {
     }));
     _clipsByChar[id] = set;
     if (body) {
-      _bodyOrigins.set(body, Object.freeze({ kind: 'base', character: id, path: `public/${path}`, revision: revDe(path) }));
+      _bodyOrigins.set(body, Object.freeze({ kind: 'base', character: id, path: `public/${path}`, revision: revDe(path), sha256 }));
       _base.set(id, body);
     }
   })().finally(() => _legacyRequests.delete(id));
@@ -1382,6 +1425,7 @@ export function setEmoteDriver(api) { _emoteDriver = (api && api.pose) ? api : n
 export function temEmoteDriver() { return !!_emoteDriver; }
 
 const FADE = 0.16;
+const PESO_DE_TROCA = 0.02;   // peso abaixo do qual a troca do strafe do piloto não se vê na pose
 const SHOOT_FADE = 0.06;
 
 class CharController {
@@ -1412,7 +1456,7 @@ class CharController {
     this.weaponId = 'awp';
     this._upperName = null; this._upperDur = 0; this._upperT = 0; this._upperAction = null;
     this._upperActions = new Map(); this._drawPending = false; this._drawRequested = false; this._reloadClip = false; this._hitClip = false; this._grenadePending = null; this._ceremonyPending = null;
-    this._extrasReady = false;
+    this._extrasReady = false; this._strafeReady = false; this._strafeFailed = false; this._strafePiloto = null;
     this._locoA = null; this._locoB = null; this._locoAName = null; this._locoBName = null; this._locoMix = 0;
     this._loco = 'idle'; // current locomotion state (hysteresis memory for walk/run choice)
     for (const name of EXTRA_STATES) if (_extraClips[name]) actions[name] = mixer.clipAction(_extraClips[name]);
@@ -1424,16 +1468,57 @@ class CharController {
   }
 
   _requestExtras() {
-    if (this._extrasBind) return;
-    this._extrasBind = true;
-    void extrasPack().then(() => {
-      this._extrasReady = true;
-      for (const name of EXTRA_STATES) if (_extraClips[name] && !this.actions[name]) this.actions[name] = this.mixer.clipAction(_extraClips[name]);
-      if (this._reloadDur > 0 && !this._reloadClip) this._startReloadClip();
-      if (this._grenadePending) this._retomaGranada();
-      if (this._drawRequested) { this._drawRequested = false; this.draw(); }
-      if (this._ceremonyPending != null) { const v = this._ceremonyPending; this._ceremonyPending = null; this.ceremony(v); }
+    if (!this._extrasBind) {
+      this._extrasBind = true;
+      void extrasPack().then(() => {
+        this._extrasReady = true;
+        for (const name of EXTRA_STATES) if (_extraClips[name] && !this.actions[name]) this.actions[name] = this.mixer.clipAction(_extraClips[name]);
+        if (this._reloadDur > 0 && !this._reloadClip) this._startReloadClip();
+        if (this._grenadePending) this._retomaGranada();
+        if (this._drawRequested) { this._drawRequested = false; this.draw(); }
+        if (this._ceremonyPending != null) { const v = this._ceremonyPending; this._ceremonyPending = null; this.ceremony(v); }
+      });
+    }
+    const pilot = () => this.charId === 'esquerdomacho' && this.bodyId === 'esquerdomacho' && this.weaponId === 'ak';
+    if (!pilot() || this._strafeBind) return;
+    this._strafeBind = true;
+    void esquerdomachoAkStrafe().then(clips => {
+      if (!clips) { this._strafeFailed = true; return; }
+      if (!pilot()) return;
+      this._strafePiloto = { clips, pilot };
+      this._aplicaStrafePiloto();
     });
+  }
+
+  // troca o strafe compartilhado pelo do piloto só com ele quase sem peso: trocar no meio do passo saltava a pose
+  _aplicaStrafePiloto() {
+    const pendente = this._strafePiloto;
+    if (!pendente) return false;
+    if (!pendente.pilot()) { this._strafePiloto = null; return false; }
+    const noAr = (a) => a?.isScheduled() && a.enabled && a.getEffectiveWeight() > PESO_DE_TROCA;   // ação parada guarda peso 1
+    if (Object.keys(pendente.clips).some(name => noAr(this.actions[name]))) return false;
+    for (const [name, clip] of Object.entries(pendente.clips)) this._herdaAcao(this.actions[name], this.actions[name] = this.mixer.clipAction(clip));
+    this._strafePiloto = null;
+    this._strafeReady = true;
+    return true;
+  }
+
+  // a ação nova assume o lugar da velha (par, estado único, saída) com a fase, o peso e o fade dela
+  _herdaAcao(velha, nova) {
+    if (!velha || velha === nova) return;
+    if (velha.isScheduled() && velha.enabled) {
+      const fase = velha.getClip().duration > 0 ? velha.time / velha.getClip().duration : 0;
+      nova.setLoop(THREE.LoopRepeat, Infinity); nova.time = fase * nova.getClip().duration;
+      nova.weight = velha.weight; nova.enabled = true; nova.play();
+      nova._effectiveWeight = velha.getEffectiveWeight();   // o par lê esse peso antes do mixer recalcular
+      const fade = velha._weightInterpolant, agora = this.mixer.time;
+      if (fade) nova._scheduleFading(Math.max(0, fade.parameterPositions[1] - agora), fade.evaluate(agora)[0], fade.sampleValues[1]);
+    }
+    if (this._locoA === velha) this._locoA = nova;
+    if (this._locoB === velha) this._locoB = nova;
+    if (this.cur === velha) this.cur = nova;
+    if (this._locoSaindo?.delete(velha)) this._locoSaindo.add(nova);
+    velha.stop();
   }
 
   _startReloadClip() {
@@ -1497,6 +1582,31 @@ class CharController {
 
   _setLocoSemDirecao() { this._to(this._loco); }
 
+  // fades que se cruzam em tempos diferentes somam menos de 1, e o mixer completa com a pose de ligação (braço aberto):
+  // só neste avanço, reescala as ações com perna para somar 1, sem mudar a proporção entre elas
+  _normalizaPernas(dt) {
+    const t = this.mixer.time + dt * this.mixer.timeScale;
+    const ativas = []; let soma = 0;
+    for (const a of new Set(Object.values(this.actions))) {
+      if (!a.enabled || !a.isScheduled() || !temTrilhaDePerna(a.getClip())) continue;
+      const peso = a.weight * (a._weightInterpolant ? a._weightInterpolant.evaluate(t)[0] : 1);
+      if (peso > 0) { ativas.push([a, a.weight]); soma += peso; }
+    }
+    if (soma <= 1e-3 || soma >= 1 - 1e-6) return null;
+    for (const [a, w] of ativas) a.weight = w / soma;
+    return ativas;   // quem chamou devolve o peso base nominal depois do avanço
+  }
+
+  // multiplicador do fade no instante atual, lido do fade e não do peso efetivo, que a normalização reescala
+  _multiplicador(x) { return x.weight > 0 && x.enabled ? (x._weightInterpolant ? x._weightInterpolant.evaluate(this.mixer.time)[0] : 1) : 0; }
+
+  // sai do multiplicador atual (fadeOut parte de 1 e saltava a pose no meio do fade-in), sem mexer em `weight`:
+  // tiro e pulo reproduzem a ação com reset(), que preserva o peso base
+  _saiLoco(x, fade) {
+    x._scheduleFading(fade, this._multiplicador(x), 0);
+    (this._locoSaindo ??= new Set()).add(x);
+  }
+
   _setLocoPar(an, bn, mix) {
     const a = this.actions[an], b = this.actions[bn];
     if (!a) return false;
@@ -1507,10 +1617,15 @@ class CharController {
          (run|strafe_right) ↔ (strafe_left|run) a cada quadro e o reset() devolvia o run ao
          quadro 0 com peso de fade-in — bot deslizando parado na pose (Operação Flávio). */
       const vivos = this._locoA ? [this._locoA, this._locoB] : [this.cur];
-      if (this.cur && !vivos.includes(this.cur)) this.cur.fadeOut(FADE);
-      for (const x of vivos) if (x && x !== a && x !== b) x.fadeOut(FADE);
+      const saindo = this._locoSaindo ??= new Set();
+      const multiplicador = x => this._multiplicador(x);
+      const sai = x => this._saiLoco(x, FADE);
+      if (this.cur && !vivos.includes(this.cur)) sai(this.cur);
+      for (const x of vivos) if (x && x !== a && x !== b) sai(x);
       for (const action of b ? [a, b] : [a]) {
         if (vivos.includes(action) && action.isRunning()) continue;
+        // volta enquanto ainda sai no fade: segue a fase e sobe do multiplicador atual, sem reset()
+        if (saindo.delete(action) && action.isRunning() && multiplicador(action) > 0) { action._scheduleFading(FADE, multiplicador(action), 1); continue; }
         action.reset(); action.setLoop(THREE.LoopRepeat, Infinity); action.enabled = true; action.fadeIn(FADE).play();
       }
       this._locoA = a; this._locoB = b || null; this._locoAName = an; this._locoBName = b ? bn : null;
@@ -1552,14 +1667,20 @@ class CharController {
     // Sair do par 8-way para um clipe que já toca nele (fallback sem strafe, LOD≥2) segue a
     // fase: reiniciar ali congelava o ciclo de pernas a cada troca de setor.
     const herda = !once && (a === this._locoA || a === this._locoB) && a.isRunning();
-    if (this._locoA && this._locoA !== a) this._locoA.fadeOut(fade);
-    if (this._locoB && this._locoB !== a) this._locoB.fadeOut(fade);
+    // laço sai como no par (fica em _locoSaindo): quem volta logo, como o lado num toque curto que passa por idle, segue a fase
+    const sai = x => { if (once) x.fadeOut(fade); else this._saiLoco(x, fade); };
+    if (this._locoA && this._locoA !== a) sai(this._locoA);
+    if (this._locoB && this._locoB !== a) sai(this._locoB);
     this._locoA = null; this._locoB = null; this._locoAName = null; this._locoBName = null; this._locoMix = 0;
     if (a !== this.actions.jump) this.jumping = false;
+    const estavaSaindo = this._locoSaindo?.delete(a);   // quem entra deixa de sair
+    const volta = estavaSaindo && !once && !herda && restart && a !== this.actions.jump && a.isRunning() && this._multiplicador(a) > 0;
+    const pesoAntes = volta ? a.weight * this._multiplicador(a) : 0;
     // O par escreve `weight` (1−mix / mix): sem devolver 1, o clipe voltava com o peso velho
     // do par (até 0) e o resto do esqueleto ia para a pose de ligação.
     a.weight = 1;
-    if (!herda) {
+    if (volta) a._scheduleFading(fade, Math.min(1, pesoAntes), 1);   // mesma contribuição de antes, sem reset()
+    else if (!herda) {
       if (restart) {
         a.reset();
         a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity);
@@ -1567,7 +1688,7 @@ class CharController {
       }
       a.enabled = true; a.fadeIn(fade); a.play();
     }
-    if (this.cur && this.cur !== a) this.cur.fadeOut(fade);
+    if (this.cur && this.cur !== a && (once || !this._locoSaindo?.has(this.cur))) sai(this.cur);
     this.cur = a;
     this.curName = name;   // nome do estado atual — o clamp de frente do mount lê daqui
     // pé no chão: o offset do clipe que ENTRA (ver footOffset)
@@ -1823,6 +1944,7 @@ class CharController {
   }
 
   update(dt, moving, hasTarget, speed = 0, back = false, lateral = 0) {
+    if (this._strafePiloto) this._aplicaStrafePiloto();
     this._legsMoving = moving > 0.05;
     this._restaurarPoseMorte();
     if (this._drawBone) { this._drawBone.quaternion.copy(this._drawBase); this._drawBone = null; }
@@ -1906,7 +2028,9 @@ class CharController {
       this._tpFrontPoseAtiva = false;
     }
     if (this._tpFrontPose) this._tpFrontPose.length = 0;
+    const escaladas = this._normalizaPernas(dt);
     this.mixer.update(dt);
+    if (escaladas) for (const [a, w] of escaladas) a.weight = w;   // getEffectiveWeight() fica com o peso aplicado
     // Emote de captura tocando: o clipe manda no corpo, então mira/coluna não o torcem.
     const clipeEmote = this._emoteClipeInfo ? this.actions[`emote_${this._emoteClipeInfo.id}`] : null;
     this._emoteClipeAtivo = !!clipeEmote && this.cur === clipeEmote && !this.dead;

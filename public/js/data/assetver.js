@@ -772,6 +772,8 @@ export const ASSET_REV = Object.freeze({
   "models/anims/esquerdomacho/jump.glb": "14cbb3add2",
   "models/anims/esquerdomacho/run.glb": "5bb738a8d6",
   "models/anims/esquerdomacho/shoot.glb": "30ceecca89",
+  "models/anims/esquerdomacho/strafe_left.glb": "4f54c3dc3e",
+  "models/anims/esquerdomacho/strafe_right.glb": "c7a4e9a3c7",
   "models/anims/esquerdomacho/walk.glb": "82aefa659d",
   "models/anims/esquerdomacho/walk1h.glb": "0830e422b6",
   "models/anims/esquerdomacho/walkfire.glb": "548197b707",
