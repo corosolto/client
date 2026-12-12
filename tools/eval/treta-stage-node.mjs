@@ -10,11 +10,11 @@ const VENDOR = new URL('../../public/vendor/', import.meta.url);
 const THREE_URL = new URL('three.module.js', VENDOR).href;
 const GLTF_URL = new URL('addons/loaders/GLTFLoader.js', VENDOR).href;
 
-// three do palco: tudo real, menos o que precisa de GPU; o render falso conta as malhas
-// visíveis da cena que recebeu
+// three do palco: tudo real, menos o que precisa de GPU; o render falso atualiza as matrizes
+// como o real e conta as malhas visíveis da cena que recebeu
 const threeFalso = `export * from ${JSON.stringify(THREE_URL)};
 export class WebGLRenderer { constructor(){ this.domElement={setAttribute(){},remove(){},toDataURL(){return '';}}; this.info={render:{triangles:0,calls:0}}; }
- setPixelRatio(){} setSize(){} setAnimationLoop(f){ this.loop=f; } render(scene){ this.quadros=(this.quadros||0)+1; let m=0; scene.traverseVisible((o)=>{ if(o.isMesh)m++; }); this.malhas=m; } dispose(){} forceContextLoss(){} }
+ setPixelRatio(){} setSize(){} setAnimationLoop(f){ this.loop=f; } render(scene){ this.quadros=(this.quadros||0)+1; if(scene.matrixWorldAutoUpdate!==false)scene.updateMatrixWorld(); let m=0; scene.traverseVisible((o)=>{ if(o.isMesh)m++; }); this.malhas=m; } dispose(){} forceContextLoss(){} }
 export class PMREMGenerator { fromEquirectangular(){ return {texture:null,dispose(){}}; } dispose(){} }`;
 // GLTFLoader real sobre o GLB sem texturas (imagem precisa de DOM)
 const loaderFalso = `import {GLTFLoader as Real} from ${JSON.stringify(GLTF_URL)};
@@ -70,7 +70,7 @@ export async function carregarPalco(fonte = null) {
 
 // Carrega o modelo como a loja carrega e roda o laço que o palco registrou, com passo fixo.
 // Mede só depois de `aquecer` s (revelação e uma volta inteira de clipe já passaram), na `janela`:
-// nós que se mexem, quadros por passo e malhas visíveis.
+// nós cuja matriz de mundo (relativa ao modelo) muda, quadros por passo e malhas visíveis.
 export async function medirPalco(TretaStage, model, opcoes = {}, {aquecer = 6, janela = 2} = {}) {
   const stage = new TretaStage(host, opcoes);
   await stage.load(model);
@@ -80,14 +80,16 @@ export async function medirPalco(TretaStage, model, opcoes = {}, {aquecer = 6, j
   const nos = [];
   asset.traverse((o) => { if (o !== asset) nos.push(o); });
   for (let i = 0; i < Math.round(aquecer / passo); i++) stage.renderer.loop();
-  const inicio = nos.map((o) => [o.quaternion.clone(), o.position.clone()]);
+  // o que o renderer desenha: matrixWorld do nó no referencial do modelo (o giro da vitrine não conta)
+  const relativa = (o) => { const m = asset.matrixWorld.clone().invert().multiply(o.matrixWorld), p = o.position.clone(), q = o.quaternion.clone(), e = o.scale.clone(); m.decompose(p, q, e); return [q, p]; };
+  const inicio = nos.map(relativa);
   const mexeu = new Set();
   const passos = Math.round(janela / passo), quadros0 = stage.renderer.quadros || 0;
   let malhas = Infinity;
   for (let i = 0; i < passos; i++) {
     stage.renderer.loop();
     malhas = Math.min(malhas, stage.renderer.malhas ?? 0);
-    nos.forEach((o, k) => { if (o.quaternion.angleTo(inicio[k][0]) > 0.01 || o.position.distanceTo(inicio[k][1]) > 1e-3) mexeu.add(o); });
+    nos.forEach((o, k) => { const [q, p] = relativa(o); if (q.angleTo(inicio[k][0]) > 0.01 || p.distanceTo(inicio[k][1]) > 1e-3) mexeu.add(o); });
   }
   const tocando = stage.mixers.flatMap((m) => m._actions.filter((a) => a.isRunning()).map((a) => a.getClip()));
   const ossos = nos.filter((o) => o.isBone);
