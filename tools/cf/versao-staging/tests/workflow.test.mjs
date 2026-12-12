@@ -5,7 +5,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, write
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { apiFalsa, CONTA, ID, TOKEN_FALSO, WRANGLER_FALSO } from './api-falsa.mjs';
+import { apiFalsa, BASE, CONTA, ID, ID2, TOKEN_FALSO, WRANGLER_FALSO } from './api-falsa.mjs';
 import { ambienteIsolado } from './isolado.mjs';
 import { passo, roda } from './passos.mjs';
 
@@ -144,7 +144,7 @@ test('POST sem resposta: o resumo marca inconclusivo e o run falha sem segundo P
 });
 
 test('lista no formato documentado da Workers API, sem result_info: o envio passa com um POST', async (t) => {
-  const antigas = Array.from({ length: 27 }, (_, i) => ({ id: `antiga-${i}`, annotations: { 'workers/tag': 'outra' } }));
+  const antigas = Array.from({ length: 27 }, (_, i) => ({ id: `0a000000-0000-4000-8000-${String(i).padStart(12, '0')}`, annotations: { 'workers/tag': 'outra' } }));
   const api = await apiFalsa({ documentado: true, versoes: antigas });
   t.after(api.fecha);
   const r = await ensaioEnvio(t, api);
@@ -152,19 +152,41 @@ test('lista no formato documentado da Workers API, sem result_info: o envio pass
   assert.equal(api.estado.posts, 1);
   assert.match(r.resumo, new RegExp(`Versão criada \\(resposta do POST\\): ${ID}\\n`));
   assert.match(r.saidas, new RegExp(`version_id=${ID}\\n`));
-  const listas = api.estado.trafego.filter((l) => l.includes('/versions') && l.startsWith('GET '));
-  assert.deepEqual(listas, ['?page=1&per_page=100', '?page=2&per_page=100', '?page=1&per_page=100', '?page=2&per_page=100']
-    .map((q) => `GET /workers/workers/csb-staging/versions${q}`));
+  const leituras = api.estado.trafego.filter((l) => l.startsWith('GET /workers/workers/csb-staging/versions') || l.includes('/deployments'));
+  const uma = ['/versions/latest', '/versions?page=1&per_page=100', '/versions?page=2&per_page=100', '/deployments', '/versions/latest'];
+  assert.deepEqual(leituras, [...uma, ...uma].map((q) => (q === '/deployments' ? 'GET /workers/scripts/csb-staging/deployments' : `GET /workers/workers/csb-staging${q}`)));
 });
 
-test('lista sem versões que declara 7 páginas para o envio antes do POST', async (t) => {
+test('lista de uma versão que declara 7 páginas para o envio antes do POST', async (t) => {
   const api = await apiFalsa({ info: { total_pages: 7 } });
   t.after(api.fecha);
   const r = await ensaioEnvio(t, api);
   assert.equal(r.codigo, 1, r.saida);
   assert.equal(api.estado.posts, 0);
-  assert.match(r.saida, /0 versões em 7 páginas de 100; paginação incoerente/);
+  assert.match(r.saida, /1 versões em 7 páginas de 100; paginação incoerente/);
   assert.ok(!existsSync(path.join(r.f.raiz, 'systemd-run.args')), 'o wrangler não pode ter rodado');
+});
+
+test('páginas de 25, 0 e 3 com a tag na terceira, sem result_info: para antes do POST', async (t) => {
+  const tag = SHA.slice(0, 12);
+  const antigas = Array.from({ length: 28 }, (_, i) => ({ id: `0a000000-0000-4000-8000-${String(i).padStart(12, '0')}`, annotations: { 'workers/tag': i === 1 ? tag : 'outra' } }));
+  const api = await apiFalsa({ documentado: true, versoes: antigas, pagina: (p, itens, todas) => [todas.slice(0, 25), [], todas.slice(25)][p - 1] ?? [] });
+  t.after(api.fecha);
+  const r = await ensaioEnvio(t, api);
+  assert.equal(r.codigo, 1, r.saida);
+  assert.equal(api.estado.posts, 0);
+  assert.match(r.saida, /não prova estar completa: faltam as versões 1, 2, 3 entre 1 e 28/);
+  assert.ok(!existsSync(path.join(r.f.raiz, 'systemd-run.args')), 'o wrangler não pode ter rodado');
+});
+
+test('versão já marcada com a tag na lista documentada: para antes do POST', async (t) => {
+  const tag = SHA.slice(0, 12);
+  const api = await apiFalsa({ documentado: true, versoes: [...BASE, { id: ID2, annotations: { 'workers/tag': tag } }] });
+  t.after(api.fecha);
+  const r = await ensaioEnvio(t, api);
+  assert.equal(r.codigo, 1, r.saida);
+  assert.equal(api.estado.posts, 0);
+  assert.match(r.saida, new RegExp(`já existe versão com a tag ${tag} \\(${ID2}\\)`));
 });
 
 test('URL de preview fora da forma estrita para antes da verificação', async (t) => {

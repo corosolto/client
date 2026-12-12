@@ -67,6 +67,10 @@ test('repassa chamada da lista com o token real e devolve a resposta', async (t)
   assert.equal(c.up.pedidos[0].auth, `Bearer ${TOKEN}`);
   assert.equal(c.up.pedidos[0].url, `/client/v4/accounts/${CONTA}/workers/services/${WORKER}`);
   assert.equal(r.headers['set-cookie'], undefined);
+  for (const caminho of [`${WW}/versions/latest`, `${W}/deployments`, `${WW}/versions?page=1&per_page=100`]) {
+    assert.equal((await pede(c.porta, 'GET', caminho, { auth: c.chave })).status, 200, caminho);
+  }
+  assert.equal(c.up.pedidos.length, 4);
   assert.deepEqual(c.proxy.recusas, []);
 });
 
@@ -78,7 +82,11 @@ test('recusa tudo fora da lista sem tocar o upstream', async (t) => {
     ['PUT', W],
     ['DELETE', W],
     ['POST', `${W}/deployments`],
-    ['GET', `${W}/deployments`],
+    ['GET', `${W}/deployments?page=2`],
+    ['GET', `${WW}/versions/latest?include=modules`],
+    ['PATCH', `${WW}/versions/latest`],
+    ['GET', `${WW}/versions/${'a'.repeat(8)}`],
+    ['GET', `${WW}/deployments`],
     ['PUT', `${W}/schedules`],
     ['PUT', `${W}/subdomain`],
     ['POST', `/client/v4/accounts/${CONTA}/workers/domains/records`],

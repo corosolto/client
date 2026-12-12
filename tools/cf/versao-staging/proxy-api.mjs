@@ -33,6 +33,8 @@ export function regras(perfil, conta) {
       { metodo: 'GET', caminho: `${a}/workers/services/${WORKER}`, query: [] },
       { metodo: 'GET', caminho: `${w}/secrets`, query: [] },
       { metodo: 'GET', caminho: `${a}/workers/workers/${WORKER}/versions`, query: ['page', 'per_page'] },
+      { metodo: 'GET', caminho: `${a}/workers/workers/${WORKER}/versions/latest`, query: [] },
+      { metodo: 'GET', caminho: `${w}/deployments`, query: [] },
       { metodo: 'POST', caminho: `${w}/assets-upload-session`, query: [] },
       { metodo: 'POST', caminho: `${a}/workers/assets/upload`, query: ['base64'], jwt: true },
       { metodo: 'POST', casa: (p) => new RegExp(`^${a}/workers/assets/upload/[0-9a-f]{32}$`).test(p), query: [], jwt: true },

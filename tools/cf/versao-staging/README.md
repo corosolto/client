@@ -35,6 +35,8 @@ sem Durable Objects, filas ou workflows, com `[vars]`, R2 e assets):
 | GET | `/workers/services/csb-staging` | `preUploadApiChecks` (tags e tag do script) |
 | GET | `/workers/scripts/csb-staging/secrets` | `checkRemoteSecretsOverride` (há `[vars]` e bindings) |
 | GET | `/workers/workers/csb-staging/versions` | `listar-versoes.mjs`, query `page`, `per_page` (o wrangler não chama) |
+| GET | `/workers/workers/csb-staging/versions/latest` | `listar-versoes.mjs`, sem query (o `PATCH` no mesmo caminho cria versão e fica de fora) |
+| GET | `/workers/scripts/csb-staging/deployments` | `listar-versoes.mjs`, sem query: o primeiro é o deployment atual |
 | POST | `/workers/scripts/csb-staging/assets-upload-session` | `syncAssets` abre a sessão |
 | POST | `/workers/assets/upload` (`?base64=true`) | `syncAssets` envia os lotes com o JWT da sessão |
 | POST | `/workers/assets/upload/<hash de 32 hex>` | `syncAssets` no modo de um asset por pedido, decidido pelo JWT |
@@ -82,6 +84,27 @@ reprovam, e a resposta no formato legado (`result.items`) também. `per_page` do
 A primeira página com menos de `per_page` versões é a última, e, se ela não veio vazia, a página
 seguinte precisa vir vazia. Essa página a mais reprova a API que corta `per_page` abaixo do pedido
 ou ignora `page`, que de outro modo pareceriam uma lista curta.
+
+Uma página vazia no meio da lista é indistinguível do fim. Por isso a lista só vale como barreira do
+POST quando a completude é provada por dados documentados, e qualquer falha para o passo antes do
+envio:
+
+1. `GET .../versions/latest` ("the most recently created Worker version") antes e depois da leitura
+   tem o mesmo `id` e `number`, e essa versão está na lista. Nenhuma versão listada passa do
+   `number` dela, e nenhum `number` se repete.
+2. Toda versão listada tem `id` UUID, `number` inteiro a partir de 1 e `created_on` (os três
+   obrigatórios no contrato), e `created_on` não diminui quando `number` cresce.
+3. As versões do deployment atual (primeiro de `GET /workers/scripts/csb-staging/deployments`, "the
+   latest deployment actively serving traffic") estão na lista.
+4. Completude: com `result_info.total_count` em todas as páginas, o total lido é igual a ele (regras
+   abaixo). Sem `total_count`, a lista precisa trazer todo `number` que a [retenção
+   documentada](https://developers.cloudflare.com/workers/configuration/versions-and-deployments/#version-retention)
+   mantém: as 100 mais recentes, e toda versão mais nova que alguma listada criada há mais de 31 dias
+   (30 documentados e um de folga para o relógio). Abaixo disso, uma ausência é versão apagada; a
+   versão implantada, que a retenção também mantém, já foi conferida no item 3.
+
+Com mais de 100 versões em 30 dias e sem `total_count`, nenhuma versão listada prova que as ausentes
+têm mais de 30 dias, e o passo para antes do POST.
 
 `result_info` é opcional no contrato. Quando vem, cada campo presente é conferido e nunca dispensa
 a prova acima: `page`, `per_page` e `count` iguais ao pedido e ao recebido; `total_count` e

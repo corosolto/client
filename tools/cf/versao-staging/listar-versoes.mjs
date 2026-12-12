@@ -8,6 +8,33 @@ import { pathToFileURL } from 'node:url';
 import { WORKER } from './proxy-api.mjs';
 
 const CAMPOS_INFO = ['page', 'per_page', 'count', 'total_count', 'total_pages'];
+const RETIDAS = 100;
+const RETENCAO_MS = 31 * 24 * 3600 * 1000;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function versaoDocumentada(v, onde) {
+  if (!v || typeof v !== 'object' || typeof v.id !== 'string' || !UUID.test(v.id)) throw new Error(`${onde}: versão sem id UUID`);
+  if (!Number.isSafeInteger(v.number) || v.number < 1) throw new Error(`${onde}: versão ${v.id} sem number inteiro a partir de 1`);
+  const criada = typeof v.created_on === 'string' ? Date.parse(v.created_on) : NaN;
+  if (!Number.isFinite(criada)) throw new Error(`${onde}: versão ${v.id} sem created_on`);
+  return { id: v.id, number: v.number, criada };
+}
+
+// Sem total_count, a lista só é completa se cobre todo number que a retenção documentada mantém:
+// as 100 mais recentes e toda versão mais nova que uma listada com mais de 30 dias (+1 de folga).
+function confereCobertura({ porNumero, ultima, agora }) {
+  const ordem = [...porNumero.values()].sort((a, b) => a.number - b.number);
+  for (let i = 1; i < ordem.length; i += 1) {
+    if (ordem[i].criada < ordem[i - 1].criada) throw new Error(`a versão ${ordem[i].number} é mais antiga que a ${ordem[i - 1].number}; number não segue a criação`);
+  }
+  const antiga = ordem.filter((v) => v.criada <= agora - RETENCAO_MS).reduce((m, v) => Math.max(m, v.number), 0);
+  const primeira = Math.max(1, Math.min(ultima.number - RETIDAS, antiga - 1) + 1);
+  const faltam = [];
+  for (let n = primeira; n <= ultima.number && faltam.length < 5; n += 1) if (!porNumero.has(n)) faltam.push(n);
+  if (faltam.length) {
+    throw new Error(`a lista não prova estar completa: faltam as versões ${faltam.join(', ')}${faltam.length === 5 ? '...' : ''} entre ${primeira} e ${ultima.number}, que a retenção documentada mantém`);
+  }
+}
 
 function confereInfo(info, { pagina, porPagina, itens, declarado }) {
   if (info === undefined || info === null) info = {};
@@ -38,32 +65,44 @@ function tagDe(v, pagina) {
   return valor;
 }
 
-export async function listarVersoes({ base, chave, conta, tag, porPagina = 100, maxPaginas = 400, buscar = fetch }) {
+export async function listarVersoes({ base, chave, conta, tag, porPagina = 100, maxPaginas = 400, agora = Date.now(), buscar = fetch }) {
   if (!/^[0-9a-f]{12}$/.test(tag || '')) throw new Error('--tag precisa ter 12 hex');
   if (!Number.isInteger(porPagina) || porPagina < 1 || porPagina > 100) throw new Error('per_page documentado vai de 1 a 100');
+  const raiz = `${base}/accounts/${conta}/workers/workers/${WORKER}/versions`;
+  const pede = async (url, rotulo, valido) => {
+    const res = await buscar(url, { headers: { authorization: `Bearer ${chave}` } });
+    const json = await res.json().catch(() => null);
+    if (!res.ok || json?.success !== true || !valido(json.result)) throw new Error(`${rotulo} fora do formato (HTTP ${res.status})`);
+    return json;
+  };
+  const objeto = (r) => r !== null && typeof r === 'object' && !Array.isArray(r);
+  const maisRecente = async () => versaoDocumentada((await pede(`${raiz}/latest`, 'versão mais recente', objeto)).result, 'versão mais recente');
+  const ultima = await maisRecente();
   const vistos = new Set();
+  const porNumero = new Map();
   const comTag = [];
   const declarado = {};
   let curta = 0;
+  let total;
   for (let pagina = 1; ; pagina += 1) {
     if (pagina > maxPaginas) throw new Error(`mais de ${maxPaginas} páginas de versões; lista incompleta`);
-    const url = `${base}/accounts/${conta}/workers/workers/${WORKER}/versions?page=${pagina}&per_page=${porPagina}`;
-    const res = await buscar(url, { headers: { authorization: `Bearer ${chave}` } });
-    const json = await res.json().catch(() => null);
-    if (!res.ok || json?.success !== true || !Array.isArray(json.result)) {
-      throw new Error(`página ${pagina} da lista de versões fora do formato (HTTP ${res.status})`);
-    }
+    const json = await pede(`${raiz}?page=${pagina}&per_page=${porPagina}`, `página ${pagina} da lista de versões`, Array.isArray);
     const items = json.result;
-    const { total, paginas } = confereInfo(json.result_info, { pagina, porPagina, itens: items.length, declarado });
+    const info = confereInfo(json.result_info, { pagina, porPagina, itens: items.length, declarado });
+    total = info.total;
+    const { paginas } = info;
     if (items.length > porPagina) throw new Error(`página ${pagina} trouxe ${items.length} versões, acima de ${porPagina}`);
     if (curta) {
       if (items.length) throw new Error(`página ${pagina} trouxe ${items.length} versões depois da página curta ${curta}; paginação não confiável`);
       break;
     }
     for (const v of items) {
-      if (typeof v?.id !== 'string' || !v.id) throw new Error(`página ${pagina} tem versão sem id`);
+      const doc = versaoDocumentada(v, `página ${pagina}`);
       if (vistos.has(v.id)) throw new Error(`página ${pagina} repetiu a versão ${v.id}; paginação não confiável`);
+      if (porNumero.has(doc.number)) throw new Error(`página ${pagina} repetiu o number ${doc.number}; paginação não confiável`);
+      if (doc.number > ultima.number) throw new Error(`versão ${v.id} com number ${doc.number}, acima da mais recente (${ultima.number})`);
       vistos.add(v.id);
+      porNumero.set(doc.number, doc);
       if (tagDe(v, pagina) === tag) comTag.push(v.id);
     }
     if (total !== undefined && vistos.size > total) throw new Error(`${vistos.size} versões lidas, acima das ${total} declaradas`);
@@ -72,14 +111,28 @@ export async function listarVersoes({ base, chave, conta, tag, porPagina = 100, 
     if (total !== undefined && vistos.size !== total) {
       throw new Error(`página ${pagina} ${items.length ? 'curta' : 'vazia'} com ${vistos.size} de ${total} versões declaradas`);
     }
-    const ultima = items.length ? pagina : pagina - 1;
-    if (paginas !== undefined && ultima !== paginas && !(ultima === 0 && paginas === 1)) {
-      throw new Error(`a lista terminou na página ${ultima}, mas a API declara ${paginas} páginas`);
+    const ultimaPagina = items.length ? pagina : pagina - 1;
+    if (paginas !== undefined && ultimaPagina !== paginas && !(ultimaPagina === 0 && paginas === 1)) {
+      throw new Error(`a lista terminou na página ${ultimaPagina}, mas a API declara ${paginas} páginas`);
     }
     if (!items.length) break;
     curta = pagina;
   }
-  return { versoes: vistos.size, comTag };
+  const deployments = (await pede(`${base}/accounts/${conta}/workers/scripts/${WORKER}/deployments`, 'lista de deployments',
+    (r) => objeto(r) && Array.isArray(r.deployments))).result.deployments;
+  const atual = deployments[0];
+  if (atual !== undefined && (!objeto(atual) || !Array.isArray(atual.versions))) throw new Error('deployment atual fora do formato');
+  for (const { version_id: id } of atual?.versions ?? []) {
+    if (typeof id !== 'string' || !UUID.test(id)) throw new Error('deployment atual com version_id fora do formato');
+    if (!vistos.has(id)) throw new Error(`a versão implantada ${id} não está na lista`);
+  }
+  const depois = await maisRecente();
+  if (depois.id !== ultima.id || depois.number !== ultima.number) {
+    throw new Error(`a versão mais recente mudou durante a leitura (${ultima.number} -> ${depois.number}); dispare de novo`);
+  }
+  if (porNumero.get(ultima.number)?.id !== ultima.id) throw new Error(`a lista não traz a versão mais recente ${ultima.id} (number ${ultima.number})`);
+  if (total === undefined) confereCobertura({ porNumero, ultima, agora });
+  return { versoes: vistos.size, comTag, maisRecente: ultima.number };
 }
 
 async function main() {

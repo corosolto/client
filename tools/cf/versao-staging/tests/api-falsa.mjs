@@ -6,13 +6,19 @@ export const CONTA = '0123456789abcdef0123456789abcdef';
 export const TOKEN_FALSO = 'token-falso-so-local';
 export const ID = 'aabbccdd-0000-4000-8000-0123456789ab';
 export const ID2 = 'c0ffee00-0000-4000-8000-0123456789ab';
+export const BASE = [{ id: '0b000000-0000-4000-8000-000000000001', annotations: { 'workers/message': 'staging' } }];
 
 // modo: normal | sem-preview-e-lista | resposta-perdida | lista-atrasada
 // info: campos extras de result_info na lista de versões, antes do POST. documentado: a lista
 // responde no formato publicado da Cloudflare, sem result_info.
-// sufixo: o que o wrangler falso põe depois dos 8 hex do ID na URL de preview.
-export async function apiFalsa({ modo = 'normal', versoes = [], info = {}, documentado = false, sufixo = '-csb-staging.falso.workers.dev' } = {}) {
-  const estado = { modo, versoes: [...versoes], posts: 0, trafego: [], depoisDoPost: false };
+// sufixo: o que o wrangler falso põe depois dos 8 hex do ID na URL de preview. pagina(p, itens)
+// troca a página p da lista. versoes: [{ id, annotations }] da mais antiga para a mais nova; cada
+// uma ganha number em sequência e created_on de um dia atrás.
+export async function apiFalsa({ modo = 'normal', versoes = BASE, info = {}, documentado = false, sufixo = '-csb-staging.falso.workers.dev', pagina } = {}) {
+  const criada = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+  const estado = { modo, versoes: versoes.map((v, i) => ({ number: i + 1, ...v })), posts: 0, trafego: [], depoisDoPost: false };
+  const visiveis = () => (['resposta-perdida', 'lista-atrasada'].includes(estado.modo) ? estado.versoes.filter((v) => !v.atrasada) : estado.versoes);
+  const publica = ({ id, number, annotations }) => ({ id, number, created_on: criada, urls: [], source: 'wrangler', annotations });
   const base = `/client/v4/accounts/${CONTA}`;
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://127.0.0.1');
@@ -26,22 +32,32 @@ export async function apiFalsa({ modo = 'normal', versoes = [], info = {}, docum
     };
     if (!url.pathname.startsWith(`${base}/`) || req.headers.authorization !== `Bearer ${TOKEN_FALSO}`) { envia(null, 401); return; }
     if (req.method === 'GET' && fim === '/workers/services/csb-staging') { envia({ default_environment: { script: { tag: 'abc', tags: [] } } }); return; }
+    if (req.method === 'GET' && fim === '/workers/workers/csb-staging/versions/latest') {
+      if (estado.modo === 'sem-preview-e-lista' && estado.posts > 0) { envia(null, 503); return; }
+      const v = visiveis().at(-1);
+      if (!v) { envia(null, 404); return; }
+      envia(publica(v));
+      return;
+    }
     if (req.method === 'GET' && fim === '/workers/workers/csb-staging/versions') {
       if (estado.modo === 'sem-preview-e-lista' && estado.posts > 0) { envia(null, 503); return; }
-      const visiveis = ['resposta-perdida', 'lista-atrasada'].includes(estado.modo) ? estado.versoes.filter((v) => !v.atrasada) : estado.versoes;
+      const todas = [...visiveis()].reverse();
       const page = Number(url.searchParams.get('page'));
       const per = Number(url.searchParams.get('per_page'));
-      const items = visiveis.slice((page - 1) * per, page * per).map(({ id, annotations }, i) => ({
-        id, number: (page - 1) * per + i + 1, created_on: '2026-12-01T00:00:00Z', urls: [], source: 'wrangler', annotations,
-      }));
-      envia(items, 200, documentado ? {} : { result_info: { page, per_page: per, total_count: visiveis.length, ...(estado.posts ? {} : info) } });
+      let items = todas.slice((page - 1) * per, page * per);
+      if (pagina) items = pagina(page, items, todas) ?? items;
+      envia(items.map(publica), 200, documentado ? {} : { result_info: { page, per_page: per, total_count: todas.length, ...(estado.posts ? {} : info) } });
+      return;
+    }
+    if (req.method === 'GET' && fim === '/workers/scripts/csb-staging/deployments') {
+      envia({ deployments: [] });
       return;
     }
     if (req.method === 'POST' && fim === '/workers/scripts/csb-staging/versions') {
       estado.posts += 1;
       const tag = JSON.parse(Buffer.concat(partes).toString()).annotations['workers/tag'];
       const id = estado.posts === 1 ? ID : ID2;
-      estado.versoes.push({ id, annotations: { 'workers/tag': tag }, atrasada: true });
+      estado.versoes.push({ id, number: estado.versoes.length + 1, annotations: { 'workers/tag': tag }, atrasada: true });
       if (estado.modo === 'resposta-perdida') { req.socket.destroy(); return; }
       envia({ id, startup_time_ms: 1 });
       return;

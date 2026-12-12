@@ -17,8 +17,9 @@ name: cf-staging-version
 # Uma versão por disparo: o proxy deixa passar um POST de versão, e a reexecução de um run
 # (github.run_attempt > 1) é recusada, porque o POST anterior pode ter gravado a versão sem
 # que a lista já a mostre. Confira a lista de versões do csb-staging e dispare um run novo.
-# Entre disparos separados a lista pode atrasar: uma segunda versão com a mesma tag criada
-# assim é detectada depois do envio e reprova o run. Nenhuma versão é promovida, nem a duplicada.
+# Entre disparos, listar-versoes.mjs só deixa enviar se prova pela Workers API que a lista está
+# completa e sem a tag (README.md das ferramentas). Se a API ainda não mostrar uma versão recém-criada,
+# a duplicata só aparece depois do envio e reprova o run. Nenhuma versão é promovida, nem a duplicada.
 
 on:
   workflow_dispatch:

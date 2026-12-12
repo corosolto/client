@@ -5,130 +5,219 @@ import { listarVersoes } from '../listar-versoes.mjs';
 
 const CONTA = '0123456789abcdef0123456789abcdef';
 const TAG = 'abcdef012345';
+const AGORA = Date.parse('2026-12-12T00:00:00Z');
+const DIA = 24 * 3600 * 1000;
+const RAIZ = `/client/v4/accounts/${CONTA}/workers/workers/csb-staging/versions`;
+const DEPLOYMENTS = `/client/v4/accounts/${CONTA}/workers/scripts/csb-staging/deployments`;
 
-// Workers API (GET /workers/workers/{worker}/versions): result é a lista de versões. info: 'documentado'
-// omite result_info (opcional no contrato); 'completo' traz page, per_page, count e total_count.
-// limite: per_page que a API aplica.
-function api(versoes, { info = 'completo', ignoraPagina = false, quebraNa = 0, totalDeclarado, paginasDeclaradas, ate = Infinity, limite = Infinity } = {}) {
+const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+// number n, criada `idade(n)` dias antes de AGORA; a mais nova primeiro, como a lista legada documenta.
+function historico(n, { tags = [], idade = (k) => (n - k) / 10, sem = [] } = {}) {
+  const lista = [];
+  for (let k = n; k >= 1; k -= 1) {
+    if (sem.includes(k)) continue;
+    lista.push({ id: id(k), number: k, created_on: new Date(AGORA - idade(k) * DIA).toISOString(), urls: [], annotations: { 'workers/tag': tags.includes(k) ? TAG : 'outra' } });
+  }
+  return lista;
+}
+
+// Workers API: latest, páginas e deployments. info 'documentado' omite result_info (opcional no
+// contrato); 'completo' traz page, per_page, count e total_count. paginas(p, itens) troca uma página.
+function api(versoes, {
+  info = 'completo', ignoraPagina = false, quebraNa = 0, totalDeclarado, paginasDeclaradas, ate = Infinity, limite = Infinity,
+  ultima = versoes[0], ultimaDepois, implantadas = [], paginas, deployments,
+} = {}) {
   const pedidos = [];
+  let latests = 0;
   const buscar = async (url, init) => {
     const u = new URL(url);
     pedidos.push({ caminho: u.pathname, auth: init.headers.authorization, page: u.searchParams.get('page') });
+    if (u.pathname === `${RAIZ}/latest`) {
+      latests += 1;
+      const v = latests > 1 && ultimaDepois ? ultimaDepois : ultima;
+      return v ? Response.json({ success: true, errors: [], messages: [], result: v }) : Response.json({ success: false, errors: [{ code: 10007 }], messages: [], result: null }, { status: 404 });
+    }
+    if (u.pathname === DEPLOYMENTS) {
+      return Response.json({ success: true, errors: [], messages: [], result: deployments ?? { deployments: implantadas.length ? [{ id: 'd', source: 'api', strategy: 'percentage', created_on: '2026-12-01T00:00:00Z', versions: implantadas.map((v) => ({ version_id: v, percentage: 100 / implantadas.length })) }] : [] } });
+    }
+    assert.equal(u.pathname, RAIZ);
     const page = ignoraPagina ? 1 : Number(u.searchParams.get('page'));
     const per = Math.min(Number(u.searchParams.get('per_page')), limite);
     if (quebraNa && page === quebraNa) return new Response('<html>erro</html>', { status: 502 });
-    const items = versoes.slice(0, ate).slice((page - 1) * per, page * per);
+    let items = versoes.slice(0, ate).slice((page - 1) * per, page * per);
+    if (paginas) items = paginas(page, items) ?? items;
     const corpo = { errors: [], messages: [], success: true, result: items };
-    if (info === 'completo') corpo.result_info = { page, per_page: per, count: items.length, total_count: totalDeclarado ?? versoes.length };
+    if (info === 'completo') corpo.result_info = { page, per_page: per, count: items.length, total_count: totalDeclarado ?? Math.min(versoes.length, ate) };
     if (paginasDeclaradas !== undefined) corpo.result_info = { ...corpo.result_info, total_pages: paginasDeclaradas };
     return Response.json(corpo);
   };
-  return { buscar, pedidos };
+  return { buscar, pedidos, listas: () => pedidos.filter((p) => p.caminho === RAIZ).map((p) => p.page) };
 }
 
-const versao = (i, tag) => ({ id: `v${i}`, number: 100 - i, metadata: { source: 'wrangler', hasPreview: true }, annotations: { 'workers/tag': tag } });
-const doze = (posTag) => Array.from({ length: 12 }, (_, i) => versao(i, i === posTag ? TAG : 'outra'));
-const lista = (a, extra = {}) => listarVersoes({ base: 'http://127.0.0.1:1/client/v4', chave: 'k', conta: CONTA, tag: TAG, porPagina: 5, buscar: a.buscar, ...extra });
-const resposta = (corpo) => ({ buscar: async () => Response.json({ success: true, ...corpo }) });
+const doze = (tags = []) => historico(12, { tags });
+const lista = (a, extra = {}) => listarVersoes({ base: 'http://127.0.0.1:1/client/v4', chave: 'k', conta: CONTA, tag: TAG, porPagina: 5, agora: AGORA, buscar: a.buscar, ...extra });
+const so = (r) => ({ versoes: r.versoes, comTag: r.comTag });
 
-test('formato documentado, sem result_info: lê até a página curta e confirma o fim com a seguinte vazia', async () => {
-  const a = api(doze(7), { info: 'documentado' });
-  assert.deepEqual(await lista(a), { versoes: 12, comTag: ['v7'] });
-  assert.deepEqual(a.pedidos.map((p) => p.page), ['1', '2', '3', '4']);
-  assert.ok(a.pedidos.every((p) => p.auth === 'Bearer k' && p.caminho === `/client/v4/accounts/${CONTA}/workers/workers/csb-staging/versions`));
-  const dez = api(doze(-1).slice(0, 10), { info: 'documentado' });
-  assert.deepEqual(await lista(dez), { versoes: 10, comTag: [] });
-  assert.equal(dez.pedidos.length, 3);
-  const vazia = api([], { info: 'documentado' });
-  assert.deepEqual(await lista(vazia), { versoes: 0, comTag: [] });
-  assert.equal(vazia.pedidos.length, 1);
-  assert.deepEqual(await lista(resposta({ result: [], result_info: null })), { versoes: 0, comTag: [] });
+test('formato documentado, sem result_info: lê latest, as páginas até a curta, confirma o fim e confere de novo', async () => {
+  const a = api(doze([7]), { info: 'documentado' });
+  assert.deepEqual(await lista(a), { versoes: 12, comTag: [id(7)], maisRecente: 12 });
+  assert.deepEqual(a.pedidos.map((p) => (p.caminho === RAIZ ? `?${p.page}` : p.caminho.startsWith(RAIZ) ? p.caminho.slice(RAIZ.length) : p.caminho)),
+    ['/latest', '?1', '?2', '?3', '?4', DEPLOYMENTS, '/latest']);
+  assert.ok(a.pedidos.every((p) => p.auth === 'Bearer k'));
+  const dez = api(historico(10), { info: 'documentado' });
+  assert.deepEqual(so(await lista(dez)), { versoes: 10, comTag: [] });
+  assert.deepEqual(dez.listas(), ['1', '2', '3']);
+});
+
+test('páginas de 25, 0 e 3 com a tag na terceira: sem total, a cobertura dos numbers reprova', async () => {
+  const v = historico(28, { tags: [2] });
+  const vazia = (page, items) => (page === 2 ? [] : page === 3 ? v.slice(25) : items);
+  const a = api(v, { info: 'documentado', paginas: vazia });
+  await assert.rejects(listarVersoes({ base: 'http://x/client/v4', chave: 'k', conta: CONTA, tag: TAG, porPagina: 25, agora: AGORA, buscar: a.buscar }),
+    /não prova estar completa: faltam as versões 1, 2, 3 entre 1 e 28/);
+  assert.deepEqual(a.listas(), ['1', '2']);
+  const comTotal = api(v, { paginas: vazia });
+  await assert.rejects(listarVersoes({ base: 'http://x/client/v4', chave: 'k', conta: CONTA, tag: TAG, porPagina: 25, agora: AGORA, buscar: comTotal.buscar }),
+    /página 2 vazia com 25 de 28/);
+});
+
+test('sem total, lacuna só é aceita onde a retenção documentada permite apagar', async () => {
+  // 250 versões, uma a cada 0,4 dia: as 100 mais recentes cobrem 40 dias, e as anteriores a 30 dias somem.
+  const idade = (k) => (250 - k) * 0.4;
+  const apagadas = Array.from({ length: 250 }, (_, i) => i + 1).filter((k) => k < 151 && idade(k) > 30);
+  const v = historico(250, { idade, sem: apagadas, tags: [200] });
+  assert.equal(v.length, 100);
+  assert.deepEqual(so(await lista(api(v, { info: 'documentado' }), { porPagina: 100 })), { versoes: 100, comTag: [id(200)] });
+
+  // Uma das 100 mais recentes some: reprova, mesmo velha.
+  const semUma = historico(250, { idade, sem: [...apagadas, 160], tags: [200] });
+  await assert.rejects(lista(api(semUma, { info: 'documentado' }), { porPagina: 100 }), /faltam as versões 160 entre 151 e 250/);
+
+  // Mais de 100 versões em 30 dias: a mais antiga listada tem menos de 31 dias, e nada prova
+  // que as ausentes têm mais de 30. Reprova.
+  const rapida = (k) => (250 - k) * 0.1;
+  const v2 = historico(250, { idade: rapida, sem: Array.from({ length: 20 }, (_, i) => i + 1) });
+  await assert.rejects(lista(api(v2, { info: 'documentado' }), { porPagina: 100 }), /faltam as versões 1, 2, 3, 4, 5\.\.\. entre 1 e 250/);
+  // O mesmo histórico com total_count documentado e coerente passa.
+  assert.equal((await lista(api(v2), { porPagina: 100 })).versoes, 230);
+});
+
+test('a versão mais recente precisa estar na lista e não pode mudar durante a leitura', async () => {
+  const v = doze();
+  await assert.rejects(lista(api(v, { ultimaDepois: { ...v[0], id: id(13), number: 13 } })), /mudou durante a leitura \(12 -> 13\)/);
+  await assert.rejects(lista(api(v.slice(1), { ultima: v[0], info: 'documentado' })), /não traz a versão mais recente/);
+  await assert.rejects(lista(api(v, { ultima: { ...v[0], id: id(99) } })), /não traz a versão mais recente/);
+  await assert.rejects(lista(api(v, { ultima: { ...v[1] } })), /number 12, acima da mais recente \(11\)/);
+  await assert.rejects(lista(api(v, { ultima: null })), /versão mais recente fora do formato \(HTTP 404\)/);
+  await assert.rejects(lista(api(v, { ultima: { id: id(12), created_on: v[0].created_on } })), /sem number/);
+});
+
+test('a versão implantada precisa estar na lista', async () => {
+  const v = doze();
+  assert.equal((await lista(api(v, { implantadas: [id(3), id(9)] }))).versoes, 12);
+  await assert.rejects(lista(api(v, { implantadas: [id(40)] })), /versão implantada .*40 não está na lista/);
+  await assert.rejects(lista(api(v, { implantadas: ['x'] })), /version_id fora do formato/);
+  await assert.rejects(lista(api(v, { deployments: {} })), /lista de deployments fora do formato/);
+  await assert.rejects(lista(api(v, { deployments: { deployments: [{ versions: 'x' }] } })), /deployment atual fora do formato/);
+});
+
+test('number repetido, fora de ordem de criação ou sem created_on reprova', async () => {
+  const v = doze();
+  await assert.rejects(lista(api(v.map((x, i) => (i === 3 ? { ...x, number: v[2].number } : x)))), /repetiu o number 10/);
+  const fora = v.map((x) => (x.number === 5 ? { ...x, created_on: '2026-12-11T23:00:00Z' } : x));
+  await assert.rejects(lista(api(fora, { info: 'documentado' })), /a versão 6 é mais antiga que a 5/);
+  await assert.rejects(lista(api(v.map((x, i) => (i === 4 ? { ...x, created_on: 'ontem' } : x)))), /sem created_on/);
+  await assert.rejects(lista(api(v.map((x, i) => (i === 4 ? { ...x, id: 'v4' } : x)))), /sem id UUID/);
 });
 
 test('com result_info completo, acha a tag na segunda página e confere os totais', async () => {
-  const a = api(doze(7));
-  assert.deepEqual(await lista(a), { versoes: 12, comTag: ['v7'] });
-  assert.equal(a.pedidos.length, 4);
-  assert.deepEqual(await lista(api(doze(11), { paginasDeclaradas: 3 })), { versoes: 12, comTag: ['v11'] });
-  assert.deepEqual(await lista(api(doze(11), { info: 'documentado', paginasDeclaradas: 3 })), { versoes: 12, comTag: ['v11'] });
+  const a = api(doze([5]));
+  assert.deepEqual(so(await lista(a)), { versoes: 12, comTag: [id(5)] });
+  assert.equal(a.listas().length, 4);
+  assert.deepEqual(so(await lista(api(doze([1]), { paginasDeclaradas: 3 }))), { versoes: 12, comTag: [id(1)] });
+  assert.deepEqual(so(await lista(api(doze([1]), { info: 'documentado', paginasDeclaradas: 3 }))), { versoes: 12, comTag: [id(1)] });
 });
 
 test('API que corta per_page sem avisar, ou que ignora a página, reprova', async () => {
-  await assert.rejects(lista(api(doze(-1), { info: 'documentado', limite: 3 })), /página 2 trouxe 3 versões depois da página curta 1/);
-  await assert.rejects(lista(api(doze(-1), { limite: 3 })), /pedidas 5 por página, a API usou 3/);
-  await assert.rejects(lista(api(doze(-1), { info: 'documentado', ignoraPagina: true })), /repetiu/);
-  await assert.rejects(lista(api(doze(-1).slice(0, 2), { info: 'documentado', ignoraPagina: true })), /página 2 trouxe 2 versões depois da página curta 1/);
-  await assert.rejects(lista(api(doze(-1), { ignoraPagina: true })), /pedida a página 2, a API respondeu a 1/);
+  await assert.rejects(lista(api(doze(), { info: 'documentado', limite: 3 })), /página 2 trouxe 3 versões depois da página curta 1/);
+  await assert.rejects(lista(api(doze(), { limite: 3 })), /pedidas 5 por página, a API usou 3/);
+  await assert.rejects(lista(api(doze(), { info: 'documentado', ignoraPagina: true })), /repetiu/);
+  await assert.rejects(lista(api(doze().slice(0, 2), { info: 'documentado', ignoraPagina: true })), /página 2 trouxe 2 versões depois da página curta 1/);
+  await assert.rejects(lista(api(doze(), { ignoraPagina: true })), /pedida a página 2, a API respondeu a 1/);
 });
 
 test('página curta ou vazia antes do total declarado reprova', async () => {
-  const vinteOito = Array.from({ length: 28 }, (_, i) => versao(i, 'outra'));
-  await assert.rejects(listarVersoes({ base: 'http://127.0.0.1:1/client/v4', chave: 'k', conta: CONTA, tag: TAG, porPagina: 25, buscar: api(vinteOito, { ate: 25 }).buscar }), /página 2 vazia com 25 de 28/);
-  await assert.rejects(lista(api(doze(-1), { totalDeclarado: 14 })), /página 3 curta com 12 de 14/);
-  await assert.rejects(lista(api(doze(-1), { info: 'documentado', paginasDeclaradas: 4 })), /terminou na página 3, mas a API declara 4/);
+  const v = historico(28);
+  await assert.rejects(lista(api(v, { ate: 25, totalDeclarado: 28 }), { porPagina: 25 }), /página 2 vazia com 25 de 28/);
+  await assert.rejects(lista(api(doze(), { totalDeclarado: 14 })), /página 3 curta com 12 de 14/);
+  await assert.rejects(lista(api(doze(), { info: 'documentado', paginasDeclaradas: 4 })), /terminou na página 3, mas a API declara 4/);
 });
 
 test('versões além do fim declarado reprovam', async () => {
-  await assert.rejects(lista(api(doze(-1), { totalDeclarado: 7 })), /10 versões lidas, acima das 7/);
-  await assert.rejects(lista(api(doze(-1), { info: 'documentado', paginasDeclaradas: 2 })), /página 3 trouxe versões além das 2 páginas declaradas/);
-  await assert.rejects(lista(api(doze(-1), { paginasDeclaradas: 2 })), /12 versões em 2 páginas de 5; paginação incoerente/);
-  await assert.rejects(lista(api(doze(-1), { paginasDeclaradas: 4 })), /12 versões em 4 páginas de 5; paginação incoerente/);
+  await assert.rejects(lista(api(doze(), { totalDeclarado: 7 })), /10 versões lidas, acima das 7/);
+  await assert.rejects(lista(api(doze(), { info: 'documentado', paginasDeclaradas: 2 })), /página 3 trouxe versões além das 2 páginas declaradas/);
+  await assert.rejects(lista(api(doze(), { paginasDeclaradas: 2 })), /12 versões em 2 páginas de 5; paginação incoerente/);
+  await assert.rejects(lista(api(doze(), { paginasDeclaradas: 4 })), /12 versões em 4 páginas de 5; paginação incoerente/);
 });
 
 test('result_info declarado é conferido campo a campo', async () => {
-  const itens = (n) => Array.from({ length: n }, (_, i) => ({ id: `g${i}` }));
-  await assert.rejects(lista(resposta({ result: itens(2), result_info: { count: 3 } })), /declara 3 versões e trouxe 2/);
-  await assert.rejects(lista(resposta({ result: [], result_info: { total_count: -1 } })), /result_info\.total_count inválido/);
-  await assert.rejects(lista(resposta({ result: [], result_info: { total_pages: '0' } })), /result_info\.total_pages inválido/);
-  await assert.rejects(lista(resposta({ result: [], result_info: 'x' })), /result_info fora do formato/);
-  await assert.rejects(lista(resposta({ result: [], result_info: [] })), /result_info fora do formato/);
-  await assert.rejects(lista(resposta({ result: itens(6), result_info: { total_count: 6 } })), /6 versões, acima de 5/);
-  const porPagina = (f) => ({ buscar: async (url) => { const page = Number(new URL(url).searchParams.get('page')); return Response.json({ success: true, result: itens(5).map((v) => ({ id: `${v.id}-${page}` })), result_info: f(page) }); } });
-  await assert.rejects(lista(porPagina((page) => ({ total_count: 20 + page }))), /totais declarados mudaram na página 2/);
-  await assert.rejects(lista(porPagina((page) => (page === 1 ? { total_count: 20 } : {}))), /totais declarados mudaram na página 2/);
-  await assert.rejects(lista(porPagina((page) => (page === 1 ? {} : { total_count: 20 }))), /totais declarados mudaram na página 2/);
+  const v = doze();
+  const info = (ri) => {
+    const a = api(v, { info: 'documentado' });
+    const original = a.buscar;
+    return { buscar: async (url, init) => {
+      const r = await original(url, init);
+      if (new URL(url).pathname !== RAIZ) return r;
+      const corpo = await r.json();
+      return Response.json({ ...corpo, result_info: ri(Number(new URL(url).searchParams.get('page')), corpo.result.length) });
+    } };
+  };
+  await assert.rejects(lista(info((p, n) => ({ count: n + 1 }))), /declara 6 versões e trouxe 5/);
+  await assert.rejects(lista(info(() => ({ total_count: -1 }))), /result_info\.total_count inválido/);
+  await assert.rejects(lista(info(() => ({ total_pages: '0' }))), /result_info\.total_pages inválido/);
+  await assert.rejects(lista(info(() => 'x')), /result_info fora do formato/);
+  await assert.rejects(lista(info(() => [])), /result_info fora do formato/);
+  await assert.rejects(lista(info((page) => ({ total_count: 20 + page }))), /totais declarados mudaram na página 2/);
+  await assert.rejects(lista(info((page) => (page === 1 ? { total_count: 12 } : {}))), /totais declarados mudaram na página 2/);
+  await assert.rejects(lista(info((page) => (page === 1 ? {} : { total_count: 12 }))), /totais declarados mudaram na página 2/);
+  await assert.rejects(lista(api(v, { paginas: (page, items) => (page === 1 ? v.slice(0, 6) : items) })), /6 versões, acima de 5/);
+  assert.equal((await lista(info(() => null))).versoes, 12);
 });
 
-test('total zero com páginas declaradas para antes de qualquer conclusão', async () => {
-  const a = api([], { paginasDeclaradas: 7 });
+test('lista vazia com sete páginas declaradas para na primeira página', async () => {
+  const a = api(doze(), { ate: 0, paginasDeclaradas: 7 });
   await assert.rejects(lista(a), /0 versões em 7 páginas de 5; paginação incoerente/);
-  assert.equal(a.pedidos.length, 1);
-  for (const paginas of [0, 1]) assert.deepEqual(await lista(api([], { paginasDeclaradas: paginas })), { versoes: 0, comTag: [] });
-  await assert.rejects(lista(api(doze(-1), { totalDeclarado: 0, paginasDeclaradas: 3 })), /paginação incoerente/);
-  await assert.rejects(lista(api([], { info: 'documentado', paginasDeclaradas: 7 })), /terminou na página 0, mas a API declara 7/);
+  assert.deepEqual(a.listas(), ['1']);
+  await assert.rejects(lista(api(doze(), { totalDeclarado: 0, paginasDeclaradas: 3 })), /paginação incoerente/);
+  await assert.rejects(lista(api(doze(), { ate: 0, info: 'documentado', paginasDeclaradas: 7 })), /terminou na página 0, mas a API declara 7/);
+  await assert.rejects(lista(api(doze(), { ate: 0, info: 'documentado' })), /não traz a versão mais recente/);
 });
 
-test('devolve todas as versões com a tag (duplicata)', async () => {
-  const v = doze(2);
-  v[9].annotations = { 'workers/tag': TAG };
-  assert.deepEqual((await lista(api(v, { info: 'documentado' }))).comTag, ['v2', 'v9']);
+test('devolve todas as versões com a tag (duplicata) e nenhuma quando falta', async () => {
+  assert.deepEqual((await lista(api(doze([10, 3]), { info: 'documentado' }))).comTag, [id(10), id(3)]);
+  assert.deepEqual(so(await lista(api(doze()))), { versoes: 12, comTag: [] });
 });
 
-test('nenhuma versão com a tag', async () => {
-  assert.deepEqual(await lista(api(doze(-1))), { versoes: 12, comTag: [] });
-  assert.deepEqual(await lista(api([])), { versoes: 0, comTag: [] });
+test('workers/tag vem de annotations, documentado na Workers API; fora do formato reprova', async () => {
+  const sem = doze().map(({ annotations, ...v }) => v);
+  assert.deepEqual(so(await lista(api(sem, { info: 'documentado' }))), { versoes: 12, comTag: [] });
+  const semTag = doze().map((v) => ({ ...v, annotations: { 'workers/message': 'm' } }));
+  semTag[4].annotations['workers/tag'] = TAG;
+  assert.deepEqual((await lista(api(semTag, { info: 'documentado' }))).comTag, [id(8)]);
+  for (const annotations of [null, 'x', [TAG]]) {
+    await assert.rejects(lista(api(doze().map((v) => ({ ...v, annotations })))), /annotations fora do formato/);
+  }
+  await assert.rejects(lista(api(doze().map((v) => ({ ...v, annotations: { 'workers/tag': 7 } })))), /workers\/tag fora do formato/);
+  for (const porPagina of [0, 101, 2.5]) await assert.rejects(lista(api([]), { porPagina }), /de 1 a 100/);
 });
 
-test('resposta fora do formato, versão sem id e paginação sem fim reprovam', async () => {
-  await assert.rejects(lista(api(doze(7), { quebraNa: 2 })), /fora do formato/);
-  const infinita = { buscar: async (url) => { const p = new URL(url).searchParams.get('page'); return Response.json({ success: true, result: Array.from({ length: 5 }, (_, i) => ({ id: `x${p}-${i}` })) }); } };
+test('resposta fora do formato e paginação sem fim reprovam', async () => {
+  await assert.rejects(lista(api(doze(), { quebraNa: 2 })), /página 2 da lista de versões fora do formato \(HTTP 502\)/);
+  const v = historico(400);
+  const infinita = api(v, { info: 'documentado', paginas: (page) => v.slice(((page - 1) % 3) * 5, ((page - 1) % 3) * 5 + 5).map((x) => ({ ...x, id: id(1000 * page + x.number), number: 1000 * page + x.number })), ultima: { ...v[0], id: id(99999), number: 99999 } });
   await assert.rejects(lista(infinita, { maxPaginas: 3 }), /mais de 3 páginas/);
-  await assert.rejects(lista(resposta({ result: [{}] })), /sem id/);
-  await assert.rejects(lista(resposta({ result: {} })), /fora do formato/);
-  await assert.rejects(lista(resposta({ result: { items: [] } })), /fora do formato/);
+  await assert.rejects(lista(api(doze(), { paginas: () => ({ items: [] }) })), /fora do formato/);
+  await assert.rejects(lista(api(doze(), { paginas: () => [{}] })), /sem id UUID/);
   await assert.rejects(lista({ buscar: async () => Response.json({ success: false, errors: [] }) }), /fora do formato/);
   await assert.rejects(listarVersoes({ base: 'x', chave: 'k', conta: CONTA, tag: 'curta', buscar: async () => null }), /12 hex/);
-});
-
-test('workers/tag vem de annotations, documentado na lista da Workers API; fora do formato reprova', async () => {
-  const sem = doze(-1).map(({ annotations, ...v }) => v);
-  assert.deepEqual(await lista(api(sem, { info: 'documentado' })), { versoes: 12, comTag: [] });
-  const semTag = doze(-1).map((v) => ({ ...v, annotations: { 'workers/message': 'm' } }));
-  semTag[4].annotations['workers/tag'] = TAG;
-  assert.deepEqual((await lista(api(semTag, { info: 'documentado' }))).comTag, ['v4']);
-  for (const annotations of [null, 'x', [TAG]]) {
-    await assert.rejects(lista(resposta({ result: [{ id: 'a', annotations }] })), /annotations fora do formato/);
-  }
-  await assert.rejects(lista(resposta({ result: [{ id: 'a', annotations: { 'workers/tag': 7 } }] })), /workers\/tag fora do formato/);
-  for (const porPagina of [0, 101, 2.5]) await assert.rejects(lista(api([]), { porPagina }), /de 1 a 100/);
 });
