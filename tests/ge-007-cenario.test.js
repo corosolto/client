@@ -177,7 +177,7 @@ test('scenario settings keep live preferences and isolate forced values', async 
   const source = await readFile(new URL('../public/js/main.js', import.meta.url), 'utf8');
   const expression = source.match(/: cenarioLancamento \? (.*)\n    : ehMapaJavaporcos/)[1];
   const settings = { sens: 1, invertY: false, quality: 'low', fxFlash: 'off', camView: 'third', wpnMode: 'primary', allyBots: 2, enemyBots: 3, difficulty: 'hard', pinnedChars: ['x'] };
-  const match = new Function('settings', `return ${expression}`)(settings);
+  const match = new Function('settings', 'ehMapaJavaporcos', 'mapaLancamento', 'equipeJavaporcos', `return ${expression}`)(settings, () => false, 'piscina_treta', null);
   settings.sens = 2; settings.invertY = true;
   assert.equal(match.sens, 2); assert.equal(match.invertY, true);
   match.sens = 1.5; assert.equal(settings.sens, 1.5);
@@ -190,14 +190,18 @@ test('scenario settings keep live preferences and isolate forced values', async 
   match.pinnedChars.push('y'); assert.deepEqual(settings.pinnedChars, ['x']);
 });
 
-test('stored horde options do not reach the scenario horde', async () => {
+test('a horde scenario plays the default rules and defenders, whatever was saved', async () => {
   const { readFile } = await import('node:fs/promises');
   const { regrasDaInvasao } = await import('../public/js/javaporcos_partida.js');
   const source = await readFile(new URL('../public/js/main.js', import.meta.url), 'utf8');
   const expression = source.match(/: cenarioLancamento \? (.*)\n    : ehMapaJavaporcos/)[1];
-  const settings = { javaporcos: { times: 3, defensores: 5, fim: 'tempo', minutos: 9, wipe: 'partida', criterio: 'abates' }, pinnedChars: [] };
-  const match = new Function('settings', `return ${expression}`)(settings);
+  const { ehMapaJavaporcos } = await import('../public/js/maps.js');
+  const { equipeJavaporcos } = await import('../public/js/javaporcos_equipe.js');
+  const settings = { javaporcos: { times: 3, defensores: 5, fim: 'tempo', minutos: 9, wipe: 'partida', criterio: 'abates' }, allyBots: 7, enemyBots: 4, pinnedChars: [] };
+  const match = new Function('settings', 'ehMapaJavaporcos', 'mapaLancamento', 'equipeJavaporcos', `return ${expression}`)(settings, ehMapaJavaporcos, 'vila_da_mata', equipeJavaporcos);
   assert.deepEqual(regrasDaInvasao(match.javaporcos), regrasDaInvasao({}));
+  // defensores padrão da horda solo, não o adversário único dos outros mapas
+  assert.equal(match.allyBots, 3); assert.equal(match.enemyBots, 0); assert.equal(match.javaporcos.defensores, 4);
   assert.equal(regrasDaInvasao(match.javaporcos).times, 2);
   assert.equal(regrasDaInvasao(match.javaporcos).ondas, 8);
 });
