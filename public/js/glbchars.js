@@ -1491,10 +1491,27 @@ class CharController {
     if (!pendente.pilot()) { this._strafePiloto = null; return false; }
     const noAr = (a) => a?.isScheduled() && a.enabled && a.getEffectiveWeight() > PESO_DE_TROCA;   // ação parada guarda peso 1
     if (Object.keys(pendente.clips).some(name => noAr(this.actions[name]))) return false;
-    for (const [name, clip] of Object.entries(pendente.clips)) this.actions[name] = this.mixer.clipAction(clip);
+    for (const [name, clip] of Object.entries(pendente.clips)) this._herdaAcao(this.actions[name], this.actions[name] = this.mixer.clipAction(clip));
     this._strafePiloto = null;
     this._strafeReady = true;
     return true;
+  }
+
+  // a ação nova assume o lugar da velha (par, estado único, saída) com a fase, o peso e o fade dela
+  _herdaAcao(velha, nova) {
+    if (!velha || velha === nova) return;
+    if (velha.isScheduled() && velha.enabled) {
+      const fase = velha.getClip().duration > 0 ? velha.time / velha.getClip().duration : 0;
+      nova.setLoop(THREE.LoopRepeat, Infinity); nova.time = fase * nova.getClip().duration;
+      nova.weight = velha.weight; nova.enabled = true; nova.play();
+      const fade = velha._weightInterpolant, agora = this.mixer.time;
+      if (fade) nova._scheduleFading(Math.max(0, fade.parameterPositions[1] - agora), fade.evaluate(agora)[0], fade.sampleValues[1]);
+    }
+    if (this._locoA === velha) this._locoA = nova;
+    if (this._locoB === velha) this._locoB = nova;
+    if (this.cur === velha) this.cur = nova;
+    if (this._locoSaindo?.delete(velha)) this._locoSaindo.add(nova);
+    velha.stop();
   }
 
   _startReloadClip() {

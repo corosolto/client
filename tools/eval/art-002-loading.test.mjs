@@ -48,9 +48,11 @@ if (!process.argv[2]) {
   await G.preloadCharacterAssets(['esquerdomacho'], { weapons: ['ak'] });
   const make = () => G.buildCharacterModel(CHARACTERS.find((x) => x.id === 'esquerdomacho'), { weaponId: 'ak' }).ctrl;
   const grenade = make(), reload = make(), changed = make();
-  // um controle por direção de chegada: W+D e as outras sete
+  // um controle por direção de chegada (W+D e as outras sete) e um para diagonal, um quadro reto, diagonal
   const direcoes = Array.from({ length: 8 }, (_, k) => ({ k, ang: k * Math.PI / 4, ctrl: make() }));
+  const flick = make();
   for (const d of direcoes) d.ctrl._requestExtras();
+  flick._requestExtras();
   grenade.grenade(2); reload.reload(2); changed._requestExtras(); changed.weaponId = 'pistol';
   const waitFor = async (predicate, message) => {
     for (let i = 0; i < 400 && !predicate(); i++) await new Promise((r) => setTimeout(r, 5));
@@ -77,6 +79,7 @@ if (!process.argv[2]) {
     return soma;
   };
   for (const d of direcoes) for (let i = 0; i < 20; i++) passo(d.ctrl, d.ang);
+  for (let i = 0; i < 20; i++) passo(flick, Math.PI / 4);
   releaseRight();
   if (scenario === 'delay') {
     // W+D (e as outras direções) na chegada, depois só W com resíduo lateral de ponto flutuante: a troca não pode ficar presa
@@ -91,6 +94,20 @@ if (!process.argv[2]) {
       assert.ok(Math.abs(p - 1) < 0.02, `direction ${d.k}: locomotion weight ${p.toFixed(3)} settles at 1 after the swap`);
       console.log(`direction ${d.k}: swap after ${quadros} frame(s)`);
     }
+    // diagonal, um quadro reto, diagonal de novo: a ação do piloto assume o lugar e o peso total segue em 1
+    await waitFor(() => flick._strafePiloto, 'pilot arrives on the flick controller');
+    const sequencia = [...Array(10).fill(Math.PI / 4), 0, ...Array(40).fill(Math.PI / 4)];
+    let piorPeso = 1;
+    sequencia.forEach((ang, i) => {
+      passo(flick, ang);
+      const p = pesoTotal(flick);
+      piorPeso = Math.min(piorPeso, p);
+      assert.ok(Math.abs(p - 1) < 0.02, `flick: locomotion weight ${p.toFixed(3)} at frame ${i}`);
+    });
+    console.log(`flick: lowest locomotion weight ${piorPeso.toFixed(3)}`);
+    assert.ok(flick._strafeReady, 'flick: pilot bound after the straight frame');
+    assert.equal(flick._locoB, flick.actions.strafe_right, 'flick: pilot strafe took the pair slot');
+    assert.ok(flick.actions.strafe_right.isRunning(), 'flick: pilot strafe plays in the pair');
     // o piloto chega com o strafe compartilhado no ar: a troca espera o strafe sair, sem salto de pose
     await waitFor(() => grenade._strafePiloto, 'pilot arrives');
     const sharedBefore = shared.getEffectiveWeight();
@@ -113,10 +130,9 @@ if (!process.argv[2]) {
     assert.ok(grenade._strafeReady, 'pilot binds once the strafe has almost no weight');
     assert.ok(pesoNaTroca <= 0.02, `swap only with the shared strafe at or below 0.02 weight (was ${pesoNaTroca})`);
     assert.notEqual(grenade.actions.strafe_right, shared, 'pilot replaces shared action');
+    assert.equal(shared.isRunning(), false, 'shared strafe stops after the swap');
     grenade.update(1 / 60, 1, true, 3.5, false, 3.5);
     assert.ok(grenade.actions.strafe_right.isRunning(), 'pilot plays on existing controller');
-    assert.ok(grenade.actions.strafe_right._weightInterpolant, 'pilot fades in from zero');
-    assert.ok(grenade.actions.strafe_right.getEffectiveWeight() < 0.5, 'pilot enters by fade, not at full weight');
   } else {
     await waitFor(() => grenade._strafeFailed, 'failure is reported');
     assert.equal(grenade._strafeReady, false, 'failed pilot is not ready');
