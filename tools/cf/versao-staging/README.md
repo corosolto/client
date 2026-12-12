@@ -48,7 +48,9 @@ uma API falsa), compare as linhas do registro com as tabelas e só então mude a
 
 O POST de versão passa uma vez por execução do workflow: o primeiro cria o marcador
 `post-versao` em `--estado` (abertura exclusiva) antes de repassar, e qualquer outro POST,
-inclusive o retry interno do wrangler depois de timeout ou 5xx, recebe 403.
+inclusive o retry interno do wrangler depois de timeout ou 5xx, recebe 403. A reexecução do
+run (`github.run_attempt` acima de 1) é recusada no primeiro passo, porque o `--estado` do run
+anterior se perdeu e o POST dele pode ter gravado a versão sem aparecer ainda na lista.
 
 ### Perfil `r2`
 
@@ -89,3 +91,6 @@ O `npm ci` e o `npm run build:cf` do commit enviado rodam código de terceiros. 
 ```bash
 node --test tools/cf/versao-staging/tests/*.test.mjs
 ```
+
+`tests/passos.mjs` extrai os blocos `run:` do workflow, e `tests/workflow.test.mjs` roda o texto
+real desses passos com comandos e API falsos.

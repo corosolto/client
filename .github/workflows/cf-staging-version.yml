@@ -13,6 +13,12 @@ name: cf-staging-version
 # `wrangler versions deploy`. Nada neste workflow muda configuração ou tráfego do Worker.
 # Toda chamada à API passa por tools/cf/versao-staging/proxy-api.mjs, que recusa o que não está
 # na lista do envio (inclusive o PATCH de tags) e reprova o run.
+#
+# Uma versão por disparo: o proxy deixa passar um POST de versão, e a reexecução de um run
+# (github.run_attempt > 1) é recusada, porque o POST anterior pode ter gravado a versão sem
+# que a lista já a mostre. Confira a lista de versões do csb-staging e dispare um run novo.
+# Entre disparos separados a lista pode atrasar: uma segunda versão com a mesma tag criada
+# assim é detectada depois do envio e reprova o run. Nenhuma versão é promovida, nem a duplicada.
 
 on:
   workflow_dispatch:
@@ -53,13 +59,18 @@ jobs:
         env:
           SHA: ${{ inputs.sha }}
           REVISAO: ${{ inputs.revisao }}
+          TENTATIVA: ${{ github.run_attempt }}
         run: |
           set -euo pipefail
+          [ "$TENTATIVA" = 1 ] || {
+            echo "::error::reexecução (tentativa $TENTATIVA) recusada: o POST anterior pode ter criado a versão. Confira a lista de versões do csb-staging e dispare um run novo"
+            exit 1
+          }
           [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::sha precisa ter 40 hex minúsculos"; exit 1; }
           [[ "$REVISAO" =~ ^https://github\.com/corosolto/client/pull/[0-9]+(#[A-Za-z0-9_-]+)?$ ]] || { echo "::error::revisao precisa ser um link de PR do corosolto/client, numa linha"; exit 1; }
           # Ancestral de staging não basta: staging aceita merge sem aprovação. Só o commit
           # aprovado, gravado acima por PR revisado, recebe o token.
-          [ -n "$SHA_APROVADO" ] && [ -n "$REVISAO_APROVADA" ] || { echo "::error::nenhum commit aprovado gravado no workflow"; exit 1; }
+          if [ -z "$SHA_APROVADO" ] || [ -z "$REVISAO_APROVADA" ]; then echo "::error::nenhum commit aprovado gravado no workflow"; exit 1; fi
           [ "$SHA" = "$SHA_APROVADO" ] || { echo "::error::$SHA não é o commit aprovado ($SHA_APROVADO)"; exit 1; }
           [ "$REVISAO" = "$REVISAO_APROVADA" ] || { echo "::error::revisao não é a que aprovou $SHA_APROVADO"; exit 1; }
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
