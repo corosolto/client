@@ -287,6 +287,10 @@ jobs:
       - name: Structured workflow guards reject unsafe merges
         if: ${{ always() && !cancelled() && steps.deps.outcome == 'success' }}
         run: npm run eval:workflowguards
+      # Node 22 não aceita diretório no --test; o glob lista os arquivos. Precisa de find e stat GNU.
+      - name: cf-staging-version tools run the real steps against a fake API
+        if: ${{ always() && !cancelled() && steps.deps.outcome == 'success' }}
+        run: node --test tools/cf/versao-staging/tests/*.test.mjs
       - name: Duration-based sharding preserves full coverage
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: node --test tests/eval-duration-shards.test.mjs

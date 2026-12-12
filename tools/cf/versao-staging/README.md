@@ -141,3 +141,4 @@ node --test tools/cf/versao-staging/tests/*.test.mjs
 
 `tests/passos.mjs` extrai os blocos `run:` do workflow, e `tests/workflow.test.mjs` roda o texto
 real desses passos com comandos e API falsos.
+O job `reguas-e-site` do `pr-fast` (`.github/workflows/ci.yml`) roda o mesmo comando em todo PR.
