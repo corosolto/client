@@ -1577,6 +1577,15 @@ class CharController {
 
   _setLocoSemDirecao() { this._to(this._loco); }
 
+  _multiplicador(x) { return x.weight > 0 ? Math.min(1, x.getEffectiveWeight() / x.weight) : 0; }
+
+  // sai do multiplicador atual (fadeOut parte de 1 e saltava a pose no meio do fade-in), sem mexer em `weight`:
+  // tiro e pulo reproduzem a ação com reset(), que preserva o peso base
+  _saiLoco(x, fade) {
+    x._scheduleFading(fade, this._multiplicador(x), 0);
+    (this._locoSaindo ??= new Set()).add(x);
+  }
+
   _setLocoPar(an, bn, mix) {
     const a = this.actions[an], b = this.actions[bn];
     if (!a) return false;
@@ -1587,14 +1596,9 @@ class CharController {
          (run|strafe_right) ↔ (strafe_left|run) a cada quadro e o reset() devolvia o run ao
          quadro 0 com peso de fade-in — bot deslizando parado na pose (Operação Flávio). */
       const vivos = this._locoA ? [this._locoA, this._locoB] : [this.cur];
-      // sai do multiplicador atual (fadeOut parte de 1 e saltava a pose no meio do fade-in), sem mexer em `weight`:
-      // tiro e pulo reproduzem a ação com reset(), que preserva o peso base
       const saindo = this._locoSaindo ??= new Set();
-      const multiplicador = x => x.weight > 0 ? Math.min(1, x.getEffectiveWeight() / x.weight) : 0;
-      const sai = x => {
-        x._scheduleFading(FADE, multiplicador(x), 0);   // o que fadeOut() faz, partindo do multiplicador atual em vez de 1
-        saindo.add(x);
-      };
+      const multiplicador = x => this._multiplicador(x);
+      const sai = x => this._saiLoco(x, FADE);
       if (this.cur && !vivos.includes(this.cur)) sai(this.cur);
       for (const x of vivos) if (x && x !== a && x !== b) sai(x);
       for (const action of b ? [a, b] : [a]) {
@@ -1642,14 +1646,20 @@ class CharController {
     // Sair do par 8-way para um clipe que já toca nele (fallback sem strafe, LOD≥2) segue a
     // fase: reiniciar ali congelava o ciclo de pernas a cada troca de setor.
     const herda = !once && (a === this._locoA || a === this._locoB) && a.isRunning();
-    if (this._locoA && this._locoA !== a) this._locoA.fadeOut(fade);
-    if (this._locoB && this._locoB !== a) this._locoB.fadeOut(fade);
+    // laço sai como no par (fica em _locoSaindo): quem volta logo, como o lado num toque curto que passa por idle, segue a fase
+    const sai = x => { if (once) x.fadeOut(fade); else this._saiLoco(x, fade); };
+    if (this._locoA && this._locoA !== a) sai(this._locoA);
+    if (this._locoB && this._locoB !== a) sai(this._locoB);
     this._locoA = null; this._locoB = null; this._locoAName = null; this._locoBName = null; this._locoMix = 0;
     if (a !== this.actions.jump) this.jumping = false;
+    const estavaSaindo = this._locoSaindo?.delete(a);   // quem entra deixa de sair
+    const volta = estavaSaindo && !once && !herda && restart && a !== this.actions.jump && a.isRunning();
+    const pesoAntes = volta ? a.weight * this._multiplicador(a) : 0;
     // O par escreve `weight` (1−mix / mix): sem devolver 1, o clipe voltava com o peso velho
     // do par (até 0) e o resto do esqueleto ia para a pose de ligação.
     a.weight = 1;
-    if (!herda) {
+    if (volta) a._scheduleFading(fade, Math.min(1, pesoAntes), 1);   // mesma contribuição de antes, sem reset()
+    else if (!herda) {
       if (restart) {
         a.reset();
         a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity);
@@ -1657,7 +1667,7 @@ class CharController {
       }
       a.enabled = true; a.fadeIn(fade); a.play();
     }
-    if (this.cur && this.cur !== a) this.cur.fadeOut(fade);
+    if (this.cur && this.cur !== a && (once || !this._locoSaindo?.has(this.cur))) sai(this.cur);
     this.cur = a;
     this.curName = name;   // nome do estado atual — o clamp de frente do mount lê daqui
     // pé no chão: o offset do clipe que ENTRA (ver footOffset)
