@@ -19,7 +19,7 @@ if (process.argv.includes('--self-test')) {
     'compartilhado-trocado': (o) => motivos(o).has('direction'), 'ciclo-invertido': (o) => motivos(o).has('asset'),
     'estado-trocado': (o) => motivos(o).has('direction'), 'tempo-negativo': (o) => motivos(o).has('direction'),
     'relogio-vaivem': (o) => motivos(o).has('clock'), 'relogio-lento': (o) => motivos(o).has('clock'), 'voltas-limitadas': (o) => motivos(o).has('clock'),
-    'duracao-maior': (o) => motivos(o).has('asset'), degraus: (o) => motivos(o).has('asset'), 'corte-de-lado': (o) => motivos(o).has('fade'),
+    'duracao-maior': (o) => motivos(o).has('asset'), degraus: (o) => motivos(o).has('asset'), 'corte-de-lado': (o) => motivos(o).has('fade'), 'corte-no-fade': (o) => motivos(o).has('fade'), 'pausa-no-fade': (o) => motivos(o).has('fade'),
   };
   for (const mutant of ['', ...Object.keys(mira)]) {
     const result = spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...(mutant ? [`--mutante=${mutant}`] : [])], { cwd: root, encoding: 'utf8' });
@@ -360,13 +360,26 @@ for (const [sai, entra] of [['strafe_left', 'strafe_right'], ['strafe_right', 's
   for (let i = 0; i < 120; i++) step(0, 0);
   for (let i = 0; i < aquecimento + 30; i++) step(1, lado(sai));
   step(1, lado(entra));
-  // peso que a ação de fato aplica: parada ou desligada não pesa, mesmo guardando o último peso calculado
-  const peso = (n) => (acoesPiloto[n].isRunning() ? acoesPiloto[n].getEffectiveWeight() : 0);
+  // peso que o mixer aplica: toda ação ativa nele conta, inclusive pausada; parada (stop) não pesa
+  const peso = (n) => (acoesPiloto[n].isScheduled() ? acoesPiloto[n].getEffectiveWeight() : 0);
   const wSai = peso(sai), wEntra = peso(entra);
-  for (let i = 0; i < Math.ceil(0.5 * fps); i++) step(1, lado(entra));
-  const fimSai = peso(sai), fimEntra = peso(entra);
-  console.log(`${sai}->${entra}: first frame out=${wSai.toFixed(3)} in=${wEntra.toFixed(3)}, after fade out=${fimSai.toFixed(3)} in=${fimEntra.toFixed(3)}`);
-  if (!(wSai > 0.5 && wEntra > 0 && wEntra < 0.5 && Math.abs(wSai + wEntra - 1) < 0.05 && fimSai === 0 && Math.abs(fimEntra - 1) < 1e-6)) reasons.add('fade');
+  // quadro a quadro pelo fade: quem sai só desce, quem entra só sobe, nenhum passo maior que 1,5 vez o do
+  // primeiro quadro, e a soma fica em 1. Corte no meio do fade ou pausa com peso guardado reprovam aqui.
+  const ritmoFade = wEntra, quadros = [[wSai, wEntra]];
+  for (let i = 0; i < Math.ceil(0.5 * fps); i++) {
+    if (i === 0 && process.argv.includes('--mutante=corte-no-fade')) acoesPiloto[sai].stop();
+    if (i === 0 && process.argv.includes('--mutante=pausa-no-fade')) { const a = acoesPiloto[sai]; a.paused = true; a.stopFading(); a.setEffectiveWeight(1); }
+    step(1, lado(entra));
+    quadros.push([peso(sai), peso(entra)]);
+  }
+  const [fimSai, fimEntra] = quadros[quadros.length - 1];
+  const continuo = quadros.every(([o, n], i) => {
+    if (!i) return true;
+    const [o0, n0] = quadros[i - 1];
+    return o <= o0 + 1e-6 && n >= n0 - 1e-6 && o0 - o <= ritmoFade * 1.5 + 1e-6 && n - n0 <= ritmoFade * 1.5 + 1e-6 && Math.abs(o + n - 1) < 0.05;
+  });
+  console.log(`${sai}->${entra}: first frame out=${wSai.toFixed(3)} in=${wEntra.toFixed(3)}, after fade out=${fimSai.toFixed(3)} in=${fimEntra.toFixed(3)}, per-frame ${continuo ? 'continuous' : 'jump'}`);
+  if (!(continuo && wSai > 0.5 && wEntra > 0 && wEntra < 0.5 && Math.abs(wSai + wEntra - 1) < 0.05 && fimSai === 0 && Math.abs(fimEntra - 1) < 1e-6)) reasons.add('fade');
 }
 for (let i = 0; i < 120; i++) step(0, 0);
 for (const [id, weapon] of [['esquerdomacho', 'pistol'], ['mst', 'ak']]) {
