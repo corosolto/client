@@ -106,7 +106,9 @@ envio:
 4. Completude, sempre, com ou sem totais: a lista precisa trazer todo `number` que a [retenção
    documentada](https://developers.cloudflare.com/workers/versions-and-deployments/#version-retention)
    mantém: as 100 mais recentes, e toda versão mais nova que alguma listada criada há mais de 31 dias
-   (30 documentados e um de folga para o relógio). Abaixo disso, uma ausência é versão apagada; a
+   (30 documentados e um de folga para o relógio). Abaixo disso a retenção permite a ausência, mas
+   não prova que a versão foi apagada, nem as leituras de `latest`, da lista e dos deployments são
+   atômicas entre si; quem responde pelas versões antigas é o `VERSAO_BASE` revisado (abaixo). A
    versão implantada, que a retenção também mantém, já foi conferida no item 3.
 
 Com mais de 100 versões em 30 dias, nenhuma versão listada prova que as ausentes têm mais de 30
