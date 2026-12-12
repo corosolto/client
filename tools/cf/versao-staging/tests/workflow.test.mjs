@@ -260,6 +260,23 @@ test('URL de preview fora da forma estrita para antes da verificação', async (
     assert.doesNotMatch(r.saidas, /^url=/m, sufixo);
     assert.equal(api.estado.posts, 1);
   }
+  const previa = (id, sub) => `https://${id.slice(0, 8)}-csb-staging.${sub}.workers.dev`;
+  const multilinha = await apiFalsa({ sufixo: '-csb-staging.outro.workers.dev', urls: (id) => [id === ID ? `${previa(id, 'falso')}\n${previa(id, 'outro')}` : previa(id, 'falso')] });
+  t.after(multilinha.fecha);
+  const rm = await ensaioEnvio(t, multilinha);
+  assert.equal(rm.codigo, 1, rm.saida);
+  assert.equal(multilinha.estado.posts, 1);
+  assert.match(rm.saida, new RegExp(`versão ${ID} com caractere de controle em urls`));
+  assert.doesNotMatch(rm.saidas, /^url=/m);
+  for (const urls of [(id) => [previa(id, 'falso'), `${previa(id, 'falso')}/`], (id) => [previa(id, 'falso'), previa(id, 'falso')]]) {
+    const dupla = await apiFalsa({ urls });
+    t.after(dupla.fecha);
+    const rd = await ensaioEnvio(t, dupla);
+    assert.equal(rd.codigo, 1, rd.saida);
+    assert.equal(dupla.estado.posts, 1);
+    assert.match(rd.saida, /não está nas urls da versão .* ou aparece mais de uma vez/);
+    assert.doesNotMatch(rd.saidas, /^url=/m);
+  }
   const semCampo = await apiFalsa({ urls: () => undefined });
   t.after(semCampo.fecha);
   const r0 = await ensaioEnvio(t, semCampo);

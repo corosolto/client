@@ -166,11 +166,13 @@ antes do POST.
 
 O wrangler monta a URL de preview com o sufixo que lê em `GET /workers/workers/csb-staging`, e esse
 valor sozinho não prova a que versão a URL leva. Depois do envio, o passo aceita a URL só se ela tem
-a forma `https://<8 hex do ID>-csb-staging.<subdomínio>.workers.dev` (com `/` final opcional) e é,
-sem a `/` final, uma das `urls` da versão criada na lista da Workers API. O campo é obrigatório no
-contrato ("All routable URLs that always point to this version. Does not include alias URLs");
-versão sem ele, ou com algo além de lista de strings, reprova a leitura, e lista que não traz a URL
-reprova o passo sem gravar `url` na saída. O resumo marca a URL do wrangler como ainda não conferida
+a forma `https://<8 hex do ID>-csb-staging.<subdomínio>.workers.dev` (com `/` final opcional) e é
+igual, inteira, a exatamente um elemento das `urls` da versão criada na lista da Workers API (o
+elemento pode ter a `/` final). O campo é obrigatório no contrato ("All routable URLs that always
+point to this version. Does not include alias URLs"); versão sem ele, com algo além de lista de
+strings, ou com caractere de controle (quebra de linha inclusive) em qualquer elemento reprova a
+leitura. Lista que não traz a URL, ou que a traz mais de uma vez, reprova o passo sem gravar `url`
+na saída. O resumo marca a URL do wrangler como ainda não conferida
 até essa checagem passar.
 
 ## Isolamento

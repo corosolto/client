@@ -300,10 +300,10 @@ jobs:
             echo "::error::URL de preview inesperada: $URL"; exit 1
           fi
           URL="${URL%/}"
-          # A origem precisa ser uma das `urls` que a Workers API documenta para a versão criada.
-          URLS=$(jq -r --arg id "$POSTADA" '(.urlsComTag[$id] // []) | .[] | sub("/$"; "")' "$RUNNER_TEMP/versoes-depois.json")
-          if ! grep -Fqx -- "$URL" <<< "$URLS"; then
-            echo "::error::URL de preview $URL não está nas urls da versão $POSTADA na Workers API (${URLS//$'\n'/ })"; exit 1
+          # A origem precisa ser, inteira, exatamente um elemento das `urls` da versão criada na Workers API.
+          if ! jq -e --arg id "$POSTADA" --arg url "$URL" \
+            '[(.urlsComTag[$id] // [])[] | select(. == $url or . == $url + "/")] | length == 1' "$RUNNER_TEMP/versoes-depois.json" > /dev/null; then
+            echo "::error::URL de preview $URL não está nas urls da versão $POSTADA na Workers API, ou aparece mais de uma vez ($(jq -c --arg id "$POSTADA" '.urlsComTag[$id] // []' "$RUNNER_TEMP/versoes-depois.json"))"; exit 1
           fi
           echo "URL conferida com as urls da versão: $URL" >> "$GITHUB_STEP_SUMMARY"
           echo "version_id=$VERSION_ID" >> "$GITHUB_OUTPUT"

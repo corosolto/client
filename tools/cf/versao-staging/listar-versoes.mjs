@@ -29,6 +29,7 @@ function versaoDocumentada(v, onde) {
   const criada = dataHora(v.created_on);
   if (!Number.isFinite(criada)) throw new Error(`${onde}: versão ${v.id} sem created_on em RFC 3339`);
   if (!Array.isArray(v.urls) || !v.urls.every((u) => typeof u === 'string')) throw new Error(`${onde}: versão ${v.id} sem urls (lista de strings)`);
+  if (v.urls.some((u) => /\p{Cc}/u.test(u))) throw new Error(`${onde}: versão ${v.id} com caractere de controle em urls`);
   return { id: v.id, number: v.number, criada, urls: v.urls };
 }
 

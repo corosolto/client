@@ -261,6 +261,17 @@ test('workers/tag vem de annotations, documentado na Workers API; fora do format
   for (const porPagina of [0, 101, 2.5]) await assert.rejects(lista(api([]), { porPagina }), /de 1 a 100/);
 });
 
+test('urls com caractere de controle em qualquer elemento reprova a leitura', async () => {
+  for (const ruim of ['https://a.workers.dev\nhttps://b.workers.dev', 'https://a.workers.dev\r', 'https://a\u0000.workers.dev', 'https://a\u007f.workers.dev', 'https://a\u0085.workers.dev']) {
+    const v = doze();
+    v[3].urls = ['https://ok.workers.dev', ruim];
+    await assert.rejects(lista(api(v, { info: 'documentado' })), new RegExp(`versão ${id(9)} com caractere de controle em urls`), JSON.stringify(ruim));
+  }
+  const ultima = doze();
+  ultima[0] = { ...ultima[0], urls: ['https://a.workers.dev\n'] };
+  await assert.rejects(lista(api(ultima)), /versão mais recente: versão .* com caractere de controle em urls/);
+});
+
 test('acima de VERSAO_BASE, versão sem a tag legível para antes do POST', async () => {
   // A API omite annotations (opcional no contrato) e a 12 pode ser a versão deste commit.
   const sem = doze().map((v) => (v.number > 10 ? (({ annotations, ...x }) => x)(v) : v));
