@@ -1,6 +1,21 @@
-import { THREE, MAPS, initTextures, Game } from './harness.mjs';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { registerHooks } from 'node:module';
 
 const mutante = process.argv.find(arg => arg.startsWith('--mutante='))?.split('=')[1];
+if (mutante === 'sem-gradil-fallback') {
+  const mapUrl = new URL('../../public/js/map_penitenciaria.js', import.meta.url).href;
+  registerHooks({ load(url, context, next) {
+    if (url !== mapUrl) return next(url, context);
+    const source = readFileSync(new URL(url), 'utf8');
+    const before = 'if (!modeloTrechoNorte || z < 0) return;';
+    assert.equal(source.split(before).length, 2, 'mutante precisa alterar exatamente um ponto');
+    console.log(`Mutação aplicada: ${mutante}`);
+    return { format: 'module', source: source.replace(before, 'if (z < 0) return;'), shortCircuit: true };
+  } });
+}
+const { THREE, MAPS, initTextures, Game } = await import('./harness.mjs');
+const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
 const scene = new THREE.Scene();
 const world = MAPS.penitenciaria?.build(scene, await initTextures());
 if (!world) {
@@ -70,4 +85,51 @@ console.log(`PEN2 ${cellsOpen ? 'PASSA' : 'FALHA'} — ${cells.length} celas com
 console.log(`PEN3 ${obstaclesBlock && ammoTextureOk ? 'PASSA' : 'FALHA'} — ${ammo.length} caixas de munição texturizadas + ${policeCars.length} carro policial com colisão`);
 console.log(`PEN4 ${yardOk && arsenalOk && centerDensityOk ? 'PASSA' : 'FALHA'} — pátio sem campo · ${centerObstacles.length} obstáculos · ${centerWeapons.length} armas no miolo`);
 console.log(`PEN5 ${routesOk && ctfOk ? 'PASSA' : 'FALHA'} — ${nodes.length} nós · rota ${path.length} passos · 3 pontos CTF`);
-process.exit(themeOk && cellsOpen && obstaclesBlock && ammoTextureOk && yardOk && arsenalOk && centerDensityOk && routesOk && ctfOk ? 0 : 1);
+async function checkFallback() {
+  const requests = [];
+  const originalLoad = GLTFLoader.prototype.loadAsync;
+  const originalWarn = console.warn;
+  const missing = new Error('HTTP 404 da sonda');
+  const template = new THREE.Group();
+  GLTFLoader.prototype.loadAsync = async function (url) {
+    requests.push(new URL(url, 'http://127.0.0.1').pathname);
+    if (requests.length === 1) throw missing;
+    return { scene: template };
+  };
+  console.warn = (...args) => { if (!args.includes(missing)) originalWarn(...args); };
+  try {
+    const build = async () => MAPS.penitenciaria.build(new THREE.Scene(), await initTextures());
+    const expected = '/models/penitenciaria/trecho-norte.glb';
+    await MAPS.penitenciaria.preload();
+    assert.deepEqual(requests, [expected]);
+    const fallback = await build();
+    assert(!fallback.root.getObjectByName('penitenciaria-trecho-norte'), 'GLB ausente ativa a cena procedural');
+    const north = fallback.root.children.filter(o => /^penitenciaria-galeria-grade-\d+$/.test(o.name) && o.position.z === 9.7);
+    assert(north.length === 2 && north.every(o => o.visible), 'duas grades do acesso norte continuam visíveis no fallback');
+    const grate = fallback.root.children.find(o => o.isInstancedMesh
+      && o.geometry.parameters?.width === 29 && o.geometry.parameters?.depth === .22);
+    const matrix = new THREE.Matrix4();
+    assert(grate && Array.from({ length: grate.count }, (_, i) => {
+      grate.getMatrixAt(i, matrix);
+      return matrix.elements[14];
+    }).includes(18), 'grelha procedural em Z=18 permanece visível');
+    assert.deepEqual(fallback.colliders, world.colliders);
+    await MAPS.penitenciaria.preload();
+    assert.deepEqual(requests, [expected, expected], 'falha de carga permite nova tentativa');
+    const rebuilt = await build();
+    assert(rebuilt.root.getObjectByName('penitenciaria-trecho-norte'), 'GLB disponível entra na construção seguinte');
+    assert.deepEqual(rebuilt.colliders, fallback.colliders);
+  } finally {
+    GLTFLoader.prototype.loadAsync = originalLoad;
+    console.warn = originalWarn;
+  }
+}
+let fallbackOk = true;
+try {
+  await checkFallback();
+  console.log('PEN6 PASSA — 404 preserva grade, grelha e colisores; nova tentativa monta o trecho');
+} catch (error) {
+  fallbackOk = false;
+  console.error(`PEN6 FALHA — ${error.name}: ${error.message.split('\n')[0]}`);
+}
+process.exit(themeOk && cellsOpen && obstaclesBlock && ammoTextureOk && yardOk && arsenalOk && centerDensityOk && routesOk && ctfOk && fallbackOk ? 0 : 1);

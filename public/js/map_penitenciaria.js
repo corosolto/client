@@ -1,6 +1,8 @@
 // Carandiru: pátio central exposto, celas transitáveis e flancos de serviço.
-// Reautoria estrutural preservada do PR #556; esta versão usa somente geometria procedural local.
+// Reautoria estrutural preservada do PR #556.
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { assetUrl } from './data/asseturl.js';
 import { createFavelaAmbience } from './ambientlife.js';
 import { AMB_LOOPS } from './soundscape.js';
 import { applyLook } from './map_sky.js';
@@ -12,6 +14,33 @@ const HALF_Z = 48;
 /* Subset da fauna que o main.js pré-carrega para este mapa (maps.js ambience). */
 export const PENITENCIARIA_AMBIENCE = ['rat', 'pigeonGround'];
 export const PENITENCIARIA_PROPS = [];
+
+let modeloTrechoNorte, cargaTrechoNorte;
+
+export function preloadTrechoNorte() {
+  cargaTrechoNorte ??= new GLTFLoader().loadAsync(assetUrl('models/penitenciaria/trecho-norte.glb'))
+    .then(({ scene }) => { modeloTrechoNorte = scene; })
+    .catch(error => {
+      cargaTrechoNorte = undefined;
+      console.warn('Penitenciária: acabamento do trecho norte indisponível', error);
+    });
+  return cargaTrechoNorte;
+}
+
+function montaTrechoNorte(root) {
+  if (!modeloTrechoNorte) return;
+  const trecho = modeloTrechoNorte.clone(true);
+  trecho.name = 'penitenciaria-trecho-norte';
+  trecho.traverse(object => {
+    if (object.isMesh) object.receiveShadow = true;
+  });
+  const lampada = new THREE.SpotLight(0xffc487, 5.2, 4.1, .67, .46, 2);
+  lampada.name = 'penitenciaria-luz-soleira';
+  lampada.position.set(.54, 2.935, 6.53);
+  lampada.target.position.set(.4, .08, 6.30);
+  trecho.add(lampada, lampada.target);
+  root.add(trecho);
+}
 
 export function buildPenitenciaria(scene, T) {
   const root = new THREE.Group();
@@ -535,7 +564,7 @@ export function buildPenitenciaria(scene, T) {
     const stain = new THREE.Mesh(new THREE.CircleGeometry(1,18), new THREE.MeshBasicMaterial({color:0x252c27,transparent:true,opacity:.2,depthWrite:false}));
     stain.scale.set(sx,sz,1); stain.rotation.x=-Math.PI/2; stain.position.set(x,.032,z); root.add(stain);
   }
-  for (const z of [-18,18]) { ibox(29,.055,.22,MAT.steel,0,.02,z,{cast:false}); for(let x=-13;x<=13;x+=1.1)ibox(.06,.065,1.1,MAT.black,x,.025,z,{cast:false}); }
+  for (const z of modeloTrechoNorte ? [-18] : [-18,18]) { ibox(29,.055,.22,MAT.steel,0,.02,z,{cast:false}); for(let x=-13;x<=13;x+=1.1)ibox(.06,.065,1.1,MAT.black,x,.025,z,{cast:false}); }
   // juntas de dilatação do piso e poças que devolvem a luz dos holofotes
   for (const x of [-14, -7, 0, 7, 14]) ibox(.16, .02, 43, MAT.black, x, .012, 0, { cast: false });
   for (const z of [-14, -7, 0, 7, 14]) ibox(35, .02, .16, MAT.black, 0, .013, z, { cast: false });
@@ -759,7 +788,16 @@ export function buildPenitenciaria(scene, T) {
     // Galeria externa gradeada: anel de 2,2 m entre o pavilhão e a grade de 1,1 m,
     // com 4 passagens (meio de cada lado) — a circulação do pátio do Carandiru.
     let gi = 0;
-    const gradeGaleria = (w, d, x, z) => addBox(w, 1.1, d, MAT.grade, x, 0, z, { name: `penitenciaria-galeria-grade-${gi++}`, cast: false });
+    const gradeGaleria = (w, d, x, z) => {
+      const grade = addBox(w, 1.1, d, MAT.grade, x, 0, z,
+        { name: `penitenciaria-galeria-grade-${gi++}`, cast: false });
+      if (!modeloTrechoNorte || z < 0) return;
+      grade.visible = false;
+      if (w < d) {
+        addBox(.12, 1.1, 1.9, MAT.grade, x, 0, 2.05,
+          { name: grade.name + '-trecho-base', collide: false, cast: false });
+      }
+    };
     for (const sz of [-1, 1]) {
       gradeGaleria(5.6, .12, -3.9, sz * 9.7); gradeGaleria(5.6, .12, 3.9, sz * 9.7);
       gradeGaleria(.12, 5.6, sz * 6.7, -3.9); gradeGaleria(.12, 5.6, sz * 6.7, 3.9);
@@ -881,6 +919,7 @@ export function buildPenitenciaria(scene, T) {
   carandiru.spawnCoverCount=spawnCoverCount;
 
   buildInstanced();
+  montaTrechoNorte(root);
 
   /* Varredura LENTA dos holofotes (NV2): cada cabeça gira num quadrante do pátio,
      ~55 s por volta; spot real e lente seguem o mesmo alvo. */

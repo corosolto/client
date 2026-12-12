@@ -1512,6 +1512,7 @@ export const ASSET_REV = Object.freeze({
   "models/items/oval-90-bee90957e252.glb": "bee90957e2",
   "models/items/rebite-roxo-05a24578cb3e.glb": "05a24578cb",
   "models/items/visor-de-pista-b87402d6aab1.glb": "b87402d6aa",
+  "models/penitenciaria/trecho-norte.glb": "6dcdc64c19",
   "models/props/1965_ford_mustang_coupe_289.glb": "07cb1dd4d0",
   "models/props/1968_volkswagen_beetle.glb": "545bfcfd62",
   "models/props/1969_dodge_charger_rt.glb": "8cab66938f",
