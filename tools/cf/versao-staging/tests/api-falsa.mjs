@@ -117,3 +117,39 @@ const conta = e.CLOUDFLARE_API_BASE_URL + '/accounts/' + e.CLOUDFLARE_ACCOUNT_ID
   appendFileSync(e.WRANGLER_OUTPUT_FILE_PATH, JSON.stringify({ type: 'version-upload', version_id: id, preview_url: 'https://' + id.slice(0, 8) + sufixo }) + '\\n');
 })();
 `;
+
+export const REPO = 'corosolto/client';
+export const GH_TOKEN_FALSO = 'gh-token-falso-so-local';
+export const tituloRun = (sha) => `cf-staging-version ${sha}`;
+
+// API de runs do GitHub falsa: GET /repos/<repo>/actions/workflows/cf-staging-version.yml/runs, do
+// mais novo ao mais antigo. runs: [{ id, run_number, display_title, status, conclusion }].
+// ajusta(json, page) troca a resposta de uma página.
+export async function githubFalso({ runs = [], ajusta } = {}) {
+  const estado = { runs, trafego: [] };
+  const server = http.createServer((req, res) => {
+    const url = new URL(req.url, 'http://127.0.0.1');
+    estado.trafego.push(`${req.method} ${url.pathname}${url.search}`);
+    const responde = (status, corpo) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(corpo)); };
+    if (req.method !== 'GET' || url.pathname !== `/repos/${REPO}/actions/workflows/cf-staging-version.yml/runs`
+      || req.headers.authorization !== `Bearer ${GH_TOKEN_FALSO}`) { responde(404, { message: 'Not Found' }); return; }
+    const page = Number(url.searchParams.get('page'));
+    const per = Number(url.searchParams.get('per_page'));
+    const todos = [...estado.runs].sort((a, b) => b.run_number - a.run_number);
+    const json = { total_count: todos.length, workflow_runs: todos.slice((page - 1) * per, page * per).map((r) => ({ path: '.github/workflows/cf-staging-version.yml', event: 'workflow_dispatch', head_branch: 'main', ...r })) };
+    responde(200, ajusta?.(json, page) ?? json);
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  return {
+    estado,
+    url: `http://127.0.0.1:${server.address().port}`,
+    // Um run novo deste workflow: o próximo run_number, como o GitHub numera.
+    dispara: (sha, extra = {}) => {
+      const numero = estado.runs.reduce((m, r) => Math.max(m, r.run_number), 0) + 1;
+      const run = { id: 9000 + numero, run_number: numero, display_title: tituloRun(sha), status: 'in_progress', conclusion: null, ...extra };
+      estado.runs.push(run);
+      return run;
+    },
+    fecha: () => new Promise((r) => { server.closeAllConnections(); server.close(r); }),
+  };
+}

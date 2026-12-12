@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Lê TODAS as versões do csb-staging, página a página, e imprime as que levam a tag:
-//   node listar-versoes.mjs --tag=<12 hex> --desde=<VERSAO_BASE>  ->  {"versoes": N, "comTag": ["<id>", ...]}
+//   node listar-versoes.mjs --tag=<12 hex>  ->  {"versoes": N, "comTag": ["<id>", ...]}
 // Roda dentro do proxy-api.mjs (usa CLOUDFLARE_API_BASE_URL e a chave dele). Contrato documentado
 // e prova de lista completa: README.md, seção listar-versoes.mjs.
 import { pathToFileURL } from 'node:url';
@@ -99,9 +99,8 @@ function tagDe(v, onde) {
   return valor;
 }
 
-export async function listarVersoes({ base, chave, conta, tag, desde, porPagina = 100, maxPaginas = 400, agora = Date.now(), buscar = fetch }) {
+export async function listarVersoes({ base, chave, conta, tag, porPagina = 100, maxPaginas = 400, agora = Date.now(), buscar = fetch }) {
   if (!/^[0-9a-f]{12}$/.test(tag || '')) throw new Error('--tag precisa ter 12 hex');
-  if (!Number.isSafeInteger(desde) || desde < 0) throw new Error('--desde precisa ser o VERSAO_BASE gravado, inteiro a partir de 0');
   if (!Number.isInteger(porPagina) || porPagina < 1 || porPagina > 100) throw new Error('per_page documentado vai de 1 a 100');
   const raiz = `${base}/accounts/${conta}/workers/workers/${WORKER}/versions`;
   const pede = async (url, rotulo, valido) => {
@@ -172,9 +171,9 @@ export async function listarVersoes({ base, chave, conta, tag, desde, porPagina 
   if (Math.abs(soma - 100) > 1e-6) throw new Error(`deployment atual soma ${soma}%, não 100%`);
   const depois = await maisRecente();
   if (depois.id !== ultima.id || depois.number !== ultima.number) {
-    throw new Error(`a versão mais recente mudou durante a leitura (${ultima.number} -> ${depois.number}); dispare de novo`);
+    throw new Error(`a versão mais recente mudou durante a leitura (${ultima.number} -> ${depois.number}); leitura não confiável`);
   }
-  if (canonico(depois.bruta) !== canonico(ultima.bruta)) throw new Error(`a versão mais recente ${ultima.id} mudou entre as duas leituras de latest; dispare de novo`);
+  if (canonico(depois.bruta) !== canonico(ultima.bruta)) throw new Error(`a versão mais recente ${ultima.id} mudou entre as duas leituras de latest; leitura não confiável`);
   const listada = porNumero.get(ultima.number);
   if (listada?.id !== ultima.id) throw new Error(`a lista não traz a versão mais recente ${ultima.id} (number ${ultima.number})`);
   confereMesmaVersao(ultima.bruta, listada.bruta, 'no latest', 'na lista');
@@ -184,18 +183,9 @@ export async function listarVersoes({ base, chave, conta, tag, desde, porPagina 
     listada.tag = t;
   }
   confereCobertura({ porNumero, ultima, agora });
-  // Acima de VERSAO_BASE só passa versão com a tag legível: sem ela, nada prova que não é deste commit.
-  if (ultima.number < desde) throw new Error(`a versão mais recente é a ${ultima.number}, abaixo do VERSAO_BASE ${desde}; leitura velha ou base errada`);
-  for (let n = desde + 1; n <= ultima.number; n += 1) {
-    const v = porNumero.get(n);
-    if (!v) throw new Error(`a versão ${n}, acima do VERSAO_BASE ${desde}, não está na lista`);
-    if (v.tag === undefined) {
-      throw new Error(`a versão ${n} (${v.id}), acima do VERSAO_BASE ${desde}, não traz annotations["workers/tag"]; sem a tag legível, nada prova que ela não é deste commit`);
-    }
-  }
   const marcadas = [...porNumero.values()].sort((a, b) => b.number - a.number).filter((v) => v.tag === tag);
   return {
-    versoes: vistos.size, comTag: marcadas.map((v) => v.id), maisRecente: ultima.number, base: desde,
+    versoes: vistos.size, comTag: marcadas.map((v) => v.id), maisRecente: ultima.number,
     urlsComTag: Object.fromEntries(marcadas.map((v) => [v.id, v.urls])),
   };
 }
@@ -203,9 +193,7 @@ export async function listarVersoes({ base, chave, conta, tag, desde, porPagina 
 async function main() {
   const arg = (nome) => process.argv.slice(2).find((a) => a.startsWith(`--${nome}=`))?.slice(nome.length + 3);
   const tag = arg('tag');
-  const desde = arg('desde');
   const r = await listarVersoes({
-    desde: /^(0|[1-9][0-9]{0,8})$/.test(desde ?? '') ? Number(desde) : NaN,
     base: process.env.CLOUDFLARE_API_BASE_URL,
     chave: process.env.CLOUDFLARE_API_TOKEN,
     conta: process.env.CLOUDFLARE_ACCOUNT_ID,

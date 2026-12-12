@@ -16,10 +16,15 @@ name: cf-staging-version
 #
 # Uma versão por disparo: o proxy deixa passar um POST de versão, e a reexecução de um run
 # (github.run_attempt > 1) é recusada, porque o POST anterior pode ter gravado a versão sem
-# que a lista já a mostre. Confira a lista de versões do csb-staging e dispare um run novo.
-# Entre disparos, listar-versoes.mjs só deixa enviar se prova pela Workers API que a lista está
-# completa e sem a tag, e se toda versão acima de VERSAO_BASE traz a tag legível (README.md das
-# ferramentas). Nenhuma versão é promovida.
+# que a lista já a mostre.
+#
+# Entre disparos, uma tentativa por commit aprovado: tentativas.mjs recusa o run se o histórico de
+# runs deste workflow no GitHub já tem outro run do mesmo commit, em qualquer estado, ou um número
+# apagado antes dele. listar-versoes.mjs ainda para se a Workers API mostra uma versão com a tag
+# (README.md das ferramentas). Nenhuma versão é promovida.
+
+# O nome do run leva o commit: é por ele que tentativas.mjs acha as tentativas anteriores.
+run-name: cf-staging-version ${{ inputs.sha }}
 
 on:
   workflow_dispatch:
@@ -35,15 +40,13 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 # DEC-017 autoriza um commit fixo: a head do GE-007 aprovada pela revisão independente.
 # Os valores entram aqui por PR revisado para main; vazios, o workflow não envia nada.
-# VERSAO_BASE é o number da versão mais recente do csb-staging quando o PR foi revisado, e quem
-# revisa confere que nenhuma versão até ele leva a tag do commit (README.md das ferramentas).
 env:
   SHA_APROVADO: ''
   REVISAO_APROVADA: ''
-  VERSAO_BASE: ''
 
 concurrency:
   group: cf-staging-version-${{ inputs.sha }}
@@ -67,15 +70,14 @@ jobs:
         run: |
           set -euo pipefail
           [ "$TENTATIVA" = 1 ] || {
-            echo "::error::reexecução (tentativa $TENTATIVA) recusada: o POST anterior pode ter criado a versão. Confira a lista de versões do csb-staging e dispare um run novo"
+            echo "::error::reexecução (tentativa $TENTATIVA) recusada: o POST anterior pode ter criado a versão. Confira a lista de versões do csb-staging; um novo envio precisa de um novo commit revisado"
             exit 1
           }
           [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::sha precisa ter 40 hex minúsculos"; exit 1; }
           [[ "$REVISAO" =~ ^https://github\.com/corosolto/client/pull/[0-9]+(#[A-Za-z0-9_-]+)?$ ]] || { echo "::error::revisao precisa ser um link de PR do corosolto/client, numa linha"; exit 1; }
           # Ancestral de staging não basta: staging aceita merge sem aprovação. Só o commit
           # aprovado, gravado acima por PR revisado, recebe o token.
-          if [ -z "$SHA_APROVADO" ] || [ -z "$REVISAO_APROVADA" ] || [ -z "$VERSAO_BASE" ]; then echo "::error::nenhum commit aprovado gravado no workflow"; exit 1; fi
-          [[ "$VERSAO_BASE" =~ ^(0|[1-9][0-9]{0,8})$ ]] || { echo "::error::VERSAO_BASE precisa ser o number de uma versão"; exit 1; }
+          if [ -z "$SHA_APROVADO" ] || [ -z "$REVISAO_APROVADA" ]; then echo "::error::nenhum commit aprovado gravado no workflow"; exit 1; fi
           [ "$SHA" = "$SHA_APROVADO" ] || { echo "::error::$SHA não é o commit aprovado ($SHA_APROVADO)"; exit 1; }
           [ "$REVISAO" = "$REVISAO_APROVADA" ] || { echo "::error::revisao não é a que aprovou $SHA_APROVADO"; exit 1; }
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -117,6 +119,13 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 22
+      # Antes de qualquer token da Cloudflare: o histórico de runs, que a Cloudflare não controla, é o
+      # registro das tentativas. Lido com o token do job, só leitura (contents e actions).
+      - name: Confere que o commit não teve outro run
+        env:
+          SHA: ${{ inputs.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: node "$FERRAMENTAS/tools/cf/versao-staging/tentativas.mjs" --sha="$SHA"
       # Antes de qualquer token: um manifesto de viewmodels diferente do de main para o run sem
       # nenhuma chamada à Cloudflare. A verificação depois do envio repete a conferência.
       - name: Confere o manifesto de viewmodels com o de main
@@ -248,9 +257,9 @@ jobs:
           SAIDA="$RUNNER_TEMP/wrangler-saida.ndjson"
           PROXY=(node "$FERRAMENTAS/tools/cf/versao-staging/proxy-api.mjs" --perfil=upload
             --registro="$PROXY_PRIVADO/api.log" --estado="$ESTADO")
-          LISTA=(node "$FERRAMENTAS/tools/cf/versao-staging/listar-versoes.mjs" --desde="$VERSAO_BASE")
-          # Uma versão por commit aprovado: a tag curta marca a versão, e uma nova execução
-          # para se ela já existe (o POST pode ter passado mesmo com o run falhando depois).
+          LISTA=(node "$FERRAMENTAS/tools/cf/versao-staging/listar-versoes.mjs")
+          # Defesa em profundidade, além do histórico de runs: a tag curta marca a versão, e o envio
+          # para se a Workers API já mostra uma versão com ela.
           TAG="${SHA:0:12}"
           "${PROXY[@]}" -- "${LISTA[@]}" --tag="$TAG" > "$RUNNER_TEMP/versoes-antes.json"
           EXISTENTES=$(jq -r '.comTag | join(" ")' "$RUNNER_TEMP/versoes-antes.json")

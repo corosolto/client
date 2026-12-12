@@ -73,8 +73,8 @@ segmentos `[A-Za-z0-9._-]` sem `.`/`..`. É a única chamada do `wrangler r2 obj
 ## `listar-versoes.mjs`
 
 Roda dentro do proxy e lê todas as versões do `csb-staging`, página a página:
-`listar-versoes.mjs --tag=<12 hex> --desde=<VERSAO_BASE>`. Imprime `{"versoes": N, "comTag": [ids],
-"maisRecente": number, "base": VERSAO_BASE}` com as versões cuja anotação `workers/tag` é a tag pedida.
+`listar-versoes.mjs --tag=<12 hex>`. Imprime `{"versoes": N, "comTag": [ids], "maisRecente": number,
+"urlsComTag": {...}}` com as versões cuja anotação `workers/tag` é a tag pedida.
 
 Lê a [lista da Workers API](https://developers.cloudflare.com/api/workers/versions/methods/list/),
 `GET /accounts/<conta>/workers/workers/csb-staging/versions` (`worker_id` "can be ID or name"). É ela
@@ -111,7 +111,7 @@ envio:
    mantém: as 100 mais recentes, e toda versão mais nova que alguma listada criada há mais de 31 dias
    (30 documentados e um de folga para o relógio). Abaixo disso a retenção permite a ausência, mas
    não prova que a versão foi apagada, nem as leituras de `latest`, da lista e dos deployments são
-   atômicas entre si; quem responde pelas versões antigas é o `VERSAO_BASE` revisado (abaixo). A
+   atômicas entre si; quem responde pelos disparos anteriores é o histórico de runs (`tentativas.mjs`). A
    versão implantada, que a retenção também mantém, já foi conferida no item 3.
 
 Com mais de 100 versões em 30 dias, nenhuma versão listada prova que as ausentes têm mais de 30
@@ -143,27 +143,13 @@ leitura, mas também opcional. A lista só aceita `page` e `per_page`, o detalhe
 ou filtro documentado que prove que uma versão sem `annotations` na resposta não leva a tag. Uma
 API que omite o campo fez dois disparos seguidos criarem uma versão cada.
 
-Por isso o workflow grava `VERSAO_BASE` junto com `SHA_APROVADO`, no mesmo PR revisado para `main`:
-o `number` da versão mais recente do `csb-staging` na revisão. Quem revisa confere na lista de
-versões que nenhuma até ele leva a tag do commit. Daí em diante:
-
-- `latest` abaixo de `VERSAO_BASE` reprova (leitura velha ou base errada).
-- Toda versão com `number` acima de `VERSAO_BASE` precisa estar na lista e trazer
-  `annotations["workers/tag"]` como string, na lista ou no `latest`. Tag de outro valor passa; a
-  tag do commit é a duplicata e para o envio. Sem a tag legível, o passo para antes do POST.
-- A tag de `latest`, quando vem, conta para a versão dele; se diverge da lista, a leitura reprova.
-- Abaixo da base, a tag legível de qualquer versão listada continua barrando o envio.
-
-Efeito nos envios normais de staging: o `cf-staging-deploy` sobe a versão com
-`npx wrangler versions upload --config wrangler.staging.toml --message "staging $CS_BUILD_SHA"`,
-sem `--tag`, e a documentação diz que "Cloudflare creates a new version every time you upload code
-or change a Worker's settings or secrets". Então qualquer deploy de staging, troca de segredo ou de
-configuração do `csb-staging` depois da revisão cria uma versão acima de `VERSAO_BASE` sem a tag, e
-este workflow para antes do POST com `a versão N (...), acima do VERSAO_BASE B, não traz
-annotations["workers/tag"]` até um novo PR regravar `VERSAO_BASE`. O deploy de staging em si não
-muda nem é bloqueado. Se a API omitir `annotations` também na versão que este run criou, a
-conferência depois do envio reprova o run (o POST único já aconteceu), e o disparo seguinte para
-antes do POST.
+Por isso a Workers API não serve de registro das tentativas deste workflow. A tag continua como
+defesa em profundidade: uma versão com a tag do commit, na lista ou em `latest`, para o envio antes do
+POST, e depois do envio o passo exige exatamente uma versão com a tag, a do ID que a resposta do POST
+trouxe. Versão sem a tag legível (como os envios do `cf-staging-deploy`, que usam `--message` sem
+`--tag`) não bloqueia nem conta como duplicata; quem impede o segundo envio do mesmo commit é o
+histórico de runs, na seção `tentativas.mjs`. Se a API omitir `annotations` também na versão que este
+run criou, a conferência depois do envio reprova o run (o POST único já aconteceu).
 
 ### A origem que o verificador consulta
 
@@ -177,6 +163,76 @@ strings, ou com caractere de controle (quebra de linha inclusive) em qualquer el
 leitura. Lista que não traz a URL, ou que a traz mais de uma vez, reprova o passo sem gravar `url`
 na saída. O resumo marca a URL do wrangler como ainda não conferida
 até essa checagem passar.
+
+## `tentativas.mjs`
+
+Uma tentativa de envio por commit aprovado. Roda no passo `Confere que o commit não teve outro run`,
+antes de qualquer token da Cloudflare, com o token do job (`contents: read`, `actions: read`):
+`tentativas.mjs --sha=<40 hex>`. O registro é o histórico de runs deste workflow no GitHub, que a
+Cloudflare não controla e que nenhum escritor da Cloudflare altera.
+
+O workflow define `run-name: cf-staging-version ${{ inputs.sha }}`. A [sintaxe de
+workflow](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#run-name)
+diz: "The name for workflow runs generated from the workflow." e "This value can include expressions
+and can reference the github and inputs contexts." O nome volta em `display_title`, campo obrigatório
+de cada run na [lista de runs de um
+workflow](https://docs.github.com/en/rest/actions/workflow-runs#list-workflow-runs-for-a-workflow),
+`GET /repos/{owner}/{repo}/actions/workflows/cf-staging-version.yml/runs` ("You can replace workflow_id
+with the workflow file name"; "Anyone with read access to the repository can use this endpoint").
+
+O script lê todas as páginas, com `per_page=100` e sem filtro: a documentação avisa que "This endpoint
+will return up to 1,000 results for each search when using the following parameters: actor, branch,
+check_suite_id, created, event, head_sha, status", e `head_sha` seria o commit de `main` que roda o
+workflow, não o enviado. Para o run, e nada é enviado, se:
+
+- alguma página vier fora do formato (`total_count` inteiro, `workflow_runs` lista; cada run com `id`,
+  `run_number` e `display_title`), repetir `id` ou `run_number`, ou `total_count` mudar entre páginas
+  ou não for o número de runs lidos;
+- houver mais de 1000 runs;
+- a lista não trouxer este run (`GITHUB_RUN_ID` com o `GITHUB_RUN_NUMBER`) com `display_title` igual a
+  `cf-staging-version <sha>`;
+- faltar algum `run_number` entre 1 e o deste run. O [contexto
+  github](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#github-context)
+  documenta `run_number` como "A unique number for each run of a particular workflow in a repository.
+  This number begins at 1 for the workflow's first run, and increments with each new run." Um número
+  que falta é um run apagado, e nada prova que ele não enviou este commit. Por isso este run aparecer
+  e nenhum número anterior faltar provam que a leitura cobre todo run criado antes dele;
+- algum run com `run_number` menor que o deste trouxer o commit no `display_title` (sem diferenciar
+  maiúsculas), em qualquer estado ou conclusão: na fila, em andamento, cancelado, falho, pulado ou
+  verde.
+
+Runs posteriores do mesmo commit (ainda na fila) não barram o anterior; o posterior, quando rodar,
+acha o anterior e para. O grupo de concorrência por commit já serializa os disparos do mesmo commit:
+"At most one job or workflow run can be `pending` in the concurrency group. When a new job or
+workflow run is queued, any existing `pending` job or workflow run in the same group is canceled and
+replaced" ([concorrência](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency)).
+O run cancelado na fila continua no histórico e conta como tentativa.
+
+**Uma tentativa por commit aprovado.** Qualquer run do commit conta, inclusive um que falhou antes do
+token (entrada digitada errada, pin ainda vazio, leitura da Cloudflare incoerente) ou que foi
+cancelado. Depois dele, um novo envio precisa de um novo commit revisado e de um novo
+`SHA_APROVADO`. A reexecução do mesmo run continua recusada no primeiro passo.
+
+O que o histórico não cobre:
+
+- **Run apagado.** "Anyone with write access to the repository can use this endpoint" ([apagar um
+  run](https://docs.github.com/en/rest/actions/workflow-runs#delete-a-workflow-run)), e pela interface
+  "You can delete a workflow run that has been completed, or is more than two weeks old." Um run
+  apagado deixa um número faltando, e todo disparo seguinte para, de qualquer commit.
+- **Retenção.** "By default, checks, workflow runs, commit statuses, and the artifacts and log files
+  generated by workflows are retained for 90 days before they are automatically deleted", e em
+  repositório público o prazo vai de 1 a 90 dias
+  ([configuração do repositório](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository#configuring-the-retention-period-for-checks-workflow-runs-commit-statuses-artifacts-and-logs-in-your-repository)).
+  Quando o run nº 1 sair por retenção, falta o número 1 e o workflow para todo disparo. Voltar a
+  enviar exige uma mudança revisada no workflow, com a lacuna do item seguinte.
+- **Workflow renomeado.** Os runs são listados pelo arquivo `cf-staging-version.yml`. Com outro nome
+  de arquivo, os runs do nome anterior não entram na leitura. A documentação não diz como o GitHub
+  numera os runs de um arquivo renomeado.
+- **Escritores fora deste workflow.** O `cf-staging-deploy`, uma troca de segredo ou um
+  `wrangler versions upload` manual com outro token não aparecem aqui. A tag na Workers API continua
+  como defesa em profundidade, com as lacunas da seção anterior.
+- Os documentos citados não dizem se a lista de runs reflete na hora um run recém-criado. Este run
+  aparecer na própria leitura, sem lacuna antes dele, é a prova usada; sem isso, o passo para.
 
 ## Isolamento
 

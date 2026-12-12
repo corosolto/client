@@ -5,14 +5,14 @@ import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, write
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { apiFalsa, BASE, CONTA, ID, ID2, TOKEN_FALSO, WRANGLER_FALSO } from './api-falsa.mjs';
+import { apiFalsa, BASE, CONTA, GH_TOKEN_FALSO, githubFalso, ID, ID2, REPO, TOKEN_FALSO, WRANGLER_FALSO } from './api-falsa.mjs';
 import { ambienteIsolado } from './isolado.mjs';
 import { passo, roda, WORKFLOW } from './passos.mjs';
 
 const SHA = '0123456789abcdef0123456789abcdef01234567';
 const REVISAO = 'https://github.com/corosolto/client/pull/1565';
 const entradas = (extra) => ({
-  PATH: process.env.PATH, SHA, REVISAO, SHA_APROVADO: SHA, REVISAO_APROVADA: REVISAO, VERSAO_BASE: '1', TENTATIVA: '1', ...extra,
+  PATH: process.env.PATH, SHA, REVISAO, SHA_APROVADO: SHA, REVISAO_APROVADA: REVISAO, TENTATIVA: '1', ...extra,
 });
 
 test('a primeira tentativa do commit aprovado passa nas entradas', async () => {
@@ -24,7 +24,7 @@ test('reexecução do run é recusada antes de qualquer outra conferência', asy
   for (const tentativa of ['2', '3', '']) {
     const r = await roda(passo('Confere as entradas'), { cwd: process.cwd(), env: entradas({ TENTATIVA: tentativa }) });
     assert.equal(r.codigo, 1, r.saida);
-    assert.match(r.saida, /reexecução \(tentativa \d*\) recusada.*dispare um run novo/);
+    assert.match(r.saida, /reexecução \(tentativa \d*\) recusada.*um novo envio precisa de um novo commit revisado/);
   }
 });
 
@@ -32,22 +32,18 @@ test('sem os pins gravados, nada passa', async () => {
   const r = await roda(passo('Confere as entradas'), { cwd: process.cwd(), env: entradas({ SHA_APROVADO: '', REVISAO_APROVADA: '' }) });
   assert.equal(r.codigo, 1);
   assert.match(r.saida, /nenhum commit aprovado/);
-  const base = await roda(passo('Confere as entradas'), { cwd: process.cwd(), env: entradas({ VERSAO_BASE: '' }) });
-  assert.equal(base.codigo, 1);
-  assert.match(base.saida, /nenhum commit aprovado/);
-  for (const valor of ['abc', '01', '-1', '1 2', '1234567890']) {
-    const r2 = await roda(passo('Confere as entradas'), { cwd: process.cwd(), env: entradas({ VERSAO_BASE: valor }) });
-    assert.equal(r2.codigo, 1, valor);
-    assert.match(r2.saida, /VERSAO_BASE precisa ser o number de uma versão/, valor);
+  for (const vazio of ['SHA_APROVADO', 'REVISAO_APROVADA']) {
+    const r2 = await roda(passo('Confere as entradas'), { cwd: process.cwd(), env: entradas({ [vazio]: '' }) });
+    assert.equal(r2.codigo, 1, vazio);
+    assert.match(r2.saida, /nenhum commit aprovado/, vazio);
   }
-  assert.equal((await roda(passo('Confere as entradas'), { cwd: process.cwd(), env: entradas({ VERSAO_BASE: '0' }) })).codigo, 0);
 });
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 
 // Ferramentas (com o wrangler falso), checkout e comandos falsos de root; os passos reais rodam
 // com o proxy apontado para a API falsa.
-function fixtura(t, api, { base = '1' } = {}) {
+function fixtura(t, api) {
   const c = ambienteIsolado(t);
   const ferr = path.join(c.raiz, 'ferramentas');
   mkdirSync(path.join(ferr, 'tools/cf'), { recursive: true });
@@ -66,7 +62,7 @@ function fixtura(t, api, { base = '1' } = {}) {
     ...c.env, HOME: c.raiz, RUNNER_TEMP: temp, FERRAMENTAS: ferr, GITHUB_WORKSPACE: checkout,
     HASH_FERRAMENTAS: execFileSync('bash', [path.join(ferr, 'tools/cf/versao-staging/hash-ferramentas.sh'), ferr], { encoding: 'utf8' }).trim(),
     GITHUB_STEP_SUMMARY: path.join(temp, 'resumo'), GITHUB_OUTPUT: path.join(temp, 'saida'),
-    PROXY_CF_TOKEN: TOKEN_FALSO, CLOUDFLARE_ACCOUNT_ID: CONTA, SHA, REVISAO, VERSAO_BASE: base,
+    PROXY_CF_TOKEN: TOKEN_FALSO, CLOUDFLARE_ACCOUNT_ID: CONTA, SHA, REVISAO,
   };
   const le = (f) => (existsSync(f) ? readFileSync(f, 'utf8') : '');
   const rodaPasso = async (nome, extra = {}) => {
@@ -79,8 +75,8 @@ function fixtura(t, api, { base = '1' } = {}) {
   return { ...c, ferr, checkout, env, rodaPasso, resumo: () => le(env.GITHUB_STEP_SUMMARY), saidas: () => le(env.GITHUB_OUTPUT) };
 }
 
-async function ensaioEnvio(t, api, opcoes) {
-  const f = fixtura(t, api, opcoes);
+async function ensaioEnvio(t, api) {
+  const f = fixtura(t, api);
   const cria = await f.rodaPasso('Prepara o usuário do envio');
   assert.equal(cria.codigo, 0, cria.saida);
   const r = await f.rodaPasso('upload');
@@ -156,7 +152,7 @@ test('lista no formato documentado da Workers API, sem result_info: o envio pass
   const antigas = Array.from({ length: 27 }, (_, i) => ({ id: `0a000000-0000-4000-8000-${String(i).padStart(12, '0')}`, annotations: { 'workers/tag': 'outra' } }));
   const api = await apiFalsa({ documentado: true, versoes: antigas });
   t.after(api.fecha);
-  const r = await ensaioEnvio(t, api, { base: '27' });
+  const r = await ensaioEnvio(t, api);
   assert.equal(r.codigo, 0, r.saida);
   assert.equal(api.estado.posts, 1);
   assert.match(r.resumo, new RegExp(`Versão criada \\(resposta do POST\\): ${ID}\\n`));
@@ -181,7 +177,7 @@ test('páginas de 25, 0 e 3 com a tag na terceira, sem result_info: para antes d
   const antigas = Array.from({ length: 28 }, (_, i) => ({ id: `0a000000-0000-4000-8000-${String(i).padStart(12, '0')}`, annotations: { 'workers/tag': i === 1 ? tag : 'outra' } }));
   const api = await apiFalsa({ documentado: true, versoes: antigas, pagina: (p, itens, todas) => [todas.slice(0, 25), [], todas.slice(25)][p - 1] ?? [] });
   t.after(api.fecha);
-  const r = await ensaioEnvio(t, api, { base: '28' });
+  const r = await ensaioEnvio(t, api);
   assert.equal(r.codigo, 1, r.saida);
   assert.equal(api.estado.posts, 0);
   assert.match(r.saida, /não prova estar completa: faltam as versões 1, 2, 3 entre 1 e 28/);
@@ -198,32 +194,48 @@ test('versão já marcada com a tag na lista documentada: para antes do POST', a
   assert.match(r.saida, new RegExp(`já existe versão com a tag ${tag} \\(${ID2}\\)`));
 });
 
-test('API que omite annotations: o primeiro run falha depois do POST e o segundo para antes dele', async (t) => {
+// Um disparo do workflow: o run novo entra no histórico falso e os passos rodam na ordem do workflow
+// até o primeiro que falha. Devolve o run, o passo que parou e a saída.
+async function disparo(t, api, gh) {
+  const f = fixtura(t, api);
+  const run = gh.dispara(SHA);
+  const extra = { GH_TOKEN: GH_TOKEN_FALSO, GITHUB_API_URL: gh.url, GITHUB_REPOSITORY: REPO, GITHUB_RUN_ID: String(run.id), GITHUB_RUN_NUMBER: String(run.run_number) };
+  for (const nome of ['Confere que o commit não teve outro run', 'Prepara o usuário do envio', 'upload']) {
+    const r = await f.rodaPasso(nome, extra);
+    assert.ok(!r.saida.includes(GH_TOKEN_FALSO));
+    if (r.codigo !== 0 || nome === 'upload') return { ...r, parou: r.codigo ? nome : undefined, f };
+  }
+  throw new Error('inalcançável');
+}
+
+test('API que omite annotations: o primeiro disparo falha depois do POST e o segundo para no histórico de runs, sem chamada à API', async (t) => {
   const api = await apiFalsa({ semAnnotations: true });
   t.after(api.fecha);
-  const r1 = await ensaioEnvio(t, api);
-  assert.equal(r1.codigo, 1, r1.saida);
+  const gh = await githubFalso();
+  t.after(gh.fecha);
+  const r1 = await disparo(t, api, gh);
+  assert.equal(r1.parou, 'upload', r1.saida);
   assert.equal(api.estado.posts, 1);
-  assert.match(r1.saida, /versão 2 .*acima do VERSAO_BASE 1, não traz annotations\["workers\/tag"\]/);
-  const r2 = await ensaioEnvio(t, api);
-  assert.equal(r2.codigo, 1, r2.saida);
+  assert.match(r1.saida, /0 versões com a tag/);
+  gh.estado.runs.at(-1).status = 'completed';
+  gh.estado.runs.at(-1).conclusion = 'failure';
+  const trafego = api.estado.trafego.length;
+  const r2 = await disparo(t, api, gh);
+  assert.equal(r2.parou, 'Confere que o commit não teve outro run', r2.saida);
+  assert.match(r2.saida, new RegExp(`o commit ${SHA} já teve o run #1 \\(completed, failure\\)`));
   assert.equal(api.estado.posts, 1);
-  assert.match(r2.saida, /versão 2 .*acima do VERSAO_BASE 1, não traz annotations/);
-  assert.ok(!existsSync(path.join(r2.f.raiz, 'systemd-run.args')), 'o wrangler não pode ter rodado no segundo run');
+  assert.equal(api.estado.trafego.length, trafego, 'o segundo disparo não pode chamar a API da Cloudflare');
+  assert.ok(!existsSync(path.join(r2.f.raiz, 'systemd-run.args')), 'o wrangler não pode ter rodado no segundo disparo');
 });
 
-test('envio normal do staging depois da base, só com workers/message: para antes do POST', async (t) => {
+test('envio normal do staging entre disparos, só com workers/message, não bloqueia mais o envio', async (t) => {
   const api = await apiFalsa({ versoes: [...BASE, { id: ID2, annotations: { 'workers/message': 'staging abc' } }] });
   t.after(api.fecha);
-  const r = await ensaioEnvio(t, api);
-  assert.equal(r.codigo, 1, r.saida);
-  assert.equal(api.estado.posts, 0);
-  assert.match(r.saida, new RegExp(`versão 2 \\(${ID2}\\), acima do VERSAO_BASE 1, não traz`));
-  const rebase = await apiFalsa({ versoes: [...BASE, { id: ID2, annotations: { 'workers/message': 'staging abc' } }] });
-  t.after(rebase.fecha);
-  const r2 = await ensaioEnvio(t, rebase, { base: '2' });
-  assert.equal(r2.codigo, 0, r2.saida);
-  assert.equal(rebase.estado.posts, 1);
+  const gh = await githubFalso({ runs: [{ id: 9001, run_number: 1, display_title: 'cf-staging-version ' + 'f'.repeat(40), status: 'completed', conclusion: 'success' }] });
+  t.after(gh.fecha);
+  const r = await disparo(t, api, gh);
+  assert.equal(r.codigo, 0, r.saida);
+  assert.equal(api.estado.posts, 1);
 });
 
 test('URL de preview fora da forma estrita para antes da verificação', async (t) => {
