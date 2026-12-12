@@ -19,7 +19,7 @@ if (process.argv.includes('--self-test')) {
     'compartilhado-trocado': (o) => motivos(o).has('direction'), 'ciclo-invertido': (o) => motivos(o).has('asset'),
     'estado-trocado': (o) => motivos(o).has('direction'), 'tempo-negativo': (o) => motivos(o).has('direction'),
     'relogio-vaivem': (o) => motivos(o).has('clock'), 'relogio-lento': (o) => motivos(o).has('clock'),
-    'duracao-maior': (o) => motivos(o).has('asset'), 'corte-de-lado': (o) => motivos(o).has('fade'),
+    'duracao-maior': (o) => motivos(o).has('asset'), degraus: (o) => motivos(o).has('asset'), 'corte-de-lado': (o) => motivos(o).has('fade'),
   };
   for (const mutant of ['', ...Object.keys(mira)]) {
     const result = spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...(mutant ? [`--mutante=${mutant}`] : [])], { cwd: root, encoding: 'utf8' });
@@ -194,10 +194,11 @@ async function clipeFixado(name) {
   const gltf = await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
   return { sha, clip: gltf.animations[0] };
 }
-// a duração conta: o mesmo conjunto de faixas num ciclo mais longo para na última pose até a volta
+// a duração conta: o mesmo conjunto de faixas num ciclo mais longo para na última pose até a volta; a interpolação
+// também: as mesmas chaves em degraus (InterpolateDiscrete) tocam aos trancos
 const mesmoClipe = (a, b) => a && b && a.duration === b.duration && a.tracks.length === b.tracks.length && a.tracks.every((t, i) => {
   const u = b.tracks[i];
-  return t.name === u.name && t.times.length === u.times.length && t.times.every((x, j) => x === u.times[j]) && t.values.every((x, j) => x === u.values[j]);
+  return t.name === u.name && t.getInterpolation() === u.getInterpolation() && t.times.length === u.times.length && t.times.every((x, j) => x === u.times[j]) && t.values.every((x, j) => x === u.values[j]);
 });
 // Direção medida no próprio clipe, num laço inteiro amostrado por igual: não depende de fase, quadros por
 // segundo, velocidade nem da duração do ciclo. O pé no ar vai para o lado do passo; o deslocamento lateral de
@@ -288,6 +289,14 @@ for (const name of ['strafe_left', 'strafe_right']) {
     const acao = c.mixer.clipAction(selected.getClip().clone());
     acao.setLoop = function () { return THREE.AnimationAction.prototype.setLoop.call(this, THREE.LoopPingPong, Infinity); };
     selected = acao;
+  }
+  if (process.argv.includes('--mutante=degraus')) {
+    // mutante: as mesmas chaves dos braços em degraus, sem interpolar entre elas
+    const clip = selected.getClip().clone();
+    const bracos = clip.tracks.filter((track) => /^(Left|Right)(Arm|ForeArm|Hand)\./.test(track.name));
+    assert.ok(bracos.length, 'arm tracks required');
+    for (const track of bracos) track.setInterpolation(THREE.InterpolateDiscrete);
+    selected = c.mixer.clipAction(clip);
   }
   if (process.argv.includes('--mutante=duracao-maior')) {
     // mutante: as mesmas faixas num ciclo 20% mais longo, com uma pausa na última pose
