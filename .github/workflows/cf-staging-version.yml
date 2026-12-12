@@ -310,6 +310,7 @@ jobs:
           echo "url=$URL" >> "$GITHUB_OUTPUT"
       # O verificador é o das ferramentas de main. Do commit enviado entram só dados, copiados para
       # um diretório do runner: o manifesto de viewmodels (blob comum do commit) e o de áudio do build.
+      # O conjunto de viewmodels que D3 cobra é o do manifesto de main; o do commit precisa ser igual.
       - name: Verifica a versão (build, áudio e viewmodels)
         env:
           CANDIDATE_URL: ${{ steps.upload.outputs.url }}
@@ -329,7 +330,8 @@ jobs:
           fi
           cp -- "$AUDIO" "$DADOS/$AUDIO"
           cd "$DADOS"
-          node "$FERRAMENTAS/tools/cf/verifica-deploy.mjs" --base="$CANDIDATE_URL" --sha="$SHA" | tee -a "$GITHUB_STEP_SUMMARY"
+          node "$FERRAMENTAS/tools/cf/verifica-deploy.mjs" --base="$CANDIDATE_URL" --sha="$SHA" \
+            --manifesto-esperado="$FERRAMENTAS/$VM" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Registro do proxy da API
         if: always()
         run: |

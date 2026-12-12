@@ -8,7 +8,8 @@
      D3  todo viewmodel do manifesto versionado responde 200 com o tamanho e o sha256 do corpo dele
 
    Uso: node tools/cf/verifica-deploy.mjs --base=https://csb-staging.<sub>.workers.dev --sha=<40 hex>
-        [--dist=dist/client] [--sem-viewmodel]  (--sem-viewmodel: Worker sem binding PRIVADO) */
+        [--dist=dist/client] [--sem-viewmodel]  (--sem-viewmodel: Worker sem binding PRIVADO)
+        [--manifesto-esperado=<json>]  (o conjunto de D3 precisa ser igual ao dele) */
 import { createHash } from 'node:crypto';
 import { readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
@@ -26,8 +27,9 @@ function leLimitado(arquivo, limite) {
   return readFileSync(arquivo);
 }
 
-/* `count` e `totalBytes` vêm do mesmo manifesto (scripts/upload-viewmodels.mjs): conferem que
-   nenhuma entrada sumiu da lista, e lista vazia nunca vira D3 aprovado. */
+/* `count` e `totalBytes` vêm do mesmo manifesto (scripts/upload-viewmodels.mjs): provam só que ele
+   é coerente, não que cobre o pacote. Quem define o conjunto é --manifesto-esperado, quando o
+   manifesto vem do commit verificado. Lista vazia nunca vira D3 aprovado. */
 export function validaManifestoVm(m) {
   const erro = (msg) => { throw new Error(`manifesto de viewmodels inválido: ${msg}`); };
   if (!m || typeof m !== 'object' || Array.isArray(m) || !Array.isArray(m.files)) erro('sem a lista files');
@@ -47,12 +49,27 @@ export function validaManifestoVm(m) {
   return m.files;
 }
 
+// Mesmo conjunto de caminhos, com o mesmo sha256 e tamanho em cada um.
+export function confereMesmoConjunto(doBuild, esperado) {
+  const chave = (f) => `${f.sha256} ${f.bytes}`;
+  const a = new Map(doBuild.map((f) => [f.path, chave(f)]));
+  const b = new Map(esperado.map((f) => [f.path, chave(f)]));
+  const faltam = [...b.keys()].filter((p) => !a.has(p));
+  const sobram = [...a.keys()].filter((p) => !b.has(p));
+  const mudam = [...b.keys()].filter((p) => a.has(p) && a.get(p) !== b.get(p));
+  if (faltam.length || sobram.length || mudam.length) {
+    const lista = (n, xs) => (xs.length ? [`${n} ${xs.length} (${xs.slice(0, 3).join(', ')})`] : []);
+    throw new Error(`manifesto de viewmodels do build difere do esperado: ${[...lista('faltam', faltam), ...lista('sobram', sobram), ...lista('mudam', mudam)].join('; ')}`);
+  }
+}
+
 export async function verificarDeploy({
   base,
   sha,
   dist = 'dist/client',
   semViewmodel = false,
   manifestPath = 'tools/viewmodels/vm-assets.manifest.json',
+  manifestoEsperado,
   fetchImpl = fetch,
   log = console.log,
 }) {
@@ -62,7 +79,12 @@ export async function verificarDeploy({
   }
 
   const local = leLimitado(path.join(dist, 'audio/manifest.json'), LIMITE_AUDIO);
-  const files = semViewmodel ? [] : validaManifestoVm(JSON.parse(leLimitado(manifestPath, LIMITE_VM).toString('utf8')));
+  const leVm = (arquivo) => validaManifestoVm(JSON.parse(leLimitado(arquivo, LIMITE_VM).toString('utf8')));
+  const files = semViewmodel ? [] : leVm(manifestPath);
+  if (manifestoEsperado !== undefined) {
+    if (semViewmodel) throw new Error('--manifesto-esperado e --sem-viewmodel não combinam');
+    confereMesmoConjunto(files, leVm(manifestoEsperado));
+  }
 
   const falhas = [];
   const check = (ok, id, msg) => { log(`${ok ? 'PASS' : 'FAIL'} ${id} ${msg}`); if (!ok) falhas.push(id); };
@@ -122,6 +144,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
       sha,
       dist: arg('dist') || 'dist/client',
       semViewmodel: process.argv.includes('--sem-viewmodel'),
+      manifestoEsperado: arg('manifesto-esperado'),
     });
     if (falhas.length) {
       console.error(`verifica-deploy: ${falhas.length} falha(s) em ${base}: ${falhas.join(', ')}`);

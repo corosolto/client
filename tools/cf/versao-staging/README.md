@@ -217,7 +217,18 @@ enviado, os scripts de pacote dele e o wrangler com o esbuild são código de te
    pedido, ele lê cada manifesto com limite de tamanho (1 MiB o de viewmodels, 8 MiB o de áudio)
    e recusa o de viewmodels vazio, com `count` ou `totalBytes` diferentes das entradas, com
    caminho repetido ou fora de `[A-Za-z0-9._-]` por segmento, ou com `sha256`/`bytes` fora do
-   formato. D3 pede cada entrada uma vez.
+   formato. `count` e `totalBytes` só provam que o manifesto é coerente: o commit enviado pode tirar
+   uma entrada e recalcular os dois. Por isso o conjunto que D3 cobra vem de fora do commit: o
+   passo passa `--manifesto-esperado` com o `tools/viewmodels/vm-assets.manifest.json` das
+   ferramentas, o commit de `main` que roda o workflow, e o verificador para antes de qualquer
+   pedido se o manifesto do commit não tiver exatamente os mesmos caminhos, cada um com o mesmo
+   `sha256` e `bytes`. D3 pede cada entrada uma vez.
+
+   A ponta de `staging` não serve de fonte: o commit enviado já é ancestral dela, e staging aceita
+   merge sem aprovação. O `cf-staging-deploy` e o `cf-prod-deploy` seguem sem a opção, como antes:
+   lá o commit verificado é a própria ponta do branch publicado (staging ou `main`), e o manifesto
+   dele é o que aquele branch serve. Um viewmodel novo que ainda não chegou a `main` faz este
+   workflow parar até o manifesto de `main` ser atualizado.
 
 Os testes rodam sem root: `tests/falsos/` troca `sudo`, `getent`, `id` e `pgrep`, e o `sudo` falso
 responde às provas como o kernel responde a outro UID. A troca real de UID só acontece no runner;

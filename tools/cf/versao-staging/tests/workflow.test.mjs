@@ -325,7 +325,7 @@ test('verificação: roda o verificador das ferramentas, e do commit só lê os 
   assert.match(r.saida, new RegExp(`^verificador=ferramentas cwd=${f.env.RUNNER_TEMP}/verifica `, 'm'));
   assert.match(r.saida, /^vm=vm-do-commit$/m);
   assert.match(r.saida, /^audio=audio-do-build$/m);
-  assert.match(r.saida, new RegExp(`^args=--base=https://aabbccdd-csb-staging\\.falso\\.workers\\.dev --sha=${f.sha}$`, 'm'));
+  assert.match(r.saida, new RegExp(`^args=--base=https://aabbccdd-csb-staging\\.falso\\.workers\\.dev --sha=${f.sha} --manifesto-esperado=${f.ferr}/tools/viewmodels/vm-assets\\.manifest\\.json$`, 'm'));
   assert.match(f.resumo(), /^verificador=ferramentas /m);
 });
 
