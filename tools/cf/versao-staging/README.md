@@ -77,8 +77,8 @@ resposta fora do formato ou mais de 400 páginas.
 
 ## Isolamento
 
-Depois que um passo carrega um token, nenhum código de terceiros roda como o runner (que tem
-sudo sem senha no `ubuntu-latest`) nem como root. O `npm ci` e o `npm run build:cf` do commit
+Depois que um passo carrega um token, nenhum código de terceiros nem do commit enviado roda
+como o runner (que tem sudo sem senha no `ubuntu-latest`) nem como root. O `npm ci` e o `npm run build:cf` do commit
 enviado, os scripts de pacote dele e o wrangler com o esbuild são código de terceiros. Por isso:
 
 1. Antes de qualquer token, as ferramentas (este diretório e o wrangler de `main`) são
@@ -113,6 +113,11 @@ enviado, os scripts de pacote dele e o wrangler com o esbuild são código de te
 6. Envio: o usuário `enviador` recebe a cópia com `dist/` e roda o `wrangler versions upload`.
    A saída estruturada do wrangler fica em `saida/` na casa dele, e o runner a lê com `le`, como
    o usuário. `encerra` vem antes de qualquer conferência.
+7. Verificação: o `verifica-deploy.mjs` que roda é o das ferramentas, como o runner, num
+   diretório próprio em `$RUNNER_TEMP`. Do commit enviado só entram dados copiados para lá: o
+   `tools/viewmodels/vm-assets.manifest.json` lido do objeto do commit (precisa ser blob comum,
+   modo 100644) e o `dist/client/audio/manifest.json` do build (arquivo comum, sem link em
+   nenhum componente do caminho). O verificador do commit enviado nunca roda.
 
 Os testes rodam sem root: `tests/falsos/` troca `sudo`, `getent`, `id` e `pgrep`, e o `sudo` falso
 responde às provas como o kernel responde a outro UID. A troca real de UID só acontece no runner;

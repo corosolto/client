@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -141,4 +141,82 @@ test('POST sem resposta: o resumo marca inconclusivo e o run falha sem segundo P
   assert.notEqual(r.codigo, 0);
   assert.equal(api.estado.posts, 1);
   assert.match(r.resumo, /POST enviado sem resposta com ID; inconclusivo/);
+});
+
+const VERIFICADOR_FERRAMENTAS = `import { readFileSync } from 'node:fs';
+console.log('verificador=ferramentas cwd=' + process.cwd() + ' uid=' + process.getuid());
+console.log('vm=' + readFileSync('tools/viewmodels/vm-assets.manifest.json', 'utf8').trim());
+console.log('audio=' + readFileSync('dist/client/audio/manifest.json', 'utf8').trim());
+console.log('args=' + process.argv.slice(2).join(' '));
+`;
+
+function git(cwd, ...args) {
+  return execFileSync('git', args, {
+    cwd, encoding: 'utf8',
+    env: { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't' },
+  }).trim();
+}
+
+// O commit enviado traz um verificador próprio que deixaria uma marca; o passo real precisa rodar
+// o das ferramentas, com os dois manifestos copiados como dados.
+function fixturaVerifica(t, { vmLink = false } = {}) {
+  const f = fixtura(t, { url: '' });
+  writeFileSync(path.join(f.ferr, 'tools/cf/verifica-deploy.mjs'), VERIFICADOR_FERRAMENTAS);
+  const marca = path.join(f.raiz, 'marca-do-candidato');
+  mkdirSync(path.join(f.checkout, 'tools/cf'), { recursive: true });
+  mkdirSync(path.join(f.checkout, 'tools/viewmodels'), { recursive: true });
+  writeFileSync(path.join(f.checkout, 'tools/cf/verifica-deploy.mjs'),
+    `import { writeFileSync } from 'node:fs';\nwriteFileSync(${JSON.stringify(marca)}, 'rodou');\nconsole.log('verificador=candidato');\n`);
+  const vm = path.join(f.checkout, 'tools/viewmodels/vm-assets.manifest.json');
+  if (vmLink) symlinkSync('/etc/hostname', vm);
+  else writeFileSync(vm, 'vm-do-commit\n');
+  git(f.checkout, 'init', '-q');
+  git(f.checkout, 'add', '-A');
+  git(f.checkout, 'commit', '-q', '-m', 'candidato');
+  const sha = git(f.checkout, 'rev-parse', 'HEAD');
+  if (!vmLink) writeFileSync(vm, 'vm-mexido-depois-do-checkout\n');
+  mkdirSync(path.join(f.checkout, 'dist/client/audio'), { recursive: true });
+  writeFileSync(path.join(f.checkout, 'dist/client/audio/manifest.json'), 'audio-do-build\n');
+  const verifica = () => f.rodaPasso('Verifica a versão (build, áudio e viewmodels)', { SHA: sha, CANDIDATE_URL: 'https://aabbccdd-csb-staging.falso.workers.dev' });
+  return { ...f, sha, marca, verifica };
+}
+
+test('verificação: roda o verificador das ferramentas, e do commit só lê os manifestos como dados', async (t) => {
+  const f = fixturaVerifica(t);
+  const r = await f.verifica();
+  assert.equal(r.codigo, 0, r.saida);
+  assert.ok(!existsSync(f.marca), 'o verificador do commit enviado rodou');
+  assert.doesNotMatch(r.saida, /candidato/);
+  assert.match(r.saida, new RegExp(`^verificador=ferramentas cwd=${f.env.RUNNER_TEMP}/verifica `, 'm'));
+  assert.match(r.saida, /^vm=vm-do-commit$/m);
+  assert.match(r.saida, /^audio=audio-do-build$/m);
+  assert.match(r.saida, new RegExp(`^args=--base=https://aabbccdd-csb-staging\\.falso\\.workers\\.dev --sha=${f.sha}$`, 'm'));
+  assert.match(f.resumo(), /^verificador=ferramentas /m);
+});
+
+test('verificação: manifesto do commit que não é arquivo comum, ou áudio fora do checkout, param antes do verificador', async (t) => {
+  const link = fixturaVerifica(t, { vmLink: true });
+  const r1 = await link.verifica();
+  assert.equal(r1.codigo, 1, r1.saida);
+  assert.match(r1.saida, /vm-assets\.manifest\.json em [0-9a-f]{40} não é arquivo comum/);
+  assert.doesNotMatch(r1.saida, /verificador=/);
+
+  const fora = fixturaVerifica(t);
+  const audio = path.join(fora.checkout, 'dist/client/audio/manifest.json');
+  rmSync(audio);
+  writeFileSync(path.join(fora.raiz, 'segredo'), 'nao-deve-sair\n');
+  symlinkSync(path.join(fora.raiz, 'segredo'), audio);
+  const r2 = await fora.verifica();
+  assert.equal(r2.codigo, 1, r2.saida);
+  assert.match(r2.saida, /audio\/manifest\.json do build não é arquivo comum no checkout/);
+  assert.doesNotMatch(r2.saida, /verificador=|nao-deve-sair/);
+
+  const dir = fixturaVerifica(t);
+  rmSync(path.join(dir.checkout, 'dist/client/audio'), { recursive: true });
+  mkdirSync(path.join(dir.raiz, 'outro'));
+  writeFileSync(path.join(dir.raiz, 'outro/manifest.json'), 'nao-deve-sair\n');
+  symlinkSync(path.join(dir.raiz, 'outro'), path.join(dir.checkout, 'dist/client/audio'));
+  const r3 = await dir.verifica();
+  assert.equal(r3.codigo, 1, r3.saida);
+  assert.doesNotMatch(r3.saida, /verificador=|nao-deve-sair/);
 });

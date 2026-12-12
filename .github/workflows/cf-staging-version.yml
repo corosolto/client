@@ -113,9 +113,9 @@ jobs:
         with:
           node-version: 22
       # Antes de qualquer token: ferramentas sem lifecycle, numa cópia de root só para leitura, e
-      # o hash dela. Depois do token, nenhum código de terceiros roda como runner ou root: o
-      # wrangler e os scripts de pacote rodam como `leitor`/`enviador` (cliente-isolado.sh), e o
-      # build como `construtor` (build-isolado.sh).
+      # o hash dela. Depois do token, nenhum código de terceiros ou do commit enviado roda como
+      # runner ou root: o wrangler e os scripts de pacote rodam como `leitor`/`enviador`
+      # (cliente-isolado.sh), o build como `construtor` (build-isolado.sh).
       - name: Instala as ferramentas sem scripts de terceiros
         id: ferramentas
         run: |
@@ -289,13 +289,28 @@ jobs:
           if [[ "$URL" != "https://${VERSION_ID:0:8}-"*.workers.dev ]]; then echo "::error::URL de preview inesperada: $URL"; exit 1; fi
           echo "version_id=$VERSION_ID" >> "$GITHUB_OUTPUT"
           echo "url=$URL" >> "$GITHUB_OUTPUT"
+      # O verificador é o das ferramentas de main. Do commit enviado entram só dados, copiados para
+      # um diretório do runner: o manifesto de viewmodels (blob comum do commit) e o de áudio do build.
       - name: Verifica a versão (build, áudio e viewmodels)
         env:
           CANDIDATE_URL: ${{ steps.upload.outputs.url }}
           SHA: ${{ inputs.sha }}
         run: |
           set -euo pipefail
-          node tools/cf/verifica-deploy.mjs --base="$CANDIDATE_URL" --sha="$SHA" | tee -a "$GITHUB_STEP_SUMMARY"
+          DADOS="$RUNNER_TEMP/verifica"
+          VM=tools/viewmodels/vm-assets.manifest.json
+          AUDIO=dist/client/audio/manifest.json
+          [ ! -e "$DADOS" ] || { echo "::error::$DADOS já existe"; exit 1; }
+          install -d -m 700 "$DADOS" "$DADOS/tools/viewmodels" "$DADOS/dist/client/audio"
+          [ "$(git ls-tree "$SHA" -- "$VM" | cut -f1 | cut -d' ' -f1,2)" = "100644 blob" ] \
+            || { echo "::error::$VM em $SHA não é arquivo comum"; exit 1; }
+          git cat-file blob "$SHA:$VM" > "$DADOS/$VM"
+          if [ ! -f "$AUDIO" ] || [ "$(realpath -e "$AUDIO")" != "$(realpath -e .)/$AUDIO" ]; then
+            echo "::error::$AUDIO do build não é arquivo comum no checkout"; exit 1
+          fi
+          cp -- "$AUDIO" "$DADOS/$AUDIO"
+          cd "$DADOS"
+          node "$FERRAMENTAS/tools/cf/verifica-deploy.mjs" --base="$CANDIDATE_URL" --sha="$SHA" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Registro do proxy da API
         if: always()
         run: |
