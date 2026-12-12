@@ -61,7 +61,8 @@ globalThis.document ??= {hidden: false};
 let agora = 0;
 Object.defineProperty(performance, 'now', {value: () => agora, configurable: true, writable: true});
 
-const host = {append() {}, getBoundingClientRect: () => ({width: 400, height: 400}), dispatchEvent() {}};
+// host novo por palco: guarda o que o palco anexa, para exigir o canvas na página
+const novoHost = () => ({filhos: [], append(...n) { this.filhos.push(...n); }, getBoundingClientRect: () => ({width: 400, height: 400}), dispatchEvent() {}});
 
 // fonte: texto alternativo do treta-stage.js (mutantes); o módulo fica em cache, então só uma carga por processo
 let carregado = false;
@@ -76,6 +77,7 @@ export async function carregarPalco(fonte = null) {
 // Mede só depois de `aquecer` s (revelação e uma volta inteira de clipe já passaram), na `janela`:
 // nós cuja matriz de mundo (relativa ao modelo) muda, quadros por passo e malhas visíveis.
 export async function medirPalco(TretaStage, model, opcoes = {}, {aquecer = 6, janela = 2} = {}) {
+  const host = novoHost();
   const stage = new TretaStage(host, opcoes);
   await stage.load(model);
   const passo = 1 / 30;
@@ -98,7 +100,7 @@ export async function medirPalco(TretaStage, model, opcoes = {}, {aquecer = 6, j
   }
   const tocando = stage.mixers.flatMap((m) => m._actions.filter((a) => a.isRunning()).map((a) => a.getClip()));
   const ossos = nos.filter((o) => o.isBone);
-  const resultado = {clipes: tocando.map((c) => `${c.name}:${c.duration.toFixed(2)}s`), ossos: ossos.length, ossosMexeram: ossos.filter((o) => mexeu.has(o)).length, nosMexeram: mexeu.size, quadros: (stage.renderer.quadros || 0) - quadros0, passos, malhas};
+  const resultado = {clipes: tocando.map((c) => `${c.name}:${c.duration.toFixed(2)}s`), ossos: ossos.length, ossosMexeram: ossos.filter((o) => mexeu.has(o)).length, nosMexeram: mexeu.size, quadros: (stage.renderer.quadros || 0) - quadros0, passos, malhas, canvasNoHost: host.filhos.includes(stage.renderer.domElement)};
   stage.dispose();
   return resultado;
 }
