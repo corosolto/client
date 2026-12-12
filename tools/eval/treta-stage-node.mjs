@@ -1,0 +1,82 @@
+// Roda o TretaStage real no Node: three e mixer reais, renderer e loader de textura falsos.
+// Mede o que o palco toca, não o texto do palco.
+import fs from 'node:fs';
+import {registerHooks} from 'node:module';
+import {readGLB} from './tp-mount-probe.mjs';
+
+const PALCO = new URL('../../public/js/treta-stage.js', import.meta.url).href;
+const THREE_URL = import.meta.resolve('three');
+const GLTF_URL = import.meta.resolve('three/addons/loaders/GLTFLoader.js');
+
+// three do palco: tudo real, menos o que precisa de GPU
+const threeFalso = `export * from ${JSON.stringify(THREE_URL)};
+export class WebGLRenderer { constructor(){ this.domElement={setAttribute(){},remove(){},toDataURL(){return '';}}; this.info={render:{triangles:0,calls:0}}; }
+ setPixelRatio(){} setSize(){} setAnimationLoop(f){ this.loop=f; } render(){} dispose(){} forceContextLoss(){} }
+export class PMREMGenerator { fromEquirectangular(){ return {texture:null,dispose(){}}; } dispose(){} }`;
+// GLTFLoader real sobre o GLB sem texturas (imagem precisa de DOM)
+const loaderFalso = `import {GLTFLoader as Real} from ${JSON.stringify(GLTF_URL)};
+export class GLTFLoader { loadAsync(path){ const b=globalThis.__glbSemTextura(path); return new Promise((ok,erro)=>new Real().parse(b,'',ok,erro)); } }`;
+
+let fontePalco = null;
+registerHooks({
+  resolve(specifier, context, next) {
+    if (context.parentURL === PALCO && specifier === 'three') return {url: 'data:text/javascript,' + encodeURIComponent(threeFalso), shortCircuit: true};
+    if (context.parentURL === PALCO && specifier === 'three/addons/loaders/GLTFLoader.js') return {url: 'data:text/javascript,' + encodeURIComponent(loaderFalso), shortCircuit: true};
+    return next(specifier, context);
+  },
+  load(url, context, next) {
+    return url === PALCO && fontePalco ? {format: 'module', source: fontePalco, shortCircuit: true} : next(url, context);
+  },
+});
+
+globalThis.__glbSemTextura = (path) => {
+  const {json, bin} = readGLB(`public${path}`);
+  delete json.images; delete json.textures; delete json.samplers;
+  for (const m of json.materials || []) {
+    for (const k of Object.keys(m)) if (k.endsWith('Texture')) delete m[k];
+    for (const k of Object.keys(m.pbrMetallicRoughness || {})) if (k.endsWith('Texture')) delete m.pbrMetallicRoughness[k];
+  }
+  for (const k of ['extensionsUsed', 'extensionsRequired']) if (json[k]) json[k] = json[k].filter((e) => e !== 'EXT_texture_webp');
+  let txt = Buffer.from(JSON.stringify(json));
+  txt = Buffer.concat([txt, Buffer.alloc((4 - (txt.length % 4)) % 4, 0x20)]);
+  const binPad = bin ? Buffer.concat([bin, Buffer.alloc((4 - (bin.length % 4)) % 4)]) : Buffer.alloc(0);
+  const out = Buffer.alloc(12 + 8 + txt.length + (bin ? 8 + binPad.length : 0));
+  out.writeUInt32LE(0x46546c67, 0); out.writeUInt32LE(2, 4); out.writeUInt32LE(out.length, 8);
+  out.writeUInt32LE(txt.length, 12); out.writeUInt32LE(0x4e4f534a, 16); txt.copy(out, 20);
+  if (bin) { const o = 20 + txt.length; out.writeUInt32LE(binPad.length, o); out.writeUInt32LE(0x004e4942, o + 4); binPad.copy(out, o + 8); }
+  return out.buffer.slice(out.byteOffset, out.byteOffset + out.length);
+};
+
+globalThis.matchMedia ??= () => ({matches: false});
+globalThis.devicePixelRatio ??= 1;
+globalThis.ResizeObserver ??= class { observe() {} disconnect() {} };
+globalThis.document ??= {hidden: false};
+
+const host = {append() {}, getBoundingClientRect: () => ({width: 400, height: 400}), dispatchEvent() {}};
+
+// fonte: texto alternativo do treta-stage.js (mutantes); só vale antes do primeiro import
+export async function carregarPalco(fonte = null) {
+  fontePalco = fonte;
+  return (await import(PALCO)).TretaStage;
+}
+
+// Carrega o modelo como a loja carrega e conta nós que mudam de rotação ou posição em `segundos`.
+export async function medirPalco(TretaStage, model, opcoes = {}, segundos = 2) {
+  const stage = new TretaStage(host, opcoes);
+  await stage.load(model);
+  const asset = stage.model.children[0].children[0];
+  const nos = [];
+  asset.traverse((o) => { if (o !== asset) nos.push(o); });
+  const inicio = nos.map((o) => [o.quaternion.clone(), o.position.clone()]);
+  const mexeu = new Set();
+  const passo = 1 / 30;
+  for (let t = 0; t < segundos; t += passo) {
+    for (const mixer of stage.mixers) mixer.update(passo);
+    nos.forEach((o, i) => { if (o.quaternion.angleTo(inicio[i][0]) > 0.01 || o.position.distanceTo(inicio[i][1]) > 1e-3) mexeu.add(o); });
+  }
+  const tocando = stage.mixers.flatMap((m) => m._actions.filter((a) => a.isRunning()).map((a) => a.getClip()));
+  const ossos = nos.filter((o) => o.isBone);
+  const resultado = {clipes: tocando.map((c) => `${c.name}:${c.duration.toFixed(2)}s`), ossos: ossos.length, ossosMexeram: ossos.filter((o) => mexeu.has(o)).length, nosMexeram: mexeu.size};
+  stage.dispose();
+  return resultado;
+}

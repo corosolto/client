@@ -4,15 +4,16 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
-import {TRETA_SKINS} from '../../public/js/treta-catalog.js';
+import {TRETA_SKINS,TRETA_COIN_ART} from '../../public/js/treta-catalog.js';
 import {readGLB,accessor} from './tp-mount-probe.mjs';
+import {carregarPalco,medirPalco} from './treta-stage-node.mjs';
 const manifest=JSON.parse(fs.readFileSync('public/models/skins/manifest.json'));
 if(process.argv.includes('--mutations')){
- for(const [id,message] of [['sem-combate','clipe shoot ausente'],['sem-flexao','osso Curl_R ausente'],['vitrine-parada','vitrine parada'],['palco-antigo','palco não usa clipeDaVitrine']]){
+ for(const [id,message] of [['sem-combate','clipe shoot ausente'],['sem-flexao','osso Curl_R ausente'],['vitrine-parada','vitrine parada'],['palco-antigo','palco parado'],['palco-primeiro-clipe','palco parado']]){
   const r=spawnSync(process.execPath,[new URL(import.meta.url).pathname,`--mutante=${id}`],{encoding:'utf8'});
   assert(r.status!==0 && r.stderr.includes(message),`Mutante ${id} não foi detectado pelo contrato esperado`);
  }
- console.log('PASS: 4/4 mutações de asset e vitrine detectadas');process.exit(0);
+ console.log('PASS: 5/5 mutações de asset e vitrine detectadas');process.exit(0);
 }
 const mutation=process.argv.find(a=>a.startsWith('--mutante='))?.split('=')[1];
 let mutated=false;
@@ -20,11 +21,13 @@ let mutated=false;
 const fonteClipe=fs.readFileSync('public/js/treta-stage-clipe.js','utf8');
 const parada=fonteClipe.replace("=== (coin ? 'CoinSpin' : 'showroomIdle') && vivo(c))","=== (coin ? 'CoinSpin' : 'showroomIdle'))");
 if(mutation==='vitrine-parada'){assert(parada!==fonteClipe,'MUTANTE NÃO APLICOU');mutated=true;}
-// palco-antigo: treta-stage.js volta a escolher o clipe por conta própria, sem o seletor
+// palco-*: o treta-stage.js real roda no Node; um palco que toca clipe parado reprova pela medição
 const antigo="const spin=gltf.animations.find(c=>c.name===(this.coin?'CoinSpin':'showroomIdle')) || gltf.animations.find(c=>/idle|spin/i.test(c.name)) || gltf.animations[0];";
-let fontePalco=fs.readFileSync('public/js/treta-stage.js','utf8');
-if(mutation==='palco-antigo'){const m=fontePalco.replace('const spin=clipeDaVitrine(gltf.animations,this.coin);',antigo);assert(m!==fontePalco,'MUTANTE NÃO APLICOU');fontePalco=m;mutated=true;}
-assert(/import \{clipeDaVitrine\} from '\.\/treta-stage-clipe\.js';/.test(fontePalco) && fontePalco.includes('const spin=clipeDaVitrine(gltf.animations,this.coin);') && !/showroomIdle/.test(fontePalco),'palco não usa clipeDaVitrine');
+const fontePalco=fs.readFileSync('public/js/treta-stage.js','utf8');
+const palcos={'palco-antigo':['const spin=clipeDaVitrine(gltf.animations,this.coin);',antigo],'palco-primeiro-clipe':['}else mixer.clipAction(spin).play();','}else mixer.clipAction(this.coin?spin:gltf.animations[0]).play();']};
+let fonteMutada=null;
+if(palcos[mutation]){fonteMutada=fontePalco.replace(...palcos[mutation]);assert(fonteMutada!==fontePalco,'MUTANTE NÃO APLICOU');mutated=true;}
+const TretaStage=await carregarPalco(fonteMutada);
 const {clipeDaVitrine}=await import(mutation==='vitrine-parada'?'data:text/javascript,'+encodeURIComponent(parada):'../../public/js/treta-stage-clipe.js');
 const states=['idle','walk','run','shoot','death','crouch','crouchwalk','jump'];
 let bytes=0,vertices=0;const paradas=[];
@@ -48,6 +51,8 @@ for(const spec of TRETA_SKINS){
  const vitrine=clipeDaVitrine(clips);
  assert(vitrine.duration>.2,`${spec.id}: vitrine parada (${vitrine.name} com ${vitrine.duration.toFixed(3)} s)`);
  if(clipeDaVitrine(clips)!==clips.find(c=>c.name==='showroomIdle'))paradas.push(spec.id);
+ const palco=await medirPalco(TretaStage,entry.model);
+ assert(palco.ossosMexeram>=8,`${spec.id}: palco parado (${palco.clipes.join(', ')}, ${palco.ossosMexeram}/${palco.ossos} ossos mexeram)`);
  for(const skin of j.skins){
   const joints=skin.joints.map(i=>j.nodes[i].name);
   assert.equal(joints.length,26,`${spec.id}: rig não é o derivado esperado`);
@@ -66,6 +71,10 @@ for(const spec of TRETA_SKINS){
   const anim=j.animations.find(a=>a.name===state);assert(anim.channels.length>20,`${spec.id}: ${state} incompleto`);
   const times=accessor(g,anim.samplers[0].input);assert(times.at(-1)>.2,`${spec.id}: ${state} sem duração`);
  }
+}
+for(const opcoes of [{coin:true},{coin:true,celebrate:true}]){
+ const palco=await medirPalco(TretaStage,TRETA_COIN_ART.model,opcoes,4);
+ assert(palco.nosMexeram>=1 && palco.clipes.every(c=>c.startsWith('CoinSpin')),`moeda: palco parado (${JSON.stringify(opcoes)}: ${palco.clipes.join(', ')})`);
 }
 assert(!mutation || mutated,'MUTANTE NÃO APLICOU');
 console.log(`PASS: ${TRETA_SKINS.length} assets, ${vertices} vértices, ${(bytes/1e6).toFixed(2)} MB; clips, pesos, rig, hashes e posters`);
