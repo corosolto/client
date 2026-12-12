@@ -16,13 +16,14 @@
      FP4-lod-longe  · o mesmo bot de lado perto da câmera e depois correndo a >45 m (LOD 2).
      FP5-reta-sem-pack · FP3 sem os clipes do extras.glb (antes do pack chegar): o lado
                     vazio cai no fallback `_to` do clipe base.
-   Por bot com pernas pedidas (banda _mvHigh do jogo): peso efetivo somado ≥ 0,85 em ≥ 95 %
+   Por bot com pernas pedidas (banda _mvHigh do jogo): peso nominal e peso aplicado somados ≥ 0,85, cada um, em ≥ 95 %
    dos quadros (resto = pose de ligação), fase do clipe dominante avançando ≥ 60 % do tempo
    esperado (dt × timeScale) e coxa (LeftUpLeg) girando ≥ 0,25 rad por metro andado.
    Mutantes (cada um devolve UMA metade do defeito e tem de reprovar):
      reset-no-par · `_setLocoPar` volta a reiniciar o clipe que já toca no par
      peso-velho   · `_to` não devolve weight=1 ao clipe que saiu do par
      to-reinicia  · `_to` volta a reiniciar o clipe base que já tocava no par
+     aplicado-lod · no LOD 2 a normalização aplica 1/4 do peso e o nominal segue 1 (só o aplicado vê)
    Uso: node tools/eval/operacao-flavio-pernas-check.mjs [--mutante=…|--mutantes] */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -47,6 +48,11 @@ const MUTANTES = {
     antes: 'const herda = !once && (a === this._locoA || a === this._locoB) && a.isRunning();',
     depois: 'const herda = false;',
     reprova: ['FP5-reta-sem-pack'],
+  },
+  'aplicado-lod': {
+    antes: '    if (soma <= 1e-3 || soma >= 1 - 1e-6) return null;\n    for (const [a, w] of ativas) a.weight = w / soma;\n',
+    depois: '    if (soma <= 1e-3 || (soma >= 1 - 1e-6 && this.lod < 2)) return null;\n    for (const [a, w] of ativas) a.weight = this.lod >= 2 ? w / 4 : w / soma;\n',
+    reprova: ['FP2-rodada', 'FP4-lod-longe'],
   },
 };
 if (process.argv.includes('--mutantes')) {
@@ -133,15 +139,15 @@ const amostrador = () => {
       const c = bot.mesh?.ctrl;
       if (!bot.alive || !bot.mesh?.isGLB || !c || c.dead) { porBot.get(bot) && (porBot.get(bot).ant = null); return; }
       let m = porBot.get(bot);
-      if (!m) { m = { nome: bot.name, char: c.charId, n: 0, pesoOk: 0, faseReal: 0, faseEsperada: 0, rad: 0, metros: 0, lods: new Set(), ant: null }; porBot.set(bot, m); }
+      if (!m) { m = { nome: bot.name, char: c.charId, n: 0, pesoOk: 0, aplicadoOk: 0, faseReal: 0, faseEsperada: 0, rad: 0, metros: 0, lods: new Set(), ant: null }; porBot.set(bot, m); }
       const leg = coxa(c);
-      let dom = null, domW = -1, total = 0;
-      // peso nominal (base × fade): o controlador reescala as pernas para somar 1 no avanço, e o peso
-      // aplicado já não mostra o clipe reiniciado a cada quadro; o nominal mostra, como antes
+      let dom = null, domW = -1, total = 0, aplicado = 0;
+      // duas leituras de peso, ambas exigidas: o nominal (base × fade) mostra o clipe reiniciado a cada
+      // quadro, que a normalização das pernas esconde; o aplicado (getEffectiveWeight) é o que a pose usou
       const nominal = (a) => a.weight * (a._weightInterpolant ? a._weightInterpolant.evaluate(c.mixer.time)[0] : 1);
       for (const [nome, a] of Object.entries(c.actions)) {
         if (!a.isRunning()) continue;
-        const w = nominal(a); total += w;
+        const w = nominal(a); total += w; aplicado += a.getEffectiveWeight();
         if (LOCO.test(nome) && w > domW) { dom = a; domW = w; }
       }
       const atual = { x: bot.pos.x, z: bot.pos.z, dom, t: dom?.time ?? 0, q: leg ? leg.quaternion.clone() : null };
@@ -149,6 +155,7 @@ const amostrador = () => {
       if (!mede || !ant || !bot._mvHigh || /^(victory|defeat|jump)$/.test(c.curName || '')) return;
       m.n++; m.lods.add(c.lod);
       if (total >= 0.85) m.pesoOk++;
+      if (aplicado >= 0.85) m.aplicadoOk++;
       m.metros += Math.hypot(atual.x - ant.x, atual.z - ant.z);
       if (atual.q && ant.q) m.rad += atual.q.angleTo(ant.q);
       if (dom && ant.dom === dom) {
@@ -161,9 +168,9 @@ const amostrador = () => {
 };
 const veredito = (m, minimo = 30) => {
   if (m.n < minimo) return null;
-  const peso = m.pesoOk / m.n, fase = m.faseEsperada > 0 ? m.faseReal / m.faseEsperada : 0, radM = m.metros > 0.5 ? m.rad / m.metros : 0;
-  const txt = `${m.nome} (${m.char}) n=${m.n} lod=${[...m.lods].join('/')} peso≥0,85 ${(peso * 100).toFixed(0)}% fase ${(fase * 100).toFixed(0)}% coxa ${radM.toFixed(2)} rad/m`;
-  return { ok: peso >= 0.95 && fase >= 0.6 && radM >= 0.25, txt };
+  const peso = m.pesoOk / m.n, aplicado = m.aplicadoOk / m.n, fase = m.faseEsperada > 0 ? m.faseReal / m.faseEsperada : 0, radM = m.metros > 0.5 ? m.rad / m.metros : 0;
+  const txt = `${m.nome} (${m.char}) n=${m.n} lod=${[...m.lods].join('/')} peso≥0,85 ${(peso * 100).toFixed(0)}% aplicado≥0,85 ${(aplicado * 100).toFixed(0)}% fase ${(fase * 100).toFixed(0)}% coxa ${radM.toFixed(2)} rad/m`;
+  return { ok: peso >= 0.95 && aplicado >= 0.95 && fase >= 0.6 && radM >= 0.25, txt };
 };
 
 const results = [];
