@@ -20,6 +20,7 @@ if (process.argv.includes('--self-test')) {
     'estado-trocado': (o) => motivos(o).has('direction'), 'tempo-negativo': (o) => motivos(o).has('direction'),
     'relogio-vaivem': (o) => motivos(o).has('clock'), 'relogio-lento': (o) => motivos(o).has('clock'), 'voltas-limitadas': (o) => motivos(o).has('clock'),
     'duracao-maior': (o) => motivos(o).has('asset'), degraus: (o) => motivos(o).has('asset'), 'corte-de-lado': (o) => motivos(o).has('fade'), 'corte-no-fade': (o) => motivos(o).has('fade'), 'pausa-no-fade': (o) => motivos(o).has('fade'),
+    'reset-on-return': (o) => motivos(o).has('flick'),
   };
   for (const mutant of ['', ...Object.keys(mira)]) {
     const result = spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...(mutant ? [`--mutante=${mutant}`] : [])], { cwd: root, encoding: 'utf8' });
@@ -30,7 +31,7 @@ if (process.argv.includes('--self-test')) {
   }
   // a direção não pode depender da janela: aquecimento, quadros por segundo e velocidade mudam e o veredito não
   const cadencias = [['--aquecimento=75'], ['--aquecimento=150'], ['--fps=15', '--aquecimento=19'], ['--fps=60', '--velocidade=0.9']];
-  for (const cadencia of cadencias) for (const mutant of ['', 'lados-trocados', 'tempo-negativo', 'relogio-lento']) {
+  for (const cadencia of cadencias) for (const mutant of ['', 'lados-trocados', 'tempo-negativo', 'relogio-lento', 'reset-on-return']) {
     const rotulo = cadencia.join(' ');
     const result = spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...cadencia, ...(mutant ? [`--mutante=${mutant}`] : [])], { cwd: root, encoding: 'utf8' });
     const out = result.stdout + result.stderr;
@@ -245,6 +246,11 @@ function clipDrift(clip) {
   return { drift };
 }
 const reasons = new Set();
+if (process.argv.includes('--mutante=reset-on-return')) {
+  // mutante: o controlador esquece quem saiu no fade, e o lado que volta entra pelo reset() do zero
+  const original = c._setLocoPar.bind(c);
+  c._setLocoPar = (an, bn, mix) => { c._locoSaindo?.clear(); return original(an, bn, mix); };
+}
 // as ações do piloto que o controlador ligou, antes de a medição trocar cada uma pela variante medida
 const acoesPiloto = { strafe_left: c.actions.strafe_left, strafe_right: c.actions.strafe_right };
 if (process.argv.includes('--mutante=corte-de-lado')) {
@@ -361,6 +367,7 @@ for (const name of ['strafe_left', 'strafe_right']) {
   assert.equal(c.curName, 'idle', `${name}: return to idle`);
   assert.ok(Math.abs(c.leanK) < 0.001, `${name}: lean returns to zero`);
 }
+let passoFade = 0;
 // troca de lado correndo: no primeiro quadro o lado que sai ainda pesa quase tudo e o que entra começa do
 // fade, somando 1; depois do fade só o novo lado toca. Um corte de pose aqui é o pulo que o fade existe para evitar.
 for (const n of ['strafe_left', 'strafe_right']) { c.actions[n]?.stop(); c.actions[n] = acoesPiloto[n]; }
@@ -375,6 +382,7 @@ for (const [sai, entra] of [['strafe_left', 'strafe_right'], ['strafe_right', 's
   // quadro a quadro pelo fade: quem sai só desce, quem entra só sobe, nenhum passo maior que 1,5 vez o do
   // primeiro quadro, e a soma fica em 1. Corte no meio do fade ou pausa com peso guardado reprovam aqui.
   const ritmoFade = wEntra, quadros = [[wSai, wEntra]];
+  passoFade = Math.max(passoFade, ritmoFade);
   for (let i = 0; i < Math.ceil(0.5 * fps); i++) {
     if (i === 0 && process.argv.includes('--mutante=corte-no-fade')) acoesPiloto[sai].stop();
     if (i === 0 && process.argv.includes('--mutante=pausa-no-fade')) { const a = acoesPiloto[sai]; a.paused = true; a.stopFading(); a.setEffectiveWeight(1); }
@@ -390,6 +398,48 @@ for (const [sai, entra] of [['strafe_left', 'strafe_right'], ['strafe_right', 's
   console.log(`${sai}->${entra}: first frame out=${wSai.toFixed(3)} in=${wEntra.toFixed(3)}, after fade out=${fimSai.toFixed(3)} in=${fimEntra.toFixed(3)}, per-frame ${continuo ? 'continuous' : 'jump'}`);
   if (!(continuo && wSai > 0.5 && wEntra > 0 && wEntra < 0.5 && Math.abs(wSai + wEntra - 1) < 0.05 && fimSai === 0 && Math.abs(fimEntra - 1) < 1e-6)) reasons.add('fade');
 }
+// inversão rápida: estabiliza num lado, N quadros (1 a 4) no outro e volta. O lado que volta ainda sai no fade:
+// segue a fase e sobe do multiplicador que tem. Reset() ali derrubava o peso total para 0,29 e o pé saltava 28 cm.
+const peLocal = () => ['LeftFoot', 'RightFoot'].map((bone) => model.group.worldToLocal(c.corpo.get(bone).getWorldPosition(new THREE.Vector3())));
+function pesDoClipe(clip, tempos) {
+  const mixer = new THREE.AnimationMixer(c.mixer.getRoot());
+  const action = mixer.clipAction(clip); action.play();
+  const pes = tempos.map((t) => { mixer.setTime(t); model.group.updateMatrixWorld(true); return peLocal(); });
+  action.stop(); mixer.uncacheRoot(mixer.getRoot());
+  return pes;
+}
+// limite do salto do pé por quadro: o maior passo que o próprio clipe dá num quadro nesta cadência, mais o que o
+// fade move por quadro (passoFade, medido acima) vezes a maior distância entre as poses de pé dos dois lados
+const AMOSTRAS_PE = 240;
+let passoClipe = 0, distanciaLados = 0;
+const pesPorLado = {};
+for (const n of ['strafe_left', 'strafe_right']) {
+  const clip = acoesPiloto[n].getClip(), D = clip.duration, h = ritmo / fps;
+  const tempos = Array.from({ length: AMOSTRAS_PE }, (_, i) => D * i / AMOSTRAS_PE);
+  const a = pesDoClipe(clip, tempos), b = pesDoClipe(clip, tempos.map((t) => (t + h) % D));
+  a.forEach((pes, i) => { for (const k of [0, 1]) passoClipe = Math.max(passoClipe, pes[k].distanceTo(b[i][k])); });
+  pesPorLado[n] = a.filter((_, i) => i % 2 === 0);
+}
+for (const p of pesPorLado.strafe_left) for (const q of pesPorLado.strafe_right) for (const k of [0, 1]) distanciaLados = Math.max(distanciaLados, p[k].distanceTo(q[k]));
+const limitePe = passoClipe + passoFade * distanciaLados;
+const pesoTotal = () => c.mixer._actions.filter((a) => a.enabled && a.isScheduled()).reduce((s, a) => s + a.getEffectiveWeight(), 0);
+const ladoDe = (n) => (n.endsWith('left') ? -velocidade : velocidade);
+let piorPeso = 0, piorPe = 0, piorCaso = '';
+for (const [fica, vai] of [['strafe_left', 'strafe_right'], ['strafe_right', 'strafe_left']]) for (let n = 1; n <= 4; n++) {
+  for (let i = 0; i < 120; i++) step(0, 0);
+  for (let i = 0; i < aquecimento + 30; i++) step(1, ladoDe(fica));
+  model.group.updateMatrixWorld(true);
+  let antes = peLocal();
+  const sequencia = [...Array(n).fill(vai), ...Array(Math.ceil(0.5 * fps)).fill(fica)];
+  sequencia.forEach((lado, i) => {
+    step(1, ladoDe(lado)); model.group.updateMatrixWorld(true);
+    const agora = peLocal(), salto = Math.max(...agora.map((p, k) => p.distanceTo(antes[k]))), desvio = Math.abs(pesoTotal() - 1);
+    if (desvio > piorPeso || salto > piorPe) piorCaso = `${fica}, ${n}x ${vai}, frame ${i}`;
+    piorPeso = Math.max(piorPeso, desvio); piorPe = Math.max(piorPe, salto); antes = agora;
+  });
+}
+console.log(`flick: worst |total weight - 1|=${piorPeso.toFixed(3)} worst foot step=${piorPe.toFixed(4)}m limit=${limitePe.toFixed(4)}m (clip step ${passoClipe.toFixed(4)}m + fade step ${passoFade.toFixed(3)} x side gap ${distanciaLados.toFixed(4)}m) at ${piorCaso}`);
+if (piorPeso > 0.02 || piorPe > limitePe) reasons.add('flick');
 for (let i = 0; i < 120; i++) step(0, 0);
 for (const [id, weapon] of [['esquerdomacho', 'pistol'], ['mst', 'ak']]) {
   const other = G.buildCharacterModel(CHARACTERS.find((x) => x.id === id), { weaponId: weapon });

@@ -1557,14 +1557,18 @@ class CharController {
       /* fadeOut parte do multiplicador 1: quem sai no meio do próprio fade-in (clipe do piloto
          chegando logo depois do compartilhado) saltava de pose. Sai do multiplicador que tinha,
          sem tocar em `weight`: tiro e pulo reproduzem a ação com reset(), que preserva o peso base. */
+      const saindo = this._locoSaindo ??= new Set();
+      const multiplicador = x => x.weight > 0 ? Math.min(1, x.getEffectiveWeight() / x.weight) : 0;
       const sai = x => {
-        const agora = x.weight > 0 ? Math.min(1, x.getEffectiveWeight() / x.weight) : 0;
-        x._scheduleFading(FADE, agora, 0);   // o que fadeOut() faz, partindo de `agora` em vez de 1
+        x._scheduleFading(FADE, multiplicador(x), 0);   // o que fadeOut() faz, partindo do multiplicador atual em vez de 1
+        saindo.add(x);
       };
       if (this.cur && !vivos.includes(this.cur)) sai(this.cur);
       for (const x of vivos) if (x && x !== a && x !== b) sai(x);
       for (const action of b ? [a, b] : [a]) {
         if (vivos.includes(action) && action.isRunning()) continue;
+        // volta enquanto ainda sai no fade: segue a fase e sobe do multiplicador atual, sem reset()
+        if (saindo.delete(action) && action.isRunning()) { action._scheduleFading(FADE, multiplicador(action), 1); continue; }
         action.reset(); action.setLoop(THREE.LoopRepeat, Infinity); action.enabled = true; action.fadeIn(FADE).play();
       }
       this._locoA = a; this._locoB = b || null; this._locoAName = an; this._locoBName = b ? bn : null;

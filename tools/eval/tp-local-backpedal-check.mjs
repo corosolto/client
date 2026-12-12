@@ -154,7 +154,7 @@ for (const [id, weapon] of [['mst', 'ak'], ['sertanejo', 'revolver38'], ['gotinh
       clips[id] = Object.fromEntries(Object.entries(clipDetails[id]).map(([name, clip]) => [name, {name: clip.name, duration: clip.duration, trackNames: clip.tracks.map(t => t.name), payloadSHA256: digest(JSON.stringify(clip))}]));
     }
     const errors = [], samples = [];
-    let authorityFrames = 0, negativeFrames = 0, temporalFrames = 0, previousPair = '', previousPhases = new Map();
+    let authorityFrames = 0, negativeFrames = 0, temporalFrames = 0, previousPair = '', previousPhases = new Map(), previousActions = {};
     const check = fn => {try {fn();} catch (e) {failureTypes.add(e.name); if (!errors.includes(e.message)) errors.push(e.message);}};
     try {
       for (let frame = 0; frame < 60; frame++) {
@@ -191,12 +191,14 @@ for (const [id, weapon] of [['mst', 'ak'], ['sertanejo', 'revolver38'], ['gotinh
             ]);
             const nextPhases = new Map();
             for (const name of names) {
-              const active = a.actions[name], previous = previousPhases.get(name);
+              const active = a.actions[name];
               if (!active?.running) continue;
               const pairChanged = previousPair && pairKey !== previousPair;
-              // Troca de par reinicia só quem ENTRA; quem já tocava no par anterior segue a
-              // fase (reiniciar o run a cada troca de setor congelava as pernas do bot).
-              const reiniciou = pairChanged && pair.includes(name) && !previousPair.split('|').includes(name);
+              // Troca de par reinicia só quem ENTRA parado; quem já tocava, no par anterior ou ainda
+              // saindo no fade, segue a fase (reiniciar congelava as pernas e saltava a pose no vaivém).
+              const tocava = previousActions[name]?.running;
+              const previous = previousPhases.get(name) || (tocava ? previousActions[name] : undefined);
+              const reiniciou = pairChanged && pair.includes(name) && !previousPair.split('|').includes(name) && !tocava;
               if (previous || reiniciou) {
                 const base = reiniciou ? 0 : previous.time;
                 const time = ((base + dt * active.rate) % active.duration + active.duration) % active.duration;
@@ -208,6 +210,7 @@ for (const [id, weapon] of [['mst', 'ak'], ['sertanejo', 'revolver38'], ['gotinh
             }
             previousPair = pairKey;
             previousPhases = nextPhases;
+            previousActions = a.actions;
           }
           check(() => assert.equal(tested.args[4], c.back, 'back incorreto'));
           check(() => assert.equal(tested.args[2], false, 'hasTarget alterado'));
