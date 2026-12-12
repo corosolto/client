@@ -58,8 +58,11 @@ globalThis.document ??= {hidden: false};
 
 const host = {append() {}, getBoundingClientRect: () => ({width: 400, height: 400}), dispatchEvent() {}};
 
-// fonte: texto alternativo do treta-stage.js (mutantes); só vale antes do primeiro import
+// fonte: texto alternativo do treta-stage.js (mutantes); o módulo fica em cache, então só uma carga por processo
+let carregado = false;
 export async function carregarPalco(fonte = null) {
+  if (carregado) throw new Error('carregarPalco: palco já avaliado neste processo; uma fonte nova seria ignorada');
+  carregado = true;
   fontePalco = fonte;
   return (await import(PALCO)).TretaStage;
 }
