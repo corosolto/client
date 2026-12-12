@@ -204,10 +204,14 @@ test('scenario round count lives in the scenario entry', async () => {
   // a tabela é a fonte: todo cenário traz um teto válido, então o padrão do roundsDoCenario nunca entra
   const { IDS_DE_CENARIO } = await import('../public/js/cenarios.js');
   const { roundsDoCenario, sanitizeRounds } = await import('../public/js/game.js');
+  const { MAPS, resolveMapId } = await import('../public/js/maps.js');
   for (const id of IDS_DE_CENARIO) {
     const c = cenarioDaUrl(`?cenario=${id}`);
     assert.equal(sanitizeRounds(c.rounds), c.rounds, `${id}: teto inválido na tabela`);
     assert.equal(roundsDoCenario(c), c.rounds, id);
+    // o Game compara com o id resolvido: apelido (fy_*) na tabela nunca casaria
+    assert.equal(resolveMapId(c.map), c.map, `${id}: mapa fora do id canônico`);
+    assert.ok(MAPS[c.map], `${id}: mapa inexistente`);
   }
   const { readFile } = await import('node:fs/promises');
   const game = await readFile(new URL('../public/js/game.js', import.meta.url), 'utf8');
@@ -215,8 +219,9 @@ test('scenario round count lives in the scenario entry', async () => {
   // o teto do cenário passa pelo sanitizeRounds, como qualquer partida, e não é reescrito depois
   assert.match(game, /if \(cenarioDaPartida\) roundsMax = roundsDoCenario\(cenarioDaPartida\);\n\s*const requestedRounds = sanitizeRounds\(roundsMax\);/);
   assert.doesNotMatch(game, /this\._roundsMax = this\.cenario\.rounds/);
-  // CTF e arena offline na Piscina não recebem o cenário, nem passado direto ao construtor
-  assert.match(game, /const cenarioDaPartida = !this\.online && !this\.ctf && !this\.arena && this\._mapId === 'piscina_treta' \? cenario : null;/);
+  // CTF, arena e mapa diferente do que o cenário nomeia não recebem o cenário, nem passado direto ao construtor
+  assert.match(game, /const cenarioDaPartida = !this\.online && !this\.ctf && !this\.arena && this\._mapId === cenario\?\.map \? cenario : null;/);
+  assert.doesNotMatch(game, /this\._mapId === 'piscina_treta' \? cenario/);
   // a arma do adversário é a do cenário, não sorteada: Antes e Depois mostram a mesma cena
   assert.match(main, /: cenarioLancamento \? Array\.from\(\{ length: tamanhoArmas \* 2 \}, \(\) => cenarioLancamento\.weapon\)\n\s*: pickMatchWeapons\(/);
   // o card VS mostra o mesmo teto que o Game usa
