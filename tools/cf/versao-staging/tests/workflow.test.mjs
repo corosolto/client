@@ -246,11 +246,36 @@ test('URL de preview fora da forma estrita para antes da verificação', async (
     assert.doesNotMatch(r.saidas, /^url=/m, sufixo);
     assert.equal(api.estado.posts, 1);
   }
+  for (const [sufixo, urls] of [
+    ['-csb-staging.outro.workers.dev', undefined],
+    ['-csb-staging.falso.workers.dev', () => []],
+    ['-csb-staging.falso.workers.dev', (id) => [`https://${id.slice(0, 8)}-csb-staging.outro.workers.dev`]],
+    ['-csb-staging.falso.workers.dev', (id) => [`https://${id.slice(0, 8)}-csb-staging.falso.workers.dev/x`]],
+  ]) {
+    const api = await apiFalsa({ sufixo, ...(urls ? { urls } : {}) });
+    t.after(api.fecha);
+    const r = await ensaioEnvio(t, api);
+    assert.equal(r.codigo, 1, `${sufixo}: ${r.saida}`);
+    assert.match(r.saida, new RegExp(`URL de preview .* não está nas urls da versão ${ID} na Workers API`), sufixo);
+    assert.doesNotMatch(r.saidas, /^url=/m, sufixo);
+    assert.equal(api.estado.posts, 1);
+  }
+  const semCampo = await apiFalsa({ urls: () => undefined });
+  t.after(semCampo.fecha);
+  const r0 = await ensaioEnvio(t, semCampo);
+  assert.equal(r0.codigo, 1, r0.saida);
+  assert.equal(semCampo.estado.posts, 0);
+  assert.match(r0.saida, /sem urls \(lista de strings\)/);
   const barra = await apiFalsa({ sufixo: '-csb-staging.falso.workers.dev/' });
   t.after(barra.fecha);
   const r = await ensaioEnvio(t, barra);
   assert.equal(r.codigo, 0, r.saida);
   assert.match(r.saidas, new RegExp(`^url=https://${ID.slice(0, 8)}-csb-staging\\.falso\\.workers\\.dev$`, 'm'));
+  const urlBarra = await apiFalsa({ urls: (id) => ['https://alias-csb-staging.falso.workers.dev', `https://${id.slice(0, 8)}-csb-staging.falso.workers.dev/`] });
+  t.after(urlBarra.fecha);
+  const r2 = await ensaioEnvio(t, urlBarra);
+  assert.equal(r2.codigo, 0, r2.saida);
+  assert.match(r2.resumo, new RegExp(`URL conferida com as urls da versão: https://${ID.slice(0, 8)}-csb-staging\\.falso\\.workers\\.dev\n`));
 });
 
 const VERIFICADOR_FERRAMENTAS = `import { readFileSync } from 'node:fs';

@@ -160,6 +160,17 @@ muda nem é bloqueado. Se a API omitir `annotations` também na versão que este
 conferência depois do envio reprova o run (o POST único já aconteceu), e o disparo seguinte para
 antes do POST.
 
+### A origem que o verificador consulta
+
+O wrangler monta a URL de preview com o sufixo que lê em `GET /workers/workers/csb-staging`, e esse
+valor sozinho não prova a que versão a URL leva. Depois do envio, o passo aceita a URL só se ela tem
+a forma `https://<8 hex do ID>-csb-staging.<subdomínio>.workers.dev` (com `/` final opcional) e é,
+sem a `/` final, uma das `urls` da versão criada na lista da Workers API. O campo é obrigatório no
+contrato ("All routable URLs that always point to this version. Does not include alias URLs");
+versão sem ele, ou com algo além de lista de strings, reprova a leitura, e lista que não traz a URL
+reprova o passo sem gravar `url` na saída. O resumo marca a URL do wrangler como ainda não conferida
+até essa checagem passar.
+
 ## Isolamento
 
 Depois que um passo carrega um token, nenhum código de terceiros nem do commit enviado roda

@@ -28,7 +28,8 @@ function versaoDocumentada(v, onde) {
   if (!Number.isSafeInteger(v.number) || v.number < 1) throw new Error(`${onde}: versão ${v.id} sem number inteiro a partir de 1`);
   const criada = dataHora(v.created_on);
   if (!Number.isFinite(criada)) throw new Error(`${onde}: versão ${v.id} sem created_on em RFC 3339`);
-  return { id: v.id, number: v.number, criada };
+  if (!Array.isArray(v.urls) || !v.urls.every((u) => typeof u === 'string')) throw new Error(`${onde}: versão ${v.id} sem urls (lista de strings)`);
+  return { id: v.id, number: v.number, criada, urls: v.urls };
 }
 
 // A lista só é completa se cobre todo number que a retenção documentada mantém: as 100 mais
@@ -174,8 +175,11 @@ export async function listarVersoes({ base, chave, conta, tag, desde, porPagina 
       throw new Error(`a versão ${n} (${v.id}), acima do VERSAO_BASE ${desde}, não traz annotations["workers/tag"]; sem a tag legível, nada prova que ela não é deste commit`);
     }
   }
-  const comTag = [...porNumero.values()].sort((a, b) => b.number - a.number).filter((v) => v.tag === tag).map((v) => v.id);
-  return { versoes: vistos.size, comTag, maisRecente: ultima.number, base: desde };
+  const marcadas = [...porNumero.values()].sort((a, b) => b.number - a.number).filter((v) => v.tag === tag);
+  return {
+    versoes: vistos.size, comTag: marcadas.map((v) => v.id), maisRecente: ultima.number, base: desde,
+    urlsComTag: Object.fromEntries(marcadas.map((v) => [v.id, v.urls])),
+  };
 }
 
 async function main() {

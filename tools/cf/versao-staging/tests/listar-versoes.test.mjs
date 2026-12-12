@@ -62,7 +62,7 @@ const so = (r) => ({ versoes: r.versoes, comTag: r.comTag });
 
 test('formato documentado, sem result_info: lê latest, as páginas até a curta, confirma o fim e confere de novo', async () => {
   const a = api(doze([7]), { info: 'documentado' });
-  assert.deepEqual(await lista(a), { versoes: 12, comTag: [id(7)], maisRecente: 12, base: 0 });
+  assert.deepEqual(await lista(a), { versoes: 12, comTag: [id(7)], maisRecente: 12, base: 0, urlsComTag: { [id(7)]: [] } });
   assert.deepEqual(a.pedidos.map((p) => (p.caminho === RAIZ ? `?${p.page}` : p.caminho.startsWith(RAIZ) ? p.caminho.slice(RAIZ.length) : p.caminho)),
     ['/latest', '?1', '?2', '?3', '?4', DEPLOYMENTS, '/latest']);
   assert.ok(a.pedidos.every((p) => p.auth === 'Bearer k'));
@@ -166,6 +166,11 @@ test('number repetido, fora de ordem de criação ou sem created_on reprova', as
   await assert.rejects(lista(api(fora, { info: 'documentado' })), /a versão 6 é mais antiga que a 5/);
   await assert.rejects(lista(api(v.map((x, i) => (i === 4 ? { ...x, created_on: 'ontem' } : x)))), /sem created_on em RFC 3339/);
   await assert.rejects(lista(api(v.map((x, i) => (i === 4 ? { ...x, id: 'v4' } : x)))), /sem id UUID/);
+  for (const urls of [undefined, 'https://a', [1], null]) {
+    await assert.rejects(lista(api(v.map((x, i) => (i === 4 ? { ...x, urls } : x)))), /sem urls \(lista de strings\)/, JSON.stringify(urls));
+  }
+  const comUrls = v.map((x) => (x.number === 9 ? { ...x, urls: ['https://u'], annotations: { 'workers/tag': TAG } } : x));
+  assert.deepEqual((await lista(api(comUrls))).urlsComTag, { [id(9)]: ['https://u'] });
 });
 
 test('com result_info completo, acha a tag na segunda página e confere os totais', async () => {

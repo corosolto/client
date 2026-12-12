@@ -275,7 +275,7 @@ jobs:
           URL=$(jq -r 'select(.type == "version-upload") | .preview_url // empty' "$SAIDA" 2>/dev/null | tail -n 1 || true)
           {
             echo "Versão segundo o wrangler: ${VERSION_ID:-não informada (saída $ENVIO)}"
-            echo "URL: ${URL:-ausente}"
+            echo "URL segundo o wrangler, ainda não conferida: ${URL:-ausente}"
           } >> "$GITHUB_STEP_SUMMARY"
           # Com erro ou timeout o POST pode ter gravado: a lista por tag diz o que existe.
           "${PROXY[@]}" -- "${LISTA[@]}" --tag="$TAG" > "$RUNNER_TEMP/versoes-depois.json"
@@ -300,6 +300,12 @@ jobs:
             echo "::error::URL de preview inesperada: $URL"; exit 1
           fi
           URL="${URL%/}"
+          # A origem precisa ser uma das `urls` que a Workers API documenta para a versão criada.
+          URLS=$(jq -r --arg id "$POSTADA" '(.urlsComTag[$id] // []) | .[] | sub("/$"; "")' "$RUNNER_TEMP/versoes-depois.json")
+          if ! grep -Fqx -- "$URL" <<< "$URLS"; then
+            echo "::error::URL de preview $URL não está nas urls da versão $POSTADA na Workers API (${URLS//$'\n'/ })"; exit 1
+          fi
+          echo "URL conferida com as urls da versão: $URL" >> "$GITHUB_STEP_SUMMARY"
           echo "version_id=$VERSION_ID" >> "$GITHUB_OUTPUT"
           echo "url=$URL" >> "$GITHUB_OUTPUT"
       # O verificador é o das ferramentas de main. Do commit enviado entram só dados, copiados para
