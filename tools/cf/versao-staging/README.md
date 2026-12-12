@@ -114,9 +114,11 @@ envio:
    atômicas entre si; quem responde pelos disparos anteriores é o histórico de runs (`tentativas.mjs`). A
    versão implantada, que a retenção também mantém, já foi conferida no item 3.
 
-Com mais de 100 versões em 30 dias, nenhuma versão listada prova que as ausentes têm mais de 30
-dias, e o passo para antes do POST. Um `total_count` igual ao que veio não muda isso: a API que
-devolve 4 a 103 de 103 versões de um dia e declara 100 contradiz a retenção e reprova.
+Com mais de 100 versões em 30 dias, nenhuma versão listada prova que uma ausente tem mais de 30
+dias. A lista então só passa se trouxer todo `number` de 1 até o de `latest` (103 versões de um dia,
+todas listadas, passam), e qualquer ausência para o passo antes do POST. Um `total_count` igual ao
+que veio não muda isso: a API que devolve 4 a 103 de 103 versões de um dia e declara 100 contradiz a
+retenção e reprova.
 
 `result_info` é opcional no contrato. Quando vem, cada campo presente é conferido e nunca dispensa
 a prova acima: `page`, `per_page` e `count` iguais ao pedido e ao recebido; `total_count` e
