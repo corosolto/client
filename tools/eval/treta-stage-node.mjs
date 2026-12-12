@@ -57,6 +57,10 @@ globalThis.devicePixelRatio ??= 1;
 globalThis.ResizeObserver ??= class { observe() {} disconnect() {} };
 globalThis.document ??= {hidden: false};
 
+// tempo controlado: o Clock do three lê performance.now a cada getDelta
+let agora = 0;
+Object.defineProperty(performance, 'now', {value: () => agora, configurable: true, writable: true});
+
 const host = {append() {}, getBoundingClientRect: () => ({width: 400, height: 400}), dispatchEvent() {}};
 
 // fonte: texto alternativo do treta-stage.js (mutantes); o módulo fica em cache, então só uma carga por processo
@@ -75,11 +79,12 @@ export async function medirPalco(TretaStage, model, opcoes = {}, {aquecer = 6, j
   const stage = new TretaStage(host, opcoes);
   await stage.load(model);
   const passo = 1 / 30;
-  stage.clock.getDelta = () => passo;
+  // o relógio do palco é o real; o harness só avança o performance.now que ele lê
+  const tique = () => { agora += passo * 1000; stage.renderer.loop(); };
   const asset = stage.model.children[0].children[0];
   const nos = [];
   asset.traverse((o) => { if (o !== asset) nos.push(o); });
-  for (let i = 0; i < Math.round(aquecer / passo); i++) stage.renderer.loop();
+  for (let i = 0; i < Math.round(aquecer / passo); i++) tique();
   // o que o renderer desenha: matrixWorld do nó no referencial do modelo (o giro da vitrine não conta)
   const relativa = (o) => { const m = asset.matrixWorld.clone().invert().multiply(o.matrixWorld), p = o.position.clone(), q = o.quaternion.clone(), e = o.scale.clone(); m.decompose(p, q, e); return [q, p]; };
   const inicio = nos.map(relativa);
@@ -87,7 +92,7 @@ export async function medirPalco(TretaStage, model, opcoes = {}, {aquecer = 6, j
   const passos = Math.round(janela / passo), quadros0 = stage.renderer.quadros || 0;
   let malhas = Infinity;
   for (let i = 0; i < passos; i++) {
-    stage.renderer.loop();
+    tique();
     malhas = Math.min(malhas, stage.renderer.malhas ?? 0);
     nos.forEach((o, k) => { const [q, p] = relativa(o); if (q.angleTo(inicio[k][0]) > 0.01 || p.distanceTo(inicio[k][1]) > 1e-3) mexeu.add(o); });
   }

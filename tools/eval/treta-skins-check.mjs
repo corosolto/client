@@ -9,11 +9,11 @@ import {readGLB,accessor} from './tp-mount-probe.mjs';
 import {carregarPalco,medirPalco} from './treta-stage-node.mjs';
 const manifest=JSON.parse(fs.readFileSync('public/models/skins/manifest.json'));
 if(process.argv.includes('--mutations')){
- for(const [id,message] of [['sem-combate','clipe shoot ausente'],['sem-flexao','osso Curl_R ausente'],['vitrine-parada','vitrine parada'],['palco-antigo','palco parado'],['palco-primeiro-clipe','palco parado'],['palco-sem-mixer','palco parado'],['moeda-sem-giro','moeda: palco parado'],['palco-sem-quadro','palco sem quadro'],['vitrine-uma-vez','palco parado'],['moeda-pausada','moeda: palco parado'],['palco-vazio','palco vazio'],['palco-invisivel','palco vazio'],['ossos-congelados','palco parado']]){
+ for(const [id,message] of [['sem-combate','clipe shoot ausente'],['sem-flexao','osso Curl_R ausente'],['vitrine-parada','vitrine parada'],['palco-antigo','palco parado'],['palco-primeiro-clipe','palco parado'],['palco-sem-mixer','palco parado'],['moeda-sem-giro','moeda: palco parado'],['palco-sem-quadro','palco sem quadro'],['vitrine-uma-vez','palco parado'],['moeda-pausada','moeda: palco parado'],['palco-vazio','palco vazio'],['palco-invisivel','palco vazio'],['ossos-congelados','palco parado'],['relogio-parado','palco parado']]){
   const r=spawnSync(process.execPath,[new URL(import.meta.url).pathname,`--mutante=${id}`],{encoding:'utf8'});
   assert(r.status!==0 && r.stderr.includes(message),`Mutante ${id} não foi detectado pelo contrato esperado`);
  }
- console.log('PASS: 13/13 mutações de asset e vitrine detectadas');process.exit(0);
+ console.log('PASS: 14/14 mutações de asset e vitrine detectadas');process.exit(0);
 }
 const mutation=process.argv.find(a=>a.startsWith('--mutante='))?.split('=')[1];
 let mutated=false;
@@ -32,7 +32,8 @@ const palcos={'palco-antigo':['const spin=clipeDaVitrine(gltf.animations,this.co
  'moeda-pausada':['action.stop();mixer.clipAction(spin).play();','action.stop();mixer.clipAction(spin).play();mixer.timeScale=0;'],
  'palco-vazio':['this.model=new THREE.Group();this.scene.add(this.model);','this.model=new THREE.Group();'],
  'palco-invisivel':['this.model=new THREE.Group();this.scene.add(this.model);','this.model=new THREE.Group();this.scene.add(this.model);this.model.visible=false;'],
- 'ossos-congelados':['if(!this.coin)mixer.update(0);','if(!this.coin){mixer.update(0);asset.updateMatrixWorld(true);asset.traverse(o=>{if(o.isBone)o.matrixAutoUpdate=false;});}']};
+ 'ossos-congelados':['if(!this.coin)mixer.update(0);','if(!this.coin){mixer.update(0);asset.updateMatrixWorld(true);asset.traverse(o=>{if(o.isBone)o.matrixAutoUpdate=false;});}'],
+ 'relogio-parado':['this.clock=new THREE.Clock();','this.clock=new THREE.Clock(false);']};
 let fonteMutada=null;
 if(palcos[mutation]){fonteMutada=fontePalco.replace(...palcos[mutation]);assert(fonteMutada!==fontePalco,'MUTANTE NÃO APLICOU');mutated=true;}
 const TretaStage=await carregarPalco(fonteMutada);
