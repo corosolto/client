@@ -1585,9 +1585,8 @@ class CharController {
          (run|strafe_right) ↔ (strafe_left|run) a cada quadro e o reset() devolvia o run ao
          quadro 0 com peso de fade-in — bot deslizando parado na pose (Operação Flávio). */
       const vivos = this._locoA ? [this._locoA, this._locoB] : [this.cur];
-      /* fadeOut parte do multiplicador 1: quem sai no meio do próprio fade-in (clipe do piloto
-         chegando logo depois do compartilhado) saltava de pose. Sai do multiplicador que tinha,
-         sem tocar em `weight`: tiro e pulo reproduzem a ação com reset(), que preserva o peso base. */
+      // sai do multiplicador atual (fadeOut parte de 1 e saltava a pose no meio do fade-in), sem mexer em `weight`:
+      // tiro e pulo reproduzem a ação com reset(), que preserva o peso base
       const saindo = this._locoSaindo ??= new Set();
       const multiplicador = x => x.weight > 0 ? Math.min(1, x.getEffectiveWeight() / x.weight) : 0;
       const sai = x => {
