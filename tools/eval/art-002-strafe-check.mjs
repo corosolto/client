@@ -18,7 +18,7 @@ if (process.argv.includes('--self-test')) {
     'lados-trocados': (o) => motivos(o).has('asset') && motivos(o).has('direction'), 'tempo-invertido': (o) => motivos(o).has('direction'),
     'compartilhado-trocado': (o) => motivos(o).has('direction'), 'ciclo-invertido': (o) => motivos(o).has('asset'),
     'estado-trocado': (o) => motivos(o).has('direction'), 'tempo-negativo': (o) => motivos(o).has('direction'),
-    'relogio-vaivem': (o) => motivos(o).has('clock'), 'relogio-lento': (o) => motivos(o).has('clock'),
+    'relogio-vaivem': (o) => motivos(o).has('clock'), 'relogio-lento': (o) => motivos(o).has('clock'), 'voltas-limitadas': (o) => motivos(o).has('clock'),
     'duracao-maior': (o) => motivos(o).has('asset'), degraus: (o) => motivos(o).has('asset'), 'corte-de-lado': (o) => motivos(o).has('fade'),
   };
   for (const mutant of ['', ...Object.keys(mira)]) {
@@ -177,7 +177,21 @@ function measure(name, action, referencia) {
   // cada quadro anda entre metade e uma vez e meia o passo esperado (a amostragem da fase é discreta), e a soma
   // dos 60 quadros fica a 2% do ritmo aprovado
   const esperado = ritmo / fps, total = passos.reduce((a, b) => a + b, 0);
-  const relogioOk = passos.every((df) => df > esperado * 0.5 && df < esperado * 1.5) && Math.abs(total / (esperado * passos.length) - 1) <= 0.02;
+  // o laço não acaba: repetição infinita, e depois de 20 s correndo a fase ainda avança no ritmo (um laço de 16
+  // voltas para a pose perto de 7 s e o corpo segue andando com os pés parados)
+  const lacoInfinito = action.loop === THREE.LoopRepeat && action.repetitions === Infinity;
+  for (let i = 0; i < 20 * fps; i++) step(1, lat);
+  const tardios = [];
+  fase = faseDaPose(tabela);
+  for (let i = 0; i < 10; i++) {
+    step(1, lat);
+    const agora = faseDaPose(tabela), D = tabela.duracao;
+    let df = agora.t - fase.t;
+    if (df > D / 2) df -= D; else if (df < -D / 2) df += D;
+    tardios.push(df); fase = agora;
+  }
+  const noRitmo = (df) => df > esperado * 0.5 && df < esperado * 1.5;
+  const relogioOk = lacoInfinito && passos.every(noRitmo) && tardios.every(noRitmo) && Math.abs(total / (esperado * passos.length) - 1) <= 0.02;
   return { height: heights.reduce((a, b) => a + b, 0) / heights.length, minFoot, maxLowestFoot, estado: c.curName, avanco, relogioOk,
     faseTotal: total, faseMin: Math.min(...passos) / esperado, faseMax: Math.max(...passos) / esperado, residuo };
 }
@@ -297,6 +311,12 @@ for (const name of ['strafe_left', 'strafe_right']) {
     assert.ok(bracos.length, 'arm tracks required');
     for (const track of bracos) track.setInterpolation(THREE.InterpolateDiscrete);
     selected = c.mixer.clipAction(clip);
+  }
+  if (process.argv.includes('--mutante=voltas-limitadas')) {
+    // mutante: o clipe certo num laço de 16 voltas; a pose para perto de 7 s e o corpo segue andando
+    const acao = c.mixer.clipAction(selected.getClip().clone());
+    acao.setLoop = function () { return THREE.AnimationAction.prototype.setLoop.call(this, THREE.LoopRepeat, 16); };
+    selected = acao;
   }
   if (process.argv.includes('--mutante=duracao-maior')) {
     // mutante: as mesmas faixas num ciclo 20% mais longo, com uma pausa na última pose
