@@ -66,17 +66,31 @@ if (!process.argv[2]) {
   assert.equal(fresh._upperName, 'grenade_throw', 'new controller plays grenade after extras load');
   releaseRight();
   if (scenario === 'delay') {
-    await waitFor(() => grenade._strafeReady, 'pilot becomes ready');
-    assert.notEqual(grenade.actions.strafe_right, shared, 'pilot replaces shared action');
-    const sharedBefore = shared.getEffectiveWeight(), sharedBase = shared.weight;
+    // o piloto chega com o strafe compartilhado no ar: a troca espera o strafe sair, sem salto de pose
+    await waitFor(() => grenade._strafePiloto, 'pilot arrives');
+    const sharedBefore = shared.getEffectiveWeight();
     assert.ok(sharedBefore > 0 && sharedBefore < 1, 'pilot arrives while the shared strafe is still fading in');
+    assert.equal(grenade._strafeReady, false, 'pilot waits while a strafe is playing');
     assert.equal(changed._strafeReady, false, 'pilot guard is rechecked on arrival');
     assert.equal(changed.actions.strafe_right.getClip(), shared.getClip(), 'changed weapon keeps shared strafe');
+    let peso = sharedBefore;
+    for (let i = 0; i < 30; i++) {
+      grenade.update(1 / 60, 1, true, 3.5, false, 3.5);
+      assert.equal(grenade.actions.strafe_right, shared, `shared strafe stays bound while strafing (frame ${i})`);
+      assert.ok(shared.getEffectiveWeight() >= peso - 1e-6, `shared strafe keeps fading in, no swap (frame ${i})`);
+      peso = shared.getEffectiveWeight();
+    }
+    assert.equal(grenade._strafeReady, false, 'still waiting after half a second of strafe');
+    // correndo reto o strafe sai no fade; a troca acontece quando o peso dele chega a zero
+    let quadros = 0;
+    while (!grenade._strafeReady && quadros < 120) { grenade.update(1 / 60, 1, true, 3.5, false, 0); quadros++; }
+    assert.ok(grenade._strafeReady, 'pilot binds once no strafe is playing');
+    assert.equal(shared.getEffectiveWeight(), 0, 'swap only after the shared strafe reached zero weight');
+    assert.notEqual(grenade.actions.strafe_right, shared, 'pilot replaces shared action');
     grenade.update(1 / 60, 1, true, 3.5, false, 3.5);
     assert.ok(grenade.actions.strafe_right.isRunning(), 'pilot plays on existing controller');
-    assert.ok(grenade.actions.strafe_right._weightInterpolant, 'pilot fades in');
-    assert.equal(shared.weight, sharedBase, 'fading out keeps the base weight that reset() replays (shoot, jump)');
-    assert.ok(shared.getEffectiveWeight() <= sharedBefore + 1e-6, `shared strafe fades out from its current weight (${sharedBefore.toFixed(3)} -> ${shared.getEffectiveWeight().toFixed(3)})`);
+    assert.ok(grenade.actions.strafe_right._weightInterpolant, 'pilot fades in from zero');
+    assert.ok(grenade.actions.strafe_right.getEffectiveWeight() < 0.5, 'pilot enters by fade, not at full weight');
   } else {
     await waitFor(() => grenade._strafeFailed, 'failure is reported');
     assert.equal(grenade._strafeReady, false, 'failed pilot is not ready');

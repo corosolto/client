@@ -1449,7 +1449,7 @@ class CharController {
     this.weaponId = 'awp';
     this._upperName = null; this._upperDur = 0; this._upperT = 0; this._upperAction = null;
     this._upperActions = new Map(); this._drawPending = false; this._drawRequested = false; this._reloadClip = false; this._hitClip = false; this._grenadePending = null; this._ceremonyPending = null;
-    this._extrasReady = false; this._strafeReady = false; this._strafeFailed = false;
+    this._extrasReady = false; this._strafeReady = false; this._strafeFailed = false; this._strafePiloto = null;
     this._locoA = null; this._locoB = null; this._locoAName = null; this._locoBName = null; this._locoMix = 0;
     this._loco = 'idle'; // current locomotion state (hysteresis memory for walk/run choice)
     for (const name of EXTRA_STATES) if (_extraClips[name]) actions[name] = mixer.clipAction(_extraClips[name]);
@@ -1478,9 +1478,22 @@ class CharController {
     void esquerdomachoAkStrafe().then(clips => {
       if (!clips) { this._strafeFailed = true; return; }
       if (!pilot()) return;
-      for (const [name, clip] of Object.entries(clips)) this.actions[name] = this.mixer.clipAction(clip);
-      this._strafeReady = true;
+      this._strafePiloto = { clips, pilot };
+      this._aplicaStrafePiloto();
     });
+  }
+
+  // troca o strafe compartilhado pelo do piloto só sem strafe no ar: trocar no meio do passo saltava a pose
+  _aplicaStrafePiloto() {
+    const pendente = this._strafePiloto;
+    if (!pendente) return false;
+    if (!pendente.pilot()) { this._strafePiloto = null; return false; }
+    const noAr = (a) => a?.isScheduled() && a.enabled && a.getEffectiveWeight() > 0;   // ação parada guarda peso 1
+    if (Object.keys(pendente.clips).some(name => noAr(this.actions[name]))) return false;
+    for (const [name, clip] of Object.entries(pendente.clips)) this.actions[name] = this.mixer.clipAction(clip);
+    this._strafePiloto = null;
+    this._strafeReady = true;
+    return true;
   }
 
   _startReloadClip() {
@@ -1881,6 +1894,7 @@ class CharController {
   }
 
   update(dt, moving, hasTarget, speed = 0, back = false, lateral = 0) {
+    if (this._strafePiloto) this._aplicaStrafePiloto();
     this._legsMoving = moving > 0.05;
     this._restaurarPoseMorte();
     if (this._drawBone) { this._drawBone.quaternion.copy(this._drawBase); this._drawBone = null; }
