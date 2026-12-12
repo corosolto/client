@@ -8,16 +8,21 @@ import {TRETA_SKINS} from '../../public/js/treta-catalog.js';
 import {readGLB,accessor} from './tp-mount-probe.mjs';
 const manifest=JSON.parse(fs.readFileSync('public/models/skins/manifest.json'));
 if(process.argv.includes('--mutations')){
- for(const [id,message] of [['sem-combate','clipe shoot ausente'],['sem-flexao','osso Curl_R ausente']]){
+ for(const [id,message] of [['sem-combate','clipe shoot ausente'],['sem-flexao','osso Curl_R ausente'],['vitrine-parada','vitrine parada']]){
   const r=spawnSync(process.execPath,[new URL(import.meta.url).pathname,`--mutante=${id}`],{encoding:'utf8'});
   assert(r.status!==0 && r.stderr.includes(message),`Mutante ${id} não foi detectado pelo contrato esperado`);
  }
- console.log('PASS: 2/2 mutações de asset detectadas');process.exit(0);
+ console.log('PASS: 3/3 mutações de asset e vitrine detectadas');process.exit(0);
 }
 const mutation=process.argv.find(a=>a.startsWith('--mutante='))?.split('=')[1];
 let mutated=false;
+// vitrine-parada: a escolha volta a aceitar o showroomIdle de um quadro só
+const fonteClipe=fs.readFileSync('public/js/treta-stage-clipe.js','utf8');
+const parada=fonteClipe.replace("=== (coin ? 'CoinSpin' : 'showroomIdle') && vivo(c))","=== (coin ? 'CoinSpin' : 'showroomIdle'))");
+if(mutation==='vitrine-parada'){assert(parada!==fonteClipe,'MUTANTE NÃO APLICOU');mutated=true;}
+const {clipeDaVitrine}=await import(mutation==='vitrine-parada'?'data:text/javascript,'+encodeURIComponent(parada):'../../public/js/treta-stage-clipe.js');
 const states=['idle','walk','run','shoot','death','crouch','crouchwalk','jump'];
-let bytes=0,vertices=0;
+let bytes=0,vertices=0;const paradas=[];
 for(const spec of TRETA_SKINS){
  const entry=manifest.skins[spec.id];assert(entry,`${spec.id}: manifest ausente`);
  assert.equal(entry.character,spec.character,`${spec.id}: personagem trocado`);
@@ -34,6 +39,10 @@ for(const spec of TRETA_SKINS){
  }
  const names=new Set(j.animations.map(a=>a.name));
  for(const state of [...states,'showroomIdle'])assert(names.has(state),`${spec.id}: clipe ${state} ausente; retarget necessário`);
+ const clips=j.animations.map(a=>({name:a.name,duration:Math.max(...a.samplers.map(x=>accessor(g,x.input).at(-1)))}));
+ const vitrine=clipeDaVitrine(clips);
+ assert(vitrine.duration>.2,`${spec.id}: vitrine parada (${vitrine.name} com ${vitrine.duration.toFixed(3)} s)`);
+ if(clipeDaVitrine(clips)!==clips.find(c=>c.name==='showroomIdle'))paradas.push(spec.id);
  for(const skin of j.skins){
   const joints=skin.joints.map(i=>j.nodes[i].name);
   assert.equal(joints.length,26,`${spec.id}: rig não é o derivado esperado`);
@@ -55,3 +64,4 @@ for(const spec of TRETA_SKINS){
 }
 assert(!mutation || mutated,'MUTANTE NÃO APLICOU');
 console.log(`PASS: ${TRETA_SKINS.length} assets, ${vertices} vértices, ${(bytes/1e6).toFixed(2)} MB; clips, pesos, rig, hashes e posters`);
+console.log(`vitrine: ${TRETA_SKINS.length-paradas.length} com showroomIdle animado, ${paradas.length} caem no idle por showroomIdle parado: ${paradas.join(', ')}`);
