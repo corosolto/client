@@ -2598,9 +2598,9 @@ function quitToMenu() {
   soltarPartida();
   if (typeof cenario !== 'undefined' && cenario) {
     const url = new URL(location.href);
-    // quem sai do cenário pediu o menu: tira tudo o que o boot seguinte lançaria sozinho
-    // (`auto` abre partida, `tela` abre a tela de inspeção, pausa ou carregamento)
-    for (const chave of ['cenario', 'auto', 'tela']) url.searchParams.delete(chave);
+    // quem sai do cenário pediu o menu: tira o que o boot seguinte abriria sozinho (`auto`
+    // abre partida, `tela` a inspeção, e as chaves de tela do hub, como `janela=configuracoes`)
+    for (const chave of ['cenario', 'auto', 'tela', ...CHAVES_DE_TELA]) url.searchParams.delete(chave);
     location.replace(url.href);
     return;
   }

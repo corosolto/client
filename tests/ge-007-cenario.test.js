@@ -71,7 +71,7 @@ test('scenario exit tears down then reloads without the scenario, auto launch an
   const { readFile } = await import('node:fs/promises');
   const source = await readFile(new URL('../public/js/main.js', import.meta.url), 'utf8');
   const quit = source.match(/function quitToMenu\(\) \{([\s\S]*?)\n\}\n\n\/\* ---------------- presença/)[1];
-  assert.match(quit, /soltarPartida\(\);[\s\S]*for \(const chave of \['cenario', 'auto', 'tela'\]\) url\.searchParams\.delete\(chave\);[\s\S]*location.replace\(url.href\)/);
+  assert.match(quit, /soltarPartida\(\);[\s\S]*for \(const chave of \['cenario', 'auto', 'tela', \.\.\.CHAVES_DE_TELA\]\) url\.searchParams\.delete\(chave\);[\s\S]*location.replace\(url.href\)/);
   assert.match(source, /game\?\.cenario\) \{ quitToMenu\(\); return; \}/);
   // reiniciar e revanche (startGame) repetem o cenário no mesmo link; só a saída para o menu o remove
   assert.match(source, /async function startGame\([^\n]*\) \{\n[^\n]*\n  if \([^\n]*game\?\.cenario\) \{ if \(online\) quitToMenu\(\); else repetirCenario\(\); return; \}/);
@@ -84,9 +84,14 @@ test('scenario exit tears down then reloads without the scenario, auto launch an
   assert.match(source, /async function abrirMultiplayer\(\) \{\s*if \([^\n]*game\?\.cenario\) \{ quitToMenu\(\); return; \}/);
   assert.match(source, /async function mpEntrar\([^\n]*\) \{\s*if \([^\n]*game\?\.cenario\) \{ quitToMenu\(\); return; \}/);
   // com `debug=1&auto=…` ou `tela=…` no link, sair não pode cair numa partida comum nem numa tela de inspeção
-  const url = new URL('https://example.test/jogar?x=1&cenario=piscina-vestiario-canto&debug=1&auto=E,esquerdomacho&tela=pausa&x=2#fim');
-  for (const chave of ['cenario', 'auto', 'tela']) url.searchParams.delete(chave);
+  // nem reabrir uma janela do hub, como `janela=configuracoes`
+  assert.match(source, /import \{[^}]*\bCHAVES_DE_TELA\b[^}]*\} from '\.\/rotas\.js';/);
+  const { CHAVES_DE_TELA, estadoDaUrl } = await import('../public/js/rotas.js');
+  const url = new URL('https://example.test/jogar?x=1&cenario=piscina-vestiario-canto&debug=1&auto=E,esquerdomacho&tela=pausa&janela=configuracoes&secao=loja&x=2#fim');
+  for (const chave of ['cenario', 'auto', 'tela', ...CHAVES_DE_TELA]) url.searchParams.delete(chave);
   assert.equal(url.href, 'https://example.test/jogar?x=1&debug=1&x=2#fim');
+  const estado = estadoDaUrl(new URL('https://example.test/?janela=configuracoes'));
+  assert.equal(estado?.janela, 'configuracoes', 'o hub abre a janela pela query');
   const { resolveInspectionScreen } = await import('../public/js/screenquery.js');
   assert.equal(resolveInspectionScreen(url.searchParams), null);
   assert.doesNotMatch(source, /function encerrarCenario/);
