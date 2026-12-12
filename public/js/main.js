@@ -41,6 +41,7 @@ import { preloadAuthoredFamilies, authoredBootFamilies } from './authoredvm.js';
 import { Sfx } from './audio.js';
 import { Game, cenarioDaUrl, roundsDoCenario, confirmGate, CONFIRM_MAX_MS, pickMatchRoster, pickMatchWeapons, sanitizeRounds, ROUNDS_CUSTOM_MAX, aguardarPreloads, elencoDaEscolta } from './game.js';
 import { economiaLigada } from './economia-partida.js';
+import { urlDeSaidaDoCenario } from './cenarios.js';
 import { VERSION } from './version.js';
 import { bindMapPreview, stopMapPreviews, previewRevision } from './amazonia_map_preview.js';
 import { mapPreviewPoster as escadaoMapPreviewPoster, bindMapPreviews, stopMapPreview } from './escadao_preview.js';
@@ -2599,11 +2600,7 @@ function quitToMenu() {
   try { if (game) game.dispose(); } catch (e) { console.error('dispose falhou ao sair pro menu', e); }
   soltarPartida();
   if (typeof cenario !== 'undefined' && cenario) {
-    const url = new URL(location.href);
-    // quem sai do cenário pediu o menu: tira o que o boot seguinte abriria sozinho (`auto`
-    // abre partida, `tela` a inspeção, e as chaves de tela do hub, como `janela=configuracoes`)
-    for (const chave of ['cenario', 'auto', 'tela', ...CHAVES_DE_TELA]) url.searchParams.delete(chave);
-    location.replace(url.href);
+    location.replace(urlDeSaidaDoCenario(location.href));
     return;
   }
   if (document.pointerLockElement) document.exitPointerLock();
