@@ -201,9 +201,11 @@ workflow, não o enviado. Para o run, e nada é enviado, se:
   This number begins at 1 for the workflow's first run, and increments with each new run." Um número
   que falta é um run apagado, e nada prova que ele não enviou este commit. Por isso este run aparecer
   e nenhum número anterior faltar provam que a leitura cobre todo run criado antes dele;
-- algum run com `run_number` menor que o deste trouxer o commit no `display_title` (sem diferenciar
-  maiúsculas), em qualquer estado ou conclusão: na fila, em andamento, cancelado, falho, pulado ou
-  verde.
+- algum run com `run_number` menor que o deste tiver `display_title` igual a `cf-staging-version <sha>`,
+  em qualquer estado ou conclusão: na fila, em andamento, cancelado, falho, pulado ou verde. A
+  comparação é exata: um run cuja entrada não é o sha em 40 hex minúsculos para no primeiro passo,
+  antes de qualquer token, e não pode ter enviado; um título que só contém o sha (outro sha antes
+  dele, maiúsculas, espaço) não barra o commit.
 
 Runs posteriores do mesmo commit (ainda na fila) não barram o anterior; o posterior, quando rodar,
 acha o anterior e para. O grupo de concorrência por commit já serializa os disparos do mesmo commit:

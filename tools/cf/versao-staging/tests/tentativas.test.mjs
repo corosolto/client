@@ -40,9 +40,13 @@ test('run anterior do mesmo commit, em qualquer estado ou conclusão, recusa', a
     assert.equal(r.codigo, 1, r.saida);
     assert.match(r.saida, new RegExp(`o commit ${SHA} já teve o run #2 \\(${status}, ${conclusion ?? 'sem conclusão'}\\); uma tentativa por commit aprovado`), status);
   }
-  const maiusculo = await confere(t, [run(1, SHA.toUpperCase(), { display_title: `outro nome ${SHA.toUpperCase()}` })]);
-  assert.equal(maiusculo.codigo, 1, maiusculo.saida);
-  assert.match(maiusculo.saida, /já teve o run #1/);
+});
+
+test('título que só contém o commit não é tentativa dele: aquela entrada parou antes do token', async (t) => {
+  for (const titulo of [`cf-staging-version ${OUTRO} ${SHA}`, `cf-staging-version ${SHA.toUpperCase()}`, `cf-staging-version ${SHA} `, `outro nome ${SHA}`]) {
+    const r = await confere(t, [run(1, OUTRO, { display_title: titulo })]);
+    assert.equal(r.codigo, 0, `${titulo}: ${r.saida}`);
+  }
 });
 
 test('um run posterior do mesmo commit, ainda na fila, não barra o anterior', async (t) => {

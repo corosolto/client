@@ -61,7 +61,8 @@ export async function conferirTentativas({ api, repo, token, sha, runId, runNumb
     throw new Error(`faltam os runs #${faltam.join(', #')}${faltam.length === 5 ? '...' : ''} antes deste (#${meuNumero}); um run apagado pode ter enviado o commit`);
   }
   const anteriores = [...porNumero.values()]
-    .filter((r) => r.run_number < meuNumero && r.display_title.toLowerCase().includes(sha))
+    // Título exato: uma entrada que não é o sha em 40 hex minúsculos para no primeiro passo, antes de qualquer token.
+    .filter((r) => r.run_number < meuNumero && r.display_title === titulo(sha))
     .sort((a, b) => a.run_number - b.run_number);
   if (anteriores.length) {
     const lista = anteriores.map((r) => `#${r.run_number} (${r.status ?? '?'}, ${r.conclusion ?? 'sem conclusão'})`).join(', ');
