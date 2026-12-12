@@ -8,11 +8,11 @@ import {TRETA_SKINS} from '../../public/js/treta-catalog.js';
 import {readGLB,accessor} from './tp-mount-probe.mjs';
 const manifest=JSON.parse(fs.readFileSync('public/models/skins/manifest.json'));
 if(process.argv.includes('--mutations')){
- for(const [id,message] of [['sem-combate','clipe shoot ausente'],['sem-flexao','osso Curl_R ausente'],['vitrine-parada','vitrine parada']]){
+ for(const [id,message] of [['sem-combate','clipe shoot ausente'],['sem-flexao','osso Curl_R ausente'],['vitrine-parada','vitrine parada'],['palco-antigo','palco não usa clipeDaVitrine']]){
   const r=spawnSync(process.execPath,[new URL(import.meta.url).pathname,`--mutante=${id}`],{encoding:'utf8'});
   assert(r.status!==0 && r.stderr.includes(message),`Mutante ${id} não foi detectado pelo contrato esperado`);
  }
- console.log('PASS: 3/3 mutações de asset e vitrine detectadas');process.exit(0);
+ console.log('PASS: 4/4 mutações de asset e vitrine detectadas');process.exit(0);
 }
 const mutation=process.argv.find(a=>a.startsWith('--mutante='))?.split('=')[1];
 let mutated=false;
@@ -20,6 +20,11 @@ let mutated=false;
 const fonteClipe=fs.readFileSync('public/js/treta-stage-clipe.js','utf8');
 const parada=fonteClipe.replace("=== (coin ? 'CoinSpin' : 'showroomIdle') && vivo(c))","=== (coin ? 'CoinSpin' : 'showroomIdle'))");
 if(mutation==='vitrine-parada'){assert(parada!==fonteClipe,'MUTANTE NÃO APLICOU');mutated=true;}
+// palco-antigo: treta-stage.js volta a escolher o clipe por conta própria, sem o seletor
+const antigo="const spin=gltf.animations.find(c=>c.name===(this.coin?'CoinSpin':'showroomIdle')) || gltf.animations.find(c=>/idle|spin/i.test(c.name)) || gltf.animations[0];";
+let fontePalco=fs.readFileSync('public/js/treta-stage.js','utf8');
+if(mutation==='palco-antigo'){const m=fontePalco.replace('const spin=clipeDaVitrine(gltf.animations,this.coin);',antigo);assert(m!==fontePalco,'MUTANTE NÃO APLICOU');fontePalco=m;mutated=true;}
+assert(/import \{clipeDaVitrine\} from '\.\/treta-stage-clipe\.js';/.test(fontePalco) && fontePalco.includes('const spin=clipeDaVitrine(gltf.animations,this.coin);') && !/showroomIdle/.test(fontePalco),'palco não usa clipeDaVitrine');
 const {clipeDaVitrine}=await import(mutation==='vitrine-parada'?'data:text/javascript,'+encodeURIComponent(parada):'../../public/js/treta-stage-clipe.js');
 const states=['idle','walk','run','shoot','death','crouch','crouchwalk','jump'];
 let bytes=0,vertices=0;const paradas=[];
