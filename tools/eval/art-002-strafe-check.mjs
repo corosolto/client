@@ -480,8 +480,8 @@ const pesoTotal = () => c.mixer._actions.filter((a) => a.enabled && a.isSchedule
 const ladoDe = (n) => (n.endsWith('left') ? -velocidade : velocidade);
 let piorPeso = 0, piorPe = 0, piorCaso = '';
 for (const [fica, vai] of [['strafe_left', 'strafe_right'], ['strafe_right', 'strafe_left']]) for (let n = 1; n <= 4; n++) {
-  for (let i = 0; i < 120; i++) step(0, 0);
-  for (let i = 0; i < aquecimento + 30; i++) step(1, ladoDe(fica));
+  // meio segundo no lado de partida passa do fade (0,16 s): quem estava no outro lado já saiu
+  for (let i = 0; i < Math.ceil(0.5 * fps); i++) step(1, ladoDe(fica));
   model.group.updateMatrixWorld(true);
   let antes = peLocal();
   const sequencia = [...Array(n).fill(vai), ...Array(Math.ceil(0.5 * fps)).fill(fica)];
@@ -511,8 +511,7 @@ const pesoAplicado = (n) => (acoesPiloto[n].isScheduled() && acoesPiloto[n].enab
 let diagonaisErradas = [], diagonais = 0;
 for (const graus of [20, 35, 50, 65, 80]) for (const back of [false, true]) for (const lado of ['strafe_left', 'strafe_right']) {
   const lateral = (lado === 'strafe_left' ? -1 : 1) * velocidade * Math.sin(graus * Math.PI / 180);
-  for (let i = 0; i < 120; i++) step(0, 0);
-  for (let i = 0; i < aquecimento + 30; i++) c.update(1 / fps, 1, true, velocidade, back, lateral);
+  for (let i = 0; i < Math.ceil(0.5 * fps); i++) c.update(1 / fps, 1, true, velocidade, back, lateral);
   const oposto = lado === 'strafe_left' ? 'strafe_right' : 'strafe_left', esperado = graus / 90;
   const noLado = pesoAplicado(lado), noOposto = pesoAplicado(oposto);
   diagonais++;
