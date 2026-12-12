@@ -18,8 +18,8 @@ name: cf-staging-version
 # (github.run_attempt > 1) é recusada, porque o POST anterior pode ter gravado a versão sem
 # que a lista já a mostre. Confira a lista de versões do csb-staging e dispare um run novo.
 # Entre disparos, listar-versoes.mjs só deixa enviar se prova pela Workers API que a lista está
-# completa e sem a tag (README.md das ferramentas). Se a API ainda não mostrar uma versão recém-criada,
-# a duplicata só aparece depois do envio e reprova o run. Nenhuma versão é promovida, nem a duplicada.
+# completa e sem a tag, e se toda versão acima de VERSAO_BASE traz a tag legível (README.md das
+# ferramentas). Nenhuma versão é promovida.
 
 on:
   workflow_dispatch:
@@ -37,10 +37,13 @@ permissions:
   contents: read
 
 # DEC-017 autoriza um commit fixo: a head do GE-007 aprovada pela revisão independente.
-# Os dois valores entram aqui por PR revisado para main; vazios, o workflow não envia nada.
+# Os valores entram aqui por PR revisado para main; vazios, o workflow não envia nada.
+# VERSAO_BASE é o number da versão mais recente do csb-staging quando o PR foi revisado, e quem
+# revisa confere que nenhuma versão até ele leva a tag do commit (README.md das ferramentas).
 env:
   SHA_APROVADO: ''
   REVISAO_APROVADA: ''
+  VERSAO_BASE: ''
 
 concurrency:
   group: cf-staging-version-${{ inputs.sha }}
@@ -71,7 +74,8 @@ jobs:
           [[ "$REVISAO" =~ ^https://github\.com/corosolto/client/pull/[0-9]+(#[A-Za-z0-9_-]+)?$ ]] || { echo "::error::revisao precisa ser um link de PR do corosolto/client, numa linha"; exit 1; }
           # Ancestral de staging não basta: staging aceita merge sem aprovação. Só o commit
           # aprovado, gravado acima por PR revisado, recebe o token.
-          if [ -z "$SHA_APROVADO" ] || [ -z "$REVISAO_APROVADA" ]; then echo "::error::nenhum commit aprovado gravado no workflow"; exit 1; fi
+          if [ -z "$SHA_APROVADO" ] || [ -z "$REVISAO_APROVADA" ] || [ -z "$VERSAO_BASE" ]; then echo "::error::nenhum commit aprovado gravado no workflow"; exit 1; fi
+          [[ "$VERSAO_BASE" =~ ^(0|[1-9][0-9]{0,8})$ ]] || { echo "::error::VERSAO_BASE precisa ser o number de uma versão"; exit 1; }
           [ "$SHA" = "$SHA_APROVADO" ] || { echo "::error::$SHA não é o commit aprovado ($SHA_APROVADO)"; exit 1; }
           [ "$REVISAO" = "$REVISAO_APROVADA" ] || { echo "::error::revisao não é a que aprovou $SHA_APROVADO"; exit 1; }
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -230,7 +234,7 @@ jobs:
           SAIDA="$RUNNER_TEMP/wrangler-saida.ndjson"
           PROXY=(node "$FERRAMENTAS/tools/cf/versao-staging/proxy-api.mjs" --perfil=upload
             --registro="$PROXY_PRIVADO/api.log" --estado="$ESTADO")
-          LISTA=(node "$FERRAMENTAS/tools/cf/versao-staging/listar-versoes.mjs")
+          LISTA=(node "$FERRAMENTAS/tools/cf/versao-staging/listar-versoes.mjs" --desde="$VERSAO_BASE")
           # Uma versão por commit aprovado: a tag curta marca a versão, e uma nova execução
           # para se ela já existe (o POST pode ter passado mesmo com o run falhando depois).
           TAG="${SHA:0:12}"

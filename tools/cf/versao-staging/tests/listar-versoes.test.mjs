@@ -1,5 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 import { listarVersoes } from '../listar-versoes.mjs';
 
@@ -55,12 +57,12 @@ function api(versoes, {
 }
 
 const doze = (tags = []) => historico(12, { tags });
-const lista = (a, extra = {}) => listarVersoes({ base: 'http://127.0.0.1:1/client/v4', chave: 'k', conta: CONTA, tag: TAG, porPagina: 5, agora: AGORA, buscar: a.buscar, ...extra });
+const lista = (a, extra = {}) => listarVersoes({ base: 'http://127.0.0.1:1/client/v4', chave: 'k', conta: CONTA, tag: TAG, desde: 0, porPagina: 5, agora: AGORA, buscar: a.buscar, ...extra });
 const so = (r) => ({ versoes: r.versoes, comTag: r.comTag });
 
 test('formato documentado, sem result_info: lê latest, as páginas até a curta, confirma o fim e confere de novo', async () => {
   const a = api(doze([7]), { info: 'documentado' });
-  assert.deepEqual(await lista(a), { versoes: 12, comTag: [id(7)], maisRecente: 12 });
+  assert.deepEqual(await lista(a), { versoes: 12, comTag: [id(7)], maisRecente: 12, base: 0 });
   assert.deepEqual(a.pedidos.map((p) => (p.caminho === RAIZ ? `?${p.page}` : p.caminho.startsWith(RAIZ) ? p.caminho.slice(RAIZ.length) : p.caminho)),
     ['/latest', '?1', '?2', '?3', '?4', DEPLOYMENTS, '/latest']);
   assert.ok(a.pedidos.every((p) => p.auth === 'Bearer k'));
@@ -73,11 +75,11 @@ test('páginas de 25, 0 e 3 com a tag na terceira: sem total, a cobertura dos nu
   const v = historico(28, { tags: [2] });
   const vazia = (page, items) => (page === 2 ? [] : page === 3 ? v.slice(25) : items);
   const a = api(v, { info: 'documentado', paginas: vazia });
-  await assert.rejects(listarVersoes({ base: 'http://x/client/v4', chave: 'k', conta: CONTA, tag: TAG, porPagina: 25, agora: AGORA, buscar: a.buscar }),
+  await assert.rejects(listarVersoes({ base: 'http://x/client/v4', chave: 'k', conta: CONTA, tag: TAG, desde: 0, porPagina: 25, agora: AGORA, buscar: a.buscar }),
     /não prova estar completa: faltam as versões 1, 2, 3 entre 1 e 28/);
   assert.deepEqual(a.listas(), ['1', '2']);
   const comTotal = api(v, { paginas: vazia });
-  await assert.rejects(listarVersoes({ base: 'http://x/client/v4', chave: 'k', conta: CONTA, tag: TAG, porPagina: 25, agora: AGORA, buscar: comTotal.buscar }),
+  await assert.rejects(listarVersoes({ base: 'http://x/client/v4', chave: 'k', conta: CONTA, tag: TAG, desde: 0, porPagina: 25, agora: AGORA, buscar: comTotal.buscar }),
     /página 2 vazia com 25 de 28/);
 });
 
@@ -87,7 +89,8 @@ test('sem total, lacuna só é aceita onde a retenção documentada permite apag
   const apagadas = Array.from({ length: 250 }, (_, i) => i + 1).filter((k) => k < 151 && idade(k) > 30);
   const v = historico(250, { idade, sem: apagadas, tags: [200] });
   assert.equal(v.length, 100);
-  assert.deepEqual(so(await lista(api(v, { info: 'documentado' }), { porPagina: 100 })), { versoes: 100, comTag: [id(200)] });
+  assert.deepEqual(so(await lista(api(v, { info: 'documentado' }), { porPagina: 100, desde: 250 })), { versoes: 100, comTag: [id(200)] });
+  await assert.rejects(lista(api(v, { info: 'documentado' }), { porPagina: 100, desde: 149 }), /a versão 150, acima do VERSAO_BASE 149, não está na lista/);
 
   // Uma das 100 mais recentes some: reprova, mesmo velha.
   const semUma = historico(250, { idade, sem: [...apagadas, 160], tags: [200] });
@@ -242,15 +245,44 @@ test('devolve todas as versões com a tag (duplicata) e nenhuma quando falta', a
 
 test('workers/tag vem de annotations, documentado na Workers API; fora do formato reprova', async () => {
   const sem = doze().map(({ annotations, ...v }) => v);
-  assert.deepEqual(so(await lista(api(sem, { info: 'documentado' }))), { versoes: 12, comTag: [] });
+  assert.deepEqual(so(await lista(api(sem, { info: 'documentado' }), { desde: 12 })), { versoes: 12, comTag: [] });
   const semTag = doze().map((v) => ({ ...v, annotations: { 'workers/message': 'm' } }));
   semTag[4].annotations['workers/tag'] = TAG;
-  assert.deepEqual((await lista(api(semTag, { info: 'documentado' }))).comTag, [id(8)]);
+  assert.deepEqual((await lista(api(semTag, { info: 'documentado' }), { desde: 12 })).comTag, [id(8)]);
   for (const annotations of [null, 'x', [TAG]]) {
     await assert.rejects(lista(api(doze().map((v) => ({ ...v, annotations })))), /annotations fora do formato/);
   }
   await assert.rejects(lista(api(doze().map((v) => ({ ...v, annotations: { 'workers/tag': 7 } })))), /workers\/tag fora do formato/);
   for (const porPagina of [0, 101, 2.5]) await assert.rejects(lista(api([]), { porPagina }), /de 1 a 100/);
+});
+
+test('acima de VERSAO_BASE, versão sem a tag legível para antes do POST', async () => {
+  // A API omite annotations (opcional no contrato) e a 12 pode ser a versão deste commit.
+  const sem = doze().map((v) => (v.number > 10 ? (({ annotations, ...x }) => x)(v) : v));
+  await assert.rejects(lista(api(sem)), /versão 11 \(.*11\), acima do VERSAO_BASE 0, não traz annotations\["workers\/tag"\]/);
+  await assert.rejects(lista(api(sem), { desde: 10 }), /versão 11 .*acima do VERSAO_BASE 10/);
+  assert.deepEqual(so(await lista(api(sem), { desde: 12 })), { versoes: 12, comTag: [] });
+  // Envio normal do cf-staging-deploy: só workers/message, sem tag. Acima da base, reprova.
+  const mensagem = doze().map((v) => (v.number === 12 ? { ...v, annotations: { 'workers/message': 'staging x', 'workers/triggered_by': 'upload' } } : v));
+  await assert.rejects(lista(api(mensagem), { desde: 11 }), /versão 12 .*acima do VERSAO_BASE 11, não traz/);
+  assert.equal((await lista(api(mensagem), { desde: 12 })).versoes, 12);
+  // Outra tag legível acima da base passa; a tag deste commit acima da base vira duplicata.
+  assert.deepEqual(so(await lista(api(doze([12])), { desde: 11 })), { versoes: 12, comTag: [id(12)] });
+  assert.deepEqual(so(await lista(api(doze()), { desde: 11 })), { versoes: 12, comTag: [] });
+  // Base acima da mais recente: leitura velha ou base errada.
+  await assert.rejects(lista(api(doze()), { desde: 13 }), /mais recente é a 12, abaixo do VERSAO_BASE 13/);
+  for (const desde of [undefined, -1, 1.5, '3']) await assert.rejects(lista(api(doze()), { desde }), /--desde precisa ser o VERSAO_BASE/);
+});
+
+test('a tag legível de latest conta mesmo quando a lista omite annotations', async () => {
+  const v = doze().map(({ annotations, ...x }) => x);
+  const ultima = { ...v[0], annotations: { 'workers/tag': TAG } };
+  assert.deepEqual(so(await lista(api(v, { ultima }), { desde: 12 })), { versoes: 12, comTag: [id(12)] });
+  assert.deepEqual(so(await lista(api(v, { ultima }), { desde: 11 })), { versoes: 12, comTag: [id(12)] });
+  const outra = doze();
+  await assert.rejects(lista(api(outra, { ultima: { ...outra[0], annotations: { 'workers/tag': TAG } } })), /latest|mais recente traz a tag abcdef012345 e a lista traz outra/);
+  const depois = { ...v[0], annotations: { 'workers/tag': TAG } };
+  assert.deepEqual(so(await lista(api(v, { ultimaDepois: depois }), { desde: 12 })), { versoes: 12, comTag: [id(12)] });
 });
 
 test('resposta fora do formato e paginação sem fim reprovam', async () => {
@@ -262,4 +294,13 @@ test('resposta fora do formato e paginação sem fim reprovam', async () => {
   await assert.rejects(lista(api(doze(), { paginas: () => [{}] })), /sem id UUID/);
   await assert.rejects(lista({ buscar: async () => Response.json({ success: false, errors: [] }) }), /fora do formato/);
   await assert.rejects(listarVersoes({ base: 'x', chave: 'k', conta: CONTA, tag: 'curta', buscar: async () => null }), /12 hex/);
+});
+
+test('na linha de comando, --desde só aceita o number decimal do VERSAO_BASE', () => {
+  const script = fileURLToPath(new URL('../listar-versoes.mjs', import.meta.url));
+  for (const desde of ['', '1e2', '0x10', '01', ' 1', '-1']) {
+    const r = spawnSync(process.execPath, [script, `--tag=${TAG}`, `--desde=${desde}`], { encoding: 'utf8', env: { PATH: process.env.PATH } });
+    assert.equal(r.status, 1, desde);
+    assert.match(r.stderr, /--desde precisa ser o VERSAO_BASE gravado/, desde);
+  }
 });

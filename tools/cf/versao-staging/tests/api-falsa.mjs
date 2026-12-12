@@ -14,11 +14,12 @@ export const BASE = [{ id: '0b000000-0000-4000-8000-000000000001', annotations: 
 // sufixo: o que o wrangler falso põe depois dos 8 hex do ID na URL de preview. pagina(p, itens)
 // troca a página p da lista. versoes: [{ id, annotations }] da mais antiga para a mais nova; cada
 // uma ganha number em sequência e created_on de um dia atrás.
-export async function apiFalsa({ modo = 'normal', versoes = BASE, info = {}, documentado = false, sufixo = '-csb-staging.falso.workers.dev', pagina } = {}) {
+// semAnnotations: as leituras omitem annotations, opcional no contrato.
+export async function apiFalsa({ modo = 'normal', versoes = BASE, info = {}, documentado = false, sufixo = '-csb-staging.falso.workers.dev', pagina, semAnnotations = false } = {}) {
   const criada = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
   const estado = { modo, versoes: versoes.map((v, i) => ({ number: i + 1, ...v })), posts: 0, trafego: [], depoisDoPost: false, implantada: versoes.at(-1)?.id };
   const visiveis = () => (['resposta-perdida', 'lista-atrasada'].includes(estado.modo) ? estado.versoes.filter((v) => !v.atrasada) : estado.versoes);
-  const publica = ({ id, number, annotations }) => ({ id, number, created_on: criada, urls: [], source: 'wrangler', annotations });
+  const publica = ({ id, number, annotations }) => ({ id, number, created_on: criada, urls: [], source: 'wrangler', ...(semAnnotations ? {} : { annotations }) });
   const base = `/client/v4/accounts/${CONTA}`;
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://127.0.0.1');

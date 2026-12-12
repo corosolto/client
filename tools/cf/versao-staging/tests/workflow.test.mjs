@@ -12,7 +12,7 @@ import { passo, roda } from './passos.mjs';
 const SHA = '0123456789abcdef0123456789abcdef01234567';
 const REVISAO = 'https://github.com/corosolto/client/pull/1565';
 const entradas = (extra) => ({
-  PATH: process.env.PATH, SHA, REVISAO, SHA_APROVADO: SHA, REVISAO_APROVADA: REVISAO, TENTATIVA: '1', ...extra,
+  PATH: process.env.PATH, SHA, REVISAO, SHA_APROVADO: SHA, REVISAO_APROVADA: REVISAO, VERSAO_BASE: '1', TENTATIVA: '1', ...extra,
 });
 
 test('a primeira tentativa do commit aprovado passa nas entradas', async () => {
@@ -32,13 +32,22 @@ test('sem os pins gravados, nada passa', async () => {
   const r = await roda(passo('Confere as entradas'), { cwd: process.cwd(), env: entradas({ SHA_APROVADO: '', REVISAO_APROVADA: '' }) });
   assert.equal(r.codigo, 1);
   assert.match(r.saida, /nenhum commit aprovado/);
+  const base = await roda(passo('Confere as entradas'), { cwd: process.cwd(), env: entradas({ VERSAO_BASE: '' }) });
+  assert.equal(base.codigo, 1);
+  assert.match(base.saida, /nenhum commit aprovado/);
+  for (const valor of ['abc', '01', '-1', '1 2', '1234567890']) {
+    const r2 = await roda(passo('Confere as entradas'), { cwd: process.cwd(), env: entradas({ VERSAO_BASE: valor }) });
+    assert.equal(r2.codigo, 1, valor);
+    assert.match(r2.saida, /VERSAO_BASE precisa ser o number de uma versão/, valor);
+  }
+  assert.equal((await roda(passo('Confere as entradas'), { cwd: process.cwd(), env: entradas({ VERSAO_BASE: '0' }) })).codigo, 0);
 });
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 
 // Ferramentas (com o wrangler falso), checkout e comandos falsos de root; os passos reais rodam
 // com o proxy apontado para a API falsa.
-function fixtura(t, api) {
+function fixtura(t, api, { base = '1' } = {}) {
   const c = ambienteIsolado(t);
   const ferr = path.join(c.raiz, 'ferramentas');
   mkdirSync(path.join(ferr, 'tools/cf'), { recursive: true });
@@ -57,7 +66,7 @@ function fixtura(t, api) {
     ...c.env, HOME: c.raiz, RUNNER_TEMP: temp, FERRAMENTAS: ferr, GITHUB_WORKSPACE: checkout,
     HASH_FERRAMENTAS: execFileSync('bash', [path.join(ferr, 'tools/cf/versao-staging/hash-ferramentas.sh'), ferr], { encoding: 'utf8' }).trim(),
     GITHUB_STEP_SUMMARY: path.join(temp, 'resumo'), GITHUB_OUTPUT: path.join(temp, 'saida'),
-    PROXY_CF_TOKEN: TOKEN_FALSO, CLOUDFLARE_ACCOUNT_ID: CONTA, SHA, REVISAO,
+    PROXY_CF_TOKEN: TOKEN_FALSO, CLOUDFLARE_ACCOUNT_ID: CONTA, SHA, REVISAO, VERSAO_BASE: base,
   };
   const le = (f) => (existsSync(f) ? readFileSync(f, 'utf8') : '');
   const rodaPasso = async (nome, extra = {}) => {
@@ -70,8 +79,8 @@ function fixtura(t, api) {
   return { ...c, ferr, checkout, env, rodaPasso, resumo: () => le(env.GITHUB_STEP_SUMMARY), saidas: () => le(env.GITHUB_OUTPUT) };
 }
 
-async function ensaioEnvio(t, api) {
-  const f = fixtura(t, api);
+async function ensaioEnvio(t, api, opcoes) {
+  const f = fixtura(t, api, opcoes);
   const cria = await f.rodaPasso('Prepara o usuário do envio');
   assert.equal(cria.codigo, 0, cria.saida);
   const r = await f.rodaPasso('upload');
@@ -147,7 +156,7 @@ test('lista no formato documentado da Workers API, sem result_info: o envio pass
   const antigas = Array.from({ length: 27 }, (_, i) => ({ id: `0a000000-0000-4000-8000-${String(i).padStart(12, '0')}`, annotations: { 'workers/tag': 'outra' } }));
   const api = await apiFalsa({ documentado: true, versoes: antigas });
   t.after(api.fecha);
-  const r = await ensaioEnvio(t, api);
+  const r = await ensaioEnvio(t, api, { base: '27' });
   assert.equal(r.codigo, 0, r.saida);
   assert.equal(api.estado.posts, 1);
   assert.match(r.resumo, new RegExp(`Versão criada \\(resposta do POST\\): ${ID}\\n`));
@@ -172,7 +181,7 @@ test('páginas de 25, 0 e 3 com a tag na terceira, sem result_info: para antes d
   const antigas = Array.from({ length: 28 }, (_, i) => ({ id: `0a000000-0000-4000-8000-${String(i).padStart(12, '0')}`, annotations: { 'workers/tag': i === 1 ? tag : 'outra' } }));
   const api = await apiFalsa({ documentado: true, versoes: antigas, pagina: (p, itens, todas) => [todas.slice(0, 25), [], todas.slice(25)][p - 1] ?? [] });
   t.after(api.fecha);
-  const r = await ensaioEnvio(t, api);
+  const r = await ensaioEnvio(t, api, { base: '28' });
   assert.equal(r.codigo, 1, r.saida);
   assert.equal(api.estado.posts, 0);
   assert.match(r.saida, /não prova estar completa: faltam as versões 1, 2, 3 entre 1 e 28/);
@@ -187,6 +196,34 @@ test('versão já marcada com a tag na lista documentada: para antes do POST', a
   assert.equal(r.codigo, 1, r.saida);
   assert.equal(api.estado.posts, 0);
   assert.match(r.saida, new RegExp(`já existe versão com a tag ${tag} \\(${ID2}\\)`));
+});
+
+test('API que omite annotations: o primeiro run falha depois do POST e o segundo para antes dele', async (t) => {
+  const api = await apiFalsa({ semAnnotations: true });
+  t.after(api.fecha);
+  const r1 = await ensaioEnvio(t, api);
+  assert.equal(r1.codigo, 1, r1.saida);
+  assert.equal(api.estado.posts, 1);
+  assert.match(r1.saida, /versão 2 .*acima do VERSAO_BASE 1, não traz annotations\["workers\/tag"\]/);
+  const r2 = await ensaioEnvio(t, api);
+  assert.equal(r2.codigo, 1, r2.saida);
+  assert.equal(api.estado.posts, 1);
+  assert.match(r2.saida, /versão 2 .*acima do VERSAO_BASE 1, não traz annotations/);
+  assert.ok(!existsSync(path.join(r2.f.raiz, 'systemd-run.args')), 'o wrangler não pode ter rodado no segundo run');
+});
+
+test('envio normal do staging depois da base, só com workers/message: para antes do POST', async (t) => {
+  const api = await apiFalsa({ versoes: [...BASE, { id: ID2, annotations: { 'workers/message': 'staging abc' } }] });
+  t.after(api.fecha);
+  const r = await ensaioEnvio(t, api);
+  assert.equal(r.codigo, 1, r.saida);
+  assert.equal(api.estado.posts, 0);
+  assert.match(r.saida, new RegExp(`versão 2 \\(${ID2}\\), acima do VERSAO_BASE 1, não traz`));
+  const rebase = await apiFalsa({ versoes: [...BASE, { id: ID2, annotations: { 'workers/message': 'staging abc' } }] });
+  t.after(rebase.fecha);
+  const r2 = await ensaioEnvio(t, rebase, { base: '2' });
+  assert.equal(r2.codigo, 0, r2.saida);
+  assert.equal(rebase.estado.posts, 1);
 });
 
 test('URL de preview fora da forma estrita para antes da verificação', async (t) => {

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Lê TODAS as versões do csb-staging, página a página, e imprime as que levam a tag:
-//   node listar-versoes.mjs --tag=<12 hex>  ->  {"versoes": N, "comTag": ["<id>", ...]}
+//   node listar-versoes.mjs --tag=<12 hex> --desde=<VERSAO_BASE>  ->  {"versoes": N, "comTag": ["<id>", ...]}
 // Roda dentro do proxy-api.mjs (usa CLOUDFLARE_API_BASE_URL e a chave dele). Contrato documentado
 // e prova de lista completa: README.md, seção listar-versoes.mjs.
 import { pathToFileURL } from 'node:url';
@@ -75,17 +75,19 @@ function confereInfo(info, { pagina, porPagina, itens, declarado, ultima }) {
   return { total, paginas };
 }
 
-function tagDe(v, pagina) {
+// undefined quando a leitura não traz a tag: `annotations` e `workers/tag` são opcionais no contrato.
+function tagDe(v, onde) {
   const { annotations } = v;
   if (annotations === undefined) return undefined;
-  if (annotations === null || typeof annotations !== 'object' || Array.isArray(annotations)) throw new Error(`página ${pagina}: versão ${v.id} com annotations fora do formato`);
+  if (annotations === null || typeof annotations !== 'object' || Array.isArray(annotations)) throw new Error(`${onde}: versão ${v.id} com annotations fora do formato`);
   const valor = annotations['workers/tag'];
-  if (valor !== undefined && typeof valor !== 'string') throw new Error(`página ${pagina}: versão ${v.id} com workers/tag fora do formato`);
+  if (valor !== undefined && typeof valor !== 'string') throw new Error(`${onde}: versão ${v.id} com workers/tag fora do formato`);
   return valor;
 }
 
-export async function listarVersoes({ base, chave, conta, tag, porPagina = 100, maxPaginas = 400, agora = Date.now(), buscar = fetch }) {
+export async function listarVersoes({ base, chave, conta, tag, desde, porPagina = 100, maxPaginas = 400, agora = Date.now(), buscar = fetch }) {
   if (!/^[0-9a-f]{12}$/.test(tag || '')) throw new Error('--tag precisa ter 12 hex');
+  if (!Number.isSafeInteger(desde) || desde < 0) throw new Error('--desde precisa ser o VERSAO_BASE gravado, inteiro a partir de 0');
   if (!Number.isInteger(porPagina) || porPagina < 1 || porPagina > 100) throw new Error('per_page documentado vai de 1 a 100');
   const raiz = `${base}/accounts/${conta}/workers/workers/${WORKER}/versions`;
   const pede = async (url, rotulo, valido) => {
@@ -95,11 +97,13 @@ export async function listarVersoes({ base, chave, conta, tag, porPagina = 100, 
     return json;
   };
   const objeto = (r) => r !== null && typeof r === 'object' && !Array.isArray(r);
-  const maisRecente = async () => versaoDocumentada((await pede(`${raiz}/latest`, 'versão mais recente', objeto)).result, 'versão mais recente');
+  const maisRecente = async () => {
+    const { result } = await pede(`${raiz}/latest`, 'versão mais recente', objeto);
+    return { ...versaoDocumentada(result, 'versão mais recente'), tag: tagDe(result, 'versão mais recente') };
+  };
   const ultima = await maisRecente();
   const vistos = new Set();
   const porNumero = new Map();
-  const comTag = [];
   const declarado = {};
   let curta = 0;
   let total;
@@ -121,8 +125,7 @@ export async function listarVersoes({ base, chave, conta, tag, porPagina = 100, 
       if (porNumero.has(doc.number)) throw new Error(`página ${pagina} repetiu o number ${doc.number}; paginação não confiável`);
       if (doc.number > ultima.number) throw new Error(`versão ${v.id} com number ${doc.number}, acima da mais recente (${ultima.number})`);
       vistos.add(v.id);
-      porNumero.set(doc.number, doc);
-      if (tagDe(v, pagina) === tag) comTag.push(v.id);
+      porNumero.set(doc.number, { ...doc, tag: tagDe(v, `página ${pagina}`) });
     }
     if (total !== undefined && vistos.size > total) throw new Error(`${vistos.size} versões lidas, acima das ${total} declaradas`);
     if (paginas !== undefined && items.length && pagina > Math.max(paginas, 1)) throw new Error(`página ${pagina} trouxe versões além das ${paginas} páginas declaradas`);
@@ -154,14 +157,33 @@ export async function listarVersoes({ base, chave, conta, tag, porPagina = 100, 
   if (depois.id !== ultima.id || depois.number !== ultima.number) {
     throw new Error(`a versão mais recente mudou durante a leitura (${ultima.number} -> ${depois.number}); dispare de novo`);
   }
-  if (porNumero.get(ultima.number)?.id !== ultima.id) throw new Error(`a lista não traz a versão mais recente ${ultima.id} (number ${ultima.number})`);
+  const listada = porNumero.get(ultima.number);
+  if (listada?.id !== ultima.id) throw new Error(`a lista não traz a versão mais recente ${ultima.id} (number ${ultima.number})`);
+  for (const t of [ultima.tag, depois.tag]) {
+    if (t === undefined) continue;
+    if (listada.tag !== undefined && listada.tag !== t) throw new Error(`a versão mais recente traz a tag ${t} e a lista traz ${listada.tag}; leitura contraditória`);
+    listada.tag = t;
+  }
   confereCobertura({ porNumero, ultima, agora });
-  return { versoes: vistos.size, comTag, maisRecente: ultima.number };
+  // Acima de VERSAO_BASE só passa versão com a tag legível: sem ela, nada prova que não é deste commit.
+  if (ultima.number < desde) throw new Error(`a versão mais recente é a ${ultima.number}, abaixo do VERSAO_BASE ${desde}; leitura velha ou base errada`);
+  for (let n = desde + 1; n <= ultima.number; n += 1) {
+    const v = porNumero.get(n);
+    if (!v) throw new Error(`a versão ${n}, acima do VERSAO_BASE ${desde}, não está na lista`);
+    if (v.tag === undefined) {
+      throw new Error(`a versão ${n} (${v.id}), acima do VERSAO_BASE ${desde}, não traz annotations["workers/tag"]; sem a tag legível, nada prova que ela não é deste commit`);
+    }
+  }
+  const comTag = [...porNumero.values()].sort((a, b) => b.number - a.number).filter((v) => v.tag === tag).map((v) => v.id);
+  return { versoes: vistos.size, comTag, maisRecente: ultima.number, base: desde };
 }
 
 async function main() {
-  const tag = process.argv.slice(2).find((a) => a.startsWith('--tag='))?.slice(6);
+  const arg = (nome) => process.argv.slice(2).find((a) => a.startsWith(`--${nome}=`))?.slice(nome.length + 3);
+  const tag = arg('tag');
+  const desde = arg('desde');
   const r = await listarVersoes({
+    desde: /^(0|[1-9][0-9]{0,8})$/.test(desde ?? '') ? Number(desde) : NaN,
     base: process.env.CLOUDFLARE_API_BASE_URL,
     chave: process.env.CLOUDFLARE_API_TOKEN,
     conta: process.env.CLOUDFLARE_ACCOUNT_ID,

@@ -72,8 +72,9 @@ segmentos `[A-Za-z0-9._-]` sem `.`/`..`. É a única chamada do `wrangler r2 obj
 
 ## `listar-versoes.mjs`
 
-Roda dentro do proxy e lê todas as versões do `csb-staging`, página a página. Imprime
-`{"versoes": N, "comTag": [ids]}` com as versões cuja anotação `workers/tag` é a tag pedida.
+Roda dentro do proxy e lê todas as versões do `csb-staging`, página a página:
+`listar-versoes.mjs --tag=<12 hex> --desde=<VERSAO_BASE>`. Imprime `{"versoes": N, "comTag": [ids],
+"maisRecente": number, "base": VERSAO_BASE}` com as versões cuja anotação `workers/tag` é a tag pedida.
 
 Lê a [lista da Workers API](https://developers.cloudflare.com/api/workers/versions/methods/list/),
 `GET /accounts/<conta>/workers/workers/csb-staging/versions` (`worker_id` "can be ID or name"). É ela
@@ -126,6 +127,38 @@ Também reprovam página repetida, versão sem `id`, resposta fora do formato e 
 the entire result set"; com `per_page=1` ele contaria versões, mas a completude já não depende de
 nenhum total (item 4), e a leitura com uma versão por página custaria uma requisição por versão.
 Por isso o pedido segue com `per_page=100` e o total de páginas só serve para achar contradição.
+
+### A tag que a leitura não traz
+
+No contrato da lista, `annotations` ("Metadata about the version.") e
+`annotations["workers/tag"]` ("User-provided identifier for the version. Maximum 100 bytes.") são
+opcionais. `workers/triggered_by` ("Operation that triggered the creation of the version.") é só
+leitura, mas também opcional. A lista só aceita `page` e `per_page`, o detalhe da versão pede o
+`version_id`, e nenhum dos POSTs de versão documenta chave de idempotência. Não há, portanto, campo
+ou filtro documentado que prove que uma versão sem `annotations` na resposta não leva a tag. Uma
+API que omite o campo fez dois disparos seguidos criarem uma versão cada.
+
+Por isso o workflow grava `VERSAO_BASE` junto com `SHA_APROVADO`, no mesmo PR revisado para `main`:
+o `number` da versão mais recente do `csb-staging` na revisão. Quem revisa confere na lista de
+versões que nenhuma até ele leva a tag do commit. Daí em diante:
+
+- `latest` abaixo de `VERSAO_BASE` reprova (leitura velha ou base errada).
+- Toda versão com `number` acima de `VERSAO_BASE` precisa estar na lista e trazer
+  `annotations["workers/tag"]` como string, na lista ou no `latest`. Tag de outro valor passa; a
+  tag do commit é a duplicata e para o envio. Sem a tag legível, o passo para antes do POST.
+- A tag de `latest`, quando vem, conta para a versão dele; se diverge da lista, a leitura reprova.
+- Abaixo da base, a tag legível de qualquer versão listada continua barrando o envio.
+
+Efeito nos envios normais de staging: o `cf-staging-deploy` sobe a versão com
+`npx wrangler versions upload --config wrangler.staging.toml --message "staging $CS_BUILD_SHA"`,
+sem `--tag`, e a documentação diz que "Cloudflare creates a new version every time you upload code
+or change a Worker's settings or secrets". Então qualquer deploy de staging, troca de segredo ou de
+configuração do `csb-staging` depois da revisão cria uma versão acima de `VERSAO_BASE` sem a tag, e
+este workflow para antes do POST com `a versão N (...), acima do VERSAO_BASE B, não traz
+annotations["workers/tag"]` até um novo PR regravar `VERSAO_BASE`. O deploy de staging em si não
+muda nem é bloqueado. Se a API omitir `annotations` também na versão que este run criou, a
+conferência depois do envio reprova o run (o POST único já aconteceu), e o disparo seguinte para
+antes do POST.
 
 ## Isolamento
 
