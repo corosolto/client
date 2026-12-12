@@ -60,6 +60,7 @@ import { assetUrl } from './data/asseturl.js';
 import { gradeColisores, candidatosColisao } from './collider_grid.js';
 import { usarIndiceEstatico } from './shot_surfaces.js';
 import { indexLajesRaycast } from './lajes_raycast_index.js';
+export { cenarioDaUrl } from './cenarios.js';
 usarIndiceEstatico(indexLajesRaycast);
 export { saidaPenetracao, resolverRaio };
 // Reexporta pra não quebrar quem já consumia a tabela daqui: server/room.js (servidor
@@ -823,16 +824,6 @@ export function aguardarPreloads(loads) {
 /* Clarão dos tiros por opção do jogador (CONFIGURAÇÕES > VÍDEO). Fatores medidos no
    dev.html: reduzido ~metade do pico percebido; mínimo deixa rastro sem estourar. */
 const FX_CLARAO = { normal: 1, reduzido: 0.45, minimo: 0.15 };
-
-const CENARIOS = Object.freeze({
-  'piscina-vestiario-canto': Object.freeze({ map: 'piscina_treta', rounds: 5, character: 'esquerdomacho', team: 'E', weapon: 'ak', x: -12, y: 0, z: -21.5, yaw: Math.PI, pitch: -0.03 }),
-});
-
-export function cenarioDaUrl(search) {
-  const params = new URLSearchParams(search);
-  const name = params.get('cenario');
-  return !params.get('sala') && Object.prototype.hasOwnProperty.call(CENARIOS, name) ? CENARIOS[name] : null;
-}
 
 export function aplicarCenarioVida(game, cenario) {
   if (!cenario) return;
