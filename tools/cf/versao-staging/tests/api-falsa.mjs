@@ -10,7 +10,8 @@ export const ID2 = 'c0ffee00-0000-4000-8000-0123456789ab';
 // modo: normal | sem-preview-e-lista | resposta-perdida | lista-atrasada
 // info: campos extras de result_info na lista de versões, antes do POST. documentado: a lista
 // responde no formato publicado da Cloudflare, sem result_info.
-export async function apiFalsa({ modo = 'normal', versoes = [], info = {}, documentado = false } = {}) {
+// sufixo: o que o wrangler falso põe depois dos 8 hex do ID na URL de preview.
+export async function apiFalsa({ modo = 'normal', versoes = [], info = {}, documentado = false, sufixo = '-csb-staging.falso.workers.dev' } = {}) {
   const estado = { modo, versoes: [...versoes], posts: 0, trafego: [], depoisDoPost: false };
   const base = `/client/v4/accounts/${CONTA}`;
   const server = http.createServer(async (req, res) => {
@@ -50,7 +51,7 @@ export async function apiFalsa({ modo = 'normal', versoes = [], info = {}, docum
     }
     if (req.method === 'GET' && fim === '/workers/workers/csb-staging') {
       if (estado.modo === 'sem-preview-e-lista') { envia(null, 403); return; }
-      envia({ subdomain: { enabled: true, previews_enabled: true, preview_url_suffix: '-csb-staging.falso.workers.dev' } });
+      envia({ subdomain: { enabled: true, previews_enabled: true, preview_url_suffix: sufixo } });
       return;
     }
     envia(null, 404);

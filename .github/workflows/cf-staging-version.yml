@@ -286,7 +286,15 @@ jobs:
           fi
           if [ "$VERSION_ID" != "$POSTADA" ]; then echo "::error::o wrangler informou $VERSION_ID, mas o POST criou $POSTADA"; exit 1; fi
           if [ "$VERSION_ID" != "$COM_TAG" ]; then echo "::error::a versão enviada ($VERSION_ID) não é a que leva a tag $TAG ($COM_TAG)"; exit 1; fi
-          if [[ "$URL" != "https://${VERSION_ID:0:8}-"*.workers.dev ]]; then echo "::error::URL de preview inesperada: $URL"; exit 1; fi
+          # A URL vira a origem do verificador: só https://<8 hex do ID>-csb-staging.<subdomínio>.workers.dev,
+          # sem usuário, porta, caminho além de /, query ou fragmento. LC_ALL=C deixa [a-z] em ASCII.
+          if ! (export LC_ALL=C
+            [[ "$VERSION_ID" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]] || exit 1
+            PREVIA="^https://${VERSION_ID:0:8}-csb-staging\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.workers\.dev/?\$"
+            [[ "$URL" =~ $PREVIA ]]); then
+            echo "::error::URL de preview inesperada: $URL"; exit 1
+          fi
+          URL="${URL%/}"
           echo "version_id=$VERSION_ID" >> "$GITHUB_OUTPUT"
           echo "url=$URL" >> "$GITHUB_OUTPUT"
       # O verificador é o das ferramentas de main. Do commit enviado entram só dados, copiados para

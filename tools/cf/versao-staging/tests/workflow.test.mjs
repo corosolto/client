@@ -167,6 +167,33 @@ test('lista sem versões que declara 7 páginas para o envio antes do POST', asy
   assert.ok(!existsSync(path.join(r.f.raiz, 'systemd-run.args')), 'o wrangler não pode ter rodado');
 });
 
+test('URL de preview fora da forma estrita para antes da verificação', async (t) => {
+  for (const sufixo of [
+    '-csb-staging.falso.workers.dev/caminho.workers.dev',
+    '-csb-staging.falso.workers.dev@outro.workers.dev',
+    '-csb-staging.falso.workers.dev:8443',
+    '-csb-staging.falso.workers.dev/?q=.workers.dev',
+    '-csb-staging.falso.workers.dev/#.workers.dev',
+    '-csb-staging.falso.workers.dev.outro.example/.workers.dev',
+    '-outro-worker.falso.workers.dev',
+    '-csb-staging.a.b.workers.dev',
+    '-csb-staging.FALSO.workers.dev',
+  ]) {
+    const api = await apiFalsa({ sufixo });
+    t.after(api.fecha);
+    const r = await ensaioEnvio(t, api);
+    assert.equal(r.codigo, 1, `${sufixo}: ${r.saida}`);
+    assert.match(r.saida, /URL de preview inesperada/, sufixo);
+    assert.doesNotMatch(r.saidas, /^url=/m, sufixo);
+    assert.equal(api.estado.posts, 1);
+  }
+  const barra = await apiFalsa({ sufixo: '-csb-staging.falso.workers.dev/' });
+  t.after(barra.fecha);
+  const r = await ensaioEnvio(t, barra);
+  assert.equal(r.codigo, 0, r.saida);
+  assert.match(r.saidas, new RegExp(`^url=https://${ID.slice(0, 8)}-csb-staging\\.falso\\.workers\\.dev$`, 'm'));
+});
+
 const VERIFICADOR_FERRAMENTAS = `import { readFileSync } from 'node:fs';
 console.log('verificador=ferramentas cwd=' + process.cwd() + ' uid=' + process.getuid());
 console.log('vm=' + readFileSync('tools/viewmodels/vm-assets.manifest.json', 'utf8').trim());
