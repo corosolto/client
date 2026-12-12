@@ -94,6 +94,13 @@ test('scenario exit tears down then reloads without the scenario, auto launch an
   assert.equal(saida, 'https://example.test/');
   assert.deepEqual(estadoDaUrl(saida), {});
   assert.equal(estadoDaUrl('https://example.test/configuracoes')?.janela, 'configuracoes', 'o hub abre a janela pelo caminho');
+  // na WebView, sair mantém `jogo=1`: sem ele a borda devolve o menu para /app
+  const { desvioParaApp } = await import('../src/lib/server-traffic.mjs');
+  const webview = (href) => desvioParaApp(new Request(href, { headers: { accept: 'text/html', 'user-agent': 'Mozilla/5.0 (Linux; Android 14; wv) musical_ly_2023' } }));
+  const saidaWebview = urlDeSaidaDoCenario('https://www.corosolto.com.br/?cenario=piscina-vestiario-canto&jogo=1');
+  assert.equal(saidaWebview, 'https://www.corosolto.com.br/?jogo=1');
+  assert.equal(webview(saidaWebview), null);
+  assert.equal(webview('https://www.corosolto.com.br/'), 'https://www.corosolto.com.br/app');
   const { resolveInspectionScreen } = await import('../public/js/screenquery.js');
   assert.equal(resolveInspectionScreen(url.searchParams), null);
   assert.doesNotMatch(source, /function encerrarCenario/);
@@ -314,6 +321,8 @@ test('tuning parameters on the scenario link do not reach the game', async () =>
   const cenaAjustada = rodar('botfair=0&cenario=piscina-vestiario-canto&pace=1');
   assert.equal(cena.cenario, true);
   assert.deepEqual(cenaAjustada, { ...cena, busca: '?cenario=piscina-vestiario-canto' });
+  // `jogo=1` é a escolha de jogar na WebView e fica no link limpo, que o reiniciar recarrega
+  assert.deepEqual(rodar('botfair=0&cenario=piscina-vestiario-canto&jogo=1'), { ...cena, busca: '?cenario=piscina-vestiario-canto&jogo=1' });
   // convite manda: com `sala` não há cenário nem limpeza
   assert.equal(rodar('sala=ABC&cenario=piscina-vestiario-canto&pace=1').busca, 'sala=ABC&cenario=piscina-vestiario-canto&pace=1');
 });
