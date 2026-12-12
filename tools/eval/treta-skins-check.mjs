@@ -9,11 +9,11 @@ import {readGLB,accessor} from './tp-mount-probe.mjs';
 import {carregarPalco,medirPalco} from './treta-stage-node.mjs';
 const manifest=JSON.parse(fs.readFileSync('public/models/skins/manifest.json'));
 if(process.argv.includes('--mutations')){
- for(const [id,message] of [['sem-combate','clipe shoot ausente'],['sem-flexao','osso Curl_R ausente'],['vitrine-parada','vitrine parada'],['palco-antigo','palco parado'],['palco-primeiro-clipe','palco parado']]){
+ for(const [id,message] of [['sem-combate','clipe shoot ausente'],['sem-flexao','osso Curl_R ausente'],['vitrine-parada','vitrine parada'],['palco-antigo','palco parado'],['palco-primeiro-clipe','palco parado'],['palco-sem-mixer','palco parado']]){
   const r=spawnSync(process.execPath,[new URL(import.meta.url).pathname,`--mutante=${id}`],{encoding:'utf8'});
   assert(r.status!==0 && r.stderr.includes(message),`Mutante ${id} não foi detectado pelo contrato esperado`);
  }
- console.log('PASS: 5/5 mutações de asset e vitrine detectadas');process.exit(0);
+ console.log('PASS: 6/6 mutações de asset e vitrine detectadas');process.exit(0);
 }
 const mutation=process.argv.find(a=>a.startsWith('--mutante='))?.split('=')[1];
 let mutated=false;
@@ -24,7 +24,8 @@ if(mutation==='vitrine-parada'){assert(parada!==fonteClipe,'MUTANTE NÃO APLICOU
 // palco-*: o treta-stage.js real roda no Node; um palco que toca clipe parado reprova pela medição
 const antigo="const spin=gltf.animations.find(c=>c.name===(this.coin?'CoinSpin':'showroomIdle')) || gltf.animations.find(c=>/idle|spin/i.test(c.name)) || gltf.animations[0];";
 const fontePalco=fs.readFileSync('public/js/treta-stage.js','utf8');
-const palcos={'palco-antigo':['const spin=clipeDaVitrine(gltf.animations,this.coin);',antigo],'palco-primeiro-clipe':['}else mixer.clipAction(spin).play();','}else mixer.clipAction(this.coin?spin:gltf.animations[0]).play();']};
+const palcos={'palco-antigo':['const spin=clipeDaVitrine(gltf.animations,this.coin);',antigo],'palco-primeiro-clipe':['}else mixer.clipAction(spin).play();','}else mixer.clipAction(this.coin?spin:gltf.animations[0]).play();'],
+ 'palco-sem-mixer':['else for(const mixer of this.mixers)mixer.update(delta);','else if(this.coin)for(const mixer of this.mixers)mixer.update(delta);']};
 let fonteMutada=null;
 if(palcos[mutation]){fonteMutada=fontePalco.replace(...palcos[mutation]);assert(fonteMutada!==fontePalco,'MUTANTE NÃO APLICOU');mutated=true;}
 const TretaStage=await carregarPalco(fonteMutada);

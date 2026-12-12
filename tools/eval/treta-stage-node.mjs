@@ -64,10 +64,12 @@ export async function carregarPalco(fonte = null) {
   return (await import(PALCO)).TretaStage;
 }
 
-// Carrega o modelo como a loja carrega e conta nós que mudam de rotação ou posição em `segundos`.
+// Carrega o modelo como a loja carrega, roda o laço que o palco registrou com passo fixo
+// e conta nós que mudam de rotação ou posição em `segundos`.
 export async function medirPalco(TretaStage, model, opcoes = {}, segundos = 2) {
   const stage = new TretaStage(host, opcoes);
   await stage.load(model);
+  stage.clock.getDelta = () => 1 / 30;
   const asset = stage.model.children[0].children[0];
   const nos = [];
   asset.traverse((o) => { if (o !== asset) nos.push(o); });
@@ -75,7 +77,7 @@ export async function medirPalco(TretaStage, model, opcoes = {}, segundos = 2) {
   const mexeu = new Set();
   const passo = 1 / 30;
   for (let t = 0; t < segundos; t += passo) {
-    for (const mixer of stage.mixers) mixer.update(passo);
+    stage.renderer.loop();
     nos.forEach((o, i) => { if (o.quaternion.angleTo(inicio[i][0]) > 0.01 || o.position.distanceTo(inicio[i][1]) > 1e-3) mexeu.add(o); });
   }
   const tocando = stage.mixers.flatMap((m) => m._actions.filter((a) => a.isRunning()).map((a) => a.getClip()));
