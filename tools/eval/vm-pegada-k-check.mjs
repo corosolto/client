@@ -344,6 +344,26 @@ if (process.argv.includes('--mutantes')) {
       ok &&= mordeu;
     } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
   }
+  // Mutante 9: malhas da shotgun numa cena secundária, câmera na padrão. O jogo monta só a cena
+  // padrão e não vê a arma; PG10 tem de reprovar por cobertura, não pelo pacote.
+  {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vm-pegada-'));
+    try {
+      const doc = await io.read(path.join(SERVIDO, ARMAS.shotgun.arquivo));
+      const raiz = doc.getRoot(), fora = doc.createScene('FORA_DA_CENA');
+      for (const n of raiz.listNodes().filter((no) => no.getMesh())) {
+        n.getParentNode()?.removeChild(n);
+        raiz.listScenes().forEach((c) => c.removeChild(n));
+        fora.addChild(n);
+      }
+      fs.mkdirSync(path.dirname(path.join(tmp, ARMAS.shotgun.arquivo)), { recursive: true });
+      await io.write(path.join(tmp, ARMAS.shotgun.arquivo), doc);
+      const [linha] = await rodada(tmp, null, ['shotgun']);
+      const mordeu = !linha.pacote && linha.falhas.includes('PG10') && linha.PG10.visivel === 0;
+      console.log(`MUTANTE malha-fora-da-cena ${mordeu ? 'VERMELHO (mordeu)' : 'VERDE (CEGA)'} falhas=${linha.falhas.join(',')} PG10=${JSON.stringify(linha.PG10)} ${linha.pacote || ''}`);
+      ok &&= mordeu;
+    } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+  }
   // Mutante 2: produto novo com o ADS sem resíduo (só o socket `sight`) — PG6 tem de reprovar.
   for (const arma of ['md97', 'shotgun', 'm92']) {
     const r = await mira(arma, SERVIDO, { auto: true, off: [0, 0, 0], rotDeg: [0, 0, 0], pull: 0.05 });

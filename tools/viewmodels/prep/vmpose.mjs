@@ -27,6 +27,10 @@ export class Pose {
     this.parent = new Array(this.nodes.length).fill(-1);
     this.nodes.forEach((n, i) => n.listChildren().forEach((c) => { this.parent[this.index.get(c)] = i; }));
     this.byName = new Map(this.nodes.map((n, i) => [n.getName(), i]));
+    // o jogo monta só a cena padrão (`gltf.scene`): malha fora dela não chega à tela
+    this.naCena = new Set();
+    const marca = (n) => { this.naCena.add(this.index.get(n)); n.listChildren().forEach(marca); };
+    (this.root.getDefaultScene() || this.root.listScenes()[0])?.listChildren().forEach(marca);
     this.anims = new Map(this.root.listAnimations().map((a) => [a.getName(), a]));
   }
 
@@ -81,7 +85,7 @@ export class Pose {
     const tris = [];
     for (const [i, n] of this.nodes.entries()) {
       const mesh = n.getMesh();
-      if (!mesh) continue;
+      if (!mesh || !this.naCena.has(i)) continue;
       const skin = n.getSkin();
       let jointMats = null;
       if (skin) {
