@@ -12,7 +12,7 @@
             a pose sai do Netcode.prototype.updateRemoteBot real
      TPR3 · rajada MP na cadência da AK       idem
      TPR4 · tiro único: quadro a quadro igual ao shoot() antigo (o conserto só toca a rajada)
-     TPR5 · idle/walk/run/death: peso ≥ 0,99 e mão L igual à da main
+     TPR5 · idle/walk/run/death: peso ≥ 0,99 e mão L igual à referência de locomoção
    Mutante: `--mutante=fade` devolve o reset()+fadeIn por tiro e tem que reprovar TPR1-3.
    Uso: node tools/eval/tp-rajada-check.mjs [--mutante=fade] */
 import fs from 'node:fs';
@@ -67,7 +67,15 @@ function monta(shootFn) {
   const m = G.buildCharacterModel(def, { weaponId: ARMA });
   if (!m?.ctrl?.ikL || !m.ctrl.actions.shoot) throw new Error('sem IK da mão L ou sem clipe shoot no mst+AK — a régua não sabe medir');
   if (shootFn) m.ctrl.shoot = shootFn;
-  else if (MUT === 'fade') m.ctrl.shoot = shootAntigo;
+  else if (MUT === 'fade') {
+    m.ctrl.shoot = shootAntigo;
+    // O normalizador atual pode esconder o fade antigo. No mutante, retira
+    // apenas essa compensação enquanto o clipe de tiro estiver em execução.
+    const normaliza = m.ctrl._normalizaPernas;
+    if (normaliza) m.ctrl._normalizaPernas = function (dt) {
+      return this.cur === this.actions.shoot ? null : normaliza.call(this, dt);
+    };
+  }
   m.ctrl.aimPitch = 0;
   for (let i = 0; i < 20; i++) m.ctrl.update(DT, 0, true, 0, false);
   return m;
@@ -181,9 +189,10 @@ cobra('TPR3', 'rajada MP na cadência da AK (0,1 s), Netcode.updateRemoteBot', m
   if (!ok) falhas.push('TPR4');
 }
 
-/* Locomoção não passa pelo shoot(): a mão L fica onde estava na main 890ddd060 (folga 0,05 cm).
-   Parado vale o teto: os 2,38 cm da main eram um salto do IK, pego pela tp-rajada-salto-check. */
-const LOCO_MAIN = { walk: 0.10, run: 0.96, death: 55.67 };
+/* TPR5b–d: MST + AK na base a01f8e2e7, após a integração dos clipes assados
+   do MST em ee6ce298528 (#1378). A folga de comparação continua em 0,05 cm.
+   TPR5a cobra o teto de 2 cm. O salto em idle é coberto por tp-rajada-salto-check. */
+const LOCO_BASE = { walk: 0.54, run: 0.24, death: 54.03 };
 for (const [cod, estado, txt, opts] of [
   ['TPR5a', 'idle', 'idle 1,5 s', { segundos: 1.5 }],
   ['TPR5b', 'walk', 'walk 1,1 m/s, 1 s', { segundos: 1.0, vf: 1.1 }],
@@ -192,8 +201,8 @@ for (const [cod, estado, txt, opts] of [
 ]) {
   const serie = sp(monta(), opts);
   const pMin = Math.min(...serie.map((s) => s.peso)), mMax = Math.max(...serie.map((s) => s.mao));
-  const ok = pMin >= PESO_MIN && (estado in LOCO_MAIN ? Math.abs(mMax - LOCO_MAIN[estado]) <= 0.05 : mMax <= MAO_MAX_CM);
-  console.log(`${cod} · ${txt} inalterado\n   peso mín ${fmt(pMin)} · mão L máx ${fmt(mMax)} cm (${estado in LOCO_MAIN ? `main ${fmt(LOCO_MAIN[estado])}` : `teto ${MAO_MAX_CM}`})\n   ${ok ? 'PASSA' : 'FALHA'}`);
+  const ok = pMin >= PESO_MIN && (estado in LOCO_BASE ? Math.abs(mMax - LOCO_BASE[estado]) <= 0.05 : mMax <= MAO_MAX_CM);
+  console.log(`${cod} · ${txt} inalterado\n   peso mín ${fmt(pMin)} · mão L máx ${fmt(mMax)} cm (${estado in LOCO_BASE ? `base ${fmt(LOCO_BASE[estado])}` : `teto ${MAO_MAX_CM}`})\n   ${ok ? 'PASSA' : 'FALHA'}`);
   if (!ok) falhas.push(cod);
 }
 
@@ -226,7 +235,7 @@ if (MUT) {
   process.exit(0);
 }
 if (falhas.length) {
-  console.error(`\n✗ TPR reprovado: ${falhas.join(', ')} — a rajada 3P mistura com a bind. Conserto: em CharController.shoot() (glbchars.js), com o shoot já corrente, reinicie o tempo sem recomeçar o fadeIn.`);
+  console.error(`\n✗ TPR reprovado: ${falhas.join(', ')}. Os limites e valores medidos estão nas cláusulas acima.`);
   process.exit(1);
 }
 console.log('\n✓ TPR: rajada 3P segura peso e mão de apoio em SP e MP; tiro único e locomoção inalterados.');
