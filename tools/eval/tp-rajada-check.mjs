@@ -227,7 +227,7 @@ for (const [name, speed, back, lateral] of [
   }
 }
 
-const esperadas = ['TPR1', 'TPR2', 'TPR3'];
+const esperadas = ['TPR1', 'TPR1b', 'TPR2', 'TPR3'];
 if (MUT) {
   const pegou = esperadas.filter((c) => falhas.includes(c));
   if (pegou.length !== esperadas.length) { console.error(`✗ mutante ${MUT} NÃO foi pego em ${esperadas.filter((c) => !pegou.includes(c)).join(', ')} — a régua está cega`); process.exit(1); }
