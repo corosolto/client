@@ -364,6 +364,29 @@ if (process.argv.includes('--mutantes')) {
       ok &&= mordeu;
     } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
   }
+  // Mutante 10: malhas da shotgun penduradas na câmera perspectiva, mesma pose de mundo. O jogo tira a
+  // câmera com a subárvore (`cameraSpacePackage`) e não vê a arma; PG10 tem de reprovar por cobertura.
+  {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vm-pegada-'));
+    try {
+      const doc = await io.read(path.join(SERVIDO, ARMAS.shotgun.arquivo));
+      const camera = doc.getRoot().listNodes().find((n) => n.getCamera()?.getType() === 'perspective');
+      const invCamera = new THREE.Matrix4().fromArray(camera.getWorldMatrix()).invert();
+      const acima = new Set(); for (let n = camera; n; n = n.getParentNode()) acima.add(n);
+      for (const n of doc.getRoot().listNodes().filter((no) => no.getMesh() && !acima.has(no))) {
+        const local = invCamera.clone().multiply(new THREE.Matrix4().fromArray(n.getWorldMatrix()));
+        n.getParentNode()?.removeChild(n);
+        doc.getRoot().listScenes().forEach((c) => c.removeChild(n));
+        camera.addChild(n.setMatrix(local.toArray()));
+      }
+      fs.mkdirSync(path.dirname(path.join(tmp, ARMAS.shotgun.arquivo)), { recursive: true });
+      await io.write(path.join(tmp, ARMAS.shotgun.arquivo), doc);
+      const [linha] = await rodada(tmp, null, ['shotgun']);
+      const mordeu = !linha.pacote && linha.falhas.includes('PG10') && linha.PG10.visivel === 0;
+      console.log(`MUTANTE malha-sob-camera ${mordeu ? 'VERMELHO (mordeu)' : 'VERDE (CEGA)'} falhas=${linha.falhas.join(',')} PG10=${JSON.stringify(linha.PG10)} ${linha.pacote || ''}`);
+      ok &&= mordeu;
+    } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+  }
   // Mutante 2: produto novo com o ADS sem resíduo (só o socket `sight`) — PG6 tem de reprovar.
   for (const arma of ['md97', 'shotgun', 'm92']) {
     const r = await mira(arma, SERVIDO, { auto: true, off: [0, 0, 0], rotDeg: [0, 0, 0], pull: 0.05 });

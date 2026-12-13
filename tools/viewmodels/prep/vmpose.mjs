@@ -31,6 +31,10 @@ export class Pose {
     this.naCena = new Set();
     const marca = (n) => { this.naCena.add(this.index.get(n)); n.listChildren().forEach(marca); };
     (this.root.getDefaultScene() || this.root.listScenes()[0])?.listChildren().forEach(marca);
+    // `cameraSpacePackage` tira essa câmera com a subárvore inteira: malha pendurada nela some
+    const tira = (n) => { this.naCena.delete(this.index.get(n)); n.listChildren().forEach(tira); };
+    const camera = this.noCameraJogo();
+    if (camera) tira(camera);
     this.anims = new Map(this.root.listAnimations().map((a) => [a.getName(), a]));
   }
 
@@ -148,7 +152,8 @@ export class Pose {
 
   // Câmera que o jogo adota (authoredvm.js:373-381): 1ª PerspectiveCamera na travessia da cena padrão,
   // matriz de mundo do repouso (antes do mixer) e aspecto do GLTFLoader (aspectRatio || 1).
-  cameraJogo(rotulo = 'pacote') {
+  // primeira câmera perspectiva da cena padrão, na ordem do `traverse` do three
+  noCameraJogo() {
     const busca = (no) => {
       if (no.getCamera()?.getType() === 'perspective') return no;
       for (const filho of no.listChildren()) { const c = busca(filho); if (c) return c; }
@@ -157,6 +162,11 @@ export class Pose {
     const cena = this.root.getDefaultScene() || this.root.listScenes()[0];
     let no = null;
     for (const raiz of cena?.listChildren() || []) if ((no = busca(raiz))) break;
+    return no;
+  }
+
+  cameraJogo(rotulo = 'pacote') {
+    const no = this.noCameraJogo();
     if (!no) throw new Error(`${rotulo}: embedded VIEWMODEL camera is missing`);
     const repouso = this.mundo(this.nodes.map((n) => ({ t: n.getTranslation(), r: n.getRotation(), s: n.getScale() })));
     const cam = no.getCamera();
