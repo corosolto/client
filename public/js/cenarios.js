@@ -4,6 +4,7 @@ import { CHAVES_DE_TELA } from './rotas.js';
 const CENARIOS = Object.freeze({
   'piscina-vestiario-canto': Object.freeze({ map: 'piscina_treta', rounds: 5, character: 'esquerdomacho', team: 'E', weapon: 'ak', x: -12, y: 0, z: -21.5, yaw: Math.PI, pitch: -0.03 }),
   'corrego-margem-ponte': Object.freeze({ map: 'corrego', rounds: 5, character: 'esquerdomacho', team: 'E', weapon: 'ak', x: -4.1, y: 0, z: -19, yaw: -2.611743584133727, pitch: -0.11, cena: Object.freeze({ cenaTravessia: '1' }) }),
+  'vila-da-mata-patio': Object.freeze({ map: 'vila_da_mata', rounds: 1, character: 'jozo', team: 'E', weapon: 'pistol', x: -2.2340904902666807, y: 2.3181378628128186, z: 10.362756826123222, yaw: Math.PI, pitch: 0 }),
 });
 
 export function cenarioDaUrl(search) {

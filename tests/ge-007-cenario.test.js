@@ -407,7 +407,7 @@ test('the page cleans the scenario link before any other script reads the URL', 
   const campanha = rodar('?utm_source=ge007-review&utm_medium=share&utm_campaign=piscina&treta=abc&botfair=0&cenario=piscina-vestiario-canto');
   assert.equal(campanha.search, '?cenario=piscina-vestiario-canto&jogo=1&utm_source=ge007-review&utm_medium=share&utm_campaign=piscina');
   assert.deepEqual(atribuirVisita({ search: campanha.search }), { source: 'ge007-review', medium: 'share', campaign: 'piscina' });
-  assert.deepEqual([...IDS_DE_CENARIO], ['piscina-vestiario-canto', 'corrego-margem-ponte']);
+  assert.deepEqual([...IDS_DE_CENARIO], ['piscina-vestiario-canto', 'corrego-margem-ponte', 'vila-da-mata-patio']);
   // a bandeira da cena vem da linha: o link não a desliga, e um cenário sem ela não a herda do link
   assert.equal(rodar('?cenaTravessia=0&cenario=corrego-margem-ponte&utm_source=x').search, '?cenario=corrego-margem-ponte&jogo=1&cenaTravessia=1&utm_source=x');
   assert.equal(rodar('?cenario=piscina-vestiario-canto&cenaTravessia=1').search, '?cenario=piscina-vestiario-canto&jogo=1');
