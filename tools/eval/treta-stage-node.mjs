@@ -78,11 +78,16 @@ export async function carregarPalco(fonte = null) {
 // Carrega o modelo como a loja carrega e roda o laço que o palco registrou, com passo fixo.
 // Mede só depois de `aquecer` s (revelação e uma volta inteira de clipe já passaram), na `janela`:
 // nós cuja matriz de mundo (relativa ao modelo) muda, quadros por passo e malhas visíveis.
-export async function medirPalco(TretaStage, model, opcoes = {}, {aquecer = 6, janela = 2, reduzido = false} = {}) {
+export async function medirPalco(TretaStage, model, opcoes = {}, {aquecer = 6, janela = 2, reduzido = false, ocultoNaCarga = false} = {}) {
   reduzir = reduzido;
   const host = novoHost();
   const stage = new TretaStage(host, opcoes);
+  // ocultoNaCarga: a aba fica oculta enquanto o GLB carrega e volta antes da medição
+  document.hidden = ocultoNaCarga;
   await stage.load(model);
+  document.hidden = false;
+  // palco que não montou o modelo: nada desenhado, para a checagem reprovar com a causa
+  if (!stage.model) { stage.dispose(); return {clipes: [], ossos: 0, ossosMexeram: 0, nosMexeram: 0, quadros: 0, passos: 0, malhas: 0, canvasNoHost: false}; }
   const passo = 1 / 30;
   // o relógio do palco é o real; o harness só avança o performance.now que ele lê
   const tique = () => { agora += passo * 1000; stage.renderer.loop(); };
