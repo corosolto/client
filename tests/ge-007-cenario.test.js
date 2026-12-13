@@ -12,6 +12,8 @@ test('scenario lookup recognizes only the named URL parameter', () => {
   assert.equal(scenario.map, 'piscina_treta');
   assert.equal(scenario.character, 'esquerdomacho');
   assert.equal(scenario.team, 'E');
+  const corrego = cenarioDaUrl('?cenario=corrego-margem-ponte');
+  assert.deepEqual({ ...corrego }, { map: 'corrego', rounds: 5, character: 'esquerdomacho', team: 'E', weapon: 'ak', x: -4.1, y: 0, z: -19, yaw: -2.611743584133727, pitch: -0.11 });
 });
 
 test('real round and respawn restore the scenario loadout', () => {
@@ -399,7 +401,7 @@ test('the page cleans the scenario link before any other script reads the URL', 
   const campanha = rodar('?utm_source=ge007-review&utm_medium=share&utm_campaign=piscina&treta=abc&botfair=0&cenario=piscina-vestiario-canto');
   assert.equal(campanha.search, '?cenario=piscina-vestiario-canto&jogo=1&utm_source=ge007-review&utm_medium=share&utm_campaign=piscina');
   assert.deepEqual(atribuirVisita({ search: campanha.search }), { source: 'ge007-review', medium: 'share', campaign: 'piscina' });
-  assert.deepEqual([...IDS_DE_CENARIO], ['piscina-vestiario-canto']);
+  assert.deepEqual([...IDS_DE_CENARIO], ['piscina-vestiario-canto', 'corrego-margem-ponte']);
 });
 
 test('the app landing keeps the scenario the game will read', async () => {
