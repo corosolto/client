@@ -4,6 +4,9 @@ import { CHAVES_DE_TELA } from './rotas.js';
 const CENARIOS = Object.freeze({
   'piscina-vestiario-canto': Object.freeze({ map: 'piscina_treta', rounds: 5, character: 'esquerdomacho', team: 'E', weapon: 'ak', x: -12, y: 0, z: -21.5, yaw: Math.PI, pitch: -0.03 }),
   'corrego-margem-ponte': Object.freeze({ map: 'corrego', rounds: 5, character: 'esquerdomacho', team: 'E', weapon: 'ak', x: -4.1, y: 0, z: -19, yaw: -2.611743584133727, pitch: -0.11, cena: Object.freeze({ cenaTravessia: '1' }) }),
+  // prévia isolada: FOV do jogo, mais aberto que o close do juiz; o Distrito dá o ponto `entrada`, quem anda é o jogador
+  'cidade-lixo-avenida': Object.freeze({ map: 'invasao_javaporcos', rounds: 5, character: 'esquerdomacho', team: 'E', weapon: 'ak', x: 1.6, y: 0, z: 19.8, yaw: -0.8139618212362084, pitch: -0.45783350840494963 }),
+  'distrito-entrada': Object.freeze({ map: 'distrito_rural', rounds: 5, character: 'esquerdomacho', team: 'E', weapon: 'ak', x: -4, y: 0, z: 10, yaw: -Math.PI / 2, pitch: -0.04 }),
 });
 
 export function cenarioDaUrl(search) {
