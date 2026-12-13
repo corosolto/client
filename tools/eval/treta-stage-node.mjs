@@ -13,7 +13,7 @@ const GLTF_URL = new URL('addons/loaders/GLTFLoader.js', VENDOR).href;
 // three do palco: tudo real, menos o que precisa de GPU; o render falso atualiza as matrizes
 // como o real e conta as malhas visíveis da cena que recebeu
 const threeFalso = `export * from ${JSON.stringify(THREE_URL)};
-export class WebGLRenderer { constructor(){ this.domElement={setAttribute(){},remove(){},toDataURL(){return '';}}; this.info={render:{triangles:0,calls:0}}; }
+export class WebGLRenderer { constructor(){ this.domElement={pai:null,setAttribute(){},remove(){ if(this.pai)this.pai.filhos=this.pai.filhos.filter((x)=>x!==this); this.pai=null; },toDataURL(){return '';}}; this.info={render:{triangles:0,calls:0}}; }
  setPixelRatio(){} setSize(){} setAnimationLoop(f){ this.loop=f; } render(scene){ this.quadros=(this.quadros||0)+1; if(scene.matrixWorldAutoUpdate!==false)scene.updateMatrixWorld(); let m=0; scene.traverseVisible((o)=>{ if(o.isMesh)m++; }); this.malhas=m; } dispose(){} forceContextLoss(){} }
 export class PMREMGenerator { fromEquirectangular(){ return {texture:null,dispose(){}}; } dispose(){} }`;
 // GLTFLoader real sobre o GLB sem texturas (imagem precisa de DOM)
@@ -63,8 +63,8 @@ globalThis.document ??= {hidden: false};
 let agora = 0;
 Object.defineProperty(performance, 'now', {value: () => agora, configurable: true, writable: true});
 
-// host novo por palco: guarda o que o palco anexa, para exigir o canvas na página
-const novoHost = () => ({filhos: [], append(...n) { this.filhos.push(...n); }, getBoundingClientRect: () => ({width: 400, height: 400}), dispatchEvent() {}});
+// host novo por palco: guarda o que o palco anexa e o canvas sai com remove(), como no DOM
+const novoHost = () => ({filhos: [], append(...n) { for (const x of n) { x.remove?.(); x.pai = this; this.filhos.push(x); } }, getBoundingClientRect: () => ({width: 400, height: 400}), dispatchEvent() {}});
 
 // fonte: texto alternativo do treta-stage.js (mutantes); o módulo fica em cache, então só uma carga por processo
 let carregado = false;

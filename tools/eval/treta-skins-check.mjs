@@ -9,11 +9,11 @@ import {readGLB,accessor} from './tp-mount-probe.mjs';
 import {carregarPalco,medirPalco} from './treta-stage-node.mjs';
 const manifest=JSON.parse(fs.readFileSync('public/models/skins/manifest.json'));
 if(process.argv.includes('--mutations')){
- for(const [id,message] of [['sem-combate','clipe shoot ausente'],['sem-flexao','osso Curl_R ausente'],['vitrine-parada','vitrine parada'],['palco-antigo','palco parado'],['palco-primeiro-clipe','palco parado'],['palco-sem-mixer','palco parado'],['moeda-sem-giro','moeda: palco parado'],['palco-sem-quadro','palco sem quadro'],['vitrine-uma-vez','palco parado'],['moeda-pausada','moeda: palco parado'],['palco-vazio','palco vazio'],['palco-invisivel','palco vazio'],['ossos-congelados','palco parado'],['relogio-parado','palco parado'],['sem-canvas','palco fora da página'],['movimento-invertido','palco parado'],['ignora-reducao','movimento reduzido ignorado']]){
+ for(const [id,message] of [['sem-combate','clipe shoot ausente'],['sem-flexao','osso Curl_R ausente'],['vitrine-parada','vitrine parada'],['palco-antigo','palco parado'],['palco-primeiro-clipe','palco parado'],['palco-sem-mixer','palco parado'],['moeda-sem-giro','moeda: palco parado'],['palco-sem-quadro','palco sem quadro'],['vitrine-uma-vez','palco parado'],['moeda-pausada','moeda: palco parado'],['palco-vazio','palco vazio'],['palco-invisivel','palco vazio'],['ossos-congelados','palco parado'],['relogio-parado','palco parado'],['sem-canvas','palco fora da página'],['movimento-invertido','palco parado'],['ignora-reducao','movimento reduzido ignorado'],['canvas-removido','palco fora da página']]){
   const r=spawnSync(process.execPath,[new URL(import.meta.url).pathname,`--mutante=${id}`],{encoding:'utf8'});
   assert(r.status!==0 && r.stderr.includes(message),`Mutante ${id} não foi detectado pelo contrato esperado`);
  }
- console.log('PASS: 17/17 mutações de asset e vitrine detectadas');process.exit(0);
+ console.log('PASS: 18/18 mutações de asset e vitrine detectadas');process.exit(0);
 }
 const mutation=process.argv.find(a=>a.startsWith('--mutante='))?.split('=')[1];
 let mutated=false;
@@ -36,7 +36,8 @@ const palcos={'palco-antigo':['const spin=clipeDaVitrine(gltf.animations,this.co
  'relogio-parado':['this.clock=new THREE.Clock();','this.clock=new THREE.Clock(false);'],
  'sem-canvas':['host.append(this.renderer.domElement);',''],
  'movimento-invertido':["'(prefers-reduced-motion: reduce)'","'(prefers-reduced-motion: no-preference)'"],
- 'ignora-reducao':["this.reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;",'this.reduced=false;']};
+ 'ignora-reducao':["this.reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;",'this.reduced=false;'],
+ 'canvas-removido':['getSize(new THREE.Vector3());this.resize();','getSize(new THREE.Vector3());this.resize();this.renderer.domElement.remove();']};
 let fonteMutada=null;
 if(palcos[mutation]){fonteMutada=fontePalco.replace(...palcos[mutation]);assert(fonteMutada!==fontePalco,'MUTANTE NÃO APLICOU');mutated=true;}
 const TretaStage=await carregarPalco(fonteMutada);
@@ -66,7 +67,7 @@ for(const spec of TRETA_SKINS){
  const palco=await medirPalco(TretaStage,entry.model);
  assert(palco.quadros>=palco.passos,`${spec.id}: palco sem quadro (${palco.quadros} quadros em ${palco.passos} passos)`);
  assert(palco.malhas>0,`${spec.id}: palco vazio (${palco.malhas} malhas visíveis)`);
- assert(palco.canvasNoHost,`${spec.id}: palco fora da página (canvas do renderer não anexado ao host)`);
+ assert(palco.canvasNoHost,`${spec.id}: palco fora da página (canvas do renderer fora do host no fim da janela)`);
  assert(palco.ossosMexeram>=8,`${spec.id}: palco parado (${palco.clipes.join(', ')}, ${palco.ossosMexeram}/${palco.ossos} ossos mexeram)`);
  for(const skin of j.skins){
   const joints=skin.joints.map(i=>j.nodes[i].name);
@@ -91,7 +92,7 @@ for(const opcoes of [{coin:true},{coin:true,celebrate:true}]){
  const palco=await medirPalco(TretaStage,TRETA_COIN_ART.model,opcoes);
  assert(palco.quadros>=palco.passos,`moeda: palco sem quadro (${palco.quadros} quadros em ${palco.passos} passos)`);
  assert(palco.malhas>0,`moeda: palco vazio (${palco.malhas} malhas visíveis)`);
- assert(palco.canvasNoHost,`moeda: palco fora da página (canvas do renderer não anexado ao host)`);
+ assert(palco.canvasNoHost,`moeda: palco fora da página (canvas do renderer fora do host no fim da janela)`);
  assert(palco.nosMexeram>=1 && palco.clipes.length>0 && palco.clipes.every(c=>c.startsWith('CoinSpin')),`moeda: palco parado (${JSON.stringify(opcoes)}: ${palco.clipes.join(', ')})`);
 }
 // com prefers-reduced-motion: reduce, o palco desenha a skin e a moeda sem mexer nada
