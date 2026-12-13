@@ -64,7 +64,9 @@ let agora = 0;
 Object.defineProperty(performance, 'now', {value: () => agora, configurable: true, writable: true});
 
 // host novo por palco: guarda o que o palco anexa e o canvas sai com remove(), como no DOM
-const novoHost = () => ({filhos: [], append(...n) { for (const x of n) { x.remove?.(); x.pai = this; this.filhos.push(x); } }, getBoundingClientRect: () => ({width: 400, height: 400}), dispatchEvent() {}});
+const novoHost = () => ({filhos: [], append(...n) { for (const x of n) { x.remove?.(); x.pai = this; this.filhos.push(x); } },
+  replaceChildren(...n) { for (const x of this.filhos) x.pai = null; this.filhos = []; this.append(...n); }, set textContent(v) { this.replaceChildren(); },
+  getBoundingClientRect: () => ({width: 400, height: 400}), dispatchEvent() {}});
 
 // fonte: texto alternativo do treta-stage.js (mutantes); o módulo fica em cache, então só uma carga por processo
 let carregado = false;
@@ -78,14 +80,19 @@ export async function carregarPalco(fonte = null) {
 // Carrega o modelo como a loja carrega e roda o laço que o palco registrou, com passo fixo.
 // Mede só depois de `aquecer` s (revelação e uma volta inteira de clipe já passaram), na `janela`:
 // nós cuja matriz de mundo (relativa ao modelo) muda, quadros por passo e malhas visíveis.
-export async function medirPalco(TretaStage, model, opcoes = {}, {aquecer = 6, janela = 2, reduzido = false, ocultoNaCarga = false} = {}) {
+export async function medirPalco(TretaStage, model, opcoes = {}, {aquecer = 6, janela = 2, reduzido = false, ocultoNaCarga = false, reaberto = false} = {}) {
   reduzir = reduzido;
   const host = novoHost();
+  // reaberto: a loja fecha e reabre a vitrine durante a carga no mesmo host (replaceChildren),
+  // e descarta o palco antigo quando a carga dele termina; o medido é o novo
+  let antigo = null, cargaAntiga = null;
+  if (reaberto) { antigo = new TretaStage(host, opcoes); cargaAntiga = antigo.load(model); host.replaceChildren(); }
   const stage = new TretaStage(host, opcoes);
   // ocultoNaCarga: a aba fica oculta enquanto o GLB carrega e volta antes da medição
   document.hidden = ocultoNaCarga;
   await stage.load(model);
   document.hidden = false;
+  if (antigo) { await cargaAntiga; antigo.dispose(); }
   // palco que não montou o modelo: nada desenhado, para a checagem reprovar com a causa
   if (!stage.model) { stage.dispose(); return {clipes: [], ossos: 0, ossosMexeram: 0, nosMexeram: 0, quadros: 0, passos: 0, malhas: 0, giro: 0, canvasNoHost: false}; }
   const passo = 1 / 30;
