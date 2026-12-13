@@ -83,12 +83,15 @@ if (process.argv[1] && import.meta.url === new URL(process.argv[1], 'file://').h
     const id = 'alimento-rural-7';
     const grupo = game.world.foodMesh(id)?.getObjectByName('inteiro');
     const atuais = game.world.occluders.filter(o => o.userData.foodId === id);
-    if (!grupo || atuais.length !== 4) throw Error('Os quatro proxies novos não foram encontrados.');
-    const anteriores = montaLaminasAntigas(grupo, THREE, atuais[0].material);
+    const figura = grupo?.getObjectByName('distrito-sacos-de-racao');
+    if (atuais.length !== 1 || atuais[0] !== figura) throw Error('O oclusor da pilha visível não foi encontrado.');
+    const anteriores = montaLaminasAntigas(grupo, THREE, new THREE.MeshBasicMaterial({visible:false}));
     for (const proxy of anteriores) proxy.userData.foodId = id;
     game.world.occluders = game.world.occluders.filter(o => !atuais.includes(o)).concat(anteriores);
   }
   const dados = sondarSacaria(game, THREE, isVisibleShotObject, process.argv.includes('--mutante=sem-sacaria'));
-  console.log(JSON.stringify(dados, null, 2));
-  process.exitCode = Object.values(dados.resumo).some(o => o.atravessa > 0) ? 1 : 0;
+  const divergiram = dados.raios.filter(r => r.resultado !== 'alvo' || !r.materialVisivel ||
+    Math.abs(r.real - r.visual) > .001);
+  console.log(JSON.stringify({ ...dados, divergiram: divergiram.length }, null, 2));
+  process.exitCode = divergiram.length ? 1 : 0;
 }

@@ -14,9 +14,9 @@ e pra que os **geracionais aposentados** parem de ser reabertos por engano.
 Todos rodam em **Node puro**, sem Chrome, e terminam em segundos. Todos saem
 com código 1 em falha crítica.
 
-O passo `eval:texel-proxies` do `check:fast` exige que o controle da sacaria
-ignore os proxies invisíveis e saia 0. O mutante `ignorar-visibilidade`
-precisa incluir toda a mesma população e sair 1 para o passo passar.
+O passo `eval:texel-proxies` do `check:fast` usa cópias de teste das malhas
+da sacaria com material invisível. O controle deve ignorá-las e sair 0.
+O mutante `ignorar-visibilidade` precisa incluir as mesmas cópias e sair 1.
 
 | Arquivo | O que mede | Artefato |
 |---|---|---|

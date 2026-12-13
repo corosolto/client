@@ -409,9 +409,13 @@ if (arg('provar-proxies')) {
   for (const id of alvos) {
     const alvo = g.world.foodMesh(id);
     if (!alvo) throw Error(`Prova de texel sem o alvo ${id}.`);
-    alvo.traverse(o => {
-      if (o.isMesh && o.visible && o.material?.name === 'distrito-proxy-oclusao-da-sacaria') proxies.push(o);
-    });
+    for (const estado of ['inteiro', 'revirado']) {
+      const sacaria = alvo.getObjectByName(estado)?.getObjectByName('distrito-sacos-de-racao');
+      if (!sacaria?.isMesh) throw Error(`Prova de texel sem malha de sacaria: ${id}/${estado}.`);
+      const proxy = sacaria.clone();
+      proxy.material = new THREE.MeshBasicMaterial({visible:false});
+      proxies.push(proxy);
+    }
   }
   if (!proxies.length) throw Error('Prova de texel sem proxies de sacaria.');
   const incluir = mutante ? () => true : materialVisivel;

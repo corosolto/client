@@ -70,12 +70,9 @@ export function materiaisDaSacaria() {
   const pano=panoDeRacao();
   const tecido=new THREE.MeshStandardMaterial({map:pano,vertexColors:true,roughness:1});
   tecido.name='distrito-juta-e-faixa-pintada';
-  const proxy=new THREE.MeshBasicMaterial({visible:false});
-  proxy.name='distrito-proxy-oclusao-da-sacaria';
-  return {tecido,proxy,pano};
+  return {tecido,pano};
 }
 
-// A pilha inteira compartilha as dimensões das quatro caixas de raio e dos quatro sacos.
 const pilhaEstrada = [
   {w:.70,h:.85,d:.38,x:-.08,y:.44,z:-.19,ry:.24},
   {w:.65,h:.88,d:.37,x:.01,y:.45,z:.19,ry:-.23},
@@ -96,27 +93,14 @@ export function vestirSacaria(grupo, materiais) {
   const geo = mergeGeometries(partes);
   partes.forEach(g=>g.dispose());
   if (!geo) return sacos;
-  const caixas = naEstrada ? pilhaEstrada.map(({w,h,d,x,y,z,ry}) => {
-    const caixa = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), materiais.proxy);
-    caixa.position.set(x,y,z);
-    caixa.rotation.y = ry;
-    grupo.add(caixa);
-    return caixa;
-  }) : sacos;
-  if (naEstrada) {
-    grupo.remove(...sacos);
-    for (const {geometry} of sacos) geometry.dispose();
-  } else {
-    for (const caixa of caixas) {
-      caixa.material = materiais.proxy;
-      caixa.castShadow = false;
-    }
-  }
+  grupo.remove(...sacos);
+  for (const {geometry} of sacos) geometry.dispose();
+
   const figura=new THREE.Mesh(geo,materiais.tecido);
   figura.name='distrito-sacos-de-racao';
   figura.castShadow=true;
   figura.receiveShadow=true;
   figura.userData.nonSolidSurface=true;
   grupo.add(figura);
-  return caixas;
+  return [figura];
 }
