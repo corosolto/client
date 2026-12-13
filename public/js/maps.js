@@ -1,3 +1,4 @@
+import { cenarioLocalDoMapa } from './cenarios.js';
 import { withVisibleShotOccluders } from './shot_surfaces.js';
 import { JAVAPORCOS_LOADING_WALL } from './javaporcos_apresentacao.js';
 import { carregarModuloComRetry } from './module-retry.js';
@@ -117,10 +118,15 @@ export const MAPS = {
   },
 };
 
+Object.defineProperty(MAPS, 'invasao_do_morro_previa', {
+  value: { name: 'Beco do Mercado', previewOnly: true, props: [] },
+});
+
 /* Módulo de cada mapa: import dinâmico, memoizado. `build` e `preload` só existem
    depois de `carregaMapa`; quem chamar `build` sem carregar recebe TypeError alto
    em vez de mapa mudo (LICOES.md, lição 5). */
 const MODULOS = {
+  invasao_do_morro_previa: () => import('./map_beco_do_mercado.js'),
   campomorro: () => import('./map_campomorro.js'),
   mansao: () => import('./map_mansao.js'),
   amazonia: () => import('./map_amazonia.js'),
@@ -150,6 +156,7 @@ const MODULOS = {
 
 // Export do módulo que casa com cada entrada do registro (para a conferência).
 const EXPORTS = {
+  invasao_do_morro_previa: { build: 'buildBecoDoMercado', preload: 'preloadBecoDoMercado' },
   campomorro: { build: 'buildCampoMorro', props: 'CAMPOMORRO_PROPS', ambience: 'CAMPOMORRO_AMBIENCE' },
   mansao: { build: 'buildMansao', props: 'MANSAO_PROPS', ambience: 'MANSAO_AMBIENCE', preload: 'preloadMansaoAmbience' },
   amazonia: { build: 'buildAmazonia', props: 'AMAZONIA_PROPS', ambience: 'AMAZONIA_AMBIENCE' },
@@ -177,8 +184,8 @@ const EXPORTS = {
 const _igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const _carregados = new Map();
 
-export function carregaMapa(id) {
-  const alvo = resolveMapId(id);
+export function carregaMapa(id, cenario) {
+  const alvo = resolveMapId(id, cenario);
   if (_carregados.has(alvo)) return _carregados.get(alvo);
   const promessa = MODULOS[alvo]().then((m) => {
     const entrada = MAPS[alvo];
@@ -288,8 +295,8 @@ export const ALIAS_MAPA = {
   fy_lajes: 'lajes',
 };
 
-export function resolveMapId(id) {
-  if (MAPS[id]) return id;
+export function resolveMapId(id, cenario) {
+  if (MAPS[id] && (!MAPS[id].previewOnly || cenarioLocalDoMapa(cenario, id))) return id;
   const antigo = ALIAS_MAPA[id];
   if (antigo && MAPS[antigo]) return antigo;
   return DEFAULT_MAP;

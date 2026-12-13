@@ -6,6 +6,8 @@ import {alturaOlhos,alturaCabeca} from './player_height.js';
 import { escapeClanName } from './clan-label.js';
 import { ajustarAnisotropia } from './textures.js';
 import { MAPS, resolveMapId } from './maps.js';
+import { cenarioLocalDoMapa } from './cenarios.js';
+import { criarObjetivoBeco } from './mode_beco_do_mercado.js';
 import { criarInvasaoJavaporcos } from './mode_javaporcos.js';
 import { criarOperacaoFlavio, elencoOperacaoFlavio } from './mode_operacao_flavio.js';
 import { atualizaCortes } from './mapprops.js';
@@ -882,7 +884,7 @@ export class Game {
     this.camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.08, 400);
     this.camera.rotation.order = 'YXZ';
     this.scene.add(this.camera);
-    this._mapId = resolveMapId(mapId);
+    this._mapId = resolveMapId(mapId, this.online || dedicated || ctf || arena ? null : cenario);
     grafiteNoDedicado(dedicated);   // antes do build: a passada roda dentro dele
     this.world = MAPS[this._mapId].build(this.scene, textures);
     this.sfx.setGameMode?.(this.world.mode);
@@ -1425,8 +1427,8 @@ export class Game {
        pediu número customizado. Fora do intervalo cai no padrão do modo. Empate em teto
        PAR (2×2 no melhor de 4) segue pro desempate por abates (já existente no _endMatch).
        Vira-Casaca é uma única disputa contínua, encerrada pela conversão do último rival. */
-    // O cenário (só solo, só em rounds, só na Piscina) traz o próprio teto, que passa pelo mesmo sanitizeRounds.
-    const cenarioDaPartida = !this.online && !this.ctf && !this.arena && this._mapId === 'piscina_treta' ? cenario : null;
+    // Cenários registrados são solo, em rounds, e fixam o mapa e o teto da partida.
+    const cenarioDaPartida = !this.online && !dedicated && !this.ctf && !this.arena && cenarioLocalDoMapa(cenario, this._mapId) ? cenario : null;
     if (cenarioDaPartida) roundsMax = roundsDoCenario(cenarioDaPartida);
     const requestedRounds = sanitizeRounds(roundsMax);
     this._roundsMax = this.arena ? 1 : (requestedRounds || (this.ctf ? CTF_ROUNDS_MAX : ROUNDS_MAX));
@@ -1475,7 +1477,8 @@ export class Game {
       this.el.hudSpeech.textContent = on ? '🔊' : '🔇';
     };
     this.objective = this.world.mode === 'horde' ? criarInvasaoJavaporcos(this)
-      : this.world.mode === 'escort' ? criarOperacaoFlavio(this, byId('senador')) : null;
+      : this.world.mode === 'escort' ? criarOperacaoFlavio(this, byId('senador'))
+      : this.world.mode === 'beco-preview' && cenarioDaPartida ? criarObjetivoBeco(this) : null;
     /* O netcode nasce por ÚLTIMO: ele lê `player`, `bots` e `el`, que só existem agora.
        Construí-lo junto com o resto era pegar metade do jogo montada. */
     if (this._mpPend) { this._mp = this._mpPend.mpFactory(this, this._mpPend.net); this._mpPend = null; }
@@ -8033,6 +8036,7 @@ export class Game {
   // Pega a arma em foco (E no teclado ou botão PEGAR no toque). Extraído do handler do KeyE
   // pra o mobile chamar o MESMO caminho — nada de duplicar a lógica de consumir o drop.
   _grabNearPickup() {
+    if (this.objective?.interagir?.()) return;
     if (!this.nearPickup) return;
     const { pk, dropIdx } = this.nearPickup;
     this._grabPickup(pk, this.player, true);

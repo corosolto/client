@@ -31,7 +31,7 @@ import { preloadFPArms } from './fparms.js';
 import { preloadMapProps, mapPropIds } from './mapprops.js';
 import { preloadMapAmbientLife } from './ambientlife.js';   // fauna do mapa (MAPS[id].ambience)
 import { apiUrl, fetchComRetry, versaoComOrigem } from './apibase.js';   // rotas /api de banco moram no backend (docs/APIS.md)
-import { MAPS, DEFAULT_MAP, ehMapaJavaporcos, resolveMapId, mapaDaSessao, mapasDoMenu, MAPAS_PARADOS, comMapaCarregado, defineSeedHavan } from './maps.js';
+import { MAPS, DEFAULT_MAP, ehMapaJavaporcos, resolveMapId, mapaDaSessao, mapasDoMenu, MAPAS_PARADOS, carregaMapa, comMapaCarregado, defineSeedHavan } from './maps.js';
 import { PALETA } from './paleta.js';
 import { FACTIONS, faction as factionDefinition } from './factions.js';
 import { urlDoBrasao } from './brasoes_versao.js';
@@ -2287,7 +2287,11 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
     const seedMapa = sessao ? (sessao.net.meta.mapSeed ?? 1) : (Math.random() * 1e9) | 0;
     mapaPartida = await defineSeedHavan(seedMapa);
   } else {
-    mapaPartida = await comMapaCarregado(mapaLancamento, (mapa) => mapa);
+    if (cenarioLancamento?.previewOnly && !sessao) {
+      await carregaMapa(mapaLancamento, cenarioLancamento);
+      mapaPartida = MAPS[mapaLancamento];
+      await mapaPartida.preload();
+    } else mapaPartida = await comMapaCarregado(mapaLancamento, (mapa) => mapa);
   }
   await sfxReady;   // make sure voice/CS samples are registered before round 1 sounds
   // Preload real GLB character models + shared animation clips (bots). Falls back to
@@ -2305,6 +2309,10 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
       javaporcos: {...settings.javaporcos, coop: cooperativo}}
     : cenarioLancamento ? new Proxy({ quality: 'med', fxFlash: 'normal', camView: 'first', wpnMode: 'all', allyBots: 0, enemyBots: 1, difficulty: 'easy', pinnedChars: [] }, { get: (forced, key) => Object.prototype.hasOwnProperty.call(forced, key) ? forced[key] : settings[key], set: (forced, key, value) => { if (Object.prototype.hasOwnProperty.call(forced, key)) forced[key] = value; else settings[key] = value; return true; } })
     : ehMapaJavaporcos(mapaLancamento) ? equipeJavaporcos(settings) : settings;
+  if (cenarioLancamento?.previewOnly && !sessao) {
+    settingsDaPartida.allyBots = 1;
+    settingsDaPartida.enemyBots = 0;
+  }
   /* ELENCO: no multiplayer ele vem PRONTO do servidor (welcome.roster). Sortear o próprio faria
      cada jogador da mesma sala ver bonecos diferentes, e o nome do killfeed não bateria com o
      rosto que apareceu na tela. Fora do multiplayer, sorteio normal — com a ESCALAÇÃO do
@@ -2322,7 +2330,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
     : pickMatchRoster(faction, enemyFac, { allies: settingsDaPartida.allyBots, enemies: settingsDaPartida.enemyBots }, charId, false, _pinned);
   if (typeof cenarioLancamento !== 'undefined' && cenarioLancamento && !sessao) {
     const adversario = CHARACTERS.find((c) => !c.passe && c.id !== charId && podeNoLado(c, enemyFac));
-    if (adversario) matchRoster.enemyDefs = [adversario];
+    if (adversario && !cenarioLancamento.previewOnly) matchRoster.enemyDefs = [adversario];
   }
   // Operação Flávio: VIP é corpo a mais em B; Zero Um escolhido no B é o próprio VIP. Só
   // offline — online o elenco do servidor já traz o VIP.
@@ -2375,7 +2383,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   /* MP: quem autoriza a loja é o NÓ (`meta.economia` do welcome — rollout servidor-primeiro);
      sala online é sempre 'all' (o seletor de Armas é da partida local). Nó velho = loadout de
      hoje. VS BOTS: regra de sempre, e o mapa Javaporcos fica sem loja (armas grátis no chão). */
-  const economia = sessao
+  const economia = cenarioLancamento?.previewOnly ? false : sessao
     ? economiaLigada({ busca: location.search, online: true, meta: sessao.net?.meta || null, wpnMode: 'all', mapa: mapaLancamento })
     : economiaLigada({ busca: cenarioLancamento ? '' : location.search, wpnMode: selecaoArmas.wpnMode, mapa: mapaLancamento });
   const _armasDaPartida = [...new Set([charWeapon(charId), ...matchWeapons, _qaVmWeapon, !sessao && cenarioLancamento?.weapon, economia ? 'pistol' : null])].filter(Boolean);

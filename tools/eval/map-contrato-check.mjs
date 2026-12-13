@@ -12,6 +12,7 @@
  *   node tools/eval/map-contrato-check.mjs [--extra=map_x.js] [--json]
  *   node tools/eval/map-contrato-check.mjs --mutante=sem-waypoints|grafo-partido
  */
+import { readFile } from 'node:fs/promises';
 import { THREE, MAPS, initTextures } from './harness.mjs';
 const { grafiteNoDedicado } = await import('../../public/js/graffiti_pass.js');
 
@@ -124,6 +125,13 @@ const EXTRA = arg('extra', '');
 if (EXTRA) {
   const url = new URL(EXTRA.startsWith('/') ? `file://${EXTRA}` : EXTRA, `file://${process.cwd()}/`);
   const mod = await import(url.href);
+  const asset = arg('asset', '');
+  if (asset) {
+    const preload = Object.entries(mod).find(([key, value]) => key.startsWith('preload') && typeof value === 'function');
+    if (!preload) throw new Error(`${EXTRA}: --asset precisa de um preload`);
+    const bytes = await readFile(asset);
+    await preload[1](bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+  }
   const b = Object.entries(mod).find(([k, v]) => k.startsWith('build') && typeof v === 'function');
   if (!b) { console.error(`x ${EXTRA}: nenhum export build* encontrado`); process.exit(1); }
   linhas.push(await medir(`extra:${b[0]}`, b[1]));
