@@ -18,7 +18,7 @@ export class WebGLRenderer { constructor(){ this.domElement={pai:null,setAttribu
 export class PMREMGenerator { fromEquirectangular(){ return {texture:null,dispose(){}}; } dispose(){} }`;
 // GLTFLoader real sobre o GLB sem texturas (imagem precisa de DOM)
 const loaderFalso = `import {GLTFLoader as Real} from ${JSON.stringify(GLTF_URL)};
-export class GLTFLoader { loadAsync(path){ const b=globalThis.__glbSemTextura(path); return new Promise((ok,erro)=>new Real().parse(b,'',ok,erro)); } }`;
+export class GLTFLoader { loadAsync(path){ const porta=globalThis.__portaCarga; const b=globalThis.__glbSemTextura(path); return Promise.resolve(porta).then(()=>new Promise((ok,erro)=>new Real().parse(b,'',ok,erro))); } }`;
 
 let fontePalco = null;
 registerHooks({
@@ -84,15 +84,18 @@ export async function medirPalco(TretaStage, model, opcoes = {}, {aquecer = 6, j
   reduzir = reduzido;
   const host = novoHost();
   // reaberto: a loja fecha e reabre a vitrine durante a carga no mesmo host (replaceChildren),
-  // e descarta o palco antigo quando a carga dele termina; o medido é o novo
-  let antigo = null, cargaAntiga = null;
+  // e descarta o palco antigo quando a carga dele termina; o medido é o novo.
+  // 'antigo-por-ultimo' segura a carga antiga até a nova terminar
+  let antigo = null, cargaAntiga = null, soltar = null;
+  if (reaberto === 'antigo-por-ultimo') globalThis.__portaCarga = new Promise((ok) => { soltar = ok; });
   if (reaberto) { antigo = new TretaStage(host, opcoes); cargaAntiga = antigo.load(model); host.replaceChildren(); }
+  globalThis.__portaCarga = null;
   const stage = new TretaStage(host, opcoes);
   // ocultoNaCarga: a aba fica oculta enquanto o GLB carrega e volta antes da medição
   document.hidden = ocultoNaCarga;
   await stage.load(model);
   document.hidden = false;
-  if (antigo) { await cargaAntiga; antigo.dispose(); }
+  if (antigo) { soltar?.(); await cargaAntiga; antigo.dispose(); }
   // palco que não montou o modelo: nada desenhado, para a checagem reprovar com a causa
   if (!stage.model) { stage.dispose(); return {clipes: [], ossos: 0, ossosMexeram: 0, nosMexeram: 0, quadros: 0, passos: 0, malhas: 0, giro: 0, canvasNoHost: false}; }
   const passo = 1 / 30;
