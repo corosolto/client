@@ -1,3 +1,4 @@
+import { comporEstradasRurais } from './map_javaporcos_estradas_rurais.js';
 /* INVASÃO DOS JAVAPORCOS — cidade do interior cercada por mata fechada. A mata É o limite
    do mapa; o contrato do mundo e o custo do groundHeightAt estão em docs/maps/invasao-javaporcos.md. */
 import * as THREE from 'three';
@@ -14,6 +15,8 @@ import { construirCidade, amassaSaco, CIDADE_R, AV, CAL } from './map_javaporcos
 import { construirRefugios, pisoDosRefugios, pisosElevados, tetoDosInteriores } from './map_javaporcos_refugios.js';
 import { agruparConstrucoes } from './map_javaporcos_lotes.js';
 import * as TX from './map_javaporcos_texturas.js';
+import { acabamentoCidadeSul, identificarMateriaisSul } from './map_javaporcos_acabamento_sul.js';
+import { capimDosOmbros, materiaisDoDistrito } from './map_javaporcos_acabamento_rural.js';
 
 const QP = new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
 const LOWQ = (() => { try { return JSON.parse(localStorage.getItem('awpbr_settings') || '{}').quality === 'low'; } catch (e) { return false; } })();
@@ -160,10 +163,15 @@ export function buildInvasaoJavaporcos(scene, T, ambiente='cidade') {
   const _lataria = new Map();
   MAT.lataria = (cor) => {
     let m = _lataria.get(cor);
-    if (!m) { m = lam({ map: TX.ceramicaTex(), color: cor, roughness: 0.42, metalness: 0.28 }); _lataria.set(cor, m); }
+    if (!m) {
+      m = lam({ map: TX.ceramicaTex(), color: cor, roughness: 0.42, metalness: 0.28 });
+      if (ambiente === 'cidade') m.userData.acabamentoSul = 'lataria';
+      _lataria.set(cor, m);
+    }
     return m;
   };
 
+  if (ambiente === 'cidade') identificarMateriaisSul(MAT);
   const aoMat = aoMatFactory();
   const SKIRT = new ContactSkirt({ low: LOWQ });
 
@@ -171,7 +179,13 @@ export function buildInvasaoJavaporcos(scene, T, ambiente='cidade') {
     const solo = onGround(y, h) && !opts.ry;
     const geo = VAO_BANDS ? aoBoxGeo(w, h, d, { low: LOWQ, base: solo ? undefined : BASE_FLOATING })
       : new THREE.BoxGeometry(w, h, d);
-    const m = new THREE.Mesh(geo, VAO_BANDS ? aoMat(mat) : mat);
+    const material = VAO_BANDS ? aoMat(mat) : mat;
+    if (material !== mat && mat.userData?.acabamentoDistrito) {
+      // O clone com AO mantém a pintura métrica da peça de origem.
+      material.onBeforeCompile = mat.onBeforeCompile;
+      material.customProgramCacheKey = mat.customProgramCacheKey;
+    }
+    const m = new THREE.Mesh(geo, material);
     m.userData.construcaoImovel = true;
     m.position.set(x, y + h / 2, z);
     if (opts.ry) m.rotation.y = opts.ry;
@@ -234,7 +248,11 @@ export function buildInvasaoJavaporcos(scene, T, ambiente='cidade') {
 
   const orlaGLB = GLB_ON && typeof document !== 'undefined' && hasProp('samambaia_mata');
   const kit = { root, colliders, occluders, MAT, caixa, piso, placa, colisor, orlaGLB, aoMat: VAO_BANDS ? aoMat : null };
-
+  if (ambiente === 'rural') {
+    kit.distrito = materiaisDoDistrito(MAT);
+    kit.rodagemDistrito = comporEstradasRurais(MAT.gramaCidade,MAT.terra);
+    kit.texturasLocais = [kit.rodagemDistrito?.mapa,kit.distrito.sacaria.pano].filter(Boolean);
+  }
   // ── Relevo. A malha do terreno sai da MESMA grade que o groundHeightAt lê.
   const campo = new CampoDeAltura(ambiente==='vila'?(x,z,h)=>h+Math.max(0,1-Math.max(0,Math.max(Math.abs(x),Math.abs(z))-36)/16)*Math.min(3.6,Math.max(0,(z+36)*.05)):null);
   const cidade = construirCidade(kit,campo,rnd,ambiente);
@@ -249,7 +267,11 @@ export function buildInvasaoJavaporcos(scene, T, ambiente='cidade') {
     [-C, C, -C, C, MAT.gramaCidade],
   ];
   for (const [x0, x1, z0, z1, mat, pasto] of terreno) {
-    const m = pasto ? malhaTerreno(campo, mat, x0, x1, z0, z1, pasto, 3.0, corPasto) : malhaTerreno(campo, mat, x0, x1, z0, z1, mat === MAT.gramaCidade ? (ambiente==='cidade'?2:PASSO) : 1);
+    let material = mat;
+    if (mat === MAT.gramaCidade) {
+      if (kit.rodagemDistrito) material = kit.rodagemDistrito.material;
+    }
+    const m = pasto ? malhaTerreno(campo, mat, x0, x1, z0, z1, pasto, 3.0, corPasto) : malhaTerreno(campo, material, x0, x1, z0, z1, mat === MAT.gramaCidade ? (ambiente==='cidade'?2:PASSO) : 1);
     m.name = pasto ? 'chao-pasto' : 'chao-terreno';
     root.add(m);
   }
@@ -258,7 +280,8 @@ export function buildInvasaoJavaporcos(scene, T, ambiente='cidade') {
   // ── Cidade primeiro (ela escreve as plataformas no campo), depois a mata.
   const pisoElevado = pisosElevados(colliders, root, [MAT.telha, MAT.fibrocimento]);
   const mata = construirMata(kit, campo, rnd);
-  const pasto = construirPasto(kit, campo, rnd);
+  const pasto = construirPasto(kit, campo, rnd, ambiente === 'cidade');
+  if (kit.distrito) capimDosOmbros(root, campo, MAT.capimPasto);
   const PB = GLB_ON && typeof document !== 'undefined' ? new PropBatch({ bucket: 16, cortes: { tampa_bueiro: 40, lata_enferrujada: 30, saco_lixo: 28, caixa_papelao: 28, cadeira_plastico: 45, engradado_plastico: 45, pneu_velho: 40, toco_arvore: 45, tronco_caido: 50, galhos_secos: 30, pedra_mata: 45 } }) : null;
   if(ambiente==='cidade') {
     carros(kit, campo, rnd, PB);
@@ -285,6 +308,7 @@ export function buildInvasaoJavaporcos(scene, T, ambiente='cidade') {
   // ── Navegação
   const hordeRefuges = construirRefugios(kit, campo);
   agruparConstrucoes(root, occluders);
+  if (ambiente === 'cidade') acabamentoCidadeSul(kit, campo);
   const nav = navegacao(colliders, campo, cidade.portas, hordeRefuges,root.userData.torre);
 
   const groundHeightAt = (x, z, yRef) => pisoDosRefugios(hordeRefuges, x, z, yRef, pisoElevado(x,z,yRef,campo.amostra(x, z)));
@@ -307,6 +331,7 @@ export function buildInvasaoJavaporcos(scene, T, ambiente='cidade') {
 
   return {
     mode: 'horde', root, colliders, occluders, pickups, sun, hemi, spawns,
+    ...(kit.texturasLocais && { texturasLocais: kit.texturasLocais }),
     jumpImpulse: 10,
     crossingFloor: true,
     groundHeightAt,
@@ -414,6 +439,7 @@ function carros(kit, campo, rnd, PB) {
   /* junk_car repintado: a textura de ferrugem vira só sujeira (luminância) e a cor vem da
      instância. Sem isso 5 de cada 8 carros saíam carvão (C* 4); a tag isola do ferro-velho. */
   const tinta = (m, pinta) => {
+    m.userData.acabamentoSul = 'lataria';
     if (!pinta) return;
     m.roughness = 0.55; m.metalness = 0;
     m.onBeforeCompile = (sh) => {
