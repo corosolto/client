@@ -9,11 +9,11 @@ import {readGLB,accessor} from './tp-mount-probe.mjs';
 import {carregarPalco,medirPalco} from './treta-stage-node.mjs';
 const manifest=JSON.parse(fs.readFileSync('public/models/skins/manifest.json'));
 if(process.argv.includes('--mutations')){
- for(const [id,message] of [['sem-combate','clipe shoot ausente'],['sem-flexao','osso Curl_R ausente'],['vitrine-parada','vitrine parada'],['palco-antigo','palco parado'],['palco-primeiro-clipe','palco parado'],['palco-sem-mixer','palco parado'],['moeda-sem-giro','moeda: palco parado'],['palco-sem-quadro','palco sem quadro'],['vitrine-uma-vez','palco parado'],['moeda-pausada','moeda: palco parado'],['palco-vazio','palco vazio'],['palco-invisivel','palco vazio'],['ossos-congelados','palco parado'],['relogio-parado','palco parado'],['sem-canvas','palco fora da página'],['movimento-invertido','palco parado'],['ignora-reducao','movimento reduzido ignorado'],['canvas-removido','palco fora da página'],['oculto-descarta','carga em aba oculta']]){
+ for(const [id,message] of [['sem-combate','clipe shoot ausente'],['sem-flexao','osso Curl_R ausente'],['vitrine-parada','vitrine parada'],['palco-antigo','palco parado'],['palco-primeiro-clipe','palco parado'],['palco-sem-mixer','palco parado'],['moeda-sem-giro','moeda: palco parado'],['palco-sem-quadro','palco sem quadro'],['vitrine-uma-vez','palco parado'],['moeda-pausada','moeda: palco parado'],['palco-vazio','palco vazio'],['palco-invisivel','palco vazio'],['ossos-congelados','palco parado'],['relogio-parado','palco parado'],['sem-canvas','palco fora da página'],['movimento-invertido','palco parado'],['ignora-reducao','movimento reduzido ignorado'],['canvas-removido','palco fora da página'],['oculto-descarta','carga em aba oculta'],['gira-reduzido','movimento reduzido ignorado']]){
   const r=spawnSync(process.execPath,[new URL(import.meta.url).pathname,`--mutante=${id}`],{encoding:'utf8'});
   assert(r.status!==0 && r.stderr.includes(message),`Mutante ${id} não foi detectado pelo contrato esperado`);
  }
- console.log('PASS: 19/19 mutações de asset e vitrine detectadas');process.exit(0);
+ console.log('PASS: 20/20 mutações de asset e vitrine detectadas');process.exit(0);
 }
 const mutation=process.argv.find(a=>a.startsWith('--mutante='))?.split('=')[1];
 let mutated=false;
@@ -38,7 +38,8 @@ const palcos={'palco-antigo':['const spin=clipeDaVitrine(gltf.animations,this.co
  'movimento-invertido':["'(prefers-reduced-motion: reduce)'","'(prefers-reduced-motion: no-preference)'"],
  'ignora-reducao':["this.reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;",'this.reduced=false;'],
  'canvas-removido':['getSize(new THREE.Vector3());this.resize();','getSize(new THREE.Vector3());this.resize();this.renderer.domElement.remove();'],
- 'oculto-descarta':['if(this.disposed){this.disposeModel(gltf.scene);return;}','if(this.disposed||document.hidden){this.disposeModel(gltf.scene);return;}']};
+ 'oculto-descarta':['if(this.disposed){this.disposeModel(gltf.scene);return;}','if(this.disposed||document.hidden){this.disposeModel(gltf.scene);return;}'],
+ 'gira-reduzido':['if(this.model && !this.reduced){if(!this.coin)this.model.rotation.y+=delta*.25;','if(this.model && !this.coin)this.model.rotation.y+=delta*.25;if(this.model && !this.reduced){']};
 let fonteMutada=null;
 if(palcos[mutation]){fonteMutada=fontePalco.replace(...palcos[mutation]);assert(fonteMutada!==fontePalco,'MUTANTE NÃO APLICOU');mutated=true;}
 const TretaStage=await carregarPalco(fonteMutada);
@@ -96,11 +97,11 @@ for(const opcoes of [{coin:true},{coin:true,celebrate:true}]){
  assert(palco.canvasNoHost,`moeda: palco fora da página (canvas do renderer fora do host no fim da janela)`);
  assert(palco.nosMexeram>=1 && palco.clipes.length>0 && palco.clipes.every(c=>c.startsWith('CoinSpin')),`moeda: palco parado (${JSON.stringify(opcoes)}: ${palco.clipes.join(', ')})`);
 }
-// com prefers-reduced-motion: reduce, o palco desenha a skin e a moeda sem mexer nada
+// com prefers-reduced-motion: reduce, o palco desenha a skin e a moeda sem mexer nada, nem girar
 for(const [nome,model,opcoes] of [[TRETA_SKINS[0].id,manifest.skins[TRETA_SKINS[0].id].model,{}],['moeda',TRETA_COIN_ART.model,{coin:true}]]){
  const palco=await medirPalco(TretaStage,model,opcoes,{reduzido:true});
  assert(palco.quadros>=palco.passos && palco.malhas>0 && palco.canvasNoHost,`${nome}: palco reduzido não desenha (${palco.quadros} quadros, ${palco.malhas} malhas)`);
- assert.equal(palco.nosMexeram,0,`${nome}: movimento reduzido ignorado (${palco.nosMexeram} nós mexeram)`);
+ assert(palco.nosMexeram===0 && palco.giro<1e-3,`${nome}: movimento reduzido ignorado (${palco.nosMexeram} nós mexeram, giro ${palco.giro.toFixed(3)} rad)`);
 }
 // a carga que termina com a aba oculta ainda monta o modelo; ao voltar, a vitrine desenha e mexe
 for(const [nome,model,opcoes] of [[TRETA_SKINS[0].id,manifest.skins[TRETA_SKINS[0].id].model,{}],['moeda',TRETA_COIN_ART.model,{coin:true}]]){

@@ -87,7 +87,7 @@ export async function medirPalco(TretaStage, model, opcoes = {}, {aquecer = 6, j
   await stage.load(model);
   document.hidden = false;
   // palco que não montou o modelo: nada desenhado, para a checagem reprovar com a causa
-  if (!stage.model) { stage.dispose(); return {clipes: [], ossos: 0, ossosMexeram: 0, nosMexeram: 0, quadros: 0, passos: 0, malhas: 0, canvasNoHost: false}; }
+  if (!stage.model) { stage.dispose(); return {clipes: [], ossos: 0, ossosMexeram: 0, nosMexeram: 0, quadros: 0, passos: 0, malhas: 0, giro: 0, canvasNoHost: false}; }
   const passo = 1 / 30;
   // o relógio do palco é o real; o harness só avança o performance.now que ele lê
   const tique = () => { agora += passo * 1000; stage.renderer.loop(); };
@@ -98,17 +98,21 @@ export async function medirPalco(TretaStage, model, opcoes = {}, {aquecer = 6, j
   // o que o renderer desenha: matrixWorld do nó no referencial do modelo (o giro da vitrine não conta)
   const relativa = (o) => { const m = asset.matrixWorld.clone().invert().multiply(o.matrixWorld), p = o.position.clone(), q = o.quaternion.clone(), e = o.scale.clone(); m.decompose(p, q, e); return [q, p]; };
   const inicio = nos.map(relativa);
+  // giro: rotação do modelo inteiro no mundo, que o referencial relativo descarta
+  const q0 = asset.getWorldQuaternion(asset.quaternion.clone());
+  let giro = 0;
   const mexeu = new Set();
   const passos = Math.round(janela / passo), quadros0 = stage.renderer.quadros || 0;
   let malhas = Infinity;
   for (let i = 0; i < passos; i++) {
     tique();
     malhas = Math.min(malhas, stage.renderer.malhas ?? 0);
+    giro = Math.max(giro, asset.getWorldQuaternion(q0.clone()).angleTo(q0));
     nos.forEach((o, k) => { const [q, p] = relativa(o); if (q.angleTo(inicio[k][0]) > 0.01 || p.distanceTo(inicio[k][1]) > 1e-3) mexeu.add(o); });
   }
   const tocando = stage.mixers.flatMap((m) => m._actions.filter((a) => a.isRunning()).map((a) => a.getClip()));
   const ossos = nos.filter((o) => o.isBone);
-  const resultado = {clipes: tocando.map((c) => `${c.name}:${c.duration.toFixed(2)}s`), ossos: ossos.length, ossosMexeram: ossos.filter((o) => mexeu.has(o)).length, nosMexeram: mexeu.size, quadros: (stage.renderer.quadros || 0) - quadros0, passos, malhas, canvasNoHost: host.filhos.includes(stage.renderer.domElement)};
+  const resultado = {clipes: tocando.map((c) => `${c.name}:${c.duration.toFixed(2)}s`), ossos: ossos.length, ossosMexeram: ossos.filter((o) => mexeu.has(o)).length, nosMexeram: mexeu.size, quadros: (stage.renderer.quadros || 0) - quadros0, passos, malhas, giro, canvasNoHost: host.filhos.includes(stage.renderer.domElement)};
   stage.dispose();
   return resultado;
 }
