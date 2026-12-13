@@ -14,6 +14,10 @@ e pra que os **geracionais aposentados** parem de ser reabertos por engano.
 Todos rodam em **Node puro**, sem Chrome, e terminam em segundos. Todos saem
 com código 1 em falha crítica.
 
+O passo `eval:texel-proxies` do `check:fast` exige que o controle da sacaria
+ignore os proxies invisíveis e saia 0. O mutante `ignorar-visibilidade`
+precisa incluir toda a mesma população e sair 1 para o passo passar.
+
 | Arquivo | O que mede | Artefato |
 |---|---|---|
 | `weapon-passe-check.mjs`, `treta-passe-equip-check.mjs`, `passe-viewmodel-skin-check.mjs` | Níveis, direitos, imagens e exclusão da vitrine; textura de corpo (`patternAsset`) dentro de `PATTERN_TEXTURE_BUDGET` (≤15 artes, uma por skin do passe; lado ≤512 potência de 2, ≤128 KiB); equipamento com posse e catálogo do servidor simulados; pintura dos viewmodels M4/SCAR nos GLBs reais. Mutações verificam venda, orçamento de textura, validação e seleção. Não valida concessão no servidor nem a aparência no navegador. Teto de 400 KiB por imagem: `treta-skin-video-check.mjs`. | `npm run eval:weapon-passe` |

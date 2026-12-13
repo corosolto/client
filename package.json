@@ -368,7 +368,7 @@
     "eval:corrego-ponte": "node tools/eval/corrego-ponte-check.mjs",
     "eval:skylife": "node tools/eval/skylife-check.mjs",
     "eval:texel": "node tools/eval/texel-check.mjs",
-    "eval:texel-proxies": "node tools/eval/texel-check.mjs --provar-proxies",
+    "eval:texel-proxies": "node tools/eval/texel-proxies-check.mjs",
     "eval:nosgemeos": "node tools/eval/nos-gemeos-check.mjs",
     "eval:hurtfx": "node tools/eval/hurtfx-check.mjs",
     "eval:netcode": "node tools/eval/netcode-check.mjs && node --test tests/roster-sessao.test.mjs",
