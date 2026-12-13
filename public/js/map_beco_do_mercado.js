@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildLajesNavigation } from './lajes_navigation.js';
 
 const URL = '/mapas/previa/trecho-beco-do-mercado.glb';
@@ -55,6 +56,10 @@ const edges = [
   { nome: 'Ombreira do portal leste · norte', tipo: 'borda', minX: 5, maxX: 5.45, minZ: -20, maxZ: -15.2, minY: 0, maxY: 4.7 },
   { nome: 'Ombreira do portal leste · sul', tipo: 'borda', minX: 5, maxX: 5.45, minZ: -13, maxZ: -4, minY: 0, maxY: 4.7 },
 ];
+const westGuard = {
+  nome: 'Guarda do patamar oeste', tipo: 'borda',
+  minX: -11, maxX: -8, minZ: -11.96, maxZ: -11.78, minY: 0, maxY: 3.6,
+};
 const feet = [
   { minX: -8, maxX: -5, minZ: -4, maxZ: bounds.maxZ, maxY: 0 },
   { minX: 5, maxX: bounds.maxX, minZ: -15.2, maxZ: -13, maxY: 2.4 },
@@ -69,14 +74,16 @@ export function buildBecoDoMercado(scene) {
   const root = template.scene.clone(true);
   scene.add(root);
   const local = [];
-  for (const f of feet) {
-    const slab = new THREE.Mesh(new THREE.BoxGeometry(f.maxX - f.minX, .1, f.maxZ - f.minZ),
-      new THREE.MeshStandardMaterial({ color: 0xbfb2a1, roughness: .88 }));
-    slab.position.set((f.minX + f.maxX) / 2, f.maxY - .05, (f.minZ + f.maxZ) / 2);
-    slab.receiveShadow = true;
-    local.push(slab);
-    root.add(slab);
-  }
+  const structures = [...feet.map(f => ({ ...f, minY: f.maxY - .1 })), westGuard];
+  const parts = structures.map(box => new THREE.BoxGeometry(
+    box.maxX - box.minX, box.maxY - box.minY, box.maxZ - box.minZ,
+  ).translate((box.minX + box.maxX) / 2, (box.minY + box.maxY) / 2, (box.minZ + box.maxZ) / 2));
+  const structure = new THREE.Mesh(mergeGeometries(parts),
+    new THREE.MeshStandardMaterial({ color: 0xbfb2a1, roughness: .88 }));
+  for (const part of parts) part.dispose();
+  structure.receiveShadow = true;
+  local.push(structure);
+  root.add(structure);
   for (const [point, color] of [[AVISO, 0xd9aa56], [ENCONTRO, 0x3f8c82]]) {
     const marker = new THREE.Mesh(new THREE.RingGeometry(.27, .39, 24),
       new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide }));
@@ -88,7 +95,7 @@ export function buildBecoDoMercado(scene) {
   const occluders = [];
   root.traverse(mesh => { if (mesh.isMesh && mesh.geometry.type !== 'RingGeometry') occluders.push(mesh); });
   const floors = [...template.floors, ...feet];
-  const colliders = [...template.solids, ...template.floors, ...edges];
+  const colliders = [...template.solids, ...template.floors, ...edges, westGuard];
   function groundHeightAt(x, z) {
     let y = -1;
     for (const floor of floors) if (within(floor, x, z)) y = Math.max(y, floor.maxY);

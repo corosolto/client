@@ -11,6 +11,12 @@ export function criarObjetivoBeco(game) {
     hint.textContent = state.fase === 'aviso' ? 'E · Ativar o aviso do mercado'
       : state.fase === 'encontro' ? 'E · Confirmar o ponto de encontro na saída leste' : title();
   };
+  function canInteract() {
+    if (game.state !== 'live' || !game.player.alive || state.fase === 'resultado') return false;
+    const goal = state.fase === 'aviso' ? aviso : encontro;
+    const p = game.player.pos;
+    return Math.hypot(p.x - goal.x, p.y - goal.y, p.z - goal.z) <= .85;
+  }
   function finish(winner) {
     state.fase = 'resultado';
     state.winner = winner;
@@ -24,11 +30,9 @@ export function criarObjetivoBeco(game) {
     roundResult: () => ({ title: title(), detail: state.winner === game.playerTeam
       ? 'Aviso ativado e ponto de encontro confirmado.' : 'A confirmação ficou pendente.' }),
     fraseDoFim: title,
+    canInteract,
     interagir() {
-      if (game.state !== 'live' || !game.player.alive) return true;
-      const goal = state.fase === 'aviso' ? aviso : encontro;
-      const p = game.player.pos;
-      if (Math.hypot(p.x - goal.x, p.y - goal.y, p.z - goal.z) > .85) return true;
+      if (!canInteract()) return false;
       if (state.fase === 'aviso') { state.fase = 'encontro'; refresh(); }
       else if (state.fase === 'encontro') finish(game.playerTeam);
       return true;
