@@ -1,15 +1,22 @@
 /*
  * Aparência de Distrito Rural a 1600×864. Referência: juízo de 13/12/2026
  * gauntlet-javaporco-cd-r3, dados/pixels.json e dados/bordas.json.
+ * Entrada: juízo previa-javaporco-cd-juizo-r1, 7244cdea, seção 5.
+ * Nos dois recortes da entrada, o piso é o detalhe do Antes pareado.
  * Uso: node tools/eval/distrito-pista-check.mjs PASTA PREFIXO_BASE PREFIXO_CAND
  * Arquivos: PREFIXO-distrito_rural-QUALIDADE-POSE.png. Poses do juízo nas fotos.
  * Mutantes: recapture com o grão do albedo neutralizado ou com a borda de ombros
- * sobrepostos de a16d5bce. Os defeitos devem falhar nas cláusulas correspondentes.
+ * sobrepostos de a16d5bce ou sem o grão a meia distância. Os defeitos devem
+ * falhar nas cláusulas correspondentes.
  */
 import { join } from 'node:path';
 import sharp from 'sharp';
 
 const W = 1600, H = 864;
+const entrada = [
+  ['entrada-oeste', 180, 520, 200, 60],
+  ['entrada-centro', 620, 520, 200, 60],
+];
 const poses = [
   ['d01-sulco', 620, 450, 250, 350],
   ['d01-cruzamento', 500, 640, 600, 200],
@@ -79,6 +86,8 @@ export function mutarPista(fonte, defeito) {
   if (defeito === 'sem-grao') {
     trocar('clamp(.87+(dot(grao,vec3(.73,1.08,.27))-.19)*6.8,.48,1.35)', '.87');
     trocar('relevo.xy*=mix(.62,.98,nitidezGrao);', 'relevo.xy*=.62;');
+  } else if (defeito === 'sem-grao-entrada') {
+    trocar('float misturaPedrisco = smoothstep(11.0,20.0,pegadaGrao);', 'float misturaPedrisco = 0.0;');
   } else if (defeito === 'borda-difusa') {
     // Reproduz os três ombros translúcidos da árvore a16d5bce.
     trocar("for (const {pts,largura} of ESTRADAS_RURAIS) caminho(pts,largura,'#967452');", `
@@ -110,6 +119,15 @@ if (process.argv[1] && import.meta.url === new URL(process.argv[1], 'file://').h
       const passou=depois.detalhe>=antes.detalhe*FRACAO_DO_DETALHE;
       console.log(JSON.stringify({q,id,antes,depois,passou}));
       if (!passou) process.exitCode=1;
+    }
+    for (const [id,left,top,width,height] of entrada) {
+      const rect = {left,top,width,height};
+      const medir = async fase => detalhe(await ler(dir,fase,q,'entrada',rect),width,height);
+      const antes = await medir(base);
+      const depois = await medir(candidato);
+      const passou = depois.detalhe >= antes.detalhe;
+      console.log(JSON.stringify({q,id,rect,antes,depois,passou}));
+      if (!passou) process.exitCode = 1;
     }
     for(const polar of ['norte','sul']) for(const x of [16,26]) {
       const id=`${polar}-x${x}`;

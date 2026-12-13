@@ -81,20 +81,39 @@ export function comporEstradasRurais(grama, terra) {
         varying vec2 distritoXZ;
         uniform sampler2D distritoRodagem;
         uniform sampler2D distritoGraoTerra;
-        uniform sampler2D distritoRelevoTerra;`)
+        uniform sampler2D distritoRelevoTerra;
+        #if __VERSION__ >= 300
+          #define DISTRITO_TERRA(uv, dx, dy) textureGrad(distritoGraoTerra, uv, dx, dy)
+        #else
+          #define DISTRITO_TERRA(uv, dx, dy) texture2D(distritoGraoTerra, uv)
+        #endif
+        float distritoContraste(vec3 grao) {
+          return clamp(.87+(dot(grao,vec3(.73,1.08,.27))-.19)*6.8,.48,1.35);
+        }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         vec2 uvRodagem=distritoXZ/${(2*CIDADE).toFixed(1)}+.5;
         vec2 uvGrao=distritoXZ*vec2(.55,-.55);
-        float pegadaGrao=1024.0*max(length(dFdx(uvGrao)),length(dFdy(uvGrao)));
+        vec2 dxGrao = dFdx(uvGrao);
+        vec2 dyGrao = dFdy(uvGrao);
+        float pegadaGrao=1024.0*max(length(dxGrao),length(dyGrao));
         // A amplificação do grão perde força quando a vista rasante comprime muitos texels.
         float nitidezGrao=1.0-smoothstep(5.0,28.0,pegadaGrao);
         vec4 estrada=texture2D(distritoRodagem,vec2(uvRodagem.x,1.0-uvRodagem.y));
         if (estrada.a>.005) {
-          vec3 grao=texture2D(distritoGraoTerra,uvGrao).rgb;
-          // O albedo de terra tem média linear ponderada de .19.
-          // Realça o grão em torno do tom comum aos dois eixos.
-          float contraste=clamp(.87+(dot(grao,vec3(.73,1.08,.27))-.19)*6.8,.48,1.35);
-          diffuseColor.rgb=mix(diffuseColor.rgb,estrada.rgb*mix(.87,contraste,nitidezGrao),estrada.a);
+          // A transição usa a pegada de texel para conservar o pedrisco em vista rasante.
+          float misturaPedrisco = smoothstep(11.0,20.0,pegadaGrao);
+          float contraste = .87;
+          if (misturaPedrisco < 1.0) {
+            vec3 grao = DISTRITO_TERRA(uvGrao,dxGrao,dyGrao).rgb;
+            contraste = mix(contraste,distritoContraste(grao),nitidezGrao);
+          }
+          if (misturaPedrisco > 0.0) {
+            const float escalaPedrisco = .40;
+            vec3 pedrisco = DISTRITO_TERRA(uvGrao*escalaPedrisco,
+              dxGrao*escalaPedrisco,dyGrao*escalaPedrisco).rgb;
+            contraste = mix(contraste,distritoContraste(pedrisco),misturaPedrisco);
+          }
+          diffuseColor.rgb=mix(diffuseColor.rgb,estrada.rgb*contraste,estrada.a);
         }`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor=mix(roughnessFactor,.98,estrada.a);`)
