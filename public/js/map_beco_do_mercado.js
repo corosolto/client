@@ -71,10 +71,12 @@ const edges = [
   { nome: 'Ombreira do portal leste · sul', tipo: 'borda', minX: 5, maxX: 5.45, minZ: -13, maxZ: -4, minY: 0, maxY: 4.7 },
 ];
 const westGuard = {
-  // Fecha o lote junto ao escadão até a ombreira sul, inclusive na cota da rua.
   nome: 'Contenção oeste do patamar até o portal sul', tipo: 'borda',
   minX: bounds.minX, maxX: -8, minZ: -11.96, maxZ: -4, minY: 0, maxY: 3.6,
 };
+// Desenha somente a guarda original. O resto do volume bloqueia o lote
+// sem cobrir a fachada nem sobrepor a face da mureta.
+const westGuardVisual = { ...westGuard, maxZ: -11.78 };
 const marketGuard = {
   nome: 'Guarda do terraço do mercado', tipo: 'borda',
   minX: .4, maxX: 5.42, minZ: -12.95, maxZ: -12.77, minY: 2.4, maxY: 3.64,
@@ -93,7 +95,7 @@ export function buildBecoDoMercado(scene) {
   const root = template.scene.clone(true);
   scene.add(root);
   const local = [];
-  const structures = [...feet.map(f => ({ ...f, minY: f.maxY - .1 })), westGuard, marketGuard];
+  const structures = [...feet.map(f => ({ ...f, minY: f.maxY - .1 })), westGuardVisual, marketGuard];
   const parts = structures.map(box => new THREE.BoxGeometry(
     box.maxX - box.minX, box.maxY - box.minY, box.maxZ - box.minZ,
   ).translate((box.minX + box.maxX) / 2, (box.minY + box.maxY) / 2, (box.minZ + box.maxZ) / 2));
