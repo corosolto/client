@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {clipeDaVitrine} from './treta-stage-clipe.js';
 
 export class TretaStage {
   constructor(host,{coin=false,celebrate=false,count=1}={}) {
@@ -40,7 +41,7 @@ export class TretaStage {
       asset.updateMatrixWorld(true);
       if(gltf.animations.length && !this.reduced){
         const mixer=new THREE.AnimationMixer(asset);this.mixers.push(mixer);
-        const spin=gltf.animations.find(c=>c.name===(this.coin?'CoinSpin':'showroomIdle')) || gltf.animations.find(c=>/idle|spin/i.test(c.name)) || gltf.animations[0];
+        const spin=clipeDaVitrine(gltf.animations,this.coin);
         const reveal=this.celebrate && gltf.animations.find(c=>c.name==='PurchaseReveal');
         if(reveal){const action=mixer.clipAction(reveal);action.setLoop(THREE.LoopOnce,1);action.clampWhenFinished=true;action.play();mixer.addEventListener('finished',()=>{if(!this.disposed){action.stop();mixer.clipAction(spin).play();}});}else mixer.clipAction(spin).play();
         if(!this.coin)mixer.update(0);
