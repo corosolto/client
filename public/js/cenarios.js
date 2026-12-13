@@ -3,6 +3,7 @@ import { CHAVES_DE_TELA } from './rotas.js';
 // cenários de link (GE-007): mapa, posição e arma fixos, lidos do `?cenario=`
 const CENARIOS = Object.freeze({
   'piscina-vestiario-canto': Object.freeze({ map: 'piscina_treta', rounds: 5, character: 'esquerdomacho', team: 'E', weapon: 'ak', x: -12, y: 0, z: -21.5, yaw: Math.PI, pitch: -0.03 }),
+  'corrego-margem-ponte': Object.freeze({ map: 'corrego', rounds: 5, character: 'esquerdomacho', team: 'E', weapon: 'ak', x: -4.1, y: 0, z: -19, yaw: -2.611743584133727, pitch: -0.11 }),
 });
 
 export function cenarioDaUrl(search) {
