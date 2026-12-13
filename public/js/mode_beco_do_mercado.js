@@ -31,6 +31,18 @@ export function criarObjetivoBeco(game) {
       ? 'Aviso ativado e ponto de encontro confirmado.' : 'A confirmação ficou pendente.' }),
     fraseDoFim: title,
     canInteract,
+    onPlayerLand() {
+      const p = game.player;
+      if (game.state !== 'live' || Number.isFinite(game.world.navGroundHeightAt(p.pos.x, p.pos.z))) return;
+      const { x, y, z, yaw, pitch } = game.cenario;
+      game._releaseInput();
+      p.pos.set(x, y, z);
+      p.vel.set(0, 0, 0);
+      p.yaw = yaw;
+      p.pitch = pitch;
+      p.jumpBufferedUntil = 0;
+      p.landDip = 0;
+    },
     interagir() {
       if (!canInteract()) return false;
       if (state.fase === 'aviso') { state.fase = 'encontro'; refresh(); }

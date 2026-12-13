@@ -4,6 +4,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildLajesNavigation } from './lajes_navigation.js';
 
 const URL = '/mapas/previa/trecho-beco-do-mercado.glb';
+// Topo a 3,64 m: acima do pico do pulo de 3,14 m mais a folga de corpo de 0,30 m.
+const RAISE_STAIR_WALLS = .38;
 export const AVISO = { x: -6.5, y: 0, z: -4 };
 export const ENCONTRO = { x: 5, y: 2.4, z: -14.1 };
 const bounds = { minX: -11, maxX: 5.42, minZ: -20, maxZ: -3.58 };
@@ -27,6 +29,18 @@ export function preloadBecoDoMercado(bytes) {
       if (!mesh.isMesh) return;
       const name = glb.parser.json.nodes[glb.parser.associations.get(mesh)?.nodes]?.name || mesh.name;
       const box = new THREE.Box3().setFromObject(mesh, true);
+      if (name.startsWith('Mureta do escadão') || /^Corrimão\.00[67]$/.test(name)) {
+        const vertices = mesh.geometry.attributes.position;
+        const wall = name.startsWith('Mureta do escadão');
+        for (let i = 0; i < vertices.count; i++) {
+          const y = vertices.getY(i);
+          if (!wall || y > box.min.y + 1e-5) vertices.setY(i, y + RAISE_STAIR_WALLS);
+        }
+        vertices.needsUpdate = true;
+        mesh.geometry.computeBoundingBox();
+        mesh.geometry.computeBoundingSphere();
+        box.setFromObject(mesh, true);
+      }
       const volume = { nome: name,
         minX: box.min.x, maxX: box.max.x, minY: box.min.y, maxY: box.max.y,
         minZ: box.min.z, maxZ: box.max.z };
@@ -60,6 +74,10 @@ const westGuard = {
   nome: 'Guarda do patamar oeste', tipo: 'borda',
   minX: -11, maxX: -8, minZ: -11.96, maxZ: -11.78, minY: 0, maxY: 3.6,
 };
+const marketGuard = {
+  nome: 'Guarda do terraço do mercado', tipo: 'borda',
+  minX: .4, maxX: 5.42, minZ: -12.95, maxZ: -12.77, minY: 2.4, maxY: 3.64,
+};
 const feet = [
   { minX: -8, maxX: -5, minZ: -4, maxZ: bounds.maxZ, maxY: 0 },
   { minX: 5, maxX: bounds.maxX, minZ: -15.2, maxZ: -13, maxY: 2.4 },
@@ -74,7 +92,7 @@ export function buildBecoDoMercado(scene) {
   const root = template.scene.clone(true);
   scene.add(root);
   const local = [];
-  const structures = [...feet.map(f => ({ ...f, minY: f.maxY - .1 })), westGuard];
+  const structures = [...feet.map(f => ({ ...f, minY: f.maxY - .1 })), westGuard, marketGuard];
   const parts = structures.map(box => new THREE.BoxGeometry(
     box.maxX - box.minX, box.maxY - box.minY, box.maxZ - box.minZ,
   ).translate((box.minX + box.maxX) / 2, (box.minY + box.maxY) / 2, (box.minZ + box.maxZ) / 2));
@@ -95,12 +113,19 @@ export function buildBecoDoMercado(scene) {
   const occluders = [];
   root.traverse(mesh => { if (mesh.isMesh && mesh.geometry.type !== 'RingGeometry') occluders.push(mesh); });
   const floors = [...template.floors, ...feet];
-  const colliders = [...template.solids, ...template.floors, ...edges, westGuard];
+  const colliders = [...template.solids, ...template.floors, ...edges, westGuard, marketGuard];
   function groundHeightAt(x, z) {
     let y = -1;
     for (const floor of floors) if (within(floor, x, z)) y = Math.max(y, floor.maxY);
     return y;
   }
+  const navGroundHeightAt = (x, z) => {
+    const floor = groundHeightAt(x, z);
+    if (navAreas.some(a => within(a, x, z)) && floor >= 0) return floor;
+    // A faixa superior junto à guarda liga-se pelo patamar, mas é estreita para uma célula.
+    if (x >= bounds.minX && x < -8 && z >= -12.75 && z <= -12 && floor >= 2.4) return floor;
+    return NaN;
+  };
   const nav = buildLajesNavigation({
     colliders, bounds, spawns: BECO_SPAWNS, bridges: [],
     platforms: [
@@ -108,7 +133,7 @@ export function buildBecoDoMercado(scene) {
       { x0: -6.88, x1: bounds.maxX, z0: -15.2, z1: -13, y: 2.4 },
     ],
     stairs: [{ name: 'Escadão', x: -6.5, z: -6, dirZ: -1, run: 6, height: 2.4, width: 3, steps: 15 }],
-    groundHeightAt: (x, z) => navAreas.some(a => within(a, x, z)) ? groundHeightAt(x, z) : NaN,
+    groundHeightAt: navGroundHeightAt,
   });
   const cover = template.solids.find(c => c.tipo === 'cobertura');
   scene.background = new THREE.Color(0x9caab5);
@@ -123,6 +148,7 @@ export function buildBecoDoMercado(scene) {
   scene.add(hemi, sun, sun.target);
   return {
     ...nav, root, colliders, occluders, bounds: { ...bounds }, spawns: BECO_SPAWNS, pickups: [], sun, hemi,
+    navGroundHeightAt,
     mode: 'beco-preview', pontos: { aviso: AVISO, encontro: ENCONTRO }, groundHeightAt, snapDownSteps: true, layeredNavigation: true, botLayeredNavigation: true,
     nearestWaypoint(x, z, yRef) {
       return nav.nearestWaypoint(x, z, Number.isFinite(yRef) ? yRef : groundHeightAt(x, z));

@@ -7519,7 +7519,9 @@ export class Game {
       jump: !!this.keys.Space,
     };
     this._emoteTick(_inp);   // andar/atirar/morrer derruba a danca (ver _emoteTick)
+    const wasGrounded = p.grounded;
     const { sp, walking, sprint, landImpact } = this._moveEntity(p, _inp, dt);
+    if (!wasGrounded && p.grounded) this.objective?.onPlayerLand?.();
     if (landImpact > 0) this._landingFx(p.pos, landImpact);
     /* O movimento acima já aconteceu na tela (predição). Aqui o netcode reconcilia e manda o
        input pro servidor, que roda esta MESMA função. */
