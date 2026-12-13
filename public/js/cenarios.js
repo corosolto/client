@@ -33,6 +33,7 @@ export function buscaLimpaDoCenario(search) {
 export function urlDeSaidaDoCenario(href) {
   const url = new URL(href);
   url.pathname = '/';
-  for (const chave of ['cenario', 'auto', 'tela', ...CHAVES_DE_TELA]) url.searchParams.delete(chave);
+  const cenas = Object.values(CENAS_DE_CENARIO).flatMap(Object.keys);
+  for (const chave of ['cenario', 'auto', 'tela', ...CHAVES_DE_TELA, ...cenas]) url.searchParams.delete(chave);
   return url.href;
 }
