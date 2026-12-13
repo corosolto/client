@@ -102,6 +102,8 @@ test('scenario exit tears down then reloads without the scenario, auto launch an
   const saidaWebview = urlDeSaidaDoCenario('https://www.corosolto.com.br/?cenario=piscina-vestiario-canto&jogo=1');
   assert.equal(saidaWebview, 'https://www.corosolto.com.br/?jogo=1');
   assert.equal(webview(saidaWebview), null);
+  // a bandeira de cena fica no cenário: o menu depois da saída abre o mapa comum
+  assert.equal(urlDeSaidaDoCenario('https://www.corosolto.com.br/?cenario=corrego-margem-ponte&jogo=1&cenaTravessia=1&utm_source=x'), 'https://www.corosolto.com.br/?jogo=1&utm_source=x');
   assert.equal(webview('https://www.corosolto.com.br/'), 'https://www.corosolto.com.br/app');
   // entrada sem `jogo=1` que a borda deixou passar (`sala=` vazio, tela no caminho): reiniciar e sair seguem no jogo
   const { buscaLimpaDoCenario } = await import('../public/js/cenarios.js');
