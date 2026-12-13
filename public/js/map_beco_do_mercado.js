@@ -71,8 +71,9 @@ const edges = [
   { nome: 'Ombreira do portal leste · sul', tipo: 'borda', minX: 5, maxX: 5.45, minZ: -13, maxZ: -4, minY: 0, maxY: 4.7 },
 ];
 const westGuard = {
-  nome: 'Guarda do patamar oeste', tipo: 'borda',
-  minX: -11, maxX: -8, minZ: -11.96, maxZ: -11.78, minY: 0, maxY: 3.6,
+  // Fecha o lote junto ao escadão até a ombreira sul, inclusive na cota da rua.
+  nome: 'Contenção oeste do patamar até o portal sul', tipo: 'borda',
+  minX: bounds.minX, maxX: -8, minZ: -11.96, maxZ: -4, minY: 0, maxY: 3.6,
 };
 const marketGuard = {
   nome: 'Guarda do terraço do mercado', tipo: 'borda',
@@ -83,7 +84,7 @@ const feet = [
   { minX: 5, maxX: bounds.maxX, minZ: -15.2, maxZ: -13, maxY: 2.4 },
 ];
 const navAreas = [
-  { minX: -8, maxX: -5, minZ: -19.55, maxZ: bounds.maxZ },
+  { minX: -8, maxX: -5, minZ: bounds.minZ, maxZ: bounds.maxZ },
   { minX: -6.51, maxX: bounds.maxX, minZ: -15.2, maxZ: -13 },
 ];
 
