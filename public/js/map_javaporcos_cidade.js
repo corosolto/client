@@ -1,6 +1,11 @@
+import { ESTRADAS_RURAIS } from './map_javaporcos_estradas_rurais.js';
+import { vestirSacaria } from './map_javaporcos_sacaria_rural.js';
 /* Miolo urbano: avenidas, vielas, 16 quarteirões, 4 lojas com interior, praça com feira e
    o lixo que o javaporco revira. Medidas e paleta: docs/maps/invasao-javaporcos-visual.md. */
 import * as THREE from 'three';
+import { diferenciarAlvoSul } from './map_javaporcos_acabamento_sul.js';
+import { pneusNoPaiol } from './map_javaporcos_acabamento_rural.js';
+import { coberturaDoPaiol } from './map_javaporcos_chapa_rural.js';
 import { hasProp, placeProp, PropBatch, mergeParts } from './mapprops.js';
 import { LETREIRO_UV } from './map_javaporcos_texturas.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -130,7 +135,7 @@ export function construirCidade(kit, campo, rnd, ambiente='cidade') {
   }
 
   // ── Postes, fiação e carros parados
-  const postes = fiacao(kit, campo, rnd, extras);
+  const postes = fiacao(kit, campo, rnd, extras, ambiente);
 
   // ── Lixo que a horda revira, espalhado pelos quatro quadrantes
   const pontos = [
@@ -146,6 +151,10 @@ export function construirCidade(kit, campo, rnd, ambiente='cidade') {
   for(const [id,x,z] of [['hortifruti',12.5,-3.5],['padaria',-12.5,3.5],['refeitorio',-3.5,-28.5],['racao',28.5,3.5]]) pontos.push([`alimento-${id}`,'racao',x,z]);
   for (const [id, kind, x, z] of pontos) {
     criarFood(kit, campo, foodSpots, foodMeshes, foodColliders, id, kind, x, z);
+    if (id === 'lixo-av-s' || id === 'lixo-perim-s') {
+      const chapas = diferenciarAlvoSul(foodMeshes.get(id), id === 'lixo-av-s', MAT.lixeira);
+      if (chapas.length) (kit.texturasLocais ??= []).push(...chapas);
+    }
     if(id.startsWith('alimento-')) {
       const mesh=foodMeshes.get(id),box=new THREE.Box3().setFromObject(mesh);
       mesh.scale.y=.25/(box.max.y-mesh.position.y);
@@ -262,8 +271,10 @@ function construirAmbiente(kit,campo,rnd,ambiente){
     }
   };
   if(ambiente==='rural'){
-    via([[-36,-12],[-8,-12],[4,0],[5,25],[24,36]],7,MAT.terra);
-    via([[-36,20],[-12,20],[5,10],[36,10]],5,MAT.terra);
+    for (const {pts,largura} of ESTRADAS_RURAIS) {
+      if (kit.rodagemDistrito) (root.userData.vias ||= []).push({pts,largura});
+      else via(pts,largura,MAT.terra);
+    }
     for(const [x,z] of [[-19,-2],[19,-17]])casa(kit,campo,rnd,x,z,9,10,0,6,0,MAT.madeira,true);
     for(const [x,z,ry] of [[-24,-25,0],[22,25,Math.PI],[-25,28,Math.PI/2]])casa(kit,campo,rnd,x,z,6,6,ry,3,0);
     for(const [x,z] of [[23,-29],[29,-29]]){
@@ -273,8 +284,9 @@ function construirAmbiente(kit,campo,rnd,ambiente){
       (root.userData.coberturas ||= []).push({tipo:'cone',lados:16,x,z,y:y+7,h:1.5,r:2.4,cos:1,sin:0});
     }
     for(const [x,z] of [[-15,-27],[17,24],[-24,13]])for(const side of [-1,1]){
-      for(let i=-4;i<=4;i+=2){const px=x+i,pz=z+side*4,y=campo.amostra(px,pz);caixa(.15,1.3,.15,MAT.madeira,px,y,pz,{nome:'mourao-curral'});}
-      caixa(9,.14,.14,MAT.madeira,x,campo.amostra(x,z)+.65,z+side*4,{nome:'travessa-curral'});
+      const pz=z+side*4, madeira=pz===20 ? kit.distrito.cerca : MAT.madeira;
+      for(let i=-4;i<=4;i+=2){const px=x+i,y=campo.amostra(px,pz);caixa(.15,1.3,.15,madeira,px,y,pz,{nome:'mourao-curral'});}
+      caixa(9,.14,.14,madeira,x,campo.amostra(x,z)+.65,pz,{nome:'travessa-curral'});
     }
   }else{
     via([[-36,-10],[-6,-10],[0,0],[8,13],[36,18]],4,MAT.bloquete);
@@ -297,8 +309,15 @@ function construirAmbiente(kit,campo,rnd,ambiente){
   const comidas=ambiente==='rural'?[[-18.5,-9.5],[17.5,-8.5],[-10.5,23.5],[11.5,27.5],[-28.5,-13.5],[27.5,13.5],[2.5,-24.5],[1.5,16.5]]:[[-.5,-7.5],[7.5,1.5],[-5.5,7.5],[17.5,-15.5],[-17.5,14.5],[16.5,21.5],[-18.5,-15.5],[3.5,-20.5]];
   comidas.forEach(([x,z],i)=>{
     const id=`alimento-${ambiente}-${i}`;criarFood(kit,campo,foodSpots,foodMeshes,foodColliders,id,'racao',x,z);
-    const m=foodMeshes.get(id),box=new THREE.Box3().setFromObject(m);m.scale.y=.25/(box.max.y-m.position.y);const c=foodColliders.get(id);c.maxY=c.minY+.25;
+    const m = foodMeshes.get(id);
+    if (!kit.distrito || id !== 'alimento-rural-7') {
+      const box = new THREE.Box3().setFromObject(m);
+      m.scale.y = .25 / (box.max.y - m.position.y);
+    }
+    const c = foodColliders.get(id);
+    c.maxY = c.minY + .25;
   });
+  if (kit.distrito && GLB) pneusNoPaiol(root);
   construirExtras(kit,kit.ex);telhadosEmLote(kit);
   const hordeObjectives=foodSpots.slice(0,3).map((s,i)=>({id:`polo-${i}`,x:s.x,z:s.z,hp:1200,r:3}));
   return {foodSpots,foodMeshes,foodColliders,lojas,portas,hordeObjectives,becos:[],becoAreas:[],glb:kit.ex.glb,setores:setores(),censo:{edificacoes:lojas.length+(ambiente==='rural'?5:10),postes:0,calcadas:0,becos:0,colisores:kit.colliders.length},root};
@@ -396,10 +415,11 @@ function loja(kit, campo, rnd, b, papel) {
   const [pw, pd] = dims(D - 0.3, W - 0.3);
   piso(pw, pd, MAT.ceramica, cx, cz, soleira + 0.004, 'chao-loja');
 
+  const reboco = kit.distrito?.[papel] ?? MAT.rebocoLoja;
   const parede = (n, l, h, dn, dl, base = y) => {
     const [px, pz] = mundo(n, l);
     const [w, d] = dims(dn, dl);
-    caixa(w, h, d, MAT.rebocoLoja, px, base, pz, {});
+    caixa(w, h, d, reboco, px, base, pz, {});
   };
   const meio = (W - vao) / 2;
   const face = sinal * (D / 2 - esp / 2);
@@ -409,9 +429,20 @@ function loja(kit, campo, rnd, b, papel) {
   for (const s of [-1, 1]) parede(0, s * (W / 2 - esp / 2), alt, D, esp);
 
   const cume = 1.2;
-  const telhado = new THREE.Mesh(new THREE.ConeGeometry(Math.max(W, D) * 0.76, cume, 4), papel === 'racao' ? MAT.fibrocimento : MAT.telha);
-  telhado.position.set(cx, y + alt + cume / 2, cz);
-  telhado.rotation.y = Math.PI / 4;
+  const paiol = papel === 'racao' ? kit.distrito : null;
+  const raioTelhado = Math.max(W, D) * 0.76;
+  const telhado = paiol ? coberturaDoPaiol(W, D, cume, paiol.chapa, MAT.madeira)
+    : new THREE.Mesh(new THREE.ConeGeometry(raioTelhado, cume, 4), papel === 'racao' ? MAT.fibrocimento : MAT.telha);
+  if (paiol) {
+    // Conserva a função de altura da cobertura anterior no mesmo referencial.
+    const giro = Math.PI / 4;
+    (kit.root.userData.coberturas ??= []).push({
+      x: cx, z: cz, y: y + alt, h: cume, r: raioTelhado,
+      cos: Math.cos(giro), sin: Math.sin(giro),
+    });
+  }
+  telhado.position.set(cx, y + alt + (paiol ? 0 : cume / 2), cz);
+  telhado.rotation.y = paiol ? 0 : Math.PI / 4;
   telhado.castShadow = true; telhado.receiveShadow = true;
   kit.root.add(telhado); kit.occluders.push(telhado);
 
@@ -442,7 +473,7 @@ function loja(kit, campo, rnd, b, papel) {
   for (const s of [-1, 1]) {
     const [sx, sz] = mundo(-sinal * (D / 2 - 0.8), s * (W / 2 - 1.3));
     const [sw, sd] = dims(0.42, 2.0);
-    caixa(sw, 1.8, sd, MAT.prateleira, sx, soleira, sz, {});
+    caixa(sw, 1.8, sd, paiol?.prateleira ?? MAT.prateleira, sx, soleira, sz, {});
   }
   if (rnd() < 0.8) {
     const [tx, tz] = mundo(sinal * (D / 2 + 0.7), 0);
@@ -577,7 +608,7 @@ function colisorRedondo(kit, x, z, raio, minY, maxY) {
 }
 
 /* ── POSTES E FIAÇÃO ───────────────────────────────────────────────────────────────── */
-function fiacao(kit, campo, rnd, ex) {
+function fiacao(kit, campo, rnd, ex, ambiente) {
   const { MAT } = kit;
   const borda = AV + CAL - 0.45;
   /* Cada LINHA de postes é uma calçada: o cabo só fecha vão entre vizinhos da mesma
@@ -674,7 +705,9 @@ function fiacao(kit, campo, rnd, ex) {
   for (const [a, b] of cabos) for (let c = 0; c < 3; c++) fio(a, b, (c - 1) * 0.3, 0.9);
   for (const [a, b, f] of ex.fiosBeco) fio(a, b, 0, f);
   if (matrizes.length) {
-    const cabos = new THREE.InstancedMesh(seg, MAT.cabo, matrizes.length);
+    const acabamento = ambiente === 'cidade' ? MAT.cabo.clone() : MAT.cabo;
+    if (ambiente === 'cidade') acabamento.userData.acabamentoSul = 'cabo';
+    const cabos = new THREE.InstancedMesh(seg, acabamento, matrizes.length);
     for (let i = 0; i < matrizes.length; i++) cabos.setMatrixAt(i, matrizes[i]);
     cabos.name = 'fiacao'; cabos.instanceMatrix.needsUpdate = true;
     cabos.userData.nonSolidSurface = true;
@@ -740,10 +773,11 @@ function criarFood(kit, campo, foodSpots, foodMeshes, foodColliders, id, kind, x
       revirado.add(malha(cubo(0.42, 0.26, 0.3), MAT.caixote, Math.cos(a) * r, 0.13, Math.sin(a) * r, a));
     }
   } else {
-    for (let i = 0; i < 6; i++) inteiro.add(malha(cubo(0.8, 0.25, 0.45), MAT.racao, (i % 2) * 0.12, 0.13 + i * 0.25, 0, i * 0.18));
+    const embalagem = MAT.racao;
+    for (let i = 0; i < 6; i++) inteiro.add(malha(cubo(0.8, 0.25, 0.45), embalagem, (i % 2) * 0.12, 0.13 + i * 0.25, 0, i * 0.18));
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * 6.283;
-      revirado.add(malha(cubo(0.8, 0.2, 0.45), MAT.racao, Math.cos(a) * 0.7, 0.1, Math.sin(a) * 0.7, a + 0.4));
+      revirado.add(malha(cubo(0.8, 0.2, 0.45), embalagem, Math.cos(a) * 0.7, 0.1, Math.sin(a) * 0.7, a + 0.4));
     }
   }
   inteiro.name = 'inteiro'; revirado.name = 'revirado'; revirado.visible = false;
@@ -753,13 +787,24 @@ function criarFood(kit, campo, foodSpots, foodMeshes, foodColliders, id, kind, x
      modo encolhe conforme o hp cai. Sem esta marca a sonda do map-check acusa saco rasgado. */
   grupo.userData.nonSolidSurface = true;
   kit.root.add(grupo);
+  const sacaria = kit.distrito && (id === 'saque-racao' || id === 'alimento-rural-7')
+    ? kit.distrito.sacaria : null;
+  if (sacaria && id === 'alimento-rural-7') {
+    // Conserva a escala vertical do alvo original ao trocar as caixas de raio.
+    const box = new THREE.Box3().setFromObject(grupo);
+    grupo.scale.y = .25 / (box.max.y - y);
+  }
   grupo.userData.foodOccluders = { inteiro: [], revirado: [] };
-  for (const estado of [inteiro, revirado]) estado.traverse(o => {
-    if (!o.isMesh) return;
-    o.userData.foodId = id;
-    grupo.userData.foodOccluders[estado.name].push(o);
-    if (estado === inteiro) kit.occluders.push(o);
-  });
+  for (const estado of [inteiro, revirado]) {
+    const cadastrar = o => {
+      if (!o.isMesh) return;
+      o.userData.foodId = id;
+      grupo.userData.foodOccluders[estado.name].push(o);
+      if (estado === inteiro) kit.occluders.push(o);
+    };
+    if (sacaria) vestirSacaria(estado, sacaria).forEach(cadastrar);
+    else estado.traverse(cadastrar);
+  }
 
   const altura = kind === 'cacamba' ? 1.5 : kind === 'feira' ? 1.1 : 0.9;
   const col = { minX: x - meia, maxX: x + meia, minY: y, maxY: y + altura, minZ: z - meia, maxZ: z + meia };
