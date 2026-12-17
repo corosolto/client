@@ -31,12 +31,16 @@ eval:urlassinada
 eval:blueprint
 eval:tprajada:salto
 eval:tppistola-giro
+eval:javaporcos:pilha
+eval:javaporcos:tiro-sacaria
+eval:texel-proxies
 `);
 const studioDepoisDeCharacterKit = FAST_SEM_STUDIO.indexOf('eval:characterkit') + 1;
 const FAST = Object.freeze([
   ...FAST_SEM_STUDIO.slice(0, studioDepoisDeCharacterKit),
   'eval:studiochar',
   ...FAST_SEM_STUDIO.slice(studioDepoisDeCharacterKit),
+  'eval:javaporcos:lixeira-aninhamento',
 ]);
 
 
@@ -63,7 +67,12 @@ const AUDIO = tematicos(/^(?:audio:|feet:check|eval:(?:audio|charvoice|menumusic
 const NETWORK = tematicos(/^eval:(?:net|online|apis|geoproxy|edgecache|nosgemeos|transport-stream|mp-|mpRoomOptions|mprecuo|mp-paridade|dautelemetria|telemetria-coorte|clans-sessao|analytics|privacy|backendhints|social-boot-guest|net-flash-disable)/);
 const VM = tematicos(/^eval:(?:vm|meshoptvm|glbpeso|asset-pago-resil|characterkit|character-normal-quality|tp|authored-|normal-only-fit|skin-profile-flow|death-camera|posto-board-support|preview-grip-phase|knife-skin-markings|ads1p|awpscope|tracer3p|boca-cano|weapon-|recoil-contract|firing-cadence|ballistics-falloff)/);
 
+const JAVAPORCOS_VISUAL = lista(`
+eval:javaporcos:lixeira-visual eval:javaporcos:pista-visual
+`);
+
 export const SUITES = Object.freeze({
+  'javaporcos-visual': JAVAPORCOS_VISUAL,
   fast: FAST,
   deploy: DEPLOY,
   core: CORE,
