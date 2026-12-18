@@ -1129,22 +1129,23 @@ export function buildPoolDay(scene, T) {
      O salão central fica limpo. Os pontos de cobertura são retornos de parede, armários
      e bancos encostados; nenhuma ilha solta decide o fluxo e nada nasce dentro da água. */
   /* Banco de vestiário: wx×wz é a caixa no mundo; o comprimento do GLB vira o lado maior. */
-  // Tampa e lábio azul-marinho sobre a faixa clara que o atlas do GLB pinta no fundo do tampo (o concept
-  // tem o tampo azul até a parede): caixas no espaço do GLB (z de/até, y, altura) levadas pela matriz do banco.
-  const TAMPA_BANCO = [[-0.1875, -0.0885, 0.5805, 0.005], [-0.0925, -0.0885, 0.5765, 0.004]];
-  const mm = (v) => Math.round(v * 1e4) / 1e4;
+  // A faixa clara do fundo do tampo é o atlas do GLB pintando faces no plano do assento (y ≥ 0,14, atrás de
+  // z −0,092 no GLB): elas passam a ler o azul do próprio assento (uv 0,36/0,65), sem caixa nem degrau.
+  const pintaFaixa = (m) => {
+    const g = m.isMesh && m.geometry, uv = g && g.attributes.uv, p = g && g.attributes.position, ix = g && g.index;
+    if (!uv || !ix || g.userData.faixaAzul) return;
+    for (let t = 0; t < ix.count; t += 3) {
+      const v = [ix.getX(t), ix.getX(t + 1), ix.getX(t + 2)];
+      if (v.reduce((s, k) => s + p.getY(k), 0) / 3 < 0.14 || v.reduce((s, k) => s + p.getZ(k), 0) / 3 > -0.092) continue;
+      for (const k of v) uv.setXY(k, 0.36, 0.65);
+    }
+    uv.needsUpdate = true; g.userData.faixaAzul = true;
+  };
   function banco(x, z, wx, wz, frente) {
     if (!temProp('piscina_banco')) return addBox(wx, 0.58, wz, MAT.chair, x, 0, z);
     addBox(wx, 0.58, wz, OCULTO, x, 0, z, { cast: false });
     const glb = encaixa('piscina_banco', x, 0, z, Math.max(wx, wz), 0.58, Math.min(wx, wz), frente);
-    if (glb) {
-      glb.updateMatrix();
-      for (const [z0, z1, y, h] of TAMPA_BANCO) {
-        const t = new THREE.Box3(new THREE.Vector3(-0.4865, 0, z0), new THREE.Vector3(0.4865, 0, z1)).applyMatrix4(glb.matrix);
-        addBox(mm(t.max.x - t.min.x), h, mm(t.max.z - t.min.z), MAT.navy, mm((t.min.x + t.max.x) / 2), y, mm((t.min.z + t.max.z) / 2),
-          { collide: false, cast: false });
-      }
-    }
+    if (glb) glb.traverse(pintaFaixa);
     return glb;
   }
   for (const corridor of SIDE_CORRIDORS) {
