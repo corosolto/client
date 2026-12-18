@@ -172,7 +172,7 @@ Os 17 contratos visuais rodam uma vez cada, sem perda ou duplicação (PI4). O p
 `eval:operacao-flavio` continua sequencial e completo; no CI, os 50 mutantes de collider usam
 quatro shards disjuntos, e core, menu, online, integração, comportamento e escolta são passos próprios.
 
-Distribuição do `pr-fast` (17/11/2026): `setup` instala e constrói uma vez; dez lotes de ~7 min
+Distribuição do `pr-fast` (17/11/2026): `setup` instala e constrói uma vez; doze lotes de ~7 min
 (`reguas-e-site-a`, `reguas-e-site-b`, `mapas-e-site`, `invariantes-mapas`, `equipamento-tp-corpo`, `equipamento-tp-origem`,
 `economia-ak-hud`, `operacao-flavio`, `operacao-flavio-e-mantle`, `contratos-visuais-mapas`,
 `contratos-visuais-personagens-a`, `contratos-visuais-personagens-b`) mais o `soundscape` rodam em paralelo; `build` agrega e `dco` corre à
