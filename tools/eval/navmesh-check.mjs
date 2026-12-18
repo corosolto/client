@@ -51,9 +51,12 @@ const COM_REGRA = [
   'quebrada', 'mansao', 'corrego', 'velho_oeste', 'campomorro', 'penitenciaria',
 ];
 const REGRA = /STEP ?\* ?STEP ?\* ?2\.4|STEP\*STEP\*2\.4/;
+/* De qual arquivo vem o build de cada id. A conferência abaixo usa o REGISTRO
+   (MAPS[id].build.name) como fonte da verdade e compara com esta tabela: se o
+   arquivo aqui deixar de definir aquele build, a lista envelheceu e a régua avisa. */
 const ARQUIVO_DO_MAPA = {
   ferro_velho: 'map_ferrovelho.js', escadao: 'map_escadao.js', praca_poderes: 'map_brasilia.js',
-  amazonia: 'map_amazonia.js', lajes: 'map_lajes.js', piscina_treta: 'map_piscina.js',
+  amazonia: 'map_amazonia.js', lajes: 'map_lajes_authored.js', piscina_treta: 'map_piscina.js',
   loja_h: 'map_havan.js', atacadao_treta: 'map_atacadao.js', obras_prefeitura: 'map_obras.js',
   parque_treta: 'map_parque.js', upa_24h: 'map_upa.js', posto_treta: 'map_posto.js',
   quebrada: 'map_quebrada.js', mansao: 'map_mansao.js', corrego: 'map_corrego.js',
@@ -329,18 +332,25 @@ async function medir(id) {
    mapa de JSON) são listados no relatório, não reprovados. */
 const deriva = [];
 const foraDoRegistro = [];
+const candidatos = fs.readdirSync(path.join(ROOT, 'public/js')).filter((f) => /^map_.*\.js$/.test(f));
+const fonteDe = (nome) => candidatos.find((f) => {
+  const src = fs.readFileSync(path.join(ROOT, 'public/js', f), 'utf8');
+  return new RegExp(`export (async )?function ${nome}\\b`).test(src);
+});
 for (const id of Object.keys(MAPS)) {
   const nome = MAPS[id].build?.name || '';
-  const arquivo = `map_${nome.replace(/^build/, '').toLowerCase()}.js`;
-  const candidatos = fs.readdirSync(path.join(ROOT, 'public/js')).filter((f) => /^map_.*\.js$/.test(f));
-  const achado = candidatos.find((f) => {
-    const src = fs.readFileSync(path.join(ROOT, 'public/js', f), 'utf8');
-    return new RegExp(`export (async )?function ${nome}\\b`).test(src);
-  });
+  const achado = fonteDe(nome);
   if (!achado) continue;
   const src = fs.readFileSync(path.join(ROOT, 'public/js', achado), 'utf8');
   if (!REGRA.test(src)) continue;
   if (!COM_REGRA.includes(id)) deriva.push(`${id} (${achado})`);
+}
+/* a tabela de arquivos tem que continuar batendo com o registro */
+for (const id of COM_REGRA) {
+  const nome = MAPS[id]?.build?.name || '';
+  const achado = fonteDe(nome);
+  if (!achado) { deriva.push(`${id}: build ${nome} não encontrado em public/js`); continue; }
+  if (achado !== ARQUIVO_DO_MAPA[id]) deriva.push(`${id}: tabela diz ${ARQUIVO_DO_MAPA[id]} e o registro diz ${achado}`);
 }
 for (const arquivo of fs.readdirSync(path.join(ROOT, 'public/js'))) {
   if (!/^map_.*\.js$/.test(arquivo)) continue;
