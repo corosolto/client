@@ -1129,10 +1129,23 @@ export function buildPoolDay(scene, T) {
      O salão central fica limpo. Os pontos de cobertura são retornos de parede, armários
      e bancos encostados; nenhuma ilha solta decide o fluxo e nada nasce dentro da água. */
   /* Banco de vestiário: wx×wz é a caixa no mundo; o comprimento do GLB vira o lado maior. */
+  // Tampa e lábio azul-marinho sobre a faixa clara que o atlas do GLB pinta no fundo do tampo (o concept
+  // tem o tampo azul até a parede): caixas no espaço do GLB (z de/até, y, altura) levadas pela matriz do banco.
+  const TAMPA_BANCO = [[-0.1875, -0.0885, 0.5805, 0.005], [-0.0925, -0.0885, 0.5765, 0.004]];
+  const mm = (v) => Math.round(v * 1e4) / 1e4;
   function banco(x, z, wx, wz, frente) {
     if (!temProp('piscina_banco')) return addBox(wx, 0.58, wz, MAT.chair, x, 0, z);
     addBox(wx, 0.58, wz, OCULTO, x, 0, z, { cast: false });
-    return encaixa('piscina_banco', x, 0, z, Math.max(wx, wz), 0.58, Math.min(wx, wz), frente);
+    const glb = encaixa('piscina_banco', x, 0, z, Math.max(wx, wz), 0.58, Math.min(wx, wz), frente);
+    if (glb) {
+      glb.updateMatrix();
+      for (const [z0, z1, y, h] of TAMPA_BANCO) {
+        const t = new THREE.Box3(new THREE.Vector3(-0.4865, 0, z0), new THREE.Vector3(0.4865, 0, z1)).applyMatrix4(glb.matrix);
+        addBox(mm(t.max.x - t.min.x), h, mm(t.max.z - t.min.z), MAT.navy, mm((t.min.x + t.max.x) / 2), y, mm((t.min.z + t.max.z) / 2),
+          { collide: false, cast: false });
+      }
+    }
+    return glb;
   }
   for (const corridor of SIDE_CORRIDORS) {
     const side = corridor.axisX < 0 ? -1 : 1;
