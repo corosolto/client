@@ -105,7 +105,7 @@ export const MAPS = {
     ambience: ['rat', 'pigeonGround', 'parrot', 'calango', 'lagarto', 'sertaoGoat', 'sertaoHen', 'sertaoChick'],
   },
   invasao_javaporcos: { name: 'Cidade Invadida', ...JAVAPORCOS_META },
-  distrito_rural: { name: 'Distrito Rural', ...JAVAPORCOS_META },
+  distrito_rural: { name: 'Distrito Rural', ...JAVAPORCOS_META, props: [...JAVAPORCOS_META.props, 'pilha_pneus'] },
   vila_da_mata: { name: 'Vila da Mata', ...JAVAPORCOS_META },
   operacao_flavio: { name: 'Operação Flávio',
     objectiveMode: 'escort',

@@ -1,6 +1,7 @@
 /* Cinturão de mata a partir de r = 54: 9 m exploráveis com colisor por tronco, depois parede.
    A mata É o limite do mapa — não existe cerca-caixote. Brief: docs/maps/invasao-javaporcos.md. */
 import * as THREE from 'three';
+import { remodelarCapimCidadeSul } from './map_javaporcos_acabamento_sul.js';
 import { mergeGeometries } from '../vendor/addons/utils/BufferGeometryUtils.js';
 import { CIDADE, MATA_R, HALF, EIXOS, TRILHAS, distTrilha, distPasto, paraMundo, CLAREIRA_R, corteCorrego } from './map_javaporcos_relevo.js';
 
@@ -448,7 +449,7 @@ export const TRILHAS_IDS = TRILHAS.map((t) => t.id);
 export const CERCA_R = CIDADE + 1.2;
 const VAO_PORTEIRA = [[0, 7.6], [22, 2.8], [-22, 2.8]];
 
-export function construirPasto(kit, campo, rnd) {
+export function construirPasto(kit, campo, rnd, cidadeSul = false) {
   const { root, colliders, occluders, MAT } = kit;
   const noPasto = (x, z) => { const r = Math.max(Math.abs(x), Math.abs(z)); return r > CIDADE + 0.15 && r < MATA_R - 0.3; };
   const cartao = () => {
@@ -476,8 +477,11 @@ export function construirPasto(kit, campo, rnd) {
       const f = (Math.max(Math.abs(px), Math.abs(pz)) - CIDADE) / (MATA_R - CIDADE);
       const alto = (0.28 + 0.3 * f + rnd() * 0.22) * (dp < 1.6 ? 0.6 : 1);
       const largo = 0.5 + rnd() * 0.35;
-      capim.push(matriz(px, campo.amostra(px, pz) - 0.02, pz, rnd() * 6.283, largo, alto, largo));
-      capimCor.push(tom(Math.min(1, secura(px, pz) * 0.8 + rnd() * 0.35)));
+      const ry = rnd() * 6.283;
+      const cor = tom(Math.min(1, secura(px, pz) * 0.8 + rnd() * 0.35));
+      const altura = cidadeSul ? remodelarCapimCidadeSul(px,pz,alto,cor) : alto;
+      capim.push(matriz(px, campo.amostra(px, pz) - 0.02, pz, ry, largo, altura, largo));
+      capimCor.push(cor);
     }
   }
   for (let i = 0; i < 90; i++) {
@@ -488,8 +492,11 @@ export function construirPasto(kit, campo, rnd) {
       const px = ox + (rnd() - 0.5) * 1.8, pz = oz + (rnd() - 0.5) * 1.8;
       if (!noPasto(px, pz) || distPasto(px, pz) < 1.9 || corteCorrego(px, pz) > 0.4) continue;
       const alto = 0.9 + rnd() * 0.65, largo = 0.9 + rnd() * 0.5;
-      touceiras.push(matriz(px, campo.amostra(px, pz) - 0.03, pz, rnd() * 6.283, largo, alto, largo));
-      touceiraCor.push(tom(0.3 + rnd() * 0.6));
+      const ry = rnd() * 6.283;
+      const cor = tom(0.3 + rnd() * 0.6);
+      const altura = cidadeSul ? remodelarCapimCidadeSul(px,pz,alto,cor) : alto;
+      touceiras.push(matriz(px, campo.amostra(px, pz) - 0.03, pz, ry, largo, altura, largo));
+      touceiraCor.push(cor);
     }
   }
 

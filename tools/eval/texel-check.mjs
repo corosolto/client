@@ -206,9 +206,12 @@ function classe(nome) {
   return 'estrutural';
 }
 
-function mediraMalha(o) {
-  const mats = Array.isArray(o.material) ? o.material : [o.material];
-  const m = mats.find((x) => x && x.map) || mats[0];
+const materialVisivel = m => m.visible !== false;
+
+function mediraMalha(o, incluirMaterial = materialVisivel) {
+  const mats = (Array.isArray(o.material) ? o.material : [o.material]).filter(m => m && incluirMaterial(m));
+  if (!mats.length) return null;
+  const m = mats.find(m => m.map) || mats[0];
   const g = o.geometry;
   if (!g || !g.attributes?.position || !g.attributes?.uv) return null;
 
@@ -396,6 +399,31 @@ function medirMapa(id, T) {
 /* ---------------------------------------------------------------------------
    3. AS CLÁUSULAS
    ------------------------------------------------------------------------- */
+if (arg('provar-proxies')) {
+  const mutante = arg('mutante');
+  if (mutante && mutante !== 'ignorar-visibilidade') throw Error('Mutação de texel desconhecida.');
+  const g = bootGame('distrito_rural', { textures: initTextures() });
+  const alvos = ['alimento-rural-7', 'saque-racao'];
+  const proxies = [];
+  g.world.root.updateMatrixWorld(true);
+  for (const id of alvos) {
+    const alvo = g.world.foodMesh(id);
+    if (!alvo) throw Error(`Prova de texel sem o alvo ${id}.`);
+    for (const estado of ['inteiro', 'revirado']) {
+      const sacaria = alvo.getObjectByName(estado)?.getObjectByName('distrito-sacos-de-racao');
+      if (!sacaria?.isMesh) throw Error(`Prova de texel sem malha de sacaria: ${id}/${estado}.`);
+      const proxy = sacaria.clone();
+      proxy.material = new THREE.MeshBasicMaterial({visible:false});
+      proxies.push(proxy);
+    }
+  }
+  if (!proxies.length) throw Error('Prova de texel sem proxies de sacaria.');
+  const incluir = mutante ? () => true : materialVisivel;
+  const medidos = proxies.filter(o => mediraMalha(o, incluir)).length;
+  console.log(JSON.stringify({alvos, proxies:proxies.length, medidos, mutante:mutante || null}));
+  process.exit(medidos ? 1 : 0);
+}
+
 const T = initTextures();
 const linhas = [];
 for (const id of ALVO) {

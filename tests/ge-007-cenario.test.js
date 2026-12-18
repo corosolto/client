@@ -12,6 +12,8 @@ test('scenario lookup recognizes only the named URL parameter', () => {
   assert.equal(scenario.map, 'piscina_treta');
   assert.equal(scenario.character, 'esquerdomacho');
   assert.equal(scenario.team, 'E');
+  const corrego = cenarioDaUrl('?cenario=corrego-margem-ponte');
+  assert.deepEqual({ ...corrego }, { map: 'corrego', rounds: 5, character: 'esquerdomacho', team: 'E', weapon: 'ak', x: -4.1, y: 0, z: -19, yaw: -2.611743584133727, pitch: -0.11, cena: { cenaTravessia: '1' } });
 });
 
 test('real round and respawn restore the scenario loadout', () => {
@@ -100,6 +102,8 @@ test('scenario exit tears down then reloads without the scenario, auto launch an
   const saidaWebview = urlDeSaidaDoCenario('https://www.corosolto.com.br/?cenario=piscina-vestiario-canto&jogo=1');
   assert.equal(saidaWebview, 'https://www.corosolto.com.br/?jogo=1');
   assert.equal(webview(saidaWebview), null);
+  // a bandeira de cena fica no cenário: o menu depois da saída abre o mapa comum
+  assert.equal(urlDeSaidaDoCenario('https://www.corosolto.com.br/?cenario=corrego-margem-ponte&jogo=1&cenaTravessia=1&utm_source=x'), 'https://www.corosolto.com.br/?jogo=1&utm_source=x');
   assert.equal(webview('https://www.corosolto.com.br/'), 'https://www.corosolto.com.br/app');
   // entrada sem `jogo=1` que a borda deixou passar (`sala=` vazio, tela no caminho): reiniciar e sair seguem no jogo
   const { buscaLimpaDoCenario } = await import('../public/js/cenarios.js');
@@ -177,7 +181,7 @@ test('scenario settings keep live preferences and isolate forced values', async 
   const source = await readFile(new URL('../public/js/main.js', import.meta.url), 'utf8');
   const expression = source.match(/: cenarioLancamento \? (.*)\n    : ehMapaJavaporcos/)[1];
   const settings = { sens: 1, invertY: false, quality: 'low', fxFlash: 'off', camView: 'third', wpnMode: 'primary', allyBots: 2, enemyBots: 3, difficulty: 'hard', pinnedChars: ['x'] };
-  const match = new Function('settings', `return ${expression}`)(settings);
+  const match = new Function('settings', 'ehMapaJavaporcos', 'mapaLancamento', 'equipeJavaporcos', `return ${expression}`)(settings, () => false, 'piscina_treta', null);
   settings.sens = 2; settings.invertY = true;
   assert.equal(match.sens, 2); assert.equal(match.invertY, true);
   match.sens = 1.5; assert.equal(settings.sens, 1.5);
@@ -188,6 +192,22 @@ test('scenario settings keep live preferences and isolate forced values', async 
   settings.camView = 'third'; match.camView = 'shoulder';
   assert.equal(match.camView, 'shoulder'); assert.equal(settings.camView, 'third');
   match.pinnedChars.push('y'); assert.deepEqual(settings.pinnedChars, ['x']);
+});
+
+test('a horde scenario plays the default rules and defenders, whatever was saved', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const { regrasDaInvasao } = await import('../public/js/javaporcos_partida.js');
+  const source = await readFile(new URL('../public/js/main.js', import.meta.url), 'utf8');
+  const expression = source.match(/: cenarioLancamento \? (.*)\n    : ehMapaJavaporcos/)[1];
+  const { ehMapaJavaporcos } = await import('../public/js/maps.js');
+  const { equipeJavaporcos } = await import('../public/js/javaporcos_equipe.js');
+  const settings = { javaporcos: { times: 3, defensores: 5, fim: 'tempo', minutos: 9, wipe: 'partida', criterio: 'abates' }, allyBots: 7, enemyBots: 4, pinnedChars: [] };
+  const match = new Function('settings', 'ehMapaJavaporcos', 'mapaLancamento', 'equipeJavaporcos', `return ${expression}`)(settings, ehMapaJavaporcos, 'vila_da_mata', equipeJavaporcos);
+  assert.deepEqual(regrasDaInvasao(match.javaporcos), regrasDaInvasao({}));
+  // defensores padrão da horda solo, não o adversário único dos outros mapas
+  assert.equal(match.allyBots, 3); assert.equal(match.enemyBots, 0); assert.equal(match.javaporcos.defensores, 4);
+  assert.equal(regrasDaInvasao(match.javaporcos).times, 2);
+  assert.equal(regrasDaInvasao(match.javaporcos).ondas, 8);
 });
 
 test('scenario launch uses captured effective mode in roster and counter', async () => {
@@ -204,10 +224,14 @@ test('scenario round count lives in the scenario entry', async () => {
   // a tabela é a fonte: todo cenário traz um teto válido, então o padrão do roundsDoCenario nunca entra
   const { IDS_DE_CENARIO } = await import('../public/js/cenarios.js');
   const { roundsDoCenario, sanitizeRounds } = await import('../public/js/game.js');
+  const { MAPS, resolveMapId } = await import('../public/js/maps.js');
   for (const id of IDS_DE_CENARIO) {
     const c = cenarioDaUrl(`?cenario=${id}`);
     assert.equal(sanitizeRounds(c.rounds), c.rounds, `${id}: teto inválido na tabela`);
     assert.equal(roundsDoCenario(c), c.rounds, id);
+    // o Game compara com o id resolvido: apelido (fy_*) na tabela nunca casaria
+    assert.equal(resolveMapId(c.map), c.map, `${id}: mapa fora do id canônico`);
+    assert.ok(MAPS[c.map], `${id}: mapa inexistente`);
   }
   const { readFile } = await import('node:fs/promises');
   const game = await readFile(new URL('../public/js/game.js', import.meta.url), 'utf8');
@@ -215,8 +239,9 @@ test('scenario round count lives in the scenario entry', async () => {
   // o teto do cenário passa pelo sanitizeRounds, como qualquer partida, e não é reescrito depois
   assert.match(game, /if \(cenarioDaPartida\) roundsMax = roundsDoCenario\(cenarioDaPartida\);\n\s*const requestedRounds = sanitizeRounds\(roundsMax\);/);
   assert.doesNotMatch(game, /this\._roundsMax = this\.cenario\.rounds/);
-  // CTF e arena offline na Piscina não recebem o cenário, nem passado direto ao construtor
-  assert.match(game, /const cenarioDaPartida = !this\.online && !this\.ctf && !this\.arena && this\._mapId === 'piscina_treta' \? cenario : null;/);
+  // CTF, arena e mapa diferente do que o cenário nomeia não recebem o cenário, nem passado direto ao construtor
+  assert.match(game, /const cenarioDaPartida = !this\.online && !this\.ctf && !this\.arena && this\._mapId === cenario\?\.map \? cenario : null;/);
+  assert.doesNotMatch(game, /this\._mapId === 'piscina_treta' \? cenario/);
   // a arma do adversário é a do cenário, não sorteada: Antes e Depois mostram a mesma cena
   assert.match(main, /: cenarioLancamento \? Array\.from\(\{ length: tamanhoArmas \* 2 \}, \(\) => cenarioLancamento\.weapon\)\n\s*: pickMatchWeapons\(/);
   // o card VS mostra o mesmo teto que o Game usa
@@ -339,6 +364,9 @@ test('tuning parameters on the scenario link do not reach the game', async () =>
   assert.equal(cena.cenario, true);
   assert.equal(cena.busca, '?cenario=piscina-vestiario-canto&jogo=1');
   assert.deepEqual(cenaAjustada, cena);
+  // a bandeira de cena da linha entra no link antes de o módulo do mapa ler a busca
+  assert.equal(rodar('cenaTravessia=0&cenario=corrego-margem-ponte&pace=1').busca, '?cenario=corrego-margem-ponte&jogo=1&cenaTravessia=1');
+  assert.equal(rodar('cenario=piscina-vestiario-canto&cenaTravessia=1').busca, '?cenario=piscina-vestiario-canto&jogo=1');
   // `jogo=1` entra sempre no link limpo, que o reiniciar recarrega: abrir o cenário é escolher jogar
   assert.deepEqual(rodar('botfair=0&cenario=piscina-vestiario-canto&jogo=1'), { ...cena, busca: '?cenario=piscina-vestiario-canto&jogo=1' });
   // convite manda: com `sala` não há cenário nem limpeza
@@ -349,23 +377,24 @@ test('the page cleans the scenario link before any other script reads the URL', 
   const { readFile } = await import('node:fs/promises');
   const vm = await import('node:vm');
   const astro = await readFile(new URL('../src/pages/index.astro', import.meta.url), 'utf8');
-  const { buscaLimpaDoCenario, IDS_DE_CENARIO, PARAMETROS_DE_ORIGEM } = await import('../public/js/cenarios.js');
+  const { buscaLimpaDoCenario, IDS_DE_CENARIO, CENAS_DE_CENARIO, PARAMETROS_DE_ORIGEM } = await import('../public/js/cenarios.js');
   // apibase (`api`), contagem (`debug`), o tema (`ui`) e o i18n (`lang`) leem a busca ao carregar: o primeiro script da página limpa antes
   const head = astro.slice(astro.indexOf('<head>'));
   const primeiro = head.match(/<script\b[^>]*>([\s\S]*?)<\/script>/);
-  assert.match(primeiro[0], /^<script is:inline define:vars=\{\{ IDS_DE_CENARIO, PARAMETROS_DE_ORIGEM \}\}>/);
-  assert.match(astro, /^import \{ IDS_DE_CENARIO, PARAMETROS_DE_ORIGEM \} from '\.\.\/\.\.\/public\/js\/cenarios\.js';$/m);
+  assert.match(primeiro[0], /^<script is:inline define:vars=\{\{ IDS_DE_CENARIO, CENAS_DE_CENARIO, PARAMETROS_DE_ORIGEM \}\}>/);
+  assert.match(astro, /^import \{ IDS_DE_CENARIO, CENAS_DE_CENARIO, PARAMETROS_DE_ORIGEM \} from '\.\.\/\.\.\/public\/js\/cenarios\.js';$/m);
   const rodar = (search) => {
     const loc = { pathname: '/jogar', search, hash: '#x' };
     const history = { state: { s: 1 }, replaceState(estado, _t, url) { assert.deepEqual(estado, { s: 1 }); const u = new URL(url, 'https://example.test'); loc.pathname = u.pathname; loc.search = u.search; loc.hash = u.hash; } };
-    vm.runInNewContext(primeiro[1], { location: loc, history, URLSearchParams, IDS_DE_CENARIO, PARAMETROS_DE_ORIGEM });
+    vm.runInNewContext(primeiro[1], { location: loc, history, URLSearchParams, IDS_DE_CENARIO, CENAS_DE_CENARIO, PARAMETROS_DE_ORIGEM });
     return loc;
   };
   const casos = ['', '?api=/review-api&debug=1', '?cenario=piscina-vestiario-canto',
     '?api=/review-api&cenario=piscina-vestiario-canto&debug=1&ui=legacy&lang=en&botfair=0',
     '?jogo=1&lang=en&cenario=piscina-vestiario-canto', '?cenario=nao-existe&api=/x', '?sala=ABC&cenario=piscina-vestiario-canto&api=/x',
     '?cenario=piscina-vestiario-canto&cenario=outro&oficina=1',
-    '?utm_source=ge007&cenario=piscina-vestiario-canto&utm_medium=share&utm_campaign=piscina&treta=x&gclid=1&botfair=0'];
+    '?utm_source=ge007&cenario=piscina-vestiario-canto&utm_medium=share&utm_campaign=piscina&treta=x&gclid=1&botfair=0',
+    '?cenario=corrego-margem-ponte', '?cenaTravessia=0&cenario=corrego-margem-ponte&utm_source=x', '?cenario=piscina-vestiario-canto&cenaTravessia=1'];
   for (const busca of casos) {
     const loc = rodar(busca);
     assert.equal(loc.search, buscaLimpaDoCenario(busca) ?? busca, busca);
@@ -378,7 +407,11 @@ test('the page cleans the scenario link before any other script reads the URL', 
   const campanha = rodar('?utm_source=ge007-review&utm_medium=share&utm_campaign=piscina&treta=abc&botfair=0&cenario=piscina-vestiario-canto');
   assert.equal(campanha.search, '?cenario=piscina-vestiario-canto&jogo=1&utm_source=ge007-review&utm_medium=share&utm_campaign=piscina');
   assert.deepEqual(atribuirVisita({ search: campanha.search }), { source: 'ge007-review', medium: 'share', campaign: 'piscina' });
-  assert.deepEqual([...IDS_DE_CENARIO], ['piscina-vestiario-canto']);
+  assert.deepEqual([...IDS_DE_CENARIO], ['piscina-vestiario-canto', 'corrego-margem-ponte', 'cidade-lixo-avenida', 'distrito-entrada']);
+  // a bandeira da cena vem da linha: o link não a desliga, e um cenário sem ela não a herda do link
+  assert.equal(rodar('?cenaTravessia=0&cenario=corrego-margem-ponte&utm_source=x').search, '?cenario=corrego-margem-ponte&jogo=1&cenaTravessia=1&utm_source=x');
+  assert.equal(rodar('?cenario=piscina-vestiario-canto&cenaTravessia=1').search, '?cenario=piscina-vestiario-canto&jogo=1');
+  assert.deepEqual(JSON.parse(JSON.stringify(CENAS_DE_CENARIO)), { 'corrego-margem-ponte': { cenaTravessia: '1' } });
 });
 
 test('the app landing keeps the scenario the game will read', async () => {
