@@ -88,7 +88,7 @@ jobs:
   # blocos `# ── <unidade>` inteiros entre lotes (o bloco do chars-mat fica por último:
   # a action studio-packs exporta STUDIO_PACK_ROOT para o resto do job).
 
-  reguas-e-site:
+  reguas-e-site-a:
     runs-on: ubuntu-latest
     needs: setup
     if: always()
@@ -216,6 +216,24 @@ jobs:
       - name: Retrato hero só para personagem com arquivo (#1231, com mutantes)
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: npm run eval:retratohero
+      - name: Todo mapa devolve o que o game.js consome
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: npm run eval:mapcontrato
+
+  reguas-e-site-b:
+    runs-on: ubuntu-latest
+    needs: setup
+    if: always()
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - name: Dependências e dist compartilhados
+        id: deps
+        uses: ./.github/actions/setup-ci-environment
+      # ── reguas-e-site ─────────────────────────────────────────────────────────
       - name: Rig por transplante encaixa cotovelo e punho, mão sem lâmina (com mutantes)
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: npm run eval:rigmaos
@@ -279,9 +297,6 @@ jobs:
       - name: Telemetria preserva modo real e consentimento
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: node tools/eval/telemetry-mode-check.mjs
-      - name: Todo mapa devolve o que o game.js consome
-        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
-        run: npm run eval:mapcontrato
       - name: Piscina fecha cantos, alturas e juntas (com controles negativos)
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: npm run eval:piscina-corners
@@ -1048,7 +1063,7 @@ jobs:
           path: tools/eval/out/contratos-visuais-mapas-materiais.json
           if-no-files-found: warn
 
-  contratos-visuais-personagens:
+  contratos-visuais-personagens-a:
     runs-on: ubuntu-latest
     needs: setup
     if: always()
@@ -1083,6 +1098,20 @@ jobs:
           name: contratos-visuais-ferro-balcao-tempos-${{ github.run_id }}
           path: tools/eval/out/contratos-visuais-ferro-balcao.json
           if-no-files-found: warn
+
+  contratos-visuais-personagens-b:
+    runs-on: ubuntu-latest
+    needs: setup
+    if: always()
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - name: Dependências e dist compartilhados
+        id: deps
+        uses: ./.github/actions/setup-ci-environment
       # ── contratos-visuais-visual-map ──────────────────────────────────────────
       - name: Contratos visuais de geometria e UV
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
@@ -1139,7 +1168,7 @@ jobs:
   # SKIPPED, e o ruleset aceita contexto obrigatório pulado como verde. Cancelado,
   # pulado ou vermelho em qualquer `needs` reprova.
   build:
-    needs: [setup, reguas-e-site, mapas-e-site, invariantes-mapas, equipamento-tp-corpo, equipamento-tp-origem, economia-ak-hud, operacao-flavio, operacao-flavio-e-mantle, contratos-visuais-mapas, contratos-visuais-personagens, soundscape]
+    needs: [setup, reguas-e-site-a, reguas-e-site-b, mapas-e-site, invariantes-mapas, equipamento-tp-corpo, equipamento-tp-origem, economia-ak-hud, operacao-flavio, operacao-flavio-e-mantle, contratos-visuais-mapas, contratos-visuais-personagens-a, contratos-visuais-personagens-b, soundscape]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

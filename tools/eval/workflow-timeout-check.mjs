@@ -36,8 +36,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const DIR = path.join(ROOT, '.github/workflows');
 const TETO_MAX = 30;
 /* Isenções NOMINAIS, com pior caso medido (histórico no git).
-   reguas-e-site: 30m16s no run 42009772988, cancelado em Fauna com fila anterior verde. */
-const TETO_ISENTO = { 'portao-browser.yml:portao': 45, 'ui-regression.yml:classify': 35, 'smoke-web.yml:chat-desktop': 40, 'ci.yml:reguas-e-site': 35, 'ci.yml:mapas-e-site': 35 };
+   reguas-e-site (job único, antes dos shards -a/-b): 30m16s no run 42009772988, cancelado em Fauna com fila anterior verde. */
+const TETO_ISENTO = { 'portao-browser.yml:portao': 45, 'ui-regression.yml:classify': 35, 'smoke-web.yml:chat-desktop': 40, 'ci.yml:reguas-e-site-a': 35, 'ci.yml:reguas-e-site-b': 35, 'ci.yml:mapas-e-site': 35 };
 /* O soundscape foi isolado justamente para ter fila curta: 10 min é contrato, não teto genérico. */
 const TETO_EXATO = { 'ci.yml:soundscape': 10 };
 
