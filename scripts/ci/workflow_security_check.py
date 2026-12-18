@@ -357,12 +357,12 @@ def selftest(source: str) -> list[str]:
         'fila-permissao-aninhada': ci.read_text(encoding='utf-8').replace('permissions:\n  contents: read', 'permissions:\n  contents:\n    nested: read', 1),
         'fila-permissao-escopo-desconhecido': ci.read_text(encoding='utf-8').replace('permissions:\n  contents: read', 'permissions:\n  made-up: read', 1),
         'fila-id-token-read': ci.read_text(encoding='utf-8').replace('permissions:\n  contents: read', 'permissions:\n  id-token: read', 1),
-        'fila-job-escreve': ci.read_text(encoding='utf-8').replace('  reguas-e-site:\n', '  reguas-e-site:\n    permissions:\n      contents: write\n', 1),
+        'fila-job-escreve': ci.read_text(encoding='utf-8').replace('  reguas-e-site-a:\n', '  reguas-e-site-a:\n    permissions:\n      contents: write\n', 1),
         'fila-release-if-aberto': ci.read_text(encoding='utf-8').replace("if: startsWith(github.ref, 'refs/tags/v')", "if: startsWith(github.ref, 'refs/tags/v') || true", 1),
         'fila-release-permissao-malformada': ci.read_text(encoding='utf-8').replace('    permissions:\n      contents: write', '    permissions: []', 1),
         'fila-permissao-so-no-job': ci.read_text(encoding='utf-8')
         .replace('permissions:\n  contents: read\n', '', 1)
-        .replace('  reguas-e-site:\n', '  reguas-e-site:\n    permissions:\n      contents: read\n', 1),
+        .replace('  reguas-e-site-a:\n', '  reguas-e-site-a:\n    permissions:\n      contents: read\n', 1),
     }
     missed += [n for n, mutado in fila.items() if not merge_group_failures({ci: mutado})]
     with tempfile.TemporaryDirectory() as tmp:
