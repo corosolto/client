@@ -27,6 +27,14 @@ export class Pose {
     this.parent = new Array(this.nodes.length).fill(-1);
     this.nodes.forEach((n, i) => n.listChildren().forEach((c) => { this.parent[this.index.get(c)] = i; }));
     this.byName = new Map(this.nodes.map((n, i) => [n.getName(), i]));
+    // o jogo monta só a cena padrão (`gltf.scene`): malha fora dela não chega à tela
+    this.naCena = new Set();
+    const marca = (n) => { this.naCena.add(this.index.get(n)); n.listChildren().forEach(marca); };
+    (this.root.getDefaultScene() || this.root.listScenes()[0])?.listChildren().forEach(marca);
+    // `cameraSpacePackage` tira essa câmera com a subárvore inteira: malha pendurada nela some
+    const tira = (n) => { this.naCena.delete(this.index.get(n)); n.listChildren().forEach(tira); };
+    const camera = this.noCameraJogo();
+    if (camera) tira(camera);
     this.anims = new Map(this.root.listAnimations().map((a) => [a.getName(), a]));
   }
 
@@ -81,7 +89,7 @@ export class Pose {
     const tris = [];
     for (const [i, n] of this.nodes.entries()) {
       const mesh = n.getMesh();
-      if (!mesh) continue;
+      if (!mesh || !this.naCena.has(i)) continue;
       const skin = n.getSkin();
       let jointMats = null;
       if (skin) {
@@ -138,14 +146,36 @@ export class Pose {
   // FOV vertical que o runtime usa no aspecto da tela (AuthoredViewModels.fov: meia-tangente
   // horizontal constante a partir do aspecto gravado na câmera do GLB).
   fovTela(fov, aspecto = 1.5) {
-    const ref = this.root.listCameras()[0]?.getAspectRatio() || 16 / 9;
+    const ref = this.cameraJogo().aspecto;
     return (2 * Math.atan(Math.tan((fov * Math.PI) / 360) * ref / aspecto) * 180) / Math.PI;
   }
 
-  // Matriz mundo→câmera do runtime: inversa da câmera embutida, depois o mount do frame.
-  camera(world, frame) {
-    const ci = this.byName.get('VIEWMODEL_CAMERA');
-    const inv = world[ci].clone().invert();
+  // Câmera que o jogo adota (authoredvm.js:373-381): 1ª PerspectiveCamera na travessia da cena padrão,
+  // matriz de mundo do repouso (antes do mixer) e aspecto do GLTFLoader (aspectRatio || 1).
+  // primeira câmera perspectiva da cena padrão, na ordem do `traverse` do three
+  noCameraJogo() {
+    const busca = (no) => {
+      if (no.getCamera()?.getType() === 'perspective') return no;
+      for (const filho of no.listChildren()) { const c = busca(filho); if (c) return c; }
+      return null;
+    };
+    const cena = this.root.getDefaultScene() || this.root.listScenes()[0];
+    let no = null;
+    for (const raiz of cena?.listChildren() || []) if ((no = busca(raiz))) break;
+    return no;
+  }
+
+  cameraJogo(rotulo = 'pacote') {
+    const no = this.noCameraJogo();
+    if (!no) throw new Error(`${rotulo}: embedded VIEWMODEL camera is missing`);
+    const repouso = this.mundo(this.nodes.map((n) => ({ t: n.getTranslation(), r: n.getRotation(), s: n.getScale() })));
+    const cam = no.getCamera();
+    return { no: no.getName(), fov: (cam.getYFov() * 180) / Math.PI, aspecto: cam.getAspectRatio() || 1, matriz: repouso[this.index.get(no)] };
+  }
+
+  // Matriz mundo→câmera do runtime: inversa da câmera do jogo, depois o mount do frame.
+  camera(frame) {
+    const inv = this.cameraJogo().matriz.clone().invert();
     const r = frame.rotDeg || [0, 0, 0];
     const mount = new Matrix4().compose(new Vector3(frame.x, frame.y, frame.z),
       new Quaternion().setFromEuler(new Euler(r[0] * Math.PI / 180, r[1] * Math.PI / 180, r[2] * Math.PI / 180)),

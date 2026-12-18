@@ -57,9 +57,8 @@ export async function reanimar({ arma, entrada, saida, receita, medir = false })
   const doc = pose.doc;
   const buffer = doc.getRoot().listBuffers()[0];
   const I = (n) => { const i = pose.byName.get(n); if (i == null) throw new Error(`${arma}: nó ${n} ausente`); return i; };
-  const frame = { ...(await frameDa(arma)), ...(receita.frame || {}) };
+  const frame = { ...(await frameDa(arma, { pose })), ...(receita.frame || {}) };
   const iGun = I(receita.corpo);
-  const iCam = I('VIEWMODEL_CAMERA');
   const L = 'l', R = 'r';
   const iU = { l: I('upperarm_l'), r: I('upperarm_r') };
   const iLo = { l: I('lowerarm_l'), r: I('lowerarm_r') };
@@ -74,7 +73,7 @@ export async function reanimar({ arma, entrada, saida, receita, medir = false })
   const gunPos0 = pos(gun0);
   // Espaço "arma em metros": origem e giro do nó da arma, sem a escala dele.
   const gunM0 = new Matrix4().compose(gunPos0, gunRot0, new Vector3(1, 1, 1));
-  const view0 = pose.camera(W0, frame);
+  const view0 = pose.camera(frame);
   const camRot0 = rot(view0.clone().invert());
   const escalaBraco = pos(W0[iLo.l]).distanceTo(pos(W0[iU.l]));
 
@@ -297,7 +296,7 @@ export async function reanimar({ arma, entrada, saida, receita, medir = false })
       const gl = parentGun.clone().invert().multiply(gunW);
       { const a = new Vector3(), q = new Quaternion(), s = new Vector3(); gl.decompose(a, q, s); trs[iGun] = { t: a.toArray(), r: [q.x, q.y, q.z, q.w], s: s.toArray() }; }
       W = pose.mundo(trs);
-      const view = pose.camera(W, frame);
+      const view = pose.camera(frame);
 
       // 2) Mão direita presa ao punho da arma (mesma relação do idle).
       const hR = P.clone().multiply(W0[iH.r]);

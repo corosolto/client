@@ -27,10 +27,10 @@ export function trsDoAds(pose, poseAds = true) {
 export async function simularAds({ arquivo, arma, ref, alca, massa, ads: adsExtra = {}, frame: frameExtra = {}, aspecto = 1.5, figura = '', cobertura = false, poseAds = true }) {
   const { VM_WEAPON } = await import(pathToFileURL(path.join(ROOT, 'public/js/data/vmconfig.js')).href);
   const ads = { ...VM_WEAPON[arma].ads, ...adsExtra };
-  const frame = { ...(await frameDa(arma)), ...frameExtra };
   const pose = await carregar(arquivo);
+  const frame = { ...(await frameDa(arma, { pose })), ...frameExtra };
   const W = pose.mundo(trsDoAds(pose, poseAds));
-  const cam = W[pose.byName.get('VIEWMODEL_CAMERA')].clone().invert();
+  const cam = pose.cameraJogo(arma).matriz.clone().invert();
   const refW = W[pose.byName.get(ref)];
   const cena = (v) => new THREE.Vector3(...v).applyMatrix4(refW).applyMatrix4(cam);
   const sock = (n) => new THREE.Vector3().setFromMatrixPosition(W[pose.byName.get(n)]).applyMatrix4(cam);

@@ -26,6 +26,9 @@
  *              reprovado (r2 e fix-grips, "luvas ~1,8× as da pistola") 10,5%.
  *  PG10 à vista a luva de apoio aparece ≥ 60% na câmera do runtime (pixels com a arma ÷ sem a
  *              arma, sem a manga estendida do runtime): m4 0,85, md97 0,77; shotgun do catálogo 0,39.
+ *  pacote      frame e projeção (matriz, FOV, aspecto) vêm da câmera que o jogo adota (authoredvm.js:373-381):
+ *              pacote sem ela é recusado antes de medir; a chave do frame é a que o jogo usa
+ *              para servir esse arquivo (vmFonteDe na rota K).
  *  PG11 enterra juntas dos dedos de apoio no máximo 1 cm dentro da malha (paridade de 5 raios
  *              + distância ao triângulo, dedo com luva = 0,9 cm): shotgun reprovada 1,74 cm.
  *
@@ -37,9 +40,10 @@
  *   node tools/eval/vm-pegada-k-check.mjs --mutantes # produtos reprovados do catálogo + ADS sem resíduo
  */
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { carregar, THREE } from '../viewmodels/prep/vmpose.mjs';
+import { carregar, io, THREE } from '../viewmodels/prep/vmpose.mjs';
 import { simularAds } from '../viewmodels/prep/vmads-sim.mjs';
 import { frameDa } from '../viewmodels/prep/vmpose-preview.mjs';
 import { desenhar } from '../viewmodels/prep/vmpose.mjs';
@@ -98,10 +102,22 @@ function centroPunho(pose, W, lado = 'l') {
   return o.clone().add(u.multiplyScalar(s[0] / 2)).add(v.multiplyScalar(s[1] / 2));
 }
 
-export async function medir(arma, raiz) {
+// Mutante do PG11: leva a junta à superfície mais próxima da malha e segue `fundo` para dentro.
+function enterrarJunta(p, malha, fundo) {
+  const cp = new Vector3(), perto = new Vector3();
+  let d = Infinity;
+  for (const tr of malha) { tr.closestPointToPoint(p, cp); const dd = cp.distanceTo(p); if (dd < d) { d = dd; perto.copy(cp); } }
+  const ray = new THREE.Ray(p.clone(), perto.clone().sub(p).normalize()), hit = new Vector3();
+  const dentro = malha.filter((tr) => ray.intersectTriangle(tr.a, tr.b, tr.c, false, hit)).length % 2 === 1;
+  const rumo = dentro ? p.clone().sub(perto) : perto.clone().sub(p);
+  p.copy(perto).addScaledVector(rumo.normalize(), fundo);
+}
+
+export async function medir(arma, raiz, { enterrar = '', chave = '' } = {}) {
   const cfg = ARMAS[arma];
   const arquivo = path.join(raiz, cfg.arquivo);
   const pose = await carregar(arquivo);
+  const frame = await frameDa(arma, { pose, chave, arquivo });
   const W = pose.mundo(pose.local('idle', 0));
   const metro = new Vector3().setFromMatrixScale(W[pose.byName.get('hand_r')]).x / 0.01;
   const out = { arma, arquivo };
@@ -144,14 +160,13 @@ export async function medir(arma, raiz) {
   if (cfg.checks.includes('PG8')) out.PG8 = corte('r', cfg.cabo);
   if (cfg.checks.includes('PG10')) {
     // Luva esquerda = triângulos de luva mais perto de hand_l que de hand_r.
-    const frame = await frameDa(arma);
     const hl = pos(W[pose.byName.get('hand_l')]), hr = pos(W[pose.byName.get('hand_r')]);
     const tris = pose.triangulos(W).map((t) => {
       if (!/Glove/i.test(t.mat)) return t;
       const c = new Vector3((t.p[0] + t.p[3] + t.p[6]) / 3, (t.p[1] + t.p[4] + t.p[7]) / 3, (t.p[2] + t.p[5] + t.p[8]) / 3);
       return c.distanceTo(hl) < c.distanceTo(hr) ? t : { ...t, mat: 'OutraMao' };
     });
-    const view = pose.camera(W, frame), fov = pose.fovTela(frame.fov, 1.5);
+    const view = pose.camera(frame), fov = pose.fovTela(frame.fov, 1.5);
     const com = await desenhar(tris, view, { fov });
     const sem = await desenhar(tris.filter((t) => /Glove|Cloth|Hand|OutraMao/i.test(t.mat)), view, { fov });
     const visivel = sem.luva > 0 ? com.luva / sem.luva : 0;
@@ -166,6 +181,7 @@ export async function medir(arma, raiz) {
     let pior = { junta: null, cm: 0 };
     for (const nome of [...dedos('l'), 'thumb_02_l', 'thumb_03_l']) {
       const p = pos(W[pose.byName.get(nome)]);
+      if (nome === enterrar) enterrarJunta(p, malha, 0.02 * metro);
       let d = Infinity, votos = 0;
       for (const tr of malha) { tr.closestPointToPoint(p, cp); d = Math.min(d, cp.distanceTo(p)); }
       for (const dir of raios) { ray.set(p, dir); let k = 0; for (const tr of malha) if (ray.intersectTriangle(tr.a, tr.b, tr.c, false, hit)) k++; if (k % 2) votos++; }
@@ -229,11 +245,12 @@ export async function mira(arma, raiz, ads = {}, frame = {}, poseAds = true) {
     PG9: { luvas: +(r.cobertura.luva * 100).toFixed(2), ok: r.cobertura.luva <= 0.08 } };
 }
 
-async function rodada(raiz, adsMutante = null) {
+async function rodada(raiz, adsMutante = null, armas = Object.keys(ARMAS)) {
   const linhas = [];
-  for (const arma of Object.keys(ARMAS)) {
+  for (const arma of armas) {
     const r = raiz === CATALOGO && ARMAS[arma].antes ? ARMAS[arma].antes : raiz;
-    const m = await medir(arma, r);
+    let m;
+    try { m = await medir(arma, r); } catch (e) { linhas.push({ arma, pacote: e.message, falhas: ['pacote'] }); continue; }
     if (ARMAS[arma].checks.includes('PG6')) {
       const { PG7, PG9, ...pg6 } = await mira(arma, r, adsMutante ? adsMutante(arma) : {});
       m.PG6 = pg6;
@@ -247,7 +264,7 @@ async function rodada(raiz, adsMutante = null) {
 }
 
 const servidos = await rodada(SERVIDO);
-for (const l of servidos) console.log(`${l.falhas.length ? 'FALHA' : 'ok   '} ${l.arma.padEnd(11)} ${ARMAS[l.arma].checks.map((k) => `${k}=${JSON.stringify(l[k])}`).join(' ')}`);
+for (const l of servidos) console.log(`${l.falhas.length ? 'FALHA' : 'ok   '} ${l.arma.padEnd(11)} ${l.pacote ? `pacote=${JSON.stringify(l.pacote)}` : ARMAS[l.arma].checks.map((k) => `${k}=${JSON.stringify(l[k])}`).join(' ')}`);
 let ok = servidos.every((l) => l.falhas.length === 0);
 
 if (process.argv.includes('--mutantes')) {
@@ -276,6 +293,99 @@ if (process.argv.includes('--mutantes')) {
     const r = await mira('revolver38', SERVIDO, {}, {}, false);
     console.log(`MUTANTE revolver-sem-pose-ads ${r.PG9.ok ? 'VERDE (CEGA)' : 'VERMELHO (mordeu)'} luvas=${r.PG9.luvas}%`);
     ok &&= !r.PG9.ok;
+  }
+  // Mutante 5: falange de apoio 2 cm dentro da shotgun servida — PG11 tem de reprovar com o frame resolvido.
+  {
+    const m = await medir('shotgun', SERVIDO, { enterrar: 'ring_02_l' });
+    const mordeu = Boolean(m.PG10) && m.PG11.junta === 'ring_02_l' && !m.PG11.ok;
+    console.log(`MUTANTE falange-enterrada ${mordeu ? 'VERMELHO (mordeu)' : 'VERDE (CEGA)'} PG11=${JSON.stringify(m.PG11)}`);
+    ok &&= mordeu;
+  }
+  // Mutante 6: cópia da shotgun servida sem câmera perspectiva (nó VIEWMODEL_CAMERA mantido; o jogo
+  // recusa as duas): a régua tem de recusar o pacote pela câmera, e não por outra razão.
+  for (const [nome, mutar] of [['sem-camera', (c) => c.dispose()], ['camera-ortografica', (c) => c.setType('orthographic').setXMag(1).setYMag(1)]]) {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vm-pegada-'));
+    try {
+      const doc = await io.read(path.join(SERVIDO, ARMAS.shotgun.arquivo));
+      doc.getRoot().listCameras().forEach(mutar);
+      fs.mkdirSync(path.dirname(path.join(tmp, ARMAS.shotgun.arquivo)), { recursive: true });
+      await io.write(path.join(tmp, ARMAS.shotgun.arquivo), doc);
+      const [linha] = await rodada(tmp, null, ['shotgun']);
+      const mordeu = /embedded VIEWMODEL camera is missing/.test(linha.pacote || '');
+      console.log(`MUTANTE pacote-${nome} ${mordeu ? 'VERMELHO (mordeu)' : 'VERDE (CEGA)'} falhas=${linha.falhas.join(',')} ${linha.pacote || ''}`);
+      ok &&= mordeu;
+    } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+  }
+  // Mutante 7: frame pela chave de família em vez da chave do pacote; revolver/revolver38 servem o mesmo
+  // arquivo, então só conferir o caminho não basta. Tem de reprovar pela chave.
+  for (const [arma, chave] of [['shotgun', 'shotgun'], ['revolver38', 'revolver']]) {
+    let erro = '';
+    try { await medir(arma, SERVIDO, { chave }); } catch (e) { erro = e.message; }
+    const mordeu = erro.includes(`chave do frame ${chave} não é a do pacote`);
+    console.log(`MUTANTE chave-errada ${arma.padEnd(11)} ${mordeu ? 'VERMELHO (mordeu)' : 'VERDE (CEGA)'} ${erro || 'mediu com a chave errada'}`);
+    ok &&= mordeu;
+  }
+  // Mutante 8: VIEWMODEL_CAMERA ortográfica + perspectiva deslocada 10 000 un. O jogo projeta pela
+  // perspectiva e a luva some; PG10 tem de reprovar por cobertura, não pelo pacote.
+  {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vm-pegada-'));
+    try {
+      const doc = await io.read(path.join(SERVIDO, ARMAS.shotgun.arquivo));
+      const antiga = doc.getRoot().listNodes().find((n) => n.getName() === 'VIEWMODEL_CAMERA').getCamera();
+      const nova = doc.createCamera('PERSPECTIVA_DESLOCADA').setType('perspective').setYFov(antiga.getYFov())
+        .setAspectRatio(antiga.getAspectRatio()).setZNear(antiga.getZNear()).setZFar(antiga.getZFar());
+      antiga.setType('orthographic').setXMag(1).setYMag(1);
+      (doc.getRoot().getDefaultScene() || doc.getRoot().listScenes()[0]).addChild(doc.createNode('PERSPECTIVA_DESLOCADA').setTranslation([10000, 0, 0]).setCamera(nova));
+      fs.mkdirSync(path.dirname(path.join(tmp, ARMAS.shotgun.arquivo)), { recursive: true });
+      await io.write(path.join(tmp, ARMAS.shotgun.arquivo), doc);
+      const [linha] = await rodada(tmp, null, ['shotgun']);
+      const mordeu = !linha.pacote && linha.falhas.includes('PG10') && linha.PG10.visivel === 0;
+      console.log(`MUTANTE camera-deslocada ${mordeu ? 'VERMELHO (mordeu)' : 'VERDE (CEGA)'} falhas=${linha.falhas.join(',')} PG10=${JSON.stringify(linha.PG10)} PG6=${JSON.stringify(linha.PG6)} ${linha.pacote || ''}`);
+      ok &&= mordeu;
+    } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+  }
+  // Mutante 9: malhas da shotgun numa cena secundária, câmera na padrão. O jogo monta só a cena
+  // padrão e não vê a arma; PG10 tem de reprovar por cobertura, não pelo pacote.
+  {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vm-pegada-'));
+    try {
+      const doc = await io.read(path.join(SERVIDO, ARMAS.shotgun.arquivo));
+      const raiz = doc.getRoot(), fora = doc.createScene('FORA_DA_CENA');
+      for (const n of raiz.listNodes().filter((no) => no.getMesh())) {
+        n.getParentNode()?.removeChild(n);
+        raiz.listScenes().forEach((c) => c.removeChild(n));
+        fora.addChild(n);
+      }
+      fs.mkdirSync(path.dirname(path.join(tmp, ARMAS.shotgun.arquivo)), { recursive: true });
+      await io.write(path.join(tmp, ARMAS.shotgun.arquivo), doc);
+      const [linha] = await rodada(tmp, null, ['shotgun']);
+      const mordeu = !linha.pacote && linha.falhas.includes('PG10') && linha.PG10.visivel === 0;
+      console.log(`MUTANTE malha-fora-da-cena ${mordeu ? 'VERMELHO (mordeu)' : 'VERDE (CEGA)'} falhas=${linha.falhas.join(',')} PG10=${JSON.stringify(linha.PG10)} ${linha.pacote || ''}`);
+      ok &&= mordeu;
+    } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+  }
+  // Mutante 10: malhas da shotgun penduradas na câmera perspectiva, mesma pose de mundo. O jogo tira a
+  // câmera com a subárvore (`cameraSpacePackage`) e não vê a arma; PG10 tem de reprovar por cobertura.
+  {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vm-pegada-'));
+    try {
+      const doc = await io.read(path.join(SERVIDO, ARMAS.shotgun.arquivo));
+      const camera = doc.getRoot().listNodes().find((n) => n.getCamera()?.getType() === 'perspective');
+      const invCamera = new THREE.Matrix4().fromArray(camera.getWorldMatrix()).invert();
+      const acima = new Set(); for (let n = camera; n; n = n.getParentNode()) acima.add(n);
+      for (const n of doc.getRoot().listNodes().filter((no) => no.getMesh() && !acima.has(no))) {
+        const local = invCamera.clone().multiply(new THREE.Matrix4().fromArray(n.getWorldMatrix()));
+        n.getParentNode()?.removeChild(n);
+        doc.getRoot().listScenes().forEach((c) => c.removeChild(n));
+        camera.addChild(n.setMatrix(local.toArray()));
+      }
+      fs.mkdirSync(path.dirname(path.join(tmp, ARMAS.shotgun.arquivo)), { recursive: true });
+      await io.write(path.join(tmp, ARMAS.shotgun.arquivo), doc);
+      const [linha] = await rodada(tmp, null, ['shotgun']);
+      const mordeu = !linha.pacote && linha.falhas.includes('PG10') && linha.PG10.visivel === 0;
+      console.log(`MUTANTE malha-sob-camera ${mordeu ? 'VERMELHO (mordeu)' : 'VERDE (CEGA)'} falhas=${linha.falhas.join(',')} PG10=${JSON.stringify(linha.PG10)} ${linha.pacote || ''}`);
+      ok &&= mordeu;
+    } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
   }
   // Mutante 2: produto novo com o ADS sem resíduo (só o socket `sight`) — PG6 tem de reprovar.
   for (const arma of ['md97', 'shotgun', 'm92']) {
