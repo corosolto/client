@@ -1,14 +1,15 @@
 import assert from 'node:assert/strict';
 import {bootGame,initTextures} from './harness.mjs';
-import {passoDominio,iniciarOnda} from '../../public/js/mode_javaporcos.js';
+import {passoDominio,iniciarOnda,WAVE_COUNTS} from '../../public/js/mode_javaporcos.js';
+import {PREP_SECONDS,COMBAT_SECONDS} from '../../public/js/javaporcos_ondas.js';
 import {encodeSnapshot,decodeSnapshot} from '../../public/js/netcodec.js';
-import {regrasDaInvasao,avaliarFimDaInvasao,repartirTerritorio} from '../../public/js/javaporcos_partida.js';
+import {regrasDaInvasao,avaliarFimDaInvasao,repartirTerritorio,resumoDoFimJavaporcos} from '../../public/js/javaporcos_partida.js';
 import {makeNetcode} from '../../public/js/netgame.js';
 const g=bootGame('invasao_javaporcos',{textures:initTextures(),bots:3,settings:{javaporcos:{times:3,fim:'infinito'}}});
 let failed=0;const test=(n,fn)=>{try{fn();console.log('✓ DISPUTA '+n);}catch(e){failed++;console.log('✗ DISPUTA '+n+': '+e.message.slice(0,160));}};
 test('dois times humanos e uma horda independente',()=>{assert.ok(g.combatants.some(c=>c.team==='B'&&!c._objectiveNpc));assert.equal(g.combatants.filter(c=>c.team==='J'&&c._objectiveNpc).length,64);});
 test('100% de domínio não encerra a partida',()=>{const s=g.objective.state;s.controle.fill(1);passoDominio(s,g.world.horda.setores,s.controle.map(()=>3),s.controle.map(()=>0),1);assert.equal(s.dominio,1);assert.equal(s.winner,null);});
-test('singleplayer infinito ultrapassa oito ondas',()=>{const s=g.objective.state;s.winner=null;s.wave=8;s.phase='prep';assert.equal(iniciarOnda(s),true);assert.equal(s.wave,9);assert.ok(s.remaining>0);});
+test('singleplayer infinito ultrapassa a sequência padrão',()=>{const s=g.objective.state;s.winner=null;s.wave=WAVE_COUNTS.length;s.phase='prep';assert.equal(iniciarOnda(s),true);assert.equal(s.wave,WAVE_COUNTS.length+1);assert.ok(s.remaining>0);});
 const packet={type:'snapshot',room:'j',tick:1,t:1,state:'live',owner:'',players:2,spectators:0,livre:{E:0,B:0},timeLeft:30,roundNum:1,scoreE:0,scoreB:0,roundKillsE:0,roundKillsB:0,ents:Array.from({length:80},(_,i)=>({id:i+1,name:'NPC',team:i<8?'E':i<16?'B':'J',bot:1,alive:true,x:0,y:0,z:0,yaw:0,pitch:0,hp:100,k:0,d:0}))};
 test('snapshot v8 comporta humanos e 64 javaporcos',()=>{const snap=decodeSnapshot(encodeSnapshot(packet,8));assert.equal(snap.ents.length,80);assert.equal(snap.ents.filter(e=>e.team==='J').length,64);});
 test('protocolos antigos recusam terceira facção',()=>{for(let v=2;v<=7;v++)assert.throws(()=>encodeSnapshot({...packet,ents:[packet.ents.at(-1)]},v),/objective_requires_v8/);});
@@ -17,7 +18,9 @@ test('fim da invasão independe do contador de rodadas',()=>{const s=g.objective
 test('um sobrevivente mantém o time mesmo com baixas',()=>{const s=estado();assert.equal(avaliarFimDaInvasao(s,regrasDaInvasao(),[{team:'E',alive:false},{team:'E',alive:true}]),null);assert.deepEqual(s.eliminados,[]);});
 test('wipe elimina só o time derrotado na disputa tripla',()=>{const s=estado();assert.equal(avaliarFimDaInvasao(s,regrasDaInvasao({times:3}),[{team:'E',alive:false},{team:'B',alive:true}]),null);assert.deepEqual(s.eliminados,['E']);assert.equal(avaliarFimDaInvasao(s,regrasDaInvasao({times:3}),[{team:'E',alive:false},{team:'B',alive:false}]),'J');});
 test('alternativa wipe da partida encerra na primeira equipe eliminada',()=>assert.equal(avaliarFimDaInvasao(estado(),regrasDaInvasao({times:3,wipe:'partida'}),[{team:'E',alive:false},{team:'B',alive:true}]),'J'));
-test('infinito ignora abates e relógio altos',()=>assert.equal(avaliarFimDaInvasao({...estado(),kills:10000,clock:100000},regrasDaInvasao(),[{team:'E',alive:true}]),null));
+test('infinito ignora abates e relógio altos',()=>assert.equal(avaliarFimDaInvasao({...estado(),kills:10000,clock:100000},regrasDaInvasao({fim:'infinito'}),[{team:'E',alive:true}]),null));
+test('solo padrão usa a programação de ondas; INFINITO, limites e multiplayer não têm teto',()=>{assert.equal(regrasDaInvasao().ondas,WAVE_COUNTS.length);assert.equal(regrasDaInvasao({fim:'ondas'}).ondas,WAVE_COUNTS.length);for(const fim of ['infinito','abates','mortes','tempo'])assert.equal(regrasDaInvasao({fim}).ondas,0,fim);assert.equal(regrasDaInvasao({},true).ondas,0);assert.equal(regrasDaInvasao({coop:true},true).ondas,0);});
+test('resumo apresenta total de ondas e duração só no preset de ondas',()=>{assert.equal(resumoDoFimJavaporcos(),`${WAVE_COUNTS.length} ONDAS · ~${Math.round(WAVE_COUNTS.length*(PREP_SECONDS+COMBAT_SECONDS)/60)} MIN · SOBREVIVA À ÚLTIMA`);assert.equal(resumoDoFimJavaporcos({fim:'infinito'}),'');});
 test('limites multiplayer são 1000 abates ou 30 minutos',()=>{for(const patch of [{kills:1000},{clock:1800}])assert.equal(avaliarFimDaInvasao({...estado(),...patch,territorio:{E:.2,B:.6,J:.2}},regrasDaInvasao({},true),[{team:'E',alive:true},{team:'B',alive:true}]),'B');});
 test('limite singleplayer configurável e empate sem favorecer um lado',()=>{assert.equal(avaliarFimDaInvasao({...estado(),kills:12},regrasDaInvasao({fim:'abates',abates:12}),[{team:'E',alive:true}]),'draw');assert.equal(avaliarFimDaInvasao(estado(),regrasDaInvasao({fim:'mortes',mortes:4}),[{team:'E',alive:true,deaths:4}]),'draw');});
 test('limite de mortes solo conta apenas o time do jogador, E ou B',()=>{const regras=regrasDaInvasao({times:3,fim:'mortes',mortes:4});for(const team of ['E','B']){const cs=[{team,alive:true,deaths:0},{team:team==='E'?'B':'E',alive:true,deaths:20}];assert.equal(avaliarFimDaInvasao(estado(),regras,cs,team),null);cs[0].deaths=4;assert.equal(avaliarFimDaInvasao(estado(),regras,cs,team),'draw');}});
@@ -40,4 +43,5 @@ test('join tardio casa animal com entidade reciclada e interpola posição',()=>
     o.state.winner='J';mp._netTick=1;mp.transicaoDeEstado('live','roundEnd',{E:0,B:0});assert.equal(resultado,'J');
   } finally {mp.dispose();g.online=false;}
 });
+test('disputa tripla entrega a última onda ao critério do limite, não ao time E',()=>{const o=g.objective,s=o.state,estadoJogo=g.state,end=g._endRound;const salvo={winner:s.winner,phase:s.phase,wave:s.wave,maxWaves:s.maxWaves,remaining:s.remaining,alive:s.alive,territorio:s.territorio,teamKills:s.teamKills,eliminados:s.eliminados};let fim;g._endRound=w=>{fim=w;};try{Object.assign(s,{winner:null,phase:'combat',wave:WAVE_COUNTS.length,maxWaves:WAVE_COUNTS.length,remaining:0,alive:[],territorio:{E:.1,B:.5,J:.4},teamKills:{E:3,B:9,J:1},eliminados:[]});g.state='live';o.update(.016);assert.equal(s.winner,'B');assert.equal(fim,'B');}finally{Object.assign(s,salvo);g.state=estadoJogo;g._endRound=end;}});
 process.exitCode=failed?1:0;

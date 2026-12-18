@@ -6,6 +6,7 @@ import bordaJson from "../../borda.json";
 import manifestoVm from '../../tools/viewmodels/vm-assets.manifest.json';
 import { compilarHeader, compilarRedirect, headersPara, redirectPara } from '../lib/regras-borda.mjs';
 import { PREFIXO_VM, indiceViewmodels, politicaCache, redirectDeHost, ttlBorda, viewmodelDoBucket } from './borda.mjs';
+import { USAGE_EVENT_PATH, USAGE_SCRIPT_PATH } from '../lib/usage-script.mjs';
 
 const REDIRECTS = bordaJson.redirects.map(compilarRedirect);
 const HEADERS = bordaJson.headers.map(compilarHeader);
@@ -141,7 +142,8 @@ export default {
   async fetch(request: Request, env: Env, ctx: Ctx): Promise<Response> {
     const url = new URL(request.url);
     ponteEnv(env);
-    if (request.method !== 'GET' && request.method !== 'HEAD')
+    if (url.pathname === USAGE_SCRIPT_PATH || url.pathname === USAGE_EVENT_PATH ||
+        (request.method !== 'GET' && request.method !== 'HEAD'))
       return (prepararResposta(await astro.fetch(request, env, ctx), url.pathname)).saida;
     const apex = redirectDeHost(url);
     if (apex) return apex;

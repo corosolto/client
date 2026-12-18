@@ -1,14 +1,21 @@
+import { WAVE_COUNTS, PREP_SECONDS, COMBAT_SECONDS } from './javaporcos_ondas.js';
 const natural = (value, fallback = 0) => Number.isSafeInteger(Number(value)) && Number(value) >= 0 ? Number(value) : fallback;
+export const ONDAS_SOLO = WAVE_COUNTS.length;
 export function regrasDaInvasao(raw = {}, multiplayer = false) {
-  const fim = ['infinito', 'abates', 'mortes', 'tempo'].includes(raw.fim) ? raw.fim : 'infinito';
+  const fim = ['ondas', 'infinito', 'abates', 'mortes', 'tempo'].includes(raw.fim) ? raw.fim : 'ondas';
   return {
     times: raw.coop === true ? 2 : multiplayer || raw.times === 3 ? 3 : 2,
+    ondas: !multiplayer && fim === 'ondas' ? ONDAS_SOLO : 0,
     abates: multiplayer ? natural(raw.abates, 1000) || 1000 : fim === 'abates' ? natural(raw.abates, 1000) || 1000 : 0,
     mortes: !multiplayer && fim === 'mortes' ? natural(raw.mortes, 20) || 20 : 0,
     segundos: multiplayer ? (natural(raw.minutos, 30) || 30) * 60 : fim === 'tempo' ? (natural(raw.minutos, 30) || 30) * 60 : 0,
     wipe: raw.wipe === 'partida' ? 'partida' : 'time',
     criterio: raw.criterio === 'abates' ? 'abates' : 'territorio',
   };
+}
+export const RESUMO_ONDAS = `${ONDAS_SOLO} ONDAS · ~${Math.round(ONDAS_SOLO * (PREP_SECONDS + COMBAT_SECONDS) / 60)} MIN · SOBREVIVA À ÚLTIMA`;
+export function resumoDoFimJavaporcos(raw = {}) {
+  return regrasDaInvasao(raw).ondas ? RESUMO_ONDAS : '';
 }
 export function vencedorPorLimite(state, regras) {
   const times = regras.times === 3 ? ['E', 'B', 'J'] : ['E', 'J'];

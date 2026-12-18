@@ -172,10 +172,10 @@ Os 17 contratos visuais rodam uma vez cada, sem perda ou duplicação (PI4). O p
 `eval:operacao-flavio` continua sequencial e completo; no CI, os 50 mutantes de collider usam
 quatro shards disjuntos, e core, menu, online, integração, comportamento e escolta são passos próprios.
 
-Distribuição do `pr-fast` (17/11/2026): `setup` instala e constrói uma vez; dez lotes de ~7 min
-(`reguas-e-site`, `mapas-e-site`, `invariantes-mapas`, `equipamento-tp-corpo`, `equipamento-tp-origem`,
+Distribuição do `pr-fast` (17/11/2026): `setup` instala e constrói uma vez; doze lotes de ~7 min
+(`reguas-e-site-a`, `reguas-e-site-b`, `mapas-e-site`, `invariantes-mapas`, `equipamento-tp-corpo`, `equipamento-tp-origem`,
 `economia-ak-hud`, `operacao-flavio`, `operacao-flavio-e-mantle`, `contratos-visuais-mapas`,
-`contratos-visuais-personagens`) mais o `soundscape` rodam em paralelo; `build` agrega e `dco` corre à
+`contratos-visuais-personagens-a`, `contratos-visuais-personagens-b`) mais o `soundscape` rodam em paralelo; `build` agrega e `dco` corre à
 parte. Antes eram 41 jobs atrás de um limite de 20 simultâneos na org, cada um pagando ~55 s fixos.
 Cada lote junta blocos `# ── <unidade>` inteiros, escolhidos pela duração medida (tempos por passo e o
 manifesto do `eval-duration-calibration`, que o pr-fast não lê: manifesto vencido não reprova PR).
@@ -195,6 +195,29 @@ o pre-push continua sequencial por padrão para não aumentar contenção na má
 
 Use a branch `staging` para validar combinações de PRs antes de produção.
 O workflow de staging deve apontar para `STAGING_URL`.
+
+## Medir custo e espera do CI
+
+Para comparar uma mudança de CI, guarde os IDs de uma janela de 14 dias por
+workflow (`gh run list --workflow <workflow> --created '<início>..<fim>' --json databaseId,attempt,event,createdAt,startedAt,headSha,conclusion`).
+Se a consulta atingir o limite, divida a janela. Para cada ID, leia de `1` até
+`attempt` com `gh run view <id> --attempt <n> --json jobs,conclusion`.
+
+- **Espera inicial:** `startedAt - createdAt` na primeira tentativa. A espera
+  entre jobs pode incluir dependências; só chame de fila o que conseguir separar.
+- **Tempo e custo:** publique mediana, p90 e tamanho da amostra por job. Some
+  `completedAt - startedAt` dos jobs executados para obter runner-min observados,
+  inclusive falhas e reruns. Trate esse total como tempo de execução, sem os
+  multiplicadores e arredondamentos da cobrança.
+- **Rerun verde:** conte runs cuja primeira tentativa falhou e uma tentativa
+  posterior do mesmo run passou. Mostre o denominador de runs que falharam e
+  quantos foram reexecutados; recuperação no mesmo SHA é um sinal de flake.
+- **Draft:** confirme o estado no log histórico de `portao-decide` ou
+  `smoke-decide`. Um `SKIPPED` também pode vir do diff ou de uma dependência.
+  Compare runs do mesmo evento, classe de PR e seleção de jobs.
+- **Pre-push:** guarde `pre-push: ok (…s)` do push normal e os tempos do
+  `runner-latest.json`. Compare a mesma seleção de suites e separe a espera pela
+  trava do tempo do hook.
 
 ## Depois do deploy
 

@@ -1,3 +1,5 @@
+// primeiro import de propósito: o link de cenário perde os outros parâmetros antes de o jogo ler a URL
+import './cenario-link.js';
 import { apresentarJavaporcos } from './javaporcos_intro.js';
 import { sincronizarOpcoesJavaporcos } from './javaporcos_opcoes.js';
 import { equipeJavaporcos } from './javaporcos_equipe.js';
@@ -11,7 +13,7 @@ import {initLoginPrompt,noteLoginPromptMatch} from './login-prompt.js';
 import {analyticsAllowed} from './privacy-preferences.js';
 import { contagem } from './contagem.js';   // contagem agregada sem id, independe do consentimento
 import { clientUuid, getAnonId } from './client-id.js';
-import {initTretaStore,equippedTretaSkin,equippedTretaEyewear,equippedTretaGlove,equippedTretaWeaponSkin,equippedTretaPack,tretaSkinPresentation,tretaWeaponPresentation,tretaVitrine,tretaSkinsDoArmario,equiparTretaSkin,desequiparTretaSkin} from './treta-store.js';
+import {initTretaStore,equippedTretaSkin,equippedTretaEyewear,equippedTretaGlove,equippedTretaWeaponSkin,equippedTretaPack,tretaSkinPresentation,tretaWeaponPresentation,tretaVitrine,tretaSkinsDoArmario,equiparTretaSkin,desequiparTretaSkin,tretaEquipmentReady} from './treta-store.js';
 import {carregarPasse,trocarContaPasse,acompanharPartidaPasse,personagemTravado as travadoNoPasse,nivelDoPersonagem,PASSE_EVENTO} from './passe.js';
 import { passeDebugAtivo } from './passe-debug.js';
 /* QA local (passe-debug.js): só loopback + ?debug=1&passeDev=1 joga com o elenco do passe sem resgate. */
@@ -37,8 +39,9 @@ import { preloadWeapons, WEAPON_IDS } from './weapons.js';
 import {preloadWeaponSkinCandidate} from './weapon-skins.js';
 import { preloadAuthoredFamilies, authoredBootFamilies } from './authoredvm.js';
 import { Sfx } from './audio.js';
-import { Game, confirmGate, CONFIRM_MAX_MS, pickMatchRoster, pickMatchWeapons, sanitizeRounds, ROUNDS_CUSTOM_MAX, aguardarPreloads, elencoDaEscolta } from './game.js';
+import { Game, cenarioDaUrl, roundsDoCenario, confirmGate, CONFIRM_MAX_MS, pickMatchRoster, pickMatchWeapons, sanitizeRounds, ROUNDS_CUSTOM_MAX, aguardarPreloads, elencoDaEscolta } from './game.js';
 import { economiaLigada } from './economia-partida.js';
+import { urlDeSaidaDoCenario } from './cenarios.js';
 import { VERSION } from './version.js';
 import { bindMapPreview, stopMapPreviews, previewRevision } from './amazonia_map_preview.js';
 import { mapPreviewPoster as escadaoMapPreviewPoster, bindMapPreviews, stopMapPreview } from './escadao_preview.js';
@@ -64,6 +67,7 @@ import { makeNetcode } from './netgame.js';
 
 /* ---------------- settings & nickname ---------------- */
 const SETTINGS_KEY = 'awpbr_settings';
+const cenario = cenarioDaUrl(location.search);
 const POINTER_COARSE = matchMedia('(pointer: coarse)').matches;
 const savedSettings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
 const AUTO_QUALITY_KEY = 'cs_quality_auto';
@@ -74,7 +78,7 @@ const QUALITY_WAS_AUTOMATIC = QUALITY_MARKER === '1';
 const QUALITY_WAS_MANUAL = QUALITY_MARKER === 'manual'
   || (savedSettings.quality !== undefined && !QUALITY_WAS_AUTOMATIC
     && !(POINTER_COARSE && savedSettings.quality === 'low'));
-const marcarQualidadeManual = () => { try { localStorage.setItem(AUTO_QUALITY_KEY, 'manual'); } catch { /* storage bloqueado */ } };
+const marcarQualidadeManual = () => { if (cenario) return; try { localStorage.setItem(AUTO_QUALITY_KEY, 'manual'); } catch { /* storage bloqueado */ } };
 if (savedSettings.invertY == null && savedSettings.invY != null) savedSettings.invertY = savedSettings.invY;
 /* FORMATO LIVRE DA PARTIDA: `bots` (N×N simétrico) virou `allyBots` (bots ao SEU lado,
    sem contar você) + `enemyBots` — 1v4, solo vs 8, 5v5, o que o jogador montar.
@@ -93,12 +97,11 @@ settings.pinnedChars = Array.isArray(settings.pinnedChars) ? settings.pinnedChar
 /* Formato escolhido, UMA fonte para todos os rótulos (cartaz, resumo, chips). */
 const formatoPartida = () => `${1 + settings.allyBots} vs ${settings.enemyBots}`;
 let preferredQuality = null;
-const saveSettings = () => localStorage.setItem(SETTINGS_KEY, JSON.stringify({
-  ...settings,
-  quality: preferredQuality ?? settings.quality,
-}));
+const saveSettings = () => localStorage.setItem(SETTINGS_KEY, JSON.stringify(cenario
+  ? { ...settings, map: savedSettings.map, mapPinned: savedSettings.mapPinned, rounds: savedSettings.rounds, quality: savedSettings.quality }
+  : { ...settings, quality: preferredQuality ?? settings.quality }));
 // Ajustes da Treta Pop (tp/ajustes.js) gravam nas mesmas settings, senão o próximo save apagaria a escolha.
-if (document.documentElement.dataset.ui === 'v3') document.addEventListener('tp-ajuste', (e) => { settings[e.detail.chave] = e.detail.valor || undefined; if (e.detail.chave === 'quality') marcarQualidadeManual(); saveSettings(); });
+if (document.documentElement.dataset.ui === 'v3') document.addEventListener('tp-ajuste', (e) => { if (cenario && e.detail.chave === 'quality') return; settings[e.detail.chave] = e.detail.valor || undefined; if (e.detail.chave === 'quality') marcarQualidadeManual(); saveSettings(); });
 const NICK_KEY = 'awpbr_nick';
 // A coleta de jogadas exige consentimento explícito e persistente.
 const TRAIN_CONSENT_KEY = 'csbr_training_consent';
@@ -153,7 +156,7 @@ const COMPAT_MODE = SAFE_MODE || SOFTWARE || GLMETA.semWebgl2 === true || GLMETA
 if (COMPAT_MODE) { preferredQuality = settings.quality; settings.quality = 'low'; }
 /* AUTO-PERFIL PARA MÁQUINA FRACA: cai pra 'low' por padrão só se o jogador NUNCA escolheu
    qualidade à mão (a escolha manual sempre vence). ?perfilauto=0 desliga a heurística. */
-const AUTO_PROFILE = new URLSearchParams(location.search).get('perfilauto') !== '0';
+const AUTO_PROFILE = !cenario && new URLSearchParams(location.search).get('perfilauto') !== '0';
 const MOBILE_AUTO = !COMPAT_MODE && AUTO_PROFILE && !QUALITY_WAS_MANUAL && POINTER_COARSE;
 const HUB_ENABLED = new URLSearchParams(location.search).get('home') !== 'legacy';
 /* A tela mora no CAMINHO (public/js/rotas.js, ADR 0008): /jogar/multiplayer, /loja,
@@ -188,6 +191,7 @@ function detectaHwFraco() {
 }
 const WEAK_HW = !COMPAT_MODE && AUTO_PROFILE && !QUALITY_WAS_MANUAL && detectaHwFraco();
 const AUTO_LOW = WEAK_HW || MOBILE_AUTO;
+if (cenario) settings.quality = 'med';
 if (AUTO_LOW) {
   settings.quality = 'low';
   try { localStorage.setItem(AUTO_QUALITY_KEY, '1'); } catch { /* storage bloqueado */ }
@@ -287,7 +291,7 @@ const oficina = new URLSearchParams(location.search).get('oficina') === '1';
 const MAPAS_MENU = mapasDoMenu(oficina);
 let currentMap = mapaDaSessao({ urlMap, savedMap: settings.map, pinned: settings.mapPinned, oficina });
 // sem save a rotação não avança; com ?map= o save pisaria a escolha fixada do jogador
-if (!urlMap) { settings.map = currentMap; saveSettings(); }
+if (!urlMap && !cenario) { settings.map = currentMap; saveSettings(); }
 
 /* ---------------- menu backdrop (orbiting map) ---------------- */
 let menuScene = new THREE.Scene();
@@ -810,7 +814,9 @@ const _armMusic = () => {
 // em capture ANTES do _armMusic, que vira no-op (musicArmed já true).
 /* RÉGUA:boot-splash-dismiss início */
 function dismissSplash(e) {
-  if (document.querySelector('#javaporcos-intro:modal')) return;
+  /* `.open` e não `:modal`: navegador sem a pseudo-classe lança SyntaxError no querySelector (#1503).
+     O intro só abre por showModal(), então aberto é o mesmo que modal. */
+  if (document.getElementById('javaporcos-intro')?.open) return;
   const sp = document.getElementById('boot-splash');
   if (!sp || !_splashReady || sp.classList.contains('gone')) return;
   if (e?.target?.closest?.('[data-splash-fica]')) return;
@@ -836,7 +842,8 @@ function dismissSplash(e) {
     sp.classList.add('gone');
     setTimeout(() => sp.remove(), 480);
   };
-  if (inspectionScreen || testMode || params.get('sala')) { entrarNoLobby(); soltaSplash(); }
+  // mode-announcements-entry-check avalia este bloco fora do módulo, sem o cenário.
+  if ((typeof cenario !== 'undefined' && cenario) || inspectionScreen || testMode || params.get('sala')) { entrarNoLobby(); soltaSplash(); }
   else {
     const menuIds = mapasDoMenu().map((m) => (typeof m === 'string' ? m : m?.id)).filter(Boolean);
     let prazo = setTimeout(() => { prazo = null; entrarNoLobby(); soltaSplash(); }, 2500); // prazo operacional curto: libera UMA vez; o import em si NÃO é cancelado
@@ -1067,6 +1074,8 @@ function pvSetFailureUi(active) {
 }
 function clearStaticPreview({finishPending=false}={}) {
   const my=++pvImageToken;pvStaticKey='';pvPosterFailure=null;pvSetFailureUi(false);
+  const placeholder = $('char-preview-placeholder');
+  if (placeholder) placeholder.hidden = true;
   const image=$('char-preview-static');
   if(image){
     const release=()=>{if(my!==pvImageToken)return;image.onload=image.onerror=null;image.removeAttribute('src');};
@@ -1127,6 +1136,8 @@ function pvSetVideo(def) {
     box.classList.add('has-video');
     pvSetFailureUi(false);
     video.classList.remove('hidden');
+    const placeholder = $('char-preview-placeholder');
+    if (placeholder) placeholder.hidden = true;
     const label=$('char-preview-skin');if(label){label.textContent=skin?.name || '';label.hidden=!skin;}
     if (hints) hints.classList.add('hidden');
   };
@@ -1143,6 +1154,11 @@ function showStaticPreview(def) {
   if(label){label.textContent=skin?.name || '';label.hidden=!skin;}
   if(weaponLabel){weaponLabel.textContent=paint?previewPaintCaption(weapon,paint):'';weaponLabel.hidden=!paint;}
   if (canvas) canvas.classList.add('hidden');
+  const placeholder = $('char-preview-placeholder');
+  if (placeholder) {
+    placeholder.textContent = skin?.name || def.name;
+    placeholder.hidden = false;
+  }
   if (image) {
     const my=++pvImageToken;
     image.onload=image.onerror=null;image.removeAttribute('src');image.classList.add('hidden');
@@ -1150,7 +1166,7 @@ function showStaticPreview(def) {
     const src=portraitUrl(def);
     image.alt = skin?.name || def.name;
     if(src){
-      image.onload=()=>{if(my!==pvImageToken)return;image.classList.remove('hidden');pvPosterFailure=null;pvSetFailureUi(false);if(label && !previewVideoVisible()){label.textContent=skin?.name || '';label.hidden=!skin;}};
+      image.onload=()=>{if(my!==pvImageToken)return;image.classList.remove('hidden');if(placeholder)placeholder.hidden=true;pvPosterFailure=null;pvSetFailureUi(false);if(label && !previewVideoVisible()){label.textContent=skin?.name || '';label.hidden=!skin;}};
       image.onerror = () => {if(my!==pvImageToken)return;image.onerror=null;if(skin)unavailable();else{image.onerror=()=>{if(my===pvImageToken)unavailable();};image.src=portraitFallbackUrl(def);}};
       image.src=src;
     }else unavailable();
@@ -1386,7 +1402,8 @@ function pvSetChar(def) {
   const p = ensurePreview();
   if (!p) { showStaticPreview(def); return; }
   const showCanvas=()=>{
-    p.renderDirty = true;
+    p.r.render(p.scene, p.cam);
+    p.renderDirty = false;
     clearStaticPreview({finishPending:true});pvStopVideo();
     $('char-preview')?.classList.remove('hidden');$('char-preview-static')?.classList.add('hidden');
     document.querySelector('.pv-hints')?.classList.remove('hidden');
@@ -1400,6 +1417,9 @@ function pvSetChar(def) {
     p.model = buildCharacter(def).group;
     p.model.rotation.y = -0.4;
     p.scene.add(p.model);
+    const { dataset } = $('char-preview');
+    delete dataset.glb;
+    dataset.character = def.id;
     showCanvas();
   };
   // ?nav=1 mantém o preview procedural; web-assets.spec.js cobre o GLB real.
@@ -1408,7 +1428,7 @@ function pvSetChar(def) {
     // O retrato mantém a identidade selecionada enquanto o GLB carrega ou falha.
     const arma = armaDoPreview(def.id);
     Promise.all([preloadCharacterAssets([def.id], { weapons:[arma.weaponId] }),preloadCosmeticAssets([def.skinId]),preloadEyewearAssets([def.eyewearId]),
-      preloadWeapons([arma.weaponId]),preloadWeaponSkinCandidate(arma.weaponSkinId)])
+      preloadWeaponSkinCandidate(arma.weaponSkinId)])
       .then(() => {
         const pending = arma.gloveSkinId ? getGloveHandle(def.id, def.skinId)?.preload() : null;
         return pending?.catch((e) => { if (!(e instanceof GloveManifestUnavailable)) throw e; e.warn(); });
@@ -1420,7 +1440,6 @@ function pvSetChar(def) {
       // nada muda.
       const m = hasModel(def.id, def.skinId) ? buildCharacterModel(def, { weaponId: arma.weaponId, weaponSkinId: arma.weaponSkinId, gloveSkinId: arma.gloveSkinId, preview: true }) : null;
       if (!m) return;
-      showCanvas();
       if (p.model) p.scene.remove(p.model);
       // Evidência do que foi montado na mão (régua LB20): os valores saem do objeto 3D,
       // não da intenção - canvas não se lê e intenção não prova nada.
@@ -1432,6 +1451,7 @@ function pvSetChar(def) {
         if (!luvaNaMao && o.userData?.gloveSkin) luvaNaMao = o.userData.gloveSkin;
       });
       cv.dataset.glb = '1';
+      cv.dataset.character = def.id;
       cv.dataset.skin = m.skinId || '';
       cv.dataset.arma = armaNaMao ? arma.weaponId : '';
       cv.dataset.armaSkin = pinturaNaMao;
@@ -1447,6 +1467,7 @@ function pvSetChar(def) {
       // ?pvcam=maos (régua): câmera na mão e idle congelado - com o preview animando, duas
       // capturas do MESMO equipamento já saem diferentes e nenhuma comparação vale.
       if (PV_CAM_MAOS) enquadrarMaos(p, m);
+      showCanvas();
     }).catch(() => { if (my === pvToken && previewHeroVisible()) showStaticPreview(def); });
   } else {
     showBox();
@@ -1477,7 +1498,7 @@ const randomInitialCharacter = () => {
 };
 const rememberedDef = CHARACTERS.find((c) => c.id === rememberedChar);
 const initialChar = rememberedDef || randomInitialCharacter();
-if (!routeCharacterId && !rememberedDef) {
+if ((typeof cenario === 'undefined' || !cenario) && !routeCharacterId && !rememberedDef) {
   try { localStorage.setItem('csbr-home-character', initialChar.id); } catch {}
 }
 const ladoValido = (def, lado) => (podeNoLado(def, lado) ? lado : ladosDe(def)[0]);
@@ -1560,7 +1581,9 @@ function openHubRoster(updateRoute = true) {
   hubRosterLado = ladoValido(CHARACTERS.find((c) => c.id === currentChar) || CHARACTERS[0], currentTeam);
   const temPoliticos = (lado) => CHARACTERS.some((c) => c.team === 'P' && podeNoLado(c, lado));
   hubRosterCat = temPoliticos(hubRosterLado) ? 'P' : null;
+  let rosterActionRevision = 0;
   const lados = $('hub-roster-lados'), filters = $('hub-roster-factions'), grid = $('hub-roster-grid');
+  // O redesenho após gravar na loja não pode cancelar a intenção que o disparou.
   const render = () => {
     lados.replaceChildren(); filters.replaceChildren(); grid.replaceChildren();
     for (const lado of ['E', 'B']) {
@@ -1569,7 +1592,7 @@ function openHubRoster(updateRoute = true) {
       button.append(crest, tr(FACTION_NAME[lado]));
       button.style.setProperty('--lado', PALETA[lado].base);
       button.setAttribute('aria-selected', String(lado === hubRosterLado));
-      button.onclick = () => { hubRosterLado = lado; hubRosterCat = temPoliticos(lado) ? 'P' : null; render(); };
+      button.onclick = () => { ++rosterActionRevision; hubRosterLado = lado; hubRosterCat = temPoliticos(lado) ? 'P' : null; render(); };
       lados.appendChild(button);
     }
     const doLado = CHARACTERS.filter((c) => podeNoLado(c, hubRosterLado));
@@ -1582,7 +1605,7 @@ function openHubRoster(updateRoute = true) {
       const button = document.createElement('button'); button.type = 'button';
       button.textContent = cat ? tr(FACTION_NAME[cat] || cat) : tr('TODOS');
       button.setAttribute('aria-pressed', String(cat === hubRosterCat));
-      button.onclick = () => { hubRosterCat = cat; render(); };
+      button.onclick = () => { ++rosterActionRevision; hubRosterCat = cat; render(); };
       filters.appendChild(button);
     }
     /* Armário: skin de personagem comprada é personagem selecionável aqui (dono, 23/10).
@@ -1623,13 +1646,21 @@ function openHubRoster(updateRoute = true) {
         button.append(trava);
       }
       button.onclick = async () => {
+        const action = ++rosterActionRevision;
         ui.click();
         if (personagemTravado(def)) { $('hub-roster-selected').textContent = frase('passeTravadoAviso', def.name, nivel || '?'); return; }
-        // Voltar ao personagem base com skin equipada TIRA a skin no servidor antes de trocar.
-        if (equipada) {
-          try { if (!await desequiparTretaSkin()) throw new Error('unequip_recusado'); }
-          catch { $('hub-roster-selected').textContent = frase('skinTirarErro'); return; }
+        // A gravação pode ter começado antes de o redesenho ler a skin equipada.
+        try {
+          await tretaEquipmentReady();
+          if (action !== rosterActionRevision) return;
+          const equipadaAgora = tretaSkinsDoArmario().find(s => s.equipped && s.character === def.id);
+          if (equipadaAgora && !await desequiparTretaSkin()) throw new Error('unequip_recusado');
+          if (action !== rosterActionRevision) return;
+        } catch {
+          if (action === rosterActionRevision) $('hub-roster-selected').textContent = frase('skinTirarErro');
+          return;
         }
+        if (action !== rosterActionRevision) return;
         escolher(def.id);
       };
       cell.appendChild(button);
@@ -1649,7 +1680,7 @@ function openHubRoster(updateRoute = true) {
           settings.pinnedChars = ehPin
             ? settings.pinnedChars.filter((id) => id !== def.id)
             : [...settings.pinnedChars, def.id];
-          saveSettings(); ui.click(); render();
+          saveSettings(); ui.click(); ++rosterActionRevision; render();
         };
         cell.appendChild(pin);
       }
@@ -1657,15 +1688,21 @@ function openHubRoster(updateRoute = true) {
       for (const skin of skinsDoChar) {
         const skinCell = document.createElement('div'); skinCell.className = 'hub-roster-cell hub-roster-cell--skin';
         const skinButton = document.createElement('button'); skinButton.type = 'button';
-        skinButton.setAttribute('aria-pressed', String(skin.equipped && def.id === currentChar));
+        skinButton.setAttribute('aria-pressed', String(skin.equipped && def.id === efetivo));
         const skinArt = document.createElement('img'); skinArt.src = skin.poster;
         skinArt.alt = ''; skinArt.loading = 'lazy';
         const skinName = document.createElement('span'); skinName.textContent = skin.name;
         skinButton.append(skinArt, skinName);
         skinButton.onclick = async () => {
+          const action = ++rosterActionRevision;
           ui.click();
-          try { if (!await equiparTretaSkin(skin.id)) throw new Error('equip_recusado'); }
-          catch { $('hub-roster-selected').textContent = frase('skinEquiparErro'); return; }
+          try {
+            if (!await equiparTretaSkin(skin.id)) throw new Error('equip_recusado');
+            if (action !== rosterActionRevision) return;
+          } catch {
+            if (action === rosterActionRevision) $('hub-roster-selected').textContent = frase('skinEquiparErro');
+            return;
+          }
           escolher(def.id);
         };
         skinCell.appendChild(skinButton);
@@ -2119,6 +2156,12 @@ addEventListener('pointerdown', _menuOnce);
 addEventListener('keydown', _menuOnce);
 
 async function startGame(team, charId, enemyFaction, online = false) {
+  // Reiniciar e revanche repetem o cenário: a página volta ao mesmo link, no mesmo estado inicial.
+  if (typeof cenario !== 'undefined' && cenario && typeof game !== 'undefined' && game?.cenario) { if (online) quitToMenu(); else repetirCenario(); return; }
+  if (cenario && !online) {
+    currentMap = cenario.map; matchMode = 'rounds';
+    team = cenario.team; charId = cenario.character; enemyFaction = null;
+  }
   const meuLancamento = novoLancamento();
   window.__javaporcosIntroAbort?.abort();
   const introAbort = new AbortController();
@@ -2165,6 +2208,9 @@ async function startGame(team, charId, enemyFaction, online = false) {
   }
 }
 async function _startGame(meuLancamento, team, charId, enemyFaction, online = false, introAbort) {
+  // Voltar/avançar durante os awaits pode trocar currentMap: a partida usa o que valia no início.
+  const mapaLancamento = currentMap, modoLancamento = matchMode, cenarioLancamento = typeof cenario === 'undefined' ? null : cenario, roundsLancamento = matchRounds();
+  const modoEfetivoLancamento = MAPS[mapaLancamento]?.objectiveMode ? 'rounds' : modoLancamento;
   const sessao = online ? mpSessao : null;
   const metaMp = sessao?.net?.meta || {};
   pingPresencaConta();   // posse navegador→conta + last_active desde o 1º segundo de jogo
@@ -2235,13 +2281,13 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   const _sp = document.getElementById('boot-splash'); if (_sp) _sp.remove();   // fluxo ?auto= pula a splash
   // LOADING REAL da partida: overlay opaco cobre TUDO enquanto os GLBs entram e o mundo
   // é construído — nada de cena parcial/"minecraft" aparecendo aos poucos
-  showLoading(frase('carregando', MAPS[currentMap].name.toUpperCase()), 'CARREGANDO MODELOS 3D…', MAPS[currentMap].name.toUpperCase());
+  showLoading(frase('carregando', MAPS[mapaLancamento].name.toUpperCase()), 'CARREGANDO MODELOS 3D…', MAPS[mapaLancamento].name.toUpperCase());
   let mapaPartida;
-  if (currentMap === 'loja_h') {
+  if (mapaLancamento === 'loja_h') {
     const seedMapa = sessao ? (sessao.net.meta.mapSeed ?? 1) : (Math.random() * 1e9) | 0;
     mapaPartida = await defineSeedHavan(seedMapa);
   } else {
-    mapaPartida = await comMapaCarregado(currentMap, (mapa) => mapa);
+    mapaPartida = await comMapaCarregado(mapaLancamento, (mapa) => mapa);
   }
   await sfxReady;   // make sure voice/CS samples are registered before round 1 sounds
   // Preload real GLB character models + shared animation clips (bots). Falls back to
@@ -2257,7 +2303,8 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   const settingsDaPartida = sessao
     ? {...settings, bots: tamanhoTime, allyBots: Math.max(0, tamanhoTime - 1), enemyBots: cooperativo ? 0 : tamanhoTime,
       javaporcos: {...settings.javaporcos, coop: cooperativo}}
-    : ehMapaJavaporcos(currentMap) ? equipeJavaporcos(settings) : settings;
+    : cenarioLancamento ? new Proxy({ quality: 'med', fxFlash: 'normal', camView: 'first', wpnMode: 'all', allyBots: 0, enemyBots: 1, difficulty: 'easy', pinnedChars: [] }, { get: (forced, key) => Object.prototype.hasOwnProperty.call(forced, key) ? forced[key] : settings[key], set: (forced, key, value) => { if (Object.prototype.hasOwnProperty.call(forced, key)) forced[key] = value; else settings[key] = value; return true; } })
+    : ehMapaJavaporcos(mapaLancamento) ? equipeJavaporcos(settings) : settings;
   /* ELENCO: no multiplayer ele vem PRONTO do servidor (welcome.roster). Sortear o próprio faria
      cada jogador da mesma sala ver bonecos diferentes, e o nome do killfeed não bateria com o
      rosto que apareceu na tela. Fora do multiplayer, sorteio normal — com a ESCALAÇÃO do
@@ -2265,24 +2312,28 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
      do jogador = aliado; senão inimigo (pickMatchRoster re-filtra por lado). Escalado travado pelo
      passe (pin salvo antes da trava ou sem o servidor ter destravado) fica de fora da partida. */
   const _podeNoLadoSp = (id) => { const c = CHARACTERS.find((x) => x.id === id); return !!(c && podeNoLado(c, side)); };
-  const _escalados = sessao ? [] : settings.pinnedChars.filter((id) => id !== charId && !personagemTravado(CHARACTERS.find((c) => c.id === id)));
+  const _escalados = sessao ? [] : (typeof cenarioLancamento !== 'undefined' && cenarioLancamento ? settingsDaPartida : settings).pinnedChars.filter((id) => id !== charId && !personagemTravado(CHARACTERS.find((c) => c.id === id)));
   const _pinned = sessao ? null : {
     ally: _escalados.filter(_podeNoLadoSp),
     enemy: _escalados.filter((id) => !_podeNoLadoSp(id)),
   };
   const matchRoster = sessao
-    ? rosterDoServidor(side, charId)
+    ? rosterDoServidor(sessao, side, charId)
     : pickMatchRoster(faction, enemyFac, { allies: settingsDaPartida.allyBots, enemies: settingsDaPartida.enemyBots }, charId, false, _pinned);
+  if (typeof cenarioLancamento !== 'undefined' && cenarioLancamento && !sessao) {
+    const adversario = CHARACTERS.find((c) => !c.passe && c.id !== charId && podeNoLado(c, enemyFac));
+    if (adversario) matchRoster.enemyDefs = [adversario];
+  }
   // Operação Flávio: VIP é corpo a mais em B; Zero Um escolhido no B é o próprio VIP. Só
   // offline — online o elenco do servidor já traz o VIP.
-  if (!sessao && currentMap === 'operacao_flavio') elencoDaEscolta(matchRoster, side, charId);
+  if (!sessao && mapaLancamento === 'operacao_flavio') elencoDaEscolta(matchRoster, side, charId);
   /* Treta Pop: o carregamento VS mostra o elenco sorteado; o global cobre o ?auto=, que lança antes de tp/ligar.js chegar */
   if (document.documentElement.dataset.ui === 'v3') {
     window.__tpElenco = {
       javaporcosTimes: cooperativo ? 2 : sessao || settingsDaPartida.javaporcos?.times === 3 ? 3 : 2,
       lado: side, eu: CHARACTERS.find((c) => c.id === charId), aliados: matchRoster.allyDefs, inimigos: matchRoster.enemyDefs,
-      online: !!sessao, tamanho: tamanhoTime || 0, ctf: modoEfetivoAtual() === 'ctf', arena: !sessao && !MAPS[currentMap].objectiveMode && matchMode === 'arena', rounds: sessao ? sanitizeRounds(sessao.net.meta.roundsMax) : matchRounds(),
-      mapa: MAPS[currentMap].name, desc: MAP_DESC[currentMap] || '', arte: mapPreviewPoster(currentMap, VERSION) };
+      online: !!sessao, tamanho: tamanhoTime || 0, ctf: modoEfetivoLancamento === 'ctf', arena: !sessao && !MAPS[mapaLancamento].objectiveMode && modoLancamento === 'arena', rounds: sessao ? sanitizeRounds(sessao.net.meta.roundsMax) : cenarioLancamento ? roundsDoCenario(cenarioLancamento) : matchRounds(),
+      mapa: MAPS[mapaLancamento].name, desc: MAP_DESC[mapaLancamento] || '', arte: mapPreviewPoster(mapaLancamento, VERSION) };
     window.dispatchEvent(new CustomEvent('tp:elenco', { detail: window.__tpElenco }));
   }
   await tretaStoreReady.catch(()=>{});
@@ -2310,9 +2361,13 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   /* Armas: no multiplayer também são do servidor (ele é dono do estado de arma de cada corpo).
      Pré-carregar as erradas faria a arma certa chegar como caixa procedural no meio do tiroteio.
      No SP o sorteio cobre TODOS os corpos da partida (jogador + aliados + inimigos). */
+  const selecaoArmas = cenarioLancamento && !sessao ? settingsDaPartida : settings;
+  const tamanhoArmas = Math.max(1, Math.ceil((1 + selecaoArmas.allyBots + selecaoArmas.enemyBots) / 2));
+  // No cenário o adversário já é fixo; a arma dele também, para o Antes e o Depois mostrarem a mesma cena.
   const matchWeapons = sessao
     ? sessao.net.meta.roster.map((r) => r.weapon).filter(Boolean)
-    : pickMatchWeapons({ mode: settings.wpnMode || 'all', teamSize: Math.max(1, Math.ceil((1 + settings.allyBots + settings.enemyBots) / 2)) });
+    : cenarioLancamento ? Array.from({ length: tamanhoArmas * 2 }, () => cenarioLancamento.weapon)
+    : pickMatchWeapons({ mode: selecaoArmas.wpnMode || 'all', teamSize: tamanhoArmas });
   // A sonda de QA do viewmodel inclui a arma pedida no preload; sem isso a HUD podia
   // selecionar uma arma de teste cujo GLB não tinha entrado nesta partida reduzida.
   const _qaVmWeapon = testMode && WEAPON_IDS.includes(params.get('vmweapon')) ? params.get('vmweapon') : null;
@@ -2321,10 +2376,10 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
      sala online é sempre 'all' (o seletor de Armas é da partida local). Nó velho = loadout de
      hoje. VS BOTS: regra de sempre, e o mapa Javaporcos fica sem loja (armas grátis no chão). */
   const economia = sessao
-    ? economiaLigada({ busca: location.search, online: true, meta: sessao.net?.meta || null, wpnMode: 'all', mapa: currentMap })
-    : economiaLigada({ busca: location.search, wpnMode: settings.wpnMode, mapa: currentMap });
-  const _armasDaPartida = [...new Set([charWeapon(charId), ...matchWeapons, _qaVmWeapon, economia ? 'pistol' : null])].filter(Boolean);
-  const _vmStartWeapon = _qaVmWeapon || (sessao
+    ? economiaLigada({ busca: location.search, online: true, meta: sessao.net?.meta || null, wpnMode: 'all', mapa: mapaLancamento })
+    : economiaLigada({ busca: cenarioLancamento ? '' : location.search, wpnMode: selecaoArmas.wpnMode, mapa: mapaLancamento });
+  const _armasDaPartida = [...new Set([charWeapon(charId), ...matchWeapons, _qaVmWeapon, !sessao && cenarioLancamento?.weapon, economia ? 'pistol' : null])].filter(Boolean);
+  const _vmStartWeapon = (!sessao && cenarioLancamento?.weapon) || _qaVmWeapon || (sessao
     ? sessao.net.meta.roster.find((r) => r.id === sessao.net.yourEnt)?.weapon || charWeapon(charId)
     : economia ? 'pistol' : settings.wpnMode === 'awp' ? 'awp' : settings.wpnMode === 'knife' ? 'knife'
       : settings.wpnMode === 'pistols' ? 'pistol' : charWeapon(charId));
@@ -2345,7 +2400,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
         ...Object.values(playerWeaponSkins).map(preloadWeaponSkinCandidate),
         playerKnifeSkinId ? preloadWeaponSkinCandidate(playerKnifeSkinId) : null,
         sfx.preloadWeaponSamples(_armasDaPartida),
-        ehMapaJavaporcos(currentMap) ? sfx.preloadJavaporcos().catch(e => console.warn('JAV-AUDIO: preload falhou', e)) : null,
+        ehMapaJavaporcos((typeof mapaLancamento !== 'undefined' ? mapaLancamento : currentMap)) ? sfx.preloadJavaporcos().catch(e => console.warn('JAV-AUDIO: preload falhou', e)) : null,
         preloadMapProps(mapPropIds(mapaPartida)),
         preloadMapAmbientLife(mapaPartida, { mobileAuto: MOBILE_AUTO }),
         mapaPartida.preload ? mapaPartida.preload() : null,
@@ -2357,7 +2412,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   if (lancamentoPerdeu(meuLancamento)) return;
   if (sessao) await preloadMapProps(mapaPartida.props || [], { required: true });
   if (introAbort.signal.aborted || lancamentoPerdeu(meuLancamento)) return;
-  if (ehMapaJavaporcos(currentMap) && !continuaPartida && (!testMode || params.get('hordeintro') === '1')) {
+  if (ehMapaJavaporcos((typeof mapaLancamento !== 'undefined' ? mapaLancamento : currentMap)) && !continuaPartida && (!testMode || params.get('hordeintro') === '1')) {
     window.__gameLaunch?.ready('partida');
     hideLoading();
     await apresentarJavaporcos(introAbort.signal);
@@ -2371,12 +2426,12 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   game = new Game({
     /* MP: o servidor manda no tamanho — sobrescreve AMBOS os campos do formato local
        (o allyBots/enemyBots do save não pode vencer o teamSize da sala). */
-    settings: settingsDaPartida,
+    settings: settingsDaPartida, cenario: sessao || typeof cenarioLancamento === 'undefined' ? null : cenarioLancamento,
     renderer, textures, sfx,
-    playerCharId: charId, playerSkinId, playerEyewearId, playerGloveId, playerWeaponSkins, playerKnifeSkinId, playerTeam: side, playerFaction: faction, enemyFaction: enemyFac, mapId: currentMap,
+    playerCharId: charId, playerSkinId, playerEyewearId, playerGloveId, playerWeaponSkins, playerKnifeSkinId, playerTeam: side, playerFaction: faction, enemyFaction: enemyFac, mapId: (typeof mapaLancamento !== 'undefined' ? mapaLancamento : currentMap),
     nickname: $('nick-input').value, testMode, mobile: TOUCH, matchRoster, matchWeapons, economia,
-    ctf: MAPS[currentMap].objectiveMode ? false : matchMode === 'ctf',
-    arena: !sessao && !MAPS[currentMap].objectiveMode && matchMode === 'arena',
+    ctf: MAPS[(typeof mapaLancamento !== 'undefined' ? mapaLancamento : currentMap)].objectiveMode ? false : (typeof modoLancamento !== 'undefined' ? modoLancamento : matchMode) === 'ctf',
+    arena: !sessao && !MAPS[(typeof mapaLancamento !== 'undefined' ? mapaLancamento : currentMap)].objectiveMode && (typeof modoLancamento !== 'undefined' ? modoLancamento : matchMode) === 'arena',
     /* `mpFactory`+`net` ligam a autoridade do servidor. Espectador roda `dedicated`, senão
        sobrariam nove corpos locais para dez entidades e um jogador ficaria invisível. */
     mpFactory: sessao ? makeNetcode : null,
@@ -2384,12 +2439,19 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
     dedicated: !!(sessao && sessao.net.espectador),
     /* online: o teto é o da sala (meta.roundsMax do servidor; nó antigo sem o campo = padrão
        5 / 3) e o fim vem do servidor; o teto local (1–15) só vale offline. */
-    roundsMax: ehMapaJavaporcos(currentMap) ? 1 : (sessao ? (sanitizeRounds(sessao.net.meta.roundsMax) || undefined) : matchRounds()),
+    roundsMax: ehMapaJavaporcos((typeof mapaLancamento !== 'undefined' ? mapaLancamento : currentMap)) ? 1 : (sessao ? (sanitizeRounds(sessao.net.meta.roundsMax) || undefined) : (typeof roundsLancamento !== 'undefined' ? roundsLancamento : matchRounds())),
     onMatchEnd: recordMatchStats,
     recordTraining: trainingEnabled(),
     onTrainingFrames: sendTrainingFrames,
   });
   window.__game = game;
+  // Demo de gráficos: kit HD por mapa só com ?hd=1 (map_*_hd.js); sem a flag nada carrega.
+  const kitHD = {
+    velho_oeste: ['./map_sertao_hd.js', 'aplicaSertaoHD', {}],
+  }[game._mapId];
+  if (kitHD && new URLSearchParams(location.search).get('hd') === '1') {
+    void import(kitHD[0]).then((m) => { if (window.__game === game) window.__kitHD = m[kitHD[1]](game.scene, game.renderer, kitHD[2]); }).catch((error) => { console.error('[kit-hd] falha', game._mapId, kitHD[0], error); });
+  }
   /* RÉGUA:launch-race nascimento fim */
   if (ADAPTATIVA && escada.degrau) aplicaDegrau(escada.degrau);   // Game.applySettings não pode desfazer o perfil móvel
   /* Resto das armas em ocioso no desktop usa malha real em cada drop. Mobile conserva
@@ -2420,11 +2482,13 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   _funnel('match_start', _tipoDaPartida());    // funil: começou a jogar (017), separado por tipo
   _lobbySaiuPraPartida();    // funil (084): quem entrou em partida não é mais "parado no lobby"
   if (!continuaPartida) sendGameStarted();
-  if (!continuaPartida) contagem.partidaIniciada({ map: currentMap, mode: modoEfetivoAtual(), game: sessao ? 'mp' : 'sp' });
+  if (!continuaPartida) contagem.partidaIniciada({ map: (typeof mapaLancamento !== 'undefined' ? mapaLancamento : currentMap), mode: (typeof modoEfetivoLancamento !== 'undefined' ? modoEfetivoLancamento : modoEfetivoAtual()), game: sessao ? 'mp' : 'sp' });
   retryPending();
   armSwitchHook();
   game.onOpenSettings = () => { game.setPaused(true); settingsReturn = 'pause-menu'; show('settings-panel'); };
-  game.onCamViewChange = (mode) => { settings.camView = mode; $('set-camera').value = mode; saveSettings(); };
+  // o seletor da pausa mostra sempre a câmera em uso; só fora do cenário ela vira preferência salva
+  game.onCamViewChange = (mode) => { $('set-camera').value = mode; if (!cenarioLancamento) { settings.camView = mode; saveSettings(); } };
+  if (cenarioLancamento) $('set-camera').value = game.camView;
   // pausa nova = botão destrutivo desarmado (senão um "CLIQUE DE NOVO" velho sobrevive
   // até a pausa seguinte e o primeiro clique já confirmaria)
   /* `applyCinematicScreen` morreu no 495a6d889 e a chamada ficou: o `ReferenceError` dentro
@@ -2441,6 +2505,18 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   };
   /* RÉGUA:launch-race cauda início — extraído por `tools/eval/launch-race-check.mjs` */
   game.start();
+  document.getElementById('cenario-dica')?.remove();
+  // no HUD legado a barra de atalhos ocupa o mesmo lugar da dica e anuncia M, que o cenário bloqueia:
+  // no cenário a dica a substitui; fora dele a barra volta
+  const atalhos = document.getElementById('hud-shortcuts');
+  if (atalhos) atalhos.style.display = game.cenario ? 'none' : '';
+  if (game.cenario) {   // a dica segue o cenário que o Game de fato aplicou
+    const dica = document.createElement('div');
+    dica.id = 'cenario-dica';
+    dica.textContent = `N · ${tr('Alternar câmera')}  |  Esc · ${tr('Pausar')} → ${tr('REINICIAR PARTIDA')}`;
+    Object.assign(dica.style, { position: 'absolute', bottom: '8px', left: '50%', transform: 'translateX(-50%)', color: 'white', background: 'rgba(0,0,0,.55)', padding: '4px 8px', font: '12px sans-serif', pointerEvents: 'none', whiteSpace: 'nowrap' });
+    game.el.hud.appendChild(dica);
+  }
   // esconde o loading só depois do 1º frame REAL da partida renderizado
   await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
   /* Nestes dois quadros cabe uma saída, uma queda ou uma remontagem: quem perdeu a corrida não
@@ -2477,13 +2553,20 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   /* `mode` faltava, e sem ele metade da pergunta não tem resposta: dá para saber QUE MAPA
      as pessoas escolhem, não SE escolhem captura ou rodadas. O `match_end` manda os quatro
      com os mesmos nomes — é o que permite comparar quem começa com quem termina. */
-  try { window.va?.('event', { name: 'game_start', data: { team, character: charId, map: currentMap, mode: activeModeId(game) } }); } catch {}
+  try { window.va?.('event', { name: 'game_start', data: { team, character: charId, map: mapaLancamento, mode: activeModeId(game) } }); } catch {}
   /* UM FUNIL SÓ pra "assumir o input". Isto era um `requestPointerLock` duplicado do que
      o `game._requestLock()` já fazia — e a duplicata é que deixava a trava de atalhos sem
      lugar pra morar no começo da partida (o RETOMAR passava pelo funil, o COMEÇAR não). */
   if (!testMode) game._requestLock();
   /* RÉGUA:launch-race cauda fim */
 }
+function repetirCenario() {
+  try { if (typeof sendTelemetry === 'function') sendTelemetry(); } catch {}
+  try { if (game) game.dispose(); } catch (e) { console.error('dispose falhou ao repetir o cenário', e); }
+  soltarPartida();
+  location.reload();
+}
+
 function quitToMenu() {
   // corta a vinheta de round ao sair da partida (pedido do dono): o teto de 25 s do
   // audio.js e o corte no _startRound cobrem a partida em andamento, mas nenhum dos dois
@@ -2508,6 +2591,7 @@ function quitToMenu() {
       _funnel('quit', _tipoDaPartida());           // funil: saiu deliberado (017)
     }
   } catch {}
+  if (typeof cenario !== 'undefined' && cenario && typeof sendTelemetry === 'function') sendTelemetry();
   switchMode = false;   // never carry an in-match team-switch into the menu
   mpEncerrarSessao();
   clearTelemetryGameContext();
@@ -2515,6 +2599,10 @@ function quitToMenu() {
   // (antes, uma exceção aqui deixava o botão "SAIR PRO MENU" morto e o jogo zumbi)
   try { if (game) game.dispose(); } catch (e) { console.error('dispose falhou ao sair pro menu', e); }
   soltarPartida();
+  if (typeof cenario !== 'undefined' && cenario) {
+    location.replace(urlDeSaidaDoCenario(location.href));
+    return;
+  }
   if (document.pointerLockElement) document.exitPointerLock();
   // a tela cheia era da PARTIDA (pré-requisito da trava de Ctrl+W); no menu ela não serve
   // pra nada e prender o jogador nela é rude. O `dispose()` acima já soltou os atalhos.
@@ -3094,7 +3182,10 @@ if (HUB_ENABLED) {
     else if (net === 'sp' && modal === 'confirmar') openHubQuick(false);
     else if (menuSetup.dataset.step === 'profile') setSetupStep('match');
   };
-  addEventListener('popstate', restoreHubRoute);
+  addEventListener('popstate', () => { if (cenario) quitToMenu(); else restoreHubRoute(); });
+} else {
+  // home legado: sem rota de hub, o voltar do navegador só encerra o cenário
+  addEventListener('popstate', () => { if (cenario) quitToMenu(); });
 }
 function openHubQuick(updateRoute = true) {
   const def = CHARACTERS.find((c) => c.id === currentChar) || CHARACTERS[0];
@@ -3835,7 +3926,8 @@ $('char-confirm').onclick = () => {
   if (switchMode && game) {
     switchMode = false;
     currentChar = selChar.id;
-    if (HUB_ENABLED) localStorage.setItem('csbr-home-character', currentChar);
+    // o cenário é uma cena fixa: trocar de lado nele não muda o personagem salvo do jogador
+    if (HUB_ENABLED && !game.cenario) localStorage.setItem('csbr-home-character', currentChar);
     show(null);
     try {
       game._switchTeam(selChar.id);
@@ -4337,57 +4429,46 @@ function pickTeam(faction) {
     if (b) b.setAttribute('aria-pressed', String(f.toUpperCase() === faction));
   }
   const chars = CHARACTERS.filter(c => (lado ? podeNoLado(c, lado) : c.team === faction));
-  // ?nav=1 pula o preload 3D do roster (lento) — thumbnails caem no fallback pvThumb, que
-  // nunca dispara GLB. A transição #char-select é o que o smoke de navegação quer provar.
-  const mountCharList = () => {
-    hideLoading();
-    const list = $('char-list');
-    list.innerHTML = '';
-    let firstRow = null, firstChar = null;
-    chars.forEach((c) => {
-      const row = document.createElement('button');
-      row.className = 'char-row';
-      // Avatar = busto cortado da ARTE APROVADA (molde/neutro), não do GLB low-poly —
-      // referência 03: a coluna da esquerda é uma fileira de retratos, não de modelos 3D.
-      const thumb0 = `/img/chars/avatars/${c.id}.webp?v=${VERSION}`;
-      row.type = 'button'; row.setAttribute('role', 'option'); row.setAttribute('aria-selected', 'false'); row.title = c.name;
-      row.innerHTML = `<img src="${thumb0}" alt="${c.name}" loading="lazy"><span>${c.name}</span>`;
-      if (personagemTravado(c)) {
-        row.classList.add('char-row--travado'); row.setAttribute('aria-disabled', 'true');
-        const trava = document.createElement('b'); trava.className = 'hub-roster-trava';
-        trava.dataset.passeNivel = String(nivelDoPersonagem(c) || '');
-        trava.innerHTML = ICONE_CADEADO_PASSE; trava.append(frase('passeTravado', nivelDoPersonagem(c) || '?'));
-        row.append(trava);
-      }
-      row.onmouseenter = () => ui.hover();
-      // A faixa é horizontal, mas ↑↓ continuam aceitos para quem já usava o fluxo antigo.
-      row.onkeydown = (e) => {
-        const rows = [...list.children];
-        const k = rows.indexOf(row);
-        let n = -1;
-        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') n = (k + 1) % rows.length;
-        else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') n = (k - 1 + rows.length) % rows.length;
-        if (n < 0) return;
-        e.preventDefault(); rows[n].focus(); rows[n].click();
-      };
-      row.onclick = () => {
-        if (personagemTravado(c)) { $('char-info-blurb').textContent = frase('passeTravadoAviso', c.name, nivelDoPersonagem(c) || '?'); return; }
-        selectCharacterFromAvatar(c, row, chars);
-      };
-      list.appendChild(row);
-      if (!firstRow && !personagemTravado(c)) { firstRow = row; firstChar = c; }
-    });
-    // seleciona DEPOIS de gerar todos os thumbs — senão o preview fica com o último
-    show('char-select');
-    if (firstRow) selectChar(firstChar, firstRow);
-  };
-  if (navOnly || previewUsesStills()) { mountCharList(); return; }
-  // LOADING REAL da seleção de personagem: os GLBs do roster entram ANTES da tela abrir —
-  // nada de thumbnails de caixa montando aos poucos (o "minecraft" que o dono viu)
-  showLoading('CARREGANDO PERSONAGENS…');
-  /* Travado pelo passe não é escolhível (o clique só explica o nível): a fileira usa o avatar
-     estático e o pack Studio dele não é baixado aqui. */
-  preloadCharacterAssets(chars.filter(c => !personagemTravado(c)).map(c => c.id)).catch(() => {}).then(mountCharList);
+  hideLoading();
+  const list = $('char-list');
+  list.innerHTML = '';
+  let firstRow = null, firstChar = null;
+  for (const c of chars) {
+    const row = document.createElement('button');
+    row.className = 'char-row';
+    const thumb0 = `/img/chars/avatars/${c.id}.webp?v=${VERSION}`;
+    row.type = 'button'; row.setAttribute('role', 'option'); row.setAttribute('aria-selected', 'false'); row.title = c.name;
+    row.innerHTML = `<img src="${thumb0}" alt="${c.name}" loading="lazy"><span>${c.name}</span>`;
+    if (personagemTravado(c)) {
+      row.classList.add('char-row--travado'); row.setAttribute('aria-disabled', 'true');
+      const trava = document.createElement('b'); trava.className = 'hub-roster-trava';
+      trava.dataset.passeNivel = String(nivelDoPersonagem(c) || '');
+      trava.innerHTML = ICONE_CADEADO_PASSE; trava.append(frase('passeTravado', nivelDoPersonagem(c) || '?'));
+      row.append(trava);
+    }
+    row.onmouseenter = () => {
+      ui.hover();
+      if (navOnly || previewUsesStills() || !GLB_CHARS.has(c.id) || hasModel(c.id) || personagemTravado(c)) return;
+      void preloadCharacterAssets([c.id], { weapons: [] }).catch(() => {});
+    };
+    row.onkeydown = (e) => {
+      const rows = [...list.children];
+      const k = rows.indexOf(row);
+      let n = -1;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') n = (k + 1) % rows.length;
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') n = (k - 1 + rows.length) % rows.length;
+      if (n < 0) return;
+      e.preventDefault(); rows[n].focus(); rows[n].click();
+    };
+    row.onclick = () => {
+      if (personagemTravado(c)) { $('char-info-blurb').textContent = frase('passeTravadoAviso', c.name, nivelDoPersonagem(c) || '?'); return; }
+      selectCharacterFromAvatar(c, row, chars);
+    };
+    list.appendChild(row);
+    if (!firstRow && !personagemTravado(c)) { firstRow = row; firstChar = c; }
+  }
+  show('char-select');
+  if (firstRow) selectChar(firstChar, firstRow);
 }
 /* Ficha do personagem (tela de seleção): raridade + atributos derivados da arma inicial
    (charWeapon) e de um hash estável do id. É FLAVOR de apresentação no estilo CS2/Valorant —
@@ -4475,6 +4556,7 @@ cameraEl.onchange = () => {
 };
 invertEl.checked = settings.invertY === true;
 if (COMPAT_MODE) { qualEl.disabled = true; qualEl.title = 'Modo compatibilidade usa qualidade baixa nesta sessão'; }
+if (cenario) qualEl.disabled = true;
 const updLabels = () => {
   $('set-sens-val').textContent = Number(settings.sens).toFixed(1);
   $('set-vol-val').textContent = Math.round(settings.vol * 100) + '%';
@@ -4628,6 +4710,8 @@ addEventListener('resize', aplicarResize);
 addEventListener('orientationchange', () => { aplicarResize(); setTimeout(aplicarResize, 250); setTimeout(aplicarResize, 600); });
 if (window.visualViewport) visualViewport.addEventListener('resize', aplicarResize);
 const clock = new THREE.Clock();
+// Descarte o intervalo da aba oculta ao retomar o quadro.
+document.addEventListener('visibilitychange', () => clock.getDelta());
 let menuAngle = 0;
 /* #295: o clamp de 50 ms é teto POR PASSO, não por frame. Como teto por frame ele
    descartava metade do tempo real abaixo de 20 FPS e o jogo virava câmera lenta.
@@ -4638,12 +4722,12 @@ const PASSO_TETO = 4;
 
 /* ESCADA ADAPTATIVA. A detecção de máquina fraca roda uma vez no boot; mapa caro, partida
    cheia e fumaça acontecem depois. Ver docs/QUALIDADE-ADAPTATIVA.md. */
-const ADAPTATIVA = new URLSearchParams(location.search).get('adaptativa') !== '0';
+const ADAPTATIVA = !cenario && new URLSearchParams(location.search).get('adaptativa') !== '0';
 let degrauMobileSalvo = null;
 if (MOBILE_AUTO) {
   try { degrauMobileSalvo = localStorage.getItem(PERFIL_MOBILE.chaveDegrau); } catch { /* storage bloqueado */ }
 }
-const degrauInicial = perfilInicial({ pointerCoarse: MOBILE_AUTO, software: SOFTWARE, degrauSalvo: degrauMobileSalvo });
+const degrauInicial = cenario ? 0 : perfilInicial({ pointerCoarse: MOBILE_AUTO, software: SOFTWARE, degrauSalvo: degrauMobileSalvo });
 const escada = new EscadaAdaptativa({
   orcamentoMs: 1000 / PERFIL_MOBILE.fpsJogo,
   degrau: degrauInicial,
@@ -4687,7 +4771,9 @@ function loop(agoraMs = performance.now()) {
     for (let n = 0; n < PASSO_TETO && resto > 1e-6; n++) {
       const passo = Math.min(0.05, resto);
       resto -= passo;
-      game.update(passo, resto <= 1e-6 || n === PASSO_TETO - 1);   // só o último passo desenha, inclusive ao esgotar o teto
+      const ultimo = resto <= 1e-6 || n === PASSO_TETO - 1;
+      // O último passo desenha e entrega ao cronômetro os segundos que a física descartou.
+      game.update(passo, ultimo, passo + (ultimo ? resto : 0));
     }
   } else if (!game) {
     if (!splashAtiva) {
@@ -4792,11 +4878,11 @@ async function openInspectionScreen(target) {
 /* MULTIPLAYER — navegador de servidores, salas e sessão de rede. Aqui só se escolhe ONDE e
    EM QUE sala; a autoridade é do servidor. Desenho e decisões: docs/MULTIPLAYER.md. */
 
-/* `matchRoster` a partir do elenco do servidor. Personagem desconhecido cai no fallback em
-   vez de sumir e desalinhar o casamento de ids. */
-function rosterDoServidor(lado, charId) {
-  const roster = mpSessao.net.meta.roster || [];
-  const meu = mpSessao.net.yourEnt;
+/* Usa a sessão capturada: uma queda durante o preload zera `mpSessao` (#1383).
+   Personagem desconhecido preserva o slot com o fallback. */
+function rosterDoServidor(sessao, lado, charId) {
+  const roster = sessao.net.meta.roster || [];
+  const meu = sessao.net.yourEnt;
   const def = (r) => ({...(CHARACTERS.find((c) => c.id === r.char) || CHARACTERS[0]), skinId:r.skinId || null,eyewearId:r.eyewearId || null});
   return {
     allyDefs: roster.filter((r) => r.team === lado && r.id !== meu).map(def),
@@ -4947,6 +5033,7 @@ function mpEstado(s, txt) {
 const mpQualidade = (ms) => (ms == null ? 'ruim' : ms <= 60 ? 'bom' : ms <= 120 ? 'medio' : 'ruim');
 
 async function abrirMultiplayer() {
+  if (typeof cenario !== 'undefined' && cenario && typeof game !== 'undefined' && game?.cenario) { quitToMenu(); return; }
   if (HUB_ENABLED) mpEl('mp-panel').classList.remove('hidden');
   else show('mp-panel');
   mpErro('');
@@ -5416,6 +5503,7 @@ function mpMontarFormulario() {
    facções e o modo que o servidor está rodando — é ele que manda, não o que estava
    escolhido no menu. Começar antes seria carregar o mapa errado e trocar na cara do jogador. */
 async function mpEntrar(sala, team = 'auto', senha = '') {
+  if (typeof cenario !== 'undefined' && cenario && typeof game !== 'undefined' && game?.cenario) { quitToMenu(); return; }
   if (mpConectando) return;   // dois cliques em ENTRAR não podem abrir dois sockets
   mpErro('');
   const nick = ($('nick-input').value || '').trim();
@@ -5743,9 +5831,12 @@ function finishBoot() {
     `v${VERSION} · Sátira política fictícia. Nenhum político real foi consultado (ou poupado).`;
   const sv = document.getElementById('splash-ver'); if (sv) sv.textContent = `v${VERSION}`;
   // Boot no fim do módulo: `restoreHubRoute()` pode abrir o multiplayer, que lê `mpEl`/`mpNos` (#707).
+  // No cenário a URL fica como veio: a saída recarrega a mesma URL só sem `cenario`.
+  // A linha do hubNavigate fica sozinha porque eval:profile-in-game (PG5) a roda fora do módulo.
 show('main-menu');   // mobile agora entra no menu normal (fase 1: controles de toque)
   if (HUB_ENABLED) {
-    if (!location.pathname.startsWith('/u/')) hubNavigate({ map: currentMap, personagem: currentChar }, true); // /u/<perfil> fica limpo para compartilhar
+    if (!cenario)
+      if (!location.pathname.startsWith('/u/')) hubNavigate({ map: currentMap, personagem: currentChar }, true); // /u/<perfil> fica limpo para compartilhar
     restoreHubRoute();
   }
   /* RÉGUA:boot-pending-entry início */
@@ -5761,10 +5852,11 @@ contagem.evento('game_loaded');
   // Convite de sala e perfil compartilhado (/u/<perfil>) chegam com destino: nem o convite de conta nem o da loja cobrem esse destino.
   // /u/<perfil> é o hub (SSR); ?perfil= é o link antigo.
 const perfilCompartilhado = Boolean(params.get('perfil') || estadoDaUrl(location.href)?.perfil);
-  void initAccountEntry({skipPrompt:Boolean(inspectionScreen || testMode || params.get('sala') || perfilCompartilhado),onSession:auth=>{contaNick=auth?.profile?.nick || '';if(auth?.profile){nickEl.value=auth.profile.nick;nickEl.readOnly=true;}else{nickEl.value=localStorage.getItem(NICK_KEY) || '';nickEl.readOnly=false;}syncPlayState();},onReady:ready=>initLoginPrompt({...ready,skip:Boolean(inspectionScreen || testMode || params.get('sala') || perfilCompartilhado),track:_loginPromptTrack})});
+  void initAccountEntry({skipPrompt:Boolean(cenario || inspectionScreen || testMode || params.get('sala') || perfilCompartilhado),onSession:auth=>{contaNick=auth?.profile?.nick || '';if(auth?.profile){nickEl.value=auth.profile.nick;nickEl.readOnly=true;}else{nickEl.value=localStorage.getItem(NICK_KEY) || '';nickEl.readOnly=false;}syncPlayState();},onReady:ready=>initLoginPrompt({...ready,skip:Boolean(cenario || inspectionScreen || testMode || params.get('sala') || perfilCompartilhado),track:_loginPromptTrack})});
   // Logar com a aba RANKING aberta tira o convite de nick na hora, sem refazer a lista.
   document.addEventListener('cs-account-change',(e)=>{const nick=e.detail?.profile?.nick || '';const mudou=Boolean(nick && nick!==contaNick);contaNick=nick;const convite=$('hub-rank-profile');if(convite)convite.hidden=Boolean(registeredNick || contaNick);if(mudou)pingPresencaConta();});
-  tretaStoreReady=Promise.resolve(initTretaStore({skipPrompt:Boolean(inspectionScreen || testMode || params.get('sala') || perfilCompartilhado),onEquipped:skin=>{currentChar=skin.character;const def=CHARACTERS.find(c=>c.id===currentChar);currentTeam=ladoValido(def,currentTeam);currentFaction=currentTeam;localStorage.setItem('csbr-home-character',currentChar);localStorage.setItem('csbr-home-side',currentTeam);syncHomeCharacter();hubNavigate({personagem:currentChar},true);}}));
+  // A régua de equipamento avalia esta chamada fora do módulo.
+  tretaStoreReady=Promise.resolve(initTretaStore({skipPrompt:Boolean((typeof cenario !== 'undefined' && cenario) || inspectionScreen || testMode || params.get('sala') || perfilCompartilhado),onEquipped:skin=>{currentChar=skin.character;const def=CHARACTERS.find(c=>c.id===currentChar);currentTeam=ladoValido(def,currentTeam);currentFaction=currentTeam;if(typeof cenario==='undefined'||!cenario){localStorage.setItem('csbr-home-character',currentChar);localStorage.setItem('csbr-home-side',currentTeam);}syncHomeCharacter();if(typeof cenario==='undefined'||!cenario){hubNavigate({personagem:currentChar},true);}}}));
   document.addEventListener('cs-treta-inventory-change',refreshMenuEquipment);
   /* Passe Sessão da Treta: o GET com conta também registra o login do dia no servidor. Conta trocada
      esquece o status anterior (o id do perfil separa a memória de novidades de cada conta); fim de
@@ -5779,7 +5871,9 @@ const perfilCompartilhado = Boolean(params.get('perfil') || estadoDaUrl(location
   if (directRoute) document.getElementById('boot-splash')?.remove();
   const abrirVitrine=()=>{if(!tretaVitrine()?.length)return;document.removeEventListener('cs-treta-state',abrirVitrine);void import('./treta-vitrine.js').then(m=>m.iniciarVitrine()).catch(()=>{});};
   document.addEventListener('cs-treta-state',abrirVitrine);
-  if (inspectionScreen) {
+  if (cenario) {
+    startGame(cenario.team, cenario.character);
+  } else if (inspectionScreen) {
     void openInspectionScreen(inspectionScreen).catch((error) => window.__gameLaunch?.fail(error, 'screen-query'));
   } else if (testMode && params.get('auto')) {
     const [team, char] = params.get('auto').split(',');

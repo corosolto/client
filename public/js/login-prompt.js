@@ -143,7 +143,7 @@ export function initLoginPrompt({auth=null,config=null,accountBusy=()=>false,ski
       list.append(button('account-button account-provider login-prompt-provider',`Continuar com ${name}`,provider,async linkGuest=>{
         const choice=privacyChoice();
         const proof=linkGuest?guestProof():null;
-        const out=await socialApi('/api/social-auth',{action:'start',provider,returnTo:'game',newsletter:false,...(choice?{analytics:choice.analytics}:{}),...(proof?{guest:proof}:{})});
+        const out=await socialApi('/api/social-auth',{action:'start',provider,returnTo:'game',newsletter:false,...(typeof choice?.analytics==='boolean'?{analytics:choice.analytics}:{}),...(proof?{guest:proof}:{})});
         leaveTo(out.url);
       }));
     }

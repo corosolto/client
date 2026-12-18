@@ -1,7 +1,7 @@
-// Só a Praça teve dependências completas auditadas; outros mapas preservam o pool legado.
+// Praça e Penitenciária declaram dependências completas; o restante usa o pool legado.
 // O pool vive no mapPropIds() real (mapprops.js), delegado por menuProps() no main.js.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
@@ -34,6 +34,8 @@ if (process.argv.includes('--mutantes')) {
     ['pool-global', 'deps: Praça carrega somente seus props declarados'],
     ['todos-explicitos', 'deps: mapas não auditados preservam pool e props locais'],
     ['sem-praca', 'deps: Praça carrega somente seus props declarados'],
+    ['sem-penitenciaria-props', 'deps: Penitenciária dispensa o pool comum'],
+    ['sem-penitenciaria-inventario', 'inventário: acabamento da Penitenciária é referenciado'],
     ['menu-carrega-adiado', 'deps: Praça carrega somente seus props declarados'],
     ['sem-props-mapa', 'preload: dependências do mapa chegam ao carregador real'],
     ['sem-rebuild', 'rebuild: conclusão dos props reconstrói o fundo'],
@@ -57,6 +59,9 @@ if (reporter) {
 }
 const { MAPS } = await import('./harness.mjs');
 const { COMMON_MAP_PROPS, mapPropIds } = await import('../../public/js/mapprops.js');
+const PENITENCIARIA = MAPS.penitenciaria;
+const PENITENCIARIA_GLB = 'models/penitenciaria/trecho-norte.glb';
+const inventory = JSON.parse(readFileSync(new URL('../asset-inventory.json', import.meta.url), 'utf8'));
 let source = readFileSync(new URL('../../public/js/main.js', import.meta.url), 'utf8');
 // O gotoMap pós-#1160 rotula o modo de objetivo: a régua leva a const real de main.js.
 const modoObjetivo = source.match(/^const modoObjetivoAtual = .*;$/m)?.[0];
@@ -64,7 +69,16 @@ assert(modoObjetivo, 'modoObjetivoAtual real presente em main');
 const begin = source.indexOf('function menuProps(mapa) {'), end = source.indexOf('// Rotas compartilhadas,', begin);
 const gotoBegin = source.indexOf('function gotoMap('), gotoEnd = source.indexOf('function stepMap(', gotoBegin);
 assert(begin >= 0 && end > begin && gotoBegin > end && gotoEnd > gotoBegin, 'fronteiras das funções reais');
-if (mutation) {
+if (mutation === 'sem-penitenciaria-props') {
+  assert.equal(PENITENCIARIA.propsComplete, true);
+  delete PENITENCIARIA.propsComplete;
+  console.log(`Mutação aplicada: ${mutation}`);
+} else if (mutation === 'sem-penitenciaria-inventario') {
+  const index = inventory.referenced.indexOf(PENITENCIARIA_GLB);
+  assert(index >= 0);
+  inventory.referenced.splice(index, 1);
+  console.log(`Mutação aplicada: ${mutation}`);
+} else if (mutation) {
   const body = source.slice(begin, source.indexOf('let _menuLoadSeq', begin));
   const edits = {
     'pool-global': [body, 'function menuProps(mapa) { return [...MAP_PROPS, ...(mapa.props || [])]; }\n'],
@@ -110,9 +124,21 @@ await check('deps: Praça carrega somente seus props declarados', () => {
   sameIds(vm.runInContext('menuProps(map)', context), PRACA_MENU);
   assert(DEFERIDOS.every(id => MAPS.praca_poderes.props.includes(id)), 'prop adiado do menu saiu da declaração do mapa: a partida não o carregaria');
 });
+await check('deps: Penitenciária dispensa o pool comum', () => {
+  const { context } = fixture();
+  context.map = PENITENCIARIA;
+  assert.equal(PENITENCIARIA.propsComplete, true);
+  sameIds(mapPropIds(PENITENCIARIA), []);
+  sameIds(vm.runInContext('menuProps(map)', context), []);
+});
+await check('inventário: acabamento da Penitenciária é referenciado', () => {
+  assert(inventory.referenced.includes(PENITENCIARIA_GLB), 'GLB deve constar em referenced');
+  assert(!Object.hasOwn(inventory.unreferenced, PENITENCIARIA_GLB), 'GLB em uso não é órfão');
+  assert(existsSync(new URL('../../public/' + PENITENCIARIA_GLB, import.meta.url)), 'GLB inventariado existe no disco');
+});
 await check('deps: mapas não auditados preservam pool e props locais', () => {
   const { context } = fixture();
-  for (const map of [...Object.values(MAPS).filter(map => map !== MAPS.praca_poderes), {}, { props: null }, { props: [] }]) {
+  for (const map of [...Object.values(MAPS).filter(map => map !== MAPS.praca_poderes && map !== PENITENCIARIA), {}, { props: null }, { props: [] }]) {
     const expected = [...COMMON_MAP_PROPS, ...(map.props || [])];
     context.map = map; sameIds(vm.runInContext('menuProps(map)', context), expected);
   }

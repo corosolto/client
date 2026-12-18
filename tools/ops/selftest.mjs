@@ -71,6 +71,7 @@ function fixture(cenario) {
   w('public/style.css', 'body{}');
   mkdirSync(join(raiz, 'scripts'), { recursive: true }); mkdirSync(join(raiz, 'tools/eval'), { recursive: true });
   copyFileSync(join(RAIZ_PADRAO, 'scripts/module-cache.mjs'), join(raiz, 'scripts/module-cache.mjs'));
+  w('tools/eval/lib/node-minimo.mjs', readFileSync(join(RAIZ_PADRAO, 'tools/eval/lib/node-minimo.mjs')));
   if (cenario === 'coerencia-explode') w('tools/eval/prod-coherence.mjs', "throw new Error('fetch failed [mutante coerencia-explode]');\n");
   else copyFileSync(join(RAIZ_PADRAO, 'tools/eval/prod-coherence.mjs'), join(raiz, 'tools/eval/prod-coherence.mjs'));
   return raiz;
@@ -104,6 +105,7 @@ function servidor(cenario, raiz) {
     // registro servido: a produção pode pedir arma que a árvore não conhece ('novo') ou servir HTML no lugar do módulo
     if (caminho === '/js/weapons.js') return cenario === 'registro-armas-ilegivel' ? envia(200, '<!doctype html><html>404</html>', { 'content-type': 'text/html' }) : envia(200, cenario === 'asset-404-registro-servido' ? "export const WEAPON_IDS = ['ak', 'awp', 'novo'];\n" : readFileSync(join(raiz, 'public/js/weapons.js')), { 'content-type': 'text/javascript' });
     if (caminho === '/js/glbchars.js') return cenario === 'registro-elenco-ilegivel' ? envia(404, '') : envia(200, cenario === 'asset-404-elenco-servido' ? "export const GLB_CHARS = new Set(['heroi', 'novato']);\n" : readFileSync(join(raiz, 'public/js/glbchars.js')), { 'content-type': 'text/javascript' });
+    if (caminho === '/api/usage-script.js' && req.method === 'GET') return envia(200, '', { 'content-type': 'application/javascript' });
     if (caminho === '/api/health') return cenario === 'health-indisponivel' ? envia(503, 'down') : envia(200, JSON.stringify(saude), { 'content-type': 'application/json' });
     if (caminho === '/api/online') {
       if (cenario === 'rota-intermitente' && n % 2 === 1) return envia(503, 'cold');

@@ -13,6 +13,7 @@ const mutante = process.argv.find(a => a.startsWith('--mutante='))?.split('=')[1
 const edits = {
   'gesto-vaza': ['  e?.preventDefault?.(); e?.stopPropagation?.();', '  if (sp.dataset.csEntrada) return;\n  e?.preventDefault?.(); e?.stopPropagation?.();'],
   'import-tardio': ['if (lobbyMarcado) { soltaSplash(); return; }', 'if (false) { soltaSplash(); return; }'],
+  'seletor-modal': ["  if (document.getElementById('javaporcos-intro')?.open) return;", "  if (document.querySelector('#javaporcos-intro:modal')) return;"],
 };
 if (mutante) {
   assert.ok(edits[mutante], 'mutante conhecido');
@@ -25,14 +26,16 @@ const download = "import('./mode-announcements.js')";
 assert.equal(main.split(download).length - 1, 1, 'fronteira de download única');
 main = main.replace(download, '__loadAnnouncement()');
 const tick = () => new Promise(resolve => setImmediate(resolve));
-function fixture({ params = '', testMode = false } = {}) {
+function fixture({ params = '', testMode = false, intro = null } = {}) {
   let resolveImport, rejectImport, lobby = 0, opens = 0, removed = 0, done;
   const pending = new Promise((resolve, reject) => { resolveImport = resolve; rejectImport = reject; });
   const timers = new Map(), classes = new Set();
   const sp = { dataset: {}, classList: { contains: k => classes.has(k), add: k => classes.add(k) }, remove() { removed++; } };
   const noop = () => {};
   const context = vm.createContext({
-    document: { getElementById: () => sp, querySelector: () => null }, _splashReady: true,
+    /* Navegador sem `:modal` (#1503): o seletor lança, como o Chrome/Safari antigo fazia. */
+    document: { getElementById: (id) => (id === 'javaporcos-intro' ? intro : sp),
+      querySelector: (sel) => { if (sel.includes(':modal')) throw new SyntaxError(`'${sel}' is not a valid selector.`); return null; } }, _splashReady: true,
     performance: { now: () => 100 }, _entradaEm: 0,
     loadingStage: { hide: noop }, dockLoadingCharacter: noop,
     window: {}, contagem: { evento: noop }, marcoFunil: noop, _lobbyEntrou: () => lobby++, focusMenu: noop,
@@ -72,6 +75,16 @@ function fixture({ params = '', testMode = false } = {}) {
   const f = fixture(); f.gesture(); f.reject(); await tick();
   assert.equal(f.lobby, 1); assert.equal(f.classes.has('gone'), true); assert.equal(f.timers.has(2500), false);
   console.log('✓ falha de download libera entrada e limpa o prazo');
+}
+{
+  const aberto = fixture({ intro: { open: true } });
+  let prevented = 0;
+  aberto.context.dismissSplash({ target: { closest: () => null }, preventDefault: () => prevented++, stopPropagation() {} });
+  assert.equal(prevented, 0, 'intro aberto segura o gesto sem tocar a splash');
+  assert.equal(aberto.sp.dataset.csEntrada, undefined);
+  const fechado = fixture({ intro: { open: false } }); fechado.gesture();
+  assert.equal(fechado.sp.dataset.csEntrada, '1', 'intro fechado não trava a entrada');
+  console.log('✓ intro do Javaporcos lido por .open, sem :modal (#1503)');
 }
 for (const opts of [{ params: 'sala=teste' }, { testMode: true }]) {
   const f = fixture(opts); f.gesture();

@@ -10,8 +10,8 @@
 | Arquivo | Linhas | Símbolos |
 |---|---:|---:|
 | `public/js/game.js` | 10303 | 438 |
-| `public/js/main.js` | 5804 | 449 |
-| `public/js/glbchars.js` | 2170 | 156 |
+| `public/js/main.js` | 5811 | 449 |
+| `public/js/glbchars.js` | 2187 | 157 |
 | `public/js/characters.js` | 1243 | 40 |
 | `public/js/vmattach.js` | 353 | 3 |
 | `public/js/springs.js` | 260 | 28 |
@@ -135,6 +135,7 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 798 | `BOT_WEAPON_POOL` | 5 |
 | 803 | `pickMatchWeapons` | 9 |
 | 812 | `aguardarPreloads` | 9 |
+| 833 | `aplicarCenarioVida` | 10 |
 | 824 | `constructor()` | 649 |
 | 1473 | `_dom()` | 47 |
 | 1520 | `_buildEnv()` | 57 |
@@ -419,6 +420,7 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 8390 | `_updateTeamMark()` | 21 |
 | 8411 | `_posturaBot()` | 4 |
 | 8415 | `_botEye()` | 1 |
+| 8418 | `_olhoAlvo()` | 3 |
 | 8416 | `_enemyOf()` | 8 |
 | 8424 | `_duelToken()` | 22 |
 | 8446 | `_respawnEntity()` | 37 |

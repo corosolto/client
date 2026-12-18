@@ -150,7 +150,7 @@ const bedsideGaps = bedside.map(mesh => {
   const x = (maxX + bed.minX) / 2;
   const clear = [-.2, 0, .2].every(dz => {
     const pos = { x, y: 0, z: mesh.position.z + dz };
-    Game.prototype._collide.call({ world }, pos, .38);
+    Game.prototype._collide.call({ world, _collideGrade: Game.prototype._collideGrade }, pos, .38);
     return Math.hypot(pos.x - x, pos.z - mesh.position.z - dz) < 1e-6;
   });
   return { gap, clear };

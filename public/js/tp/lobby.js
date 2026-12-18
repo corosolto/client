@@ -5,6 +5,7 @@ import { VERSION } from '../version.js';
 import { tretaLoja, abrirTretaSkin } from '../treta-store.js';
 import { montarPlacar } from './ranking.js';
 import { wallpaperJavaporcos } from '../javaporcos_apresentacao.js';
+import { RESUMO_ONDAS } from '../javaporcos_partida.js';
 import { anunciarJavaporcos } from '../javaporcos_novidade.js';
 import { montarPainelFlavio } from './flavio.js';
 import { abrirPasse } from './passe.js';
@@ -279,7 +280,7 @@ function montarEsquerda(play) {
   const invasao = no('button', 'tp-lobby-painel tp-lobby-invasao');
   invasao.type='button';invasao.id='tp-lobby-invasao';
   const arte=no('img');arte.src=wallpaperJavaporcos(0);arte.alt='';arte.loading='lazy';arte.decoding='async';
-  invasao.append(arte,no('span','tp-chip tp-chip--novo',tr('INVASÃO')),no('strong','tp-disp',tr('CAÇA AO JAVAPORCO')),no('span','',tr('Defenda a cidade · 4 a 8 defensores')),no('span','tp-lobby-link',tr('DEFENDER A CIDADE ▸')));
+  invasao.append(arte,no('span','tp-chip tp-chip--novo',tr('INVASÃO')),no('strong','tp-disp',tr('CAÇA AO JAVAPORCO')),no('span','',tr('Defenda a cidade · 4 a 8 defensores')),no('span','',tr(RESUMO_ONDAS)),no('span','tp-lobby-link',tr('DEFENDER A CIDADE ▸')));
   invasao.addEventListener('click',()=>{$('hub-sp')?.click();window.__tpModos?.irMapa('invasao_javaporcos');});
   esq.appendChild(invasao);
   const novidades = no('section', 'tp-lobby-painel tp-lobby-novidades');

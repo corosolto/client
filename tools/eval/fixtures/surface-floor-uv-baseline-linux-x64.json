@@ -1,0 +1,54 @@
+{
+  "schema": "surface-floor-uv-baseline/1",
+  "sourceRef": "f86367b3d5b29c1adef34e5fae0ca9fd0ed05316",
+  "sourcePins": [
+    {
+      "path": "public/js/map_escadao.js",
+      "baseRef": "416af25b2b491d8ffb9d068659a2c715f57db80f",
+      "sha256": "73fc25eecd2f4befd18fc0007308b3c11f154b62b573820798b29bd5bcc16e81"
+    },
+    {
+      "path": "public/js/map_quebrada.js",
+      "baseRef": "416af25b2b491d8ffb9d068659a2c715f57db80f",
+      "sha256": "89b30c7dddce0350070fc16e86ffc73179fe374291783c53f80f3e72a902ae46"
+    }
+  ],
+  "method": "Actual MAPS builders/harness, deterministic RNG1153; TextureLoader boundary delayed; no renderer/GLB/pixel approval. Hash excludes only the UV attributes of the three identified private floors.",
+  "expected": {
+    "quebrada": {
+      "fallback": {
+        "nonTargetUVGeometryAndMaterials": "ebdc391c5ab58d9673dc76ff3d07da3d6ab43dd9b13288e1b698202f208a6039",
+        "contracts": "580faf1784fb521e84bf6239acc4ab60a519416fffffe8b21a8ab9ae35c867fd",
+        "sharedGroundTextures": "018cc4fb3a4aa4c65e413052cb994f576b44a538bfc886fa7a925d1cc6846b6d",
+        "nextRandom": 0.31385004660114646
+      }
+    },
+    "escadao": {
+      "fallback": {
+        "nonTargetUVGeometryAndMaterials": "2176d554d0ff7ec9b69fe09129052f9c6b7c603b256e2fc444fbb9fc2afc5fb3",
+        "contracts": "1abf68cb19f71bda2c4e773b5bf214dbd4e15443f50ff9dee09130f1103fd390",
+        "sharedGroundTextures": "018cc4fb3a4aa4c65e413052cb994f576b44a538bfc886fa7a925d1cc6846b6d",
+        "nextRandom": 0.5276809704955667
+      },
+      "external": {
+        "nonTargetUVGeometryAndMaterials": "46a465e17384ba0426c00cef5a1f5245e71fd253f6c02c7b2899e1715d5d8c82",
+        "contracts": "1abf68cb19f71bda2c4e773b5bf214dbd4e15443f50ff9dee09130f1103fd390",
+        "sharedGroundTextures": "018cc4fb3a4aa4c65e413052cb994f576b44a538bfc886fa7a925d1cc6846b6d",
+        "nextRandom": 0.5276809704955667
+      },
+      "changedSampler": {
+        "nonTargetUVGeometryAndMaterials": "00d590b19bba93b64852c4d8b6791e67ce3bd0905f6378c869bd439dcf17b40c",
+        "contracts": "1abf68cb19f71bda2c4e773b5bf214dbd4e15443f50ff9dee09130f1103fd390",
+        "sharedGroundTextures": "018cc4fb3a4aa4c65e413052cb994f576b44a538bfc886fa7a925d1cc6846b6d",
+        "nextRandom": 0.5276809704955667
+      }
+    }
+  },
+  "previousSourceRef": "9414b56cedcdc80383becb448b6fc621ab6a3339",
+  "curationBaseline": {
+    "reason": "Global artwork ownership and rebake changed rendered graffiti and its RNG consumption. Actual comparison against db0cdee3ff83edc113aa97b2b02475d000edd4d9 reproduced the prior baseline exactly; all non-art geometry/material bytes, physics contracts and shared ground texture hashes remain identical. The original full-scene signature check is retained.",
+    "sourceRef": "416af25b2b491d8ffb9d068659a2c715f57db80f",
+    "artMerge": "75815ad3cb2bfd392577e72851b970b5bb8d6a5a"
+  },
+  "platform": "linux-x64"
+}

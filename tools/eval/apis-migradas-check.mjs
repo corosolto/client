@@ -48,6 +48,8 @@ if (mut === 'proxy-vaza-cookie') proxy = proxy.replace(
 /* As rotas que ficam, e o motivo de cada uma. Esta lista é a documentação executável do
    recorte: acrescentar rota aqui é uma decisão, não um esquecimento. */
 const FICAM = {
+  'usage-script.js.ts': 'script próprio de medição, servido pelo domínio do site',
+  'usage-event.ts': 'valida contagem de páginas na mesma origem e usa o binding do Worker',
   'geo-lang.ts': 'lê o país no header da borda da Vercel; fora de lá não há o que ler',
   og: 'cartão social DO SITE; servi-lo de outro domínio faria o compartilhamento depender de uma VM',
   badge: 'crachá DO SITE, mesma razão do og',

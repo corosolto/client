@@ -86,6 +86,10 @@ globalThis.Audio = class { play() {} pause() {} };
    textura. Sem este stub o Game nem constrói com ctf:true ("Image is not defined"). */
 globalThis.Image = class { constructor() { this.onload = null; this.onerror = null; this.width = 1; this.height = 1; } set src(v) { this._src = v; } get src() { return this._src || ''; } };
 
+/* history mínimo: o replaceState troca a busca do location, como no browser. O cenario-link
+   entra antes dos mapas e do game.js, na mesma ordem do main.js. */
+globalThis.history = { state: null, replaceState(_estado, _titulo, url) { const u = new URL(url, 'http://sim/'); globalThis.location.search = u.search; globalThis.location.href = u.href; } };
+await import(`${JS}/cenario-link.js`);
 export const { THREE } = await import('./three-node.mjs');
 export const { MAPS, MAP_IDS, carregaMapa } = await import(`${JS}/maps.js`);
 /* Mapas sob demanda: no browser o módulo da arena só entra por carregaMapa; no
@@ -120,13 +124,13 @@ export function seedRandom(seed) {
 
 /* Game com o round JÁ INICIADO: antes do _startRound não existem spawns aplicados nem
    armário montado, e medir ali seria medir o mapa vazio. */
-export function bootGame(mapId, { textures, ctf = false, arena = false, seed = 12345, bots = 4, playerCharId = PCHAR, roundsMax, settings: settingsExtra = {} } = {}) {
+export function bootGame(mapId, { textures, ctf = false, arena = false, seed = 12345, bots = 4, playerCharId = PCHAR, roundsMax, cenario = null, economia = false, settings: settingsExtra = {} } = {}) {
   seedRandom(seed);
   const playerDef = CHARACTERS.find(c => c.id === playerCharId) || CHARACTERS.find(c => c.id === PCHAR);
   const g = new Game({
     renderer, textures, sfx, settings: { bots, quality: 'low', difficulty: 'normal', sens: 1, ...settingsExtra },
     playerCharId: playerDef.id, playerTeam: 'E', playerFaction: playerDef.team, enemyFaction: 'B',
-    nickname: 'SIM', mapId, ctf, arena, roundsMax, testMode: true, onQuit() {}, onMatchEnd() {},
+    nickname: 'SIM', mapId, ctf, arena, roundsMax, cenario, economia, testMode: true, onQuit() {}, onMatchEnd() {},
   });
   g._ensureDolly = () => {};        // a câmera de fim de round cria um WebGLRenderer — não existe aqui
   g.killsToWin = Infinity;

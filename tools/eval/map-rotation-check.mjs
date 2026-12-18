@@ -181,10 +181,10 @@ if (!rot5) failures.push('ROT5 main.js não usa mapaDaSessao ou o carrossel não
 // ROT6 — o save existe só para a rotação avançar. Sem a guarda `!urlMap` ele grava o mapa
 // do link por cima do pin, e a visita seguinte abre nele como se fosse escolha do jogador.
 const fonteMenu = mutant === 'salva-link'
-  ? MAINSRC.replace(/if \(!urlMap\) \{ settings\.map = currentMap; saveSettings\(\); \}/,
+  ? MAINSRC.replace(/if \(!urlMap && !cenario\) \{ settings\.map = currentMap; saveSettings\(\); \}/,
                     'settings.map = currentMap; saveSettings();')
   : MAINSRC;
-const rot6 = /if \(!urlMap\) \{ settings\.map = currentMap; saveSettings\(\); \}/.test(fonteMenu);
+const rot6 = /if \(!urlMap && !cenario\) \{ settings\.map = currentMap; saveSettings\(\); \}/.test(fonteMenu);
 if (!rot6) failures.push('ROT6 main.js grava o mapa do ?map= por cima da escolha fixada do jogador');
 
 for (const failure of failures) console.error(`  \x1b[31m✗\x1b[0m ${failure}`);

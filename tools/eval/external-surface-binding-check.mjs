@@ -114,7 +114,9 @@ for (const file of files) {
 
 {
   const { measureSurfaceFloors, FLOOR_MUTANTS } = await import('./fixtures/surface-floor-uv.mjs');
-  const baseline = JSON.parse(readFileSync(new URL('./fixtures/surface-floor-uv-baseline.json', import.meta.url), 'utf8'));
+  const baselineFile = process.platform === 'linux' && process.arch === 'x64'
+    ? './fixtures/surface-floor-uv-baseline-linux-x64.json' : './fixtures/surface-floor-uv-baseline.json';
+  const baseline = JSON.parse(readFileSync(new URL(baselineFile, import.meta.url), 'utf8'));
   const nominal = measureSurfaceFloors();
   const preservation = JSON.stringify(nominal.signatures) === JSON.stringify(baseline.expected);
   const pass = nominal.failed.length === 0 && preservation;

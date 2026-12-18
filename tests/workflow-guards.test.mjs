@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -359,7 +359,9 @@ test('pre-push lockf fallback waits for the current gate owner', async (t) => {
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const bin = join(dir, 'bin');
   mkdirSync(bin);
-  const commands = ['bash', 'cat', 'cut', 'date', 'env', 'grep', 'head', 'mkdir', 'node', 'ps', 'rm', 'rmdir', 'sleep', 'stat', 'tail', 'tr'];
+  const logDir = join(dir, 'tmp with spaces');
+  mkdirSync(logDir);
+  const commands = ['bash', 'cat', 'cut', 'date', 'env', 'grep', 'head', 'mkdir', 'mktemp', 'node', 'ps', 'rm', 'rmdir', 'sleep', 'stat', 'tail', 'tr'];
   for (const command of commands) {
     const found = spawnSync('/bin/bash', ['-lc', `command -v ${command}`], { encoding: 'utf8' }).stdout.trim();
     assert.ok(found, `missing fixture command ${command}`);
@@ -376,8 +378,22 @@ if [[ "$1" == rev-list ]]; then exit 0; fi
 exit 1
 `);
   executable('npm', `#!/bin/bash
+shopt -s nullglob
+logs=("$TMPDIR"/*)
+if [[ "\${#logs[@]}" != 1 || ! -f "\${logs[0]}" ]]; then
+  echo "Error: hook did not capture the gate log in TMPDIR"
+  exit 1
+fi
+node -e 'if ((require("node:fs").statSync(process.argv[1]).mode & 0o077) !== 0) process.exit(1)' "\${logs[0]}" || exit 1
 echo "$LOCK_RUN_ID" >> "$LOCK_TRACE"
 sleep 0.2
+if [[ "$2" == check:prepush ]]; then
+  if [[ "$LOCK_RUN_ID" == failure ]]; then
+    printf '%s\\n' 'eval:error-console verde: fixture' 'FALHA: gate do fixture'
+    exit 4
+  fi
+  echo 'pre-push: plano do fixture'
+fi
 `);
   executable('lockf', `#!/bin/bash
 fail_fast=0
@@ -399,11 +415,12 @@ trap 'rmdir "$lock"' EXIT
   const trace = join(dir, 'npm.log');
   const suffix = `${process.pid}-${Date.now()}`;
   const acquired = join(dir, 'acquired');
-  const runHook = (id) => new Promise((resolve) => {
+  const runHook = (id, logRoot = logDir) => new Promise((resolve) => {
     const child = spawn('/bin/bash', [join(ROOT, '.githooks/pre-push'), 'origin', 'unused'], {
       cwd: dir,
       env: {
         PATH: bin,
+        TMPDIR: logRoot,
         LOCK_ACQUIRED: acquired,
         LOCK_RUN_ID: id,
         LOCK_TRACE: trace,
@@ -414,9 +431,10 @@ trap 'rmdir "$lock"' EXIT
       stdio: ['pipe', 'pipe', 'pipe'],
     });
     child.stdin.end();
-    let stderr = '';
+    let stdout = '', stderr = '';
+    child.stdout.on('data', (chunk) => { stdout += chunk; });
     child.stderr.on('data', (chunk) => { stderr += chunk; });
-    child.on('exit', (status, signal) => resolve({ status, signal, stderr }));
+    child.on('close', (status, signal) => resolve({ status, signal, stdout, stderr }));
   });
   const first = runHook('first');
   const acquisitionDeadline = Date.now() + 2000;
@@ -429,6 +447,45 @@ trap 'rmdir "$lock"' EXIT
   for (const result of results) {
     assert.equal(result.signal, null, result.stderr);
     assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /pre-push: plano do fixture/);
   }
   assert.deepEqual(readFileSync(trace, 'utf8').trim().split('\n'), ['first', 'first', 'second', 'second']);
+  assert.deepEqual(readdirSync(logDir), []);
+
+  const failure = await runHook('failure');
+  assert.equal(failure.signal, null, failure.stderr);
+  assert.equal(failure.status, 1);
+  assert.match(failure.stdout, /check:prepush — FALHA: gate do fixture/);
+  assert.deepEqual(readdirSync(logDir), []);
+
+  const missing = join(dir, 'missing-temp-dir');
+  const invalid = await runHook('invalid', missing);
+  assert.equal(invalid.signal, null, invalid.stderr);
+  assert.equal(invalid.status, 1);
+  assert.match(invalid.stderr, /não foi possível criar o log temporário/);
+  assert.deepEqual(readFileSync(trace, 'utf8').trim().split('\n'), ['first', 'first', 'second', 'second', 'failure', 'failure']);
+
+  const readonly = join(dir, 'readonly-temp-dir');
+  mkdirSync(readonly, { mode: 0o500 });
+  try {
+    const denied = await runHook('denied', readonly);
+    assert.equal(denied.status, 1);
+    assert.match(denied.stderr, /não foi possível criar o log temporário/);
+    assert.deepEqual(readdirSync(readonly), []);
+  } finally { chmodSync(readonly, 0o700); }
+  assert.deepEqual(readFileSync(trace, 'utf8').trim().split('\n'), ['first', 'first', 'second', 'second', 'failure', 'failure']);
+
+  if (process.platform === 'linux') {
+    const flock = spawnSync('/bin/bash', ['-lc', 'command -v flock'], { encoding: 'utf8' }).stdout.trim();
+    assert.ok(flock, 'fixture Linux precisa do flock real');
+    symlinkSync(flock, join(bin, 'flock'));
+    const nativeFirst = runHook('flock-first');
+    const deadline = Date.now() + 2000;
+    while (!readFileSync(trace, 'utf8').includes('flock-first') && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 10));
+    assert.match(readFileSync(trace, 'utf8'), /flock-first/);
+    const nativeSecond = runHook('flock-second');
+    for (const result of await Promise.all([nativeFirst, nativeSecond])) assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(readFileSync(trace, 'utf8').trim().split('\n'), ['first', 'first', 'second', 'second', 'failure', 'failure', 'flock-first', 'flock-first', 'flock-second', 'flock-second']);
+    assert.deepEqual(readdirSync(logDir), []);
+  }
 });

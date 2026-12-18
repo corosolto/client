@@ -1,0 +1,54 @@
+{
+  "id": "tiradentes",
+  "nome": "Tiradentes",
+  "lado": "fora-do-ar",
+  "genero": "m",
+  "refs": [],
+  "identidade": "the alferes (dragoon lieutenant) of the 1789 Minas conspiracy as a cartoon folk hero: very long wavy brown hair down to the shoulder blades, a big full brown beard that covers the neck, heavy dark eyebrows, determined stare.",
+  "roupa": "late-18th-century blue dragoon coat with long flared tails, red cuffs and red collar, big brass buttons; cream waistcoat; cream breeches; tall dark-brown riding boots with a wide folded cuff; an oversized dark-brown tricorn hat with a cream edge.",
+  "corpo": "about 1.75 m in game scale, lean torso, broad coat shoulders, big hands and big boots.",
+  "naoExagerar": "dignified national hero: no rope, no gallows, no execution imagery, no wounds",
+  "dominioPublico": "historical figure (1746-1792); no life portrait exists, every likeness is a later invention",
+  "alvo": {
+    "cabeca": 0.21,
+    "ombros": 0.21,
+    "perna": 0.45
+  },
+  "blueprint": {
+    "cabecas": 5.5,
+    "formaPropria": "an oversized tricorn hat sitting on a wide triangle of long hair and full beard, so the head reads as one big diamond; below it, long coat tails flaring out like a bell.",
+    "acenoBrasileiro": {
+      "oque": "a big dentist's forceps (boticão) hanging from the belt on his right hip, outside the coat, as long as his forearm: the tool that gave him the nickname 'tooth-puller'; and a plain red triangle badge pinned to the front of the hat.",
+      "fonte": "Apelido e ofício de dentista prático: Autos de Devassa da Inconfidência Mineira (Arquivo Nacional / Câmara dos Deputados, domínio público). Triângulo: bandeira proposta pelos inconfidentes, hoje bandeira de Minas Gerais (Wikimedia Commons, 'Bandeira de Minas Gerais', domínio público); só a forma, sem o lema escrito."
+    },
+    "valores": {
+      "claro": "cream waistcoat, breeches and hat edge",
+      "medio": "strong royal-blue coat",
+      "escuro": "dark-brown hat, boots, belt and hair",
+      "dominante": "royal blue (the coat)",
+      "acento": "red on cuffs, collar and the triangle badge; brass buttons are small dots, not a second accent",
+      "pele": "warm light-brown, mid value, lighter than the hair and darker than the waistcoat"
+    },
+    "itensFixos": [
+      {
+        "id": "tricornio",
+        "nome": "oversized tricorn hat",
+        "tipo": "rígido vestido (âncora: cabeça)",
+        "descricao": "dark felt tricorn, three thick upturned brims with a cream edge, about one and a half times the width of the head, a plain triangle badge on the front brim.",
+        "topo": true
+      },
+      {
+        "id": "boticao",
+        "nome": "dentist's forceps on a belt loop",
+        "tipo": "rígido vestido (âncora: quadril direito)",
+        "descricao": "chunky iron tooth-pulling forceps with two thick handles and a short beak, hanging from a leather loop; thick as two fingers, never thin."
+      }
+    ],
+    "maos": {
+      "dedos": 5,
+      "descricao": "Bare hands, no gloves, with the red coat cuff visible at the wrist."
+    },
+    "classeArma": "fuzil",
+    "rosto": "rosto de cartum original; não reproduz nenhuma pintura específica nem ator"
+  }
+}

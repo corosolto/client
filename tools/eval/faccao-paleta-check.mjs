@@ -110,6 +110,7 @@
    ═══════════════════════════════════════════════════════════════════════════════════ */
 import fs from 'node:fs';
 import { FACTIONS as REGISTRO_VISUAL } from '../../public/js/factions.js';
+import { PALETA as REGISTRO_PALETA } from '../../public/js/paleta.js';
 import path from 'node:path';
 
 const args = process.argv.slice(2);
@@ -129,25 +130,8 @@ const elenco = [...ler(`${DIR}/characters.js`).matchAll(/team\s*:\s*'([A-Z])'(?:
   .map((m) => (MUTAR === 'sem-lados' ? m[1] : m[2] || m[1]));
 const FACCOES = [...new Set(elenco)].sort();
 
-/* ── A ORIGEM: o conteúdo de PALETA, lido do texto ────────────────────────────────
-   Lido e não importado de propósito: a mutação `sem-e` precisa mexer no que a régua vê
-   sem escrever no disco, e ler texto é o que deixa isso honesto. O bloco vai até o `};`
-   que fecha o objeto — cada facção é uma linha `X: { base: '#...', escura: '#...',
-   palida: '#...' }`. */
-function paleta() {
-  const src = ler(`${DIR}/${ORIGEM}`);
-  const m = /export const PALETA = \{([\s\S]*?)\n\};/.exec(src);
-  if (!m) return null;
-  const out = {};
-  for (const linha of m[1].split('\n')) {
-    const f = /^\s*([A-Z])\s*:\s*\{(.+)\}/.exec(linha);
-    if (!f) continue;
-    const tons = {};
-    for (const t of f[2].matchAll(/(base|escura|palida)\s*:\s*'(#[0-9a-fA-F]{6})'/g)) tons[t[1]] = t[2].toLowerCase();
-    out[f[1]] = tons;
-  }
-  return out;
-}
+/* Leia o módulo puro e clone os valores antes das mutações em memória. */
+function paleta() { return structuredClone(REGISTRO_PALETA); }
 
 /* ── O REGISTRO DO ELENCO: a origem editorial dos hexes, para F4 ──────────────────
    `[^{}]*?` e não `[\s\S]*?` de propósito: assim a busca não consegue atravessar o fecho

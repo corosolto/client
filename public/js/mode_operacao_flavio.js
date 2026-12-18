@@ -1156,9 +1156,9 @@ export class OperacaoFlavio {
 
   _vipTemLos(ent) {
     if (typeof this.game._losClear !== 'function') return true;
-    if (typeof this.game._botEye !== 'function') return this.game._losClear(this.vip.pos, ent.pos);
-    const olho = ent.isPlayer ? this.game.camera.position : this.game._botEye(ent);
-    const olhoVip = this.vip.isPlayer ? this.game.camera.position : this.game._botEye(this.vip);
+    if (typeof this.game._olhoAlvo !== 'function') return this.game._losClear(this.vip.pos, ent.pos);
+    const olho = this.game._olhoAlvo(ent);
+    const olhoVip = this.game._olhoAlvo(this.vip);
     // Cada defensor pergunta o mesmo no passo: memo exato (tempo, olhos e consulta idênticos), sem raycast repetido.
     const memo = (this._memoLos ||= new WeakMap()).get(ent), consulta = this.game._losClear;
     if (memo && memo.t === this.game.time && memo.fn === consulta && !this.__mutSemMemoLos && memo.ax === olhoVip.x && memo.ay === olhoVip.y && memo.az === olhoVip.z

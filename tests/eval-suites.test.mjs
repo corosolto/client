@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { SUITES, passosDaSuite } from '../tools/eval/suites.mjs';
 import { selecionarPorArquivos, validarMapaWorkflows } from '../tools/eval/selecao-pre-push.mjs';
+import { problemaDoNode } from '../tools/eval/lib/node-minimo.mjs';
 
 /* Baseline congelado das duas linhas que existiam antes do manifesto, legível em
  * tests/fixtures/eval-suites-baseline.json e preso ao MESMO sha256 de sempre (a lista não
@@ -481,3 +482,33 @@ test('mapa de workflows rejeita passo fantasma fora de fast e deploy', () => {
     /passo fantasma/,
   );
 });
+
+const binarioAntigo = '/usr/local/bin/node';
+
+test('Node antigo é reprovado com versão, binário e correção', () => {
+  const mensagem = problemaDoNode({ versao: '16.13.0', temFetch: false, binario: binarioAntigo });
+  assert.match(mensagem, /Node 16\.13\.0 \(\/usr\/local\/bin\/node\) é anterior ao 20/);
+  assert.match(mensagem, /\/opt\/homebrew\/bin\/node/);
+});
+
+test('Node 18 com fetch experimental continua reprovado', () => {
+  assert.match(problemaDoNode({ versao: '18.20.0', temFetch: true, binario: binarioAntigo }), /anterior ao 20/);
+});
+
+test('Node novo sem fetch global é reprovado', () => {
+  assert.match(problemaDoNode({ versao: '22.11.0', temFetch: false, binario: binarioAntigo }), /não tem fetch global/);
+});
+
+test('Node novo com fetch passa', () => {
+  assert.equal(problemaDoNode({ versao: '22.11.0', temFetch: true, binario: binarioAntigo }), null);
+  assert.equal(problemaDoNode({ versao: '20.0.0', temFetch: true, binario: binarioAntigo }), null);
+});
+
+test('runner e prod-coherence importam a guarda de Node antes de qualquer outro módulo', () => {
+  for (const arquivo of ['tools/eval/runner.mjs', 'tools/eval/prod-coherence.mjs']) {
+    const primeiro = readFileSync(new URL(`../${arquivo}`, import.meta.url), 'utf8').match(/^import .*$/m)?.[0];
+    assert.equal(primeiro, "import './lib/node-minimo.mjs';", arquivo);
+  }
+});
+
+import "./prepush-metal-platform.test.mjs";

@@ -291,7 +291,7 @@ function banco() {
        roubou a tela e abriu o modal irrecuperável por cima do novo */
     show: (id) => telas.push(id),
     __gameLaunch: { ready() {}, fail: (err) => { chamadas.modal++; relatos.push(`fail:${err && err.message}`); } },
-    document: { pointerLockElement: null, fullscreenElement: null, exitPointerLock() {}, exitFullscreen: () => Promise.resolve() },
+    document: { pointerLockElement: null, fullscreenElement: null, getElementById() { return null; }, exitPointerLock() {}, exitFullscreen: () => Promise.resolve() },
   };
   sandbox.window = sandbox;
   sandbox.globalThis = sandbox;

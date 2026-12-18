@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url';
 const prova = fileURLToPath(new URL('./remotos3p-check.mjs', import.meta.url));
 const casos = [
   ['lateral-mudo', 'inclinação remota perdeu velocidade lateral'],
+  ['lateral-espelhado', 'lateral remota com sinal trocado'],
+  ['lateral-sem-z', 'lateral remota com sinal trocado no humano'],
   ['flinch-remoto-mudo', 'headshot remoto não animou'],
   ['flinch-remoto-sem-cabeca', 'headshot remoto não animou'],
   ['morte-sem-direcao', 'kill remoto perdeu direção'],

@@ -112,7 +112,7 @@ export const MAPS = {
     props: [],
   },
   penitenciaria: { name: 'CARANDIRU', ctfMode: true,
-    props: [],
+    propsComplete: true, props: [],
     ambience: ['rat', 'pigeonGround'],
   },
 };
@@ -171,7 +171,7 @@ const EXPORTS = {
   distrito_rural: {build:'buildDistritoRural',props:'DISTRITO_RURAL_PROPS',preload:'preloadJavaporcos'},
   vila_da_mata: {build:'buildVilaDaMata',props:'VILA_DA_MATA_PROPS',preload:'preloadJavaporcos'},
   operacao_flavio: { build: 'buildOperacaoFlavio', props: 'OPERACAO_FLAVIO_PROPS', preload: 'preloadOperacaoFlavio' },
-  penitenciaria: { build: 'buildPenitenciaria', props: 'PENITENCIARIA_PROPS', ambience: 'PENITENCIARIA_AMBIENCE' },
+  penitenciaria: { build: 'buildPenitenciaria', props: 'PENITENCIARIA_PROPS', ambience: 'PENITENCIARIA_AMBIENCE', preload: 'preloadTrechoNorte' },
 };
 
 const _igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);

@@ -165,7 +165,7 @@ if (loaded) {
   while (queue.length) for (const next of adj[queue.pop()]) if (!reached.has(next)) { reached.add(next); queue.push(next); }
   const blocked = point => {
     const pos = { x: point.x, y: 0, z: point.z };
-    Game.prototype._collide.call({ world }, pos, .38);
+    Game.prototype._collide.call({ world, _collideGrade: Game.prototype._collideGrade }, pos, .38);
     return Math.hypot(pos.x - point.x, pos.z - point.z) > 1e-6;
   };
   const unsafe = [...Object.values(world.spawns).flat(), ...world.ctfPoints, ...nodes].filter(blocked);

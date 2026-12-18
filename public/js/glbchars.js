@@ -28,6 +28,7 @@ import { marcarRef, refsDoCorpo, REFS_PADRAO } from './anim-speed-ref.js';
 import { CHARACTER_RELEASES, STUDIO_CHARACTER_STATES, characterRelease } from './data/content-releases.js';
 import { resolveStudioCharacter, StudioCharacterError } from './studio-character.js';
 import { studioSkeletonMismatch } from './studio-skeleton.js';
+import { CHARACTER_PALM_FITS } from './data/character-palm-fits.js';
 
 // Character ids that have a real model under public/models/characters/<id>.glb.
 export const GLB_CHARS = new Set([
@@ -223,10 +224,37 @@ const TINT_3P = {
 };
 
 let _clips = null;                 // { idle: AnimationClip, ... } shared fallback
+let _sharedClipsRequest;
 const _clipsByChar = {};           // id -> per-character retargeted clip set (fallback to _clips)
 const _extraClips = {};
 const _upperClips = new Map();
 let _extrasP = null;
+let _esquerdomachoAkStrafeP = null;
+const _trilhaDePerna = new WeakMap();
+function temTrilhaDePerna(clip) {
+  if (!_trilhaDePerna.has(clip)) _trilhaDePerna.set(clip, clip.tracks.some((t) => /UpLeg/.test(t.name)));
+  return _trilhaDePerna.get(clip);
+}
+function esquerdomachoAkStrafe() {
+  if (!_esquerdomachoAkStrafeP) {
+    _esquerdomachoAkStrafeP = Promise.all([
+      ['strafe_left', loadGLB(assetUrl('models/anims/esquerdomacho/strafe_left.glb'))],
+      ['strafe_right', loadGLB(assetUrl('models/anims/esquerdomacho/strafe_right.glb'))],
+    ].map(async ([name, request]) => {
+      const glb = await request;
+      // o clipe vem pelo nome do lado: um arquivo trocado na entrega (o esquerdo servido como direito) não liga
+      const clip = glb.animations.find((a) => a.name === name);
+      if (!clip) throw new Error(`Missing ${name} animation (got ${glb.animations.map((a) => a.name).join(', ') || 'none'})`);
+      if (!(clip.duration > 0)) throw new Error(`Empty ${name} animation`);   // duração zero vira NaN na fase do LoopRepeat
+      return [name, clip];
+    })).then(Object.fromEntries).catch(error => {
+      console.warn('[glbchars] Esquerdomacho AK strafe unavailable', error);
+      _esquerdomachoAkStrafeP = null;
+      return null;
+    });
+  }
+  return _esquerdomachoAkStrafeP;
+}
 function extrasPack() {
   if (!_extrasP) {
     _extrasP = loadGLB(assetUrl('models/anims/extras.glb')).then((g) => {
@@ -739,13 +767,14 @@ export function measurePalmLocal(model, hand, curl) {
 // fora só de quem precisa, na medida exata, em vez de chutar offset por personagem.
 // Espaço: com o GLTFLoader do three o bind é IDENTIDADE, então a posição crua do
 // vértice já está no espaço local do `model` (o mesmo de model.worldToLocal).
-// Cache por id: o custo (uma passada com stride) é pago uma vez por personagem.
-const _torsoCache = new Map();
+// O primeiro preview não pode emprestar o raio de uma skin ao corpo base ou a outra skin.
+// O perfil só é compartilhado entre clones do mesmo modelo carregado.
+const _torsoCache = new WeakMap();
 const BUCKET = 0.05;
-function torsoProfile(id, model) {
-  if (_torsoCache.has(id)) return _torsoCache.get(id);
+function torsoProfile(id, template) {
+  if (_torsoCache.has(template)) return _torsoCache.get(template);
   let sk = null;
-  model.traverse((o) => { if (o.isSkinnedMesh && !sk) sk = o; });
+  template.traverse((o) => { if (o.isSkinnedMesh && !sk) sk = o; });
   let prof = null;
   if (sk) {
     const bones = sk.skeleton.bones;
@@ -768,7 +797,7 @@ function torsoProfile(id, model) {
     }
     prof = r;
   }
-  _torsoCache.set(id, prof);
+  _torsoCache.set(template, prof);
   return prof;
 }
 const torsoRadiusAt = (prof, y) => {
@@ -785,41 +814,9 @@ const torsoRadiusAt = (prof, y) => {
 // Release do Studio é tudo ou nada: falha rejeita esta chamada depois que os outros ids
 // assentam (StudioCharacterError, ou AggregateError para vários).
 export async function preloadCharacterAssets(ids, opts = {}) {
-  /* Armas FORA do bootstrap de clipes: a 1ª chamada é a da tela de carregamento, e prender as
-     armas ao `if (!_clips)` fazia a partida herdar a lista errada (ou as 26). Idempotente. */
-  const armas = preloadWeapons(opts.weapons);
-  if (!_clips) {
-    _clips = {};
-    await Promise.all([
-      armas,
-      // Pack compartilhado em 1 GLB MESCLADO (tools/merge-anims.mjs): os 11 requests de
-      // clipe viram 1. O THREE amarra o clipe no esqueleto pelo NOME do osso, então
-      // basta ler as animações nomeadas. Se o mesclado faltar (deploy velho, ?animdir=
-      // experimental), o per-estado de sempre cobre o que faltou.
-      (async () => {
-        try {
-          const g = await loadGLB(assetUrl(`${ANIM_DIR}.glb`));
-          for (const c of g.animations) _clips[c.name] = c;
-        } catch (e) { /* fallback: per-estado abaixo */ }
-        await Promise.all([
-          ...STATES.filter((s) => !_clips[s]).map(async (s) => {
-            try {
-              const g = await loadGLB(assetUrl(`${ANIM_DIR}/${s}.glb`));
-              if (g.animations[0]) { g.animations[0].name = s; _clips[s] = g.animations[0]; }
-            } catch (e) { console.warn('anim load failed', s, e); }
-          }),
-          // Opcionais (idle/walk de 1 mão p/ pistolas): ausência NÃO é erro — sem warn.
-          ...OPT_STATES.filter((s) => !_clips[s]).map(async (s) => {
-            try {
-              const g = await loadGLB(assetUrl(`${ANIM_DIR}/${s}.glb`));
-              if (g.animations[0]) { g.animations[0].name = s; _clips[s] = g.animations[0]; }
-            } catch (e) { /* fallback: idle/walk de 2 mãos */ }
-          }),
-        ]);
-      })(),
-    ]);
-  } else await armas;
-  const wanted = [...new Set(ids)].filter((id) => GLB_CHARS.has(id) && !_base.has(id));
+  const armas = opts.weapons?.length === 0 ? null : preloadWeapons(opts.weapons);
+  await Promise.all([armas, _sharedClipsRequest ??= preloadSharedClips()]);
+  const wanted = [...new Set(ids)].filter(id => GLB_CHARS.has(id) && !_base.has(id));
   const studioFailures = [];
   await Promise.all(wanted.map(async (id) => {
     const release = characterRelease(id);
@@ -828,17 +825,52 @@ export async function preloadCharacterAssets(ids, opts = {}) {
       catch (e) { console.error(`[studio] ${id}@${release.version}: ${e?.code || 'studio_load_failed'}`, e); studioFailures.push(e); }
       return;
     }
+    await preloadLegacyCharacter(id);
+  }));
+  if (studioFailures.length === 1) throw studioFailures[0];
+  if (studioFailures.length) throw new AggregateError(studioFailures, 'studio_character_preload_failed');
+}
+
+async function preloadSharedClips() {
+  _clips = {};
+  try {
+    const g = await loadGLB(assetUrl(`${ANIM_DIR}.glb`));
+    for (const c of g.animations) _clips[c.name] = c;
+  } catch { /* fallback: per-estado */ }
+  await Promise.all([...STATES, ...OPT_STATES].filter(s => !_clips[s]).map(async s => {
     try {
-      const path = `models/characters/${id}.glb`;
-      const origin = Object.freeze({ kind: 'base', character: id, path: `public/${path}`, revision: revDe(path) });
-      const g = await loadGLB(assetUrl(path));
-      _bodyOrigins.set(g.scene, origin);
-      _base.set(id, g.scene);
-    } catch (e) { console.warn('model load failed', id, e); }
-    // Clipes retargetados POR PERSONAGEM (models/anims/<id>/): cada rig do Meshy tem
-    // proporção de esqueleto diferente, então o pack único (assado contra 1 referência)
-    // deformava quem divergia (doutora agachada, dollynho dobrado). Aqui cada char usa
-    // seus próprios clipes; qualquer estado ausente cai no pack compartilhado (_clips).
+      const g = await loadGLB(assetUrl(`${ANIM_DIR}/${s}.glb`));
+      if (g.animations[0]) { g.animations[0].name = s; _clips[s] = g.animations[0]; }
+    } catch (e) { if (STATES.includes(s)) console.warn('anim load failed', s, e); }
+  }));
+}
+
+const _legacyRequests = new Map();
+function preloadLegacyCharacter(id) {
+  const pending = _legacyRequests.get(id);
+  if (pending) return pending;
+  const request = (async () => {
+    const path = `models/characters/${id}.glb`;
+    let body, sha256;
+    try {
+      const url = assetUrl(path);
+      if (globalThis.crypto?.subtle && CHARACTER_PALM_FITS[id]) {
+        try {
+          const response = await fetch(url);
+          if (!response.ok) throw new Error(`body_http_${response.status}`);
+          const bytes = await response.arrayBuffer();
+          const digest = await globalThis.crypto.subtle.digest('SHA-256', bytes);
+          const verifiedBody = (await loader.parseAsync(bytes, url.slice(0, url.lastIndexOf('/') + 1))).scene;
+          sha256 = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+          body = verifiedBody;
+        } catch (e) {
+          // sem identidade verificada o ajuste de palma fica desligado; o corpo carrega mesmo assim
+          console.warn('[glbchars] body identity unverified, palm fit off', id, e);
+          body = (await loadGLB(url)).scene;
+        }
+      } else body = (await loadGLB(url)).scene;
+    }
+    catch (e) { console.warn('model load failed', id, e); }
     const set = { ..._clips };
     // GUARDA DE DISPONIBILIDADE — ver o comentário do animIndex(). `disponiveis === null`
     // (manifesto ausente ou fetch falhou) mantém o comportamento antigo: pede tudo.
@@ -867,9 +899,13 @@ export async function preloadCharacterAssets(ids, opts = {}) {
       } catch (e) { /* fallback: clipe compartilhado */ }
     }));
     _clipsByChar[id] = set;
-  }));
-  if (studioFailures.length === 1) throw studioFailures[0];
-  if (studioFailures.length) throw new AggregateError(studioFailures, 'studio_character_preload_failed');
+    if (body) {
+      _bodyOrigins.set(body, Object.freeze({ kind: 'base', character: id, path: `public/${path}`, revision: revDe(path), sha256 }));
+      _base.set(id, body);
+    }
+  })().finally(() => _legacyRequests.delete(id));
+  _legacyRequests.set(id, request);
+  return request;
 }
 
 /* Modelo e 11 clipes só das Blob URLs verificadas (sem animIndex, mesclado ou compartilhado);
@@ -915,6 +951,15 @@ const _gq = new THREE.Quaternion(), _wq = new THREE.Quaternion(), _pq = new THRE
 const _qLean = new THREE.Quaternion(), _axisF = new THREE.Vector3();
 const _right = new THREE.Vector3();
 const _ikTgt = new THREE.Vector3(), _ancoraPalma = new THREE.Vector3();
+const _palmPoint = new THREE.Vector3(), _palmVertex = new THREE.Vector3();
+function palmSurface(mesh, landmark, target) {
+  target.set(0, 0, 0);
+  for (let i = 0; i < 3; i++) {
+    mesh.getVertexPosition(landmark.vertices[i], _palmVertex).applyMatrix4(mesh.matrixWorld);
+    target.addScaledVector(_palmVertex, landmark.barycentric[i]);
+  }
+  return target;
+}
 function orientTpMount(t) {
   t.handBone.updateWorldMatrix(true, false);
   t.model.getWorldQuaternion(_gq);
@@ -1080,6 +1125,7 @@ export function buildCharacterModel(def, opts = {}) {
 
   // Skins assam contato no próprio clipe; offsets da base têm outro rig.
   const ctrl = new CharController(mixer, actions, group, headBone, head, skin ? def.skinId : def.id, model, def.id);
+  ctrl.previewWalkfire = opts.preview === true;
   ctrl.shadow = shadow;   // antes do settle loop abaixo (ctrl.update já a atualiza)
   // Arma de 1 mão (pistol/deagle/revolver38/knife): usa idle1h/walk1h quando carregados.
   ctrl.oneHanded = !!(opts.weaponId && ONE_HANDED.has(opts.weaponId));
@@ -1191,7 +1237,7 @@ export function buildCharacterModel(def, opts = {}) {
       // 3) FOLGA: se a palma nasce dentro da silhueta do corpo, empurra a arma pra fora
       // na medida exata (Dollynho: 25 cm dentro da garrafa; humano típico: 0).
       const palmM = model.worldToLocal(palmW.clone());
-      const prof = torsoProfile(def.id, model);
+      const prof = torsoProfile(def.id, template);
       const rNow = Math.hypot(palmM.x, palmM.z);
       const need = Math.min(TP_CLEAR_MAX, torsoRadiusAt(prof, palmM.y) + TP_CLEAR - rNow - TP_BURIED_TOL);
       if (need > 0.005) {
@@ -1336,6 +1382,22 @@ export function buildCharacterModel(def, opts = {}) {
     ctrl.tpMount.pegadaAtiva = true;
     orientTpMount(ctrl.tpMount);
   }
+  const palmFit = !skin && opts.weaponId === 'ak' && CHARACTER_PALM_FITS[def.id];
+  if (palmFit && bodyOrigin?.sha256 === palmFit.modelSha256 && ctrl.tpMount && ctrl.ikL) {
+    let mesh = null;
+    model.traverse(o => { if (o.isSkinnedMesh && o.name === palmFit.mesh) mesh = o; });
+    if (mesh && [...palmFit.right.vertices, ...palmFit.left.vertices].every(i => i < mesh.geometry.attributes.position.count)) {
+      const ik = ctrl.ikL, gunScale = ik.gun.scale.x || 1;
+      ik.gun.updateWorldMatrix(true, true);
+      const probe = new THREE.Vector3().fromArray(palmFit.previewSupportProbe).divideScalar(gunScale);
+      const ray = new THREE.Raycaster(ik.gun.localToWorld(probe), new THREE.Vector3(0, 1, 0).transformDirection(ik.gun.matrixWorld));
+      const hit = ray.intersectObject(ik.gun, true)[0];
+      const previewSupport = hit ? ik.gun.worldToLocal(hit.point.clone()) : null;
+      ctrl.palmFit = { ...palmFit, mesh, previewSupport, mountOffset: ctrl.tpMount.palmLocal.clone(), supportOffset: ik.endOffset.clone(),
+        supportFore: ik.fore.clone(), gunOrigin: ik.gun.position.clone(), carry: ctrl.tpMount.carry.clone(),
+        previewGrip: ctrl.tpMount.pegada?.clone(), active: false };
+    }
+  }
   return { group, parts: { head }, isGLB: true, mixer, ctrl, skinId: skin ? def.skinId : null, gloveHandle,
     setGloveSkin(id) {
       const removed = gloveMeshes;
@@ -1363,6 +1425,8 @@ export function setEmoteDriver(api) { _emoteDriver = (api && api.pose) ? api : n
 export function temEmoteDriver() { return !!_emoteDriver; }
 
 const FADE = 0.16;
+const PESO_DE_TROCA = 0.02;   // peso abaixo do qual a troca do strafe do piloto não se vê na pose
+const SHOOT_FADE = 0.06;
 
 class CharController {
   constructor(mixer, actions, group, headBone, head, charId, model, bodyId = charId) {
@@ -1376,6 +1440,7 @@ class CharController {
     // Ref por clipe × escala do modelo (anim-speed-ref.js); clipe sem ref usa a global.
     this.refs = refsDoCorpo(actions, model ? model.scale.x : 0, REFS_GLOBAIS);
     this.cur = null; this.dead = false; this.shooting = false; this.crouch = false; this.jumping = false;
+    this._legsMoving = false; this._movingShot = false; this.previewWalkfire = false;
     this._reloadT = 0; this._reloadDur = 0; this.reloadK = 0; this._leanK = 0; this._porte1hK = 0;
     this._flinchT = 0; this._flinchDur = 0; this._flinchDir = null; this._fireT = 0; this._fireDur = 0;
     this._drawT = 0; this._drawBone = null; this._drawBase = new THREE.Quaternion();
@@ -1391,28 +1456,69 @@ class CharController {
     this.weaponId = 'awp';
     this._upperName = null; this._upperDur = 0; this._upperT = 0; this._upperAction = null;
     this._upperActions = new Map(); this._drawPending = false; this._drawRequested = false; this._reloadClip = false; this._hitClip = false; this._grenadePending = null; this._ceremonyPending = null;
-    this._extrasReady = false;
+    this._extrasReady = false; this._strafeReady = false; this._strafeFailed = false; this._strafePiloto = null;
     this._locoA = null; this._locoB = null; this._locoAName = null; this._locoBName = null; this._locoMix = 0;
     this._loco = 'idle'; // current locomotion state (hysteresis memory for walk/run choice)
     for (const name of EXTRA_STATES) if (_extraClips[name]) actions[name] = mixer.clipAction(_extraClips[name]);
     mixer.addEventListener('finished', (e) => {
-      if (e.action === actions.shoot) this.shooting = false;
+      if (e.action === actions.shoot && this.cur === e.action) this.shooting = false;
       if (e.action === actions.jump) this.jumping = false;
     });
     this._to('idle');
   }
 
   _requestExtras() {
-    if (this._extrasBind) return;
-    this._extrasBind = true;
-    void extrasPack().then(() => {
-      this._extrasReady = true;
-      for (const name of EXTRA_STATES) if (_extraClips[name] && !this.actions[name]) this.actions[name] = this.mixer.clipAction(_extraClips[name]);
-      if (this._reloadDur > 0 && !this._reloadClip) this._startReloadClip();
-      if (this._grenadePending) this._retomaGranada();
-      if (this._drawRequested) { this._drawRequested = false; this.draw(); }
-      if (this._ceremonyPending != null) { const v = this._ceremonyPending; this._ceremonyPending = null; this.ceremony(v); }
+    if (!this._extrasBind) {
+      this._extrasBind = true;
+      void extrasPack().then(() => {
+        this._extrasReady = true;
+        for (const name of EXTRA_STATES) if (_extraClips[name] && !this.actions[name]) this.actions[name] = this.mixer.clipAction(_extraClips[name]);
+        if (this._reloadDur > 0 && !this._reloadClip) this._startReloadClip();
+        if (this._grenadePending) this._retomaGranada();
+        if (this._drawRequested) { this._drawRequested = false; this.draw(); }
+        if (this._ceremonyPending != null) { const v = this._ceremonyPending; this._ceremonyPending = null; this.ceremony(v); }
+      });
+    }
+    const pilot = () => this.charId === 'esquerdomacho' && this.bodyId === 'esquerdomacho' && this.weaponId === 'ak';
+    if (!pilot() || this._strafeBind) return;
+    this._strafeBind = true;
+    void esquerdomachoAkStrafe().then(clips => {
+      if (!clips) { this._strafeFailed = true; return; }
+      if (!pilot()) return;
+      this._strafePiloto = { clips, pilot };
+      this._aplicaStrafePiloto();
     });
+  }
+
+  // troca o strafe compartilhado pelo do piloto só com ele quase sem peso: trocar no meio do passo saltava a pose
+  _aplicaStrafePiloto() {
+    const pendente = this._strafePiloto;
+    if (!pendente) return false;
+    if (!pendente.pilot()) { this._strafePiloto = null; return false; }
+    const noAr = (a) => a?.isScheduled() && a.enabled && a.getEffectiveWeight() > PESO_DE_TROCA;   // ação parada guarda peso 1
+    if (Object.keys(pendente.clips).some(name => noAr(this.actions[name]))) return false;
+    for (const [name, clip] of Object.entries(pendente.clips)) this._herdaAcao(this.actions[name], this.actions[name] = this.mixer.clipAction(clip));
+    this._strafePiloto = null;
+    this._strafeReady = true;
+    return true;
+  }
+
+  // a ação nova assume o lugar da velha (par, estado único, saída) com a fase, o peso e o fade dela
+  _herdaAcao(velha, nova) {
+    if (!velha || velha === nova) return;
+    if (velha.isScheduled() && velha.enabled) {
+      const fase = velha.getClip().duration > 0 ? velha.time / velha.getClip().duration : 0;
+      nova.setLoop(THREE.LoopRepeat, Infinity); nova.time = fase * nova.getClip().duration;
+      nova.weight = velha.weight; nova.enabled = true; nova.play();
+      nova._effectiveWeight = velha.getEffectiveWeight();   // o par lê esse peso antes do mixer recalcular
+      const fade = velha._weightInterpolant, agora = this.mixer.time;
+      if (fade) nova._scheduleFading(Math.max(0, fade.parameterPositions[1] - agora), fade.evaluate(agora)[0], fade.sampleValues[1]);
+    }
+    if (this._locoA === velha) this._locoA = nova;
+    if (this._locoB === velha) this._locoB = nova;
+    if (this.cur === velha) this.cur = nova;
+    if (this._locoSaindo?.delete(velha)) this._locoSaindo.add(nova);
+    velha.stop();
   }
 
   _startReloadClip() {
@@ -1476,6 +1582,31 @@ class CharController {
 
   _setLocoSemDirecao() { this._to(this._loco); }
 
+  // fades que se cruzam em tempos diferentes somam menos de 1, e o mixer completa com a pose de ligação (braço aberto):
+  // só neste avanço, reescala as ações com perna para somar 1, sem mudar a proporção entre elas
+  _normalizaPernas(dt) {
+    const t = this.mixer.time + dt * this.mixer.timeScale;
+    const ativas = []; let soma = 0;
+    for (const a of new Set(Object.values(this.actions))) {
+      if (!a.enabled || !a.isScheduled() || !temTrilhaDePerna(a.getClip())) continue;
+      const peso = a.weight * (a._weightInterpolant ? a._weightInterpolant.evaluate(t)[0] : 1);
+      if (peso > 0) { ativas.push([a, a.weight]); soma += peso; }
+    }
+    if (soma <= 1e-3 || soma >= 1 - 1e-6) return null;
+    for (const [a, w] of ativas) a.weight = w / soma;
+    return ativas;   // quem chamou devolve o peso base nominal depois do avanço
+  }
+
+  // multiplicador do fade no instante atual, lido do fade e não do peso efetivo, que a normalização reescala
+  _multiplicador(x) { return x.weight > 0 && x.enabled ? (x._weightInterpolant ? x._weightInterpolant.evaluate(this.mixer.time)[0] : 1) : 0; }
+
+  // sai do multiplicador atual (fadeOut parte de 1 e saltava a pose no meio do fade-in), sem mexer em `weight`:
+  // tiro e pulo reproduzem a ação com reset(), que preserva o peso base
+  _saiLoco(x, fade) {
+    x._scheduleFading(fade, this._multiplicador(x), 0);
+    (this._locoSaindo ??= new Set()).add(x);
+  }
+
   _setLocoPar(an, bn, mix) {
     const a = this.actions[an], b = this.actions[bn];
     if (!a) return false;
@@ -1486,10 +1617,15 @@ class CharController {
          (run|strafe_right) ↔ (strafe_left|run) a cada quadro e o reset() devolvia o run ao
          quadro 0 com peso de fade-in — bot deslizando parado na pose (Operação Flávio). */
       const vivos = this._locoA ? [this._locoA, this._locoB] : [this.cur];
-      if (this.cur && !vivos.includes(this.cur)) this.cur.fadeOut(FADE);
-      for (const x of vivos) if (x && x !== a && x !== b) x.fadeOut(FADE);
+      const saindo = this._locoSaindo ??= new Set();
+      const multiplicador = x => this._multiplicador(x);
+      const sai = x => this._saiLoco(x, FADE);
+      if (this.cur && !vivos.includes(this.cur)) sai(this.cur);
+      for (const x of vivos) if (x && x !== a && x !== b) sai(x);
       for (const action of b ? [a, b] : [a]) {
         if (vivos.includes(action) && action.isRunning()) continue;
+        // volta enquanto ainda sai no fade: segue a fase e sobe do multiplicador atual, sem reset()
+        if (saindo.delete(action) && action.isRunning() && multiplicador(action) > 0) { action._scheduleFading(FADE, multiplicador(action), 1); continue; }
         action.reset(); action.setLoop(THREE.LoopRepeat, Infinity); action.enabled = true; action.fadeIn(FADE).play();
       }
       this._locoA = a; this._locoB = b || null; this._locoAName = an; this._locoBName = b ? bn : null;
@@ -1525,28 +1661,34 @@ class CharController {
     if (!this._setLocoPar(nomes[setor], nomes[(setor + 1) % 4], mix)) this._to(base);
   }
 
-  _to(name, once = false, restart = true) {
+  _to(name, once = false, restart = true, fade = FADE) {
     const a = this.actions[name];
     if (!a || (this.cur === a && !this._locoA && !this._locoB)) return;
     // Sair do par 8-way para um clipe que já toca nele (fallback sem strafe, LOD≥2) segue a
     // fase: reiniciar ali congelava o ciclo de pernas a cada troca de setor.
     const herda = !once && (a === this._locoA || a === this._locoB) && a.isRunning();
-    if (this._locoA && this._locoA !== a) this._locoA.fadeOut(FADE);
-    if (this._locoB && this._locoB !== a) this._locoB.fadeOut(FADE);
+    // laço sai como no par (fica em _locoSaindo): quem volta logo, como o lado num toque curto que passa por idle, segue a fase
+    const sai = x => { if (once) x.fadeOut(fade); else this._saiLoco(x, fade); };
+    if (this._locoA && this._locoA !== a) sai(this._locoA);
+    if (this._locoB && this._locoB !== a) sai(this._locoB);
     this._locoA = null; this._locoB = null; this._locoAName = null; this._locoBName = null; this._locoMix = 0;
     if (a !== this.actions.jump) this.jumping = false;
+    const estavaSaindo = this._locoSaindo?.delete(a);   // quem entra deixa de sair
+    const volta = estavaSaindo && !once && !herda && restart && a !== this.actions.jump && a.isRunning() && this._multiplicador(a) > 0;
+    const pesoAntes = volta ? a.weight * this._multiplicador(a) : 0;
     // O par escreve `weight` (1−mix / mix): sem devolver 1, o clipe voltava com o peso velho
     // do par (até 0) e o resto do esqueleto ia para a pose de ligação.
     a.weight = 1;
-    if (!herda) {
+    if (volta) a._scheduleFading(fade, Math.min(1, pesoAntes), 1);   // mesma contribuição de antes, sem reset()
+    else if (!herda) {
       if (restart) {
         a.reset();
         a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity);
         a.clampWhenFinished = once;
       }
-      a.enabled = true; a.fadeIn(FADE); a.play();
+      a.enabled = true; a.fadeIn(fade); a.play();
     }
-    if (this.cur && this.cur !== a) this.cur.fadeOut(FADE);
+    if (this.cur && this.cur !== a && (once || !this._locoSaindo?.has(this.cur))) sai(this.cur);
     this.cur = a;
     this.curName = name;   // nome do estado atual — o clamp de frente do mount lê daqui
     // pé no chão: o offset do clipe que ENTRA (ver footOffset)
@@ -1714,20 +1856,26 @@ class CharController {
     // Agachado não troca de clipe (a pose já mira), mas ganha recuo aditivo: antes o
     // bot agachado atirava completamente imóvel. Ver docs/ANIM-3P.md.
     if (this.crouch || !this.actions.shoot) { this._fireDur = 0.12; this._fireT = 0; return; }
-    this.jumping = false;
-    if (this._locoA) this._locoA.fadeOut(0.06);
-    if (this._locoB) this._locoB.fadeOut(0.06);
-    this._locoA = null; this._locoB = null; this._locoAName = null; this._locoBName = null; this._locoMix = 0;
+    const shot = this.actions.shoot;
     this.shooting = true;
+    this._shootUntil = this.mixer.time + shot.getClip().duration;
+    shot.setLoop(THREE.LoopOnce, 1);
+    shot.clampWhenFinished = true;
+    this._movingShot = this._legsMoving && !this.previewWalkfire;
+    if (this._movingShot) {
+      this._fireDur = 0.12; this._fireT = 0;
+      return;
+    }
+    this.jumping = false;
+    if (this._locoA) this._locoA.fadeOut(SHOOT_FADE);
+    if (this._locoB) this._locoB.fadeOut(SHOOT_FADE);
+    this._locoA = null; this._locoB = null; this._locoAName = null; this._locoBName = null; this._locoMix = 0;
     this.curName = 'shoot';
-    this._shootUntil = this.mixer.time + this.actions.shoot.getClip().duration;
-    if (this.cur === this.actions.shoot) { this.cur.time = 0; this.cur.paused = false; return; }
-    this.actions.shoot.reset();
-    this.actions.shoot.setLoop(THREE.LoopOnce, 1);
-    this.actions.shoot.clampWhenFinished = true;
-    this.actions.shoot.enabled = true; this.actions.shoot.fadeIn(0.06).play();
-    if (this.cur && this.cur !== this.actions.shoot) this.cur.fadeOut(0.06);
-    this.cur = this.actions.shoot;
+    if (this.cur === shot) { shot.time = 0; shot.paused = false; return; }
+    shot.reset();
+    shot.enabled = true; shot.fadeIn(SHOOT_FADE).play();
+    if (this.cur && this.cur !== shot) this.cur.fadeOut(SHOOT_FADE);
+    this.cur = shot;
   }
 
   die(dir = null) {
@@ -1749,6 +1897,8 @@ class CharController {
     this._stopUpper(); this._ceremonyPending = null; this._drawPending = false; this._drawRequested = false; this._grenadePending = null;
     this._drawT = 0;
     this._flinchDur = 0;
+    this._fireDur = this._fireT = 0;
+    this._legsMoving = this._movingShot = false;
     this._leanK = 0;
     this.aimPitch = 0;
     this._to('death', true);
@@ -1781,7 +1931,21 @@ class CharController {
   // picks the locomotion state, and scales the leg-cycle rate to the actual ground speed
   // so the feet plant instead of ice-skating (root-motion-free clips have no built-in
   // stride, so we drive the cycle rate from how fast the body is really moving).
+  _guardarTpPose(bone) {
+    if (!bone) return;
+    if (!this._tpFrontPose) this._tpFrontPose = [];
+    if (!this._tpFrontPosePool) this._tpFrontPosePool = [];
+    let entry = null;
+    for (const saved of this._tpFrontPosePool) if (saved[0] === bone) { entry = saved; break; }
+    if (!entry) { entry = [bone, new THREE.Quaternion()]; this._tpFrontPosePool.push(entry); }
+    if (this._tpFrontPose.includes(entry)) return;
+    entry[1].copy(bone === this._drawBone ? this._drawBase : bone.quaternion);
+    this._tpFrontPose.push(entry);
+  }
+
   update(dt, moving, hasTarget, speed = 0, back = false, lateral = 0) {
+    if (this._strafePiloto) this._aplicaStrafePiloto();
+    this._legsMoving = moving > 0.05;
     this._restaurarPoseMorte();
     if (this._drawBone) { this._drawBone.quaternion.copy(this._drawBase); this._drawBone = null; }
     this._drawT = Math.max(0, this._drawT - dt);
@@ -1790,7 +1954,7 @@ class CharController {
     if (freeHand?.applied) { freeHand.bone.quaternion.copy(freeHand.before); freeHand.applied = false; }
     this._tickUpper(dt);
     if (!this.dead) {
-      if (this.shooting && this.mixer.time >= (this._shootUntil || 0)) this.shooting = false;
+      if (this.shooting && this.mixer.time >= (this._shootUntil || 0)) this.shooting = this._movingShot = false;
       if (/^(victory|defeat)$/.test(this.curName || '')) {
         // A cerimônia segura o corpo inteiro até a próxima rodada.
       } else if (this._mantleF !== null && this.actions.jump) {
@@ -1806,15 +1970,16 @@ class CharController {
         else this._tocarEmoteClipe();
       } else if (this.crouch) {
         this._to(moving > 0.05 ? 'crouchwalk' : 'crouch');
-      } else if (this.shooting && moving > 0.05 && this.actions.walkfire) {
-        // Atirar EM MOVIMENTO: o clipe combinado (walk+fire) mantém as pernas andando —
-        // antes as pernas congelavam ~1s a cada disparo (usuário reprovou).
+      } else if (this.previewWalkfire && this.shooting && this._legsMoving && this.actions.walkfire) {
         this._to('walkfire');
-      } else if (this.shooting && moving <= 0.05
-        && this.cur === this.actions.walkfire && this.actions.shoot) {
+      } else if (this.shooting && !this._legsMoving
+        && (this._movingShot || this.cur === this.actions.walkfire) && this.actions.shoot) {
+        const fade = this._movingShot ? SHOOT_FADE : FADE;
+        this._movingShot = false;
+        this._fireDur = this._fireT = 0;
         this.actions.shoot.time = this.actions.shoot.getClip().duration - (this._shootUntil - this.mixer.time);
         this.actions.shoot.paused = false;
-        this._to('shoot', true, false);
+        this._to('shoot', true, false, fade);
       } else if (this._ar && this.actions.jump) {
         if (this.cur !== this.actions.jump) { this._to('jump'); this.jumping = false; }
         const jump = this.actions.jump;
@@ -1823,7 +1988,7 @@ class CharController {
       } else if (this._landT > 0 && this.actions.crouch) {
         this._landT = Math.max(0, this._landT - dt);
         this._to('crouch');
-      } else if (!this.shooting && !this.jumping) {
+      } else if ((!this.shooting || (this._legsMoving && !this.previewWalkfire)) && !this.jumping) {
         const usaClipe1h = this.oneHanded && !P1H_BASE_CLIP.has(this.bodyId);
         if (moving <= 0.05) {
           if (this.weaponId === 'knife' && this.lod < 2) this._requestExtras();
@@ -1832,6 +1997,10 @@ class CharController {
           if (this.weaponId === 'knife' && this.lod < 2 && this.actions.knife_idle && !this._upperName) this._playUpper('knife_idle', 0, true);
           this._loco = 'idle';
         } else {
+          if (this.shooting && !this._movingShot) {
+            this._movingShot = true;
+            this._fireDur = 0.12; this._fireT = 0;
+          }
           if (this._upperName === 'knife_idle') this._stopUpper();
           if (this._loco !== 'run' && speed > 1.45) this._loco = 'run';
           else if (this._loco !== 'walk' && speed < 1.15) this._loco = 'walk';
@@ -1854,7 +2023,14 @@ class CharController {
       if (this.actions.walk_back_pistol) this.actions.walk_back_pistol.timeScale = rate(1.16);
       if (this.actions.run_back) this.actions.run_back.timeScale = rate(3.826);
     }
+    if (this._tpFrontPoseAtiva) {
+      for (const [bone, pose] of this._tpFrontPose) bone.quaternion.copy(pose);
+      this._tpFrontPoseAtiva = false;
+    }
+    if (this._tpFrontPose) this._tpFrontPose.length = 0;
+    const escaladas = this._normalizaPernas(dt);
     this.mixer.update(dt);
+    if (escaladas) for (const [a, w] of escaladas) a.weight = w;   // getEffectiveWeight() fica com o peso aplicado
     // Emote de captura tocando: o clipe manda no corpo, então mira/coluna não o torcem.
     const clipeEmote = this._emoteClipeInfo ? this.actions[`emote_${this._emoteClipeInfo.id}`] : null;
     this._emoteClipeAtivo = !!clipeEmote && this.cur === clipeEmote && !this.dead;
@@ -1914,6 +2090,20 @@ class CharController {
       }
       for (const n of this._armaNos) n.visible = !this.emotando;
     }
+    if (this.palmFit?.active && (this.dead || this.emotando || this.curName !== 'idle' || this.weaponId !== 'ak' || this.lod >= 1 || this._upperName || this._drawT > 0)) {
+      const t = this.tpMount;
+      t.palmLocal.copy(this.palmFit.mountOffset);
+      t.mount.position.copy(t.palmLocal);
+      this.ikL.endOffset.copy(this.palmFit.supportOffset);
+      this.ikL.fore.copy(this.palmFit.supportFore);
+      this.ikL.gun.position.copy(this.palmFit.gunOrigin);
+      t.carry.copy(this.palmFit.carry);
+      if (this.palmFit.previewGrip) {
+        t.pegada.copy(this.palmFit.previewGrip);
+        t.pegadaInv.copy(t.pegada).invert();
+      }
+      this.palmFit.active = false;
+    }
     if (this.tpMount && !this.dead && !this.emotando) {
       const t = this.tpMount;
       if (t.pegada) t.pegadaAtiva = /^(idle|idle1h|crouch|knife_idle)$/.test(this.curName || '');
@@ -1938,12 +2128,40 @@ class CharController {
         t.handBone.localToWorld(_v);
         t.model.worldToLocal(_v);
         if (_v.z < TP_FRONT_MIN) {
+          this._guardarTpPose(t.rArm);
+          this._guardarTpPose(t.rFore);
           _v.z = TP_FRONT_MIN;
           t.model.localToWorld(_v);
           solveCCDIK([t.rArm, t.rFore], t.handBone, _v, { iterations: 6, endOffset: t.palmLocal });
+          this._tpFrontPoseAtiva = this._tpFrontPose.some(([bone, pose]) => !bone.quaternion.equals(pose));
           orientTpMount(t);   // reorienta o cano pós-IK
         }
       }
+    }
+    if (this.palmFit && this.curName === 'idle' && this.weaponId === 'ak' && this.lod < 1 && !this.dead && !this.emotando && !this._upperName && this._drawT <= 0 && this.tpMount?.rArm && this.tpMount?.rFore) {
+      const fit = this.palmFit, t = this.tpMount;
+      if (!fit.active) {
+        if (fit.previewSupport) this.ikL.fore.copy(fit.previewSupport);
+        if (this.previewWalkfire && fit.previewSupport) {
+          t.carry.setFromEuler(new THREE.Euler(fit.previewCarry[0] * Math.PI / 180, fit.previewCarry[1] * Math.PI / 180, 0, 'YXZ'));
+        }
+        this.ikL.gun.position.copy(fit.gunOrigin).add(_v.fromArray(fit.gunOffset));
+        if (fit.previewGrip) {
+          t.pegada.copy(fit.previewGrip).multiply(_qLean.setFromAxisAngle(_axisF.set(0, 0, 1), fit.previewTurn));
+          t.pegadaInv.copy(t.pegada).invert();
+          orientTpMount(t);
+        }
+      }
+      this.group.updateMatrixWorld(true);
+      t.palmLocal.copy(t.handBone.worldToLocal(palmSurface(fit.mesh, fit.right, _palmPoint)));
+      t.mount.position.copy(t.palmLocal);
+      t.handBone.localToWorld(_palmPoint.copy(t.palmLocal));
+      t.model.getWorldQuaternion(_gq);
+      _v.fromArray(this.previewWalkfire ? fit.previewOffset : fit.offset).applyQuaternion(_gq);
+      _palmPoint.add(_v);
+      solveCCDIK([t.rArm, t.rFore], t.handBone, _palmPoint, { iterations: 20, endOffset: t.palmLocal });
+      orientTpMount(t);
+      fit.active = true;
     }
     const drawArm = this._drawT > 0 && !this.dead && this.lod < 1 && !this.emotando && this.corpo?.get('RightArm');
     if (drawArm?.parent) {
@@ -1959,10 +2177,13 @@ class CharController {
     // Roda depois do mixer/pose — corrige o contato por arma sem tocar na orientação.
     if (this.ikL && !this.dead && this.lod < 1 && !this.emotando && !this._upperName) {
       const ik = this.ikL;
+      if (this.palmFit?.active) {
+        ik.endOffset.copy(ik.end.worldToLocal(palmSurface(this.palmFit.mesh, this.palmFit.left, _palmPoint)));
+      }
       ik.gun.updateWorldMatrix(true, false);
       _ikTgt.copy(ik.fore);
       ik.gun.localToWorld(_ikTgt);
-      solveCCDIK(ik.chain, ik.end, _ikTgt, { iterations: 8, endOffset: ik.endOffset });
+      solveCCDIK(ik.chain, ik.end, _ikTgt, { iterations: this.palmFit?.active ? 20 : 8, endOffset: ik.endOffset });
     }
     /* Overlays de tronco por ÚLTIMO; eixo em MUNDO via quadro do pai e undo antes do
        mixer. As duas armadilhas estão contadas em docs/ANIM-3P.md. */
@@ -2066,12 +2287,17 @@ class CharController {
       if (this._porte1hK > 0.004 && this.reloadK <= 0.05 && (!this._upperName || this._upperName === 'knife_idle') && this.corpo?.size) {
         const k1 = this._porte1hK;
         const rArm = this.corpo.get('RightArm'), rFore = this.corpo.get('RightForeArm');
+        this._guardarTpPose(rArm);
+        this._guardarTpPose(rFore);
+        this._tpFrontPoseAtiva = !!this._tpFrontPose?.length;
         if (rArm) _deltaMundo(rArm, cosY, 0, -sinY, (canarinho1h ? CANARINHO_P1H_ARM : P1H_ARM) * k1);
         if (rFore) _deltaMundo(rFore, cosY, 0, -sinY, (canarinho1h ? CANARINHO_P1H_FORE : P1H_FORE) * k1);
         /* Mascote de braço-toco (IK_L_SKIP) fica de fora: IK neles vira mão gigante
            flutuando, a mesma razão por que o guarda-mão de 2 mãos já os pula. */
         if (torso.lArm && torso.lFore && torso.lHand && torso.hips && this.model
             && !IK_L_SKIP.has(this.bodyId)) {
+          this._guardarTpPose(torso.lArm);
+          this._guardarTpPose(torso.lFore);
           _ikTgt.copy(torso.hips.getWorldPosition(_ikTgt));
           this.model.worldToLocal(_ikTgt);
           _ikTgt.set(_ikTgt.x + P1H_MAO_L[0], _ikTgt.y + P1H_MAO_L[1], _ikTgt.z + P1H_MAO_L[2]);
@@ -2116,7 +2342,7 @@ class CharController {
         _deltaMundo(torso.spines[0], -d.z / n, 0, d.x / n, fk * 0.26);
         if (torso.spines[1]) _deltaMundo(torso.spines[1], -d.z / n, 0, d.x / n, fk * 0.13);
       }
-      // RECUO AGACHADO: tiro agachado não troca de clipe, então o recuo é aditivo.
+      // Recuo aditivo: atirar andando ou agachado não toma o clipe das pernas.
       if (this._fireDur > 0) {
         this._fireT += dt;
         if (this._fireT >= this._fireDur) { this._fireDur = 0; this._fireT = 0; }

@@ -41,6 +41,7 @@ if (!id) {
       for (const dir of ['vendor', 'models', 'img']) fs.symlinkSync(path.join(source, 'public', dir), path.join(tmp, 'public', dir), 'dir');
       fs.mkdirSync(path.join(tmp, 'tools/eval'), { recursive: true });
       fs.copyFileSync(path.join(source, 'tools/eval/harness.mjs'), path.join(tmp, 'tools/eval/harness.mjs'));
+      fs.copyFileSync(path.join(source, 'tools/eval/three-node.mjs'), path.join(tmp, 'tools/eval/three-node.mjs'));
       fs.writeFileSync(path.join(tmp, 'package.json'), '{"type":"module","private":true}');
       const p = path.join(tmp, 'public/js/map_atacadao.js'); let s = fs.readFileSync(p, 'utf8');
       const start = s.indexOf('function canvasTex('), end = s.indexOf('return t;', start);

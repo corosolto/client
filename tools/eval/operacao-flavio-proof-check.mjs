@@ -115,6 +115,7 @@ const familias = {
   entrada: ['mode-announcements-entry-check.mjs', {
     'gesto-vaza': 'gesto não dispara ação padrão sob a splash',
     'import-tardio': 'download tardio não reabre anúncio',
+    'seletor-modal': "'#javaporcos-intro:modal' is not a valid selector.",
   }],
   catalogo: ['mode-announcements-check.mjs', {
     'modo-ausente': 'force não anuncia um modo ausente do catálogo jogável',

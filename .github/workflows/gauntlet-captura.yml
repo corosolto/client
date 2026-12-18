@@ -59,14 +59,41 @@ jobs:
           bash scripts/fetch-decals.sh
           npm run build
 
+      # Fail-closed: o servidor da captura só sai daqui com o diretório real do build
+      # na mão (dist/client — o mesmo que prune-dist.mjs poda) e com o HTTP de fato
+      # respondendo na 8124. A forma antiga (`cd .vercel/output/static` em subshell)
+      # engolia o cd falho, subia nada e deixava o gl-shots fotografar
+      # ERR_CONNECTION_REFUSED (0 PNG, 30/30 runs; diagnóstico no run 47187554944).
       - name: Sobe o build estático e fotografa
         env:
           ONLY: ${{ steps.mapa.outputs.id }}
           GL_SWIFTSHADER: '1'
           BASE: http://127.0.0.1:8124
         run: |
-          (cd .vercel/output/static && python3 -m http.server 8124 --bind 127.0.0.1 > /tmp/static.log 2>&1 &)
-          for i in $(seq 1 30); do curl -fsS "$BASE/" >/dev/null 2>&1 && break; sleep 1; done
+          set -euo pipefail
+          STATIC=dist/client
+          if [ ! -d "$STATIC" ]; then
+            echo "::error::build não produziu $STATIC (diretório ausente)"
+            ls -la dist 2>/dev/null || true
+            exit 1
+          fi
+          (cd "$STATIC" && exec python3 -m http.server 8124 --bind 127.0.0.1 > /tmp/static.log 2>&1) &
+          SERVER_PID=$!
+          OK=0
+          for i in $(seq 1 30); do
+            if curl -fsS "$BASE/" >/dev/null 2>&1; then OK=1; break; fi
+            if ! kill -0 "$SERVER_PID" 2>/dev/null; then
+              echo "::error::http.server morreu antes de responder (log abaixo)"
+              cat /tmp/static.log || true
+              exit 1
+            fi
+            sleep 1
+          done
+          if [ "$OK" != 1 ]; then
+            echo "::error::$BASE nunca respondeu em 30s (log abaixo)"
+            cat /tmp/static.log || true
+            exit 1
+          fi
           OUT="artifacts/gauntlet/$ONLY"
           mkdir -p "$OUT"
           # 20 min de teto para a câmera: o resto do job é build, boot e upload.
@@ -76,6 +103,15 @@ jobs:
             echo "\"quando\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\",\"renderer\":\"swiftshader\"}"
           } > "$OUT/_captura.json"
           ls -la "$OUT"
+
+      - name: Log do servidor estático (só em falha)
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gauntlet-static-log-${{ steps.mapa.outputs.id }}-${{ github.run_id }}
+          path: /tmp/static.log
+          retention-days: 7
+          if-no-files-found: ignore
 
       - name: Guarda a captura (o agente crítico baixa daqui)
         if: always()
