@@ -216,7 +216,7 @@ test('scenario round count lives in the scenario entry', async () => {
   assert.match(game, /if \(cenarioDaPartida\) roundsMax = roundsDoCenario\(cenarioDaPartida\);\n\s*const requestedRounds = sanitizeRounds\(roundsMax\);/);
   assert.doesNotMatch(game, /this\._roundsMax = this\.cenario\.rounds/);
   // CTF e arena offline na Piscina não recebem o cenário, nem passado direto ao construtor
-  assert.match(game, /const cenarioDaPartida = !this\.online && !this\.ctf && !this\.arena && this\._mapId === 'piscina_treta' \? cenario : null;/);
+  assert.match(game, /const cenarioDaPartida = !this\.online && !dedicated && !this\.ctf && !this\.arena && cenarioLocalDoMapa\(cenario, this\._mapId\) \? cenario : null;/);
   // a arma do adversário é a do cenário, não sorteada: Antes e Depois mostram a mesma cena
   assert.match(main, /: cenarioLancamento \? Array\.from\(\{ length: tamanhoArmas \* 2 \}, \(\) => cenarioLancamento\.weapon\)\n\s*: pickMatchWeapons\(/);
   // o card VS mostra o mesmo teto que o Game usa
@@ -378,7 +378,9 @@ test('the page cleans the scenario link before any other script reads the URL', 
   const campanha = rodar('?utm_source=ge007-review&utm_medium=share&utm_campaign=piscina&treta=abc&botfair=0&cenario=piscina-vestiario-canto');
   assert.equal(campanha.search, '?cenario=piscina-vestiario-canto&jogo=1&utm_source=ge007-review&utm_medium=share&utm_campaign=piscina');
   assert.deepEqual(atribuirVisita({ search: campanha.search }), { source: 'ge007-review', medium: 'share', campaign: 'piscina' });
-  assert.deepEqual([...IDS_DE_CENARIO], ['piscina-vestiario-canto']);
+  assert.deepEqual([...IDS_DE_CENARIO].sort(), ['beco-do-mercado', 'piscina-vestiario-canto']);
+  assert.equal(cenarioDaUrl('?cenario=beco-do-mercado').rounds, 1);
+  assert.equal(cenarioDaUrl('?sala=ABC&cenario=beco-do-mercado'), null);
 });
 
 test('the app landing keeps the scenario the game will read', async () => {
