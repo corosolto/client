@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -euo pipefail
+P="${FALSO_RAIZ:?}/passwd"
+case "${1:-}" in
+  ''|-u|-un|-g) exec /usr/bin/id "$@" ;;
+  -nG) grep -q "^$2:" "$P" 2>/dev/null && echo "$2" && exit 0; exit 1 ;;
+  *) grep -q "^$1:" "$P" 2>/dev/null && echo "uid=9999($1) gid=9999($1)" && exit 0; exit 1 ;;
+esac
