@@ -2456,6 +2456,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   if (ADAPTATIVA && escada.degrau) aplicaDegrau(escada.degrau);   // Game.applySettings não pode desfazer o perfil móvel
   const kitHD = {
     velho_oeste: ['./map_sertao_hd.js', 'aplicaSertaoHD', {}, 'so-com-flag'],
+    lajes: ['./map_lajes_hd.js', 'aplicaLajesHD', {}, 'so-com-flag'],
     corrego: ['./map_corrego_hd.js', 'aplicaCorregoHD', {}, 'so-com-flag'],
   }[game._mapId];
   hdSoComFlag = kitHD?.[3] === 'so-com-flag';
@@ -4770,7 +4771,7 @@ async function hdPronto() {
     console.warn('[kit-hd] teto', g?._mapId, Math.round(performance.now() - t0), DEGRAUS[escada.degrau].nome);
     console.error('kit-hd-teto', g?._mapId, DEGRAUS[escada.degrau].nome);
   }
-  const forca = HD_Q === '1' && resultado === 'pronto';
+  const forca = HD_Q === '1';
   let anterior;
   const ativo = () => {
     const quadro = g._rafFrames;
