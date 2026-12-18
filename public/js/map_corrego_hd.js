@@ -581,7 +581,7 @@ function chapaHD(m, r, U) {
 // Madeira: tábua cinza desbotada (ponte, tapume) ou compensado claro em chapas de 1,10 × 2,20 m, projetado no mundo e deslocado por chapa.
 // Escorrido e sujeira só fora da faixa do corpo; AO de vértice a 35 %. Ver docs/hd-kit/corrego.md#madeira.
 function madeiraHD(m, r, texR26) {
-  const tabua = r.colcha ? pbrTex(texHD('hd_corrego/tabua_cor_rug'), true, 1, texHD512('hd_corrego/tabua_cor_rug')) : null; if (tabua) texR26.push(tabua);
+  const tabua = r.colcha ? pbrTex(texHD('hd_corrego/tabua_cor_rug'), true, 1, null) : null; if (tabua) texR26.push(tabua);
   const comp = r.madeira === 'compensado';
   m.roughness = .9; m.metalness = 0;
   m.onBeforeCompile = (s) => { mundo(s, comp ? 1.1 : 0, false, r.colcha ? R26_GLSL : '');
@@ -942,7 +942,7 @@ const VALA_R26 = `{ float hdZsV = vHdPos.z - (vHdPos.x < 0.0 ? 3.7 : 0.0) - 0.75
 // Tijolo cru (pbr_bricks051), r26: regra única do bloco + respingo no pé e eflorescência sob a cinta (y = k·2,8 − 0,17).
 // Faixa do corpo por pavimento (mod 2,8): só tom igualado, junta e relevo; cinta, verga e topo de concreto como na blocoHD.
 function tijoloR26(m, texR26) {
-  const cor = pbrTex(texHD('hd_corrego/bloco_cor_rug'), true, 1, texHD512('hd_corrego/bloco_cor_rug')); texR26.push(cor);
+  const cor = pbrTex(texHD('hd_corrego/bloco_cor_rug'), true, 1, null); texR26.push(cor);
   m.map = cor; m.normalMap = null; m.roughnessMap = null; m.roughness = .9; m.metalness = 0; m.color.setHex(0xffffff);
   m.onBeforeCompile = (s) => { mundo(s, 1.0, false, R26_GLSL);
     s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `
@@ -971,7 +971,7 @@ function tijoloR26(m, texR26) {
 // Mureta do vão da travessia, r26: por dentro o bloco da regra única (tom uniforme acima de 0,6 m do tabuleiro); por fora, com
 // `obra`, bloco de concreto rebocado em panos de ≈ 3 m com 1 pano de tijolo por lado. A grade da rampa é a mesma da guardaHD.
 function guardaR26(m, rampa, obra, texR26) {
-  const cor = pbrTex(texHD('hd_corrego/bloco_cor_rug'), true, 1, texHD512('hd_corrego/bloco_cor_rug')), nor = pbrTex(texHD('hd_corrego/bloco_normal'), false, 1, texHD512('hd_corrego/bloco_normal')); texR26.push(cor, nor);
+  const cor = pbrTex(texHD('hd_corrego/bloco_cor_rug'), true, 1, null), nor = pbrTex(texHD('hd_corrego/bloco_normal'), false, 1, null); texR26.push(cor, nor);
   m.map = cor; m.normalMap = nor; m.normalScale.set(1, 1);
   m.onBeforeCompile = (s) => { mundo(s, 1.0, false, R26_GLSL);
     s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `
@@ -1059,7 +1059,7 @@ function pilarR26(m) {
   m.customProgramCacheKey = () => 'corrego-r26-pilar1';
 }
 function chapaR26(m, r, U, texR26) {
-  const fibro = pbrTex(texHD('hd_corrego/fibro_cor_rug'), true, 1, texHD512('hd_corrego/fibro_cor_rug')); texR26.push(fibro);
+  const fibro = pbrTex(texHD('hd_corrego/fibro_cor_rug'), true, 1, null); texR26.push(fibro);
   m.map = tex('chapa_color'); m.normalMap = null; m.roughnessMap = null; m.roughness = .9; m.metalness = 0;
   m.onBeforeCompile = (s) => { mundo(s, 1.0, 'caimento');
     s.uniforms.hdCerA = U.cerA; s.uniforms.hdCerB = U.cerB; s.uniforms.hdFibro = { value: fibro };
@@ -1132,7 +1132,7 @@ function chapaR26(m, r, U, texR26) {
 // Barraco de passagem (matBar), r26: colcha de panos de 1,10 m (tábua hd_corrego/tabua, madeirite, zinco) no lugar do compensado claro.
 // Faixa do corpo: mesma luma em todo pano, croma à metade; rodapé podre e remendo quente (OSB, lona) ficam fora dela.
 function tapumeR26(m, texR26) {
-  const cor = pbrTex(texHD('hd_corrego/tabua_cor_rug'), true, 1, texHD512('hd_corrego/tabua_cor_rug')), nor = pbrTex(texHD('hd_corrego/tabua_normal'), false, 1, texHD512('hd_corrego/tabua_normal')); texR26.push(cor, nor);
+  const cor = pbrTex(texHD('hd_corrego/tabua_cor_rug'), true, 1, null), nor = pbrTex(texHD('hd_corrego/tabua_normal'), false, 1, null); texR26.push(cor, nor);
   m.map = cor; m.normalMap = nor; m.roughnessMap = null; m.roughness = .9; m.metalness = .5; m.normalScale.set(1, 1); m.color.setHex(0xffffff);
   m.onBeforeCompile = (s) => { mundo(s, 1.0, false, R26_GLSL);
     s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `
