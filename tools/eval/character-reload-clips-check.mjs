@@ -1,0 +1,364 @@
+#!/usr/bin/env node
+/* ============================================================================
+ * character-reload-clips-check.mjs — CONTRATO DE RECARGA DA FAMÍLIA INTEIRA
+ * ----------------------------------------------------------------------------
+ * O QUE ESTE PORTÃO FECHA
+ *   O runtime 3P escolhe o clipe de recarga pelo TIPO DE ARMA, não pelo
+ *   personagem (public/js/glbchars.js, `_startReloadClip`):
+ *       arma de 2 mãos  -> reload_rifle
+ *       arma de 1 mão   -> reload_pistol   (pistol, deagle, revolver38; a faca é do outro lado)
+ *   Ou seja: TODO personagem do elenco pode receber uma pistola e vai pedir
+ *   `reload_pistol`. Se o pacote do Studio não trouxer esse clipe, a recarga
+ *   acontece sem o clipe de braco do corpo.
+ *
+ *   Em 18/12/2026 a varredura dos 33 pacotes fixados mediu: 32 com
+ *   reload_rifle E reload_pistol; o `nanica` sem reload_pistol — o ÚNICO da
+ *   família. E o CI não pegava porque `tools/eval/tp-reload-paired-check.mjs`
+ *   usava fixtures de ARMAS DE DUAS MÃOS (uzi, ak, m4, mp5, shotgun, awp, mosin,
+ *   g3, md97, m400, lmg, rem700, akm): `reload_pistol` não era exercitado para
+ *   NENHUM personagem. Este portão fecha essa classe.
+ *
+ * O QUE ESTE PORTÃO MEDE (por personagem fixado em content-releases.js)
+ *   R1  COBERTURA — todo personagem fixado é accounted for: com pacote medido,
+ *       ou PULADO com motivo explícito (pacote ausente na raiz). Nunca some.
+ *   R2  INTEGRIDADE — o SHA-256 do manifest.json bate com o pin; a identidade
+ *       (id/versão/kind) bate; cada arquivo do inventário bate em bytes e SHA.
+ *   R3  CLIPES DE RECARGA — o pacote traz os clipes exigidos
+ *       (STUDIO_REQUIRED_RELOAD_CLIPS): declarados em `animations.extra`, com o
+ *       arquivo no inventário e o SHA batendo, E o GLB realmente contendo uma
+ *       animação com esse nome (o nome no manifesto não basta: o arquivo pode
+ *       não trazer o clipe).
+ *   R4  EXCEÇÃO REGISTRADA — um clipe faltando só é aceito com uma entrada no
+ *       registro `tools/eval/character-reload-clips-excecoes.json` que carregue a
+ *       PROVA (medição, motivo, bloqueio e o que falta). Entrada sem prova
+ *       reprova; entrada obsoleta (o clipe já voltou) reprova. A lacuna
+ *       registrada é PRINTADA, nunca engolida.
+ *   R5  FALHA — personagem sem clipe de recarga exigido e sem exceção válida
+ *       reprova. É o que impede o próximo personagem de entrar com o buraco.
+ *
+ * MUTANTES (a prova de que o portão morde; `--self-test` roda todos)
+ *   node tools/eval/character-reload-clips-check.mjs --self-test
+ *   node tools/eval/character-reload-clips-check.mjs --mutante=sem-reload-pistol
+ *   node tools/eval/character-reload-clips-check.mjs --mutante=glb-sem-o-clipe
+ *   node tools/eval/character-reload-clips-check.mjs --mutante=excecao-sem-prova
+ *   Cada mutante mexe numa CÓPIA do pacote (nada é gravado no STUDIO_PACK_ROOT)
+ *   e tem que ser REPROVADO por este portão.
+ *
+ * AMBIENTE
+ *   STUDIO_PACK_ROOT — raiz local dos pacotes do Studio (<raiz>/character/<id>/<versão>/…).
+ *     Sem ela não há o que medir: o portão sai com 78 (SAIDA_SKIP, "não
+ *     consegui medir"), que o runner conta como PULOU e não como FALHOU.
+ *     No CI a raiz vem da action `studio-packs`, que baixa os pacotes fixados
+ *     do CDN conferindo o SHA do pin.
+ * ========================================================================== */
+import { createHash } from 'node:crypto';
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
+import { CHARACTER_RELEASES, STUDIO_REQUIRED_RELOAD_CLIPS } from '../../public/js/data/content-releases.js';
+import { isSafePackPath } from '../../public/js/studio-character.js';
+import { SAIDA_SKIP } from './sonda-filho.mjs';
+
+const RAIZ = path.resolve(import.meta.dirname, '../..');
+const REGISTRO = 'tools/eval/character-reload-clips-excecoes.json';
+const MUTANTES = ['sem-reload-pistol', 'glb-sem-o-clipe', 'excecao-sem-prova'];
+const mutante = process.argv.find((x) => x.startsWith('--mutante='))?.split('=')[1] || '';
+if (mutante && !MUTANTES.includes(mutante)) {
+  console.error(`mutante desconhecido: ${mutante} (conhecidos: ${MUTANTES.join(', ')})`);
+  process.exit(2);
+}
+const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
+
+/* ── GLB: só os nomes das animações e a retirada de uma animação ───────────── */
+function lerGlbJson(bytes) {
+  const total = bytes.readUInt32LE(8);
+  let off = 12; let json = null; let bin = null;
+  while (off + 8 <= total) {
+    const tamanho = bytes.readUInt32LE(off);
+    const tipo = bytes.readUInt32LE(off + 4);
+    if (tipo === 0x4e4f534a) json = JSON.parse(bytes.subarray(off + 8, off + 8 + tamanho).toString('utf8'));
+    else if (tipo === 0x004e4942) bin = bytes.subarray(off, off + 8 + tamanho);
+    off += 8 + tamanho;
+  }
+  return { json, bin };
+}
+function nomesDeAnimacao(bytes) {
+  const { json } = lerGlbJson(bytes);
+  return (json?.animations || []).map((a) => a.name);
+}
+/* Reescreve o chunk JSON sem uma animação e devolve bytes válidos: o BIN vai
+   igual (os dados órfãos do clipe retirado são dados Mortos, válidos em glTF). */
+function glbSemAnimacao(bytes, nome) {
+  const { json, bin } = lerGlbJson(bytes);
+  const antes = (json.animations || []).length;
+  json.animations = (json.animations || []).filter((a) => a.name !== nome);
+  if (json.animations.length === antes) throw new Error(`animação ${nome} não existe no GLB`);
+  const texto = Buffer.from(JSON.stringify(json), 'utf8');
+  const jsonBuf = Buffer.concat([texto, Buffer.alloc((4 - (texto.length % 4)) % 4, 0x20)]);
+  const partes = [Buffer.from('glTF', 'ascii'), (() => { const b = Buffer.alloc(4); b.writeUInt32LE(2, 0); return b; })()];
+  const cabecalho = (tipo, tamanho) => { const b = Buffer.alloc(8); b.writeUInt32LE(tamanho, 0); b.writeUInt32LE(tipo, 4); return b; };
+  partes.push(cabecalho(0x4e4f534a, jsonBuf.length), jsonBuf);
+  if (bin) partes.push(bin);
+  const total = partes.reduce((s, p) => s + p.length, 0);
+  const tamanhoTotal = Buffer.alloc(4); tamanhoTotal.writeUInt32LE(total, 0);
+  return Buffer.concat([partes[0], partes[1], tamanhoTotal, ...partes.slice(2)]);
+}
+
+/* ── registro de exceções ────────────────────────────────────────────────── */
+function lerRegistro() {
+  const arquivo = path.join(RAIZ, REGISTRO);
+  if (!existsSync(arquivo)) return { versao: 1, excecoes: {} };
+  return JSON.parse(readFileSync(arquivo, 'utf8'));
+}
+function validarExcecao(entrada) {
+  const problemas = [];
+  if (!entrada || typeof entrada !== 'object') return ['entrada não é um objeto'];
+  if (!STUDIO_REQUIRED_RELOAD_CLIPS.includes(entrada.clip)) problemas.push(`clip "${entrada.clip}" não é um clipe de recarga exigido`);
+  for (const campo of ['motivo', 'bloqueio', 'seguinte']) {
+    if (typeof entrada[campo] !== 'string' || entrada[campo].trim().length < 20) problemas.push(`${campo} ausente ou curto demais (a exceção tem que dizer o porquê)`);
+  }
+  const medido = entrada.medido;
+  if (!medido || typeof medido !== 'object') problemas.push('medido ausente: exceção sem medição não silencia nada');
+  else {
+    if (typeof medido.ferramenta !== 'string' || !medido.ferramenta.trim()) problemas.push('medido.ferramenta ausente (comando que mediu)');
+    if (!Number.isFinite(medido.estiramentoMaoDireita) || !Number.isFinite(medido.tetoEstiramento)) problemas.push('medido sem os números do estiramento e do teto');
+  }
+  return problemas;
+}
+
+/* ── a medição ───────────────────────────────────────────────────────────── */
+function medir({ pins, packRoot, excecoes }) {
+  const falhas = [];
+  const lacunas = [];
+  const linhas = [];
+  let medidos = 0; let pulados = 0;
+  const medidosIds = new Set();
+  for (const pin of Object.values(pins)) {
+    const id = pin.id;
+    const relativa = pin.manifestUrl.replace(/^\/packs\//, '');
+    if (!pin.manifestUrl.startsWith('/packs/') || !isSafePackPath(relativa)) {
+      falhas.push(`${id}: manifestUrl fora de /packs/ ou caminho inseguro`);
+      continue;
+    }
+    const manifestPath = path.join(packRoot, relativa);
+    if (!existsSync(manifestPath)) {
+      pulados++;
+      linhas.push({ id, estado: 'pulado', motivo: `pacote ausente na raiz (${relativa})` });
+      continue;
+    }
+    const bytesManifesto = readFileSync(manifestPath);
+    if (sha256(bytesManifesto) !== pin.manifestSha256) {
+      falhas.push(`${id}: SHA-256 do manifest.json diverge do pin (pacote trocado)`);
+      continue;
+    }
+    const manifesto = JSON.parse(bytesManifesto.toString('utf8'));
+    if (manifesto.id !== pin.id || manifesto.version !== pin.version || manifesto.kind !== pin.kind) {
+      falhas.push(`${id}: identidade do manifesto diverge do pin`);
+      continue;
+    }
+    medidos++;
+    medidosIds.add(id);
+    const inventario = new Map((manifesto.files || []).map((f) => [f.path, f]));
+    for (const clip of STUDIO_REQUIRED_RELOAD_CLIPS) {
+      const extra = manifesto.animations?.extra?.[clip];
+      if (!extra) {
+        lacunas.push({ id, clip, motivo: 'o manifesto não declara o clipe' });
+        continue;
+      }
+      const entrada = inventario.get(extra.file);
+      if (!entrada) {
+        falhas.push(`${id}: o manifesto declara ${clip} em ${extra.file}, arquivo fora do inventário`);
+        continue;
+      }
+      const arquivo = path.join(path.dirname(manifestPath), extra.file);
+      if (!existsSync(arquivo)) {
+        falhas.push(`${id}: ${extra.file} declarado no manifesto não existe no pacote`);
+        continue;
+      }
+      const bytes = readFileSync(arquivo);
+      if (bytes.length !== entrada.bytes || sha256(bytes) !== entrada.sha256) {
+        falhas.push(`${id}: ${extra.file} diverge do manifesto (bytes ou SHA-256)`);
+        continue;
+      }
+      if (!nomesDeAnimacao(bytes).includes(clip)) {
+        falhas.push(`${id}: ${extra.file} não traz a animação ${clip} (o manifesto declara, o GLB não tem)`);
+        continue;
+      }
+      linhas.push({ id, estado: 'ok', clip, fonte: extra.file });
+    }
+  }
+  /* Exceções: a lacuna só passa com prova; entrada sem prova ou obsoleta reprova. */
+  const excecoesValidas = new Set();
+  for (const [id, entrada] of Object.entries(excecoes.excecoes || {})) {
+    const problemas = validarExcecao(entrada);
+    if (problemas.length) {
+      falhas.push(`${id}: exceção registrada sem prova — ${problemas.join('; ')}`);
+      continue;
+    }
+    const lacuna = lacunas.find((l) => l.id === id && l.clip === entrada.clip);
+    if (!lacuna) {
+      /* só dá para dizer que a exceção é obsoleta se o personagem foi medido
+         nesta rodada; personagem não medido é pulado, não está em contradição. */
+      if (!medidosIds.has(id)) continue;
+      falhas.push(`${id}: exceção obsoleta — o clipe ${entrada.clip} está no pacote`);
+      continue;
+    }
+    excecoesValidas.add(`${id}|${entrada.clip}`);
+    lacuna.excecao = entrada;
+  }
+  /* Pacotes na raiz que NAO estao fixados: ainda nao entraram no jogo, mas sao a
+     proxima familia a ser fixada — a lista fica visivel aqui para ninguem achar
+     que a varredura mediu menos do que a raiz tem. */
+  const naoFixados = [];
+  const raizPersonagens = path.join(packRoot, 'character');
+  if (existsSync(raizPersonagens)) {
+    for (const id of readdirSync(raizPersonagens)) {
+      if (Object.hasOwn(pins, id)) continue;
+      const dir = path.join(raizPersonagens, id);
+      if (!statSync(dir).isDirectory()) continue;
+      const versoes = readdirSync(dir)
+        .filter((v) => existsSync(path.join(dir, v, 'manifest.json')));
+      if (versoes.length) naoFixados.push({ id, versoes: versoes.sort() });
+    }
+  }
+  const falhasLacuna = [];
+  for (const lacuna of lacunas) {
+    if (excecoesValidas.has(`${lacuna.id}|${lacuna.clip}`)) continue;
+    falhasLacuna.push(`${lacuna.id}: clipe de recarga ${lacuna.clip} ausente do pacote (${lacuna.motivo}) — sem exceção registrada com prova`);
+  }
+  falhas.push(...falhasLacuna);
+  return { falhas, lacunas, linhas, medidos, pulados, naoFixados };
+}
+
+/* ── mutantes: cópias do pacote de verdade, nunca o STUDIO_PACK_ROOT ──────── */
+function pacoteMutado(packRoot, pin, { modo }) {
+  const temp = mkdtempSync(path.join(tmpdir(), 'reload-clips-mut-'));
+  const destino = path.join(temp, 'character', pin.id, pin.version);
+  cpSync(path.join(packRoot, 'character', pin.id, pin.version), destino, { recursive: true });
+  const manifestoPath = path.join(destino, 'manifest.json');
+  const manifesto = JSON.parse(readFileSync(manifestoPath, 'utf8'));
+  const combat = manifesto.animations.extra.reload_pistol.file;
+  const combatPath = path.join(destino, combat);
+  let bytes = readFileSync(combatPath);
+  if (modo === 'sem-reload-pistol') {
+    bytes = glbSemAnimacao(bytes, 'reload_pistol');
+    delete manifesto.animations.extra.reload_pistol;
+  } else if (modo === 'glb-sem-o-clipe') {
+    /* o manifesto continua declarando o clipe; o GLB é que não traz a animação */
+    bytes = glbSemAnimacao(bytes, 'reload_pistol');
+  } else throw new Error(`modo desconhecido: ${modo}`);
+  writeFileSync(combatPath, bytes);
+  const entrada = manifesto.files.find((f) => f.path === combat);
+  entrada.bytes = bytes.length;
+  entrada.sha256 = sha256(bytes);
+  const bytesManifesto = Buffer.from(`${JSON.stringify(manifesto, null, 2)}\n`, 'utf8');
+  writeFileSync(manifestoPath, bytesManifesto);
+  const pinMutado = { ...pin, manifestSha256: sha256(bytesManifesto) };
+  return { temp, packRoot: temp, pinMutado };
+}
+
+/* ── CLI ─────────────────────────────────────────────────────────────────── */
+const registro = lerRegistro();
+
+if (process.argv.includes('--self-test')) {
+  let falhas = 0;
+  const normal = spawnSync(process.execPath, [fileURLToPath(import.meta.url)], { cwd: RAIZ, encoding: 'utf8', env: process.env });
+  if (normal.status !== 0) {
+    console.error(normal.stdout?.slice(-800) || normal.stderr?.slice(-800));
+    console.error('a versão normal do portão tem que ser VERDE para o self-test valer');
+    process.exit(1);
+  }
+  console.log(normal.stdout.trim());
+  for (const kind of MUTANTES) {
+    const r = spawnSync(process.execPath, [fileURLToPath(import.meta.url), `--mutante=${kind}`], { cwd: RAIZ, encoding: 'utf8', env: process.env });
+    if (r.status !== 0) {
+      console.error(`MUTANTE ${kind} SOBREVIVEU (o portão não mordeu): ${(r.stdout || r.stderr || '').slice(-600)}`);
+      falhas++;
+      continue;
+    }
+    if (!r.stdout.includes(`MUTANTE ${kind} REPROVADO`)) {
+      console.error(`MUTANTE ${kind} não imprimiu a prova: ${(r.stdout || r.stderr || '').slice(-600)}`);
+      falhas++;
+      continue;
+    }
+    console.log(r.stdout.trim());
+  }
+  if (falhas) { console.error(`${falhas} mutante(s) sobreviveram`); process.exit(1); }
+  console.log(`MUTANTES OK: ${MUTANTES.length} mutantes reprovados, versão normal verde`);
+  process.exit(0);
+}
+
+if (mutante) {
+  const packRoot = process.env.STUDIO_PACK_ROOT;
+  if (!packRoot) {
+    console.error('STUDIO_PACK_ROOT ausente: o mutante precisa de um pacote real para copiar');
+    process.exit(SAIDA_SKIP);
+  }
+  /* um personagem que TEM reload_pistol e NÃO está no registro de exceções */
+  const alvo = Object.values(CHARACTER_RELEASES).find((pin) => {
+    if (registro.excecoes?.[pin.id]) return false;
+    const dir = path.join(packRoot, 'character', pin.id, pin.version);
+    if (!existsSync(path.join(dir, 'manifest.json'))) return false;
+    const manifesto = JSON.parse(readFileSync(path.join(dir, 'manifest.json'), 'utf8'));
+    return Boolean(manifesto.animations?.extra?.reload_pistol);
+  });
+  if (!alvo) {
+    console.error('nenhum personagem com reload_pistol disponível para o mutante');
+    process.exit(SAIDA_SKIP);
+  }
+  /* O mutante de excecao mexe no REGISTRO (a prova some); os outros mexem no
+     PACOTE (uma copia em disco temporario). O STUDIO_PACK_ROOT nunca e tocado. */
+  const semPacote = mutante === 'excecao-sem-prova';
+  const { temp, packRoot: raizMutada, pinMutado } = semPacote
+    ? { temp: null, packRoot, pinMutado: alvo }
+    : pacoteMutado(packRoot, alvo, { modo: mutante });
+  try {
+    const excecoes = semPacote
+      ? { versao: 1, excecoes: { [alvo.id]: { clip: 'reload_pistol', motivo: 'x'.repeat(30) } } }
+      : registro;
+    const resultado = medir({ pins: { [alvo.id]: pinMutado }, packRoot: raizMutada, excecoes });
+    const esperado = mutante === 'excecao-sem-prova'
+      ? /exceção registrada sem prova/.test(resultado.falhas.join('\n'))
+      : /reload_pistol/.test(resultado.falhas.join('\n'));
+    if (!resultado.falhas.length || !esperado) {
+      console.error(`MUTANTE ${mutante} SOBREVIVEU: o portão aceitou o pacote adulterado`);
+      console.error(resultado.falhas.join('\n') || '(nenhuma falha)');
+      process.exit(1);
+    }
+    console.log(`MUTANTE ${mutante} REPROVADO: ${alvo.id}@${alvo.version} — ${resultado.falhas.length} falha(s): ${resultado.falhas[0]}`);
+  } finally {
+    if (temp) rmSync(temp, { recursive: true, force: true });
+  }
+  process.exit(0);
+}
+
+const packRoot = process.env.STUDIO_PACK_ROOT;
+if (!packRoot || !existsSync(packRoot)) {
+  console.error(`STUDIO_PACK_ROOT ausente ou inexistente (${packRoot || 'sem valor'}): este portão mede os pacotes do Studio e não tem o que medir. Saída ${SAIDA_SKIP} = "não consegui medir" (o runner conta como PULOU, não como FALHOU).`);
+  process.exit(SAIDA_SKIP);
+}
+
+const resultado = medir({ pins: CHARACTER_RELEASES, packRoot, excecoes: registro });
+for (const linha of resultado.linhas.filter((l) => l.estado === 'ok')) {
+  console.log(`  ok ${linha.id}: ${linha.clip} em ${linha.fonte}`);
+}
+for (const lacuna of resultado.lacunas) {
+  const exc = lacuna.excecao;
+  console.log(`  ⚠ LACUNA ABERTA ${lacuna.id}: ${lacuna.clip} ausente do pacote — ${exc ? exc.motivo : lacuna.motivo}`);
+  if (exc) console.log(`    medido: ${exc.medido.ferramenta} → mão direita ${exc.medido.estiramentoMaoDireita}× (teto ${exc.medido.tetoEstiramento}×)`);
+}
+for (const naoFixado of resultado.naoFixados) {
+  console.log(`  ⓘ NÃO FIXADO ${naoFixado.id}: pacote(s) na raiz (${naoFixado.versoes.join(', ')}) fora de content-releases.js — ainda não está no jogo`);
+}
+for (const pulado of resultado.linhas.filter((l) => l.estado === 'pulado')) {
+  console.log(`  ⓘ PULADO ${pulado.id}: ${pulado.motivo}`);
+}
+if (resultado.falhas.length) {
+  console.error('\n✗ CONTRATO DE RECARGA VIOLADO:');
+  for (const falha of resultado.falhas) console.error(`  - ${falha}`);
+  process.exit(1);
+}
+console.log(`✓ CONTRATO DE RECARGA VERDE: ${resultado.medidos} personagem(ns) medido(s), ${resultado.pulados} pulado(s), ${resultado.lacunas.length} lacuna(s) aberta(s) com prova`);
+

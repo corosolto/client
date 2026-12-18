@@ -30,6 +30,9 @@ export const STUDIO_EXTRA_CLIPS = Object.freeze([
   'walk_back_left', 'walk_back_right', 'walk_fwd_left', 'walk_fwd_right',
 ]);
 export const STUDIO_EXTRA_CLIP_PREFIXES = Object.freeze(['emote_']);
+
+// Contrato de recarga: os dois clipes que o runtime 3P pede por NOME (2 maos -> reload_rifle, 1 mao -> reload_pistol). docs/studio-character-reload-contract.md
+export const STUDIO_REQUIRED_RELOAD_CLIPS = Object.freeze(['reload_rifle', 'reload_pistol']);
 export const isStudioExtraClipName = (name) =>
   STUDIO_EXTRA_CLIPS.includes(name)
   || STUDIO_EXTRA_CLIP_PREFIXES.some((prefixo) => name.length > prefixo.length && name.startsWith(prefixo));
