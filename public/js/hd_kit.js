@@ -49,7 +49,7 @@ export function controleHD({ kit, importa, aplica, nivel, vivo = () => true, avi
     const carga = gpu ?? quadro;
     const folga = Number.isFinite(carga) && carga > 0 && carga < orcamento * MARGEM_SOBE
       && quadro > 0 && quadro < orcamento * MARGEM_DESCE;
-    limite = forca || folga ? aplicado : 0;
+    limite = forca ? HD_COMPLETO : folga ? aplicado : 0;
     ajusta();
   }
   return { ajusta, pronto, revela, solta() { solto = true; ajusta(); }, get handle() { return handle; } };
