@@ -728,11 +728,18 @@ function telhados(grupo, rng, topo, mundo, vivo, mat, scene, comCaixas, FR) {
   preloadMapProps([...new Set(TANQUES)]).then(() => {
     if (!vivo()) return;
     const lote = new PropBatch({ bucket: 22, cast: false, tag: 'hdcen' });
-    for (const t of tanques) lote.add(t.id, t);
+    let faltando = 0;
+    for (const t of tanques) if (!lote.add(t.id, t)) faltando++;
+    // Um tanque que não carregou some do telhado sem aviso: `add` devolve false quando o GLB não
+    // está em cache, e o mapa abriria normal com o buraco. Conta e avisa, para o sumiço ter dono.
+    if (faltando) console.warn(`[hd-lajes] ${faltando} caixa(s) d'água não entraram no lote: o GLB não carregou`);
     lote.build(sub);
     sub.traverse((o) => { if (!o.isMesh) return; o.castShadow = false; o.userData.hdNovo = NOVOS.has(o.userData.mapPropId);
       if (o.userData.hdNovo && o.material.normalMap) { o.material = o.material.clone(); o.material.normalMap = null; o.userData.hdMatProprio = true; } });
-  }).catch(() => {});
+  }).catch((e) => {
+    // Sem os tanques, o telhado continua andável e o restante do mapa carrega.
+    console.warn('[hd-lajes] preloadMapProps falhou; os tanques de água não entram neste telhado', e);
+  });
   return { tris: F.tris(), volta };
 }
 

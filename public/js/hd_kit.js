@@ -35,7 +35,11 @@ export function controleHD({ kit, importa, aplica, nivel, vivo = () => true, avi
         aplicado = agora;
       }
       return handle ? Promise.resolve(handle.pronto).then(() => 'pronto') : 'sem-kit';
-    }).catch((e) => { pedindo = false; aviso(e); return 'sem-kit'; });
+    }).catch((e) => {
+      // Falha não fatal: o kit é um upgrade de imagem. Sem ele, o jogo abre no degrau
+      // normal e o jogador segue; o `aviso` entrega o erro a quem chamou (telemetria).
+      pedindo = false; aviso(e); return 'sem-kit';
+    });
   }
   // pronto(teto): o que o kit tinha para pôr na tela já entrou (ou não há kit neste nível), ou o teto venceu.
   const pronto = (tetoMs, relogio = setTimeout) => (carga ? Promise.race([carga, new Promise((ok) => relogio(() => ok('teto'), tetoMs))]) : Promise.resolve('sem-kit'));

@@ -1129,8 +1129,14 @@ jobs:
         run: node tools/eval/runner.mjs eval:emotes-mocap eval:emotes-roster
       # ── invariantes-chars-mat ─────────────────────────────────────────────────
       - name: Packs Studio fixados (R2, SHA conferido) para o CHR medir o corpo real
+        id: studio_packs
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         uses: ./.github/actions/studio-packs
+      - name: Contrato de recarga da família (reload_rifle + reload_pistol em todo pack fixado)
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' && steps.studio_packs.outcome == 'success' }}
+        env:
+          RELOADCLIPS_COBERTURA: completa
+        run: node tools/eval/runner.mjs eval:reloadclips
       - name: Invariantes de personagens, materiais e pickups
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         env:
