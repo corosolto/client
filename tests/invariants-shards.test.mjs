@@ -136,6 +136,19 @@ test('validador real cobre os 17 contratos visuais uma única vez e na ordem dos
   assert.match(duplicado.stdout, /eval:knife-skin-markings: esperado uma execução no CI, encontradas 2/);
 });
 
+test('portões HD e dependência do build reprovam quando removidos', () => {
+  for (const [mutante, diagnostico] of [
+    ['sem-hd-512-ci', /PI4 HD texture derivatives.*encontrados 0/],
+    ['sem-hd-degrau-ci', /PI4 HD kit lifecycle.*encontrados 0/],
+    ['sem-hd-needs-build', /PI4 build: needs precisa incluir reguas-e-site-b/],
+  ]) {
+    const r = executar(PORTAO_INTEIRO, [`--mutante=${mutante}`]);
+    assert.equal(r.status, 1, r.stderr || r.stdout);
+    assert.match(r.stdout, diagnostico);
+    assert.doesNotMatch(r.stdout, /portão cego|mutação .* não aplicou/);
+  }
+});
+
 test('consumidor sem npm ci nem action composta falha fechado', () => {
   const semSetup = executar(PORTAO_INTEIRO, ['--mutante=sem-setup-compartilhado']);
   assert.equal(semSetup.status, 1, semSetup.stderr || semSetup.stdout);

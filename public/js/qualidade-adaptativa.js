@@ -4,14 +4,14 @@
 // Do mais bonito ao mais leve. `dpr` multiplica o DPR base; o resto são passes que o
 // EffectComposer liga e desliga em runtime, sem reconstruir nada.
 export const DEGRAUS = Object.freeze([
-  { nome: 'cheio', dpr: 1, ssao: true, aa: true, sombra: 'alta', charmask: true, mato: 1, efeitos: 1 },
-  { nome: 'dpr-', dpr: 0.85, ssao: true, aa: true, sombra: 'alta', charmask: true, mato: 1, efeitos: 1 },
-  { nome: 'sem-ao', dpr: 0.85, ssao: false, aa: true, sombra: 'alta', charmask: true, mato: 0.8, efeitos: 0.9 },
-  { nome: 'dpr--', dpr: 0.7, ssao: false, aa: true, sombra: 'alta', charmask: true, mato: 0.7, efeitos: 0.8 },
-  { nome: 'sem-aa', dpr: 0.7, ssao: false, aa: false, sombra: 'alta', charmask: true, mato: 0.6, efeitos: 0.7 },
-  { nome: 'sombra-', dpr: 0.7, ssao: false, aa: false, sombra: 'baixa', charmask: true, mato: 0.45, efeitos: 0.55 },
-  { nome: 'minimo', dpr: 0.6, ssao: false, aa: false, sombra: 'baixa', charmask: false, mato: 0.3, efeitos: 0.35 },
-  { nome: 'sobrevivencia', dpr: 0.5, ssao: false, aa: false, sombra: 'baixa', charmask: false, mato: 0.2, efeitos: 0.2 },
+  { nome: 'cheio', dpr: 1, ssao: true, aa: true, sombra: 'alta', charmask: true, mato: 1, efeitos: 1, hd: 3 },
+  { nome: 'dpr-', dpr: 0.85, ssao: true, aa: true, sombra: 'alta', charmask: true, mato: 1, efeitos: 1, hd: 3 },
+  { nome: 'sem-ao', dpr: 0.85, ssao: false, aa: true, sombra: 'alta', charmask: true, mato: 0.8, efeitos: 0.9, hd: 2 },
+  { nome: 'dpr--', dpr: 0.7, ssao: false, aa: true, sombra: 'alta', charmask: true, mato: 0.7, efeitos: 0.8, hd: 2 },
+  { nome: 'sem-aa', dpr: 0.7, ssao: false, aa: false, sombra: 'alta', charmask: true, mato: 0.6, efeitos: 0.7, hd: 1 },
+  { nome: 'sombra-', dpr: 0.7, ssao: false, aa: false, sombra: 'baixa', charmask: true, mato: 0.45, efeitos: 0.55, hd: 1 },
+  { nome: 'minimo', dpr: 0.6, ssao: false, aa: false, sombra: 'baixa', charmask: false, mato: 0.3, efeitos: 0.35, hd: 0 },
+  { nome: 'sobrevivencia', dpr: 0.5, ssao: false, aa: false, sombra: 'baixa', charmask: false, mato: 0.2, efeitos: 0.2, hd: 0 },
 ]);
 
 /* No toque, 60 FPS sustentados valem mais que um pico de 120 Hz que aquece e degrada. */
@@ -33,7 +33,7 @@ export function perfilInicial({ pointerCoarse = false, software = false, degrauS
 
 // Nenhum degrau pode mexer em JOGABILIDADE (arma no chão, alcance, inimigo legível, HUD):
 // quem perde quadro não pode perder também a informação de que precisa para jogar.
-export const CAMPOS_PERMITIDOS = Object.freeze(['nome', 'dpr', 'ssao', 'aa', 'sombra', 'charmask', 'mato', 'efeitos']);
+export const CAMPOS_PERMITIDOS = Object.freeze(['nome', 'dpr', 'ssao', 'aa', 'sombra', 'charmask', 'mato', 'efeitos', 'hd']);
 
 // Limiares da histerese: agrega por segundo, desce rápido, sobe devagar, e a faixa morta
 // entre as duas margens é o que impede o vaivém. Os porquês estão no documento.
@@ -114,4 +114,5 @@ export class EscadaAdaptativa {
   }
 
   get atual() { return DEGRAUS[this.degrau]; }
+  get comFolga() { return this._folgado >= SOBE_APOS_S; }
 }
