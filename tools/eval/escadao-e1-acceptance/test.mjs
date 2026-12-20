@@ -8,12 +8,8 @@ import { avalia } from './aceita-evidencia.mjs';
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'e1-accept-'));
 const checker = fileURLToPath(new URL('./aceita-evidencia.mjs', import.meta.url));
-const valido = {
-  observador: { terminou: 'captura' },
-  empate: {},
-  fria: { resumo: { cfg: { modo: 'fria', nonce: 'teste' } } },
-  props: { versao: 1, erros: [] },
-};
+// Campos do verificador no resultado da fixture do diagnóstico v4 com Playwright simulado.
+const valido = JSON.parse(fs.readFileSync(new URL('./fixture-e1-v4.json', import.meta.url), 'utf8'));
 
 function grava(dir, dados) {
   fs.writeFileSync(path.join(dir, 'resultado.json'), JSON.stringify(dados));
@@ -35,6 +31,10 @@ try {
       fs.mkdirSync(quadro);
     }, false],
     ['capture unfinished', dados => { dados.observador.terminou = 'timeout'; }, false],
+    ['empate vazio', dados => { dados.empate = {}; }, false],
+    ['nonce branco', dados => { dados.fria.resumo.cfg.nonce = '  '; }, true],
+    ['props sem custo', dados => { delete dados.props.custo; }, true],
+    ['props sem contagem', dados => { delete dados.props.contagem; }, true],
     ['empate missing', dados => { delete dados.empate; }, false],
     ['failed diagnostic', dados => { dados.falha = 'erro'; }, true],
     ['failed tick', dados => { dados.tick_falha = true; }, true],

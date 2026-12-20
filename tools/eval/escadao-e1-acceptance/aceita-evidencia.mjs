@@ -2,6 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+const objeto = valor => valor !== null && typeof valor === 'object' && !Array.isArray(valor);
+
 export function avalia(dir) {
   const motivos = [];
   let r;
@@ -17,11 +19,11 @@ export function avalia(dir) {
     const quadro = fs.statSync(path.join(dir, 'quadro.png'));
     quadroValido = quadro.isFile() && quadro.size > 0;
   } catch {}
-  const captura = r.observador?.terminou === 'captura' && !!r.empate && quadroValido;
+  const captura = r.observador?.terminou === 'captura' && objeto(r.empate) && Object.keys(r.empate).length > 0 && quadroValido;
   if (!captura) motivos.push('captura não comprovada por resultado e quadro');
   if (r.falha || r.tick_falha || r.tick_sem_desfecho) motivos.push('falha no diagnóstico ou tick');
-  if (r.fria_erro || !r.fria?.resumo || r.fria.resumo.cfg?.modo !== 'fria' || !r.fria.resumo.cfg?.nonce) motivos.push('FRIA indisponível ou sem configuração fria/nonce');
-  if (!r.props || r.props.indisponivel || r.props.versao !== 1 || !Array.isArray(r.props.erros) || r.props.erros.length) motivos.push('props indisponível ou com erros');
+  if (r.fria_erro || !r.fria?.resumo || r.fria.resumo.cfg?.modo !== 'fria' || typeof r.fria.resumo.cfg?.nonce !== 'string' || !r.fria.resumo.cfg.nonce.trim()) motivos.push('FRIA indisponível ou sem configuração fria/nonce');
+  if (!r.props || r.props.indisponivel || r.props.versao !== 1 || !objeto(r.props.custo) || !objeto(r.props.contagem) || !Array.isArray(r.props.erros) || r.props.erros.length) motivos.push('props indisponível ou com erros');
   return { captura_concluida: captura, e1_diagnostico_avaliavel: motivos.length === 0, motivos };
 }
 function entradaCli() {
