@@ -48,6 +48,7 @@ const MUTANTES = {
   'descarte-cedo': ['LH9', (t) => troca(t, 'clearTimeout(prazo);', 'clearTimeout(prazo); prep.solta();').replace('.finally(prep.solta)', '')],
   'sem-restaurar-alvo': ['LH10', (t) => troca(t, 'renderer.setRenderTarget(...alvo);\n        }', '}')],
   'sem-restaurar-visibilidade': ['LH10', (t) => troca(t, 'for (const o of ocultos) o.visible = true;', '')],
+  'sem-recuperacao-lajes': ['LH12', (t) => troca(t, 'criaTexturasHD({ recuperaOriginalInicial: true })', 'criaTexturasHD()')],
 };
 const args = process.argv.slice(2);
 const MUTAR = (args.find((a) => a.startsWith('--mutar=')) || '').split('=')[1] || '';
@@ -64,7 +65,7 @@ if (args.includes('--mutantes')) {
   process.exit(vivos ? 1 : 0);
 }
 
-let fonte = fs.readFileSync(path.join(RAIZ, ARQUIVO), 'utf8') + '\nexport { reflexos };';
+let fonte = fs.readFileSync(path.join(RAIZ, ARQUIVO), 'utf8') + '\nexport { reflexos, tex, CONJ, soltaTexHD };';
 if (MUTAR) fonte = MUTANTES[MUTAR][1](fonte);
 const urlKit = 'data:text/javascript;base64,' + Buffer.from(fonte.replace(/(from\s+['"])(\.\/[^'"]+)(['"])/g, (_, a, spec, z) => a + pathToFileURL(path.join(RAIZ, 'public/js', spec)).href + z)).toString('base64');
 
@@ -74,7 +75,7 @@ globalThis.requestIdleCallback = (f) => setTimeout(() => f({ didTimeout: false, 
 globalThis.cancelIdleCallback = (id) => clearTimeout(id);
 const { THREE, bootGame, initTextures } = await import('./harness.mjs');
 THREE.ImageLoader.prototype.loadAsync = async (url) => ({ url, width: 4, height: 4, decode: async () => {} });
-const { aplicaLajesHD, reflexos } = await import(urlKit);
+const { aplicaLajesHD, reflexos, tex, CONJ, soltaTexHD } = await import(urlKit);
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -380,6 +381,22 @@ async function medeEncerramento() {
 console.log('\n· preparo HD do Lajes no frio' + (MUTAR ? '  [MUTANTE: ' + MUTAR + '] — a régua TEM que reprovar' : ''));
 let ok = 0, falhas = 0;
 const cobra = (c, m, ev = '') => { if (c) { ok++; console.log('  ok   ' + m + (ev ? ' — ' + ev : '')); } else { falhas++; console.log('  FALHA ' + m + (ev ? ' — ' + ev : '')); } };
+
+const carregaOriginal = THREE.ImageLoader.prototype.loadAsync;
+const pedidos = [];
+THREE.ImageLoader.prototype.loadAsync = (url) => new Promise((resolve, reject) => pedidos.push({ url, resolve, reject }));
+try {
+  const textura = tex(CONJ.piso.normal);
+  pedidos[0].reject(new Error('falha inicial simulada'));
+  await sleep(30);
+  const repetiu = pedidos.length === 2 && pedidos.every(({ url }) => url === CONJ.piso.normal[0]);
+  if (repetiu) pedidos[1].resolve({ url: pedidos[1].url });
+  await sleep(30);
+  cobra(repetiu && textura.image?.url === CONJ.piso.normal[0], 'LH12 · Lajes recupera o original após falha inicial', 'pedidos=' + pedidos.map(({ url }) => url).join(', ') + ' imagem=' + (textura.image?.url || 'ausente'));
+} finally {
+  soltaTexHD();
+  THREE.ImageLoader.prototype.loadAsync = carregaOriginal;
+}
 
 const low = await medir(false);
 const med = await medir(true);
