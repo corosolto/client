@@ -47,16 +47,7 @@
  *
  * MUTANTES (a prova de que o portão morde; `--self-test` roda todos)
  *   node tools/eval/character-reload-clips-check.mjs --self-test
- *   node tools/eval/character-reload-clips-check.mjs --mutante=sem-reload-pistol
- *   node tools/eval/character-reload-clips-check.mjs --mutante=glb-sem-o-clipe
- *   node tools/eval/character-reload-clips-check.mjs --mutante=excecao-sem-prova
- *   node tools/eval/character-reload-clips-check.mjs --mutante=excecao-vencida
- *   node tools/eval/character-reload-clips-check.mjs --mutante=excecao-obsoleta
- *   node tools/eval/character-reload-clips-check.mjs --mutante=excecao-sem-documentacao
- *   node tools/eval/character-reload-clips-check.mjs --mutante=inventario-divergente
- *   node tools/eval/character-reload-clips-check.mjs --mutante=arquivo-ausente
- *   node tools/eval/character-reload-clips-check.mjs --mutante=pacote-ausente
- *   node tools/eval/character-reload-clips-check.mjs --mutante=raiz-ausente
+ *   Para rodar um caso, use --mutante=<nome> com um nome de MUTANTES.
  *   Cada mutante mexe numa CÓPIA do pacote (nada é gravado no STUDIO_PACK_ROOT)
  *   e tem que ser REPROVADO por este portão.
  *
