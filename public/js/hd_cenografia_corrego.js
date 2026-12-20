@@ -205,9 +205,8 @@ const ESCURO = 0x0b0b0d, FERRO = 0x26221f, PVC = [0xb9b5a6, 0x8d9290, 0xa8a69a];
 // de lá são {lado, zAlto, zBaixo}; aqui é a forma achatada [lado, de, até]).
 const SOBRADOS = [[10.15, -15.1], [-9.7, -18.3], [-16.28, -20.5], [-16.28, -24.6]];
 const RAMPAS = [[-1, -33, -27], [1, -13, -7], [-1, 9, 15], [1, 26, 32]];
-// Travessia alta: o tabuleiro e as rampas são desenhados por map_corrego.js, então a folga dos
-// cabos é medida contra AQUELA geometria, importada acima (PASS_AUTORAL). FOLGA é o mínimo livre
-// que a folgaPass exige: 2,6 m acima do piso da travessia (medido em docs/hd-kit/corrego.md#fios).
+// A folga dos cabos usa a geometria autoral da travessia.
+// O mínimo de 2,6 m vem da medição em docs/hd-kit/corrego.md#fios.
 const PASS = PASS_AUTORAL, FOLGA = 2.6;
 const pisoPass = (x) => { const ax = Math.abs(x); return ax <= PASS.x1 ? PASS.y : ax <= PASS.x0 ? PASS.y * (1 - (ax - PASS.x1) / (PASS.x0 - PASS.x1)) : -9; };
 export const folgaPass = (pts) => pts.every((p) => Math.abs(p.z - PASS.z) > PASS.meiaL + .4 || p.y >= pisoPass(p.x) + FOLGA);
