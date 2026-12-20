@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 export function avalia(dir) {
   const motivos = [];
@@ -23,7 +24,16 @@ export function avalia(dir) {
   if (!r.props || r.props.indisponivel || r.props.versao !== 1 || !Array.isArray(r.props.erros) || r.props.erros.length) motivos.push('props indisponível ou com erros');
   return { captura_concluida: captura, e1_diagnostico_avaliavel: motivos.length === 0, motivos };
 }
-if (import.meta.main) {
+function entradaCli() {
+  try {
+    return process.argv[1]
+      && fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+}
+
+if (entradaCli()) {
   if (!process.argv[2]) { console.error('Uso: node aceita-evidencia.mjs <pasta-E1>'); process.exit(2); }
   const resultado = avalia(process.argv[2]);
   console.log(JSON.stringify(resultado, null, 2));
