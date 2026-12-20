@@ -24,10 +24,13 @@ const mensagens = {
   kit: 'HD-MENU: o controlador deve receber o kit do mapa selecionado',
   solta: 'HD-MENU: o lançamento deve liberar a carga com ?hd=1',
   importa: 'HD-MENU: o importador deve pedir o módulo do mapa selecionado',
+  optIn: 'HD-MENU: o mapa deve ficar no nivel 0 sem ?hd=1',
 };
 const mutantes = new Map([
   ['sem-id-no-registro', ['[game._mapId]', '[undefined]', mensagens.kit]],
   ['lajes-ausente', ["lajes: ['./map_lajes_hd.js', 'aplicaLajesHD', {}, 'so-com-flag'],", '', mensagens.kit]],
+  ['lajes-liga-sozinho', ["lajes: ['./map_lajes_hd.js', 'aplicaLajesHD', {}, 'so-com-flag'],",
+    "lajes: ['./map_lajes_hd.js', 'aplicaLajesHD', {}],", mensagens.optIn]],
   ['lajes-modulo-errado', ["lajes: ['./map_lajes_hd.js'", "lajes: ['./map_corrego_hd.js'", mensagens.kit]],
   ['kit-nulo', ['kit: kitHD, importa:', 'kit: null, importa:', mensagens.kit]],
   ['sem-solta', ['  hdCtl.solta();\n', '', mensagens.solta]],
@@ -105,7 +108,7 @@ async function verifica(nome) {
     casos.push({ nivel, hdSegura, imports, aplicacoes, resultado, publicado: janela.__kitHD, handle });
   }
   const [normal, forcado] = casos;
-  assert.equal(normal.nivel, 0);
+  assert.equal(normal.nivel, 0, mensagens.optIn);
   assert.equal(normal.hdSegura, false);
   assert.deepEqual(normal.imports, []);
   assert.deepEqual(normal.aplicacoes, []);
