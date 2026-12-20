@@ -37,7 +37,7 @@ const MUTANTES = {
   'sem-sessao': ['login-prompt', '  if(seen)return false;\n', ''],
   'sem-intervalo': ['login-prompt', '  if(record && record.matches<LOGIN_PROMPT_MATCHES && now-record.dismissedAt<LOGIN_PROMPT_COOLDOWN_MS)return false;\n', ''],
   'empilha': ['login-prompt', "    if(document.querySelector('dialog[open]'))return;", ''],
-  'sem-perfil': ['main', "onReady:ready=>initLoginPrompt({...ready,skip:Boolean(inspectionScreen || testMode || params.get('sala') || perfilCompartilhado)", "onReady:ready=>initLoginPrompt({...ready,skip:Boolean(inspectionScreen || testMode || params.get('sala'))"],
+  'sem-perfil': ['main', "onReady:ready=>initLoginPrompt({...ready,skip:Boolean(cenario || inspectionScreen || testMode || params.get('sala') || perfilCompartilhado)", "onReady:ready=>initLoginPrompt({...ready,skip:Boolean(cenario || inspectionScreen || testMode || params.get('sala'))"],
   'sem-onready': ['main', 'onReady:ready=>initLoginPrompt(', 'onReady:ready=>void('],
   'sem-contagem': ['main', '  if (!continuaPartida) noteLoginPromptMatch();', ''],
   'telemetria-sem-consentimento': ['login-prompt', '  if(!analyticsAllowed())return;\n  try{track(step,data);}', '  try{track(step,data);}'],
