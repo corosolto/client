@@ -14,7 +14,8 @@
 
      LH5–LH6  a última captura inclui os materiais trocados e os objetos adicionados depois
      LH7      o descarte mantém o listener real do Three e as referências até a captura
-     LH8–LH10 o prazo e o desligamento interrompem a captura, e a falha restaura o renderer
+     LH8–LH10 prazo, cancelamento e restauração do renderer
+     LH11     a geração viva captura uma vez ao assentar depois do prazo
 
    A contagem de variantes é do modelo CPU. O renderer vendorizado roda com GL simulado em LH7.
 
@@ -33,15 +34,18 @@ const troca = (t, a, b) => { if (!t.includes(a)) throw new Error('mutante sem â
 const MUTANTES = {
   'sem-preparo': ['LH1', (t) => troca(t, 'if (!renderer.compileAsync) {', 'if (true) {')],
   'compila-na-tela': ['LH1', (t) => troca(t, 'renderer.setRenderTarget(feito[0].rt);', '')],
-  'sem-captura': ['LH2', (t) => troca(t, 'if (cobertos && vivo() && cancela === interrompe) quadro(cobertos);', '')],
+  'sem-captura': ['LH2', (t) => troca(t, 'if (cobertos && vivo() && cancela === cancelaCaptura) quadro(cobertos);', '')],
   'materiais-reais': ['LH1', (t) => troca(t, 'c.material = Array.isArray(o.material) ? materiais.map((m) => iguais(m, o)) : iguais(o.material, o);', 'for (const m of materiais) iguais(m, o); c.material = o.material;')],
   'sem-cobertura': ['LH1', (t) => troca(t, '(cobertos && !cobertos.has(chaveIgual(m, o))) || ', '')],
-  'snapshot-antigo': ['LH5', (t) => troca(t, 'const prep = prepara();', 'const prep = (cancela.prep || prepara());')
-    .replace('cancela = interrompe;', 'cancela = interrompe; cancela.prep = prep;')
-    .replace('prep.pronto.then(prep.solta);', '')],
+  'snapshot-antigo': ['LH5', (t) => troca(t, 'const prep = prepara();', 'const prep = prepAnterior || prepara(); prepAnterior = prep;')
+    .replace('let cancela = null, desligado = false;', 'let cancela = null, desligado = false, prepAnterior;')
+    .replace('.finally(prep.solta)', '')],
   'listener-compartilhado': ['LH7', (t) => troca(t, 'm, { _listeners: undefined }', 'm')],
-  'sem-prazo': ['LH8', (t) => troca(t, 'prazo = setTimeout(interrompe, primeiraRevisita);', '')],
-  'descarte-cedo': ['LH9', (t) => troca(t, 'prep.pronto.then(prep.solta);', 'prep.solta();')],
+  'sem-prazo': ['LH8', (t) => troca(t, 'setTimeout(interrompe, primeiraRevisita)', 'undefined')],
+  'sem-captura-tardia': ['LH11', (t) => troca(t, 'setTimeout(interrompe, primeiraRevisita)', 'setTimeout(cancelaCaptura, primeiraRevisita)')],
+  'sem-geracao': ['LH9', (t) => troca(t, ' && cancela === cancelaCaptura', '')],
+  'sem-vivo': ['LH9', (t) => troca(t, 'cobertos && vivo() &&', 'cobertos &&')],
+  'descarte-cedo': ['LH9', (t) => troca(t, 'clearTimeout(prazo);', 'clearTimeout(prazo); prep.solta();').replace('.finally(prep.solta)', '')],
   'sem-restaurar-alvo': ['LH10', (t) => troca(t, 'renderer.setRenderTarget(...alvo);\n        }', '}')],
   'sem-restaurar-visibilidade': ['LH10', (t) => troca(t, 'for (const o of ocultos) o.visible = true;', '')],
 };
@@ -297,9 +301,10 @@ async function medeEncerramento() {
   const u = { hdCuboA: {}, hdCuboB: {} };
   const timer = globalThis.setTimeout;
   let cubos;
+  let vivo = true;
   try {
     globalThis.setTimeout = (f) => { agendadas.push(f); };
-    cubos = reflexos(scene, fake, u, () => true, () => false);
+    cubos = reflexos(scene, fake, u, () => vivo, () => false);
   } finally {
     globalThis.setTimeout = timer;
   }
@@ -329,7 +334,18 @@ async function medeEncerramento() {
   solta();
   await pendente;
   await sleep(0);
-  const descartouAoAssentar = jobs[0]?.descartes === 1;
+  const descartouAoAssentar = jobs[0]?.descartes === 1 && stats.cubo === 12;
+
+  banco.esperaCubo = new Promise((ok) => { solta = ok; });
+  const tardia = cubos.captura();
+  const antesTardia = stats.cubo;
+  const prazoLiberou = await Promise.race([tardia.then(() => true), sleep(1500).then(() => false)]);
+  const antesDoPoll = stats.cubo === antesTardia && jobs.at(-1)?.descartes === 0;
+  solta();
+  await tardia;
+  await sleep(0);
+  const capturouTarde = stats.cubo === antesTardia + 12 && !!u.hdCuboA.value && !!u.hdCuboB.value;
+  const descartouTarde = jobs.at(-1)?.descartes === 1;
 
   banco.falhaCubo = true;
   await cubos.captura();
@@ -338,6 +354,16 @@ async function medeEncerramento() {
 
   banco.esperaCubo = new Promise((ok) => { solta = ok; });
   const antes = stats.cubo;
+  const morta = cubos.captura();
+  await Promise.race([morta, sleep(1500)]);
+  vivo = false;
+  solta();
+  await morta;
+  await sleep(0);
+  const morreu = stats.cubo === antes && jobs.at(-1)?.descartes === 1;
+  vivo = true;
+
+  banco.esperaCubo = new Promise((ok) => { solta = ok; });
   const ultima = cubos.captura();
   cubos.desliga();
   const parada = await Promise.race([ultima.then(() => true), sleep(80).then(() => false)]);
@@ -347,7 +373,8 @@ async function medeEncerramento() {
   await sleep(40);
   await cubos.captura();
   const desligou = parada && vivoNoDesliga && jobs.at(-1)?.descartes === 1 && stats.cubo === antes && !u.hdCuboA.value && !u.hdCuboB.value;
-  return { expirou, recuperou, vivoNoPrazo, descartouAoAssentar, desligou, preparoRestaurou, renderRestaurou };
+  return { expirou, recuperou, vivoNoPrazo, descartouAoAssentar, morreu, desligou, preparoRestaurou, renderRestaurou,
+    prazoLiberou, antesDoPoll, capturouTarde, descartouTarde };
 }
 
 console.log('\n· preparo HD do Lajes no frio' + (MUTAR ? '  [MUTANTE: ' + MUTAR + '] — a régua TEM que reprovar' : ''));
@@ -372,8 +399,9 @@ cobra(listener.preservado && listener.liberado && listener.referenciasNaCaptura 
 
 const fim = await medeEncerramento();
 cobra(fim.expirou && fim.recuperou, 'LH8 · captura expira e próxima revisita prepara outro lote', JSON.stringify(fim));
-cobra(fim.vivoNoPrazo && fim.descartouAoAssentar && fim.desligou, 'LH9 · encerra sem render tardio e descarta só após o poll', JSON.stringify(fim));
+cobra(fim.vivoNoPrazo && fim.descartouAoAssentar && fim.morreu && fim.desligou, 'LH9 · geração substituída ou morta descarta sem renderizar', JSON.stringify(fim));
 cobra(fim.preparoRestaurou && fim.renderRestaurou, 'LH10 · falha de render restaura alvo, face, mip, XR e visibilidade', JSON.stringify(fim));
+cobra(fim.prazoLiberou && fim.antesDoPoll && fim.capturouTarde && fim.descartouTarde, 'LH11 · geração viva captura uma vez depois do prazo', JSON.stringify(fim));
 
 console.log('\n' + (falhas ? 'LAJES-HD-PREPARO: ' + falhas + ' falha(s), ' + ok + ' ok' : 'LAJES-HD-PREPARO: ' + ok + ' ok'));
 process.exit(falhas ? 1 : 0);

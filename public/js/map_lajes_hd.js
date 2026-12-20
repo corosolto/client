@@ -631,7 +631,7 @@ function reflexos(scene, renderer, U, vivo, doKit) {
     const cam = new THREE.CubeCamera(.25, 300, rt); cam.position.set(p[0], p[1], p[2]); rt.texture.name = 'hd-cubo'; feito.push({ rt, cam, u });
   }
   const primeiraRevisita = 1200;
-  let cancela = () => {}, desligado = false;
+  let cancela = null, desligado = false;
   const chaveIgual = (m, o) => { const atrs = o.geometry ? Object.keys(o.geometry.attributes || {}).sort().map((n) => n + ':' + o.geometry.attributes[n].itemSize).join(',') : '';
     return [m.uuid, o.isInstancedMesh === true, o.isBatchedMesh === true, o.isSkinnedMesh === true, o.isPoints === true, o.instanceColor != null, atrs].join('|'); };
   const semPrograma = (m) => !doKit(m) && !renderer.properties.get(m).currentProgram;
@@ -696,26 +696,29 @@ function reflexos(scene, renderer, U, vivo, doKit) {
   };
   const captura = async () => {
     if (!vivo() || desligado) return;
-    cancela();
+    cancela?.();
     if (!renderer.compileAsync) {
       quadro(null);
       return;
     }
     const prep = prepara();
-    let interrompe, prazo;
-    const parada = new Promise((ok) => { interrompe = () => ok(null); prazo = setTimeout(interrompe, primeiraRevisita); });
-    cancela = interrompe;
+    let interrompe;
+    const parada = new Promise((ok) => { interrompe = ok; });
+    const cancelaCaptura = () => { cancela = null; interrompe(); };
+    cancela = cancelaCaptura;
+    const prazo = setTimeout(interrompe, primeiraRevisita);
+    // O prazo libera a espera. O r160 mantém os temporários em uso até o fim do poll e da captura.
+    const concluida = prep.pronto.then((cobertos) => {
+      if (cobertos && vivo() && cancela === cancelaCaptura) quadro(cobertos);
+    }).finally(prep.solta);
     try {
-      const cobertos = await Promise.race([prep.pronto, parada]);
-      if (cobertos && vivo() && cancela === interrompe) quadro(cobertos);
+      await Promise.race([concluida, parada]);
     } finally {
       clearTimeout(prazo);
-      // O r160 consulta os temporários até o poll terminar. A captura também precisa manter os programas vivos.
-      prep.pronto.then(prep.solta);
     }
   };
   const tempos = [primeiraRevisita, 6000].map((ms) => setTimeout(captura, ms));
-  return { captura, desliga() { desligado = true; cancela(); tempos.forEach(clearTimeout); U.hdCuboB.value = U.hdCuboA.value = null; for (const { rt } of feito) rt.dispose(); } };
+  return { captura, desliga() { desligado = true; cancela?.(); tempos.forEach(clearTimeout); U.hdCuboB.value = U.hdCuboA.value = null; for (const { rt } of feito) rt.dispose(); } };
 }
 // compileAsync na 1ª passada real da cena (mesmo alvo e câmera do quadro), com teto; sem ele resolve na hora.
 function compilaNaPassada(scene, renderer, objetos, teto = 6000) {
