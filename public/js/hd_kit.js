@@ -118,17 +118,25 @@ export function registroTexHD({ carrega, plano, agenda = (f) => f() }) {
   let nivel = HD_COMPLETO, pendentes = 0;
   const assentou = () => { if (--pendentes === 0) while (espera.length) espera.pop()(); };
   const variante = (it) => (nivel === 1 && it.relevo ? 'plano' : nivel >= HD_COMPLETO || !it.url512 ? it.url : it.url512);
+  const anisotropia = (it) => nivel >= HD_COMPLETO ? it.aniso : Math.min(it.aniso, 2);
   function troca(it) {
-    const v = variante(it), an = nivel >= HD_COMPLETO ? it.aniso : Math.min(it.aniso, 2);
-    if (v === it.alvo) { if (it.viva === v && it.t.anisotropy !== an) agenda(() => { if (it.viva === v && itens.has(it)) { it.t.anisotropy = an; it.t.needsUpdate = true; } }); return; }
-    it.alvo = v; pendentes++;
+    const v = variante(it), an = anisotropia(it);
+    if (v === it.alvo) {
+      if (it.viva === v && it.t.anisotropy !== an) agenda(() => {
+        if (it.viva !== v || !itens.has(it) || an !== anisotropia(it)) return;
+        it.t.anisotropy = an;
+        it.t.needsUpdate = true;
+      });
+      return;
+    }
+    it.alvo = v; const pedido = it.pedido = {}; pendentes++;
     const chega = (img) => agenda(() => {
       assentou();
-      if (it.alvo !== v || !itens.has(it)) return;
+      if (it.pedido !== pedido || !itens.has(it)) return;
       if (it.viva) it.t.dispose();
-      it.t.image = img; it.t.anisotropy = an; it.t.needsUpdate = true; it.viva = v;
+      it.t.image = img; it.t.anisotropy = anisotropia(it); it.t.needsUpdate = true; it.viva = v;
     });
-    if (v === 'plano') chega(plano(it)); else carrega(v).then(chega, () => { assentou(); if (it.alvo === v) it.alvo = it.viva; });
+    if (v === 'plano') chega(plano(it)); else carrega(v).then(chega, () => { assentou(); if (it.pedido === pedido) it.alvo = it.viva; });
   }
   return {
     registra(t, opts) { const it = { t, url512: null, relevo: false, aniso: 8, ...opts, alvo: null, viva: null }; itens.add(it); troca(it); return it; },
