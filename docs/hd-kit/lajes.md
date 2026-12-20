@@ -476,7 +476,8 @@ em 28/11/2026 (Chrome com GPU, 1600 × 900, cache de shader frio): os 17 program
 quadro depois da aplicação e prendiam a partida por 1,3 a 1,5 s (pilha `onFirstUse < getUniforms < setProgram`, na
 passada principal). Com o cache de shader quente o mesmo quadro custava 130 a 180 ms.
 
-Como o kit foi ajustado naquele experimento (`aquece()` e `compilaNaPassada()` em `map_lajes_hd.js`):
+O aquecimento introduzido naquele experimento ainda roda na aplicação opt-in (`aquece()` e
+`compilaNaPassada()` em `map_lajes_hd.js`):
 
 - Os materiais do mapa são alterados no lugar, como antes, mas as malhas passam a apontar para uma cópia no estado
   antigo. A cena continua desenhada com o programa antigo, que não precisa compilar.
