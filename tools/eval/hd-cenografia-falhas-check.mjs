@@ -14,6 +14,8 @@ const corregoHDElevado = corregoHD + '?tabuleiro-elevado';
 const vendor = new URL('../../public/vendor/', import.meta.url);
 
 const mutantes = {
+  'raycast-silencioso': [corregoHD, "console.warn('[hd-corrego] falha no raycast', e);", '', 'HC5 diagnóstico'],
+  'cupula-ampla': [lajes, "o.name === 'LAJES_SKY_DOME'", '/SKY_DOME/i.test(o.name)', 'HC6 identidade'],
   'catch-vazio': [lajes, /\}\)\.catch\(\(e\) => \{[^}]+\}\);/, '}).catch(() => {});', 'HC1'],
   'folga-zero': [corregoHD, 'FOLGA = 2.6', 'FOLGA = 0', 'HC3 tabuleiro abaixo'],
   'sempre-true': [corregoHD, 'export const folgaPass = (pts) =>', 'export const folgaPass = (pts) => true ||', 'HC3 tabuleiro abaixo'],
@@ -54,6 +56,7 @@ registerHooks({
       const source = substitui(fonte(corrego), declaracao, (_, campo, y) => campo + (Number(y) + elevar));
       return { format: 'module', source, shortCircuit: true };
     }
+    if (original === corregoHD) return { format: 'module', source: fonteDoCenario(original) + '\nexport { medidor };', shortCircuit: true };
     if (original === alvo) return { format: 'module', source: fonteDoCenario(original), shortCircuit: true };
     return next(url, context);
   },
@@ -158,6 +161,29 @@ async function hc4Tanques() {
 }
 
 await hc4Tanques();
+const THREE = await import('three');
+const { medidor } = await import(corregoHD);
+const { ceuLajes } = await import(lajes);
+const cena = new THREE.Scene();
+const piso = new THREE.Mesh(new THREE.BoxGeometry(2, 1, 2), new THREE.MeshBasicMaterial());
+cena.add(piso); cena.updateMatrixWorld(true);
+const medir = medidor(cena);
+ok(medir(0, 0, 4, -4)?.y === .5, 'HC5 nominal: raio encontra a superfície');
+const avisosRaio = [], warnOriginal = console.warn;
+piso.raycast = () => { throw new Error('falha injetada'); };
+try {
+  console.warn = (...args) => avisosRaio.push(args);
+  for (let i = 0; i < 10; i++) ok(medir(0, 0, 4, -4) === null, 'HC5 fallback: falha retorna null');
+} finally { console.warn = warnOriginal; }
+ok(avisosRaio.length === 1 && avisosRaio[0].some((arg) => arg instanceof Error && arg.message === 'falha injetada'), 'HC5 diagnóstico: falha registrada uma vez com causa');
+const legado = new THREE.Mesh(), alternativo = new THREE.Mesh(), oculto = new THREE.Mesh();
+legado.name = oculto.name = 'LAJES_SKY_DOME'; alternativo.name = 'LAJES_SKY_DOME_ALT'; oculto.visible = false;
+cena.add(legado, alternativo, oculto);
+const descarta = ceuLajes(cena, new THREE.Vector3(1, 1, 0), {});
+ok(!legado.visible && alternativo.visible && !oculto.visible, 'HC6 identidade: somente cúpula legada visível é ocultada');
+descarta();
+ok(legado.visible && alternativo.visible && !oculto.visible, 'HC6 descarte: visibilidade original restaurada');
+
 if (falhas.length) {
   console.error(falhas.join('\n'));
   process.exitCode = 1;
