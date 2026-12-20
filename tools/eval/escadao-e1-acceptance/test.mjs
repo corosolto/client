@@ -1,0 +1,96 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { avalia } from './aceita-evidencia.mjs';
+
+const root = fs.mkdtempSync(path.join(os.tmpdir(), 'e1-accept-'));
+const checker = fileURLToPath(new URL('./aceita-evidencia.mjs', import.meta.url));
+const valido = {
+  observador: { terminou: 'captura' },
+  empate: {},
+  fria: { resumo: { cfg: { modo: 'fria', nonce: 'teste' } } },
+  props: { versao: 1, erros: [] },
+};
+
+function grava(dir, dados) {
+  fs.writeFileSync(path.join(dir, 'resultado.json'), JSON.stringify(dados));
+}
+
+try {
+  const cases = [
+    ['json null', (_, dir) => grava(dir, null), false],
+    ['json directory', (_, dir) => {
+      const resultado = path.join(dir, 'resultado.json');
+      fs.unlinkSync(resultado);
+      fs.mkdirSync(resultado);
+    }, false],
+    ['missing frame', (_, dir) => fs.unlinkSync(path.join(dir, 'quadro.png')), false],
+    ['empty frame', (_, dir) => fs.truncateSync(path.join(dir, 'quadro.png')), false],
+    ['frame directory', (_, dir) => {
+      const quadro = path.join(dir, 'quadro.png');
+      fs.unlinkSync(quadro);
+      fs.mkdirSync(quadro);
+    }, false],
+    ['capture unfinished', dados => { dados.observador.terminou = 'timeout'; }, false],
+    ['empate missing', dados => { delete dados.empate; }, false],
+    ['failed diagnostic', dados => { dados.falha = 'erro'; }, true],
+    ['failed tick', dados => { dados.tick_falha = true; }, true],
+    ['unfinished tick', dados => { dados.tick_sem_desfecho = true; }, true],
+    ['FRIA error', dados => { dados.fria_erro = 'erro'; }, true],
+    ['FRIA summary missing', dados => { delete dados.fria.resumo; }, true],
+    ['FRIA mode', dados => { dados.fria.resumo.cfg.modo = 'contagem'; }, true],
+    ['FRIA nonce missing', dados => { delete dados.fria.resumo.cfg.nonce; }, true],
+    ['props missing', dados => { delete dados.props; }, true],
+    ['props unavailable', dados => { dados.props.indisponivel = 'timeout'; }, true],
+    ['props version', dados => { dados.props.versao = 2; }, true],
+    ['props malformed errors', dados => { dados.props.erros = ''; }, true],
+    ['props error', dados => { dados.props.erros = ['erro']; }, true],
+  ];
+  for (const [nome, altera, captura] of cases) {
+    const dir = path.join(root, nome);
+    fs.mkdirSync(dir);
+    const dados = structuredClone(valido);
+    grava(dir, dados);
+    fs.writeFileSync(path.join(dir, 'quadro.png'), 'quadro sintético');
+    altera(dados, dir);
+    if (JSON.stringify(dados) !== JSON.stringify(valido)) grava(dir, dados);
+
+    const resultado = avalia(dir);
+    assert.equal(resultado.captura_concluida, captura, nome);
+    assert.equal(resultado.e1_diagnostico_avaliavel, false, nome);
+    const cli = spawnSync(process.execPath, [checker, dir], { encoding: 'utf8' });
+    assert.equal(cli.status, 1, nome);
+    assert.deepEqual(JSON.parse(cli.stdout), resultado, nome);
+  }
+
+  const semArgumento = spawnSync(process.execPath, [checker], { encoding: 'utf8' });
+  assert.equal(semArgumento.status, 2);
+  assert.match(semArgumento.stderr, /Uso:/);
+
+  const pastaComEspacos = path.join(root, 'dir with spaces');
+  fs.mkdirSync(pastaComEspacos);
+  const copia = path.join(pastaComEspacos, 'aceita-evidencia.mjs');
+  fs.copyFileSync(checker, copia);
+  const atalho = path.join(root, 'checker symlink.mjs');
+  fs.symlinkSync(copia, atalho);
+
+  const entrada = path.join(root, 'evidence');
+  fs.mkdirSync(entrada);
+  const resultado = path.join(entrada, 'resultado.json');
+  fs.writeFileSync(resultado, 'null');
+  for (const script of [copia, atalho]) {
+    const cli = spawnSync(process.execPath, [script, entrada], { encoding: 'utf8' });
+    assert.equal(cli.status, 1, script);
+    assert.equal(JSON.parse(cli.stdout).e1_diagnostico_avaliavel, false, script);
+  }
+
+  grava(entrada, valido);
+  fs.writeFileSync(path.join(entrada, 'quadro.png'), 'quadro sintético');
+  const cli = spawnSync(process.execPath, [atalho, entrada], { encoding: 'utf8' });
+  assert.equal(cli.status, 0);
+  assert.equal(JSON.parse(cli.stdout).e1_diagnostico_avaliavel, true);
+  console.log('OK: casos de disponibilidade E1');
+} finally { fs.rmSync(root, { recursive: true, force: true }); }
