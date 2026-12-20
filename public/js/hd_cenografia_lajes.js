@@ -737,9 +737,7 @@ function telhados(grupo, rng, topo, mundo, vivo, mat, scene, comCaixas, FR) {
     sub.traverse((o) => { if (!o.isMesh) return; o.castShadow = false; o.userData.hdNovo = NOVOS.has(o.userData.mapPropId);
       if (o.userData.hdNovo && o.material.normalMap) { o.material = o.material.clone(); o.material.normalMap = null; o.userData.hdMatProprio = true; } });
   }).catch((e) => {
-    // Falha não fatal: sem os tanques o telhado continua andável e o resto do mapa carrega.
-    // Mas engolir a rejeição aqui deixaria os tanques sumirem com saída zero — quem abre o jogo
-    // não veria nada e nenhuma checagem automatizada acusaria. Registra e segue. (PR #1578, review)
+    // Sem os tanques, o telhado continua andável e o restante do mapa carrega.
     console.warn('[hd-lajes] preloadMapProps falhou; os tanques de água não entram neste telhado', e);
   });
   return { tris: F.tris(), volta };
