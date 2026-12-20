@@ -1,0 +1,31 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
+export function avalia(dir) {
+  const motivos = [];
+  let r;
+  try {
+    const resultadoPath = path.join(dir, 'resultado.json');
+    if (!fs.statSync(resultadoPath).isFile()) throw new Error('resultado não é arquivo');
+    r = JSON.parse(fs.readFileSync(resultadoPath, 'utf8'));
+    if (!r || typeof r !== 'object' || Array.isArray(r)) throw new Error('resultado não é objeto');
+  }
+  catch { return { captura_concluida: false, e1_diagnostico_avaliavel: false, motivos: ['resultado ausente ou inválido'] }; }
+  let quadroValido = false;
+  try {
+    const quadro = fs.statSync(path.join(dir, 'quadro.png'));
+    quadroValido = quadro.isFile() && quadro.size > 0;
+  } catch {}
+  const captura = r.observador?.terminou === 'captura' && !!r.empate && quadroValido;
+  if (!captura) motivos.push('captura não comprovada por resultado e quadro');
+  if (r.falha || r.tick_falha || r.tick_sem_desfecho) motivos.push('falha no diagnóstico ou tick');
+  if (r.fria_erro || !r.fria?.resumo || r.fria.resumo.cfg?.modo !== 'fria' || !r.fria.resumo.cfg?.nonce) motivos.push('FRIA indisponível ou sem configuração fria/nonce');
+  if (!r.props || r.props.indisponivel || r.props.versao !== 1 || !Array.isArray(r.props.erros) || r.props.erros.length) motivos.push('props indisponível ou com erros');
+  return { captura_concluida: captura, e1_diagnostico_avaliavel: motivos.length === 0, motivos };
+}
+if (import.meta.main) {
+  if (!process.argv[2]) { console.error('Uso: node aceita-evidencia.mjs <pasta-E1>'); process.exit(2); }
+  const resultado = avalia(process.argv[2]);
+  console.log(JSON.stringify(resultado, null, 2));
+  process.exitCode = resultado.e1_diagnostico_avaliavel ? 0 : 1;
+}
