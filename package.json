@@ -334,6 +334,7 @@
     "eval:ctfround": "node tools/eval/ctf-round-check.mjs",
     "eval:regen": "node tools/eval/regen-check.mjs",
     "eval:ctfwin": "node tools/eval/ctf-win-check.mjs",
+    "eval:ctfbandeira": "node tools/eval/ctf-flag-alpha-check.mjs",
     "eval:switchteam": "node tools/eval/switchteam-check.mjs",
     "eval:pool-lado": "node tools/eval/pool-lado-check.mjs",
     "eval:awpscope": "node tools/eval/awp-scope-check.mjs",
