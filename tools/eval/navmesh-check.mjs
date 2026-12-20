@@ -16,8 +16,8 @@
      NM3  todo waypoint é alcançável A PÉ a partir dos spawns (flood-fill com o
           _collide do próprio jogo, raio 0,38). Um waypoint que o corpo não alcança
           é armadilha: o bot pode escolhê-lo como destino e travar no lugar.
-     NM4  a área do mapa que o corpo percorre tem waypoint: nenhum bolsão
-          andável fica de fora da malha (cobertura do espaço caminhável).
+     NM4  cada célula alcançável pelo corpo está a até 6 m em linha reta de um
+          waypoint. A distância não mede linha de visão nem percurso até o nó.
 
    O gate roda no mapa que REGRESSOU por padrão (ferro_velho) e em todos os mapas
    que usam a mesma regra de grade com o argumento "todos".
@@ -84,6 +84,11 @@ if (SELF_TEST) {
     } else {
       if (result.status === 0) { console.error(saida.slice(-2000)); throw new Error(`navmesh-check: o mutante ${kind} SOBREVIVEU (o gate não morde)`); }
       if (!saida.includes(`MUTANTE ${kind} REPROVADO`)) throw new Error(`navmesh-check: o mutante ${kind} não foi reconhecido\n${saida.slice(-1500)}`);
+      const esperadas = { orfao: 'NM1,NM2,NM3', grade: 'NM4', poda: 'NM1,NM2,NM3', aresta: 'NM2' };
+      const reprovadas = [...saida.matchAll(/^✗ (NM[1-4]) ferro_velho\b/gm)].map((m) => m[1]).join(',');
+      if (reprovadas !== esperadas[kind]) {
+        throw new Error(`navmesh-check: ${kind} reprovou ${reprovadas || '(nenhuma)'}; esperado ${esperadas[kind]}`);
+      }
     }
     console.log(saida.trim());
   }
@@ -98,6 +103,18 @@ const DEGRAU = 0.30;    // desnível que o corpo sobe andando
 
 const { MAPS, bootGame, initTextures } = await import('./harness.mjs');
 const { withVisibleShotOccluders } = await import('../../public/js/shot_surfaces.js');
+
+function isolarPar(adj) {
+  for (let u = 0; u < adj.length; u++) {
+    for (const v of adj[u]) {
+      const candidata = adj.map((vizinhos) => vizinhos.filter((j) => j !== u && j !== v));
+      candidata[u] = [v];
+      candidata[v] = [u];
+      if (candidata.every((vizinhos) => vizinhos.length > 0)) return candidata;
+    }
+  }
+  throw new Error('MUTANTE NÃO APLICOU: nenhuma ligação isola um par sem criar órfão');
+}
 
 /* MUTANTE DE FONTE: a regra é reescrita no arquivo REAL do mapa e o módulo mutado
    é importado de um arquivo temporário (imports relativos reescritos para URL
@@ -132,6 +149,11 @@ async function fonteMutada(mut) {
     desligaPoda();
     if (src === antesPoda) throw new Error('MUTANTE NÃO APLICOU: poda do grafo não encontrada no fonte');
   }
+  if (mut === 'aresta') {
+    const ancora = 'nodes = novos; adj = novaAdj;';
+    if (src.split(ancora).length !== 2) throw new Error('MUTANTE NÃO APLICOU: atribuição da poda não é única');
+    src = src.replace(ancora, `${ancora} adj = (${isolarPar.toString()})(adj);`);
+  }
   src = src.replace(/from (['"])(\.\.?\/[^'"\n]+)\1/g,
     (all, q, spec) => `from ${q}${pathToFileURL(path.resolve(ROOT, 'public/js', spec)).href}${q}`);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'navmesh-mutante-'));
@@ -150,7 +172,7 @@ const relatar = (id, nome, ok, detalhe) => {
 
 async function medir(id) {
   let mutacao = null;
-  if (MUTANTE && (MUTANTE === 'orfao' || MUTANTE === 'grade' || MUTANTE === 'poda')) {
+  if (MUTANTE) {
     mutacao = await fonteMutada(MUTANTE);
     MAPS[id].build = withVisibleShotOccluders(mutacao.mod.buildFerroVelho);
   }
@@ -171,28 +193,6 @@ async function medir(id) {
   out.arestas = grau.reduce((a, d) => a + d, 0) / 2;
   out.orfaos = grau.map((d, i) => [d, i]).filter(([d]) => d === 0).map(([, i]) => i);
   out.grau1 = grau.filter((d) => d === 1).length;
-
-  /* MUTANTE 'aresta': isola UM PAR de nós que já eram vizinhos, ANTES da medição
-     do NM2. Os dois ficam com grau 1 (NM1 continua VERDE — nenhum órfão) e o grafo
-     parte em 2 componentes (NM2 reprova). É a prova de que o NM2 NÃO é consequência
-     do NM1: conectividade é uma invariante própria, não um eco da outra. */
-  if (MUTANTE === 'aresta') {
-    const copia = adj.map((a) => a.slice());
-    let aplicado = false;
-    for (let u = 0; u < n && !aplicado; u++) {
-      for (const v of copia[u]) {
-        const a2 = copia.map((a) => a.slice());
-        for (let i = 0; i < n; i++) a2[i] = a2[i].filter((j) => j !== u && j !== v);
-        a2[u] = [v]; a2[v] = [u];
-        if (a2.some((a) => a.length === 0)) continue;      // não pode criar órfão: o NM1 é de outro mutante
-        for (let i = 0; i < n; i++) adj[i] = a2[i];
-        out.arestaCortada = [u, v];
-        aplicado = true;
-        break;
-      }
-    }
-    if (!aplicado) throw new Error('MUTANTE NÃO APLICOU: nenhuma ligação isola um par sem criar órfão');
-  }
 
   /* NM1 — nenhum waypoint com grau 0 */
   out.nm1 = out.orfaos.length === 0;
