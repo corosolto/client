@@ -35,9 +35,13 @@
  *       não trazer o clipe).
  *   R4  EXCEÇÃO REGISTRADA — um clipe faltando só é aceito com uma entrada no
  *       registro `tools/eval/character-reload-clips-excecoes.json` que carregue a
- *       PROVA (medição, motivo, bloqueio e o que falta). Entrada sem prova
- *       reprova; entrada obsoleta (o clipe já voltou) reprova. A lacuna
- *       registrada é PRINTADA, nunca engolida.
+ *       PROVA (medição, motivo, bloqueio e o que falta), presa ao pin (versão e
+ *       manifestSha256) e DOCUMENTADA: o manifesto pinado tem que registrar a
+ *       omissão com o mesmo estiramento e o mesmo teto, e todo número do
+ *       `medido` tem que estar no manifesto pinado ou no contrato
+ *       (docs/studio-character-reload-contract.md). Entrada sem prova, vencida
+ *       (o pin andou), sem documentação ou obsoleta (o clipe já voltou) reprova.
+ *       A lacuna registrada é PRINTADA, nunca engolida.
  *   R5  FALHA — personagem sem clipe de recarga exigido e sem exceção válida
  *       reprova. É o que impede o próximo personagem de entrar com o buraco.
  *
@@ -46,6 +50,9 @@
  *   node tools/eval/character-reload-clips-check.mjs --mutante=sem-reload-pistol
  *   node tools/eval/character-reload-clips-check.mjs --mutante=glb-sem-o-clipe
  *   node tools/eval/character-reload-clips-check.mjs --mutante=excecao-sem-prova
+ *   node tools/eval/character-reload-clips-check.mjs --mutante=excecao-vencida
+ *   node tools/eval/character-reload-clips-check.mjs --mutante=excecao-obsoleta
+ *   node tools/eval/character-reload-clips-check.mjs --mutante=excecao-sem-documentacao
  *   node tools/eval/character-reload-clips-check.mjs --mutante=inventario-divergente
  *   node tools/eval/character-reload-clips-check.mjs --mutante=arquivo-ausente
  *   node tools/eval/character-reload-clips-check.mjs --mutante=pacote-ausente
@@ -75,7 +82,9 @@ import { SAIDA_SKIP } from './sonda-filho.mjs';
 
 const RAIZ = path.resolve(import.meta.dirname, '../..');
 const REGISTRO = 'tools/eval/character-reload-clips-excecoes.json';
-const MUTANTES = ['sem-reload-pistol', 'glb-sem-o-clipe', 'excecao-sem-prova', 'inventario-divergente', 'arquivo-ausente', 'pacote-ausente', 'raiz-ausente'];
+const MUTANTES = ['sem-reload-pistol', 'glb-sem-o-clipe', 'excecao-sem-prova', 'excecao-vencida', 'excecao-obsoleta', 'excecao-sem-documentacao', 'inventario-divergente', 'arquivo-ausente', 'pacote-ausente', 'raiz-ausente'];
+const CONTRATO = 'docs/studio-character-reload-contract.md';
+const TEXTO_CONTRATO = existsSync(path.join(RAIZ, CONTRATO)) ? readFileSync(path.join(RAIZ, CONTRATO), 'utf8') : '';
 const COBERTURA = process.env.RELOADCLIPS_COBERTURA || '';
 const querCompleto = process.argv.includes('--completo');
 const querParcial = process.argv.includes('--parcial') || COBERTURA === 'parcial';
@@ -146,6 +155,49 @@ function validarExcecao(entrada) {
   else {
     if (typeof medido.ferramenta !== 'string' || !medido.ferramenta.trim()) problemas.push('medido.ferramenta ausente (comando que mediu)');
     if (!Number.isFinite(medido.estiramentoMaoDireita) || !Number.isFinite(medido.tetoEstiramento)) problemas.push('medido sem os números do estiramento e do teto');
+    else if (!(medido.estiramentoMaoDireita > medido.tetoEstiramento)) problemas.push(`a exceção não se sustenta nos próprios números: estiramento ${medido.estiramentoMaoDireita}× não ultrapassa o teto ${medido.tetoEstiramento}×`);
+  }
+  return problemas;
+}
+/* Evidência presa ao pin: o pin andou (versão ou manifest), a exceção venceu. */
+function validarVinculoComPin(entrada, pin) {
+  if (!pin) return ['exceção para personagem que não está fixado em content-releases.js'];
+  const problemas = [];
+  if (entrada.versao !== pin.version) problemas.push(`evidência da versão ${entrada.versao ?? '(ausente)'}, pin em ${pin.version}`);
+  if (entrada.manifestSha256 !== pin.manifestSha256) problemas.push(`evidência do manifest ${entrada.manifestSha256 ? `${entrada.manifestSha256.slice(0, 12)}…` : '(ausente)'}, pin em ${pin.manifestSha256.slice(0, 12)}…`);
+  return problemas;
+}
+const normalizar = (texto) => texto.replace(/−/g, '-').replace(/(\d),(\d)/g, '$1.$2');
+function documentado(valor, textos) {
+  const alvo = String(valor).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(?<![0-9.])${alvo}(?![0-9])`).test(normalizar(textos.join('\n')));
+}
+function numerosDe(objeto, caminho = 'medido') {
+  const saida = [];
+  for (const [chave, valor] of Object.entries(objeto || {})) {
+    const onde = `${caminho}.${chave}`;
+    if (typeof valor === 'number' && Number.isFinite(valor)) saida.push({ onde, valor });
+    else if (valor && typeof valor === 'object' && !Array.isArray(valor)) saida.push(...numerosDe(valor, onde));
+  }
+  return saida;
+}
+function medicaoDoManifesto(manifesto, clip) {
+  const linha = (manifesto.source?.provenance || []).find((p) => typeof p === 'string' && p.includes(`omitted extra ${clip}`));
+  const m = linha?.match(/stretch\s+([0-9]+(?:\.[0-9]+)?)[^>]*>\s*([0-9]+(?:\.[0-9]+)?)/);
+  return m ? { estiramento: Number(m[1]), teto: Number(m[2]) } : null;
+}
+/* Só passa o que o artefato pinado e o contrato documentam — número sem fonte não sustenta exceção. */
+function conferirDocumentacao(entrada, { manifesto, texto }) {
+  const problemas = [];
+  const medido = entrada.medido;
+  const doManifesto = medicaoDoManifesto(manifesto, entrada.clip);
+  if (!doManifesto) problemas.push(`o manifesto pinado não registra a omissão de ${entrada.clip} com estiramento e teto`);
+  else {
+    if (Math.abs(doManifesto.estiramento - medido.estiramentoMaoDireita) > 1e-6) problemas.push(`estiramento ${medido.estiramentoMaoDireita}× não é o que o manifesto pinado documenta (${doManifesto.estiramento}×)`);
+    if (Math.abs(doManifesto.teto - medido.tetoEstiramento) > 1e-6) problemas.push(`teto ${medido.tetoEstiramento}× não é o que o manifesto pinado documenta (${doManifesto.teto}×)`);
+  }
+  for (const { onde, valor } of numerosDe(medido)) {
+    if (!documentado(valor, [texto, TEXTO_CONTRATO])) problemas.push(`${onde} = ${valor} não está documentado no manifesto pinado nem em ${CONTRATO}`);
   }
   return problemas;
 }
@@ -157,6 +209,7 @@ function medir({ pins, packRoot, excecoes, estrito = false }) {
   const linhas = [];
   let medidos = 0; let pulados = 0;
   const medidosIds = new Set();
+  const manifestos = new Map();
   for (const pin of Object.values(pins)) {
     const id = pin.id;
     const relativa = pin.manifestUrl.replace(/^\/packs\//, '');
@@ -183,6 +236,7 @@ function medir({ pins, packRoot, excecoes, estrito = false }) {
     }
     medidos++;
     medidosIds.add(id);
+    manifestos.set(id, { manifesto, texto: bytesManifesto.toString('utf8') });
     const dirManifesto = path.dirname(manifestPath);
     const inventario = new Map((manifesto.files || []).map((f) => [f.path, f]));
     const conferidos = new Map();
@@ -224,20 +278,33 @@ function medir({ pins, packRoot, excecoes, estrito = false }) {
       linhas.push({ id, estado: 'ok', clip, fonte: extra.file });
     }
   }
-  /* Exceções: a lacuna só passa com prova; entrada sem prova ou obsoleta reprova. */
+  /* Exceções: a lacuna só passa com prova, presa ao pin e documentada. */
   const excecoesValidas = new Set();
+  const excecoesNaoVerificadas = [];
   for (const [id, entrada] of Object.entries(excecoes.excecoes || {})) {
     const problemas = validarExcecao(entrada);
     if (problemas.length) {
       falhas.push(`${id}: exceção registrada sem prova — ${problemas.join('; ')}`);
       continue;
     }
+    const vencida = validarVinculoComPin(entrada, pins[id]);
+    if (vencida.length) {
+      falhas.push(`${id}: exceção vencida — ${vencida.join('; ')}`);
+      continue;
+    }
+    /* pacote ausente: pulado, não em contradição — mas a evidência fica sem conferência */
+    if (!medidosIds.has(id)) {
+      excecoesNaoVerificadas.push(id);
+      continue;
+    }
     const lacuna = lacunas.find((l) => l.id === id && l.clip === entrada.clip);
     if (!lacuna) {
-      /* só dá para dizer que a exceção é obsoleta se o personagem foi medido
-         nesta rodada; personagem não medido é pulado, não está em contradição. */
-      if (!medidosIds.has(id)) continue;
       falhas.push(`${id}: exceção obsoleta — o clipe ${entrada.clip} está no pacote`);
+      continue;
+    }
+    const semDocumento = conferirDocumentacao(entrada, manifestos.get(id));
+    if (semDocumento.length) {
+      falhas.push(`${id}: exceção sem documentação — ${semDocumento.join('; ')}`);
       continue;
     }
     excecoesValidas.add(`${id}|${entrada.clip}`);
@@ -264,7 +331,7 @@ function medir({ pins, packRoot, excecoes, estrito = false }) {
     falhasLacuna.push(`${lacuna.id}: clipe de recarga ${lacuna.clip} ausente do pacote (${lacuna.motivo}) — sem exceção registrada com prova`);
   }
   falhas.push(...falhasLacuna);
-  return { falhas, lacunas, linhas, medidos, pulados, naoFixados, fixados: Object.keys(pins).length };
+  return { falhas, lacunas, linhas, medidos, pulados, naoFixados, excecoesNaoVerificadas, fixados: Object.keys(pins).length };
 }
 
 /* ── mutantes: cópias do pacote de verdade, nunca o STUDIO_PACK_ROOT ──────── */
@@ -393,6 +460,66 @@ function mutanteDeAusencia(kind) {
 
 if (mutante === 'pacote-ausente' || mutante === 'raiz-ausente') mutanteDeAusencia(mutante);
 
+if (mutante === 'excecao-obsoleta') {
+  const real = process.env.STUDIO_PACK_ROOT;
+  const alvo = Object.values(CHARACTER_RELEASES).find((pin) => {
+    if (registro.excecoes?.[pin.id]) return false;
+    const manifestoPath = path.join(real, 'character', pin.id, pin.version, 'manifest.json');
+    if (!existsSync(manifestoPath)) return false;
+    return Boolean(JSON.parse(readFileSync(manifestoPath, 'utf8')).animations?.extra?.reload_pistol);
+  });
+  const base = Object.values(registro.excecoes || {})[0];
+  if (!alvo || !base) {
+    console.error('nenhum personagem com reload_pistol fora do registro para o mutante');
+    process.exit(SAIDA_SKIP);
+  }
+  const entrada = { ...base, clip: 'reload_pistol', versao: alvo.version, manifestSha256: alvo.manifestSha256 };
+  const resultado = medir({ pins: { [alvo.id]: alvo }, packRoot: real, excecoes: { versao: 1, excecoes: { [alvo.id]: entrada } } });
+  if (!/exceção obsoleta/.test(resultado.falhas.join('\n'))) {
+    console.error('MUTANTE excecao-obsoleta SOBREVIVEU: o portão aceitou exceção com o clipe já no pacote');
+    console.error(resultado.falhas.join('\n') || '(nenhuma falha)');
+    process.exit(1);
+  }
+  console.log(`MUTANTE excecao-obsoleta REPROVADO: ${alvo.id} — ${resultado.falhas[0]}`);
+  process.exit(0);
+}
+
+if (mutante === 'excecao-vencida' || mutante === 'excecao-sem-documentacao') {
+  const real = process.env.STUDIO_PACK_ROOT;
+  const achado = Object.entries(registro.excecoes || {}).find(([id]) => existsSync(path.join(real, 'character', id, CHARACTER_RELEASES[id]?.version ?? '', 'manifest.json')));
+  if (!achado) {
+    console.error('nenhuma exceção com pacote na raiz para o mutante');
+    process.exit(SAIDA_SKIP);
+  }
+  const [id, entrada] = achado;
+  if (mutante === 'excecao-sem-documentacao') {
+    const casos = [
+      { nome: 'teto-fora-do-manifesto', medido: { ...entrada.medido, tetoEstiramento: 2.4 }, esperado: /não é o que o manifesto pinado documenta/ },
+      { nome: 'numero-sem-documento', medido: { ...entrada.medido, reexporteIrmaoNoNanica: { ...(entrada.medido.reexporteIrmaoNoNanica || {}), chaoCm: 99.99 } }, esperado: /não está documentado/ },
+      { nome: 'estiramento-abaixo-do-teto', medido: { ...entrada.medido, estiramentoMaoDireita: 2.0 }, esperado: /não se sustenta nos próprios números/ },
+    ];
+    for (const caso of casos) {
+      const resultado = medir({ pins: { [id]: CHARACTER_RELEASES[id] }, packRoot: real, excecoes: { versao: 1, excecoes: { [id]: { ...entrada, medido: caso.medido } } } });
+      if (!caso.esperado.test(resultado.falhas.join('\n'))) {
+        console.error(`MUTANTE excecao-sem-documentacao SOBREVIVEU (${caso.nome})`);
+        console.error(resultado.falhas.join('\n') || '(nenhuma falha)');
+        process.exit(1);
+      }
+    }
+    console.log(`MUTANTE excecao-sem-documentacao REPROVADO: ${id} — ${casos.length} casos (teto fora do manifesto, número sem documento, estiramento abaixo do teto)`);
+    process.exit(0);
+  }
+  const vencida = { ...entrada, versao: '0.0.0-antiga', manifestSha256: '0'.repeat(64) };
+  const resultado = medir({ pins: { [id]: CHARACTER_RELEASES[id] }, packRoot: real, excecoes: { versao: 1, excecoes: { [id]: vencida } } });
+  if (!/exceção vencida/.test(resultado.falhas.join('\n'))) {
+    console.error(`MUTANTE excecao-vencida SOBREVIVEU: o portão aceitou exceção de outra versão`);
+    console.error(resultado.falhas.join('\n') || '(nenhuma falha)');
+    process.exit(1);
+  }
+  console.log(`MUTANTE excecao-vencida REPROVADO: ${id} — ${resultado.falhas[0]}`);
+  process.exit(0);
+}
+
 if (mutante) {
   const packRoot = process.env.STUDIO_PACK_ROOT;
   if (!packRoot) {
@@ -458,6 +585,9 @@ for (const lacuna of resultado.lacunas) {
   const exc = lacuna.excecao;
   console.log(`  ⚠ LACUNA ABERTA ${lacuna.id}: ${lacuna.clip} ausente do pacote — ${exc ? exc.motivo : lacuna.motivo}`);
   if (exc) console.log(`    medido: ${exc.medido.ferramenta} → mão direita ${exc.medido.estiramentoMaoDireita}× (teto ${exc.medido.tetoEstiramento}×)`);
+}
+for (const id of resultado.excecoesNaoVerificadas) {
+  console.log(`  ⓘ EXCEÇÃO NÃO VERIFICADA ${id}: pacote ausente na raiz — a evidência não foi conferida contra o manifesto pinado`);
 }
 for (const naoFixado of resultado.naoFixados) {
   console.log(`  ⓘ NÃO FIXADO ${naoFixado.id}: pacote(s) na raiz (${naoFixado.versoes.join(', ')}) fora de content-releases.js — ainda não está no jogo`);

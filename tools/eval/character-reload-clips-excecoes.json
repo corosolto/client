@@ -1,9 +1,11 @@
 {
-  "//": "Excecoes do contrato de recarga (tools/eval/character-reload-clips-check.mjs). Uma entrada aqui NAO e uma liberacao generica: e a prova medida de que o clipe exigido nao pode ser reexportado hoje, com o numero que o mediu, o motivo, o bloqueio e o que falta para fechar. Entrada sem prova, ou com prova sem numero, REPROVA o portao (a regra existe para nao silenciar nada).",
+  "//": "Excecoes do contrato de recarga (tools/eval/character-reload-clips-check.mjs). Uma entrada aqui NAO e uma liberacao generica: e a prova medida de que o clipe exigido nao pode ser reexportado hoje, com o numero que o mediu, o motivo, o bloqueio e o que falta para fechar. A entrada e presa ao pin (versao + manifestSha256) e todo numero do medido tem que estar documentado no manifesto pinado ou em docs/studio-character-reload-contract.md. Entrada sem prova, vencida (o pin andou), sem documentacao ou obsoleta REPROVA o portao (a regra existe para nao silenciar nada).",
   "versao": 1,
   "excecoes": {
     "nanica": {
       "clip": "reload_pistol",
+      "versao": "0.2.2",
+      "manifestSha256": "0aa7073f20cd6db05180a36783c50326edaa9d002d43381169ccef05bccd0a06",
       "motivo": "O proprio clipe deste personagem foi REPROVADO pelo clip QA do Studio: estiramento da mao direita 2,554x > teto 2,5x (medido com a ferramenta do Studio, tools/animations/clip-qa.mjs, no proprio corpo do nanica). O manifesto publicado do 0.2.1 em diante registra o mesmo motivo. Reexportar o clipe de um pack irmao (rig identico: 29 nos, 24 ossos, mesma ordem) NAO serve: o clipe carrega o movimento da raiz em metros do corpo de origem e no corpo do nanica o quadril sobe a 1,363x (o corpo flutua 25,42 cm do chao).",
       "medido": {
         "ferramenta": "studio: node tools/animations/clip-qa.mjs --model=<pack>/model/nanica.glb --pack=<pack>/animations/combat.glb",
