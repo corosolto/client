@@ -15,6 +15,11 @@ const vendor = new URL('../../public/vendor/', import.meta.url);
 
 const mutantes = {
   'raycast-silencioso': [corregoHD, "console.warn('[hd-corrego] falha no raycast', e);", '', 'HC5 diagnóstico'],
+  'raycast-sem-recuperacao': [corregoHD, 'hit = null; }', 'hit = null; alvos.length = 0; }', 'HC5 recuperação'],
+  'aviso-global': [corregoHD, 'let avisouRaycast = false;', 'let avisouRaycast = globalThis.avisouRaycast ?? false; globalThis.avisouRaycast = true;', 'HC5 instância'],
+  'cupula-sem-montagem': [lajes, 'scene.add(cupula);', '', 'HC6 montagem'],
+  'cupula-sem-remocao': [lajes, 'scene.remove(cupula);', '', 'HC6 descarte'],
+  'cupula-sem-dispose': [lajes, 'cupula.geometry.dispose(); mat.dispose();', '', 'HC6 descarte'],
   'cupula-ampla': [lajes, "o.name === 'LAJES_SKY_DOME'", '/SKY_DOME/i.test(o.name)', 'HC6 identidade'],
   'catch-vazio': [lajes, /\}\)\.catch\(\(e\) => \{[^}]+\}\);/, '}).catch(() => {});', 'HC1'],
   'folga-zero': [corregoHD, 'FOLGA = 2.6', 'FOLGA = 0', 'HC3 tabuleiro abaixo'],
@@ -169,19 +174,28 @@ const piso = new THREE.Mesh(new THREE.BoxGeometry(2, 1, 2), new THREE.MeshBasicM
 cena.add(piso); cena.updateMatrixWorld(true);
 const medir = medidor(cena);
 ok(medir(0, 0, 4, -4)?.y === .5, 'HC5 nominal: raio encontra a superfície');
-const avisosRaio = [], warnOriginal = console.warn;
+const avisosRaio = [], warnOriginal = console.warn, raycastOriginal = piso.raycast;
 piso.raycast = () => { throw new Error('falha injetada'); };
 try {
   console.warn = (...args) => avisosRaio.push(args);
   for (let i = 0; i < 10; i++) ok(medir(0, 0, 4, -4) === null, 'HC5 fallback: falha retorna null');
-} finally { console.warn = warnOriginal; }
-ok(avisosRaio.length === 1 && avisosRaio[0].some((arg) => arg instanceof Error && arg.message === 'falha injetada'), 'HC5 diagnóstico: falha registrada uma vez com causa');
+  ok(avisosRaio.length === 1 && avisosRaio[0].some((arg) => arg instanceof Error && arg.message === 'falha injetada'), 'HC5 diagnóstico: falha registrada uma vez com causa');
+  const medirOutro = medidor(cena);
+  ok(medirOutro(0, 0, 4, -4) === null && avisosRaio.length === 2, 'HC5 instância: cada medidor registra a primeira falha');
+} finally { console.warn = warnOriginal; piso.raycast = raycastOriginal; }
+ok(medir(0, 0, 4, -4)?.y === .5, 'HC5 recuperação: o medidor volta a acertar após a falha');
 const legado = new THREE.Mesh(), alternativo = new THREE.Mesh(), oculto = new THREE.Mesh();
 legado.name = oculto.name = 'LAJES_SKY_DOME'; alternativo.name = 'LAJES_SKY_DOME_ALT'; oculto.visible = false;
 cena.add(legado, alternativo, oculto);
 const descarta = ceuLajes(cena, new THREE.Vector3(1, 1, 0), {});
 ok(!legado.visible && alternativo.visible && !oculto.visible, 'HC6 identidade: somente cúpula legada visível é ocultada');
+const cupula = cena.getObjectByName('hd-ceu');
+ok(cupula?.isMesh === true, 'HC6 montagem: cúpula anexada à cena');
+const descartados = new Set();
+cupula?.geometry.addEventListener('dispose', () => descartados.add('geometria'));
+cupula?.material.addEventListener('dispose', () => descartados.add('material'));
 descarta();
+ok(!cena.getObjectByName('hd-ceu') && descartados.size === 2, 'HC6 descarte: cúpula removida e recursos descartados');
 ok(legado.visible && alternativo.visible && !oculto.visible, 'HC6 descarte: visibilidade original restaurada');
 
 if (falhas.length) {
