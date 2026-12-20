@@ -1,24 +1,18 @@
 # Kit HD pelo degrau da qualidade adaptativa
 
-Vale para todo mapa com kit HD (`map_*_hd.js`). **Estado desta etapa:** só o Sertão tem kit na tabela e ele está marcado `so-com-flag`: o HD continua só com `?hd=1`, como antes. A escada e o controle já estão no jogo; novos mapas entram na tabela como `so-com-flag` até o dono liberar o padrão. O dono pediu o HD ligado sem `?hd=1`, com a condição de não piorar o
-desempenho de ninguém (spec de 28/11/2026): o nível do kit segue o degrau que a escada adaptativa mede por tempo de
-quadro (`public/js/qualidade-adaptativa.js`), e não um palpite sobre o aparelho.
+A qualidade adaptativa escolhe o nível visual dos mapas com kit HD. A política de ativação
+de cada mapa está na tabela `kitHD` de [main.js](../../public/js/main.js). Sertão, Lajes e
+Córrego entram como `so-com-flag`.
 
 ## quem recebe
 
-| Degrau | campo `hd` | O que o kit mostra |
-|---|---|---|
-| `cheio`, `dpr-` | 3 | completo: texturas 1024, anisotropia 8 |
-| `sem-ao`, `dpr--` | 2 | texturas 512, anisotropia 2 |
-| `sem-aa`, `sombra-` | 1 | só a cor (512): normal e rugosidade viram uma textura 1 × 1, e a cenografia não projeta sombra |
-| `minimo`, `sobrevivencia` | 0 | mapa base: o kit é desligado e as texturas dele são descartadas |
-
-- `?hd=0` desliga em qualquer aparelho. `?hd=1` força o completo e ignora a escada (QA).
-- Modo compatibilidade (`COMPAT_MODE`: WebGL1 ou renderizador de software) fica sem HD; só `?hd=1` liga.
-- Aparelho de toque (`POINTER_COARSE`) e máquina fraca (`detectaHwFraco`) preservam o perfil contido e ficam no mapa base. A flag de QA continua disponível.
-- Mapa marcado `so-com-flag` na tabela `kitHD` de `main.js` fica fora do padrão: só `?hd=1` liga. O Sertão usa a marca
-  hoje; kit novo entra assim até o dono liberar.
-- A decisão é a função pura `nivelHD` de `public/js/hd_kit.js`.
+- `?hd=0` desliga o kit. `?hd=1` força o nível completo, inclusive em máquinas com perfil contido ou em modo compatibilidade.
+- Sem flag, modo compatibilidade, perfil contido e mapas marcados `so-com-flag` usam o mapa base.
+- Nos mapas liberados para ativação automática, [`nivelHD`](../../public/js/hd_kit.js) lê o campo
+  `hd` de [`DEGRAUS`](../../public/js/qualidade-adaptativa.js). O nível completo usa as texturas
+  originais. A descida usa as derivadas disponíveis, reduz a anisotropia e, no perfil só cor,
+  substitui normal e rugosidade por imagens planas e desliga as sombras da cenografia. O degrau
+  sem kit volta ao mapa base.
 
 ## quando carrega
 
@@ -29,7 +23,7 @@ com ela rodando; o dono recusou no mesmo dia ("não dá pra aceitar um gráfico 
   de carregamento ainda opaca. O `import()` não disputa mais com o preload: os modelos já chegaram.
 - Depois de `hdPronto()` assentar o kit, a primeira janela de medição usa os quadros reais do jogo atrás da tela opaca. A query de GPU mede a renderização quando disponível. O intervalo dos quadros alimenta a decisão quando a query não produz uma amostra representativa.
 - O orçamento e as margens vêm de `EscadaAdaptativa`. Medição ausente, falta de folga ou `HD_TETO_MS` vencido descartam o kit antes da revelação, exceto com `?hd=1`: a flag retém o kit mesmo com o teto vencido e o aplica se a carga concluir depois da revelação. O mapa base volta a renderizar ainda sob a tela de carregamento.
-- O launch-watchdog (60 s, etapa `partida`) conclui no primeiro `update()` da partida, que acontece antes dessa
+- O launch-watchdog na etapa `partida` conclui no primeiro `update()` da partida, que acontece antes dessa
   espera: a espera do kit não conta para ele.
 - Falha de import ou de aplicação vira `console.error('[kit-hd] falha', mapa, URL do import, erro)`, que a página
   encaminha ao `js_error`, e não prende a revelação (#1490).
@@ -38,27 +32,53 @@ com ela rodando; o dono recusou no mesmo dia ("não dá pra aceitar um gráfico 
 
 `aplicaDegrau` chama `hdCtl.ajusta()`, que chama `nivel(n)` no objeto devolvido pelo kit (`window.__kitHD`).
 
-- As texturas de arquivo passam por `pbrTex` (`map_sertao_hd.js`) e ficam no registro do kit (`registroTexHD`). Na troca, a
+- O auxiliar `pbrTex` de [`criaTexturasHD`](../../public/js/map_sertao_hd.js) inscreve as texturas no registro do kit. Na troca, a
   textura recebe `dispose()` (solta a memória de vídeo) e a imagem nova entra no mesmo objeto: nenhum material é
   recompilado.
-- No nível 1 a normal e a rugosidade continuam ligadas ao material, mas apontam para uma imagem 1 × 1. Tirar o mapa do
+- No perfil só cor, normal e rugosidade continuam ligadas ao material e passam a apontar para imagens planas. Tirar o mapa do
   material recompilaria o programa no meio da partida.
-- A revelação fixa o teto HD da partida. Uma descida baixa esse teto, inclusive até zero. A escada pode recuperar outros efeitos, mas o HD só volta em um novo lançamento.
-- No nível zero ou na saída da partida, o kit roda `desliga()` e esvazia seu registro.
-- A aplicação do kit no meio da partida não pode prender o quadro na compilação de shader: cada kit compila em paralelo e desenha com o material antigo até os programas ficarem prontos.
+- Na seleção automática, a revelação fixa o teto HD da partida. Uma descida baixa esse teto, inclusive até zero. A escada pode recuperar outros efeitos, mas o HD só volta em um novo lançamento.
+- Ao recuar para o mapa base ou sair da partida, o kit roda `desliga()` e esvazia seu registro.
+- No aquecimento de [Lajes](../../public/js/map_lajes_hd.js), a cena mantém os materiais anteriores durante a compilação assíncrona.
 
 ## texturas 512
 
-`npm run hd:512` gera `<nome>_512.webp` ao lado de cada `<nome>.webp` de `public/img/textures/hd_*`, com `sharp`. Os
-arquivos são versionados; `npm run hd:512:check` reprova se faltar algum ou se o tamanho não for a metade.
-Nesta etapa os `_512.webp` ainda não estão no repositório (binários sem autorização de registro): a régua só cobra a
-512 ao lado depois que `hd:512` gerar o manifesto, e o nível 2 nunca é pedido enquanto todo kit é `so-com-flag`.
+O [inventário de fontes](../../scripts/hd-512-inventory.json) define quais texturas recebem
+uma derivada. `npm run hd:512` usa Sharp para gravar a versão de meia resolução como
+`<nome>_512.webp` ao lado da fonte. `pbr_cobblestone` fica fora desse inventário. As derivadas
+são versionadas com o [manifesto público](../../public/img/hd-512/manifest.json) e o
+[registro de proveniência](../../scripts/hd-512-source-hashes.json). Regere esses arquivos
+quando alterar uma fonte declarada.
+
+`npm run hd:512:check` valida a árvore do checkout sem regravá-la. Ele confere o inventário
+contra o disco, as dimensões das derivadas, o manifesto e os hashes das fontes e das
+derivadas. Em `pr-fast`, o job `reguas-e-site-b` roda essa checagem e a régua do kit como
+etapas obrigatórias do agregador `build`. [Workflow](../../.github/workflows/ci.yml)
 
 ## régua
 
-`npm run eval:hd-degrau` (`tools/eval/hd-degrau-check.mjs`), cláusulas HD1 a HD6 com um mutante por cláusula. As
-cláusulas HD3 e HD4 exercitam o registro e o controle de verdade com um kit de mentira, em node: elas não provam que
-cada textura de cada kit passa pelo registro. Essa parte é medida no navegador (`renderer.info.memory.textures`).
+`npm run eval:hd-degrau` executa a [régua e seus mutantes](../../tools/eval/hd-degrau-check.mjs),
+a [verificação de ciclo de vida](../../tools/eval/hd-kit-lifecycle-check.mjs) e os testes de
+[frescor](../../tests/hd-512-freshness.test.mjs) e
+[diagnóstico](../../tests/hd-kit-diagnostic.test.mjs).
+
+| Cláusula | O que mede |
+|---|---|
+| HD1 | Seleção do nível por flag, perfil e degrau. |
+| HD2 | Import após a liberação da carga, espera com teto e recuperação de falha. |
+| HD3 | Retirada do kit e liberação das texturas no degrau sem HD. |
+| HD4 | Troca de texturas, imagens planas no perfil só cor e reenvio agendado para texturas sem derivada. |
+| HD5 | Integração no lançamento e na saída, tabela de kits, política de ativação e registro de falhas. |
+| HD6 | Contrato dos kits e presença das derivadas. |
+| HD7 | Relógio na espera offline, comportamento online e diagnóstico de teto vencido. |
+| HD8 | Decisão pela amostra no aquecimento e teto que só desce após a revelação. |
+| HD9 | Retenção com `?hd=1` no teto e aplicação quando a carga termina depois da revelação. |
+
+HD3 e HD4 exercitam o registro e o controle em Node com um kit simulado. O uso de memória
+de vídeo de cada kit é medido no navegador com `renderer.info.memory.textures`.
+
+O getter `EscadaAdaptativa.comFolga` está sem consumidores. A decisão de revelação é feita
+com a amostra de lançamento em [`controleHD.revela`](../../public/js/hd_kit.js).
 
 ## contagem
 

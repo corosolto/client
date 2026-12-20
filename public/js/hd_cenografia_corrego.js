@@ -190,9 +190,10 @@ function medidor(scene) {
   const alvos = [], raio = new THREE.Raycaster(), de = new THREE.Vector3(), baixo = new THREE.Vector3(0, -1, 0);
   const fora = (o) => { for (let p = o; p; p = p.parent) if (/SKY|PIPA|AMBIENT|hd-|HELI|DUMONT/i.test(p.name || '')) return true; return false; };
   scene.traverse((o) => { if (o.isMesh && !o.isSkinnedMesh && o.visible && !fora(o)) alvos.push(o); });
+  let avisouRaycast = false;
   return (x, z, yMax, yMin) => {
     raio.set(de.set(x, yMax + 2.5, z), baixo); raio.far = yMax + 2.5 - yMin;
-    let hit = null; try { hit = raio.intersectObjects(alvos, false)[0]; } catch (e) { hit = null; }
+    let hit = null; try { hit = raio.intersectObjects(alvos, false)[0]; } catch (e) { if (!avisouRaycast) { avisouRaycast = true; console.warn('[hd-corrego] falha no raycast', e); } hit = null; }
     if (!hit) return null;
     const mats = Array.isArray(hit.object.material) ? hit.object.material : [hit.object.material];
     const n = hit.face ? hit.face.normal.clone().transformDirection(hit.object.matrixWorld) : new THREE.Vector3(0, 1, 0); if (n.y < 0) n.negate();

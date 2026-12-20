@@ -20,24 +20,30 @@ mkdirSync(path.join(dist, 'audio'), { recursive: true });
 writeFileSync(path.join(dist, 'audio/manifest.json'), audio);
 writeFileSync(manifestPath, JSON.stringify({ files: [{ path: 'arma.glb', bytes: correto.length, sha256: digest }] }));
 
-const executar = async (body) => {
+const executar = async (body, { status = [], retryHttp500 = false, sha = commit, audioRemoto = audio } = {}) => {
   const metodos = [];
+  const chamadas = new Map();
+  const esperas = [];
   const fetchImpl = async (url, init = {}) => {
-    if (url.endsWith('/')) return new Response(`GIT_SHA = "${commit}"`, { status: 200 });
-    if (url.endsWith('/audio/manifest.json')) return new Response(audio, { status: 200 });
+    const tentativa = chamadas.get(url) || 0;
+    chamadas.set(url, tentativa + 1);
+    const httpStatus = status[tentativa] ?? 200;
+    if (url.endsWith('/')) return new Response(`GIT_SHA = "${sha}"`, { status: httpStatus });
+    if (url.endsWith('/audio/manifest.json')) return new Response(audioRemoto, { status: httpStatus });
     if (url.includes('/private-assets/viewmodels/')) {
       metodos.push(init.method || 'GET');
       return new Response(body, {
-        status: 200,
+        status: httpStatus,
         headers: { 'content-length': String(correto.length), etag: `"${digest}"` },
       });
     }
     throw new Error(`URL inesperada: ${url}`);
   };
   const resultado = await verificarDeploy({
-    base: 'https://fixture.invalid', sha: commit, dist, manifestPath, fetchImpl, log: () => {},
+    base: 'https://fixture.invalid', sha: commit, dist, manifestPath, fetchImpl, retryHttp500,
+    esperar: async (ms) => { esperas.push(ms); }, log: () => {},
   });
-  return { ...resultado, metodos };
+  return { ...resultado, metodos, chamadas: [...chamadas.values()], esperas };
 };
 
 try {
@@ -48,7 +54,25 @@ try {
   const bom = await executar(correto);
   assert.deepEqual(bom.falhas, [], 'o corpo correto precisa passar D1-D3');
   assert.deepEqual(bom.metodos, ['GET']);
-  console.log('PASS CF-DEPLOY: D3 valida bytes mesmo com tamanho e ETag plausíveis');
+  const transitorio = await executar(correto, { status: [500], retryHttp500: true });
+  assert.deepEqual(transitorio.falhas, [], 'D1–D3 passam após 500 transitório e resposta íntegra');
+  assert.deepEqual(transitorio.chamadas, [2, 2, 2]);
+  assert.equal(transitorio.esperas.length, 3);
+
+  const persistente = await executar(correto, { status: [500, 500, 500], retryHttp500: true });
+  assert.deepEqual(persistente.falhas, ['D1', 'D2', 'D3']);
+  assert.deepEqual(persistente.chamadas, [3, 3, 3]);
+
+  const divergente = await executar(corrupto, {
+    status: [500], retryHttp500: true, sha: 'b'.repeat(40), audioRemoto: Buffer.from('{}'),
+  });
+  assert.deepEqual(divergente.falhas, ['D1', 'D2', 'D3']);
+  assert.deepEqual(divergente.chamadas, [2, 2, 2]);
+
+  const semRetry = await executar(correto, { status: [500] });
+  assert.deepEqual(semRetry.falhas, ['D1', 'D2', 'D3']);
+  assert.deepEqual(semRetry.chamadas, [1, 1, 1]);
+  console.log('PASS CF-DEPLOY: recuperação de 500 e rejeição de status, SHA e bytes divergentes');
 } finally {
   rmSync(raiz, { recursive: true, force: true });
 }
