@@ -350,7 +350,7 @@ export function ceuLajes(scene, sol, U, { nuvens = true, raio = 100 } = {}) {
   const cupula = new THREE.Mesh(new THREE.SphereGeometry(raio, 32, 16), mat);
   cupula.name = 'hd-ceu'; cupula.renderOrder = -1000; cupula.frustumCulled = false; cupula.castShadow = false;
   cupula.onBeforeRender = (r, sc, camera) => { cupula.position.copy(camera.position); cupula.scale.setScalar(camera.far * .9 / raio); cupula.updateMatrixWorld(); };
-  const ocultas = []; scene.traverse((o) => { if (o.isMesh && /SKY_DOME/i.test(o.name) && o.visible) { o.visible = false; ocultas.push(o); } });
+  const ocultas = []; scene.traverse((o) => { if (o.isMesh && o.name === 'LAJES_SKY_DOME' && o.visible) { o.visible = false; ocultas.push(o); } });
   scene.add(cupula);
   return () => { scene.remove(cupula); cupula.geometry.dispose(); mat.dispose(); for (const o of ocultas) o.visible = true; };
 }
