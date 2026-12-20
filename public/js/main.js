@@ -4770,7 +4770,7 @@ async function hdPronto() {
     console.warn('[kit-hd] teto', g?._mapId, Math.round(performance.now() - t0), DEGRAUS[escada.degrau].nome);
     console.error('kit-hd-teto', g?._mapId, DEGRAUS[escada.degrau].nome);
   }
-  const forca = HD_Q === '1' && resultado === 'pronto';
+  const forca = HD_Q === '1';
   let anterior;
   const ativo = () => {
     const quadro = g._rafFrames;
