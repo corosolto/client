@@ -630,12 +630,42 @@ function reflexos(scene, renderer, U, vivo, doKit) {
     const rt = new THREE.WebGLCubeRenderTarget(128, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
     const cam = new THREE.CubeCamera(.25, 300, rt); cam.position.set(p[0], p[1], p[2]); rt.texture.name = 'hd-cubo'; feito.push({ rt, cam, u });
   }
+  let preparando = null, pedido = 0;
+  const chaveIgual = (m, o) => { const atrs = o.geometry ? Object.keys(o.geometry.attributes || {}).sort().map((n) => n + ':' + o.geometry.attributes[n].itemSize).join(',') : '';
+    return [m.uuid, o.isInstancedMesh === true, o.isBatchedMesh === true, o.isSkinnedMesh === true, o.instanceColor != null, atrs].join('|'); };
+  // O Low desenha na tela (alvo nulo) e o cubo num render target: compila o alvo do cubo em paralelo para não travar a troca.
+  const prepara = () => {
+    if (!renderer?.compileAsync || !feito.length) return { pronto: Promise.resolve(), solta() {}, cobertos: null };
+    if (preparando) return preparando;
+    const lote = new THREE.Group(), cam = feito[0].cam.children[0] || new THREE.PerspectiveCamera(), copias = new Map(), dummies = [], cobertos = new Set();
+    const iguais = (m, o) => { const k = chaveIgual(m, o); cobertos.add(k);
+      let d = copias.get(k); if (!d) { d = Object.create(Object.getPrototypeOf(m)); Object.assign(d, m); copias.set(k, d); dummies.push(d); } return d; };
+    scene.traverseVisible((o) => {
+      if (!o.material || !(o.isMesh || o.isInstancedMesh || o.isLine || o.isPoints || o.isSprite)) return;
+      if (materiaisDe(o).some((m) => !doKit(m) && !renderer.properties.get(m).currentProgram)) return;
+      const c = new THREE.Object3D(); c.geometry = o.geometry;
+      c.material = Array.isArray(o.material) ? o.material.map((m) => (m ? iguais(m, o) : m)) : iguais(o.material, o);
+      c.isInstancedMesh = o.isInstancedMesh === true; c.isBatchedMesh = o.isBatchedMesh === true; c.isSkinnedMesh = o.isSkinnedMesh === true;
+      c.isPoints = o.isPoints === true; c.instanceColor = o.instanceColor ?? null;
+      if (o.geometry) lote.add(c);
+    });
+    const solta = () => { for (const d of dummies) d.dispose(); };
+    if (!lote.children.length) return { pronto: Promise.resolve(), solta, cobertos };
+    const alvo = renderer.getRenderTarget(); let p;
+    try { renderer.setRenderTarget(feito[0].rt); p = renderer.compileAsync(lote, cam, scene); } catch (e) { p = Promise.resolve(); }
+    finally { renderer.setRenderTarget(alvo); }
+    let prep; const pronto = Promise.resolve(p).catch(() => {}).finally(() => { if (preparando === prep) preparando = null; });
+    prep = { pronto, solta, cobertos }; preparando = prep;
+    return prep;
+  };
   // Só entra na captura o que já tem programa compilado (ou é do kit): ela não pode compilar o que o jogador não viu.
-  const captura = () => { if (!vivo()) return; U.hdCuboB.value = U.hdCuboA.value = null;
-    const ocultos = []; scene.traverse((o) => { if (o.visible && o.material && materiaisDe(o).some((m) => !doKit(m) && !renderer.properties.get(m).currentProgram)) { o.visible = false; ocultos.push(o); } });
+  const quadro = (cobertos) => { if (!vivo()) return; U.hdCuboB.value = U.hdCuboA.value = null;
+    const ocultos = []; scene.traverse((o) => { if (o.visible && o.material && materiaisDe(o).some((m) => (cobertos && !cobertos.has(chaveIgual(m, o))) || (!doKit(m) && !renderer.properties.get(m).currentProgram))) { o.visible = false; ocultos.push(o); } });
     for (const { cam } of feito) { try { cam.update(renderer, scene); } catch (e) { /* fica sem reflexo */ } }
     for (const o of ocultos) o.visible = true;
     for (const { rt, u } of feito) u.value = rt.texture; };
+  const captura = () => { if (!vivo()) return Promise.resolve(); const eu = ++pedido, prep = prepara();
+    return prep.pronto.then(() => { try { if (vivo() && eu === pedido) quadro(prep.cobertos); } finally { if (eu === pedido) prep.solta(); } }); };
   const tempos = [1200, 6000].map((ms) => setTimeout(captura, ms));
   return { captura, desliga() { tempos.forEach(clearTimeout); U.hdCuboB.value = U.hdCuboA.value = null; for (const { rt } of feito) rt.dispose(); } };
 }
