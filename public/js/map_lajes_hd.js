@@ -13,7 +13,7 @@ const CONJ = {
   forma: { media: [.147, .129, .105], metros: 1.8, cor: [texHD('hd_lajes/forma_color'), texHD512('hd_lajes/forma_color')], normal: [texHD('hd_lajes/forma_normal'), texHD512('hd_lajes/forma_normal')] },
   chapa: { media: [.161, .159, .152], cor: [texHD('hd_lajes/chapa_color'), texHD512('hd_lajes/chapa_color')], normal: [texHD('hd_lajes/chapa_normal'), texHD512('hd_lajes/chapa_normal')] },
 };
-const { pbrTex, nivelTexHD, soltaTexHD, texAssentadas } = criaTexturasHD();
+const { pbrTex, nivelTexHD, soltaTexHD, texAssentadas } = criaTexturasHD({ recuperaOriginalInicial: true });
 const tex = ([url, meia]) => {
   const normal = /_normal(?:_512)?\.webp$/.test(url);
   const textura = pbrTex(url, !normal, 1, meia);

@@ -2,7 +2,7 @@
 // Opções `opts.ceu`, `opts.chao`, `opts.base` e `opts.reboco` controlam cada frente; o céu novo é opt-in por ?hdceu=1 ou `opts.ceu`; ?hdceu=0 é o kill-switch reversível.
 import * as THREE from 'three';
 import { cenografiaSertaoHD } from './hd_cenografia_sertao.js';
-import { registroTexHD } from './hd_kit.js';
+import { HD_COMPLETO, registroTexHD } from './hd_kit.js';
 
 const TEX = '/img/textures/pbr_';
 const imagens = new THREE.ImageLoader();
@@ -22,9 +22,45 @@ export function sombraCenHD(scene, nome, liga) { scene.getObjectByName(nome)?.tr
 // Caminho inteiro da textura: os kits que importam pbrTex pedem por aqui, que é a forma que o eval:assetinventory lê.
 export const texHD = (nome) => `/img/textures/${nome}.webp`;
 export const texHD512 = (nome) => `/img/textures/${nome}_512.webp`;
-export function criaTexturasHD() {
+export function criaTexturasHD({ recuperaOriginalInicial = false } = {}) {
   const cacheTex = new Map();
-  const regTex = registroTexHD({ carrega: (u) => (typeof u === 'string' ? imagens.loadAsync(u).then(decodifica) : Promise.resolve(u)), plano, agenda });
+  const carrega = (u) => (typeof u === 'string' ? imagens.loadAsync(u).then(decodifica) : Promise.resolve(u));
+  const regTex = registroTexHD({ carrega, plano, agenda });
+  const recuperaveis = new Set();
+  let nivel = HD_COMPLETO;
+
+  function registra(t, opts) {
+    if (!recuperaOriginalInicial || !opts.url512) return regTex.registra(t, opts);
+    const repeticao = {};
+    let primeira = nivel >= HD_COMPLETO, mesmoAlvo = true, it;
+    const reg = registroTexHD({ plano, agenda, carrega(u) {
+      const tentaRecuperar = primeira && u === opts.url;
+      primeira = false;
+      const carga = carrega(u === repeticao ? opts.url : u);
+      if (!tentaRecuperar) return carga;
+      return carga.catch((erro) => {
+        // A tentativa extra começa depois de assentar a carga inicial.
+        reg.assenta().then(() => {
+          if (!mesmoAlvo || !recuperaveis.has(entrada) || it.alvo !== null) return;
+          it.url = repeticao;
+          reg.nivel(nivel);
+        });
+        throw erro;
+      });
+    } });
+    const entrada = { reg, nivel(n) {
+      // Um retorno ao original não pode aceitar a resposta de uma recuperação obsoleta.
+      if (n < HD_COMPLETO) {
+        mesmoAlvo = false;
+        if (it.viva !== repeticao) it.url = opts.url;
+      }
+      reg.nivel(n);
+    } };
+    reg.nivel(nivel);
+    it = reg.registra(t, opts);
+    recuperaveis.add(entrada);
+    return it;
+  }
   function pbrTex(nome, srgb = false, rep = 1, meia = null) {
     if (nome.endsWith('.webp')) nome = nome.slice('/img/textures/'.length, -'.webp'.length);
     const [rx, ry] = Array.isArray(rep) ? rep : [rep, rep], chave = `${nome}|${rx}|${ry}`;
@@ -33,17 +69,30 @@ export function criaTexturasHD() {
       t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry);
       if (srgb) t.colorSpace = THREE.SRGBColorSpace;
       t.name = `hd-${nome}`;
-      regTex.registra(t, { url, url512: meia || (nome.startsWith('hd_') ? `/img/textures/${nome}_512.webp` : null), relevo: /_(normal|rough)$/.test(nome), rug: nome.endsWith('_rough') });
+      registra(t, { url, url512: meia || (nome.startsWith('hd_') ? `/img/textures/${nome}_512.webp` : null), relevo: /_(normal|rough)$/.test(nome), rug: nome.endsWith('_rough') });
       cacheTex.set(chave, t);
     }
     return cacheTex.get(chave);
   }
   return {
     pbrTex,
-    registra: regTex.registra,
-    nivelTexHD: (n) => regTex.nivel(n),
-    texAssentadas: () => regTex.assenta(),
-    soltaTexHD() { regTex.solta(); cacheTex.clear(); },
+    registra,
+    nivelTexHD(n) {
+      nivel = n;
+      regTex.nivel(n);
+      for (const entrada of recuperaveis) entrada.nivel(n);
+    },
+    texAssentadas() {
+      const assentou = regTex.assenta();
+      if (!recuperaveis.size) return assentou;
+      return Promise.all([assentou, ...Array.from(recuperaveis, ({ reg }) => reg.assenta())]);
+    },
+    soltaTexHD() {
+      regTex.solta();
+      for (const { reg } of recuperaveis) reg.solta();
+      recuperaveis.clear();
+      cacheTex.clear();
+    },
   };
 }
 const texturas = criaTexturasHD();
