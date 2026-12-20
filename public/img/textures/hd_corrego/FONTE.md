@@ -2,9 +2,9 @@
 
 Rodadas 1 e 2 **não geram textura própria**: `public/js/map_corrego_hd.js` reutiliza conjuntos CC0 e
 canvas gerados na hora. Neste PR os conjuntos `hd_lajes` (Poly Haven, CC0) e `hd_corrego` (r26, Mint) entram no repositório
-junto com o kit; o peso novo em disco está anotado no fim deste arquivo.
+junto com o kit.
 
-| Uso no Córrego | Arquivo reutilizado | Origem (ver FONTE.md do conjunto) |
+| Uso no Córrego | Arquivo reutilizado | Origem |
 |---|---|---|
 | Rua (cimentado em placas + remendo de asfalto), parede/rampa/fundo do canal | `hd_lajes/piso_cor_rug.webp` + `piso_normal.webp` | Poly Haven `concrete_floor_02`, CC0 |
 | Embasamento, lajes, platibanda, pilares, postes, cruzetas, vigas/pilares/tablado da travessia (ex-madeira escura), entulho e manilha do leito | `hd_lajes/forma_color.webp` + `forma_normal.webp` | Poly Haven `wood_textured_concrete`, CC0 |
@@ -20,7 +20,11 @@ junto com o kit; o peso novo em disco está anotado no fim deste arquivo.
 > são byte-idênticos aos entregues neste PR — ou seja, é o normal do mesmo conjunto do `chapa_color.webp`.
 > Origem e licença do conjunto: Poly Haven `worn_corrugated_iron`, CC0.
 
-Os arquivos `hd_lajes` são carregados diretamente por `map_corrego_hd.js`. A cenografia de Lajes permanece no repositório, sem chamada em runtime nesta etapa. A proveniência original dos conjuntos Poly Haven está no histórico: [`FONTE.md` do kit Lajes no commit 7feecef62](https://github.com/corosolto/client/blob/7feecef62/public/img/textures/hd_lajes/FONTE.md).
+Os arquivos de `hd_lajes` são carregados por `map_corrego_hd.js`. A [procedência do conjunto](../hd_lajes/FONTE.md)
+documenta os arquivos, mapas de origem e licença.
+
+O Córrego usa `soltaAoSubir`, `atlasJanelas`, `atlasPortas` e `pintaLetreiro`. A montagem da cenografia própria de Lajes
+e `pichacoes` aguardam o chamador do kit de Lajes.
 
 ## Rodada 26: três conjuntos PBR gerados no Mint (mint.gg)
 
@@ -63,5 +67,4 @@ Cuidados medidos nos arquivos:
 A terra batida da rua (r26) reutiliza `hd_sertao/dry_ground_rocks_cor.webp` (Poly Haven, CC0; ver `hd_sertao/FONTE.md`), lida só em
 mips altos: entra a mancha de baixa frequência, sem a trinca do conjunto.
 
-Cada textura da pasta tem uma versão `_512.webp` ao lado, gerada por `npm run hd:512` e usada nos degraus mais baixos
-da qualidade adaptativa (ver `docs/hd-kit/corrego.md#hd1-flag`).
+Este kit HD1 usa as texturas em tamanho integral e requer `?hd=1`.

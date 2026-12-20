@@ -14,7 +14,10 @@ o defeito visto na captura da pose citada.
 
 ## hd1-flag
 
-O kit HD1 do Córrego é opt-in: `?hd=1` solicita o nível completo e `?hd=0` desliga. A política geral de nível está em `public/js/hd_kit.js`; a ativação deste mapa é decidida em `public/js/main.js`.
+Nesta etapa, os kits HD do Córrego e do Sertão são opt-in. `?hd=1` solicita o nível completo e `?hd=0` desliga.
+A política geral de nível está em `public/js/hd_kit.js`, e o registro de kits fica em `public/js/main.js`.
+Em partidas locais, o relógio espera a liberação da jogada enquanto `hdPronto()` aguarda o kit.
+Em partidas online, o servidor controla o relógio.
 
 ## interruptores
 
@@ -147,8 +150,8 @@ Fora da tabela (GLBs e instâncias sem chave útil):
 
 Texturas: `tex()` lê de `hd_lajes` (concreto de piso com tile de 1,9 m, concreto de fôrma 1,8 m,
 reboco 1,7 m, chapa ondulada) e o reboco usa `pbr_bricks051` (tijolo sob o reboco e grão do
-bloco), tudo CC0 já no repositório; `*_cor_rug` leva a rugosidade no alfa. Até a r26 o kit não
-trazia textura nova; a r26 lê `hd_corrego/bloco`, `hd_corrego/tabua`, `hd_corrego/fibro` e
+bloco). As [texturas CC0 de `hd_lajes`](../../public/img/textures/hd_lajes/FONTE.md) entram com o kit.
+`*_cor_rug` leva a rugosidade no alfa. A r26 lê `hd_corrego/bloco`, `hd_corrego/tabua`, `hd_corrego/fibro` e
 `hd_sertao/dry_ground_rocks_cor` (guardadas em `texR26` e dispostas em `desliga()`). Os atlas de
 janela e porta são canvas de 1024² gerados na hora. Além deles, a única textura criada pelo kit é
 o campo de fachadas (ver `campo-de-fachadas`).

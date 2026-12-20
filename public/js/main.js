@@ -2459,7 +2459,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
     corrego: ['./map_corrego_hd.js', 'aplicaCorregoHD', {}, 'so-com-flag'],
   }[game._mapId];
   hdSoComFlag = kitHD?.[3] === 'so-com-flag';
-  // Kit HD por mapa: o nível segue o degrau (hd_kit.js); ?hd=0 desliga, ?hd=1 força. Entra com a cena pronta, atrás
+  // Os kits HD são opt-in: ?hd=0 desliga e ?hd=1 força. Entram com a cena pronta, atrás
   // da tela de carregamento, e a revelação espera hdPronto(). Ver docs/hd-kit/corrego.md#hd1-flag.
   const jogoHD = game;
   hdCtl = controleHD({
