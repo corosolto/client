@@ -1,5 +1,5 @@
 // Kit visual HD do Lajes: troca material por nome (REGRAS); nivel(n) segue o degrau da qualidade e tudo volta em desliga().
-// Interruptores ?hd*=0 e chaves de material: docs/hd-kit/lajes.md#interruptores e #materiais.
+// Interruptores ?hd*=0 e chaves de material controlam os acabamentos do kit.
 import * as THREE from 'three';
 import { cenografiaLajes, ceuLajes, fundidor, ruidoTex, RUIDO_PARS, soltaAoSubir } from './hd_cenografia_lajes.js';
 import { criaTexturasHD, texHD, texHD512, materiaisDe, sombraCenHD, doisQuadros, agenda } from './map_sertao_hd.js';
@@ -20,7 +20,7 @@ const tex = ([url, meia]) => {
   if (normal) textura.colorSpace = THREE.LinearSRGBColorSpace;
   return textura;
 };
-// Chave = nome do material do mapa (lajes_houses.js nomeia todos); tabela em docs/hd-kit/lajes.md#materiais.
+// Chave = nome do material do mapa (lajes_houses.js nomeia todos).
 // O tijolo NÃO muda de escala nem de UV (fiada de 19,3 cm no tile de 2 m); reboco e cimento puxam para o frio.
 const REGRAS = {
   cream: { reboco: true, cor: 0xc0b6a5, relevo: 1.3, miudo: .22 },
@@ -165,7 +165,7 @@ const ALTURA = `\nnormal = hdBump(normal, -vViewPosition, hdAlt);${SEM_FAISCA}`;
 const ganchos = (shader) => { shader.fragmentShader = shader.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * hdRug;').replace('#include <normal_fragment_maps>', NORMAL + ALTURA); };
 
 // Idade comum a reboco, tijolo e concreto de parede; espera hdY, hdQ, hdCorpo, hdFora, hdA e hdM. semPe pula o pé
-// (o reboco tem rodapé próprio); `sobre` = { k, cor } é a tinta antiga. Ver docs/hd-kit/lajes.md#idade.
+// (o reboco tem rodapé próprio); `sobre` = { k, cor } é a tinta antiga.
 const idade = (o, sub, semPe = false, ao = true, sobre = null) => `
   ${ao ? `{ float hdAoC = 0.09 * (1.0 - smoothstep(0.03, 0.38, hdY)) + 0.14 * (1.0 - smoothstep(2.42, 2.96, hdY)) * step(hdY, 2.98); diffuseColor.rgb *= 1.0 - hdAoC; }` : ''}
   ${o.umidade ? `{ float hdEsc = smoothstep(0.46, 0.72, texture2D(hdRuido, vec2(hdQ.x * 0.61, hdQ.y * 0.045) + 0.71).r * 0.8 + hdM.a * 0.2) * smoothstep(2.12, 2.40, hdY) * hdFora;
@@ -199,7 +199,7 @@ const SUBS = { tijolo: { pe: .65, alto: .74, fundo: 'mix(0.012, -0.007, hdCr)', 
   chapiscoAcab: { pe: .60, alto: .68, fundo: '0.012', glsl: CHAPISCO } };
 
 // Reboco: hdMi.x marca caixa miúda (lisa e escura); hdMi.y = (acabamento + sorteio) / 4 por casa, com acabamento
-// 0 chapisco, 1 sarrafeado (pintado), 2 liso queimado, 3 bloco. Opções o.rebocoPe/Fam/Borda: docs/hd-kit/lajes.md#reboco.
+// 0 chapisco, 1 sarrafeado (pintado), 2 liso queimado, 3 bloco. Opções: o.rebocoPe/Fam/Borda.
 function rebocoHD(m, r, U, o) {
   m.onBeforeCompile = (shader) => { comMundo(shader, U, CONJ.reboco.metros, 'varying float vHdMi; varying float vHdCasa; uniform float hdMiCor; uniform float hdCru; uniform float hdGrao; uniform float hdParede;\n  vec3 hdFam(float t){ return vec3(step(t, 0.5), step(0.5, t) * step(t, 1.5), step(1.5, t) * step(t, 2.5)); }'); shader.uniforms.hdMiCor = { value: r.miudo ?? .8 }; shader.uniforms.hdCru = { value: r.cru || 0 }; shader.uniforms.hdGrao = { value: o.tijoloGrao ? .42 : 1 }; shader.uniforms.hdParede = { value: o.rebocoSombra ? 1 : 0 };
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 hdMi; varying float vHdMi; varying float vHdCasa; varying vec4 vHdCx;')
@@ -211,7 +211,7 @@ function rebocoHD(m, r, U, o) {
     shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `${CABECA} { float hdY = hdAndar(vHdPos); vec2 hdQ = vec2(vHdPos.x + vHdPos.z, hdY);
       float hdCs = fract(vHdCasa * 4.0), hdTp = floor(vHdCasa * 4.0), hdAng = hdCs * 6.2832, hdV3 = hdVis(0.003, hdQ), hdV9 = hdVis(0.009, hdQ), hdV2 = hdVis(0.02, hdQ), hdV6 = hdVis(0.06, hdQ);
       // Malha sem o atributo hdMi (geometria fundida, não caixa) lê vHdCasa = 0: a família vem do sorteio por célula
-      // de 7 m no mundo, senão todas caem na família 0 (chapisco). Ver docs/hd-kit/lajes.md#reboco.
+      // de 7 m no mundo, senão todas caem na família 0 (chapisco).
       if (vHdCasa < 0.001) { float hdSf = hdH(floor((vHdPos.xz + 100.0) / 7.0)); hdTp = floor(hdSf * 2.999); hdCs = fract(hdSf * 13.7) * 0.9; hdAng = hdCs * 6.2832; }
       vec2 hdQr = mat2(cos(hdAng), sin(hdAng), -sin(hdAng), cos(hdAng)) * hdQ * mix(0.085, 0.21, fract(hdCs * 5.7)) + hdCs * 11.0;
       vec4 hdA = texture2D(hdRuido, hdQr), hdM = texture2D(hdRuido, hdQ * 0.83 + 0.37 + hdCs * 3.0);
@@ -230,7 +230,7 @@ function rebocoHD(m, r, U, o) {
       float hdC1 = smoothstep(0.50, 0.50 + hdW2, hdF2), hdC2 = smoothstep(0.64, 0.64 + hdW2, hdF2);
       float hdBorda = (max(0.0, 1.0 - abs(hdF2 - 0.50) / (hdW2 * 1.6)) + max(0.0, 1.0 - abs(hdF2 - 0.64) / (hdW2 * 1.6))) * hdV6 * (1.0 - 0.5 * hdLiso);
       // Ondulação de sarrafeado: faixas de ~2 x 0,5 m com relevo de 0,6–1,8 cm e sombreado explícito pela inclinação
-      // vertical, porque a face de costas para o sol só tem hemisfério. Ganho: docs/hd-kit/lajes.md#reboco-ondulacao.
+      // vertical, porque a face de costas para o sol só tem hemisfério.
       vec2 hdOq = vec2(hdQ.x * 0.06, hdQ.y * 0.22) + hdCs * 9.0; float hdOnd = texture2D(hdRuido, hdOq).a, hdOndY = texture2D(hdRuido, hdOq + vec2(0.0, 0.0132)).a;
       hdAlt = hdV3 * (0.0006 + 0.0005 * hdChapR) * hdGf + hdV9 * (0.001 * hdM.b - 0.004 * hdFuro + (0.001 + mix(0.0012, 0.0024, hdFamOn) * hdChapR) * hdGr + 0.002 * hdSarr * hdRisco - 0.004 * hdBl * hdBk.a)
         + hdV2 * 0.006 * hdGm * (1.0 - 0.4 * hdLiso) - hdV6 * (0.004 * hdC1 + 0.003 * hdC2) * (1.0 - 0.5 * hdLiso)
@@ -243,7 +243,7 @@ function rebocoHD(m, r, U, o) {
       float hdJu = (1.0 - smoothstep(0.005, 0.009 + max(fwidth(hdQ.x), fwidth(hdQ.y)) * 1.5, min((0.5 - hdJf.x) * 1.15, (0.5 - hdJf.y) * 0.92))) * hdLiso * hdV9 * hdFamOn; hdTom *= 1.0 - 0.14 * hdJu; hdAlt -= 0.0025 * hdJu;
       vec3 hdReb = hdFino * hdTom * (0.98 + 0.03 * hdM.b) * (1.0 + hdFamOn * (0.03 + 0.06 * hdChap - 0.06 * hdLiso)) * (1.0 + 0.03 * hdV2 * (hdGm - 0.5)) * mix(min(mix(vec3(1.0), hdB / ${v3(CONJ.reboco.media)}, 0.10), vec3(1.03)) * mix(0.86, 1.05, hdA.r) * mix(0.91, 1.04, hdM.r) * (1.0 - 0.06 * hdLiso * smoothstep(0.4, 0.7, hdM.a)), vec3(0.955 + 0.03 * hdM.r), max(hdCorpo, vHdMi)) * mix(1.0, hdMiCor, vHdMi) * mix(1.0, mix(0.62, 0.2, vHdMi), hdCru);
       // Família pintada: pastel de luminância igual; hdNeu tira o quente do material e o tom entra com croma ×1,8.
-      // Matiz longe do cream (29°), senão some no reboco e no sol quentes. Ver docs/hd-kit/lajes.md#reboco-pintado.
+      // Matiz longe do cream (29°), senão some no reboco e no sol quentes.
       vec3 hdNeu = dot(diffuse, ${LUMA}) / max(diffuse, vec3(0.02));
       float hdPk = step(0.33, fract(hdCs * 7.7)), hdPk2 = step(0.5, fract(hdCs * 17.1));
       vec3 hdPas = mix(vec3(0.738, 1.128, 1.026), mix(vec3(0.824, 0.978, 1.596), vec3(1.205, 0.904, 0.954), hdPk2), hdPk);
@@ -269,7 +269,7 @@ function rebocoHD(m, r, U, o) {
         float hdS1 = fract(hdCs * 7.3), hdS2 = fract(hdCs * 11.7), hdLin = 2.10 + 0.05 * hdA.g + 0.02 * hdM.b + 0.015 * hdFamOn * step(0.5, fract(hdQ.x / 0.23 + hdCs)), hdLb = 0.40 + 0.02 * (hdM.a - 0.5);
         float hdRep = max(step(0.55, hdS1), hdSarr * hdFamOn) * smoothstep(hdLin - 0.01, hdLin + 0.01, hdY) * hdLiv, hdBar = step(0.62, hdS2) * (1.0 - smoothstep(hdLb - 0.01, hdLb + 0.01, hdY)) * hdLiv;
         // A barra pintada cobre a umidade: juntas, barra e umidade residual ficam dentro dos -18 % de luminância.
-        // hdAlvo = parede das poses parede/laje (face x = -5,2; z -16..-7). Ver docs/hd-kit/lajes.md#parede-alvo.
+        // hdAlvo = parede das poses parede/laje (face x = -5,2; z -16..-7).
         float hdAlvo = step(abs(vHdPos.x + 5.2), 0.3) * step(2.95, vHdPos.y) * step(abs(vHdPos.z + 11.5), 4.5) * hdLiv;
         // Na parede alvo o rodapé de mofo sobe cheio até 0,45 m (a pose parede só vê o pé a partir de hdY 0,44).
         float hdRod = (1.0 - smoothstep(0.12 + 0.14 * hdAlvo, 0.42 + 0.04 * hdAlvo, hdY + 0.10 * (hdM.a - 0.5))) * hdLiv * (1.0 - 0.7 * hdBar);
@@ -315,7 +315,7 @@ function rebocoHD(m, r, U, o) {
   m.customProgramCacheKey = () => `lajes-hd-reboco76-${o.umidade}-${o.descasca}-${o.rebocoSombra}-${o.tijoloGrao}-${o.rebocoPe}-${o.rebocoFam}-${o.rebocoBorda}`;
 }
 // Tijolo aparente: mesma textura e UV do mapa; junta afundada, tom por fiada e por trecho, chapisco no pé e no alto.
-// Na faixa do corpo sobra só a junta. hdAcab (?hdtijolo=0 desliga): docs/hd-kit/lajes.md#tijolo.
+// Na faixa do corpo sobra só a junta. hdAcab (?hdtijolo=0 desliga).
 function tijoloHD(m, U, o) {
   m.onBeforeCompile = (shader) => { comMundo(shader, U, 0, 'uniform float hdGrao; uniform float hdAcab;'); shader.uniforms.hdGrao = { value: o.tijoloGrao ? .42 : 1 }; shader.uniforms.hdAcab = { value: o.tijoloGrao ? 1 : 0 };
     shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `${CABECA} { ${LOCAL}
@@ -336,7 +336,7 @@ function tijoloHD(m, U, o) {
       hdC = mix(vec3(dot(hdC, ${LUMA})), hdC, mix(0.74, 0.62, hdCorpo)) * mix(1.10, 0.92, hdCorpo) * (1.0 + (0.84 + 0.32 * hdMic.r - 1.0) * hdGrao) * (1.0 + (0.90 + 0.20 * hdMic.b - 1.0) * hdGrao) * (1.0 - 0.16 * hdGrao * hdRan);
       hdC *= mix(vec3(1.0), vec3(0.88, 0.80, 0.76), hdAcab * (1.0 - smoothstep(0.30, 0.44, hdSat)) * (1.0 - hdJ));
       // Junta cinza-areia escura; a máscara vem da saturação da leitura desfocada (LOD 1,5), não do texel:
-      // os grãos rosados da argamassa furam a máscara por texel. Ver docs/hd-kit/lajes.md#tijolo.
+      // os grãos rosados da argamassa furam a máscara por texel.
       vec3 hdMassa = mix(vec3(0.17, 0.165, 0.15), vec3(0.135, 0.125, 0.105) * mix(0.85, 1.12, hdA.a), hdAcab) * (1.0 + (0.80 + 0.40 * hdMic.b - 1.0) * hdGrao) * (1.0 + (0.86 + 0.28 * hdM.r - 1.0) * hdGrao);
       diffuseColor.rgb *= mix(mix(hdC, hdMassa, 0.92 * hdJ), hdMassa * 1.35, 0.75 * hdResp2);
       hdAlt = hdPerto * (0.007 * (1.0 - hdJ) * (1.0 - 0.7 * hdResp2) + 0.0016 * hdGrao * hdRan + 0.003 * hdResp2 + 0.0006 * hdMic.b * (1.0 - hdJ));
@@ -571,7 +571,7 @@ function tiraGrades(scene, mats, janelas) {
   return () => { for (const [o, t] of gemeos) { o.visible = true; t.removeFromParent(); t.geometry.dispose(); } };
 }
 // Acabamento por casa: ACAB dá ~1/3 de chapisco, pintado e liso; a ORDEM vem do hash do centro da casa (semente 12.5).
-// h3 é caótico: 5 cm no centro de uma casa trocam tudo. hdMi e VIVAS: docs/hd-kit/lajes.md#acabamento-por-casa.
+// h3 é caótico: 5 cm no centro de uma casa trocam tudo. hdMi e VIVAS variam por casa.
 const VIVAS = [[3.1, 17.1, .96], [-17.85, -11, .98]];
 function marcaMiudos(scene, mats, cols, placa = true) {
   const marcadas = [], casas = cols.filter((c) => c.casa), ACAB = [0, 1, 2, 1, 0, 2, 3, 1, 2, 0], acab = new Map(), viva = new Map();
@@ -613,7 +613,6 @@ function soltaPlacas(scene) {
 }
 
 // Os corrimões cilíndricos usam adobe no mapa e não podem herdar a tinta por célula das fachadas; o clone neutro mantém o PBR original.
-// Recorte e luminância: docs/hd-kit/lajes.md#contraste-material.
 function corrimaoNeutro(scene) {
   const trocas = []; let neutro = null;
   scene.traverse((o) => { const p = o.geometry?.parameters;
@@ -731,7 +730,7 @@ function compilaNaPassada(scene, renderer, objetos, teto = 6000) {
     const prazo = setTimeout(fim, teto); scene.onBeforeRender = gancho; });
 }
 // A cena fica no material antigo enquanto os programas do kit compilam em paralelo; a troca vem depois, sem quadro
-// preso na compilação. `usos` = [malha, material novo, material antigo]. Ver docs/hd-kit/lajes.md#aquecimento.
+// preso na compilação. `usos` = [malha, material novo, material antigo].
 function aquece(scene, renderer, antes, trocas, naTroca) {
   const velhoDe = new Map(), usos = [], lote = new THREE.Group(); let feito = false;
   for (const s of antes) { const v = s.m.clone(); Object.assign(v, { map: s.map, normalMap: s.normalMap, roughnessMap: s.roughnessMap, bumpMap: s.bumpMap, roughness: s.roughness,
@@ -834,7 +833,7 @@ export function aplicaLajesHD(scene, renderer, opts = {}) {
     tiraEixos = marcaEixos(scene, porNome.get('timber') || new Set());
   }
   // Portas: tipo e tinta sorteados pela posição; grade e corrimão ficam no aço liso. PORTA_FIXA força o tipo nas duas
-  // portas da pose `beco` (x 0,9; z 15,5 = aço de enrolar; z 9,8 = chapa com postigo). Ver docs/hd-kit/lajes.md#portas.
+  // portas da pose `beco` (x 0,9; z 15,5 = aço de enrolar; z 9,8 = chapa com postigo).
   const PORTA_FIXA = hdq.get('hdportafixa') === '0' ? [] : [[.905, 15.515, 4], [.905, 9.765, 0]];
   const trocas = [], vergas = []; let cadeados = null;
   if (opts.portas !== false && portas.length) {
@@ -867,7 +866,7 @@ export function aplicaLajesHD(scene, renderer, opts = {}) {
   let soltaEvita = () => {}, nAtual = opts.nivel ?? 3; const evitaPronta = new Promise((ok) => { soltaEvita = ok; });
   const evita = [], pixo = opts.pichacao === false || opts.texturas === false ? null : pichacoes(scene, mundo, U, evita, janelas.janelas, { loja: comLoja, renderer, depois: evitaPronta });
   // Cenografia sem colisão (hd_cenografia_lajes.js): opts.cenografia === false ou ?hdcen=0 desliga tudo; por item,
-  // opts.cenografia.<item> === false ou ?hdcen=<lista>. Tabela completa: docs/hd-kit/lajes.md#interruptores.
+  // opts.cenografia.<item> === false ou ?hdcen=<lista>.
   const q = hdq, qCen = q.get('hdcen'), soEstes = qCen && qCen !== '0' && qCen !== '1' ? qCen.split(',') : null;
   const oCen = opts.cenografia === false || qCen === '0' ? null : { ...(opts.cenografia || {}) };
   if (oCen && soEstes) for (const k of ['morro', 'fios', 'telhados', 'fachada', 'vasos', 'props', 'sombras']) if (!soEstes.includes(k)) oCen[k] = false;
