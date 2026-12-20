@@ -61,6 +61,31 @@ test('check rejects a changed source even when dimensions are unchanged', async 
   }
 });
 
+test('check rejects one missing provenance key without rewriting artifacts', async () => {
+  const f = await montar([A, B]);
+  try {
+    await f.escreve(A, 40);
+    await f.escreve(B, 90);
+    assert.equal(f.run().status, 0, 'fixture generation failed');
+    assert.equal(f.run('--check').status, 0, 'fresh fixture failed');
+    const reg = JSON.parse(await readFile(f.hashes, 'utf8'));
+    assert.deepEqual(Object.keys(reg).sort(), [A, B].sort());
+    delete reg[A];
+    await writeFile(f.hashes, `${JSON.stringify(reg, null, 2)}\n`);
+    const files = [f.hashes, f.arquivoManifesto, f.fonte(A), f.fonte(B),
+      f.fonte(A).replace(/\.webp$/, '_512.webp'), f.fonte(B).replace(/\.webp$/, '_512.webp'),
+      path.join(f.root, 'scripts/hd-512-inventory.json')];
+    const before = await Promise.all(files.map((file) => readFile(file)));
+    const result = f.run('--check');
+    assert.equal(result.status, 1, `missing key passed:\n${result.stdout}\n${result.stderr}`);
+    assert.match(result.stdout, /derivada sem hash registrado/);
+    assert.match(result.stdout, /hd-512-source-hashes\.json fora de dia/);
+    assert.deepEqual(await Promise.all(files.map((file) => readFile(file))), before, 'check rewrote artifacts');
+  } finally {
+    await rm(f.root, { recursive: true, force: true });
+  }
+});
+
 test('a derivative that is missing fails even when the provenance file agrees with the disk', async () => {
   const f = await montar([A]);
   try {
