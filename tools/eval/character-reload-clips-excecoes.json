@@ -1,0 +1,33 @@
+{
+  "//": "Excecoes do contrato de recarga (tools/eval/character-reload-clips-check.mjs). Uma entrada aqui NAO e uma liberacao generica: e a prova medida de que o clipe exigido nao pode ser reexportado hoje, com o numero que o mediu, o motivo, o bloqueio e o que falta para fechar. A entrada e presa ao pin (versao + manifestSha256) e todo numero do medido tem que estar documentado no manifesto pinado ou em docs/studio-character-reload-contract.md. Entrada sem prova, vencida (o pin andou), sem documentacao ou obsoleta REPROVA o portao (a regra existe para nao silenciar nada).",
+  "versao": 1,
+  "excecoes": {
+    "nanica": {
+      "clip": "reload_pistol",
+      "versao": "0.2.2",
+      "manifestSha256": "0aa7073f20cd6db05180a36783c50326edaa9d002d43381169ccef05bccd0a06",
+      "motivo": "O proprio clipe deste personagem foi REPROVADO pelo clip QA do Studio: estiramento da mao direita 2,554x > teto 2,5x (medido com a ferramenta do Studio, tools/animations/clip-qa.mjs, no proprio corpo do nanica). O manifesto publicado do 0.2.1 em diante registra o mesmo motivo. Reexportar o clipe de um pack irmao (rig identico: 29 nos, 24 ossos, mesma ordem) NAO serve: o clipe carrega o movimento da raiz em metros do corpo de origem e no corpo do nanica o quadril sobe a 1,363x (o corpo flutua 25,42 cm do chao).",
+      "medido": {
+        "ferramenta": "studio: node tools/animations/clip-qa.mjs --model=<pack>/model/nanica.glb --pack=<pack>/animations/combat.glb",
+        "estiramentoMaoDireita": 2.554,
+        "tetoEstiramento": 2.5,
+        "reexporteIrmaoNoNanica": {
+          "chaoCm": 25.42,
+          "quadrilRazao": 1.363,
+          "estiramentoMaoDireita": 2.554,
+          "leitura": "clip do corisco medido no corpo do nanica: o corpo flutua 25,42 cm do chao e o quadril sobe a 1,363x do bind"
+        },
+        "reexporteProprioDoNanica": {
+          "chaoCm": -0.05,
+          "quadrilRazao": 0.979,
+          "estiramentoMaoDireita": 2.554,
+          "leitura": "clip do proprio nanica 0.2.0 medido no corpo do nanica: posicao correta (chao -0,05 cm), mas a mao direita estica 2,554x (teto 2,5x)"
+        },
+        "rig": "identico entre nanica 0.2.0/0.2.2, corisco, tiradentes, vlad e capitao-caveira: 29 nos, 24 ossos, mesma ordem e mesma estrutura de canais (25 canais, 24 nos distintos por clipe)",
+        "familia": "32 de 33 pacotes fixados tem reload_rifle + reload_pistol; o nanica e o unico sem reload_pistol"
+      },
+      "bloqueio": "Nao da para reexportar: o rig e identico, mas o CORPO nao e (o clipe carrega translacao de raiz em metros do corpo de origem). O unico clipe proprio do nanica que fica na pose certa e o que o clip QA do Studio reprovou a mao direita 2,554x. Um clipe conforme exige re-retarget de ual/ual1/Pistol_Reload para o corpo do nanica mais reparo de peso da mao direita, que sao tarefas do Studio (a fonte character-clips e privada e o builder de producao nao esta neste host).",
+      "seguinte": "Studio: re-retargetar ual/ual1/Pistol_Reload para o corpo do nanica, reparar o peso da mao direita ate o estiramento <= 2,5x, publicar o pacote 0.2.3 no CDN (packs/character/nanica/0.2.3/...) e so entao mover o pin em public/js/data/content-releases.js. Ate la a excecao fica ABERTA e visivel: o portao imprime esta lacuna a cada rodada."
+    }
+  }
+}
