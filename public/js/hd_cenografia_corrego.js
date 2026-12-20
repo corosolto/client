@@ -4,6 +4,9 @@ import * as THREE from 'three';
 import { soltaAoSubir } from './hd_cenografia_lajes.js';
 import { pintaLetreiro } from './hd_detalhes_lajes.js';
 import { RUIDO_GLSL } from './map_sertao_hd.js';
+// FONTE ÚNICA da travessia alta: map_corrego.js é quem desenha o tabuleiro e as rampas.
+// Ler PASS de lá é o que impede esta cópia de envelhecer sozinha (review do Palhaço Mal, PR #1578).
+import { PASS as PASS_AUTORAL } from './map_corrego.js';
 
 function rngDe(semente) { let s = semente; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
 const hash2 = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -198,11 +201,14 @@ function medidor(scene) {
 }
 
 const ESCURO = 0x0b0b0d, FERRO = 0x26221f, PVC = [0xb9b5a6, 0x8d9290, 0xa8a69a];
-// Copiado de map_corrego.js (SOBRADOS, RAMPAS, PASS): posições fixas da planta autoral; se a planta mudar, isto muda junto.
+// SOBRADOS e RAMPAS: posições fixas da planta autoral, copiadas de map_corrego.js (as rampas
+// de lá são {lado, zAlto, zBaixo}; aqui é a forma achatada [lado, de, até]).
 const SOBRADOS = [[10.15, -15.1], [-9.7, -18.3], [-16.28, -20.5], [-16.28, -24.6]];
 const RAMPAS = [[-1, -33, -27], [1, -13, -7], [-1, 9, 15], [1, 26, 32]];
-// Travessia alta: tabuleiro a 5,6 m em |x| ≤ 5 e rampas até |x| 13,6 (z −12,25…−9,75). Todo fio tem de passar ≥ 2,6 m acima.
-const PASS = { z: -11, y: 5.6, meiaL: 1.25, x1: 5, x0: 13.6 }, FOLGA = 2.6;
+// Travessia alta: o tabuleiro e as rampas são desenhados por map_corrego.js, então a folga dos
+// cabos é medida contra AQUELA geometria, importada acima (PASS_AUTORAL). FOLGA é o mínimo livre
+// que a folgaPass exige: 2,6 m acima do piso da travessia (medido em docs/hd-kit/corrego.md#fios).
+const PASS = PASS_AUTORAL, FOLGA = 2.6;
 const pisoPass = (x) => { const ax = Math.abs(x); return ax <= PASS.x1 ? PASS.y : ax <= PASS.x0 ? PASS.y * (1 - (ax - PASS.x1) / (PASS.x0 - PASS.x1)) : -9; };
 export const folgaPass = (pts) => pts.every((p) => Math.abs(p.z - PASS.z) > PASS.meiaL + .4 || p.y >= pisoPass(p.x) + FOLGA);
 // Panos lavados (saturação ≤ 0,22): roupa de varal ao sol de SP é desbotada; os tons puros liam como bandeirinha.
