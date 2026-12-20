@@ -6099,7 +6099,8 @@ export class Game {
       // gradiente e borda gasta — a cor do time multiplica o pano dessaturado.
       const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 4.2, 8), new THREE.MeshStandardMaterial({ color: 0xbfc3c9, metalness: 0.6, roughness: 0.5 }));
       pole.position.set(x, gy + 2.1, z);
-      const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.05, 6, 3), new THREE.MeshBasicMaterial({ map: this._flagTexFor(null), color: 0xaaaaaa, side: THREE.DoubleSide }));
+      // O desfiado é clearRect (alpha 0): alphaTest recorta o furo em vez de pintá-lo preto.
+      const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.05, 6, 3), new THREE.MeshBasicMaterial({ map: this._flagTexFor(null), color: 0xaaaaaa, side: THREE.DoubleSide, alphaTest: 0.5 }));
       // ondulação estática do pano (vértices em seno — sem custo de animação)
       {
         const pos = flag.geometry.attributes.position;
