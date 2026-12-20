@@ -21,6 +21,9 @@
  * O QUE ESTE PORTÃO MEDE (por personagem fixado em content-releases.js)
  *   R1  COBERTURA — todo personagem fixado é accounted for: com pacote medido,
  *       ou PULADO com motivo explícito (pacote ausente na raiz). Nunca some.
+ *       Cobertura incompleta NUNCA é verde: com `--completo` (ou CI, ou
+ *       RELOADCLIPS_COBERTURA=completa) o pacote ausente REPROVA; localmente sai
+ *       78 ("não medido") e só com `--parcial` explícito sai 0, impresso como PARCIAL.
  *   R2  INTEGRIDADE — o SHA-256 do manifest.json bate com o pin; a identidade
  *       (id/versão/kind) bate; TODO arquivo do inventário (`files[]`) existe no
  *       pacote e bate em bytes e SHA-256. O escopo é o inventário: arquivo em
@@ -45,18 +48,23 @@
  *   node tools/eval/character-reload-clips-check.mjs --mutante=excecao-sem-prova
  *   node tools/eval/character-reload-clips-check.mjs --mutante=inventario-divergente
  *   node tools/eval/character-reload-clips-check.mjs --mutante=arquivo-ausente
+ *   node tools/eval/character-reload-clips-check.mjs --mutante=pacote-ausente
+ *   node tools/eval/character-reload-clips-check.mjs --mutante=raiz-ausente
  *   Cada mutante mexe numa CÓPIA do pacote (nada é gravado no STUDIO_PACK_ROOT)
  *   e tem que ser REPROVADO por este portão.
  *
  * AMBIENTE
  *   STUDIO_PACK_ROOT — raiz local dos pacotes do Studio (<raiz>/character/<id>/<versão>/…).
- *     Sem ela não há o que medir: o portão sai com 78 (SAIDA_SKIP, "não
- *     consegui medir"), que o runner conta como PULOU e não como FALHOU.
+ *     Sem ela não há o que medir: localmente o portão sai com 78 (SAIDA_SKIP,
+ *     "não consegui medir"), que o runner conta como PULOU e não como FALHOU;
+ *     com cobertura completa exigida (CI) isso é FALHA, porque download que
+ *     falhou ou raiz não exportada não pode virar verde.
  *     No CI a raiz vem da action `studio-packs`, que baixa os pacotes fixados
  *     do CDN conferindo o SHA do pin.
+ *   RELOADCLIPS_COBERTURA — completa | parcial (o CI já exige completa).
  * ========================================================================== */
 import { createHash } from 'node:crypto';
-import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -67,7 +75,17 @@ import { SAIDA_SKIP } from './sonda-filho.mjs';
 
 const RAIZ = path.resolve(import.meta.dirname, '../..');
 const REGISTRO = 'tools/eval/character-reload-clips-excecoes.json';
-const MUTANTES = ['sem-reload-pistol', 'glb-sem-o-clipe', 'excecao-sem-prova', 'inventario-divergente', 'arquivo-ausente'];
+const MUTANTES = ['sem-reload-pistol', 'glb-sem-o-clipe', 'excecao-sem-prova', 'inventario-divergente', 'arquivo-ausente', 'pacote-ausente', 'raiz-ausente'];
+const COBERTURA = process.env.RELOADCLIPS_COBERTURA || '';
+const querCompleto = process.argv.includes('--completo');
+const querParcial = process.argv.includes('--parcial') || COBERTURA === 'parcial';
+if (querCompleto && querParcial) {
+  console.error('--completo e --parcial são mutuamente exclusivos');
+  process.exit(2);
+}
+/* CI nunca aceita parcial: lá o pacote ausente é defeito, não conveniência local. */
+const ESTRITO = querCompleto || COBERTURA === 'completa' || Boolean(process.env.CI);
+const PARCIAL = !ESTRITO && querParcial;
 const mutante = process.argv.find((x) => x.startsWith('--mutante='))?.split('=')[1] || '';
 if (mutante && !MUTANTES.includes(mutante)) {
   console.error(`mutante desconhecido: ${mutante} (conhecidos: ${MUTANTES.join(', ')})`);
@@ -133,7 +151,7 @@ function validarExcecao(entrada) {
 }
 
 /* ── a medição ───────────────────────────────────────────────────────────── */
-function medir({ pins, packRoot, excecoes }) {
+function medir({ pins, packRoot, excecoes, estrito = false }) {
   const falhas = [];
   const lacunas = [];
   const linhas = [];
@@ -150,6 +168,7 @@ function medir({ pins, packRoot, excecoes }) {
     if (!existsSync(manifestPath)) {
       pulados++;
       linhas.push({ id, estado: 'pulado', motivo: `pacote ausente na raiz (${relativa})` });
+      if (estrito) falhas.push(`${id}: pacote fixado ausente na raiz (${relativa}) — cobertura incompleta não é verde`);
       continue;
     }
     const bytesManifesto = readFileSync(manifestPath);
@@ -245,7 +264,7 @@ function medir({ pins, packRoot, excecoes }) {
     falhasLacuna.push(`${lacuna.id}: clipe de recarga ${lacuna.clip} ausente do pacote (${lacuna.motivo}) — sem exceção registrada com prova`);
   }
   falhas.push(...falhasLacuna);
-  return { falhas, lacunas, linhas, medidos, pulados, naoFixados };
+  return { falhas, lacunas, linhas, medidos, pulados, naoFixados, fixados: Object.keys(pins).length };
 }
 
 /* ── mutantes: cópias do pacote de verdade, nunca o STUDIO_PACK_ROOT ──────── */
@@ -301,6 +320,11 @@ if (process.argv.includes('--self-test')) {
   console.log(normal.stdout.trim());
   for (const kind of MUTANTES) {
     const r = spawnSync(process.execPath, [fileURLToPath(import.meta.url), `--mutante=${kind}`], { cwd: RAIZ, encoding: 'utf8', env: process.env });
+    if (r.status === SAIDA_SKIP) {
+      console.error(`MUTANTE ${kind} NÃO RODOU (não provado): ${(r.stdout || r.stderr || '').slice(-600)}`);
+      falhas++;
+      continue;
+    }
     if (r.status !== 0) {
       console.error(`MUTANTE ${kind} SOBREVIVEU (o portão não mordeu): ${(r.stdout || r.stderr || '').slice(-600)}`);
       falhas++;
@@ -317,6 +341,57 @@ if (process.argv.includes('--self-test')) {
   console.log(`MUTANTES OK: ${MUTANTES.length} mutantes reprovados, versão normal verde`);
   process.exit(0);
 }
+
+function rodarPortao(env) {
+  return spawnSync(process.execPath, [fileURLToPath(import.meta.url)], { cwd: RAIZ, encoding: 'utf8', env: { ...process.env, ...env } });
+}
+/* Ausência: o portão tem que recusar o verde nos três modos, e o parcial só passa
+   escrito como PARCIAL. Um pacote só na raiz prova que cobertura parcial não vira verde. */
+function mutanteDeAusencia(kind) {
+  const real = process.env.STUDIO_PACK_ROOT;
+  const temp = kind === 'pacote-ausente' ? mkdtempSync(path.join(tmpdir(), 'reload-clips-ausente-')) : null;
+  let sobreviveu = null;
+  try {
+    const raiz = {};
+    if (temp) {
+      const pin = Object.values(CHARACTER_RELEASES).find((p) => existsSync(path.join(real, 'character', p.id, p.version, 'manifest.json')));
+      if (!pin) throw new Error('nenhum pacote fixado na raiz para montar a fixture');
+      const destino = path.join(temp, 'character', pin.id, pin.version);
+      mkdirSync(path.dirname(destino), { recursive: true });
+      cpSync(path.join(real, 'character', pin.id, pin.version), destino, { recursive: true });
+      raiz.STUDIO_PACK_ROOT = temp;
+    } else {
+      raiz.STUDIO_PACK_ROOT = '';
+    }
+    const casos = [
+      { nome: 'completa', env: { ...raiz, CI: '', RELOADCLIPS_COBERTURA: 'completa' }, status: 1 },
+      { nome: 'local', env: { ...raiz, CI: '', RELOADCLIPS_COBERTURA: '' }, status: SAIDA_SKIP },
+      { nome: 'parcial', env: { ...raiz, CI: '', RELOADCLIPS_COBERTURA: 'parcial' }, status: temp ? 0 : SAIDA_SKIP },
+    ];
+    for (const caso of casos) {
+      const r = rodarPortao(caso.env);
+      const saida = `${r.stdout || ''}${r.stderr || ''}`;
+      const verde = /CONTRATO DE RECARGA VERDE/.test(saida);
+      const parcialImpresso = caso.nome !== 'parcial' || !temp || /CONTRATO DE RECARGA PARCIAL/.test(saida);
+      if (r.status !== caso.status || verde || !parcialImpresso) {
+        sobreviveu = `MUTANTE ${kind} SOBREVIVEU (${caso.nome}): status ${r.status} (esperado ${caso.status}), verde=${verde}, parcial impresso=${parcialImpresso}\n${saida.slice(-600)}`;
+        break;
+      }
+    }
+    if (!sobreviveu) console.log(`MUTANTE ${kind} REPROVADO: nenhum modo aceitou cobertura incompleta como verde (completa=1, local=${SAIDA_SKIP}, parcial=${temp ? '0 impresso como PARCIAL' : SAIDA_SKIP})`);
+  } catch (erro) {
+    sobreviveu = `MUTANTE ${kind} não pôde ser montado: ${erro.message}`;
+  } finally {
+    if (temp) rmSync(temp, { recursive: true, force: true });
+  }
+  if (sobreviveu) {
+    console.error(sobreviveu);
+    process.exit(1);
+  }
+  process.exit(0);
+}
+
+if (mutante === 'pacote-ausente' || mutante === 'raiz-ausente') mutanteDeAusencia(mutante);
 
 if (mutante) {
   const packRoot = process.env.STUDIO_PACK_ROOT;
@@ -366,11 +441,16 @@ if (mutante) {
 
 const packRoot = process.env.STUDIO_PACK_ROOT;
 if (!packRoot || !existsSync(packRoot)) {
-  console.error(`STUDIO_PACK_ROOT ausente ou inexistente (${packRoot || 'sem valor'}): este portão mede os pacotes do Studio e não tem o que medir. Saída ${SAIDA_SKIP} = "não consegui medir" (o runner conta como PULOU, não como FALHOU).`);
+  const motivo = `STUDIO_PACK_ROOT ausente ou inexistente (${packRoot || 'sem valor'}): este portão mede os pacotes do Studio e não tem o que medir`;
+  if (ESTRITO) {
+    console.error(`✗ ${motivo} — e a cobertura completa é exigida: download que falhou ou raiz não exportada não é verde.`);
+    process.exit(1);
+  }
+  console.error(`${motivo}. Saída ${SAIDA_SKIP} = "não consegui medir" (o runner conta como PULOU, não como FALHOU).`);
   process.exit(SAIDA_SKIP);
 }
 
-const resultado = medir({ pins: CHARACTER_RELEASES, packRoot, excecoes: registro });
+const resultado = medir({ pins: CHARACTER_RELEASES, packRoot, excecoes: registro, estrito: ESTRITO });
 for (const linha of resultado.linhas.filter((l) => l.estado === 'ok')) {
   console.log(`  ok ${linha.id}: ${linha.clip} em ${linha.fonte}`);
 }
@@ -385,10 +465,19 @@ for (const naoFixado of resultado.naoFixados) {
 for (const pulado of resultado.linhas.filter((l) => l.estado === 'pulado')) {
   console.log(`  ⓘ PULADO ${pulado.id}: ${pulado.motivo}`);
 }
+console.log(`  cobertura: ${resultado.medidos}/${resultado.fixados} personagens fixados medidos (${resultado.pulados} pulado(s))`);
 if (resultado.falhas.length) {
   console.error('\n✗ CONTRATO DE RECARGA VIOLADO:');
   for (const falha of resultado.falhas) console.error(`  - ${falha}`);
   process.exit(1);
 }
-console.log(`✓ CONTRATO DE RECARGA VERDE: ${resultado.medidos} personagem(ns) medido(s), ${resultado.pulados} pulado(s), ${resultado.lacunas.length} lacuna(s) aberta(s) com prova`);
+if (resultado.pulados) {
+  console.log(`⚠ CONTRATO DE RECARGA PARCIAL: ${resultado.medidos}/${resultado.fixados} fixados medidos, ${resultado.pulados} pulado(s) — NÃO é verde completo`);
+  if (!PARCIAL) {
+    console.error(`cobertura incompleta não fecha o contrato: use --parcial (ou RELOADCLIPS_COBERTURA=parcial) para aceitar explicitamente o modo parcial local. Saída ${SAIDA_SKIP}.`);
+    process.exit(SAIDA_SKIP);
+  }
+  process.exit(0);
+}
+console.log(`✓ CONTRATO DE RECARGA VERDE: ${resultado.medidos}/${resultado.fixados} fixados medidos, 0 pulado(s), ${resultado.lacunas.length} lacuna(s) aberta(s) com prova`);
 
