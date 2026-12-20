@@ -22,7 +22,9 @@
  *   R1  COBERTURA — todo personagem fixado é accounted for: com pacote medido,
  *       ou PULADO com motivo explícito (pacote ausente na raiz). Nunca some.
  *   R2  INTEGRIDADE — o SHA-256 do manifest.json bate com o pin; a identidade
- *       (id/versão/kind) bate; cada arquivo do inventário bate em bytes e SHA.
+ *       (id/versão/kind) bate; TODO arquivo do inventário (`files[]`) existe no
+ *       pacote e bate em bytes e SHA-256. O escopo é o inventário: arquivo em
+ *       disco fora dele não é deste portão (o fetch do CI só baixa o inventário).
  *   R3  CLIPES DE RECARGA — o pacote traz os clipes exigidos
  *       (STUDIO_REQUIRED_RELOAD_CLIPS): declarados em `animations.extra`, com o
  *       arquivo no inventário e o SHA batendo, E o GLB realmente contendo uma
@@ -41,6 +43,8 @@
  *   node tools/eval/character-reload-clips-check.mjs --mutante=sem-reload-pistol
  *   node tools/eval/character-reload-clips-check.mjs --mutante=glb-sem-o-clipe
  *   node tools/eval/character-reload-clips-check.mjs --mutante=excecao-sem-prova
+ *   node tools/eval/character-reload-clips-check.mjs --mutante=inventario-divergente
+ *   node tools/eval/character-reload-clips-check.mjs --mutante=arquivo-ausente
  *   Cada mutante mexe numa CÓPIA do pacote (nada é gravado no STUDIO_PACK_ROOT)
  *   e tem que ser REPROVADO por este portão.
  *
@@ -63,7 +67,7 @@ import { SAIDA_SKIP } from './sonda-filho.mjs';
 
 const RAIZ = path.resolve(import.meta.dirname, '../..');
 const REGISTRO = 'tools/eval/character-reload-clips-excecoes.json';
-const MUTANTES = ['sem-reload-pistol', 'glb-sem-o-clipe', 'excecao-sem-prova'];
+const MUTANTES = ['sem-reload-pistol', 'glb-sem-o-clipe', 'excecao-sem-prova', 'inventario-divergente', 'arquivo-ausente'];
 const mutante = process.argv.find((x) => x.startsWith('--mutante='))?.split('=')[1] || '';
 if (mutante && !MUTANTES.includes(mutante)) {
   console.error(`mutante desconhecido: ${mutante} (conhecidos: ${MUTANTES.join(', ')})`);
@@ -160,7 +164,26 @@ function medir({ pins, packRoot, excecoes }) {
     }
     medidos++;
     medidosIds.add(id);
+    const dirManifesto = path.dirname(manifestPath);
     const inventario = new Map((manifesto.files || []).map((f) => [f.path, f]));
+    const conferidos = new Map();
+    for (const entrada of manifesto.files || []) {
+      if (!isSafePackPath(entrada.path)) {
+        falhas.push(`${id}: caminho inseguro no inventário (${entrada.path})`);
+        continue;
+      }
+      const arquivo = path.join(dirManifesto, entrada.path);
+      if (!existsSync(arquivo)) {
+        falhas.push(`${id}: ${entrada.path} do inventário não existe no pacote`);
+        continue;
+      }
+      const bytes = readFileSync(arquivo);
+      const sha = sha256(bytes);
+      conferidos.set(entrada.path, { bytes: bytes.length, sha256: sha });
+      if (bytes.length !== entrada.bytes || sha !== entrada.sha256) {
+        falhas.push(`${id}: ${entrada.path} diverge do inventário (bytes ou SHA-256)`);
+      }
+    }
     for (const clip of STUDIO_REQUIRED_RELOAD_CLIPS) {
       const extra = manifesto.animations?.extra?.[clip];
       if (!extra) {
@@ -172,16 +195,9 @@ function medir({ pins, packRoot, excecoes }) {
         falhas.push(`${id}: o manifesto declara ${clip} em ${extra.file}, arquivo fora do inventário`);
         continue;
       }
-      const arquivo = path.join(path.dirname(manifestPath), extra.file);
-      if (!existsSync(arquivo)) {
-        falhas.push(`${id}: ${extra.file} declarado no manifesto não existe no pacote`);
-        continue;
-      }
-      const bytes = readFileSync(arquivo);
-      if (bytes.length !== entrada.bytes || sha256(bytes) !== entrada.sha256) {
-        falhas.push(`${id}: ${extra.file} diverge do manifesto (bytes ou SHA-256)`);
-        continue;
-      }
+      const conferido = conferidos.get(extra.file);
+      if (!conferido || conferido.bytes !== entrada.bytes || conferido.sha256 !== entrada.sha256) continue;
+      const bytes = readFileSync(path.join(dirManifesto, extra.file));
       if (!nomesDeAnimacao(bytes).includes(clip)) {
         falhas.push(`${id}: ${extra.file} não traz a animação ${clip} (o manifesto declara, o GLB não tem)`);
         continue;
@@ -233,6 +249,12 @@ function medir({ pins, packRoot, excecoes }) {
 }
 
 /* ── mutantes: cópias do pacote de verdade, nunca o STUDIO_PACK_ROOT ──────── */
+function arquivoForaDoClipe(manifesto, combat) {
+  const entrada = (manifesto.files || []).find((f) => f.path === manifesto.model && f.path !== combat)
+    || (manifesto.files || []).find((f) => f.path !== combat);
+  if (!entrada) throw new Error('pacote sem arquivo fora do clipe para o mutante');
+  return entrada.path;
+}
 function pacoteMutado(packRoot, pin, { modo }) {
   const temp = mkdtempSync(path.join(tmpdir(), 'reload-clips-mut-'));
   const destino = path.join(temp, 'character', pin.id, pin.version);
@@ -248,6 +270,12 @@ function pacoteMutado(packRoot, pin, { modo }) {
   } else if (modo === 'glb-sem-o-clipe') {
     /* o manifesto continua declarando o clipe; o GLB é que não traz a animação */
     bytes = glbSemAnimacao(bytes, 'reload_pistol');
+  } else if (modo === 'inventario-divergente' || modo === 'arquivo-ausente') {
+    /* manifesto e pin intactos: só o arquivo em disco muda, e o portão tem que ver */
+    const caminho = path.join(destino, arquivoForaDoClipe(manifesto, combat));
+    if (modo === 'arquivo-ausente') rmSync(caminho);
+    else writeFileSync(caminho, Buffer.concat([readFileSync(caminho), Buffer.from([0])]));
+    return { temp, packRoot: temp, pinMutado: pin };
   } else throw new Error(`modo desconhecido: ${modo}`);
   writeFileSync(combatPath, bytes);
   const entrada = manifesto.files.find((f) => f.path === combat);
@@ -317,12 +345,14 @@ if (mutante) {
   try {
     const excecoes = semPacote
       ? { versao: 1, excecoes: { [alvo.id]: { clip: 'reload_pistol', motivo: 'x'.repeat(30) } } }
-      : registro;
+      : { versao: 1, excecoes: {} };
     const resultado = medir({ pins: { [alvo.id]: pinMutado }, packRoot: raizMutada, excecoes });
-    const esperado = mutante === 'excecao-sem-prova'
-      ? /exceção registrada sem prova/.test(resultado.falhas.join('\n'))
-      : /reload_pistol/.test(resultado.falhas.join('\n'));
-    if (!resultado.falhas.length || !esperado) {
+    const esperado = {
+      'excecao-sem-prova': /exceção registrada sem prova/,
+      'inventario-divergente': /diverge do inventário/,
+      'arquivo-ausente': /do inventário não existe no pacote/,
+    }[mutante] || /reload_pistol/;
+    if (!resultado.falhas.length || !esperado.test(resultado.falhas.join('\n'))) {
       console.error(`MUTANTE ${mutante} SOBREVIVEU: o portão aceitou o pacote adulterado`);
       console.error(resultado.falhas.join('\n') || '(nenhuma falha)');
       process.exit(1);
