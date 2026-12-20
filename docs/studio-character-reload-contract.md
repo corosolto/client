@@ -86,7 +86,7 @@ com a prova, a partir do registro `tools/eval/character-reload-clips-excecoes.js
 
 ```
 node tools/eval/character-reload-clips-check.mjs            # a régua
-node tools/eval/character-reload-clips-check.mjs --self-test # + os 10 mutantes
+node tools/eval/character-reload-clips-check.mjs --self-test # régua e todos os mutantes
 ```
 
 Ele varre **todos** os personagens fixados em `content-releases.js` e, para
@@ -129,14 +129,8 @@ Entrada sem prova, vencida, sem documentação ou obsoleta (o clipe já voltou)
 **reprova** a régua. Exceção cujo pacote não está na raiz é impressa como NÃO
 VERIFICADA — a evidência não foi conferida contra o manifesto pinado.
 
-Mutantes (a prova de que a régua morde; `--self-test` roda todos):
-`sem-reload-pistol` (pacote sem o clipe), `glb-sem-o-clipe` (manifesto declara,
-GLB não tem), `excecao-sem-prova` (exceção sem medição), `excecao-vencida` (o
-pin andou), `excecao-obsoleta` (o clipe já voltou), `excecao-sem-documentacao`
-(teto que o manifesto não registra, número sem fonte, estiramento abaixo do
-teto), `inventario-divergente` (arquivo fora do clipe diverge do inventário),
-`arquivo-ausente` (arquivo do inventário sumiu), `pacote-ausente` (um pacote só
-na raiz) e `raiz-ausente` (sem raiz). Todos têm de ser reprovados.
+O self-test exige reprovação de todos os [mutantes registrados](../tools/eval/character-reload-clips-check.mjs).
+Se o GLB de recarga falta ou diverge do inventário, a régua reprova o arquivo e identifica cada clipe que ficou sem conferência.
 
 ## 5. O que o runtime faz hoje
 
