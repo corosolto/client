@@ -84,7 +84,7 @@ if (SELF_TEST) {
     } else {
       if (result.status === 0) { console.error(saida.slice(-2000)); throw new Error(`navmesh-check: o mutante ${kind} SOBREVIVEU (o gate não morde)`); }
       if (!saida.includes(`MUTANTE ${kind} REPROVADO`)) throw new Error(`navmesh-check: o mutante ${kind} não foi reconhecido\n${saida.slice(-1500)}`);
-      const esperadas = { orfao: 'NM1,NM2,NM3', grade: 'NM4', poda: 'NM1,NM2,NM3', aresta: 'NM2' };
+      const esperadas = { orfao: 'NM1,NM2', grade: 'NM4', poda: 'NM1,NM2,NM3', aresta: 'NM2' };
       const reprovadas = [...saida.matchAll(/^✗ (NM[1-4]) ferro_velho\b/gm)].map((m) => m[1]).join(',');
       if (reprovadas !== esperadas[kind]) {
         throw new Error(`navmesh-check: ${kind} reprovou ${reprovadas || '(nenhuma)'}; esperado ${esperadas[kind]}`);
@@ -140,19 +140,22 @@ async function fonteMutada(mut) {
     return saida;
   };`;
   const desligaPoda = () => { src = src.replace('nodes = novos; adj = novaAdj;', 'void novos; void novaAdj;'); };
-  if (mut === 'orfao' || mut === 'grade') {
+  if (mut === 'grade') {
     src = src.replace(GRADE_EXATA, GRADE_DERIVA);
     if (src === antes) throw new Error('MUTANTE NÃO APLICOU: grade exata não encontrada no fonte');
   }
-  if (mut === 'orfao' || mut === 'poda') {
+  if (mut === 'poda') {
     const antesPoda = src;
     desligaPoda();
     if (src === antesPoda) throw new Error('MUTANTE NÃO APLICOU: poda do grafo não encontrada no fonte');
   }
-  if (mut === 'aresta') {
+  if (mut === 'aresta' || mut === 'orfao') {
     const ancora = 'nodes = novos; adj = novaAdj;';
     if (src.split(ancora).length !== 2) throw new Error('MUTANTE NÃO APLICOU: atribuição da poda não é única');
-    src = src.replace(ancora, `${ancora} adj = (${isolarPar.toString()})(adj);`);
+    const injecao = mut === 'orfao'
+      ? 'nodes.push({ ...nodes[0] }); adj.push([]);'
+      : `adj = (${isolarPar.toString()})(adj);`;
+    src = src.replace(ancora, `${ancora} ${injecao}`);
   }
   src = src.replace(/from (['"])(\.\.?\/[^'"\n]+)\1/g,
     (all, q, spec) => `from ${q}${pathToFileURL(path.resolve(ROOT, 'public/js', spec)).href}${q}`);
