@@ -35,7 +35,7 @@ import { SUITES } from './suites.mjs';
 import { COLLIDER_SHARDS } from './operacao-flavio-proof-check.mjs';
 
 const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
-const MUTANTES = { 'passo-orfao': 'PI1', 'suite-concatenada': 'PI1', 'regua-fantasma': 'PI2', 'regua-fora-do-pr-fast': 'PI3', 'sucesso-implicito': 'PI4', 'always': 'PI4', 'erro-ignorado': 'PI4', 'setup': 'PI4', 'sem-setup-compartilhado': 'PI4', 'sem-armadura-ci': 'PI4', 'sem-ads1p-runtime-ci': 'PI4', 'sem-piscina-batch-ci': 'PI4', 'contrato-visual-duplicado': 'PI4' };
+const MUTANTES = { 'passo-orfao': 'PI1', 'suite-concatenada': 'PI1', 'regua-fantasma': 'PI2', 'regua-fora-do-pr-fast': 'PI3', 'sucesso-implicito': 'PI4', 'always': 'PI4', 'erro-ignorado': 'PI4', 'setup': 'PI4', 'sem-setup-compartilhado': 'PI4', 'sem-armadura-ci': 'PI4', 'sem-ads1p-runtime-ci': 'PI4', 'sem-piscina-batch-ci': 'PI4', 'contrato-visual-duplicado': 'PI4', 'sem-hd-512-ci': 'PI4', 'sem-hd-degrau-ci': 'PI4', 'sem-hd-needs-build': 'PI4' };
 if (MUT && !MUTANTES[MUT]) { console.error(`mutante desconhecido: ${MUT}`); process.exit(2); }
 
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
@@ -106,6 +106,9 @@ if (MUT === 'setup') ci = ci.replace(/(- name: Contratos visuais[^\n]*\n        
 if (MUT === 'sem-setup-compartilhado') ci = ci.replace(/(  economia-ak-hud:\n[\s\S]*?      - name: Dependências e dist compartilhados\n        id: deps\n)        uses: \.\/\.github\/actions\/setup-ci-environment\n/, '$1');
 if (MUT === 'contrato-visual-duplicado') ci = ci.replace(' eval:grafite-curation', ' eval:grafite-curation eval:knife-skin-markings');
 if (MUT === 'erro-ignorado') ci = ci.replace(/(- name: TRETA\$ da partida segue o CS[^\n]*\n)/, '$1        continue-on-error: true\n');
+if (MUT === 'sem-hd-512-ci') ci = ci.replace(/^      - name: HD texture derivatives match the checked-out sources\n(?:        .*\n)+/m, '');
+if (MUT === 'sem-hd-degrau-ci') ci = ci.replace(/^      - name: HD kit lifecycle and derivative fixtures\n(?:        .*\n)+/m, '');
+if (MUT === 'sem-hd-needs-build') ci = ci.replace(/(  build:\n    needs: \[[^\n]*?), reguas-e-site-b(?=[,\]])/, '$1');
 const CI_CRU = existsSync('.github/workflows/ci.yml') ? readFileSync('.github/workflows/ci.yml', 'utf8') : '';
 const ALVO_ALIAS = { 'sem-armadura-ci': 'eval:armadura', 'sem-ads1p-runtime-ci': 'eval:ads1p-runtime-public', 'sem-piscina-batch-ci': 'eval:piscina-graffiti-batch' }[MUT] || '';
 if (ALVO_ALIAS) {
@@ -170,6 +173,8 @@ const GRUPOS_PI4 = [
   ['contratos-visuais-personagens-b', 'Emotes de captura no runtime', ['eval:emotes-mocap', 'eval:emotes-roster']],
   ['equipamento-tp-origem', 'Drip, luvas e cosméticos', ['eval:tp-drip-source', 'eval:tp-glove-origin', 'eval:tp-cosmetic-source']],
   ['reguas-e-site-b', 'Suites preservam cobertura', ['tests/eval-suites.test.mjs']],
+  ['reguas-e-site-b', 'HD texture derivatives match the checked-out sources', ['hd:512:check']],
+  ['reguas-e-site-b', 'HD kit lifecycle and derivative fixtures', ['eval:hd-degrau']],
   ['reguas-e-site-a', 'Todo mapa devolve o que o game.js consome', ['eval:mapcontrato']],
   ['mapas-e-site', 'Pichação colada na parede', ['eval:pichacao-parede']],
   ['mapas-e-site', 'Amazônia acessível', ['eval:amazonia']],
@@ -248,6 +253,12 @@ try {
   const TODOS_JOBS = [...secaoJobs.matchAll(/^  ([\w-]+):(?=\s*$)/gm)].map((m) => m[1]);
   if (!TODOS_JOBS.length) throw new Error('PI4 seção jobs: ausente ou sem jobs reais no ci.yml');
   const passosGlobais = Object.fromEntries(TODOS_JOBS.map((j) => [j, passosDoJob(ci, j)]));
+  for (const [nome, comando] of [['HD texture derivatives match the checked-out sources', 'hd:512:check'], ['HD kit lifecycle and derivative fixtures', 'eval:hd-degrau']]) {
+    const passo = passosGlobais['reguas-e-site-b']?.find((p) => p.name === nome);
+    if (passo && passo.run !== `npm run ${comando}`) falhas.push(`PI4 ${nome}: esperado npm run ${comando}`);
+  }
+  const needsBuild = blocoDoJob(ci, 'build').match(/^    needs:\s*\[([^\]]*)\]\s*$/m)?.[1].split(',').map((s) => s.trim()) || [];
+  if (!needsBuild.includes('reguas-e-site-b')) falhas.push('PI4 build: needs precisa incluir reguas-e-site-b para exigir os portões HD');
   const npmCiProdutor = (passosGlobais.setup || []).filter(ehNpmCi);
   if (npmCiProdutor.length !== 1) falhas.push(`PI4 setup: produtor precisa executar npm ci exatamente uma vez; encontrados ${npmCiProdutor.length}`);
   const consumidoresSetup = TODOS_JOBS.filter((job) => /^    needs:\s*setup\s*$/m.test(blocoDoJob(ci, job)));
