@@ -1,10 +1,78 @@
-import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import assert, { AssertionError } from 'node:assert/strict';
+import { readFileSync, writeSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { Game, MAP_IDS, carregaMapa, initTextures, pickMatchRoster, renderer, seedRandom, sfx } from './harness.mjs';
 import { cenarioDaUrl } from '../../public/js/cenarios.js';
 import { resolveMapId } from '../../public/js/maps.js';
 
+const AQUI = fileURLToPath(import.meta.url);
+const MUTANTE = process.argv.find(a => a.startsWith('--mutante='))?.slice('--mutante='.length) || '';
+const MUTANTES = new Set(['grade-partida', 'erro-deliberado']);
+
+function falhaDaGrade(r) {
+  if (r.error || r.signal || r.status !== 1) return false;
+  const stderr = String(r.stderr || '');
+  if (/(SyntaxError|ReferenceError|TypeError)/.test(stderr)) return false;
+  const linhas = stderr.split('\n').filter(l => l.startsWith('{'));
+  if (linhas.length !== 1) return false;
+  let falha;
+  try { falha = JSON.parse(linhas[0]); } catch { return false; }
+  return falha.ferramenta === 'morro-previa-check' && falha.erro === 'AssertionError'
+    && falha.mutante === 'grade-partida' && /^grade-partida: /.test(String(falha.clausula || ''));
+}
+
+function roda(args) {
+  return spawnSync(process.execPath, [AQUI, ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+}
+
+function autotesteDaValidacao() {
+  const valida = {
+    status: 1, signal: null, error: undefined,
+    stderr: JSON.stringify({ ferramenta: 'morro-previa-check', erro: 'AssertionError', mutante: 'grade-partida', clausula: 'grade-partida: 60 de 66 nós' }) + '\n',
+  };
+  assert.ok(falhaDaGrade(valida), 'validação recusou controle positivo');
+  const negativos = [
+    { ...valida, status: 0 }, { ...valida, status: 2 }, { ...valida, status: null },
+    { ...valida, signal: 'SIGTERM' }, { ...valida, error: new Error('spawn') },
+    { ...valida, stderr: '' },
+    { ...valida, stderr: 'Error: falha deliberada de boot\n' },
+    { ...valida, stderr: valida.stderr + 'TypeError: erro de boot\n' },
+    { ...valida, stderr: valida.stderr + '\n' + valida.stderr },
+    { ...valida, stderr: JSON.stringify({ ferramenta: 'morro-previa-check', erro: 'Error', mutante: 'grade-partida', clausula: 'erro deliberado' }) + '\n' },
+    { ...valida, stderr: JSON.stringify({ ferramenta: 'morro-previa-check', erro: 'AssertionError', mutante: 'grade-partida', clausula: 'outra cláusula' }) + '\n' },
+    { ...valida, stderr: JSON.stringify({ ferramenta: 'morro-previa-check', erro: 'AssertionError', mutante: 'outro', clausula: 'grade-partida: x' }) + '\n' },
+  ];
+  negativos.forEach((r, i) => assert.ok(!falhaDaGrade(r), 'validação aceitou falso positivo ' + i));
+}
+
+function driverMutantes() {
+  autotesteDaValidacao();
+  const nominal = roda([]);
+  assert.ok(!nominal.error && !nominal.signal && nominal.status === 0,
+    'nominal falhou: status=' + nominal.status + '\n' + String(nominal.stderr || '').slice(-1200));
+  const mutante = roda(['--mutante=grade-partida']);
+  assert.ok(falhaDaGrade(mutante),
+    'mutante grade-partida não reprovou na cláusula própria: status=' + mutante.status + '\n' + String(mutante.stderr || '').slice(-1200));
+  const erro = roda(['--mutante=erro-deliberado']);
+  assert.ok(!erro.error && !erro.signal && erro.status === 2,
+    'erro deliberado não saiu 2: status=' + erro.status + '\n' + String(erro.stderr || '').slice(-1200));
+  assert.ok(!falhaDaGrade(erro), 'erro deliberado seria aceito como mutante morto');
+  writeSync(1, 'morro-previa-check --mutantes OK: nominal 0 + grade-partida AssertionError na cláusula própria + erro deliberado recusado\n');
+}
+
+if (process.argv.includes('--mutantes')) {
+  try { driverMutantes(); } catch (e) { console.error(e?.stack || e); process.exit(2); }
+  process.exit(0);
+}
+if (MUTANTE && !MUTANTES.has(MUTANTE)) {
+  console.error('mutante desconhecido: ' + MUTANTE);
+  process.exit(2);
+}
+
+async function main() {
+if (MUTANTE === 'erro-deliberado') throw new Error('erro deliberado antes da cláusula da grade');
 const scenarioKey = 'beco-do-mercado';
 const cenario = cenarioDaUrl('?cenario=' + scenarioKey);
 assert.ok(cenario, 'O cenário GE-007 precisa abrir o Beco do Mercado');
@@ -34,7 +102,7 @@ const player = game.player;
 assert.deepEqual(player.pos.toArray(), [cenario.x, cenario.y, cenario.z]);
 assert.ok(world.colliders.length > 0);
 const { nodes, adj } = world.waypoints;
-if (process.argv.includes('--mutante=grade-partida')) {
+if (MUTANTE === 'grade-partida') {
   for (let i=0;i<adj.length;i++) adj[i] = adj[i].filter(j => (nodes[i].x<0) === (nodes[j].x<0));
 }
 const spawn = world.nearestWaypoint(cenario.x, cenario.z, cenario.y);
@@ -43,7 +111,7 @@ const pending = [spawn];
 while (pending.length) for (const id of adj[pending.pop()]) {
   if (!visited.has(id)) { visited.add(id); pending.push(id); }
 }
-assert.equal(visited.size, nodes.length);
+assert.equal(visited.size, nodes.length, `grade-partida: ${visited.size} de ${nodes.length} nós alcançáveis a partir do spawn`);
 assert.ok(nodes.some(node => node.y >= 2.4 - 1e-5));
 const position = point => [point.x, point.y, point.z];
 const probes = [
@@ -118,3 +186,17 @@ for (let frame=0;frame<350&&game.state!=='matchEnd';frame++) tick();
 assert.equal(game.state,'matchEnd');
 console.log(JSON.stringify({ sha256, nav: { reachable: visited.size, nodes, adj },
   colliders: world.colliders, testedColliders, botStart, botArrived, exit, trace, result: game.objective.state }, null, 2));
+}
+
+try {
+  await main();
+  process.exit(0);
+} catch (e) {
+  if (e instanceof AssertionError) {
+    writeSync(2, JSON.stringify({ ferramenta: 'morro-previa-check', erro: 'AssertionError', mutante: MUTANTE || null, clausula: e.message }) + '\n');
+    process.exit(1);
+  }
+  console.error(e);
+  writeSync(2, JSON.stringify({ ferramenta: 'morro-previa-check', erro: e?.name || 'infra', mutante: MUTANTE || null, clausula: e?.message || String(e) }) + '\n');
+  process.exit(2);
+}
