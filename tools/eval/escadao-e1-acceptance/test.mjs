@@ -45,6 +45,9 @@ try {
     ['empty cost summary', dados => { dados.props.custo = {}; }, true],
     ['empty count summary', dados => { dados.props.contagem = {}; }, true],
     ['capture extraction error', dados => { dados.empate.erros_extracao = ['camera: erro']; }, true],
+    ['malformed extraction errors', dados => { dados.empate.erros_extracao = ''; }, true],
+    ['negative poll count', dados => { dados.props.custo.polls = -1; }, true],
+    ['fractional prop count', dados => { dados.props.contagem.total = 1.5; }, true],
     ['failed tick', dados => { dados.tick_falha = true; }, true],
     ['unfinished tick', dados => { dados.tick_sem_desfecho = true; }, true],
     ['FRIA error', dados => { dados.fria_erro = 'erro'; }, true],
@@ -95,7 +98,7 @@ try {
     assert.equal(JSON.parse(cli.stdout).e1_diagnostico_avaliavel, false, script);
   }
 
-  grava(entrada, valido);
+  grava(entrada, { ...valido, empate: { ...valido.empate, erros_extracao: [] } });
   fs.writeFileSync(path.join(entrada, 'quadro.png'), 'quadro sintético');
   const cli = spawnSync(process.execPath, [atalho, entrada], { encoding: 'utf8' });
   assert.equal(cli.status, 0);
