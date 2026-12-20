@@ -157,6 +157,8 @@
     "eval:ctflabels": "node tools/eval/ctf-coverage-check.mjs",
     "//eval:tpreloadpaired": "Regressão CPU da recarga pareada: GLBs e AnimationMixer reais, sem render.",
     "eval:tpreloadpaired": "node tools/eval/tp-reload-paired-check.mjs --self-test",
+    "//eval:reloadclips": "Contrato de recarga da família inteira: todo personagem fixado tem de trazer reload_rifle E reload_pistol no pacote do Studio, com o inventário inteiro conferido e cobertura completa exigida no CI (10 mutantes + o self-test).",
+    "eval:reloadclips": "node tools/eval/character-reload-clips-check.mjs && node tools/eval/character-reload-clips-check.mjs --self-test",
     "eval:faccao": "node tools/eval/faccao-paleta-check.mjs",
     "eval:mapid": "node tools/eval/mapa-id-check.mjs",
     "eval:maprotate": "node tools/eval/map-rotation-check.mjs",
