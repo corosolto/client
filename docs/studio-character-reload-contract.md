@@ -86,29 +86,57 @@ com a prova, a partir do registro `tools/eval/character-reload-clips-excecoes.js
 
 ```
 node tools/eval/character-reload-clips-check.mjs            # a régua
-node tools/eval/character-reload-clips-check.mjs --self-test # + os 3 mutantes
+node tools/eval/character-reload-clips-check.mjs --self-test # + os 10 mutantes
 ```
 
 Ele varre **todos** os personagens fixados em `content-releases.js` e, para
 cada um, confere:
 
 - o SHA-256 do `manifest.json` contra o pin e a identidade do manifesto;
-- cada arquivo do inventário em bytes e SHA-256;
+- **todo** arquivo do inventário (`files[]`): caminho seguro, presente no
+  pacote, bytes e SHA-256. O escopo é o inventário — arquivo em disco fora dele
+  não é deste portão (o fetch do CI só baixa o inventário);
 - a presença **de verdade** dos clipes: declarados em `animations.extra`, com o
   arquivo no inventário e o GLB contendo uma animação com esse nome (o nome no
   manifesto não basta).
 
-Personagem cujo pacote não está na raiz é **pulado com motivo explícito**
-(nunca em silêncio). Pacote presente na raiz e não fixado aparece na saída como
-informação — é o próximo a entrar no jogo.
+**Cobertura.** Todo personagem fixado é contabilizado: medido, ou pulado com
+motivo explícito. Cobertura incompleta **nunca** é verde:
 
-Uma lacuna só passa com uma entrada no registro de exceções que carregue a
-**prova** (medição, motivo, bloqueio e o que falta). Entrada sem prova, ou
-obsoleta (o clipe já voltou), **reprova** a régua.
+| modo | pacote fixado ausente | raiz ausente |
+| --- | --- | --- |
+| completa (`--completo`, `RELOADCLIPS_COBERTURA=completa`, ou CI) | reprova | reprova |
+| local (padrão) | sai 78 (não medido) | sai 78 |
+| parcial explícito (`--parcial`, `RELOADCLIPS_COBERTURA=parcial`) | sai 0, impresso como PARCIAL | sai 78 |
 
-Mutantes (a prova de que a régua morde): `sem-reload-pistol` (pacote sem o
-clipe), `glb-sem-o-clipe` (manifesto declara, GLB não tem) e
-`excecao-sem-prova` (exceção sem medição). Os três têm de ser reprovados.
+Download que falhou, ou raiz que o passo `studio-packs` não exportou, cai em
+"raiz ausente" — e no CI isso reprova. Pacote presente na raiz e não fixado
+aparece na saída como informação: é o próximo a entrar no jogo.
+
+**Exceção.** Uma lacuna só passa com uma entrada no registro
+`tools/eval/character-reload-clips-excecoes.json` que carregue a **prova**
+(medição, motivo, bloqueio e o que falta) e que esteja:
+
+- presa ao pin: `versao` e `manifestSha256` têm que bater com
+  `content-releases.js`. O pin andou, a exceção venceu e a régua reprova;
+- documentada: o manifesto pinado registra a omissão do clipe com o mesmo
+  estiramento e o mesmo teto, e **todo** número do `medido` aparece no manifesto
+  pinado ou neste documento. Número sem fonte não sustenta exceção — e nada aqui
+  pede métrica nova;
+- de pé nos próprios números: o estiramento medido tem que ultrapassar o teto.
+
+Entrada sem prova, vencida, sem documentação ou obsoleta (o clipe já voltou)
+**reprova** a régua. Exceção cujo pacote não está na raiz é impressa como NÃO
+VERIFICADA — a evidência não foi conferida contra o manifesto pinado.
+
+Mutantes (a prova de que a régua morde; `--self-test` roda todos):
+`sem-reload-pistol` (pacote sem o clipe), `glb-sem-o-clipe` (manifesto declara,
+GLB não tem), `excecao-sem-prova` (exceção sem medição), `excecao-vencida` (o
+pin andou), `excecao-obsoleta` (o clipe já voltou), `excecao-sem-documentacao`
+(teto que o manifesto não registra, número sem fonte, estiramento abaixo do
+teto), `inventario-divergente` (arquivo fora do clipe diverge do inventário),
+`arquivo-ausente` (arquivo do inventário sumiu), `pacote-ausente` (um pacote só
+na raiz) e `raiz-ausente` (sem raiz). Todos têm de ser reprovados.
 
 ## 5. O que o runtime faz hoje
 
