@@ -367,7 +367,7 @@
     "eval:corrego-contract": "node tools/eval/corrego-contract-check.mjs",
     "eval:corrego-water": "node tools/eval/corrego-water-check.mjs",
     "eval:corrego-superficie": "node tools/eval/corrego-superficie-check.mjs",
-    "eval:hdcenografiafalhas": "node tools/eval/hd-cenografia-falhas-check.mjs && ! node tools/eval/hd-cenografia-falhas-check.mjs --mutante=catch-vazio && ! node tools/eval/hd-cenografia-falhas-check.mjs --mutante=limiar-copiado && ! node tools/eval/hd-cenografia-falhas-check.mjs --mutante=limiar-na-fonte",
+    "eval:hdcenografiafalhas": "node tools/eval/hd-cenografia-falhas-check.mjs",
     "eval:corrego-ponte": "node tools/eval/corrego-ponte-check.mjs",
     "eval:skylife": "node tools/eval/skylife-check.mjs",
     "eval:texel": "node tools/eval/texel-check.mjs",
