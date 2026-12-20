@@ -1252,7 +1252,7 @@ export function aplicaCorregoHD(scene, renderer, opts = {}) {
   const desfazMato = o.mato && o.chao ? matoHD(scene, 6.5, !!cen && oCen.margem !== false) : () => {}, desfazRoupas = cen && oCen.roupas !== false ? roupasHD(scene) : () => {};
   const desfazSacos = cen && oCen.sacos !== false ? sacosHD(scene) : () => {}, desfazGatos = cen && oCen.postes !== false ? gatosHD(scene) : () => {};
   const desfazLuz = opts.luz === false || q.get('hdluz') === '0' ? () => {} : luzHD(scene, opts.luz || {});
-  // nivel(n) segue o degrau da qualidade e pronto diz quando o kit assentou: docs/hd-kit/degrau.md.
+  // nivel(n) segue o degrau da qualidade e pronto diz quando o kit assentou: docs/hd-kit/corrego.md#hd1-flag.
   const nivel = (n) => { nivelTexHD(n); sombraCenHD(scene, 'hd-cenografia', n > 1);
     for (const [t, an] of aniso) { const a = n > 2 ? 8 : Math.max(an, 2); if (t.anisotropy !== a) agenda(() => { t.anisotropy = a; t.needsUpdate = true; }); } };
   nivel(opts.nivel ?? 3);

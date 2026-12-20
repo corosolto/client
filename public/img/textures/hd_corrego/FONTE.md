@@ -20,8 +20,7 @@ junto com o kit; o peso novo em disco está anotado no fim deste arquivo.
 > são byte-idênticos aos entregues neste PR — ou seja, é o normal do mesmo conjunto do `chapa_color.webp`.
 > Origem e licença do conjunto: Poly Haven `worn_corrugated_iron`, CC0.
 
-Peso novo em disco: 18 WebP = 4.359.996 B (4,36 MB) — 8 `hd_lajes` (1.908.014 B, nível cheio) + 10 `hd_corrego`
-(2.451.982 B: 5 cheios + 5 `_512`). O resto da cenografia (`hd_cenografia_corrego.js`) é cor por vértice, sem textura.
+Os arquivos `hd_lajes` são carregados diretamente por `map_corrego_hd.js`. A cenografia de Lajes permanece no repositório, sem chamada em runtime nesta etapa. A proveniência original dos conjuntos Poly Haven está no histórico: [`FONTE.md` do kit Lajes no commit 7feecef62](https://github.com/corosolto/client/blob/7feecef62/public/img/textures/hd_lajes/FONTE.md).
 
 ## Rodada 26: três conjuntos PBR gerados no Mint (mint.gg)
 
@@ -65,4 +64,4 @@ A terra batida da rua (r26) reutiliza `hd_sertao/dry_ground_rocks_cor.webp` (Pol
 mips altos: entra a mancha de baixa frequência, sem a trinca do conjunto.
 
 Cada textura da pasta tem uma versão `_512.webp` ao lado, gerada por `npm run hd:512` e usada nos degraus mais baixos
-da qualidade adaptativa (ver `docs/hd-kit/degrau.md`).
+da qualidade adaptativa (ver `docs/hd-kit/corrego.md#hd1-flag`).

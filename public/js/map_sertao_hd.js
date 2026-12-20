@@ -1,4 +1,4 @@
-// Kit visual HD do Sertão: nivel(n) segue o degrau da qualidade (docs/hd-kit/degrau.md) e tudo volta em desliga().
+// Kit visual HD do Sertão: nivel(n) segue o degrau da qualidade (docs/hd-kit/corrego.md#hd1-flag) e tudo volta em desliga().
 // Opções `opts.ceu`, `opts.chao`, `opts.base` e `opts.reboco` controlam cada frente; o céu novo é opt-in por ?hdceu=1 ou `opts.ceu`; ?hdceu=0 é o kill-switch reversível.
 import * as THREE from 'three';
 import { cenografiaSertaoHD } from './hd_cenografia_sertao.js';

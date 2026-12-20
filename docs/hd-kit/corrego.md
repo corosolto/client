@@ -12,10 +12,13 @@ O título de cada seção é a própria âncora. As rodadas (r17, r18, r26) são
 kit em que a mudança entrou, como estavam anotadas nos comentários originais. "Lia como" descreve
 o defeito visto na captura da pose citada.
 
+## hd1-flag
+
+O kit HD1 do Córrego é opt-in: `?hd=1` solicita o nível completo e `?hd=0` desliga. A política geral de nível está em `public/js/hd_kit.js`; a ativação deste mapa é decidida em `public/js/main.js`.
+
 ## interruptores
 
-O kit segue o degrau da qualidade adaptativa, com `?hd=0` para desligar e `?hd=1` para forçar o completo (ver
-[degrau.md](degrau.md)). Todo interruptor
+O kit usa os controles descritos em [HD1 flag](#hd1-flag). Todo interruptor
 abaixo é lido em `aplicaCorregoHD` (`liga(opção, query)`: desliga com `opts.<opção> === false` ou
 `?<query>=0`) e tudo volta ao estado do mapa em `desliga()`.
 

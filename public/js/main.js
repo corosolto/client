@@ -2460,7 +2460,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   }[game._mapId];
   hdSoComFlag = kitHD?.[3] === 'so-com-flag';
   // Kit HD por mapa: o nível segue o degrau (hd_kit.js); ?hd=0 desliga, ?hd=1 força. Entra com a cena pronta, atrás
-  // da tela de carregamento, e a revelação espera hdPronto(). Ver docs/hd-kit/degrau.md.
+  // da tela de carregamento, e a revelação espera hdPronto(). Ver docs/hd-kit/corrego.md#hd1-flag.
   const jogoHD = game;
   hdCtl = controleHD({
     kit: kitHD, importa: () => import(kitHD[0]), nivel: nivelHDAgora,
@@ -4757,7 +4757,7 @@ const hdContido = WEAK_HW || POINTER_COARSE;
 const HD_Q = new URLSearchParams(location.search).get('hd');
 const HD_TETO_MS = 4000;
 // Espera o kit antes de revelar a partida. Offline o relógio não anda nessa espera (hdSegura): a contagem começa na
-// revelação. Online o relógio é do servidor. Ver docs/hd-kit/degrau.md#contagem.
+// revelação. Online o relógio é do servidor. Ver docs/hd-kit/corrego.md#hd1-flag.
 let hdSegura = false;
 let hdCronometro = null;
 async function hdPronto() {

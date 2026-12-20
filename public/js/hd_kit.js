@@ -1,5 +1,5 @@
 // Kit HD por mapa: nível pelo degrau da qualidade adaptativa, carga adiada e troca de textura.
-// Módulo puro (sem three, sem DOM) para a régua rodar em node. Ver docs/hd-kit/degrau.md.
+// Módulo puro (sem three, sem DOM) para a régua rodar em node. Ver docs/hd-kit/corrego.md#hd1-flag.
 import { DEGRAUS, JANELA_S, MARGEM_DESCE, MARGEM_SOBE } from './qualidade-adaptativa.js';
 
 export const HD_COMPLETO = 3;
