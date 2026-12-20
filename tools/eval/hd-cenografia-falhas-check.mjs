@@ -22,6 +22,7 @@ const mutantes = {
   'aviso-global': [corregoHD, 'if (info.medidorErros === 1)', 'if (!globalThis.avisouRaycast && (globalThis.avisouRaycast = true))', 'HC5 instância'],
   'lajes-sem-contagem': [lajes, 'info.medidorErros++;', '', 'HC7 contagem'],
   'lajes-raycast-silencioso': [lajes, "console.warn('[hd-lajes] falha no raycast', e);", '{}', 'HC7 aviso'],
+  'lajes-aviso-global': [lajes, 'if (info.medidorErros === 1)', 'if (!globalThis.avisouLajes && (globalThis.avisouLajes = true))', 'HC7 instância'],
   'lajes-fallback-nulo': [lajes, '      return col;', '      return null;', 'HC7 fallback'],
   'lajes-sem-recuperacao': [lajes, '      return col;', '      alvos.length = 0; return col;', 'HC7 recuperação'],
   'cupula-sem-montagem': [lajes, 'scene.add(cupula);', '', 'HC6 montagem'],
@@ -246,6 +247,9 @@ ok(corregoFalho.erros === 2 && corregoFalho.info.medidorErros === corregoFalho.e
   `HC5 contagem: Córrego publicou ${corregoFalho.info.medidorErros} para ${corregoFalho.erros} exceções e ${corregoSemHit.info.medidorErros} sem exceção`);
 ok(corregoFalho.info.lajes === corregoSemHit.info.lajes && corregoFalho.info.lajes === 1,
   'HC5 build: ignora as duas lajes sem leitura e monta a laje após o reparo');
+ok(corregoFalho.avisos.length === 1 && corregoFalho.avisos[0][0].startsWith('[hd-corrego]')
+  && corregoFalho.avisos[0][1] instanceof TypeError && corregoSemHit.avisos.length === 0,
+  'HC5 diagnóstico: o build do Córrego avisa uma vez com a causa e não avisa quando o raio só não acerta');
 
 const { registerPropTemplate } = await import(jogo('mapprops'));
 const tanques = ['caixa_dagua_azul', 'caixa_dagua_preta'];
@@ -263,6 +267,11 @@ try {
   ok(falho.avisos.length === 1 && falho.avisos[0][0].startsWith('[hd-lajes]')
     && falho.avisos[0][1] instanceof TypeError && semHit.avisos.length === 0 && nominal.avisos.length === 0,
     `HC7 aviso: Lajes registrou ${falho.avisos.length} avisos para ${falho.erros} exceções`);
+  const outroFalho = constroi(cenografiaLajes, opts, 36, 0, 7, 'sem-posicao');
+  ok(outroFalho.erros === 2 && outroFalho.info.medidorErros === outroFalho.erros
+    && outroFalho.avisos.length === 1 && outroFalho.avisos[0][0].startsWith('[hd-lajes]')
+    && outroFalho.avisos[0][1] instanceof TypeError,
+    'HC7 instância: cada build falho de Lajes emite seu próprio aviso com a causa');
   ok(falho.acertos > 0 && falho.acertos === semHit.acertos, 'HC7 recuperação: os raios seguintes voltam a acertar a malha');
   ok(falho.vertices?.length > 0 && isDeepStrictEqual(falho.vertices, semHit.vertices)
     && !isDeepStrictEqual(semHit.vertices, nominal.vertices),
