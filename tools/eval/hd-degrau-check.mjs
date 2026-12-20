@@ -58,6 +58,9 @@ const MUTANTES = {
   'relogio-anda-na-espera': ['main', (t) => tira(t, '  if (game && !csOpen && hdSegura) game.update(0, true);\n  else if (game && !csOpen) {', '  if (game && !csOpen) {'), 'HD7'],
   'relogio-anda-antes-da-espera': ['main', (t) => tira(tira(t, '  hdSegura = !jogoHD.online && !!kitHD && nivelHDAgora() > 0;\n'), '  const g = game, t0 = performance.now();\n', '  const g = game, t0 = performance.now();\n  hdSegura = !g.online;\n'), 'HD7'],
   'segura-sem-kit': ['main', (t) => tira(t, 'hdSegura = !jogoHD.online && !!kitHD && nivelHDAgora() > 0;', 'hdSegura = !jogoHD.online;'), 'HD7'],
+  'lajes-liga-sozinho': ['main', (t) => tira(t,
+    "lajes: ['./map_lajes_hd.js', 'aplicaLajesHD', {}, 'so-com-flag'],",
+    "lajes: ['./map_lajes_hd.js', 'aplicaLajesHD', {}],"), 'HD5'],
   'sertao-liga-sozinho': ['main', (t) => tira(t, "{}, 'so-com-flag'],", '{}],'), 'HD5'],
   'segura-o-online': ['main', (t) => tira(t, 'hdSegura = !jogoHD.online && !!kitHD && nivelHDAgora() > 0;', 'hdSegura = true;'), 'HD7'],
   'relogio-preso': ['main', (t) => tira(t, '  hideLoading();\n  hdSegura = false;\n', '  hideLoading();\n'), 'HD7'],
@@ -288,6 +291,7 @@ console.log('\n· o uso em main.js e nos kits');
   cobra(/nivelHD\(\{ hdQ: HD_Q, compat: COMPAT_MODE, contido: hdContido, soComFlag: hdSoComFlag, degrau: escada\.degrau \}\)/.test(srcMain), 'HD5 · o nível lê ?hd, COMPAT_MODE, máquina contida, a marca so-com-flag e o degrau da escada');
   cobra(/hdSoComFlag = kitHD\?\.\[3\] === 'so-com-flag';/.test(srcMain), 'HD5 · a marca so-com-flag da tabela chega à decisão');
   cobra(/velho_oeste: \['\.\/map_sertao_hd\.js', 'aplicaSertaoHD', \{\}, 'so-com-flag'\],/.test(srcMain), 'HD5 · o Sertão segue atrás de ?hd=1 (so-com-flag) até o dono liberar o padrão');
+  cobra(/lajes: \['\.\/map_lajes_hd\.js', 'aplicaLajesHD', \{\}, 'so-com-flag'\],/.test(srcMain), 'HD5 · Lajes segue atrás de ?hd=1 (so-com-flag)');
   const inicio = srcMain.match(/  game\.start\(\);\n[\s\S]*?  \/\/ registra nick/)?.[0];
   const espera = srcMain.match(/async function hdPronto\(\) \{[\s\S]*?\n\}/)?.[0];
   const quadro = srcMain.match(/  if \(game && !csOpen[^\n]*[\s\S]*?(?= else if \(!game\))/)?.[0];

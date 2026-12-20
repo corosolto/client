@@ -14,7 +14,7 @@ o defeito visto na captura da pose citada.
 
 ## hd1-flag
 
-Nesta etapa, os kits HD do Córrego e do Sertão são opt-in. `?hd=1` solicita o nível completo e `?hd=0` desliga.
+Nesta etapa, os kits HD do Córrego, do Sertão e de Lajes são opt-in. `?hd=1` solicita o nível completo e `?hd=0` desliga.
 A política geral de nível está em `public/js/hd_kit.js`, e o registro de kits fica em `public/js/main.js`.
 Em partidas locais, o relógio espera a liberação da jogada enquanto `hdPronto()` aguarda o kit.
 Em partidas online, o servidor controla o relógio.
