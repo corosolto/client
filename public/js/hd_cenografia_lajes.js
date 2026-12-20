@@ -356,7 +356,7 @@ export function ceuLajes(scene, sol, U, { nuvens = true, raio = 100 } = {}) {
 }
 
 // Topo real do telhado em (x, z): a malha da casa nem sempre fecha com o colisor. Abaixo de TETO_MIN = não usa.
-function medidorDeTopo(scene, mundo) {
+function medidorDeTopo(scene, mundo, info) {
   const alvos = [], raio = new THREE.Raycaster(), de = new THREE.Vector3(), baixo = new THREE.Vector3(0, -1, 0), cols = mundo?.colliders || [];
   const fora = (o) => { for (let p = o; p; p = p.parent) if (/SKY|PIPA|AMBIENT|hd-|HELI|DUMONT/i.test(p.name || '')) return true; return false; };
   scene.traverse((o) => { if (o.isMesh && !o.isSkinnedMesh && o.visible && !fora(o)) alvos.push(o); });
@@ -364,7 +364,14 @@ function medidorDeTopo(scene, mundo) {
     let col = -1; for (const c of cols) if (x >= c.minX && x <= c.maxX && z >= c.minZ && z <= c.maxZ && c.maxY > col) col = c.maxY;
     if (col < TETO_MIN) return null;
     raio.set(de.set(x, col + 2.5, z), baixo); raio.far = col + 2.5 - TETO_MIN;
-    let hit = null; try { hit = raio.intersectObjects(alvos, false)[0]; } catch (e) { hit = null; }
+    let hit;
+    try { hit = raio.intersectObjects(alvos, false)[0]; }
+    catch (e) {
+      info.medidorErros++;
+      if (info.medidorErros === 1) console.warn('[hd-lajes] falha no raycast', e);
+      // Sem leitura confiável da malha, o topo do colisor ainda serve de apoio.
+      return col;
+    }
     return hit ? hit.point.y : col;
   };
 }
@@ -990,7 +997,8 @@ function props(grupo, rng, topo, mundo, mat, FR, scene, liga) {
 export function cenografiaLajes(scene, opts = {}) {
   const lig = (k) => opts[k] !== false, mundo = opts.mundo || (typeof window !== 'undefined' ? window.__game?.world : null);
   const grupo = new THREE.Group(); grupo.name = 'hd-cenografia'; let vivo = true;
-  const atmosfera = opts.atmosfera !== false, topo = medidorDeTopo(scene, mundo), info = {}, evita = opts.evita || [];
+  const info = { medidorErros: 0 };
+  const atmosfera = opts.atmosfera !== false, topo = medidorDeTopo(scene, mundo, info), evita = opts.evita || [];
   const U = { hdRuido: opts.ruido || { value: null }, hdNevoa: { value: (scene.fog?.color || new THREE.Color(0xb7c4cb)).clone().multiplyScalar(atmosfera ? .70 : .84) }, hdNevoaGanho: { value: atmosfera ? .000014 : .000030 } };
   // Fio, telhado, fachada e props dividem um material: um programa só. Sombra projetada só em fachada, telhados, vasos e props (opts.sombras).
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, metalness: 0, side: THREE.DoubleSide, name: 'hd-cenografia' });

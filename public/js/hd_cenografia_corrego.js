@@ -186,14 +186,20 @@ const bracoA = (p, s) => [p.x + s * .75 * p.cA, p.z - s * .75 * p.sA];
 const bracoB = (p, s) => [p.x + s * .52 * p.cB, p.z - s * .52 * p.sB];
 const ISO_A = 8.84 + .12, ISO_B = 8.12 + .12;   // topo do isolador = ponto de chegada do cabo
 // Topo real em (x, z) por raio para baixo: altura, chave de material do que bateu e normal de mundo da face (inclinação do telhado).
-function medidor(scene) {
+function medidor(scene, info) {
   const alvos = [], raio = new THREE.Raycaster(), de = new THREE.Vector3(), baixo = new THREE.Vector3(0, -1, 0);
   const fora = (o) => { for (let p = o; p; p = p.parent) if (/SKY|PIPA|AMBIENT|hd-|HELI|DUMONT/i.test(p.name || '')) return true; return false; };
   scene.traverse((o) => { if (o.isMesh && !o.isSkinnedMesh && o.visible && !fora(o)) alvos.push(o); });
-  let avisouRaycast = false;
   return (x, z, yMax, yMin) => {
     raio.set(de.set(x, yMax + 2.5, z), baixo); raio.far = yMax + 2.5 - yMin;
-    let hit = null; try { hit = raio.intersectObjects(alvos, false)[0]; } catch (e) { if (!avisouRaycast) { avisouRaycast = true; console.warn('[hd-corrego] falha no raycast', e); } hit = null; }
+    let hit;
+    try { hit = raio.intersectObjects(alvos, false)[0]; }
+    catch (e) {
+      info.medidorErros++;
+      if (info.medidorErros === 1) console.warn('[hd-corrego] falha no raycast', e);
+      // Sem leitura confiável da malha, o adereço opcional fica de fora.
+      return null;
+    }
     if (!hit) return null;
     const mats = Array.isArray(hit.object.material) ? hit.object.material : [hit.object.material];
     const n = hit.face ? hit.face.normal.clone().transformDirection(hit.object.matrixWorld) : new THREE.Vector3(0, 1, 0); if (n.y < 0) n.negate();
@@ -1155,10 +1161,10 @@ function skyline(grupo, rng) {
 
 export function cenografiaCorrego(scene, opts = {}) {
   const lig = (k) => opts[k] !== false, mundo = opts.mundo || (typeof window !== 'undefined' ? window.__game?.world : null);
-  const cols = mundo?.colliders || [], casas = casasDe(cols), lista = postesDe(cols), info = { casas: casas.length, postes: lista.length };
+  const cols = mundo?.colliders || [], casas = casasDe(cols), lista = postesDe(cols), info = { casas: casas.length, postes: lista.length, medidorErros: 0 };
   const grupo = new THREE.Group(); grupo.name = 'hd-cenografia';
   const F = fundidor(), F2 = fundidor(true), W = fiador(), T = texturador(), relogios = [], L = [], r26 = opts.r26 || {};
-  const topo = casas.length && (lig('lajes') || lig('telhados')) ? medidor(scene) : null;
+  const topo = casas.length && (lig('lajes') || lig('telhados')) ? medidor(scene, info) : null;
   if (lig('postes') && lista.length) info.cabos = postes(F, W, rngDe(7717), lista, mundo?.ctfPoints);
   if (lig('postes')) info.cabosRua = postesRua(F, W, rngDe(6161), casas);
   if (lig('fachadas') && casas.length) info.fachadas = fachadas(F, W, rngDe(9311), casas, lista, relogios);

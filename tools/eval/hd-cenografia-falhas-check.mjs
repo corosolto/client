@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { setImmediate } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
 
 const jogo = (arquivo) => new URL(`../../public/js/${arquivo}.js`, import.meta.url).href;
 const lajes = jogo('hd_cenografia_lajes');
@@ -14,9 +15,15 @@ const corregoHDElevado = corregoHD + '?tabuleiro-elevado';
 const vendor = new URL('../../public/vendor/', import.meta.url);
 
 const mutantes = {
-  'raycast-silencioso': [corregoHD, "console.warn('[hd-corrego] falha no raycast', e);", '', 'HC5 diagnóstico'],
-  'raycast-sem-recuperacao': [corregoHD, 'hit = null; }', 'hit = null; alvos.length = 0; }', 'HC5 recuperação'],
-  'aviso-global': [corregoHD, 'let avisouRaycast = false;', 'let avisouRaycast = globalThis.avisouRaycast ?? false; globalThis.avisouRaycast = true;', 'HC5 instância'],
+  'corrego-sem-contagem': [corregoHD, 'info.medidorErros++;', '', 'HC5 contagem'],
+  'raycast-silencioso': [corregoHD, "console.warn('[hd-corrego] falha no raycast', e);", '{}', 'HC5 diagnóstico'],
+  'corrego-fallback-hit': [corregoHD, '      return null;', '      return { y: yMax - .6, chave: "" };', 'HC5 fallback'],
+  'raycast-sem-recuperacao': [corregoHD, '      return null;', '      alvos.length = 0; return null;', 'HC5 recuperação'],
+  'aviso-global': [corregoHD, 'if (info.medidorErros === 1)', 'if (!globalThis.avisouRaycast && (globalThis.avisouRaycast = true))', 'HC5 instância'],
+  'lajes-sem-contagem': [lajes, 'info.medidorErros++;', '', 'HC7 contagem'],
+  'lajes-raycast-silencioso': [lajes, "console.warn('[hd-lajes] falha no raycast', e);", '{}', 'HC7 aviso'],
+  'lajes-fallback-nulo': [lajes, '      return col;', '      return null;', 'HC7 fallback'],
+  'lajes-sem-recuperacao': [lajes, '      return col;', '      alvos.length = 0; return col;', 'HC7 recuperação'],
   'cupula-sem-montagem': [lajes, 'scene.add(cupula);', '', 'HC6 montagem'],
   'cupula-sem-remocao': [lajes, 'scene.remove(cupula);', '', 'HC6 descarte'],
   'cupula-sem-dispose': [lajes, 'cupula.geometry.dispose(); mat.dispose();', '', 'HC6 descarte'],
@@ -167,12 +174,12 @@ async function hc4Tanques() {
 
 await hc4Tanques();
 const THREE = await import('three');
-const { medidor } = await import(corregoHD);
-const { ceuLajes } = await import(lajes);
+const { cenografiaCorrego, medidor } = await import(corregoHD);
+const { cenografiaLajes, ceuLajes } = await import(lajes);
 const cena = new THREE.Scene();
 const piso = new THREE.Mesh(new THREE.BoxGeometry(2, 1, 2), new THREE.MeshBasicMaterial());
 cena.add(piso); cena.updateMatrixWorld(true);
-const medir = medidor(cena);
+const medir = medidor(cena, { medidorErros: 0 });
 ok(medir(0, 0, 4, -4)?.y === .5, 'HC5 nominal: raio encontra a superfície');
 const avisosRaio = [], warnOriginal = console.warn, raycastOriginal = piso.raycast;
 piso.raycast = () => { throw new Error('falha injetada'); };
@@ -180,10 +187,94 @@ try {
   console.warn = (...args) => avisosRaio.push(args);
   for (let i = 0; i < 10; i++) ok(medir(0, 0, 4, -4) === null, 'HC5 fallback: falha retorna null');
   ok(avisosRaio.length === 1 && avisosRaio[0].some((arg) => arg instanceof Error && arg.message === 'falha injetada'), 'HC5 diagnóstico: falha registrada uma vez com causa');
-  const medirOutro = medidor(cena);
+  const medirOutro = medidor(cena, { medidorErros: 0 });
   ok(medirOutro(0, 0, 4, -4) === null && avisosRaio.length === 2, 'HC5 instância: cada medidor registra a primeira falha');
 } finally { console.warn = warnOriginal; piso.raycast = raycastOriginal; }
 ok(medir(0, 0, 4, -4)?.y === .5, 'HC5 recuperação: o medidor volta a acertar após a falha');
+
+function constroi(fabrica, opts, largura, x, altura, primeiras) {
+  const scene = new THREE.Scene();
+  const geo = new THREE.BoxGeometry(largura, 1, 36);
+  const teto = new THREE.Mesh(geo, new THREE.MeshBasicMaterial());
+  teto.position.set(x, altura - .5, 0);
+  scene.add(teto);
+  scene.updateMatrixWorld(true);
+  geo.computeBoundingSphere();
+  const posicao = geo.getAttribute('position');
+  const { raycast } = teto;
+  const avisos = [], { warn } = console;
+  let raios = 0, erros = 0, acertos = 0, ceno;
+  teto.raycast = (raio, hits) => {
+    const inicial = raios++ < 2;
+    if (inicial && primeiras === 'sem-hit') return;
+    if (inicial && primeiras === 'sem-posicao') geo.deleteAttribute('position');
+    try {
+      const antes = hits.length;
+      raycast.call(teto, raio, hits);
+      if (hits.length > antes) acertos++;
+    } catch (e) {
+      erros++;
+      throw e;
+    } finally {
+      if (!geo.hasAttribute('position')) geo.setAttribute('position', posicao);
+    }
+  };
+  try {
+    console.warn = (...args) => avisos.push(args);
+    ceno = fabrica(scene, opts);
+    const pos = ceno.grupo.getObjectByName('hd-telhados')?.geometry.getAttribute('position');
+    return { info: ceno.info, vertices: pos?.array, avisos, erros, acertos };
+  } finally {
+    console.warn = warn;
+    ceno?.desliga();
+    geo.dispose();
+    teto.material.dispose();
+  }
+}
+
+const colisor = (x, z, lado) => ({ minX: x - lado, maxX: x + lado, minZ: z - lado, maxZ: z + lado, minY: 0, maxY: 6 });
+const optsCorrego = {
+  mundo: { colliders: [-8, 0, 8].map((z) => colisor(12, z, 2)) },
+  telhados: false, postes: false, fachadas: false, palafitas: false, canal: false, margem: false,
+  guias: false, varais: false, roupas: false, sacos: false, toldos: false, comercio: false,
+  portoes: false, becos: false, skyline: false,
+};
+const corregoFalho = constroi(cenografiaCorrego, optsCorrego, 6, 12, 6.25, 'sem-posicao');
+const corregoSemHit = constroi(cenografiaCorrego, optsCorrego, 6, 12, 6.25, 'sem-hit');
+ok(corregoFalho.erros === 2 && corregoFalho.info.medidorErros === corregoFalho.erros
+  && corregoSemHit.info.medidorErros === 0,
+  `HC5 contagem: Córrego publicou ${corregoFalho.info.medidorErros} para ${corregoFalho.erros} exceções e ${corregoSemHit.info.medidorErros} sem exceção`);
+ok(corregoFalho.info.lajes === corregoSemHit.info.lajes && corregoFalho.info.lajes === 1,
+  'HC5 build: ignora as duas lajes sem leitura e monta a laje após o reparo');
+
+const { registerPropTemplate } = await import(jogo('mapprops'));
+const tanques = ['caixa_dagua_azul', 'caixa_dagua_preta'];
+const tanque = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+try {
+  for (const id of tanques) registerPropTemplate(id, tanque);
+  const opts = { mundo: { colliders: [colisor(0, 0, 16)] }, morro: false, fios: false,
+    fachada: false, caixas: false, props: false, vasos: false };
+  const falho = constroi(cenografiaLajes, opts, 36, 0, 7, 'sem-posicao');
+  const semHit = constroi(cenografiaLajes, opts, 36, 0, 7, 'sem-hit');
+  const nominal = constroi(cenografiaLajes, opts, 36, 0, 7);
+  ok(falho.erros === 2 && falho.info.medidorErros === falho.erros && semHit.info.medidorErros === 0
+    && nominal.info.medidorErros === 0,
+    `HC7 contagem: Lajes publicou ${falho.info.medidorErros} para ${falho.erros} exceções e ${semHit.info.medidorErros} sem exceção`);
+  ok(falho.avisos.length === 1 && falho.avisos[0][0].startsWith('[hd-lajes]')
+    && falho.avisos[0][1] instanceof TypeError && semHit.avisos.length === 0 && nominal.avisos.length === 0,
+    `HC7 aviso: Lajes registrou ${falho.avisos.length} avisos para ${falho.erros} exceções`);
+  ok(falho.acertos > 0 && falho.acertos === semHit.acertos, 'HC7 recuperação: os raios seguintes voltam a acertar a malha');
+  ok(falho.vertices?.length > 0 && isDeepStrictEqual(falho.vertices, semHit.vertices)
+    && !isDeepStrictEqual(semHit.vertices, nominal.vertices),
+    'HC7 fallback: os telhados usam a altura do colisor nas duas falhas e a da malha nos acertos');
+  await setImmediate();
+} finally {
+  for (const id of tanques) registerPropTemplate(id, null);
+  tanque.geometry.dispose();
+  tanque.material.dispose();
+}
+
+// Contrato do export ceuLajes, sem chamador no jogo.
 const legado = new THREE.Mesh(), alternativo = new THREE.Mesh(), oculto = new THREE.Mesh();
 legado.name = oculto.name = 'LAJES_SKY_DOME'; alternativo.name = 'LAJES_SKY_DOME_ALT'; oculto.visible = false;
 cena.add(legado, alternativo, oculto);
