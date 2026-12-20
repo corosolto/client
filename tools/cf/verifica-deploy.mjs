@@ -8,7 +8,8 @@
      D3  todo viewmodel do manifesto versionado responde 200 com o tamanho e o sha256 do corpo dele
 
    Uso: node tools/cf/verifica-deploy.mjs --base=https://csb-staging.<sub>.workers.dev --sha=<40 hex>
-        [--dist=dist/client] [--sem-viewmodel]  (--sem-viewmodel: Worker sem binding PRIVADO) */
+        [--dist=dist/client] [--sem-viewmodel]
+   CS_DEPLOY_RETRY_HTTP_500=1 habilita novas tentativas no preview de staging. */
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -24,6 +25,8 @@ export async function verificarDeploy({
   semViewmodel = false,
   manifestPath = 'tools/viewmodels/vm-assets.manifest.json',
   fetchImpl = fetch,
+  retryHttp500 = false,
+  esperar = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   log = console.log,
 }) {
   const BASE = (base || '').replace(/\/+$/, '');
@@ -35,12 +38,23 @@ export async function verificarDeploy({
   const check = (ok, id, msg) => { log(`${ok ? 'PASS' : 'FAIL'} ${id} ${msg}`); if (!ok) falhas.push(id); };
   const pega = async (url, init = {}) => {
     for (let tentativa = 1; ; tentativa += 1) {
+      let resposta;
       try {
-        return await fetchImpl(url, { ...init, redirect: 'manual', signal: AbortSignal.timeout(30000) });
+        resposta = await fetchImpl(url, { ...init, redirect: 'manual', signal: AbortSignal.timeout(30000) });
       } catch (erro) {
         if (tentativa >= 3) throw erro;
-        await new Promise((resolve) => setTimeout(resolve, tentativa * 2000));
+        await esperar(tentativa * 2000);
+        continue;
       }
+      if (!retryHttp500 || resposta.status !== 500) return resposta;
+
+      const { hostname, pathname } = new URL(url);
+      const ray = resposta.headers.get('cf-ray') || '';
+      const cfRay = /^[a-f0-9]+-[A-Z]{3}$/.test(ray) ? ray : '(ausente)';
+      log(`HTTP 500 ${hostname}${pathname}, CF-Ray ${cfRay}, tentativa ${tentativa}/3`);
+      if (tentativa >= 3) return resposta;
+      await resposta.body?.cancel();
+      await esperar(tentativa === 1 ? 5000 : 15000);
     }
   };
 
@@ -91,6 +105,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
       sha,
       dist: arg('dist') || 'dist/client',
       semViewmodel: process.argv.includes('--sem-viewmodel'),
+      retryHttp500: process.env.CS_DEPLOY_RETRY_HTTP_500 === '1',
     });
     if (falhas.length) {
       console.error(`verifica-deploy: ${falhas.length} falha(s) em ${base}: ${falhas.join(', ')}`);
