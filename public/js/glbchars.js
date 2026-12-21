@@ -2182,6 +2182,13 @@ class CharController {
       }
       ik.gun.updateWorldMatrix(true, false);
       _ikTgt.copy(ik.fore);
+      if (this.charId === 'tiradentes' && this.bodyId === 'tiradentes' && this.lod === 0
+        && this.weaponId === 'carbine' && ik.gun.userData.weaponSource === 'carbine' && this._drawT <= 0) {
+        // Um quarto do vetor socket → face 317 da carbine, em coordenadas locais do prop.
+        _ikTgt.x -= 0.001494140945;
+        _ikTgt.y += 0.018330078125;
+        _ikTgt.z -= 0.000000066886;
+      }
       ik.gun.localToWorld(_ikTgt);
       solveCCDIK(ik.chain, ik.end, _ikTgt, { iterations: this.palmFit?.active ? 20 : 8, endOffset: ik.endOffset });
     }
