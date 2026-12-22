@@ -60,7 +60,8 @@ const RAMPA_X0 = CANAL_X1, RAMPA_X1 = CORREGO_X1;   // 3 → 5
 /* TRAVESSIA ALTA (28/08, pedido do dono: "a rampa por cima dos barracos... o barraco tem
    que dar pra entrar nele e depois pegar a rampa por cima pro outro lado do mapa").
    z = -11 cai entre as pontes de -22 e 0, entao a rota alta nao duplica a de baixo. */
-const PASS = { z: -11, y: 5.6, meiaL: 1.25, x0: 13.6 };   // x0 = pe da rampa em cada margem
+/* A cenografia HD usa este tabuleiro para medir a folga dos cabos. */
+export const PASS = Object.freeze({ z: -11, y: 5.6, meiaL: 1.25, x1: RAMPA_X1, x0: 13.6 });   // x0 = pe da rampa em cada margem
 
 export const CORREGO_PROPS = ['pilha_pneus', 'tires', 'dumpster', 'moto_cg', 'fusca',
   'mesa_guardasol', 'guarda_sol', 'stall', 'arara_roupas', 'caixa_som', 'fav_house',
