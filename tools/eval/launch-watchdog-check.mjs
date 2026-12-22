@@ -30,7 +30,7 @@
 
    CLÁUSULAS
      LW1  aba oculta durante a carga NÃO gera falha (renova)
-     LW2  transição de rodada (countdown/roundEnd) NÃO gera falha
+     LW2  primeiro quadro com a contagem parada desarma o watchdog
      LW3  travamento DE VERDADE ainda falha -> ANTIVACUIDADE
      LW4  a SESSÃO do relatório de 13/09: 7 min de partida aberta, 0 falhas
      LW5  as quatro regiões marcadas existem nos arquivos (a extração não silenciou)
@@ -44,6 +44,7 @@
 
    uso: node tools/eval/launch-watchdog-check.mjs [--mutante=<nome> [--espera-reprovar]]
      sovivo       predicado de partida volta a `state === 'live'` na ordem original -> LW2/LW4
+     temporeal    predicado volta a exigir avanço do relógio                -> LW2
      semoculto    tique ignora a aba oculta                                   -> LW1
      semconsumo   latch de ocultação nunca é consumido                        -> LW6
      seminteracao remove a renovação por input do menu                        -> LW7
@@ -133,7 +134,7 @@ function banco({ oculta = false, predicado = SRC_PRED, mutante = MUT } = {}) {
   let seq = 0;
   const timers = new Map();
   const falhasVistas = [];
-  const jogo = { state: 'boot', time: 0 };
+  const jogo = { state: 'boot', time: 0, _rafFrames: 0 };
   const estado = { oculto: oculta, lstat: { loaded: 0 }, ouvintes: [], elementos: {}, dataset: {} };
 
   const sandbox = {
@@ -190,11 +191,14 @@ function banco({ oculta = false, predicado = SRC_PRED, mutante = MUT } = {}) {
   vm.runInContext(fonteMenu, ctx);
 
   let fontePred = predicado;
+  if (mutante === 'temporeal') {
+    fontePred = fontePred.replace('if (g?._rafFrames > 0 && !g._disposed) return true;', 'if (g && g.time > 0) return true;');
+  }
   if (mutante === 'sovivo') {
     /* MUTANTE: devolve o defeito (2) TAL E QUAL ele era em alpha.250 — tira a prova de
        quadro e devolve a vivacidade no fim, NA ORDEM ORIGINAL. Mutante que reordena não é
        o defeito: é outro bug. */
-    fontePred = fontePred.replace(/ {4}if \(g && g\.time > 0\) return true;\n/, '')
+    fontePred = fontePred.replace(/ {4}if \(g\?\._rafFrames > 0 && !g\._disposed\) return true;\n/, '')
       .replace(/ {4}return false;\n/, "    return !!(g && g.state === 'live');\n");
   }
   /* o parâmetro se chama `_lstat` de propósito: a região extraída do main.js lê
@@ -231,7 +235,7 @@ function banco({ oculta = false, predicado = SRC_PRED, mutante = MUT } = {}) {
       estado.oculto = v;
       for (const o of estado.ouvintes) if (o.tipo === 'visibilitychange') o.fn();
     },
-    quadro(dt = 0.016) { jogo.time += dt; },
+    quadro(dt = 0.016) { jogo.time += dt; jogo._rafFrames++; },
     estadoDoJogo(s) { jogo.state = s; },
     carrega(n) { estado.lstat.loaded += n; },
     avanca: corre,
@@ -254,21 +258,19 @@ function banco({ oculta = false, predicado = SRC_PRED, mutante = MUT } = {}) {
   else nok('LW1', 'aba oculta durante a carga não gera falha de lançamento', `${d}   <- "${b.falhas[0].msg}"`);
 }
 
-/* LW2 — transição de rodada. Partida aberta e andando; o watchdog sobreviveu ao
-   lançamento (renovado pela rede lenta) e o tique cai nos 4 s de `roundEnd`. */
+/* LW2 — o mapa desenha durante a espera do kit HD com a contagem parada.
+   O quadro tem de desarmar o watchdog mesmo com time = 0. */
 {
   const b = banco();
   b.arma();
   b.estadoDoJogo('countdown');
-  for (let i = 0; i < 30; i++) b.quadro();       // a partida abriu de verdade
-  b.estadoDoJogo('live');
-  b.carrega(3);                                  // GLB chegando: renova (rede lenta, #241)
+  b.quadro(0);
   b.avanca(60_000);
   b.estadoDoJogo('roundEnd');                    // fim de rodada: 4 s fora de 'live'
   b.avanca(60_000);
-  const d = `estado roundEnd com partida aberta   falhas ${b.falhas.length}`;
-  if (b.falhas.length === 0) ok('LW2', 'transição de rodada não gera falha de lançamento', d);
-  else nok('LW2', 'transição de rodada não gera falha de lançamento', `${d}   <- "${b.falhas[0].msg}"`);
+  const d = `primeiro quadro com time = 0   falhas ${b.falhas.length}`;
+  if (b.falhas.length === 0 && !b.ativo()) ok('LW2', 'o primeiro quadro desarma o watchdog com contagem parada', d);
+  else nok('LW2', 'o primeiro quadro desarma o watchdog com contagem parada', d);
 }
 
 /* LW3 — ANTIVACUIDADE. Travamento de verdade: aba visível, nenhum quadro, nenhum
@@ -364,7 +366,7 @@ console.log(falhas.length === 0
   ? 'PASSA (launch-watchdog-check) — 9/9 cláusulas'
   : `REPROVA (launch-watchdog-check) — ${falhas.join(', ')}`);
 if (ESPERA) {
-  const alvo = MUT === 'sementrada' ? 'LW9' : '';
+  const alvo = { sementrada: 'LW9', temporeal: 'LW2' }[MUT];
   const mordeu = alvo && falhas.length === 1 && falhas[0] === alvo;
   console.log(`${mordeu ? 'MORDE' : 'CEGO '} ${alvo || 'mutante sem alvo'} (${MUT || 'ausente'})`);
   process.exit(mordeu ? 0 : 1);

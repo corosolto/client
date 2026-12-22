@@ -1,35 +1,68 @@
-// Kit visual HD do Sertão, atrás de ?hd=1 (demo de gráficos, desligado por padrão).
+// Kit visual HD do Sertão: nivel(n) segue o degrau da qualidade (docs/hd-kit/degrau.md) e tudo volta em desliga().
 // Opções `opts.ceu`, `opts.chao`, `opts.base` e `opts.reboco` controlam cada frente; o céu novo é opt-in por ?hdceu=1 ou `opts.ceu`; ?hdceu=0 é o kill-switch reversível.
 import * as THREE from 'three';
 import { cenografiaSertaoHD } from './hd_cenografia_sertao.js';
+import { registroTexHD } from './hd_kit.js';
 
 const TEX = '/img/textures/pbr_';
-const loader = new THREE.TextureLoader();
-const cacheTex = new Map();
+const imagens = new THREE.ImageLoader();
+const planos = {};
+// Nível só-cor: normal e rugosidade viram 1 × 1 (plano, rugosidade cheia), sem recompilar material.
+function plano(it) { const cor = it.rug ? '#ffffff' : '#8080ff'; if (!planos[cor]) { const c = planos[cor] = document.createElement('canvas'); c.width = c.height = 1;
+  const x = c.getContext('2d'); x.fillStyle = cor; x.fillRect(0, 0, 1, 1); } return planos[cor]; }
+// Uma troca por quadro, com a imagem já decodificada: o envio à GPU de várias texturas no mesmo quadro engasgava a partida.
+const fila = [];
+export function agenda(f) { if (fila.push(f) > 1) return; const passo = () => { fila[0](); fila.shift(); if (fila.length) requestAnimationFrame(passo); }; requestAnimationFrame(passo); }
+const decodifica = (img) => (img.decode ? img.decode().then(() => img, () => img) : img);
+// Dois quadros desenhados: os programas novos já compilaram (atrás da tela de carregamento, no launch).
+export const doisQuadros = () => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+// Sem castShadow na cenografia (grupo `nome`) quando `liga` é falso; o valor de origem fica em userData.hdProjeta.
+export function sombraCenHD(scene, nome, liga) { scene.getObjectByName(nome)?.traverse((o) => { if (o.userData.hdProjeta === undefined) o.userData.hdProjeta = !!o.castShadow;
+  if (o.userData.hdProjeta) o.castShadow = liga; }); }
 // Caminho inteiro da textura: os kits que importam pbrTex pedem por aqui, que é a forma que o eval:assetinventory lê.
 export const texHD = (nome) => `/img/textures/${nome}.webp`;
-export function pbrTex(nome, srgb = false, rep = 1) {
-  if (nome.endsWith('.webp')) nome = nome.slice('/img/textures/'.length, -'.webp'.length);
-  const [rx, ry] = Array.isArray(rep) ? rep : [rep, rep], chave = `${nome}|${rx}|${ry}`;
-  if (!cacheTex.has(chave)) {
-    const t = loader.load(nome.startsWith('/') ? `/img/textures${nome}.webp` : nome.includes('/') ? `/img/textures/${nome}.webp` : `${TEX}${nome}.webp`);
-    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8;
-    if (srgb) t.colorSpace = THREE.SRGBColorSpace;
-    t.name = `hd-${nome}`;
-    cacheTex.set(chave, t);
+export const texHD512 = (nome) => `/img/textures/${nome}_512.webp`;
+export function criaTexturasHD() {
+  const cacheTex = new Map();
+  const regTex = registroTexHD({ carrega: (u) => (typeof u === 'string' ? imagens.loadAsync(u).then(decodifica) : Promise.resolve(u)), plano, agenda });
+  function pbrTex(nome, srgb = false, rep = 1, meia = null) {
+    if (nome.endsWith('.webp')) nome = nome.slice('/img/textures/'.length, -'.webp'.length);
+    const [rx, ry] = Array.isArray(rep) ? rep : [rep, rep], chave = `${nome}|${rx}|${ry}`;
+    if (!cacheTex.has(chave)) {
+      const t = new THREE.Texture(), url = nome.startsWith('/') ? `/img/textures${nome}.webp` : nome.includes('/') ? `/img/textures/${nome}.webp` : `${TEX}${nome}.webp`;
+      t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry);
+      if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+      t.name = `hd-${nome}`;
+      regTex.registra(t, { url, url512: meia || (nome.startsWith('hd_') ? `/img/textures/${nome}_512.webp` : null), relevo: /_(normal|rough)$/.test(nome), rug: nome.endsWith('_rough') });
+      cacheTex.set(chave, t);
+    }
+    return cacheTex.get(chave);
   }
-  return cacheTex.get(chave);
+  return {
+    pbrTex,
+    registra: regTex.registra,
+    nivelTexHD: (n) => regTex.nivel(n),
+    texAssentadas: () => regTex.assenta(),
+    soltaTexHD() { regTex.solta(); cacheTex.clear(); },
+  };
 }
+const texturas = criaTexturasHD();
+export const { pbrTex, nivelTexHD, texAssentadas } = texturas;
+export function soltaTexHD() { texturas.soltaTexHD(); cacheRelevo = new WeakMap(); }
 
 // Conjuntos antigos só têm cor: deriva o relevo da luminância (Sobel) uma vez, na carga.
-const cacheRelevo = new WeakMap();
+let cacheRelevo = new WeakMap();
 export function relevoDeCor(tex, forca = 2.2, lado = 512) {
   // Uma tela por IMAGEM (tex.source): clones do mesmo mapa dividem a mesma textura na GPU.
-  const copia = (base) => { const c = base.clone(); c.repeat.copy(tex.repeat); c.needsUpdate = true; return c; };
+  const copia = ([base, lista]) => { const c = base.clone(); c.repeat.copy(tex.repeat); c.needsUpdate = true; lista.push(c); return c; };
   if (cacheRelevo.has(tex.source)) return copia(cacheRelevo.get(tex.source));
   const cv = document.createElement('canvas'); cv.width = cv.height = lado;
   const saida = new THREE.CanvasTexture(cv);
-  saida.wrapS = saida.wrapT = THREE.RepeatWrapping; saida.anisotropy = 8; saida.name = `hd-relevo-${tex.name || 'cor'}`;
+  saida.wrapS = saida.wrapT = THREE.RepeatWrapping; saida.name = `hd-relevo-${tex.name || 'cor'}`;
+  // As cópias dividem a imagem de `saida`: o registro troca e solta o conjunto de uma vez (hd_kit.js).
+  const copias = [], conjunto = { get anisotropy() { return saida.anisotropy; }, set anisotropy(v) { saida.anisotropy = v; for (const c of copias) c.anisotropy = v; },
+    set image(v) { saida.image = v; }, set needsUpdate(v) { for (const c of copias) c.needsUpdate = v; }, dispose() { for (const c of copias) c.dispose(); } };
+  texturas.registra(conjunto, { url: cv, relevo: true });
   const ctx = cv.getContext('2d', { willReadFrequently: true }); ctx.fillStyle = '#8080ff'; ctx.fillRect(0, 0, lado, lado);
   const gera = () => {
     const img = tex.image; if (!img || !img.width) return false;
@@ -43,10 +76,10 @@ export function relevoDeCor(tex, forca = 2.2, lado = 512) {
       const nx = -dx * forca, ny = dy * forca, inv = 1 / Math.hypot(nx, ny, 1), i = (y * lado + x) * 4;
       d[i] = (nx * inv * .5 + .5) * 255; d[i + 1] = (ny * inv * .5 + .5) * 255; d[i + 2] = (inv * .5 + .5) * 255; d[i + 3] = 255;
     }
-    ctx.putImageData(src, 0, 0); saida.needsUpdate = true; return true;
+    ctx.putImageData(src, 0, 0); saida.needsUpdate = true; conjunto.needsUpdate = true; return true;
   };
   if (!gera()) { const t0 = performance.now(); const espera = () => { if (!gera() && performance.now() - t0 < 15000) setTimeout(espera, 120); }; espera(); }
-  cacheRelevo.set(tex.source, saida); return copia(saida);
+  cacheRelevo.set(tex.source, [saida, copias]); return copia([saida, copias]);
 }
 
 // Ruído de valor barato (sem leitura de textura) para mancha, escorrido e poça.
@@ -777,6 +810,8 @@ function soltaProgramas(scene) { const vistos = new Set();
   scene.traverse((o) => { if (o.isMesh) for (const m of materiaisDe(o)) if (m.isMeshStandardMaterial && !vistos.has(m)) { vistos.add(m); m.dispose(); } }); }
 export function aplicaSertaoHD(scene, renderer, opts = {}) {
   const q = new URLSearchParams(typeof location === 'undefined' ? '' : location.search), desfaz = [];
+  const nivel = (n) => { nivelTexHD(n); sombraCenHD(scene, 'sertao-hd-cenografia', n > 1); };
+  nivelTexHD(opts.nivel ?? 3);
   soltaProgramas(scene);
   const cen = q.get('hdcen') === '0' || opts.cenografia === false ? null : (opts.cenografia || {});
   if (opts.reboco !== false) desfaz.push(rebocoHD(scene, opts.reboco || {}));
@@ -805,5 +840,6 @@ export function aplicaSertaoHD(scene, renderer, opts = {}) {
       desfaz.push(ceuTardeHD(scene, dir, { morro: serra ? null : { cor: 0x5e3f38, altura: .12 }, ...(opts.ceu || {}) })); }
   }
   if (cen) desfaz.push(cenografiaSertaoHD(scene, renderer, cen, { pbrTex, relevoDeCor, RUIDO_GLSL, projetaMundo }));
-  return { desliga() { while (desfaz.length) desfaz.pop()(); soltaProgramas(scene); } };
+  nivel(opts.nivel ?? 3);
+  return { nivel, pronto: Promise.all([texAssentadas(), doisQuadros()]), desliga() { while (desfaz.length) desfaz.pop()(); soltaTexHD(); soltaProgramas(scene); } };
 }
