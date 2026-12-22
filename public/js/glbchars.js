@@ -960,10 +960,20 @@ function palmSurface(mesh, landmark, target) {
   }
   return target;
 }
+// Tiradentes: o porte comum cruza a coronha da carabina com o braço direito.
+const TIRADENTES_CARBINE_YAW = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 8 * Math.PI / 180);
+const TIRADENTES_CARBINE_ELBOW = 12 * Math.PI / 180;
+const TIRADENTES_CARBINE_SHOULDER = -12 * Math.PI / 180;
+const _stockAxis = new THREE.Vector3(), _stockShoulder = new THREE.Vector3();
+const _stockWrist = new THREE.Quaternion(), _stockElbow = new THREE.Quaternion();
+const _stockGoal = new THREE.Vector3();
+
 function orientTpMount(t) {
   t.handBone.updateWorldMatrix(true, false);
   t.model.getWorldQuaternion(_gq);
-  _wq.copy(_gq).multiply(t.carry);
+  _wq.copy(_gq);
+  if (t.stockClear) _wq.multiply(TIRADENTES_CARBINE_YAW);
+  _wq.multiply(t.carry);
   // Só no porte parado: em corrida/tiro (tela de carregamento) a mão volta a seguir o clipe.
   if (t.pegada && t.pegadaAtiva) {
     // PV_PULSO: a mão segue a arma (absoluto, não acumula). Pivô na PALMA via CCD: girar
@@ -1230,6 +1240,10 @@ export function buildCharacterModel(def, opts = {}) {
       let rArmBone = null;
       model.traverse((o) => { if (o.isBone && !rArmBone && o.name === 'RightArm') rArmBone = o; });
       if (TP_MOUNT_LIVE) ctrl.tpMount = { mount, handBone, model, carry, palmLocal: null, carryPalmModel: null, rArm: rArmBone, rFore: rforeBone, stabilizeCarry:skin?.gripProfile==='mint24-curl-v1' };
+      if (ctrl.tpMount && !opts.preview && !skin && def.id === 'tiradentes'
+          && opts.weaponId === 'carbine' && gunObj?.userData.weaponSource === 'carbine') {
+        ctrl.tpMount.stockFit = !!(rArmBone?.parent?.name === 'RightShoulder' && rArmBone.parent.parent && rforeBone);
+      }
       // 2) POSIÇÃO: no centro medido da PALMA, não na origem do osso (que é o PULSO).
       // É a diferença entre "a mão segura a arma" e "a arma flutua perto da mão" (C7).
       const palmLocal = measurePalmLocal(model, handBone, curlRs);
@@ -2104,6 +2118,8 @@ class CharController {
       }
       this.palmFit.active = false;
     }
+    const stockClear = this.tpMount?.stockFit && this.lod === 0 && !this.dead && !this.emotando;
+    if (this.tpMount) this.tpMount.stockClear = stockClear;
     if (this.tpMount && !this.dead && !this.emotando) {
       const t = this.tpMount;
       if (t.pegada) t.pegadaAtiva = /^(idle|idle1h|crouch|knife_idle)$/.test(this.curName || '');
@@ -2173,6 +2189,27 @@ class CharController {
       drawArm.quaternion.premultiply(_qLean.setFromAxisAngle(_axisF, Math.sin(Math.PI * this._drawT / 0.32) * 0.3));
       if (this.tpMount) orientTpMount(this.tpMount);
     }
+    if (stockClear) {
+      const t = this.tpMount;
+      this._guardarTpPose(t.rArm);
+      this._guardarTpPose(t.rFore);
+      this._guardarTpPose(t.handBone);
+      t.handBone.getWorldQuaternion(_stockWrist);
+      this.group.getWorldQuaternion(_gq);
+      const clavicle = t.rArm.parent;
+      // Divide o giro com a clavícula para preservar a malha do ombro.
+      this._guardarTpPose(clavicle);
+      _stockAxis.set(0, 1, 0).applyQuaternion(_gq).applyQuaternion(clavicle.parent.getWorldQuaternion(_pq).invert());
+      clavicle.quaternion.premultiply(_stockElbow.setFromAxisAngle(_stockAxis, TIRADENTES_CARBINE_SHOULDER));
+
+      // Desloca a mão junto com a arma; a coronha ganha folga sem descolar do punho.
+      _stockGoal.set(-0.084, 0.062, 0.025).applyQuaternion(_gq);
+      _stockGoal.add(t.handBone.getWorldPosition(_v));
+      solveCCDIK([t.rArm, t.rFore], t.handBone, _stockGoal, { iterations: 12 });
+      t.handBone.quaternion.copy(t.handBone.parent.getWorldQuaternion(_pq).invert().multiply(_stockWrist));
+      orientTpMount(t);
+      this._tpFrontPoseAtiva = true;
+    }
     // IK da mão de apoio (FASE 2): palma L no guarda-mão da arma montada (só 2 mãos).
     // Roda depois do mixer/pose — corrige o contato por arma sem tocar na orientação.
     if (this.ikL && !this.dead && this.lod < 1 && !this.emotando && !this._upperName) {
@@ -2182,6 +2219,11 @@ class CharController {
       }
       ik.gun.updateWorldMatrix(true, false);
       _ikTgt.copy(ik.fore);
+      if (stockClear && this._drawT <= 0) {
+        _ikTgt.x -= 0.001494140945;
+        _ikTgt.y += 0.06;
+        _ikTgt.z -= 0.038;
+      }
       ik.gun.localToWorld(_ikTgt);
       solveCCDIK(ik.chain, ik.end, _ikTgt, { iterations: this.palmFit?.active ? 20 : 8, endOffset: ik.endOffset });
     }
@@ -2384,6 +2426,15 @@ class CharController {
         _axisF.set(-d.z / n, 0, d.x / n).applyQuaternion(_pq).normalize();
         _aplicaMorte(bone, _qLean.setFromAxisAngle(_axisF, this._deathK * 0.22).clone());
       }
+    }
+    if (stockClear && !this.emotando) {
+      const { rArm, handBone } = this.tpMount;
+      // Abre espaço no cotovelo conservando a âncora do punho e a posição da arma.
+      handBone.getWorldQuaternion(_stockWrist);
+      handBone.getWorldPosition(_stockAxis).sub(rArm.getWorldPosition(_stockShoulder)).normalize();
+      _stockAxis.applyQuaternion(rArm.parent.getWorldQuaternion(_pq).invert());
+      rArm.quaternion.premultiply(_stockElbow.setFromAxisAngle(_stockAxis, TIRADENTES_CARBINE_ELBOW));
+      handBone.quaternion.copy(handBone.parent.getWorldQuaternion(_pq).invert().multiply(_stockWrist));
     }
     /* Hitbox da cabeça sincronizada por ÚLTIMO: overlays de tronco/emote/recarga/morte
        mexem em ancestrais do Head DEPOIS do ponto onde ela era copiada (crítico 31/10, docs/visual-consistency/TP-WORLD.md). */
