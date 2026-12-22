@@ -963,6 +963,7 @@ function palmSurface(mesh, landmark, target) {
 // Tiradentes: o porte comum cruza a coronha da carabina com o braço direito.
 const TIRADENTES_CARBINE_YAW = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 8 * Math.PI / 180);
 const TIRADENTES_CARBINE_ELBOW = 12 * Math.PI / 180;
+const TIRADENTES_CARBINE_SHOULDER = -12 * Math.PI / 180;
 const _stockAxis = new THREE.Vector3(), _stockShoulder = new THREE.Vector3();
 const _stockWrist = new THREE.Quaternion(), _stockElbow = new THREE.Quaternion();
 const _stockGoal = new THREE.Vector3();
@@ -1241,7 +1242,7 @@ export function buildCharacterModel(def, opts = {}) {
       if (TP_MOUNT_LIVE) ctrl.tpMount = { mount, handBone, model, carry, palmLocal: null, carryPalmModel: null, rArm: rArmBone, rFore: rforeBone, stabilizeCarry:skin?.gripProfile==='mint24-curl-v1' };
       if (ctrl.tpMount && !opts.preview && !skin && def.id === 'tiradentes'
           && opts.weaponId === 'carbine' && gunObj?.userData.weaponSource === 'carbine') {
-        ctrl.tpMount.stockFit = !!(rArmBone && rforeBone);
+        ctrl.tpMount.stockFit = !!(rArmBone?.parent?.name === 'RightShoulder' && rArmBone.parent.parent && rforeBone);
       }
       // 2) POSIÇÃO: no centro medido da PALMA, não na origem do osso (que é o PULSO).
       // É a diferença entre "a mão segura a arma" e "a arma flutua perto da mão" (C7).
@@ -2195,6 +2196,12 @@ class CharController {
       this._guardarTpPose(t.handBone);
       t.handBone.getWorldQuaternion(_stockWrist);
       this.group.getWorldQuaternion(_gq);
+      const clavicle = t.rArm.parent;
+      // Divide o giro com a clavícula para preservar a malha do ombro.
+      this._guardarTpPose(clavicle);
+      _stockAxis.set(0, 1, 0).applyQuaternion(_gq).applyQuaternion(clavicle.parent.getWorldQuaternion(_pq).invert());
+      clavicle.quaternion.premultiply(_stockElbow.setFromAxisAngle(_stockAxis, TIRADENTES_CARBINE_SHOULDER));
+
       // Desloca a mão junto com a arma; a coronha ganha folga sem descolar do punho.
       _stockGoal.set(-0.084, 0.062, 0.025).applyQuaternion(_gq);
       _stockGoal.add(t.handBone.getWorldPosition(_v));
@@ -2212,12 +2219,10 @@ class CharController {
       }
       ik.gun.updateWorldMatrix(true, false);
       _ikTgt.copy(ik.fore);
-      if (this.charId === 'tiradentes' && this.bodyId === 'tiradentes' && this.lod === 0
-        && this.weaponId === 'carbine' && ik.gun.userData.weaponSource === 'carbine' && this._drawT <= 0) {
-        // Pontos medidos no guarda-mão da carabina, no espaço local do prop.
+      if (stockClear && this._drawT <= 0) {
         _ikTgt.x -= 0.001494140945;
-        _ikTgt.y += stockClear ? 0.06 : 0.018330078125;
-        _ikTgt.z -= stockClear ? 0.038 : 0.000000066886;
+        _ikTgt.y += 0.06;
+        _ikTgt.z -= 0.038;
       }
       ik.gun.localToWorld(_ikTgt);
       solveCCDIK(ik.chain, ik.end, _ikTgt, { iterations: this.palmFit?.active ? 20 : 8, endOffset: ik.endOffset });
