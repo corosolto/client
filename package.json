@@ -1036,7 +1036,11 @@
   "overrides": {
     "workerd": "1.20261117.1",
     "zod": "^4.6.7",
-    "undici": "^8.12.2"
+    "undici": "^8.12.2",
+    "svgo": {
+      "css-select": "^7.0.0",
+      "domutils": "^4.1.2"
+    }
   },
   "devDependencies": {
     "@astrojs/cloudflare": "^14.3.4",
