@@ -390,7 +390,6 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 8180 | `_respawnPlayer()` | 48 |
 | 8228 | `_losClear()` | 15 |
 | 8243 | `_raioBloqueado()` | 18 |
-| 8261 | `_botCall()` | 43 |
 | 8304 | `_teamMarkTex()` | 23 |
 | 8327 | `_makeTeamMark()` | 20 |
 | 8347 | `_trocarPersonagem()` | 19 |
@@ -398,10 +397,7 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 8390 | `_updateTeamMark()` | 21 |
 | 8446 | `_respawnEntity()` | 37 |
 | 8483 | `_botOuve()` | 15 |
-| 8531 | `_updateBot()` | 1019 |
 | 9550 | `_flushTraining()` | 13 |
-| 9563 | `_updateBotNN()` | 73 |
-| 9636 | `_botShootNN()` | 31 |
 | 9736 | `_updateRadar()` | 91 |
 | 9827 | `_banner()` | 26 |
 | 9853 | `_resultadoDaRodada()` | 4 |

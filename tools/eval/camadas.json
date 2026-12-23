@@ -54,6 +54,7 @@
       "modulos": [
         "armadura.js",
         "ballistics.js",
+        "bot-cerebro.js",
         "bot-regras.js",
         "bot-rota.js",
         "bot-tiro.js",
