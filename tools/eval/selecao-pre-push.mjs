@@ -172,6 +172,8 @@ function nomesDoDiff(base, head) {
   return git(['diff', '--name-only', '--no-renames', `${base}...${head}`]).split('\n').filter(Boolean);
 }
 
+const ehAncestral = (velho, novo) => spawnSync('git', ['merge-base', '--is-ancestor', velho, novo]).status === 0;
+
 /* Branch nova aberta de staging comparada com main arrasta o staging inteiro para o diff
    (09/11: 691 arquivos, fallback completo). Entre main e staging, fica a base mais perto de HEAD. */
 function baseDeIntegracao(sha, remoto) {
@@ -180,7 +182,7 @@ function baseDeIntegracao(sha, remoto) {
     let candidata = '';
     try { candidata = git(['merge-base', sha, ref]).trim(); } catch { continue; }
     if (!candidata) continue;
-    if (!melhor || spawnSync('git', ['merge-base', '--is-ancestor', melhor, candidata]).status === 0) melhor = candidata;
+    if (!melhor || ehAncestral(melhor, candidata)) melhor = candidata;
   }
   return melhor;
 }
@@ -213,12 +215,14 @@ export function arquivosDoPush(env = process.env, blobs) {
   for (const linha of linhas) {
     const [, localSha, remoteRef, remoteSha] = linha.trim().split(/\s+/);
     if (!localSha || localSha === ZERO) continue;
-    let base = remoteSha;
-    if (!base || base === ZERO) {
-      base = baseDeIntegracao(localSha, remoto);
-      if (!base) throw new Error(`sem merge-base entre ${localSha} e ${remoto}/main ou ${remoto}/staging (${remoteRef || 'ref nova'})`);
-    }
-    const nomes = nomesDoDiff(base, localSha);
+    const nova = !remoteSha || remoteSha === ZERO;
+    const integracao = baseDeIntegracao(localSha, remoto);
+    if (nova && !integracao) throw new Error(`sem merge-base entre ${localSha} e ${remoto}/main ou ${remoto}/staging (${remoteRef || 'ref nova'})`);
+    /* Push que trouxe staging junto: o que só o staging mudou já passou no CI dele. */
+    const trouxeStaging = !nova && integracao && !ehAncestral(integracao, remoteSha);
+    const base = nova || trouxeStaging ? integracao : remoteSha;
+    const doPush = trouxeStaging ? new Set(nomesDoDiff(remoteSha, localSha)) : null;
+    const nomes = nomesDoDiff(base, localSha).filter((nome) => !doPush || doPush.has(nome));
     if (nomes.includes('package.json')) carregarBlobsPackage(blobs, base, localSha);
     for (const arquivo of nomes) arquivos.add(arquivo);
   }
