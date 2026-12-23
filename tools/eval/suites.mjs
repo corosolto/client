@@ -32,6 +32,7 @@ eval:blueprint
 eval:tprajada:salto
 eval:tppistola-giro
 eval:partida-independente
+eval:tpguardamao
 eval:ci-sem-dono
 eval:camadas
 eval:partida-contra:prova

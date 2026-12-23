@@ -4,6 +4,10 @@
     "p99": 0.675,
     "ruins1e4": 23.6
   },
+  "referencias": {
+    "mandrake": { "p99": 0.54, "ruins1e4": 20.9 },
+    "pagodeiro": { "p99": 0.415, "ruins1e4": 9.5 }
+  },
   "procedencia": {
     "baseAnterior": "f3576db59884e4b6b702a09fd45ef625f9a8ca93",
     "candidatoMedido": "d07749f4162a76e6d7eb0f5bff5ee87f658fdb8b",
@@ -11,32 +15,33 @@
     "revisaoVisual": "O dono aprovou visualmente os PRs em 09/10/2026; a captura do caminho real não mostra o balão que a métrica acusa. A dívida permanece congelada por personagem e não aprova piora futura."
   },
   "personagens": {
-    "oakley": { "p99": 0.544, "ruins1e4": 44.5, "origem": "divida anterior" },
+    "oakley": { "p99": 0.534, "ruins1e4": 46.4, "origem": "#1611: mão da frente no guarda-mão de cada arma; aprovado pelo dono com a imagem em 23/12/2026" },
     "esbirro": { "p99": 0.738, "ruins1e4": 43.6, "origem": "divida anterior" },
     "gotinha": { "p99": 0.67, "ruins1e4": 38.4, "origem": "divida anterior" },
-    "skatista": { "p99": 0.599, "ruins1e4": 37.9, "origem": "divida anterior" },
+    "skatista": { "p99": 0.599, "ruins1e4": 39.9, "origem": "#1611: mão da frente no guarda-mão de cada arma; aprovado pelo dono com a imagem em 23/12/2026" },
     "ancap": { "p99": 0.642, "ruins1e4": 37.8, "origem": "divida anterior" },
     "canarinho": { "p99": 0.655, "ruins1e4": 37.0, "origem": "divida anterior" },
     "esquerdomacho": { "p99": 0.578, "ruins1e4": 31.2, "origem": "divida anterior" },
-    "proerd": { "p99": 0.581, "ruins1e4": 30.3, "origem": "divida anterior" },
-    "bombado": { "p99": 0.548, "ruins1e4": 28.7, "origem": "divida anterior" },
-    "reggae": { "p99": 0.46, "ruins1e4": 26.9, "origem": "divida anterior" },
-    "palhacomal": { "p99": 0.531, "ruins1e4": 25.4, "origem": "divida anterior" },
-    "adjim": { "p99": 0.578, "ruins1e4": 23.7, "origem": "divida anterior" },
-    "ministro": { "p99": 1.261, "ruins1e4": 135.7, "origem": "PR #773" },
-    "barbudo": { "p99": 1.134, "ruins1e4": 127.5, "origem": "PR #773" },
-    "julia-zanatta": { "p99": 1.101, "ruins1e4": 122.1, "origem": "PR #773" },
+    "proerd": { "p99": 0.58, "ruins1e4": 32.2, "origem": "#1611: mão da frente no guarda-mão de cada arma; aprovado pelo dono com a imagem em 23/12/2026" },
+    "bombado": { "p99": 0.556, "ruins1e4": 30.7, "origem": "#1611: mão da frente no guarda-mão de cada arma; aprovado pelo dono com a imagem em 23/12/2026" },
+    "reggae": { "p99": 0.471, "ruins1e4": 28.8, "origem": "#1611: mão da frente no guarda-mão de cada arma; aprovado pelo dono com a imagem em 23/12/2026" },
+    "palhacomal": { "p99": 0.541, "ruins1e4": 25.4, "origem": "#1611: mão da frente no guarda-mão de cada arma; aprovado pelo dono com a imagem em 23/12/2026" },
+    "adjim": { "p99": 0.587, "ruins1e4": 23.7, "origem": "#1611: mão da frente no guarda-mão de cada arma; aprovado pelo dono com a imagem em 23/12/2026" },
+    "ministro": { "p99": 1.244, "ruins1e4": 136.7, "origem": "#1611: mão da frente no guarda-mão de cada arma; aprovado pelo dono com a imagem em 23/12/2026" },
+    "barbudo": { "p99": 1.152, "ruins1e4": 131.4, "origem": "#1611: mão da frente no guarda-mão de cada arma; aprovado pelo dono com a imagem em 23/12/2026" },
+    "julia-zanatta": { "p99": 1.103, "ruins1e4": 120.2, "origem": "#1611: mão da frente no guarda-mão de cada arma; aprovado pelo dono com a imagem em 23/12/2026" },
     "deputado": { "p99": 1.067, "ruins1e4": 114.7, "origem": "PR #773" },
     "marina-silva": { "p99": 0.948, "ruins1e4": 89.5, "origem": "PR #773" },
-    "juiz": { "p99": 0.917, "ruins1e4": 79.2, "origem": "PR #773" },
+    "juiz": { "p99": 0.923, "ruins1e4": 82.1, "origem": "#1611: mão da frente no guarda-mão de cada arma; aprovado pelo dono com a imagem em 23/12/2026" },
     "dama": { "p99": 0.852, "ruins1e4": 73.7, "origem": "PR #773" },
-    "senador": { "p99": 0.834, "ruins1e4": 64.8, "origem": "PR #773" },
-    "professor": { "p99": 0.696, "ruins1e4": 56.3, "origem": "PR #773" },
-    "capitao": { "p99": 0.758, "ruins1e4": 55.7, "origem": "PR #773" },
-    "bicho-do-bueiro": { "p99": 0.659, "ruins1e4": 41.2, "origem": "pack Studio 0.2.2: repintura de pesos (jointSmooth) baixou a dívida do PR #1302" },
+    "senador": { "p99": 0.859, "ruins1e4": 68.5, "origem": "#1611: mão da frente no guarda-mão de cada arma; aprovado pelo dono com a imagem em 23/12/2026" },
+    "professor": { "p99": 0.703, "ruins1e4": 53.5, "origem": "#1611: mão da frente no guarda-mão de cada arma; aprovado pelo dono com a imagem em 23/12/2026" },
+    "capitao": { "p99": 0.775, "ruins1e4": 59.6, "origem": "#1611: mão da frente no guarda-mão de cada arma; aprovado pelo dono com a imagem em 23/12/2026" },
+    "bicho-do-bueiro": { "p99": 0.661, "ruins1e4": 37.8, "origem": "#1611: mão da frente no guarda-mão de cada arma; aprovado pelo dono com a imagem em 23/12/2026" },
     "coelho-pascoa-shopping": { "p99": 0.721, "ruins1e4": 35.3, "origem": "pack Studio 0.2.2: repintura de pesos (jointSmooth) baixou a dívida do PR #1302" },
     "bebezao-de-feira": { "p99": 0.779, "ruins1e4": 39.6, "origem": "PR #1302: pack Studio 0.2.2; a repintura (39,6 -> 23,3) reprovou o QA do walk1h assado e ficou de fora" },
     "dracula": { "p99": 0.501, "ruins1e4": 33.3, "origem": "PR #1302: pack Studio 0.2.x; a repintura baixava ruins (33,3 -> 24,1) mas subia o p99 (0,501 -> 0,576) e ficou de fora" },
-    "chupa-cabra": { "p99": 0.612, "ruins1e4": 27.9, "origem": "pack Studio 0.2.2: repintura de pesos (jointSmooth) baixou a dívida do PR #1302" }
+    "chupa-cabra": { "p99": 0.612, "ruins1e4": 27.9, "origem": "pack Studio 0.2.2: repintura de pesos (jointSmooth) baixou a dívida do PR #1302" },
+    "hipster": { "p99": 0.498, "ruins1e4": 23.7, "origem": "#1611: mão da frente no guarda-mão de cada arma; aprovado pelo dono com a imagem em 23/12/2026" }
   }
 }
