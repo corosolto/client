@@ -381,7 +381,7 @@
     "eval:netrate": "node tools/eval/net-rate-check.mjs && node tools/eval/net-rate-check.mjs --mutante=eixo-de-quadros && node tools/eval/net-rate-check.mjs --mutante=conta-sem-dividir && node tools/eval/net-rate-check.mjs --mutante=janela-parada && node tools/eval/net-rate-check.mjs --mutante=chegada-pela-drenagem && node tools/eval/net-rate-frozen-check.mjs && node tools/eval/net-rate-frozen-proof.mjs --autoteste && node tools/eval/net-rate-frozen-proof.mjs && node tools/eval/net-rate-legacy-check.mjs && node tools/eval/net-rate-legacy-check.mjs --mutante=chegada-pela-drenagem",
     "eval:chat": "node tools/eval/chat-check.mjs",
     "eval:nick": "node tools/eval/nick-limit-check.mjs",
-    "eval:nick32-cards": "node tools/eval/nick32-cards.mjs",
+    "eval:nick32-cards": "node tools/eval/nick32-cards.mjs && node tools/eval/nick32-cards.mjs --mutante=badge-54",
     "eval:nick32-layout": "node tools/eval/nick32-layout.mjs",
     "eval:analytics": "node tools/eval/player-analytics-check.mjs",
     "eval:presenca-conta": "node tools/eval/presenca-conta-check.mjs && for m in sem-ping-partida ping-sem-conta sem-modo-arma ping-duplicado ping-antes-guarda; do node tools/eval/presenca-conta-check.mjs --mutante=$m >/dev/null 2>&1; [ $? -eq 1 ] || exit 1; done",
@@ -394,6 +394,7 @@
     "eval:assetfetch": "node tools/eval/asset-fetch-check.mjs",
     "eval:movimento": "node tools/eval/movimento-golden.mjs && node tools/eval/movimento-golden-mutants-check.mjs",
     "eval:botsim-golden": "node tools/eval/botsim-golden.mjs",
+    "eval:partida-independente": "node tools/eval/partida-independente-check.mjs && node tools/eval/partida-independente-check.mjs --mutante=fluxo-unico && node tools/eval/partida-independente-check.mjs --mutante=um-sorteio-vaza && node tools/eval/partida-independente-check.mjs --mutante=semente-morta && node tools/eval/partida-independente-check.mjs --mutante=partida-parada",
     "//eval:lajes-cache": "Reuso de geometrias do entorno de Lajes preserva buffers, RNG e mundo em duas builds; descarte unico e sem vazamento entre builds",
     "eval:lajes-cache": "node tools/eval/lajes-cache-check.mjs",
     "eval:lajes-layout": "node tools/eval/lajes-layout-check.mjs",
@@ -1037,7 +1038,11 @@
   "overrides": {
     "workerd": "1.20261117.1",
     "zod": "^4.6.7",
-    "undici": "^8.12.2"
+    "undici": "^8.12.2",
+    "svgo": {
+      "css-select": "^7.0.0",
+      "domutils": "^4.1.2"
+    }
   },
   "devDependencies": {
     "@astrojs/cloudflare": "^14.3.4",
