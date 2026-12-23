@@ -5,11 +5,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import {createHash} from 'node:crypto';
-import {execFileSync} from 'node:child_process';
 const file=new URL('../../public/js/map_surface_finish.js',import.meta.url);
 const source=fs.readFileSync(file,'utf8');
-const baselineRef='bd7ec16336204211b2a18c31ddc3eef95b1b2c19';
-const baseline=execFileSync('git',['show',`${baselineRef}:public/js/map_surface_finish.js`],{encoding:'utf8'});
+// Cópia congelada do R2 (bd7ec163): clone raso do CI não tem esse commit.
+const baseline=fs.readFileSync(new URL('./fixtures/map_surface_finish.r2-rejeitado.txt',import.meta.url),'utf8');
 function measure(src,green){
   const counts={radials:0,macroFills:0,grain:0,blades:0};
   const signature=createHash('sha256'),microSignature=createHash('sha256');const state={};
