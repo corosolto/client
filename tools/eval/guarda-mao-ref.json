@@ -24,7 +24,7 @@
     "tavor": { "malha": "958f09eec9", "guarda": [0.1, 0.23], "pente": [-0.19, -0.1, -0.01] },
     "famas": { "malha": "159c0750b3", "guarda": [0.01, 0.19], "pente": [-0.26, -0.18, -0.01] },
     "uzi": { "malha": "213b06a546", "guarda": [0.125, 0.203], "pente": [-0.02, 0.055, 0.05], "nota": "O pente entra no punho: a caixa inclui o punho." },
-    "p90": { "malha": "6fda87809a", "guarda": [0.11, 0.19], "pente": null, "nota": "O punho da frente (aro do gatilho). O pente fica em cima da arma." },
+    "p90": { "malha": "6fda87809a", "guarda": [0.165, 0.235], "pente": null, "nota": "A palma vai sob o corpo, na frente do aro do punho; embaixo do aro a mão fica pendurada no ar. O pente fica em cima da arma." },
     "svd": { "malha": "8ef2fe292c", "guarda": [0.135, 0.38], "pente": [0, 0.11, -0.01] },
     "g3sg1": { "malha": "3634db457f", "guarda": [0.155, 0.43], "pente": [0, 0.118, 0] },
     "sks": { "malha": "5c88a3ab53", "guarda": [0.07, 0.28], "pente": [-0.03, 0.05, -0.029] }
