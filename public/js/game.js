@@ -43,7 +43,6 @@ import { grafiteNoDedicado } from './graffiti_pass.js';    // nó de MP não rod
 import { createAuthoredViewModels, AUTHORED_VM_ENABLED, AUTHORED_VM_MODELS, vmFonteDe } from './authoredvm.js';
 import { VM_RUNTIME } from './vmlaunch.js';
 import { viewmodelVisibility } from './vmvisibility.js';
-import { urlDoBrasao } from './brasoes_versao.js';
 
 import { WEAPONS } from './data/weapons.js';
 import { ECONOMIA, economiaLigada, MAPAS_PICKUP_GRATIS, creditar } from './economia-partida.js';
@@ -76,7 +75,6 @@ const QS = new URLSearchParams(location.search);
 // esfera de 0,50 m, que o servidor de MP ainda usa.
 const HS_CAIXA = QS.get('hscaixa') !== '0';
 const NODE_RUNTIME = typeof process !== 'undefined' && Boolean(process.versions?.node);
-const PLAYER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const ANNOUNCER_LAB = ['kills', 'rounds', 'all'].includes(QS.get('announcerlab')) ? QS.get('announcerlab') : '';
 /* Replay cam de headshot (#364) REMOVIDA a pedido do dono: nada aqui pode voltar a mexer em
    câmera, FOV ou dt no abate. Régua do contrário: tools/eval/replaycam-check.mjs */
@@ -9548,95 +9546,20 @@ export class Game {
     this._resultado = { titulo, sub };
     this._showScoreboard(mostrarPlacar);
   }
-  _botaoAmigo(c) {
-    if (document.documentElement.dataset.ui !== 'v3' || !this.online || c.isPlayer || !c._playerId || this._amigosPedidos?.has(c._playerId)) return '';
-    (this._amigosPedidos ||= new Set());
-    return `<button class="sb-amigo" data-amigo="${c._playerId}">${tr('+AMIGO')}</button>`;
-  }
-  _ligarAmigoPlacar() {
-    const cols = this.el.sbCols;
-    if (!cols || cols._amigoLigado) return;
-    cols._amigoLigado = true;
-    cols.addEventListener('click', async (ev) => {
-      const b = ev.target.closest('button.sb-amigo');
-      if (!b) return;
-      const pid = b.dataset.amigo;
-      b.disabled = true; b.textContent = '…';
-      try {
-        const r = await fetch('/api/social', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'request', target: pid }), signal: AbortSignal.timeout(12000) });
-        const out = await r.json().catch(() => ({}));
-        if (r.ok) {
-          (this._amigosPedidos ||= new Set()).add(pid);
-          b.textContent = tr('PEDIDO ENVIADO');
-          return;
-        }
-        b.textContent = tr({ session_expired: 'ENTRE NA CONTA', rate_limited: 'CALMA…', blocked: 'INDISPONÍVEL', not_found: 'SEM CONTA', self_action: 'VOCÊ :-)' }[out.error] || 'NÃO DEU');
-      } catch { b.textContent = tr('SEM REDE'); }
-      setTimeout(() => { b.disabled = false; }, 4000);
-    });
+  _quadroDoPlacar() {
+    const { arena, ctf } = this;
+    return {
+      arena, ctf, online: this.online, resultado: this._resultado, conversoes: this.arenaSwitched, corpos: this.combatants,
+      resta: ctf ? this.ctfMatchLeft : this.timeLeft, rodada: this.roundNum, rodadas: this._inspectionTotalRounds || this.roundsMax,
+      pontos: arena ? { E: this._teamPopulation('E'), B: this._teamPopulation('B') } : this.roundsWon,
+      nomes: { E: this._teamName('E'), B: this._teamName('B') },
+    };
   }
   _showScoreboard(v) {
     if (v && this._entradaTravada) return;
-    if (this.objective?.renderScoreboard) {
-      if (v) this.objective.renderScoreboard();
-      this.el.scoreboard.classList.toggle('hidden', !v);
-      this.el.hud.classList.toggle('sb-on', !!v);
-      return;
-    }
-    if (v) {
-      const r = this._resultado;
-      const totalRounds = this._inspectionTotalRounds || this.roundsMax;
-      const clock = this.ctf ? Math.max(0, Math.ceil(this.ctfMatchLeft)) : Math.max(0, Math.ceil(this.timeLeft));
-      const clockText = this.arena ? tr('VIRA-CASACA') : `${Math.floor(clock / 60)}:${String(clock % 60).padStart(2, '0')}`;
-      const crest = (side) => String(side || 'E').toLowerCase();
-      const scoreE = this.arena ? this._teamPopulation('E') : this.roundsWon.E;
-      const scoreB = this.arena ? this._teamPopulation('B') : this.roundsWon.B;
-      const status = this.arena ? `${tr('CONVERSÕES')}: ${this.arenaSwitched}` : `RODADA ${this.roundNum}/${totalRounds}`;
-      document.querySelector('#scoreboard h3').innerHTML =
-        (r ? `<span class="sb-result">${r.titulo}</span><span class="sb-result-sub">${r.sub}</span>` : '') +
-        `<span class="sb-clock">${status} · <em>${clockText}</em></span>` +
-        `<span class="sb-score"><b class="tp"><img class="sb-crest" src="/${urlDoBrasao(crest('E'))}" alt=""><span class="sb-team-name">${this._teamName('E')}</span><strong class="sb-score-num">${scoreE}</strong></b>` +
-        `<span class="sb-vs">VS</span><b class="tb"><strong class="sb-score-num">${scoreB}</strong><span class="sb-team-name">${this._teamName('B')}</span><img class="sb-crest" src="/${urlDoBrasao(crest('B'))}" alt=""></b></span>`;
-      // no CTF ordena por capturas (depois kills); senão por kills
-      const rank = this.ctf ? (a, b) => (b.captures || 0) - (a.captures || 0) || b.kills - a.kills : (a, b) => b.kills - a.kills;
-      /* DUAS COLUNAS COM BRASÃO (referência 08_placar, pedido do dono 07/08: "na tela de
-         placar, temos que pôr o brasão de cada time e alinhar as informações à coluna de
-         cada um"). O brasão é o MESMO arquivo que estampa a bandeira CTF (img/brasoes/),
-         lido pela letra do LADO: online a facção do jogador é a categoria do corpo
-         (C/F/U/M/P), que escolhe as mãos e não o time. */
-
-      const coluna = (side) => {
-        const linhas = [...this.combatants].filter(c => c.team === side && !c._objectiveNpc).sort(rank).map((c, i) => {
-          const score = Math.max(0, c.kills * 100 + (c.captures || 0) * 250 - c.deaths * 20);
-          const ping = 12 + ((c.kills * 7 + c.deaths * 3 + i * 5) % 18);
-          const pid = (c.isPlayer || c._netBot === false) && PLAYER_ID.test(c._playerId || '') ? c._playerId : '';
-          const char = /^[\w-]+$/.test(c.def?.id || '') ? c.def.id : '';
-          const avatar = pid || char;
-          return (
-          `<tr data-player-id="${pid}" data-av-kind="${pid ? 'player' : 'character'}" data-av="${avatar}"${c.isPlayer ? ' class="me"' : ''}>
-            <td class="sb-n">${escapeClanName(c.name, c.clanTag)}${c.isPlayer ? ' ★' : ''}${this._botaoAmigo(c)}</td><td>${c.kills}</td><td>${c.deaths}</td><td class="sb-points">${score}</td><td class="sb-ping">${ping}</td>${this.ctf ? `<td>${c.captures || 0}</td>` : ''}</tr>`
-          );
-        }).join('');
-        return `<div class="sb-col ${side === 'E' ? 'tp' : 'tb'}${this.ctf ? ' ctf' : ''}">
-          <div class="sb-chead"><span class="sb-team"><img class="sb-crest" src="/${urlDoBrasao(crest(side))}" alt=""><b>${tr('JOGADOR')}</b></span><span>K</span><span>D</span><span>SCORE</span><span>PING</span>${this.ctf ? '<span class="sb-cap">CAP.</span>' : ''}</div>
-          <table><thead><tr><th>${tr('JOGADOR')}</th><th>K</th><th>D</th><th>SCORE</th><th>PING</th>${this.ctf ? '<th>CAP.</th>' : ''}</tr></thead>
-          <tbody>${linhas}</tbody></table></div>`;
-      };
-      document.getElementById('sb-cols').innerHTML = coluna('E') + coluna('B');
-      this._ligarAmigoPlacar();
-    }
-    this.el.scoreboard.classList.toggle('hidden', !v);
-    /* game.js:5933 — DEFEITO DO PRINT: "TIME B LEVARAM O ROUND" atravessando POR
-       TRÁS do painel do placar. Os dois nascem no MESMO instante (`_endRound` chama
-       `_banner()` e `_showScoreboard(true)`) e as duas caixas se cruzam por construção:
-       o #round-banner mora em top:30% (em 655 px de altura = 196 px, bloco de ~100 px) e
-       o #scoreboard é centrado em 50% com altura de painel de 8-10 linhas. O texto do
-       banner é mais largo que o painel, então ele SAI pelos dois lados e lê como se
-       atravessasse o painel. Aqui o HUD declara o estado; quem resolve a geometria é o
-       CSS (`#hud.sb-on #round-banner`, style.css), que sobe o banner pra faixa livre
-       acima do painel e reduz o corpo — o mesmo empilhamento das telas 08 e 09 da
-       referência (título em cima, painel embaixo, nada se cruzando). */
-    this.el.hud.classList.toggle('sb-on', !!v);
+    if (this.objective?.renderScoreboard) { if (v) this.objective.renderScoreboard(); }
+    else if (v) this.hud.placar.preenche(this._quadroDoPlacar());
+    this.hud.placar.mostra(v);
   }
   _updateWeaponHud() {
     this.hud.armas.mostra({ jogador: this.player, comFlash: this._flashLiberada(), semFim: this._municaoInfinita() });
