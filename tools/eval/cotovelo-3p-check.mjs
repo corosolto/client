@@ -12,13 +12,17 @@
                   no lugar certo com o braço torcido por dentro também reprova
      CT3 SALTO    o cotovelo anda por quadro no máximo TETO_SALTO_M a mais do que o clipe andou
      CT4 PALMA    palma a ≤ TETO_PEGADA_M do alvo (lib/grip-tolerancia.mjs)
+     CT5 TREMOR   correndo, a arma anda por quadro no máximo TREMOR_MAX (lib/tremor-arma.mjs), o teto do
+                  PS6 da postura-check.mjs, que no portão só cobra os corpos-base: aqui entram as skins
+   Corpos: os quatro de referência e toda skin aprovada com `gripProfile` no manifesto. As de mascote
+   (IK_L_SKIP) não têm IK de apoio: nelas CT4 não se aplica, o resto sim.
    A recarga com o pack de clipes desliga o IK: ali o cotovelo é do clipe e só o censo a mostra.
 
    MUTANTES: polo-invertido (CT1), dobra-torcida (CT2, com CT1 verde), treme (CT3), alcance-ignorado
    (CT2, com alvo longe), ik-mudo (CT4).
 
-   VERMELHO CONHECIDO: --corpos=mandrake+mandrake-cyborg. Nas 18 skins `mint24-curl-v1` com IK, o CCD
-   da mão da arma (stabilizeCarry, glbchars.js) sobe o cotovelo andando e correndo.
+   VERMELHO CONHECIDO: as skins com `gripProfile` andando e correndo. O alvo da mão da arma
+   (stabilizeCarry, glbchars.js) sobe o cotovelo.
 
    uso: node tools/eval/cotovelo-3p-check.mjs [--mutante=<nome> | --corpos=<id>,<id>+<skin>]
         node tools/eval/cotovelo-3p-check.mjs --elenco [--json=<arquivo>]   todos os corpos e armas longas; não reprova
@@ -30,6 +34,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createCharacterRuntime } from './character-model-node.mjs';
 import { characterAssets } from './character-assets-node.mjs';
 import { TETO_PEGADA_M } from './lib/grip-tolerancia.mjs';
+import { TREMOR_MAX } from './lib/tremor-arma.mjs';
 import { criarMedidor, foraDoSetor, quantil, RETO_GRAUS, SETOR_GRAUS } from './lib/cotovelo.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -37,13 +42,17 @@ const args = process.argv.slice(2);
 const opcao = (n) => args.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) || '';
 const fonte = (rel) => fs.readFileSync(path.join(root, 'public', rel), 'utf8');
 const DT = 1 / 60;
-const REFERENCIA = opcao('corpos') ? opcao('corpos').split(',') : ['mandrake', 'padati', 'lobisomem', 'hipster'];
+const OURO = ['mandrake', 'padati', 'lobisomem', 'hipster'];
+const SKINS = Object.entries(JSON.parse(fonte('models/skins/manifest.json')).skins)
+  .filter(([, s]) => s.approved && s.gripProfile).map(([id, s]) => `${s.character}+${id}`);
+if (!SKINS.length) throw new Error('nenhuma skin aprovada com gripProfile no manifesto: nada a concluir');
+const REFERENCIA = opcao('corpos') ? opcao('corpos').split(',') : [...OURO, ...SKINS];
 const ARMAS_REF = ['ak', 'awp', 'mp5'];
 /* O mesmo teto de salto da mão em tp-rajada-check.mjs; o CCD de hoje chega a 1,5 cm. */
 const TETO_SALTO_M = 0.02;
 
 // [estado, quadros, andando, velocidade, de costas, lateral]
-const ROTEIRO = [['parado', 45, 0, 0], ['andando', 60, 1, 1.1], ['correndo', 60, 1, 1.9], ['parado', 30, 0, 0],
+const ROTEIRO = [['parado', 45, 0, 0], ['andando', 60, 1, 1.1], ['correndo', 60, 1, 1.9], ['correndo-tudo', 60, 1, 5.4], ['parado', 30, 0, 0],
   ['atirando', 40, 0, 0], ['andando-atirando', 40, 1, 1.1], ['agachado', 45, 0, 0], ['agachado-andando', 45, 1, 1], ['parado', 30, 0, 0]];
 const RECARGA = (nome) => [['parado', 30, 0, 0], [nome, 72, 0, 0], ['parado', 30, 0, 0]];
 const LADOS = [['lado', 45, 1, 1.8, false, 1.8], ['lado', 45, 1, 1.8, false, -1.8], ['costas', 45, 1, 1.1, true, 0], ['parado', 20, 0, 0]];
@@ -70,8 +79,8 @@ function trocar(texto, de, para) {
   return n;
 }
 
-async function abrir(trocas = {}) {
-  const rt = await createCharacterRuntime(root, fonte('js/glbchars.js'), trocas);
+async function abrir(trocas = {}, glb = (s) => s) {
+  const rt = await createCharacterRuntime(root, glb(fonte('js/glbchars.js')), trocas);
   const { WEAPON_IDS, ONE_HANDED } = await import(pathToFileURL(path.join(root, 'public/js/weapons.js')));
   const { GLTFLoader } = await import(pathToFileURL(path.join(root, 'public/vendor/addons/loaders/GLTFLoader.js')));
   const presos = [];
@@ -95,7 +104,7 @@ function rodar(rt, def, arma, roteiro, { ik = true, ...opts } = {}) {
   if (!ik) { c.ikL = null; c.tpMount.rArm = null; }
   if (!opts.preview) c.aimPitch = 0;
   for (let i = 0; i < 20; i++) c.update(DT, 0, true, 0);
-  const quadros = [];
+  const quadros = [], caixa = new rt.THREE.Box3().setFromObject(b.group), alt = caixa.max.y - caixa.min.y;
   for (const [estado, n, anda, vel, costas = false, lateral = 0] of roteiro) {
     c.setCrouch(estado.startsWith('agachado'));
     if (estado.startsWith('recarga')) c.reload(1.2);
@@ -103,7 +112,8 @@ function rodar(rt, def, arma, roteiro, { ik = true, ...opts } = {}) {
       if (estado.includes('atirando') && i % 6 === 0) c.shoot();
       c.update(DT, anda, true, vel, costas, lateral);
       b.group.updateMatrixWorld(true);
-      quadros.push({ estado, L: rt.medidor.braco(c, 'L'), R: rt.medidor.braco(c, 'R'), palma: c._upperName ? null : rt.medidor.palmaAlvo(c) });
+      quadros.push({ estado, L: rt.medidor.braco(c, 'L'), R: rt.medidor.braco(c, 'R'), palma: c._upperName ? null : rt.medidor.palmaAlvo(c),
+        arma: c.model.worldToLocal(c.tpMount.mount.children[0].getWorldPosition(new rt.THREE.Vector3())).divideScalar(alt) });
     }
   }
   return quadros;
@@ -114,13 +124,14 @@ const graus = (r) => r * 180 / Math.PI;
 function resumir(quadros, clipe) {
   const g = {};
   quadros.forEach((q, k) => {
-    const o = g[q.estado] ||= { n: 0, giroL: [], giroR: [], clipeL: [], clipeR: [], interno: [], dobra: [], salto: [], palma: [], alcance: [], polo: [] };
+    const o = g[q.estado] ||= { n: 0, giroL: [], giroR: [], clipeL: [], clipeR: [], interno: [], dobra: [], salto: [], palma: [], alcance: [], polo: [], tremor: [] };
     o.n++;
     for (const s of ['L', 'R']) {
       o[`giro${s}`].push(q[s].giro); o[`clipe${s}`].push(clipe[k][s].giro);
       o.interno.push(q[s].interno); o.dobra.push(graus(q[s].eixo.angleTo(clipe[k][s].eixo)));
       if (k) o.salto.push(q[s].cotovelo.distanceTo(quadros[k - 1][s].cotovelo) - clipe[k][s].cotovelo.distanceTo(clipe[k - 1][s].cotovelo));
     }
+    if (k && q.estado === quadros[k - 1].estado && q.estado.startsWith('correndo')) o.tremor.push(q.arma.distanceTo(quadros[k - 1].arma));
     if (q.L.giro !== null) o.polo.push(2 * q.L.flexao * Math.sin(Math.abs(q.L.giro - 45) * Math.PI / 360));
     if (q.palma) { o.palma.push(q.palma.erro); o.alcance.push(q.palma.foraDeAlcance); }
   });
@@ -135,12 +146,13 @@ const CLAUSULAS = {
   CT2: (o) => maior(o.interno) > RETO_GRAUS ? `braço reto: ${maior(o.interno).toFixed(0)}°` : maior(o.dobra) >= 90 && `dobradiça a ${maior(o.dobra).toFixed(0)}° da do clipe`,
   CT3: (o) => maior(o.salto) > TETO_SALTO_M && `cotovelo salta ${cm(maior(o.salto))} cm a mais que o clipe num quadro`,
   CT4: (o) => maior(o.palma) > TETO_PEGADA_M && `palma a ${cm(maior(o.palma))} cm do alvo`,
+  CT5: (o) => maior(o.tremor) > TREMOR_MAX && `arma anda ${maior(o.tremor).toFixed(3)} alturas num quadro`,
 };
 
-async function medirReferencia(trocas) {
-  const rt = await abrir(trocas), linhas = [];
+async function medirReferencia(corpos = REFERENCIA, trocas, glb) {
+  const rt = await abrir(trocas, glb), linhas = [];
   try {
-    for (const id of REFERENCIA) {
+    for (const id of corpos) {
       const [corpo, skinId = null] = id.split('+'), base = rt.CHARACTERS.find((c) => c.id === corpo);
       await rt.assets.seed(corpo, skinId);
       const def = skinId ? { ...base, skinId } : base, clipe = rodar(rt, def, ARMAS_REF[0], ROTEIRO, { ik: false });
@@ -148,7 +160,7 @@ async function medirReferencia(trocas) {
         linhas.push({ corpo: id, arma, estado, falhas: Object.entries(CLAUSULAS).map(([k, f]) => [k, f(o)]).filter((x) => x[1]), o });
       }
     }
-    if (linhas.length !== REFERENCIA.length * ARMAS_REF.length * new Set(ROTEIRO.map((r) => r[0])).size) throw new Error('faltou par corpo × arma × estado: nada a concluir');
+    if (linhas.length !== corpos.length * ARMAS_REF.length * new Set(ROTEIRO.map((r) => r[0])).size) throw new Error('faltou par corpo × arma × estado: nada a concluir');
     return linhas;
   } finally { rt.cleanup(); }
 }
@@ -157,7 +169,7 @@ const com = (linhas, c, arma) => linhas.filter((l) => (!arma || l.arma === arma)
 async function rodarMutante(nome) {
   const m = MUTANTES[nome];
   if (!m) throw new Error(`mutante desconhecido: ${nome}; há ${Object.keys(MUTANTES).join(', ')}`);
-  const linhas = await medirReferencia(m.fontes()), pegas = com(linhas, m.quer, m.arma);
+  const linhas = await medirReferencia(m.corpos || OURO, m.fontes?.(), m.glb), pegas = com(linhas, m.quer, m.arma);
   if (!pegas.length) { console.error(`RÉGUA CEGA: ${nome} passou por ${m.quer}`); return false; }
   if (m.verde && com(linhas, m.verde, m.arma).length) { console.error(`${nome}: ${m.verde} devia seguir verde`); return false; }
   const l = pegas[0];
@@ -167,14 +179,14 @@ async function rodarMutante(nome) {
 
 async function normal() {
   const linhas = await medirReferencia(), ruins = linhas.filter((l) => l.falhas.length);
-  console.log('estado             giro E p5/p50/p95     giro D p5/p50/p95     interno máx  dobra máx  salto máx  palma máx');
+  console.log('estado             giro E p5/p50/p95     giro D p5/p50/p95     interno máx  dobra máx  salto máx  palma máx  tremor máx');
   for (const estado of new Set(linhas.map((l) => l.estado))) {
     const os = linhas.filter((l) => l.estado === estado).map((l) => l.o), junta = (k) => sabidos(os.flatMap((o) => o[k]));
     const tres = (k) => [0.05, 0.5, 0.95].map((p) => quantil(junta(k), p).toFixed(0).padStart(5)).join('');
-    console.log(estado.padEnd(18), tres('giroL'), '     ', tres('giroR'), '     ', `${maior(junta('interno')).toFixed(0)}°`.padStart(9), `${maior(junta('dobra')).toFixed(0)}°`.padStart(10), `${cm(maior(junta('salto')))} cm`.padStart(10), `${cm(maior(junta('palma')))} cm`.padStart(10));
+    console.log(estado.padEnd(18), tres('giroL'), '     ', tres('giroR'), '     ', `${maior(junta('interno')).toFixed(0)}°`.padStart(9), `${maior(junta('dobra')).toFixed(0)}°`.padStart(10), `${cm(maior(junta('salto')))} cm`.padStart(10), `${cm(maior(junta('palma')))} cm`.padStart(10), maior(junta('tremor')).toFixed(3).padStart(11));
   }
   for (const l of ruins) console.error(`✗ ${l.corpo}/${l.arma}/${l.estado}: ${l.falhas.map((f) => f.join(' ')).join('; ')}`);
-  if (ruins.length) console.error('COTOVELO 3P VERMELHO: o solver do braço (public/js/handik.js, chamado em glbchars.js) deixou a pose fora do que o clipe e o corpo permitem.');
+  if (ruins.length) console.error('COTOVELO 3P VERMELHO: o solver do braço (public/js/handik.js) ou o alvo que glbchars.js lhe dá deixou a pose fora do que o clipe e o corpo permitem.');
   else console.log(`COTOVELO 3P VERDE: ${REFERENCIA.length} corpos × ${ARMAS_REF.length} armas`);
   return !ruins.length;
 }
