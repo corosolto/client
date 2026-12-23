@@ -236,6 +236,7 @@
         "mode-announcements.js",
         "placar.js",
         "radar.js",
+        "radio-na-tela.js",
         "screenquery.js",
         "status-hud.js",
         "tp/hud.js",

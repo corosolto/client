@@ -884,18 +884,11 @@ class Netcode {
     } catch { /* ctx mudo */ }
   }
   _radioLog(ent, mine) {
-    const radioLog = this.game.el?.radioLog;
-    if (!radioLog) return;
     const lines = mine
       ? ['Contato!', 'Tô vendo um aqui!', 'Inimigo na minha frente!', 'Cobre eu que eu vou!']
       : ['Achei um!', 'Tá aqui, ó!'];
-    const log = document.createElement('div');
-    log.className = 'radio-line';
-    log.style.opacity = mine ? '1' : '0.75';
-    log.textContent = `${ent.name} (RÁDIO): ${lines[(Math.random() * lines.length) | 0]}`;
-    radioLog.appendChild(log);
-    setTimeout(() => log.remove(), 3600);
-    while (radioLog.children.length > 3) radioLog.firstChild.remove();
+    this.game.hud.radio.diz(`${ent.name} (RÁDIO): ${lines[(Math.random() * lines.length) | 0]}`,
+      { duraMs: 3600, opacidade: mine ? '1' : '0.75' });
   }
 
   // Tiro posicional de um remoto: som atenuado por distância, com pan pelo lado da câmera, e

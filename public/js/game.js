@@ -2821,26 +2821,15 @@ export class Game {
     this.sfx.characterVoice(this.playerCharId, 'radio', {
       fallbackFaction: this._voiceKey(this.playerTeam), interrupt: true,
     });
-    const log = document.createElement('div');
-    log.className = 'radio-line';
-    log.textContent = `${this.player.name} (${tr('RÁDIO')}): ${item}` +
-      (routeSecs ? ` · ROTA ${routeSecs.toFixed(0)}s` : '');
-    this.el.radioLog.appendChild(log);
-    setTimeout(() => log.remove(), 4200);
-    while (this.el.radioLog.children.length > 3) this.el.radioLog.firstChild.remove();
+    this.hud.radio.diz(`${this.player.name} (${tr('RÁDIO')}): ${item}` +
+      (routeSecs ? ` · ROTA ${routeSecs.toFixed(0)}s` : ''), { duraMs: 4200 });
   }
 
   /* ================= mecânicas das vertical slices =================
      Helpers pequenos e testáveis: a ficha vive no motor sem espalhar condicionais de
      personagem por dano, movimento, rádio e CTF. Nenhum deles altera dano ou velocidade. */
   _abilityNotice(text, life = 3200) {
-    if (!this.el?.radioLog) return;
-    const log = document.createElement('div');
-    log.className = 'radio-line ability-line';
-    log.textContent = text;
-    this.el.radioLog.appendChild(log);
-    setTimeout(() => log.remove(), life);
-    while (this.el.radioLog.children.length > 3) this.el.radioLog.firstChild.remove();
+    this.hud.radio.diz(text, { duraMs: life, classe: ' ability-line' });
   }
 
   _resetSliceAbilities() {
@@ -8043,14 +8032,8 @@ export class Game {
       ? ['Contato!', 'Tô vendo um aqui!', 'Inimigo na minha frente!', 'Cobre eu que eu vou!']
       : ['Achei um!', 'Tá aqui, ó!'];
     if (!mine && Math.random() < 0.6) return;             // inimigo fala menos (não entrega tudo)
-    const log = document.createElement('div');
-    log.className = 'radio-line';
-    log.style.opacity = mine ? '1' : '0.75';
-    log.textContent = `${b.name} (RÁDIO): ${lines[(Math.random() * lines.length) | 0]}` +
-      (target === this.player ? ' — é você!' : '');
-    this.el.radioLog.appendChild(log);
-    setTimeout(() => log.remove(), 3600);
-    while (this.el.radioLog.children.length > 3) this.el.radioLog.firstChild.remove();
+    this.hud.radio.diz(`${b.name} (RÁDIO): ${lines[(Math.random() * lines.length) | 0]}` +
+      (target === this.player ? ' — é você!' : ''), { duraMs: 3600, opacidade: mine ? '1' : '0.75' });
     try {
       this.sfx.characterVoice(b.def?.id, 'radio', {
         fallbackFaction: this._voiceKey(b.team), interrupt: false,
@@ -9660,7 +9643,7 @@ export class Game {
     this.el.matchEnd.classList.add('hidden');
     this.hud.bandeiras.esconde();   // sem isto a faixa de bandeiras sobrevive para a próxima partida
     this.el.killfeed.innerHTML = '';
-    this.el.radioLog.innerHTML = '';
+    this.hud.radio.limpa();
     this.el.radioMenu.classList.add('hidden');
     this.el.emoteWheel?.classList.add('hidden'); this.emoteOpen = false;
     this.el.mkBanner.classList.remove('show');
