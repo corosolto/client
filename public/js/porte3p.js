@@ -54,6 +54,7 @@ export class Porte3P {
       const clip = this.adapta(nome, porte.clips, porte.ref);
       if (clip) ctrl.actions[nome] = ctrl.mixer.clipAction(clip);
     }
+    this._parados = congelados(ctrl.actions.idle_baixo?.getClip(), ctrl.model);
     const recarga = this.adapta('reload_rifle', extras.clips, extras.ref);
     if (recarga) this._camada = this._monta(recarga);
     this.pronto = true;
@@ -88,9 +89,13 @@ export class Porte3P {
     entra.time = (f - Math.floor(f)) * entra.getClip().duration;
   }
 
+  // o mixer não reescreve trilha constante: sem isto o giro de quadril do jogo somaria a cada quadro
+  _guarda() { for (const b of this._parados) this.ctrl._guardarTpPose(b); this.ctrl._tpFrontPoseAtiva = true; }
+
   /* Depois do mixer: recarga com peso inteiro do quadril para cima (a camada do mixer divide meio a meio com a base). */
   depois(dt) {
     const c = this.ctrl, nome = c.curName || '';
+    if (nome === 'idle_baixo') this._guarda();
     const seguindo = this.pronto && (this.recarregando || (!this._mira && (nome === 'sprint_rifle' || nome === 'idle_baixo' || (nome === 'run' && !liga(2)))));
     const alvo = seguindo ? 0 : 1;
     if (alvo !== this._para) { this._de = this.k; this._para = alvo; this._t = 0; this._dur = alvo ? MIRA_ENTRA_S : (this.recarregando ? RECARGA_ENTRA_S : MIRA_SAI_S); }
@@ -160,6 +165,14 @@ export class Porte3P {
     ctrl.ikL.endOffset.copy(PALMA_NA_GUARDA).divideScalar(cm);
     this._apoio = { escala: cm / 100 };
   }
+}
+
+// ossos cuja rotação não muda no clipe inteiro
+function congelados(clip, model) {
+  const nomes = new Set();
+  for (const { name, values: v } of clip?.tracks || []) if (name.endsWith('.quaternion') && v.every((x, i) => Math.abs(x - v[i % 4]) < 1e-5)) nomes.add(name.slice(0, -11));
+  const l = []; model.traverse((o) => { if (o.isBone && nomes.has(o.name)) l.push(o); });
+  return l;
 }
 
 function poseAbsoluta(clip, ref, osso, t) {

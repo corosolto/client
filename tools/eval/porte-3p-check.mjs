@@ -24,6 +24,7 @@ const MUTANTES = {
   'relogio-adiantado': ['PT5', PORTE, 'encaixa: 2.75,', 'encaixa: 2.2,'],
   'mao-atrasada': ['PT5', PORTE, 'volta: 3.292 }', 'volta: 4.4 }'],
   'solta-cedo': ['PT5', PORTE, 'sai: 1.292,', 'sai: 1.02,'],
+  'parado-deriva': ['PT7', PORTE, 'if (nome === \'idle_baixo\') this._guarda();', ''],
   'vaza-no-elenco': ['PT6', PORTE, "!skin && def.id === 'mandrake' && arma === 'ak'", "arma !== 'knife'"],
 };
 if (process.argv.includes('--self-test')) {
@@ -105,6 +106,12 @@ regra('PT5', a0 <= 1.02 && a1 >= 1.27 && a1 <= 1.6 && b0 >= 2.45 && b0 <= 2.77 &
 const maxDedo = [dedoParado, dedoSprint, dedoMira].map((l) => Math.max(...l)), cz = [cruzaParado, cruzaSprint, cruzaMira];
 regra('PT4', Math.max(...maxDedo) <= 3 && Math.max(...punhoParado) <= 3 && Math.min(...cz) >= 60, `mão fechada: ponta de dedo mais longe da arma, esquerda ${maxDedo.map((x) => x.toFixed(1)).join('/')} cm (parado/sprint/mira), direita ${Math.max(...punhoParado).toFixed(1)} cm (≤3); dedos cruzam o cano a ${cz.map((x) => x.toFixed(0)).join('/')}° (≥60)`);
 if (process.argv.includes('--tabela')) for (const ms of [1, 33, 50, 80, 120]) linhas.push(`   entrada ${String(ms).padStart(3)} ms: ${curva(tiroCorrendo(await monta(`?porte=1234&mirams=${ms}`)))}`);
+// PT7: o parado é um quadro congelado e o mixer não reescreve trilha que não muda: o que o jogo soma por cima não pode acumular
+{ const pose = () => { const l = []; c.model.traverse((o) => { if (o.isBone) l.push([o.name, o.quaternion.clone()]); }); return l; }, girar = (g) => { c.group.rotation.y += g / G; }, lado = () => Math.atan2(cano().x, cano().z) * G;
+  c.group.rotation.y = 0; anda(60, 5.35); anda(260); const antes = pose(), ladoAntes = lado(), fase = c.cur.time; for (const g of [40, -60, 90, -70]) { girar(g); anda(25); } c.flinch({ x: 1, z: 0 }); c.aimPitch = 0.3; anda(60); c.aimPitch = 0; c.group.rotation.y = 0; anda(240);
+  for (let i = 0; i < 400 && Math.abs(c.cur.time - fase) > 0.009; i++) anda(1);   // mesma fase da respiração
+  let pior = ['', 0]; pose().forEach(([n, q], i) => { const d = q.angleTo(antes[i][1]) * G; if (d > pior[1]) pior = [n, d]; });
+  regra('PT7', pior[1] <= 3 && Math.abs(lado() - ladoAntes) <= 3, `depois de girar, mirar para cima e ser atingido, o parado volta: osso mais longe ${pior[0]} ${pior[1].toFixed(1)}°, cano ${Math.abs(lado() - ladoAntes).toFixed(1)}° (≤3°, o de PT1)`); }
 // PT6: o resto do elenco e das armas não ganha o controlador
 const fora = []; for (const [id, arma] of [['padati', 'ak'], ['lobisomem', 'ak'], ['mandrake', 'awp'], ['skin', 'ak']]) { try { const m = await monta('?porte=1234', id, arma); fora.push([`${id}/${arma}`, !!m.c.porte]); } catch (e) { fora.push([`${id}/${arma} (${e.message.slice(0, 40)})`, null]); } }
 regra('PT6', fora.every(([, p]) => p === false), `fora da prova: ${fora.map(([n, p]) => `${n} ${p === null ? 'não montou' : p ? 'COM porte' : 'sem'}`).join(', ')}`);
