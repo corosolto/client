@@ -588,7 +588,7 @@ export function buildQuebrada(scene, T) {
      mesa do bar, o ponto de ônibus, a barraca e a barricada sem estrangular o corredor —
      e cada uma dessas peças é uma unidade de cover que a MAP5 conta.
      A calçada sobe 0,02 m e o meio-fio tem 0,14 m: os dois ficam ABAIXO do degrau de 0,30 m
-     que o corpo sobe (game.js `_collide` só bloqueia colisor com maxY > 0,30), então nem o
+     que o corpo sobe (movimento.js `_collide` só bloqueia colisor com maxY > 0,30), então nem o
      jogador nem o flood-fill das réguas tropeçam neles. Por isso o meio-fio vai com
      `collide:false`: dar-lhe colisor não mudaria o andar e só engordaria a lista quente. */
   const RUA_Z0 = -20, RUA_Z1 = 24, RUA_D = RUA_Z1 - RUA_Z0, RUA_ZC = (RUA_Z0 + RUA_Z1) / 2;

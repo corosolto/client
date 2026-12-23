@@ -1401,7 +1401,7 @@ export function buildCorrego(scene, T) {
     { ax: -8.2, az: -16.9, bx: -4.6, bz: -11.45, y: S_LAJE, meiaL: 0.55 },
     { ax: -16.43, az: -21.7, bx: -16.43, bz: -23.6, y: S_LAJE, meiaL: 0.5, topo: true },
   ];
-  /* alcance do pulo MEDIDO no game.js (vel 5,0 / g 20,6 / PLAYER_SPEED 5,35): 2,60 m
+  /* alcance do pulo MEDIDO no movimento.js (vel 5,0 / g 20,6 / PLAYER_SPEED 5,35): 2,60 m
      no plano, apex 0,61 m — vaos <= 2,2 (x0,85) e subidas por pulo <= 0,5. BUG-85. */
   const TAMPOS = [
     { x: -12.5, z: -8.8, y: 0.52 },   // degrau de entrada (0,52 <= 0,55 do corpo);
@@ -1612,7 +1612,7 @@ export function buildCorrego(scene, T) {
   for (const sz of [-1, 1]) linha(0, sz * 35.5, 0, sz * 30.5, 1.6, 0.3);
 
   /* ARESTA TAMBÉM PRECISA SER SUBÍVEL, não só desimpedida: sem a cláusula de altura o
-     A* liga o fundo (−1,75) ao passeio (0). 0,55 m = STEP_H do game.js — bot e corpo concordam no degrau. */
+     A* liga o fundo (−1,75) ao passeio (0). 0,55 m = STEP_H do movimento.js — bot e corpo concordam no degrau. */
   const DEGRAU_WP = 0.55;
   const segClear = (a, b) => {
     let y0 = groundHeightAt(a.x, a.z);
