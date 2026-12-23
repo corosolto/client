@@ -21,12 +21,17 @@ const flag = extrai(/^(const HD_Q = [^\n]+)$/m, 'flag HD');
 const politica = extrai(/^(function nivelHDAgora\(\) \{[^\n]+\})$/m, 'política HD');
 const montagem = extrai(/^(  window\.__game = game;\n(?=  \/\* RÉGUA:launch-race nascimento fim)[\s\S]*?)^  \/\* Resto das armas/m, 'montagem HD');
 const mensagens = {
-  kit: 'HD-MENU: o controlador deve receber o kit do Córrego',
+  kit: 'HD-MENU: o controlador deve receber o kit do mapa selecionado',
   solta: 'HD-MENU: o lançamento deve liberar a carga com ?hd=1',
-  importa: 'HD-MENU: o importador deve pedir o módulo do Córrego',
+  importa: 'HD-MENU: o importador deve pedir o módulo do mapa selecionado',
+  optIn: 'HD-MENU: o mapa deve ficar no nivel 0 sem ?hd=1',
 };
 const mutantes = new Map([
   ['sem-id-no-registro', ['[game._mapId]', '[undefined]', mensagens.kit]],
+  ['lajes-ausente', ["lajes: ['./map_lajes_hd.js', 'aplicaLajesHD', {}, 'so-com-flag'],", '', mensagens.kit]],
+  ['lajes-liga-sozinho', ["lajes: ['./map_lajes_hd.js', 'aplicaLajesHD', {}, 'so-com-flag'],",
+    "lajes: ['./map_lajes_hd.js', 'aplicaLajesHD', {}],", mensagens.optIn]],
+  ['lajes-modulo-errado', ["lajes: ['./map_lajes_hd.js'", "lajes: ['./map_corrego_hd.js'", mensagens.kit]],
   ['kit-nulo', ['kit: kitHD, importa:', 'kit: null, importa:', mensagens.kit]],
   ['sem-solta', ['  hdCtl.solta();\n', '', mensagens.solta]],
   ['importa-errado', ['import(kitHD[0])', 'import(kitHD[1])', mensagens.importa]],
@@ -67,9 +72,7 @@ function compilaMontagem(nome) {
   `);
 }
 
-const id = 'corrego';
-const caminho = './map_corrego_hd.js';
-const exportacao = 'aplicaCorregoHD';
+async function verificaMapa(id, caminho, exportacao) {
 const mapId = seleciona(mapaDaSessao, mapasDoMenu, resolveMapId, { map: 'praca_poderes', mapPinned: true }, id);
 const game = bootGame(mapId, {
   textures: initTextures(), ctf: !!MAPS[mapId].ctfMode, settings: { allyBots: 0, enemyBots: 0 },
@@ -105,7 +108,7 @@ async function verifica(nome) {
     casos.push({ nivel, hdSegura, imports, aplicacoes, resultado, publicado: janela.__kitHD, handle });
   }
   const [normal, forcado] = casos;
-  assert.equal(normal.nivel, 0);
+  assert.equal(normal.nivel, 0, mensagens.optIn);
   assert.equal(normal.hdSegura, false);
   assert.deepEqual(normal.imports, []);
   assert.deepEqual(normal.aplicacoes, []);
@@ -129,6 +132,7 @@ try {
   await verifica(mutante);
   if (process.argv.includes('--mutantes')) {
     for (const [nome, [, , mensagem]] of mutantes) {
+      if (nome.startsWith('lajes-') && id !== 'lajes') continue;
       await assert.rejects(verifica(nome), (erro) =>
         erro.code === 'ERR_ASSERTION' && erro.message.split('\n')[0] === mensagem, nome);
       console.log(`Mutante rejeitado (${nome}): ${mensagem}`);
@@ -137,3 +141,8 @@ try {
 } finally {
   game.dispose();
 }
+
+}
+
+await verificaMapa('corrego', './map_corrego_hd.js', 'aplicaCorregoHD');
+await verificaMapa('lajes', './map_lajes_hd.js', 'aplicaLajesHD');
