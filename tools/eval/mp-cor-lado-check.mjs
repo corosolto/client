@@ -104,7 +104,7 @@ function partida({ def, team, online, espelho = false }) {
   H.seedRandom(12345);
   globalThis.__els = {};
   const g = new Game({
-    renderer: H.renderer, textures, sfx: H.sfx, settings: { bots: 4, quality: 'low', difficulty: 'normal', sens: 1 },
+    renderer: H.renderer, textures, sfx: H.sfx, montaHud: H.montaHud, settings: { bots: 4, quality: 'low', difficulty: 'normal', sens: 1 },
     playerCharId: def.id, playerTeam: id.side, playerFaction: id.faction,
     enemyFaction: espelho ? id.faction : id.enemyFac,
     nickname: 'SIM', mapId: 'praca_poderes', ctf: true, testMode: true, onQuit() {}, onMatchEnd() {},

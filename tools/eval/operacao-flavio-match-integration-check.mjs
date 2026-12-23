@@ -1,7 +1,7 @@
 // Integração de rodadas/relógio da escolta com os demais modos no Game real.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { Game as BaseGame, PCHAR, initTextures, renderer, sfx, seedRandom } from './harness.mjs';
+import { Game as BaseGame, PCHAR, initTextures, montaHud, renderer, sfx, seedRandom } from './harness.mjs';
 
 const mutation = process.argv.find(arg => arg.startsWith('--mutante='))?.slice(10) || null;
 let Game = BaseGame;
@@ -54,7 +54,7 @@ const check = (clause, fn) => {
 const makeGame = (mapId, { roundsMax = 3, ctf = false, arena = false, seed = 4100 } = {}) => {
   seedRandom(seed);
   let result = null;
-  const game = new Game({ renderer, textures, sfx,
+  const game = new Game({ renderer, textures, sfx, montaHud,
     settings: { bots: 2, quality: 'low', difficulty: 'normal', sens: 1 },
     playerCharId: PCHAR, playerTeam: 'E', playerFaction: 'E', enemyFaction: 'B', nickname: 'INTEGRATION',
     mapId, ctf, arena, roundsMax, testMode: true, dedicated: true,

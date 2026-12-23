@@ -18,7 +18,7 @@
         node tools/eval/passo-sim-check.mjs --mutar=sem-render-teto
 */
 import { readFileSync } from 'node:fs';
-import { Game, initTextures, renderer, sfx, PCHAR, seedRandom } from './harness.mjs';
+import { Game, initTextures, montaHud, renderer, sfx, PCHAR, seedRandom } from './harness.mjs';
 
 const MUTAR = (process.argv.slice(2).find((a) => a.startsWith('--mutar=')) || '').split('=')[1] || '';
 
@@ -60,7 +60,7 @@ const TEX = initTextures();
 seedRandom(4242);
 
 const game = new Game({
-  renderer, textures: TEX, sfx,
+  renderer, textures: TEX, sfx, montaHud,
   settings: { bots: 5, quality: 'low', difficulty: 'normal', sens: 1 },
   playerCharId: PCHAR, playerTeam: 'E', playerFaction: 'E', enemyFaction: 'B',
   nickname: 'REGUA', mapId: 'praca_poderes', ctf: false, testMode: true,
