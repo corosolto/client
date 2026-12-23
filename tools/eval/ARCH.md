@@ -51,7 +51,7 @@ faixas disjuntas simultaneamente com zero conflito de conteúdo.
 | **BOTS / JOGABILIDADE** | `223–227` `278–278` `311–322` `703–714` `4685–4806` `5996–6051` `6229–6485` `6568–6586` `7436–7801` `8228–8242` `8415–8445` `8531–9549` | — |
 | **MAPAS / MUNDO** | `1520–1576` `2989–3276` `6052–6203` `7817–7972` | `public/js/maps.js` `public/js/mapprops.js` `public/js/map_brasilia.js` `public/js/map_havan.js` `public/js/map_piscina.js` `public/js/map_piscinao_ramos.js` `public/js/map_ferrovelho.js` |
 | **GRÁFICOS / FX** | `2024–2033` `2149–2187` `3572–3586` `5160–5198` `5384–5458` | `public/js/bloom.js` `public/js/textures.js` `public/js/vao.js` `public/js/stylize.js` `public/js/gpuparticles.js` |
-| **UI / HUD / MENU** | `1500–1547` `3555–3577` `3593–3602` `3618–3637` `4862–4940` `5000–5053` `5070–5133` `9698–9706` `9764–9826` `9870–10007` | `public/js/main.js` `public/js/hud-partida.js` `public/js/radar.js` `public/style.css` `src/pages/index.astro` |
+| **UI / HUD / MENU** | `1501–1548` `3556–3578` `3594–3603` `3619–3638` `4863–4941` `5001–5043` `9608–9616` `9674–9736` `9780–9917` | `public/js/main.js` `public/js/hud-partida.js` `public/js/radar.js` `public/js/lista-abates.js` `public/js/icones-arma.js` `public/style.css` `src/pages/index.astro` |
 | **ÁUDIO** | — | `public/js/audio.js` |
 | **PERSONAGENS** | — | `public/js/characters.js` `public/js/glbchars.js` |
 | **SITE / BACKEND** | — | `src/` `supabase/` |
@@ -299,9 +299,6 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 4969 | `_hitmarker()` | 15 |
 | 4984 | `_dmgNumber()` | 20 |
 | 5004 | `_feed()` | 19 |
-| 5023 | `_skullIcon()` | 6 |
-| 5029 | `_killfeedWeaponIcon()` | 10 |
-| 5039 | `_wpnIcon()` | 64 |
 | 5103 | `_tracer()` | 30 |
 | 5133 | `_landingFx()` | 27 |
 | 5160 | `_puff()` | 39 |

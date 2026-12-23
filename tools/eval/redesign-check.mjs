@@ -156,6 +156,8 @@ let astro = readFileSync(join(ROOT, 'src/pages/index.astro'), 'utf8');
 const characters = readFileSync(join(ROOT, 'public/js/characters.js'), 'utf8');
 let videoGenerator = readFileSync(join(ROOT, 'tools/eval/char-native-vids.mjs'), 'utf8');
 let game = readFileSync(join(ROOT, 'public/js/game.js'), 'utf8');
+let listaAbates = readFileSync(join(ROOT, 'public/js/lista-abates.js'), 'utf8');
+const iconesArma = readFileSync(join(ROOT, 'public/js/icones-arma.js'), 'utf8');
 let mounttest = readFileSync(join(ROOT, 'public/mounttest.html'), 'utf8');
 let dev = readFileSync(join(ROOT, 'public/dev.html'), 'utf8');
 let mediaAudit = existsSync(join(ROOT, 'tools/eval/char-native-audit.json'))
@@ -406,9 +408,9 @@ css = muta('hud-fonte-bebas', css,
 css = muta('hud-sem-vinheta-baixa', css,
   '#hud:has(#hp-num.low) #damage-vignette{opacity:1}',
   '#hud:has(#hp-num.low) #damage-vignette{opacity:0}');
-game = muta('killfeed-volta-svg', game,
-  '${this._killfeedWeaponIcon(weap)}',
-  '${this._wpnIcon(weap)}');
+listaAbates = muta('killfeed-volta-svg', listaAbates,
+  '${iconeAbate(arma)}',
+  '${iconeArma(arma)}');
 astro = muta('ctf-some-home', astro, 'data-act="ctf"', 'data-act="ctf-removido"');
 main = muta('modo-volta-setup', main,
   "case 'sp':    openModeMap('rounds', 'MATA-MATA', 'sp'); break;",
@@ -965,10 +967,10 @@ const hudTipografiaReferencia = /#hud\{[^}]*font-family:var\(--aaa-font-body\)/.
   && /#weapon-name\{[^}]*font-size:11px[^}]*letter-spacing:3px/.test(css)
   && /#damage-vignette\{[^}]*160px 50px rgba\(200,30,24,\.5\)/.test(css)
   && /#hud:has\(#hp-num\.low\) #damage-vignette\{opacity:1\}/.test(css);
-const killfeedArma2D = /_killfeedWeaponIcon\(short\) \{/.test(game)
-  && /Object\.entries\(WEAPONS\)\.find\(\(\[, weapon\]\) => weapon\.short === short\)/.test(game)
-  && /class="kf-weapon-mask" style="--weapon-mask:url\('\/img\/weapons\/\$\{id\}\.webp'\)"/.test(game)
-  && /\$\{this\._killfeedWeaponIcon\(weap\)\}/.test(game)
+const killfeedArma2D = /this\.hud\.abates\.mostra\(\{/.test(game)
+  && /Object\.entries\(WEAPONS\)\.find\(\(\[, weapon\]\) => weapon\.short === short\)/.test(iconesArma)
+  && /class="kf-weapon-mask" style="--weapon-mask:url\('\/img\/weapons\/\$\{id\}\.webp'\)"/.test(iconesArma)
+  && /\$\{iconeAbate\(arma\)\}/.test(listaAbates)
   && /\.kf-weapon-mask\{[^}]*background:currentColor[^}]*mask:var\(--weapon-mask\) center\/contain no-repeat/.test(css)
   && /\.kf-weapon-2d:has\(\.kf-weapon-mask\) \.kf-fallback\{display:none\}/.test(css);
 const funcAttrs = blocoFuncao(main, 'renderCharAttrs');

@@ -1,6 +1,8 @@
 /* O HUD de uma partida. Quem lança o jogo o entrega ao Game; o servidor não entrega nenhum. */
 import { Radar } from './radar.js';
+import { ListaDeAbates } from './lista-abates.js';
 
 export const montaHud = ({ el, movel }) => ({
   radar: new Radar(el.radar?.getContext('2d') ?? null, movel),
+  abates: new ListaDeAbates(el.killfeed),
 });

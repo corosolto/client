@@ -92,11 +92,10 @@ function run(vmlab, player, infinita = false) {
     player,
     el: { weaponHud: hud },
     _weaponHudSig: '',
-    _wpnIcon: () => '<svg></svg>',
     _municaoInfinita: () => infinita,
   };
   // eslint-disable-next-line no-new-func
-  const execute = new Function('ctx', 'VMLAB', 'WEAPONS', `
+  const execute = new Function('ctx', 'VMLAB', 'WEAPONS', 'iconeArma', `
     const o = { ${updateSrc.trim()} };
     ctx._updateWeaponHud = o._updateWeaponHud;
     ctx._updateWeaponHud();
@@ -106,7 +105,7 @@ function run(vmlab, player, infinita = false) {
     pistol: { name: 'PT-38', short: 'PT-38' },
     knife: { name: 'FACA', short: 'FACA' },
   };
-  try { execute(ctx, vmlab, weapons); }
+  try { execute(ctx, vmlab, weapons, () => '<svg></svg>'); }
   catch (error) { return { erro: error.message }; }
   return {
     hidden: hud.hidden,

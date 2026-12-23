@@ -114,7 +114,7 @@ function partida({ def, team, online, espelho = false }) {
   const L = id.side, O = outro(L);
   // kill feed: o jogador abate um inimigo
   const linhas = [];
-  g.el.killfeed = { prepend: (r) => linhas.push(r), children: { length: 0 }, lastChild: null };
+  g.hud.abates.el = { prepend: (r) => linhas.push(r), children: { length: 0 }, lastChild: null };
   const inimigo = g.combatants.find((c) => c.team === O);
   g._feed(g.player, inimigo, 'ak', false);
   const spans = [...(linhas[0]?.innerHTML || '').matchAll(/background:(#[0-9a-f]{6})2e;color:(#[0-9a-f]{6})/gi)].map((x) => ({ chip: x[1].toLowerCase(), tinta: x[2].toLowerCase() }));
