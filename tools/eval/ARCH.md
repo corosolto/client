@@ -346,16 +346,9 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 5990 | `_uiV3()` | 1 |
 | 5991 | `_mirror()` | 2 |
 | 5993 | `_defNoLado()` | 3 |
-| 5996 | `_botSeparation()` | 56 |
 | 6052 | `_initCTF()` | 86 |
 | 6138 | `_updateCTF()` | 66 |
 | 6204 | `_ctfWin()` | 25 |
-| 6229 | `_freeYaw()` | 27 |
-| 6256 | `_pullString()` | 23 |
-| 6279 | `_walkReach()` | 32 |
-| 6311 | `_wpComp()` | 16 |
-| 6327 | `_findPathLocal()` | 22 |
-| 6349 | `_botCtf()` | 137 |
 | 6492 | `_updateCtfHud()` | 76 |
 | 6568 | `_collide()` | 19 |
 | 6587 | `_collideGrade()` | 25 |
@@ -418,7 +411,6 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 8424 | `_duelToken()` | 22 |
 | 8446 | `_respawnEntity()` | 37 |
 | 8483 | `_botOuve()` | 15 |
-| 8498 | `_suavizaDestinoEscolta()` | 33 |
 | 8531 | `_updateBot()` | 1019 |
 | 9550 | `_flushTraining()` | 13 |
 | 9563 | `_updateBotNN()` | 73 |
