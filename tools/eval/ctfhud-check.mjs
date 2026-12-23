@@ -17,24 +17,23 @@
    Procurar `add('hidden')` no texto mediria a FORMA do código: bastaria alguém escrever
    o mesmo bug com outro nome pra ficar verde — e este projeto já teve um mutante que
    passava 20/22 justamente porque a régua lia a declaração e não o uso.
-   Aqui o arnês EXECUTA o código de produção: recorta de game.js, por casamento de
-   chaves, o texto exato de `_hideCtfHud` e `_updateCtfHud`, e roda os dois contra um
-   elemento de mentira que registra classes e innerHTML, em três cenários reais.
+   Aqui o arnês chama o `_updateCtfHud` do Game de verdade com a `FaixaDeBandeiras` de
+   verdade, contra um elemento de mentira que registra classes e innerHTML.
 
-   O `dispose()` não é executável isolado (mexe em document/window e em 12 elementos),
-   então dele o arnês exige o que é verificável sem executar: que o corpo chame
-   `_hideCtfHud()`. Isso é assumidamente estrutural, e está anotado como tal.
+   O `dispose()` mexe em document/window e em 12 elementos, então dele o arnês só exige
+   que o corpo chame `hud.bandeiras.esconde()`. É estrutural, e está anotado como tal.
 
    MUTAÇÃO (regra da casa: régua que não morde não existe)
      node tools/eval/ctfhud-check.mjs --mutate
-   remove a guarda de modo do código extraído e exige que o teste FIQUE VERMELHO. Se a
+   remove a guarda de modo de uma cópia do game.js e exige que o teste FIQUE VERMELHO. Se a
    mutação passar, o arnês sai 1 denunciando a si mesmo.
 
    Uso: node tools/eval/ctfhud-check.mjs [--mutate] [--json]
    ============================================================================ */
-import { readFileSync } from 'node:fs';
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { FaixaDeBandeiras } from '../../public/js/faixa-bandeiras.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../..');
@@ -42,32 +41,22 @@ const SRC = readFileSync(path.join(ROOT, 'public', 'js', 'game.js'), 'utf8');
 const MUTATE = process.argv.includes('--mutate');
 const JSON_OUT = process.argv.includes('--json');
 
-/** recorta `nome() { ... }` de uma classe por casamento de chaves */
-function method(name) {
-  const start = SRC.indexOf(`\n  ${name}() {`);
-  if (start < 0) throw new Error(`método ${name}() não encontrado em game.js — o arnês falha em vez de passar`);
-  let i = SRC.indexOf('{', start), depth = 0;
-  for (let j = i; j < SRC.length; j++) {
-    if (SRC[j] === '{') depth++;
-    else if (SRC[j] === '}') { depth--; if (depth === 0) return SRC.slice(start, j + 1); }
-  }
-  throw new Error(`chaves desbalanceadas em ${name}()`);
-}
-
-let hideSrc = method('_hideCtfHud');
-let updSrc = method('_updateCtfHud');
-
 /* A MUTAÇÃO: apaga a guarda de modo, que é a correção inteira. Se o teste continuar
    verde depois disso, a régua está cega. */
-if (MUTATE) {
-  const guard = /if \(!this\.ctf \|\| !this\.ctfPts\.length\) \{ this\._hideCtfHud\(\); return; \}/;
-  if (!guard.test(updSrc)) {
+const GUARDA = 'if (!this.ctf || !this.ctfPts.length) { this.hud.bandeiras.esconde(); return; }';
+async function jogo() {
+  const { Game } = await import('./harness.mjs');
+  if (!MUTATE) return Game;
+  if (SRC.split(GUARDA).length !== 2) {
     console.error('✗ MUTAÇÃO IMPOSSÍVEL: a guarda de modo não está mais no formato esperado.');
-    console.error('  Se você reescreveu _updateCtfHud, ajuste o regex desta mutação junto.');
+    console.error('  Se você reescreveu _updateCtfHud, ajuste GUARDA junto.');
     process.exit(1);
   }
-  updSrc = updSrc.replace(guard, '');
+  const copia = path.join(ROOT, 'public', 'js', `.mut-ctfhud-${process.pid}.js`);
+  writeFileSync(copia, SRC.replace(GUARDA, ''));
+  try { return (await import(pathToFileURL(copia).href)).Game; } finally { rmSync(copia, { force: true }); }
 }
+const Game = await jogo();
 
 /* elemento de mentira: registra o que o código de produção faz com ele */
 const fakeEl = () => {
@@ -79,31 +68,18 @@ const fakeEl = () => {
   };
 };
 
-/* `this` mínimo: só o que os dois métodos tocam. Qualquer coisa a mais que eles passem a
-   usar quebra aqui com ReferenceError — de propósito: é o aviso de que a régua envelheceu. */
+/* `this` mínimo: só o que o método toca. Qualquer coisa a mais que ele passe a usar
+   quebra aqui — de propósito: é o aviso de que a régua envelheceu. */
 function run({ ctf, pts }) {
   const el = fakeEl();
-  const ctfPts = Array.from({ length: pts }, (_, i) => ({
-    id: 'p' + i, label: 'BANDEIRA ' + i, owner: null, prog: 0, capTeam: null,
-  }));
-  const ctx = {
-    ctf, ctfPts,
-    el: { ctfHud: el },
-    ctfCaps: { P: 0, B: 0 },   // o placar de capturas que a faixa imprime no fim da linha
+  Game.prototype._updateCtfHud.call({
+    ctf,
+    ctfPts: Array.from({ length: pts }, (_, i) => ({ id: 'p' + i, label: 'BANDEIRA ' + i, owner: null, prog: 0, capTeam: null })),
+    ctfCaps: { E: 0, B: 0 },
+    hud: { bandeiras: new FaixaDeBandeiras(el) },
     _teamColor: () => '#fff',
-    _hideCtfHud: null, _updateCtfHud: null,
-  };
-  // eslint-disable-next-line no-new-func
-  const build = new Function('ctx', `
-    const o = {
-      ${hideSrc.trim().replace(/^_hideCtfHud\(\)/, '_hideCtfHud()')},
-      ${updSrc.trim().replace(/^_updateCtfHud\(\)/, '_updateCtfHud()')}
-    };
-    Object.assign(ctx, { _hideCtfHud: o._hideCtfHud, _updateCtfHud: o._updateCtfHud });
-    ctx._updateCtfHud();
-    return ctx.el.ctfHud;
-  `);
-  return build(ctx);
+  });
+  return el;
 }
 
 const casos = [
@@ -126,7 +102,7 @@ const disposeSrc = (() => {
   const i = SRC.indexOf('\n  dispose() {');
   return i < 0 ? '' : SRC.slice(i, i + 2500);
 })();
-const disposeOk = /_hideCtfHud\(\)/.test(disposeSrc);
+const disposeOk = /hud\.bandeiras\.esconde\(\)/.test(disposeSrc);
 res.push({ nome: 'dispose() esconde a faixa ao sair da partida (estrutural)', ok: disposeOk });
 
 const falhas = res.filter(r => !r.ok);

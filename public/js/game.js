@@ -43,7 +43,6 @@ import { grafiteNoDedicado } from './graffiti_pass.js';    // nó de MP não rod
 import { createAuthoredViewModels, AUTHORED_VM_ENABLED, AUTHORED_VM_MODELS, vmFonteDe } from './authoredvm.js';
 import { VM_RUNTIME } from './vmlaunch.js';
 import { viewmodelVisibility } from './vmvisibility.js';
-import { urlDoBrasao } from './brasoes_versao.js';
 
 import { WEAPONS } from './data/weapons.js';
 import { ECONOMIA, economiaLigada, MAPAS_PICKUP_GRATIS, creditar } from './economia-partida.js';
@@ -76,7 +75,6 @@ const QS = new URLSearchParams(location.search);
 // esfera de 0,50 m, que o servidor de MP ainda usa.
 const HS_CAIXA = QS.get('hscaixa') !== '0';
 const NODE_RUNTIME = typeof process !== 'undefined' && Boolean(process.versions?.node);
-const PLAYER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const ANNOUNCER_LAB = ['kills', 'rounds', 'all'].includes(QS.get('announcerlab')) ? QS.get('announcerlab') : '';
 /* Replay cam de headshot (#364) REMOVIDA a pedido do dono: nada aqui pode voltar a mexer em
    câmera, FOV ou dt no abate. Régua do contrário: tools/eval/replaycam-check.mjs */
@@ -160,7 +158,6 @@ export const sanitizeRounds = (v) => {
 // O cenário é só em rounds: teto inválido cai no padrão. O Game e o card VS leem daqui, então não divergem.
 export const roundsDoCenario = (cenario) => sanitizeRounds(cenario.rounds) || ROUNDS_MAX;
 const CTF_MATCH_TIME = 480;
-const CTF_CLOCK_SHOW = 60;
 // O round SEMPRE queimava os 99s e ganhava quem tivesse mais kills — sem virada, sem clímax.
 // Agora existe ALVO (3 abates × jogadores por lado, mín. 6): quem chega primeiro fecha o
 // round na hora, e a 2 abates do fim entra o banner MATCH POINT (pico no fim, não platô).
@@ -497,7 +494,6 @@ export function coneDoDisparo(estado, W, rnd) {
 // cadáver). Muda o "gore" sentido pelo jogador — flag pro A/B do dono, como ?gunfeel=0.
 const BLOOD = new URLSearchParams(location.search).get('blood') !== '0';
 const D2R = Math.PI / 180;
-const MOBILE_RADAR_INTERVAL = 0.1;
 // rad/px do arrasto no toque: 0,0024 pedia 1309 px para meia-volta, 0,0078 fecha em ~403 px.
 // Medição e cláusulas em docs/mobile/CONTROLES-TOQUE.md.
 const TOUCH_LOOK_RAD_PX = 0.0078;
@@ -725,6 +721,9 @@ function diffMul(settings, cenario = null) { return DIFF_MUL[diffKey(settings, c
 /* Sorteio das REGRAS. Visual (partícula, textura, som) fica no Math.random: efeito novo não
    pode mudar a partida. Régua: tools/eval/partida-independente-check.mjs. */
 const sorteiaRegra = (game) => (game._sorteio ? game._sorteio() : Math.random());
+/* Saída oficial do que a regra decidiu, para quem está fora do Game (servidor, HUD, som).
+   Quem escuta não muda a partida. Contrato: docs/docs/eventos-da-partida.md. */
+const avisa = (game, tipo, dados) => { if (game._aoEvento) game._aoEvento({ tipo, ...dados }); };
 function rollBotSkill(mul = 1, sorteia = Math.random) {
   let r = sorteia();
   for (const s of BOT_SKILLS) { if (r < s.p) return s.skill * mul; r -= s.p; }
@@ -838,9 +837,14 @@ export function aplicarCenarioVida(game, cenario) {
   game.setCamView('first');
 }
 
+/* Servidor e simulação não entregam HUD, e cada chamada a ele cai no vazio. */
+const PARTE_MUDA = new Proxy({}, { get: () => () => {} });
+const SEM_HUD = new Proxy({}, { get: () => PARTE_MUDA });
+
 export class Game {
-  constructor({ renderer, textures, sfx, settings, cenario = null, playerCharId, playerSkinId = null, playerEyewearId = null, playerGloveId = null, playerWeaponSkins = {}, playerKnifeSkinId = null, playerTeam, playerFaction, enemyFaction, nickname, mapId, ctf, arena = false, roundsMax, testMode = false, mobile = false, matchRoster = null, matchWeapons = null, onQuit, onMatchEnd, onTrainingFrames, recordTraining = false, dedicated = false, mpFactory = null, net = null, economia = false, sorteio = null }) {
+  constructor({ renderer, textures, sfx, montaHud = null, settings, cenario = null, playerCharId, playerSkinId = null, playerEyewearId = null, playerGloveId = null, playerWeaponSkins = {}, playerKnifeSkinId = null, playerTeam, playerFaction, enemyFaction, nickname, mapId, ctf, arena = false, roundsMax, testMode = false, mobile = false, matchRoster = null, matchWeapons = null, onQuit, onMatchEnd, onTrainingFrames, recordTraining = false, dedicated = false, mpFactory = null, net = null, economia = false, sorteio = null , aoEvento = null}) {
     this._sorteio = sorteio;
+    this._aoEvento = aoEvento;
     this._ctfOpt = ctf;
     this._arenaOpt = arena;
     /* Texturas criadas POR ESTA PARTIDA (sangue, fumaça, bandeira, zona, decalques).
@@ -1457,7 +1461,7 @@ export class Game {
     /* game.js:944 — RELÓGIO DE PARTIDA DO CAPTURA (não é relógio de round). Só o modo
        CTF usa; no modo de abate fica Infinity e nada o lê. Ele NÃO reinicia a cada
        rodada (é o que o diferencia do `timeLeft`) e só aparece no HUD nos últimos
-       CTF_CLOCK_SHOW segundos — ver `_updateHud`. */
+       CTF_CLOCK_SHOW segundos — ver status-hud.js. */
     this.ctfMatchLeft = this.ctf ? CTF_MATCH_TIME * (this._roundsMax / CTF_ROUNDS_MAX) : Infinity;
     // alvo de capturas que fecha a RODADA no CTF (o equivalente do killsToWin do abate).
     // Valor PROVISÓRIO: o alvo de verdade é o nº de bandeiras do mapa e só pode ser sabido
@@ -1465,12 +1469,11 @@ export class Game {
     this.capsToWin = this.ctf ? CTF_CAPS_TO_WIN : Infinity;
     this.stateUntil = 0;
 
-    this._dom();
+    this._dom(montaHud);
     this._compra = this._ecoLigada ? new CompraPartida(this) : null;
     if (this._compra) { this.player.primary = null; this.player.weapon = 'pistol'; }
     this._input();
     this._applyQuality();
-    this.radarCtx = this.el.radar ? this.el.radar.getContext('2d') : null;
     // botões do HUD: configurações + liga/desliga falas (memes)
     this.el.hudSettings.onclick = () => this.onOpenSettings?.();
     this.el.hudSpeech.textContent = this.settings.speech === false ? '🔇' : '🔊';
@@ -1495,7 +1498,7 @@ export class Game {
   }
 
   /* ================= setup ================= */
-  _dom() {
+  _dom(montaHud) {
     const $ = id => document.getElementById(id);
     this.el = {
       hud: $('hud'), crosshair: $('crosshair'), hitmarker: $('hitmarker'), dmgNums: $('dmg-numbers'),
@@ -1529,6 +1532,7 @@ export class Game {
     };
     this.el.killStreak = $('kill-streak');
     this.el.killStreakCount = $('kill-streak-count');
+    this.hud = montaHud?.({ el: this.el, sfx: this.sfx, movel: this.mobile }) ?? SEM_HUD;
   }
 
   // IBL: env map procedural HDR-ish (equirect 512×256 em FLOAT) -> scene.environment.
@@ -3269,6 +3273,7 @@ export class Game {
       b.mesh.group.visible = true;
     }
     this._retomarCorposDaCerimonia();
+    avisa(this, 'rodada-posta', { rodada: this.roundNum });
   }
 
   /* RITMO: o round tem ALVO (this.killsToWin) — quem chega primeiro fecha na hora. Roda a
@@ -3372,6 +3377,7 @@ export class Game {
     }
     if (this._fimDaPartida())
       this.stateUntil = this.time + (objectiveResult?.duration || 4.5); // then match end
+    avisa(this, 'rodada-fim', { rodada: this.roundNum, vencedor: winner });
   }
   _roundWinnerVoice(team) {
     const characterId = team === this.playerTeam
@@ -4238,6 +4244,7 @@ export class Game {
     const a = p.ammo[p.weapon];
     if (a.mag <= 0) { this.sfx.dryFire(); this._startReload(); return; }
     a.mag--;
+    avisa(this, 'tiro', { autor: p, arma: p.weapon });
     // #969: conserva a fase da rajada; interrupções longas não acumulam tiros.
     p.nextShotAt = continuo && this.time - p.nextShotAt < w.rate
       ? p.nextShotAt + w.rate : this.time + w.rate;
@@ -4475,6 +4482,7 @@ export class Game {
   }
 
   _dispararBot(bot, from, dir, W, permiteCabeca = false) {
+    avisa(this, 'tiro', { autor: bot, arma: bot.weapon });
     if (!W.pellets) return this._resolverTiroBot(bot, from, dir, W, permiteCabeca);
     const cone = coneDoDisparo({ crouchF: bot.crouchF || 0, sp: Math.hypot(bot.vel?.x || 0, bot.vel?.z || 0),
       grounded: bot.grounded !== false, adsF: bot._adsF || 0, bloom: 0, scoped: !!bot.scoped }, W, () => sorteiaRegra(this));
@@ -4611,16 +4619,8 @@ export class Game {
   }
   // Roda por quadro: só toca o DOM quando o texto muda (mesma regra do número de vida).
   _updateArmaduraHud(p) {
-    const box = this._armorEl || (this._armorEl = document.getElementById('armor-hud'));
-    if (!box) return;
     const colete = ARMADURA && p.alive ? Math.max(0, Math.ceil(p.armor || 0)) : 0;   // morto não mostra o colete que sobrou
-    const chave = colete > 0 ? `${colete}${p.helmet ? 'c' : ''}` : '';
-    if (this._armorHudKey === chave) return;
-    this._armorHudKey = chave;
-    box.classList.toggle('hidden', !chave);
-    box.classList.toggle('com-capacete', !!(chave && p.helmet));
-    const num = this._armorNum || (this._armorNum = document.getElementById('armor-num'));
-    if (num) num.textContent = String(colete);
+    this.hud.status.armadura(colete, p.helmet);
   }
   // Visual provisório (armadura-visual.js) segue o estado; barato porque só monta quando a chave do modelo muda.
   _sincronizarArmaduraVisual() {
@@ -4713,6 +4713,7 @@ export class Game {
   _damage(ent, dmg, attacker, weap = 'AWP', head = false, point = null, fracCabeca = null) {
     if (!ent.alive || this.state !== 'live') return;
     if (this.time < (ent.protUntil || 0)) return;   // spawn protection: zero dano (e sem hitmarker) enquanto protegido
+    const vidaAntes = ent.hp;
     dmg = this._aplicaArmadura(ent, dmg, weap, head, fracCabeca);
     this.objective?.onDamage?.(ent, dmg, attacker);
     ent.hp -= dmg;
@@ -4758,6 +4759,7 @@ export class Game {
       ent.aimErr = Math.max(ent.aimErr || 0, 0.16);   // levou tiro pelas costas: mira totalmente fora
     }
     if (ent.hp <= 0) this._kill(ent, attacker, weap, head);
+    avisa(this, 'dano', { vitima: ent, autor: attacker, arma: weap, cabeca: !!head, vidaAntes, morreu: !ent.alive });
   }
   /* Feedback de "levei tiro" no online: o `_damage` local não roda, então quem dispara é o
      netcode ao ver a queda de hp no snapshot. */
@@ -4839,102 +4841,7 @@ export class Game {
     if (e > 0 && b > 0) return;
     this._endMatch(e > 0 ? 'E' : 'B');
   }
-  /* ===================== INDICADOR DIRECIONAL DE DANO =====================
-     Dono: "matam muito fácil e o usuário não vê de onde veio o tiro". O indicador antigo era
-     UM elemento (#dmg-dir) girado por CSS, com 700 ms de vida e um triângulo a 115 px do
-     centro. Três defeitos que o jogador sente:
-       (a) 700 ms é curto demais — some antes de o jogador terminar de virar. O padrão do
-           gênero (CoD/Battlefield/Apex) fica entre 1,2 e 2 s; a régua pede ≥1,2 s. Aqui: 1,5 s.
-       (b) Um elemento só: dois inimigos atirando de lados diferentes escreviam um por cima do
-           outro e o jogador virava pro lado errado. Agora são até 4 arcos simultâneos, um por
-           atacante, e um novo tiro do MESMO atacante renova o dele em vez de criar outro.
-       (c) O arco vivia colado no centro, competindo com a mira. Agora ele mora na BORDA
-           (raio 42% da menor dimensão da tela) — o olho pega na visão periférica, que é onde
-           essa informação tem que chegar.
-     O arco é desenhado em SVG com um `conic-gradient`… não: em CSS puro, com um wrapper que
-     gira e uma cunha com máscara, para não depender de nada do index.astro/style.css (que
-     pertencem a outro dono nesta rodada). Tudo é criado aqui e vive dentro do #hud.
-     A INTENSIDADE (opacidade + espessura) escala com o dano do tiro: um tiro de raspão não
-     grita igual a um de AWP.  Kill-switch: ?dmgdir=0 volta ao indicador antigo. */
-  _dmgArc(attacker, ent, dmg) {
-    if (QS.get('dmgdir') === '0') {
-      const el = this.el.dmgDir;
-      if (!el) return;
-      const rel0 = Math.atan2(ent.pos.x - attacker.pos.x, ent.pos.z - attacker.pos.z) - ent.yaw;
-      el.style.transform = `rotate(${rel0.toFixed(3)}rad)`;
-      el.style.opacity = 0.95;
-      clearTimeout(this._dmgDirT);
-      this._dmgDirT = setTimeout(() => { el.style.opacity = 0; }, 700);
-      return;
-    }
-    if (!this._dmgArcs) {
-      const host = this.el.hud || document.body;
-      // mesma armadilha do painel de morte: o #hud sobrevive à partida e o campo da instância
-      // não. Sem esta limpeza, cada revanche deixaria os arcos da partida anterior no ar.
-      for (const old of Array.from(host.querySelectorAll?.('#dmg-arcs') || [])) old.remove();
-      const wrap = document.createElement('div');
-      wrap.id = 'dmg-arcs';
-      wrap.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:9;overflow:hidden';
-      host.appendChild(wrap);
-      this._dmgArcs = { wrap, items: [] };
-      if (this.el.dmgDir) this.el.dmgDir.style.display = 'none';   // não somar dois indicadores
-    }
-    const A = this._dmgArcs;
-    const key = attacker.name || 'x';
-    let it = A.items.find(o => o.key === key);
-    if (!it) {
-      if (A.items.length >= 4) { const old = A.items.shift(); old.el.remove(); }
-      const el = document.createElement('div');
-      // wrapper centrado que GIRA; o filho é a cunha, posicionada no topo (12 h) e empurrada
-      // até a borda. Assim `rotate` sozinho resolve as 360°, sem trigonometria por frame.
-      el.style.cssText = 'position:absolute;left:50%;top:50%;width:0;height:0;'
-        + 'transition:opacity .16s linear,transform .18s cubic-bezier(.2,.9,.3,1);will-change:transform,opacity';
-      const arc = document.createElement('div');
-      arc.style.cssText = 'position:absolute;left:50%;top:0;transform:translate(-50%,0);'
-        + 'width:190px;height:34px;'
-        // cunha: gradiente radial recortado por um clip-path de arco (grosso no meio, fino nas
-        // pontas). Sem imagem, sem SVG externo, sem CSS novo em style.css.
-        + 'background:radial-gradient(120% 150% at 50% 130%, rgba(255,72,58,.95) 0%, rgba(255,72,58,.72) 42%, rgba(255,72,58,0) 72%);'
-        + 'clip-path:polygon(50% 0%, 88% 16%, 100% 62%, 74% 100%, 26% 100%, 0% 62%, 12% 16%);'
-        + 'filter:drop-shadow(0 0 4px rgba(0,0,0,.95)) drop-shadow(0 0 10px rgba(255,40,30,.5))';
-      el.appendChild(arc);
-      A.wrap.appendChild(el);
-      it = { key, el, arc, until: 0 };
-      A.items.push(it);
-    }
-    // raio: 42% da menor dimensão -> o arco encosta na borda em qualquer aspecto (16:9 e 3:2)
-    const R = Math.min(innerWidth, innerHeight) * 0.42;
-    // ent - attacker (BUG-52): câmera YXZ olha forward=(-sin,-cos); a ordem inversa negava o
-    // vetor e somava π — tiro na cara desenhava o arco embaixo (costas).
-    const rel = Math.atan2(ent.pos.x - attacker.pos.x, ent.pos.z - attacker.pos.z) - ent.yaw;
-    // CSS gira no sentido horário com Y pra baixo; o mundo mede yaw anti-horário: por isso o
-    // sinal negativo. 0 rad = atacante bem à frente = arco no topo da tela. Confere nas 4
-    // direções: frente=topo, direita=direita, costas=embaixo, esquerda=esquerda.
-    it.el.style.transform = `rotate(${(-rel).toFixed(3)}rad) translateY(${(-R).toFixed(0)}px)`;
-    const s = Math.max(0.55, Math.min(1.35, 0.55 + dmg / 45));   // dano forte = arco maior
-    it.arc.style.transform = `translate(-50%,0) scale(${s.toFixed(2)})`;
-    it.el.style.opacity = Math.min(1, 0.72 + dmg / 90).toFixed(2);
-    clearTimeout(it.t);
-    it.t = setTimeout(() => { it.el.style.opacity = 0; }, 1500);   // ≥1,2 s exigido pela régua
-    // CANAL DE SOM: `sfx.hurt()` é MONO e central — sozinho ele diz "levei tiro" e não diz
-    // "de que lado". Aqui vai um tique curto e grave PANORAMIZADO pro lado do atirador, em
-    // cima do hurt central. Fica no game.js de propósito: audio.js é de outra frente nesta
-    // rodada, e o único recurso usado é o AudioContext que ela já expõe.
-    try {
-      const R = this.sfx.ctx;
-      if (R && R.createStereoPanner) {
-        const pan = Math.max(-0.9, Math.min(0.9, Math.sin(rel) * 0.95));
-        const t0 = R.currentTime;
-        const o = R.createOscillator(), gn = R.createGain(), pz = R.createStereoPanner();
-        o.type = 'sine'; o.frequency.setValueAtTime(340, t0); o.frequency.exponentialRampToValueAtTime(110, t0 + 0.16);
-        gn.gain.setValueAtTime(0.0001, t0); gn.gain.exponentialRampToValueAtTime(0.20, t0 + 0.012);
-        gn.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.2);
-        pz.pan.value = pan;
-        o.connect(gn); gn.connect(pz); pz.connect(this.sfx.duckBus || this.sfx.master || R.destination);
-        o.start(t0); o.stop(t0 + 0.22);
-      }
-    } catch {}
-  }
+  _dmgArc(attacker, ent, dmg) { this.hud.dano.mostra(attacker, ent, dmg); }
   _mkBanner(text) {
     const b = this.el.mkBanner;
     b.textContent = text;
@@ -4945,17 +4852,7 @@ export class Game {
     this._mkT = setTimeout(() => b.classList.remove('show'), 1900);
   }
   _updateKillSequenceHud(pulse = false) {
-    const root = this.el.killStreak, count = this.el.killStreakCount;
-    if (!root || !count) return;
-    const life = Math.max(0, this.mk.life | 0);
-    if (count.textContent !== String(life)) count.textContent = String(life);
-    const hidden = life === 0 || !this.player?.alive;
-    if (root.classList.contains('hidden') !== hidden) root.classList.toggle('hidden', hidden);
-    if (pulse && life > 0) {
-      root.classList.remove('pulse');
-      void root.offsetWidth;
-      root.classList.add('pulse');
-    }
+    this.hud.status.sequencia(Math.max(0, this.mk.life | 0), !!this.player?.alive, pulse);
   }
   _resetKillSequence() {
     this.mk.life = 0; this.mk.count = 0; this.mk.until = 0;
@@ -5030,101 +4927,10 @@ export class Game {
     setTimeout(() => d.remove(), 900);
   }
   _feed(attacker, victim, weap, head = false) {
-    const row = document.createElement('div');
-    const meAtk = attacker && attacker.isPlayer, meVic = victim.isPlayer;
-    row.className = 'kf-row' + (meAtk ? ' me-atk' : '') + (meVic ? ' me-vic' : '');
-    // chip escuro com tint do time (~18% alpha) e texto na cor do time (estilo CoD/Valorant)
-    const cn = e => {
-      // chip = tint da cor CHEIA do time; texto = tinta PÁLIDA do time (ver _teamInk):
-      // texto na cor cheia sobre o próprio tint dava 3,2-3,9:1 (ui-check.mjs, UI1)
-      const c = this._teamColor(e.team);
-      return `<span class="kf-n${e.isPlayer ? ' kf-voce' : ''}" style="background:${c}2e;color:${this._teamInk(e.team)}">${e.isPlayer ? tr('VOCÊ') : escapeClanName(e.name)}</span>`;
-    };
-    row.innerHTML = attacker && attacker !== victim
-      ? `${cn(attacker)}${head ? this._skullIcon() : ''}${this._killfeedWeaponIcon(weap)}${cn(victim)}`
-      : `${cn(victim)}<span class="kf-w">tropeçou na treta</span>`;
-    this.el.killfeed.prepend(row);
-    setTimeout(() => row.remove(), 4600);
-    while (this.el.killfeed.children.length > 6) this.el.killfeed.lastChild.remove();
-  }
-  // Caveira SVG de headshot no killfeed (mesmo pipeline do _wpnIcon — nada de emoji no HUD).
-  _skullIcon() {
-    const d = 'M7 .8C4 .8 1.8 3 1.8 5.9c0 1.6.8 3 2 3.8v2.5h1.5v-1.6h1.1v1.6h1.2v-1.6h1.1v1.6h1.5V9.7c1.2-.8 2-2.2 2-3.8C13.2 3 11 .8 7 .8z'
-      + 'M4.9 7.5c-.8 0-1.5-.6-1.5-1.4S4.1 4.7 4.9 4.7s1.5.6 1.5 1.4-.6 1.4-1.5 1.4z'
-      + 'M9.1 7.5c-.8 0-1.5-.6-1.5-1.4S8.3 4.7 9.1 4.7s1.5.6 1.5 1.4-.7 1.4-1.5 1.4z';
-    return `<svg class="kf-ic kf-skull" viewBox="0 0 14 13" width="18" height="17"><path d="${d}" fill="currentColor" fill-rule="evenodd"/></svg>`;
-  }
-  _killfeedWeaponIcon(short) {
-    if (String(short).toUpperCase() === 'PRESA') return '<svg class="kf-ic" role="img" aria-label="Ataque de javaporco" viewBox="0 0 24 14" width="34" height="20"><path fill="currentColor" d="M2 2c0 7 3 11 8 10C5 10 5 6 6 3L2 2zm20 0c0 7-3 11-8 10 5-2 5-6 4-9l4-1z"/></svg>';
-    const id = Object.entries(WEAPONS).find(([, weapon]) => weapon.short === short)?.[0];
-    const fallback = this._wpnIcon(short);
-    if (!id) return fallback;
-    return `<span class="kf-weapon-2d"><i class="kf-weapon-mask" style="--weapon-mask:url('/img/weapons/${id}.webp')"></i><span class="kf-fallback">${fallback}</span></span>`;
-  }
-  // Ícone 2D da arma no killfeed (estilo CoD — o dono pediu silhuetas RECONHECÍVEIS
-  // por arma, não só por classe). Recebe o `short` (AWP/AK/DE/M3/FACA…). ~14 desenhos
-  // distintos + fallback refinado por classe pro resto do arsenal. Mira pra direita.
-  _wpnIcon(short) {
-    const s = (short || '').toUpperCase();
-    const F = 'fill="currentColor"';
-    const I = {
-      // AWP: coronha + corpo + scope alto + cano longo + mag
-      awp: `<path ${F} d="M0 6l6-1v3.2L2 10.2H0z"/><rect ${F} x="6" y="4" width="8.5" height="3"/><rect ${F} x="14.5" y="4.6" width="9" height="1.3"/><rect ${F} x="8" y="1.7" width="6" height="1.9"/><rect ${F} x="9.6" y="3.6" width="1" height="0.8"/><rect ${F} x="9.4" y="7" width="2.2" height="3.2"/><rect ${F} x="6.4" y="7" width="1.5" height="2.8"/>`,
-      // AK/AKM/M92: mag CURVA inconfundível + tubo de gás
-      ak: `<path ${F} d="M0 5.6l6-0.6v3.4l-4.6 1.2-1.4-1z"/><rect ${F} x="6" y="4" width="9" height="2.8"/><rect ${F} x="15" y="4.4" width="8" height="1.2"/><rect ${F} x="15" y="3.3" width="5" height="0.9"/><path ${F} d="M9.2 6.8h3.2c0 2.2-0.9 3.6-2.8 4.4l-1.4-1.5c1.1-0.6 1.6-1.5 1.6-2.9z"/><rect ${F} x="6.6" y="6.8" width="1.5" height="2.8"/>`,
-      // M4: carry handle + mag reta levemente inclinada + coronha reta
-      m4: `<rect ${F} x="1" y="4.6" width="4.5" height="3.4"/><rect ${F} x="5.5" y="4.2" width="7" height="2.6"/><rect ${F} x="12.5" y="4.2" width="3.5" height="2.2"/><rect ${F} x="16" y="4.6" width="7" height="1.1"/><rect ${F} x="6.5" y="2.6" width="5" height="1.2"/><rect ${F} x="19.6" y="3.2" width="0.9" height="1.4"/><path ${F} d="M8.6 6.8h2.2l0.6 4-2 0.4z"/><rect ${F} x="6" y="6.8" width="1.4" height="3"/>`,
-      // MP5: compacta, mag curva fina, coronha esquelética, focinho curto
-      mp5: `<rect ${F} x="0.5" y="5" width="4.5" height="1.6"/><rect ${F} x="5" y="4" width="8.5" height="3"/><rect ${F} x="13.5" y="4.8" width="6.5" height="1.1"/><rect ${F} x="18.6" y="4.2" width="1.8" height="2"/><path ${F} d="M8.6 7h2.4c0 2-0.7 3.2-2.2 4l-1.2-1.3c0.9-0.5 1.3-1.3 1.3-2.7z"/><rect ${F} x="5.4" y="7" width="1.5" height="3"/>`,
-      // P90: caixote bullpup arredondado com trilho em cima
-      p90: `<path ${F} d="M3 5h13a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2H3z"/><rect ${F} x="18" y="6" width="3" height="1.4"/><rect ${F} x="7" y="3.4" width="8" height="1.4"/><rect ${F} x="1.4" y="6" width="2" height="4"/><rect ${F} x="6" y="9" width="1.6" height="2.6"/>`,
-      // UZI: corpo pequeno, mag LONGA saindo do grip
-      uzi: `<rect ${F} x="2.5" y="5" width="3.5" height="1.1"/><rect ${F} x="6" y="4" width="9" height="3"/><rect ${F} x="15" y="4.8" width="5.5" height="1.2"/><rect ${F} x="9.6" y="7" width="2" height="5.6"/><rect ${F} x="12.8" y="7" width="1.4" height="2.2"/>`,
-      // DEAGLE: pistola parruda, slide grosso
-      deagle: `<rect ${F} x="7" y="3.4" width="12" height="2.8"/><rect ${F} x="19" y="4" width="2" height="1.6"/><rect ${F} x="7" y="6.2" width="8" height="1.4"/><path ${F} d="M8 7.6h3.6l-0.6 5.2H7.6z"/><rect ${F} x="6.4" y="3.8" width="1" height="1.2"/>`,
-      // pistola comum (PT-38): slide fino
-      pistol: `<rect ${F} x="8" y="4" width="10.5" height="2"/><rect ${F} x="18.5" y="4.4" width="1.6" height="1.2"/><rect ${F} x="8" y="6" width="7.5" height="1.2"/><path ${F} d="M8.6 7.2h3l-0.7 4.6H8.1z"/>`,
-      // revólver .38: tambor redondo
-      revolver: `<rect ${F} x="11" y="4.2" width="8.5" height="1.8"/><circle ${F} cx="9.6" cy="5.7" r="2.3"/><rect ${F} x="6" y="4.4" width="3" height="2.2"/><rect ${F} x="5.2" y="4" width="1.2" height="1"/><path ${F} d="M6.4 6.8h2.8l-1.4 4.6H5.4z"/>`,
-      // faca: lâmina clip-point + guarda + cabo
-      knife: `<path ${F} d="M5 5.2l14-1 2.5 0.8-2.5 1.4-14 0.2z"/><rect ${F} x="4.2" y="3.8" width="1" height="3.6"/><rect ${F} x="0.6" y="4.6" width="3.6" height="1.8"/>`,
-      // escopeta M3: cano grosso + tubo + pump
-      shotgun: `<path ${F} d="M0 5.4l3.5-0.4v3.4l-2.9 1.6z"/><rect ${F} x="3.5" y="4.4" width="5" height="3"/><rect ${F} x="8.5" y="4" width="14" height="1.8"/><rect ${F} x="8.5" y="6.1" width="11.5" height="1.1"/><rect ${F} x="12" y="5.6" width="4.5" height="2.2"/>`,
-      // mosin/rem700: ferrolho — cano fino longo + bolt + coronha de madeira
-      bolt: `<path ${F} d="M0 5.4l4-0.4v3l-3 2z"/><rect ${F} x="4" y="4.2" width="7" height="2.6"/><rect ${F} x="11" y="4.4" width="12" height="1.2"/><circle ${F} cx="10.6" cy="3.2" r="1"/><rect ${F} x="9.8" y="3.4" width="2" height="0.8"/><rect ${F} x="5" y="6.8" width="1.6" height="2.6"/>`,
-      // DMR (SVD/G3SG1/SKS): longa + scope + mag fina
-      dmr: `<path ${F} d="M0 5l6-0.4v3.8l-5.2 1z"/><rect ${F} x="6" y="4.2" width="7.5" height="2.6"/><rect ${F} x="13.5" y="4.4" width="9.5" height="1.1"/><rect ${F} x="7" y="2.2" width="5.5" height="1.6"/><rect ${F} x="9" y="6.8" width="1.8" height="3.4"/><rect ${F} x="6.4" y="6.8" width="1.4" height="2.6"/>`,
-      // LMG: corpo + caixa de munição embaixo
-      lmg: `<rect ${F} x="1" y="4.8" width="4" height="3"/><rect ${F} x="5" y="4" width="9" height="3.2"/><rect ${F} x="14" y="4.6" width="9" height="1.4"/><rect ${F} x="7.5" y="7.2" width="4" height="4.4"/>`,
-      // bullpup (TAVOR/FAMAS): mag ATRÁS do grip
-      bullpup: `<rect ${F} x="2" y="4.8" width="3" height="3.2"/><rect ${F} x="5" y="4.2" width="11" height="3"/><rect ${F} x="16" y="4.8" width="7" height="1.1"/><rect ${F} x="10.5" y="7.2" width="2.2" height="3.6"/><rect ${F} x="7" y="7.2" width="1.5" height="2.8"/>`,
-      // granada de mão (FRAG)
-      frag: `<circle ${F} cx="11" cy="8.4" r="4.4"/><rect ${F} x="9.6" y="2" width="2.8" height="2.2"/><path ${F} d="M12.4 2.4c2.4-1 4.2 0.2 4.2 2.4h-1.6c0-1.2-1-1.8-2.6-1.2z"/>`,
-      // fallback por classe
-      sniper: `<path ${F} d="M0 5.4l4.5-0.4v3l-3.4 2z"/><rect ${F} x="4.5" y="4.2" width="8" height="2.6"/><rect ${F} x="12.5" y="4.5" width="10.5" height="1.2"/><rect ${F} x="6.5" y="2" width="5.5" height="1.7"/><rect ${F} x="7.4" y="6.8" width="1.8" height="3"/><rect ${F} x="5" y="6.8" width="1.4" height="2.6"/>`,
-      rifle: `<path ${F} d="M0 5.6l5.5-0.6v3.4l-4.2 1.2-1.3-1z"/><rect ${F} x="5.5" y="4.2" width="9" height="2.6"/><rect ${F} x="14.5" y="4.5" width="8.5" height="1.2"/><rect ${F} x="8.4" y="6.8" width="2" height="3.6"/><rect ${F} x="6" y="6.8" width="1.5" height="2.8"/>`,
-    };
-    // ordem importa: os mais específicos primeiro
-    const key = s === 'AWP' ? 'awp'
-      : /^(AK|AKM|M92)$/.test(s) ? 'ak'
-      : s === 'M4' ? 'm4'
-      : s === 'MP5' ? 'mp5'
-      : s === 'P90' ? 'p90'
-      : s === 'UZI' ? 'uzi'
-      : s === 'DE' ? 'deagle'
-      : s === 'PT-38' ? 'pistol'
-      : s === '.38' ? 'revolver'
-      : /FACA|KNIFE/.test(s) ? 'knife'
-      : /M3|SHOT/.test(s) ? 'shotgun'
-      : /MOSIN|REM/.test(s) ? 'bolt'
-      : /SVD|G3SG1|SKS/.test(s) ? 'dmr'
-      : s === 'LMG' ? 'lmg'
-      : /TAVOR|FAMAS/.test(s) ? 'bullpup'
-      : /FRAG|NADE|GRANADA/.test(s) ? 'frag'
-      : /M400|SNIPER/.test(s) ? 'sniper'
-      : /DE|PT|\.38|PIST/.test(s) ? 'pistol'
-      : 'rifle';
-    return `<svg class="kf-ic" viewBox="0 0 24 14" width="34" height="20">${I[key]}</svg>`;
+    this.hud.abates.mostra({
+      autor: attacker, vitima: victim, arma: weap, cabeca: head,
+      corDoTime: (time) => this._teamColor(time), tintaDoTime: (time) => this._teamInk(time),
+    });
   }
 
   /* ================= fx ================= */
@@ -5670,6 +5476,7 @@ export class Game {
     });
     const spatial = this._grenadeSpatial(origin);
     this.sfx.grenadeThrow(kind, spatial.vol, spatial.pan, spatial.delay);
+    avisa(this, 'granada', { granada: this._grenades[this._grenades.length - 1] });
   }
 
   /* A animação paga da granada (authoredvm.throwUtility) precede o lançamento; o
@@ -5947,6 +5754,7 @@ export class Game {
         }
       }
       if (g.fuse <= 0) {
+        avisa(this, 'estouro', { granada: g });
         if (g.kind === 'frag') this._explodeFrag(g.mesh.position.clone(), g.owner);
         else if (g.kind === 'flash') this._popFlash(g.mesh.position.clone(), g.owner);
         else this._popSmoke(g.mesh.position.clone());
@@ -5994,26 +5802,13 @@ export class Game {
   _teamName(side) { return nomeTimeJavaporcos(this.world?.mode, side, this.objective?.regras?.times) || TEAM_LABEL[side] || side; }
   _teamTag(side) { return nomeTimeJavaporcos(this.world?.mode, side, this.objective?.regras?.times) || (side === 'B' ? 'B' : 'E'); }
 
-  /* Uma plaqueta do HUD. Chamada por QUADRO, então tudo aqui é comparação barata:
-     o número só é escrito se mudou, e o brasão (data-f, arte no CSS) só quando a
-     facção muda — na prática, uma vez por partida. `slot` é o sufixo do cache
-     (scorePNum/crestP/siglaP) e `side` é o lado no modelo do jogo. */
-  _plaqueta(slot, side) {
-    const num = this.el['score' + slot + 'Num'];
-    /* Treta Pop (seção 2d): o número grande é round ganho; quem está vivo fica nos retratos. */
+  // Treta Pop (seção 2d): o número grande é round ganho; quem está vivo fica nos retratos.
+  _plaqueta(side) {
     const horda = this.objective?.state;
-    const n = String(horda?.kills != null ? (this.objective.regras?.times === 3 ? horda.teamKills[side] || 0 : horda.kills)
+    const numero = horda?.kills != null ? (this.objective.regras?.times === 3 ? horda.teamKills[side] || 0 : horda.kills)
       : this.arena ? this._teamPopulation(side)
-      : (this._uiV3() ? this.roundsWon[side] : this.roundKills[side]));
-    if (num && num.textContent !== n) num.textContent = n;
-    /* minúscula porque o seletor de atributo do CSS é SENSÍVEL A CAIXA e os arquivos
-       são b/c/e/f/u.png — `data-f="U"` não casaria com `[data-f="u"]` e o brasão
-       simplesmente não apareceria, sem erro nenhum no console. */
-    const f = String(side || '').toLowerCase();
-    const crest = this.el['crest' + slot];
-    if (crest && crest.dataset.f !== f) crest.dataset.f = f;
-    const sig = this.el['sigla' + slot], tag = this._teamTag(side);
-    if (sig && sig.textContent !== tag) sig.textContent = tag;
+      : (this._uiV3() ? this.roundsWon[side] : this.roundKills[side]);
+    this.hud.status.placa(side, numero, this._teamTag(side));
   }
   _uiV3() { return typeof document !== 'undefined' && document.documentElement?.dataset?.ui === 'v3'; }
   _mirror(side) { return side === this.enemyTeam && this.enemyFaction === this.playerFaction; }
@@ -6199,6 +5994,7 @@ export class Game {
             const dx = c.pos.x - pt.x, dz = c.pos.z - pt.z;
             if (dx * dx + dz * dz <= pt.r * pt.r) {
               c.captures = (c.captures || 0) + 1;
+              avisa(this, 'captura', { corpo: c });
               if (this._compra && c.carteira) creditar(c.carteira, RECOMPENSA_CTF);
             }
           }
@@ -6244,6 +6040,7 @@ export class Game {
     // dominação é vitória INSTANTÂNEA da rodada, mas continua sendo uma RODADA: se ela foi
     // a 3ª vitória (ou a 5ª rodada), a pausa estica pra tela de fim, igual ao _endRound.
     if (this._fimDaPartida()) this.stateUntil = this.time + 4.5;
+    avisa(this, 'rodada-fim', { rodada: this.roundNum, vencedor: team });
   }
 
   // Simula a caminhada reta do bot (física _collide real) até um waypoint: responde se
@@ -6508,73 +6305,10 @@ export class Game {
     } else { b._stuckT = 0; b._stuckSide = 0; }
   }
 
-  /* Esconder É limpar. Só pôr `hidden` deixava o innerHTML da partida anterior pendurado,
-     e ele reaparecia inteiro no primeiro frame da próxima partida de CTF — antes de
-     _updateCtfHud rodar — mostrando bandeiras de OUTRO mapa por um instante. */
-  _hideCtfHud() {
-    if (!this.el.ctfHud) return;
-    this.el.ctfHud.classList.add('hidden');
-    this.el.ctfHud.innerHTML = '';
-  }
-
+  // Fora do Captura a faixa some e é limpa: a da partida anterior ficava na tela.
   _updateCtfHud() {
-    if (!this.el.ctfHud) return;
-    /* GUARDA DE MODO — defeito reportado pelo dono: "alguns mapas em round mostram as
-       bandeiras no UI mesmo sem ter captura".
-
-       O `#ctf-hud` nasce com `hidden` no index.astro e este método sempre fez
-       `remove('hidden')` sem perguntar o modo. Como NÃO existia um único `add('hidden')`
-       para este elemento em todo o repo (nem no dispose(), que esconde outros 12), a faixa
-       ficava na tela para sempre depois da primeira partida de CTF: voltar ao menu e abrir
-       uma partida de rounds SEM recarregar a página mostrava as bandeiras da partida
-       anterior, com o HTML congelado. De quebra o seletor `#ctf-hud:not(.hidden) ~ #killfeed`
-       (style.css) empurrava o killfeed 38 px pra baixo no modo errado.
-
-       O `if (this.ctf)` do game.js:2011 protegia só a CRIAÇÃO das bandeiras (_initCTF), não
-       a visibilidade do HUD — por isso o modo tem que ser checado aqui também. */
-    if (!this.ctf || !this.ctfPts.length) { this._hideCtfHud(); return; }
-    this.el.ctfHud.classList.remove('hidden');
-    /* CONTRASTE DA FAIXA DE CAPTURA — DEFEITO 2 DO DONO ("a informação mais importante do
-       modo com o contraste mais baixo do HUD"). Números medidos em tools/eval/ui-check.mjs
-       (UI1), texto/objeto contra o fundo DO PRÓPRIO ELEMENTO composto sobre o pior fundo de
-       cena desta base (areia do Piscinão RGB 214,196,164, style.css:420):
-         trilho da barra × painel .................. 1,40:1   (WCAG 1.4.11 exige 3:1)
-         preenchimento vermelho × trilho ........... 1,49:1
-         preenchimento verde × trilho .............. 2,66:1
-         separador "·" com opacity:.4 .............. 3,94:1   (WCAG 1.4.3 exige 4,5:1)
-       A causa é a mesma nos três: TRANSPARÊNCIA. `opacity` de grupo apaga o texto E o
-       contorno preto do --sh-hud junto (o contorno é o que segura a legibilidade do resto
-       do HUD), e a barra é BACKGROUND — background não ganha contorno nenhum, então ela
-       ficava com um trilho de branco a 14% sobre um painel a 55%: dois cinzas quase iguais.
-
-       Correção:
-       - separadores: cor explícita (--ink-300, 5,5:1 sobre o painel) em vez de opacity;
-       - barra: poço ESCURO (preto .80 — era .55 quando a faixa tinha painel .92 atrás;
-         o painel saiu a pedido do dono em 06/08 e o poço passou a compor direto sobre a
-         cena: sobre a areia do Piscinão .55 dava vermelho×poço 2,23:1, .80 dá 4,72:1,
-         medido na UI1) com fio claro de 1 px em volta. O fio resolve o
-         limite do componente (4,97:1 contra o painel) e o poço escuro deixa a cor do time
-         saltar (verde 11,2:1, vermelho 6,3:1) — com um trilho cinza-médio seria impossível
-         atender aos DOIS limites ao mesmo tempo (fio claro × painel e preenchimento ×
-         trilho puxam para lados opostos);
-       - barra de 4 px de altura por 52 de largura -> 8 × 64: a WCAG não mede espessura, mas
-         um traço de 4 px com 1,4:1 não existe pra ninguém. */
-    const sep = (t) => `<span style="color:var(--ink-300)"> ${t} </span>`;
-    this.el.ctfHud.innerHTML = this.ctfPts.map(p => {
-      const col = p.owner ? this._teamColor(p.owner) : 'var(--ink-100)';
-      const prog = Math.max(0, Math.min(1, p.prog || 0));
-      // barra de captura na COR DO TIME que captura (Tribos=azul, P=vermelho, B=verde); sem
-      // ninguém capturando mas já dominado, usa a cor do dono; senão transparente.
-      const barCol = p.capTeam ? this._teamColor(p.capTeam) : (prog > 0 && p.owner ? this._teamColor(p.owner) : 'transparent');
-      const bar = `<span style="display:inline-block;width:64px;height:8px;margin-left:6px;background:rgba(0,0,0,.80);border:1px solid rgba(233,241,243,.55);border-radius:2px;vertical-align:middle;overflow:hidden"><span style="display:block;height:100%;width:${(prog * 100) | 0}%;background:${barCol};transition:width .1s"></span></span>`;
-      return `<span style="color:${col}">● ${p.label}</span>${bar}`;
-    }).join(sep('·'))
-      /* A bandeirinha NÃO pode ser o emoji 🚩: o glifo do emoji ignora o CSS `color` e
-         renderiza vermelho sempre (reprovação do dono, 07/08: "as bandeirinhas têm que
-         ser da cor do time e não vermelhas"). SVG inline com fill:currentColor herda a
-         cor do <span> — a mesma _teamColor do resto do HUD. */
-      + sep('—') + `<span style="color:${this._teamColor('E')}"><svg viewBox="0 0 12 12" width="11" height="11" style="vertical-align:-1px" aria-hidden="true"><path d="M2 1v10M2 1h8l-2.5 3L10 7H2z" fill="currentColor"/></svg> ${this.ctfCaps.E || 0}</span>`
-      + sep('·') + `<span style="color:${this._teamColor('B')}"><svg viewBox="0 0 12 12" width="11" height="11" style="vertical-align:-1px" aria-hidden="true"><path d="M2 1v10M2 1h8l-2.5 3L10 7H2z" fill="currentColor"/></svg> ${this.ctfCaps.B || 0}</span>`;
+    if (!this.ctf || !this.ctfPts.length) { this.hud.bandeiras.esconde(); return; }
+    this.hud.bandeiras.mostra({ bandeiras: this.ctfPts, capturas: this.ctfCaps, corDoTime: (time) => this._teamColor(time) });
   }
 
   /* ================= player physics ================= */
@@ -8128,14 +7862,18 @@ export class Game {
     this._assentarNoChao(mesh, x, z, folga);
     mesh.traverse(o => { if (o.isMesh) o.castShadow = true; });
     this.scene.add(mesh);
-    this.drops.push({ x, z, weapon, readyAt: 0, mesh, rack, folga, expiraEm });
+    const drop = { x, z, weapon, readyAt: 0, mesh, rack, folga, expiraEm };
+    this.drops.push(drop);
     // só quem tem prazo entra na fila do teto: rack de spawn e troca de arma nunca são despejados
     if (expiraEm) {
       const comPrazo = [];
       for (let i = 0; i < this.drops.length; i++) if (this.drops[i].expiraEm) comPrazo.push(i);
       for (let k = 0; k < comPrazo.length - DROP_MAX; k++) this._sumirDrop(comPrazo[k] - k);
     }
+    avisa(this, 'arma-caiu', { drop });
   }
+  _objectiveEvent(evento) { avisa(this, 'objetivo', { evento }); }
+
   _sumirDrop(i) {
     const d = this.drops[i];
     if (!d) return;
@@ -8145,6 +7883,7 @@ export class Game {
     // dois quadros entregava a arma vencida e removia o drop que herdou o índice.
     const np = this.nearPickup;
     if (np && np.dropIdx >= 0) { if (np.pk === d) this.nearPickup = null; else if (np.dropIdx > i) np.dropIdx--; }
+    avisa(this, 'arma-sumiu', { drop: d });
   }
   /* SPAWN POR SEGURANÇA (não sorteado): dos 4 pontos do time, escolhe o que está mais longe
      do inimigo vivo mais próximo E sem linha de visão pra ele. O sorteio puro colocava o
@@ -8214,7 +7953,7 @@ export class Game {
     if (this.online) return;
     this._releaseInput();
     if (this.objective?.state?.eliminados?.includes(this.player.team)) return;
-    const p = this.player;
+    const p = this.player, penteAntes = p.ammo[p.weapon]?.mag;
     /* MODO ARENA: aplica a troca de time antes de escolher o spawn. */
     if (this.arena && p._switchTeam) {
       p.team = p._switchTeam; p._switchTeam = null;
@@ -8255,6 +7994,7 @@ export class Game {
     this.el.respawn?.classList.add('hidden');
     this.sfx.respawn();
     this._checkArenaWin();
+    avisa(this, 'renasceu', { corpo: p, penteAntes });
   }
 
   /* ================= bots ================= */
@@ -8487,6 +8227,7 @@ export class Game {
       b.team = b._switchTeam;
       b._switchTeam = null;
     }
+    const penteAntes = b.mag;
     this._compra?.aoRenascerBot(b);   // antes do `g`: trocar a arma remonta a malha
     const g = b.mesh.group;
     const s = this._pickSpawn(b.team, b);   // mesmo critério de segurança do jogador
@@ -8515,6 +8256,7 @@ export class Game {
     g.rotation.set(0, b.yaw, 0); g.position.copy(b.pos); g.visible = true;
     if (b.mesh.isGLB) b.mesh.ctrl.revive();
     this._checkArenaWin();
+    avisa(this, 'renasceu', { corpo: b, penteAntes });
   }
 
   // Som alerta (360°) e marca o ponto ouvido para investigar; adquirir alvo ainda exige visão.
@@ -9692,173 +9434,12 @@ export class Game {
     if (b.mesh.isGLB) b.mesh.ctrl.shoot();
   }
 
-  /* ================= radar (CS-style) =================
-     ANTES: `strokeRect(H-26*sc, H-46*sc, 52*sc, 92*sc)` era a caixa do praca_poderes HARDCODED,
-     desenhada igual na Havan, no Piscinão e no Ferro Velho — o radar mostrava o mapa
-     errado em 3 dos 4 mapas — e a escala fixa (1.42 px/m) fazia o jogador sumir do disco
-     em mapa maior que ~52×92 m.
-     AGORA: a planta vem do MUNDO (this.world.colliders, que já existe e é por mapa),
-     e as camadas estáticas são rasterizadas UMA vez em canvases offscreen; a escala vem
-     dos limites reais da arena, então o mapa inteiro cabe no disco em qualquer
-     mapa. Kill-switch: ?radar=0 desliga a planta (fica bússola + blips, que é o mínimo
-     honesto); ?radar=box volta pro retângulo antigo. */
-  _radarFoot(S) {
-    if (this._rdFoot !== undefined) return this._rdFoot;
-    const qp = new URLSearchParams(location.search).get('radar');
-    const cols = (this.world && this.world.colliders) || [];
-    if (qp === '0' || !cols.length) return (this._rdFoot = null);
-    let minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
-    for (const c of cols) {
-      if (!isFinite(c.minX) || !isFinite(c.minZ)) continue;
-      if (c.minX < minX) minX = c.minX; if (c.maxX > maxX) maxX = c.maxX;
-      if (c.minZ < minZ) minZ = c.minZ; if (c.maxZ > maxZ) maxZ = c.maxZ;
-    }
-    let ex = maxX - minX, ez = maxZ - minZ;
-    // sanidade: collider perdido no infinito não pode encolher a arena inteira a 2 px
-    if (!(ex > 4) || !(ez > 4) || ex > 400 || ez > 400) { minX = -60; maxX = 60; minZ = -100; maxZ = 100; ex = 120; ez = 200; }
-    const R = S / 2 - 3;
-    const sc = (2 * R - 10) / Math.max(ex, ez);
-    const cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2;
-    const cv = document.createElement('canvas'); cv.width = cv.height = S;
-    const g = cv.getContext('2d');
-    g.translate(S / 2, S / 2); g.scale(sc, sc); g.translate(-cx, -cz);
-    g.lineWidth = Math.max(0.6, 1 / sc);
-    if (qp === 'box') {   // fallback declarado: a caixa antiga, pra comparar lado a lado
-      g.strokeStyle = 'rgba(120,220,220,0.5)'; g.strokeRect(-26, -46, 52, 92);
-    } else {
-      // Legibilidade: num disco de 150px, desenhar TODO collider (carros, gôndolas, caixas)
-      // vira ruído. Só entra estrutura — bloco grande com preenchimento, médio só contorno;
-      // prop pequeno (< 1.6 m nas duas direções) é descartado.
-      for (const c of cols) {
-        const w = c.maxX - c.minX, h = c.maxZ - c.minZ;
-        if (Math.max(w, h) < 1.6) continue;
-        const big = Math.max(w, h) >= 5;
-        if (big) { g.fillStyle = 'rgba(120,220,220,0.13)'; g.fillRect(c.minX, c.minZ, w, h); }
-        g.strokeStyle = big ? 'rgba(160,240,240,0.55)' : 'rgba(120,220,220,0.28)';
-        g.strokeRect(c.minX, c.minZ, w, h);
-      }
-    }
-    return (this._rdFoot = { img: cv, sc, cx, cz });
-  }
-  _radarStatic(S, fp) {
-    const canvas = this.radarCtx.canvas;
-    const font = canvas?.dataset?.fonte || "600 10px Rajdhani, sans-serif";
-    const cached = this._rdStatic;
-    if (cached && cached.canvas === canvas && cached.mapId === this._mapId
-      && cached.size === S && cached.foot === fp && cached.font === font) return cached;
-
-    const H = S / 2, R = H - 3;
-    const base = document.createElement('canvas'); base.width = base.height = S;
-    const g = base.getContext('2d');
-    const bg = g.createRadialGradient(H, H, 8, H, H, R);
-    bg.addColorStop(0, 'rgba(4,8,10,0.88)');
-    bg.addColorStop(1, 'rgba(0,0,0,0.74)');
-    g.fillStyle = bg;
-    g.fillRect(0, 0, S, S);
-    if (fp) g.drawImage(fp.img, 0, 0);
-    g.strokeStyle = 'rgba(120,220,220,0.12)';
-    g.beginPath();
-    g.moveTo(H, H - R); g.lineTo(H, H + R);
-    g.moveTo(H - R, H); g.lineTo(H + R, H);
-    g.stroke();
-
-    const overlay = document.createElement('canvas'); overlay.width = overlay.height = S;
-    const o = overlay.getContext('2d');
-    o.strokeStyle = 'rgba(236,235,230,0.12)'; o.lineWidth = 1;
-    o.strokeRect(0.5, 0.5, S - 1, S - 1);
-    o.font = font; o.textAlign = 'left'; o.textBaseline = 'alphabetic';
-    o.fillStyle = 'rgba(139,140,146,0.95)';
-    o.fillText((MAPS[this._mapId].name || '').toUpperCase(), 8, S - 7);
-    return (this._rdStatic = { canvas, mapId: this._mapId, size: S, foot: fp, font, base, overlay });
-  }
   _updateRadar() {
-    const x = this.radarCtx;
-    if (!x) return;
-    if (this.mobile) {
-      if (this._radarNextAt !== undefined && this.time < this._radarNextAt) return;
-      this._radarNextAt = this.time + MOBILE_RADAR_INTERVAL;
-    }
-    const S = x.canvas.width || 150, H = S / 2;
-    const fp = this._radarFoot(S);
-    const sc = fp ? fp.sc : 1.42, ox = fp ? fp.cx : 0, oz = fp ? fp.cz : 0;
-    const statics = this._radarStatic(S, fp);
-    x.clearRect(0, 0, S, S);
-    x.drawImage(statics.base, 0, 0);
-    x.save();
-    x.beginPath(); x.rect(0, 0, S, S); x.clip();
-    // cone de visão do jogador (FOV real da câmera, com falloff radial)
-    const px = H + (this.player.pos.x - ox) * sc, pz = H + (this.player.pos.z - oz) * sc;
-    const fov = (this.camera.fov || 75) * Math.PI / 180;
-    x.save();
-    x.translate(px, pz); x.rotate(-this.player.yaw);
-    const cone = Math.max(26, Math.min(70, 34 * sc));   // alcance do cone acompanha a escala do mapa
-    const grad = x.createRadialGradient(0, 0, 3, 0, 0, cone);
-    grad.addColorStop(0, 'rgba(140,230,230,0.30)');
-    grad.addColorStop(1, 'rgba(140,230,230,0)');
-    x.fillStyle = grad;
-    x.beginPath(); x.moveTo(0, 0);
-    x.arc(0, 0, cone, -Math.PI / 2 - fov / 2, -Math.PI / 2 + fov / 2);
-    x.closePath(); x.fill();
-    // player arrow (rotates with view)
-    x.fillStyle = '#fff';
-    x.beginPath(); x.moveTo(0, -5); x.lineTo(4, 4); x.lineTo(-4, 4); x.closePath(); x.fill();
-    x.restore();
-    // blips saturados com leve glow
-    x.shadowBlur = 5;
-    for (const c of this.combatants) {
-      if (!c.alive || c.isPlayer) continue;
-      const ally = c.team === this.player.team;
-      if (!ally && this.time - c.revealedAt > 1.6) continue;
-      const col = ally ? this._teamColor(c.team) : '#ffb44d';   // inimigo revelado = âmbar (objetivo), aliado = cor do time
-      x.fillStyle = col; x.shadowColor = col;
-      x.fillRect(H + (c.pos.x - ox) * sc - 2, H + (c.pos.z - oz) * sc - 2, 4, 4);
-    }
-    x.shadowBlur = 0;
-    // CTF: desenhar bandeiras com cor do time que controla
-    if (this.ctf && this.ctfPts) {
-      for (const pt of this.ctfPts) {
-        const fx = H + (pt.x - ox) * sc;
-        const fy = H + (pt.z - oz) * sc;
-        const flagCol = pt.owner ? this._teamColor(pt.owner) : '#888888';
-        const captureR = (pt.r || 4.5) * sc;
-        
-        // Círculo da zona de captura (semi-transparente)
-        x.strokeStyle = flagCol + '44';
-        x.lineWidth = 1.5;
-        x.beginPath();
-        x.arc(fx, fy, captureR, 0, Math.PI * 2);
-        x.stroke();
-        
-        // Ícone de bandeira (triângulo com haste)
-        x.fillStyle = flagCol;
-        x.strokeStyle = flagCol;
-        x.lineWidth = 2;
-        // Haste
-        x.beginPath();
-        x.moveTo(fx, fy - 6);
-        x.lineTo(fx, fy + 4);
-        x.stroke();
-        // Pano da bandeira
-        x.beginPath();
-        x.moveTo(fx, fy - 6);
-        x.lineTo(fx + 7, fy - 3);
-        x.lineTo(fx, fy);
-        x.closePath();
-        x.fill();
-        
-        // Se está sendo capturada, adicionar pulso
-        if (pt.capTeam) {
-          const pulse = 0.5 + 0.5 * Math.sin(this.time * 4);
-          x.strokeStyle = this._teamColor(pt.capTeam) + Math.floor(pulse * 255).toString(16).padStart(2, '0');
-          x.lineWidth = 2;
-          x.beginPath();
-          x.arc(fx, fy, captureR + 2 + pulse * 3, 0, Math.PI * 2);
-          x.stroke();
-        }
-      }
-    }
-    x.restore();
-    x.drawImage(statics.overlay, 0, 0);
+    this.hud.radar.desenha({
+      tempo: this.time, nomeDoMapa: MAPS[this._mapId].name, colisores: this.world?.colliders,
+      jogador: this.player, fov: this.camera.fov, corpos: this.combatants,
+      bandeiras: this.ctf ? this.ctfPts : null, corDoTime: (time) => this._teamColor(time),
+    });
   }
 
   /* ================= HUD ================= */
@@ -9892,272 +9473,49 @@ export class Game {
     this._resultado = { titulo, sub };
     this._showScoreboard(mostrarPlacar);
   }
-  _botaoAmigo(c) {
-    if (document.documentElement.dataset.ui !== 'v3' || !this.online || c.isPlayer || !c._playerId || this._amigosPedidos?.has(c._playerId)) return '';
-    (this._amigosPedidos ||= new Set());
-    return `<button class="sb-amigo" data-amigo="${c._playerId}">${tr('+AMIGO')}</button>`;
-  }
-  _ligarAmigoPlacar() {
-    const cols = this.el.sbCols;
-    if (!cols || cols._amigoLigado) return;
-    cols._amigoLigado = true;
-    cols.addEventListener('click', async (ev) => {
-      const b = ev.target.closest('button.sb-amigo');
-      if (!b) return;
-      const pid = b.dataset.amigo;
-      b.disabled = true; b.textContent = '…';
-      try {
-        const r = await fetch('/api/social', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'request', target: pid }), signal: AbortSignal.timeout(12000) });
-        const out = await r.json().catch(() => ({}));
-        if (r.ok) {
-          (this._amigosPedidos ||= new Set()).add(pid);
-          b.textContent = tr('PEDIDO ENVIADO');
-          return;
-        }
-        b.textContent = tr({ session_expired: 'ENTRE NA CONTA', rate_limited: 'CALMA…', blocked: 'INDISPONÍVEL', not_found: 'SEM CONTA', self_action: 'VOCÊ :-)' }[out.error] || 'NÃO DEU');
-      } catch { b.textContent = tr('SEM REDE'); }
-      setTimeout(() => { b.disabled = false; }, 4000);
-    });
+  _quadroDoPlacar() {
+    const { arena, ctf } = this;
+    return {
+      arena, ctf, online: this.online, resultado: this._resultado, conversoes: this.arenaSwitched, corpos: this.combatants,
+      resta: ctf ? this.ctfMatchLeft : this.timeLeft, rodada: this.roundNum, rodadas: this._inspectionTotalRounds || this.roundsMax,
+      pontos: arena ? { E: this._teamPopulation('E'), B: this._teamPopulation('B') } : this.roundsWon,
+      nomes: { E: this._teamName('E'), B: this._teamName('B') },
+    };
   }
   _showScoreboard(v) {
     if (v && this._entradaTravada) return;
-    if (this.objective?.renderScoreboard) {
-      if (v) this.objective.renderScoreboard();
-      this.el.scoreboard.classList.toggle('hidden', !v);
-      this.el.hud.classList.toggle('sb-on', !!v);
-      return;
-    }
-    if (v) {
-      const r = this._resultado;
-      const totalRounds = this._inspectionTotalRounds || this.roundsMax;
-      const clock = this.ctf ? Math.max(0, Math.ceil(this.ctfMatchLeft)) : Math.max(0, Math.ceil(this.timeLeft));
-      const clockText = this.arena ? tr('VIRA-CASACA') : `${Math.floor(clock / 60)}:${String(clock % 60).padStart(2, '0')}`;
-      const crest = (side) => String(side || 'E').toLowerCase();
-      const scoreE = this.arena ? this._teamPopulation('E') : this.roundsWon.E;
-      const scoreB = this.arena ? this._teamPopulation('B') : this.roundsWon.B;
-      const status = this.arena ? `${tr('CONVERSÕES')}: ${this.arenaSwitched}` : `RODADA ${this.roundNum}/${totalRounds}`;
-      document.querySelector('#scoreboard h3').innerHTML =
-        (r ? `<span class="sb-result">${r.titulo}</span><span class="sb-result-sub">${r.sub}</span>` : '') +
-        `<span class="sb-clock">${status} · <em>${clockText}</em></span>` +
-        `<span class="sb-score"><b class="tp"><img class="sb-crest" src="/${urlDoBrasao(crest('E'))}" alt=""><span class="sb-team-name">${this._teamName('E')}</span><strong class="sb-score-num">${scoreE}</strong></b>` +
-        `<span class="sb-vs">VS</span><b class="tb"><strong class="sb-score-num">${scoreB}</strong><span class="sb-team-name">${this._teamName('B')}</span><img class="sb-crest" src="/${urlDoBrasao(crest('B'))}" alt=""></b></span>`;
-      // no CTF ordena por capturas (depois kills); senão por kills
-      const rank = this.ctf ? (a, b) => (b.captures || 0) - (a.captures || 0) || b.kills - a.kills : (a, b) => b.kills - a.kills;
-      /* DUAS COLUNAS COM BRASÃO (referência 08_placar, pedido do dono 07/08: "na tela de
-         placar, temos que pôr o brasão de cada time e alinhar as informações à coluna de
-         cada um"). O brasão é o MESMO arquivo que estampa a bandeira CTF (img/brasoes/),
-         lido pela letra do LADO: online a facção do jogador é a categoria do corpo
-         (C/F/U/M/P), que escolhe as mãos e não o time. */
-
-      const coluna = (side) => {
-        const linhas = [...this.combatants].filter(c => c.team === side && !c._objectiveNpc).sort(rank).map((c, i) => {
-          const score = Math.max(0, c.kills * 100 + (c.captures || 0) * 250 - c.deaths * 20);
-          const ping = 12 + ((c.kills * 7 + c.deaths * 3 + i * 5) % 18);
-          const pid = (c.isPlayer || c._netBot === false) && PLAYER_ID.test(c._playerId || '') ? c._playerId : '';
-          const char = /^[\w-]+$/.test(c.def?.id || '') ? c.def.id : '';
-          const avatar = pid || char;
-          return (
-          `<tr data-player-id="${pid}" data-av-kind="${pid ? 'player' : 'character'}" data-av="${avatar}"${c.isPlayer ? ' class="me"' : ''}>
-            <td class="sb-n">${escapeClanName(c.name, c.clanTag)}${c.isPlayer ? ' ★' : ''}${this._botaoAmigo(c)}</td><td>${c.kills}</td><td>${c.deaths}</td><td class="sb-points">${score}</td><td class="sb-ping">${ping}</td>${this.ctf ? `<td>${c.captures || 0}</td>` : ''}</tr>`
-          );
-        }).join('');
-        return `<div class="sb-col ${side === 'E' ? 'tp' : 'tb'}${this.ctf ? ' ctf' : ''}">
-          <div class="sb-chead"><span class="sb-team"><img class="sb-crest" src="/${urlDoBrasao(crest(side))}" alt=""><b>${tr('JOGADOR')}</b></span><span>K</span><span>D</span><span>SCORE</span><span>PING</span>${this.ctf ? '<span class="sb-cap">CAP.</span>' : ''}</div>
-          <table><thead><tr><th>${tr('JOGADOR')}</th><th>K</th><th>D</th><th>SCORE</th><th>PING</th>${this.ctf ? '<th>CAP.</th>' : ''}</tr></thead>
-          <tbody>${linhas}</tbody></table></div>`;
-      };
-      document.getElementById('sb-cols').innerHTML = coluna('E') + coluna('B');
-      this._ligarAmigoPlacar();
-    }
-    this.el.scoreboard.classList.toggle('hidden', !v);
-    /* game.js:5933 — DEFEITO DO PRINT: "TIME B LEVARAM O ROUND" atravessando POR
-       TRÁS do painel do placar. Os dois nascem no MESMO instante (`_endRound` chama
-       `_banner()` e `_showScoreboard(true)`) e as duas caixas se cruzam por construção:
-       o #round-banner mora em top:30% (em 655 px de altura = 196 px, bloco de ~100 px) e
-       o #scoreboard é centrado em 50% com altura de painel de 8-10 linhas. O texto do
-       banner é mais largo que o painel, então ele SAI pelos dois lados e lê como se
-       atravessasse o painel. Aqui o HUD declara o estado; quem resolve a geometria é o
-       CSS (`#hud.sb-on #round-banner`, style.css), que sobe o banner pra faixa livre
-       acima do painel e reduz o corpo — o mesmo empilhamento das telas 08 e 09 da
-       referência (título em cima, painel embaixo, nada se cruzando). */
-    this.el.hud.classList.toggle('sb-on', !!v);
+    if (this.objective?.renderScoreboard) { if (v) this.objective.renderScoreboard(); }
+    else if (v) this.hud.placar.preenche(this._quadroDoPlacar());
+    this.hud.placar.mostra(v);
   }
   _updateWeaponHud() {
-    const hud = this.el.weaponHud;
-    if (!hud) return;
-    const p = this.player;
-    const slots = [];
-    if (p.primary) slots.push({ key: 1, weapon: p.primary });
-    slots.push({ key: 2, weapon: p.secondary || 'pistol' });
-    slots.push({ key: 3, weapon: 'knife' });
-    if (p.smokes > 0) slots.push({ key: 4, kind: 'smoke', name: 'FUMAÇA', count: p.smokes });
-    if (p.frags > 0) slots.push({ key: 5, kind: 'frag', name: 'FRAG', count: p.frags });
-    // via método e não FLASH_ON: eval:vmlabhud roda este corpo recortado, fora do módulo
-    if (p.flashes > 0 && this._flashLiberada?.() !== false) slots.push({ key: 6, kind: 'flash', name: 'FLASH', count: p.flashes });
-
-    const signature = slots.map((slot) => {
-      const ammo = slot.weapon && p.ammo?.[slot.weapon];
-      return [slot.key, slot.weapon || slot.kind, ammo?.mag ?? '', ammo?.res ?? '', slot.count ?? '', slot.weapon === p.weapon, slot.kind === p.nade].join(':');
-    }).join('|');
-    if (signature === this._weaponHudSig && !hud.classList.contains('hidden')) return;
-    this._weaponHudSig = signature;
-    let activeWeaponClaimed = false;
-    hud.innerHTML = slots.map((slot) => {
-      const weapon = slot.weapon && WEAPONS[slot.weapon];
-      // Com a granada equipada o slot aceso é o DELA: a arma fica guardada.
-      const active = p.nade ? slot.kind === p.nade : (slot.weapon === p.weapon && !activeWeaponClaimed);
-      if (active) activeWeaponClaimed = true;
-      const ammo = slot.weapon && p.ammo?.[slot.weapon];
-      // '∞' e não o número: reserva que volta a cheia toda recarga lê-se como contador travado
-      const res = this._municaoInfinita() ? '∞' : ammo?.res;
-      const amount = slot.count != null ? `×${slot.count}` : (slot.weapon === 'knife' ? '' : (ammo ? `${ammo.mag}/${res}` : ''));
-      const icon = this._wpnIcon(slot.kind === 'frag' ? 'FRAG' : slot.kind === 'smoke' || slot.kind === 'flash' ? 'NADE' : weapon?.short);
-      const icon2d = slot.weapon
-        ? `<img class="weapon-mask" data-weapon="${slot.weapon}" src="/img/weapons/${slot.weapon}.webp" alt=""><span class="weapon-fallback">${icon}</span>`
-        : icon;
-      const name = slot.name || weapon?.name || slot.weapon?.toUpperCase() || '';
-      return `<div class="weapon-slot${active ? ' on' : ''}" data-slot="${slot.key}"><span class="weapon-key">${slot.key}</span><span class="weapon-icon">${icon2d}</span><span class="weapon-label">${name}</span><span class="weapon-amount">${amount}</span></div>`;
-    }).join('');
-    for (const img of hud.querySelectorAll('img.weapon-mask')) {
-      const weapon = img.dataset.weapon;
-      img.onload = () => { if (img.dataset.weapon === weapon) img.parentElement?.classList.remove('art-failed'); };
-      img.onerror = () => { if (img.dataset.weapon === weapon) img.parentElement?.classList.add('art-failed'); };
-    }
-    if (hud.classList.contains('hidden')) hud.classList.remove('hidden');
+    this.hud.armas.mostra({ jogador: this.player, comFlash: this._flashLiberada(), semFim: this._municaoInfinita() });
+  }
+  _quadroDoRelogio() {
+    const h = this.objective?.state;
+    if (h?.controle) return { modo: 'ondas', decorrido: h.clock || 0, onda: h.wave };
+    if (this.arena) return { modo: 'arena', conversoes: this.arenaSwitched, populacao: { E: this._teamPopulation('E'), B: this._teamPopulation('B') } };
+    const rodada = {
+      rodada: this.roundNum, rodadas: this.roundsMax, vencidas: this.roundsWon,
+      siglas: { E: this._teamTag('E'), B: this._teamTag('B') }, uiV3: this._uiV3(),
+    };
+    if (!this.ctf) return { modo: 'rodadas', resta: this.timeLeft, ...rodada };
+    const alvo = Number.isFinite(this.capsToWin) ? this.capsToWin : CTF_CAPS_TO_WIN;
+    return { modo: 'captura', resta: this.ctfMatchLeft, capturas: this.roundCaps, alvo, ...rodada };
   }
   _updateHud() {
-    const p = this.player;
-    const weaponDef = WEAPONS[p.weapon];
+    const p = this.player, status = this.hud.status;
     this._updateWeaponHud();
     this._compra?.tick();
-    const hpText = String(Math.max(0, Math.ceil(p.hp)));
-    if (this.el.hpNum.textContent !== hpText) this.el.hpNum.textContent = hpText;
-    const hpWidth = Math.max(0, p.hp) + '%';
-    if (this.el.hpFill.style.width !== hpWidth) this.el.hpFill.style.width = hpWidth;
-    const hpLow = p.hp <= 35;
-    if (this.el.hpFill.classList.contains('low') !== hpLow) this.el.hpFill.classList.toggle('low', hpLow);
-    if (this.el.hpNum.classList.contains('low') !== hpLow) this.el.hpNum.classList.toggle('low', hpLow);
+    status.vida(p.hp);
     this._updateArmaduraHud(p);
-    /* `player.kills` (partida), não `roundKills` (time, zera na virada). Escrito só quando
-       muda porque este método roda por quadro. Régua: tools/eval/abateshud-check.mjs */
-    const abates = p.kills | 0;
-    if (this.el.killCount && this._hudKills !== abates) {
-      this._hudKills = abates;
-      this.el.killCount.textContent = String(abates);
-    }
+    status.abates(p.kills | 0);   // da partida, não `roundKills` (do time, zera na virada): eval:abateshud
     this._updateKillSequenceHud();
-    if (this.el.ammoWeaponArt.dataset.weapon !== p.weapon) {
-      const art = this.el.ammoWeaponArt;
-      const weapon = p.weapon;
-      art.dataset.weapon = weapon;
-      delete art.dataset.fallback;
-      art.onerror = () => {
-        if (art.dataset.weapon !== weapon) return;
-        art.onerror = null;
-        art.dataset.fallback = '';
-        const label = String(WEAPONS[weapon]?.short || weapon || '?').slice(0, 8);
-        art.src = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 82"><text x="210" y="56" text-anchor="end" font-family="sans-serif" font-size="32" font-weight="800" fill="white">${label}</text></svg>`)}`;
-      };
-      art.src = `/img/weapons/${weapon}.webp`;
-      art.alt = weaponDef.name;
-    }
-    let mag = 0;
-    if (p.weapon === 'knife') {
-      if (this.el.ammoMag.textContent !== '—') this.el.ammoMag.textContent = '—';
-      if (this.el.ammoRes.textContent !== '') this.el.ammoRes.textContent = '';
-      if (this.el.ammoMag.classList.contains('empty')) this.el.ammoMag.classList.remove('empty');
-    } else {
-      const a = p.ammo[p.weapon];
-      mag = a.mag;
-      const magText = String(a.mag);
-      if (this.el.ammoMag.textContent !== magText) this.el.ammoMag.textContent = magText;
-      const reserveText = String(this._municaoInfinita() ? '∞' : a.res);
-      if (this.el.ammoRes.textContent !== reserveText) this.el.ammoRes.textContent = reserveText;
-      const magEmpty = a.mag === 0;
-      if (this.el.ammoMag.classList.contains('empty') !== magEmpty) this.el.ammoMag.classList.toggle('empty', magEmpty);
-    }
-    const capacity = weaponDef.mag || 0;
-    const segments = Math.min(5, capacity);
-    const filled = capacity ? Math.round(segments * mag / capacity) : 0;
-    const barsSignature = `${p.weapon}:${mag}:${capacity}`;
-    if (this.el.ammoBars.dataset.signature !== barsSignature) {
-      this.el.ammoBars.dataset.signature = barsSignature;
-      this.el.ammoBars.style.setProperty('--ammo-bars', segments || 1);
-      if (typeof this.el.ammoBars.replaceChildren === 'function') {
-        this.el.ammoBars.replaceChildren(...Array.from({ length: segments }, (_, i) => {
-          const tick = document.createElement('i');
-          if (i < filled) tick.className = mag / capacity <= 0.25 ? 'on low' : 'on';
-          return tick;
-        }));
-      }
-    }
-    // HIERARQUIA DO TOPO: o elemento mais pesado tem que carregar a informação mais
-    // importante. No CTF o round não tem tempo — mostrar '∞' a 32px fazia o MAIOR tipo do
-    // HUD comunicar a AUSÊNCIA de informação, enquanto o placar de bandeiras ficava numa
-    // faixa de 12px. Agora o timer encolhe pra rótulo de modo e a linha de baixo passa a
-    // trazer o placar que vale (capturas).
-    if (this.objective?.state?.controle) {
-      const h = this.objective.state, elapsed = Math.floor(h.clock || 0);
-      this.el.roundTime.textContent = `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, '0')}`;
-      this.el.roundsRow.textContent = `TEMPO DE PARTIDA · ONDA ${Math.max(1, h.wave)}`;
-    } else if (this.arena) {
-      const e = this._teamPopulation('E'), b = this._teamPopulation('B');
-      const roundText = `${e} × ${b}`;
-      if (this.el.roundTime.textContent !== roundText) this.el.roundTime.textContent = roundText;
-      if (this.el.roundTime.classList.contains('ctf')) this.el.roundTime.classList.remove('ctf');
-      if (this.el.roundTime.classList.contains('urgente')) this.el.roundTime.classList.remove('urgente');
-      const roundsText = `${tr('VIRA-CASACA')} · ${this.arenaSwitched} ${tr('CONVERSÕES')}`;
-      if (this.el.roundsRow.textContent !== roundsText) this.el.roundsRow.textContent = roundsText;
-    } else if (this.ctf) {
-      /* game.js:5800 — NO CAPTURA O MAIOR TIPO DO HUD MOSTRA BANDEIRA, NÃO SEGUNDO.
-         O que o dono viu e reprovou foi "CAPTURA 1:32" contando pra trás a cada rodada.
-         Aqui o elemento de topo passa a ser o PLACAR DE BANDEIRAS da rodada (que é a
-         condição de vitória) e o relógio de PARTIDA só materializa nos últimos
-         CTF_CLOCK_SHOW segundos — e quando materializa vem rotulado 'FIM DA PARTIDA',
-         justamente pra ninguém confundir com contagem de round. Fora desses 60 s o
-         jogador não vê cronômetro nenhum, que é o comportamento de CTF que ele descreve. */
-      const cp = (this.roundCaps && this.roundCaps.E) || 0, cb = (this.roundCaps && this.roundCaps.B) || 0;
-      const alvo = Number.isFinite(this.capsToWin) ? this.capsToWin : CTF_CAPS_TO_WIN;
-      const roundText = `${cp} × ${cb}`;
-      if (this.el.roundTime.textContent !== roundText) this.el.roundTime.textContent = roundText;
-      if (this.el.roundTime.classList.contains('ctf')) this.el.roundTime.classList.remove('ctf');
-      const restante = Math.max(0, Math.ceil(this.ctfMatchLeft));
-      const fimProximo = restante <= CTF_CLOCK_SHOW;
-      if (this.el.roundTime.classList.contains('urgente') !== fimProximo) this.el.roundTime.classList.toggle('urgente', fimProximo);
-      const roundsText =
-        `${frase('rodadaDe', this.roundNum, this.roundsMax)} · ${frase('alvoBandeirasHud', alvo)}${this._uiV3() ? '' : ` · ${this._teamTag('E')} ${this.roundsWon.E} × ${this.roundsWon.B} ${this._teamTag('B')}`}`
-        + (fimProximo ? ` · FIM DA PARTIDA EM ${Math.floor(restante / 60)}:${String(restante % 60).padStart(2, '0')}` : '');
-      if (this.el.roundsRow.textContent !== roundsText) this.el.roundsRow.textContent = roundsText;
-    } else {
-      if (this.el.roundTime.classList.contains('ctf')) this.el.roundTime.classList.remove('ctf');
-      const total = Math.max(0, Math.ceil(this.timeLeft));
-      const roundText = `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
-      if (this.el.roundTime.textContent !== roundText) this.el.roundTime.textContent = roundText;
-      // linha secundária única sob o timer: rodada/teto selecionado + placar por time
-      const roundsText = this._uiV3()
-        ? `${frase('rodadaDe', this.roundNum, this.roundsMax)} · ${tr('ROUNDS')}`
-        : `${frase('rodadaDe', this.roundNum, this.roundsMax)} · ${this._teamTag('E')} ${this.roundsWon.E} × ${this.roundsWon.B} ${this._teamTag('B')}`;
-      if (this.el.roundsRow.textContent !== roundsText) this.el.roundsRow.textContent = roundsText;
-    }
-    this._plaqueta('P', 'E'); this._plaqueta('B', 'B');
-    const scorePColor = this._teamColor('E');   // lado do jogador Tribos fica AZUL
-    if (this._hudScorePColor !== scorePColor) {
-      this._hudScorePColor = scorePColor;
-      this.el.scoreP.style.color = scorePColor;
-    }
-    const scoreBColor = this._teamColor('B');
-    if (this._hudScoreBColor !== scoreBColor) {
-      this._hudScoreBColor = scoreBColor;
-      this.el.scoreB.style.color = scoreBColor;
-    }
-    // badge de spawn protection (issue #24)
-    const protLeft = p.protUntil - this.time;
-    const protHidden = !(p.alive && protLeft > 0);
-    if (this.el.prot.classList.contains('hidden') !== protHidden) this.el.prot.classList.toggle('hidden', protHidden);
-    if (protLeft > 0) {
-      const protText = String(Math.ceil(protLeft));
-      if (this.el.protCount.textContent !== protText) this.el.protCount.textContent = protText;
-    }
+    status.arma(p.weapon, p.ammo?.[p.weapon], this._municaoInfinita());
+    status.relogio(this._quadroDoRelogio());
+    this._plaqueta('E'); this._plaqueta('B');
+    status.cores(this._teamColor('E'), this._teamColor('B'));
+    status.protecao(p.protUntil - this.time, p.alive);   // issue #24
     // HUD da escolta acompanha o HUD comum; Javaporcos mantém seu próprio agendamento.
     if (this.world.mode === 'escort' || this.objective?.vip) this.objective?.atualizaHud?.();
   }
@@ -10300,7 +9658,7 @@ export class Game {
     clearTimeout(this._pauseArmT); this._pauseArmT = null; this.pauseArmAt = 0;
     if (this.el.pauseActions) this.el.pauseActions.style.pointerEvents = '';
     this.el.matchEnd.classList.add('hidden');
-    this._hideCtfHud();   // sem isto a faixa de bandeiras sobrevive para a próxima partida
+    this.hud.bandeiras.esconde();   // sem isto a faixa de bandeiras sobrevive para a próxima partida
     this.el.killfeed.innerHTML = '';
     this.el.radioLog.innerHTML = '';
     this.el.radioMenu.classList.add('hidden');

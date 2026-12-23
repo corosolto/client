@@ -44,7 +44,7 @@ const { makeNetcode } = await import('../../public/js/netgame.js');
 
 const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
 if (MUT && MUT !== 'fade') throw new Error(`mutante desconhecido: ${MUT}`);
-const CHAR = 'mst', ARMA = 'ak', DT = 1 / 60, PESO_MIN = 0.99, MAO_MAX_CM = 2;
+const CHAR = 'mst', ARMA = process.env.TPR_ARMA || 'ak', DT = 1 / 60, PESO_MIN = 0.99, MAO_MAX_CM = 2;
 const CADENCIA_AK = 0.1;
 
 await G.preloadCharacterAssets([CHAR], { weapons: [ARMA] });
@@ -189,10 +189,9 @@ cobra('TPR3', 'rajada MP na cadência da AK (0,1 s), Netcode.updateRemoteBot', m
   if (!ok) falhas.push('TPR4');
 }
 
-/* TPR5b–d: MST + AK na base a01f8e2e7, após a integração dos clipes assados
-   do MST em ee6ce298528 (#1378). A folga de comparação continua em 0,05 cm.
+/* TPR5b–d: MST + AK com o alvo de apoio de data/foregrips.js; folga de 0,05 cm.
    TPR5a cobra o teto de 2 cm. O salto em idle é coberto por tp-rajada-salto-check. */
-const LOCO_BASE = { walk: 0.54, run: 0.24, death: 54.03 };
+const LOCO_BASE = { walk: 0.10, run: 0.15, death: 56.34 };
 for (const [cod, estado, txt, opts] of [
   ['TPR5a', 'idle', 'idle 1,5 s', { segundos: 1.5 }],
   ['TPR5b', 'walk', 'walk 1,1 m/s, 1 s', { segundos: 1.0, vf: 1.1 }],

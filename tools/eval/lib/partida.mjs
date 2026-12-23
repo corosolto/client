@@ -1,8 +1,11 @@
 /* Partida headless com o sorteio das REGRAS semeado à parte do Math.random do visual,
    transcrita quadro a quadro. Fonte única de quem compara partidas. */
 import { createHash } from 'node:crypto';
-import { Game, PCHAR, renderer, seedRandom, sfx } from '../harness.mjs';
+import * as arnes from '../harness.mjs';
 import { ligaTela } from './tela.mjs';
+
+/* A base pode ser de antes do hud-partida.js, quando o Game montava o próprio HUD. */
+const { Game, PCHAR, montaHud, renderer, seedRandom, sfx } = arnes;
 
 const DT = 1 / 60;
 
@@ -60,20 +63,22 @@ const chao = (g) => ({ armas: g.drops.map((d) => [d.weapon, d.x, d.z]), granadas
 const quadro = (g) => JSON.stringify({ estado: g.state, placar: placar(g), corpos: g.combatants.map(corpo), chao: chao(g) });
 
 /* `embrulha` recebe o fluxo da regra e devolve o que o Game vai usar: é por onde os mutantes entram.
-   Com `tela`, devolve também o que o HUD mostrou: `agora` é o quadro da amostra e `entreAmostras` resume os outros. */
+   Com `tela`, devolve também o que o HUD mostrou: `agora` é o quadro da amostra e `entreAmostras` resume os outros.
+   `aoCriar` recebe o Game antes do start e `aoQuadro` depois de cada update. */
 export function jogarPartida({ mapId, ctf = false, jogador = false, segundos: duracao }, {
-  textures, tela = false, regra = 7, visual = 1, segundos = 40, embrulha = (fluxo) => fluxo,
+  textures, tela = false, regra = 7, visual = 1, segundos = 40, embrulha = (fluxo) => fluxo, aoEvento = null, aoCriar = null, aoQuadro = null,
 }) {
   let sorteios = 0;
   const pagina = tela ? ligaTela() : null;
   const fluxo = embrulha(sorteioComSemente(regra));
   seedRandom(visual);
   const game = new Game({
-    renderer, textures, sfx, settings: { bots: 4, quality: 'low', difficulty: 'normal', sens: 1 },
+    renderer, textures, sfx, montaHud, settings: { bots: 4, quality: 'low', difficulty: 'normal', sens: 1 },
     playerCharId: PCHAR, playerTeam: 'E', playerFaction: 'E', enemyFaction: 'B', nickname: 'SIM',
     mapId, ctf, testMode: true, onQuit() {}, onMatchEnd() {},
-    sorteio: () => { sorteios += 1; return fluxo(); },
+    sorteio: () => { sorteios += 1; return fluxo(); }, aoEvento,
   });
+  aoCriar?.(game);
   game._ensureDolly = () => {};
   game.start ? game.start() : game._startRound();
   /* Sem renderer ninguém atualiza as matrizes, e a linha de visão mediria tudo na origem (ver harness). */
@@ -86,6 +91,7 @@ export function jogarPartida({ mapId, ctf = false, jogador = false, segundos: du
   for (let i = 0; i < passos; i += 1) {
     joga?.(i);
     game.update(DT);
+    aoQuadro?.(game, i);
     const vista = pagina?.quadro();
     if (vista) vistas.update(vista);
     if (i % 30 !== 0) continue;
