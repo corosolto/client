@@ -38,14 +38,14 @@ test('servidor estático local: URL malformada é 400, traversal é 404, módulo
 
 test('navegador: GPU automática só no macOS com Chrome; flags mandam; CI Linux fica no SwiftShader', () => {
   const chrome = (p) => p.includes('Google Chrome');
-  assert.equal(modoGpu({ plataforma: 'darwin', chromeBin: undefined, existe: chrome }).gpu, true);
-  assert.equal(modoGpu({ plataforma: 'darwin', chromeBin: undefined, existe: () => false }).gpu, false, 'Mac sem Chrome não pode assumir GPU');
+  assert.equal(modoGpu({ plataforma: 'darwin', chromeBin: null, existe: chrome }).gpu, true);
+  assert.equal(modoGpu({ plataforma: 'darwin', chromeBin: null, existe: () => false }).gpu, false, 'Mac sem Chrome não pode assumir GPU');
   assert.equal(modoGpu({ plataforma: 'linux', chromeBin: '/opt/pw/chrome', existe: () => true }).gpu, false, 'Linux (CI) fica no SwiftShader');
   assert.equal(modoGpu({ gpu: true, plataforma: 'linux', existe: () => false }).gpu, true, '--gpu manda');
   assert.equal(modoGpu({ gpu: false, plataforma: 'darwin', existe: chrome }).gpu, false, '--sem-gpu manda');
-  assert.equal(executavelChrome({ plataforma: 'darwin', chromeBin: undefined, existe: chrome }), '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome');
+  assert.equal(executavelChrome({ plataforma: 'darwin', chromeBin: null, existe: chrome }), '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome');
   assert.equal(executavelChrome({ plataforma: 'linux', chromeBin: '/x/chrome', existe: () => true }), '/x/chrome');
-  assert.equal(executavelChrome({ plataforma: 'linux', chromeBin: undefined, existe: () => true }), undefined, 'sem CHROME_BIN fora do Mac usa o Chromium do Playwright');
+  assert.equal(executavelChrome({ plataforma: 'linux', chromeBin: null, existe: () => true }), undefined, 'sem CHROME_BIN fora do Mac usa o Chromium do Playwright');
 });
 
 test('navegador: remove só o script do pixel, sem atravessar scripts ou metadados', () => {

@@ -404,6 +404,18 @@ navegador quanto pelas cláusulas `CENA` do `invariants.mjs` — um limiar, dois
 números para o mesmo conceito é o instrumento discordando de si, e isso já custou uma rodada
 inteira aqui.
 
+## Passo sem job próprio também roda no PR
+
+O job `sem-dono` do `ci.yml` calcula, a cada execução, quais passos de `fast` e `deploy`
+nenhum workflow cita, e roda todos em lotes. Régua nova entra no lote sozinha; ganhou job
+próprio, sai sozinha. Para ver a conta: `node tools/eval/ci-sem-dono.mjs --lista`.
+
+O que não cabe ali fica declarado em `tools/eval/ci-sem-dono.json`, com motivo: exige GPU,
+exige navegador, já roda fatiado, ou é dívida. Dívida roda mesmo assim, e o lote reprova no
+dia em que ela passar, para que a lista só encolha. O hook local não roda dívida: ela barraria
+o push de quem não a causou. Quem garante que o job não some é o
+`npm run eval:ci-sem-dono`.
+
 ## Rodar o quality gate
 
 ```bash

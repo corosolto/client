@@ -364,6 +364,7 @@
     "eval:wftimeout": "node tools/eval/workflow-timeout-check.mjs",
     "eval:deploygate": "node tools/eval/deploy-gate-check.mjs",
     "eval:autofix": "node tools/eval/autofix-check.mjs",
+    "eval:ci-sem-dono": "node tools/eval/ci-sem-dono-check.mjs && node tools/eval/ci-sem-dono-check.mjs --mutante=lote-sumiu && node tools/eval/ci-sem-dono-check.mjs --mutante=fora-do-build && node tools/eval/ci-sem-dono-check.mjs --mutante=excecao-fantasma && node tools/eval/ci-sem-dono-check.mjs --mutante=saida-invisivel && node tools/eval/ci-sem-dono-check.mjs --mutante=so-o-mutante",
     "eval:portaointeiro": "node tools/eval/portao-inteiro-check.mjs",
     "eval:portaogatilho": "node tools/eval/portao-gatilho-check.mjs && node --test tests/serve-eval-posse.test.mjs",
     "//eval:mutantes-anunciados": "Achado na #1132: o cabeçalho de comentário de um script eval prometia uma lista nomeada de mutações e o próprio script rodava só parte dela (e uma mutação executada nem estava citada). Compara os dois lados do package.json inteiro e reprova qualquer mutante anunciado que não roda ou executado que não foi anunciado. Mutantes: anuncia-fantasma e executa-fantasma.",
