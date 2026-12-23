@@ -214,8 +214,8 @@ const CANARINHO_P1H_FORE = -16 * Math.PI / 180;
 const P1H_MAO_L = [-0.19, -0.06, 0.02];
 /* Corpos onde o clipe 1H autorado já resolve a anatomia e não aceita o overlay genérico. */
 const P1H_SKIP = new Set(['canarinho', 'bonzo']);
-/* Esquerdomacho alternava entre clipe 1H e overlay. Usa locomotiva base + um único overlay. */
-const P1H_BASE_CLIP = new Set(['esquerdomacho']);
+/* Esquerdomacho volta ao 1H dos pares (23/12): a locomotiva de rifle o deixava fora do censo
+   de postura e reprovado ATRÁS no select-mount. Medições no commit. */
 const loader = new GLTFLoader();
 const loadGLB = (url) => new Promise((res, rej) => loader.load(url, res, undefined, rej));
 /* Tint 3P por personagem (31/10, capa do Juiz); crivo na contact sheet. Hist: docs/ANIM-3P.md. */
@@ -2003,7 +2003,7 @@ class CharController {
         this._landT = Math.max(0, this._landT - dt);
         this._to('crouch');
       } else if ((!this.shooting || (this._legsMoving && !this.previewWalkfire)) && !this.jumping) {
-        const usaClipe1h = this.oneHanded && !P1H_BASE_CLIP.has(this.bodyId);
+        const usaClipe1h = this.oneHanded;
         if (moving <= 0.05) {
           if (this.weaponId === 'knife' && this.lod < 2) this._requestExtras();
           const baseIdle = usaClipe1h && this.actions.idle1h ? 'idle1h' : 'idle';
@@ -2320,8 +2320,7 @@ class CharController {
          Canarinho recebe um porte curto próprio: os 50° humanos inflam a asa, mas sem
          overlay o cotovelo fica quase reto e a pistola lê como pendurada. */
       const canarinho1h = this.bodyId === 'canarinho';
-      const usaBase1h = P1H_BASE_CLIP.has(this.bodyId);
-      const clipeAceita1h = usaBase1h ? /^(idle|walk|run|knife_idle)$/ : /^(idle1h|walk1h|knife_idle)$/;
+      const clipeAceita1h = /^(idle1h|walk1h|knife_idle)$/;
       const quer1h = PORTE_1H && this.oneHanded && !this.emotando && this.lod < 1
         && (!P1H_SKIP.has(this.bodyId) || canarinho1h)
         && clipeAceita1h.test(this.curName || '');
