@@ -1,7 +1,6 @@
 {
   "gpu": {
     "eval:operacao-flavio:browser-gate": "exige GPU de verdade (Metal no Mac); o runner do GitHub só tem render por software",
-    "eval:vm-troca-sem-legado": "exige GPU de verdade; mede o instante da troca de arma no navegador",
     "eval:ui-v3:lobby-flavio:gate": "exige GPU de verdade e grava o recibo dela"
   },
   "navegador": {

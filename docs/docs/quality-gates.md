@@ -412,7 +412,8 @@ próprio, sai sozinha. Para ver a conta: `node tools/eval/ci-sem-dono.mjs --list
 
 O que não cabe ali fica declarado em `tools/eval/ci-sem-dono.json`, com motivo: exige GPU,
 exige navegador, já roda fatiado, ou é dívida. Dívida roda mesmo assim, e o lote reprova no
-dia em que ela passar, para que a lista só encolha. Quem garante que o job não some é o
+dia em que ela passar, para que a lista só encolha. O hook local não roda dívida: ela barraria
+o push de quem não a causou. Quem garante que o job não some é o
 `npm run eval:ci-sem-dono`.
 
 ## Rodar o quality gate

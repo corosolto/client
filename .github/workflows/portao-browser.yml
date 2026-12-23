@@ -456,6 +456,10 @@ jobs:
           BASE: ''
         run: npm run eval:boot
 
+      - name: Troca para a secundária não mostra o viewmodel antigo
+        if: ${{ !cancelled() }}
+        run: npm run eval:vm-troca-sem-legado
+
       # As provas de navegador da camada operacional: boot provado + ops.js lido, TDZ vira
       # crítico, e a sonda barra POST/beacon (o contrato "só lê"). Sem Playwright são puladas.
       - name: ops:selftest — cenários de navegador
