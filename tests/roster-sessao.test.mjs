@@ -36,7 +36,7 @@ test('lançamento usa sua sessão após desconexão durante o preload', async ()
   ] } } };
   const ctx = vm.createContext({ mpSessao: sessao, CHARACTERS: [{ id: 'a' }, { id: 'b' }],
     pingPresencaConta: noop, sendTelemetry: noop, noteLoginPromptMatch: noop,
-    telemetryGameContext: {}, clientUuid: () => 'partida', game: null,
+    telemetryGameContext: {}, clientUuid: () => 'partida', game: null, descartaJogo: noop,
     ladoOnline: (lado) => lado, resolvePlayerSide: (lado) => lado,
     currentEnemyFaction: 'B', currentMap: 'teste', matchMode: 'rounds', matchRounds: () => null, settings: { pinnedChars: [] },
     _picks: noop, modoEfetivoAtual: () => 'rounds', stopMenuMusic: noop, show: noop,
