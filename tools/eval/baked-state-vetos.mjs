@@ -56,4 +56,5 @@ export const RUNTIME_VETOS = Object.freeze({
 /* Estado que a regra mantém só por esticamento e que o dono aceitou trocar: o inverso do veto.
    O importador e a régua consomem este catálogo; sem entrada aqui, a regra decide. */
 export const ACEITES_DO_DONO = Object.freeze({
+  'esquerdomacho/walk1h': 'dono 23/12: calcanhar afunda 1.67→0 cm; censo de postura 9.27→2.32 no walk; stretch 3.895→4.863',
 });

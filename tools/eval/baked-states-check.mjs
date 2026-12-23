@@ -13,7 +13,9 @@
      --mutante=regra-ruido          aplica a regra antiga (qualquer número pior): recusa clipe válido;
      --mutante=veto-forjado         troca o veto do canarinho/idle1h por um cotovelo dentro da faixa;
      --mutante=veto-duplicado       repete uma chave do catálogo direto e apaga silenciosamente outro estado;
-     --mutante=veto-rig-duplicado   repete uma chave herdada de RIG_VETOS. */
+     --mutante=veto-rig-duplicado   repete uma chave herdada de RIG_VETOS;
+     --mutante=aceite-forjado       troca o texto do aceite do esquerdomacho/walk1h por um fora do catálogo;
+     --mutante=aceite-sem-esticamento  dá ao walk1h assado do esquerdomacho uma reprovação nova de pé deslizando. */
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -32,6 +34,8 @@ const MUTANTES = {
   'veto-duplicado': (f) => f.startsWith('R1 catálogo de vetos: chave duplicada pagodeiro/idle'),
   'veto-rig-duplicado': (f) => f.startsWith('R1 catálogo de vetos: chave duplicada adjim/run'),
   'mesclado-adulterado': (f) => f.startsWith('R5 bonzo/death: keyframes do mesclado diferem'),
+  'aceite-forjado': (f) => f.startsWith('R1 esquerdomacho/walk1h: aceite do dono inválido (difere do catálogo'),
+  'aceite-sem-esticamento': (f) => f.startsWith('R1 esquerdomacho/walk1h: aceite do dono inválido (motivo que não é esticamento'),
 };
 if (MUT && !MUTANTES[MUT]) throw new Error(`mutante desconhecido: ${MUT}`);
 const ANIMS = path.resolve('public/models/anims');
@@ -93,6 +97,12 @@ if (MUT === 'veto-forjado') {
   const e = data.corpos.canarinho.e[S.indexOf('idle1h')];
   if (!e[4]?.startsWith('eval:postura')) throw new Error('mutante não aplicou: veto do canarinho/idle1h ausente');
   e[4] = 'eval:postura COTOVELO=80.0° (faixa 55°–150°) com pistol/knife';
+}
+if (MUT.startsWith('aceite-')) {
+  const e = data.corpos.esquerdomacho.e[S.indexOf('walk1h')];
+  if (e[0] !== 1 || !e[4]?.startsWith('dono ')) throw new Error('mutante não aplicou: aceite do esquerdomacho/walk1h ausente');
+  if (MUT === 'aceite-forjado') e[4] = 'dono 23/12: aceito qualquer coisa';
+  else e[3] = [e[3][0], { ...e[3][1], ds: 5 }];
 }
 
 /* R1 + R2 */
