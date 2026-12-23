@@ -16,3 +16,6 @@ export function contratoSocketCanonico(contract) {
     && mesmoVetor(contract?.supportAnchorLocal, ANCHOR_APOIO_LOCAL)
     && contract?.maxHandDistanceMeters === TETO_PEGADA_M;
 }
+
+/* Teto entre a palma de apoio e a malha do guarda-mão no jogo (item 153, AK do Chupa-Cabra aprovada). */
+export const TETO_APOIO_M = 0.02;

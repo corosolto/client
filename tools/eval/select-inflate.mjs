@@ -41,8 +41,8 @@
    TETO, COM PROCEDÊNCIA (a Lei 2 da casa)
    Não é opinião: é o pior dos DOIS personagens que o dono elogia, medidos por esta
    mesma régua, neste mesmo caminho. `mandrake` e `pagodeiro` são os que ele citou como
-   bons. O teto é o pior deles com folga de 25%. Rode `--ref` para reimprimir de onde
-   o número vem.
+   bons. O teto é o pior deles com folga de 25%, na medição de quando ele foi fixado, e
+   mora em `select_inflate_debt.json`: referência que piora é erro, não teto novo.
 
    TESTE DE MUTAÇÃO (o corolário do HANDOFF: régua que não morde não existe)
    Com `--mutate` o teto vem CONGELADO da última execução limpa, senão o mutante piora as
@@ -426,10 +426,14 @@ let teto = {
   p99: refs.length ? +(Math.max(...refs.map((r) => r.p99)) * FOLGA).toFixed(3) : null,
   ruins1e4: refs.length ? +(Math.max(...refs.map((r) => r.ruins1e4)) * FOLGA).toFixed(1) : null,
 };
-if (!MUT && (teto.p99 !== DIVIDA.tetoGlobalPreservado.p99
-  || teto.ruins1e4 !== DIVIDA.tetoGlobalPreservado.ruins1e4)) {
-  console.error(`ERRO: teto global mudou de ${DIVIDA.tetoGlobalPreservado.p99}/${DIVIDA.tetoGlobalPreservado.ruins1e4} para ${teto.p99}/${teto.ruins1e4}; revise referências e dívida juntas.`);
-  process.exit(2);
+// Referência que piora não alarga o teto de ninguém: ele fica no valor preservado, e ela no dela.
+if (!MUT) {
+  const pior = refs.filter((r) => r.p99 > DIVIDA.referencias[r.id].p99 || r.ruins1e4 > DIVIDA.referencias[r.id].ruins1e4);
+  if (pior.length) {
+    console.error(`ERRO: referência piorou (${pior.map((r) => `${r.id} ${r.p99}/${r.ruins1e4}`).join(', ')}); conserte, ou mostre a imagem ao dono e revise referências e dívida juntas.`);
+    process.exit(2);
+  }
+  teto = { p99: DIVIDA.tetoGlobalPreservado.p99, ruins1e4: DIVIDA.tetoGlobalPreservado.ruins1e4 };
 }
 /* TETO CONGELADO NA MUTAÇÃO. Sem isto o teste de mutação é teatro: o mutante piora
    TAMBÉM as referências, o teto sobe junto e a régua continua verde enquanto o jogo
