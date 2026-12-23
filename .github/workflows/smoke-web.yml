@@ -205,7 +205,8 @@ jobs:
   # só quando o cf-preview constrói preview: a mesma condição do job `preview` de lá
   # (site tocado, fora de draft, branch deste repositório).
   smoke-cf:
-    needs: decide
+    # Depois do smoke: a espera pelo preview (3 a 13 min) prendia um dos 20 runners do plano.
+    needs: [decide, smoke]
     if: (github.event_name == 'pull_request' && needs.decide.outputs.rodar == 'true' && needs.decide.outputs.pronto != 'false' && needs.decide.outputs.site != 'false' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && inputs.host != '' && needs.decide.outputs.rodar == 'true')
     continue-on-error: true
     runs-on: ubuntu-latest
