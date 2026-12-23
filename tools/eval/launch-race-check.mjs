@@ -271,7 +271,7 @@ function banco() {
     updateAvatarVisibility() {},
     renderPlayerPlate() {},
     va: (_tipo, ev) => eventos.push(ev),
-    currentMap: 'upa_24h',
+    currentMap: 'upa_24h', mapaLancamento: 'upa_24h',
     MAPS,
     matchMode: 'rounds',
     game: null,
@@ -534,7 +534,7 @@ function banco() {
   for (const c of casos) {
     try {
       const b = banco();
-      b.estado.currentMap = c.mapa;
+      b.estado.currentMap = b.estado.mapaLancamento = c.mapa;
       b.estado.matchMode = c.pref;
       const n = b.estado.novoLancamento();
       b.estado.__nascimento(n, null, 'ruben', 'E', 'E', 'B', 4, { allyDefs: [], enemyDefs: [] }, []);
