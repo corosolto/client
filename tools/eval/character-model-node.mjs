@@ -24,7 +24,8 @@ function stripTextures(bytes) {
   return result;
 }
 
-export async function createCharacterRuntime(root, source) {
+// `overrides`: { 'js/weapons.js': texto } troca a fonte de um módulo de public/ (mutantes).
+export async function createCharacterRuntime(root, source, overrides = {}) {
   const publicDir = path.join(root, 'public');
   const workDir = fs.mkdtempSync(path.join(tmpdir(), 'character-node-'));
   const depDir = path.join(workDir, 'deps');
@@ -42,7 +43,7 @@ export async function createCharacterRuntime(root, source) {
     const key = path.relative(publicDir, file);
     if (!depCache.has(key)) {
       const dst = path.join(depDir, key.replace(/[/.]/g, '_') + '.mjs');
-      fs.writeFileSync(dst, rewrite(path.dirname(file))(fs.readFileSync(file, 'utf8')));
+      fs.writeFileSync(dst, rewrite(path.dirname(file))(overrides[key] ?? fs.readFileSync(file, 'utf8')));
       depCache.set(key, pathToFileURL(dst).href);
     }
     return depCache.get(key);
@@ -54,6 +55,7 @@ export async function createCharacterRuntime(root, source) {
     + 'export function __origin(id){return _bodyOrigins.get(_base.get(id)) || null;}\n'
     + 'export function __seedSkin(id, entry){_skins.set(id,entry);}\n'
     + `export { setWeaponModel } from '${dependency('./weapons.js', jsDir)}';\n`);
+  for (const key of Object.keys(overrides)) if (!depCache.has(key)) throw new Error(`troca de fonte não aplicada: ${key}`);
   const { THREE, CHARACTERS } = await import(pathToFileURL(path.join(root, 'tools/eval/harness.mjs')));
   const { GLTFLoader } = await import(pathToFileURL(path.join(publicDir, 'vendor/addons/loaders/GLTFLoader.js')));
   const G = await import(pathToFileURL(modelPath));
