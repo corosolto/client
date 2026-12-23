@@ -75,6 +75,7 @@
         "javaporcos_partida.js",
         "mode_javaporcos.js",
         "mode_operacao_flavio.js",
+        "movimento.js",
         "objective-result.js",
         "player_height.js",
         "recoil.js",

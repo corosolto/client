@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Game, THREE, initTextures } from './harness.mjs';
+import { codigoDoJogo } from './lib/codigo-do-jogo.mjs';
 import { withVisibleShotOccluders } from '../../public/js/shot_surfaces.js';
 import { OperacaoFlavio } from '../../public/js/mode_operacao_flavio.js';
 
@@ -749,7 +750,7 @@ try {
   // Playtest 06/11 ("a escada está bloqueada"): piso monotônico do pé à plataforma, cada passo
   // ≤ STEP_H do jogo, corpo sem colisor na altura do degrau e o grafo só cruza pelo eixo.
   check('boarding-stairs-climbable', () => {
-    const STEP_H = Number(readFileSync(new URL('../../public/js/game.js', import.meta.url), 'utf8').match(/const STEP_H = ([\d.]+);/)[1]);
+    const STEP_H = Number(codigoDoJogo().match(/const STEP_H = ([\d.]+);/)[1]);
     const { eixo, comprimento, largura } = geometriaEscada(), porta = portaCinematica.soleira;
     for (const [nome, mapa] of [['loaded', loaded], ['fallback', fallback], ['low', lowLoaded]]) {
       const [noPe, fim] = mapa.escortPath.slice(-2), passos = Math.ceil(Math.hypot(fim.x - noPe.x, fim.z - noPe.z) / 0.05);

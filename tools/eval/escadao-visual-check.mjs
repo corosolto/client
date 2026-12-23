@@ -7,6 +7,7 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { probeRuntime, probeSightlines } from './escadao-runtime-probe.mjs';
+import { codigoDoJogo } from './lib/codigo-do-jogo.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const out = path.resolve(process.env.OUT || path.join(root, 'artifacts/escadao-visual/check'));
@@ -16,10 +17,10 @@ const photos = process.argv.includes('--fotos');
 const expectedClause = { 'varal-na-rota': 'EV1', 'escada-bloqueada': 'EV2', 'sem-abrigo': 'EV7' };
 if (mutante && !expectedClause[mutante]) throw Error('Mutante desconhecido');
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
-const sourceFiles = ['public/js/map_escadao.js', 'public/js/map_escadao_home.js', 'public/js/map_escadao_details.js', 'public/js/game.js', 'public/js/mapprops.js', 'public/js/ambientlife.js',
+const sourceFiles = ['public/js/map_escadao.js', 'public/js/map_escadao_home.js', 'public/js/map_escadao_details.js', 'public/js/game.js', 'public/js/movimento.js', 'public/js/mapprops.js', 'public/js/ambientlife.js',
   'tools/eval/escadao-visual-check.mjs', 'tools/eval/escadao-runtime-probe.mjs', 'tools/eval/escadao-rota-check.mjs'];
 const sources = Object.fromEntries(sourceFiles.map(file => [file, sha256(fs.readFileSync(path.join(root, file)))]));
-const gameSource = fs.readFileSync(path.join(root, 'public/js/game.js'), 'utf8');
+const gameSource = codigoDoJogo();
 const mapSource = fs.readFileSync(path.join(root, 'public/js/map_escadao.js'), 'utf8');
 const physics = {
   stepHeight: Number(gameSource.match(/const STEP_H\s*=\s*([\d.]+)/)?.[1]),
