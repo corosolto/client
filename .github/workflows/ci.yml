@@ -219,6 +219,9 @@ jobs:
       - name: Todo mapa devolve o que o game.js consome
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: npm run eval:mapcontrato
+      - name: Navegação do Ferro Velho no mapa real (com mutantes)
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: npm run eval:navmesh
 
   reguas-e-site-b:
     runs-on: ubuntu-latest
