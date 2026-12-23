@@ -226,6 +226,7 @@
       ],
       "pagina": true,
       "modulos": [
+        "arco-dano.js",
         "chat-painel.js",
         "faixa-bandeiras.js",
         "hud-partida.js",
