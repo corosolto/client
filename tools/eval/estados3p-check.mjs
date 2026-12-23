@@ -7,10 +7,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { jogoCom } from './lib/codigo-do-jogo.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const mutant = process.argv.find((x) => x.startsWith('--mutante='))?.split('=')[1] || '';
-/* Mutantes de game.js: cada um altera UM ponto do jogo e tem de reprovar só a cláusula EX10/EX11 dele. */
+/* Mutantes do código do jogo: cada um altera UM ponto do jogo e tem de reprovar só a cláusula EX10/EX11 dele. */
 const MUT_JOGO = {
   'jogo-flinch-mudo': ['_ctrl?.flinch?.({ x: _fx, z: _fz }, dmg / 100, head);', '', 'EX10a-flinch'],
   'jogo-flinch-sem-cabeca': ['_ctrl?.flinch?.({ x: _fx, z: _fz }, dmg / 100, head);', '_ctrl?.flinch?.({ x: _fx, z: _fz }, dmg / 100);', 'EX10a-flinch'],
@@ -270,17 +271,7 @@ const JS = path.join(root, 'public/js');
 let GameMod = { Game: H.Game };
 if (MUT_JOGO[mutant]) {
   const [antes, depois] = MUT_JOGO[mutant];
-  let jogoSrc = fs.readFileSync(path.join(JS, 'game.js'), 'utf8');
-  assert.equal(jogoSrc.split(antes).length, 2, `mutante de game.js deve aplicar uma vez: ${antes}`);
-  const prefixo = pathToFileURL(JS).href;
-  jogoSrc = jogoSrc.replace(antes, depois)
-    .replace(/from '(\.\/[^']+)'/g, (_, rel) => `from ${JSON.stringify(prefixo + rel.slice(1))}`)
-    .replace(/import\('\.\//g, `import('${prefixo}/`);
-  const tmp = fs.mkdtempSync(path.join(root, 'node_modules', '.estados3p-'));
-  try {
-    const f = path.join(tmp, 'game.mjs'); fs.writeFileSync(f, jogoSrc);
-    GameMod = await import(pathToFileURL(f).href);
-  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+  GameMod = await jogoCom([[antes, depois]]);
 }
 const R = await import(pathToFileURL(path.join(JS, 'glbchars.js')).href);
 await R.preloadCharacterAssets(['barbudo', 'capitao'], { weapons: ['pistol', 'ak'] });

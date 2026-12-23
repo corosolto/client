@@ -11,6 +11,13 @@ const nomeDe = (url) => url.split('?')[0].slice(JS.href.length);
 export const fontesDoJogo = (alem = []) => new Map([...MODULOS, ...alem].map((m) => [m, le(m)]));
 export const codigoDoJogo = () => [...fontesDoJogo().values()].join('\n');
 
+/* Para a régua de navegador, que troca o arquivo a caminho da página. */
+export function moduloCom(trecho) {
+  const achados = [...fontesDoJogo()].filter(([, texto]) => texto.includes(trecho)).map(([m]) => m);
+  if (achados.length !== 1) throw new Error(`o trecho tem de estar em um módulo do jogo, está em ${achados.length}: ${trecho.slice(0, 90)}`);
+  return achados[0];
+}
+
 /* Troca cada par [antes, depois]. Trecho que não existe, ou existe duas vezes, é erro: mutante que
    não aplica deixaria a régua verde sem medir nada. */
 export function fontesCom(trocas, alem) {
