@@ -81,9 +81,9 @@ const radar0 = game._updateRadar.bind(game);
 game._updateRadar = () => { conta.radar++; return radar0(); };
 const hud0 = game._updateHud.bind(game);
 game._updateHud = () => { conta.hud++; return hud0(); };
-if (game.radarCtx) {
-  const ctx0 = game.radarCtx;
-  game.radarCtx = new Proxy(ctx0, {
+if (game.hud.radar.ctx) {
+  const ctx0 = game.hud.radar.ctx;
+  game.hud.radar.ctx = new Proxy(ctx0, {
     get(t, k) {
       const v = Reflect.get(t, k);
       if (typeof v === 'function' && OPS_DE_DESENHO.has(k)) {

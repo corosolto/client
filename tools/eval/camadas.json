@@ -229,6 +229,7 @@
         "chat-painel.js",
         "hud-partida.js",
         "mode-announcements.js",
+        "radar.js",
         "screenquery.js",
         "tp/hud.js",
         "tp/resultado.js"

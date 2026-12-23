@@ -497,7 +497,6 @@ export function coneDoDisparo(estado, W, rnd) {
 // cadáver). Muda o "gore" sentido pelo jogador — flag pro A/B do dono, como ?gunfeel=0.
 const BLOOD = new URLSearchParams(location.search).get('blood') !== '0';
 const D2R = Math.PI / 180;
-const MOBILE_RADAR_INTERVAL = 0.1;
 // rad/px do arrasto no toque: 0,0024 pedia 1309 px para meia-volta, 0,0078 fecha em ~403 px.
 // Medição e cláusulas em docs/mobile/CONTROLES-TOQUE.md.
 const TOUCH_LOOK_RAD_PX = 0.0078;
@@ -1474,7 +1473,6 @@ export class Game {
     if (this._compra) { this.player.primary = null; this.player.weapon = 'pistol'; }
     this._input();
     this._applyQuality();
-    this.radarCtx = this.el.radar ? this.el.radar.getContext('2d') : null;
     // botões do HUD: configurações + liga/desliga falas (memes)
     this.el.hudSettings.onclick = () => this.onOpenSettings?.();
     this.el.hudSpeech.textContent = this.settings.speech === false ? '🔇' : '🔊';
@@ -9697,173 +9695,12 @@ export class Game {
     if (b.mesh.isGLB) b.mesh.ctrl.shoot();
   }
 
-  /* ================= radar (CS-style) =================
-     ANTES: `strokeRect(H-26*sc, H-46*sc, 52*sc, 92*sc)` era a caixa do praca_poderes HARDCODED,
-     desenhada igual na Havan, no Piscinão e no Ferro Velho — o radar mostrava o mapa
-     errado em 3 dos 4 mapas — e a escala fixa (1.42 px/m) fazia o jogador sumir do disco
-     em mapa maior que ~52×92 m.
-     AGORA: a planta vem do MUNDO (this.world.colliders, que já existe e é por mapa),
-     e as camadas estáticas são rasterizadas UMA vez em canvases offscreen; a escala vem
-     dos limites reais da arena, então o mapa inteiro cabe no disco em qualquer
-     mapa. Kill-switch: ?radar=0 desliga a planta (fica bússola + blips, que é o mínimo
-     honesto); ?radar=box volta pro retângulo antigo. */
-  _radarFoot(S) {
-    if (this._rdFoot !== undefined) return this._rdFoot;
-    const qp = new URLSearchParams(location.search).get('radar');
-    const cols = (this.world && this.world.colliders) || [];
-    if (qp === '0' || !cols.length) return (this._rdFoot = null);
-    let minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
-    for (const c of cols) {
-      if (!isFinite(c.minX) || !isFinite(c.minZ)) continue;
-      if (c.minX < minX) minX = c.minX; if (c.maxX > maxX) maxX = c.maxX;
-      if (c.minZ < minZ) minZ = c.minZ; if (c.maxZ > maxZ) maxZ = c.maxZ;
-    }
-    let ex = maxX - minX, ez = maxZ - minZ;
-    // sanidade: collider perdido no infinito não pode encolher a arena inteira a 2 px
-    if (!(ex > 4) || !(ez > 4) || ex > 400 || ez > 400) { minX = -60; maxX = 60; minZ = -100; maxZ = 100; ex = 120; ez = 200; }
-    const R = S / 2 - 3;
-    const sc = (2 * R - 10) / Math.max(ex, ez);
-    const cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2;
-    const cv = document.createElement('canvas'); cv.width = cv.height = S;
-    const g = cv.getContext('2d');
-    g.translate(S / 2, S / 2); g.scale(sc, sc); g.translate(-cx, -cz);
-    g.lineWidth = Math.max(0.6, 1 / sc);
-    if (qp === 'box') {   // fallback declarado: a caixa antiga, pra comparar lado a lado
-      g.strokeStyle = 'rgba(120,220,220,0.5)'; g.strokeRect(-26, -46, 52, 92);
-    } else {
-      // Legibilidade: num disco de 150px, desenhar TODO collider (carros, gôndolas, caixas)
-      // vira ruído. Só entra estrutura — bloco grande com preenchimento, médio só contorno;
-      // prop pequeno (< 1.6 m nas duas direções) é descartado.
-      for (const c of cols) {
-        const w = c.maxX - c.minX, h = c.maxZ - c.minZ;
-        if (Math.max(w, h) < 1.6) continue;
-        const big = Math.max(w, h) >= 5;
-        if (big) { g.fillStyle = 'rgba(120,220,220,0.13)'; g.fillRect(c.minX, c.minZ, w, h); }
-        g.strokeStyle = big ? 'rgba(160,240,240,0.55)' : 'rgba(120,220,220,0.28)';
-        g.strokeRect(c.minX, c.minZ, w, h);
-      }
-    }
-    return (this._rdFoot = { img: cv, sc, cx, cz });
-  }
-  _radarStatic(S, fp) {
-    const canvas = this.radarCtx.canvas;
-    const font = canvas?.dataset?.fonte || "600 10px Rajdhani, sans-serif";
-    const cached = this._rdStatic;
-    if (cached && cached.canvas === canvas && cached.mapId === this._mapId
-      && cached.size === S && cached.foot === fp && cached.font === font) return cached;
-
-    const H = S / 2, R = H - 3;
-    const base = document.createElement('canvas'); base.width = base.height = S;
-    const g = base.getContext('2d');
-    const bg = g.createRadialGradient(H, H, 8, H, H, R);
-    bg.addColorStop(0, 'rgba(4,8,10,0.88)');
-    bg.addColorStop(1, 'rgba(0,0,0,0.74)');
-    g.fillStyle = bg;
-    g.fillRect(0, 0, S, S);
-    if (fp) g.drawImage(fp.img, 0, 0);
-    g.strokeStyle = 'rgba(120,220,220,0.12)';
-    g.beginPath();
-    g.moveTo(H, H - R); g.lineTo(H, H + R);
-    g.moveTo(H - R, H); g.lineTo(H + R, H);
-    g.stroke();
-
-    const overlay = document.createElement('canvas'); overlay.width = overlay.height = S;
-    const o = overlay.getContext('2d');
-    o.strokeStyle = 'rgba(236,235,230,0.12)'; o.lineWidth = 1;
-    o.strokeRect(0.5, 0.5, S - 1, S - 1);
-    o.font = font; o.textAlign = 'left'; o.textBaseline = 'alphabetic';
-    o.fillStyle = 'rgba(139,140,146,0.95)';
-    o.fillText((MAPS[this._mapId].name || '').toUpperCase(), 8, S - 7);
-    return (this._rdStatic = { canvas, mapId: this._mapId, size: S, foot: fp, font, base, overlay });
-  }
   _updateRadar() {
-    const x = this.radarCtx;
-    if (!x) return;
-    if (this.mobile) {
-      if (this._radarNextAt !== undefined && this.time < this._radarNextAt) return;
-      this._radarNextAt = this.time + MOBILE_RADAR_INTERVAL;
-    }
-    const S = x.canvas.width || 150, H = S / 2;
-    const fp = this._radarFoot(S);
-    const sc = fp ? fp.sc : 1.42, ox = fp ? fp.cx : 0, oz = fp ? fp.cz : 0;
-    const statics = this._radarStatic(S, fp);
-    x.clearRect(0, 0, S, S);
-    x.drawImage(statics.base, 0, 0);
-    x.save();
-    x.beginPath(); x.rect(0, 0, S, S); x.clip();
-    // cone de visão do jogador (FOV real da câmera, com falloff radial)
-    const px = H + (this.player.pos.x - ox) * sc, pz = H + (this.player.pos.z - oz) * sc;
-    const fov = (this.camera.fov || 75) * Math.PI / 180;
-    x.save();
-    x.translate(px, pz); x.rotate(-this.player.yaw);
-    const cone = Math.max(26, Math.min(70, 34 * sc));   // alcance do cone acompanha a escala do mapa
-    const grad = x.createRadialGradient(0, 0, 3, 0, 0, cone);
-    grad.addColorStop(0, 'rgba(140,230,230,0.30)');
-    grad.addColorStop(1, 'rgba(140,230,230,0)');
-    x.fillStyle = grad;
-    x.beginPath(); x.moveTo(0, 0);
-    x.arc(0, 0, cone, -Math.PI / 2 - fov / 2, -Math.PI / 2 + fov / 2);
-    x.closePath(); x.fill();
-    // player arrow (rotates with view)
-    x.fillStyle = '#fff';
-    x.beginPath(); x.moveTo(0, -5); x.lineTo(4, 4); x.lineTo(-4, 4); x.closePath(); x.fill();
-    x.restore();
-    // blips saturados com leve glow
-    x.shadowBlur = 5;
-    for (const c of this.combatants) {
-      if (!c.alive || c.isPlayer) continue;
-      const ally = c.team === this.player.team;
-      if (!ally && this.time - c.revealedAt > 1.6) continue;
-      const col = ally ? this._teamColor(c.team) : '#ffb44d';   // inimigo revelado = âmbar (objetivo), aliado = cor do time
-      x.fillStyle = col; x.shadowColor = col;
-      x.fillRect(H + (c.pos.x - ox) * sc - 2, H + (c.pos.z - oz) * sc - 2, 4, 4);
-    }
-    x.shadowBlur = 0;
-    // CTF: desenhar bandeiras com cor do time que controla
-    if (this.ctf && this.ctfPts) {
-      for (const pt of this.ctfPts) {
-        const fx = H + (pt.x - ox) * sc;
-        const fy = H + (pt.z - oz) * sc;
-        const flagCol = pt.owner ? this._teamColor(pt.owner) : '#888888';
-        const captureR = (pt.r || 4.5) * sc;
-        
-        // Círculo da zona de captura (semi-transparente)
-        x.strokeStyle = flagCol + '44';
-        x.lineWidth = 1.5;
-        x.beginPath();
-        x.arc(fx, fy, captureR, 0, Math.PI * 2);
-        x.stroke();
-        
-        // Ícone de bandeira (triângulo com haste)
-        x.fillStyle = flagCol;
-        x.strokeStyle = flagCol;
-        x.lineWidth = 2;
-        // Haste
-        x.beginPath();
-        x.moveTo(fx, fy - 6);
-        x.lineTo(fx, fy + 4);
-        x.stroke();
-        // Pano da bandeira
-        x.beginPath();
-        x.moveTo(fx, fy - 6);
-        x.lineTo(fx + 7, fy - 3);
-        x.lineTo(fx, fy);
-        x.closePath();
-        x.fill();
-        
-        // Se está sendo capturada, adicionar pulso
-        if (pt.capTeam) {
-          const pulse = 0.5 + 0.5 * Math.sin(this.time * 4);
-          x.strokeStyle = this._teamColor(pt.capTeam) + Math.floor(pulse * 255).toString(16).padStart(2, '0');
-          x.lineWidth = 2;
-          x.beginPath();
-          x.arc(fx, fy, captureR + 2 + pulse * 3, 0, Math.PI * 2);
-          x.stroke();
-        }
-      }
-    }
-    x.restore();
-    x.drawImage(statics.overlay, 0, 0);
+    this.hud.radar.desenha({
+      tempo: this.time, nomeDoMapa: MAPS[this._mapId].name, colisores: this.world?.colliders,
+      jogador: this.player, fov: this.camera.fov, corpos: this.combatants,
+      bandeiras: this.ctf ? this.ctfPts : null, corDoTime: (time) => this._teamColor(time),
+    });
   }
 
   /* ================= HUD ================= */

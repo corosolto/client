@@ -51,7 +51,7 @@ faixas disjuntas simultaneamente com zero conflito de conteúdo.
 | **BOTS / JOGABILIDADE** | `223–227` `278–278` `311–322` `703–714` `4685–4806` `5996–6051` `6229–6485` `6568–6586` `7436–7801` `8228–8242` `8415–8445` `8531–9549` | — |
 | **MAPAS / MUNDO** | `1520–1576` `2989–3276` `6052–6203` `7817–7972` | `public/js/maps.js` `public/js/mapprops.js` `public/js/map_brasilia.js` `public/js/map_havan.js` `public/js/map_piscina.js` `public/js/map_piscinao_ramos.js` `public/js/map_ferrovelho.js` |
 | **GRÁFICOS / FX** | `2024–2033` `2149–2187` `3572–3586` `5160–5198` `5384–5458` | `public/js/bloom.js` `public/js/textures.js` `public/js/vao.js` `public/js/stylize.js` `public/js/gpuparticles.js` |
-| **UI / HUD / MENU** | `1502–1549` `3557–3579` `3595–3604` `3620–3639` `4864–4942` `5002–5055` `5072–5135` `9779–9869` `9927–9989` `10033–10170` | `public/js/main.js` `public/js/hud-partida.js` `public/style.css` `src/pages/index.astro` |
+| **UI / HUD / MENU** | `1500–1547` `3555–3577` `3593–3602` `3618–3637` `4862–4940` `5000–5053` `5070–5133` `9698–9706` `9764–9826` `9870–10007` | `public/js/main.js` `public/js/hud-partida.js` `public/js/radar.js` `public/style.css` `src/pages/index.astro` |
 | **ÁUDIO** | — | `public/js/audio.js` |
 | **PERSONAGENS** | — | `public/js/characters.js` `public/js/glbchars.js` |
 | **SITE / BACKEND** | — | `src/` `supabase/` |
@@ -110,7 +110,7 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 458 | `aberturaCone` | 16 |
 | 474 | `anguloDeDisparo` | 4 |
 | 478 | `coneDoDisparo` | 16 |
-| 496 | `MOBILE_RADAR_INTERVAL` | 3 |
+| 500 | `D2R` | 3 |
 | 499 | `TOUCH_LOOK_RAD_PX` | 4 |
 | 503 | `DMG_FALLOFF` | 5 |
 | 508 | `HS_MUL` | 3 |
@@ -431,8 +431,6 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 9550 | `_flushTraining()` | 13 |
 | 9563 | `_updateBotNN()` | 73 |
 | 9636 | `_botShootNN()` | 31 |
-| 9667 | `_radarFoot()` | 38 |
-| 9705 | `_radarStatic()` | 31 |
 | 9736 | `_updateRadar()` | 91 |
 | 9827 | `_banner()` | 26 |
 | 9853 | `_resultadoDaRodada()` | 4 |

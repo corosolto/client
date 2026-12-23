@@ -124,7 +124,7 @@ function partida({ def, team, online, espelho = false }) {
   // radar: um contexto 2D que grava a cor de cada blip (fillRect 4×4)
   const blips = [];
   let fill = null;
-  g.radarCtx = new Proxy({}, {
+  g.hud.radar.ctx = new Proxy({}, {
     get: (t, k) => {
       if (k === 'fillStyle') return fill;
       if (k === 'fillRect') return (x, y, w, h) => { if (w === 4 && h === 4) blips.push(String(fill).toLowerCase()); };
