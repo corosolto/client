@@ -4,8 +4,9 @@
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { Game, THREE, renderer, initTextures, sfx, CHARACTERS, PCHAR } from './harness.mjs';
-import { WEAPON_IDS } from '../../public/js/weapons.js';
 import { probeSelectedWeapon } from './selected-weapon-probe.mjs';
+// Import estático seria ligado antes de o harness ensinar o node a achar o `three`.
+const { WEAPON_IDS } = await import('../../public/js/weapons.js');
 
 const mutation = process.argv.find((arg) => arg.startsWith('--mutante='))?.split('=')[1];
 const mutations = ['raiz-vazia', 'fallback-oculto', 'fallback-duplo', 'fora-do-quadro', 'malha-alheia', 'mobile-legado', 'cano-lateral'];

@@ -203,7 +203,11 @@ for (const r of [...ruins, ...pulados]) {
   const cor = r.pulou ? AMAR : VERM;
   console.log(`\n${cor}── ${r.p} ${'─'.repeat(Math.max(0, 60 - r.p.length))}${OFF}`);
   if (r.pulou && r.causa) console.log(`${AMAR}não medido:${OFF} ${r.causa}`);
-  console.log(r.saida.split('\n').slice(-25).join('\n'));
+  const linhas = r.saida.split('\n');
+  // O `node --test` termina com a contagem: o teste que falhou fica acima do rabo.
+  const falhou = linhas.findIndex((linha) => /^\s*not ok /.test(linha));
+  if (falhou >= 0 && falhou < linhas.length - 25) console.log([...linhas.slice(falhou, falhou + 25), '…'].join('\n'));
+  console.log(linhas.slice(-25).join('\n'));
 }
 
 const exitFinal = ruins.length ? 1 : pulados.length ? SAIDA_SKIP : 0;
