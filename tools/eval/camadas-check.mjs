@@ -38,22 +38,22 @@ function anda(no, visita, pai = null, campo = '') {
 
 const ehNomeDeCampo = (pai, campo) => !pai.computed && ((pai.type === 'MemberExpression' && campo === 'property')
   || (['Property', 'MethodDefinition', 'PropertyDefinition'].includes(pai.type) && campo === 'key' && !pai.shorthand));
-const ehGlobalThis = (no) => no.type === 'Identifier' && ['globalThis', 'self', 'window'].includes(no.name);
+const ehGlobalThis = (no) => no.type === 'Identifier' && ['globalThis', 'self'].includes(no.name);
 
-/* O que o módulo pede para fora: imports e globais da página. */
+/* O que o módulo pede para fora: imports e globais da página. Nome de global conta mesmo
+   quando é local: um parâmetro `location` esconderia a `location` do arquivo inteiro. */
 function pedidos(nome, fonte) {
-  const imports = new Set(), usados = new Set(), declarados = new Set();
+  const imports = new Set(), pagina = new Set();
   anda(parse(fonte, { ecmaVersion: 'latest', sourceType: 'module' }), (no, pai, campo) => {
     if (no.type === 'ImportExpression') imports.add(no.source.type === 'Literal' ? no.source.value : `(${fonte.slice(no.source.start, no.source.end)})`);
     else if (/^(Import|ExportNamed|ExportAll)Declaration$/.test(no.type) && no.source) imports.add(no.source.value);
-    else if (no.type === 'MemberExpression' && ehGlobalThis(no.object) && PAGINA.has(no.property.name)) usados.add(no.property.name);
-    else if (no.type === 'Identifier' && PAGINA.has(no.name) && !ehNomeDeCampo(pai, campo)) {
-      const declara = (pai.type === 'VariableDeclarator' && campo === 'id') || campo === 'params' || pai.type.startsWith('Import');
-      (declara ? declarados : usados).add(no.name);
-    }
+    else if (no.type === 'MemberExpression' && ehGlobalThis(no.object) && !no.computed) { if (PAGINA.has(no.property.name)) pagina.add(no.property.name); }
+    else if (no.type !== 'Identifier' || ehNomeDeCampo(pai, campo)) return;
+    else if (PAGINA.has(no.name)) pagina.add(no.name);
+    else if (no.name === 'globalThis' && !(pai.type === 'MemberExpression' && campo === 'object' && !pai.computed)) pagina.add(no.name);
   });
   const resolve = (alvo) => (alvo.startsWith('.') ? path.posix.join(path.posix.dirname(nome), alvo) : alvo);
-  return { imports: [...imports].map(resolve), pagina: [...usados].filter((global) => !declarados.has(global)) };
+  return { imports: [...imports].map(resolve), pagina: [...pagina] };
 }
 
 function mede(fontes, tabela) {
@@ -106,6 +106,9 @@ if (process.argv.includes('--mutantes')) {
     'regra reexporta visual': ['CM2', com('ballistics.js', (f) => `${f}\nexport { characters } from './characters.js';\n`)],
     'regra lê a página': ['CM2', com('ballistics.js', (f) => `${f}\nexport const p = () => document.title;\n`)],
     'regra lê a página por globalThis': ['CM2', com('ballistics.js', (f) => `${f}\nexport const p = () => globalThis.location?.search;\n`)],
+    'regra renomeia a global da página': ['CM2', com('ballistics.js', (f) => `${f}\nconst { document: d } = globalThis;\nexport const p = () => d.title;\n`)],
+    'regra guarda o globalThis': ['CM2', com('ballistics.js', (f) => `${f}\nconst g = globalThis;\nexport const p = () => g.document.title;\n`)],
+    'parâmetro local esconde a global': ['CM2', com('ballistics.js', (f) => `${f}\nexport const p = (location) => location.x;\nexport const q = () => location.href;\n`)],
     'regra monta o nome do import': ['CM2', com('ballistics.js', (f) => `${f}\nexport const p = (x) => import('./' + x);\n`)],
     'dívida paga continua na lista': ['CM3', com('compra-partida.js', (f) => f.replace(/document/g, 'folha'))],
   };
