@@ -1197,6 +1197,10 @@ jobs:
       - name: Packs Studio fixados (R2, SHA conferido)
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         uses: ./.github/actions/studio-packs
+      # O runner não traz ffmpeg; o eval:redesign e o audio:inventario:autoteste leem mídia com ffprobe.
+      - name: ffprobe e ffmpeg
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
       - name: Passos sem job próprio
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: node tools/eval/ci-sem-dono.mjs --lote=${{ matrix.lote }}/3
