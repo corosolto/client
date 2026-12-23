@@ -23,13 +23,13 @@ const EN_VAZA = /\b(HEALTH|KILLS|STREAK|ROUND|SCOREBOARD|RADIO|CLICK|LOOK HERE|m
 
 /* CLI estrita, validada ANTES de abrir o navegador: --alvo=HU… conhecido, SO só filtra mutantes de --mutantes. */
 const MUT = [['retrato-vivo', 'HU1'], ['placar-cinza', 'HU2'], ['xp-falso', 'HU3'], ['municao-proporcional', 'HU4'], ['sem-hs', 'HU5'],
-  ['dica-eterna', 'HU6'], ['tutorial-sem-tiro', 'HU6'], ['tutorial-sem-recarga', 'HU6'], ['badge-solto', 'HU7'], ['dica-na-mira', 'HU8'], ['dica-sem-en', 'HU9'], ['legado-vazado', 'HU10'],
+  ['faixa-de-teclas', 'HU6'], ['badge-solto', 'HU7'], ['chips-na-mira', 'HU8'], ['dica-sem-en', 'HU9'], ['legado-vazado', 'HU10'],
   ['ping-mentiroso', 'HU11'], ['hs-errado', 'HU11'], ['abas-mudas', 'HU12'], ['tab-foco', 'HU12'], ['chat-eterno', 'HU12'], ['sem-silenciar', 'HU12'],
   ['pula-pequeno', 'HU13'], ['atira-mudo', 'HU13'], ['ping-toque-mudo', 'HU13'], ['ping-surdo', 'HU14'], ['placar-abates', 'HU15'], ['plural-fixo', 'HU15'], ['bot-texto', 'HU15'],
-  ['chips-esquerda', 'HU15'], ['slots-soltos', 'HU15'], ['alt-surdo', 'HU16'], ['sem-cache-avatar', 'HU17'], ['cache-falha-preso', 'HU18'],
+  ['chips-esquerda', 'HU15'], ['slots-soltos', 'HU15'], ['sem-cache-avatar', 'HU17'], ['cache-falha-preso', 'HU18'],
   ['armas-toque-ocultas', 'HU13'], ['arma-toque-muda', 'HU13'], ['saldo-na-linha', 'HU19']];
 const ARGV = process.argv.slice(2);
-const CONHECIDOS = new Set(['HU1', 'HU2', 'HU3', 'HU4', 'HU5', 'HU6', 'HU7', 'HU8', 'HU9', 'HU10', 'HU11', 'HU12', 'HU13', 'HU13b', 'HU14', 'HU15', 'HU16', 'HU17', 'HU18', 'HU19']);
+const CONHECIDOS = new Set(['HU1', 'HU2', 'HU3', 'HU4', 'HU5', 'HU6', 'HU7', 'HU8', 'HU9', 'HU10', 'HU11', 'HU12', 'HU13', 'HU13b', 'HU14', 'HU15', 'HU17', 'HU18', 'HU19']);
 const recusa = (motivo) => { console.error(`uso: node tools/eval/ui-v3-hud.mjs [--mutantes] [--alvo=HU…] (SO=mutante,mutante) — ${motivo}`); process.exit(2); };
 for (const a of ARGV) if (!a.startsWith('--') || !['--mutantes', '--alvo', '--so'].includes(a.split('=')[0]) || a === '--alvo' || a === '--so' || a.startsWith('--mutantes=')) recusa(`argumento inválido: ${a}`);
 const COMUT = ARGV.includes('--mutantes');
@@ -127,15 +127,13 @@ async function preparar(page, mutante, aplicados = null, ctx = 0, rotas = null) 
   if (mutante === 'xp-falso') await reescreve(js, (t) => t.replace("seq.className = 'tp-hud-seq';", "seq.className = 'tp-hud-seq'; seq.insertAdjacentHTML('beforeend', '<b>+150 XP</b>');"));
   if (mutante === 'municao-proporcional') await reescreve(css, (t) => t.replace('#ammo-mag{font-variant-numeric:tabular-nums}', '#ammo-mag{font-variant-numeric:proportional-nums}'));
   if (mutante === 'sem-hs') await reescreve(js, (t) => t.replace("row.querySelector('.kf-skull')", "row.querySelector('.kf-nada')"));
-  if (mutante === 'dica-eterna') await reescreve(js, (t) => t.replace('const DICAS_S = 15;', 'const DICAS_S = 6000;'));
-  if (mutante === 'tutorial-sem-tiro') await reescreve(/\/js\/game\.js/, (t) => t.replace('this.mouseDown0 = true; this._tryShoot();', 'this.mouseDown0 = true;'));
-  if (mutante === 'tutorial-sem-recarga') await reescreve(/\/js\/game\.js/, (t) => t.replace("if (e.code === 'KeyR') this._startReload();", ''));
+  if (mutante === 'faixa-de-teclas') await reescreve(js, (t) => t.replace("const acoes = $('hud-actions');",
+    "const faixa = el('div'); faixa.style.cssText = 'position:absolute;left:50%;bottom:24px'; faixa.append(el('kbd', null, 'WASD'), ' Mover'); hud.append(faixa);\n  const acoes = $('hud-actions');"));
   if (mutante === 'badge-solto') await reescreve(css, (t) => t.replace(':root[data-ui="v3"]:not([data-tp-debug]) #vm-debug-badge{display:none}', ''));
-  if (mutante === 'dica-na-mira') await reescreve(css, (t) => t.replace('.tp-hud-dicas{position:absolute;left:50%;bottom:clamp(16px,2.5vh,28px)', '.tp-hud-dicas{position:absolute;left:50%;bottom:50%'));
+  if (mutante === 'chips-na-mira') await reescreve(css, (t) => t.replace('#hud-actions{top:24px;right:24px;left:auto;', '#hud-actions{top:50%;right:50%;left:auto;'));
   if (mutante === 'placar-abates') await reescreve(/\/js\/game\.js/, (t) => t.replace('this._uiV3() ? this.roundsWon[side] : this.roundKills[side]', 'this.roundKills[side]'));
   if (mutante === 'plural-fixo') await reescreve(js, (t) => t.replace("frase('abatesRotulo', n)", "tr('ABATES')"));
   if (mutante === 'bot-texto') await reescreve(js, (t) => t.replace("if (!n.textContent.startsWith('[BOT] ')) continue;", 'continue;'));
-  if (mutante === 'alt-surdo') await reescreve(js, (t) => t.replace("if (e.key === 'Alt') altSegurado = true;", ''));
   if (mutante === 'chips-esquerda') await reescreve(css, (t) => t.replace('#hud-actions{top:24px;right:24px;left:auto;', '#hud-actions{top:236px;left:24px;right:auto;'));
   if (mutante === 'slots-soltos') await reescreve(css, (t) => t.replace('.tp-hud-arma #weapon-hud{position:static;', '.tp-hud-arma #weapon-hud{position:absolute;right:0;bottom:0;'));
   if (mutante === 'dica-sem-en') await reescreve(/\/js\/i18n\.js/, (t) => t.replace("'ABATES': 'KILLS',", ''));
@@ -249,7 +247,7 @@ const caixas = () => {
   const cx = (sel) => { const e = document.querySelector(sel); if (!vis(e)) return null; const b = e.getBoundingClientRect(); return { sel, l: b.left, t: b.top, r: b.right, b: b.bottom }; };
   return {
     vw: innerWidth, vh: innerHeight,
-    blocos: ['#radar', '#hud-top', '#killfeed', '#hud-bottom-left', '#hud-bottom-right', '#weapon-hud', '.tp-hud-dicas', '#hud-actions', '#radio-log'].map(cx).filter(Boolean),
+    blocos: ['#radar', '#hud-top', '#killfeed', '#hud-bottom-left', '#hud-bottom-right', '#weapon-hud', '#hud-actions', '#radio-log'].map(cx).filter(Boolean),
   };
 };
 const cruza = (a, b) => a.l < b.r - 1 && b.l < a.r - 1 && a.t < b.b - 1 && b.t < a.b - 1;
@@ -382,7 +380,7 @@ const medirAqui = async (mutante = '', alvo = '') => {
       slots: { acima: slots.bottom <= painel.top + 1, dentro: slots.left >= 0 && slots.right <= innerWidth } };
   });
   const fimOk = fim.placar === '2×1' && !/×/.test(fim.linha) && fim.um === 'ABATE' && fim.dois === 'ABATES' && fim.botIcone && !fim.botTexto
-    && Math.abs(fim.acoes.dir - 24) <= 4 && Math.abs(fim.acoes.topo - 24) <= 4 && /PESSOA · B$/.test(fim.cam) && fim.slots.acima && fim.slots.dentro;
+    && Math.abs(fim.acoes.dir - 24) <= 4 && Math.abs(fim.acoes.topo - 24) <= 4 && /PESSOA · N$/.test(fim.cam) && fim.slots.acima && fim.slots.dentro;
   add('HU15', fimOk, `placar ${fim.placar} (quer rounds 2×1), linha "${fim.linha}", "1 ${fim.um}" / "2 ${fim.dois}", killfeed bot ${fim.botIcone ? 'com ícone' : 'sem ícone'}${fim.botTexto ? ' e com [BOT]' : ''}, `
     + `chips a ${fim.acoes.dir.toFixed(0)}/${fim.acoes.topo.toFixed(0)} px do canto ("${fim.cam}"), slots ${fim.slots.acima ? 'acima do' : 'sobre o'} painel ${fim.slots.dentro ? 'dentro' : 'fora'} da tela`);
 
@@ -403,11 +401,6 @@ const medirAqui = async (mutante = '', alvo = '') => {
 
   await foto(p, 'hud-05-1536x1024');
   g0 = await p.evaluate(caixas);
-  const dicas0 = await p.evaluate(() => {
-    const d = document.querySelector('.tp-hud-dicas');
-    const teclas = d ? [...d.querySelectorAll('span:not([hidden]) kbd')].map((kbd) => kbd.textContent) : [];
-    return { teclas, vis: !!d && d.checkVisibility({ opacityProperty: true }) };
-  });
   /* VM: diferença entre o quadro com e sem a cena do viewmodel, no mesmo instante de jogo */
   const vm = await p.evaluate(() => { const g = window.__game; g._tpCongela = g.update; g.update = () => {}; return true; });
   const comVm = await p.screenshot();
@@ -418,7 +411,7 @@ const medirAqui = async (mutante = '', alvo = '') => {
   cobertura = await (async () => {
     const [a, b] = await Promise.all([sharp(comVm).raw().toBuffer({ resolveWithObject: true }), sharp(semVm).raw().toBuffer()]);
     const { data, info } = a; let vmPx = 0, coberto = 0;
-    const paineis = g0.blocos.filter((c) => !['.tp-hud-dicas', '#radio-log'].includes(c.sel));
+    const paineis = g0.blocos.filter((c) => c.sel !== '#radio-log');
     for (let y = 0; y < info.height; y++) for (let x = 0; x < info.width; x++) {
       const i = (y * info.width + x) * info.channels;
       if (Math.abs(data[i] - b[i]) + Math.abs(data[i + 1] - b[i + 1]) + Math.abs(data[i + 2] - b[i + 2]) < 40) continue;
@@ -427,49 +420,19 @@ const medirAqui = async (mutante = '', alvo = '') => {
     }
     return { frac: vm && (vmPx + coberto) ? coberto / (vmPx + coberto) : 0, total: vmPx + coberto };
   })();
-  const tutorial = await p.evaluate(async () => {
-    const g = window.__game;
-    const barra = document.querySelector('.tp-hud-dicas');
-    const espera = (ms = 550) => new Promise((resolve) => setTimeout(resolve, ms));
-    const teclas = () => [...barra.querySelectorAll('span:not([hidden]) kbd')].map((kbd) => kbd.textContent).join(' ');
-    const vis = () => barra.checkVisibility({ opacityProperty: true });
-    const inicial = teclas();
-    g.time += 16; await espera(1200);
-    const expirou = !vis();
-    g.time -= 16; await espera(1200);
-    g.player.pos.x += 2; await espera();
-    const depoisMover = teclas();
-    const ammo = g.player.ammo[g.player.weapon];
-    if (ammo.mag < 2) ammo.mag = 2;
-    g.player.nextShotAt = 0;
-    g.player.drawUntil = 0;
-    const magAntes = ammo.mag;
-    const tiroAntes = g.player.nextShotAt || 0;
-    const canvas = g.renderer.domElement;
-    canvas.dispatchEvent(new MouseEvent('mousedown', { button: 0, bubbles: true, cancelable: true }));
-    canvas.dispatchEvent(new MouseEvent('mouseup', { button: 0, bubbles: true, cancelable: true }));
-    await espera();
-    const tiroReal = ammo.mag === magAntes - 1 && (g.player.nextShotAt || 0) > tiroAntes;
-    const depoisAtirar = teclas();
-    const recargaAntes = g.player.reloadUntil || 0;
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'r', code: 'KeyR', bubbles: true }));
-    await espera(1200);
-    const recargaReal = (g.player.reloadUntil || 0) > recargaAntes;
-    const completo = !vis();
-    dispatchEvent(new KeyboardEvent('keydown', { key: 'Alt', code: 'AltLeft' })); await espera(900);
-    const comAlt = vis(), ajuda = teclas();
-    dispatchEvent(new KeyboardEvent('keyup', { key: 'Alt', code: 'AltLeft' })); await espera(1200);
-    return { inicial, expirou, depoisMover, depoisAtirar, tiroReal, recargaReal, completo, comAlt, ajuda, semAlt: vis() };
+  /* As teclas moram em COMO JOGAR (pausa > CONTROLES), cobrado por tests/controles-do-painel.test.mjs. Na partida,
+     só a de recarregar, dentro do painel da arma. Dono, 23/12/2026: "essas teclas no hud não precisam estar ali". */
+  const teclas = await p.evaluate(async () => {
+    const soltas = () => [...document.querySelectorAll('#hud kbd')].filter((k) => k.checkVisibility({ opacityProperty: true }) && !k.closest('#hud-bottom-right')).map((k) => k.textContent);
+    const espera = () => new Promise((res) => setTimeout(res, 900));
+    const normal = soltas(), recarga = !!document.querySelector('#hud-bottom-right kbd')?.checkVisibility();
+    dispatchEvent(new KeyboardEvent('keydown', { key: 'Alt', code: 'AltLeft' })); await espera();
+    const comAlt = soltas();
+    dispatchEvent(new KeyboardEvent('keyup', { key: 'Alt', code: 'AltLeft' }));
+    return { normal, recarga, comAlt };
   });
-  const ajudaEsperada = 'WASD MOUSE 1 R E B F Z/X/V M TAB ALT';
-  add('HU16', tutorial.comAlt && !tutorial.semAlt && tutorial.ajuda === ajudaEsperada,
-    `ALT mostra [${tutorial.ajuda}] e ${tutorial.semAlt ? 'mantém' : 'recolhe'} a ajuda ao soltar`);
-  const tutorialOk = dicas0.vis && dicas0.teclas.join(' ') === 'WASD' && tutorial.inicial === 'WASD'
-    && tutorial.expirou && tutorial.depoisMover === 'MOUSE 1' && tutorial.depoisAtirar === 'R'
-    && tutorial.tiroReal && tutorial.recargaReal && tutorial.completo;
-  add('HU6', tutorialOk,
-    `tutorial ${tutorial.inicial} → ${tutorial.depoisMover} → ${tutorial.depoisAtirar}; tiro ${tutorial.tiroReal ? 'real' : 'falso'}, recarga ${tutorial.recargaReal ? 'real' : 'falsa'}, `
-    + `${tutorial.expirou ? 'expira' : 'não expira'} em 15 s e ${tutorial.completo ? 'recolhe' : 'fica'} ao recarregar`);
+  add('HU6', teclas.recarga && !teclas.normal.length && !teclas.comAlt.length,
+    `teclas soltas no HUD [${teclas.normal.join(' ')}], com ALT [${teclas.comAlt.join(' ')}] (quer nenhuma); R de recarregar ${teclas.recarga ? 'no painel da arma' : 'sumiu'}`);
 
   const badge = await p.evaluate(async () => {
     const b = document.getElementById('vm-debug-badge');

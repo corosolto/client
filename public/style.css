@@ -1222,6 +1222,8 @@ body:has(#pause-menu:not(.hidden)) #mp-identity-toast{display:none}
 .howto-grid{display:grid;grid-template-columns:auto auto;gap:var(--s-2) var(--s-5);font-size:var(--fs-200);
   font-weight:600;letter-spacing:var(--tr-1);text-align:left;color:var(--ink-200)}
 .howto-grid span:nth-child(odd){color:var(--br-faixa);font-family:var(--mono);font-size:var(--fs-100)}
+#howto-panel .panel{max-width:860px}
+.howto-keys{grid-template-columns:repeat(2,auto auto)}
 .howto-touch,.howto-touch-note{display:none}   /* versões de toque só aparecem em aparelhos touch */
 .support-panel{max-width:560px}
 .support-choice{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:10px 0}
