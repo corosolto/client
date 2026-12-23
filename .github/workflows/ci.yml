@@ -1203,7 +1203,16 @@ jobs:
       # O runner não traz ffmpeg; o eval:redesign e o audio:inventario:autoteste leem mídia com ffprobe.
       - name: ffprobe e ffmpeg
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
+        # O normal são 15 a 30 s; em 23/12/2026 um apt ficou mudo por minutos e segurou o PR.
+        timeout-minutes: 8
+        run: |
+          for tentativa in 1 2 3; do
+            if sudo timeout 120 apt-get update -qq \
+              && sudo timeout 120 apt-get install -y -qq --no-install-recommends ffmpeg; then exit 0; fi
+            echo "::warning::apt travou ou falhou na tentativa $tentativa"
+            sudo dpkg --configure -a
+          done
+          exit 1
       - name: Passos sem job próprio
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: node tools/eval/ci-sem-dono.mjs --lote=${{ matrix.lote }}/3
