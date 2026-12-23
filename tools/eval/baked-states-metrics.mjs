@@ -178,6 +178,7 @@ const FORMAS_VETO = {
     [new RegExp(`^${N}/${N} > teto ${N}/${N}$`), ([a, b, ta, tb]) => a > ta || b > tb, 'assado acima do teto'],
     [new RegExp(`^referência do teto: o \\w+ assado baixa o teto global ${N}/${N} → ${N}/${N} e reabre a dívida do elenco$`), ([a, b, c, d]) => c < a && d < b, 'teto global mais baixo'],
   ],
+  selectmount: [[new RegExp(`^ESTICADO frenteZ ${N}→${N} \\(teto ${N}\\)$`), ([a, n, teto]) => n > teto && n > a, 'arma esticada acima do teto da seleção']],
   'death-camera-consistency': [[/^mutante ([a-z-]+) sobrevive com o death assado \(.*: (\d+) de (\d+) clausulas acendem\)$/, ([, acesas, total]) => acesas === 0 && total > 0, 'mutante da régua sobrevive']],
   'rig-census': [[new RegExp(`^clipes (?:corpo|costas|mão L|mão R|costura) ${N}>${N} no [a-z0-9]+$`), ([novo, teto]) => novo > teto, 'deformação do clipe assado acima do teto congelado']],
 };
