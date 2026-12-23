@@ -63,9 +63,10 @@ const chao = (g) => ({ armas: g.drops.map((d) => [d.weapon, d.x, d.z]), granadas
 const quadro = (g) => JSON.stringify({ estado: g.state, placar: placar(g), corpos: g.combatants.map(corpo), chao: chao(g) });
 
 /* `embrulha` recebe o fluxo da regra e devolve o que o Game vai usar: é por onde os mutantes entram.
-   Com `tela`, devolve também o que o HUD mostrou: `agora` é o quadro da amostra e `entreAmostras` resume os outros. */
+   Com `tela`, devolve também o que o HUD mostrou: `agora` é o quadro da amostra e `entreAmostras` resume os outros.
+   `aoCriar` recebe o Game antes do start e `aoQuadro` depois de cada update. */
 export function jogarPartida({ mapId, ctf = false, jogador = false, segundos: duracao }, {
-  textures, tela = false, regra = 7, visual = 1, segundos = 40, embrulha = (fluxo) => fluxo,
+  textures, tela = false, regra = 7, visual = 1, segundos = 40, embrulha = (fluxo) => fluxo, aoEvento = null, aoCriar = null, aoQuadro = null,
 }) {
   let sorteios = 0;
   const pagina = tela ? ligaTela() : null;
@@ -75,8 +76,9 @@ export function jogarPartida({ mapId, ctf = false, jogador = false, segundos: du
     renderer, textures, sfx, montaHud, settings: { bots: 4, quality: 'low', difficulty: 'normal', sens: 1 },
     playerCharId: PCHAR, playerTeam: 'E', playerFaction: 'E', enemyFaction: 'B', nickname: 'SIM',
     mapId, ctf, testMode: true, onQuit() {}, onMatchEnd() {},
-    sorteio: () => { sorteios += 1; return fluxo(); },
+    sorteio: () => { sorteios += 1; return fluxo(); }, aoEvento,
   });
+  aoCriar?.(game);
   game._ensureDolly = () => {};
   game.start ? game.start() : game._startRound();
   /* Sem renderer ninguém atualiza as matrizes, e a linha de visão mediria tudo na origem (ver harness). */
@@ -89,6 +91,7 @@ export function jogarPartida({ mapId, ctf = false, jogador = false, segundos: du
   for (let i = 0; i < passos; i += 1) {
     joga?.(i);
     game.update(DT);
+    aoQuadro?.(game, i);
     const vista = pagina?.quadro();
     if (vista) vistas.update(vista);
     if (i % 30 !== 0) continue;

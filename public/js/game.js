@@ -721,6 +721,9 @@ function diffMul(settings, cenario = null) { return DIFF_MUL[diffKey(settings, c
 /* Sorteio das REGRAS. Visual (partícula, textura, som) fica no Math.random: efeito novo não
    pode mudar a partida. Régua: tools/eval/partida-independente-check.mjs. */
 const sorteiaRegra = (game) => (game._sorteio ? game._sorteio() : Math.random());
+/* Saída oficial do que a regra decidiu, para quem está fora do Game (servidor, HUD, som).
+   Quem escuta não muda a partida. Contrato: docs/docs/eventos-da-partida.md. */
+const avisa = (game, tipo, dados) => { if (game._aoEvento) game._aoEvento({ tipo, ...dados }); };
 function rollBotSkill(mul = 1, sorteia = Math.random) {
   let r = sorteia();
   for (const s of BOT_SKILLS) { if (r < s.p) return s.skill * mul; r -= s.p; }
@@ -839,8 +842,9 @@ const PARTE_MUDA = new Proxy({}, { get: () => () => {} });
 const SEM_HUD = new Proxy({}, { get: () => PARTE_MUDA });
 
 export class Game {
-  constructor({ renderer, textures, sfx, montaHud = null, settings, cenario = null, playerCharId, playerSkinId = null, playerEyewearId = null, playerGloveId = null, playerWeaponSkins = {}, playerKnifeSkinId = null, playerTeam, playerFaction, enemyFaction, nickname, mapId, ctf, arena = false, roundsMax, testMode = false, mobile = false, matchRoster = null, matchWeapons = null, onQuit, onMatchEnd, onTrainingFrames, recordTraining = false, dedicated = false, mpFactory = null, net = null, economia = false, sorteio = null }) {
+  constructor({ renderer, textures, sfx, montaHud = null, settings, cenario = null, playerCharId, playerSkinId = null, playerEyewearId = null, playerGloveId = null, playerWeaponSkins = {}, playerKnifeSkinId = null, playerTeam, playerFaction, enemyFaction, nickname, mapId, ctf, arena = false, roundsMax, testMode = false, mobile = false, matchRoster = null, matchWeapons = null, onQuit, onMatchEnd, onTrainingFrames, recordTraining = false, dedicated = false, mpFactory = null, net = null, economia = false, sorteio = null , aoEvento = null}) {
     this._sorteio = sorteio;
+    this._aoEvento = aoEvento;
     this._ctfOpt = ctf;
     this._arenaOpt = arena;
     /* Texturas criadas POR ESTA PARTIDA (sangue, fumaça, bandeira, zona, decalques).
@@ -3269,6 +3273,7 @@ export class Game {
       b.mesh.group.visible = true;
     }
     this._retomarCorposDaCerimonia();
+    avisa(this, 'rodada-posta', { rodada: this.roundNum });
   }
 
   /* RITMO: o round tem ALVO (this.killsToWin) — quem chega primeiro fecha na hora. Roda a
@@ -3372,6 +3377,7 @@ export class Game {
     }
     if (this._fimDaPartida())
       this.stateUntil = this.time + (objectiveResult?.duration || 4.5); // then match end
+    avisa(this, 'rodada-fim', { rodada: this.roundNum, vencedor: winner });
   }
   _roundWinnerVoice(team) {
     const characterId = team === this.playerTeam
@@ -4238,6 +4244,7 @@ export class Game {
     const a = p.ammo[p.weapon];
     if (a.mag <= 0) { this.sfx.dryFire(); this._startReload(); return; }
     a.mag--;
+    avisa(this, 'tiro', { autor: p, arma: p.weapon });
     // #969: conserva a fase da rajada; interrupções longas não acumulam tiros.
     p.nextShotAt = continuo && this.time - p.nextShotAt < w.rate
       ? p.nextShotAt + w.rate : this.time + w.rate;
@@ -4475,6 +4482,7 @@ export class Game {
   }
 
   _dispararBot(bot, from, dir, W, permiteCabeca = false) {
+    avisa(this, 'tiro', { autor: bot, arma: bot.weapon });
     if (!W.pellets) return this._resolverTiroBot(bot, from, dir, W, permiteCabeca);
     const cone = coneDoDisparo({ crouchF: bot.crouchF || 0, sp: Math.hypot(bot.vel?.x || 0, bot.vel?.z || 0),
       grounded: bot.grounded !== false, adsF: bot._adsF || 0, bloom: 0, scoped: !!bot.scoped }, W, () => sorteiaRegra(this));
@@ -4705,6 +4713,7 @@ export class Game {
   _damage(ent, dmg, attacker, weap = 'AWP', head = false, point = null, fracCabeca = null) {
     if (!ent.alive || this.state !== 'live') return;
     if (this.time < (ent.protUntil || 0)) return;   // spawn protection: zero dano (e sem hitmarker) enquanto protegido
+    const vidaAntes = ent.hp;
     dmg = this._aplicaArmadura(ent, dmg, weap, head, fracCabeca);
     this.objective?.onDamage?.(ent, dmg, attacker);
     ent.hp -= dmg;
@@ -4750,6 +4759,7 @@ export class Game {
       ent.aimErr = Math.max(ent.aimErr || 0, 0.16);   // levou tiro pelas costas: mira totalmente fora
     }
     if (ent.hp <= 0) this._kill(ent, attacker, weap, head);
+    avisa(this, 'dano', { vitima: ent, autor: attacker, arma: weap, cabeca: !!head, vidaAntes, morreu: !ent.alive });
   }
   /* Feedback de "levei tiro" no online: o `_damage` local não roda, então quem dispara é o
      netcode ao ver a queda de hp no snapshot. */
@@ -5466,6 +5476,7 @@ export class Game {
     });
     const spatial = this._grenadeSpatial(origin);
     this.sfx.grenadeThrow(kind, spatial.vol, spatial.pan, spatial.delay);
+    avisa(this, 'granada', { granada: this._grenades[this._grenades.length - 1] });
   }
 
   /* A animação paga da granada (authoredvm.throwUtility) precede o lançamento; o
@@ -5743,6 +5754,7 @@ export class Game {
         }
       }
       if (g.fuse <= 0) {
+        avisa(this, 'estouro', { granada: g });
         if (g.kind === 'frag') this._explodeFrag(g.mesh.position.clone(), g.owner);
         else if (g.kind === 'flash') this._popFlash(g.mesh.position.clone(), g.owner);
         else this._popSmoke(g.mesh.position.clone());
@@ -5982,6 +5994,7 @@ export class Game {
             const dx = c.pos.x - pt.x, dz = c.pos.z - pt.z;
             if (dx * dx + dz * dz <= pt.r * pt.r) {
               c.captures = (c.captures || 0) + 1;
+              avisa(this, 'captura', { corpo: c });
               if (this._compra && c.carteira) creditar(c.carteira, RECOMPENSA_CTF);
             }
           }
@@ -6027,6 +6040,7 @@ export class Game {
     // dominação é vitória INSTANTÂNEA da rodada, mas continua sendo uma RODADA: se ela foi
     // a 3ª vitória (ou a 5ª rodada), a pausa estica pra tela de fim, igual ao _endRound.
     if (this._fimDaPartida()) this.stateUntil = this.time + 4.5;
+    avisa(this, 'rodada-fim', { rodada: this.roundNum, vencedor: team });
   }
 
   // Simula a caminhada reta do bot (física _collide real) até um waypoint: responde se
@@ -7848,14 +7862,18 @@ export class Game {
     this._assentarNoChao(mesh, x, z, folga);
     mesh.traverse(o => { if (o.isMesh) o.castShadow = true; });
     this.scene.add(mesh);
-    this.drops.push({ x, z, weapon, readyAt: 0, mesh, rack, folga, expiraEm });
+    const drop = { x, z, weapon, readyAt: 0, mesh, rack, folga, expiraEm };
+    this.drops.push(drop);
     // só quem tem prazo entra na fila do teto: rack de spawn e troca de arma nunca são despejados
     if (expiraEm) {
       const comPrazo = [];
       for (let i = 0; i < this.drops.length; i++) if (this.drops[i].expiraEm) comPrazo.push(i);
       for (let k = 0; k < comPrazo.length - DROP_MAX; k++) this._sumirDrop(comPrazo[k] - k);
     }
+    avisa(this, 'arma-caiu', { drop });
   }
+  _objectiveEvent(evento) { avisa(this, 'objetivo', { evento }); }
+
   _sumirDrop(i) {
     const d = this.drops[i];
     if (!d) return;
@@ -7865,6 +7883,7 @@ export class Game {
     // dois quadros entregava a arma vencida e removia o drop que herdou o índice.
     const np = this.nearPickup;
     if (np && np.dropIdx >= 0) { if (np.pk === d) this.nearPickup = null; else if (np.dropIdx > i) np.dropIdx--; }
+    avisa(this, 'arma-sumiu', { drop: d });
   }
   /* SPAWN POR SEGURANÇA (não sorteado): dos 4 pontos do time, escolhe o que está mais longe
      do inimigo vivo mais próximo E sem linha de visão pra ele. O sorteio puro colocava o
@@ -7934,7 +7953,7 @@ export class Game {
     if (this.online) return;
     this._releaseInput();
     if (this.objective?.state?.eliminados?.includes(this.player.team)) return;
-    const p = this.player;
+    const p = this.player, penteAntes = p.ammo[p.weapon]?.mag;
     /* MODO ARENA: aplica a troca de time antes de escolher o spawn. */
     if (this.arena && p._switchTeam) {
       p.team = p._switchTeam; p._switchTeam = null;
@@ -7975,6 +7994,7 @@ export class Game {
     this.el.respawn?.classList.add('hidden');
     this.sfx.respawn();
     this._checkArenaWin();
+    avisa(this, 'renasceu', { corpo: p, penteAntes });
   }
 
   /* ================= bots ================= */
@@ -8207,6 +8227,7 @@ export class Game {
       b.team = b._switchTeam;
       b._switchTeam = null;
     }
+    const penteAntes = b.mag;
     this._compra?.aoRenascerBot(b);   // antes do `g`: trocar a arma remonta a malha
     const g = b.mesh.group;
     const s = this._pickSpawn(b.team, b);   // mesmo critério de segurança do jogador
@@ -8235,6 +8256,7 @@ export class Game {
     g.rotation.set(0, b.yaw, 0); g.position.copy(b.pos); g.visible = true;
     if (b.mesh.isGLB) b.mesh.ctrl.revive();
     this._checkArenaWin();
+    avisa(this, 'renasceu', { corpo: b, penteAntes });
   }
 
   // Som alerta (360°) e marca o ponto ouvido para investigar; adquirir alvo ainda exige visão.
