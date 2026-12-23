@@ -27,9 +27,9 @@ const MUT = [['retrato-vivo', 'HU1'], ['placar-cinza', 'HU2'], ['xp-falso', 'HU3
   ['ping-mentiroso', 'HU11'], ['hs-errado', 'HU11'], ['abas-mudas', 'HU12'], ['tab-foco', 'HU12'], ['chat-eterno', 'HU12'], ['sem-silenciar', 'HU12'],
   ['pula-pequeno', 'HU13'], ['atira-mudo', 'HU13'], ['ping-toque-mudo', 'HU13'], ['ping-surdo', 'HU14'], ['placar-abates', 'HU15'], ['plural-fixo', 'HU15'], ['bot-texto', 'HU15'],
   ['chips-esquerda', 'HU15'], ['slots-soltos', 'HU15'], ['alt-surdo', 'HU16'], ['sem-cache-avatar', 'HU17'], ['cache-falha-preso', 'HU18'],
-  ['armas-toque-ocultas', 'HU13'], ['arma-toque-muda', 'HU13']];
+  ['armas-toque-ocultas', 'HU13'], ['arma-toque-muda', 'HU13'], ['saldo-na-linha', 'HU19']];
 const ARGV = process.argv.slice(2);
-const CONHECIDOS = new Set(['HU1', 'HU2', 'HU3', 'HU4', 'HU5', 'HU6', 'HU7', 'HU8', 'HU9', 'HU10', 'HU11', 'HU12', 'HU13', 'HU13b', 'HU14', 'HU15', 'HU16', 'HU17', 'HU18']);
+const CONHECIDOS = new Set(['HU1', 'HU2', 'HU3', 'HU4', 'HU5', 'HU6', 'HU7', 'HU8', 'HU9', 'HU10', 'HU11', 'HU12', 'HU13', 'HU13b', 'HU14', 'HU15', 'HU16', 'HU17', 'HU18', 'HU19']);
 const recusa = (motivo) => { console.error(`uso: node tools/eval/ui-v3-hud.mjs [--mutantes] [--alvo=HU…] (SO=mutante,mutante) — ${motivo}`); process.exit(2); };
 for (const a of ARGV) if (!a.startsWith('--') || !['--mutantes', '--alvo', '--so'].includes(a.split('=')[0]) || a === '--alvo' || a === '--so' || a.startsWith('--mutantes=')) recusa(`argumento inválido: ${a}`);
 const COMUT = ARGV.includes('--mutantes');
@@ -158,6 +158,7 @@ async function preparar(page, mutante, aplicados = null, ctx = 0, rotas = null) 
     return t.replace(alvo, alvo.replace('() => marcarPing()', '() => {}'));
   });
   if (mutante === 'ping-surdo') await reescreve(js, (t) => t.replace("e.code === 'KeyF'", "e.code === 'KeyF9'"));
+  if (mutante === 'saldo-na-linha') await reescreve(/\/js\/compra-partida\.js/, (t) => t.replace("pilha?.closest?.('.tp-hud-arma') || pilha", 'pilha'));
   if (mutante === 'sem-cache-avatar') await reescreve(js, (t) => t.replace('const acerto = avatarCache.get(pid);', 'const acerto = null;'));
   if (mutante === 'cache-falha-preso') await reescreve(js, (t) => t.replace('avatarCache.delete(pid);', ''));
   if (mutante === 'armas-toque-ocultas') await reescreve(css, (t) => {
@@ -384,6 +385,21 @@ const medirAqui = async (mutante = '', alvo = '') => {
     && Math.abs(fim.acoes.dir - 24) <= 4 && Math.abs(fim.acoes.topo - 24) <= 4 && /PESSOA · B$/.test(fim.cam) && fim.slots.acima && fim.slots.dentro;
   add('HU15', fimOk, `placar ${fim.placar} (quer rounds 2×1), linha "${fim.linha}", "1 ${fim.um}" / "2 ${fim.dois}", killfeed bot ${fim.botIcone ? 'com ícone' : 'sem ícone'}${fim.botTexto ? ' e com [BOT]' : ''}, `
     + `chips a ${fim.acoes.dir.toFixed(0)}/${fim.acoes.topo.toFixed(0)} px do canto ("${fim.cam}"), slots ${fim.slots.acima ? 'acima do' : 'sobre o'} painel ${fim.slots.dentro ? 'dentro' : 'fora'} da tela`);
+
+  /* Saldo numa linha só dele, em cima dos slots e no mesmo limite direito (dono, 23/12/2026). A troca de munição
+     refaz o miolo do #weapon-hud: o saldo tem que continuar no lugar depois dela. */
+  const saldo = await p.evaluate(async () => {
+    const g = window.__game, ammo = g.player.ammo[g.player.weapon];
+    ammo.mag = Math.max(1, ammo.mag - 1);
+    await new Promise((res) => setTimeout(res, 400));
+    const cx = (sel) => { const e = document.querySelector(sel); return e?.checkVisibility() ? e.getBoundingClientRect() : null; };
+    const linha = cx('#hud-treta'), num = cx('#hud-treta b'), dica = cx('#hud-treta .ht-dica'), slots = [...document.querySelectorAll('#weapon-hud .weapon-slot')].map((e) => e.getBoundingClientRect());
+    if (!linha || !num || !slots.length) return { visto: false };
+    return { visto: true, folga: Math.min(...slots.map((s) => s.top)) - linha.bottom, dir: Math.max(...slots.map((s) => s.right)) - num.right,
+      umaLinha: !dica || Math.abs((dica.top + dica.bottom) / 2 - (num.top + num.bottom) / 2) <= 6 };
+  });
+  add('HU19', saldo.visto && saldo.folga >= 0 && saldo.folga <= 16 && Math.abs(saldo.dir) <= 2 && saldo.umaLinha,
+    saldo.visto ? `saldo a ${saldo.folga.toFixed(0)} px dos slots (quer 0 a 16, em cima), ${saldo.dir.toFixed(0)} px da borda direita deles, dica ${saldo.umaLinha ? 'na mesma linha' : 'em outra linha'}` : 'saldo ou slots fora da tela');
 
   await foto(p, 'hud-05-1536x1024');
   g0 = await p.evaluate(caixas);
