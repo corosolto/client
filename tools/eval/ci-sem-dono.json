@@ -11,6 +11,7 @@
     "eval:emotepartida": "sobe servidor e Chromium, passa de 90 s; falta dono no portao-browser",
     "eval:postura": "sobe servidor e Chromium; falta dono no portao-browser",
     "eval:estados3p": "sobe servidor e Chromium, passa de 90 s; falta dono no portao-browser",
+    "eval:bootorcamento": "mede o boot no Chromium por um proxy próprio; no runner do pr-fast a autorização do proxy estoura o prazo e nada é medido",
     "eval:grafite": "exige BASE de um servidor no ar; o censo atual é o eval:grafite-atual, que tem dono"
   },
   "partes": {
