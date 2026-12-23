@@ -31,6 +31,7 @@ eval:urlassinada
 eval:blueprint
 eval:tprajada:salto
 eval:tppistola-giro
+eval:camadas
 `);
 const studioDepoisDeCharacterKit = FAST_SEM_STUDIO.indexOf('eval:characterkit') + 1;
 const FAST = Object.freeze([
@@ -46,7 +47,7 @@ eval:weapon-passe eval:dispose eval:bot-olho eval:bot-ceu eval:workflowguards
 `);
 
 const CORE = lista(`
-syntax eval:modgraph eval:error-console arch:check docs:check media:check menuwalls:check anims:check anims:merge:check travessao:check eval:medianet eval:posters eval:mutcega eval:autofix eval:deploygate eval:portaointeiro eval:mutantes-anunciados eval:wfsecret eval:wflocal eval:wftimeout eval:comentario eval:fixture eval:sonda eval:docsautoria eval:contagens-pr eval:check-sem-escrita eval:wfconcurrency eval:wfcheckout eval:portaogatilho eval:sondafilho
+syntax eval:modgraph eval:camadas eval:error-console arch:check docs:check media:check menuwalls:check anims:check anims:merge:check travessao:check eval:medianet eval:posters eval:mutcega eval:autofix eval:deploygate eval:portaointeiro eval:mutantes-anunciados eval:wfsecret eval:wflocal eval:wftimeout eval:comentario eval:fixture eval:sonda eval:docsautoria eval:contagens-pr eval:check-sem-escrita eval:wfconcurrency eval:wfcheckout eval:portaogatilho eval:sondafilho
 eval:workflowguards
 `);
 

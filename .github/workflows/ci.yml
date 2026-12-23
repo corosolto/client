@@ -189,6 +189,9 @@ jobs:
       - name: Grafo de módulos da árvore fecha (import nomeado tem export, #524)
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: npm run eval:modgraph
+      - name: Módulo só importa a camada que pode (ADR 0009, com mutantes)
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: npm run eval:camadas
       # As réguas de telemetria/identidade/proveniência migraram com as rotas para o
       # corosolto/backend (api/reguas/); aqui fica o portão de que a migração não regride
       # e o pedaço da proveniência que continua no cliente (hook de console.error).
