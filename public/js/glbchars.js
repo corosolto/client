@@ -1353,8 +1353,7 @@ export function buildCharacterModel(def, opts = {}) {
       let lArm = null, lFore = null;
       model.traverse(o => { if (o.isBone) { if (o.name === 'LeftArm') lArm = o; if (o.name === 'LeftForeArm') lFore = o; } });
       const gp = gripPoints(opts.weaponId || 'awp');
-      if (skin?.gripProfile === 'mint24-curl-v1' && gp.fore) { gp.fore.z *= 1.35; gp.fore.y += def.skinId === 'lula-drip' ? 0.07 : 0.035; }
-      if (lArm && lFore && gp.fore && gunObj && !IK_L_SKIP.has(def.id)) ctrl.ikL = { chain: [lArm, lFore], end: lhandBone, endOffset: measurePalmLocal(model, lhandBone, curlLs), gun: gunObj, fore: gp.fore.clone() };
+      if (lArm && lFore && gp.support && gunObj && !IK_L_SKIP.has(def.id)) ctrl.ikL = { chain: [lArm, lFore], end: lhandBone, endOffset: measurePalmLocal(model, lhandBone, curlLs), gun: gunObj, fore: gp.support.divideScalar(gunObj.scale.x) };
     }
     /* Overlay de tronco (recarga/lean): ossos Spine do rig doado + alvos da mão esquerda.
        2 mãos: a mão vai ao PENTE (abaixo do guarda-mão). 1 mão: ao porta-carregador no
@@ -2219,11 +2218,6 @@ class CharController {
       }
       ik.gun.updateWorldMatrix(true, false);
       _ikTgt.copy(ik.fore);
-      if (stockClear && this._drawT <= 0) {
-        _ikTgt.x -= 0.001494140945;
-        _ikTgt.y += 0.06;
-        _ikTgt.z -= 0.038;
-      }
       ik.gun.localToWorld(_ikTgt);
       solveCCDIK(ik.chain, ik.end, _ikTgt, { iterations: this.palmFit?.active ? 20 : 8, endOffset: ik.endOffset });
     }

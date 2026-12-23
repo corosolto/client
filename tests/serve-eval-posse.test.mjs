@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { portaInterna } from '../tools/eval/lib/porta-interna.mjs';
 import { subirServe } from '../tools/eval/lib/serve-eval.mjs';
 
 const fixture = (nome) => fileURLToPath(new URL(`./fixtures/serve-eval/${nome}`, import.meta.url));
@@ -300,3 +301,23 @@ for (const sinal of ['SIGTERM', 'SIGINT', 'SIGKILL']) {
     }
   });
 }
+
+test('a porta do renderer fica fora da faixa de conexões de saída', async () => {
+  for (const sorteio of [0, 0.5, 0.999999]) {
+    const porta = await portaInterna(() => sorteio);
+    assert.ok(porta >= 20000 && porta < 32768, `porta ${porta}`);
+  }
+  const serve = await readFile(new URL('../tools/eval/serve.mjs', import.meta.url), 'utf8');
+  assert.match(serve, /const port = await portaInterna\(\);/, 'o renderer usa a porta reservada');
+});
+
+test('porta ocupada na faixa interna é pulada', async () => {
+  const ocupada = await portaInterna();
+  const dono = net.createServer();
+  await new Promise((resolve) => dono.listen(ocupada, '127.0.0.1', resolve));
+  try {
+    const sorteios = [(ocupada - 20000) / 12000, 0.25];
+    assert.notEqual(await portaInterna(() => sorteios.shift() ?? 0.75), ocupada);
+    assert.ok(sorteios.length < 2, 'a primeira tentativa caiu na porta ocupada');
+  } finally { await new Promise((resolve) => dono.close(resolve)); }
+});

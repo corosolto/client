@@ -1,0 +1,482 @@
+{
+  "camadas": {
+    "content": {
+      "o_que_e": "dados e textos",
+      "importa": [],
+      "pagina": false,
+      "modulos": [
+        "brasoes_versao.js",
+        "cenarios.js",
+        "clan-label.js",
+        "compra-catalogo.js",
+        "data/asseturl.js",
+        "data/assetver.js",
+        "data/cabecas-hitbox.js",
+        "data/character-palm-fits.js",
+        "data/content-releases.js",
+        "data/emote-catalog.js",
+        "data/foregrips.js",
+        "data/fp-maos.js",
+        "data/glove-skin-definitions.js",
+        "data/goldenver.js",
+        "data/javaporcos_audio.js",
+        "data/javaporcos_modelos.js",
+        "data/pack-definitions.js",
+        "data/pack-origin.js",
+        "data/retratos.js",
+        "data/vmbytes.js",
+        "data/vmconfig.js",
+        "data/vmfabrica.js",
+        "data/vmframe.js",
+        "data/vmsharedver.js",
+        "data/weapon-profiles.js",
+        "data/weapon-skin-definitions.js",
+        "data/weapons.js",
+        "data/weaponver.js",
+        "emote-features.js",
+        "factions.js",
+        "i18n.js",
+        "javaporcos_apresentacao.js",
+        "mapcat.js",
+        "module-retry.js",
+        "paleta.js",
+        "profile-character-catalog.js",
+        "rotas.js",
+        "treta-features.js",
+        "version.js"
+      ]
+    },
+    "core": {
+      "o_que_e": "regra da partida",
+      "importa": [
+        "content"
+      ],
+      "pagina": false,
+      "modulos": [
+        "armadura.js",
+        "ballistics.js",
+        "botbrain/brain.js",
+        "botbrain/features.js",
+        "botbrain/recorder.js",
+        "botbrain/sense.js",
+        "collider_grid.js",
+        "compra-partida.js",
+        "economia-partida.js",
+        "flashbang.js",
+        "game.js",
+        "hitboxes.js",
+        "javaporcos_direcao.js",
+        "javaporcos_ondas.js",
+        "javaporcos_partida.js",
+        "mode_javaporcos.js",
+        "mode_operacao_flavio.js",
+        "objective-result.js",
+        "player_height.js",
+        "recoil.js",
+        "shot_surfaces.js"
+      ]
+    },
+    "view": {
+      "o_que_e": "cena, personagens, arma na mão, efeitos e som",
+      "importa": [
+        "core",
+        "content"
+      ],
+      "pagina": true,
+      "modulos": [
+        "anim-speed-ref.js",
+        "armadura-visual.js",
+        "audio.js",
+        "audio_manifest.js",
+        "authoredvm.js",
+        "bloom.js",
+        "brasoes.js",
+        "characters.js",
+        "charvideo-frame.js",
+        "contact-shadow.js",
+        "emotes.js",
+        "eyewear.js",
+        "flavio-boarding.js",
+        "fparms.js",
+        "fpsrig.js",
+        "glbchars.js",
+        "glcontext.js",
+        "golden-barrel.js",
+        "gpuparticles.js",
+        "handik.js",
+        "javaporcos_passada.js",
+        "knife-mark-support.js",
+        "look.js",
+        "mapquality.js",
+        "meleevm.js",
+        "procedural-cap.js",
+        "procedural-urban-apparel.js",
+        "procedural-urban-rigid.js",
+        "qualidade-adaptativa.js",
+        "springs.js",
+        "studio-character.js",
+        "studio-skeleton.js",
+        "stylize.js",
+        "textures.js",
+        "vmattach.js",
+        "vmhands.js",
+        "vmlab.js",
+        "vmlaunch.js",
+        "vmownership.js",
+        "vmrecoil.js",
+        "vmsleeve.js",
+        "vmvisibility.js",
+        "vmweapon.js",
+        "water.js",
+        "weapon-skins.js",
+        "weapons.js"
+      ]
+    },
+    "maps": {
+      "o_que_e": "cenário",
+      "importa": [
+        "view",
+        "core",
+        "content"
+      ],
+      "pagina": true,
+      "modulos": [
+        "amazonia_cabins.js",
+        "amazonia_fauna_motion.js",
+        "amazonia_foliage_clearance.js",
+        "ambientlife.js",
+        "decal_ink.js",
+        "graffiti_art_id.js",
+        "graffiti_coverage.js",
+        "graffiti_layout.js",
+        "graffiti_ownership.js",
+        "graffiti_pass.js",
+        "graffiti_surface.js",
+        "hd_cenografia_sertao.js",
+        "horizon.js",
+        "lajes_ctf_surface.js",
+        "lajes_ground.js",
+        "lajes_houses.js",
+        "lajes_navigation.js",
+        "lajes_raycast_index.js",
+        "lajes_santos_dumont.js",
+        "lajes_sky.js",
+        "mansao_ambience.js",
+        "mansao_horizon.js",
+        "map_amazonia.js",
+        "map_atacadao.js",
+        "map_brasilia.js",
+        "map_campomorro.js",
+        "map_corrego.js",
+        "map_decals.js",
+        "map_escadao.js",
+        "map_escadao_contour.js",
+        "map_escadao_details.js",
+        "map_escadao_home.js",
+        "map_escadao_horizon.js",
+        "map_ferrovelho.js",
+        "map_havan.js",
+        "map_invasao_javaporcos.js",
+        "map_javaporcos_cidade.js",
+        "map_javaporcos_interiores.js",
+        "map_javaporcos_lotes.js",
+        "map_javaporcos_mata.js",
+        "map_javaporcos_refugios.js",
+        "map_javaporcos_relevo.js",
+        "map_javaporcos_rural.js",
+        "map_javaporcos_texturas.js",
+        "map_javaporcos_torre.js",
+        "map_javaporcos_vila.js",
+        "map_json.js",
+        "map_lajes_authored.js",
+        "map_mansao.js",
+        "map_obras.js",
+        "map_operacao_flavio.js",
+        "map_parque.js",
+        "map_penitenciaria.js",
+        "map_piscina.js",
+        "map_piscinao_ramos.js",
+        "map_posto.js",
+        "map_quebrada.js",
+        "map_sertao_architecture.js",
+        "map_sertao_distant_birds.js",
+        "map_sertao_fauna.js",
+        "map_sertao_flora.js",
+        "map_sertao_hd.js",
+        "map_sertao_horizon.js",
+        "map_sertao_landscape.js",
+        "map_sertao_livestock.js",
+        "map_sky.js",
+        "map_surface_finish.js",
+        "map_upa.js",
+        "map_uv.js",
+        "map_velho_oeste.js",
+        "mapprops.js",
+        "maps.js",
+        "skylife.js",
+        "soundscape.js",
+        "vao.js",
+        "wind.js"
+      ]
+    },
+    "hud": {
+      "o_que_e": "o que fica por cima da partida",
+      "importa": [
+        "core",
+        "content"
+      ],
+      "pagina": true,
+      "modulos": [
+        "arco-dano.js",
+        "chat-painel.js",
+        "faixa-bandeiras.js",
+        "hud-partida.js",
+        "icones-arma.js",
+        "lista-abates.js",
+        "menu-armas.js",
+        "mode-announcements.js",
+        "placar.js",
+        "radar.js",
+        "screenquery.js",
+        "status-hud.js",
+        "tp/hud.js",
+        "tp/resultado.js"
+      ]
+    },
+    "net": {
+      "o_que_e": "partida online",
+      "importa": [
+        "core",
+        "content"
+      ],
+      "pagina": true,
+      "modulos": [
+        "chat.js",
+        "mp-proximo.js",
+        "net-interpolation.js",
+        "net.js",
+        "netcodec.js",
+        "netgame.js",
+        "netrate.js",
+        "nos-rede.js",
+        "nos.js",
+        "transporte.js"
+      ]
+    },
+    "online": {
+      "o_que_e": "conta, loja, social e páginas do site",
+      "importa": [
+        "content"
+      ],
+      "pagina": true,
+      "modulos": [
+        "account-entry.js",
+        "account-verified.js",
+        "apibase.js",
+        "career-rank.js",
+        "clans.js",
+        "client-id.js",
+        "community-inbox.js",
+        "community.js",
+        "compartilhar.js",
+        "contagem.js",
+        "convida-amigos.js",
+        "gameplay-recorder.js",
+        "glove-skin-stage.js",
+        "landing-app.js",
+        "login-prompt.js",
+        "media-rotation.js",
+        "ops.js",
+        "passe-anuncio.js",
+        "passe-debug.js",
+        "passe.js",
+        "player-unique.js",
+        "privacy-preferences.js",
+        "privacy-runtime.js",
+        "profile-character.js",
+        "pwa-install.js",
+        "ranking-player.js",
+        "roster-sprite.js",
+        "site-bg.js",
+        "site-links.js",
+        "site-visit.js",
+        "tp/loja.js",
+        "tp/passe-festa.js",
+        "tp/passe-modelo.js",
+        "tp/passe.js",
+        "tp/perfil.js",
+        "tp/qr.js",
+        "tp/ranking.js",
+        "tp/social.js",
+        "treta-catalog.js",
+        "treta-proposals.js",
+        "treta-rewards.js",
+        "treta-stage-clipe.js",
+        "treta-stage.js",
+        "treta-store.js",
+        "treta-vitrine.js",
+        "weapon-skin-stage.js"
+      ]
+    },
+    "app": {
+      "o_que_e": "abertura, menus e lançamento da partida",
+      "importa": [
+        "content",
+        "core",
+        "view",
+        "maps",
+        "hud",
+        "net",
+        "online"
+      ],
+      "pagina": true,
+      "modulos": [
+        "amazonia_map_preview.js",
+        "cenario-link.js",
+        "escadao_preview.js",
+        "javaporcos_equipe.js",
+        "javaporcos_intro.js",
+        "javaporcos_novidade.js",
+        "javaporcos_opcoes.js",
+        "loading3d.js",
+        "main.js",
+        "map_preview.js",
+        "map_preview_assets.js",
+        "map_preview_media.js",
+        "menu-music-selection.js",
+        "qa-mobile.js",
+        "remote-video.js",
+        "sertao_map_preview.js",
+        "sertao_preview_media.js",
+        "splash-v3.js",
+        "tp/ajustes.js",
+        "tp/carregamento.js",
+        "tp/flavio.js",
+        "tp/ligar.js",
+        "tp/lobby.js",
+        "tp/modos.js",
+        "tp/servidores.js",
+        "ui-motion.js"
+      ]
+    }
+  },
+  "dividas": {
+    "audio.js": [
+      "online: apibase.js"
+    ],
+    "botbrain/brain.js": [
+      "página: fetch"
+    ],
+    "chat-painel.js": [
+      "net: chat.js"
+    ],
+    "compra-partida.js": [
+      "página: document",
+      "view: characters.js"
+    ],
+    "data/pack-origin.js": [
+      "página: location"
+    ],
+    "game.js": [
+      "fora do jogo: three/addons/loaders/GLTFLoader.js",
+      "maps: graffiti_pass.js",
+      "maps: lajes_raycast_index.js",
+      "maps: mapprops.js",
+      "maps: maps.js",
+      "maps: soundscape.js",
+      "página: Image",
+      "página: document",
+      "página: location",
+      "página: navigator",
+      "página: window",
+      "view: armadura-visual.js",
+      "view: authoredvm.js",
+      "view: bloom.js",
+      "view: brasoes.js",
+      "view: characters.js",
+      "view: emotes.js",
+      "view: fparms.js",
+      "view: glbchars.js",
+      "view: gpuparticles.js",
+      "view: meleevm.js",
+      "view: springs.js",
+      "view: textures.js",
+      "view: vmattach.js",
+      "view: vmlab.js",
+      "view: vmlaunch.js",
+      "view: vmvisibility.js",
+      "view: weapons.js"
+    ],
+    "glove-skin-stage.js": [
+      "view: vmhands.js"
+    ],
+    "i18n.js": [
+      "página: document",
+      "página: localStorage",
+      "página: location",
+      "página: navigator",
+      "página: window"
+    ],
+    "javaporcos_direcao.js": [
+      "página: location"
+    ],
+    "main.js": [
+      "import dinâmico (kitHD[0])"
+    ],
+    "maps.js": [
+      "import dinâmico (`./map_invasao_javaporcos.js?retry=${Date.now()}`)"
+    ],
+    "mode_javaporcos.js": [
+      "fora do jogo: three/addons/loaders/GLTFLoader.js",
+      "página: document",
+      "página: window",
+      "view: javaporcos_passada.js"
+    ],
+    "mode_operacao_flavio.js": [
+      "página: document",
+      "página: window",
+      "view: flavio-boarding.js"
+    ],
+    "netgame.js": [
+      "view: characters.js",
+      "view: eyewear.js",
+      "view: glbchars.js"
+    ],
+    "nos.js": [
+      "online: compartilhar.js"
+    ],
+    "shot_surfaces.js": [
+      "página: location"
+    ],
+    "site-bg.js": [
+      "maps: map_brasilia.js",
+      "view: glcontext.js",
+      "view: textures.js"
+    ],
+    "tp/passe-modelo.js": [
+      "view: characters.js",
+      "view: glbchars.js",
+      "view: glcontext.js"
+    ],
+    "tp/passe.js": [
+      "view: characters.js"
+    ],
+    "tp/perfil.js": [
+      "maps: maps.js"
+    ],
+    "tp/resultado.js": [
+      "online: compartilhar.js"
+    ],
+    "tp/social.js": [
+      "net: nos.js"
+    ],
+    "treta-store.js": [
+      "view: characters.js",
+      "view: eyewear.js"
+    ],
+    "weapon-skin-stage.js": [
+      "view: weapon-skins.js",
+      "view: weapons.js"
+    ]
+  }
+}

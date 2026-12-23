@@ -41,8 +41,8 @@ function badgeSvg(p: any, avatarUri: string | null, charId: string | null): stri
   const kd = p.deaths ? (p.kills / p.deaths).toFixed(2) : String(p.kills);
   const sideColor = '#ffd23f';
   const cName = charName(charId);
-  // 600 px até o avatar (x=692); o W da DejaVu Bold mede 0,96 em.
-  const nickSize = Math.min(54, 600 / Math.max(1, Array.from(String(p.nick)).length));
+  // 632 px até o avatar (x=692) com 4 de folga; o W da DejaVu Bold mede 1,103 em.
+  const nickSize = Math.min(54, 570 / Math.max(1, Array.from(String(p.nick)).length));
 
   const cells: [string, string][] = [
     ['PONTOS', String(p.points)], ['KILLS', String(p.kills)], ['K/D', kd],

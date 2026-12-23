@@ -40,6 +40,7 @@ import {preloadWeaponSkinCandidate} from './weapon-skins.js';
 import { preloadAuthoredFamilies, authoredBootFamilies } from './authoredvm.js';
 import { Sfx } from './audio.js';
 import { Game, cenarioDaUrl, roundsDoCenario, confirmGate, CONFIRM_MAX_MS, pickMatchRoster, pickMatchWeapons, sanitizeRounds, ROUNDS_CUSTOM_MAX, aguardarPreloads, elencoDaEscolta } from './game.js';
+import { montaHud } from './hud-partida.js';
 import { economiaLigada } from './economia-partida.js';
 import { urlDeSaidaDoCenario } from './cenarios.js';
 import { VERSION } from './version.js';
@@ -2434,7 +2435,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
     /* MP: o servidor manda no tamanho — sobrescreve AMBOS os campos do formato local
        (o allyBots/enemyBots do save não pode vencer o teamSize da sala). */
     settings: settingsDaPartida, cenario: sessao || typeof cenarioLancamento === 'undefined' ? null : cenarioLancamento,
-    renderer, textures, sfx,
+    renderer, textures, sfx, montaHud,
     playerCharId: charId, playerSkinId, playerEyewearId, playerGloveId, playerWeaponSkins, playerKnifeSkinId, playerTeam: side, playerFaction: faction, enemyFaction: enemyFac, mapId: (typeof mapaLancamento !== 'undefined' ? mapaLancamento : currentMap),
     nickname: $('nick-input').value, testMode, mobile: TOUCH, matchRoster, matchWeapons, economia,
     ctf: MAPS[(typeof mapaLancamento !== 'undefined' ? mapaLancamento : currentMap)].objectiveMode ? false : (typeof modoLancamento !== 'undefined' ? modoLancamento : matchMode) === 'ctf',

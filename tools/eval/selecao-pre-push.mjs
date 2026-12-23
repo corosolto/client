@@ -1,14 +1,19 @@
 #!/usr/bin/env node
-/* Seleção SOMENTE do pre-push local. O CI continua executando seus portões
- * completos. Qualquer dúvida de classificação escolhe check:deploy inteiro. */
+/* Seleção SOMENTE do pre-push local: núcleo, suites do diff e, em mudança transversal,
+ * os contratos rápidos do jogo. O que passa de LIMITE_LOCAL_S fica para o CI, que roda
+ * todos os passos (eval:ci-sem-dono garante o dono de cada um). */
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
-import { SUITES, unirSuites, passosEspecificosMapa } from './suites.mjs';
+import { CAROS, LIMITE_LOCAL_S, SUITES, unirSuites, passosEspecificosMapa } from './suites.mjs';
 
-const ORDEM = ['core', 'maps', 'ui', 'audio', 'browser', 'network', 'vm'];
+const ORDEM = ['core', 'jogo', 'maps', 'ui', 'audio', 'network', 'vm'];
 const ZERO = '0000000000000000000000000000000000000000';
 const PASSOS_CONHECIDOS = new Set([...SUITES.fast, ...SUITES.deploy]);
+/* Vermelho já declarado no staging não barra quem não o causou: o CI roda e cobra quando ele passar. */
+const DIVIDA = Object.keys(JSON.parse(readFileSync(new URL('./ci-sem-dono.json', import.meta.url), 'utf8')).divida);
+export const ficaNoCI = (passo) => CAROS.includes(passo) || DIVIDA.includes(passo);
 
 const REGUAS_WORKFLOW = Object.freeze({
   '.github/workflows/ci.yml': Object.freeze(['eval:operacao-flavio', 'eval:release']),
@@ -44,28 +49,25 @@ export function validarMapaWorkflows(mapa) {
 
 validarMapaWorkflows(REGUAS_WORKFLOW);
 
+/* Sem dono no CI: exigem GPU ou servidor, então rodam aqui quando o diff toca o que elas medem. */
+export const SO_LOCAL = Object.freeze({
+  'eval:operacao-flavio:browser-gate': /operacao[-_]flavio|flavio-boarding|\/tp\/flavio/,
+  'eval:ui-v3:lobby-flavio:gate': /lobby/i,
+  'eval:bootorcamento': /^public\/js\/(?:main|boot[^/]*)\.js$|(?:^|\/)boot-|poster|splash/,
+  'eval:tpanim3p': /^public\/js\/glbchars\.js$|tp-?anim/,
+});
+
 const REGRAS = [
   ['core', /^(?:docs\/|(?:\.agents|\.claude|plans|launch-media)\/|(?:[^/]+\/)*[^/]+\.md$|tools\/gen-(?:docs|arch)\.mjs$|scripts\/(?:checa-coautoria-ia\.sh|install-git-hooks\.mjs|ci\/[^/]+\.py)$)/],
   ['maps', /(?:^|\/)(?:map[^/]*|maps\.js|maps\/|lajes[^/]*|sertao[^/]*|amazonia[^/]*|escadao[^/]*|corrego[^/]*|parque[^/]*|penitenciaria[^/]*|velho-oeste[^/]*|campo[^/]*|piscina[^/]*|ferro[^/]*|upa[^/]*|skylife[^/]*)/],
   ['ui', /^(?:src\/(?:components|pages|layouts|styles)\/|public\/(?:css\/|[^/]+\.(?:css|html)$)|tests\/(?:ui|menu|boot)|tools\/eval\/(?:ui-|screen-query|ranking|convida|placar|community|login|roster|chat|lobby)|public\/js\/(?:ui-|splash|screenquery|chat|login|profile|ranking|convida|placar|community|clans|account|treta-|mode-announcements|brasoes|compartilhar|rotas|nick))/],
   ['audio', /(?:^|\/)(?:audio[^/]*|soundscape[^/]*|menu-music[^/]*|.*ambience[^/]*)(?:\/|\.|$)/],
-  ['browser', /(?:browser|playwright|portao-browser)/],
+  ['core', /(?:browser|playwright)/],
   ['network', /^(?:tools\/eval\/(?:net|transport|online|apis|geo-proxy|edge-cache|telemetry|telemetria|mp-|server-traffic)|tests\/net|src\/lib\/server-traffic\.mjs$|src\/middleware\.ts$|^middleware\.js$|public\/js\/(?:apibase|transporte|nos|contagem|player-unique|privacy|client-id|economia-partida|compra-partida))/],
   ['vm', /^(?:tools\/viewmodels\/|tools\/eval\/(?:lib\/vm-enquadramento|vm|tp-|authored|weapon|recoil|ballistics|firing|character|meshopt|glb-peso|normal-only|skin-profile|death-camera|ads1p|posto|preview-grip|knife-skin)|tools\/fabrica\/fabrica-candidates(?:\.json)?$|public\/models\/viewmodels\/coro(?:\/|$)|public\/js\/(?:vm|authoredvm|fparms|fpsrig|meleevm|recoil|weapons|weapon|glove|handik|look))/],
 ];
 
-const transversal = (arquivo) => /^(?:package-lock\.json|yarn\.lock|\.github\/|\.githooks\/|tools\/eval\/(?:runner|suites|selecao-pre-push)|tests\/eval-suites\.test\.mjs|public\/js\/(?:(?:game|main)\.js|(?:boot|net)(?:[^/]*\.js|\/)))/.test(arquivo);
-
-function fallback(motivo, regras = []) {
-  return {
-    fallback: true,
-    motivo,
-    regras,
-    suites: ['deploy'],
-    passos: [...SUITES.deploy],
-    comando: ['npm', ['run', '--silent', 'check:deploy']],
-  };
-}
+const ehTransversal = (arquivo) => /^(?:package-lock\.json|yarn\.lock|\.github\/|\.githooks\/|tools\/eval\/(?:runner|suites|selecao-pre-push)|tests\/eval-suites\.test\.mjs|public\/js\/(?:(?:game|main)\.js|(?:boot|net)(?:[^/]*\.js|\/)))/.test(arquivo);
 
 function blobsDoPackage(blobs) {
   if (blobs instanceof Map) return blobs.get('package.json');
@@ -121,45 +123,43 @@ function selecionarPackage(par) {
 }
 
 export function selecionarPorArquivos(arquivos, blobs = new Map()) {
-  const categorias = new Set();
+  const categorias = new Set(['core']);
   const especificos = new Set();
+  const soLocais = new Set();
   const regras = [];
+  const transversal = [];
   for (const bruto of arquivos) {
     const arquivo = bruto.trim().replaceAll('\\', '/').replace(/^\.\//, '');
     if (!arquivo) continue;
+    for (const [passo, re] of Object.entries(SO_LOCAL)) if (re.test(arquivo)) soLocais.add(passo);
     if (arquivo === 'package.json') {
       const selecao = selecionarPackage(blobsDoPackage(blobs));
-      if (selecao.erro) return fallback(selecao.erro, regras);
+      if (selecao.erro) { transversal.push(selecao.erro); continue; }
       for (const passo of selecao.passos) especificos.add(passo);
       regras.push(`${arquivo} → core${selecao.passos.length ? ` + ${selecao.passos.join(', ')}` : ''}`);
       continue;
     }
-    if (arquivo.startsWith('.github/workflows/')) {
-      if (!Object.hasOwn(REGUAS_WORKFLOW, arquivo)) {
-        return fallback(`workflow sem mapa seguro de seleção: ${arquivo}`, regras);
-      }
+    if (Object.hasOwn(REGUAS_WORKFLOW, arquivo)) {
       for (const passo of REGUAS_WORKFLOW[arquivo]) especificos.add(passo);
       regras.push(`${arquivo} → core${REGUAS_WORKFLOW[arquivo].length ? ` + ${REGUAS_WORKFLOW[arquivo].join(', ')}` : ''}`);
       continue;
     }
-    if (transversal(arquivo)) return fallback(`mudança transversal exige cobertura completa: ${arquivo}`, regras);
+    if (ehTransversal(arquivo)) { transversal.push(`mudança transversal: ${arquivo}`); continue; }
     const achadas = REGRAS.filter(([, re]) => re.test(arquivo)).map(([nome]) => nome);
-    if (!achadas.length) return fallback(`caminho sem regra segura de seleção: ${arquivo}`, regras);
+    if (!achadas.length) { transversal.push(`caminho sem regra de seleção: ${arquivo}`); continue; }
     for (const nome of achadas) categorias.add(nome);
     if (achadas.includes('maps')) for (const passo of passosEspecificosMapa(arquivo)) especificos.add(passo);
     regras.push(`${arquivo} → ${achadas.join(', ')}`);
   }
-  const suites = ORDEM.filter((nome) => nome === 'core' || categorias.has(nome));
-  const passos = [...new Set([...unirSuites(suites), ...especificos])];
-  if (!passos.length) return fallback('seleção vazia não é segura', regras);
-  return {
-    fallback: false,
-    motivo: '',
-    regras,
-    suites,
-    passos,
-    comando: [process.execPath, ['tools/eval/runner.mjs', ...passos]],
-  };
+  return montar({ categorias, especificos, soLocais, regras, transversal });
+}
+
+function montar({ categorias = new Set(['core']), especificos = [], soLocais = [], regras = [], transversal = [] }) {
+  if (transversal.length) categorias.add('jogo');
+  const suites = ORDEM.filter((nome) => categorias.has(nome));
+  const pedidos = [...new Set([...unirSuites(suites), ...especificos])].filter((passo) => !Object.hasOwn(SO_LOCAL, passo));
+  const adiados = pedidos.filter(ficaNoCI);
+  return { transversal, regras, suites, passos: [...pedidos.filter((passo) => !ficaNoCI(passo)), ...soLocais], adiados };
 }
 
 function git(args) {
@@ -172,6 +172,8 @@ function nomesDoDiff(base, head) {
   return git(['diff', '--name-only', '--no-renames', `${base}...${head}`]).split('\n').filter(Boolean);
 }
 
+const ehAncestral = (velho, novo) => spawnSync('git', ['merge-base', '--is-ancestor', velho, novo]).status === 0;
+
 /* Branch nova aberta de staging comparada com main arrasta o staging inteiro para o diff
    (09/11: 691 arquivos, fallback completo). Entre main e staging, fica a base mais perto de HEAD. */
 function baseDeIntegracao(sha, remoto) {
@@ -180,7 +182,7 @@ function baseDeIntegracao(sha, remoto) {
     let candidata = '';
     try { candidata = git(['merge-base', sha, ref]).trim(); } catch { continue; }
     if (!candidata) continue;
-    if (!melhor || spawnSync('git', ['merge-base', '--is-ancestor', melhor, candidata]).status === 0) melhor = candidata;
+    if (!melhor || ehAncestral(melhor, candidata)) melhor = candidata;
   }
   return melhor;
 }
@@ -213,12 +215,14 @@ export function arquivosDoPush(env = process.env, blobs) {
   for (const linha of linhas) {
     const [, localSha, remoteRef, remoteSha] = linha.trim().split(/\s+/);
     if (!localSha || localSha === ZERO) continue;
-    let base = remoteSha;
-    if (!base || base === ZERO) {
-      base = baseDeIntegracao(localSha, remoto);
-      if (!base) throw new Error(`sem merge-base entre ${localSha} e ${remoto}/main ou ${remoto}/staging (${remoteRef || 'ref nova'})`);
-    }
-    const nomes = nomesDoDiff(base, localSha);
+    const nova = !remoteSha || remoteSha === ZERO;
+    const integracao = baseDeIntegracao(localSha, remoto);
+    if (nova && !integracao) throw new Error(`sem merge-base entre ${localSha} e ${remoto}/main ou ${remoto}/staging (${remoteRef || 'ref nova'})`);
+    /* Push que trouxe staging junto: o que só o staging mudou já passou no CI dele. */
+    const trouxeStaging = !nova && integracao && !ehAncestral(integracao, remoteSha);
+    const base = nova || trouxeStaging ? integracao : remoteSha;
+    const doPush = trouxeStaging ? new Set(nomesDoDiff(remoteSha, localSha)) : null;
+    const nomes = nomesDoDiff(base, localSha).filter((nome) => !doPush || doPush.has(nome));
     if (nomes.includes('package.json')) carregarBlobsPackage(blobs, base, localSha);
     for (const arquivo of nomes) arquivos.add(arquivo);
   }
@@ -236,25 +240,45 @@ export function planejarPrepushPlataforma(passos, plataforma, refs) {
   return { passos: passos.filter(passo => passo !== metal), avisos: [`metal: pendente no Mac @ ${shas[0]}`] };
 }
 
+/* O core aceita dois passos por vez; o resto segue em sequência. */
+export function comandosDoRunner(passos) {
+  const core = passos.filter((passo) => SUITES.core.includes(passo));
+  const resto = passos.filter((passo) => !SUITES.core.includes(passo));
+  return [
+    ...(core.length ? [['--jobs=2', '--json-out=tools/eval/out/pre-push-core.json', ...core]] : []),
+    ...(resto.length ? [['--json-out=tools/eval/out/pre-push-diff.json', ...resto]] : []),
+  ];
+}
+
+function avisarLentos() {
+  let resultados = [];
+  try { ({ resultados } = JSON.parse(readFileSync('tools/eval/out/pre-push-diff.json', 'utf8'))); } catch { return; }
+  for (const { passo, duracao } of resultados) {
+    if (duracao >= 2 * LIMITE_LOCAL_S && !Object.hasOwn(SO_LOCAL, passo)) {
+      console.log(`pre-push: ${passo} levou ${Math.round(duracao)}s; se for sempre assim, ponha em CAROS (suites.mjs) e o CI cuida`);
+    }
+  }
+}
+
 function executar(selecao) {
+  for (const motivo of selecao.transversal) console.log(`pre-push: ${motivo} → core + jogo`);
   for (const regra of selecao.regras) console.log(`pre-push: regra ${regra}`);
-  if (selecao.fallback) {
-    console.log(`pre-push: fallback para check:deploy completo — ${selecao.motivo}`);
-  } else {
-    console.log(`pre-push: suites locais ${selecao.suites.join(', ')} (${selecao.passos.length} passos; CI permanece completo)`);
-  }
-  let [comando, args] = selecao.comando;
+  let { passos } = selecao;
   if (process.platform === 'linux' && process.env.PREPUSH_REFS) {
-    const plano = planejarPrepushPlataforma(selecao.passos, process.platform, process.env.PREPUSH_REFS);
+    const plano = planejarPrepushPlataforma(passos, process.platform, process.env.PREPUSH_REFS);
     for (const aviso of plano.avisos) console.log(`pre-push: ${aviso}`);
-    if (plano.avisos.length) [comando, args] = [process.execPath, ['tools/eval/runner.mjs', ...plano.passos]];
+    ({ passos } = plano);
   }
-  const r = spawnSync(comando, args, { stdio: 'inherit' });
-  if (r.error) {
-    console.error(`pre-push: não foi possível executar ${comando}: ${r.error.message}`);
-    return 78;
+  console.log(`pre-push: suites ${selecao.suites.join(', ')} (${passos.length} passos aqui; o CI roda todos)`);
+  if (selecao.adiados.length) console.log(`pre-push: só no CI, por demorar ou ser dívida declarada: ${selecao.adiados.join(', ')}`);
+  let status = 0;
+  for (const args of comandosDoRunner(passos)) {
+    const r = spawnSync(process.execPath, ['tools/eval/runner.mjs', ...args], { stdio: 'inherit' });
+    if (r.error) console.error(`pre-push: não foi possível executar o runner: ${r.error.message}`);
+    status ||= r.status ?? 78;
   }
-  return r.status ?? 78;
+  avisarLentos();
+  return status;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -267,7 +291,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       : arquivosDoPush(process.env, blobs);
     selecao = selecionarPorArquivos(arquivos, blobs);
   } catch (erro) {
-    selecao = fallback(`não foi possível determinar o diff com segurança: ${erro.message}`);
+    selecao = montar({ transversal: [`não foi possível ler o diff: ${erro.message}`] });
   }
   process.exit(executar(selecao));
 }

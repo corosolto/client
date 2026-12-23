@@ -285,7 +285,7 @@ function banco() {
       this._requestLock = () => { chamadas.requestLock++; };
     },
     _lstat: { phase: null },
-    renderer: null, textures: null, sfx: null, settings: { bots: 4 }, settingsDaPartida: { bots: 4 }, economia: false,
+    renderer: null, textures: null, sfx: null, montaHud: null, settings: { bots: 4 }, settingsDaPartida: { bots: 4 }, economia: false,
     TOUCH: false, makeNetcode: null,
     matchRounds: () => 5, ehMapaJavaporcos: () => false,
     recordMatchStats() {},
