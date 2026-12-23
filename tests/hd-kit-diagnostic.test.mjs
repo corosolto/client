@@ -53,3 +53,35 @@ test('HD loader applies to the active game only with ?hd=1 while the Sertão is 
   assert.equal(stale.window.__kitHD, undefined);
   assert.deepEqual(calls, ['./map_sertao_hd.js']);
 });
+
+async function kitMontado(nivel) {
+  const estado = { imports: 0, desligas: 0, nivel };
+  const handle = { nivel() {}, desliga() { estado.desligas++; }, pronto: Promise.resolve() };
+  const ctl = controleHD({
+    kit: ['./kit.js', 'aplica'], importa: () => { estado.imports++; return Promise.resolve({ aplica: () => handle }); },
+    aplica: (fn, n) => (fn ? fn(n) : null), nivel: () => estado.nivel(),
+  });
+  ctl.solta();
+  await ctl.pronto(1000);
+  return { ctl, estado };
+}
+
+test('HD kit stays when the reveal has no frame sample and drops when the sample shows no headroom', async () => {
+  const semAmostra = await kitMontado(() => 3);
+  semAmostra.ctl.revela({ amostra: null, orcamento: 16 });
+  assert.ok(semAmostra.ctl.handle && semAmostra.estado.desligas === 0, 'a missing sample is no evidence to drop a kit already on screen');
+  const semFolga = await kitMontado(() => 3);
+  semFolga.ctl.revela({ amostra: { quadro: 40, gpu: null }, orcamento: 16 });
+  assert.ok(!semFolga.ctl.handle && semFolga.estado.desligas === 1, 'a measured overload still drops the kit');
+});
+
+test('HD kit follows the ladder both ways and re-reads the gate on every step', async () => {
+  let permitido = 0;   // what nivelHD() answers: the rung's hd, the ?hd flag and the compat gate
+  const { ctl, estado } = await kitMontado(() => permitido);
+  assert.equal(estado.imports, 0, 'a rung without HD never imports the kit');
+  permitido = 3; ctl.ajusta();
+  await ctl.pronto(1000);
+  assert.equal(estado.imports, 1, 'raising the ladder imports the kit through ajusta()');
+  permitido = 0; ctl.ajusta();
+  assert.deepEqual([estado.imports, estado.desligas], [1, 1], 'a gate that closes later drops the kit without a second import');
+});

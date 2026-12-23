@@ -49,7 +49,10 @@ export function controleHD({ kit, importa, aplica, nivel, vivo = () => true, avi
     const carga = gpu ?? quadro;
     const folga = Number.isFinite(carga) && carga > 0 && carga < orcamento * MARGEM_SOBE
       && quadro > 0 && quadro < orcamento * MARGEM_DESCE;
-    limite = forca || folga ? aplicado : 0;
+    // Sem amostra (aba oculta, janela vencida) não há evidência para derrubar um kit que já está na
+    // tela: o degrau adaptativo segue mandando pelo ajusta(). Ver docs/hd-kit/degrau.md.
+    const semAmostra = !Number.isFinite(quadro);
+    limite = forca || folga || semAmostra ? aplicado : 0;
     ajusta();
   }
   return { ajusta, pronto, revela, solta() { solto = true; ajusta(); }, get handle() { return handle; } };
