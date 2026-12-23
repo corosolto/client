@@ -30,7 +30,7 @@ import { frase, tr } from './i18n.js';   // EN por camada — o crash 'frase is 
 // que este import substitui apagou a bandeira do jogador em 07/08 — ver paleta.js.
 // A origem é o registro do elenco: `paleta.js` nasceu no mesmo conserto mas só cobre as 5
 // primeiras facções, e os hexes das 5 são idênticos nos dois módulos.
-import { factionColor, factionInk, factionName, factionTag } from './factions.js';
+import { factionColor, factionInk } from './factions.js';
 // ESPELHO não é cor de facção: é o roxo do inimigo da MESMA facção do jogador. Continua
 // vindo de paleta.js, que é onde a main o tirou dos literais espalhados por aqui.
 import { ESPELHO } from './paleta.js';
