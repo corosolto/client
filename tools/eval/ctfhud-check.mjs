@@ -28,7 +28,10 @@
    remove a guarda de modo de uma cópia do game.js e exige que o teste FIQUE VERMELHO. Se a
    mutação passar, o arnês sai 1 denunciando a si mesmo.
 
-   Uso: node tools/eval/ctfhud-check.mjs [--mutate] [--json]
+   O relógio tem o mesmo vício: o `urgente` do último minuto do Captura ficava aceso na partida
+   seguinte, porque só o próprio Captura o apagava. `--mutate=relogio` devolve esse defeito.
+
+   Uso: node tools/eval/ctfhud-check.mjs [--mutate | --mutate=relogio] [--json]
    ============================================================================ */
 import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -39,6 +42,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../..');
 const SRC = readFileSync(path.join(ROOT, 'public', 'js', 'game.js'), 'utf8');
 const MUTATE = process.argv.includes('--mutate');
+const MUTA_RELOGIO = process.argv.includes('--mutate=relogio');
 const JSON_OUT = process.argv.includes('--json');
 
 /* A MUTAÇÃO: apaga a guarda de modo, que é a correção inteira. Se o teste continuar
@@ -57,6 +61,18 @@ async function jogo() {
   try { return (await import(pathToFileURL(copia).href)).Game; } finally { rmSync(copia, { force: true }); }
 }
 const Game = await jogo();
+
+const RELOGIO = "marca(roundTime, 'urgente', q.modo === 'captura' && q.resta <= CTF_CLOCK_SHOW);";
+async function statusHud() {
+  const arquivo = path.join(ROOT, 'public', 'js', 'status-hud.js');
+  if (!MUTA_RELOGIO) return (await import(pathToFileURL(arquivo).href)).StatusHud;
+  const fonte = readFileSync(arquivo, 'utf8');
+  if (fonte.split(RELOGIO).length !== 2) { console.error('✗ MUTAÇÃO IMPOSSÍVEL: o apagar do `urgente` mudou de forma; ajuste RELOGIO junto.'); process.exit(1); }
+  const copia = path.join(ROOT, 'public', 'js', `.mut-relogio-${process.pid}.js`);
+  writeFileSync(copia, fonte.replace(RELOGIO, `if (q.modo === 'captura') ${RELOGIO}`));
+  try { return (await import(pathToFileURL(copia).href)).StatusHud; } finally { rmSync(copia, { force: true }); }
+}
+const StatusHud = await statusHud();
 
 /* elemento de mentira: registra o que o código de produção faz com ele */
 const fakeEl = () => {
@@ -105,15 +121,31 @@ const disposeSrc = (() => {
 const disposeOk = /hud\.bandeiras\.esconde\(\)/.test(disposeSrc);
 res.push({ nome: 'dispose() esconde a faixa ao sair da partida (estrutural)', ok: disposeOk });
 
+const rodada = { rodada: 1, rodadas: 3, vencidas: { E: 0, B: 0 }, siglas: { E: 'E', B: 'B' }, uiV3: true };
+const seguintes = [
+  ['rodadas', { modo: 'rodadas', resta: 90, ...rodada }],
+  ['ondas', { modo: 'ondas', decorrido: 5, onda: 1 }],
+  ['arena', { modo: 'arena', conversoes: 0, populacao: { E: 4, B: 4 } }],
+];
+for (const [modo, quadro] of seguintes) {
+  const cls = new Set();
+  const el = { roundsRow: { textContent: '' }, roundTime: { textContent: '', classList: { contains: (c) => cls.has(c), add: (c) => cls.add(c), remove: (c) => cls.delete(c), toggle: (c, v) => (v ? cls.add(c) : cls.delete(c)) } } };
+  const status = new StatusHud(el);
+  status.relogio({ modo: 'captura', resta: 20, capturas: { E: 1, B: 0 }, alvo: 3, ...rodada });
+  const acendeu = cls.has('urgente');
+  status.relogio(quadro);
+  res.push({ nome: `fim de Captura, depois ${modo} -> relógio sem alerta`, ok: acendeu && !cls.has('urgente') });
+}
+
 const falhas = res.filter(r => !r.ok);
 
 if (JSON_OUT) { console.log(JSON.stringify({ mutate: MUTATE, res }, null, 1)); }
 else {
-  console.log(MUTATE ? 'CTFHUD (MUTANTE — o esperado é FALHAR)\n' : 'CTFHUD\n');
+  console.log(MUTATE || MUTA_RELOGIO ? 'CTFHUD (MUTANTE — o esperado é FALHAR)\n' : 'CTFHUD\n');
   for (const r of res) console.log(` ${r.ok ? '✓' : '✗'} ${r.nome}${r.erro ? '  ERRO: ' + r.erro : ''}`);
 }
 
-if (MUTATE) {
+if (MUTATE || MUTA_RELOGIO) {
   if (falhas.length) {
     console.log(`\n✓ a régua MORDE: a mutação derrubou ${falhas.length} caso(s).`);
     process.exit(0);
