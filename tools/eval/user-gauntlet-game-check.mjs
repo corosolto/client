@@ -110,6 +110,7 @@ const harness = await import(new URL('tools/eval/harness.mjs', ROOT));
 const { THREE, Game, initTextures, renderer, sfx, bootGame } = harness;
 const codec = await import(new URL('public/js/netcodec.js', ROOT));
 const { makeNetcode } = await import(new URL('public/js/netgame.js', ROOT));
+const { StatusHud } = await import(new URL('public/js/status-hud.js', ROOT));
 const { registerPropTemplate } = await import(new URL('public/js/mapprops.js', ROOT));
 const { acceptsAuthoredLoad, AUTHORED_VM_ENABLED } = await import(new URL('public/js/authoredvm.js', ROOT));
 const { viewmodelVisibility } = await import(new URL('public/js/vmvisibility.js', ROOT));
@@ -181,8 +182,9 @@ if (decoded) {
   netcode.applySnapshot();
   netcode.dispose();
 }
-clientGame._plaqueta('P', 'E');
-clientGame._plaqueta('B', 'B');
+clientGame.hud = { status: new StatusHud(clientGame.el) };
+clientGame._plaqueta('E');
+clientGame._plaqueta('B');
 const roomTotals = [room.game.roundKills.E, room.game.roundKills.B];
 const wireTotals = [decoded?.roundKillsE, decoded?.roundKillsB];
 const clientTotals = [clientGame.roundKills.E, clientGame.roundKills.B];
@@ -296,7 +298,7 @@ function weaponHudState(weapon) {
   game.player.primary = 'ak';
   game.player.secondary = 'pistol';
   game.player.weapon = weapon;
-  game._weaponHudSig = '';
+  game.hud.armas.assinatura = '';
   game._applyVmVisibility();
   game._updateHud();
   return {

@@ -44,7 +44,8 @@ if (pedido && pedido !== 'todos' && !MUTANTES[pedido]) { console.error(`mutante 
 const DANO = '    this.objective?.onDamage?.(ent, dmg, attacker);\n    ent.hp -= dmg;\n';
 const RECARGA = '    if (a.mag >= WEAPONS[w].mag || a.res <= 0) return;\n    this._cancelInspect();\n';
 const ABATE = 'this.roundKills[attacker.team]++;';
-const VIDA = "const hpWidth = Math.max(0, p.hp) + '%';";
+const VIDA = "const largura = Math.max(0, hp) + '%';";
+const QUADRO = 'status.vida(p.hp);';
 const SETA = 'x.moveTo(0, -5); x.lineTo(4, 4);';
 const MUDANCAS = {
   regra: [DANO, DANO.replace('-= dmg;', '-= dmg * 1.001;')],
@@ -53,9 +54,9 @@ const MUDANCAS = {
   meia: [DANO, `${DANO}    if (dmg < 0) { this._nuncaDeProva = 1; }\n`],
   apagada: [RECARGA, RECARGA.replace('    this._cancelInspect();\n', '')],
   placar: [ABATE, ABATE.replace('++;', ' += 2;')],
-  hud: [VIDA, VIDA.replace("'%'", "'.0%'")],
-  radar: [SETA, SETA.replace('4, 4', '4, 5')],
-  relance: [VIDA, `${VIDA} this.el.radioLog.title = Math.round(this.time * 60) % 30 === 12 ? '!' : '';`],
+  hud: [VIDA, VIDA.replace("'%'", "'.0%'"), 'status-hud.js'],
+  radar: [SETA, SETA.replace('4, 4', '4, 5'), 'radar.js'],
+  relance: [QUADRO, `${QUADRO} this.el.radioLog.title = Math.round(this.time * 60) % 30 === 12 ? '!' : '';`],
 };
 
 const nomes = Object.keys(MUDANCAS);
@@ -67,10 +68,10 @@ async function jogaTudo() {
     const jogadas = await Promise.allSettled(nomes.map(async (nome) => {
       const depois = path.join(pasta, nome);
       cpSync(antes, depois, { recursive: true });
-      const arquivo = path.join(depois, 'public/js/game.js');
+      const [velho, novo, modulo = 'game.js'] = MUDANCAS[nome];
+      const arquivo = path.join(depois, 'public/js', modulo);
       const fonte = readFileSync(arquivo, 'utf8');
-      const [velho, novo] = MUDANCAS[nome];
-      if (fonte.split(velho).length !== 2) { console.error(`  ✗ a mudança "${nome}" não casa mais com o game.js: atualize MUDANCAS`); process.exit(4); }
+      if (fonte.split(velho).length !== 2) { console.error(`  ✗ a mudança "${nome}" não casa mais com o ${modulo}: atualize MUDANCAS`); process.exit(4); }
       writeFileSync(arquivo, fonte.replace(velho, () => novo));
       return comparaPartidas({
         antes, depois, cenarios: [{ nome, mapId: 'praca_poderes' }], segundos: 40, sementes: [7], pasta: path.join(pasta, `saida-${nome}`),
@@ -84,7 +85,7 @@ async function jogaTudo() {
 
 function le({ pares: [par], mudadas, paradas }, mutante) {
   const lista = mutante === 'lista-vazia' ? []
-    : mutante === 'lista-cheia' ? mudadas.depois['js/game.js']
+    : mutante === 'lista-cheia' ? Object.values(mudadas.depois).flat()
       : mutante === 'linha-pelo-comeco' ? paradas.filter((p) => !p.texto.startsWith('if '))
         : mutante === 'so-o-lado-novo' ? paradas.filter((p) => p.lado === 'depois') : paradas;
   const olha = (partida) => (mutante === 'sem-placar' ? partida.quadros.map((q) => JSON.stringify({ ...JSON.parse(q), placar: null })).join() : partida.hash);

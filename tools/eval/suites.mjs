@@ -36,6 +36,7 @@ eval:tpguardamao
 eval:ci-sem-dono
 eval:camadas
 eval:partida-contra:prova
+eval:hud-partida
 `);
 const studioDepoisDeCharacterKit = FAST_SEM_STUDIO.indexOf('eval:characterkit') + 1;
 const FAST = Object.freeze([

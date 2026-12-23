@@ -1,8 +1,11 @@
 /* Partida headless com o sorteio das REGRAS semeado à parte do Math.random do visual,
    transcrita quadro a quadro. Fonte única de quem compara partidas. */
 import { createHash } from 'node:crypto';
-import { Game, PCHAR, renderer, seedRandom, sfx } from '../harness.mjs';
+import * as arnes from '../harness.mjs';
 import { ligaTela } from './tela.mjs';
+
+/* A base pode ser de antes do hud-partida.js, quando o Game montava o próprio HUD. */
+const { Game, PCHAR, montaHud, renderer, seedRandom, sfx } = arnes;
 
 const DT = 1 / 60;
 
@@ -69,7 +72,7 @@ export function jogarPartida({ mapId, ctf = false, jogador = false, segundos: du
   const fluxo = embrulha(sorteioComSemente(regra));
   seedRandom(visual);
   const game = new Game({
-    renderer, textures, sfx, settings: { bots: 4, quality: 'low', difficulty: 'normal', sens: 1 },
+    renderer, textures, sfx, montaHud, settings: { bots: 4, quality: 'low', difficulty: 'normal', sens: 1 },
     playerCharId: PCHAR, playerTeam: 'E', playerFaction: 'E', enemyFaction: 'B', nickname: 'SIM',
     mapId, ctf, testMode: true, onQuit() {}, onMatchEnd() {},
     sorteio: () => { sorteios += 1; return fluxo(); },

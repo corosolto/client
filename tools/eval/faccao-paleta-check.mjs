@@ -64,7 +64,7 @@
    6,6-9,4:1, bem fora da faixa de dúvida, então a diferença de modelo não decide nada —
    mas ela está escrita para o dia em que decidir.
 
-   As constantes de fundo e o `2e` do chip são CÓPIA de `style.css` e `game.js`. F3 checa
+   As constantes de fundo e o `2e` do chip são CÓPIA de `style.css` e `lista-abates.js`. F3 checa
    que os literais continuam lá antes de medir: se o killfeed for retingido, a cláusula
    para e diz que está medindo contra um fundo que não existe mais, em vez de devolver um
    verde calmo sobre um fundo imaginário.
@@ -155,7 +155,7 @@ const sobre = (fg, a, bg) => fg.map((c, i) => c * a + bg[i] * (1 - a));
 const lum = (c) => { const s = c.map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * s[0] + 0.7152 * s[1] + 0.0722 * s[2]; };
 const contraste = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
 
-/* ── O FUNDO DO CHIP: cópia de style.css/game.js, com guarda ──────────────────────
+/* ── O FUNDO DO CHIP: cópia de style.css/lista-abates.js, com guarda ──────────────────────
    Cada constante traz o literal que a sustenta. Se o literal sumir do arquivo, F3 para:
    medir contra um fundo que o jogo não pinta mais é pior que não medir. */
 const BG_900 = [9, 7, 4];                       // --bg-900-rgb
@@ -165,7 +165,7 @@ const FUNDOS = [
   { nome: '.me-atk', cor: sobre([9, 38, 42], 0.92, BG_900), guarda: ['style.css', 'rgba(9,38,42,.92)'] },
   { nome: '.me-vic', cor: sobre([44, 10, 10], 0.92, BG_900), guarda: ['style.css', 'rgba(44,10,10,.92)'] },
 ];
-const GUARDAS = [...FUNDOS.map((f) => f.guarda), ['style.css', '--bg-900-rgb:9,7,4'], ['js/game.js', '2e;color:']];
+const GUARDAS = [...FUNDOS.map((f) => f.guarda), ['style.css', '--bg-900-rgb:9,7,4'], ['js/lista-abates.js', '2e;color:']];
 const AA_TEXTO = 4.5;    // WCAG 1.4.3
 const MARGEM = 5.5;      // abaixo disto, o modelo estático (~0,7 alto) pode estar mentindo
 

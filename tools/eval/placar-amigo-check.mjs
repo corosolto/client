@@ -23,13 +23,14 @@
 import { readFileSync } from 'node:fs';
 
 const mutante = process.argv.find(a => a.startsWith('--mutante='))?.split('=')[1] || '';
-let game = readFileSync('public/js/game.js', 'utf8');
+const game = readFileSync('public/js/game.js', 'utf8');
+let placar = readFileSync('public/js/placar.js', 'utf8');
 let netgame = readFileSync('public/js/netgame.js', 'utf8');
 
-if (mutante === 'sem-botao') game = game.replace('${this._botaoAmigo(c)}', '');
+if (mutante === 'sem-botao') placar = placar.replace('${botaoAmigo(c, q.online, q.amigosPedidos)}', '');
 else if (mutante === 'sem-pid') netgame = netgame.replace("return !entity?.bot && PLAYER_ID.test(row?.pid || '') ? row.pid : '';", "return '';");
-else if (mutante === 'clique-mudo') game = game.replace("body: JSON.stringify({ action: 'request', target: pid })", "body: JSON.stringify({ action: 'state', target: pid })");
-else if (mutante === 'vaza-legado') game = game.replace("document.documentElement.dataset.ui !== 'v3' || ", '');
+else if (mutante === 'clique-mudo') placar = placar.replace("body: JSON.stringify({ action: 'request', target: pid })", "body: JSON.stringify({ action: 'state', target: pid })");
+else if (mutante === 'vaza-legado') placar = placar.replace("document.documentElement.dataset.ui !== 'v3' || ", '');
 else if (mutante === 'pid-sem-validacao') netgame = netgame.replace("!entity?.bot && PLAYER_ID.test(row?.pid || '') ? row.pid : ''", "row?.pid || ''");
 else if (mutante) throw new Error(`mutante desconhecido: ${mutante}`);
 
@@ -46,14 +47,14 @@ if (helperStart >= 0 && helperEnd > helperStart) {
   exige(resolver({bot:1},{pid}) === '', 'C1: bot herdou pid humano');
   exige(resolver({bot:0},{pid:'invalido'}) === '', 'C1: pid inválido atravessou');
 }
-exige(/\$\{this\._botaoAmigo\(c\)\}/.test(game), 'C2: célula do nome sem o botão');
-exige(/document\.documentElement\.dataset\.ui !== 'v3' \|\| !this\.online \|\| c\.isPlayer \|\| !c\._playerId/.test(game), 'C2: botão sem guarda da Treta Pop, online, não-você e pid');
-exige(/_amigosPedidos\?\.has\(c\._playerId\)/.test(game), 'C2: sem memo de pedido já enviado na sessão');
-exige(/fetch\('\/api\/social'[\s\S]{0,260}action: 'request', target: pid/.test(game), 'C3: clique não pede amizade pelo pid');
-exige(/credentials: 'same-origin'/.test(game), 'C3: pedido sem credencial de sessão');
-exige(/session_expired/.test(game), 'C3: sem tradução para quem não está logado');
-exige(/_ligarAmigoPlacar\(\);/.test(game), 'C4: delegação de clique não é ligada ao montar o placar');
-exige(/closest\('button\.sb-amigo'\)/.test(game), 'C4: delegação não filtra o botão certo');
+exige(/\$\{botaoAmigo\(c, q\.online, q\.amigosPedidos\)\}/.test(placar) && /online: this\.online/.test(game), 'C2: célula do nome sem o botão');
+exige(/document\.documentElement\.dataset\.ui !== 'v3' \|\| !online \|\| c\.isPlayer \|\| !c\._playerId/.test(placar), 'C2: botão sem guarda da Treta Pop, online, não-você e pid');
+exige(/pedidos\.has\(c\._playerId\)/.test(placar), 'C2: sem memo de pedido já enviado na sessão');
+exige(/fetch\('\/api\/social'[\s\S]{0,260}action: 'request', target: pid/.test(placar), 'C3: clique não pede amizade pelo pid');
+exige(/credentials: 'same-origin'/.test(placar), 'C3: pedido sem credencial de sessão');
+exige(/session_expired/.test(placar), 'C3: sem tradução para quem não está logado');
+exige(/this\.colunas\.addEventListener\('click'/.test(placar), 'C4: delegação de clique não é ligada ao montar o placar');
+exige(/closest\('button\.sb-amigo'\)/.test(placar), 'C4: delegação não filtra o botão certo');
 exige(/:root\[data-ui=v3\] #scoreboard \.sb-amigo/.test(readFileSync('public/style.css', 'utf8')), 'C2: estilo do botão não está isolado na Treta Pop');
 
 if (mutante) {
