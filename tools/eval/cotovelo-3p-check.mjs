@@ -20,7 +20,7 @@
 
    MUTANTES: polo-invertido (CT1), dobra-torcida (CT2, com CT1 verde), treme (CT3), alcance-ignorado
    (CT2, com alvo longe), ik-mudo (CT4). Nas skins: alvo-do-idle (CT1, o defeito que esta régua achou),
-   quique-cru (CT5) e clamp-de-uma-vez (CT3), os dois com CT1 verde.
+   quique-cru (CT5), clamp-de-uma-vez (CT3) e poucas-passadas (CT4), os três com CT1 verde.
 
    uso: node tools/eval/cotovelo-3p-check.mjs [--mutante=<nome> | --corpos=<id>,<id>+<skin>]
         node tools/eval/cotovelo-3p-check.mjs --elenco [--json=<arquivo>]   todos os corpos e armas longas; não reprova
@@ -74,6 +74,7 @@ const MUTANTES = {
 $&`), 't.handBone.localToWorld(_v.copy(t.palmLocal)).add(_quique);', 't.model.localToWorld(_v.copy(t.__idle));') },
   'quique-cru': { quer: 'CT5', verde: 'CT1', corpos: SKINS, glb: (s) => trocar(s, /const QUIQUE_NO_BRACO = [\d.]+;/, 'const QUIQUE_NO_BRACO = 0;') },
   'clamp-de-uma-vez': { quer: 'CT3', verde: 'CT1', corpos: SKINS, glb: (s) => trocar(s, 'const clampK = t.quique ?', 'const clampK = false ?') },
+  'poucas-passadas': { quer: 'CT4', arma: 'awp', verde: 'CT1', corpos: SKINS, glb: (s) => trocar(s, /this\.tpMount\?\.quique \? \d+ : 8/, '8') },
   'ik-mudo': { quer: 'CT4', fontes: () => ({ 'js/handik.js': trocar(fonte('js/handik.js'), 'it < iterations;', 'it < 0;') }) },
 };
 function trocar(texto, de, para) {

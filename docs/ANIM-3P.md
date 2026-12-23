@@ -214,6 +214,8 @@ O que vale agora:
   da régua. De 50% a 80% tudo passa; 65% é o meio.
 - **Clamp de frente** (`TP_FRONT_MIN`): nestas skins ele acompanha o peso do clipe parado. Ligado pelo
   nome do estado, soltava a mão de uma vez ao sair do idle.
+- **Braço de apoio:** 12 passadas de CCD em vez de 8, o mesmo número da mão da arma. Com 8, a palma do
+  `bolsonaro-mandrake` parava a 3,2 cm da AWP, acima do teto de 3 cm.
 
 Corpo sem o perfil não muda: 93 corpos × 5 armas, no jogo e na vitrine, com ossos e mount idênticos
 bit a bit em 260.400 quadros. Régua: `npm run eval:tpcotovelo`, que cobre os quatro corpos de
