@@ -165,8 +165,8 @@ marcadores forjados; `tools/cf/` entra no gatilho. O Wrangler devolve uma URL de
 `https://<version>-csb-preview.<subdominio>.workers.dev`.
 
 `scripts/ci/cf_preview_comment.py` mantém um único comentário com o marcador
-`<!-- cf-preview -->`, atualizando a URL quando o PR avança. `smoke-web.yml` espera esse comentário,
-faz `curl` para provar que a URL está viva e roda o mesmo smoke web e de chat com `BASE_URL`; o job
+`<!-- cf-preview -->`, atualizando a URL quando o PR avança. Quando o `smoke` termina, o
+`smoke-cf` do `smoke-web.yml` espera esse comentário, faz `curl` para provar que a URL está viva e roda o mesmo smoke web e de chat com `BASE_URL`; o job
 `smoke-cf` é `continue-on-error: true` nesta fase e não substitui o smoke da Vercel.
 
 O alvo inicial também pode ser publicado localmente com `npx wrangler deploy
