@@ -124,6 +124,7 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 697 | `VMP` | 6 |
 | 703 | `BOT_SKILLS` | 11 |
 | 715 | `diffKey` | 4 |
+| 724 | `diffMul` | 3 |
 | 720 | `rollBotSkill` | 7 |
 | 727 | `botTier` | 4 |
 | 731 | `_cyclePool` | 5 |

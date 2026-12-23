@@ -12,7 +12,7 @@ if (mutante) {
     fx: ['[...porAtor.keys()].some(ent => ent.isPlayer)', 'false'] };
   const troca = trocas[mutante];
   if (!troca || !original.includes(troca[0])) throw Error('mutante não aplicou');
-  Game.prototype._dispararBot = new Function('THREE', 'coneDoDisparo', 'GUNFEEL', `return function ${original.replace(...troca)}`)(THREE, coneDoDisparo, true);
+  Game.prototype._dispararBot = new Function('THREE', 'coneDoDisparo', 'GUNFEEL', 'sorteiaRegra', `return function ${original.replace(...troca)}`)(THREE, coneDoDisparo, true, () => Math.random());
 }
 let falhas = 0;
 const cobrar = (ok, msg) => { console.log(`${ok ? 'OK' : 'FALHA'} ${msg}`); if (!ok) falhas++; };
