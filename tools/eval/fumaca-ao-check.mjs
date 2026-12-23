@@ -5,6 +5,9 @@
      FAO1  dentro da nuvem, ligar e desligar o AO não muda a imagem
      FAO2  sem a nuvem, no mesmo recorte, muda: prova que a medida enxerga o AO
      FAO3  em volta da nuvem, onde ela não aparece, a presença dela não muda a imagem (os quadrados)
+     FAO4  a nuvem tem relevo de novelos: não é uma bola lisa
+     FAO5  o miolo da textura continua denso: relevo não abre buraco para ver através
+   Mutantes de textura (bola-lisa -> FAO4, veu -> FAO5) rodam na mesma página, em toda execução.
    Mutantes: --mutante=ao-atravessa -> FAO1 e --mutante=escreve-depth -> FAO3.   USO: npm run eval:fumaca-ao */
 import { execSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
@@ -15,7 +18,7 @@ import { subirServe } from './lib/serve-eval.mjs';
 const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
 const TROCAS = {
   '': null,
-  'escreve-depth': ['FAO3', /\/js\/game\.js/, 'color: cor, transparent: true, opacity: 0, depthWrite: false', 'color: cor, transparent: true, opacity: 0, depthWrite: true'],
+  'escreve-depth': ['FAO3', /\/js\/game\.js/, '- 0.7, transparent: true, opacity: 0, depthWrite: false', '- 0.7, transparent: true, opacity: 0, depthWrite: true'],
   'ao-atravessa': ['FAO1', /\/js\/bloom\.js/, 'u.uFumacaOp.value[i] = s ? s.op : 0;', 'u.uFumacaOp.value[i] = 0;'],
 };
 if (!(MUT in TROCAS)) { console.error(`mutante desconhecido: ${MUT}`); process.exit(2); }
@@ -23,7 +26,8 @@ if (!(MUT in TROCAS)) { console.error(`mutante desconhecido: ${MUT}`); process.e
 const BASE = process.env.BASE || `http://127.0.0.1:${process.env.PORTA || 9447}`;
 /* Níveis de 0 a 255 em blocos de 8 px (dilui o grão do pós). Medido em 24/12/2026: certo de 2 a 5, mutantes de 15 a 32,
    AO sem nuvem de 13 a 15. */
-const TETO = 8, PISO = 10;
+const TETO = 8, PISO = 10, RELEVO = 10, DENSO = 0.85;
+const TEXTURAS = { 'bola-lisa': ['FAO4', 'i < 46', 'i < 0'], veu: ['FAO5', '230,230,230,0.86', '230,230,230,0.3'] };
 const BLOCO = 8, L = 960 / BLOCO, A = 640 / BLOCO;
 const pw = await import(pathToFileURL(`${execSync('npm root -g').toString().trim()}/playwright/index.js`).href);
 const servidor = process.env.BASE ? null : await subirServe(new URL(BASE).port, { url: BASE });
@@ -31,7 +35,7 @@ const browser = await (pw.chromium || pw.default.chromium).launch({
   executablePath: process.env.CHROME_BIN || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', args: ['--headless=new', '--mute-audio'] });
 let sair = 2;
 try {
-  const page = await browser.newPage({ viewport: { width: 960, height: 640 } });
+  const page = await browser.newPage({ viewport: { width: 960, height: 640 }, bypassCSP: true });
   /* Em render por software o jogo desliga o pós, e a CI só tem software: o nome da placa vira o de uma GPU. */
   await page.addInitScript(() => {
     const le = WebGL2RenderingContext.prototype.getParameter;
@@ -81,6 +85,18 @@ try {
     return sharp(png).removeAlpha().greyscale().resize(L, A, { fit: 'fill', kernel: 'cubic' }).raw().toBuffer();
   };
   const comTudo = await quadro(true, true), semAo = await quadro(false, true), soAo = await quadro(true, false), nada = await quadro(false, false);
+  /* Densidade: menor opacidade da textura até 60% do raio. */
+  const troca = (mut) => page.evaluate(async (mut) => {
+    const THREE = await import('three'), g = window.__game;
+    let fonte = g._makeSmokeTex.toString();
+    if (mut) { if (fonte.split(mut[1]).length !== 2) throw new Error(`mutante de textura não aplicou: ${mut[1]}`); fonte = fonte.replace(mut[1], mut[2]); }
+    const tex = new Function('THREE', `return function ${fonte}`)(THREE).call(g);
+    for (const sp of g._smokes[0].sprites) sp.material.map = tex;
+    const c = tex.image, S = c.width, d = c.getContext('2d').getImageData(0, 0, S, S).data; let menor = 255;
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) if (Math.hypot(x - S / 2, y - S / 2) < S * 0.3) menor = Math.min(menor, d[(y * S + x) * 4 + 3]);
+    return menor / 255;
+  }, mut);
+  const relevo = (img) => { const v = [...img].filter((_, i) => miolo(i % L, Math.floor(i / L))).sort((a, b) => a - b); return v[Math.floor(v.length * .95)] - v[Math.floor(v.length * .05)]; };
   const maior = (a, b, dentro) => a.reduce((m, v, i) => (dentro(i % L, Math.floor(i / L), i) ? Math.max(m, Math.abs(v - b[i])) : m), 0);
   const miolo = (x, y) => Math.max(Math.abs((x + .5) * BLOCO - recorte.cx), Math.abs((y + .5) * BLOCO - recorte.cy)) < recorte.r;
   const nuvem = maior(comTudo, semAo, miolo), limpo = maior(soAo, nada, miolo);
@@ -89,13 +105,20 @@ try {
   const longe = (x, y) => { for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) if (mudou(x + dx, y + dy)) return false; return true; };
   const fora = maior(comTudo, soAo, longe);
   if (!aplicou) throw new Error(`mutante ${MUT} não aplicou`);
+  const denso = await troca(null), alto = relevo(semAo);
   const linhas = [
     ['FAO1', nuvem <= TETO, `o AO muda a nuvem em até ${nuvem} níveis (teto ${TETO})`],
     ['FAO2', limpo >= PISO, `sem a nuvem o AO muda o recorte em até ${limpo} níveis (piso ${PISO})`],
     ['FAO3', fora <= TETO, `onde a nuvem não aparece ela muda a imagem em até ${fora} níveis (teto ${TETO})`],
+    ['FAO4', alto >= RELEVO, `relevo de ${alto} níveis no miolo da nuvem (piso ${RELEVO})`],
+    ['FAO5', denso >= DENSO, `opacidade mínima do miolo da textura ${denso.toFixed(2)} (piso ${DENSO})`],
   ];
   for (const [id, ok, msg] of linhas) console.log(`  ${ok ? 'ok   ' : 'FALHA'} ${id} · ${msg}`);
+  for (const [nome, mut] of MUT ? [] : Object.entries(TEXTURAS)) {
+    const d = await troca(mut), r = relevo(await quadro(false, true)), pegou = mut[0] === 'FAO4' ? r < RELEVO : d < DENSO;
+    linhas.push([`${mut[0]}~${nome}`, pegou]); console.log(`  ${pegou ? 'ok   ' : 'FALHA'} mutante ${nome} · relevo ${r}, opacidade ${d.toFixed(2)} -> ${pegou ? 'reprovado como devia' : 'passou batido'}`);
+  }
   const caiu = linhas.filter(([, ok]) => !ok).map(([id]) => id);
-  if (MUT) { sair = caiu.join() === TROCAS[MUT][0] ? 0 : 1; console.log(sair ? `mutante ${MUT} passou batido` : `mutante ${MUT} reprovado como devia`); } else sair = caiu.length ? 1 : 0;
+  if (MUT) { sair = caiu.includes(TROCAS[MUT][0]) ? 0 : 1; console.log(sair ? `mutante ${MUT} passou batido` : `mutante ${MUT} reprovado como devia`); } else sair = caiu.length ? 1 : 0;
 } finally { await browser.close(); servidor?.kill(); }
 process.exit(sair);
