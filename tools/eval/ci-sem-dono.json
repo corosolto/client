@@ -1,0 +1,44 @@
+{
+  "gpu": {
+    "eval:operacao-flavio:browser-gate": "exige GPU de verdade (Metal no Mac); o runner do GitHub só tem render por software",
+    "eval:vm-troca-sem-legado": "exige GPU de verdade; mede o instante da troca de arma no navegador",
+    "eval:ui-v3:lobby-flavio:gate": "exige GPU de verdade e grava o recibo dela"
+  },
+  "navegador": {
+    "eval:qamobile": "sobe servidor e Chromium; falta dono no portao-browser",
+    "eval:tpanim3p": "sobe servidor e Chromium, passa de 90 s; falta dono no portao-browser",
+    "eval:emotes": "sobe servidor e Chromium, passa de 90 s; falta dono no portao-browser",
+    "eval:emotepartida": "sobe servidor e Chromium, passa de 90 s; falta dono no portao-browser",
+    "eval:postura": "sobe servidor e Chromium; falta dono no portao-browser",
+    "eval:estados3p": "sobe servidor e Chromium, passa de 90 s; falta dono no portao-browser",
+    "eval:grafite": "exige BASE de um servidor no ar; o censo atual é o eval:grafite-atual, que tem dono"
+  },
+  "partes": {
+    "eval:operacao-flavio": [
+      "eval:operacao-flavio-core",
+      "eval:operacao-flavio-collider-1",
+      "eval:operacao-flavio-collider-2",
+      "eval:operacao-flavio-collider-3",
+      "eval:operacao-flavio-collider-4",
+      "eval:operacao-flavio-menu",
+      "eval:operacao-online",
+      "eval:operacao-flavio-integracao",
+      "eval:operacao-flavio-comportamento",
+      "eval:operacao-flavio-escolta"
+    ]
+  },
+  "divida": {
+    "eval:launchrace": "recorta o main.js e quebrou quando ele mudou: settingsDaPartida is not defined",
+    "eval:menumusicreview": "recorta o main.js e quebrou quando ele mudou: moduleSequencingReady is not defined",
+    "eval:personagem-escolhido": "recorta o main.js e quebrou quando ele mudou: personagemTravado is not defined",
+    "eval:texture-quality-sampler": "recorta o main.js e quebrou quando ele mudou: menuBackdropWorld is not defined",
+    "eval:map-texture-upgrade": "o three falso da régua não tem ImageLoader",
+    "eval:map-surface-upgrade": "referência congelada antes das reformas de mapa: 16 divergências em 18 mapas",
+    "eval:corrego-contract": "1 de 39: fauna do Córrego sem collider",
+    "eval:grafitelayout": "corrego, ferro_velho, piscina_treta e upa_24h mudaram e o grafite não foi reassado",
+    "eval:qualmapas": "leitura de qualidade em 16 arquivos, catraca em 14",
+    "eval:vm-enquadramento-placar": "placar assado sobre entradas antigas; reassar com o catálogo pago",
+    "eval:decal-ink": "exige o pacote de decalques, que o pr-fast não baixa",
+    "audio:check": "compara o manifesto com o acervo de áudio, que o pr-fast não baixa"
+  }
+}
