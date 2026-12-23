@@ -14,3 +14,4 @@ dizer outra coisa depois de aceita.
 | [0006](0006-doc-interna-fora.md) | Documentação interna não vive neste repo |
 | [0007](0007-personagem-escolhido.md) | O personagem escolhido vale em toda partida |
 | [0008](0008-rotas-fixas.md) | Toda tela tem rota fixa |
+| [0009](0009-camadas-do-jogo.md) | Cada módulo do jogo tem uma camada |

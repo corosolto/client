@@ -36,11 +36,12 @@ test('Linux hook executes every selected step except Metal', async () => {
   try {
     writeFileSync(join(dir, 'npm'), '#!/bin/sh\nprintf "%s\\n" "$3" >> "$TEST_STEPS"\n', { mode: 0o755 });
     const out = join(dir, 'steps');
-    const result = spawnSync(process.execPath, ['tools/eval/selecao-pre-push.mjs', '--files=tools/eval/fixtures/surface-floor-uv.mjs'], {
+    const result = spawnSync(process.execPath, ['tools/eval/selecao-pre-push.mjs', '--files=public/js/mode_operacao_flavio.js'], {
       encoding: 'utf8', env: { ...process.env, PATH: dir + delimiter + process.env.PATH, PREPUSH_REFS: refs, TEST_STEPS: out },
     });
     assert.equal(result.status, 0, result.stderr);
     assert.match(result.stdout, new RegExp(`metal: pendente no Mac @ ${sha}`));
-    assert.deepEqual(readFileSync(out, 'utf8').trim().split('\n'), SUITES.deploy.filter(step => step !== metal));
+    const ran = readFileSync(out, 'utf8').trim().split('\n');
+    assert.deepEqual(ran.sort(), [...SUITES.core, ...SUITES.jogo].sort());
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

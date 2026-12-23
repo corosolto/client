@@ -32,6 +32,8 @@ eval:blueprint
 eval:tprajada:salto
 eval:tppistola-giro
 eval:partida-independente
+eval:ci-sem-dono
+eval:camadas
 eval:partida-contra:prova
 `);
 const studioDepoisDeCharacterKit = FAST_SEM_STUDIO.indexOf('eval:characterkit') + 1;
@@ -48,12 +50,12 @@ eval:weapon-passe eval:dispose eval:bot-olho eval:bot-ceu eval:workflowguards
 `);
 
 const CORE = lista(`
-syntax eval:modgraph eval:error-console arch:check docs:check media:check menuwalls:check anims:check anims:merge:check travessao:check eval:medianet eval:posters eval:mutcega eval:autofix eval:deploygate eval:portaointeiro eval:mutantes-anunciados eval:wfsecret eval:wflocal eval:wftimeout eval:comentario eval:fixture eval:sonda eval:docsautoria eval:contagens-pr eval:check-sem-escrita eval:wfconcurrency eval:wfcheckout eval:portaogatilho eval:sondafilho
+syntax eval:modgraph eval:camadas eval:error-console arch:check docs:check media:check menuwalls:check anims:check anims:merge:check travessao:check eval:medianet eval:posters eval:mutcega eval:autofix eval:deploygate eval:portaointeiro eval:mutantes-anunciados eval:wfsecret eval:wflocal eval:wftimeout eval:comentario eval:fixture eval:sonda eval:docsautoria eval:contagens-pr eval:check-sem-escrita eval:wfconcurrency eval:wfcheckout eval:portaogatilho eval:sondafilho
 eval:workflowguards
 `);
 
 const BROWSER = unicos([...FAST, ...DEPLOY].filter((p) => /browser|troca-sem-legado/.test(p)
-  || p === 'eval:ui-v3:lobby-flavio:gate'));
+  || p === 'eval:ui-v3:lobby-flavio:gate' || p === 'eval:bootorcamento'));
 const semBrowser = (passos) => passos.filter((p) => !BROWSER.includes(p));
 const tematicos = (re) => unicos(semBrowser([...FAST, ...DEPLOY].filter((p) => re.test(p))));
 
@@ -65,10 +67,32 @@ const AUDIO = tematicos(/^(?:audio:|feet:check|eval:(?:audio|charvoice|menumusic
 const NETWORK = tematicos(/^eval:(?:net|online|apis|geoproxy|edgecache|nosgemeos|transport-stream|mp-|mpRoomOptions|mprecuo|mp-paridade|dautelemetria|telemetria-coorte|clans-sessao|analytics|privacy|backendhints|social-boot-guest|net-flash-disable)/);
 const VM = tematicos(/^eval:(?:vm|meshoptvm|glbpeso|asset-pago-resil|characterkit|character-normal-quality|tp|authored-|normal-only-fit|skin-profile-flow|death-camera|posto-board-support|preview-grip-phase|knife-skin-markings|ads1p|awpscope|tracer3p|boca-cano|weapon-|recoil-contract|firing-cadence|ballistics-falloff)/);
 
+/* Passo de 6 s ou mais fora do core roda só no CI, em paralelo; no hook ele atrasa todo push.
+ * Medido no Mac em 23/12/2026. O hook avisa quando um passo local passa do dobro disso. */
+export const LIMITE_LOCAL_S = 6;
+export const CAROS = lista(`
+eval:estadosassados eval:studiochar eval:glbpeso eval:assetrev eval:ranking-home-status eval:shaderbudget
+eval:mapid eval:mapjson eval:navmesh eval:piscina-trim eval:piscina-graffiti-batch eval:pickuparma
+eval:redesign eval:ctfwin eval:spawn eval:ctflabels eval:map-sampler eval:map-surface-upgrade
+eval:external-surface-binding eval:map-local-fabrication eval:shot-quality-inventory changelog:check
+eval:movimento eval:botsim-golden ops:selftest eval:lajes-bots eval:amazonia eval:chao eval:mansao
+eval:bot-olho eval:economia-jogo eval:headshot-hitbox eval:pichacao-parede eval:armadura eval:grafite-curation
+eval:map-material-finish eval:ferro-balcao eval:match-pickups eval:tp-world-contract eval:tp-identity
+eval:tp-cosmetic-source eval:tp-drip-source eval:tp-glove-origin eval:death-camera-consistency
+eval:visual-map-contracts mut:flashbang eval:ads1p-public eval:campo-uv eval:operacao-flavio
+eval:operacao-reset eval:operacao-clock eval:operacao-boarding eval:operacao-npc eval:javaporcos-client-room
+eval:arena-mode eval:lixo eval:lab-publico eval:art-002 eval:emotes-mocap eval:rig-census eval:rede3p
+eval:rigmaos eval:weapon-passe eval:passe eval:cfborda eval:urlassinada eval:tppistola-giro
+eval:bot-combat-loop eval:bot-ceu
+`);
+
+const JOGO = unicos(semBrowser(DEPLOY).filter((p) => !CORE.includes(p) && !CAROS.includes(p)));
+
 export const SUITES = Object.freeze({
   fast: FAST,
   deploy: DEPLOY,
   core: CORE,
+  jogo: JOGO,
   maps: MAPS,
   ui: UI,
   audio: AUDIO,

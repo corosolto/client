@@ -189,6 +189,9 @@ jobs:
       - name: Grafo de módulos da árvore fecha (import nomeado tem export, #524)
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: npm run eval:modgraph
+      - name: Módulo só importa a camada que pode (ADR 0009, com mutantes)
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: npm run eval:camadas
       # As réguas de telemetria/identidade/proveniência migraram com as rotas para o
       # corosolto/backend (api/reguas/); aqui fica o portão de que a migração não regride
       # e o pedaço da proveniência que continua no cliente (hook de console.error).
@@ -316,6 +319,9 @@ jobs:
       - name: Suites preservam cobertura e seleção do pre-push
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: node --test tests/eval-suites.test.mjs
+      - name: Nenhum passo de fast ou deploy fica sem dono no CI (com mutantes)
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: npm run eval:ci-sem-dono
       - name: Structured workflow guards reject unsafe merges
         if: ${{ always() && !cancelled() && steps.deps.outcome == 'success' }}
         run: npm run eval:workflowguards
@@ -1188,12 +1194,49 @@ jobs:
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: npm run eval:soundscape-contract
 
+  # Passo de fast ou deploy que nenhum workflow cita roda aqui: o conjunto é calculado
+  # (tools/eval/ci-sem-dono.mjs), então régua nova não nasce só no hook local.
+  sem-dono:
+    needs: setup
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        lote: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - name: Dependências e dist compartilhados
+        id: deps
+        uses: ./.github/actions/setup-ci-environment
+      - name: Packs Studio fixados (R2, SHA conferido)
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        uses: ./.github/actions/studio-packs
+      # O runner não traz ffmpeg; o eval:redesign e o audio:inventario:autoteste leem mídia com ffprobe.
+      - name: ffprobe e ffmpeg
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
+      - name: Passos sem job próprio
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: node tools/eval/ci-sem-dono.mjs --lote=${{ matrix.lote }}/3
+      - name: Tempos dos passos sem job próprio
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: sem-dono-tempos-${{ matrix.lote }}-${{ github.run_id }}
+          path: tools/eval/out/ci-sem-dono-${{ matrix.lote }}.json
+          if-no-files-found: warn
+
   # O AGREGADOR. É ele que responde pelo contexto obrigatório `build` da main (DG4/DG5).
   # `if: always()` é o que impede o pulo: sem ele, job necessário vermelho deixa este
   # SKIPPED, e o ruleset aceita contexto obrigatório pulado como verde. Cancelado,
   # pulado ou vermelho em qualquer `needs` reprova.
   build:
-    needs: [setup, reguas-e-site-a, reguas-e-site-b, mapas-e-site, invariantes-mapas, equipamento-tp-corpo, equipamento-tp-origem, economia-ak-hud, operacao-flavio, operacao-flavio-e-mantle, contratos-visuais-mapas, contratos-visuais-personagens-a, contratos-visuais-personagens-b, soundscape]
+    needs: [setup, reguas-e-site-a, reguas-e-site-b, mapas-e-site, invariantes-mapas, equipamento-tp-corpo, equipamento-tp-origem, economia-ak-hud, operacao-flavio, operacao-flavio-e-mantle, contratos-visuais-mapas, contratos-visuais-personagens-a, contratos-visuais-personagens-b, soundscape, sem-dono]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
