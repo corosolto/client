@@ -296,7 +296,7 @@ function weaponHudState(weapon) {
   game.player.primary = 'ak';
   game.player.secondary = 'pistol';
   game.player.weapon = weapon;
-  game._weaponHudSig = '';
+  game.hud.armas.assinatura = '';
   game._applyVmVisibility();
   game._updateHud();
   return {

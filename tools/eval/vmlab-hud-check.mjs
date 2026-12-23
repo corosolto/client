@@ -10,66 +10,48 @@
      publicado não tinha host nem método para desenhar os slots.
 
    COMO MEDE
-     Recorta e executa `_updateWeaponHud()` de game.js contra o elemento que existe
-     em index.astro. Exercita flag desligada, loadout completo e loadout sem granadas.
+     Roda o `MenuDeArmas` de menu-armas.js contra o elemento que existe em index.astro.
+     Exercita loadout completo, loadout sem granadas e reserva infinita.
 
    MUTAÇÃO
-     --mutante=escondido força o ramo escondido; HUD2/3/4 precisam falhar.
+     --mutante=escondido força o ramo escondido; HUD2/3 precisam falhar.
      --mutante=duplicado-ativo volta a acender dois slots quando arma 1 e 2 coincidem.
-     (14/08: o menu deixou de ser exclusivo do vmlab — ver HUD4.)
+     (14/08: o menu deixou de ser exclusivo do vmlab; a HUD4, que media a flag, saiu.)
 
-   Uso: node tools/eval/vmlab-hud-check.mjs [--mutante=semflag] [--json]
+   Uso: node tools/eval/vmlab-hud-check.mjs [--mutante=escondido|duplicado-ativo] [--json]
    ============================================================================ */
-import { readFileSync } from 'node:fs';
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../..');
-const GAME = readFileSync(path.join(ROOT, 'public/js/game.js'), 'utf8');
+const FONTE = path.join(ROOT, 'public/js/menu-armas.js');
 const HTML = readFileSync(path.join(ROOT, 'src/pages/index.astro'), 'utf8');
 const MUTANTE = (process.argv.find((arg) => arg.startsWith('--mutante=')) || '').split('=')[1];
 const JSON_OUT = process.argv.includes('--json');
 
-function method(name) {
-  const start = GAME.indexOf(`\n  ${name}() {`);
-  if (start < 0) return null;
-  const open = GAME.indexOf('{', start);
-  let depth = 0;
-  for (let i = open; i < GAME.length; i++) {
-    if (GAME[i] === '{') depth++;
-    else if (GAME[i] === '}') {
-      depth--;
-      if (depth === 0) return GAME.slice(start, i + 1);
-    }
-  }
-  throw new Error(`chaves desbalanceadas em ${name}()`);
-}
-
-let updateSrc = method('_updateWeaponHud');
-if (MUTANTE && !['escondido', 'duplicado-ativo'].includes(MUTANTE)) {
+const TROCAS = {
+  escondido: ["hud.classList.remove('hidden');", "hud.classList.add('hidden');"],
+  'duplicado-ativo': ['(slot.weapon === p.weapon && !armaAcesa)', '(slot.weapon === p.weapon)'],
+};
+if (MUTANTE && !TROCAS[MUTANTE]) {
   console.error(`mutante desconhecido: ${MUTANTE}`);
   process.exit(2);
 }
-if (MUTANTE === 'escondido' && updateSrc) {
-  const antes = updateSrc;
-  updateSrc = updateSrc.replace("hud.classList.remove('hidden');", "hud.classList.add('hidden');");
-  if (updateSrc === antes) {
-    console.error('MUTAÇÃO IMPOSSÍVEL: `classList.remove(hidden)` não encontrada');
+async function menu() {
+  if (!MUTANTE) return import(pathToFileURL(FONTE).href);
+  const antes = readFileSync(FONTE, 'utf8');
+  const depois = antes.replace(...TROCAS[MUTANTE]);
+  if (depois === antes) {
+    console.error(`MUTAÇÃO IMPOSSÍVEL: ${TROCAS[MUTANTE][0]} não está em menu-armas.js`);
     process.exit(2);
   }
+  const copia = path.join(path.dirname(FONTE), `.mut-menu-${process.pid}.js`);
+  writeFileSync(copia, depois);
+  try { return await import(pathToFileURL(copia).href); } finally { rmSync(copia, { force: true }); }
 }
-if (MUTANTE === 'duplicado-ativo' && updateSrc) {
-  const antes = updateSrc;
-  updateSrc = updateSrc.replace(
-    'const active = slot.weapon === p.weapon && !activeWeaponClaimed;',
-    'const active = slot.weapon === p.weapon;',
-  );
-  if (updateSrc === antes) {
-    console.error('MUTAÇÃO IMPOSSÍVEL: proteção de ativo duplicado não encontrada');
-    process.exit(2);
-  }
-}
+const { MenuDeArmas } = await menu();
 
 const fakeHud = () => {
   const classes = new Set(['hidden']);
@@ -85,27 +67,9 @@ const fakeHud = () => {
   };
 };
 
-function run(vmlab, player, infinita = false) {
-  if (!updateSrc) return { erro: '_updateWeaponHud() ausente em game.js' };
+function run(jogador, semFim = false) {
   const hud = fakeHud();
-  const ctx = {
-    player,
-    el: { weaponHud: hud },
-    _weaponHudSig: '',
-    _municaoInfinita: () => infinita,
-  };
-  // eslint-disable-next-line no-new-func
-  const execute = new Function('ctx', 'VMLAB', 'WEAPONS', 'iconeArma', `
-    const o = { ${updateSrc.trim()} };
-    ctx._updateWeaponHud = o._updateWeaponHud;
-    ctx._updateWeaponHud();
-  `);
-  const weapons = {
-    ak: { name: 'AK', short: 'AK' },
-    pistol: { name: 'PT-38', short: 'PT-38' },
-    knife: { name: 'FACA', short: 'FACA' },
-  };
-  try { execute(ctx, vmlab, weapons, () => '<svg></svg>'); }
+  try { new MenuDeArmas(hud).mostra({ jogador, comFlash: true, semFim }); }
   catch (error) { return { erro: error.message }; }
   return {
     hidden: hud.hidden,
@@ -122,11 +86,10 @@ const ammo = {
 };
 const completo = { weapon: 'ak', primary: 'ak', secondary: 'pistol', smokes: 2, frags: 1, ammo };
 const seco = { weapon: 'pistol', primary: 'ak', secondary: 'pistol', smokes: 0, frags: 0, ammo };
-const desligado = run(false, completo);
-const ligado = run(true, completo);
-const semGranada = run(true, seco);
-const infinito = run(true, completo, true);
-const duplicado = run(true, { ...completo, weapon: 'pistol', primary: 'pistol', secondary: 'pistol' });
+const ligado = run(completo);
+const semGranada = run(seco);
+const infinito = run(completo, true);
+const duplicado = run({ ...completo, weapon: 'pistol', primary: 'pistol', secondary: 'pistol' });
 
 const resultados = [
   {
@@ -137,23 +100,15 @@ const resultados = [
   },
   {
     id: 'HUD2',
-    desc: 'vmlab=1 mostra os slots 1-5 do loadout completo',
+    desc: 'o loadout completo mostra os slots 1-5',
     ok: !ligado.erro && !ligado.hidden && ligado.slots.join('') === '12345' && ligado.ativos === 1,
     evid: ligado.erro || `hidden=${ligado.hidden} slots=${ligado.slots.join(',') || 'nenhum'} ativos=${ligado.ativos}`,
   },
   {
     id: 'HUD3',
-    desc: 'vmlab sem granadas mostra apenas arma, pistola e faca',
+    desc: 'sem granadas mostra apenas arma, pistola e faca',
     ok: !semGranada.erro && !semGranada.hidden && semGranada.slots.join('') === '123' && semGranada.ativos === 1,
     evid: semGranada.erro || `hidden=${semGranada.hidden} slots=${semGranada.slots.join(',') || 'nenhum'} ativos=${semGranada.ativos}`,
-  },
-  /* 14/08: a fileira de slots existe em JOGO NORMAL (tela 05 do redesign, centro-embaixo)
-     — o esconderijo fora do vmlab virou defeito. A régua agora morde no sentido contrário. */
-  {
-    id: 'HUD4',
-    desc: 'sem vmlab o menu de armas aparece com os mesmos slots (tela 05 do redesign)',
-    ok: !desligado.erro && !desligado.hidden && desligado.slots.join('') === '12345',
-    evid: desligado.erro || `hidden=${desligado.hidden} slots=${desligado.slots.join(',') || 'nenhum'}`,
   },
   /* HUD5 — no modo de arma única a reserva é infinita, e o menu tem que DIZER isso. Sem esta
      cláusula o slot imprimia `30/90` num número que nunca anda, que o jogador lê como bug. */

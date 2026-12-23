@@ -230,6 +230,7 @@
         "hud-partida.js",
         "icones-arma.js",
         "lista-abates.js",
+        "menu-armas.js",
         "mode-announcements.js",
         "radar.js",
         "screenquery.js",
@@ -373,7 +374,6 @@
     ],
     "game.js": [
       "fora do jogo: three/addons/loaders/GLTFLoader.js",
-      "hud: icones-arma.js",
       "maps: graffiti_pass.js",
       "maps: lajes_raycast_index.js",
       "maps: mapprops.js",

@@ -30,7 +30,6 @@ import { frase, tr } from './i18n.js';   // EN por camada — o crash 'frase is 
 // que este import substitui apagou a bandeira do jogador em 07/08 — ver paleta.js.
 // A origem é o registro do elenco: `paleta.js` nasceu no mesmo conserto mas só cobre as 5
 // primeiras facções, e os hexes das 5 são idênticos nos dois módulos.
-import { iconeArma } from './icones-arma.js';
 import { factionColor, factionInk, factionName, factionTag } from './factions.js';
 // ESPELHO não é cor de facção: é o roxo do inimigo da MESMA facção do jogador. Continua
 // vindo de paleta.js, que é onde a main o tirou dos literais espalhados por aqui.
@@ -9735,47 +9734,7 @@ export class Game {
     this.el.hud.classList.toggle('sb-on', !!v);
   }
   _updateWeaponHud() {
-    const hud = this.el.weaponHud;
-    if (!hud) return;
-    const p = this.player;
-    const slots = [];
-    if (p.primary) slots.push({ key: 1, weapon: p.primary });
-    slots.push({ key: 2, weapon: p.secondary || 'pistol' });
-    slots.push({ key: 3, weapon: 'knife' });
-    if (p.smokes > 0) slots.push({ key: 4, kind: 'smoke', name: 'FUMAÇA', count: p.smokes });
-    if (p.frags > 0) slots.push({ key: 5, kind: 'frag', name: 'FRAG', count: p.frags });
-    // via método e não FLASH_ON: eval:vmlabhud roda este corpo recortado, fora do módulo
-    if (p.flashes > 0 && this._flashLiberada?.() !== false) slots.push({ key: 6, kind: 'flash', name: 'FLASH', count: p.flashes });
-
-    const signature = slots.map((slot) => {
-      const ammo = slot.weapon && p.ammo?.[slot.weapon];
-      return [slot.key, slot.weapon || slot.kind, ammo?.mag ?? '', ammo?.res ?? '', slot.count ?? '', slot.weapon === p.weapon, slot.kind === p.nade].join(':');
-    }).join('|');
-    if (signature === this._weaponHudSig && !hud.classList.contains('hidden')) return;
-    this._weaponHudSig = signature;
-    let activeWeaponClaimed = false;
-    hud.innerHTML = slots.map((slot) => {
-      const weapon = slot.weapon && WEAPONS[slot.weapon];
-      // Com a granada equipada o slot aceso é o DELA: a arma fica guardada.
-      const active = p.nade ? slot.kind === p.nade : (slot.weapon === p.weapon && !activeWeaponClaimed);
-      if (active) activeWeaponClaimed = true;
-      const ammo = slot.weapon && p.ammo?.[slot.weapon];
-      // '∞' e não o número: reserva que volta a cheia toda recarga lê-se como contador travado
-      const res = this._municaoInfinita() ? '∞' : ammo?.res;
-      const amount = slot.count != null ? `×${slot.count}` : (slot.weapon === 'knife' ? '' : (ammo ? `${ammo.mag}/${res}` : ''));
-      const icon = iconeArma(slot.kind === 'frag' ? 'FRAG' : slot.kind === 'smoke' || slot.kind === 'flash' ? 'NADE' : weapon?.short);
-      const icon2d = slot.weapon
-        ? `<img class="weapon-mask" data-weapon="${slot.weapon}" src="/img/weapons/${slot.weapon}.webp" alt=""><span class="weapon-fallback">${icon}</span>`
-        : icon;
-      const name = slot.name || weapon?.name || slot.weapon?.toUpperCase() || '';
-      return `<div class="weapon-slot${active ? ' on' : ''}" data-slot="${slot.key}"><span class="weapon-key">${slot.key}</span><span class="weapon-icon">${icon2d}</span><span class="weapon-label">${name}</span><span class="weapon-amount">${amount}</span></div>`;
-    }).join('');
-    for (const img of hud.querySelectorAll('img.weapon-mask')) {
-      const weapon = img.dataset.weapon;
-      img.onload = () => { if (img.dataset.weapon === weapon) img.parentElement?.classList.remove('art-failed'); };
-      img.onerror = () => { if (img.dataset.weapon === weapon) img.parentElement?.classList.add('art-failed'); };
-    }
-    if (hud.classList.contains('hidden')) hud.classList.remove('hidden');
+    this.hud.armas.mostra({ jogador: this.player, comFlash: this._flashLiberada(), semFim: this._municaoInfinita() });
   }
   _updateHud() {
     const p = this.player;
