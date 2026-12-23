@@ -84,13 +84,7 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 203 | `PAUSE_ARM_MS` | 3 |
 | 206 | `CHAT_PAUSA_GUARDA_MS` | 9 |
 | 216 | `confirmGate` | 7 |
-| 228 | `BOT_AIM_PITCH` | 4 |
-| 232 | `BOT_DMG_PLAYER` | 21 |
-| 253 | `BOT_FAIR` | 5 |
-| 258 | `BOT_MOVE2` | 15 |
-| 282 | `BOT_FOCUS_MIN` | 3 |
-| 289 | `BOT_OUVE_PASSO` | 22 |
-| 315 | `BOT_TOKEN_REST` | 7 |
+| 231 | `COLIDE_FOLGA` | 7 |
 | 323 | `MOVE_MUL` | 6 |
 | 330 | `MOVE2` | 4 |
 | 334 | `STEP_H` | 3 |
