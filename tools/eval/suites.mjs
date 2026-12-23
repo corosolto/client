@@ -34,6 +34,7 @@ eval:tppistola-giro
 eval:partida-independente
 eval:ci-sem-dono
 eval:camadas
+eval:partida-contra:prova
 `);
 const studioDepoisDeCharacterKit = FAST_SEM_STUDIO.indexOf('eval:characterkit') + 1;
 const FAST = Object.freeze([

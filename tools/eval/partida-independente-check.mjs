@@ -11,8 +11,9 @@
    Agora a regra sorteia por `sorteiaRegra(game)`, e quem passa `sorteio` ao Game
    recebe a mesma partida qualquer que seja o visual.
 
-   COMO MEDE: a classe Game real, headless, 40 s em quatro modos. Posição, giro,
-   vida, arma, abates e placar de todos, a cada 0,5 s, sem arredondar.
+   COMO MEDE: a classe Game real, headless, 40 s em quatro modos e 130 s com um
+   jogador roteirizado (atira, recarrega, troca de arma, lança granada, vira a rodada).
+   Posição, vida, arma, munição, abates, placar e chão, a cada 0,5 s, sem arredondar.
 
    Cláusulas:
      SR1 mesma semente de regra + visual diferente = partida idêntica.
@@ -23,8 +24,8 @@
    Mutantes: fluxo-unico (regra volta ao Math.random), um-sorteio-vaza (UM sorteio
    entre milhares volta), semente-morta (a semente é ignorada) e partida-parada.
 
-   LIMITE: só cobre a regra que roda em 40 s destes quatro cenários. Regra que não
-   dispara aqui (troca de lado, faca) pode ter voltado ao Math.random sem acusar.
+   LIMITE: só cobre a regra que roda nestes cenários. Regra que não dispara aqui
+   (troca de lado, captura de bandeira) pode ter voltado ao Math.random sem acusar.
 
    Uso: node tools/eval/partida-independente-check.mjs [--mutante=<nome>]
         Com --mutante, sai 0 quando a cláusula esperada acende.

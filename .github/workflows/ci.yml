@@ -734,6 +734,19 @@ jobs:
       - name: O visual não muda a partida (regra com sorteio próprio, com mutantes)
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: npm run eval:partida-independente
+      - name: A comparação de partidas enxerga a mudança (com mutantes)
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: npm run eval:partida-contra:prova
+      # O checkout do PR é o commit de merge: o primeiro pai é a base exata.
+      - name: Branch refactor/ joga a mesma partida que a base
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: |
+          case "$GITHUB_HEAD_REF" in refactor/*) ;; *) echo "branch fora de refactor/: nada a comparar"; exit 0 ;; esac
+          git fetch --no-tags --depth=2 origin "$GITHUB_SHA"
+          codigo=0
+          npm run -s eval:partida-contra -- --base=HEAD^1 || codigo=$?
+          [ "$codigo" -eq 78 ] || exit "$codigo"
+          echo "::warning::As partidas saíram idênticas, mas nem tudo foi medido. O log diz o quê: linha mudada que não rodou ou partida sem abate. Prove o resto por outro caminho (captura ou cenário novo)."
       - name: Evidências das invariantes de bots (bots-base)
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
