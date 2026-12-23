@@ -50,8 +50,8 @@ const ABATE = 'this.roundKills[attacker.team]++;';
 const VIDA = "const largura = Math.max(0, hp) + '%';";
 const QUADRO = 'status.vida(p.hp);';
 const SETA = 'x.moveTo(0, -5); x.lineTo(4, 4);';
-const GATILHO = '() => { this.mouseDown0 = false; }, true);';
-const BARRA = "b.classList.toggle('ativa', p.weapon === id);";
+const GATILHO = 'paraDeAtirar: () => { this.mouseDown0 = false; }';
+const BARRA = "b.classList.toggle('ativa', naMao === id);";
 const MUDANCAS = {
   regra: [DANO, DANO.replace('-= dmg;', '-= dmg * 1.001;')],
   visual: [DANO, `${DANO}    this._visualDeProva = Math.random();\n`],
@@ -63,7 +63,7 @@ const MUDANCAS = {
   radar: [SETA, SETA.replace('4, 4', '4, 5'), 'radar.js'],
   relance: [QUADRO, `${QUADRO} this.el.radioLog.title = Math.round(this.time * 60) % 30 === 12 ? '!' : '';`],
   gatilho: [GATILHO, GATILHO.replace('this.mouseDown0 = false;', '')],
-  barra: [BARRA, BARRA.replace('===', '!==')],
+  barra: [BARRA, BARRA.replace('===', '!=='), 'controles-toque.js'],
 };
 const POR_TOQUE = new Set(['gatilho', 'barra']);
 const cenariosDe = (nome) => [...(POR_TOQUE.has(nome) ? [{ nome: `${nome}-toque`, mapId: 'praca_poderes', toque: true }] : []), { nome, mapId: 'praca_poderes' }];

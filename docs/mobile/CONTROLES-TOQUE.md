@@ -6,10 +6,10 @@ partida viva no recorte deitado do Galaxy A25 (780×360, Pixel 5 emulado):
 
 | Medida | Antes | Depois | Onde mora |
 |---|---|---|---|
-| Slots com render real da arma | 0 de 3 | 3 de 3 | `game.js` `_syncTouchWeps()` |
+| Slots com render real da arma | 0 de 3 | 3 de 3 | `controles-toque.js` `mostraArmas()` |
 | Giro por arrasto de 300 px | 41° | 134° | `game.js` `TOUCH_LOOK_RAD_PX` |
 | Passada para meia-volta | 1309 px (3,4 telas) | 403 px | idem |
-| Giro arrastando a partir do ATIRA | 0,0003 rad | 1,17 rad | `game.js`, botão `.touch-fire` |
+| Giro arrastando a partir do ATIRA | 0,0003 rad | 1,17 rad | `controles-toque.js`, botão `.touch-fire` |
 
 ## Por que cada decisão
 

@@ -75,7 +75,7 @@
                   travarEntrada(v); `_chatSeguraPausa()` consultado por `_plc`;
                   `onAbrirChat(ch)` chamado por Y ('sala') e U ('time') com
                   preventDefault, antes do portão _acceptInput, nunca com o jogo pausado;
-                  travarEntrada alterna a classe `chat` em #touch-ui.
+                  travarEntrada avisa os controles de toque, que alternam a classe `chat`.
      net.js       onChat, _chatFila, drenarChat(), chatLigado(), enviarChat(ch, txt, cid),
                   denunciarChat(id, motivo), CHAT_FILA_MAX exportado.
      chat.js      CHAT_LIMITES, MOTIVOS_DENUNCIA, CANAIS, CID_RE, normalizarTexto,
@@ -392,13 +392,15 @@ async function cc3(cobra, { GameClasse }) {
       cobra(false, 'CC3d travarEntrada(v) ausente em game.js (commit 6 do plano)');
     } else {
       g.keys.KeyW = true; g.mouseDown0 = true;
-      let solturas = 0; g._sticksSoltar = [() => { solturas++; }];
+      let solturas = 0, comChat = null;
+      const toque = Object.create(g.hud.toque, { solta: { value: () => { solturas++; } }, marcaChat: { value: (v) => { comChat = v; } } });
+      g.hud = Object.create(g.hud, { toque: { value: toque } });
       g.touchMove.x = 1; g.touchMove.z = 1; g.touchLook.x = 1; g.touchLook.y = 1;
       g.travarEntrada(true);
       cobra(g._acceptInput() === false, 'CC3d _acceptInput() é false com a entrada travada');
       cobra(!g.keys.KeyW && !g.mouseDown0 && solturas === 1 && g.touchMove.x === 0 && g.touchMove.z === 0 && g.touchLook.x === 0 && g.touchLook.y === 0,
         'CC3d travarEntrada zera keys, mouse e sticks de toque e libera os dedos');
-      cobra(globalThis.document.getElementById('touch-ui').classList.contains('chat') === true, 'CC3d travarEntrada(true) põe a classe `chat` em #touch-ui');
+      cobra(comChat === true, 'CC3d travarEntrada(true) avisa os controles de toque que o chat abriu');
       g._kd(tecla('KeyW', alvoCanvas));
       cobra(!g.keys.KeyW, 'CC3d com a entrada travada nem tecla no canvas vira tecla');
       g._md({ button: 0, target: alvoCanvas });
@@ -418,7 +420,7 @@ async function cc3(cobra, { GameClasse }) {
       cobra(g.paused === false, 'CC3e _plc não pausa com a entrada travada (chat aberto)');
       g.travarEntrada(false);
       cobra(g._acceptInput() === true || !!g.paused === false, 'CC3e destravar devolve o jogo (sem pausa)');
-      cobra(globalThis.document.getElementById('touch-ui').classList.contains('chat') === false, 'CC3e travarEntrada(false) tira a classe `chat` de #touch-ui');
+      cobra(comChat === false, 'CC3e travarEntrada(false) avisa os controles de toque que o chat fechou');
       g._plc();
       cobra(g.paused === false, 'CC3e _plc não pausa nos 400 ms depois de fechar o chat');
       /* 3f · com pointer lock todo clique tem o canvas como alvo, e o clique que fecha o

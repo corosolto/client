@@ -234,6 +234,7 @@
       "modulos": [
         "arco-dano.js",
         "chat-painel.js",
+        "controles-toque.js",
         "faixa-bandeiras.js",
         "hud-partida.js",
         "icones-arma.js",
