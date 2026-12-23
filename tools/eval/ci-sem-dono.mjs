@@ -49,7 +49,8 @@ export function comandosDePR(workflows) {
 
 export function passosSemDono({ suites = SUITES, scripts, workflows, excecoes }) {
   const linhas = comandosDePR(workflows);
-  const palavras = new Set(linhas.flatMap((linha) => linha.trim().split(/\s+/)));
+  // Rótulo e variável citam o passo sem rodar: das chaves do YAML, só `run:` executa.
+  const palavras = new Set(linhas.filter((linha) => !/^\s*(?:- )?(?!run:)[\w-]+:(?:\s|$)/.test(linha)).flatMap((linha) => linha.trim().split(/\s+/)));
   const texto = linhas.join('\n');
   const partes = (passo) => String(scripts[passo] ?? '').split('&&').map((parte) => parte.trim()).filter(Boolean);
   // `x.mjs --mutante=y` no CI não roda `x.mjs`: a parte tem que terminar onde o comando termina.
