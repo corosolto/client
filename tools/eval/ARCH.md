@@ -125,6 +125,7 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 703 | `BOT_SKILLS` | 11 |
 | 715 | `diffKey` | 4 |
 | 724 | `diffMul` | 3 |
+| 727 | `sorteiaRegra` | 3 |
 | 720 | `rollBotSkill` | 7 |
 | 727 | `botTier` | 4 |
 | 731 | `_cyclePool` | 5 |
@@ -402,6 +403,7 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 8054 | `_assentarNoChao()` | 10 |
 | 8064 | `refreshPickupModels()` | 24 |
 | 8088 | `_dropWeapon()` | 20 |
+| 8154 | `_objectiveEvent()` | 2 |
 | 8108 | `_sumirDrop()` | 36 |
 | 8144 | `_spawnY()` | 3 |
 | 8147 | `_spawnYaw()` | 8 |

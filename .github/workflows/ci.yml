@@ -737,6 +737,9 @@ jobs:
       - name: A comparação de partidas enxerga a mudança (com mutantes)
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: npm run eval:partida-contra:prova
+      - name: O Game avisa tudo o que a regra decidiu (com mutantes)
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: npm run eval:eventos-partida
       # O checkout do PR é o commit de merge: o primeiro pai é a base exata.
       - name: Branch refactor/ joga a mesma partida que a base
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
