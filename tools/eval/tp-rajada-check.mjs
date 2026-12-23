@@ -44,7 +44,7 @@ const { makeNetcode } = await import('../../public/js/netgame.js');
 
 const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
 if (MUT && MUT !== 'fade') throw new Error(`mutante desconhecido: ${MUT}`);
-const CHAR = 'mst', ARMA = 'ak', DT = 1 / 60, PESO_MIN = 0.99, MAO_MAX_CM = 2;
+const CHAR = 'mst', ARMA = process.env.TPR_ARMA || 'ak', DT = 1 / 60, PESO_MIN = 0.99, MAO_MAX_CM = 2;
 const CADENCIA_AK = 0.1;
 
 await G.preloadCharacterAssets([CHAR], { weapons: [ARMA] });

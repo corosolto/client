@@ -845,7 +845,7 @@
     "eval:tppistola-giro": "node tools/eval/tp-pistol-motion-check.mjs && node tools/eval/tp-pistol-motion-check.mjs --verificar-mutante && node tools/eval/tp-saque-giro-check.mjs && node tools/eval/tp-saque-giro-check.mjs --mutante=guarda-girado",
     "//eval:tpguardamao": "A palma de apoio em 3ª pessoa cai sob o guarda-mão de cada arma longa, longe do carregador, e a tabela gerada bate com a malha. Mutantes: formula-antiga, pente, unidade, cano, longe, excecao-por-skin",
     "eval:tpguardamao": "node tools/gen-foregrips.mjs --check && node --no-warnings tools/eval/guarda-mao-check.mjs && node --no-warnings tools/eval/guarda-mao-check.mjs --mutante=formula-antiga && node --no-warnings tools/eval/guarda-mao-check.mjs --mutante=pente && node --no-warnings tools/eval/guarda-mao-check.mjs --mutante=unidade && node --no-warnings tools/eval/guarda-mao-check.mjs --mutante=cano && node --no-warnings tools/eval/guarda-mao-check.mjs --mutante=longe && node --no-warnings tools/eval/guarda-mao-check.mjs --mutante=excecao-por-skin",
-    "//eval:tprajada:salto": "TPR5a tem que reprovar sem a restauração dos braços antes do mixer (o salto de 2,38 cm do IK). Roda à parte porque TPR5b, c e d já reprovam na staging",
+    "//eval:tprajada:salto": "TPR5a, com a awp, tem que passar e reprovar sem a restauração dos braços antes do mixer (o salto do IK). Na ak o salto não chega ao teto de 2 cm",
     "eval:tprajada:salto": "node tools/eval/tp-rajada-salto-check.mjs",
     "eval:characterkit": "node --test tools/character-kit/*.test.mjs",
     "eval:blueprint": "node --test tools/personagens/blueprint.test.mjs",
