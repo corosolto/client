@@ -92,7 +92,7 @@ export const GATILHOS = {
     ],
     /* `npm run` que o workflow chama. A régua cobra os dois lados: passo novo sem
        entrada aqui é vermelho, e entrada aqui sem passo também (passo que sumiu). */
-    passos: ['eval:serve', 'eval:map-fauna-curated:runtime', 'eval:grafite-atual', 'eval:select', 'eval:lobbyarmamao', 'eval:mira-public', 'eval:entrada', 'eval:perfilmobile:browser', 'eval:toquecontroles', 'eval:passe:browser', 'eval:vm-maos-mobile-desktop', 'eval:armas', 'eval:boot', 'eval:vm-troca-sem-legado', 'eval:sertao-livestock-runtime', 'eval:grafite:ar'],
+    passos: ['eval:serve', 'eval:map-fauna-curated:runtime', 'eval:grafite-atual', 'eval:select', 'eval:lobbyarmamao', 'eval:mira-public', 'eval:entrada', 'eval:perfilmobile:browser', 'eval:toquecontroles', 'eval:passe:browser:medicao', 'eval:passe:browser:mutantes', 'eval:vm-maos-mobile-desktop', 'eval:armas', 'eval:boot', 'eval:vm-troca-sem-legado', 'eval:sertao-livestock-runtime', 'eval:grafite:ar'],
     /* Jobs que rodam também em PR draft. Os demais (fora o decide) esperam o `pronto`. */
     leves: [],
   },
