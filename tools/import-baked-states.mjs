@@ -11,8 +11,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { NodeIO } from '@gltf-transform/core';
-import { LEGENDA, falhasDe, motivosParaManter, erroDoVeto } from './eval/baked-states-metrics.mjs';
-import { RUNTIME_VETOS } from './eval/baked-state-vetos.mjs';
+import { LEGENDA, falhasDe, motivosParaManter, erroDoVeto, erroDoAceite } from './eval/baked-states-metrics.mjs';
+import { RUNTIME_VETOS, ACEITES_DO_DONO } from './eval/baked-state-vetos.mjs';
 
 const arg = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
 if (!arg('legacy-out') || !arg('legacy')) throw new Error('uso: node tools/import-baked-states.mjs --legacy-out=<dir> --legacy=<dir> [--check]');
@@ -131,13 +131,16 @@ for (const { id } of bodies) {
     if (veto && motivos.length) throw new Error(`${id}/${state}: veto de runtime em estado que a regra já mantém`);
     const erroVeto = veto && erroDoVeto(veto, SCRIPTS);
     if (erroVeto) throw new Error(`${id}/${state}: veto de runtime inválido (${erroVeto})`);
-    return { state, a, n, fa, fn, veto, troca: !motivos.length && !veto };
+    const aceite = ACEITES_DO_DONO[`${id}/${state}`] || null;
+    const erroAceite = aceite && (veto ? 'estado com veto de runtime' : erroDoAceite(aceite, motivos));
+    if (erroAceite) throw new Error(`${id}/${state}: aceite do dono inválido (${erroAceite})`);
+    return { state, a, n, fa, fn, veto, aceite, troca: (!motivos.length || !!aceite) && !veto };
   });
   // Corpo que usava o compartilhado e ganha pasta própria: os estados mantidos viram cópia
   // byte a byte do compartilhado, para a pasta ter os 8 clipes base (tp-anim3p AN5).
   const ganhaPasta = decisoes.some((d) => d.troca);
   const estados = [], refs = {};
-  for (const { state, a, n, fa, fn, veto, troca } of decisoes) {
+  for (const { state, a, n, fa, fn, veto, aceite, troca } of decisoes) {
     const copiaAtual = path.join(OLD_ROOT, id, 'current', `${state}.glb`);
     const repo = path.join(ANIMS, id, `${state}.glb`);
     const compartilhado = path.join(ANIMS, 'mixamo', `${state}.glb`);
@@ -156,7 +159,7 @@ for (const { id } of bodies) {
     }
     const publicado = novo || anterior || noRepo || (ganhaPasta ? bytesCompartilhado : null);
     const registro = [troca ? 1 : 0, publicado ? h12(publicado) : null, lado(a, fa), lado(n, fn)];
-    if (veto) registro.push(veto);
+    if (veto || aceite) registro.push(veto || aceite);
     estados.push(registro);
     if (publicado && !noRepo?.equals(publicado)) pendentes.push([repo, publicado]);
     if (novo) {
@@ -172,7 +175,7 @@ const proveniencia = {
   novo: 'anim-conv legacy-out/<id>/qa-uncompressed.json (os _baked/<estado>.glb publicados) + manifest.json',
   f: 'sha256[0..12] de [qa-current.json, qa-uncompressed.json, manifest.json]',
   v: 'velocidade natural (m/s na escala do personagem) do manifest, só nos estados de locomoção substituídos',
-  e: 'um registro por estado, na ordem de `estados`: [1 substitui | 0 mantém, sha256[0..12] do arquivo publicado (null = clipe compartilhado), atual [piso cm, {check: valor}?], novo [idem], veto de runtime?]; `~` lista os stretch [rig], que não contam',
+  e: 'um registro por estado, na ordem de `estados`: [1 substitui | 0 mantém, sha256[0..12] do arquivo publicado (null = clipe compartilhado), atual [piso cm, {check: valor}?], novo [idem], veto de runtime (0) ou aceite do dono (1)?]; `~` lista os stretch [rig], que não contam',
 };
 const limites = readJSON(path.join(NEW_ROOT, bodies[0].id, 'qa-uncompressed.json')).thresholds;
 // Uma linha por corpo: diff legível e arquivo compacto (< 60 KB).
