@@ -18,6 +18,9 @@ const TRONCO_ACIMA = ['Spine02', 'Spine01', 'Spine', 'neck', 'Head', 'LeftShould
 
 /* Batidas da referência (vídeo de 3,3 s): pente sai, encaixa, mão volta. No jogo a recarga dura 2,5 s e elas encolhem juntas. */
 export const BATIDAS = Object.freeze({ total: 3.3, agarra: 1.0, sai: 1.292, encaixa: 2.75, volta: 3.292 });
+// tempo da referência → tempo do clipe `reloading`, cuja mão chega ao pente em 0,6 s e o encaixa em 1,6 s
+const RELOGIO = [[0, 0], [BATIDAS.agarra, 0.6], [BATIDAS.sai, 0.68], [2.0, 1.2], [BATIDAS.encaixa, 1.62], [BATIDAS.volta, 3.0], [BATIDAS.total, 3.3]];
+const PENTE = new THREE.Vector3(0.012, -0.05, 0.112);      // meio do pente, no espaço da arma em metros
 const PUNHO = new THREE.Vector3(0.0095, -0.004, -0.066);   // meio do punho: a origem da arma cai no guarda-mato, 7 cm à frente
 
 const PALMA_NA_GUARDA = new THREE.Vector3(1.2, 8.0, 0.4);   // cm no osso da mão: o ponto que o IK leva ao apoio da tabela gerada
@@ -27,6 +30,7 @@ const MAO_NA_GUARDA = (() => { const Q = () => new THREE.Quaternion(), E = (x, y
 
 const suave = (x) => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
 const freia = (x) => 1 - (1 - Math.max(0, Math.min(1, x))) ** 3;
+const naTabela = (tab, x) => { let i = 1; while (i < tab.length - 1 && tab[i][0] < x) i++; const [a, b] = [tab[i - 1], tab[i]]; return a[1] + (b[1] - a[1]) * Math.max(0, Math.min(1, (x - a[0]) / (b[0] - a[0]))); };
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3();
 
 export class Porte3P {
@@ -98,7 +102,7 @@ export class Porte3P {
     const { _reloadT: t, _reloadDur: d } = c, cam = this._camada, ref = Math.min(1, t / d) * BATIDAS.total;
     this.tempoRef = ref;
     this.kRecarga = suave(t / RECARGA_ENTRA_S) * suave((d - t) / RECARGA_SAI_S);
-    const tc = ref / BATIDAS.total * cam.dur;
+    const tc = liga(4) ? naTabela(RELOGIO, ref) : ref / BATIDAS.total * cam.dur;
     const hips = c.torso?.hips;
     cam.ossos.forEach(({ bone, trilha }, i) => {
       _q.fromArray(trilha.evaluate(tc));
@@ -113,18 +117,29 @@ export class Porte3P {
   /* Orientação de mundo da arma: k=1 é a regra do cano, k=0 é a mão do clipe. */
   orienta(maoMundo, regra) { return this.k >= 1 ? regra : regra.slerp(_q.copy(maoMundo).multiply(this.pegada), 1 - this.k); }
 
-  /* Mão de apoio no guarda-mão, com o pulso girado; na recarga ela solta e segue o clipe. Devolve true para deixar o IK de hoje rodar. */
+  /* Mão de apoio: guarda-mão → pente (sai) → livre, no bolso do clipe → pente (encaixa) → guarda-mão.
+     Fora da recarga fica no guarda-mão. Devolve true para deixar o IK de hoje rodar. */
   maoEsquerda(ik) {
-    if (this.recarregando) { this._aperta(0); return false; }
-    if (!this._apoio) return true;
-    this._aperta(1);
-    const { chain, end, gun } = ik;
+    const rec = this.recarregando;
+    if (!rec && !this._apoio) return true;
+    if (rec && !liga(4)) { this._aperta(0); return false; }
+    const r = this.tempoRef, esc = ik.gun.scale.x || 1, B = BATIDAS;
+    const noPente = !rec ? 0 : r < 2 ? suave((r - 0.35) / (B.agarra - 0.35)) : 1 - suave((r - B.encaixa) / (B.volta - B.encaixa));
+    const preso = !rec ? 1 : r < 2 ? 1 - suave((r - B.sai) / 0.33) : suave((r - (B.encaixa - 0.45)) / 0.45);
+    this.kEsq = preso; this._aperta(preso);
+    if (preso <= 0.001) return false;
+    const { chain, end, gun } = ik, ap = this._apoio;
     gun.updateWorldMatrix(true, false); end.updateWorldMatrix(true, false);
-    for (const b of [...chain, end]) this.ctrl._guardarTpPose(b);
+    _v.copy(ik.fore).lerp(_v2.copy(PENTE).divideScalar(esc), noPente); gun.localToWorld(_v);
+    if (preso < 1) _v.lerp(end.localToWorld(_v2.copy(ik.endOffset)), 1 - preso);
+    for (const b of chain) this.ctrl._guardarTpPose(b);
     this.ctrl._tpFrontPoseAtiva = true;
+    if (!ap) { solveCCDIK(chain, end, _v, { iterations: 14, endOffset: ik.endOffset }); return false; }
     // o pulso gira até os dedos cruzarem o cano; no clipe eles correm quase ao longo dele
-    gun.localToWorld(_v.copy(ik.fore)); gun.getWorldQuaternion(_q2).multiply(MAO_NA_GUARDA);
-    _v.sub(_v2.copy(ik.endOffset).multiplyScalar(this._apoio.escala).applyQuaternion(_q2));
+    this.ctrl._guardarTpPose(end);
+    end.getWorldQuaternion(_q2); gun.getWorldQuaternion(_q3).multiply(MAO_NA_GUARDA);
+    _q2.slerp(_q3, preso * (1 - noPente));
+    _v.sub(_v2.copy(ik.endOffset).multiplyScalar(ap.escala).applyQuaternion(_q2));
     solveCCDIK(chain, end, _v, { iterations: 14 });
     end.parent.getWorldQuaternion(_q3); end.quaternion.copy(_q3.invert().multiply(_q2)); end.updateMatrixWorld(true);
     return false;
