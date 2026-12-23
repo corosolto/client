@@ -722,8 +722,11 @@ function diffKey(settings, cenario = null) {
   return DIFF_MUL[k] !== undefined ? k : 'normal';
 }
 function diffMul(settings, cenario = null) { return DIFF_MUL[diffKey(settings, cenario)]; }
-function rollBotSkill(mul = 1) {
-  let r = Math.random();
+/* Sorteio das REGRAS. Visual (partícula, textura, som) fica no Math.random: efeito novo não
+   pode mudar a partida. Régua: tools/eval/partida-independente-check.mjs. */
+const sorteiaRegra = (game) => (game._sorteio ? game._sorteio() : Math.random());
+function rollBotSkill(mul = 1, sorteia = Math.random) {
+  let r = sorteia();
   for (const s of BOT_SKILLS) { if (r < s.p) return s.skill * mul; r -= s.p; }
   return BOT_SKILLS[0].skill * mul;
 }
@@ -733,12 +736,12 @@ function botTier(skill) { return skill < 0.75 ? 'ruim' : skill < 1.05 ? 'medio' 
 
 /* Roster da partida, uma fonte só: main.js sorteia ANTES do preload e o Game consome o mesmo
    sorteio. SEMPRE `want` por lado — facção sem elenco repete e avisa; time menor nunca. */
-const _cyclePool = (pool, n) => {
+const _cyclePool = (pool, n, sorteia) => {
   const emb = pool.slice();
-  for (let i = emb.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [emb[i], emb[j]] = [emb[j], emb[i]]; }
+  for (let i = emb.length - 1; i > 0; i--) { const j = (sorteia() * (i + 1)) | 0; [emb[i], emb[j]] = [emb[j], emb[i]]; }
   return Array.from({ length: Math.max(0, n) }, (_, i) => emb[i % emb.length]).filter(Boolean);
 };
-const _rosterPool = (pool, want, quem, fallback, pinned = []) => {
+const _rosterPool = (pool, want, quem, fallback, pinned, sorteia) => {
   let src = pool;
   if (!src.length) {
     src = fallback.filter(Boolean);
@@ -752,7 +755,7 @@ const _rosterPool = (pool, want, quem, fallback, pinned = []) => {
   const head = pinned.slice(0, Math.max(0, want));
   let draw = head.length ? src.filter((c) => !head.includes(c)) : src;
   if (!draw.length) draw = src;
-  const out = [...head, ..._cyclePool(draw, want - head.length)];
+  const out = [...head, ..._cyclePool(draw, want - head.length, sorteia)];
   while (out.length < want) out.push(src[out.length % src.length]);   // rede de segurança
   return out.slice(0, want);
 };
@@ -771,7 +774,7 @@ const _pinnedDefs = (ids, doLado, usados) => (ids || [])
   .filter((c) => c && doLado(c) && !usados.has(c.id));
 /* teamSize número = N por lado (contrato do arnês); objeto {allies, enemies} = formato
    livre SEM contar o jogador (1v4 = {allies:0, enemies:4}). `pinned` = escalação. */
-export function pickMatchRoster(playerFaction, enemyFaction, teamSize, playerCharId, dedicado = false, pinned = null) {
+export function pickMatchRoster(playerFaction, enemyFaction, teamSize, playerCharId, dedicado = false, pinned = null, sorteia = Math.random) {
   const want = typeof teamSize === 'number'
     ? { ally: Math.max(0, teamSize - (dedicado ? 0 : 1)), enemy: teamSize }
     : { ally: Math.max(0, teamSize.allies | 0), enemy: Math.max(0, teamSize.enemies | 0) };
@@ -779,23 +782,23 @@ export function pickMatchRoster(playerFaction, enemyFaction, teamSize, playerCha
   const others = allies.filter(c => c.id !== playerCharId);
   const pinAlly = _pinnedDefs(pinned && pinned.ally, _doLado(playerFaction), new Set([playerCharId]));
   const allyDefs = _rosterPool(others.length ? others : allies,
-    want.ally, `aliados (${playerFaction})`, CHARACTERS.filter(c => c.id !== playerCharId && _sorteavel(c)), pinAlly);
+    want.ally, `aliados (${playerFaction})`, CHARACTERS.filter(c => c.id !== playerCharId && _sorteavel(c)), pinAlly, sorteia);
   const usados = new Set([playerCharId, ...allyDefs.map(d => d.id)]);
   const enemies = CHARACTERS.filter((c) => _doLado(enemyFaction)(c) && _sorteavel(c));
   const pinEnemy = _pinnedDefs(pinned && pinned.enemy, _doLado(enemyFaction), usados);
   const enemiesLivres = enemies.filter(c => !usados.has(c.id));
   return {
     allyDefs,
-    enemyDefs: _rosterPool(enemiesLivres.length >= want.enemy ? enemiesLivres : enemies, want.enemy, `inimigos (${enemyFaction})`, CHARACTERS.filter(_sorteavel), pinEnemy),
+    enemyDefs: _rosterPool(enemiesLivres.length >= want.enemy ? enemiesLivres : enemies, want.enemy, `inimigos (${enemyFaction})`, CHARACTERS.filter(_sorteavel), pinEnemy, sorteia),
   };
 }
 
 /* Elenco da Operação Flávio: VIP Zero Um como corpo A MAIS no lado B (N escoltas + VIP), com
    sorteio de reposição do mesmo pool dos bots. Um ponto só para o SP (main.js) e o nó/arnês
    (Game sem matchRoster). Régua: tools/eval/operacao-flavio-vaga-check.mjs. */
-export function elencoDaEscolta(roster, lado, personagem) {
+export function elencoDaEscolta(roster, lado, personagem, sorteia = Math.random) {
   return elencoOperacaoFlavio(roster, lado, personagem, byId('senador'),
-    CHARACTERS.filter((c) => _sorteavel(c) && podeNoLado(c, 'B')));
+    CHARACTERS.filter((c) => _sorteavel(c) && podeNoLado(c, 'B')), sorteia);
 }
 
 /* Pool dos bots em modo `all`: uma fonte só para o sorteio da partida (pickMatchWeapons) e
@@ -836,7 +839,8 @@ export function aplicarCenarioVida(game, cenario) {
 }
 
 export class Game {
-  constructor({ renderer, textures, sfx, settings, cenario = null, playerCharId, playerSkinId = null, playerEyewearId = null, playerGloveId = null, playerWeaponSkins = {}, playerKnifeSkinId = null, playerTeam, playerFaction, enemyFaction, nickname, mapId, ctf, arena = false, roundsMax, testMode = false, mobile = false, matchRoster = null, matchWeapons = null, onQuit, onMatchEnd, onTrainingFrames, recordTraining = false, dedicated = false, mpFactory = null, net = null, economia = false }) {
+  constructor({ renderer, textures, sfx, settings, cenario = null, playerCharId, playerSkinId = null, playerEyewearId = null, playerGloveId = null, playerWeaponSkins = {}, playerKnifeSkinId = null, playerTeam, playerFaction, enemyFaction, nickname, mapId, ctf, arena = false, roundsMax, testMode = false, mobile = false, matchRoster = null, matchWeapons = null, onQuit, onMatchEnd, onTrainingFrames, recordTraining = false, dedicated = false, mpFactory = null, net = null, economia = false, sorteio = null }) {
+    this._sorteio = sorteio;
     this._ctfOpt = ctf;
     this._arenaOpt = arena;
     /* Texturas criadas POR ESTA PARTIDA (sangue, fumaça, bandeira, zona, decalques).
@@ -1010,8 +1014,8 @@ export class Game {
     // Equilíbrio de times: o roster (regra de N×N garantido, repete com aviso se a facção não
     // tem elenco — ver pickMatchRoster) vem sorteado do main.js ou é sorteado aqui (arnês/testes).
     const vipExtra = !matchRoster && this.world.mode === 'escort';   // VIP é corpo a mais em B (elencoDaEscolta)
-    const roster = matchRoster || pickMatchRoster(this.playerFaction, this.enemyFaction, teamSize, playerCharId, this.dedicated);
-    if (vipExtra) elencoDaEscolta(roster, playerTeam, playerCharId);
+    const roster = matchRoster || pickMatchRoster(this.playerFaction, this.enemyFaction, teamSize, playerCharId, this.dedicated, null, () => sorteiaRegra(this));
+    if (vipExtra) elencoDaEscolta(roster, playerTeam, playerCharId, () => sorteiaRegra(this));
     const { allyDefs, enemyDefs } = roster;
     const mkBot = (def, team, i) => {
       // arma sorteada no main.js (que preloadou por ela); sem lista, sorteia aqui. Contador
@@ -1026,12 +1030,12 @@ export class Game {
         mesh: c, pos: new THREE.Vector3(), yaw: 0, hp: 100, alive: true,
         respawnAt: 0, protUntil: 0, kills: 0, deaths: 0,
         crouchF: 0,
-        target: null, reactAt: 0, nextShotAt: 0, skill: rollBotSkill(this._diffMul) * (0.9 + Math.random() * 0.2), weapon: wpn,
+        target: null, reactAt: 0, nextShotAt: 0, skill: rollBotSkill(this._diffMul, () => sorteiaRegra(this)) * (0.9 + sorteiaRegra(this) * 0.2), weapon: wpn,
         _meshWeapon: wpn, _armaAlvo: alvo,
         mag: (WEAPONS[wpn] && WEAPONS[wpn].mag) || 30, aimErr: 0.2, burst: 0, alertUntil: 0,
-        path: null, pathIdx: 0, repathAt: 0, roamIdx: 0, phase: 0, think: Math.random() * 0.2,
-        deadT: 0, strafeT: Math.random() * 10, revealedAt: -99,
-        crouchBias: Math.random() < 0.45, // ~half the bots hold angles crouched (AWPer style)
+        path: null, pathIdx: 0, repathAt: 0, roamIdx: 0, phase: 0, think: sorteiaRegra(this) * 0.2,
+        deadT: 0, strafeT: sorteiaRegra(this) * 10, revealedAt: -99,
+        crouchBias: sorteiaRegra(this) < 0.45, // quase metade dos bots segura ângulo agachada
       };
       bot.tier = botTier(bot.skill);   // tier visível (killfeed/scoreboard): o jogador aprende quem é perigoso
       this._makeTeamMark(bot);         // halo no chão + chevron na cabeça (ver _makeTeamMark)
@@ -3027,8 +3031,8 @@ export class Game {
       const s = list[slot % list.length];
       // y vem do MAPA (`_spawnY`), medido no ponto JÁ com o jitter — spawn em plataforma
       // (depósito do mezanino da Havan) nasce em cima dela, não embaixo. Ordem das duas
-      // chamadas de Math.random() preservada: o harness depende dela para ser determinístico.
-      const jx = s.x + (Math.random() - .5), jz = s.z + (Math.random() - .5);
+      // chamadas de sorteiaRegra preservada: o harness depende dela para ser determinístico.
+      const jx = s.x + (sorteiaRegra(this) - .5), jz = s.z + (sorteiaRegra(this) - .5);
       ent.pos.set(jx, this._spawnY(jx, jz), jz);
       ent.hp = 100; ent.alive = true; ent.respawnAt = 0; ent.protUntil = 0;
       // Rodada nova elimina a trajetória anterior e os buffers de salto em todos os slots.
@@ -3655,7 +3659,7 @@ export class Game {
     p.team = newTeam;
     // rebalanceia 4×4: um bot do time novo deserta pro time velho
     const candidates = this.bots.filter(b => b.team === newTeam && !b._objectiveNpc);
-    const swapBot = candidates[(Math.random() * candidates.length) | 0];
+    const swapBot = candidates[(sorteiaRegra(this) * candidates.length) | 0];
     if (swapBot) {
       swapBot.team = oldTeam;
       const emCampo = new Set(this.bots.map(b => b.def?.id));
@@ -3665,7 +3669,7 @@ export class Game {
       // prefere GLB já carregado no preload da partida; fora dele o bot cairia no procedural
       const carregados = defs.filter(c => hasModel(c.id));
       const pool = carregados.length ? carregados : defs;
-      const newDef = pool[(Math.random() * pool.length) | 0];
+      const newDef = pool[(sorteiaRegra(this) * pool.length) | 0];
       swapBot.def = newDef; swapBot.name = newDef.name;
       this.scene.remove(swapBot.mesh.group);
       // GLB clones share geometry with the cached template — never dispose it here.
@@ -3681,7 +3685,7 @@ export class Game {
       this._equiparArmadura(swapBot);
       // Arenas do construtor podem ter 2 spawns por lado — nunca assuma 4.
       const spawnsTroca = this.world.spawns[oldTeam] || [];
-      const s = spawnsTroca.length ? spawnsTroca[(Math.random() * spawnsTroca.length) | 0] : this._pickSpawn(oldTeam, swapBot);
+      const s = spawnsTroca.length ? spawnsTroca[(sorteiaRegra(this) * spawnsTroca.length) | 0] : this._pickSpawn(oldTeam, swapBot);
       swapBot.pos.set(s.x, this._spawnY(s.x, s.z), s.z);
       swapBot.yaw = this._spawnYaw(s, oldTeam, true);
       swapBot.mesh.group.rotation.set(0, swapBot.yaw, 0);
@@ -3691,7 +3695,7 @@ export class Game {
     // respawn do jogador no lado novo
     // Arenas do construtor podem ter 2 spawns por lado — nunca assuma 4.
     const spawnsLado = this.world.spawns[newTeam] || [];
-    const s = spawnsLado.length ? spawnsLado[(Math.random() * spawnsLado.length) | 0] : this._pickSpawn(newTeam, p);
+    const s = spawnsLado.length ? spawnsLado[(sorteiaRegra(this) * spawnsLado.length) | 0] : this._pickSpawn(newTeam, p);
     p.pos.set(s.x, this._spawnY(s.x, s.z), s.z); p.vel.set(0, 0, 0);
     // O teleporte invalida a trajetória absoluta do lado anterior.
     p.mantle = null; p.mantleF = 0; p._spaceHeld = false; p._mantleScanAt = 0;
@@ -4204,8 +4208,8 @@ export class Game {
     const pat = RECOIL_PATTERN[RECOIL_CLASS[wid] || 'semi'];
     const [px, py] = pat[Math.min(29, p.sprayI || 0)];
     const g = (REC_DEG[wid] ?? 1.4) * D2R * (p.scoped ? 0.68 : 1) * (1 - 0.25 * p.crouchF);
-    const vy = g * py * (1 + (Math.random() - 0.5) * 0.6);
-    const hx = g * px * (1 + (Math.random() - 0.5) * 0.6);
+    const vy = g * py * (1 + (sorteiaRegra(this) - 0.5) * 0.6);
+    const hx = g * px * (1 + (sorteiaRegra(this) - 0.5) * 0.6);
     st.ty += vy * (1 - REC.perm); st.tx += hx * (1 - REC.perm);
     p.pitch = Math.max(-1.45, Math.min(1.45, p.pitch + vy * REC.perm));   // mesmo clamp do mouse-look
     p.yaw -= hx * REC.perm;
@@ -4267,7 +4271,7 @@ export class Game {
     const servidorDesenha = this.online && !!this._mp?._evOn;
     const cone = servidorDesenha ? [] : coneDoDisparo(
       { crouchF: p.crouchF, sp: sp0, grounded: p.grounded, adsF, bloom: this.bloom, scoped: p.scoped },
-      w, Math.random);
+      w, () => sorteiaRegra(this));
     for (let i = 0; i < cone.length; i++) {
       const o = cone[i];
       const dir = GUNFEEL
@@ -4351,7 +4355,7 @@ export class Game {
   _botMelee(b, e) {
     const W = WEAPONS[b.weapon] || WEAPONS.knife;
     const alcance = this._meleeRange(b.weapon) || WEAPONS.knife.range;
-    b.nextShotAt = this.time + (W.rate || 0.55) * (1 + Math.random() * 0.5) / Math.max(0.5, b.skill);
+    b.nextShotAt = this.time + (W.rate || 0.55) * (1 + sorteiaRegra(this) * 0.5) / Math.max(0.5, b.skill);
     b.revealedAt = this.time;
     b.burst = 0;
     this.sfx.knife();
@@ -4473,7 +4477,7 @@ export class Game {
   _dispararBot(bot, from, dir, W, permiteCabeca = false) {
     if (!W.pellets) return this._resolverTiroBot(bot, from, dir, W, permiteCabeca);
     const cone = coneDoDisparo({ crouchF: bot.crouchF || 0, sp: Math.hypot(bot.vel?.x || 0, bot.vel?.z || 0),
-      grounded: bot.grounded !== false, adsF: bot._adsF || 0, bloom: 0, scoped: !!bot.scoped }, W, Math.random);
+      grounded: bot.grounded !== false, adsF: bot._adsF || 0, bloom: 0, scoped: !!bot.scoped }, W, () => sorteiaRegra(this));
     const orientacao = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, -1), dir);
     const peso = Math.min(W.pellets, 6) * .55 / cone.length, porAtor = new Map(), raios = [];
     let bruto = 0;
@@ -4749,7 +4753,7 @@ export class Game {
       // cima ele paga reação + foco do zero, como se tivesse acabado de te ver.
       ent._losLost = true; ent._lostAt = this.time;
       const sk = Math.max(0.4, ent.skill || 1);
-      ent.reactAt = this.time + (BOT_FAIR ? Math.max(BOT_REACT_MIN, 0.22 + Math.random() * 0.3) : 0.15);
+      ent.reactAt = this.time + (BOT_FAIR ? Math.max(BOT_REACT_MIN, 0.22 + sorteiaRegra(this) * 0.3) : 0.15);
       ent.focusUntil = ent.reactAt + (BOT_FAIR ? BOT_FOCUS_MIN + 0.18 / sk : 0);
       ent.aimErr = Math.max(ent.aimErr || 0, 0.16);   // levou tiro pelas costas: mira totalmente fora
     }
@@ -6385,9 +6389,9 @@ export class Game {
         .sort((a, c) => a.d - c.d);
       if (cap.length) {
         // 60% vai no mais perto; resto se espalha pelo roamSeed pra cobrir vários pontos
-        b.ctfPt = (Math.random() < 0.6 ? cap[0] : cap[b.roamSeed % cap.length]).i;
+        b.ctfPt = (sorteiaRegra(this) < 0.6 ? cap[0] : cap[b.roamSeed % cap.length]).i;
       } else b.ctfPt = 1;   // tudo nosso (raro no meio do round): segura o meio
-      b.ctfRepick = this.time + 8 + Math.random() * 4;
+      b.ctfRepick = this.time + 8 + sorteiaRegra(this) * 4;
       b.path = null;
     } else if (this.time > (b.ctfRepick || 0)) b.ctfRepick = this.time + 8;   // alvo válido: segue nele (anti-flip)
     const pt = pts[b.ctfPt];
@@ -6413,9 +6417,9 @@ export class Game {
         // varredura por SETORES com dwell: escolhe um rumo, para 1,4-2,8 s olhando pra ele,
         // depois vira pro próximo. Lê como sentinela; girar sem parar lê como bug.
         if (this.time > (b._scanAt || 0)) {
-          b._scanAt = this.time + 2.6 + Math.random() * 2.2;   // dwell longo: sentinela para e OLHA
+          b._scanAt = this.time + 2.6 + sorteiaRegra(this) * 2.2;   // dwell longo: sentinela para e OLHA
           const base = Math.atan2((this.player.pos.x - b.pos.x), (this.player.pos.z - b.pos.z));
-          b._scanYaw = base + (Math.random() - 0.5) * 1.25;   // ±36° em torno da direção da briga
+          b._scanYaw = base + (sorteiaRegra(this) - 0.5) * 1.25;   // ±36° em torno da direção da briga
         }
         let sdy = (b._scanYaw === undefined ? b.yaw : b._scanYaw) - b.yaw;
         while (sdy > Math.PI) sdy -= Math.PI * 2; while (sdy < -Math.PI) sdy += Math.PI * 2;
@@ -6498,7 +6502,7 @@ export class Game {
           b._sideDir = fdy >= 0 ? 1 : -1;
           b._sideUntil = this.time + 0.5;
           b.repathAt = this.time + 0.25;
-        } else { b.yaw += (Math.random() < 0.5 ? 1 : -1) * (0.8 + Math.random()); b.repathAt = 0; }
+        } else { b.yaw += (sorteiaRegra(this) < 0.5 ? 1 : -1) * (0.8 + sorteiaRegra(this)); b.repathAt = 0; }
         b.path = null;
       }
     } else { b._stuckT = 0; b._stuckSide = 0; }
@@ -8014,8 +8018,8 @@ export class Game {
     const mode = this._wpnMode();
     if (mode === 'awp') return 'awp';
     if (mode === 'knife') return 'knife';
-    if (mode === 'pistols') return Math.random() < 0.5 ? 'pistol' : 'deagle';
-    return BOT_WEAPON_POOL[(Math.random() * BOT_WEAPON_POOL.length) | 0];
+    if (mode === 'pistols') return sorteiaRegra(this) < 0.5 ? 'pistol' : 'deagle';
+    return BOT_WEAPON_POOL[(sorteiaRegra(this) * BOT_WEAPON_POOL.length) | 0];
   }
   // Modo restrito não tem pickup de outra arma no mapa, então reserva finita = partida
   // acabada quando zera. Fica infinita a RESERVA, não o pente: a recarga segue cobrando.
@@ -8185,7 +8189,7 @@ export class Game {
     const list = this.objective?.spawnCandidates?.(team) || this.world.spawns[team] || [];
     if (!list.length) return { x: 0, z: 0 };
     const foes = this.combatants.filter(c => c.alive && c.team !== team);
-    if (!foes.length) return list[(Math.random() * list.length) | 0];
+    if (!foes.length) return list[(sorteiaRegra(this) * list.length) | 0];
     let best = null, bestScore = -1e9;
     for (const s of list) {
       // custo controlado: 1 raycast por spawn (só contra o inimigo MAIS PRÓXIMO), não N —
@@ -8199,7 +8203,7 @@ export class Game {
       const seen = nearest && near < 60 &&
         this._losClear(eye, this._olhoAlvo(nearest));
       // ruído pequeno pra não usar SEMPRE o mesmo canto quando o mapa está calmo
-      const score = Math.min(near, 45) - (seen ? 30 : 0) + Math.random() * 4;
+      const score = Math.min(near, 45) - (seen ? 30 : 0) + sorteiaRegra(this) * 4;
       if (score > bestScore) { bestScore = score; best = s; }
     }
     return best || list[0];
@@ -8641,7 +8645,7 @@ export class Game {
     if (b.think <= 0) {
       // think ESCALONADO (0.10-0.22s) em vez de 0.16 travado: 8 bots pensando no mesmo frame
       // dão um pico de raycast e, pior, reagem todos juntos (leitura de "enxame sincronizado").
-      b.think = 0.10 + Math.random() * 0.12;
+      b.think = 0.10 + sorteiaRegra(this) * 0.12;
       // Alcance de visão: base 45m, 82m com luneta (o jogador de AWP a 100m era literalmente
       // impune — o bot não podia nem SABER que estava sendo alvejado), 64m quando alerta
       // (levou tiro ou ouviu tiro perto nos últimos segundos).
@@ -8677,8 +8681,8 @@ export class Game {
           // dentro de uma janela de 30ms e nunca "cochilava". Agora é uma distribuição com
           // MODA e CAUDA (soma de 3 uniformes = quase-normal + 12% de lapso de atenção):
           // 'bom' fica ~230ms típico, mas erra pra 600ms de vez em quando, como gente.
-          const g = (Math.random() + Math.random() + Math.random()) / 3;   // ~normal em [0,1]
-          const lapse = Math.random() < 0.12 ? 0.28 + Math.random() * 0.35 : 0;
+          const g = (sorteiaRegra(this) + sorteiaRegra(this) + sorteiaRegra(this)) / 3;   // ~normal em [0,1]
+          const lapse = sorteiaRegra(this) < 0.12 ? 0.28 + sorteiaRegra(this) * 0.35 : 0;
           // PISO de reação: sem ele o tier 'muito bom' reagia em 90 ms — abaixo do reflexo
           // humano (~180-250 ms), que é literalmente a definição de "parece cheater".
           const react = (0.13 + g * 0.34) / Math.max(0.4, b.skill) + lapse;
@@ -8761,7 +8765,7 @@ export class Game {
       const ord = Math.max(0, mates.indexOf(b)), n = Math.max(1, mates.length);
       const x0 = B.minX + m, x1 = B.maxX - m;
       b.laneX = this.__mutBotLanes
-        ? x0 + (x1 - x0) * Math.random()
+        ? x0 + (x1 - x0) * sorteiaRegra(this)
         : x0 + (x1 - x0) * (n === 1 ? 0.5 : ord / (n - 1));
       b.roamSeed = ord;
     }
@@ -8795,12 +8799,12 @@ export class Game {
       // longa distância (e mais ainda quem agacha) segura a posição por 1-3s — dá pra "ver o
       // bot parado mirando", como pedido, e não vira só um walk-strafe infinito.
       if (this.time > (b._holdDecide || 0)) {
-        b._holdDecide = this.time + 1.2 + Math.random() * 1.5;
+        b._holdDecide = this.time + 1.2 + sorteiaRegra(this) * 1.5;
         // NÃO PLANTA DENTRO DO BOLO: com 2+ colegas a menos de 3 m (b._crowd, contado no
         // _botSeparation), segurar ângulo é o que transforma o funil da porta num monte de
         // bonecos parados. Quem está no aperto se mexe — abre espaço e a pilha se desfaz.
         const crowded = BOT_CROWD && (b._crowd || 0) >= BOT_CROWD_HOLD;
-        b.holdUntil = (!crowded && dist > 16 && Math.random() < (b.crouchBias ? 0.6 : 0.4)) ? this.time + 1.0 + Math.random() * 1.8 : 0;
+        b.holdUntil = (!crowded && dist > 16 && sorteiaRegra(this) < (b.crouchBias ? 0.6 : 0.4)) ? this.time + 1.0 + sorteiaRegra(this) * 1.8 : 0;
       }
       /* PIVÔ PARADO = a "pirueta" que o dono vê. Segurar ângulo é bom; segurar ângulo
          enquanto o alvo dá a volta em você não é — o bot fica plantado girando 360° no
@@ -8815,10 +8819,10 @@ export class Game {
         b._adv = 0;
         b._lat = 0;
       } else if (this.time > (b._jukeAt || 0)) {
-        b._jukeAt = this.time + (BOT_MOVE2 ? 1.9 + Math.random() * 1.7 : 1.1 + Math.random() * 1.3);
-        const r = Math.random();
+        b._jukeAt = this.time + (BOT_MOVE2 ? 1.9 + sorteiaRegra(this) * 1.7 : 1.1 + sorteiaRegra(this) * 1.3);
+        const r = sorteiaRegra(this);
         b._adv = r < 0.45 ? 0 : (r < 0.75 ? (BOT_MOVE2 ? 0.55 : 0.5) : (BOT_MOVE2 ? -0.55 : -0.5));
-        b._lat = BOT_MOVE2 ? 0 : (Math.random() < 0.5 ? 0 : (Math.random() < 0.5 ? -0.4 : 0.4));
+        b._lat = BOT_MOVE2 ? 0 : (sorteiaRegra(this) < 0.5 ? 0 : (sorteiaRegra(this) < 0.5 ? -0.4 : 0.4));
       }
       /* BANDA DE DISTÂNCIA COM HISTERESE. O degrau anterior era `dist>20 ? … : dist<8 ? -1`:
          dois limiares SEM histerese, num alvo que se mexe. O bot fechava até 8 m, recuava até
@@ -8982,7 +8986,7 @@ export class Game {
       moving = Math.max(moving, Math.min(1, Math.abs(approach) + Math.abs(strafe)));
       // #23: bots jogam fumaça de vez em quando (cobrir avanço / quebrar linha de tiro).
       if (b.smokes === undefined) b.smokes = 2;
-      if (b.smokes > 0 && this.time > (b._nextNade || 0) && dist > 16 && dist < 55 && Math.random() < dt * 0.12) {
+      if (b.smokes > 0 && this.time > (b._nextNade || 0) && dist > 16 && dist < 55 && sorteiaRegra(this) < dt * 0.12) {
         b.smokes--; b._nextNade = this.time + 10;
         const from = this._botEye(b);
         const tgt = this._olhoAlvo(e);
@@ -9013,7 +9017,7 @@ export class Game {
         // rajadas pra reassentar a mira, que é o "re-aquisição entre rajadas" que faltava.
         const rate = (snip0 ? 1.2 : 2.0) * Math.max(0.4, b.skill);
         b.aimErr = floorErr + ((b.aimErr === undefined ? 0.2 : b.aimErr) - floorErr) * Math.exp(-rate * dt);
-        b.aimErr = Math.max(0.002, b.aimErr + (Math.random() - 0.5) * 0.02 * dt);   // micro-tremor
+        b.aimErr = Math.max(0.002, b.aimErr + (sorteiaRegra(this) - 0.5) * 0.02 * dt);   // micro-tremor
         // FLASH: enquanto durar a cegueira o erro não desce de FLASH_ERRO_MIRA (≈34°, nada
         // acerta); no último 1 s ele solta aos poucos e a mira volta a arrastar do zero.
         const cegoResta = (b.cegoAte || 0) - this.time;
@@ -9059,20 +9063,20 @@ export class Game {
         b.revealedAt = this.time;
         // cadência: dentro da rajada = a da ARMA; entre rajadas, pausa humana por skill.
         if (Wb.auto) {
-          if (b.burst > 0) { b.burst--; b.nextShotAt = this.time + Wb.rate * (1 + Math.random() * 0.15); }
+          if (b.burst > 0) { b.burst--; b.nextShotAt = this.time + Wb.rate * (1 + sorteiaRegra(this) * 0.15); }
           else {
             // RAJADA CURTA (ver BOT_SPRAY_K/b): era 1-6 tiros e MAIOR de perto — a rajada de
             // 6 tiros a 8 m entregava 4 acertos em 0,25 s. Agora 1-3 tiros, e a mais curta é
             // justamente a de perto, onde cada acerto dói mais.
-            b.burst = BOT_FAIR ? (dist < 14 ? 1 : 2) + ((Math.random() * 2) | 0)
-              : 1 + ((Math.random() * (dist < 14 ? 5 : 3)) | 0);
-            const pause = (BOT_FAIR ? BOT_BURST_PAUSE + Math.random() * 0.6 : 0.35 + Math.random() * 0.55) / Math.max(0.5, b.skill);
+            b.burst = BOT_FAIR ? (dist < 14 ? 1 : 2) + ((sorteiaRegra(this) * 2) | 0)
+              : 1 + ((sorteiaRegra(this) * (dist < 14 ? 5 : 3)) | 0);
+            const pause = (BOT_FAIR ? BOT_BURST_PAUSE + sorteiaRegra(this) * 0.6 : 0.35 + sorteiaRegra(this) * 0.55) / Math.max(0.5, b.skill);
             /* Escort formation caps burst pauses at 1.5 s; regroup keeps normal cadence. */
             b.nextShotAt = this.time + (BOT_FAIR && objectiveDestination && !formationPull ? Math.min(pause, 1.5) : pause);
           }
         } else {
           // semi-auto: 0,3 s entre tiros de escopeta de 30 de dano também era melt.
-          b.nextShotAt = this.time + Math.max(Wb.rate, (sniper ? 0.85 : (BOT_FAIR ? 0.55 : 0.3)) + Math.random() * (BOT_FAIR ? 0.6 : 0.5)) / Math.max(0.5, b.skill);
+          b.nextShotAt = this.time + Math.max(Wb.rate, (sniper ? 0.85 : (BOT_FAIR ? 0.55 : 0.3)) + sorteiaRegra(this) * (BOT_FAIR ? 0.6 : 0.5)) / Math.max(0.5, b.skill);
         }
         if ((Wb.mag || 0) > 0 && b.mag <= 0) { b.reloadUntil = this.time + (Wb.reload || 2.4); b.mag = Wb.mag; b.burst = 0; b.mesh?.ctrl?.reload?.(Wb.reload || 2.4); }
         b.aimErr += (Wb.recoil || 0.01) * (Wb.auto ? 0.6 : 0.4);   // cada tiro tira a mira do lugar (rajada abre)
@@ -9081,14 +9085,14 @@ export class Game {
         const tdist = Math.max(1, from.distanceTo(teye));
         // tamanho angular do alvo (meia-largura de tronco ~0.5 m)
         const halfAng = Math.atan2(0.5, tdist);
-        const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
+        const gauss = () => (sorteiaRegra(this) + sorteiaRegra(this) + sorteiaRegra(this) - 1.5) / 1.5;
         const ox = gauss() * b.aimErr, oy = gauss() * b.aimErr * 0.8;
         const off = Math.hypot(ox, oy);
         const acertoAngular = off < halfAng;
         // CABEÇA: continua sendo consequência de mirar bem (off pequeno), mas com TETO
         // absoluto de 7% — sem isso o bot 'bom' virava o cheater que o dono descreveu.
         const hsChance = BOT_FAIR ? Math.min(BOT_HS_MAX, 0.05 * b.skill) : 0.16 * b.skill;
-        const sorteioCabeca = acertoAngular && off < halfAng * 0.35 && Math.random() < hsChance;
+        const sorteioCabeca = acertoAngular && off < halfAng * 0.35 && sorteiaRegra(this) < hsChance;
         const dir = direcaoDesviada(from, teye, ox, oy);
         const resultado = this._dispararBot(b, from, dir, Wb, sorteioCabeca);
         const hit = !!resultado?.ent;
@@ -9208,7 +9212,7 @@ export class Game {
             // física real (_collide) e escolhemos a que anda mais, com desempate a favor da
             // direção MAIS PARECIDA COM A ATUAL: ele sai andando, quase sem girar.
             b._escapeUntil = this.time + 1.0;
-            b._escapeYaw = BOT_MOVE2 ? this._freeYaw(b, 3.0, ...escortDir) : Math.random() * Math.PI * 2;
+            b._escapeYaw = BOT_MOVE2 ? this._freeYaw(b, 3.0, ...escortDir) : sorteiaRegra(this) * Math.PI * 2;
             b.path = null; b.repathAt = this.time + 1.0;
             pocket = true;
           }
@@ -9287,7 +9291,7 @@ export class Game {
                acontecem em frames de giro >0,25 rad). Somando ~2,6 m de "custo" por radiano
                de virada, o bot encadeia objetivos NA DIREÇÃO EM QUE JÁ VAI, como gente
                varrendo um mapa — e só vira de verdade quando vale a pena. */
-            let d = Math.abs(n.x - b.laneX) * 2.2 + Math.abs(n.z - deepZ) + Math.random() * 4;
+            let d = Math.abs(n.x - b.laneX) * 2.2 + Math.abs(n.z - deepZ) + sorteiaRegra(this) * 4;
             if (BOT_MOVE2) {
               const ang = Math.atan2(n.x - b.pos.x, n.z - b.pos.z) - b.yaw;
               d += Math.abs(Math.atan2(Math.sin(ang), Math.cos(ang))) * 2.6;
@@ -9482,7 +9486,7 @@ export class Game {
               // reconstruía o A* e o `from` pulava entre nós vizinhos -> o alvo de rotação
               // oscilava e o bot girava em torno de si (o 3º sintoma do dono).
               b.repathAt = BOT_MOVE2 ? this.time + 0.25 : 0; b.path = null; b._stuckT = 0;
-              if (!b._stuckSide) { b._stuckSide = Math.random() < 0.5 ? -1 : 1; b._stuckFlips = 0; }
+              if (!b._stuckSide) { b._stuckSide = sorteiaRegra(this) < 0.5 ? -1 : 1; b._stuckFlips = 0; }
               if ((b._stuckFlips = (b._stuckFlips || 0) + 1) > 3) { b._stuckSide = -b._stuckSide; b._stuckFlips = 0; }
               if (BOT_MOVE2) { b._sideUntil = this.time + 0.5; b._sideDir = b._stuckSide; }
               else { b.pos.x += Math.cos(b.yaw) * b._stuckSide * 0.5; b.pos.z += -Math.sin(b.yaw) * b._stuckSide * 0.5; this._collide(b.pos, 0.38); }
@@ -9677,7 +9681,7 @@ export class Game {
     const teye = this._miraTiroBot(e);
     // desvio de mira por skill (a rede diz "atira"; a precisão fina segue o tier do bot)
     const err = 0.02 + 0.03 / Math.max(0.4, b.skill || 1);
-    const gs = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
+    const gs = () => (sorteiaRegra(this) + sorteiaRegra(this) + sorteiaRegra(this) - 1.5) / 1.5;
     const ox = gs() * err, oy = gs() * err;
     const dir = direcaoDesviada(from, teye, ox, oy);
     const resultado = this._dispararBot(b, from, dir, Wb);

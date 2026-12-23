@@ -1,12 +1,15 @@
 /* Nick de 32 W cabe no cartão de perfil (OG 1200x630) e na badge (840x440), renderizados com o
-   resvg e a fonte embutida de produção. Mede a caixa do texto do nick e cobra que ela termina
-   antes do retrato (x=650) e do avatar da badge (x=692). Grava os PNGs em OUT.
-   Mutante: --mutante=badge-54 volta a badge para 54 px fixos e tem de reprovar. */
+   resvg-wasm e a fonte embutida, como em produção. O resvg nativo ignora `fontBuffers` e mede com
+   a fonte do sistema: no Mac a badge dava 635 e em produção 717. Mede a caixa do texto do nick
+   e cobra que ela termina antes do retrato (x=650) e do avatar da badge (x=692). PNGs em OUT.
+   Mutante: --mutante=badge-54 volta a badge para 54 px fixos. Sai 0 só se a badge reprovar. */
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
-import { stripTypeScriptTypes } from 'node:module';
-import { Resvg } from '@resvg/resvg-js';
+import { createRequire, stripTypeScriptTypes } from 'node:module';
+import { initWasm, Resvg } from '@resvg/resvg-wasm';
 import { profileCardSvg } from '../../src/lib/profile-card.mjs';
+
+await initWasm(readFileSync(createRequire(import.meta.url).resolve('@resvg/resvg-wasm/index_bg.wasm')));
 
 const OUT = process.env.OUT || '/tmp/nick32';
 const mutante = process.argv.find((a) => a.startsWith('--mutante='))?.split('=')[1] || '';
@@ -44,6 +47,10 @@ for (const [nome, svg, re, limite] of casos) {
   console.log(`  ${ok ? 'ok' : 'XX'}   ${nome}: nick de 32 W vai de x=${Math.round(bb.x)} a x=${Math.round(bb.x + bb.width)} (limite ${limite})`);
   if (!ok) falhas.push(nome);
 }
+if (mutante) {
+  const pegou = falhas.includes('badge');
+  console.log(pegou ? `mutante ${mutante}: a badge reprovou` : `✗ mutante ${mutante} passou: régua cega`);
+  process.exit(pegou ? 0 : 1);
+}
 if (falhas.length) { console.log(`\x1b[31mNICK32 CARTÕES VERMELHO: ${falhas.join(', ')}\x1b[0m`); process.exit(1); }
-if (mutante) throw new Error(`mutante ${mutante} não deixou a régua vermelha`);
 console.log(`\x1b[32mNICK32 cartões verde: cartão de perfil e badge cabem 32 W. PNGs em ${OUT}\x1b[0m`);
