@@ -2,9 +2,11 @@
 import { Radar } from './radar.js';
 import { ListaDeAbates } from './lista-abates.js';
 import { MenuDeArmas } from './menu-armas.js';
+import { FaixaDeBandeiras } from './faixa-bandeiras.js';
 
 export const montaHud = ({ el, movel }) => ({
   radar: new Radar(el.radar?.getContext('2d') ?? null, movel),
   abates: new ListaDeAbates(el.killfeed),
   armas: new MenuDeArmas(el.weaponHud),
+  bandeiras: new FaixaDeBandeiras(el.ctfHud),
 });

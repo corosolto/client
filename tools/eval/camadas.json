@@ -227,6 +227,7 @@
       "pagina": true,
       "modulos": [
         "chat-painel.js",
+        "faixa-bandeiras.js",
         "hud-partida.js",
         "icones-arma.js",
         "lista-abates.js",

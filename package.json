@@ -197,7 +197,7 @@
     "eval:docs-hreflang": "node tools/eval/docs-hreflang-check.mjs && node tools/eval/docs-hreflang-check.mjs --build=public/docs",
     "eval:sitemap-higiene": "node --experimental-strip-types tools/eval/sitemap-higiene-check.mjs",
     "eval:sitemap-paginacao": "node --experimental-strip-types tools/eval/sitemap-paginacao-check.mjs",
-    "eval:ctfhud": "node tools/eval/ctfhud-check.mjs",
+    "eval:ctfhud": "node tools/eval/ctfhud-check.mjs && node tools/eval/ctfhud-check.mjs --mutate",
     "eval:ratchet": "node tools/eval/ratchet-check.mjs",
     "eval:mutate": "node tools/eval/mutate.mjs",
     "eval:vmlabhud": "node tools/eval/vmlab-hud-check.mjs && node tools/eval/vmlab-hud-check.mjs --mutante=escondido && node tools/eval/vmlab-hud-check.mjs --mutante=duplicado-ativo",

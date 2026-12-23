@@ -6420,73 +6420,10 @@ export class Game {
     } else { b._stuckT = 0; b._stuckSide = 0; }
   }
 
-  /* Esconder É limpar. Só pôr `hidden` deixava o innerHTML da partida anterior pendurado,
-     e ele reaparecia inteiro no primeiro frame da próxima partida de CTF — antes de
-     _updateCtfHud rodar — mostrando bandeiras de OUTRO mapa por um instante. */
-  _hideCtfHud() {
-    if (!this.el.ctfHud) return;
-    this.el.ctfHud.classList.add('hidden');
-    this.el.ctfHud.innerHTML = '';
-  }
-
+  // Fora do Captura a faixa some e é limpa: a da partida anterior ficava na tela.
   _updateCtfHud() {
-    if (!this.el.ctfHud) return;
-    /* GUARDA DE MODO — defeito reportado pelo dono: "alguns mapas em round mostram as
-       bandeiras no UI mesmo sem ter captura".
-
-       O `#ctf-hud` nasce com `hidden` no index.astro e este método sempre fez
-       `remove('hidden')` sem perguntar o modo. Como NÃO existia um único `add('hidden')`
-       para este elemento em todo o repo (nem no dispose(), que esconde outros 12), a faixa
-       ficava na tela para sempre depois da primeira partida de CTF: voltar ao menu e abrir
-       uma partida de rounds SEM recarregar a página mostrava as bandeiras da partida
-       anterior, com o HTML congelado. De quebra o seletor `#ctf-hud:not(.hidden) ~ #killfeed`
-       (style.css) empurrava o killfeed 38 px pra baixo no modo errado.
-
-       O `if (this.ctf)` do game.js:2011 protegia só a CRIAÇÃO das bandeiras (_initCTF), não
-       a visibilidade do HUD — por isso o modo tem que ser checado aqui também. */
-    if (!this.ctf || !this.ctfPts.length) { this._hideCtfHud(); return; }
-    this.el.ctfHud.classList.remove('hidden');
-    /* CONTRASTE DA FAIXA DE CAPTURA — DEFEITO 2 DO DONO ("a informação mais importante do
-       modo com o contraste mais baixo do HUD"). Números medidos em tools/eval/ui-check.mjs
-       (UI1), texto/objeto contra o fundo DO PRÓPRIO ELEMENTO composto sobre o pior fundo de
-       cena desta base (areia do Piscinão RGB 214,196,164, style.css:420):
-         trilho da barra × painel .................. 1,40:1   (WCAG 1.4.11 exige 3:1)
-         preenchimento vermelho × trilho ........... 1,49:1
-         preenchimento verde × trilho .............. 2,66:1
-         separador "·" com opacity:.4 .............. 3,94:1   (WCAG 1.4.3 exige 4,5:1)
-       A causa é a mesma nos três: TRANSPARÊNCIA. `opacity` de grupo apaga o texto E o
-       contorno preto do --sh-hud junto (o contorno é o que segura a legibilidade do resto
-       do HUD), e a barra é BACKGROUND — background não ganha contorno nenhum, então ela
-       ficava com um trilho de branco a 14% sobre um painel a 55%: dois cinzas quase iguais.
-
-       Correção:
-       - separadores: cor explícita (--ink-300, 5,5:1 sobre o painel) em vez de opacity;
-       - barra: poço ESCURO (preto .80 — era .55 quando a faixa tinha painel .92 atrás;
-         o painel saiu a pedido do dono em 06/08 e o poço passou a compor direto sobre a
-         cena: sobre a areia do Piscinão .55 dava vermelho×poço 2,23:1, .80 dá 4,72:1,
-         medido na UI1) com fio claro de 1 px em volta. O fio resolve o
-         limite do componente (4,97:1 contra o painel) e o poço escuro deixa a cor do time
-         saltar (verde 11,2:1, vermelho 6,3:1) — com um trilho cinza-médio seria impossível
-         atender aos DOIS limites ao mesmo tempo (fio claro × painel e preenchimento ×
-         trilho puxam para lados opostos);
-       - barra de 4 px de altura por 52 de largura -> 8 × 64: a WCAG não mede espessura, mas
-         um traço de 4 px com 1,4:1 não existe pra ninguém. */
-    const sep = (t) => `<span style="color:var(--ink-300)"> ${t} </span>`;
-    this.el.ctfHud.innerHTML = this.ctfPts.map(p => {
-      const col = p.owner ? this._teamColor(p.owner) : 'var(--ink-100)';
-      const prog = Math.max(0, Math.min(1, p.prog || 0));
-      // barra de captura na COR DO TIME que captura (Tribos=azul, P=vermelho, B=verde); sem
-      // ninguém capturando mas já dominado, usa a cor do dono; senão transparente.
-      const barCol = p.capTeam ? this._teamColor(p.capTeam) : (prog > 0 && p.owner ? this._teamColor(p.owner) : 'transparent');
-      const bar = `<span style="display:inline-block;width:64px;height:8px;margin-left:6px;background:rgba(0,0,0,.80);border:1px solid rgba(233,241,243,.55);border-radius:2px;vertical-align:middle;overflow:hidden"><span style="display:block;height:100%;width:${(prog * 100) | 0}%;background:${barCol};transition:width .1s"></span></span>`;
-      return `<span style="color:${col}">● ${p.label}</span>${bar}`;
-    }).join(sep('·'))
-      /* A bandeirinha NÃO pode ser o emoji 🚩: o glifo do emoji ignora o CSS `color` e
-         renderiza vermelho sempre (reprovação do dono, 07/08: "as bandeirinhas têm que
-         ser da cor do time e não vermelhas"). SVG inline com fill:currentColor herda a
-         cor do <span> — a mesma _teamColor do resto do HUD. */
-      + sep('—') + `<span style="color:${this._teamColor('E')}"><svg viewBox="0 0 12 12" width="11" height="11" style="vertical-align:-1px" aria-hidden="true"><path d="M2 1v10M2 1h8l-2.5 3L10 7H2z" fill="currentColor"/></svg> ${this.ctfCaps.E || 0}</span>`
-      + sep('·') + `<span style="color:${this._teamColor('B')}"><svg viewBox="0 0 12 12" width="11" height="11" style="vertical-align:-1px" aria-hidden="true"><path d="M2 1v10M2 1h8l-2.5 3L10 7H2z" fill="currentColor"/></svg> ${this.ctfCaps.B || 0}</span>`;
+    if (!this.ctf || !this.ctfPts.length) { this.hud.bandeiras.esconde(); return; }
+    this.hud.bandeiras.mostra({ bandeiras: this.ctfPts, capturas: this.ctfCaps, corDoTime: (time) => this._teamColor(time) });
   }
 
   /* ================= player physics ================= */
@@ -10011,7 +9948,7 @@ export class Game {
     clearTimeout(this._pauseArmT); this._pauseArmT = null; this.pauseArmAt = 0;
     if (this.el.pauseActions) this.el.pauseActions.style.pointerEvents = '';
     this.el.matchEnd.classList.add('hidden');
-    this._hideCtfHud();   // sem isto a faixa de bandeiras sobrevive para a próxima partida
+    this.hud.bandeiras.esconde();   // sem isto a faixa de bandeiras sobrevive para a próxima partida
     this.el.killfeed.innerHTML = '';
     this.el.radioLog.innerHTML = '';
     this.el.radioMenu.classList.add('hidden');
