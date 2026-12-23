@@ -51,7 +51,7 @@ faixas disjuntas simultaneamente com zero conflito de conteúdo.
 | **BOTS / JOGABILIDADE** | `223–227` `278–278` `311–322` `703–714` `4685–4806` `5996–6051` `6229–6485` `6568–6586` `7436–7801` `8228–8242` `8415–8445` `8531–9549` | — |
 | **MAPAS / MUNDO** | `1520–1576` `2989–3276` `6052–6203` `7817–7972` | `public/js/maps.js` `public/js/mapprops.js` `public/js/map_brasilia.js` `public/js/map_havan.js` `public/js/map_piscina.js` `public/js/map_piscinao_ramos.js` `public/js/map_ferrovelho.js` |
 | **GRÁFICOS / FX** | `2024–2033` `2149–2187` `3572–3586` `5160–5198` `5384–5458` | `public/js/bloom.js` `public/js/textures.js` `public/js/vao.js` `public/js/stylize.js` `public/js/gpuparticles.js` |
-| **UI / HUD / MENU** | `1500–1547` `3555–3577` `3593–3602` `3618–3637` `4862–4940` `5000–5042` `9544–9552` `9610–9813` | `public/js/main.js` `public/js/hud-partida.js` `public/js/radar.js` `public/js/lista-abates.js` `public/js/icones-arma.js` `public/js/menu-armas.js` `public/js/faixa-bandeiras.js` `public/style.css` `src/pages/index.astro` |
+| **UI / HUD / MENU** | `1499–1546` `3554–3576` `3592–3601` `3617–3636` `4853–4931` `4981–5023` `9512–9520` `9578–9640` `9656–9673` | `public/js/main.js` `public/js/hud-partida.js` `public/js/radar.js` `public/js/lista-abates.js` `public/js/icones-arma.js` `public/js/menu-armas.js` `public/js/faixa-bandeiras.js` `public/js/status-hud.js` `public/style.css` `src/pages/index.astro` |
 | **ÁUDIO** | — | `public/js/audio.js` |
 | **PERSONAGENS** | — | `public/js/characters.js` `public/js/glbchars.js` |
 | **SITE / BACKEND** | — | `src/` `supabase/` |
@@ -78,7 +78,7 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 121 | `ROUNDS_MAX` | 27 |
 | 149 | `CTF_ROUNDS_TO_WIN` | 4 |
 | 154 | `sanitizeRounds` | 4 |
-| 159 | `CTF_CLOCK_SHOW` | 4 |
+| 167 | `CTF_MATCH_TIME` | 4 |
 | 163 | `KILLS_PER_PLAYER` | 7 |
 | 170 | `PACE` | 33 |
 | 203 | `PAUSE_ARM_MS` | 3 |
@@ -434,6 +434,7 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 9862 | `_ligarAmigoPlacar()` | 22 |
 | 9884 | `_showScoreboard()` | 63 |
 | 9947 | `_updateWeaponHud()` | 43 |
+| 9649 | `_quadroDoRelogio()` | 12 |
 | 9990 | `_updateHud()` | 138 |
 | 10128 | `update()` | 98 |
 | 10226 | `dispose()` | 77 |

@@ -44,7 +44,8 @@ if (pedido && pedido !== 'todos' && !MUTANTES[pedido]) { console.error(`mutante 
 const DANO = '    this.objective?.onDamage?.(ent, dmg, attacker);\n    ent.hp -= dmg;\n';
 const RECARGA = '    if (a.mag >= WEAPONS[w].mag || a.res <= 0) return;\n    this._cancelInspect();\n';
 const ABATE = 'this.roundKills[attacker.team]++;';
-const VIDA = "const hpWidth = Math.max(0, p.hp) + '%';";
+const VIDA = "const largura = Math.max(0, hp) + '%';";
+const QUADRO = 'status.vida(p.hp);';
 const SETA = 'x.moveTo(0, -5); x.lineTo(4, 4);';
 const MUDANCAS = {
   regra: [DANO, DANO.replace('-= dmg;', '-= dmg * 1.001;')],
@@ -53,9 +54,9 @@ const MUDANCAS = {
   meia: [DANO, `${DANO}    if (dmg < 0) { this._nuncaDeProva = 1; }\n`],
   apagada: [RECARGA, RECARGA.replace('    this._cancelInspect();\n', '')],
   placar: [ABATE, ABATE.replace('++;', ' += 2;')],
-  hud: [VIDA, VIDA.replace("'%'", "'.0%'")],
+  hud: [VIDA, VIDA.replace("'%'", "'.0%'"), 'status-hud.js'],
   radar: [SETA, SETA.replace('4, 4', '4, 5'), 'radar.js'],
-  relance: [VIDA, `${VIDA} this.el.radioLog.title = Math.round(this.time * 60) % 30 === 12 ? '!' : '';`],
+  relance: [QUADRO, `${QUADRO} this.el.radioLog.title = Math.round(this.time * 60) % 30 === 12 ? '!' : '';`],
 };
 
 const nomes = Object.keys(MUDANCAS);

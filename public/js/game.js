@@ -160,7 +160,6 @@ export const sanitizeRounds = (v) => {
 // O cenário é só em rounds: teto inválido cai no padrão. O Game e o card VS leem daqui, então não divergem.
 export const roundsDoCenario = (cenario) => sanitizeRounds(cenario.rounds) || ROUNDS_MAX;
 const CTF_MATCH_TIME = 480;
-const CTF_CLOCK_SHOW = 60;
 // O round SEMPRE queimava os 99s e ganhava quem tivesse mais kills — sem virada, sem clímax.
 // Agora existe ALVO (3 abates × jogadores por lado, mín. 6): quem chega primeiro fecha o
 // round na hora, e a 2 abates do fim entra o banner MATCH POINT (pico no fim, não platô).
@@ -1460,7 +1459,7 @@ export class Game {
     /* game.js:944 — RELÓGIO DE PARTIDA DO CAPTURA (não é relógio de round). Só o modo
        CTF usa; no modo de abate fica Infinity e nada o lê. Ele NÃO reinicia a cada
        rodada (é o que o diferencia do `timeLeft`) e só aparece no HUD nos últimos
-       CTF_CLOCK_SHOW segundos — ver `_updateHud`. */
+       CTF_CLOCK_SHOW segundos — ver status-hud.js. */
     this.ctfMatchLeft = this.ctf ? CTF_MATCH_TIME * (this._roundsMax / CTF_ROUNDS_MAX) : Infinity;
     // alvo de capturas que fecha a RODADA no CTF (o equivalente do killsToWin do abate).
     // Valor PROVISÓRIO: o alvo de verdade é o nº de bandeiras do mapa e só pode ser sabido
@@ -4614,16 +4613,8 @@ export class Game {
   }
   // Roda por quadro: só toca o DOM quando o texto muda (mesma regra do número de vida).
   _updateArmaduraHud(p) {
-    const box = this._armorEl || (this._armorEl = document.getElementById('armor-hud'));
-    if (!box) return;
     const colete = ARMADURA && p.alive ? Math.max(0, Math.ceil(p.armor || 0)) : 0;   // morto não mostra o colete que sobrou
-    const chave = colete > 0 ? `${colete}${p.helmet ? 'c' : ''}` : '';
-    if (this._armorHudKey === chave) return;
-    this._armorHudKey = chave;
-    box.classList.toggle('hidden', !chave);
-    box.classList.toggle('com-capacete', !!(chave && p.helmet));
-    const num = this._armorNum || (this._armorNum = document.getElementById('armor-num'));
-    if (num) num.textContent = String(colete);
+    this.hud.status.armadura(colete, p.helmet);
   }
   // Visual provisório (armadura-visual.js) segue o estado; barato porque só monta quando a chave do modelo muda.
   _sincronizarArmaduraVisual() {
@@ -4948,17 +4939,7 @@ export class Game {
     this._mkT = setTimeout(() => b.classList.remove('show'), 1900);
   }
   _updateKillSequenceHud(pulse = false) {
-    const root = this.el.killStreak, count = this.el.killStreakCount;
-    if (!root || !count) return;
-    const life = Math.max(0, this.mk.life | 0);
-    if (count.textContent !== String(life)) count.textContent = String(life);
-    const hidden = life === 0 || !this.player?.alive;
-    if (root.classList.contains('hidden') !== hidden) root.classList.toggle('hidden', hidden);
-    if (pulse && life > 0) {
-      root.classList.remove('pulse');
-      void root.offsetWidth;
-      root.classList.add('pulse');
-    }
+    this.hud.status.sequencia(Math.max(0, this.mk.life | 0), !!this.player?.alive, pulse);
   }
   _resetKillSequence() {
     this.mk.life = 0; this.mk.count = 0; this.mk.until = 0;
@@ -5906,26 +5887,13 @@ export class Game {
   _teamName(side) { return nomeTimeJavaporcos(this.world?.mode, side, this.objective?.regras?.times) || TEAM_LABEL[side] || side; }
   _teamTag(side) { return nomeTimeJavaporcos(this.world?.mode, side, this.objective?.regras?.times) || (side === 'B' ? 'B' : 'E'); }
 
-  /* Uma plaqueta do HUD. Chamada por QUADRO, então tudo aqui é comparação barata:
-     o número só é escrito se mudou, e o brasão (data-f, arte no CSS) só quando a
-     facção muda — na prática, uma vez por partida. `slot` é o sufixo do cache
-     (scorePNum/crestP/siglaP) e `side` é o lado no modelo do jogo. */
-  _plaqueta(slot, side) {
-    const num = this.el['score' + slot + 'Num'];
-    /* Treta Pop (seção 2d): o número grande é round ganho; quem está vivo fica nos retratos. */
+  // Treta Pop (seção 2d): o número grande é round ganho; quem está vivo fica nos retratos.
+  _plaqueta(side) {
     const horda = this.objective?.state;
-    const n = String(horda?.kills != null ? (this.objective.regras?.times === 3 ? horda.teamKills[side] || 0 : horda.kills)
+    const numero = horda?.kills != null ? (this.objective.regras?.times === 3 ? horda.teamKills[side] || 0 : horda.kills)
       : this.arena ? this._teamPopulation(side)
-      : (this._uiV3() ? this.roundsWon[side] : this.roundKills[side]));
-    if (num && num.textContent !== n) num.textContent = n;
-    /* minúscula porque o seletor de atributo do CSS é SENSÍVEL A CAIXA e os arquivos
-       são b/c/e/f/u.png — `data-f="U"` não casaria com `[data-f="u"]` e o brasão
-       simplesmente não apareceria, sem erro nenhum no console. */
-    const f = String(side || '').toLowerCase();
-    const crest = this.el['crest' + slot];
-    if (crest && crest.dataset.f !== f) crest.dataset.f = f;
-    const sig = this.el['sigla' + slot], tag = this._teamTag(side);
-    if (sig && sig.textContent !== tag) sig.textContent = tag;
+      : (this._uiV3() ? this.roundsWon[side] : this.roundKills[side]);
+    this.hud.status.placa(side, numero, this._teamTag(side));
   }
   _uiV3() { return typeof document !== 'undefined' && document.documentElement?.dataset?.ui === 'v3'; }
   _mirror(side) { return side === this.enemyTeam && this.enemyFaction === this.playerFaction; }
@@ -9673,139 +9641,31 @@ export class Game {
   _updateWeaponHud() {
     this.hud.armas.mostra({ jogador: this.player, comFlash: this._flashLiberada(), semFim: this._municaoInfinita() });
   }
+  _quadroDoRelogio() {
+    const h = this.objective?.state;
+    if (h?.controle) return { modo: 'ondas', decorrido: h.clock || 0, onda: h.wave };
+    if (this.arena) return { modo: 'arena', conversoes: this.arenaSwitched, populacao: { E: this._teamPopulation('E'), B: this._teamPopulation('B') } };
+    const rodada = {
+      rodada: this.roundNum, rodadas: this.roundsMax, vencidas: this.roundsWon,
+      siglas: { E: this._teamTag('E'), B: this._teamTag('B') }, uiV3: this._uiV3(),
+    };
+    if (!this.ctf) return { modo: 'rodadas', resta: this.timeLeft, ...rodada };
+    const alvo = Number.isFinite(this.capsToWin) ? this.capsToWin : CTF_CAPS_TO_WIN;
+    return { modo: 'captura', resta: this.ctfMatchLeft, capturas: this.roundCaps, alvo, ...rodada };
+  }
   _updateHud() {
-    const p = this.player;
-    const weaponDef = WEAPONS[p.weapon];
+    const p = this.player, status = this.hud.status;
     this._updateWeaponHud();
     this._compra?.tick();
-    const hpText = String(Math.max(0, Math.ceil(p.hp)));
-    if (this.el.hpNum.textContent !== hpText) this.el.hpNum.textContent = hpText;
-    const hpWidth = Math.max(0, p.hp) + '%';
-    if (this.el.hpFill.style.width !== hpWidth) this.el.hpFill.style.width = hpWidth;
-    const hpLow = p.hp <= 35;
-    if (this.el.hpFill.classList.contains('low') !== hpLow) this.el.hpFill.classList.toggle('low', hpLow);
-    if (this.el.hpNum.classList.contains('low') !== hpLow) this.el.hpNum.classList.toggle('low', hpLow);
+    status.vida(p.hp);
     this._updateArmaduraHud(p);
-    /* `player.kills` (partida), não `roundKills` (time, zera na virada). Escrito só quando
-       muda porque este método roda por quadro. Régua: tools/eval/abateshud-check.mjs */
-    const abates = p.kills | 0;
-    if (this.el.killCount && this._hudKills !== abates) {
-      this._hudKills = abates;
-      this.el.killCount.textContent = String(abates);
-    }
+    status.abates(p.kills | 0);   // da partida, não `roundKills` (do time, zera na virada): eval:abateshud
     this._updateKillSequenceHud();
-    if (this.el.ammoWeaponArt.dataset.weapon !== p.weapon) {
-      const art = this.el.ammoWeaponArt;
-      const weapon = p.weapon;
-      art.dataset.weapon = weapon;
-      delete art.dataset.fallback;
-      art.onerror = () => {
-        if (art.dataset.weapon !== weapon) return;
-        art.onerror = null;
-        art.dataset.fallback = '';
-        const label = String(WEAPONS[weapon]?.short || weapon || '?').slice(0, 8);
-        art.src = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 82"><text x="210" y="56" text-anchor="end" font-family="sans-serif" font-size="32" font-weight="800" fill="white">${label}</text></svg>`)}`;
-      };
-      art.src = `/img/weapons/${weapon}.webp`;
-      art.alt = weaponDef.name;
-    }
-    let mag = 0;
-    if (p.weapon === 'knife') {
-      if (this.el.ammoMag.textContent !== '—') this.el.ammoMag.textContent = '—';
-      if (this.el.ammoRes.textContent !== '') this.el.ammoRes.textContent = '';
-      if (this.el.ammoMag.classList.contains('empty')) this.el.ammoMag.classList.remove('empty');
-    } else {
-      const a = p.ammo[p.weapon];
-      mag = a.mag;
-      const magText = String(a.mag);
-      if (this.el.ammoMag.textContent !== magText) this.el.ammoMag.textContent = magText;
-      const reserveText = String(this._municaoInfinita() ? '∞' : a.res);
-      if (this.el.ammoRes.textContent !== reserveText) this.el.ammoRes.textContent = reserveText;
-      const magEmpty = a.mag === 0;
-      if (this.el.ammoMag.classList.contains('empty') !== magEmpty) this.el.ammoMag.classList.toggle('empty', magEmpty);
-    }
-    const capacity = weaponDef.mag || 0;
-    const segments = Math.min(5, capacity);
-    const filled = capacity ? Math.round(segments * mag / capacity) : 0;
-    const barsSignature = `${p.weapon}:${mag}:${capacity}`;
-    if (this.el.ammoBars.dataset.signature !== barsSignature) {
-      this.el.ammoBars.dataset.signature = barsSignature;
-      this.el.ammoBars.style.setProperty('--ammo-bars', segments || 1);
-      if (typeof this.el.ammoBars.replaceChildren === 'function') {
-        this.el.ammoBars.replaceChildren(...Array.from({ length: segments }, (_, i) => {
-          const tick = document.createElement('i');
-          if (i < filled) tick.className = mag / capacity <= 0.25 ? 'on low' : 'on';
-          return tick;
-        }));
-      }
-    }
-    // HIERARQUIA DO TOPO: o elemento mais pesado tem que carregar a informação mais
-    // importante. No CTF o round não tem tempo — mostrar '∞' a 32px fazia o MAIOR tipo do
-    // HUD comunicar a AUSÊNCIA de informação, enquanto o placar de bandeiras ficava numa
-    // faixa de 12px. Agora o timer encolhe pra rótulo de modo e a linha de baixo passa a
-    // trazer o placar que vale (capturas).
-    if (this.objective?.state?.controle) {
-      const h = this.objective.state, elapsed = Math.floor(h.clock || 0);
-      this.el.roundTime.textContent = `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, '0')}`;
-      this.el.roundsRow.textContent = `TEMPO DE PARTIDA · ONDA ${Math.max(1, h.wave)}`;
-    } else if (this.arena) {
-      const e = this._teamPopulation('E'), b = this._teamPopulation('B');
-      const roundText = `${e} × ${b}`;
-      if (this.el.roundTime.textContent !== roundText) this.el.roundTime.textContent = roundText;
-      if (this.el.roundTime.classList.contains('ctf')) this.el.roundTime.classList.remove('ctf');
-      if (this.el.roundTime.classList.contains('urgente')) this.el.roundTime.classList.remove('urgente');
-      const roundsText = `${tr('VIRA-CASACA')} · ${this.arenaSwitched} ${tr('CONVERSÕES')}`;
-      if (this.el.roundsRow.textContent !== roundsText) this.el.roundsRow.textContent = roundsText;
-    } else if (this.ctf) {
-      /* game.js:5800 — NO CAPTURA O MAIOR TIPO DO HUD MOSTRA BANDEIRA, NÃO SEGUNDO.
-         O que o dono viu e reprovou foi "CAPTURA 1:32" contando pra trás a cada rodada.
-         Aqui o elemento de topo passa a ser o PLACAR DE BANDEIRAS da rodada (que é a
-         condição de vitória) e o relógio de PARTIDA só materializa nos últimos
-         CTF_CLOCK_SHOW segundos — e quando materializa vem rotulado 'FIM DA PARTIDA',
-         justamente pra ninguém confundir com contagem de round. Fora desses 60 s o
-         jogador não vê cronômetro nenhum, que é o comportamento de CTF que ele descreve. */
-      const cp = (this.roundCaps && this.roundCaps.E) || 0, cb = (this.roundCaps && this.roundCaps.B) || 0;
-      const alvo = Number.isFinite(this.capsToWin) ? this.capsToWin : CTF_CAPS_TO_WIN;
-      const roundText = `${cp} × ${cb}`;
-      if (this.el.roundTime.textContent !== roundText) this.el.roundTime.textContent = roundText;
-      if (this.el.roundTime.classList.contains('ctf')) this.el.roundTime.classList.remove('ctf');
-      const restante = Math.max(0, Math.ceil(this.ctfMatchLeft));
-      const fimProximo = restante <= CTF_CLOCK_SHOW;
-      if (this.el.roundTime.classList.contains('urgente') !== fimProximo) this.el.roundTime.classList.toggle('urgente', fimProximo);
-      const roundsText =
-        `${frase('rodadaDe', this.roundNum, this.roundsMax)} · ${frase('alvoBandeirasHud', alvo)}${this._uiV3() ? '' : ` · ${this._teamTag('E')} ${this.roundsWon.E} × ${this.roundsWon.B} ${this._teamTag('B')}`}`
-        + (fimProximo ? ` · FIM DA PARTIDA EM ${Math.floor(restante / 60)}:${String(restante % 60).padStart(2, '0')}` : '');
-      if (this.el.roundsRow.textContent !== roundsText) this.el.roundsRow.textContent = roundsText;
-    } else {
-      if (this.el.roundTime.classList.contains('ctf')) this.el.roundTime.classList.remove('ctf');
-      const total = Math.max(0, Math.ceil(this.timeLeft));
-      const roundText = `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
-      if (this.el.roundTime.textContent !== roundText) this.el.roundTime.textContent = roundText;
-      // linha secundária única sob o timer: rodada/teto selecionado + placar por time
-      const roundsText = this._uiV3()
-        ? `${frase('rodadaDe', this.roundNum, this.roundsMax)} · ${tr('ROUNDS')}`
-        : `${frase('rodadaDe', this.roundNum, this.roundsMax)} · ${this._teamTag('E')} ${this.roundsWon.E} × ${this.roundsWon.B} ${this._teamTag('B')}`;
-      if (this.el.roundsRow.textContent !== roundsText) this.el.roundsRow.textContent = roundsText;
-    }
-    this._plaqueta('P', 'E'); this._plaqueta('B', 'B');
-    const scorePColor = this._teamColor('E');   // lado do jogador Tribos fica AZUL
-    if (this._hudScorePColor !== scorePColor) {
-      this._hudScorePColor = scorePColor;
-      this.el.scoreP.style.color = scorePColor;
-    }
-    const scoreBColor = this._teamColor('B');
-    if (this._hudScoreBColor !== scoreBColor) {
-      this._hudScoreBColor = scoreBColor;
-      this.el.scoreB.style.color = scoreBColor;
-    }
-    // badge de spawn protection (issue #24)
-    const protLeft = p.protUntil - this.time;
-    const protHidden = !(p.alive && protLeft > 0);
-    if (this.el.prot.classList.contains('hidden') !== protHidden) this.el.prot.classList.toggle('hidden', protHidden);
-    if (protLeft > 0) {
-      const protText = String(Math.ceil(protLeft));
-      if (this.el.protCount.textContent !== protText) this.el.protCount.textContent = protText;
-    }
+    status.arma(p.weapon, p.ammo?.[p.weapon], this._municaoInfinita());
+    status.relogio(this._quadroDoRelogio());
+    this._plaqueta('E'); this._plaqueta('B');
+    status.cores(this._teamColor('E'), this._teamColor('B'));
+    status.protecao(p.protUntil - this.time, p.alive);   // issue #24
     // HUD da escolta acompanha o HUD comum; Javaporcos mantém seu próprio agendamento.
     if (this.world.mode === 'escort' || this.objective?.vip) this.objective?.atualizaHud?.();
   }

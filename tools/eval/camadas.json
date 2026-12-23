@@ -235,6 +235,7 @@
         "mode-announcements.js",
         "radar.js",
         "screenquery.js",
+        "status-hud.js",
         "tp/hud.js",
         "tp/resultado.js"
       ]
