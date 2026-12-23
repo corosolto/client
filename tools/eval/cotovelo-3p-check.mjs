@@ -19,10 +19,8 @@
    A recarga com o pack de clipes desliga o IK: ali o cotovelo é do clipe e só o censo a mostra.
 
    MUTANTES: polo-invertido (CT1), dobra-torcida (CT2, com CT1 verde), treme (CT3), alcance-ignorado
-   (CT2, com alvo longe), ik-mudo (CT4).
-
-   VERMELHO CONHECIDO: as skins com `gripProfile` andando e correndo. O alvo da mão da arma
-   (stabilizeCarry, glbchars.js) sobe o cotovelo.
+   (CT2, com alvo longe), ik-mudo (CT4). Nas skins: alvo-do-idle (CT1, o defeito que esta régua achou),
+   quique-cru (CT5) e clamp-de-uma-vez (CT3), os dois com CT1 verde.
 
    uso: node tools/eval/cotovelo-3p-check.mjs [--mutante=<nome> | --corpos=<id>,<id>+<skin>]
         node tools/eval/cotovelo-3p-check.mjs --elenco [--json=<arquivo>]   todos os corpos e armas longas; não reprova
@@ -71,6 +69,11 @@ const MUTANTES = {
   treme: { quer: 'CT3', fontes: () => ({ 'js/handik.js': naSaida(giraRaiz(NA_LINHA, '((globalThis.__treme = (globalThis.__treme || 0) + 1) % 2 ? 0.3 : 0)'))(fonte('js/handik.js')) }) },
   'alcance-ignorado': { quer: 'CT2', fontes: () => ({ 'js/handik.js': trocar(fonte('js/handik.js'), 'if (opts.reach !== false) {', 'if (false) {'),
     'js/data/foregrips.js': trocar(fonte('js/data/foregrips.js'), /(\bawp: )\[[^\]]+\]/, '$1[-0.015, -0.04, 0.9]') }) },
+  // o alvo que as skins tinham até 23/12/2026: a palma do idle, presa no espaço do modelo
+  'alvo-do-idle': { quer: 'CT1', corpos: SKINS, glb: (s) => trocar(trocar(s, '      if (t.quique && t.palmLocal', `      if (t.quique && this.curName === 'idle') t.__idle = t.model.worldToLocal(t.handBone.localToWorld(t.palmLocal.clone()));
+$&`), 't.handBone.localToWorld(_v.copy(t.palmLocal)).add(_quique);', 't.model.localToWorld(_v.copy(t.__idle));') },
+  'quique-cru': { quer: 'CT5', verde: 'CT1', corpos: SKINS, glb: (s) => trocar(s, /const QUIQUE_NO_BRACO = [\d.]+;/, 'const QUIQUE_NO_BRACO = 0;') },
+  'clamp-de-uma-vez': { quer: 'CT3', verde: 'CT1', corpos: SKINS, glb: (s) => trocar(s, 'const clampK = t.quique ?', 'const clampK = false ?') },
   'ik-mudo': { quer: 'CT4', fontes: () => ({ 'js/handik.js': trocar(fonte('js/handik.js'), 'it < iterations;', 'it < 0;') }) },
 };
 function trocar(texto, de, para) {
