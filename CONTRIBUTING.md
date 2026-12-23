@@ -52,8 +52,8 @@ acceptance criteria; compare them with existing issues before opening another on
    classifies the diff without executing it. A maintainer reviews the current SHA and applies
    `preview-autorizado`; any push revokes the approval.
 5. **Local quality gates before opening**: `npm run check:fast` (seconds) and, if you changed
-   the game, `npm run check:deploy` (the same gate run by the `pre-push` hook). A new
-   quality-gate failure = PR sent back.
+   the game, `npm run check:deploy`. The `pre-push` hook runs a faster subset; CI runs
+   everything. A new quality-gate failure = PR sent back.
 6. **No em dashes `—` in site text (`src/`)**. Use a hyphen with spaces (` - `). The
    em dash is a hallmark of AI-generated text and, in a game that presents itself as original, reveals
    that origin in titles, meta tags, OG tags, and weapon/character descriptions. `travessao:check`
@@ -213,9 +213,10 @@ on a gate that runs in **5 seconds** locally: `docs:check` twice,
 `arch:check`, and `eval:shaderlog`. The gate existed; nobody ran it.
 
 The hook runs the core checks and the suites affected by the diff. Any unknown or
-cross-cutting path (`package.json`, `game.js`, `main.js`, boot/network, workflows) triggers the full
-`check:deploy`. Selection is local only; CI still runs everything. Run `npm run check:fast` or
-`npm run check:deploy` directly whenever you want the full suite before the first push.
+cross-cutting path (`package.json`, `game.js`, `main.js`, boot/network, workflows) adds the fast
+game contracts. It aims to answer in about two minutes, so slow checks run only in CI, which runs
+everything. Run `npm run check:fast` or `npm run check:deploy` directly whenever you want the full
+suite before the first push.
 
 Set `TMPDIR` to an existing writable directory to keep the temporary pre-push
 log on the worktree's volume. The hook removes the log when it exits.
