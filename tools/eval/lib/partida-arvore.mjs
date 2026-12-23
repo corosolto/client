@@ -9,8 +9,7 @@ const textures = initTextures();
 const partidas = [];
 for (const cenario of cenarios) {
   for (const regra of sementes) {
-    const { quadros, sorteios, abates, hash } = jogarPartida(cenario, { textures, segundos, regra });
-    partidas.push({ nome: `${cenario.nome}#${regra}`, quadros, sorteios, abates, hash });
+    partidas.push({ nome: `${cenario.nome}#${regra}`, ...jogarPartida(cenario, { textures, segundos, regra, tela: true }) });
   }
 }
 writeFileSync(saida, JSON.stringify(partidas));

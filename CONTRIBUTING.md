@@ -285,7 +285,7 @@ Test manually too: the game opens, the console stays clean, and a full match run
    `main` had been stuck since 18/07. A name that does not say what the branch is turns it into a dumping ground.
 
    **Moving code without changing the game? Use `refactor/<assunto>`.** CI then plays the same
-   seeded matches on the base and on your branch and rejects any difference. Run it locally with
+   seeded matches on the base and on your branch and rejects any difference in the rules or in what the HUD and radar show. Run it locally with
    `npm run eval:partida-contra -- --base=origin/staging`.
 3. By contributing, you agree to license your contribution under **AGPL-3.0**
    (see [`LICENSE`](LICENSE)).

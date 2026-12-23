@@ -2,6 +2,7 @@
    transcrita quadro a quadro. Fonte única de quem compara partidas. */
 import { createHash } from 'node:crypto';
 import { Game, PCHAR, renderer, seedRandom, sfx } from '../harness.mjs';
+import { ligaTela } from './tela.mjs';
 
 const DT = 1 / 60;
 
@@ -58,11 +59,13 @@ const placar = (g) => ({
 const chao = (g) => ({ armas: g.drops.map((d) => [d.weapon, d.x, d.z]), granadas: g._grenades.map((n) => [n.kind, ...n.mesh.position.toArray()]) });
 const quadro = (g) => JSON.stringify({ estado: g.state, placar: placar(g), corpos: g.combatants.map(corpo), chao: chao(g) });
 
-/* `embrulha` recebe o fluxo da regra e devolve o que o Game vai usar: é por onde os mutantes entram. */
+/* `embrulha` recebe o fluxo da regra e devolve o que o Game vai usar: é por onde os mutantes entram.
+   Com `tela`, devolve também o que o HUD mostrou: `agora` é o quadro da amostra e `entreAmostras` resume os outros. */
 export function jogarPartida({ mapId, ctf = false, jogador = false, segundos: duracao }, {
-  textures, regra = 7, visual = 1, segundos = 40, embrulha = (fluxo) => fluxo,
+  textures, tela = false, regra = 7, visual = 1, segundos = 40, embrulha = (fluxo) => fluxo,
 }) {
   let sorteios = 0;
+  const pagina = tela ? ligaTela() : null;
   const fluxo = embrulha(sorteioComSemente(regra));
   seedRandom(visual);
   const game = new Game({
@@ -76,17 +79,24 @@ export function jogarPartida({ mapId, ctf = false, jogador = false, segundos: du
   /* Sem renderer ninguém atualiza as matrizes, e a linha de visão mediria tudo na origem (ver harness). */
   game.scene.updateMatrixWorld(true);
   game.world.root.updateMatrixWorld(true);
-  const quadros = [];
+  const quadros = [], telas = [];
+  let vistas = createHash('sha256');
   const joga = jogador ? jogadorRoteirizado(game, sorteioComSemente(regra + 1000)) : null;
   const passos = Math.round((duracao ?? segundos) / DT);
   for (let i = 0; i < passos; i += 1) {
     joga?.(i);
     game.update(DT);
-    if (i % 30 === 0) quadros.push(quadro(game));
+    const vista = pagina?.quadro();
+    if (vista) vistas.update(vista);
+    if (i % 30 !== 0) continue;
+    quadros.push(quadro(game));
+    if (vista) { telas.push(`{"agora":${vista},"entreAmostras":"${vistas.digest('hex').slice(0, 16)}"}`); vistas = createHash('sha256'); }
   }
   const abates = game.combatants.reduce((total, c) => total + c.kills, 0);
   game.dispose?.();
-  return { quadros, sorteios, abates, hash: createHash('sha256').update(quadros.join('\n')).digest('hex').slice(0, 16) };
+  pagina?.desliga();
+  const resumo = (lista) => createHash('sha256').update(lista.join('\n')).digest('hex').slice(0, 16);
+  return { quadros, telas, sorteios, abates, hash: resumo(quadros), hashTela: resumo(telas) };
 }
 
 function ondeMuda(a, b, caminho = '') {
@@ -99,9 +109,9 @@ function ondeMuda(a, b, caminho = '') {
 }
 
 /* Primeiro ponto em que duas transcrições divergem, já em português de quem vai consertar. */
-export function primeiraDivergencia(a, b) {
-  const i = a.quadros.findIndex((q, indice) => q !== b.quadros[indice]);
-  if (i < 0) return a.quadros.length === b.quadros.length ? null : 'uma partida tem mais quadros que a outra';
-  if (!b.quadros[i]) return `aos ${(i * 0.5).toFixed(1)} s: a segunda partida acabou antes`;
-  return `aos ${(i * 0.5).toFixed(1)} s: ${ondeMuda(JSON.parse(a.quadros[i]), JSON.parse(b.quadros[i]))}`;
+export function primeiraDivergencia(a, b, lista = 'quadros') {
+  const i = a[lista].findIndex((q, indice) => q !== b[lista][indice]);
+  if (i < 0) return a[lista].length === b[lista].length ? null : 'uma partida tem mais quadros que a outra';
+  if (!b[lista][i]) return `aos ${(i * 0.5).toFixed(1)} s: a segunda partida acabou antes`;
+  return `aos ${(i * 0.5).toFixed(1)} s: ${ondeMuda(JSON.parse(a[lista][i]), JSON.parse(b[lista][i]))}`;
 }
