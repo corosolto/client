@@ -101,10 +101,11 @@ export function linhasParadas(arvore, mudadas, pastaCobertura) {
 
 export async function comparaPartidas({ antes, depois, cenarios, segundos, sementes, pasta }) {
   const pedido = { cenarios, segundos, sementes };
-  const [a, b] = await Promise.all([
+  // Espera as duas: quem chama apaga a pasta, e a que sobrou ainda estaria gravando nela.
+  const [a, b] = (await Promise.allSettled([
     joga(antes, pedido, path.join(pasta, 'antes')),
     joga(depois, pedido, path.join(pasta, 'depois')),
-  ]);
+  ])).map((jogada) => { if (jogada.status === 'rejected') throw jogada.reason; return jogada.value; });
   const mudadas = linhasMudadas(antes, depois);
   const paradas = [
     ...linhasParadas(antes, mudadas.antes, path.join(pasta, 'antes/cobertura')).map((p) => ({ ...p, lado: 'antes' })),
