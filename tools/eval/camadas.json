@@ -56,6 +56,7 @@
         "ballistics.js",
         "bot-regras.js",
         "bot-rota.js",
+        "bot-tiro.js",
         "botbrain/brain.js",
         "botbrain/features.js",
         "botbrain/recorder.js",

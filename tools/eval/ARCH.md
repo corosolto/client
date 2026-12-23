@@ -132,6 +132,7 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 803 | `pickMatchWeapons` | 9 |
 | 812 | `aguardarPreloads` | 9 |
 | 833 | `aplicarCenarioVida` | 10 |
+| 759 | `Game` | 3 |
 | 824 | `constructor()` | 649 |
 | 1473 | `_dom()` | 47 |
 | 1520 | `_buildEnv()` | 57 |
@@ -252,19 +253,11 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 4291 | `_tryKnifeAttack()` | 15 |
 | 4306 | `_meleeHit()` | 16 |
 | 4322 | `_meleeRange()` | 5 |
-| 4327 | `_botMelee()` | 26 |
 | 4353 | `_distanceDamage()` | 7 |
 | 4360 | `_shotDamage()` | 10 |
 | 4370 | `_consultarTiro()` | 15 |
 | 4385 | `_perfilCabeca()` | 7 |
-| 4392 | `_origemTiroBot()` | 4 |
-| 4396 | `_miraTiroBot()` | 13 |
 | 4409 | `_participanteHumano()` | 4 |
-| 4413 | `_resolverTiroBot()` | 11 |
-| 4424 | `_danoTiroBot()` | 12 |
-| 4436 | `_aplicarTiroBot()` | 13 |
-| 4449 | `_dispararBot()` | 29 |
-| 4478 | `_rastroTiroBot()` | 8 |
 | 4486 | `_fireHitscan()` | 28 |
 | 4514 | `_targetFromHit()` | 9 |
 | 4523 | `_penetrationExit()` | 8 |
@@ -302,7 +295,6 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 5273 | `_vmTetoTela()` | 10 |
 | 5283 | `_muzzleWorld()` | 43 |
 | 5326 | `_bocaLigada()` | 13 |
-| 5339 | `_bocaTiroBot()` | 5 |
 | 5344 | `_origemTracerJogador()` | 25 |
 | 5369 | `_aimOrigin()` | 5 |
 | 5374 | `_updateDoors()` | 10 |
@@ -404,11 +396,6 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 8347 | `_trocarPersonagem()` | 19 |
 | 8366 | `_syncRemoteWeapon()` | 24 |
 | 8390 | `_updateTeamMark()` | 21 |
-| 8411 | `_posturaBot()` | 4 |
-| 8415 | `_botEye()` | 1 |
-| 8418 | `_olhoAlvo()` | 3 |
-| 8416 | `_enemyOf()` | 8 |
-| 8424 | `_duelToken()` | 22 |
 | 8446 | `_respawnEntity()` | 37 |
 | 8483 | `_botOuve()` | 15 |
 | 8531 | `_updateBot()` | 1019 |
