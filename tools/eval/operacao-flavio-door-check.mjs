@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
+import { codigoDoJogo } from './lib/codigo-do-jogo.mjs';
 
 const mapUrl = new URL('../../public/js/map_operacao_flavio.js', import.meta.url);
 const mutation = process.argv.find(arg => arg.startsWith('--mutante='))?.slice(10);
@@ -55,7 +56,7 @@ const { Game, MAPS, THREE, initTextures, renderer, sfx, PCHAR, seedRandom } = aw
 const geometryHelper = process.argv.find(arg => arg.startsWith('--geometry-helper='))?.slice(18);
 const geometry = geometryHelper ? await (await import(geometryHelper)).prepareMapPropGeometry(MAPS) : null;
 if (geometryHelper) assert(geometry?.flavio === 17 && geometry?.count === 175, 'pré-condição: 17 GLBs Flávio e 175 props comuns reais');
-const gameSource = readFileSync(new URL('../../public/js/game.js', import.meta.url), 'utf8');
+const gameSource = codigoDoJogo();
 const speed = Number(gameSource.match(/const BOT_SPEED = ([\d.]+)/)?.[1]);
 const radius = Number(gameSource.match(/this\._collide\(b\.pos, ([\d.]+)\)/)?.[1]);
 assert([speed, radius].every(Number.isFinite), 'referência física legível');

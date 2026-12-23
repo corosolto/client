@@ -1,8 +1,9 @@
 // Janela de 4 s vem de defense-check; deslocamento e passo usam as constantes reais.
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
+import { codigoDoJogo, jogoCom } from './lib/codigo-do-jogo.mjs';
 import { Game as BaseGame, MAPS, PCHAR, initTextures, renderer, sfx, seedRandom } from './harness.mjs';
-const source = readFileSync(new URL('../../public/js/game.js', import.meta.url), 'utf8');
+const source = codigoDoJogo();
 const mutations = {
   'apagar-alvo': ['|| slotSx * slotSx + slotSz * slotSz > objectiveDestination.slotRadius * objectiveDestination.slotRadius);', '|| slotSx * slotSx + slotSz * slotSz > objectiveDestination.slotRadius * objectiveDestination.slotRadius); if (formationPull && b.target) b.target = null;'],
   'sem-acompanhar': ['if (formationPull) {', 'if (formationPull && false) {'],
@@ -13,11 +14,8 @@ let Game = BaseGame;
 const mutation = process.argv.find(arg => arg.startsWith('--mutante='))?.slice(10);
 if (mutation) {
   assert(Object.hasOwn(mutations, mutation), 'mutante conhecido');
-  const [before, after] = mutations[mutation]; assert.equal(source.split(before).length, 2, 'mutação única');
-  const url = new URL('../../public/js/game.js', import.meta.url);
-  const changed = source.replace(before, after).replace(/from\s+(['"])([^'"]+)\1/g,
-    (_, quote, spec) => `from ${JSON.stringify(spec.startsWith('.') ? new URL(spec, url).href : import.meta.resolve(spec))}`);
-  ({ Game } = await import(`data:text/javascript;base64,${Buffer.from(changed).toString('base64')}`));
+  const [before, after] = mutations[mutation];
+  ({ Game } = await jogoCom([[before, after]]));
   console.log(`Mutação aplicada: ${mutation}`);
 }
 const mode = readFileSync(new URL('../../public/js/mode_operacao_flavio.js', import.meta.url), 'utf8');
