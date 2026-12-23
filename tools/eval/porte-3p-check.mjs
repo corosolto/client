@@ -20,7 +20,7 @@ const MUTANTES = {
   'mao-aberta': ['PT4', PORTE, 'morphTargetInfluences.fill(1)', 'morphTargetInfluences.fill(0)'],
   'esquerda-aberta': ['PT4', PORTE, '= 0.35 + 0.65 * k;', '= 0;'],
   'pulso-do-clipe': ['PT4', PORTE, '_q2.slerp(_q3, preso * (1 - noPente));', ''],
-  'pente-longe': ['PT5', PORTE, '.lerp(PENTE, noPente)', ''],
+  'pente-longe': ['PT5', PORTE, '.lerp(_v2.copy(PENTE).divideScalar(esc), noPente)', ''],
   'relogio-adiantado': ['PT5', PORTE, 'encaixa: 2.75,', 'encaixa: 2.2,'],
   'mao-atrasada': ['PT5', PORTE, 'volta: 3.292 }', 'volta: 4.4 }'],
   'solta-cedo': ['PT5', PORTE, 'sai: 1.292,', 'sai: 1.02,'],
