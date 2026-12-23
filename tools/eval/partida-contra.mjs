@@ -24,7 +24,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { comparaPartidas, instalaInstrumento, PARTES_DA_ARVORE, RAIZ } from './lib/compara-partidas.mjs';
+import { comparaPartidas, instalaInstrumento, PARTES_DA_ARVORE, RAIZ, veredito } from './lib/compara-partidas.mjs';
 import { CENARIOS, primeiraDivergencia } from './lib/partida.mjs';
 import { MAP_IDS } from './harness.mjs';
 
@@ -58,13 +58,15 @@ try {
   const { pares, mudadas, paradas } = await comparaPartidas({ antes, depois: RAIZ, cenarios, segundos, sementes, pasta });
   console.log(`  base ${base.slice(0, 11)} · ${new Set([...Object.keys(mudadas.antes), ...Object.keys(mudadas.depois)]).size} arquivos do jogo mudados`);
   for (const { nome, antes: a, depois: d } of pares) {
-    if (a.hash !== d.hash) { codigo = 1; console.log(`  \x1b[31m✗\x1b[0m ${nome}: a partida mudou ${primeiraDivergencia(a, d)}`); continue; }
-    if (!a.sorteios || !a.abates) {
-      codigo ||= NAO_MEDIDO;
-      console.log(`  ? ${nome}: ${a.sorteios} sorteios de regra e ${a.abates} abates na base. ${a.sorteios ? 'Aumente --segundos' : 'A base não tem `sorteio` no Game: escolha uma posterior'}`);
-      continue;
-    }
-    console.log(`  \x1b[32m✓\x1b[0m ${nome}: idêntica (${a.hash}, ${a.abates} abates)`);
+    const achado = veredito(a, d);
+    if (achado === 'partida-mudou') codigo = 1;
+    else if (achado !== 'identica') codigo ||= NAO_MEDIDO;
+    console.log({
+      'base-sem-sorteio': `  ? ${nome}: a base não tem \`sorteio\` no Game, então cada partida dela é outra. Escolha uma posterior`,
+      'partida-mudou': `  \x1b[31m✗\x1b[0m ${nome}: a partida mudou ${primeiraDivergencia(a, d)}`,
+      'sem-abate': `  ? ${nome}: nenhum abate na base. Aumente --segundos`,
+      identica: `  \x1b[32m✓\x1b[0m ${nome}: idêntica (${a.hash}, ${a.abates} abates)`,
+    }[achado]);
   }
   if (paradas.length) {
     codigo ||= NAO_MEDIDO;

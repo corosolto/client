@@ -8,6 +8,7 @@
    conhecidas dentro de `_damage` (que toda partida executa) e `_startReload` (recarga do jogador, parado aqui).
 
    Cláusulas:
+     PC0 base sem `sorteio` = não medido, nunca "a partida mudou".
      PC1 0,1% de dano a mais = partida diferente.
      PC2 um sorteio visual a mais = partida idêntica, e a linha consta como rodada.
      PC3 linha trocada que nenhuma partida executa aparece na lista de não medidas.
@@ -15,7 +16,7 @@
      PC5 linha APAGADA que a base não executava também aparece.
      PC6 abate valendo 2 no placar da rodada = partida diferente (nenhum corpo muda).
 
-   Mutantes: hash-cego (toda partida sai igual), lista-cheia (tudo consta como parado),
+   Mutantes: base-qualquer (compara com qualquer base), hash-cego (toda partida sai igual), lista-cheia (tudo consta como parado),
    lista-vazia (nada consta), linha-pelo-comeco (basta o começo da linha rodar),
    so-o-lado-novo (ignora o que foi apagado) e sem-placar (transcrição sem o placar).
 
@@ -25,9 +26,10 @@
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { comparaPartidas, copiaArvore } from './lib/compara-partidas.mjs';
+import { comparaPartidas, copiaArvore, veredito } from './lib/compara-partidas.mjs';
 
 const MUTANTES = {
+  'base-qualquer': 'PC0',
   'hash-cego': 'PC1', 'lista-cheia': 'PC2', 'lista-vazia': 'PC3', 'linha-pelo-comeco': 'PC4', 'so-o-lado-novo': 'PC5', 'sem-placar': 'PC6',
 };
 const mutante = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
@@ -71,6 +73,8 @@ try {
   const nomes = Object.keys(MUDANCAS);
   const saidas = await Promise.all(nomes.map(compara));
   const { regra, visual, parada, meia, apagada, placar } = Object.fromEntries(nomes.map((nome, i) => [nome, saidas[i]]));
+  const semSorteio = { sorteios: mutante === 'base-qualquer' ? 1 : 0, abates: 3, hash: 'a' };
+  if (veredito(semSorteio, { ...semSorteio, hash: 'b' }) !== 'base-sem-sorteio') falhas.push('PC0 a base não tem `sorteio` e a comparação acusou a partida: todo refactor ficaria vermelho contra ela');
   if (!regra.abates) falhas.push('PC1 a partida de prova não teve abate: ela não exercita o dano');
   if (regra.igual) falhas.push('PC1 o dano mudou 0,1% e a comparação disse que a partida é idêntica');
   if (!visual.igual) falhas.push('PC2 só entrou um sorteio visual e a comparação acusou a partida');

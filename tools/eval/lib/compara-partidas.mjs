@@ -99,6 +99,13 @@ export function linhasParadas(arvore, mudadas, pastaCobertura) {
   return paradas;
 }
 
+/* Sem `sorteio` no Game, cada partida da base é outra: diferença ali não acusa ninguém. */
+export function veredito(antes, depois) {
+  if (!antes.sorteios) return 'base-sem-sorteio';
+  if (antes.hash !== depois.hash) return 'partida-mudou';
+  return antes.abates ? 'identica' : 'sem-abate';
+}
+
 export async function comparaPartidas({ antes, depois, cenarios, segundos, sementes, pasta }) {
   const pedido = { cenarios, segundos, sementes };
   // Espera as duas: quem chama apaga a pasta, e a que sobrou ainda estaria gravando nela.
