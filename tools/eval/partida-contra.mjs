@@ -14,7 +14,7 @@
 
    LIMITE: mede regra. HUD, efeito e câmera não entram na transcrição: peça captura.
 
-   Saída: 0 idêntica e toda linha mudada rodou · 1 a partida mudou · 78 não medido.
+   Saída: 0 idêntica e toda linha mudada rodou · 1 a partida mudou · 78 parte não medida · 2 a base não serve.
 
    Uso: node tools/eval/partida-contra.mjs [--base=origin/staging] [--segundos=40]
           [--sementes=7,8] [--mapas=todos | --mapas=praca_poderes,fy_lajes]
@@ -28,7 +28,7 @@ import { comparaPartidas, instalaInstrumento, PARTES_DA_ARVORE, RAIZ, veredito }
 import { CENARIOS, primeiraDivergencia } from './lib/partida.mjs';
 import { MAP_IDS } from './harness.mjs';
 
-const NAO_MEDIDO = 78;
+const NAO_MEDIDO = 78, BASE_NAO_SERVE = 2;
 const opcao = (nome, padrao) => (process.argv.find((a) => a.startsWith(`--${nome}=`)) || '').split('=')[1] || padrao;
 const git = (...args) => {
   const r = spawnSync('git', args, { cwd: RAIZ, encoding: 'utf8' });
@@ -60,6 +60,7 @@ try {
   for (const { nome, antes: a, depois: d } of pares) {
     const achado = veredito(a, d);
     if (achado === 'partida-mudou') codigo = 1;
+    else if (achado === 'base-sem-sorteio') codigo = BASE_NAO_SERVE;
     else if (achado !== 'identica') codigo ||= NAO_MEDIDO;
     console.log({
       'base-sem-sorteio': `  ? ${nome}: a base não tem \`sorteio\` no Game, então cada partida dela é outra. Escolha uma posterior`,
