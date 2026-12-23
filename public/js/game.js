@@ -2422,6 +2422,7 @@ export class Game {
     const root = document.createElement('div');
     root.id = 'touch-ui';
     // ícones SVG (herdam a cor via currentColor). Sem texto nos botões.
+    const arteNade = (tipo) => `<img class="touch-wep-art touch-nade-art" src="/img/granadas/${tipo}.webp" alt="" draggable="false">`;
     const IC = {
       fire: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg>',
       ads: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg>',
@@ -2430,7 +2431,6 @@ export class Game {
       rifle: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 10h13l3-2h4v2l-3 1h-2v2h-3l-1 3h-2l1-3H8v3H5v-3H2z"/></svg>',
       pistol: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 8h14v3h-3l-1 2h-3v5H7v-5H6l-3-2z"/></svg>',
       knife: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 15L14 4l3 3-11 11z"/><rect x="12.5" y="15" width="7" height="2.6" rx="1"/></svg>',
-      nade: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="14.5" r="6"/><rect x="10" y="4.5" width="4" height="4"/><rect x="13" y="5" width="6" height="2" rx="1"/></svg>',
       pickup: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v10M8 9l4 4 4-4"/><path d="M5 15v4h14v-4"/></svg>',
     };
     root.innerHTML =
@@ -2448,9 +2448,9 @@ export class Game {
         '<button class="touch-wep" data-wep="primary" aria-label="Arma primária"></button>' +
         '<button class="touch-wep" data-wep="secondary" aria-label="Pistola"></button>' +
         '<button class="touch-wep" data-wep="knife" aria-label="Faca"></button>' +
-        '<button class="touch-wep" data-wep="smoke" aria-label="Fumaça">' + IC.nade + '</button>' +
-        '<button class="touch-wep" data-wep="frag" aria-label="Granada">' + IC.nade + '</button>' +
-        (FLASH_ON ? '<button class="touch-wep hidden" data-wep="flash" aria-label="Flash">' + IC.nade + '</button>' : '') +
+        '<button class="touch-wep" data-wep="smoke" aria-label="Fumaça">' + arteNade('smoke') + '</button>' +
+        '<button class="touch-wep" data-wep="frag" aria-label="Granada">' + arteNade('frag') + '</button>' +
+        (FLASH_ON ? '<button class="touch-wep hidden" data-wep="flash" aria-label="Flash">' + arteNade('flash') + '</button>' : '') +
       '</div>';
     document.body.appendChild(root);
     this._touchUi = root;
@@ -2579,8 +2579,8 @@ export class Game {
     this.player.pitch = Math.max(-1.45, Math.min(1.45, this.player.pitch));
   }
 
-  /* Cada slot mostra o render de /img/weapons da arma carregada (granada segue em glifo:
-     não há render dela). Por que deixou de ser glifo: docs/mobile/CONTROLES-TOQUE.md. */
+  /* Cada slot mostra o render de /img/weapons da arma carregada; a granada nasce com o dela.
+     Por que deixou de ser glifo: docs/mobile/CONTROLES-TOQUE.md. */
   _syncTouchWeps() {
     const root = this._touchUi; if (!root) return;
     const p = this.player;
