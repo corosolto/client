@@ -505,6 +505,47 @@ test('core roda dois a dois e o resto em sequência', () => {
   assert.deepEqual(comandosDoRunner([]), []);
 });
 
+test('push que trouxe staging mede só o que a branch mudou', () => {
+  const pasta = mkdtempSync(join(tmpdir(), 'pre-push-diff-'));
+  const seletor = new URL('../tools/eval/selecao-pre-push.mjs', import.meta.url).href;
+  const env = { ...process.env, GIT_AUTHOR_NAME: 'x', GIT_AUTHOR_EMAIL: 'x@x', GIT_COMMITTER_NAME: 'x', GIT_COMMITTER_EMAIL: 'x@x' };
+  for (const nome of Object.keys(env)) if (/^GIT_(DIR|WORK_TREE|INDEX_FILE|PREFIX)$/.test(nome)) delete env[nome];
+  const git = (...args) => {
+    const r = spawnSync('git', args, { cwd: pasta, encoding: 'utf8', env });
+    assert.equal(r.status, 0, `git ${args.join(' ')}: ${r.stderr}`);
+    return r.stdout.trim();
+  };
+  const grava = (mensagem, ...arquivos) => {
+    for (const arquivo of arquivos) writeFileSync(join(pasta, arquivo), mensagem);
+    git('add', '-A'); git('commit', '-qm', mensagem);
+    return git('rev-parse', 'HEAD');
+  };
+  const doPush = (local, remoto) => {
+    const script = `const { arquivosDoPush } = await import(${JSON.stringify(seletor)}); console.log(JSON.stringify(arquivosDoPush(process.env).sort()));`;
+    const r = spawnSync(process.execPath, ['--input-type=module', '-e', script], {
+      cwd: pasta, encoding: 'utf8', env: { ...env, PREPUSH_REMOTE: 'origin', PREPUSH_REFS: `refs/heads/b ${local} refs/heads/b ${remoto}` },
+    });
+    assert.equal(r.status, 0, r.stderr);
+    return JSON.parse(r.stdout);
+  };
+  try {
+    git('init', '-q', '-b', 'staging');
+    const base = grava('base', 'comum.js', 'do-staging.js');
+    git('update-ref', 'refs/remotes/origin/staging', base);
+    git('switch', '-q', '-c', 'b');
+    const noServidor = grava('primeiro push', 'da-branch.js');
+    const semStaging = grava('segundo push', 'outro.js');
+    assert.deepEqual(doPush(semStaging, noServidor), ['outro.js'], 'sem staging, só o commit novo');
+    git('switch', '-q', 'staging');
+    git('update-ref', 'refs/remotes/origin/staging', grava('staging andou', 'do-staging.js', 'novo-do-staging.js'));
+    git('switch', '-q', 'b');
+    git('merge', '-q', '--no-edit', 'staging');
+    const comStaging = grava('depois do merge', 'comum.js');
+    assert.deepEqual(doPush(comStaging, noServidor), ['comum.js', 'outro.js'], 'o que só o staging mudou fica fora, e o que já subiu também');
+    assert.deepEqual(doPush(comStaging, '0'.repeat(40)), ['comum.js', 'da-branch.js', 'outro.js'], 'branch nova leva tudo o que é dela');
+  } finally { rmSync(pasta, { recursive: true, force: true }); }
+});
+
 test('mapa de workflows rejeita passo fantasma fora de fast e deploy', () => {
   assert.throws(
     () => validarMapaWorkflows({ '.github/workflows/ci.yml': ['eval:passo-fantasma'] }),
