@@ -1,0 +1,32 @@
+{
+  "_leia": [
+    "Referência lida na figura da malha, não na fórmula: node tools/gen-foregrips.mjs --figura=<pasta>.",
+    "Metros, espaço do weaponModel: grip na origem, cano +Z, y para cima.",
+    "guarda = [z inicial, z final] do guarda-mão onde a palma cabe. pente = [z inicial, z final, topo em y] da caixa que contém a malha do carregador.",
+    "malha = revisão do GLB (weaponver.js) em que a leitura foi feita; GLB novo pede leitura nova."
+  ],
+  "armas": {
+    "awp": { "malha": "6a303a1b97", "guarda": [0.17, 0.47], "pente": [0.06, 0.165, -0.06], "nota": "Coronha inteiriça: a frente começa logo depois do pente, em rampa até z 0,23." },
+    "ak": { "malha": "aae400d6e9", "guarda": [0.195, 0.31], "pente": [0.04, 0.195, 0.035] },
+    "m4": { "malha": "e0904b4745", "guarda": [0.155, 0.228], "pente": [0.05, 0.15, 0.03], "nota": "O trecho para antes do punho vertical (z 0,228)." },
+    "mp5": { "malha": "c623f27ccc", "guarda": [0.158, 0.315], "pente": [0.04, 0.128, 0] },
+    "shotgun": { "malha": "982c4ce508", "guarda": [0.267, 0.448], "pente": null, "nota": "Só a telha da bomba; o tubo entre a caixa e ela não conta. Munição no tubo, sem pente." },
+    "m92": { "malha": "575ff58ae5", "guarda": [0.085, 0.3], "pente": [-0.08, 0.123, 0.05] },
+    "akm": { "malha": "3b835674db", "guarda": [0.195, 0.31], "pente": [0.04, 0.19, 0.035] },
+    "g3": { "malha": "b19eb79935", "guarda": [0.185, 0.435], "pente": [0.04, 0.145, 0.02] },
+    "md97": { "malha": "16dd73c345", "guarda": [0.115, 0.35], "pente": [0, 0.095, 0.005] },
+    "carbine": { "malha": "9bbed4fec5", "guarda": [0.108, 0.34], "pente": null, "nota": "Munição no tubo, sem pente." },
+    "m400": { "malha": "f5a0bb4933", "guarda": [0.105, 0.39], "pente": [0, 0.11, 0] },
+    "mosin": { "malha": "bea36493dc", "guarda": [0.155, 0.355], "pente": [0.03, 0.145, -0.015] },
+    "rem700": { "malha": "65f27ce977", "guarda": [0.14, 0.465], "pente": null, "nota": "Pente interno, nada pendurado." },
+    "lmg": { "malha": "025954f12c", "guarda": [0.145, 0.355], "pente": [0, 0.088, -0.013], "nota": "Face inferior = pernas do bipé dobradas sob o guarda-mão." },
+    "scar": { "malha": "16f0bc90ab", "guarda": [0.13, 0.315], "pente": [0.02, 0.105, -0.005] },
+    "tavor": { "malha": "958f09eec9", "guarda": [0.1, 0.23], "pente": [-0.19, -0.1, -0.01] },
+    "famas": { "malha": "159c0750b3", "guarda": [0.01, 0.19], "pente": [-0.26, -0.18, -0.01] },
+    "uzi": { "malha": "213b06a546", "guarda": [0.125, 0.203], "pente": [-0.02, 0.055, 0.05], "nota": "O pente entra no punho: a caixa inclui o punho." },
+    "p90": { "malha": "6fda87809a", "guarda": [0.11, 0.19], "pente": null, "nota": "O punho da frente (aro do gatilho). O pente fica em cima da arma." },
+    "svd": { "malha": "8ef2fe292c", "guarda": [0.135, 0.38], "pente": [0, 0.11, -0.01] },
+    "g3sg1": { "malha": "3634db457f", "guarda": [0.155, 0.43], "pente": [0, 0.118, 0] },
+    "sks": { "malha": "5c88a3ab53", "guarda": [0.07, 0.28], "pente": [-0.03, 0.05, -0.029] }
+  }
+}
