@@ -7,6 +7,7 @@ import { extname, join, normalize } from 'node:path';
 import { moduleCacheManifest } from '../../scripts/module-cache.mjs';
 import { serveStudioPack } from '../../scripts/studio-pack-serving.mjs';
 import { rotaDoCaminho } from '../../public/js/rotas.js';
+import { portaInterna } from './lib/porta-interna.mjs';
 import { criarPasseMock } from './passe-mock.mjs';
 
 const PORT = parseInt(process.argv[2] || '8123', 10);
@@ -32,10 +33,7 @@ const CHARACTER_EVAL_SHELL = `<!doctype html>
 
 // PR807: o parser parcial não executa componentes. Não simular HTML ou autenticação.
 const startAstro = async manifest => {
-  const reservation = net.createServer();
-  await new Promise((resolve, reject) => { reservation.once('error', reject); reservation.listen(0, '127.0.0.1', resolve); });
-  const port = reservation.address().port;
-  await new Promise((resolve, reject) => reservation.close(error => error ? reject(error) : resolve()));
+  const port = await portaInterna();
   return dev({ server: { host: '127.0.0.1', port }, logLevel: 'error', vite: {
     cacheDir: '.astro/eval-vite', define: { __MANIFESTO_JS__: JSON.stringify(manifest) },
     server: { strictPort: true, ws: { host: '127.0.0.1', clientPort: port } },
