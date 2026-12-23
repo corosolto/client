@@ -222,6 +222,9 @@ jobs:
       - name: Navegação do Ferro Velho no mapa real (com mutantes)
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: npm run eval:navmesh
+      - name: Bandeira CTF com desfiado recortado, não preto (com mutante)
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: npm run eval:ctfbandeira
 
   reguas-e-site-b:
     runs-on: ubuntu-latest

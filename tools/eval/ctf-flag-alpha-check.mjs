@@ -16,7 +16,8 @@
 
    CLÁUSULAS
      CTF-F1  toda bandeira CTF instanciada respeita o alpha da textura
-             (`transparent: true` ou `alphaTest > 0`); texels pretos = 0.
+             (`transparent: true` ou `0 < alphaTest <= 0.5`, o valor que o pano
+             entrega; corte maior só jogaria fora texel legítimo); texels pretos = 0.
      CTF-F2  o desfiado continua existindo: pano neutro e os cinco brasões
              têm texels transparentes na ponta (> 0) — consertar não pode ser
              apagar o recorte.
@@ -24,18 +25,37 @@
              1,7 x 1,05 (6x3), DoubleSide, opacidade 1, cor neutra 0xaaaaaa,
              alvo da rodada = nº de bandeiras.
 
-   PROVA NEGATIVA (mutação)
-     node tools/eval/ctf-flag-alpha-check.mjs --mutante=opaca
-     devolve o material opaco (transparent=false, alphaTest=0) e exige VERMELHO.
+   PROVA NEGATIVA (mutação na FONTE, não no material vivo)
+     node tools/eval/ctf-flag-alpha-mutate.mjs
+     reescreve public/js/game.js sem o `alphaTest: 0.5` do pano, roda esta régua
+     com --game-module e exige VERMELHO com texels pretos > 0 em todo mapa.
 
-   Uso: node tools/eval/ctf-flag-alpha-check.mjs [--mutante=opaca]
+   Uso: node tools/eval/ctf-flag-alpha-check.mjs [--game-module=<game.js mutado>]
    ============================================================================ */
-import { THREE, MAPS, bootGame, initTextures } from './harness.mjs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
-if (MUT && MUT !== 'opaca') {
-  console.error(`mutante desconhecido: --mutante=${MUT} (só existe opaca)`);
-  process.exit(1);
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const option = (n) => process.argv.find((a) => a.startsWith(n + '='))?.slice(n.length + 1);
+const gameFile = path.resolve(option('--game-module') || path.join(ROOT, 'public/js/game.js'));
+
+import { THREE, MAPS, PCHAR, initTextures, renderer, sfx, seedRandom } from './harness.mjs';
+const { Game } = await import(pathToFileURL(gameFile));
+
+/* Boot igual ao bootGame do harness com as opções desta régua (cópia mínima para aceitar --game-module). */
+function bootGame(mapId, textures) {
+  seedRandom(4242);
+  const g = new Game({
+    renderer, textures, sfx, settings: { bots: 0, quality: 'low', difficulty: 'normal', sens: 1 },
+    playerCharId: PCHAR, playerTeam: 'E', playerFaction: 'E', enemyFaction: 'B',
+    nickname: 'SIM', mapId, ctf: true, testMode: true, onQuit() {}, onMatchEnd() {},
+  });
+  g._ensureDolly = () => {};
+  g.killsToWin = Infinity;
+  g.start ? g.start() : g._startRound();
+  g.scene.updateMatrixWorld(true);
+  g.world.root.updateMatrixWorld(true);
+  return g;
 }
 
 /* Gravador mínimo do canvas 2D: só o que decide alpha (fillRect/clearRect).
@@ -99,13 +119,13 @@ const MAPAS = ['upa_24h', 'praca_poderes'];
 for (const id of MAPAS) {
   if (!MAPS[id]) { falhas.push(`CTF-F0 mapa ausente no registro: ${id}`); continue; }
   let g;
-  try { g = bootGame(id, { textures, ctf: true, bots: 0, seed: 4242 }); }
+  try { g = bootGame(id, textures); }
   catch (e) { falhas.push(`CTF-F0 ${id}: bootGame falhou: ${e.message}`); continue; }
   const pts = g.ctfPts || [];
   const declaradas = (g.world.ctfPoints || []).length || pts.length;
   if (!pts.length) falhas.push(`CTF-F3 ${id}: nenhuma bandeira instanciada`);
 
-  let texels = 0, pretos = 0, afetadas = 0, preservadas = 0;
+  let texels = 0, pretos = 0, afetadas = 0, preservadas = 0, lido = '';
   for (const pt of pts) {
     const flag = pt.flag, mat = flag && flag.material;
     if (!flag || !mat) { falhas.push(`CTF-F3 ${id}/${pt.id}: bandeira sem flag/material`); continue; }
@@ -125,9 +145,8 @@ for (const id of MAPAS) {
       falhas.push(`CTF-F2 ${id}/${pt.id}: desfiado sem recorte transparente na ponta (chamadas=${t.chamadas}, texels=${t.ponta})`);
     texels += t.ponta;
 
-    if (MUT === 'opaca') { mat.transparent = false; mat.alphaTest = 0; }
-    const respeitaAlpha = mat.transparent === true || mat.alphaTest > 0;
-    if (!respeitaAlpha) { afetadas++; pretos += t.ponta; }
+    const respeitaAlpha = mat.transparent === true || (mat.alphaTest > 0 && mat.alphaTest <= 0.5);
+    if (!respeitaAlpha) { afetadas++; pretos += t.ponta; lido ||= `transparent=${mat.transparent} alphaTest=${mat.alphaTest}`; }
   }
 
   if (g.capsToWin !== pts.length)
@@ -135,7 +154,7 @@ for (const id of MAPAS) {
   if (declaradas !== pts.length)
     falhas.push(`CTF-F3 ${id}: mapa declara ${declaradas} bandeiras e o jogo instanciou ${pts.length}`);
   if (afetadas > 0)
-    falhas.push(`CTF-F1 ${id}: ${afetadas}/${pts.length} bandeiras com material opaco desenham ${pretos} texels pretos no desfiado`);
+    falhas.push(`CTF-F1 ${id}: ${afetadas}/${pts.length} bandeiras com material opaco desenham ${pretos} texels pretos no desfiado (${lido})`);
 
   linhas.push(`${id.padEnd(14)} bandeiras=${pts.length}  preservadas=${preservadas}  texels_desfiado=${texels}  opacas=${afetadas}  texels_pretos=${pretos}`);
   g.dispose && g.dispose();
@@ -153,7 +172,7 @@ for (const f of B.FACCOES_COM_BRASAO) {
   } else furosBrasao.push(`${f}:${t.ponta}`);
 }
 
-console.log('┌─ CTF-FLAG-ALPHA-CHECK — recorte do desfiado da bandeira CTF' + (MUT ? ` (mutante: ${MUT})` : ''));
+console.log('┌─ CTF-FLAG-ALPHA-CHECK — recorte do desfiado da bandeira CTF' + (gameFile === path.join(ROOT, 'public/js/game.js') ? '' : ` (game-module: ${path.relative(ROOT, gameFile)})`));
 for (const l of linhas) console.log('│ ' + l);
 console.log('│ brasões com recorte (texels): ' + furosBrasao.join('  '));
 console.log('└─');
