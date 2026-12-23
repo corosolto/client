@@ -153,12 +153,12 @@ export function buildCorrego(scene, T) {
   /* Peça pequena e orgânica NÃO leva mapa (mesma regra do jacaré): UV 0→1 sobre a
      textura inteira estoura a dispersão do texel-check. */
   const matCabo = lam({ color: 0x8a8a8a });
-  /* Mesma regra do texel-check: peça fina com textura (cano 7 cm, ferro 5 cm, roupa 2 cm)
-     mede milhares de px/m contra a mediana do mapa — cor pura, e a área no SUP1/SUP2 é desprezível. */
+  /* Peça fina (cano, ferro, roupa) fica em cor pura: estoura o texel-check e a área
+     no SUP1/SUP2 é desprezível; ripa e concreto fino usam o albedo do catálogo. */
   const matCano = lam({ color: 0xd6d3cb, roughness: 0.5 });
   const matVerga = lam({ color: 0x7c6a52, roughness: 0.85 });
-  const matRipa = lam({ color: 0x8a6a4e, roughness: 1 });
-  const matConcretoFino = lam({ color: 0x9d968a, roughness: 0.95 });
+  const matRipa = lam({ map: TEX.wall.map || T.wall, color: 0x8a6a4e, roughness: 1 });
+  const matConcretoFino = lam({ map: TEX.concrete.map || T.concrete, color: 0x9d968a, roughness: 0.95 });
   const matPupila = lam({ color: 0x080806 });
   const matOlhoEscuro = lam({ color: 0x15100d });
   const matFocinhoCap = lam({ color: 0x211b17, roughness: .8 });
