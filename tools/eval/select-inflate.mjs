@@ -41,8 +41,8 @@
    TETO, COM PROCEDÊNCIA (a Lei 2 da casa)
    Não é opinião: é o pior dos DOIS personagens que o dono elogia, medidos por esta
    mesma régua, neste mesmo caminho. `mandrake` e `pagodeiro` são os que ele citou como
-   bons. O teto é o pior deles com folga de 25%. Rode `--ref` para reimprimir de onde
-   o número vem.
+   bons. O teto é o pior deles com folga de 25%, na medição de quando ele foi fixado, e
+   mora em `select_inflate_debt.json`: referência que piora é erro, não teto novo.
 
    TESTE DE MUTAÇÃO (o corolário do HANDOFF: régua que não morde não existe)
    Com `--mutate` o teto vem CONGELADO da última execução limpa, senão o mutante piora as
