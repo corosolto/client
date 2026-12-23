@@ -158,7 +158,7 @@
     "eval:vm-presence": "node tools/eval/vm-presence-check.mjs --mutantes",
     "eval:vminspect": "node tools/eval/vm-inspect-check.mjs",
     "eval:pegada": "node tools/eval/pegada-check.mjs",
-    "eval:dmgdir": "node tools/eval/dmgdir-check.mjs && node tools/eval/dmgdir-check.mjs --mutante=ordem-trocada",
+    "eval:dmgdir": "node tools/eval/dmgdir-check.mjs && node tools/eval/dmgdir-check.mjs --mutante=ordem-trocada && node tools/eval/dmgdir-check.mjs --mutante=tique-espelhado",
     "eval:ctflabels": "node tools/eval/ctf-coverage-check.mjs",
     "//eval:tpreloadpaired": "Regressão CPU da recarga pareada: GLBs e AnimationMixer reais, sem render.",
     "eval:tpreloadpaired": "node tools/eval/tp-reload-paired-check.mjs --self-test",

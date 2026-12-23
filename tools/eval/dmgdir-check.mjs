@@ -34,7 +34,11 @@
    reintroduz a ordem de operandos do defeito original (attacker - ent em vez de
    ent - attacker) e exige que as cláusulas de FRENTE/COSTAS fiquem vermelhas.
 
-   Uso: node tools/eval/dmgdir-check.mjs [--mutante=ordem-trocada] [--json]
+   O TIQUE (23/12/2026): o arco sai com o ângulo negado e o som saía sem negar, então o
+   tiro da direita tocava no ouvido esquerdo desde julho. A régua não ouvia: passava um
+   áudio nulo. Agora lê o `pan` de cada caso, e --mutante=tique-espelhado tem de reprovar.
+
+   Uso: node tools/eval/dmgdir-check.mjs [--mutante=ordem-trocada|tique-espelhado] [--json]
    ============================================================================ */
 import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -48,14 +52,17 @@ const JSON_OUT = process.argv.includes('--json');
 
 /* A MUTAÇÃO: devolve a ordem de operandos ao estado do defeito original. Se a régua
    continuar verde depois disso, ela está cega pro próprio bug que existe pra pegar. */
-const CERTO = 'Math.atan2(vitima.pos.x - atacante.pos.x, vitima.pos.z - atacante.pos.z)';
-const TROCADO = 'Math.atan2(atacante.pos.x - vitima.pos.x, atacante.pos.z - vitima.pos.z)';
-if (MUT && MUT !== 'ordem-trocada') { console.error(`mutante desconhecido: ${MUT}`); process.exit(2); }
+const MUTANTES = {
+  'ordem-trocada': ['Math.atan2(vitima.pos.x - atacante.pos.x, vitima.pos.z - atacante.pos.z)', 'Math.atan2(atacante.pos.x - vitima.pos.x, atacante.pos.z - vitima.pos.z)', 'arco'],
+  'tique-espelhado': ['Math.sin(-angulo)', 'Math.sin(angulo)', 'tique'],
+};
+const [CERTO, TROCADO, ALVO] = MUTANTES[MUT] || [];
+if (MUT && !CERTO) { console.error(`mutante desconhecido: ${MUT}`); process.exit(2); }
 async function modulo() {
   if (!MUT) return import(pathToFileURL(FONTE).href);
   const src = readFileSync(FONTE, 'utf8');
   if (src.split(CERTO).length !== 2) {
-    console.error('✗ MUTAÇÃO IMPOSSÍVEL: a ordem corrigida não está mais no formato esperado.');
+    console.error('✗ MUTAÇÃO IMPOSSÍVEL: a conta certa não está mais no formato esperado.');
     console.error('  Se você reescreveu o cálculo em arco-dano.js, ajuste CERTO junto.');
     process.exit(1);
   }
@@ -75,6 +82,15 @@ function mkEl() {
   return el;
 }
 globalThis.document = { createElement: () => mkEl(), body: mkEl() };
+/* Áudio de mentira que guarda só o lado em que o tique tocou. */
+function audioDeMentira() {
+  const ouvido = { pan: null };
+  const parametro = () => ({ value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {} });
+  const no = (extra) => ({ connect() {}, start() {}, stop() {}, frequency: parametro(), gain: parametro(), ...extra });
+  const pan = {}; Object.defineProperty(pan, 'value', { set(v) { ouvido.pan = v; } });
+  ouvido.sfx = { ctx: { currentTime: 0, destination: no(), createOscillator: () => no(), createGain: () => no(), createStereoPanner: () => no({ pan }) } };
+  return ouvido;
+}
 globalThis.innerWidth = 1008; globalThis.innerHeight = 655;
 
 /** ângulo do rotate(...) escrito no elemento do arco, normalizado em (-π, π] */
@@ -114,7 +130,8 @@ const linhas = [];
 
 for (const yaw of YAWS) {
   for (const dir of DIRS) {
-    const arco = new ArcoDeDano({}, { ctx: null });
+    const ouvido = audioDeMentira();
+    const arco = new ArcoDeDano({}, ouvido.sfx);
     const off = dir.off(yaw);
     const ent = { pos: { x: 0, y: 1, z: 0 }, yaw };
     const attacker = { pos: { x: off.x, y: 1, z: off.z }, name: 'BOT_TESTE' };
@@ -123,6 +140,8 @@ for (const yaw of YAWS) {
     const diff = angDiff(got, dir.esperado);
     const ok = diff < TOL;
     if (!ok) falhas.push(`DMGDIR yaw=${yaw.toFixed(2)} ${dir.nome}: esperado rotate=${dir.esperado.toFixed(3)}rad, veio ${got.toFixed(3)}rad (diff ${diff.toFixed(3)})`);
+    const lado = Math.sin(dir.esperado) * 0.9;
+    if (ouvido.pan === null || Math.abs(ouvido.pan - lado) > 0.06) falhas.push(`TIQUE yaw=${yaw.toFixed(2)} ${dir.nome}: o som tinha de sair em ${lado.toFixed(1)} (−1 esquerda, 1 direita) e saiu em ${ouvido.pan?.toFixed(2) ?? 'nada'}`);
     linhas.push(`yaw=${yaw.toFixed(2).padStart(6)}  ${dir.nome.padEnd(8)} esperado=${dir.esperado.toFixed(3).padStart(7)}  veio=${got.toFixed(3).padStart(7)}  ${ok ? 'ok' : 'FALHA'}`);
   }
 }
@@ -135,14 +154,15 @@ if (JSON_OUT) {
 }
 
 if (MUT) {
-  if (falhas.length) {
-    console.log(`\n✓ a régua MORDE: a mutação derrubou ${falhas.length}/${linhas.length} caso(s).`);
+  const mordidas = falhas.filter((f) => f.startsWith(ALVO === 'tique' ? 'TIQUE' : 'DMGDIR'));
+  if (mordidas.length) {
+    console.log(`\n✓ a régua MORDE: a mutação derrubou ${mordidas.length}/${linhas.length} caso(s) do ${ALVO}.`);
     process.exit(0);
   }
-  console.error('\n✗ RÉGUA CEGA: trocar a ordem dos operandos não derrubou nenhum caso.');
+  console.error('\n✗ RÉGUA CEGA: a mutação não derrubou nenhum caso.');
   process.exit(1);
 }
 
-console.log(`\n${falhas.length ? '✗' : '✓'} DMGDIR ${linhas.length - falhas.length}/${linhas.length} casos`);
+console.log(`\n${falhas.length ? `✗ DMGDIR ${falhas.length} falha(s)` : '✓ DMGDIR'} em ${linhas.length} casos, arco e som`);
 if (falhas.length) { console.log('\nVERMELHA:'); for (const f of falhas) console.log('  ✗ ' + f); }
 process.exit(falhas.length ? 1 : 0);
