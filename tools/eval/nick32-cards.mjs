@@ -1,12 +1,15 @@
 /* Nick de 32 W cabe no cartão de perfil (OG 1200x630) e na badge (840x440), renderizados com o
-   resvg e a fonte embutida de produção. Mede a caixa do texto do nick e cobra que ela termina
-   antes do retrato (x=650) e do avatar da badge (x=692). Grava os PNGs em OUT.
+   resvg-wasm e a fonte embutida, como em produção. O resvg nativo ignora `fontBuffers` e mede com
+   a fonte do sistema: no Mac a badge dava 635 e em produção 717. Mede a caixa do texto do nick
+   e cobra que ela termina antes do retrato (x=650) e do avatar da badge (x=692). PNGs em OUT.
    Mutante: --mutante=badge-54 volta a badge para 54 px fixos e tem de reprovar. */
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
-import { stripTypeScriptTypes } from 'node:module';
-import { Resvg } from '@resvg/resvg-js';
+import { createRequire, stripTypeScriptTypes } from 'node:module';
+import { initWasm, Resvg } from '@resvg/resvg-wasm';
 import { profileCardSvg } from '../../src/lib/profile-card.mjs';
+
+await initWasm(readFileSync(createRequire(import.meta.url).resolve('@resvg/resvg-wasm/index_bg.wasm')));
 
 const OUT = process.env.OUT || '/tmp/nick32';
 const mutante = process.argv.find((a) => a.startsWith('--mutante='))?.split('=')[1] || '';

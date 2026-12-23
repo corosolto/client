@@ -380,7 +380,7 @@
     "eval:netrate": "node tools/eval/net-rate-check.mjs && node tools/eval/net-rate-check.mjs --mutante=eixo-de-quadros && node tools/eval/net-rate-check.mjs --mutante=conta-sem-dividir && node tools/eval/net-rate-check.mjs --mutante=janela-parada && node tools/eval/net-rate-check.mjs --mutante=chegada-pela-drenagem && node tools/eval/net-rate-frozen-check.mjs && node tools/eval/net-rate-frozen-proof.mjs --autoteste && node tools/eval/net-rate-frozen-proof.mjs && node tools/eval/net-rate-legacy-check.mjs && node tools/eval/net-rate-legacy-check.mjs --mutante=chegada-pela-drenagem",
     "eval:chat": "node tools/eval/chat-check.mjs",
     "eval:nick": "node tools/eval/nick-limit-check.mjs",
-    "eval:nick32-cards": "node tools/eval/nick32-cards.mjs",
+    "eval:nick32-cards": "node tools/eval/nick32-cards.mjs && ! node tools/eval/nick32-cards.mjs --mutante=badge-54",
     "eval:nick32-layout": "node tools/eval/nick32-layout.mjs",
     "eval:analytics": "node tools/eval/player-analytics-check.mjs",
     "eval:presenca-conta": "node tools/eval/presenca-conta-check.mjs && for m in sem-ping-partida ping-sem-conta sem-modo-arma ping-duplicado ping-antes-guarda; do node tools/eval/presenca-conta-check.mjs --mutante=$m >/dev/null 2>&1; [ $? -eq 1 ] || exit 1; done",
