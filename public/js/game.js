@@ -1403,7 +1403,7 @@ export class Game {
     this._casingMat = new THREE.MeshStandardMaterial({ color: 0xd9a441, metalness: 1.0, roughness: 0.35, emissive: 0x3a2a10, emissiveIntensity: 0.4 });
     this._casings = []; this._casingPool = [];
     // granada de fumaça: projétil (mesh) + nuvem de sprites billboard que bloqueia a visão dos bots
-    this._grenades = []; this._smokes = [];
+    this._grenades = []; this._smokes = this.scene.userData.smokes = [];
     this._grenGeo = new THREE.SphereGeometry(0.06, 8, 6);
     this._grenMat = new THREE.MeshStandardMaterial({ color: 0x38472c, metalness: 0.2, roughness: 0.8 });
     this._fragMat = new THREE.MeshStandardMaterial({ color: 0x4a2018, metalness: 0.5, roughness: 0.55 });   // HE frag (marrom-metálico)
@@ -5727,7 +5727,7 @@ export class Game {
     // BUG-186: domo ACIMA do chão. Com centros em 0-2,6 m metade de cada sprite ficava
     // enterrada e a nuvem virava uma faixa rente ao piso.
     for (let i = 0; i < 24; i++) {
-      const mat = new THREE.SpriteMaterial({ map: this._smokeTex, color: cor, transparent: true, opacity: 0, depthWrite: true });
+      const mat = new THREE.SpriteMaterial({ map: this._smokeTex, color: cor, transparent: true, opacity: 0, depthWrite: false });
       const sp = new THREE.Sprite(mat);
       const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * R, h = 1.4 + Math.random() * 1.6 - r * 0.3;
       sp.position.set(Math.cos(a) * r, h, Math.sin(a) * r);
@@ -5736,7 +5736,7 @@ export class Game {
       group.add(sp); sprites.push(sp);
     }
     this.scene.add(group);
-    this._smokes.push({ center: group.position.clone().setY(group.position.y + 1.5), radius: R + 1.4, born: this.time, dur: 13, group, sprites, _opaque: false });
+    this._smokes.push({ center: group.position.clone().setY(group.position.y + 1.5), radius: R + 1.4, born: this.time, dur: 13, group, sprites, op: 0, _opaque: false });
   }
 
   _updateGrenades(dt) {
@@ -5770,6 +5770,7 @@ export class Game {
       if (age > s.dur - 2.5) op = Math.max(0, (s.dur - age) / 2.5);
       s.group.scale.setScalar(0.5 + 0.5 * grow);
       for (const sp of s.sprites) sp.material.opacity = op * sp.userData.baseOp;
+      s.op = op;
       s._opaque = op > 0.45;
     }
   }

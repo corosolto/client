@@ -289,6 +289,7 @@ const _composersDebug = new WeakMap();
 
 const SSAO_SAMPLES_HIGH = 10;
 const SSAO_SAMPLES_MED = 6;
+const SSAO_FUMACAS = 8;
 
 // kernel hemisférico determinístico (LCG com seed fixa: mesmo AO todo boot, sem surpresa)
 function makeKernel(n) {
@@ -326,8 +327,24 @@ const ssaoFrag = (N) => /* glsl */`
   uniform vec2 uTexel;      // 1/resolução do buffer de AO (meia res)
   uniform vec4 uAo;         // x raio(m), y falloff(m), z power, w bias(m)
   uniform vec3 uKernel[ ${N} ];
+  uniform vec4 uFumaca[ ${SSAO_FUMACAS} ];     // xyz centro em view space, w raio(m)
+  uniform float uFumacaOp[ ${SSAO_FUMACAS} ];
   varying vec2 vUv;
   ${SSAO_COMMON}
+  // A fumaça não escreve depth: sem isto o contorno do que está atrás dela sai desenhado na nuvem.
+  // Cobertura = metros de nuvem entre a câmera e a superfície.
+  float owFumaca( vec3 p ) {
+    float cobre = 0.0, longe = length( p );
+    vec3 dir = p / longe;
+    for ( int i = 0; i < ${SSAO_FUMACAS}; i++ ) {
+      float meio = dot( uFumaca[ i ].xyz, dir );
+      vec3 fora = uFumaca[ i ].xyz - dir * meio;
+      float corda = sqrt( max( 0.0, uFumaca[ i ].w * uFumaca[ i ].w - dot( fora, fora ) ) );
+      float dentro = clamp( meio + corda, 0.0, longe ) - clamp( meio - corda, 0.0, longe );
+      cobre = max( cobre, uFumacaOp[ i ] * smoothstep( 1.2, 3.2, dentro ) );
+    }
+    return cobre;
+  }
   float owHash12( vec2 p ) {
     vec3 p3 = fract( vec3( p.xyx ) * 0.1031 );
     p3 += dot( p3, p3.yzx + 33.33 );
@@ -375,7 +392,7 @@ const ssaoFrag = (N) => /* glsl */`
       occ += step( bias, diff ) * range;
     }
     float ao = 1.0 - occ / float( ${N} );
-    ao = pow( clamp( ao, 0.0, 1.0 ), uAo.z );
+    ao = mix( pow( clamp( ao, 0.0, 1.0 ), uAo.z ), 1.0, owFumaca( p ) );
     // g = depth linear normalizado em 20 m — chave do blur bilateral (8 bits ≈ 8 cm)
     gl_FragColor = vec4( ao, clamp( -p.z / 20.0, 0.0, 1.0 ), 0.0, 1.0 );
   }
@@ -429,10 +446,12 @@ const SSAO_VERT = /* glsl */`
   void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }
 `;
 
+const _fumacaPos = new THREE.Vector3();
 class SSAOPass extends Pass {
   constructor(camera, opts = {}) {
     super();
     this.camera = camera;
+    this.fumacas = opts.fumacas || [];
     this.needsSwap = true;
     const rtOpt = { depthBuffer: false, stencilBuffer: false, type: THREE.UnsignedByteType, format: THREE.RGBAFormat };
     this.aoRT = new THREE.WebGLRenderTarget(1, 1, rtOpt);
@@ -450,6 +469,8 @@ class SSAOPass extends Pass {
         // raio 0.6 m / falloff 1.2 m / power 1.35 / bias 2 cm (mata self-occlusion do depth 24 bits)
         uAo: { value: new THREE.Vector4(opts.radius ?? 0.6, 1.2, opts.power ?? 1.35, 0.02) },
         uKernel: { value: kernel },
+        uFumaca: { value: Array.from({ length: SSAO_FUMACAS }, () => new THREE.Vector4(0, 0, 0, 1)) },
+        uFumacaOp: { value: new Array(SSAO_FUMACAS).fill(0) },
       },
     });
     this.blurMat = new THREE.ShaderMaterial({
@@ -482,6 +503,13 @@ class SSAOPass extends Pass {
       u.uNearFar.value.set(cam.near, cam.far);
       u.uProj.value.copy(cam.projectionMatrix);
       u.uInvProj.value.copy(cam.projectionMatrixInverse);
+      for (let i = 0; i < SSAO_FUMACAS; i++) {
+        const s = this.fumacas[i], v = u.uFumaca.value[i];
+        u.uFumacaOp.value[i] = s ? s.op : 0;
+        if (!s) continue;
+        _fumacaPos.copy(s.center).applyMatrix4(cam.matrixWorldInverse);
+        v.set(_fumacaPos.x, _fumacaPos.y, _fumacaPos.z, s.radius);
+      }
       renderer.setRenderTarget(this.aoRT); this.fq.material = this.ssaoMat; this.fq.render(renderer);
       this.blurMat.uniforms.tAO.value = this.aoRT.texture;
       renderer.setRenderTarget(this.blurRT); this.fq.material = this.blurMat; this.fq.render(renderer);
@@ -1075,6 +1103,7 @@ export function enableLightBloom(renderer, opts = {}) {
           strength: parseFloat(qp.get('aostr')) || (quality === 'high' ? 1.0 : 0.85),
           power: 1.35,
           samples: parseInt(qp.get('aosamples'), 10) || (quality === 'high' ? SSAO_SAMPLES_HIGH : SSAO_SAMPLES_MED),
+          fumacas: scene.userData.smokes,
         });
         ss.setSize(innerWidth * renderer.getPixelRatio(), innerHeight * renderer.getPixelRatio());
         cp.addPass(ss); cp._ssao = ss;
