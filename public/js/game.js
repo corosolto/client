@@ -2583,6 +2583,7 @@ export class Game {
     const arma = { primary: this._slotPrimaria(), secondary: p.secondary || 'pistol', knife: 'knife' };
     for (const b of root.querySelectorAll('.touch-wep')) {
       const slot = b.dataset.wep, id = arma[slot];
+      if (!(slot in arma)) continue;
       // classe e não o atributo `hidden`: `.touch-wep{display:flex}` vence o atributo
       if (slot === 'primary') b.classList.toggle('hidden', !id);
       if (!id) { delete b.dataset.arte; b.innerHTML = ''; b.classList.remove('ativa'); continue; }
