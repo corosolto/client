@@ -394,6 +394,8 @@
     "eval:movimento": "node tools/eval/movimento-golden.mjs && node tools/eval/movimento-golden-mutants-check.mjs",
     "eval:botsim-golden": "node tools/eval/botsim-golden.mjs",
     "eval:partida-independente": "node tools/eval/partida-independente-check.mjs && node tools/eval/partida-independente-check.mjs --mutante=fluxo-unico && node tools/eval/partida-independente-check.mjs --mutante=um-sorteio-vaza && node tools/eval/partida-independente-check.mjs --mutante=semente-morta && node tools/eval/partida-independente-check.mjs --mutante=partida-parada",
+    "eval:partida-contra": "node tools/eval/partida-contra.mjs",
+    "eval:partida-contra:prova": "node tools/eval/partida-contra-check.mjs && node tools/eval/partida-contra-check.mjs --mutante=hash-cego && node tools/eval/partida-contra-check.mjs --mutante=lista-cheia && node tools/eval/partida-contra-check.mjs --mutante=lista-vazia && node tools/eval/partida-contra-check.mjs --mutante=linha-pelo-comeco && node tools/eval/partida-contra-check.mjs --mutante=so-o-lado-novo && node tools/eval/partida-contra-check.mjs --mutante=sem-placar",
     "//eval:lajes-cache": "Reuso de geometrias do entorno de Lajes preserva buffers, RNG e mundo em duas builds; descarte unico e sem vazamento entre builds",
     "eval:lajes-cache": "node tools/eval/lajes-cache-check.mjs",
     "eval:lajes-layout": "node tools/eval/lajes-layout-check.mjs",

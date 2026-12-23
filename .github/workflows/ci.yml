@@ -728,6 +728,9 @@ jobs:
       - name: O visual não muda a partida (regra com sorteio próprio, com mutantes)
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: npm run eval:partida-independente
+      - name: A comparação de partidas enxerga a mudança (com mutantes)
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: npm run eval:partida-contra:prova
       - name: Evidências das invariantes de bots (bots-base)
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
