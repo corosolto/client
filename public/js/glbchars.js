@@ -1406,7 +1406,8 @@ export function buildCharacterModel(def, opts = {}) {
     ctrl.tpMount.pegadaAtiva = true;
     orientTpMount(ctrl.tpMount);
   }
-  if (withWeapon && !opts.preview && ctrl.tpMount && ctrl.ikL && porteLigado(def, skin, opts.weaponId)) ctrl.porte = new Porte3P(ctrl, { fontes: fontesDoPorte, adapta: (n, clips, ref) => emoteClipDoCorpo(n, ctrl, clips, ref) });
+  if (withWeapon && !opts.preview && ctrl.tpMount && ctrl.ikL && porteLigado(def, skin, opts.weaponId)) ctrl.porte = new Porte3P(ctrl, { fontes: fontesDoPorte, adapta: (n, clips, ref) => emoteClipDoCorpo(n, ctrl, clips, ref),
+    perna: (ref) => alturaQuadril(_emoteRepouso.get(ctrl.charId)) / alturaQuadril(ref) * model.scale.x });
   const palmFit = !skin && opts.weaponId === 'ak' && CHARACTER_PALM_FITS[def.id];
   if (palmFit && bodyOrigin?.sha256 === palmFit.modelSha256 && ctrl.tpMount && ctrl.ikL) {
     let mesh = null;
@@ -1645,14 +1646,16 @@ class CharController {
       const vivos = this._locoA ? [this._locoA, this._locoB] : [this.cur];
       const saindo = this._locoSaindo ??= new Set();
       const multiplicador = x => this._multiplicador(x);
-      const sai = x => this._saiLoco(x, FADE);
+      const entra = this.porte ? this.porte.fade(an, FADE) : FADE, antes = this.cur;
+      const sai = x => this._saiLoco(x, entra);
       if (this.cur && !vivos.includes(this.cur)) sai(this.cur);
       for (const x of vivos) if (x && x !== a && x !== b) sai(x);
       for (const action of b ? [a, b] : [a]) {
         if (vivos.includes(action) && action.isRunning()) continue;
         // volta enquanto ainda sai no fade: segue a fase e sobe do multiplicador atual, sem reset()
-        if (saindo.delete(action) && action.isRunning() && multiplicador(action) > 0) { action._scheduleFading(FADE, multiplicador(action), 1); continue; }
-        action.reset(); action.setLoop(THREE.LoopRepeat, Infinity); action.enabled = true; action.fadeIn(FADE).play();
+        if (saindo.delete(action) && action.isRunning() && multiplicador(action) > 0) { action._scheduleFading(entra, multiplicador(action), 1); continue; }
+        action.reset(); action.setLoop(THREE.LoopRepeat, Infinity); action.enabled = true; action.fadeIn(entra).play();
+        this.porte?.fase(action, antes);
       }
       this._locoA = a; this._locoB = b || null; this._locoAName = an; this._locoBName = b ? bn : null;
       this.cur = a;
@@ -1667,7 +1670,8 @@ class CharController {
 
   _setLocoDirecional(speed, back, lateral, usaClipe1h) {
     if (this.lod < 2 && (back || Math.abs(lateral) > 0.25)) this._requestExtras();
-    const base = this._loco === 'walk' && usaClipe1h && this.actions.walk1h ? 'walk1h' : this._loco;
+    let base = this._loco === 'walk' && usaClipe1h && this.actions.walk1h ? 'walk1h' : this._loco;
+    if (this.porte && !back && Math.abs(lateral) < speed * 0.35) base = this.porte.correndo(base, speed);
     const variante = (nome) => this.oneHanded && this.actions[`${nome}_pistol`] ? `${nome}_pistol` : nome;
     const costas = this._loco === 'run' && !(this.oneHanded && this.actions.walk_back_pistol) ? 'run_back' : 'walk_back';
     if (this.lod >= 2 || (back && !this.actions[variante(costas)])) {
@@ -2020,7 +2024,7 @@ class CharController {
         if (moving <= 0.05) {
           if (this.weaponId === 'knife' && this.lod < 2) this._requestExtras();
           const baseIdle = usaClipe1h && this.actions.idle1h ? 'idle1h' : 'idle';
-          this._to(baseIdle);
+          if (this.porte) { const n = this.porte.parado(baseIdle); this._to(n, false, true, this.porte.fade(n, FADE)); } else this._to(baseIdle);
           if (this.weaponId === 'knife' && this.lod < 2 && this.actions.knife_idle && !this._upperName) this._playUpper('knife_idle', 0, true);
           this._loco = 'idle';
         } else {
@@ -2040,6 +2044,7 @@ class CharController {
       const rate = (ref) => Math.max(0.45, Math.min(3.0, speed / ref));
       const refs = this.refs;
       if (this.actions.run) this.actions.run.timeScale = rate(refs.run);
+      if (this.actions.sprint_rifle) this.actions.sprint_rifle.timeScale = rate(this.porte.refSprint);
       if (this.actions.walk) this.actions.walk.timeScale = back ? -rate(refs.walk) : rate(refs.walk);
       if (this.actions.walk1h) this.actions.walk1h.timeScale = back ? -rate(refs.walk1h) : rate(refs.walk1h);
       if (this.actions.crouchwalk) this.actions.crouchwalk.timeScale = rate(refs.crouchwalk);

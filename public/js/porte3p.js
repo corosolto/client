@@ -9,6 +9,9 @@ const liga = (n) => PASSOS.includes(String(n));
 
 export const MIRA_ENTRA_S = (parseFloat(qp.get('mirams')) || 50) / 1000;   // cano no alvo depois do tiro
 const MIRA_SAI_S = 0.25;
+const SPRINT_REF = 5.7392;      // m/s do clipe no corpo de referência (catálogo da biblioteca)
+const SPRINT_MIN = 3.4;         // m/s; abaixo disto a perna do sprint sai em câmera lenta
+const FASE_RUN_SPRINT = 0;
 const RECARGA_ENTRA_S = 0.14, RECARGA_SAI_S = 0.2;
 const TRONCO_ACIMA = ['Spine02', 'Spine01', 'Spine', 'neck', 'Head', 'LeftShoulder', 'LeftArm', 'LeftForeArm', 'LeftHand', 'RightShoulder', 'RightArm', 'RightForeArm', 'RightHand'];
 
@@ -20,8 +23,8 @@ const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE
 
 export class Porte3P {
   /* `fontes()` devolve os clipes de referência e o repouso deles; `adapta(nome, clipes, ref)` retarga para este corpo. */
-  constructor(ctrl, { fontes, adapta }) {
-    this.ctrl = ctrl; this.adapta = adapta; this.pronto = false;
+  constructor(ctrl, { fontes, adapta, perna }) {
+    this.ctrl = ctrl; this.adapta = adapta; this.perna = perna; this.refSprint = SPRINT_REF; this.pronto = false;
     this.k = 1; this._de = 1; this._para = 1; this._t = 0; this._dur = MIRA_ENTRA_S;
     this._mira = false; this._camada = null; this.kRecarga = 0; this.kEsq = 0;
     void fontes().then(([porte, extras]) => this._instala(porte, extras)).catch((e) => { this.erro = e; });
@@ -33,6 +36,11 @@ export class Porte3P {
     const t = ctrl.tpMount;
     this.pegada = poseAbsoluta(porte.clips.idle_mira, porte.ref, 'RightHand', 0.5).invert().multiply(t.carry);
     t.segue = this;
+    this.refSprint = SPRINT_REF * this.perna(porte.ref);
+    if (liga(2)) for (const nome of ['sprint_rifle', 'idle_baixo', 'idle_mira']) {
+      const clip = this.adapta(nome, porte.clips, porte.ref);
+      if (clip) ctrl.actions[nome] = ctrl.mixer.clipAction(clip);
+    }
     const recarga = this.adapta('reload_rifle', extras.clips, extras.ref);
     if (recarga) this._camada = this._monta(recarga);
     this.pronto = true;
@@ -54,10 +62,23 @@ export class Porte3P {
   /* Antes de escolher o clipe do quadro. */
   antes(temAlvo) { this._mira = !!temAlvo || this.ctrl.shooting; }
 
+  parado(padrao) { return this.pronto && liga(2) && this.ctrl.actions.idle_baixo ? (this._mira && !this.recarregando ? 'idle_mira' : 'idle_baixo') : padrao; }
+  correndo(padrao, vel) { return this.pronto && liga(2) && padrao === 'run' && vel > SPRINT_MIN && !this._mira && this.ctrl.actions.sprint_rifle ? 'sprint_rifle' : padrao; }
+  // o clipe que entra para mirar chega junto com o cano
+  fade(nome, padrao) { return this.pronto && this._mira && /^(run|idle_mira)$/.test(nome) ? MIRA_ENTRA_S : padrao; }
+
+  // corrida e sprint trocam no meio da passada: a perna que estava à frente continua à frente
+  fase(entra, sai) {
+    const a = this.ctrl.actions, dFase = entra === a.sprint_rifle && sai === a.run ? FASE_RUN_SPRINT : entra === a.run && sai === a.sprint_rifle ? -FASE_RUN_SPRINT : null;
+    if (dFase === null) return;
+    const f = sai.time / sai.getClip().duration + dFase;
+    entra.time = (f - Math.floor(f)) * entra.getClip().duration;
+  }
+
   /* Depois do mixer: recarga com peso inteiro do quadril para cima (a camada do mixer divide meio a meio com a base). */
   depois(dt) {
     const c = this.ctrl, nome = c.curName || '';
-    const seguindo = this.pronto && (this.recarregando || (!this._mira && nome === 'run'));
+    const seguindo = this.pronto && (this.recarregando || (!this._mira && (nome === 'sprint_rifle' || nome === 'idle_baixo' || (nome === 'run' && !liga(2)))));
     const alvo = seguindo ? 0 : 1;
     if (alvo !== this._para) { this._de = this.k; this._para = alvo; this._t = 0; this._dur = alvo ? MIRA_ENTRA_S : (this.recarregando ? RECARGA_ENTRA_S : MIRA_SAI_S); }
     this._t += dt;
