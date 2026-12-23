@@ -316,6 +316,9 @@ jobs:
       - name: Suites preservam cobertura e seleção do pre-push
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: node --test tests/eval-suites.test.mjs
+      - name: Nenhum passo de fast ou deploy fica sem dono no CI (com mutantes)
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: npm run eval:ci-sem-dono
       - name: Structured workflow guards reject unsafe merges
         if: ${{ always() && !cancelled() && steps.deps.outcome == 'success' }}
         run: npm run eval:workflowguards
