@@ -161,6 +161,8 @@ async function abrir({ w = 1536, h = 1024, toque = false, conta = true, mock, mu
   });
   /* seguraTreta: o GET /api/treta (bônus de cadastro, que abre o convite do visitante com nick salvo)
      sai de um fixo e só responde quando a régua solta, em vez de correr contra a rede até o backend. */
+  /* socialApi aborta em 12 s (account-entry.js); em runner lento a resposta segurada passava disso e o convite nunca decidia. */
+  if (seguraTreta) await page.addInitScript(() => { const prazo = AbortSignal.timeout.bind(AbortSignal); AbortSignal.timeout = (ms) => prazo(Math.max(ms, 120000)); });
   let soltar;
   const solta = new Promise((ok) => { soltar = ok; }), entregas = [];
   if (seguraTreta) await page.route((u) => u.pathname === '/api/treta', (r) => {
