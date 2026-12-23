@@ -51,7 +51,7 @@ faixas disjuntas simultaneamente com zero conflito de conteúdo.
 | **BOTS / JOGABILIDADE** | `223–227` `278–278` `311–322` `703–714` `4685–4806` `5996–6051` `6229–6485` `6568–6586` `7436–7801` `8228–8242` `8415–8445` `8531–9549` | — |
 | **MAPAS / MUNDO** | `1520–1576` `2989–3276` `6052–6203` `7817–7972` | `public/js/maps.js` `public/js/mapprops.js` `public/js/map_brasilia.js` `public/js/map_havan.js` `public/js/map_piscina.js` `public/js/map_piscinao_ramos.js` `public/js/map_ferrovelho.js` |
 | **GRÁFICOS / FX** | `2024–2033` `2149–2187` `3572–3586` `5160–5198` `5384–5458` | `public/js/bloom.js` `public/js/textures.js` `public/js/vao.js` `public/js/stylize.js` `public/js/gpuparticles.js` |
-| **UI / HUD / MENU** | `1473–1519` `3524–3546` `3562–3571` `3587–3606` `4831–4909` `4969–5022` `5039–5102` `9736–9826` `9884–9946` `9990–10127` | `public/js/main.js` `public/style.css` `src/pages/index.astro` |
+| **UI / HUD / MENU** | `1502–1549` `3557–3579` `3595–3604` `3620–3639` `4864–4942` `5002–5055` `5072–5135` `9779–9869` `9927–9989` `10033–10170` | `public/js/main.js` `public/js/hud-partida.js` `public/style.css` `src/pages/index.astro` |
 | **ÁUDIO** | — | `public/js/audio.js` |
 | **PERSONAGENS** | — | `public/js/characters.js` `public/js/glbchars.js` |
 | **SITE / BACKEND** | — | `src/` `supabase/` |

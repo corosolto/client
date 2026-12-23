@@ -838,8 +838,12 @@ export function aplicarCenarioVida(game, cenario) {
   game.setCamView('first');
 }
 
+/* Servidor e simulação não entregam HUD, e cada chamada a ele cai no vazio. */
+const PARTE_MUDA = new Proxy({}, { get: () => () => {} });
+const SEM_HUD = new Proxy({}, { get: () => PARTE_MUDA });
+
 export class Game {
-  constructor({ renderer, textures, sfx, settings, cenario = null, playerCharId, playerSkinId = null, playerEyewearId = null, playerGloveId = null, playerWeaponSkins = {}, playerKnifeSkinId = null, playerTeam, playerFaction, enemyFaction, nickname, mapId, ctf, arena = false, roundsMax, testMode = false, mobile = false, matchRoster = null, matchWeapons = null, onQuit, onMatchEnd, onTrainingFrames, recordTraining = false, dedicated = false, mpFactory = null, net = null, economia = false, sorteio = null }) {
+  constructor({ renderer, textures, sfx, montaHud = null, settings, cenario = null, playerCharId, playerSkinId = null, playerEyewearId = null, playerGloveId = null, playerWeaponSkins = {}, playerKnifeSkinId = null, playerTeam, playerFaction, enemyFaction, nickname, mapId, ctf, arena = false, roundsMax, testMode = false, mobile = false, matchRoster = null, matchWeapons = null, onQuit, onMatchEnd, onTrainingFrames, recordTraining = false, dedicated = false, mpFactory = null, net = null, economia = false, sorteio = null }) {
     this._sorteio = sorteio;
     this._ctfOpt = ctf;
     this._arenaOpt = arena;
@@ -1465,7 +1469,7 @@ export class Game {
     this.capsToWin = this.ctf ? CTF_CAPS_TO_WIN : Infinity;
     this.stateUntil = 0;
 
-    this._dom();
+    this._dom(montaHud);
     this._compra = this._ecoLigada ? new CompraPartida(this) : null;
     if (this._compra) { this.player.primary = null; this.player.weapon = 'pistol'; }
     this._input();
@@ -1495,7 +1499,7 @@ export class Game {
   }
 
   /* ================= setup ================= */
-  _dom() {
+  _dom(montaHud) {
     const $ = id => document.getElementById(id);
     this.el = {
       hud: $('hud'), crosshair: $('crosshair'), hitmarker: $('hitmarker'), dmgNums: $('dmg-numbers'),
@@ -1529,6 +1533,7 @@ export class Game {
     };
     this.el.killStreak = $('kill-streak');
     this.el.killStreakCount = $('kill-streak-count');
+    this.hud = montaHud?.({ el: this.el, sfx: this.sfx, movel: this.mobile }) ?? SEM_HUD;
   }
 
   // IBL: env map procedural HDR-ish (equirect 512×256 em FLOAT) -> scene.environment.

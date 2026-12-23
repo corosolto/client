@@ -227,6 +227,7 @@
       "pagina": true,
       "modulos": [
         "chat-painel.js",
+        "hud-partida.js",
         "mode-announcements.js",
         "screenquery.js",
         "tp/hud.js",

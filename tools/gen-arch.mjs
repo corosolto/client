@@ -62,7 +62,7 @@ const FRENTES = {
     consts: [],
   },
   'UI / HUD / MENU': {
-    arquivos: ['public/js/main.js', 'public/style.css', 'src/pages/index.astro'],
+    arquivos: ['public/js/main.js', 'public/js/hud-partida.js', 'public/style.css', 'src/pages/index.astro'],
     simbolos: ['_dom', '_updateHud', '_showScoreboard', '_feed', '_hitmarker', '_dmgNumber', '_wpnIcon',
       '_updateRadar', '_dmgArc', 'setPaused', 'applySettings', 'onResize'],
     consts: [],
