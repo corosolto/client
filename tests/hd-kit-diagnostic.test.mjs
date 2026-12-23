@@ -39,7 +39,7 @@ for (const phase of ['import', 'initialization']) {
   });
 }
 
-test('HD loader applies to the active game only with ?hd=1 while the Sertão is flag-only', async () => {
+test('HD loader applies to the active game by default and stays off with ?hd=0', async () => {
   const calls = [];
   const kit = {};
   const importa = (url) => { calls.push(url); return Promise.resolve({ aplicaSertaoHD: () => kit }); };
@@ -50,18 +50,16 @@ test('HD loader applies to the active game only with ?hd=1 while the Sertão is 
   assert.equal(online.window.__kitHD, kit);
   assert.equal(online.hdSegura, false);
   const automatic = await run({ importa, hdQ: null });
-  assert.equal(automatic.hdSoComFlag, true);
-  assert.equal(automatic.window.__kitHD, undefined);
-  assert.equal(automatic.hdSegura, false);
-  const corregoSemFlag = await run({ importa, hdQ: null, map: 'corrego' });
-  assert.equal(corregoSemFlag.hdSoComFlag, true);
-  assert.equal(corregoSemFlag.window.__kitHD, undefined);
-  assert.equal(corregoSemFlag.hdSegura, false);
-  await run({ importa, hdQ: '0' });
+  assert.equal(automatic.hdSoComFlag, false);
+  assert.equal(automatic.window.__kitHD, kit);
+  assert.equal(automatic.hdSegura, true);
+  const off = await run({ importa, hdQ: '0' });
+  assert.equal(off.window.__kitHD, undefined);
+  assert.equal(off.hdSegura, false);
   await run({ importa, map: 'sem_kit' });
   const stale = await run({ importa, active: false });
   assert.equal(stale.window.__kitHD, undefined);
-  assert.deepEqual(calls, ['./map_sertao_hd.js', './map_sertao_hd.js']);
+  assert.deepEqual(calls, ['./map_sertao_hd.js', './map_sertao_hd.js', './map_sertao_hd.js']);
 });
 
 const hdPronto = source.match(/^async function hdPronto\(\) \{[\s\S]*?^\}/m)?.[0];

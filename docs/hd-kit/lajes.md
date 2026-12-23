@@ -16,7 +16,7 @@ do kit em que a mudança entrou, como estavam anotadas nos comentários originai
 
 ## interruptores
 
-Nesta entrega, Lajes carrega o kit somente com `?hd=1`. A [política de ativação](degrau.md#quem-recebe)
+Lajes carrega o kit por padrão, sem query string. A [política de ativação](degrau.md#quem-recebe)
 descreve o registro e a escolha de nível. Os controles da bancada estão na tabela histórica abaixo;
 as opções vigentes são lidas por `map_lajes_hd.js` e `hd_cenografia_lajes.js`.
 
@@ -469,14 +469,14 @@ Diff e recibos da frente MAP-01: `corosolto-roadmap/reports/2026-11-28-producao-
 
 ## aquecimento
 
-Nesta entrega, o kit é opt-in e a preparação do carregamento segue [a política de lançamento](degrau.md#quando-carrega).
+O kit liga por padrão e a preparação do carregamento segue [a política de lançamento](degrau.md#quando-carrega).
 Os parágrafos seguintes documentam o experimento anterior com subida automática do degrau.
 Aplicado com a partida rodando, medido
 em 28/11/2026 (Chrome com GPU, 1600 × 900, cache de shader frio): os 17 programas novos do kit compilavam no primeiro
 quadro depois da aplicação e prendiam a partida por 1,3 a 1,5 s (pilha `onFirstUse < getUniforms < setProgram`, na
 passada principal). Com o cache de shader quente o mesmo quadro custava 130 a 180 ms.
 
-O aquecimento introduzido naquele experimento ainda roda na aplicação opt-in (`aquece()` e
+O aquecimento introduzido naquele experimento ainda roda na aplicação do kit (`aquece()` e
 `compilaNaPassada()` em `map_lajes_hd.js`):
 
 - Os materiais do mapa são alterados no lugar, como antes, mas as malhas passam a apontar para uma cópia no estado

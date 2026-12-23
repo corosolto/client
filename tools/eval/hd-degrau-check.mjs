@@ -58,16 +58,15 @@ const MUTANTES = {
   'relogio-anda-na-espera': ['main', (t) => tira(t, '  if (game && !csOpen && hdSegura) game.update(0, true);\n  else if (game && !csOpen) {', '  if (game && !csOpen) {'), 'HD7'],
   'relogio-anda-antes-da-espera': ['main', (t) => tira(tira(t, '  hdSegura = !jogoHD.online && !!kitHD && nivelHDAgora() > 0;\n'), '  const g = game, t0 = performance.now();\n', '  const g = game, t0 = performance.now();\n  hdSegura = !g.online;\n'), 'HD7'],
   'segura-sem-kit': ['main', (t) => tira(t, 'hdSegura = !jogoHD.online && !!kitHD && nivelHDAgora() > 0;', 'hdSegura = !jogoHD.online;'), 'HD7'],
-  'lajes-liga-sozinho': ['main', (t) => tira(t,
-    "lajes: ['./map_lajes_hd.js', 'aplicaLajesHD', {}, 'so-com-flag'],",
-    "lajes: ['./map_lajes_hd.js', 'aplicaLajesHD', {}],"), 'HD5'],
-  'sertao-liga-sozinho': ['main', (t) => tira(t, "{}, 'so-com-flag'],", '{}],'), 'HD5'],
+  'sertao-volta-a-flag': ['main', (t) => tira(t, "'aplicaSertaoHD', {}],", "'aplicaSertaoHD', {}, 'so-com-flag'],"), 'HD5'],
+  'lajes-volta-a-flag': ['main', (t) => tira(t, "'aplicaLajesHD', {}],", "'aplicaLajesHD', {}, 'so-com-flag'],"), 'HD5'],
+  'corrego-volta-a-flag': ['main', (t) => tira(t, "'aplicaCorregoHD', {}],", "'aplicaCorregoHD', {}, 'so-com-flag'],"), 'HD5'],
   'segura-o-online': ['main', (t) => tira(t, 'hdSegura = !jogoHD.online && !!kitHD && nivelHDAgora() > 0;', 'hdSegura = true;'), 'HD7'],
   'relogio-preso': ['main', (t) => tira(t, '  hideLoading();\n  hdSegura = false;\n', '  hideLoading();\n'), 'HD7'],
   'teto-mudo': ['main', (t) => tira(t, "    console.error('kit-hd-teto', g?._mapId, DEGRAUS[escada.degrau].nome);\n"), 'HD7'],
   'falha-sem-url': ['main', (t) => tira(t, "console.error('[kit-hd] falha', jogoHD._mapId, kitHD[0], e)", "console.error('[kit-hd] falha', jogoHD._mapId, e)"), 'HD5'],
   'falha-so-no-console': ['main', (t) => tira(t, "console.error('[kit-hd] falha'", "console.warn('[kit-hd] falha'"), 'HD5'],
-  'tabela-fantasma': ['main', (t) => tira(t, "    velho_oeste: ['./map_sertao_hd.js', 'aplicaSertaoHD', {}, 'so-com-flag'],", "    velho_oeste: ['./map_sertao_hd.js', 'aplicaSertaoHD', {}, 'so-com-flag'],\n    fantasma: ['./map_fantasma_hd.js', 'aplicaFantasmaHD', {}],"), 'HD5'],
+  'tabela-fantasma': ['main', (t) => tira(t, "    velho_oeste: ['./map_sertao_hd.js', 'aplicaSertaoHD', {}],", "    velho_oeste: ['./map_sertao_hd.js', 'aplicaSertaoHD', {}],\n    fantasma: ['./map_fantasma_hd.js', 'aplicaFantasmaHD', {}],"), 'HD5'],
   'kit-sem-nivel': ['velho_oeste', (t) => tira(t, 'return { nivel, pronto:', 'return { pronto:'), 'HD6'],
 };
 
@@ -290,8 +289,9 @@ console.log('\n· o uso em main.js e nos kits');
     'HD5 · a revelação da partida espera hdPronto(), com teto, e a guarda de lançamento perdido vem depois');
   cobra(/nivelHD\(\{ hdQ: HD_Q, compat: COMPAT_MODE, contido: hdContido, soComFlag: hdSoComFlag, degrau: escada\.degrau \}\)/.test(srcMain), 'HD5 · o nível lê ?hd, COMPAT_MODE, máquina contida, a marca so-com-flag e o degrau da escada');
   cobra(/hdSoComFlag = kitHD\?\.\[3\] === 'so-com-flag';/.test(srcMain), 'HD5 · a marca so-com-flag da tabela chega à decisão');
-  cobra(/velho_oeste: \['\.\/map_sertao_hd\.js', 'aplicaSertaoHD', \{\}, 'so-com-flag'\],/.test(srcMain), 'HD5 · o Sertão segue atrás de ?hd=1 (so-com-flag) até o dono liberar o padrão');
-  cobra(/lajes: \['\.\/map_lajes_hd\.js', 'aplicaLajesHD', \{\}, 'so-com-flag'\],/.test(srcMain), 'HD5 · Lajes segue atrás de ?hd=1 (so-com-flag)');
+  for (const [mapa, arq, fn] of [['velho_oeste', 'map_sertao_hd', 'aplicaSertaoHD'], ['lajes', 'map_lajes_hd', 'aplicaLajesHD'], ['corrego', 'map_corrego_hd', 'aplicaCorregoHD']]) {
+    cobra(srcMain.includes(`    ${mapa}: ['./${arq}.js', '${fn}', {}],\n`), `HD5 · ${mapa} liga o HD sem query string (decisão do dono, 23/12/2026)`);
+  }
   const inicio = srcMain.match(/  game\.start\(\);\n[\s\S]*?  \/\/ registra nick/)?.[0];
   const espera = srcMain.match(/async function hdPronto\(\) \{[\s\S]*?\n\}/)?.[0];
   const quadro = srcMain.match(/  if \(game && !csOpen[^\n]*[\s\S]*?(?= else if \(!game\))/)?.[0];

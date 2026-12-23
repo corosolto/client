@@ -2,7 +2,8 @@
 
 A qualidade adaptativa escolhe o nível visual dos mapas com kit HD. A política de ativação
 de cada mapa está na tabela `kitHD` de [main.js](../../public/js/main.js).
-Sertão, Córrego e Lajes entram como `so-com-flag`.
+Sertão, Córrego e Lajes ligam o HD sem query string (decisão do dono, 23/12/2026). Kit novo entra como
+`so-com-flag` até ser liberado.
 
 ## quem recebe
 

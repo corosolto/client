@@ -22,15 +22,16 @@ const politica = extrai(/^(function nivelHDAgora\(\) \{[^\n]+\})$/m, 'política 
 const montagem = extrai(/^(  window\.__game = game;\n(?=  \/\* RÉGUA:launch-race nascimento fim)[\s\S]*?)^  \/\* Resto das armas/m, 'montagem HD');
 const mensagens = {
   kit: 'HD-MENU: o controlador deve receber o kit do mapa selecionado',
-  solta: 'HD-MENU: o lançamento deve liberar a carga com ?hd=1',
+  solta: 'HD-MENU: o lançamento deve liberar a carga do kit',
   importa: 'HD-MENU: o importador deve pedir o módulo do mapa selecionado',
-  optIn: 'HD-MENU: o mapa deve ficar no nivel 0 sem ?hd=1',
+  padrao: 'HD-MENU: o mapa deve abrir em HD sem query string',
+  desliga: 'HD-MENU: ?hd=0 deve manter o mapa base',
 };
 const mutantes = new Map([
   ['sem-id-no-registro', ['[game._mapId]', '[undefined]', mensagens.kit]],
-  ['lajes-ausente', ["lajes: ['./map_lajes_hd.js', 'aplicaLajesHD', {}, 'so-com-flag'],", '', mensagens.kit]],
-  ['lajes-liga-sozinho', ["lajes: ['./map_lajes_hd.js', 'aplicaLajesHD', {}, 'so-com-flag'],",
-    "lajes: ['./map_lajes_hd.js', 'aplicaLajesHD', {}],", mensagens.optIn]],
+  ['lajes-ausente', ["lajes: ['./map_lajes_hd.js', 'aplicaLajesHD', {}],", '', mensagens.kit]],
+  ['lajes-volta-a-flag', ["lajes: ['./map_lajes_hd.js', 'aplicaLajesHD', {}],",
+    "lajes: ['./map_lajes_hd.js', 'aplicaLajesHD', {}, 'so-com-flag'],", mensagens.padrao]],
   ['lajes-modulo-errado', ["lajes: ['./map_lajes_hd.js'", "lajes: ['./map_corrego_hd.js'", mensagens.kit]],
   ['kit-nulo', ['kit: kitHD, importa:', 'kit: null, importa:', mensagens.kit]],
   ['sem-solta', ['  hdCtl.solta();\n', '', mensagens.solta]],
@@ -81,7 +82,7 @@ const game = bootGame(mapId, {
 async function verifica(nome) {
   const monta = compilaMontagem(nome);
   const casos = [];
-  for (const search of ['', '?hd=1']) {
+  for (const search of ['', '?hd=1', '?hd=0']) {
     const imports = [], aplicacoes = [];
     const janela = { __kitHD: null };
     const handle = { pronto: Promise.resolve() };
@@ -107,24 +108,25 @@ async function verifica(nome) {
     assert.deepEqual(kit?.slice(0, 2), [caminho, exportacao], mensagens.kit);
     casos.push({ nivel, hdSegura, imports, aplicacoes, resultado, publicado: janela.__kitHD, handle });
   }
-  const [normal, forcado] = casos;
-  assert.equal(normal.nivel, 0, mensagens.optIn);
-  assert.equal(normal.hdSegura, false);
-  assert.deepEqual(normal.imports, []);
-  assert.deepEqual(normal.aplicacoes, []);
-  assert.equal(normal.resultado, 'sem-kit');
-  assert.equal(normal.publicado, null);
-  assert.equal(forcado.nivel, HD_COMPLETO);
-  assert.equal(forcado.hdSegura, true);
-  assert.equal(forcado.imports.length, 1, mensagens.solta);
-  assert.deepEqual(forcado.imports, [caminho], mensagens.importa);
-  assert.equal(forcado.aplicacoes.length, 1);
-  const [{ scene, renderer, opcoes }] = forcado.aplicacoes;
-  assert.equal(scene, game.scene);
-  assert.equal(renderer, game.renderer);
-  assert.deepEqual(opcoes, { nivel: HD_COMPLETO });
-  assert.equal(forcado.publicado, forcado.handle);
-  assert.equal(forcado.resultado, 'pronto');
+  const [normal, forcado, desligado] = casos;
+  assert.equal(normal.nivel, HD_COMPLETO, mensagens.padrao);
+  for (const caso of [normal, forcado]) {
+    assert.equal(caso.nivel, HD_COMPLETO);
+    assert.equal(caso.hdSegura, true);
+    assert.equal(caso.imports.length, 1, mensagens.solta);
+    assert.deepEqual(caso.imports, [caminho], mensagens.importa);
+    assert.equal(caso.aplicacoes.length, 1);
+    const [{ scene, renderer, opcoes }] = caso.aplicacoes;
+    assert.equal(scene, game.scene);
+    assert.equal(renderer, game.renderer);
+    assert.deepEqual(opcoes, { nivel: HD_COMPLETO });
+    assert.equal(caso.publicado, caso.handle);
+    assert.equal(caso.resultado, 'pronto');
+  }
+  assert.equal(desligado.nivel, 0, mensagens.desliga);
+  assert.equal(desligado.hdSegura, false);
+  assert.deepEqual(desligado.imports, []);
+  assert.equal(desligado.publicado, null);
 }
 
 try {
@@ -144,5 +146,6 @@ try {
 
 }
 
+await verificaMapa('velho_oeste', './map_sertao_hd.js', 'aplicaSertaoHD');
 await verificaMapa('corrego', './map_corrego_hd.js', 'aplicaCorregoHD');
 await verificaMapa('lajes', './map_lajes_hd.js', 'aplicaLajesHD');
