@@ -1,6 +1,6 @@
 // Feedback do dono: seleção só da cidade, falas políticas no modo e placar da horda ausente em coop.
 import assert from 'node:assert/strict';
-import {bootGame,initTextures,MAPS,Game,pickMatchRoster,CHARACTERS,PCHAR,renderer,sfx} from './harness.mjs';
+import {bootGame,initTextures,MAPS,Game,pickMatchRoster,CHARACTERS,PCHAR,montaHud,renderer,sfx} from './harness.mjs';
 import {MAP_IDS_JOGAVEIS,MAPAS_PARADOS} from '../../public/js/maps.js';
 import {Sfx} from '../../public/js/audio.js';
 import {equipeJavaporcos} from '../../public/js/javaporcos_equipe.js';
@@ -23,7 +23,7 @@ test('solo limita elenco a quatro a oito sem alterar outros modos',()=>{
   const settings=equipeJavaporcos({quality:'low',javaporcos:{defensores:total,times:2}});
   const player=CHARACTERS.find(c=>c.id===PCHAR);
   const roster=pickMatchRoster(player.team,'B',{allies:settings.allyBots,enemies:settings.enemyBots},PCHAR);
-  const g=new Game({renderer,textures:initTextures(),sfx,settings,playerCharId:PCHAR,playerTeam:'E',playerFaction:player.team,enemyFaction:'B',nickname:'TESTE',mapId:'invasao_javaporcos',testMode:true,matchRoster:roster,onQuit(){},onMatchEnd(){}});
+  const g=new Game({renderer,textures:initTextures(),sfx,montaHud,settings,playerCharId:PCHAR,playerTeam:'E',playerFaction:player.team,enemyFaction:'B',nickname:'TESTE',mapId:'invasao_javaporcos',testMode:true,matchRoster:roster,onQuit(){},onMatchEnd(){}});
   assert.equal(g.combatants.filter(c=>!c._objectiveNpc).length,total,'corpos humanos no jogo diferem da opção');
   assert.ok(g.combatants.filter(c=>!c._objectiveNpc).every(c=>c.team==='E'));
   assert.equal(g.combatants.filter(c=>c._objectiveNpc).length,64);

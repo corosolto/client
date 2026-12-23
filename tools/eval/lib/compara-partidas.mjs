@@ -9,7 +9,7 @@ import { tokenizer } from 'acorn';
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 export const RAIZ = path.resolve(AQUI, '../../..');
 export const PARTES_DA_ARVORE = Object.freeze(['public/js', 'public/vendor', 'tools/eval/harness.mjs', 'tools/eval/three-node.mjs', 'tools/eval/lib']);
-const INSTRUMENTO = ['partida.mjs', 'partida-arvore.mjs'];
+const INSTRUMENTO = ['partida.mjs', 'partida-arvore.mjs', 'tela.mjs'];
 
 /* As duas árvores são medidas com o mesmo instrumento, ainda que a base não o tenha. */
 export function instalaInstrumento(arvore) {
@@ -103,6 +103,7 @@ export function linhasParadas(arvore, mudadas, pastaCobertura) {
 export function veredito(antes, depois) {
   if (!antes.sorteios) return 'base-sem-sorteio';
   if (antes.hash !== depois.hash) return 'partida-mudou';
+  if (antes.hashTela !== depois.hashTela) return 'tela-mudou';
   return antes.abates ? 'identica' : 'sem-abate';
 }
 

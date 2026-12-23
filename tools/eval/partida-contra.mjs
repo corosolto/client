@@ -6,15 +6,17 @@
    Tirar código do game.js sem mudar o jogo só se prova jogando. Antes, a prova era
    ler o diff ou comparar métricas médias, que escondem uma mudança pequena. Com o
    sorteio da regra semeado, a mesma partida roda no commit de base e nesta árvore,
-   e tem que sair idêntica: posição, giro, vida, arma, munição, abates, placar, bandeiras, objetivo e chão, a cada 0,5 s.
+   e tem que sair idêntica: posição, giro, vida, arma, munição, abates, placar, bandeiras, objetivo e chão, a cada 0,5 s. O que o HUD e o radar mostram é
+   comparado em todos os quadros.
 
    O QUE ELA PREMIARIA: mudar código que nenhuma partida executa, que fica idêntico
    de graça. Por isso lista as linhas mudadas que não rodaram inteiras e sai 78 (não
    medido). Linha apagada conta: ela é procurada na partida da base.
 
-   LIMITE: mede regra. HUD, efeito e câmera não entram na transcrição: peça captura.
+   LIMITE: do HUD, lê texto, classe, estilo e traço de canvas, não o CSS nem o pixel.
+   Efeito 3D, arma na mão e câmera não entram: peça captura.
 
-   Saída: 0 idêntica e toda linha mudada rodou · 1 a partida mudou · 78 parte não medida · 2 a base não serve.
+   Saída: 0 idêntica e toda linha mudada rodou · 1 a partida ou a tela mudou · 78 parte não medida · 2 a base não serve.
 
    Uso: node tools/eval/partida-contra.mjs [--base=origin/staging] [--segundos=40]
           [--sementes=7,8] [--mapas=todos | --mapas=praca_poderes,fy_lajes]
@@ -59,14 +61,15 @@ try {
   console.log(`  base ${base.slice(0, 11)} · ${new Set([...Object.keys(mudadas.antes), ...Object.keys(mudadas.depois)]).size} arquivos do jogo mudados`);
   for (const { nome, antes: a, depois: d } of pares) {
     const achado = veredito(a, d);
-    if (achado === 'partida-mudou') codigo = 1;
+    if (achado === 'partida-mudou' || achado === 'tela-mudou') codigo = 1;
     else if (achado === 'base-sem-sorteio') codigo = BASE_NAO_SERVE;
     else if (achado !== 'identica') codigo ||= NAO_MEDIDO;
     console.log({
       'base-sem-sorteio': `  ? ${nome}: a base não tem \`sorteio\` no Game, então cada partida dela é outra. Escolha uma posterior`,
       'partida-mudou': `  \x1b[31m✗\x1b[0m ${nome}: a partida mudou ${primeiraDivergencia(a, d)}`,
+      'tela-mudou': `  \x1b[31m✗\x1b[0m ${nome}: a partida é a mesma, mas a tela mudou ${primeiraDivergencia(a, d, 'telas')}`,
       'sem-abate': `  ? ${nome}: nenhum abate na base. Aumente --segundos`,
-      identica: `  \x1b[32m✓\x1b[0m ${nome}: idêntica (${a.hash}, ${a.abates} abates)`,
+      identica: `  \x1b[32m✓\x1b[0m ${nome}: partida e tela idênticas (${a.hash}, ${a.abates} abates)`,
     }[achado]);
   }
   if (paradas.length) {

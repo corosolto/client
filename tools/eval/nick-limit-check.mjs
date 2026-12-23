@@ -52,7 +52,7 @@ cobra(/name: \(nickname \|\| ''\)\.trim\(\)\.slice\(0, 32\)/.test(jogo), 'NL3 ·
 cobra(/const nick = key\.slice\(0, 32\);/.test(ler('src/pages/api/badge/[...path].png.ts')), 'NL3 · badge procura o nick com até 32');
 cobra(/String\(p\.nick\)[^\n]*\.slice\(0,32\)/.test(ler('src/lib/profile-card.mjs')), 'NL3 · cartão de perfil (OG) recebe até 32');
 
-cobra(/tr\('VOCÊ'\) : escapeClanName\(e\.name\)\}/.test(jogo), 'NL4 · killfeed escapa o nome');
+cobra(/tr\('VOCÊ'\) : escapeClanName\(quem\.name\)\}/.test(ler('public/js/lista-abates.js')), 'NL4 · killfeed escapa o nome');
 cobra(/MORTO POR <b>\$\{escapeClanName\(h\.name\)\}<\/b>/.test(jogo), 'NL4 · tela de morte escapa o nome');
 
 if (falhas.length) { console.log(`\x1b[31mNICK VERMELHO: ${falhas.length}\x1b[0m`); process.exit(1); }

@@ -15,10 +15,14 @@
      PC4 `if` de uma linha só, em que a partida não entra, também aparece.
      PC5 linha APAGADA que a base não executava também aparece.
      PC6 abate valendo 2 no placar da rodada = partida diferente (nenhum corpo muda).
+     PC7 estilo da barra de vida diferente = mesma partida, tela diferente.
+     PC8 a seta do radar 1 px maior = mesma partida, tela diferente.
+     PC9 texto que aparece por um quadro só, entre duas amostras = tela diferente.
 
    Mutantes: base-qualquer (compara com qualquer base), hash-cego (toda partida sai igual), lista-cheia (tudo consta como parado),
    lista-vazia (nada consta), linha-pelo-comeco (basta o começo da linha rodar),
-   so-o-lado-novo (ignora o que foi apagado) e sem-placar (transcrição sem o placar).
+   so-o-lado-novo (ignora o que foi apagado), sem-placar (transcrição sem o placar),
+   sem-tela (só a regra conta), sem-radar (tela sem o canvas) e so-amostras (tela só a cada 0,5 s).
 
    Uso: node tools/eval/partida-contra-check.mjs [--mutante=<nome> | --mutante=todos]
         A leitura certa tem que estar verde e, com --mutante, a cláusula esperada tem que acender.
@@ -32,6 +36,7 @@ import { comparaPartidas, copiaArvore, veredito } from './lib/compara-partidas.m
 const MUTANTES = {
   'base-qualquer': 'PC0',
   'hash-cego': 'PC1', 'lista-cheia': 'PC2', 'lista-vazia': 'PC3', 'linha-pelo-comeco': 'PC4', 'so-o-lado-novo': 'PC5', 'sem-placar': 'PC6',
+  'sem-tela': 'PC7', 'sem-radar': 'PC8', 'so-amostras': 'PC9',
 };
 const pedido = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
 if (pedido && pedido !== 'todos' && !MUTANTES[pedido]) { console.error(`mutante desconhecido: ${pedido}`); process.exit(2); }
@@ -39,6 +44,9 @@ if (pedido && pedido !== 'todos' && !MUTANTES[pedido]) { console.error(`mutante 
 const DANO = '    this.objective?.onDamage?.(ent, dmg, attacker);\n    ent.hp -= dmg;\n';
 const RECARGA = '    if (a.mag >= WEAPONS[w].mag || a.res <= 0) return;\n    this._cancelInspect();\n';
 const ABATE = 'this.roundKills[attacker.team]++;';
+const VIDA = "const largura = Math.max(0, hp) + '%';";
+const QUADRO = 'status.vida(p.hp);';
+const SETA = 'x.moveTo(0, -5); x.lineTo(4, 4);';
 const MUDANCAS = {
   regra: [DANO, DANO.replace('-= dmg;', '-= dmg * 1.001;')],
   visual: [DANO, `${DANO}    this._visualDeProva = Math.random();\n`],
@@ -46,6 +54,9 @@ const MUDANCAS = {
   meia: [DANO, `${DANO}    if (dmg < 0) { this._nuncaDeProva = 1; }\n`],
   apagada: [RECARGA, RECARGA.replace('    this._cancelInspect();\n', '')],
   placar: [ABATE, ABATE.replace('++;', ' += 2;')],
+  hud: [VIDA, VIDA.replace("'%'", "'.0%'"), 'status-hud.js'],
+  radar: [SETA, SETA.replace('4, 4', '4, 5'), 'radar.js'],
+  relance: [QUADRO, `${QUADRO} this.el.radioLog.title = Math.round(this.time * 60) % 30 === 12 ? '!' : '';`],
 };
 
 const nomes = Object.keys(MUDANCAS);
@@ -57,10 +68,10 @@ async function jogaTudo() {
     const jogadas = await Promise.allSettled(nomes.map(async (nome) => {
       const depois = path.join(pasta, nome);
       cpSync(antes, depois, { recursive: true });
-      const arquivo = path.join(depois, 'public/js/game.js');
+      const [velho, novo, modulo = 'game.js'] = MUDANCAS[nome];
+      const arquivo = path.join(depois, 'public/js', modulo);
       const fonte = readFileSync(arquivo, 'utf8');
-      const [velho, novo] = MUDANCAS[nome];
-      if (fonte.split(velho).length !== 2) { console.error(`  ✗ a mudança "${nome}" não casa mais com o game.js: atualize MUDANCAS`); process.exit(4); }
+      if (fonte.split(velho).length !== 2) { console.error(`  ✗ a mudança "${nome}" não casa mais com o ${modulo}: atualize MUDANCAS`); process.exit(4); }
       writeFileSync(arquivo, fonte.replace(velho, () => novo));
       return comparaPartidas({
         antes, depois, cenarios: [{ nome, mapId: 'praca_poderes' }], segundos: 40, sementes: [7], pasta: path.join(pasta, `saida-${nome}`),
@@ -74,12 +85,18 @@ async function jogaTudo() {
 
 function le({ pares: [par], mudadas, paradas }, mutante) {
   const lista = mutante === 'lista-vazia' ? []
-    : mutante === 'lista-cheia' ? mudadas.depois['js/game.js']
+    : mutante === 'lista-cheia' ? Object.values(mudadas.depois).flat()
       : mutante === 'linha-pelo-comeco' ? paradas.filter((p) => !p.texto.startsWith('if '))
         : mutante === 'so-o-lado-novo' ? paradas.filter((p) => p.lado === 'depois') : paradas;
   const olha = (partida) => (mutante === 'sem-placar' ? partida.quadros.map((q) => JSON.stringify({ ...JSON.parse(q), placar: null })).join() : partida.hash);
+  const mostra = ({ telas, hashTela }) => {
+    if (mutante === 'sem-tela') return '';
+    if (mutante === 'sem-radar') return JSON.stringify(telas.map((t) => ({ ...JSON.parse(t).agora, radar: null })));
+    return mutante === 'so-amostras' ? JSON.stringify(telas.map((t) => JSON.parse(t).agora)) : hashTela;
+  };
   return {
     igual: mutante === 'hash-cego' || olha(par.antes) === olha(par.depois),
+    telaIgual: mostra(par.antes) === mostra(par.depois),
     abates: par.antes.abates,
     paradas: lista.length,
   };
@@ -87,7 +104,7 @@ function le({ pares: [par], mudadas, paradas }, mutante) {
 
 function julga(saidas, mutante) {
   const falhas = [];
-  const { regra, visual, parada, meia, apagada, placar } = Object.fromEntries(nomes.map((nome, i) => [nome, le(saidas[i], mutante)]));
+  const { regra, visual, parada, meia, apagada, placar, hud, radar, relance } = Object.fromEntries(nomes.map((nome, i) => [nome, le(saidas[i], mutante)]));
   const semSorteio = { sorteios: mutante === 'base-qualquer' ? 1 : 0, abates: 3, hash: 'a' };
   if (veredito(semSorteio, { ...semSorteio, hash: 'b' }) !== 'base-sem-sorteio') falhas.push('PC0 a base não tem `sorteio` e a comparação acusou a partida: todo refactor ficaria vermelho contra ela');
   if (!regra.abates) falhas.push('PC1 a partida de prova não teve abate: ela não exercita o dano');
@@ -98,6 +115,10 @@ function julga(saidas, mutante) {
   if (!meia.paradas) falhas.push('PC4 o corpo de um `if` de uma linha não rodou e não foi avisado: ele passa de carona na condição');
   if (!apagada.paradas) falhas.push('PC5 uma linha apagada de `_startReload` não foi avisada: apagar regra parada passaria de graça');
   if (placar.igual) falhas.push('PC6 cada abate valeu 2 no placar da rodada e a comparação disse que a partida é idêntica');
+  for (const [clausula, nome, saida] of [['PC7', 'a barra de vida mudou de estilo', hud], ['PC8', 'a seta do radar cresceu 1 px', radar], ['PC9', 'um texto apareceu por um quadro', relance]]) {
+    if (saida.telaIgual) falhas.push(`${clausula} ${nome} e a comparação disse que a tela é idêntica`);
+    if (!saida.igual) falhas.push(`${clausula} ${nome} e a comparação acusou a partida, não a tela`);
+  }
   return falhas;
 }
 
@@ -113,4 +134,4 @@ for (const mutante of pedido === 'todos' ? Object.keys(MUTANTES) : [pedido].filt
   console.log(mordeu ? `  mutante ${mutante}: ${MUTANTES[mutante]} acendeu` : `  ✗ mutante ${mutante} não acendeu ${MUTANTES[mutante]}: régua cega`);
 }
 if (cegos || limpa.length) process.exit(1);
-console.log('  \x1b[32m✓\x1b[0m a comparação acusa 0,1% de dano e placar errado, ignora sorteio visual e avisa a linha que não rodou inteira ou foi apagada');
+console.log('  \x1b[32m✓\x1b[0m a comparação acusa 0,1% de dano, placar errado e mudança na tela, ignora sorteio visual e avisa a linha que não rodou inteira ou foi apagada');
