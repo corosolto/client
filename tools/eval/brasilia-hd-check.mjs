@@ -13,6 +13,7 @@
  *   C11 longas    linhas de tiro livres acima de 120 m entre pontos andáveis a cada 3 m
  *   C12 mastros   mastro e pano de cada bandeira não atravessam o teto
  *   C13 espalhar  cinco bandeiras, nenhuma com a rota do centro como a mais próxima
+ *   C14 anel      o corpo cabe no mastro e em quase todo o anel de captura, no mesmo nível
  *
  * Referência de C1: brasilia-hd-maquete.json, gerado por brasilia-hd-maquete.mjs. Os números de
  * C3 e C6 são os da planta (folhas/planta-a.svg da mesma maquete). O piso de C10 é o meio entre
@@ -21,6 +22,7 @@
  *
  * C13 vem de partidas só de bots em 44 plantas de cinco bandeiras: com alguma mais perto da rota do
  * centro, nenhuma planta baixou de 46% das mortes no centro; sem nenhuma, vão de 35% a 61%.
+ * O piso de C14 é o meio entre o pior anel escolhido (93%) e o do canteiro de (47, 31), 66%.
  *
  *   node tools/eval/brasilia-hd-check.mjs [--mutante=<nome>]   o mutante sai 0 se a cláusula acendeu */
 import { readFileSync } from 'node:fs';
@@ -28,11 +30,11 @@ import { THREE, MAPS, initTextures, bootGame } from './harness.mjs';
 import { NASCIMENTOS, CAVAS, MUROS_FORA_DA_PLANTA } from '../../public/js/map_brasilia_hd_lugares.js';
 
 const ID = 'praca_poderes_hd', REFERENCIA = 'praca_poderes';
-const TOL = 0.3, PLANO = { oeste: 219, centro: 184, leste: 232 }, VISADA_MAX = 189, OLHO = 1.62, FORA_MIN = 0.28, LONGA = 120, LONGAS_MAX = 19600, BANDEIRAS_MIN = 5;
+const TOL = 0.3, PLANO = { oeste: 219, centro: 184, leste: 232 }, VISADA_MAX = 189, OLHO = 1.62, FORA_MIN = 0.28, LONGA = 120, LONGAS_MAX = 19600, BANDEIRAS_MIN = 5, ANEL_LIVRE = 0.8;
 const TETO_CHAMADAS = 60, TETO_TRIANGULOS = 60000, DT = 1 / 60;
 const MUTANTES = {
   'lugar-deslocado': 'C1', 'giro-trocado': 'C1', 'escada-fechada': 'C2', 'nascer-preso': 'C2', 'rota-esticada': 'C3', 'bandeira-deslocada': 'C3',
-  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9', 'bandeiras-no-eixo': 'C10', 'muros-no-chao': 'C11', 'mastro-inteiro': 'C12', 'bandeira-no-pombal': 'C13', 'bandeira-a-menos': 'C13',
+  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9', 'bandeiras-no-eixo': 'C10', 'muros-no-chao': 'C11', 'mastro-inteiro': 'C12', 'bandeira-no-pombal': 'C13', 'bandeira-a-menos': 'C13', 'bandeira-no-canteiro': 'C14',
 };
 const MUTANTE = (process.argv.find((a) => a.startsWith('--mutante=')) || '').slice(10);
 if (MUTANTE && !MUTANTES[MUTANTE]) { console.error(`mutante desconhecido: ${MUTANTE}`); process.exit(2); }
@@ -81,6 +83,7 @@ if (MUTANTE === 'bandeira-deslocada') { const m = W.ctfPoints.find((p) => p.id =
 if (MUTANTE === 'bandeiras-no-eixo') { const laterais = W.ctfPoints.filter((p) => p.id !== 'MID'); mutou(laterais.length, 'laterais'); laterais.forEach((p, k) => Object.assign(p, k % 2 ? { x: 5, z: -40 } : { x: -5, z: 40 })); }
 if (MUTANTE === 'bandeira-no-pombal') { const m = W.ctfPoints.find((p) => p.id === 'MID'); mutou(m, 'MID'); Object.assign(m, { x: 0, z: 0 }); }
 if (MUTANTE === 'bandeira-a-menos') mutou(W.ctfPoints.pop(), 'bandeiras');
+if (MUTANTE === 'bandeira-no-canteiro') { const p = g.ctfPts.find((q) => q.id === 'S'); mutou(p, 'S'); Object.assign(p, { x: 47, z: 31 }); }
 if (MUTANTE === 'muros-no-chao') {
   const deSniper = (f) => { const p = f.malha.geometry.attributes.position; return f.lugar === 'muro-granito' && MUROS_FORA_DA_PLANTA.sniper.some(([x, z]) => Math.abs(p.getX(f.inicio) - x) < 4.1 && Math.abs(p.getZ(f.inicio) - z) < 0.4); };
   mutou(faixas.filter(deSniper).length === 2 * MUROS_FORA_DA_PLANTA.sniper.length, 'muros de sniper'); mexeVertices(deSniper, (p, k) => p.setY(k, 0));
@@ -319,4 +322,14 @@ cobra('C12', g.ctfPts.length === W.ctfPoints.length && !furam.length, `${g.ctfPt
 /* ---------- C13 ---------- */
 const rotas = W.ctfPoints.map((p) => [p.label, rotaDe(p.x, p.z)]);
 cobra('C13', rotas.length >= BANDEIRAS_MIN && rotas.every(([, r]) => r !== 'centro'), `${rotas.length} bandeiras, piso ${BANDEIRAS_MIN}: ${rotas.map(([l, r]) => `${l} ${r}`).join(', ')}`);
+
+/* ---------- C14 ---------- */
+const cabeEm = (x, z, y) => { sonda.set(x, y, z); g._collide(sonda, 0.38); return Math.hypot(sonda.x - x, sonda.z - z) < 1e-3 && Math.abs(W.groundHeightAt(x, z) - y) < 0.6; };
+const aneis = g.ctfPts.map((p) => {
+  const y = W.groundHeightAt(p.x, p.z);
+  let dentro = 0, cabe = 0;
+  for (let a = -p.r; a <= p.r; a += 0.25) for (let b = -p.r; b <= p.r; b += 0.25) if (Math.hypot(a, b) <= p.r) { dentro++; if (cabeEm(p.x + a, p.z + b, y)) cabe++; }
+  return { p, y, livre: cabe / dentro, centro: cabeEm(p.x, p.z, y) };
+});
+cobra('C14', aneis.every((a) => a.centro && a.livre >= ANEL_LIVRE), `anel onde o corpo cabe, piso ${ANEL_LIVRE * 100}%: ${aneis.map((a) => `${a.p.label} ${(a.livre * 100).toFixed(0)}%${a.centro ? '' : ' (mastro tapado)'}`).join(', ')}`);
 encerra();
