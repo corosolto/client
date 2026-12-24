@@ -191,6 +191,36 @@ são, esbirro, 0,10). PB2 `FOLGA` limita o empurrão a 0,12. PB3 `JUNTA` reprova
 clavícula/braço > 3 (maior hoje: 2,16). Mutantes `junta-no-punho` (PB3) e `torsocabeca` (PB2).
 Imagens antes/depois: `private-assets/porte-1h-fora-do-ar-20261110/`.
 
+### Mão da arma nas skins andando e correndo (23/12)
+
+Os clipes das skins com `gripProfile` sobem e descem o quadril: 4 a 31 cm andando, 9 a 26 cm
+correndo, sempre na vertical (no mandrake e no lobisomem, de 6 a 18 cm). A arma ia junto e estourava o
+teto de tremor da postura (PS6, 0,035 alturas por quadro) em 11 das 25 skins medidas a 5,4 m/s,
+com 0,069 na pior. Por isso o `stabilizeCarry` de 24/10 prendia a palma direita onde ela estava no
+idle, no espaço do modelo.
+
+O alvo servia para o idle e para mais nada. Andando e correndo o tronco inclina, o ombro avança, e o
+ponto gravado ficava a 10 a 26 cm dele, contra 20 a 52 cm no clipe. Para caber ali o cotovelo subia:
+fora do setor natural em quase todo quadro, e até na altura do rosto. O salto na troca de estado
+chegava a 42 cm num quadro.
+
+O que vale agora:
+
+- **Alvo da palma:** a palma do próprio clipe, menos 65% do que o quadril se afastou da média dele no
+  mesmo clipe, com o peso que o mixer deu a cada ação. Sem filtro no tempo: não atrasa a troca de
+  estado e não depende do passo do quadro. Uma média móvel da palma foi testada e recusada, porque
+  confundia a troca de estado com tremor.
+- **Os 65%:** com 40% a arma ainda passa do teto de tremor, com 90% o cotovelo salta mais que os 2 cm
+  da régua. De 50% a 80% tudo passa; 65% é o meio.
+- **Clamp de frente** (`TP_FRONT_MIN`): nestas skins ele acompanha o peso do clipe parado. Ligado pelo
+  nome do estado, soltava a mão de uma vez ao sair do idle.
+- **Braço de apoio:** 12 passadas de CCD em vez de 8, o mesmo número da mão da arma. Com 8, a palma do
+  `bolsonaro-mandrake` parava a 3,2 cm da AWP, acima do teto de 3 cm.
+
+Corpo sem o perfil não muda: 93 corpos × 5 armas, no jogo e na vitrine, com ossos e mount idênticos
+bit a bit em 260.400 quadros. Régua: `npm run eval:tpcotovelo`, que cobre os quatro corpos de
+referência e toda skin aprovada com o perfil.
+
 ## Fora de escopo, declarado
 
 Morte segue sendo o clipe `death` a 1,8× (sem ragdoll — escolha estilística vigente).

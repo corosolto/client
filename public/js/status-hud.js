@@ -97,6 +97,7 @@ export class StatusHud {
      relógio só aparece no último minuto, rotulado, para não parecer contagem de rodada. */
   relogio(q) {
     const { roundTime, roundsRow } = this.el;
+    marca(roundTime, 'urgente', q.modo === 'captura' && q.resta <= CTF_CLOCK_SHOW);
     if (q.modo === 'ondas') {
       escreve(roundTime, relogio(Math.floor(q.decorrido)));
       escreve(roundsRow, `TEMPO DE PARTIDA · ONDA ${Math.max(1, q.onda)}`);
@@ -105,12 +106,10 @@ export class StatusHud {
     marca(roundTime, 'ctf', false);
     if (q.modo === 'arena') {
       escreve(roundTime, `${q.populacao.E} × ${q.populacao.B}`);
-      marca(roundTime, 'urgente', false);
       escreve(roundsRow, `${tr('VIRA-CASACA')} · ${q.conversoes} ${tr('CONVERSÕES')}`);
     } else if (q.modo === 'captura') {
       const resta = Math.max(0, Math.ceil(q.resta));
       escreve(roundTime, `${q.capturas?.E || 0} × ${q.capturas?.B || 0}`);
-      marca(roundTime, 'urgente', resta <= CTF_CLOCK_SHOW);
       escreve(roundsRow, linhaDaRodada(q, frase('alvoBandeirasHud', q.alvo))
         + (resta <= CTF_CLOCK_SHOW ? ` · FIM DA PARTIDA EM ${relogio(resta)}` : ''));
     } else {

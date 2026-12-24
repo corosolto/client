@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { jogoCom } from './lib/codigo-do-jogo.mjs';
 import { Game as BaseGame, PCHAR, CHARACTERS, initTextures, renderer, sfx, seedRandom } from './harness.mjs';
 import { WEAPONS } from '../../public/js/data/weapons.js';
 
@@ -79,7 +80,7 @@ const mutations = {
     after: '',
     clause: 'flanqueadores viram iscas em ≥3 rotas, primeiro do lado oposto',
   },
-  // Alvo em game.js: o hold da formação religava o puxão com destino null (VIP morto).
+  // Alvo no código do jogo: o hold da formação religava o puxão com destino null (VIP morto).
   'hold-sem-destino': {
     file: 'game',
     before: 'else if (objectiveDestination && this.time < (b._formacaoHoldAte || 0)) formationPull = true;',
@@ -109,11 +110,7 @@ if (mutant) {
   assert.ok(Object.hasOwn(mutations, mutant), 'mutante conhecido');
   const { before, after, file } = mutations[mutant];
   if (file === 'game') {
-    const gameUrl = new URL('../../public/js/game.js', import.meta.url);
-    const gameSource = readFileSync(gameUrl, 'utf8');
-    assert.equal(gameSource.split(before).length - 1, 1, 'alvo do mutante único');
-    ({ Game } = await import('data:text/javascript;base64,' + Buffer.from(gameSource.replace(before, after)
-      .replace(/from\s+(['"])([^'"]+)\1/g, (_, quote, spec) => 'from ' + JSON.stringify(spec.startsWith('.') ? new URL(spec, gameUrl).href : import.meta.resolve(spec)))).toString('base64')));
+    ({ Game } = await jogoCom([[before, after]]));
   } else {
     assert.equal(modeSource.split(before).length - 1, 1, 'alvo do mutante único');
     modeSource = modeSource.replace(before, after);
