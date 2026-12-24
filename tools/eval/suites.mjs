@@ -35,6 +35,7 @@ eval:partida-independente
 eval:tpguardamao
 eval:tpcotovelo
 eval:tpquadril180
+eval:tpporte
 eval:ci-sem-dono
 eval:camadas
 eval:partida-contra:prova
