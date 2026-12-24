@@ -7,6 +7,7 @@ Entregue em 24/12/2026. Tudo nesta pasta foi feito pelo projeto, por script, no 
   [`Ground067`](https://ambientcg.com/view?id=Ground067), a terra da grama seca, e [`Asphalt026C`](https://ambientcg.com/view?id=Asphalt026C), o asfalto.
 - **Objetos pequenos e marcas do chão:** grade, balizador, lixeira, cone, placa, bueiro, tampa, bicicleta, caixas e cadeira, mais o atlas `kit/marcas.*`
   (faixa, seta, rachadura, folha, terra). Malha e desenho saem de script, sem imagem de terceiros e sem marca comercial.
+- **Segunda demão:** granito, casca de palmeira e a faixa do palmito foram repintados por `pinta_tons.py`, no acervo do estúdio, direto sobre o `kit/`. O tom da pedra e da mata de longe segue o conceito medido pelo juiz visual.
 - **Empacotamento:** `monta_kit.mjs`, no acervo do estúdio, tira a textura de cada malha, comprime com meshopt e grava um material por nome em `kit/materiais.json`, com o caminho inteiro de cada imagem.
 - **Imagem reduzida:** cada textura encolhe pela metade enquanto a perda média fica abaixo de 3 em 255.
 
