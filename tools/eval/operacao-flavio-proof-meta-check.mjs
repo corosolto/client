@@ -10,14 +10,14 @@ import { provaValida } from './operacao-flavio-proof-check.mjs';
 // passa os onze cenários e não pode ser contado como mutação detectada.
 const dir = mkdtempSync(join(tmpdir(), 'flavio-prova-'));
 try {
-  let main = readFileSync(new URL('../../public/js/main.js', import.meta.url), 'utf8');
+  let main = readFileSync(new URL('../../public/js/lobby-online.js', import.meta.url), 'utf8');
   const before = "mpEl('mp-modo')?.value !== 'ctf' &&";
   assert.equal(main.split(before).length, 2, 'alvo equivalente único');
   main = main.replace(before, "mpEl('mp-modo')?.value != 'ctf' &&");
-  const mainPath = join(dir, 'main.js'), scriptPath = join(dir, 'room-form.mjs');
+  const mainPath = join(dir, 'lobby-online.js'), scriptPath = join(dir, 'room-form.mjs');
   writeFileSync(mainPath, main);
   const script = readFileSync(new URL('./operacao-flavio-room-form-check.mjs', import.meta.url), 'utf8');
-  const load = "new URL('../../public/js/main.js',import.meta.url)";
+  const load = "new URL('../../public/js/lobby-online.js',import.meta.url)";
   assert.equal(script.split(load).length, 2);
   writeFileSync(scriptPath, script.replace(load, 'new URL('+JSON.stringify(pathToFileURL(mainPath).href)+')'));
   const run = (...args) => spawnSync(process.execPath, [scriptPath, ...args], { encoding: 'utf8', timeout: 15000 });

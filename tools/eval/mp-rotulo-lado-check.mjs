@@ -49,6 +49,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as H from './harness.mjs';
+import { codigoDaPagina } from './lib/codigo-da-pagina.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
@@ -64,7 +65,7 @@ const { ehMapaJavaporcos } = await import(pathToFileURL(path.join(RAIZ, 'public/
 const { nomeTimeJavaporcos } = await import(pathToFileURL(path.join(RAIZ, 'public/js/javaporcos_apresentacao.js')).href);
 
 /* ── fontes, com o mutante aplicado em memória ─────────────────────────────────── */
-let mainSrc = fs.readFileSync(path.join(RAIZ, 'public/js/main.js'), 'utf8');
+let mainSrc = codigoDaPagina();
 let gameSrc = fs.readFileSync(path.join(RAIZ, 'public/js/game.js'), 'utf8');
 const troca = (src, de, para, onde) => {
   if (!src.includes(de)) { console.error(`mutante ${MUT}: trecho não encontrado em ${onde}:\n  ${de}`); process.exit(2); }
