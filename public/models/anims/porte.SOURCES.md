@@ -10,7 +10,7 @@ Clipes de porte do fuzil em 3ª pessoa no esqueleto meshy-28 (191020 bytes, 5 cl
 | sprint_rifle | mixamo/loose/right-cover-sneak-w-rifle | de onde partem ombros e braços, com o fuzil atravessado |
 | idle_baixo, recarga, vitrine | mixamo/loose/stop-walking-with-rifle, quadro de 2.1 s | pés, quadril e tronco |
 | idle_baixo, idle_mira, vitrine | mixamo/pro-rifle-pack/idle | respiração do tronco |
-| idle_mira | mixamo/pro-rifle-pack/idle-aiming | corpo mirando e a pegada da mão direita |
+| idle_mira | mixamo/pro-rifle-pack/idle-aiming | corpo mirando |
 
 Braços, cabeça e a posição da arma são compostos em `tools/porte-pose.mjs` sobre as pranchas aprovadas.
 
