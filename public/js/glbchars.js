@@ -989,6 +989,7 @@ function orientTpMount(t) {
   if (t.pegada && t.pegadaAtiva) {
     // PV_PULSO: a mão segue a arma (absoluto, não acumula). Pivô na PALMA via CCD: girar
     // no osso empurrava a palma 2 cm e esticava o braço da pistola (select-mount ESTICADO).
+    t.guarda?.([t.rArm, t.rFore, t.handBone]);
     const ancora = PV_PIVO && t.palmLocal && t.rArm && t.rFore ? t.handBone.localToWorld(_ancoraPalma.copy(t.palmLocal)) : null;
     t.mount.quaternion.copy(t.pegada);
     for (let i = 0; i < (ancora ? 2 : 1); i++) {
@@ -1399,6 +1400,8 @@ export function buildCharacterModel(def, opts = {}) {
     ctrl.tpMount.pegada = pegada;
     ctrl.tpMount.pegadaInv = pegada.clone().invert();
     ctrl.tpMount.pegadaAtiva = true;
+    // o mixer só reescreve o osso quando o clipe muda: sem devolver o braço, o giro soma num quadro e a arma pisca
+    ctrl.tpMount.guarda = (ossos) => { for (const b of ossos) ctrl._guardarTpPose(b); ctrl._tpFrontPoseAtiva = true; };
     orientTpMount(ctrl.tpMount);
   }
   if (withWeapon && !opts.preview && ctrl.tpMount && ctrl.ikL && porteLigado(def, skin, opts.weaponId)) ctrl.porte = new Porte3P(ctrl, { arma: opts.weaponId, fontes: fontesDoPorte, adapta: (n, clips, ref) => emoteClipDoCorpo(n, ctrl, clips, ref),
@@ -2263,6 +2266,7 @@ class CharController {
       ik.gun.updateWorldMatrix(true, false);
       _ikTgt.copy(ik.fore);
       ik.gun.localToWorld(_ikTgt);
+      this.tpMount?.guarda?.(ik.chain);
       solveCCDIK(ik.chain, ik.end, _ikTgt, { iterations: this.palmFit?.active ? 20 : this.tpMount?.quique ? 12 : 8, endOffset: ik.endOffset });
     }
     /* Overlays de tronco por ÚLTIMO; eixo em MUNDO via quadro do pai e undo antes do

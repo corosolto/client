@@ -38,6 +38,7 @@ eval:tpquadril180
 eval:tpporte
 eval:camera3p
 eval:authored-transition:poses
+eval:lobbypisca
 eval:ci-sem-dono
 eval:mutantes-do-diff
 eval:camadas
