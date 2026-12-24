@@ -6,21 +6,24 @@ import { tr } from './i18n.js';
 const PLAYER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const ERRO_AMIGO = { session_expired: 'ENTRE NA CONTA', rate_limited: 'CALMA…', blocked: 'INDISPONÍVEL', not_found: 'SEM CONTA', self_action: 'VOCÊ :-)' };
 
+// Da visita inteira: o clique é ligado uma vez no elemento, e cada partida cria um Placar.
+const amigosPedidos = new Set();
+
 const brasao = (lado) => `<img class="sb-crest" src="/${urlDoBrasao(lado.toLowerCase())}" alt="">`;
 
-function botaoAmigo(c, online, pedidos) {
-  if (document.documentElement.dataset.ui !== 'v3' || !online || c.isPlayer || !c._playerId || pedidos.has(c._playerId)) return '';
+function botaoAmigo(c, online) {
+  if (document.documentElement.dataset.ui !== 'v3' || !online || c.isPlayer || !c._playerId || amigosPedidos.has(c._playerId)) return '';
   return `<button class="sb-amigo" data-amigo="${c._playerId}">${tr('+AMIGO')}</button>`;
 }
 
-async function pedirAmizade(botao, pedidos) {
+async function pedirAmizade(botao) {
   const pid = botao.dataset.amigo;
   botao.disabled = true; botao.textContent = '…';
   try {
     const r = await fetch('/api/social', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'request', target: pid }), signal: AbortSignal.timeout(12000) });
     const out = await r.json().catch(() => ({}));
     if (r.ok) {
-      pedidos.add(pid);
+      amigosPedidos.add(pid);
       botao.textContent = tr('PEDIDO ENVIADO');
       return;
     }
@@ -45,7 +48,7 @@ function linha(c, i, q) {
   const pid = (c.isPlayer || c._netBot === false) && PLAYER_ID.test(c._playerId || '') ? c._playerId : '';
   const avatar = pid || (/^[\w-]+$/.test(c.def?.id || '') ? c.def.id : '');
   return `<tr data-player-id="${pid}" data-av-kind="${pid ? 'player' : 'character'}" data-av="${avatar}"${c.isPlayer ? ' class="me"' : ''}>
-            <td class="sb-n">${escapeClanName(c.name, c.clanTag)}${c.isPlayer ? ' ★' : ''}${botaoAmigo(c, q.online, q.amigosPedidos)}</td><td>${c.kills}</td><td>${c.deaths}</td><td class="sb-points">${score}</td><td class="sb-ping">${ping}</td>${q.ctf ? `<td>${c.captures || 0}</td>` : ''}</tr>`;
+            <td class="sb-n">${escapeClanName(c.name, c.clanTag)}${c.isPlayer ? ' ★' : ''}${botaoAmigo(c, q.online)}</td><td>${c.kills}</td><td>${c.deaths}</td><td class="sb-points">${score}</td><td class="sb-ping">${ping}</td>${q.ctf ? `<td>${c.captures || 0}</td>` : ''}</tr>`;
 }
 
 // O brasão é o mesmo arquivo da bandeira do Captura, escolhido pela letra do lado.
@@ -64,17 +67,15 @@ export class Placar {
     this.painel = scoreboard;
     this.colunas = sbCols;
     this.hud = hud;
-    this.amigosPedidos = new Set();
   }
-  preenche(partida) {
-    const q = { ...partida, amigosPedidos: this.amigosPedidos };
+  preenche(q) {
     document.querySelector('#scoreboard h3').innerHTML = cabecalho(q);
     this.colunas.innerHTML = coluna('E', q) + coluna('B', q);
     if (this.colunas._amigoLigado) return;
     this.colunas._amigoLigado = true;
     this.colunas.addEventListener('click', (ev) => {
       const botao = ev.target.closest('button.sb-amigo');
-      if (botao) pedirAmizade(botao, this.amigosPedidos);
+      if (botao) pedirAmizade(botao);
     });
   }
   // `sb-on` esconde o #round-banner, que tem a mesma altura do painel (style.css).
