@@ -38,10 +38,9 @@ export class MenuDeArmas {
       // '∞' e não o número: reserva que volta a cheia toda recarga lê-se como contador travado.
       const res = semFim ? '∞' : ammo?.res;
       const amount = slot.count != null ? `×${slot.count}` : (slot.weapon === 'knife' ? '' : (ammo ? `${ammo.mag}/${res}` : ''));
-      const icon = iconeArma(slot.kind === 'frag' ? 'FRAG' : slot.kind === 'smoke' || slot.kind === 'flash' ? 'NADE' : weapon?.short);
-      const icon2d = slot.weapon
-        ? `<img class="weapon-mask" data-weapon="${slot.weapon}" src="/img/weapons/${slot.weapon}.webp" alt=""><span class="weapon-fallback">${icon}</span>`
-        : icon;
+      const icon = iconeArma(slot.kind || weapon?.short);
+      const arte = slot.weapon ? `weapons/${slot.weapon}` : `granadas/${slot.kind}`;
+      const icon2d = `<img class="weapon-mask" data-weapon="${slot.weapon || slot.kind}" src="/img/${arte}.webp" alt=""><span class="weapon-fallback">${icon}</span>`;
       const name = slot.name || weapon?.name || slot.weapon?.toUpperCase() || '';
       return `<div class="weapon-slot${active ? ' on' : ''}" data-slot="${slot.key}"><span class="weapon-key">${slot.key}</span><span class="weapon-icon">${icon2d}</span><span class="weapon-label">${name}</span><span class="weapon-amount">${amount}</span></div>`;
     }).join('');

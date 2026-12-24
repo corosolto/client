@@ -50,6 +50,7 @@
      node tools/eval/weapon-shots.mjs --sheet          # grade de ângulos candidatos
      node tools/eval/weapon-shots.mjs --contato        # contact sheet das 26 no ângulo atual
      node tools/eval/weapon-shots.mjs                  # grava public/img/weapons/*.webp
+     node tools/eval/weapon-shots.mjs --granadas       # grava public/img/granadas/*.webp (ícones do HUD)
    ═══════════════════════════════════════════════════════════════════════════════════ */
 import { execSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
@@ -284,6 +285,34 @@ if (faltando) { console.error('abortado: nada foi gravado'); await browser.close
 
 fs.mkdirSync(TMP, { recursive: true });
 const buf = (u) => Buffer.from(u.split(',')[1], 'base64');
+
+/* ── MODO --granadas: ícones do HUD, com os mesmos modelos que voam na partida ──────
+   Em pé e cada uma na sua caixa: aqui o que conta é reconhecer a peça em 40 px de altura, não a escala entre elas. */
+if (args.includes('--granadas')) {
+  const saida = 'public/img/granadas', ALTURA = 128;
+  fs.mkdirSync(saida, { recursive: true });
+  for (const [nome, url, no] of [
+    ['frag', '/private-assets/viewmodels/grenade/grenades-world.glb?v=paid-aaa-1', 'UTILITY_HE'],
+    ['smoke', '/private-assets/viewmodels/grenade/grenades-world.glb?v=paid-aaa-1', 'UTILITY_SMOKE'],
+    ['flash', '/models/granadas/flash-world.glb', 'UTILITY_FLASH_MINT'],
+  ]) {
+    const u = await page.evaluate(async ({ url, no }) => {
+      const P = window.__wp, THREE = P.THREE;
+      const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+      const peca = (await new GLTFLoader().loadAsync(url)).scene.getObjectByName(no);
+      if (!peca) return null;
+      peca.position.set(0, 0, 0); peca.rotation.set(0, 0, 0);
+      const pivo = new THREE.Group(); pivo.add(peca); pivo.rotation.set(0.12, 0.6, -0.18); pivo.updateMatrixWorld(true);
+      const b = P.caixa(pivo), lado = Math.max(b.w, b.h) * 0.52;
+      return P.render(pivo, { hw: lado, hh: lado, cx: b.cx, cy: b.cy }, 640, 640);
+    }, { url, no });
+    if (!u) { console.error(`FALTA ${no} em ${url}`); await browser.close(); process.exit(2); }
+    const arte = await sharp(await sharp(buf(u)).trim().toBuffer()).resize({ height: ALTURA, kernel: 'lanczos3' }).webp({ quality: 88, alphaQuality: 90 }).toFile(path.join(saida, `${nome}.webp`));
+    console.log(`${saida}/${nome}.webp ${arte.width}×${arte.height} ${arte.size} bytes`);
+  }
+  await browser.close();
+  process.exit(0);
+}
 
 // ── MODO --sheet: a mesma arma em vários ângulos, para ESCOLHER o ângulo ────────────
 if (SHEET) {
