@@ -229,6 +229,24 @@ O dono viu o personagem do lobby piscar. Gravando 720 quadros do lobby na placa 
 dobrado: a arma saltava de 5 a 20 cm por um quadro e voltava. A 120 Hz o trecho parado cobre mais quadros e o salto cresce.
 Agora a vitrine devolve braços e mão à pose do clipe antes do mixer. Vale para todo o elenco. Régua: `npm run eval:lobbypisca`.
 
+### Troca de arma (24/12), elenco inteiro
+
+Antes o corpo era refeito com a arma nova no mesmo quadro: a velha sumia na frente do peito e as mãos saltavam. Agora
+`js/troca3p.js` é uma camada por cima da pose pronta, e a arma vai junto porque é filha do osso da mão.
+
+- **Guardar** (`GUARDA` do saque da arma nova): `guardaArma` é pedida a cada quadro enquanto a arma do jogo não é a do corpo.
+  A mão direita leva a arma ao lugar dela: arma longa nas costas, arma de uma mão no quadril. Quem para de pedir desistiu, e
+  a arma volta.
+- **Refazer:** só então o corpo nasce com a arma nova, na pose em que o velho foi visto e com a passada dele. Enquanto a mão
+  está vazia (`ALCANCA`) ele assenta: sem cruzar clipe e sem rampa do porte.
+- **Sacar:** a mão sai do lugar da arma nova já com ela e chega à pose quando `drawUntil` libera o tiro.
+- **Lugares:** dois quadros do clipe `draw_rifle` de `extras.glb`. O gesto inteiro não serve: dura mais que o saque do jogo.
+- **Outros jogadores:** `netgame.js` pede a troca a cada quadro, não a cada snapshot. Bot do jogo local troca na hora.
+- **Granada** (mandrake): a mesma camada leva a mão ao lugar da arma e dali ao quadril, de onde a granada sai e para onde volta.
+- **Recarga cancelada:** a pose sai em 0,2 s em vez de cair no mesmo quadro; o relógio e o pente caem na hora, como antes.
+
+Régua: `npm run eval:troca3p`. O módulo desce com a partida (`carregaTroca`). Em LOD 2 a troca continua seca.
+
 ### Arma presa na mão (24/12), só mandrake sem skin
 
 Ligada por padrão; `?porte=0` volta à postura antiga. Nela, a mão do clipe e a arma são dois donos: o jogo aponta o cano por regra e o braço
@@ -387,7 +405,7 @@ locomoção continua dona das pernas. O IK de apoio e os overlays procedurais an
 somente enquanto a camada correspondente está ativa; sem clipe eles continuam sendo o fallback.
 `knife_idle` é a exceção medida: fica apenas em `neck`/cabeça sobre `idle1h`, porque usar
 braços/coluna do take derrubou a postura de 32 rigs; com a máscara restrita, 63/63 voltaram a
-passar fora da dívida e os três casos antigos de tremor foram baixados. `ctrl.grenade(1.05)` preserva a janela de `ANIM_ARREMESSO`. Na troca de arma o corpo novo executa
+passar fora da dívida e os três casos antigos de tremor foram baixados. `ctrl.grenade(1.05)` preserva a janela de `ANIM_ARREMESSO`. Na troca seca (bot do jogo local, respawn) o corpo novo executa
 `holster_rifle` curto (0,45 s) seguido de `draw_rifle` (0,65 s): não ficam duas malhas sobrepostas.
 `ctrl.ceremony(vitoria)` usa corpo inteiro e é chamado por `_cerimoniaCorpos` nos fins de rodada
 locais e na transição autoritativa online. A identidade da rodada seguinte chama
