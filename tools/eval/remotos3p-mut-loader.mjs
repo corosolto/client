@@ -5,7 +5,7 @@ const mutacoes = {
   'flinch-remoto-mudo': ['vic.mesh?.ctrl?.flinch?.({ x: vic.pos.x - att.pos.x, z: vic.pos.z - att.pos.z }, d / 100, h);', 'void d;'],
   'flinch-remoto-sem-cabeca': ['vic.mesh?.ctrl?.flinch?.({ x: vic.pos.x - att.pos.x, z: vic.pos.z - att.pos.z }, d / 100, h);', 'vic.mesh?.ctrl?.flinch?.({ x: vic.pos.x - att.pos.x, z: vic.pos.z - att.pos.z }, d / 100);'],
   'morte-sem-direcao': ['vic.mesh?.ctrl?.die?.({ x: vic.pos.x - att.pos.x, z: vic.pos.z - att.pos.z });', 'vic.mesh?.ctrl?.die?.();'],
-  'saque-mudo': ['if (trocouArma) ent.mesh?.ctrl?.draw?.();', 'void trocouArma;'],
+  'saque-mudo': ['if (trocouArma && ent._meshWeapon === e.weapon && !ent.mesh?.ctrl?.troca) ent.mesh?.ctrl?.draw?.();', 'void trocouArma;'],
   'cerimonia-online-muda': ['if (!resultadoDesconhecido) game._cerimoniaCorpos?.(winner);', 'void resultadoDesconhecido;'],
   'cerimonia-reset-mudo': ['game._retomarCorposDaCerimonia?.();', 'void 0;'],
 };

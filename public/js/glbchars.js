@@ -277,6 +277,8 @@ const fontesDoCurto = () => Promise.all([fontesDoPorte(), fontesDoPorte('porte-c
 let _porte = null, _porteCarga = null;
 export const carregaPorte = () => (_porteCarga ??= Promise.all([import('./porte-curto.js'), import('./porte-granada.js'), import('./porte-passada.js')])
   .then((m) => { _porte = Object.assign({}, ...m); }).catch((e) => { _porteCarga = null; console.warn('[porte3p] módulos indisponíveis', e); }));
+let _Troca = null, _trocaCarga = null;
+export const carregaTroca = () => (_trocaCarga ??= import('./troca3p.js').then((m) => { _Troca = m.Troca3P; }).catch((e) => { _trocaCarga = null; console.warn('[troca3p] módulo indisponível, fica o saque antigo', e); }));
 function upperClip(name) {
   if (!_upperClips.has(name)) {
     const c = _extraClips[name];
@@ -1845,7 +1847,15 @@ class CharController {
     if (this._upperName?.startsWith('reload_')) this._stopUpper();
   }
 
-  draw() {
+  // verdadeiro enquanto a mão ainda leva a arma ao lugar dela; o corpo só é refeito com a nova depois
+  guardaArma(saque) {
+    if (!_Troca || this.dead || this.lod >= 2 || this.emotando || !this.model) return false;
+    return (this.troca ??= new _Troca(this)).guarda(saque);
+  }
+
+  // `velho`: o corpo que tinha a outra arma, de onde a pose e a passada continuam
+  draw(velho = null, saque = 0) {
+    if (velho?.troca?.guardou && !velho.dead && !this.dead) { this._stopUpper(); (this.troca = new _Troca(this)).saca(velho.troca, saque); return; }
     if (this.dead || this.lod >= 2 || this.weaponId === 'knife') return;
     if (this.oneHanded) { this._drawRequested = false; this._drawT = 0.32; return; }
     this._drawRequested = true;
@@ -2031,6 +2041,7 @@ class CharController {
   }
 
   update(dt, moving, hasTarget, speed = 0, back = false, lateral = 0) {
+    this.troca?.antes();
     this.porte?.antes(hasTarget); this.porteGranada?.antes();
     if (this._strafePiloto) this._aplicaStrafePiloto();
     this._legsMoving = moving > 0.05;
@@ -2399,6 +2410,7 @@ class CharController {
       const quer1h = PORTE_1H && this.oneHanded && !this.porte?.pronto && !this.emotando && this.lod < 1
         && (!P1H_SKIP.has(this.bodyId) || canarinho1h)
         && clipeAceita1h.test(this.curName || '');
+      this._quer1h = quer1h;
       this._porte1hK += ((quer1h ? 1 : 0) - this._porte1hK) * Math.min(1, dt * 10);
       if (this._porte1hK > 0.004 && this.reloadK <= 0.05 && (!this._upperName || this._upperName === 'knife_idle') && this.corpo?.size) {
         const k1 = this._porte1hK;
@@ -2511,6 +2523,7 @@ class CharController {
       rArm.quaternion.premultiply(_stockElbow.setFromAxisAngle(_stockAxis, TIRADENTES_CARBINE_ELBOW));
       handBone.quaternion.copy(handBone.parent.getWorldQuaternion(_pq).invert().multiply(_stockWrist));
     }
+    this.troca?.depois(dt);
     /* Hitbox da cabeça sincronizada por ÚLTIMO: overlays de tronco/emote/recarga/morte
        mexem em ancestrais do Head DEPOIS do ponto onde ela era copiada (crítico 31/10, docs/visual-consistency/TP-WORLD.md). */
     if (this.headBone) {

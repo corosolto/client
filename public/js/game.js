@@ -4829,6 +4829,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     const skinTP = QS.get('skin3p') === '0' ? null : (w === 'knife' ? (this.playerKnifeSkinId || null) : (this.playerWeaponSkins?.[w] || null));
     const gloveId = gloveSkinStyle(this.playerGloveId)?.id || null;
     const weaponChanged = this.playerTP && (this._tpWeapon !== w || this._tpDefId !== def.id || this._tpSkinId !== (def.skinId || null) || this._tpEyewearId !== (def.eyewearId || null) || this._tpArmaSkin !== skinTP);
+    if (weaponChanged && this._tpDefId === def.id && !this._tpDead && this.playerTP.group.visible && this.playerTP.ctrl?.guardaArma?.(perfilArma(w).saque)) return;
     const wantUpgrade = this.playerTP && !this.playerTP.isGLB && hasModel(def.id, def.skinId);
     const gloveHandle = this.playerTP?.isGLB && !weaponChanged ? this.playerTP.gloveHandle : getGloveHandle(def.id, def.skinId);
     const gloveKey = gloveHandle?.key || null;
@@ -4881,7 +4882,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
       this.scene.remove(this.playerTP.group);
       if (!this.playerTP.isGLB) this.playerTP.group.traverse(o => { if (o.geometry) o.geometry.dispose(); });
     }
-    const tp = glb || buildCharacter(def);
+    const tp = glb || buildCharacter(def), velho = this.playerTP;
     tp.selfMeshes = [];
     tp.group.traverse(o => {
       o.userData.noHit = true;
@@ -4895,7 +4896,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
       tp.ctrl.granadaDe = (tipo) => this._grenTemplates[tipo];
       tp.ctrl.aoPendurar = (g) => g.traverse((o) => { o.userData.selfBody = true; if (o.isMesh) tp.selfMeshes.push({ object: o, visible: true }); });
     }
-    if (weaponChanged) tp.ctrl?.draw?.();
+    if (weaponChanged) tp.ctrl?.draw?.(velho.ctrl, perfilArma(w).saque);
     this._tpGloveId = gloveId;
     this._tpGloveReady = gloveReady;
     this._tpGloveKey = tp.gloveHandle?.key || null;
@@ -6045,7 +6046,8 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     if (!bot || !bot.def || !WEAPONS[weapon]) return false;
     bot.weapon = weapon;
     if (bot._meshWeapon === weapon) return false;
-    const old = bot.mesh, oldGroup = old?.group;
+    const old = bot.mesh, oldGroup = old?.group, { saque } = perfilArma(weapon);
+    if (bot._remote && bot._meshWeapon && bot.alive && oldGroup?.visible && old.ctrl?.guardaArma?.(saque)) return false;
     const veste = this._defNoLado(bot.def, bot.team);
     const next = buildCharacterModel(veste, { weaponId: weapon }) || buildCharacter(veste);
     if (!next?.group) return false;
@@ -6061,7 +6063,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     next.group.traverse((o) => { o.userData.botOwner = bot; });
     this.scene.add(next.group);
     bot.mesh = next;
-    if (oldGroup) next.ctrl?.draw?.();
+    if (oldGroup) next.ctrl?.draw?.(old.ctrl, saque);
     bot._meshWeapon = weapon;
     return true;
   }

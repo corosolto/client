@@ -125,6 +125,9 @@ export class Porte3P {
     entra.time = (f - Math.floor(f)) * entra.getClip().duration;
   }
 
+  // corpo que acaba de nascer com outra arma: vai direto para o fim das rampas
+  assenta() { this._t = Infinity; this._braco = 1; this._emPe = 1; }
+
   // o mixer não reescreve trilha constante: sem isto o giro de quadril do jogo somaria a cada quadro
   _guarda() { for (const b of this._parados) this.ctrl._guardarTpPose(b); this.ctrl._tpFrontPoseAtiva = true; }
 
