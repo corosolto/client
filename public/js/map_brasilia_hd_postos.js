@@ -39,6 +39,16 @@ export function postosDasArvores(lugares) {
   return saida;
 }
 
+/* Os dois bosques do gramado do Congresso, do outro lado da via: ninguém chega neles, e a rua do norte passa no meio. */
+export function postosDasPalmeirasDoGramado() {
+  const saida = [];
+  for (let i = 0; i < 6; i++) for (const z0 of [36, 42, 60, 66, 72, 78]) for (const s of [-1, 1]) {
+    const x = -77 - i * 5.8 + (sorte(i, z0, s) - 0.5) * 1.6, z = s * z0 + (sorte(i, z0, s + 5) - 0.5) * 1.6, e = 0.84 + 0.24 * sorte(x, z, 6);
+    saida.push({ x, z, y: 0, ang: sorte(x, z) * Math.PI * 2, ex: e, ey: e, ez: e });
+  }
+  return saida;
+}
+
 /* Mata em volta da praça, fora da área de jogo: tapa a emenda entre o terreno e o céu. */
 const CLAREIRAS = [[-104, 104, -128, 128], [-190, -100, -88, 88], [-260, -190, -42, 42]];
 export function postosDoHorizonte(quantas = 150, alcance = 205, folga = 7) {
