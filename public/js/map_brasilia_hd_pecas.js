@@ -18,13 +18,8 @@ const PECAS = [
 export const MANCHA = 'models/brasilia-hd/kit/chao-mancha.webp';
 
 /* Pedra que saiu do Blender com a textura esticada: metros por ladrilho, para a placa ficar do tamanho das outras. */
-const LADRILHO = { 'espaco-lucio-costa': { marmore: 7 }, 'casa-cha': { marmore: 7 }, 'muro-granito': { granito: [3, 3.8], marmore: 7 }, congresso: { granito: 4, marmore: 14 } };
+const LADRILHO = { 'espaco-lucio-costa': { marmore: 7 }, 'casa-cha': { marmore: 7 }, congresso: { granito: 4, marmore: 14 } };
 const VELHAS = new Set(['congresso', 'stf', 'planalto', 'pombal', 'museu-cidade', 'panteao', 'espaco-lucio-costa', 'casa-cha', 'mastro', 'pira', 'banco', 'barreira', 'canteiro', 'guarita']);
-/* O filete entre as placas é mármore tingido, mais claro que o granito: de longe virava risco branco tracejado. A capa de cima fica clara. */
-function juntaEscura({ attributes: { position: p, color: c } }, matriz) {
-  const v = new THREE.Vector3(); if (!c) return;
-  for (let k = 0; k < p.count; k++) if (v.fromBufferAttribute(p, k).applyMatrix4(matriz).y < 1.905) c.setXYZ(k, c.getX(k) * 0.12, c.getY(k) * 0.12, c.getZ(k) * 0.12);
-}
 
 export function acerta(id, cena) {
   cena.updateMatrixWorld(true);
@@ -33,7 +28,6 @@ export function acerta(id, cena) {
     if (VELHAS.has(id) && PEDRA_VELHA.has(o.material.name)) medeParede(o.geometry, o.matrixWorld);
     if (metros) uvEmMetros(o.geometry, metros, o.matrixWorld);
     /* Carta de árvore com a normal para o lado pega sol de um lado só e risca o meio da copa. */
-    if (id === 'muro-granito' && o.material.name === 'marmore') juntaEscura(o.geometry, o.matrixWorld);
     if (o.material.name === 'mata-longe') { const n = o.geometry.attributes.position.count, cima = new Float32Array(n * 3); for (let k = 1; k < cima.length; k += 3) cima[k] = 1; o.geometry.setAttribute('normal', new THREE.BufferAttribute(cima, 3)); }
   });
   return cena;
@@ -137,7 +131,8 @@ export function kitDeMateriais({ ficha, texturas, ceu }, ambiente = null, forcaA
       alphaTest: f.alfa === 'MASK' ? f.corte : 0, side: f.doisLados ? THREE.DoubleSide : THREE.FrontSide, envMap: ambienteDe(nome), envMapIntensity: forcaAmbiente * (SOB_TETO.has(nome) ? claridade : 1),
     });
     m.color.setRGB(r, g, b, THREE.LinearSRGBColorSpace); m.emissive.setRGB(...f.emissao, THREE.LinearSRGBColorSpace);
-    if (normal) m.normalScale.setScalar(f.escalaNormal);
+    /* Relevo do glTF: o verde aponta para o alto da imagem, e sem `flipY` o alto da imagem é o V menor. */
+    if (normal) m.normalScale.set(f.escalaNormal, -f.escalaNormal);
     if (FOLHA.has(nome)) semBrilho(m);
     if (FOLHA.has(nome) && m.alphaTest) bordaMacia(m);
     if (CEU_PURO.has(nome)) { m.onBeforeCompile = semClarao; m.customProgramCacheKey = () => 'hd-vidro'; }
