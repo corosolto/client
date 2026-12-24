@@ -4955,6 +4955,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     this._emoteCamK = (this._emoteCamK || 0) + ((this._emoteAtual ? 1 : 0) - (this._emoteCamK || 0)) * Math.min(1, dt * 5);
     const danca = this._emoteCamK;
     if (this.camera3p && !shoulder) { this.camera3p.enquadra(this, dt, { eye, anchor, fwd, right, ads, orbita: orbitBlend, danca }); return; }
+    const longe = shoulder && WEAPONS[p.weapon]?.scope ? 1 - ads * ads * (3 - 2 * ads) : 1;   // 0 = na luneta, com a câmera no olho
     const TP_DIST = (shoulder ? 0.85 : 1.7) + 0.35 * rebornHip
       + (shoulder ? 0.30 : 0.50) * ads + (shoulder ? 0.85 : 0) * orbitBlend + 1.5 * danca;
     const TP_UP = shoulder ? 0.10 : 0.18 - 0.14 * rebornHip;
@@ -4962,8 +4963,8 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     const eyePos = this._tpEyePos || (this._tpEyePos = new THREE.Vector3());
     if (anchor) eyePos.copy(anchor);
     else eyePos.set(p.pos.x, p.pos.y + eye, p.pos.z);
-    cam.position.copy(eyePos).addScaledVector(fwd, -TP_DIST).addScaledVector(right, TP_SIDE * (this._tpShoulderSide || 1));
-    cam.position.y += TP_UP - 0.45 * orbitBlend + 0.35 * danca;
+    cam.position.copy(eyePos).addScaledVector(fwd, -TP_DIST * longe).addScaledVector(right, TP_SIDE * longe * (this._tpShoulderSide || 1));
+    cam.position.y += (TP_UP - 0.45 * orbitBlend + 0.35 * danca) * longe;
     const gy = this.world.groundHeightAt(cam.position.x, cam.position.z, cam.position.y) + 0.2;
     if (cam.position.y < gy) cam.position.y = gy;   // não atravessa o chão
     /* OCLUSÃO DO BOOM: câmera de 3ª pessoa não entra em prop atrás do jogador (relato
@@ -5027,7 +5028,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     }
     // Dentro da cápsula local não existe enquadramento útil: oculta só as malhas próprias
     // até o boom recuperar, sem afetar o rig, a arma dos demais ou a silhueta à distância.
-    const selfOccluded = (this._tpBoomClear ?? boomLen) < 0.38 + cam.near;
+    const selfOccluded = Math.min(boomLen, this._tpBoomClear ?? boomLen) < 0.38 + cam.near;
     if (selfOccluded) {
       for (const item of tp.selfMeshes) item.object.visible = false;
     } else if (tp.selfOccluded) {

@@ -14,7 +14,7 @@
    TC7 a cruz cai onde o tiro bate e o vão da mira aberta mostra o cone de verdade; a cápsula sai de
        perto da arma, e não colada na lente; na tela o campo de visão é o de docs/CAMERA-3P.md.
    TC8 ela nasce ligada e `?camera3p=0` volta à antiga; com ela, 1ª pessoa e ombro ficam como hoje, e o zoom volta a 1 ao sair.
-   TC9 com luneta a câmera vai ao olho; sem luneta a mira fecha em 0,11 s sem passar do ponto; degrau não vira solavanco.
+   TC9 com luneta a câmera vai ao olho, em third e shoulder, e volta ao soltar; sem luneta a mira fecha em 0,11 s sem passar do ponto; degrau não vira solavanco.
    Uso: node --no-warnings tools/eval/camera3p-check.mjs [--hoje] [--mutante=nome] [--self-test] */
 import { readFileSync } from 'node:fs'; import { registerHooks } from 'node:module';
 import { retrato } from './lib/porte-retrato.mjs';
@@ -41,6 +41,8 @@ const MUTANTES = {
   'nasce-desligada': ['TC8', CAM, "get('camera3p') === '0'", "get('camera3p') !== '2'"],
   'zoom-fica': ['TC8', CAM, "if (g.camView !== 'third') { if (this.base === 1) return; this.base = 1; }", ''],
   'luneta-no-ombro': ['TC9', CAM, 'WEAPONS[p.weapon]?.scope ? k : 0', '0'],
+  'ombro-sem-luneta': ['TC9', JOGO, 'shoulder && WEAPONS[p.weapon]?.scope ? 1 - ads * ads * (3 - 2 * ads) : 1', '1'],
+  'corpo-na-luneta': ['TC9', JOGO, 'Math.min(boomLen, this._tpBoomClear ?? boomLen)', '(this._tpBoomClear ?? boomLen)'],
   'degrau-seco': ['TC9', CAM, 'DEGRAU = 14', 'DEGRAU = 1e4'],
 };
 // a troca de texto entra antes do jogo ser carregado, e a bancada de porte já o carrega
@@ -135,10 +137,12 @@ if (vale('TC8')) {
 }
 
 if (vale('TC9')) {
-  const g = filma(1.5); g.anda(60); g.player.weapon = 'awp'; g.player.scoped = true; g.anda(20); const luneta = g.camera.position.distanceTo(V(0, 1.62, 0)) * 100, zoom = g.camera.zoom; g.player.weapon = 'ak'; g.player.scoped = false; g.anda(60);
+  // a mira abre num engasgo de 150 ms, maior que ela: o pior caso de quem esconde o corpo aos poucos
+  const olhos = V(0, 1.62, 0), lunetas = ['third', 'shoulder'].map((modo) => { const g = filma(1.5), longe = () => g.camera.position.distanceTo(olhos) * 100; g.camView = modo; g.player.weapon = 'awp'; g.anda(60); const antes = longe(); g.player.scoped = true; P._updatePlayerTP.call(g, 0.15, 0, 1.62); g.anda(20); const r = [longe(), g.camera.zoom, !!g.playerTP.selfOccluded]; g.player.scoped = false; g.anda(20); return [...r, !g.playerTP.selfOccluded && Math.abs(longe() - antes) <= 1]; });
+  const g = filma(1.5); g.anda(60);
   const dist = () => g.camera.position.distanceTo(g._eyeWorld), d = [dist()]; g.player.scoped = true; for (let i = 0; i < 20; i++) { g.anda(1); d.push(dist()); } const fim = d.at(-1), fecha11 = d.findIndex((x) => Math.abs(x - fim) < 0.01) * DT, volta = Math.max(...d.slice(1).map((x, i) => x - d[i])); g.player.scoped = false; g.anda(60);
   // o degrau do jogo sobe num quadro só (STEP_H, public/js/game.js)
   let y = g.camera.position.y, tranco = 0; g.player.pos.y = 0.3; g._eyeWorld.y = 1.92; for (let i = 0; i < 30; i++) { g.anda(1); tranco = Math.max(tranco, Math.abs(g.camera.position.y - y)); y = g.camera.position.y; } g.player.pos.y = 0;
-  regra('TC9', luneta <= 1 && Math.abs(zoom - 1) < 1e-3 && fecha11 <= 0.11 + 2 * DT && volta <= 0.002 && tranco <= 0.1, `com luneta a câmera fica a ${n1(luneta)} cm do olho (≤1) e o zoom em ${zoom.toFixed(2)} (1); a mira fecha em ${fecha11.toFixed(2)} s (≤0,14) e volta ${(volta * 100).toFixed(1)} cm no caminho (≤0,2); um degrau de 30 cm move a câmera ${n1(tranco * 100)} cm no pior quadro (≤10)`);
+  regra('TC9', lunetas.every(([d, zoom, some, volta]) => d <= 1 && Math.abs(zoom - 1) < 1e-3 && some && volta) && fecha11 <= 0.11 + 2 * DT && volta <= 0.002 && tranco <= 0.1, `com luneta, nos modos third e shoulder, a câmera fica a ${lunetas.map((l) => n1(l[0])).join(' e ')} cm do olho (≤1), o zoom em ${lunetas.map((l) => l[1].toFixed(2)).join(' e ')} (1), o próprio corpo ${lunetas.map((l) => (l[2] ? 'some' : 'tapa a tela')).join(' e ')}, e ao soltar ela ${lunetas.map((l) => (l[3] ? 'volta' : 'não volta')).join(' e ')}; a mira fecha em ${fecha11.toFixed(2)} s (≤0,14) e volta ${(volta * 100).toFixed(1)} cm no caminho (≤0,2); um degrau de 30 cm move a câmera ${n1(tranco * 100)} cm no pior quadro (≤10)`);
 }
 fecha();

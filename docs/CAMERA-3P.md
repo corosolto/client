@@ -1,6 +1,6 @@
 # Câmera de 3ª pessoa no enquadramento do Fortnite
 
-É a câmera do modo `third`; `?camera3p=0` volta à antiga. O modo `shoulder` e a 1ª pessoa não mudam.
+É a câmera do modo `third`; `?camera3p=0` volta à antiga. O modo `shoulder` só muda na luneta; a 1ª pessoa não muda.
 Código em `public/js/camera3p.js`, chamado por `_updatePlayerTPCamera` em `public/js/game.js`; régua `npm run eval:camera3p`.
 O `main.js` só baixa esse módulo ao abrir a partida: o boot está a poucas requisições do teto de `eval:bootorcamento`.
 
@@ -37,8 +37,8 @@ O jogo tem o mesmo campo de visão vertical em 3:2 e em 16:9, então tudo é med
 - **Campo de visão por `camera.zoom`.** `camera.fov` é a base do cone de tiro (`_aimF`), da sensibilidade e da luneta, e
   por isso não muda. O zoom leva o campo de visão vertical a 55° do quadril e a 44° mirando. O coice de tiro multiplica
   esse zoom.
-- **Luneta.** A câmera vai ao olho enquanto a máscara fecha. Na câmera antiga a tela da luneta mostrava o mundo visto de
-  trás do ombro e o centro dela não era onde o tiro ia.
+- **Luneta.** A câmera vai ao olho enquanto a máscara fecha e volta ao soltar, também no modo `shoulder` (lá pela conta
+  antiga, em `game.js`). Antes a tela da luneta mostrava o mundo visto de trás do ombro e o centro dela não era onde o tiro ia.
 - **Cruz.** O tiro continua saindo do olho com `yaw` e `pitch`. A cruz é posta no ponto que esse tiro acerta sempre que a
   câmera vê o ponto; antes usava a profundidade do que estava no meio da tela.
 - **Olhando para baixo.** A partir de 20° a câmera chega mais perto e abre mais o ombro, senão o braço cobre o chão na
