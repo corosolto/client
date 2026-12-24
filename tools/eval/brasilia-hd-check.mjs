@@ -12,7 +12,7 @@
  *   C10 rotas     parte do caminho das vagas às bandeiras que passa fora do centro
  *   C11 longas    linhas de tiro livres acima de 120 m entre pontos andáveis a cada 3 m
  *   C12 mastros   mastro e pano de cada bandeira não atravessam o teto
- *   C13 salões    o remendo do vidro, do piso polido, da calçada torta, da folha, da grama e da pedra velha pega no shader do Three da casa
+ *   C13 salões    o remendo do vidro, do piso polido, da calçada torta, da folha, da grama e da pedra velha pega no shader do Three da casa, e o relevo do kit fica do lado certo
  *   C14 ladrilho  pedra das peças prontas sem textura esticada: até 10% da área com um lado 2x o outro
  *   C15 espalhar  cinco bandeiras, nenhuma com a rota do centro como a mais próxima
  *   C16 anel      o corpo cabe no mastro e em quase todo o anel de captura, no mesmo nível
@@ -42,7 +42,7 @@ import { THREE, MAPS, initTextures, bootGame } from './harness.mjs';
 import { saloes } from '../../public/js/map_brasilia_hd_saloes.js';
 import { luzesDaNoite } from '../../public/js/map_brasilia_hd_noite.js';
 import { comGramado, comPedraTorta } from '../../public/js/map_brasilia_hd_chao.js';
-import { acerta, semBrilho, semClarao } from '../../public/js/map_brasilia_hd_pecas.js';
+import { acerta, kitDeMateriais, semBrilho, semClarao } from '../../public/js/map_brasilia_hd_pecas.js';
 import { comIdade, medeParede } from '../../public/js/map_brasilia_hd_idade.js';
 import { panoDaBandeira } from '../../public/js/map_brasilia_hd_vivos.js';
 import { GLTFLoader } from '../../public/vendor/addons/loaders/GLTFLoader.js';
@@ -54,7 +54,7 @@ const TOL = 0.3, PLANO = { oeste: 219, centro: 184, leste: 232 }, VISADA_MAX = 1
 const TETO_CHAMADAS = 60, TETO_TRIANGULOS = 60000, DT = 1 / 60;
 const MUTANTES = {
   'lugar-deslocado': 'C1', 'giro-trocado': 'C1', 'escada-fechada': 'C2', 'nascer-preso': 'C2', 'rota-esticada': 'C3', 'bandeira-deslocada': 'C3',
-  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9', 'bandeiras-no-eixo': 'C10', 'muros-no-chao': 'C11', 'mastro-inteiro': 'C12', 'three-trocado': 'C13', 'pedra-esticada': 'C14', 'bandeira-no-pombal': 'C15', 'bandeira-a-menos': 'C15', 'bandeira-no-canteiro': 'C16', 'salao-fechado': 'C17', 'nomes-compridos': 'C18', 'hora-por-cliente': 'C19', 'franja-ligada': 'C20', 'noite-apagada': 'C21', 'biombo-avesso': 'C22', 'material-renomeado': 'C23', 'textura-perdida': 'C23',
+  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9', 'bandeiras-no-eixo': 'C10', 'muros-no-chao': 'C11', 'mastro-inteiro': 'C12', 'three-trocado': 'C13', 'relevo-avesso': 'C13', 'pedra-esticada': 'C14', 'bandeira-no-pombal': 'C15', 'bandeira-a-menos': 'C15', 'bandeira-no-canteiro': 'C16', 'salao-fechado': 'C17', 'nomes-compridos': 'C18', 'hora-por-cliente': 'C19', 'franja-ligada': 'C20', 'noite-apagada': 'C21', 'biombo-avesso': 'C22', 'material-renomeado': 'C23', 'textura-perdida': 'C23',
 };
 const MUTANTE = (process.argv.find((a) => a.startsWith('--mutante=')) || '').slice(10);
 if (MUTANTE && !MUTANTES[MUTANTE]) { console.error(`mutante desconhecido: ${MUTANTE}`); process.exit(2); }
@@ -359,6 +359,9 @@ const pegou = { mundo: [piso, vidro].every((s) => /vNoMundo = \(modelMatrix/.tes
 pegou.calcada = ['map, (vMapUv', 'roughnessMap, (vRoughnessMapUv', 'normalMap, (vNormalMapUv'].every((x) => calcada.fragmentShader.includes(`${x} + torto)`));
 pegou.gramado = /float vivo = smoothstep/.test(compila(comGramado(new THREE.MeshStandardMaterial(), null, [1, 1, 1])).fragmentShader);
 pegou.folha = /specularF90 = 0\.0/.test(compila(semBrilho(new THREE.MeshStandardMaterial())).fragmentShader);
+const fichaDoKit = JSON.parse(readFileSync(new URL('../../public/models/brasilia-hd/kit/materiais.json', import.meta.url))), relevos = Object.entries(fichaDoKit).filter(([, f]) => f.normal), kitNu = kitDeMateriais({ ficha: fichaDoKit, texturas: new Map(relevos.map(([, f]) => [f.normal, new THREE.Texture()])) });
+const relevo = relevos.map(([nome]) => kitNu.material(nome)); if (MUTANTE === 'relevo-avesso') relevo[0].normalScale.y *= -1;
+pegou.relevo = relevo.length > 20 && [...relevo, salas.pisoDo('respawn-stf')].every((m) => m.normalScale.x > 0 && m.normalScale.y < 0);
 const palco = new THREE.Group(), predio = new THREE.Group(), acesas = new Map(); for (const n of ['marmore', 'vidro-escuro']) predio.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ name: `hd-${n}` })));
 const noite = luzesDaNoite({ material: (n) => acesas.get(n) || acesas.set(n, new THREE.MeshStandardMaterial({ name: `hd-${n}` })).get(n) }, palco, { postes: [{ x: 0, z: 0, ang: 0 }], muros: [], alturaEm: () => 0 });
 noite.acende('congresso', predio); const [parede, janela] = predio.children.map((o) => compila(o.material).fragmentShader);
@@ -455,7 +458,7 @@ const opacos = ['respawn-planalto', 'respawn-stf'].flatMap((id) => {
 });
 cobra('C22', !opacos.length, `vagas atrás de biombo opaco: ${opacos.join('; ') || 'nenhuma'}`);
 /* ---------- C23 ---------- */
-const fichaDoKit = JSON.parse(readFileSync(new URL('kit/materiais.json', PASTA_HD))), faltam = [], naPasta = new Set(readdirSync(new URL('kit/', PASTA_HD)));
+const faltam = [], naPasta = new Set(readdirSync(new URL('kit/', PASTA_HD)));
 if (MUTANTE === 'material-renomeado') { mutou(fichaDoKit.marmore, 'marmore no kit'); fichaDoKit.marmore2 = fichaDoKit.marmore; delete fichaDoKit.marmore; }
 if (MUTANTE === 'textura-perdida') mutou(naPasta.delete('marmore.cor.webp'), 'marmore.cor.webp na pasta');
 let pedidos = 0;
