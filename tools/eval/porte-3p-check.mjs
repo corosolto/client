@@ -46,7 +46,7 @@ const MUTANTES = {
   'polegar-atravessa': ['PT13', MAOS_JS, 'poseDedao: [-6, -30, 0]', 'poseDedao: [44, -38, 10]'],
   'polegar-no-pente': ['PT13', RECARGA, '-0.0713, 0.203]', '-0.0713, 0.17]'],
   'queixo-erguido': ['PT14', PORTE, '? this.nivel + ', '? '],
-  'vaza-no-elenco': ['PT6', PORTE, "!skin && def.id === 'mandrake' && arma === 'ak'", "arma !== 'knife'"],
+  'vaza-no-elenco': ['PT6', PORTE, "TODOS ? ", "true ? "],
 };
 if (process.argv.includes('--self-test')) {
   let ruins = 0; const roda = (a) => spawnSync(process.execPath, ['--no-warnings', process.argv[1], ...a], { encoding: 'utf8', env: process.env });

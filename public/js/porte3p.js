@@ -1,6 +1,8 @@
 /* PROVA (23/12/2026), só mandrake com AK: a arma segue a mão do clipe e a regra do cano fica para mirar.
-   ?porte=0 volta ao de hoje; cada dígito liga um passo: 1 arma na mão, 2 clipes, 3 mão fechada, 4 pente. */
+   ?porte=0 volta ao de hoje; cada dígito liga um passo: 1 arma na mão, 2 clipes, 3 mão fechada, 4 pente.
+   `t` estende ao elenco e às armas longas com os números do mandrake e da AK, sem ajuste: serve para medir. */
 import * as THREE from 'three';
+import { ONE_HANDED } from './weapons.js';
 import { solveCCDIK } from './handik.js';
 import { BATIDAS, PEGA_PENTE, maoNaRecarga, olharNaRecarga } from './porte-recarga.js';
 import { PenteSolto } from './porte-pente.js';
@@ -8,7 +10,8 @@ import { morfaMaos } from './porte-maos.js';
 
 const qp = new URLSearchParams(location.search);
 const PASSOS = qp.get('porte') ?? '1234';
-export const porteLigado = (def, skin, arma) => !skin && def.id === 'mandrake' && arma === 'ak' && /[1-4]/.test(PASSOS);
+const TODOS = PASSOS.includes('t');
+export const porteLigado = (def, skin, arma) => /[1-4]/.test(PASSOS) && (TODOS ? !ONE_HANDED.has(arma) : !skin && def.id === 'mandrake' && arma === 'ak');
 const liga = (n) => PASSOS.includes(String(n));
 
 export const MIRA_ENTRA_S = (parseFloat(qp.get('mirams')) || 50) / 1000;   // cano no alvo depois do tiro
@@ -36,8 +39,8 @@ const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE
 
 export class Porte3P {
   /* `fontes()` devolve os clipes de referência e o repouso deles; `adapta(nome, clipes, ref)` retarga para este corpo. */
-  constructor(ctrl, { fontes, adapta, perna }) {
-    this.ctrl = ctrl; this.adapta = adapta; this.perna = perna; this.refSprint = SPRINT_REF; this.pronto = false;
+  constructor(ctrl, { arma, fontes, adapta, perna }) {
+    this.ctrl = ctrl; this.arma = arma; this.adapta = adapta; this.perna = perna; this.refSprint = SPRINT_REF; this.pronto = false;
     this.k = 1; this._de = 1; this._para = 1; this._t = 0; this._dur = MIRA_ENTRA_S;
     this._mira = false; this._camada = null; this._deMira = null; this._emPe = 0; this._mao = {}; this.kRecarga = 0; this.kEsq = 0; this.kMira = 0;
     this.nivel = nivelDoRosto(ctrl); this.olhar = 0;   // até o pacote chegar, tudo é o de hoje
@@ -61,7 +64,7 @@ export class Porte3P {
     const recarga = this.adapta('recarga', porte.clips, porte.ref);
     if (recarga) this._camada = this._monta(recarga);
     if (ctrl.actions.idle_mira) this._deMira = this._monta(ctrl.actions.idle_mira.getClip());
-    const pega = liga(4) && PEGA_PENTE.ak;
+    const pega = liga(4) && PEGA_PENTE[this.arma];
     if (pega) {
       this.pega = { palma: _v.fromArray(pega.palma).clone(), eixo: _v.fromArray(pega.eixo).normalize().clone(), giro: maoNoPente(pega) };
       this.pente = PenteSolto.de(ctrl.ikL.gun, ctrl.ikL.end, pega.caixa);
