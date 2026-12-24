@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { MANCHA, kitDeMateriais, montaPeca } from './map_brasilia_hd_pecas.js';
 import { postosDasPecas, postosDasArvores, postosDoHorizonte, postosDoCinturao } from './map_brasilia_hd_postos.js';
-import { pisoDePedra, areaLisa, comMancha } from './map_brasilia_hd_chao.js';
+import { pisoDePedra, areaLisa, comMancha, comPedraTorta } from './map_brasilia_hd_chao.js';
 import { bosque } from './map_brasilia_hd_arvores.js';
 import { espelhosDagua } from './map_brasilia_hd_agua.js';
 import { saloes } from './map_brasilia_hd_saloes.js';
@@ -32,7 +32,7 @@ export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm }) {
   const { ficha } = kit, mancha = kit.textura(MANCHA), chaoDe = (n) => comMancha(kit.material(`chao-${n}`), mancha, ficha[`chao-${n}`].sujeira);
   const { pedra, junta } = pisoDePedra(por.terreno.volumes.filter((v) => v.mat === 'piso').map((v) => topo(v)), ficha['chao-pedra-portuguesa'].metros, ficha['chao-junta-cimento'].metros);
   const chao = [
-    poe(pedra, chaoDe('pedra-portuguesa'), 'hd-chao-pedra'), poe(junta, chaoDe('junta-cimento'), 'hd-chao-junta'),
+    poe(pedra, comPedraTorta(kit.material('chao-pedra-portuguesa'), mancha, ficha['chao-pedra-portuguesa'].sujeira), 'hd-chao-pedra'), poe(junta, chaoDe('junta-cimento'), 'hd-chao-junta'),
     poe(areaLisa([...por.terreno.volumes.filter((v) => v.mat === 'cerrado'), ...por.jardins.volumes].map((v) => topo(v)), ficha['chao-grama-seca'].metros), chaoDe('grama-seca'), 'hd-chao-grama'),
     poe(areaLisa(por.vias.volumes.filter((v) => v.mat === 'asfalto').map((v) => topo(v, 0.004)), ficha['chao-asfalto'].metros), chaoDe('asfalto'), 'hd-chao-asfalto'),
   ];

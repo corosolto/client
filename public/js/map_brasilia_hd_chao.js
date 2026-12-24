@@ -29,6 +29,18 @@ export function comMancha(mat, mancha, sujeira) {
   return mat;
 }
 
+/* A calçada de mão não tem leque igual: a mancha entorta o desenho até 9 cm e muda o tom de pedra em pedra. Cor média intacta. */
+export function comPedraTorta(mat, mancha, sujeira) {
+  comMancha(mat, mancha, sujeira); const antes = mat.onBeforeCompile, torta = (nome, uv) => THREE.ShaderChunk[nome].replaceAll(uv, `(${uv} + torto)`);
+  mat.onBeforeCompile = (sh) => {
+    antes(sh);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `vec2 torto = (vec2(textureLod(tMancha, vMundo / 11.0, 5.0).r, textureLod(tMancha, vMundo.yx / 9.0 + 0.37, 5.0).r) - 0.5) * 0.16;\n${torta('map_fragment', 'vMapUv')}`)
+      .replace('#include <roughnessmap_fragment>', torta('roughnessmap_fragment', 'vRoughnessMapUv')).replace('#include <normal_fragment_maps>', torta('normal_fragment_maps', 'vNormalMapUv'));
+  };
+  mat.customProgramCacheKey = () => 'hd-chao-torto';
+  return mat;
+}
+
 function acumula() {
   const pos = [], uv = [], ind = [];
   return {

@@ -12,7 +12,7 @@
  *   C10 rotas     parte do caminho das vagas às bandeiras que passa fora do centro
  *   C11 longas    linhas de tiro livres acima de 120 m entre pontos andáveis a cada 3 m
  *   C12 mastros   mastro e pano de cada bandeira não atravessam o teto
- *   C13 salões    o remendo do vidro e do piso polido pega no shader do Three da casa
+ *   C13 salões    o remendo do vidro, do piso polido e da calçada torta pega no shader do Three da casa
  *   C14 ladrilho  pedra das peças prontas sem textura esticada: até 10% da área com um lado 2x o outro
  *
  * Referência de C1: brasilia-hd-maquete.json, gerado por brasilia-hd-maquete.mjs. Os números de
@@ -25,6 +25,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { THREE, MAPS, initTextures, bootGame } from './harness.mjs';
 import { saloes } from '../../public/js/map_brasilia_hd_saloes.js';
+import { comPedraTorta } from '../../public/js/map_brasilia_hd_chao.js';
 import { acerta } from '../../public/js/map_brasilia_hd_pecas.js';
 import { GLTFLoader } from '../../public/vendor/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../../public/vendor/meshopt_decoder.module.js';
@@ -322,11 +323,13 @@ cobra('C12', g.ctfPts.length === W.ctfPoints.length && !furam.length, `${g.ctfPt
 const salas = saloes({ material: (nome) => new THREE.MeshStandardMaterial({ name: `hd-${nome}` }) });
 const compila = (m) => {
   const s = { uniforms: {}, vertexShader: THREE.ShaderLib.physical.vertexShader, fragmentShader: THREE.ShaderLib.physical.fragmentShader };
-  if (MUTANTE === 'three-trocado') s.fragmentShader = s.fragmentShader.replace('<envmap_physical_pars_fragment>', '<envmap_novo>').replace('<opaque_fragment>', '<saida_nova>');
+  if (MUTANTE === 'three-trocado') s.fragmentShader = s.fragmentShader.replace('<envmap_physical_pars_fragment>', '<envmap_novo>').replace('<opaque_fragment>', '<saida_nova>').replace('<map_fragment>', '<mapa_novo>');
   m.onBeforeCompile(s); return s;
 };
+const calcada = compila(comPedraTorta(new THREE.MeshStandardMaterial(), null, [1, 1, 1]));
 const piso = compila(salas.pisoDo('respawn-stf')), vidro = compila(salas.blindagem('respawn-stf').mat);
 const pegou = { mundo: [piso, vidro].every((s) => /vNoMundo = \(modelMatrix/.test(s.vertexShader)), sala: /textureCubeUV\( envMap, raioNaCaixa\(/.test(piso.fragmentShader), cor: (piso.fragmentShader.match(/neutra\( textureCubeUV/g) || []).length === 2, vidro: /outgoingLight \*= mix/.test(vidro.fragmentShader) };
+pegou.calcada = ['map, (vMapUv', 'roughnessMap, (vRoughnessMapUv', 'normalMap, (vNormalMapUv'].every((x) => calcada.fragmentShader.includes(`${x} + torto)`));
 cobra('C13', Object.values(pegou).every(Boolean), `remendos que não pegaram: ${Object.keys(pegou).filter((k) => !pegou[k]).join(', ') || 'nenhum'}`);
 
 /* ---------- C14 ---------- */
