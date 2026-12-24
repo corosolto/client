@@ -11,6 +11,7 @@
  *   C9 peso       até 60 chamadas de desenho e 60 mil triângulos
  *   C10 rotas     parte do caminho das vagas às bandeiras que passa fora do centro
  *   C11 longas    linhas de tiro livres acima de 120 m entre pontos andáveis a cada 3 m
+ *   C12 mastros   mastro e pano de cada bandeira não atravessam o teto
  *
  * Referência de C1: brasilia-hd-maquete.json, gerado por brasilia-hd-maquete.mjs. Os números de
  * C3 e C6 são os da planta (folhas/planta-a.svg da mesma maquete). O piso de C10 é o meio entre
@@ -27,7 +28,7 @@ const TOL = 0.3, PLANO = { oeste: 219, centro: 184, leste: 232 }, VISADA_MAX = 1
 const TETO_CHAMADAS = 60, TETO_TRIANGULOS = 60000, DT = 1 / 60;
 const MUTANTES = {
   'lugar-deslocado': 'C1', 'giro-trocado': 'C1', 'escada-fechada': 'C2', 'nascer-preso': 'C2', 'rota-esticada': 'C3', 'bandeira-deslocada': 'C3',
-  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9', 'bandeiras-no-eixo': 'C10', 'muros-no-chao': 'C11',
+  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9', 'bandeiras-no-eixo': 'C10', 'muros-no-chao': 'C11', 'mastro-inteiro': 'C12',
 };
 const MUTANTE = (process.argv.find((a) => a.startsWith('--mutante=')) || '').slice(10);
 if (MUTANTE && !MUTANTES[MUTANTE]) { console.error(`mutante desconhecido: ${MUTANTE}`); process.exit(2); }
@@ -75,6 +76,7 @@ if (MUTANTE === 'rota-esticada') {
 if (MUTANTE === 'bandeira-deslocada') { const m = W.ctfPoints.find((p) => p.id === 'MID'); mutou(m, 'MID'); m.z += 12; }
 if (MUTANTE === 'bandeiras-no-eixo') { const laterais = W.ctfPoints.filter((p) => p.id !== 'MID'); mutou(laterais.length === 2, 'laterais'); Object.assign(laterais[0], { x: 5, z: -40 }); Object.assign(laterais[1], { x: -5, z: 40 }); }
 if (MUTANTE === 'muros-no-chao') mutou(mexeVertices((f) => f.lugar === 'muros-de-sniper', (p, k) => p.setY(k, 0)), 'muros-de-sniper');
+if (MUTANTE === 'mastro-inteiro') { const baixos = g.ctfPts.filter((p) => p.pole.scale.y < 1); mutou(baixos.length, 'mastros curtos'); for (const p of baixos) { p.pole.position.y += p.pole.geometry.parameters.height * (1 - p.pole.scale.y) / 2; p.pole.scale.y = 1; } }
 if (MUTANTE === 'nascer-exposto') { mutou(W.occluders.length, 'occluders'); W.occluders.length = 0; }
 if (MUTANTE === 'degrau-alto') { const gh = W.groundHeightAt; mutou(gh(41, 20) < -0.5, 'escada sul'); W.groundHeightAt = (x, z, y) => (x > 38 && x < 44 && z > 19 && z < 20 ? -1.7 : gh(x, z, y)); }
 /* Só tapa fora da linha em que o corpo anda: quem tem de acender é a varredura. */
@@ -297,4 +299,11 @@ if (!MUTANTE || MUTANTES[MUTANTE] === 'C11') {
   }
   cobra('C11', longos > 100000 && longas <= LONGAS_MAX, `${longas} de ${longos} linhas acima de ${LONGA} m livres, teto ${LONGAS_MAX}`);
 }
+
+/* ---------- C12 ---------- */
+const furam = g.ctfPts.filter((p) => {
+  const chao = W.groundHeightAt(p.x, p.z), topo = Math.max(...[p.pole, p.flag].map((m) => m.position.y + m.scale.y * m.geometry.parameters.height / 2));
+  return [0, 0.9, 1.7].some((dx) => { raio.set(A.set(p.x + dx, chao + 0.3, p.z), B.set(0, 1, 0)); raio.near = 0; raio.far = topo - chao - 0.3; return raio.intersectObjects(malhas, false).length; });
+});
+cobra('C12', g.ctfPts.length === W.ctfPoints.length && !furam.length, `${g.ctfPts.length} mastros; atravessam o teto: ${furam.map((p) => p.label).join(', ') || 'nenhum'}`);
 encerra();
