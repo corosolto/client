@@ -416,6 +416,19 @@ dia em que ela passar, para que a lista só encolha. O hook local não roda dív
 o push de quem não a causou. Quem garante que o job não some é o
 `npm run eval:ci-sem-dono`.
 
+## O PR só refaz a prova da régua que ele alcança
+
+O mutante prova a régua, não o jogo, e o veredito dele só muda quando muda a régua ou o código
+que ela quebra. Por isso o PR para o `staging` roda **todas as réguas** e só os mutantes das que
+o diff toca: o arquivo da régua, um módulo que ela importa, um fonte que ela cita, uma pasta que
+ela varre ou o comando dela no `package.json`. Quem decide é `tools/eval/mutantes-do-diff.mjs`,
+no job `setup`; o `runner.mjs` lê a lista e escreve "sem os mutantes" ao lado do passo.
+
+O PR do `staging` para a `main` não recebe a lista e roda todos os mutantes: régua que ficou cega
+por uma mudança distante aparece ali, antes da produção. Sem lista, tudo roda. Para ver a conta
+do seu branch: `node tools/eval/mutantes-do-diff.mjs --base=origin/staging`. Quem garante a
+escolha é o `npm run eval:mutantes-do-diff`.
+
 ## Rodar o quality gate
 
 ```bash
