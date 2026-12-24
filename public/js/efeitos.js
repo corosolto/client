@@ -594,6 +594,7 @@ export const comEfeitos = (Base, {
     if (this._casings.length >= (this._limiteCasings || 24)) return;
     const c = this._casingPool.pop() || { m: new THREE.Mesh(this._casingGeo, this._casingMat), v: new THREE.Vector3(), av: new THREE.Vector3(), ttl: 0 };
     c.m.position.copy(this.camera.localToWorld(new THREE.Vector3(0.28, -0.14, -0.7)));
+    this.camera3p?.capsula(this, c.m.position);
     const q = this.camera.quaternion;
     const right = new THREE.Vector3(1, 0, 0).applyQuaternion(q);
     const up = new THREE.Vector3(0, 1, 0).applyQuaternion(q);
