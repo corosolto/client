@@ -9,9 +9,11 @@
  *   C7 armas      quantidade e variedade não abaixo da praca_poderes
  *   C8 honesto    colisor que alcança o corpo tem malha desenhada na face dele
  *   C9 peso       até 60 chamadas de desenho e 60 mil triângulos
+ *   C10 rotas     parte do caminho das vagas às bandeiras que passa fora do centro
  *
  * Referência de C1: brasilia-hd-maquete.json, gerado por brasilia-hd-maquete.mjs. Os números de
- * C3 e C6 são os da planta (folhas/planta-a.svg da mesma maquete).
+ * C3 e C6 são os da planta (folhas/planta-a.svg da mesma maquete). O piso de C10 é o meio entre
+ * as duas plantas medidas: 7,9% com as bandeiras em linha no centro, 48,3% com uma por rota.
  *
  *   node tools/eval/brasilia-hd-check.mjs [--mutante=<nome>]   o mutante sai 0 se a cláusula acendeu */
 import { readFileSync } from 'node:fs';
@@ -19,11 +21,11 @@ import { THREE, MAPS, initTextures, bootGame } from './harness.mjs';
 import { NASCIMENTOS, CAVAS } from '../../public/js/map_brasilia_hd_lugares.js';
 
 const ID = 'praca_poderes_hd', REFERENCIA = 'praca_poderes';
-const TOL = 0.3, PLANO = { oeste: 219, centro: 184, leste: 232 }, VISADA_MAX = 189, OLHO = 1.62;
+const TOL = 0.3, PLANO = { oeste: 219, centro: 184, leste: 232 }, VISADA_MAX = 189, OLHO = 1.62, FORA_MIN = 0.28;
 const TETO_CHAMADAS = 60, TETO_TRIANGULOS = 60000, DT = 1 / 60;
 const MUTANTES = {
   'lugar-deslocado': 'C1', 'giro-trocado': 'C1', 'escada-fechada': 'C2', 'nascer-preso': 'C2', 'rota-esticada': 'C3', 'bandeira-deslocada': 'C3',
-  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9',
+  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9', 'bandeiras-no-eixo': 'C10',
 };
 const MUTANTE = (process.argv.find((a) => a.startsWith('--mutante=')) || '').slice(10);
 if (MUTANTE && !MUTANTES[MUTANTE]) { console.error(`mutante desconhecido: ${MUTANTE}`); process.exit(2); }
@@ -69,6 +71,7 @@ if (MUTANTE === 'rota-esticada') {
   mutou(n, 'faixa entre Candangos e Pombal');
 }
 if (MUTANTE === 'bandeira-deslocada') { const m = W.ctfPoints.find((p) => p.id === 'MID'); mutou(m, 'MID'); m.z += 12; }
+if (MUTANTE === 'bandeiras-no-eixo') { const laterais = W.ctfPoints.filter((p) => p.id !== 'MID'); mutou(laterais.length === 2, 'laterais'); Object.assign(laterais[0], { x: 5, z: -40 }); Object.assign(laterais[1], { x: -5, z: 40 }); }
 if (MUTANTE === 'nascer-exposto') { mutou(W.occluders.length, 'occluders'); W.occluders.length = 0; }
 if (MUTANTE === 'degrau-alto') { const gh = W.groundHeightAt; mutou(gh(41, 20) < -0.5, 'escada sul'); W.groundHeightAt = (x, z, y) => (x > 38 && x < 44 && z > 19 && z < 20 ? -1.7 : gh(x, z, y)); }
 /* Só tapa fora da linha em que o corpo anda: quem tem de acender é a varredura. */
@@ -264,4 +267,17 @@ cobra('C8', faces > 1000 && !fantasmas.length, `${W.colliders.length} colisores,
 const doMapa = malhas;
 const triangulos = doMapa.reduce((s, m) => s + (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3 * (m.isInstancedMesh ? m.count : 1), 0);
 cobra('C9', doMapa.length <= TETO_CHAMADAS && triangulos <= TETO_TRIANGULOS, `${doMapa.length} chamadas de desenho e ${Math.round(triangulos)} triângulos (teto ${TETO_CHAMADAS} e ${TETO_TRIANGULOS})`);
+
+/* ---------- C10 ---------- */
+const ateLinha = (linha, x, z) => Math.min(...linha.slice(1).map(([bx, bz], k) => {
+  const [ax, az] = linha[k], t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2)));
+  return Math.hypot(x - ax - t * (bx - ax), z - az - t * (bz - az));
+}));
+const rotaDe = (x, z) => Object.entries(W.rotas).map(([r, linha]) => [ateLinha(linha, x, z), r]).sort((a, b) => a[0] - b[0])[0][1];
+const metros = { oeste: 0, centro: 0, leste: 0 };
+for (const vaga of Object.values(bases).flat()) for (const p of W.ctfPoints) (percorre([[vaga.x, vaga.z], [p.x, p.z]]) || []).forEach((i, k, cam) => {
+  if (k) { const a = nodes[cam[k - 1]], b = nodes[i]; metros[rotaDe((a.x + b.x) / 2, (a.z + b.z) / 2)] += Math.hypot(a.x - b.x, a.z - b.z); }
+});
+const andados = metros.oeste + metros.centro + metros.leste, partes = Object.fromEntries(Object.entries(metros).map(([r, m]) => [r, m / andados]));
+cobra('C10', 1 - partes.centro >= FORA_MIN, `das vagas às bandeiras: ${Object.entries(partes).map(([r, p]) => `${r} ${(p * 100).toFixed(1)}%`).join(', ')}; fora do centro ${((1 - partes.centro) * 100).toFixed(1)}%, piso ${(FORA_MIN * 100).toFixed(0)}%`);
 encerra();
