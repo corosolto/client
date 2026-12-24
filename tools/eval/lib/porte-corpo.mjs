@@ -1,5 +1,5 @@
 /* Bancada das réguas de porte em 3ª pessoa: monta o corpo do jogo em Node, com troca de texto para os mutantes, e mede
-   as mãos no espaço da arma. Quem usa: tools/eval/camera3p-check.mjs. */
+   as mãos no espaço da arma. Quem usa: camera3p-check.mjs e lobby-pegada-check.mjs. */
 import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url'; import { spawnSync } from 'node:child_process';
 const root = process.cwd(), imp = (p) => import(pathToFileURL(path.join(root, p)));
 export const G = 180 / Math.PI, DT = 1 / 60;
