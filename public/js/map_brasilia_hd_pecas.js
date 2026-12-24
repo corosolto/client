@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { assetUrl } from './data/asseturl.js';
 import { LOOK } from './look.js';
+import { urlDoCeu } from './map_sky.js';
 import { ehBaixa } from './mapquality.js';
 import { uvEmMetros } from './map_brasilia_hd_chao.js';
 
@@ -29,6 +30,7 @@ export function acerta(id, cena) {
 }
 
 let acervo = null, preparo = null;
+const ceus = new Map();
 export const acervoPronto = () => acervo;
 
 /* Peça que falhar deixa o volume cinza daquele lugar; sem a ficha do kit, o mapa inteiro fica cinza. */
@@ -43,10 +45,8 @@ async function baixaAcervo() {
     if (f.cor) pedidos.set(f.cor, true);
     if (!baixa) for (const x of [f.normal, f.rugosidade]) if (x) pedidos.set(x, false);
   }
-  let ceu = null;
   const tenta = (arquivo, guarda) => guarda.catch((erro) => console.warn('[brasilia-hd]', arquivo, erro));
   await Promise.all([
-    tenta('ceu', imagens.loadAsync(LOOK.praca_poderes_hd.sky).then((t) => { ceu = t.image; t.dispose(); })),
     ...PECAS.map((arquivo) => tenta(arquivo, leitor.loadAsync(assetUrl(`${PASTA}${arquivo}`)).then((g) => { const id = arquivo.slice(0, -4); cenas.set(id, acerta(id, g.scene)); }))),
     ...[...pedidos].map(([arquivo, cor]) => tenta(arquivo, imagens.loadAsync(assetUrl(arquivo)).then((t) => {
       t.wrapS = t.wrapT = THREE.RepeatWrapping; t.flipY = false; t.anisotropy = 8; t.name = `hd-${arquivo.split('/').pop()}`;
@@ -54,12 +54,18 @@ async function baixaAcervo() {
       texturas.set(arquivo, t);
     }))),
   ]);
-  return { ficha, cenas, texturas, ceu };
+  return { ficha, cenas, texturas, ceu: null };
+}
+
+/* O céu muda com a hora sorteada; as peças ficam de uma partida para a outra. */
+function baixaCeu(url) {
+  if (!ceus.has(url)) ceus.set(url, new THREE.TextureLoader().loadAsync(urlDoCeu(url)).then((t) => { const { image } = t; t.dispose(); return image; }, (erro) => { ceus.delete(url); console.warn('[brasilia-hd] ceu', erro); return null; }));
+  return ceus.get(url);
 }
 
 export function preloadBrasiliaHd() {
   preparo ||= baixaAcervo().then((a) => { acervo = a; }, (erro) => { preparo = null; console.warn('[brasilia-hd] fica o volume cinza', erro); });
-  return preparo;
+  return Promise.all([baixaCeu(LOOK.praca_poderes_hd.sky), preparo]).then(([ceu]) => { if (acervo) acervo.ceu = ceu; });
 }
 
 const panorama = (nome, pinta) => {
@@ -88,7 +94,7 @@ export function semBrilho(m) {
 
 /* `ambiente`: panorama do céu do mapa. A cena do jogo não tem reflexo próprio (só o viewmodel), então ele entra por material. */
 export function kitDeMateriais({ ficha, texturas, ceu }, ambiente = null, forcaAmbiente = 1.2) {
-  const prontos = new Map(), abrigo = ambiente && ambienteDeAbrigo(), fosco = ambiente && ceu ? ambienteFosco(ceu) : null,
+  const prontos = new Map(), claridade = LOOK.praca_poderes_hd.abrigo ?? 1, abrigo = ambiente && ambienteDeAbrigo(), fosco = ambiente && ceu ? ambienteFosco(ceu) : null,
     ambienteDe = (nome) => (SOB_TETO.has(nome) ? abrigo : CEU_PURO.has(nome) ? ambiente : fosco || ambiente), textura = (arquivo) => (arquivo && texturas.get(arquivo)) || null;
   /* `comCor`: a sombra de contato da peça mora na cor do vértice; sem o atributo, ligar isto pinta de preto. */
   const material = (nome, comCor = false) => {
@@ -100,7 +106,7 @@ export function kitDeMateriais({ ficha, texturas, ceu }, ambiente = null, forcaA
     const m = new THREE.MeshStandardMaterial({
       name: `hd-${nome}`, vertexColors: comCor, map: textura(f.cor), normalMap: normal, roughnessMap: orm, metalnessMap: orm,
       roughness: f.rugosidade && !orm ? 0.85 : f.rug, metalness: f.metal, transparent: mescla, opacity: a, depthWrite: !mescla,
-      alphaTest: f.alfa === 'MASK' ? f.corte : 0, side: f.doisLados ? THREE.DoubleSide : THREE.FrontSide, envMap: ambienteDe(nome), envMapIntensity: forcaAmbiente,
+      alphaTest: f.alfa === 'MASK' ? f.corte : 0, side: f.doisLados ? THREE.DoubleSide : THREE.FrontSide, envMap: ambienteDe(nome), envMapIntensity: forcaAmbiente * (SOB_TETO.has(nome) ? claridade : 1),
     });
     m.color.setRGB(r, g, b, THREE.LinearSRGBColorSpace); m.emissive.setRGB(...f.emissao, THREE.LinearSRGBColorSpace);
     if (normal) m.normalScale.setScalar(f.escalaNormal);

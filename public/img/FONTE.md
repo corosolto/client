@@ -90,9 +90,9 @@ para WebP 1024 (cor e rugosidade q80, normal q88). Nome: `textures/pbr_<id>_{col
 - Prompt-base em `docs/maps/javaporcos-gauntlet-cidade-20261031/wallpaper-prompt.txt`; nenhuma foto, marca, pessoa ou asset de terceiros fornecido como referência. Conversão local para WebP com recorte16:9; original preservado.
 - Inspeção do arquivo: três animais em primeiro plano, lixo/frutas à esquerda, casario brasileiro, mata e torre ao fundo; sem texto, políticos ou gore. Revisão independente e leitura no tamanho real do modal ainda pendentes.
 
-## Céu da Praça HD (24/12/2026)
+## Céus da Praça HD (24/12/2026)
 
-- Asset: `textures/sky_brasilia_hd.webp`, 4096×2048, SHA-256 `b53b9443d74a9833996439ab0cbfc21470d2984c1fa2054161955ba2892dd2dd`.
-- Origem: pintado por script próprio (`pinta_ceu.py`, SHA-256 `f995ccf7…a710`): gradiente por altura, nuvens por marcha de raio em ruído com sorteio fixo, sem foto, HDRI ou imagem de IA dentro do arquivo.
-- O gradiente segue as cores medidas no conceito aprovado de Brasília HD, usado só como referência de cor.
-- O arquivo guarda luz de cena, não cor de tela: `para_jogo.py` inverte a curva de tom do jogo com exposição 1,5 e intensidade 2,5, os mesmos números de `praca_poderes_hd` em `look.js`. Mudar um lado pede refazer o outro.
+- Assets, 4096×2048: `textures/sky_brasilia_hd_manha.webp` (SHA-256 `a253bc01…4c0d5c3`) e `textures/sky_brasilia_hd_tarde.webp` (SHA-256 `4e80d4ef…654937f`).
+- Origem: pintados por script próprio (`ceus.py`, no acervo do estúdio): gradiente por altura, nuvem e chapada por ruído com sorteio fixo, sem foto, HDRI ou imagem de IA dentro do arquivo.
+- O gradiente da manhã segue as cores medidas no conceito aprovado de Brasília HD, usado só como referência de cor.
+- O arquivo guarda luz de cena, não cor de tela: o script inverte a curva de tom do jogo com a exposição e a `forcaCeu` de cada hora em `look.js`. Mudar um lado pede refazer o outro.

@@ -40,7 +40,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import * as THREE from '../../public/vendor/three.module.js';
 import { initTextures, bootGame, MAPS } from './harness.mjs';
-import { LOOK } from '../../public/js/look.js';
+import { LOOK, defineHora, horasDoMapa } from '../../public/js/look.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const RAIZ = path.resolve(HERE, '../..');
@@ -50,7 +50,7 @@ const MUTANTES = ['fog', 'ceu', 'costura', 'ceu-ausente', 'ceu-forte'];
 if (MUT && !MUTANTES.includes(MUT)) throw new Error(`mutante desconhecido: ${MUT}`);
 let mutou = false;
 // Só mapas registrados: cada look ativo precisa passar pelo builder real.
-const MAPAS = Object.keys(LOOK).filter(id => MAPS[id]);
+const MAPAS = Object.keys(LOOK).filter(id => MAPS[id]).flatMap((id) => (horasDoMapa(id).length ? horasDoMapa(id).map((hora) => [id, hora]) : [[id, '']]));
 
 /* ---------- sRGB -> Lab (D65), ΔE CIE76 ---------- */
 function srgbParaLab(hex) {
@@ -123,7 +123,8 @@ function horizonteProcedural(tex) {
 const T = initTextures();
 const falhas = [];
 const porMapa = [];
-for (const mapId of MAPAS) {
+for (const [mapId, hora] of MAPAS) {
+  if (hora && defineHora(mapId, 0, hora) !== hora) { falhas.push(`${mapId}: hora ${hora} não entrou`); continue; }
   const g = bootGame(mapId, { textures: T });
   const fog = g.scene.fog;
   if (!fog || !fog.color) { falhas.push(`${mapId}: scene.fog ausente — não sei medir`); continue; }
@@ -163,7 +164,7 @@ for (const mapId of MAPAS) {
       if (mapId === 'velho_oeste') throw new Error('Sertão ainda usa panorama sem contrato de continuidade; esperado céu procedural medido em scene.background');
       if (source?.kind !== 'webp' || source.url !== skyUrl) throw new Error('fonte webp ausente/desconhecida ou URL usada divergente');
       if (!skyUrl || !existsSync(path.join(RAIZ, 'public', skyUrl))) throw new Error(`céu ${skyUrl} ausente em public/`);
-      porMapa.push({ mapId, fogHex: fog.color.getHex(), sky: skyUrl.split('/').pop(), skyUrl });
+      porMapa.push({ mapId: `${mapId} ${hora}`.trim(), fogHex: fog.color.getHex(), sky: skyUrl.split('/').pop(), skyUrl });
     }
   } catch (e) { falhas.push(`${mapId}: ${e.message}`); }
 }

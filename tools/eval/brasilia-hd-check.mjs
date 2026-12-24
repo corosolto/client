@@ -15,6 +15,8 @@
  *   C13 salões    o remendo do vidro, do piso polido, da calçada torta e da folha pega no shader do Three da casa
  *   C14 ladrilho  pedra das peças prontas sem textura esticada: até 10% da área com um lado 2x o outro
  *
+ *   C15 horas     a sala inteira sorteia a mesma hora pela semente do servidor, todas saem, e a névoa é a do céu medido
+ *
  * Referência de C1: brasilia-hd-maquete.json, gerado por brasilia-hd-maquete.mjs. Os números de
  * C3 e C6 são os da planta (folhas/planta-a.svg da mesma maquete). O piso de C10 é o meio entre
  * as duas plantas medidas: 7,9% com as bandeiras em linha no centro, 48,3% com uma por rota.
@@ -36,7 +38,7 @@ const TOL = 0.3, PLANO = { oeste: 219, centro: 184, leste: 232 }, VISADA_MAX = 1
 const TETO_CHAMADAS = 60, TETO_TRIANGULOS = 60000, DT = 1 / 60;
 const MUTANTES = {
   'lugar-deslocado': 'C1', 'giro-trocado': 'C1', 'escada-fechada': 'C2', 'nascer-preso': 'C2', 'rota-esticada': 'C3', 'bandeira-deslocada': 'C3',
-  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9', 'bandeiras-no-eixo': 'C10', 'muros-no-chao': 'C11', 'mastro-inteiro': 'C12', 'three-trocado': 'C13', 'pedra-esticada': 'C14',
+  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9', 'bandeiras-no-eixo': 'C10', 'muros-no-chao': 'C11', 'mastro-inteiro': 'C12', 'three-trocado': 'C13', 'pedra-esticada': 'C14', 'hora-por-cliente': 'C15',
 };
 const MUTANTE = (process.argv.find((a) => a.startsWith('--mutante=')) || '').slice(10);
 if (MUTANTE && !MUTANTES[MUTANTE]) { console.error(`mutante desconhecido: ${MUTANTE}`); process.exit(2); }
@@ -354,4 +356,17 @@ for (const arquivo of readdirSync(PASTA_HD).filter((f) => f.endsWith('.glb'))) {
   for (const [m, [tudo, ruim]] of Object.entries(soma)) if (ruim / tudo > 0.1) esticadas.push(`${id}/${m} ${(100 * ruim / tudo).toFixed(0)}%`);
 }
 cobra('C14', !esticadas.length, `pedra esticada: ${esticadas.join(', ') || 'nenhuma'}`);
+
+/* ---------- C15 ---------- */
+const PUBLICO = new URL('../../public/js/', import.meta.url), fonteLook = readFileSync(new URL('look.js', PUBLICO), 'utf8');
+const lookSolto = fonteLook.replace('Math.abs(semente | 0)', 'Math.floor(Math.random() * 1e6)');
+if (MUTANTE === 'hora-por-cliente') mutou(lookSolto !== fonteLook, 'a semente em defineHora');
+const { LOOK, defineHora, horasDoMapa } = await import(MUTANTE === 'hora-por-cliente' ? `data:text/javascript,${encodeURIComponent(lookSolto)}` : new URL('look.js', PUBLICO).href);
+const medido = JSON.parse(readFileSync(new URL('./look-horizonte.json', import.meta.url))), horas = horasDoMapa(ID), errosDeHora = [], sairam = new Set();
+for (let k = 1; k <= 60; k++) { const semente = (k * 48271) % 2147483647, a = defineHora(ID, semente), b = defineHora(ID, semente); sairam.add(a); if (a !== b) errosDeHora.push(`semente ${semente}: ${a} e ${b}`); }
+if (sairam.size !== horas.length || horas.length < 2) errosDeHora.push(`60 sementes deram ${[...sairam]} de ${horas}`);
+for (const h of horas) { defineHora(ID, 0, h); const L = LOOK[ID], ceu = medido[L.sky.split('/').pop()]; if (!ceu || parseInt(ceu.horizonte, 16) !== L.horizonte) errosDeHora.push(`${h}: névoa ${L.horizonte.toString(16)}, céu ${ceu?.horizonte}`); }
+const boot = readFileSync(new URL('main.js', PUBLICO), 'utf8'), sorteio = boot.indexOf('defineHora(mapaLancamento, seedMapa'), baixa = boot.indexOf('mapaPartida.preload ?');
+if (sorteio < 0 || sorteio > baixa || !boot.includes('const seedMapa = sessao ? (sessao.net.meta.mapSeed')) errosDeHora.push('main.js não sorteia a hora pela semente antes de baixar o céu');
+cobra('C15', !errosDeHora.length, `horas ${horas.join(', ')}; ${errosDeHora.slice(0, 4).join('; ') || 'mesma semente, mesma hora'}`);
 encerra();
