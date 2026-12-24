@@ -65,18 +65,19 @@ const sebes = lugar('sebes', [0, 0, 0], (l) => {
   for (const [x0, x1, z0, z1] of [[-58, -24, 85, 87], [24, 58, 85, 87], [-58, -38, -87, -85], [38, 58, -87, -85], [-36, -26, 73.2, 74.8], [26, 36, 73.2, 74.8], [50.5, 57.5, -20.3, -18.7], [50.5, 57.5, 18.7, 20.3]]) l.solido('sebe', x0, x1, 0, 2.2, z0, z1);
 });
 
+const muroGranito = (l, cx, cz, w, d, ang = 0) => {
+  const giro = ang ? { ang } : null;
+  l.solido('escuro', cx - w / 2, cx + w / 2, 0, 1.9, cz - d / 2, cz + d / 2, giro);
+  l.caixa('branco', cx - w / 2 - 0.03, cx + w / 2 + 0.03, 1.9, 1.96, cz - d / 2 - 0.03, cz + d / 2 + 0.03, giro);
+};
+
 const muros = lugar('muro-granito', [0.5, 0, -0.375], (l) => {
-  const muro = (cx, cz, w, d, ang = 0) => {
-    const giro = ang ? { ang } : null;
-    l.solido('escuro', cx - w / 2, cx + w / 2, 0, 1.9, cz - d / 2, cz + d / 2, giro);
-    l.caixa('branco', cx - w / 2 - 0.03, cx + w / 2 + 0.03, 1.9, 1.96, cz - d / 2 - 0.03, cz + d / 2 + 0.03, giro);
-  };
-  for (const [cx, cz, ang] of [[7, -24, 8], [-7, 24, 8], [-8, -30, -6], [8, 30, -6]]) muro(cx, cz, 6, 0.5, ang);
+  for (const [cx, cz, ang] of [[7, -24, 8], [-7, 24, 8], [-8, -30, -6], [8, 30, -6]]) muroGranito(l, cx, cz, 6, 0.5, ang);
   for (const [cx, cz, w, d] of [
     [-9, -8, 0.5, 5], [15, 12, 0.5, 5], [27, -44, 0.5, 6],
     [24, 42, 8, 0.6], [-24, -42, 8, 0.6], [14, -18, 8, 0.6], [-14, 18, 8, 0.6],
     [24, 20, 6, 0.5], [25, -22, 6, 0.5], [-36, 21, 3, 0.5], [-33, 36, 4, 0.5], [-36, -21, 3, 0.5], [-33, -36, 4, 0.5], [36, 46, 5, 0.5], [36, -46, 5, 0.5],
-  ]) muro(cx, cz, w, d);
+  ]) muroGranito(l, cx, cz, w, d);
 });
 
 const barreiras = lugar('barreira', [-13.85, 0, -2.65], (l) => {
@@ -383,9 +384,14 @@ const acrescimos = lugar('acrescimos', [0, 0, 0], (l) => {
   l.solido('escuro', -22.8, 22.8, 0, 4, -102, -95); l.solido('escuro', -12.15, 12.15, 1.2, 4.6, 95.55, 102); l.solido('escuro', -7.8, 7.8, 1.2, 4.6, 93.2, 95.55);
 });
 
+/* Fora da planta A, em pares espelhados pelo centro: encurtam o tiro no eixo da praça. */
+const murosDoEixo = lugar('muros-do-eixo', [0, 0, 0], (l) => {
+  for (const [cx, cz] of [[2, -18], [-2, 18]]) muroGranito(l, cx, cz, 7, 0.6);
+});
+
 export const LUGARES = Object.freeze([
   terreno, vias, jardins, sebes, muros, barreiras, bancos, canteiros, guaritas, barracas, onibus, luminarias, palmeiras, arvores, espelhos,
-  candangos, justica, pombal, museu, casaDeCha, lucioCosta, planalto, respawnPlanalto, stf, respawnStf, congresso, panteao, pira, mastro, acrescimos,
+  candangos, justica, pombal, museu, casaDeCha, lucioCosta, planalto, respawnPlanalto, stf, respawnStf, congresso, panteao, pira, mastro, acrescimos, murosDoEixo,
 ]);
 
 export const NASCIMENTOS = Object.freeze({
