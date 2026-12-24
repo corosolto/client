@@ -52,11 +52,11 @@ const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE
 
 export class Porte3P {
   /* `fontes()` devolve os clipes de referência e o repouso deles; `adapta(nome, clipes, ref)` retarga para este corpo. */
-  constructor(ctrl, { arma, vitrine, fontes, adapta, perna, encaixe = null, folga = 0, palma = null, dedos = true }) {
+  constructor(ctrl, { arma, vitrine, fontes, adapta, perna, encaixe = null, folga = 0, rosto = null, ergue = 0, palma = null, dedos = true }) {
     this.ctrl = ctrl; this.arma = arma; this.baixa = vitrine ? 'vitrine' : 'idle_baixo'; this.adapta = adapta; this.perna = perna; this.refSprint = SPRINT_REF; this.pronto = false;
     this._desdeTiro = Infinity; this.k = 1; this._de = 1; this._para = 1; this._t = 0; this._dur = MIRA_ENTRA_S;
     this._mira = false; this._camada = null; this._deMira = null; this._emPe = 0; this._mao = {}; this.kRecarga = 0; this.kEsq = 0; this.kMira = 0;
-    this.encaixe = encaixe; this.folga = folga; this.palma = palma; this.dedos = dedos; this.nivel = nivelDoRosto(ctrl); this.olhar = 0;   // até o pacote chegar, tudo é o de hoje
+    this.encaixe = encaixe; this.folga = folga; this.rosto = rosto; this.ergue = ergue; this.palma = palma; this.dedos = dedos; this.nivel = nivelDoRosto(ctrl); this.olhar = 0;   // até o pacote chegar, tudo é o de hoje
     void fontes().then((porte) => this._instala(porte)).catch((e) => { this.erro = e; });
   }
 
@@ -153,7 +153,7 @@ export class Porte3P {
     this._braco = Math.min(this.k, (this._braco ?? 1) + dt / BRACO_ENTRA_S);
     const mirando = this.kMira = this._deMira ? freia(this._braco, 2) * suave(this._emPe) : 0;
     if (mirando > 0.004) this._veste(this._deMira, this._relogio % this._deMira.dur, mirando);
-    this.olhar = this.pronto ? this.nivel + OLHO_NA_MIRA * G * mirando : 0; this._forma('gatilho', this.k);
+    this.olhar = this.pronto ? this.nivel + (OLHO_NA_MIRA * G + this.ergue) * mirando : 0; this._forma('gatilho', this.k);
     this.pente?.passa(dt);
     if (!this.recarregando) { if (this._tocou) { this._tocou = false; c._reloadClip = false; this.pente?.poe(false, false); } this._mostra(); this._encosta(); return; }
     this._tocou = true; c._reloadClip = true;
@@ -168,9 +168,9 @@ export class Porte3P {
 
   // arma que não é a AK do clipe, ou braço de outro tamanho: leva a mão do gatilho ao encaixe (porte-encaixe.js), sem girar a mão
   _encosta() {
-    const t = this.ctrl.tpMount; if (!(this.encaixe || this.falta || this.folga || this.palma) || !this._apoio || !t.rArm || !t.rFore) return;
+    const t = this.ctrl.tpMount; if (!(this.encaixe || this.falta || this.folga || this.rosto || this.palma) || !this._apoio || !t.rArm || !t.rFore) return;
     const mao = t.handBone; mao.updateWorldMatrix(true, false); mao.getWorldQuaternion(_giro);
-    _alvo.set(0, 0, this.falta * this.kMira); if (this.encaixe) _alvo.add(this.encaixe.sempre).addScaledVector(this.encaixe.mira, this.kMira);
+    _alvo.set(0, 0, this.falta * this.kMira); if (this.rosto) _alvo.addScaledVector(this.rosto, this.kMira); if (this.encaixe) _alvo.add(this.encaixe.sempre).addScaledVector(this.encaixe.mira, this.kMira);
     _alvo.applyQuaternion(_q.copy(_giro).multiply(this.pegada)).add(mao.getWorldPosition(_v));
     if (this.encaixe) _alvo.addScaledVector(_v.copy(this.encaixe.recarga).applyQuaternion(this.ctrl.group.getWorldQuaternion(_q)), this.kRecarga);
     if (this.palma) _alvo.sub(_v.copy(this.palma).multiplyScalar(this._apoio.escala).applyQuaternion(_giro));
