@@ -292,6 +292,9 @@ a regra do cano só vale para mirar e atirar.
   punho, com o polegar do outro lado e o indicador reto: PT36, PT37, PC8 e, no lobby, LG7. Cada arma tem um conjunto
   com os mesmos quatro alvos, para a troca não recompilar o material.
 
+**Quem joga em 3ª pessoa:** a arma sobe ao olho com a mira aberta (`ctrl.mirando`) e fica lá 1,5 s depois do tiro; no bot,
+quando ele tem alvo. PT25 cobra.
+
 **Jogador remoto:** o snapshot ainda não diz quem está mirando, e quem tem você na mira sem ter atirado apareceria de
 cano baixo. Por isso `netgame.js` marca `ctrl.miraDesconhecida` e o corpo remoto fica com a arma erguida. A marca só sai
 quando a mira aberta chegar pela rede; R3P21 e PT39 cobram.
