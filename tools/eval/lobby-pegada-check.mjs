@@ -23,7 +23,7 @@ const mutante = escolheMutante({
   'dedo-no-gatilho': ['LG3', PORTE, "this._forma('gatilho', this.k);", "this._forma('gatilho', 1);"],
   'pulso-de-antes': ['LG4', PORTE, "nome === this.baixa || (nome === 'run'", "(nome === 'run'"],
   'cano-na-camera': ['LG5', PORTE, "vitrine ? 'vitrine' : 'idle_baixo'", "vitrine ? 'idle_baixo' : 'idle_baixo'"],
-  'nasce-de-outra-pose': ['LG6', GLB, "if (ids.includes('mandrake') && PORTE_NA_URL) await fontesDoPorte().catch(() => {});", ''],
+  'nasce-de-outra-pose': ['LG6', GLB, "if (ids.includes('mandrake') && PORTE_NA_URL) await Promise.all([carregaPorte(), fontesDoPorte()]).catch(() => {});", ''],
 });
 const { regra, fecha } = placar(), CHAVE = '?porte=1234';
 const vit = await monta(CHAVE, { preview: true, mutante }), v = medidas(vit), jogo = medidas(await monta(CHAVE, { mutante })), hoje = await monta('?porte=0', { preview: true, mutante }), h = medidas(hoje);
