@@ -26,6 +26,7 @@ const topo = (v, extra = 0) => ({ x0: v.x0, x1: v.x1, z0: v.z0, z1: v.z1, y: v.y
 const PANO = { piso: 'chao-laje-clara', branco: 'marmore', baixo: 'marmore', escuro: 'granito', madeira: 'madeira', sebe: 'sebe', bronze: 'bronze-operarios' };
 const METROS = { marmore: 7, granito: 3, madeira: 1.8, sebe: 1.5, 'bronze-operarios': 2, 'chao-laje-clara': 4, 'chao-guia': 1 };
 
+const PE_DAS_TORRES = { x0: -133.6, x1: -107.1, z0: -33.3, z1: 33.3 };
 const LUGAR_DA_PECA = { sebe: 'sebes', operarios: 'candangos' };
 
 export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm, eletrica = false }) {
@@ -86,7 +87,9 @@ export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm, ele
   }
   /* O nível de detalhe segue a câmera que desenha, seja a do jogador, a do espectador ou a de foto. */
   pedra.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4);
-  const agua = espelhosDagua(por['espelhos-dagua'].volumes.filter((v) => v.mat === 'agua'), { normal: kit.textura(ficha.agua.normal), sol });
+  /* O pé das torres vinha com água própria, sem reflexo: vira o mesmo espelho da praça. */
+  const torres = root.getObjectByName('hd-peca-congresso'), pe = []; torres?.traverse((o) => { if (o.isMesh && o.material.name === 'hd-agua') { o.visible = false; pe.push(PE_DAS_TORRES); } });
+  const agua = espelhosDagua([...por['espelhos-dagua'].volumes.filter((v) => v.mat === 'agua'), ...pe], { normal: kit.textura(ficha.agua.normal), sol });
   root.add(agua.grupo); relogios.push(agua); desfazer.push(agua.desfaz);
   let palco = null;
   chao[0].onBeforeRender = (renderer, cena, camera) => { if (camera.isPerspectiveCamera) for (const b of bosques) b.reparte(camera.position); palco ||= { renderer, cena }; };
