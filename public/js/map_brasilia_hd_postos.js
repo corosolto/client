@@ -68,7 +68,7 @@ export function postosDoHorizonte(quantas = 150, alcance = 205, folga = 7) {
 }
 
 /* Fita de mata fechada no fundo, em módulos de 40 m. O oeste fica aberto no eixo da Esplanada. */
-export function postosDoCinturao(X = 222, Z = 218, PASSO = 38) {
+export function postosDoCinturao(X = 228, Z = 228, PASSO = 38) {
   const saida = [], poe = (x, z, ang) => { const s = sorte(x, z), e = 0.85 + 0.35 * sorte(x, z, 1); saida.push({ x: x + (s - 0.5) * 3, z: z + (sorte(x, z, 2) - 0.5) * 3, y: -0.3, ang: ang + (s < 0.5 ? Math.PI : 0) + (s - 0.5) * 0.12, ex: 1.03, ey: e, ez: 1 }); };
   for (let x = -X; x <= X; x += PASSO) for (const z of [-Z, Z]) poe(x, z, 0);
   for (let z = -Z + PASSO / 2; z < Z; z += PASSO) for (const x of [-X, X]) if (x > 0 || Math.abs(z) > 58) poe(x, z, METADE);

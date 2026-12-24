@@ -25,6 +25,7 @@
  *   C23 kit       todo material pedido por uma peça existe no kit, e todo arquivo citado pelo kit está na pasta
  *   C24 horizonte muro escuro e cobertura solta não tapam a vista da praça para o STF, o Planalto e o Congresso
  *   C25 rua       nenhuma cobertura solta em cima do asfalto ou da guia
+ *   C26 cinturao  a fita de mata do fundo fecha o horizonte em todo rumo, menos no eixo da Esplanada
  *
  * Referência de C1: brasilia-hd-maquete.json, gerado por brasilia-hd-maquete.mjs. Os números de
  * C3 e C6 são os da planta (folhas/planta-a.svg da mesma maquete). O piso de C10 é o meio entre
@@ -40,6 +41,7 @@
  * Os tetos de C24 são o meio entre a praça de 27 muros, em que a planta A e os oito de fora viravam cerca,
  * e a de dez muros e doze canteiros altos: muro escuro 36,3% e 13,8% dos rumos, maior faixa seguida 27,4
  * e 12,6 graus, cobertura solta de qualquer tipo 37,3% e 31,7%. Rumo a cada grau, na altura do olho.
+ * C26 com a fita antiga, de 222 x 218 m: 132 de 11.139 rumos passavam por dois cantos abertos.
  *
  *   node tools/eval/brasilia-hd-check.mjs [--mutante=<nome>]   o mutante sai 0 se a cláusula acendeu */
 import { readFileSync, readdirSync } from 'node:fs';
@@ -49,6 +51,7 @@ import { luzesDaNoite } from '../../public/js/map_brasilia_hd_noite.js';
 import { comGramado, comPedraTorta } from '../../public/js/map_brasilia_hd_chao.js';
 import { acerta, bordaMacia, kitDeMateriais, semBrilho, semClarao } from '../../public/js/map_brasilia_hd_pecas.js';
 import { comIdade, medeParede } from '../../public/js/map_brasilia_hd_idade.js';
+import { postosDoCinturao } from '../../public/js/map_brasilia_hd_postos.js';
 import { panoDaBandeira, panosDeCaptura } from '../../public/js/map_brasilia_hd_vivos.js';
 import { GLTFLoader } from '../../public/vendor/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../../public/vendor/meshopt_decoder.module.js';
@@ -60,7 +63,7 @@ const SOLTOS = ['muro-granito', 'canteiro', 'barreira', 'banco', 'barraca'], ESC
 const TETO_CHAMADAS = 60, TETO_TRIANGULOS = 60000, DT = 1 / 60;
 const MUTANTES = {
   'lugar-deslocado': 'C1', 'giro-trocado': 'C1', 'escada-fechada': 'C2', 'nascer-preso': 'C2', 'rota-esticada': 'C3', 'bandeira-deslocada': 'C3',
-  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9', 'bandeiras-no-eixo': 'C10', 'muros-no-chao': 'C11', 'mastro-inteiro': 'C12', 'three-trocado': 'C13', 'relevo-avesso': 'C13', 'pedra-esticada': 'C14', 'bandeira-no-pombal': 'C15', 'bandeira-a-menos': 'C15', 'bandeira-no-canteiro': 'C16', 'salao-fechado': 'C17', 'nomes-compridos': 'C18', 'hora-por-cliente': 'C19', 'franja-ligada': 'C20', 'noite-apagada': 'C21', 'biombo-avesso': 'C22', 'material-renomeado': 'C23', 'textura-perdida': 'C23', 'muros-em-fila': 'C24', 'canteiros-em-fila': 'C24', 'muro-na-rua': 'C25',
+  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9', 'bandeiras-no-eixo': 'C10', 'muros-no-chao': 'C11', 'mastro-inteiro': 'C12', 'three-trocado': 'C13', 'relevo-avesso': 'C13', 'pedra-esticada': 'C14', 'bandeira-no-pombal': 'C15', 'bandeira-a-menos': 'C15', 'bandeira-no-canteiro': 'C16', 'salao-fechado': 'C17', 'nomes-compridos': 'C18', 'hora-por-cliente': 'C19', 'franja-ligada': 'C20', 'noite-apagada': 'C21', 'biombo-avesso': 'C22', 'material-renomeado': 'C23', 'textura-perdida': 'C23', 'muros-em-fila': 'C24', 'canteiros-em-fila': 'C24', 'muro-na-rua': 'C25', 'cinturao-aberto': 'C26',
 };
 const MUTANTE = (process.argv.find((a) => a.startsWith('--mutante=')) || '').slice(10);
 if (MUTANTE && !MUTANTES[MUTANTE]) { console.error(`mutante desconhecido: ${MUTANTE}`); process.exit(2); }
@@ -519,5 +522,18 @@ if (!MUTANTE || ['C24', 'C25'].includes(MUTANTES[MUTANTE])) {
 const daRua = [...pecas.values()].filter((p) => p.lugar === 'vias').map((p) => p.caixa), encosta = (a, b) => a.min.x < b.max.x && a.max.x > b.min.x && a.min.z < b.max.z && a.max.z > b.min.z;
 const naRua = [...pecas.values()].filter((p) => SOLTOS.includes(p.lugar) && daRua.some((r) => encosta(p.caixa, r))).map((p) => `${p.lugar} (${((p.caixa.min.x + p.caixa.max.x) / 2).toFixed(0)}, ${((p.caixa.min.z + p.caixa.max.z) / 2).toFixed(0)})`);
 cobra('C25', daRua.length >= 5 && !naRua.length, `cobertura solta em cima da rua ou da guia: ${[...new Set(naRua)].join(', ') || 'nenhuma'}`);
+/* ---------- C26 ---------- */
+const fita = MUTANTE === 'cinturao-aberto' ? postosDoCinturao(222, 218) : postosDoCinturao(), COMPRIMENTO_FITA = 40, ESPLANADA = 75, furos = []; let rumosDaFita = 0;
+for (const [ox, oz] of [[0, 0], [0, 60], [0, -60], [90, 0], [-60, 0], [60, 60], [60, -60], [-60, 50], [-60, -50]]) for (let q = 0; q < 1440; q++) {
+  const dx = Math.sin(q * Math.PI / 720), dz = Math.cos(q * Math.PI / 720);
+  if (dx < 0 && Math.abs(oz + dz * (W.bounds.minX - 100 - ox) / dx) < ESPLANADA) continue;
+  rumosDaFita++;
+  const fecha = fita.some((p) => {
+    const ux = Math.cos(p.ang), uz = -Math.sin(p.ang), det = ux * dz - dx * uz, rx = p.x - ox, rz = p.z - oz;
+    return Math.abs(det) > 1e-9 && (ux * rz - rx * uz) / det > 0 && Math.abs((dx * rz - dz * rx) / det) <= COMPRIMENTO_FITA * p.ex / 2;
+  });
+  if (!fecha) furos.push(`(${ox}, ${oz}) a ${q / 4} graus`);
+}
+cobra('C26', rumosDaFita > 10000 && !furos.length, `${furos.length} de ${rumosDaFita} rumos passam sem mata no fundo: ${furos.slice(0, 3).join('; ') || 'nenhum'}`);
 cobra('C19', !errosDeHora.length, `horas ${horas.join(', ')}; ${errosDeHora.slice(0, 4).join('; ') || 'mesma semente, mesma hora'}`);
 encerra();
