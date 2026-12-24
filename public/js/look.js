@@ -76,7 +76,7 @@ export const LOOK = {
     franja: 0,             // caixilho e grade finos contra o céu viravam risco vermelho e azul
     zenite: 0x1d2f59,
     horizonte: 0x7a7863,   // look-horizonte.py sobre sky_brasilia_hd_manha.webp (banda 1010-1022 de 2048)
-    sol: { cor: 0xffd8a4, i: 5.91, pos: [120, 95, -45] },
+    sol: { cor: 0xffeed8, i: 5.6, pos: [120, 95, -45] },
     hemi: { ceu: 0xb7ac88, chao: 0xfff6ec, i: 0.34 },
     neblina: { d: 0.0011, solDir: [120, 95, -45], forca: 0.05 },
     grade: { exposicao: 1.5, piso: 0.0042, expAces: 1.58 },
