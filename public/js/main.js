@@ -1192,11 +1192,14 @@ function pvSetChar(def) {
     document.querySelector('.pv-hints')?.classList.remove('hidden');
     for(const id of ['char-preview-skin','char-preview-weapon']){const label=$(id);if(label)label.hidden=true;}
   };
-  showStaticPreview(def);
+  // Conta, loja e passe respondem depois do boot e pedem o mesmo boneco: remontar fazia ele sumir e voltar.
+  const arma = armaDoPreview(def.id), corpo = JSON.stringify([def.id, def.skinId]), chave = JSON.stringify([corpo, def.eyewearId, arma]);
+  if (p.montado === chave) { showCanvas(); return; }
+  if (p.corpo !== corpo || $('char-preview')?.classList.contains('hidden')) showStaticPreview(def);
   // Swap to the real rigged GLB (idle) once loaded, if this is still the selection.
   const showBox = () => {   // procedural fallback (only when there's no GLB at all)
     if (p.model) p.scene.remove(p.model);
-    p.mixer = null; p.ctrl = null;
+    p.mixer = null; p.ctrl = null; p.montado = p.corpo = null;
     p.model = buildCharacter(def).group;
     p.model.rotation.y = -0.4;
     p.scene.add(p.model);
@@ -1209,7 +1212,6 @@ function pvSetChar(def) {
   if (navOnly) { showBox(); return; }
   if (GLB_CHARS.has(def.id)) {
     // O retrato mantém a identidade selecionada enquanto o GLB carrega ou falha.
-    const arma = armaDoPreview(def.id);
     Promise.all([preloadCharacterAssets([def.id], { weapons:[arma.weaponId] }),preloadCosmeticAssets([def.skinId]),preloadEyewearAssets([def.eyewearId]),
       preloadWeaponSkinCandidate(arma.weaponSkinId)])
       .then(() => {
@@ -1241,7 +1243,9 @@ function pvSetChar(def) {
       cv.dataset.luva = luvaNaMao;
       m.group.rotation.y = -0.4;
       const emoteAnterior = p.ctrl?.emoteAtual?.() || null;
-      p.model = m.group; p.mixer = m.mixer; p.ctrl = m.ctrl;
+      p.model = m.group; p.mixer = m.mixer; p.ctrl = m.ctrl; p.corpo = corpo;
+      // pintura ou luva que não carregou continua sendo pedida no próximo evento
+      p.montado = pinturaNaMao === (arma.weaponSkinId || '') && luvaNaMao === (arma.gloveSkinId || '') ? chave : null;
       // trocar de personagem com a dança ligada mantém a dança (o passo é do jogador,
       // não do boneco) — sem isso o emote morre calado a cada clique na lista
       if (emoteAnterior && m.ctrl) m.ctrl.emote(emoteAnterior);

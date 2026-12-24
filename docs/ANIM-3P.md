@@ -221,6 +221,14 @@ Corpo sem o perfil não muda: 93 corpos × 5 armas, no jogo e na vitrine, com os
 bit a bit em 260.400 quadros. Régua: `npm run eval:tpcotovelo`, que cobre os quatro corpos de
 referência e toda skin aprovada com o perfil.
 
+### O lobby piscava (24/12)
+
+O dono viu o personagem do lobby piscar. Gravando 720 quadros do lobby na placa de vídeo, 25 saltavam, com e sem
+`?porte=`. O three só escreve um osso quando o valor do clipe muda de um quadro para o outro. Nos trechos parados do
+`idle` ele não escrevia o braço, e o giro do pulso da vitrine (`orientTpMount`) partia do braço que ele mesmo tinha
+dobrado: a arma saltava de 5 a 20 cm por um quadro e voltava. A 120 Hz o trecho parado cobre mais quadros e o salto cresce.
+Agora a vitrine devolve braços e mão à pose do clipe antes do mixer. Vale para todo o elenco. Régua: `npm run eval:lobbypisca`.
+
 ### Arma presa na mão (24/12), só mandrake com AK, atrás de `?porte=1234`
 
 Sem a chave, a mão do clipe e a arma são dois donos: o jogo aponta o cano por regra e o braço
