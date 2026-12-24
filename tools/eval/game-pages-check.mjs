@@ -153,6 +153,7 @@ function shift(html, rota) {
   const falas = [...text(html.replace(/<(?:script|style)[\s\S]*?<\/(?:script|style)>/g, '')).matchAll(/\bshift\b(?!\s*\+)[^.,;<]{0,40}/gi)].map(m => m[0]);
   assert.ok(falas.length, `${rota} não explica o Shift`);
   for (const fala of falas) assert.doesNotMatch(fala, /corr[ea]|sprint|\brun/i, `${rota} diz que o Shift corre: "${fala.trim()}"`);
+  assert.ok(falas.some(fala => /sem barulho|quiet/i.test(fala)), `${rota} não diz que o Shift anda sem barulho`);
 }
 const comShift = { '': homeHtml, en: enHtml, 'como-jogar': pages['como-jogar'], 'how-to-play': pages['how-to-play'] };
 for (const [rota, html] of Object.entries(comShift)) contract(`/${rota}: o que o Shift faz`, () => shift(html, `/${rota}`));
@@ -177,7 +178,8 @@ if (process.argv.includes('--mutate')) {
   const correndo = pages['how-to-play'].replaceAll('Shift walks quietly', 'Shift runs');
   assert.notEqual(correndo, pages['how-to-play'], 'mutação do Shift não aplicou');
   assert.throws(() => shift(correndo, '/how-to-play'), /diz que o Shift corre/, 'texto do Shift cego');
-  console.log('✓ 9 mutações centrais detectadas');
+  assert.throws(() => shift('<p>Shift crouches.</p>', '/how-to-play'), /não diz que o Shift anda/, 'papel do Shift cego');
+  console.log('✓ 10 mutações centrais detectadas');
 }
 console.log(`${routes.length * 3 + extra - failures}/${routes.length * 3 + extra} contratos totais, incluindo home e SSR`);
 process.exitCode = failures ? 1 : 0;
