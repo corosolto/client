@@ -154,6 +154,7 @@ export class Porte3P {
       bone.parent.getWorldQuaternion(_q2).invert().multiply(c.group.getWorldQuaternion(_q3));   // do corpo para o pai do osso
       bone.quaternion.premultiply(_q.setFromEuler(_e.set(_v.x, _v.y, _v.z)).premultiply(_q2).multiply(_q2.invert()));
     });
+    c._tpFrontPoseAtiva = true;
   }
 
   /* Orientação de mundo da arma: k=1 é a regra do cano, k=0 é a mão do clipe. */
