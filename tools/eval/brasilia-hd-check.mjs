@@ -27,6 +27,7 @@
  *   C25 rua       nenhuma cobertura solta em cima do asfalto ou da guia
  *   C26 cinturao  a fita de mata do fundo fecha o horizonte em todo rumo, menos no eixo da Esplanada
  *   C27 ceu       o céu pedido para a hora passada, se chegar por último, não troca o reflexo da hora da partida
+ *   C28 serra     os morros vão com a câmera e são desenhados antes de tudo: nunca tapam a mata
  *
  * Referência de C1: brasilia-hd-maquete.json, gerado por brasilia-hd-maquete.mjs. Os números de
  * C3 e C6 são os da planta (folhas/planta-a.svg da mesma maquete). O piso de C10 é o meio entre
@@ -53,6 +54,7 @@ import { comGramado, comPedraTorta } from '../../public/js/map_brasilia_hd_chao.
 import { acerta, bordaMacia, kitDeMateriais, semBrilho, semClarao } from '../../public/js/map_brasilia_hd_pecas.js';
 import { comIdade, medeParede } from '../../public/js/map_brasilia_hd_idade.js';
 import { postosDoCinturao } from '../../public/js/map_brasilia_hd_postos.js';
+import { serraAoFundo } from '../../public/js/map_brasilia_hd_serra.js';
 import { panoDaBandeira, panosDeCaptura } from '../../public/js/map_brasilia_hd_vivos.js';
 import { GLTFLoader } from '../../public/vendor/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../../public/vendor/meshopt_decoder.module.js';
@@ -64,7 +66,7 @@ const SOLTOS = ['muro-granito', 'canteiro', 'barreira', 'banco', 'barraca'], ESC
 const TETO_CHAMADAS = 60, TETO_TRIANGULOS = 60000, DT = 1 / 60;
 const MUTANTES = {
   'lugar-deslocado': 'C1', 'giro-trocado': 'C1', 'escada-fechada': 'C2', 'nascer-preso': 'C2', 'rota-esticada': 'C3', 'bandeira-deslocada': 'C3',
-  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9', 'bandeiras-no-eixo': 'C10', 'muros-no-chao': 'C11', 'mastro-inteiro': 'C12', 'three-trocado': 'C13', 'relevo-avesso': 'C13', 'pedra-esticada': 'C14', 'bandeira-no-pombal': 'C15', 'bandeira-a-menos': 'C15', 'bandeira-no-canteiro': 'C16', 'salao-fechado': 'C17', 'nomes-compridos': 'C18', 'hora-por-cliente': 'C19', 'franja-ligada': 'C20', 'noite-apagada': 'C21', 'biombo-avesso': 'C22', 'material-renomeado': 'C23', 'textura-perdida': 'C23', 'muros-em-fila': 'C24', 'canteiros-em-fila': 'C24', 'muro-na-rua': 'C25', 'cinturao-aberto': 'C26', 'ceu-atrasado': 'C27',
+  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9', 'bandeiras-no-eixo': 'C10', 'muros-no-chao': 'C11', 'mastro-inteiro': 'C12', 'three-trocado': 'C13', 'relevo-avesso': 'C13', 'pedra-esticada': 'C14', 'bandeira-no-pombal': 'C15', 'bandeira-a-menos': 'C15', 'bandeira-no-canteiro': 'C16', 'salao-fechado': 'C17', 'nomes-compridos': 'C18', 'hora-por-cliente': 'C19', 'franja-ligada': 'C20', 'noite-apagada': 'C21', 'biombo-avesso': 'C22', 'material-renomeado': 'C23', 'textura-perdida': 'C23', 'muros-em-fila': 'C24', 'canteiros-em-fila': 'C24', 'muro-na-rua': 'C25', 'cinturao-aberto': 'C26', 'ceu-atrasado': 'C27', 'serra-parada': 'C28',
 };
 const MUTANTE = (process.argv.find((a) => a.startsWith('--mutante=')) || '').slice(10);
 if (MUTANTE && !MUTANTES[MUTANTE]) { console.error(`mutante desconhecido: ${MUTANTE}`); process.exit(2); }
@@ -537,6 +539,12 @@ for (const [ox, oz] of [[0, 0], [0, 60], [0, -60], [90, 0], [-60, 0], [60, 60], 
 }
 cobra('C26', rumosDaFita > 10000 && !furos.length, `${furos.length} de ${rumosDaFita} rumos passam sem mata no fundo: ${furos.slice(0, 3).join('; ') || 'nenhum'}`);
 cobra('C19', !errosDeHora.length, `horas ${horas.join(', ')}; ${errosDeHora.slice(0, 4).join('; ') || 'mesma semente, mesma hora'}`);
+/* ---------- C28 ---------- */
+const morros = serraAoFundo(LOOK[ID]).grupo.children, olho = new THREE.Matrix4().setPosition(-90, 1.6, 40);
+if (MUTANTE === 'serra-parada') { mutou(morros.some((m) => Object.hasOwn(m, 'onBeforeRender')), 'onBeforeRender dos morros'); for (const m of morros) m.onBeforeRender = () => {}; }
+for (const m of morros) m.onBeforeRender(null, null, { matrixWorld: olho });
+const naFrente = morros.filter((m) => m.position.x !== -90 || m.position.z !== 40 || m.material.depthTest || m.material.depthWrite || m.renderOrder >= 0 || m.frustumCulled);
+cobra('C28', morros.length > 0 && !naFrente.length, `${morros.length - naFrente.length} de ${morros.length} planos de morro atrás de tudo e presos à câmera`);
 /* ---------- C27 ---------- */
 /* As cargas são de mentira para o teste escolher qual céu chega por último. */
 if (!MUTANTE || MUTANTES[MUTANTE] === 'C27') {
