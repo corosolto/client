@@ -1,9 +1,9 @@
-/* Encontros de material da Praça HD: meio-fio, terra e capim na beira da grama. */
+/* Encontros de material da Praça HD: meio-fio, terra e capim na beira da grama, e o gradil que marca o limite do mapa. */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { uvEmMetros } from './map_brasilia_hd_chao.js';
 
-const GUIA = 0.14, ALTO = 0.07, TERRA = 0.7;
+const GUIA = 0.14, ALTO = 0.07, TERRA = 0.7, METADE = Math.PI / 2;
 const sorte = (x, z, k = 0) => { const s = Math.sin(x * 12.9898 + z * 78.233 + k * 37.719) * 43758.5453; return s - Math.floor(s); };
 const caixa = (x0, x1, y0, y1, z0, z1) => new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
 /* Touceiras de capim no atlas de folhagem, em fração da imagem: u0, v0, u1, v1. */
@@ -72,4 +72,26 @@ export function capim(canteiros, troncos, mat) {
   });
   grupo.traverse((o) => { o.userData.nonSolidSurface = true; });
   return { grupo, desfaz() { grupo.removeFromParent(); for (const m of malhas) { m.geometry.dispose(); m.dispose(); } } };
+}
+
+/* Gradil de evento, o mesmo que cerca a praça de verdade: marca o limite e deixa ver o que está atrás. */
+const MODULO = 2.1;
+function modulo() {
+  const vara = (r, h, lados = 3) => new THREE.CylinderGeometry(r, r, h, lados, 1, true), deita = (g) => g.rotateZ(METADE);
+  const partes = [deita(vara(0.021, MODULO - 0.04, 5)).translate(0, 1.03, 0), deita(vara(0.021, MODULO - 0.04, 5)).translate(0, 0.2, 0)];
+  for (const s of [-1, 1]) { partes.push(vara(0.021, 1.04, 5).translate(s * (MODULO / 2 - 0.04), 0.52, 0)); partes.push(caixa(s * (MODULO / 2 - 0.04) - 0.03, s * (MODULO / 2 - 0.04) + 0.03, 0, 0.02, -0.28, 0.28).toNonIndexed()); }
+  for (let k = 1; k < 13; k++) partes.push(vara(0.011, 0.83).translate(-MODULO / 2 + 0.04 + k * (MODULO - 0.08) / 13, 0.615, 0));
+  const soltas = partes.map((g) => (g.index ? g.toNonIndexed() : g)), geo = mergeGeometries(soltas); for (const g of [...partes, ...soltas]) g.dispose();
+  return geo;
+}
+
+export function gradil(colisores, mat) {
+  const postos = colisores.flatMap((c) => {
+    const deitado = c.x1 - c.x0 > c.z1 - c.z0, comp = deitado ? c.x1 - c.x0 : c.z1 - c.z0, n = Math.max(1, Math.round(comp / MODULO)), x = (c.x0 + c.x1) / 2, z = (c.z0 + c.z1) / 2;
+    return Array.from({ length: n }, (_, k) => { const d = -comp / 2 + comp / n * (k + 0.5), torto = (sorte(x + d, z) - 0.5); return { x: deitado ? x + d : x + torto * 0.1, y: c.y0, z: deitado ? z + torto * 0.1 : z + d, ang: (deitado ? 0 : METADE) + (sorte(x, z + d, 1) - 0.5) * 0.05, ex: comp / n / MODULO }; });
+  });
+  const m = new THREE.InstancedMesh(modulo(), mat, postos.length), obj = new THREE.Object3D();
+  postos.forEach((p, k) => { obj.position.set(p.x, p.y, p.z); obj.rotation.y = p.ang; obj.scale.set(p.ex, 1, 1); obj.updateMatrix(); m.setMatrixAt(k, obj.matrix); });
+  m.name = 'hd-gradil'; m.castShadow = m.receiveShadow = true; m.userData.nonSolidSurface = true; m.computeBoundingSphere();
+  return m;
 }
