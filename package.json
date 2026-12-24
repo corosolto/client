@@ -871,6 +871,8 @@
     "eval:lobbypisca": "node --no-warnings tools/eval/lobby-pisca-check.mjs --self-test",
     "//eval:lobbypegada": "Com ?porte=1234, o mandrake do lobby segura a AK como no jogo: dedos fechados, polegar do outro lado, indicador fora do gatilho, arma na mesma pegada, sem encolher na tela e sem trocar de pose na frente de quem olha. Mutantes na própria régua. 7 s em node.",
     "eval:lobbypegada": "node --no-warnings tools/eval/lobby-pegada-check.mjs --self-test",
+    "//eval:portecurto": "Com ?porte=1234, o mandrake segura a pistola com as duas mãos parado, andando e mirando, corre com a esquerda fechada do lado dela, troca o pente na recarga, segura a faca pelo cabo com a outra mão em guarda e, com a granada equipada, mostra a granada no lugar da arma até o jogo criar a do arremesso. Roda todos os mutantes. 2 min em node.",
+    "eval:portecurto": "node --no-warnings tools/eval/porte-curto-check.mjs --self-test",
     "//eval:tpporte": "Com ?porte=1234, o mandrake com AK segura a arma como nas pranchas aprovadas: arma presa na mão, cano parado, correndo e recarregando, olho na mira, dedo no gatilho, pente na mão e tiro sem atraso; sem a chave e no resto do elenco nada muda. Roda a régua, o jogo sem a chave e todos os mutantes. 40 s em node.",
     "eval:tpporte": "node --no-warnings tools/eval/porte-3p-check.mjs --self-test",
     "//eval:tprajada:salto": "TPR5a, com a awp, tem que passar e reprovar sem a restauração dos braços antes do mixer (o salto do IK). Na ak o salto não chega ao teto de 2 cm",

@@ -245,8 +245,7 @@ a regra do cano só vale para mirar e atirar.
   não pelo eixo do osso, que no mandrake nasce erguido.
 - **Corrida:** o corpo subia 5 cm num quadro porque o adaptador de clipes descia o quadril pelo ponto mais
   baixo do pé, e na decolagem esse ponto é o bico do tênis. Na corrida em laço o ajuste do quadril é um só, e
-  `js/porte-passada.js` assenta cada pé. Emotes continuam com o ajuste por quadro. Esse módulo só desce com a chave
-  (`carregaPorte`, em `glbchars.js`), por causa do teto de requisições de `eval:bootorcamento`.
+  `js/porte-passada.js` assenta cada pé. Emotes continuam com o ajuste por quadro.
 - **Recarga:** o tronco segue reto e quem baixa é a cabeça; parado, os joelhos dobram e os pés ficam onde estavam. A
   coronha fica no ombro, com o cano pouco inclinado e o cotovelo direito aberto. O pente velho cai no chão e o novo sai
   do bolso, à vista na frente do quadril. As batidas e o peso estão em `js/porte-recarga.js` e escalam para a duração
@@ -256,14 +255,24 @@ a regra do cano só vale para mirar e atirar.
   chegam junto com o personagem, então ele já nasce na pose. Régua: `npm run eval:lobbypegada`.
 - **Câmera de quem joga:** só no próprio corpo (`ctrl.proprio`) o braço direito abre alguns graus, para as
   costas não taparem a arma. Os outros jogadores não veem esse giro.
+- **Carga:** `porte-curto.js`, `porte-granada.js` e `porte-passada.js` só descem com a chave (`carregaPorte`, em
+  `glbchars.js`), por causa do teto de requisições de `eval:bootorcamento`; PT38 e PC7 cobram.
+- **Pistola e faca** (`js/porte-curto.js`, só mandrake): as pernas são as do jogo e do quadril para cima entram camadas
+  de `models/anims/porte-curto.glb`. Parado e andando as duas mãos seguram a pistola na cintura; mirando os braços
+  esticam e a alça fica logo abaixo do olho; correndo a esquerda fecha o punho e balança com a passada. Na recarga ela
+  puxa o pente, larga, vai à cintura e volta com outro. A faca fica à frente com a outra mão em guarda.
+- **Granada** (`js/porte-granada.js`): por cima do porte de qualquer arma. Com `player.nade` a arma some e a granada
+  aparece na mão; ela sai da mão quando o jogo cria a do arremesso (`solta`). Sem o pacote pago a malha é um casco
+  simples com a argola. O tipo equipado não vai pela rede: os outros jogadores continuam vendo a arma.
 - **Mão fechada:** alvos de forma feitos para a malha da mão do mandrake (`js/porte-maos.js`), porque ela não
   tem osso de dedo. Em outra mão os mesmos números abrem ou rasgam os dedos. A do gatilho fecha em volta do
-  punho, com o polegar do outro lado e o indicador reto: PT36, PT37 e, no lobby, LG7.
+  punho, com o polegar do outro lado e o indicador reto: PT36, PT37, PC8 e, no lobby, LG7. Cada arma tem um conjunto
+  com os mesmos quatro alvos, para a troca não recompilar o material.
 
 Fica desligada por padrão porque o jogador remoto só conta como mirando depois de atirar: quem tem você na
 mira sem ter atirado apareceria de cano baixo. `?porte=1234t` liga em todos os corpos e armas longas com os números do
-mandrake e da AK, só para medir. Régua: `npm run eval:tpporte`; a procedência de
-cada limiar está no cabeçalho dela. A pose agachada ainda é a antiga.
+mandrake e da AK, só para medir. Réguas: `npm run eval:tpporte` e `npm run eval:portecurto`; a procedência de
+cada limiar está no cabeçalho delas. A pose agachada ainda é a antiga.
 
 ## Fora de escopo, declarado
 
