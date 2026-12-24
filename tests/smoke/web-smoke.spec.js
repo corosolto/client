@@ -158,7 +158,7 @@ test('queda do nó mostra estado de reconexão e permite entrar de novo', async 
   const fixtureMp = 'wss://fixture.invalid';
   if (MUTANTE === 'sem-aviso-reconexao') {
     testInfo.annotations.push({ type: 'mutação', description: 'sem-aviso-reconexao — esconde o aviso depois do onClose; a régua DEVE reprovar' });
-    await page.route('**/js/main.js*', async (rota) => {
+    await page.route('**/js/lobby-online.js*', async (rota) => {
       const r = await rota.fetch();
       const corpo = await r.text();
       const mutado = corpo.replace("abrirMultiplayer().then(() => mpErro('A conexão com o servidor caiu. Entre de novo.'));", 'abrirMultiplayer();');
