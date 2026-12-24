@@ -12,11 +12,13 @@
  *   PA2  desenhar uma cena com render target ligado não cria composer;
  *   PA3  controle: a cena desenhada na tela continua passando pelo pós;
  *   PA4  o PMREM real (`fromEquirectangular`) não cria composer nenhum;
- *   PA5  só o alvo do mundo nasce com 4 amostras por pixel, e a escada adaptativa consegue tirá-las.
+ *   PA5  só o alvo do mundo nasce com 4 amostras por pixel, e a escada adaptativa consegue tirá-las;
+ *   PA6  tela que já desenha mais de 1,25 pixel por ponto não paga por amostras.
  *
  * Mutação (sai 1 se a mutação PASSAR):
  *   --mutante=sem-guarda   importa uma cópia do bloom.js sem a guarda do `patched`
  *   --mutante=sem-troca    a cópia não recria os alvos quando o degrau muda
+ *   --mutante=tela-densa   a cópia ignora a densidade da tela
  *
  *   node tools/eval/pos-alvo-check.mjs
  */
@@ -26,7 +28,7 @@ import path from 'node:path';
 import { renderer, THREE } from './harness.mjs';
 
 const MUTANTE = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
-if (!['', 'sem-guarda', 'sem-troca'].includes(MUTANTE)) {
+if (!['', 'sem-guarda', 'sem-troca', 'tela-densa'].includes(MUTANTE)) {
   console.error(`mutante desconhecido: ${MUTANTE}`);
   process.exit(1);
 }
@@ -35,7 +37,7 @@ let bloomUrl = pathToFileURL(path.join(AQUI, '../../public/js/bloom.js')).href;
 let copia = null;
 if (MUTANTE) {
   const fonte = readFileSync(path.join(AQUI, '../../public/js/bloom.js'), 'utf8');
-  const linha = MUTANTE === 'sem-guarda' ? /^.*if \(!scene\.isScene \|\| renderer\.getRenderTarget\(\) !== null\).*$/m : /^.*if \(cp\.renderTarget2\.samples !== amostras\(\)\).*$/m;
+  const linha = { 'sem-guarda': /^.*if \(!scene\.isScene \|\| renderer\.getRenderTarget\(\) !== null\).*$/m, 'sem-troca': /^.*if \(cp\.renderTarget2\.samples !== amostras\(\)\).*$/m, 'tela-densa': /renderer\.getPixelRatio\(\) > 1\.25 \? 0 : / }[MUTANTE];
   const mutada = fonte.replace(linha, '')
     .replaceAll("from '../vendor/", "from '../../public/vendor/")
     .replaceAll("from './", "from '../../public/js/");
@@ -73,6 +75,10 @@ const pa3 = alvoDoPos(tela);
 ajustaPos({ msaa: 0 }); renderer.render(tela, cam);
 const pa5 = [pa3?.amostras, alvoDoPos(tela)?.amostras, pa3?.amostrasDosPasses];
 
+const razao = renderer.getPixelRatio, densa = new THREE.Scene();
+renderer.getPixelRatio = () => 2; ajustaPos({ msaa: 4 }); renderer.render(densa, cam);
+const pa6 = alvoDoPos(densa)?.amostras; renderer.getPixelRatio = razao;
+
 const antes = composersCriados;
 const eq = new THREE.DataTexture(new Float32Array(16 * 8 * 4).fill(0.5), 16, 8, THREE.RGBAFormat, THREE.FloatType);
 eq.mapping = THREE.EquirectangularReflectionMapping; eq.needsUpdate = true;
@@ -86,6 +92,7 @@ const res = [
   ['PA3', 'controle: cena na tela passa pelo pós', !!pa3, `alvoDoPos=${JSON.stringify(pa3)}`],
   ['PA4', 'PMREM do IBL não cria composer', pa4 === 0, `${pa4} composer(s) criados`],
   ['PA5', 'só o alvo do mundo suaviza borda, e obedece à escada', pa5[0] === 4 && pa5[1] === 0 && pa5[2] === 0, `mundo ${pa5[0]} → ${pa5[1]}, passes ${pa5[2]}`],
+  ['PA6', 'tela densa não paga por amostras', pa6 === 0, `${pa6} amostras com 2 pixels por ponto`],
 ];
 for (const [id, desc, ok, evid] of res) console.log(`${ok ? '✓' : '✗'} ${id}  ${desc} — ${evid}`);
 const falhou = res.some(([, , ok]) => !ok);
