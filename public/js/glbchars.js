@@ -29,7 +29,7 @@ import { CHARACTER_RELEASES, STUDIO_CHARACTER_STATES, characterRelease } from '.
 import { resolveStudioCharacter, StudioCharacterError } from './studio-character.js';
 import { studioSkeletonMismatch } from './studio-skeleton.js';
 import { CHARACTER_PALM_FITS } from './data/character-palm-fits.js';
-import { Porte3P, porteLigado, porteCurtoLigado, PORTE_NA_URL } from './porte3p.js';
+import { Porte3P, porteLigado, porteCurtoLigado, temPorte } from './porte3p.js';
 
 // Character ids that have a real model under public/models/characters/<id>.glb.
 export const GLB_CHARS = new Set([
@@ -273,11 +273,10 @@ function fontesDoPorte(pack = 'porte') {
     .catch((e) => { console.warn('[porte3p] clipes indisponíveis, fica a postura sem eles', e); throw e; }));
 }
 const fontesDoCurto = () => Promise.all([fontesDoPorte(), fontesDoPorte('porte-curto')]);
-// o resto do porte só desce com a chave, para não pesar no boot; sem ele fica a postura de hoje
+// o resto do porte só desce com quem usa, para não pesar no boot; sem ele fica a postura antiga
 let _porte = null, _porteCarga = null;
-export const carregaPorte = () => (_porteCarga ??= !PORTE_NA_URL ? Promise.resolve() : Promise.all([import('./porte-curto.js'), import('./porte-granada.js'), import('./porte-passada.js')])
+export const carregaPorte = () => (_porteCarga ??= Promise.all([import('./porte-curto.js'), import('./porte-granada.js'), import('./porte-passada.js')])
   .then((m) => { _porte = Object.assign({}, ...m); }).catch((e) => { _porteCarga = null; console.warn('[porte3p] módulos indisponíveis', e); }));
-void carregaPorte();
 function upperClip(name) {
   if (!_upperClips.has(name)) {
     const c = _extraClips[name];
@@ -859,7 +858,7 @@ export async function preloadCharacterAssets(ids, opts = {}) {
     await preloadLegacyCharacter(id);
   }));
   // a vitrine nasce com os clipes prontos, sem trocar de pose na frente de quem olha
-  if (ids.includes('mandrake') && PORTE_NA_URL) await Promise.all([carregaPorte(), fontesDoCurto()]).catch(() => {});
+  if (ids.some(temPorte)) await Promise.all([carregaPorte(), fontesDoCurto()]).catch(() => {});
   if (studioFailures.length === 1) throw studioFailures[0];
   if (studioFailures.length) throw new AggregateError(studioFailures, 'studio_character_preload_failed');
 }

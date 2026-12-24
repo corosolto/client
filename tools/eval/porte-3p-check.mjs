@@ -70,7 +70,8 @@
      dedos fechavam no ar. Corte no meio, 2,4.
    - PT37 o que a etapa 5 já fazia, fora o polegar (2,4 parado, 2,1 mirando, 2,2 recarregando), e tem de continuar: falange encostada (o 1 cm de PT12), ponta voltando do outro lado do punho (a prancha não mostra nenhuma), polegar
      além da face esquerda, x=2,3 na malha, e indicador reto: nós (915,228), (946,229) e ponta (960,231) na prancha = 6° de dobra; corte de 15°.
-   - PT38 quem não usa a chave não baixa nada a mais: porte-passada.js fica fora da cadeia de `import` de main.js, por causa do teto de boot-orcamento-check.mjs.
+   - PT38 quem não usa a postura não baixa nada a mais: porte-passada.js fica fora da cadeia de `import` de main.js, e preparar outro personagem não
+     pede porte.glb, por causa do teto de boot-orcamento-check.mjs.
    - PT39 o corpo remoto sem mira no snapshot (`ctrl.miraDesconhecida`) fica com o cano da pose de mira, a no máximo os 3° de PT1. */
 import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url'; import { spawnSync } from 'node:child_process';
 import { medidas, maoDoGatilho } from './lib/porte-corpo.mjs';
@@ -146,7 +147,8 @@ const MUTANTES = {
   'cotovelo-torcido': ['PT30', PORTE, 'if (clip) ctrl.actions[nome]', "if (clip && nome === 'sprint_rifle') { const q = new THREE.Quaternion(), g = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 1.2), v = clip.tracks.find((t) => t.name === 'RightForeArm.quaternion').values; for (let i = 0; i < v.length; i += 4) q.fromArray(v, i).multiply(g).toArray(v, i); } if (clip) ctrl.actions[nome]"],
   'cotovelo-no-colete': ['PT30', PORTE, 'if (clip) ctrl.actions[nome]', "if (clip && nome === 'sprint_rifle') { const q = new THREE.Quaternion(), g = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), 0.5), v = clip.tracks.find((t) => t.name === 'RightArm.quaternion').values; for (let i = 0; i < v.length; i += 4) q.fromArray(v, i).premultiply(g).toArray(v, i); } if (clip) ctrl.actions[nome]"],
   'remoto-de-cano-baixo': ['PT39', PORTE, ' || !!c.miraDesconhecida', ''],
-  'desce-sempre': ['PT38', GLB, "export const carregaPorte = () => (_porteCarga ??= !PORTE_NA_URL ? Promise.resolve() : Promise.all([import('./porte-curto.js'), import('./porte-granada.js'), import('./porte-passada.js')])", "import * as fixa from './porte-passada.js';\nexport const carregaPorte = () => (_porteCarga ??= !PORTE_NA_URL ? Promise.resolve() : Promise.all([import('./porte-curto.js'), import('./porte-granada.js'), Promise.resolve(fixa)])"],
+  'desce-com-todos': ['PT38', GLB, 'if (ids.some(temPorte)) await', 'await'],
+  'desce-sempre': ['PT38', GLB, "export const carregaPorte = () => (_porteCarga ??= Promise.all([import('./porte-curto.js'), import('./porte-granada.js'), import('./porte-passada.js')])", "import * as fixa from './porte-passada.js';\nexport const carregaPorte = () => (_porteCarga ??= Promise.all([import('./porte-curto.js'), import('./porte-granada.js'), Promise.resolve(fixa)])"],
 };
 if (process.argv.includes('--self-test')) {
   let ruins = 0; const roda = (a) => spawnSync(process.execPath, ['--no-warnings', process.argv[1], ...a], { encoding: 'utf8', env: process.env });
@@ -324,7 +326,9 @@ const DOIS_CICLOS = Math.round(ciclo * 0.12), lugar = (o) => osso(o).getWorldPos
 // PT38
 { const vistos = new Set(), fila = ['main.js'], troca = MUTANTES[mut];
   while (fila.length) { const f = fila.pop(); if (vistos.has(f) || !fs.existsSync(`public/js/${f}`)) continue; vistos.add(f); let s = fs.readFileSync(`public/js/${f}`, 'utf8'); if (troca?.[1] === `js/${f}`) s = s.replace(troca[2], troca[3]); for (const [, x] of s.matchAll(/(?:^|\n)\s*(?:import|export)\s(?:[^;'"]*?from\s+)?['"]\.\/([^'"]+)['"]/g)) fila.push(x); }
-  regra('PT38', vistos.size > 100 && vistos.has('porte3p.js') && !vistos.has('porte-passada.js'), `dos ${vistos.size} módulos que o boot baixa, porte-passada.js ${vistos.has('porte-passada.js') ? 'está dentro' : 'está fora'}`); }
+  const pede = async (id) => { const m = await monta('?porte=1234', id, 'awp'), leva = GLTFLoader.prototype.load, urls = []; GLTFLoader.prototype.load = function (url, ...r) { urls.push(url); return leva.call(this, url, ...r); };
+    await m.rt.G.preloadCharacterAssets([id], { weapons: [] }).catch(() => {}); GLTFLoader.prototype.load = leva; return urls.some((u) => /porte[\w-]*\.glb/.test(u)); }, outro = await pede('padati'), dele = await pede('mandrake');
+  regra('PT38', vistos.size > 100 && vistos.has('porte3p.js') && !vistos.has('porte-passada.js') && !outro && dele, `dos ${vistos.size} módulos que o boot baixa, porte-passada.js ${vistos.has('porte-passada.js') ? 'está dentro' : 'está fora'}; os clipes descem com o mandrake: ${dele ? 'sim' : 'não'}, com o padati: ${outro ? 'sim' : 'não'}`); }
 // PT17: a linha dos ombros e o atraso da arma, pela fase da onda de um ciclo por passada
 { const l = []; anda(150, 5.35); anda(DOIS_CICLOS, 5.35, false, () => { const o = lugar('LeftArm').sub(lugar('RightArm')), g = cano(); l.push([c.cur.time / c.cur.getClip().duration, Math.atan2(-o.z, o.x) * G, Math.atan2(g.x, g.z) * G]); });
   const fase = (k) => { let a = 0, b = 0; for (const x of l) { a += x[k] * Math.cos(2 * Math.PI * x[0]); b += x[k] * Math.sin(2 * Math.PI * x[0]); } return Math.atan2(b, a) / 2 / Math.PI; }, atraso = (fase(2) - fase(1) + 1) % 1 * ciclo, om = varre(l.map((x) => x[1]));

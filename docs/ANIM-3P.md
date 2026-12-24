@@ -255,7 +255,7 @@ a regra do cano só vale para mirar e atirar.
   chegam junto com o personagem, então ele já nasce na pose. Régua: `npm run eval:lobbypegada`.
 - **Câmera de quem joga:** só no próprio corpo (`ctrl.proprio`) o braço direito abre alguns graus, para as
   costas não taparem a arma. Os outros jogadores não veem esse giro.
-- **Carga:** `porte-curto.js`, `porte-granada.js` e `porte-passada.js` só descem com a chave (`carregaPorte`, em
+- **Carga:** `porte-curto.js`, `porte-granada.js` e `porte-passada.js` só descem com o mandrake (`carregaPorte`, em
   `glbchars.js`), por causa do teto de requisições de `eval:bootorcamento`; PT38 e PC7 cobram.
 - **Pistola e faca** (`js/porte-curto.js`, só mandrake): as pernas são as do jogo e do quadril para cima entram camadas
   de `models/anims/porte-curto.glb`. Parado e andando as duas mãos seguram a pistola na cintura; mirando os braços

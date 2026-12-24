@@ -13,6 +13,7 @@ const PASSOS = qp.get('porte') ?? '0';
 const TODOS = PASSOS.includes('t');
 export const liga = (n) => PASSOS.includes(String(n));
 export const PORTE_NA_URL = liga(1);
+export const temPorte = (id) => PORTE_NA_URL && (TODOS || id === 'mandrake');
 export const porteLigado = (def, skin, arma) => PORTE_NA_URL && (TODOS ? !ONE_HANDED.has(arma) : !skin && def.id === 'mandrake' && arma === 'ak');
 export const porteCurtoLigado = (def, skin, arma) => PORTE_NA_URL && !skin && def.id === 'mandrake' && (arma === 'pistol' || arma === 'knife');
 
