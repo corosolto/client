@@ -4,6 +4,17 @@ import * as THREE from 'three';
 const PASSO = 10, FAIXA = 0.4, MEIA = FAIXA / 2;
 const sorte = (a, b, k = 0) => { const s = Math.sin(a * 127.1 + b * 311.7 + k * 74.7) * 43758.5453; return s - Math.floor(s); };
 
+/* Ladrilho em metros, pelo lado que a face olha. `matriz` leva a malha comprimida para metros antes de medir. */
+export function uvEmMetros(geo, metros, matriz = null) {
+  const p = geo.attributes.position, n = geo.attributes.normal, uv = new Float32Array(p.count * 2), [mu, mv] = [].concat(metros, metros), P = new THREE.Vector3(), N = new THREE.Vector3();
+  for (let k = 0; k < p.count; k++) {
+    P.fromBufferAttribute(p, k); N.fromBufferAttribute(n, k); if (matriz) { P.applyMatrix4(matriz); N.transformDirection(matriz); }
+    const nx = Math.abs(N.x), ny = Math.abs(N.y), nz = Math.abs(N.z), [u, v] = ny >= nx && ny >= nz ? [P.x, P.z] : nx >= nz ? [P.z, P.y] : [P.x, P.y];
+    uv[2 * k] = u / mu; uv[2 * k + 1] = v / mv;
+  }
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+}
+
 /* Mancha larga por posição no mundo: quebra a repetição do ladrilho sem outra textura por material. */
 export function comMancha(mat, mancha, sujeira) {
   mat.onBeforeCompile = (sh) => {
@@ -15,6 +26,18 @@ export function comMancha(mat, mancha, sujeira) {
         diffuseColor.rgb *= mix(uSujeira, vec3(1.0), clamp(m, 0.0, 1.0)); }`);
   };
   mat.customProgramCacheKey = () => 'hd-chao-mancha';
+  return mat;
+}
+
+/* A calçada de mão não tem leque igual: a mancha entorta o desenho até 9 cm e muda o tom de pedra em pedra. Cor média intacta. */
+export function comPedraTorta(mat, mancha, sujeira) {
+  comMancha(mat, mancha, sujeira); const antes = mat.onBeforeCompile, torta = (nome, uv) => THREE.ShaderChunk[nome].replaceAll(uv, `(${uv} + torto)`);
+  mat.onBeforeCompile = (sh) => {
+    antes(sh);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `vec2 torto = (vec2(textureLod(tMancha, vMundo / 11.0, 5.0).r, textureLod(tMancha, vMundo.yx / 9.0 + 0.37, 5.0).r) - 0.5) * 0.16;\n${torta('map_fragment', 'vMapUv')}`)
+      .replace('#include <roughnessmap_fragment>', torta('roughnessmap_fragment', 'vRoughnessMapUv')).replace('#include <normal_fragment_maps>', torta('normal_fragment_maps', 'vNormalMapUv'));
+  };
+  mat.customProgramCacheKey = () => 'hd-chao-torto';
   return mat;
 }
 

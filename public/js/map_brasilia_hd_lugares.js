@@ -374,13 +374,18 @@ const mastro = lugar('mastro', [96, 0, -30.75], (l) => {
 });
 
 /* Não está na planta A: sem isto o limite do mapa e a rampa do Planalto seriam parede invisível. */
-const acrescimos = lugar('acrescimos', [0, 0, 0], (l) => {
+const limites = lugar('limites', [0, 0, 0], (l) => {
   const { minX, maxX, minZ, maxZ } = LIMITES;
   for (const [a, b] of [[minX - 0.4, minX], [maxX, maxX + 0.4]]) l.solido('baixo', a, b, 0, 1, minZ - 0.4, maxZ + 0.4);
   for (const s of [-1, 1]) {
     const x = (a, b) => (s < 0 ? [-b, -a] : [a, b]);
-    l.solido('baixo', ...x(36, 58), 0, 1, minZ - 0.4, minZ); l.solido('baixo', ...x(18.75, 58), 0, 1, maxZ, maxZ + 0.4); l.solido('baixo', ...x(14, 18.75), 1.2, 2.2, maxZ, maxZ + 0.4);
+    l.solido('baixo', ...x(36, 58), 0, 1, minZ - 0.4, minZ); l.solido('baixo', ...x(18.75, 58), 0, 1, maxZ, maxZ + 0.4);
   }
+});
+
+const acrescimos = lugar('acrescimos', [0, 0, 0], (l) => {
+  const { maxZ } = LIMITES;
+  l.solido('baixo', -18.75, -14, 1.2, 2.2, maxZ, maxZ + 0.4); l.solido('baixo', 14, 18.75, 1.2, 2.2, maxZ, maxZ + 0.4);
   l.solido('baixo', -16.5, -11.5, 0, 1, -56.5, -56);
   /* Fecham bolsões sem saída e as diagonais acima dos 189 m da planta. */
   for (const s of [-1, 1]) {
@@ -394,7 +399,7 @@ const acrescimos = lugar('acrescimos', [0, 0, 0], (l) => {
 
 export const LUGARES = Object.freeze([
   terreno, vias, jardins, sebes, muros, barreiras, bancos, canteiros, guaritas, barracas, onibus, luminarias, palmeiras, arvores, espelhos,
-  candangos, justica, pombal, museu, casaDeCha, lucioCosta, planalto, respawnPlanalto, stf, respawnStf, congresso, panteao, pira, mastro, acrescimos,
+  candangos, justica, pombal, museu, casaDeCha, lucioCosta, planalto, respawnPlanalto, stf, respawnStf, congresso, panteao, pira, mastro, limites, acrescimos,
 ]);
 
 export const NASCIMENTOS = Object.freeze({

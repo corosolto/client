@@ -12,27 +12,33 @@
  *   C10 rotas     parte do caminho das vagas às bandeiras que passa fora do centro
  *   C11 longas    linhas de tiro livres acima de 120 m entre pontos andáveis a cada 3 m
  *   C12 mastros   mastro e pano de cada bandeira não atravessam o teto
- *   C13 salões    o remendo do vidro e do piso polido pega no shader do Three da casa
- *   C14 espalhar  cinco bandeiras, nenhuma com a rota do centro como a mais próxima
- *   C15 anel      o corpo cabe no mastro e em quase todo o anel de captura, no mesmo nível
- *   C16 entradas  dá para chegar reto ao mastro por dois rumos a 90 graus ou mais um do outro
- *   C17 nomes     os nomes das bandeiras cabem na faixa do Captura no celular
+ *   C13 salões    o remendo do vidro, do piso polido e da calçada torta pega no shader do Three da casa
+ *   C14 ladrilho  pedra das peças prontas sem textura esticada: até 10% da área com um lado 2x o outro
+ *   C15 espalhar  cinco bandeiras, nenhuma com a rota do centro como a mais próxima
+ *   C16 anel      o corpo cabe no mastro e em quase todo o anel de captura, no mesmo nível
+ *   C17 entradas  dá para chegar reto ao mastro por dois rumos a 90 graus ou mais um do outro
+ *   C18 nomes     os nomes das bandeiras cabem na faixa do Captura no celular
  *
  * Referência de C1: brasilia-hd-maquete.json, gerado por brasilia-hd-maquete.mjs. Os números de
  * C3 e C6 são os da planta (folhas/planta-a.svg da mesma maquete). O piso de C10 é o meio entre
  * as duas plantas medidas: 7,9% com as bandeiras em linha no centro, 48,3% com uma por rota.
+ * O teto de C14 separa as peças aprovadas (STF e Planalto, 0 a 2%) das que o juiz viu riscadas (21 a 99%).
  * O teto de C11 é o meio entre 14.604 linhas com os oito muros e 24.672 sem os seis de sniper.
  *
- * C14 vem de partidas só de bots em 44 plantas de cinco bandeiras: com alguma mais perto da rota do
+ * C15 vem de partidas só de bots em 44 plantas de cinco bandeiras: com alguma mais perto da rota do
  * centro, nenhuma planta baixou de 46% das mortes no centro; sem nenhuma, vão de 35% a 61%.
- * O piso de C15 é o meio entre o pior anel escolhido (93%) e o do canteiro de (47, 31), 66%.
- * C17, no jogo a 844 x 390: a faixa tem 523 px e corta nos dois lados com 44 caracteres em cinco
+ * O piso de C16 é o meio entre o pior anel escolhido (93%) e o do canteiro de (47, 31), 66%.
+ * C18, no jogo a 844 x 390: a faixa tem 523 px e corta nos dois lados com 44 caracteres em cinco
  * nomes; com 24 cabe, até com os dois placares em dois dígitos (508 px).
  *
  *   node tools/eval/brasilia-hd-check.mjs [--mutante=<nome>]   o mutante sai 0 se a cláusula acendeu */
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { THREE, MAPS, initTextures, bootGame } from './harness.mjs';
 import { saloes } from '../../public/js/map_brasilia_hd_saloes.js';
+import { comPedraTorta } from '../../public/js/map_brasilia_hd_chao.js';
+import { acerta } from '../../public/js/map_brasilia_hd_pecas.js';
+import { GLTFLoader } from '../../public/vendor/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from '../../public/vendor/meshopt_decoder.module.js';
 import { NASCIMENTOS, CAVAS, MUROS_FORA_DA_PLANTA } from '../../public/js/map_brasilia_hd_lugares.js';
 
 const ID = 'praca_poderes_hd', REFERENCIA = 'praca_poderes';
@@ -40,7 +46,7 @@ const TOL = 0.3, PLANO = { oeste: 219, centro: 184, leste: 232 }, VISADA_MAX = 1
 const TETO_CHAMADAS = 60, TETO_TRIANGULOS = 60000, DT = 1 / 60;
 const MUTANTES = {
   'lugar-deslocado': 'C1', 'giro-trocado': 'C1', 'escada-fechada': 'C2', 'nascer-preso': 'C2', 'rota-esticada': 'C3', 'bandeira-deslocada': 'C3',
-  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9', 'bandeiras-no-eixo': 'C10', 'muros-no-chao': 'C11', 'mastro-inteiro': 'C12', 'three-trocado': 'C13', 'bandeira-no-pombal': 'C14', 'bandeira-a-menos': 'C14', 'bandeira-no-canteiro': 'C15', 'salao-fechado': 'C16', 'nomes-compridos': 'C17',
+  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9', 'bandeiras-no-eixo': 'C10', 'muros-no-chao': 'C11', 'mastro-inteiro': 'C12', 'three-trocado': 'C13', 'pedra-esticada': 'C14', 'bandeira-no-pombal': 'C15', 'bandeira-a-menos': 'C15', 'bandeira-no-canteiro': 'C16', 'salao-fechado': 'C17', 'nomes-compridos': 'C18',
 };
 const MUTANTE = (process.argv.find((a) => a.startsWith('--mutante=')) || '').slice(10);
 if (MUTANTE && !MUTANTES[MUTANTE]) { console.error(`mutante desconhecido: ${MUTANTE}`); process.exit(2); }
@@ -336,18 +342,42 @@ cobra('C12', g.ctfPts.length === W.ctfPoints.length && !furam.length, `${g.ctfPt
 const salas = saloes({ material: (nome) => new THREE.MeshStandardMaterial({ name: `hd-${nome}` }) });
 const compila = (m) => {
   const s = { uniforms: {}, vertexShader: THREE.ShaderLib.physical.vertexShader, fragmentShader: THREE.ShaderLib.physical.fragmentShader };
-  if (MUTANTE === 'three-trocado') s.fragmentShader = s.fragmentShader.replace('<envmap_physical_pars_fragment>', '<envmap_novo>').replace('<opaque_fragment>', '<saida_nova>');
+  if (MUTANTE === 'three-trocado') s.fragmentShader = s.fragmentShader.replace('<envmap_physical_pars_fragment>', '<envmap_novo>').replace('<opaque_fragment>', '<saida_nova>').replace('<map_fragment>', '<mapa_novo>');
   m.onBeforeCompile(s); return s;
 };
+const calcada = compila(comPedraTorta(new THREE.MeshStandardMaterial(), null, [1, 1, 1]));
 const piso = compila(salas.pisoDo('respawn-stf')), vidro = compila(salas.blindagem('respawn-stf').mat);
 const pegou = { mundo: [piso, vidro].every((s) => /vNoMundo = \(modelMatrix/.test(s.vertexShader)), sala: /textureCubeUV\( envMap, raioNaCaixa\(/.test(piso.fragmentShader), cor: (piso.fragmentShader.match(/neutra\( textureCubeUV/g) || []).length === 2, vidro: /outgoingLight \*= mix/.test(vidro.fragmentShader) };
+pegou.calcada = ['map, (vMapUv', 'roughnessMap, (vRoughnessMapUv', 'normalMap, (vNormalMapUv'].every((x) => calcada.fragmentShader.includes(`${x} + torto)`));
 cobra('C13', Object.values(pegou).every(Boolean), `remendos que não pegaram: ${Object.keys(pegou).filter((k) => !pegou[k]).join(', ') || 'nenhum'}`);
 
 /* ---------- C14 ---------- */
-const rotas = W.ctfPoints.map((p) => [p.label, rotaDe(p.x, p.z)]);
-cobra('C14', rotas.length >= BANDEIRAS_MIN && rotas.every(([, r]) => r !== 'centro'), `${rotas.length} bandeiras, piso ${BANDEIRAS_MIN}: ${rotas.map(([l, r]) => `${l} ${r}`).join(', ')}`);
+const PEDRA = /^(granito|granito-claro|marmore|marmore-polido)$/, PASTA_HD = new URL('../../public/models/brasilia-hd/', import.meta.url), esticadas = [];
+await MeshoptDecoder.ready;
+for (const arquivo of readdirSync(PASTA_HD).filter((f) => f.endsWith('.glb'))) {
+  const id = arquivo.slice(0, -4), b = readFileSync(new URL(arquivo, PASTA_HD)), leitor = new GLTFLoader(); leitor.setMeshoptDecoder(MeshoptDecoder);
+  const { scene } = await leitor.parseAsync(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), '');
+  const cena = MUTANTE === 'pedra-esticada' ? scene : acerta(id, scene), soma = {}; cena.updateMatrixWorld(true);
+  cena.traverse((o) => {
+    if (!o.isMesh || !PEDRA.test(o.material.name)) return;
+    const p = o.geometry.attributes.position, uv = o.geometry.attributes.uv, i = o.geometry.index, s = (soma[o.material.name] ||= [0, 0]), V = [0, 1, 2].map(() => new THREE.Vector3());
+    for (let t = 0; t < i.count; t += 3) {
+      const k = [0, 1, 2].map((j) => i.getX(t + j)); k.forEach((v, j) => V[j].fromBufferAttribute(p, v).applyMatrix4(o.matrixWorld));
+      const e1 = V[1].clone().sub(V[0]), e2 = V[2].clone().sub(V[0]), area = e1.clone().cross(e2).length() / 2, [a, b1, c, d] = [uv.getX(k[1]) - uv.getX(k[0]), uv.getY(k[1]) - uv.getY(k[0]), uv.getX(k[2]) - uv.getX(k[0]), uv.getY(k[2]) - uv.getY(k[0])], det = a * d - b1 * c;
+      if (area < 1e-6) continue; s[0] += area;
+      const u = e1.clone().multiplyScalar(d).addScaledVector(e2, -b1).length(), v = e2.clone().multiplyScalar(a).addScaledVector(e1, -c).length();
+      if (Math.abs(det) < 1e-12 || Math.max(u / v, v / u) > 2) s[1] += area;
+    }
+  });
+  for (const [m, [tudo, ruim]] of Object.entries(soma)) if (ruim / tudo > 0.1) esticadas.push(`${id}/${m} ${(100 * ruim / tudo).toFixed(0)}%`);
+}
+cobra('C14', !esticadas.length, `pedra esticada: ${esticadas.join(', ') || 'nenhuma'}`);
 
 /* ---------- C15 ---------- */
+const rotas = W.ctfPoints.map((p) => [p.label, rotaDe(p.x, p.z)]);
+cobra('C15', rotas.length >= BANDEIRAS_MIN && rotas.every(([, r]) => r !== 'centro'), `${rotas.length} bandeiras, piso ${BANDEIRAS_MIN}: ${rotas.map(([l, r]) => `${l} ${r}`).join(', ')}`);
+
+/* ---------- C16 ---------- */
 const cabeEm = (x, z, y) => { sonda.set(x, y, z); g._collide(sonda, 0.38); return Math.hypot(sonda.x - x, sonda.z - z) < 1e-3 && Math.abs(W.groundHeightAt(x, z) - y) < 0.6; };
 const aneis = g.ctfPts.map((p) => {
   const y = W.groundHeightAt(p.x, p.z);
@@ -355,9 +385,9 @@ const aneis = g.ctfPts.map((p) => {
   for (let a = -p.r; a <= p.r; a += 0.25) for (let b = -p.r; b <= p.r; b += 0.25) if (Math.hypot(a, b) <= p.r) { dentro++; if (cabeEm(p.x + a, p.z + b, y)) cabe++; }
   return { p, y, livre: cabe / dentro, centro: cabeEm(p.x, p.z, y) };
 });
-cobra('C15', aneis.every((a) => a.centro && a.livre >= ANEL_LIVRE), `anel onde o corpo cabe, piso ${ANEL_LIVRE * 100}%: ${aneis.map((a) => `${a.p.label} ${(a.livre * 100).toFixed(0)}%${a.centro ? '' : ' (mastro tapado)'}`).join(', ')}`);
+cobra('C16', aneis.every((a) => a.centro && a.livre >= ANEL_LIVRE), `anel onde o corpo cabe, piso ${ANEL_LIVRE * 100}%: ${aneis.map((a) => `${a.p.label} ${(a.livre * 100).toFixed(0)}%${a.centro ? '' : ' (mastro tapado)'}`).join(', ')}`);
 
-/* ---------- C16 ---------- */
+/* ---------- C17 ---------- */
 const RUMOS = 32, CHEGADA = 6;
 const fechadas = [], entradas = aneis.map(({ p, y }) => {
   const livres = Array.from({ length: RUMOS }, (_, k) => k).filter((k) => {
@@ -368,9 +398,9 @@ const fechadas = [], entradas = aneis.map(({ p, y }) => {
   if (!livres.some((a) => livres.some((b) => Math.min(Math.abs(a - b), RUMOS - Math.abs(a - b)) >= RUMOS / 4))) fechadas.push(p.label);
   return `${p.label} ${livres.length}`;
 });
-cobra('C16', !fechadas.length, `rumos livres até o mastro, de ${RUMOS}, a ${CHEGADA} m: ${entradas.join(', ')}; com menos de duas entradas: ${fechadas.join(', ') || 'nenhuma'}`);
+cobra('C17', !fechadas.length, `rumos livres até o mastro, de ${RUMOS}, a ${CHEGADA} m: ${entradas.join(', ')}; com menos de duas entradas: ${fechadas.join(', ') || 'nenhuma'}`);
 
-/* ---------- C17 ---------- */
+/* ---------- C18 ---------- */
 const nomes = g.ctfPts.map((p) => p.label), letras = nomes.join('').length;
-cobra('C17', nomes.every(Boolean) && new Set(nomes).size === nomes.length && letras <= LETRAS_MAX, `${nomes.join(', ')}: ${letras} caracteres, teto ${LETRAS_MAX}`);
+cobra('C18', nomes.every(Boolean) && new Set(nomes).size === nomes.length && letras <= LETRAS_MAX, `${nomes.join(', ')}: ${letras} caracteres, teto ${LETRAS_MAX}`);
 encerra();
