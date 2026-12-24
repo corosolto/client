@@ -373,72 +373,6 @@
   "doisLados": true,
   "escalaNormal": 1
  },
- "palmeira-imperial-longe": {
-  "cor": "models/brasilia-hd/kit/palmeira-imperial-longe.cor.webp",
-  "normal": null,
-  "rugosidade": null,
-  "fator": [
-   1,
-   1,
-   1,
-   1
-  ],
-  "rug": 1,
-  "metal": 0,
-  "emissao": [
-   0,
-   0,
-   0
-  ],
-  "alfa": "MASK",
-  "corte": 0.41999998688697815,
-  "doisLados": false,
-  "escalaNormal": 1
- },
- "arvore-cerrado-longe": {
-  "cor": "models/brasilia-hd/kit/arvore-cerrado-longe.cor.webp",
-  "normal": null,
-  "rugosidade": null,
-  "fator": [
-   1,
-   1,
-   1,
-   1
-  ],
-  "rug": 1,
-  "metal": 0,
-  "emissao": [
-   0,
-   0,
-   0
-  ],
-  "alfa": "MASK",
-  "corte": 0.41999998688697815,
-  "doisLados": false,
-  "escalaNormal": 1
- },
- "arvore-cerrado-b-longe": {
-  "cor": "models/brasilia-hd/kit/arvore-cerrado-b-longe.cor.webp",
-  "normal": null,
-  "rugosidade": null,
-  "fator": [
-   1,
-   1,
-   1,
-   1
-  ],
-  "rug": 1,
-  "metal": 0,
-  "emissao": [
-   0,
-   0,
-   0
-  ],
-  "alfa": "MASK",
-  "corte": 0.41999998688697815,
-  "doisLados": false,
-  "escalaNormal": 1
- },
  "mata-longe": {
   "cor": "models/brasilia-hd/kit/mata-longe.cor.webp",
   "normal": null,
@@ -461,10 +395,54 @@
   "doisLados": false,
   "escalaNormal": 1
  },
+ "metal": {
+  "cor": "models/brasilia-hd/kit/metal.cor.webp",
+  "normal": "models/brasilia-hd/kit/metal.normal.webp",
+  "rugosidade": "models/brasilia-hd/kit/metal.orm.webp",
+  "fator": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rug": 1,
+  "metal": 0.14,
+  "emissao": [
+   0,
+   0,
+   0
+  ],
+  "alfa": "OPAQUE",
+  "corte": 0.5,
+  "doisLados": false,
+  "escalaNormal": 1
+ },
  "concreto": {
   "cor": "models/brasilia-hd/kit/concreto.cor.webp",
   "normal": "models/brasilia-hd/kit/concreto.normal.webp",
   "rugosidade": "models/brasilia-hd/kit/concreto.orm.webp",
+  "fator": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rug": 1,
+  "metal": 0,
+  "emissao": [
+   0,
+   0,
+   0
+  ],
+  "alfa": "OPAQUE",
+  "corte": 0.5,
+  "doisLados": false,
+  "escalaNormal": 1
+ },
+ "miudos": {
+  "cor": "models/brasilia-hd/kit/miudos.cor.webp",
+  "normal": "models/brasilia-hd/kit/miudos.normal.webp",
+  "rugosidade": "models/brasilia-hd/kit/miudos.orm.webp",
   "fator": [
    1,
    1,
@@ -503,28 +481,6 @@
   "alfa": "OPAQUE",
   "corte": 0.5,
   "doisLados": true,
-  "escalaNormal": 1
- },
- "metal": {
-  "cor": "models/brasilia-hd/kit/metal.cor.webp",
-  "normal": "models/brasilia-hd/kit/metal.normal.webp",
-  "rugosidade": "models/brasilia-hd/kit/metal.orm.webp",
-  "fator": [
-   1,
-   1,
-   1,
-   1
-  ],
-  "rug": 1,
-  "metal": 0.14,
-  "emissao": [
-   0,
-   0,
-   0
-  ],
-  "alfa": "OPAQUE",
-  "corte": 0.5,
-  "doisLados": false,
   "escalaNormal": 1
  },
  "sebe": {
@@ -910,5 +866,277 @@
    0.63,
    0.6
   ]
+ },
+ "marcas": {
+  "cor": "models/brasilia-hd/kit/marcas.cor.webp",
+  "normal": "models/brasilia-hd/kit/marcas.normal.webp",
+  "rugosidade": null,
+  "fator": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rug": 0.88,
+  "metal": 0,
+  "emissao": [
+   0,
+   0,
+   0
+  ],
+  "alfa": "BLEND",
+  "corte": 0.5,
+  "doisLados": false,
+  "escalaNormal": 1,
+  "recortes": {
+   "oleo-1": [
+    0.61914,
+    0.01758,
+    0.7876,
+    0.14063,
+    1.3,
+    0.95
+   ],
+   "oleo-2": [
+    0.52539,
+    0.41113,
+    0.65967,
+    0.51563,
+    0.9,
+    0.7
+   ],
+   "oleo-3": [
+    0.43896,
+    0.14844,
+    0.63818,
+    0.22315,
+    1.6,
+    0.6
+   ],
+   "oleo-4": [
+    0.44531,
+    0.23486,
+    0.55273,
+    0.32471,
+    0.6,
+    0.5
+   ],
+   "pneu-1": [
+    0.47021,
+    0.89941,
+    0.92822,
+    0.93603,
+    4,
+    0.32
+   ],
+   "pneu-2": [
+    0.38037,
+    0.74902,
+    0.74707,
+    0.82471,
+    3.2,
+    0.66
+   ],
+   "pneu-3": [
+    0.68945,
+    0.63965,
+    0.98926,
+    0.74121,
+    2.8,
+    0.95
+   ],
+   "escorrido-1": [
+    0.22705,
+    0.23096,
+    0.4375,
+    0.32471,
+    1.8,
+    0.8
+   ],
+   "escorrido-2": [
+    0.00391,
+    0.00391,
+    0.19238,
+    0.07129,
+    1.4,
+    0.5
+   ],
+   "escorrido-3": [
+    0.35889,
+    0.52344,
+    0.61621,
+    0.59375,
+    2.2,
+    0.6
+   ],
+   "sujeira-junta-1": [
+    0.68945,
+    0.94678,
+    0.97852,
+    0.99609,
+    2,
+    0.34
+   ],
+   "sujeira-junta-2": [
+    0.35889,
+    0.70361,
+    0.68164,
+    0.74121,
+    2.4,
+    0.28
+   ],
+   "sujeira-junta-3": [
+    0.75488,
+    0.75586,
+    0.979,
+    0.82471,
+    1.5,
+    0.46
+   ],
+   "sujeira-junta-4": [
+    0.8335,
+    0.14697,
+    0.98779,
+    0.27051,
+    1,
+    0.8
+   ],
+   "trinca-1": [
+    0.00391,
+    0.79346,
+    0.37256,
+    0.87109,
+    2,
+    0.42
+   ],
+   "trinca-2": [
+    0.00391,
+    0.38867,
+    0.25781,
+    0.53272,
+    1.5,
+    0.85
+   ],
+   "trinca-3": [
+    0.646,
+    0.21533,
+    0.82568,
+    0.39502,
+    0.95,
+    0.95
+   ],
+   "remendo-1": [
+    0.68066,
+    0.40283,
+    0.97949,
+    0.63184,
+    1.5,
+    1.15
+   ],
+   "remendo-2": [
+    0.22705,
+    0.03516,
+    0.43115,
+    0.22315,
+    1,
+    0.92
+   ],
+   "folhas-1": [
+    0.26563,
+    0.33252,
+    0.51758,
+    0.51563,
+    1.1,
+    0.8
+   ],
+   "folhas-2": [
+    0.00391,
+    0.0791,
+    0.21924,
+    0.22266,
+    0.9,
+    0.6
+   ],
+   "folhas-3": [
+    0.35889,
+    0.60156,
+    0.67285,
+    0.6958,
+    1.4,
+    0.42
+   ],
+   "bitucas-1": [
+    0.00391,
+    0.23047,
+    0.21924,
+    0.38086,
+    0.6,
+    0.42
+   ],
+   "bitucas-2": [
+    0.43896,
+    0.01172,
+    0.61133,
+    0.14063,
+    0.48,
+    0.36
+   ],
+   "petalas-ipe": [
+    0.00391,
+    0.54053,
+    0.35107,
+    0.78565,
+    1.7,
+    1.2
+   ],
+   "chiclete-1": [
+    0.8335,
+    0.27832,
+    0.98877,
+    0.39502,
+    0.6,
+    0.45
+   ],
+   "chiclete-2": [
+    0.79541,
+    0.03857,
+    0.9126,
+    0.13916,
+    0.42,
+    0.36
+   ],
+   "faixa-tracejada": [
+    0.00391,
+    0.94385,
+    0.5874,
+    0.9668,
+    4.04,
+    0.16
+   ],
+   "faixa-continua": [
+    0.00391,
+    0.97461,
+    0.68164,
+    0.99609,
+    5.04,
+    0.16
+   ],
+   "zebra": [
+    0.47021,
+    0.83252,
+    0.90576,
+    0.8916,
+    3.24,
+    0.44
+   ],
+   "retencao": [
+    0.00391,
+    0.87891,
+    0.4624,
+    0.93603,
+    3.54,
+    0.44
+   ]
+  }
  }
 }

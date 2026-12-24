@@ -247,7 +247,7 @@ export function buildBrasiliaHd(scene, T) {
   sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05;
   aplicaSombraSol(sun);
 
-  const acervo = acervoPronto(), veste = acervo && vestePraca(acervo, LUGARES, root, { ambiente: scene.background?.isTexture ? scene.background : null, sol: sun });
+  const acervo = acervoPronto(), veste = acervo && vestePraca(acervo, LUGARES, root, { ambiente: scene.background?.isTexture ? scene.background : null, sol: sun, alturaEm: groundHeightAt });
   if (veste) occluders.push(...veste.seguraTiro);
   const recursos = malhasDosLugares(root, occluders, veste);
 
