@@ -19,20 +19,20 @@
 
    uso: node tools/eval/regen-check.mjs [--mutante=ligado|semkill]
    ═══════════════════════════════════════════════════════════════════════════════════ */
-import fs from 'node:fs';
 import { bootGame, initTextures } from './harness.mjs';
+import { codigoDoJogo } from './lib/codigo-do-jogo.mjs';
 
 const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
 const falhas = [];
 
 /* ── REGEN1/REGEN3: a DECLARAÇÃO ──────────────────────────────────────────────────── */
-let fonte = fs.readFileSync('public/js/game.js', 'utf8');
+let fonte = codigoDoJogo();
 if (MUT === 'ligado') fonte = fonte.replace(/const REGEN = QS\.get\('regen'\) === '1'/, "const REGEN = QS.get('regen') !== '0'");
 if (MUT === 'semkill') fonte = fonte.replace(/const REGEN = QS\.get\('regen'\) === '1'/, 'const REGEN = false');
 
 {
   const m = fonte.match(/const REGEN = ([^,;]+)/);
-  if (!m) falhas.push('REGEN1 a constante REGEN sumiu de game.js');
+  if (!m) falhas.push('REGEN1 a constante REGEN sumiu do jogo');
   else {
     const expr = m[1].trim();
     if (!/=== '1'/.test(expr)) falhas.push(`REGEN1 o padrão da regeneração NÃO está desligado: \`REGEN = ${expr}\` (o dono vetou em 05/08; só \`?regen=1\` pode ligar)`);

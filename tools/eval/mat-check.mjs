@@ -278,7 +278,7 @@ function medeFumaca(g, mapId) {
   const lumLin = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
   const ceu = skyRadiance(mapId);   // a MESMA função que o jogo usa (bloom.js) — sem cópia
   const fonteCeu = 'bloom.js skyRadiance(' + mapId + ') — AERIAL, medida por r3_fog.py';
-  const cSm = s.sprites[0].material.color;
+  const cSm = s.sprites.map((x) => x.material.color).sort((x, y) => lumLin(y) - lumLin(x))[0];   // o mais claro dos sprites
   return {
     sprites: s.sprites.length, raio: round(s.radius, 2), duracao: round(s.dur, 1),
     corSprite: '#' + cSm.getHexString(),

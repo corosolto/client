@@ -1,6 +1,6 @@
 // Resposta de fogo do guarda durante/depois do reagrupamento, sem abrir mão de LOS.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { jogoCom } from './lib/codigo-do-jogo.mjs';
 import { Game as BaseGame, PCHAR, initTextures, renderer, sfx, seedRandom } from './harness.mjs';
 
 const mutation = process.argv.find(arg => arg.startsWith('--mutante='))?.slice(10) || null;
@@ -21,13 +21,7 @@ if (mutation) {
     ],
   };
   assert.ok(Object.hasOwn(edits, mutation), 'mutante conhecido');
-  const [before, after] = edits[mutation];
-  const url = new URL('../../public/js/game.js', import.meta.url);
-  let source = readFileSync(url, 'utf8');
-  assert.equal(source.split(before).length - 1, 1, 'mutação tem alvo real único');
-  source = source.replace(before, after).replace(/from\s+(['"])([^'"]+)\1/g, (_, quote, spec) =>
-    'from ' + JSON.stringify(spec.startsWith('.') ? new URL(spec, url).href : import.meta.resolve(spec)));
-  ({ Game } = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64')));
+  ({ Game } = await jogoCom([edits[mutation]]));
   console.log('Mutação aplicada: ' + mutation);
 }
 

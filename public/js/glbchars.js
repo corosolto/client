@@ -2386,8 +2386,9 @@ class CharController {
         while (d < -Math.PI) d += 2 * Math.PI;
         const teto = 0.61;   // 35°
         const excesso = Math.max(0, Math.abs(d) - teto) * Math.sign(d);
-        this._yawAtraso += excesso + d * Math.min(1, dt * 3.2);
-        const lag = Math.max(-teto, Math.min(teto, yaw - this._yawAtraso));
+        const resta = d - excesso - d * Math.min(1, dt * 3.2);
+        this._yawAtraso = yaw - resta;   // yaw que dá a volta em ±180° não pode virar atraso eterno
+        const lag = Math.max(-teto, Math.min(teto, resta));
         this.yawLag = lag;
         if (Math.abs(lag) > 1e-3) _deltaMundo(torso.hips, 0, 1, 0, -lag);
       }
