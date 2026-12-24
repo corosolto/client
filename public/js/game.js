@@ -815,7 +815,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     // docs/RIG-PEGA-ARMA.md.
     this.camView = ['first', 'third', 'shoulder'].includes(settings.camView) ? settings.camView : 'first';
     this.playerTP = null;
-    this.camera3p = camera3p;   // ?camera3p=2, montada por quem abre a partida; null é a câmera de sempre
+    this.camera3p = camera3p;   // montada por quem abre a partida; null (?camera3p=0) é a câmera antiga
     this.emoteOpen = false; this.emoteCam = null; this._emoteMod = null; this._emoteAtual = null;
     this._tpWeapon = null;
     this._tpDead = false;

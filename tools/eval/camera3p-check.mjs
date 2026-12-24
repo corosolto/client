@@ -1,4 +1,4 @@
-/* A câmera de 3ª pessoa de `?camera3p=2` põe o corpo onde o Fortnite põe, sem mudar o tiro?
+/* A câmera de 3ª pessoa põe o corpo onde o Fortnite põe, sem mudar o tiro?
    As faixas saíram de 22 quadros públicos de 1280×720; pixel, quadro e endereço estão em
    _artifacts/arma-na-mao-etapa5-20261224/medidas/fortnite/MEDIDAS.md e resumidos em docs/CAMERA-3P.md.
    Medidas em % da altura da tela, porque o jogo abre em 3:2 e em 16:9 com o mesmo campo de visão vertical, e com o
@@ -10,10 +10,10 @@
        com alvo a 3 m, de olhos no chão e com parede encostada no ombro, dos dois lados; o lobisomem, o corpo mais largo, entra no de 3 m.
    TC4 em quatro mapas do jogo a câmera não atravessa parede, pano nem chão, e o plano de corte entra na parede em no máximo 1 caso em mil.
    TC5 correndo e virando nesses mapas ela não vai e volta em menos de 100 ms mais que metade das vezes de hoje.
-   TC6 o tiro é o mesmo com e sem a chave: olho, direção, campo de visão do jogo, precisão e munição, quadro a quadro.
+   TC6 o tiro é o mesmo com ela e com `?camera3p=0`: olho, direção, campo de visão do jogo, precisão e munição, quadro a quadro.
    TC7 a cruz cai onde o tiro bate e o vão da mira aberta mostra o cone de verdade; a cápsula sai de
        perto da arma, e não colada na lente; na tela o campo de visão é o de docs/CAMERA-3P.md.
-   TC8 sem a chave não há câmera nova; com ela, 1ª pessoa e ombro ficam como hoje, e o zoom volta a 1 ao sair.
+   TC8 ela nasce ligada e `?camera3p=0` volta à antiga; com ela, 1ª pessoa e ombro ficam como hoje, e o zoom volta a 1 ao sair.
    TC9 com luneta a câmera vai ao olho; sem luneta a mira fecha em 0,11 s sem passar do ponto; degrau não vira solavanco.
    Uso: node --no-warnings tools/eval/camera3p-check.mjs [--hoje] [--mutante=nome] [--self-test] */
 import { readFileSync } from 'node:fs'; import { registerHooks } from 'node:module';
@@ -37,7 +37,8 @@ const MUTANTES = {
   'mexe-no-fov': ['TC6', CAM, 'cam.zoom = z; cam.updateProjectionMatrix();', 'cam.fov /= z; cam.updateProjectionMatrix();'],
   'vao-de-hoje': ['TC7', JOGO, ' * (this.camera3p?.base ?? 1) * innerHeight', ' * innerHeight'],
   'capsula-na-lente': ['TC7', 'js/efeitos.js', 'this.camera3p?.capsula(this, c.m.position);', ''],
-  'ligada-sempre': ['TC8', CAM, "get('camera3p') === '2'", "get('camera3p') !== '9'"],
+  'ligada-sempre': ['TC8', CAM, "get('camera3p') === '0'", "get('camera3p') === '9'"],
+  'nasce-desligada': ['TC8', CAM, "get('camera3p') === '0'", "get('camera3p') !== '2'"],
   'zoom-fica': ['TC8', CAM, "if (g.camView !== 'third') { if (this.base === 1) return; this.base = 1; }", ''],
   'luneta-no-ombro': ['TC9', CAM, 'WEAPONS[p.weapon]?.scope ? k : 0', '0'],
   'degrau-seco': ['TC9', CAM, 'DEGRAU = 14', 'DEGRAU = 1e4'],
@@ -119,18 +120,18 @@ if (vale('TC6') || vale('TC7')) {
       if (b) { const v = b.point.clone().sub(g.camera.position), d = v.length(); v.normalize(); g.ray.set(g.camera.position, v); g.ray.far = d - 0.05; if (!g.ray.intersectObjects(g.world.occluders, false).length) { medidos++; desvio = Math.max(desvio, v.angleTo(q) * G); } }
       if (g.el.crosshair.classList.contains('prec')) { const ch = parseFloat(x['--ch']), f = g.camera.projectionMatrix.elements[5] / (g.camera.zoom || 1) * (g.camera3p?.base ?? 1); (l.vaos ||= []).push([ch, f]); } }
     g.dispose(); return { l, campo, desvio, medidos, capsula, vaos: l.vaos || [], camera: !!g.camera3p }; };
-  const a = roda(''), b = roda('?camera3p=2'), igual = a.l.length === b.l.length && a.l.every((x, i) => x.length === b.l[i].length && x.every((y, j) => y === b.l[i][j])), tiros = a.l.filter((x) => x[0] === 'tiro').length;
-  if (vale('TC6')) regra('TC6', igual && tiros >= 10, `${a.l.length - tiros} quadros e ${tiros} tiros com a chave ligada e desligada: ${igual ? 'iguais' : 'diferentes'} em lugar, direção, campo de visão, precisão, recuo e munição`);
+  const a = roda('?camera3p=0'), b = roda(''), igual = a.l.length === b.l.length && a.l.every((x, i) => x.length === b.l[i].length && x.every((y, j) => y === b.l[i][j])), tiros = a.l.filter((x) => x[0] === 'tiro').length;
+  if (vale('TC6')) regra('TC6', igual && tiros >= 10, `${a.l.length - tiros} quadros e ${tiros} tiros com a câmera nova e com a antiga: ${igual ? 'iguais' : 'diferentes'} em lugar, direção, campo de visão, precisão, recuo e munição`);
   if (vale('TC7')) { const r = b.vaos.map(([ch, f], i) => [ch, a.vaos[i][0] * f / a.vaos[i][1]]).filter(([ch, quer]) => ch > 2.05 && ch < 25.9 && quer < 25.9), erro = Math.max(0, ...r.map(([ch, quer]) => Math.abs(ch - quer)));
     regra('TC7', b.camera && b.medidos > 100 && b.desvio <= 0.1 && r.length > 10 && erro <= 0.15 && b.capsula <= 0.7 && dentro(b.campo.quadril, (x) => x, 54, 56) && dentro(b.campo.mira, (x) => x, 43, 45), `a cruz fica a ${b.desvio.toFixed(2)}° do ponto que o tiro acerta em ${b.medidos} quadros (≤0,1) e o vão da mira aberta difere ${erro.toFixed(2)} px do cone em ${r.length} (≤0,15); a cápsula nasce a ${b.capsula.toFixed(2)} m do olho (≤0,7; hoje ${a.capsula.toFixed(2)}); campo de visão do quadril ${faixa(b.campo.quadril, (x) => x)}° e mirando ${faixa(b.campo.mira, (x) => x)}° (55 e 44, ±1; hoje ${faixa(a.campo.quadril, (x) => x)} e ${faixa(a.campo.mira, (x) => x)})`); }
 }
 
 if (vale('TC8')) {
-  const cria = (busca) => { globalThis.location.search = busca; const g = partida('posto_treta', 'first', busca), tem = !!g.camera3p; g.dispose(); return tem; }, chaves = ['', '?camera3p=1', '?porte=1234', '?camera3p=2'].map(cria);
-  const passa = /montaHud, camera3p,/.test(fonte('js/main.js')) && /const camera3p = params\.has\('camera3p'\) \? await import\('\.\/camera3p\.js'\)/.test(fonte('js/main.js'));
+  const cria = (busca) => { globalThis.location.search = busca; const g = partida('posto_treta', 'first', busca), tem = !!g.camera3p; g.dispose(); return tem; }, chaves = ['', '?camera3p=0', '?porte=0', '?camera3p=2'].map(cria);
+  const passa = /montaHud, camera3p,/.test(fonte('js/main.js')) && /const camera3p = await import\('\.\/camera3p\.js'\)/.test(fonte('js/main.js'));
   const trilha = (busca) => { const g = partida('posto_treta', 'third', busca), p = g.player, l = []; for (let i = 0; i < 20; i++) g.update(DT); for (const modo of ['first', 'shoulder']) { g.setCamView(modo); for (let i = 0; i < 60; i++) { p.yaw += 0.03; p.scoped = i > 30; p.hp = 1e9; g.update(DT); if (i) l.push([...g.camera.position.toArray(), ...g.camera.quaternion.toArray(), g.camera.zoom, g.camera.fov]); } p.scoped = false; g.setCamView('third'); for (let i = 0; i < 20; i++) g.update(DT); } g.dispose(); return l; };
-  const a = trilha(''), b = trilha('?camera3p=2'), igual = a.every((x, i) => x.every((y, j) => Math.abs(y - b[i][j]) < 1e-12));
-  regra('TC8', String(chaves) === 'false,false,false,true' && passa && igual, `a câmera nova existe sem chave/=1/só porte/=2: ${chaves.map((x) => (x ? 'sim' : 'não')).join('/')} (não/não/não/sim); a abertura da partida ${passa ? 'entrega' : 'não entrega'} a câmera ao jogo; 1ª pessoa e ombro com a chave: ${igual ? 'iguais a hoje' : 'diferentes de hoje'}`);
+  const a = trilha('?camera3p=0'), b = trilha(''), igual = a.every((x, i) => x.every((y, j) => Math.abs(y - b[i][j]) < 1e-12));
+  regra('TC8', String(chaves) === 'true,false,true,true' && passa && igual, `a câmera nova existe sem chave/=0/com porte=0/=2: ${chaves.map((x) => (x ? 'sim' : 'não')).join('/')} (sim/não/sim/sim); a abertura da partida ${passa ? 'entrega' : 'não entrega'} a câmera ao jogo; 1ª pessoa e ombro com ela: ${igual ? 'iguais à antiga' : 'diferentes da antiga'}`);
 }
 
 if (vale('TC9')) {

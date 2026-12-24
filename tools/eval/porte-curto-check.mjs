@@ -25,7 +25,7 @@
      Acaba nos mesmos 0,65 s.
    - FA4 no golpe a lâmina aparece: cabo (612,358) e ponta (815,270) em faca-golpe.png, 221 px num corpo de 888; parada (398,535) e (580,340) em
      faca-parado.png, 267 num de 996. Na câmera da prancha ela mede 0,93 do que mede parada; apontada para dentro media 0,20. Corte no meio, 0,57.
-   - FA5 quem golpeia vê a faca, na câmera de hoje e na de `?camera3p=2`: em média tanto quanto o corpo de hoje na mesma câmera, e nunca menos de 29 px, o menor
+   - FA5 quem golpeia vê a faca, na câmera de hoje e na nova: em média tanto quanto o corpo de hoje na mesma câmera, e nunca menos de 29 px, o menor
      valor de hoje no meio dele. Com o braço da prancha ela passava 8 quadros atrás do próprio corpo.
    - GR1 granada equipada pelas funções do jogo: ela aparece com as pontas da direita a no máximo 3 cm dela (PT4) e a arma some.
    - GR2 ao guardar, a arma volta: mesma pegada (1°) e mesmas mãos.

@@ -2199,7 +2199,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   } catch (e) { console.error('preload da partida falhou parcialmente', e); }
   if (lancamentoPerdeu(meuLancamento)) return;
   if (sessao) await preloadMapProps(mapaPartida.props || [], { required: true });
-  const camera3p = params.has('camera3p') ? await import('./camera3p.js').then((m) => m.camera3pNova()).catch(() => null) : null;   // sem a chave o boot não baixa a câmera
+  const camera3p = await import('./camera3p.js').then((m) => m.camera3pNova()).catch(() => null);   // desce com a partida, fora do boot
   if (introAbort.signal.aborted || lancamentoPerdeu(meuLancamento)) return;
   if (ehMapaJavaporcos((typeof mapaLancamento !== 'undefined' ? mapaLancamento : currentMap)) && !continuaPartida && (!testMode || params.get('hordeintro') === '1')) {
     window.__gameLaunch?.ready('partida');

@@ -1,8 +1,8 @@
 # Câmera de 3ª pessoa no enquadramento do Fortnite
 
-`?camera3p=2` troca a câmera do modo `third`. Desligada por padrão. O modo `shoulder` e a 1ª pessoa não mudam.
+É a câmera do modo `third`; `?camera3p=0` volta à antiga. O modo `shoulder` e a 1ª pessoa não mudam.
 Código em `public/js/camera3p.js`, chamado por `_updatePlayerTPCamera` em `public/js/game.js`; régua `npm run eval:camera3p`.
-O `main.js` só baixa esse módulo com a chave: o boot está a poucas requisições do teto de `eval:bootorcamento`.
+O `main.js` só baixa esse módulo ao abrir a partida: o boot está a poucas requisições do teto de `eval:bootorcamento`.
 
 ## Por que
 
