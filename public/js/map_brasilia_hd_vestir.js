@@ -4,6 +4,7 @@ import { MANCHA, kitDeMateriais, montaPeca } from './map_brasilia_hd_pecas.js';
 import { postosDasPecas, postosDasArvores, postosDoHorizonte, postosDoCinturao } from './map_brasilia_hd_postos.js';
 import { pisoDePedra, areaLisa, comMancha, comPedraTorta } from './map_brasilia_hd_chao.js';
 import { bosque } from './map_brasilia_hd_arvores.js';
+import { canteirosDeGrama, meioFio, terraNaBeira, capim } from './map_brasilia_hd_bordas.js';
 import { espelhosDagua } from './map_brasilia_hd_agua.js';
 import { saloes } from './map_brasilia_hd_saloes.js';
 import { placeProp } from './mapprops.js';
@@ -60,6 +61,11 @@ export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm }) {
   };
   for (const [id, postos] of Object.entries(plantas)) planta(id, NIVEIS, postos);
   const soTronco = bosques.length === 3;
+  const canteiros = canteirosDeGrama(lugares), naGrama = plantas['palmeira-imperial'].concat(plantas['arvore-cerrado'], plantas['arvore-cerrado-b']).flatMap((p) => { const v = canteiros.find((c) => p.x > c.x0 && p.x < c.x1 && p.z > c.z0 && p.z < c.z1); return v ? [{ x: p.x, z: p.z, y: v.y1 }] : []; });
+  poe(meioFio(canteiros, METROS['chao-guia']), chaoDe('guia'), 'hd-meio-fio').userData.nonSolidSurface = true;
+  const terra = kit.material('terra', true).clone(); desfazer.push(() => terra.dispose()); Object.assign(terra, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+  poe(terraNaBeira(canteiros, naGrama, 1.2), terra, 'hd-terra').userData.nonSolidSurface = true;
+  const mato = capim(canteiros, naGrama, kit.material('folhagem')); root.add(mato.grupo); desfazer.push(mato.desfaz);
   for (const [id, postos] of Object.entries(postosDoHorizonte())) planta(id, ['-medio', '-medio', '-longe'], postos, 0);
   if (acervo.cenas.get('cinturao')) {
     const fita = montaPeca('cinturao', acervo.cenas.get('cinturao'), kit, postosDoCinturao());

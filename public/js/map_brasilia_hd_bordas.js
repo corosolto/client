@@ -1,0 +1,75 @@
+/* Encontros de material da Praça HD: meio-fio, terra e capim na beira da grama. */
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { uvEmMetros } from './map_brasilia_hd_chao.js';
+
+const GUIA = 0.14, ALTO = 0.07, TERRA = 0.7;
+const sorte = (x, z, k = 0) => { const s = Math.sin(x * 12.9898 + z * 78.233 + k * 37.719) * 43758.5453; return s - Math.floor(s); };
+const caixa = (x0, x1, y0, y1, z0, z1) => new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+/* Touceiras de capim no atlas de folhagem, em fração da imagem: u0, v0, u1, v1. */
+const CAPIM = [[1222 / 2048, 407 / 2048, 1636 / 2048, 733 / 2048], [1642 / 2048, 425 / 2048, 2044 / 2048, 757 / 2048]];
+
+export const canteirosDeGrama = (lugares) => lugares.find((l) => l.id === 'jardins').volumes.filter((v) => v.y1 > 0.04);
+
+export function meioFio(canteiros, metros) {
+  const partes = canteiros.flatMap(({ x0, x1, z0, z1, y1 }) => [
+    caixa(x0, x1, 0, y1 + ALTO, z0, z0 + GUIA), caixa(x0, x1, 0, y1 + ALTO, z1 - GUIA, z1),
+    caixa(x0, x0 + GUIA, 0, y1 + ALTO, z0 + GUIA, z1 - GUIA), caixa(x1 - GUIA, x1, 0, y1 + ALTO, z0 + GUIA, z1 - GUIA),
+  ]);
+  const geo = mergeGeometries(partes); for (const p of partes) p.dispose();
+  uvEmMetros(geo, metros); return geo;
+}
+
+/* Terra que some para dentro da grama: a transparência mora na cor do vértice. `troncos`: [{ x, z }]. */
+export function terraNaBeira(canteiros, troncos, metros) {
+  const pos = [], cor = [], ind = [], poe = (x, y, z, a) => { pos.push(x, y, z); cor.push(1, 1, 1, a); return pos.length / 3 - 1; };
+  const tira = (ax, az, bx, bz, nx, nz, y) => {
+    const comp = Math.hypot(bx - ax, bz - az), n = Math.ceil(comp / 0.8); let antes = null;
+    for (let k = 0; k <= n; k++) {
+      const x = ax + (bx - ax) * k / n, z = az + (bz - az) * k / n, f = TERRA * (0.45 + 0.9 * sorte(x, z, 1)), agora = [poe(x, y, z, 0.95), poe(x + nx * f * 0.35, y, z + nz * f * 0.35, 0.6), poe(x + nx * f, y, z + nz * f, 0)];
+      if (antes) for (const j of [0, 1]) ind.push(antes[j], antes[j + 1], agora[j], agora[j], antes[j + 1], agora[j + 1]);
+      antes = agora;
+    }
+  };
+  for (const { x0, x1, z0, z1, y1 } of canteiros) {
+    const y = y1 + 0.008, a = x0 + GUIA, b = x1 - GUIA, c = z0 + GUIA, d = z1 - GUIA;
+    tira(a, c, b, c, 0, 1, y); tira(b, d, a, d, 0, -1, y); tira(a, d, a, c, 1, 0, y); tira(b, c, b, d, -1, 0, y);
+  }
+  for (const t of troncos) {
+    const y = t.y + 0.01, meio = poe(t.x, y, t.z, 1), GOMOS = 14, aro = [];
+    for (let k = 0; k < GOMOS; k++) { const g = k / GOMOS * Math.PI * 2, f = 0.95 + 0.7 * sorte(t.x + k, t.z, 3); aro.push([poe(t.x + Math.cos(g) * 0.6, y, t.z + Math.sin(g) * 0.6, 0.85), poe(t.x + Math.cos(g) * f, y, t.z + Math.sin(g) * f, 0)]); }
+    aro.forEach(([p, q], k) => { const [r, s] = aro[(k + 1) % GOMOS]; ind.push(meio, r, p, p, r, s, p, s, q); });
+  }
+  const geo = new THREE.BufferGeometry(), n = new Float32Array(pos.length); for (let k = 1; k < n.length; k += 3) n[k] = 1;
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(n, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(cor, 4)); geo.setIndex(ind);
+  uvEmMetros(geo, metros); return geo;
+}
+
+/* Touceira: três cartas cruzadas com a normal para cima, para o sol não riscar o encontro delas. */
+function touceira([u0, v0, u1, v1]) {
+  const cartas = [0, 1, 2].map((k) => {
+    const g = new THREE.PlaneGeometry(0.5, 0.4).translate(0, 0.19, 0).rotateY(k * Math.PI / 3), uv = g.attributes.uv, n = g.attributes.normal;
+    for (let i = 0; i < 4; i++) { uv.setXY(i, uv.getX(i) ? u1 : u0, uv.getY(i) ? v0 : v1); n.setXYZ(i, 0, 1, 0); }
+    return g;
+  });
+  const geo = mergeGeometries(cartas); for (const c of cartas) c.dispose();
+  return geo;
+}
+
+export function capim(canteiros, troncos, mat) {
+  const grupo = new THREE.Group(), postos = [[], []], obj = new THREE.Object3D();
+  const poe = (x, y, z, e) => postos[sorte(x, z, 5) < 0.5 ? 0 : 1].push([x, y, z, sorte(x, z, 6) * 6.28, e]);
+  for (const { x0, x1, z0, z1, y1 } of canteiros) {
+    const beira = (ax, az, bx, bz, nx, nz) => { const comp = Math.hypot(bx - ax, bz - az); for (let d = 0.3; d < comp; d += 0.42) { const x = ax + (bx - ax) * d / comp, z = az + (bz - az) * d / comp, s = sorte(x, z, 2); if (s < 0.42) continue; const f = 0.2 + 0.5 * sorte(x, z, 3) ** 2; poe(x + nx * f, y1 - 0.02, z + nz * f, 0.4 + 0.75 * sorte(x, z, 4)); } };
+    beira(x0, z0, x1, z0, 0, 1); beira(x0, z1, x1, z1, 0, -1); beira(x0, z0, x0, z1, 1, 0); beira(x1, z0, x1, z1, -1, 0);
+    for (let k = 0; k < (x1 - x0) * (z1 - z0) / 5; k++) poe(x0 + 0.5 + sorte(k, x0 + z0, 7) * (x1 - x0 - 1), y1 - 0.02, z0 + 0.5 + sorte(k, x1 + z1, 8) * (z1 - z0 - 1), 0.3 + 0.45 * sorte(k, z0, 9));
+  }
+  for (const t of troncos) for (let k = 0; k < 7; k++) { const g = sorte(t.x + k, t.z, 1) * 6.28, f = 0.42 + 0.35 * sorte(t.x, t.z + k, 2); poe(t.x + Math.cos(g) * f, t.y - 0.02, t.z + Math.sin(g) * f, 0.45 + 0.6 * sorte(t.x - k, t.z, 4)); }
+  const malhas = CAPIM.map((recorte, i) => {
+    const m = new THREE.InstancedMesh(touceira(recorte), mat, postos[i].length);
+    postos[i].forEach(([x, y, z, ang, e], k) => { obj.position.set(x, y, z); obj.rotation.y = ang; obj.scale.set(e, e * (0.8 + 0.5 * sorte(x, z, 10)), e); obj.updateMatrix(); m.setMatrixAt(k, obj.matrix); });
+    m.name = `hd-capim-${i}`; m.receiveShadow = true; m.computeBoundingSphere(); grupo.add(m); return m;
+  });
+  grupo.traverse((o) => { o.userData.nonSolidSurface = true; });
+  return { grupo, desfaz() { grupo.removeFromParent(); for (const m of malhas) { m.geometry.dispose(); m.dispose(); } } };
+}
