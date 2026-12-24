@@ -1,12 +1,12 @@
 /* Pente do fuzil fora da arma na 3ª pessoa. O GLB é uma malha só, mas o pente é uma ilha solta dentro dela:
-   a separação acontece uma vez por arma, com dois índices novos sobre os mesmos vértices. */
+   a separação acontece uma vez por arma, com dois índices novos sobre os mesmos vértices. Onde ele está fundido no corpo, `corta` corta a malha no topo da caixa. */
 import * as THREE from 'three';
 
-const SOLDA_M = 1e-4, FOLGA_M = 0.002, ENTRA_M = 0.022;   // ENTRA_M: quanto o pente entra no receptor acima da caixa
-const _geos = new WeakMap();   // geometria inteira → { sem, pente }
+const SOLDA_M = 1e-4, FOLGA_M = 0.002, ENTRA_M = 0.022, LE = ['getX', 'getY', 'getZ', 'getW'];   // ENTRA_M: quanto o pente entra no receptor acima da caixa
+const _geos = new WeakMap(), _juntas = new WeakMap();   // geometria inteira → { sem, pente }
 
-/* Triângulos das ilhas que cabem na `caixa` do pente ([z inicial, z final, topo em y, até onde ele tem de descer], metros no espaço da arma). */
-function separa(geo, naArma, [z0, z1, topo, fundo = topo - ENTRA_M]) {
+/* Triângulos das ilhas que cabem na `caixa` do pente ([z inicial, z final, topo em y, até onde ele tem de descer, piso em y], metros no espaço da arma). */
+function separa(geo, naArma, [z0, z1, topo, fundo = topo - ENTRA_M, piso = -Infinity], corta) {
   const P = geo.attributes.position, I = geo.index, n = I ? I.count : P.count, v = (i) => (I ? I.getX(i) : i);
   const p = new THREE.Vector3(), solda = new Map(), id = new Uint32Array(P.count), pai = [], caixas = new Map();
   const raiz = (x) => { while (pai[x] !== x) { pai[x] = pai[pai[x]]; x = pai[x]; } return x; };
@@ -22,12 +22,35 @@ function separa(geo, naArma, [z0, z1, topo, fundo = topo - ENTRA_M]) {
     if (!caixas.has(r)) caixas.set(r, new THREE.Box3());
     caixas.get(r).expandByPoint(p.fromBufferAttribute(P, v(i)).applyMatrix4(naArma));
   }
-  const ePente = (c) => c.min.z > z0 - FOLGA_M && c.max.z < z1 + FOLGA_M && c.max.y < topo + ENTRA_M && c.min.y < fundo;
-  const sem = [], so = [];
-  for (let i = 0; i < n; i += 3) (ePente(caixas.get(raiz(id[v(i)]))) ? so : sem).push(v(i), v(i + 1), v(i + 2));
+  const ePente = (c) => c.min.z > z0 - FOLGA_M && c.max.z < z1 + FOLGA_M && c.max.y < topo + ENTRA_M && c.min.y < fundo && c.min.y > piso;
+  const sem = [], so = [], novos = [];   // `novos`: vértices do corte, [de, para, quanto]
+  const pe = (i) => p.fromBufferAttribute(P, i).applyMatrix4(naArma);
+  const parte = (t) => {   // o triângulo que passa da caixa para o receptor é cortado em `topo`
+    const h = t.map((i) => pe(i).y), z = t.map((i) => pe(i).z), baixo = [], alto = [], cabe = [];
+    for (let i = 0; i < 3; i++) {
+      const j = (i + 1) % 3, k = (topo - h[i]) / (h[j] - h[i]);
+      if (h[i] < topo) { baixo.push(t[i]); cabe.push(z[i]); } else alto.push(t[i]);
+      if ((h[i] < topo) !== (h[j] < topo)) { const q = P.count + novos.length; novos.push([t[i], t[j], k]); baixo.push(q); alto.push(q); cabe.push(z[i] + (z[j] - z[i]) * k); }
+    }
+    if (!baixo.length || cabe.some((x) => x < z0 || x > z1)) return sem.push(...t);
+    for (const [l, para] of [[baixo, so], [alto, sem]]) for (let i = 2; i < l.length; i++) para.push(l[0], l[i - 1], l[i]);
+  };
+  for (let i = 0; i < n; i += 3) { const t = [v(i), v(i + 1), v(i + 2)]; if (ePente(caixas.get(raiz(id[t[0]])))) so.push(...t); else if (corta) parte(t); else sem.push(...t); }
   if (!so.length || !sem.length) return null;
-  const com = (lista) => { const g = new THREE.BufferGeometry(); for (const a of Object.keys(geo.attributes)) g.setAttribute(a, geo.attributes[a]); g.setIndex(lista); g.boundingSphere = geo.boundingSphere; return g; };
+  const A = { ...geo.attributes };
+  if (novos.length) for (const a in A) { const o = A[a], k = o.itemSize, l = []; for (let i = 0; i < o.count; i++) for (let c = 0; c < k; c++) l.push(o[LE[c]](i)); for (const [de, para, q] of novos) for (let c = 0; c < k; c++) l.push(l[de * k + c] + (l[para * k + c] - l[de * k + c]) * q); A[a] = new THREE.Float32BufferAttribute(l, k); }
+  const com = (lista) => { const g = new THREE.BufferGeometry(); for (const a in A) g.setAttribute(a, A[a]); g.setIndex(lista); g.boundingSphere = geo.boundingSphere; return g; };
   return { sem: com(sem), pente: com(so) };
+}
+
+// o pente feito em weapons.js é um grupo de caixas: vira uma malha só, no lugar delas
+function junta(grupo) {
+  const malhas = grupo.children.filter((o) => o.isMesh); if (malhas.length < 2) return malhas[0];
+  const chave = malhas[0].geometry; let g = _juntas.get(chave);
+  if (!g) { const I = [], A = {}; let base = 0; g = new THREE.BufferGeometry();
+    for (const m of malhas) { m.updateMatrix(); const k = m.geometry.clone().applyMatrix4(m.matrix); for (let i = 0; i < k.index.count; i++) I.push(base + k.index.getX(i)); base += k.attributes.position.count; for (const a of Object.keys(k.attributes)) (A[a] ||= { n: k.attributes[a].itemSize, l: [] }).l.push(...k.attributes[a].array); }
+    for (const a in A) g.setAttribute(a, new THREE.Float32BufferAttribute(A[a].l, A[a].n)); g.setIndex(I); g.computeBoundingSphere(); _juntas.set(chave, g); }
+  const um = new THREE.Mesh(g, malhas[0].material); um.castShadow = malhas[0].castShadow; um.userData = { ...malhas[0].userData }; um.raycast = malhas[0].raycast; grupo.remove(...malhas); grupo.add(um); return um;
 }
 
 const G = 9.8, QUEDA_MS = 4.4, FICA_S = 3, SOME_S = 0.4;   // m/s²; velocidade ao largar; segundos no chão até sumir
@@ -36,14 +59,14 @@ const _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _m = new THREE.Matr
 
 export class PenteSolto {
   /* `gun`: o grupo do weaponModel já montado; `mao`: osso da mão esquerda. null quando a arma não tem pente solto. */
-  static de(gun, mao, caixa, corpo) {
-    let malha = null;
+  static de(gun, mao, caixa, corpo, corta = false) {
+    const solto = gun.getObjectByName('mag'); let malha = solto ? junta(solto) : null;
     gun.updateWorldMatrix(true, true);
     gun.traverse((o) => { if (o.isMesh && !malha) malha = o; });
     if (!malha || !caixa) return null;
     if (!_geos.has(malha.geometry)) {
       const metros = gun.matrixWorld.clone().invert().multiply(malha.matrixWorld).premultiply(new THREE.Matrix4().makeScale(gun.scale.x, gun.scale.y, gun.scale.z));
-      _geos.set(malha.geometry, separa(malha.geometry, metros, caixa));
+      _geos.set(malha.geometry, solto ? { sem: new THREE.BufferGeometry().copy(malha.geometry).setIndex([]), pente: malha.geometry } : separa(malha.geometry, metros, caixa, corta));
     }
     const g = _geos.get(malha.geometry);
     return g ? new PenteSolto(gun, malha, mao, g, corpo) : null;
