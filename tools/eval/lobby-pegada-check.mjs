@@ -12,8 +12,10 @@
           pixels de hoje, e o cano aponta para cima, como no print do Ruben (coronha em (370,590), boca em (850,435): 18°, com
           metade dele de folga para cada lado.
      LG6  nada salta: 0,5 cm entre dois quadros (o corte de LP1), já no primeiro quadro desenhado.
+     LG7  a mão do gatilho fecha no punho: a dobra dos três dedos passa no máximo 2,4 cm da quina da frente dele e o indicador
+          dobra até 15° (os cortes e a prancha de PT36 e PT37). Na etapa 5 passava 3,5 cm.
    uso: node tools/eval/lobby-pegada-check.mjs [--mutante=<nome>] [--self-test] */
-import { escolheMutante, monta, medidas, placar, G } from './lib/porte-corpo.mjs';
+import { escolheMutante, monta, medidas, maoDoGatilho, placar, G } from './lib/porte-corpo.mjs';
 import { retrato, ARMA } from './lib/porte-retrato.mjs';
 const GLB = 'js/glbchars.js', PORTE = 'js/porte3p.js', MAOS = 'js/porte-maos.js';
 const mutante = escolheMutante({
@@ -23,6 +25,7 @@ const mutante = escolheMutante({
   'dedo-no-gatilho': ['LG3', PORTE, "this._forma('gatilho', this.k);", "this._forma('gatilho', 1);"],
   'pulso-de-antes': ['LG4', PORTE, "nome === this.baixa || (nome === 'run'", "(nome === 'run'"],
   'cano-na-camera': ['LG5', PORTE, "vitrine ? 'vitrine' : 'idle_baixo'", "vitrine ? 'idle_baixo' : 'idle_baixo'"],
+  'mao-adiante': ['LG7', PORTE, '(-2.824, 9.694, 2.912)', '(-2.824, 7.9, 2.912)'],
   'nasce-de-outra-pose': ['LG6', GLB, "if (ids.includes('mandrake') && PORTE_NA_URL) await Promise.all([carregaPorte(), fontesDoPorte()]).catch(() => {});", ''],
 });
 const { regra, fecha } = placar(), CHAVE = '?porte=1234';
@@ -40,4 +43,5 @@ const longe = (lado, nuvem, l = v.PONTAS[lado].slice(+(lado === 'Right'), 4)) =>
 { const m = await monta(CHAVE, { preview: true, mutante, espera: false }), k = medidas(m), olha = ['LeftHand', 'RightHand', 'LeftForeArm', 'RightForeArm'], antes = new Map(); let salto = 0, onde = 0;
   for (let i = 0; i < 420; i++) { k.anda(1); if (i === 60) await new Promise((r) => setTimeout(r, 400)); for (const n of olha) { const p = k.lugar(n); if (antes.has(n)) { const d = p.distanceTo(antes.get(n)) * 100; if (d > salto) { salto = d; onde = i; } } antes.set(n, p); } }
   regra('LG6', salto <= 0.5 && m.c.porte?.pronto === true, `o maior salto entre dois quadros é ${salto.toFixed(2)} cm, no quadro ${onde} (≤0,5)`); }
+{ const { dobras, indicador } = maoDoGatilho(v, PUNHO), m = dobras.reduce((a, b) => a + b) / 3; regra('LG7', m <= 2.4 && indicador <= 15, `a dobra dos três dedos passa ${m.toFixed(1)} cm da quina da frente do punho (prancha 1,3, corte 2,4) e o indicador dobra ${indicador.toFixed(0)}° (≤15°)`); }
 fecha();
