@@ -222,6 +222,10 @@ function patchFogChunks() {
 // módulo no topo). Assim não existe programa em cache com o chunk antigo.
 patchFogChunks();
 
+/* Com amostras por pixel, a sombra pintada no vértice é lida fora do triângulo e desce de zero.
+   A luz negativa entrava na média e deixava um traço preto na borda da peça. */
+THREE.ShaderChunk.opaque_fragment = THREE.ShaderChunk.opaque_fragment.replace('vec4( outgoingLight,', 'vec4( max( outgoingLight, vec3( 0.0 ) ),');
+
 /* RADIÂNCIA DO CÉU DE CADA MAPA, em espaço LINEAR de trabalho.
    É a MESMA cor-base da névoa da tabela AERIAL acima — e ela não foi escolhida no olho: o
    `tools/eval/r3_fog.py` recorta, nos 8 frames de cada mapa, as 14 linhas de céu logo acima
