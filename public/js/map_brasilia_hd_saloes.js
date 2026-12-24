@@ -52,6 +52,21 @@ vec4 neutra(vec4 c, float cor){ return vec4(mix(vec3(dot(c.rgb, vec3(.2126, .715
   return m;
 }
 
+/* De dentro, o caixilho aparece contra a luz e fica quase preto; claro, ele virava uma grade branca na frente da praça. */
+function caixilhoDeSalao(base, nome, min, max) {
+  const m = base.clone(); m.name = nome;
+  m.onBeforeCompile = (s) => {
+    levaMundo(s); s.uniforms.uCaixaMin = { value: min }; s.uniforms.uCaixaMax = { value: max };
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vNoMundo; uniform vec3 uCaixaMin, uCaixaMax;')
+      .replace('#include <opaque_fragment>', `float longe = smoothstep(0.0, 1.5, length(max(max(uCaixaMin - cameraPosition, cameraPosition - uCaixaMax), 0.0)));
+float forro = step(0.7, abs(normalize(cross(dFdx(vNoMundo), dFdy(vNoMundo))).y));
+outgoingLight *= mix(0.16, 1.0, max(longe, forro));
+#include <opaque_fragment>`);
+  };
+  m.customProgramCacheKey = () => 'hd-caixilho-salao'; m.userData.sala = true;
+  return m;
+}
+
 export function saloes(kit, eletrica = false) {
   const prontos = new Map(), lixo = [], ambiente = kit.material('marmore').envMap, simples = ehBaixa();
   for (const [id, { olho, caixa, espelho, dentro, fora = VIDRO.fora }] of Object.entries(SALOES)) {
@@ -59,6 +74,8 @@ export function saloes(kit, eletrica = false) {
     const FAZ = {
       'marmore-polido': (base) => { const m = simples ? base.clone() : pisoPolido(base, `hd-piso-${id}`, onde, [min, max], espelho); pisos.push(m); return m; },
       vidro: (base) => vidroDeSalao(base, `hd-vidro-${id}`, ambiente, centro, { ...VIDRO, fora: eletrica ? VIDRO_ACESO : fora }),
+      aluminio: (base) => caixilhoDeSalao(base, `hd-caixilho-${id}`, min, max),
+      'aluminio-escuro': (base) => caixilhoDeSalao(base, `hd-caixilho-${id}`, min, max),
       'vidro-escuro': (base) => vidroDeSalao(base, `hd-biombo-${id}`, ambiente, centro, eletrica ? { ...BIOMBO, fora: VIDRO_ACESO } : BIOMBO),
     };
     const material = (nome, comCor = false) => {
