@@ -6,8 +6,8 @@ import { RAIO_GLSL } from './map_brasilia_hd_agua.js';
 /* `olho` é de onde a sala é fotografada; `caixa`, as paredes e vidraças que o reflexo enxerga. */
 const SALOES = {
   stf: { piso: 'respawn-stf', olho: [0, 3, 93], caixa: [[-14, 1.2, 76], [14, 10.4, 102]] },
-  planalto: { piso: 'respawn-planalto', olho: [0, 1.9, -84], caixa: [[-31, 0, -102], [31, 4, -76.4]] },
-  'casa-cha': { olho: [41, 0, 0], caixa: [[33.1, -1.7, -17.3], [48.9, 1.5, 17.3]] },
+  planalto: { piso: 'respawn-planalto', olho: [0, 1.9, -84], caixa: [[-37, 0, -102], [37, 4, -70.5]] },
+  'casa-cha': { olho: [41, 0, 0], caixa: [[33.1, -1.7, -17.3], [48.9, 1.5, 17.3]], espelho: 0.6 },
 };
 const VIDRO = { fora: 0.8, dentro: 0.1, brilhoDentro: 0.35 }, BIOMBO = { fora: 0.8, dentro: 0.14, brilhoDentro: 0.35 }, VIDRO_ACESO = 0.28;
 /* Os quatro lados são vidro e o céu entra azul; o olho dentro da sala já compensou, a câmera do jogo não. */
@@ -35,13 +35,13 @@ diffuseColor.a = mix(diffuseColor.a, uDentro.x, dentro); outgoingLight *= mix(1.
 
 const REFLEXO_DA_SALA = THREE.ShaderChunk.envmap_physical_pars_fragment
   .replace('textureCubeUV( envMap, worldNormal, 1.0 );', 'neutra( textureCubeUV( envMap, worldNormal, 1.0 ), uPolido.y );')
-  .replace('textureCubeUV( envMap, reflectVec, roughness );', 'uPolido.x * neutra( textureCubeUV( envMap, raioNaCaixa( reflectVec, vNoMundo ), roughness ), 0.6 );');
+  .replace('textureCubeUV( envMap, reflectVec, roughness );', 'uPolido.x * neutra( textureCubeUV( envMap, raioNaCaixa( reflectVec, clamp( vNoMundo, uCaixaMin, uCaixaMax ) ), roughness ), 0.6 );');
 
-function pisoPolido(base, nome, olho, [min, max]) {
+function pisoPolido(base, nome, olho, [min, max], espelho = 1) {
   const m = base.clone();
   Object.assign(m, { name: nome, roughness: POLIDO.aspereza, roughnessMap: null, metalnessMap: null, metalness: POLIDO.espelho }); m.normalScale.setScalar(POLIDO.relevo);
   m.onBeforeCompile = (s) => {
-    levaMundo(s); Object.assign(s.uniforms, { uOlhoCubo: { value: olho }, uCaixaMin: { value: min }, uCaixaMax: { value: max }, uPolido: { value: new THREE.Vector2(POLIDO.forca, POLIDO.corDaLuz) } });
+    levaMundo(s); Object.assign(s.uniforms, { uOlhoCubo: { value: olho }, uCaixaMin: { value: min }, uCaixaMax: { value: max }, uPolido: { value: new THREE.Vector2(POLIDO.forca * espelho, POLIDO.corDaLuz) } });
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vNoMundo; uniform vec3 uOlhoCubo, uCaixaMin, uCaixaMax; uniform vec2 uPolido;${RAIO_GLSL}
 vec4 neutra(vec4 c, float cor){ return vec4(mix(vec3(dot(c.rgb, vec3(.2126, .7152, .0722))), c.rgb, cor), c.a); }`)
       .replace('#include <envmap_physical_pars_fragment>', REFLEXO_DA_SALA);
@@ -52,10 +52,10 @@ vec4 neutra(vec4 c, float cor){ return vec4(mix(vec3(dot(c.rgb, vec3(.2126, .715
 
 export function saloes(kit, eletrica = false) {
   const prontos = new Map(), lixo = [], ambiente = kit.material('marmore').envMap, simples = ehBaixa();
-  for (const [id, { olho, caixa }] of Object.entries(SALOES)) {
+  for (const [id, { olho, caixa, espelho }] of Object.entries(SALOES)) {
     const [min, max] = caixa.map((p) => new THREE.Vector3(...p)), onde = new THREE.Vector3(...olho), centro = min.clone().add(max).multiplyScalar(0.5), feitos = new Map(), pisos = [];
     const FAZ = {
-      'marmore-polido': (base) => { const m = simples ? base.clone() : pisoPolido(base, `hd-piso-${id}`, onde, [min, max]); pisos.push(m); return m; },
+      'marmore-polido': (base) => { const m = simples ? base.clone() : pisoPolido(base, `hd-piso-${id}`, onde, [min, max], espelho); pisos.push(m); return m; },
       vidro: (base) => vidroDeSalao(base, `hd-vidro-${id}`, ambiente, centro, eletrica ? { ...VIDRO, fora: VIDRO_ACESO } : VIDRO),
       'vidro-escuro': (base) => vidroDeSalao(base, `hd-biombo-${id}`, ambiente, centro, eletrica ? { ...BIOMBO, fora: VIDRO_ACESO } : BIOMBO),
     };
