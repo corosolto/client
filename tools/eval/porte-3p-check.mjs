@@ -72,7 +72,9 @@
      além da face esquerda, x=2,3 na malha, e indicador reto: nós (915,228), (946,229) e ponta (960,231) na prancha = 6° de dobra; corte de 15°.
    - PT38 quem não usa a postura não baixa nada a mais: porte-passada.js fica fora da cadeia de `import` de main.js, e preparar outro personagem não
      pede porte.glb, por causa do teto de boot-orcamento-check.mjs.
-   - PT39 o corpo remoto sem mira no snapshot (`ctrl.miraDesconhecida`) fica com o cano da pose de mira, a no máximo os 3° de PT1. */
+   - PT39 o corpo remoto sem mira no snapshot (`ctrl.miraDesconhecida`) fica com o cano da pose de mira, a no máximo os 3° de PT1.
+   - PT40 agachado, parado e andando: em aprovadas/mandrake-fuzil-agachado-angulos.png o tronco é o de quem mira em pé, então valem os cortes de PT11 (olho e
+     rosto), PT28 (coronha), PT23 (cano) e PT4 (dedos). Antes o clipe agachado levava a arma na barriga. */
 import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url'; import { spawnSync } from 'node:child_process';
 import { medidas, maoDoGatilho } from './lib/porte-corpo.mjs';
 import { retrato, recorte, difere, ARMA, MAO, PENTE as PENTE_VISTO } from './lib/porte-retrato.mjs';
@@ -124,6 +126,7 @@ const MUTANTES = {
   'todos-abrem': ['PT24', PORTE, 'if (!c.proprio || !this._camada) return;', 'if (!this._camada) return;'],
   'malha-dividida': ['PT26', MAOS_JS, 'const g = Object.assign(new THREE.BufferGeometry(), {', 'const g = Object.assign(geo, {'],
   'coronha-longe': ['PT28', PORTE, 'gun.position.copy(PUNHO).negate();', 'gun.position.copy(PUNHO).negate().add(new THREE.Vector3(0, 0, 0.07));'],
+  'agachado-antigo': ['PT40', PORTE, 'sprint_rifle|crouch|crouchwalk)$/;', 'sprint_rifle)$/;'],
   'corcunda': ['PT29', PORTE, 'this._veste(cam, ref, this.kRecarga);', 'this._veste(cam, ref, this.kRecarga); cam.ossos[0].bone.rotateX(0.16 * this.kRecarga);'],
   'pescoco-curto': ['PT29', PORTE, 'this._veste(cam, ref, this.kRecarga);', 'this._veste(cam, ref, this.kRecarga); cam.ossos[3].bone.rotateX(0.25 * this.kRecarga);'],
   'pulso-por-cima': ['PT29', RECARGA, 'dedos: [-0.944, 0.207, -0.256], minimo: [-0.311, -0.819, 0.483]', 'dedos: [-0.79, 0.05, 0.61], minimo: [0.35, -0.78, 0.52]'],
@@ -344,6 +347,9 @@ const DOIS_CICLOS = Math.round(ciclo * 0.12), lugar = (o) => osso(o).getWorldPos
 // PT15: olho e rosto no quinto quadro depois do clique, vindo de cada velocidade
 { const l = []; for (const v of [2.4, 3.6, 5.35]) { anda(150, v); c.shoot(); anda(5, v); l.push(rostoNaMira()); anda(90, v); }
   regra('PT15', l.every(([y, f]) => Math.abs(y) <= 9 && f <= 3), `83 ms depois do tiro andando/trotando/correndo, o olho está ${l.map(([y]) => y.toFixed(1)).join('/')} cm acima da mira (≤9) e o rosto a ${l.map(([, f]) => f.toFixed(1)).join('/')} cm da coronha (≤3)`); }
+// PT40: agachado, com e sem alvo
+{ const SOLEIRA = Math.min(...amostra.map((p) => p.z)), l = []; anda(120); c.setCrouch(true); for (const [v, alvo] of [[0, true], [0, false], [1.2, true]]) { anda(90, v, alvo); for (let i = 0; i < 6; i++) { anda(9, v, alvo); l.push([...rostoNaMira(), SOLEIRA - cm(osso('RightArm').getWorldPosition(V()), inv()).z, Math.abs(Math.asin(cano().y) * G), Math.max(...dedoAteArma('Left', GUARDA), ...dedoAteArma('Right', PUNHO))]); } } c.setCrouch(false); anda(120);
+  const [y, f, z, s, d] = [0, 1, 2, 3, 4].map((k) => l.map((x) => x[k])), m = Math.max(...y.map(Math.abs)); regra('PT40', m <= 9 && Math.max(...f) <= 3 && Math.min(...z) >= 0 && Math.max(...z) <= 6.8 && Math.max(...s) <= 3.5 && Math.max(...d) <= 3, `agachado, o olho fica a até ${m.toFixed(1)} cm da linha da mira (≤9), o rosto a ${Math.max(...f).toFixed(1)} da coronha (≤3), ela de ${Math.min(...z).toFixed(1)} a ${Math.max(...z).toFixed(1)} à frente do ombro (0 a 6,8), o cano a ${Math.max(...s).toFixed(1)}° do reto (≤3,5) e os dedos a ${Math.max(...d).toFixed(1)} cm da arma (≤3)`); }
 // PT28: a coronha contra a junta do ombro, no eixo do cano, mirando e atirando em movimento
 { const SOLEIRA = Math.min(...amostra.map((p) => p.z)), frente = () => SOLEIRA - cm(osso('RightArm').getWorldPosition(V()), inv()).z, l = [];
   for (const v of [0, 1.3, 2.4, 5.35]) { anda(150, v, true); let n = 0, s = 0; anda(40, v, true, () => { s += frente(); n++; }); l.push(s / n); }

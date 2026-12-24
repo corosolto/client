@@ -23,7 +23,7 @@ const FASE_RUN_SPRINT = 0;
 const RECARGA_ENTRA_S = 0.2, RECARGA_SAI_S = 0.2;
 const SPRINT_REF = 5.7392;      // m/s do clipe no corpo de referência (catálogo da biblioteca)
 const SPRINT_MIN = 3.4;         // m/s; abaixo disto a perna do sprint sai em câmera lenta
-const EM_PE = /^(idle|idle_mira|vitrine|walk|run|walk_back|run_back|strafe_left|strafe_right|sprint_rifle)$/;
+const EM_PE = /^(idle|idle_mira|vitrine|walk|run|walk_back|run_back|strafe_left|strafe_right|sprint_rifle|crouch|crouchwalk)$/;
 const NIVELA = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 6 * Math.PI / 180);   // a regra do cano aponta 6° para cima; mirando ele fica reto
 // só no corpo de quem joga: [RightArm, RightForeArm] em graus nos eixos do corpo, para a arma sair de trás das costas na câmera do jogo
 const PROPRIO = { baixo: [[32, -8, 0], [-20, -24, 0]], mira: [[0, -12, 4], [0, 0, 0]], recarga: [[-6, 16, 16], [0, 0, 0]] };

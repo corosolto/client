@@ -293,7 +293,7 @@ quando a mira aberta chegar pela rede; R3P21 e PT39 cobram.
 
 `?porte=1234t` liga em todos os corpos e armas longas com os números do
 mandrake e da AK, só para medir. Réguas: `npm run eval:tpporte` e `npm run eval:portecurto`; a procedência de
-cada limiar está no cabeçalho delas. A pose agachada ainda é a antiga.
+cada limiar está no cabeçalho delas. Agachado, as pernas são as do clipe antigo e o tronco é o de quem mira em pé (PT40).
 
 ## Fora de escopo, declarado
 
