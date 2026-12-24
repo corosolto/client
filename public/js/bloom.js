@@ -227,7 +227,7 @@ patchFogChunks();
    `tools/eval/r3_fog.py` recorta, nos 8 frames de cada mapa, as 14 linhas de céu logo acima
    da silhueta, inverte o composite (AgX + piso + vinheta + exposição) e devolve a radiância
    linear MEDIDA. Fica exportada porque mais de um efeito precisa saber "qual é o brilho do
-   céu deste mapa" e não só a névoa: hoje a fumaça de granada (game.js `_corDaFumaca`), que
+   céu deste mapa" e não só a névoa: hoje a fumaça de granada (granadas.js `_corDaFumaca`), que
    estava com radiância 0,64 contra 0,32 do céu do praca_poderes — 2× mais clara que a luz que a
    ilumina, que é o "a tela lava pra branco" do dono. Uma fonte só, medida, para os dois.
    `new THREE.Color(hex)` converte sRGB -> linear de trabalho, então o retorno já é radiância. */

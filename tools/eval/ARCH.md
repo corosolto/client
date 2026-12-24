@@ -15,6 +15,7 @@
 | `public/js/bots.js` | 7 | 1 |
 | `public/js/bot-tiro.js` | 181 | 15 |
 | `public/js/bot-cerebro.js` | 1160 | 5 |
+| `public/js/granadas.js` | 307 | 18 |
 | `public/js/movimento.js` | 512 | 32 |
 | `public/js/main.js` | 5811 | 449 |
 | `public/js/glbchars.js` | 2187 | 157 |
@@ -310,27 +311,10 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 5542 | `_loadCtfSymbols()` | 22 |
 | 5564 | `_makeCtfZoneTex()` | 31 |
 | 5595 | `_makeSmokeTex()` | 10 |
-| 5605 | `_updateSmokeHud()` | 7 |
-| 5612 | `_grenadeSpatial()` | 14 |
-| 5626 | `_spawnGrenade()` | 24 |
-| 5650 | `_throwNade()` | 29 |
-| 5679 | `_throwSmoke()` | 1 |
-| 5680 | `_throwFrag()` | 3 |
-| 5683 | `_flashLiberada()` | 2 |
-| 5685 | `_equipNade()` | 18 |
-| 5703 | `_unequipNade()` | 11 |
-| 5714 | `_explodeFrag()` | 25 |
-| 5739 | `_carregarFlashMint()` | 13 |
-| 5752 | `_flashProvisoria()` | 17 |
-| 5769 | `_cegueiraDe()` | 9 |
-| 5778 | `_popFlash()` | 32 |
 | 5810 | `_cegarJogador()` | 7 |
 | 5817 | `_limparCegueira()` | 6 |
 | 5823 | `_tickCegueiraJogador()` | 18 |
 | 5841 | `_capturarRetida()` | 27 |
-| 5868 | `_corDaFumaca()` | 16 |
-| 5884 | `_popSmoke()` | 23 |
-| 5907 | `_updateGrenades()` | 37 |
 | 5944 | `_teamColor()` | 12 |
 | 5956 | `_teamInk()` | 7 |
 | 5963 | `_factionOf()` | 1 |
@@ -464,6 +448,31 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 1019 | 8531 | `_updateBot()` | ⚠️ candidato a extração |
 | 1066 | `_updateBotNN()` | 73 |
 | 1139 | `_botShootNN()` | 21 |
+
+</details>
+
+<details><summary><strong>Índice completo de <code>granadas.js</code> (todos os símbolos)</strong></summary>
+
+| Linha | Símbolo | Linhas |
+|---:|---|---:|
+| 6 | `comGranadas` | 3 |
+| 9 | `_updateSmokeHud()` | 7 |
+| 16 | `_grenadeSpatial()` | 14 |
+| 30 | `_spawnGrenade()` | 25 |
+| 55 | `_throwNade()` | 29 |
+| 84 | `_throwSmoke()` | 1 |
+| 85 | `_throwFrag()` | 3 |
+| 88 | `_flashLiberada()` | 2 |
+| 90 | `_equipNade()` | 18 |
+| 108 | `_unequipNade()` | 11 |
+| 119 | `_explodeFrag()` | 25 |
+| 144 | `_carregarFlashMint()` | 13 |
+| 157 | `_flashProvisoria()` | 17 |
+| 174 | `_cegueiraDe()` | 9 |
+| 183 | `_popFlash()` | 47 |
+| 230 | `_corDaFumaca()` | 16 |
+| 246 | `_popSmoke()` | 25 |
+| 271 | `_updateGrenades()` | 36 |
 
 </details>
 
