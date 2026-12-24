@@ -37,6 +37,7 @@ eval:tpcotovelo
 eval:tpquadril180
 eval:tpporte
 eval:authored-transition:poses
+eval:lobbypisca
 eval:ci-sem-dono
 eval:mutantes-do-diff
 eval:camadas
