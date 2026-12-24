@@ -22,6 +22,11 @@
      são 0,4 cm por quadro. A prova anterior subia 3,8 cm num quadro: corte no meio, 2,1 cm. Sobe e desce: 12,2 cm antes, 2,4 na tira, corte 7,3.
    - PT17 ombros: no sprint cru da biblioteca (mixamo/pro-rifle-pack/sprint-forward) a linha dos ombros varre 57° por ciclo; a prova anterior, 5,8°.
      Corte no meio, 31°. A arma chega depois: ao menos dois quadros de 60 Hz (33 ms) e menos de um quarto de ciclo.
+   - PT18 cabeça e tronco na recarga: video/tira-recarga.png, haste dos óculos de (168,148)-(191,150) em 83 ms para (913,153)-(929,160) em 1000 ms: 19° mais
+     baixa; a prova anterior baixava 9°, corte 14°. Topo do boné de 49 para 54 px = 2,4 cm; antes 0,3, corte 1,3. O tronco ficava parado a recarga inteira:
+     tem de mudar 10° entre pegar o pente e o bolso, que na ponta do ombro (18 cm) são 3 cm, 2 px a 10 m.
+   - PT19 silhueta a 10 m, recorte da cabeça ao quadril: de frente, o jogo de antes da prova muda 44% entre parado e recarregando e a prova anterior 17%;
+     corte no meio, 30%. De lado 27% e 23%, corte 25%.
    - PT20 pente: video/tira-recarga.png, em 1458 ms a mão está aberta e o velho no ar, abaixo dela; em 2125 o novo já está na mão. No chão, ele não anda com o corpo.
    - PT23 mirando de frente: aprovadas/mandrake-fuzil-mirando-angulos.png, do quadril (935,345) ao pescoço (930,150) = 1,5° de lado, antes 12,6°, corte 6°; cano da
      alça (1028,180) à massa (1205,177) = 1° para cima, antes 6°, corte 3,5°. A coronha fica por dentro da junta do ombro; antes, 3 cm por fora.
@@ -69,6 +74,9 @@ const MUTANTES = {
   'polegar-no-pente': ['PT13', RECARGA, '-0.0713, 0.203]', '-0.0713, 0.17]'],
   'queixo-erguido': ['PT14', PORTE, '? this.nivel + ', '? '],
   'braco-lento': ['PT15', PORTE, 'BRACO_ENTRA_S = 0.1;', 'BRACO_ENTRA_S = 0.14;'],
+  'cabeca-erguida': ['PT18', PORTE, 'this.olhar += olharNaRecarga(ref)[0] * G * this.kRecarga;', ''],
+  'tronco-parado': ['PT18', PORTE, 'this._veste(cam, ref, this.kRecarga);', 'this._veste(cam, 1, this.kRecarga);'],
+  'recarga-de-parado': ['PT19', PORTE, 'this._veste(cam, ref, this.kRecarga);', 'this._veste(cam, 0, this.kRecarga);'],
   'pente-teimoso': ['PT20', RECARGA, '(r < B.cai || r >= B.bolso)', 'true'],
   'pente-arrastado': ['PT20', PENTE_JS, '{ this.matrixWorld.copy(this.matrix); }', '{ this.matrixWorld.multiplyMatrices(this.parent.matrixWorld, this.matrix); }'],
   'pente-do-nada': ['PT20', PENTE_JS, 'NO_BOLSO = [8, 0, 9]', 'NO_BOLSO = [0, 0, 0]'],
@@ -278,6 +286,13 @@ const DOIS_CICLOS = Math.round(ciclo * 0.12), lugar = (o) => osso(o).getWorldPos
 const recarregaEm = (instantes, f, cada) => { c.group.position.set(0, 0, 0); c.group.rotation.y = 0; anda(200); f(0); c.reload(2.5); let t = 0; const faltam = [...instantes]; anda(149, 0, false, () => { t += DT; cada?.(t / D); if (faltam.length && t / D >= faltam[0] - DT / D / 2) f(faltam.shift()); }); anda(200); };
 const LADO = 400, ALTO = 62, longe10 = (x, z) => { const k = new THREE.PerspectiveCamera(2 * Math.atan(LADO / ALTO / 20) * G, 1, 0.1, 50); k.position.set(x, 1.2, z); k.lookAt(0, 1.2, 0); return k; }, DE_FRENTE = longe10(0, 10), DE_LADO = longe10(-10, 0);
 const ve = (cam, W = LADO, H = LADO) => retrato({ THREE, grupo: c.group, arma: gun, cam, W, H }), sil = (k) => recorte(ve(k), LADO, ALTO);
+// PT18: rosto, altura da cabeça e giro do tronco
+{ const l = []; let zero; recarregaEm([1, 1.292, 2, 2.75], (r) => { const x = { rosto: erguido(), alto: lugar('Head').y * 100, tronco: osso('Spine').getWorldQuaternion(Q()) }; if (!r) zero = x; else l.push([zero.rosto - x.rosto, zero.alto - x.alto, x.tronco]); });
+  const gira = l[0][2].angleTo(l[2][2]) * G, [r, a] = [0, 1].map((k) => Math.min(...l.map((x) => x[k])));
+  regra('PT18', r >= 14 && a >= 1.3 && gira >= 10, `recarregando, o rosto baixa ao menos ${r.toFixed(0)}° (tira 19°, corte 14°), a cabeça desce ${a.toFixed(1)} cm (tira 2,4, corte 1,3) e o tronco gira ${gira.toFixed(0)}° entre o pente e o bolso (≥10°)`); }
+// PT19: recorte de frente e de lado a 10 m
+{ let zero; const f = [], l = []; recarregaEm([1.292, 2, 2.75], (r) => { const x = [sil(DE_FRENTE), sil(DE_LADO)]; if (!r) zero = x; else { f.push(difere(zero[0], x[0])); l.push(difere(zero[1], x[1])); } });
+  regra('PT19', Math.min(...f) >= 30 && Math.min(...l) >= 25, `a 10 m, de parado para recarregando o recorte muda de frente ${f.map((x) => x.toFixed(0)).join('/')}% (≥30) e de lado ${l.map((x) => x.toFixed(0)).join('/')}% (≥25)`); }
 // PT20: o velho cai e fica no chão, a mão vai vazia ao bolso, o novo sai de trás do colete
 { const caido = c.porte?.pente?.caido, meio = (m) => m.localToWorld(V().copy(meioPente).divideScalar(gun.scale.x * 100).applyMatrix4(malhaArma.matrix.clone().invert())).multiplyScalar(100), alturas = [], abre = [], chaoP = []; let vazias = 0, nasce = null;
   recarregaEm([], () => {}, (r) => { c.group.position.z = Math.max(0, r - 1.3); c.group.updateMatrixWorld(true); const naMao = !!pente?.visible;

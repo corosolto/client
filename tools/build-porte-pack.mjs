@@ -124,8 +124,8 @@ function maoNaGuarda(cruza) {
    pacote entra por cima, só do quadril para cima, sem mexer nos pés. */
 const QUADRO_BAIXO_S = 2.1, PARADO = { peito: [-26, 3], cano: [-37, 46, 4], punho: [-7, -18, 18], apoio: CORRIDA.apoio };
 const RESPIRA = /^(Spine|Spine01|Spine02|neck|Head|LeftShoulder|RightShoulder)$/;
-// `lado`: para onde o peito aponta (o do clipe aponta 40° para a direita do corpo); `frente`: quanto ele inclina
-const postura = (b, [lado, frente]) => { b.poe(CLIPES.idle_baixo, QUADRO_BAIXO_S); const volta = gira(EIXOS.Y, lado + 40).multiply(gira(EIXOS.X, frente)); for (const [i, o] of COLUNA.entries()) b.orienta(o, Q().slerp(volta, (i + 1) / 3).multiply(b.rot(o))); b.orienta('neck', b.rot('neck')); b.orienta('Head', CABECA_RETA); };
+// `lado`: para onde o peito aponta (o do clipe aponta 40° para a direita do corpo); `frente`: quanto ele inclina; `cai`: quanto o ombro esquerdo desce
+const postura = (b, [lado, frente, cai = 0]) => { b.poe(CLIPES.idle_baixo, QUADRO_BAIXO_S); const volta = gira(V(0, 0, 1), -cai).multiply(gira(EIXOS.Y, lado + 40)).multiply(gira(EIXOS.X, frente)); for (const [i, o] of COLUNA.entries()) b.orienta(o, Q().slerp(volta, (i + 1) / 3).multiply(b.rot(o))); b.orienta('neck', b.rot('neck')); b.orienta('Head', CABECA_RETA); };
 const punhoEm = (b, cm) => b.pos('Spine').add(V(...cm).multiplyScalar(0.01));
 const respira = (nome, { peito, cano, punho, apoio }, rosto = CABECA_RETA) => {
   const b = boneco(), q = Q(), q0 = Q();
@@ -170,11 +170,15 @@ const MIRA = { cano: 0, peito: [[-50, 2], [-46, 4], [-42, 6]], pescoco: [26, 4],
    um tranco quando o pente sai e outro quando encaixa. Quadros-chave no relógio da referência: cano (altura, lado,
    rolo) e punho em relação ao peito, em cm. */
 const ARMA_RECARGA = [
-  [0, PARADO.cano, PARADO.punho], [0.45, [-15, 58, 10], [-6, -15, 18]], [1.0, [-18, 60, 14], [-6, -15, 18]], [1.24, [-16, 60, 16], [-6, -14.5, 18]],
-  [1.38, [-25, 61, 12], [-6, -17, 18.5]], [1.62, [-19, 60, 16], [-6, -15.5, 18]], [2.45, [-21, 60, 18], [-6, -15.5, 18]], [2.7, [-22, 60, 17], [-6, -15.5, 18]],
-  [2.8, [-13, 60, 13], [-6, -13, 18]], [3.0, [-20, 57, 8], [-6, -15, 18]], [3.3, PARADO.cano, PARADO.punho],
+  [0, PARADO.cano, PARADO.punho], [0.45, [-13, 66, 10], [-8, -13, 20]], [1.0, [-15, 68, 14], [-8, -13, 20]], [1.24, [-13, 68, 16], [-8, -12.5, 20]],
+  [1.38, [-22, 69, 12], [-8, -15, 20.5]], [1.62, [-16, 68, 16], [-8, -13.5, 20]], [2.45, [-18, 68, 18], [-8, -13.5, 20]], [2.7, [-19, 68, 17], [-8, -13.5, 20]],
+  [2.8, [-11, 68, 13], [-8, -11, 20]], [3.0, [-17, 64, 8], [-8, -14, 20]], [3.3, PARADO.cano, PARADO.punho],
 ];
-const PEITO_RECARGA = [-20, 6], BOLSO = V(0.17, 0.84, 0.13), MAO_BOLSO = [[-0.1, -0.86, 0.5], [-0.95, 0.1, -0.05]];
+// peito na recarga: vira e se inclina sobre a arma, e o ombro esquerdo desce quando a mão vai ao bolso
+const PEITO_RECARGA = [
+  [0, [...PARADO.peito, 0]], [0.45, [-20, 8, 1]], [1.0, [-15, 10, 3]], [1.3, [-14, 9, 4]], [1.95, [-7, 13, 8]], [2.52, [-17, 10, 3]], [2.75, [-15, 10, 3]], [2.85, [-20, 6, 1]], [3.3, [...PARADO.peito, 0]],
+];
+const BOLSO = V(0.17, 0.84, 0.13), MAO_BOLSO = [[-0.1, -0.86, 0.5], [-0.95, 0.1, -0.05]];
 const chaves = (tab, t) => { let i = 1; while (i < tab.length - 1 && tab[i][0] < t) i++; const [a, b] = [tab[i - 1], tab[i]], k = suave((t - a[0]) / (b[0] - a[0])); return a.slice(1).map((v, j) => v.map((x, n) => x + (b[j + 1][n] - x) * k)); };
 // mão com os dedos (+Y do osso) e a palma (+Z) nas direções dadas
 const maoCom = (dedos, palma) => { const y = V(...dedos).normalize(), x = y.clone().cross(V(...palma)).normalize(); return Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, x.clone().cross(y))); };
@@ -185,7 +189,7 @@ const maoCom = (dedos, palma) => { const y = V(...dedos).normalize(), x = y.clon
   const pior = { d: 0, e: 0 };
   grava('recarga', b, BATIDAS.total, (t) => {
     const [cano, punho] = chaves(ARMA_RECARGA, t), olhar = olharNaRecarga(t);
-    postura(b, PEITO_RECARGA);
+    postura(b, chaves(PEITO_RECARGA, t)[0]);
     b.orienta('neck', gira(EIXOS.X, -olhar[0] * 0.4).multiply(gira(EIXOS.Y, olhar[1] * 0.5)).multiply(b.rot('neck')));
     b.orienta('Head', cabeca(...olhar));
     const d = b.direita(arma(...cano), punhoEm(b, punho), PEGADA, { abre: 0.08 });

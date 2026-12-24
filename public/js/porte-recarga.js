@@ -22,7 +22,7 @@ export function maoNaRecarga(r, o = {}) {
    para onde apontam os dedos e o lado do mínimo (o polegar fica para o receptor). */
 export const PEGA_PENTE = Object.freeze({ ak: { caixa: [0.04, 0.195, 0.035], palma: [0.0331, -0.0713, 0.203], eixo: [0, -0.88, 0.475], dedos: [-0.83, 0.41, 0.36], minimo: [-0.25, -0.87, 0.41] } });
 /* Olhar durante a recarga, em graus a partir do rosto nivelado: [instante, altura, lado]. A cabeça desce para o pente e volta para a frente. */
-const OLHAR = [[0, 0, 0], [0.5, -8, 10], [1.5, -10, 12], [2.0, -14, 14], [2.75, -10, 10], [3.15, 0, 0], [3.3, 0, 0]];
+const OLHAR = [[0, 0, 0], [0.45, -18, 12], [1.5, -20, 14], [1.95, -24, 18], [2.75, -20, 12], [3.1, -4, 2], [3.3, 0, 0]];
 export function olharNaRecarga(r) {
   let i = 1; while (i < OLHAR.length - 1 && OLHAR[i][0] < r) i++;
   const [a, b] = [OLHAR[i - 1], OLHAR[i]], k = rampa(r, a[0], b[0]);
