@@ -62,7 +62,8 @@ const MUTANTES = {
   'cotovelo-no-colete': ['PT30', PORTE, 'if (clip) ctrl.actions[nome]', "if (clip && nome === 'sprint_rifle') { const q = new THREE.Quaternion(), g = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), 0.5), v = clip.tracks.find((t) => t.name === 'RightArm.quaternion').values; for (let i = 0; i < v.length; i += 4) q.fromArray(v, i).premultiply(g).toArray(v, i); } if (clip) ctrl.actions[nome]"],
   'vaza-no-elenco': ['PT6', PORTE, "TODOS ? ", "true ? "],
   'liga-sozinho': ['PT15', PORTE, "?? '0'", "?? '1234'"],
-  'desce-sempre': ['PT38', GLB, 'import { Porte3P, ', "import {} from './porte-passada.js';\nimport { Porte3P, "],
+  'desce-sempre': ['PT38', GLB, "export const carregaPorte = () => (_porteCarga ??= !PORTE_NA_URL ? Promise.resolve() : import('./porte-passada.js')", "import * as fixa from './porte-passada.js';\nexport const carregaPorte = () => (_porteCarga ??= !PORTE_NA_URL ? Promise.resolve() : Promise.resolve(fixa)"],
+  'nunca-desce': ['PT16', GLB, "import('./porte-passada.js')", "Promise.reject(new Error('sem rede'))"],
   'passo-1-opcional': ['PT15', PORTE, 'PORTE_NA_URL = liga(1);', 'PORTE_NA_URL = /[1-4]/.test(PASSOS);'],
 };
 if (process.argv.includes('--self-test')) {
