@@ -31,14 +31,16 @@
      node tools/eval/runner.mjs --suite=fast --shard=1/4
      node tools/eval/runner.mjs --suite=fast --shard=off  (ignora o manifesto)
      node tools/eval/runner.mjs --npm syntax audio:check      (padrão: são scripts npm)
+     MUTANTES_DO_DIFF=<json> node tools/eval/runner.mjs …     (só os mutantes que mutantes-do-diff.mjs listou)
    ============================================================================ */
 import './lib/node-minimo.mjs';
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { delimiter, dirname, resolve as resolver } from 'node:path';
 import { SUITES, passosDaSuite } from './suites.mjs';
 import { SAIDA_SKIP, causaNaoMedivel } from './sonda-filho.mjs';
 import { carregarDuracoes, selecionarShard } from './lib/duration-shards.mjs';
+import { lerLista, semMutantes } from './mutantes-do-diff.mjs';
 
 const passos = [];
 const suites = [];
@@ -109,6 +111,14 @@ const VERM = '\x1b[31m', VERDE = '\x1b[32m', AMAR = '\x1b[33m', CINZA = '\x1b[90
 const MAX_BUFFER_PASSO = 16 * 1024 * 1024;
 const inicioMs = Date.now();
 const resultados = new Array(passos.length);
+const comMutantes = lerLista(process.env.MUTANTES_DO_DIFF);
+const scripts = comMutantes && existsSync('package.json') ? JSON.parse(readFileSync('package.json', 'utf8')).scripts : {};
+const reduzidos = new Map(passos.filter((p) => comMutantes && !comMutantes.has(p) && scripts[p]).map((p) => [p, semMutantes(scripts[p])]).filter(([, comando]) => comando));
+
+function chamada(p) {
+  if (!reduzidos.has(p)) return ['npm', ['run', '--silent', p], {}];
+  return ['sh', ['-c', reduzidos.get(p)], { env: { ...process.env, PATH: `${resolver('node_modules/.bin')}${delimiter}${process.env.PATH}` } }];
+}
 
 function classificar(p, r, s) {
   const saida = ((r.stdout || '') + (r.stderr || '')).trim();
@@ -127,14 +137,16 @@ function classificar(p, r, s) {
 }
 
 function imprimir(r) {
-  console.log(r.pulou ? `${AMAR}PULOU${OFF} ${CINZA}${r.s.toFixed(1)}s${OFF}`
+  const nota = reduzidos.has(r.p) ? ` ${CINZA}sem os mutantes${OFF}` : '';
+  console.log((r.pulou ? `${AMAR}PULOU${OFF} ${CINZA}${r.s.toFixed(1)}s${OFF}`
     : r.ok ? `${VERDE}ok${OFF} ${CINZA}${r.s.toFixed(1)}s${OFF}`
-      : `${VERM}FALHOU${OFF} ${CINZA}${r.s.toFixed(1)}s${OFF}`);
+      : `${VERM}FALHOU${OFF} ${CINZA}${r.s.toFixed(1)}s${OFF}`) + nota);
 }
 
 function spawnAssincrono(p) {
   return new Promise((resolve) => {
-    const filho = spawn('npm', ['run', '--silent', p], { stdio: ['ignore', 'pipe', 'pipe'] });
+    const [programa, args, opcoes] = chamada(p);
+    const filho = spawn(programa, args, { ...opcoes, stdio: ['ignore', 'pipe', 'pipe'] });
     let stdout = '', stderr = '', resolvido = false;
     filho.stdout.setEncoding('utf8');
     filho.stderr.setEncoding('utf8');
@@ -184,7 +196,9 @@ if (jobs === 2) {
   for (const [indice, p] of passos.entries()) {
     process.stdout.write(`  ${p} … `);
     const t = Date.now();
-    const r = spawnSync('npm', ['run', '--silent', p], {
+    const [programa, args, opcoes] = chamada(p);
+    const r = spawnSync(programa, args, {
+      ...opcoes,
       encoding: 'utf8',
       maxBuffer: MAX_BUFFER_PASSO,
     });
@@ -224,6 +238,7 @@ const relatorio = {
     duracao: r.s,
     exit: r.exit,
     causa: r.causa,
+    ...(reduzidos.has(r.p) && { mutantes: 'pulados' }),
   })),
   exitFinal,
 };
@@ -236,6 +251,9 @@ try {
 }
 console.log(`\n  ${resultados.length - ruins.length - pulados.length}/${resultados.length} passaram `
   + `${CINZA}(${relatorio.duracaoTotal.toFixed(1)}s no total)${OFF}`);
+if (reduzidos.size) {
+  console.log(`  ${CINZA}${reduzidos.size} passo(s) sem os mutantes: o diff não toca a régua nem o que ela quebra (tools/eval/mutantes-do-diff.mjs)${OFF}`);
+}
 if (pulados.length) {
   console.log(`  ${AMAR}não medido:${OFF} ${pulados.map((r) => r.p).join(', ')}`);
 }
