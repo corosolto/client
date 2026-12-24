@@ -31,7 +31,7 @@ function separa(geo, naArma, [z0, z1, topo]) {
 }
 
 const G = 9.8, QUEDA_MS = 1.6, FICA_S = 3, SOME_S = 0.4;   // m/s²; velocidade ao largar; segundos no chão até sumir
-const NO_BOLSO = [8, 0, 9];   // cm no osso da mão: leva o pente novo para dentro do quadril enquanto ele não saiu do bolso
+const NO_BOLSO = [0, 0, 13];   // cm no osso da mão: leva o pente novo para dentro do quadril enquanto ele não saiu do bolso
 const _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _m = new THREE.Matrix4(), CIMA = new THREE.Vector3(0, 1, 0);
 
 export class PenteSolto {

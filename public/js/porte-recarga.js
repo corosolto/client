@@ -20,7 +20,7 @@ export function maoNaRecarga(r, o = {}) {
 }
 /* Pega do pente por arma, no espaço dela (metros, cano +Z): caixa da malha dele, meio da palma, eixo de saída e
    para onde apontam os dedos e o lado do mínimo (o polegar fica para o receptor). */
-export const PEGA_PENTE = Object.freeze({ ak: { caixa: [0.04, 0.195, 0.035], palma: [0.0451, -0.0295, 0.1505], eixo: [0, -0.88, 0.475], dedos: [-0.978, 0.145, 0.149], minimo: [0, -0.715, 0.699] } });
+export const PEGA_PENTE = Object.freeze({ ak: { caixa: [0.04, 0.195, 0.035], palma: [0.0451, -0.0295, 0.1505], eixo: [0, -0.88, 0.475], dedos: [-0.944, 0.207, -0.256], minimo: [-0.311, -0.819, 0.483] } });
 /* Olhar durante a recarga, em graus a partir do rosto nivelado: [instante, altura, lado]. A cabeça desce para o pente e volta para a frente. */
 const OLHAR = [[0, 0, 0], [0.45, -18, 12], [1.5, -20, 14], [1.95, -24, 18], [2.75, -20, 12], [3.1, -4, 2], [3.3, 0, 0]];
 export function olharNaRecarga(r) {

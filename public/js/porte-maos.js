@@ -12,7 +12,7 @@ const MAOS = {
   Left: { sinal: -1, polegar: [[-4.4, 6.0], [-5.7, 9.0], [-6.6, 12.1]], corte: -3.6, web: 8.0,
     dedos: [[[-2.3, 10.4], [-1.9, 14.2], [-1.5, 17.7]], [[0.5, 10.7], [0.9, 15.0], [1.1, 18.3]], [[2.9, 10.3], [3.3, 14.4], [3.7, 16.9]], [[4.9, 9.2], [5.5, 12.5], [5.8, 14.6]]],
     pose: [[62, 44, 26], [66, 46, 28], [68, 48, 30], [70, 48, 30]], poseDedao: [-6, -30, 0],
-    pente: { pose: [[-5, 85, 51], [2, 87, 49], [-2, 81, 50], [-5, 106, 60]], poseDedao: [1, 18, 6, 34, -8] } },
+    pente: { pose: [[-3, 53, 44, -16], [7, 60, 68, -3], [20, 60, 16, -7], [1, 53, 35, 3]], poseDedao: [-30, 30, 0, 10, 0] } },
 };
 const RAIO_JUNTA = 0.9;   // cm: a dobra se espalha pelo anel de arestas em vez de quebrar numa linha
 const _q = new THREE.Quaternion(), _eixo = new THREE.Vector3(), _piv = new THREE.Vector3();

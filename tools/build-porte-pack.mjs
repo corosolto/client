@@ -170,14 +170,15 @@ const MIRA = { cano: 0, peito: [[-50, 2], [-46, 4], [-42, 6]], pescoco: [26, 4],
    um tranco quando o pente sai e outro quando encaixa. Quadros-chave no relógio da referência: cano (altura, lado,
    rolo) e punho em relação ao peito, em cm. */
 const ARMA_RECARGA = [
-  [0, PARADO.cano, PARADO.punho], [0.45, [-13, 66, 10], [-8, -13, 20]], [1.0, [-15, 68, 14], [-8, -13, 20]], [1.24, [-13, 68, 16], [-8, -12.5, 20]],
-  [1.38, [-22, 69, 12], [-8, -15, 20.5]], [1.62, [-16, 68, 16], [-8, -13.5, 20]], [2.45, [-18, 68, 18], [-8, -13.5, 20]], [2.7, [-19, 68, 17], [-8, -13.5, 20]],
-  [2.8, [-11, 68, 13], [-8, -11, 20]], [3.0, [-17, 64, 8], [-8, -14, 20]], [3.3, PARADO.cano, PARADO.punho],
+  [0, PARADO.cano, PARADO.punho], [0.45, [-19, 68, 10], [-4, -16, 22]], [1.0, [-21, 72, 14], [-2, -16, 23]], [1.24, [-19, 72, 16], [-2, -15.5, 23]],
+  [1.38, [-28, 73, 12], [-2, -18, 23.5]], [1.62, [-22, 72, 16], [-2, -16.5, 23]], [2.45, [-24, 72, 18], [-2, -16.5, 23]], [2.7, [-25, 72, 17], [-2, -16.5, 23]],
+  [2.8, [-17, 72, 13], [-2, -14, 23]], [3.0, [-23, 66, 8], [-4, -17, 22]], [3.3, PARADO.cano, PARADO.punho],
 ];
-// peito na recarga: vira e se inclina sobre a arma, e o ombro esquerdo desce quando a mão vai ao bolso
+// peito na recarga: vira para a arma sem se inclinar, e o ombro esquerdo desce quando a mão vai ao bolso; quem baixa é a cabeça (PT29)
 const PEITO_RECARGA = [
-  [0, [...PARADO.peito, 0]], [0.45, [-20, 8, 1]], [1.0, [-15, 10, 3]], [1.3, [-14, 9, 4]], [1.95, [-7, 13, 8]], [2.52, [-17, 10, 3]], [2.75, [-15, 10, 3]], [2.85, [-20, 6, 1]], [3.3, [...PARADO.peito, 0]],
+  [0, [...PARADO.peito, 0]], [0.45, [-17, 5, 1]], [1.0, [-10, 5, 2]], [1.3, [-9, 5, 2]], [1.95, [0, 5, 2]], [2.52, [-10, 5, 2]], [2.75, [-10, 5, 2]], [2.85, [-15, 4, 1]], [3.3, [...PARADO.peito, 0]],
 ];
+const CLAVICULA_RECARGA = 8;   // graus
 const BOLSO = V(0.17, 0.84, 0.13), MAO_BOLSO = [[-0.1, -0.86, 0.5], [-0.95, 0.1, -0.05]];
 const chaves = (tab, t) => { let i = 1; while (i < tab.length - 1 && tab[i][0] < t) i++; const [a, b] = [tab[i - 1], tab[i]], k = suave((t - a[0]) / (b[0] - a[0])); return a.slice(1).map((v, j) => v.map((x, n) => x + (b[j + 1][n] - x) * k)); };
 // mão com os dedos (+Y do osso) e a palma (+Z) nas direções dadas
@@ -190,8 +191,11 @@ const maoCom = (dedos, palma) => { const y = V(...dedos).normalize(), x = y.clon
   grava('recarga', b, BATIDAS.total, (t) => {
     const [cano, punho] = chaves(ARMA_RECARGA, t), olhar = olharNaRecarga(t);
     postura(b, chaves(PEITO_RECARGA, t)[0]);
-    b.orienta('neck', gira(EIXOS.X, -olhar[0] * 0.4).multiply(gira(EIXOS.Y, olhar[1] * 0.5)).multiply(b.rot('neck')));
+    b.orienta('neck', gira(EIXOS.X, -olhar[0] * 1.35).multiply(gira(EIXOS.Y, olhar[1] * 0.5)).multiply(b.rot('neck')));
     b.orienta('Head', cabeca(...olhar));
+    // ombros baixos: com o braço direito cruzado eles subiam até o pescoço sumir
+    const baixa = CLAVICULA_RECARGA * suave(t / 0.45) * suave((BATIDAS.total - t) / 0.45);
+    for (const [o, s] of [['RightShoulder', 1], ['LeftShoulder', -1]]) b.orienta(o, gira(V(0, 0, 1), s * baixa).multiply(b.rot(o)));
     const d = b.direita(arma(...cano), punhoEm(b, punho), PEGADA, { abre: 0.08 });
     maoNaRecarga(t, m);
     const ponto = V(...CORRIDA.apoio.toArray()).lerp(V(...pega.palma).addScaledVector(eixo, m.puxa), m.pente), inv = b.gun.q.clone().invert();
