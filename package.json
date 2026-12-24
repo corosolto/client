@@ -200,7 +200,7 @@
     "eval:ctfhud": "node tools/eval/ctfhud-check.mjs && node tools/eval/ctfhud-check.mjs --mutate && node tools/eval/ctfhud-check.mjs --mutate=relogio",
     "eval:ratchet": "node tools/eval/ratchet-check.mjs",
     "eval:mutate": "node tools/eval/mutate.mjs",
-    "eval:vmlabhud": "node tools/eval/vmlab-hud-check.mjs && node tools/eval/vmlab-hud-check.mjs --mutante=escondido && node tools/eval/vmlab-hud-check.mjs --mutante=duplicado-ativo",
+    "eval:vmlabhud": "node tools/eval/vmlab-hud-check.mjs && node tools/eval/vmlab-hud-check.mjs --mutante=escondido && node tools/eval/vmlab-hud-check.mjs --mutante=duplicado-ativo && node tools/eval/vmlab-hud-check.mjs --mutante=refaz-o-slot",
     "bot:record": "node tools/eval/bot-record.mjs",
     "bot:train": "node tools/eval/bot-train.mjs",
     "bot:brain:check": "node tools/eval/bot-brain-check.mjs",
