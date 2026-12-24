@@ -29,7 +29,7 @@ function lugar(id, origem, montar) {
   return Object.freeze({ id, origem, volumes, colisores, pisos, lentos });
 }
 
-const CAVAS = [[32.95, 49.05, -23.75, 23.75], [-30.1, -25.9, -13.03, -2.8]];
+const CAVAS = [[33.05, 48.95, -23.75, 23.75], [-30.1, -25.9, -13.03, -2.8]];
 
 /* Chão cortado em faixas de z para deixar as cavas abertas. */
 function chaoVazado(l, mat, x0, x1, y0, y1, z0, z1) {
