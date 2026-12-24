@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const MAIN = readFileSync('public/js/main.js', 'utf8');
+const MUSICA = readFileSync('public/js/musica-menu.js', 'utf8');
 const HTML = readFileSync('src/pages/index.astro', 'utf8');
 const CSS = readFileSync('public/style.css', 'utf8');
 const GENERATOR = readFileSync('tools/gen-audio-manifest.mjs', 'utf8');
@@ -22,35 +23,35 @@ if (JSON.stringify(MENU_MUSIC_ACTIVE_IDS) !== JSON.stringify(expected)) {
   erros.push(`MMR0 curadoria ativa divergiu: ${MENU_MUSIC_ACTIVE_IDS.join(', ')}.`);
 }
 
-if (!MAIN.includes("get('menumusiclab') === '1'") || !MAIN.includes("get('menutrack')")) {
+if (!MUSICA.includes("get('menumusiclab') === '1'") || !MUSICA.includes("get('menutrack')")) {
   erros.push('MMR1 query de revisão/faixa determinística ausente.');
 }
-if (!MAIN.includes("'csbr-menu-music-review-v1'") || !MAIN.includes("verdicts[id] = verdict")) {
+if (!MUSICA.includes("'csbr-menu-music-review-v1'") || !MUSICA.includes("verdicts[id] = verdict")) {
   erros.push('MMR2 manter/remover não persiste localmente.');
 }
-if (!MAIN.includes("MANTER: ${list('manter')") || !MAIN.includes("REMOVER: ${list('remover')")) {
+if (!MUSICA.includes("MANTER: ${list('manter')") || !MUSICA.includes("REMOVER: ${list('remover')")) {
   erros.push('MMR3 resultado da curadoria não pode ser copiado.');
 }
-if (!MAIN.includes("if (!MENU_MUSIC_REVIEW) _pick('musica'")) {
+if (!MUSICA.includes('if (!revisao) escolheu(')) {
   erros.push('MMR4 laboratório polui a telemetria de escolha musical.');
 }
-if (!MAIN.includes("import { MENU_MUSIC_ACTIVE_IDS } from './menu-music-selection.js'")
-  || !MAIN.includes('active.has(_menuTrackId(url))')) {
+if (!MUSICA.includes("import { MENU_MUSIC_ACTIVE_IDS } from './menu-music-selection.js'")
+  || !MUSICA.includes('ativas.has(idDaFaixa(url))')) {
   erros.push('MMR4c jogo normal não filtra o manifest pela curadoria nominal aprovada.');
 }
-if (!MAIN.includes('?review=${encodeURIComponent(VERSION)}')) {
+if (!MUSICA.includes('?review=${encodeURIComponent(versao)}')) {
   erros.push('MMR4b A/B pode reutilizar um MP3 antigo do cache com o mesmo mNN.');
 }
-if (!MAIN.includes("if (MENU_MUSIC_REVIEW) params.set('debug', '1')")
+if (!MAIN.includes("if (menuMusica.revisao) params.set('debug', '1')")
   || !MAIN.includes("const testMode = params.get('debug') === '1' || !!inspectionScreen")) {
   erros.push('MMR5 laboratório não desliga telemetria/presença da sessão de teste.');
 }
 for (const id of ['mmr-prev', 'mmr-next', 'mmr-restart', 'mmr-keep', 'mmr-reject', 'mmr-clear', 'mmr-copy']) {
-  if (!MAIN.includes(`id=\"${id}\"`) || !MAIN.includes(`byId('${id}').onclick`)) erros.push(`MMR6 controle ${id} incompleto.`);
+  if (!MUSICA.includes(`id=\"${id}\"`) || !MUSICA.includes(`byId('${id}').onclick`)) erros.push(`MMR6 controle ${id} incompleto.`);
 }
-if (!MAIN.includes('id="mmr-list"')
-  || !MAIN.includes('data-track-index="${index}"')
-  || !MAIN.includes("item.onclick = () => play(Number(item.dataset.trackIndex))")) {
+if (!MUSICA.includes('id="mmr-list"')
+  || !MUSICA.includes('data-track-index="${index}"')
+  || !MUSICA.includes("item.onclick = () => play(Number(item.dataset.trackIndex))")) {
   erros.push('MMR6b catálogo completo não permite abrir cada faixa diretamente.');
 }
 if (!CSS.includes('#menu-music-review[data-verdict="manter"]')
@@ -66,7 +67,7 @@ if (!BUILDER.includes('const menuFiles = new Set((manifesto.menuMusic || [])')
   || !BUILDER.includes('if (!menuFiles.has(f)')) {
   erros.push('MMR9 empacotador ainda pode copiar faixas removidas da curadoria.');
 }
-if (!HTML.includes('id="hub-music-toggle"') || !MAIN.includes('settings.menuMusic !== false')) {
+if (!HTML.includes('id="hub-music-toggle"') || !MUSICA.includes('ajustes.menuMusic !== false')) {
   erros.push('MMR10 controle persistente da música não aparece no topo ou não governa o player.');
 }
 

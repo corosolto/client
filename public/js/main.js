@@ -55,7 +55,7 @@ import { enableStylize } from './stylize.js';
 const FACTION_NAME = { ...Object.fromEntries(FACTIONS.map((f) => [f.id, f.name.toLocaleUpperCase('pt-BR')])), P: 'POLÍTICOS' };
 import { resolveInspectionScreen } from './screenquery.js';
 import { LoadingCharacterStage } from './loading3d.js';
-import { MENU_MUSIC_ACTIVE_IDS } from './menu-music-selection.js';
+import { criaMusicaDoMenu } from './musica-menu.js';
 import { createMapPreview, VIDEO_MAPS } from './map_preview.js';
 /* Multiplayer. O game.js NÃO importa nada disto: o netcode é injetado por aqui
    (`new Game({ mpFactory, net })`), e sem sessão de rede nenhuma linha dele executa. */
@@ -276,12 +276,7 @@ sfx.speechEnabled = settings.speech !== false;
 sfx.reverbOn = new URLSearchParams(location.search).get('reverb') === '1';   // reverb leve opt-in (default off)
 sfx.unlockOnGesture(document);   // deep-link (`?sala=`) entra sem clique: o 1º gesto destrava o ctx
 // sidechain da música do menu: cliques/SFX abaixam a trilha por ~150-250ms e ela volta suave
-sfx.onDuck = (amt, hold) => {
-  const m = menuMusic;
-  if (!m || m.paused || m.muted || musicFade) return;
-  m.volume = MENU_MUSIC_VOL * amt;
-  setTimeout(() => { if (menuMusic && !musicFade && !menuMusic.paused) menuMusic.volume = MENU_MUSIC_VOL; }, hold * 1000 + 220);
-};
+sfx.onDuck = (amt, hold) => menuMusica.abaixa(amt, hold);
 const sfxReady = sfx.loadManifest(VERSION);
 
 /* ---------------- selected map ---------------- */
@@ -551,7 +546,7 @@ function show(id) {
   // EXCEÇÃO: map-screen é EXTENSÃO do setup (abre pelo cartaz do mapa) — o painel fica
   // aberto embaixo e o VOLTAR cai de volta nele, com mapa/modo/bots intactos.
   if (id !== 'main-menu' && id !== 'map-screen') { const ms = document.getElementById('menu-setup'); if (ms) ms.classList.remove('open'); }
-  else { applyHomeWall(); if (musicArmed) startMenuMusic(); }   // volta pra home: wallpaper + música de menu
+  else { applyHomeWall(); menuMusica.volta(); }   // volta pra home: wallpaper + música de menu
   if (id === 'main-menu') {
     if (HUB_ENABLED) { $('menu-setup').classList.add('open'); syncHomeCharacter(); }
     setTimeout(focusMenu, 40);   // teclado: ↑/↓ navegam assim que a home aparece
@@ -701,118 +696,14 @@ void moduleSequencingReady.then(() => {
   }));
 });
 
-// Música de menu (loop, volume baixo). Toca só nas telas de menu; some quando a partida
-// começa e volta ao voltar pro menu. Chrome bloqueia autoplay COM som até o 1º gesto do
-// usuário — contorno: a faixa toca MUDA desde o load (permitido) e desmuta com fade no 1º
-// gesto, então já está rolando quando o som entra. Se o arquivo não existir, falha em silêncio.
-// ATENÇÃO: use uma faixa CC0/licenciada — NÃO usar música protegida (ex.: YouTube/MPB) no
-// build público (risco de copyright, igual aos sons da Valve a trocar).
-const MENU_MUSIC_VOL = 0.3;
-const MENU_MUSIC_REVIEW_PARAMS = new URLSearchParams(location.search);
-const MENU_MUSIC_REVIEW = MENU_MUSIC_REVIEW_PARAMS.get('menumusiclab') === '1';
-const _menuMusicRequested = /^m(\d{2})$/.exec(MENU_MUSIC_REVIEW_PARAMS.get('menutrack') || '');
-let menuMusicReviewIndex = _menuMusicRequested ? Math.max(0, Number(_menuMusicRequested[1]) - 1) : 0;
-// Trilhas do menu (public/audio/menu-music/mNN.mp3 — trims de ~105s normalizados via ffmpeg,
-// ver HANDOFF). Uma aleatória POR VISITA ao menu; troca a cada partida/retorno.
-//
-// A curadoria aprovada é nominal para a remoção de uma faixa não deslocar as demais.
-// O laboratório mantém o catálogo completo; o jogo normal e o release usam só a seleção.
-const MENU_REVIEW_TRACKS = Array.from({ length: 26 }, (_, i) => `/audio/menu-music/m${String(i + 1).padStart(2, '0')}.mp3`);
-const MENU_TRACKS = (MENU_MUSIC_REVIEW ? MENU_REVIEW_TRACKS : MENU_MUSIC_ACTIVE_IDS.map((id) => `/audio/menu-music/${id}.mp3`));
-void moduleSequencingReady.then(() => fetch(`/audio/manifest.json?v=${VERSION}`)
-  .then((response) => (response.ok ? response.json() : null))
-  .then((manifest) => {
-    if (MENU_MUSIC_REVIEW) return;
-    const active = new Set(MENU_MUSIC_ACTIVE_IDS);
-    const list = manifest && Array.isArray(manifest.menuMusic)
-      ? manifest.menuMusic.filter((url) => active.has(_menuTrackId(url))) : null;
-    if (!list || !list.length) return;
-    // manifest grava caminho relativo (`audio/...`); a URL do <Audio> é absoluta (`/audio/...`).
-    const novas = list.map((u) => (u.startsWith('/') ? u : `/${u}`));
-    if (novas.join('|') === MENU_TRACKS.join('|')) return;
-    MENU_TRACKS.splice(0, MENU_TRACKS.length, ...novas);
-    tracksTrocadas = true;
-    /* Manifesto chegou DEPOIS do primeiro gesto (crítica estraga-codigo no lote
-       02/11): o player tocava a faixa padrão e a lista curada nunca virava a faixa
-       corrente. Recria o player com o catálogo real — interrompe a faixa uma única
-       vez, na troca padrão→curada (o próprio startMenuMusic já respeita o toggle). */
-    if (musicArmed && menuMusic) startMenuMusic();
-  })).catch(() => {});
-let menuMusic = null, musicArmed = false, musicFade = null, tracksTrocadas = false;
-function syncMenuMusicToggle() {
-  const button = $('hub-music-toggle');
-  if (!button) return;
-  const enabled = settings.menuMusic !== false;
-  button.setAttribute('aria-pressed', String(enabled));
-  button.setAttribute('aria-label', tr(enabled ? 'Desligar música do menu' : 'Ligar música do menu'));
-  button.title = button.getAttribute('aria-label');
-}
-const _menuTrackId = (url) => url.match(/([^/]+)\.\w+$/)?.[1] || 'desconhecida';
-function _ensureMusic() {
-  if (menuMusic && !tracksTrocadas) return menuMusic;
-  if (menuMusic) { menuMusic.pause(); menuMusic = null; }
-  tracksTrocadas = false;
-  { const _mi = MENU_MUSIC_REVIEW
-      ? Math.max(0, Math.min(MENU_TRACKS.length - 1, menuMusicReviewIndex))
-      : (Math.random() * MENU_TRACKS.length) | 0;
-    const _url = MENU_TRACKS[_mi];
-    // O laboratório pode trocar a fonte local mantendo o mesmo mNN; o sufixo evita que o
-    // browser reutilize no A/B um MP3 antigo que já estava em cache sob a mesma URL.
-    menuMusic = new Audio(MENU_MUSIC_REVIEW ? `${_url}?review=${encodeURIComponent(VERSION)}` : _url);
-    // rótulo vem do NOME do arquivo, não do índice: com lista vinda da pasta o índice pode
-    // não casar mais com o número da faixa (some uma no meio e o telemetry mentiria).
-    if (!MENU_MUSIC_REVIEW) _pick('musica', _menuTrackId(_url)); }
-  menuMusic.loop = true; menuMusic.volume = MENU_MUSIC_VOL;
-  menuMusic.addEventListener('canplaythrough', () => { window.__csMusicaPronta = true; window.dispatchEvent(new Event('cs-musica-pronta')); }, { once: true });
-  window.__mm = menuMusic;   // hook de debug/teste (estado da música do menu)
-  return menuMusic;
-}
-function startMenuMusic() {
-  if (settings.menuMusic === false) return;
-  // O player nasce ao entrar no menu ou ligar a música; o laboratório tem acionamento próprio.
-  if (!musicArmed && !MENU_MUSIC_REVIEW) return;
-  const m = _ensureMusic();
-  if (musicFade) { clearInterval(musicFade); musicFade = null; }
-  if (!musicArmed) {
-    // tenta autoplay COM SOM (Chrome libera se o site tem Media Engagement Index alto pro
-    // usuário — é por isso que o YouTube consegue). Se rejeitar (NotAllowedError), cai no
-    // fluxo atual: mudo no load + desmute com fade no 1º gesto. Sem promise não tratada.
-    m.muted = false; m.volume = MENU_MUSIC_VOL;
-    const p = m.play();
-    if (p && p.then) p.then(() => { musicArmed = true; if (settings.menuMusic === false) m.pause(); }, () => {
-      if (settings.menuMusic !== false && m.paused) { m.muted = true; m.play().catch(() => {}); }   // fallback gracioso
-    });
-    // o play() do boot nem sempre "gruda" (rede/dev server lento, readyState 0) —
-    // re-tenta quando houver dados, enquanto a intenção for tocar no menu
-    if (!m._cpHook) { m._cpHook = 1; m.addEventListener('canplay', () => { if (settings.menuMusic !== false && menuMusic === m && m.paused) m.play().catch(() => {}); }); }
-    return;
-  }
-  m.muted = false; m.volume = MENU_MUSIC_VOL;
-  m.play().catch(() => {});   // silencioso se arquivo ausente
-}
-function stopMenuMusic() {   // fade rápido pra não cortar seco ao entrar na partida
-  if (!menuMusic) return;
-  if (musicFade) clearInterval(musicFade);
-  musicFade = setInterval(() => {
-    menuMusic.volume = Math.max(0, menuMusic.volume - 0.05);
-    if (menuMusic.volume <= 0.001) { clearInterval(musicFade); musicFade = null; menuMusic.pause(); }
-  }, 40);
-}
-// O primeiro gesto com a splash pronta inicia a faixa e seu fade-in.
-const _armMusic = () => {
-  if (musicArmed || (!_splashReady && !MENU_MUSIC_REVIEW)) return;
-  musicArmed = true;
-  if (settings.menuMusic === false) return;
-  const m = _ensureMusic();
-  if (musicFade) { clearInterval(musicFade); musicFade = null; }
-  m.muted = false;
-  let v = 0.02; m.volume = v;
-  m.play().catch(() => {});
-  musicFade = setInterval(() => { v += 0.04; m.volume = Math.min(MENU_MUSIC_VOL, v); if (v >= MENU_MUSIC_VOL) { clearInterval(musicFade); musicFade = null; } }, 40);
-};
+// Toca só nas telas de menu; some quando a partida começa e volta no retorno.
+const menuMusica = criaMusicaDoMenu({
+  ajustes: settings, salvaAjustes: saveSettings, versao: VERSION, pronta: moduleSequencingReady,
+  splashPronta: () => _splashReady, escolheu: (faixa) => _pick('musica', faixa),
+});
 // SPLASH DE BOOT ("pressione para entrar"): o gesto que sai da splash é GARANTIDO, então
 // destrava o áudio COM SOM na hora — sem fallback mudo e sem fade atrapalhado. Registrado
-// em capture ANTES do _armMusic, que vira no-op (musicArmed já true).
+// em capture ANTES do menuMusica.gesto, que vira no-op (a música já entrou).
 /* RÉGUA:boot-splash-dismiss início */
 function dismissSplash(e) {
   /* `.open` e não `:modal`: navegador sem a pseudo-classe lança SyntaxError no querySelector (#1503).
@@ -857,9 +748,7 @@ function dismissSplash(e) {
       })
       .catch(() => { if (prazo) { clearTimeout(prazo); prazo = null; } soltaSplash(); entrarNoLobby(); });   // módulo falhou: lobby liberado como no fluxo atual, splash nunca presa
   }
-  musicArmed = true;
-  if (musicFade) { clearInterval(musicFade); musicFade = null; }
-  startMenuMusic();
+  menuMusica.entra();
 }
 /* RÉGUA:boot-splash-dismiss fim */
 /* Foco no 1º item visível do menu CS: o handler de setas vive no #cs-menu e só dispara com
@@ -883,7 +772,7 @@ if (!MOBILE_AUTO && !directRoute) {
     if (e?.target?.closest?.('[data-splash-fica]')) return;
     e?.preventDefault?.(); e?.stopPropagation?.();
     sp.dataset.csEntradaPendente = '1';
-    _armMusic();
+    menuMusica.gesto();
     _menuBackdropBypass?.();
   };
   const encerraFallbackDoBackdrop = () => {
@@ -900,114 +789,10 @@ if (!MOBILE_AUTO && !directRoute) {
 window.addEventListener('pointerdown', dismissSplash, true);
 window.addEventListener('keydown', dismissSplash, true);
 /* RÉGUA:boot-main-ready fim */
-window.addEventListener('pointerdown', _armMusic);
-window.addEventListener('keydown', _armMusic);
-const menuMusicToggle = $('hub-music-toggle');
-if (menuMusicToggle) menuMusicToggle.onclick = () => {
-  settings.menuMusic = settings.menuMusic === false;
-  saveSettings();
-  syncMenuMusicToggle();
-  if (settings.menuMusic) { musicArmed = true; startMenuMusic(); }
-  else {
-    if (musicFade) { clearInterval(musicFade); musicFade = null; }
-    if (menuMusic) { menuMusic.pause(); menuMusic.muted = true; }
-  }
-};
-syncMenuMusicToggle();
-// Desktop e toque aguardam a entrada no menu para baixar e tocar a faixa.
-
-/* Laboratório local de curadoria (?menumusiclab=1). O jogo normal continua escolhendo uma
-   faixa aleatória por visita; aqui a escolha é determinística e o veredito fica somente no
-   localStorage. Assim dá para ouvir no contexto real do menu sem apagar um MP3 por engano. */
-function mountMenuMusicReview() {
-  if (!MENU_MUSIC_REVIEW || document.getElementById('menu-music-review')) return;
-  const host = document.getElementById('main-menu');
-  if (!host) return;
-  const key = 'csbr-menu-music-review-v1';
-  let verdicts = {};
-  try { verdicts = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch { verdicts = {}; }
-  const lab = document.createElement('aside');
-  lab.id = 'menu-music-review';
-  lab.setAttribute('aria-label', 'Revisão das músicas do menu');
-  lab.innerHTML = `
-    <span class="mmr-kicker">CURADORIA LOCAL</span>
-    <strong id="mmr-track">FAIXA</strong>
-    <span id="mmr-progress"></span>
-    <div class="mmr-row">
-      <button id="mmr-prev" type="button" title="Faixa anterior">‹ ANTERIOR</button>
-      <button id="mmr-restart" type="button" title="Ouvir esta faixa desde o início">REOUVIR</button>
-      <button id="mmr-next" type="button" title="Próxima faixa">PRÓXIMA ›</button>
-    </div>
-    <div class="mmr-row mmr-verdicts">
-      <button id="mmr-keep" type="button">MANTER</button>
-      <button id="mmr-reject" type="button">REMOVER</button>
-      <button id="mmr-clear" type="button">LIMPAR</button>
-    </div>
-    <span class="mmr-catalog-title">CATÁLOGO · CLIQUE PARA OUVIR</span>
-    <div id="mmr-list" class="mmr-list" aria-label="Lista das músicas do menu"></div>
-    <button id="mmr-copy" class="mmr-copy" type="button">COPIAR RESULTADO</button>`;
-  host.appendChild(lab);
-
-  const byId = (id) => document.getElementById(id);
-  const normalizeIndex = (i) => (i + MENU_TRACKS.length) % MENU_TRACKS.length;
-  const currentId = () => _menuTrackId(MENU_TRACKS[menuMusicReviewIndex]);
-  const catalog = byId('mmr-list');
-  catalog.innerHTML = MENU_TRACKS.map((url, index) => {
-    const id = _menuTrackId(url);
-    return `<button type="button" class="mmr-list-item" data-track-index="${index}" data-track-id="${id}" title="Ouvir ${id.toUpperCase()}"><span>${id.toUpperCase()}</span><b aria-hidden="true">?</b></button>`;
-  }).join('');
-  const sync = () => {
-    const id = currentId();
-    const atuais = MENU_TRACKS.map(_menuTrackId).map((track) => verdicts[track]);
-    const keep = atuais.filter((v) => v === 'manter').length;
-    const reject = atuais.filter((v) => v === 'remover').length;
-    byId('mmr-track').textContent = `${id.toUpperCase()} · ${menuMusicReviewIndex + 1}/${MENU_TRACKS.length}`;
-    byId('mmr-progress').textContent = `MANTER ${keep} · REMOVER ${reject} · PENDENTES ${MENU_TRACKS.length - keep - reject}`;
-    lab.dataset.verdict = verdicts[id] || 'pendente';
-    for (const item of catalog.querySelectorAll('[data-track-index]')) {
-      const verdict = verdicts[item.dataset.trackId] || 'pendente';
-      item.dataset.verdict = verdict;
-      item.classList.toggle('current', Number(item.dataset.trackIndex) === menuMusicReviewIndex);
-      item.querySelector('b').textContent = verdict === 'manter' ? '✓' : verdict === 'remover' ? '×' : '?';
-    }
-  };
-  const play = (index, restart = false) => {
-    menuMusicReviewIndex = normalizeIndex(index);
-    tracksTrocadas = true;
-    const m = _ensureMusic();
-    if (restart) m.currentTime = 0;
-    musicArmed = true; m.muted = false; m.volume = MENU_MUSIC_VOL;
-    m.play().catch(() => {});
-    const url = new URL(location.href);
-    url.searchParams.set('menutrack', currentId());
-    history.replaceState(null, '', url);
-    sync();
-  };
-  const mark = (verdict) => {
-    const id = currentId();
-    if (verdict) verdicts[id] = verdict; else delete verdicts[id];
-    localStorage.setItem(key, JSON.stringify(verdicts));
-    sync();
-    if (verdict) play(menuMusicReviewIndex + 1);
-  };
-  byId('mmr-prev').onclick = () => play(menuMusicReviewIndex - 1);
-  byId('mmr-next').onclick = () => play(menuMusicReviewIndex + 1);
-  byId('mmr-restart').onclick = () => play(menuMusicReviewIndex, true);
-  byId('mmr-keep').onclick = () => mark('manter');
-  byId('mmr-reject').onclick = () => mark('remover');
-  byId('mmr-clear').onclick = () => mark(null);
-  for (const item of catalog.querySelectorAll('[data-track-index]')) {
-    item.onclick = () => play(Number(item.dataset.trackIndex));
-  }
-  byId('mmr-copy').onclick = async () => {
-    const list = (v) => MENU_TRACKS.map(_menuTrackId).filter((id) => verdicts[id] === v);
-    const text = `MANTER: ${list('manter').join(', ') || '(nenhuma)'}\nREMOVER: ${list('remover').join(', ') || '(nenhuma)'}`;
-    try { await navigator.clipboard.writeText(text); byId('mmr-copy').textContent = 'COPIADO'; }
-    catch { prompt('Copie o resultado:', text); }
-  };
-  sync();
-}
-mountMenuMusicReview();
+window.addEventListener('pointerdown', menuMusica.gesto);
+window.addEventListener('keydown', menuMusica.gesto);
+menuMusica.montaBotao();
+menuMusica.montaRevisao();
 
 const isMobile = POINTER_COARSE || innerWidth < 820;
 /* TOUCH = aparelho de toque DE VERDADE (dedo, sem mouse). Separado do isMobile porque este
@@ -1840,7 +1625,7 @@ window.__CS_LANG_READY__ = moduleSequencingReady.then(() => resolveGeoLang()).th
   }
   window.dispatchEvent(new Event('cs-lang-ready'));
 });
-syncMenuMusicToggle();
+menuMusica.sincronizaBotao();
 // seletor de idioma em CONFIGURAÇÕES: grava e recarrega (o dicionário aplica no boot)
 { const sel = document.getElementById('set-lang');
   if (sel) {
@@ -2095,7 +1880,7 @@ const params = new URLSearchParams(location.search);
 const inspectionScreen = resolveInspectionScreen(params);
 // A curadoria é uma sessão de teste, mas mantemos a expressão canônica abaixo porque
 // screenquery-check também prova a integração do modo de inspeção por query.
-if (MENU_MUSIC_REVIEW) params.set('debug', '1');
+if (menuMusica.revisao) params.set('debug', '1');
 /* `oficina` entra aqui: retrabalho é sessão de teste, senão cada volta de conserto
    viraria partida no ranking e linha de telemetria. */
 const testMode = params.get('debug') === '1' || !!inspectionScreen || oficina;
@@ -2258,7 +2043,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
     { kind: 'personagem', key: charId || 'aleatorio' },
     { kind: 'arma', key: settings.wpnMode || 'all' },
   ]);
-  stopMenuMusic();   // música é só do menu — some (fade) quando a partida começa
+  menuMusica.para();   // música é só do menu — some (fade) quando a partida começa
   if (game) game.dispose();
   show(null);
   /* TELA CHEIA PEDIDA AQUI, E O LUGAR É O QUE IMPORTA. Ela é pré-requisito da Keyboard
@@ -3770,8 +3555,8 @@ $('settings-restore').onclick = () => {
   $('set-quality').value = settings.quality; $('set-sens').value = settings.sens; if ($('set-sens-toque')) $('set-sens-toque').value = settings.sensToque; $('set-vol').value = settings.vol;
   $('set-speech').checked = true; $('set-invert-y').checked = false; $('set-xhair').value = settings.xhair; $('set-camera').value = 'first';
   if (game) game.setCamView('first');
-  sfx.speechEnabled = true; sfx.setVolume(settings.vol); applyXhair(); updLabels(); saveSettings(); syncMenuMusicToggle();
-  if (settingsReturn === 'main-menu') startMenuMusic();
+  sfx.speechEnabled = true; sfx.setVolume(settings.vol); applyXhair(); updLabels(); saveSettings(); menuMusica.sincronizaBotao();
+  if (settingsReturn === 'main-menu') menuMusica.toca();
   if (game) game.applySettings();
 };
 // Abas das configurações: troca o pane visível; os inputs nunca são re-criados,
