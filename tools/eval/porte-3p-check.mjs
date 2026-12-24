@@ -336,7 +336,8 @@ const ve = (cam, W = LADO, H = LADO) => retrato({ THREE, grupo: c.group, arma: g
 // PT29: o tronco reto, o pescoço inteiro e o pulso esquerdo na recarga
 { const eixo = () => osso('neck').getWorldPosition(V()).sub(osso('Hips').getWorldPosition(V())), topo = () => pele.reduce((m, [i]) => Math.max(m, mundoV(i).y), -9) * 100, pesc = () => (osso('Head').getWorldPosition(V()).y - (osso('LeftArm').getWorldPosition(V()).y + osso('RightArm').getWorldPosition(V()).y) / 2) * 100;
   const dobraE = () => osso('LeftHand').getWorldPosition(V()).sub(osso('LeftForeArm').getWorldPosition(V())).angleTo(V(0, 1, 0).transformDirection(maoE.matrixWorld)) * G, l = [], p = []; let zero;
-  recarregaEm([0.7, 1, 1.292, 1.6, 2, 2.4, 2.75], (r) => { if (!r) zero = [eixo(), pesc(), topo()]; else l.push([eixo().angleTo(zero[0]) * G, zero[1] - pesc(), zero[2] - topo()]); if (r === 1 || r === 1.292 || r === 2.75) p.push(dobraE()); });
+  anda(200); const N = Math.round((c.actions.idle_baixo?.getClip().duration || 1) / DT), soma = [V(), 0, 0]; anda(N, 0, false, () => { soma[0].add(eixo()); soma[1] += pesc() / N; soma[2] += topo() / N; }); zero = soma;   // o parado respira: o zero é a média de um ciclo
+  recarregaEm([0.7, 1, 1.292, 1.6, 2, 2.4, 2.75], (r) => { if (r) l.push([eixo().angleTo(zero[0]) * G, zero[1] - pesc(), zero[2] - topo()]); if (r === 1 || r === 1.292 || r === 2.75) p.push(dobraE()); });
   const [t, n, b] = [0, 1, 2].map((k) => Math.max(...l.map((x) => x[k])));
   regra('PT29', t <= 7.3 && n <= 2.5 && b <= 5.1 && Math.max(...p) <= 36, `recarregando, o tronco sai no máximo ${t.toFixed(1)}° do parado (tira 0, corte 7,3), o pescoço encurta ${n.toFixed(1)} cm (tira 1,0, corte 2,5), o topo do boné desce ${b.toFixed(1)} cm (tira 2,7, corte 5,1) e o pulso esquerdo dobra ${p.map((x) => x.toFixed(0)).join('/')}° no pente (prancha 18°, corte 36°)`); }
 // PT31: em 1458 ms o velho está na mão fechada ou já longe dela
