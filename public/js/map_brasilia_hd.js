@@ -235,7 +235,7 @@ export function buildBrasiliaHd(scene, T) {
   const { groundHeightAt, slowAt } = campoDePiso();
 
   const { hemi, sun } = applyLook(scene, T, 'praca_poderes_hd');
-  Object.assign(sun.shadow.camera, { left: -112, right: 112, top: 74, bottom: -74, near: 1, far: 260 });
+  Object.assign(sun.shadow.camera, { left: -128, right: 126, top: 70, bottom: -60, near: 1, far: 262 });
   sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05;
   aplicaSombraSol(sun);
 
