@@ -65,6 +65,13 @@ const sebes = lugar('sebes', [0, 0, 0], (l) => {
   for (const [x0, x1, z0, z1] of [[-58, -24, 85, 87], [24, 58, 85, 87], [-58, -38, -87, -85], [38, 58, -87, -85], [-36, -26, 73.2, 74.8], [26, 36, 73.2, 74.8], [50.5, 57.5, -20.3, -18.7], [50.5, 57.5, 18.7, 20.3]]) l.solido('sebe', x0, x1, 0, 2.2, z0, z1);
 });
 
+/* Pares espelhados pelo centro. `eixo` encurta o tiro na praça; `sniper` saiu de uma busca que corta
+   linhas livres acima de 120 m sem fechar rota. */
+export const MUROS_FORA_DA_PLANTA = Object.freeze({
+  eixo: [[2, -18], [-2, 18]],
+  sniper: [[-4, -32], [4, 32], [-16, -26], [16, 26], [14, -50], [-14, 50]],
+});
+
 const muros = lugar('muro-granito', [0.5, 0, -0.375], (l) => {
   const muro = (cx, cz, w, d, ang = 0) => {
     const giro = ang ? { ang } : null;
@@ -77,6 +84,8 @@ const muros = lugar('muro-granito', [0.5, 0, -0.375], (l) => {
     [24, 42, 8, 0.6], [-24, -42, 8, 0.6], [14, -18, 8, 0.6], [-14, 18, 8, 0.6],
     [24, 20, 6, 0.5], [25, -22, 6, 0.5], [-36, 21, 3, 0.5], [-33, 36, 4, 0.5], [-36, -21, 3, 0.5], [-33, -36, 4, 0.5], [36, 46, 5, 0.5], [36, -46, 5, 0.5],
   ]) muro(cx, cz, w, d);
+  for (const [cx, cz] of MUROS_FORA_DA_PLANTA.eixo) muro(cx, cz, 7, 0.6);
+  for (const [cx, cz] of MUROS_FORA_DA_PLANTA.sniper) muro(cx, cz, 8, 0.6);
 });
 
 const barreiras = lugar('barreira', [-13.85, 0, -2.65], (l) => {
@@ -392,8 +401,10 @@ export const NASCIMENTOS = Object.freeze({
   E: [-9, -3, 3, 9].map((x) => ({ x, z: -90, yaw: Math.PI })),
   B: [-9, -3, 3, 9].map((x) => ({ x, z: 90, yaw: 0 })),
 });
+/* Uma por rota; as laterais ficam 5 m ao sul para o caminho entre elas não cair no anel do meio.
+   `mastro` cabe sob a laje de 1,5 m do salão. */
 export const BANDEIRAS = Object.freeze([
-  { id: 'E', label: 'CANDANGOS', x: 5, z: -40 }, { id: 'MID', label: 'POMBAL', x: 0, z: 0 }, { id: 'B', label: 'A JUSTIÇA', x: -5, z: 40 },
+  { id: 'E', label: "ESPELHO D'ÁGUA", x: -37, z: 5 }, { id: 'MID', label: 'POMBAL', x: 0, z: 0 }, { id: 'B', label: 'CASA DE CHÁ', x: 38, z: 5, mastro: 3 },
 ]);
 export const ROTAS = Object.freeze({
   oeste: [[-3, -90], [-28, -76], [-35, -69], [-38, -58], [-37, -30], [-38, -19], [-37, 0], [-38, 27], [-37, 30], [-38, 58], [-31.5, 67], [-25.5, 73], [-24, 81.5], [-16.5, 81.5], [-5, 86.5], [-4.5, 87], [-3, 90]],
@@ -403,5 +414,5 @@ export const ROTAS = Object.freeze({
 export const ARMAS = Object.freeze([
   ['oeste', 'awp', -36, -62], ['oeste', 'sks', -36, 62], ['oeste', 'ak', -37, -43], ['oeste', 'm4', -37, 43], ['oeste', 'shotgun', -39, -27], ['oeste', 'mp5', -39, 26], ['oeste', 'svd', -39.5, -7], ['oeste', 'pistol', -39.5, 7],
   ['centro', 'scar', 2, -65], ['centro', 'famas', 2, 65], ['centro', 'lmg', -1, -51], ['centro', 'md97', 1, 51], ['centro', 'uzi', 2, -28], ['centro', 'deagle', -2, 28], ['centro', 'm4', -4, -10], ['centro', 'ak', 4, 10],
-  ['leste', 'mosin', 39, -61], ['leste', 'carbine', 39, 61], ['leste', 'm92', 41, -43], ['leste', 'awp', 41, 43], ['leste', 'revolver38', 41, -27], ['leste', 'mp5', 41, 27], ['leste', 'p90', 38, -5], ['leste', 'shotgun', 38, 5],
+  ['leste', 'mosin', 39, -61], ['leste', 'carbine', 39, 61], ['leste', 'm92', 41, -43], ['leste', 'awp', 41, 43], ['leste', 'revolver38', 41, -27], ['leste', 'mp5', 41, 27], ['leste', 'p90', 38, -5], ['leste', 'shotgun', 38, 10],
 ].map(([rota, arma, x, z]) => Object.freeze({ rota, arma, x, z })));
