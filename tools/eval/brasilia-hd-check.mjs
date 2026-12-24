@@ -22,6 +22,7 @@
  *   C20 franja    toda hora desliga a franja de cor da lente, e o composite lê o valor
  *   C21 noite     hora sem sol acende a luz elétrica, com no máximo duas lâmpadas calculadas por pixel
  *   C22 biombo    o vidro da base é transparente para quem nasce: o ponto de dentro fica do lado das vagas
+ *   C23 kit       todo material pedido por uma peça existe no kit, e todo arquivo citado pelo kit está na pasta
  *
  * Referência de C1: brasilia-hd-maquete.json, gerado por brasilia-hd-maquete.mjs. Os números de
  * C3 e C6 são os da planta (folhas/planta-a.svg da mesma maquete). O piso de C10 é o meio entre
@@ -53,7 +54,7 @@ const TOL = 0.3, PLANO = { oeste: 219, centro: 184, leste: 232 }, VISADA_MAX = 1
 const TETO_CHAMADAS = 60, TETO_TRIANGULOS = 60000, DT = 1 / 60;
 const MUTANTES = {
   'lugar-deslocado': 'C1', 'giro-trocado': 'C1', 'escada-fechada': 'C2', 'nascer-preso': 'C2', 'rota-esticada': 'C3', 'bandeira-deslocada': 'C3',
-  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9', 'bandeiras-no-eixo': 'C10', 'muros-no-chao': 'C11', 'mastro-inteiro': 'C12', 'three-trocado': 'C13', 'pedra-esticada': 'C14', 'bandeira-no-pombal': 'C15', 'bandeira-a-menos': 'C15', 'bandeira-no-canteiro': 'C16', 'salao-fechado': 'C17', 'nomes-compridos': 'C18', 'hora-por-cliente': 'C19', 'franja-ligada': 'C20', 'noite-apagada': 'C21', 'biombo-avesso': 'C22',
+  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9', 'bandeiras-no-eixo': 'C10', 'muros-no-chao': 'C11', 'mastro-inteiro': 'C12', 'three-trocado': 'C13', 'pedra-esticada': 'C14', 'bandeira-no-pombal': 'C15', 'bandeira-a-menos': 'C15', 'bandeira-no-canteiro': 'C16', 'salao-fechado': 'C17', 'nomes-compridos': 'C18', 'hora-por-cliente': 'C19', 'franja-ligada': 'C20', 'noite-apagada': 'C21', 'biombo-avesso': 'C22', 'material-renomeado': 'C23', 'textura-perdida': 'C23',
 };
 const MUTANTE = (process.argv.find((a) => a.startsWith('--mutante=')) || '').slice(10);
 if (MUTANTE && !MUTANTES[MUTANTE]) { console.error(`mutante desconhecido: ${MUTANTE}`); process.exit(2); }
@@ -453,5 +454,16 @@ const opacos = ['respawn-planalto', 'respawn-stf'].flatMap((id) => {
   return base.filter((n) => (n.z - plano) * (dentro - plano) <= 0).map((n) => `${id} vaga ${n.x}, centro ${sx}`);
 });
 cobra('C22', !opacos.length, `vagas atrás de biombo opaco: ${opacos.join('; ') || 'nenhuma'}`);
+/* ---------- C23 ---------- */
+const fichaDoKit = JSON.parse(readFileSync(new URL('kit/materiais.json', PASTA_HD))), faltam = [], naPasta = new Set(readdirSync(new URL('kit/', PASTA_HD)));
+if (MUTANTE === 'material-renomeado') { mutou(fichaDoKit.marmore, 'marmore no kit'); fichaDoKit.marmore2 = fichaDoKit.marmore; delete fichaDoKit.marmore; }
+if (MUTANTE === 'textura-perdida') mutou(naPasta.delete('marmore.cor.webp'), 'marmore.cor.webp na pasta');
+let pedidos = 0;
+for (const arquivo of readdirSync(PASTA_HD).filter((f) => f.endsWith('.glb'))) {
+  const b = readFileSync(new URL(arquivo, PASTA_HD)), j = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)));
+  for (const m of j.materials || []) { pedidos++; if (!fichaDoKit[m.name]) faltam.push(`${arquivo} pede ${m.name}`); }
+}
+for (const [nome, f] of Object.entries(fichaDoKit)) for (const x of [f.cor, f.normal, f.rugosidade]) if (x && !naPasta.has(x.split('/kit/')[1])) faltam.push(`${nome} cita ${x}`);
+cobra('C23', pedidos > 0 && !faltam.length, `${pedidos} materiais pedidos por peças; fora do kit: ${faltam.slice(0, 5).join('; ') || 'nenhum'}`);
 cobra('C19', !errosDeHora.length, `horas ${horas.join(', ')}; ${errosDeHora.slice(0, 4).join('; ') || 'mesma semente, mesma hora'}`);
 encerra();
