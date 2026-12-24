@@ -26,13 +26,13 @@ const APLICA = `#include <aomap_fragment>
   reflectedLight.indirectDiffuse *= mix(uPisoDoCeu.x, 1.0, pow(aberto, uPisoDoCeu.z)); reflectedLight.indirectSpecular *= mix(uPisoDoCeu.y, 1.0, pow(visto, 0.7 * uPisoDoCeu.z)); }`;
 
 function comCeuAssado(m, volume, piso) {
-  const antes = m.onBeforeCompile, chave = m.customProgramCacheKey.bind(m);
+  const antes = m.onBeforeCompile, chave = Object.hasOwn(m, 'customProgramCacheKey') ? m.customProgramCacheKey() : m.name;
   m.onBeforeCompile = (s, r) => {
     antes.call(m, s, r); s.uniforms.uCeuAssado = { value: volume }; s.uniforms.uPisoDoCeu = { value: piso };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vNoCeu;').replace('#include <project_vertex>', VERTICE);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${LE}`).replace('#include <aomap_fragment>', APLICA);
   };
-  m.customProgramCacheKey = () => `${chave()}+ceu-assado`; m.needsUpdate = true;
+  m.customProgramCacheKey = () => `${chave}+ceu-assado`; m.needsUpdate = true;
   return m;
 }
 
