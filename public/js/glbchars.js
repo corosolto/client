@@ -1912,7 +1912,7 @@ class CharController {
     this._shootUntil = this.mixer.time + shot.getClip().duration;
     shot.setLoop(THREE.LoopOnce, 1);
     shot.clampWhenFinished = true;
-    this._movingShot = this._legsMoving && !this.previewWalkfire;
+    this._movingShot = (this._legsMoving || !!this.porte?.tiroPorCima) && !this.previewWalkfire;
     if (this._movingShot) {
       this._fireDur = 0.12; this._fireT = 0;
       return;
@@ -2024,7 +2024,7 @@ class CharController {
         this._to(moving > 0.05 ? 'crouchwalk' : 'crouch');
       } else if (this.previewWalkfire && this.shooting && this._legsMoving && this.actions.walkfire) {
         this._to('walkfire');
-      } else if (this.shooting && !this._legsMoving
+      } else if (this.shooting && !this._legsMoving && !this.porte?.tiroPorCima
         && (this._movingShot || this.cur === this.actions.walkfire) && this.actions.shoot) {
         const fade = this._movingShot ? SHOOT_FADE : FADE;
         this._movingShot = false;
@@ -2040,7 +2040,7 @@ class CharController {
       } else if (this._landT > 0 && this.actions.crouch) {
         this._landT = Math.max(0, this._landT - dt);
         this._to('crouch');
-      } else if ((!this.shooting || (this._legsMoving && !this.previewWalkfire)) && !this.jumping) {
+      } else if ((!this.shooting || ((this._legsMoving || this.porte?.tiroPorCima) && !this.previewWalkfire)) && !this.jumping) {
         const usaClipe1h = this.oneHanded && !P1H_BASE_CLIP.has(this.bodyId);
         if (moving <= 0.05) {
           if (this.weaponId === 'knife' && this.lod < 2) this._requestExtras();
@@ -2095,7 +2095,7 @@ class CharController {
     // Só roda quando aimPitch é DEFINIDO (bots) — preview da seleção e braços FP ficam
     // com a pose natural do clipe (aplicar em todos deixava as cabeças esquisitas).
     if (this.headBone && this.aimPitch !== undefined && !this.dead && this.lod < 2) {
-      const target = this.aimPitch + (this.porte?.olhar || 0);
+      const target = this.aimPitch * (1 - (this.porte?.kMira || 0)) + (this.porte?.olhar || 0);
       this.group.getWorldQuaternion(_gq);
       _right.set(1, 0, 0).applyQuaternion(_gq);
       this.headBone.getWorldQuaternion(_wq);

@@ -17,6 +17,8 @@ const SPRINT_REF = 5.7392;      // m/s do clipe no corpo de referência (catálo
 const SPRINT_MIN = 3.4;         // m/s; abaixo disto a perna do sprint sai em câmera lenta
 const FASE_RUN_SPRINT = 0;
 const RECARGA_ENTRA_S = 0.2, RECARGA_SAI_S = 0.2;
+const OLHO_NA_MIRA = -8;        // graus: quanto o rosto desce sobre a coronha (o mesmo do clipe idle_mira)
+const EM_PE = /^(idle|idle_mira|walk|run|walk_back|run_back|strafe_left|strafe_right|sprint_rifle)$/;
 const TRONCO_ACIMA = ['Spine02', 'Spine01', 'Spine', 'neck', 'Head', 'LeftShoulder', 'LeftArm', 'LeftForeArm', 'LeftHand', 'RightShoulder', 'RightArm', 'RightForeArm', 'RightHand'];
 
 const PALMA_NO_PUNHO = new THREE.Vector3(-1.5, 8.3, 3.2);   // cm: onde o meio do punho encosta na mão fechada
@@ -37,7 +39,7 @@ export class Porte3P {
   constructor(ctrl, { fontes, adapta, perna }) {
     this.ctrl = ctrl; this.adapta = adapta; this.perna = perna; this.refSprint = SPRINT_REF; this.pronto = false;
     this.k = 1; this._de = 1; this._para = 1; this._t = 0; this._dur = MIRA_ENTRA_S;
-    this._mira = false; this._camada = null; this._mao = {}; this.kRecarga = 0; this.kEsq = 0;
+    this._mira = false; this._camada = null; this._deMira = null; this._emPe = 0; this._mao = {}; this.kRecarga = 0; this.kEsq = 0; this.kMira = 0;
     this.nivel = nivelDoRosto(ctrl); this.olhar = this.nivel;
     if (liga(3)) this._fecha();
     void fontes().then((porte) => this._instala(porte)).catch((e) => { this.erro = e; });
@@ -57,6 +59,7 @@ export class Porte3P {
     this._parados = congelados(ctrl.actions.idle_baixo?.getClip(), ctrl.model);
     const recarga = this.adapta('recarga', porte.clips, porte.ref);
     if (recarga) this._camada = this._monta(recarga);
+    if (ctrl.actions.idle_mira) this._deMira = this._monta(ctrl.actions.idle_mira.getClip());
     const pega = liga(4) && PEGA_PENTE.ak;
     if (pega && ctrl.ikL) {
       this.pega = { palma: _v.fromArray(pega.palma).clone(), eixo: _v.fromArray(pega.eixo).normalize().clone(), giro: maoNoPente(pega) };
@@ -88,6 +91,8 @@ export class Porte3P {
     c._tpFrontPoseAtiva = true;
   }
 
+  // atirar parado não troca de clipe: fica na pose de mira, com o coice que já existe para quem anda
+  get tiroPorCima() { return this.pronto && !!this._deMira; }
   get recarregando() { return this.pronto && !!this._camada && this.ctrl._reloadDur > 0; }
 
   /* Antes de escolher o clipe do quadro. */
@@ -118,8 +123,11 @@ export class Porte3P {
     if (alvo !== this._para) { this._de = this.k; this._para = alvo; this._t = 0; this._dur = alvo ? MIRA_ENTRA_S : (this.recarregando ? RECARGA_ENTRA_S : MIRA_SAI_S); }
     this._t += dt;
     this.k = this._de + (this._para - this._de) * (this._para ? freia(this._t / this._dur) : suave(this._t / this._dur));
-    this.kRecarga = 0; this.kEsq = 0;
-    this.olhar = this.nivel;
+    this.kRecarga = 0; this.kEsq = 0; this._relogio = (this._relogio || 0) + dt;
+    this._emPe = Math.max(0, Math.min(1, this._emPe + (EM_PE.test(nome) && !c.dead && !c.emotando ? dt : -dt) / RECARGA_ENTRA_S));
+    const mirando = this.kMira = this._deMira ? this.k * suave(this._emPe) : 0;
+    if (mirando > 0.004) this._veste(this._deMira, this._relogio % this._deMira.dur, mirando);
+    this.olhar = this.nivel + OLHO_NA_MIRA * G * mirando;
     if (!this.recarregando) { if (this._tocou) { this._tocou = false; c._reloadClip = false; this.pente?.poe(false); } return; }
     this._tocou = true; c._reloadClip = true;
     const { _reloadT: t, _reloadDur: d } = c, cam = this._camada, ref = Math.min(1, t / d) * BATIDAS.total;
