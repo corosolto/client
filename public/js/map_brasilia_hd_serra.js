@@ -33,3 +33,24 @@ export function serraAoFundo({ horizonte, zenite, forcaCeu = 1 }) {
   }
   return { grupo, desfaz() { grupo.removeFromParent(); for (const x of lixo) x.dispose(); } };
 }
+
+/* A mata do fundo fica fora do mapa de sombra: cada copa pinta a sua no chão, para o lado e no comprimento que o sol manda. */
+const COPA = { raio: 5.6, meio: 5.2, espessura: 5 }, LADO = 32;
+export function sombraDaMata(arvores, fitas, sol, forca) {
+  const px = new Uint8Array(LADO * LADO * 4);
+  for (let k = 0; k < LADO * LADO; k++) {
+    const x = (k % LADO + 0.5) / LADO * 2 - 1, y = (Math.floor(k / LADO) + 0.5) / LADO * 2 - 1, d = Math.hypot(x, y) + 0.22 * (sorte(k, 3) - 0.5) * Math.hypot(x, y);
+    px[k * 4 + 3] = 255 * Math.min(1, Math.max(0, (1 - d) / 0.45));
+  }
+  const mapa = new THREE.DataTexture(px, LADO, LADO); mapa.magFilter = THREE.LinearFilter; mapa.minFilter = THREE.LinearMipmapLinearFilter; mapa.generateMipmaps = true; mapa.needsUpdate = true;
+  const chao = Math.hypot(sol.x, sol.z), queda = Math.min(3, chao / sol.y), rumo = Math.atan2(-sol.x, -sol.z), dx = -sol.x / chao, dz = -sol.z / chao;
+  const geo = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), mat = new THREE.MeshBasicMaterial({ name: 'hd-sombra-da-mata', color: 0x000000, map: mapa, transparent: true, opacity: forca, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 });
+  const m = new THREE.InstancedMesh(geo, mat, arvores.length + fitas.length), molde = new THREE.Object3D(); m.name = 'hd-sombra-da-mata'; m.userData.nonSolidSurface = true;
+  arvores.forEach((p, k) => {
+    const longe = COPA.meio * p.ey * queda; molde.position.set(p.x + dx * longe, 0.05, p.z + dz * longe); molde.rotation.set(0, rumo, 0);
+    molde.scale.set(COPA.raio * p.ex, 1, COPA.raio * p.ex + COPA.espessura * p.ey * queda / 2); molde.updateMatrix(); m.setMatrixAt(k, molde.matrix);
+  });
+  fitas.forEach((p, k) => { molde.position.set(p.x, 0.05, p.z); molde.rotation.set(0, p.ang, 0); molde.scale.set(24, 1, 7); molde.updateMatrix(); m.setMatrixAt(arvores.length + k, molde.matrix); });
+  m.computeBoundingSphere();
+  return { malha: m, desfaz() { m.removeFromParent(); geo.dispose(); mat.dispose(); mapa.dispose(); m.dispose(); } };
+}
