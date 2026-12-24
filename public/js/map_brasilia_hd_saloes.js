@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { ehBaixa } from './mapquality.js';
 import { RAIO_GLSL } from './map_brasilia_hd_agua.js';
+import { semClarao } from './map_brasilia_hd_pecas.js';
 
 /* `olho` é de onde a sala é fotografada; `caixa`, as paredes e vidraças que o reflexo enxerga. */
 const SALOES = {
@@ -28,8 +29,9 @@ function vidroDeSalao(base, nome, ambiente, centro, { fora, dentro, brilhoDentro
 float dentro = step(0.0, dot(cameraPosition - vNoMundo, nFace) * dot(uSala - vNoMundo, nFace));
 diffuseColor.a = mix(diffuseColor.a, uDentro.x, dentro); outgoingLight *= mix(1.0, uDentro.y, dentro);
 #include <opaque_fragment>`);
+    semClarao(s);
   };
-  m.customProgramCacheKey = () => 'hd-vidro-salao';
+  m.customProgramCacheKey = () => 'hd-vidro-salao'; m.userData.sala = true;
   return m;
 }
 
@@ -46,7 +48,7 @@ function pisoPolido(base, nome, olho, [min, max], espelho = 1) {
 vec4 neutra(vec4 c, float cor){ return vec4(mix(vec3(dot(c.rgb, vec3(.2126, .7152, .0722))), c.rgb, cor), c.a); }`)
       .replace('#include <envmap_physical_pars_fragment>', REFLEXO_DA_SALA);
   };
-  m.customProgramCacheKey = () => 'hd-piso-polido';
+  m.customProgramCacheKey = () => 'hd-piso-polido'; m.userData.sala = true;
   return m;
 }
 

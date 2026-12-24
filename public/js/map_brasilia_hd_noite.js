@@ -37,10 +37,10 @@ totalEmissiveRadiance += mix(uLuz, vec3(0.8, 0.92, 1.0) * uLuz.x, step(0.8, sala
 function comLuz(base, trecho, cor, lavagem) {
   const m = base.clone();
   m.onBeforeCompile = (s) => {
-    mundo(s); s.uniforms.uLuz = { value: new THREE.Vector3(...cor) }; s.uniforms.uLavagem = { value: new THREE.Vector3(...lavagem) };
+    base.onBeforeCompile(s); mundo(s); s.uniforms.uLuz = { value: new THREE.Vector3(...cor) }; s.uniforms.uLavagem = { value: new THREE.Vector3(...lavagem) };
     s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', trecho);
   };
-  m.customProgramCacheKey = () => (trecho === LAVA ? 'hd-lavado' : 'hd-janelas'); return m;
+  m.customProgramCacheKey = () => `${base.customProgramCacheKey()}+${trecho === LAVA ? 'lavado' : 'janelas'}`; return m;
 }
 
 /* Multiplica o chão que já está desenhado, então a pedra continua pedra debaixo da luz. */
@@ -79,7 +79,7 @@ export function luzesDaNoite(kit, root, { postes, muros, alturaEm }) {
   for (const chao of [pocas(postes, alturaEm), fitas(muros)]) { root.add(chao.malha); lixo.push(chao.desfaz); }
   const feitos = new Map();
   const veste = (id, base) => {
-    const f = FACHADAS[id], chave = `${id}|${base.uuid}`; if (!f || Object.hasOwn(base, 'onBeforeCompile') || base.name === 'hd-luz') return base;
+    const f = FACHADAS[id], chave = `${id}|${base.uuid}`; if (!f || base.userData.sala || base.name === 'hd-luz') return base;
     if (!feitos.has(chave)) {
       const m = base.name.startsWith('hd-vidro') ? comLuz(base, JANELAS, QUENTE.map((c) => c * 0.85), [0, 1, 0]) : comLuz(base, LAVA, f.cor.map((c) => c * f.forca), [f.y0, f.alcance, f.passo]);
       feitos.set(chave, m); lixo.push(() => m.dispose());
