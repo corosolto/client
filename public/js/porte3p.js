@@ -1,4 +1,4 @@
-/* Só mandrake sem skin, com a AK e as armas de luneta: a arma segue a mão do clipe e a regra do cano fica para mirar. ?porte=0 volta à postura antiga.
+/* Quem está em ELENCO, com arma longa; pistola, faca, granada e dedos fechados são só do mandrake sem skin: a arma segue a mão do clipe e a regra do cano fica para mirar. ?porte=0 volta à postura antiga.
    Passos: 1 é a arma na mão, e sem ele nada liga; 2 clipes, 3 mão fechada e 4 pente somam por cima.
    `t` estende ao elenco e às armas longas com os números do mandrake e da AK, sem ajuste: serve para medir. */
 import * as THREE from 'three';
@@ -13,8 +13,11 @@ const PASSOS = qp.get('porte') ?? '1234';
 const TODOS = PASSOS.includes('t');
 export const liga = (n) => PASSOS.includes(String(n));
 export const PORTE_NA_URL = liga(1);
-export const temPorte = (id) => PORTE_NA_URL && (TODOS || id === 'mandrake');
-export const porteLigado = (def, skin, arma) => PORTE_NA_URL && !ONE_HANDED.has(arma) && (TODOS || (!skin && def.id === 'mandrake'));
+// personagem, ou personagem/skin: cada um medido em porte-elenco-check.mjs
+export const ELENCO = new Set('esquerdomacho sindicato mst doutora mistico caminhoneiro sertanejo coach farialimer hipster ancap bonzo palhacomal jozo adjim titica padati cadequinha emo metaleiro punk skatista clubber reggae pagodeiro mandrake raul oakley criarj chave trapfunk fluxo ostentacao mariabonita lampiao boto curupira saci caipora barbudo capitao dama professor senador ministro deputado juiz julia-zanatta capitao-caveira teletreco-sinal-fraco assombracao-lanhouse dracula boneca-da-cristaleira satanista-talkshow bicho-do-bueiro sorridente-onibus padre-parapsicologo teletreco-fora-do-ar pm-arrego roqueiro-mistico-70 profeta-auditorio prata dom-pedro-i tiradentes corisco barbudo/lula-drip capitao/bolsonaro-drip dama/janja julia-zanatta/michelle-bolsonaro capitao/bolsonaro-cyborg juiz/aljuiz-toga-mandrake barbudo/lula-mandrake capitao/bolsonaro-mandrake julia-zanatta/michelle-mandrake lampiao/lampiao-cyborg mariabonita/mariabonita-cyborg emo/emo-cyborg curupira/curupira-cyborg'.split(' '));
+const COM_SKIN = new Set([...ELENCO].map((x) => x.split('/')[0]));
+export const temPorte = (id) => PORTE_NA_URL && (TODOS || COM_SKIN.has(id));
+export const porteLigado = (def, skin, arma) => PORTE_NA_URL && !ONE_HANDED.has(arma) && (TODOS || ELENCO.has(skin ? `${def.id}/${def.skinId}` : def.id));
 export const porteCurtoLigado = (def, skin, arma) => PORTE_NA_URL && !skin && def.id === 'mandrake' && (arma === 'pistol' || arma === 'knife');
 
 export const MIRA_ENTRA_S = (parseFloat(qp.get('mirams')) || 50) / 1000;   // cano no alvo depois do tiro
@@ -48,11 +51,11 @@ const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE
 
 export class Porte3P {
   /* `fontes()` devolve os clipes de referência e o repouso deles; `adapta(nome, clipes, ref)` retarga para este corpo. */
-  constructor(ctrl, { arma, vitrine, fontes, adapta, perna, encaixe = null, folga = 0 }) {
+  constructor(ctrl, { arma, vitrine, fontes, adapta, perna, encaixe = null, folga = 0, dedos = true }) {
     this.ctrl = ctrl; this.arma = arma; this.baixa = vitrine ? 'vitrine' : 'idle_baixo'; this.adapta = adapta; this.perna = perna; this.refSprint = SPRINT_REF; this.pronto = false;
     this._desdeTiro = Infinity; this.k = 1; this._de = 1; this._para = 1; this._t = 0; this._dur = MIRA_ENTRA_S;
     this._mira = false; this._camada = null; this._deMira = null; this._emPe = 0; this._mao = {}; this.kRecarga = 0; this.kEsq = 0; this.kMira = 0;
-    this.encaixe = encaixe; this.folga = folga; this.nivel = nivelDoRosto(ctrl); this.olhar = 0;   // até o pacote chegar, tudo é o de hoje
+    this.encaixe = encaixe; this.folga = folga; this.dedos = dedos; this.nivel = nivelDoRosto(ctrl); this.olhar = 0;   // até o pacote chegar, tudo é o de hoje
     void fontes().then((porte) => this._instala(porte)).catch((e) => { this.erro = e; });
   }
 
@@ -246,8 +249,7 @@ export class Porte3P {
     const { ctrl } = this;
     ctrl.model.traverse((o) => { if (o.isSkinnedMesh && !this.malha) this.malha = o; });
     if (!this.malha) return;
-    morfaMaos(this.malha);
-    this.malha.morphTargetInfluences.fill(1); this._forma('gatilho', 0); this._forma('pente_Left', 0);
+    if (this.dedos) { morfaMaos(this.malha); this.malha.morphTargetInfluences.fill(1); this._forma('gatilho', 0); this._forma('pente_Left', 0); }
     // o meio do punho vai para dentro da mão fechada; a origem da arma está no guarda-mato
     const t = ctrl.tpMount, gun = ctrl.ikL.gun, cm = 100 * new THREE.Vector3().setFromMatrixScale(t.handBone.matrixWorld).x;
     t.palmLocal.copy(PALMA_NO_PUNHO).divideScalar(cm); t.mount.position.copy(t.palmLocal);

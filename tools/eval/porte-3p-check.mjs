@@ -146,7 +146,7 @@ const MUTANTES = {
   'dedos-no-ar': ['PT37', MAOS_JS, '[29, 90, 46, -3], [27, 82, 45, -3]', '[4, 40, 20, -3], [2, 36, 20, -3]'],
   'indicador-dobrado': ['PT37', MAOS_JS, 'pose: [[-4, 4, 3, 14]', 'pose: [[-4, 34, 23, 14]'],
   'polegar-de-ca': ['PT37', MAOS_JS, 'poseDedao: [62, 30, -22, 14, -14]', 'poseDedao: [0, 0, 0, 0, 0]'],
-  'vaza-no-elenco': ['PT6', PORTE, "(TODOS || (", "(true || ("],
+  'vaza-no-elenco': ['PT6', PORTE, "(TODOS || ELENCO.has(", "(true || ELENCO.has("],
   'nasce-desligada': ['PT27', PORTE, "?? '1234'", "?? '0'"],
   'zero-nao-desliga': ['PT27', PORTE, "qp.get('porte') ?? '1234'", "'1234'"],
   'passo-1-opcional': ['PT27', PORTE, 'PORTE_NA_URL = liga(1);', 'PORTE_NA_URL = /[1-4]/.test(PASSOS);'],
@@ -336,8 +336,8 @@ const DOIS_CICLOS = Math.round(ciclo * 0.12), lugar = (o) => osso(o).getWorldPos
 { const vistos = new Set(), fila = ['main.js'], troca = MUTANTES[mut];
   while (fila.length) { const f = fila.pop(); if (vistos.has(f) || !fs.existsSync(`public/js/${f}`)) continue; vistos.add(f); let s = fs.readFileSync(`public/js/${f}`, 'utf8'); if (troca?.[1] === `js/${f}`) s = s.replace(troca[2], troca[3]); for (const [, x] of s.matchAll(/(?:^|\n)\s*(?:import|export)\s(?:[^;'"]*?from\s+)?['"]\.\/([^'"]+)['"]/g)) fila.push(x); }
   const pede = async (id) => { const m = await monta('?porte=1234', id, 'deagle'), leva = GLTFLoader.prototype.load, urls = []; GLTFLoader.prototype.load = function (url, ...r) { urls.push(url); return leva.call(this, url, ...r); };
-    await m.rt.G.preloadCharacterAssets([id], { weapons: [] }).catch(() => {}); GLTFLoader.prototype.load = leva; return urls.some((u) => /porte[\w-]*\.glb/.test(u)); }, outro = await pede('padati'), dele = await pede('mandrake');
-  regra('PT38', vistos.size > 100 && vistos.has('porte3p.js') && !vistos.has('porte-passada.js') && !outro && dele, `dos ${vistos.size} módulos que o boot baixa, porte-passada.js ${vistos.has('porte-passada.js') ? 'está dentro' : 'está fora'}; os clipes descem com o mandrake: ${dele ? 'sim' : 'não'}, com o padati: ${outro ? 'sim' : 'não'}`); }
+    await m.rt.G.preloadCharacterAssets([id], { weapons: [] }).catch(() => {}); GLTFLoader.prototype.load = leva; return urls.some((u) => /porte[\w-]*\.glb/.test(u)); }, outro = await pede('esbirro'), dele = await pede('mandrake');
+  regra('PT38', vistos.size > 100 && vistos.has('porte3p.js') && !vistos.has('porte-passada.js') && !outro && dele, `dos ${vistos.size} módulos que o boot baixa, porte-passada.js ${vistos.has('porte-passada.js') ? 'está dentro' : 'está fora'}; os clipes descem com o mandrake: ${dele ? 'sim' : 'não'}, com o esbirro: ${outro ? 'sim' : 'não'}`); }
 // PT17: a linha dos ombros e o atraso da arma, pela fase da onda de um ciclo por passada
 { const l = []; anda(150, 5.35); anda(DOIS_CICLOS, 5.35, false, () => { const o = lugar('LeftArm').sub(lugar('RightArm')), g = cano(); l.push([c.cur.time / c.cur.getClip().duration, Math.atan2(-o.z, o.x) * G, Math.atan2(g.x, g.z) * G]); });
   const fase = (k) => { let a = 0, b = 0; for (const x of l) { a += x[k] * Math.cos(2 * Math.PI * x[0]); b += x[k] * Math.sin(2 * Math.PI * x[0]); } return Math.atan2(b, a) / 2 / Math.PI; }, atraso = (fase(2) - fase(1) + 1) % 1 * ciclo, om = varre(l.map((x) => x[1]));
@@ -408,7 +408,7 @@ const ve = (cam, W = LADO, H = LADO) => retrato({ THREE, grupo: c.group, arma: g
   regra('PT36', Math.max(...media) <= 2.4, `parado/mirando/recarregando, a dobra dos três dedos passa ${media.map((x) => x.toFixed(1)).join('/')} cm da quina da frente do punho (prancha 1,3, corte 2,4); parado, ${l[0].dobras.map((x) => x.toFixed(1)).join('/')} do médio ao mínimo`);
   regra('PT37', l.every((x) => x.folga <= 1 && x.fecha >= 90 && x.polegar >= 2.3) && l[0].indicador <= 15 && l[2].indicador <= 15, `a falange mais solta fica a ${txt('folga')} cm do punho (≤1) e o dedo mais aberto fecha ${txt('fecha', 0)}° (≥90°); o polegar passa para o lado esquerdo, a ${txt('polegar')} cm do eixo (≥2,3), e fora do gatilho o indicador dobra ${l[0].indicador.toFixed(0)}/${l[2].indicador.toFixed(0)}° (≤15°)`); }
 // PT6: o resto do elenco e das armas não ganha o controlador
-const fora = []; for (const [id, arma] of [['padati', 'ak'], ['lobisomem', 'ak'], ['mandrake', 'deagle'], ['skin', 'ak']]) { try { const m = await monta('?porte=1234', id, arma); fora.push([`${id}/${arma}`, !!m.c.porte]); } catch (e) { fora.push([`${id}/${arma} (${e.message.slice(0, 40)})`, null]); } }
+const fora = []; for (const [id, arma] of [['esbirro', 'ak'], ['lobisomem', 'ak'], ['mandrake', 'deagle'], ['skin', 'ak']]) { try { const m = await monta('?porte=1234', id, arma); fora.push([`${id}/${arma}`, !!m.c.porte]); } catch (e) { fora.push([`${id}/${arma} (${e.message.slice(0, 40)})`, null]); } }
 regra('PT6', fora.every(([, p]) => p === false), `fora da prova: ${fora.map(([n, p]) => `${n} ${p === null ? 'não montou' : p ? 'COM porte' : 'sem'}`).join(', ')}`);
 // PT27: sem nada na URL a postura está ligada; com `?porte=0`, ou sem o passo 1 que segura os outros, o jogo é o de antes
 { const ligados = [], padrao = !!(await monta('')).c.porte; for (const busca of ['?porte=0', '?porte=2', '?porte=34', '?porte=t']) if ((await monta(busca)).c.porte) ligados.push(busca);

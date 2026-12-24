@@ -860,7 +860,7 @@ export async function preloadCharacterAssets(ids, opts = {}) {
     await preloadLegacyCharacter(id);
   }));
   // a vitrine nasce com os clipes prontos, sem trocar de pose na frente de quem olha
-  if (ids.some(temPorte)) await Promise.all([carregaPorte(), fontesDoCurto()]).catch(() => {});
+  if (ids.some(temPorte)) await Promise.all([carregaPorte(), ids.includes('mandrake') ? fontesDoCurto() : fontesDoPorte()]).catch(() => {});
   if (studioFailures.length === 1) throw studioFailures[0];
   if (studioFailures.length) throw new AggregateError(studioFailures, 'studio_character_preload_failed');
 }
@@ -1431,11 +1431,11 @@ export function buildCharacterModel(def, opts = {}) {
     orientTpMount(ctrl.tpMount);
   }
   if (comPorte && ctrl.tpMount && (ctrl.ikL || porteCurto)) {
-    const opcoes = { arma: opts.weaponId, vitrine: opts.preview === true, adapta: (n, clips, ref) => emoteClipDoCorpo(n, ctrl, clips, ref, n === 'sprint_rifle'),
+    const opcoes = { dedos: !skin && def.id === 'mandrake', arma: opts.weaponId, vitrine: opts.preview === true, adapta: (n, clips, ref) => emoteClipDoCorpo(n, ctrl, clips, ref, n === 'sprint_rifle'),
       perna: (ref) => alturaQuadril(_emoteRepouso.get(ctrl.charId)) / alturaQuadril(ref) * model.scale.x };
     ctrl.porte = porteCurto ? new _porte.PorteCurto(ctrl, { ...opcoes, fontes: fontesDoCurto }) : new Porte3P(ctrl, { ...opcoes, encaixe: _porte.encaixe(opts.weaponId), folga: _porte.folgaDaBarriga(skin ? `${def.id}/${def.skinId}` : def.id), fontes: () => fontesDoPorte() });
     ctrl.bracos = new _porte.Bracos(ctrl);
-    if (!opts.preview) ctrl.porteGranada = new _porte.PorteGranada(ctrl, { ...opcoes, fontes: () => fontesDoPorte('porte-curto') });
+    if (!opts.preview && opcoes.dedos) ctrl.porteGranada = new _porte.PorteGranada(ctrl, { ...opcoes, fontes: () => fontesDoPorte('porte-curto') });
   }
   const palmFit = !skin && opts.weaponId === 'ak' && CHARACTER_PALM_FITS[def.id];
   if (palmFit && bodyOrigin?.sha256 === palmFit.modelSha256 && ctrl.tpMount && ctrl.ikL) {
