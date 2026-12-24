@@ -77,7 +77,7 @@ export const LOOK = {
     horizonte: 0x5d7583,   // look-horizonte.py sobre sky_brasilia_hd.webp (banda 1010-1022 de 2048)
     sol: { cor: 0xffdfbe, i: 7.4, pos: [120, 95, -45] },
     hemi: { ceu: 0xe6e8e6, chao: 0xfff6ec, i: 0.34 },
-    neblina: { d: 0.0011, solDir: [120, 95, -45], forca: 0.5 },
+    neblina: { d: 0.0008, solDir: [120, 95, -45], forca: 0.5 },
     grade: { exposicao: 1.5, piso: 0.0042, expAces: 1.58 },
   },
 

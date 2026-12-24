@@ -22,6 +22,8 @@ export function acerta(id, cena) {
   cena.traverse((o) => {
     if (!o.isMesh) return; const metros = LADRILHO[id]?.[o.material.name];
     if (metros) uvEmMetros(o.geometry, metros, o.matrixWorld);
+    /* Carta de árvore com a normal para o lado pega sol de um lado só e risca o meio da copa. */
+    if (o.material.name === 'mata-longe') { const n = o.geometry.attributes.position.count, cima = new Float32Array(n * 3); for (let k = 1; k < cima.length; k += 3) cima[k] = 1; o.geometry.setAttribute('normal', new THREE.BufferAttribute(cima, 3)); }
   });
   return cena;
 }
