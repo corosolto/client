@@ -283,7 +283,7 @@ function banco() {
     },
     _lstat: { phase: null },
     renderer: null, textures: null, sfx: null, settings: { bots: 4 }, settingsDaPartida: { bots: 4 }, economia: false,
-    montaHud: () => ({}), ehMapaJavaporcos: () => false,
+    montaHud: () => ({}), camera3p: null, ehMapaJavaporcos: () => false,
     TOUCH: false, makeNetcode: null,
     matchRounds: () => 5,
     recordMatchStats() {},
