@@ -46,7 +46,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const RAIZ = path.resolve(HERE, '../..');
 const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
 const TETO_DE = 8;
-const MUTANTES = ['fog', 'ceu', 'costura', 'ceu-ausente'];
+const MUTANTES = ['fog', 'ceu', 'costura', 'ceu-ausente', 'ceu-forte'];
 if (MUT && !MUTANTES.includes(MUT)) throw new Error(`mutante desconhecido: ${MUT}`);
 let mutou = false;
 // Só mapas registrados: cada look ativo precisa passar pelo builder real.
@@ -133,6 +133,9 @@ for (const mapId of MAPAS) {
     if (fog.color.getHex() === antes) throw new Error('mutante fog NÃO aplicou');
     mutou = true;
   }
+  /* Panorama com luz de cena sobe por `backgroundIntensity`; a névoa tem que subir junto, senão a emenda volta. */
+  if (MUT === 'ceu-forte') { g.scene.backgroundIntensity *= 2.5; mutou = true; }
+  fog.color.multiplyScalar(1 / (g.scene.backgroundIntensity || 1));
   try {
     const source = g.scene.userData.skySource;
     const skyUrl = g.scene.userData.skyUrl;
