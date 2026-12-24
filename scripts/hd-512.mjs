@@ -22,7 +22,7 @@ const sha256 = (arquivo) => createHash('sha256').update(readFileSync(arquivo)).d
 const derivadaDe = (rel) => rel.replace(/\.webp$/, '_512.webp');
 
 // O universo é o inventário commitado: varrer o diretório faz a régua passar verde quando a fonte some do disco.
-const inventariadas = json(INVENTARIO, (x) => Array.isArray(x) && x.every((c) => typeof c === 'string' && CHAVE.test(c)));
+const inventariadas = json(INVENTARIO, (x) => Array.isArray(x) && x.length > 0 && x.every((c) => typeof c === 'string' && CHAVE.test(c)));
 const fontes = [...new Set(inventariadas ?? [])].sort();
 const registrados = json(PROVENIENCIA, (x) => !!x && typeof x === 'object' && !Array.isArray(x)) ?? {};
 const comFalha = new Set();
@@ -41,7 +41,8 @@ for (const rel of fontes) {
   if (certo) console.log(`ok    ${rel.slice('img/textures/'.length)} ${width}×${height} → ${m.width}×${m.height}`);
   else falha(rel, `${width}×${height} → ${m.width}×${m.height}`);
   if (!CHECK) continue;
-  const registrado = registrados[rel]?.derived;
+  const { source: fonteRegistrada, derived: registrado } = registrados[rel] ?? {};
+  if (fonteRegistrada && fonteRegistrada !== sha256(fonte)) falha(rel, 'fonte fora do registro');
   if (!registrado) falha(rel, 'derivada sem hash registrado');
   else if (registrado !== sha256(saida)) falha(rel, 'derivada fora do registro');
 }
@@ -59,7 +60,7 @@ const hashes = `${JSON.stringify(Object.fromEntries(fontes.map((rel) => [rel, {
   derived: existsSync(join(PUBLICO, derivadaDe(rel))) ? sha256(join(PUBLICO, derivadaDe(rel))) : null,
 }])), null, 2)}\n`;
 let artefatos = 0;
-if (!inventariadas) { artefatos++; console.log('FALHA scripts/hd-512-inventory.json ausente ou inválido'); }
+if (!inventariadas) { artefatos++; console.log('FALHA scripts/hd-512-inventory.json ausente, vazio ou inválido'); }
 else if (!CHECK) {
   if (comFalha.size === 0) { mkdirSync(PASTA_MANIFESTO, { recursive: true }); writeFileSync(MANIFESTO, lista); writeFileSync(PROVENIENCIA, hashes); }
 } else {
