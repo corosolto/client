@@ -72,6 +72,18 @@ export class Boneco {
     this.orienta(A, melhor.nA); this.orienta(F, melhor.nF); this.orienta(H, mao);
     return { dobra: melhor.dobra, torce: melhor.torce, cotovelo: melhor.E, giro: melhor.g, falta: S.distanceTo(punho) - d };
   }
+  /* Leva o tornozelo a `alvo` com o pé na orientação `pe`, sem tirar o joelho do plano em que ele já dobra. */
+  perna(lado, alvo, pe) {
+    const [A, F, H] = [`${lado}UpLeg`, `${lado}Leg`, `${lado}Foot`], S = this.pos(A), J = this.pos(F), T = this.pos(H);
+    const a = S.distanceTo(J), b = J.distanceTo(T), eixo = alvo.clone().sub(S), falta = eixo.length() - (a + b) * 0.998, d = Math.min(eixo.length(), (a + b) * 0.998);
+    eixo.normalize();
+    const x = (a * a - b * b + d * d) / (2 * d), frente = J.clone().sub(S); frente.addScaledVector(eixo, -frente.dot(eixo)).normalize();
+    const E = S.clone().addScaledVector(eixo, x).addScaledVector(frente, Math.sqrt(Math.max(0, a * a - x * x)));
+    const nA = Q().setFromUnitVectors(J.clone().sub(S).normalize(), E.clone().sub(S).normalize()).multiply(this.rot(A));
+    const nF = Q().setFromUnitVectors(T.sub(J).normalize(), S.clone().addScaledVector(eixo, d).sub(E).normalize()).multiply(this.rot(F));
+    this.orienta(A, nA); this.orienta(F, nF); this.orienta(H, pe);
+    return Math.max(0, falta);
+  }
   /* Punho da arma em `grip` (mundo) com a orientação `q`; a mão direita vai junto pela pegada do idle mirando. */
   direita(q, grip, pegada, opts) {
     const mao = q.clone().multiply(pegada.clone().invert());

@@ -16,8 +16,11 @@
    - PT12 e PT13: o dedo tem 0,8 cm de raio na malha: a ponta a 1 cm do gatilho encosta, a 2 cm está fora do guarda-mato. Polegar: a prova
      anterior tinha 107 de 308 pontos dentro da arma; corte 2%.
    - PT14 queixo: o rosto parado ficava 21,4° erguido, o ângulo do osso no repouso; na prancha está nivelado. Corte no meio, 10°.
+   - PT16 salto na corrida: video/tira-corrida.png, topo do boné entre 48 e 53 px de um corpo de 383 px (1,85 m) = 2,4 cm por passo; numa onda de 334 ms
+     são 0,4 cm por quadro. A prova anterior subia 3,8 cm num quadro: corte no meio, 2,1 cm. Sobe e desce: 12,2 cm antes, 2,4 na tira, corte 7,3.
    - PT26 os alvos de forma da mão são só do corpo com AK: a malha é a mesma em todos os mandrakes, inclusive no de quem troca de arma, e o
-     three para o quadro inteiro (WebGLMorphtargets.update) quando a geometria tem alvos e o corpo não tem pesos. */
+     three para o quadro inteiro (WebGLMorphtargets.update) quando a geometria tem alvos e o corpo não tem pesos.
+   - PT38 quem não usa a chave não baixa nada a mais: porte-passada.js fica fora da cadeia de `import` de main.js, por causa do teto de boot-orcamento-check.mjs. */
 import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url'; import { spawnSync } from 'node:child_process';
 const root = process.cwd(), imp = (p) => import(pathToFileURL(path.join(root, p)));
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.split('=')[1] ?? d;
@@ -48,10 +51,12 @@ const MUTANTES = {
   'polegar-atravessa': ['PT13', MAOS_JS, 'poseDedao: [-6, -30, 0]', 'poseDedao: [44, -38, 10]'],
   'polegar-no-pente': ['PT13', RECARGA, '-0.0713, 0.203]', '-0.0713, 0.17]'],
   'queixo-erguido': ['PT14', PORTE, '? this.nivel + ', '? '],
+  'corrida-salta': ['PT16', GLB, "n === 'sprint_rifle'", 'false'],
   'malha-dividida': ['PT26', MAOS_JS, 'const g = Object.assign(new THREE.BufferGeometry(), {', 'const g = Object.assign(geo, {'],
   'vaza-no-elenco': ['PT6', PORTE, "TODOS ? ", "true ? "],
   'liga-sozinho': ['PT15', PORTE, "?? '0'", "?? '1234'"],
-  'passo-1-opcional': ['PT15', PORTE, 'liga(1) && (TODOS', '/[1-4]/.test(PASSOS) && (TODOS'],
+  'desce-sempre': ['PT38', GLB, 'import { Porte3P, ', "import {} from './porte-passada.js';\nimport { Porte3P, "],
+  'passo-1-opcional': ['PT15', PORTE, 'PORTE_NA_URL = liga(1);', 'PORTE_NA_URL = /[1-4]/.test(PASSOS);'],
 };
 if (process.argv.includes('--self-test')) {
   let ruins = 0; const roda = (a) => spawnSync(process.execPath, ['--no-warnings', process.argv[1], ...a], { encoding: 'utf8', env: process.env });
@@ -185,6 +190,14 @@ if (process.argv.includes('--tabela')) for (const ms of [1, 33, 50, 80, 120]) li
   for (let i = 0; i < 400 && Math.abs(c.cur.time - fase) > 0.009; i++) anda(1);   // mesma fase da respiração
   let pior = ['', 0]; pose().forEach(([n, q], i) => { const d = q.angleTo(antes[i][1]) * G; if (d > pior[1]) pior = [n, d]; });
   regra('PT7', pior[1] <= 3 && Math.abs(lado() - ladoAntes) <= 3, `depois de girar, mirar para cima e ser atingido, o parado volta: osso mais longe ${pior[0]} ${pior[1].toFixed(1)}°, cano ${Math.abs(lado() - ladoAntes).toFixed(1)}° (≤3°, o de PT1)`); }
+// PT16: o quadril em dois ciclos de corrida
+const DOIS_CICLOS = Math.round(ciclo * 0.12), lugar = (o) => osso(o).getWorldPosition(V()), varre = (v) => Math.max(...v) - Math.min(...v);
+{ anda(150, 5.35); const alt = []; anda(DOIS_CICLOS, 5.35, false, () => alt.push(lugar('Hips').y * 100)); const passo = Math.max(...alt.slice(1).map((y, i) => Math.abs(y - alt[i])));
+  regra('PT16', passo <= 2.1 && varre(alt) <= 7.3, `correndo, o quadril muda no máximo ${passo.toFixed(1)} cm de um quadro para o outro (tira 0,4, corte 2,1) e sobe e desce ${varre(alt).toFixed(1)} cm (tira 2,4, corte 7,3)`); }
+// PT38
+{ const vistos = new Set(), fila = ['main.js'], troca = MUTANTES[mut];
+  while (fila.length) { const f = fila.pop(); if (vistos.has(f) || !fs.existsSync(`public/js/${f}`)) continue; vistos.add(f); let s = fs.readFileSync(`public/js/${f}`, 'utf8'); if (troca?.[1] === `js/${f}`) s = s.replace(troca[2], troca[3]); for (const [, x] of s.matchAll(/(?:^|\n)\s*(?:import|export)\s(?:[^;'"]*?from\s+)?['"]\.\/([^'"]+)['"]/g)) fila.push(x); }
+  regra('PT38', vistos.size > 100 && vistos.has('porte3p.js') && !vistos.has('porte-passada.js'), `dos ${vistos.size} módulos que o boot baixa, porte-passada.js ${vistos.has('porte-passada.js') ? 'está dentro' : 'está fora'}`); }
 // PT6: o resto do elenco e das armas não ganha o controlador
 const fora = []; for (const [id, arma] of [['padati', 'ak'], ['lobisomem', 'ak'], ['mandrake', 'awp'], ['skin', 'ak']]) { try { const m = await monta('?porte=1234', id, arma); fora.push([`${id}/${arma}`, !!m.c.porte]); } catch (e) { fora.push([`${id}/${arma} (${e.message.slice(0, 40)})`, null]); } }
 regra('PT6', fora.every(([, p]) => p === false), `fora da prova: ${fora.map(([n, p]) => `${n} ${p === null ? 'não montou' : p ? 'COM porte' : 'sem'}`).join(', ')}`);
