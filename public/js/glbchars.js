@@ -1843,6 +1843,7 @@ class CharController {
   // Recarga INTERROMPIDA (granada na mão, morte): o overlay cai no mesmo quadro — senão o
   // corpo 3P segue mergulhando atrás de um pente que ninguém está trocando.
   cancelReload() {
+    if (this._reloadDur > 0 && _Troca && !this.dead) (this.troca ??= new _Troca(this)).amacia(0.2);
     this._reloadT = 0; this._reloadDur = 0; this.reloadK = 0; this._reloadClip = false;
     if (this._upperName?.startsWith('reload_')) this._stopUpper();
   }

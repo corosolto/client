@@ -35,6 +35,12 @@ export class Troca3P {
     this.saque = { t: 0, dur, alcanca, de: new Map(velho.ossos.map(({ osso, visto }) => [osso.name, visto.clone()])), quadril: velho.visto.quadril.clone(), y: velho.visto.y, fase: null };
   }
 
+  /* A pose do próximo quadro muda de repente (recarga cancelada): parte da que está à vista. */
+  amacia(dur) {
+    if (this.saque?.nasce) return; for (const { osso, visto } of this.ossos) visto.copy(osso.quaternion);
+    if (this.quadril) this.visto.quadril.copy(this.quadril.position); this.visto.y = this.ctrl.model.position.y; this._volta(this, dur, 0);
+  }
+
   /* `velho`: a camada do corpo que sai. O novo nasce na pose em que ele foi visto, com a passada dele. */
   saca(velho, saque) {
     const a = velho.ctrl, c = this.ctrl; this._volta(velho, saque * (1 - GUARDA - ALCANCA), saque * ALCANCA);
