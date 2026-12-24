@@ -18,12 +18,19 @@ export const MANCHA = 'models/brasilia-hd/kit/chao-mancha.webp';
 
 /* Pedra que saiu do Blender com a textura esticada: metros por ladrilho, para a placa ficar do tamanho das outras. */
 const LADRILHO = { 'espaco-lucio-costa': { marmore: 7 }, 'casa-cha': { marmore: 7 }, 'muro-granito': { granito: [3, 3.8], marmore: 7 }, congresso: { granito: 4, marmore: 14 } };
+/* O filete entre as placas é mármore tingido, mais claro que o granito: de longe virava risco branco tracejado. A capa de cima fica clara. */
+function juntaEscura({ attributes: { position: p, color: c } }, matriz) {
+  const v = new THREE.Vector3(); if (!c) return;
+  for (let k = 0; k < p.count; k++) if (v.fromBufferAttribute(p, k).applyMatrix4(matriz).y < 1.905) c.setXYZ(k, c.getX(k) * 0.12, c.getY(k) * 0.12, c.getZ(k) * 0.12);
+}
+
 export function acerta(id, cena) {
   cena.updateMatrixWorld(true);
   cena.traverse((o) => {
     if (!o.isMesh) return; const metros = LADRILHO[id]?.[o.material.name];
     if (metros) uvEmMetros(o.geometry, metros, o.matrixWorld);
     /* Carta de árvore com a normal para o lado pega sol de um lado só e risca o meio da copa. */
+    if (id === 'muro-granito' && o.material.name === 'marmore') juntaEscura(o.geometry, o.matrixWorld);
     if (o.material.name === 'mata-longe') { const n = o.geometry.attributes.position.count, cima = new Float32Array(n * 3); for (let k = 1; k < cima.length; k += 3) cima[k] = 1; o.geometry.setAttribute('normal', new THREE.BufferAttribute(cima, 3)); }
   });
   return cena;
