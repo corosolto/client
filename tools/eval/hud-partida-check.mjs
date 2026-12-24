@@ -70,7 +70,7 @@ function joga(extra) {
   g._feed(g.player, g.bots[0], 'ak', true);
   g._endRound('E');
   g.update(1 / 60);
-  const escrito = Boolean(g.el.hpNum.textContent || g.el.weaponHud.innerHTML || g.el.sbCols.innerHTML);
+  const escrito = Boolean(g.el.hpNum.textContent || g.el.weaponHud.children.length || g.el.sbCols.innerHTML);
   g.dispose();
   return escrito;
 }

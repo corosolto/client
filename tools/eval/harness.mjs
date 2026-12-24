@@ -54,12 +54,17 @@ function mkEl(tag) {
     addEventListener() {}, removeEventListener() {}, setAttribute() {}, getAttribute() { return null; },
     querySelector() { return null; }, querySelectorAll() { return []; }, getContext: () => ctx2d,
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 20 }),
-    toDataURL: () => 'data:,', focus() {}, blur() {}, insertBefore(c) { this.children.push(c); return c; },
+    toDataURL: () => 'data:,', focus() {}, blur() {}, insertBefore(c, antes) { const i = this.children.indexOf(antes); this.children.splice(i < 0 ? this.children.length : i, 0, c); c.parentNode = this; return c; },
   };
   Object.defineProperty(el, 'firstChild', { get() { return this.children[0] || null; } });
   Object.defineProperty(el, 'lastChild', { get() { return this.children[this.children.length - 1] || null; } });
   return el;
 }
+/* O que o elemento falso mostraria, para a régua que lê marcação. */
+export const htmlDe = (no) => (no.children.length ? no.children.map((f) => {
+  const dados = Object.entries(f.dataset).map(([k, v]) => ` data-${k}="${v}"`).join('');
+  return `<${f.tagName.toLowerCase()} class="${f.className}"${dados}${f.src ? ` src="${f.src}"` : ''}>${htmlDe(f)}</${f.tagName.toLowerCase()}>`;
+}).join('') : no.innerHTML || no.textContent);
 globalThis.__els = {};
 globalThis.document = {
   createElement: (t) => mkEl(t),

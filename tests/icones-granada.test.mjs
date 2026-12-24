@@ -12,9 +12,13 @@ const TIPOS = ['smoke', 'frag', 'flash'];
 async function artes(fonte) {
   const js = fonte.replace(/from '\.\//g, `from '${PASTA.href}`);
   const { MenuDeArmas } = await import(`data:text/javascript;base64,${Buffer.from(js).toString('base64')}`);
-  const el = { innerHTML: '', classList: { contains: () => false, remove() {} }, querySelectorAll: () => [] };
+  const cria = () => ({ dataset: {}, children: [], classList: { contains: () => false, add() {}, remove() {} },
+    appendChild(filho) { this.children.push(filho); }, insertBefore(filho) { this.children.push(filho); } });
+  globalThis.document = { createElement: cria };
+  const el = cria();
   new MenuDeArmas(el).mostra({ jogador: { secondary: 'pistol', weapon: 'pistol', smokes: 5, frags: 1, flashes: 2 }, comFlash: true, semFim: false });
-  return [4, 5, 6].map((n) => new RegExp(`data-slot="${n}".*?src="([^"]+)"`).exec(el.innerHTML)?.[1]);
+  const fotoDo = (n) => el.children.find((slot) => slot.dataset.slot === n)?.children.flatMap((parte) => parte.children).find((filho) => filho.src)?.src;
+  return [4, 5, 6].map(fotoDo);
 }
 const confere = (srcs) => new Set(srcs).size === 3 && srcs.every((src) => src && existsSync(new URL(`../public${src}`, import.meta.url)));
 

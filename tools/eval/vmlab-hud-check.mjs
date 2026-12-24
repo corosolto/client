@@ -17,8 +17,9 @@
      --mutante=escondido força o ramo escondido; HUD2/3 precisam falhar.
      --mutante=so-no-vmlab volta a pedir a flag na partida; a HUD4 precisa falhar.
      --mutante=duplicado-ativo volta a acender dois slots quando arma 1 e 2 coincidem.
+     --mutante=refaz-o-slot cria o slot de novo a cada tiro; a HUD7 precisa falhar.
 
-   Uso: node tools/eval/vmlab-hud-check.mjs [--mutante=escondido|so-no-vmlab|duplicado-ativo] [--json]
+   Uso: node tools/eval/vmlab-hud-check.mjs [--mutante=escondido|so-no-vmlab|duplicado-ativo|refaz-o-slot] [--json]
    ============================================================================ */
 import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -35,12 +36,13 @@ const TROCAS = {
   escondido: ['menu-armas.js', "hud.classList.remove('hidden');", "hud.classList.add('hidden');", 'HUD2'],
   'so-no-vmlab': ['game.js', 'this.hud.armas.mostra(', 'if (VMLAB) this.hud.armas.mostra(', 'HUD4'],
   'duplicado-ativo': ['menu-armas.js', '(slot.weapon === p.weapon && !armaAcesa)', '(slot.weapon === p.weapon)', 'HUD6'],
+  'refaz-o-slot': ['menu-armas.js', 'if (!this.prontos.has(quem)) ', '', 'HUD7'],
 };
 if (MUTANTE && !TROCAS[MUTANTE]) {
   console.error(`mutante desconhecido: ${MUTANTE}`);
   process.exit(2);
 }
-const { bootGame, initTextures } = await import('./harness.mjs');
+const { bootGame, htmlDe, initTextures } = await import('./harness.mjs');
 async function carrega(modulo) {
   const [alvo, antes, depois] = TROCAS[MUTANTE] || [];
   if (alvo !== modulo) return import(pathToFileURL(path.join(JS, modulo)).href);
@@ -57,24 +59,20 @@ const { MenuDeArmas } = await carrega('menu-armas.js');
 const { Game } = await carrega('game.js');
 
 const fakeHud = () => {
-  const classes = new Set(['hidden']);
-  return {
-    innerHTML: '',
-    classList: {
-      add: (name) => classes.add(name),
-      remove: (name) => classes.delete(name),
-      contains: (name) => classes.has(name),
-    },
-    querySelectorAll: () => [],
-  };
+  const hud = document.createElement('div');
+  hud.classList.add('hidden');
+  return hud;
 };
 
-const le = (hud) => ({
-  hidden: hud.classList.contains('hidden'),
-  html: hud.innerHTML,
-  slots: [...hud.innerHTML.matchAll(/data-slot="(\d)"/g)].map((match) => match[1]),
-  ativos: (hud.innerHTML.match(/weapon-slot on/g) || []).length,
-});
+const le = (hud) => {
+  const html = htmlDe(hud);
+  return {
+    hidden: hud.classList.contains('hidden'),
+    html,
+    slots: [...html.matchAll(/data-slot="(\d)"/g)].map((match) => match[1]),
+    ativos: (html.match(/weapon-slot on/g) || []).length,
+  };
+};
 function run(jogador, semFim = false) {
   const hud = fakeHud();
   try { new MenuDeArmas(hud).mostra({ jogador, comFlash: true, semFim }); }
@@ -103,6 +101,17 @@ const ligado = run(completo);
 const semGranada = run(seco);
 const infinito = run(completo, true);
 const desligado = naPartida();
+/* Atira, troca de arma e gasta a única smoke, guardando quem é cada slot na tela. */
+function partidaSeguida() {
+  const hud = fakeHud(), menu = new MenuDeArmas(hud), jogador = { ...completo, smokes: 1, ammo: structuredClone(ammo) };
+  const passo = (muda) => { Object.assign(jogador, muda); menu.mostra({ jogador, comFlash: true, semFim: false }); return [...hud.children]; };
+  const inicio = passo({});
+  jogador.ammo.ak.mag = 29;
+  const passos = [passo({}), passo({ weapon: 'pistol' }), passo({ nade: 'smoke' }), passo({ nade: null, smokes: 0 }), passo({ smokes: 1 })];
+  const refeitos = passos.reduce((n, slots) => n + slots.filter((el) => !inicio.includes(el)).length, 0);
+  return { refeitos, ...le(hud) };
+}
+const seguida = partidaSeguida();
 const duplicado = run({ ...completo, weapon: 'pistol', primary: 'pistol', secondary: 'pistol' });
 
 const resultados = [
@@ -145,6 +154,14 @@ const resultados = [
     desc: 'arma repetida nos slots 1 e 2 acende somente um slot',
     ok: !duplicado.erro && duplicado.slots.join('') === '12345' && duplicado.ativos === 1,
     evid: duplicado.erro || `slots=${duplicado.slots.join(',') || 'nenhum'} ativos=${duplicado.ativos}`,
+  },
+  /* 24/12/2026: a fileira era refeita a cada tiro. Cinco tiros criavam 20 imagens, e cada uma
+     nascia vazia por um quadro. */
+  {
+    id: 'HUD7',
+    desc: 'tiro, troca de arma e granada gasta atualizam o slot sem criar outro, e a ordem se mantém',
+    ok: seguida.refeitos === 0 && seguida.slots.join('') === '12345' && seguida.ativos === 1 && /29\/90/.test(seguida.html),
+    evid: `refeitos=${seguida.refeitos} slots=${seguida.slots.join(',')} ativos=${seguida.ativos} ak=${(seguida.html.match(/\d+\/\d+/) || ['?'])[0]}`,
   },
 ];
 

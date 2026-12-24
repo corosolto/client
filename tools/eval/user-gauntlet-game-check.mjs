@@ -107,7 +107,7 @@ record('UGG02', Boolean(assignedB) && afterStale === assignedB,
 /* The remaining modules must boot in authored review mode. */
 process.env.SIM_QS = '?vmauthored=1&vmready=ak,m4,pistol&vmweapon=ak,m4,pistol';
 const harness = await import(new URL('tools/eval/harness.mjs', ROOT));
-const { THREE, Game, initTextures, renderer, sfx, bootGame } = harness;
+const { THREE, Game, initTextures, renderer, sfx, bootGame, htmlDe } = harness;
 const codec = await import(new URL('public/js/netcodec.js', ROOT));
 const { makeNetcode } = await import(new URL('public/js/netgame.js', ROOT));
 const { StatusHud } = await import(new URL('public/js/status-hud.js', ROOT));
@@ -303,7 +303,7 @@ function weaponHudState(weapon) {
   game._updateHud();
   return {
     weapon,
-    slots: game.el.weaponHud.innerHTML,
+    slots: htmlDe(game.el.weaponHud),
     artSrc: game.el.ammoWeaponArt.src,
     artWeapon: game.el.ammoWeaponArt.dataset.weapon,
   };
