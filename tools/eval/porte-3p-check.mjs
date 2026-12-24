@@ -45,7 +45,7 @@ const MUTANTES = {
   'dedo-sempre': ['PT12', PORTE, "this._forma('gatilho', this.k);", "this._forma('gatilho', 1);"],
   'polegar-atravessa': ['PT13', MAOS_JS, 'poseDedao: [-6, -30, 0]', 'poseDedao: [44, -38, 10]'],
   'polegar-no-pente': ['PT13', RECARGA, '-0.0713, 0.203]', '-0.0713, 0.17]'],
-  'queixo-erguido': ['PT14', PORTE, 'this.olhar = this.nivel + ', 'this.olhar = '],
+  'queixo-erguido': ['PT14', PORTE, '? this.nivel + ', '? '],
   'vaza-no-elenco': ['PT6', PORTE, "!skin && def.id === 'mandrake' && arma === 'ak'", "arma !== 'knife'"],
 };
 if (process.argv.includes('--self-test')) {

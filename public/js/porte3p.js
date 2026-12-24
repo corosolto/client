@@ -12,7 +12,7 @@ export const porteLigado = (def, skin, arma) => !skin && def.id === 'mandrake' &
 const liga = (n) => PASSOS.includes(String(n));
 
 export const MIRA_ENTRA_S = (parseFloat(qp.get('mirams')) || 50) / 1000;   // cano no alvo depois do tiro
-const MIRA_SAI_S = 0.25;
+const MIRA_SAI_S = 0.25, BRACO_ENTRA_S = 0.14;   // o cano vira na hora; o braço sobe sem tranco (CT3 da cotovelo-3p-check)
 const SPRINT_REF = 5.7392;      // m/s do clipe no corpo de referência (catálogo da biblioteca)
 const SPRINT_MIN = 3.4;         // m/s; abaixo disto a perna do sprint sai em câmera lenta
 const FASE_RUN_SPRINT = 0;
@@ -40,13 +40,14 @@ export class Porte3P {
     this.ctrl = ctrl; this.adapta = adapta; this.perna = perna; this.refSprint = SPRINT_REF; this.pronto = false;
     this.k = 1; this._de = 1; this._para = 1; this._t = 0; this._dur = MIRA_ENTRA_S;
     this._mira = false; this._camada = null; this._deMira = null; this._emPe = 0; this._mao = {}; this.kRecarga = 0; this.kEsq = 0; this.kMira = 0;
-    this.nivel = nivelDoRosto(ctrl); this.olhar = this.nivel;
-    if (liga(3)) this._fecha();
+    this.nivel = nivelDoRosto(ctrl); this.olhar = 0;   // até o pacote chegar, tudo é o de hoje
     void fontes().then((porte) => this._instala(porte)).catch((e) => { this.erro = e; });
   }
 
   _instala(porte) {
     const { ctrl } = this;
+    if (!ctrl.ikL) return;
+    if (liga(3)) this._fecha();
     // a arma na mão, como no idle mirando da captura: braço e mão do retarget são absolutos, então vale para qualquer corpo
     const t = ctrl.tpMount;
     this.pegada = poseAbsoluta(porte.clips.idle_mira, porte.ref, 'RightHand', 0.5).invert().multiply(t.carry);
@@ -61,7 +62,7 @@ export class Porte3P {
     if (recarga) this._camada = this._monta(recarga);
     if (ctrl.actions.idle_mira) this._deMira = this._monta(ctrl.actions.idle_mira.getClip());
     const pega = liga(4) && PEGA_PENTE.ak;
-    if (pega && ctrl.ikL) {
+    if (pega) {
       this.pega = { palma: _v.fromArray(pega.palma).clone(), eixo: _v.fromArray(pega.eixo).normalize().clone(), giro: maoNoPente(pega) };
       this.pente = PenteSolto.de(ctrl.ikL.gun, ctrl.ikL.end, pega.caixa);
     }
@@ -100,8 +101,7 @@ export class Porte3P {
 
   parado(padrao) { return this.pronto && liga(2) && this.ctrl.actions.idle_baixo ? (this._mira && !this.recarregando ? 'idle_mira' : 'idle_baixo') : padrao; }
   correndo(padrao, vel) { return this.pronto && liga(2) && padrao === 'run' && vel > SPRINT_MIN && !this._mira && this.ctrl.actions.sprint_rifle ? 'sprint_rifle' : padrao; }
-  // o clipe que entra para mirar chega junto com o cano
-  fade(nome, padrao) { return this.pronto && this._mira && /^(run|idle_mira)$/.test(nome) ? MIRA_ENTRA_S : padrao; }
+  fade(nome, padrao) { return this.pronto && this._mira && /^(run|idle_mira)$/.test(nome) ? BRACO_ENTRA_S : padrao; }
 
   // corrida e sprint trocam no meio da passada: a perna que estava à frente continua à frente
   fase(entra, sai) {
@@ -120,14 +120,15 @@ export class Porte3P {
     if (nome === 'idle_baixo') this._guarda();
     const seguindo = this.pronto && (this.recarregando || (!this._mira && (nome === 'sprint_rifle' || nome === 'idle_baixo' || (nome === 'run' && !liga(2)))));
     const alvo = seguindo ? 0 : 1;
-    if (alvo !== this._para) { this._de = this.k; this._para = alvo; this._t = 0; this._dur = alvo ? MIRA_ENTRA_S : (this.recarregando ? RECARGA_ENTRA_S : MIRA_SAI_S); }
+    if (alvo !== this._para) { this._de = this.k; this._para = alvo; this._t = 0; this._dur = alvo ? (this._mira ? MIRA_ENTRA_S : MIRA_SAI_S) : (this.recarregando ? RECARGA_ENTRA_S : MIRA_SAI_S); }
     this._t += dt;
     this.k = this._de + (this._para - this._de) * (this._para ? freia(this._t / this._dur) : suave(this._t / this._dur));
     this.kRecarga = 0; this.kEsq = 0; this._relogio = (this._relogio || 0) + dt;
     this._emPe = Math.max(0, Math.min(1, this._emPe + (EM_PE.test(nome) && !c.dead && !c.emotando ? dt : -dt) / RECARGA_ENTRA_S));
-    const mirando = this.kMira = this._deMira ? this.k * suave(this._emPe) : 0;
+    this._braco = Math.min(this.k, (this._braco ?? 1) + dt / BRACO_ENTRA_S);
+    const mirando = this.kMira = this._deMira ? suave(this._braco) * suave(this._emPe) : 0;
     if (mirando > 0.004) this._veste(this._deMira, this._relogio % this._deMira.dur, mirando);
-    this.olhar = this.nivel + OLHO_NA_MIRA * G * mirando; this._forma('gatilho', this.k);
+    this.olhar = this.pronto ? this.nivel + OLHO_NA_MIRA * G * mirando : 0; this._forma('gatilho', this.k);
     if (!this.recarregando) { if (this._tocou) { this._tocou = false; c._reloadClip = false; this.pente?.poe(false); } return; }
     this._tocou = true; c._reloadClip = true;
     const { _reloadT: t, _reloadDur: d } = c, cam = this._camada, ref = Math.min(1, t / d) * BATIDAS.total;
