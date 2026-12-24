@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* EL: a postura de arma longa em cada corpo de ELENCO (porte3p.js), com a AK, como os outros jogadores o veem. Monta os corpos reais em Node, sem browser.
-   uso: STUDIO_PACK_ROOT=... node tools/eval/porte-elenco-check.mjs [--corpos=padati,dama/janja] [--arma=awp] [--busca='?porte=1234t'] [--mutante=nome] [--self-test]
+   uso: STUDIO_PACK_ROOT=... node tools/eval/porte-elenco-check.mjs [--corpos=padati,dama/janja] [--arma=awp] [--busca='?porte=1234t'] [--rosto=x,y,graus] [--mutante=nome] [--self-test]
    POR QUE EXISTE (24/12/2026): a postura nova valia só para o mandrake. Os clipes são os dele; o que muda de corpo para corpo é o braço, a cabeça e a mão.
    Com `?porte=1234t` a régua mede quem está fora da lista: é o teste de entrada. Os cortes são os do mandrake, sem folga nova.
    - EL1 coronha no ombro mirando: 0 a 6,8 cm à frente da junta (PT28), para dentro dela e cano a no máximo 3,5° do reto (PT23). O retarget copia ângulos,
@@ -38,10 +38,11 @@ const anota = (r, nome, ok, txt) => { soma[r] ||= []; soma[r].push(txt); if (!ok
 
 for (const nome of (arg('corpos') || mutante?.[4])?.split(',') || lista) {
   const m = await monta(BUSCA, { ...parte(nome), arma, mutante }), { c } = m; if (!c.porte?._apoio) { anota('EL1', nome, false, 'sem postura'); continue; }
+  if (arg('rosto')) { const [x, y, sobe = 0] = arg('rosto').split(',').map(Number); c.porte.rosto = new m.THREE.Vector3(x / 100, y / 100, 0); c.porte.ergue = sobe / G; }
   const k = medidas(m), malhas = []; c.model.traverse((o) => { if (o.isSkinnedMesh) malhas.push(o); });
   const pele = (osso) => malhas.flatMap((s) => { const j = s.skeleton.bones.findIndex((b) => b.name === osso), { skinIndex: J, skinWeight: W } = s.geometry.attributes, l = []; if (j >= 0) for (let i = 0; i < J.count; i++) if (['getX', 'getY', 'getZ', 'getW'].some((g) => J[g](i) === j && W[g](i) > 0.5)) l.push([s, i]); return l; });
   const mundo = ([s, i]) => s.getVertexPosition(i, k.V()).applyMatrix4(s.matrixWorld), superficie = k.amostra.filter((_, i) => i % 3 === 0), toca = (l) => { const inv = k.inv(); return Math.min(...l.map((v) => k.perto(k.cm(mundo(v), inv), superficie))); };
-  const E = pele('LeftHand').filter((_, i) => i % 2 === 0), D = pele('RightHand').filter((_, i) => i % 2 === 0), H = pele('Head'), maos = () => Math.max(toca(E), toca(D));
+  const E = pele('LeftHand').filter((_, i) => i % 2 === 0), D = pele('RightHand').filter((_, i) => i % 2 === 0), H = ['Head', 'headfront', 'head_end'].flatMap(pele), maos = () => Math.max(toca(E), toca(D));
   const naBarriga = armaNoTronco({ ...m, gun: k.gun, amostra: k.amostra }), fundo = [0, 0, 0], mede = (i) => { fundo[i] = Math.max(fundo[i], naBarriga().fundo); };
   k.anda(150); const t = [maos()]; mede(0); k.anda(90, 5.35); t.push(maos()); for (let i = 0; i < 4; i++) { k.anda(9, 5.35); mede(1); } k.anda(120); k.anda(90, 0, { alvo: true }); t.push(maos());
   const o = k.cm(k.lugar('RightArm')), z = 100 * PUNHO_AK.coronha - o.z, x = 100 * PUNHO_AK.punho[0] - o.x, reto = Math.abs(k.sobe());
