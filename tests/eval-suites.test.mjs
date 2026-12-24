@@ -10,6 +10,9 @@ import { lerExcecoes } from '../tools/eval/ci-sem-dono.mjs';
 import { SO_LOCAL, comandosDoRunner, ficaNoCI, selecionarPorArquivos, validarMapaWorkflows } from '../tools/eval/selecao-pre-push.mjs';
 import { problemaDoNode } from '../tools/eval/lib/node-minimo.mjs';
 
+// No PR o CI exporta a lista do diff; os runners simulados aqui usam a suíte inteira.
+delete process.env.MUTANTES_DO_DIFF;
+
 /* Baseline congelado das duas linhas que existiam antes do manifesto, legível em
  * tests/fixtures/eval-suites-baseline.json e preso ao MESMO sha256 de sempre (a lista não
  * mudou, só deixou de ser opaca). A regra é catraca: a baseline tem de ser subsequência
