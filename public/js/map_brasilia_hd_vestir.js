@@ -53,6 +53,11 @@ export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm, ele
   seguraTiro.push(...chao);
   for (const id of ['terreno', 'jardins']) vestidos.add(id);
 
+  /* Entre um módulo de muro e outro sobra uma fresta de menos de um pixel, e o chão claro de trás aparecia nela. */
+  const muros = por['muro-granito'].colisores, miolo = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), kit.material('granito'), muros.length), molde = new THREE.Object3D();
+  muros.forEach((c, k) => { molde.position.set((c.x0 + c.x1) / 2, (c.y0 + c.y1) / 2, (c.z0 + c.z1) / 2); molde.rotation.y = c.giro?.ang || 0; molde.scale.set(c.x1 - c.x0 - 0.1, c.y1 - c.y0 - 0.08, c.z1 - c.z0 - 0.1); molde.updateMatrix(); miolo.setMatrixAt(k, molde.matrix); });
+  miolo.name = 'hd-muro-miolo'; miolo.userData.nonSolidSurface = true; miolo.computeBoundingSphere(); root.add(miolo); desfazer.push(() => { miolo.removeFromParent(); miolo.geometry.dispose(); miolo.dispose(); });
+
   const pecaSolta = (id, postos) => {
     const cena = acervo.cenas.get(id); if (!cena || !postos.length) return;
     const p = montaPeca(id, cena, kit, postos.map((o) => ({ ...o, y: alturaEm(o.x, o.z) })));
