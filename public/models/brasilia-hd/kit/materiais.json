@@ -1226,5 +1226,27 @@
   "corte": 0.5,
   "doisLados": false,
   "escalaNormal": 1
+ },
+ "copa-cerrado": {
+  "cor": "models/brasilia-hd/kit/copa-cerrado.cor.webp",
+  "normal": "models/brasilia-hd/kit/copa-cerrado.normal.webp",
+  "rugosidade": null,
+  "fator": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rug": 0.800000011920929,
+  "metal": 0,
+  "emissao": [
+   0,
+   0,
+   0
+  ],
+  "alfa": "MASK",
+  "corte": 0.5,
+  "doisLados": true,
+  "escalaNormal": 1
  }
 }
