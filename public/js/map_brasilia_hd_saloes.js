@@ -7,21 +7,21 @@ import { semClarao } from './map_brasilia_hd_pecas.js';
 /* `olho` é de onde a sala é fotografada; `caixa`, as paredes e vidraças que o reflexo enxerga. */
 const SALOES = {
   stf: { piso: 'respawn-stf', olho: [0, 3, 93], caixa: [[-14, 1.2, 76], [14, 10.4, 102]] },
-  planalto: { piso: 'respawn-planalto', olho: [0, 1.9, -84], caixa: [[-37, 0, -102], [37, 4, -70.5]] },
+  planalto: { piso: 'respawn-planalto', olho: [0, 1.9, -84], caixa: [[-37, 0, -102], [37, 4, -70.5]], fora: 0.92 },
   'casa-cha': { olho: [41, 0, 0], caixa: [[33.1, -1.7, -17.3], [48.9, 1.5, 17.3]], espelho: 0.6 },
 };
-const VIDRO = { fora: 0.8, dentro: 0.1, brilhoDentro: 0.35 }, BIOMBO = { fora: 0.8, dentro: 0.14, brilhoDentro: 0.35 }, VIDRO_ACESO = 0.28;
+const VIDRO = { fora: 0.8, dentro: 0.1, brilhoDentro: 0.35 }, BIOMBO = { fora: 0.8, dentro: 0.14, brilhoDentro: 0.35, tom: 0x0c0c0c }, VIDRO_ACESO = 0.28;
 /* Os quatro lados são vidro e o céu entra azul; o olho dentro da sala já compensou, a câmera do jogo não. */
-const POLIDO = { aspereza: 0.07, relevo: 0.08, espelho: 0.17, forca: 1.25, corDaLuz: 0.3 }, FUME = 0x0c0c0c;
+const POLIDO = { aspereza: 0.07, relevo: 0.08, espelho: 0.17, forca: 1.25, corDaLuz: 0.3 }, FUME = 0x28323a;
 
 const levaMundo = (s) => {
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vNoMundo;')
     .replace('#include <project_vertex>', '#include <project_vertex>\nvNoMundo = (modelMatrix * vec4(transformed, 1.0)).xyz;');
 };
 
-function vidroDeSalao(base, nome, ambiente, centro, { fora, dentro, brilhoDentro }) {
+function vidroDeSalao(base, nome, ambiente, centro, { fora, dentro, brilhoDentro, tom = FUME }) {
   const m = base.clone();
-  Object.assign(m, { name: nome, transparent: true, depthWrite: false, opacity: fora, envMap: ambiente }); m.color.setHex(FUME);
+  Object.assign(m, { name: nome, transparent: true, depthWrite: false, opacity: fora, envMap: ambiente }); m.color.setHex(tom);
   m.onBeforeCompile = (s) => {
     levaMundo(s); s.uniforms.uSala = { value: centro }; s.uniforms.uDentro = { value: new THREE.Vector2(dentro, brilhoDentro) };
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vNoMundo; uniform vec3 uSala; uniform vec2 uDentro;')
@@ -54,11 +54,11 @@ vec4 neutra(vec4 c, float cor){ return vec4(mix(vec3(dot(c.rgb, vec3(.2126, .715
 
 export function saloes(kit, eletrica = false) {
   const prontos = new Map(), lixo = [], ambiente = kit.material('marmore').envMap, simples = ehBaixa();
-  for (const [id, { olho, caixa, espelho }] of Object.entries(SALOES)) {
+  for (const [id, { olho, caixa, espelho, fora = VIDRO.fora }] of Object.entries(SALOES)) {
     const [min, max] = caixa.map((p) => new THREE.Vector3(...p)), onde = new THREE.Vector3(...olho), centro = min.clone().add(max).multiplyScalar(0.5), feitos = new Map(), pisos = [];
     const FAZ = {
       'marmore-polido': (base) => { const m = simples ? base.clone() : pisoPolido(base, `hd-piso-${id}`, onde, [min, max], espelho); pisos.push(m); return m; },
-      vidro: (base) => vidroDeSalao(base, `hd-vidro-${id}`, ambiente, centro, eletrica ? { ...VIDRO, fora: VIDRO_ACESO } : VIDRO),
+      vidro: (base) => vidroDeSalao(base, `hd-vidro-${id}`, ambiente, centro, { ...VIDRO, fora: eletrica ? VIDRO_ACESO : fora }),
       'vidro-escuro': (base) => vidroDeSalao(base, `hd-biombo-${id}`, ambiente, centro, eletrica ? { ...BIOMBO, fora: VIDRO_ACESO } : BIOMBO),
     };
     const material = (nome, comCor = false) => {
