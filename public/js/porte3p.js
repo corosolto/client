@@ -11,9 +11,10 @@ import { morfaMaos } from './porte-maos.js';
 const qp = new URLSearchParams(location.search);
 const PASSOS = qp.get('porte') ?? '0';
 const TODOS = PASSOS.includes('t');
-const liga = (n) => PASSOS.includes(String(n));
+export const liga = (n) => PASSOS.includes(String(n));
 export const PORTE_NA_URL = liga(1);
 export const porteLigado = (def, skin, arma) => PORTE_NA_URL && (TODOS ? !ONE_HANDED.has(arma) : !skin && def.id === 'mandrake' && arma === 'ak');
+export const porteCurtoLigado = (def, skin, arma) => PORTE_NA_URL && !skin && def.id === 'mandrake' && (arma === 'pistol' || arma === 'knife');
 
 export const MIRA_ENTRA_S = (parseFloat(qp.get('mirams')) || 50) / 1000;   // cano no alvo depois do tiro
 const MIRA_SAI_S = 0.25, BRACO_ENTRA_S = 0.1;
@@ -45,7 +46,7 @@ export class Porte3P {
   /* `fontes()` devolve os clipes de referência e o repouso deles; `adapta(nome, clipes, ref)` retarga para este corpo. */
   constructor(ctrl, { arma, vitrine, fontes, adapta, perna }) {
     this.ctrl = ctrl; this.arma = arma; this.baixa = vitrine ? 'vitrine' : 'idle_baixo'; this.adapta = adapta; this.perna = perna; this.refSprint = SPRINT_REF; this.pronto = false;
-    this.k = 1; this._de = 1; this._para = 1; this._t = 0; this._dur = MIRA_ENTRA_S;
+    this._desdeTiro = Infinity; this.k = 1; this._de = 1; this._para = 1; this._t = 0; this._dur = MIRA_ENTRA_S;
     this._mira = false; this._camada = null; this._deMira = null; this._emPe = 0; this._mao = {}; this.kRecarga = 0; this.kEsq = 0; this.kMira = 0;
     this.nivel = nivelDoRosto(ctrl); this.olhar = 0;   // até o pacote chegar, tudo é o de hoje
     void fontes().then((porte) => this._instala(porte)).catch((e) => { this.erro = e; });
@@ -83,19 +84,19 @@ export class Porte3P {
     for (const nome of TRONCO_ACIMA) {
       let bone = null; this.ctrl.model.traverse((o) => { if (!bone && o.isBone && o.name === nome) bone = o; });
       const trilha = it(`${nome}.quaternion`);
-      if (bone && trilha) ossos.push({ bone, trilha });
+      if (bone && trilha) ossos.push({ bone, trilha, tronco: /^(Spine|neck|Head)/.test(nome) });
     }
     return { ossos, quadril: it('Hips.quaternion'), dur: clip.duration };
   }
 
-  // `peso` do tronco da camada por cima do que o mixer escreveu; a base vai pela orientação no corpo, não pelo quadril de quem corre
-  _veste(cam, tempo, peso) {
+  // `peso` da camada por cima do que o mixer escreveu (`tronco`: o da coluna e da cabeça); a base vai pela orientação no corpo, não pelo quadril de quem corre
+  _veste(cam, tempo, peso, tronco = peso) {
     const c = this.ctrl, hips = c.torso?.hips;
-    cam.ossos.forEach(({ bone, trilha }, i) => {
+    cam.ossos.forEach(({ bone, trilha, tronco: eTronco }, i) => {
       _q.fromArray(trilha.evaluate(tempo));
       if (i === 0 && cam.quadril && hips) { _q2.fromArray(cam.quadril.evaluate(tempo)); _q.premultiply(_q2).premultiply(_q3.copy(hips.quaternion).invert()); }
       c._guardarTpPose(bone);
-      bone.quaternion.slerp(_q, peso);
+      bone.quaternion.slerp(_q, eTronco ? tronco : peso);
     });
     c._tpFrontPoseAtiva = true;
   }
@@ -106,8 +107,9 @@ export class Porte3P {
 
   /* Antes de escolher o clipe do quadro. */
   antes(temAlvo) {
-    if (this._quadril) { this.ctrl.torso.hips.position.copy(this._quadril); this._quadril = null; }
-    this._mira = !!temAlvo || this.ctrl.shooting;
+    const c = this.ctrl; if (this._quadril) { c.torso.hips.position.copy(this._quadril); this._quadril = null; }
+    if (c.shooting && c._shootUntil !== this._tiro) { this._tiro = c._shootUntil; this._desdeTiro = 0; }
+    this._mira = !!temAlvo || c.shooting;
   }
 
   parado(padrao) { return this.pronto && liga(2) && this.ctrl.actions[this.baixa] ? (this._mira && !this.recarregando ? 'idle_mira' : this.baixa) : padrao; }
@@ -161,10 +163,15 @@ export class Porte3P {
 
   _mostra() {
     const c = this.ctrl; if (!c.proprio || !this._camada) return;
-    const w = { baixo: (c.actions.idle_baixo?.getEffectiveWeight() || 0) * (1 - this.kMira) * (1 - this.kRecarga), mira: this.kMira, recarga: this.kRecarga };
+    this._abre({ baixo: (c.actions.idle_baixo?.getEffectiveWeight() || 0) * (1 - this.kMira) * (1 - this.kRecarga), mira: this.kMira, recarga: this.kRecarga }, PROPRIO);
+  }
+
+  // soma ao braço direito os giros da `tabela`, cada linha com o peso dela
+  _abre(pesos, tabela) {
+    const c = this.ctrl;
     ['RightArm', 'RightForeArm'].forEach((nome, i) => {
       const { bone } = this._camada.ossos.find((o) => o.bone.name === nome); _v.set(0, 0, 0);
-      for (const k in w) _v.addScaledVector(_v2.fromArray(PROPRIO[k][i]), w[k] * G);
+      for (const k in pesos) if (tabela[k]) _v.addScaledVector(_v2.fromArray(tabela[k][i]), pesos[k] * G);
       c._guardarTpPose(bone); bone.parent.updateWorldMatrix(true, false);
       bone.parent.getWorldQuaternion(_q2).invert().multiply(c.group.getWorldQuaternion(_q3));   // do corpo para o pai do osso
       bone.quaternion.premultiply(_q.setFromEuler(_e.set(_v.x, _v.y, _v.z)).premultiply(_q2).multiply(_q2.invert()));
@@ -265,7 +272,7 @@ function nivelDoRosto({ headBone, model, group }) {
 }
 
 // ossos cuja rotação não muda no clipe inteiro
-function congelados(clip, model) {
+export function congelados(clip, model) {
   const nomes = new Set();
   for (const { name, values: v } of clip?.tracks || []) if (name.endsWith('.quaternion') && v.every((x, i) => Math.abs(x - v[i % 4]) < 1e-5)) nomes.add(name.slice(0, -11));
   const l = []; model.traverse((o) => { if (o.isBone && nomes.has(o.name)) l.push(o); });

@@ -120,6 +120,7 @@
         "mapquality.js",
         "meleevm.js",
         "porte-curto-dados.js",
+        "porte-curto.js",
         "porte-maos.js",
         "porte-passada.js",
         "porte-recarga.js",
