@@ -20,6 +20,7 @@ const FONTES = Object.freeze([
   ['respiro', 'mixamo/pro-rifle-pack/idle'],
   ['cruzado', 'mixamo/loose/right-cover-sneak-w-rifle'],
   ['recarga', 'mixamo/loose/stop-walking-with-rifle'],
+  ['vitrine', 'mixamo/loose/stop-walking-with-rifle'],
 ]);
 const FPS = 30;
 const pack = await montarPack({ index, libraryDir, clipsOut, fontes: FONTES,
@@ -126,16 +127,20 @@ const RESPIRA = /^(Spine|Spine01|Spine02|neck|Head|LeftShoulder|RightShoulder)$/
 // `lado`: para onde o peito aponta (o do clipe aponta 40° para a direita do corpo); `frente`: quanto ele inclina
 const postura = (b, [lado, frente]) => { b.poe(CLIPES.idle_baixo, QUADRO_BAIXO_S); const volta = gira(EIXOS.Y, lado + 40).multiply(gira(EIXOS.X, frente)); for (const [i, o] of COLUNA.entries()) b.orienta(o, Q().slerp(volta, (i + 1) / 3).multiply(b.rot(o))); b.orienta('neck', b.rot('neck')); b.orienta('Head', CABECA_RETA); };
 const punhoEm = (b, cm) => b.pos('Spine').add(V(...cm).multiplyScalar(0.01));
-{
+const respira = (nome, { peito, cano, punho, apoio }, rosto = CABECA_RETA) => {
   const b = boneco(), q = Q(), q0 = Q();
-  postura(b, PARADO.peito);
-  conta('parado', b.direita(arma(...PARADO.cano), punhoEm(b, PARADO.punho), PEGADA, { abre: 0.08 }), b.esquerda(PARADO.apoio, maoNaGuarda(20), { abre: 0.06 }));
+  postura(b, peito); b.orienta('Head', rosto);
+  conta(nome, b.direita(arma(...cano), punhoEm(b, punho), PEGADA, { abre: 0.08 }), b.esquerda(apoio, maoNaGuarda(20), { abre: 0.06 }));
   const pose = new Map([...b.ossos].map(([n, o]) => [n, o.quaternion.clone()]));
-  grava('idle_baixo', b, duracao('respiro'), (t) => {
+  grava(nome, b, duracao('respiro'), (t) => {
     for (const [n, r] of pose) b.o(n).quaternion.copy(r);
     for (const [chave, le] of CLIPES.respiro) { const [o, canal] = chave.split('.'); if (canal === 'rotation' && RESPIRA.test(o)) b.o(o).quaternion.multiply(q0.fromArray(le(0)).invert().multiply(q.fromArray(le(t)))).normalize(); }
   });
-}
+};
+respira('idle_baixo', PARADO);
+/* VITRINE: o parado do lobby, com o fuzil atravessado no peito e o cano para cima, na diagonal que a tela já mostrava. */
+const VITRINE = { peito: [-26, 2], cano: [15, 57, 0], punho: [-2, -18.5, 21], apoio: CORRIDA.apoio };
+respira('vitrine', VITRINE, cabeca(0, 4));
 
 /* MIRA: o corpo é o do idle mirando; a cabeça desce sobre a coronha e a arma sobe até a alça ficar na frente do olho
    direito, como em aprovadas/mandrake-fuzil-mirando-angulos.png (olho 13 px acima da linha da mira, 20 cm atrás da alça).
@@ -196,7 +201,7 @@ const maoCom = (dedos, palma) => { const y = V(...dedos).normalize(), x = y.clon
 for (const n of ['respiro', 'cruzado']) anim(n).dispose();
 await pack.doc.transform(prune(), unpartition());
 const saida = path.resolve('public/models/anims/porte.glb');
-const nomes = await gravarPack(pack, saida, ['sprint_rifle', 'idle_baixo', 'idle_mira', 'recarga']);
+const nomes = await gravarPack(pack, saida, ['sprint_rifle', 'idle_baixo', 'idle_mira', 'recarga', 'vitrine']);
 const bytes = fs.statSync(saida).size;
 fs.writeFileSync('public/models/anims/porte.SOURCES.md', `# SOURCES — models/anims/porte.glb\n\n`
   + `Clipes de porte do fuzil em 3ª pessoa no esqueleto meshy-28 (${bytes} bytes, ${nomes.length} clipes). `
@@ -204,8 +209,8 @@ fs.writeFileSync('public/models/anims/porte.SOURCES.md', `# SOURCES — models/a
   + `O jogo adapta cada clipe ao corpo no primeiro uso.\n\n## Catálogo\n\n| Clipe no pack | ID do catálogo | O que vem dele |\n|---|---|---|\n`
   + `| sprint_rifle | mixamo/pro-rifle-pack/sprint-forward | pernas, quadril e o balanço reduzido do tronco |\n`
   + `| sprint_rifle | mixamo/loose/right-cover-sneak-w-rifle | de onde partem ombros e braços, com o fuzil atravessado |\n`
-  + `| idle_baixo, recarga | mixamo/loose/stop-walking-with-rifle, quadro de ${QUADRO_BAIXO_S} s | pés, quadril e tronco |\n`
-  + `| idle_baixo, idle_mira | mixamo/pro-rifle-pack/idle | respiração do tronco |\n`
+  + `| idle_baixo, recarga, vitrine | mixamo/loose/stop-walking-with-rifle, quadro de ${QUADRO_BAIXO_S} s | pés, quadril e tronco |\n`
+  + `| idle_baixo, idle_mira, vitrine | mixamo/pro-rifle-pack/idle | respiração do tronco |\n`
   + `| idle_mira | mixamo/pro-rifle-pack/idle-aiming | corpo mirando e a pegada da mão direita |\n\n`
   + `Braços, cabeça e a posição da arma são compostos em \`tools/porte-pose.mjs\` sobre as pranchas aprovadas.\n\n` + LICENCAS.split('\n').filter((l) => !l.includes('ual/*')).join('\n'));
 console.log(`PORTE-PACK ✓ ${nomes.join(', ')}, ${bytes} bytes`);

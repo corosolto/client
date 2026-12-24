@@ -21,7 +21,7 @@ const FASE_RUN_SPRINT = 0;
 const RECARGA_ENTRA_S = 0.2, RECARGA_SAI_S = 0.2;
 const SPRINT_REF = 5.7392;      // m/s do clipe no corpo de referência (catálogo da biblioteca)
 const SPRINT_MIN = 3.4;         // m/s; abaixo disto a perna do sprint sai em câmera lenta
-const EM_PE = /^(idle|idle_mira|walk|run|walk_back|run_back|strafe_left|strafe_right|sprint_rifle)$/;
+const EM_PE = /^(idle|idle_mira|vitrine|walk|run|walk_back|run_back|strafe_left|strafe_right|sprint_rifle)$/;
 const NIVELA = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 6 * Math.PI / 180);   // a regra do cano aponta 6° para cima; mirando ele fica reto
 // só no corpo de quem joga: [RightArm, RightForeArm] em graus nos eixos do corpo, para a arma sair de trás das costas na câmera do jogo
 const PROPRIO = { baixo: [[32, -8, 0], [-20, -24, 0]], mira: [[0, -12, 4], [0, 0, 0]], recarga: [[-6, 24, 16], [0, 0, 0]] };
@@ -43,8 +43,8 @@ const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE
 
 export class Porte3P {
   /* `fontes()` devolve os clipes de referência e o repouso deles; `adapta(nome, clipes, ref)` retarga para este corpo. */
-  constructor(ctrl, { arma, fontes, adapta, perna }) {
-    this.ctrl = ctrl; this.arma = arma; this.adapta = adapta; this.perna = perna; this.refSprint = SPRINT_REF; this.pronto = false;
+  constructor(ctrl, { arma, vitrine, fontes, adapta, perna }) {
+    this.ctrl = ctrl; this.arma = arma; this.baixa = vitrine ? 'vitrine' : 'idle_baixo'; this.adapta = adapta; this.perna = perna; this.refSprint = SPRINT_REF; this.pronto = false;
     this.k = 1; this._de = 1; this._para = 1; this._t = 0; this._dur = MIRA_ENTRA_S;
     this._mira = false; this._camada = null; this._deMira = null; this._emPe = 0; this._mao = {}; this.kRecarga = 0; this.kEsq = 0; this.kMira = 0;
     this.nivel = nivelDoRosto(ctrl); this.olhar = 0;   // até o pacote chegar, tudo é o de hoje
@@ -60,11 +60,11 @@ export class Porte3P {
     this.pegada = poseAbsoluta(porte.clips.idle_mira, porte.ref, 'RightHand', 0.5).invert().multiply(t.carry).multiply(NIVELA);
     t.segue = this;
     this.refSprint = SPRINT_REF * this.perna(porte.ref);
-    if (liga(2)) for (const nome of ['sprint_rifle', 'idle_baixo', 'idle_mira']) {
+    if (liga(2)) for (const nome of ['sprint_rifle', this.baixa, 'idle_mira']) {
       const clip = this.adapta(nome, porte.clips, porte.ref);
       if (clip) ctrl.actions[nome] = ctrl.mixer.clipAction(clip);
     }
-    this._parados = congelados(ctrl.actions.idle_baixo?.getClip(), ctrl.model);
+    this._parados = congelados(ctrl.actions[this.baixa]?.getClip(), ctrl.model);
     const recarga = this.adapta('recarga', porte.clips, porte.ref);
     if (recarga) this._camada = this._monta(recarga);
     if (ctrl.actions.idle_mira) this._deMira = this._monta(ctrl.actions.idle_mira.getClip());
@@ -74,6 +74,7 @@ export class Porte3P {
       this.pente = PenteSolto.de(ctrl.ikL.gun, ctrl.ikL.end, pega.caixa);
     }
     this.pronto = true;
+    if (this.baixa === 'vitrine') for (let i = 0; i < 20; i++) ctrl.update(1 / 30, 0, false, 0);   // já nasce na pose, sem cruzar com a de antes
   }
 
   _monta(clip) {
@@ -106,7 +107,7 @@ export class Porte3P {
   /* Antes de escolher o clipe do quadro. */
   antes(temAlvo) { this._mira = !!temAlvo || this.ctrl.shooting; }
 
-  parado(padrao) { return this.pronto && liga(2) && this.ctrl.actions.idle_baixo ? (this._mira && !this.recarregando ? 'idle_mira' : 'idle_baixo') : padrao; }
+  parado(padrao) { return this.pronto && liga(2) && this.ctrl.actions[this.baixa] ? (this._mira && !this.recarregando ? 'idle_mira' : this.baixa) : padrao; }
   correndo(padrao, vel) { return this.pronto && liga(2) && padrao === 'run' && vel > SPRINT_MIN && !this._mira && this.ctrl.actions.sprint_rifle ? 'sprint_rifle' : padrao; }
   fade(nome, padrao) { return this.pronto && this._mira && /^(run|idle_mira)$/.test(nome) ? BRACO_ENTRA_S : padrao; }
 
@@ -124,8 +125,8 @@ export class Porte3P {
   /* Depois do mixer: recarga com peso inteiro do quadril para cima (a camada do mixer divide meio a meio com a base). */
   depois(dt) {
     const c = this.ctrl, nome = c.curName || '';
-    if (nome === 'idle_baixo') this._guarda();
-    const seguindo = this.pronto && (this.recarregando || (!this._mira && (nome === 'sprint_rifle' || nome === 'idle_baixo' || (nome === 'run' && !liga(2)))));
+    if (nome === this.baixa) this._guarda();
+    const seguindo = this.pronto && (this.recarregando || (!this._mira && (nome === 'sprint_rifle' || nome === this.baixa || (nome === 'run' && !liga(2)))));
     const alvo = seguindo ? 0 : 1;
     if (alvo !== this._para) { this._de = this.k; this._para = alvo; this._t = 0; this._dur = alvo ? (this._mira ? MIRA_ENTRA_S : MIRA_SAI_S) : (this.recarregando ? RECARGA_ENTRA_S : MIRA_SAI_S); }
     this._t += dt;

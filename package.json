@@ -869,6 +869,8 @@
     "eval:camera3p": "node --no-warnings tools/eval/camera3p-check.mjs --self-test",
     "//eval:lobbypisca": "A pose da vitrine do lobby não salta entre dois quadros seguidos, a 60 e a 120 Hz, em 7 corpos e 3 armas. A lobbyarmamao olha a cada 0,5 s e não via o defeito de um quadro só. Mutantes braco-solto e apoio-solto. 10 s em node.",
     "eval:lobbypisca": "node --no-warnings tools/eval/lobby-pisca-check.mjs --self-test",
+    "//eval:lobbypegada": "Com ?porte=1234, o mandrake do lobby segura a AK como no jogo: dedos fechados, polegar do outro lado, indicador fora do gatilho, arma na mesma pegada, sem encolher na tela e sem trocar de pose na frente de quem olha. Mutantes na própria régua. 7 s em node.",
+    "eval:lobbypegada": "node --no-warnings tools/eval/lobby-pegada-check.mjs --self-test",
     "//eval:tpporte": "Com ?porte=1234, o mandrake com AK segura a arma como nas pranchas aprovadas: arma presa na mão, cano parado, correndo e recarregando, olho na mira, dedo no gatilho, pente na mão e tiro sem atraso; sem a chave e no resto do elenco nada muda. Roda a régua, o jogo sem a chave e todos os mutantes. 40 s em node.",
     "eval:tpporte": "node --no-warnings tools/eval/porte-3p-check.mjs --self-test",
     "//eval:tprajada:salto": "TPR5a, com a awp, tem que passar e reprovar sem a restauração dos braços antes do mixer (o salto do IK). Na ak o salto não chega ao teto de 2 cm",

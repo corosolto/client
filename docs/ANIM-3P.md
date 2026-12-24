@@ -249,6 +249,8 @@ a regra do cano só vale para mirar e atirar.
   (`carregaPorte`, em `glbchars.js`), por causa do teto de requisições de `eval:bootorcamento`.
 - **Recarga:** as batidas estão em `js/porte-recarga.js` e escalam para a duração que o jogo pede. O pente
   é a peça solta da malha da AK, separada na carga (`js/porte-pente.js`). A mão esquerda só o leva em LOD 0.
+- **Lobby:** a vitrine usa a mesma pegada, com o clipe `vitrine`: fuzil atravessado no peito e cano para cima. Os clipes
+  chegam junto com o personagem, então ele já nasce na pose. Régua: `npm run eval:lobbypegada`.
 - **Câmera de quem joga:** só no próprio corpo (`ctrl.proprio`) o braço direito abre alguns graus, para as
   costas não taparem a arma. Os outros jogadores não veem esse giro.
 - **Mão fechada:** alvos de forma feitos para a malha da mão do mandrake (`js/porte-maos.js`), porque ela não

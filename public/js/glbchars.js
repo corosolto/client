@@ -858,7 +858,8 @@ export async function preloadCharacterAssets(ids, opts = {}) {
     }
     await preloadLegacyCharacter(id);
   }));
-  if (ids.includes('mandrake') && PORTE_NA_URL) await carregaPorte();
+  // a vitrine nasce com os clipes prontos, sem trocar de pose na frente de quem olha
+  if (ids.includes('mandrake') && PORTE_NA_URL) await Promise.all([carregaPorte(), fontesDoPorte()]).catch(() => {});
   if (studioFailures.length === 1) throw studioFailures[0];
   if (studioFailures.length) throw new AggregateError(studioFailures, 'studio_character_preload_failed');
 }
@@ -1170,7 +1171,8 @@ export function buildCharacterModel(def, opts = {}) {
 
   // Skins assam contato no próprio clipe; offsets da base têm outro rig.
   const ctrl = new CharController(mixer, actions, group, headBone, head, skin ? def.skinId : def.id, model, def.id);
-  ctrl.previewWalkfire = opts.preview === true;
+  const comPorte = withWeapon && _passada && porteLigado(def, skin, opts.weaponId);   // com a chave, a vitrine usa a pegada do jogo
+  ctrl.previewWalkfire = opts.preview === true && !comPorte;
   ctrl.shadow = shadow;   // antes do settle loop abaixo (ctrl.update já a atualiza)
   // Arma de 1 mão (pistol/deagle/revolver38/knife): usa idle1h/walk1h quando carregados.
   ctrl.oneHanded = !!(opts.weaponId && ONE_HANDED.has(opts.weaponId));
@@ -1249,7 +1251,7 @@ export function buildCharacterModel(def, opts = {}) {
       // porte de cano a faca saía apontada pra frente na horizontal.
       const faca = BLADES.has(opts.weaponId);
       const cd = faca ? TP_CARRY_BLADE
-        : opts.preview ? (ONE_HANDED.has(opts.weaponId) ? [4, 26] : [-14, 40]) : null;
+        : opts.preview && !comPorte ? (ONE_HANDED.has(opts.weaponId) ? [4, 26] : [-14, 40]) : null;
       const carry = new THREE.Quaternion().setFromEuler(cd
         ? new THREE.Euler(cd[0] * Math.PI / 180, cd[1] * Math.PI / 180, 0, 'YXZ')
         : new THREE.Euler(TP_CARRY_PITCH, TP_CARRY_YAW, 0, 'YXZ'));
@@ -1414,7 +1416,7 @@ export function buildCharacterModel(def, opts = {}) {
   ctrl.corpo = corpo;
   /* PV_PULSO: guarda a pegada de JOGO e gira o pulso — mas só DEPOIS de torso/corpo
      (o overlay 1H precisa deles) e da pose funcional assentada (#1179, crítico 31/10). */
-  if (PV_PULSO && opts.preview && withWeapon && ctrl.tpMount && !BLADES.has(opts.weaponId)) {
+  if (PV_PULSO && opts.preview && withWeapon && !comPorte && ctrl.tpMount && !BLADES.has(opts.weaponId)) {
     // O overlay 1H precisa de torso/corpo antes da captura; ver PREVIEW-GRIP-PHASE.md.
     if (def.id === 'canarinho') for (let i = 0; i < 10; i++) ctrl.update(1 / 30, 0, false, 0);
     const funcional = new THREE.Quaternion().setFromEuler(new THREE.Euler(TP_CARRY_PITCH, TP_CARRY_YAW, 0, 'YXZ'));
@@ -1427,7 +1429,7 @@ export function buildCharacterModel(def, opts = {}) {
     ctrl.tpMount.guarda = (ossos) => { for (const b of ossos) ctrl._guardarTpPose(b); ctrl._tpFrontPoseAtiva = true; };
     orientTpMount(ctrl.tpMount);
   }
-  if (withWeapon && !opts.preview && _passada && ctrl.tpMount && ctrl.ikL && porteLigado(def, skin, opts.weaponId)) ctrl.porte = new Porte3P(ctrl, { arma: opts.weaponId, fontes: fontesDoPorte, adapta: (n, clips, ref) => emoteClipDoCorpo(n, ctrl, clips, ref, n === 'sprint_rifle'),
+  if (comPorte && ctrl.tpMount && ctrl.ikL) ctrl.porte = new Porte3P(ctrl, { arma: opts.weaponId, vitrine: opts.preview === true, fontes: fontesDoPorte, adapta: (n, clips, ref) => emoteClipDoCorpo(n, ctrl, clips, ref, n === 'sprint_rifle'),
     perna: (ref) => alturaQuadril(_emoteRepouso.get(ctrl.charId)) / alturaQuadril(ref) * model.scale.x });
   const palmFit = !skin && opts.weaponId === 'ak' && CHARACTER_PALM_FITS[def.id];
   if (palmFit && bodyOrigin?.sha256 === palmFit.modelSha256 && ctrl.tpMount && ctrl.ikL) {
