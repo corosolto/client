@@ -509,12 +509,16 @@ function emoteClipDoCorpo(nome, ctrl, clips = _emoteClips, ref = _emoteRef, pass
     const fXZ = maxXZ > limite ? limite / maxXZ : 1;
     const v = new Float32Array(n * 3), tgtM = tgt.ordem.map(() => new THREE.Matrix4()), quats = tgt.ordem.map(() => null);
     const q = tgt.ordem.map(() => new THREE.Quaternion()), hl = new THREE.Vector3();
+    // corpo no quadro `f`, com o quadril em `p`
+    const posa = (f) => {
+      tgt.ordem.forEach((o, i) => { quats[i] = locais[i] ? q[i].fromArray(locais[i], f * 4) : vivos[i]; });
+      fkQuadro(tgt, tgtM, quats, hl.copy(p).applyMatrix4(tgtPaiInv));
+    };
     const chao = [], noEixo = (f) => { p.fromArray(mundo, f * 3); return p.set(p.x * fXZ, th.pW.y + p.y, p.z * fXZ); };
     for (let f = 0; f < n; f++) {
       noEixo(f); chao[f] = 0;
       if (apoio) {
-        tgt.ordem.forEach((o, i) => { quats[i] = locais[i] ? q[i].fromArray(locais[i], f * 4) : vivos[i]; });
-        fkQuadro(tgt, tgtM, quats, hl.copy(p).applyMatrix4(tgtPaiInv));
+        posa(f);
         if (refNoPe[f] && apoio.chaoPe !== null) {
           // Em pé: o pé assenta; o resto do corpo (joelho, mão, cabeça) só não atravessa o chão.
           let dy = apoio.chaoPe + refAlto[f] * k - apoioMaisBaixo(apoio, tgtM, 'pe');
@@ -528,8 +532,7 @@ function emoteClipDoCorpo(nome, ctrl, clips = _emoteClips, ref = _emoteRef, pass
       const pisa = chao.filter((_, f) => refAlto[f] * k * escala < 0.01); chao.fill(pisa.reduce((a, b) => a + b, 0) / (pisa.length || 1));
       for (let f = 0; f < n; f++) {
         noEixo(f).y += chao[f];
-        tgt.ordem.forEach((o, i) => { quats[i] = locais[i] ? q[i].fromArray(locais[i], f * 4) : vivos[i]; });
-        fkQuadro(tgt, tgtM, quats, hl.copy(p).applyMatrix4(tgtPaiInv));
+        posa(f);
         ['Left', 'Right'].forEach((lado, j) => _passada.assentaPe({ tgt, apoio, mats: tgtM, quats, lado, altura: refPes[f * 2 + j] * k, tornozelo: tgt.ossos.get(`${lado}Foot`).pW.y }));
         tgt.ordem.forEach((o, i) => { if (locais[i]) quats[i].toArray(locais[i], f * 4); });
       }
