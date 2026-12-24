@@ -41,6 +41,7 @@ eval:authored-transition:poses
 eval:lobbypisca
 eval:lobbypegada
 eval:portecurto
+eval:troca3p
 eval:ci-sem-dono
 eval:mutantes-do-diff
 eval:camadas
