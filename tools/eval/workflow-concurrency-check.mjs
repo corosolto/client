@@ -69,7 +69,11 @@ function ler(arquivo) {
   if (mutante === 'classificador-inverte-operador' && arquivo === 'csbrasil-bot-pr-classify.yml') {
     fonte = fonte.replace("github.actor != 'csbrasil-BOT'", "github.actor == 'csbrasil-BOT'");
   }
-  if (mutante === 'lote-imortal' && arquivo === 'ci.yml') fonte = fonte.replace(/^( {2}soundscape:\n(?: {4}[^\n]*\n)*? {4}needs: setup\n)/m, '$1    if: always()\n');
+  if (mutante === 'lote-imortal' && arquivo === 'ci.yml') {
+    const trocada = fonte.replace(/^( {2}soundscape:\n(?: {4}[^\n]*\n)*? {4}if: )\$\{\{ !cancelled\(\) \}\}$/m, '$1always()');
+    if (trocada === fonte) throw new Error('mutante lote-imortal não aplicou');
+    fonte = trocada;
+  }
   if (mutante === 'diag-cancela' && arquivo === 'ops-diag.yml') fonte = fonte.replace(/^( {2}cancel-in-progress:).*$/m, '$1 true');
   if (mutante === 'diag-sem-concurrency' && arquivo === 'ops-diag.yml') fonte = fonte.replace(/^concurrency:\s*\n(?: {2}\S[^\n]*\n?)+/m, '');
   return fonte;
