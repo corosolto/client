@@ -1001,7 +1001,7 @@ if (document.documentElement.dataset.ui === 'v3') TP_CSS.arquivos.forEach(functi
   <div id="hub-quick" class="hub-modal" hidden={initialWindow !== 'confirmar'}>
     <div class="hub-modal-card" role="dialog" aria-modal="true" aria-labelledby="hub-quick-title">
       <header><small>ÚLTIMO CORTE</small><h2 id="hub-quick-title">PRONTO PRA TRETA?</h2><button id="hub-quick-close" type="button" aria-label="Fechar">ESC ✕</button></header>
-      <img id="hub-quick-map-img" src="/img/map-previews/praca_poderes.jpg" alt="">
+      <img id="hub-quick-map-img" src={`/img/map-previews/praca_poderes.jpg?v=${V}`} alt="">
       <div id="hub-quick-summary"></div>
       <button id="hub-quick-confirm" class="hub-cta" type="button">JOGAR AGORA ▸</button>
       <button id="hub-quick-change-map" type="button">OUTRO MAPA ▸</button>
@@ -1155,7 +1155,7 @@ if (document.documentElement.dataset.ui === 'v3') TP_CSS.arquivos.forEach(functi
            ficha da partida (modo · bots · armas) LIDA EM CIMA DA ARTE, não num form. -->
       <div class="map-picker">
         <button id="map-preview" type="button" aria-label="Ver mapa em tela cheia">
-          <img id="map-thumb" src="/img/map-previews/praca_poderes.jpg" alt="preview do mapa">
+          <img id="map-thumb" src={`/img/map-previews/praca_poderes.jpg?v=${V}`} alt="preview do mapa">
         </button>
         <button id="map-mode" type="button" title="Clique pra trocar entre ROUNDS e CAPTURE THE FLAG">ROUNDS</button>
         <span id="map-dots" aria-hidden="true"></span>
