@@ -1083,7 +1083,7 @@ export function enableLightBloom(renderer, opts = {}) {
         cp.addPass(cp._water);
       }
       // threshold alto (0.85): só picos de brilho (sol, flash de tiro, speculars) — "bloom leve"
-      const bloomPass = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.25, 0.45, 0.85);
+      const bloomPass = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.25, 0.45, LOOK[currentMapId()]?.limiarBrilho ?? 0.85);
       // A máscara de personagem tem que vir AQUI, colada no RenderPass: é o único ponto da
       // corrente onde o readBuffer ainda tem o DEPTH do mundo (o SSAO troca de buffer e o
       // vmPass limpa a profundidade). Sem esse depth a máscara não sabe quem está atrás de
