@@ -29,6 +29,8 @@
      valor de hoje no meio dele. Com o braço da prancha ela passava 8 quadros atrás do próprio corpo.
    - GR1 granada equipada pelas funções do jogo: ela aparece com as pontas da direita a no máximo 3 cm dela (PT4) e a arma some.
    - GR2 ao guardar, a arma volta: mesma pegada (1°) e mesmas mãos.
+   - GR4 quem joga vê a granada na câmera de hoje e na de `?camera3p=2`: parado e andando nunca menos de 29 px (FA5); correndo o braço balança e o
+     corpo a tapa em parte da passada, então os 29 valem para a média. O punho fechado no meio dela e o tronco na frente deixavam 0 parado.
    - GR3 arremesso pelo `_throwNade` do jogo: a granada sai da mão no quadro em que o jogo a cria, com a mão acima do ombro e à frente do rosto, e a
      preparada (0,609 s, authoredvm.js) passa por trás da cabeça. */
 import { escolheMutante, monta, medidas, maoDoGatilho, placar, G, DT } from './lib/porte-corpo.mjs';
@@ -62,6 +64,9 @@ const mutante = escolheMutante({
   'jogo-nao-conta': ['GR1', JOGO, 'tp.ctrl.granada?.(p.nade);', ''],
   'arma-e-granada': ['GR1', GRANADA, "tipo = joga ? (joga.solta ? null : joga.tipo) : this.volta; c.tpMount.mount.visible = false;", "tipo = joga ? (joga.solta ? null : joga.tipo) : this.volta; c.tpMount.mount.visible = true;"],
   'maos-da-granada': ['GR2', GRANADA, "morfaMaos(malha, p.conjunto || 'fuzil');", ''],
+  'granada-no-punho': ['GR4', GRANADA, 'SOBE_M = 0.03', 'SOBE_M = 0'],
+  'granada-atras-do-corpo': ['GR4', DADOS, 'baixo: [[-8, -10, 17], [-4, -12, 13]]', 'baixo: [[0, 0, 0], [0, 0, 0]]'],
+  'granada-some-correndo': ['GR4', DADOS, 'corre: [[-6, 3, -4], [6, 5, -12]]', 'corre: [[0, 0, 0], [0, 0, 0]]'],
   'granada-colada': ['GR3', JOGO, 'this.playerTP?.ctrl?.porteGranada?.solta();', ''],
   'arremesso-de-hoje': ['GR3', GLB, 'if (this.porteGranada?.arremessa(dur, tipo)) return;', ''],
 }, [[]]);
@@ -144,4 +149,9 @@ for (const arma of ['pistol', 'ak']) { const m = await corpo(CHAVE, arma), g = j
     for (let i = 1; i <= 90; i++) { if (solta && i * DT >= solta[0]) { solta[1](); solta = null; } g.anda(1); const h = noCorpo(m, 'RightHand'); if (!criada) { tras = Math.min(tras, h.z - noCorpo(m, 'Head').z); vista = !!malha(); } else if (!naHora || (!pago && i <= 8)) naHora = [h.y - noCorpo(m, 'RightArm').y, h.z - noCorpo(m, 'Head').z, !malha()]; }
     const ok = criada && naHora[2] && naHora[0] > 0 && naHora[1] > 0 && (!pago || (tras < 0 && vista)) && !semArma();
     regra('GR3', ok, `${arma}, ${pago ? 'com' : 'sem'} a animação paga: quando o jogo cria a granada ela ${naHora?.[2] ? 'sai da mão' : 'continua na mão'}, que está ${n1(naHora?.[0] ?? NaN)} cm acima do ombro e ${n1(naHora?.[1] ?? NaN)} à frente da cabeça (>0)${pago ? `; antes passou ${n1(-tras)} cm atrás dela (>0)` : ''}; no fim a arma ${semArma() ? 'não volta' : 'volta'}`); } }
+{ const m = await corpo(CHAVE, 'ak'), malha = () => { let r = null; m.c.model.traverse((o) => { if (/^granada-/.test(o.name) && o.visible) r = o; }); return r; }, vistos = [];
+  for (const nova of [false, true]) { const g = jogador(m); if (nova) { g.camera3p = new Camera3P(); g.player.weapon = 'ak'; g.camera.zoom = Math.tan(35 / G) / Math.tan(27.5 / G); g.camera.updateProjectionMatrix(); }
+    for (const tipo of ['frag', 'smoke', 'flash']) { g.player.nade = tipo; for (const vel of [0, 2.4, 5.35]) { g.anda(90, vel); const l = []; for (let i = 0; i < 6; i++) { g.anda(7, vel); const a = malha(); l.push(a ? retrato({ THREE: m.THREE, grupo: m.c.group, arma: a, cam: g.camera, W: 768, H: 512 }).visto(ARMA) : 0); } vistos.push(vel > 5 ? Math.round(l.reduce((x, y) => x + y) / 6) : Math.min(...l)); } } }
+  const em = (v) => [0, 1].map((n) => Math.min(...vistos.filter((_, i) => Math.floor(i / 9) === n && i % 3 === v))).join(' e ');
+  regra('GR4', Math.min(...vistos) >= 29, `na câmera de hoje e na nova, quem joga vê ao menos ${em(0)} px da granada parado, ${em(1)} andando e, na média, ${em(2)} correndo (≥29)`); }
 fecha();

@@ -3,11 +3,12 @@
 import * as THREE from 'three';
 import { PALMA, origemNaPalma, pegaDe, rampa } from './porte-curto.js';
 import { morfaMaos } from './porte-maos.js';
-import { ARREMESSO, PEGAS, ROSTO } from './porte-curto-dados.js';
+import { ARREMESSO, PEGAS, PROPRIO, ROSTO } from './porte-curto-dados.js';
 import { ALCANCA, GUARDA, Troca3P } from './troca3p.js';
 
 const TROCA_S = 0.4, CORRE_S = 0.2, G = Math.PI / 180;   // TROCA_S: guardar a arma e voltar com a granada do cinto
 const suave = (x) => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
+const SOBE_M = 0.03;   // no centro da palma o punho fechado cobria a granada inteira
 const COR = { frag: 0x4a2018, smoke: 0x38472c, flash: 0xc9ccd0 };   // as do projétil em game.js
 const _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _caixa = new THREE.Box3();
 const _reserva = {};
@@ -51,7 +52,8 @@ export class PorteGranada {
     if (this.k <= 0) return;
     const k = suave(this.k), corre = suave(this.kCorre), a = c.actions.sprint_rifle, { cam } = this;
     p._veste(cam.baixo, this._t % cam.baixo.dur, k, k * (1 - corre)); if (corre > 0 && a) p._veste(cam.corre, a.time % cam.corre.dur, k * corre);
-    if (j) p._veste(cam.joga, Math.min(1, j.t / j.dur) * ARREMESSO.total, k * suave(j.r / 0.08) * suave((j.dur - j.t) / 0.15));
+    const gesto = j ? suave(j.r / 0.08) * suave((j.dur - j.t) / 0.15) : 0; if (j) p._veste(cam.joga, Math.min(1, j.t / j.dur) * ARREMESSO.total, k * gesto);
+    if (c.proprio) p._abre({ baixo: k * (1 - corre) * (1 - gesto), corre: k * corre * (1 - gesto) }, PROPRIO.granada);
     p.olhar += (p.nivel + ROSTO.granada * G - p.olhar) * k; p.kMira = (p.kMira || 0) * (1 - k);
     if (this.k < 1) { (c.troca ??= new Troca3P(c)).passa(suave(Math.min(this.k, 1 - this.k) / GUARDA), suave((this.k - GUARDA) / ALCANCA)); if (!naMao && !c.emotando) c.tpMount.mount.visible = this.k < GUARDA; }
     if (naMao) this._mostra(corre);
@@ -75,7 +77,7 @@ export class PorteGranada {
     const mao = this.ctrl.tpMount.handBone, m = molde ? molde.clone(true) : malhaDeReserva(tipo), eixo = new THREE.Group(), g = new THREE.Group(), pega = pegaDe(PEGAS.granada.direita), esc = 1 / _v.setFromMatrixScale(mao.matrixWorld).x;
     m.position.set(0, 0, 0); m.visible = true; m.updateMatrixWorld(true); m.position.sub(_caixa.setFromObject(m).getCenter(_v));
     m.traverse((o) => { o.userData.noHit = true; if (o.isMesh) { o.raycast = () => {}; o.castShadow = true; } });
-    eixo.add(m); eixo.position.copy(origemNaPalma(pega)); g.name = `granada-${tipo}`; g.add(eixo); g.scale.setScalar(esc); g.quaternion.copy(_q.copy(pega.giro).invert()); g.position.copy(PALMA).multiplyScalar(esc / 100);
+    eixo.add(m); eixo.position.copy(origemNaPalma(pega)); eixo.position.y += SOBE_M; g.name = `granada-${tipo}`; g.add(eixo); g.scale.setScalar(esc); g.quaternion.copy(_q.copy(pega.giro).invert()); g.position.copy(PALMA).multiplyScalar(esc / 100);
     this.malhas[tipo]?.g.removeFromParent(); mao.add(g); this.malhas[tipo] = { g, molde }; this.ctrl.aoPendurar?.(g);
   }
 
