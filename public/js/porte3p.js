@@ -71,7 +71,7 @@ export class Porte3P {
     const pega = liga(4) && PEGA_PENTE[this.arma];
     if (pega) {
       this.pega = { palma: _v.fromArray(pega.palma).clone(), eixo: _v.fromArray(pega.eixo).normalize().clone(), giro: maoNoPente(pega) };
-      this.pente = PenteSolto.de(ctrl.ikL.gun, ctrl.ikL.end, pega.caixa);
+      this.pente = PenteSolto.de(ctrl.ikL.gun, ctrl.ikL.end, pega.caixa, ctrl.group);
     }
     this.pronto = true;
     if (this.baixa === 'vitrine') for (let i = 0; i < 20; i++) ctrl.update(1 / 30, 0, false, 0);   // já nasce na pose, sem cruzar com a de antes
@@ -137,7 +137,8 @@ export class Porte3P {
     const mirando = this.kMira = this._deMira ? freia(this._braco, 2) * suave(this._emPe) : 0;
     if (mirando > 0.004) this._veste(this._deMira, this._relogio % this._deMira.dur, mirando);
     this.olhar = this.pronto ? this.nivel + OLHO_NA_MIRA * G * mirando : 0; this._forma('gatilho', this.k);
-    if (!this.recarregando) { if (this._tocou) { this._tocou = false; c._reloadClip = false; this.pente?.poe(false); } this._mostra(); return; }
+    this.pente?.passa(dt);
+    if (!this.recarregando) { if (this._tocou) { this._tocou = false; c._reloadClip = false; this.pente?.poe(false, false); } this._mostra(); return; }
     this._tocou = true; c._reloadClip = true;
     const { _reloadT: t, _reloadDur: d } = c, cam = this._camada, ref = Math.min(1, t / d) * BATIDAS.total;
     this.tempoRef = ref;
@@ -182,12 +183,12 @@ export class Porte3P {
     // fora da arma a mão é a do clipe, que já vai ao bolso
     if (rec && m.solto) _v.lerp(end.localToWorld(_v2.copy(ik.endOffset)), m.solto);
     this.kEsq = rec ? 1 - m.solto : 1;
-    this._forma('mao_Left', 1 - (rec ? 0.4 * Math.sin(Math.PI * m.pente) : 0));   // abre no caminho entre o guarda-mão e o pente
+    this._forma('mao_Left', 1 - (rec ? Math.max(0.25 * Math.sin(Math.PI * m.pente), 0.8 * m.aberta) : 0));   // abre no caminho entre o guarda-mão e o pente, e ao largar o velho
     for (const b of chain) this.ctrl._guardarTpPose(b);
     this.ctrl._guardarTpPose(end); this.ctrl._tpFrontPoseAtiva = true;
     solveCCDIK(chain, end, _v.sub(_v2.copy(ik.endOffset).multiplyScalar(ap.escala).applyQuaternion(_q2)), { iterations: 14 });
     end.parent.getWorldQuaternion(_q3); end.quaternion.copy(_q3.invert().multiply(_q2)); end.updateMatrixWorld(true);
-    this.pente?.poe(rec && m.naMao, (alvo) => this._maoNoPoco(ik, alvo));
+    this.pente?.poe(rec && m.vazia, rec && m.naMao, (alvo) => this._maoNoPoco(ik, alvo), m.dentro);
     return false;
   }
 

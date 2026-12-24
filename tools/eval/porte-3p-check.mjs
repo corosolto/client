@@ -22,6 +22,7 @@
      são 0,4 cm por quadro. A prova anterior subia 3,8 cm num quadro: corte no meio, 2,1 cm. Sobe e desce: 12,2 cm antes, 2,4 na tira, corte 7,3.
    - PT17 ombros: no sprint cru da biblioteca (mixamo/pro-rifle-pack/sprint-forward) a linha dos ombros varre 57° por ciclo; a prova anterior, 5,8°.
      Corte no meio, 31°. A arma chega depois: ao menos dois quadros de 60 Hz (33 ms) e menos de um quarto de ciclo.
+   - PT20 pente: video/tira-recarga.png, em 1458 ms a mão está aberta e o velho no ar, abaixo dela; em 2125 o novo já está na mão. No chão, ele não anda com o corpo.
    - PT23 mirando de frente: aprovadas/mandrake-fuzil-mirando-angulos.png, do quadril (935,345) ao pescoço (930,150) = 1,5° de lado, antes 12,6°, corte 6°; cano da
      alça (1028,180) à massa (1205,177) = 1° para cima, antes 6°, corte 3,5°. A coronha fica por dentro da junta do ombro; antes, 3 cm por fora.
    - PT24 câmera de quem joga: pixels da arma em 768x512 pelas funções do jogo (_updatePlayerTP e a câmera), contra o `?porte=0` medido na mesma rodada.
@@ -37,7 +38,7 @@
      junta entrava 10,5 cm para dentro do ombro (etapa 3, 3,0 para fora): corte no meio, -3,8.
    - PT38 quem não usa a chave não baixa nada a mais: porte-passada.js fica fora da cadeia de `import` de main.js, por causa do teto de boot-orcamento-check.mjs. */
 import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url'; import { spawnSync } from 'node:child_process';
-import { retrato, ARMA, PENTE as PENTE_VISTO } from './lib/porte-retrato.mjs';
+import { retrato, recorte, difere, ARMA, PENTE as PENTE_VISTO } from './lib/porte-retrato.mjs';
 const root = process.cwd(), imp = (p) => import(pathToFileURL(path.join(root, p)));
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.split('=')[1] ?? d;
 const PORTE = 'js/porte3p.js', GLB = 'js/glbchars.js', RECARGA = 'js/porte-recarga.js', PENTE_JS = 'js/porte-pente.js', MAOS_JS = 'js/porte-maos.js', JOGO = 'js/game.js';
@@ -52,13 +53,13 @@ const MUTANTES = {
   'pulso-torto': ['PT4', PORTE, 'CRUZA = 20 *', 'CRUZA = 65 *'],
   'pente-longe': ['PT5', PORTE, '.divideScalar(esc), m.pente)', '.divideScalar(esc), 0)'],
   'relogio-adiantado': ['PT5', RECARGA, 'encaixa: 2.75,', 'encaixa: 2.2,'],
-  'mao-atrasada': ['PT5', RECARGA, 'volta: 3.292 }', 'volta: 4.4 }'],
+  'mao-atrasada': ['PT5', RECARGA, 'volta: 3.16 }', 'volta: 4.4 }'],
   'solta-cedo': ['PT5', RECARGA, 'sai: 1.292,', 'sai: 1.02,'],
   'parado-deriva': ['PT7', PORTE, 'if (nome === this.baixa) this._guarda();', ''],
   'cano-no-rosto': ['PT8', PORTE, '_q.copy(maoMundo).multiply(this.pegada)', '_q.copy(maoMundo).multiply(this.pegada).multiply(new THREE.Quaternion(-0.5, 0, 0, 0.866))'],
-  'pente-fica': ['PT9', PORTE, 'poe(rec && m.naMao', 'poe(false'],
-  'pente-pula': ['PT9', PENTE_JS, 'maoNaArma(this.pente.matrix).invert().multiply(this.malha.matrixWorld);', 'this.pente.matrix.identity();'],
-  'pente-cedo': ['PT9', RECARGA, 'o.naMao = r >= B.sai', 'o.naMao = r >= B.larga'],
+  'pente-fica': ['PT9', PORTE, 'poe(rec && m.vazia, rec && m.naMao', 'poe(false, false'],
+  'pente-pula': ['PT9', PENTE_JS, 'maoNaArma(pente.matrix).invert().multiply(this.malha.matrixWorld);', 'pente.matrix.identity();'],
+  'pente-cedo': ['PT9', RECARGA, 'o.vazia = r >= B.sai', 'o.vazia = r >= B.larga'],
   'corrida-balanca': ['PT10', PORTE, 'multiply(this.pegada), 1 - this.k)', 'multiply(this.pegada), (1 - this.k) * (0.8 + 0.2 * Math.sin(this._relogio * 11)))'],
   'corrida-baixa': ['PT10', PORTE, "'sprint_rifle' || nome === this.baixa", "this.baixa"],
   'olho-alto': ['PT11', PORTE, 'if (ctrl.actions.idle_mira) this._deMira', 'if (false) this._deMira'],
@@ -68,6 +69,9 @@ const MUTANTES = {
   'polegar-no-pente': ['PT13', RECARGA, '-0.0713, 0.203]', '-0.0713, 0.17]'],
   'queixo-erguido': ['PT14', PORTE, '? this.nivel + ', '? '],
   'braco-lento': ['PT15', PORTE, 'BRACO_ENTRA_S = 0.1;', 'BRACO_ENTRA_S = 0.14;'],
+  'pente-teimoso': ['PT20', RECARGA, '(r < B.cai || r >= B.bolso)', 'true'],
+  'pente-arrastado': ['PT20', PENTE_JS, '{ this.matrixWorld.copy(this.matrix); }', '{ this.matrixWorld.multiplyMatrices(this.parent.matrixWorld, this.matrix); }'],
+  'pente-do-nada': ['PT20', PENTE_JS, 'NO_BOLSO = [8, 0, 9]', 'NO_BOLSO = [0, 0, 0]'],
   'cano-erguido': ['PT23', PORTE, '6 * Math.PI / 180);', '0);'],
   'tronco-torto': ['PT23', PORTE, '_q.premultiply(_q2).premultiply(_q3.copy(hips.quaternion).invert());', '_q.premultiply(_q3.setFromAxisAngle(new THREE.Vector3(0, 0, 1), 0.25));'],
   'atras-das-costas': ['PT24', PORTE, 'if (!c.proprio || !this._camada) return;', 'return;'],
@@ -196,13 +200,13 @@ anda(90, 5.35, true); const cruzaMira = cruza(), dedoMira = dedoAteArma('Left', 
 regra('PT2', pior.slice(3).every((x, i) => x <= coice[i + 3] + 1), `tiro no meio da corrida, erro do cano: ${curva(pior)}; hoje, só coice: ${curva(coice)} (≤ hoje + 1° de 50 a 400 ms, para toques seguidos não balançarem a arma; em 400 ms ${pior[24].toFixed(1)}°)`);
 // PT1 e PT5 na recarga
 anda(120); c.reload(2.5); const palma = [], relR = [], livreR = [], solto = [], somePente = []; const D = 2.5 / 3.3; let t = 0;
-const pente = c.porte?.pente?.pente, naArma0 = inv().multiply(malhaArma.matrixWorld), usa = (g) => { const s = new Set(); for (let i = 0; i < g.index.count; i++) s.add(g.index.getX(i)); return [...s].map((i) => cm(V().fromBufferAttribute(g.attributes.position, i), naArma0)); };
+const pente = c.porte?.pente?.pente, inteira = malhaArma.geometry, naArma0 = inv().multiply(malhaArma.matrixWorld), usa = (g) => { const s = new Set(); for (let i = 0; i < g.index.count; i++) s.add(g.index.getX(i)); return [...s].map((i) => cm(V().fromBufferAttribute(g.attributes.position, i), naArma0)); };
 const nuvemPente = pente ? usa(pente.geometry) : [], meioPente = nuvemPente.reduce((a, p) => a.add(p), V()).divideScalar(nuvemPente.length || 1);
 const noMundo = (malha) => V().copy(meioPente).divideScalar(gun.scale.x * 100).applyMatrix4(naArma0.clone().invert()).applyMatrix4(malha.matrixWorld);
 anda(Math.round(2.5 * 60) - 1, 0, false, () => { t += DT; const m = inv(), p = cm(maoE.localToWorld(V().copy(c.ikL.endOffset)), m); palma.push([t / D, perto(p, PENTE), perto(p, GUARDA)]); if (t > 0.3 && t < 2.2) relR.push(naMao());
   if (t / D > 0.5 && t / D < 3) livreR.push([mundoV(QUEIXO).y * 100 - topoDaArma(), naTela()]);
-  const fora = !!pente?.visible, daMao = pente && maoE.localToWorld(V().copy(c.ikL.endOffset)).applyMatrix4(pente.matrixWorld.clone().invert());
-  solto.push([t / D, fora, cm(noMundo(fora ? pente : malhaArma), m), fora ? perto(cm(daMao, naArma0), nuvemPente) : 0]); if (fora) somePente.push(usa(malhaArma.geometry).filter((q) => q.y < 0 && q.z > 6 && q.z < 19).length);
+  const fora = !!pente && malhaArma.geometry !== inteira, naMaoAgora = fora && pente.visible, daMao = pente && maoE.localToWorld(V().copy(c.ikL.endOffset)).applyMatrix4(pente.matrixWorld.clone().invert());
+  solto.push([t / D, fora, cm(noMundo(naMaoAgora ? pente : malhaArma), m), naMaoAgora && !(t / D > 1.9 && t / D < 2.25) ? perto(cm(daMao, naArma0), nuvemPente) : 0, naMaoAgora]); if (fora) somePente.push(usa(malhaArma.geometry).filter((q) => q.y < 0 && q.z > 6 && q.z < 19).length);
   if (Math.abs(t / D - 1.2) < DT / D / 2) polegar.push(polegarDentro(faces(malhaArma, naArma0), m)); });
 const em = (r) => palma.reduce((a, b) => (Math.abs(b[0] - r) < Math.abs(a[0] - r) ? b : a));
 const solta = (l) => Math.max(...l.map((q) => q.angleTo(l[0]) * G)), sl = [solta(rel), solta(relR)];
@@ -214,9 +218,9 @@ const jogo = (r) => `${(r * 1000).toFixed(0)} (jogo ${(r * D * 1000).toFixed(0)}
 regra('PT5', a0 <= 1.02 && a1 >= 1.27 && a1 <= 1.6 && b0 >= 2.45 && b0 <= 2.77 && b1 >= 2.73 && b1 < 3.29 && volta <= 4 && livre >= 12, `mão no pente (≤4 cm) de ${jogo(a0)} a ${jogo(a1)} ms e de ${jogo(b0)} a ${jogo(b1)} ms; pede 1000→1292 e 2750; em 3292 está a ${volta.toFixed(1)} cm do guarda-mão; no meio se afasta ${livre.toFixed(0)} cm; nos instantes 1000/1292/2750: ${[1, 1.292, 2.75].map((r) => em(r)[1].toFixed(1)).join('/')} cm`);
 { const [q, a] = [0, 1].map((k) => Math.min(...livreR.map((l) => l[k])));
   regra('PT8', q >= 0 && a >= 11.5, `na recarga a arma fica no mínimo ${q.toFixed(1)} cm abaixo do queixo (prancha 25 px, corte 0) e o cano desce no mínimo ${a.toFixed(1)}° (prancha 23,1°, corte 11,5°)`); }
-{ const f = solto.filter(([, x]) => x), de = f[0]?.[0], ate = f.at(-1)?.[0], trocas = solto.slice(1).map((x, i) => [solto[i], x]).filter(([a, b]) => a[1] !== b[1]).map(([a, b]) => a[2].distanceTo(b[2])), longe = Math.max(0, ...f.map((x) => x[2].distanceTo(meioPente))), mao = Math.max(...f.map((x) => x[3]));
+{ const f = solto.filter(([, x]) => x), de = f[0]?.[0], ate = f.at(-1)?.[0], trocas = solto.slice(1).map((x, i) => [solto[i], x]).filter(([a, b]) => a[1] !== b[1]).map(([a, b]) => a[2].distanceTo(b[2])), longe = Math.max(0, ...f.filter((x) => x[4]).map((x) => x[2].distanceTo(meioPente))), mao = Math.max(...f.map((x) => x[3]));
   regra('PT9', f.length > 0 && Math.abs(de - 1.292) <= 0.05 && Math.abs(ate - 2.75) <= 0.05 && trocas.length === 2 && Math.max(...trocas) <= 1 && longe >= 12 && mao <= 4 && Math.max(...somePente) === 0,
-    f.length ? `pente na mão de ${jogo(de)} a ${jogo(ate)} ms, a ${mao.toFixed(1)} cm da palma (≤4), afasta ${longe.toFixed(0)} cm da arma, que fica sem pente; nas trocas pula ${trocas.map((x) => x.toFixed(1)).join(' e ')} cm (≤1)` : 'o pente não sai da arma'); }
+    f.length ? `arma sem pente de ${jogo(de)} a ${jogo(ate)} ms, a ${mao.toFixed(1)} cm da palma quando há um nela (≤4), afasta ${longe.toFixed(0)} cm da arma, que fica sem pente; nas trocas pula ${trocas.map((x) => x.toFixed(1)).join(' e ')} cm (≤1)` : 'o pente não sai da arma'); }
 regra('PT13', polegar.length === 2 && Math.max(...polegar) <= 2, `polegar esquerdo dentro da arma: ${polegar.map((x) => x.toFixed(0)).join('% no guarda-mão, ')}% no pente (≤2%)`);
 // PT23: tronco, cano e coronha mirando, parado e andando
 { const l = []; for (const v of [0, 2.4]) { anda(120, v, true); const tomba = [], sobe = [], dentro = []; anda(40, v, true, () => { const e = osso('neck').getWorldPosition(V()).sub(osso('Spine02').getWorldPosition(V())); tomba.push(Math.atan2(e.x, e.y) * G); sobe.push(Math.asin(cano().y) * G); dentro.push(0.8 - cm(osso('RightArm').getWorldPosition(V()), inv()).x); }); l.push([tomba, sobe, dentro].map((x) => x.reduce((a, b) => a + b) / x.length)); }
@@ -270,6 +274,19 @@ const DOIS_CICLOS = Math.round(ciclo * 0.12), lugar = (o) => osso(o).getWorldPos
   for (const v of [0, 1.3, 2.4, 5.35]) { anda(150, v, true); let n = 0, s = 0; anda(40, v, true, () => { s += frente(); n++; }); l.push(s / n); }
   for (const v of [1.3, 5.35]) { anda(150, v); c.shoot(); anda(8, v); const p = []; anda(40, v, false, () => p.push(frente())); l.push(Math.max(...p)); }
   regra('PT28', l.every((x) => x >= 0 && x <= 6.8), `a coronha fica ${l.map((x) => x.toFixed(1)).join('/')} cm à frente da junta do ombro (mirando parado/andando/trotando/correndo e atirando andando/correndo; prancha 4,1, corte 0 a 6,8)`); }
+// ferramentas das cláusulas da recarga: `f` nos instantes pedidos da recarga (relógio da referência) e o retrato por uma câmera
+const recarregaEm = (instantes, f, cada) => { c.group.position.set(0, 0, 0); c.group.rotation.y = 0; anda(200); f(0); c.reload(2.5); let t = 0; const faltam = [...instantes]; anda(149, 0, false, () => { t += DT; cada?.(t / D); if (faltam.length && t / D >= faltam[0] - DT / D / 2) f(faltam.shift()); }); anda(200); };
+const LADO = 400, ALTO = 62, longe10 = (x, z) => { const k = new THREE.PerspectiveCamera(2 * Math.atan(LADO / ALTO / 20) * G, 1, 0.1, 50); k.position.set(x, 1.2, z); k.lookAt(0, 1.2, 0); return k; }, DE_FRENTE = longe10(0, 10), DE_LADO = longe10(-10, 0);
+const ve = (cam, W = LADO, H = LADO) => retrato({ THREE, grupo: c.group, arma: gun, cam, W, H }), sil = (k) => recorte(ve(k), LADO, ALTO);
+// PT20: o velho cai e fica no chão, a mão vai vazia ao bolso, o novo sai de trás do colete
+{ const caido = c.porte?.pente?.caido, meio = (m) => m.localToWorld(V().copy(meioPente).divideScalar(gun.scale.x * 100).applyMatrix4(malhaArma.matrix.clone().invert())).multiplyScalar(100), alturas = [], abre = [], chaoP = []; let vazias = 0, nasce = null;
+  recarregaEm([], () => {}, (r) => { c.group.position.z = Math.max(0, r - 1.3); c.group.updateMatrixWorld(true); const naMao = !!pente?.visible;
+    if (r > 1.45 && r < 1.9 && !naMao) vazias++; if (Math.abs(r - 1.458) < 0.02) abre.push(corpo.morphTargetInfluences?.[corpo.morphTargetDictionary?.mao_Left] ?? 1);
+    if (caido?.visible) { const q = meio(caido); alturas.push([r, q.y]); if (r > 2.2) chaoP.push(q); }
+    if (naMao && r > 1.5 && !nasce) { const p = c.group.position; if (caido) caido.visible = false; nasce = [[0, 10], [10, 0], [7, 7]].map(([x, z]) => { const k = longe10(x, z); k.position.z += p.z; const v = ve(k); return v.total[PENTE_VISTO] ? v.visto(PENTE_VISTO) / v.total[PENTE_VISTO] * 100 : 0; }); if (caido) caido.visible = true; } });
+  c.group.position.set(0, 0, 0); const y0 = alturas[0]?.[1], y1458 = alturas.find(([r]) => r >= 1.44)?.[1], pousa = alturas.find(([, y]) => y <= 4)?.[0], anda1 = chaoP.length ? Math.max(...chaoP.map((q) => q.distanceTo(chaoP[0]))) : NaN;
+  regra('PT20', vazias >= 15 && abre[0] <= 0.5 && y0 - y1458 >= 5 && pousa <= 2.125 && anda1 <= 2 && !!nasce && Math.max(...nasce) <= 25,
+    alturas.length ? `o pente velho sai da mão a ${y0.toFixed(0)} cm do chão, em 1458 ms já caiu ${(y0 - y1458).toFixed(0)} cm (≥5) com a mão ${((1 - abre[0]) * 100).toFixed(0)}% aberta, pousa em ${jogo(pousa)} ms (≤2125) e anda ${anda1.toFixed(1)} cm com o corpo andando (≤2); o novo aparece ${nasce?.map((x) => x.toFixed(0)).join('/')}% à vista de frente, da esquerda e de três quartos (≤25)` : 'o pente velho não cai'); }
 // PT6: o resto do elenco e das armas não ganha o controlador
 const fora = []; for (const [id, arma] of [['padati', 'ak'], ['lobisomem', 'ak'], ['mandrake', 'awp'], ['skin', 'ak']]) { try { const m = await monta('?porte=1234', id, arma); fora.push([`${id}/${arma}`, !!m.c.porte]); } catch (e) { fora.push([`${id}/${arma} (${e.message.slice(0, 40)})`, null]); } }
 regra('PT6', fora.every(([, p]) => p === false), `fora da prova: ${fora.map(([n, p]) => `${n} ${p === null ? 'não montou' : p ? 'COM porte' : 'sem'}`).join(', ')}`);

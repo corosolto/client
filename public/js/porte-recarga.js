@@ -1,17 +1,21 @@
 /* Roteiro da recarga do fuzil em 3ª pessoa, no relógio da referência (3,3 s). O jogo (porte3p.js) e o gerador
    do clipe (tools/build-porte-pack.mjs) leem daqui, para a mão do clipe e o pente do jogo andarem juntos. Sem three. */
-export const BATIDAS = Object.freeze({ total: 3.3, larga: 0.4, agarra: 1.0, sai: 1.292, fora: 1.56, bolso: 1.95, sobe: 2.52, encaixa: 2.75, solta: 2.84, volta: 3.292 });
+export const BATIDAS = Object.freeze({ total: 3.3, larga: 0.62, agarra: 0.96, sai: 1.292, cai: 1.36, fora: 1.5, bolso: 1.95, sobe: 2.52, encaixa: 2.75, solta: 2.86, volta: 3.16 });
 export const PUXAO_M = 0.13;   // quanto o pente anda no eixo dele até ficar livre do poço
 
 const rampa = (x, a, b) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 /* Mão esquerda no instante `r`: `pente` 0 = guarda-mão, 1 = pente; `puxa` em metros no eixo do pente;
-   `solto` 1 = fora da arma, no bolso; `naMao` = o pente está na mão, não na arma. */
+   `solto` 1 = fora da arma, no bolso; `vazia` = a arma está sem pente; `naMao` = há um pente na mão (o velho até `cai`, o novo
+   desde o bolso); `aberta` 1 = mão aberta depois de largar o velho; `dentro` 1 = o novo ainda está enfiado no bolso. */
 export function maoNaRecarga(r, o = {}) {
   const B = BATIDAS, ida = r < B.bolso;
   o.pente = ida ? rampa(r, B.larga, B.agarra) : 1 - rampa(r, B.solta, B.volta);
   o.puxa = PUXAO_M * (ida ? rampa(r, B.sai, B.fora) : 1 - rampa(r, B.sobe, B.encaixa));
   o.solto = ida ? rampa(r, B.fora - 0.08, B.bolso) : 1 - rampa(r, B.bolso + 0.1, B.sobe + 0.04);
-  o.naMao = r >= B.sai && r < B.encaixa;
+  o.vazia = r >= B.sai && r < B.encaixa;
+  o.naMao = o.vazia && (r < B.cai || r >= B.bolso);
+  o.aberta = rampa(r, B.cai - 0.03, B.cai + 0.08) * (1 - rampa(r, B.bolso - 0.2, B.bolso));
+  o.dentro = r < B.bolso ? 0 : 1 - rampa(r, B.bolso, B.bolso + 0.25);
   return o;
 }
 /* Pega do pente por arma, no espaço dela (metros, cano +Z): caixa da malha dele, meio da palma, eixo de saída e
