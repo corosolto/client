@@ -21,6 +21,7 @@ const RECARGA_ENTRA_S = 0.2, RECARGA_SAI_S = 0.2;
 const SPRINT_REF = 5.7392;      // m/s do clipe no corpo de referência (catálogo da biblioteca)
 const SPRINT_MIN = 3.4;         // m/s; abaixo disto a perna do sprint sai em câmera lenta
 const EM_PE = /^(idle|idle_mira|walk|run|walk_back|run_back|strafe_left|strafe_right|sprint_rifle)$/;
+const NIVELA = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 6 * Math.PI / 180);   // a regra do cano aponta 6° para cima; mirando ele fica reto
 const OLHO_NA_MIRA = -8;        // graus: quanto o rosto desce sobre a coronha (o mesmo do clipe idle_mira)
 const TRONCO_ACIMA = ['Spine02', 'Spine01', 'Spine', 'neck', 'Head', 'LeftShoulder', 'LeftArm', 'LeftForeArm', 'LeftHand', 'RightShoulder', 'RightArm', 'RightForeArm', 'RightHand'];
 
@@ -53,7 +54,7 @@ export class Porte3P {
     if (liga(3)) this._fecha();
     // a arma na mão, como no idle mirando da captura: braço e mão do retarget são absolutos, então vale para qualquer corpo
     const t = ctrl.tpMount;
-    this.pegada = poseAbsoluta(porte.clips.idle_mira, porte.ref, 'RightHand', 0.5).invert().multiply(t.carry);
+    this.pegada = poseAbsoluta(porte.clips.idle_mira, porte.ref, 'RightHand', 0.5).invert().multiply(t.carry).multiply(NIVELA);
     t.segue = this;
     this.refSprint = SPRINT_REF * this.perna(porte.ref);
     if (liga(2)) for (const nome of ['sprint_rifle', 'idle_baixo', 'idle_mira']) {
@@ -142,7 +143,10 @@ export class Porte3P {
   }
 
   /* Orientação de mundo da arma: k=1 é a regra do cano, k=0 é a mão do clipe. */
-  orienta(maoMundo, regra) { return this.k >= 1 ? regra : regra.slerp(_q.copy(maoMundo).multiply(this.pegada), 1 - this.k); }
+  orienta(maoMundo, regra) {
+    if (this._deMira) regra.multiply(_q.identity().slerp(NIVELA, this.k * suave(this._emPe)));
+    return this.k >= 1 ? regra : regra.slerp(_q.copy(maoMundo).multiply(this.pegada), 1 - this.k);
+  }
 
   /* Mão de apoio: no guarda-mão, ou onde o roteiro da recarga manda: pente, puxão, bolso, pente, guarda-mão.
      Devolve true para deixar o IK de hoje rodar. */

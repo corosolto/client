@@ -18,6 +18,8 @@
    - PT14 queixo: o rosto parado ficava 21,4° erguido, o ângulo do osso no repouso; na prancha está nivelado. Corte no meio, 10°.
    As cláusulas a partir de PT15 saíram do júri cego de 24/12/2026 (avaliacao-cega-20261224/VEREDITO.md) e reprovam em ec8f83b82.
    - PT15 tiro em movimento: a arma tem de estar no olho no quinto quadro (83 ms), com os mesmos 9 cm e 3 cm de PT11; a prova anterior ficava a 11,9 e 6,8 cm.
+   - PT23 mirando de frente: aprovadas/mandrake-fuzil-mirando-angulos.png, do quadril (935,345) ao pescoço (930,150) = 1,5° de lado, antes 12,6°, corte 6°; cano da
+     alça (1028,180) à massa (1205,177) = 1° para cima, antes 6°, corte 3,5°. A coronha fica por dentro da junta do ombro; antes, 3 cm por fora.
    - PT26 os alvos de forma da mão são só do corpo com AK: a malha é a mesma em todos os mandrakes, inclusive no de quem troca de arma, e o
      three para o quadro inteiro (WebGLMorphtargets.update) quando a geometria tem alvos e o corpo não tem pesos.
    - PT27 a chave fica desligada por padrão, e sem o passo 1 os outros não ligam (nasceu PT15). */
@@ -52,6 +54,8 @@ const MUTANTES = {
   'polegar-no-pente': ['PT13', RECARGA, '-0.0713, 0.203]', '-0.0713, 0.17]'],
   'queixo-erguido': ['PT14', PORTE, '? this.nivel + ', '? '],
   'braco-lento': ['PT15', PORTE, 'BRACO_ENTRA_S = 0.1;', 'BRACO_ENTRA_S = 0.14;'],
+  'cano-erguido': ['PT23', PORTE, '6 * Math.PI / 180);', '0);'],
+  'tronco-torto': ['PT23', PORTE, '_q.premultiply(_q2).premultiply(_q3.copy(hips.quaternion).invert());', '_q.premultiply(_q3.setFromAxisAngle(new THREE.Vector3(0, 0, 1), 0.25));'],
   'malha-dividida': ['PT26', MAOS_JS, 'const g = Object.assign(new THREE.BufferGeometry(), {', 'const g = Object.assign(geo, {'],
   'vaza-no-elenco': ['PT6', PORTE, "TODOS ? ", "true ? "],
   'liga-sozinho': ['PT27', PORTE, "?? '0'", "?? '1234'"],
@@ -179,6 +183,9 @@ regra('PT5', a0 <= 1.02 && a1 >= 1.27 && a1 <= 1.6 && b0 >= 2.45 && b0 <= 2.77 &
   regra('PT9', f.length > 0 && Math.abs(de - 1.292) <= 0.05 && Math.abs(ate - 2.75) <= 0.05 && trocas.length === 2 && Math.max(...trocas) <= 1 && longe >= 12 && mao <= 4 && Math.max(...somePente) === 0,
     f.length ? `pente na mão de ${jogo(de)} a ${jogo(ate)} ms, a ${mao.toFixed(1)} cm da palma (≤4), afasta ${longe.toFixed(0)} cm da arma, que fica sem pente; nas trocas pula ${trocas.map((x) => x.toFixed(1)).join(' e ')} cm (≤1)` : 'o pente não sai da arma'); }
 regra('PT13', polegar.length === 2 && Math.max(...polegar) <= 2, `polegar esquerdo dentro da arma: ${polegar.map((x) => x.toFixed(0)).join('% no guarda-mão, ')}% no pente (≤2%)`);
+// PT23: tronco, cano e coronha mirando, parado e andando
+{ const l = []; for (const v of [0, 2.4]) { anda(120, v, true); const tomba = [], sobe = [], dentro = []; anda(40, v, true, () => { const e = osso('neck').getWorldPosition(V()).sub(osso('Spine02').getWorldPosition(V())); tomba.push(Math.atan2(e.x, e.y) * G); sobe.push(Math.asin(cano().y) * G); dentro.push(0.8 - cm(osso('RightArm').getWorldPosition(V()), inv()).x); }); l.push([tomba, sobe, dentro].map((x) => x.reduce((a, b) => a + b) / x.length)); }
+  regra('PT23', l.every(([t, s, d]) => Math.abs(t) <= 6 && Math.abs(s) <= 3.5 && d >= 0), `mirando parado/andando, o tronco tomba ${l.map(([t]) => Math.abs(t).toFixed(1)).join('/')}° de lado (≤6), o cano sobe ${l.map(([, s]) => s.toFixed(1)).join('/')}° (≤3,5) e a coronha fica ${l.map(([, , d]) => d.toFixed(1)).join('/')} cm para dentro da junta do ombro (≥0)`); }
 // PT4
 const maxDedo = [dedoParado, dedoSprint, dedoMira].map((l) => Math.max(...l)), cz = [cruzaParado, cruzaSprint, cruzaMira];
 regra('PT4', Math.max(...maxDedo) <= 3 && Math.max(...punhoParado) <= 3 && Math.min(...cz) >= 60, `mão fechada: ponta de dedo mais longe da arma, esquerda ${maxDedo.map((x) => x.toFixed(1)).join('/')} cm (parado/sprint/mira), direita ${Math.max(...punhoParado).toFixed(1)} cm (≤3); dedos cruzam o cano a ${cz.map((x) => x.toFixed(0)).join('/')}° (≥60)`);
