@@ -1415,6 +1415,8 @@ export function buildCharacterModel(def, opts = {}) {
     'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg', 'LeftFoot', 'RightFoot']);
   model.traverse(o => { if (o.isBone && QUERO.has(o.name) && !corpo.has(o.name)) corpo.set(o.name, o); });
   ctrl.corpo = corpo;
+  // o mixer só reescreve o osso quando o clipe muda: sem devolver o braço, o giro soma num quadro e a arma pisca
+  if (opts.preview && ctrl.tpMount) ctrl.tpMount.guarda = (ossos) => { for (const b of ossos) ctrl._guardarTpPose(b); ctrl._tpFrontPoseAtiva = true; };
   /* PV_PULSO: guarda a pegada de JOGO e gira o pulso — mas só DEPOIS de torso/corpo
      (o overlay 1H precisa deles) e da pose funcional assentada (#1179, crítico 31/10). */
   if (PV_PULSO && opts.preview && withWeapon && !comPorte && ctrl.tpMount && !BLADES.has(opts.weaponId)) {
@@ -1426,8 +1428,6 @@ export function buildCharacterModel(def, opts = {}) {
     ctrl.tpMount.pegada = pegada;
     ctrl.tpMount.pegadaInv = pegada.clone().invert();
     ctrl.tpMount.pegadaAtiva = true;
-    // o mixer só reescreve o osso quando o clipe muda: sem devolver o braço, o giro soma num quadro e a arma pisca
-    ctrl.tpMount.guarda = (ossos) => { for (const b of ossos) ctrl._guardarTpPose(b); ctrl._tpFrontPoseAtiva = true; };
     orientTpMount(ctrl.tpMount);
   }
   if (comPorte && ctrl.tpMount && (ctrl.ikL || porteCurto)) {
