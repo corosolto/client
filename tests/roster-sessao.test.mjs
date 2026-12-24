@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import vm from 'node:vm';
+import { codigoDaPagina } from '../tools/eval/lib/codigo-da-pagina.mjs';
 
 /* #1383: a queda do socket no meio do preload zera `mpSessao`; o roster tem que sair da sessão
    que o lançamento capturou, não do global. */
-const main = fs.readFileSync(new URL('../public/js/main.js', import.meta.url), 'utf8');
+const main = codigoDaPagina();
 const ini = main.indexOf('function rosterDoServidor(');
 const fim = main.indexOf('\n}\n', ini);
-assert.ok(ini > 0 && fim > ini, 'rosterDoServidor não encontrado no main.js');
+assert.ok(ini > 0 && fim > ini, 'rosterDoServidor não encontrado no código da página');
 
 test('roster usa a sessão capturada mesmo depois da queda', () => {
   const ctx = vm.createContext({ mpSessao: null, CHARACTERS: [{ id: 'a' }, { id: 'b' }] });

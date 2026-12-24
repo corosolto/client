@@ -20,6 +20,7 @@ const { ehMapaJavaporcos } = await import('../public/js/maps.js');
 const { mapPropIds } = await import('../public/js/mapprops.js');
 import { snapshotPublicJs, startBootOrigin } from '../tools/eval/boot-network-origin.mjs';
 import { somaCargas, chaveDeCarga, JS_EXCLUSOS } from '../tools/eval/boot-overlay.mjs';
+import { codigoDaPagina } from '../tools/eval/lib/codigo-da-pagina.mjs';
 import http from 'node:http';
 import { gzipSync, gunzipSync } from 'node:zlib';
 const read=path=>fs.readFileSync(new URL('../'+path,import.meta.url),'utf8');
@@ -28,7 +29,7 @@ const refsFor=map=>references.filter(r=>r.map===map);
 const AUDIT_BASE='https://fauna.synthetic.invalid';
 const auditCuratedFauna=(sample,refs)=>auditFaunaActual(sample,refs,{base:AUDIT_BASE});
 const auditCuratedFaunaCensus=(data,refs)=>auditCensusActual(data,refs,{base:AUDIT_BASE});
-const ambient=read('public/js/ambientlife.js'),main=read('public/js/main.js');
+const ambient=read('public/js/ambientlife.js'),main=codigoDaPagina(read);
 // Referências agora têm mapas repetidos (campomorro/corrego: gato E galinha).
 // O censo é por mapa único; uma amostra cobre todos os tipos referenciados daquele mapa.
 const uniqueMaps=[...new Set(references.map(r=>r.map))];
@@ -77,7 +78,7 @@ function mobileCalls(map,{source=main,ambientSource=ambient,next=false,mobileAut
   MAPS,ehMapaJavaporcos,currentMap:Object.keys(MAPS).find(id=>MAPS[id]===map),mapPropIds,aguardarPreloads,playerKnifeSkinId:null,playerGloveId:null,MAP_PROPS:[],MOBILE_AUTO:mobileAuto,POINTER_COARSE:true,_vmStartWeapon:'ak',_armasDaPartida:['ak'],navOnly:false,_charsToLoad:[],matchSkins:[],matchEyewear:[],playerWeaponSkins:{},mapaPartida:map,
   preloadAmbientLife:ids=>{calls.push([...ids]);return Promise.resolve();},
   preloadCharacterAssets:noop,preloadCosmeticAssets:noop,preloadEyewearAssets:noop,preloadWeaponSkinCandidate:noop,preloadMapProps:noop,preloadFPArms:noop,preloadAuthoredFamilies:noop,authoredBootFamilies:()=>[],sfx:{preloadWeaponSamples:noop},
-  planoPreload:()=>({mapId:Object.keys(MAPS).find(id=>MAPS[id]===map),chars:[],weapons:[]}),GLB_CHARS:[],WEAPON_IDS:[],tr:x=>x,$:()=>null,LANG:'pt',textoProximo:()=>'',segundosAteVirada:()=>0,mpPararContagemProximo(){},mpContagemProximo:null,setInterval:()=>1,clearInterval(){},charWeapon:()=> 'ak',currentChar:'barbudo',comMapaCarregado:(_id,fn)=>Promise.resolve(fn(map)),defineSeedHavan:()=>Promise.resolve(map)});
+  planoPreload:()=>({mapId:Object.keys(MAPS).find(id=>MAPS[id]===map),chars:[],weapons:[]}),GLB_CHARS:[],WEAPON_IDS:[],tr:x=>x,$:()=>null,LANG:'pt',textoProximo:()=>'',segundosAteVirada:()=>0,mpPararContagemProximo(){},mpContagemProximo:null,setInterval:()=>1,clearInterval(){},charWeapon:()=> 'ak',currentChar:'barbudo',app:{currentChar:'barbudo'},comMapaCarregado:(_id,fn)=>Promise.resolve(fn(map)),defineSeedHavan:()=>Promise.resolve(map)});
  const helper=ambientSource.match(/export async function preloadMapAmbientLife\([^]*?\n}/)?.[0];
  if(helper)new vm.Script(helper.replace('export ','')).runInContext(context);
  if(!next){

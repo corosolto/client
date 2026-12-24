@@ -16,8 +16,16 @@
    - PT12 e PT13: o dedo tem 0,8 cm de raio na malha: a ponta a 1 cm do gatilho encosta, a 2 cm está fora do guarda-mato. Polegar: a prova
      anterior tinha 107 de 308 pontos dentro da arma; corte 2%.
    - PT14 queixo: o rosto parado ficava 21,4° erguido, o ângulo do osso no repouso; na prancha está nivelado. Corte no meio, 10°.
+   As cláusulas a partir de PT15 saíram do júri cego de 24/12/2026 (avaliacao-cega-20261224/VEREDITO.md) e reprovam em ec8f83b82.
+   - PT15 tiro em movimento: a arma tem de estar no olho no quinto quadro (83 ms), com os mesmos 9 cm e 3 cm de PT11; a prova anterior ficava a 11,9 e 6,8 cm.
+   - PT23 mirando de frente: aprovadas/mandrake-fuzil-mirando-angulos.png, do quadril (935,345) ao pescoço (930,150) = 1,5° de lado, antes 12,6°, corte 6°; cano da
+     alça (1028,180) à massa (1205,177) = 1° para cima, antes 6°, corte 3,5°. A coronha fica por dentro da junta do ombro; antes, 3 cm por fora.
    - PT26 os alvos de forma da mão são só do corpo com AK: a malha é a mesma em todos os mandrakes, inclusive no de quem troca de arma, e o
-     three para o quadro inteiro (WebGLMorphtargets.update) quando a geometria tem alvos e o corpo não tem pesos. */
+     three para o quadro inteiro (WebGLMorphtargets.update) quando a geometria tem alvos e o corpo não tem pesos.
+   - PT27 a chave fica desligada por padrão, e sem o passo 1 os outros não ligam (nasceu PT15).
+   As cláusulas a partir de PT28 saíram da avaliação cega que a etapa 4 perdeu para a 3 (avaliacao-cega-20261224-b/VEREDITO.md): reprovam em 88395b77c.
+   - PT28 coronha no ombro: aprovadas/mandrake-fuzil-mirando-angulos.png, soleira em x=808 e braço de x=764 a 808 em y=230 (centro 786): 22 px a
+     5,33 px/cm = 4,1 cm à frente da junta. A etapa 4 ficava a 9,5; corte no meio, 6,8. PT23 só olhava o lado e deixou passar. */
 import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url'; import { spawnSync } from 'node:child_process';
 const root = process.cwd(), imp = (p) => import(pathToFileURL(path.join(root, p)));
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.split('=')[1] ?? d;
@@ -48,10 +56,14 @@ const MUTANTES = {
   'polegar-atravessa': ['PT13', MAOS_JS, 'poseDedao: [-6, -30, 0]', 'poseDedao: [44, -38, 10]'],
   'polegar-no-pente': ['PT13', RECARGA, '-0.0713, 0.203]', '-0.0713, 0.17]'],
   'queixo-erguido': ['PT14', PORTE, '? this.nivel + ', '? '],
+  'braco-lento': ['PT15', PORTE, 'BRACO_ENTRA_S = 0.1;', 'BRACO_ENTRA_S = 0.14;'],
+  'cano-erguido': ['PT23', PORTE, '6 * Math.PI / 180);', '0);'],
+  'tronco-torto': ['PT23', PORTE, '_q.premultiply(_q2).premultiply(_q3.copy(hips.quaternion).invert());', '_q.premultiply(_q3.setFromAxisAngle(new THREE.Vector3(0, 0, 1), 0.25));'],
   'malha-dividida': ['PT26', MAOS_JS, 'const g = Object.assign(new THREE.BufferGeometry(), {', 'const g = Object.assign(geo, {'],
+  'coronha-longe': ['PT28', PORTE, 'gun.position.copy(PUNHO).negate();', 'gun.position.copy(PUNHO).negate().add(new THREE.Vector3(0, 0, 0.07));'],
   'vaza-no-elenco': ['PT6', PORTE, "TODOS ? ", "true ? "],
-  'liga-sozinho': ['PT15', PORTE, "?? '0'", "?? '1234'"],
-  'passo-1-opcional': ['PT15', PORTE, 'liga(1) && (TODOS', '/[1-4]/.test(PASSOS) && (TODOS'],
+  'liga-sozinho': ['PT27', PORTE, "?? '0'", "?? '1234'"],
+  'passo-1-opcional': ['PT27', PORTE, 'liga(1) && (TODOS', '/[1-4]/.test(PASSOS) && (TODOS'],
 };
 if (process.argv.includes('--self-test')) {
   let ruins = 0; const roda = (a) => spawnSync(process.execPath, ['--no-warnings', process.argv[1], ...a], { encoding: 'utf8', env: process.env });
@@ -175,6 +187,9 @@ regra('PT5', a0 <= 1.02 && a1 >= 1.27 && a1 <= 1.6 && b0 >= 2.45 && b0 <= 2.77 &
   regra('PT9', f.length > 0 && Math.abs(de - 1.292) <= 0.05 && Math.abs(ate - 2.75) <= 0.05 && trocas.length === 2 && Math.max(...trocas) <= 1 && longe >= 12 && mao <= 4 && Math.max(...somePente) === 0,
     f.length ? `pente na mão de ${jogo(de)} a ${jogo(ate)} ms, a ${mao.toFixed(1)} cm da palma (≤4), afasta ${longe.toFixed(0)} cm da arma, que fica sem pente; nas trocas pula ${trocas.map((x) => x.toFixed(1)).join(' e ')} cm (≤1)` : 'o pente não sai da arma'); }
 regra('PT13', polegar.length === 2 && Math.max(...polegar) <= 2, `polegar esquerdo dentro da arma: ${polegar.map((x) => x.toFixed(0)).join('% no guarda-mão, ')}% no pente (≤2%)`);
+// PT23: tronco, cano e coronha mirando, parado e andando
+{ const l = []; for (const v of [0, 2.4]) { anda(120, v, true); const tomba = [], sobe = [], dentro = []; anda(40, v, true, () => { const e = osso('neck').getWorldPosition(V()).sub(osso('Spine02').getWorldPosition(V())); tomba.push(Math.atan2(e.x, e.y) * G); sobe.push(Math.asin(cano().y) * G); dentro.push(0.8 - cm(osso('RightArm').getWorldPosition(V()), inv()).x); }); l.push([tomba, sobe, dentro].map((x) => x.reduce((a, b) => a + b) / x.length)); }
+  regra('PT23', l.every(([t, s, d]) => Math.abs(t) <= 6 && Math.abs(s) <= 3.5 && d >= 0), `mirando parado/andando, o tronco tomba ${l.map(([t]) => Math.abs(t).toFixed(1)).join('/')}° de lado (≤6), o cano sobe ${l.map(([, s]) => s.toFixed(1)).join('/')}° (≤3,5) e a coronha fica ${l.map(([, , d]) => d.toFixed(1)).join('/')} cm para dentro da junta do ombro (≥0)`); }
 // PT4
 const maxDedo = [dedoParado, dedoSprint, dedoMira].map((l) => Math.max(...l)), cz = [cruzaParado, cruzaSprint, cruzaMira];
 regra('PT4', Math.max(...maxDedo) <= 3 && Math.max(...punhoParado) <= 3 && Math.min(...cz) >= 60, `mão fechada: ponta de dedo mais longe da arma, esquerda ${maxDedo.map((x) => x.toFixed(1)).join('/')} cm (parado/sprint/mira), direita ${Math.max(...punhoParado).toFixed(1)} cm (≤3); dedos cruzam o cano a ${cz.map((x) => x.toFixed(0)).join('/')}° (≥60)`);
@@ -185,12 +200,20 @@ if (process.argv.includes('--tabela')) for (const ms of [1, 33, 50, 80, 120]) li
   for (let i = 0; i < 400 && Math.abs(c.cur.time - fase) > 0.009; i++) anda(1);   // mesma fase da respiração
   let pior = ['', 0]; pose().forEach(([n, q], i) => { const d = q.angleTo(antes[i][1]) * G; if (d > pior[1]) pior = [n, d]; });
   regra('PT7', pior[1] <= 3 && Math.abs(lado() - ladoAntes) <= 3, `depois de girar, mirar para cima e ser atingido, o parado volta: osso mais longe ${pior[0]} ${pior[1].toFixed(1)}°, cano ${Math.abs(lado() - ladoAntes).toFixed(1)}° (≤3°, o de PT1)`); }
+// PT15: olho e rosto no quinto quadro depois do clique, vindo de cada velocidade
+{ const l = []; for (const v of [2.4, 3.6, 5.35]) { anda(150, v); c.shoot(); anda(5, v); l.push(rostoNaMira()); anda(90, v); }
+  regra('PT15', l.every(([y, f]) => Math.abs(y) <= 9 && f <= 3), `83 ms depois do tiro andando/trotando/correndo, o olho está ${l.map(([y]) => y.toFixed(1)).join('/')} cm acima da mira (≤9) e o rosto a ${l.map(([, f]) => f.toFixed(1)).join('/')} cm da coronha (≤3)`); }
+// PT28: a coronha contra a junta do ombro, no eixo do cano, mirando e atirando em movimento
+{ const SOLEIRA = Math.min(...amostra.map((p) => p.z)), frente = () => SOLEIRA - cm(osso('RightArm').getWorldPosition(V()), inv()).z, l = [];
+  for (const v of [0, 1.3, 2.4, 5.35]) { anda(150, v, true); let n = 0, s = 0; anda(40, v, true, () => { s += frente(); n++; }); l.push(s / n); }
+  for (const v of [1.3, 5.35]) { anda(150, v); c.shoot(); anda(8, v); const p = []; anda(40, v, false, () => p.push(frente())); l.push(Math.max(...p)); }
+  regra('PT28', l.every((x) => x >= 0 && x <= 6.8), `a coronha fica ${l.map((x) => x.toFixed(1)).join('/')} cm à frente da junta do ombro (mirando parado/andando/trotando/correndo e atirando andando/correndo; prancha 4,1, corte 0 a 6,8)`); }
 // PT6: o resto do elenco e das armas não ganha o controlador
 const fora = []; for (const [id, arma] of [['padati', 'ak'], ['lobisomem', 'ak'], ['mandrake', 'awp'], ['skin', 'ak']]) { try { const m = await monta('?porte=1234', id, arma); fora.push([`${id}/${arma}`, !!m.c.porte]); } catch (e) { fora.push([`${id}/${arma} (${e.message.slice(0, 40)})`, null]); } }
 regra('PT6', fora.every(([, p]) => p === false), `fora da prova: ${fora.map(([n, p]) => `${n} ${p === null ? 'não montou' : p ? 'COM porte' : 'sem'}`).join(', ')}`);
-// PT15: sem a chave na URL, ou sem o passo 1 que segura os outros, o jogo é o de hoje; até os outros jogadores verem quem está mirando
+// PT27: sem a chave na URL, ou sem o passo 1 que segura os outros, o jogo é o de hoje; até os outros jogadores verem quem está mirando
 { const ligados = []; for (const busca of ['', '?porte=2', '?porte=34', '?porte=t']) if ((await monta(busca)).c.porte) ligados.push(busca || 'sem ?porte');
-  regra('PT15', !ligados.length, `sem o passo 1 na URL, mandrake/ak ${ligados.length ? `COM porte em: ${ligados.join(', ')}` : 'sem porte'}`); }
+  regra('PT27', !ligados.length, `sem o passo 1 na URL, mandrake/ak ${ligados.length ? `COM porte em: ${ligados.join(', ')}` : 'sem porte'}`); }
 // PT26: um mandrake com outra arma, montado antes, ao lado do que leva a AK
 { const m = await monta(`?porte=${arg('porte', '1234')}`, 'mandrake', 'ak', 'm4'), alvos = (k) => { const l = []; k.group.traverse((o) => { if (o.isSkinnedMesh) l.push([o.geometry.morphAttributes.position?.length || 0, o.morphTargetInfluences?.length || 0]); }); return l; }, dele = alvos(m.outro), meu = alvos(m.c);
   regra('PT26', dele.length > 0 && dele.every(([g]) => g === 0) && meu.every(([g, p]) => g === p), `no mandrake com outra arma ao lado, a malha tem ${dele.map(([g, p]) => `${g} alvos para ${p} pesos`).join(', ')} (0 alvos); na da prova, ${meu.map(([g, p]) => `${g} para ${p}`).join(', ')}`); }

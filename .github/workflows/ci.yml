@@ -1161,6 +1161,10 @@ jobs:
           name: contratos-visuais-visual-map-tempos-${{ github.run_id }}
           path: tools/eval/out/contratos-visuais-visual-map.json
           if-no-files-found: warn
+      # ── camera-3p ─────────────────────────────────────────────────────────────
+      - name: Câmera de 3ª pessoa de ?camera3p=2 (enquadramento, colisão, tiro e mutantes)
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: node tools/eval/runner.mjs eval:camera3p
       # ── equipamento-tp-emotes ─────────────────────────────────────────────────
       - name: Emotes de captura no runtime e no roster inteiro (99 corpos e skins)
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}

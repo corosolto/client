@@ -94,6 +94,7 @@
       "modulos": [
         "anim-speed-ref.js",
         "armadura-visual.js",
+        "camera3p.js",
         "audio.js",
         "audio_manifest.js",
         "authoredvm.js",
@@ -356,6 +357,7 @@
         "javaporcos_novidade.js",
         "javaporcos_opcoes.js",
         "loading3d.js",
+        "lobby-online.js",
         "main.js",
         "map_preview.js",
         "map_preview_assets.js",
