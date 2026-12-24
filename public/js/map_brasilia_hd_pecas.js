@@ -33,7 +33,7 @@ async function baixaAcervo() {
   const tenta = (arquivo, guarda) => guarda.catch((erro) => console.warn('[brasilia-hd]', arquivo, erro));
   await Promise.all([
     tenta('ceu', imagens.loadAsync(LOOK.praca_poderes_hd.sky).then((t) => { ceu = t.image; t.dispose(); })),
-    ...PECAS.map((arquivo) => tenta(arquivo, leitor.loadAsync(assetUrl(PASTA + arquivo)).then((g) => { g.scene.updateMatrixWorld(true); cenas.set(arquivo.slice(0, -4), g.scene); }))),
+    ...PECAS.map((arquivo) => tenta(arquivo, leitor.loadAsync(assetUrl(`${PASTA}${arquivo}`)).then((g) => { g.scene.updateMatrixWorld(true); cenas.set(arquivo.slice(0, -4), g.scene); }))),
     ...[...pedidos].map(([arquivo, cor]) => tenta(arquivo, imagens.loadAsync(assetUrl(arquivo)).then((t) => {
       t.wrapS = t.wrapT = THREE.RepeatWrapping; t.flipY = false; t.anisotropy = 8; t.name = `hd-${arquivo.split('/').pop()}`;
       if (cor) t.colorSpace = THREE.SRGBColorSpace;
