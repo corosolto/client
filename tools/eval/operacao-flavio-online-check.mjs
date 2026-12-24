@@ -53,7 +53,7 @@ const { OperacaoFlavio } = modeEdits
   : await import('../../public/js/mode_operacao_flavio.js');
 
 // Régua independente: roda HUD e transições reais, sem renderer ou rede humana.
-const el = Object.fromEntries(['hud','hpNum','hpFill','ammoWeaponArt','ammoMag','ammoRes','ammoBars','roundTime','roundsRow','scoreP','scoreB','prot','protCount','scope'].map(k => [k, mkEl('div')]));
+const el = Object.fromEntries(['hud','hpNum','hpFill','ammoWeaponArt','ammoMag','ammoRes','ammoBars','weaponName','roundTime','roundsRow','scoreP','scoreB','prot','protCount','scope'].map(k => [k, mkEl('div')]));
 const vip = { team: 'B', pos: new THREE.Vector3(), _meshWeapon: 'knife' };
 const result = [];
 const game = {

@@ -398,7 +398,7 @@
     "eval:movimento": "node tools/eval/movimento-golden.mjs && node tools/eval/movimento-golden-mutants-check.mjs",
     "eval:botsim-golden": "node tools/eval/botsim-golden.mjs",
     "eval:partida-independente": "node tools/eval/partida-independente-check.mjs && node tools/eval/partida-independente-check.mjs --mutante=fluxo-unico && node tools/eval/partida-independente-check.mjs --mutante=um-sorteio-vaza && node tools/eval/partida-independente-check.mjs --mutante=semente-morta && node tools/eval/partida-independente-check.mjs --mutante=partida-parada",
-    "eval:hud-partida": "node tools/eval/hud-partida-check.mjs && node tools/eval/hud-partida-check.mjs --mutante=main-sem-hud && node tools/eval/hud-partida-check.mjs --mutante=sem-vazio && node --test tests/controles-do-painel.test.mjs tests/icones-granada.test.mjs",
+    "eval:hud-partida": "node tools/eval/hud-partida-check.mjs && node tools/eval/hud-partida-check.mjs --mutante=main-sem-hud && node tools/eval/hud-partida-check.mjs --mutante=sem-vazio && node tools/eval/hud-partida-check.mjs --mutante=painel-na-arma && node tools/eval/hud-partida-check.mjs --mutante=nome-na-arma && node --test tests/controles-do-painel.test.mjs tests/icones-granada.test.mjs",
     "eval:eventos-partida": "node tools/eval/eventos-partida-check.mjs --mutantes",
     "eval:partida-contra": "node tools/eval/partida-contra.mjs",
     "eval:partida-contra:prova": "node tools/eval/partida-contra-check.mjs --mutante=todos",

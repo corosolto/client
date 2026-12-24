@@ -3165,7 +3165,6 @@ export class Game extends comBots({
     if (this.vm.melee?.active) this.vm.melee.draw();
     else if (this.vm.authored?.active(this.player.weapon)) this.vm.authored.draw(this.player.weapon, 0.38);
     else this.vm.rig.startDraw();
-    this.el.weaponName.textContent = WEAPONS[this.player.weapon].name;
     const slots = { E: 1, B: 0 };
     for (const b of this.bots) {
       if (b._objectiveNpc) continue;
@@ -3942,7 +3941,6 @@ export class Game extends comBots({
     else this.vm.rig.startDraw(drawDur);
     this.bloom = 0;
     this._scope(false, true);
-    this.el.weaponName.textContent = WEAPONS[w].name;
     this.el.reloadNote.classList.add('hidden');
     if (this.mobile) this._syncTouchWeps();   // a barra de toque segue a arma que está na mão
     if (pickup) this.sfx.pickup('weapon');
@@ -7770,7 +7768,8 @@ export class Game extends comBots({
     this._updateArmaduraHud(p);
     status.abates(p.kills | 0);   // da partida, não `roundKills` (do time, zera na virada): eval:abateshud
     this._updateKillSequenceHud();
-    status.arma(p.weapon, p.ammo?.[p.weapon], this._municaoInfinita());
+    if (p.nade) status.granada(p.nade, p[NADE_ESTOQUE[p.nade]] | 0);
+    else status.arma(p.weapon, p.ammo?.[p.weapon], this._municaoInfinita());
     status.relogio(this._quadroDoRelogio());
     this._plaqueta('E'); this._plaqueta('B');
     status.cores(this._teamColor('E'), this._teamColor('B'));

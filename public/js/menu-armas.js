@@ -1,5 +1,6 @@
 /* Fileira de armas do HUD: um slot por arma e granada que o jogador carrega. Não conhece o Game. */
 import { WEAPONS } from './data/weapons.js';
+import { NOME_DA_GRANADA } from './data/granadas.js';
 import { iconeArma } from './icones-arma.js';
 
 function slotsDo(jogador, comFlash) {
@@ -7,9 +8,9 @@ function slotsDo(jogador, comFlash) {
   if (jogador.primary) slots.push({ key: 1, weapon: jogador.primary });
   slots.push({ key: 2, weapon: jogador.secondary || 'pistol' });
   slots.push({ key: 3, weapon: 'knife' });
-  if (jogador.smokes > 0) slots.push({ key: 4, kind: 'smoke', name: 'FUMAÇA', count: jogador.smokes });
-  if (jogador.frags > 0) slots.push({ key: 5, kind: 'frag', name: 'FRAG', count: jogador.frags });
-  if (jogador.flashes > 0 && comFlash) slots.push({ key: 6, kind: 'flash', name: 'FLASH', count: jogador.flashes });
+  if (jogador.smokes > 0) slots.push({ key: 4, kind: 'smoke', name: NOME_DA_GRANADA.smoke, count: jogador.smokes });
+  if (jogador.frags > 0) slots.push({ key: 5, kind: 'frag', name: NOME_DA_GRANADA.frag, count: jogador.frags });
+  if (jogador.flashes > 0 && comFlash) slots.push({ key: 6, kind: 'flash', name: NOME_DA_GRANADA.flash, count: jogador.flashes });
   return slots;
 }
 
