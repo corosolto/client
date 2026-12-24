@@ -50,6 +50,8 @@
      e a 4, 41°: corte entre as duas, 36°.
    - PT30 cotovelo na corrida: parado o anel de arestas dele tem 3,2 cm de raio; na etapa 4 afinava para 2,6 num quadro, corte no meio, 2,9. No mesmo quadro a
      junta entrava 10,5 cm para dentro do ombro (etapa 3, 3,0 para fora): corte no meio, -3,8.
+   - PT31 pente em 1458 ms: video/tira-recarga.png, 112 px = 54 cm abaixo da mão; na etapa 4 estava a 7,6 cm da palma aberta; corte no meio, 31. Na mão vale até
+     meio pente (19,5 cm na caixa de PEGA_PENTE), como na etapa 3: 9.
    - PT38 quem não usa a chave não baixa nada a mais: porte-passada.js fica fora da cadeia de `import` de main.js, por causa do teto de boot-orcamento-check.mjs. */
 import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url'; import { spawnSync } from 'node:child_process';
 import { retrato, recorte, difere, ARMA, PENTE as PENTE_VISTO } from './lib/porte-retrato.mjs';
@@ -104,6 +106,7 @@ const MUTANTES = {
   'corcunda': ['PT29', PORTE, 'this._veste(cam, ref, this.kRecarga);', 'this._veste(cam, ref, this.kRecarga); cam.ossos[0].bone.rotateX(0.16 * this.kRecarga);'],
   'pescoco-curto': ['PT29', PORTE, 'this._veste(cam, ref, this.kRecarga);', 'this._veste(cam, ref, this.kRecarga); cam.ossos[3].bone.rotateX(0.25 * this.kRecarga);'],
   'pulso-por-cima': ['PT29', RECARGA, 'dedos: [-0.944, 0.207, -0.256], minimo: [-0.311, -0.819, 0.483]', 'dedos: [-0.79, 0.05, 0.61], minimo: [0.35, -0.78, 0.52]'],
+  'pente-boia': ['PT31', PENTE_JS, 'QUEDA_MS = 4.4', 'QUEDA_MS = 1.6'],
   'vaza-no-elenco': ['PT6', PORTE, "TODOS ? ", "true ? "],
   'liga-sozinho': ['PT27', PORTE, "?? '0'", "?? '1234'"],
   'passo-1-opcional': ['PT27', PORTE, 'PORTE_NA_URL = liga(1);', 'PORTE_NA_URL = /[1-4]/.test(PASSOS);'],
@@ -336,6 +339,9 @@ const ve = (cam, W = LADO, H = LADO) => retrato({ THREE, grupo: c.group, arma: g
   recarregaEm([0.7, 1, 1.292, 1.6, 2, 2.4, 2.75], (r) => { if (!r) zero = [eixo(), pesc(), topo()]; else l.push([eixo().angleTo(zero[0]) * G, zero[1] - pesc(), zero[2] - topo()]); if (r === 1 || r === 1.292 || r === 2.75) p.push(dobraE()); });
   const [t, n, b] = [0, 1, 2].map((k) => Math.max(...l.map((x) => x[k])));
   regra('PT29', t <= 7.3 && n <= 2.5 && b <= 5.1 && Math.max(...p) <= 36, `recarregando, o tronco sai no máximo ${t.toFixed(1)}° do parado (tira 0, corte 7,3), o pescoço encurta ${n.toFixed(1)} cm (tira 1,0, corte 2,5), o topo do boné desce ${b.toFixed(1)} cm (tira 2,7, corte 5,1) e o pulso esquerdo dobra ${p.map((x) => x.toFixed(0)).join('/')}° no pente (prancha 18°, corte 36°)`); }
+// PT31: em 1458 ms o velho está na mão fechada ou já longe dela
+{ const alvo = c.porte?.pente, l = []; recarregaEm([1.458], (r) => { if (!r) return; const q = maoE.localToWorld(V().copy(c.ikL.endOffset)), solto = alvo?.caido?.visible ? alvo.caido : null, meio = solto ? alvo.meio.clone().applyMatrix4(solto.matrixWorld) : noMundo(pente); l.push(solto ? 'solto' : 'na mão', meio.distanceTo(q) * 100); });
+  regra('PT31', l[0] === 'solto' ? l[1] >= 31 : l[1] <= 9.8, `em 1458 ms o pente velho está ${l[0]}, a ${l[1]?.toFixed(0)} cm da palma (tira: solto, a 54 cm; corte 31; ou na mão, com a palma a no máximo meio pente do meio dele, 9,8)`); }
 // PT6: o resto do elenco e das armas não ganha o controlador
 const fora = []; for (const [id, arma] of [['padati', 'ak'], ['lobisomem', 'ak'], ['mandrake', 'awp'], ['skin', 'ak']]) { try { const m = await monta('?porte=1234', id, arma); fora.push([`${id}/${arma}`, !!m.c.porte]); } catch (e) { fora.push([`${id}/${arma} (${e.message.slice(0, 40)})`, null]); } }
 regra('PT6', fora.every(([, p]) => p === false), `fora da prova: ${fora.map(([n, p]) => `${n} ${p === null ? 'não montou' : p ? 'COM porte' : 'sem'}`).join(', ')}`);

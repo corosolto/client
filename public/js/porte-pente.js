@@ -30,7 +30,7 @@ function separa(geo, naArma, [z0, z1, topo]) {
   return { sem: com(sem), pente: com(so) };
 }
 
-const G = 9.8, QUEDA_MS = 1.6, FICA_S = 3, SOME_S = 0.4;   // m/s²; velocidade ao largar; segundos no chão até sumir
+const G = 9.8, QUEDA_MS = 4.4, FICA_S = 3, SOME_S = 0.4;   // m/s²; velocidade ao largar; segundos no chão até sumir
 const NO_BOLSO = [0, 0, 13];   // cm no osso da mão: leva o pente novo para dentro do quadril enquanto ele não saiu do bolso
 const _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _m = new THREE.Matrix4(), CIMA = new THREE.Vector3(0, 1, 0);
 
@@ -63,13 +63,13 @@ export class PenteSolto {
   /* `vazia`: arma sem pente; `naMao`: há um na mão; `maoNaArma(alvo)` escreve em `alvo` a matriz de mundo da mão quando
      ela pega o pente ainda no poço; `dentro` (0 a 1) enfia o novo no bolso. */
   poe(vazia, naMao, maoNaArma, dentro = 0) {
+    const { pente } = this, saiu = vazia && !this.vazia;
     if (vazia !== this.vazia) { this.vazia = vazia; this.malha.geometry = vazia ? this.sem : this.inteira; }
-    const { pente } = this;
-    if (pente.visible && !naMao && vazia) this._larga();
-    if (naMao && !pente.visible) {
+    if ((naMao || saiu) && !pente.visible) {
       pente.material = this.malha.material; this.malha.updateWorldMatrix(true, false);
       maoNaArma(pente.matrix).invert().multiply(this.malha.matrixWorld); this._pega.setFromMatrixPosition(pente.matrix);
     }
+    if ((pente.visible || saiu) && !naMao && vazia) this._larga();   // com poucos quadros por segundo ele sai e cai no mesmo quadro
     pente.visible = naMao;
     if (naMao) pente.matrix.setPosition(_v.copy(this._pega).addScaledVector(this._bolso, dentro));
   }

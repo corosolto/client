@@ -1,6 +1,6 @@
 /* Roteiro da recarga do fuzil em 3ª pessoa, no relógio da referência (3,3 s). O jogo (porte3p.js) e o gerador
    do clipe (tools/build-porte-pack.mjs) leem daqui, para a mão do clipe e o pente do jogo andarem juntos. Sem three. */
-export const BATIDAS = Object.freeze({ total: 3.3, larga: 0.62, agarra: 0.96, sai: 1.292, cai: 1.36, fora: 1.5, bolso: 1.95, sobe: 2.52, encaixa: 2.75, solta: 2.86, volta: 3.16 });
+export const BATIDAS = Object.freeze({ total: 3.3, larga: 0.62, agarra: 0.96, sai: 1.292, cai: 1.31, fora: 1.6, bolso: 1.95, sobe: 2.52, encaixa: 2.75, solta: 2.86, volta: 3.16 });
 export const PUXAO_M = 0.13;   // quanto o pente anda no eixo dele até ficar livre do poço
 
 const rampa = (x, a, b) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
