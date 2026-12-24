@@ -29,7 +29,7 @@ import { CHARACTER_RELEASES, STUDIO_CHARACTER_STATES, characterRelease } from '.
 import { resolveStudioCharacter, StudioCharacterError } from './studio-character.js';
 import { studioSkeletonMismatch } from './studio-skeleton.js';
 import { CHARACTER_PALM_FITS } from './data/character-palm-fits.js';
-import { Porte3P, porteLigado } from './porte3p.js';
+import { Porte3P, porteLigado, PORTE_NA_URL } from './porte3p.js';
 
 // Character ids that have a real model under public/models/characters/<id>.glb.
 export const GLB_CHARS = new Set([
@@ -273,6 +273,11 @@ function fontesDoPorte() {
     .catch((e) => { console.warn('[porte3p] clipes indisponíveis, fica a postura sem eles', e); throw e; });
   return _porteP;
 }
+// só desce com a chave, para não pesar no boot; sem ele fica a postura de hoje
+let _passada = null, _porteCarga = null;
+export const carregaPorte = () => (_porteCarga ??= !PORTE_NA_URL ? Promise.resolve() : import('./porte-passada.js')
+  .then((m) => { _passada = m; }).catch((e) => { _porteCarga = null; console.warn('[porte3p] módulo da corrida indisponível', e); }));
+void carregaPorte();
 function upperClip(name) {
   if (!_upperClips.has(name)) {
     const c = _extraClips[name];
@@ -426,7 +431,7 @@ function emotesPack() {
 const alturaQuadril = (r) => r.ossos.get('Hips').pW.y - (r.ossos.get('LeftFoot').pW.y + r.ossos.get('RightFoot').pW.y) / 2;
 /* Clipe do emote retargetado para o corpo do controlador; `model.scale` (metros de jogo por
    unidade) converte a cápsula para unidade local. */
-function emoteClipDoCorpo(nome, ctrl, clips = _emoteClips, ref = _emoteRef) {
+function emoteClipDoCorpo(nome, ctrl, clips = _emoteClips, ref = _emoteRef, passada = false) {
   const { charId, model } = ctrl, escala = model?.scale.x || 1;
   const c = clips[nome], tgt = _emoteRepouso.get(charId);
   if (!c || !tgt || !ref || !model) return null;
@@ -466,7 +471,7 @@ function emoteClipDoCorpo(nome, ctrl, clips = _emoteClips, ref = _emoteRef) {
     return [y, pe];
   };
   const refChao = menorRef(ref.ordem.map((o) => o.w))[0];
-  const refAlto = new Float32Array(n), refNoPe = new Uint8Array(n);
+  const refAlto = new Float32Array(n), refNoPe = new Uint8Array(n), refPes = [];
   for (let f = 0; f < n; f++) {
     ref.ordem.forEach((o, i) => {
       const it = interp.get(`${o.nome}.quaternion`);
@@ -477,6 +482,7 @@ function emoteClipDoCorpo(nome, ctrl, clips = _emoteClips, ref = _emoteRef) {
       fkQuadro(ref, refM, refQL, refHips.fromArray(hipsIt.evaluate(times[f])));
       const [y, pe] = menorRef(refM);
       refAlto[f] = Math.max(0, y - refChao); refNoPe[f] = pe ? 1 : 0;
+      if (passada) refPes.push(_passada.alturaDoPe(ref, refM, 'Left'), _passada.alturaDoPe(ref, refM, 'Right'));
     }
     tgt.ordem.forEach((o, i) => {
       const paiW = o.pai ? tgtW[tgt.indice.get(o.pai)] : _qI;
@@ -503,20 +509,36 @@ function emoteClipDoCorpo(nome, ctrl, clips = _emoteClips, ref = _emoteRef) {
     const fXZ = maxXZ > limite ? limite / maxXZ : 1;
     const v = new Float32Array(n * 3), tgtM = tgt.ordem.map(() => new THREE.Matrix4()), quats = tgt.ordem.map(() => null);
     const q = tgt.ordem.map(() => new THREE.Quaternion()), hl = new THREE.Vector3();
+    // corpo no quadro `f`, com o quadril em `p`
+    const posa = (f) => {
+      tgt.ordem.forEach((o, i) => { quats[i] = locais[i] ? q[i].fromArray(locais[i], f * 4) : vivos[i]; });
+      fkQuadro(tgt, tgtM, quats, hl.copy(p).applyMatrix4(tgtPaiInv));
+    };
+    const chao = [], noEixo = (f) => { p.fromArray(mundo, f * 3); return p.set(p.x * fXZ, th.pW.y + p.y, p.z * fXZ); };
     for (let f = 0; f < n; f++) {
-      p.fromArray(mundo, f * 3);
-      p.set(p.x * fXZ, th.pW.y + p.y, p.z * fXZ);
+      noEixo(f); chao[f] = 0;
       if (apoio) {
-        tgt.ordem.forEach((o, i) => { quats[i] = locais[i] ? q[i].fromArray(locais[i], f * 4) : vivos[i]; });
-        fkQuadro(tgt, tgtM, quats, hl.copy(p).applyMatrix4(tgtPaiInv));
+        posa(f);
         if (refNoPe[f] && apoio.chaoPe !== null) {
           // Em pé: o pé assenta; o resto do corpo (joelho, mão, cabeça) só não atravessa o chão.
           let dy = apoio.chaoPe + refAlto[f] * k - apoioMaisBaixo(apoio, tgtM, 'pe');
           const corpo = apoioMaisBaixo(apoio, tgtM, 'corpo') + dy;
           if (corpo < apoio.chao) dy += apoio.chao - corpo;
-          p.y += dy;
-        } else p.y += apoio.chao + refAlto[f] * k - apoioMaisBaixo(apoio, tgtM);
+          chao[f] = dy;
+        } else chao[f] = apoio.chao + refAlto[f] * k - apoioMaisBaixo(apoio, tgtM);
       }
+    }
+    if (passada && apoio) {   // corrida em laço: um ajuste só do quadril; quadro a quadro, o bico do tênis na decolagem erguia o corpo 5 cm
+      const pisa = chao.filter((_, f) => refAlto[f] * k * escala < 0.01); chao.fill(pisa.reduce((a, b) => a + b, 0) / (pisa.length || 1));
+      for (let f = 0; f < n; f++) {
+        noEixo(f).y += chao[f];
+        posa(f);
+        ['Left', 'Right'].forEach((lado, j) => _passada.assentaPe({ tgt, apoio, mats: tgtM, quats, lado, altura: refPes[f * 2 + j] * k, tornozelo: tgt.ossos.get(`${lado}Foot`).pW.y }));
+        tgt.ordem.forEach((o, i) => { if (locais[i]) quats[i].toArray(locais[i], f * 4); });
+      }
+    }
+    for (let f = 0; f < n; f++) {
+      noEixo(f).y += chao[f];
       p.applyMatrix4(tgtPaiInv).toArray(v, f * 3);
     }
     tracks.push(new THREE.VectorKeyframeTrack('Hips.position', times, v));
@@ -836,6 +858,7 @@ export async function preloadCharacterAssets(ids, opts = {}) {
     }
     await preloadLegacyCharacter(id);
   }));
+  if (ids.includes('mandrake') && PORTE_NA_URL) await carregaPorte();
   if (studioFailures.length === 1) throw studioFailures[0];
   if (studioFailures.length) throw new AggregateError(studioFailures, 'studio_character_preload_failed');
 }
@@ -1404,7 +1427,7 @@ export function buildCharacterModel(def, opts = {}) {
     ctrl.tpMount.guarda = (ossos) => { for (const b of ossos) ctrl._guardarTpPose(b); ctrl._tpFrontPoseAtiva = true; };
     orientTpMount(ctrl.tpMount);
   }
-  if (withWeapon && !opts.preview && ctrl.tpMount && ctrl.ikL && porteLigado(def, skin, opts.weaponId)) ctrl.porte = new Porte3P(ctrl, { arma: opts.weaponId, fontes: fontesDoPorte, adapta: (n, clips, ref) => emoteClipDoCorpo(n, ctrl, clips, ref),
+  if (withWeapon && !opts.preview && _passada && ctrl.tpMount && ctrl.ikL && porteLigado(def, skin, opts.weaponId)) ctrl.porte = new Porte3P(ctrl, { arma: opts.weaponId, fontes: fontesDoPorte, adapta: (n, clips, ref) => emoteClipDoCorpo(n, ctrl, clips, ref, n === 'sprint_rifle'),
     perna: (ref) => alturaQuadril(_emoteRepouso.get(ctrl.charId)) / alturaQuadril(ref) * model.scale.x });
   const palmFit = !skin && opts.weaponId === 'ak' && CHARACTER_PALM_FITS[def.id];
   if (palmFit && bodyOrigin?.sha256 === palmFit.modelSha256 && ctrl.tpMount && ctrl.ikL) {

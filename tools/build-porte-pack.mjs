@@ -63,24 +63,55 @@ const CABECA_RETA = boneco().rot('Head');
 // `altura` e `lado` em graus (para cima e para a esquerda), `tomba` para o ombro direito
 const cabeca = (altura, lado = 0, tomba = 0) => gira(EIXOS.Y, lado).multiply(gira(EIXOS.X, -altura)).multiply(gira(V(0, 0, 1), tomba)).multiply(CABECA_RETA);
 
-/* CORRIDA: pernas e quadril do sprint. O tronco guarda só uma fração do balanço dele e a arma vai presa ao peito,
-   cano para cima, como em aprovadas/mandrake-fuzil-correndo-angulos.png. Os braços partem do clipe `cruzado`,
-   o único da biblioteca com o fuzil atravessado e o cano para cima (18° de altura, 64° de lado). */
-const CORRIDA = { balanco: 0.2, ergue: 14, cano: [19, 60, 10], punho: V(-0.03, -0.15, 0.18), apoio: V(0.022, 0.026, 0.20) };
+/* CORRIDA: passada do sprint, com o quadril numa onda só por passo (o clipe cru sobe 3 cm num quadro) e os pés onde o
+   clipe os põe. O tronco guarda uma fração do balanço dele e gira contra as pernas; a arma vai presa ao peito, cano para
+   cima, como em aprovadas/mandrake-fuzil-correndo-angulos.png, e chega um pouco depois do corpo: em video/tira-corrida.png
+   a boca do cano sobe 9 px por passo e o boné 5. Os braços partem do clipe `cruzado`, o único da biblioteca com o fuzil
+   atravessado e o cano para cima (18° de altura, 64° de lado).
+   `sobe` e `pesa` em metros, `atraso` em ciclos, ângulos em graus. */
+const CORRIDA = { balanco: 0.2, ergue: 14, cano: [19, 60, 10], punho: V(-0.03, -0.15, 0.18), apoio: V(0.022, 0.026, 0.20),
+  sobe: 0.024, giro: 14, tomba: 3.5, aceno: 2.5, segue: 0.5, atraso: 0.1, pesa: 0.014 };
 {
-  const b = boneco(), dur = duracao('sprint_rifle'), medias = {}, amostras = Object.fromEntries([...TRONCO].map((o) => [o, []]));
-  for (let i = 0; i < 32; i++) { b.poe(CLIPES.sprint_rifle, dur * i / 32); for (const o of TRONCO) amostras[o].push(b.rot(o)); }
+  const b = boneco(), dur = duracao('sprint_rifle'), medias = {}, amostras = Object.fromEntries([...TRONCO].map((o) => [o, []])), N = 32, quadril = [], pes = [];
+  for (let i = 0; i < N; i++) { b.poe(CLIPES.sprint_rifle, dur * i / N); for (const o of TRONCO) amostras[o].push(b.rot(o)); quadril.push(b.pos('Hips')); pes.push(b.pos('LeftFoot').z - b.pos('RightFoot').z); }
   for (const o of TRONCO) medias[o] = media(amostras[o]);
+  // fase da onda de `h` ciclos por passada, em ciclos: onde ela é máxima
+  const fase = (l, h) => { let c = 0, s = 0; l.forEach((v, i) => { const w = 2 * Math.PI * h * i / N; c += v * Math.cos(w); s += v * Math.sin(w); }); return Math.atan2(s, c) / (2 * Math.PI); };
+  const onda = (t, h, f) => Math.cos(2 * Math.PI * (h * t / dur - f));
+  const alto = quadril.reduce((a, p) => a + p.y, 0) / N, fSobe = fase(quadril.map((p) => p.y), 2), fPasso = fase(pes, 1);
   const alvo = Object.fromEntries([...COLUNA.map((o, i) => [o, (i + 1) / 3]), ['neck', 1], ['Head', 0.5]].map(([o, k]) => [o, gira(EIXOS.X, -CORRIDA.ergue * k).multiply(medias[o])]));
-  const tronco = (t) => { b.poe(CLIPES.sprint_rifle, t); for (const o of TRONCO) b.orienta(o, alvo[o].clone().multiply(medias[o].clone().invert().multiply(b.rot(o))).slerp(alvo[o], 1 - CORRIDA.balanco)); };
+  const peCerto = { falta: 0 }, V_REF = pack.metas.find((m) => m.nome === 'sprint_rifle').meta.speed;
+  // no apoio o pé do clipe cru anda mais devagar que o chão e escorrega: aqui ele acompanha a velocidade do catálogo
+  const pisa = Object.fromEntries(['Left', 'Right'].map((l) => {
+    const p = []; for (let i = 0; i < N; i++) { b.poe(CLIPES.sprint_rifle, dur * i / N); p.push(b.pos(`${l}ToeBase`)); }
+    const chao = Math.min(...p.map((v) => v.y)), peso = p.map((v) => 1 - suave((v.y - chao - 0.01) / 0.05)), volta = (i) => (i + 2 * N) % N, cruza = p.findIndex((v, i) => peso[i] > 0.9 && v.z >= 0 && p[volta(i + 1)].z < 0);
+    const dz = p.map((v, i) => { let d = i - cruza; if (d > N / 2) d -= N; if (d < -N / 2) d += N; return peso[i] * (p[cruza].z - V_REF * dur * d / N - v.z); });
+    return [l, (t) => { const x = t / dur * N, i = Math.floor(x); return dz[volta(i)] + (dz[volta(i + 1)] - dz[volta(i)]) * (x - i); }];
+  }));
+  const corpo = (t) => {
+    b.poe(CLIPES.sprint_rifle, t); const pe = ['Left', 'Right'].map((l) => [l, b.pos(`${l}Foot`).add(V(0, 0, pisa[l](t))), b.rot(`${l}Foot`)]), h = b.o('Hips'), p = b.pos('Hips');
+    p.y = alto + CORRIDA.sobe * onda(t, 2, fSobe); h.position.copy(h.parent.worldToLocal(p)); h.updateMatrixWorld(true);
+    for (const [l, onde, rot] of pe) peCerto.falta = Math.max(peCerto.falta, b.perna(l, onde, rot));
+    // ombro direito à frente com o pé esquerdo à frente; o aceno do tronco vem depois do quadril
+    const g = CORRIDA.giro * onda(t, 1, fPasso), z = CORRIDA.tomba * onda(t, 1, fPasso + 0.25), x = CORRIDA.aceno * onda(t, 2, fSobe + 0.35);
+    for (const [i, o] of [...COLUNA, 'neck', 'Head'].entries()) { const k = i < 3 ? (i + 1) / 3 : i === 3 ? 0.5 : 0, solto = alvo[o].clone().multiply(medias[o].clone().invert().multiply(b.rot(o))).slerp(alvo[o], 1 - CORRIDA.balanco);
+      b.orienta(o, gira(EIXOS.Y, g * k).multiply(gira(V(0, 0, 1), z * k)).multiply(gira(EIXOS.X, x * (i < 4 ? k : -0.6))).multiply(solto)); }
+    return g;
+  };
   const S = boneco(); S.poe(CLIPES.cruzado, 0.28);
   for (const o of COLUNA) S.orienta(o, alvo[o]);   // o corpo do `cruzado` no peito médio da corrida; ombros e braços vêm dele
-  const peito = S.pos('Spine'), q = arma(...CORRIDA.cano);
-  const d = S.direita(q, peito.clone().add(CORRIDA.punho), PEGADA);
-  const e = S.esquerda(CORRIDA.apoio, maoNaGuarda(20));
+  const q = arma(...CORRIDA.cano), d = S.direita(q, S.pos('Spine').add(CORRIDA.punho), PEGADA), e = S.esquerda(CORRIDA.apoio, maoNaGuarda(20));
   conta('corrida', d, e);
   const braços = ['Left', 'Right'].flatMap((l) => ['Shoulder', 'Arm', 'ForeArm', 'Hand'].map((o) => l + o)).map((o) => [o, S.o(o).quaternion.clone()]);
-  grava('sprint_rifle', b, dur, (t) => { tronco(t % dur); for (const [o, r] of braços) b.o(o).quaternion.copy(r); b.raiz.updateMatrixWorld(true); });
+  let meio = 0; for (let i = 0; i < N; i++) { corpo(dur * i / N); meio += b.pos('Spine').y / N; }
+  grava('sprint_rifle', b, dur, (t) => {
+    t %= dur; const antes = corpo((t - CORRIDA.atraso * dur + dur) % dur), vira = corpo(t);
+    for (const [o, r] of braços) b.o(o).quaternion.copy(r); b.raiz.updateMatrixWorld(true);
+    const peito = b.pos('Spine'), passo = CORRIDA.pesa * onda(t, 2, fSobe + CORRIDA.atraso * 2 + 0.12);
+    b.direita(gira(EIXOS.Y, antes * CORRIDA.segue * 0.4).multiply(q), peito.add(CORRIDA.punho.clone().applyAxisAngle(EIXOS.Y, antes * CORRIDA.segue * Math.PI / 180)).add(V(0, passo, 0)), PEGADA, { vira });
+    b.esquerda(CORRIDA.apoio, maoNaGuarda(20), { vira });
+  });
+  console.log(`  corrida: quadril ${(alto * 100).toFixed(1)} ± ${CORRIDA.sobe * 100} cm, perna falta ${(peCerto.falta * 100).toFixed(1)} cm`);
 }
 // dedos por baixo do guarda-mão, atravessados, `cruza`° para a frente: a mesma base de MAO_NA_GUARDA no jogo
 function maoNaGuarda(cruza) {

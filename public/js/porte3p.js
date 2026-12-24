@@ -12,7 +12,8 @@ const qp = new URLSearchParams(location.search);
 const PASSOS = qp.get('porte') ?? '0';
 const TODOS = PASSOS.includes('t');
 const liga = (n) => PASSOS.includes(String(n));
-export const porteLigado = (def, skin, arma) => liga(1) && (TODOS ? !ONE_HANDED.has(arma) : !skin && def.id === 'mandrake' && arma === 'ak');
+export const PORTE_NA_URL = liga(1);
+export const porteLigado = (def, skin, arma) => PORTE_NA_URL && (TODOS ? !ONE_HANDED.has(arma) : !skin && def.id === 'mandrake' && arma === 'ak');
 
 export const MIRA_ENTRA_S = (parseFloat(qp.get('mirams')) || 50) / 1000;   // cano no alvo depois do tiro
 const MIRA_SAI_S = 0.25, BRACO_ENTRA_S = 0.1;
