@@ -28,6 +28,7 @@
  *   C26 cinturao  a fita de mata do fundo fecha o horizonte em todo rumo, menos no eixo da Esplanada
  *   C27 ceu       o céu pedido para a hora passada, se chegar por último, não troca o reflexo da hora da partida
  *   C28 serra     os morros vão com a câmera e são desenhados antes de tudo: nunca tapam a mata
+ *   C29 sebe      a cerca viva desenhada cobre todo colisor de sebe, sem sair dele nem cair onde não há colisor
  *
  * Referência de C1: brasilia-hd-maquete.json, gerado por brasilia-hd-maquete.mjs. Os números de
  * C3 e C6 são os da planta (folhas/planta-a.svg da mesma maquete). O piso de C10 é o meio entre
@@ -53,7 +54,8 @@ import { luzesDaNoite } from '../../public/js/map_brasilia_hd_noite.js';
 import { comGramado, comPedraTorta } from '../../public/js/map_brasilia_hd_chao.js';
 import { acerta, bordaMacia, kitDeMateriais, semBrilho, semClarao } from '../../public/js/map_brasilia_hd_pecas.js';
 import { comIdade, medeParede } from '../../public/js/map_brasilia_hd_idade.js';
-import { postosDoCinturao } from '../../public/js/map_brasilia_hd_postos.js';
+import { caixasDeSebe, postosDoCinturao } from '../../public/js/map_brasilia_hd_postos.js';
+import { sebesVivas } from '../../public/js/map_brasilia_hd_sebe.js';
 import { serraAoFundo } from '../../public/js/map_brasilia_hd_serra.js';
 import { panoDaBandeira, panosDeCaptura } from '../../public/js/map_brasilia_hd_vivos.js';
 import { GLTFLoader } from '../../public/vendor/addons/loaders/GLTFLoader.js';
@@ -66,7 +68,7 @@ const SOLTOS = ['muro-granito', 'canteiro', 'barreira', 'banco', 'barraca'], ESC
 const TETO_CHAMADAS = 60, TETO_TRIANGULOS = 60000, DT = 1 / 60;
 const MUTANTES = {
   'lugar-deslocado': 'C1', 'giro-trocado': 'C1', 'escada-fechada': 'C2', 'nascer-preso': 'C2', 'rota-esticada': 'C3', 'bandeira-deslocada': 'C3',
-  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9', 'bandeiras-no-eixo': 'C10', 'muros-no-chao': 'C11', 'mastro-inteiro': 'C12', 'three-trocado': 'C13', 'relevo-avesso': 'C13', 'pedra-esticada': 'C14', 'bandeira-no-pombal': 'C15', 'bandeira-a-menos': 'C15', 'bandeira-no-canteiro': 'C16', 'salao-fechado': 'C17', 'nomes-compridos': 'C18', 'hora-por-cliente': 'C19', 'franja-ligada': 'C20', 'noite-apagada': 'C21', 'biombo-avesso': 'C22', 'material-renomeado': 'C23', 'textura-perdida': 'C23', 'muros-em-fila': 'C24', 'canteiros-em-fila': 'C24', 'muro-na-rua': 'C25', 'cinturao-aberto': 'C26', 'ceu-atrasado': 'C27', 'serra-parada': 'C28',
+  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9', 'bandeiras-no-eixo': 'C10', 'muros-no-chao': 'C11', 'mastro-inteiro': 'C12', 'three-trocado': 'C13', 'relevo-avesso': 'C13', 'pedra-esticada': 'C14', 'bandeira-no-pombal': 'C15', 'bandeira-a-menos': 'C15', 'bandeira-no-canteiro': 'C16', 'salao-fechado': 'C17', 'nomes-compridos': 'C18', 'hora-por-cliente': 'C19', 'franja-ligada': 'C20', 'noite-apagada': 'C21', 'biombo-avesso': 'C22', 'material-renomeado': 'C23', 'textura-perdida': 'C23', 'muros-em-fila': 'C24', 'canteiros-em-fila': 'C24', 'muro-na-rua': 'C25', 'cinturao-aberto': 'C26', 'ceu-atrasado': 'C27', 'serra-parada': 'C28', 'sebe-esquecida': 'C29',
 };
 const MUTANTE = (process.argv.find((a) => a.startsWith('--mutante=')) || '').slice(10);
 if (MUTANTE && !MUTANTES[MUTANTE]) { console.error(`mutante desconhecido: ${MUTANTE}`); process.exit(2); }
@@ -539,6 +541,15 @@ for (const [ox, oz] of [[0, 0], [0, 60], [0, -60], [90, 0], [-60, 0], [60, 60], 
 }
 cobra('C26', rumosDaFita > 10000 && !furos.length, `${furos.length} de ${rumosDaFita} rumos passam sem mata no fundo: ${furos.slice(0, 3).join('; ') || 'nenhum'}`);
 cobra('C19', !errosDeHora.length, `horas ${horas.join(', ')}; ${errosDeHora.slice(0, 4).join('; ') || 'mesma semente, mesma hora'}`);
+/* ---------- C29 ---------- */
+const caixasVivas = caixasDeSebe(LUGARES), SOBRA_SEBE = 0.2, tortas = []; if (MUTANTE === 'sebe-esquecida') mutou(caixasVivas.splice(caixasVivas.findIndex((c) => c.x1 - c.x0 > 10), 1).length === 1, 'uma sebe comprida a menos');
+const doPlano = LUGARES.flatMap((l) => l.volumes.filter((v) => v.mat === 'sebe' && v.y1 > OLHO && l.colisores.some((c) => ['x0', 'x1', 'y0', 'y1', 'z0', 'z1'].every((k) => Math.abs(c[k] - v[k]) < 0.01))));
+for (const c of doPlano) if (!caixasVivas.some((v) => ['x0', 'x1', 'y0', 'y1', 'z0', 'z1'].every((k) => Math.abs(c[k] - v[k]) < 0.01))) tortas.push(`(${c.x0}, ${c.z0}) sem folha`);
+for (const c of caixasVivas) {
+  const g = sebesVivas([c]); g.computeBoundingBox(); const { min, max } = g.boundingBox, foge = Math.max(...[[min.x, c.x0], [max.x, c.x1], [max.y, c.y1], [min.z, c.z0], [max.z, c.z1]].map(([a, b]) => Math.abs(a - b)));
+  if (foge > SOBRA_SEBE || !LUGARES.some((l) => l.colisores.some((k) => k.x0 <= c.x0 + 0.01 && k.x1 >= c.x1 - 0.01 && k.y1 >= c.y1 - 0.01 && k.z0 <= c.z0 + 0.01 && k.z1 >= c.z1 - 0.01))) tortas.push(`(${c.x0}, ${c.z0}) foge ${foge.toFixed(2)} m do colisor`);
+}
+cobra('C29', doPlano.length > 10 && !tortas.length, `${caixasVivas.length} cercas vivas, ${doPlano.length} acima do olho: ${tortas.slice(0, 3).join('; ') || 'todas no colisor'}`);
 /* ---------- C28 ---------- */
 const morros = serraAoFundo(LOOK[ID]).grupo.children, olho = new THREE.Matrix4().setPosition(-90, 1.6, 40);
 if (MUTANTE === 'serra-parada') { mutou(morros.some((m) => Object.hasOwn(m, 'onBeforeRender')), 'onBeforeRender dos morros'); for (const m of morros) m.onBeforeRender = () => {}; }

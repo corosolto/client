@@ -75,7 +75,7 @@ function malhasDosLugares(root, occluders, veste) {
   const baldes = new Map();
   for (const lugar of LUGARES) if (!veste?.vestidos.has(lugar.id)) desenhaLugar(lugar, (nome, geo, dono) => {
     const arvore = veste?.soTronco && (lugar.id === 'palmeira-imperial' || lugar.id === 'arvore-cerrado');
-    if ((arvore && nome === 'folhagem') || (veste && (nome === 'asfalto' || nome === 'agua')) || (veste?.estatua && lugar.id === 'justica' && nome !== 'baixo')) return;
+    if ((arvore && nome === 'folhagem') || (veste && ['asfalto', 'agua', 'sebe'].includes(nome)) || (veste?.estatua && lugar.id === 'justica' && nome !== 'baixo')) return;
     const pano = arvore ? null : veste?.materialDoVolume(nome, lugar.id), mat = pano?.chave || nome;
     if (!baldes.has(mat)) baldes.set(mat, { nome, pano, pos: [], nor: [], faixas: [], n: 0 });
     if (arvore) tronco(geo);

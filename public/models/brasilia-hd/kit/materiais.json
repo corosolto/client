@@ -510,9 +510,9 @@
   "normal": "models/brasilia-hd/kit/sebe.normal.webp",
   "rugosidade": "models/brasilia-hd/kit/sebe.orm.webp",
   "fator": [
-   1,
-   1,
-   1,
+   1.2,
+   0.94,
+   1.25,
    1
   ],
   "rug": 1,

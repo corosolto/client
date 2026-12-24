@@ -3,8 +3,9 @@ import * as THREE from 'three';
 import { MANCHA, kitDeMateriais, montaPeca } from './map_brasilia_hd_pecas.js';
 import { serraAoFundo, sombraDaMata } from './map_brasilia_hd_serra.js';
 import { LOOK } from './look.js';
-import { postosDasPecas, postosDasArvores, postosDasPalmeirasDoGramado, postosDoHorizonte, postosDoCinturao } from './map_brasilia_hd_postos.js';
+import { postosDasPecas, postosDasArvores, postosDasPalmeirasDoGramado, postosDoHorizonte, postosDoCinturao, caixasDeSebe } from './map_brasilia_hd_postos.js';
 import { pisoDePedra, areaLisa, comGramado, comMancha, comPedraTorta } from './map_brasilia_hd_chao.js';
+import { sebesVivas } from './map_brasilia_hd_sebe.js';
 import { bosque } from './map_brasilia_hd_arvores.js';
 import { canteirosDeGrama, meioFio, terraNaBeira, capim, gradil } from './map_brasilia_hd_bordas.js';
 import { espelhosDagua } from './map_brasilia_hd_agua.js';
@@ -24,11 +25,11 @@ const fora = (r, b) => {
 const topo = (v, extra = 0) => ({ x0: v.x0, x1: v.x1, z0: v.z0, z1: v.z1, y: v.y1 + extra });
 
 /* Volume reto que fica: material do kit e o lado do ladrilho em metros. */
-const PANO = { piso: 'chao-laje-clara', branco: 'marmore', baixo: 'marmore', escuro: 'granito', madeira: 'madeira', sebe: 'sebe', bronze: 'bronze-operarios' };
-const METROS = { marmore: 7, granito: 3, madeira: 1.8, sebe: 1.5, 'bronze-operarios': 2, 'chao-laje-clara': 4, 'chao-guia': 1 };
+const PANO = { piso: 'chao-laje-clara', branco: 'marmore', baixo: 'marmore', escuro: 'granito', madeira: 'madeira', bronze: 'bronze-operarios' };
+const METROS = { marmore: 7, granito: 3, madeira: 1.8, 'bronze-operarios': 2, 'chao-laje-clara': 4, 'chao-guia': 1 };
 
 const PE_DAS_TORRES = { x0: -133.6, x1: -107.1, z0: -33.3, z1: 33.3 };
-const LUGAR_DA_PECA = { sebe: 'sebes', operarios: 'candangos' };
+const LUGAR_DA_PECA = { operarios: 'candangos' };
 
 export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm, eletrica = false }) {
   const kit = kitDeMateriais(acervo, ambiente), por = Object.fromEntries(lugares.map((l) => [l.id, l]));
@@ -42,6 +43,8 @@ export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm, ele
     const p = montaPeca(id, cena, kit, postos); salas.veste(id, p.grupo); noite?.acende(id, p.grupo);
     root.add(p.grupo); seguraTiro.push(...p.seguraTiro); desfazer.push(p.desfaz); vestidos.add(LUGAR_DA_PECA[id] || id);
   }
+
+  const sebes = poe(sebesVivas(caixasDeSebe(lugares)), kit.material('sebe', true), 'hd-sebe'); sebes.castShadow = true; seguraTiro.push(sebes); vestidos.add('sebes');
 
   const { ficha } = kit, mancha = kit.textura(MANCHA), chaoDe = (n) => comMancha(kit.material(`chao-${n}`), mancha, ficha[`chao-${n}`].sujeira);
   const ruas = por.vias.volumes.filter((v) => v.mat === 'asfalto');
