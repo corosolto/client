@@ -371,7 +371,7 @@ async function worker(fixture, mutant) {
         renderer: H.renderer, textures, montaHud: H.montaHud, playerSkinId: null, playerEyewearId: null, side: 'E', faction: 'E', enemyFac: 'B',
         currentMap: 'posto_treta', $: () => ({ value: 'SIM' }), testMode: true, TOUCH: false, matchRoster: roster,
         matchWeapons: ['pistol'], economia: false, matchMode: 'dm', sanitizeRounds: () => 5, matchRounds: () => 5,
-        recordMatchStats() {}, trainingEnabled: () => false, sendTrainingFrames() {}, window: globalThis, game: null,
+        recordMatchStats() {}, trainingEnabled: () => false, sendTrainingFrames() {}, window: globalThis, params: new URLSearchParams(), game: null,
       };
       const pending = new Function(...Object.keys(env), `return (async()=>{${block}\n})();`)(...Object.values(env));
       await Promise.allSettled((loads || []).filter(p => p !== gloveBarrier));

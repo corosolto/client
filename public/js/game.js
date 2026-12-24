@@ -715,7 +715,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
   BOT_FAIR, BOT_MOVE2, BOT_CROWD, BOT_SENTIDOS, GUNFEEL, BLOOD, REGEN, REGEN_DELAY, REGEN_RATE,
   HS_MUL, BALL_CLASS, sorteiaRegra, avisa, coneDoDisparo, poseCharacter,
 }), { MOVE2, MANTLE }), { FLASH_ON, NADE_ESTOQUE, NODE_RUNTIME, QS, avisa, skyRadiance, GLTFLoader }), { BLOOD, GUNFEEL, PUNCH }) {
-  constructor({ renderer, textures, sfx, montaHud = null, settings, cenario = null, playerCharId, playerSkinId = null, playerEyewearId = null, playerGloveId = null, playerWeaponSkins = {}, playerKnifeSkinId = null, playerTeam, playerFaction, enemyFaction, nickname, mapId, ctf, arena = false, roundsMax, testMode = false, mobile = false, matchRoster = null, matchWeapons = null, onQuit, onMatchEnd, onTrainingFrames, recordTraining = false, dedicated = false, mpFactory = null, net = null, economia = false, sorteio = null , aoEvento = null}) {
+  constructor({ renderer, textures, sfx, montaHud = null, camera3p = null, settings, cenario = null, playerCharId, playerSkinId = null, playerEyewearId = null, playerGloveId = null, playerWeaponSkins = {}, playerKnifeSkinId = null, playerTeam, playerFaction, enemyFaction, nickname, mapId, ctf, arena = false, roundsMax, testMode = false, mobile = false, matchRoster = null, matchWeapons = null, onQuit, onMatchEnd, onTrainingFrames, recordTraining = false, dedicated = false, mpFactory = null, net = null, economia = false, sorteio = null , aoEvento = null}) {
     super();
     this._sorteio = sorteio;
     this._aoEvento = aoEvento;
@@ -815,6 +815,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     // docs/RIG-PEGA-ARMA.md.
     this.camView = ['first', 'third', 'shoulder'].includes(settings.camView) ? settings.camView : 'first';
     this.playerTP = null;
+    this.camera3p = camera3p;   // ?camera3p=2, montada por quem abre a partida; null é a câmera de sempre
     this.emoteOpen = false; this.emoteCam = null; this._emoteMod = null; this._emoteAtual = null;
     this._tpWeapon = null;
     this._tpDead = false;
@@ -4790,6 +4791,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     this._tpBoomClear = undefined;
     this._tpBoomBlockedGrace = 0;
     this._tpBoomLastBlocked = undefined;
+    this.camera3p?.zera();
     return this._tpShoulderSide;
   }
   setCamView(mode) {
@@ -4800,6 +4802,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     this._tpBoomClear = undefined;
     this._tpBoomBlockedGrace = 0;
     this._tpBoomLastBlocked = undefined;
+    this.camera3p?.zera(this);
     this.settings.camView = mode;
     if (mode !== 'first') this._ensurePlayerTP();
     this._syncCamViewVis();
@@ -4944,6 +4947,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
        enquanto o emote roda (rampa pra nao dar solavanco). */
     this._emoteCamK = (this._emoteCamK || 0) + ((this._emoteAtual ? 1 : 0) - (this._emoteCamK || 0)) * Math.min(1, dt * 5);
     const danca = this._emoteCamK;
+    if (this.camera3p && !shoulder) { this.camera3p.enquadra(this, dt, { eye, anchor, fwd, right, ads, orbita: orbitBlend, danca }); return; }
     const TP_DIST = (shoulder ? 0.85 : 1.7) + 0.35 * rebornHip
       + (shoulder ? 0.30 : 0.50) * ads + (shoulder ? 0.85 : 0) * orbitBlend + 1.5 * danca;
     const TP_UP = shoulder ? 0.10 : 0.18 - 0.14 * rebornHip;
@@ -5065,6 +5069,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     const eWorld = this.ray.intersectObjects(this.world.occluders, false)[0];
     const eHit = eChar && (!eWorld || eChar.distance < eWorld.distance) ? eChar : eWorld;
     if (eHit && eHit.distance < depth - 0.02) point.copy(eHit.point);
+    else this.camera3p?.cruzNoTiro(this, dir, eHit, point);
     // A pose da câmera acabou de mudar neste tick; project() não atualiza a
     // matrixWorldInverse por conta própria. Sem isso a cruz usa o quadro anterior.
     this.camera.updateMatrixWorld(true);
@@ -5282,6 +5287,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
       const z = 1 + PUNCH_ZOOM * Math.min(1, this._punchF);
       if (Math.abs((this.camera.zoom || 1) - z) > 0.0004) { this.camera.zoom = z; this.camera.updateProjectionMatrix(); }
     } else if (this._punchF) { this._punchF = 0; this.camera.zoom = 1; this.camera.updateProjectionMatrix(); }
+    this.camera3p?.aproxima(this, 1 + PUNCH_ZOOM * Math.min(1, this._punchF || 0));
     // LUNETA (G3-R1 — conserto da "faixa preta"). A máscara é um overlay circular de borda
     // escura cuja opacidade acompanha o progresso do zoom (smoothstep). O que quebrava antes
     // não era a máscara e sim a ORDEM: arma e crosshair sumiam no frame do clique, enquanto a
@@ -5314,7 +5320,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
         adsF: this._aimF, bloom: this.bloom, scoped: p.scoped }, WEAPONS[p.weapon]);
       // Piso menor no ADS: a AK agachada já tem cone estreito; com 3 px a
       // primeira rajada ficava quase indistinguível do repouso (3 → 3,3 px).
-      gap = Math.max(2, Math.min(26, Math.tan(spread * 0.5) / Math.tan(this.camera.fov * Math.PI / 360) * innerHeight / 2));
+      gap = Math.max(2, Math.min(26, Math.tan(spread * 0.5) / Math.tan(this.camera.fov * Math.PI / 360) * (this.camera3p?.base ?? 1) * innerHeight / 2));
     }
     this.el.crosshair.style.setProperty('--ch', gap.toFixed(1) + 'px');
     this._updateCrosshairParallax();
