@@ -271,9 +271,14 @@ a regra do cano só vale para mirar e atirar.
   leva em LOD 0. PT18 a PT22, PT29 e PT31 a PT35 cobram isto.
 - **Lobby:** a vitrine usa a mesma pegada, com o clipe `vitrine`: fuzil atravessado no peito e cano para cima. Os clipes
   chegam junto com o personagem, então ele já nasce na pose. Régua: `npm run eval:lobbypegada`.
+- **Armas longas:** os clipes são da AK, e cada arma tem punho, coronha e linha de visada em outro lugar. `js/porte-encaixe.js`
+  diz quanto a mão do gatilho anda para a soleira ficar no ombro e, mirando, a linha de visada cair no olho (na luneta, também de lado); dois ossos do braço levam
+  a mão até lá, sem girá-la. Onde a mão fecha em cada arma está em `js/data/punhos.js`, gerado por `tools/gen-punhos.mjs` a
+  partir da leitura em `tools/eval/punho-ref.json`. Na recarga a mão vai ao pente e ao bolso, mas o pente só sai da arma na AK.
+  Régua: `npm run eval:portelongas`.
 - **Câmera de quem joga:** só no próprio corpo (`ctrl.proprio`) o braço direito abre alguns graus, para as
   costas não taparem a arma. Os outros jogadores não veem esse giro.
-- **Carga:** `porte-curto.js`, `porte-granada.js` e `porte-passada.js` só descem com o mandrake (`carregaPorte`, em
+- **Carga:** `porte-curto.js`, `porte-granada.js`, `porte-passada.js` e `porte-encaixe.js` só descem com o mandrake (`carregaPorte`, em
   `glbchars.js`), por causa do teto de requisições de `eval:bootorcamento`; PT38 e PC7 cobram.
 - **Pistola e faca** (`js/porte-curto.js`, só mandrake): as pernas são as do jogo e do quadril para cima entram camadas
   de `models/anims/porte-curto.glb`. Parado e andando as duas mãos seguram a pistola na cintura; mirando os braços
