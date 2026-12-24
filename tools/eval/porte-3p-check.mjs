@@ -89,7 +89,7 @@ const MUTANTES = {
 if (process.argv.includes('--self-test')) {
   let ruins = 0; const roda = (a) => spawnSync(process.execPath, ['--no-warnings', process.argv[1], ...a], { encoding: 'utf8', env: process.env });
   const casos = [[[], 0, null], [['--porte=0'], 1, null], ...Object.entries(MUTANTES).map(([n, [pt]]) => [[`--mutante=${n}`], 1, pt])];
-  for (const [a, quer, pt] of casos) { const r = roda(a), certo = r.status === quer && (!pt || new RegExp(`XX ${pt} `).test(r.stdout)); if (!certo) ruins++; console.log(`${certo ? 'ok' : 'XX'} ${(a[0] || 'normal').padEnd(30)} saiu ${r.status}${pt ? `, tem de morder ${pt}` : ''}`); if (!certo) console.log(r.stdout.slice(-900), r.stderr.slice(-600)); }
+  for (const [a, quer, pt] of casos) { const r = roda(a), certo = r.status === quer && (!quer || /^REPROVADO/m.test(r.stdout)) && (!pt || new RegExp(`XX ${pt} `).test(r.stdout)); if (!certo) ruins++; console.log(`${certo ? 'ok' : 'XX'} ${(a[0] || 'normal').padEnd(30)} saiu ${r.status}${pt ? `, tem de morder ${pt}` : ''}`); if (!certo) console.log(r.stdout.slice(-900), r.stderr.slice(-600)); }
   process.exit(ruins ? 1 : 0);
 }
 const { createCharacterRuntime } = await imp('tools/eval/character-model-node.mjs'), { characterAssets } = await imp('tools/eval/character-assets-node.mjs');
