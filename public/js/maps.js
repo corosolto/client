@@ -115,7 +115,7 @@ export const MAPS = {
     propsComplete: true, props: [],
     ambience: ['rat', 'pigeonGround'],
   },
-  praca_poderes_hd: { name: 'Praça dos Três Poderes HD', ctfMode: true, props: [] },
+  praca_poderes_hd: { name: 'Praça dos Três Poderes HD', ctfMode: true, props: ['justica'] },
 };
 
 /* Módulo de cada mapa: import dinâmico, memoizado. `build` e `preload` só existem
@@ -174,7 +174,7 @@ const EXPORTS = {
   vila_da_mata: {build:'buildVilaDaMata',props:'VILA_DA_MATA_PROPS',preload:'preloadJavaporcos'},
   operacao_flavio: { build: 'buildOperacaoFlavio', props: 'OPERACAO_FLAVIO_PROPS', preload: 'preloadOperacaoFlavio' },
   penitenciaria: { build: 'buildPenitenciaria', props: 'PENITENCIARIA_PROPS', ambience: 'PENITENCIARIA_AMBIENCE', preload: 'preloadTrechoNorte' },
-  praca_poderes_hd: { build: 'buildBrasiliaHd', props: 'BRASILIA_HD_PROPS' },
+  praca_poderes_hd: { build: 'buildBrasiliaHd', props: 'BRASILIA_HD_PROPS', preload: 'preloadBrasiliaHd' },
 };
 
 const _igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
