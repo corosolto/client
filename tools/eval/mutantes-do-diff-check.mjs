@@ -7,11 +7,12 @@
                   ela cita, na pasta que ela varre ou no comando dela põe os mutantes dela na lista;
                   documento que ninguém cita não põe; mexer no runner põe todos
      MD2 RUNNER   fora da lista roda só a régua, e ela ainda reprova; na lista, sem lista ou com lista
-                  ilegível roda tudo; passo que é só mutante nunca é pulado
+                  ilegível roda tudo; passo que é só mutante nunca é pulado; a lista é do
+                  runner, e nenhum passo a herda
      MD3 CI       a lista só nasce em PR para o staging, some se o cálculo falhar e chega aos jobs
 
    MUTANTES: sem-import, sem-citacao, sem-pasta, comando-ignorado (MD1), ilegivel-pula,
-   ignora-a-lista (MD2), lista-na-main, falha-calada (MD3).
+   ignora-a-lista, lista-vaza (MD2), lista-na-main, falha-calada (MD3).
    uso: node tools/eval/mutantes-do-diff-check.mjs [--mutante=<nome>|--mutantes] */
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -29,6 +30,7 @@ const MUTANTES = {
   'comando-ignorado': ['MD1', 'mutantes-do-diff.mjs', 'if (scriptsAntes?.[nome] !== script) return true;', ''],
   'ilegivel-pula': ['MD2', 'mutantes-do-diff.mjs', '  return null;\n}\n\nif (process.argv[1]', '  return new Set();\n}\n\nif (process.argv[1]'],
   'ignora-a-lista': ['MD2', 'runner.mjs', '!comMutantes.has(p) && ', ''],
+  'lista-vaza': ['MD2', 'runner.mjs', 'delete process.env.MUTANTES_DO_DIFF;', ''],
   'lista-na-main': ['MD3', 'ci.yml', "if: github.event_name == 'pull_request' && github.base_ref == 'staging'", "if: github.event_name == 'pull_request'"],
   'falha-calada': ['MD3', 'ci.yml', '|| { rm -f "$lista"; ', '|| { '],
 };
@@ -86,7 +88,7 @@ try {
 
   const caixa = path.join(tmp, 'caixa');
   mkdirSync(caixa);
-  writeFileSync(path.join(caixa, 'regua.mjs'), `import { appendFileSync } from 'node:fs'; appendFileSync('rastro', process.argv[2] ?? 'regua'); process.exit(process.env.REPROVA && !process.argv[2] ? 1 : 0);`);
+  writeFileSync(path.join(caixa, 'regua.mjs'), `import { appendFileSync } from 'node:fs'; appendFileSync('rastro', (process.argv[2] ?? 'regua') + (process.env.MUTANTES_DO_DIFF ? '+lista' : '')); process.exit(process.env.REPROVA && !process.argv[2] ? 1 : 0);`);
   writeFileSync(path.join(caixa, 'package.json'), JSON.stringify({ scripts: { a: 'node regua.mjs && node regua.mjs --mutante=x', soMutante: 'node regua.mjs --mutantes' } }));
   writeFileSync(path.join(caixa, 'boa.json'), '{"comMutantes":[]}');
   const roda = (passo, lista, env = {}) => {
