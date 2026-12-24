@@ -249,15 +249,18 @@ function baixaQuadril(hips, pernas, m, ctrl) {
   hips.updateWorldMatrix(true, true);
   const pes = pernas.map(([, , pe]) => [pe.getWorldPosition(V3()), pe.getWorldQuaternion(new THREE.Quaternion())]);
   hips.parent.worldToLocal(hips.getWorldPosition(_v).setY(_v.y - m)); hips.position.copy(_v); hips.updateWorldMatrix(false, true);
-  pernas.forEach(([coxa, canela, pe], i) => {
-    const S = coxa.getWorldPosition(V3()), J = canela.getWorldPosition(V3()), T = pe.getWorldPosition(V3()), [alvo, giro] = pes[i];
-    const a = S.distanceTo(J), b = J.distanceTo(T), eixo = alvo.clone().sub(S), d = Math.min(eixo.length(), (a + b) * 0.999), x = (a * a - b * b + d * d) / (2 * d); eixo.normalize();
-    const bico = V3(0, 1, 0).applyQuaternion(giro).setY(0).normalize(), frente = J.clone().sub(S); frente.addScaledVector(eixo, -frente.dot(eixo)); if (frente.dot(bico) < ESTICADO_M) frente.copy(bico).addScaledVector(eixo, -bico.dot(eixo));
-    const joelho = S.clone().addScaledVector(eixo, x).addScaledVector(frente.normalize(), Math.sqrt(Math.max(0, a * a - x * x)));
-    for (const o of [coxa, canela, pe]) ctrl._guardarTpPose(o);
-    giraNoMundo(coxa, J.sub(S), joelho.clone().sub(S)); giraNoMundo(canela, pe.getWorldPosition(T).sub(joelho), alvo.clone().sub(joelho));
-    pe.quaternion.copy(pe.parent.getWorldQuaternion(_q).invert().multiply(giro)); pe.updateWorldMatrix(false, true);
-  });
+  pernas.forEach((perna, i) => { const [alvo, giro] = pes[i]; alcanca(perna, alvo, giro, ctrl, V3(0, 1, 0).applyQuaternion(giro).setY(0).normalize()); });
+}
+
+// dois ossos até `alvo` com a ponta no `giro` de mundo; a junta dobra no plano em que já dobrava, ou para `bico` se estiver esticada
+function alcanca([coxa, canela, pe], alvo, giro, ctrl, bico = null) {
+  const S = coxa.getWorldPosition(V3()), J = canela.getWorldPosition(V3()), T = pe.getWorldPosition(V3());
+  const a = S.distanceTo(J), b = J.distanceTo(T), eixo = alvo.clone().sub(S), d = Math.min(eixo.length(), (a + b) * 0.999), x = (a * a - b * b + d * d) / (2 * d); eixo.normalize();
+  const frente = J.clone().sub(S); frente.addScaledVector(eixo, -frente.dot(eixo)); if (bico && frente.dot(bico) < ESTICADO_M) frente.copy(bico).addScaledVector(eixo, -bico.dot(eixo));
+  const joelho = S.clone().addScaledVector(eixo, x).addScaledVector(frente.normalize(), Math.sqrt(Math.max(0, a * a - x * x)));
+  for (const o of [coxa, canela, pe]) ctrl._guardarTpPose(o);
+  giraNoMundo(coxa, J.sub(S), joelho.clone().sub(S)); giraNoMundo(canela, pe.getWorldPosition(T).sub(joelho), alvo.clone().sub(joelho));
+  pe.quaternion.copy(pe.parent.getWorldQuaternion(_q).invert().multiply(giro)); pe.updateWorldMatrix(false, true);
 }
 
 // giro da mão no espaço da arma: dedos em volta do pente, polegar para o receptor
