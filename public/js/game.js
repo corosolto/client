@@ -6051,7 +6051,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     if (!next?.group) return false;
     if (oldGroup) {
       next.group.position.copy(oldGroup.position);
-      next.group.quaternion.copy(oldGroup.quaternion);
+      next.group.rotation.copy(oldGroup.rotation);   // pelo quaternion, yaw além de 90° voltava como 0 e o quadril girava
       next.group.scale.copy(oldGroup.scale);
       next.group.visible = oldGroup.visible;
       this.scene.remove(oldGroup);
