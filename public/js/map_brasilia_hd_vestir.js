@@ -11,7 +11,7 @@ import { espelhosDagua } from './map_brasilia_hd_agua.js';
 import { saloes } from './map_brasilia_hd_saloes.js';
 import { marcasDaPraca, malhaDeMarcas, forcaDaMarca, postosDosMiudos } from './map_brasilia_hd_miudos.js';
 import { luzesDaNoite } from './map_brasilia_hd_noite.js';
-import { panoDaBandeira, chamaDaPira, texturaBandeira } from './map_brasilia_hd_vivos.js';
+import { panoDaBandeira, panosDeCaptura, chamaDaPira, texturaBandeira } from './map_brasilia_hd_vivos.js';
 
 /* Árvore da praça nunca vira carta: são poucas, e a carta fica bege contra o prédio branco. */
 const NIVEIS = ['', '-medio', '-medio'];
@@ -113,6 +113,7 @@ export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm, ele
     pano.malha.position.set(96, 53.2, -26.45); pano.malha.rotation.y = 0.5; root.add(pano.malha); relogios.push(pano); desfazer.push(pano.desfaz);
   }
   if (vestidos.has('pira')) { const chama = chamaDaPira(); chama.malha.position.set(80, 9.745, -3.42); root.add(chama.malha); relogios.push(chama); desfazer.push(chama.desfaz); }
+  const captura = panosDeCaptura(); relogios.push(captura); desfazer.push(captura.desfaz);
 
   /* Volume e peça dividem o mesmo plano em paredes inteiras: o volume recua no teste de profundidade e a peça ganha. */
   const recuados = new Map(), atras = (mat) => {
@@ -120,7 +121,7 @@ export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm, ele
     return recuados.get(mat);
   };
   return {
-    vestidos, seguraTiro, estatua: acervo.cenas.has('espera'), soTronco,
+    vestidos, seguraTiro, captura, estatua: acervo.cenas.has('espera'), soTronco,
     materialDoVolume(nome, lugar) {
       const polido = nome === 'piso' && salas.pisoDo(lugar); if (polido) return { chave: `piso-${lugar}`, mat: polido, metros: 6 };
       if (nome === 'blindado') return salas.blindagem(lugar);
