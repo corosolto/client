@@ -34,6 +34,7 @@ eval:tppistola-giro
 eval:partida-independente
 eval:tpguardamao
 eval:tpcotovelo
+eval:tpquadril180
 eval:ci-sem-dono
 eval:camadas
 eval:partida-contra:prova
