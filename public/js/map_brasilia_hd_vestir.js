@@ -1,0 +1,109 @@
+/* Veste a planta cinza com as peças prontas. Lugar vestido sai da massa cinza; colisão, rota e chão continuam na tabela. */
+import * as THREE from 'three';
+import { MANCHA, kitDeMateriais, montaPeca } from './map_brasilia_hd_pecas.js';
+import { postosDasPecas, postosDasArvores, postosDoHorizonte, postosDoCinturao } from './map_brasilia_hd_postos.js';
+import { pisoDePedra, areaLisa, comMancha } from './map_brasilia_hd_chao.js';
+import { bosque } from './map_brasilia_hd_arvores.js';
+import { espelhosDagua } from './map_brasilia_hd_agua.js';
+import { saloes } from './map_brasilia_hd_saloes.js';
+import { placeProp } from './mapprops.js';
+import { marcasDaPraca, malhaDeMarcas, forcaDaMarca, postosDosMiudos } from './map_brasilia_hd_miudos.js';
+import { panoDaBandeira, chamaDaPira, texturaBandeira } from './map_brasilia_hd_vivos.js';
+
+/* Árvore da praça nunca vira carta: são poucas, e a carta fica bege contra o prédio branco. */
+const NIVEIS = ['', '-medio', '-medio'];
+const topo = (v, extra = 0) => ({ x0: v.x0, x1: v.x1, z0: v.z0, z1: v.z1, y: v.y1 + extra });
+
+/* Volume reto que fica: o material do kit entra com o ladrilho em metros, pelo lado que a face olha. */
+const PANO = { piso: 'chao-laje-clara', branco: 'marmore', baixo: 'marmore', escuro: 'granito', madeira: 'madeira', sebe: 'sebe', bronze: 'bronze-candangos' };
+const METROS = { marmore: 3, granito: 2.4, madeira: 1.8, sebe: 1.5, 'bronze-candangos': 2, 'chao-laje-clara': 4, 'chao-guia': 1 };
+export function uvEmMetros(geo, metros) {
+  const p = geo.attributes.position, n = geo.attributes.normal, uv = new Float32Array(p.count * 2);
+  for (let k = 0; k < p.count; k++) {
+    const nx = Math.abs(n.getX(k)), ny = Math.abs(n.getY(k)), nz = Math.abs(n.getZ(k)), x = p.getX(k), y = p.getY(k), z = p.getZ(k);
+    const [u, v] = ny >= nx && ny >= nz ? [x, z] : nx >= nz ? [z, y] : [x, y];
+    uv[2 * k] = u / metros; uv[2 * k + 1] = v / metros;
+  }
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+}
+
+export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm }) {
+  const kit = kitDeMateriais(acervo, ambiente), por = Object.fromEntries(lugares.map((l) => [l.id, l]));
+  const vestidos = new Set(), seguraTiro = [], salas = saloes(kit), desfazer = [() => kit.desfaz(), () => salas.desfaz()], relogios = [];
+  const poe = (geo, mat, nome) => { const m = new THREE.Mesh(geo, mat); m.name = nome; m.receiveShadow = true; root.add(m); desfazer.push(() => { m.removeFromParent(); geo.dispose(); }); return m; };
+
+  for (const [id, postos] of Object.entries(postosDasPecas(lugares))) {
+    const cena = acervo.cenas.get(id); if (!cena) continue;
+    const p = montaPeca(id, cena, kit, postos); salas.veste(id, p.grupo);
+    root.add(p.grupo); seguraTiro.push(...p.seguraTiro); desfazer.push(p.desfaz); vestidos.add(id === 'sebe' ? 'sebes' : id);
+  }
+
+  const { ficha } = kit, mancha = kit.textura(MANCHA), chaoDe = (n) => comMancha(kit.material(`chao-${n}`), mancha, ficha[`chao-${n}`].sujeira);
+  const { pedra, junta } = pisoDePedra(por.terreno.volumes.filter((v) => v.mat === 'piso').map((v) => topo(v)), ficha['chao-pedra-portuguesa'].metros, ficha['chao-junta-cimento'].metros);
+  const chao = [
+    poe(pedra, chaoDe('pedra-portuguesa'), 'hd-chao-pedra'), poe(junta, chaoDe('junta-cimento'), 'hd-chao-junta'),
+    poe(areaLisa([...por.terreno.volumes.filter((v) => v.mat === 'cerrado'), ...por.jardins.volumes].map((v) => topo(v)), ficha['chao-grama-seca'].metros), chaoDe('grama-seca'), 'hd-chao-grama'),
+    poe(areaLisa(por.vias.volumes.filter((v) => v.mat === 'asfalto').map((v) => topo(v, 0.004)), ficha['chao-asfalto'].metros), chaoDe('asfalto'), 'hd-chao-asfalto'),
+  ];
+  seguraTiro.push(...chao);
+  for (const id of ['terreno', 'jardins']) vestidos.add(id);
+
+  const pecaSolta = (id, postos) => {
+    const cena = acervo.cenas.get(id); if (!cena || !postos.length) return;
+    const p = montaPeca(id, cena, kit, postos.map((o) => ({ ...o, y: alturaEm(o.x, o.z) })));
+    p.grupo.traverse((o) => { o.userData.nonSolidSurface = true; }); root.add(p.grupo); desfazer.push(p.desfaz);
+  };
+  for (const [id, postos] of Object.entries(postosDosMiudos(lugares))) pecaSolta(id, postos);
+  const cheios = [...lugares.flatMap((l) => l.colisores), ...['vias', 'jardins', 'espelhos-dagua'].flatMap((id) => por[id].volumes)];
+  const livre = (x, z, f) => Math.abs(alturaEm(x, z)) < 0.02 && !cheios.some((c) => x > c.x0 - f && x < c.x1 + f && z > c.z0 - f && z < c.z1 + f);
+  const plantas = postosDasArvores(lugares), marcas = marcasDaPraca(lugares, livre, [...plantas['arvore-cerrado'], ...plantas['arvore-cerrado-b']]);
+  if (ficha.marcas) {
+    const tinta = kit.material('marcas'); Object.assign(tinta, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }); forcaDaMarca(tinta);
+    poe(malhaDeMarcas(marcas, ficha.marcas.recortes, (x, z) => alturaEm(x, z) + (por.jardins.volumes.some((v) => x > v.x0 && x < v.x1 && z > v.z0 && z < v.z1) ? 0.05 : 0)), tinta, 'hd-marcas').userData.nonSolidSurface = true;
+  }
+
+  const bosques = [];
+  const planta = (id, niveis, postos, perto) => {
+    const cenas = niveis.map((n) => acervo.cenas.get(id + n)); if (cenas.some((c) => !c)) return;
+    const b = bosque(cenas, kit, postos, id, perto); root.add(b.grupo); bosques.push(b); desfazer.push(b.desfaz);
+  };
+  for (const [id, postos] of Object.entries(plantas)) planta(id, NIVEIS, postos);
+  const soTronco = bosques.length === 3;
+  for (const [id, postos] of Object.entries(postosDoHorizonte())) planta(id, ['-medio', '-medio', '-longe'], postos, 0);
+  if (acervo.cenas.get('cinturao')) {
+    const fita = montaPeca('cinturao', acervo.cenas.get('cinturao'), kit, postosDoCinturao());
+    fita.grupo.traverse((o) => { o.castShadow = o.receiveShadow = false; }); root.add(fita.grupo); desfazer.push(fita.desfaz);
+  }
+  /* O nível de detalhe segue a câmera que desenha, seja a do jogador, a do espectador ou a de foto. */
+  pedra.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4);
+  const agua = espelhosDagua(por['espelhos-dagua'].volumes.filter((v) => v.mat === 'agua'), { normal: kit.textura(ficha.agua.normal), sol });
+  root.add(agua.grupo); relogios.push(agua); desfazer.push(agua.desfaz);
+  let palco = null;
+  chao[0].onBeforeRender = (renderer, cena, camera) => { if (camera.isPerspectiveCamera) for (const b of bosques) b.reparte(camera.position); palco ||= { renderer, cena }; };
+  /* Fora do desenho do quadro: lá dentro o Three converte a foto errada. Só o mapa sai nela, senão jogador e arma ficam congelados no reflexo. */
+  const fotografa = ({ renderer, cena }) => {
+    const somem = cena.children.filter((o) => o !== root && !o.isLight && o.visible);
+    for (const o of somem) o.visible = false;
+    try { if (agua.pronta) salas.fotografa(renderer, cena); else agua.fotografa(renderer, cena); } finally { for (const o of somem) o.visible = true; }
+  };
+
+  if (vestidos.has('mastro')) {
+    const pano = panoDaBandeira({ textura: texturaBandeira() });
+    pano.malha.position.set(96, 53.2, -26.45); pano.malha.rotation.y = 0.5; root.add(pano.malha); relogios.push(pano); desfazer.push(pano.desfaz);
+  }
+  if (vestidos.has('pira')) { const chama = chamaDaPira(); chama.malha.position.set(80, 9.745, -3.42); root.add(chama.malha); relogios.push(chama); desfazer.push(chama.desfaz); }
+
+  const [ex, , ez] = por.justica.origem, estatua = placeProp('justica', { x: ex, y: 0.8, z: ez, targetH: 3.63, ry: Math.PI });
+  if (estatua) { root.add(estatua); estatua.traverse((o) => { if (o.isMesh) seguraTiro.push(o); }); desfazer.push(() => estatua.removeFromParent()); }
+
+  return {
+    vestidos, seguraTiro, estatua, soTronco,
+    materialDoVolume(nome, lugar) {
+      const polido = nome === 'piso' && salas.pisoDo(lugar); if (polido) return { chave: `piso-${lugar}`, mat: polido, metros: 6 };
+      if (nome === 'blindado') return salas.blindagem(lugar);
+      const n = lugar === 'vias' || (lugar === 'espelhos-dagua' && nome === 'baixo') ? 'chao-guia' : PANO[nome]; return n ? { chave: n, mat: n === 'chao-guia' ? chaoDe('guia') : kit.material(n), metros: METROS[n] } : null;
+    },
+    update(dt) { for (const r of relogios) r.update(dt); if (palco && !salas.pronta) fotografa(palco); },
+    desfaz() { for (const f of desfazer.reverse()) f(); },
+  };
+}
