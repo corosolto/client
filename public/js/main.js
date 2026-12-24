@@ -2197,6 +2197,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   } catch (e) { console.error('preload da partida falhou parcialmente', e); }
   if (lancamentoPerdeu(meuLancamento)) return;
   if (sessao) await preloadMapProps(mapaPartida.props || [], { required: true });
+  const camera3p = params.has('camera3p') ? await import('./camera3p.js').then((m) => m.camera3pNova()).catch(() => null) : null;   // sem a chave o boot não baixa a câmera
   if (introAbort.signal.aborted || lancamentoPerdeu(meuLancamento)) return;
   if (ehMapaJavaporcos((typeof mapaLancamento !== 'undefined' ? mapaLancamento : currentMap)) && !continuaPartida && (!testMode || params.get('hordeintro') === '1')) {
     window.__gameLaunch?.ready('partida');
@@ -2213,7 +2214,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
     /* MP: o servidor manda no tamanho — sobrescreve AMBOS os campos do formato local
        (o allyBots/enemyBots do save não pode vencer o teamSize da sala). */
     settings: settingsDaPartida, cenario: sessao || typeof cenarioLancamento === 'undefined' ? null : cenarioLancamento,
-    renderer, textures, sfx, montaHud,
+    renderer, textures, sfx, montaHud, camera3p,
     playerCharId: charId, playerSkinId, playerEyewearId, playerGloveId, playerWeaponSkins, playerKnifeSkinId, playerTeam: side, playerFaction: faction, enemyFaction: enemyFac, mapId: (typeof mapaLancamento !== 'undefined' ? mapaLancamento : currentMap),
     nickname: $('nick-input').value, testMode, mobile: TOUCH, matchRoster, matchWeapons, economia,
     ctf: MAPS[(typeof mapaLancamento !== 'undefined' ? mapaLancamento : currentMap)].objectiveMode ? false : (typeof modoLancamento !== 'undefined' ? modoLancamento : matchMode) === 'ctf',
