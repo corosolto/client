@@ -1170,7 +1170,7 @@ export function buildCharacterModel(def, opts = {}) {
 
   // Skins assam contato no próprio clipe; offsets da base têm outro rig.
   const ctrl = new CharController(mixer, actions, group, headBone, head, skin ? def.skinId : def.id, model, def.id);
-  const porteCurto = withWeapon && _porte && porteCurtoLigado(def, skin, opts.weaponId), comPorte = withWeapon && _porte && porteLigado(def, skin, opts.weaponId) || porteCurto;   // com a chave, a vitrine usa a pegada do jogo
+  const porteCurto = withWeapon && _porte && porteCurtoLigado(def, skin, opts.weaponId), comPorte = withWeapon && _porte && porteLigado(def, skin, opts.weaponId) || porteCurto;   // a vitrine usa a pegada do jogo
   ctrl.previewWalkfire = opts.preview === true && !comPorte;
   ctrl.shadow = shadow;   // antes do settle loop abaixo (ctrl.update já a atualiza)
   // Arma de 1 mão (pistol/deagle/revolver38/knife): usa idle1h/walk1h quando carregados.

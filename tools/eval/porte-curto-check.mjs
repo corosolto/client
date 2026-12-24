@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Pistola, faca e granada na mão do mandrake em 3ª pessoa, com `?porte=1234`. Monta o corpo real em Node, sem browser.
+/* Pistola, faca e granada na mão do mandrake em 3ª pessoa. Monta o corpo real em Node, sem browser.
    uso: STUDIO_PACK_ROOT=... node tools/eval/porte-curto-check.mjs [--porte=0] [--mutante=nome] [--self-test]
    POR QUE EXISTE (24/12/2026): o Ruben testou a prévia e escreveu que "na pose de idle ou com pistola ele fica com a outra mao de
    lado saindo pelo outro lado e esquisito, o recarregar da pistola tb é esquisito". A chave só valia para a AK. `--porte=0` mede o jogo
@@ -14,7 +14,7 @@
    - PC5 na câmera de quem joga a arma aparece ao menos o que aparece hoje, em cada cena (a regra de PT24).
    - PC6 nada salta: a troca de pose mais rápida é a da mira, 100 ms; levar a mão por 70 cm nesse tempo com partida e chegada suaves muda a velocidade
      dela em até 6 x 70 / 6² = 11,7 cm por quadro. Corte 12. Hoje dá trancos de 48 a 71 ao andar, parar e recarregar.
-   - PC7 quem não usa a chave não baixa nada a mais: os módulos novos ficam fora da cadeia de `import` de main.js. O boot mede de 334 a 338
+   - PC7 o boot não baixa nada a mais: os módulos novos ficam fora da cadeia de `import` de main.js. O boot mede de 334 a 338
      requisições e o teto é 340 (boot-orcamento-check.mjs); com os cinco dentro dele chegou a 341.
    - PC8 a mão do gatilho fechada no punho da pistola, parado, recarregando, mirando e no lobby, como PT37 no fuzil: falange a no máximo 1 cm dele, dedo
      fechado em 90° ou mais (em pistola-parado.png os três dobram na frente do punho e nenhum segue reto), polegar além da face esquerda, x=1,9, e indicador
@@ -112,7 +112,7 @@ const olho = () => p.osso('Head').localToWorld(V(-0.032, 0.08, 0.09).divideScala
 // PC7
 { const vistos = new Set(), fila = ['main.js'], novos = /^(porte-(curto|curto-dados|granada|passada)|camera3p)\.js$/;
   while (fila.length) { const f = fila.pop(); if (vistos.has(f) || !fs.existsSync(`public/js/${f}`)) continue; vistos.add(f); let s = fs.readFileSync(`public/js/${f}`, 'utf8'); if (mutante?.[1] === `js/${f}`) s = s.replace(mutante[2], mutante[3]); for (const [, x] of s.matchAll(/(?:^|\n)\s*(?:import|export)\s(?:[^;'"]*?from\s+)?['"]\.\/([^'"]+)['"]/g)) fila.push(x); }
-  const dentro = [...vistos].filter((f) => novos.test(f)); regra('PC7', vistos.size > 100 && vistos.has('porte3p.js') && !dentro.length, `dos ${vistos.size} módulos que o boot baixa, os que são só da chave: ${dentro.join(', ') || 'nenhum'} (nenhum)`); }
+  const dentro = [...vistos].filter((f) => novos.test(f)); regra('PC7', vistos.size > 100 && vistos.has('porte3p.js') && !dentro.length, `dos ${vistos.size} módulos que o boot baixa, os que são só da postura: ${dentro.join(', ') || 'nenhum'} (nenhum)`); }
 // PC8
 { const v = await monta(CHAVE, { arma: 'pistol', preview: true, mutante: [JOGO, MENU].includes(mutante?.[1]) ? null : mutante }), lobby = medidas(v), mao = (k) => maoDoGatilho(k, k.regiao((q) => q.y < 0.2 && q.y > -9 && q.z < 1.8)), l = [];
   await new Promise((r) => setTimeout(r, 120)); lobby.anda(150); p.anda(200); l.push(mao(p)); c.reload(1.6); p.anda(30); l.push(mao(p)); p.anda(180); p.anda(60, 0, ALVO); l.push(mao(p)); p.anda(120); l.push(mao(lobby));

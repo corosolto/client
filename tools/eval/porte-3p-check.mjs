@@ -1,4 +1,4 @@
-/* PT: arma na mão em 3ª pessoa, mandrake com AK (`public/js/porte3p.js`), ligada por `?porte=1234`. Monta o corpo real em Node, sem browser.
+/* PT: arma na mão em 3ª pessoa, mandrake com AK (`public/js/porte3p.js`). Monta o corpo real em Node, sem browser.
    uso: STUDIO_PACK_ROOT=... node tools/eval/porte-3p-check.mjs [--porte=1234] [--mutante=nome] [--self-test] [--tabela]
    Com `--porte=0` mede o jogo de hoje, que tem de reprovar.
    Procedência dos limiares (pranchas aprovadas em 23/12/2026, corosolto/_artifacts/referencia-de-pose-20261223):
@@ -40,7 +40,7 @@
      clipe, o corpo caído derivava 0,021° em 20 s; corte no meio, 0,01°.
    - PT26 os alvos de forma da mão são só do corpo com AK: a malha é a mesma em todos os mandrakes, inclusive no de quem troca de arma, e o
      three para o quadro inteiro (WebGLMorphtargets.update) quando a geometria tem alvos e o corpo não tem pesos.
-   - PT27 a chave fica desligada por padrão, e sem o passo 1 os outros não ligam (nasceu PT15).
+   - PT27 a postura nasce ligada; `?porte=0` volta ao jogo de antes, e sem o passo 1 os outros não ligam (nasceu PT15).
    As cláusulas a partir de PT28 saíram da avaliação cega que a etapa 4 perdeu para a 3 (avaliacao-cega-20261224-b/VEREDITO.md): reprovam em 88395b77c.
    - PT28 coronha no ombro: aprovadas/mandrake-fuzil-mirando-angulos.png, soleira em x=808 e braço de x=764 a 808 em y=230 (centro 786): 22 px a
      5,33 px/cm = 4,1 cm à frente da junta. A etapa 4 ficava a 9,5; corte no meio, 6,8. PT23 só olhava o lado e deixou passar.
@@ -139,15 +139,16 @@ const MUTANTES = {
   'indicador-dobrado': ['PT37', MAOS_JS, 'pose: [[-4, 4, 3, 14]', 'pose: [[-4, 34, 23, 14]'],
   'polegar-de-ca': ['PT37', MAOS_JS, 'poseDedao: [62, 30, -22, 14, -14]', 'poseDedao: [0, 0, 0, 0, 0]'],
   'vaza-no-elenco': ['PT6', PORTE, "TODOS ? ", "true ? "],
-  'liga-sozinho': ['PT27', PORTE, "?? '0'", "?? '1234'"],
+  'nasce-desligada': ['PT27', PORTE, "?? '1234'", "?? '0'"],
+  'zero-nao-desliga': ['PT27', PORTE, "qp.get('porte') ?? '1234'", "'1234'"],
   'passo-1-opcional': ['PT27', PORTE, 'PORTE_NA_URL = liga(1);', 'PORTE_NA_URL = /[1-4]/.test(PASSOS);'],
   'corrida-salta': ['PT16', GLB, "n === 'sprint_rifle'", 'false'],
   'nunca-desce': ['PT16', GLB, "import('./porte-passada.js')", "Promise.reject(new Error('sem rede'))"],
   'ombro-duro': ['PT17', PORTE, 'if (clip) ctrl.actions[nome]', "if (clip) for (const t of clip.tracks) if (/^Spine/.test(t.name)) t.values.forEach((_, i, v) => { v[i] = v[i % 4]; }); if (clip) ctrl.actions[nome]"],
   'cotovelo-torcido': ['PT30', PORTE, 'if (clip) ctrl.actions[nome]', "if (clip && nome === 'sprint_rifle') { const q = new THREE.Quaternion(), g = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 1.2), v = clip.tracks.find((t) => t.name === 'RightForeArm.quaternion').values; for (let i = 0; i < v.length; i += 4) q.fromArray(v, i).multiply(g).toArray(v, i); } if (clip) ctrl.actions[nome]"],
   'cotovelo-no-colete': ['PT30', PORTE, 'if (clip) ctrl.actions[nome]', "if (clip && nome === 'sprint_rifle') { const q = new THREE.Quaternion(), g = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), 0.5), v = clip.tracks.find((t) => t.name === 'RightArm.quaternion').values; for (let i = 0; i < v.length; i += 4) q.fromArray(v, i).premultiply(g).toArray(v, i); } if (clip) ctrl.actions[nome]"],
-  'remoto-de-cano-baixo': ['PT39', PORTE, ' || !!c.miraDesconhecida', ''],
   'desce-com-todos': ['PT38', GLB, 'if (ids.some(temPorte)) await', 'await'],
+  'remoto-de-cano-baixo': ['PT39', PORTE, ' || !!c.miraDesconhecida', ''],
   'desce-sempre': ['PT38', GLB, "export const carregaPorte = () => (_porteCarga ??= Promise.all([import('./porte-curto.js'), import('./porte-granada.js'), import('./porte-passada.js')])", "import * as fixa from './porte-passada.js';\nexport const carregaPorte = () => (_porteCarga ??= Promise.all([import('./porte-curto.js'), import('./porte-granada.js'), Promise.resolve(fixa)])"],
 };
 if (process.argv.includes('--self-test')) {
@@ -398,9 +399,9 @@ const ve = (cam, W = LADO, H = LADO) => retrato({ THREE, grupo: c.group, arma: g
 // PT6: o resto do elenco e das armas não ganha o controlador
 const fora = []; for (const [id, arma] of [['padati', 'ak'], ['lobisomem', 'ak'], ['mandrake', 'awp'], ['skin', 'ak']]) { try { const m = await monta('?porte=1234', id, arma); fora.push([`${id}/${arma}`, !!m.c.porte]); } catch (e) { fora.push([`${id}/${arma} (${e.message.slice(0, 40)})`, null]); } }
 regra('PT6', fora.every(([, p]) => p === false), `fora da prova: ${fora.map(([n, p]) => `${n} ${p === null ? 'não montou' : p ? 'COM porte' : 'sem'}`).join(', ')}`);
-// PT27: sem a chave na URL, ou sem o passo 1 que segura os outros, o jogo é o de hoje; até os outros jogadores verem quem está mirando
-{ const ligados = []; for (const busca of ['', '?porte=2', '?porte=34', '?porte=t']) if ((await monta(busca)).c.porte) ligados.push(busca || 'sem ?porte');
-  regra('PT27', !ligados.length, `sem o passo 1 na URL, mandrake/ak ${ligados.length ? `COM porte em: ${ligados.join(', ')}` : 'sem porte'}`); }
+// PT27: sem nada na URL a postura está ligada; com `?porte=0`, ou sem o passo 1 que segura os outros, o jogo é o de antes
+{ const ligados = [], padrao = !!(await monta('')).c.porte; for (const busca of ['?porte=0', '?porte=2', '?porte=34', '?porte=t']) if ((await monta(busca)).c.porte) ligados.push(busca);
+  regra('PT27', padrao && !ligados.length, `sem nada na URL, mandrake/ak ${padrao ? 'com' : 'SEM'} porte; sem o passo 1, ${ligados.length ? `COM porte em: ${ligados.join(', ')}` : 'sem porte'}`); }
 // PT39: parado, andando e correndo, contra a pose de quem mira de verdade
 { const canos = async (prepara, alvo) => { const { THREE: T, c: b } = await monta('?porte=1234'), l = []; prepara(b); let arma; b.tpMount.mount.traverse((o) => { if (/^arma-(glb|caixa)$/.test(o.name) && !arma) arma = o; });
     for (const v of [0, 2.4, 5.35]) { for (let i = 0; i < 150; i++) b.update(DT, v > 0.05 ? 1 : 0, alvo, v, false, 0); b.group.updateMatrixWorld(true); l.push(Math.asin(new T.Vector3(0, 0, 1).transformDirection(arma.matrixWorld).y) * G); } return l; };

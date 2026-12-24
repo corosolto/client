@@ -1166,7 +1166,7 @@ jobs:
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: node tools/eval/runner.mjs eval:camera3p
       # ── porte-curto ───────────────────────────────────────────────────────────
-      - name: Pistola, faca e granada em 3ª pessoa com ?porte=1234 (régua e mutantes)
+      - name: Pistola, faca e granada em 3ª pessoa (régua e mutantes)
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: node tools/eval/runner.mjs eval:portecurto
       # ── equipamento-tp-emotes ─────────────────────────────────────────────────

@@ -1,5 +1,5 @@
-/* Só mandrake com AK, desligado por padrão: a arma segue a mão do clipe e a regra do cano fica para mirar.
-   ?porte=1234 liga; 1 é a arma na mão, e sem ele nada liga; 2 clipes, 3 mão fechada e 4 pente somam por cima.
+/* Só mandrake sem skin: a arma segue a mão do clipe e a regra do cano fica para mirar. ?porte=0 volta à postura antiga.
+   Passos: 1 é a arma na mão, e sem ele nada liga; 2 clipes, 3 mão fechada e 4 pente somam por cima.
    `t` estende ao elenco e às armas longas com os números do mandrake e da AK, sem ajuste: serve para medir. */
 import * as THREE from 'three';
 import { ONE_HANDED } from './weapons.js';
@@ -9,7 +9,7 @@ import { PenteSolto } from './porte-pente.js';
 import { morfaMaos } from './porte-maos.js';
 
 const qp = new URLSearchParams(location.search);
-const PASSOS = qp.get('porte') ?? '0';
+const PASSOS = qp.get('porte') ?? '1234';
 const TODOS = PASSOS.includes('t');
 export const liga = (n) => PASSOS.includes(String(n));
 export const PORTE_NA_URL = liga(1);

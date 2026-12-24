@@ -229,9 +229,9 @@ O dono viu o personagem do lobby piscar. Gravando 720 quadros do lobby na placa 
 dobrado: a arma saltava de 5 a 20 cm por um quadro e voltava. A 120 Hz o trecho parado cobre mais quadros e o salto cresce.
 Agora a vitrine devolve braços e mão à pose do clipe antes do mixer. Vale para todo o elenco. Régua: `npm run eval:lobbypisca`.
 
-### Arma presa na mão (24/12), só mandrake com AK, atrás de `?porte=1234`
+### Arma presa na mão (24/12), só mandrake sem skin
 
-Sem a chave, a mão do clipe e a arma são dois donos: o jogo aponta o cano por regra e o braço
+Ligada por padrão; `?porte=0` volta à postura antiga. Nela, a mão do clipe e a arma são dois donos: o jogo aponta o cano por regra e o braço
 corre atrás, então a arma gira dentro da mão na corrida e na recarga. Aqui a arma segue a mão do clipe e
 a regra do cano só vale para mirar e atirar.
 
