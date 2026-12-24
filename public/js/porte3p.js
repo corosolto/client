@@ -1,5 +1,5 @@
 /* Só mandrake com AK, desligado por padrão: a arma segue a mão do clipe e a regra do cano fica para mirar.
-   ?porte=1234 liga; cada dígito é um passo: 1 arma na mão, 2 clipes, 3 mão fechada, 4 pente.
+   ?porte=1234 liga; 1 é a arma na mão, e sem ele nada liga; 2 clipes, 3 mão fechada e 4 pente somam por cima.
    `t` estende ao elenco e às armas longas com os números do mandrake e da AK, sem ajuste: serve para medir. */
 import * as THREE from 'three';
 import { ONE_HANDED } from './weapons.js';
@@ -11,8 +11,8 @@ import { morfaMaos } from './porte-maos.js';
 const qp = new URLSearchParams(location.search);
 const PASSOS = qp.get('porte') ?? '0';
 const TODOS = PASSOS.includes('t');
-export const porteLigado = (def, skin, arma) => /[1-4]/.test(PASSOS) && (TODOS ? !ONE_HANDED.has(arma) : !skin && def.id === 'mandrake' && arma === 'ak');
 const liga = (n) => PASSOS.includes(String(n));
+export const porteLigado = (def, skin, arma) => liga(1) && (TODOS ? !ONE_HANDED.has(arma) : !skin && def.id === 'mandrake' && arma === 'ak');
 
 export const MIRA_ENTRA_S = (parseFloat(qp.get('mirams')) || 50) / 1000;   // cano no alvo depois do tiro
 const MIRA_SAI_S = 0.25, BRACO_ENTRA_S = 0.14;   // o cano vira na hora; o braço sobe sem tranco (CT3 da cotovelo-3p-check)

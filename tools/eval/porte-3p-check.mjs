@@ -48,6 +48,7 @@ const MUTANTES = {
   'queixo-erguido': ['PT14', PORTE, '? this.nivel + ', '? '],
   'vaza-no-elenco': ['PT6', PORTE, "TODOS ? ", "true ? "],
   'liga-sozinho': ['PT15', PORTE, "?? '0'", "?? '1234'"],
+  'passo-1-opcional': ['PT15', PORTE, 'liga(1) && (TODOS', '/[1-4]/.test(PASSOS) && (TODOS'],
 };
 if (process.argv.includes('--self-test')) {
   let ruins = 0; const roda = (a) => spawnSync(process.execPath, ['--no-warnings', process.argv[1], ...a], { encoding: 'utf8', env: process.env });
@@ -183,6 +184,7 @@ if (process.argv.includes('--tabela')) for (const ms of [1, 33, 50, 80, 120]) li
 // PT6: o resto do elenco e das armas não ganha o controlador
 const fora = []; for (const [id, arma] of [['padati', 'ak'], ['lobisomem', 'ak'], ['mandrake', 'awp'], ['skin', 'ak']]) { try { const m = await monta('?porte=1234', id, arma); fora.push([`${id}/${arma}`, !!m.c.porte]); } catch (e) { fora.push([`${id}/${arma} (${e.message.slice(0, 40)})`, null]); } }
 regra('PT6', fora.every(([, p]) => p === false), `fora da prova: ${fora.map(([n, p]) => `${n} ${p === null ? 'não montou' : p ? 'COM porte' : 'sem'}`).join(', ')}`);
-// PT15: sem a chave na URL o jogo é o de hoje, até os outros jogadores verem quem está mirando
-{ const m = await monta(''); regra('PT15', !m.c.porte, `sem ?porte na URL, mandrake/ak ${m.c.porte ? 'COM porte' : 'sem'}`); }
+// PT15: sem a chave na URL, ou sem o passo 1 que segura os outros, o jogo é o de hoje; até os outros jogadores verem quem está mirando
+{ const ligados = []; for (const busca of ['', '?porte=2', '?porte=34', '?porte=t']) if ((await monta(busca)).c.porte) ligados.push(busca || 'sem ?porte');
+  regra('PT15', !ligados.length, `sem o passo 1 na URL, mandrake/ak ${ligados.length ? `COM porte em: ${ligados.join(', ')}` : 'sem porte'}`); }
 console.log(linhas.join('\n')); console.log(falhas.length ? `REPROVADO: ${[...new Set(falhas)].join(', ')}` : 'APROVADO'); process.exit(falhas.length ? 1 : 0);
