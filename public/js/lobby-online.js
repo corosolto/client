@@ -15,7 +15,7 @@ import { VERSION } from './version.js';
 import { LANG, tr, frase } from './i18n.js';
 import { NOS, NO_RE, ordenarNos, melhorNoParaJogar, parseConvite, linkDeConvite, httpDoNo } from './nos.js';
 import { mpUrls, sondarNos, listRooms, listMaps, createRoom, salaPorConvite } from './nos-rede.js';
-import { NetClient, transitionSlot, decidirPersonagemMp } from './net.js';
+import { NetClient, transitionSlot, decidirPersonagemMp, insistirNaReconexao } from './net.js';
 import { montarChatSala } from './chat-painel.js';
 import { planoPreload, segundosAteVirada, textoProximo } from './mp-proximo.js';
 
@@ -892,26 +892,16 @@ function mpDesconectou() {
 }
 
 async function mpTentarReconectar(sala, no, team) {
-  const PRAZO = 45_000, INTERVALO = 2000, inicio = Date.now();
   mpReconectando = true;
-  let tentativa = 0;
-  while (Date.now() - inicio < PRAZO) {
-    tentativa += 1;
-    mpEstado('conectando', `RECONNECTING · tentativa ${tentativa}…`);
-    const restante = PRAZO - (Date.now() - inicio);
-    await new Promise((r) => setTimeout(r, Math.min(tentativa === 1 ? 600 : INTERVALO, restante)));
-    if (!document.getElementById('mp-panel') || document.getElementById('mp-panel').hidden) {
-      mpReconectando = false; return;   // jogador navegou para fora — cancela
-    }
-    if (Date.now() - inicio >= PRAZO) break;
-    mpNoAtual = no;
-    mpConectando = false;   // mpEntrar guarda com este flag — reseta da tentativa anterior
-    try {
-      await mpEntrar(sala, team);
-      if (mpSessao) { mpReconectando = false; return; }   // reconectou
-    } catch { /* tenta de novo até SLOT_IDLE_MS */ }
-  }
+  const fim = await insistirNaReconexao({
+    aviso: (tentativa) => mpEstado('conectando', `RECONNECTING · tentativa ${tentativa}…`),
+    desistiu: () => !document.getElementById('mp-panel') || document.getElementById('mp-panel').hidden,
+    naSala: () => !!mpSessao,
+    entrando: () => mpConectando,
+    entrar: () => { mpNoAtual = no; return mpEntrar(sala, team); },
+  });
   mpReconectando = false;
+  if (fim !== 'prazo') return;
   /* saiu de todas — agora sim o quit de telemetria e a mensagem honesta */
   try { sendTelemetry(); sendMatchEvent('quit'); } catch { /* diagnóstico não bloqueia */ }
   abrirMultiplayer().then(() => mpErro('A conexão com o servidor caiu. Entre de novo.'));
