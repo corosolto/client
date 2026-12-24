@@ -15,7 +15,9 @@
      414 px e 77,6 cm, então 2,4 cm. A prova anterior ficava a 15,9 cm; corte no meio, 9 cm. Rosto a no máximo 3 cm da coronha, o contato de PT4.
    - PT12 e PT13: o dedo tem 0,8 cm de raio na malha: a ponta a 1 cm do gatilho encosta, a 2 cm está fora do guarda-mato. Polegar: a prova
      anterior tinha 107 de 308 pontos dentro da arma; corte 2%.
-   - PT14 queixo: o rosto parado ficava 21,4° erguido, o ângulo do osso no repouso; na prancha está nivelado. Corte no meio, 10°. */
+   - PT14 queixo: o rosto parado ficava 21,4° erguido, o ângulo do osso no repouso; na prancha está nivelado. Corte no meio, 10°.
+   - PT26 os alvos de forma da mão são só do corpo com AK: a malha é a mesma em todos os mandrakes, inclusive no de quem troca de arma, e o
+     three para o quadro inteiro (WebGLMorphtargets.update) quando a geometria tem alvos e o corpo não tem pesos. */
 import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url'; import { spawnSync } from 'node:child_process';
 const root = process.cwd(), imp = (p) => import(pathToFileURL(path.join(root, p)));
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.split('=')[1] ?? d;
@@ -46,6 +48,7 @@ const MUTANTES = {
   'polegar-atravessa': ['PT13', MAOS_JS, 'poseDedao: [-6, -30, 0]', 'poseDedao: [44, -38, 10]'],
   'polegar-no-pente': ['PT13', RECARGA, '-0.0713, 0.203]', '-0.0713, 0.17]'],
   'queixo-erguido': ['PT14', PORTE, '? this.nivel + ', '? '],
+  'malha-dividida': ['PT26', MAOS_JS, 'const g = Object.assign(new THREE.BufferGeometry(), {', 'const g = Object.assign(geo, {'],
   'vaza-no-elenco': ['PT6', PORTE, "TODOS ? ", "true ? "],
   'liga-sozinho': ['PT15', PORTE, "?? '0'", "?? '1234'"],
   'passo-1-opcional': ['PT15', PORTE, 'liga(1) && (TODOS', '/[1-4]/.test(PASSOS) && (TODOS'],
@@ -61,18 +64,19 @@ await imp('tools/eval/harness.mjs'); const { GLTFLoader } = await imp('public/ve
 const mut = arg('mutante'); if (mut && !MUTANTES[mut]) { console.error(`mutante desconhecido: ${mut}`); process.exit(2); }
 const G = 180 / Math.PI, DT = 1 / 60;
 
-async function monta(busca, alvo = 'mandrake', arma = 'ak') {
+async function monta(busca, alvo = 'mandrake', arma = 'ak', vizinho = null) {
   globalThis.location.search = busca; const trocas = {}; let fonte = fs.readFileSync(`public/${GLB}`, 'utf8');
   if (mut) { const [, arq, de, para] = MUTANTES[mut], txt = arq === GLB ? fonte : fs.readFileSync(`public/${arq}`, 'utf8'); if (txt.split(de).length !== 2) { console.error(`mutante ${mut} não encaixa`); process.exit(2); } if (arq === GLB) fonte = txt.replace(de, para); else trocas[arq] = txt.replace(de, para); }
   const rt = await createCharacterRuntime(root, fonte, trocas), { THREE } = rt;
   GLTFLoader.prototype.load = (url, ok, _, err) => { rt.load(url.replace(/\?.*/, '').replace(/^\//, '')).then(ok, err); };
   rt.G.setWeaponModel(arma, (await rt.load(`models/weapons/${arma}.glb`)).scene);
   const assets = await characterAssets(root, rt, process.env.STUDIO_PACK_ROOT), skin = alvo === 'skin' && Object.entries(assets.skins).find(([, s]) => s.approved && s.character === 'mandrake'), id = skin ? skin[1].character : alvo; await assets.seed(id, skin ? skin[0] : null);
+  const outro = vizinho && rt.G.buildCharacterModel({ ...rt.CHARACTERS.find((x) => x.id === id) }, { weaponId: vizinho }).ctrl;
   const c = rt.G.buildCharacterModel({ ...rt.CHARACTERS.find((x) => x.id === id), ...(skin ? { skinId: skin[0] } : {}) }, { weaponId: arma }).ctrl;
   for (let i = 0; i < 300 && c.porte && !c.porte.pronto && !c.porte.erro; i++) await new Promise((r) => setTimeout(r, 20));
   if (c.porte?.erro) throw c.porte.erro;
   c.aimPitch = 0; c._requestExtras?.(); await new Promise((r) => setTimeout(r, 120));
-  return { rt, THREE, c };
+  return { rt, THREE, c, outro };
 }
 
 const falhas = [], linhas = []; const regra = (pt, ok, txt) => { linhas.push(`${ok ? 'ok' : 'XX'} ${pt} ${txt}`); if (!ok) falhas.push(pt); };
@@ -187,4 +191,7 @@ regra('PT6', fora.every(([, p]) => p === false), `fora da prova: ${fora.map(([n,
 // PT15: sem a chave na URL, ou sem o passo 1 que segura os outros, o jogo é o de hoje; até os outros jogadores verem quem está mirando
 { const ligados = []; for (const busca of ['', '?porte=2', '?porte=34', '?porte=t']) if ((await monta(busca)).c.porte) ligados.push(busca || 'sem ?porte');
   regra('PT15', !ligados.length, `sem o passo 1 na URL, mandrake/ak ${ligados.length ? `COM porte em: ${ligados.join(', ')}` : 'sem porte'}`); }
+// PT26: um mandrake com outra arma, montado antes, ao lado do que leva a AK
+{ const m = await monta(`?porte=${arg('porte', '1234')}`, 'mandrake', 'ak', 'm4'), alvos = (k) => { const l = []; k.group.traverse((o) => { if (o.isSkinnedMesh) l.push([o.geometry.morphAttributes.position?.length || 0, o.morphTargetInfluences?.length || 0]); }); return l; }, dele = alvos(m.outro), meu = alvos(m.c);
+  regra('PT26', dele.length > 0 && dele.every(([g]) => g === 0) && meu.every(([g, p]) => g === p), `no mandrake com outra arma ao lado, a malha tem ${dele.map(([g, p]) => `${g} alvos para ${p} pesos`).join(', ')} (0 alvos); na da prova, ${meu.map(([g, p]) => `${g} para ${p}`).join(', ')}`); }
 console.log(linhas.join('\n')); console.log(falhas.length ? `REPROVADO: ${[...new Set(falhas)].join(', ')}` : 'APROVADO'); process.exit(falhas.length ? 1 : 0);

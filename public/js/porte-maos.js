@@ -43,9 +43,10 @@ function fechaVertice(m, p, n, soGatilho) {
 /* Alvos de forma, sem mexer na malha nem no esqueleto: `mao_*` fecha a mão e `gatilho` leva o
    indicador direito de esticado ao gatilho. */
 const ALVOS = [['mao_Right', 'Right', false], ['mao_Left', 'Left', false], ['gatilho', 'Right', true]];
+const _comAlvos = new WeakMap();   // os corpos do mesmo personagem dividem a malha: os alvos vão numa cópia que usa os mesmos vértices
 export function morfaMaos(malha) {
   const geo = malha.geometry;
-  if (!geo.morphAttributes.position?.maos) {
+  if (!_comAlvos.has(geo)) {
     const P = geo.attributes.position, N = geo.attributes.normal, J = geo.attributes.skinIndex, W = geo.attributes.skinWeight, GET = ['getX', 'getY', 'getZ', 'getW'];
     const pos = [], nor = [], p = new THREE.Vector3(), n = new THREE.Vector3(), o = new THREE.Vector3(), on = new THREE.Vector3();
     for (const [nome, lado, soGatilho] of ALVOS) {
@@ -64,9 +65,10 @@ export function morfaMaos(malha) {
       }
       const a = new THREE.Float32BufferAttribute(dp, 3), b = new THREE.Float32BufferAttribute(dn, 3); a.name = b.name = nome; pos.push(a); nor.push(b); a.tocados = tocados;
     }
-    pos.maos = true; geo.morphAttributes.position = pos; geo.morphAttributes.normal = nor; geo.morphTargetsRelative = true;
+    const g = Object.assign(new THREE.BufferGeometry(), { name: geo.name, attributes: geo.attributes, index: geo.index, groups: geo.groups, boundingBox: geo.boundingBox, boundingSphere: geo.boundingSphere, userData: geo.userData });
+    g.morphAttributes = { position: pos, normal: nor }; g.morphTargetsRelative = true; _comAlvos.set(geo, g);
   }
-  malha.updateMorphTargets();
+  malha.geometry = _comAlvos.get(geo); malha.updateMorphTargets();
   return malha;
 }
 // metros de jogo por unidade do osso, em cm
