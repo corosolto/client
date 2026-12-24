@@ -92,7 +92,8 @@ export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm }) {
   if (vestidos.has('pira')) { const chama = chamaDaPira(); chama.malha.position.set(80, 9.745, -3.42); root.add(chama.malha); relogios.push(chama); desfazer.push(chama.desfaz); }
 
   const [ex, , ez] = por.justica.origem, estatua = placeProp('justica', { x: ex, y: 0.8, z: ez, targetH: 3.63, ry: Math.PI });
-  if (estatua) { root.add(estatua); estatua.traverse((o) => { if (o.isMesh) seguraTiro.push(o); }); desfazer.push(() => estatua.removeFromParent()); }
+  /* O modelo é do mapa antigo, de luz mais forte: aqui a pedra saía cor de barro (90,82,74 contra 132,123,110 do conceito). */
+  if (estatua) { root.add(estatua); estatua.traverse((o) => { if (!o.isMesh) return; o.material = o.material.clone(); o.material.color.multiplyScalar(1.9); seguraTiro.push(o); }); desfazer.push(() => estatua.removeFromParent()); }
 
   return {
     vestidos, seguraTiro, estatua, soTronco,
