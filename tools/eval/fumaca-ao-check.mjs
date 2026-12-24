@@ -93,6 +93,8 @@ try {
   const comTudo = await quadro(true, true), semAo = await quadro(false, true);
   if (MUT === 'degrau-no-meio') await page.evaluate(() => window.__escada.aplicaDegrau(1));
   const soAo = await quadro(true, false), nada = await quadro(false, false), umaSo = larguras.every((l) => l === larguras[0]);
+  const pinta = (preto) => page.evaluate((preto) => { for (const { material: m, userData: u } of window.__game._smokes[0].sprites) { u.corDaRegua ||= m.color.clone(); if (preto) m.color.setRGB(0, 0, 0); else m.color.copy(u.corDaRegua); } }, preto);
+  await pinta(true); const preta = await quadro(false, true); await pinta(false);
   /* Densidade: menor opacidade da textura até 60% do raio. */
   const troca = (mut) => page.evaluate(async (mut) => {
     const THREE = await import('three'), g = window.__game;
@@ -108,9 +110,10 @@ try {
   const maior = (a, b, dentro) => a.reduce((m, v, i) => (dentro(i % L, Math.floor(i / L), i) ? Math.max(m, Math.abs(v - b[i])) : m), 0);
   const miolo = (x, y) => Math.max(Math.abs((x + .5) * BLOCO - recorte.cx), Math.abs((y + .5) * BLOCO - recorte.cy)) < recorte.r;
   const nuvem = maior(comTudo, semAo, miolo), limpo = maior(soAo, nada, miolo);
-  /* Fora da nuvem = nenhum vizinho em 24 px mudou: a cor dela empata com a do concreto em alguns blocos do miolo. */
-  const mudou = (x, y) => x >= 0 && y >= 0 && x < L && y < A && Math.abs(semAo[y * L + x] - nada[y * L + x]) > 2;
-  const longe = (x, y) => { for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) if (mudou(x + dx, y + dy)) return false; return true; };
+  /* Fora da nuvem = nenhum vizinho em 24 px tem fumaça. Quem diz onde há fumaça é ela mesma, pintada de preto: comparar com
+     a cena vazia dependia das manchas do concreto, sorteadas ao carregar, e a mesma árvore dava de 3 a 10 níveis no FAO3. */
+  const temNuvem = (x, y) => x >= 0 && y >= 0 && x < L && y < A && Math.abs(semAo[y * L + x] - preta[y * L + x]) > 2;
+  const longe = (x, y) => { for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) if (temNuvem(x + dx, y + dy)) return false; return true; };
   const fora = maior(comTudo, soAo, longe);
   if (!aplicou) throw new Error(`mutante ${MUT} não aplicou`);
   const denso = await troca(null), alto = relevo(semAo);
@@ -120,7 +123,7 @@ try {
     ['FAO3', fora <= TETO, `onde a nuvem não aparece ela muda a imagem em até ${fora} níveis (teto ${TETO})`],
     ['FAO4', alto >= RELEVO, `relevo de ${alto} níveis no miolo da nuvem (piso ${RELEVO})`],
     ['FAO5', denso >= DENSO, `opacidade mínima do miolo da textura ${denso.toFixed(2)} (piso ${DENSO})`],
-    ['FAO6', umaSo, `largura dos quatro quadros: ${larguras.join(', ')} px`],
+    ['FAO6', umaSo, `largura dos quatro quadros: ${larguras.slice(0, 4).join(', ')} px`],
   ];
   for (const [id, ok, msg] of linhas) console.log(`  ${ok ? 'ok   ' : 'FALHA'} ${id} · ${msg}`);
   for (const [nome, mut] of MUT ? [] : Object.entries(TEXTURAS)) {
