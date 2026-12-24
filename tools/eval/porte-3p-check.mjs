@@ -22,6 +22,8 @@
      Corte no meio, 31°. A arma chega depois: ao menos dois quadros de 60 Hz (33 ms) e menos de um quarto de ciclo.
    - PT26 os alvos de forma da mão são só do corpo com AK: a malha é a mesma em todos os mandrakes, inclusive no de quem troca de arma, e o
      three para o quadro inteiro (WebGLMorphtargets.update) quando a geometria tem alvos e o corpo não tem pesos.
+   - PT30 cotovelo na corrida: parado o anel de arestas dele tem 3,2 cm de raio; na etapa 4 afinava para 2,6 num quadro, corte no meio, 2,9. No mesmo quadro a
+     junta entrava 10,5 cm para dentro do ombro (etapa 3, 3,0 para fora): corte no meio, -3,8.
    - PT38 quem não usa a chave não baixa nada a mais: porte-passada.js fica fora da cadeia de `import` de main.js, por causa do teto de boot-orcamento-check.mjs. */
 import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url'; import { spawnSync } from 'node:child_process';
 const root = process.cwd(), imp = (p) => import(pathToFileURL(path.join(root, p)));
@@ -56,6 +58,8 @@ const MUTANTES = {
   'corrida-salta': ['PT16', GLB, "n === 'sprint_rifle'", 'false'],
   'ombro-duro': ['PT17', PORTE, 'if (clip) ctrl.actions[nome]', "if (clip) for (const t of clip.tracks) if (/^Spine/.test(t.name)) t.values.forEach((_, i, v) => { v[i] = v[i % 4]; }); if (clip) ctrl.actions[nome]"],
   'malha-dividida': ['PT26', MAOS_JS, 'const g = Object.assign(new THREE.BufferGeometry(), {', 'const g = Object.assign(geo, {'],
+  'cotovelo-torcido': ['PT30', PORTE, 'if (clip) ctrl.actions[nome]', "if (clip && nome === 'sprint_rifle') { const q = new THREE.Quaternion(), g = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 1.2), v = clip.tracks.find((t) => t.name === 'RightForeArm.quaternion').values; for (let i = 0; i < v.length; i += 4) q.fromArray(v, i).multiply(g).toArray(v, i); } if (clip) ctrl.actions[nome]"],
+  'cotovelo-no-colete': ['PT30', PORTE, 'if (clip) ctrl.actions[nome]', "if (clip && nome === 'sprint_rifle') { const q = new THREE.Quaternion(), g = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), 0.5), v = clip.tracks.find((t) => t.name === 'RightArm.quaternion').values; for (let i = 0; i < v.length; i += 4) q.fromArray(v, i).premultiply(g).toArray(v, i); } if (clip) ctrl.actions[nome]"],
   'vaza-no-elenco': ['PT6', PORTE, "TODOS ? ", "true ? "],
   'liga-sozinho': ['PT15', PORTE, "?? '0'", "?? '1234'"],
   'desce-sempre': ['PT38', GLB, 'import { Porte3P, ', "import {} from './porte-passada.js';\nimport { Porte3P, "],
@@ -205,6 +209,13 @@ const DOIS_CICLOS = Math.round(ciclo * 0.12), lugar = (o) => osso(o).getWorldPos
 { const l = []; anda(150, 5.35); anda(DOIS_CICLOS, 5.35, false, () => { const o = lugar('LeftArm').sub(lugar('RightArm')), g = cano(); l.push([c.cur.time / c.cur.getClip().duration, Math.atan2(-o.z, o.x) * G, Math.atan2(g.x, g.z) * G]); });
   const fase = (k) => { let a = 0, b = 0; for (const x of l) { a += x[k] * Math.cos(2 * Math.PI * x[0]); b += x[k] * Math.sin(2 * Math.PI * x[0]); } return Math.atan2(b, a) / 2 / Math.PI; }, atraso = (fase(2) - fase(1) + 1) % 1 * ciclo, om = varre(l.map((x) => x[1]));
   regra('PT17', om >= 31 && atraso >= 33 && atraso <= ciclo / 4, `correndo, os ombros varrem ${om.toFixed(0)}° por ciclo (clipe cru 57°, corte 31°) e a arma vem ${atraso.toFixed(0)} ms depois (33 a ${(ciclo / 4).toFixed(0)})`); }
+// PT30: o cotovelo direito na corrida: o anel da malha não afina e a junta não entra no tronco
+{ const F = osso('RightForeArm'), jF = corpo.skeleton.bones.indexOf(F), jA = corpo.skeleton.bones.indexOf(osso('RightArm')), m = corpo.skeleton.boneInverses[jF].clone().multiply(corpo.bindMatrix), k = cmOsso(F), P = corpo.geometry.attributes.position, J = corpo.geometry.attributes.skinIndex, W = corpo.geometry.attributes.skinWeight, anel = [];
+  for (let i = 0; i < P.count; i++) { let w = 0; for (const e of ['getX', 'getY', 'getZ', 'getW']) if ([jF, jA].includes(J[e](i))) w += W[e](i); if (w >= 0.8 && Math.abs(V().fromBufferAttribute(P, i).applyMatrix4(m).y * k) < 2.2) anel.push(i); }
+  const raio = () => { const a = lugar('RightArm'), e = lugar('RightForeArm'), h = lugar('RightHand'), ex = e.clone().sub(a).normalize().add(h.sub(e).normalize()).normalize(), pts = anel.map(mundoV), c0 = pts.reduce((s, p) => s.add(p), V()).divideScalar(pts.length); return pts.reduce((s, p) => { p.sub(c0); return s + p.addScaledVector(ex, -p.dot(ex)).length() * 100 / pts.length; }, 0); };
+  const fora = () => { const o = lugar('RightArm'), lado = o.clone().sub(lugar('LeftArm')).setY(0).normalize(); return lugar('RightForeArm').sub(o).dot(lado) * 100; };
+  const r = [], f = []; anda(150, 5.35); anda(DOIS_CICLOS, 5.35, false, () => { r.push(raio()); f.push(fora()); });
+  regra('PT30', Math.min(...r) >= 2.9 && Math.min(...f) >= -3.8, `correndo, o anel do cotovelo direito tem ${Math.min(...r).toFixed(1)} a ${Math.max(...r).toFixed(1)} cm de raio (corte 2,9) e a junta fica ${Math.min(...f).toFixed(1)} a ${Math.max(...f).toFixed(1)} cm para fora do ombro (E3 3,0, E4 -10,5, corte -3,8)`); }
 // PT6: o resto do elenco e das armas não ganha o controlador
 const fora = []; for (const [id, arma] of [['padati', 'ak'], ['lobisomem', 'ak'], ['mandrake', 'awp'], ['skin', 'ak']]) { try { const m = await monta('?porte=1234', id, arma); fora.push([`${id}/${arma}`, !!m.c.porte]); } catch (e) { fora.push([`${id}/${arma} (${e.message.slice(0, 40)})`, null]); } }
 regra('PT6', fora.every(([, p]) => p === false), `fora da prova: ${fora.map(([n, p]) => `${n} ${p === null ? 'não montou' : p ? 'COM porte' : 'sem'}`).join(', ')}`);

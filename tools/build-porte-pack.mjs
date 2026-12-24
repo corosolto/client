@@ -105,11 +105,11 @@ const CORRIDA = { balanco: 0.2, ergue: 14, cano: [19, 60, 10], punho: V(-0.03, -
   const braços = ['Left', 'Right'].flatMap((l) => ['Shoulder', 'Arm', 'ForeArm', 'Hand'].map((o) => l + o)).map((o) => [o, S.o(o).quaternion.clone()]);
   let meio = 0; for (let i = 0; i < N; i++) { corpo(dur * i / N); meio += b.pos('Spine').y / N; }
   grava('sprint_rifle', b, dur, (t) => {
-    t %= dur; const antes = corpo((t - CORRIDA.atraso * dur + dur) % dur); corpo(t);
+    t %= dur; const antes = corpo((t - CORRIDA.atraso * dur + dur) % dur), vira = corpo(t);
     for (const [o, r] of braços) b.o(o).quaternion.copy(r); b.raiz.updateMatrixWorld(true);
     const peito = b.pos('Spine'), passo = CORRIDA.pesa * onda(t, 2, fSobe + CORRIDA.atraso * 2 + 0.12);
-    b.direita(gira(EIXOS.Y, antes * CORRIDA.segue * 0.4).multiply(q), peito.add(CORRIDA.punho.clone().applyAxisAngle(EIXOS.Y, antes * CORRIDA.segue * Math.PI / 180)).add(V(0, passo, 0)), PEGADA, { giro: d.giro });
-    b.esquerda(CORRIDA.apoio, maoNaGuarda(20), { giro: e.giro });
+    b.direita(gira(EIXOS.Y, antes * CORRIDA.segue * 0.4).multiply(q), peito.add(CORRIDA.punho.clone().applyAxisAngle(EIXOS.Y, antes * CORRIDA.segue * Math.PI / 180)).add(V(0, passo, 0)), PEGADA, { vira });
+    b.esquerda(CORRIDA.apoio, maoNaGuarda(20), { vira });
   });
   console.log(`  corrida: quadril ${(alto * 100).toFixed(1)} ± ${CORRIDA.sobe * 100} cm, perna falta ${(peCerto.falta * 100).toFixed(1)} cm`);
 }
