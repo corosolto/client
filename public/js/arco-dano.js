@@ -76,7 +76,7 @@ export class ArcoDeDano {
     return arco;
   }
 
-  // O som de dano é mono e central; este tique grave diz de que lado veio.
+  // O som de dano é mono e central; este tique grave diz de que lado veio. Sinal trocado como no arco.
   _tique(angulo) {
     try {
       const R = this.sfx.ctx;
@@ -86,7 +86,7 @@ export class ArcoDeDano {
       o.type = 'sine'; o.frequency.setValueAtTime(340, t0); o.frequency.exponentialRampToValueAtTime(110, t0 + 0.16);
       gn.gain.setValueAtTime(0.0001, t0); gn.gain.exponentialRampToValueAtTime(0.20, t0 + 0.012);
       gn.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.2);
-      pz.pan.value = Math.max(-0.9, Math.min(0.9, Math.sin(angulo) * 0.95));
+      pz.pan.value = Math.max(-0.9, Math.min(0.9, Math.sin(-angulo) * 0.95));
       o.connect(gn); gn.connect(pz); pz.connect(this.sfx.duckBus || this.sfx.master || R.destination);
       o.start(t0); o.stop(t0 + 0.22);
     } catch {}

@@ -6,7 +6,8 @@
 //       colete/capacete da escolta TEM que reduzir o dano lá. Cliente online puro
 //       (sem dedicated) continua dirigido por snapshot: nada de armadura local.
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
+import { jogoCom } from './lib/codigo-do-jogo.mjs';
 import { Game as BaseGame, PCHAR, initTextures, renderer, sfx, seedRandom } from './harness.mjs';
 
 const reporter = process.argv.find(arg => arg.startsWith('--prova-reporter='))?.slice(17);
@@ -16,7 +17,6 @@ if (reporter) {
   catch (error) { console.error(`✗ ${error.name}: ${error.message}`); }
   process.exit(1);
 }
-const source = readFileSync(new URL('../../public/js/game.js', import.meta.url), 'utf8');
 const mutations = {
   // Armor: sem o servidor dedicado aplicando, guarda da escolta não é mais duro online.
   'armadura-sem-dedicado': ['(this.online && !this.dedicated) || !(ent.armor > 0)', 'this.online || this.dedicated || !(ent.armor > 0)'],
@@ -33,11 +33,7 @@ let Game = BaseGame;
 if (mutation) {
   assert(Object.hasOwn(mutations, mutation), 'mutante conhecido');
   const [before, after] = mutations[mutation];
-  assert.equal(source.split(before).length, 2, 'mutação única');
-  const url = new URL('../../public/js/game.js', import.meta.url);
-  const changed = source.replace(before, after).replace(/from\s+(['"])([^'"]+)\1/g,
-    (_, quote, spec) => `from ${JSON.stringify(spec.startsWith('.') ? new URL(spec, url).href : import.meta.resolve(spec))}`);
-  ({ Game } = await import(`data:text/javascript;base64,${Buffer.from(changed).toString('base64')}`));
+  ({ Game } = await jogoCom([[before, after]]));
   console.log(`Mutação aplicada: ${mutation}`);
 }
 

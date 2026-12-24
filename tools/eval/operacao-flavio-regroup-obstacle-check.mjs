@@ -1,6 +1,7 @@
 // Dez segundos de formation-check; passo e raio vêm do runtime e do destino real.
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
+import { codigoDoJogo, jogoCom } from './lib/codigo-do-jogo.mjs';
 import { Game as BaseGame, MAPS, PCHAR, initTextures, renderer, sfx, seedRandom } from './harness.mjs';
 
 const reporter = process.argv.find(arg => arg.startsWith('--prova-reporter='))?.slice(17);
@@ -10,7 +11,7 @@ if (reporter) {
   catch (error) { console.error(`✗ ${error.name}: ${error.message}`); }
   process.exit(1);
 }
-const source = readFileSync(new URL('../../public/js/game.js', import.meta.url), 'utf8');
+const source = codigoDoJogo();
 const speed = Number(source.match(/const BOT_SPEED = ([\d.]+)/)?.[1]);
 const radius = Number(source.match(/this\._collide\(b\.pos, ([\d.]+)\)/)?.[1]);
 assert([speed, radius].every(Number.isFinite), 'passo e corpo usam constantes reais');
@@ -34,11 +35,8 @@ if (mutation) {
   const block = source.slice(start, end);
   edits['so-gira'] = [block, block.replace(/b\.pos\.[xz] \+= [^;]+;/g, 'b.yaw += dt;')];
   assert(Object.hasOwn(edits, mutation), 'mutante conhecido');
-  const [before, after] = edits[mutation]; assert.equal(source.split(before).length, 2, 'mutação única');
-  const url = new URL('../../public/js/game.js', import.meta.url);
-  const changed = source.replace(before, after).replace(/from\s+(['"])([^'"]+)\1/g,
-    (_, quote, spec) => `from ${JSON.stringify(spec.startsWith('.') ? new URL(spec, url).href : import.meta.resolve(spec))}`);
-  ({ Game } = await import(`data:text/javascript;base64,${Buffer.from(changed).toString('base64')}`));
+  const [before, after] = edits[mutation];
+  ({ Game } = await jogoCom([[before, after]]));
   console.log(`Mutação aplicada: ${mutation}`);
 }
 const geometryHelper = process.argv.find(arg => arg.startsWith('--geometry-helper='))?.slice(18);

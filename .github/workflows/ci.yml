@@ -87,11 +87,12 @@ jobs:
   # lote não pula as réguas independentes que vêm depois dela. Para rebalancear, mova
   # blocos `# ── <unidade>` inteiros entre lotes (o bloco do chars-mat fica por último:
   # a action studio-packs exporta STUDIO_PACK_ROOT para o resto do job).
+  # Lote usa `!cancelled()`, nunca `always()`: com `always()` o run cancelado segue na fila (WC4).
 
   reguas-e-site-a:
     runs-on: ubuntu-latest
     needs: setup
-    if: always()
+    if: ${{ !cancelled() }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -229,7 +230,7 @@ jobs:
   reguas-e-site-b:
     runs-on: ubuntu-latest
     needs: setup
-    if: always()
+    if: ${{ !cancelled() }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -355,7 +356,7 @@ jobs:
   mapas-e-site:
     runs-on: ubuntu-latest
     needs: setup
-    if: always()
+    if: ${{ !cancelled() }}
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -591,7 +592,7 @@ jobs:
   invariantes-mapas:
     runs-on: ubuntu-latest
     needs: setup
-    if: always()
+    if: ${{ !cancelled() }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -694,7 +695,7 @@ jobs:
   equipamento-tp-corpo:
     runs-on: ubuntu-latest
     needs: setup
-    if: always()
+    if: ${{ !cancelled() }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -786,7 +787,7 @@ jobs:
   equipamento-tp-origem:
     runs-on: ubuntu-latest
     needs: setup
-    if: always()
+    if: ${{ !cancelled() }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -836,7 +837,7 @@ jobs:
   economia-ak-hud:
     runs-on: ubuntu-latest
     needs: setup
-    if: always()
+    if: ${{ !cancelled() }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -936,7 +937,7 @@ jobs:
   operacao-flavio:
     runs-on: ubuntu-latest
     needs: setup
-    if: always()
+    if: ${{ !cancelled() }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -983,7 +984,7 @@ jobs:
   operacao-flavio-e-mantle:
     runs-on: ubuntu-latest
     needs: setup
-    if: always()
+    if: ${{ !cancelled() }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -1044,7 +1045,7 @@ jobs:
   contratos-visuais-mapas:
     runs-on: ubuntu-latest
     needs: setup
-    if: always()
+    if: ${{ !cancelled() }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -1094,7 +1095,7 @@ jobs:
   contratos-visuais-personagens-a:
     runs-on: ubuntu-latest
     needs: setup
-    if: always()
+    if: ${{ !cancelled() }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -1107,7 +1108,7 @@ jobs:
       # ── contratos-visuais-personagens-camera ──────────────────────────────────
       - name: Contratos visuais de personagens e câmera
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
-        run: node tools/eval/runner.mjs eval:shot-final-pose eval:authored-locomotion eval:character-normal-quality eval:normal-only-fit-equivalence eval:tp-world-contract eval:skin-profile-flow eval:death-camera-consistency eval:knife-skin-markings eval:tppistola-giro eval:tprajada:salto eval:tpguardamao eval:tpcotovelo --json-out=tools/eval/out/contratos-visuais-personagens-camera.json
+        run: node tools/eval/runner.mjs eval:shot-final-pose eval:authored-locomotion eval:character-normal-quality eval:normal-only-fit-equivalence eval:tp-world-contract eval:skin-profile-flow eval:death-camera-consistency eval:knife-skin-markings eval:tppistola-giro eval:tprajada:salto eval:tpguardamao eval:tpcotovelo eval:tpquadril180 --json-out=tools/eval/out/contratos-visuais-personagens-camera.json
       - name: Tempos dos contratos visuais de personagens e câmera
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -1130,7 +1131,7 @@ jobs:
   contratos-visuais-personagens-b:
     runs-on: ubuntu-latest
     needs: setup
-    if: always()
+    if: ${{ !cancelled() }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -1182,7 +1183,7 @@ jobs:
   soundscape:
     runs-on: ubuntu-latest
     needs: setup
-    if: always()
+    if: ${{ !cancelled() }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -1201,7 +1202,7 @@ jobs:
   # (tools/eval/ci-sem-dono.mjs), então régua nova não nasce só no hook local.
   sem-dono:
     needs: setup
-    if: always()
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:

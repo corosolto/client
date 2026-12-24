@@ -34,8 +34,8 @@
    uso: node tools/eval/spawn-settle-check.mjs [--mutante=y0]
      y0  devolve o defeito (spawn em y literal 0) -> vermelha no loja_h
    ═══════════════════════════════════════════════════════════════════════════════════ */
-import fs from 'node:fs';
 import { bootGame, MAPS, initTextures } from './harness.mjs';
+import { codigoDoJogo } from './lib/codigo-do-jogo.mjs';
 
 const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
 const TOL = 0.25;   // metros — teto do pedido: salto vertical de spawn tem que ser invisível
@@ -104,7 +104,7 @@ for (const id of Object.keys(MAPS)) {
   /* SEM COMENTÁRIO — é cultura deste repo escrever o defeito antigo por extenso dentro do
      bloco que o explica, e a própria docstring do `_spawnY` contém `pos.set(s.x, 0, s.z)`.
      Régua que lê comentário reprova o conserto pelo texto do conserto. */
-  let fonte = fs.readFileSync('public/js/game.js', 'utf8')
+  let fonte = codigoDoJogo()
     .replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
   if (MUT === 'y0') fonte = fonte.replace(/pos\.set\(([^,]+), this\._spawnY\([^)]*\)/g, 'pos.set($1, 0');
   // as três colocações em spawn: _resetPositions, _respawnPlayer e o respawn do _updateBot

@@ -11,7 +11,8 @@
 // reversões 177/min, chiação de animação 2.134/min na marcha limpa.
 // --diagnostico imprime as métricas sem afirmar nada (régua antes do fix).
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
+import { codigoDoJogo, jogoCom } from './lib/codigo-do-jogo.mjs';
 import { Game as BaseGame, PCHAR, initTextures, renderer, sfx, seedRandom } from './harness.mjs';
 
 const reporter = process.argv.find(arg => arg.startsWith('--prova-reporter='))?.slice(17);
@@ -22,7 +23,7 @@ if (reporter) {
   process.exit(1);
 }
 const diagnostico = process.argv.includes('--diagnostico');
-const source = readFileSync(new URL('../../public/js/game.js', import.meta.url), 'utf8');
+const source = codigoDoJogo();
 const speed = Number(source.match(/const BOT_SPEED = ([\d.]+)/)?.[1]);
 assert(Number.isFinite(speed), 'pré-condição: passo físico vem de BOT_SPEED real');
 const mutations = {
@@ -45,11 +46,7 @@ let Game = BaseGame;
 if (mutation) {
   assert(Object.hasOwn(mutations, mutation), 'mutante conhecido');
   const [before, after] = mutations[mutation];
-  assert.equal(source.split(before).length, 2, 'mutação única');
-  const url = new URL('../../public/js/game.js', import.meta.url);
-  const changed = source.replace(before, after).replace(/from\s+(['"])([^'"]+)\1/g,
-    (_, quote, spec) => `from ${JSON.stringify(spec.startsWith('.') ? new URL(spec, url).href : import.meta.resolve(spec))}`);
-  ({ Game } = await import(`data:text/javascript;base64,${Buffer.from(changed).toString('base64')}`));
+  ({ Game } = await jogoCom([[before, after]]));
   console.log(`Mutação aplicada: ${mutation}`);
 }
 
