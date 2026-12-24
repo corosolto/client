@@ -60,7 +60,7 @@ const mutante = escolheMutante({
   'lamina-para-dentro': ['FA4', DADOS, 'knife: { direita: { punho: [-2.26, 8.13, -1.24], giro: [0.7071, 0, 0.7071, 0]', 'knife: { direita: { punho: [-2.26, 8.13, -1.24], giro: [0.6124, -0.3535, 0.6124, -0.3535]'],
   'golpe-atras-do-corpo': ['FA5', DADOS, 'golpe: [[0, -65, 0], [0, 0, 0]]', 'golpe: [[-13, 13, -21], [3, 21, -19]]'],
   'jogo-nao-conta': ['GR1', JOGO, 'tp.ctrl.granada?.(p.nade);', ''],
-  'arma-e-granada': ['GR1', GRANADA, "tipo = joga ? (joga.solta ? null : joga.tipo) : this.tipo; c.tpMount.mount.visible = false;", "tipo = joga ? (joga.solta ? null : joga.tipo) : this.tipo; c.tpMount.mount.visible = true;"],
+  'arma-e-granada': ['GR1', GRANADA, "tipo = joga ? (joga.solta ? null : joga.tipo) : this.volta; c.tpMount.mount.visible = false;", "tipo = joga ? (joga.solta ? null : joga.tipo) : this.volta; c.tpMount.mount.visible = true;"],
   'maos-da-granada': ['GR2', GRANADA, "morfaMaos(malha, p.conjunto || 'fuzil');", ''],
   'granada-colada': ['GR3', JOGO, 'this.playerTP?.ctrl?.porteGranada?.solta();', ''],
   'arremesso-de-hoje': ['GR3', GLB, 'if (this.porteGranada?.arremessa(dur, tipo)) return;', ''],

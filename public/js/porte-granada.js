@@ -4,8 +4,9 @@ import * as THREE from 'three';
 import { PALMA, origemNaPalma, pegaDe, rampa } from './porte-curto.js';
 import { morfaMaos } from './porte-maos.js';
 import { ARREMESSO, PEGAS, ROSTO } from './porte-curto-dados.js';
+import { ALCANCA, GUARDA, Troca3P } from './troca3p.js';
 
-const TROCA_S = 0.22, CORRE_S = 0.2, G = Math.PI / 180;   // TROCA_S: braço que larga a arma e chega à granada; ela aparece no meio
+const TROCA_S = 0.4, CORRE_S = 0.2, G = Math.PI / 180;   // TROCA_S: guardar a arma e voltar com a granada do cinto
 const suave = (x) => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
 const COR = { frag: 0x4a2018, smoke: 0x38472c, flash: 0xc9ccd0 };   // as do projétil em game.js
 const _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _caixa = new THREE.Box3();
@@ -27,7 +28,7 @@ function malhaDeReserva(tipo) {
 
 export class PorteGranada {
   constructor(ctrl, { fontes, adapta }) {
-    this.ctrl = ctrl; this.tipo = null; this.k = 0; this.kCorre = 0; this.joga = null; this.malhas = {}; this.pronto = false; this._t = 0; this._naMao = false;
+    this.ctrl = ctrl; this.tipo = null; this.volta = null; this.k = 0; this.kCorre = 0; this.joga = null; this.malhas = {}; this.pronto = false; this._t = 0; this._naMao = false; this.devolve = false;
     void fontes().then(({ clips, ref }) => {
       this.cam = {}; for (const [k, nome] of [['baixo', 'granada_baixo'], ['corre', 'solto_corre'], ['joga', 'granada_arremesso']]) { const clip = adapta(nome, clips, ref); if (!clip) return; this.cam[k] = ctrl.porte._monta(clip); }
       this.pronto = true;
@@ -35,23 +36,24 @@ export class PorteGranada {
   }
 
   get ativa() { return !!(this.tipo || this.joga); }
-  segura(tipo) { this.tipo = tipo || null; }
+  segura(tipo) { this.tipo = tipo || null; if (tipo) this.volta = tipo; }   // `volta`: a que ainda está na mão a caminho do cinto
   // a granada que já saiu do jogador termina o gesto mesmo sem outra no cinto
   arremessa(dur, tipo) { const t = tipo || this.tipo; if (!this.pronto || !t || this.ctrl.lod >= 2) return false; this.joga = { t: 0, r: 0, dur, tipo: t, solta: false }; return true; }
   // sem a animação paga o jogo cria a granada no clique: o corpo pula a preparação e já entra soltando
-  solta() { const j = this.joga; if (!j) return; j.solta = true; j.t = Math.max(j.t, (ARREMESSO.solta - 0.1) * j.dur); }
+  solta() { const j = this.joga; if (!j) return; j.solta = true; this.volta = null; j.t = Math.max(j.t, (ARREMESSO.solta - 0.1) * j.dur); }
   antes() { if (this.ativa && this.ctrl.porte) this.ctrl.porte._mira = false; }
 
   depois(dt) {
     const c = this.ctrl, p = c.porte, vivo = !c.dead && !c.emotando; if (!this.pronto || !p?.pronto) return;
     this._t += dt; const j = this.joga; if (j) j.r += dt; if (j && ((j.t += dt) >= j.dur || !vivo)) this.joga = null;
-    this.k = rampa(this.k, this.ativa && vivo, dt, TROCA_S, TROCA_S); this.kCorre = rampa(this.kCorre, c.curName === 'sprint_rifle', dt, CORRE_S, CORRE_S);
+    const quer = this.ativa && vivo && !this.devolve; this.devolve = false; this.k = rampa(this.k, quer, c.shooting && !quer ? 3 * dt : dt, TROCA_S, TROCA_S); this.kCorre = rampa(this.kCorre, c.curName === 'sprint_rifle', dt, CORRE_S, CORRE_S);
     const naMao = this.k > 0.5; if (naMao !== this._naMao) this._troca(naMao);
     if (this.k <= 0) return;
     const k = suave(this.k), corre = suave(this.kCorre), a = c.actions.sprint_rifle, { cam } = this;
     p._veste(cam.baixo, this._t % cam.baixo.dur, k, k * (1 - corre)); if (corre > 0 && a) p._veste(cam.corre, a.time % cam.corre.dur, k * corre);
     if (j) p._veste(cam.joga, Math.min(1, j.t / j.dur) * ARREMESSO.total, k * suave(j.r / 0.08) * suave((j.dur - j.t) / 0.15));
     p.olhar += (p.nivel + ROSTO.granada * G - p.olhar) * k; p.kMira = (p.kMira || 0) * (1 - k);
+    if (this.k < 1) { (c.troca ??= new Troca3P(c)).passa(suave(Math.min(this.k, 1 - this.k) / GUARDA), suave((this.k - GUARDA) / ALCANCA)); if (!naMao && !c.emotando) c.tpMount.mount.visible = this.k < GUARDA; }
     if (naMao) this._mostra(corre);
   }
 
@@ -62,10 +64,10 @@ export class PorteGranada {
   }
 
   _mostra(corre) {
-    const c = this.ctrl, p = c.porte, { joga } = this, tipo = joga ? (joga.solta ? null : joga.tipo) : this.tipo; c.tpMount.mount.visible = false;
+    const c = this.ctrl, p = c.porte, { joga } = this, tipo = joga ? (joga.solta ? null : joga.tipo) : this.volta; c.tpMount.mount.visible = false;
     p._forma('mao_Right', joga?.solta ? 0.35 : 1); p._forma('gatilho', 0); p._forma('mao_Left', 1 - corre); p._forma('pente_Left', corre);
     const molde = tipo && c.granadaDe?.(tipo) || null; if (tipo && this.malhas[tipo]?.molde !== molde) this._pendura(tipo, molde);
-    for (const [t, m] of Object.entries(this.malhas)) m.g.visible = t === tipo;
+    for (const [t, m] of Object.entries(this.malhas)) m.g.visible = t === tipo && this.k > 1 - GUARDA;
   }
 
   // `molde`: a malha do arremesso, que pode chegar depois da de reserva

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { ONE_HANDED } from './weapons.js';
 
-const GUARDA = 0.45, ALCANCA = 0.1;   // partes da troca: guardar a velha e ir até o lugar da nova
+export const GUARDA = 0.45, ALCANCA = 0.1;   // partes da troca: guardar a velha e ir até o lugar da nova
 const PERNA_S = 0.12;
 const BRACOS = ['RightShoulder', 'RightArm', 'RightForeArm', 'RightHand', 'LeftShoulder', 'LeftArm', 'LeftForeArm', 'LeftHand'];
 // quadros 0,28 e 0,11 do clipe draw_rifle de extras.glb: a mão nas costas, onde pega o fuzil, e ao passar pelo quadril
@@ -15,21 +15,25 @@ const LUGAR = {
 };
 for (const k in LUGAR) LUGAR[k] = new Map(LUGAR[k].map((q, i) => [BRACOS[i], new THREE.Quaternion().fromArray(q).normalize()]));
 const lugarDe = (arma) => LUGAR[ONE_HANDED.has(arma) ? 'coldre' : 'costas'];
-const alcance = (x) => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
+const _q = new THREE.Quaternion(), alcance = (x) => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
 
 export class Troca3P {
   constructor(ctrl) {
-    this.ctrl = ctrl; this.ossos = []; this.k = 0; this.pede = false; this.dur = 0; this.saque = null; this.mexeu = false; const vistos = new Set();
+    this.ctrl = ctrl; this.ossos = []; this.k = 0; this.pede = false; this.dur = 0; this.saque = null; this.passagem = null; this.mexeu = false; const vistos = new Set();
     ctrl.model.traverse((o) => { if (o.isBone && !vistos.has(o.name)) { vistos.add(o.name); this.ossos.push({ osso: o, vivo: new THREE.Quaternion(), visto: new THREE.Quaternion(), braco: BRACOS.includes(o.name) }); } });
     this.quadril = this.ossos.find(({ osso }) => osso.name === 'Hips')?.osso || null; this.vivo = { quadril: new THREE.Vector3(), y: 0 }; this.visto = { quadril: new THREE.Vector3(), y: 0 };
   }
 
   /* Pedida a cada quadro enquanto a arma do jogo não é a da mão; falso quando a velha já está guardada. Quem para de pedir desiste e a arma volta. */
   guarda(saque) {
+    const g = this.ctrl.porteGranada; if (g?.k > GUARDA) { g.devolve = true; return !(this.guardou = g.k <= 0.5); }   // com granada na mão é ela que volta ao cinto
     if (this.guardou = this.k >= 1) return false;
     if (!this.pede && this.k === 0) this.ctrl.cancelReload();
     this.pede = true; this.dur = saque * GUARDA; return true;
   }
+
+  /* Neste quadro o braço fica no lugar da arma com este `peso`; `cinto` leva dali ao da granada. */
+  passa(peso, cinto) { this.passagem = { peso, cinto }; }
 
   _volta(velho, dur, alcanca) {
     this.saque = { t: 0, dur, alcanca, de: new Map(velho.ossos.map(({ osso, visto }) => [osso.name, visto.clone()])), quadril: velho.visto.quadril.clone(), y: velho.visto.y, fase: null };
@@ -65,17 +69,17 @@ export class Troca3P {
   }
 
   depois(dt) {
-    const c = this.ctrl; if (c.dead || c.emotando) { this.saque = null; this.k = 0; this.pede = false; this._some(false); return; }
+    const c = this.ctrl; if (c.dead || c.emotando) { this.saque = this.passagem = null; this.k = 0; this.pede = false; this._some(false); return; }
     if (this.pede) this.k = Math.min(1, this.k + dt / this.dur); else if (this.k) { this._volta(this, this.dur, 0); this.k = 0; }
-    this.pede = false; const s = this.saque; if (!s && !this.k) return;
+    this.pede = false; const s = this.saque, p = this.passagem; this.passagem = null; if (!s && !this.k && !p) return;
     if (s?.nasce && s.t < s.alcanca) this._assenta(s);
     this.mexeu = true; for (const x of this.ossos) x.vivo.copy(x.osso.quaternion);
     if (this.quadril) this.vivo.quadril.copy(this.quadril.position); this.vivo.y = c.model.position.y;
-    const meu = lugarDe(c.weaponId), guarda = alcance(this.k), ida = s?.alcanca ? alcance(s.t / s.alcanca) : 0, volta = s ? alcance((s.t - s.alcanca) / s.dur) : 1, resto = s ? alcance(s.t / Math.max(PERNA_S, s.dur)) : 1;
+    const meu = lugarDe(c.weaponId), guarda = Math.max(alcance(this.k), p?.peso || 0), ida = s?.alcanca ? alcance(s.t / s.alcanca) : 0, volta = s ? alcance((s.t - s.alcanca) / s.dur) : 1, resto = s ? alcance(s.t / Math.max(PERNA_S, s.dur)) : 1;
     for (const { osso, vivo, visto, braco } of this.ossos) {
       const q = osso.quaternion, de = s?.de.get(osso.name);
       if (de) { q.copy(de); if (braco) q.slerp(meu.get(osso.name), ida); q.slerp(vivo, braco ? volta : resto); }
-      if (braco && guarda) q.slerp(meu.get(osso.name), guarda);
+      if (braco && guarda) q.slerp(_q.copy(meu.get(osso.name)).slerp(LUGAR.coldre.get(osso.name), p?.cinto || 0), guarda);
       visto.copy(q);
     }
     if (s) {
