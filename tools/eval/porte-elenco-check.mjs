@@ -7,6 +7,7 @@
      então a coronha cai 0,372 cm mais longe do ombro a cada cm de braço (118 corpos, resíduo 0,7 mm): sem correção ela entrava até 8 cm em braço curto.
    - EL2 rosto na arma: a no máximo 3 cm dela (PT11) na média da respiração, que sozinha mexe até 1,6 cm, com a linha da mira passando na altura da cabeça, e sem focinho ou máscara dentro da arma à frente do
      punho: nenhuma amostra da pele da cabeça na faixa de 4 cm por 9 cm do receptor. A aba do boné passa por cima da mira e não conta.
+     O focinho, a máscara e o cabelo pedem ajuste por corpo: a tabela ROSTO (porte-encaixe.js) desloca a arma e ergue o rosto só ao mirar.
    - EL3 as duas mãos na arma parado, correndo e mirando, a no máximo 3 cm (PT4). Vale a pele da mão inteira: fora do mandrake os dedos ainda não fecham.
    - EL4 recarga: a arma não gira na mão direita (3°, PT1), a esquerda chega ao carregador e termina no guarda-mão (3 cm).
    - EL5 a malha da mão de quem não é o mandrake fica como veio: os alvos de `porte-maos.js` foram medidos na mão dele e entortam as outras.
@@ -21,7 +22,8 @@ const PORTE = 'js/porte3p.js', GLB = 'js/glbchars.js';
 const mutante = escolheMutante({
   'braco-do-mandrake': ['EL1', PORTE, 'return Math.max(0.01, Math.min(0.06, coronha)) - coronha;', 'return 0;', 'dracula'],
   'so-o-mandrake': ['EL1', PORTE, 'ELENCO.has(skin ? `${def.id}/${def.skinId}` : def.id)', "(!skin && def.id === 'mandrake')", 'professor'],
-  'entra-qualquer-um': ['EL2', PORTE, "ELENCO = new Set('", "ELENCO = new Set('proerd ", 'proerd'],
+  'entra-qualquer-um': ['EL2', PORTE, "ELENCO = new Set('", "ELENCO = new Set('esbirro ", 'esbirro'],
+  'rosto-do-mandrake': ['EL2', PORTE, 'if (this.rosto) _alvo.addScaledVector(this.rosto, this.kMira);', '', 'vlad'],
   'mao-no-ar': ['EL3', PORTE, '_v.copy(ik.fore);', '_v.copy(ik.fore).setY(-0.3);', 'professor'],
   'gira-na-recarga': ['EL4', PORTE, 'return this.k >= 1 ? regra :', 'return true ? regra :', 'professor'],
   'mao-do-mandrake': ['EL5', GLB, "{ dedos: !skin && def.id === 'mandrake',", '{ dedos: true,', 'professor'],
