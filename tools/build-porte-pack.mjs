@@ -170,28 +170,29 @@ const MIRA = { cano: 0, peito: [[-50, 2], [-46, 4], [-42, 6]], pescoco: [26, 4],
    um tranco quando o pente sai e outro quando encaixa. Quadros-chave no relógio da referência: cano (altura, lado,
    rolo) e punho em relação ao peito, em cm. */
 const ARMA_RECARGA = [
-  [0, PARADO.cano, PARADO.punho], [0.45, [-19, 68, 10], [-4, -16, 22]], [1.0, [-21, 72, 14], [-2, -16, 23]], [1.24, [-19, 72, 16], [-2, -15.5, 23]],
-  [1.38, [-28, 73, 12], [-2, -18, 23.5]], [1.62, [-22, 72, 16], [-2, -16.5, 23]], [2.45, [-24, 72, 18], [-2, -16.5, 23]], [2.7, [-25, 72, 17], [-2, -16.5, 23]],
-  [2.8, [-17, 72, 13], [-2, -14, 23]], [3.0, [-23, 66, 8], [-4, -17, 22]], [3.3, PARADO.cano, PARADO.punho],
+  [0, PARADO.cano, PARADO.punho], [0.45, [-12.5, 65, -3], [-6, -14, 20]], [1.0, [-15.5, 67, 1], [-6, -14, 20]], [1.24, [-13.5, 67, 3], [-6, -13.5, 20]],
+  [1.38, [-18.5, 68, -1], [-6, -15.5, 20.5]], [1.62, [-16.5, 67, 3], [-6, -14.5, 20]], [2.45, [-17.5, 67, 5], [-6, -14.5, 20]], [2.7, [-18.5, 67, 4], [-6, -14.5, 20]],
+  [2.8, [-11.5, 67, 0], [-6, -12.5, 20]], [3.0, [-17.5, 64, -5], [-6, -14, 20]], [3.3, PARADO.cano, PARADO.punho],
 ];
 // peito na recarga: vira para a arma sem se inclinar, e o ombro esquerdo desce quando a mão vai ao bolso; quem baixa é a cabeça (PT29)
 const PEITO_RECARGA = [
-  [0, [...PARADO.peito, 0]], [0.45, [-17, 5, 1]], [1.0, [-10, 5, 2]], [1.3, [-9, 5, 2]], [1.95, [0, 5, 2]], [2.52, [-10, 5, 2]], [2.75, [-10, 5, 2]], [2.85, [-15, 4, 1]], [3.3, [...PARADO.peito, 0]],
+  [0, [...PARADO.peito, 0]], [0.45, [-19, 6, 1]], [1.0, [-12, 6, 2]], [1.95, [0, 6, 2]], [2.13, [-14, 6, 2]], [2.75, [-12, 6, 2]], [2.85, [-19, 4, 1]], [3.3, [...PARADO.peito, 0]],
 ];
 const CLAVICULA_RECARGA = 8;   // graus
-const BOLSO = V(0.17, 0.84, 0.13), MAO_BOLSO = [[-0.1, -0.86, 0.5], [-0.95, 0.1, -0.05]];
+// a mão no bolso (metros no corpo) e já fora dele, na frente do quadril: em 2125 ms a referência mostra a mão e o pente ali
+const BOLSO = [[0, [0.17, 0.84, 0.13]], [1.97, [0.17, 0.84, 0.13]], [2.13, [0.17, 0.87, 0.33]], [3.3, [0.17, 0.87, 0.33]]], MAO_BOLSO = [[-0.1, -0.86, 0.5], [-0.95, 0.1, -0.05]], PENTE_NA_FRENTE = { dedos: [-0.9, -0.1, 0.35], minimo: [0, -0.92, 0.38] };
 const chaves = (tab, t) => { let i = 1; while (i < tab.length - 1 && tab[i][0] < t) i++; const [a, b] = [tab[i - 1], tab[i]], k = suave((t - a[0]) / (b[0] - a[0])); return a.slice(1).map((v, j) => v.map((x, n) => x + (b[j + 1][n] - x) * k)); };
 // mão com os dedos (+Y do osso) e a palma (+Z) nas direções dadas
 const maoCom = (dedos, palma) => { const y = V(...dedos).normalize(), x = y.clone().cross(V(...palma)).normalize(); return Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, x.clone().cross(y))); };
 {
   const b = boneco(), pega = PEGA_PENTE.ak, minimo = V(...pega.minimo).normalize(), eixo = V(...pega.eixo).normalize(), m = {};
   const dedos = V(...pega.dedos).addScaledVector(minimo, -V(...pega.dedos).dot(minimo)).normalize();
-  const naGuarda = maoNaGuarda(20), noPente = maoCom(dedos.toArray(), minimo.clone().cross(dedos).toArray()), noBolso = maoCom(...MAO_BOLSO);
+  const naGuarda = maoNaGuarda(20), noPente = maoCom(dedos.toArray(), minimo.clone().cross(dedos).toArray()), noBolso = maoCom(...MAO_BOLSO), naFrente = maoCom(PENTE_NA_FRENTE.dedos, V(...PENTE_NA_FRENTE.minimo).cross(V(...PENTE_NA_FRENTE.dedos)).toArray());
   const pior = { d: 0, e: 0 };
   grava('recarga', b, BATIDAS.total, (t) => {
     const [cano, punho] = chaves(ARMA_RECARGA, t), olhar = olharNaRecarga(t);
     postura(b, chaves(PEITO_RECARGA, t)[0]);
-    b.orienta('neck', gira(EIXOS.X, -olhar[0] * 1.35).multiply(gira(EIXOS.Y, olhar[1] * 0.5)).multiply(b.rot('neck')));
+    b.orienta('neck', gira(EIXOS.X, -olhar[0] * 0.3).multiply(gira(EIXOS.Y, olhar[1] * 0.5)).multiply(b.rot('neck')));
     b.orienta('Head', cabeca(...olhar));
     // ombros baixos: com o braço direito cruzado eles subiam até o pescoço sumir
     const baixa = CLAVICULA_RECARGA * suave(t / 0.45) * suave((BATIDAS.total - t) / 0.45);
@@ -199,8 +200,8 @@ const maoCom = (dedos, palma) => { const y = V(...dedos).normalize(), x = y.clon
     const d = b.direita(arma(...cano), punhoEm(b, punho), PEGADA, { abre: 0.08 });
     maoNaRecarga(t, m);
     const ponto = V(...CORRIDA.apoio.toArray()).lerp(V(...pega.palma).addScaledVector(eixo, m.puxa), m.pente), inv = b.gun.q.clone().invert();
-    ponto.lerp(BOLSO.clone().sub(b.gun.p).applyQuaternion(inv), m.solto);
-    const giro = naGuarda.clone().slerp(noPente, m.pente).slerp(inv.multiply(noBolso), m.solto);
+    ponto.lerp(V(...chaves(BOLSO, t)[0]).sub(b.gun.p).applyQuaternion(inv), m.solto);
+    const giro = naGuarda.clone().slerp(noPente, m.pente).slerp(inv.multiply(noBolso.clone().slerp(naFrente, suave((t - 1.95) / 0.18))), m.solto);
     const e = b.esquerda(ponto, giro, { abre: 0.09, fecha: 4 });
     pior.d = Math.max(pior.d, d.dobra); pior.e = Math.max(pior.e, e.dobra);
     if (Math.abs(t * FPS % 10) < 0.01) conta(`recarga ${t.toFixed(2)}`, d, e);
