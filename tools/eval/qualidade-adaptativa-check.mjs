@@ -27,6 +27,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { codigoDoJogo } from './lib/codigo-do-jogo.mjs';
 import { EscadaAdaptativa, DEGRAUS, CAMPOS_PERMITIDOS, MARGEM_DESCE, MARGEM_SOBE, DESCE_APOS_S, SOBE_APOS_S } from '../../public/js/qualidade-adaptativa.js';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -155,7 +156,7 @@ cobra(efeitos.every((f) => typeof f === 'number' && f > 0 && f <= 1)
 /* QA11 · e o corte CHEGA à tela. Lê o uso, não a declaração: uma tabela bonita com um
    `atualizaCortes` que ninguém chama é a lição do BUG-02 outra vez. */
 const props = fs.readFileSync(path.join(RAIZ, 'public/js/mapprops.js'), 'utf8');
-const game = fs.readFileSync(path.join(RAIZ, 'public/js/game.js'), 'utf8');
+const game = codigoDoJogo();
 const mainJs = fs.readFileSync(path.join(RAIZ, 'public/js/main.js'), 'utf8');
 const gpuParticles = fs.readFileSync(path.join(RAIZ, 'public/js/gpuparticles.js'), 'utf8');
 const mainComEfeitos = MUTAR === 'sem-efeitos'

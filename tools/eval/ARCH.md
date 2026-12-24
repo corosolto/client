@@ -15,6 +15,7 @@
 | `public/js/bots.js` | 7 | 1 |
 | `public/js/bot-tiro.js` | 181 | 15 |
 | `public/js/bot-cerebro.js` | 1160 | 5 |
+| `public/js/efeitos.js` | 541 | 26 |
 | `public/js/granadas.js` | 307 | 18 |
 | `public/js/movimento.js` | 512 | 32 |
 | `public/js/main.js` | 5811 | 449 |
@@ -54,10 +55,10 @@ faixas disjuntas simultaneamente com zero conflito de conteúdo.
 
 | Frente | Faixas em `game.js` | Arquivos exclusivos |
 |---|---|---|
-| **ARMAS / VIEWMODEL** | `404–407` `516–610` `640–661` `1577–1864` `3687–3724` `3972–4073` `4145–4290` `4306–4321` `4486–4513` `5103–5132` `5207–5325` `5459–5476` | `public/js/vmattach.js` `public/js/springs.js` `public/js/weapons.js` `public/js/fparms.js` `public/js/handik.js` `public/js/recoil.js` `public/js/vmlab.js` |
+| **ARMAS / VIEWMODEL** | `284–287` `386–480` `510–531` `1397–1684` `3198–3233` `3468–3568` `3640–3786` `3802–3817` `3864–3891` `4210–4252` | `public/js/vmattach.js` `public/js/springs.js` `public/js/weapons.js` `public/js/fparms.js` `public/js/handik.js` `public/js/recoil.js` `public/js/vmlab.js` `public/js/efeitos.js` |
 | **BOTS / JOGABILIDADE** | `4333–4456` `6072–6437` | `public/js/bots.js` `public/js/bot-cerebro.js` `public/js/bot-rota.js` `public/js/bot-tiro.js` `public/js/bot-regras.js` `public/js/movimento.js` |
 | **MAPAS / MUNDO** | `1520–1576` `2989–3276` `6052–6203` `7817–7972` | `public/js/maps.js` `public/js/mapprops.js` `public/js/map_brasilia.js` `public/js/map_havan.js` `public/js/map_piscina.js` `public/js/map_piscinao_ramos.js` `public/js/map_ferrovelho.js` |
-| **GRÁFICOS / FX** | `2024–2033` `2149–2187` `3572–3586` `5160–5198` `5384–5458` | `public/js/bloom.js` `public/js/textures.js` `public/js/vao.js` `public/js/stylize.js` `public/js/gpuparticles.js` |
+| **GRÁFICOS / FX** | `3089–3103` | `public/js/bloom.js` `public/js/textures.js` `public/js/vao.js` `public/js/stylize.js` `public/js/gpuparticles.js` `public/js/efeitos.js` |
 | **UI / HUD / MENU** | `1497–1544` `3552–3574` `3590–3599` `3615–3634` `4834–4834` `4884–4926` `9415–9423` `9463–9468` `9484–9501` | `public/js/main.js` `public/js/hud-partida.js` `public/js/radar.js` `public/js/lista-abates.js` `public/js/icones-arma.js` `public/js/menu-armas.js` `public/js/faixa-bandeiras.js` `public/js/status-hud.js` `public/js/placar.js` `public/js/arco-dano.js` `public/style.css` `src/pages/index.astro` |
 | **ÁUDIO** | — | `public/js/audio.js` |
 | **PERSONAGENS** | — | `public/js/characters.js` `public/js/glbchars.js` |
@@ -102,7 +103,6 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 409 | `PUNCH_ZOOM` | 3 |
 | 412 | `BOCA_CORPO` | 3 |
 | 415 | `bocaLocalDaArma` | 22 |
-| 438 | `LANDING_FX_STYLE` | 12 |
 | 454 | `ADS_RAMPA_S` | 3 |
 | 458 | `aberturaCone` | 16 |
 | 474 | `anguloDeDisparo` | 4 |
@@ -144,17 +144,6 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 1865 | `_vmFrame` | 142 |
 | 2007 | `_vmMontarTardio` | 15 |
 | 2022 | `_texLocal()` | 2 |
-| 2024 | `_makePuffTexture()` | 10 |
-| 2034 | `_makeBloodTex()` | 19 |
-| 2053 | `_makeBloodPoolTex()` | 21 |
-| 2074 | `_bloodDecal()` | 16 |
-| 2090 | `_makeBloodFx()` | 21 |
-| 2111 | `_bloodSpatter()` | 18 |
-| 2129 | `_bloodPoolAt()` | 6 |
-| 2135 | `_updateBlood()` | 14 |
-| 2149 | `_makeFlashTex()` | 21 |
-| 2170 | `_makeFlashSoftTex()` | 8 |
-| 2178 | `_makeFlashCoreTex()` | 10 |
 | 2188 | `_input()` | 6 |
 | 2194 | `_kd` | 73 |
 | 2267 | `_ku` | 5 |
@@ -233,8 +222,6 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 3847 | `_vmlabFrame()` | 28 |
 | 3875 | `_tuneGet()` | 15 |
 | 3890 | `_tune()` | 23 |
-| 3913 | `_fxSet()` | 1 |
-| 3914 | `aplicarEfeitosAdaptativos()` | 20 |
 | 3934 | `_qaCicloArma()` | 8 |
 | 3942 | `_cycleWeapon()` | 8 |
 | 3950 | `_inspectWeapon()` | 8 |
@@ -273,10 +260,6 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 4577 | `_equiparArmadura()` | 8 |
 | 4585 | `_updateArmaduraHud()` | 13 |
 | 4598 | `_sincronizarArmaduraVisual()` | 6 |
-| 4604 | `_fleshImpact()` | 38 |
-| 4642 | `_fxVoice()` | 9 |
-| 4651 | `_impactSfx()` | 17 |
-| 4668 | `_tintFx()` | 17 |
 | 4685 | `_damage()` | 51 |
 | 4736 | `_playerHurtFx()` | 5 |
 | 4741 | `_kill()` | 66 |
@@ -291,19 +274,12 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 4969 | `_hitmarker()` | 15 |
 | 4984 | `_dmgNumber()` | 20 |
 | 5004 | `_feed()` | 19 |
-| 5103 | `_tracer()` | 30 |
-| 5133 | `_landingFx()` | 27 |
-| 5160 | `_puff()` | 39 |
-| 5199 | `_holeDecalMat()` | 8 |
-| 5207 | `_flash()` | 66 |
 | 5273 | `_vmTetoTela()` | 10 |
 | 5283 | `_muzzleWorld()` | 43 |
 | 5326 | `_bocaLigada()` | 13 |
 | 5344 | `_origemTracerJogador()` | 25 |
 | 5369 | `_aimOrigin()` | 5 |
 | 5374 | `_updateDoors()` | 10 |
-| 5384 | `_updateFx()` | 75 |
-| 5459 | `_ejectCasing()` | 18 |
 | 5477 | `_makeCtfFlagTex()` | 23 |
 | 5500 | `_paintFlagSymbol()` | 9 |
 | 5509 | `_flagTexFor()` | 25 |
@@ -448,6 +424,40 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 1019 | 8531 | `_updateBot()` | ⚠️ candidato a extração |
 | 1066 | `_updateBotNN()` | 73 |
 | 1139 | `_botShootNN()` | 21 |
+
+</details>
+
+<details><summary><strong>Índice completo de <code>efeitos.js</code> (todos os símbolos)</strong></summary>
+
+| Linha | Símbolo | Linhas |
+|---:|---|---:|
+| 438 | `LANDING_FX_STYLE` | 12 |
+| 13 | `comEfeitos` | 3 |
+| 18 | `_montaEfeitos()` | 86 |
+| 2024 | `_makePuffTexture()` | 10 |
+| 2034 | `_makeBloodTex()` | 19 |
+| 2053 | `_makeBloodPoolTex()` | 21 |
+| 2074 | `_bloodDecal()` | 16 |
+| 2090 | `_makeBloodFx()` | 21 |
+| 2111 | `_bloodSpatter()` | 18 |
+| 2129 | `_bloodPoolAt()` | 6 |
+| 2135 | `_updateBlood()` | 14 |
+| 2149 | `_makeFlashTex()` | 21 |
+| 2170 | `_makeFlashSoftTex()` | 8 |
+| 2178 | `_makeFlashCoreTex()` | 10 |
+| 4604 | `_fleshImpact()` | 38 |
+| 4642 | `_fxVoice()` | 9 |
+| 4651 | `_impactSfx()` | 17 |
+| 4668 | `_tintFx()` | 17 |
+| 5103 | `_tracer()` | 30 |
+| 5133 | `_landingFx()` | 27 |
+| 5160 | `_puff()` | 39 |
+| 5199 | `_holeDecalMat()` | 8 |
+| 5207 | `_flash()` | 66 |
+| 5384 | `_updateFx()` | 75 |
+| 5459 | `_ejectCasing()` | 18 |
+| 3913 | `_fxSet()` | 1 |
+| 3914 | `aplicarEfeitosAdaptativos()` | 20 |
 
 </details>
 
