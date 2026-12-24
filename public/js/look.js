@@ -73,6 +73,7 @@ export const LOOK = {
     sky: '/img/textures/sky_brasilia_hd_manha.webp',
     forcaCeu: 2.5,         // o panorama guarda luz da cena, não cor de tela: passa de 1 no horizonte e nas nuvens
     limiarBrilho: 3.2,     // mármore no sol passa de 1 aqui; com o limiar comum o prédio inteiro ganha halo
+    franja: 0,             // caixilho e grade finos contra o céu viravam risco vermelho e azul
     zenite: 0x1d2f59,
     horizonte: 0x7a7863,   // look-horizonte.py sobre sky_brasilia_hd_manha.webp (banda 1010-1022 de 2048)
     sol: { cor: 0xffd8a4, i: 5.91, pos: [120, 95, -45] },
@@ -100,7 +101,7 @@ const HORAS = {
   praca_poderes_hd: {
     manha: LOOK.praca_poderes_hd,
     tarde: {
-      sky: '/img/textures/sky_brasilia_hd_tarde.webp', forcaCeu: 4, limiarBrilho: 3.2, abrigo: 0.674,
+      sky: '/img/textures/sky_brasilia_hd_tarde.webp', forcaCeu: 4, limiarBrilho: 3.2, franja: 0, abrigo: 0.674,
       zenite: 0x191e38, horizonte: 0x5b3e2f,
       sol: { cor: 0xffbf6f, i: 7.48, pos: [-120, 42, -28] },
       hemi: { ceu: 0xfcf8fe, chao: 0xffe2cc, i: 0.264 },

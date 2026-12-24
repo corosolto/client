@@ -16,6 +16,7 @@
  *   C14 ladrilho  pedra das peças prontas sem textura esticada: até 10% da área com um lado 2x o outro
  *
  *   C15 horas     a sala inteira sorteia a mesma hora pela semente do servidor, todas saem, e a névoa é a do céu medido
+ *   C16 franja    toda hora desliga a franja de cor da lente, e o composite lê o valor
  *
  * Referência de C1: brasilia-hd-maquete.json, gerado por brasilia-hd-maquete.mjs. Os números de
  * C3 e C6 são os da planta (folhas/planta-a.svg da mesma maquete). O piso de C10 é o meio entre
@@ -38,7 +39,7 @@ const TOL = 0.3, PLANO = { oeste: 219, centro: 184, leste: 232 }, VISADA_MAX = 1
 const TETO_CHAMADAS = 60, TETO_TRIANGULOS = 60000, DT = 1 / 60;
 const MUTANTES = {
   'lugar-deslocado': 'C1', 'giro-trocado': 'C1', 'escada-fechada': 'C2', 'nascer-preso': 'C2', 'rota-esticada': 'C3', 'bandeira-deslocada': 'C3',
-  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9', 'bandeiras-no-eixo': 'C10', 'muros-no-chao': 'C11', 'mastro-inteiro': 'C12', 'three-trocado': 'C13', 'pedra-esticada': 'C14', 'hora-por-cliente': 'C15',
+  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9', 'bandeiras-no-eixo': 'C10', 'muros-no-chao': 'C11', 'mastro-inteiro': 'C12', 'three-trocado': 'C13', 'pedra-esticada': 'C14', 'hora-por-cliente': 'C15', 'franja-ligada': 'C16',
 };
 const MUTANTE = (process.argv.find((a) => a.startsWith('--mutante=')) || '').slice(10);
 if (MUTANTE && !MUTANTES[MUTANTE]) { console.error(`mutante desconhecido: ${MUTANTE}`); process.exit(2); }
@@ -368,5 +369,11 @@ if (sairam.size !== horas.length || horas.length < 2) errosDeHora.push(`60 semen
 for (const h of horas) { defineHora(ID, 0, h); const L = LOOK[ID], ceu = medido[L.sky.split('/').pop()]; if (!ceu || parseInt(ceu.horizonte, 16) !== L.horizonte) errosDeHora.push(`${h}: névoa ${L.horizonte.toString(16)}, céu ${ceu?.horizonte}`); }
 const boot = readFileSync(new URL('main.js', PUBLICO), 'utf8'), sorteio = boot.indexOf('defineHora(mapaLancamento, seedMapa'), baixa = boot.indexOf('mapaPartida.preload ?');
 if (sorteio < 0 || sorteio > baixa || !boot.includes('const seedMapa = sessao ? (sessao.net.meta.mapSeed')) errosDeHora.push('main.js não sorteia a hora pela semente antes de baixar o céu');
+/* ---------- C16 ---------- */
+const leFranja = 'uLens.value.x = LOOK[currentMapId()]?.franja ??', fonteBloom = readFileSync(new URL('bloom.js', PUBLICO), 'utf8');
+const bloomLido = MUTANTE === 'franja-ligada' ? fonteBloom.replace(leFranja, 'uLens.value.x =') : fonteBloom;
+if (MUTANTE === 'franja-ligada') mutou(bloomLido !== fonteBloom, 'a leitura da franja em bloom.js');
+const comFranja = horas.filter((h) => { defineHora(ID, 0, h); return LOOK[ID].franja !== 0; });
+cobra('C16', !comFranja.length && bloomLido.includes(leFranja), `franja da lente desligada em ${horas.length - comFranja.length} de ${horas.length} horas`);
 cobra('C15', !errosDeHora.length, `horas ${horas.join(', ')}; ${errosDeHora.slice(0, 4).join('; ') || 'mesma semente, mesma hora'}`);
 encerra();

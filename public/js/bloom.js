@@ -1125,6 +1125,7 @@ export function enableLightBloom(renderer, opts = {}) {
         comp.uniforms.uLook.value.w = look.exposure;
         comp.uniforms.uLook.value.z = look.sat;
         comp.uniforms.uFloor.value = look.floor;
+        comp.uniforms.uLens.value.x = LOOK[currentMapId()]?.franja ?? comp.uniforms.uLens.value.x;
         comp.uniforms.uLens.value.z = aaOn ? 0.0 : 0.035;   // grain vai pro passe de AA quando houver
         cp.addPass(comp); cp._composite = comp;
         if (aaOn) {
