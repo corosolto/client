@@ -36,6 +36,8 @@ const PUNHO = new THREE.Vector3(0.0095, -0.004, -0.066);   // meio do punho da A
 
 const PALMA_NA_GUARDA = new THREE.Vector3(1.2, 8.0, 0.4);   // cm no osso da mão: o ponto que o IK leva ao apoio da tabela gerada
 const CRUZA = 20 * Math.PI / 180;   // dedos por baixo da arma, inclinados para a frente: pulso em 9° a 41°, como no clipe
+// metros: na pose de mira a coronha para à frente do ombro na medida do braço (118 corpos, erro de 0,7 mm); fora de 1 a 6 cm, o braço leva a arma até lá
+const faltaDoBraco = (braco) => { const coronha = 0.372 * braco - 0.168; return Math.max(0.01, Math.min(0.06, coronha)) - coronha; };
 const MAO_NA_GUARDA = (() => { const Q = () => new THREE.Quaternion(), E = (x, y, z) => new THREE.Vector3(x, y, z), base = Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(E(0, 0, -1), E(-1, 0, 0), E(0, 1, 0)));
   return Q().setFromAxisAngle(E(0, 1, 0), CRUZA).multiply(base); })();
 
@@ -62,6 +64,7 @@ export class Porte3P {
     const t = ctrl.tpMount;
     this.pegada = poseAbsoluta(porte.clips.idle_mira, porte.ref, 'RightHand', 0.5).invert().multiply(t.carry).multiply(NIVELA);
     t.segue = this;
+    if (t.rArm && t.rFore) this.falta = faltaDoBraco(t.rArm.getWorldPosition(_v).distanceTo(t.rFore.getWorldPosition(_v2)) + _v2.distanceTo(t.handBone.getWorldPosition(_v)));
     this.refSprint = SPRINT_REF * this.perna(porte.ref);
     if (liga(2)) for (const nome of ['sprint_rifle', this.baixa, 'idle_mira']) {
       const clip = this.adapta(nome, porte.clips, porte.ref);
@@ -159,12 +162,13 @@ export class Porte3P {
     this._mostra(); this._encosta();
   }
 
-  // arma que não é a AK do clipe: leva a mão do gatilho para o encaixe dela (porte-encaixe.js), sem girar a mão
+  // arma que não é a AK do clipe, ou braço de outro tamanho: leva a mão do gatilho ao encaixe (porte-encaixe.js), sem girar a mão
   _encosta() {
-    const t = this.ctrl.tpMount; if (!this.encaixe || !this._apoio || !t.rArm || !t.rFore) return;
+    const t = this.ctrl.tpMount; if (!(this.encaixe || this.falta) || !this._apoio || !t.rArm || !t.rFore) return;
     const mao = t.handBone; mao.updateWorldMatrix(true, false); mao.getWorldQuaternion(_giro);
-    _alvo.copy(this.encaixe.sempre).addScaledVector(this.encaixe.mira, this.kMira).applyQuaternion(_q.copy(_giro).multiply(this.pegada)).add(mao.getWorldPosition(_v))
-      .addScaledVector(_v.copy(this.encaixe.recarga).applyQuaternion(this.ctrl.group.getWorldQuaternion(_q)), this.kRecarga);
+    _alvo.set(0, 0, this.falta * this.kMira); if (this.encaixe) _alvo.add(this.encaixe.sempre).addScaledVector(this.encaixe.mira, this.kMira);
+    _alvo.applyQuaternion(_q.copy(_giro).multiply(this.pegada)).add(mao.getWorldPosition(_v));
+    if (this.encaixe) _alvo.addScaledVector(_v.copy(this.encaixe.recarga).applyQuaternion(this.ctrl.group.getWorldQuaternion(_q)), this.kRecarga);
     alcanca([t.rArm, t.rFore, mao], _alvo, _giro, this.ctrl); this.ctrl._tpFrontPoseAtiva = true;
   }
 
