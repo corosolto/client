@@ -1,0 +1,14 @@
+# Praça dos Três Poderes HD: procedência das peças
+
+Entregue em 24/12/2026. Tudo nesta pasta foi feito pelo projeto, por script, no Blender em modo sem janela.
+
+- **Malhas:** cada peça nasce de um script próprio que mede planta, foto pública e conceito aprovado do mapa. Nenhum modelo comprado, baixado ou gerado por IA.
+- **Texturas do `kit/`:** desenhadas nos próprios scripts (ruído, junta, mancha, folha). Duas exceções CC0 da ambientCG entram como base do chão:
+  [`Ground067`](https://ambientcg.com/view?id=Ground067), a terra da grama seca, e [`Asphalt026C`](https://ambientcg.com/view?id=Asphalt026C), o asfalto.
+- **Empacotamento:** `monta_kit.mjs`, no acervo do estúdio, tira a textura de cada malha, comprime com meshopt e grava um material por nome em `kit/materiais.json`, com o caminho inteiro de cada imagem.
+- **Imagem reduzida:** cada textura encolhe pela metade enquanto a perda média fica abaixo de 3 em 255.
+
+## Fora desta pasta de propósito
+
+As réplicas de Os Candangos e de A Justiça não foram publicadas: são esculturas protegidas e dependem de decisão do dono.
+No lugar entram os volumes simples da tabela do mapa, em bronze, e `props/justica.glb`, que o jogo já usa no mapa antigo.
