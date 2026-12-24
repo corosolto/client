@@ -4,7 +4,7 @@ import { MANCHA, kitDeMateriais, montaPeca } from './map_brasilia_hd_pecas.js';
 import { serraAoFundo } from './map_brasilia_hd_serra.js';
 import { LOOK } from './look.js';
 import { postosDasPecas, postosDasArvores, postosDasPalmeirasDoGramado, postosDoHorizonte, postosDoCinturao } from './map_brasilia_hd_postos.js';
-import { pisoDePedra, areaLisa, comMancha, comPedraTorta } from './map_brasilia_hd_chao.js';
+import { pisoDePedra, areaLisa, comGramado, comMancha, comPedraTorta } from './map_brasilia_hd_chao.js';
 import { bosque } from './map_brasilia_hd_arvores.js';
 import { canteirosDeGrama, meioFio, terraNaBeira, capim, gradil } from './map_brasilia_hd_bordas.js';
 import { espelhosDagua } from './map_brasilia_hd_agua.js';
@@ -48,7 +48,7 @@ export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm, ele
   const { pedra, junta } = pisoDePedra(por.terreno.volumes.filter((v) => v.mat === 'piso').map((v) => topo(v)), ficha['chao-pedra-portuguesa'].metros, ficha['chao-junta-cimento'].metros);
   const chao = [
     poe(pedra, comPedraTorta(kit.material('chao-pedra-portuguesa'), mancha, ficha['chao-pedra-portuguesa'].sujeira), 'hd-chao-pedra'), poe(junta, chaoDe('junta-cimento'), 'hd-chao-junta'),
-    poe(areaLisa([...por.terreno.volumes.filter((v) => v.mat === 'cerrado'), ...por.jardins.volumes.flatMap((v) => ruas.reduce((rs, b) => rs.flatMap((r) => fora(r, b)), [v]))].map((v) => topo(v)), ficha['chao-grama-seca'].metros), chaoDe('grama-seca'), 'hd-chao-grama'),
+    poe(areaLisa([...por.terreno.volumes.filter((v) => v.mat === 'cerrado'), ...por.jardins.volumes.flatMap((v) => ruas.reduce((rs, b) => rs.flatMap((r) => fora(r, b)), [v]))].map((v) => topo(v)), ficha['chao-grama-seca'].metros), comGramado(kit.material('chao-grama-seca'), mancha, ficha['chao-grama-seca'].sujeira), 'hd-chao-grama'),
     poe(areaLisa(ruas.map((v) => topo(v, 0.004)), ficha['chao-asfalto'].metros), chaoDe('asfalto'), 'hd-chao-asfalto'),
   ];
   seguraTiro.push(...chao);

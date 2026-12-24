@@ -12,7 +12,7 @@
  *   C10 rotas     parte do caminho das vagas às bandeiras que passa fora do centro
  *   C11 longas    linhas de tiro livres acima de 120 m entre pontos andáveis a cada 3 m
  *   C12 mastros   mastro e pano de cada bandeira não atravessam o teto
- *   C13 salões    o remendo do vidro, do piso polido, da calçada torta, da folha e da pedra velha pega no shader do Three da casa
+ *   C13 salões    o remendo do vidro, do piso polido, da calçada torta, da folha, da grama e da pedra velha pega no shader do Three da casa
  *   C14 ladrilho  pedra das peças prontas sem textura esticada: até 10% da área com um lado 2x o outro
  *   C15 espalhar  cinco bandeiras, nenhuma com a rota do centro como a mais próxima
  *   C16 anel      o corpo cabe no mastro e em quase todo o anel de captura, no mesmo nível
@@ -40,7 +40,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { THREE, MAPS, initTextures, bootGame } from './harness.mjs';
 import { saloes } from '../../public/js/map_brasilia_hd_saloes.js';
 import { luzesDaNoite } from '../../public/js/map_brasilia_hd_noite.js';
-import { comPedraTorta } from '../../public/js/map_brasilia_hd_chao.js';
+import { comGramado, comPedraTorta } from '../../public/js/map_brasilia_hd_chao.js';
 import { acerta, semBrilho, semClarao } from '../../public/js/map_brasilia_hd_pecas.js';
 import { comIdade, medeParede } from '../../public/js/map_brasilia_hd_idade.js';
 import { panoDaBandeira } from '../../public/js/map_brasilia_hd_vivos.js';
@@ -349,13 +349,14 @@ cobra('C12', g.ctfPts.length === W.ctfPoints.length && !furam.length, `${g.ctfPt
 const salas = saloes({ material: (nome) => new THREE.MeshStandardMaterial({ name: `hd-${nome}` }) });
 const compila = (m) => {
   const s = { uniforms: {}, vertexShader: THREE.ShaderLib.physical.vertexShader, fragmentShader: THREE.ShaderLib.physical.fragmentShader };
-  if (MUTANTE === 'three-trocado') s.fragmentShader = s.fragmentShader.replace('<envmap_physical_pars_fragment>', '<envmap_novo>').replace('<opaque_fragment>', '<saida_nova>').replace('<map_fragment>', '<mapa_novo>').replace('<lights_physical_fragment>', '<luz_nova>').replace('<emissivemap_fragment>', '<brilho_novo>').replace('<lights_fragment_end>', '<fim_da_luz>');
+  if (MUTANTE === 'three-trocado') s.fragmentShader = s.fragmentShader.replace('<envmap_physical_pars_fragment>', '<envmap_novo>').replace('<opaque_fragment>', '<saida_nova>').replace('<map_fragment>', '<mapa_novo>').replace('<lights_physical_fragment>', '<luz_nova>').replace('<emissivemap_fragment>', '<brilho_novo>').replace('<lights_fragment_end>', '<fim_da_luz>').replace('<roughnessmap_fragment>', '<rugosidade_nova>');
   m.onBeforeCompile(s); return s;
 };
 const calcada = compila(comPedraTorta(new THREE.MeshStandardMaterial(), null, [1, 1, 1]));
 const piso = compila(salas.pisoDo('respawn-stf')), vidro = compila(salas.blindagem('respawn-stf').mat);
 const pegou = { mundo: [piso, vidro].every((s) => /vNoMundo = \(modelMatrix/.test(s.vertexShader)), sala: /textureCubeUV\( envMap, raioNaCaixa\(/.test(piso.fragmentShader), cor: (piso.fragmentShader.match(/neutra\( textureCubeUV/g) || []).length === 2, vidro: /outgoingLight \*= mix/.test(vidro.fragmentShader) };
 pegou.calcada = ['map, (vMapUv', 'roughnessMap, (vRoughnessMapUv', 'normalMap, (vNormalMapUv'].every((x) => calcada.fragmentShader.includes(`${x} + torto)`));
+pegou.gramado = /float vivo = smoothstep/.test(compila(comGramado(new THREE.MeshStandardMaterial(), null, [1, 1, 1])).fragmentShader);
 pegou.folha = /specularF90 = 0\.0/.test(compila(semBrilho(new THREE.MeshStandardMaterial())).fragmentShader);
 const palco = new THREE.Group(), predio = new THREE.Group(), acesas = new Map(); for (const n of ['marmore', 'vidro-escuro']) predio.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ name: `hd-${n}` })));
 const noite = luzesDaNoite({ material: (n) => acesas.get(n) || acesas.set(n, new THREE.MeshStandardMaterial({ name: `hd-${n}` })).get(n) }, palco, { postes: [{ x: 0, z: 0, ang: 0 }], muros: [], alturaEm: () => 0 });
