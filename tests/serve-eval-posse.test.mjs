@@ -302,6 +302,35 @@ for (const sinal of ['SIGTERM', 'SIGINT', 'SIGKILL']) {
   });
 }
 
+/* O servidor real abre um `workerd`. Encerrar só o servidor deixava esse neto vivo: 514 deles em um Mac em 24/12/2026. */
+for (const [fim, encerra] of [
+  ['kill seguido de process.exit', 'servidor.kill(); process.exit(0);'],
+  ['process.exit sem kill', 'process.exit(0);'],
+  ['SIGKILL na régua', "process.kill(process.pid, 'SIGKILL');"],
+]) {
+  test(`o processo aberto pelo servidor morre com ele: ${fim}`, async () => {
+    const pasta = await mkdtemp(join(tmpdir(), 'serve-neto-'));
+    const arquivo = join(pasta, 'neto');
+    const porta = await portaLivre();
+    const modulo = new URL('../tools/eval/lib/serve-eval.mjs', import.meta.url).href;
+    const codigo = `const { subirServe } = await import(${JSON.stringify(modulo)});
+      const servidor = await subirServe(${porta}, { script: ${JSON.stringify(fixture('filho-dono.mjs'))} }); ${encerra}`;
+    let neto = 0;
+    try {
+      const regua = spawn(process.execPath, ['--input-type=module', '-e', codigo], { env: { ...process.env, FILHO_NETO_FILE: arquivo }, stdio: 'ignore' });
+      await new Promise((resolve) => regua.once('exit', resolve));
+      neto = Number(await readFile(arquivo, 'utf8'));
+      assert.ok(neto > 0, 'a fixture precisa ter aberto o neto');
+      const vivo = () => { try { process.kill(neto, 0); return true; } catch { return false; } };
+      for (let i = 0; i < 60 && vivo(); i++) await new Promise((r) => setTimeout(r, 50));
+      assert.equal(vivo(), false, 'o neto continuou vivo depois da régua');
+    } finally {
+      if (neto) { try { process.kill(neto, 'SIGKILL'); } catch (e) { if (e.code !== 'ESRCH') throw e; } }
+      await rm(pasta, { recursive: true, force: true });
+    }
+  });
+}
+
 test('a porta do renderer fica fora da faixa de conexões de saída', async () => {
   for (const sorteio of [0, 0.5, 0.999999]) {
     const porta = await portaInterna(() => sorteio);
