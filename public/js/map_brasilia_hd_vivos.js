@@ -26,9 +26,10 @@ export function panoDaBandeira({ textura, largura = 20, altura = 14.3, segmentos
   mat.onBeforeCompile = (sh) => {
     troca(sh, true);
     /* pano fino: parte do sol atravessa, senão o avesso fica preto contra o céu */
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uLuzPropria;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * uLuzPropria;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uLuzPropria;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * uLuzPropria;')
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor = vec3(0.0); material.specularF90 = 0.0;');
   };
-  mat.customProgramCacheKey = () => 'hd-pano-1';
+  mat.customProgramCacheKey = () => 'hd-pano-2';
   const sombra = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
   sombra.onBeforeCompile = (sh) => troca(sh, false); sombra.customProgramCacheKey = () => 'hd-pano-sombra-1';
   const malha = new THREE.Mesh(geo, mat);
