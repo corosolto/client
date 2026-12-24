@@ -89,7 +89,7 @@ const GRUPOS_MAPAS = {
   'mapas-nucleo': ['loja_h', 'lajes', 'praca_poderes', 'piscina_treta', 'ferro_velho'],
   'mapas-comunidades': ['campomorro', 'mansao', 'escadao', 'quebrada', 'corrego'],
   'mapas-amazonia': ['amazonia', 'posto_treta', 'upa_24h', 'obras_prefeitura', 'atacadao_treta'],
-  'mapas-oeste': ['parque_treta', 'velho_oeste', 'operacao_flavio', 'penitenciaria'],
+  'mapas-oeste': ['parque_treta', 'velho_oeste', 'operacao_flavio', 'penitenciaria', 'praca_poderes_hd'],
   'mapas-invasao': ['invasao_javaporcos'],
   'mapas-rural': ['distrito_rural'],
   'mapas-vila': ['vila_da_mata'],
