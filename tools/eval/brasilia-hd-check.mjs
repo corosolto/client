@@ -15,6 +15,7 @@
  *   C13 espalhar  cinco bandeiras, nenhuma com a rota do centro como a mais próxima
  *   C14 anel      o corpo cabe no mastro e em quase todo o anel de captura, no mesmo nível
  *   C15 entradas  dá para chegar reto ao mastro por dois rumos a 90 graus ou mais um do outro
+ *   C16 nomes     os nomes das bandeiras cabem na faixa do Captura no celular
  *
  * Referência de C1: brasilia-hd-maquete.json, gerado por brasilia-hd-maquete.mjs. Os números de
  * C3 e C6 são os da planta (folhas/planta-a.svg da mesma maquete). O piso de C10 é o meio entre
@@ -24,6 +25,8 @@
  * C13 vem de partidas só de bots em 44 plantas de cinco bandeiras: com alguma mais perto da rota do
  * centro, nenhuma planta baixou de 46% das mortes no centro; sem nenhuma, vão de 35% a 61%.
  * O piso de C14 é o meio entre o pior anel escolhido (93%) e o do canteiro de (47, 31), 66%.
+ * C16, no jogo a 844 x 390: a faixa tem 523 px e corta nos dois lados com 44 caracteres em cinco
+ * nomes; com 24 cabe, até com os dois placares em dois dígitos (508 px).
  *
  *   node tools/eval/brasilia-hd-check.mjs [--mutante=<nome>]   o mutante sai 0 se a cláusula acendeu */
 import { readFileSync } from 'node:fs';
@@ -31,11 +34,11 @@ import { THREE, MAPS, initTextures, bootGame } from './harness.mjs';
 import { NASCIMENTOS, CAVAS, MUROS_FORA_DA_PLANTA } from '../../public/js/map_brasilia_hd_lugares.js';
 
 const ID = 'praca_poderes_hd', REFERENCIA = 'praca_poderes';
-const TOL = 0.3, PLANO = { oeste: 219, centro: 184, leste: 232 }, VISADA_MAX = 189, OLHO = 1.62, FORA_MIN = 0.28, LONGA = 120, LONGAS_MAX = 19600, BANDEIRAS_MIN = 5, ANEL_LIVRE = 0.8;
+const TOL = 0.3, PLANO = { oeste: 219, centro: 184, leste: 232 }, VISADA_MAX = 189, OLHO = 1.62, FORA_MIN = 0.28, LONGA = 120, LONGAS_MAX = 19600, BANDEIRAS_MIN = 5, ANEL_LIVRE = 0.8, LETRAS_MAX = 24;
 const TETO_CHAMADAS = 60, TETO_TRIANGULOS = 60000, DT = 1 / 60;
 const MUTANTES = {
   'lugar-deslocado': 'C1', 'giro-trocado': 'C1', 'escada-fechada': 'C2', 'nascer-preso': 'C2', 'rota-esticada': 'C3', 'bandeira-deslocada': 'C3',
-  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9', 'bandeiras-no-eixo': 'C10', 'muros-no-chao': 'C11', 'mastro-inteiro': 'C12', 'bandeira-no-pombal': 'C13', 'bandeira-a-menos': 'C13', 'bandeira-no-canteiro': 'C14', 'salao-fechado': 'C15',
+  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9', 'bandeiras-no-eixo': 'C10', 'muros-no-chao': 'C11', 'mastro-inteiro': 'C12', 'bandeira-no-pombal': 'C13', 'bandeira-a-menos': 'C13', 'bandeira-no-canteiro': 'C14', 'salao-fechado': 'C15', 'nomes-compridos': 'C16',
 };
 const MUTANTE = (process.argv.find((a) => a.startsWith('--mutante=')) || '').slice(10);
 if (MUTANTE && !MUTANTES[MUTANTE]) { console.error(`mutante desconhecido: ${MUTANTE}`); process.exit(2); }
@@ -85,6 +88,7 @@ if (MUTANTE === 'bandeiras-no-eixo') { const laterais = W.ctfPoints.filter((p) =
 if (MUTANTE === 'bandeira-no-pombal') { const m = W.ctfPoints.find((p) => p.id === 'MID'); mutou(m, 'MID'); Object.assign(m, { x: 0, z: 0 }); }
 if (MUTANTE === 'bandeira-a-menos') mutou(W.ctfPoints.pop(), 'bandeiras');
 if (MUTANTE === 'bandeira-no-canteiro') { const p = g.ctfPts.find((q) => q.id === 'S'); mutou(p, 'S'); Object.assign(p, { x: 47, z: 31 }); }
+if (MUTANTE === 'nomes-compridos') { const p = g.ctfPts.find((q) => q.id === 'E'); mutou(p, 'E'); p.label = "ESPELHO D'ÁGUA"; }
 if (MUTANTE === 'salao-fechado') {
   const p = g.ctfPts.find((q) => q.id === 'B'); mutou(p, 'B');
   const parede = (x0, x1, z0, z1) => ({ minX: p.x + x0, maxX: p.x + x1, minZ: p.z + z0, maxZ: p.z + z1, minY: -2, maxY: 1.5, lugar: 'mutante' });
@@ -351,4 +355,8 @@ const fechadas = [], entradas = aneis.map(({ p, y }) => {
   return `${p.label} ${livres.length}`;
 });
 cobra('C15', !fechadas.length, `rumos livres até o mastro, de ${RUMOS}, a ${CHEGADA} m: ${entradas.join(', ')}; com menos de duas entradas: ${fechadas.join(', ') || 'nenhuma'}`);
+
+/* ---------- C16 ---------- */
+const nomes = g.ctfPts.map((p) => p.label), letras = nomes.join('').length;
+cobra('C16', nomes.every(Boolean) && new Set(nomes).size === nomes.length && letras <= LETRAS_MAX, `${nomes.join(', ')}: ${letras} caracteres, teto ${LETRAS_MAX}`);
 encerra();
