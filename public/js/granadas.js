@@ -64,6 +64,7 @@ export const comGranadas = (Base, {
     this.sfx.grenadePin(kind);
     const release = () => {
       if (!p.alive) return;
+      this.playerTP?.ctrl?.porteGranada?.solta();
       if (this._mp?.pedirNade?.(kind)) return;   // online quem lança é o servidor (`nade`/`boom`)
       const dir = new THREE.Vector3(); this.camera.getWorldDirection(dir);
       this._spawnGrenade(this.camera.position, dir, kind, p, f);
@@ -72,7 +73,7 @@ export const comGranadas = (Base, {
     if ((p[ammoKey] | 0) <= 0 && p.nade === kind) { p.nade = null; this.vm.authored?.releaseUtility(); }
     this._cancelReload();   // recarregando e jogou granada: a recarga cai (mesma regra do porte)
     const ANIM_ARREMESSO = 1.05;
-    this.playerTP?.ctrl?.grenade?.(ANIM_ARREMESSO);
+    this.playerTP?.ctrl?.grenade?.(ANIM_ARREMESSO, kind);
     const animou = Boolean(this.vm.authored?.throwUtility(kind, ANIM_ARREMESSO, release));
     /* Sem pacote pago (mobile/legado) a granada sai no ato e não há animação para proteger:
        a janela é só a do arremesso que existe. */

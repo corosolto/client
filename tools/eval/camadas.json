@@ -121,6 +121,7 @@
         "meleevm.js",
         "porte-curto-dados.js",
         "porte-curto.js",
+        "porte-granada.js",
         "porte-maos.js",
         "porte-passada.js",
         "porte-recarga.js",

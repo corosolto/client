@@ -275,7 +275,7 @@ function fontesDoPorte(pack = 'porte') {
 const fontesDoCurto = () => Promise.all([fontesDoPorte(), fontesDoPorte('porte-curto')]);
 // o resto do porte só desce com a chave, para não pesar no boot; sem ele fica a postura de hoje
 let _porte = null, _porteCarga = null;
-export const carregaPorte = () => (_porteCarga ??= !PORTE_NA_URL ? Promise.resolve() : Promise.all([import('./porte-curto.js'), import('./porte-passada.js')])
+export const carregaPorte = () => (_porteCarga ??= !PORTE_NA_URL ? Promise.resolve() : Promise.all([import('./porte-curto.js'), import('./porte-granada.js'), import('./porte-passada.js')])
   .then((m) => { _porte = Object.assign({}, ...m); }).catch((e) => { _porteCarga = null; console.warn('[porte3p] módulos indisponíveis', e); }));
 void carregaPorte();
 function upperClip(name) {
@@ -1433,6 +1433,7 @@ export function buildCharacterModel(def, opts = {}) {
     const opcoes = { arma: opts.weaponId, vitrine: opts.preview === true, adapta: (n, clips, ref) => emoteClipDoCorpo(n, ctrl, clips, ref, n === 'sprint_rifle'),
       perna: (ref) => alturaQuadril(_emoteRepouso.get(ctrl.charId)) / alturaQuadril(ref) * model.scale.x };
     ctrl.porte = porteCurto ? new _porte.PorteCurto(ctrl, { ...opcoes, fontes: fontesDoCurto }) : new Porte3P(ctrl, { ...opcoes, fontes: () => fontesDoPorte() });
+    if (!opts.preview) ctrl.porteGranada = new _porte.PorteGranada(ctrl, { ...opcoes, fontes: () => fontesDoPorte('porte-curto') });
   }
   const palmFit = !skin && opts.weaponId === 'ak' && CHARACTER_PALM_FITS[def.id];
   if (palmFit && bodyOrigin?.sha256 === palmFit.modelSha256 && ctrl.tpMount && ctrl.ikL) {
@@ -1855,10 +1856,14 @@ class CharController {
     if (this._extrasReady) { this._drawRequested = false; this._drawT = 0.32; }
   }
 
-  grenade(dur = 1.05) {
+  // Corpo com porte segura a granada `tipo` (null devolve a arma); `granadaDe(tipo)`, posto pelo jogo, dá a malha.
+  granada(tipo) { this.porteGranada?.segura(tipo); }
+
+  grenade(dur = 1.05, tipo = null) {
     if (this.dead) return;
     this.cancelReload();
     this._grenadePending = null;
+    if (this.porteGranada?.arremessa(dur, tipo)) return;
     // Pack ainda não chegou: guarda o fim do arremesso no relógio do mixer e retoma na carga.
     if (!this._playUpper('grenade_throw', dur) && this.lod < 2 && !_extraClips.grenade_throw) this._grenadePending = { dur, fim: this.mixer.time + dur };
   }
@@ -2027,7 +2032,7 @@ class CharController {
   }
 
   update(dt, moving, hasTarget, speed = 0, back = false, lateral = 0) {
-    this.porte?.antes(hasTarget);
+    this.porte?.antes(hasTarget); this.porteGranada?.antes();
     if (this._strafePiloto) this._aplicaStrafePiloto();
     this._legsMoving = moving > 0.05;
     this._restaurarPoseMorte();
@@ -2115,7 +2120,7 @@ class CharController {
     if (this._tpFrontPose) this._tpFrontPose.length = 0;
     const escaladas = this._normalizaPernas(dt);
     this.mixer.update(dt);
-    this.porte?.depois(dt);
+    this.porte?.depois(dt); this.porteGranada?.depois(dt);
     if (escaladas) for (const [a, w] of escaladas) a.weight = w;   // getEffectiveWeight() fica com o peso aplicado
     // Emote de captura tocando: o clipe manda no corpo, então mira/coluna não o torcem.
     const clipeEmote = this._emoteClipeInfo ? this.actions[`emote_${this._emoteClipeInfo.id}`] : null;
@@ -2286,7 +2291,7 @@ class CharController {
     }
     // IK da mão de apoio (FASE 2): palma L no guarda-mão da arma montada (só 2 mãos).
     // Roda depois do mixer/pose — corrige o contato por arma sem tocar na orientação.
-    if (this.ikL && !this.dead && this.lod < 1 && !this.emotando && !this._upperName && (!this.porte || this.porte.maoEsquerda(this.ikL))) {
+    if (this.ikL && !this.dead && this.lod < 1 && !this.emotando && !this._upperName && (!this.porte || (this.porteGranada || this.porte).maoEsquerda(this.ikL))) {
       const ik = this.ikL;
       if (this.palmFit?.active) {
         ik.endOffset.copy(ik.end.worldToLocal(palmSurface(this.palmFit.mesh, this.palmFit.left, _palmPoint)));
