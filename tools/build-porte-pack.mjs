@@ -109,7 +109,7 @@ const punhoEm = (b, cm) => b.pos('Spine').add(V(...cm).multiplyScalar(0.01));
 /* MIRA: o corpo é o do idle mirando; a cabeça desce sobre a coronha e a arma sobe até a alça ficar na frente do olho
    direito, como em aprovadas/mandrake-fuzil-mirando-angulos.png (olho 13 px acima da linha da mira, 20 cm atrás da alça).
    `olho` no osso da cabeça com o rosto nivelado, `alvo` no espaço da arma, em cm. */
-const MIRA = { cano: 0, peito: [[-50, 2], [-46, 4], [-42, 6]], pescoco: [26, 4], cabeca: [-8, 4, 8], olho: V(-3.2, 8, 9), alvo: V(4, 15.4, -15), clavicula: 4 };
+const MIRA = { cano: 0, peito: [[-50, 2], [-46, 4], [-42, 6]], pescoco: [26, 4], cabeca: [-8, 4, 8], olho: V(-3.2, 8, 9), alvo: V(4, 15.4, -8.4), clavicula: 4 };
 {
   const b = boneco(), q = arma(MIRA.cano, 4), q0 = Q(), q1 = Q();
   b.poe(CLIPES.idle_mira, 0.5);

@@ -22,7 +22,10 @@
      alça (1028,180) à massa (1205,177) = 1° para cima, antes 6°, corte 3,5°. A coronha fica por dentro da junta do ombro; antes, 3 cm por fora.
    - PT26 os alvos de forma da mão são só do corpo com AK: a malha é a mesma em todos os mandrakes, inclusive no de quem troca de arma, e o
      three para o quadro inteiro (WebGLMorphtargets.update) quando a geometria tem alvos e o corpo não tem pesos.
-   - PT27 a chave fica desligada por padrão, e sem o passo 1 os outros não ligam (nasceu PT15). */
+   - PT27 a chave fica desligada por padrão, e sem o passo 1 os outros não ligam (nasceu PT15).
+   As cláusulas a partir de PT28 saíram da avaliação cega que a etapa 4 perdeu para a 3 (avaliacao-cega-20261224-b/VEREDITO.md): reprovam em 88395b77c.
+   - PT28 coronha no ombro: aprovadas/mandrake-fuzil-mirando-angulos.png, soleira em x=808 e braço de x=764 a 808 em y=230 (centro 786): 22 px a
+     5,33 px/cm = 4,1 cm à frente da junta. A etapa 4 ficava a 9,5; corte no meio, 6,8. PT23 só olhava o lado e deixou passar. */
 import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url'; import { spawnSync } from 'node:child_process';
 const root = process.cwd(), imp = (p) => import(pathToFileURL(path.join(root, p)));
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.split('=')[1] ?? d;
@@ -57,6 +60,7 @@ const MUTANTES = {
   'cano-erguido': ['PT23', PORTE, '6 * Math.PI / 180);', '0);'],
   'tronco-torto': ['PT23', PORTE, '_q.premultiply(_q2).premultiply(_q3.copy(hips.quaternion).invert());', '_q.premultiply(_q3.setFromAxisAngle(new THREE.Vector3(0, 0, 1), 0.25));'],
   'malha-dividida': ['PT26', MAOS_JS, 'const g = Object.assign(new THREE.BufferGeometry(), {', 'const g = Object.assign(geo, {'],
+  'coronha-longe': ['PT28', PORTE, 'gun.position.copy(PUNHO).negate();', 'gun.position.copy(PUNHO).negate().add(new THREE.Vector3(0, 0, 0.07));'],
   'vaza-no-elenco': ['PT6', PORTE, "TODOS ? ", "true ? "],
   'liga-sozinho': ['PT27', PORTE, "?? '0'", "?? '1234'"],
   'passo-1-opcional': ['PT27', PORTE, 'liga(1) && (TODOS', '/[1-4]/.test(PASSOS) && (TODOS'],
@@ -199,6 +203,11 @@ if (process.argv.includes('--tabela')) for (const ms of [1, 33, 50, 80, 120]) li
 // PT15: olho e rosto no quinto quadro depois do clique, vindo de cada velocidade
 { const l = []; for (const v of [2.4, 3.6, 5.35]) { anda(150, v); c.shoot(); anda(5, v); l.push(rostoNaMira()); anda(90, v); }
   regra('PT15', l.every(([y, f]) => Math.abs(y) <= 9 && f <= 3), `83 ms depois do tiro andando/trotando/correndo, o olho está ${l.map(([y]) => y.toFixed(1)).join('/')} cm acima da mira (≤9) e o rosto a ${l.map(([, f]) => f.toFixed(1)).join('/')} cm da coronha (≤3)`); }
+// PT28: a coronha contra a junta do ombro, no eixo do cano, mirando e atirando em movimento
+{ const SOLEIRA = Math.min(...amostra.map((p) => p.z)), frente = () => SOLEIRA - cm(osso('RightArm').getWorldPosition(V()), inv()).z, l = [];
+  for (const v of [0, 1.3, 2.4, 5.35]) { anda(150, v, true); let n = 0, s = 0; anda(40, v, true, () => { s += frente(); n++; }); l.push(s / n); }
+  for (const v of [1.3, 5.35]) { anda(150, v); c.shoot(); anda(8, v); const p = []; anda(40, v, false, () => p.push(frente())); l.push(Math.max(...p)); }
+  regra('PT28', l.every((x) => x >= 0 && x <= 6.8), `a coronha fica ${l.map((x) => x.toFixed(1)).join('/')} cm à frente da junta do ombro (mirando parado/andando/trotando/correndo e atirando andando/correndo; prancha 4,1, corte 0 a 6,8)`); }
 // PT6: o resto do elenco e das armas não ganha o controlador
 const fora = []; for (const [id, arma] of [['padati', 'ak'], ['lobisomem', 'ak'], ['mandrake', 'awp'], ['skin', 'ak']]) { try { const m = await monta('?porte=1234', id, arma); fora.push([`${id}/${arma}`, !!m.c.porte]); } catch (e) { fora.push([`${id}/${arma} (${e.message.slice(0, 40)})`, null]); } }
 regra('PT6', fora.every(([, p]) => p === false), `fora da prova: ${fora.map(([n, p]) => `${n} ${p === null ? 'não montou' : p ? 'COM porte' : 'sem'}`).join(', ')}`);
