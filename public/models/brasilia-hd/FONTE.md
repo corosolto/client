@@ -2,16 +2,21 @@
 
 Entregue em 24/12/2026. Tudo nesta pasta foi feito pelo projeto, por script, no Blender em modo sem janela.
 
-- **Malhas:** cada peça nasce de um script próprio que mede planta, foto pública e conceito aprovado do mapa. Nenhum modelo comprado, baixado ou gerado por IA.
+- **Malhas:** cada peça nasce de um script próprio que mede planta, foto pública e conceito aprovado do mapa. Nenhum modelo comprado ou gerado por IA. Baixados, só os dois CC0 de onde saem as árvores do cerrado, abaixo.
 - **Texturas do `kit/`:** desenhadas nos próprios scripts (ruído, junta, mancha, folha). Duas exceções CC0 da ambientCG entram como base do chão:
   [`Ground067`](https://ambientcg.com/view?id=Ground067), a terra da grama seca, e [`Asphalt026C`](https://ambientcg.com/view?id=Asphalt026C), o asfalto.
 - **Objetos pequenos e marcas do chão:** grade, balizador, lixeira, cone, placa, bueiro, tampa, bicicleta, caixas e cadeira, mais o atlas `kit/marcas.*`
   (faixa, seta, rachadura, folha, terra). Malha e desenho saem de script, sem imagem de terceiros e sem marca comercial.
 - **Segunda demão:** granito, casca de palmeira e a faixa do palmito foram repintados por `pinta_tons.py`, no acervo do estúdio, direto sobre o `kit/`. O tom da pedra e da mata de longe segue o conceito medido pelo juiz visual.
+- **Granito lascado do muro:** cor e relevo de "Rock Surface" (Poly Haven, CC0, https://polyhaven.com/a/rock_surface), sem a cor original e com a sombra das reentrâncias somada por `pinta_pedra.py`. O módulo do muro sai de `monta_muro.mjs`. Os dois estão no acervo do estúdio.
+- **Os Operários (`operarios.glb`):** escultura original do projeto, dois trabalhadores com uma viga no ombro, modelada por script no Blender sem abrir nem copiar *Os Candangos*. Ocupa o lugar dela na praça.
+- **A Espera (`espera.glb`):** escultura original do projeto, a Justiça que cansou de esperar, sentada numa pilha de processos e espiando por baixo da venda. Modelada por script no Blender, sem abrir nem copiar *A Justiça*. Ocupa o lugar dela na praça.
+- **Árvores do cerrado (`arvore-cerrado*`) e `kit/copa-cerrado.*`:** galhos e tronco tirados de "Tree Small 02" (https://polyhaven.com/a/tree_small_02) e "Jacaranda Tree" (https://polyhaven.com/a/jacaranda_tree), Poly Haven, CC0. Os galhos foram fotografados por script no Blender e a árvore foi remontada com essas cartas (`galhos.py`, `atlas.py`, `arvores.py`, no acervo do estúdio).
+- **Palmeira-imperial e `kit/folhagem-fina.cor.webp`:** folhas modeladas uma a uma e fotografadas por script no Blender (`verde_fino.py`, no acervo do estúdio). Sem foto, sem pacote comprado e sem imagem gerada. O tronco é o de antes.
 - **Empacotamento:** `monta_kit.mjs`, no acervo do estúdio, tira a textura de cada malha, comprime com meshopt e grava um material por nome em `kit/materiais.json`, com o caminho inteiro de cada imagem.
 - **Imagem reduzida:** cada textura encolhe pela metade enquanto a perda média fica abaixo de 3 em 255.
 
 ## Fora desta pasta de propósito
 
 As réplicas de Os Candangos e de A Justiça não foram publicadas: são esculturas protegidas e dependem de decisão do dono.
-No lugar entram os volumes simples da tabela do mapa, em bronze, e `props/justica.glb`, que o jogo já usa no mapa antigo.
+No lugar entram *Os Operários* e *A Espera*, peças próprias.

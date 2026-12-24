@@ -13,10 +13,10 @@ function fileira(c, passo, extra = {}) {
 const UNICAS = ['stf', 'planalto', 'congresso', 'casa-cha', 'espaco-lucio-costa', 'pombal', 'museu-cidade', 'panteao', 'pira', 'mastro'];
 
 const REPETIDAS = {
-  'muro-granito': (l) => l.colisores.flatMap((c) => fileira(c, 3)),
+  'muro-granito': (l) => l.colisores.flatMap((c) => fileira(c, 3).map((p) => ({ ...p, ang: p.ang + (sorte(p.x, p.z, 5) > 0.5 ? Math.PI : 0) }))),
   barreira: (l) => l.colisores.flatMap((c) => fileira(c, 3.2)),
   banco: (l) => l.pisos.flatMap((c) => fileira(c, 6)),
-  sebe: (l) => l.colisores.flatMap((c) => { const e = Math.min(1.85, (c.y1 - c.y0) / 1.19); return fileira(c, 3.2 * e, { ey: e, ez: Math.min(c.x1 - c.x0, c.z1 - c.z0) / 1.2 }).map((p) => ({ ...p, ex: p.ex * e })); }),
+  sebe: (l) => l.colisores.flatMap((c) => { const e = Math.min(1.85, (c.y1 - c.y0) / 1.19); return fileira(c, 3.2 * e, { ey: e, ez: Math.min(c.x1 - c.x0, c.z1 - c.z0) / 1.2 }).map((p) => ({ ...p, ex: p.ex * e * 1.07 })); }),
   canteiro: (l) => l.colisores.filter((c) => c.y0 < 0.1).map((c) => { const m = miolo(c); return { x: m.x, z: m.z, ang: 0, ex: m.larg / 8, ez: m.fundo / 2.4 }; }),
   guarita: (l) => l.colisores.map((c) => { const m = miolo(c); return { x: m.x, z: m.z, ang: m.x < 0 ? 0 : Math.PI }; }),
   barraca: (l) => l.volumes.filter((v) => v.forma === 'cilindro').map((v) => ({ x: v.x, z: v.z, ang: v.giro.ang - 45 * GRAU })),
@@ -27,6 +27,8 @@ const REPETIDAS = {
 export function postosDasPecas(lugares) {
   const por = Object.fromEntries(lugares.map((l) => [l.id === 'sebes' ? 'sebe' : l.id, l])), saida = {};
   for (const id of UNICAS) saida[id] = [{ x: por[id].origem[0], z: por[id].origem[2] }];
+  saida.espera = [{ x: por.justica.origem[0], y: 0.8, z: por.justica.origem[2] }];
+  saida.operarios = [{ x: por.candangos.origem[0], y: -0.1, z: por.candangos.origem[2] }];
   for (const [id, faz] of Object.entries(REPETIDAS)) saida[id] = faz(por[id]);
   return saida;
 }
@@ -35,6 +37,16 @@ export function postosDasArvores(lugares) {
   const por = Object.fromEntries(lugares.map((l) => [l.id, l])), saida = { 'palmeira-imperial': [], 'arvore-cerrado': [], 'arvore-cerrado-b': [] };
   for (const v of por['palmeira-imperial'].volumes) if (v.forma === 'cilindro') { const e = v.y1 / 14.4; saida['palmeira-imperial'].push({ x: v.x, z: v.z, ang: sorte(v.x, v.z) * Math.PI * 2, ex: 0.94 + 0.12 * sorte(v.x, v.z, 1), ey: e, ez: 0.94 + 0.12 * sorte(v.x, v.z, 1) }); }
   for (const v of por['arvore-cerrado'].volumes) if (v.forma === 'cilindro') { const e = 0.92 + 0.22 * sorte(v.x, v.z, 2); saida[sorte(v.x, v.z, 3) < 0.5 ? 'arvore-cerrado' : 'arvore-cerrado-b'].push({ x: v.x, z: v.z, ang: sorte(v.x, v.z) * Math.PI * 2, ex: e, ey: e, ez: e }); }
+  return saida;
+}
+
+/* Os dois bosques do gramado do Congresso, do outro lado da via: ninguém chega neles, e a rua do norte passa no meio. */
+export function postosDasPalmeirasDoGramado() {
+  const saida = [];
+  for (let i = 0; i < 6; i++) for (const z0 of [36, 42, 60, 66, 72, 78]) for (const s of [-1, 1]) {
+    const x = -77 - i * 5.8 + (sorte(i, z0, s) - 0.5) * 1.6, z = s * z0 + (sorte(i, z0, s + 5) - 0.5) * 1.6, e = 0.84 + 0.24 * sorte(x, z, 6);
+    saida.push({ x, z, y: 0, ang: sorte(x, z) * Math.PI * 2, ex: e, ey: e, ez: e });
+  }
   return saida;
 }
 

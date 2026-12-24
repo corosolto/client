@@ -49,6 +49,7 @@ import { mapPreviewPoster as escadaoMapPreviewPoster, bindMapPreviews, stopMapPr
 const mapPreviewPoster = (id, version) => escadaoMapPreviewPoster(id, `${version}${previewRevision(id)}`);
 import { LANG, resolveGeoLang, translateDom, tr, frase } from './i18n.js';
 import { enableLightBloom } from './bloom.js';
+import { defineHora } from './look.js';
 import { enableStylize } from './stylize.js';
 /* E/B são os dois times de gameplay; as demais chaves são grupos do elenco. */
 /* Rótulo de grupo no jogo é caixa alta, como os outros; o registro guarda o nome editorial ("Fora do Ar"). */
@@ -2071,8 +2072,9 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   // é construído — nada de cena parcial/"minecraft" aparecendo aos poucos
   showLoading(frase('carregando', MAPS[mapaLancamento].name.toUpperCase()), 'CARREGANDO MODELOS 3D…', MAPS[mapaLancamento].name.toUpperCase());
   let mapaPartida;
+  const seedMapa = sessao ? (sessao.net.meta.mapSeed ?? 1) : (Math.random() * 1e9) | 0;
+  defineHora(mapaLancamento, seedMapa, sessao ? '' : new URLSearchParams(location.search).get('hora'));
   if (mapaLancamento === 'loja_h') {
-    const seedMapa = sessao ? (sessao.net.meta.mapSeed ?? 1) : (Math.random() * 1e9) | 0;
     mapaPartida = await defineSeedHavan(seedMapa);
   } else {
     mapaPartida = await comMapaCarregado(mapaLancamento, (mapa) => mapa);

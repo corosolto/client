@@ -1,0 +1,95 @@
+/* Luz elétrica da Praça HD: prédio lavado de baixo para cima, janelas acesas, sala clara e poça debaixo de cada poste. */
+import * as THREE from 'three';
+
+const QUENTE = [1, 0.79, 0.55], NEUTRA = [1, 0.88, 0.72];
+/* `forca`: luz na base da parede; cai com a altura `alcance`; `passo`: metros entre refletores, 0 é lavagem contínua. */
+const FACHADAS = {
+  stf: { cor: QUENTE, forca: 0.62, y0: 0, alcance: 9, passo: 5.2 }, planalto: { cor: QUENTE, forca: 0.62, y0: 0, alcance: 10, passo: 6 },
+  congresso: { cor: NEUTRA, forca: 0.4, y0: 0, alcance: 46, passo: 0 }, 'casa-cha': { cor: QUENTE, forca: 0.5, y0: -2.2, alcance: 3, passo: 4 },
+  panteao: { cor: NEUTRA, forca: 0.4, y0: 0, alcance: 14, passo: 0 }, 'museu-cidade': { cor: NEUTRA, forca: 0.45, y0: 0, alcance: 7, passo: 4 },
+  espera: { cor: NEUTRA, forca: 0.5, y0: 0.5, alcance: 5, passo: 0 }, operarios: { cor: NEUTRA, forca: 0.6, y0: 0.5, alcance: 7, passo: 0 }, pira: { cor: QUENTE, forca: 0.6, y0: 0, alcance: 8, passo: 0 }, mastro: { cor: NEUTRA, forca: 0.7, y0: 0, alcance: 40, passo: 0 },
+  'muro-granito': { cor: QUENTE, forca: 2.6, y0: 0, alcance: 0.7, passo: 0, repetida: true }, barreira: { cor: QUENTE, forca: 0.35, y0: 0, alcance: 1.2, passo: 0, repetida: true },
+};
+const SALAS = [{ onde: [0, 7.4, 92], forca: 90, raio: 34 }, { onde: [0, 6.6, -88], forca: 90, raio: 34 }];
+/* Fita de luz no pé do muro: sem ela o granito some no escuro, e quem encosta nele some junto. */
+const FITA = { sobra: 2.6, ganho: 5 };
+const POSTE = { altura: 8.9, braco: 0.55, raio: 20, ganho: 15 };
+
+const mundo = (s) => {
+  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vNoMundo;').replace('#include <project_vertex>', `#include <project_vertex>
+vec4 pNoMundo = vec4(transformed, 1.0);
+#ifdef USE_INSTANCING
+pNoMundo = instanceMatrix * pNoMundo;
+#endif
+vNoMundo = (modelMatrix * pNoMundo).xyz;`);
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vNoMundo; uniform vec3 uLuz; uniform vec3 uLavagem;');
+};
+const LAVA = `#include <emissivemap_fragment>
+vec3 nM = inverseTransformDirection(nonPerturbedNormal, viewMatrix); float alto = max(vNoMundo.y - uLavagem.x, 0.0), lavado = exp(-alto / uLavagem.y) * (1.0 - 0.85 * smoothstep(0.2, 0.8, nM.y));
+if (uLavagem.z > 0.0 && abs(nM.y) > 0.7) lavado *= 0.7; else if (uLavagem.z > 0.0) { float s = abs(nM.x) > abs(nM.z) ? vNoMundo.z : vNoMundo.x, d = abs(fract(s / uLavagem.z) - 0.5) * uLavagem.z; lavado *= 0.35 + 0.65 / (1.0 + pow(d / (0.7 + 0.32 * alto), 2.0)); }
+totalEmissiveRadiance += diffuseColor.rgb * uLuz * lavado;`;
+/* Andar inteiro acende junto mais vezes do que janela sozinha, como prédio de escritório às nove da noite. */
+const JANELAS = `#include <emissivemap_fragment>
+vec3 nM = inverseTransformDirection(nonPerturbedNormal, viewMatrix); vec2 c = vec2((abs(nM.x) > abs(nM.z) ? vNoMundo.z : vNoMundo.x) / 2.7, vNoMundo.y / 3.1), q = floor(c), f = fract(c);
+float andar = fract(sin(q.y * 91.7) * 4375.5), sala = fract(sin(dot(q, vec2(12.99, 78.23))) * 4375.5), acesa = step(0.62, andar * 0.45 + sala * 0.55) * (1.0 - step(0.5, abs(nM.y)));
+totalEmissiveRadiance += mix(uLuz, vec3(0.8, 0.92, 1.0) * uLuz.x, step(0.8, sala)) * acesa * (0.45 + 0.55 * fract(sala * 7.3)) * smoothstep(0.02, 0.1, f.x) * smoothstep(0.98, 0.9, f.x) * smoothstep(0.08, 0.2, f.y) * smoothstep(0.96, 0.8, f.y);`;
+
+function comLuz(base, trecho, cor, lavagem) {
+  const m = base.clone();
+  m.onBeforeCompile = (s) => {
+    base.onBeforeCompile(s); mundo(s); s.uniforms.uLuz = { value: new THREE.Vector3(...cor) }; s.uniforms.uLavagem = { value: new THREE.Vector3(...lavagem) };
+    s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', trecho);
+  };
+  m.customProgramCacheKey = () => `${base.customProgramCacheKey()}+${trecho === LAVA ? 'lavado' : 'janelas'}`; return m;
+}
+
+/* Multiplica o chão que já está desenhado, então a pedra continua pedra debaixo da luz. */
+const somaNoChao = (nome, ganho, forma) => new THREE.ShaderMaterial({
+  name: nome, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8,
+  blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.OneFactor, uniforms: { uLuz: { value: new THREE.Vector3(1, 0.62, 0.3).multiplyScalar(ganho) } },
+  vertexShader: `varying vec2 vP; varying vec2 vMeio;
+void main(){ vMeio = 0.5 * vec2(length(instanceMatrix[0].xyz), length(instanceMatrix[2].xyz)); vP = position.xz * 2.0 * vMeio; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `uniform vec3 uLuz; varying vec2 vP; varying vec2 vMeio;
+void main(){ ${forma}
+  gl_FragColor = vec4(1.0 + uLuz * luz, 1.0);
+  #include <colorspace_fragment>
+  gl_FragColor.rgb -= 1.0;
+}`,
+});
+const DO_POSTE = `float d = length(vP), c = ${POSTE.altura.toFixed(2)} / sqrt(d * d + ${(POSTE.altura ** 2).toFixed(2)}), luz = c * c * c * smoothstep(${POSTE.raio.toFixed(1)}, ${(POSTE.raio * 0.3).toFixed(1)}, d);`;
+const DA_FITA = `vec2 longe = max(abs(vP) - vMeio + ${FITA.sobra.toFixed(2)}, 0.0); float d = length(longe) / ${FITA.sobra.toFixed(2)}, luz = exp(-3.2 * d) * smoothstep(1.0, 0.5, d);`;
+
+function manchas(nome, mat, lugares) {
+  const geo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), malha = new THREE.InstancedMesh(geo, mat, lugares.length), o = new THREE.Object3D();
+  lugares.forEach(({ x, y, z, ang, larg, fundo }, k) => { o.position.set(x, y + 0.05, z); o.rotation.y = ang; o.scale.set(larg, 1, fundo); o.updateMatrix(); malha.setMatrixAt(k, o.matrix); });
+  malha.name = nome; malha.userData.nonSolidSurface = true; malha.computeBoundingSphere();
+  return { malha, desfaz() { malha.removeFromParent(); geo.dispose(); mat.dispose(); malha.dispose(); } };
+}
+const pocas = (postes, alturaEm) => manchas('hd-pocas-de-luz', somaNoChao('hd-poca-de-luz', POSTE.ganho, DO_POSTE), postes.map(({ x, z, ang }) => {
+  const px = x + Math.cos(ang) * POSTE.braco, pz = z - Math.sin(ang) * POSTE.braco; return { x: px, y: alturaEm(px, pz), z: pz, ang: 0, larg: POSTE.raio * 2, fundo: POSTE.raio * 2 };
+}));
+const fitas = (muros) => manchas('hd-fitas-de-luz', somaNoChao('hd-fita-de-luz', FITA.ganho, DA_FITA), muros.map((c) => ({
+  x: (c.x0 + c.x1) / 2, y: c.y0, z: (c.z0 + c.z1) / 2, ang: c.giro?.ang || 0, larg: c.x1 - c.x0 + FITA.sobra * 2, fundo: c.z1 - c.z0 + FITA.sobra * 2,
+})));
+
+export function luzesDaNoite(kit, root, { postes, muros, alturaEm }) {
+  const lixo = [];
+  for (const comCor of [false, true]) { kit.material('luz', comCor).emissive.setRGB(1.7, 1.2, 0.72); kit.material('luz-poste', comCor).emissive.setRGB(9, 6.4, 3.8); }
+  for (const { onde, forca, raio } of SALAS) { const l = new THREE.PointLight(new THREE.Color(...QUENTE), forca, raio, 2); l.position.set(...onde); root.add(l); lixo.push(() => { l.removeFromParent(); l.dispose(); }); }
+  for (const chao of [pocas(postes, alturaEm), fitas(muros)]) { root.add(chao.malha); lixo.push(chao.desfaz); }
+  const feitos = new Map();
+  const veste = (id, base) => {
+    const f = FACHADAS[id], chave = `${id}|${base.uuid}`; if (!f || base.userData.sala || base.name === 'hd-luz') return base;
+    if (!feitos.has(chave)) {
+      const m = base.name.startsWith('hd-vidro') ? comLuz(base, JANELAS, QUENTE.map((c) => c * 0.85), [0, 1, 0]) : comLuz(base, LAVA, f.cor.map((c) => c * f.forca), [f.y0, f.alcance, f.passo]);
+      feitos.set(chave, m); lixo.push(() => m.dispose());
+    }
+    return feitos.get(chave);
+  };
+  return {
+    acende(id, grupo) { grupo.traverse((o) => { if (o.isMesh && (!o.isInstancedMesh || FACHADAS[id]?.repetida)) o.material = veste(id, o.material); }); },
+    /* Balcão e parede de volume moram na sala: sem isto ficavam azuis ao lado do mármore aceso. */
+    volume(lugar, pano) { const id = lugar.replace('respawn-', ''); return FACHADAS[id] ? { ...pano, chave: `${pano.chave}-${lugar}`, mat: veste(id, pano.mat) } : pano; },
+    desfaz() { for (const d of lixo.splice(0)) d(); },
+  };
+}

@@ -12,7 +12,7 @@ import { uvEmMetros } from './map_brasilia_hd_chao.js';
 
 export { preloadBrasiliaHd };
 
-export const BRASILIA_HD_PROPS = ['justica'];
+export const BRASILIA_HD_PROPS = [];
 
 const RAIO_ROTA = 0.44;
 const DEGRAU = 0.3;
@@ -245,13 +245,13 @@ export function buildBrasiliaHd(scene, T) {
   const colliders = colisoresDosLugares();
   const { groundHeightAt, slowAt } = campoDePiso();
 
-  const { hemi, sun } = applyLook(scene, T, 'praca_poderes_hd');
+  const { look, hemi, sun } = applyLook(scene, T, 'praca_poderes_hd');
   hemi.groundColor.multiplyScalar(REBOTE);
   Object.assign(sun.shadow.camera, { left: -128, right: 126, top: 70, bottom: -60, near: 1, far: 262 });
   sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05;
   aplicaSombraSol(sun);
 
-  const acervo = acervoPronto(), veste = acervo && vestePraca(acervo, LUGARES, root, { ambiente: scene.background?.isTexture ? scene.background : null, sol: sun, alturaEm: groundHeightAt });
+  const acervo = acervoPronto(), veste = acervo && vestePraca(acervo, LUGARES, root, { ambiente: scene.background?.isTexture ? scene.background : null, sol: sun, alturaEm: groundHeightAt, eletrica: !!look.eletrica });
   if (veste) occluders.push(...veste.seguraTiro);
   const recursos = malhasDosLugares(root, occluders, veste);
 
@@ -270,7 +270,7 @@ export function buildBrasiliaHd(scene, T) {
       { src: AMB_LOOPS.vento, global: true, pos: [0, 3, 0], radius: 240, vol: 0.1 },
       ...[-39, 39].map((z) => ({ src: AMB_LOOPS.passaros, pos: [-48, 13, z], radius: 60, vol: 0.22 })),
     ], bioma: 'campo' },
-    ctfPoints: BANDEIRAS.map((b) => ({ ...b })), configureCTFPoint(p) { ajustaMastro(p); if (veste) { p.zone.visible = false; p.ring.geometry = anel; } }, rotas: ROTAS, bounds: { ...LIMITES },
+    ctfPoints: BANDEIRAS.map((b) => ({ ...b })), configureCTFPoint(p) { ajustaMastro(p); if (veste) { p.zone.visible = false; p.ring.geometry = anel; veste.captura.veste(p); } }, rotas: ROTAS, bounds: { ...LIMITES },
     waterSurfaceAt: (x, z) => (slowAt(x, z) ? 0.08 : null),
     authoredSpawnYaw: true, snapDownSteps: true, layeredNavigation: true, botLayeredNavigation: true,
     ...navegacao(colliders, groundHeightAt),

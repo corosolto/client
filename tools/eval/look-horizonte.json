@@ -8,14 +8,32 @@
   "n": 19596,
   "zenite": "7c919f"
  },
- "sky_brasilia_hd.webp": {
+ "sky_brasilia_hd_manha.webp": {
   "banda": [
    1010,
    1022
   ],
-  "horizonte": "5d7583",
+  "horizonte": "7a7863",
   "n": 45228,
-  "zenite": "1e305a"
+  "zenite": "1d2f59"
+ },
+ "sky_brasilia_hd_noite.webp": {
+  "banda": [
+   1010,
+   1022
+  ],
+  "horizonte": "2a2832",
+  "n": 45228,
+  "zenite": "1b1e36"
+ },
+ "sky_brasilia_hd_tarde.webp": {
+  "banda": [
+   1010,
+   1022
+  ],
+  "horizonte": "5b3e2f",
+  "n": 45228,
+  "zenite": "191e38"
  },
  "sky_joa.webp": {
   "banda": [

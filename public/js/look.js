@@ -70,14 +70,15 @@ export const LOOK = {
   },
 
   praca_poderes_hd: {   // Brasília às 9 h na seca: sol a nascente, céu lavado no horizonte, pedra clara devolvendo luz
-    sky: '/img/textures/sky_brasilia_hd.webp',
+    sky: '/img/textures/sky_brasilia_hd_manha.webp',
     forcaCeu: 2.5,         // o panorama guarda luz da cena, não cor de tela: passa de 1 no horizonte e nas nuvens
     limiarBrilho: 3.2,     // mármore no sol passa de 1 aqui; com o limiar comum o prédio inteiro ganha halo
-    zenite: 0x1e305a,
-    horizonte: 0x5d7583,   // look-horizonte.py sobre sky_brasilia_hd.webp (banda 1010-1022 de 2048)
-    sol: { cor: 0xffdfbe, i: 7.4, pos: [120, 95, -45] },
-    hemi: { ceu: 0xe6e8e6, chao: 0xfff6ec, i: 0.34 },
-    neblina: { d: 0.0008, solDir: [120, 95, -45], forca: 0.5 },
+    franja: 0,             // caixilho e grade finos contra o céu viravam risco vermelho e azul
+    zenite: 0x1d2f59,
+    horizonte: 0x7a7863,   // look-horizonte.py sobre sky_brasilia_hd_manha.webp (banda 1010-1022 de 2048)
+    sol: { cor: 0xffeed8, i: 5.6, pos: [120, 95, -45] },
+    hemi: { ceu: 0xb7ac88, chao: 0xfff6ec, i: 0.34 },
+    neblina: { d: 0.0011, solDir: [120, 95, -45], forca: 0.05 },
     grade: { exposicao: 1.5, piso: 0.0042, expAces: 1.58 },
   },
 
@@ -94,3 +95,35 @@ export const LOOK = {
     grade: { exposicao: 2.60, piso: 0.0085, expAces: 2.80 },
   },
 };
+
+/* Outras horas do mesmo mapa. `abrigo`: quanto sobra, debaixo de teto, da claridade da manhã. */
+const HORAS = {
+  praca_poderes_hd: {
+    manha: LOOK.praca_poderes_hd,
+    tarde: {
+      sky: '/img/textures/sky_brasilia_hd_tarde.webp', forcaCeu: 4, limiarBrilho: 3.2, franja: 0, abrigo: 0.674,
+      zenite: 0x191e38, horizonte: 0x5b3e2f,
+      sol: { cor: 0xffbf6f, i: 7.48, pos: [-120, 42, -28] },
+      hemi: { ceu: 0xfcf8fe, chao: 0xffe2cc, i: 0.264 },
+      neblina: { d: 0.0019, solDir: [-120, 42, -28], forca: 0.35 },
+      grade: { exposicao: 1.5, piso: 0.0042, expAces: 1.58 },
+    },
+    noite: {
+      sky: '/img/textures/sky_brasilia_hd_noite.webp', forcaCeu: 0.8, limiarBrilho: 0.5, franja: 0, abrigo: 0.42, eletrica: true,
+      zenite: 0x1b1e36, horizonte: 0x2a2832,
+      sol: { cor: 0xa3bcff, i: 0.6, pos: [-70, 95, -60] },
+      hemi: { ceu: 0xd0dffc, chao: 0x90afff, i: 0.113 },
+      neblina: { d: 0.0013, solDir: [-70, 95, -60], forca: 0.2 },
+      grade: { exposicao: 1.5, piso: 0.0042, expAces: 1.58 },
+    },
+  },
+};
+export const horasDoMapa = (mapId) => Object.keys(HORAS[mapId] || {});
+
+/* A sala inteira vê o mesmo céu: a hora sai da semente que o servidor manda no começo da partida. */
+export function defineHora(mapId, semente = 0, pedida = '') {
+  const nomes = horasDoMapa(mapId); if (!nomes.length) return null;
+  const hora = nomes.includes(pedida) ? pedida : nomes[Math.abs(semente | 0) % nomes.length];
+  LOOK[mapId] = HORAS[mapId][hora];
+  return hora;
+}

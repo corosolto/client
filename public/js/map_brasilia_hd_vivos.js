@@ -11,29 +11,75 @@ vec3 vento(vec3 p){
   return vec3(p.x - solto * uPano.x * (0.045 + 0.02 * sin(uTempo * 0.61)), p.y - solto * t * uPano.y * (0.16 - 0.06 * rajada) + sin(f * 0.8) * 0.16 * solto, p.z + z * solto * rajada);
 }`;
 
-/* Presa pela tralha em x=0, estende para +X local; `largura` x `altura` em metros. */
-export function panoDaBandeira({ textura, largura = 20, altura = 14.3, segmentos = [36, 14] }) {
-  const geo = new THREE.PlaneGeometry(largura, altura, ...segmentos).translate(largura / 2, 0, 0), tempo = { value: 0 };
-  geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(largura / 2, 0, 0), Math.hypot(largura, altura) / 2 + 2);
-  const uniforms = { uTempo: tempo, uPano: { value: new THREE.Vector2(largura, altura) } };
+/* Material e sombra de um pano que o vento move no vértice. `glsl` define `vec3 vento(vec3)`; `passo` é a diferença da normal, em metros. */
+function tecido(chave, glsl, uniforms, textura, passo) {
   const troca = (sh, comNormal) => {
     Object.assign(sh.uniforms, uniforms);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${VENTO_GLSL}`).replace('#include <begin_vertex>', 'vec3 transformed = vento(position);');
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${glsl}`).replace('#include <begin_vertex>', 'vec3 transformed = vento(position);');
     if (comNormal) sh.vertexShader = sh.vertexShader.replace('#include <beginnormal_vertex>', `vec3 vP = vento(position);
-      vec3 objectNormal = normalize(cross(vento(position + vec3(0.12, 0.0, 0.0)) - vP, vento(position + vec3(0.0, 0.12, 0.0)) - vP));`);
+      vec3 objectNormal = normalize(cross(vento(position + vec3(${passo.toFixed(3)}, 0.0, 0.0)) - vP, vento(position + vec3(0.0, ${passo.toFixed(3)}, 0.0)) - vP));`);
   };
-  const mat = new THREE.MeshStandardMaterial({ name: 'hd-pano', map: textura, roughness: 0.78, metalness: 0, side: THREE.DoubleSide });
+  const mat = new THREE.MeshStandardMaterial({ name: `hd-${chave}`, map: textura, roughness: 0.78, metalness: 0, side: THREE.DoubleSide });
   mat.onBeforeCompile = (sh) => {
     troca(sh, true);
     /* pano fino: parte do sol atravessa, senão o avesso fica preto contra o céu */
-    sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * 0.16;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uLuzPropria;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * uLuzPropria;')
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor = vec3(0.0); material.specularF90 = 0.0;');
   };
-  mat.customProgramCacheKey = () => 'hd-pano-1';
+  mat.customProgramCacheKey = () => `hd-${chave}-2`;
   const sombra = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
-  sombra.onBeforeCompile = (sh) => troca(sh, false); sombra.customProgramCacheKey = () => 'hd-pano-sombra-1';
+  sombra.onBeforeCompile = (sh) => troca(sh, false); sombra.customProgramCacheKey = () => `hd-${chave}-sombra-1`;
+  return { mat, sombra };
+}
+
+/* Presa pela tralha em x=0, estende para +X local; `largura` x `altura` em metros. */
+export function panoDaBandeira({ textura, largura = 20, altura = 14.3, segmentos = [36, 14], luz = 0.16 }) {
+  const geo = new THREE.PlaneGeometry(largura, altura, ...segmentos).translate(largura / 2, 0, 0), tempo = { value: 0 };
+  geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(largura / 2, 0, 0), Math.hypot(largura, altura) / 2 + 2);
+  const { mat, sombra } = tecido('pano', VENTO_GLSL, { uTempo: tempo, uPano: { value: new THREE.Vector2(largura, altura) }, uLuzPropria: { value: luz } }, textura, 0.12);
   const malha = new THREE.Mesh(geo, mat);
   malha.name = 'hd-bandeira'; malha.castShadow = true; malha.customDepthMaterial = sombra; malha.userData.nonSolidSurface = true;
   return { malha, update(dt) { tempo.value += dt; }, desfaz() { malha.removeFromParent(); geo.dispose(); mat.dispose(); sombra.dispose(); } };
+}
+
+const CAPTURA = { largura: 1.7, altura: 1.05, luz: 0.3 };
+/* O pano do jogo nasce centrado: a tralha fica em -largura/2. A fase sai da posição do mastro, para duas bandeiras não baterem juntas. */
+const BRISA_GLSL = `
+uniform float uTempo; uniform vec2 uPano;
+vec3 vento(vec3 p){
+  float u = clamp(p.x / uPano.x + 0.5, 0.0, 1.0), v = p.y / uPano.y + 0.5, a = u * (0.045 + 0.10 * u);
+  float f = u * 7.4 - uTempo * 4.4 + v * 1.5 + modelMatrix[3].x + modelMatrix[3].z;
+  return vec3(p.x - u * u * 0.10, p.y - u * u * (0.06 + 0.12 * v) + cos(f * 0.5) * 0.3 * a, (sin(f) + 0.45 * sin(f * 1.8 + 1.3 - v * 3.1)) * a);
+}`;
+
+/* Algodão cru com bainha, enquanto ninguém é dono. O do jogo tem a onda pintada, que briga com a onda de verdade. */
+function algodaoCru() {
+  const tela = document.createElement('canvas'), L = 512, A = 316; tela.width = L; tela.height = A;
+  const c = tela.getContext('2d'); let k = 91; const sorte = () => (k = (k * 16807) % 2147483647) / 2147483647;
+  c.fillStyle = '#e9e4d8'; c.fillRect(0, 0, L, A);
+  for (let y = 0; y < A; y += 2) { c.fillStyle = `rgba(94,82,62,${(0.03 + 0.05 * sorte()).toFixed(3)})`; c.fillRect(0, y, L, 1); }
+  for (let x = 0; x < L; x += 2) { c.fillStyle = `rgba(94,82,62,${(0.03 + 0.05 * sorte()).toFixed(3)})`; c.fillRect(x, 0, 1, A); }
+  c.strokeStyle = 'rgba(94,82,62,0.38)'; c.lineWidth = 2; c.strokeRect(9, 9, L - 18, A - 18); c.setLineDash([6, 4]); c.lineWidth = 1; c.strokeRect(5, 5, L - 10, A - 10);
+  c.fillStyle = 'rgba(120,106,84,0.35)'; c.fillRect(0, 0, 14, A);
+  const t = new THREE.CanvasTexture(tela); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+
+/* As bandeiras de captura são do jogo, que as recria a cada partida e troca `map` e `color`; aqui entram a malha, o vento e a luz. */
+export function panosDeCaptura({ cru = algodaoCru() } = {}) {
+  const { largura, altura, luz } = CAPTURA, tempo = { value: 0 }, vestidos = new Map(), uniforms = { uTempo: tempo, uPano: { value: new THREE.Vector2(largura, altura) }, uLuzPropria: { value: luz } };
+  const pano = new THREE.PlaneGeometry(largura, altura, 24, 10), haste = new THREE.LatheGeometry([[0, 2.17], [0.05, 2.15], [0.075, 2.1], [0.05, 2.05], [0.036, 2.03], [0.05, -2.02], [0.085, -2.03], [0.085, -2.1]].reverse().map(([r, y]) => new THREE.Vector2(r, y)), 18);
+  const tira = (id) => { const v = vestidos.get(id); if (v) { v.mat.dispose(); v.sombra.dispose(); vestidos.delete(id); } };
+  return {
+    veste(ponto) {
+      tira(ponto.id); const { flag, pole } = ponto, t = tecido('captura', BRISA_GLSL, uniforms, flag.material.map, 0.03), antes = [flag.geometry, flag.material, pole.geometry];
+      /* A ponta desfiada do pano de time é transparente na textura: sem corte, ela sai preta. */
+      t.mat.alphaTest = 0.5; t.mat.color.copy(flag.material.color); flag.geometry = pano; flag.material = t.mat; flag.customDepthMaterial = t.sombra; pole.geometry = haste; flag.castShadow = pole.castShadow = true;
+      flag.onBeforeRender = () => { const m = t.mat.map; if (m !== cru && m?._canvas && !m._fac) t.mat.map = cru; };
+      for (const x of antes) x.dispose(); vestidos.set(ponto.id, t);
+    },
+    update(dt) { tempo.value += dt; },
+    desfaz() { for (const id of [...vestidos.keys()]) tira(id); pano.dispose(); haste.dispose(); cru?.dispose(); },
+  };
 }
 
 const CHAMA_VERT = `

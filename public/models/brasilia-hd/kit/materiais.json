@@ -161,7 +161,7 @@
    0.044,
    0.049,
    0.048,
-   0.87
+   0.97
   ],
   "rug": 0.04,
   "metal": 1,
@@ -227,6 +227,28 @@
    0.44,
    0.405,
    0.355,
+   1
+  ],
+  "rug": 0.4,
+  "metal": 0.12,
+  "emissao": [
+   0,
+   0,
+   0
+  ],
+  "alfa": "OPAQUE",
+  "corte": 0.5,
+  "doisLados": false,
+  "escalaNormal": 1
+ },
+ "aluminio-bronze": {
+  "cor": null,
+  "normal": null,
+  "rugosidade": null,
+  "fator": [
+   0.036,
+   0.033,
+   0.03,
    1
   ],
   "rug": 0.4,
@@ -657,28 +679,6 @@
   "alfa": "BLEND",
   "corte": 0.5,
   "doisLados": true,
-  "escalaNormal": 1
- },
- "bronze-candangos": {
-  "cor": "models/brasilia-hd/kit/bronze-candangos.cor.webp",
-  "normal": "models/brasilia-hd/kit/bronze-candangos.normal.webp",
-  "rugosidade": "models/brasilia-hd/kit/bronze-candangos.orm.webp",
-  "fator": [
-   1,
-   1,
-   1,
-   1
-  ],
-  "rug": 1,
-  "metal": 1,
-  "emissao": [
-   0,
-   0,
-   0
-  ],
-  "alfa": "OPAQUE",
-  "corte": 0.5,
-  "doisLados": false,
   "escalaNormal": 1
  },
  "chao-pedra-portuguesa": {
@@ -1138,5 +1138,115 @@
     0.44
    ]
   }
+ },
+ "bronze-operarios": {
+  "cor": "models/brasilia-hd/kit/bronze-operarios.cor.webp",
+  "normal": "models/brasilia-hd/kit/bronze-operarios.normal.webp",
+  "rugosidade": "models/brasilia-hd/kit/bronze-operarios.orm.webp",
+  "fator": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rug": 1,
+  "metal": 1,
+  "emissao": [
+   0,
+   0,
+   0
+  ],
+  "alfa": "OPAQUE",
+  "corte": 0.5,
+  "doisLados": false,
+  "escalaNormal": 1
+ },
+ "granito-espera": {
+  "cor": "models/brasilia-hd/kit/granito-espera.cor.webp",
+  "normal": "models/brasilia-hd/kit/granito-espera.normal.webp",
+  "rugosidade": "models/brasilia-hd/kit/granito-espera.orm.webp",
+  "fator": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rug": 1,
+  "metal": 0,
+  "emissao": [
+   0,
+   0,
+   0
+  ],
+  "alfa": "OPAQUE",
+  "corte": 0.5,
+  "doisLados": false,
+  "escalaNormal": 1
+ },
+ "folhagem-fina": {
+  "cor": "models/brasilia-hd/kit/folhagem-fina.cor.webp",
+  "normal": null,
+  "rugosidade": null,
+  "fator": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rug": 0.800000011920929,
+  "metal": 0,
+  "emissao": [
+   0,
+   0,
+   0
+  ],
+  "alfa": "MASK",
+  "corte": 0.5,
+  "doisLados": true,
+  "escalaNormal": 1
+ },
+ "granito-lascado": {
+  "cor": "models/brasilia-hd/kit/granito-lascado.cor.webp",
+  "normal": "models/brasilia-hd/kit/granito-lascado.normal.webp",
+  "rugosidade": null,
+  "fator": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rug": 0.84,
+  "metal": 0,
+  "emissao": [
+   0,
+   0,
+   0
+  ],
+  "alfa": "OPAQUE",
+  "corte": 0.5,
+  "doisLados": false,
+  "escalaNormal": 1
+ },
+ "copa-cerrado": {
+  "cor": "models/brasilia-hd/kit/copa-cerrado.cor.webp",
+  "normal": "models/brasilia-hd/kit/copa-cerrado.normal.webp",
+  "rugosidade": null,
+  "fator": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rug": 0.800000011920929,
+  "metal": 0,
+  "emissao": [
+   0,
+   0,
+   0
+  ],
+  "alfa": "MASK",
+  "corte": 0.5,
+  "doisLados": true,
+  "escalaNormal": 1
  }
 }
