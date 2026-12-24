@@ -21,6 +21,7 @@
  *   C19 horas     a sala inteira sorteia a mesma hora pela semente do servidor, todas saem, e a névoa é a do céu medido
  *   C20 franja    toda hora desliga a franja de cor da lente, e o composite lê o valor
  *   C21 noite     hora sem sol acende a luz elétrica, com no máximo duas lâmpadas calculadas por pixel
+ *   C24 horizonte muro escuro e cobertura solta não tapam a vista da praça para o STF, o Planalto e o Congresso
  *
  * Referência de C1: brasilia-hd-maquete.json, gerado por brasilia-hd-maquete.mjs. Os números de
  * C3 e C6 são os da planta (folhas/planta-a.svg da mesma maquete). O piso de C10 é o meio entre
@@ -33,6 +34,9 @@
  * O piso de C16 é o meio entre o pior anel escolhido (93%) e o do canteiro de (47, 31), 66%.
  * C18, no jogo a 844 x 390: a faixa tem 523 px e corta nos dois lados com 44 caracteres em cinco
  * nomes; com 24 cabe, até com os dois placares em dois dígitos (508 px).
+ * Os tetos de C24 são o meio entre a praça de 27 muros, em que a planta A e os oito de fora viravam cerca,
+ * e a de dez muros e doze canteiros altos: muro escuro 36,3% e 13,8% dos rumos, maior faixa seguida 27,4
+ * e 12,6 graus, cobertura solta de qualquer tipo 37,3% e 31,7%. Rumo a cada grau, na altura do olho.
  *
  *   node tools/eval/brasilia-hd-check.mjs [--mutante=<nome>]   o mutante sai 0 se a cláusula acendeu */
 import { readFileSync, readdirSync } from 'node:fs';
@@ -48,10 +52,11 @@ import { NASCIMENTOS, CAVAS, FORA_DA_PLANTA } from '../../public/js/map_brasilia
 
 const ID = 'praca_poderes_hd', REFERENCIA = 'praca_poderes';
 const TOL = 0.3, PLANO = { oeste: 219, centro: 184, leste: 232 }, VISADA_MAX = 189, OLHO = 1.62, FORA_MIN = 0.28, LONGA = 120, LONGAS_MAX = 19600, BANDEIRAS_MIN = 5, ANEL_LIVRE = 0.8, LETRAS_MAX = 24;
+const SOLTOS = ['muro-granito', 'canteiro', 'barreira', 'banco', 'barraca'], ESCURO_MAX = 0.25, FAIXA_MAX = 20, SOLTO_MAX = 0.345;
 const TETO_CHAMADAS = 60, TETO_TRIANGULOS = 60000, DT = 1 / 60;
 const MUTANTES = {
   'lugar-deslocado': 'C1', 'giro-trocado': 'C1', 'escada-fechada': 'C2', 'nascer-preso': 'C2', 'rota-esticada': 'C3', 'bandeira-deslocada': 'C3',
-  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9', 'bandeiras-no-eixo': 'C10', 'muros-no-chao': 'C11', 'mastro-inteiro': 'C12', 'three-trocado': 'C13', 'pedra-esticada': 'C14', 'bandeira-no-pombal': 'C15', 'bandeira-a-menos': 'C15', 'bandeira-no-canteiro': 'C16', 'salao-fechado': 'C17', 'nomes-compridos': 'C18', 'hora-por-cliente': 'C19', 'franja-ligada': 'C20', 'noite-apagada': 'C21',
+  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9', 'bandeiras-no-eixo': 'C10', 'muros-no-chao': 'C11', 'mastro-inteiro': 'C12', 'three-trocado': 'C13', 'pedra-esticada': 'C14', 'bandeira-no-pombal': 'C15', 'bandeira-a-menos': 'C15', 'bandeira-no-canteiro': 'C16', 'salao-fechado': 'C17', 'nomes-compridos': 'C18', 'hora-por-cliente': 'C19', 'franja-ligada': 'C20', 'noite-apagada': 'C21', 'muros-em-fila': 'C24', 'canteiros-em-fila': 'C24',
 };
 const MUTANTE = (process.argv.find((a) => a.startsWith('--mutante=')) || '').slice(10);
 if (MUTANTE && !MUTANTES[MUTANTE]) { console.error(`mutante desconhecido: ${MUTANTE}`); process.exit(2); }
@@ -110,6 +115,16 @@ if (MUTANTE === 'salao-fechado') {
 if (MUTANTE === 'muros-no-chao') {
   const alto = (f) => { const p = f.malha.geometry.attributes.position; return f.lugar === 'canteiro' && FORA_DA_PLANTA.canteiros.some(([x, z, w, d]) => Math.abs(p.getX(f.inicio) - x) < w / 2 + 0.1 && Math.abs(p.getZ(f.inicio) - z) < d / 2 + 0.1); };
   mutou(faixas.filter(alto).length === 2 * FORA_DA_PLANTA.canteiros.length, 'canteiros altos'); mexeVertices(alto, (p, k) => p.setY(k, 0));
+}
+/* Estica cada peça 2,5 vezes pelo lado maior, a partir do próprio meio. */
+if (MUTANTE === 'muros-em-fila' || MUTANTE === 'canteiros-em-fila') {
+  let n = 0;
+  for (const f of faixas.filter((q) => q.lugar === (MUTANTE === 'muros-em-fila' ? 'muro-granito' : 'canteiro'))) {
+    const p = f.malha.geometry.attributes.position, ks = Array.from({ length: f.total }, (_, k) => f.inicio + k), lado = (g) => { const l = ks.map((k) => g.call(p, k)); return [Math.min(...l), Math.max(...l)]; };
+    const [x0, x1] = lado(p.getX), [z0, z1] = lado(p.getZ), emX = x1 - x0 > z1 - z0, meio = emX ? (x0 + x1) / 2 : (z0 + z1) / 2;
+    for (const k of ks) { if (emX) p.setX(k, meio + 2.5 * (p.getX(k) - meio)); else p.setZ(k, meio + 2.5 * (p.getZ(k) - meio)); n++; }
+  }
+  mutou(n, 'peças esticadas');
 }
 if (MUTANTE === 'mastro-inteiro') { const baixos = g.ctfPts.filter((p) => p.pole.scale.y < 1); mutou(baixos.length, 'mastros curtos'); for (const p of baixos) { p.pole.position.y += p.pole.geometry.parameters.height * (1 - p.pole.scale.y) / 2; p.pole.scale.y = 1; } }
 if (MUTANTE === 'nascer-exposto') { mutou(W.occluders.length, 'occluders'); W.occluders.length = 0; }
@@ -439,5 +454,30 @@ cobra('C20', !comFranja.length && bloomLido.includes(leFranja), `franja da lente
 const lampadas = []; palco.traverse((o) => { if (o.isLight) lampadas.push(o); });
 const apagadas = horas.filter((h) => { defineHora(ID, 0, h); return (LOOK[ID].sol.i < 1) !== !!LOOK[ID].eletrica; });
 cobra('C21', !apagadas.length && lampadas.length > 0 && lampadas.length <= 2 && acesas.get('luz-poste').emissive.r > 1, `horas com a luz trocada: ${apagadas.join(', ') || 'nenhuma'}; ${lampadas.length} lâmpadas por pixel`);
+/* ---------- C24 ---------- */
+const caixote = (x0, x1, z0, z1) => new THREE.Box3(new THREE.Vector3(x0, -1, z0), new THREE.Vector3(x1, 13, z1));
+/* STF, Planalto, palácio e torres do Congresso, em planta. */
+const PREDIOS = [caixote(-20.7, 20.7, 70, 116), caixote(-37, 37, -106.4, -69.6), caixote(-181, -135, -75, 75), caixote(-133, -107, -10, 10)];
+const recorta = (lugar) => {
+  const pos = [];
+  for (const f of faixas) if (f.lugar === lugar) { const p = f.malha.geometry.attributes.position; for (let k = f.inicio; k < f.inicio + f.total; k++) pos.push(p.getX(k), p.getY(k), p.getZ(k)); }
+  const m = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); m.updateMatrixWorld(); return m;
+};
+if (!MUTANTE || MUTANTES[MUTANTE] === 'C24') {
+  const escuro = [recorta('muro-granito')], solto = [...escuro, ...SOLTOS.slice(1).map(recorta)], ponto = new THREE.Vector3(), naPraca = andavel.filter((p) => Math.abs(p.y) < 0.3 && Math.abs(p.z) <= 62 && Math.round(p.x - W.bounds.minX - 0.4) % 3 === 0 && Math.round(p.z - W.bounds.minZ - 0.4) % 3 === 0);
+  let rumos = 0, tapaEscuro = 0, tapaSolto = 0, faixa = 0;
+  for (const p of naPraca) {
+    const anel = [];
+    for (let g = 0; g < 360; g++) {
+      raio.set(A.set(p.x, p.y + OLHO, p.z), B.set(Math.sin(g * Math.PI / 180), 0, Math.cos(g * Math.PI / 180))); raio.near = 0;
+      raio.far = Math.min(...PREDIOS.map((c) => raio.ray.intersectBox(c, ponto)?.distanceTo(A) ?? Infinity));
+      if (raio.far === Infinity) { anel.push(0); continue; }
+      const e = raio.intersectObjects(escuro, false).length > 0; rumos++; anel.push(+e); tapaEscuro += e; tapaSolto += e || raio.intersectObjects(solto, false).length > 0;
+    }
+    let segue = 0, maiorFaixa = 0; for (const t of [...anel, ...anel]) { segue = t ? segue + 1 : 0; maiorFaixa = Math.max(maiorFaixa, segue); } faixa += Math.min(360, maiorFaixa) / naPraca.length;
+  }
+  const [pe, ps] = [tapaEscuro / rumos, tapaSolto / rumos];
+  cobra('C24', naPraca.length > 1000 && pe <= ESCURO_MAX && faixa <= FAIXA_MAX && ps <= SOLTO_MAX, `de ${naPraca.length} pontos da praça até os prédios: muro escuro tapa ${(100 * pe).toFixed(1)}% dos rumos (teto ${100 * ESCURO_MAX}), maior faixa seguida ${faixa.toFixed(1)} graus na média (teto ${FAIXA_MAX}), toda cobertura solta ${(100 * ps).toFixed(1)}% (teto ${(100 * SOLTO_MAX).toFixed(1)})`);
+}
 cobra('C19', !errosDeHora.length, `horas ${horas.join(', ')}; ${errosDeHora.slice(0, 4).join('; ') || 'mesma semente, mesma hora'}`);
 encerra();
