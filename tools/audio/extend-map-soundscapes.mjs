@@ -27,6 +27,9 @@ export function extendMapSoundscapes(manifest) {
     const donor=maps.loja_h||maps.mansao;
     if(donor){maps.operacao_flavio=structuredClone(donor);changed=true;}
   }
+  if(!Object.hasOwn(maps,'praca_poderes_hd')&&maps.praca_poderes) {
+    maps.praca_poderes_hd=structuredClone(maps.praca_poderes);changed=true;
+  }
   return changed;
 }
 

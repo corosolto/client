@@ -115,6 +115,7 @@ export const MAPS = {
     propsComplete: true, props: [],
     ambience: ['rat', 'pigeonGround'],
   },
+  praca_poderes_hd: { name: 'Praça dos Três Poderes HD', ctfMode: true, props: [] },
 };
 
 /* Módulo de cada mapa: import dinâmico, memoizado. `build` e `preload` só existem
@@ -146,6 +147,7 @@ const MODULOS = {
   vila_da_mata: () => import('./map_javaporcos_vila.js'),
   operacao_flavio: () => import('./map_operacao_flavio.js'),
   penitenciaria: () => import('./map_penitenciaria.js'),
+  praca_poderes_hd: () => import('./map_brasilia_hd.js'),
 };
 
 // Export do módulo que casa com cada entrada do registro (para a conferência).
@@ -172,6 +174,7 @@ const EXPORTS = {
   vila_da_mata: {build:'buildVilaDaMata',props:'VILA_DA_MATA_PROPS',preload:'preloadJavaporcos'},
   operacao_flavio: { build: 'buildOperacaoFlavio', props: 'OPERACAO_FLAVIO_PROPS', preload: 'preloadOperacaoFlavio' },
   penitenciaria: { build: 'buildPenitenciaria', props: 'PENITENCIARIA_PROPS', ambience: 'PENITENCIARIA_AMBIENCE', preload: 'preloadTrechoNorte' },
+  praca_poderes_hd: { build: 'buildBrasiliaHd', props: 'BRASILIA_HD_PROPS' },
 };
 
 const _igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -234,6 +237,7 @@ export const MAPAS_PARADOS = new Set([
   'obras_prefeitura',
   'atacadao_treta',
   'penitenciaria',
+  'praca_poderes_hd',
 ]);
 
 /* A lista que o JOGADOR vê. `MAP_IDS` continua sendo o registro inteiro porque é dele
