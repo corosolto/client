@@ -14,6 +14,12 @@ import { panoDaBandeira, chamaDaPira, texturaBandeira } from './map_brasilia_hd_
 
 /* Árvore da praça nunca vira carta: são poucas, e a carta fica bege contra o prédio branco. */
 const NIVEIS = ['', '-medio', '-medio'];
+/* O que sobra do retângulo `r` fora de `b`: sem o corte, a grama de 2 cm engolia o asfalto de 1,6 cm. */
+const fora = (r, b) => {
+  if (b.x0 >= r.x1 || b.x1 <= r.x0 || b.z0 >= r.z1 || b.z1 <= r.z0) return [r];
+  const x0 = Math.max(r.x0, b.x0), x1 = Math.min(r.x1, b.x1);
+  return [{ ...r, x1: x0 }, { ...r, x0: x1 }, { ...r, x0, x1, z1: b.z0 }, { ...r, x0, x1, z0: b.z1 }].filter((s) => s.x1 - s.x0 > 1e-3 && s.z1 - s.z0 > 1e-3);
+};
 const topo = (v, extra = 0) => ({ x0: v.x0, x1: v.x1, z0: v.z0, z1: v.z1, y: v.y1 + extra });
 
 /* Volume reto que fica: material do kit e o lado do ladrilho em metros. */
@@ -36,11 +42,12 @@ export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm, ele
   }
 
   const { ficha } = kit, mancha = kit.textura(MANCHA), chaoDe = (n) => comMancha(kit.material(`chao-${n}`), mancha, ficha[`chao-${n}`].sujeira);
+  const ruas = por.vias.volumes.filter((v) => v.mat === 'asfalto');
   const { pedra, junta } = pisoDePedra(por.terreno.volumes.filter((v) => v.mat === 'piso').map((v) => topo(v)), ficha['chao-pedra-portuguesa'].metros, ficha['chao-junta-cimento'].metros);
   const chao = [
     poe(pedra, comPedraTorta(kit.material('chao-pedra-portuguesa'), mancha, ficha['chao-pedra-portuguesa'].sujeira), 'hd-chao-pedra'), poe(junta, chaoDe('junta-cimento'), 'hd-chao-junta'),
-    poe(areaLisa([...por.terreno.volumes.filter((v) => v.mat === 'cerrado'), ...por.jardins.volumes].map((v) => topo(v)), ficha['chao-grama-seca'].metros), chaoDe('grama-seca'), 'hd-chao-grama'),
-    poe(areaLisa(por.vias.volumes.filter((v) => v.mat === 'asfalto').map((v) => topo(v, 0.004)), ficha['chao-asfalto'].metros), chaoDe('asfalto'), 'hd-chao-asfalto'),
+    poe(areaLisa([...por.terreno.volumes.filter((v) => v.mat === 'cerrado'), ...por.jardins.volumes.flatMap((v) => ruas.reduce((rs, b) => rs.flatMap((r) => fora(r, b)), [v]))].map((v) => topo(v)), ficha['chao-grama-seca'].metros), chaoDe('grama-seca'), 'hd-chao-grama'),
+    poe(areaLisa(ruas.map((v) => topo(v, 0.004)), ficha['chao-asfalto'].metros), chaoDe('asfalto'), 'hd-chao-asfalto'),
   ];
   seguraTiro.push(...chao);
   for (const id of ['terreno', 'jardins']) vestidos.add(id);
