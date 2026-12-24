@@ -4525,7 +4525,7 @@ const dprBase = MOBILE_AUTO ? 1 : renderer.getPixelRatio();
 function aplicaDegrau(i) {
   const d = DEGRAUS[i];
   renderer.setPixelRatio(dprBase * d.dpr);   // o composer acompanha (bloom.js, cp._dpr)
-  ajustaPos({ ssao: d.ssao, aa: d.aa, charmask: d.charmask });
+  ajustaPos({ msaa: d.msaa, ssao: d.ssao, aa: d.aa, charmask: d.charmask });
   definirSombraDegrau(d.sombra === 'baixa' ? 'baixa' : null);
   definirCorteVegetacao(d.mato ?? 1);
   game?.aplicarEfeitosAdaptativos?.(d.efeitos ?? 1);
