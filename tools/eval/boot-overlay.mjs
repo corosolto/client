@@ -112,6 +112,8 @@ export function cancelaUi(r,e,base) {
     && (u.pathname==='/favicon.ico' || u.pathname==='/img/treta/coin-classic-saci.webp'
       || (e.type==='Image' && u.pathname==='/img/wall-10.webp' && r.recebidoResposta===0 && r.recebidoChunks===0));
 }
+// Textura embutida em GLB vira `blob:`: já foi paga no corpo do GLB, e quantas decodificam antes do corte varia por carga da máquina.
+export const pedidosDeRede = (ate) => ate.filter((r) => !r.url.startsWith('blob:'));
 export function prefixoRecebido(r) {
   return validaEnc(r.recebidoResposta)+validaEnc(r.recebidoChunks);
 }
@@ -132,6 +134,10 @@ export function selfTest() {
   const eq = (a, b, msg = '') => { if (a !== b) throw new Error(`${msg} esperado ${b}, veio ${a}`); };
   const lancaInfra = (fn) => { try { fn(); } catch (e) { if (e.code !== 78) throw new Error(`não foi INFRA78: ${e}`); return; } throw new Error('não lançou'); };
 
+  t('contagem de rede ignora blob e cobra todo o resto', () => {
+    const ate = ['https://h/a.js', 'blob:https://h/1', 'https://h/a.js', 'data:image/png;base64,AA', 'https://h/blob:x'].map((url) => ({ url }));
+    eq(pedidosDeRede(ate).length, 4);
+  });
   t('cancelamento UI é estrito e prefixo não vira isenção',()=>{
     const r={url:'https://h/favicon.ico',recebidoResposta:123,recebidoChunks:456},e={canceled:true,errorText:'net::ERR_ABORTED',type:'Other'};
     eq(cancelaUi(r,e,'https://h'),true);eq(prefixoRecebido(r),579);
