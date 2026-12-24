@@ -9,7 +9,7 @@ const MUTANTES = new Map([
     para: 'void landImpact;',
   }],
   ['sem-agua', {
-    arquivo: '/public/js/game.js',
+    arquivo: '/public/js/efeitos.js',
     de: "const low = this.settings?.quality === 'low';\n    let fx = low ? this.puffFx : this[key];",
     para: "const low = this.settings?.quality === 'low';\n    if (surface === 'water' && !low) return 0;\n    let fx = low ? this.puffFx : this[key];",
   }],
