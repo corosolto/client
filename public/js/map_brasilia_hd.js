@@ -5,8 +5,7 @@ import { AMB_LOOPS } from './soundscape.js';
 import { LUGARES, LIMITES, NASCIMENTOS, BANDEIRAS, ROTAS, ARMAS } from './map_brasilia_hd_lugares.js';
 import { gradeColisores, candidatosColisao } from './collider_grid.js';
 import { aplicaSombraSol } from './mapquality.js';
-import { makeAerialFog } from './bloom.js';
-import { setMapSky } from './map_sky.js';
+import { applyLook } from './map_sky.js';
 
 export const BRASILIA_HD_PROPS = [];
 
@@ -223,15 +222,10 @@ export function buildBrasiliaHd(scene, T) {
   const colliders = colisoresDosLugares();
   const { groundHeightAt, slowAt } = campoDePiso();
 
-  setMapSky(scene, T, '/img/textures/sky_brasilia.webp', 0x9fc4e4);
-  scene.fog = makeAerialFog('praca_poderes', { d: 0.0034, sun: [78, 72, -28] });
-  const hemi = new THREE.HemisphereLight(0xdfeaf4, 0xa89a7e, 1.05);
-  const sun = new THREE.DirectionalLight(0xfff0d8, 2.1);
-  sun.position.set(78, 72, -28); sun.castShadow = true;
-  Object.assign(sun.shadow.camera, { left: -112, right: 112, top: 74, bottom: -74, near: 1, far: 230 });
+  const { hemi, sun } = applyLook(scene, T, 'praca_poderes_hd');
+  Object.assign(sun.shadow.camera, { left: -112, right: 112, top: 74, bottom: -74, near: 1, far: 260 });
   sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05;
   aplicaSombraSol(sun);
-  scene.add(hemi, sun, sun.target);
 
   const marcador = new THREE.BoxGeometry(0.14, 0.12, 1), marcadorMat = new THREE.MeshStandardMaterial({ color: 0xc9a227 });
   recursos.push(marcador, marcadorMat);

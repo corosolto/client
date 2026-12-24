@@ -84,6 +84,7 @@ export function applyLook(scene, T, mapId, { nofog = false } = {}) {
   if (typeof L.sky === 'string') setMapSky(scene, T, L.sky, L.horizonte);
   else setProceduralSky(scene, L);
   if (!nofog) scene.fog = makeAerialFog(mapId);
+  if (L.forcaCeu) { scene.backgroundIntensity = L.forcaCeu; scene.fog?.color.multiplyScalar(L.forcaCeu); }
   const hemi = new THREE.HemisphereLight(L.hemi.ceu, L.hemi.chao, L.hemi.i);
   const sun = new THREE.DirectionalLight(L.sol.cor, L.sol.i);
   sun.position.set(L.sol.pos[0], L.sol.pos[1], L.sol.pos[2]);

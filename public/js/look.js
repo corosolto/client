@@ -69,6 +69,18 @@ export const LOOK = {
     grade: { exposicao: 1.42, piso: 0.0050, expAces: 1.52 },
   },
 
+  praca_poderes_hd: {   // Brasília às 9 h na seca: sol a nascente, céu lavado no horizonte, pedra clara devolvendo luz
+    sky: '/img/textures/sky_brasilia_hd.webp',
+    forcaCeu: 2.5,         // o panorama guarda luz da cena, não cor de tela: passa de 1 no horizonte e nas nuvens
+    limiarBrilho: 3.2,     // mármore no sol passa de 1 aqui; com o limiar comum o prédio inteiro ganha halo
+    zenite: 0x1e305a,
+    horizonte: 0x5d7583,   // look-horizonte.py sobre sky_brasilia_hd.webp (banda 1010-1022 de 2048)
+    sol: { cor: 0xffdfbe, i: 7.4, pos: [120, 95, -45] },
+    hemi: { ceu: 0xe6e8e6, chao: 0xfff6ec, i: 0.34 },
+    neblina: { d: 0.0011, solDir: [120, 95, -45], forca: 0.5 },
+    grade: { exposicao: 1.5, piso: 0.0042, expAces: 1.58 },
+  },
+
   penitenciaria: {   // fim de tarde de presídio: azul-chumbo, glow de vapor de sódio; os holofotes quentes carregam a cena
     sky: '/img/textures/sky_penitenciaria.webp',
     horizonte: 0x567186,   // look-horizonte.py sobre sky_penitenciaria.webp (banda 498-510 de 1024)
