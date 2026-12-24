@@ -16,10 +16,15 @@
    - AL6 83 ms depois do tiro andando e correndo, o olho a no máximo 9 cm (PT15).
    - AL7 parado sem mirar o cano desce: sniper-parado.png, soleira (330,330) e boca (862,748) = 38° para baixo; corte de PT3, 19°.
    - AL8 recarga: a direita não larga o punho (3 cm, PT4), a arma não gira na mão (3°, PT1) e a esquerda termina no guarda-mão (3 cm).
-   - AL9 leitura do punho feita no GLB que está no jogo: GLB novo pede leitura nova em punho-ref.json. */
+   - AL9 leitura do punho feita no GLB que está no jogo: GLB novo pede leitura nova em punho-ref.json.
+   - AL10 o carregador sai da arma e volta, como o da AK em PT9: some dela inteiro (sobra no máximo 10% da metade de fora; sem o corte da malha
+     sobravam 26% na G3), não pula na troca de dono (1 cm, PT9) e não cai por dentro da arma: na P90 ele entra por cima e, largado na batida da AK,
+     tinha 15,8 cm de arma embaixo, contra 2,4 na UZI, que o guarda dentro do punho; corte no meio, 9. Sem carregador solto: quem recarrega por bala, por pente de lâmina ou por fita.
+   - AL11 a esquerda no carregador: as cinco pontas de dedo a no máximo 3 cm dele (PT4), e o antebraço não some no peito: o eixo dele entra no máximo
+     4 cm, o raio do antebraço do mandrake (mediana dos vértices, 3,4 a 4,5). Na Famas, sem dizer para onde vai o cotovelo, entrava 10. */
 import fs from 'node:fs'; import { escolheMutante, monta, medidas, placar, G, DT } from './lib/porte-corpo.mjs';
-import { WEAPONS } from '../../public/js/data/weapons.js'; import { PUNHOS } from '../../public/js/data/punhos.js'; import { ONE_HANDED } from '../../public/js/weapons.js';
-const PORTE = 'js/porte3p.js', ENCAIXE = 'js/porte-encaixe.js', GLB = 'js/glbchars.js', VERSOES = 'js/data/weaponver.js';
+import { recarregaMedindo } from './lib/porte-pente-medido.mjs'; import { WEAPONS } from '../../public/js/data/weapons.js'; import { PUNHOS } from '../../public/js/data/punhos.js'; import { ONE_HANDED } from '../../public/js/weapons.js';
+const PORTE = 'js/porte3p.js', ENCAIXE = 'js/porte-encaixe.js', GLB = 'js/glbchars.js', VERSOES = 'js/data/weaponver.js', PENTE = 'js/porte-pente.js', SEM_PENTE = ['shotgun', 'carbine', 'mosin', 'rem700', 'sks', 'lmg'];
 // o quinto campo é a arma em que o mutante aparece
 const mutante = escolheMutante({
   'so-a-ak': ['AL1', PORTE, "&& !ONE_HANDED.has(arma) && (TODOS", "&& arma === 'ak' && (TODOS", 'mp5'],
@@ -34,6 +39,11 @@ const mutante = escolheMutante({
   'braco-lento': ['AL6', PORTE, 'BRACO_ENTRA_S = 0.1;', 'BRACO_ENTRA_S = 0.4;', 'awp'],
   'sempre-erguida': ['AL7', PORTE, 'this._mira = !!temAlvo ||', 'this._mira = true ||', 'awp'],
   'gira-na-recarga': ['AL8', PORTE, 'return this.k >= 1 ? regra :', 'return true ? regra :', 'awp'],
+  'pente-preso': ['AL10', PORTE, '(PEGA_PENTE[this.arma] || this.encaixe?.pente)', 'PEGA_PENTE[this.arma]', 'mp5'],
+  'meio-pente': ['AL10', PENTE, 'if (!baixo.length ||', 'if (!baixo.length || alto.length ||', 'g3'],
+  'cai-pela-arma': ['AL10', ENCAIXE, 'batidas: { ...BATIDAS, cai: 1.72 }', 'batidas: BATIDAS', 'p90'],
+  'mao-no-pente-da-ak': ['AL11', ENCAIXE, 'v + p.meio[i])', 'v + MEIO_AK[i])', 'famas'],
+  'cotovelo-no-peito': ['AL11', PORTE, 'if (pele) {', 'if (false) {', 'famas'],
   'glb-novo': ['AL9', VERSOES, '"awp": "', '"awp": "0', 'awp'],
 }, [[]]);
 const { regra, fecha } = placar(), arg = (n) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3), BUSCA = arg('busca') ?? '';
@@ -62,6 +72,9 @@ for (const arma of armas.length ? armas : todas) {
   regra('AL7', baixo <= -19, `${arma}: parado sem mirar o cano aponta ${n1(-baixo)}° para baixo (≥19)`);
   const D = WEAPONS[arma].reload, pega = k.naMao(); let direita = 0, gira = 0; c.reload(D); for (let t = 0; t < D; t += 6 * DT) { k.anda(6); if (t > 0.25 && t < D - 0.3) { direita = Math.max(direita, dedos('Right', [1, 2, 3])); gira = Math.max(gira, k.naMao().angleTo(pega) * G); } } k.anda(20); const fim = dedos('Left', [0, 1, 2, 3]);
   regra('AL8', direita <= 3 && gira <= 3 && fim <= 3, `${arma}: na recarga a direita fica a ${n1(direita)} cm do punho (≤3), a arma gira ${n1(gira)}° na mão (≤3) e a esquerda termina a ${n1(fim)} cm do guarda-mão (≤3)`);
+  const r = recarregaMedindo(m, k, D), solta = !SEM_PENTE.includes(arma), dedo = r && pior(r.maos);
+  regra('AL10', solta ? !!r && r.sobra <= 0.1 && r.pulos.length > 0 && pior(r.pulos) <= 1 && r.cai <= 9 : !r, r ? `${arma}: sem carregador sobra ${(100 * r.sobra).toFixed(0)}% dele na arma (≤10), na troca de dono ele pula ${r.pulos.map(n1).join(' e ')} cm (≤1) e cai com ${n1(r.cai)} cm de arma embaixo (≤9)` : `${arma}: nenhum carregador sai da arma${solta ? '' : ', que recarrega por bala, lâmina ou fita'}`);
+  if (r) regra('AL11', r.maos.length > 0 && dedo <= 3 && r.peito >= -4, `${arma}: no carregador a ponta de dedo mais longe fica a ${n1(dedo)} cm dele (≤3) e o antebraço ${r.peito < 0 ? `entra ${n1(-r.peito)} cm no peito (≤4)` : 'passa por fora do peito'}`);
   regra('AL9', !!lidas[arma] && lidas[arma].malha === versao(arma), `${arma}: punho lido no GLB ${lidas[arma]?.malha}; no jogo está o ${versao(arma)}`);
 }
 fecha();
