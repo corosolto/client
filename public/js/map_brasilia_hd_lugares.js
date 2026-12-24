@@ -406,10 +406,11 @@ export const NASCIMENTOS = Object.freeze({
   E: [-9, -3, 3, 9].map((x) => ({ x, z: -90, yaw: Math.PI })),
   B: [-9, -3, 3, 9].map((x) => ({ x, z: 90, yaw: 0 })),
 });
-/* Uma por rota; as laterais ficam 5 m ao sul para o caminho entre elas não cair no anel do meio.
-   `mastro` cabe sob a laje de 1,5 m do salão. */
+/* Nenhuma no eixo da praça: com uma ali, o miolo junta mais da metade das mortes. Nomes curtos
+   porque a faixa do celular só mostra uns 24 caracteres. `mastro` cabe sob a laje do salão. */
 export const BANDEIRAS = Object.freeze([
-  { id: 'E', label: "ESPELHO D'ÁGUA", x: -37, z: 5 }, { id: 'MID', label: 'POMBAL', x: 0, z: 0 }, { id: 'B', label: 'CASA DE CHÁ', x: 38, z: 5, mastro: 3 },
+  { id: 'N', label: 'PALMAS', x: -45, z: -45 }, { id: 'E', label: 'ÁGUA', x: -39, z: 6 }, { id: 'MID', label: 'LÚCIO', x: -23, z: 0 },
+  { id: 'B', label: 'CHÁ', x: 39, z: 0, mastro: 3 }, { id: 'S', label: 'JARDIM', x: 53, z: 35 },
 ]);
 export const ROTAS = Object.freeze({
   oeste: [[-3, -90], [-28, -76], [-35, -69], [-38, -58], [-37, -30], [-38, -19], [-37, 0], [-38, 27], [-37, 30], [-38, 58], [-31.5, 67], [-25.5, 73], [-24, 81.5], [-16.5, 81.5], [-5, 86.5], [-4.5, 87], [-3, 90]],
@@ -417,7 +418,7 @@ export const ROTAS = Object.freeze({
   leste: [[-3, -90], [15.5, -85], [28, -76], [36, -69], [41, -58], [41, -26], [41, -14], [41.5, -7.5], [38, 0], [41, 14], [41, 26], [40, 56], [31.5, 67], [25.5, 73], [24, 81.5], [16.5, 81.5], [-3, 90]],
 });
 export const ARMAS = Object.freeze([
-  ['oeste', 'awp', -36, -62], ['oeste', 'sks', -36, 62], ['oeste', 'ak', -37, -43], ['oeste', 'm4', -37, 43], ['oeste', 'shotgun', -39, -27], ['oeste', 'mp5', -39, 26], ['oeste', 'svd', -39.5, -7], ['oeste', 'pistol', -39.5, 7],
+  ['oeste', 'awp', -36, -62], ['oeste', 'sks', -36, 62], ['oeste', 'ak', -37, -43], ['oeste', 'm4', -37, 43], ['oeste', 'shotgun', -39, -27], ['oeste', 'mp5', -39, 26], ['oeste', 'svd', -39.5, -7], ['oeste', 'pistol', -39.5, 14],
   ['centro', 'scar', 2, -65], ['centro', 'famas', 2, 65], ['centro', 'lmg', -1, -51], ['centro', 'md97', 1, 51], ['centro', 'uzi', 2, -28], ['centro', 'deagle', -2, 28], ['centro', 'm4', -4, -10], ['centro', 'ak', 4, 10],
   ['leste', 'mosin', 39, -61], ['leste', 'carbine', 39, 61], ['leste', 'm92', 41, -43], ['leste', 'awp', 41, 43], ['leste', 'revolver38', 41, -27], ['leste', 'mp5', 41, 27], ['leste', 'p90', 38, -5], ['leste', 'shotgun', 38, 10],
 ].map(([rota, arma, x, z]) => Object.freeze({ rota, arma, x, z })));
