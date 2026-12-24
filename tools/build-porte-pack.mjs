@@ -70,7 +70,7 @@ const cabeca = (altura, lado = 0, tomba = 0) => gira(EIXOS.Y, lado).multiply(gir
    atravessado e o cano para cima (18° de altura, 64° de lado).
    `sobe` e `pesa` em metros, `atraso` em ciclos, ângulos em graus. */
 const CORRIDA = { balanco: 0.2, ergue: 14, cano: [19, 60, 10], punho: V(-0.03, -0.15, 0.18), apoio: V(0.022, 0.026, 0.20),
-  sobe: 0.024, giro: 0, tomba: 0, aceno: 0, segue: 0, atraso: 0, pesa: 0 };
+  sobe: 0.024, giro: 14, tomba: 3.5, aceno: 2.5, segue: 0.5, atraso: 0.1, pesa: 0.014 };
 {
   const b = boneco(), dur = duracao('sprint_rifle'), medias = {}, amostras = Object.fromEntries([...TRONCO].map((o) => [o, []])), N = 32, quadril = [], pes = [];
   for (let i = 0; i < N; i++) { b.poe(CLIPES.sprint_rifle, dur * i / N); for (const o of TRONCO) amostras[o].push(b.rot(o)); quadril.push(b.pos('Hips')); pes.push(b.pos('LeftFoot').z - b.pos('RightFoot').z); }
