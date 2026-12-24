@@ -5,8 +5,8 @@ import * as THREE from 'three';
 const SOLDA_M = 1e-4, FOLGA_M = 0.002, ENTRA_M = 0.022;   // ENTRA_M: quanto o pente entra no receptor acima da caixa
 const _geos = new WeakMap();   // geometria inteira → { sem, pente }
 
-/* Triângulos das ilhas que cabem na `caixa` do pente ([z inicial, z final, topo em y], metros no espaço da arma). */
-function separa(geo, naArma, [z0, z1, topo]) {
+/* Triângulos das ilhas que cabem na `caixa` do pente ([z inicial, z final, topo em y, até onde ele tem de descer], metros no espaço da arma). */
+function separa(geo, naArma, [z0, z1, topo, fundo = topo - ENTRA_M]) {
   const P = geo.attributes.position, I = geo.index, n = I ? I.count : P.count, v = (i) => (I ? I.getX(i) : i);
   const p = new THREE.Vector3(), solda = new Map(), id = new Uint32Array(P.count), pai = [], caixas = new Map();
   const raiz = (x) => { while (pai[x] !== x) { pai[x] = pai[pai[x]]; x = pai[x]; } return x; };
@@ -22,7 +22,7 @@ function separa(geo, naArma, [z0, z1, topo]) {
     if (!caixas.has(r)) caixas.set(r, new THREE.Box3());
     caixas.get(r).expandByPoint(p.fromBufferAttribute(P, v(i)).applyMatrix4(naArma));
   }
-  const ePente = (c) => c.min.z > z0 - FOLGA_M && c.max.z < z1 + FOLGA_M && c.max.y < topo + ENTRA_M && c.min.y < topo - ENTRA_M;
+  const ePente = (c) => c.min.z > z0 - FOLGA_M && c.max.z < z1 + FOLGA_M && c.max.y < topo + ENTRA_M && c.min.y < fundo;
   const sem = [], so = [];
   for (let i = 0; i < n; i += 3) (ePente(caixas.get(raiz(id[v(i)]))) ? so : sem).push(v(i), v(i + 1), v(i + 2));
   if (!so.length || !sem.length) return null;

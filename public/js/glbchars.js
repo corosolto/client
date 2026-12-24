@@ -29,7 +29,7 @@ import { CHARACTER_RELEASES, STUDIO_CHARACTER_STATES, characterRelease } from '.
 import { resolveStudioCharacter, StudioCharacterError } from './studio-character.js';
 import { studioSkeletonMismatch } from './studio-skeleton.js';
 import { CHARACTER_PALM_FITS } from './data/character-palm-fits.js';
-import { Porte3P, porteLigado, PORTE_NA_URL } from './porte3p.js';
+import { Porte3P, porteLigado, porteCurtoLigado, PORTE_NA_URL } from './porte3p.js';
 
 // Character ids that have a real model under public/models/characters/<id>.glb.
 export const GLB_CHARS = new Set([
@@ -266,17 +266,17 @@ function extrasPack() {
   return _extrasP;
 }
 // porte3p: pack próprio e o repouso dele, base da adaptação por corpo
-let _porteP = null;
-function fontesDoPorte() {
-  if (!_porteP) _porteP = loadGLB(assetUrl('models/anims/porte.glb')).then((g) => (
+const _porteP = {};
+function fontesDoPorte(pack = 'porte') {
+  return (_porteP[pack] ??= loadGLB(assetUrl(`models/anims/${pack}.glb`)).then((g) => (
     { clips: Object.fromEntries(g.animations.map((c) => [c.name, c])), ref: repousoEsqueleto(g.scene) }))
-    .catch((e) => { console.warn('[porte3p] clipes indisponíveis, fica a postura sem eles', e); throw e; });
-  return _porteP;
+    .catch((e) => { console.warn('[porte3p] clipes indisponíveis, fica a postura sem eles', e); throw e; }));
 }
-// só desce com a chave, para não pesar no boot; sem ele fica a postura de hoje
-let _passada = null, _porteCarga = null;
-export const carregaPorte = () => (_porteCarga ??= !PORTE_NA_URL ? Promise.resolve() : import('./porte-passada.js')
-  .then((m) => { _passada = m; }).catch((e) => { _porteCarga = null; console.warn('[porte3p] módulo da corrida indisponível', e); }));
+const fontesDoCurto = () => Promise.all([fontesDoPorte(), fontesDoPorte('porte-curto')]);
+// o resto do porte só desce com a chave, para não pesar no boot; sem ele fica a postura de hoje
+let _porte = null, _porteCarga = null;
+export const carregaPorte = () => (_porteCarga ??= !PORTE_NA_URL ? Promise.resolve() : Promise.all([import('./porte-curto.js'), import('./porte-granada.js'), import('./porte-passada.js')])
+  .then((m) => { _porte = Object.assign({}, ...m); }).catch((e) => { _porteCarga = null; console.warn('[porte3p] módulos indisponíveis', e); }));
 void carregaPorte();
 function upperClip(name) {
   if (!_upperClips.has(name)) {
@@ -482,7 +482,7 @@ function emoteClipDoCorpo(nome, ctrl, clips = _emoteClips, ref = _emoteRef, pass
       fkQuadro(ref, refM, refQL, refHips.fromArray(hipsIt.evaluate(times[f])));
       const [y, pe] = menorRef(refM);
       refAlto[f] = Math.max(0, y - refChao); refNoPe[f] = pe ? 1 : 0;
-      if (passada) refPes.push(_passada.alturaDoPe(ref, refM, 'Left'), _passada.alturaDoPe(ref, refM, 'Right'));
+      if (passada) refPes.push(_porte.alturaDoPe(ref, refM, 'Left'), _porte.alturaDoPe(ref, refM, 'Right'));
     }
     tgt.ordem.forEach((o, i) => {
       const paiW = o.pai ? tgtW[tgt.indice.get(o.pai)] : _qI;
@@ -533,7 +533,7 @@ function emoteClipDoCorpo(nome, ctrl, clips = _emoteClips, ref = _emoteRef, pass
       for (let f = 0; f < n; f++) {
         noEixo(f).y += chao[f];
         posa(f);
-        ['Left', 'Right'].forEach((lado, j) => _passada.assentaPe({ tgt, apoio, mats: tgtM, quats, lado, altura: refPes[f * 2 + j] * k, tornozelo: tgt.ossos.get(`${lado}Foot`).pW.y }));
+        ['Left', 'Right'].forEach((lado, j) => _porte.assentaPe({ tgt, apoio, mats: tgtM, quats, lado, altura: refPes[f * 2 + j] * k, tornozelo: tgt.ossos.get(`${lado}Foot`).pW.y }));
         tgt.ordem.forEach((o, i) => { if (locais[i]) quats[i].toArray(locais[i], f * 4); });
       }
     }
@@ -859,7 +859,7 @@ export async function preloadCharacterAssets(ids, opts = {}) {
     await preloadLegacyCharacter(id);
   }));
   // a vitrine nasce com os clipes prontos, sem trocar de pose na frente de quem olha
-  if (ids.includes('mandrake') && PORTE_NA_URL) await Promise.all([carregaPorte(), fontesDoPorte()]).catch(() => {});
+  if (ids.includes('mandrake') && PORTE_NA_URL) await Promise.all([carregaPorte(), fontesDoCurto()]).catch(() => {});
   if (studioFailures.length === 1) throw studioFailures[0];
   if (studioFailures.length) throw new AggregateError(studioFailures, 'studio_character_preload_failed');
 }
@@ -1171,7 +1171,7 @@ export function buildCharacterModel(def, opts = {}) {
 
   // Skins assam contato no próprio clipe; offsets da base têm outro rig.
   const ctrl = new CharController(mixer, actions, group, headBone, head, skin ? def.skinId : def.id, model, def.id);
-  const comPorte = withWeapon && _passada && porteLigado(def, skin, opts.weaponId);   // com a chave, a vitrine usa a pegada do jogo
+  const porteCurto = withWeapon && _porte && porteCurtoLigado(def, skin, opts.weaponId), comPorte = withWeapon && _porte && porteLigado(def, skin, opts.weaponId) || porteCurto;   // com a chave, a vitrine usa a pegada do jogo
   ctrl.previewWalkfire = opts.preview === true && !comPorte;
   ctrl.shadow = shadow;   // antes do settle loop abaixo (ctrl.update já a atualiza)
   // Arma de 1 mão (pistol/deagle/revolver38/knife): usa idle1h/walk1h quando carregados.
@@ -1429,8 +1429,12 @@ export function buildCharacterModel(def, opts = {}) {
     ctrl.tpMount.guarda = (ossos) => { for (const b of ossos) ctrl._guardarTpPose(b); ctrl._tpFrontPoseAtiva = true; };
     orientTpMount(ctrl.tpMount);
   }
-  if (comPorte && ctrl.tpMount && ctrl.ikL) ctrl.porte = new Porte3P(ctrl, { arma: opts.weaponId, vitrine: opts.preview === true, fontes: fontesDoPorte, adapta: (n, clips, ref) => emoteClipDoCorpo(n, ctrl, clips, ref, n === 'sprint_rifle'),
-    perna: (ref) => alturaQuadril(_emoteRepouso.get(ctrl.charId)) / alturaQuadril(ref) * model.scale.x });
+  if (comPorte && ctrl.tpMount && (ctrl.ikL || porteCurto)) {
+    const opcoes = { arma: opts.weaponId, vitrine: opts.preview === true, adapta: (n, clips, ref) => emoteClipDoCorpo(n, ctrl, clips, ref, n === 'sprint_rifle'),
+      perna: (ref) => alturaQuadril(_emoteRepouso.get(ctrl.charId)) / alturaQuadril(ref) * model.scale.x };
+    ctrl.porte = porteCurto ? new _porte.PorteCurto(ctrl, { ...opcoes, fontes: fontesDoCurto }) : new Porte3P(ctrl, { ...opcoes, fontes: () => fontesDoPorte() });
+    if (!opts.preview) ctrl.porteGranada = new _porte.PorteGranada(ctrl, { ...opcoes, fontes: () => fontesDoPorte('porte-curto') });
+  }
   const palmFit = !skin && opts.weaponId === 'ak' && CHARACTER_PALM_FITS[def.id];
   if (palmFit && bodyOrigin?.sha256 === palmFit.modelSha256 && ctrl.tpMount && ctrl.ikL) {
     let mesh = null;
@@ -1852,10 +1856,14 @@ class CharController {
     if (this._extrasReady) { this._drawRequested = false; this._drawT = 0.32; }
   }
 
-  grenade(dur = 1.05) {
+  // Corpo com porte segura a granada `tipo` (null devolve a arma); `granadaDe(tipo)`, posto pelo jogo, dá a malha.
+  granada(tipo) { this.porteGranada?.segura(tipo); }
+
+  grenade(dur = 1.05, tipo = null) {
     if (this.dead) return;
     this.cancelReload();
     this._grenadePending = null;
+    if (this.porteGranada?.arremessa(dur, tipo)) return;
     // Pack ainda não chegou: guarda o fim do arremesso no relógio do mixer e retoma na carga.
     if (!this._playUpper('grenade_throw', dur) && this.lod < 2 && !_extraClips.grenade_throw) this._grenadePending = { dur, fim: this.mixer.time + dur };
   }
@@ -1932,7 +1940,7 @@ class CharController {
 
   shoot() {
     if (this.dead) return;
-    if (this.weaponId === 'knife' && this._playUpper('knife_stab', 0.65)) return;
+    if (this.weaponId === 'knife' && (this.porte?.golpeia?.() || this._playUpper('knife_stab', 0.65))) return;
     // Agachado não troca de clipe (a pose já mira), mas ganha recuo aditivo: antes o
     // bot agachado atirava completamente imóvel. Ver docs/ANIM-3P.md.
     if (this.crouch || !this.actions.shoot) { this._fireDur = 0.12; this._fireT = 0; return; }
@@ -2024,7 +2032,7 @@ class CharController {
   }
 
   update(dt, moving, hasTarget, speed = 0, back = false, lateral = 0) {
-    this.porte?.antes(hasTarget);
+    this.porte?.antes(hasTarget); this.porteGranada?.antes();
     if (this._strafePiloto) this._aplicaStrafePiloto();
     this._legsMoving = moving > 0.05;
     this._restaurarPoseMorte();
@@ -2075,7 +2083,7 @@ class CharController {
           if (this.weaponId === 'knife' && this.lod < 2) this._requestExtras();
           const baseIdle = usaClipe1h && this.actions.idle1h ? 'idle1h' : 'idle';
           if (this.porte) { const n = this.porte.parado(baseIdle); this._to(n, false, true, this.porte.fade(n, FADE)); } else this._to(baseIdle);
-          if (this.weaponId === 'knife' && this.lod < 2 && this.actions.knife_idle && !this._upperName) this._playUpper('knife_idle', 0, true);
+          if (this.weaponId === 'knife' && this.lod < 2 && this.actions.knife_idle && !this._upperName && !this.porte?.pronto) this._playUpper('knife_idle', 0, true);
           this._loco = 'idle';
         } else {
           if (this.shooting && !this._movingShot) {
@@ -2112,7 +2120,7 @@ class CharController {
     if (this._tpFrontPose) this._tpFrontPose.length = 0;
     const escaladas = this._normalizaPernas(dt);
     this.mixer.update(dt);
-    this.porte?.depois(dt);
+    this.porte?.depois(dt); this.porteGranada?.depois(dt);
     if (escaladas) for (const [a, w] of escaladas) a.weight = w;   // getEffectiveWeight() fica com o peso aplicado
     // Emote de captura tocando: o clipe manda no corpo, então mira/coluna não o torcem.
     const clipeEmote = this._emoteClipeInfo ? this.actions[`emote_${this._emoteClipeInfo.id}`] : null;
@@ -2283,7 +2291,7 @@ class CharController {
     }
     // IK da mão de apoio (FASE 2): palma L no guarda-mão da arma montada (só 2 mãos).
     // Roda depois do mixer/pose — corrige o contato por arma sem tocar na orientação.
-    if (this.ikL && !this.dead && this.lod < 1 && !this.emotando && !this._upperName && (!this.porte || this.porte.maoEsquerda(this.ikL))) {
+    if (this.ikL && !this.dead && this.lod < 1 && !this.emotando && !this._upperName && (!this.porte || (this.porteGranada || this.porte).maoEsquerda(this.ikL))) {
       const ik = this.ikL;
       if (this.palmFit?.active) {
         ik.endOffset.copy(ik.end.worldToLocal(palmSurface(this.palmFit.mesh, this.palmFit.left, _palmPoint)));
@@ -2389,7 +2397,7 @@ class CharController {
       const canarinho1h = this.bodyId === 'canarinho';
       const usaBase1h = P1H_BASE_CLIP.has(this.bodyId);
       const clipeAceita1h = usaBase1h ? /^(idle|walk|run|knife_idle)$/ : /^(idle1h|walk1h|knife_idle)$/;
-      const quer1h = PORTE_1H && this.oneHanded && !this.emotando && this.lod < 1
+      const quer1h = PORTE_1H && this.oneHanded && !this.porte?.pronto && !this.emotando && this.lod < 1
         && (!P1H_SKIP.has(this.bodyId) || canarinho1h)
         && clipeAceita1h.test(this.curName || '');
       this._porte1hK += ((quer1h ? 1 : 0) - this._porte1hK) * Math.min(1, dt * 10);

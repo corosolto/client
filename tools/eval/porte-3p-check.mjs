@@ -80,7 +80,7 @@ const PORTE = 'js/porte3p.js', GLB = 'js/glbchars.js', RECARGA = 'js/porte-recar
 const MUTANTES = {
   'arma-solta': ['PT1', PORTE, 'return this.k >= 1 ? regra :', 'return true ? regra :'],
   'mira-lenta': ['PT2', PORTE, "|| 50) / 1000", '|| 250) / 1000'],
-  'tiro-mudo': ['PT2', PORTE, '!!temAlvo || this.ctrl.shooting', '!!temAlvo'],
+  'tiro-mudo': ['PT2', PORTE, ' || c.shooting;', ';'],
   'parado-mirando': ['PT3', PORTE, "? 'idle_mira' : this.baixa) : padrao", "? 'idle_mira' : 'idle_mira') : padrao"],
   'corrida-de-mira': ['PT3', PORTE, 'vel > SPRINT_MIN', 'vel > 99'],
   'mao-aberta': ['PT4', PORTE, 'morphTargetInfluences.fill(1)', 'morphTargetInfluences.fill(0)'],
@@ -144,7 +144,7 @@ const MUTANTES = {
   'ombro-duro': ['PT17', PORTE, 'if (clip) ctrl.actions[nome]', "if (clip) for (const t of clip.tracks) if (/^Spine/.test(t.name)) t.values.forEach((_, i, v) => { v[i] = v[i % 4]; }); if (clip) ctrl.actions[nome]"],
   'cotovelo-torcido': ['PT30', PORTE, 'if (clip) ctrl.actions[nome]', "if (clip && nome === 'sprint_rifle') { const q = new THREE.Quaternion(), g = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 1.2), v = clip.tracks.find((t) => t.name === 'RightForeArm.quaternion').values; for (let i = 0; i < v.length; i += 4) q.fromArray(v, i).multiply(g).toArray(v, i); } if (clip) ctrl.actions[nome]"],
   'cotovelo-no-colete': ['PT30', PORTE, 'if (clip) ctrl.actions[nome]', "if (clip && nome === 'sprint_rifle') { const q = new THREE.Quaternion(), g = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), 0.5), v = clip.tracks.find((t) => t.name === 'RightArm.quaternion').values; for (let i = 0; i < v.length; i += 4) q.fromArray(v, i).premultiply(g).toArray(v, i); } if (clip) ctrl.actions[nome]"],
-  'desce-sempre': ['PT38', GLB, "export const carregaPorte = () => (_porteCarga ??= !PORTE_NA_URL ? Promise.resolve() : import('./porte-passada.js')", "import * as fixa from './porte-passada.js';\nexport const carregaPorte = () => (_porteCarga ??= !PORTE_NA_URL ? Promise.resolve() : Promise.resolve(fixa)"],
+  'desce-sempre': ['PT38', GLB, "export const carregaPorte = () => (_porteCarga ??= !PORTE_NA_URL ? Promise.resolve() : Promise.all([import('./porte-curto.js'), import('./porte-granada.js'), import('./porte-passada.js')])", "import * as fixa from './porte-passada.js';\nexport const carregaPorte = () => (_porteCarga ??= !PORTE_NA_URL ? Promise.resolve() : Promise.all([import('./porte-curto.js'), import('./porte-granada.js'), Promise.resolve(fixa)])"],
 };
 if (process.argv.includes('--self-test')) {
   let ruins = 0; const roda = (a) => spawnSync(process.execPath, ['--no-warnings', process.argv[1], ...a], { encoding: 'utf8', env: process.env });

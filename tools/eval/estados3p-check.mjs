@@ -15,7 +15,7 @@ const mutant = process.argv.find((x) => x.startsWith('--mutante='))?.split('=')[
 const MUT_JOGO = {
   'jogo-flinch-mudo': ['_ctrl?.flinch?.({ x: _fx, z: _fz }, dmg / 100, head);', '', 'EX10a-flinch'],
   'jogo-flinch-sem-cabeca': ['_ctrl?.flinch?.({ x: _fx, z: _fz }, dmg / 100, head);', '_ctrl?.flinch?.({ x: _fx, z: _fz }, dmg / 100);', 'EX10a-flinch'],
-  'jogo-granada-muda': ['this.playerTP?.ctrl?.grenade?.(ANIM_ARREMESSO);', '', 'EX10b-granada'],
+  'jogo-granada-muda': ['this.playerTP?.ctrl?.grenade?.(ANIM_ARREMESSO, kind);', '', 'EX10b-granada'],
   'jogo-saque-tp-mudo': ['if (weaponChanged) tp.ctrl?.draw?.();', '', 'EX10c-saque-jogador'],
   'jogo-saque-bot-mudo': ['if (oldGroup) next.ctrl?.draw?.();', '', 'EX10d-saque-bot'],
   'jogo-cerimonia-muda': ['    this._cerimoniaCorpos?.(winner);\n', '', 'EX10e-cerimonia'],
@@ -310,7 +310,7 @@ check('EX10b-granada', () => {
   const g = de('grenade');
   assert.equal(g.length, 1, `${g.length} chamada(s) de grenade`);
   assert.equal(g[0].ctrl, jogo.playerTP.ctrl);
-  assert.deepEqual(g[0].args, [1.05]);
+  assert.deepEqual(g[0].args, [1.05, 'frag']);
 });
 check('EX10c-saque-jogador', () => {
   const nova = jogo.player.weapon === 'ak' ? 'pistol' : 'ak';

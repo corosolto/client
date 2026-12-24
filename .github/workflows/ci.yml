@@ -1165,6 +1165,10 @@ jobs:
       - name: Câmera de 3ª pessoa de ?camera3p=2 (enquadramento, colisão, tiro e mutantes)
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: node tools/eval/runner.mjs eval:camera3p
+      # ── porte-curto ───────────────────────────────────────────────────────────
+      - name: Pistola, faca e granada em 3ª pessoa com ?porte=1234 (régua e mutantes)
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: node tools/eval/runner.mjs eval:portecurto
       # ── equipamento-tp-emotes ─────────────────────────────────────────────────
       - name: Emotes de captura no runtime e no roster inteiro (99 corpos e skins)
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}

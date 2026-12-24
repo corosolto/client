@@ -7,10 +7,10 @@ const rampa = (x, a, b) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a)
 /* Mão esquerda no instante `r`: `pente` 0 = guarda-mão, 1 = pente; `puxa` em metros no eixo do pente;
    `solto` 1 = fora da arma, no bolso; `vazia` = a arma está sem pente; `naMao` = há um pente na mão (o velho até `cai`, o novo
    desde o bolso); `aberta` 1 = mão aberta depois de largar o velho; `dentro` 1 = o novo ainda está enfiado no bolso. */
-export function maoNaRecarga(r, o = {}) {
-  const B = BATIDAS, ida = r < B.bolso;
+export function maoNaRecarga(r, o = {}, B = BATIDAS, puxao = PUXAO_M) {
+  const ida = r < B.bolso;
   o.pente = ida ? rampa(r, B.larga, B.agarra) : 1 - rampa(r, B.solta, B.volta);
-  o.puxa = PUXAO_M * (ida ? rampa(r, B.sai, B.fora) : 1 - rampa(r, B.sobe, B.encaixa));
+  o.puxa = puxao * (ida ? rampa(r, B.sai, B.fora) : 1 - rampa(r, B.sobe, B.encaixa));
   o.solto = ida ? rampa(r, B.fora - 0.08, B.bolso) : 1 - rampa(r, B.bolso + 0.1, B.sobe + 0.04);
   o.vazia = r >= B.sai && r < B.encaixa;
   o.naMao = o.vazia && (r < B.cai || r >= B.bolso);

@@ -4891,6 +4891,10 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     tp.group.visible = (this.camView === 'third');
     this.scene.add(tp.group);
     this.playerTP = tp;
+    if (tp.ctrl?.porteGranada) {
+      tp.ctrl.granadaDe = (tipo) => this._grenTemplates[tipo];
+      tp.ctrl.aoPendurar = (g) => g.traverse((o) => { o.userData.selfBody = true; if (o.isMesh) tp.selfMeshes.push({ object: o, visible: true }); });
+    }
     if (weaponChanged) tp.ctrl?.draw?.();
     this._tpGloveId = gloveId;
     this._tpGloveReady = gloveReady;
@@ -4916,6 +4920,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
       tp.ctrl.setMantle?.(p.mantle ? p.mantleF : null);
       tp.ctrl.setAr?.(p.grounded === false);
       tp.ctrl.aimPitch = p.pitch;
+      tp.ctrl.granada?.(p.nade);
       tp.ctrl.proprio = true;   // braço mais aberto só aqui: as costas tapavam a arma (PT24)
       const back = -(p.vel.x * Math.sin(p.yaw) + p.vel.z * Math.cos(p.yaw)) < -0.25;
       // lateral no espaco do corpo (F x up): alimenta o lean do ctrl.
