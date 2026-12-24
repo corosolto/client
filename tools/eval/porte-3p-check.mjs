@@ -340,7 +340,8 @@ const ve = (cam, W = LADO, H = LADO) => retrato({ THREE, grupo: c.group, arma: g
   const gira = l[0][2].angleTo(l[2][2]) * G, [r, a] = [0, 1].map((k) => Math.min(...l.map((x) => x[k])));
   regra('PT18', r >= 14 && a >= 1.3 && gira >= 10, `recarregando, o rosto baixa ao menos ${r.toFixed(0)}° (tira 19°, corte 14°), a cabeça desce ${a.toFixed(1)} cm (tira 2,4, corte 1,3) e o tronco gira ${gira.toFixed(0)}° entre o pente e o bolso (≥10°)`); }
 // PT19: recorte de frente e de lado a 10 m
-{ let zero; const f = [], l = []; recarregaEm([1.292, 2, 2.75], (r) => { const x = [sil(DE_FRENTE), sil(DE_LADO)]; if (!r) zero = x; else { f.push(difere(zero[0], x[0])); l.push(difere(zero[1], x[1])); } });
+{ const zero = [], f = [], l = []; anda(200); for (let i = 0; i < 12; i++) { anda(Math.round((c.actions.idle_baixo?.getClip().duration || 1) / DT / 12)); zero.push([sil(DE_FRENTE), sil(DE_LADO)]); }   // média de um ciclo da respiração
+  const muda = (k, x) => zero.reduce((soma, z) => soma + difere(z[k], x), 0) / zero.length; recarregaEm([1.292, 2, 2.75], (r) => { if (r) { f.push(muda(0, sil(DE_FRENTE))); l.push(muda(1, sil(DE_LADO))); } });
   regra('PT19', Math.min(...f) >= 30 && Math.min(...l) >= 25, `a 10 m, de parado para recarregando o recorte muda de frente ${f.map((x) => x.toFixed(0)).join('/')}% (≥30) e de lado ${l.map((x) => x.toFixed(0)).join('/')}% (≥25)`); }
 // PT20: o velho cai e fica no chão, a mão vai vazia ao bolso, o novo sai de trás do colete
 { const caido = c.porte?.pente?.caido, meio = (m) => m.localToWorld(V().copy(meioPente).divideScalar(gun.scale.x * 100).applyMatrix4(malhaArma.matrix.clone().invert())).multiplyScalar(100), alturas = [], abre = [], chaoP = []; let vazias = 0, nasce = null;
