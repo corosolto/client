@@ -23,18 +23,18 @@ const { createCharacterRuntime } = await imp('tools/eval/character-model-node.mj
 await imp('tools/eval/harness.mjs'); const { GLTFLoader } = await imp('public/vendor/addons/loaders/GLTFLoader.js');
 
 /* Um corpo do jogo com a URL `busca`. `espera: false` monta como o lobby: baixa pelo caminho do jogo e desenha logo depois. */
-export async function monta(busca, { arma = 'ak', id = 'mandrake', preview = false, mutante = null, espera = true } = {}) {
+export async function monta(busca, { arma = 'ak', id = 'mandrake', skin = null, preview = false, mutante = null, espera = true } = {}) {
   globalThis.location.search = busca; const trocas = {}; let fonte = fs.readFileSync(`public/${GLB}`, 'utf8');
   if (mutante) { const [, arq, de, para] = mutante, txt = arq === GLB ? fonte : fs.readFileSync(`public/${arq}`, 'utf8'); if (txt.split(de).length !== 2) { console.error('mutante não encaixa'); process.exit(2); } if (arq === GLB) fonte = txt.replace(de, para); else trocas[arq] = txt.replace(de, para); }
   const rt = await createCharacterRuntime(root, fonte, trocas), { THREE } = rt;
   GLTFLoader.prototype.load = (url, ok, _, err) => { rt.load(url.replace(/\?.*/, '').replace(/^\//, '')).then(ok, err); };
   rt.G.setWeaponModel(arma, (await rt.load(`models/weapons/${arma}.glb`)).scene);
-  const assets = await characterAssets(root, rt, process.env.STUDIO_PACK_ROOT); await assets.seed(id, null);
+  const assets = await characterAssets(root, rt, process.env.STUDIO_PACK_ROOT); await assets.seed(id, skin);
   if (!espera) await rt.G.preloadCharacterAssets([id], { weapons: [] });
-  const c = rt.G.buildCharacterModel({ ...rt.CHARACTERS.find((x) => x.id === id) }, { weaponId: arma, preview }).ctrl;
+  const c = rt.G.buildCharacterModel({ ...rt.CHARACTERS.find((x) => x.id === id), ...(skin && { skinId: skin }) }, { weaponId: arma, preview }).ctrl;
   if (espera) { for (let i = 0; i < 300 && c.porte && !c.porte.pronto && !c.porte.erro; i++) await new Promise((r) => setTimeout(r, 20)); if (c.porte?.erro) throw c.porte.erro; } else await null;
   if (!preview) c.aimPitch = 0;
-  return { rt, THREE, c };
+  return { rt, THREE, c, assets };
 }
 
 /* Medidas de um corpo montado: tudo em cm; `naArma` usa os eixos da arma (cano +Z, +X à esquerda do corpo). */
