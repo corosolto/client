@@ -166,6 +166,8 @@
 :root[data-ui="v3"] #chat-ocultar,:root[data-ui="v3"] #chat-bloqueados,:root[data-ui="v3"] #chat-fechar{min-height:24px;padding:3px 8px;border-radius:3px;
   background:none;border:1px solid rgba(255,255,255,.2);font:800 11px/1 var(--tp-ui);letter-spacing:.08em}
 :root[data-ui="v3"] #chat-log{gap:4px;max-height:min(232px,calc(100vh - 560px))}
+/* janela estreita: 560 px passavam do meio da tela e tapavam a mira; o cabeçalho quebra em duas linhas e a lista cede a altura */
+@media (pointer:fine) and (min-width:760px) and (max-width:1247px){:root[data-ui="v3"] #chat-sala{max-width:calc(50vw - 64px)}:root[data-ui="v3"] #chat-log{max-height:min(232px,calc(100vh - 584px))}}
 :root[data-ui="v3"] #chat-sala:not(.aberto) #chat-log>li:not(:nth-last-child(-n+3)){display:none}
 :root[data-ui="v3"] #chat-log>li{align-self:flex-start;padding:3px 8px;border-radius:4px;background:rgba(9,7,4,.55);font:600 16px/1.3 var(--tp-ui);
   animation:chat-some 6s linear forwards}
