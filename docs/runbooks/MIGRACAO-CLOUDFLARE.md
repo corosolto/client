@@ -211,7 +211,8 @@ viewmodels respondem 200 com tamanho e ETag (sha256) do manifesto.
   do binding R2 `PRIVADO` pela chave do manifesto versionado (`viewmodels/sha256/<sha><ext>`, a mesma do
   Blob), com ETag/304 e HEAD (`src/cf/borda.mjs`). Antes de responder ou devolver 304, o Worker lê o
   objeto e confere tamanho e SHA-256; ausência ou divergência cai no 404 do Astro e o jogo usa o legado,
-  como na Vercel sem o arquivo. Preview não tem o binding (código de PR não lê o bucket privado).
+  como na Vercel sem o arquivo. Preview não tem o binding (código de PR não lê o bucket privado): com
+  `VIEWMODELS_DO_SITE` ele busca os mesmos arquivos no site, onde já são públicos, e confere o SHA-256.
 - **Cache.** `s-maxage` vira a janela fresca do `caches.default` (`/api/og`, `/mapa`) e
   `stale-while-revalidate` vira a janela em que a resposta anterior é servida enquanto o Worker
   revalida em segundo plano. Fill frio e revalidação da mesma URL compartilham uma única operação,
