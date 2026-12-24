@@ -122,7 +122,8 @@ export function kitDeMateriais({ ficha, texturas, ceu }, ambiente = null, forcaA
       alphaTest: f.alfa === 'MASK' ? f.corte : 0, side: f.doisLados ? THREE.DoubleSide : THREE.FrontSide, envMap: ambienteDe(nome), envMapIntensity: forcaAmbiente * (SOB_TETO.has(nome) ? claridade : 1),
     });
     m.color.setRGB(r, g, b, THREE.LinearSRGBColorSpace); m.emissive.setRGB(...f.emissao, THREE.LinearSRGBColorSpace);
-    if (normal) m.normalScale.setScalar(f.escalaNormal);
+    /* Relevo do glTF: o verde aponta para o alto da imagem, e sem `flipY` o alto da imagem é o V menor. */
+    if (normal) m.normalScale.set(f.escalaNormal, -f.escalaNormal);
     if (FOLHA.has(nome)) semBrilho(m);
     if (CEU_PURO.has(nome)) { m.onBeforeCompile = semClarao; m.customProgramCacheKey = () => 'hd-vidro'; }
     if (velha && !ehBaixa() && textura(MANCHA)) comIdade(m, textura(MANCHA), nome);

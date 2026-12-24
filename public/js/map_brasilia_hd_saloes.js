@@ -43,7 +43,7 @@ const REFLEXO_DA_SALA = THREE.ShaderChunk.envmap_physical_pars_fragment
 
 function pisoPolido(base, nome, olho, [min, max], espelho = 1, rebote = 1) {
   const m = base.clone();
-  Object.assign(m, { name: nome, roughness: POLIDO.aspereza, roughnessMap: null, metalnessMap: null, metalness: POLIDO.espelho }); m.normalScale.setScalar(POLIDO.relevo);
+  Object.assign(m, { name: nome, roughness: POLIDO.aspereza, roughnessMap: null, metalnessMap: null, metalness: POLIDO.espelho }); m.normalScale.set(POLIDO.relevo, -POLIDO.relevo);
   m.onBeforeCompile = (s) => {
     levaMundo(s); Object.assign(s.uniforms, { uOlhoCubo: { value: olho }, uCaixaMin: { value: min }, uCaixaMax: { value: max }, uPolido: { value: new THREE.Vector3(POLIDO.forca * espelho, POLIDO.corDaLuz, rebote) } });
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vNoMundo; uniform vec3 uOlhoCubo, uCaixaMin, uCaixaMax; uniform vec3 uPolido;${RAIO_GLSL}
