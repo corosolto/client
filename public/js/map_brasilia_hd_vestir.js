@@ -8,7 +8,8 @@ import { espelhosDagua } from './map_brasilia_hd_agua.js';
 import { placeProp } from './mapprops.js';
 import { panoDaBandeira, chamaDaPira, texturaBandeira } from './map_brasilia_hd_vivos.js';
 
-const NIVEIS = ['', '-medio', '-longe'];
+/* Árvore da praça nunca vira carta: são poucas, e a carta fica bege contra o prédio branco. */
+const NIVEIS = ['', '-medio', '-medio'];
 const topo = (v, extra = 0) => ({ x0: v.x0, x1: v.x1, z0: v.z0, z1: v.z1, y: v.y1 + extra });
 
 /* Volume reto que fica: o material do kit entra com o ladrilho em metros, pelo lado que a face olha. */

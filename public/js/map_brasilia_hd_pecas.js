@@ -9,8 +9,7 @@ const PASTA = 'models/brasilia-hd/';
 const PECAS = [
   'stf', 'planalto', 'congresso', 'casa-cha', 'espaco-lucio-costa', 'pombal', 'museu-cidade', 'panteao', 'pira', 'mastro',
   'muro-granito', 'barreira', 'banco', 'sebe', 'canteiro', 'guarita', 'barraca', 'onibus', 'luminaria',
-  'palmeira-imperial', 'palmeira-imperial-medio', 'palmeira-imperial-longe', 'arvore-cerrado', 'arvore-cerrado-medio', 'arvore-cerrado-longe',
-  'arvore-cerrado-b', 'arvore-cerrado-b-medio', 'arvore-cerrado-b-longe', 'arvore-mata-a-medio', 'arvore-mata-a-longe', 'arvore-mata-b-medio', 'arvore-mata-b-longe', 'cinturao',
+  'palmeira-imperial', 'palmeira-imperial-medio', 'arvore-cerrado', 'arvore-cerrado-medio', 'arvore-cerrado-b', 'arvore-cerrado-b-medio', 'arvore-mata-a-medio', 'arvore-mata-a-longe', 'arvore-mata-b-medio', 'arvore-mata-b-longe', 'cinturao',
 ];
 export const MANCHA = 'models/brasilia-hd/kit/chao-mancha.webp';
 
