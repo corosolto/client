@@ -21,3 +21,5 @@ enabled = true
 [vars]
 PUBLIC_API_BASE = "https://csbrasil-backend-hupd3weo5q-rj.a.run.app"
 RANKING_ON = "true"
+# Sem o bucket privado, a prévia lê os viewmodels públicos do site (src/cf/borda.mjs, bucketDoSite).
+VIEWMODELS_DO_SITE = "https://www.corosolto.com.br"

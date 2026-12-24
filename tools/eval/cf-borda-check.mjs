@@ -7,10 +7,12 @@
          null (cai no 404 do Astro) para caminho fora do manifesto, objeto ausente ou tamanho errado
      B4  csbrasil.online (apex) responde 308 para o www preservando caminho e query
      B5  a chave no R2 é a mesma do Blob (scripts/vm-assets.mjs blobPathOf) para todo o manifesto
+     B6  prévia sem bucket lê o viewmodel público do site e confere os bytes; quem tem bucket nunca sai para o site
    Mutantes (cada um tem de reprovar): sem-strip, vm-sem-etag, vm-304-antes-r2, vm-sem-sha,
    apex-301, apex-sem-worker-first, assets-sem-fallback, assets-intercepta-post,
    cache-ignora-etag, cache-sem-stale, cache-revalida-condicional, cache-preenche-condicional,
-   cache-sem-single-flight, cache-sem-fill-flight, cache-aceita-legado, cache-dona-sem-waituntil. */
+   cache-sem-single-flight, cache-sem-fill-flight, cache-aceita-legado, cache-dona-sem-waituntil,
+   previa-sem-site, site-antes-do-bucket. */
 import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -39,6 +41,8 @@ const MUTACOES = {
   'cache-sem-single-flight': ['src/cf/worker.ts', 'const existente = OPERACOES_CACHE.get(chave);', 'const existente = undefined;'],
   'cache-sem-fill-flight': ['src/cf/worker.ts', 'const existente = OPERACOES_CACHE.get(chave);', 'const existente = undefined;'],
   'cache-aceita-legado': ['src/cf/worker.ts', 'if (frescoAte > 0) {', 'if (true) {'],
+  'previa-sem-site': ['src/cf/worker.ts', 'env.PRIVADO ?? bucketDoSite(env.VIEWMODELS_DO_SITE, VIEWMODELS)', 'env.PRIVADO'],
+  'site-antes-do-bucket': ['src/cf/worker.ts', 'env.PRIVADO ?? bucketDoSite(env.VIEWMODELS_DO_SITE, VIEWMODELS)', 'bucketDoSite(env.VIEWMODELS_DO_SITE, VIEWMODELS) ?? env.PRIVADO'],
   'cache-dona-sem-waituntil': ['src/cf/worker.ts', '  ctx.waitUntil(trabalho.then(limpar, limpar));', '  void trabalho.then(limpar, limpar);'],
 };
 if (MUTANTE && !MUTACOES[MUTANTE]) { console.error(`mutante desconhecido: ${MUTANTE}`); process.exit(2); }
@@ -454,8 +458,29 @@ check(vmPrimeiro.status === 200
 const divergentes = manifesto.files.filter((f) => borda.chaveR2Viewmodel(f) !== blobPathOf(f));
 check(!divergentes.length, 'B5', `${divergentes.length} chave(s) R2 ≠ Blob: ${divergentes.slice(0, 3).map((f) => f.path).join(', ')}`);
 
+// B6
+const SITE = 'https://www.corosolto.com.br', buscaReal = globalThis.fetch;
+const naPrevia = async (env, bytesDoSite) => {
+  const buscas = [];
+  globalThis.fetch = async (alvo) => { buscas.push(String(alvo)); return bytesDoSite ? new Response(bytesDoSite) : new Response('x', { status: 404 }); };
+  cacheEntry = null;
+  try {
+    const r = await silencioso(() => workerReal.fetch(new Request(`https://previa.workers.dev/private-assets/viewmodels/${entrada.path}`), env, ctx));
+    return { buscas, viewmodel: r.headers.get('etag') === `"${entrada.sha256}"` && (await r.arrayBuffer()).byteLength === entrada.bytes };
+  } finally { globalThis.fetch = buscaReal; cacheEntry = null; }
+};
+const previa = await naPrevia({ VIEWMODELS_DO_SITE: SITE }, corpo);
+check(previa.viewmodel && previa.buscas.length === 1 && previa.buscas[0].startsWith(`${SITE}/private-assets/viewmodels/${entrada.path}?v=`), 'B6', `prévia sem bucket: ${JSON.stringify(previa)}`);
+check(!(await naPrevia({ VIEWMODELS_DO_SITE: SITE }, new Uint8Array(corpo.byteLength))).viewmodel, 'B6', 'a prévia serviu bytes que não batem com o manifesto');
+check(!(await naPrevia({ VIEWMODELS_DO_SITE: SITE }, null)).viewmodel, 'B6', 'viewmodel ausente no site tem de cair no 404 do Astro');
+const comBucket = await naPrevia({ PRIVADO: cheio, VIEWMODELS_DO_SITE: SITE }, corpo);
+check(comBucket.viewmodel && comBucket.buscas.length === 0, 'B6', `com bucket o Worker foi ao site: ${comBucket.buscas}`);
+check((await naPrevia({}, corpo)).buscas.length === 0, 'B6', 'sem a variável o Worker não busca fora');
+const comSite = ['prod', 'staging', 'preview'].filter((a) => /^VIEWMODELS_DO_SITE/m.test(readFileSync(path.join(ROOT, `wrangler.${a}.toml`), 'utf8')));
+check(comSite.join() === 'preview', 'B6', `VIEWMODELS_DO_SITE é só da prévia; está em: ${comSite.join(', ') || 'nenhum'}`);
+
 if (falhas.length) {
   console.log(`cf-borda${MUTANTE ? ` [mutante ${MUTANTE}]` : ''}: ${falhas.length} falha(s): ${[...new Set(falhas)].join(', ')}`);
   process.exit(1);
 }
-console.log(`cf-borda: B1–B5 ok (${manifesto.files.length} viewmodels no índice)`);
+console.log(`cf-borda: B1–B6 ok (${manifesto.files.length} viewmodels no índice)`);

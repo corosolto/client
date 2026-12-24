@@ -37,8 +37,6 @@ const def = CHARACTERS.find((character) => character.id === PCHAR);
 const textures = initTextures();
 const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
 GLTFLoader.prototype.load = () => {};
-// O harness não tem elementos de toque; só a ligação dos eventos fica stubada.
-Game.prototype._touchControls = () => {};
 for (const mobile of [true, false]) {
   const game = new Game({ renderer, textures, sfx, mobile,
     settings: { bots: 0, quality: 'low', difficulty: 'normal', sens: 1 },

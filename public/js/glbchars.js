@@ -29,6 +29,7 @@ import { CHARACTER_RELEASES, STUDIO_CHARACTER_STATES, characterRelease } from '.
 import { resolveStudioCharacter, StudioCharacterError } from './studio-character.js';
 import { studioSkeletonMismatch } from './studio-skeleton.js';
 import { CHARACTER_PALM_FITS } from './data/character-palm-fits.js';
+import { Porte3P, porteLigado } from './porte3p.js';
 
 // Character ids that have a real model under public/models/characters/<id>.glb.
 export const GLB_CHARS = new Set([
@@ -264,6 +265,14 @@ function extrasPack() {
   }
   return _extrasP;
 }
+// porte3p: pack próprio e o repouso dele, base da adaptação por corpo
+let _porteP = null;
+function fontesDoPorte() {
+  if (!_porteP) _porteP = loadGLB(assetUrl('models/anims/porte.glb')).then((g) => (
+    { clips: Object.fromEntries(g.animations.map((c) => [c.name, c])), ref: repousoEsqueleto(g.scene) }))
+    .catch((e) => { console.warn('[porte3p] clipes indisponíveis, fica a postura sem eles', e); throw e; });
+  return _porteP;
+}
 function upperClip(name) {
   if (!_upperClips.has(name)) {
     const c = _extraClips[name];
@@ -417,9 +426,9 @@ function emotesPack() {
 const alturaQuadril = (r) => r.ossos.get('Hips').pW.y - (r.ossos.get('LeftFoot').pW.y + r.ossos.get('RightFoot').pW.y) / 2;
 /* Clipe do emote retargetado para o corpo do controlador; `model.scale` (metros de jogo por
    unidade) converte a cápsula para unidade local. */
-function emoteClipDoCorpo(nome, ctrl) {
+function emoteClipDoCorpo(nome, ctrl, clips = _emoteClips, ref = _emoteRef) {
   const { charId, model } = ctrl, escala = model?.scale.x || 1;
-  const c = _emoteClips[nome], tgt = _emoteRepouso.get(charId), ref = _emoteRef;
+  const c = clips[nome], tgt = _emoteRepouso.get(charId);
   if (!c || !tgt || !ref || !model) return null;
   const nomesTrack = new Set(c.tracks.map((t) => t.name));
   const animados = tgt.ordem.map((o) => ref.ossos.has(o.nome) && nomesTrack.has(`${o.nome}.quaternion`));
@@ -975,6 +984,7 @@ function orientTpMount(t) {
   _wq.copy(_gq);
   if (t.stockClear) _wq.multiply(TIRADENTES_CARBINE_YAW);
   _wq.multiply(t.carry);
+  if (t.segue) t.segue.orienta(t.handBone.getWorldQuaternion(_pq), _wq);
   // Só no porte parado: em corrida/tiro (tela de carregamento) a mão volta a seguir o clipe.
   if (t.pegada && t.pegadaAtiva) {
     // PV_PULSO: a mão segue a arma (absoluto, não acumula). Pivô na PALMA via CCD: girar
@@ -1391,6 +1401,8 @@ export function buildCharacterModel(def, opts = {}) {
     ctrl.tpMount.pegadaAtiva = true;
     orientTpMount(ctrl.tpMount);
   }
+  if (withWeapon && !opts.preview && ctrl.tpMount && ctrl.ikL && porteLigado(def, skin, opts.weaponId)) ctrl.porte = new Porte3P(ctrl, { arma: opts.weaponId, fontes: fontesDoPorte, adapta: (n, clips, ref) => emoteClipDoCorpo(n, ctrl, clips, ref),
+    perna: (ref) => alturaQuadril(_emoteRepouso.get(ctrl.charId)) / alturaQuadril(ref) * model.scale.x });
   const palmFit = !skin && opts.weaponId === 'ak' && CHARACTER_PALM_FITS[def.id];
   if (palmFit && bodyOrigin?.sha256 === palmFit.modelSha256 && ctrl.tpMount && ctrl.ikL) {
     let mesh = null;
@@ -1558,6 +1570,7 @@ class CharController {
   }
 
   _startReloadClip() {
+    if (this.porte?.pronto) return (this._reloadClip = true);
     const name = this.oneHanded && this.weaponId !== 'knife' ? 'reload_pistol' : 'reload_rifle';
     this._reloadClip = this._playUpper(name, Math.max(0.05, this._reloadDur - this._reloadT));
     return this._reloadClip;
@@ -1655,14 +1668,16 @@ class CharController {
       const vivos = this._locoA ? [this._locoA, this._locoB] : [this.cur];
       const saindo = this._locoSaindo ??= new Set();
       const multiplicador = x => this._multiplicador(x);
-      const sai = x => this._saiLoco(x, FADE);
+      const entra = this.porte ? this.porte.fade(an, FADE) : FADE, antes = this.cur;
+      const sai = x => this._saiLoco(x, entra);
       if (this.cur && !vivos.includes(this.cur)) sai(this.cur);
       for (const x of vivos) if (x && x !== a && x !== b) sai(x);
       for (const action of b ? [a, b] : [a]) {
         if (vivos.includes(action) && action.isRunning()) continue;
         // volta enquanto ainda sai no fade: segue a fase e sobe do multiplicador atual, sem reset()
-        if (saindo.delete(action) && action.isRunning() && multiplicador(action) > 0) { action._scheduleFading(FADE, multiplicador(action), 1); continue; }
-        action.reset(); action.setLoop(THREE.LoopRepeat, Infinity); action.enabled = true; action.fadeIn(FADE).play();
+        if (saindo.delete(action) && action.isRunning() && multiplicador(action) > 0) { action._scheduleFading(entra, multiplicador(action), 1); continue; }
+        action.reset(); action.setLoop(THREE.LoopRepeat, Infinity); action.enabled = true; action.fadeIn(entra).play();
+        this.porte?.fase(action, antes);
       }
       this._locoA = a; this._locoB = b || null; this._locoAName = an; this._locoBName = b ? bn : null;
       this.cur = a;
@@ -1677,7 +1692,8 @@ class CharController {
 
   _setLocoDirecional(speed, back, lateral, usaClipe1h) {
     if (this.lod < 2 && (back || Math.abs(lateral) > 0.25)) this._requestExtras();
-    const base = this._loco === 'walk' && usaClipe1h && this.actions.walk1h ? 'walk1h' : this._loco;
+    let base = this._loco === 'walk' && usaClipe1h && this.actions.walk1h ? 'walk1h' : this._loco;
+    if (this.porte && !back && Math.abs(lateral) < speed * 0.35) base = this.porte.correndo(base, speed);
     const variante = (nome) => this.oneHanded && this.actions[`${nome}_pistol`] ? `${nome}_pistol` : nome;
     const costas = this._loco === 'run' && !(this.oneHanded && this.actions.walk_back_pistol) ? 'run_back' : 'walk_back';
     if (this.lod >= 2 || (back && !this.actions[variante(costas)])) {
@@ -1897,7 +1913,7 @@ class CharController {
     this._shootUntil = this.mixer.time + shot.getClip().duration;
     shot.setLoop(THREE.LoopOnce, 1);
     shot.clampWhenFinished = true;
-    this._movingShot = this._legsMoving && !this.previewWalkfire;
+    this._movingShot = (this._legsMoving || !!this.porte?.tiroPorCima) && !this.previewWalkfire;
     if (this._movingShot) {
       this._fireDur = 0.12; this._fireT = 0;
       return;
@@ -1980,6 +1996,7 @@ class CharController {
   }
 
   update(dt, moving, hasTarget, speed = 0, back = false, lateral = 0) {
+    this.porte?.antes(hasTarget);
     if (this._strafePiloto) this._aplicaStrafePiloto();
     this._legsMoving = moving > 0.05;
     this._restaurarPoseMorte();
@@ -2008,7 +2025,7 @@ class CharController {
         this._to(moving > 0.05 ? 'crouchwalk' : 'crouch');
       } else if (this.previewWalkfire && this.shooting && this._legsMoving && this.actions.walkfire) {
         this._to('walkfire');
-      } else if (this.shooting && !this._legsMoving
+      } else if (this.shooting && !this._legsMoving && !this.porte?.tiroPorCima
         && (this._movingShot || this.cur === this.actions.walkfire) && this.actions.shoot) {
         const fade = this._movingShot ? SHOOT_FADE : FADE;
         this._movingShot = false;
@@ -2024,12 +2041,12 @@ class CharController {
       } else if (this._landT > 0 && this.actions.crouch) {
         this._landT = Math.max(0, this._landT - dt);
         this._to('crouch');
-      } else if ((!this.shooting || (this._legsMoving && !this.previewWalkfire)) && !this.jumping) {
+      } else if ((!this.shooting || ((this._legsMoving || this.porte?.tiroPorCima) && !this.previewWalkfire)) && !this.jumping) {
         const usaClipe1h = this.oneHanded && !P1H_BASE_CLIP.has(this.bodyId);
         if (moving <= 0.05) {
           if (this.weaponId === 'knife' && this.lod < 2) this._requestExtras();
           const baseIdle = usaClipe1h && this.actions.idle1h ? 'idle1h' : 'idle';
-          this._to(baseIdle);
+          if (this.porte) { const n = this.porte.parado(baseIdle); this._to(n, false, true, this.porte.fade(n, FADE)); } else this._to(baseIdle);
           if (this.weaponId === 'knife' && this.lod < 2 && this.actions.knife_idle && !this._upperName) this._playUpper('knife_idle', 0, true);
           this._loco = 'idle';
         } else {
@@ -2049,6 +2066,7 @@ class CharController {
       const rate = (ref) => Math.max(0.45, Math.min(3.0, speed / ref));
       const refs = this.refs;
       if (this.actions.run) this.actions.run.timeScale = rate(refs.run);
+      if (this.actions.sprint_rifle) this.actions.sprint_rifle.timeScale = rate(this.porte.refSprint);
       if (this.actions.walk) this.actions.walk.timeScale = back ? -rate(refs.walk) : rate(refs.walk);
       if (this.actions.walk1h) this.actions.walk1h.timeScale = back ? -rate(refs.walk1h) : rate(refs.walk1h);
       if (this.actions.crouchwalk) this.actions.crouchwalk.timeScale = rate(refs.crouchwalk);
@@ -2066,6 +2084,7 @@ class CharController {
     if (this._tpFrontPose) this._tpFrontPose.length = 0;
     const escaladas = this._normalizaPernas(dt);
     this.mixer.update(dt);
+    this.porte?.depois(dt);
     if (escaladas) for (const [a, w] of escaladas) a.weight = w;   // getEffectiveWeight() fica com o peso aplicado
     // Emote de captura tocando: o clipe manda no corpo, então mira/coluna não o torcem.
     const clipeEmote = this._emoteClipeInfo ? this.actions[`emote_${this._emoteClipeInfo.id}`] : null;
@@ -2077,7 +2096,7 @@ class CharController {
     // Só roda quando aimPitch é DEFINIDO (bots) — preview da seleção e braços FP ficam
     // com a pose natural do clipe (aplicar em todos deixava as cabeças esquisitas).
     if (this.headBone && this.aimPitch !== undefined && !this.dead && this.lod < 2) {
-      const target = this.aimPitch;
+      const target = this.aimPitch * (1 - (this.porte?.kMira || 0)) + (this.porte?.olhar || 0);
       this.group.getWorldQuaternion(_gq);
       _right.set(1, 0, 0).applyQuaternion(_gq);
       this.headBone.getWorldQuaternion(_wq);
@@ -2236,7 +2255,7 @@ class CharController {
     }
     // IK da mão de apoio (FASE 2): palma L no guarda-mão da arma montada (só 2 mãos).
     // Roda depois do mixer/pose — corrige o contato por arma sem tocar na orientação.
-    if (this.ikL && !this.dead && this.lod < 1 && !this.emotando && !this._upperName) {
+    if (this.ikL && !this.dead && this.lod < 1 && !this.emotando && !this._upperName && (!this.porte || this.porte.maoEsquerda(this.ikL))) {
       const ik = this.ikL;
       if (this.palmFit?.active) {
         ik.endOffset.copy(ik.end.worldToLocal(palmSurface(this.palmFit.mesh, this.palmFit.left, _palmPoint)));

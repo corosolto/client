@@ -376,15 +376,15 @@ export class CompraPartida {
   }
 
   _toque(pode) {
-    const root = this.game._touchUi;
-    if (!root) return;
+    const { mobile, hud: { toque } } = this.game;
+    if (!mobile || !toque.raiz) return;
     if (!this._btnToque) {
       const b = document.createElement('button');
       b.className = 'touch-btn touch-compra hidden';
       b.setAttribute('aria-label', tr('Comprar'));
       b.textContent = '$';
       b.addEventListener('touchstart', (e) => { e.preventDefault(); this.alternar(); }, { passive: false });
-      root.appendChild(b);
+      toque.acrescenta(b);
       this._btnToque = b;
     }
     this._btnToque.classList.toggle('hidden', !pode);

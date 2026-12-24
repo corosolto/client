@@ -24,25 +24,25 @@
 
 ## Maiores métodos do `Game` — onde o conflito mora
 
-Os 15 maiores somam **3533 linhas (36% do código do `Game`)**. Método grande = PR irrevisável e merge conflitante.
+Os 15 maiores somam **3528 linhas (36% do código do `Game`)**. Método grande = PR irrevisável e merge conflitante.
 
 | Linhas | Início | Método | |
 |---:|---|---|---|
 | 1019 | `bot-cerebro.js:47` | `_updateBot()` | ⚠️ candidato a extração |
 | 657 | `game.js:760` | `constructor()` | 🔴 append-only |
-| 366 | `game.js:6681` | `_updatePlayer()` | ⚠️ candidato a extração |
-| 290 | `game.js:2925` | `_resetPositions()` |  |
-| 156 | `game.js:7062` | `_updatePickups()` |  |
-| 141 | `game.js:2336` | `_touchControls()` |  |
-| 136 | `game.js:6545` | `_moveEntity()` |  |
+| 366 | `game.js:6688` | `_updatePlayer()` | ⚠️ candidato a extração |
+| 290 | `game.js:2934` | `_resetPositions()` |  |
+| 151 | `game.js:7069` | `_updatePickups()` |  |
+| 141 | `game.js:2335` | `_touchControls()` |  |
+| 136 | `game.js:6552` | `_moveEntity()` |  |
 | 134 | `bot-rota.js:233` | `_botCtf()` |  |
-| 108 | `game.js:6316` | `_updatePlayerTPCamera()` |  |
-| 101 | `game.js:4131` | `_tryShoot()` |  |
-| 98 | `game.js:7783` | `update()` | 🔴 append-only |
-| 86 | `game.js:5617` | `_initCTF()` |  |
-| 81 | `game.js:3319` | `_endMatch()` |  |
-| 80 | `game.js:3547` | `_switchTeam()` |  |
-| 80 | `game.js:6210` | `_ensurePlayerTP()` |  |
+| 108 | `game.js:6323` | `_updatePlayerTPCamera()` |  |
+| 101 | `game.js:4138` | `_tryShoot()` |  |
+| 98 | `game.js:7785` | `update()` | 🔴 append-only |
+| 86 | `game.js:5624` | `_initCTF()` |  |
+| 81 | `game.js:3328` | `_endMatch()` |  |
+| 80 | `game.js:3554` | `_switchTeam()` |  |
+| 80 | `game.js:6217` | `_ensurePlayerTP()` |  |
 
 ## Tabela de CONFLITO — resolvida para as linhas de hoje
 
@@ -53,7 +53,7 @@ faixas disjuntas simultaneamente com zero conflito de conteúdo.
 | Frente | Faixas em `game.js` | Arquivos exclusivos |
 |---|---|---|
 | **ARMAS / VIEWMODEL** | `404–407` `516–610` `640–661` `1577–1864` `3687–3724` `3972–4073` `4145–4290` `4306–4321` `4486–4513` `5103–5132` `5207–5325` `5459–5476` | `public/js/vmattach.js` `public/js/springs.js` `public/js/weapons.js` `public/js/fparms.js` `public/js/handik.js` `public/js/recoil.js` `public/js/vmlab.js` |
-| **BOTS / JOGABILIDADE** | `235–235` `4500–4623` `5810–5828` `6681–7046` `7481–7495` | `public/js/bots.js` `public/js/bot-cerebro.js` `public/js/bot-rota.js` `public/js/bot-tiro.js` `public/js/bot-regras.js` |
+| **BOTS / JOGABILIDADE** | `235–235` `4507–4630` `5817–5835` `6688–7053` `7483–7497` | `public/js/bots.js` `public/js/bot-cerebro.js` `public/js/bot-rota.js` `public/js/bot-tiro.js` `public/js/bot-regras.js` |
 | **MAPAS / MUNDO** | `1520–1576` `2989–3276` `6052–6203` `7817–7972` | `public/js/maps.js` `public/js/mapprops.js` `public/js/map_brasilia.js` `public/js/map_havan.js` `public/js/map_piscina.js` `public/js/map_piscinao_ramos.js` `public/js/map_ferrovelho.js` |
 | **GRÁFICOS / FX** | `2024–2033` `2149–2187` `3572–3586` `5160–5198` `5384–5458` | `public/js/bloom.js` `public/js/textures.js` `public/js/vao.js` `public/js/stylize.js` `public/js/gpuparticles.js` |
 | **UI / HUD / MENU** | `1497–1544` `3552–3574` `3590–3599` `3615–3634` `4834–4834` `4884–4926` `9415–9423` `9463–9468` `9484–9501` | `public/js/main.js` `public/js/hud-partida.js` `public/js/radar.js` `public/js/lista-abates.js` `public/js/icones-arma.js` `public/js/menu-armas.js` `public/js/faixa-bandeiras.js` `public/js/status-hud.js` `public/js/placar.js` `public/js/arco-dano.js` `public/style.css` `src/pages/index.astro` |
@@ -168,7 +168,7 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 2364 | `_blur` | 1 |
 | 2365 | `_hiddenInput` | 1 |
 | 2366 | `_plc` | 24 |
-| 141 | 2390 | `_touchControls()` |  |
+| 2335 | `_comandosDoToque()` | 27 |
 | 2531 | `_releaseInput()` | 11 |
 | 2542 | `_touchLook()` | 12 |
 | 2554 | `_syncTouchWeps()` | 18 |

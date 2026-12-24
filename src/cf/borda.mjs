@@ -56,6 +56,23 @@ export async function viewmodelDoBucket(request, bucket, indice) {
   return new Response(request.method === 'HEAD' ? null : bytes, { status: 200, headers });
 }
 
+/* Prévia de PR não recebe o bucket privado. Os mesmos arquivos já são públicos no site: ela lê de lá, e
+   `viewmodelDoBucket` confere tamanho e SHA-256 do mesmo jeito. */
+export function bucketDoSite(origem, indice, busca = fetch) {
+  if (!origem) return undefined;
+  const porChave = new Map([...indice.values()].map((entrada) => [chaveR2Viewmodel(entrada), entrada]));
+  return {
+    async get(chave) {
+      const entrada = porChave.get(chave);
+      if (!entrada) return null;
+      const resposta = await busca(`${origem}${PREFIXO_VM}${entrada.path}?v=${entrada.sha256.slice(0, 10)}`);
+      if (!resposta.ok) return null;
+      const bytes = await resposta.arrayBuffer();
+      return { size: bytes.byteLength, arrayBuffer: async () => bytes };
+    },
+  };
+}
+
 /* A Vercel consome `s-maxage` e `stale-while-revalidate` na CDN e tira os dois da resposta. Aqui o
    `s-maxage` vira o TTL do caches.default e o navegador recebe o resto, como antes. */
 export function politicaCache(valor) {

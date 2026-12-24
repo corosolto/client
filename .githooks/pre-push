@@ -18,6 +18,10 @@
 set -uo pipefail
 [ "${PREPUSH:-1}" = "0" ] && exit 0
 
+# De um worktree o git exporta GIT_DIR; com ele, o `git init` de um portão reescreve o clone de verdade.
+# shellcheck disable=SC2046
+unset $(git rev-parse --local-env-vars)
+
 # O lock é do kernel, não um arquivo de posse apagado por observação. Assim não
 # existe janela entre conferir o dono e remover uma trava que já foi substituída.
 # O caminho v2 não colide com um diretório stale criado pelo protocolo antigo.
