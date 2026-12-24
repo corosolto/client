@@ -94,6 +94,7 @@
   -webkit-text-stroke:0;text-shadow:var(--tp-sombra)}
 :root[data-ui="v3"] #ammo-mag{font-variant-numeric:tabular-nums}
 :root[data-ui="v3"] #ammo-mag.empty{color:var(--tp-esq-claro)}
+:root[data-ui="v3"] #ammo:has(#ammo-reserve:empty) .ammo-sep,.tp-hud-arma:has(#ammo-reserve:empty) .tp-hud-recarga{display:none}
 :root[data-ui="v3"] #ammo .ammo-sep{font:700 26px/1 var(--tp-num);color:var(--tp-tinta-2)}
 :root[data-ui="v3"] #ammo-reserve{font:700 26px/1 var(--tp-num);font-variant-numeric:tabular-nums;color:var(--tp-tinta-2)}
 :root[data-ui="v3"] #ammo-bars,:root[data-ui="v3"] #smoke-count{display:none}

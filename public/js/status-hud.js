@@ -1,5 +1,6 @@
 /* Status do HUD: vida, armadura, abates, munição, relógio, plaquetas e proteção. Não conhece o Game.
    Roda por quadro, então só toca no DOM quando o valor muda. */
+import { NOME_DA_GRANADA } from './data/granadas.js';
 import { WEAPONS } from './data/weapons.js';
 import { frase, tr } from './i18n.js';
 
@@ -57,13 +58,28 @@ export class StatusHud {
 
   arma(id, municao, semFim) {
     const def = WEAPONS[id], faca = id === 'knife';
-    this._arte(id, def);
-    const { ammoMag, ammoRes, ammoBars } = this.el;
+    this._arte(id, `weapons/${id}`, def.name, def.short);
+    const { ammoMag, ammoRes, weaponName } = this.el;
+    escreve(weaponName, def.name);
     const pente = faca ? 0 : municao.mag;
     escreve(ammoMag, faca ? '—' : String(pente));
     escreve(ammoRes, faca ? '' : String(semFim ? '∞' : municao.res));
     marca(ammoMag, 'empty', !faca && pente === 0);
-    const capacidade = def.mag || 0;
+    this._riscos(id, pente, def.mag || 0);
+  }
+
+  granada(tipo, quantas) {
+    const { ammoMag, ammoRes, weaponName } = this.el;
+    this._arte(tipo, `granadas/${tipo}`, NOME_DA_GRANADA[tipo]);
+    escreve(weaponName, NOME_DA_GRANADA[tipo]);
+    escreve(ammoMag, `×${quantas}`);
+    escreve(ammoRes, '');
+    marca(ammoMag, 'empty', false);
+    this._riscos(tipo, 0, 0);
+  }
+
+  _riscos(id, pente, capacidade) {
+    const { ammoBars } = this.el;
     const assinatura = `${id}:${pente}:${capacidade}`;
     if (ammoBars.dataset.signature === assinatura) return;
     ammoBars.dataset.signature = assinatura;
@@ -77,7 +93,8 @@ export class StatusHud {
       return risco;
     }));
   }
-  _arte(id, def) {
+
+  _arte(id, caminho, nome, curto = nome) {
     const arte = this.el.ammoWeaponArt;
     if (arte.dataset.weapon === id) return;
     arte.dataset.weapon = id;
@@ -86,11 +103,11 @@ export class StatusHud {
       if (arte.dataset.weapon !== id) return;
       arte.onerror = null;
       arte.dataset.fallback = '';
-      const rotulo = String(def?.short || id || '?').slice(0, 8);
+      const rotulo = String(curto || id || '?').slice(0, 8);
       arte.src = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 82"><text x="210" y="56" text-anchor="end" font-family="sans-serif" font-size="32" font-weight="800" fill="white">${rotulo}</text></svg>`)}`;
     };
-    arte.src = `/img/weapons/${id}.webp`;
-    arte.alt = def.name;
+    arte.src = `/img/${caminho}.webp`;
+    arte.alt = nome;
   }
 
   /* O maior texto do HUD leva o que decide a partida: no Captura são as bandeiras, e o
