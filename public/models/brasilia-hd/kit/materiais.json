@@ -378,9 +378,9 @@
   "normal": null,
   "rugosidade": null,
   "fator": [
-   1,
-   1,
-   1,
+   0.5,
+   0.6,
+   0.44,
    1
   ],
   "rug": 1,

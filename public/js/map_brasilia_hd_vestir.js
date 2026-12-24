@@ -2,8 +2,9 @@
 import * as THREE from 'three';
 import { MANCHA, kitDeMateriais, montaPeca } from './map_brasilia_hd_pecas.js';
 import { postosDasPecas, postosDasArvores, postosDoHorizonte, postosDoCinturao } from './map_brasilia_hd_postos.js';
-import { pisoDePedra, areaLisa, comMancha } from './map_brasilia_hd_chao.js';
+import { pisoDePedra, areaLisa, comMancha, comPedraTorta } from './map_brasilia_hd_chao.js';
 import { bosque } from './map_brasilia_hd_arvores.js';
+import { canteirosDeGrama, meioFio, terraNaBeira, capim, gradil } from './map_brasilia_hd_bordas.js';
 import { espelhosDagua } from './map_brasilia_hd_agua.js';
 import { saloes } from './map_brasilia_hd_saloes.js';
 import { placeProp } from './mapprops.js';
@@ -14,18 +15,9 @@ import { panoDaBandeira, chamaDaPira, texturaBandeira } from './map_brasilia_hd_
 const NIVEIS = ['', '-medio', '-medio'];
 const topo = (v, extra = 0) => ({ x0: v.x0, x1: v.x1, z0: v.z0, z1: v.z1, y: v.y1 + extra });
 
-/* Volume reto que fica: o material do kit entra com o ladrilho em metros, pelo lado que a face olha. */
+/* Volume reto que fica: material do kit e o lado do ladrilho em metros. */
 const PANO = { piso: 'chao-laje-clara', branco: 'marmore', baixo: 'marmore', escuro: 'granito', madeira: 'madeira', sebe: 'sebe', bronze: 'bronze-candangos' };
-const METROS = { marmore: 3, granito: 2.4, madeira: 1.8, sebe: 1.5, 'bronze-candangos': 2, 'chao-laje-clara': 4, 'chao-guia': 1 };
-export function uvEmMetros(geo, metros) {
-  const p = geo.attributes.position, n = geo.attributes.normal, uv = new Float32Array(p.count * 2);
-  for (let k = 0; k < p.count; k++) {
-    const nx = Math.abs(n.getX(k)), ny = Math.abs(n.getY(k)), nz = Math.abs(n.getZ(k)), x = p.getX(k), y = p.getY(k), z = p.getZ(k);
-    const [u, v] = ny >= nx && ny >= nz ? [x, z] : nx >= nz ? [z, y] : [x, y];
-    uv[2 * k] = u / metros; uv[2 * k + 1] = v / metros;
-  }
-  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-}
+const METROS = { marmore: 7, granito: 3, madeira: 1.8, sebe: 1.5, 'bronze-candangos': 2, 'chao-laje-clara': 4, 'chao-guia': 1 };
 
 export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm }) {
   const kit = kitDeMateriais(acervo, ambiente), por = Object.fromEntries(lugares.map((l) => [l.id, l]));
@@ -41,7 +33,7 @@ export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm }) {
   const { ficha } = kit, mancha = kit.textura(MANCHA), chaoDe = (n) => comMancha(kit.material(`chao-${n}`), mancha, ficha[`chao-${n}`].sujeira);
   const { pedra, junta } = pisoDePedra(por.terreno.volumes.filter((v) => v.mat === 'piso').map((v) => topo(v)), ficha['chao-pedra-portuguesa'].metros, ficha['chao-junta-cimento'].metros);
   const chao = [
-    poe(pedra, chaoDe('pedra-portuguesa'), 'hd-chao-pedra'), poe(junta, chaoDe('junta-cimento'), 'hd-chao-junta'),
+    poe(pedra, comPedraTorta(kit.material('chao-pedra-portuguesa'), mancha, ficha['chao-pedra-portuguesa'].sujeira), 'hd-chao-pedra'), poe(junta, chaoDe('junta-cimento'), 'hd-chao-junta'),
     poe(areaLisa([...por.terreno.volumes.filter((v) => v.mat === 'cerrado'), ...por.jardins.volumes].map((v) => topo(v)), ficha['chao-grama-seca'].metros), chaoDe('grama-seca'), 'hd-chao-grama'),
     poe(areaLisa(por.vias.volumes.filter((v) => v.mat === 'asfalto').map((v) => topo(v, 0.004)), ficha['chao-asfalto'].metros), chaoDe('asfalto'), 'hd-chao-asfalto'),
   ];
@@ -69,6 +61,12 @@ export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm }) {
   };
   for (const [id, postos] of Object.entries(plantas)) planta(id, NIVEIS, postos);
   const soTronco = bosques.length === 3;
+  const canteiros = canteirosDeGrama(lugares), naGrama = plantas['palmeira-imperial'].concat(plantas['arvore-cerrado'], plantas['arvore-cerrado-b']).flatMap((p) => { const v = canteiros.find((c) => p.x > c.x0 && p.x < c.x1 && p.z > c.z0 && p.z < c.z1); return v ? [{ x: p.x, z: p.z, y: v.y1 }] : []; });
+  poe(meioFio(canteiros, METROS['chao-guia']), chaoDe('guia'), 'hd-meio-fio').userData.nonSolidSurface = true;
+  const terra = kit.material('terra', true).clone(); desfazer.push(() => terra.dispose()); Object.assign(terra, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+  poe(terraNaBeira(canteiros, naGrama, 1.2), terra, 'hd-terra').userData.nonSolidSurface = true;
+  const mato = capim(canteiros, naGrama, kit.material('folhagem')); root.add(mato.grupo); desfazer.push(mato.desfaz);
+  const grades = gradil(por.limites.colisores, kit.material('aluminio')); root.add(grades); vestidos.add('limites'); desfazer.push(() => { grades.removeFromParent(); grades.geometry.dispose(); grades.dispose(); });
   for (const [id, postos] of Object.entries(postosDoHorizonte())) planta(id, ['-medio', '-medio', '-longe'], postos, 0);
   if (acervo.cenas.get('cinturao')) {
     const fita = montaPeca('cinturao', acervo.cenas.get('cinturao'), kit, postosDoCinturao());
@@ -94,7 +92,8 @@ export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm }) {
   if (vestidos.has('pira')) { const chama = chamaDaPira(); chama.malha.position.set(80, 9.745, -3.42); root.add(chama.malha); relogios.push(chama); desfazer.push(chama.desfaz); }
 
   const [ex, , ez] = por.justica.origem, estatua = placeProp('justica', { x: ex, y: 0.8, z: ez, targetH: 3.63, ry: Math.PI });
-  if (estatua) { root.add(estatua); estatua.traverse((o) => { if (o.isMesh) seguraTiro.push(o); }); desfazer.push(() => estatua.removeFromParent()); }
+  /* O modelo é do mapa antigo, de luz mais forte: aqui a pedra saía cor de barro (90,82,74 contra 132,123,110 do conceito). */
+  if (estatua) { root.add(estatua); estatua.traverse((o) => { if (!o.isMesh) return; o.material = o.material.clone(); o.material.color.multiplyScalar(1.9); seguraTiro.push(o); }); desfazer.push(() => estatua.removeFromParent()); }
 
   return {
     vestidos, seguraTiro, estatua, soTronco,

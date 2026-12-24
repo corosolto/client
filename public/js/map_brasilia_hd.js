@@ -7,7 +7,8 @@ import { gradeColisores, candidatosColisao } from './collider_grid.js';
 import { aplicaSombraSol } from './mapquality.js';
 import { applyLook } from './map_sky.js';
 import { acervoPronto, preloadBrasiliaHd } from './map_brasilia_hd_pecas.js';
-import { vestePraca, uvEmMetros } from './map_brasilia_hd_vestir.js';
+import { vestePraca } from './map_brasilia_hd_vestir.js';
+import { uvEmMetros } from './map_brasilia_hd_chao.js';
 
 export { preloadBrasiliaHd };
 
