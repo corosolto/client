@@ -22,6 +22,12 @@ runs:
       shell: bash
       run: node scripts/ci/dist-compartilhado.mjs restaura "$RUNNER_TEMP/pr-fast-dist"
 
+    - name: Point the runner at the mutants this diff needs
+      shell: bash
+      run: |
+        lista="$RUNNER_TEMP/pr-fast-dist/mutantes.json"
+        if [ -f "$lista" ]; then echo "MUTANTES_DO_DIFF=$lista" >> "$GITHUB_ENV"; fi
+
     - name: Validate shared environment
       shell: bash
       run: |

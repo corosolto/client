@@ -67,6 +67,15 @@ jobs:
         run: npm run build
       - name: Empacota o dist sem o que o checkout já tem
         run: node scripts/ci/dist-compartilhado.mjs empacota "$RUNNER_TEMP/pr-fast-dist"
+      # Só o PR para o staging pula mutante. O PR do staging para a main e o push da main não
+      # recebem a lista, e o runner roda todos: nada chega à produção sem essa prova.
+      - name: Quais réguas provam de novo que mordem
+        if: github.event_name == 'pull_request' && github.base_ref == 'staging'
+        run: |
+          lista="$RUNNER_TEMP/pr-fast-dist/mutantes.json"
+          git fetch --quiet --no-tags --depth=2 origin "$GITHUB_SHA" \
+            && node tools/eval/mutantes-do-diff.mjs --base=HEAD^1 --saida="$lista" \
+            || { rm -f "$lista"; echo '::warning::sem a lista de mutantes do diff: todos rodam'; }
       - name: Publica o dist compartilhado
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -129,7 +138,7 @@ jobs:
       # Varre todo arquivo versionado (node puro, sem dist) e prova o mutante.
       - name: Link pré-assinado de CDN não entra versionado (com mutante)
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
-        run: npm run eval:urlassinada
+        run: node tools/eval/runner.mjs eval:urlassinada
       # Job que só lê histórico ou poucos arquivos faz checkout leve (CL1). Node puro.
       - name: Checkout leve nos jobs que só leem histórico
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
@@ -176,7 +185,7 @@ jobs:
         run: npm run eval:transport-stream
       - name: Regras da horda e consumo de objetivo no cliente
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
-        run: npm run eval:javaporcos
+        run: node tools/eval/runner.mjs eval:javaporcos
       - name: Origem da versão nos payloads reais de perf e match
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: npm run eval:versaoorigem
@@ -242,13 +251,13 @@ jobs:
       # ── reguas-e-site ─────────────────────────────────────────────────────────
       - name: Rig por transplante encaixa cotovelo e punho, mão sem lâmina (com mutantes)
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
-        run: npm run eval:rigmaos
+        run: node tools/eval/runner.mjs eval:rigmaos
       - name: Personagem do Studio por release fixada, verificação fail-closed, /packs/ e origem R2 (com mutantes)
         if: always()
-        run: npm run eval:studiochar
+        run: node tools/eval/runner.mjs eval:studiochar
       - name: Publicador R2 dos pacotes do Studio — imutável, MIME, Cache-Control, CORS, SHA (com mutantes)
         if: always()
-        run: npm run eval:packpublish
+        run: node tools/eval/runner.mjs eval:packpublish
       - name: Fora do Ar — registro, packs, arte, passe e catálogo (com mutantes)
         if: always()
         run: npm run eval:fora-do-ar
@@ -276,7 +285,7 @@ jobs:
         run: npm run eval:lixo
       - name: Nenhum laboratório publicado em public/js (com mutantes)
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
-        run: npm run eval:lab-publico
+        run: node tools/eval/runner.mjs eval:lab-publico
       - name: Integração Vercel permanece congelada, sem build (com mutantes)
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: npm run eval:vercelignore
@@ -291,7 +300,7 @@ jobs:
         run: npm run eval:cfborda
       - name: Fixture do viewmodel publicado retenta só 5xx, corte e timeout (com mutantes)
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
-        run: npm run eval:vm-rede
+        run: node tools/eval/runner.mjs eval:vm-rede
       - name: Wrapper de portal embeda o site (frame-ancestors, UTM, pointer-lock)
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: npm run eval:portalembed
@@ -330,11 +339,11 @@ jobs:
         run: node --test tests/eval-duration-shards.test.mjs
       - name: Asset manifests and orphan ratchets stay exact
         if: ${{ always() && !cancelled() && steps.deps.outcome == 'success' }}
-        run: npm run eval:assetinventory
+        run: node tools/eval/runner.mjs eval:assetinventory
 
       - name: Passe Sessão da Treta obedece ao servidor (sem XP do client, com mutantes)
         if: always()
-        run: npm run eval:passe
+        run: node tools/eval/runner.mjs eval:passe
       # ── invariantes-fonte ─────────────────────────────────────────────────────
       - name: Seletores e invariantes de fonte
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
@@ -409,7 +418,7 @@ jobs:
         run: npm run eval:rig-census
       - name: Pesos de skin, manga não segue a perna (tetos congelados + mutantes)
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
-        run: npm run eval:pesos-braco-perna
+        run: node tools/eval/runner.mjs eval:pesos-braco-perna
       - name: Orçamento de shader WebGL1
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: npm run eval:shaderbudget
@@ -733,7 +742,7 @@ jobs:
           exit "$(cat "$SAIDA.code")"
       - name: O visual não muda a partida (regra com sorteio próprio, com mutantes)
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
-        run: npm run eval:partida-independente
+        run: node tools/eval/runner.mjs eval:partida-independente
       - name: A comparação de partidas enxerga a mudança (com mutantes)
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: npm run eval:partida-contra:prova
