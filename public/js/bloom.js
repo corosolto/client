@@ -277,13 +277,13 @@ export function makeAerialFog(mapId, over = null) {
    ================================================================ */
 // Interruptores dos passes de pós, lidos a cada frame pelo composer. Quem escreve é a escada
 // adaptativa (qualidade-adaptativa.js); o bloom fica de fora porque o composite lê o alvo dele.
-const _pos = { ssao: true, aa: true, charmask: true };
+const _pos = { msaa: 4, ssao: true, aa: true, charmask: true };
 export function ajustaPos(flags = {}) { Object.assign(_pos, flags); }
 export function posAtual() { return { ..._pos }; }
 // tamanho REAL em que o pós desenha — é o que prova que o DPR chegou aos alvos (BUG-163)
 export function alvoDoPos(scene) {
   const cp = _composersDebug.get(scene);
-  return cp ? { w: cp.renderTarget1.width, h: cp.renderTarget1.height, dpr: cp._dpr } : null;
+  return cp ? { w: cp.renderTarget1.width, h: cp.renderTarget1.height, dpr: cp._dpr, amostras: cp.renderTarget2.samples, amostrasDosPasses: cp.renderTarget1.samples } : null;
 }
 const _composersDebug = new WeakMap();
 
@@ -1017,6 +1017,11 @@ export function enableLightBloom(renderer, opts = {}) {
   // recompilavam o programa de todo material lit por quadro (eval:bots-perf). ?luzcamadas=0 desliga.
   const luzCamadas = qp.get('luzcamadas') !== '0';
 
+  /* Sem isto caixilho, grade e galho viram traço solto. Tela densa já desenha 4 vezes os pixels: ali não soma. */
+  const msaaPedido = parseInt(qp.get('msaa'), 10);
+  const amostras = () => (Number.isFinite(msaaPedido) ? msaaPedido : renderer.getPixelRatio() > 1.25 ? 0 : _pos.msaa);
+  const alvoHdr = (n) => new THREE.WebGLRenderTarget(Math.max(1, Math.floor(innerWidth * renderer.getPixelRatio())), Math.max(1, Math.floor(innerHeight * renderer.getPixelRatio())), { type: THREE.HalfFloatType, samples: n });
+
   const liberadas = new WeakSet();
   const patched = (scene, camera) => {
     // Pós só para cena desenhada na tela: o PMREM do IBL desenha Mesh no próprio render target.
@@ -1059,7 +1064,7 @@ export function enableLightBloom(renderer, opts = {}) {
   const forScene = (scene, camera) => {
     let cp = composers.get(scene);
     if (!cp) {
-      cp = new EffectComposer(renderer);
+      cp = new EffectComposer(renderer, alvoHdr(0));
       cp.setPixelRatio(renderer.getPixelRatio());
       cp.setSize(innerWidth, innerHeight);
       cp._w = innerWidth; cp._h = innerHeight; cp._dpr = renderer.getPixelRatio();
@@ -1146,6 +1151,9 @@ export function enableLightBloom(renderer, opts = {}) {
       if (cp._ssao) attachDepth(cp);         // setSize dispõe os RTs: recria o depth
       if (cp._aa) cp._aa.uniforms.uTexel.value.set(1 / (innerWidth * renderer.getPixelRatio()), 1 / (innerHeight * renderer.getPixelRatio()));
     }
+    /* Só o alvo onde o mundo nasce tem amostras: os passes de tela cheia pagariam por elas sem ganhar borda. */
+    if (cp.renderTarget2.samples !== amostras()) { const fundo = !!cp.renderTarget2.depthTexture; cp.renderTarget2.dispose(); cp.renderTarget2 = alvoHdr(amostras()); if (fundo) attachDepth(cp); }
+    cp.readBuffer = cp.renderTarget2; cp.writeBuffer = cp.renderTarget1;
     return cp;
   };
   // O composer prende a cena e os alvos de tela cheia: quem descarta a cena chama isto.

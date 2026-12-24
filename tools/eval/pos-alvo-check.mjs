@@ -11,10 +11,12 @@
  *   PA1  desenhar um Mesh solto não cria composer;
  *   PA2  desenhar uma cena com render target ligado não cria composer;
  *   PA3  controle: a cena desenhada na tela continua passando pelo pós;
- *   PA4  o PMREM real (`fromEquirectangular`) não cria composer nenhum.
+ *   PA4  o PMREM real (`fromEquirectangular`) não cria composer nenhum;
+ *   PA5  só o alvo do mundo nasce com 4 amostras por pixel, e a escada adaptativa consegue tirá-las.
  *
  * Mutação (sai 1 se a mutação PASSAR):
  *   --mutante=sem-guarda   importa uma cópia do bloom.js sem a guarda do `patched`
+ *   --mutante=sem-troca    a cópia não recria os alvos quando o degrau muda
  *
  *   node tools/eval/pos-alvo-check.mjs
  */
@@ -24,28 +26,26 @@ import path from 'node:path';
 import { renderer, THREE } from './harness.mjs';
 
 const MUTANTE = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
-if (!['', 'sem-guarda'].includes(MUTANTE)) {
+if (!['', 'sem-guarda', 'sem-troca'].includes(MUTANTE)) {
   console.error(`mutante desconhecido: ${MUTANTE}`);
   process.exit(1);
 }
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 let bloomUrl = pathToFileURL(path.join(AQUI, '../../public/js/bloom.js')).href;
 let copia = null;
-if (MUTANTE === 'sem-guarda') {
+if (MUTANTE) {
   const fonte = readFileSync(path.join(AQUI, '../../public/js/bloom.js'), 'utf8');
-  const mutada = fonte
-    .replace(/^.*if \(!scene\.isScene \|\| renderer\.getRenderTarget\(\) !== null\).*$/m, '')
+  const linha = MUTANTE === 'sem-guarda' ? /^.*if \(!scene\.isScene \|\| renderer\.getRenderTarget\(\) !== null\).*$/m : /^.*if \(cp\.renderTarget2\.samples !== amostras\(\)\).*$/m;
+  const mutada = fonte.replace(linha, '')
     .replaceAll("from '../vendor/", "from '../../public/vendor/")
     .replaceAll("from './", "from '../../public/js/");
-  if (!/^.*isScene/m.test(fonte) || /getRenderTarget\(\) !== null\) return rawRender/.test(mutada)) {
-    console.error('MUTANTE NAO APLICOU: sem-guarda'); process.exit(1);
-  }
+  if (!linha.test(fonte) || linha.test(mutada)) { console.error(`MUTANTE NAO APLICOU: ${MUTANTE}`); process.exit(1); }
   copia = path.join(AQUI, `.pos-alvo-mutante-${process.pid}.mjs`);
   writeFileSync(copia, mutada);
   bloomUrl = pathToFileURL(copia).href;
 }
-let enableLightBloom, alvoDoPos;
-try { ({ enableLightBloom, alvoDoPos } = await import(bloomUrl)); } finally { if (copia) rmSync(copia, { force: true }); }
+let enableLightBloom, alvoDoPos, ajustaPos;
+try { ({ enableLightBloom, alvoDoPos, ajustaPos } = await import(bloomUrl)); } finally { if (copia) rmSync(copia, { force: true }); }
 
 let alvo = null;
 renderer.setRenderTarget = (rt) => { alvo = rt || null; };
@@ -70,6 +70,9 @@ const tela = new THREE.Scene();
 renderer.render(tela, cam);
 const pa3 = alvoDoPos(tela);
 
+ajustaPos({ msaa: 0 }); renderer.render(tela, cam);
+const pa5 = [pa3?.amostras, alvoDoPos(tela)?.amostras, pa3?.amostrasDosPasses];
+
 const antes = composersCriados;
 const eq = new THREE.DataTexture(new Float32Array(16 * 8 * 4).fill(0.5), 16, 8, THREE.RGBAFormat, THREE.FloatType);
 eq.mapping = THREE.EquirectangularReflectionMapping; eq.needsUpdate = true;
@@ -82,6 +85,7 @@ const res = [
   ['PA2', 'cena com render target ligado não ganha composer', pa2 === null, `alvoDoPos=${JSON.stringify(pa2)}`],
   ['PA3', 'controle: cena na tela passa pelo pós', !!pa3, `alvoDoPos=${JSON.stringify(pa3)}`],
   ['PA4', 'PMREM do IBL não cria composer', pa4 === 0, `${pa4} composer(s) criados`],
+  ['PA5', 'só o alvo do mundo suaviza borda, e obedece à escada', pa5[0] === 4 && pa5[1] === 0 && pa5[2] === 0, `mundo ${pa5[0]} → ${pa5[1]}, passes ${pa5[2]}`],
 ];
 for (const [id, desc, ok, evid] of res) console.log(`${ok ? '✓' : '✗'} ${id}  ${desc} — ${evid}`);
 const falhou = res.some(([, , ok]) => !ok);
