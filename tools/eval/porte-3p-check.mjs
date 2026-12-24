@@ -31,6 +31,8 @@
    - PT21 mão esquerda no pente: video/tira-recarga.png em 1000 ms (recorte 922,210 de 90x90): os dedos cruzam a frente do pente e dobram 90° sobre a face
      direita, e o polegar sai do outro lado, para trás. A prova anterior dobrava 39° no dedo mais reto: corte no meio, 65°; polegar a 102° da coronha e a
      1,7 cm do pente, corte 84° e 1 cm. Do guarda-mão ao pente a mão ficava 150 ms sem tocar em nada; corte na metade, 75 ms.
+   - PT22 mão direita: aprovadas/mandrake-fuzil-mirando.png, sobram 14 px de punho embaixo da mão numa imagem de 5,5 px/cm = 2,5 cm (correndo, 29 px); a prova
+     anterior cobria o punho inteiro; corte no meio, 1,2 cm. A primeira falange mede 4,1 cm na malha e de lado aparecia 2,8: corte no meio, 3,4 cm.
    - PT23 mirando de frente: aprovadas/mandrake-fuzil-mirando-angulos.png, do quadril (935,345) ao pescoço (930,150) = 1,5° de lado, antes 12,6°, corte 6°; cano da
      alça (1028,180) à massa (1205,177) = 1° para cima, antes 6°, corte 3,5°. A coronha fica por dentro da junta do ombro; antes, 3 cm por fora.
    - PT24 câmera de quem joga: pixels da arma em 768x512 pelas funções do jogo (_updatePlayerTP e a câmera), contra o `?porte=0` medido na mesma rodada.
@@ -85,6 +87,8 @@ const MUTANTES = {
   'pente-do-nada': ['PT20', PENTE_JS, 'NO_BOLSO = [8, 0, 9]', 'NO_BOLSO = [0, 0, 0]'],
   'dedos-retos': ['PT21', PORTE, "this._forma('pente_Left', fecha * noPente);", "this._forma('mao_Left', fecha);"],
   'mao-perdida': ['PT21', RECARGA, 'larga: 0.62,', 'larga: 0.2,'],
+  'punho-tapado': ['PT22', PORTE, '(-3.26, 8.13, 3.08)', '(-1.5, 8.3, 3.2)'],
+  'dedos-tocos': ['PT22', MAOS_JS, '[18, 88, 58, 16], [13, 80, 57, 11]', '[48, 88, 50], [50, 90, 52]'],
   'cano-erguido': ['PT23', PORTE, '6 * Math.PI / 180);', '0);'],
   'tronco-torto': ['PT23', PORTE, '_q.premultiply(_q2).premultiply(_q3.copy(hips.quaternion).invert());', '_q.premultiply(_q3.setFromAxisAngle(new THREE.Vector3(0, 0, 1), 0.25));'],
   'atras-das-costas': ['PT24', PORTE, 'if (!c.proprio || !this._camada) return;', 'return;'],
@@ -174,7 +178,7 @@ const rostoNaMira = () => { const m = inv(), o = cm(cab.localToWorld(OLHO.clone(
 const INDICADOR = pontas('Right', [[0.4, 2.8]])[0], GATILHO = regiao((p) => p.x > 0.5 && p.x < 1.2 && p.y > 1.4 && p.y < 3.6 && p.z > -2.2 && p.z < -0.9);
 const dedoNoGatilho = () => perto(cm(mundoV(INDICADOR), inv()), GATILHO);
 // mão esquerda no pente: quanto cada dedo dobra entre a primeira falange e a ponta (graus; o polegar, contra o lado da coronha) e a distância da ponta ao pente
-const doOsso = (faixas) => { const j = corpo.skeleton.bones.indexOf(maoE), P = corpo.geometry.attributes.position, J = corpo.geometry.attributes.skinIndex, k = cmOsso(maoE), m = corpo.skeleton.boneInverses[j].clone().multiply(corpo.bindMatrix), l = faixas.map(() => []); for (let i = 0; i < P.count; i++) { if (J.getX(i) !== j) continue; const p = V().fromBufferAttribute(P, i).applyMatrix4(m).multiplyScalar(k); faixas.forEach(([x0, x1, y0, y1], f) => { if (p.x >= x0 && p.x < x1 && p.y >= y0 && p.y < y1) l[f].push(i); }); } return l; };
+const doOsso = (faixas, b = maoE) => { const j = corpo.skeleton.bones.indexOf(b), P = corpo.geometry.attributes.position, J = corpo.geometry.attributes.skinIndex, k = cmOsso(b), m = corpo.skeleton.boneInverses[j].clone().multiply(corpo.bindMatrix), l = faixas.map(() => []); for (let i = 0; i < P.count; i++) { if (J.getX(i) !== j) continue; const p = V().fromBufferAttribute(P, i).applyMatrix4(m).multiplyScalar(k); faixas.forEach(([x0, x1, y0, y1], f) => { if (p.x >= x0 && p.x < x1 && p.y >= y0 && p.y < y1) l[f].push(i); }); } return l; };
 const NOS_E = doOsso([[-3.4, -1, 9.6, 11.2], [-0.8, 1.6, 9.9, 11.5], [1.8, 4, 9.5, 11.1], [4.2, 6.2, 8.4, 10]]), MEIOS_E = doOsso([[-3.2, -0.8, 13.4, 15.2], [-0.5, 2, 14.2, 16], [2.2, 4.4, 13.6, 15.2], [4.6, 6.6, 11.8, 13.2], [-9, -4.2, 7, 9]]), PONTAS_E = [...DEDOS.Left, pontas('Left', [[-9, -5]])[0]];
 const TRAS = V(0, -0.475, -0.88), centro = (l, m) => l.reduce((a, i) => a.add(cm(mundoV(i), m)), V()).divideScalar(l.length);
 const noPente = (m) => PONTAS_E.map((i, k) => { const p = cm(mundoV(i), m), meio = centro(MEIOS_E[k], m), vai = p.clone().sub(meio); return [vai.angleTo(NOS_E[k] ? meio.sub(centro(NOS_E[k], m)) : TRAS) * G, perto(p, PENTE)]; });
@@ -258,6 +262,10 @@ regra('PT13', polegar.length === 2 && Math.max(...polegar) <= 2, `polegar esquer
 // PT21: a pegada no pente e o tempo de mão solta
 { const dobra = pegada.slice(0, 4).map(([a]) => a), longe = pegada.map(([, d]) => d), [vira] = pegada[4], toa = [(q) => q < 1.2, (q) => q > 2.8].map((f) => palma.filter(([q, a, b]) => f(q) && Math.min(a, b) > 4).length * DT * 1000);
   regra('PT21', Math.min(...dobra) >= 65 && Math.max(...longe) <= 1 && vira <= 84 && Math.max(...toa) <= 75, `no pente, os dedos dobram ${dobra.map((x) => x.toFixed(0)).join('/')}° (tira 90°, corte 65°), pontas a ${longe.map((x) => x.toFixed(1)).join('/')} cm dele (≤1) e o polegar a ${vira.toFixed(0)}° da coronha (≤84°); a mão fica ${toa.map((x) => x.toFixed(0)).join(' e ')} ms sem tocar em nada na ida e na volta (≤75)`); }
+// PT22: a mão direita vista de lado, parado
+{ anda(200); const m = inv(), pele = doOsso([[-9, 3, 1, 20]], maoD)[0].map((i) => cm(mundoV(i), m)).filter((p) => p.z > -11 && p.z < -3), livre = Math.min(...pele.map((p) => p.y)) - Math.min(...PUNHO.map((p) => p.y));
+  const falange = doOsso([[-2.1, 0.2, 6.6, 8.6], [-2.2, 0.1, 11.6, 13.4], [-4.4, -2.3, 6.2, 8.2], [-4.8, -2.5, 10.4, 12]], maoD).map((l) => centro(l, m)), frente = [0, 2].map((k) => falange[k + 1].z - falange[k].z);
+  regra('PT22', livre >= 1.2 && Math.min(...frente) >= 3.4, `sobram ${livre.toFixed(1)} cm do punho embaixo da mão direita (≥1.2) e as primeiras falanges avançam ${frente.map((x) => x.toFixed(1)).join('/')} cm para a frente (≥3.4)`); }
 // PT4
 const maxDedo = [dedoParado, dedoSprint, dedoMira].map((l) => Math.max(...l)), cz = [cruzaParado, cruzaSprint, cruzaMira];
 regra('PT4', Math.max(...maxDedo) <= 3 && Math.max(...punhoParado) <= 3 && Math.min(...cz) >= 60, `mão fechada: ponta de dedo mais longe da arma, esquerda ${maxDedo.map((x) => x.toFixed(1)).join('/')} cm (parado/sprint/mira), direita ${Math.max(...punhoParado).toFixed(1)} cm (≤3); dedos cruzam o cano a ${cz.map((x) => x.toFixed(0)).join('/')}° (≥60)`);

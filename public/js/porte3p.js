@@ -28,7 +28,7 @@ const PROPRIO = { baixo: [[32, -8, 0], [-20, -24, 0]], mira: [[0, -12, 4], [0, 0
 const OLHO_NA_MIRA = -8;        // graus: quanto o rosto desce sobre a coronha (o mesmo do clipe idle_mira)
 const TRONCO_ACIMA = ['Spine02', 'Spine01', 'Spine', 'neck', 'Head', 'LeftShoulder', 'LeftArm', 'LeftForeArm', 'LeftHand', 'RightShoulder', 'RightArm', 'RightForeArm', 'RightHand'];
 
-const PALMA_NO_PUNHO = new THREE.Vector3(-1.5, 8.3, 3.2);   // cm: onde o meio do punho encosta na mão fechada
+const PALMA_NO_PUNHO = new THREE.Vector3(-3.26, 8.13, 3.08);   // cm: onde o meio do punho encosta na mão fechada
 const PUNHO = new THREE.Vector3(0.0095, -0.004, -0.066);   // meio do punho: a origem da arma cai no guarda-mato, 7 cm à frente
 
 const PALMA_NA_GUARDA = new THREE.Vector3(1.2, 8.0, 0.4);   // cm no osso da mão: o ponto que o IK leva ao apoio da tabela gerada
