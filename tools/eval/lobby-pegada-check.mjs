@@ -18,8 +18,8 @@ import { retrato, ARMA } from './lib/porte-retrato.mjs';
 const GLB = 'js/glbchars.js', PORTE = 'js/porte3p.js', MAOS = 'js/porte-maos.js';
 const mutante = escolheMutante({
   'vitrine-de-fora': ['LG1', GLB, 'if (comPorte && ctrl.tpMount', 'if (comPorte && !opts.preview && ctrl.tpMount'],
-  'esquerda-aberta': ['LG1', PORTE, "this._forma('mao_Left', 1 -", "this._forma('mao_Left', 0 *"],
-  'polegar-junto': ['LG2', MAOS, 'poseDedao: [48, 14, 24]', 'poseDedao: [0, 0, 0]'],
+  'esquerda-aberta': ['LG1', PORTE, "this._forma('mao_Left', fecha * (1 - noPente));", "this._forma('mao_Left', 0);"],
+  'polegar-junto': ['LG2', MAOS, 'poseDedao: [62, 30, -22, 14, -14]', 'poseDedao: [-60, 0, 0, 0, 0]'],
   'dedo-no-gatilho': ['LG3', PORTE, "this._forma('gatilho', this.k);", "this._forma('gatilho', 1);"],
   'pulso-de-antes': ['LG4', PORTE, "nome === this.baixa || (nome === 'run'", "(nome === 'run'"],
   'cano-na-camera': ['LG5', PORTE, "vitrine ? 'vitrine' : 'idle_baixo'", "vitrine ? 'idle_baixo' : 'idle_baixo'"],
