@@ -8,7 +8,10 @@
      FAO4  a nuvem tem relevo de novelos: não é uma bola lisa
      FAO5  o miolo da textura continua denso: relevo não abre buraco para ver através
    Mutantes de textura (bola-lisa -> FAO4, veu -> FAO5) rodam na mesma página, em toda execução.
-   Mutantes: --mutante=ao-atravessa -> FAO1 e --mutante=escreve-depth -> FAO3.   USO: npm run eval:fumaca-ao */
+     FAO6  os quatro quadros saem na mesma resolução. Em máquina lenta da CI a escada adaptativa descia um degrau no meio:
+           960x640 virava 816x544, metade da tela "mudava" e o escreve-depth passava batido (2 de 9 execuções em 24/12/2026)
+   Mutantes: --mutante=ao-atravessa -> FAO1, --mutante=escreve-depth -> FAO3 e --mutante=degrau-no-meio -> FAO6.
+   USO: npm run eval:fumaca-ao */
 import { execSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -19,6 +22,7 @@ const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('
 const TROCAS = {
   '': null,
   'escreve-depth': ['FAO3', /\/js\/game\.js/, '- 0.7, transparent: true, opacity: 0, depthWrite: false', '- 0.7, transparent: true, opacity: 0, depthWrite: true'],
+  'degrau-no-meio': ['FAO6'],
   'ao-atravessa': ['FAO1', /\/js\/bloom\.js/, 'u.uFumacaOp.value[i] = s ? s.op : 0;', 'u.uFumacaOp.value[i] = 0;'],
 };
 if (!(MUT in TROCAS)) { console.error(`mutante desconhecido: ${MUT}`); process.exit(2); }
@@ -43,8 +47,8 @@ try {
     Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 });
     Object.defineProperty(navigator, 'deviceMemory', { get: () => 8 });
   });
-  let aplicou = !TROCAS[MUT];
-  if (TROCAS[MUT]) {
+  let aplicou = !TROCAS[MUT]?.[1];
+  if (!aplicou) {
     const [, rota, antes, depois] = TROCAS[MUT];
     await page.route(rota, async (r) => {
       const res = await r.fetch(), corpo = await res.text();
@@ -53,7 +57,7 @@ try {
       await r.fulfill({ response: res, body: corpo.replace(antes, depois) });
     });
   }
-  await page.goto(`${BASE}/?ui=v3&debug=1&auto=E,esquerdomacho&map=praca_poderes&lang=pt&ao=1`, { waitUntil: 'commit', timeout: 120000 });
+  await page.goto(`${BASE}/?ui=v3&debug=1&auto=E,esquerdomacho&map=praca_poderes&lang=pt&ao=1&adaptativa=0`, { waitUntil: 'commit', timeout: 120000 });
   await page.waitForFunction(() => window.__game?.state === 'live', null, { timeout: 180000 });
   /* Nuvem semeada a 7 m do jogador, partida parada no quadro em que ela já abriu. */
   const recorte = await page.evaluate(async () => {
@@ -73,6 +77,7 @@ try {
     return { cx, cy, r: Math.abs(cy - cima), op: n.sprites[0].material.opacity };
   });
   /* Lê o canvas do jogo no mesmo turno do render: sem HUD por cima e sem quadro de outra hora. */
+  const larguras = [];
   const quadro = async (ssao, nuvem) => {
     const url = await page.evaluate(async ([ssao, nuvem]) => {
       const { ajustaPos } = await import('./js/bloom.js'), g = window.__game, n = g._smokes[0];
@@ -81,10 +86,13 @@ try {
       return g.renderer.domElement.toDataURL('image/png');
     }, [ssao, nuvem]);
     const png = Buffer.from(url.split(',')[1], 'base64');
+    larguras.push((await sharp(png).metadata()).width);
     if (process.env.FOTOS) writeFileSync(`${process.env.FOTOS}-${MUT || 'base'}-ao${+ssao}-nuvem${+nuvem}.png`, png);
     return sharp(png).removeAlpha().greyscale().resize(L, A, { fit: 'fill', kernel: 'cubic' }).raw().toBuffer();
   };
-  const comTudo = await quadro(true, true), semAo = await quadro(false, true), soAo = await quadro(true, false), nada = await quadro(false, false);
+  const comTudo = await quadro(true, true), semAo = await quadro(false, true);
+  if (MUT === 'degrau-no-meio') await page.evaluate(() => window.__escada.aplicaDegrau(1));
+  const soAo = await quadro(true, false), nada = await quadro(false, false), umaSo = larguras.every((l) => l === larguras[0]);
   /* Densidade: menor opacidade da textura até 60% do raio. */
   const troca = (mut) => page.evaluate(async (mut) => {
     const THREE = await import('three'), g = window.__game;
@@ -112,6 +120,7 @@ try {
     ['FAO3', fora <= TETO, `onde a nuvem não aparece ela muda a imagem em até ${fora} níveis (teto ${TETO})`],
     ['FAO4', alto >= RELEVO, `relevo de ${alto} níveis no miolo da nuvem (piso ${RELEVO})`],
     ['FAO5', denso >= DENSO, `opacidade mínima do miolo da textura ${denso.toFixed(2)} (piso ${DENSO})`],
+    ['FAO6', umaSo, `largura dos quatro quadros: ${larguras.join(', ')} px`],
   ];
   for (const [id, ok, msg] of linhas) console.log(`  ${ok ? 'ok   ' : 'FALHA'} ${id} · ${msg}`);
   for (const [nome, mut] of MUT ? [] : Object.entries(TEXTURAS)) {
