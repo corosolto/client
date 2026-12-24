@@ -6,6 +6,7 @@ import { LOOK } from './look.js';
 import { urlDoCeu } from './map_sky.js';
 import { ehBaixa } from './mapquality.js';
 import { uvEmMetros } from './map_brasilia_hd_chao.js';
+import { volumeDaImagem } from './map_brasilia_hd_ceu_assado.js';
 import { PEDRA_VELHA, comIdade, medeParede } from './map_brasilia_hd_idade.js';
 
 const PASTA = 'models/brasilia-hd/';
@@ -15,7 +16,7 @@ const PECAS = [
   'muro-granito.glb', 'barreira.glb', 'banco.glb', 'canteiro.glb', 'guarita.glb', 'barraca.glb', 'onibus.glb', 'luminaria.glb',
   'palmeira-imperial.glb', 'palmeira-imperial-medio.glb', 'arvore-cerrado.glb', 'arvore-cerrado-medio.glb', 'arvore-cerrado-b.glb', 'arvore-cerrado-b-medio.glb', 'arvore-mata-a-medio.glb', 'arvore-mata-a-longe.glb', 'arvore-mata-b-medio.glb', 'arvore-mata-b-longe.glb', 'cinturao.glb',
 ];
-export const MANCHA = 'models/brasilia-hd/kit/chao-mancha.webp';
+export const MANCHA = 'models/brasilia-hd/kit/chao-mancha.webp', CEU_ASSADO = 'models/brasilia-hd/kit/ceu-assado.webp';
 
 /* Pedra que saiu do Blender com a textura esticada: metros por ladrilho, para a placa ficar do tamanho das outras. */
 const LADRILHO = { 'espaco-lucio-costa': { marmore: 7 }, 'casa-cha': { marmore: 7 }, congresso: { granito: 4, marmore: 14 } };
@@ -36,6 +37,8 @@ export function acerta(id, cena) {
 let acervo = null, preparo = null;
 const ceus = new Map();
 export const acervoPronto = () => acervo;
+/* Para ferramenta em node, que lê as peças do disco. */
+export const entregaAcervo = (a) => { acervo = a; };
 
 /* Peça que falhar deixa o volume cinza daquele lugar; sem a ficha do kit, o mapa inteiro fica cinza. */
 async function baixaAcervo() {
@@ -49,8 +52,10 @@ async function baixaAcervo() {
     if (f.cor) pedidos.set(f.cor, true);
     if (!baixa) for (const x of [f.normal, f.rugosidade]) if (x) pedidos.set(x, false);
   }
+  let volume = null; const pixels = (img) => { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0); return x.getImageData(0, 0, c.width, c.height).data; };
   const tenta = (arquivo, guarda) => guarda.catch((erro) => console.warn('[brasilia-hd]', arquivo, erro));
   await Promise.all([
+    tenta(CEU_ASSADO, new THREE.ImageLoader().loadAsync(assetUrl(CEU_ASSADO)).then((img) => { volume = volumeDaImagem(pixels(img)); })),
     ...PECAS.map((arquivo) => tenta(arquivo, leitor.loadAsync(assetUrl(`${PASTA}${arquivo}`)).then((g) => { const id = arquivo.slice(0, -4); cenas.set(id, acerta(id, g.scene)); }))),
     ...[...pedidos].map(([arquivo, cor]) => tenta(arquivo, imagens.loadAsync(assetUrl(arquivo)).then((t) => {
       t.wrapS = THREE.RepeatWrapping; t.wrapT = arquivo.includes('mata-longe') ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; t.flipY = false; t.anisotropy = 8; t.name = `hd-${arquivo.split('/').pop()}`;
@@ -58,7 +63,7 @@ async function baixaAcervo() {
       texturas.set(arquivo, t);
     }))),
   ]);
-  return { ficha, cenas, texturas, ceu: null };
+  return { ficha, cenas, texturas, volume, ceu: null };
 }
 
 /* O céu muda com a hora sorteada; as peças ficam de uma partida para a outra. */
