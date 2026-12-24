@@ -15,6 +15,8 @@
      mandrake ela entrava 5 a 19 cm na barriga, no casaco ou na mochila de 18 corpos; a tabela BARRIGA (porte-encaixe.js) leva a arma para a frente.
    - EL9 o punho no meio da palma: a no máximo 4 cm do centro da metade de trás da mão (no mandrake, que fecha os dedos, 2,8). Com a âncora da mão dele a
      mediana do elenco era 5,1 e o chupa-cabra tinha a mão 19,9 cm ao lado; EL3 não via, porque qualquer pele da mão perto da arma bastava.
+   - EL8 focinho: mirando, a ponta dele não fica mais baixa que parado. O retarget copia o rosto baixo do mandrake, que num lobisomem vira 35° para o
+     chão com a boca sobre a arma. Só quem tem focinho comprido e olho atrás dele.
    - EL6 quem está fora da lista fica sem postura, e todo nome da lista existe no elenco ou nas skins aprovadas. */
 import fs from 'node:fs'; import { escolheMutante, monta, medidas, placar, G } from './lib/porte-corpo.mjs'; import { armaNoTronco } from './lib/porte-barriga.mjs'; import { PUNHOS } from '../../public/js/data/punhos.js';
 const PORTE = 'js/porte3p.js', GLB = 'js/glbchars.js';
@@ -24,6 +26,7 @@ const mutante = escolheMutante({
   'so-o-mandrake': ['EL1', PORTE, 'ELENCO.has(skin ? `${def.id}/${def.skinId}` : def.id)', "(!skin && def.id === 'mandrake')", 'professor'],
   'entra-qualquer-um': ['EL2', PORTE, "ELENCO = new Set('", "ELENCO = new Set('esbirro ", 'esbirro'],
   'rosto-do-mandrake': ['EL2', PORTE, 'if (this.rosto) _alvo.addScaledVector(this.rosto, this.kMira);', '', 'vlad'],
+  'focinho-caido': ['EL8', PORTE, ' + this.ergue)', ')', 'lobisomem'],
   'mao-no-ar': ['EL3', PORTE, '_v.copy(ik.fore);', '_v.copy(ik.fore).setY(-0.3);', 'professor'],
   'gira-na-recarga': ['EL4', PORTE, 'return this.k >= 1 ? regra :', 'return true ? regra :', 'professor'],
   'mao-do-mandrake': ['EL5', GLB, "{ dedos: !skin && def.id === 'mandrake',", '{ dedos: true,', 'professor'],
@@ -35,7 +38,7 @@ const { regra, fecha } = placar(), arg = (n) => process.argv.find((a) => a.start
 const arma = arg('arma') || 'ak', BUSCA = arg('busca') ?? '', base = await monta('');
 let fonte = fs.readFileSync(`public/${PORTE}`, 'utf8'); if (mutante?.[1] === PORTE) fonte = fonte.replace(mutante[2], mutante[3]);
 const lista = fonte.match(/ELENCO = new Set\('([^']+)'/)[1].split(' '), existe = [...base.rt.CHARACTERS.map((x) => x.id), ...Object.entries(base.assets.skins).filter(([, s]) => s.approved).map(([k, s]) => `${s.character}/${k}`)];
-const parte = (nome) => { const [id, skin = null] = nome.split('/'); return { id, skin }; }, PUNHO_AK = PUNHOS.ak, falhou = new Map(), soma = {};
+const parte = (nome) => { const [id, skin = null] = nome.split('/'); return { id, skin }; }, PUNHO_AK = PUNHOS.ak, falhou = new Map(), soma = {}, FOCINHO = ['lobisomem', 'lobisomem/lobisomem-cyborg'];
 const anota = (r, nome, ok, txt) => { soma[r] ||= []; soma[r].push(txt); if (!ok) (falhou.get(r) || falhou.set(r, []).get(r)).push(`${nome} (${txt})`); };
 
 for (const nome of (arg('corpos') || mutante?.[4])?.split(',') || lista) {
@@ -46,7 +49,10 @@ for (const nome of (arg('corpos') || mutante?.[4])?.split(',') || lista) {
   const mundo = ([s, i]) => s.getVertexPosition(i, k.V()).applyMatrix4(s.matrixWorld), superficie = k.amostra.filter((_, i) => i % 3 === 0), toca = (l) => { const inv = k.inv(); return Math.min(...l.map((v) => k.perto(k.cm(mundo(v), inv), superficie))); };
   const E = pele('LeftHand').filter((_, i) => i % 2 === 0), D = pele('RightHand').filter((_, i) => i % 2 === 0), H = ['Head', 'headfront', 'head_end'].flatMap(pele), maos = () => Math.max(toca(E), toca(D));
   const naBarriga = armaNoTronco({ ...m, gun: k.gun, amostra: k.amostra }), fundo = [0, 0, 0], mede = (i) => { fundo[i] = Math.max(fundo[i], naBarriga().fundo); };
-  k.anda(150); const t = [maos()]; mede(0); k.anda(90, 5.35); t.push(maos()); for (let i = 0; i < 4; i++) { k.anda(9, 5.35); mede(1); } k.anda(120); k.anda(90, 0, { alvo: true }); t.push(maos());
+  // graus da ponta do rosto (o ponto mais à frente) acima do meio da cabeça
+  const ponta = () => { const l = H.map(mundo), m = l.reduce((a, p) => a.add(p), k.V()).divideScalar(l.length), f = l.reduce((a, p) => (p.z > a.z ? p : a), l[0]); return Math.atan2(f.y - m.y, f.z - m.z) * G; };
+  k.anda(150); const t = [maos()], altivo = FOCINHO.includes(nome) && ponta(); mede(0); k.anda(90, 5.35); t.push(maos()); for (let i = 0; i < 4; i++) { k.anda(9, 5.35); mede(1); } k.anda(120); k.anda(90, 0, { alvo: true }); t.push(maos());
+  if (altivo !== false) { const f = ponta(); anota('EL8', nome, f >= altivo, `ponta a ${n1(f)}° mirando, ${n1(altivo)}° parado`); }
   const o = k.cm(k.lugar('RightArm')), z = 100 * PUNHO_AK.coronha - o.z, x = 100 * PUNHO_AK.punho[0] - o.x, reto = Math.abs(k.sobe());
   anota('EL1', nome, z >= 0 && z <= 6.8 && x >= 0 && reto <= 3.5, `${n1(z)} cm à frente, ${n1(x)} para dentro, ${n1(reto)}°`);
   const cara = H.filter((_, i) => i % 3 === 0), volta = Math.round(c.porte._deMira.dur * 60 / 6); let rosto = toca(cara) / 6; for (let i = 1; i < 6; i++) { k.anda(volta, 0, { alvo: true }); rosto += toca(cara) / 6; }
@@ -67,6 +73,6 @@ for (const nome of (arg('corpos') || mutante?.[4])?.split(',') || lista) {
 }
 if (!BUSCA) { const fora = [], errados = lista.filter((x) => !existe.includes(x)); for (const nome of existe.filter((x) => !lista.includes(x) && (!mutante || x === 'esbirro'))) if ((await monta('', { ...parte(nome), arma, mutante })).c.porte) fora.push(nome);
   anota('EL6', 'lista', !fora.length && !errados.length, `${lista.length} corpos na lista${errados.length ? `, sem personagem: ${errados.join(', ')}` : ''}${fora.length ? `; COM postura fora dela: ${fora.join(', ')}` : ''}`); }
-const DIZ = { EL1: 'coronha no ombro (0 a 6,8 cm, para dentro, ≤3,5°)', EL2: 'rosto na arma (≤3 cm), mira na altura da cabeça, nada do rosto dentro dela', EL3: 'mãos na arma parado/correndo/mirando (≤3 cm)', EL4: 'recarga (≤3°, ≤3 cm, ≤3 cm)', EL5: 'malha da mão', EL6: 'lista', EL9: 'punho no meio da palma (≤4 cm)', EL7: 'arma fora do tronco parado/correndo/recarregando (≤3 cm)' };
+const DIZ = { EL1: 'coronha no ombro (0 a 6,8 cm, para dentro, ≤3,5°)', EL2: 'rosto na arma (≤3 cm), mira na altura da cabeça, nada do rosto dentro dela', EL3: 'mãos na arma parado/correndo/mirando (≤3 cm)', EL4: 'recarga (≤3°, ≤3 cm, ≤3 cm)', EL5: 'malha da mão', EL6: 'lista', EL8: 'focinho erguido mirando', EL9: 'punho no meio da palma (≤4 cm)', EL7: 'arma fora do tronco parado/correndo/recarregando (≤3 cm)' };
 for (const r of Object.keys(soma).sort()) { const l = falhou.get(r) || []; regra(r, !l.length, `${DIZ[r]}: ${soma[r].length - l.length} de ${soma[r].length}${l.length ? `; fora: ${l.join('; ')}` : soma[r].length === 1 ? `; ${soma[r][0]}` : ''}`); }
 fecha();
