@@ -18,6 +18,10 @@
    - PT14 queixo: o rosto parado ficava 21,4° erguido, o ângulo do osso no repouso; na prancha está nivelado. Corte no meio, 10°.
    As cláusulas a partir de PT15 saíram do júri cego de 24/12/2026 (avaliacao-cega-20261224/VEREDITO.md) e reprovam em ec8f83b82.
    - PT15 tiro em movimento: a arma tem de estar no olho no quinto quadro (83 ms), com os mesmos 9 cm e 3 cm de PT11; a prova anterior ficava a 11,9 e 6,8 cm.
+   - PT16 salto na corrida: video/tira-corrida.png, topo do boné entre 48 e 53 px de um corpo de 383 px (1,85 m) = 2,4 cm por passo; numa onda de 334 ms
+     são 0,4 cm por quadro. A prova anterior subia 3,8 cm num quadro: corte no meio, 2,1 cm. Sobe e desce: 12,2 cm antes, 2,4 na tira, corte 7,3.
+   - PT17 ombros: no sprint cru da biblioteca (mixamo/pro-rifle-pack/sprint-forward) a linha dos ombros varre 57° por ciclo; a prova anterior, 5,8°.
+     Corte no meio, 31°. A arma chega depois: ao menos dois quadros de 60 Hz (33 ms) e menos de um quarto de ciclo.
    - PT23 mirando de frente: aprovadas/mandrake-fuzil-mirando-angulos.png, do quadril (935,345) ao pescoço (930,150) = 1,5° de lado, antes 12,6°, corte 6°; cano da
      alça (1028,180) à massa (1205,177) = 1° para cima, antes 6°, corte 3,5°. A coronha fica por dentro da junta do ombro; antes, 3 cm por fora.
    - PT24 câmera de quem joga: pixels da arma em 768x512 pelas funções do jogo (_updatePlayerTP e a câmera), contra o `?porte=0` medido na mesma rodada.
@@ -28,7 +32,10 @@
    - PT27 a chave fica desligada por padrão, e sem o passo 1 os outros não ligam (nasceu PT15).
    As cláusulas a partir de PT28 saíram da avaliação cega que a etapa 4 perdeu para a 3 (avaliacao-cega-20261224-b/VEREDITO.md): reprovam em 88395b77c.
    - PT28 coronha no ombro: aprovadas/mandrake-fuzil-mirando-angulos.png, soleira em x=808 e braço de x=764 a 808 em y=230 (centro 786): 22 px a
-     5,33 px/cm = 4,1 cm à frente da junta. A etapa 4 ficava a 9,5; corte no meio, 6,8. PT23 só olhava o lado e deixou passar. */
+     5,33 px/cm = 4,1 cm à frente da junta. A etapa 4 ficava a 9,5; corte no meio, 6,8. PT23 só olhava o lado e deixou passar.
+   - PT30 cotovelo na corrida: parado o anel de arestas dele tem 3,2 cm de raio; na etapa 4 afinava para 2,6 num quadro, corte no meio, 2,9. No mesmo quadro a
+     junta entrava 10,5 cm para dentro do ombro (etapa 3, 3,0 para fora): corte no meio, -3,8.
+   - PT38 quem não usa a chave não baixa nada a mais: porte-passada.js fica fora da cadeia de `import` de main.js, por causa do teto de boot-orcamento-check.mjs. */
 import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url'; import { spawnSync } from 'node:child_process';
 import { retrato, ARMA, PENTE as PENTE_VISTO } from './lib/porte-retrato.mjs';
 const root = process.cwd(), imp = (p) => import(pathToFileURL(path.join(root, p)));
@@ -38,7 +45,7 @@ const MUTANTES = {
   'arma-solta': ['PT1', PORTE, 'return this.k >= 1 ? regra :', 'return true ? regra :'],
   'mira-lenta': ['PT2', PORTE, "|| 50) / 1000", '|| 250) / 1000'],
   'tiro-mudo': ['PT2', PORTE, '!!temAlvo || this.ctrl.shooting', '!!temAlvo'],
-  'parado-mirando': ['PT3', PORTE, "'idle_mira' : 'idle_baixo'", "'idle_mira' : 'idle_mira'"],
+  'parado-mirando': ['PT3', PORTE, "? 'idle_mira' : this.baixa) : padrao", "? 'idle_mira' : 'idle_mira') : padrao"],
   'corrida-de-mira': ['PT3', PORTE, 'vel > SPRINT_MIN', 'vel > 99'],
   'mao-aberta': ['PT4', PORTE, 'morphTargetInfluences.fill(1)', 'morphTargetInfluences.fill(0)'],
   'esquerda-aberta': ['PT4', PORTE, "this._forma('mao_Left', 1 -", "this._forma('mao_Left', 0 *"],
@@ -47,13 +54,13 @@ const MUTANTES = {
   'relogio-adiantado': ['PT5', RECARGA, 'encaixa: 2.75,', 'encaixa: 2.2,'],
   'mao-atrasada': ['PT5', RECARGA, 'volta: 3.292 }', 'volta: 4.4 }'],
   'solta-cedo': ['PT5', RECARGA, 'sai: 1.292,', 'sai: 1.02,'],
-  'parado-deriva': ['PT7', PORTE, 'if (nome === \'idle_baixo\') this._guarda();', ''],
+  'parado-deriva': ['PT7', PORTE, 'if (nome === this.baixa) this._guarda();', ''],
   'cano-no-rosto': ['PT8', PORTE, '_q.copy(maoMundo).multiply(this.pegada)', '_q.copy(maoMundo).multiply(this.pegada).multiply(new THREE.Quaternion(-0.5, 0, 0, 0.866))'],
   'pente-fica': ['PT9', PORTE, 'poe(rec && m.naMao', 'poe(false'],
   'pente-pula': ['PT9', PENTE_JS, 'maoNaArma(this.pente.matrix).invert().multiply(this.malha.matrixWorld);', 'this.pente.matrix.identity();'],
   'pente-cedo': ['PT9', RECARGA, 'o.naMao = r >= B.sai', 'o.naMao = r >= B.larga'],
   'corrida-balanca': ['PT10', PORTE, 'multiply(this.pegada), 1 - this.k)', 'multiply(this.pegada), (1 - this.k) * (0.8 + 0.2 * Math.sin(this._relogio * 11)))'],
-  'corrida-baixa': ['PT10', PORTE, "'sprint_rifle' || nome === 'idle_baixo'", "'idle_baixo'"],
+  'corrida-baixa': ['PT10', PORTE, "'sprint_rifle' || nome === this.baixa", "this.baixa"],
   'olho-alto': ['PT11', PORTE, 'if (ctrl.actions.idle_mira) this._deMira', 'if (false) this._deMira'],
   'dedo-fora': ['PT12', PORTE, "this._forma('gatilho', this.k);", ''],
   'dedo-sempre': ['PT12', PORTE, "this._forma('gatilho', this.k);", "this._forma('gatilho', 1);"],
@@ -71,12 +78,18 @@ const MUTANTES = {
   'coronha-longe': ['PT28', PORTE, 'gun.position.copy(PUNHO).negate();', 'gun.position.copy(PUNHO).negate().add(new THREE.Vector3(0, 0, 0.07));'],
   'vaza-no-elenco': ['PT6', PORTE, "TODOS ? ", "true ? "],
   'liga-sozinho': ['PT27', PORTE, "?? '0'", "?? '1234'"],
-  'passo-1-opcional': ['PT27', PORTE, 'liga(1) && (TODOS', '/[1-4]/.test(PASSOS) && (TODOS'],
+  'passo-1-opcional': ['PT27', PORTE, 'PORTE_NA_URL = liga(1);', 'PORTE_NA_URL = /[1-4]/.test(PASSOS);'],
+  'corrida-salta': ['PT16', GLB, "n === 'sprint_rifle'", 'false'],
+  'ombro-duro': ['PT17', PORTE, 'if (clip) ctrl.actions[nome]', "if (clip) for (const t of clip.tracks) if (/^Spine/.test(t.name)) t.values.forEach((_, i, v) => { v[i] = v[i % 4]; }); if (clip) ctrl.actions[nome]"],
+  'cotovelo-torcido': ['PT30', PORTE, 'if (clip) ctrl.actions[nome]', "if (clip && nome === 'sprint_rifle') { const q = new THREE.Quaternion(), g = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 1.2), v = clip.tracks.find((t) => t.name === 'RightForeArm.quaternion').values; for (let i = 0; i < v.length; i += 4) q.fromArray(v, i).multiply(g).toArray(v, i); } if (clip) ctrl.actions[nome]"],
+  'cotovelo-no-colete': ['PT30', PORTE, 'if (clip) ctrl.actions[nome]', "if (clip && nome === 'sprint_rifle') { const q = new THREE.Quaternion(), g = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), 0.5), v = clip.tracks.find((t) => t.name === 'RightArm.quaternion').values; for (let i = 0; i < v.length; i += 4) q.fromArray(v, i).premultiply(g).toArray(v, i); } if (clip) ctrl.actions[nome]"],
+  'desce-sempre': ['PT38', GLB, "export const carregaPorte = () => (_porteCarga ??= !PORTE_NA_URL ? Promise.resolve() : import('./porte-passada.js')", "import * as fixa from './porte-passada.js';\nexport const carregaPorte = () => (_porteCarga ??= !PORTE_NA_URL ? Promise.resolve() : Promise.resolve(fixa)"],
+  'nunca-desce': ['PT16', GLB, "import('./porte-passada.js')", "Promise.reject(new Error('sem rede'))"],
 };
 if (process.argv.includes('--self-test')) {
   let ruins = 0; const roda = (a) => spawnSync(process.execPath, ['--no-warnings', process.argv[1], ...a], { encoding: 'utf8', env: process.env });
   const casos = [[[], 0, null], [['--porte=0'], 1, null], ...Object.entries(MUTANTES).map(([n, [pt]]) => [[`--mutante=${n}`], 1, pt])];
-  for (const [a, quer, pt] of casos) { const r = roda(a), certo = r.status === quer && (!pt || new RegExp(`XX ${pt} `).test(r.stdout)); if (!certo) ruins++; console.log(`${certo ? 'ok' : 'XX'} ${(a[0] || 'normal').padEnd(30)} saiu ${r.status}${pt ? `, tem de morder ${pt}` : ''}`); if (!certo) console.log(r.stdout.slice(-900), r.stderr.slice(-600)); }
+  for (const [a, quer, pt] of casos) { const r = roda(a), certo = r.status === quer && (!quer || /^REPROVADO/m.test(r.stdout)) && (!pt || new RegExp(`XX ${pt} `).test(r.stdout)); if (!certo) ruins++; console.log(`${certo ? 'ok' : 'XX'} ${(a[0] || 'normal').padEnd(30)} saiu ${r.status}${pt ? `, tem de morder ${pt}` : ''}`); if (!certo) console.log(r.stdout.slice(-900), r.stderr.slice(-600)); }
   process.exit(ruins ? 1 : 0);
 }
 const { createCharacterRuntime } = await imp('tools/eval/character-model-node.mjs'), { characterAssets } = await imp('tools/eval/character-assets-node.mjs');
@@ -213,7 +226,7 @@ regra('PT13', polegar.length === 2 && Math.max(...polegar) <= 2, `polegar esquer
     g.anda(150); media(1, () => {}); for (const v of [1.3, 5.35]) { g.anda(90, v); media(8, () => g.anda(5, v)); } g.anda(150); for (let i = 0; i < 4; i++) { m.c.shoot(); g.anda(6); } media(1, () => {});
     g.player.scoped = true; m.c.shoot(); g.anda(30); media(1, () => {}); g.player.scoped = false; g.anda(150); m.c.reload(2.5); g.anda(18); media(8, () => g.anda(15)); g.anda(90); return l; };
   // deriva: 20 s em cada situação, as trocas entre elas e 20 s caído; quanto o braço, já restaurado, difere do que o mixer calculou no quadro
-  const deriva = (m) => { const g = jogador(m), k = m.c, mx = k.mixer, roda = mx.update, l = { n: 0, tiro: 0 }, ossos = ['RightArm', 'RightForeArm'].map((n) => k.porte._camada.ossos.find((o) => o.bone.name === n).bone);
+  const deriva = (m) => { if (!m.c.porte) return Infinity; const g = jogador(m), k = m.c, mx = k.mixer, roda = mx.update, l = { n: 0, tiro: 0 }, ossos = ['RightArm', 'RightForeArm'].map((n) => k.porte._camada.ossos.find((o) => o.bone.name === n).bone);
     mx.update = function (d) { roda.call(mx, d); for (const o of ossos) { const b = mx._bindings.find((x) => x.binding.node === o && x.binding.parsedPath.propertyName === 'quaternion'), q = o.quaternion.toArray(), i = mx._accuIndex * 4 + 4, longe = (s) => Math.hypot(...q.map((x, j) => x - s * b.buffer[i + j])); l.n = Math.max(l.n, 4 * Math.asin(Math.min(1, Math.min(longe(1), longe(-1)) / 2)) * G); } return mx; };
     const atira = () => { if (l.tiro++ % 6 === 0) k.shoot(); }, S = [[0], [1.3], [5.35], [0, atira], [0, () => { g.player.scoped = true; atira(); }], [0, () => { if (!(k._reloadDur > 0)) k.reload(2.5); }]], faz = ([v, f], n) => { g.player.scoped = false; for (let i = 0; i < n; i++) { f?.(); g.anda(1, v); } };
     for (const s of S) faz(s, 1200); for (const s of S) for (const t of S) if (s !== t) { faz(s, 30); faz(t, 9); } faz(S[0], 150); k.die(); faz(S[0], 1200); return l.n; };
@@ -230,6 +243,25 @@ if (process.argv.includes('--tabela')) for (const ms of [1, 33, 50, 80, 120]) li
   for (let i = 0; i < 400 && Math.abs(c.cur.time - fase) > 0.009; i++) anda(1);   // mesma fase da respiração
   let pior = ['', 0]; pose().forEach(([n, q], i) => { const d = q.angleTo(antes[i][1]) * G; if (d > pior[1]) pior = [n, d]; });
   regra('PT7', pior[1] <= 3 && Math.abs(lado() - ladoAntes) <= 3, `depois de girar, mirar para cima e ser atingido, o parado volta: osso mais longe ${pior[0]} ${pior[1].toFixed(1)}°, cano ${Math.abs(lado() - ladoAntes).toFixed(1)}° (≤3°, o de PT1)`); }
+// PT16: o quadril em dois ciclos de corrida
+const DOIS_CICLOS = Math.round(ciclo * 0.12), lugar = (o) => osso(o).getWorldPosition(V()), varre = (v) => Math.max(...v) - Math.min(...v);
+{ anda(150, 5.35); const alt = []; anda(DOIS_CICLOS, 5.35, false, () => alt.push(lugar('Hips').y * 100)); const passo = Math.max(...alt.slice(1).map((y, i) => Math.abs(y - alt[i])));
+  regra('PT16', passo <= 2.1 && varre(alt) <= 7.3, `correndo, o quadril muda no máximo ${passo.toFixed(1)} cm de um quadro para o outro (tira 0,4, corte 2,1) e sobe e desce ${varre(alt).toFixed(1)} cm (tira 2,4, corte 7,3)`); }
+// PT38
+{ const vistos = new Set(), fila = ['main.js'], troca = MUTANTES[mut];
+  while (fila.length) { const f = fila.pop(); if (vistos.has(f) || !fs.existsSync(`public/js/${f}`)) continue; vistos.add(f); let s = fs.readFileSync(`public/js/${f}`, 'utf8'); if (troca?.[1] === `js/${f}`) s = s.replace(troca[2], troca[3]); for (const [, x] of s.matchAll(/(?:^|\n)\s*(?:import|export)\s(?:[^;'"]*?from\s+)?['"]\.\/([^'"]+)['"]/g)) fila.push(x); }
+  regra('PT38', vistos.size > 100 && vistos.has('porte3p.js') && !vistos.has('porte-passada.js'), `dos ${vistos.size} módulos que o boot baixa, porte-passada.js ${vistos.has('porte-passada.js') ? 'está dentro' : 'está fora'}`); }
+// PT17: a linha dos ombros e o atraso da arma, pela fase da onda de um ciclo por passada
+{ const l = []; anda(150, 5.35); anda(DOIS_CICLOS, 5.35, false, () => { const o = lugar('LeftArm').sub(lugar('RightArm')), g = cano(); l.push([c.cur.time / c.cur.getClip().duration, Math.atan2(-o.z, o.x) * G, Math.atan2(g.x, g.z) * G]); });
+  const fase = (k) => { let a = 0, b = 0; for (const x of l) { a += x[k] * Math.cos(2 * Math.PI * x[0]); b += x[k] * Math.sin(2 * Math.PI * x[0]); } return Math.atan2(b, a) / 2 / Math.PI; }, atraso = (fase(2) - fase(1) + 1) % 1 * ciclo, om = varre(l.map((x) => x[1]));
+  regra('PT17', om >= 31 && atraso >= 33 && atraso <= ciclo / 4, `correndo, os ombros varrem ${om.toFixed(0)}° por ciclo (clipe cru 57°, corte 31°) e a arma vem ${atraso.toFixed(0)} ms depois (33 a ${(ciclo / 4).toFixed(0)})`); }
+// PT30: o cotovelo direito na corrida: o anel da malha não afina e a junta não entra no tronco
+{ const F = osso('RightForeArm'), jF = corpo.skeleton.bones.indexOf(F), jA = corpo.skeleton.bones.indexOf(osso('RightArm')), m = corpo.skeleton.boneInverses[jF].clone().multiply(corpo.bindMatrix), k = cmOsso(F), P = corpo.geometry.attributes.position, J = corpo.geometry.attributes.skinIndex, W = corpo.geometry.attributes.skinWeight, anel = [];
+  for (let i = 0; i < P.count; i++) { let w = 0; for (const e of ['getX', 'getY', 'getZ', 'getW']) if ([jF, jA].includes(J[e](i))) w += W[e](i); if (w >= 0.8 && Math.abs(V().fromBufferAttribute(P, i).applyMatrix4(m).y * k) < 2.2) anel.push(i); }
+  const raio = () => { const a = lugar('RightArm'), e = lugar('RightForeArm'), h = lugar('RightHand'), ex = e.clone().sub(a).normalize().add(h.sub(e).normalize()).normalize(), pts = anel.map(mundoV), c0 = pts.reduce((s, p) => s.add(p), V()).divideScalar(pts.length); return pts.reduce((s, p) => { p.sub(c0); return s + p.addScaledVector(ex, -p.dot(ex)).length() * 100 / pts.length; }, 0); };
+  const fora = () => { const o = lugar('RightArm'), lado = o.clone().sub(lugar('LeftArm')).setY(0).normalize(); return lugar('RightForeArm').sub(o).dot(lado) * 100; };
+  const r = [], f = []; anda(150, 5.35); anda(DOIS_CICLOS, 5.35, false, () => { r.push(raio()); f.push(fora()); });
+  regra('PT30', Math.min(...r) >= 2.9 && Math.min(...f) >= -3.8, `correndo, o anel do cotovelo direito tem ${Math.min(...r).toFixed(1)} a ${Math.max(...r).toFixed(1)} cm de raio (corte 2,9) e a junta fica ${Math.min(...f).toFixed(1)} a ${Math.max(...f).toFixed(1)} cm para fora do ombro (E3 3,0, E4 -10,5, corte -3,8)`); }
 // PT15: olho e rosto no quinto quadro depois do clique, vindo de cada velocidade
 { const l = []; for (const v of [2.4, 3.6, 5.35]) { anda(150, v); c.shoot(); anda(5, v); l.push(rostoNaMira()); anda(90, v); }
   regra('PT15', l.every(([y, f]) => Math.abs(y) <= 9 && f <= 3), `83 ms depois do tiro andando/trotando/correndo, o olho está ${l.map(([y]) => y.toFixed(1)).join('/')} cm acima da mira (≤9) e o rosto a ${l.map(([, f]) => f.toFixed(1)).join('/')} cm da coronha (≤3)`); }

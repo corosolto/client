@@ -9,21 +9,26 @@
  *   C7 armas      quantidade e variedade não abaixo da praca_poderes
  *   C8 honesto    colisor que alcança o corpo tem malha desenhada na face dele
  *   C9 peso       até 60 chamadas de desenho e 60 mil triângulos
+ *   C10 rotas     parte do caminho das vagas às bandeiras que passa fora do centro
+ *   C11 longas    linhas de tiro livres acima de 120 m entre pontos andáveis a cada 3 m
+ *   C12 mastros   mastro e pano de cada bandeira não atravessam o teto
  *
  * Referência de C1: brasilia-hd-maquete.json, gerado por brasilia-hd-maquete.mjs. Os números de
- * C3 e C6 são os da planta (folhas/planta-a.svg da mesma maquete).
+ * C3 e C6 são os da planta (folhas/planta-a.svg da mesma maquete). O piso de C10 é o meio entre
+ * as duas plantas medidas: 7,9% com as bandeiras em linha no centro, 48,3% com uma por rota.
+ * O teto de C11 é o meio entre 14.604 linhas com os oito muros e 24.672 sem os seis de sniper.
  *
  *   node tools/eval/brasilia-hd-check.mjs [--mutante=<nome>]   o mutante sai 0 se a cláusula acendeu */
 import { readFileSync } from 'node:fs';
 import { THREE, MAPS, initTextures, bootGame } from './harness.mjs';
-import { NASCIMENTOS, CAVAS } from '../../public/js/map_brasilia_hd_lugares.js';
+import { NASCIMENTOS, CAVAS, MUROS_FORA_DA_PLANTA } from '../../public/js/map_brasilia_hd_lugares.js';
 
 const ID = 'praca_poderes_hd', REFERENCIA = 'praca_poderes';
-const TOL = 0.3, PLANO = { oeste: 219, centro: 184, leste: 232 }, VISADA_MAX = 189, OLHO = 1.62;
+const TOL = 0.3, PLANO = { oeste: 219, centro: 184, leste: 232 }, VISADA_MAX = 189, OLHO = 1.62, FORA_MIN = 0.28, LONGA = 120, LONGAS_MAX = 19600;
 const TETO_CHAMADAS = 60, TETO_TRIANGULOS = 60000, DT = 1 / 60;
 const MUTANTES = {
   'lugar-deslocado': 'C1', 'giro-trocado': 'C1', 'escada-fechada': 'C2', 'nascer-preso': 'C2', 'rota-esticada': 'C3', 'bandeira-deslocada': 'C3',
-  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9',
+  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9', 'bandeiras-no-eixo': 'C10', 'muros-no-chao': 'C11', 'mastro-inteiro': 'C12',
 };
 const MUTANTE = (process.argv.find((a) => a.startsWith('--mutante=')) || '').slice(10);
 if (MUTANTE && !MUTANTES[MUTANTE]) { console.error(`mutante desconhecido: ${MUTANTE}`); process.exit(2); }
@@ -69,6 +74,12 @@ if (MUTANTE === 'rota-esticada') {
   mutou(n, 'faixa entre Candangos e Pombal');
 }
 if (MUTANTE === 'bandeira-deslocada') { const m = W.ctfPoints.find((p) => p.id === 'MID'); mutou(m, 'MID'); m.z += 12; }
+if (MUTANTE === 'bandeiras-no-eixo') { const laterais = W.ctfPoints.filter((p) => p.id !== 'MID'); mutou(laterais.length === 2, 'laterais'); Object.assign(laterais[0], { x: 5, z: -40 }); Object.assign(laterais[1], { x: -5, z: 40 }); }
+if (MUTANTE === 'muros-no-chao') {
+  const deSniper = (f) => { const p = f.malha.geometry.attributes.position; return f.lugar === 'muro-granito' && MUROS_FORA_DA_PLANTA.sniper.some(([x, z]) => Math.abs(p.getX(f.inicio) - x) < 4.1 && Math.abs(p.getZ(f.inicio) - z) < 0.4); };
+  mutou(faixas.filter(deSniper).length === 2 * MUROS_FORA_DA_PLANTA.sniper.length, 'muros de sniper'); mexeVertices(deSniper, (p, k) => p.setY(k, 0));
+}
+if (MUTANTE === 'mastro-inteiro') { const baixos = g.ctfPts.filter((p) => p.pole.scale.y < 1); mutou(baixos.length, 'mastros curtos'); for (const p of baixos) { p.pole.position.y += p.pole.geometry.parameters.height * (1 - p.pole.scale.y) / 2; p.pole.scale.y = 1; } }
 if (MUTANTE === 'nascer-exposto') { mutou(W.occluders.length, 'occluders'); W.occluders.length = 0; }
 if (MUTANTE === 'degrau-alto') { const gh = W.groundHeightAt; mutou(gh(41, 20) < -0.5, 'escada sul'); W.groundHeightAt = (x, z, y) => (x > 38 && x < 44 && z > 19 && z < 20 ? -1.7 : gh(x, z, y)); }
 /* Só tapa fora da linha em que o corpo anda: quem tem de acender é a varredura. */
@@ -108,7 +119,7 @@ for (const [lugar, ref] of Object.entries(maquete)) {
   }
 }
 cobra('C1', !erros.length, `${total} peças de ${Object.keys(maquete).length} lugares; pior desvio aceito ${pior.toFixed(3)} m, ${erros.length} fora${erros.slice(0, 12).map((e) => `\n     ${e}`).join('')}`);
-if (!MUTANTE) console.log(`     fora da planta A: ${[...new Set([...pecas.values()].map((p) => p.lugar))].filter((l) => !maquete[l]).join(', ') || 'nada'}`);
+if (!MUTANTE) console.log(`     fora da planta A: ${[...new Set([...pecas.values()].map((p) => p.lugar))].filter((l) => !maquete[l]).join(', ') || 'nada'}, ${Object.values(MUROS_FORA_DA_PLANTA).flat().length} muros de muro-granito`);
 
 /* ---------- C2 e C3 ---------- */
 const comprimento = (cam) => cam.slice(1).reduce((s, i, k) => s + Math.hypot(nodes[i].x - nodes[cam[k]].x, nodes[i].z - nodes[cam[k]].z), 0);
@@ -264,4 +275,38 @@ cobra('C8', faces > 1000 && !fantasmas.length, `${W.colliders.length} colisores,
 const doMapa = malhas;
 const triangulos = doMapa.reduce((s, m) => s + (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3 * (m.isInstancedMesh ? m.count : 1), 0);
 cobra('C9', doMapa.length <= TETO_CHAMADAS && triangulos <= TETO_TRIANGULOS, `${doMapa.length} chamadas de desenho e ${Math.round(triangulos)} triângulos (teto ${TETO_CHAMADAS} e ${TETO_TRIANGULOS})`);
+
+/* ---------- C10 ---------- */
+const ateLinha = (linha, x, z) => Math.min(...linha.slice(1).map(([bx, bz], k) => {
+  const [ax, az] = linha[k], t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2)));
+  return Math.hypot(x - ax - t * (bx - ax), z - az - t * (bz - az));
+}));
+const rotaDe = (x, z) => Object.entries(W.rotas).map(([r, linha]) => [ateLinha(linha, x, z), r]).sort((a, b) => a[0] - b[0])[0][1];
+const metros = { oeste: 0, centro: 0, leste: 0 };
+for (const vaga of Object.values(bases).flat()) for (const p of W.ctfPoints) (percorre([[vaga.x, vaga.z], [p.x, p.z]]) || []).forEach((i, k, cam) => {
+  if (k) { const a = nodes[cam[k - 1]], b = nodes[i]; metros[rotaDe((a.x + b.x) / 2, (a.z + b.z) / 2)] += Math.hypot(a.x - b.x, a.z - b.z); }
+});
+const andados = metros.oeste + metros.centro + metros.leste, partes = Object.fromEntries(Object.entries(metros).map(([r, m]) => [r, m / andados]));
+cobra('C10', 1 - partes.centro >= FORA_MIN, `das vagas às bandeiras: ${Object.entries(partes).map(([r, p]) => `${r} ${(p * 100).toFixed(1)}%`).join(', ')}; fora do centro ${((1 - partes.centro) * 100).toFixed(1)}%, piso ${(FORA_MIN * 100).toFixed(0)}%`);
+
+/* ---------- C11 ---------- */
+/* São 330 mil raios: os mutantes das outras cláusulas não precisam deles. */
+if (!MUTANTE || MUTANTES[MUTANTE] === 'C11') {
+  const naGrade = (v, min) => Math.round(v - min - 0.4) % 3 === 0;
+  const esparsos = andavel.filter((p) => naGrade(p.x, W.bounds.minX) && naGrade(p.z, W.bounds.minZ));
+  let longos = 0, longas = 0;
+  for (let i = 0; i < esparsos.length; i++) for (let j = i + 1; j < esparsos.length; j++) {
+    const a = esparsos[i], b = esparsos[j];
+    if (Math.hypot(a.x - b.x, a.z - b.z) < LONGA) continue;
+    longos++; if (livre(a, a.y + OLHO, b, b.y + OLHO)) longas++;
+  }
+  cobra('C11', longos > 100000 && longas <= LONGAS_MAX, `${longas} de ${longos} linhas acima de ${LONGA} m livres, teto ${LONGAS_MAX}`);
+}
+
+/* ---------- C12 ---------- */
+const furam = g.ctfPts.filter((p) => {
+  const chao = W.groundHeightAt(p.x, p.z), topo = Math.max(...[p.pole, p.flag].map((m) => m.position.y + m.scale.y * m.geometry.parameters.height / 2));
+  return [0, 0.9, 1.7].some((dx) => { raio.set(A.set(p.x + dx, chao + 0.3, p.z), B.set(0, 1, 0)); raio.near = 0; raio.far = topo - chao - 0.3; return raio.intersectObjects(malhas, false).length; });
+});
+cobra('C12', g.ctfPts.length === W.ctfPoints.length && !furam.length, `${g.ctfPts.length} mastros; atravessam o teto: ${furam.map((p) => p.label).join(', ') || 'nenhum'}`);
 encerra();

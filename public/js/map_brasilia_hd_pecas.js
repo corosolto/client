@@ -7,10 +7,10 @@ import { ehBaixa } from './mapquality.js';
 
 const PASTA = 'models/brasilia-hd/';
 const PECAS = [
-  'stf', 'planalto', 'congresso', 'casa-cha', 'espaco-lucio-costa', 'pombal', 'museu-cidade', 'panteao', 'pira', 'mastro',
-  'grade', 'balizador', 'lixeira', 'cone', 'placa', 'bueiro', 'tampa', 'bicicleta', 'caixas', 'cadeira',
-  'muro-granito', 'barreira', 'banco', 'sebe', 'canteiro', 'guarita', 'barraca', 'onibus', 'luminaria',
-  'palmeira-imperial', 'palmeira-imperial-medio', 'arvore-cerrado', 'arvore-cerrado-medio', 'arvore-cerrado-b', 'arvore-cerrado-b-medio', 'arvore-mata-a-medio', 'arvore-mata-a-longe', 'arvore-mata-b-medio', 'arvore-mata-b-longe', 'cinturao',
+  'stf.glb', 'planalto.glb', 'congresso.glb', 'casa-cha.glb', 'espaco-lucio-costa.glb', 'pombal.glb', 'museu-cidade.glb', 'panteao.glb', 'pira.glb', 'mastro.glb',
+  'grade.glb', 'balizador.glb', 'lixeira.glb', 'cone.glb', 'placa.glb', 'bueiro.glb', 'tampa.glb', 'bicicleta.glb', 'caixas.glb', 'cadeira.glb',
+  'muro-granito.glb', 'barreira.glb', 'banco.glb', 'sebe.glb', 'canteiro.glb', 'guarita.glb', 'barraca.glb', 'onibus.glb', 'luminaria.glb',
+  'palmeira-imperial.glb', 'palmeira-imperial-medio.glb', 'arvore-cerrado.glb', 'arvore-cerrado-medio.glb', 'arvore-cerrado-b.glb', 'arvore-cerrado-b-medio.glb', 'arvore-mata-a-medio.glb', 'arvore-mata-a-longe.glb', 'arvore-mata-b-medio.glb', 'arvore-mata-b-longe.glb', 'cinturao.glb',
 ];
 export const MANCHA = 'models/brasilia-hd/kit/chao-mancha.webp';
 
@@ -33,7 +33,7 @@ async function baixaAcervo() {
   const tenta = (arquivo, guarda) => guarda.catch((erro) => console.warn('[brasilia-hd]', arquivo, erro));
   await Promise.all([
     tenta('ceu', imagens.loadAsync(LOOK.praca_poderes_hd.sky).then((t) => { ceu = t.image; t.dispose(); })),
-    ...PECAS.map((id) => tenta(id, leitor.loadAsync(assetUrl(`${PASTA}${id}.glb`)).then((g) => { g.scene.updateMatrixWorld(true); cenas.set(id, g.scene); }))),
+    ...PECAS.map((arquivo) => tenta(arquivo, leitor.loadAsync(assetUrl(PASTA + arquivo)).then((g) => { g.scene.updateMatrixWorld(true); cenas.set(arquivo.slice(0, -4), g.scene); }))),
     ...[...pedidos].map(([arquivo, cor]) => tenta(arquivo, imagens.loadAsync(assetUrl(arquivo)).then((t) => {
       t.wrapS = t.wrapT = THREE.RepeatWrapping; t.flipY = false; t.anisotropy = 8; t.name = `hd-${arquivo.split('/').pop()}`;
       if (cor) t.colorSpace = THREE.SRGBColorSpace;

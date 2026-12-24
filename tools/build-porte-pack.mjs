@@ -20,6 +20,7 @@ const FONTES = Object.freeze([
   ['respiro', 'mixamo/pro-rifle-pack/idle'],
   ['cruzado', 'mixamo/loose/right-cover-sneak-w-rifle'],
   ['recarga', 'mixamo/loose/stop-walking-with-rifle'],
+  ['vitrine', 'mixamo/loose/stop-walking-with-rifle'],
 ]);
 const FPS = 30;
 const pack = await montarPack({ index, libraryDir, clipsOut, fontes: FONTES,
@@ -63,24 +64,55 @@ const CABECA_RETA = boneco().rot('Head');
 // `altura` e `lado` em graus (para cima e para a esquerda), `tomba` para o ombro direito
 const cabeca = (altura, lado = 0, tomba = 0) => gira(EIXOS.Y, lado).multiply(gira(EIXOS.X, -altura)).multiply(gira(V(0, 0, 1), tomba)).multiply(CABECA_RETA);
 
-/* CORRIDA: pernas e quadril do sprint. O tronco guarda só uma fração do balanço dele e a arma vai presa ao peito,
-   cano para cima, como em aprovadas/mandrake-fuzil-correndo-angulos.png. Os braços partem do clipe `cruzado`,
-   o único da biblioteca com o fuzil atravessado e o cano para cima (18° de altura, 64° de lado). */
-const CORRIDA = { balanco: 0.2, ergue: 14, cano: [19, 60, 10], punho: V(-0.03, -0.15, 0.18), apoio: V(0.022, 0.026, 0.20) };
+/* CORRIDA: passada do sprint, com o quadril numa onda só por passo (o clipe cru sobe 3 cm num quadro) e os pés onde o
+   clipe os põe. O tronco guarda uma fração do balanço dele e gira contra as pernas; a arma vai presa ao peito, cano para
+   cima, como em aprovadas/mandrake-fuzil-correndo-angulos.png, e chega um pouco depois do corpo: em video/tira-corrida.png
+   a boca do cano sobe 9 px por passo e o boné 5. Os braços partem do clipe `cruzado`, o único da biblioteca com o fuzil
+   atravessado e o cano para cima (18° de altura, 64° de lado).
+   `sobe` e `pesa` em metros, `atraso` em ciclos, ângulos em graus. */
+const CORRIDA = { balanco: 0.2, ergue: 14, cano: [19, 60, 10], punho: V(-0.03, -0.15, 0.18), apoio: V(0.022, 0.026, 0.20),
+  sobe: 0.024, giro: 14, tomba: 3.5, aceno: 2.5, segue: 0.5, atraso: 0.1, pesa: 0.014 };
 {
-  const b = boneco(), dur = duracao('sprint_rifle'), medias = {}, amostras = Object.fromEntries([...TRONCO].map((o) => [o, []]));
-  for (let i = 0; i < 32; i++) { b.poe(CLIPES.sprint_rifle, dur * i / 32); for (const o of TRONCO) amostras[o].push(b.rot(o)); }
+  const b = boneco(), dur = duracao('sprint_rifle'), medias = {}, amostras = Object.fromEntries([...TRONCO].map((o) => [o, []])), N = 32, quadril = [], pes = [];
+  for (let i = 0; i < N; i++) { b.poe(CLIPES.sprint_rifle, dur * i / N); for (const o of TRONCO) amostras[o].push(b.rot(o)); quadril.push(b.pos('Hips')); pes.push(b.pos('LeftFoot').z - b.pos('RightFoot').z); }
   for (const o of TRONCO) medias[o] = media(amostras[o]);
+  // fase da onda de `h` ciclos por passada, em ciclos: onde ela é máxima
+  const fase = (l, h) => { let c = 0, s = 0; l.forEach((v, i) => { const w = 2 * Math.PI * h * i / N; c += v * Math.cos(w); s += v * Math.sin(w); }); return Math.atan2(s, c) / (2 * Math.PI); };
+  const onda = (t, h, f) => Math.cos(2 * Math.PI * (h * t / dur - f));
+  const alto = quadril.reduce((a, p) => a + p.y, 0) / N, fSobe = fase(quadril.map((p) => p.y), 2), fPasso = fase(pes, 1);
   const alvo = Object.fromEntries([...COLUNA.map((o, i) => [o, (i + 1) / 3]), ['neck', 1], ['Head', 0.5]].map(([o, k]) => [o, gira(EIXOS.X, -CORRIDA.ergue * k).multiply(medias[o])]));
-  const tronco = (t) => { b.poe(CLIPES.sprint_rifle, t); for (const o of TRONCO) b.orienta(o, alvo[o].clone().multiply(medias[o].clone().invert().multiply(b.rot(o))).slerp(alvo[o], 1 - CORRIDA.balanco)); };
+  const peCerto = { falta: 0 }, V_REF = pack.metas.find((m) => m.nome === 'sprint_rifle').meta.speed;
+  // no apoio o pé do clipe cru anda mais devagar que o chão e escorrega: aqui ele acompanha a velocidade do catálogo
+  const pisa = Object.fromEntries(['Left', 'Right'].map((l) => {
+    const p = []; for (let i = 0; i < N; i++) { b.poe(CLIPES.sprint_rifle, dur * i / N); p.push(b.pos(`${l}ToeBase`)); }
+    const chao = Math.min(...p.map((v) => v.y)), peso = p.map((v) => 1 - suave((v.y - chao - 0.01) / 0.05)), volta = (i) => (i + 2 * N) % N, cruza = p.findIndex((v, i) => peso[i] > 0.9 && v.z >= 0 && p[volta(i + 1)].z < 0);
+    const dz = p.map((v, i) => { let d = i - cruza; if (d > N / 2) d -= N; if (d < -N / 2) d += N; return peso[i] * (p[cruza].z - V_REF * dur * d / N - v.z); });
+    return [l, (t) => { const x = t / dur * N, i = Math.floor(x); return dz[volta(i)] + (dz[volta(i + 1)] - dz[volta(i)]) * (x - i); }];
+  }));
+  const corpo = (t) => {
+    b.poe(CLIPES.sprint_rifle, t); const pe = ['Left', 'Right'].map((l) => [l, b.pos(`${l}Foot`).add(V(0, 0, pisa[l](t))), b.rot(`${l}Foot`)]), h = b.o('Hips'), p = b.pos('Hips');
+    p.y = alto + CORRIDA.sobe * onda(t, 2, fSobe); h.position.copy(h.parent.worldToLocal(p)); h.updateMatrixWorld(true);
+    for (const [l, onde, rot] of pe) peCerto.falta = Math.max(peCerto.falta, b.perna(l, onde, rot));
+    // ombro direito à frente com o pé esquerdo à frente; o aceno do tronco vem depois do quadril
+    const g = CORRIDA.giro * onda(t, 1, fPasso), z = CORRIDA.tomba * onda(t, 1, fPasso + 0.25), x = CORRIDA.aceno * onda(t, 2, fSobe + 0.35);
+    for (const [i, o] of [...COLUNA, 'neck', 'Head'].entries()) { const k = i < 3 ? (i + 1) / 3 : i === 3 ? 0.5 : 0, solto = alvo[o].clone().multiply(medias[o].clone().invert().multiply(b.rot(o))).slerp(alvo[o], 1 - CORRIDA.balanco);
+      b.orienta(o, gira(EIXOS.Y, g * k).multiply(gira(V(0, 0, 1), z * k)).multiply(gira(EIXOS.X, x * (i < 4 ? k : -0.6))).multiply(solto)); }
+    return g;
+  };
   const S = boneco(); S.poe(CLIPES.cruzado, 0.28);
   for (const o of COLUNA) S.orienta(o, alvo[o]);   // o corpo do `cruzado` no peito médio da corrida; ombros e braços vêm dele
-  const peito = S.pos('Spine'), q = arma(...CORRIDA.cano);
-  const d = S.direita(q, peito.clone().add(CORRIDA.punho), PEGADA);
-  const e = S.esquerda(CORRIDA.apoio, maoNaGuarda(20));
+  const q = arma(...CORRIDA.cano), d = S.direita(q, S.pos('Spine').add(CORRIDA.punho), PEGADA), e = S.esquerda(CORRIDA.apoio, maoNaGuarda(20));
   conta('corrida', d, e);
   const braços = ['Left', 'Right'].flatMap((l) => ['Shoulder', 'Arm', 'ForeArm', 'Hand'].map((o) => l + o)).map((o) => [o, S.o(o).quaternion.clone()]);
-  grava('sprint_rifle', b, dur, (t) => { tronco(t % dur); for (const [o, r] of braços) b.o(o).quaternion.copy(r); b.raiz.updateMatrixWorld(true); });
+  let meio = 0; for (let i = 0; i < N; i++) { corpo(dur * i / N); meio += b.pos('Spine').y / N; }
+  grava('sprint_rifle', b, dur, (t) => {
+    t %= dur; const antes = corpo((t - CORRIDA.atraso * dur + dur) % dur), vira = corpo(t);
+    for (const [o, r] of braços) b.o(o).quaternion.copy(r); b.raiz.updateMatrixWorld(true);
+    const peito = b.pos('Spine'), passo = CORRIDA.pesa * onda(t, 2, fSobe + CORRIDA.atraso * 2 + 0.12);
+    b.direita(gira(EIXOS.Y, antes * CORRIDA.segue * 0.4).multiply(q), peito.add(CORRIDA.punho.clone().applyAxisAngle(EIXOS.Y, antes * CORRIDA.segue * Math.PI / 180)).add(V(0, passo, 0)), PEGADA, { vira });
+    b.esquerda(CORRIDA.apoio, maoNaGuarda(20), { vira });
+  });
+  console.log(`  corrida: quadril ${(alto * 100).toFixed(1)} ± ${CORRIDA.sobe * 100} cm, perna falta ${(peCerto.falta * 100).toFixed(1)} cm`);
 }
 // dedos por baixo do guarda-mão, atravessados, `cruza`° para a frente: a mesma base de MAO_NA_GUARDA no jogo
 function maoNaGuarda(cruza) {
@@ -95,16 +127,20 @@ const RESPIRA = /^(Spine|Spine01|Spine02|neck|Head|LeftShoulder|RightShoulder)$/
 // `lado`: para onde o peito aponta (o do clipe aponta 40° para a direita do corpo); `frente`: quanto ele inclina
 const postura = (b, [lado, frente]) => { b.poe(CLIPES.idle_baixo, QUADRO_BAIXO_S); const volta = gira(EIXOS.Y, lado + 40).multiply(gira(EIXOS.X, frente)); for (const [i, o] of COLUNA.entries()) b.orienta(o, Q().slerp(volta, (i + 1) / 3).multiply(b.rot(o))); b.orienta('neck', b.rot('neck')); b.orienta('Head', CABECA_RETA); };
 const punhoEm = (b, cm) => b.pos('Spine').add(V(...cm).multiplyScalar(0.01));
-{
+const respira = (nome, { peito, cano, punho, apoio }, rosto = CABECA_RETA) => {
   const b = boneco(), q = Q(), q0 = Q();
-  postura(b, PARADO.peito);
-  conta('parado', b.direita(arma(...PARADO.cano), punhoEm(b, PARADO.punho), PEGADA, { abre: 0.08 }), b.esquerda(PARADO.apoio, maoNaGuarda(20), { abre: 0.06 }));
+  postura(b, peito); b.orienta('Head', rosto);
+  conta(nome, b.direita(arma(...cano), punhoEm(b, punho), PEGADA, { abre: 0.08 }), b.esquerda(apoio, maoNaGuarda(20), { abre: 0.06 }));
   const pose = new Map([...b.ossos].map(([n, o]) => [n, o.quaternion.clone()]));
-  grava('idle_baixo', b, duracao('respiro'), (t) => {
+  grava(nome, b, duracao('respiro'), (t) => {
     for (const [n, r] of pose) b.o(n).quaternion.copy(r);
     for (const [chave, le] of CLIPES.respiro) { const [o, canal] = chave.split('.'); if (canal === 'rotation' && RESPIRA.test(o)) b.o(o).quaternion.multiply(q0.fromArray(le(0)).invert().multiply(q.fromArray(le(t)))).normalize(); }
   });
-}
+};
+respira('idle_baixo', PARADO);
+/* VITRINE: o parado do lobby, com o fuzil atravessado no peito e o cano para cima, na diagonal que a tela já mostrava. */
+const VITRINE = { peito: [-26, 2], cano: [15, 57, 0], punho: [-2, -18.5, 21], apoio: CORRIDA.apoio };
+respira('vitrine', VITRINE, cabeca(0, 4));
 
 /* MIRA: o corpo é o do idle mirando; a cabeça desce sobre a coronha e a arma sobe até a alça ficar na frente do olho
    direito, como em aprovadas/mandrake-fuzil-mirando-angulos.png (olho 13 px acima da linha da mira, 20 cm atrás da alça).
@@ -165,7 +201,7 @@ const maoCom = (dedos, palma) => { const y = V(...dedos).normalize(), x = y.clon
 for (const n of ['respiro', 'cruzado']) anim(n).dispose();
 await pack.doc.transform(prune(), unpartition());
 const saida = path.resolve('public/models/anims/porte.glb');
-const nomes = await gravarPack(pack, saida, ['sprint_rifle', 'idle_baixo', 'idle_mira', 'recarga']);
+const nomes = await gravarPack(pack, saida, ['sprint_rifle', 'idle_baixo', 'idle_mira', 'recarga', 'vitrine']);
 const bytes = fs.statSync(saida).size;
 fs.writeFileSync('public/models/anims/porte.SOURCES.md', `# SOURCES — models/anims/porte.glb\n\n`
   + `Clipes de porte do fuzil em 3ª pessoa no esqueleto meshy-28 (${bytes} bytes, ${nomes.length} clipes). `
@@ -173,8 +209,8 @@ fs.writeFileSync('public/models/anims/porte.SOURCES.md', `# SOURCES — models/a
   + `O jogo adapta cada clipe ao corpo no primeiro uso.\n\n## Catálogo\n\n| Clipe no pack | ID do catálogo | O que vem dele |\n|---|---|---|\n`
   + `| sprint_rifle | mixamo/pro-rifle-pack/sprint-forward | pernas, quadril e o balanço reduzido do tronco |\n`
   + `| sprint_rifle | mixamo/loose/right-cover-sneak-w-rifle | de onde partem ombros e braços, com o fuzil atravessado |\n`
-  + `| idle_baixo, recarga | mixamo/loose/stop-walking-with-rifle, quadro de ${QUADRO_BAIXO_S} s | pés, quadril e tronco |\n`
-  + `| idle_baixo, idle_mira | mixamo/pro-rifle-pack/idle | respiração do tronco |\n`
+  + `| idle_baixo, recarga, vitrine | mixamo/loose/stop-walking-with-rifle, quadro de ${QUADRO_BAIXO_S} s | pés, quadril e tronco |\n`
+  + `| idle_baixo, idle_mira, vitrine | mixamo/pro-rifle-pack/idle | respiração do tronco |\n`
   + `| idle_mira | mixamo/pro-rifle-pack/idle-aiming | corpo mirando e a pegada da mão direita |\n\n`
   + `Braços, cabeça e a posição da arma são compostos em \`tools/porte-pose.mjs\` sobre as pranchas aprovadas.\n\n` + LICENCAS.split('\n').filter((l) => !l.includes('ual/*')).join('\n'));
 console.log(`PORTE-PACK ✓ ${nomes.join(', ')}, ${bytes} bytes`);
