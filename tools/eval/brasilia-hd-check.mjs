@@ -1,0 +1,248 @@
+/* brasilia-hd-check.mjs: a Praça HD está na planta A, liga os dois times e segura a visada?
+ *
+ *   C1 planta     cada peça da maquete existe na malha desenhada, a até 0,3 m em cada face
+ *   C2 rotas      cada vaga de nascimento chega às três bandeiras e à outra base pelas três rotas
+ *   C3 medidas    rotas a até 10% de 219/184/232 m; bandeira do meio equidistante a menos de 5%
+ *   C4 nascer     nenhuma vaga vê vaga do outro time
+ *   C5 desníveis  o corpo do jogo desce e sobe as escadas, a trincheira e o pódio
+ *   C6 visada     a maior linha de tiro livre não passa dos 189 m da planta
+ *   C7 armas      quantidade e variedade não abaixo da praca_poderes
+ *   C8 honesto    colisor que alcança o corpo tem malha desenhada na face dele
+ *   C9 peso       até 60 chamadas de desenho e 60 mil triângulos
+ *
+ * Referência de C1: brasilia-hd-maquete.json, gerado por brasilia-hd-maquete.mjs. Os números de
+ * C3 e C6 são os da planta (folhas/planta-a.svg da mesma maquete).
+ *
+ *   node tools/eval/brasilia-hd-check.mjs [--mutante=<nome>]   o mutante sai 0 se a cláusula acendeu */
+import { readFileSync } from 'node:fs';
+import { THREE, MAPS, initTextures, bootGame } from './harness.mjs';
+
+const ID = 'praca_poderes_hd', REFERENCIA = 'praca_poderes';
+const TOL = 0.3, PLANO = { oeste: 219, centro: 184, leste: 232 }, VISADA_MAX = 189, OLHO = 1.62;
+const TETO_CHAMADAS = 60, TETO_TRIANGULOS = 60000, DT = 1 / 60;
+const MUTANTES = {
+  'lugar-deslocado': 'C1', 'giro-trocado': 'C1', 'escada-fechada': 'C2', 'rota-esticada': 'C3', 'bandeira-deslocada': 'C3',
+  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9',
+};
+const MUTANTE = (process.argv.find((a) => a.startsWith('--mutante=')) || '').slice(10);
+if (MUTANTE && !MUTANTES[MUTANTE]) { console.error(`mutante desconhecido: ${MUTANTE}`); process.exit(2); }
+
+const vermelhas = new Set();
+const cobra = (id, ok, texto) => { if (!ok) vermelhas.add(id); if (!ok || !MUTANTE) console.log(`${ok ? '✓' : '✗'} ${id} ${texto}`); };
+const encerra = () => {
+  if (!MUTANTE) { console.log(vermelhas.size ? `REPROVADO: ${[...vermelhas].join(', ')}` : 'APROVADO'); process.exit(vermelhas.size ? 1 : 0); }
+  const mordeu = vermelhas.has(MUTANTES[MUTANTE]);
+  console.log(mordeu ? `mutante ${MUTANTE}: ${MUTANTES[MUTANTE]} acendeu` : `MUTANTE CEGO: ${MUTANTE} não acendeu ${MUTANTES[MUTANTE]}`);
+  process.exit(mordeu ? 0 : 1);
+};
+const mutou = (n, oque) => { if (!n) { console.error(`MUTANTE NÃO APLICOU: ${MUTANTE} (${oque})`); process.exit(2); } };
+
+if (!MAPS[ID]) { cobra('C1', false, `mapa ${ID} fora do registro`); encerra(); }
+const textures = initTextures();
+const g = bootGame(ID, { textures, ctf: true, seed: 24122, bots: 4 });
+const W = g.world, { nodes, adj } = W.waypoints;
+W.root.updateMatrixWorld(true);
+const malhas = []; W.root.traverse((o) => { if (o.isMesh) malhas.push(o); });
+const faixas = malhas.flatMap((m) => (m.userData.faixas || []).map((f) => ({ ...f, malha: m })));
+
+/* ---------- mutações no objeto real ---------- */
+const mexeVertices = (filtro, fn) => {
+  let n = 0;
+  for (const f of faixas.filter(filtro)) { const p = f.malha.geometry.attributes.position; for (let k = f.inicio; k < f.inicio + f.total; k++) { fn(p, k); n++; } }
+  return n;
+};
+if (MUTANTE === 'lugar-deslocado') mutou(mexeVertices((f) => f.lugar === 'museu-cidade', (p, k) => p.setX(k, p.getX(k) + 0.5)), 'museu-cidade');
+if (MUTANTE === 'giro-trocado') mutou(mexeVertices((f) => f.lugar === 'muro-granito' && f.peca < 2, (p, k) => p.setZ(k, 2 * -24 - p.getZ(k))), 'muro-granito');
+if (MUTANTE === 'escada-fechada') {
+  let n = 0;
+  const noSul = (i) => nodes[i].x > 38 && nodes[i].x < 44 && nodes[i].z > 17 && nodes[i].z < 23;
+  adj.forEach((l, i) => { const fica = l.filter((j) => !noSul(i) && !noSul(j)); n += l.length - fica.length; adj[i] = fica; });
+  mutou(n, 'arestas da escada sul');
+}
+if (MUTANTE === 'rota-esticada') {
+  let n = 0;
+  const naFaixa = (i) => Math.abs(nodes[i].x) < 27 && nodes[i].z > -34 && nodes[i].z < -28;
+  adj.forEach((l, i) => { const fica = l.filter((j) => !naFaixa(i) && !naFaixa(j)); n += l.length - fica.length; adj[i] = fica; });
+  mutou(n, 'faixa entre Candangos e Pombal');
+}
+if (MUTANTE === 'bandeira-deslocada') { const m = W.ctfPoints.find((p) => p.id === 'MID'); mutou(m, 'MID'); m.z += 12; }
+if (MUTANTE === 'nascer-exposto') { mutou(W.occluders.length, 'occluders'); W.occluders.length = 0; }
+if (MUTANTE === 'degrau-alto') { const gh = W.groundHeightAt; mutou(gh(41, 20) < -0.5, 'escada sul'); W.groundHeightAt = (x, z, y) => (x > 38 && x < 44 && z > 19 && z < 20 ? -1.7 : gh(x, z, y)); }
+if (MUTANTE === 'visada-aberta') { const antes = W.occluders.length; W.occluders = W.occluders.filter((o) => !/escuro|sebe|baixo|branco|blindado/.test(o.name)); mutou(antes - W.occluders.length, 'occluders por nome'); }
+if (MUTANTE === 'pegada-gorda') { const c = W.colliders.filter((k) => k.lugar === 'luminaria' && k.maxY > 5); mutou(c.length, 'postes'); for (const k of c) { k.minX -= 0.6; k.maxX += 0.6; } }
+if (MUTANTE === 'malha-solta') { const antes = malhas.length; for (let k = 0; k < 60; k++) { const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), malhas[0].material); W.root.add(m); malhas.push(m); } mutou(malhas.length - antes, 'malhas'); }
+
+/* ---------- C1 ---------- */
+const maquete = JSON.parse(readFileSync(new URL('./brasilia-hd-maquete.json', import.meta.url))).lugares;
+const pecas = new Map();
+const v = new THREE.Vector3();
+for (const f of faixas) {
+  const chave = `${f.lugar}/${f.peca}`, p = f.malha.geometry.attributes.position;
+  if (!pecas.has(chave)) pecas.set(chave, { lugar: f.lugar, caixa: new THREE.Box3(), pontos: new Map() });
+  const alvo = pecas.get(chave);
+  for (let k = f.inicio; k < f.inicio + f.total; k++) { v.fromBufferAttribute(p, k).applyMatrix4(f.malha.matrixWorld); alvo.caixa.expandByPoint(v); alvo.pontos.set(`${v.x.toFixed(3)},${v.y.toFixed(3)},${v.z.toFixed(3)}`, [v.x, v.z]); }
+}
+const covariancia = (pontos) => { const l = [...pontos.values()], n = l.length, mx = l.reduce((s, p) => s + p[0], 0) / n, mz = l.reduce((s, p) => s + p[1], 0) / n; return l.reduce((s, p) => s + p[0] * p[1], 0) / n - mx * mz; };
+const desvio = ({ caixa: b }, q) => Math.max(...[b.min.x - q[1], b.min.y - q[2], b.min.z - q[3], b.max.x - q[4], b.max.y - q[5], b.max.z - q[6]].map(Math.abs));
+let total = 0, pior = 0;
+const erros = [];
+for (const [lugar, ref] of Object.entries(maquete)) {
+  const minhas = [...pecas.values()].filter((p) => p.lugar === lugar);
+  if (!minhas.length) { erros.push(`${lugar}: ausente`); continue; }
+  ref.pecas.forEach((q, k) => {
+    total++;
+    const [d, p] = minhas.map((m) => [desvio(m, q), m]).sort((a, b) => a[0] - b[0])[0];
+    if (d > TOL) erros.push(`${lugar} ${q[0]} [${q.slice(1).join(' ')}]: ${d.toFixed(2)} m`); else pior = Math.max(pior, d);
+    const giro = ref.giros[k];
+    if (d <= TOL && giro && p.pontos.size === 8 && Math.abs(covariancia(p.pontos) - giro) > Math.max(0.05, Math.abs(giro) * 0.3)) erros.push(`${lugar} ${q[0]} [${q.slice(1).join(' ')}]: girada para o lado errado`);
+  });
+  for (const [x, z] of ref.pes) {
+    total++;
+    const d = Math.min(...minhas.filter((m) => m.caixa.min.y < 0.1).map((m) => Math.hypot((m.caixa.min.x + m.caixa.max.x) / 2 - x, (m.caixa.min.z + m.caixa.max.z) / 2 - z)));
+    if (!(d <= TOL)) erros.push(`${lugar} pé [${x} ${z}]: ${d.toFixed(2)} m`); else pior = Math.max(pior, d);
+  }
+}
+cobra('C1', !erros.length, `${total} peças de ${Object.keys(maquete).length} lugares; pior desvio aceito ${pior.toFixed(3)} m, ${erros.length} fora${erros.slice(0, 12).map((e) => `\n     ${e}`).join('')}`);
+if (!MUTANTE) console.log(`     fora da planta A: ${[...new Set([...pecas.values()].map((p) => p.lugar))].filter((l) => !maquete[l]).join(', ') || 'nada'}`);
+
+/* ---------- C2 e C3 ---------- */
+const comprimento = (cam) => cam.slice(1).reduce((s, i, k) => s + Math.hypot(nodes[i].x - nodes[cam[k]].x, nodes[i].z - nodes[cam[k]].z), 0);
+const perto = (x, z) => W.nearestWaypoint(x, z, W.groundHeightAt(x, z));
+function percorre(pontos) {
+  const cam = [perto(...pontos[0])];
+  for (const p of pontos.slice(1)) {
+    const alvo = perto(...p), trecho = W.findPath(cam.at(-1), alvo);
+    if (trecho.at(-1) !== alvo || trecho.some((n, k) => k && !adj[trecho[k - 1]].includes(n)) || Math.hypot(nodes[alvo].x - p[0], nodes[alvo].z - p[1]) > 3) return null;
+    cam.push(...trecho.slice(1));
+  }
+  return cam;
+}
+/* Contornar a rota não é andar por ela: cada nó fica perto do traçado da planta. */
+const DESVIO_ROTA = 7;
+const noTracado = (i, plano) => plano.slice(1).some(([bx, bz], k) => {
+  const [ax, az] = plano[k], t = Math.max(0, Math.min(1, ((nodes[i].x - ax) * (bx - ax) + (nodes[i].z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2)));
+  return Math.hypot(nodes[i].x - ax - t * (bx - ax), nodes[i].z - az - t * (bz - az)) <= DESVIO_ROTA;
+});
+const bases = { E: W.spawns.E, B: W.spawns.B }, bandeira = (id) => { const p = W.ctfPoints.find((q) => q.id === id); return [p.x, p.z]; };
+const semCaminho = [];
+for (const [time, vagas] of Object.entries(bases)) for (const vaga of vagas) {
+  const outra = bases[time === 'E' ? 'B' : 'E'];
+  for (const p of W.ctfPoints) if (!percorre([[vaga.x, vaga.z], [p.x, p.z]])) semCaminho.push(`${time}(${vaga.x}) até ${p.label}`);
+  for (const [rota, plano] of Object.entries(W.rotas)) {
+    const miolo = plano.slice(1, -1), ida = time === 'E' ? miolo : [...miolo].reverse();
+    const cam = percorre([[vaga.x, vaga.z], ...ida]);
+    if (!cam || !cam.every((i) => noTracado(i, [...plano, ...vagas.map((q) => [q.x, q.z]), plano[0]]))) { semCaminho.push(`${time}(${vaga.x}) pela rota ${rota}`); continue; }
+    for (const destino of outra) if (!percorre([ida.at(-1), [destino.x, destino.z]])) semCaminho.push(`${time}(${vaga.x}) rota ${rota} até a vaga ${destino.x}`);
+  }
+}
+const pares = Object.values(bases).reduce((s, b) => s + b.length, 0);
+cobra('C2', !semCaminho.length, `${pares} vagas x ${W.ctfPoints.length} bandeiras x ${Object.keys(W.rotas).length} rotas, ${nodes.length} nós; ${semCaminho.length} sem caminho${semCaminho.slice(0, 6).map((e) => `\n     ${e}`).join('')}`);
+for (const [rota, alvo] of Object.entries(PLANO)) {
+  const cam = percorre(W.rotas[rota]), m = cam ? comprimento(cam) : NaN;
+  cobra('C3', Math.abs(m - alvo) <= alvo * 0.1, `rota ${rota}: ${m.toFixed(1)} m (planta ${alvo}, ${((m / alvo - 1) * 100).toFixed(1)}%)`);
+}
+const media = (vagas) => vagas.reduce((s, q) => s + (comprimento(percorre([[q.x, q.z], bandeira('MID')]) || [0]) || NaN), 0) / vagas.length;
+const [dE, dB] = [media(bases.E), media(bases.B)];
+cobra('C3', Math.abs(dE - dB) / Math.max(dE, dB) < 0.05, `bandeira do meio: norte ${dE.toFixed(1)} m, sul ${dB.toFixed(1)} m (${(Math.abs(dE - dB) / Math.max(dE, dB) * 100).toFixed(1)}%)`);
+
+/* ---------- C4 ---------- */
+const A = new THREE.Vector3(), B = new THREE.Vector3(), raio = new THREE.Raycaster();
+const livre = (a, ya, b, yb) => { A.set(a.x, ya, a.z); B.set(b.x, yb, b.z); const d = A.distanceTo(B); raio.set(A, B.sub(A).normalize()); raio.near = 0; raio.far = d; return !g._raioBloqueado(raio); };
+let veem = 0;
+for (const a of bases.E) for (const b of bases.B) for (const h of [0.3, 1.1, OLHO]) {
+  const ya = W.groundHeightAt(a.x, a.z), yb = W.groundHeightAt(b.x, b.z);
+  if (livre(a, ya + OLHO, b, yb + h) || livre(b, yb + OLHO, a, ya + h)) veem++;
+}
+cobra('C4', !veem, `${bases.E.length * bases.B.length} pares de vagas em 3 alturas: ${veem} com visada`);
+
+/* ---------- C5 ---------- */
+const corpo = g.player;
+function anda(pontos) {
+  const [x0, z0] = pontos[0], y = [];
+  corpo.pos.set(x0, W.groundHeightAt(x0, z0), z0); corpo.vel.set(0, 0, 0);
+  Object.assign(corpo, { alive: true, grounded: true, mantle: null, yaw: 0, pitch: 0, crouchF: 0, scoped: false, weapon: 'knife', _spaceHeld: false, jumpBufferedUntil: 0, coyoteUntil: 0 });
+  for (const [x, z] of pontos.slice(1)) {
+    const limite = Math.ceil((Math.hypot(x - corpo.pos.x, z - corpo.pos.z) / 3 + 1) / DT);
+    let t = 0;
+    for (; t < limite && Math.hypot(x - corpo.pos.x, z - corpo.pos.z) > 0.25; t++) {
+      const dx = x - corpo.pos.x, dz = z - corpo.pos.z, d = Math.hypot(dx, dz);
+      g.time += DT; g._moveEntity(corpo, { ax: dx / d, az: dz / d, shift: false, jump: false }, DT);
+    }
+    if (t === limite) return `parou em ${corpo.pos.toArray().map((c) => c.toFixed(1)).join(' ')}`;
+    y.push(corpo.pos.y);
+  }
+  return y;
+}
+for (const [nome, ida, fundo] of [
+  ['Casa de Chá, escada norte', [[41, -26], [41, -13]], -1.7], ['Casa de Chá, escada sul', [[41, 26], [41, 13]], -1.7],
+  ['trincheira do Lúcio Costa', [[-28, -15], [-28, -4.2]], -3.6], ['rampa do STF', [[-5, 58], [-5, 73]], 1.2],
+  ['escada oeste do STF', [[-24, 81.75], [-17, 81.75]], 1.2], ['escada leste do STF', [[24, 81.75], [17, 81.75]], 1.2],
+]) {
+  const r = anda([...ida, ida[0]]);
+  cobra('C5', Array.isArray(r) && Math.abs(r[0] - fundo) < 0.1 && Math.abs(r[1]) < 0.1, `${nome}: ${Array.isArray(r) ? `${r.map((c) => c.toFixed(2)).join(' e volta a ')} m` : r}`);
+}
+
+/* ---------- C6 ---------- */
+const andavel = [], sonda = new THREE.Vector3(), PASSO = 1, DESDE = 186;
+for (let x = W.bounds.minX + 0.4; x < W.bounds.maxX; x += PASSO) for (let z = W.bounds.minZ + 0.4; z < W.bounds.maxZ; z += PASSO) {
+  const y = W.groundHeightAt(x, z); sonda.set(x, y, z); g._collide(sonda, 0.38);
+  if (Math.hypot(sonda.x - x, sonda.z - z) > 1e-3) continue;
+  const n = nodes[W.nearestWaypoint(x, z, y)];
+  if (Math.hypot(n.x - x, n.z - z) < 3.2 && Math.abs(n.y - y) < 0.5) andavel.push({ x, y, z });
+}
+const maiorAcima = (piso) => {
+  const pares = [];
+  for (let i = 0; i < andavel.length; i++) for (let j = i + 1; j < andavel.length; j++) { const d = Math.hypot(andavel[i].x - andavel[j].x, andavel[i].z - andavel[j].z); if (d > piso) pares.push([d, andavel[i], andavel[j]]); }
+  return pares.sort((a, b) => b[0] - a[0]).find(([, a, b]) => livre(a, a.y + OLHO, b, b.y + OLHO));
+};
+const maior = maiorAcima(DESDE) || maiorAcima(DESDE - 16);
+cobra('C6', maior && maior[0] <= VISADA_MAX, maior ? `maior visada livre ${maior[0].toFixed(1)} m, de (${maior[1].x.toFixed(0)}, ${maior[1].z.toFixed(0)}) a (${maior[2].x.toFixed(0)}, ${maior[2].z.toFixed(0)}), em ${andavel.length} pontos a cada ${PASSO} m; teto ${VISADA_MAX}` : `nenhuma visada acima de ${DESDE - 16} m: amostra suspeita`);
+
+/* ---------- C7 ---------- */
+/* O Game tira as armas soltas do mapa fora do modo Javaporcos: conta-se o que o mapa declara e o armário. */
+const declaradas = (id) => (MAPS[id].build(new THREE.Scene(), textures).pickups || []);
+const arsenal = (jogo, soltas) => [...soltas, ...(jogo.drops || [])].map((p) => p.weapon);
+const referencia = arsenal(bootGame(REFERENCIA, { textures, ctf: true, seed: 24122, bots: 4 }), declaradas(REFERENCIA));
+const soltas = declaradas(ID);
+let minhas = arsenal(g, soltas);
+if (MUTANTE === 'menos-armas') { mutou(minhas.length, 'armas'); minhas = minhas.slice(0, referencia.length - 1); }
+const semTipo = [...new Set(referencia)].filter((k) => !minhas.includes(k));
+const porRota = Object.fromEntries(Object.keys(W.rotas).map((r) => [r, soltas.filter((p) => p.rota === r).length]));
+cobra('C7', minhas.length >= referencia.length && !semTipo.length && new Set(minhas).size >= new Set(referencia).size, `${minhas.length} armas de ${new Set(minhas).size} tipos (${REFERENCIA}: ${referencia.length} de ${new Set(referencia).size})${semTipo.length ? `; faltam ${semTipo.join(', ')}` : ''}`);
+cobra('C7', Object.values(porRota).every((n) => n >= 6), `armas espalhadas por rota: ${JSON.stringify(porRota)}`);
+
+/* ---------- C8 ---------- */
+const DENTRO = W.bounds, fantasmas = [];
+/* Face virada para dentro de outro colisor do mesmo lugar não é parede para ninguém. */
+const dentroDeOutro = (c, x, z) => W.colliders.some((k) => k !== c && k.lugar === c.lugar && !k.ry && x > k.minX && x < k.maxX && z > k.minZ && z < k.maxZ && k.minY < c.maxY && k.maxY > c.minY);
+let faces = 0;
+for (const c of W.colliders) {
+  const cx = c.cx ?? (c.minX + c.maxX) / 2, cz = c.cz ?? (c.minZ + c.maxZ) / 2, hx = c.hx ?? (c.maxX - c.minX) / 2, hz = c.hz ?? (c.maxZ - c.minZ) / 2, cos = c.cos ?? 1, sin = c.sin ?? 0;
+  let vazias = 0, olhadas = 0;
+  for (const [nx, nz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (const t of [-0.7, 0, 0.7]) {
+    const lx = nx ? nx * hx : t * hx, lz = nz ? nz * hz : t * hz;
+    const mundo = (a, b) => [cx + a * cos + b * sin, cz - a * sin + b * cos];
+    const [px, pz] = mundo(lx, lz), [ox, oz] = mundo(lx + nx * 0.4, lz + nz * 0.4);
+    if (dentroDeOutro(c, ox, oz)) continue;
+    if (ox < DENTRO.minX || ox > DENTRO.maxX || oz < DENTRO.minZ || oz > DENTRO.maxZ) continue;
+    const chao = W.groundHeightAt(ox, oz), y0 = Math.max(c.minY, chao + 0.3), y1 = Math.min(c.maxY, chao + 1.5);
+    if (y1 - y0 < 0.05) continue;
+    olhadas++;
+    let achou = false;
+    for (const f of [0.08, 0.2, 0.35, 0.5, 0.65, 0.8, 0.92]) {
+      const y = y0 + (y1 - y0) * f;
+      raio.set(A.set(ox, y, oz), B.set(px - ox, 0, pz - oz).normalize()); raio.near = 0; raio.far = 0.8;
+      if (raio.intersectObjects(malhas, false).length) { achou = true; break; }
+    }
+    if (!achou) vazias++;
+  }
+  faces += olhadas;
+  if (olhadas && vazias / olhadas > 0.34) fantasmas.push(`${c.lugar} (${cx.toFixed(1)}, ${cz.toFixed(1)}): ${vazias} de ${olhadas}`);
+}
+cobra('C8', faces > 1000 && !fantasmas.length, `${W.colliders.length} colisores, ${faces} pontos de face; ${fantasmas.length} sem malha${fantasmas.slice(0, 8).map((e) => `\n     ${e}`).join('')}`);
+
+/* ---------- C9 ---------- */
+const doMapa = malhas;
+const triangulos = doMapa.reduce((s, m) => s + (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3 * (m.isInstancedMesh ? m.count : 1), 0);
+cobra('C9', doMapa.length <= TETO_CHAMADAS && triangulos <= TETO_TRIANGULOS, `${doMapa.length} chamadas de desenho e ${Math.round(triangulos)} triângulos (teto ${TETO_CHAMADAS} e ${TETO_TRIANGULOS})`);
+encerra();
