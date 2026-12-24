@@ -3,6 +3,7 @@
 import { createHash } from 'node:crypto';
 import * as arnes from '../harness.mjs';
 import { ligaTela } from './tela.mjs';
+import { jogadorPorToque, ligaToque } from './toque.mjs';
 
 /* A base pode ser de antes do hud-partida.js, quando o Game montava o próprio HUD. */
 const { Game, PCHAR, montaHud, renderer, seedRandom, sfx } = arnes;
@@ -15,6 +16,7 @@ export const CENARIOS = Object.freeze([
   Object.freeze({ nome: 'javaporcos', mapId: 'invasao_javaporcos' }),
   Object.freeze({ nome: 'flavio', mapId: 'operacao_flavio' }),
   Object.freeze({ nome: 'jogador', mapId: 'praca_poderes', jogador: true, segundos: 130 }),
+  Object.freeze({ nome: 'toque', mapId: 'praca_poderes', toque: true, segundos: 90 }),
 ]);
 
 export function sorteioComSemente(semente) {
@@ -65,17 +67,17 @@ const quadro = (g) => JSON.stringify({ estado: g.state, placar: placar(g), corpo
 /* `embrulha` recebe o fluxo da regra e devolve o que o Game vai usar: é por onde os mutantes entram.
    Com `tela`, devolve também o que o HUD mostrou: `agora` é o quadro da amostra e `entreAmostras` resume os outros.
    `aoCriar` recebe o Game antes do start e `aoQuadro` depois de cada update. */
-export function jogarPartida({ mapId, ctf = false, jogador = false, segundos: duracao }, {
+export function jogarPartida({ mapId, ctf = false, jogador = false, toque = false, segundos: duracao }, {
   textures, tela = false, regra = 7, visual = 1, segundos = 40, embrulha = (fluxo) => fluxo, aoEvento = null, aoCriar = null, aoQuadro = null,
 }) {
   let sorteios = 0;
-  const pagina = tela ? ligaTela() : null;
+  const pagina = tela ? ligaTela() : null, dedos = toque ? ligaToque() : null;
   const fluxo = embrulha(sorteioComSemente(regra));
   seedRandom(visual);
   const game = new Game({
     renderer, textures, sfx, montaHud, settings: { bots: 4, quality: 'low', difficulty: 'normal', sens: 1 },
     playerCharId: PCHAR, playerTeam: 'E', playerFaction: 'E', enemyFaction: 'B', nickname: 'SIM',
-    mapId, ctf, testMode: true, onQuit() {}, onMatchEnd() {},
+    mapId, ctf, mobile: toque, testMode: true, onQuit() {}, onMatchEnd() {},
     sorteio: () => { sorteios += 1; return fluxo(); }, aoEvento,
   });
   aoCriar?.(game);
@@ -86,7 +88,8 @@ export function jogarPartida({ mapId, ctf = false, jogador = false, segundos: du
   game.world.root.updateMatrixWorld(true);
   const quadros = [], telas = [];
   let vistas = createHash('sha256');
-  const joga = jogador ? jogadorRoteirizado(game, sorteioComSemente(regra + 1000)) : null;
+  const maos = sorteioComSemente(regra + 1000);
+  const joga = jogador ? jogadorRoteirizado(game, maos) : toque ? jogadorPorToque(game, maos) : null;
   const passos = Math.round((duracao ?? segundos) / DT);
   for (let i = 0; i < passos; i += 1) {
     joga?.(i);
@@ -100,6 +103,7 @@ export function jogarPartida({ mapId, ctf = false, jogador = false, segundos: du
   }
   const abates = game.combatants.reduce((total, c) => total + c.kills, 0);
   game.dispose?.();
+  dedos?.desliga();
   pagina?.desliga();
   const resumo = (lista) => createHash('sha256').update(lista.join('\n')).digest('hex').slice(0, 16);
   return { quadros, telas, sorteios, abates, hash: resumo(quadros), hashTela: resumo(telas) };
