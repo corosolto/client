@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { assetUrl } from './data/asseturl.js';
+import { LOOK } from './look.js';
 import { ehBaixa } from './mapquality.js';
 
 const PASTA = 'models/brasilia-hd/';
@@ -28,8 +29,10 @@ async function baixaAcervo() {
     if (f.cor) pedidos.set(f.cor, true);
     if (!baixa) for (const x of [f.normal, f.rugosidade]) if (x) pedidos.set(x, false);
   }
+  let ceu = null;
   const tenta = (arquivo, guarda) => guarda.catch((erro) => console.warn('[brasilia-hd]', arquivo, erro));
   await Promise.all([
+    tenta('ceu', imagens.loadAsync(LOOK.praca_poderes_hd.sky).then((t) => { ceu = t.image; t.dispose(); })),
     ...PECAS.map((id) => tenta(id, leitor.loadAsync(assetUrl(`${PASTA}${id}.glb`)).then((g) => { g.scene.updateMatrixWorld(true); cenas.set(id, g.scene); }))),
     ...[...pedidos].map(([arquivo, cor]) => tenta(arquivo, imagens.loadAsync(assetUrl(arquivo)).then((t) => {
       t.wrapS = t.wrapT = THREE.RepeatWrapping; t.flipY = false; t.anisotropy = 8; t.name = `hd-${arquivo.split('/').pop()}`;
@@ -37,7 +40,7 @@ async function baixaAcervo() {
       texturas.set(arquivo, t);
     }))),
   ]);
-  return { ficha, cenas, texturas };
+  return { ficha, cenas, texturas, ceu };
 }
 
 export function preloadBrasiliaHd() {
@@ -45,9 +48,27 @@ export function preloadBrasiliaHd() {
   return preparo;
 }
 
+const panorama = (nome, pinta) => {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 512; pinta(c.getContext('2d'), c.width, c.height);
+  const t = new THREE.CanvasTexture(c); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; t.name = nome; return t;
+};
+/* Pedra na sombra recebe também o rebote claro da praça, que o panorama não tem: metade do azul sai. O vidro fica com o céu puro. */
+const CEU_PURO = new Set(['vidro', 'vidro-escuro', 'vidro-comum', 'vidro-onibus', 'agua']);
+const ambienteFosco = (imagem) => panorama('hd-ceu-fosco', (x, L, A) => {
+  x.drawImage(imagem, 0, 0, L, A); x.globalCompositeOperation = 'saturation'; x.globalAlpha = 0.5; x.fillStyle = '#808080'; x.fillRect(0, 0, L, A);
+});
+/* Piso debaixo de teto não vê o céu: devolve o forro claro e a claridade da abertura. Com o panorama, a sombra saía azul. */
+const SOB_TETO = new Set(['chao-laje-clara', 'marmore-polido']);
+const ambienteDeAbrigo = () => panorama('hd-abrigo', (x, L, A) => {
+  const g = x.createLinearGradient(0, 0, 0, A);
+  for (const [onde, cor] of [[0, '#8f8a82'], [0.4, '#9a958c'], [0.46, '#e9e6de'], [0.5, '#f4efe4'], [0.54, '#d9cfbf'], [0.62, '#a39a8c'], [1, '#8d867b']]) g.addColorStop(onde, cor);
+  x.fillStyle = g; x.fillRect(0, 0, L, A);
+});
+
 /* `ambiente`: panorama do céu do mapa. A cena do jogo não tem reflexo próprio (só o viewmodel), então ele entra por material. */
-export function kitDeMateriais({ ficha, texturas }, ambiente = null, forcaAmbiente = 1.2) {
-  const prontos = new Map(), textura = (arquivo) => (arquivo && texturas.get(arquivo)) || null;
+export function kitDeMateriais({ ficha, texturas, ceu }, ambiente = null, forcaAmbiente = 1.2) {
+  const prontos = new Map(), abrigo = ambiente && ambienteDeAbrigo(), fosco = ambiente && ceu ? ambienteFosco(ceu) : null,
+    ambienteDe = (nome) => (SOB_TETO.has(nome) ? abrigo : CEU_PURO.has(nome) ? ambiente : fosco || ambiente), textura = (arquivo) => (arquivo && texturas.get(arquivo)) || null;
   /* `comCor`: a sombra de contato da peça mora na cor do vértice; sem o atributo, ligar isto pinta de preto. */
   const material = (nome, comCor = false) => {
     const chave = `${nome}|${comCor}`;
@@ -58,13 +79,13 @@ export function kitDeMateriais({ ficha, texturas }, ambiente = null, forcaAmbien
     const m = new THREE.MeshStandardMaterial({
       name: `hd-${nome}`, vertexColors: comCor, map: textura(f.cor), normalMap: normal, roughnessMap: orm, metalnessMap: orm,
       roughness: f.rugosidade && !orm ? 0.85 : f.rug, metalness: f.metal, transparent: mescla, opacity: a, depthWrite: !mescla,
-      alphaTest: f.alfa === 'MASK' ? f.corte : 0, side: f.doisLados ? THREE.DoubleSide : THREE.FrontSide, envMap: ambiente, envMapIntensity: forcaAmbiente,
+      alphaTest: f.alfa === 'MASK' ? f.corte : 0, side: f.doisLados ? THREE.DoubleSide : THREE.FrontSide, envMap: ambienteDe(nome), envMapIntensity: forcaAmbiente,
     });
     m.color.setRGB(r, g, b, THREE.LinearSRGBColorSpace); m.emissive.setRGB(...f.emissao, THREE.LinearSRGBColorSpace);
     if (normal) m.normalScale.setScalar(f.escalaNormal);
     prontos.set(chave, m); return m;
   };
-  return { ficha, material, textura, desfaz() { for (const m of prontos.values()) m.dispose(); prontos.clear(); for (const t of texturas.values()) t.dispose(); } };
+  return { ficha, material, textura, desfaz() { for (const m of prontos.values()) m.dispose(); prontos.clear(); abrigo?.dispose(); fosco?.dispose(); for (const t of texturas.values()) t.dispose(); } };
 }
 
 /* `postos`: [{ x, y, z, ang, ex, ey, ez }]. Repetida vira InstancedMesh; única fica Mesh, que o índice de tiro sabe percorrer. */
