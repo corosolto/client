@@ -12,10 +12,10 @@ vec3 vento(vec3 p){
 }`;
 
 /* Presa pela tralha em x=0, estende para +X local; `largura` x `altura` em metros. */
-export function panoDaBandeira({ textura, largura = 20, altura = 14.3, segmentos = [36, 14] }) {
+export function panoDaBandeira({ textura, largura = 20, altura = 14.3, segmentos = [36, 14], luz = 0.16 }) {
   const geo = new THREE.PlaneGeometry(largura, altura, ...segmentos).translate(largura / 2, 0, 0), tempo = { value: 0 };
   geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(largura / 2, 0, 0), Math.hypot(largura, altura) / 2 + 2);
-  const uniforms = { uTempo: tempo, uPano: { value: new THREE.Vector2(largura, altura) } };
+  const uniforms = { uTempo: tempo, uPano: { value: new THREE.Vector2(largura, altura) }, uLuzPropria: { value: luz } };
   const troca = (sh, comNormal) => {
     Object.assign(sh.uniforms, uniforms);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${VENTO_GLSL}`).replace('#include <begin_vertex>', 'vec3 transformed = vento(position);');
@@ -26,7 +26,7 @@ export function panoDaBandeira({ textura, largura = 20, altura = 14.3, segmentos
   mat.onBeforeCompile = (sh) => {
     troca(sh, true);
     /* pano fino: parte do sol atravessa, senão o avesso fica preto contra o céu */
-    sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * 0.16;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uLuzPropria;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * uLuzPropria;');
   };
   mat.customProgramCacheKey = () => 'hd-pano-1';
   const sombra = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });

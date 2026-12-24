@@ -245,13 +245,13 @@ export function buildBrasiliaHd(scene, T) {
   const colliders = colisoresDosLugares();
   const { groundHeightAt, slowAt } = campoDePiso();
 
-  const { hemi, sun } = applyLook(scene, T, 'praca_poderes_hd');
+  const { look, hemi, sun } = applyLook(scene, T, 'praca_poderes_hd');
   hemi.groundColor.multiplyScalar(REBOTE);
   Object.assign(sun.shadow.camera, { left: -128, right: 126, top: 70, bottom: -60, near: 1, far: 262 });
   sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05;
   aplicaSombraSol(sun);
 
-  const acervo = acervoPronto(), veste = acervo && vestePraca(acervo, LUGARES, root, { ambiente: scene.background?.isTexture ? scene.background : null, sol: sun, alturaEm: groundHeightAt });
+  const acervo = acervoPronto(), veste = acervo && vestePraca(acervo, LUGARES, root, { ambiente: scene.background?.isTexture ? scene.background : null, sol: sun, alturaEm: groundHeightAt, eletrica: !!look.eletrica });
   if (veste) occluders.push(...veste.seguraTiro);
   const recursos = malhasDosLugares(root, occluders, veste);
 

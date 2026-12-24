@@ -92,7 +92,7 @@ para WebP 1024 (cor e rugosidade q80, normal q88). Nome: `textures/pbr_<id>_{col
 
 ## Céus da Praça HD (24/12/2026)
 
-- Assets, 4096×2048: `textures/sky_brasilia_hd_manha.webp` (SHA-256 `a253bc01…4c0d5c3`) e `textures/sky_brasilia_hd_tarde.webp` (SHA-256 `4e80d4ef…654937f`).
+- Assets, 4096×2048: `textures/sky_brasilia_hd_manha.webp` (SHA-256 `a253bc01…4c0d5c3`), `textures/sky_brasilia_hd_tarde.webp` (SHA-256 `4e80d4ef…654937f`) e `textures/sky_brasilia_hd_noite.webp` (SHA-256 `aa6e1a89…142c46c1`).
 - Origem: pintados por script próprio (`ceus.py`, no acervo do estúdio): gradiente por altura, nuvem e chapada por ruído com sorteio fixo, sem foto, HDRI ou imagem de IA dentro do arquivo.
 - O gradiente da manhã segue as cores medidas no conceito aprovado de Brasília HD, usado só como referência de cor.
 - O arquivo guarda luz de cena, não cor de tela: o script inverte a curva de tom do jogo com a exposição e a `forcaCeu` de cada hora em `look.js`. Mudar um lado pede refazer o outro.

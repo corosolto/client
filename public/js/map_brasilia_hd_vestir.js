@@ -9,6 +9,7 @@ import { espelhosDagua } from './map_brasilia_hd_agua.js';
 import { saloes } from './map_brasilia_hd_saloes.js';
 import { placeProp } from './mapprops.js';
 import { marcasDaPraca, malhaDeMarcas, forcaDaMarca, postosDosMiudos } from './map_brasilia_hd_miudos.js';
+import { luzesDaNoite } from './map_brasilia_hd_noite.js';
 import { panoDaBandeira, chamaDaPira, texturaBandeira } from './map_brasilia_hd_vivos.js';
 
 /* Árvore da praça nunca vira carta: são poucas, e a carta fica bege contra o prédio branco. */
@@ -21,14 +22,16 @@ const METROS = { marmore: 7, granito: 3, madeira: 1.8, sebe: 1.5, 'bronze-operar
 
 const LUGAR_DA_PECA = { sebe: 'sebes', operarios: 'candangos' };
 
-export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm }) {
+export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm, eletrica = false }) {
   const kit = kitDeMateriais(acervo, ambiente), por = Object.fromEntries(lugares.map((l) => [l.id, l]));
-  const vestidos = new Set(), seguraTiro = [], salas = saloes(kit), desfazer = [() => kit.desfaz(), () => salas.desfaz()], relogios = [];
+  const vestidos = new Set(), seguraTiro = [], salas = saloes(kit, eletrica), desfazer = [() => kit.desfaz(), () => salas.desfaz()], relogios = [];
   const poe = (geo, mat, nome) => { const m = new THREE.Mesh(geo, mat); m.name = nome; m.receiveShadow = true; root.add(m); desfazer.push(() => { m.removeFromParent(); geo.dispose(); }); return m; };
 
-  for (const [id, postos] of Object.entries(postosDasPecas(lugares))) {
+  const pecas = postosDasPecas(lugares), noite = eletrica ? luzesDaNoite(kit, root, { postes: pecas.luminaria, alturaEm }) : null;
+  if (noite) desfazer.push(noite.desfaz);
+  for (const [id, postos] of Object.entries(pecas)) {
     const cena = acervo.cenas.get(id); if (!cena) continue;
-    const p = montaPeca(id, cena, kit, postos); salas.veste(id, p.grupo);
+    const p = montaPeca(id, cena, kit, postos); salas.veste(id, p.grupo); noite?.acende(id, p.grupo);
     root.add(p.grupo); seguraTiro.push(...p.seguraTiro); desfazer.push(p.desfaz); vestidos.add(LUGAR_DA_PECA[id] || id);
   }
 
@@ -88,14 +91,14 @@ export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm }) {
   };
 
   if (vestidos.has('mastro')) {
-    const pano = panoDaBandeira({ textura: texturaBandeira() });
+    const pano = panoDaBandeira({ textura: texturaBandeira(), luz: eletrica ? 0.55 : 0.16 });
     pano.malha.position.set(96, 53.2, -26.45); pano.malha.rotation.y = 0.5; root.add(pano.malha); relogios.push(pano); desfazer.push(pano.desfaz);
   }
   if (vestidos.has('pira')) { const chama = chamaDaPira(); chama.malha.position.set(80, 9.745, -3.42); root.add(chama.malha); relogios.push(chama); desfazer.push(chama.desfaz); }
 
   const [ex, , ez] = por.justica.origem, estatua = placeProp('justica', { x: ex, y: 0.8, z: ez, targetH: 3.63, ry: Math.PI });
   /* O modelo é do mapa antigo, de luz mais forte: aqui a pedra saía cor de barro (90,82,74 contra 132,123,110 do conceito). */
-  if (estatua) { root.add(estatua); estatua.traverse((o) => { if (!o.isMesh) return; o.material = o.material.clone(); o.material.color.multiplyScalar(1.9); seguraTiro.push(o); }); desfazer.push(() => estatua.removeFromParent()); }
+  if (estatua) { root.add(estatua); estatua.traverse((o) => { if (!o.isMesh) return; o.material = o.material.clone(); o.material.color.multiplyScalar(1.9); seguraTiro.push(o); }); noite?.acende('justica', estatua); desfazer.push(() => estatua.removeFromParent()); }
 
   return {
     vestidos, seguraTiro, estatua, soTronco,
