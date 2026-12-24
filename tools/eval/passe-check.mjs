@@ -57,6 +57,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import vm from 'node:vm';
+import { codigoDaPagina } from './lib/codigo-da-pagina.mjs';
 
 const ARGS = process.argv.slice(2);
 const MUT = (ARGS.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
@@ -72,7 +73,7 @@ const MUTANTES = {
   'livre-ignora-trava': ['PS7', 'public/js/main.js', '(def && !personagemTravado(def) ? def', '(def && (!personagemTravado(def) || def.passe) ? def'],
   'sorteio-com-travado': ['PS7', 'public/js/main.js', '&& !personagemTravado(character));', '&& (!personagemTravado(character) || !!character.passe));'],
   'confirma-sem-trava': ['PS7', 'public/js/main.js', 'if (!selChar || personagemTravado(selChar)) return;', 'if (!selChar || (personagemTravado(selChar) && !selChar.passe)) return;'],
-  'mp-pede-travado': ['PS7', 'public/js/main.js', 'return def ? personagemLivre(def, escolhaSpAntesDoMp?.team || currentTeam) : null;',
+  'mp-pede-travado': ['PS7', 'public/js/lobby-online.js', 'return def ? personagemLivre(def, escolhaSpAntesDoMp?.team || app.currentTeam) : null;',
     'return def ? (personagemTravado(def) ? def : personagemLivre(def, escolhaSpAntesDoMp?.team || currentTeam)) : null;'],
   'sorteio-reserva-travado': ['PS7', 'public/js/main.js', 'return CHARACTERS.find((character) => !personagemTravado(character)) || CHARACTERS[0];', 'return CHARACTERS[0];'],
   'lobby-sem-trava': ['PS7', 'public/js/main.js', 'const def = personagemLivre(CHARACTERS.find((c) => c.id === currentChar) || CHARACTERS[0], currentTeam);',
@@ -254,7 +255,7 @@ const festaFonte = ler('public/js/tp/passe-festa.js')
   .replace("from '../i18n.js'", `from '${pathToFileURL('public/js/i18n.js').href}'`)
   .replace("from '../passe.js'", `from '${passeUrl}'`)
   .replace("from './passe.js'", `from '${dataUrl(TELA_DUBLE)}'`);
-const mainJs = ler('public/js/main.js');
+const mainJs = codigoDaPagina(ler);
 
 const falhas = [];
 const clausula = async (id, nome, fn) => {
@@ -341,6 +342,7 @@ function caminhosDoMain() {
     currentChar: 'capitao-caveira', currentTeam: 'E', currentFaction: 'E', currentEnemyFaction: null,
     escolhaSpAntesDoMp: null, selChar: caveira, switchMode: false, game: null, mpSessao: null,
   });
+  ctx.app = ctx;   // o lobby online lê o estado da página por `app`
   const fonte = [
     corta(mainJs, 'const randomInitialCharacter = () => {', 'const rememberedDef ='),
     corta(mainJs, 'const ladoValido = ', 'const initialSide ='),

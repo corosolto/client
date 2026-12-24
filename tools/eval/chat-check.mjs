@@ -57,7 +57,7 @@
      innerhtml      chat-painel.js: o primeiro `.textContent =` vira
                     `.innerHTML =`                                       -> CC5 vermelha
      espera-crua    net.js: chat_nack repassa `espera` sem conferir      -> CC2 vermelha
-     mapa-parado-vaza main.js: noServeMapaParado zera mpSessao sem
+     mapa-parado-vaza lobby-online.js: noServeMapaParado zera mpSessao sem
                     chat?.destruir() (fonte reescrita em memória)        -> CC6 vermelha
      sem-nfkc       chat.js: normalizarTexto pula o NFKC                 -> CC1 vermelha
      sem-handler    chat-painel.js: o clique de #hud-chat-sala perde o listener -> CC8 vermelha
@@ -90,6 +90,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Game, CHARACTERS, PCHAR, bootGame, initTextures, renderer, seedRandom, sfx } from './harness.mjs';
+import { codigoDaPagina } from './lib/codigo-da-pagina.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const arg = (nome) => (process.argv.find((a) => a.startsWith(`--${nome}=`)) || '').split('=')[1] || '';
@@ -573,11 +574,11 @@ async function cc6(cobra, { fontes = {} } = {}) {
     `CC6 public/js/chat.js ${chat === null ? 'ausente (commit 4 do plano)' : 'é puro: sem import, sem document/window'}`);
   /* Toda queda de mpSessao (desconexão, saída e recusa de mapa parado) destrói o chat: sem isso
      os listeners no document e no #chat-sala vazam e a próxima sala monta um segundo controlador. */
-  const main = lerFonte('public/js/main.js');
+  const main = codigoDaPagina(lerFonte);
   const quedas = main === null ? [] : [...main.matchAll(/(?<!let )mpSessao = null;/g)];
   const semDestruir = quedas.filter((q) => !/chat\?\.destruir\(\)/.test(main.slice(Math.max(0, q.index - 320), q.index + 160)));
   cobra(main !== null && quedas.length >= 3 && semDestruir.length === 0,
-    `CC6 main.js: toda queda de mpSessao vem com chat?.destruir() (${quedas.length} quedas, ${semDestruir.length} sem destruir)`);
+    `CC6 lobby online: toda queda de mpSessao vem com chat?.destruir() (${quedas.length} quedas, ${semDestruir.length} sem destruir)`);
 }
 
 /* ============================== CC7 · tabela da doc ============================== */
@@ -731,7 +732,7 @@ const MUTANTES = [
   ['innerhtml', 'CC5', cc5, async () => ({ ...ctx, painel: { mod: await importarMutado('public/js/chat-painel.js', (s) => s.replace(/\.textContent = /, '.innerHTML = '), 'innerhtml'), motivo: '' } })],
   ['espera-crua', 'CC2', cc2, async () => ({ ...ctx, net: { mod: await importarMutado('public/js/net.js', (s) => s.replace('this._entregaChat(nackLimpo(m))', 'this._entregaChat(m)'), 'espera-crua'), motivo: '' } })],
   ['mapa-parado-vaza', 'CC6', cc6, async () => {
-    const rel = 'public/js/main.js', s = ler(rel) || '';
+    const rel = 'public/js/lobby-online.js', s = ler(rel) || '';
     const m = s.replace('  mpSessao?.chat?.destruir();\n  mpSessao = null;', '  mpSessao = null;');
     if (m === s) throw new Error('mutante mapa-parado-vaza não aplicou: noServeMapaParado mudou de forma');
     return { ...ctx, fontes: { [rel]: m } };

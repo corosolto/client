@@ -27,6 +27,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { codigoDaPagina } from './lib/codigo-da-pagina.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const MUTANTES = ['troca-calada', 'le-storage', 'sem-oferta', 'sem-devolver-personagem', 'm-esquece', 'botao-no-fundo'];
@@ -34,12 +35,12 @@ const mutante = (process.argv.find((a) => a.startsWith('--mutante=')) || '').spl
 if (mutante && !MUTANTES.includes(mutante)) throw new Error(`mutante desconhecido: ${mutante}`);
 
 let netSrc = readFileSync(path.join(ROOT, 'public/js/net.js'), 'utf8');
-let main = readFileSync(path.join(ROOT, 'public/js/main.js'), 'utf8');
+let main = codigoDaPagina();
 let astro = readFileSync(path.join(ROOT, 'src/pages/index.astro'), 'utf8');
 if (mutante === 'troca-calada') netSrc = netSrc.replace("return { acao: 'avisar-lado', outroLado: lado === 'E' ? 'B' : 'E' };", "return { acao: 'nada' };");
 if (mutante === 'le-storage') main = main.replace('const escolhido = personagemEscolhido();', "const escolhido = CHARACTERS.find((c) => c.id === localStorage.getItem('csbr-home-character'));");
 if (mutante === 'sem-oferta') main = main.replace(/(mpAvisoPersonagem\(`\$\{escolhido\.name\} não joga na[^`]*`), \{[\s\S]*?\n    \}\);/, '$1);');
-if (mutante === 'sem-devolver-personagem') main = main.replace('currentChar = e.char; currentTeam = e.team;', '');
+if (mutante === 'sem-devolver-personagem') main = main.replace('app.currentChar = e.char; app.currentTeam = e.team;', '');
 if (mutante === 'm-esquece') main = main.replace('if (escolhaSpAntesDoMp) escolhaSpAntesDoMp.char = selChar.id;', '');
 if (mutante === 'botao-no-fundo') astro = astro.replace(/(<div class="pause-actions panel">)\s*(<div id="mp-personagem-acoes"[\s\S]*?<\/div>)/, '$2\n  $1');
 
@@ -85,8 +86,8 @@ cobra(!/localStorage/.test(pedir), 'PE2 o pedido do MP lê o localStorage direto
 cobra(/avisar-lado[\s\S]*mpAvisoPersonagem\([^;]*,\s*\{[\s\S]*pedirTime\(d\.outroLado\)/.test(pedir), 'PE3 personagem fora do lado sem aviso com oferta de ir para o outro lado');
 
 const guardar = corpo(main, 'mpGuardarEscolhaSp'), devolver = corpo(main, 'mpDevolverEscolhaSp');
-cobra(/char:\s*currentChar/.test(guardar) && /team:\s*currentTeam/.test(guardar), 'PE4 a guarda da entrada no MP não leva personagem e lado');
-cobra(/currentChar\s*=\s*e\.char/.test(devolver) && /currentTeam\s*=\s*e\.team/.test(devolver), 'PE4 a saída do MP não devolve personagem e lado: o SP usa o corpo da sala');
+cobra(/char:\s*app\.currentChar/.test(guardar) && /team:\s*app\.currentTeam/.test(guardar), 'PE4 a guarda da entrada no MP não leva personagem e lado');
+cobra(/app\.currentChar\s*=\s*e\.char/.test(devolver) && /app\.currentTeam\s*=\s*e\.team/.test(devolver), 'PE4 a saída do MP não devolve personagem e lado: o SP usa o corpo da sala');
 
 cobra(/switchMode === 'mp'[\s\S]{0,400}escolhaSpAntesDoMp\.char = selChar\.id/.test(main), 'PE5 a tecla M no MP não atualiza a escolha guardada');
 

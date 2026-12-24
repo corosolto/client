@@ -91,7 +91,7 @@ async function nodePin(mainSource) {
   let socket;
   const context = {
     URLSearchParams, location: { search: '' }, NOS: [original, changed], NO_RE: /^[a-z]{2}\d?$/,
-    mpNoAtual: original, mpConectando: false, mpTicketIdentityUid: '', nickEl: { value: '' },
+    cenario: null, mpNoAtual: original, mpConectando: false, mpTicketIdentityUid: '', nickEl: { value: '' },
     getAnonId: () => 'anon', getToken: () => '', getSessionId: () => 'session', apiUrl: value => value,
     fetch: async (_url, options) => {
       requests.push(JSON.parse(options.body));
@@ -107,6 +107,7 @@ async function nodePin(mainSource) {
       async connect() { await socket.options.refreshTicket(); return { map: 'fixture' }; }
     },
   };
+  context.app = context;
   await vm.runInNewContext(`${extract('obterMpTicket')}\n${extract('mpEntrar')}\nmpEntrar({ id: 'sala' });`, context);
   return socket?.url === original.url && socket.options.ticket === 'ticket-1' &&
     requests.length === 2 && requests.every(r => r.node === 'br2' && r.action === 'connect') &&
@@ -153,7 +154,7 @@ async function run(mutant) {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'rede3p-ticket-'));
   try {
     let source = fs.readFileSync(path.join(root, 'public/js/net.js'), 'utf8');
-    let mainSource = fs.readFileSync(path.join(root, 'public/js/main.js'), 'utf8');
+    let mainSource = fs.readFileSync(path.join(root, 'public/js/lobby-online.js'), 'utf8');
     if (mutant) {
       const [from, to] = mutations[mutant];
       let target = mutant === 'node-pin' ? mainSource : source;
