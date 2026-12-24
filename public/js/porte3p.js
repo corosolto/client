@@ -15,7 +15,7 @@ const liga = (n) => PASSOS.includes(String(n));
 export const porteLigado = (def, skin, arma) => liga(1) && (TODOS ? !ONE_HANDED.has(arma) : !skin && def.id === 'mandrake' && arma === 'ak');
 
 export const MIRA_ENTRA_S = (parseFloat(qp.get('mirams')) || 50) / 1000;   // cano no alvo depois do tiro
-const MIRA_SAI_S = 0.25, BRACO_ENTRA_S = 0.14;   // o cano vira na hora; o braço sobe sem tranco (CT3 da cotovelo-3p-check)
+const MIRA_SAI_S = 0.25, BRACO_ENTRA_S = 0.1;
 const FASE_RUN_SPRINT = 0;
 const RECARGA_ENTRA_S = 0.2, RECARGA_SAI_S = 0.2;
 const SPRINT_REF = 5.7392;      // m/s do clipe no corpo de referência (catálogo da biblioteca)
@@ -34,7 +34,7 @@ const MAO_NA_GUARDA = (() => { const Q = () => new THREE.Quaternion(), E = (x, y
 
 const G = Math.PI / 180;
 const suave = (x) => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
-const freia = (x) => 1 - (1 - Math.max(0, Math.min(1, x))) ** 3;
+const freia = (x, n = 3) => 1 - (1 - Math.max(0, Math.min(1, x))) ** n;
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3();
 
 export class Porte3P {
@@ -129,7 +129,7 @@ export class Porte3P {
     this.kRecarga = 0; this.kEsq = 0; this._relogio = (this._relogio || 0) + dt;
     this._emPe = Math.max(0, Math.min(1, this._emPe + (EM_PE.test(nome) && !c.dead && !c.emotando ? dt : -dt) / RECARGA_ENTRA_S));
     this._braco = Math.min(this.k, (this._braco ?? 1) + dt / BRACO_ENTRA_S);
-    const mirando = this.kMira = this._deMira ? suave(this._braco) * suave(this._emPe) : 0;
+    const mirando = this.kMira = this._deMira ? freia(this._braco, 2) * suave(this._emPe) : 0;
     if (mirando > 0.004) this._veste(this._deMira, this._relogio % this._deMira.dur, mirando);
     this.olhar = this.pronto ? this.nivel + OLHO_NA_MIRA * G * mirando : 0; this._forma('gatilho', this.k);
     if (!this.recarregando) { if (this._tocou) { this._tocou = false; c._reloadClip = false; this.pente?.poe(false); } return; }
