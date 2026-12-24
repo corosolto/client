@@ -266,7 +266,7 @@ project.
 | --- | --- |
 | W A S D | Move |
 | Mouse | Aim |
-| Shift | Sprint |
+| Shift | Walk quietly (slower) |
 | **Ctrl or C** | **Crouch — much steadier aim** |
 | Space | Jump |
 | Left click | Fire |

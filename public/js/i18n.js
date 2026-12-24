@@ -505,7 +505,7 @@ const DICT = {
   'ABRIR PÁGINA DE APOIO': 'OPEN THE SUPPORT PAGE',
   'Arma / Pistola / Faca': 'Weapon / Pistol / Knife',
   'Fumaça / Granada / Flash': 'Smoke / Grenade / Flash',
-  'Fumaça': 'Smoke', 'Andar sem fazer barulho': 'Walk silently', 'Pegar arma do chão': 'Pick up a weapon',
+  'Fumaça': 'Smoke', 'Andar sem barulho': 'Walk quietly', 'Pegar arma do chão': 'Pick up a weapon',
   'Comprar munição': 'Buy ammo', 'Voltar para a última arma': 'Switch to last weapon',
   'Inspecionar arma / ver a skin': 'Inspect weapon / see the skin',
   'Marcar inimigo ou ponto': 'Mark an enemy or a spot', 'Roda de emotes': 'Emote wheel',

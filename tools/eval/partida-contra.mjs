@@ -20,7 +20,7 @@
 
    Uso: node tools/eval/partida-contra.mjs [--base=origin/staging] [--segundos=40]
           [--sementes=7,8] [--mapas=todos | --mapas=praca_poderes,fy_lajes]
-   Sem --mapas joga os cenários de lib/partida.mjs (quatro modos e um jogador roteirizado).
+   Sem --mapas joga os cenários de lib/partida.mjs (quatro modos, um jogador de teclado e um de toque).
    ============================================================================ */
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
