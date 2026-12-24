@@ -260,18 +260,16 @@ function extrasPack() {
   if (!_extrasP) {
     _extrasP = loadGLB(assetUrl('models/anims/extras.glb')).then((g) => {
       for (const c of g.animations) if (EXTRA_STATES.includes(c.name)) _extraClips[c.name] = c;
-      _extrasRef = repousoEsqueleto(g.scene);
       return _extraClips;
     }).catch(() => _extraClips);
   }
   return _extrasP;
 }
-// PROVA porte3p: pack próprio + o repouso dos dois packs, base da adaptação por corpo
-let _porteP = null, _extrasRef = null;
+// PROVA porte3p: pack próprio e o repouso dele, base da adaptação por corpo
+let _porteP = null;
 function fontesDoPorte() {
-  if (!_porteP) _porteP = Promise.all([loadGLB(assetUrl('models/anims/porte.glb')), extrasPack()]).then(([g]) => [
-    { clips: Object.fromEntries(g.animations.map((c) => [c.name, c])), ref: repousoEsqueleto(g.scene) },
-    { clips: _extraClips, ref: _extrasRef }]);
+  if (!_porteP) _porteP = loadGLB(assetUrl('models/anims/porte.glb')).then((g) => (
+    { clips: Object.fromEntries(g.animations.map((c) => [c.name, c])), ref: repousoEsqueleto(g.scene) }));
   return _porteP;
 }
 function upperClip(name) {
@@ -2097,7 +2095,7 @@ class CharController {
     // Só roda quando aimPitch é DEFINIDO (bots) — preview da seleção e braços FP ficam
     // com a pose natural do clipe (aplicar em todos deixava as cabeças esquisitas).
     if (this.headBone && this.aimPitch !== undefined && !this.dead && this.lod < 2) {
-      const target = this.aimPitch;
+      const target = this.aimPitch + (this.porte?.olhar || 0);
       this.group.getWorldQuaternion(_gq);
       _right.set(1, 0, 0).applyQuaternion(_gq);
       this.headBone.getWorldQuaternion(_wq);
