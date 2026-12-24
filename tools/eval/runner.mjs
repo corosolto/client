@@ -112,6 +112,7 @@ const MAX_BUFFER_PASSO = 16 * 1024 * 1024;
 const inicioMs = Date.now();
 const resultados = new Array(passos.length);
 const comMutantes = lerLista(process.env.MUTANTES_DO_DIFF);
+delete process.env.MUTANTES_DO_DIFF;
 const scripts = comMutantes && existsSync('package.json') ? JSON.parse(readFileSync('package.json', 'utf8')).scripts : {};
 const reduzidos = new Map(passos.filter((p) => comMutantes && !comMutantes.has(p) && scripts[p]).map((p) => [p, semMutantes(scripts[p])]).filter(([, comando]) => comando));
 
