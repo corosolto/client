@@ -127,7 +127,7 @@ export class Porte3P {
     this._emPe = Math.max(0, Math.min(1, this._emPe + (EM_PE.test(nome) && !c.dead && !c.emotando ? dt : -dt) / RECARGA_ENTRA_S));
     const mirando = this.kMira = this._deMira ? this.k * suave(this._emPe) : 0;
     if (mirando > 0.004) this._veste(this._deMira, this._relogio % this._deMira.dur, mirando);
-    this.olhar = this.nivel + OLHO_NA_MIRA * G * mirando;
+    this.olhar = this.nivel + OLHO_NA_MIRA * G * mirando; this._forma('gatilho', this.k);
     if (!this.recarregando) { if (this._tocou) { this._tocou = false; c._reloadClip = false; this.pente?.poe(false); } return; }
     this._tocou = true; c._reloadClip = true;
     const { _reloadT: t, _reloadDur: d } = c, cam = this._camada, ref = Math.min(1, t / d) * BATIDAS.total;
@@ -180,7 +180,7 @@ export class Porte3P {
     ctrl.model.traverse((o) => { if (o.isSkinnedMesh && !this.malha) this.malha = o; });
     if (!this.malha) return;
     morfaMaos(this.malha);
-    this.malha.morphTargetInfluences.fill(1);
+    this.malha.morphTargetInfluences.fill(1); this._forma('gatilho', 0);
     // o meio do punho vai para dentro da mão fechada; a origem da arma está no guarda-mato
     const t = ctrl.tpMount, gun = ctrl.ikL.gun, cm = 100 * new THREE.Vector3().setFromMatrixScale(t.handBone.matrixWorld).x;
     t.palmLocal.copy(PALMA_NO_PUNHO).divideScalar(cm); t.mount.position.copy(t.palmLocal);
