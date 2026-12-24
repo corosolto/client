@@ -951,6 +951,7 @@ const _gq = new THREE.Quaternion(), _wq = new THREE.Quaternion(), _pq = new THRE
 const _qLean = new THREE.Quaternion(), _axisF = new THREE.Vector3();
 const _right = new THREE.Vector3();
 const _ikTgt = new THREE.Vector3(), _ancoraPalma = new THREE.Vector3();
+const _quique = new THREE.Vector3(), _paiQuadril = new THREE.Vector3();
 const _palmPoint = new THREE.Vector3(), _palmVertex = new THREE.Vector3();
 function palmSurface(mesh, landmark, target) {
   target.set(0, 0, 0);
@@ -1239,7 +1240,7 @@ export function buildCharacterModel(def, opts = {}) {
          Kill-switch: ?tpmountlive=0 volta ao comportamento congelado. */
       let rArmBone = null;
       model.traverse((o) => { if (o.isBone && !rArmBone && o.name === 'RightArm') rArmBone = o; });
-      if (TP_MOUNT_LIVE) ctrl.tpMount = { mount, handBone, model, carry, palmLocal: null, carryPalmModel: null, rArm: rArmBone, rFore: rforeBone, stabilizeCarry:skin?.gripProfile==='mint24-curl-v1' };
+      if (TP_MOUNT_LIVE) ctrl.tpMount = { mount, handBone, model, carry, palmLocal: null, rArm: rArmBone, rFore: rforeBone, quique: skin?.gripProfile === 'mint24-curl-v1' ? quiqueDoQuadril(actions) : null };
       if (ctrl.tpMount && !opts.preview && !skin && def.id === 'tiradentes'
           && opts.weaponId === 'carbine' && gunObj?.userData.weaponSource === 'carbine') {
         ctrl.tpMount.stockFit = !!(rArmBone?.parent?.name === 'RightShoulder' && rArmBone.parent.parent && rforeBone);
@@ -1266,11 +1267,6 @@ export function buildCharacterModel(def, opts = {}) {
       if (ctrl.tpMount) {
         ctrl.tpMount.palmLocal = mount.position.clone();
         ctrl.tpMount.empurrao = need > 0.005 ? need : 0;   // régua porte-braco-browser (PB2)
-      }
-      if(ctrl.tpMount){
-        const carryPalm=mount.position.clone();
-        handBone.localToWorld(carryPalm);model.worldToLocal(carryPalm);
-        ctrl.tpMount.carryPalmModel=carryPalm;
       }
     } else if (mount) {
       // --- caminho antigo (?tpmount=0): direção do cano pela linha antebraço->mão ---
@@ -1436,6 +1432,33 @@ export function buildCharacterModel(def, opts = {}) {
 let _emoteDriver = null;
 export function setEmoteDriver(api) { _emoteDriver = (api && api.pose) ? api : null; }
 export function temEmoteDriver() { return !!_emoteDriver; }
+
+// Ação parada guarda o último peso: só conta a que está tocando.
+const pesoDaAcao = (a) => (a?.isScheduled() && a.enabled ? a.getEffectiveWeight() : 0);
+/* Skins mint24: o quadril do clipe quica até 31 cm e a arma ia junto; o braço desconta esta fração, em
+   relação à média do MESMO clipe. Abaixo de 0,5 a arma treme, acima de 0,8 o cotovelo salta: docs/ANIM-3P.md. */
+const QUIQUE_NO_BRACO = 0.65;
+function quiqueDoQuadril(actions) {
+  return ['walk', 'run', 'walk1h', 'walkfire'].flatMap((n) => {
+    const trilha = actions[n]?.getClip().tracks.find((t) => t.name === 'Hips.position');
+    if (!trilha) return [];
+    const media = [0, 0, 0], v = trilha.values;
+    for (let i = 0; i < v.length; i++) media[i % 3] += v[i] / (v.length / 3);
+    return [{ action: actions[n], hips: trilha.createInterpolant(), media }];
+  });
+}
+function somaQuique(lista, hips, alvo) {
+  alvo.set(0, 0, 0);
+  for (const { action, hips: trilha, media } of lista) {
+    const k = QUIQUE_NO_BRACO * pesoDaAcao(action);
+    if (!k) continue;
+    const p = trilha.evaluate(action.time);
+    alvo.x += k * (media[0] - p[0]); alvo.y += k * (media[1] - p[1]); alvo.z += k * (media[2] - p[2]);
+  }
+  if (!hips?.parent || alvo.lengthSq() < 1e-12) return false;
+  hips.parent.localToWorld(alvo).sub(hips.parent.getWorldPosition(_paiQuadril));
+  return true;
+}
 
 const FADE = 0.16;
 const PESO_DE_TROCA = 0.02;   // peso abaixo do qual a troca do strafe do piloto não se vê na pose
@@ -2123,29 +2146,31 @@ class CharController {
       const t = this.tpMount;
       if (t.pegada) t.pegadaAtiva = /^(idle|idle1h|crouch|knife_idle)$/.test(this.curName || '');
       orientTpMount(t);
-      if(t.stabilizeCarry && t.carryPalmModel && t.rArm && t.rFore && /^(walk|run|walk1h|walkfire)$/.test(this.curName || '')){
-        _v.copy(t.carryPalmModel);t.model.localToWorld(_v);
-        solveCCDIK([t.rArm,t.rFore],t.handBone,_v,{iterations:12,endOffset:t.palmLocal});
+      if (t.palmLocal) t.mount.position.copy(t.palmLocal);
+      if (t.quique && t.palmLocal && t.rArm && t.rFore && somaQuique(t.quique, this.torso?.hips, _quique)) {
+        this._guardarTpPose(t.rArm);
+        this._guardarTpPose(t.rFore);
+        t.handBone.localToWorld(_v.copy(t.palmLocal)).add(_quique);
+        solveCCDIK([t.rArm, t.rFore], t.handBone, _v, { iterations: 12, endOffset: t.palmLocal });
+        this._tpFrontPoseAtiva = true;
         orientTpMount(t);
-        // Rigs de braço curto deixam resíduo no CCD. O mount corrige só esse resíduo,
-        // sem mover o corpo nem alocar por quadro.
-        t.mount.position.copy(t.handBone.worldToLocal(_v));
       }
-      else if(t.palmLocal) t.mount.position.copy(t.palmLocal);
       // CLAMP DE FRENTE via IK DO BRAÇO DIREITO (ver TP_FRONT_MIN): o clipe assentado
       // deixa a palma de alguns rigs atrás do plano do corpo e a arma vai junto
       // ("arma por trás" — jozo/trapfunk/coach). Empurrar só o MOUNT foi tentado e
       // reprovado no olho: a arma descolava da mão (esbirro: 11 cm). Aqui a MÃO inteira
       // vem pra frente (CCD em Arm→ForeArm, o mesmo solver da mão de apoio) e a arma,
-      if (t.palmLocal && t.rArm && t.rFore && TP_FRONT_MIN > -Infinity
-          && /^(idle|idle1h|crouch|knife_idle)$/.test(this.curName || '')) {
+      // Nas skins com quique o clamp acompanha o peso do clipe parado; ligado pelo nome, a mão saltava 19 cm ao sair dele.
+      const clampK = t.quique ? pesoDaAcao(this.actions.idle) + pesoDaAcao(this.actions.idle1h) + pesoDaAcao(this.actions.crouch)
+        : +/^(idle|idle1h|crouch|knife_idle)$/.test(this.curName || '');
+      if (t.palmLocal && t.rArm && t.rFore && TP_FRONT_MIN > -Infinity && clampK > 0) {
         _v.copy(t.palmLocal);
         t.handBone.localToWorld(_v);
         t.model.worldToLocal(_v);
         if (_v.z < TP_FRONT_MIN) {
           this._guardarTpPose(t.rArm);
           this._guardarTpPose(t.rFore);
-          _v.z = TP_FRONT_MIN;
+          _v.z = TP_FRONT_MIN - (TP_FRONT_MIN - _v.z) * Math.max(0, 1 - clampK);
           t.model.localToWorld(_v);
           solveCCDIK([t.rArm, t.rFore], t.handBone, _v, { iterations: 6, endOffset: t.palmLocal });
           this._tpFrontPoseAtiva = this._tpFrontPose.some(([bone, pose]) => !bone.quaternion.equals(pose));
@@ -2219,7 +2244,7 @@ class CharController {
       ik.gun.updateWorldMatrix(true, false);
       _ikTgt.copy(ik.fore);
       ik.gun.localToWorld(_ikTgt);
-      solveCCDIK(ik.chain, ik.end, _ikTgt, { iterations: this.palmFit?.active ? 20 : 8, endOffset: ik.endOffset });
+      solveCCDIK(ik.chain, ik.end, _ikTgt, { iterations: this.palmFit?.active ? 20 : this.tpMount?.quique ? 12 : 8, endOffset: ik.endOffset });
     }
     /* Overlays de tronco por ÚLTIMO; eixo em MUNDO via quadro do pai e undo antes do
        mixer. As duas armadilhas estão contadas em docs/ANIM-3P.md. */

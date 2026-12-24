@@ -30,13 +30,11 @@ import { frase, tr } from './i18n.js';   // EN por camada — o crash 'frase is 
 // que este import substitui apagou a bandeira do jogador em 07/08 — ver paleta.js.
 // A origem é o registro do elenco: `paleta.js` nasceu no mesmo conserto mas só cobre as 5
 // primeiras facções, e os hexes das 5 são idênticos nos dois módulos.
-import { factionColor, factionInk, factionName, factionTag } from './factions.js';
+import { factionColor, factionInk } from './factions.js';
 // ESPELHO não é cor de facção: é o roxo do inimigo da MESMA facção do jogador. Continua
 // vindo de paleta.js, que é onde a main o tirou dos literais espalhados por aqui.
 import { ESPELHO } from './paleta.js';
 import { PlayerRecorder } from './botbrain/recorder.js';   // BOTBRAIN: grava (estado→ação) do jogador (só quando recordTraining)
-import { buildState } from './botbrain/features.js';       // BOTBRAIN: monta o vetor de estado do bot p/ a rede
-import { sense } from './botbrain/sense.js';               // BOTBRAIN: percepção (jogo→features)
 import { BotBrain } from './botbrain/brain.js';            // BOTBRAIN: inferência (rede treinada rodando no bot)
 import { createSoundscape } from './soundscape.js';        // vida 1: áudio ambiente por mapa (world.sound)
 import { grafiteNoDedicado } from './graffiti_pass.js';    // nó de MP não roda a passada de grafite (ver o cabeçalho de grafitar)
@@ -51,10 +49,15 @@ import { danoComArmadura, ARMADURA_MAX } from './armadura.js';
 import { vestirArmadura, ocultarArmadura } from './armadura-visual.js';
 import { perfilArma } from './data/weapon-profiles.js';
 export { perfilArma };
-import { saidaPenetracao, direcaoDesviada, resolverRaio } from './ballistics.js';
-import { entradaCombatente, ALCANCE_TIRO, alturaDoOlho } from './hitboxes.js';
+import { saidaPenetracao, resolverRaio } from './ballistics.js';
+import { entradaCombatente, ALCANCE_TIRO } from './hitboxes.js';
 import { CABECAS_HITBOX, CABECA_PADRAO } from './data/cabecas-hitbox.js';
-import { cegueiraFlash, brancoEm, retidaEm, FLASH_ERRO_MIRA } from './flashbang.js';
+import { cegueiraFlash, brancoEm, retidaEm } from './flashbang.js';
+import {
+  BOT_DMG_PLAYER, BOT_DMG_BY_DIFF, BOT_REACT_MIN, BOT_FOCUS_MIN, BOT_OUVE_TIRO, BOT_OUVE_PASSO,
+  chavesDosBots,
+} from './bot-regras.js';
+import { comBots } from './bots.js';
 import { assetUrl } from './data/asseturl.js';
 import { gradeColisores, candidatosColisao } from './collider_grid.js';
 import { usarIndiceEstatico } from './shot_surfaces.js';
@@ -71,6 +74,7 @@ export { WEAPONS };
    ?killcam=0 -> sem painel/câmera de morte
    Motivo: as três mudam COMPORTAMENTO sentido pelo jogador; o dono precisa do A/B. */
 const QS = new URLSearchParams(location.search);
+const { BOT_FAIR, BOT_MOVE2, BOT_CROWD, BOT_SENTIDOS } = chavesDosBots(QS);
 // Cabeça justa à malha (régua: tools/eval/headshot-hitbox-check.mjs). ?hscaixa=0 volta à
 // esfera de 0,50 m, que o servidor de MP ainda usa.
 const HS_CAIXA = QS.get('hscaixa') !== '0';
@@ -221,99 +225,7 @@ export function confirmGate(agora, armadoEm) {
   if (dt >= CONFIRM_MIN_MS) return 'confirma';               // toque deliberado
   return 'rearma';                                           // rajada: relógio volta ao zero
 }
-const BOT_SPEED = 4.1, BOT_EYE = 1.5;   // 3.3 = 30% mais lento que o jogador: o bot nunca chegava no lugar
 const COLIDE_FOLGA = 1.0;   // _collideGrade: raio extra da consulta; empurrão acima da metade volta ao linear
-const BOT_VIEW = 45;              // alcance de aquisição de alvo (m) — ver comentário no think
-const BOT_VIEW_SNIPER = 82;       // com luneta o bot enxerga longe (o jogador de AWP era impune a 100m)
-const BOT_VIEW_ALERT = 64;        // levou/ouviu tiro: abre a visão por alguns segundos
-const BOT_AIM_PITCH = 15 * Math.PI / 180;   // clamp do pitch da cabeça ao mirar (rad)
-// Dano do bot CONTRA O JOGADOR: com a arma real na mão (rajada de AK = 36×N) o bot ficou
-// muito mais letal que o 63 fixo de antes. 0.85 devolve ~1 tiro extra de margem pro jogador
-// reagir sem apagar a identidade das armas (AWP segue matando de um tiro).
-const BOT_DMG_PLAYER = 0.85;   // valor legado — só vale com ?botfair=0
-/* ===================== JUSTIÇA DO BOT =====================
-   Reclamação literal do dono: "matam muito fácil e o usuário não vê de onde veio o tiro,
-   parece cheater que atira sempre na cabeça". O print /root/iss/16.59.51.jpg fecha o
-   diagnóstico: "MORTO POR Emo (MEDIANO) — M4 · 45 m · NA CABEÇA". Um bot de tier MÉDIO
-   dando headshot de M4 a 45 metros mata em UM tiro (36 × HS_MUL.rifle 4 × 0.8 = 115).
-   Quatro alavancas, todas numéricas, todas atrás de ?botfair=0 (A/B pro dono):
-
-   1. HEADSHOT DE IA LIMITADO. O bot herdava a MESMA tabela de cabeça do jogador. Agora tem
-      tabela própria (BOT_HS_MUL): com rifle/SMG a cabeça dá 72 de dano — DÓI e não mata de
-      um tiro, então o jogador tem um frame pra reagir e entender. Só o sniper continua
-      letal, porque AWP na cabeça é legível (e a AWP já mata no corpo de qualquer jeito).
-      Além disso a CHANCE tem teto absoluto (BOT_HS_MAX = 7%): mesmo o bot 'muito bom' não
-      pode virar aimbot de cabeça. Referência: praticamente todo FPS com bot faz isso.
-   2. DANO POR DIFICULDADE (era 0.85 fixo pra todos). No 'normal' cai pra 0.72 — a rajada de
-      AK que matava em 3 tiros passa a precisar de 4.
-   3. PISO DE REAÇÃO + TEMPO DE FOCO. Reação já era uma distribuição humana, mas sem PISO:
-      o bot 'muito bom' reagia em 90 ms, o que nenhum humano faz. BOT_REACT_MIN é o piso;
-      BOT_FOCUS_MIN é o tempo de ASSENTAR a mira DEPOIS de reagir, antes do 1º tiro.
-   4. ERRO DE MIRA MAIOR AO ENGATAR, decaindo com o tempo de tracking (já existia a curva;
-      o que muda é o valor inicial e o piso — ver o bloco "MIRA QUE ARRASTA"). */
-const BOT_FAIR = QS.get('botfair') !== '0';
-/* ?botmove=0 devolve o MOVIMENTO antigo dos bots (coluna fixa ±10,5 m, juke curto, empurrão
-   de flanco em X-mundo, destravamento por teleporte, giro sem teto, separação forte). Existe
-   porque é a mudança de comportamento mais sentida da rodada — o dono precisa do A/B, e o
-   harness tools/eval/botsim.mjs mede antes→depois só trocando esta querystring. */
-const BOT_MOVE2 = QS.get('botmove') !== '0';
-/* ?botcrowd=0 devolve o comportamento de AGLOMERADO antigo (bug do dono, 01/08: "um monte
-   do time de palhaços amontoado perto do spawn, essa inteligência dos bots não tá legal").
-   Três mecanismos entram junto sob esta chave, todos medidos no harness de fast-forward:
-     1. ALVO DE ROAM SÓ EM NÓ ALCANÇÁVEL (componente conexo do grafo de waypoints).
-        Medido na Loja H: 45% das rotas de roam do lado P miravam nó INALCANÇÁVEL (a faixa
-        externa em volta da loja e o mezanino são ilhas do grafo) — cada uma dessas queimava
-        um ciclo de rerrota e o bot ficava moendo no lugar em vez de avançar.
-     2. ALVO DISTINTO POR BOT (reserva): nó já escolhido por um colega vivo custa caro, então
-        o time se abre em vez de andar em fila pro mesmo waypoint.
-     3. DESPENETRAÇÃO entre bots (inclusive de times diferentes): dois bonecos não podem
-        ocupar o mesmo ponto. Antes NADA no jogo impedia — o _collide só olha o cenário.
-     4. QUEM ESTÁ NO BOLO NÃO PLANTA: o "segurar ângulo parado" é cancelado com 2+ colegas
-        a menos de 3 m — bot parado dentro da pilha é a leitura de "não estão jogando".
-   Medido (3×150 s, Loja H, 8v8): amostras com >=3 bots colados 30,1% -> ver relatório. */
-const BOT_CROWD = QS.get('botcrowd') !== '0';
-const BOT_BODY_R = 0.62;    // raio de CORPO do bot: abaixo de 2× isto os dois se afastam de verdade
-const BOT_CROWD_HOLD = 2;   // colegas a <3 m que cancelam o "plantar e mirar" (bot parado no bolo)
-// Teto de giro do bot em rad/s (264°/s). Sem teto o A* trocando de nó virava pião de 720°/s.
-const YAW_CAP = 4.6;
-const BOT_DMG_BY_DIFF = { easy: 0.48, normal: 0.63, hard: 0.80, insane: 0.98 };
-const BOT_HS_MAX = 0.07;
-const BOT_HS_MUL = { rifle: 2.0, smg: 2.0, pistol: 2.0, lmg: 1.9, shotgun: 1.5, sniper: 2.5 };
-const BOT_REACT_MIN = 0.20;
-const BOT_FOCUS_MIN = 0.16;
-// Sentidos do bot contra o jogador: cone de 120°, periferia, audição de tiro/passo (PR #856).
-// ?botsentidos=0 volta ao comportamento antigo; bot×bot não muda (botsim-golden).
-const BOT_SENTIDOS = QS.get('botsentidos') !== '0';
-const BOT_FOV_HALF = 60 * Math.PI / 180;
-const BOT_PERIF = 4;
-const BOT_OUVE_TIRO = 40;
-const BOT_OUVE_PASSO = 14;
-/* ===================== 5. RAJADA E TURNO (causa-raiz medida do BOT4) =====================
-   O harness (tools/eval/botdiag.mjs) imprimiu a rajada que MATA, tiro a tiro. O padrão era
-   sempre o mesmo, nos 4 mapas: 4 acertos de 22-33 de dano, dos quais 3 dentro de 0,25 s —
-   a cadência CÍCLICA da arma. Ou seja: assim que a mira do bot assentava, TODO tiro da
-   rajada acertava, porque o erro de mira (b.aimErr ~0,036 rad) era MENOR que o tamanho
-   angular do tronco a 10 m (0,050 rad). Com erro menor que o alvo, acertar é certeza
-   geométrica — é literalmente a definição de aimbot, e é o que o dono descreve.
-   Três alavancas, todas com número, todas atrás de ?botfair=0:
-
-   a) COICE PROPORCIONAL AO ALVO (BOT_SPRAY_K). O coice somado por tiro era w.recoil (0,006
-      rad na AK) — 8x menor que o alvo. Agora cada tiro abre a mira em múltiplos do TAMANHO
-      ANGULAR do alvo, então a rajada degrada na mesma proporção a 5 m e a 40 m: o 1º tiro
-      encosta, o 2º e o 3º abrem. É o padrão humano e é legível na tela (o tracer sobe).
-   b) RAJADA CURTA + PAUSA LONGA. A rajada era 1-6 tiros e MAIOR de perto (dist<14 -> até 6),
-      exatamente ao contrário do que a justiça pede. Agora é 1-3 tiros e mais curta de perto,
-      com pausa de re-aquisição entre elas.
-   c) TURNO DE DUELO (attack token — técnica clássica de IA de FPS, usada em Halo/Arkham).
-      Nas rajadas fatais medidas havia 2-3 bots diferentes atirando no jogador ao mesmo
-      tempo: não existe janela de reação possível contra fogo somado de três lados. Agora
-      no máximo BOT_DUEL_TOKENS bots ATIRAM no jogador ao mesmo tempo; os outros continuam
-      manobrando/flanqueando (não congelam) e entram quando o turno passa. */
-const BOT_SPRAY_K = 1.9;        // coice por tiro em MÚLTIPLOS do tamanho angular do alvo
-const BOT_BURST_PAUSE = 0.95;    // pausa base entre rajadas (s), ainda dividida pela skill
-const BOT_DUEL_TOKENS = 2;       // quantos bots podem atirar NO JOGADOR ao mesmo tempo
-const BOT_TOKEN_HOLD = 1.6;      // s de turno antes de passar a vez
-const BOT_TOKEN_REST = 1.1;      // s de descanso obrigatório depois de largar o turno
 /* ===================== MOVIMENTO (referência CS2) =====================
    Andar com rifle no CS2 = 5.46 m/s (faca 6.35, AWP 5.08). Aqui a base era 4.7 pra TODAS as
    armas + um sprint de 6.6 que não existe em CS. Resultado: a AWP andava igual à faca (posição
@@ -841,8 +753,12 @@ export function aplicarCenarioVida(game, cenario) {
 const PARTE_MUDA = new Proxy({}, { get: () => () => {} });
 const SEM_HUD = new Proxy({}, { get: () => PARTE_MUDA });
 
-export class Game {
+export class Game extends comBots({
+  BOT_FAIR, BOT_MOVE2, BOT_CROWD, BOT_SENTIDOS, GUNFEEL, BLOOD, REGEN, REGEN_DELAY, REGEN_RATE,
+  HS_MUL, BALL_CLASS, sorteiaRegra, avisa, coneDoDisparo, poseCharacter,
+}) {
   constructor({ renderer, textures, sfx, montaHud = null, settings, cenario = null, playerCharId, playerSkinId = null, playerEyewearId = null, playerGloveId = null, playerWeaponSkins = {}, playerKnifeSkinId = null, playerTeam, playerFaction, enemyFaction, nickname, mapId, ctf, arena = false, roundsMax, testMode = false, mobile = false, matchRoster = null, matchWeapons = null, onQuit, onMatchEnd, onTrainingFrames, recordTraining = false, dedicated = false, mpFactory = null, net = null, economia = false, sorteio = null , aoEvento = null}) {
+    super();
     this._sorteio = sorteio;
     this._aoEvento = aoEvento;
     this._ctfOpt = ctf;
@@ -1403,7 +1319,7 @@ export class Game {
     this._casingMat = new THREE.MeshStandardMaterial({ color: 0xd9a441, metalness: 1.0, roughness: 0.35, emissive: 0x3a2a10, emissiveIntensity: 0.4 });
     this._casings = []; this._casingPool = [];
     // granada de fumaça: projétil (mesh) + nuvem de sprites billboard que bloqueia a visão dos bots
-    this._grenades = []; this._smokes = [];
+    this._grenades = []; this._smokes = this.scene.userData.smokes = [];
     this._grenGeo = new THREE.SphereGeometry(0.06, 8, 6);
     this._grenMat = new THREE.MeshStandardMaterial({ color: 0x38472c, metalness: 0.2, roughness: 0.8 });
     this._fragMat = new THREE.MeshStandardMaterial({ color: 0x4a2018, metalness: 0.5, roughness: 0.55 });   // HE frag (marrom-metálico)
@@ -2822,26 +2738,15 @@ export class Game {
     this.sfx.characterVoice(this.playerCharId, 'radio', {
       fallbackFaction: this._voiceKey(this.playerTeam), interrupt: true,
     });
-    const log = document.createElement('div');
-    log.className = 'radio-line';
-    log.textContent = `${this.player.name} (${tr('RÁDIO')}): ${item}` +
-      (routeSecs ? ` · ROTA ${routeSecs.toFixed(0)}s` : '');
-    this.el.radioLog.appendChild(log);
-    setTimeout(() => log.remove(), 4200);
-    while (this.el.radioLog.children.length > 3) this.el.radioLog.firstChild.remove();
+    this.hud.radio.diz(`${this.player.name} (${tr('RÁDIO')}): ${item}` +
+      (routeSecs ? ` · ROTA ${routeSecs.toFixed(0)}s` : ''), { duraMs: 4200 });
   }
 
   /* ================= mecânicas das vertical slices =================
      Helpers pequenos e testáveis: a ficha vive no motor sem espalhar condicionais de
      personagem por dano, movimento, rádio e CTF. Nenhum deles altera dano ou velocidade. */
   _abilityNotice(text, life = 3200) {
-    if (!this.el?.radioLog) return;
-    const log = document.createElement('div');
-    log.className = 'radio-line ability-line';
-    log.textContent = text;
-    this.el.radioLog.appendChild(log);
-    setTimeout(() => log.remove(), life);
-    while (this.el.radioLog.children.length > 3) this.el.radioLog.firstChild.remove();
+    this.hud.radio.diz(text, { duraMs: life, classe: ' ability-line' });
   }
 
   _resetSliceAbilities() {
@@ -4358,34 +4263,6 @@ export class Game {
   _meleeRange(wid) {
     return wid === 'knife' ? (WEAPONS.knife.range || 2.4) : 0;
   }
-  /* Golpe de faca do BOT — espelha `_meleeHit`: pelo caminho de tiro o golpe saía com
-     traçante, fogacho de cano e som de disparo. Régua: tools/eval/botfaca-check.mjs (BF3) */
-  _botMelee(b, e) {
-    const W = WEAPONS[b.weapon] || WEAPONS.knife;
-    const alcance = this._meleeRange(b.weapon) || WEAPONS.knife.range;
-    b.nextShotAt = this.time + (W.rate || 0.55) * (1 + sorteiaRegra(this) * 0.5) / Math.max(0.5, b.skill);
-    b.revealedAt = this.time;
-    b.burst = 0;
-    this.sfx.knife();
-    if (b.mesh?.isGLB) b.mesh.ctrl.shoot();
-    const from = this._botEye(b);
-    const alvo = this._olhoAlvo(e);
-    const to = alvo.clone().sub(from);
-    const d = to.length();
-    const dir = to.clone().normalize();
-    if (d > alcance) return;
-    if (dir.dot(new THREE.Vector3(Math.sin(b.yaw), 0, Math.cos(b.yaw))) < 0.5) return;
-    if (!this._losClear(from, alvo)) return;
-    const mul = e.isPlayer ? (BOT_FAIR ? this._botDmgPlayer : BOT_DMG_PLAYER) : 1;
-    const dmg = Math.max(6, Math.min(e.isPlayer ? 100 : 130, Math.round((W.dmg || 55) * mul)));
-    this.sfx.knifeHit();
-    this._damage(e, dmg, b, W.short || 'FACA', false, alvo);
-    if (BLOOD) {
-      if (e.isPlayer) this._bloodSpatter(alvo, dir, false, e.pos ? e.pos.y : null);
-      else this._fleshImpact(alvo, dir, false, e.pos ? e.pos.y : null, false);
-    }
-    if (e.isPlayer) this._noteHit(b, W.short || 'FACA', dmg, false, d);
-  }
   _distanceDamage(dmg, wid, dist) {
     const fo = DMG_FALLOFF[perfilArma(wid).perfilDano];
     if (!fo) return dmg;
@@ -4425,99 +4302,8 @@ export class Game {
     return { ...p, yaw };
   }
 
-  _origemTiroBot(bot) {
-    return this._botEye(bot);
-  }
-
-  _miraTiroBot(ent) {
-    if (!this._participanteHumano(ent)) return this._origemTiroBot(ent);
-    const mira = new THREE.Vector3(ent.pos.x, ent.pos.y + alturaDoOlho(ent.crouchF || 0), ent.pos.z);
-    // Cabeça justa: mira na BASE da cabeça de cada personagem (o olho a 1,62 m é ar acima de
-    // cabeça baixa). Mantém a letalidade da esfera antiga: headshot-hitbox-check J6.
-    const p = this._perfilCabeca(ent);
-    if (p) {
-      const s = Math.sin(p.yaw), c = Math.cos(p.yaw);
-      mira.add(new THREE.Vector3(c * p.l + s * p.f, p.y - p.ry - alturaDoOlho(0), -s * p.l + c * p.f));
-    }
-    return mira;
-  }
-
   _participanteHumano(ent) {
     return !!(ent.isPlayer || (ent._remote && ent._remote !== 'ghost' && ent._netBot !== true));
-  }
-
-  _resolverTiroBot(bot, from, dir, W, permiteCabeca = false) {
-    const wid = WEAPONS[bot.weapon] ? bot.weapon : 'ak';
-    const hit = this._consultarTiro(bot, from, dir, wid);
-    if (!hit?.ent) return hit;
-    const head = !!(hit.head && permiteCabeca);
-    const dano = Math.max(6, Math.min(this._participanteHumano(hit.ent) ? 100 : 130,
-      Math.round(this._danoTiroBot(bot, hit, W, head))));
-    this._aplicarTiroBot(bot, hit, dir, W, head, dano);
-    return { ...hit, head, dano };
-  }
-
-  _danoTiroBot(bot, hit, W, head) {
-    const wid = WEAPONS[bot.weapon] ? bot.weapon : 'ak';
-    const classe = perfilArma(wid).perfilDano;
-    let dano = W.dmg || 30;
-    dano = this._distanceDamage(dano, wid, hit.dist);
-    if (head) dano *= BOT_FAIR ? (BOT_HS_MUL[classe] || 2) : (HS_MUL[classe] || 3) * .8;
-    dano *= hit.damageMul ?? 1;
-    const humano = this._participanteHumano(hit.ent);
-    const mul = humano ? (BOT_FAIR ? this._botDmgPlayer : BOT_DMG_PLAYER) : 1;
-    return dano * mul;
-  }
-
-  _aplicarTiroBot(bot, hit, dir, W, head, dano, fracCabeca = null) {
-    const alvo = hit.ent;
-    const blindado = this._armoredTarget(alvo, head);   // antes do dano: o tiro que zera o colete ainda bate nele
-    this._damage(alvo, dano, bot, W.short || 'ARMA', head, hit.point, fracCabeca);
-    if (hit.atravessou) this._puff(hit.atravessou.point, hit.atravessou.face?.normal || null,
-      this._surfaceOf(hit.atravessou.object), false);
-    if (BLOOD) {
-      if (alvo.isPlayer) this._bloodSpatter(hit.point, dir, head, alvo.pos.y);
-      else this._fleshImpact(hit.point, dir, head, alvo.pos.y, false, blindado);
-    }
-    if (alvo.isPlayer) this._noteHit(bot, W.short || 'ARMA', dano, head, hit.dist);
-  }
-
-  _dispararBot(bot, from, dir, W, permiteCabeca = false) {
-    avisa(this, 'tiro', { autor: bot, arma: bot.weapon });
-    if (!W.pellets) return this._resolverTiroBot(bot, from, dir, W, permiteCabeca);
-    const cone = coneDoDisparo({ crouchF: bot.crouchF || 0, sp: Math.hypot(bot.vel?.x || 0, bot.vel?.z || 0),
-      grounded: bot.grounded !== false, adsF: bot._adsF || 0, bloom: 0, scoped: !!bot.scoped }, W, () => sorteiaRegra(this));
-    const orientacao = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, -1), dir);
-    const peso = Math.min(W.pellets, 6) * .55 / cone.length, porAtor = new Map(), raios = [];
-    let bruto = 0;
-    for (const o of cone) {
-      const direcao = GUNFEEL ? new THREE.Vector3(o.x, o.y, -1).applyQuaternion(orientacao).normalize()
-        : dir.clone().add(new THREE.Vector3(o.x, o.y, o.z)).normalize();
-      const hit = this._consultarTiro(bot, from, direcao, bot.weapon);
-      raios.push({ dir: direcao, point: hit?.point || from.clone().addScaledVector(direcao, 120), hit });
-      if (!hit?.ent) continue;
-      const head = !!(hit.head && permiteCabeca), dano = this._danoTiroBot(bot, hit, W, head) * peso;
-      if (!(dano > 0)) continue;
-      const grupo = porAtor.get(hit.ent) || { hit, dir: direcao, dano: 0, danoCabeca: 0, head: false };
-      if (head && !grupo.head) { grupo.hit = hit; grupo.dir = direcao; }
-      grupo.dano += dano; grupo.head ||= head; if (head) grupo.danoCabeca += dano; porAtor.set(hit.ent, grupo); bruto += dano;
-    }
-    const total = bruto > 0 ? Math.max(6, Math.round(bruto)) : 0;
-    for (const grupo of porAtor.values()) {
-      const dano = Math.min(this._participanteHumano(grupo.hit.ent) ? 100 : 130, total * grupo.dano / bruto);
-      this._aplicarTiroBot(bot, grupo.hit, grupo.dir, W, grupo.head, dano, grupo.danoCabeca / grupo.dano);
-    }
-    const primeiro = porAtor.values().next().value?.hit || raios[0]?.hit;
-    return { ...primeiro, point: primeiro?.point || raios[0]?.point, raios,
-      atingiuJogadorLocal: [...porAtor.keys()].some(ent => ent.isPlayer) };
-  }
-
-  _rastroTiroBot(from, dir, end, resultado, bot = null) {
-    // Com o corpo do bot na mão, o traçante sai da BOCA da arma dele (não do olho + 0,7 m).
-    const boca = this._bocaDaArmaDoCorpo(bot?.mesh?.group);
-    if (resultado?.raios) {
-      for (const r of resultado.raios.slice(0, 4)) this._tracer(boca ? boca.clone() : from.clone().addScaledVector(r.dir, .7), r.point);
-    } else this._tracer(boca || from.clone().addScaledVector(dir, .7), end);
   }
 
   _fireHitscan(shooter, from, dir, dmg, byPlayer = false, weap = 'AWP', wid = null, tracer = true) {
@@ -5170,10 +4956,6 @@ export class Game {
     gun.updateWorldMatrix(true, false);
     return out.copy(gun.userData.bocaLocal).applyMatrix4(gun.matrixWorld);
   }
-  // Origem do clarão/traçante de um bot: a boca da arma dele; sem corpo, a receita do olho.
-  _bocaTiroBot(bot, from, dir, avanco) {
-    return this._bocaDaArmaDoCorpo(bot?.mesh?.group) || from.clone().addScaledVector(dir, avanco);
-  }
   // Origem do traçante do PRÓPRIO jogador (offline e online): em 3P sai da arma do corpo; em
   // 1P, do raio câmera→boca do viewmodel (BUG-187), que é onde o cano aparece na tela.
   _origemTracerJogador(from, dir) {
@@ -5428,12 +5210,26 @@ export class Game {
   }
 
   _makeSmokeTex() {
-    const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
-    // núcleo denso até 0,8 do raio (BUG-186): a granada tem que LER como corpo de fumaça
-    // (CS/Valorant), não como véu que dissolve no fundo claro.
-    const g = x.createRadialGradient(64, 64, 4, 64, 64, 64);
-    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.8, 'rgba(232,234,238,0.85)'); g.addColorStop(1, 'rgba(210,212,216,0)');
-    x.fillStyle = g; x.beginPath(); x.arc(64, 64, 64, 0, 6.29); x.fill();
+    const S = 256, M = S / 2, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
+    let rng = 4177; const rnd = () => { rng = (rng * 9301 + 49297) % 233280; return rng / 233280; };
+    const novelo = (px, py, r, tom, alfa) => {
+      const g = x.createRadialGradient(px, py, r * 0.1, px, py, r), v = Math.round(tom * 255);
+      g.addColorStop(0, `rgba(${v},${v},${v},${alfa})`); g.addColorStop(0.55, `rgba(${v},${v},${v},${(alfa * 0.7).toFixed(2)})`); g.addColorStop(1, `rgba(${v},${v},${v},0)`);
+      x.fillStyle = g; x.beginPath(); x.arc(px, py, r, 0, 6.29); x.fill();
+    };
+    // núcleo denso (BUG-186: corpo de fumaça, não véu); a borda é de novelos, não um disco
+    const nucleo = x.createRadialGradient(M, M, 4, M, M, M * 0.86);
+    nucleo.addColorStop(0, 'rgba(236,236,236,1)'); nucleo.addColorStop(0.78, 'rgba(230,230,230,0.86)'); nucleo.addColorStop(1, 'rgba(226,226,226,0)');
+    x.fillStyle = nucleo; x.beginPath(); x.arc(M, M, M, 0, 6.29); x.fill();
+    for (let i = 0; i < 18; i++) {
+      const a = (i + rnd() * 0.8) / 18 * 6.283, r = M * (0.14 + rnd() * 0.12), d = M * 0.98 - r;
+      novelo(M + Math.cos(a) * d, M + Math.sin(a) * d, r, 0.86 + rnd() * 0.14, 0.8);
+    }
+    // cada novelo: sombra embaixo e luz em cima, com o branco como teto (FOG1)
+    for (let i = 0; i < 46; i++) {
+      const a = rnd() * 6.283, d = Math.sqrt(rnd()) * M * 0.7, r = M * (0.12 + rnd() * 0.16), px = M + Math.cos(a) * d, py = M + Math.sin(a) * d;
+      novelo(px, py + r * 0.35, r, 0.7, 0.32); novelo(px, py - r * 0.2, r * 0.9, 1, 0.46);
+    }
     const t = this._texLocal(new THREE.CanvasTexture(c)); t.colorSpace = THREE.SRGBColorSpace; return t;
   }
 
@@ -5728,16 +5524,18 @@ export class Game {
     // BUG-186: domo ACIMA do chão. Com centros em 0-2,6 m metade de cada sprite ficava
     // enterrada e a nuvem virava uma faixa rente ao piso.
     for (let i = 0; i < 24; i++) {
-      const mat = new THREE.SpriteMaterial({ map: this._smokeTex, color: cor, transparent: true, opacity: 0, depthWrite: true });
-      const sp = new THREE.Sprite(mat);
       const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * R, h = 1.4 + Math.random() * 1.6 - r * 0.3;
+      // giro e tom saem de `a` e `h`: sorteio novo aqui mudaria a partida com semente
+      const tom = cor.clone().multiplyScalar(0.8 + 0.2 * Math.min(1, Math.max(0, (h - 0.6) / 1.9)));
+      const mat = new THREE.SpriteMaterial({ map: this._smokeTex, color: tom, rotation: (a * 7) % 1.4 - 0.7, transparent: true, opacity: 0, depthWrite: false });
+      const sp = new THREE.Sprite(mat);
       sp.position.set(Math.cos(a) * r, h, Math.sin(a) * r);
       sp.scale.setScalar(3 + Math.random() * 2.2);
       sp.userData = { baseOp: 0.85 + Math.random() * 0.15 };
       group.add(sp); sprites.push(sp);
     }
     this.scene.add(group);
-    this._smokes.push({ center: group.position.clone().setY(group.position.y + 1.5), radius: R + 1.4, born: this.time, dur: 13, group, sprites, _opaque: false });
+    this._smokes.push({ center: group.position.clone().setY(group.position.y + 1.5), radius: R + 1.4, born: this.time, dur: 13, group, sprites, op: 0, _opaque: false });
   }
 
   _updateGrenades(dt) {
@@ -5771,6 +5569,7 @@ export class Game {
       if (age > s.dur - 2.5) op = Math.max(0, (s.dur - age) / 2.5);
       s.group.scale.setScalar(0.5 + 0.5 * grow);
       for (const sp of s.sprites) sp.material.opacity = op * sp.userData.baseOp;
+      s.op = op;
       s._opaque = op > 0.45;
     }
   }
@@ -5815,64 +5614,6 @@ export class Game {
   _mirror(side) { return side === this.enemyTeam && this.enemyFaction === this.playerFaction; }
   /* Rim e braçadeira saem de `def.team`; com pool misturado eles precisam da cor do LADO. */
   _defNoLado(def, side) { const f = this._factionOf(side); return !def || def.team === f ? def : { ...def, team: f }; }   // inimigo = mesma facção
-  // Separação (boids): empurra o bot pra longe de colegas do mesmo time num raio curto, pra eles
-  // NÃO andarem colados em fila indiana sobre o mesmo path. Peso ~inverso à distância.
-  _botSeparation(b, dt) {
-    // O VIP da escolta tem movimento autoritativo do objetivo; guardas não o empurram.
-    const vipEscolta = this.objective?.vip;
-    if (b === vipEscolta) { this._collide(b.pos, 0.38); return; }
-    let px = 0, pz = 0, crowd = 0;
-    /* boids + despenetração fatiada + crowd; detalhes em docs/MULTIPLAYER.md. */
-    const R = BOT_MOVE2 ? 1.15 : 1.6, R2 = R * R;
-    const BODY2 = BOT_BODY_R * 2;
-    let depx = 0, depz = 0;
-    for (const o of this.bots) {
-      if (o === b || !o.alive || o === vipEscolta) continue;
-      const foe = o.team !== b.team;
-      const dx = b.pos.x - o.pos.x, dz = b.pos.z - o.pos.z, d2 = dx * dx + dz * dz;
-      if (d2 <= 1e-4) continue;
-      if (!foe && d2 < 9) crowd++;                       // (c)
-      if (!foe && d2 < R2) {                             // (a) — inalterado
-        const d = Math.sqrt(d2), u = (R - d) / R, w = BOT_MOVE2 ? u * u : u;
-        px += (dx / d) * w; pz += (dz / d) * w;
-      }
-      if (BOT_CROWD && d2 < BODY2 * BODY2) {             // (b)
-        /* Corpo com dono não se empurra: no servidor o slot humano é um bot, e o cliente não
-           prediz este empurrão — ele volta como correção (BUG-151). `__mut…`: régua. */
-        const humano = !!o._remote && !this.__mutEmpurraHumano;
-        /* SEM SALTO: despenetração fatiada em ≤2 passos/quadro somando todos os
-           contatos; o vetor inteiro era um teleporte de até 0,62 m (BUG-151 intacto). */
-        const d = Math.sqrt(d2);
-        const push = Math.min((BODY2 - d) * (humano ? 1 : 0.5), Math.max(0, BOT_SPEED * dt * 2 - Math.hypot(depx, depz)));
-        depx += (dx / d) * push; depz += (dz / d) * push;
-        if (!humano) {
-          o.pos.x -= (dx / d) * push; o.pos.z -= (dz / d) * push;
-          this._collide(o.pos, 0.38);
-        }
-      }
-    }
-    b.pos.x += depx; b.pos.z += depz;
-    b._crowd = crowd;
-    if (!px && !pz) { this._collide(b.pos, 0.38); return; }
-    const k = BOT_MOVE2 ? 0.45 : 0.7;
-    /* CAUSA-RAIZ do "andando de lado" que sobrou (medido: 17 latFlips/min, quase todos em
-       ROAM, não em combate): a separação era uma TRANSLAÇÃO EM X/Z DO MUNDO. Quando ela
-       aponta pro lado do corpo, o bot escorrega de lado com o corpo virado pra frente — e
-       não existe clipe de "andar de lado" no controller, então ele desliza. Pior: como o
-       vizinho também empurra de volta, o sinal alterna e vira o zigzag.
-       AGORA (só fora de combate, pra não mexer na mira): o empurrão é decomposto no
-       referencial do bot. O componente PRA FRENTE/TRÁS continua translação (tem animação);
-       o componente LATERAL vira DESVIO DE ROTA — o bot CONTORNA o colega andando, que é o
-       que uma pessoa faz. Em combate segue como era (translação curta já calibrada). */
-    if (BOT_MOVE2 && !b.target) {
-      const f = px * Math.sin(b.yaw) + pz * Math.cos(b.yaw);
-      const l = px * Math.cos(b.yaw) - pz * Math.sin(b.yaw);
-      b.pos.x += Math.sin(b.yaw) * f * BOT_SPEED * k * dt;
-      b.pos.z += Math.cos(b.yaw) * f * BOT_SPEED * k * dt;
-      b.yaw += Math.max(-1, Math.min(1, l)) * 1.5 * dt;   // desvio suave, teto de ~86°/s
-    } else { b.pos.x += px * BOT_SPEED * k * dt; b.pos.z += pz * BOT_SPEED * k * dt; }
-    this._collide(b.pos, 0.38);
-  }
   _initCTF() {
     this._loadCtfSymbols();   // emblemas das facções (estampam a bandeira do dono)
     for (const p of this.ctfPts) for (const m of [p.ring, p.zone, p.pole, p.flag]) if (m) this.scene.remove(m);
@@ -6042,268 +5783,6 @@ export class Game {
     // a 3ª vitória (ou a 5ª rodada), a pausa estica pra tela de fim, igual ao _endRound.
     if (this._fimDaPartida()) this.stateUntil = this.time + 4.5;
     avisa(this, 'rodada-fim', { rodada: this.roundNum, vencedor: team });
-  }
-
-  // Simula a caminhada reta do bot (física _collide real) até um waypoint: responde se
-  // o nó é FISICAMENTE alcançável da posição atual. O grafo do mapa tem arestas que
-  // passam no segClear (inflate 0.25) mas não cabem o bot (r 0.38) — ex.: quina do muro
-  // das ilhotas do piscinão (nó (-8.4,34) atrás do muro). G2-R6A.
-  /* Direção LIVRE mais próxima da atual: sonda 8 rumos com a física real do bot e devolve o
-     que consegue andar mais longe, penalizando quanto ele obriga a girar. Serve à fuga de
-     bolso e ao anti-pirueta — os dois casos em que a alternativa era sortear um ângulo, o
-     que fazia o bot girar 180° parado antes de sair do lugar. */
-  _freeYaw(b, reach = 3.0, dirX = 0, dirZ = 0) {
-    let bestA = b.yaw, bestS = -1e9;
-    for (let i = 0; i < 8; i++) {
-      const a = b.yaw + (i * Math.PI) / 4;
-      const sim = { x: b.pos.x, y: b.pos.y, z: b.pos.z };
-      const sx = Math.sin(a), sz = Math.cos(a), step = reach / 6;
-      for (let k = 0; k < 6; k++) { sim.x += sx * step; sim.z += sz * step; this._collide(sim, 0.38); }
-      const walked = Math.hypot(sim.x - b.pos.x, sim.z - b.pos.z);
-      let turn = Math.abs(((a - b.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
-      const score = walked - turn * 0.55;   // 0,55 m de "custo" por radiano de giro
-      // ESCOLTA: alinhamento joga o escape pro LADO DO OBJETIVO (no bolso fugia a 24 m do VIP).
-      const total = dirX || dirZ ? score + (sx * dirX + sz * dirZ) * 1.2 : score;
-      if (total > bestS) { bestS = total; bestA = a; }
-    }
-    return bestA;
-  }
-  /* STRING-PULLING (poda de rota). CAUSA-RAIZ estrutural do "andando de lado": o A* anda
-     num GRAFO DE GRID, então a rota vem em escada — e seguir a escada nó a nó obriga uma
-     VIRADA a cada nó. Medido em botdiag: 47-62% dos flips laterais acontecem num frame em
-     que o bot girou >0,25 rad; ou seja, o zigzag que o dono vê é a escada do A* impressa no
-     corpo do boneco. A tentativa anterior (mirar 2 nós à frente) foi revertida porque cortava
-     quina PRA DENTRO do obstáculo. Aqui a poda é VERIFICADA com a física real: um nó só é
-     descartado se o bot conseguir andar RETO até o nó seguinte (_walkReach usa _collide, o
-     mesmo do movimento). Rota mais curta e reta = menos viradas = menos flips, e de quebra
-     mais deslocamento líquido (eff) e menos raspada em quina (stuck).
-     ORÇAMENTO: poda só os 8 primeiros nós, com salto máximo de 3, e só no repath
-     (0,25-2,5 s) — teto de ~24 sondas por bot por rerrota, não por frame. */
-  _pullString(b, path) {
-    if (!path || path.length < 3) return path;
-    const nd = this.world.waypoints.nodes;
-    const out = [path[0]];
-    let cur = { pos: { x: b.pos.x, y: b.pos.y, z: b.pos.z } };
-    let i = 1;
-    const lim = Math.min(path.length, 9);   // só o começo da rota; o resto é podado no próximo repath
-    while (i < lim) {
-      let pick = i;
-      for (let j = Math.min(lim - 1, i + 3); j > i; j--) {
-        if (this._walkReach(cur, nd[path[j]], 0.8)) { pick = j; break; }
-      }
-      out.push(path[pick]);
-      const n = nd[path[pick]];
-      cur = { pos: { x: n.x, y: b.pos.y, z: n.z } };
-      i = pick + 1;
-    }
-    for (let k = lim; k < path.length; k++) out.push(path[k]);
-    return out;
-  }
-  // `tol` = quanto o passeio simulado pode terminar longe do nó. 1,2 m serve pra decidir
-  // "esse nó é alcançável"; a PODA de rota (_pullString) pede 0,45 m, porque ali tolerância
-  // grande significa "chega raspando na parede" — e raspar parede é o bot travando.
-  _walkReach(b, n, tol = 1.2) {
-    if (!n) return false;
-    const dx = n.x - b.pos.x, dz = n.z - b.pos.z, d = Math.hypot(dx, dz);
-    if (this.world.layeredNavigation) {
-      const sim = { x: b.pos.x, y: b.pos.y, z: b.pos.z };
-      const steps = Math.max(1, Math.min(24, Math.ceil(d / .3)));
-      const reach = d > 0 ? Math.min(1, steps * .3 / d) : 1;
-      for (let i = 0; i < steps; i++) {
-        sim.x += dx * reach / steps; sim.z += dz * reach / steps; this._collide(sim, .38);
-        sim.y = this.world.groundHeightAt(sim.x, sim.z, sim.y);
-      }
-      return Math.hypot(n.x - sim.x, n.z - sim.z) < tol && Math.abs((n.y ?? sim.y) - sim.y) < .55;
-    }
-    if (d < 0.8) return true;
-    const sim = { x: b.pos.x, y: b.pos.y, z: b.pos.z };
-    const steps = Math.min(24, Math.ceil(d / 0.3));
-    for (let i = 0; i < steps; i++) {
-      sim.x += (dx / d) * 0.3; sim.z += (dz / d) * 0.3;
-      this._collide(sim, 0.38);
-      if (this.world.botLayeredNavigation) sim.y = this.world.groundHeightAt(sim.x, sim.z, sim.y);
-    }
-    return Math.hypot(n.x - sim.x, n.z - sim.z) < tol;
-  }
-  /* COMPONENTES CONEXOS DO GRAFO DE WAYPOINTS (uma varredura por mapa, em cache no world).
-     PORQUÊ: o grafo de vários mapas é DESCONEXO — na Loja H, medindo, são 3 ilhas: a arena
-     jogável (394 nós), a faixa externa em volta do prédio da loja (143 nós, sem porta) e o
-     mezanino (14 nós, a rampa não passa no segClear por causa do degrau de altura). O roam
-     sorteava o destino só por coluna/profundidade, então 45% das rotas do lado que ATACA a
-     loja miravam uma dessas ilhas: o A* devolvia [from], o bot marcava "inalcançável",
-     re-sorteava, e o ciclo consumia a rerrota inteira. Na tela isso é o bot que fica moendo
-     perto do spawn "sem jogar". Com o componente em mãos o destino já nasce alcançável.
-     Custo: O(nós+arestas) UMA vez (551 nós na Loja H) — nada por frame. */
-  _wpComp() {
-    const W = this.world;
-    if (W._wpComp) return W._wpComp;
-    const N = (W.waypoints && W.waypoints.nodes) || [], A = (W.waypoints && W.waypoints.adj) || [];
-    const comp = new Int32Array(N.length).fill(-1);
-    let nc = 0;
-    for (let i = 0; i < N.length; i++) {
-      if (comp[i] >= 0) continue;
-      const st = [i]; comp[i] = nc;
-      while (st.length) { const c = st.pop(); for (const m of (A[c] || [])) if (comp[m] < 0) { comp[m] = nc; st.push(m); } }
-      nc++;
-    }
-    return (W._wpComp = comp);
-  }
-  // A* local idêntico ao do mapa, mas pulando nós banidos (b._banNodes — hops que o bot
-  // não conseguiu transitar fisicamente). Mantido aqui (game.js) pra não tocar nos mapas.
-  _findPathLocal(W, from, to, banned) {
-    if (!banned || !banned.size) return W.findPath(from, to);
-    const adj = W.waypoints.adj, nodes = W.waypoints.nodes;
-    if (from === to) return [to];
-    const n = nodes.length;
-    const D = (a, c) => Math.hypot(nodes[a].x - nodes[c].x, nodes[a].z - nodes[c].z);
-    const g = new Float32Array(n).fill(Infinity), f = new Float32Array(n).fill(Infinity);
-    const prev = new Int32Array(n).fill(-1), open = new Uint8Array(n);
-    g[from] = 0; f[from] = D(from, to); open[from] = 1; let openCount = 1;
-    while (openCount > 0) {
-      let cur = -1, bf = Infinity;
-      for (let i = 0; i < n; i++) if (open[i] && f[i] < bf) { bf = f[i]; cur = i; }
-      if (cur === -1) break;
-      if (cur === to) { const path = [cur]; let c = prev[cur]; while (c !== -1) { path.unshift(c); c = prev[c]; } return path; }
-      open[cur] = 0; openCount--;
-      for (const m of adj[cur]) { if (banned.has(m)) continue; const t = g[cur] + D(cur, m); if (t < g[m]) { prev[m] = cur; g[m] = t; f[m] = t + D(m, to); if (!open[m]) { open[m] = 1; openCount++; } } }
-    }
-    return [from];
-  }
-  // IA de CTF do bot: sem alvo de combate, escolhe um ponto NÃO do seu time, navega até ele
-  // via waypoints e o segura (ficar no anel já acumula progresso em _updateCTF). O esquadrão
-  // se espalha pelos pontos via roamSeed (índice no time) — senão todos empilham no mesmo.
-  _botCtf(b, dt) {
-    const W = this.world, pts = this.ctfPts;
-    if (!pts || !pts.length) { b._ctfMoving = 0; return; }
-    const cur = pts[b.ctfPt];
-    // G2-R6A: o re-sort a cada 3-5s flipava o alvo entre 2 pontos equidistantes no meio do
-    // caminho (bot A→B→A "andando pro lado e pro outro"). Agora só re-alveja quando o ponto
-    // virou do time (ou nunca teve alvo) — ponto válido é seguido até o fim.
-    const need = b.ctfPt === undefined || !cur || cur.owner === b.team;
-    if (need) {
-      if (b.roamSeed === undefined) b.roamSeed = this.bots.indexOf(b);
-      const cap = pts.map((p, i) => ({ i, d: Math.hypot(p.x - b.pos.x, p.z - b.pos.z) }))
-        .filter(o => pts[o.i].owner !== b.team)
-        .sort((a, c) => a.d - c.d);
-      if (cap.length) {
-        // 60% vai no mais perto; resto se espalha pelo roamSeed pra cobrir vários pontos
-        b.ctfPt = (sorteiaRegra(this) < 0.6 ? cap[0] : cap[b.roamSeed % cap.length]).i;
-      } else b.ctfPt = 1;   // tudo nosso (raro no meio do round): segura o meio
-      b.ctfRepick = this.time + 8 + sorteiaRegra(this) * 4;
-      b.path = null;
-    } else if (this.time > (b.ctfRepick || 0)) b.ctfRepick = this.time + 8;   // alvo válido: segue nele (anti-flip)
-    const pt = pts[b.ctfPt];
-    const distPt = Math.hypot(pt.x - b.pos.x, pt.z - b.pos.z);
-    /* ==================== CAUSA-RAIZ DO "RODANDO EM VOLTA DE SI MESMO" ====================
-       O dono joga CAPTURA (está no print /root/iss/16.59.51.jpg: "CAPTURA · CONGRESSO ·
-       ÔNIBUS · CATEDRAL"). E o `_botCtf` é um caminho de movimento SEPARADO do roam — toda a
-       saga anterior (_walkReach + A* com banidos + juke esparso + destravamento com lado
-       fixo) foi aplicada só no roam. Por isso os três sintomas continuaram aparecendo pro
-       jogador: no modo em que ele joga, o código antigo nunca saiu do lugar. O pior deles
-       estava aqui, literal:
-             b.yaw += dt * 0.6 * (b.roamSeed % 2 ? 1 : -1);
-       um bot dentro do anel de captura GIRA PARA SEMPRE a 0,6 rad/s — uma volta completa a
-       cada 10,5 s, parado. É exatamente "rodando em volta de si mesmo", e como o round de
-       CTF é longo, é o que ele mais vê.
-       Aqui o CTF passa a usar as mesmas ferramentas do roam: varredura com PARADA em vez de
-       giro contínuo, A* local com nós banidos, checagem física de alcance, raio de chegada
-       de 1,5 m (o de 0,7 m era menor que o passo de um frame lento — o bot "chegava" e
-       "saía" do nó no mesmo lugar), teto de giro e destravamento por deslize. */
-    if (distPt < pt.r * 0.7 && W.ctfLayerContains?.(pt, b.pos) !== false) {   // dentro do anel: SEGURA o ponto e vigia as entradas
-      b._ctfMoving = 0;
-      if (BOT_MOVE2) {
-        // varredura por SETORES com dwell: escolhe um rumo, para 1,4-2,8 s olhando pra ele,
-        // depois vira pro próximo. Lê como sentinela; girar sem parar lê como bug.
-        if (this.time > (b._scanAt || 0)) {
-          b._scanAt = this.time + 2.6 + sorteiaRegra(this) * 2.2;   // dwell longo: sentinela para e OLHA
-          const base = Math.atan2((this.player.pos.x - b.pos.x), (this.player.pos.z - b.pos.z));
-          b._scanYaw = base + (sorteiaRegra(this) - 0.5) * 1.25;   // ±36° em torno da direção da briga
-        }
-        let sdy = (b._scanYaw === undefined ? b.yaw : b._scanYaw) - b.yaw;
-        while (sdy > Math.PI) sdy -= Math.PI * 2; while (sdy < -Math.PI) sdy += Math.PI * 2;
-        b.yaw += Math.max(-1.6 * dt, Math.min(1.6 * dt, sdy * Math.min(1, dt * 3)));   // vira devagar e PARA
-      } else b.yaw += dt * 0.6 * (b.roamSeed % 2 ? 1 : -1);
-      return;
-    }
-    if (!b.path || this.time > b.repathAt) {
-      b.repathAt = this.time + 1.5;
-      if (BOT_MOVE2) {
-        // mesmo tratamento do roam: nó de partida FISICAMENTE alcançável + A* que pula os
-        // hops que o bot já provou não caber (senão ele serrilha a quina pra sempre).
-        let from = W.nearestWaypoint(b.pos.x, b.pos.z, b.pos.y);
-        if (!this._walkReach(b, W.waypoints.nodes[from])) {
-          const cands = W.waypoints.nodes.map((n, i) => ({ i, d: (n.x - b.pos.x) ** 2 + (n.z - b.pos.z) ** 2 })).sort((a, c) => a.d - c.d);
-          for (let k = 0; k < Math.min(6, cands.length); k++) if (this._walkReach(b, W.waypoints.nodes[cands[k].i])) { from = cands[k].i; break; }
-        }
-        b.path = this._findPathLocal(W, from, W.nearestWaypoint(pt.x, pt.z, pt.y), b._banNodes);
-      } else b.path = W.findPath(W.nearestWaypoint(b.pos.x, b.pos.z, b.pos.y), W.nearestWaypoint(pt.x, pt.z, pt.y));
-      b.pathIdx = 1;
-    }
-    if (BOT_MOVE2 && b.path) {
-      // avança o índice ao CHEGAR (raio 1,5 m, com while pra pular nós já ultrapassados) —
-      // era 0.7 com `return`, então o bot perdia o frame inteiro e ficava pinicando no nó.
-      let guard = 0;
-      while (b.pathIdx < b.path.length - 1 && guard++ < 8) {
-        const c = W.waypoints.nodes[b.path[b.pathIdx]];
-        const mesmaCamada = !W.botLayeredNavigation || Math.abs((c?.y ?? b.pos.y) - b.pos.y) < .20;
-        if (c && mesmaCamada && Math.hypot(c.x - b.pos.x, c.z - b.pos.z) < 1.5) b.pathIdx++; else break;
-      }
-    }
-    const atEnd = !b.path || b.pathIdx >= b.path.length;
-    let tx = pt.x, tz = pt.z, targetNode = null;
-    if (!atEnd) { targetNode = W.waypoints.nodes[b.path[Math.min(b.pathIdx, b.path.length - 1)]]; tx = targetNode.x; tz = targetNode.z; }
-    const dx = tx - b.pos.x, dz = tz - b.pos.z, d = Math.hypot(dx, dz);
-    const targetNaCamada = !W.botLayeredNavigation || Math.abs((targetNode?.y ?? b.pos.y) - b.pos.y) < .20;
-    if (!atEnd && targetNaCamada && d < (BOT_MOVE2 ? 0.35 : 0.7)) { b.pathIdx++; b._ctfMoving = 1; return; }
-    /* MESMO RUMO SUAVIZADO DO ROAM (b._hdg — ver o comentário lá). O CTF é um caminho de
-       movimento SEPARADO, então sem repetir aqui o dono continuaria vendo o zigzag no modo
-       em que ele mais joga: trocar de nó teleportava o alvo de rotação, e a menos de 1,2 m
-       do nó o atan2 de um vetor quase nulo vira 180° com meio passo. */
-    if (b._hdg === undefined) b._hdg = Math.atan2(dx, dz);
-    if (d > (W.botLayeredNavigation ? 0.05 : 1.2)) {
-      let hd = Math.atan2(dx, dz) - b._hdg;
-      while (hd > Math.PI) hd -= Math.PI * 2; while (hd < -Math.PI) hd += Math.PI * 2;
-      b._hdg = W.botLayeredNavigation ? Math.atan2(dx, dz) : b._hdg + hd * Math.min(1, dt * 2.2);
-    }
-    let dy = (BOT_MOVE2 ? b._hdg : Math.atan2(dx, dz)) - b.yaw;
-    while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
-    const cturn = dy * Math.min(1, dt * 8);
-    b.yaw += BOT_MOVE2 ? Math.max(-YAW_CAP * dt, Math.min(YAW_CAP * dt, cturn)) : cturn;
-    // Em passarelas estreitas, conclui a curva antes de avançar; girar não é ficar preso.
-    if (W.botLayeredNavigation && Math.abs(dy) > 0.7) { b._ctfMoving = 0; b._stuckT = 0; return; }
-    const bSlow = this.world.slowAt && this.world.slowAt(b.pos.x, b.pos.z) ? 0.5 : 1;
-    const px = b.pos.x, pz = b.pos.z;
-    b.pos.x += Math.sin(b.yaw) * BOT_SPEED * bSlow * dt;
-    b.pos.z += Math.cos(b.yaw) * BOT_SPEED * bSlow * dt;
-    if (BOT_MOVE2 && this.time < (b._sideUntil || 0)) {   // deslize de destravamento (contínuo)
-      b.pos.x += Math.cos(b.yaw) * (b._sideDir || 1) * BOT_SPEED * 0.95 * dt;
-      b.pos.z += -Math.sin(b.yaw) * (b._sideDir || 1) * BOT_SPEED * 0.95 * dt;
-    }
-    this._collide(b.pos, 0.38);
-    b._ctfMoving = 1;
-    const moved = Math.hypot(b.pos.x - px, b.pos.z - pz);
-    if (moved < BOT_SPEED * bSlow * dt * 0.35) {
-      b._stuckT = (b._stuckT || 0) + dt;
-      if (b._stuckT > (BOT_MOVE2 ? 0.35 : 0.5)) {
-        b._stuckT = 0;
-        if (BOT_MOVE2) {
-          // era `b.yaw += ±(0.8-1.8)` — um SNAP de até 103° por frame, a cada 0,5 s: o bot
-          // ficava rodopiando na quina. Agora bane o hop que ele não consegue transitar,
-          // escolhe o LADO fisicamente mais livre (sonda com a física real) e contorna
-          // deslizando, sem girar. O ban vem ANTES de zerar o path — senão não há o que banir.
-          if (b.path && b.path.length) {
-            (b._banNodes || (b._banNodes = new Set())).add(b.path[Math.min(b.pathIdx, b.path.length - 1)]);
-            if (b._banNodes.size > 24) b._banNodes.clear();
-          }
-          const fy = this._freeYaw(b, 3.0);
-          let fdy = fy - b.yaw; while (fdy > Math.PI) fdy -= Math.PI * 2; while (fdy < -Math.PI) fdy += Math.PI * 2;
-          b._sideDir = fdy >= 0 ? 1 : -1;
-          b._sideUntil = this.time + 0.5;
-          b.repathAt = this.time + 0.25;
-        } else { b.yaw += (sorteiaRegra(this) < 0.5 ? 1 : -1) * (0.8 + sorteiaRegra(this)); b.repathAt = 0; }
-        b.path = null;
-      }
-    } else { b._stuckT = 0; b._stuckSide = 0; }
   }
 
   // Fora do Captura a faixa some e é limpa: a da partida anterior ficava na tela.
@@ -8024,40 +7503,6 @@ export class Game {
     }
     return false;
   }
-  /* RÁDIO DOS BOTS: o sistema de rádio existia só pro jogador — o time era mudo, então nada
-     do que os bots faziam chegava ao jogador como informação. Aqui, ao ENGATAR um alvo, o bot
-     grita o contato no mesmo log do rádio (cooldown global de 5s pra não virar tagarelice) e,
-     se for ALIADO do jogador, isso é a única pista de "tem briga ali" fora do radar.
-     NÓ DEDICADO: não há jogador local nem DOM; o engate vira `_voiceSnap='radio'` no snapshot
-     (room.js serializa, netcodec manda como contador v5) e cada cliente decide distância, lado
-     e voz em NetGame.voice(). Antes o canal `voice` existia no protocolo mas ninguém o
-     preenchia — o multiplayer era um time mudo. */
-  _botCall(b, target) {
-    if (this.state !== 'live') return;
-    if (this.time < (this._radioCd || 0)) return;
-    if (this.dedicated) { this._radioCd = this.time + 5; b._voiceSnap = 'radio'; return; }
-    if (!this.el || !this.el.radioLog) return;
-    if (b.pos.distanceTo(this.player.pos) > 55) return;   // longe demais: não escutaria
-    this._radioCd = this.time + 5;
-    const mine = b.team === this.player.team;
-    const lines = mine
-      ? ['Contato!', 'Tô vendo um aqui!', 'Inimigo na minha frente!', 'Cobre eu que eu vou!']
-      : ['Achei um!', 'Tá aqui, ó!'];
-    if (!mine && Math.random() < 0.6) return;             // inimigo fala menos (não entrega tudo)
-    const log = document.createElement('div');
-    log.className = 'radio-line';
-    log.style.opacity = mine ? '1' : '0.75';
-    log.textContent = `${b.name} (RÁDIO): ${lines[(Math.random() * lines.length) | 0]}` +
-      (target === this.player ? ' — é você!' : '');
-    this.el.radioLog.appendChild(log);
-    setTimeout(() => log.remove(), 3600);
-    while (this.el.radioLog.children.length > 3) this.el.radioLog.firstChild.remove();
-    try {
-      this.sfx.characterVoice(b.def?.id, 'radio', {
-        fallbackFaction: this._voiceKey(b.team), interrupt: false,
-      });
-    } catch {}
-  }
   /* ===================== MARCADOR DE TIME (halo + chevron) =====================
      Dono: "ia ser legal se tivesse um halo no chão, ou uma seta em cima deles mostrando que
      time eram, caso um mapa tenha 2 times com o mesmo time (time-bs x time-bs)".
@@ -8182,44 +7627,6 @@ export class Game {
     m.halo.visible = true;
     m.halo.position.set(b.pos.x, b.pos.y + 0.05, b.pos.z);
   }
-  _posturaBot(b, agachar) {
-    b.crouchF = b.mesh?.isGLB && agachar ? 1 : 0;
-    if (b.mesh?.isGLB) b.mesh.ctrl.setCrouch(b.crouchF > 0.5);
-  }
-  _botEye(b) { return new THREE.Vector3(b.pos.x, b.pos.y + alturaDoOlho(b.crouchF || 0, BOT_EYE), b.pos.z); }
-  // A câmera em terceira pessoa não representa o corpo do jogador.
-  // Régua: tools/eval/bots-01b-olho-check.mjs.
-  _olhoAlvo(e) {
-    return e.isPlayer ? new THREE.Vector3(e.pos.x, e.pos.y + alturaDoOlho(e.crouchF || 0), e.pos.z) : this._botEye(e);
-  }
-  _enemyOf(bot) { return this.combatants.filter(c => c.team !== bot.team && c.alive); }
-  /* TURNO DE DUELO (attack token) — ver o comentário de BOT_DUEL_TOKENS.
-     POR QUE existe: medido em botdiag, as rajadas que matavam o jogador vinham de 2-3 bots
-     SIMULTÂNEOS. Somando três fontes de fogo não existe janela de reação: o jogador leva
-     100 de dano de três direções antes de achar a primeira. O token limita quantos ATIRAM
-     (não quantos veem nem quantos se movem), e obriga rodízio: quem usou o turno descansa
-     BOT_TOKEN_REST antes de poder pegar de novo, então a vez circula pelo time em vez de
-     ficar sempre com o mesmo bot. Só vale contra o JOGADOR — bot-vs-bot segue igual. */
-  _duelToken(b) {
-    const T = this._duelTok || (this._duelTok = new Map());
-    const now = this.time;
-    for (const [k, until] of T) {
-      /* BUG-03 (2ª metade): token é PERMISSÃO DE ATIRAR — quem não CONSEGUE atirar não pode
-         ficar segurando. O holder que zerou o pente (reloadUntil, até 2,4 s) ou que perdeu a
-         visão ficava mudo com o turno na mão até o hold de 1,6 s vencer, e quem tinha tiro
-         esperava por ele. Devolve o slot na hora, e SEM cobrar BOT_TOKEN_REST: o rest existe
-         pra quem GASTOU o turno rodiziar, não pra punir quem foi recarregar. */
-      if (until > now && k.alive && k.target && k.target.isPlayer) {
-        if (now > (k.reloadUntil || 0) && !k._losLost) continue;
-        T.delete(k); continue;
-      }
-      T.delete(k); k._tokRest = now + BOT_TOKEN_REST;
-    }
-    if (T.has(b)) return true;
-    if (now < (b._tokRest || 0) || T.size >= BOT_DUEL_TOKENS) return false;
-    T.set(b, now + BOT_TOKEN_HOLD);
-    return true;
-  }
   /* Mesmo respawn de sempre, agora chamável da IA E do slot de gente. Preso na IA, quem morria
      no multiplayer não voltava mais. Ver docs/MULTIPLAYER.md. */
   _respawnEntity(b) {
@@ -8273,1060 +7680,6 @@ export class Game {
     }
   }
 
-  /* CINTILAÇÃO DA ESCOLTA (régua tools/eval/operacao-flavio-escort-flicker-check.mjs):
-     a troca de ameaça saltava o slot até 5,0 m num quadro; o ponto da IA segue o bruto
-     por ARCO com teto angular e raio amortecido, regravado IN PLACE (detalhes: docs/reports/OPERACAO-FLAVIO-20261104.md). */
-  _suavizaDestinoEscolta(b, destino, dt) {
-    const tx = destino.x - destino.centerX, tz = destino.z - destino.centerZ;
-    const rBruto = Math.hypot(tx, tz);
-    if (rBruto < 0.35) { b._escortArco = null; return; }
-    let arco = b._escortArco;
-    if (!arco || Math.hypot(arco.x, arco.z) < 0.35
-      || Math.hypot(destino.centerX - (b._escortCentroX ?? destino.centerX),
-        destino.centerZ - (b._escortCentroZ ?? destino.centerZ)) > 4) {
-      arco = b._escortArco = { x: tx, z: tz };   // primeira amostra válida (ou centro saltou): começa do bruto
-    }
-    b._escortCentroX = destino.centerX; b._escortCentroZ = destino.centerZ;
-    const angAtual = Math.atan2(arco.z, arco.x), angBruto = Math.atan2(tz, tx);
-    let da = angBruto - angAtual;
-    while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2;
-    const r = Math.hypot(arco.x, arco.z);
-    // Teto ~1/r: anel externo orbita na velocidade do guarda, anel pequeno gira mais (piso 1,9 rad/s).
-    const omega = Math.min(3.4, Math.max(1.9, 2.6 / Math.max(0.5, r)));
-    const passo = Math.max(-omega * dt, Math.min(omega * dt, da));
-    const rNovo = r + (rBruto - r) * Math.min(1, dt * 3);
-    // CONVERGIDO = BRUTO BIT A BIT: a ida-e-volta polar (atan2→cos/sin) perturba o
-    // ponto em ~1e-16 m; réguas de defesa comparam distância EXATA zero no slot.
-    if (Math.abs(da) < 1e-9 && Math.abs(rNovo - rBruto) < 1e-9) {
-      arco.x = tx; arco.z = tz;
-      destino.x = destino.centerX + tx;
-      destino.z = destino.centerZ + tz;
-      return;
-    }
-    const ang = angAtual + passo;
-    arco.x = Math.cos(ang) * rNovo; arco.z = Math.sin(ang) * rNovo;
-    destino.x = destino.centerX + arco.x;
-    destino.z = destino.centerZ + arco.z;
-  }
-
-  _updateBot(b, dt) {
-
-    if (this.objective?.updateBot(b, dt)) return;
-    if (b._remote) {
-      /* Corpo com dono: cliente interpola do snapshot; servidor cuida do ciclo de vida dele.
-         O respawn é chamado AQUI porque corpo de gente não passa pela IA. Ver docs/MULTIPLAYER.md. */
-      if (this.online) { this._mp?.updateRemoteBot(b, dt); return; }
-      if (!b.alive) {
-        b.deadT = (b.deadT || 0) + dt;
-        if (this.time >= b.respawnAt && this.state === 'live') this._respawnEntity(b);
-        return;
-      }
-      if (b._netInput) this._moveEntity(b, b._netInput, dt);
-      return;
-    }
-    const objectiveDestination = this.objective?.botDestination?.(b) || null;
-    if (objectiveDestination) this._suavizaDestinoEscolta(b, objectiveDestination, dt);
-    // Rumo unitário ao destino de escolta: o escape foge pro LADO do objetivo (ver
-    // _freeYaw) — no bolso do balcão o guarda fugia pro lado oposto (24 m do VIP).
-    let escortDir = [];
-    if (objectiveDestination) {
-      const edx = objectiveDestination.x - b.pos.x, edz = objectiveDestination.z - b.pos.z;
-      const edn = Math.hypot(edx, edz) || 1;
-      escortDir = [edx / edn, edz / edn];
-      // BAN DE NÓ ENVELHECE NA ESCOLTA: o objetivo anda, e hop banido não pode envenenar
-      // a rota até o fim do round — flush a cada 8 s re-testa (8 bans => guarda a 24 m).
-      if (b._banNodes?.size && this.time > (b._banFlushAt || 0)) {
-        b._banFlushAt = this.time + 8;
-        b._banNodes.clear();
-      }
-    }
-    // `__mutBotYaw`: gancho da botsim-golden (mesmo precedente do __mutAccel) — deriva o rumo
-    // do bot pra régua provar que morde. Zero em produção.
-    if (this.__mutBotYaw && b.alive) b.yaw += this.__mutBotYaw * dt;
-    const g = b.mesh.group;
-    // Sem alvo no CTF, mantém a navegação roteirizada até o objetivo.
-    if (this._botBrain && this._botBrain.ready && this.botBrainMix > 0 && b.alive && this.state === 'live'
-        && !objectiveDestination
-        && (!this.ctf || b.target)
-        && (!this._botBrainTeam || b.team === this._botBrainTeam)) {   // régua NN contra roteiro
-      return this._updateBotNN(b, dt);
-    }
-    if (!b.alive) {
-      b.deadT += dt;
-      if (b.mesh.isGLB) {
-        b.mesh.ctrl.die(b._matadorPos ? { x: b.pos.x - b._matadorPos.x, z: b.pos.z - b._matadorPos.z } : null);
-        b.mesh.ctrl.update(dt, 0, false);
-        if (b.deadT > 1.0) g.visible = false; // fall fast, then vanish (no lingering ragdoll)
-      } else {
-        g.rotation.x = Math.max(-Math.PI / 2, g.rotation.x - dt * 5);
-        g.position.y = b.pos.y + Math.max(-0.6, 0 - b.deadT * 0.3);
-      }
-      if (this.time >= b.respawnAt && (this.state === 'live')) {
-        this._respawnEntity(b);
-      }
-      this._updateTeamMark(b);   // marcador some junto com o corpo (senão fica halo órfão no chão)
-      return;
-    }
-    if (this.state !== 'live') {
-      if (b.mesh.isGLB) b.mesh.ctrl.update(dt, 0, false);
-      else poseCharacter(b.mesh.parts, 0, 0, this.time);
-      return;
-    }
-
-    // spawn protection: pisca o modelo enquanto invulnerável
-    if (this.time < b.protUntil && this.world.mode !== 'escort') g.visible = Math.floor(this.time * 12) % 2 === 0;
-    else if (!g.visible) g.visible = true;
-
-    // REGEN do bot (mesma regra do jogador — ver constante REGEN): sem isto o bot que trocou
-    // tiro uma vez fica marcado pra morrer e o combate vira "quem encostou primeiro ganha".
-    if (b.hp < (b._lastHp === undefined ? 100 : b._lastHp)) { b._hurtAt = this.time; b.alertUntil = this.time + 6; }
-    b._lastHp = b.hp;
-    if (REGEN && b.hp < 100 && this.time - (b._hurtAt || -99) > REGEN_DELAY) b.hp = Math.min(100, b.hp + dt * REGEN_RATE);
-
-    // --- think: target acquisition
-    b.think -= dt;
-    if (b.think <= 0) {
-      // think ESCALONADO (0.10-0.22s) em vez de 0.16 travado: 8 bots pensando no mesmo frame
-      // dão um pico de raycast e, pior, reagem todos juntos (leitura de "enxame sincronizado").
-      b.think = 0.10 + sorteiaRegra(this) * 0.12;
-      // Alcance de visão: base 45m, 82m com luneta (o jogador de AWP a 100m era literalmente
-      // impune — o bot não podia nem SABER que estava sendo alvejado), 64m quando alerta
-      // (levou tiro ou ouviu tiro perto nos últimos segundos).
-      const W0 = WEAPONS[b.weapon];
-      const view = Math.max(W0 && (W0.scope || W0.spreadScope) ? BOT_VIEW_SNIPER : BOT_VIEW,
-        this.time < (b.alertUntil || 0) ? BOT_VIEW_ALERT : 0);
-      let best = null, bd = 1e9;
-      // FLASH: no branco cheio o bot não enxerga ninguém. Sem `best`, cai no ramo de alvo
-      // perdido abaixo: `_losLost` fecha o gatilho e, passado o grace, ele larga o alvo.
-      const cegoTotal = this.time < (b.cegoTotalAte || 0);
-      for (const e of (cegoTotal ? [] : this._enemyOf(b))) {
-        const d = b.pos.distanceTo(e.pos);
-        // BOT_VIEW < map length: with 70m+ sight on the open esplanade both teams
-        // acquired from spawn and the round became a stand-still snipe loop (100 dmg
-        // bot-vs-bot = first hit kills) — nobody roamed. 45m forces bots to close
-        // in through mid-map, so the varied roam routes actually play out.
-        if (d < bd && d < view) {
-          // CONE DE VISÃO (ver SENTIDOS DO BOT): alvo NOVO só dentro dos 120° da frente.
-          if (BOT_SENTIDOS && !this.__mutBot360 && e.isPlayer && e !== b.target && d > BOT_PERIF && this.time >= (b.alertUntil || 0)) {
-            const ang = Math.atan2(e.pos.x - b.pos.x, e.pos.z - b.pos.z) - b.yaw;
-            if (Math.abs(Math.atan2(Math.sin(ang), Math.cos(ang))) > BOT_FOV_HALF) continue;
-          }
-          const eye = this._botEye(b);
-          const teye = this._olhoAlvo(e);
-          if (this._losClear(eye, teye)) { best = e; bd = d; }
-        }
-      }
-      if (best) {
-        b._losLost = false; b._lostAt = 0;
-        if (b.target !== best) {
-          b.target = best;
-          // REAÇÃO HUMANA: era uniforme (0.3-0.8)/(skill*1.5) — todo bot do mesmo tier reagia
-          // dentro de uma janela de 30ms e nunca "cochilava". Agora é uma distribuição com
-          // MODA e CAUDA (soma de 3 uniformes = quase-normal + 12% de lapso de atenção):
-          // 'bom' fica ~230ms típico, mas erra pra 600ms de vez em quando, como gente.
-          const g = (sorteiaRegra(this) + sorteiaRegra(this) + sorteiaRegra(this)) / 3;   // ~normal em [0,1]
-          const lapse = sorteiaRegra(this) < 0.12 ? 0.28 + sorteiaRegra(this) * 0.35 : 0;
-          // PISO de reação: sem ele o tier 'muito bom' reagia em 90 ms — abaixo do reflexo
-          // humano (~180-250 ms), que é literalmente a definição de "parece cheater".
-          const react = (0.13 + g * 0.34) / Math.max(0.4, b.skill) + lapse;
-          b.reactAt = this.time + (BOT_FAIR ? Math.max(BOT_REACT_MIN, react) : react);
-          // TEMPO DE FOCO: reagir (perceber/virar) e ASSENTAR a mira são coisas diferentes.
-          // O 1º tiro só sai depois dos dois — é o que dá ao jogador a janela pra reagir.
-          b.focusUntil = b.reactAt + (BOT_FAIR ? BOT_FOCUS_MIN + 0.18 / Math.max(0.4, b.skill) : 0);
-          // ao ENGATAR o alvo a mira está fora: começa com erro grande e "arrasta" até ele
-          b.aimErr = Math.max(b.aimErr || 0, (BOT_FAIR ? 0.10 : 0.075) + (BOT_FAIR ? 0.07 : 0.05) / Math.max(0.4, b.skill));
-          b.burst = 0;
-          this._botCall(b, best);   // rádio: avisa o time (comunicação, não telepatia)
-        }
-      } else if (b.target) {
-        // G2-R6A: não derruba o alvo no 1º frame sem LOS — colunas (Havan) e ilhotas
-        // (piscinão) quebram a visão por frações de segundo e o bot flapava
-        // combate↔roam ("andando pro lado e pro outro", fwdFlips 62-80/min medido).
-        // Grace de 1.2s mantendo o alvo (movimento contínuo); o TIRO é bloqueado
-        // enquanto stale (sem wallhack — ver o gate _losLost no bloco de fogo).
-        if (!b._lostAt) b._lostAt = this.time;
-        b._losLost = true;
-        // PERDA DE TRACKING: sumiu de vista, a mira "solta" o alvo. Reaparecendo, o bot tem
-        // que reconquistar a precisão (é o que dá valor a quebrar linha de visão / peek).
-        b.aimErr = Math.min(0.26, (b.aimErr || 0) + 0.045);   // por tick de think (~0.16s)
-        // #281: FUMAÇA não é "alvo sumiu" — ele continua lá atrás. Com o grace comum de
-        // 1.2s o bot largava o alvo, virava roam ("barata tonta") e inimigos se cruzavam
-        // no meio da nuvem sem nunca re-engatar. Enquanto uma nuvem OPACA bloqueia o
-        // segmento, o grace estica p/ 4s: segura a direção e re-engata assim que abre.
-        // O gate de tiro (_losLost) continua fechado — não atira no que não vê.
-        // A escolta mantém a memória da ameaça durante o reagrupamento; `_losLost`
-        // continua fechando o gatilho até a visão ser realmente recuperada.
-        let grace = objectiveDestination ? 4.0 : 1.2;
-        for (const s of this._smokes) {
-          if (!s._opaque) continue;
-          const ab = b.target.pos.clone().sub(b.pos);
-          const t = Math.max(0, Math.min(1, s.center.clone().sub(b.pos).dot(ab) / (ab.lengthSq() || 1)));
-          if (b.pos.clone().addScaledVector(ab, t).distanceToSquared(s.center) <= s.radius * s.radius) { grace = 4.0; break; }
-        }
-        if (this.time - b._lostAt > grace) { b.target = null; b._losLost = false; b._lostAt = 0; }
-      }
-    }
-    // A formação limita o deslocamento sem apagar a memória de combate. A velocidade do
-    // centro decide se há aproximação estacionária ou acompanhamento de um VIP em marcha.
-    const escortCenterMoving = !!objectiveDestination && b._regroupCenterX !== undefined
-      && (b._regroupCenterX !== objectiveDestination.centerX || b._regroupCenterZ !== objectiveDestination.centerZ);
-    if (objectiveDestination) {
-      b._regroupCenterX = objectiveDestination.centerX;
-      b._regroupCenterZ = objectiveDestination.centerZ;
-    }
-    const slotSx = objectiveDestination ? b.pos.x - objectiveDestination.x : 0;
-    const slotSz = objectiveDestination ? b.pos.z - objectiveDestination.z : 0;
-    let formationPull = !!objectiveDestination && (
-      (b.pos.x - objectiveDestination.centerX) ** 2 + (b.pos.z - objectiveDestination.centerZ) ** 2 > objectiveDestination.leash * objectiveDestination.leash
-      || slotSx * slotSx + slotSz * slotSz > objectiveDestination.slotRadius * objectiveDestination.slotRadius);
-    // HISTERESE DA FORMAÇÃO: limiares distintos pra sair/voltar (empurrão não religa);
-    // declarado aqui pois mutantes de régua referenciam `formationPull` logo após (TDZ).
-    if (formationPull) b._formacaoHoldAte = this.time + 0.35;
-    // Hold só com destino vivo: morto o VIP, botDestination vira null e religar o puxão
-    // lia objectiveDestination.repath (TypeError no servidor dedicado).
-    else if (objectiveDestination && this.time < (b._formacaoHoldAte || 0)) formationPull = true;
-    // O estado de bolso vale só até o guarda sair da recuperação e ocupar a formação.
-    if (!formationPull && b._regroupEscapePending) b._regroupEscapePending = false;
-    // O escape DIRETO não rearma por quadro só porque o centro marchou: sem este hold,
-    // a rota era destruída todo quadro na marcha com fachada na frente.
-    if ((!formationPull || (escortCenterMoving && this.time > (b._escapeDiretoAt || 0) + 0.75)) && b._regroupDirectEscape) b._regroupDirectEscape = false;
-
-    this._posturaBot(b, !!b.target && b.crouchBias);
-
-    // Lane/coluna do bot (sempre definida): usada tanto no roam quanto pela direção de
-    // flanco no combate, pra o time ocupar os DOIS lados do mapa (não só a esquerda).
-    if (b.laneX === undefined) {
-      // CAUSA-RAIZ #1 do "andando de lado" (medido): a coluna era o literal x∈[-10.5,10.5],
-      // um número calibrado à mão para Brasília e aplicado aos QUATRO mapas. Em praca_poderes
-      // (±45,5 m) e na Havan (±37,5 m) isso espremia os 8 bots num corredor central de 21 m
-      // de largura: eles se encontravam o tempo todo, e a separação de boids (_botSeparation)
-      // empurrava lateralmente sem parar — o zigzag que o dono vê. Agora a coluna sai dos
-      // BOUNDS REAIS do mapa, com 12% de margem pra não colar na parede.
-      const B = this.world.bounds;
-      const m = (B.maxX - B.minX) * 0.18;   // margem: a 12% a coluna encostava no muro do perímetro e o bot raspava
-      const mates = this.bots.filter((o) => o.team === b.team);
-      const ord = Math.max(0, mates.indexOf(b)), n = Math.max(1, mates.length);
-      const x0 = B.minX + m, x1 = B.maxX - m;
-      b.laneX = this.__mutBotLanes
-        ? x0 + (x1 - x0) * sorteiaRegra(this)
-        : x0 + (x1 - x0) * (n === 1 ? 0.5 : ord / (n - 1));
-      b.roamSeed = ord;
-    }
-    let moving = 0;
-    if (b.target) {
-      // --- combat
-      const e = b.target;
-      const dx = e.pos.x - b.pos.x, dz = e.pos.z - b.pos.z;
-      const dist = Math.hypot(dx, dz);
-      const hurt = !!this.__mutBotSideCover && b.hp < 40 && this.time - (b._hurtAt || -99) < 4;
-      if (hurt && this.time > (b._coverAt || 0)) {
-        b._coverAt = this.time + 1.6;
-        const te = this._olhoAlvo(e);
-        let bestA = b.yaw + Math.PI;
-        for (let i = 0; i < 4; i++) {
-          const a = b.yaw + Math.PI + (i - 1.5) * 0.6;
-          const probe = new THREE.Vector3(b.pos.x + Math.sin(a) * 3.2, b.pos.y + BOT_EYE, b.pos.z + Math.cos(a) * 3.2);
-          if (!this._losClear(probe, te)) { bestA = a; break; }
-        }
-        b._coverYaw = bestA;
-      }
-      const wantYaw = Math.atan2(dx, dz);
-      let dy = wantYaw - b.yaw;
-      while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
-      // VIRADA por skill (era dt*7 pra todo mundo): o bot ruim demora a te encarar, o bom
-      // te acha na hora. Como o gate de tiro exige |dy|<0.3, isso vira tempo de reação
-      // VISÍVEL — dá pra ver o corpo girando antes do primeiro tiro, em vez de snap.
-      b.yaw += dy * Math.min(1, dt * (4 + 4.2 * Math.max(0.4, b.skill)));
-      b.strafeT += dt;
-      // #27: às vezes o bot PLANTA e mira (parado), em vez de sempre jogar de lado. A média/
-      // longa distância (e mais ainda quem agacha) segura a posição por 1-3s — dá pra "ver o
-      // bot parado mirando", como pedido, e não vira só um walk-strafe infinito.
-      if (this.time > (b._holdDecide || 0)) {
-        b._holdDecide = this.time + 1.2 + sorteiaRegra(this) * 1.5;
-        // NÃO PLANTA DENTRO DO BOLO: com 2+ colegas a menos de 3 m (b._crowd, contado no
-        // _botSeparation), segurar ângulo é o que transforma o funil da porta num monte de
-        // bonecos parados. Quem está no aperto se mexe — abre espaço e a pilha se desfaz.
-        const crowded = BOT_CROWD && (b._crowd || 0) >= BOT_CROWD_HOLD;
-        b.holdUntil = (!crowded && dist > 16 && sorteiaRegra(this) < (b.crouchBias ? 0.6 : 0.4)) ? this.time + 1.0 + sorteiaRegra(this) * 1.8 : 0;
-      }
-      /* PIVÔ PARADO = a "pirueta" que o dono vê. Segurar ângulo é bom; segurar ângulo
-         enquanto o alvo dá a volta em você não é — o bot fica plantado girando 360° no
-         próprio eixo, com velocidade zero, que é exatamente a leitura de "rodando em volta
-         de si mesmo". Gente não faz isso: quando o alvo sai muito do eixo (>40°), você
-         REPOSICIONA. Aqui, sair do eixo cancela o hold e o bot volta a andar enquanto vira. */
-      if (Math.abs(dy) > 0.5) b.holdUntil = 0;
-      const holding = this.time < (b.holdUntil || 0) || !!objectiveDestination;
-      /* A banda de distância é a única dona do avanço/recuo; movimento aleatório
-         no miolo voltava a cruzar seus próprios limiares. */
-      if (BOT_MOVE2 && !this.__mutBotMidWander) {
-        b._adv = 0;
-        b._lat = 0;
-      } else if (this.time > (b._jukeAt || 0)) {
-        b._jukeAt = this.time + (BOT_MOVE2 ? 1.9 + sorteiaRegra(this) * 1.7 : 1.1 + sorteiaRegra(this) * 1.3);
-        const r = sorteiaRegra(this);
-        b._adv = r < 0.45 ? 0 : (r < 0.75 ? (BOT_MOVE2 ? 0.55 : 0.5) : (BOT_MOVE2 ? -0.55 : -0.5));
-        b._lat = BOT_MOVE2 ? 0 : (sorteiaRegra(this) < 0.5 ? 0 : (sorteiaRegra(this) < 0.5 ? -0.4 : 0.4));
-      }
-      /* BANDA DE DISTÂNCIA COM HISTERESE. O degrau anterior era `dist>20 ? … : dist<8 ? -1`:
-         dois limiares SEM histerese, num alvo que se mexe. O bot fechava até 8 m, recuava até
-         8,1 m, avançava de novo — um ciclo-limite de avança/recua (fwdFlips 30/min medido no
-         piscinão). Com histerese ele COMPROMETE com um estado e só troca quando a distância
-         muda de verdade: entra em avanço acima de 22 m e só sai abaixo de 17; entra em recuo
-         abaixo de 6 m e só sai acima de 9,5. */
-      /* A banda acima é de fuzil e nunca chega no alcance de uma faca de 2,4 m (BUG-143):
-         arma de corpo a corpo fecha e não recua. Régua: tools/eval/botfaca-check.mjs */
-      const alcanceArma = this._meleeRange(b.weapon);
-      const corpoACorpo = alcanceArma > 0;
-      const rs = b._range || 'mid';
-      b._range = corpoACorpo ? (dist > alcanceArma * 0.6 ? 'push' : 'mid')
-        : rs === 'push' ? (dist < 17 ? 'mid' : 'push')
-        : rs === 'back' ? (dist > 9.5 ? 'mid' : 'back')
-        : (dist > 22 ? 'push' : dist < 6 ? 'back' : 'mid');
-      let approach = holding ? 0
-        : BOT_MOVE2 ? (b._range === 'push' ? 0.9 : b._range === 'back' ? -1 : (b._adv || 0))
-        : (dist > 20 ? 0 : dist < 8 ? -1 : (b._adv || 0));
-      if (corpoACorpo && !holding) approach = b._range === 'push' ? 1 : Math.max(0, approach);
-      /* NUNCA GIRAR PARADO. Restava um caso: alvo fora do eixo (o bot ainda virando) numa
-         decisão de "segurar posição" (45% delas dão _adv = 0). Corpo parado + cabeça girando
-         é, na tela, a pirueta — e a métrica confirma (voltas/min sobe quando o bot para de
-         derivar de lado). Gente que é surpreendida pelo flanco DÁ UM PASSO enquanto vira.
-         Então: enquanto o alvo estiver a mais de ~29° do eixo, o passo é pra frente. */
-      if (BOT_MOVE2 && !approach && Math.abs(dy) > 0.5 && !objectiveDestination) approach = 0.5;
-      const strafe = holding ? 0 : (b._lat || 0);
-      const fdx = Math.sin(b.yaw), fdz = Math.cos(b.yaw);   // forward (mesh facing)
-      const rdx = Math.cos(b.yaw), rdz = -Math.sin(b.yaw);  // right
-      const spd = BOT_SPEED * 0.55;
-      b.pos.x += (fdx * approach + rdx * strafe) * spd * dt;
-      b.pos.z += (fdz * approach + rdz * strafe) * spd * dt;
-      if (hurt) {   // mutante: foge de lado sem virar o corpo
-        b.pos.x += Math.sin(b._coverYaw || 0) * BOT_SPEED * 0.8 * dt;
-        b.pos.z += Math.cos(b._coverYaw || 0) * BOT_SPEED * 0.8 * dt;
-        moving = 1;
-      }
-      // Reagrupar não muda o yaw que orienta a mira.
-      if (formationPull) {
-        const Wo = this.world;
-        const armRegroupEscape = () => {
-          if (!b._regroupEscapePending) b._escapeUntil = 0;
-          if (b._regroupEscapePending) {
-            b.path = null;
-          } else {
-            b.path = null;
-            b._escapeUntil = Math.max(b._escapeUntil || 0, this.time + 0.35);
-            b._regroupEscapePending = true;
-            b._escapeYaw = this._freeYaw(b, 2.5, ...escortDir);
-            b.repathAt = this.time + 0.3;
-          }
-        };
-        if ((!b.path || this.time > b.repathAt) && this.time >= (b._repathMin || 0) && !b._regroupEscapePending) {
-          b._repathMin = this.time + 0.25;
-          b.repathAt = this.time + (objectiveDestination.repath || 2.5);
-          let fromReg = Wo.nearestWaypoint(b.pos.x, b.pos.z, b.pos.y);
-          if (!this._walkReach(b, Wo.waypoints.nodes[fromReg])) {
-            const cands = Wo.waypoints.nodes
-              .map((n, i) => ({ i, d: (n.x - b.pos.x) ** 2 + (n.z - b.pos.z) ** 2 }))
-              .sort((a, c) => a.d - c.d);
-            fromReg = -1;
-            for (let k = 0; k < Math.min(6, cands.length); k++) {
-              if (this._walkReach(b, Wo.waypoints.nodes[cands[k].i])) { fromReg = cands[k].i; break; }
-            }
-          }
-          if (fromReg >= 0) {
-            b.path = this._findPathLocal(Wo, fromReg,
-              Wo.nearestWaypoint(objectiveDestination.x, objectiveDestination.z, b.pos.y), b._banNodes);
-            // Começa no nó de saída quando o próximo não se alcança em linha reta (guarda colado
-            // no batente da porta mirava o nó do outro lado da parede e raspava nela).
-            b.pathIdx = b.path.length > 1 && !this._walkReach(b, Wo.waypoints.nodes[b.path[1]], 0.3) ? 0 : 1;
-          } else armRegroupEscape();
-        }
-        let regNode = b._regroupEscapePending || b._regroupDirectEscape ? null : objectiveDestination;
-        if (!regNode && b.path && b.path.length > 1) {
-          const wpReg = Wo.waypoints.nodes;
-          while (b.pathIdx < b.path.length - 1
-            && Math.hypot(wpReg[b.path[b.pathIdx]].x - b.pos.x, wpReg[b.path[b.pathIdx]].z - b.pos.z) < 1.5) b.pathIdx++;
-          regNode = wpReg[b.path[Math.min(b.pathIdx, b.path.length - 1)]];
-        }
-        const moveRegNode = () => {
-          const gx = regNode.x - b.pos.x, gz = regNode.z - b.pos.z, gn = Math.hypot(gx, gz) || 1;
-          // PERSEGUIÇÃO AMORTECIDA do ponto de slot: passo proporcional ao vão assenta em
-          // ~1 s sem depender de skill; passo cheio flipava de sentido em 60 Hz (régua de órbita).
-          // No waypoint o passo para no nó: passar dele fazia o vai-e-vem de 6 cm por quadro.
-          const step = regNode === objectiveDestination
-            ? Math.min(BOT_SPEED * dt, Math.max(gn * dt * 6, 1e-4))
-            : Math.min(BOT_SPEED * dt, gn);
-          b.pos.x += (gx / gn) * step;
-          b.pos.z += (gz / gn) * step;
-          this._collide(b.pos, 0.38);
-        };
-        if (regNode && this._walkReach(b, regNode)) {
-          moveRegNode();
-          moving = 1;
-        } else if (b.path) {
-          // Hop bloqueado usa o banimento e o repath do fallback existente.
-          const wpReg = Wo.waypoints.nodes;
-          const fallback = wpReg[b.path[Math.min(b.pathIdx, b.path.length - 1)]];
-          if (regNode === objectiveDestination && !b._regroupDirectEscape) {
-            // O slot direto está obstruído: primeiro um passo físico de escape; a rota
-            // por waypoints só retoma depois dele, sem descartar navegação válida.
-            b._regroupDirectEscape = true;
-            b._escapeDiretoAt = this.time;
-            armRegroupEscape();
-          } else if (!b._regroupEscapePending && fallback && this._walkReach(b, fallback)) {
-            regNode = fallback;
-            moveRegNode();
-            moving = 1;
-          } else {
-            (b._banNodes || (b._banNodes = new Set())).add(b.path[Math.min(b.pathIdx, b.path.length - 1)]);
-            if (b._banNodes.size > 24) b._banNodes.clear();
-            armRegroupEscape();
-          }
-        } else {
-          armRegroupEscape();
-        }
-        // Escape mantém a mira e não soma um segundo deslocamento neste frame.
-        if (this.time < (b._escapeUntil || 0) && !moving) {
-          b.pos.x += Math.sin(b._escapeYaw || 0) * BOT_SPEED * dt;
-          b.pos.z += Math.cos(b._escapeYaw || 0) * BOT_SPEED * dt;
-          this._collide(b.pos, 0.38);
-          // Só o passo físico de escape autoriza o próximo A*; sem esse passo o bolso
-          // não pode ser contornado por uma rota que começa fora do alcance do corpo.
-          b._regroupEscapePending = false;
-          moving = 1;
-        }
-      }
-      // FLANCO/AVANÇO: sem isto, com o beeline no inimigo mais próximo TODOS convergiam pro
-      // centro. Quando o alvo está LONGE (>20m) o bot avança pela SUA coluna (laneX) rumo à
-      // profundidade do inimigo — cada bot empurra seu flanco/meio e os combates se espalham
-      // pela largura. De perto, só um puxão suave pra coluna (deadzone 2m) que não atrapalha a mira.
-      /* CAUSA-RAIZ #3 do "andando de lado": o avanço de flanco somava um vetor em X-MUNDO
-         (rumo a laneX) ENQUANTO o corpo estava travado olhando pro alvo. Resultado: o bot
-         translada de lado com a arma apontada pra frente — deslize puro, sem animação que
-         case. E o puxão residual (|off|>2) fazia isso até enquanto ele "plantava" pra mirar.
-         Agora o approach acima já leva o bot PRA FRENTE quando o alvo está longe (0.9), e a
-         coluna só entra como uma correção MUITO suave, proporcional (sem degrau em ±2 m, que
-         era o que flipava o sinal), limitada a 22% da velocidade e desligada quando ele está
-         segurando ângulo. Sem degrau = sem flip. */
-      /* E AGORA: ZERO. A rodada anterior amansou o puxão de coluna (proporcional, 22% da
-         velocidade, sem degrau) mas não mudou a natureza dele — continuava sendo TRANSLAÇÃO
-         EM X-MUNDO com o corpo travado olhando pro alvo, ou seja, o boneco andando de lado
-         sem clipe que case. Medindo agora, 40% dos flips laterais que sobraram acontecem em
-         COMBATE, e este é o único deslocamento lateral que restou lá. O objetivo dele
-         (espalhar o time pela largura do mapa) já é cumprido pela coluna no ROAM, que é onde
-         o bot anda de frente pra onde vai. Em combate o bot avança, recua, segura ou
-         reposiciona — sempre com a animação certa. */
-      const off = b.laneX - b.pos.x;
-      if (BOT_MOVE2 || objectiveDestination) {
-        /* sem deslocamento lateral em combate — ver o bloco acima */
-      } else if (dist > 20) {
-        const lz = Math.sign(dz) || 1, ln = Math.hypot(off, lz) || 1;
-        b.pos.x += (off / ln) * BOT_SPEED * 0.85 * dt;
-        b.pos.z += (lz / ln) * BOT_SPEED * 0.85 * dt;
-        moving = 1;
-      } else if (Math.abs(off) > 2) {
-        b.pos.x += Math.sign(off) * BOT_SPEED * 0.5 * dt;
-      }
-      this._collide(b.pos, 0.38);
-      moving = Math.max(moving, Math.min(1, Math.abs(approach) + Math.abs(strafe)));
-      // #23: bots jogam fumaça de vez em quando (cobrir avanço / quebrar linha de tiro).
-      if (b.smokes === undefined) b.smokes = 2;
-      if (b.smokes > 0 && this.time > (b._nextNade || 0) && dist > 16 && dist < 55 && sorteiaRegra(this) < dt * 0.12) {
-        b.smokes--; b._nextNade = this.time + 10;
-        const from = this._botEye(b);
-        const tgt = this._olhoAlvo(e);
-        const ndir = tgt.clone().sub(from); ndir.y += ndir.length() * 0.18;
-        this._spawnGrenade(from, ndir.normalize(), 'smoke', b);
-      }
-      /* ===== MIRA QUE ARRASTA (b.aimErr = raio angular do erro, em rad) =====
-         O bot não "trava" mais no alvo: o erro cai com o TEMPO DE FOCO (exponencial), tem um
-         piso por skill, e sobe com a velocidade do alvo, com o recuo de cada tiro e quando o
-         alvo some de vista. É isso que produz os padrões humanos — o primeiro tiro erra, o
-         terceiro acerta; quem se mexe é mais difícil de acertar; quebrar visão custa caro
-         pro bot. Sniper arrasta mais devagar (mira pesada) mas com piso menor. */
-      {
-        const snip0 = (BALL_CLASS[b.weapon] || 'rifle') === 'sniper';
-        const eSp = e.isPlayer ? Math.hypot(e.vel.x, e.vel.z) : BOT_SPEED * 0.6;
-        // Piso do erro (rad). Calibrado com o tamanho angular do tronco (atan(0.5/d)): bot
-        // 'medio' parado acerta ~1/3 dos tiros a 30 m e ~97% a 10 m; alvo em movimento a 4,5
-        // m/s derruba isso pra ~1/3 disso — é o que faz strafar valer a pena.
-        // 0.012→0.015 no piso: com o teto de headshot o que sobra é o TRONCO, e o bot acertava
-        // tronco demais de longe. O piso é ANGULAR, então distância já pesa sozinha.
-        // Piso AUMENTADO (dono: "bots matam fácil demais, parece aimbot"): erra mais, sobretudo
-        // de longe e em alvo que se mexe — dá tempo do jogador reagir e ver de onde veio.
-        const floorErr = (snip0 ? 0.006 : 0.010) + (BOT_FAIR ? 0.028 : 0.020) / Math.max(0.4, b.skill) + eSp * 0.006 / Math.max(0.5, b.skill);
-        // RE-AQUISIÇÃO ENTRE RAJADAS (medido): com rate 2.7 a mira voltava INTEIRA ao piso
-        // durante a pausa de ~0,9 s (exp(-2,3) = 10% de resíduo), então TODA rajada começava
-        // com um acerto garantido — 4 rajadas = 4 acertos = morte, e a janela travava em
-        // ~2,3 s. Com 1,6 sobra ~30% do erro da rajada anterior: o bot precisa de duas
-        // rajadas pra reassentar a mira, que é o "re-aquisição entre rajadas" que faltava.
-        const rate = (snip0 ? 1.2 : 2.0) * Math.max(0.4, b.skill);
-        b.aimErr = floorErr + ((b.aimErr === undefined ? 0.2 : b.aimErr) - floorErr) * Math.exp(-rate * dt);
-        b.aimErr = Math.max(0.002, b.aimErr + (sorteiaRegra(this) - 0.5) * 0.02 * dt);   // micro-tremor
-        // FLASH: enquanto durar a cegueira o erro não desce de FLASH_ERRO_MIRA (≈34°, nada
-        // acerta); no último 1 s ele solta aos poucos e a mira volta a arrastar do zero.
-        const cegoResta = (b.cegoAte || 0) - this.time;
-        if (cegoResta > 0) b.aimErr = Math.max(b.aimErr, FLASH_ERRO_MIRA * Math.min(1, cegoResta));
-      }
-      // FACA (w.range): bot de faca disparava hitscan a 40m como se fosse rifle — agora só
-      // "ataca" no alcance real da arma; longe disso ele avança (o approach acima já faz isso).
-      const inRange = alcanceArma > 0 ? dist <= alcanceArma : true;
-      // fire (bloqueado enquanto o alvo está stale/sem LOS — ver aquisição: sem wallhack)
-      // TURNO DE DUELO: contra o JOGADOR só atira quem tem o token (ver _duelToken). Fora do
-      // turno o bot continua manobrando/avançando — ele não congela, só não soma fogo.
-      /* BUG-03 (1ª metade): `_duelToken` NÃO consulta, ele RESERVA por BOT_TOKEN_HOLD (1,6 s).
-         Como esta linha roda TODO FRAME para TODO bot que mira o jogador, um bot que não tinha
-         tiro nenhum roubava um dos 2 tokens e o segurava — e os que tinham ficavam mudos.
-         MEDIDO (botdiag SIM_SHOOTGATE, 9 sementes × 4 mapas × 180 s, árvore congelada):
-           mover a chamada pra DENTRO do if (depois de todos os gates)  3,8 epi | 6,73 s  PIOR
-           só negar o token a quem não pode usar (abaixo)               2,4 epi | 5,08 s
-           + devolver o token de quem não pode mais usar (_duelToken)   2,0 epi | 4,73 s  <-
-           código anterior                                              2,6 epi | 5,23 s
-         Por que a correção "óbvia" PIORA: chamada todo frame também é FILA — o bot que serve
-         reação/cadência já chega com a permissão na mão e atira no instante em que o gate abre.
-         Atrás do if isso vira DISPUTA no instante do gatilho, e quem perde come 1,6 s inteiros
-         de silêncio (hasTurn saltou de 19% para 49% dos quadros mudos). O que separa os dois
-         casos não é ONDE a chamada mora, é QUEM pode pegar: impedimento DURÁVEL (recarregando,
-         cego, fora de alcance) desqualifica; impedimento IMINENTE (reação, foco, cadência) não. */
-      const canUse = !b._losLost && inRange && this.time > (b.reloadUntil || 0);
-      const hasTurn = !(BOT_FAIR && e.isPlayer) || (canUse && this._duelToken(b));
-      const podeAtacar = this.time > b.reactAt && this.time > (b.focusUntil || 0) && this.time > b.nextShotAt && this.time > (b.reloadUntil || 0)
-          && Math.abs(dy) < 0.3 && !b._losLost && inRange && hasTurn;
-      if (podeAtacar && corpoACorpo) this._botMelee(b, e);
-      else if (podeAtacar) {
-        /* ===== TIRO DO BOT =====
-           ANTES: dano FIXO (63 no jogador / 100 no bot), cadência 0.75-3.5s igual pra P90 e
-           AWP, e um sorteio de acerto invisível (até 92%) que ignorava a parede no caminho.
-           AGORA: a ARMA manda em dano/cadência/pente/recarga; o acerto é GEOMÉTRICO (o desvio
-           sorteado tem que caber no tamanho angular do alvo — daí a distância pesa sozinha);
-           e a bala testa o MUNDO antes do alvo (fim do acerto atrás de parede). */
-        const Wb = WEAPONS[b.weapon] || WEAPONS.ak;
-        const bcls = BALL_CLASS[b.weapon] || 'rifle';
-        const sniper = bcls === 'sniper';
-        if (b.mag === undefined) b.mag = Wb.mag || 30;
-        b.mag--;
-        b.revealedAt = this.time;
-        // cadência: dentro da rajada = a da ARMA; entre rajadas, pausa humana por skill.
-        if (Wb.auto) {
-          if (b.burst > 0) { b.burst--; b.nextShotAt = this.time + Wb.rate * (1 + sorteiaRegra(this) * 0.15); }
-          else {
-            // RAJADA CURTA (ver BOT_SPRAY_K/b): era 1-6 tiros e MAIOR de perto — a rajada de
-            // 6 tiros a 8 m entregava 4 acertos em 0,25 s. Agora 1-3 tiros, e a mais curta é
-            // justamente a de perto, onde cada acerto dói mais.
-            b.burst = BOT_FAIR ? (dist < 14 ? 1 : 2) + ((sorteiaRegra(this) * 2) | 0)
-              : 1 + ((sorteiaRegra(this) * (dist < 14 ? 5 : 3)) | 0);
-            const pause = (BOT_FAIR ? BOT_BURST_PAUSE + sorteiaRegra(this) * 0.6 : 0.35 + sorteiaRegra(this) * 0.55) / Math.max(0.5, b.skill);
-            /* Escort formation caps burst pauses at 1.5 s; regroup keeps normal cadence. */
-            b.nextShotAt = this.time + (BOT_FAIR && objectiveDestination && !formationPull ? Math.min(pause, 1.5) : pause);
-          }
-        } else {
-          // semi-auto: 0,3 s entre tiros de escopeta de 30 de dano também era melt.
-          b.nextShotAt = this.time + Math.max(Wb.rate, (sniper ? 0.85 : (BOT_FAIR ? 0.55 : 0.3)) + sorteiaRegra(this) * (BOT_FAIR ? 0.6 : 0.5)) / Math.max(0.5, b.skill);
-        }
-        if ((Wb.mag || 0) > 0 && b.mag <= 0) { b.reloadUntil = this.time + (Wb.reload || 2.4); b.mag = Wb.mag; b.burst = 0; b.mesh?.ctrl?.reload?.(Wb.reload || 2.4); }
-        b.aimErr += (Wb.recoil || 0.01) * (Wb.auto ? 0.6 : 0.4);   // cada tiro tira a mira do lugar (rajada abre)
-        const from = this._origemTiroBot(b);
-        const teye = this._miraTiroBot(e);
-        const tdist = Math.max(1, from.distanceTo(teye));
-        // tamanho angular do alvo (meia-largura de tronco ~0.5 m)
-        const halfAng = Math.atan2(0.5, tdist);
-        const gauss = () => (sorteiaRegra(this) + sorteiaRegra(this) + sorteiaRegra(this) - 1.5) / 1.5;
-        const ox = gauss() * b.aimErr, oy = gauss() * b.aimErr * 0.8;
-        const off = Math.hypot(ox, oy);
-        const acertoAngular = off < halfAng;
-        // CABEÇA: continua sendo consequência de mirar bem (off pequeno), mas com TETO
-        // absoluto de 7% — sem isso o bot 'bom' virava o cheater que o dono descreveu.
-        const hsChance = BOT_FAIR ? Math.min(BOT_HS_MAX, 0.05 * b.skill) : 0.16 * b.skill;
-        const sorteioCabeca = acertoAngular && off < halfAng * 0.35 && sorteiaRegra(this) < hsChance;
-        const dir = direcaoDesviada(from, teye, ox, oy);
-        const resultado = this._dispararBot(b, from, dir, Wb, sorteioCabeca);
-        const hit = !!resultado?.ent;
-        const blocked = !!resultado?.object && resultado.dist < tdist - .4;
-        const end = resultado?.point || from.clone().addScaledVector(dir, 120);
-        if (!hit && resultado?.object && Math.random() < .5) this._puff(resultado.point, resultado.n, resultado.sup, false);
-        /* COICE PROPORCIONAL AO ALVO (ver BOT_SPRAY_K). Somado DEPOIS de resolver o tiro: o
-           1º tiro da rajada continua encostando (o jogador precisa sentir "levei tiro"), o 2º
-           e o 3º abrem. Em múltiplos do tamanho angular do alvo pra degradar igual a 6 m e a
-           40 m; o clamp mantém o valor ABSOLUTO sensato (nem colar no ombro a 60 m, nem virar
-           28° de erro a 3 m, que seria bot cego no encostado). */
-        if (BOT_FAIR) {
-          const kickBase = Math.max(0.013, Math.min(0.075, halfAng));
-          b.aimErr += kickBase * BOT_SPRAY_K * (Wb.auto ? 1 : 1.35);
-        }
-        // COMUNICAÇÃO: quem atira acorda os colegas por perto (abre a visão deles por 6s) —
-        // é o motivo de o combate "puxar" gente em vez de acontecer em bolhas isoladas.
-        for (const o of this.bots) {
-          if (o === b || !o.alive || o.team !== b.team) continue;
-          if (Math.hypot(o.pos.x - b.pos.x, o.pos.z - b.pos.z) < 30) o.alertUntil = Math.max(o.alertUntil || 0, this.time + 6);
-        }
-        // whizz: quase-acerto no JOGADOR = projétil passando do ouvido (mix por distância).
-        // `blocked` evita o whizz de uma bala que parou na parede antes de chegar perto.
-        if (!hit && !blocked && e.isPlayer) {
-          const toEar = this.camera.position.clone().sub(from);
-          const along = toEar.dot(dir);
-          if (along > 0) { const perpSq = toEar.lengthSq() - along * along; if (perpSq > 0 && perpSq < 9) this.sfx.whizz(Math.sqrt(perpSq)); }
-        }
-        // som da arma REAL do bot com MIX POR DISTÂNCIA no synth (perto=crack, longe=boom)
-        // + PAN ESTÉREO pela direção relativa à câmera (mesma conta do damage indicator)
-        // + delay de propagação (dist/343, estilo CoD) — só em bots; player segue central.
-        const _sd = Math.hypot(b.pos.x - this.player.pos.x, b.pos.z - this.player.pos.z);
-        const _rel = Math.atan2(b.pos.x - this.player.pos.x, b.pos.z - this.player.pos.z) - this.player.yaw;
-        const _pan = Math.max(-0.85, Math.min(0.85, Math.sin(_rel) * 0.8));
-        // ORÇAMENTO DE FX (60fps em GPU de notebook): com rajadas reais, 8 bots podem disparar
-        // ~50 tiros/s — cada um custa tracer + voz do synth. Perto (<45m) sai tudo; longe (ou
-        // em quality 'low') sai 1 a cada 2. O DANO e o raycast nunca são afetados, só o enfeite.
-        const fxTick = (b._fxTick = (b._fxTick || 0) + 1);
-        // SEMPRE FX cheio quando o bot atira NO JOGADOR (dono: "não vejo de onde vem o tiro,
-        // parece cheater"): tracer + som direcional em todo tiro contra o player, mesmo de longe
-        // ou em quality low. Só o throttle bot-vs-bot distante segue valendo (orçamento de GPU).
-        const fxFull = e.isPlayer || resultado?.ent?.isPlayer || resultado?.atingiuJogadorLocal
-          || (_sd < 45 && this.settings.quality !== 'low') || (fxTick % 2) === 0;
-        if (fxFull) {
-          this._rastroTiroBot(from, dir, end, resultado, b);
-          this.sfx.shotWeapon(b.weapon, _sd, 0.45, _pan, Math.min(0.25, _sd / 343));   // bots MUITO mais baixos que a arma do jogador (carabina de bot estourava o mix)
-        }
-        this._flash(this._bocaTiroBot(b, from, dir, 0.85), dir);   // GPU-batched: 1 draw call
-        if (b.mesh.isGLB) b.mesh.ctrl.shoot();
-      }
-    } else if (objectiveDestination
-        && Math.hypot(objectiveDestination.x - b.pos.x, objectiveDestination.z - b.pos.z) <= objectiveDestination.slotRadius) {
-      moving = 0;
-      // MARCHA DA FORMAÇÃO: com o VIP andando, "dentro do slot" é ACOMPANHAR — passo
-      // proporcional ao vão elimina a alternação parado/andando (~2.000/min medida).
-      if (escortCenterMoving) {
-        const gfx = objectiveDestination.x - b.pos.x, gfz = objectiveDestination.z - b.pos.z;
-        const gfn = Math.hypot(gfx, gfz) || 1;
-        const passoSlot = Math.min(BOT_SPEED * dt, Math.max(gfn * dt * 6, 1e-4));
-        if (passoSlot > 1e-3) {
-          b.pos.x += (gfx / gfn) * passoSlot;
-          b.pos.z += (gfz / gfn) * passoSlot;
-          this._collide(b.pos, 0.38);
-          moving = 1;
-        }
-      }
-    } else if (this.ctf) {
-      // --- CTF: procurar e segurar um ponto capturável (o combate acima ainda tem prioridade)
-      this._botCtf(b, dt);
-      moving = b._ctfMoving || 0;
-    } else {
-      // --- roam toward enemy half
-      // INTERVALO MÍNIMO DE RERROTA (0,25 s). O `!b.path ||` curto-circuitava o `repathAt`:
-      // qualquer branch que zerasse a rota fazia o A* rodar TODO FRAME, e o `from` =
-      // nearestWaypoint pulava entre dois nós vizinhos a cada quadro — alvo de rotação
-      // oscilando, que é o "girando em torno de si mesmo". Agora o intervalo é de verdade
-      // (a caminhada de escape cobre a espera, então o bot não congela).
-      if ((!b.path || this.time > b.repathAt) && this.time >= (b._repathMin || 0)) {
-        b._repathMin = this.time + 0.25;
-        b.repathAt = this.time + (objectiveDestination?.repath || 2.5);
-        const W = this.world;
-        // G2-R6A: o `from` = nearestWaypoint podia estar ATRÁS de uma parede (nó (-8.4,34)
-        // do piscinão fica do outro lado do muro das ilhotas) — o bot nunca alcançava
-        // path[0] e ficava serrilhando a quina do muro ("andando pro lado e pro outro",
-        // latFlips 68-94/min medido). Agora escolhe o nó mais próximo FISICAMENTE
-        // ALCANÇÁVEL: simula a caminhada reta com _collide (a mesma física do bot).
-        let from = W.nearestWaypoint(b.pos.x, b.pos.z, b.pos.y);
-        let pocket = false;
-        if (!this._walkReach(b, W.waypoints.nodes[from])) {
-          let found = -1;
-          const cands = W.waypoints.nodes
-            .map((n, i) => ({ i, d: (n.x - b.pos.x) ** 2 + (n.z - b.pos.z) ** 2 }))
-            .sort((a, c) => a.d - c.d);
-          for (let k = 0; k < Math.min(6, cands.length); k++) if (this._walkReach(b, W.waypoints.nodes[cands[k].i])) { found = cands[k].i; break; }
-          if (found < 0 && objectiveDestination) {
-            /* ESCOLTA EM BOLSO: os 6 mais próximos podem ficar todos do outro lado do
-               balcão — segunda passada só com nós do MESMO componente do objetivo
-               (até 30 sondas, ~1×/s, só na escolta; detalhes: OPERACAO-FLAVIO-20261104.md). */
-            const comp = this._wpComp();
-            const compAlvo = comp && comp.length
-              ? comp[W.nearestWaypoint(objectiveDestination.x, objectiveDestination.z, b.pos.y)] : -1;
-            if (compAlvo >= 0) {
-              for (let k = 0; k < Math.min(30, cands.length); k++) {
-                if (comp[cands[k].i] !== compAlvo) continue;
-                if (this._walkReach(b, W.waypoints.nodes[cands[k].i])) { found = cands[k].i; break; }
-              }
-            }
-          }
-          if (found >= 0) from = found;
-          else {
-            // BOLSO sem nó alcançável: caminhada de escape ~1s numa direção livre (sai da
-            // quina seguindo a parede) e tenta de novo no próximo repick de rota.
-            // CAUSA-RAIZ #5 ("rodando em volta de si mesmo"): a direção de escape era um
-            // Math.random()*2π. Metade das vezes ela caía ATRÁS do bot, e como o giro é
-            // dt*6 (~1 s pra 180°) ele passava a fuga inteira PIVOTANDO PARADO — que é
-            // exatamente a pirueta que o dono descreve. Agora sondamos 8 direções com a
-            // física real (_collide) e escolhemos a que anda mais, com desempate a favor da
-            // direção MAIS PARECIDA COM A ATUAL: ele sai andando, quase sem girar.
-            b._escapeUntil = this.time + 1.0;
-            b._escapeYaw = BOT_MOVE2 ? this._freeYaw(b, 3.0, ...escortDir) : sorteiaRegra(this) * Math.PI * 2;
-            b.path = null; b.repathAt = this.time + 1.0;
-            pocket = true;
-          }
-        }
-        // INVESTIGAR (ver SENTIDOS DO BOT): ouviu o jogador há <4 s e está sem alvo → o destino
-        // vira o nó ALCANÇÁVEL (mesmo componente do grafo) mais perto do som, por até 6 s.
-        if (!pocket && objectiveDestination) {
-          b.roamIdx = W.nearestWaypoint(objectiveDestination.x, objectiveDestination.z, b.pos.y);
-          b.roamUntil = this.time + objectiveDestination.repath;
-        }
-        if (!objectiveDestination && BOT_SENTIDOS && !pocket && b._heardAt && b._heardUsed !== b._heardAt && this.time - b._heardAt < 4) {
-          b._heardUsed = b._heardAt;
-          const nodes = W.waypoints.nodes, comp = this._wpComp();
-          const myComp = comp && comp.length ? comp[from] : -1;
-          let hi = -1, hd = 1e9;
-          for (let i = 0; i < nodes.length; i++) {
-            if (myComp >= 0 && comp[i] !== myComp) continue;
-            if (b._unreach && b._unreach.has(i)) continue;
-            const d = Math.hypot(nodes[i].x - b._heardPos.x, nodes[i].z - b._heardPos.z);
-            if (d < hd) { hd = d; hi = i; }
-          }
-          if (hi >= 0 && hi !== from) { b.roamIdx = hi; b.roamUntil = this.time + 6; }
-        }
-        if (!objectiveDestination && !pocket && (this.time > (b.roamUntil || 0) || b.roamIdx === undefined)) {
-          // Enemy direction derived from the spawn LAYOUT (not hardcoded — the spawn
-          // swap P<->B would otherwise silently flip the roam side and keep bots home).
-          const sP = this.world.spawns.E[0], sB = this.world.spawns.B[0];
-          const enemyDir = sB && sP ? Math.sign(sB.z - sP.z) || 1 : 1;
-          const sign = b.team === 'E' ? enemyDir : -enemyDir;
-          // Lane DETERMINÍSTICA por ordinal no time: o ônibus central + a cobertura à
-          // esquerda funilavam TODOS pra esquerda (medido: L61/C35/R3) mesmo com alvo à
-          // direita. Agora cada bot recebe uma coluna x fixa e espalhada por toda a largura,
-          // e o alvo é o nó da metade inimiga mais perto de (laneX, z-profundo) — força a
-          // ocupar esquerda/centro/direita e evita o "andam em bando".
-          // z-alvo: fundo da metade inimiga, alternando profundidade por bot E POR DESTINO
-          // (anti-milling G2-R6A: chegando ao fundo, o mesmo nó era re-alvejado pra sempre
-          // com o jitter ±4 flipando entre 2 vizinhos — "andando pro lado e pro outro").
-          b._roamN = (b._roamN || 0) + 1;
-          const zi = (b.roamSeed + b._roamN) % 3;
-          const midZ = (W.bounds.minZ + W.bounds.maxZ) * 0.5;
-          const edgeZ = sign > 0 ? W.bounds.maxZ : W.bounds.minZ;
-          const deepZ = this.__mutBotDepth
-            ? sign * (22 + zi * 16)
-            : midZ + (edgeZ - midZ) * [0.42, 0.65, 0.86][zi];
-          if (b._unreach && b._unreach.size > 12) b._unreach.clear();   // não esgota o mapa
-          let best = -1, bd = 1e9, bestAny = -1, bdAny = 1e9;
-          let bestFar = -1, bdFar = 1e9, bestFree = -1, bdFree = 1e9;   // fora da ilha do bot (fallback)
-          const nodes = W.waypoints.nodes;
-          /* (1) SÓ NÓ ALCANÇÁVEL: o componente conexo do grafo (ver _wpComp) é o filtro que
-                 faltava. Sem ele, 45% dos destinos do lado que ataca a Loja H caíam nas ilhas
-                 do grafo (faixa externa do prédio / mezanino) e a rerrota inteira era perdida.
-             (2) ALVO JÁ RESERVADO POR UM COLEGA custa caro: sem isso o custo (coluna+
-                 profundidade+virada) é quase o mesmo pra todo mundo do time e eles escolhem
-                 O MESMO nó — daí a fila indiana e a pilha no funil da porta. Não é proibição
-                 (mapa apertado ainda deixa dois no mesmo canto), é um pedágio. */
-          const comp = BOT_CROWD ? this._wpComp() : null;
-          const myComp = comp && comp.length ? comp[from] : -1;
-          let taken = null;
-          if (BOT_CROWD) {
-            for (const o of this.bots) {
-              if (o === b || !o.alive || o.team !== b.team) continue;
-              const t = o.roamIdx !== undefined && nodes[o.roamIdx];
-              if (t) (taken || (taken = [])).push(t);
-            }
-          }
-          for (let i = 0; i < nodes.length; i++) {
-            const n = nodes[i];
-            if (n.z * sign <= 4 * sign) continue;            // só metade inimiga
-            const offIsland = comp && myComp >= 0 && comp[i] !== myComp;   // ilha do grafo: o bot NUNCA chegaria lá
-            if (b._unreach && b._unreach.has(i)) continue;   // inalcançável conhecido (grafo desconexo)
-            /* CUSTO DE VIRADA no escolha do destino (mesma ideia do _freeYaw). Antes o
-               destino era escolhido só por coluna/profundidade, então metade das vezes ele
-               caía ATRÁS do bot: ele chegava num objetivo e dava meia-volta pra ir ao
-               próximo. Cada meia-volta dessas é ~0,9 s de corpo girando — e girar andando é
-               justamente o que a medição lê como "andando de lado" (47-62% dos flips
-               acontecem em frames de giro >0,25 rad). Somando ~2,6 m de "custo" por radiano
-               de virada, o bot encadeia objetivos NA DIREÇÃO EM QUE JÁ VAI, como gente
-               varrendo um mapa — e só vira de verdade quando vale a pena. */
-            let d = Math.abs(n.x - b.laneX) * 2.2 + Math.abs(n.z - deepZ) + sorteiaRegra(this) * 4;
-            if (BOT_MOVE2) {
-              const ang = Math.atan2(n.x - b.pos.x, n.z - b.pos.z) - b.yaw;
-              d += Math.abs(Math.atan2(Math.sin(ang), Math.cos(ang))) * 2.6;
-            }
-            /* pedágio de destino JÁ RESERVADO por um colega vivo (raio 5 m, custo 12 — o
-               equivalente a ~5 m de coluna). Foi MEDIDO: com pedágio 30/raio 8 m ele domina
-               os outros termos, o bot aceita dar meia-volta pra achar nó livre e ANDA PRA
-               TRÁS (o "não estão jogando" volta por outra porta). Com 12/5 m o time se abre
-               sem deixar de atacar: aglomerado na porta 33,1% -> 27,0% das ocorrências. */
-            if (taken) for (const t of taken) {
-              const tx = n.x - t.x, tz = n.z - t.z;
-              if (tx * tx + tz * tz < 25) { d += 12; break; }
-            }
-            /* O filtro de ilha entra como SEGUNDA LISTA, não como `continue` seco: um bot que
-               ficou preso numa ilha (comp sem nenhum nó na metade inimiga) não pode ficar sem
-               destino nenhum — aí ele mira o próprio nó e trava de vez, que é pior que o bug
-               original. Fora da ilha ele escolhe entre os alcançáveis; sem alcançável, cai na
-               lista livre (comportamento antigo) e a rota + a fuga de bolso resolvem. */
-            if (!offIsland) { if (d < bdAny) { bdAny = d; bestAny = i; } }
-            else if (d < bdFree) { bdFree = d; bestFree = i; }
-            // não re-alveja nó colado ao bot (≤7m): senão ele "chega" na hora e o jitter
-            // flipa o alvo entre vizinhos — o milling A→B→A medido no piscinão.
-            if (Math.hypot(n.x - b.pos.x, n.z - b.pos.z) < 7) continue;
-            if (!offIsland) { if (d < bd) { bd = d; best = i; } }
-            else if (d < bdFar) { bdFar = d; bestFar = i; }
-          }
-          b.roamIdx = best >= 0 ? best : bestAny >= 0 ? bestAny
-            : bestFar >= 0 ? bestFar : bestFree >= 0 ? bestFree : from;
-          b.roamUntil = this.time + 12;
-        }
-        if (!pocket) {
-          b.path = this._findPathLocal(W, from, b.roamIdx, b._banNodes); b.pathIdx = 1;
-          // Bans 286/334/236 isolavam [287,262,312]; [287] fazia o bot orbitar.
-          // Reabra só uma saída agora caminhável, mantendo os demais bans.
-          if (!this.__mutBotExit && b.path.length <= 1 && from !== b.roamIdx && b._banNodes?.size) {
-            const exits = (W.waypoints.adj[from] || []).filter((i) => b._banNodes.has(i))
-              .sort((a, c) => Math.hypot(W.waypoints.nodes[a].x - W.waypoints.nodes[b.roamIdx].x,
-                W.waypoints.nodes[a].z - W.waypoints.nodes[b.roamIdx].z)
-                - Math.hypot(W.waypoints.nodes[c].x - W.waypoints.nodes[b.roamIdx].x,
-                  W.waypoints.nodes[c].z - W.waypoints.nodes[b.roamIdx].z));
-            for (const i of exits) {
-              if (!this._walkReach(b, W.waypoints.nodes[i], 0.8)) continue;
-              b._banNodes.delete(i);
-              const recovered = this._findPathLocal(W, from, b.roamIdx, b._banNodes);
-              if (recovered.length > 1) { b.path = recovered; break; }
-              b._banNodes.add(i);
-            }
-          }
-          if (BOT_MOVE2) b.path = this._pullString(b, b.path);
-          // Alvo INALCANÇÁVEL (findPath devolve [from] — ilhas do grafo desconexo, ex.: as
-          // ilhotas do piscinão): antes o bot "seguia" o próprio nó mais próximo e ficava
-          // orbitando/oscilando no lugar. Marca e re-alveja outro nó no próximo repick.
-          if (b.path.length <= 1 && from !== b.roamIdx) {
-            (b._unreach || (b._unreach = new Set())).add(b.roamIdx);
-            b.roamUntil = 0;
-            b.repathAt = 0;
-          }
-        }
-      }
-      if (this.time < (b._escapeUntil || 0)) {
-        // Caminhada de escape de BOLSO (nenhum waypoint alcançável — ver repath acima):
-        // anda ~1s na direção livre sorteada, deslizando pela parede (_collide) até uma
-        // posição com rota. Sem isso o bot serrilhava a quina do muro pra sempre.
-        let edy = b._escapeYaw - b.yaw;
-        while (edy > Math.PI) edy -= Math.PI * 2; while (edy < -Math.PI) edy += Math.PI * 2;
-        b.yaw += Math.max(-YAW_CAP * dt, Math.min(YAW_CAP * dt, edy * Math.min(1, dt * 6)));   // mesmo teto de giro do roam
-        b.pos.x += Math.sin(b.yaw) * BOT_SPEED * 0.8 * dt;
-        b.pos.z += Math.cos(b.yaw) * BOT_SPEED * 0.8 * dt;
-        this._collide(b.pos, 0.38);
-        moving = 1;
-      } else if (b.path) {
-      // Avança o índice ao CHEGAR no nó atual (raio 1.5 — 0.7 era pequeno demais: com o
-      // repath de 2.5s que reseta pathIdx=1, a ~1.65 m/s o bot não alcançava path[1] (~4.4m)
-      // dentro da janela, então pathIdx NUNCA passava de 1 e ele serrilhava o 1º nó perto do
-      // spawn). O while permite pular vários nós já ultrapassados. E MIRA ~2 nós à frente
-      // (look-ahead) pra cortar a serrilha do grid e cruzar RETO — dobra a velocidade líquida
-      // rumo ao inimigo (medido: net 1.65 -> ~3.3 m/s), fazendo os dois times chegarem ao meio.
-      const _wp = this.world.waypoints.nodes;
-      let _guard = 0;
-      while (b.pathIdx < b.path.length - 1 && _guard++ < 8) {
-        const c = _wp[b.path[b.pathIdx]];
-        if (c && Math.hypot(c.x - b.pos.x, c.z - b.pos.z) < 1.5) b.pathIdx++; else break;
-      }
-      if (b.pathIdx >= b.path.length - 1) {
-        const last = _wp[b.path[b.path.length - 1]];
-        /* CAUSA-RAIZ do "rodando em volta de si mesmo" (e de parte dos flips laterais):
-           ao CHEGAR no último nó, o código zerava `roamUntil` mas o repath só acontecia
-           quando `time > repathAt` — até 2,5 s depois. Nesse intervalo o bot continuava
-           mirando um nó a menos de 1 m: o atan2 de um vetor quase nulo gira 180° com um
-           passo de 20 cm, então ele PIVOTAVA em torno do próprio destino. Agora chegar
-           libera o repath NO MESMO FRAME (repathAt=0): destino novo, rumo estável. */
-        if (last && Math.hypot(last.x - b.pos.x, last.z - b.pos.z) < 1.2) { b.roamUntil = 0; b.repathAt = 0; }
-      }
-      // MIRA no nó atual do path (não +2): com o A* reto, seguir o path fielmente contorna os
-      // obstáculos. O look-ahead +2 cortava a quina PRA DENTRO do obstáculo -> o bot batia e
-      // oscilava fwd/back sem desviar. Agora ele acompanha a curva do path ao redor da geometria.
-      let node = b.path ? _wp[b.path[Math.min(b.pathIdx, b.path.length - 1)]] : null;
-      // O waypoint conduz ao trecho final; a formação termina no ponto físico do slot.
-      if (objectiveDestination && b.pathIdx >= b.path.length - 1
-          && Math.hypot(objectiveDestination.x - b.pos.x, objectiveDestination.z - b.pos.z) <= objectiveDestination.leash
-          && this._walkReach(b, objectiveDestination)) node = objectiveDestination;
-      const trechoSlot = !!objectiveDestination && node === objectiveDestination;
-      if (node && !this._walkReach(b, node)) {
-        // Hop fisicamente intransitável (aresta que passou no segClear do mapa mas não
-        // cabe o bot r=0.38 — ex.: quina do muro das ilhotas): bane o nó e rerroteia.
-        (b._banNodes || (b._banNodes = new Set())).add(b.path[Math.min(b.pathIdx, b.path.length - 1)]);
-        if (b._banNodes.size > 24) b._banNodes.clear();
-        /* CAUSA-RAIZ do "travando" (medido: 92% das amostras de bot parado tinham b.path
-           NULO e velocidade < 0,1 m/s). Este branch zerava a rota e NÃO MOVIA o bot no
-           frame — e como banir um nó costuma fazer o A* devolver outro nó igualmente
-           intransitável, o ciclo banir→rerrotar→banir se repetia por dezenas de frames com
-           o boneco PLANTADO no chão. Agora banir também dispara uma caminhada de escape
-           curta na direção livre: enquanto a rota é reconstruída ele continua ANDANDO,
-           que é o que o dono precisa ver. */
-        b.path = null;
-        b._escapeUntil = Math.max(b._escapeUntil || 0, this.time + 0.35);
-        b._escapeYaw = this._freeYaw(b, 2.5, ...escortDir);
-        b.repathAt = this.time + 0.3;
-      } else if (node) {
-        const dx = node.x - b.pos.x, dz = node.z - b.pos.z;
-        {
-          /* RUMO SUAVIZADO (b._hdg). Medido em botdiag: 62% dos "flips laterais" acontecem
-             num frame em que o bot girou mais de 0,25 rad em 150 ms (mediana 0,35 rad =
-             133°/s). Ou seja, o "andando de lado" que sobrou NÃO é passo lateral — é o
-             corpo pivotando enquanto anda, e o deslocamento sai atravessado em relação ao
-             corpo. Duas travas, as duas atacando a causa e não o sintoma:
-             1. o rumo desejado é um FILTRO do rumo do nó (constante ~0,45 s), então trocar
-                de nó/rota não teleporta o alvo de rotação — ele migra;
-             2. abaixo de 1,2 m do nó o atan2 fica numericamente instável (vetor quase nulo
-                gira 180° com meio passo): nessa faixa o rumo CONGELA e o bot atravessa o
-                nó andando reto, em vez de piruetar em cima dele. */
-          const dn = Math.hypot(dx, dz);
-          const want = Math.atan2(dx, dz);
-          if (b._hdg === undefined) b._hdg = want;
-          if (dn > 1.2) {
-            let hd = want - b._hdg;
-            while (hd > Math.PI) hd -= Math.PI * 2; while (hd < -Math.PI) hd += Math.PI * 2;
-            b._hdg += hd * Math.min(1, dt * 2.2);
-          }
-          let dy = b._hdg - b.yaw;
-          while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
-          // Giro com TETO DE VELOCIDADE (3,4 rad/s ≈ 195°/s). Antes era dt*12, que a 60 fps
-          // deixa o bot virar 720°/s: qualquer troca de nó do A* virava um pião. Com teto, um
-          // 180° custa ~0,9 s e lê como uma curva de pessoa.
-          const turn = dy * Math.min(1, dt * (BOT_MOVE2 ? 6 : 12));
-          b.yaw += BOT_MOVE2 ? Math.max(-YAW_CAP * dt, Math.min(YAW_CAP * dt, turn)) : turn;
-          const bSlow = this.world.slowAt && this.world.slowAt(b.pos.x, b.pos.z) ? 0.5 : 1;  // bots também vadear
-          const px = b.pos.x, pz = b.pos.z;
-          if (trechoSlot) {
-            // TRECHO FINAL DA ESCOLTA: perseguição amortecida DIRETA ao ponto (a mesma
-            // do reagrupamento) — passo cheio atravessava o slot e voltava (régua de órbita).
-            const nn = dn || 1;
-            const passoSlot = Math.min(BOT_SPEED * bSlow * dt, Math.max(dn * dt * 6, 1e-4));
-            b.pos.x += (dx / nn) * passoSlot;
-            b.pos.z += (dz / nn) * passoSlot;
-          } else {
-            b.pos.x += Math.sin(b.yaw) * BOT_SPEED * bSlow * dt;
-            b.pos.z += Math.cos(b.yaw) * BOT_SPEED * bSlow * dt;
-          }
-          this._collide(b.pos, 0.38);
-          moving = 1;
-          // stuck detection: barely moved (blocked by geometry) -> sidestep + pick a new
-          // target so bots don't grind against a box or all funnel to the same spot.
-          const moved = Math.hypot(b.pos.x - px, b.pos.z - pz);
-          /* ANTI-PIRUETA: acumula o giro feito ENQUANTO quase parado. Girar andando é curva;
-             girar sem sair do lugar é o bug "rodando em volta de si mesmo". Passou de 4,5 rad
-             (~260°) sem deslocar, a rota é dada como envenenada: bane o nó, força uma
-             caminhada de escape na direção livre mais próxima e zera o acumulador. */
-          if (BOT_MOVE2 && !trechoSlot && moved < BOT_SPEED * bSlow * dt * 0.5) {
-            b._spinAcc = (b._spinAcc || 0) + Math.abs(turn);
-            if (b._spinAcc > 4.5) {
-              b._spinAcc = 0;
-              (b._banNodes || (b._banNodes = new Set())).add(b.path[Math.min(b.pathIdx, b.path.length - 1)]);
-              if (b._banNodes.size > 24) b._banNodes.clear();
-              b._escapeUntil = this.time + 0.9; b._escapeYaw = this._freeYaw(b, 3.5);
-              b.path = null; b.repathAt = this.time + 0.9;
-            }
-          } else b._spinAcc = Math.max(0, (b._spinAcc || 0) - Math.abs(turn) * 2);
-          if (!trechoSlot && moved < BOT_SPEED * bSlow * dt * 0.35) {
-            b._stuckT = (b._stuckT || 0) + dt;
-            if (b._stuckT > (BOT_MOVE2 ? 0.35 : 0.5)) {   // reage mais cedo: 0,5 s raspando a quina já é visível
-              // NÃO re-escolhe o alvo (isso causava milling perto do spawn). Mantém o objetivo
-              // longe e só REROTA + passo lateral p/ destravar. G2-R6A: o passo era ±0.5 em
-              // X-MUNDO ALEATÓRIO a cada 0.5s — jitter esquerda-direita contínuo (latFlips
-              // 68-85/min no piscinão). Agora: lateral relativo ao bot, lado FIXO no episódio
-              // (só flipa após 3 destravos sem sair) — contorna o obstáculo em vez de serrilhar.
-              // CAUSA-RAIZ #4: o destravamento era um TELEPORTE de 0,5 m pro lado, aplicado a
-              // cada 0,5 s. Além de contar como flip lateral na medição, na tela é um salto —
-              // o personagem escorrega 50 cm sem passo. Agora vira uma JANELA de deslize
-              // (0,55 s) somada ao movimento normal: ele contorna o obstáculo andando.
-              // O repath também ganhou intervalo mínimo (0,4 s): zerar repathAt todo frame
-              // reconstruía o A* e o `from` pulava entre nós vizinhos -> o alvo de rotação
-              // oscilava e o bot girava em torno de si (o 3º sintoma do dono).
-              b.repathAt = BOT_MOVE2 ? this.time + 0.25 : 0; b.path = null; b._stuckT = 0;
-              if (!b._stuckSide) { b._stuckSide = sorteiaRegra(this) < 0.5 ? -1 : 1; b._stuckFlips = 0; }
-              if ((b._stuckFlips = (b._stuckFlips || 0) + 1) > 3) { b._stuckSide = -b._stuckSide; b._stuckFlips = 0; }
-              if (BOT_MOVE2) { b._sideUntil = this.time + 0.5; b._sideDir = b._stuckSide; }
-              else { b.pos.x += Math.cos(b.yaw) * b._stuckSide * 0.5; b.pos.z += -Math.sin(b.yaw) * b._stuckSide * 0.5; this._collide(b.pos, 0.38); }
-            }
-          } else { b._stuckT = 0; b._stuckSide = 0; }
-          // deslize lateral do destravamento (contínuo, não teleporte)
-          if (this.time < (b._sideUntil || 0)) {
-            b.pos.x += Math.cos(b.yaw) * (b._sideDir || 1) * BOT_SPEED * 0.95 * dt;
-            b.pos.z += -Math.sin(b.yaw) * (b._sideDir || 1) * BOT_SPEED * 0.95 * dt;
-            this._collide(b.pos, 0.38);
-          }
-        }
-      }
-      }
-    }
-    this._botSeparation(b, dt);   // empurra pra longe de colegas próximos -> não andam em fila colados
-    this._updateTeamMark(b);      // halo/chevron acompanham o corpo (custa 2 objetos por bot)
-    /* BOT FICA NA CAMADA DE CIMA — DE PROPÓSITO, E O PREÇO ESTÁ MEDIDO.
-       O `yRef` daqui foi RETIRADO quando a Havan ganhou chão embaixo do mezanino INTEIRO
-       (map_havan.js). Com ele o bot passa a poder andar no piso da loja sob a laje — só
-       que o A* é um grafo de (x, z) SEM CAMADA: o nó embaixo da laje e o nó em cima dela
-       são o MESMO ponto, então o bot desce sem plano nenhum e fica moendo lá embaixo.
-       Medido (`node tools/eval/botsim.mjs 60 loja_h`, determinístico):
-
-         bot COM camada:  latFlips 13,88 · fwdFlips 6,58 · stuck  8,98 % · eff 0,241
-         bot SEM camada:  latFlips 11,10 · fwdFlips 7,23 · stuck  1,73 % · eff 0,226
-
-       5× mais bot travado é regressão que o dono VÊ; o jogador não perde nada, porque
-       quem usa o vão é ele. Grafo com camada continua sendo a segunda metade desta
-       frente (BUG-22) — e é exatamente o que falta pra devolver o `yRef` aqui.
-       Exceções opt-in: layeredNavigation (Lajes) e botLayeredNavigation (Amazônia)
-       exigem grafo com camadas e consultas de piso/nó com yRef. A Amazônia também
-       ajusta o rumo CTF antes de avançar em passarelas estreitas. Demais mapas
-       mantêm a política acima e a consulta de piso sem referência de altura. */
-    b.pos.y = this.world.layeredNavigation || this.world.botLayeredNavigation
-      ? this.world.groundHeightAt(b.pos.x, b.pos.z, b.pos.y)
-      : this.world.groundHeightAt(b.pos.x, b.pos.z);
-    g.position.copy(b.pos);
-    g.rotation.set(0, b.yaw, 0);
-    if (b.mesh.isGLB) {
-      // "olhar pra baixo": os clipes de rifle-hold assam ~13° de inclinação da cabeça
-      // pra baixo. Passa o pitch vertical olho→olho do alvo (clamp ±15°) pro controller
-      // fechar o loop no osso da cabeça; sem alvo, 0 = olhar na horizontal pra onde anda.
-      {
-        const e = b.target;
-        let aim = 0;
-        if (e) {
-          const teyeY = this._olhoAlvo(e).y;
-          const hd = Math.hypot(e.pos.x - b.pos.x, e.pos.z - b.pos.z) || 1;
-          aim = Math.max(-BOT_AIM_PITCH, Math.min(BOT_AIM_PITCH, Math.atan2(teyeY - this._botEye(b).y, hd)));
-        }
-        b.mesh.ctrl.aimPitch = aim;
-      }
-      // (removido) "hop" cosmético ao vagar: tocava o CLIP de pulo sem pulo físico real
-      // (b.pos.y não muda), então o bot deslizava no chão com as pernas encolhidas — parte do
-      // bug "andam deslizando sem mexer as pernas". Sem valor suficiente pra manter o artefato.
-      // true ground speed (accounts for collisions / wading / being stuck) drives the
-      // leg-cycle rate so the feet plant instead of sliding. The FORWARD-signed component
-      // tells the controller when the bot is retreating, so it plays the walk clip in
-      // reverse (backpedal) instead of moonwalking forward while moving backward.
-      if (b._lp) {
-        const dtSafe = Math.max(dt, 1e-3);
-        const mx = b.pos.x - b._lp.x, mz = b.pos.z - b._lp.z;
-        const spd = Math.hypot(mx, mz) / dtSafe;
-        const fwd = (mx * Math.sin(b.yaw) + mz * Math.cos(b.yaw)) / dtSafe;
-        b._lp = { x: b.pos.x, z: b.pos.z };
-        // Pernas dirigidas pela VELOCIDADE REAL (spd), NÃO pela flag `moving`. Bug do deslize:
-        // vários branches (CTF, empurrão de colisão, nudge de destravamento, avanço por lane)
-        // moviam o bot sem setar `moving`, então `spd<0.35?0:moving` dava 0 e o char ficava em
-        // idle/shoot (pernas estáticas) deslizando. Atrelar ao spd faz as pernas ciclarem SEMPRE
-        // que o corpo transladar (>0.35 m/s), inclusive atirando em movimento (walkfire).
-        // HISTERESE DA BANDA: cruzar 0,35 m/s por quadro piscava o ciclo de pernas em
-        // 60 Hz — liga acima de 0,45, desliga abaixo de 0,30.
-        if (spd > 0.45) b._mvHigh = true; else if (spd < 0.3) b._mvHigh = false;
-        const mv = b._mvHigh ? 1 : 0;
-        /* LOD de animação: bot longe não precisa de 60 Hz de mixer, IK e malha fechada de
-           cabeça. Perto de 25 m cai para ~20 Hz; fora de 45 m, ~10 Hz. Ver docs/ANIM-3P.md. */
-        const distCam = Math.hypot(b.pos.x - this.camera.position.x, b.pos.z - this.camera.position.z);
-        const passo = distCam > 45 ? 0.1 : (distCam > 25 ? 0.05 : 0);
-        b.mesh.ctrl.lod = distCam > 45 ? 2 : (distCam > 25 ? 1 : 0);
-        // Lateral > 0 = direita do corpo (−X local), o sinal do jogador local e do remoto do MP.
-        const lat = (mz * Math.sin(b.yaw) - mx * Math.cos(b.yaw)) / dtSafe;
-        if (passo === 0) b.mesh.ctrl.update(dt, mv, !!b.target, spd, fwd < -0.25, lat);
-        else {
-          b._animAcc = (b._animAcc || 0) + dt;
-          if (b._animAcc >= passo) { b.mesh.ctrl.update(b._animAcc, mv, !!b.target, spd, fwd < -0.25, lat); b._animAcc = 0; }
-        }
-      } else {
-        b._lp = { x: b.pos.x, z: b.pos.z };
-        b.mesh.ctrl.update(dt, moving, !!b.target, 0, false);
-      }
-    } else {
-      b.phase += dt * (moving ? 9 : 0);
-      poseCharacter(b.mesh.parts, b.phase, moving, this.time);
-    }
-  }
-
   // BOTBRAIN: serializa os frames gravados e entrega pro main.js enviar (fetch → endpoint).
   _flushTraining() {
     try {
@@ -9338,101 +7691,6 @@ export class Game {
       if (blob) this.onTrainingFrames?.(blob);
       this._recorder.reset();
     } catch {}
-  }
-
-  // A rede decide a 10 Hz; movimento, colisão e dano continuam usando as regras do jogo.
-  _updateBotNN(b, dt) {
-    const g = b.mesh.group;
-    if (this.time < b.protUntil) g.visible = Math.floor(this.time * 12) % 2 === 0;
-    else if (!g.visible) g.visible = true;
-    if (b._lastHp !== undefined && b.hp < b._lastHp) b._hurtAt = this.time;
-    b._lastHp = b.hp;
-
-    // decisão da rede a ~10 Hz (segura entre ticks)
-    b._nnMem = b._nnMem || { target: null, lastSeenAt: -99 };
-    b._nnThink = (b._nnThink || 0) - dt;
-    if (b._nnThink <= 0 || !b._nn) {
-      b._nnThink = 0.1;
-      const vx = b._nnLp ? (b.pos.x - b._nnLp.x) / 0.1 : 0, vz = b._nnLp ? (b.pos.z - b._nnLp.z) / 0.1 : 0;
-      const self = { pos: b.pos, vel: { x: vx, z: vz }, yaw: b.yaw, pitch: 0, hp: b.hp, weapon: b.weapon, mag: b.mag, team: b.team, isPlayer: false };
-      const raw = sense(this, self, this._botEye(b), b._nnMem, this.time);
-      const out = this._botBrain.decideFromState(buildState(raw));
-      if (out) { b._nn = out; b._nnLp = { x: b.pos.x, z: b.pos.z }; }
-      b.target = b._nnMem.target || null;   // p/ o mesh (crouch/aimPitch) e o gate de tiro
-    }
-    const nn = b._nn || { moveFwd: 0, moveStrafe: 0, dyaw: 0, dpitch: 0, fire: 0, crouch: 0, reload: 0 };
-    this._posturaBot(b, !!b.target && nn.crouch > 0.5);
-    const mix = Math.min(1, this.botBrainMix);
-
-    // MIRA: aplica o dyaw da rede, limitado pelo teto de giro humano (YAW_CAP)
-    const cap = YAW_CAP * dt;
-    b.yaw += Math.max(-cap, Math.min(cap, nn.dyaw * mix * 60 * dt));
-
-    // MOVIMENTO: converte fwd/strafe (local) pra velocidade de mundo e passa pelo colisor
-    const sin = Math.sin(b.yaw), cos = Math.cos(b.yaw);
-    const fwd = Math.max(-1, Math.min(1, nn.moveFwd)), strafe = Math.max(-1, Math.min(1, nn.moveStrafe));
-    const wx = fwd * sin + strafe * cos, wz = fwd * cos - strafe * sin;
-    const spd = BOT_SPEED * mix;
-    b.pos.x += wx * spd * dt; b.pos.z += wz * spd * dt;
-    this._collide(b.pos, 0.38);
-    this._botSeparation(b, dt);   // reusa a despenetração (evita empilhar bots)
-    b.pos.y = this.world.layeredNavigation || this.world.botLayeredNavigation
-      ? this.world.groundHeightAt(b.pos.x, b.pos.z, b.pos.y)
-      : this.world.groundHeightAt(b.pos.x, b.pos.z);
-    const moving = Math.hypot(wx, wz) > 0.15 ? 1 : 0;
-
-    // TIRO: a rede decide QUANDO; a resolução reusa as primitivas honestas do jogo
-    if (b.mag === undefined) b.mag = (WEAPONS[b.weapon] || WEAPONS.ak).mag || 30;
-    const e = b.target;
-    // limiar 0.35: a "intenção de fogo" fica ~0.35-0.55 no engajamento (rótulo de rajada);
-    // o gate de cadência (nextShotAt) é quem controla o RITMO real dos tiros.
-    if (e && e.alive && nn.fire > 0.35 && this.time > (b.nextShotAt || 0) && this.time > (b.reloadUntil || 0)) {
-      this._botShootNN(b, e);
-    }
-
-    // mesh + rotação + marca de time (espelha a cauda do _updateBot)
-    g.position.copy(b.pos);
-    g.rotation.set(0, b.yaw, 0);
-    if (b.mesh.isGLB) {
-      let aim = 0;
-      if (e) {
-        const teyeY = this._olhoAlvo(e).y;
-        const hd = Math.hypot(e.pos.x - b.pos.x, e.pos.z - b.pos.z) || 1;
-        aim = Math.max(-BOT_AIM_PITCH, Math.min(BOT_AIM_PITCH, Math.atan2(teyeY - this._botEye(b).y, hd)));
-      }
-      b.mesh.ctrl.aimPitch = aim;
-      const lp = b._lp || { x: b.pos.x, z: b.pos.z };
-      const mx = b.pos.x - lp.x, mz = b.pos.z - lp.z;
-      const sp = Math.hypot(mx, mz) / Math.max(dt, 1e-3);
-      b._lp = { x: b.pos.x, z: b.pos.z };
-      b.mesh.ctrl.update(dt, sp < 0.35 ? 0 : 1, !!e, sp, false);
-    } else {
-      b.phase = (b.phase || 0) + dt * (moving ? 9 : 0);
-      poseCharacter(b.mesh.parts, b.phase, moving, this.time);
-    }
-    this._updateTeamMark(b);
-  }
-
-  // Tiro do bot-NN: honesto (arma real, falloff, teto no jogador, sem acerto atrás de parede).
-  _botShootNN(b, e) {
-    const Wb = WEAPONS[b.weapon] || WEAPONS.ak;
-    b.mag--;
-    b.revealedAt = this.time;
-    b.nextShotAt = this.time + Math.max(Wb.rate || 0.1, (Wb.auto ? 0.12 : 0.4)) ;
-    if ((Wb.mag || 0) > 0 && b.mag <= 0) { b.reloadUntil = this.time + (Wb.reload || 2.4); b.mag = Wb.mag; b.mesh?.ctrl?.reload?.(Wb.reload || 2.4); }
-    const from = this._origemTiroBot(b);
-    const teye = this._miraTiroBot(e);
-    // desvio de mira por skill (a rede diz "atira"; a precisão fina segue o tier do bot)
-    const err = 0.02 + 0.03 / Math.max(0.4, b.skill || 1);
-    const gs = () => (sorteiaRegra(this) + sorteiaRegra(this) + sorteiaRegra(this) - 1.5) / 1.5;
-    const ox = gs() * err, oy = gs() * err;
-    const dir = direcaoDesviada(from, teye, ox, oy);
-    const resultado = this._dispararBot(b, from, dir, Wb);
-    const end = resultado?.point || from.clone().addScaledVector(dir, 120);
-    this.world.ambience?.onShot(from, end);
-    this._rastroTiroBot(from, dir, end, resultado, b);
-    this._flash(this._bocaTiroBot(b, from, dir, 0.85), dir);
-    if (b.mesh.isGLB) b.mesh.ctrl.shoot();
   }
 
   _updateRadar() {
@@ -9661,7 +7919,7 @@ export class Game {
     this.el.matchEnd.classList.add('hidden');
     this.hud.bandeiras.esconde();   // sem isto a faixa de bandeiras sobrevive para a próxima partida
     this.el.killfeed.innerHTML = '';
-    this.el.radioLog.innerHTML = '';
+    this.hud.radio.limpa();
     this.el.radioMenu.classList.add('hidden');
     this.el.emoteWheel?.classList.add('hidden'); this.emoteOpen = false;
     this.el.mkBanner.classList.remove('show');

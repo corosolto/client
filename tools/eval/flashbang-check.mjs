@@ -8,22 +8,24 @@
 //   (6) online sem `meta.flash` recusa a flash; com, libera
 //   (7) ?flash=0 tira a granada; ?flashes=N só vale com ?debug=1 (processos filhos)
 // Mutantes: tools/eval/flashbang-mutate.mjs (`npm run mut:flashbang`).
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { copiaDoJogo } from './lib/codigo-do-jogo.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const SELF = fileURLToPath(import.meta.url);
 const option = (n) => process.argv.find((a) => a.startsWith(n + '='))?.slice(n.length + 1);
-const gameArg = option('--game-module');
-const gameFile = path.resolve(gameArg || path.join(ROOT, 'public/js/game.js'));
+const trocasArg = option('--trocas');
 const modo = option('--modo') || 'principal';
 
 const { THREE, initTextures, renderer, sfx, seedRandom, CHARACTERS } =
   await import(pathToFileURL(path.join(ROOT, 'tools/eval/harness.mjs')));
-const { Game } = await import(pathToFileURL(gameFile));
-const flashArg = option('--flash-module');
-const { brancoEm, retidaEm } = await import(pathToFileURL(path.resolve(flashArg || path.join(ROOT, 'public/js/flashbang.js'))));
+const doJogo = trocasArg ? copiaDoJogo(JSON.parse(readFileSync(trocasArg, 'utf8')), ['flashbang.js'])
+  : (modulo) => import(pathToFileURL(path.join(ROOT, 'public/js', modulo)));
+const { Game } = await doJogo('game.js');
+const { brancoEm, retidaEm } = await doJogo('flashbang.js');
 
 function boot() {
   seedRandom(12345);
@@ -240,7 +242,7 @@ function duelo(comFlash) {
 
 /* ---------- (7) flags de URL: processos filhos ---------- */
 const filho = (qs, args, rowsEsperadas) => {
-  const r = spawnSync(process.execPath, [SELF, ...args, ...(gameArg ? [`--game-module=${gameArg}`] : []), ...(flashArg ? [`--flash-module=${flashArg}`] : [])],
+  const r = spawnSync(process.execPath, [SELF, ...args, ...(trocasArg ? [`--trocas=${trocasArg}`] : [])],
     { encoding: 'utf8', env: { ...process.env, SIM_QS: qs } });
   const infra = (m) => ({ infra: `filho ${qs}: ${m} (status=${r.status} signal=${r.signal ?? null})` });
   if (r.error) return infra(r.error.message);

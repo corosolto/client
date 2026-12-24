@@ -22,11 +22,11 @@
      EP4 nenhum corpo, arma, granada, pente ou fim de rodada mudou sem aviso.
 
    Uso: node tools/eval/eventos-partida-check.mjs [--mutantes]
-        --mutantes quebra uma cópia do game.js por vez: apaga cada `avisa` e muda a
+        --mutantes quebra uma cópia do código do jogo por vez: apaga cada `avisa` e muda a
         hora de quatro deles. EP1 tem que acender em todos.
    ============================================================================ */
 import { spawn } from 'node:child_process';
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -211,18 +211,20 @@ function mede(cenario) {
   ].filter(Boolean);
 }
 
-/* Cada mutante é uma cópia da árvore com UMA quebra no game.js, medida por este mesmo arquivo. */
+/* Cada mutante é uma cópia da árvore com UMA quebra no código do jogo, medida por este mesmo arquivo. */
 async function mutantes() {
-  const { copiaArvore, RAIZ } = await import('./lib/compara-partidas.mjs');
-  const fonte = readFileSync(path.join(RAIZ, 'public/js/game.js'), 'utf8');
-  const lista = [...fonte.matchAll(/avisa\(this, '([\w-]+)', \{.*?\}\);/g)].map((m) => {
+  const { copiaArvore } = await import('./lib/compara-partidas.mjs');
+  const { fontesDoJogo } = await import('./lib/codigo-do-jogo.mjs');
+  const fontes = fontesDoJogo();
+  const lista = [...fontes].flatMap(([modulo, fonte]) => [...fonte.matchAll(/avisa\(this, '([\w-]+)', \{.*?\}\);/g)].map((m) => {
     const linha = fonte.slice(0, m.index).split('\n').length;
-    return { nome: `sem-${m[1]} (linha ${linha})`, texto: fonte.slice(0, m.index) + fonte.slice(m.index + m[0].length) };
-  });
+    return { nome: `sem-${m[1]} (${modulo}:${linha})`, modulo, texto: fonte.slice(0, m.index) + fonte.slice(m.index + m[0].length) };
+  }));
   const adianta = (nome, tipo, antesDe) => {
-    const [aviso] = new RegExp(`avisa\\(this, '${tipo}', \\{.*?\\}\\);`).exec(fonte);
-    const sem = fonte.replace(aviso, () => '');
-    lista.push({ nome, texto: sem.split(antesDe).length === 2 ? sem.replace(antesDe, () => `${aviso} ${antesDe}`) : fonte });
+    const [modulo, fonte] = [...fontes].find(([, texto]) => texto.includes(antesDe)) || ['game.js', ''];
+    const [aviso] = new RegExp(`avisa\\(this, '${tipo}', \\{.*?\\}\\);`).exec(fonte) || [];
+    const sem = aviso ? fonte.replace(aviso, () => '') : '';
+    lista.push({ nome, modulo, texto: sem.split(antesDe).length === 2 ? sem.replace(antesDe, () => `${aviso} ${antesDe}`) : null });
   };
   adianta('estouro-depois-do-dano', 'estouro', 'this.scene.remove(g.mesh); this._grenades.splice(i, 1);');
   adianta('rodada-fim-antes-do-placar', 'rodada-fim', "if (winner && winner !== 'draw') this.roundsWon[winner] =");
@@ -230,12 +232,12 @@ async function mutantes() {
   adianta('dano-antes-da-morte', 'dano', 'if (ent.hp <= 0) this._kill(ent, attacker, weap, head);');
   const pasta = mkdtempSync(path.join(os.tmpdir(), 'eventos-partida-'));
   const falhas = [];
-  const roda = async ({ nome, texto }, i) => {
-    if (texto === fonte) { falhas.push(`mutante ${nome} não casa mais com o game.js`); return; }
+  const roda = async ({ nome, modulo, texto }, i) => {
+    if (!texto) { falhas.push(`mutante ${nome} não casa mais com o ${modulo}`); return; }
     const arvore = path.join(pasta, String(i));
     copiaArvore(arvore);
     cpSync(fileURLToPath(import.meta.url), path.join(arvore, 'tools/eval/eventos-partida-check.mjs'));
-    writeFileSync(path.join(arvore, 'public/js/game.js'), texto);
+    writeFileSync(path.join(arvore, 'public/js', modulo), texto);
     const saida = await new Promise((resolve) => {
       const filho = spawn(process.execPath, [path.join(arvore, 'tools/eval/eventos-partida-check.mjs'), '--ate-a-primeira'], { cwd: arvore, stdio: ['ignore', 'pipe', 'pipe'] });
       let tudo = '';

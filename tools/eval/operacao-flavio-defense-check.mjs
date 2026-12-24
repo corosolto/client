@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { jogoCom } from './lib/codigo-do-jogo.mjs';
 import { Game as BaseGame, PCHAR, initTextures, renderer, sfx } from './harness.mjs';
 
 const mutations = {
@@ -14,13 +14,7 @@ const mutation = process.argv.find((arg) => arg.startsWith('--mutante='))?.slice
 let Game = BaseGame;
 if (mutation) {
   assert(Object.hasOwn(mutations, mutation), 'mutante desconhecido');
-  const url = new URL('../../public/js/game.js', import.meta.url);
-  const source = readFileSync(url, 'utf8');
-  const [before, after] = mutations[mutation];
-  assert.equal(source.split(before).length - 1, 1, 'mutante precisa aplicar exatamente uma vez');
-  const changed = source.replace(before, after).replace(/from\s+(['"])([^'"]+)\1/g,
-    (_, quote, spec) => `from ${JSON.stringify(spec.startsWith('.') ? new URL(spec, url).href : import.meta.resolve(spec))}`);
-  ({ Game } = await import(`data:text/javascript;base64,${Buffer.from(changed).toString('base64')}`));
+  ({ Game } = await jogoCom([mutations[mutation]]));
   console.log(`Mutação aplicada: ${mutation}`);
 }
 

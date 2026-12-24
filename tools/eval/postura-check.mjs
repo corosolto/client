@@ -31,6 +31,7 @@ import { execSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { subirServe } from './lib/serve-eval.mjs';
+import { TREMOR_MAX } from './lib/tremor-arma.mjs';
 
 const BASE = process.env.BASE || `http://127.0.0.1:${process.env.PORTA || 9362}`;
 const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
@@ -179,7 +180,7 @@ const falha = (r) => {
   if (!exc && e.abaixoCabeca < 0.03) f.push(`NA-CABECA=${e.abaixoCabeca}`);
   if (r.oneHanded && !exc && e.maoL < 0.05) f.push(`APOIO-NA-ARMA=${e.maoL}`);
   if (e.cotovelo < 55 || e.cotovelo > 150) f.push(`COTOVELO=${e.cotovelo}`);
-  if (r.mov?.run && r.mov.run.pior > 0.035) f.push(`TREMOR=${r.mov.run.pior}`);
+  if (r.mov?.run && r.mov.run.pior > TREMOR_MAX) f.push(`TREMOR=${r.mov.run.pior}`);
   return f;
 };
 
