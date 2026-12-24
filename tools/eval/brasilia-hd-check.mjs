@@ -4,7 +4,7 @@
  *   C2 rotas      cada vaga de nascimento tem nó próprio e chega às três bandeiras e à outra base pelas três rotas
  *   C3 medidas    rotas a até 10% de 219/184/232 m; bandeira do meio equidistante a menos de 5%
  *   C4 nascer     nenhuma vaga vê vaga do outro time
- *   C5 desníveis  o corpo do jogo desce e sobe as escadas, a trincheira e o pódio
+ *   C5 desníveis  o corpo do jogo desce e sobe as escadas, a trincheira e o pódio; nas cavas, o chão é o desenhado
  *   C6 visada     a maior linha de tiro livre não passa dos 189 m da planta
  *   C7 armas      quantidade e variedade não abaixo da praca_poderes
  *   C8 honesto    colisor que alcança o corpo tem malha desenhada na face dele
@@ -16,14 +16,14 @@
  *   node tools/eval/brasilia-hd-check.mjs [--mutante=<nome>]   o mutante sai 0 se a cláusula acendeu */
 import { readFileSync } from 'node:fs';
 import { THREE, MAPS, initTextures, bootGame } from './harness.mjs';
-import { NASCIMENTOS } from '../../public/js/map_brasilia_hd_lugares.js';
+import { NASCIMENTOS, CAVAS } from '../../public/js/map_brasilia_hd_lugares.js';
 
 const ID = 'praca_poderes_hd', REFERENCIA = 'praca_poderes';
 const TOL = 0.3, PLANO = { oeste: 219, centro: 184, leste: 232 }, VISADA_MAX = 189, OLHO = 1.62;
 const TETO_CHAMADAS = 60, TETO_TRIANGULOS = 60000, DT = 1 / 60;
 const MUTANTES = {
   'lugar-deslocado': 'C1', 'giro-trocado': 'C1', 'escada-fechada': 'C2', 'nascer-preso': 'C2', 'rota-esticada': 'C3', 'bandeira-deslocada': 'C3',
-  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9',
+  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9',
 };
 const MUTANTE = (process.argv.find((a) => a.startsWith('--mutante=')) || '').slice(10);
 if (MUTANTE && !MUTANTES[MUTANTE]) { console.error(`mutante desconhecido: ${MUTANTE}`); process.exit(2); }
@@ -71,6 +71,8 @@ if (MUTANTE === 'rota-esticada') {
 if (MUTANTE === 'bandeira-deslocada') { const m = W.ctfPoints.find((p) => p.id === 'MID'); mutou(m, 'MID'); m.z += 12; }
 if (MUTANTE === 'nascer-exposto') { mutou(W.occluders.length, 'occluders'); W.occluders.length = 0; }
 if (MUTANTE === 'degrau-alto') { const gh = W.groundHeightAt; mutou(gh(41, 20) < -0.5, 'escada sul'); W.groundHeightAt = (x, z, y) => (x > 38 && x < 44 && z > 19 && z < 20 ? -1.7 : gh(x, z, y)); }
+/* Só tapa fora da linha em que o corpo anda: quem tem de acender é a varredura. */
+if (MUTANTE === 'cava-tapada') { const gh = W.groundHeightAt, fora = (x, z) => Math.abs(x + 28) > 0.6 && Math.abs(x + 28) < 2 && z > -12 && z < -3; mutou(gh(-29, -6) < -3, 'trincheira'); W.groundHeightAt = (x, z, y) => (fora(x, z) ? 0 : gh(x, z, y)); }
 if (MUTANTE === 'visada-aberta') { const antes = W.occluders.length; W.occluders = W.occluders.filter((o) => !/escuro|sebe|baixo|branco|blindado/.test(o.name)); mutou(antes - W.occluders.length, 'occluders por nome'); }
 if (MUTANTE === 'pegada-gorda') { const c = W.colliders.filter((k) => k.lugar === 'luminaria' && k.maxY > 5); mutou(c.length, 'postes'); for (const k of c) { k.minX -= 0.6; k.maxX += 0.6; } }
 if (MUTANTE === 'malha-solta') { const antes = malhas.length; for (let k = 0; k < 60; k++) { const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), malhas[0].material); W.root.add(m); malhas.push(m); } mutou(malhas.length - antes, 'malhas'); }
@@ -185,6 +187,19 @@ for (const [nome, ida, fundo] of [
   const r = anda([...ida, ida[0]]);
   cobra('C5', Array.isArray(r) && Math.abs(r[0] - fundo) < 0.1 && Math.abs(r[1]) < 0.1, `${nome}: ${Array.isArray(r) ? `${r.map((c) => c.toFixed(2)).join(' e volta a ')} m` : r}`);
 }
+/* Um espelho de escada: a malha tem degrau, o chão do corpo é rampa. */
+const ESPELHO = 0.2, PASSO_CAVA = 0.25, tortos = [];
+let cabem = 0, noNivel = 0;
+for (const [x0, x1, z0, z1] of CAVAS) for (let i = 0; x0 + i * PASSO_CAVA <= x1; i++) for (let j = 0; z0 + j * PASSO_CAVA <= z1; j++) {
+  const x = x0 + i * PASSO_CAVA, z = z0 + j * PASSO_CAVA, y = W.groundHeightAt(x, z);
+  A.set(x, y, z); g._collide(A, 0.38);
+  if (Math.hypot(A.x - x, A.z - z) > 1e-3) continue;
+  cabem++; if (y === 0) noNivel++;
+  raio.set(A.set(x, y + 0.45, z), B.set(0, -1, 0)); raio.near = 0; raio.far = 10;
+  const piso = raio.intersectObjects(malhas, false)[0]?.point.y ?? NaN;
+  if (!(Math.abs(piso - y) <= ESPELHO)) tortos.push(`(${x.toFixed(2)}, ${z.toFixed(2)}): chão ${y.toFixed(2)}, desenho ${piso.toFixed(2)}`);
+}
+cobra('C5', cabem > 5000 && !tortos.length, `cavas a cada ${PASSO_CAVA} m: o corpo cabe em ${cabem} pontos, ${noNivel} no nível da praça; ${tortos.length} fora do desenho${tortos.slice(0, 6).map((e) => `\n     ${e}`).join('')}`);
 
 /* ---------- C6 ---------- */
 const andavel = [], sonda = new THREE.Vector3(), PASSO = 1, DESDE = 186;
