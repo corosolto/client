@@ -242,6 +242,9 @@ a regra do cano só vale para mirar e atirar.
 - **Tiro:** o cano vai ao alvo antes do braço. O clipe não atrasa o disparo.
 - **Mira:** a pose de mira veste o tronco por cima de qualquer perna, e a cabeça nivela pelo repouso do rosto,
   não pelo eixo do osso, que no mandrake nasce erguido.
+- **Corrida:** o corpo subia 5 cm num quadro porque o adaptador de clipes descia o quadril pelo ponto mais
+  baixo do pé, e na decolagem esse ponto é o bico do tênis. Na corrida em laço o ajuste do quadril é um só, e
+  `js/porte-passada.js` assenta cada pé. Emotes continuam com o ajuste por quadro.
 - **Recarga:** as batidas estão em `js/porte-recarga.js` e escalam para a duração que o jogo pede. O pente
   é a peça solta da malha da AK, separada na carga (`js/porte-pente.js`). A mão esquerda só o leva em LOD 0.
 - **Mão fechada:** alvos de forma feitos para a malha da mão do mandrake (`js/porte-maos.js`), porque ela não
