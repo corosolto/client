@@ -111,6 +111,7 @@
         "meleevm.js",
         "porte-maos.js",
         "porte-recarga.js",
+        "porte-pente.js",
         "porte3p.js",
         "procedural-cap.js",
         "procedural-urban-apparel.js",
