@@ -275,7 +275,7 @@ function fontesDoPorte(pack = 'porte') {
 const fontesDoCurto = () => Promise.all([fontesDoPorte(), fontesDoPorte('porte-curto')]);
 // o resto do porte só desce com quem usa, para não pesar no boot; sem ele fica a postura antiga
 let _porte = null, _porteCarga = null;
-export const carregaPorte = () => (_porteCarga ??= Promise.all([import('./porte-curto.js'), import('./porte-granada.js'), import('./porte-passada.js')])
+export const carregaPorte = () => (_porteCarga ??= Promise.all([import('./porte-curto.js'), import('./porte-granada.js'), import('./porte-passada.js'), import('./porte-encaixe.js')])
   .then((m) => { _porte = Object.assign({}, ...m); }).catch((e) => { _porteCarga = null; console.warn('[porte3p] módulos indisponíveis', e); }));
 let _Troca = null, _trocaCarga = null;
 export const carregaTroca = () => (_trocaCarga ??= import('./troca3p.js').then((m) => { _Troca = m.Troca3P; }).catch((e) => { _trocaCarga = null; console.warn('[troca3p] módulo indisponível, fica o saque antigo', e); }));
@@ -1433,7 +1433,7 @@ export function buildCharacterModel(def, opts = {}) {
   if (comPorte && ctrl.tpMount && (ctrl.ikL || porteCurto)) {
     const opcoes = { arma: opts.weaponId, vitrine: opts.preview === true, adapta: (n, clips, ref) => emoteClipDoCorpo(n, ctrl, clips, ref, n === 'sprint_rifle'),
       perna: (ref) => alturaQuadril(_emoteRepouso.get(ctrl.charId)) / alturaQuadril(ref) * model.scale.x };
-    ctrl.porte = porteCurto ? new _porte.PorteCurto(ctrl, { ...opcoes, fontes: fontesDoCurto }) : new Porte3P(ctrl, { ...opcoes, fontes: () => fontesDoPorte() });
+    ctrl.porte = porteCurto ? new _porte.PorteCurto(ctrl, { ...opcoes, fontes: fontesDoCurto }) : new Porte3P(ctrl, { ...opcoes, encaixe: _porte.encaixe(opts.weaponId), fontes: () => fontesDoPorte() });
     if (!opts.preview) ctrl.porteGranada = new _porte.PorteGranada(ctrl, { ...opcoes, fontes: () => fontesDoPorte('porte-curto') });
   }
   const palmFit = !skin && opts.weaponId === 'ak' && CHARACTER_PALM_FITS[def.id];
@@ -2228,7 +2228,7 @@ class CharController {
       // vem pra frente (CCD em Arm→ForeArm, o mesmo solver da mão de apoio) e a arma,
       // Nas skins com quique o clamp acompanha o peso do clipe parado; ligado pelo nome, a mão saltava 19 cm ao sair dele.
       const clampK = t.quique ? pesoDaAcao(this.actions.idle) + pesoDaAcao(this.actions.idle1h) + pesoDaAcao(this.actions.crouch)
-        : +/^(idle|idle1h|crouch|knife_idle)$/.test(this.curName || '');
+        : +/^(idle|idle1h|crouch|knife_idle)$/.test(this.curName || '') * (1 - (this.porte?.kMira || 0));
       if (t.palmLocal && t.rArm && t.rFore && TP_FRONT_MIN > -Infinity && clampK > 0) {
         _v.copy(t.palmLocal);
         t.handBone.localToWorld(_v);
