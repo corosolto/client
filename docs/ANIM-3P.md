@@ -247,8 +247,11 @@ a regra do cano só vale para mirar e atirar.
   baixo do pé, e na decolagem esse ponto é o bico do tênis. Na corrida em laço o ajuste do quadril é um só, e
   `js/porte-passada.js` assenta cada pé. Emotes continuam com o ajuste por quadro. Esse módulo só desce com a chave
   (`carregaPorte`, em `glbchars.js`), por causa do teto de requisições de `eval:bootorcamento`.
-- **Recarga:** as batidas estão em `js/porte-recarga.js` e escalam para a duração que o jogo pede. O pente
-  é a peça solta da malha da AK, separada na carga (`js/porte-pente.js`). A mão esquerda só o leva em LOD 0.
+- **Recarga:** o tronco segue reto e quem baixa é a cabeça; parado, os joelhos dobram e os pés ficam onde estavam. A
+  coronha fica no ombro, com o cano pouco inclinado e o cotovelo direito aberto. O pente velho cai no chão e o novo sai
+  do bolso, à vista na frente do quadril. As batidas e o peso estão em `js/porte-recarga.js` e escalam para a duração
+  que o jogo pede. O pente é a peça solta da malha da AK, separada na carga (`js/porte-pente.js`). A mão esquerda só o
+  leva em LOD 0. PT18 a PT22, PT29 e PT31 a PT35 cobram isto.
 - **Lobby:** a vitrine usa a mesma pegada, com o clipe `vitrine`: fuzil atravessado no peito e cano para cima. Os clipes
   chegam junto com o personagem, então ele já nasce na pose. Régua: `npm run eval:lobbypegada`.
 - **Câmera de quem joga:** só no próprio corpo (`ctrl.proprio`) o braço direito abre alguns graus, para as
