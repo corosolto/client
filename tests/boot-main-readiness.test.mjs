@@ -22,6 +22,7 @@ const flush = () => new Promise((resolve) => setImmediate(resolve));
 function fixture({ splashReady = true } = {}) {
   let resolveBackdrop;
   let armCalls = 0;
+  let entradas = 0;
   let removed = false;
   const events = [];
   const launchReady = [];
@@ -54,13 +55,11 @@ function fixture({ splashReady = true } = {}) {
     marcoFunil: (event) => events.push(event),
     menuBackdropSettled: backdrop,
     MOBILE_AUTO: false,
-    musicArmed: false,
-    musicFade: null,
+    menuMusica: { entra: () => { entradas++; }, gesto: () => { armCalls++; } },
     params: { get: () => null },
     performance: { now: () => 123 },
     Promise,
     setTimeout: (fn) => { fn(); return 1; },
-    startMenuMusic() {},
     testMode: false,
     window: {
       __gameLaunch: { ready: (stage) => launchReady.push(stage) },
@@ -74,7 +73,6 @@ function fixture({ splashReady = true } = {}) {
         handlers.set(type, listeners.filter((listener) => listener.handler !== handler));
       },
     },
-    _armMusic: () => { armCalls++; context.musicArmed = true; },
     _entradaEm: 0,
     _lobbyEntrou() {},
     _menuBackdropBypass: null,
@@ -93,6 +91,7 @@ function fixture({ splashReady = true } = {}) {
       for (const listener of [...(handlers.get(type) || [])]) listener.handler(event);
     },
     get armCalls() { return armCalls; },
+    get entradas() { return entradas; },
     get armed() { return context.window.__CS_BOOT_FALLBACK_ARMED__; },
     get bypass() { return context._menuBackdropBypass; },
     get events() { return events; },
@@ -132,6 +131,7 @@ test('failsafe aceita e consome a entrada enquanto a arena termina', async () =>
   assert.equal(f.pendingEntry, undefined, 'a intenção é consumida uma vez');
   assert.equal(f.splashGone, true, 'a splash real entra no fluxo de saída');
   assert.equal(f.removed, true, 'a splash real é removida');
+  assert.equal(f.entradas, 1, 'sair da splash inicia a música do menu');
   assert.deepEqual(f.launchReady, ['boot', 'entrada']);
   assert.ok(f.events.includes('splash_enter'));
   assert.equal(f.events[0], 'game_loaded', 'boot completo precede a telemetria da entrada');

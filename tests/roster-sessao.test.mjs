@@ -39,7 +39,7 @@ test('lançamento usa sua sessão após desconexão durante o preload', async ()
     telemetryGameContext: {}, clientUuid: () => 'partida', game: null,
     ladoOnline: (lado) => lado, resolvePlayerSide: (lado) => lado,
     currentEnemyFaction: 'B', currentMap: 'teste', matchMode: 'rounds', matchRounds: () => null, settings: { pinnedChars: [] },
-    _picks: noop, modoEfetivoAtual: () => 'rounds', stopMenuMusic: noop, show: noop,
+    _picks: noop, modoEfetivoAtual: () => 'rounds', menuMusica: { para: noop }, show: noop,
     testMode: true, loadingStage: { hide: noop }, dockLoadingCharacter: noop,
     document: { getElementById: () => null }, showLoading: noop, frase: () => '',
     MAPS: { teste: { name: 'Teste' } }, comMapaCarregado: () => preload,

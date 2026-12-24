@@ -29,7 +29,6 @@
   },
   "divida": {
     "eval:launchrace": "recorta o main.js e quebrou quando ele mudou: settingsDaPartida is not defined",
-    "eval:menumusicreview": "recorta o main.js e quebrou quando ele mudou: moduleSequencingReady is not defined",
     "eval:personagem-escolhido": "recorta o main.js e quebrou quando ele mudou: personagemTravado is not defined",
     "eval:texture-quality-sampler": "recorta o main.js e quebrou quando ele mudou: menuBackdropWorld is not defined",
     "eval:map-texture-upgrade": "o three falso da régua não tem ImageLoader",

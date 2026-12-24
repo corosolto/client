@@ -79,7 +79,7 @@ function fixture({ lang = 'pt', reduced = false, compact = false, narrow = false
     CHARACTERS:[base],podeNoLado:()=>true,GLB_CHARS:new Set(['barbudo']),
     personagemTravado:()=>false,nivelDoPersonagem:()=>null,ICONE_CADEADO_PASSE:'',frase:id=>id,
     ui:{back(){}},currentTeam:null,currentFaction:null,hideLoading(){},showLoading(){},selectCharacterFromAvatar(){},
-    HUB_ENABLED:false,stopMapPreviews(){},stopMapPreview(){},applyHomeWall(){},musicArmed:false,setTimeout(){},focusMenu(){},
+    HUB_ENABLED:false,stopMapPreviews(){},stopMapPreview(){},applyHomeWall(){},menuMusica:{volta(){}},setTimeout(){},focusMenu(){},
     updateHubTip(){},menuSetup:node('menu-setup'),setSetupStep(){},tabs:[],panes:{},mpPanel:node('mp-panel'),renderHubRanking(){},abrirMultiplayer(){},hubNavigate(){},location:{href:'https://fixture.invalid/'},CustomEvent:class{},
     tr:x=>x,FACTION_NAME:{},renderCharAttrs(){},sfxReady:Promise.resolve(),sfx:{characterVoice(){}},
     preloadCharacterAssets:()=>{preloads++;return preload();},hasModel:()=>modelAvailable,
