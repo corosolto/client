@@ -11,7 +11,8 @@ const norm = (s) => s.replace(/\s+/g, ' ').trim();
 
 /* Fica igual nos dois idiomas: marca, tecla, termo do jogo. Frase não entra aqui. */
 const IGUAIS = new Set(['LOBBY', 'ENTER', 'ONLINE', 'Online', 'offline', 'SINGLEPLAYER', 'MULTIPLAYER', 'BETA', 'BUG', 'DISCORD', 'GITHUB ISSUES', 'TELEGRAM', 'WHATSAPP', 'GitHub', 'DOCS ↗', 'ESC', 'ESC ✕',
-  'MOUSE', 'MOUSE 2', 'SHIFT', 'SHIFT + N', 'ALT + MOUSE', 'TAB', 'BR-XXXX', 'Normal', 'MeApoia / Pix', 'VS BOTS', 'Solo', 'BOT', 'Party', 'AWP "DELIBERADOR"', 'CORO SOLTO', 'SESSÃO DA TRETA', 'seu@email.com']);
+  'MOUSE', 'MOUSE 2', 'SHIFT', 'SHIFT + N', 'ALT + MOUSE', 'TAB', 'BR-XXXX', 'Normal', 'MeApoia / Pix', 'VS BOTS', 'Solo', 'BOT', 'Party', 'AWP "DELIBERADOR"', 'CORO SOLTO', 'SESSÃO DA TRETA', 'seu@email.com',
+  'FEEDBACK', 'Feedback', 'SINGLE PLAYER', 'SOLO', 'Docs', 'Issues', 'Changelog', 'ROUNDS', 'ARENA', 'SCROLL · ZOOM', 'Magenta', 'CHAT', 'CAPTURE THE FLAG', 'CREEPYPASTA', 'online', 'Lobby']);
 
 const MUTANTES = {
   'sem-entrada': (e) => ({ ...e, i18n: troca(e.i18n, "'Ver perfil':", "'Ver perfil (apagado)':") }),
@@ -19,6 +20,7 @@ const MUTANTES = {
   'atributo-novo': (e) => ({ ...e, pagina: troca(e.pagina, '</body>', '<button title="Dica sem tradução">x</button></body>') }),
   'codigo-novo': (e) => ({ ...e, codigo: [...e.codigo, ['mutante.js', "aviso(tr('Aviso novo sem tradução'));"]] }),
   'copia-o-portugues': (e) => ({ ...e, i18n: troca(e.i18n, "'Ver perfil': 'View profile'", "'Ver perfil': 'Ver perfil'") }),
+  'copia-sem-acento': (e) => ({ ...e, i18n: troca(e.i18n, /'JOGAR': '[^']+'/, "'JOGAR': 'JOGAR'") }),
 };
 function troca(texto, de, para) { const novo = texto.replace(de, para); if (novo === texto) throw new Error(`mutante não aplicou: ${de}`); return novo; }
 
@@ -37,7 +39,7 @@ async function mede(e) {
   const cobra = (texto, onde) => {
     const s = norm(texto); if (!temLetra(s) || IGUAIS.has(s)) return;
     if (!dict.has(s)) falhas.push(`${onde}: "${s.slice(0, 90)}" sem inglês`);
-    else if (dict.get(s) === s && /[À-ú]|\b(de|para|com|seu|sua|ver|o|os)\b/i.test(s)) falhas.push(`${onde}: "${s.slice(0, 90)}" tem o português copiado no lugar do inglês`);
+    else if (dict.get(s) === s) falhas.push(`${onde}: "${s.slice(0, 90)}" tem o português copiado no lugar do inglês`);
   };
   const corpo = e.pagina.slice(e.pagina.indexOf('<body')).replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<!--[\s\S]*?-->/g, '');
   let pagina = 0, codigo = 0;
