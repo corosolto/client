@@ -269,8 +269,11 @@ a regra do cano só vale para mirar e atirar.
   punho, com o polegar do outro lado e o indicador reto: PT36, PT37, PC8 e, no lobby, LG7. Cada arma tem um conjunto
   com os mesmos quatro alvos, para a troca não recompilar o material.
 
-Fica desligada por padrão porque o jogador remoto só conta como mirando depois de atirar: quem tem você na
-mira sem ter atirado apareceria de cano baixo. `?porte=1234t` liga em todos os corpos e armas longas com os números do
+**Jogador remoto:** o snapshot ainda não diz quem está mirando, e quem tem você na mira sem ter atirado apareceria de
+cano baixo. Por isso `netgame.js` marca `ctrl.miraDesconhecida` e o corpo remoto fica com a arma erguida. A marca só sai
+quando a mira aberta chegar pela rede; R3P21 e PT39 cobram.
+
+`?porte=1234t` liga em todos os corpos e armas longas com os números do
 mandrake e da AK, só para medir. Réguas: `npm run eval:tpporte` e `npm run eval:portecurto`; a procedência de
 cada limiar está no cabeçalho delas. A pose agachada ainda é a antiga.
 

@@ -109,7 +109,7 @@ export class Porte3P {
   antes(temAlvo) {
     const c = this.ctrl; if (this._quadril) { c.torso.hips.position.copy(this._quadril); this._quadril = null; }
     if (c.shooting && c._shootUntil !== this._tiro) { this._tiro = c._shootUntil; this._desdeTiro = 0; }
-    this._mira = !!temAlvo || c.shooting;
+    this._mira = !!temAlvo || c.shooting || !!c.miraDesconhecida;   // sem saber se ele mira, a arma fica erguida: quem está na frente precisa ver
   }
 
   parado(padrao) { return this.pronto && liga(2) && this.ctrl.actions[this.baixa] ? (this._mira && !this.recarregando ? 'idle_mira' : this.baixa) : padrao; }

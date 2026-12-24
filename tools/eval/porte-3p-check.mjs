@@ -70,7 +70,8 @@
      dedos fechavam no ar. Corte no meio, 2,4.
    - PT37 o que a etapa 5 já fazia, fora o polegar (2,4 parado, 2,1 mirando, 2,2 recarregando), e tem de continuar: falange encostada (o 1 cm de PT12), ponta voltando do outro lado do punho (a prancha não mostra nenhuma), polegar
      além da face esquerda, x=2,3 na malha, e indicador reto: nós (915,228), (946,229) e ponta (960,231) na prancha = 6° de dobra; corte de 15°.
-   - PT38 quem não usa a chave não baixa nada a mais: porte-passada.js fica fora da cadeia de `import` de main.js, por causa do teto de boot-orcamento-check.mjs. */
+   - PT38 quem não usa a chave não baixa nada a mais: porte-passada.js fica fora da cadeia de `import` de main.js, por causa do teto de boot-orcamento-check.mjs.
+   - PT39 o corpo remoto sem mira no snapshot (`ctrl.miraDesconhecida`) fica com o cano da pose de mira, a no máximo os 3° de PT1. */
 import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url'; import { spawnSync } from 'node:child_process';
 import { medidas, maoDoGatilho } from './lib/porte-corpo.mjs';
 import { retrato, recorte, difere, ARMA, MAO, PENTE as PENTE_VISTO } from './lib/porte-retrato.mjs';
@@ -80,7 +81,7 @@ const PORTE = 'js/porte3p.js', GLB = 'js/glbchars.js', RECARGA = 'js/porte-recar
 const MUTANTES = {
   'arma-solta': ['PT1', PORTE, 'return this.k >= 1 ? regra :', 'return true ? regra :'],
   'mira-lenta': ['PT2', PORTE, "|| 50) / 1000", '|| 250) / 1000'],
-  'tiro-mudo': ['PT2', PORTE, ' || c.shooting;', ';'],
+  'tiro-mudo': ['PT2', PORTE, ' || c.shooting || ', ' || '],
   'parado-mirando': ['PT3', PORTE, "? 'idle_mira' : this.baixa) : padrao", "? 'idle_mira' : 'idle_mira') : padrao"],
   'corrida-de-mira': ['PT3', PORTE, 'vel > SPRINT_MIN', 'vel > 99'],
   'mao-aberta': ['PT4', PORTE, 'morphTargetInfluences.fill(1)', 'morphTargetInfluences.fill(0)'],
@@ -144,6 +145,7 @@ const MUTANTES = {
   'ombro-duro': ['PT17', PORTE, 'if (clip) ctrl.actions[nome]', "if (clip) for (const t of clip.tracks) if (/^Spine/.test(t.name)) t.values.forEach((_, i, v) => { v[i] = v[i % 4]; }); if (clip) ctrl.actions[nome]"],
   'cotovelo-torcido': ['PT30', PORTE, 'if (clip) ctrl.actions[nome]', "if (clip && nome === 'sprint_rifle') { const q = new THREE.Quaternion(), g = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 1.2), v = clip.tracks.find((t) => t.name === 'RightForeArm.quaternion').values; for (let i = 0; i < v.length; i += 4) q.fromArray(v, i).multiply(g).toArray(v, i); } if (clip) ctrl.actions[nome]"],
   'cotovelo-no-colete': ['PT30', PORTE, 'if (clip) ctrl.actions[nome]', "if (clip && nome === 'sprint_rifle') { const q = new THREE.Quaternion(), g = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), 0.5), v = clip.tracks.find((t) => t.name === 'RightArm.quaternion').values; for (let i = 0; i < v.length; i += 4) q.fromArray(v, i).premultiply(g).toArray(v, i); } if (clip) ctrl.actions[nome]"],
+  'remoto-de-cano-baixo': ['PT39', PORTE, ' || !!c.miraDesconhecida', ''],
   'desce-sempre': ['PT38', GLB, "export const carregaPorte = () => (_porteCarga ??= !PORTE_NA_URL ? Promise.resolve() : Promise.all([import('./porte-curto.js'), import('./porte-granada.js'), import('./porte-passada.js')])", "import * as fixa from './porte-passada.js';\nexport const carregaPorte = () => (_porteCarga ??= !PORTE_NA_URL ? Promise.resolve() : Promise.all([import('./porte-curto.js'), import('./porte-granada.js'), Promise.resolve(fixa)])"],
 };
 if (process.argv.includes('--self-test')) {
@@ -395,6 +397,11 @@ regra('PT6', fora.every(([, p]) => p === false), `fora da prova: ${fora.map(([n,
 // PT27: sem a chave na URL, ou sem o passo 1 que segura os outros, o jogo é o de hoje; até os outros jogadores verem quem está mirando
 { const ligados = []; for (const busca of ['', '?porte=2', '?porte=34', '?porte=t']) if ((await monta(busca)).c.porte) ligados.push(busca || 'sem ?porte');
   regra('PT27', !ligados.length, `sem o passo 1 na URL, mandrake/ak ${ligados.length ? `COM porte em: ${ligados.join(', ')}` : 'sem porte'}`); }
+// PT39: parado, andando e correndo, contra a pose de quem mira de verdade
+{ const canos = async (prepara, alvo) => { const { THREE: T, c: b } = await monta('?porte=1234'), l = []; prepara(b); let arma; b.tpMount.mount.traverse((o) => { if (/^arma-(glb|caixa)$/.test(o.name) && !arma) arma = o; });
+    for (const v of [0, 2.4, 5.35]) { for (let i = 0; i < 150; i++) b.update(DT, v > 0.05 ? 1 : 0, alvo, v, false, 0); b.group.updateMatrixWorld(true); l.push(Math.asin(new T.Vector3(0, 0, 1).transformDirection(arma.matrixWorld).y) * G); } return l; };
+  const mira = await canos(() => {}, true), remoto = await canos((b) => { b.miraDesconhecida = true; }, false), dif = remoto.map((x, i) => Math.abs(x - mira[i]));
+  regra('PT39', Math.max(...dif) <= 3, `remoto sem mira no snapshot, o cano fica a ${dif.map((x) => x.toFixed(1)).join('/')}° da pose de mira parado, andando e correndo (≤3)`); }
 // PT26: um mandrake com outra arma, montado antes, ao lado do que leva a AK
 { const m = await monta(`?porte=${arg('porte', '1234')}`, 'mandrake', 'ak', 'm4'), alvos = (k) => { const l = []; k.group.traverse((o) => { if (o.isSkinnedMesh) l.push([o.geometry.morphAttributes.position?.length || 0, o.morphTargetInfluences?.length || 0]); }); return l; }, dele = alvos(m.outro), meu = alvos(m.c);
   regra('PT26', dele.length > 0 && dele.every(([g]) => g === 0) && meu.every(([g, p]) => g === p), `no mandrake com outra arma ao lado, a malha tem ${dele.map(([g, p]) => `${g} alvos para ${p} pesos`).join(', ')} (0 alvos); na da prova, ${meu.map(([g, p]) => `${g} para ${p}`).join(', ')}`); }
