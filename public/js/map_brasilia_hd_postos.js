@@ -16,8 +16,7 @@ const REPETIDAS = {
   'muro-granito': (l) => l.colisores.flatMap((c) => fileira(c, 3).map((p) => ({ ...p, ang: p.ang + (sorte(p.x, p.z, 5) > 0.5 ? Math.PI : 0) }))),
   barreira: (l) => l.colisores.flatMap((c) => fileira(c, 3.2)),
   banco: (l) => l.pisos.flatMap((c) => fileira(c, 6)),
-  sebe: (l) => l.colisores.flatMap((c) => { const e = Math.min(1.85, (c.y1 - c.y0) / 1.19); return fileira(c, 3.2 * e, { ey: e, ez: Math.min(c.x1 - c.x0, c.z1 - c.z0) / 1.2 }).map((p) => ({ ...p, ex: p.ex * e * 1.07 })); }),
-  canteiro: (l) => l.colisores.filter((c) => c.y0 < 0.1).map((c) => { const m = miolo(c); return { x: m.x, z: m.z, ang: 0, ex: m.larg / 8, ez: m.fundo / 2.4 }; }),
+  canteiro: (l) => l.colisores.filter((c) => c.y0 < 0.1).map((c) => { const m = miolo(c); const [larg, fundo] = [m.larg, m.fundo].sort((a, b) => b - a); return { x: m.x, z: m.z, ang: m.fundo > m.larg ? METADE : 0, ex: larg / 8, ez: fundo / 2.4 }; }),
   guarita: (l) => l.colisores.map((c) => { const m = miolo(c); return { x: m.x, z: m.z, ang: m.x < 0 ? 0 : Math.PI }; }),
   barraca: (l) => l.volumes.filter((v) => v.forma === 'cilindro').map((v) => ({ x: v.x, z: v.z, ang: v.giro.ang - 45 * GRAU })),
   onibus: (l) => l.colisores.map((c) => { const m = miolo(c); return { x: m.x, z: m.z, ang: m.ang }; }),
@@ -25,7 +24,7 @@ const REPETIDAS = {
 };
 
 export function postosDasPecas(lugares) {
-  const por = Object.fromEntries(lugares.map((l) => [l.id === 'sebes' ? 'sebe' : l.id, l])), saida = {};
+  const por = Object.fromEntries(lugares.map((l) => [l.id, l])), saida = {};
   for (const id of UNICAS) saida[id] = [{ x: por[id].origem[0], z: por[id].origem[2] }];
   saida.espera = [{ x: por.justica.origem[0], y: 0.8, z: por.justica.origem[2] }];
   saida.operarios = [{ x: por.candangos.origem[0], y: -0.1, z: por.candangos.origem[2] }];
@@ -65,9 +64,13 @@ export function postosDoHorizonte(quantas = 150, alcance = 205, folga = 7) {
 }
 
 /* Fita de mata fechada no fundo, em módulos de 40 m. O oeste fica aberto no eixo da Esplanada. */
-export function postosDoCinturao(X = 222, Z = 218, PASSO = 38) {
-  const saida = [], poe = (x, z, ang) => { const s = sorte(x, z), e = 0.85 + 0.35 * sorte(x, z, 1); saida.push({ x: x + (s - 0.5) * 6, z: z + (sorte(x, z, 2) - 0.5) * 6, y: -0.3, ang: ang + (s < 0.5 ? Math.PI : 0) + (s - 0.5) * 0.12, ex: 1.03, ey: e, ez: 1 }); };
+export function postosDoCinturao(X = 228, Z = 228, PASSO = 38) {
+  const saida = [], poe = (x, z, ang) => { const s = sorte(x, z), e = 0.85 + 0.35 * sorte(x, z, 1); saida.push({ x: x + (s - 0.5) * 3, z: z + (sorte(x, z, 2) - 0.5) * 3, y: -0.3, ang: ang + (s < 0.5 ? Math.PI : 0) + (s - 0.5) * 0.12, ex: 1.03, ey: e, ez: 1 }); };
   for (let x = -X; x <= X; x += PASSO) for (const z of [-Z, Z]) poe(x, z, 0);
   for (let z = -Z + PASSO / 2; z < Z; z += PASSO) for (const x of [-X, X]) if (x > 0 || Math.abs(z) > 58) poe(x, z, METADE);
   return saida;
 }
+
+/* Toda cerca viva da planta, menos o arbusto baixo, que já vem na peça do canteiro, e o pano do mastro, que usa a mesma cor. */
+const OLHO = 1.62;
+export const caixasDeSebe = (lugares) => lugares.flatMap((l) => l.volumes.filter((v) => l.id !== 'mastro' && v.mat === 'sebe' && (l.id !== 'canteiro' || v.y1 > OLHO)));

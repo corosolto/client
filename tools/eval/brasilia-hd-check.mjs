@@ -23,18 +23,28 @@
  *   C21 noite     hora sem sol acende a luz elétrica, com no máximo duas lâmpadas calculadas por pixel
  *   C22 biombo    o vidro da base é transparente para quem nasce: o ponto de dentro fica do lado das vagas
  *   C23 kit       todo material pedido por uma peça existe no kit, e todo arquivo citado pelo kit está na pasta
+ *   C24 horizonte muro escuro e cobertura solta não tapam a vista da praça para o STF, o Planalto e o Congresso
+ *   C25 rua       nenhuma cobertura solta em cima do asfalto ou da guia
+ *   C26 cinturao  a fita de mata do fundo fecha o horizonte em todo rumo, menos no eixo da Esplanada
+ *   C27 ceu       o céu pedido para a hora passada, se chegar por último, não troca o reflexo da hora da partida
+ *   C28 serra     os morros vão com a câmera e são desenhados antes de tudo: nunca tapam a mata
+ *   C29 sebe      a cerca viva desenhada cobre todo colisor de sebe, sem sair dele nem cair onde não há colisor
  *
  * Referência de C1: brasilia-hd-maquete.json, gerado por brasilia-hd-maquete.mjs. Os números de
  * C3 e C6 são os da planta (folhas/planta-a.svg da mesma maquete). O piso de C10 é o meio entre
  * as duas plantas medidas: 7,9% com as bandeiras em linha no centro, 48,3% com uma por rota.
  * O teto de C14 separa as peças aprovadas (STF e Planalto, 0 a 2%) das que o juiz viu riscadas (21 a 99%).
- * O teto de C11 é o meio entre 14.604 linhas com os oito muros e 24.672 sem os seis de sniper.
+ * O teto de C11 é o meio entre 14.604 linhas na praça de 27 muros e 24.672 sem seis deles.
  *
  * C15 vem de partidas só de bots em 44 plantas de cinco bandeiras: com alguma mais perto da rota do
  * centro, nenhuma planta baixou de 46% das mortes no centro; sem nenhuma, vão de 35% a 61%.
  * O piso de C16 é o meio entre o pior anel escolhido (93%) e o do canteiro de (47, 31), 66%.
  * C18, no jogo a 844 x 390: a faixa tem 523 px e corta nos dois lados com 44 caracteres em cinco
  * nomes; com 24 cabe, até com os dois placares em dois dígitos (508 px).
+ * Os tetos de C24 são o meio entre a praça de 27 muros, em que a planta A e os oito de fora viravam cerca,
+ * e a de dez muros e doze canteiros altos: muro escuro 36,3% e 13,8% dos rumos, maior faixa seguida 27,4
+ * e 12,6 graus, cobertura solta de qualquer tipo 37,3% e 31,7%. Rumo a cada grau, na altura do olho.
+ * C26 com a fita antiga, de 222 x 218 m: 132 de 11.139 rumos passavam por dois cantos abertos.
  *
  *   node tools/eval/brasilia-hd-check.mjs [--mutante=<nome>]   o mutante sai 0 se a cláusula acendeu */
 import { readFileSync, readdirSync } from 'node:fs';
@@ -44,17 +54,21 @@ import { luzesDaNoite } from '../../public/js/map_brasilia_hd_noite.js';
 import { comGramado, comPedraTorta } from '../../public/js/map_brasilia_hd_chao.js';
 import { acerta, bordaMacia, kitDeMateriais, semBrilho, semClarao } from '../../public/js/map_brasilia_hd_pecas.js';
 import { comIdade, medeParede } from '../../public/js/map_brasilia_hd_idade.js';
+import { caixasDeSebe, postosDoCinturao } from '../../public/js/map_brasilia_hd_postos.js';
+import { sebesVivas } from '../../public/js/map_brasilia_hd_sebe.js';
+import { serraAoFundo } from '../../public/js/map_brasilia_hd_serra.js';
 import { panoDaBandeira, panosDeCaptura } from '../../public/js/map_brasilia_hd_vivos.js';
 import { GLTFLoader } from '../../public/vendor/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../../public/vendor/meshopt_decoder.module.js';
-import { LUGARES, NASCIMENTOS, CAVAS, MUROS_FORA_DA_PLANTA } from '../../public/js/map_brasilia_hd_lugares.js';
+import { LUGARES, NASCIMENTOS, CAVAS, FORA_DA_PLANTA } from '../../public/js/map_brasilia_hd_lugares.js';
 
 const ID = 'praca_poderes_hd', REFERENCIA = 'praca_poderes';
 const TOL = 0.3, PLANO = { oeste: 219, centro: 184, leste: 232 }, VISADA_MAX = 189, OLHO = 1.62, FORA_MIN = 0.28, LONGA = 120, LONGAS_MAX = 19600, BANDEIRAS_MIN = 5, ANEL_LIVRE = 0.8, LETRAS_MAX = 24;
+const SOLTOS = ['muro-granito', 'canteiro', 'barreira', 'banco', 'barraca'], ESCURO_MAX = 0.25, FAIXA_MAX = 20, SOLTO_MAX = 0.345;
 const TETO_CHAMADAS = 60, TETO_TRIANGULOS = 60000, DT = 1 / 60;
 const MUTANTES = {
   'lugar-deslocado': 'C1', 'giro-trocado': 'C1', 'escada-fechada': 'C2', 'nascer-preso': 'C2', 'rota-esticada': 'C3', 'bandeira-deslocada': 'C3',
-  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9', 'bandeiras-no-eixo': 'C10', 'muros-no-chao': 'C11', 'mastro-inteiro': 'C12', 'three-trocado': 'C13', 'relevo-avesso': 'C13', 'pedra-esticada': 'C14', 'bandeira-no-pombal': 'C15', 'bandeira-a-menos': 'C15', 'bandeira-no-canteiro': 'C16', 'salao-fechado': 'C17', 'nomes-compridos': 'C18', 'hora-por-cliente': 'C19', 'franja-ligada': 'C20', 'noite-apagada': 'C21', 'biombo-avesso': 'C22', 'material-renomeado': 'C23', 'textura-perdida': 'C23',
+  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9', 'bandeiras-no-eixo': 'C10', 'muros-no-chao': 'C11', 'mastro-inteiro': 'C12', 'three-trocado': 'C13', 'relevo-avesso': 'C13', 'pedra-esticada': 'C14', 'bandeira-no-pombal': 'C15', 'bandeira-a-menos': 'C15', 'bandeira-no-canteiro': 'C16', 'salao-fechado': 'C17', 'nomes-compridos': 'C18', 'hora-por-cliente': 'C19', 'franja-ligada': 'C20', 'noite-apagada': 'C21', 'biombo-avesso': 'C22', 'material-renomeado': 'C23', 'textura-perdida': 'C23', 'muros-em-fila': 'C24', 'canteiros-em-fila': 'C24', 'muro-na-rua': 'C25', 'cinturao-aberto': 'C26', 'ceu-atrasado': 'C27', 'serra-parada': 'C28', 'sebe-esquecida': 'C29',
 };
 const MUTANTE = (process.argv.find((a) => a.startsWith('--mutante=')) || '').slice(10);
 if (MUTANTE && !MUTANTES[MUTANTE]) { console.error(`mutante desconhecido: ${MUTANTE}`); process.exit(2); }
@@ -86,7 +100,7 @@ const mexeVertices = (filtro, fn) => {
   return n;
 };
 if (MUTANTE === 'lugar-deslocado') mutou(mexeVertices((f) => f.lugar === 'museu-cidade', (p, k) => p.setX(k, p.getX(k) + 0.5)), 'museu-cidade');
-if (MUTANTE === 'giro-trocado') mutou(mexeVertices((f) => f.lugar === 'muro-granito' && f.peca < 2, (p, k) => p.setZ(k, 2 * -24 - p.getZ(k))), 'muro-granito');
+if (MUTANTE === 'giro-trocado') mutou(mexeVertices((f) => f.lugar === 'muro-granito' && f.peca < 2, (p, k) => p.setZ(k, 2 * -30 - p.getZ(k))), 'muro-granito');
 if (MUTANTE === 'escada-fechada') {
   let n = 0;
   const noSul = (i) => nodes[i].x > 38 && nodes[i].x < 44 && nodes[i].z > 17 && nodes[i].z < 23;
@@ -111,9 +125,20 @@ if (MUTANTE === 'salao-fechado') {
   W.colliders = [...W.colliders, parede(-4.2, -4, -6, 4.2), parede(4, 4.2, -6, 4.2), parede(-4.2, 4.2, 4, 4.2)];
 }
 if (MUTANTE === 'muros-no-chao') {
-  const deSniper = (f) => { const p = f.malha.geometry.attributes.position; return f.lugar === 'muro-granito' && MUROS_FORA_DA_PLANTA.sniper.some(([x, z]) => Math.abs(p.getX(f.inicio) - x) < 4.1 && Math.abs(p.getZ(f.inicio) - z) < 0.4); };
-  mutou(faixas.filter(deSniper).length === 2 * MUROS_FORA_DA_PLANTA.sniper.length, 'muros de sniper'); mexeVertices(deSniper, (p, k) => p.setY(k, 0));
+  const alto = (f) => { const p = f.malha.geometry.attributes.position; return f.lugar === 'canteiro' && FORA_DA_PLANTA.canteiros.some(([x, z, w, d]) => Math.abs(p.getX(f.inicio) - x) < w / 2 + 0.1 && Math.abs(p.getZ(f.inicio) - z) < d / 2 + 0.1); };
+  mutou(faixas.filter(alto).length === 2 * FORA_DA_PLANTA.canteiros.length, 'canteiros altos'); mexeVertices(alto, (p, k) => p.setY(k, 0));
 }
+/* Estica cada peça 2,5 vezes pelo lado maior, a partir do próprio meio. */
+if (MUTANTE === 'muros-em-fila' || MUTANTE === 'canteiros-em-fila') {
+  let n = 0;
+  for (const f of faixas.filter((q) => q.lugar === (MUTANTE === 'muros-em-fila' ? 'muro-granito' : 'canteiro'))) {
+    const p = f.malha.geometry.attributes.position, ks = Array.from({ length: f.total }, (_, k) => f.inicio + k), lado = (g) => { const l = ks.map((k) => g.call(p, k)); return [Math.min(...l), Math.max(...l)]; };
+    const [x0, x1] = lado(p.getX), [z0, z1] = lado(p.getZ), emX = x1 - x0 > z1 - z0, meio = emX ? (x0 + x1) / 2 : (z0 + z1) / 2;
+    for (const k of ks) { if (emX) p.setX(k, meio + 2.5 * (p.getX(k) - meio)); else p.setZ(k, meio + 2.5 * (p.getZ(k) - meio)); n++; }
+  }
+  mutou(n, 'peças esticadas');
+}
+if (MUTANTE === 'muro-na-rua') { const alvo = faixas.find((f) => f.lugar === 'muro-granito'), z = alvo.malha.geometry.attributes.position.getZ(alvo.inicio); mutou(mexeVertices((f) => f === alvo, (p, k) => p.setZ(k, p.getZ(k) - z - 51.5)), 'muro-granito'); }
 if (MUTANTE === 'mastro-inteiro') { const baixos = g.ctfPts.filter((p) => p.pole.scale.y < 1); mutou(baixos.length, 'mastros curtos'); for (const p of baixos) { p.pole.position.y += p.pole.geometry.parameters.height * (1 - p.pole.scale.y) / 2; p.pole.scale.y = 1; } }
 if (MUTANTE === 'nascer-exposto') { mutou(W.occluders.length, 'occluders'); W.occluders.length = 0; }
 if (MUTANTE === 'degrau-alto') { const gh = W.groundHeightAt; mutou(gh(41, 20) < -0.5, 'escada sul'); W.groundHeightAt = (x, z, y) => (x > 38 && x < 44 && z > 19 && z < 20 ? -1.7 : gh(x, z, y)); }
@@ -154,7 +179,7 @@ for (const [lugar, ref] of Object.entries(maquete)) {
   }
 }
 cobra('C1', !erros.length, `${total} peças de ${Object.keys(maquete).length} lugares; pior desvio aceito ${pior.toFixed(3)} m, ${erros.length} fora${erros.slice(0, 12).map((e) => `\n     ${e}`).join('')}`);
-if (!MUTANTE) console.log(`     fora da planta A: ${[...new Set([...pecas.values()].map((p) => p.lugar))].filter((l) => !maquete[l]).join(', ') || 'nada'}, ${Object.values(MUROS_FORA_DA_PLANTA).flat().length} muros de muro-granito`);
+if (!MUTANTE) console.log(`     fora da planta A: ${[...new Set([...pecas.values()].map((p) => p.lugar))].filter((l) => !maquete[l]).join(', ') || 'nada'}, ${FORA_DA_PLANTA.muros.length} muros e ${FORA_DA_PLANTA.canteiros.length} canteiros altos`);
 
 /* ---------- C2 e C3 ---------- */
 const comprimento = (cam) => cam.slice(1).reduce((s, i, k) => s + Math.hypot(nodes[i].x - nodes[cam[k]].x, nodes[i].z - nodes[cam[k]].z), 0);
@@ -472,5 +497,78 @@ for (const arquivo of readdirSync(PASTA_HD).filter((f) => f.endsWith('.glb'))) {
 }
 for (const [nome, f] of Object.entries(fichaDoKit)) for (const x of [f.cor, f.normal, f.rugosidade]) if (x && !naPasta.has(x.split('/kit/')[1])) faltam.push(`${nome} cita ${x}`);
 cobra('C23', pedidos > 0 && !faltam.length, `${pedidos} materiais pedidos por peças; fora do kit: ${faltam.slice(0, 5).join('; ') || 'nenhum'}`);
+/* ---------- C24 ---------- */
+const caixote = (x0, x1, z0, z1) => new THREE.Box3(new THREE.Vector3(x0, -1, z0), new THREE.Vector3(x1, 13, z1));
+/* STF, Planalto, palácio e torres do Congresso, em planta. */
+const PREDIOS = [caixote(-20.7, 20.7, 70, 116), caixote(-37, 37, -106.4, -69.6), caixote(-181, -135, -75, 75), caixote(-133, -107, -10, 10)];
+const recorta = (lugar) => {
+  const pos = [];
+  for (const f of faixas) if (f.lugar === lugar) { const p = f.malha.geometry.attributes.position; for (let k = f.inicio; k < f.inicio + f.total; k++) pos.push(p.getX(k), p.getY(k), p.getZ(k)); }
+  const m = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); m.updateMatrixWorld(); return m;
+};
+if (!MUTANTE || ['C24', 'C25'].includes(MUTANTES[MUTANTE])) {
+  const escuro = [recorta('muro-granito')], solto = [...escuro, ...SOLTOS.slice(1).map(recorta)], ponto = new THREE.Vector3(), naPraca = andavel.filter((p) => Math.abs(p.y) < 0.3 && Math.abs(p.z) <= 62 && Math.round(p.x - W.bounds.minX - 0.4) % 3 === 0 && Math.round(p.z - W.bounds.minZ - 0.4) % 3 === 0);
+  let rumos = 0, tapaEscuro = 0, tapaSolto = 0, faixa = 0;
+  for (const p of naPraca) {
+    const anel = [];
+    for (let g = 0; g < 360; g++) {
+      raio.set(A.set(p.x, p.y + OLHO, p.z), B.set(Math.sin(g * Math.PI / 180), 0, Math.cos(g * Math.PI / 180))); raio.near = 0;
+      raio.far = Math.min(...PREDIOS.map((c) => raio.ray.intersectBox(c, ponto)?.distanceTo(A) ?? Infinity));
+      if (raio.far === Infinity) { anel.push(0); continue; }
+      const e = raio.intersectObjects(escuro, false).length > 0; rumos++; anel.push(+e); tapaEscuro += e; tapaSolto += e || raio.intersectObjects(solto, false).length > 0;
+    }
+    let segue = 0, maiorFaixa = 0; for (const t of [...anel, ...anel]) { segue = t ? segue + 1 : 0; maiorFaixa = Math.max(maiorFaixa, segue); } faixa += Math.min(360, maiorFaixa) / naPraca.length;
+  }
+  const [pe, ps] = [tapaEscuro / rumos, tapaSolto / rumos];
+  cobra('C24', naPraca.length > 1000 && pe <= ESCURO_MAX && faixa <= FAIXA_MAX && ps <= SOLTO_MAX, `de ${naPraca.length} pontos da praça até os prédios: muro escuro tapa ${(100 * pe).toFixed(1)}% dos rumos (teto ${100 * ESCURO_MAX}), maior faixa seguida ${faixa.toFixed(1)} graus na média (teto ${FAIXA_MAX}), toda cobertura solta ${(100 * ps).toFixed(1)}% (teto ${(100 * SOLTO_MAX).toFixed(1)})`);
+}
+/* ---------- C25 ---------- */
+/* As caixas saem da malha, depois do mutante: `pecas` é a de C1. */
+const daRua = [...pecas.values()].filter((p) => p.lugar === 'vias').map((p) => p.caixa), encosta = (a, b) => a.min.x < b.max.x && a.max.x > b.min.x && a.min.z < b.max.z && a.max.z > b.min.z;
+const naRua = [...pecas.values()].filter((p) => SOLTOS.includes(p.lugar) && daRua.some((r) => encosta(p.caixa, r))).map((p) => `${p.lugar} (${((p.caixa.min.x + p.caixa.max.x) / 2).toFixed(0)}, ${((p.caixa.min.z + p.caixa.max.z) / 2).toFixed(0)})`);
+cobra('C25', daRua.length >= 5 && !naRua.length, `cobertura solta em cima da rua ou da guia: ${[...new Set(naRua)].join(', ') || 'nenhuma'}`);
+/* ---------- C26 ---------- */
+const fita = MUTANTE === 'cinturao-aberto' ? postosDoCinturao(222, 218) : postosDoCinturao(), COMPRIMENTO_FITA = 40, ESPLANADA = 75, furos = []; let rumosDaFita = 0;
+for (const [ox, oz] of [[0, 0], [0, 60], [0, -60], [90, 0], [-60, 0], [60, 60], [60, -60], [-60, 50], [-60, -50]]) for (let q = 0; q < 1440; q++) {
+  const dx = Math.sin(q * Math.PI / 720), dz = Math.cos(q * Math.PI / 720);
+  if (dx < 0 && Math.abs(oz + dz * (W.bounds.minX - 100 - ox) / dx) < ESPLANADA) continue;
+  rumosDaFita++;
+  const fecha = fita.some((p) => {
+    const ux = Math.cos(p.ang), uz = -Math.sin(p.ang), det = ux * dz - dx * uz, rx = p.x - ox, rz = p.z - oz;
+    return Math.abs(det) > 1e-9 && (ux * rz - rx * uz) / det > 0 && Math.abs((dx * rz - dz * rx) / det) <= COMPRIMENTO_FITA * p.ex / 2;
+  });
+  if (!fecha) furos.push(`(${ox}, ${oz}) a ${q / 4} graus`);
+}
+cobra('C26', rumosDaFita > 10000 && !furos.length, `${furos.length} de ${rumosDaFita} rumos passam sem mata no fundo: ${furos.slice(0, 3).join('; ') || 'nenhum'}`);
 cobra('C19', !errosDeHora.length, `horas ${horas.join(', ')}; ${errosDeHora.slice(0, 4).join('; ') || 'mesma semente, mesma hora'}`);
+/* ---------- C29 ---------- */
+const caixasVivas = caixasDeSebe(LUGARES), SOBRA_SEBE = 0.2, tortas = []; if (MUTANTE === 'sebe-esquecida') mutou(caixasVivas.splice(caixasVivas.findIndex((c) => c.x1 - c.x0 > 10), 1).length === 1, 'uma sebe comprida a menos');
+const doPlano = LUGARES.flatMap((l) => l.volumes.filter((v) => v.mat === 'sebe' && v.y1 > OLHO && l.colisores.some((c) => ['x0', 'x1', 'y0', 'y1', 'z0', 'z1'].every((k) => Math.abs(c[k] - v[k]) < 0.01))));
+for (const c of doPlano) if (!caixasVivas.some((v) => ['x0', 'x1', 'y0', 'y1', 'z0', 'z1'].every((k) => Math.abs(c[k] - v[k]) < 0.01))) tortas.push(`(${c.x0}, ${c.z0}) sem folha`);
+for (const c of caixasVivas) {
+  const g = sebesVivas([c]); g.computeBoundingBox(); const { min, max } = g.boundingBox, foge = Math.max(...[[min.x, c.x0], [max.x, c.x1], [max.y, c.y1], [min.z, c.z0], [max.z, c.z1]].map(([a, b]) => Math.abs(a - b)));
+  if (foge > SOBRA_SEBE || !LUGARES.some((l) => l.colisores.some((k) => k.x0 <= c.x0 + 0.01 && k.x1 >= c.x1 - 0.01 && k.y1 >= c.y1 - 0.01 && k.z0 <= c.z0 + 0.01 && k.z1 >= c.z1 - 0.01))) tortas.push(`(${c.x0}, ${c.z0}) foge ${foge.toFixed(2)} m do colisor`);
+}
+cobra('C29', doPlano.length > 10 && !tortas.length, `${caixasVivas.length} cercas vivas, ${doPlano.length} acima do olho: ${tortas.slice(0, 3).join('; ') || 'todas no colisor'}`);
+/* ---------- C28 ---------- */
+const morros = serraAoFundo(LOOK[ID]).grupo.children, olho = new THREE.Matrix4().setPosition(-90, 1.6, 40);
+if (MUTANTE === 'serra-parada') { mutou(morros.some((m) => Object.hasOwn(m, 'onBeforeRender')), 'onBeforeRender dos morros'); for (const m of morros) m.onBeforeRender = () => {}; }
+for (const m of morros) m.onBeforeRender(null, null, { matrixWorld: olho });
+const naFrente = morros.filter((m) => m.position.x !== -90 || m.position.z !== 40 || m.material.depthTest || m.material.depthWrite || m.renderOrder >= 0 || m.frustumCulled);
+cobra('C28', morros.length > 0 && !naFrente.length, `${morros.length - naFrente.length} de ${morros.length} planos de morro atrás de tudo e presos à câmera`);
+/* ---------- C27 ---------- */
+/* As cargas são de mentira para o teste escolher qual céu chega por último. */
+if (!MUTANTE || MUTANTES[MUTANTE] === 'C27') {
+  const { LOOK: deVerdade } = await import('../../public/js/look.js'), chega = new Map(), avisa = console.warn, busca = globalThis.fetch, carrega = THREE.TextureLoader.prototype.loadAsync, antes = deVerdade[ID];
+  const fonte = readFileSync(new URL('map_brasilia_hd_pecas.js', PUBLICO), 'utf8').replaceAll("from './", `from '${PUBLICO.href}`).replace("import('../vendor/", `import('${new URL('../vendor/', PUBLICO).href}`), semConferir = fonte.replace('acervo && LOOK.praca_poderes_hd.sky === pedido', 'acervo');
+  if (MUTANTE) mutou(semConferir !== fonte, 'a conferência do céu em preloadBrasiliaHd');
+  const { preloadBrasiliaHd, acervoPronto } = await import(`data:text/javascript,${encodeURIComponent(MUTANTE ? semConferir : fonte)}`);
+  console.warn = () => {}; globalThis.fetch = async () => ({ ok: true, json: async () => ({}) });
+  THREE.TextureLoader.prototype.loadAsync = (url) => (url.includes('sky_') ? new Promise((ok) => chega.set(url.match(/hd_(\w+)\./)[1], () => ok({ image: url, dispose() {} }))) : Promise.resolve({}));
+  const comeca = (hora) => { deVerdade[ID] = { ...antes, sky: `/img/textures/sky_brasilia_hd_${hora}.webp` }; return preloadBrasiliaHd(); };
+  const passada = comeca('manha'), atual = comeca('noite');
+  chega.get('noite')(); await atual; chega.get('manha')(); await passada;
+  deVerdade[ID] = antes; console.warn = avisa; globalThis.fetch = busca; THREE.TextureLoader.prototype.loadAsync = carrega;
+  const ficou = acervoPronto()?.ceu || 'nada'; cobra('C27', ficou.includes('_noite.'), `partida à noite com o céu da manhã chegando por último: reflexo de ${ficou}`);
+}
 encerra();

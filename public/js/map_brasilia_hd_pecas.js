@@ -12,7 +12,7 @@ const PASTA = 'models/brasilia-hd/';
 const PECAS = [
   'stf.glb', 'planalto.glb', 'congresso.glb', 'casa-cha.glb', 'espaco-lucio-costa.glb', 'pombal.glb', 'museu-cidade.glb', 'panteao.glb', 'pira.glb', 'mastro.glb', 'operarios.glb', 'espera.glb',
   'grade.glb', 'balizador.glb', 'lixeira.glb', 'cone.glb', 'placa.glb', 'bueiro.glb', 'tampa.glb', 'bicicleta.glb', 'caixas.glb', 'cadeira.glb',
-  'muro-granito.glb', 'barreira.glb', 'banco.glb', 'sebe.glb', 'canteiro.glb', 'guarita.glb', 'barraca.glb', 'onibus.glb', 'luminaria.glb',
+  'muro-granito.glb', 'barreira.glb', 'banco.glb', 'canteiro.glb', 'guarita.glb', 'barraca.glb', 'onibus.glb', 'luminaria.glb',
   'palmeira-imperial.glb', 'palmeira-imperial-medio.glb', 'arvore-cerrado.glb', 'arvore-cerrado-medio.glb', 'arvore-cerrado-b.glb', 'arvore-cerrado-b-medio.glb', 'arvore-mata-a-medio.glb', 'arvore-mata-a-longe.glb', 'arvore-mata-b-medio.glb', 'arvore-mata-b-longe.glb', 'cinturao.glb',
 ];
 export const MANCHA = 'models/brasilia-hd/kit/chao-mancha.webp';
@@ -68,8 +68,9 @@ function baixaCeu(url) {
 }
 
 export function preloadBrasiliaHd() {
+  const pedido = LOOK.praca_poderes_hd.sky;
   preparo ||= baixaAcervo().then((a) => { acervo = a; }, (erro) => { preparo = null; console.warn('[brasilia-hd] fica o volume cinza', erro); });
-  return Promise.all([baixaCeu(LOOK.praca_poderes_hd.sky), preparo]).then(([ceu]) => { if (acervo) acervo.ceu = ceu; });
+  return Promise.all([baixaCeu(pedido), preparo]).then(([ceu]) => { if (acervo && LOOK.praca_poderes_hd.sky === pedido) acervo.ceu = ceu; });
 }
 
 const panorama = (nome, pinta) => {

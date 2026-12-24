@@ -65,11 +65,14 @@ const sebes = lugar('sebes', [0, 0, 0], (l) => {
   for (const [x0, x1, z0, z1] of [[-58, -24, 85, 87], [24, 58, 85, 87], [-58, -38, -87, -85], [38, 58, -87, -85], [-36, -26, 73.2, 74.8], [26, 36, 73.2, 74.8], [50.5, 57.5, -20.3, -18.7], [50.5, 57.5, 18.7, 20.3]]) l.solido('sebe', x0, x1, 0, 2.2, z0, z1);
 });
 
-/* Pares espelhados pelo centro. `eixo` encurta o tiro na praça; `sniper` saiu de uma busca que corta
-   linhas livres acima de 120 m sem fechar rota. */
-export const MUROS_FORA_DA_PLANTA = Object.freeze({
-  eixo: [[2, -18], [-2, 18]],
-  sniper: [[-4, -32], [4, 32], [-16, -26], [16, 26], [14, -50], [-14, 50]],
+/* Cobertura solta que saiu de uma busca, em pares espelhados: curta e afastada, para a praça ver os prédios
+   sem abrir linha longa. Troca aqui pede `eval:brasilia_hd` e partidas de bot. */
+export const FORA_DA_PLANTA = Object.freeze({
+  muros: [[-16, -15, 4, 0.5], [16, 15, 4, 0.5], [-34, 27, 4, 0.5, 10], [34, -27, 4, 0.5, 10]],
+  canteiros: [
+    [8, -24, 8, 2.4], [-8, 24, 8, 2.4], [-16, -26, 8, 2.4], [16, 26, 8, 2.4], [19, -16, 8, 2.4], [-19, 16, 8, 2.4],
+    [-31, -30, 8, 2.4], [31, 30, 8, 2.4], [-10, -6, 8, 2.4], [-10, 6, 8, 2.4], [22, -7, 2, 6], [22, 7, 2, 6],
+  ],
 });
 
 const muros = lugar('muro-granito', [0.5, 0, -0.375], (l) => {
@@ -78,14 +81,7 @@ const muros = lugar('muro-granito', [0.5, 0, -0.375], (l) => {
     l.solido('escuro', cx - w / 2, cx + w / 2, 0, 1.9, cz - d / 2, cz + d / 2, giro);
     l.caixa('branco', cx - w / 2 - 0.03, cx + w / 2 + 0.03, 1.9, 1.96, cz - d / 2 - 0.03, cz + d / 2 + 0.03, giro);
   };
-  for (const [cx, cz, ang] of [[7, -24, 8], [-7, 24, 8], [-8, -30, -6], [8, 30, -6]]) muro(cx, cz, 6, 0.5, ang);
-  for (const [cx, cz, w, d] of [
-    [-9, -8, 0.5, 5], [15, 12, 0.5, 5], [27, -44, 0.5, 6],
-    [24, 42, 8, 0.6], [-24, -42, 8, 0.6], [14, -18, 8, 0.6], [-14, 18, 8, 0.6],
-    [24, 20, 6, 0.5], [25, -22, 6, 0.5], [-36, 21, 3, 0.5], [-33, 36, 4, 0.5], [-36, -21, 3, 0.5], [-33, -36, 4, 0.5], [36, 46, 5, 0.5], [36, -46, 5, 0.5],
-  ]) muro(cx, cz, w, d);
-  for (const [cx, cz] of MUROS_FORA_DA_PLANTA.eixo) muro(cx, cz, 7, 0.6);
-  for (const [cx, cz] of MUROS_FORA_DA_PLANTA.sniper) muro(cx, cz, 8, 0.6);
+  for (const m of [[-8, -30, 6, 0.5, -6], [8, 30, 6, 0.5, -6], [24, 42, 8, 0.6], [-24, -42, 8, 0.6], [36, 46, 5, 0.5], [36, -46, 5, 0.5], ...FORA_DA_PLANTA.muros]) muro(...m);
 });
 
 const barreiras = lugar('barreira', [-13.85, 0, -2.65], (l) => {
@@ -108,10 +104,10 @@ const bancos = lugar('banco', [0, 0, 0], (l) => {
 });
 
 const canteiros = lugar('canteiro', [9, 0, 14.5], (l) => {
-  for (const [x, z, w, d] of [[12.5, -31.5, 9, 3], [-21.5, 28.5, 9, 3], [44, 30.8, 6, 2.4], [44, -33.2, 6, 2.4], [-32, 59.8, 8, 2.4], [24, 59.8, 8, 2.4]]) {
-    l.solido('baixo', x, x + w, 0, 0.6, z, z + d);
-    l.solido('sebe', x + 0.2, x + w - 0.2, 0.55, 1.05, z + 0.2, z + d - 0.2);
-  }
+  const canteiro = (x, z, w, d, alto) => { l.solido('baixo', x, x + w, 0, 0.6, z, z + d); l.solido('sebe', x + 0.2, x + w - 0.2, 0.55, alto, z + 0.2, z + d - 0.2); };
+  for (const [x, z, w, d] of [[12.5, -31.5, 9, 3], [-21.5, 28.5, 9, 3], [44, 30.8, 6, 2.4], [44, -33.2, 6, 2.4], [-32, 59.8, 8, 2.4], [24, 59.8, 8, 2.4]]) canteiro(x, z, w, d, 1.05);
+  /* Arbusto acima do olho (1,62): corta a visada longa como o muro cortava. */
+  for (const [cx, cz, w, d] of FORA_DA_PLANTA.canteiros) canteiro(cx - w / 2, cz - d / 2, w, d, 1.95);
 });
 
 const guaritas = lugar('guarita', [0, 0, 1], (l) => {
