@@ -101,6 +101,10 @@
   opacity:.9;filter:drop-shadow(0 2px 6px rgba(0,0,0,.8))}
 :root[data-ui="v3"] #reload-note{font:800 13px/1 var(--tp-ui);letter-spacing:.1em;color:var(--tp-ambar)}
 :root[data-ui="v3"] .tp-hud-arma #weapon-hud{position:static;width:auto;flex-direction:row;align-items:flex-end;justify-content:flex-end;gap:6px;max-width:100%;padding:0;background:none;border:0}
+:root[data-ui="v3"] .tp-hud-arma #hud-treta{flex-wrap:nowrap;align-items:center}
+:root[data-ui="v3"] .tp-hud-arma:has(#weapon-hud.hidden) #hud-treta{display:none}
+:root[data-ui="v3"] #hud-treta .ht-dica,:root[data-ui="v3"] #hud-treta .ht-ganho{flex:none;order:-1;white-space:nowrap}
+:root[data-ui="v3"] #hud-treta .ht-dica{order:-2}
 :root[data-ui="v3"] #weapon-hud .weapon-slot{display:flex;position:relative;flex:0 1 76px;align-items:center;justify-content:center;min-width:44px;height:48px;box-sizing:border-box;padding:3px 5px;
   border-radius:10px;background:var(--tp-vidro);border:1px solid var(--tp-vidro-borda);clip-path:none;box-shadow:none;
   font:800 13px/1 var(--tp-num);color:var(--tp-tinta-2)}
@@ -245,6 +249,7 @@
   :root[data-ui="v3"] .tp-hud-vida-rotulo{font-size:10px}
   :root[data-ui="v3"] #hp-bar{height:5px;border-radius:3px;background:rgba(255,255,255,.18)}
   .tp-hud-arma{display:contents}
+  :root[data-ui="v3"] .tp-hud-arma #hud-treta{display:none}
   :root[data-ui="v3"] .tp-hud-cam,:root[data-ui="v3"] .tp-hud-recarga{display:none}
   :root[data-ui="v3"] #ammo{padding-left:0}
   :root[data-ui="v3"] #ammo-weapon-art{position:static}
