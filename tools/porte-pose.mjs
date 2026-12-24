@@ -104,6 +104,11 @@ export class Boneco {
     const mao = this.gun.q.clone().multiply(naArma), alvo = ponto.clone().applyQuaternion(this.gun.q).add(this.gun.p);
     return this.braco('Left', alvo.sub(PALMA_E.clone().multiplyScalar(CM).applyQuaternion(mao)), mao, opts);
   }
+  /* A mesma coisa com uma pegada medida (`{ punho, giro }` em cm no espaço da arma): a arma em `p` com o giro `q`. */
+  segura(q, p, pega, opts) { this.gun = { q: q.clone(), p: p.clone() }; return this.naArma('Right', pega, opts); }
+  naArma(lado, { punho, giro }, opts) {
+    return this.braco(lado, V(...punho).multiplyScalar(CM).applyQuaternion(this.gun.q).add(this.gun.p), this.gun.q.clone().multiply(Q().set(...giro).normalize()), opts);
+  }
 }
 
 export function media(qs) {

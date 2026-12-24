@@ -119,6 +119,7 @@
         "look.js",
         "mapquality.js",
         "meleevm.js",
+        "porte-curto-dados.js",
         "porte-maos.js",
         "porte-passada.js",
         "porte-recarga.js",
