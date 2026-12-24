@@ -16,7 +16,7 @@ const REPETIDAS = {
   'muro-granito': (l) => l.colisores.flatMap((c) => fileira(c, 3).map((p) => ({ ...p, ang: p.ang + (sorte(p.x, p.z, 5) > 0.5 ? Math.PI : 0) }))),
   barreira: (l) => l.colisores.flatMap((c) => fileira(c, 3.2)),
   banco: (l) => l.pisos.flatMap((c) => fileira(c, 6)),
-  sebe: (l) => l.colisores.flatMap((c) => { const e = Math.min(1.85, (c.y1 - c.y0) / 1.19); return fileira(c, 3.2 * e, { ey: e, ez: Math.min(c.x1 - c.x0, c.z1 - c.z0) / 1.2 }).map((p) => ({ ...p, ex: p.ex * e })); }),
+  sebe: (l) => l.colisores.flatMap((c) => { const e = Math.min(1.85, (c.y1 - c.y0) / 1.19); return fileira(c, 3.2 * e, { ey: e, ez: Math.min(c.x1 - c.x0, c.z1 - c.z0) / 1.2 }).map((p) => ({ ...p, ex: p.ex * e * 1.07 })); }),
   canteiro: (l) => l.colisores.filter((c) => c.y0 < 0.1).map((c) => { const m = miolo(c); return { x: m.x, z: m.z, ang: 0, ex: m.larg / 8, ez: m.fundo / 2.4 }; }),
   guarita: (l) => l.colisores.map((c) => { const m = miolo(c); return { x: m.x, z: m.z, ang: m.x < 0 ? 0 : Math.PI }; }),
   barraca: (l) => l.volumes.filter((v) => v.forma === 'cilindro').map((v) => ({ x: v.x, z: v.z, ang: v.giro.ang - 45 * GRAU })),

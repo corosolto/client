@@ -44,7 +44,7 @@ import { luzesDaNoite } from '../../public/js/map_brasilia_hd_noite.js';
 import { comGramado, comPedraTorta } from '../../public/js/map_brasilia_hd_chao.js';
 import { acerta, bordaMacia, kitDeMateriais, semBrilho, semClarao } from '../../public/js/map_brasilia_hd_pecas.js';
 import { comIdade, medeParede } from '../../public/js/map_brasilia_hd_idade.js';
-import { panoDaBandeira } from '../../public/js/map_brasilia_hd_vivos.js';
+import { panoDaBandeira, panosDeCaptura } from '../../public/js/map_brasilia_hd_vivos.js';
 import { GLTFLoader } from '../../public/vendor/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../../public/vendor/meshopt_decoder.module.js';
 import { LUGARES, NASCIMENTOS, CAVAS, MUROS_FORA_DA_PLANTA } from '../../public/js/map_brasilia_hd_lugares.js';
@@ -372,6 +372,8 @@ const muroDe3m = new THREE.BoxGeometry(4, 3, 1).translate(0, 1.5, 0); medeParede
 pegou.idade = /vIdade = idade;/.test(velha.vertexShader) && /uPlacas\.x > 0\.0/.test(velha.fragmentShader) && muroDe3m.attributes.position.array.every((_, k) => k % 3 !== 1 || (Math.abs(alturas.getX((k - 1) / 3) - (3 - muroDe3m.attributes.position.array[k])) < 1e-6 && alturas.getY((k - 1) / 3) === 3));
 pegou.caixilho = ['aluminio', 'aluminio-escuro'].every((n) => { const g2 = new THREE.Group(), o = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ name: `hd-${n}` })); g2.add(o); salas.veste('stf', g2); return /mix\(0\.16, 1\.0, max\(longe, forro\)\)/.test(compila(o.material).fragmentShader); });
 pegou.pano = /specularF90 = 0\.0/.test(compila(panoDaBandeira({ textura: null }).malha.material).fragmentShader);
+const haste = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial()), bandeirola = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.05), new THREE.MeshBasicMaterial({ color: 0xaaaaaa })), cores = panosDeCaptura({ cru: null }); cores.veste({ id: 'x', pole: haste, flag: bandeirola });
+const captura = compila(bandeirola.material); pegou.captura = /transformed = vento\(position\)/.test(captura.vertexShader) && /objectNormal = normalize\(cross\(vento/.test(captura.vertexShader) && /\* uLuzPropria/.test(captura.fragmentShader) && bandeirola.geometry.attributes.position.count > 200;
 pegou.lavagem = /\* uLuz \* lavado/.test(parede); pegou.janela = /\* acesa \*/.test(janela);
 cobra('C13', Object.values(pegou).every(Boolean), `remendos que não pegaram: ${Object.keys(pegou).filter((k) => !pegou[k]).join(', ') || 'nenhum'}`);
 
