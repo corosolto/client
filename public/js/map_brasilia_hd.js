@@ -254,8 +254,8 @@ export function buildBrasiliaHd(scene, T) {
   if (veste) occluders.push(...veste.seguraTiro);
   const recursos = malhasDosLugares(root, occluders, veste);
 
-  const marcador = new THREE.BoxGeometry(0.14, 0.12, 1), marcadorMat = new THREE.MeshStandardMaterial({ color: 0xc9a227 });
-  recursos.push(marcador, marcadorMat);
+  const anel = new THREE.TorusGeometry(1, 0.014, 6, 96), marcador = new THREE.BoxGeometry(0.14, 0.12, 1), marcadorMat = new THREE.MeshStandardMaterial({ color: 0xc9a227 });
+  recursos.push(anel, marcador, marcadorMat);
   const pickups = ARMAS.map(({ rota, arma, x, z }, k) => {
     const mesh = new THREE.Mesh(marcador, marcadorMat);
     mesh.position.set(x, groundHeightAt(x, z) + 0.07, z); mesh.rotation.y = k * 0.7; mesh.userData.nonSolidSurface = true; root.add(mesh);
@@ -269,7 +269,7 @@ export function buildBrasiliaHd(scene, T) {
       { src: AMB_LOOPS.vento, global: true, pos: [0, 3, 0], radius: 240, vol: 0.1 },
       ...[-39, 39].map((z) => ({ src: AMB_LOOPS.passaros, pos: [-48, 13, z], radius: 60, vol: 0.22 })),
     ], bioma: 'campo' },
-    ctfPoints: BANDEIRAS.map((b) => ({ ...b })), configureCTFPoint(p) { ajustaMastro(p); if (veste) p.zone.visible = false; }, rotas: ROTAS, bounds: { ...LIMITES },
+    ctfPoints: BANDEIRAS.map((b) => ({ ...b })), configureCTFPoint(p) { ajustaMastro(p); if (veste) { p.zone.visible = false; p.ring.geometry = anel; } }, rotas: ROTAS, bounds: { ...LIMITES },
     waterSurfaceAt: (x, z) => (slowAt(x, z) ? 0.08 : null),
     authoredSpawnYaw: true, snapDownSteps: true, layeredNavigation: true, botLayeredNavigation: true,
     ...navegacao(colliders, groundHeightAt),
