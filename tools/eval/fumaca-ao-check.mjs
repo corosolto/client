@@ -91,7 +91,7 @@ try {
     return sharp(png).removeAlpha().greyscale().resize(L, A, { fit: 'fill', kernel: 'cubic' }).raw().toBuffer();
   };
   const comTudo = await quadro(true, true), semAo = await quadro(false, true);
-  if (MUT === 'degrau-no-meio') await page.evaluate(() => window.__escada.aplicaDegrau(1));
+  if (MUT === 'degrau-no-meio') await page.evaluate(async () => { const { DEGRAUS } = await import('./js/qualidade-adaptativa.js'); window.__escada.aplicaDegrau(DEGRAUS.findIndex((d) => d.dpr < 1)); });
   const soAo = await quadro(true, false), nada = await quadro(false, false), umaSo = larguras.every((l) => l === larguras[0]);
   const pinta = (preto) => page.evaluate((preto) => { for (const { material: m, userData: u } of window.__game._smokes[0].sprites) { u.corDaRegua ||= m.color.clone(); if (preto) m.color.setRGB(0, 0, 0); else m.color.copy(u.corDaRegua); } }, preto);
   await pinta(true); const preta = await quadro(false, true); await pinta(false);
