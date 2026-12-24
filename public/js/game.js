@@ -3396,13 +3396,7 @@ export class Game extends comBots({
     this.camera.updateProjectionMatrix();
     if (this.vmCamera) {
       this.vmCamera.aspect = this.camera.aspect;
-      const melee = this.vm?.melee?.active;
-      const authored = !melee && this.vm?.authored?.active(this.player?.weapon);
-      this.vmCamera.fov = melee
-        ? this.vm.melee.fov(this.camera.aspect)
-        : authored
-        ? this.vm.authored.fov(this.player?.weapon, this.camera.aspect)
-        : vmFovForAspect(this.camera.aspect);
+      this.vmCamera.fov = this._vmFov(this.player?.weapon, this.camera.aspect);
       this.vmCamera.updateProjectionMatrix();
     }
     this.flashFx?.resize(height);
@@ -3507,9 +3501,7 @@ export class Game extends comBots({
     this._vmPresentation = { authored, melee, utility: utilidade };
     this._syncVmPresentation();
     if (this.vmCamera) {
-      this.vmCamera.fov = melee ? this.vm.melee.fov(this.vmCamera.aspect)
-        : authored ? this.vm.authored.fov(w, this.vmCamera.aspect)
-        : vmFovForAspect(this.vmCamera.aspect);
+      this.vmCamera.fov = this._vmFov(w, this.vmCamera.aspect);
       this.vmCamera.updateProjectionMatrix();
     }
     if (this.testMode) {
@@ -3634,6 +3626,13 @@ export class Game extends comBots({
     const emArremesso = Boolean(this.vm?.authored?.utility);
     if (!kind && !emArremesso) return false;
     return Boolean(this.vm?.authored?.utilityReady?.(kind || 'smoke'));
+  }
+  // A lente é de quem está na mão: com a da arma guardada, a granada sai da tela.
+  _vmFov(arma, aspecto) {
+    const { melee, authored } = this.vm || {};
+    if (this._utilidadeNaMao()) return authored.utilityFov(aspecto);
+    if (melee?.active) return melee.fov(aspecto);
+    return authored?.active(arma) ? authored.fov(arma, aspecto) : vmFovForAspect(aspecto);
   }
   // ?vmlab=1 usa um viewmodel isolado e criado sob demanda.
   _vmlabEnsure(id) {
@@ -6831,12 +6830,13 @@ export class Game extends comBots({
       this.vm.root.position.setScalar(0);
       this.vm.root.rotation.set(0, 0, 0);
       this.vm.root.scale.setScalar(1);
-      if (authoredActive && this.vmCamera) {
-        const baseFov = this.vm.authored.fov(p.weapon, this.vmCamera.aspect);
+      if (this.vmCamera) {
+        const baseFov = this._vmFov(p.weapon, this.vmCamera.aspect);
         // Pistolas aproximam as duas mãos do olho; abrir a projeção delas
         // preserva o alvo sem encolher a arma abaixo da referência aprovada.
         const shortGun = p.weapon === 'revolver38' || p.weapon === 'deagle' || p.weapon === 'pistol';
-        const opticalWidth = Math.tan(THREE.MathUtils.degToRad(baseFov / 2)) * (1 + (shortGun ? 0.35 : 0.50) * a);
+        const mira = authoredActive && !this._utilidadeNaMao() ? a : 0;
+        const opticalWidth = Math.tan(THREE.MathUtils.degToRad(baseFov / 2)) * (1 + (shortGun ? 0.35 : 0.50) * mira);
         const fov = THREE.MathUtils.radToDeg(2 * Math.atan(opticalWidth));
         if (Math.abs(this.vmCamera.fov - fov) > 0.01) {
           this.vmCamera.fov = fov;
