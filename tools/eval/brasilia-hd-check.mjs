@@ -1,7 +1,7 @@
 /* brasilia-hd-check.mjs: a Praça HD está na planta A, liga os dois times e segura a visada?
  *
  *   C1 planta     cada peça da maquete existe na malha desenhada, a até 0,3 m em cada face
- *   C2 rotas      cada vaga de nascimento tem nó próprio e chega às três bandeiras e à outra base pelas três rotas
+ *   C2 rotas      cada vaga de nascimento tem nó próprio e chega a todas as bandeiras e à outra base pelas três rotas
  *   C3 medidas    rotas a até 10% de 219/184/232 m; bandeira do meio equidistante a menos de 5%
  *   C4 nascer     nenhuma vaga vê vaga do outro time
  *   C5 desníveis  o corpo do jogo desce e sobe as escadas, a trincheira e o pódio; nas cavas, o chão é o desenhado
@@ -74,7 +74,7 @@ if (MUTANTE === 'rota-esticada') {
   mutou(n, 'faixa entre Candangos e Pombal');
 }
 if (MUTANTE === 'bandeira-deslocada') { const m = W.ctfPoints.find((p) => p.id === 'MID'); mutou(m, 'MID'); m.z += 12; }
-if (MUTANTE === 'bandeiras-no-eixo') { const laterais = W.ctfPoints.filter((p) => p.id !== 'MID'); mutou(laterais.length === 2, 'laterais'); Object.assign(laterais[0], { x: 5, z: -40 }); Object.assign(laterais[1], { x: -5, z: 40 }); }
+if (MUTANTE === 'bandeiras-no-eixo') { const laterais = W.ctfPoints.filter((p) => p.id !== 'MID'); mutou(laterais.length, 'laterais'); laterais.forEach((p, k) => Object.assign(p, k % 2 ? { x: 5, z: -40 } : { x: -5, z: 40 })); }
 if (MUTANTE === 'muros-no-chao') {
   const deSniper = (f) => { const p = f.malha.geometry.attributes.position; return f.lugar === 'muro-granito' && MUROS_FORA_DA_PLANTA.sniper.some(([x, z]) => Math.abs(p.getX(f.inicio) - x) < 4.1 && Math.abs(p.getZ(f.inicio) - z) < 0.4); };
   mutou(faixas.filter(deSniper).length === 2 * MUROS_FORA_DA_PLANTA.sniper.length, 'muros de sniper'); mexeVertices(deSniper, (p, k) => p.setY(k, 0));
