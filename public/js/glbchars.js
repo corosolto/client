@@ -269,7 +269,8 @@ function extrasPack() {
 let _porteP = null;
 function fontesDoPorte() {
   if (!_porteP) _porteP = loadGLB(assetUrl('models/anims/porte.glb')).then((g) => (
-    { clips: Object.fromEntries(g.animations.map((c) => [c.name, c])), ref: repousoEsqueleto(g.scene) }));
+    { clips: Object.fromEntries(g.animations.map((c) => [c.name, c])), ref: repousoEsqueleto(g.scene) }))
+    .catch((e) => { console.warn('[porte3p] clipes indisponíveis, fica a postura sem eles', e); throw e; });
   return _porteP;
 }
 function upperClip(name) {
