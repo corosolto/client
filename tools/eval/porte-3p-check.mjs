@@ -16,12 +16,15 @@
    - PT12 e PT13: o dedo tem 0,8 cm de raio na malha: a ponta a 1 cm do gatilho encosta, a 2 cm está fora do guarda-mato. Polegar: a prova
      anterior tinha 107 de 308 pontos dentro da arma; corte 2%.
    - PT14 queixo: o rosto parado ficava 21,4° erguido, o ângulo do osso no repouso; na prancha está nivelado. Corte no meio, 10°.
+   - PT24 câmera de quem joga: pixels da arma em 768x512 pelas funções do jogo (_updatePlayerTP e a câmera), contra o `?porte=0` medido na mesma rodada.
+     Os giros valem só nesse corpo: no dos outros, o braço direito do parado é o do clipe.
    - PT26 os alvos de forma da mão são só do corpo com AK: a malha é a mesma em todos os mandrakes, inclusive no de quem troca de arma, e o
      three para o quadro inteiro (WebGLMorphtargets.update) quando a geometria tem alvos e o corpo não tem pesos. */
 import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url'; import { spawnSync } from 'node:child_process';
+import { retrato, ARMA, PENTE as PENTE_VISTO } from './lib/porte-retrato.mjs';
 const root = process.cwd(), imp = (p) => import(pathToFileURL(path.join(root, p)));
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.split('=')[1] ?? d;
-const PORTE = 'js/porte3p.js', GLB = 'js/glbchars.js', RECARGA = 'js/porte-recarga.js', PENTE_JS = 'js/porte-pente.js', MAOS_JS = 'js/porte-maos.js';
+const PORTE = 'js/porte3p.js', GLB = 'js/glbchars.js', RECARGA = 'js/porte-recarga.js', PENTE_JS = 'js/porte-pente.js', MAOS_JS = 'js/porte-maos.js', JOGO = 'js/game.js';
 const MUTANTES = {
   'arma-solta': ['PT1', PORTE, 'return this.k >= 1 ? regra :', 'return true ? regra :'],
   'mira-lenta': ['PT2', PORTE, "|| 50) / 1000", '|| 250) / 1000'],
@@ -48,6 +51,9 @@ const MUTANTES = {
   'polegar-atravessa': ['PT13', MAOS_JS, 'poseDedao: [-6, -30, 0]', 'poseDedao: [44, -38, 10]'],
   'polegar-no-pente': ['PT13', RECARGA, '-0.0713, 0.203]', '-0.0713, 0.17]'],
   'queixo-erguido': ['PT14', PORTE, '? this.nivel + ', '? '],
+  'atras-das-costas': ['PT24', PORTE, 'if (!c.proprio || !this._camada) return;', 'return;'],
+  'jogo-nao-avisa': ['PT24', JOGO, 'tp.ctrl.proprio = true;', ''],
+  'todos-abrem': ['PT24', PORTE, 'if (!c.proprio || !this._camada) return;', 'if (!this._camada) return;'],
   'malha-dividida': ['PT26', MAOS_JS, 'const g = Object.assign(new THREE.BufferGeometry(), {', 'const g = Object.assign(geo, {'],
   'vaza-no-elenco': ['PT6', PORTE, "TODOS ? ", "true ? "],
   'liga-sozinho': ['PT15', PORTE, "?? '0'", "?? '1234'"],
@@ -60,13 +66,13 @@ if (process.argv.includes('--self-test')) {
   process.exit(ruins ? 1 : 0);
 }
 const { createCharacterRuntime } = await imp('tools/eval/character-model-node.mjs'), { characterAssets } = await imp('tools/eval/character-assets-node.mjs');
-await imp('tools/eval/harness.mjs'); const { GLTFLoader } = await imp('public/vendor/addons/loaders/GLTFLoader.js');
+const { Game } = await imp('tools/eval/harness.mjs'), { GLTFLoader } = await imp('public/vendor/addons/loaders/GLTFLoader.js');
 const mut = arg('mutante'); if (mut && !MUTANTES[mut]) { console.error(`mutante desconhecido: ${mut}`); process.exit(2); }
 const G = 180 / Math.PI, DT = 1 / 60;
 
 async function monta(busca, alvo = 'mandrake', arma = 'ak', vizinho = null) {
   globalThis.location.search = busca; const trocas = {}; let fonte = fs.readFileSync(`public/${GLB}`, 'utf8');
-  if (mut) { const [, arq, de, para] = MUTANTES[mut], txt = arq === GLB ? fonte : fs.readFileSync(`public/${arq}`, 'utf8'); if (txt.split(de).length !== 2) { console.error(`mutante ${mut} não encaixa`); process.exit(2); } if (arq === GLB) fonte = txt.replace(de, para); else trocas[arq] = txt.replace(de, para); }
+  if (mut && MUTANTES[mut][1] !== JOGO) { const [, arq, de, para] = MUTANTES[mut], txt = arq === GLB ? fonte : fs.readFileSync(`public/${arq}`, 'utf8'); if (txt.split(de).length !== 2) { console.error(`mutante ${mut} não encaixa`); process.exit(2); } if (arq === GLB) fonte = txt.replace(de, para); else trocas[arq] = txt.replace(de, para); }
   const rt = await createCharacterRuntime(root, fonte, trocas), { THREE } = rt;
   GLTFLoader.prototype.load = (url, ok, _, err) => { rt.load(url.replace(/\?.*/, '').replace(/^\//, '')).then(ok, err); };
   rt.G.setWeaponModel(arma, (await rt.load(`models/weapons/${arma}.glb`)).scene);
@@ -77,6 +83,16 @@ async function monta(busca, alvo = 'mandrake', arma = 'ak', vizinho = null) {
   if (c.porte?.erro) throw c.porte.erro;
   c.aimPitch = 0; c._requestExtras?.(); await new Promise((r) => setTimeout(r, 120));
   return { rt, THREE, c, outro };
+}
+
+// o corpo de quem joga, animado e filmado pelas funções do jogo; o mutante de game.js troca o texto delas
+function jogador({ THREE, c }) {
+  const doJogo = (nome) => { const f = Game.prototype[nome], [, arq, de, para] = MUTANTES[mut] || []; if (arq !== JOGO || !f.toString().includes(de)) return f; return new Function('THREE', `return ({ ${f.toString().replace(de, para)} }).${nome}`)(THREE); };
+  const V3 = () => new THREE.Vector3(), g = { playerTP: { group: c.group, ctrl: c, selfMeshes: [] }, camera: new THREE.PerspectiveCamera(70, 1.5, 0.08, 400), camView: 'third', world: { groundHeightAt: () => 0 }, ray: new THREE.Raycaster(), _tpEul: new THREE.Euler(), _tpFwd: V3(), _tpRight: V3(), _tpOrbitYaw: 0, _tpOrbitPitch: 0, _tpShoulderSide: 1, _eyeWorld: new THREE.Vector3(0, 1.62, 0),
+    player: { pos: V3(), vel: V3(), yaw: Math.PI, pitch: 0, crouchF: 0, grounded: true, alive: true, scoped: false, def: { id: 'mandrake' } }, _ensurePlayerTP() {}, _updatePlayerTPCamera: doJogo('_updatePlayerTPCamera') }, atualiza = doJogo('_updatePlayerTP');
+  g.anda = (n, vel = 0) => { for (let i = 0; i < n; i++) { g.player.vel.set(0, 0, vel); atualiza.call(g, DT, vel, 1.62); c.group.updateMatrixWorld(true); } };
+  g.pixels = () => { const r = retrato({ THREE, grupo: c.group, arma: c.ikL.gun, cam: g.camera, W: 768, H: 512 }); return r.visto(ARMA) + r.visto(PENTE_VISTO); };
+  return g;
 }
 
 const falhas = [], linhas = []; const regra = (pt, ok, txt) => { linhas.push(`${ok ? 'ok' : 'XX'} ${pt} ${txt}`); if (!ok) falhas.push(pt); };
@@ -175,6 +191,13 @@ regra('PT5', a0 <= 1.02 && a1 >= 1.27 && a1 <= 1.6 && b0 >= 2.45 && b0 <= 2.77 &
   regra('PT9', f.length > 0 && Math.abs(de - 1.292) <= 0.05 && Math.abs(ate - 2.75) <= 0.05 && trocas.length === 2 && Math.max(...trocas) <= 1 && longe >= 12 && mao <= 4 && Math.max(...somePente) === 0,
     f.length ? `pente na mão de ${jogo(de)} a ${jogo(ate)} ms, a ${mao.toFixed(1)} cm da palma (≤4), afasta ${longe.toFixed(0)} cm da arma, que fica sem pente; nas trocas pula ${trocas.map((x) => x.toFixed(1)).join(' e ')} cm (≤1)` : 'o pente não sai da arma'); }
 regra('PT13', polegar.length === 2 && Math.max(...polegar) <= 2, `polegar esquerdo dentro da arma: ${polegar.map((x) => x.toFixed(0)).join('% no guarda-mão, ')}% no pente (≤2%)`);
+// PT24: a arma na tela de quem joga, hoje e agora, e o braço dos outros sem os giros
+{ const mede = (m) => { const g = jogador(m), l = [], media = (n, f) => { let s = 0; for (let i = 0; i < n; i++) { f(i); s += g.pixels() / n; } l.push(s); };
+    g.anda(150); media(1, () => {}); for (const v of [1.3, 5.35]) { g.anda(90, v); media(8, () => g.anda(5, v)); } g.anda(150); for (let i = 0; i < 4; i++) { m.c.shoot(); g.anda(6); } media(1, () => {});
+    g.player.scoped = true; m.c.shoot(); g.anda(30); media(1, () => {}); g.player.scoped = false; g.anda(150); m.c.reload(2.5); g.anda(18); media(8, () => g.anda(15)); g.anda(90); return l; };
+  const RA = osso('RightArm'), doClipe = c.actions.idle_baixo?.getClip().tracks.find((x) => x.name === 'RightArm.quaternion'); anda(200); const abre = doClipe ? RA.quaternion.angleTo(Q().fromArray(doClipe.values)) * G : 0;
+  const hoje = mede(await monta('?porte=0')), agora = mede(await monta(`?porte=${arg('porte', '1234')}`));
+  regra('PT24', agora.every((x, i) => x >= hoje[i]) && abre <= 1, `na câmera de quem joga, a arma aparece em ${agora.map((x) => x.toFixed(0)).join('/')} px (parado/andando/correndo/atirando/mira aberta/recarga; hoje ${hoje.map((x) => x.toFixed(0)).join('/')}); no corpo dos outros o braço fica a ${abre.toFixed(1)}° do clipe (≤1)`); }
 // PT4
 const maxDedo = [dedoParado, dedoSprint, dedoMira].map((l) => Math.max(...l)), cz = [cruzaParado, cruzaSprint, cruzaMira];
 regra('PT4', Math.max(...maxDedo) <= 3 && Math.max(...punhoParado) <= 3 && Math.min(...cz) >= 60, `mão fechada: ponta de dedo mais longe da arma, esquerda ${maxDedo.map((x) => x.toFixed(1)).join('/')} cm (parado/sprint/mira), direita ${Math.max(...punhoParado).toFixed(1)} cm (≤3); dedos cruzam o cano a ${cz.map((x) => x.toFixed(0)).join('/')}° (≥60)`);
