@@ -43,7 +43,7 @@ test('lançamento usa sua sessão após desconexão durante o preload', async ()
     testMode: true, loadingStage: { hide: noop }, dockLoadingCharacter: noop,
     document: { getElementById: () => null }, showLoading: noop, frase: () => '',
     MAPS: { teste: { name: 'Teste' } }, comMapaCarregado: () => preload,
-    sfxReady: Promise.resolve(),
+    sfxReady: Promise.resolve(), defineHora: noop,
   });
   vm.runInContext(`${main.slice(ini, fim + 2)}\n${main.slice(inicio, fimRoster)}\nreturn matchRoster;\n}`, ctx);
   const partida = vm.runInContext("_startGame(1, 'E', 'a', 'B', true)", ctx);
