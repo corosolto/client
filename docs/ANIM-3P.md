@@ -239,7 +239,8 @@ a regra do cano só vale para mirar e atirar.
   recarga. As pernas vêm da biblioteca; tronco e braços são compostos sobre as pranchas aprovadas em
   `tools/porte-pose.mjs` e gravados por `tools/build-porte-pack.mjs`. Enquanto o pacote não chega, o corpo
   fica como era.
-- **Tiro:** o cano vai ao alvo antes do braço. O clipe não atrasa o disparo.
+- **Tiro:** o cano vai ao alvo antes do braço, e a coronha chega ao ombro no quinto quadro, parado ou
+  andando. O clipe não atrasa o disparo.
 - **Mira:** a pose de mira veste o tronco por cima de qualquer perna, e a cabeça nivela pelo repouso do rosto,
   não pelo eixo do osso, que no mandrake nasce erguido.
 - **Recarga:** as batidas estão em `js/porte-recarga.js` e escalam para a duração que o jogo pede. O pente
