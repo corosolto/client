@@ -3,6 +3,7 @@
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { SITE } from '../../src/lib/site-origin.mjs';
+import { codigoDoJogo } from './lib/codigo-do-jogo.mjs';
 const root = new URL('../../', import.meta.url);
 const dist = new URL('dist/client/', root);
 const read = (file) => readFileSync(new URL(file, dist), 'utf8');
@@ -146,7 +147,7 @@ contract('catálogo: todos os mapas selecionáveis', () => {
   }
 });
 // Desde o MOVE2 o Shift anda devagar e sem som (game.js); as páginas seguiam dizendo que ele corre.
-const jogo = readFileSync(new URL('public/js/game.js', root), 'utf8');
+const jogo = codigoDoJogo();
 function shift(html, rota) {
   assert.match(jogo, /const walking = MOVE2 && !!inp\.shift;/, 'game.js mudou o Shift: reveja o texto das páginas e esta cláusula');
   assert.ok(Number(jogo.match(/const WALK_MUL = ([\d.]+);/)?.[1]) < 1, 'WALK_MUL já não deixa mais lento');
