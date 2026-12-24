@@ -146,7 +146,7 @@ async function preparar(page, mutante, aplicados = null, ctx = 0, rotas = null) 
   if (mutante === 'sem-silenciar') await reescreve(js, (t) => t.replace("acoes.insertBefore(silenciar, bloquear);", ''));
   if (mutante === 'pula-pequeno') await reescreve(css, (t) => t.replace('.tp-toque-pula{right:calc(40px + var(--sr));bottom:calc(128px + var(--sb));width:56px;height:56px}', '.tp-toque-pula{right:calc(40px + var(--sr));bottom:calc(128px + var(--sb));width:36px;height:36px}'));
   if (mutante === 'atira-mudo') await reescreve(/\/js\/game\.js/, (t) => {
-    const alvo = "    on('.touch-fire', () => {\n      if (!this._acceptInput() || !this.player.alive) return;\n      this.mouseDown0 = true; this._tryShoot();";
+    const alvo = 'atira: () => { if (this.player.alive) { this.mouseDown0 = true; this._tryShoot(); } }';
     if (t.split(alvo).length !== 2) throw new Error('atira-mudo: bloco touch-fire ausente ou repetido');
     return t.replace(alvo, alvo.replace('this.mouseDown0 = true; ', ''));
   });
@@ -165,9 +165,9 @@ async function preparar(page, mutante, aplicados = null, ctx = 0, rotas = null) 
     return t.replace(alvo, ':root[data-ui="v3"] #touch-ui .touch-wep{display:none!important;width:44px;height:44px;');
   });
   if (mutante === 'arma-toque-muda') await reescreve(/\/js\/game\.js/, (t) => {
-    const alvo = "const w = b.dataset.wep, p = this.player;\n        if (w === 'primary')";
-    if (t.split(alvo).length !== 2) throw new Error('arma-toque-muda: handler touchstart do .touch-wep ausente ou repetido');
-    return t.replace(alvo, "const w = b.dataset.wep, p = this.player;\n        return;\n        if (w === 'primary')");
+    const alvo = 'arma: (slot) => (slots[slot]';
+    if (t.split(alvo).length !== 2) throw new Error('arma-toque-muda: comando `arma` do toque ausente ou repetido');
+    return t.replace(alvo, 'arma: (slot) => true || (slots[slot]');
   });
 }
 

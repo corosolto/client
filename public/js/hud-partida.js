@@ -7,6 +7,7 @@ import { StatusHud } from './status-hud.js';
 import { Placar } from './placar.js';
 import { ArcoDeDano } from './arco-dano.js';
 import { RadioNaTela } from './radio-na-tela.js';
+import { ControlesDeToque } from './controles-toque.js';
 
 export const montaHud = ({ el, sfx, movel }) => ({
   radar: new Radar(el.radar?.getContext('2d') ?? null, movel),
@@ -17,4 +18,5 @@ export const montaHud = ({ el, sfx, movel }) => ({
   placar: new Placar(el),
   dano: new ArcoDeDano(el, sfx),
   radio: new RadioNaTela(el.radioLog),
+  toque: new ControlesDeToque(),
 });
