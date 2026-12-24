@@ -352,7 +352,9 @@ export class CompraPartida {
     if (!this.elSaldo || this.elSaldo.isConnected) return;
     const pilha = document.getElementById('weapon-hud');
     const hud = this.game.el?.hud;
-    if (pilha?.prepend) pilha.prepend(this.elSaldo);
+    // No v3 a pilha é uma linha: o saldo ganha a linha dele em cima, na coluna da arma.
+    const lugar = pilha?.closest?.('.tp-hud-arma') || pilha;
+    if (lugar?.prepend) lugar.prepend(this.elSaldo);
     else hud?.appendChild?.(this.elSaldo);
   }
 
