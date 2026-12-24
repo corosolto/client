@@ -12,9 +12,10 @@ export function iconeCaveira() {
 export function iconeAbate(short) {
   if (String(short).toUpperCase() === 'PRESA') return '<svg class="kf-ic" role="img" aria-label="Ataque de javaporco" viewBox="0 0 24 14" width="34" height="20"><path fill="currentColor" d="M2 2c0 7 3 11 8 10C5 10 5 6 6 3L2 2zm20 0c0 7-3 11-8 10 5-2 5-6 4-9l4-1z"/></svg>';
   const id = Object.entries(WEAPONS).find(([, weapon]) => weapon.short === short)?.[0];
+  const arte = id ? `weapons/${id}` : String(short).toUpperCase() === 'FRAG' ? 'granadas/frag' : '';
   const fallback = iconeArma(short);
-  if (!id) return fallback;
-  return `<span class="kf-weapon-2d"><i class="kf-weapon-mask" style="--weapon-mask:url('/img/weapons/${id}.webp')"></i><span class="kf-fallback">${fallback}</span></span>`;
+  if (!arte) return fallback;
+  return `<span class="kf-weapon-2d"><i class="kf-weapon-mask" style="--weapon-mask:url('/img/${arte}.webp')"></i><span class="kf-fallback">${fallback}</span></span>`;
 }
 
 /* Um desenho por arma reconhecível e um por classe para o resto. A mira aponta para a direita. */
@@ -52,8 +53,10 @@ export function iconeArma(short) {
     lmg: `<rect ${F} x="1" y="4.8" width="4" height="3"/><rect ${F} x="5" y="4" width="9" height="3.2"/><rect ${F} x="14" y="4.6" width="9" height="1.4"/><rect ${F} x="7.5" y="7.2" width="4" height="4.4"/>`,
     // bullpup (TAVOR/FAMAS): mag ATRÁS do grip
     bullpup: `<rect ${F} x="2" y="4.8" width="3" height="3.2"/><rect ${F} x="5" y="4.2" width="11" height="3"/><rect ${F} x="16" y="4.8" width="7" height="1.1"/><rect ${F} x="10.5" y="7.2" width="2.2" height="3.6"/><rect ${F} x="7" y="7.2" width="1.5" height="2.8"/>`,
-    // granada de mão (FRAG)
-    frag: `<circle ${F} cx="11" cy="8.4" r="4.4"/><rect ${F} x="9.6" y="2" width="2.8" height="2.2"/><path ${F} d="M12.4 2.4c2.4-1 4.2 0.2 4.2 2.4h-1.6c0-1.2-1-1.8-2.6-1.2z"/>`,
+    // granadas: a de mão é redonda com alça; a de fumaça é lata com faixa e baforada; a de luz é lata furada com raios
+    frag: `<circle ${F} cx="11" cy="8.8" r="4.6"/><rect ${F} x="9.5" y="1.6" width="3" height="3"/><path ${F} d="M12.5 1.6l3.4 1.2 1 4.4-1.2.3-1-3.6-2.2-.8z"/>`,
+    smoke: `<path ${F} fill-rule="evenodd" d="M7 3.6h6v10H7zM7 7.4h6v1.6H7z"/><rect ${F} x="8.4" y="1" width="3.2" height="2.2"/><circle ${F} cx="16.4" cy="4.6" r="1.7"/><circle ${F} cx="19.2" cy="3.4" r="2.2"/><circle ${F} cx="19" cy="6.2" r="1.6"/>`,
+    flash: `<path ${F} fill-rule="evenodd" d="M9 3.6h6v10H9zM10.4 5.4h1.2v1.2h-1.2zM12.6 5.4h1.2v1.2h-1.2zM10.4 8h1.2v1.2h-1.2zM12.6 8h1.2v1.2h-1.2zM10.4 10.6h1.2v1.2h-1.2zM12.6 10.6h1.2v1.2h-1.2z"/><rect ${F} x="10.4" y="1" width="3.2" height="2.2"/><path ${F} d="M2.6 3l4 2-.5 1zM2 8h4.6v1.1H2zM21.4 3l-4 2 .5 1zM22 8h-4.6v1.1H22z"/>`,
     // fallback por classe
     sniper: `<path ${F} d="M0 5.4l4.5-0.4v3l-3.4 2z"/><rect ${F} x="4.5" y="4.2" width="8" height="2.6"/><rect ${F} x="12.5" y="4.5" width="10.5" height="1.2"/><rect ${F} x="6.5" y="2" width="5.5" height="1.7"/><rect ${F} x="7.4" y="6.8" width="1.8" height="3"/><rect ${F} x="5" y="6.8" width="1.4" height="2.6"/>`,
     rifle: `<path ${F} d="M0 5.6l5.5-0.6v3.4l-4.2 1.2-1.3-1z"/><rect ${F} x="5.5" y="4.2" width="9" height="2.6"/><rect ${F} x="14.5" y="4.5" width="8.5" height="1.2"/><rect ${F} x="8.4" y="6.8" width="2" height="3.6"/><rect ${F} x="6" y="6.8" width="1.5" height="2.8"/>`,
@@ -74,6 +77,7 @@ export function iconeArma(short) {
     : /SVD|G3SG1|SKS/.test(s) ? 'dmr'
     : s === 'LMG' ? 'lmg'
     : /TAVOR|FAMAS/.test(s) ? 'bullpup'
+    : /^(SMOKE|FLASH)$/.test(s) ? s.toLowerCase()
     : /FRAG|NADE|GRANADA/.test(s) ? 'frag'
     : /M400|SNIPER/.test(s) ? 'sniper'
     : /DE|PT|\.38|PIST/.test(s) ? 'pistol'

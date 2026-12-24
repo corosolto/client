@@ -114,12 +114,13 @@
 :root[data-ui="v3"] #weapon-hud .weapon-icon{display:flex;align-items:center;justify-content:center;width:100%;max-width:60px;height:24px}
 :root[data-ui="v3"] #weapon-hud .weapon-slot.on .weapon-icon{max-width:76px;height:30px}
 :root[data-ui="v3"] #weapon-hud .weapon-mask{display:block;width:100%;height:100%;object-fit:contain;background:none;-webkit-mask:none;mask:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.8))}
+:root[data-ui="v3"] #weapon-hud .weapon-slot[data-slot="4"] .weapon-icon,:root[data-ui="v3"] #weapon-hud .weapon-slot[data-slot="5"] .weapon-icon,:root[data-ui="v3"] #weapon-hud .weapon-slot[data-slot="6"] .weapon-icon{height:40px}
 :root[data-ui="v3"] #weapon-hud .weapon-fallback{display:none}
 :root[data-ui="v3"] #weapon-hud .weapon-icon.art-failed .weapon-mask{display:none}
 :root[data-ui="v3"] #weapon-hud .weapon-icon.art-failed .weapon-fallback{display:inline-flex}
 :root[data-ui="v3"] #weapon-hud .weapon-label{display:none}
 :root[data-ui="v3"] #weapon-hud .weapon-amount{display:none;position:absolute;right:6px;bottom:3px;font:800 10px/1 var(--tp-num);color:var(--tp-ambar)}
-:root[data-ui="v3"] #weapon-hud .weapon-slot[data-slot="4"] .weapon-amount,:root[data-ui="v3"] #weapon-hud .weapon-slot[data-slot="5"] .weapon-amount{display:block}
+:root[data-ui="v3"] #weapon-hud .weapon-slot[data-slot="4"] .weapon-amount,:root[data-ui="v3"] #weapon-hud .weapon-slot[data-slot="5"] .weapon-amount,:root[data-ui="v3"] #weapon-hud .weapon-slot[data-slot="6"] .weapon-amount{display:block}
 
 /* ---------- aviso da mira e pegar arma ---------- */
 :root[data-ui="v3"] #hud-shortcuts{display:none}
