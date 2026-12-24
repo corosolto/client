@@ -230,6 +230,7 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 3725 | `_ensureVmPrecisionQa()` | 79 |
 | 3804 | `_syncVmPresentation()` | 22 |
 | 3826 | `_utilidadeNaMao()` | 7 |
+| 3631 | `_vmFov()` | 7 |
 | 3833 | `_vmlabEnsure()` | 14 |
 | 3847 | `_vmlabFrame()` | 28 |
 | 3875 | `_tuneGet()` | 15 |

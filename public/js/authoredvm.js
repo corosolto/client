@@ -686,12 +686,14 @@ export class AuthoredViewModels {
   active(id = this.weapon) { return Boolean(this.entry(id)); }
   // Estado corrente da máquina (cs16: um de idle|draw|reload|shoot1|shoot2|shoot3).
   state(id = this.weapon) { return this.entry(id)?.state || 'idle'; }
-  fov(id = this.weapon, aspect = 16 / 9) {
+  fov(id = this.weapon, aspect = 16 / 9) { return this._fovDe(this.entry(id), aspect); }
+  utilityFov(aspect = 16 / 9) { return this._fovDe(this.entries.get('grenade'), aspect); }
+  _fovDe(entry, aspect) {
     // Espelho do vmFovForAspect: meia-tangente HORIZONTAL constante — o FOV autorado
     // parte do aspecto gravado pela câmera GLB e converte para o aspecto corrente.
-    const authored = this.entry(id)?.cameraFov;
+    const authored = entry?.cameraFov;
     const v0 = ((Number.isFinite(authored) ? authored : 80) * Math.PI) / 180;
-    const ref = this.entry(id)?.cameraAspect || 16 / 9;
+    const ref = entry?.cameraAspect || 16 / 9;
     const a = Number.isFinite(aspect) && aspect > 0 ? aspect : ref;
     const halfH = Math.atan(Math.tan(v0 / 2) * ref);
     return (2 * Math.atan(Math.tan(halfH) / a) * 180) / Math.PI;
