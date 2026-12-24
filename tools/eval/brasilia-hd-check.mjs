@@ -31,7 +31,8 @@ import { THREE, MAPS, initTextures, bootGame } from './harness.mjs';
 import { saloes } from '../../public/js/map_brasilia_hd_saloes.js';
 import { luzesDaNoite } from '../../public/js/map_brasilia_hd_noite.js';
 import { comPedraTorta } from '../../public/js/map_brasilia_hd_chao.js';
-import { acerta, semBrilho } from '../../public/js/map_brasilia_hd_pecas.js';
+import { acerta, semBrilho, semClarao } from '../../public/js/map_brasilia_hd_pecas.js';
+import { panoDaBandeira } from '../../public/js/map_brasilia_hd_vivos.js';
 import { GLTFLoader } from '../../public/vendor/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../../public/vendor/meshopt_decoder.module.js';
 import { NASCIMENTOS, CAVAS, MUROS_FORA_DA_PLANTA } from '../../public/js/map_brasilia_hd_lugares.js';
@@ -328,7 +329,7 @@ cobra('C12', g.ctfPts.length === W.ctfPoints.length && !furam.length, `${g.ctfPt
 const salas = saloes({ material: (nome) => new THREE.MeshStandardMaterial({ name: `hd-${nome}` }) });
 const compila = (m) => {
   const s = { uniforms: {}, vertexShader: THREE.ShaderLib.physical.vertexShader, fragmentShader: THREE.ShaderLib.physical.fragmentShader };
-  if (MUTANTE === 'three-trocado') s.fragmentShader = s.fragmentShader.replace('<envmap_physical_pars_fragment>', '<envmap_novo>').replace('<opaque_fragment>', '<saida_nova>').replace('<map_fragment>', '<mapa_novo>').replace('<lights_physical_fragment>', '<luz_nova>').replace('<emissivemap_fragment>', '<brilho_novo>');
+  if (MUTANTE === 'three-trocado') s.fragmentShader = s.fragmentShader.replace('<envmap_physical_pars_fragment>', '<envmap_novo>').replace('<opaque_fragment>', '<saida_nova>').replace('<map_fragment>', '<mapa_novo>').replace('<lights_physical_fragment>', '<luz_nova>').replace('<emissivemap_fragment>', '<brilho_novo>').replace('<lights_fragment_end>', '<fim_da_luz>');
   m.onBeforeCompile(s); return s;
 };
 const calcada = compila(comPedraTorta(new THREE.MeshStandardMaterial(), null, [1, 1, 1]));
@@ -339,6 +340,8 @@ pegou.folha = /specularF90 = 0\.0/.test(compila(semBrilho(new THREE.MeshStandard
 const palco = new THREE.Group(), predio = new THREE.Group(), acesas = new Map(); for (const n of ['marmore', 'vidro-escuro']) predio.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ name: `hd-${n}` })));
 const noite = luzesDaNoite({ material: (n) => acesas.get(n) || acesas.set(n, new THREE.MeshStandardMaterial({ name: `hd-${n}` })).get(n) }, palco, { postes: [{ x: 0, z: 0, ang: 0 }], muros: [], alturaEm: () => 0 });
 noite.acende('congresso', predio); const [parede, janela] = predio.children.map((o) => compila(o.material).fragmentShader);
+pegou.clarao = [vidro, compila(Object.assign(new THREE.MeshStandardMaterial(), { onBeforeCompile: semClarao }))].every((s) => /directSpecular = min\(/.test(s.fragmentShader));
+pegou.pano = /specularF90 = 0\.0/.test(compila(panoDaBandeira({ textura: null }).malha.material).fragmentShader);
 pegou.lavagem = /\* uLuz \* lavado/.test(parede); pegou.janela = /\* acesa \*/.test(janela);
 cobra('C13', Object.values(pegou).every(Boolean), `remendos que não pegaram: ${Object.keys(pegou).filter((k) => !pegou[k]).join(', ') || 'nenhum'}`);
 
