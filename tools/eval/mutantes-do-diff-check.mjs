@@ -88,6 +88,7 @@ try {
   mkdirSync(caixa);
   writeFileSync(path.join(caixa, 'regua.mjs'), `import { appendFileSync } from 'node:fs'; appendFileSync('rastro', process.argv[2] ?? 'regua'); process.exit(process.env.REPROVA && !process.argv[2] ? 1 : 0);`);
   writeFileSync(path.join(caixa, 'package.json'), JSON.stringify({ scripts: { a: 'node regua.mjs && node regua.mjs --mutante=x', soMutante: 'node regua.mjs --mutantes' } }));
+  writeFileSync(path.join(caixa, 'boa.json'), '{"comMutantes":[]}');
   const roda = (passo, lista, env = {}) => {
     writeFileSync(path.join(caixa, 'rastro'), '');
     if (typeof lista === 'string') writeFileSync(path.join(caixa, 'lista.json'), lista);
@@ -103,6 +104,10 @@ try {
     ['lista ilegível', roda('a', '{'), 'regua--mutante=x 0'],
     ['passo que é só mutante', roda('soMutante', '{"comMutantes":[]}'), '--mutantes 0'],
   ]) cobra('MD2', feito === esperado, `${caso}: rodou e saiu "${feito}"${feito === esperado ? '' : `, devia ser "${esperado}"`}`);
+  const vazia = path.join(tmp, 'vazia');
+  mkdirSync(vazia);
+  const semPacote = spawnSync(process.execPath, [path.join(tmp, 'runner.mjs'), 'a'], { cwd: vazia, encoding: 'utf8', env: { ...process.env, MUTANTES_DO_DIFF: path.join(caixa, 'boa.json') } });
+  cobra('MD2', /0\/1 passaram/.test(semPacote.stdout), 'com lista, em pasta sem package.json: o runner ainda roda o passo e conta o resultado');
 
   const ci = fonte('ci.yml', '.github/workflows/ci.yml'), acao = readFileSync('.github/actions/setup-ci-environment/action.yml', 'utf8');
   const passo = ci.split(/\n(?= {6}- )/).find((bloco) => bloco.includes('mutantes-do-diff.mjs --base')) ?? '';

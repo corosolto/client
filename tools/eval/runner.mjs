@@ -35,7 +35,7 @@
    ============================================================================ */
 import './lib/node-minimo.mjs';
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { delimiter, dirname, resolve as resolver } from 'node:path';
 import { SUITES, passosDaSuite } from './suites.mjs';
 import { SAIDA_SKIP, causaNaoMedivel } from './sonda-filho.mjs';
@@ -112,7 +112,7 @@ const MAX_BUFFER_PASSO = 16 * 1024 * 1024;
 const inicioMs = Date.now();
 const resultados = new Array(passos.length);
 const comMutantes = lerLista(process.env.MUTANTES_DO_DIFF);
-const scripts = comMutantes ? JSON.parse(readFileSync('package.json', 'utf8')).scripts : {};
+const scripts = comMutantes && existsSync('package.json') ? JSON.parse(readFileSync('package.json', 'utf8')).scripts : {};
 const reduzidos = new Map(passos.filter((p) => comMutantes && !comMutantes.has(p) && scripts[p]).map((p) => [p, semMutantes(scripts[p])]).filter(([, comando]) => comando));
 
 function chamada(p) {
