@@ -11,6 +11,9 @@ const FORA = /^(folha-.*|materiais|fundo)$/;
 const MATERIAL_FORA = new Set(['metal', 'junta', 'folha', 'boneco', 'fogo']);
 const CENARIO = new Set(['congresso', 'panteao', 'pira', 'mastro']);
 const PELO_PE = { 'palmeira-imperial': ['tronco', 0.5], 'arvore-cerrado': ['casca', 0.25], luminaria: ['concreto', 9] };
+/* Muros soltos da planta A que o mapa tirou para abrir a vista (C24): centro [x, z] de cada um. */
+const MUROS_TIRADOS = [[7, -24], [-7, 24], [-9, -8], [15, 12], [27, -44], [14, -18], [-14, 18], [24, 20], [25, -22], [-36, 21], [-33, 36], [-36, -21], [-33, -36]];
+const tirado = (nome, c) => nome === 'muro-granito' && MUROS_TIRADOS.some(([x, z]) => Math.hypot((c[0] + c[3]) / 2 - x, (c[2] + c[5]) / 2 - z) < 0.1);
 const TIPOS = { 5121: [1, 'readUInt8'], 5123: [2, 'readUInt16LE'], 5125: [4, 'readUInt32LE'], 5126: [4, 'readFloatLE'] };
 const LARGURA = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
 
@@ -74,6 +77,7 @@ for (const no of glb.nodes) {
     for (const pontos of grupos) {
       const caixa = extremos(pontos), lados = [0, 1, 2].map((e) => caixa[e + 3] - caixa[e]).sort((a, b) => b - a);
       if (lados[0] < (CENARIO.has(no.name) ? 8 : 1) || lados[1] < (CENARIO.has(no.name) ? 3 : 0.4)) continue;
+      if (tirado(no.name, caixa)) continue;
       lugar.pecas.push([material, ...caixa]);
       if (pontos.length === 8) lugar.giros[lugar.pecas.length - 1] = arredonda(covarianciaXZ(pontos));
     }

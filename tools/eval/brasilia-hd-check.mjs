@@ -26,7 +26,7 @@
  * C3 e C6 são os da planta (folhas/planta-a.svg da mesma maquete). O piso de C10 é o meio entre
  * as duas plantas medidas: 7,9% com as bandeiras em linha no centro, 48,3% com uma por rota.
  * O teto de C14 separa as peças aprovadas (STF e Planalto, 0 a 2%) das que o juiz viu riscadas (21 a 99%).
- * O teto de C11 é o meio entre 14.604 linhas com os oito muros e 24.672 sem os seis de sniper.
+ * O teto de C11 é o meio entre 14.604 linhas na praça de 27 muros e 24.672 sem seis deles.
  *
  * C15 vem de partidas só de bots em 44 plantas de cinco bandeiras: com alguma mais perto da rota do
  * centro, nenhuma planta baixou de 46% das mortes no centro; sem nenhuma, vão de 35% a 61%.
@@ -44,7 +44,7 @@ import { acerta, semBrilho, semClarao } from '../../public/js/map_brasilia_hd_pe
 import { panoDaBandeira } from '../../public/js/map_brasilia_hd_vivos.js';
 import { GLTFLoader } from '../../public/vendor/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../../public/vendor/meshopt_decoder.module.js';
-import { NASCIMENTOS, CAVAS, MUROS_FORA_DA_PLANTA } from '../../public/js/map_brasilia_hd_lugares.js';
+import { NASCIMENTOS, CAVAS, FORA_DA_PLANTA } from '../../public/js/map_brasilia_hd_lugares.js';
 
 const ID = 'praca_poderes_hd', REFERENCIA = 'praca_poderes';
 const TOL = 0.3, PLANO = { oeste: 219, centro: 184, leste: 232 }, VISADA_MAX = 189, OLHO = 1.62, FORA_MIN = 0.28, LONGA = 120, LONGAS_MAX = 19600, BANDEIRAS_MIN = 5, ANEL_LIVRE = 0.8, LETRAS_MAX = 24;
@@ -83,7 +83,7 @@ const mexeVertices = (filtro, fn) => {
   return n;
 };
 if (MUTANTE === 'lugar-deslocado') mutou(mexeVertices((f) => f.lugar === 'museu-cidade', (p, k) => p.setX(k, p.getX(k) + 0.5)), 'museu-cidade');
-if (MUTANTE === 'giro-trocado') mutou(mexeVertices((f) => f.lugar === 'muro-granito' && f.peca < 2, (p, k) => p.setZ(k, 2 * -24 - p.getZ(k))), 'muro-granito');
+if (MUTANTE === 'giro-trocado') mutou(mexeVertices((f) => f.lugar === 'muro-granito' && f.peca < 2, (p, k) => p.setZ(k, 2 * -30 - p.getZ(k))), 'muro-granito');
 if (MUTANTE === 'escada-fechada') {
   let n = 0;
   const noSul = (i) => nodes[i].x > 38 && nodes[i].x < 44 && nodes[i].z > 17 && nodes[i].z < 23;
@@ -108,8 +108,8 @@ if (MUTANTE === 'salao-fechado') {
   W.colliders = [...W.colliders, parede(-4.2, -4, -6, 4.2), parede(4, 4.2, -6, 4.2), parede(-4.2, 4.2, 4, 4.2)];
 }
 if (MUTANTE === 'muros-no-chao') {
-  const deSniper = (f) => { const p = f.malha.geometry.attributes.position; return f.lugar === 'muro-granito' && MUROS_FORA_DA_PLANTA.sniper.some(([x, z]) => Math.abs(p.getX(f.inicio) - x) < 4.1 && Math.abs(p.getZ(f.inicio) - z) < 0.4); };
-  mutou(faixas.filter(deSniper).length === 2 * MUROS_FORA_DA_PLANTA.sniper.length, 'muros de sniper'); mexeVertices(deSniper, (p, k) => p.setY(k, 0));
+  const alto = (f) => { const p = f.malha.geometry.attributes.position; return f.lugar === 'canteiro' && FORA_DA_PLANTA.canteiros.some(([x, z, w, d]) => Math.abs(p.getX(f.inicio) - x) < w / 2 + 0.1 && Math.abs(p.getZ(f.inicio) - z) < d / 2 + 0.1); };
+  mutou(faixas.filter(alto).length === 2 * FORA_DA_PLANTA.canteiros.length, 'canteiros altos'); mexeVertices(alto, (p, k) => p.setY(k, 0));
 }
 if (MUTANTE === 'mastro-inteiro') { const baixos = g.ctfPts.filter((p) => p.pole.scale.y < 1); mutou(baixos.length, 'mastros curtos'); for (const p of baixos) { p.pole.position.y += p.pole.geometry.parameters.height * (1 - p.pole.scale.y) / 2; p.pole.scale.y = 1; } }
 if (MUTANTE === 'nascer-exposto') { mutou(W.occluders.length, 'occluders'); W.occluders.length = 0; }
@@ -151,7 +151,7 @@ for (const [lugar, ref] of Object.entries(maquete)) {
   }
 }
 cobra('C1', !erros.length, `${total} peças de ${Object.keys(maquete).length} lugares; pior desvio aceito ${pior.toFixed(3)} m, ${erros.length} fora${erros.slice(0, 12).map((e) => `\n     ${e}`).join('')}`);
-if (!MUTANTE) console.log(`     fora da planta A: ${[...new Set([...pecas.values()].map((p) => p.lugar))].filter((l) => !maquete[l]).join(', ') || 'nada'}, ${Object.values(MUROS_FORA_DA_PLANTA).flat().length} muros de muro-granito`);
+if (!MUTANTE) console.log(`     fora da planta A: ${[...new Set([...pecas.values()].map((p) => p.lugar))].filter((l) => !maquete[l]).join(', ') || 'nada'}, ${FORA_DA_PLANTA.muros.length} muros e ${FORA_DA_PLANTA.canteiros.length} canteiros altos`);
 
 /* ---------- C2 e C3 ---------- */
 const comprimento = (cam) => cam.slice(1).reduce((s, i, k) => s + Math.hypot(nodes[i].x - nodes[cam[k]].x, nodes[i].z - nodes[cam[k]].z), 0);
