@@ -1,0 +1,914 @@
+{
+ "aluminio-escuro": {
+  "cor": null,
+  "normal": null,
+  "rugosidade": null,
+  "fator": [
+   0.3,
+   0.285,
+   0.262,
+   1
+  ],
+  "rug": 0.42,
+  "metal": 0.15,
+  "emissao": [
+   0,
+   0,
+   0
+  ],
+  "alfa": "OPAQUE",
+  "corte": 0.5,
+  "doisLados": false,
+  "escalaNormal": 1
+ },
+ "granito": {
+  "cor": "models/brasilia-hd/kit/granito.cor.webp",
+  "normal": "models/brasilia-hd/kit/granito.normal.webp",
+  "rugosidade": "models/brasilia-hd/kit/granito.orm.webp",
+  "fator": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rug": 1,
+  "metal": 0,
+  "emissao": [
+   0,
+   0,
+   0
+  ],
+  "alfa": "OPAQUE",
+  "corte": 0.5,
+  "doisLados": false,
+  "escalaNormal": 1
+ },
+ "luz": {
+  "cor": null,
+  "normal": null,
+  "rugosidade": null,
+  "fator": [
+   0.2,
+   0.185,
+   0.16,
+   1
+  ],
+  "rug": 0.35,
+  "metal": 0,
+  "emissao": [
+   0.1,
+   0.085,
+   0.06
+  ],
+  "alfa": "OPAQUE",
+  "corte": 0.5,
+  "doisLados": false,
+  "escalaNormal": 1
+ },
+ "madeira": {
+  "cor": "models/brasilia-hd/kit/madeira.cor.webp",
+  "normal": "models/brasilia-hd/kit/madeira.normal.webp",
+  "rugosidade": "models/brasilia-hd/kit/madeira.orm.webp",
+  "fator": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rug": 1,
+  "metal": 0,
+  "emissao": [
+   0,
+   0,
+   0
+  ],
+  "alfa": "OPAQUE",
+  "corte": 0.5,
+  "doisLados": false,
+  "escalaNormal": 1
+ },
+ "marmore": {
+  "cor": "models/brasilia-hd/kit/marmore.cor.webp",
+  "normal": "models/brasilia-hd/kit/marmore.normal.webp",
+  "rugosidade": "models/brasilia-hd/kit/marmore.orm.webp",
+  "fator": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rug": 1,
+  "metal": 0,
+  "emissao": [
+   0,
+   0,
+   0
+  ],
+  "alfa": "OPAQUE",
+  "corte": 0.5,
+  "doisLados": false,
+  "escalaNormal": 1
+ },
+ "marmore-polido": {
+  "cor": "models/brasilia-hd/kit/marmore.cor.webp",
+  "normal": "models/brasilia-hd/kit/marmore.normal.webp",
+  "rugosidade": "models/brasilia-hd/kit/marmore.orm.webp",
+  "fator": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rug": 0.62,
+  "metal": 0,
+  "emissao": [
+   0,
+   0,
+   0
+  ],
+  "alfa": "OPAQUE",
+  "corte": 0.5,
+  "doisLados": false,
+  "escalaNormal": 0.6000000238418579
+ },
+ "reboco": {
+  "cor": "models/brasilia-hd/kit/reboco.cor.webp",
+  "normal": "models/brasilia-hd/kit/reboco.normal.webp",
+  "rugosidade": "models/brasilia-hd/kit/reboco.orm.webp",
+  "fator": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rug": 1,
+  "metal": 0,
+  "emissao": [
+   0,
+   0,
+   0
+  ],
+  "alfa": "OPAQUE",
+  "corte": 0.5,
+  "doisLados": false,
+  "escalaNormal": 1
+ },
+ "vidro": {
+  "cor": null,
+  "normal": null,
+  "rugosidade": null,
+  "fator": [
+   0.044,
+   0.049,
+   0.048,
+   0.87
+  ],
+  "rug": 0.04,
+  "metal": 1,
+  "emissao": [
+   0,
+   0,
+   0
+  ],
+  "alfa": "BLEND",
+  "corte": 0.5,
+  "doisLados": true,
+  "escalaNormal": 1
+ },
+ "vidro-escuro": {
+  "cor": null,
+  "normal": null,
+  "rugosidade": null,
+  "fator": [
+   0.09,
+   0.098,
+   0.094,
+   1
+  ],
+  "rug": 0.04,
+  "metal": 1,
+  "emissao": [
+   0,
+   0,
+   0
+  ],
+  "alfa": "OPAQUE",
+  "corte": 0.5,
+  "doisLados": false,
+  "escalaNormal": 1
+ },
+ "agua": {
+  "cor": null,
+  "normal": "models/brasilia-hd/kit/agua.normal.webp",
+  "rugosidade": null,
+  "fator": [
+   0.045,
+   0.06,
+   0.054,
+   1
+  ],
+  "rug": 0.05,
+  "metal": 0,
+  "emissao": [
+   0,
+   0,
+   0
+  ],
+  "alfa": "OPAQUE",
+  "corte": 0.5,
+  "doisLados": false,
+  "escalaNormal": 0.5
+ },
+ "aluminio": {
+  "cor": null,
+  "normal": null,
+  "rugosidade": null,
+  "fator": [
+   0.44,
+   0.405,
+   0.355,
+   1
+  ],
+  "rug": 0.4,
+  "metal": 0.12,
+  "emissao": [
+   0,
+   0,
+   0
+  ],
+  "alfa": "OPAQUE",
+  "corte": 0.5,
+  "doisLados": false,
+  "escalaNormal": 1
+ },
+ "aco": {
+  "cor": "models/brasilia-hd/kit/aco.cor.webp",
+  "normal": "models/brasilia-hd/kit/aco.normal.webp",
+  "rugosidade": "models/brasilia-hd/kit/aco.orm.webp",
+  "fator": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rug": 1,
+  "metal": 0.25,
+  "emissao": [
+   0,
+   0,
+   0
+  ],
+  "alfa": "OPAQUE",
+  "corte": 0.5,
+  "doisLados": false,
+  "escalaNormal": 1
+ },
+ "vitral": {
+  "cor": "models/brasilia-hd/kit/vitral.cor.webp",
+  "normal": null,
+  "rugosidade": null,
+  "fator": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rug": 0.28,
+  "metal": 0,
+  "emissao": [
+   0,
+   0,
+   0
+  ],
+  "alfa": "OPAQUE",
+  "corte": 0.5,
+  "doisLados": false,
+  "escalaNormal": 1
+ },
+ "concreto-forma": {
+  "cor": "models/brasilia-hd/kit/concreto-forma.cor.webp",
+  "normal": "models/brasilia-hd/kit/concreto-forma.normal.webp",
+  "rugosidade": "models/brasilia-hd/kit/concreto-forma.orm.webp",
+  "fator": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rug": 1,
+  "metal": 0,
+  "emissao": [
+   0,
+   0,
+   0
+  ],
+  "alfa": "OPAQUE",
+  "corte": 0.5,
+  "doisLados": false,
+  "escalaNormal": 1
+ },
+ "granito-claro": {
+  "cor": "models/brasilia-hd/kit/granito-claro.cor.webp",
+  "normal": "models/brasilia-hd/kit/granito-claro.normal.webp",
+  "rugosidade": null,
+  "fator": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rug": 0.74,
+  "metal": 0,
+  "emissao": [
+   0,
+   0,
+   0
+  ],
+  "alfa": "OPAQUE",
+  "corte": 0.5,
+  "doisLados": false,
+  "escalaNormal": 1
+ },
+ "casca": {
+  "cor": "models/brasilia-hd/kit/casca.cor.webp",
+  "normal": "models/brasilia-hd/kit/casca.normal.webp",
+  "rugosidade": "models/brasilia-hd/kit/casca.orm.webp",
+  "fator": [
+   0.8,
+   0.77,
+   0.72,
+   1
+  ],
+  "rug": 1,
+  "metal": 0,
+  "emissao": [
+   0,
+   0,
+   0
+  ],
+  "alfa": "OPAQUE",
+  "corte": 0.5,
+  "doisLados": false,
+  "escalaNormal": 1
+ },
+ "folhagem": {
+  "cor": "models/brasilia-hd/kit/folhagem.cor.webp",
+  "normal": null,
+  "rugosidade": null,
+  "fator": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rug": 0.86,
+  "metal": 0,
+  "emissao": [
+   0,
+   0,
+   0
+  ],
+  "alfa": "MASK",
+  "corte": 0.42,
+  "doisLados": true,
+  "escalaNormal": 1
+ },
+ "palmeira-imperial-longe": {
+  "cor": "models/brasilia-hd/kit/palmeira-imperial-longe.cor.webp",
+  "normal": null,
+  "rugosidade": null,
+  "fator": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rug": 1,
+  "metal": 0,
+  "emissao": [
+   0,
+   0,
+   0
+  ],
+  "alfa": "MASK",
+  "corte": 0.41999998688697815,
+  "doisLados": false,
+  "escalaNormal": 1
+ },
+ "arvore-cerrado-longe": {
+  "cor": "models/brasilia-hd/kit/arvore-cerrado-longe.cor.webp",
+  "normal": null,
+  "rugosidade": null,
+  "fator": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rug": 1,
+  "metal": 0,
+  "emissao": [
+   0,
+   0,
+   0
+  ],
+  "alfa": "MASK",
+  "corte": 0.41999998688697815,
+  "doisLados": false,
+  "escalaNormal": 1
+ },
+ "arvore-cerrado-b-longe": {
+  "cor": "models/brasilia-hd/kit/arvore-cerrado-b-longe.cor.webp",
+  "normal": null,
+  "rugosidade": null,
+  "fator": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rug": 1,
+  "metal": 0,
+  "emissao": [
+   0,
+   0,
+   0
+  ],
+  "alfa": "MASK",
+  "corte": 0.41999998688697815,
+  "doisLados": false,
+  "escalaNormal": 1
+ },
+ "mata-longe": {
+  "cor": "models/brasilia-hd/kit/mata-longe.cor.webp",
+  "normal": null,
+  "rugosidade": null,
+  "fator": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rug": 1,
+  "metal": 0,
+  "emissao": [
+   0,
+   0,
+   0
+  ],
+  "alfa": "MASK",
+  "corte": 0.5,
+  "doisLados": false,
+  "escalaNormal": 1
+ },
+ "concreto": {
+  "cor": "models/brasilia-hd/kit/concreto.cor.webp",
+  "normal": "models/brasilia-hd/kit/concreto.normal.webp",
+  "rugosidade": "models/brasilia-hd/kit/concreto.orm.webp",
+  "fator": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rug": 1,
+  "metal": 0,
+  "emissao": [
+   0,
+   0,
+   0
+  ],
+  "alfa": "OPAQUE",
+  "corte": 0.5,
+  "doisLados": false,
+  "escalaNormal": 1
+ },
+ "lona": {
+  "cor": "models/brasilia-hd/kit/lona.cor.webp",
+  "normal": "models/brasilia-hd/kit/lona.normal.webp",
+  "rugosidade": "models/brasilia-hd/kit/lona.orm.webp",
+  "fator": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rug": 1,
+  "metal": 0,
+  "emissao": [
+   0,
+   0,
+   0
+  ],
+  "alfa": "OPAQUE",
+  "corte": 0.5,
+  "doisLados": true,
+  "escalaNormal": 1
+ },
+ "metal": {
+  "cor": "models/brasilia-hd/kit/metal.cor.webp",
+  "normal": "models/brasilia-hd/kit/metal.normal.webp",
+  "rugosidade": "models/brasilia-hd/kit/metal.orm.webp",
+  "fator": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rug": 1,
+  "metal": 0.14,
+  "emissao": [
+   0,
+   0,
+   0
+  ],
+  "alfa": "OPAQUE",
+  "corte": 0.5,
+  "doisLados": false,
+  "escalaNormal": 1
+ },
+ "sebe": {
+  "cor": "models/brasilia-hd/kit/sebe.cor.webp",
+  "normal": "models/brasilia-hd/kit/sebe.normal.webp",
+  "rugosidade": "models/brasilia-hd/kit/sebe.orm.webp",
+  "fator": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rug": 1,
+  "metal": 0,
+  "emissao": [
+   0,
+   0,
+   0
+  ],
+  "alfa": "OPAQUE",
+  "corte": 0.5,
+  "doisLados": false,
+  "escalaNormal": 1
+ },
+ "terra": {
+  "cor": "models/brasilia-hd/kit/terra.cor.webp",
+  "normal": "models/brasilia-hd/kit/terra.normal.webp",
+  "rugosidade": "models/brasilia-hd/kit/terra.orm.webp",
+  "fator": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rug": 1,
+  "metal": 0,
+  "emissao": [
+   0,
+   0,
+   0
+  ],
+  "alfa": "OPAQUE",
+  "corte": 0.5,
+  "doisLados": false,
+  "escalaNormal": 1
+ },
+ "preto": {
+  "cor": "models/brasilia-hd/kit/preto.cor.webp",
+  "normal": "models/brasilia-hd/kit/preto.normal.webp",
+  "rugosidade": "models/brasilia-hd/kit/preto.orm.webp",
+  "fator": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rug": 1,
+  "metal": 0,
+  "emissao": [
+   0,
+   0,
+   0
+  ],
+  "alfa": "OPAQUE",
+  "corte": 0.5,
+  "doisLados": true,
+  "escalaNormal": 1
+ },
+ "vidro-comum": {
+  "cor": null,
+  "normal": null,
+  "rugosidade": null,
+  "fator": [
+   0.1,
+   0.13,
+   0.13,
+   0.3
+  ],
+  "rug": 0.06,
+  "metal": 0,
+  "emissao": [
+   0,
+   0,
+   0
+  ],
+  "alfa": "BLEND",
+  "corte": 0.5,
+  "doisLados": true,
+  "escalaNormal": 1
+ },
+ "luz-poste": {
+  "cor": null,
+  "normal": null,
+  "rugosidade": null,
+  "fator": [
+   0.42,
+   0.4,
+   0.36,
+   1
+  ],
+  "rug": 0.35,
+  "metal": 0,
+  "emissao": [
+   0.1,
+   0.09,
+   0.07
+  ],
+  "alfa": "OPAQUE",
+  "corte": 0.5,
+  "doisLados": false,
+  "escalaNormal": 1
+ },
+ "assento": {
+  "cor": "models/brasilia-hd/kit/assento.cor.webp",
+  "normal": "models/brasilia-hd/kit/assento.normal.webp",
+  "rugosidade": "models/brasilia-hd/kit/assento.orm.webp",
+  "fator": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rug": 1,
+  "metal": 0,
+  "emissao": [
+   0,
+   0,
+   0
+  ],
+  "alfa": "OPAQUE",
+  "corte": 0.5,
+  "doisLados": false,
+  "escalaNormal": 1
+ },
+ "onibus": {
+  "cor": "models/brasilia-hd/kit/onibus.cor.webp",
+  "normal": "models/brasilia-hd/kit/onibus.normal.webp",
+  "rugosidade": "models/brasilia-hd/kit/onibus.orm.webp",
+  "fator": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rug": 1,
+  "metal": 0,
+  "emissao": [
+   0,
+   0,
+   0
+  ],
+  "alfa": "OPAQUE",
+  "corte": 0.5,
+  "doisLados": false,
+  "escalaNormal": 1
+ },
+ "vidro-onibus": {
+  "cor": null,
+  "normal": null,
+  "rugosidade": null,
+  "fator": [
+   0.085,
+   0.085,
+   0.09,
+   0.7
+  ],
+  "rug": 0.18,
+  "metal": 0,
+  "emissao": [
+   0,
+   0,
+   0
+  ],
+  "alfa": "BLEND",
+  "corte": 0.5,
+  "doisLados": true,
+  "escalaNormal": 1
+ },
+ "bronze-candangos": {
+  "cor": "models/brasilia-hd/kit/bronze-candangos.cor.webp",
+  "normal": "models/brasilia-hd/kit/bronze-candangos.normal.webp",
+  "rugosidade": "models/brasilia-hd/kit/bronze-candangos.orm.webp",
+  "fator": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rug": 1,
+  "metal": 1,
+  "emissao": [
+   0,
+   0,
+   0
+  ],
+  "alfa": "OPAQUE",
+  "corte": 0.5,
+  "doisLados": false,
+  "escalaNormal": 1
+ },
+ "chao-pedra-portuguesa": {
+  "cor": "models/brasilia-hd/kit/chao-pedra-portuguesa.cor.webp",
+  "normal": "models/brasilia-hd/kit/chao-pedra-portuguesa.normal.webp",
+  "rugosidade": "models/brasilia-hd/kit/chao-pedra-portuguesa.orm.webp",
+  "fator": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rug": 1,
+  "metal": 0,
+  "emissao": [
+   0,
+   0,
+   0
+  ],
+  "alfa": "OPAQUE",
+  "corte": 0.5,
+  "doisLados": false,
+  "escalaNormal": 1,
+  "metros": [
+   2.6,
+   2.6
+  ],
+  "sujeira": [
+   0.62,
+   0.53,
+   0.42
+  ]
+ },
+ "chao-junta-cimento": {
+  "cor": "models/brasilia-hd/kit/chao-junta-cimento.cor.webp",
+  "normal": "models/brasilia-hd/kit/chao-junta-cimento.normal.webp",
+  "rugosidade": "models/brasilia-hd/kit/chao-junta-cimento.orm.webp",
+  "fator": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rug": 1,
+  "metal": 0,
+  "emissao": [
+   0,
+   0,
+   0
+  ],
+  "alfa": "OPAQUE",
+  "corte": 0.5,
+  "doisLados": false,
+  "escalaNormal": 1,
+  "metros": [
+   2,
+   2
+  ],
+  "sujeira": [
+   0.68,
+   0.64,
+   0.58
+  ]
+ },
+ "chao-laje-clara": {
+  "cor": "models/brasilia-hd/kit/chao-laje-clara.cor.webp",
+  "normal": "models/brasilia-hd/kit/chao-laje-clara.normal.webp",
+  "rugosidade": "models/brasilia-hd/kit/chao-laje-clara.orm.webp",
+  "fator": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rug": 1,
+  "metal": 0,
+  "emissao": [
+   0,
+   0,
+   0
+  ],
+  "alfa": "OPAQUE",
+  "corte": 0.5,
+  "doisLados": false,
+  "escalaNormal": 1,
+  "metros": [
+   4,
+   4
+  ],
+  "sujeira": [
+   0.7,
+   0.66,
+   0.6
+  ]
+ },
+ "chao-guia": {
+  "cor": "models/brasilia-hd/kit/chao-guia.cor.webp",
+  "normal": "models/brasilia-hd/kit/chao-guia.normal.webp",
+  "rugosidade": "models/brasilia-hd/kit/chao-guia.orm.webp",
+  "fator": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rug": 1,
+  "metal": 0,
+  "emissao": [
+   0,
+   0,
+   0
+  ],
+  "alfa": "OPAQUE",
+  "corte": 0.5,
+  "doisLados": false,
+  "escalaNormal": 1,
+  "metros": [
+   1,
+   1
+  ],
+  "sujeira": [
+   0.64,
+   0.6,
+   0.54
+  ]
+ },
+ "chao-grama-seca": {
+  "cor": "models/brasilia-hd/kit/chao-grama-seca.cor.webp",
+  "normal": "models/brasilia-hd/kit/chao-grama-seca.normal.webp",
+  "rugosidade": "models/brasilia-hd/kit/chao-grama-seca.orm.webp",
+  "fator": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rug": 1,
+  "metal": 0,
+  "emissao": [
+   0,
+   0,
+   0
+  ],
+  "alfa": "OPAQUE",
+  "corte": 0.5,
+  "doisLados": false,
+  "escalaNormal": 1,
+  "metros": [
+   6,
+   6
+  ],
+  "sujeira": [
+   0.86,
+   0.62,
+   0.42
+  ]
+ },
+ "chao-asfalto": {
+  "cor": "models/brasilia-hd/kit/chao-asfalto.cor.webp",
+  "normal": "models/brasilia-hd/kit/chao-asfalto.normal.webp",
+  "rugosidade": "models/brasilia-hd/kit/chao-asfalto.orm.webp",
+  "fator": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rug": 1,
+  "metal": 0,
+  "emissao": [
+   0,
+   0,
+   0
+  ],
+  "alfa": "OPAQUE",
+  "corte": 0.5,
+  "doisLados": false,
+  "escalaNormal": 1,
+  "metros": [
+   5,
+   5
+  ],
+  "sujeira": [
+   0.66,
+   0.63,
+   0.6
+  ]
+ }
+}

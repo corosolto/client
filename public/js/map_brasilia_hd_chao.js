@@ -1,0 +1,70 @@
+/* Piso da praça: painéis de 10 m em pedra portuguesa, faixas de cimento entre eles e canteiros de grama seca. */
+import * as THREE from 'three';
+
+const PASSO = 10, FAIXA = 0.4, MEIA = FAIXA / 2;
+const sorte = (a, b, k = 0) => { const s = Math.sin(a * 127.1 + b * 311.7 + k * 74.7) * 43758.5453; return s - Math.floor(s); };
+
+/* Mancha larga por posição no mundo: quebra a repetição do ladrilho sem outra textura por material. */
+export function comMancha(mat, mancha, sujeira) {
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.tMancha = { value: mancha }; sh.uniforms.uSujeira = { value: new THREE.Vector3(...sujeira) };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vMundo;').replace('#include <project_vertex>', '#include <project_vertex>\nvMundo = (modelMatrix * vec4(transformed, 1.0)).xz * vec2(1.0, -1.0);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vMundo; uniform sampler2D tMancha; uniform vec3 uSujeira;')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+      { float m = 0.6 * texture2D(tMancha, vMundo / 23.0).r + 0.4 * texture2D(tMancha, mat2(0.7986, 0.6018, -0.6018, 0.7986) * vMundo / 8.7).r;
+        diffuseColor.rgb *= mix(uSujeira, vec3(1.0), clamp(m, 0.0, 1.0)); }`);
+  };
+  mat.customProgramCacheKey = () => 'hd-chao-mancha';
+  return mat;
+}
+
+function acumula() {
+  const pos = [], uv = [], ind = [];
+  return {
+    /* `uvDe(x, z)` devolve o ponto do ladrilho; a normal é sempre para cima. */
+    placa(x0, x1, z0, z1, y, uvDe) {
+      if (x1 - x0 < 1e-3 || z1 - z0 < 1e-3) return;
+      const b = pos.length / 3;
+      for (const [x, z] of [[x0, z0], [x0, z1], [x1, z1], [x1, z0]]) { pos.push(x, y, z); uv.push(...uvDe(x, z)); }
+      ind.push(b, b + 1, b + 2, b, b + 2, b + 3);
+    },
+    geo() {
+      const g = new THREE.BufferGeometry(), n = new Float32Array(pos.length); for (let k = 1; k < n.length; k += 3) n[k] = 1;
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ind);
+      return g;
+    },
+  };
+}
+
+const cortes = (a, b) => { const r = [a]; for (let c = Math.ceil((a - PASSO / 2) / PASSO) * PASSO + PASSO / 2; c < b; c += PASSO) for (const p of [c - MEIA, c + MEIA]) if (p > a && p < b) r.push(p); return [...r, b]; };
+const naFaixa = (v) => Math.abs(((v - PASSO / 2) % PASSO + PASSO * 1.5) % PASSO - PASSO / 2) < MEIA;
+
+/* `lajes`: retângulos já vazados pela tabela do mapa, com y do topo. */
+export function pisoDePedra(lajes, [pm, pn], [jm, jn]) {
+  const pedra = acumula(), junta = acumula();
+  for (const { x0, x1, z0, z1, y } of lajes) {
+    const X = cortes(x0, x1), Z = cortes(z0, z1);
+    for (let i = 0; i + 1 < X.length; i++) for (let k = 0; k + 1 < Z.length; k++) {
+      const mx = (X[i] + X[i + 1]) / 2, mz = (Z[k] + Z[k + 1]) / 2, emX = naFaixa(mx), emZ = naFaixa(mz);
+      if (!emX && !emZ) {
+        const px = Math.floor((mx - PASSO / 2) / PASSO), pz = Math.floor((mz - PASSO / 2) / PASSO), du = sorte(px, pz), dv = sorte(px, pz, 1);
+        pedra.placa(X[i], X[i + 1], Z[k], Z[k + 1], y, (x, z) => [x / pm + du, z / pn + dv]); continue;
+      }
+      /* faixa: uma das dez placas do ladrilho por metro corrido */
+      const aoLongoDeX = emZ, a = aoLongoDeX ? X[i] : Z[k], b = aoLongoDeX ? X[i + 1] : Z[k + 1];
+      for (let p = Math.floor(a); p < b; p++) {
+        const de = Math.max(a, p), ate = Math.min(b, p + 1), linha = Math.floor(sorte(p, aoLongoDeX ? mz : mx) * 5) / 5, meio = sorte(p, mx + mz, 2) < 0.5 ? 0 : 0.5;
+        const u = (s) => meio + (s - p) / jm, v = (t, t0) => linha + (t - t0) / jn;
+        if (aoLongoDeX) junta.placa(de, ate, Z[k], Z[k + 1], y, (x, z) => [u(x), v(z, Z[k])]); else junta.placa(X[i], X[i + 1], de, ate, y, (x, z) => [u(z), v(x, X[i])]);
+      }
+    }
+  }
+  return { pedra: pedra.geo(), junta: junta.geo() };
+}
+
+/* Área lisa (grama, asfalto): uma placa a cada 20 m para a neblina e a sombra terem vértice. */
+export function areaLisa(retangulos, [m, n]) {
+  const a = acumula();
+  for (const { x0, x1, z0, z1, y } of retangulos) for (let x = x0; x < x1; x += 20) for (let z = z0; z < z1; z += 20) a.placa(x, Math.min(x1, x + 20), z, Math.min(z1, z + 20), y, (px, pz) => [px / m, pz / n]);
+  return a.geo();
+}
