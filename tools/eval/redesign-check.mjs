@@ -973,10 +973,10 @@ const hudTipografiaReferencia = /#hud\{[^}]*font-family:var\(--aaa-font-body\)/.
   && /#hud:has\(#hp-num\.low\) #damage-vignette\{opacity:1\}/.test(css);
 const { iconeAbate } = await import(`data:text/javascript,${encodeURIComponent(iconesArma.replace("'./", `'${new URL('../../public/js/', import.meta.url)}`))}`);
 const mascaraDe = (short) => /class="kf-weapon-mask" style="--weapon-mask:url\('(\/img\/[\w/.-]+)'\)"/.exec(iconeAbate(short))?.[1];
-const temArte = (id) => existsSync(join(ROOT, 'public/img/weapons', `${id}.webp`));
+const temArte = (short) => existsSync(join(ROOT, 'public', mascaraDe(short) ?? 'sem-arte'));
 const killfeedArma2D = /this\.hud\.abates\.mostra\(\{/.test(game)
-  && Object.entries(WEAPONS).filter(([id]) => temArte(id)).every(([, arma]) => WEAPONS[/weapons\/([\w-]+)\.webp/.exec(mascaraDe(arma.short))?.[1]]?.short === arma.short)
-  && existsSync(join(ROOT, 'public', mascaraDe('FRAG') ?? 'sem-arte'))
+  && Object.values(WEAPONS).every((arma) => temArte(arma.short) && WEAPONS[/weapons\/([\w-]+)\.webp/.exec(mascaraDe(arma.short))?.[1]]?.short === arma.short)
+  && temArte('FRAG')
   && /\$\{iconeAbate\(arma\)\}/.test(listaAbates)
   && /\.kf-weapon-mask\{[^}]*background:currentColor[^}]*mask:var\(--weapon-mask\) center\/contain no-repeat/.test(css)
   && /\.kf-weapon-2d:has\(\.kf-weapon-mask\) \.kf-fallback\{display:none\}/.test(css);
