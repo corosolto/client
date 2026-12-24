@@ -1,5 +1,5 @@
 /* Retrato do corpo em Node, sem browser: projeta as malhas por uma câmera e devolve, por pixel, quem está na frente.
-   Serve às cláusulas de tools/eval/porte-3p-check.mjs que dependem do que se vê, como a arma tapada pelo corpo. */
+   Serve às cláusulas de tools/eval/porte-3p-check.mjs que dependem do que se vê: silhueta, arma tapada, pente escondido. */
 export const NADA = 0, CORPO = 1, ARMA = 2, PENTE = 3;
 
 export function retrato({ THREE, grupo, arma, cam, W, H }) {
@@ -22,3 +22,12 @@ export function retrato({ THREE, grupo, arma, cam, W, H }) {
   }
   return { quem, total, visto: (k) => quem.reduce((n, v) => n + (v === k), 0) };
 }
+
+/* Recorte da cabeça ao quadril, alinhado pelo topo e pelo centro da cabeça, como em _artifacts/arma-na-mao-etapa3-20261224
+   (ferramentas/mede-silhueta.mjs): `alto` pixels abaixo do topo. */
+export function recorte({ quem }, W, alto) {
+  const P = []; quem.forEach((v, i) => { if (v) P.push([i % W, Math.floor(i / W)]); });
+  const topo = P.reduce((m, [, y]) => Math.min(m, y), Infinity), cab = P.filter(([, y]) => y < topo + alto * 8 / 62), cx = Math.round(cab.reduce((s, [x]) => s + x, 0) / cab.length);
+  return new Set(P.filter(([, y]) => y < topo + alto).map(([x, y]) => (x - cx) * 4096 + (y - topo)));
+}
+export const difere = (a, b) => { let i = 0; for (const p of a) if (b.has(p)) i++; return 100 * (1 - i / (a.size + b.size - i)); };

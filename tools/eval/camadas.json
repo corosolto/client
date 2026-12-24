@@ -94,6 +94,7 @@
       "modulos": [
         "anim-speed-ref.js",
         "armadura-visual.js",
+        "camera3p.js",
         "audio.js",
         "audio_manifest.js",
         "authoredvm.js",
