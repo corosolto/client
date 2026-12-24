@@ -12,7 +12,7 @@ export const gira = (eixo, graus) => Q().setFromAxisAngle(eixo, graus * G);
 export const arma = (alt, lado, rolo = 0) => Q().setFromEuler(new THREE.Euler(-alt * G, lado * G, rolo * G, 'YXZ'));
 
 // mão no espaço do osso, em cm; os mesmos pontos que public/js/porte3p.js usa no jogo
-export const PALMA_D = V(-1.5, 8.3, 3.2), PUNHO = V(0.95, -0.4, -6.6), PALMA_E = V(1.2, 8, 0.4);
+export const PALMA_D = V(-3.26, 8.13, 3.08), PUNHO = V(0.95, -0.4, -6.6), PALMA_E = V(1.2, 8, 0.4);
 
 const TORCE = { Right: [0, 50], Left: [-85, -20] };   // graus; faixa de reloading, idle-aiming e stop-walking
 const COTOVELO = 25;   // graus contra o repouso: até aqui o anel do cotovelo guarda o raio de quem está parado (PT30)

@@ -10,7 +10,7 @@ assert.equal(source.split(anchor).length - 1, 1, 'veredito real único');
 assert.equal(source.split('process.exit(saida);').length - 1, 1, 'saída real única');
 const start = source.indexOf(anchor), end = source.indexOf('process.exit(saida);', start) + 'process.exit(saida);'.length;
 assert.ok(start > 0 && end > start && source.slice(end).trim() === '', 'veredito real completo');
-assert.ok(source.includes('const TETO_BYTES = 8_200_000;') && source.includes('const TETO_REQS = 340;'), 'tetos atuais preservados');
+assert.ok(source.includes('const TETO_BYTES = 8_200_000;') && source.includes('const TETO_REQS = 304;'), 'tetos atuais preservados');
 const AsyncFunction = Object.getPrototypeOf(async function() {}).constructor;
 const verdict = new AsyncFunction('mede', 'BASE', 'MUTANTE', 'TETO_BYTES', 'TETO_REQS', 'browser', 'process', 'console', 'aceitaMutante', 'lazyPosterSubset', 'assertSnapshotLive', 'SNAPSHOT', source.slice(start, end));
 const healthy = { causa: 'assets', portao: 100, bytes: 1, reqs: 1, cartazes: 1, ultimoProp: 10, primeiraFauna: 20, erros: [] };
@@ -57,7 +57,7 @@ for (const mutant of ['', 'cartaz-ansioso', 'fauna-cedo']) {
       calls.push(phase);
       if (scenario.measurementError === phase) { injected = true; throw new Error('fixture measurement rejected'); }
       return phase === 'nominal' ? nominal : phase === 'reference' ? reference : candidate;
-    }, 'fixture', mutant, 8200000, 340,
+    }, 'fixture', mutant, 8200000, 304,
       { close: async () => { closed++; } },
       { exit: code => { exit = code; exits++; } },
       { log() {}, error: message => errors.push(message) },

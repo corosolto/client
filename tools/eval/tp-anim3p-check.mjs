@@ -41,7 +41,7 @@
      --mutante=reload-repete-clipe recarga reinicia ao terminar -> AN12
      --mutante=hit-sem-clipe     hit nunca toca o clipe        -> AN13
 
-   Uso: BASE=http://127.0.0.1:9321 node tools/eval/tp-anim3p-check.mjs
+   Uso: BASE=http://127.0.0.1:9321 node tools/eval/tp-anim3p-check.mjs [--semente=N]
    ============================================================================ */
 import { execFileSync, execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -58,6 +58,13 @@ const ESPERADO = { 'pega-morta': ['AN1'], 'torso-mudo': ['AN1', 'AN2'], 'lean-mo
   'reload-sem-clipe': ['AN12'], 'reload-repete-clipe': ['AN12'], 'hit-sem-clipe': ['AN13'] };
 if (MUT && !ESPERADO[MUT]) throw new Error(`mutante desconhecido: ${MUT}`);
 if (!MUT) execFileSync(process.execPath, [fileURLToPath(new URL('./tp-reload-paired-check.mjs', import.meta.url)), '--self-test'], { stdio: 'inherit' });
+
+// Elenco e armas com sorteio próprio: no Math.random da página a ordem de carga muda os bots, e um elenco pode não ter corpo que exerça AN1.
+const SEMENTE = Number((process.argv.find((a) => a.startsWith('--semente=')) || '=12345').split('=')[1]) >>> 0;
+if (!SEMENTE) throw new Error('--semente pede um inteiro maior que zero');
+const sorteioFixo = (semente) => { window.__sorteioFixo = () => { let s = semente; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }; };
+const SORTEIOS = [['playerCharId, dedicado = false, pinned = null, sorteia = Math.random) {', 'playerCharId, dedicado = false, pinned = null, sorteia = window.__sorteioFixo()) {'],
+  ["export function pickMatchWeapons({ mode = 'all', teamSize = 8 } = {}) {", "export function pickMatchWeapons({ mode = 'all', teamSize = 8 } = {}) { const Math = Object.assign(Object.create(globalThis.Math), { random: window.__sorteioFixo() });"]];
 
 const PARTIDA = 'debug=1&economia=0&auto=E,esquerdomacho&map=praca_poderes';
 const gRoot = execSync('npm root -g').toString().trim();
@@ -88,6 +95,11 @@ async function abrir() {
     if (depois === antes) throw new Error(`mutante ${MUT} não aplicou em ${r.request().url()}`);
     await r.fulfill({ response: res, body: depois });
   });
+  await page.addInitScript(sorteioFixo, SEMENTE);
+  await reescreve(/\/js\/game\.js/, (t) => SORTEIOS.reduce((x, [de, para]) => {
+    if (x.split(de).length !== 2) throw new Error(`sorteio da partida mudou em game.js: ${de}`);
+    return x.replace(de, para);
+  }, t));
   const glbMutations = new Map([
     ['pega-morta', ['solveCCDIK(this.ikL.chain, this.ikL.end, _ikTgt, { iterations: 12, endOffset: this.ikL.endOffset });', 'void _ikTgt;']],
     ['torso-mudo', ['_deltaMundo(torso.spines[0], cosY, 0, -sinY, k * 0.20);', 'void k; void cosY; void sinY;']],
@@ -207,7 +219,11 @@ const m = await page.evaluate(async () => {
   const { buildCharacterModel } = await import('/js/glbchars.js');
   const S = await import('/js/glbchars.js?sempack=1');
   const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
-  const cand = (g.bots || []).filter(x => x.mesh?.ctrl?.ikL && x.mesh?.ctrl?.torso?.spines?.length && x.alive).slice(0, 8);
+  // Os corpos são gêmeos montados aqui: vale a arma sorteada, mesmo que o bot já tenha morrido ou trocado de arma.
+  const cand = (g.bots || []).map((b, i) => ({ def: b.def, mesh: b.mesh, weapon: g._matchWeapons[i] })).filter((b) => {
+    const c = buildCharacterModel(b.def, { weaponId: b.weapon })?.ctrl;
+    return c?.ikL && c.torso?.spines?.length;
+  }).slice(0, 8);
   if (!cand.length) return { erro: 'sem bot com arma de 2 mãos' };
   await S.preloadCharacterAssets([...new Set(cand.map(b => b.def.id))], { weapons: [...new Set(cand.map(b => b.weapon))] });
   const carga = buildCharacterModel(cand[0].def, { weaponId: cand[0].weapon }).ctrl;
@@ -348,7 +364,7 @@ const m = await page.evaluate(async () => {
     && x.an12.cabecaFoiCm >= 2 && x.an12.maoVoltouCm <= 2 && x.an12.cabecaVoltouCm <= 1.5 && x.an12.durFim === 0 && x.an12.clipeFim === null);
   const m13 = escolhe((x) => /^hit_/.test(x.an13.clipe || '') && x.an13.hitClip && x.an13.picoCm >= 3 && x.an13.voltaCm <= 1.5 && x.an13.clipeFim === null);
   return {
-    charId: m1.charId,
+    sorteio: cand.map((b) => `${b.def.id}/${b.weapon}`), charId: m1.charId,
     an1: m1.an1, an2: m2.an2, an3: m3.an3,
     an6: m6.an6, an8: m8.an8, an9: m9.an9,
     an11: m11.an11, an12: { charId: m12.charId, ...m12.an12 }, an13: { charId: m13.charId, ...m13.an13 },
@@ -492,6 +508,7 @@ if (an4.dados && an4.dados.chamadasPerto !== undefined) {
 cobra('AN5', semBase.length === 0 && semOpcional.every((k) => OPCIONAIS_REGISTRADOS.includes(k)),
   `AN5 · ${nomes.length} personagens com os 8 clipes base${semBase.length ? ` — FALTANDO: ${semBase.join(', ')}` : ''}; sem os opcionais: ${semOpcional.length ? semOpcional.join(', ') : 'nenhum'} (registrados: ${OPCIONAIS_REGISTRADOS.join(', ') || 'nenhum'})`);
 
+console.log(`  semente ${SEMENTE} · bots medidos: ${(m.sorteio || []).join(', ') || 'nenhum'}`);
 for (const c of r) console.log(`  ${c.ok ? 'ok  ' : 'FALHA'} ${c.msg}`);
 const falhou = r.filter((c) => !c.ok).map((c) => c.id);
 await browser.close();
