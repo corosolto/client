@@ -243,7 +243,10 @@ export function buildBrasiliaHd(scene, T) {
   return {
     root, colliders, occluders, decalSolids: [root], groundHeightAt, slowAt, sun, hemi, pickups,
     spawns: { E: NASCIMENTOS.E.map((s) => ({ ...s })), B: NASCIMENTOS.B.map((s) => ({ ...s })) },
-    sound: { loops: [{ src: AMB_LOOPS.vento, pos: [0, 3, 0], radius: 120, vol: 0.28 }, { src: AMB_LOOPS.passaros, pos: [-37, 6, 0], radius: 90, vol: 0.22 }], bioma: 'campo' },
+    sound: { loops: [
+      { src: AMB_LOOPS.vento, global: true, pos: [0, 3, 0], radius: 240, vol: 0.1 },
+      ...[-39, 39].map((z) => ({ src: AMB_LOOPS.passaros, pos: [-48, 13, z], radius: 60, vol: 0.22 })),
+    ], bioma: 'campo' },
     ctfPoints: BANDEIRAS.map((b) => ({ ...b })), rotas: ROTAS, bounds: { ...LIMITES },
     waterSurfaceAt: (x, z) => (slowAt(x, z) ? 0.08 : null),
     authoredSpawnYaw: true, snapDownSteps: true, layeredNavigation: true, botLayeredNavigation: true,
