@@ -46,6 +46,7 @@
 import { execFileSync, execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { moduloCom } from './lib/codigo-do-jogo.mjs';
 import { subirServe } from './lib/serve-eval.mjs';
 
 const BASE_EXTERNA = process.env.BASE;
@@ -113,8 +114,9 @@ async function abrir() {
     }
     return out;
   });
-  if (MUT === 'lod-cego') await reescreve(/\/js\/game\.js/, (t) => t.replace('const passo = distCam > 45 ? 0.1 : (distCam > 25 ? 0.05 : 0);', 'const passo = 0;'));
-  if (MUT === 'reload-mudo') await reescreve(/\/js\/game\.js/, (t) => t.split('b.mesh?.ctrl?.reload?.(Wb.reload || 2.4); ').join('').split(' b.mesh?.ctrl?.reload?.(Wb.reload || 2.4);').join(''));
+  const ondeMora = (trecho) => new RegExp(`/js/${moduloCom(trecho).replace('.', '\\.')}`);
+  if (MUT === 'lod-cego') await reescreve(ondeMora('const passo = distCam > 45'), (t) => t.replace('const passo = distCam > 45 ? 0.1 : (distCam > 25 ? 0.05 : 0);', 'const passo = 0;'));
+  if (MUT === 'reload-mudo') await reescreve(ondeMora('b.mesh?.ctrl?.reload?.(Wb.reload'), (t) => t.split('b.mesh?.ctrl?.reload?.(Wb.reload || 2.4); ').join('').split(' b.mesh?.ctrl?.reload?.(Wb.reload || 2.4);').join(''));
   // Diagnóstico de boot somente na falha; limites do teste permanecem os mesmos.
   const cap = (s) => String(s ?? '').replace(/https?:\/\/[^\s"'<>]+/g, (u) => {
     try { return new URL(u).pathname; } catch { return '(url)'; }
