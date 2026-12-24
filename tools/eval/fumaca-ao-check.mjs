@@ -1,0 +1,101 @@
+/* A oclusão de ambiente (SSAO) não desenha por cima da fumaça da granada.
+   Dono, 24/12/2026: "a smoke fica quadriculada no jogo". Com `depthWrite` ligado os 24 sprites entravam no
+   depth como quadrados e o AO escurecia a borda de cada um; sem ele, o AO do muro e do chão de trás aparecia
+   na nuvem (o "dá pra ver através" de 15/11/2026). O AO agora perde força onde a fumaça cobre.
+     FAO1  dentro da nuvem, ligar e desligar o AO não muda a imagem
+     FAO2  sem a nuvem, no mesmo recorte, muda: prova que a medida enxerga o AO
+     FAO3  em volta da nuvem, onde ela não aparece, a presença dela não muda a imagem (os quadrados)
+   Mutantes: --mutante=ao-atravessa -> FAO1 e --mutante=escreve-depth -> FAO3.   USO: npm run eval:fumaca-ao */
+import { execSync } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import sharp from 'sharp';
+import { subirServe } from './lib/serve-eval.mjs';
+
+const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
+const TROCAS = {
+  '': null,
+  'escreve-depth': ['FAO3', /\/js\/game\.js/, 'color: cor, transparent: true, opacity: 0, depthWrite: false', 'color: cor, transparent: true, opacity: 0, depthWrite: true'],
+  'ao-atravessa': ['FAO1', /\/js\/bloom\.js/, 'u.uFumacaOp.value[i] = s ? s.op : 0;', 'u.uFumacaOp.value[i] = 0;'],
+};
+if (!(MUT in TROCAS)) { console.error(`mutante desconhecido: ${MUT}`); process.exit(2); }
+
+const BASE = process.env.BASE || `http://127.0.0.1:${process.env.PORTA || 9447}`;
+/* Níveis de 0 a 255 em blocos de 8 px (dilui o grão do pós). Medido em 24/12/2026: certo de 2 a 5, mutantes de 15 a 32,
+   AO sem nuvem de 13 a 15. */
+const TETO = 8, PISO = 10;
+const BLOCO = 8, L = 960 / BLOCO, A = 640 / BLOCO;
+const pw = await import(pathToFileURL(`${execSync('npm root -g').toString().trim()}/playwright/index.js`).href);
+const servidor = process.env.BASE ? null : await subirServe(new URL(BASE).port, { url: BASE });
+const browser = await (pw.chromium || pw.default.chromium).launch({
+  executablePath: process.env.CHROME_BIN || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', args: ['--headless=new', '--mute-audio'] });
+let sair = 2;
+try {
+  const page = await browser.newPage({ viewport: { width: 960, height: 640 } });
+  /* Em render por software o jogo desliga o pós, e a CI só tem software: o nome da placa vira o de uma GPU. */
+  await page.addInitScript(() => {
+    const le = WebGL2RenderingContext.prototype.getParameter;
+    WebGL2RenderingContext.prototype.getParameter = function (p) { return p === 0x9246 ? 'ANGLE (Apple, Apple M1)' : le.call(this, p); };
+    Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 });
+    Object.defineProperty(navigator, 'deviceMemory', { get: () => 8 });
+  });
+  let aplicou = !TROCAS[MUT];
+  if (TROCAS[MUT]) {
+    const [, rota, antes, depois] = TROCAS[MUT];
+    await page.route(rota, async (r) => {
+      const res = await r.fetch(), corpo = await res.text();
+      if (corpo.split(antes).length !== 2) throw new Error(`mutante ${MUT} não aplicou`);
+      aplicou = true;
+      await r.fulfill({ response: res, body: corpo.replace(antes, depois) });
+    });
+  }
+  await page.goto(`${BASE}/?ui=v3&debug=1&auto=E,esquerdomacho&map=praca_poderes&lang=pt&ao=1`, { waitUntil: 'commit', timeout: 120000 });
+  await page.waitForFunction(() => window.__game?.state === 'live', null, { timeout: 180000 });
+  /* Nuvem semeada a 7 m do jogador, partida parada no quadro em que ela já abriu. */
+  const recorte = await page.evaluate(async () => {
+    const g = window.__game, V = g.camera.position.constructor;
+    for (const b of g.bots) { b.alive = false; if (b.mesh) b.mesh.visible = false; }
+    g.vmScene.visible = false;
+    g.update = () => {};
+    const olho = new V(-8.9, 1.62, 61.7), pos = new V(-8.9, 0, 68.7);
+    g.camera.position.copy(olho); g.camera.lookAt(pos.clone().setY(1.62)); g.camera.updateMatrixWorld();
+    const sorteio = Math.random; let s = 7;
+    Math.random = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    g._popSmoke(pos); Math.random = sorteio;
+    g.time += 3; g._updateGrenades(0);
+    const n = g._smokes[0];
+    const tela = (p) => { const q = p.clone().project(g.camera); return [(q.x + 1) / 2 * innerWidth, (1 - q.y) / 2 * innerHeight]; };
+    const [cx, cy] = tela(n.center), [, cima] = tela(n.center.clone().setY(n.center.y + 2));
+    return { cx, cy, r: Math.abs(cy - cima), op: n.sprites[0].material.opacity };
+  });
+  /* Lê o canvas do jogo no mesmo turno do render: sem HUD por cima e sem quadro de outra hora. */
+  const quadro = async (ssao, nuvem) => {
+    const url = await page.evaluate(async ([ssao, nuvem]) => {
+      const { ajustaPos } = await import('./js/bloom.js'), g = window.__game, n = g._smokes[0];
+      ajustaPos({ ssao }); n.group.visible = nuvem; n.op = nuvem ? 1 : 0;
+      g.renderer.render(g.scene, g.camera);
+      return g.renderer.domElement.toDataURL('image/png');
+    }, [ssao, nuvem]);
+    const png = Buffer.from(url.split(',')[1], 'base64');
+    if (process.env.FOTOS) writeFileSync(`${process.env.FOTOS}-${MUT || 'base'}-ao${+ssao}-nuvem${+nuvem}.png`, png);
+    return sharp(png).removeAlpha().greyscale().resize(L, A, { fit: 'fill', kernel: 'cubic' }).raw().toBuffer();
+  };
+  const comTudo = await quadro(true, true), semAo = await quadro(false, true), soAo = await quadro(true, false), nada = await quadro(false, false);
+  const maior = (a, b, dentro) => a.reduce((m, v, i) => (dentro(i % L, Math.floor(i / L), i) ? Math.max(m, Math.abs(v - b[i])) : m), 0);
+  const miolo = (x, y) => Math.max(Math.abs((x + .5) * BLOCO - recorte.cx), Math.abs((y + .5) * BLOCO - recorte.cy)) < recorte.r;
+  const nuvem = maior(comTudo, semAo, miolo), limpo = maior(soAo, nada, miolo);
+  /* Fora da nuvem = nenhum vizinho em 24 px mudou: a cor dela empata com a do concreto em alguns blocos do miolo. */
+  const mudou = (x, y) => x >= 0 && y >= 0 && x < L && y < A && Math.abs(semAo[y * L + x] - nada[y * L + x]) > 2;
+  const longe = (x, y) => { for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) if (mudou(x + dx, y + dy)) return false; return true; };
+  const fora = maior(comTudo, soAo, longe);
+  if (!aplicou) throw new Error(`mutante ${MUT} não aplicou`);
+  const linhas = [
+    ['FAO1', nuvem <= TETO, `o AO muda a nuvem em até ${nuvem} níveis (teto ${TETO})`],
+    ['FAO2', limpo >= PISO, `sem a nuvem o AO muda o recorte em até ${limpo} níveis (piso ${PISO})`],
+    ['FAO3', fora <= TETO, `onde a nuvem não aparece ela muda a imagem em até ${fora} níveis (teto ${TETO})`],
+  ];
+  for (const [id, ok, msg] of linhas) console.log(`  ${ok ? 'ok   ' : 'FALHA'} ${id} · ${msg}`);
+  const caiu = linhas.filter(([, ok]) => !ok).map(([id]) => id);
+  if (MUT) { sair = caiu.join() === TROCAS[MUT][0] ? 0 : 1; console.log(sair ? `mutante ${MUT} passou batido` : `mutante ${MUT} reprovado como devia`); } else sair = caiu.length ? 1 : 0;
+} finally { await browser.close(); servidor?.kill(); }
+process.exit(sair);

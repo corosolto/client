@@ -236,6 +236,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: npm run eval:armas
 
+      - name: Fumaça da granada sem quadrados (SSAO)
+        if: ${{ !cancelled() }}
+        run: npm run eval:fumaca-ao
+
   portao-controles:
     needs: decide
     if: needs.decide.outputs.rodar == 'true' && needs.decide.outputs.pronto != 'false'
