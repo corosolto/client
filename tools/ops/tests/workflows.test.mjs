@@ -81,6 +81,12 @@ test('portao-browser.yml: Sertão em dois shards balanceados, cobertura exata e 
   assert.match(corpo, /path: artifacts\/sertao-astra\/livestock-runtime-\$\{\{ matrix\.shard\.nome \}\}\//);
   assert.match(jobs.portao, /^ {4}needs: \[decide, portao-fauna, portao-armas, portao-controles, portao-core, portao-passe, sertao\]$/m, 'agregação do portao mudou');
 
+  const partes = jobs['portao-passe'].match(/^ {8}parte: \[(.*)\]$/m)?.[1].split(', ') ?? [];
+  const lotes = partes.filter(p => p !== 'medicao');
+  assert.ok(partes.includes('medicao'), 'o passe perdeu a medição nominal');
+  assert.ok(lotes.length > 0, 'o passe perdeu os mutantes');
+  assert.deepEqual(lotes, lotes.map((_, i) => `${i + 1}/${lotes.length}`), 'lote de mutantes do passe faltando ou repetido');
+
   for (const [nome, corpoJob] of Object.entries(jobs)) {
     if (!/run: npm run eval:/.test(corpoJob)) continue;
     assert.match(corpoJob, /CHROME_BIN=/, `${nome} roda eval:* sem resolver o CHROME_BIN`);

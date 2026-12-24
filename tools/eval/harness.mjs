@@ -54,12 +54,17 @@ function mkEl(tag) {
     addEventListener() {}, removeEventListener() {}, setAttribute() {}, getAttribute() { return null; },
     querySelector() { return null; }, querySelectorAll() { return []; }, getContext: () => ctx2d,
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 20 }),
-    toDataURL: () => 'data:,', focus() {}, blur() {}, insertBefore(c) { this.children.push(c); return c; },
+    toDataURL: () => 'data:,', focus() {}, blur() {}, insertBefore(c, antes) { const i = this.children.indexOf(antes); this.children.splice(i < 0 ? this.children.length : i, 0, c); c.parentNode = this; return c; },
   };
   Object.defineProperty(el, 'firstChild', { get() { return this.children[0] || null; } });
   Object.defineProperty(el, 'lastChild', { get() { return this.children[this.children.length - 1] || null; } });
   return el;
 }
+/* O que o elemento falso mostraria, para a régua que lê marcação. */
+export const htmlDe = (no) => (no.children.length ? no.children.map((f) => {
+  const dados = Object.entries(f.dataset).map(([k, v]) => ` data-${k}="${v}"`).join('');
+  return `<${f.tagName.toLowerCase()} class="${f.className}"${dados}${f.src ? ` src="${f.src}"` : ''}>${htmlDe(f)}</${f.tagName.toLowerCase()}>`;
+}).join('') : no.innerHTML || no.textContent);
 globalThis.__els = {};
 globalThis.document = {
   createElement: (t) => mkEl(t),
@@ -99,6 +104,7 @@ await Promise.all(MAP_IDS.map((id) => carregaMapa(id)));
 export const { initTextures } = await import(`${JS}/textures.js`);
 export const { Game, confirmGate, CONFIRM_MIN_MS, CONFIRM_MAX_MS, pickMatchRoster, elencoDaEscolta } = await import(`${JS}/game.js`);
 export const { CHARACTERS } = await import(`${JS}/characters.js`);
+export const { montaHud } = await import(`${JS}/hud-partida.js`);
 export const PCHAR = (CHARACTERS.find(c => c.team === 'E') || CHARACTERS[0]).id;   // o scoreboard lê player.def.name
 export { mkEl };
 
@@ -128,7 +134,7 @@ export function bootGame(mapId, { textures, ctf = false, arena = false, seed = 1
   seedRandom(seed);
   const playerDef = CHARACTERS.find(c => c.id === playerCharId) || CHARACTERS.find(c => c.id === PCHAR);
   const g = new Game({
-    renderer, textures, sfx, settings: { bots, quality: 'low', difficulty: 'normal', sens: 1, ...settingsExtra },
+    renderer, textures, sfx, montaHud, settings: { bots, quality: 'low', difficulty: 'normal', sens: 1, ...settingsExtra },
     playerCharId: playerDef.id, playerTeam: 'E', playerFaction: playerDef.team, enemyFaction: 'B',
     nickname: 'SIM', mapId, ctf, arena, roundsMax, cenario, economia, testMode: true, onQuit() {}, onMatchEnd() {},
   });

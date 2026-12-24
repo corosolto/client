@@ -236,6 +236,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: npm run eval:armas
 
+      - name: Fumaça da granada sem quadrados (SSAO)
+        if: ${{ !cancelled() }}
+        run: npm run eval:fumaca-ao
+
   portao-controles:
     needs: decide
     if: needs.decide.outputs.rodar == 'true' && needs.decide.outputs.pronto != 'false'
@@ -301,11 +305,17 @@ jobs:
   # packs (o seletor desenha o personagem do passe) e do Chromium: o /api/passe é o
   # passe-mock.mjs interceptado no próprio Playwright. Era a única régua de navegador do
   # passe fora de todo CI (estraga-codigo, PR #1302).
+  # Medição e mutantes em jobs separados: em fila somavam 19 min, o caminho mais lento do PR.
+  # Mutantes não dividem runner entre si: timeout por disputa de CPU contaria como mordida.
   portao-passe:
     needs: decide
     if: needs.decide.outputs.rodar == 'true' && needs.decide.outputs.pronto != 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [medicao, 1/2, 2/2]
     env:
       BASE: http://localhost:8123
       PLAYWRIGHT_BROWSERS_PATH: /opt/pw-browsers
@@ -340,16 +350,23 @@ jobs:
 
       # Anúncio, tela, resgate, convite do visitante, cadeado no seletor e funil com
       # consentimento; --mutantes prova que cada cláusula reprova.
-      - name: eval:passe:browser (passe no lobby real, com mutantes)
+      - name: Passe no lobby real
+        if: ${{ matrix.parte == 'medicao' }}
         env:
           OUT: /tmp/passe-browser
-        run: npm run eval:passe:browser
+        run: npm run eval:passe:browser:medicao
+
+      - name: Mutantes do passe
+        if: ${{ matrix.parte != 'medicao' }}
+        env:
+          OUT: /tmp/passe-browser
+        run: npm run eval:passe:browser:mutantes -- --lote=${{ matrix.parte }}
 
       - name: Guarda as capturas do passe
         if: ${{ failure() }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: passe-browser
+          name: passe-browser-${{ strategy.job-index }}
           path: /tmp/passe-browser
           if-no-files-found: ignore
 
@@ -442,6 +459,10 @@ jobs:
         env:
           BASE: ''
         run: npm run eval:boot
+
+      - name: Troca para a secundária não mostra o viewmodel antigo
+        if: ${{ !cancelled() }}
+        run: npm run eval:vm-troca-sem-legado
 
       # As provas de navegador da camada operacional: boot provado + ops.js lido, TDZ vira
       # crítico, e a sonda barra POST/beacon (o contrato "só lê"). Sem Playwright são puladas.

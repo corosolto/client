@@ -73,6 +73,7 @@ function pacotePago() {
     entry: () => null,
     state() { return this.anim; },
     fov: () => 80,
+    utilityFov: () => 84,
     setProfile() {},
     setAim() { return true; },
     setWeapon(w) { this.weapon = w; if (!this.utility && !this.held) this.anim = 'idle'; return true; },

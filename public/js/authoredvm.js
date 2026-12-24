@@ -343,6 +343,22 @@ const urlForKey = (key) => {
   }
   return AUTHORED_VM_URLS[key];
 };
+// O `idle` do pacote da granada é o instante do arremesso, com a esquerda apontando o alvo.
+// A espera guarda a direita dele e põe a esquerda onde o `throw_start` a encontra.
+const ESPERA_NO_ARREMESSO = 0.1;
+function esperaDaGranada({ clips, scene }) {
+  const idle = clips.get('idle'), arremesso = clips.get('throw_start'), ombro = scene.getObjectByName('clavicle_l');
+  if (!idle || !arremesso || !ombro) return null;
+  const esquerda = new Set();
+  ombro.traverse((osso) => esquerda.add(osso.name));
+  return new THREE.AnimationClip(idle.name, idle.duration, idle.tracks.map((trilha) => {
+    if (!esquerda.has(THREE.PropertyBinding.parseTrackName(trilha.name).nodeName)) return trilha;
+    const doadora = arremesso.tracks.find((outra) => outra.name === trilha.name);
+    if (!doadora) return trilha;
+    return new doadora.constructor(trilha.name, [0], Array.from(doadora.createInterpolant().evaluate(ESPERA_NO_ARREMESSO)));
+  }));
+}
+
 const clipKey = (name = '') => {
   const key = name.toLowerCase().replace(/[\s-]+/g, '_').replace(/_+/g, '_');
   return CLIP_ALIASES[key.replaceAll('_', '')] || key;
@@ -686,12 +702,14 @@ export class AuthoredViewModels {
   active(id = this.weapon) { return Boolean(this.entry(id)); }
   // Estado corrente da máquina (cs16: um de idle|draw|reload|shoot1|shoot2|shoot3).
   state(id = this.weapon) { return this.entry(id)?.state || 'idle'; }
-  fov(id = this.weapon, aspect = 16 / 9) {
+  fov(id = this.weapon, aspect = 16 / 9) { return this._fovDe(this.entry(id), aspect); }
+  utilityFov(aspect = 16 / 9) { return this._fovDe(this.entries.get('grenade'), aspect); }
+  _fovDe(entry, aspect) {
     // Espelho do vmFovForAspect: meia-tangente HORIZONTAL constante — o FOV autorado
     // parte do aspecto gravado pela câmera GLB e converte para o aspecto corrente.
-    const authored = this.entry(id)?.cameraFov;
+    const authored = entry?.cameraFov;
     const v0 = ((Number.isFinite(authored) ? authored : 80) * Math.PI) / 180;
-    const ref = this.entry(id)?.cameraAspect || 16 / 9;
+    const ref = entry?.cameraAspect || 16 / 9;
     const a = Number.isFinite(aspect) && aspect > 0 ? aspect : ref;
     const halfH = Math.atan(Math.tan(v0 / 2) * ref);
     return (2 * Math.atan(Math.tan(halfH) / a) * 180) / Math.PI;
@@ -1093,7 +1111,9 @@ export class AuthoredViewModels {
       entry, elapsed: 0, duration: actualDuration,
       releaseAt: actualDuration * 0.58, released: false, onRelease,
     };
-    this._sequence(entry, names, actualDuration);
+    // Vinda da espera, a esquerda já está em ESPERA_NO_ARREMESSO: do zero as mãos sumiriam da tela.
+    const daEspera = this.held?.entry === entry && entry.espera;
+    this._sequence(entry, names, actualDuration, daEspera ? { inicio: ESPERA_NO_ARREMESSO, fade: 0.1 } : {});
     return true;
   }
 
@@ -1109,6 +1129,7 @@ export class AuthoredViewModels {
     }
     for (const candidate of entry.utilityModels.values()) candidate.visible = candidate === model;
     this.held = { entry, kind };
+    if (entry.espera === undefined) entry.espera = esperaDaGranada(entry);
     if (!this.utility) this._idle(entry);
     return true;
   }
@@ -1158,11 +1179,11 @@ export class AuthoredViewModels {
     return entry ? this._idle(entry, entry.mount.visible ? 0.12 : 0) : false;
   }
 
-  _sequence(entry, names, duration) {
-    const total = names.reduce((sum, name) => sum + entry.clips.get(name).duration, 0);
+  _sequence(entry, names, duration, { inicio = 0, fade = 0.02 } = {}) {
+    const total = names.reduce((sum, name) => sum + entry.clips.get(name).duration, -inicio);
     const timeScale = duration > 0 ? total / duration : 1;
     entry.queue = names.slice(1).map((name) => ({ name, timeScale }));
-    return this._play(entry, names[0], { timeScale, fade: 0.02, preserveQueue: true });
+    return this._play(entry, names[0], { timeScale, fade, inicio, preserveQueue: true });
   }
 
   // O listener `finished` dispara dentro do update; a troca fica para depois do mixer.
@@ -1232,7 +1253,7 @@ export class AuthoredViewModels {
   }
 
   _idle(entry, fade = 0) {
-    const clip = entry.clips.get('idle');
+    const clip = entry.espera || entry.clips.get('idle');
     if (!clip) return false;
     entry.state = 'idle';
     entry.queue = [];
@@ -1283,7 +1304,7 @@ export class AuthoredViewModels {
     return true;
   }
 
-  _play(entry, name, { duration = 0, timeScale = 0, fade = 0, preserveQueue = false } = {}) {
+  _play(entry, name, { duration = 0, timeScale = 0, fade = 0, inicio = 0, preserveQueue = false } = {}) {
     const clip = entry.clips.get(name);
     if (!clip) return false;
     if (!preserveQueue) entry.queue = [];
@@ -1306,6 +1327,7 @@ export class AuthoredViewModels {
       return true;
     }
     action.reset();
+    action.time = inicio;
     action.paused = false;
     action.enabled = true;
     action.clampWhenFinished = true;

@@ -1222,6 +1222,8 @@ body:has(#pause-menu:not(.hidden)) #mp-identity-toast{display:none}
 .howto-grid{display:grid;grid-template-columns:auto auto;gap:var(--s-2) var(--s-5);font-size:var(--fs-200);
   font-weight:600;letter-spacing:var(--tr-1);text-align:left;color:var(--ink-200)}
 .howto-grid span:nth-child(odd){color:var(--br-faixa);font-family:var(--mono);font-size:var(--fs-100)}
+#howto-panel .panel{max-width:860px}
+.howto-keys{grid-template-columns:repeat(2,auto auto)}
 .howto-touch,.howto-touch-note{display:none}   /* versões de toque só aparecem em aparelhos touch */
 .support-panel{max-width:560px}
 .support-choice{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:10px 0}
@@ -2765,7 +2767,7 @@ html[data-ui="legacy"] #splash-enter{font-family:var(--font)}
 .weapon-slot.on{color:#b4d92e;opacity:1}
 .weapon-key{grid-column:2;font:700 12px/1 var(--font)}
 .weapon-icon{grid-column:1;justify-content:flex-end;min-width:0;filter:drop-shadow(0 2px 2px rgba(0,0,0,.92))}
-.weapon-mask{display:block;width:112px;height:34px;background:currentColor;
+.weapon-mask{display:block;width:112px;height:34px;object-fit:contain;background:currentColor;
   -webkit-mask:var(--weapon-mask) center/contain no-repeat;mask:var(--weapon-mask) center/contain no-repeat}
 .weapon-icon:has(.weapon-mask) .weapon-fallback{display:none}
 .weapon-icon>.kf-ic{width:92px;height:32px}
@@ -2841,6 +2843,7 @@ html[data-ui="legacy"] #load-map{font-family:var(--font);font-weight:700}
    é deitada: `contain` evita esticar, e a sombra separa o cano do fundo escuro do HUD. */
 #touch-ui .touch-wep-art{width:88%;height:62%;object-fit:contain;pointer-events:none;
   filter:drop-shadow(0 1px 2px rgba(0,0,0,.8))}
+#touch-ui .touch-nade-art{height:82%}
 #touch-ui .touch-wep.ativa{border-color:#b4d92e;background:rgba(180,217,46,.22)}
 /* PEGAR arma (toque) = a tecla E. Pílula verde pulsante, centralizada acima da barra de armas;
    só aparece quando há arma útil no alcance (o game.js tira/põe a classe .hidden). */

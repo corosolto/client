@@ -10,6 +10,11 @@
 | Arquivo | Linhas | Símbolos |
 |---|---:|---:|
 | `public/js/game.js` | 10303 | 438 |
+| `public/js/bot-regras.js` | 98 | 24 |
+| `public/js/bot-rota.js` | 367 | 9 |
+| `public/js/bots.js` | 7 | 1 |
+| `public/js/bot-tiro.js` | 181 | 15 |
+| `public/js/bot-cerebro.js` | 1160 | 5 |
 | `public/js/main.js` | 5811 | 449 |
 | `public/js/glbchars.js` | 2187 | 157 |
 | `public/js/characters.js` | 1243 | 40 |
@@ -17,27 +22,27 @@
 | `public/js/springs.js` | 260 | 28 |
 | `public/js/weapons.js` | 361 | 22 |
 
-## Maiores métodos de `game.js` — onde o conflito mora
+## Maiores métodos do `Game` — onde o conflito mora
 
-Os 15 maiores somam **3590 linhas (35% do arquivo)**. Método grande = PR irrevisável e merge conflitante.
+Os 15 maiores somam **3528 linhas (36% do código do `Game`)**. Método grande = PR irrevisável e merge conflitante.
 
 | Linhas | Início | Método | |
-|---:|---:|---|---|
-| 1019 | 8531 | `_updateBot()` | ⚠️ candidato a extração |
-| 649 | 824 | `constructor()` | 🔴 append-only |
-| 366 | 7436 | `_updatePlayer()` | ⚠️ candidato a extração |
-| 288 | 2989 | `_resetPositions()` |  |
-| 156 | 7817 | `_updatePickups()` |  |
-| 141 | 2390 | `_touchControls()` |  |
-| 138 | 9990 | `_updateHud()` |  |
-| 137 | 6349 | `_botCtf()` |  |
-| 136 | 7300 | `_moveEntity()` |  |
-| 105 | 7074 | `_updatePlayerTPCamera()` |  |
-| 100 | 4191 | `_tryShoot()` |  |
-| 98 | 10128 | `update()` | 🔴 append-only |
-| 91 | 9736 | `_updateRadar()` |  |
-| 86 | 6052 | `_initCTF()` |  |
-| 80 | 3380 | `_endMatch()` |  |
+|---:|---|---|---|
+| 1019 | `bot-cerebro.js:47` | `_updateBot()` | ⚠️ candidato a extração |
+| 657 | `game.js:760` | `constructor()` | 🔴 append-only |
+| 366 | `game.js:6688` | `_updatePlayer()` | ⚠️ candidato a extração |
+| 290 | `game.js:2934` | `_resetPositions()` |  |
+| 151 | `game.js:7069` | `_updatePickups()` |  |
+| 141 | `game.js:2335` | `_touchControls()` |  |
+| 136 | `game.js:6552` | `_moveEntity()` |  |
+| 134 | `bot-rota.js:233` | `_botCtf()` |  |
+| 108 | `game.js:6323` | `_updatePlayerTPCamera()` |  |
+| 101 | `game.js:4138` | `_tryShoot()` |  |
+| 98 | `game.js:7785` | `update()` | 🔴 append-only |
+| 86 | `game.js:5624` | `_initCTF()` |  |
+| 81 | `game.js:3328` | `_endMatch()` |  |
+| 80 | `game.js:3554` | `_switchTeam()` |  |
+| 80 | `game.js:6217` | `_ensurePlayerTP()` |  |
 
 ## Tabela de CONFLITO — resolvida para as linhas de hoje
 
@@ -48,10 +53,10 @@ faixas disjuntas simultaneamente com zero conflito de conteúdo.
 | Frente | Faixas em `game.js` | Arquivos exclusivos |
 |---|---|---|
 | **ARMAS / VIEWMODEL** | `404–407` `516–610` `640–661` `1577–1864` `3687–3724` `3972–4073` `4145–4290` `4306–4321` `4486–4513` `5103–5132` `5207–5325` `5459–5476` | `public/js/vmattach.js` `public/js/springs.js` `public/js/weapons.js` `public/js/fparms.js` `public/js/handik.js` `public/js/recoil.js` `public/js/vmlab.js` |
-| **BOTS / JOGABILIDADE** | `223–227` `278–278` `311–322` `703–714` `4685–4806` `5996–6051` `6229–6485` `6568–6586` `7436–7801` `8228–8242` `8415–8445` `8531–9549` | — |
+| **BOTS / JOGABILIDADE** | `235–235` `4507–4630` `5817–5835` `6688–7053` `7483–7497` | `public/js/bots.js` `public/js/bot-cerebro.js` `public/js/bot-rota.js` `public/js/bot-tiro.js` `public/js/bot-regras.js` |
 | **MAPAS / MUNDO** | `1520–1576` `2989–3276` `6052–6203` `7817–7972` | `public/js/maps.js` `public/js/mapprops.js` `public/js/map_brasilia.js` `public/js/map_havan.js` `public/js/map_piscina.js` `public/js/map_piscinao_ramos.js` `public/js/map_ferrovelho.js` |
 | **GRÁFICOS / FX** | `2024–2033` `2149–2187` `3572–3586` `5160–5198` `5384–5458` | `public/js/bloom.js` `public/js/textures.js` `public/js/vao.js` `public/js/stylize.js` `public/js/gpuparticles.js` |
-| **UI / HUD / MENU** | `1473–1519` `3524–3546` `3562–3571` `3587–3606` `4831–4909` `4969–5022` `5039–5102` `9736–9826` `9884–9946` `9990–10127` | `public/js/main.js` `public/style.css` `src/pages/index.astro` |
+| **UI / HUD / MENU** | `1497–1544` `3552–3574` `3590–3599` `3615–3634` `4834–4834` `4884–4926` `9415–9423` `9463–9468` `9484–9501` | `public/js/main.js` `public/js/hud-partida.js` `public/js/radar.js` `public/js/lista-abates.js` `public/js/icones-arma.js` `public/js/menu-armas.js` `public/js/faixa-bandeiras.js` `public/js/status-hud.js` `public/js/placar.js` `public/js/arco-dano.js` `public/style.css` `src/pages/index.astro` |
 | **ÁUDIO** | — | `public/js/audio.js` |
 | **PERSONAGENS** | — | `public/js/characters.js` `public/js/glbchars.js` |
 | **SITE / BACKEND** | — | `src/` `supabase/` |
@@ -78,19 +83,13 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 121 | `ROUNDS_MAX` | 27 |
 | 149 | `CTF_ROUNDS_TO_WIN` | 4 |
 | 154 | `sanitizeRounds` | 4 |
-| 159 | `CTF_CLOCK_SHOW` | 4 |
+| 167 | `CTF_MATCH_TIME` | 4 |
 | 163 | `KILLS_PER_PLAYER` | 7 |
 | 170 | `PACE` | 33 |
 | 203 | `PAUSE_ARM_MS` | 3 |
 | 206 | `CHAT_PAUSA_GUARDA_MS` | 9 |
 | 216 | `confirmGate` | 7 |
-| 228 | `BOT_AIM_PITCH` | 4 |
-| 232 | `BOT_DMG_PLAYER` | 21 |
-| 253 | `BOT_FAIR` | 5 |
-| 258 | `BOT_MOVE2` | 15 |
-| 282 | `BOT_FOCUS_MIN` | 3 |
-| 289 | `BOT_OUVE_PASSO` | 22 |
-| 315 | `BOT_TOKEN_REST` | 7 |
+| 231 | `COLIDE_FOLGA` | 7 |
 | 323 | `MOVE_MUL` | 6 |
 | 330 | `MOVE2` | 4 |
 | 334 | `STEP_H` | 3 |
@@ -110,7 +109,7 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 458 | `aberturaCone` | 16 |
 | 474 | `anguloDeDisparo` | 4 |
 | 478 | `coneDoDisparo` | 16 |
-| 496 | `MOBILE_RADAR_INTERVAL` | 3 |
+| 500 | `D2R` | 3 |
 | 499 | `TOUCH_LOOK_RAD_PX` | 4 |
 | 503 | `DMG_FALLOFF` | 5 |
 | 508 | `HS_MUL` | 3 |
@@ -124,6 +123,8 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 697 | `VMP` | 6 |
 | 703 | `BOT_SKILLS` | 11 |
 | 715 | `diffKey` | 4 |
+| 724 | `diffMul` | 3 |
+| 727 | `sorteiaRegra` | 3 |
 | 720 | `rollBotSkill` | 7 |
 | 727 | `botTier` | 4 |
 | 731 | `_cyclePool` | 5 |
@@ -136,7 +137,8 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 803 | `pickMatchWeapons` | 9 |
 | 812 | `aguardarPreloads` | 9 |
 | 833 | `aplicarCenarioVida` | 10 |
-| 824 | `constructor()` | 649 |
+| 759 | `Game` | 3 |
+| 649 | 824 | `constructor()` | 🔴 append-only |
 | 1473 | `_dom()` | 47 |
 | 1520 | `_buildEnv()` | 57 |
 | 1577 | `_buildViewModels()` | 3 |
@@ -166,7 +168,7 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 2364 | `_blur` | 1 |
 | 2365 | `_hiddenInput` | 1 |
 | 2366 | `_plc` | 24 |
-| 2390 | `_touchControls()` | 141 |
+| 2335 | `_comandosDoToque()` | 27 |
 | 2531 | `_releaseInput()` | 11 |
 | 2542 | `_touchLook()` | 12 |
 | 2554 | `_syncTouchWeps()` | 18 |
@@ -202,7 +204,7 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 2923 | `start()` | 5 |
 | 2928 | `_startAnnouncerLab()` | 9 |
 | 2937 | `_startRound()` | 52 |
-| 2989 | `_resetPositions()` | 288 |
+| 288 | 2989 | `_resetPositions()` |  |
 | 3277 | `_checkCtfAlvo()` | 13 |
 | 3290 | `_checkPace()` | 13 |
 | 3303 | `_cerimoniaCorpos()` | 4 |
@@ -212,7 +214,7 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 3361 | `_fimDaPartida()` | 13 |
 | 3374 | `_modeId()` | 1 |
 | 3375 | `_teamPopulation()` | 5 |
-| 3380 | `_endMatch()` | 80 |
+| 80 | 3380 | `_endMatch()` |  |
 | 3460 | `_ensureDolly()` | 41 |
 | 3501 | `_tickDolly()` | 23 |
 | 3524 | `setPaused()` | 23 |
@@ -228,6 +230,7 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 3725 | `_ensureVmPrecisionQa()` | 79 |
 | 3804 | `_syncVmPresentation()` | 22 |
 | 3826 | `_utilidadeNaMao()` | 7 |
+| 3631 | `_vmFov()` | 7 |
 | 3833 | `_vmlabEnsure()` | 14 |
 | 3847 | `_vmlabFrame()` | 28 |
 | 3875 | `_tuneGet()` | 15 |
@@ -252,23 +255,15 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 4127 | `_reloadLayers()` | 18 |
 | 4145 | `_installRecoil()` | 33 |
 | 4178 | `_shotRecoil()` | 13 |
-| 4191 | `_tryShoot()` | 100 |
+| 100 | 4191 | `_tryShoot()` |  |
 | 4291 | `_tryKnifeAttack()` | 15 |
 | 4306 | `_meleeHit()` | 16 |
 | 4322 | `_meleeRange()` | 5 |
-| 4327 | `_botMelee()` | 26 |
 | 4353 | `_distanceDamage()` | 7 |
 | 4360 | `_shotDamage()` | 10 |
 | 4370 | `_consultarTiro()` | 15 |
 | 4385 | `_perfilCabeca()` | 7 |
-| 4392 | `_origemTiroBot()` | 4 |
-| 4396 | `_miraTiroBot()` | 13 |
 | 4409 | `_participanteHumano()` | 4 |
-| 4413 | `_resolverTiroBot()` | 11 |
-| 4424 | `_danoTiroBot()` | 12 |
-| 4436 | `_aplicarTiroBot()` | 13 |
-| 4449 | `_dispararBot()` | 29 |
-| 4478 | `_rastroTiroBot()` | 8 |
 | 4486 | `_fireHitscan()` | 28 |
 | 4514 | `_targetFromHit()` | 9 |
 | 4523 | `_penetrationExit()` | 8 |
@@ -298,9 +293,6 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 4969 | `_hitmarker()` | 15 |
 | 4984 | `_dmgNumber()` | 20 |
 | 5004 | `_feed()` | 19 |
-| 5023 | `_skullIcon()` | 6 |
-| 5029 | `_killfeedWeaponIcon()` | 10 |
-| 5039 | `_wpnIcon()` | 64 |
 | 5103 | `_tracer()` | 30 |
 | 5133 | `_landingFx()` | 27 |
 | 5160 | `_puff()` | 39 |
@@ -309,7 +301,6 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 5273 | `_vmTetoTela()` | 10 |
 | 5283 | `_muzzleWorld()` | 43 |
 | 5326 | `_bocaLigada()` | 13 |
-| 5339 | `_bocaTiroBot()` | 5 |
 | 5344 | `_origemTracerJogador()` | 25 |
 | 5369 | `_aimOrigin()` | 5 |
 | 5374 | `_updateDoors()` | 10 |
@@ -353,17 +344,9 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 5990 | `_uiV3()` | 1 |
 | 5991 | `_mirror()` | 2 |
 | 5993 | `_defNoLado()` | 3 |
-| 5996 | `_botSeparation()` | 56 |
-| 6052 | `_initCTF()` | 86 |
+| 86 | 6052 | `_initCTF()` |  |
 | 6138 | `_updateCTF()` | 66 |
 | 6204 | `_ctfWin()` | 25 |
-| 6229 | `_freeYaw()` | 27 |
-| 6256 | `_pullString()` | 23 |
-| 6279 | `_walkReach()` | 32 |
-| 6311 | `_wpComp()` | 16 |
-| 6327 | `_findPathLocal()` | 22 |
-| 6349 | `_botCtf()` | 137 |
-| 6486 | `_hideCtfHud()` | 6 |
 | 6492 | `_updateCtfHud()` | 76 |
 | 6568 | `_collide()` | 19 |
 | 6587 | `_collideGrade()` | 25 |
@@ -385,14 +368,14 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 6960 | `_syncCamViewVis()` | 8 |
 | 6968 | `_ensurePlayerTP()` | 80 |
 | 7048 | `_updatePlayerTP()` | 26 |
-| 7074 | `_updatePlayerTPCamera()` | 105 |
+| 105 | 7074 | `_updatePlayerTPCamera()` |  |
 | 7179 | `_updateCrosshairParallax()` | 46 |
 | 7225 | `_tpDeath()` | 55 |
 | 7280 | `_tpRevive()` | 20 |
-| 7300 | `_moveEntity()` | 136 |
-| 7436 | `_updatePlayer()` | 366 |
+| 136 | 7300 | `_moveEntity()` |  |
+| 366 | 7436 | `_updatePlayer()` | ⚠️ candidato a extração |
 | 7802 | `_footstepSurface()` | 15 |
-| 7817 | `_updatePickups()` | 156 |
+| 156 | 7817 | `_updatePickups()` |  |
 | 7973 | `_botPegaArma()` | 5 |
 | 7978 | `_wpnMode()` | 7 |
 | 7985 | `_botWeapon()` | 10 |
@@ -405,6 +388,7 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 8054 | `_assentarNoChao()` | 10 |
 | 8064 | `refreshPickupModels()` | 24 |
 | 8088 | `_dropWeapon()` | 20 |
+| 8154 | `_objectiveEvent()` | 2 |
 | 8108 | `_sumirDrop()` | 36 |
 | 8144 | `_spawnY()` | 3 |
 | 8147 | `_spawnYaw()` | 8 |
@@ -412,36 +396,92 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 8180 | `_respawnPlayer()` | 48 |
 | 8228 | `_losClear()` | 15 |
 | 8243 | `_raioBloqueado()` | 18 |
-| 8261 | `_botCall()` | 43 |
 | 8304 | `_teamMarkTex()` | 23 |
 | 8327 | `_makeTeamMark()` | 20 |
 | 8347 | `_trocarPersonagem()` | 19 |
 | 8366 | `_syncRemoteWeapon()` | 24 |
 | 8390 | `_updateTeamMark()` | 21 |
-| 8411 | `_posturaBot()` | 4 |
-| 8415 | `_botEye()` | 1 |
-| 8418 | `_olhoAlvo()` | 3 |
-| 8416 | `_enemyOf()` | 8 |
-| 8424 | `_duelToken()` | 22 |
 | 8446 | `_respawnEntity()` | 37 |
 | 8483 | `_botOuve()` | 15 |
-| 8498 | `_suavizaDestinoEscolta()` | 33 |
-| 8531 | `_updateBot()` | 1019 |
 | 9550 | `_flushTraining()` | 13 |
-| 9563 | `_updateBotNN()` | 73 |
-| 9636 | `_botShootNN()` | 31 |
-| 9667 | `_radarFoot()` | 38 |
-| 9705 | `_radarStatic()` | 31 |
-| 9736 | `_updateRadar()` | 91 |
+| 91 | 9736 | `_updateRadar()` |  |
 | 9827 | `_banner()` | 26 |
 | 9853 | `_resultadoDaRodada()` | 4 |
-| 9857 | `_botaoAmigo()` | 5 |
-| 9862 | `_ligarAmigoPlacar()` | 22 |
+| 9556 | `_quadroDoPlacar()` | 9 |
 | 9884 | `_showScoreboard()` | 63 |
 | 9947 | `_updateWeaponHud()` | 43 |
-| 9990 | `_updateHud()` | 138 |
-| 10128 | `update()` | 98 |
+| 9649 | `_quadroDoRelogio()` | 12 |
+| 138 | 9990 | `_updateHud()` |  |
+| 98 | 10128 | `update()` | 🔴 append-only |
 | 10226 | `dispose()` | 77 |
+
+</details>
+
+<details><summary><strong>Índice completo de <code>bot-regras.js</code> (todos os símbolos)</strong></summary>
+
+| Linha | Símbolo | Linhas |
+|---:|---|---:|
+| 6 | `BOT_AIM_PITCH` | 4 |
+| 23 | `BOT_OUVE_PASSO` | 22 |
+| 49 | `BOT_TOKEN_REST` | 3 |
+| 52 | `chavesDosBots` | 46 |
+
+</details>
+
+<details><summary><strong>Índice completo de <code>bot-rota.js</code> (todos os símbolos)</strong></summary>
+
+| Linha | Símbolo | Linhas |
+|---:|---|---:|
+| 4 | `comRotaDeBot` | 4 |
+| 8 | `_suavizaDestinoEscolta()` | 35 |
+| 43 | `_botSeparation()` | 65 |
+| 108 | `_freeYaw()` | 28 |
+| 136 | `_pullString()` | 24 |
+| 160 | `_walkReach()` | 33 |
+| 193 | `_wpComp()` | 17 |
+| 210 | `_findPathLocal()` | 23 |
+| 137 | 6349 | `_botCtf()` |  |
+
+</details>
+
+<details><summary><strong>Índice completo de <code>bots.js</code> (todos os símbolos)</strong></summary>
+
+| Linha | Símbolo | Linhas |
+|---:|---|---:|
+
+</details>
+
+<details><summary><strong>Índice completo de <code>bot-tiro.js</code> (todos os símbolos)</strong></summary>
+
+| Linha | Símbolo | Linhas |
+|---:|---|---:|
+| 10 | `comTiroDeBot` | 3 |
+| 13 | `_posturaBot()` | 5 |
+| 18 | `_botEye()` | 4 |
+| 22 | `_olhoAlvo()` | 4 |
+| 26 | `_enemyOf()` | 9 |
+| 35 | `_duelToken()` | 23 |
+| 58 | `_botMelee()` | 27 |
+| 85 | `_origemTiroBot()` | 4 |
+| 89 | `_miraTiroBot()` | 13 |
+| 102 | `_resolverTiroBot()` | 11 |
+| 113 | `_danoTiroBot()` | 12 |
+| 125 | `_aplicarTiroBot()` | 13 |
+| 138 | `_dispararBot()` | 30 |
+| 168 | `_rastroTiroBot()` | 9 |
+| 177 | `_bocaTiroBot()` | 4 |
+
+</details>
+
+<details><summary><strong>Índice completo de <code>bot-cerebro.js</code> (todos os símbolos)</strong></summary>
+
+| Linha | Símbolo | Linhas |
+|---:|---|---:|
+| 14 | `comCerebroDeBot` | 12 |
+| 26 | `_botCall()` | 21 |
+| 1019 | 8531 | `_updateBot()` | ⚠️ candidato a extração |
+| 1066 | `_updateBotNN()` | 73 |
+| 1139 | `_botShootNN()` | 21 |
 
 </details>
 

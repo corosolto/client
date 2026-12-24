@@ -17,57 +17,62 @@
    Procurar `add('hidden')` no texto mediria a FORMA do código: bastaria alguém escrever
    o mesmo bug com outro nome pra ficar verde — e este projeto já teve um mutante que
    passava 20/22 justamente porque a régua lia a declaração e não o uso.
-   Aqui o arnês EXECUTA o código de produção: recorta de game.js, por casamento de
-   chaves, o texto exato de `_hideCtfHud` e `_updateCtfHud`, e roda os dois contra um
-   elemento de mentira que registra classes e innerHTML, em três cenários reais.
+   Aqui o arnês chama o `_updateCtfHud` do Game de verdade com a `FaixaDeBandeiras` de
+   verdade, contra um elemento de mentira que registra classes e innerHTML.
 
-   O `dispose()` não é executável isolado (mexe em document/window e em 12 elementos),
-   então dele o arnês exige o que é verificável sem executar: que o corpo chame
-   `_hideCtfHud()`. Isso é assumidamente estrutural, e está anotado como tal.
+   O `dispose()` mexe em document/window e em 12 elementos, então dele o arnês só exige
+   que o corpo chame `hud.bandeiras.esconde()`. É estrutural, e está anotado como tal.
 
    MUTAÇÃO (regra da casa: régua que não morde não existe)
      node tools/eval/ctfhud-check.mjs --mutate
-   remove a guarda de modo do código extraído e exige que o teste FIQUE VERMELHO. Se a
+   remove a guarda de modo de uma cópia do game.js e exige que o teste FIQUE VERMELHO. Se a
    mutação passar, o arnês sai 1 denunciando a si mesmo.
 
-   Uso: node tools/eval/ctfhud-check.mjs [--mutate] [--json]
+   O relógio tem o mesmo vício: o `urgente` do último minuto do Captura ficava aceso na partida
+   seguinte, porque só o próprio Captura o apagava. `--mutate=relogio` devolve esse defeito.
+
+   Uso: node tools/eval/ctfhud-check.mjs [--mutate | --mutate=relogio] [--json]
    ============================================================================ */
-import { readFileSync } from 'node:fs';
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { FaixaDeBandeiras } from '../../public/js/faixa-bandeiras.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../..');
 const SRC = readFileSync(path.join(ROOT, 'public', 'js', 'game.js'), 'utf8');
 const MUTATE = process.argv.includes('--mutate');
+const MUTA_RELOGIO = process.argv.includes('--mutate=relogio');
 const JSON_OUT = process.argv.includes('--json');
-
-/** recorta `nome() { ... }` de uma classe por casamento de chaves */
-function method(name) {
-  const start = SRC.indexOf(`\n  ${name}() {`);
-  if (start < 0) throw new Error(`método ${name}() não encontrado em game.js — o arnês falha em vez de passar`);
-  let i = SRC.indexOf('{', start), depth = 0;
-  for (let j = i; j < SRC.length; j++) {
-    if (SRC[j] === '{') depth++;
-    else if (SRC[j] === '}') { depth--; if (depth === 0) return SRC.slice(start, j + 1); }
-  }
-  throw new Error(`chaves desbalanceadas em ${name}()`);
-}
-
-let hideSrc = method('_hideCtfHud');
-let updSrc = method('_updateCtfHud');
 
 /* A MUTAÇÃO: apaga a guarda de modo, que é a correção inteira. Se o teste continuar
    verde depois disso, a régua está cega. */
-if (MUTATE) {
-  const guard = /if \(!this\.ctf \|\| !this\.ctfPts\.length\) \{ this\._hideCtfHud\(\); return; \}/;
-  if (!guard.test(updSrc)) {
+const GUARDA = 'if (!this.ctf || !this.ctfPts.length) { this.hud.bandeiras.esconde(); return; }';
+async function jogo() {
+  const { Game } = await import('./harness.mjs');
+  if (!MUTATE) return Game;
+  if (SRC.split(GUARDA).length !== 2) {
     console.error('✗ MUTAÇÃO IMPOSSÍVEL: a guarda de modo não está mais no formato esperado.');
-    console.error('  Se você reescreveu _updateCtfHud, ajuste o regex desta mutação junto.');
+    console.error('  Se você reescreveu _updateCtfHud, ajuste GUARDA junto.');
     process.exit(1);
   }
-  updSrc = updSrc.replace(guard, '');
+  const copia = path.join(ROOT, 'public', 'js', `.mut-ctfhud-${process.pid}.js`);
+  writeFileSync(copia, SRC.replace(GUARDA, ''));
+  try { return (await import(pathToFileURL(copia).href)).Game; } finally { rmSync(copia, { force: true }); }
 }
+const Game = await jogo();
+
+const RELOGIO = "marca(roundTime, 'urgente', q.modo === 'captura' && q.resta <= CTF_CLOCK_SHOW);";
+async function statusHud() {
+  const arquivo = path.join(ROOT, 'public', 'js', 'status-hud.js');
+  if (!MUTA_RELOGIO) return (await import(pathToFileURL(arquivo).href)).StatusHud;
+  const fonte = readFileSync(arquivo, 'utf8');
+  if (fonte.split(RELOGIO).length !== 2) { console.error('✗ MUTAÇÃO IMPOSSÍVEL: o apagar do `urgente` mudou de forma; ajuste RELOGIO junto.'); process.exit(1); }
+  const copia = path.join(ROOT, 'public', 'js', `.mut-relogio-${process.pid}.js`);
+  writeFileSync(copia, fonte.replace(RELOGIO, `if (q.modo === 'captura') ${RELOGIO}`));
+  try { return (await import(pathToFileURL(copia).href)).StatusHud; } finally { rmSync(copia, { force: true }); }
+}
+const StatusHud = await statusHud();
 
 /* elemento de mentira: registra o que o código de produção faz com ele */
 const fakeEl = () => {
@@ -79,31 +84,18 @@ const fakeEl = () => {
   };
 };
 
-/* `this` mínimo: só o que os dois métodos tocam. Qualquer coisa a mais que eles passem a
-   usar quebra aqui com ReferenceError — de propósito: é o aviso de que a régua envelheceu. */
+/* `this` mínimo: só o que o método toca. Qualquer coisa a mais que ele passe a usar
+   quebra aqui — de propósito: é o aviso de que a régua envelheceu. */
 function run({ ctf, pts }) {
   const el = fakeEl();
-  const ctfPts = Array.from({ length: pts }, (_, i) => ({
-    id: 'p' + i, label: 'BANDEIRA ' + i, owner: null, prog: 0, capTeam: null,
-  }));
-  const ctx = {
-    ctf, ctfPts,
-    el: { ctfHud: el },
-    ctfCaps: { P: 0, B: 0 },   // o placar de capturas que a faixa imprime no fim da linha
+  Game.prototype._updateCtfHud.call({
+    ctf,
+    ctfPts: Array.from({ length: pts }, (_, i) => ({ id: 'p' + i, label: 'BANDEIRA ' + i, owner: null, prog: 0, capTeam: null })),
+    ctfCaps: { E: 0, B: 0 },
+    hud: { bandeiras: new FaixaDeBandeiras(el) },
     _teamColor: () => '#fff',
-    _hideCtfHud: null, _updateCtfHud: null,
-  };
-  // eslint-disable-next-line no-new-func
-  const build = new Function('ctx', `
-    const o = {
-      ${hideSrc.trim().replace(/^_hideCtfHud\(\)/, '_hideCtfHud()')},
-      ${updSrc.trim().replace(/^_updateCtfHud\(\)/, '_updateCtfHud()')}
-    };
-    Object.assign(ctx, { _hideCtfHud: o._hideCtfHud, _updateCtfHud: o._updateCtfHud });
-    ctx._updateCtfHud();
-    return ctx.el.ctfHud;
-  `);
-  return build(ctx);
+  });
+  return el;
 }
 
 const casos = [
@@ -126,18 +118,34 @@ const disposeSrc = (() => {
   const i = SRC.indexOf('\n  dispose() {');
   return i < 0 ? '' : SRC.slice(i, i + 2500);
 })();
-const disposeOk = /_hideCtfHud\(\)/.test(disposeSrc);
+const disposeOk = /hud\.bandeiras\.esconde\(\)/.test(disposeSrc);
 res.push({ nome: 'dispose() esconde a faixa ao sair da partida (estrutural)', ok: disposeOk });
+
+const rodada = { rodada: 1, rodadas: 3, vencidas: { E: 0, B: 0 }, siglas: { E: 'E', B: 'B' }, uiV3: true };
+const seguintes = [
+  ['rodadas', { modo: 'rodadas', resta: 90, ...rodada }],
+  ['ondas', { modo: 'ondas', decorrido: 5, onda: 1 }],
+  ['arena', { modo: 'arena', conversoes: 0, populacao: { E: 4, B: 4 } }],
+];
+for (const [modo, quadro] of seguintes) {
+  const cls = new Set();
+  const el = { roundsRow: { textContent: '' }, roundTime: { textContent: '', classList: { contains: (c) => cls.has(c), add: (c) => cls.add(c), remove: (c) => cls.delete(c), toggle: (c, v) => (v ? cls.add(c) : cls.delete(c)) } } };
+  const status = new StatusHud(el);
+  status.relogio({ modo: 'captura', resta: 20, capturas: { E: 1, B: 0 }, alvo: 3, ...rodada });
+  const acendeu = cls.has('urgente');
+  status.relogio(quadro);
+  res.push({ nome: `fim de Captura, depois ${modo} -> relógio sem alerta`, ok: acendeu && !cls.has('urgente') });
+}
 
 const falhas = res.filter(r => !r.ok);
 
 if (JSON_OUT) { console.log(JSON.stringify({ mutate: MUTATE, res }, null, 1)); }
 else {
-  console.log(MUTATE ? 'CTFHUD (MUTANTE — o esperado é FALHAR)\n' : 'CTFHUD\n');
+  console.log(MUTATE || MUTA_RELOGIO ? 'CTFHUD (MUTANTE — o esperado é FALHAR)\n' : 'CTFHUD\n');
   for (const r of res) console.log(` ${r.ok ? '✓' : '✗'} ${r.nome}${r.erro ? '  ERRO: ' + r.erro : ''}`);
 }
 
-if (MUTATE) {
+if (MUTATE || MUTA_RELOGIO) {
   if (falhas.length) {
     console.log(`\n✓ a régua MORDE: a mutação derrubou ${falhas.length} caso(s).`);
     process.exit(0);

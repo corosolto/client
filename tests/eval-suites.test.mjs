@@ -5,9 +5,13 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { SUITES, passosDaSuite } from '../tools/eval/suites.mjs';
-import { selecionarPorArquivos, validarMapaWorkflows } from '../tools/eval/selecao-pre-push.mjs';
+import { CAROS, SUITES, passosDaSuite } from '../tools/eval/suites.mjs';
+import { lerExcecoes } from '../tools/eval/ci-sem-dono.mjs';
+import { SO_LOCAL, comandosDoRunner, ficaNoCI, selecionarPorArquivos, validarMapaWorkflows } from '../tools/eval/selecao-pre-push.mjs';
 import { problemaDoNode } from '../tools/eval/lib/node-minimo.mjs';
+
+// No PR o CI exporta a lista do diff; os runners simulados aqui usam a suíte inteira.
+delete process.env.MUTANTES_DO_DIFF;
 
 /* Baseline congelado das duas linhas que existiam antes do manifesto, legível em
  * tests/fixtures/eval-suites-baseline.json e preso ao MESMO sha256 de sempre (a lista não
@@ -123,7 +127,7 @@ test('runner rejeita suite inválida antes de executar npm', () => {
   const r = spawnSync(process.execPath, ['tools/eval/runner.mjs', '--suite=nao-existe'], { encoding: 'utf8' });
   assert.equal(r.status, 2);
   assert.match(r.stderr, /suite desconhecida: nao-existe/);
-  assert.match(r.stderr, /fast, deploy, core, maps, ui, audio, browser, network, vm/);
+  assert.match(r.stderr, /fast, deploy, core, jogo, maps, ui, audio, browser, network, vm/);
 });
 
 test('runner não confunde saída verbosa de passo aprovado com infraestrutura quebrada', () => {
@@ -252,30 +256,30 @@ require('node:fs').writeFileSync(process.env.FAKE_NPM_MARCA, 'executou');
 test('sem diff ou com documentação, o pre-push mantém os checks centrais baratos', () => {
   for (const arquivos of [[], ['docs/ARCH.md']]) {
     const r = selecionarPorArquivos(arquivos);
-    assert.equal(r.fallback, false);
+    assert.deepEqual(r.transversal, []);
     assert.deepEqual(r.suites, ['core']);
-    assert.deepEqual(r.comando, [process.execPath, ['tools/eval/runner.mjs', ...r.passos]]);
+    assert.deepEqual(r.passos, SUITES.core);
     for (const passo of ['syntax', 'arch:check', 'docs:check', 'travessao:check']) assert.ok(r.passos.includes(passo));
   }
 });
 
-test('skills de agente, markdown em qualquer pasta e mídia de lançamento são só core (09/11: caíam no deploy completo)', () => {
+test('skills de agente, markdown em qualquer pasta e mídia de lançamento são só core (09/11: caíam na suíte completa)', () => {
   for (const arquivo of ['.agents/skills/game-3d-assets/SKILL.md', '.claude/agents/revisor.md', 'public/docs/estado/nota.md', 'launch-media/2026-11-09/post.png', 'plans/landing-app.md', 'scripts/ci/cf_preview_comment.py']) {
     const r = selecionarPorArquivos([arquivo]);
-    assert.equal(r.fallback, false, arquivo);
+    assert.deepEqual(r.transversal, [], arquivo);
     assert.deepEqual(r.suites, ['core'], arquivo);
   }
 });
 
-test('contagem de borda é network, não fallback', () => {
+test('contagem de borda é network, não transversal', () => {
   const r = selecionarPorArquivos(['src/lib/server-traffic.mjs', 'tools/eval/server-traffic-check.mjs']);
-  assert.equal(r.fallback, false);
+  assert.deepEqual(r.transversal, []);
   assert.deepEqual(r.suites, ['core', 'network']);
 });
 
-test('as duas bordas de contagem (middleware da Vercel e do Workers) são network, não fallback', () => {
+test('as duas bordas de contagem (middleware da Vercel e do Workers) são network, não transversal', () => {
   const r = selecionarPorArquivos(['middleware.js', 'src/middleware.ts']);
-  assert.equal(r.fallback, false);
+  assert.deepEqual(r.transversal, []);
   assert.deepEqual(r.suites, ['core', 'network']);
 });
 
@@ -283,7 +287,6 @@ const CASOS = [
   ['public/js/map_campo.js', 'maps', 'eval:mapcontrato'],
   ['src/components/Lobby.astro', 'ui', 'eval:ui-v3'],
   ['public/audio/manifest.json', 'audio', 'audio:check'],
-  ['playwright.config.mjs', 'browser', 'eval:vm-troca-sem-legado'],
   ['public/js/transporte.js', 'network', 'eval:netcode'],
   ['tools/eval/lib/vm-enquadramento.mjs', 'vm', 'eval:vm-enquadramento-placar'],
   ['tools/fabrica/fabrica-candidates.json', 'vm', 'eval:vm-enquadramento-placar'],
@@ -292,17 +295,16 @@ const CASOS = [
 for (const [arquivo, suite, passo] of CASOS) {
   test(`diff de ${suite} seleciona core + ${suite}`, () => {
     const r = selecionarPorArquivos([arquivo]);
-    assert.equal(r.fallback, false);
+    assert.deepEqual(r.transversal, []);
     assert.deepEqual(r.suites, ['core', suite]);
-    assert.equal(r.comando[1].includes('--jobs=2'), false);
-    assert.ok(r.passos.includes(passo), `${suite} perdeu ${passo}`);
+    assert.ok([...r.passos, ...r.adiados].includes(passo), `${suite} perdeu ${passo}`);
     assert.ok(r.regras[0].includes(arquivo));
   });
 }
 
 test('mapa seleciona só contratos genéricos e estruturais do próprio mapa', () => {
   const r = selecionarPorArquivos(['public/js/map_campo.js']);
-  assert.equal(r.fallback, false);
+  assert.deepEqual(r.transversal, []);
   assert.ok(r.passos.includes('eval:campo-contract'));
   for (const pesado of ['eval:operacao-flavio', 'eval:map-material-finish', 'eval:campo-uv', 'eval:mansao']) {
     assert.equal(r.passos.includes(pesado), false, `${pesado} pertence ao CI completo`);
@@ -311,18 +313,20 @@ test('mapa seleciona só contratos genéricos e estruturais do próprio mapa', (
 
 test('categorias múltiplas formam união ordenada e sem passos repetidos', () => {
   const r = selecionarPorArquivos(['public/js/map_campo.js', 'public/js/audio.js']);
-  assert.equal(r.fallback, false);
+  assert.deepEqual(r.transversal, []);
   assert.deepEqual(r.suites, ['core', 'maps', 'audio']);
   assert.equal(new Set(r.passos).size, r.passos.length);
   assert.deepEqual(r.passos.slice(0, SUITES.core.length), SUITES.core);
 });
 
-test('caminho desconhecido cai no check:deploy completo e explica o fallback', () => {
+const exigeTransversal = (r, motivo) => {
+  assert.match(r.transversal.join('\n'), motivo);
+  for (const passo of [...SUITES.core, ...SUITES.jogo]) assert.ok(r.passos.includes(passo), `transversal perdeu ${passo}`);
+};
+
+test('caminho desconhecido roda core e jogo, e explica o motivo', () => {
   const r = selecionarPorArquivos(['src/lib/contrato-transversal.ts']);
-  assert.equal(r.fallback, true);
-  assert.match(r.motivo, /sem regra segura/);
-  assert.deepEqual(r.passos, SUITES.deploy);
-  assert.deepEqual(r.comando, ['npm', ['run', '--silent', 'check:deploy']]);
+  exigeTransversal(r, /sem regra de seleção/);
 });
 
 for (const arquivo of [
@@ -334,11 +338,10 @@ for (const arquivo of [
   'public/js/netgame.js',
   'tools/eval/runner.mjs',
 ]) {
-  test(`mudança transversal em ${arquivo} força deploy completo`, () => {
+  test(`mudança transversal em ${arquivo} roda core e jogo, sem perder a suite do outro arquivo`, () => {
     const r = selecionarPorArquivos(['public/js/map_campo.js', arquivo]);
-    assert.equal(r.fallback, true);
-    assert.match(r.motivo, /transversal/);
-    assert.deepEqual(r.passos, SUITES.deploy);
+    exigeTransversal(r, /transversal/);
+    assert.ok(r.suites.includes('maps'));
   });
 }
 
@@ -354,7 +357,7 @@ test('package.json com um script real alterado executa core e esse passo', () =>
     manifesto({ 'eval:release': 'node antes.mjs' }),
     manifesto({ 'eval:release': 'node depois.mjs' }),
   );
-  assert.equal(r.fallback, false);
+  assert.deepEqual(r.transversal, []);
   assert.deepEqual(r.suites, ['core']);
   assert.deepEqual(r.passos, [...SUITES.core, 'eval:release']);
   assert.ok(r.passos.length > 0);
@@ -365,7 +368,7 @@ test('package.json com múltiplos scripts faz união deduplicada após core', ()
     manifesto({ syntax: 'node antes.mjs', 'eval:release': 'node antes.mjs', 'eval:edgecache': 'node mesmo.mjs' }),
     manifesto({ syntax: 'node depois.mjs', 'eval:release': 'node depois.mjs', 'eval:edgecache': 'node depois.mjs' }),
   );
-  assert.equal(r.fallback, false);
+  assert.deepEqual(r.transversal, []);
   assert.deepEqual(r.suites, ['core']);
   assert.deepEqual(r.passos.slice(0, SUITES.core.length), SUITES.core);
   assert.equal(r.passos.filter((passo) => passo === 'syntax').length, 1);
@@ -383,48 +386,41 @@ const PACKAGE_FULL = [
   ['nome alterado divergente', manifesto({ 'eval:release': 'node a.mjs' }), manifesto({ 'eval:edgecache': 'node a.mjs' })],
 ];
 for (const [nome, antes, depois] of PACKAGE_FULL) {
-  test(`package.json com ${nome} força deploy completo`, () => {
+  test(`package.json com ${nome} é transversal`, () => {
     const r = selecaoPackage(antes, depois);
-    assert.equal(r.fallback, true);
-    assert.deepEqual(r.passos, SUITES.deploy);
+    exigeTransversal(r, /./);
   });
 }
 
-test('package.json agregador dentro das suites também força deploy completo', () => {
+test('package.json agregador dentro das suites também é transversal', () => {
   const r = selecaoPackage(
     manifesto({ 'eval:release': 'npm run eval:outro' }),
     manifesto({ 'eval:release': 'npm run eval:novo' }),
   );
-  assert.equal(r.fallback, true);
-  assert.match(r.motivo, /agregador/);
+  exigeTransversal(r, /agregador/);
 });
 
 for (const [nome, antes, depois] of [
   ['base', '{', JSON.stringify(manifesto({}))],
   ['head', JSON.stringify(manifesto({})), '{'],
 ]) {
-  test(`package.json com JSON inválido na ${nome} força deploy completo`, () => {
+  test(`package.json com JSON inválido na ${nome} é transversal`, () => {
     const r = selecaoPackage(antes, depois);
-    assert.equal(r.fallback, true);
-    assert.match(r.motivo, /inválido/);
+    exigeTransversal(r, /inválido/);
   });
 }
 
-test('--files=package.json sem blobs injetados falha fechado', () => {
+test('--files=package.json sem blobs injetados é transversal', () => {
   const r = selecionarPorArquivos(['package.json']);
-  assert.equal(r.fallback, true);
-  assert.match(r.motivo, /blobs antes\/depois/);
-  assert.deepEqual(r.passos, SUITES.deploy);
+  exigeTransversal(r, /blobs antes\/depois/);
 });
 
-test('lock real vence uma seleção segura de package.json', () => {
+test('lock real continua transversal ao lado de um package.json seguro', () => {
   const blobs = blobsPackage(
     manifesto({ 'eval:release': 'node antes.mjs' }),
     manifesto({ 'eval:release': 'node depois.mjs' }),
   );
-  const r = selecionarPorArquivos(['package.json', 'package-lock.json'], blobs);
-  assert.equal(r.fallback, true);
-  assert.deepEqual(r.passos, SUITES.deploy);
+  exigeTransversal(selecionarPorArquivos(['package.json', 'package-lock.json'], blobs), /package-lock/);
 });
 
 const WORKFLOWS = [
@@ -445,35 +441,112 @@ const WORKFLOWS = [
 for (const [arquivo, extras] of WORKFLOWS) {
   test(`workflow mapeado ${arquivo} seleciona core e suas réguas`, () => {
     const r = selecionarPorArquivos([`.github/workflows/${arquivo}`]);
-    assert.equal(r.fallback, false);
+    assert.deepEqual(r.transversal, []);
     assert.deepEqual(r.suites, ['core']);
-    assert.deepEqual(r.passos, [...new Set([...SUITES.core, ...extras])]);
+    assert.deepEqual(r.passos, [...new Set([...SUITES.core, ...extras])].filter((passo) => !ficaNoCI(passo)));
+    assert.deepEqual(r.adiados, extras.filter(ficaNoCI));
     assert.ok(r.passos.length > 0);
   });
 }
 
 for (const arquivo of ['.github/workflows/issues-bot.yml', '.github/workflows/ci.yaml', '.github/CODEOWNERS']) {
-  test(`arquivo GitHub sem mapa seguro ${arquivo} força deploy completo`, () => {
-    const r = selecionarPorArquivos([arquivo]);
-    assert.equal(r.fallback, true);
-    assert.deepEqual(r.passos, SUITES.deploy);
+  test(`arquivo GitHub sem mapa seguro ${arquivo} é transversal`, () => {
+    exigeTransversal(selecionarPorArquivos([arquivo]), /transversal/);
   });
 }
 
 test('workflow e categoria temática mistos unem réguas sem duplicatas', () => {
   const r = selecionarPorArquivos(['public/js/map_campo.js', '.github/workflows/ci.yml']);
-  assert.equal(r.fallback, false);
+  assert.deepEqual(r.transversal, []);
   assert.deepEqual(r.suites, ['core', 'maps']);
-  for (const passo of ['eval:campo-contract', 'eval:operacao-flavio', 'eval:release']) {
+  assert.ok(r.adiados.includes('eval:operacao-flavio'));
+  for (const passo of ['eval:campo-contract', 'eval:release']) {
     assert.ok(r.passos.includes(passo), `perdeu ${passo}`);
   }
   assert.equal(new Set(r.passos).size, r.passos.length);
 });
 
-test('transversal real sempre vence misto com workflow mapeado', () => {
-  const r = selecionarPorArquivos(['.github/workflows/ci.yml', 'yarn.lock']);
-  assert.equal(r.fallback, true);
-  assert.deepEqual(r.passos, SUITES.deploy);
+test('transversal continua valendo misto com workflow mapeado', () => {
+  exigeTransversal(selecionarPorArquivos(['.github/workflows/ci.yml', 'yarn.lock']), /yarn\.lock/);
+});
+
+test('passo demorado só sai do hook se o CI tem quem o rode', () => {
+  const semCI = lerExcecoes();
+  for (const passo of CAROS) {
+    assert.ok([...SUITES.fast, ...SUITES.deploy].includes(passo), `${passo} não existe nas suites`);
+    assert.equal(SUITES.core.includes(passo), false, `${passo} é core e roda sempre`);
+    for (const tipo of ['gpu', 'navegador']) assert.equal(Object.hasOwn(semCI[tipo], passo), false, `${passo} sairia do hook sem dono no CI`);
+  }
+  const r = selecionarPorArquivos(['public/js/map_piscina_treta.js']);
+  assert.ok(r.adiados.includes('eval:piscina-trim'));
+  assert.equal(r.passos.includes('eval:piscina-trim'), false);
+});
+
+test('vermelho declarado no staging não barra o push de quem não o causou', () => {
+  const r = selecionarPorArquivos(['tools/eval/vm-presence-check.mjs']);
+  assert.ok(r.passos.includes('eval:vm-presence'));
+  assert.ok(r.adiados.includes('eval:vm-enquadramento-placar'));
+  for (const passo of Object.keys(lerExcecoes().divida)) assert.equal(r.passos.includes(passo), false, passo);
+});
+
+test('passo que o CI não consegue rodar tem gatilho no hook', () => {
+  for (const passo of Object.keys(lerExcecoes().gpu)) assert.ok(SO_LOCAL[passo], `${passo} não roda em lugar nenhum`);
+  for (const [arquivo, passo] of [
+    ['public/js/mode_operacao_flavio.js', 'eval:operacao-flavio:browser-gate'],
+    ['public/js/tp/lobby.js', 'eval:ui-v3:lobby-flavio:gate'],
+    ['public/js/glbchars.js', 'eval:tpanim3p'],
+    ['public/js/main.js', 'eval:bootorcamento'],
+  ]) {
+    assert.ok(selecionarPorArquivos([arquivo]).passos.includes(passo), `${arquivo} não chama ${passo}`);
+    assert.equal(selecionarPorArquivos(['public/js/game.js']).passos.includes(passo), false);
+  }
+});
+
+test('core roda dois a dois e o resto em sequência', () => {
+  const comandos = comandosDoRunner(['syntax', 'eval:release']);
+  assert.deepEqual(comandos.map((args) => args.filter((arg) => !arg.startsWith('--json-out='))), [['--jobs=2', 'syntax'], ['eval:release']]);
+  assert.deepEqual(comandosDoRunner([]), []);
+});
+
+test('push que trouxe staging mede só o que a branch mudou', () => {
+  const pasta = mkdtempSync(join(tmpdir(), 'pre-push-diff-'));
+  const seletor = new URL('../tools/eval/selecao-pre-push.mjs', import.meta.url).href;
+  const env = { ...process.env, GIT_AUTHOR_NAME: 'x', GIT_AUTHOR_EMAIL: 'x@x', GIT_COMMITTER_NAME: 'x', GIT_COMMITTER_EMAIL: 'x@x' };
+  for (const nome of Object.keys(env)) if (/^GIT_(DIR|WORK_TREE|INDEX_FILE|PREFIX)$/.test(nome)) delete env[nome];
+  const git = (...args) => {
+    const r = spawnSync('git', args, { cwd: pasta, encoding: 'utf8', env });
+    assert.equal(r.status, 0, `git ${args.join(' ')}: ${r.stderr}`);
+    return r.stdout.trim();
+  };
+  const grava = (mensagem, ...arquivos) => {
+    for (const arquivo of arquivos) writeFileSync(join(pasta, arquivo), mensagem);
+    git('add', '-A'); git('commit', '-qm', mensagem);
+    return git('rev-parse', 'HEAD');
+  };
+  const doPush = (local, remoto) => {
+    const script = `const { arquivosDoPush } = await import(${JSON.stringify(seletor)}); console.log(JSON.stringify(arquivosDoPush(process.env).sort()));`;
+    const r = spawnSync(process.execPath, ['--input-type=module', '-e', script], {
+      cwd: pasta, encoding: 'utf8', env: { ...env, PREPUSH_REMOTE: 'origin', PREPUSH_REFS: `refs/heads/b ${local} refs/heads/b ${remoto}` },
+    });
+    assert.equal(r.status, 0, r.stderr);
+    return JSON.parse(r.stdout);
+  };
+  try {
+    git('init', '-q', '-b', 'staging');
+    const base = grava('base', 'comum.js', 'do-staging.js');
+    git('update-ref', 'refs/remotes/origin/staging', base);
+    git('switch', '-q', '-c', 'b');
+    const noServidor = grava('primeiro push', 'da-branch.js');
+    const semStaging = grava('segundo push', 'outro.js');
+    assert.deepEqual(doPush(semStaging, noServidor), ['outro.js'], 'sem staging, só o commit novo');
+    git('switch', '-q', 'staging');
+    git('update-ref', 'refs/remotes/origin/staging', grava('staging andou', 'do-staging.js', 'novo-do-staging.js'));
+    git('switch', '-q', 'b');
+    git('merge', '-q', '--no-edit', 'staging');
+    const comStaging = grava('depois do merge', 'comum.js');
+    assert.deepEqual(doPush(comStaging, noServidor), ['comum.js', 'outro.js'], 'o que só o staging mudou fica fora, e o que já subiu também');
+    assert.deepEqual(doPush(comStaging, '0'.repeat(40)), ['comum.js', 'da-branch.js', 'outro.js'], 'branch nova leva tudo o que é dela');
+  } finally { rmSync(pasta, { recursive: true, force: true }); }
 });
 
 test('mapa de workflows rejeita passo fantasma fora de fast e deploy', () => {

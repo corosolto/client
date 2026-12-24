@@ -1914,10 +1914,21 @@ export function buildFerroVelho(scene, T) {
   };
 
   // ===== waypoints + A* =====
-  const nodes = [], adj = [], STEP = 3.4;
+  let nodes = [], adj = []; const STEP = 3.4;
   const blocked = (x, z, inf) => { for (const c of colliders) { if (x > c.minX - inf && x < c.maxX + inf && z > c.minZ - inf && z < c.maxZ + inf && c.minY < 1.6 && c.maxY > 0.15) return true; } return false; };
-  for (let gx = -HALF_X + 2; gx <= HALF_X - 2; gx += STEP)
-    for (let gz = -HALF_Z + 2; gz <= HALF_Z - 2; gz += STEP)
+  /* Grade EXATA: sem deriva de ponto flutuante — z=34 saía 33,99999999999999 e esse eps
+     decidia a EXISTÊNCIA do nó (-26,6 ; 34). Medida em tools/eval/navmesh-check.mjs. */
+  const grade = (inicio, passo, fim) => {
+    const saida = [];
+    for (let k = 0; ; k++) {
+      const v = Math.round((inicio + k * passo) * 1e6) / 1e6;
+      if (v > fim + 1e-9) break;
+      saida.push(v);
+    }
+    return saida;
+  };
+  for (const gx of grade(-HALF_X + 2, STEP, HALF_X - 2))
+    for (const gz of grade(-HALF_Z + 2, STEP, HALF_Z - 2))
       if (!blocked(gx, gz, 0.5)) nodes.push({ x: gx, y: groundHeightAt(gx, gz), z: gz });
   const segClear = (a, b) => {
     if (Math.abs(a.y - b.y) > 1.2) return false;
@@ -1959,6 +1970,32 @@ export function buildFerroVelho(scene, T) {
       ...[-16.0, -9, -4, 0].map(x => ({ x, z: -22.6, yaw: Math.PI })),
     ],
   };
+
+  /* PODA: o beco oeste é a única coluna de waypoints e três props o selam; 14 dos 294
+     caíam em bolsos que o corpo não alcança (traps: nearestWaypoint + findPath = 1 nó). */
+  /* A bolsa norte (-30 ; 34) é alcançável A PÉ e FICA: a poda só tira o que o corpo não
+     percorre. Medidas: tools/eval/navmesh-check.mjs. */
+  {
+    const n0 = nodes.length, comp = new Int32Array(n0).fill(-1);
+    let nc = 0;
+    for (let s = 0; s < n0; s++) {
+      if (comp[s] >= 0) continue;
+      const fila = [s]; comp[s] = nc;
+      while (fila.length) {
+        const u = fila.pop();
+        for (const v of adj[u]) if (comp[v] < 0) { comp[v] = nc; fila.push(v); }
+      }
+      nc++;
+    }
+    const raizes = new Set();
+    for (const lista of Object.values(spawns)) for (const sp of lista) raizes.add(comp[nearestWaypoint(sp.x, sp.z)]);
+    const manter = [];
+    for (let i = 0; i < n0; i++) if (raizes.has(comp[i])) manter.push(i);
+    const novoIndice = new Map(manter.map((v, k) => [v, k]));
+    const novos = manter.map((i) => nodes[i]);
+    const novaAdj = manter.map((i) => adj[i].filter((v) => novoIndice.has(v)).map((v) => novoIndice.get(v)));
+    nodes = novos; adj = novaAdj;
+  }
   // 4 bandeiras (dono): 1 CENTRAL + as outras ESPAÇADAS, e NENHUMA no respawn (a antiga
   // 'PORTÃO' 0,31 nascia colada no spawn P z33; a 'GALPÃO' -16,-31 atrás do spawn B z-25).
   // Agora: centro + sudoeste (13 m à frente do spawn P) + leste + norte (11 m à frente do B).

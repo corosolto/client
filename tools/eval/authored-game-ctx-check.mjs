@@ -237,6 +237,45 @@ function aceitacao(g) {
     }
   }
 
+  // 11c · LENTE: a granada é composta para a lente dela. Com a lente da arma guardada (50 a 63
+  // graus contra 84) ela saía da tela com AK, AWP e faca, e ficava atrás do HUD com a pistola.
+  {
+    const chaveArma = authored._keyFor(p.weapon);
+    authored.setWeapon(p.weapon);
+    authored.entries.set(chaveArma, Object.assign(entradaSintetica(authored, chaveArma), { cameraFov: 55, cameraAspect: 16 / 9 }));
+    const gren = Object.assign(entradaSintetica(authored, 'grenade', true), { cameraFov: 84, cameraAspect: 16 / 9 });
+    gren.utilityModels.set('smoke', new THREE.Group());
+    authored.entries.set('grenade', gren);
+    reposiciona(spawn.x, spawn.z, 0);
+    const melee = g.vm.melee, cam = g.vmCamera, aspectoAntes = cam.aspect;
+    const vertical = (graus) => 2 * Math.atan(Math.tan(graus * Math.PI / 360) * (16 / 9) / cam.aspect) * 180 / Math.PI;
+    const perto = (graus) => Math.abs(cam.fov - vertical(graus)) < 0.1;
+    try {
+      for (const [forma, aspecto] of [['3:2', 1.5], ['16:9', 16 / 9]]) {
+        cam.aspect = aspecto;
+        p.alive = true; p.hp = 100; p.smokes = 2; p.nade = null; p.nadeBusyUntil = 0; p._nextNade = 0;
+        run({}, 3);
+        const arma = perto(55), lidaArma = cam.fov;
+        g._equipNade('smoke'); run({}, 3);
+        check(`granada-lente ${forma}`, arma && p.nade === 'smoke' && perto(84),
+          `arma ${lidaArma.toFixed(1)} · granada ${cam.fov.toFixed(1)}, esperado ${vertical(84).toFixed(1)}`);
+        g._unequipNade(); run({}, 3);
+        check(`granada-guardada-devolve-lente ${forma}`, perto(55), `lente ${cam.fov.toFixed(1)}, esperado ${vertical(55).toFixed(1)}`);
+      }
+      // Faca: outro controlador é dono da lente (32 graus em 3:2).
+      cam.aspect = 1.5;
+      if (!('active' in melee)) throw new Error('faca sem estado active');
+      Object.defineProperty(melee, 'active', { configurable: true, get: () => true });
+      melee.update = () => {};   // em node a faca não carrega: só a lente dela importa aqui
+      try {
+        g._equipNade('smoke'); run({}, 3);
+        check('granada-lente com faca', p.nade === 'smoke' && perto(84), `lente ${cam.fov.toFixed(1)}, esperado ${vertical(84).toFixed(1)}`);
+        g._unequipNade(); run({}, 3);
+        check('faca-devolve-lente', Math.abs(cam.fov - melee.fov(1.5)) < 0.1, `lente ${cam.fov.toFixed(1)}, esperado ${melee.fov(1.5).toFixed(1)}`);
+      } finally { delete melee.active; delete melee.update; }
+    } finally { cam.aspect = aspectoAntes; }
+  }
+
   // 12 · ROUND pelo caller real (_resetPositions): sobrevivente recolocado não herda gait.
   reposiciona(spawn.x, spawn.z, 0);
   run({ KeyW: true }, 90);
@@ -258,6 +297,7 @@ const MUTACOES = [
   ['reset-morte-fora', 'this.vm.rig?.reset?.();\n    this.vm.authored?.resetLocomotion?.();\n    this._applyVmVisibility();', 'this.vm.rig?.reset?.();\n    this._applyVmVisibility();'],
   ['reset-round-fora', 'this.vm.rig.reset();\n    this.vm.authored?.resetLocomotion?.();', 'this.vm.rig.reset();'],
   ['diagonal-sem-normalizar', 'const il = Math.hypot(ix, iz) || 1; ix /= il; iz /= il;', 'const il = Math.hypot(ix, iz) || 1;'],
+  ['lente-da-arma-guardada', 'if (this._utilidadeNaMao()) return authored.utilityFov(aspecto);', ''],
   ['revive-limpeza-fora', 'p.nade = null; p.nadeBusyUntil = 0; p._nextNade = 0;\n    this.vm.authored?.abortUtility?.();', 'p.nade = null;'],
 ];
 

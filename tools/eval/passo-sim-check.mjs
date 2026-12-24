@@ -18,7 +18,7 @@
         node tools/eval/passo-sim-check.mjs --mutar=sem-render-teto
 */
 import { readFileSync } from 'node:fs';
-import { Game, initTextures, renderer, sfx, PCHAR, seedRandom } from './harness.mjs';
+import { Game, initTextures, montaHud, renderer, sfx, PCHAR, seedRandom } from './harness.mjs';
 
 const MUTAR = (process.argv.slice(2).find((a) => a.startsWith('--mutar=')) || '').split('=')[1] || '';
 
@@ -60,7 +60,7 @@ const TEX = initTextures();
 seedRandom(4242);
 
 const game = new Game({
-  renderer, textures: TEX, sfx,
+  renderer, textures: TEX, sfx, montaHud,
   settings: { bots: 5, quality: 'low', difficulty: 'normal', sens: 1 },
   playerCharId: PCHAR, playerTeam: 'E', playerFaction: 'E', enemyFaction: 'B',
   nickname: 'REGUA', mapId: 'praca_poderes', ctf: false, testMode: true,
@@ -81,9 +81,9 @@ const radar0 = game._updateRadar.bind(game);
 game._updateRadar = () => { conta.radar++; return radar0(); };
 const hud0 = game._updateHud.bind(game);
 game._updateHud = () => { conta.hud++; return hud0(); };
-if (game.radarCtx) {
-  const ctx0 = game.radarCtx;
-  game.radarCtx = new Proxy(ctx0, {
+if (game.hud.radar.ctx) {
+  const ctx0 = game.hud.radar.ctx;
+  game.hud.radar.ctx = new Proxy(ctx0, {
     get(t, k) {
       const v = Reflect.get(t, k);
       if (typeof v === 'function' && OPS_DE_DESENHO.has(k)) {

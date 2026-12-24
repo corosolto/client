@@ -5,7 +5,7 @@ import { KnifeMeleeViewModel } from '../../public/js/meleevm.js';
 const scene=new THREE.Group();scene.add(new THREE.PerspectiveCamera(45,1.5,.01,100));
 const animations=['Idle','Draw','Slash','Stab','QuickThrust','HeavyStab'].map(n=>new THREE.AnimationClip(n,1,[]));
 const vm=new KnifeMeleeViewModel({parent:new THREE.Group()});vm._accept({scene,animations});vm.setWeapon('knife');
-const game={camera:new THREE.PerspectiveCamera(),vmCamera:new THREE.PerspectiveCamera(),vm:{melee:vm},player:{weapon:'knife'}};
+const game=Object.assign(Object.create(Game.prototype),{camera:new THREE.PerspectiveCamera(),vmCamera:new THREE.PerspectiveCamera(),vm:{melee:vm},player:{weapon:'knife'}});
 const samples=[];
 for(const height of [960,810,648]){
   globalThis.innerWidth=1440;globalThis.innerHeight=height;

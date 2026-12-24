@@ -145,6 +145,18 @@ contract('catálogo: todos os mapas selecionáveis', () => {
     assert.ok(cards.some(card => card.name === name || card.item?.name === name), `${id} ausente do ItemList`);
   }
 });
+// Desde o MOVE2 o Shift anda devagar e sem som (game.js); as páginas seguiam dizendo que ele corre.
+const jogo = readFileSync(new URL('public/js/game.js', root), 'utf8');
+function shift(html, rota) {
+  assert.match(jogo, /const walking = MOVE2 && !!inp\.shift;/, 'game.js mudou o Shift: reveja o texto das páginas e esta cláusula');
+  assert.ok(Number(jogo.match(/const WALK_MUL = ([\d.]+);/)?.[1]) < 1, 'WALK_MUL já não deixa mais lento');
+  const falas = [...text(html.replace(/<(?:script|style)[\s\S]*?<\/(?:script|style)>/g, '')).matchAll(/\bshift\b(?!\s*\+)[^.,;<]{0,40}/gi)].map(m => m[0]);
+  assert.ok(falas.length, `${rota} não explica o Shift`);
+  for (const fala of falas) assert.doesNotMatch(fala, /corr[ea]|sprint|\brun/i, `${rota} diz que o Shift corre: "${fala.trim()}"`);
+  assert.ok(falas.some(fala => /sem barulho|quiet/i.test(fala)), `${rota} não diz que o Shift anda sem barulho`);
+}
+const comShift = { '': homeHtml, en: enHtml, 'como-jogar': pages['como-jogar'], 'how-to-play': pages['how-to-play'] };
+for (const [rota, html] of Object.entries(comShift)) contract(`/${rota}: o que o Shift faz`, () => shift(html, `/${rota}`));
 const PUBLICADO = SSR_BASE ? 'dist/client' : '.vercel/output/static';
 contract('imagens de conteúdo no artefato publicado', () => {
   for (const [route, html] of Object.entries(pages)) for (const match of html.matchAll(/<img[^>]*src="(\/[^"]+)"/g)) {
@@ -163,7 +175,11 @@ if (process.argv.includes('--mutate')) {
   assert.throws(() => enHome(enHtml.replace(`hreflang="pt-BR" href="${SITE}/"`, `hreflang="pt-BR" href="${SITE}/sobre"`)), '/en → home cego');
   assert.throws(() => enHome(enHtml.replace('"inLanguage":"en"', '"inLanguage":"pt-BR"')), '/en inLanguage cego');
   assert.throws(() => enHome(enHtml.replaceAll('href="/how-to-play"', 'href="/como-jogar"')), '/en links EN cegos');
-  console.log('✓ 8 mutações centrais detectadas');
+  const correndo = pages['how-to-play'].replaceAll('Shift walks quietly', 'Shift runs');
+  assert.notEqual(correndo, pages['how-to-play'], 'mutação do Shift não aplicou');
+  assert.throws(() => shift(correndo, '/how-to-play'), /diz que o Shift corre/, 'texto do Shift cego');
+  assert.throws(() => shift('<p>Shift crouches.</p>', '/how-to-play'), /não diz que o Shift anda/, 'papel do Shift cego');
+  console.log('✓ 10 mutações centrais detectadas');
 }
 console.log(`${routes.length * 3 + extra - failures}/${routes.length * 3 + extra} contratos totais, incluindo home e SSR`);
 process.exitCode = failures ? 1 : 0;

@@ -404,6 +404,31 @@ navegador quanto pelas cláusulas `CENA` do `invariants.mjs` — um limiar, dois
 números para o mesmo conceito é o instrumento discordando de si, e isso já custou uma rodada
 inteira aqui.
 
+## Passo sem job próprio também roda no PR
+
+O job `sem-dono` do `ci.yml` calcula, a cada execução, quais passos de `fast` e `deploy`
+nenhum workflow cita, e roda todos em lotes. Régua nova entra no lote sozinha; ganhou job
+próprio, sai sozinha. Para ver a conta: `node tools/eval/ci-sem-dono.mjs --lista`.
+
+O que não cabe ali fica declarado em `tools/eval/ci-sem-dono.json`, com motivo: exige GPU,
+exige navegador, já roda fatiado, ou é dívida. Dívida roda mesmo assim, e o lote reprova no
+dia em que ela passar, para que a lista só encolha. O hook local não roda dívida: ela barraria
+o push de quem não a causou. Quem garante que o job não some é o
+`npm run eval:ci-sem-dono`.
+
+## O PR só refaz a prova da régua que ele alcança
+
+O mutante prova a régua, não o jogo, e o veredito dele só muda quando muda a régua ou o código
+que ela quebra. Por isso o PR para o `staging` roda **todas as réguas** e só os mutantes das que
+o diff toca: o arquivo da régua, um módulo que ela importa, um fonte que ela cita, uma pasta que
+ela varre ou o comando dela no `package.json`. Quem decide é `tools/eval/mutantes-do-diff.mjs`,
+no job `setup`; o `runner.mjs` lê a lista e escreve "sem os mutantes" ao lado do passo.
+
+O PR do `staging` para a `main` não recebe a lista e roda todos os mutantes: régua que ficou cega
+por uma mudança distante aparece ali, antes da produção. Sem lista, tudo roda. Para ver a conta
+do seu branch: `node tools/eval/mutantes-do-diff.mjs --base=origin/staging`. Quem garante a
+escolha é o `npm run eval:mutantes-do-diff`.
+
 ## Rodar o quality gate
 
 ```bash

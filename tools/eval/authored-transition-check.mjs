@@ -177,6 +177,26 @@ function audit(Runtime, semEstado = false) {
       releases, completions, visibleAtRelease, visited: [...visited],
       selected: snapshot(selected), grenade: snapshot(grenade) });
   }
+  {
+    // Granada na espera: a direita do `idle`, a esquerda de onde o arremesso parte, sem salto ao lançar.
+    const vm = fixture(Runtime, false, semEstado), grenade = vm.entries.get('grenade');
+    const osso = (nome, pai) => { const o = new THREE.Bone(); o.name = nome; pai.add(o); return o; };
+    const esquerda = osso('hand_l', osso('clavicle_l', grenade.scene)), direita = osso('hand_r', grenade.scene);
+    const trilha = (nome, ...x) => new THREE.VectorKeyframeTrack(`${nome}.position`, x.map((_, i) => i * 0.1), x.flatMap(v => [v, 0, 0]));
+    grenade.clips.get('idle').tracks.push(trilha('hand_l', 9, 9), trilha('hand_r', 3, 3));
+    grenade.clips.get('throw_start').tracks.push(trilha('hand_l', 0, 4, 9), trilha('hand_r', 0, 1, 3));
+    grenade.mixer.stopAllAction(); for (const clip of grenade.clips.values()) grenade.mixer.uncacheClip(clip);
+    const pose = () => [esquerda.position.x, direita.position.x], perto = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 0.05);
+    vm.holdUtility('frag'); tick(vm, 0.01);
+    const naMao = pose();
+    vm.throwUtility('frag', 0.7);
+    let anterior = naMao, menorEsquerda = naMao[0], salto = 0;
+    const observa = () => { const [e, d] = pose(); menorEsquerda = Math.min(menorEsquerda, e); salto = Math.max(salto, Math.abs(d - anterior[1])); anterior = [e, d]; };
+    advance(vm, 10, observa); observa();
+    advance(vm, 100);
+    checks.push({ name: 'granada-espera-sem-braco-esticado', ok: perto(naMao, [4, 3]) && perto(pose(), [4, 3]), naMao, depois: pose() });
+    checks.push({ name: 'granada-arremesso-parte-da-espera', ok: menorEsquerda > naMao[0] - 0.05 && salto < 0.5, menorEsquerda, salto });
+  }
   checks.push({ name: 'mounts-finitos', ok: naoFinitos.length === 0,
     violacoes: [...new Set(naoFinitos)].slice(0, 6), total: naoFinitos.length });
   return { ok: checks.every(c => c.ok), checks };
@@ -195,6 +215,9 @@ if (process.argv.includes('--mutantes')) {
     ['fila-preservada-na-troca', 'if (!visible && entry.mount.visible) this._idle(entry);', ''],
     ['release-repetido', 'utility.released = true;', 'utility.released = false;'],
     ['arma-oculta-apos-granada', "if (!this.held) {\n          const weaponEntry = this.entry();\n          if (weaponEntry) weaponEntry.mount.visible = true;\n        }", "if (!this.held) {\n          const weaponEntry = this.entry();\n        }"],
+    ['espera-do-pacote', "entry.espera || entry.clips.get('idle')", "entry.clips.get('idle')"],
+    ['arremesso-do-zero', 'action.time = inicio;', ''],
+    ['arremesso-sem-mescla', 'inicio: ESPERA_NO_ARREMESSO, fade: 0.1', 'inicio: ESPERA_NO_ARREMESSO, fade: 0'],
   ];
   result.mutations = [];
   for (const [name, before, after] of mutations) {

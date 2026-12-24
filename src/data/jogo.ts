@@ -222,7 +222,7 @@ export interface Controle { tecla: string; acao: string; }
 export const CONTROLES: Controle[] = [
   { tecla: 'W A S D', acao: 'Mover' },
   { tecla: 'Mouse', acao: 'Mirar' },
-  { tecla: 'Shift', acao: 'Correr' },
+  { tecla: 'Shift', acao: 'Andar sem barulho, mais devagar' },
   { tecla: 'Ctrl ou C', acao: 'Agachar - deixa a mira bem mais estável' },
   { tecla: 'Espaço', acao: 'Pular' },
   { tecla: 'Clique esquerdo', acao: 'Atirar' },

@@ -8,12 +8,8 @@ import { avalia } from './aceita-evidencia.mjs';
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'e1-accept-'));
 const checker = fileURLToPath(new URL('./aceita-evidencia.mjs', import.meta.url));
-const valido = {
-  observador: { terminou: 'captura' },
-  empate: {},
-  fria: { resumo: { cfg: { modo: 'fria', nonce: 'teste' } } },
-  props: { versao: 1, erros: [] },
-};
+// Campos do verificador no resultado da fixture do diagnóstico v4 com Playwright simulado.
+const valido = JSON.parse(fs.readFileSync(new URL('./fixture-e1-v4.json', import.meta.url), 'utf8'));
 
 function grava(dir, dados) {
   fs.writeFileSync(path.join(dir, 'resultado.json'), JSON.stringify(dados));
@@ -35,8 +31,23 @@ try {
       fs.mkdirSync(quadro);
     }, false],
     ['capture unfinished', dados => { dados.observador.terminou = 'timeout'; }, false],
+    ['empate vazio', dados => { dados.empate = {}; }, false],
+    ['nonce branco', dados => { dados.fria.resumo.cfg.nonce = '  '; }, true],
+    ['props sem custo', dados => { delete dados.props.custo; }, true],
+    ['props sem contagem', dados => { delete dados.props.contagem; }, true],
     ['empate missing', dados => { delete dados.empate; }, false],
     ['failed diagnostic', dados => { dados.falha = 'erro'; }, true],
+    ['empty diagnostic error', dados => { dados.falha = ''; }, true],
+    ['null tick error', dados => { dados.tick_falha = null; }, true],
+    ['false unfinished tick marker', dados => { dados.tick_sem_desfecho = false; }, true],
+    ['empty FRIA error', dados => { dados.fria_erro = ''; }, true],
+    ['empty props unavailable marker', dados => { dados.props.indisponivel = ''; }, true],
+    ['empty cost summary', dados => { dados.props.custo = {}; }, true],
+    ['empty count summary', dados => { dados.props.contagem = {}; }, true],
+    ['capture extraction error', dados => { dados.empate.erros_extracao = ['camera: erro']; }, true],
+    ['malformed extraction errors', dados => { dados.empate.erros_extracao = ''; }, true],
+    ['negative poll count', dados => { dados.props.custo.polls = -1; }, true],
+    ['fractional prop count', dados => { dados.props.contagem.total = 1.5; }, true],
     ['failed tick', dados => { dados.tick_falha = true; }, true],
     ['unfinished tick', dados => { dados.tick_sem_desfecho = true; }, true],
     ['FRIA error', dados => { dados.fria_erro = 'erro'; }, true],
@@ -87,7 +98,7 @@ try {
     assert.equal(JSON.parse(cli.stdout).e1_diagnostico_avaliavel, false, script);
   }
 
-  grava(entrada, valido);
+  grava(entrada, { ...valido, empate: { ...valido.empate, erros_extracao: [] } });
   fs.writeFileSync(path.join(entrada, 'quadro.png'), 'quadro sintético');
   const cli = spawnSync(process.execPath, [atalho, entrada], { encoding: 'utf8' });
   assert.equal(cli.status, 0);

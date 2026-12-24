@@ -352,7 +352,9 @@ export class CompraPartida {
     if (!this.elSaldo || this.elSaldo.isConnected) return;
     const pilha = document.getElementById('weapon-hud');
     const hud = this.game.el?.hud;
-    if (pilha?.prepend) pilha.prepend(this.elSaldo);
+    // No v3 a pilha é uma linha: o saldo ganha a linha dele em cima, na coluna da arma.
+    const lugar = pilha?.closest?.('.tp-hud-arma') || pilha;
+    if (lugar?.prepend) lugar.prepend(this.elSaldo);
     else hud?.appendChild?.(this.elSaldo);
   }
 
@@ -374,15 +376,15 @@ export class CompraPartida {
   }
 
   _toque(pode) {
-    const root = this.game._touchUi;
-    if (!root) return;
+    const { mobile, hud: { toque } } = this.game;
+    if (!mobile || !toque.raiz) return;
     if (!this._btnToque) {
       const b = document.createElement('button');
       b.className = 'touch-btn touch-compra hidden';
       b.setAttribute('aria-label', tr('Comprar'));
       b.textContent = '$';
       b.addEventListener('touchstart', (e) => { e.preventDefault(); this.alternar(); }, { passive: false });
-      root.appendChild(b);
+      toque.acrescenta(b);
       this._btnToque = b;
     }
     this._btnToque.classList.toggle('hidden', !pode);

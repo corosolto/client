@@ -26,6 +26,8 @@
      TQ7  snapshots de morte/respawn limpam os dedos e exigem um novo gatilho.
      TQ8  respawn local não herda clique/toque iniciado enquanto morto.
      TQ9  sobreviventes não carregam gatilho/joystick para outra rodada local ou MP.
+     TQ10 botão visível da barra tem desenho dentro. De 28/10 a 23/12/2026 a fumaça e
+          a granada ficaram em branco: esvaziar a primária esvaziava as duas junto.
 
    MUTANTES (reescrevem o arquivo SERVIDO, o disco não é tocado):
      --mutante=glifo-cru     volta o slot para SVG                  -> TQ1
@@ -37,6 +39,7 @@
      --mutante=morte-mp-presa, respawn-mp-preso                    -> TQ7
      --mutante=respawn-sp-preso                                   -> TQ8
      --mutante=round-sp-preso, round-mp-preso                      -> TQ9
+     --mutante=granada-em-branco  esvazia o slot sem render        -> TQ10
 
    Uso: BASE=http://127.0.0.1:9321 node tools/eval/toque-controles-check.mjs
    ============================================================================ */
@@ -49,7 +52,7 @@ const PORTA = process.env.PORTA || '9322';
 const BASE = BASE_EXTERNA || `http://127.0.0.1:${PORTA}`;
 const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
 const ESPERADO = { 'glifo-cru': 'TQ1', 'mira-lenta': 'TQ2', 'gatilho-mudo': 'TQ3',
-  'joystick-atira': 'TQ5', 'foco-preso': 'TQ5', 'dedo-alheio': ['TQ5', 'TQ7'], 'camera-morta': 'TQ6', 'morte-mp-presa': 'TQ7', 'respawn-mp-preso': 'TQ7', 'respawn-sp-preso': 'TQ8', 'round-sp-preso': 'TQ9', 'round-mp-preso': 'TQ9' };
+  'joystick-atira': 'TQ5', 'foco-preso': 'TQ5', 'dedo-alheio': ['TQ5', 'TQ7'], 'camera-morta': 'TQ6', 'morte-mp-presa': 'TQ7', 'respawn-mp-preso': 'TQ7', 'respawn-sp-preso': 'TQ8', 'round-sp-preso': 'TQ9', 'round-mp-preso': 'TQ9', 'granada-em-branco': 'TQ10' };
 if (MUT && !ESPERADO[MUT]) throw new Error(`mutante desconhecido: ${MUT}`);
 
 const PARTIDA = 'ui=v3&debug=1&auto=E,esquerdomacho&map=praca_poderes&lang=pt';
@@ -85,7 +88,7 @@ async function abrir() {
     await r.fulfill({ response: res, body: depois });
   });
   if (MUT === 'glifo-cru') {
-    await reescreve(/\/js\/game\.js/, (t) => t.replace(
+    await reescreve(/\/js\/controles-toque\.js/, (t) => t.replace(
       'b.innerHTML = `<img class="touch-wep-art" src="/img/weapons/${id}.webp" alt="" draggable="false">`;',
       "b.innerHTML = '<svg viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M2 10h13l3-2h4v2z\"/></svg>';"));
   }
@@ -93,16 +96,16 @@ async function abrir() {
     await reescreve(/\/js\/game\.js/, (t) => t.replace('const TOUCH_LOOK_RAD_PX = 0.0078;', 'const TOUCH_LOOK_RAD_PX = 0.0024;'));
   }
   if (MUT === 'gatilho-mudo') {
-    await reescreve(/\/js\/game\.js/, (t) => t.replace('this._touchLook(t.clientX - x, t.clientY - y);', 'void x; void y;'));
+    await reescreve(/\/js\/controles-toque\.js/, (t) => t.replace('arrasta(t.clientX - x, t.clientY - y);', 'void x; void y;'));
   }
   if (MUT === 'joystick-atira') {
-    await reescreve(/\/js\/game\.js/, (t) => t.replace('if (mag < DZ) onVec(0, 0);', 'if (mag < DZ) { onVec(0, 0); this.mouseDown0 = true; this._tryShoot(); }'));
+    await reescreve(/\/js\/controles-toque\.js/, (t) => t.replace('if (mag < ZONA_MORTA) aoMover(0, 0);', 'if (mag < ZONA_MORTA) { aoMover(0, 0); this.comandos.atira(); }'));
   }
   if (MUT === 'foco-preso') {
     await reescreve(/\/js\/game\.js/, (t) => t.replace('this._blur = () => this._releaseInput();', 'this._blur = () => { this.keys = {}; };'));
   }
   if (MUT === 'dedo-alheio') {
-    await reescreve(/\/js\/game\.js/, (t) => t.replace('if (t.identifier === id) release();', 'release();'));
+    await reescreve(/\/js\/controles-toque\.js/, (t) => t.replace('if (t.identifier === id) larga();', 'larga();'));
   }
   if (MUT === 'camera-morta') {
     await reescreve(/\/js\/tp\/hud\.js/, (t) => t.replace('(g) => g._toggleCamView()', '(g) => void g'));
@@ -122,6 +125,9 @@ async function abrir() {
   if (MUT === 'round-sp-preso') {
     await reescreve(/\/js\/game\.js/, (t) => t.replace(
       '_resetPositions() {\n    this._releaseInput();', '_resetPositions() {'));
+  }
+  if (MUT === 'granada-em-branco') {
+    await reescreve(/\/js\/controles-toque\.js/, (t) => t.replace('if (!(slot in armas)) continue;', "if (!(slot in armas)) { b.innerHTML = ''; continue; }"));
   }
   if (MUT === 'round-mp-preso') {
     await reescreve(/\/js\/netgame\.js/, (t) => t.replace(
@@ -160,6 +166,7 @@ const medido = await page.evaluate(async () => {
     slot: b.dataset.wep,
     src: b.querySelector('img')?.getAttribute('src') || null,
     ativa: b.classList.contains('ativa'),
+    emBranco: b.getClientRects().length > 0 && !b.querySelector('img, svg'),
   }));
   g.player.primary = 'm4';
   g._syncTouchWeps();
@@ -412,6 +419,9 @@ cobra('TQ7', Object.values(medido.mp).every(Boolean), `TQ7 · snapshots MP ${JSO
 cobra('TQ8', Object.values(medido.sp).every(Boolean), `TQ8 · respawn local ${JSON.stringify(medido.sp)}`);
 
 cobra('TQ9', Object.values(medido.rodada).every(Boolean), `TQ9 · nova rodada ${JSON.stringify(medido.rodada)}`);
+
+const emBranco = medido.depoisTroca.filter((s) => s.emBranco).map((s) => s.slot);
+cobra('TQ10', !emBranco.length, `TQ10 · ${emBranco.length ? `botão sem desenho: ${emBranco.join(', ')}` : 'todo botão visível da barra tem desenho'}`);
 
 for (const c of r) console.log(`  ${c.ok ? 'ok  ' : 'FALHA'} ${c.msg}`);
 const falhou = r.filter((c) => !c.ok).map((c) => c.id);

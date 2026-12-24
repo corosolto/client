@@ -25,6 +25,7 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, relative } from 'node:path';
 import { v, limpa, mesclar } from './gerado-modo.mjs';
+import { MODULOS } from './eval/lib/codigo-do-jogo.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ARCH = join(ROOT, 'tools/eval/ARCH.md');
@@ -44,11 +45,9 @@ const FRENTES = {
     consts: ['STATIC_CLASS', 'VM_FOV_DEFAULT', 'VM_OFF', 'VM_KNOB', 'GUNFEEL'],   // WEAPONS extraído p/ data/weapons.js (#305); REC_DEG movido p/ recoil.js (indexado por arquivo)
   },
   'BOTS / JOGABILIDADE': {
-    arquivos: [],
-    simbolos: ['_updateBot', '_botCtf', '_botSeparation', '_duelToken', '_botEye', '_losClear',
-      '_findPathLocal', '_wpComp', '_pullString', '_walkReach', '_freeYaw', '_damage', '_kill', '_updatePlayer', '_collide'],
-    consts: ['BOT_VIEW', 'BOT_VIEW_SNIPER', 'BOT_VIEW_ALERT', 'BOT_SPEED', 'BOT_SKILLS', 'DIFF_MUL',
-      'BOT_DUEL_TOKENS', 'BOT_TOKEN_HOLD', 'BOT_TOKEN_REST', 'BOT_DMG_BY_DIFF', 'BOT_SPRAY_K', 'PLAYER_SPEED'],
+    arquivos: ['public/js/bots.js', 'public/js/bot-cerebro.js', 'public/js/bot-rota.js', 'public/js/bot-tiro.js', 'public/js/bot-regras.js'],
+    simbolos: ['_losClear', '_damage', '_kill', '_updatePlayer', '_collide'],
+    consts: ['PLAYER_SPEED'],
   },
   'MAPAS / MUNDO': {
     arquivos: ['public/js/maps.js', 'public/js/mapprops.js', 'public/js/map_brasilia.js',
@@ -62,8 +61,8 @@ const FRENTES = {
     consts: [],
   },
   'UI / HUD / MENU': {
-    arquivos: ['public/js/main.js', 'public/style.css', 'src/pages/index.astro'],
-    simbolos: ['_dom', '_updateHud', '_showScoreboard', '_feed', '_hitmarker', '_dmgNumber', '_wpnIcon',
+    arquivos: ['public/js/main.js', 'public/js/hud-partida.js', 'public/js/radar.js', 'public/js/lista-abates.js', 'public/js/icones-arma.js', 'public/js/menu-armas.js', 'public/js/faixa-bandeiras.js', 'public/js/status-hud.js', 'public/js/placar.js', 'public/js/arco-dano.js', 'public/style.css', 'src/pages/index.astro'],
+    simbolos: ['_dom', '_updateHud', '_showScoreboard', '_feed', '_hitmarker', '_dmgNumber',
       '_updateRadar', '_dmgArc', 'setPaused', 'applySettings', 'onResize'],
     consts: [],
   },
@@ -113,19 +112,19 @@ function indexar(rel) {
   return { rel, total: linhas.length, simbolos };
 }
 
-const ALVOS = ['public/js/game.js', 'public/js/main.js', 'public/js/glbchars.js',
+const DO_GAME = MODULOS.map((modulo) => `public/js/${modulo}`);
+const ALVOS = [...DO_GAME, 'public/js/main.js', 'public/js/glbchars.js',
   'public/js/characters.js', 'public/js/vmattach.js', 'public/js/springs.js', 'public/js/weapons.js'];
 const idx = ALVOS.map(indexar).filter(Boolean);
 const game = idx.find((x) => x.rel === 'public/js/game.js');
 if (!game) { console.error('ERRO: public/js/game.js não encontrado a partir de', ROOT); process.exit(2); }
 
+const doGame = idx.filter((f) => DO_GAME.includes(f.rel));
 const acharNoGame = (nome) => game.simbolos.find((s) => s.nome === nome);
-// alguns símbolos de uma frente vivem em OUTRO arquivo (ex.: CHARACTERS em characters.js).
-// Só é "sumido" se não estiver em nenhum arquivo indexado.
-const acharEmQualquer = (nome) => {
-  for (const f of idx) { const s = f.simbolos.find((x) => x.nome === nome); if (s) return { ...s, arquivo: f.rel }; }
-  return null;
-};
+// Símbolo que saiu do game.js sem o arquivo novo entrar na frente some da tabela, e a faixa dele fica sem dono.
+const semDono = Object.entries(FRENTES).flatMap(([nome, def]) => [...def.simbolos, ...def.consts]
+  .filter((s) => !idx.some((f) => (f === game || def.arquivos.includes(f.rel)) && f.simbolos.some((x) => x.nome === s)))
+  .map((s) => `${nome} → ${s}`));
 
 /* ---------------------------------------------------------------- geração */
 function bloco() {
@@ -144,17 +143,19 @@ function bloco() {
   L.push('');
 
   // --- os maiores métodos: onde o risco de conflito mora
-  const grandes = game.simbolos.filter((s) => s.tipo === 'metodo').sort((a, b) => b.tam - a.tam).slice(0, 15);
+  const totalDoGame = doGame.reduce((a, f) => a + f.total, 0);
+  const grandes = doGame.flatMap((f) => f.simbolos.filter((s) => s.tipo === 'metodo').map((s) => ({ ...s, arquivo: f.rel.split('/').pop() })))
+    .sort((a, b) => b.tam - a.tam).slice(0, 15);
   const somaG = grandes.reduce((a, s) => a + s.tam, 0);
-  L.push(`## Maiores métodos de \`game.js\` — onde o conflito mora`);
+  L.push(`## Maiores métodos do \`Game\` — onde o conflito mora`);
   L.push('');
-  L.push(`Os 15 maiores somam **${v(somaG)} linhas (${v(Math.round((100 * somaG) / game.total))}% do arquivo)**. Método grande = PR irrevisável e merge conflitante.`);
+  L.push(`Os 15 maiores somam **${v(somaG)} linhas (${v(Math.round((100 * somaG) / totalDoGame))}% do código do \`Game\`)**. Método grande = PR irrevisável e merge conflitante.`);
   L.push('');
   L.push('| Linhas | Início | Método | |');
-  L.push('|---:|---:|---|---|');
+  L.push('|---:|---|---|---|');
   for (const s of grandes) {
     const flag = ZONA_VERMELHA.includes(s.nome) ? '🔴 append-only' : s.tam > 300 ? '⚠️ candidato a extração' : '';
-    L.push(`| ${v(s.tam)} | ${v(s.linha)} | ${v(`\`${s.nome}()\``)} | ${v(flag)} |`);
+    L.push(`| ${v(s.tam)} | \`${v(`${s.arquivo}:${s.linha}`)}\` | ${v(`\`${s.nome}()\``)} | ${v(flag)} |`);
   }
   L.push('');
 
@@ -225,17 +226,19 @@ function bloco() {
   L.push('');
 
   // --- índice completo
-  L.push('<details><summary><strong>Índice completo de <code>game.js</code> (todos os símbolos)</strong></summary>');
-  L.push('');
-  L.push('| Linha | Símbolo | Linhas |');
-  L.push('|---:|---|---:|');
-  for (const s of game.simbolos) {
-    if (s.tam < 3 && s.tipo === 'topo') continue;
-    L.push(`| ${v(s.linha)} | ${s.tipo === 'metodo' ? `\`${s.nome}()\`` : `\`${s.nome}\``} | ${v(s.tam)} |`);
+  for (const f of doGame) {
+    L.push(`<details><summary><strong>Índice completo de <code>${f.rel.split('/').pop()}</code> (todos os símbolos)</strong></summary>`);
+    L.push('');
+    L.push('| Linha | Símbolo | Linhas |');
+    L.push('|---:|---|---:|');
+    for (const s of f.simbolos) {
+      if (s.tam < 3 && s.tipo === 'topo') continue;
+      L.push(`| ${v(s.linha)} | ${s.tipo === 'metodo' ? `\`${s.nome}()\`` : `\`${s.nome}\``} | ${v(s.tam)} |`);
+    }
+    L.push('');
+    L.push('</details>');
+    L.push('');
   }
-  L.push('');
-  L.push('</details>');
-  L.push('');
 
   // --- validação dos ponteiros da prosa
   const prosa = existsSync(ARCH) ? readFileSync(ARCH, 'utf8') : '';
@@ -291,23 +294,20 @@ if (process.argv.includes('--check')) {
     console.error(`         Rode: npm run ${RELEASE ? 'arch:release' : 'arch'}`);
     process.exit(1);
   }
+  if (semDono.length) {
+    console.error('✗ ARCH2  símbolo de FRENTES que não está no game.js nem num arquivo da mesma frente:');
+    for (const s of semDono) console.error(`         - ${s}`);
+    console.error('         Movido ou renomeado? Atualize FRENTES no topo de tools/gen-arch.mjs.');
+    process.exit(1);
+  }
   console.log(`✓ ARCH1  ARCH.md em dia (${game.simbolos.length} símbolos; ${RELEASE ? 'release: linhas e tamanhos conferidos' : 'PR: só estrutura, linhas ficam para o release'})`);
   process.exit(0);
 }
 
-// símbolos declarados nas FRENTES que sumiram do código: aviso alto, não falha
-const sumidos = [];
-for (const [nome, def] of Object.entries(FRENTES))
-  for (const s of [...def.simbolos, ...def.consts]) {
-    const achado = acharEmQualquer(s);
-    if (!achado) sumidos.push(`${nome} → ${s}  (não existe em nenhum arquivo indexado)`);
-  }
-
 writeFileSync(ARCH, saida);
 console.log(`✓ ARCH.md regenerado — ${relative(ROOT, ARCH)}`);
 console.log(`  game.js: ${game.total} linhas, ${game.simbolos.length} símbolos indexados`);
-if (sumidos.length) {
-  console.log(`\n  ⚠ ${sumidos.length} símbolo(s) declarados em FRENTES não existem mais no game.js:`);
-  for (const s of sumidos) console.log(`    - ${s}`);
-  console.log('    (renomeados ou movidos? atualize o mapa FRENTES no topo de tools/gen-arch.mjs)');
+if (semDono.length) {
+  console.log(`\n  ⚠ ${semDono.length} símbolo(s) de FRENTES fora do game.js e dos arquivos da frente (o --check reprova):`);
+  for (const s of semDono) console.log(`    - ${s}`);
 }

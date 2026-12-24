@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { Script as VMScript, createContext } from 'node:vm';
 import sharp from 'sharp';
 import { langFromCountry } from '../../src/lib/geo.ts';
+import { WEAPONS } from '../../public/js/data/weapons.js';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const cli = process.argv.slice(2);
@@ -85,6 +86,7 @@ const alvoPorMutante = {
   'hud-fonte-bebas': 'UIR17',
   'hud-sem-vinheta-baixa': 'UIR24',
   'killfeed-volta-svg': 'UIR25',
+  'killfeed-sem-silhueta': 'UIR25',
   'modo-volta-setup': 'UIR26',
   'ctf-some-home': 'UIR26',
   'toggle-sem-arena': 'UIR26',
@@ -156,6 +158,9 @@ let astro = readFileSync(join(ROOT, 'src/pages/index.astro'), 'utf8');
 const characters = readFileSync(join(ROOT, 'public/js/characters.js'), 'utf8');
 let videoGenerator = readFileSync(join(ROOT, 'tools/eval/char-native-vids.mjs'), 'utf8');
 let game = readFileSync(join(ROOT, 'public/js/game.js'), 'utf8');
+let listaAbates = readFileSync(join(ROOT, 'public/js/lista-abates.js'), 'utf8');
+let placar = readFileSync(join(ROOT, 'public/js/placar.js'), 'utf8');
+let iconesArma = readFileSync(join(ROOT, 'public/js/icones-arma.js'), 'utf8');
 let mounttest = readFileSync(join(ROOT, 'public/mounttest.html'), 'utf8');
 let dev = readFileSync(join(ROOT, 'public/dev.html'), 'utf8');
 let mediaAudit = existsSync(join(ROOT, 'tools/eval/char-native-audit.json'))
@@ -217,15 +222,15 @@ i18n = muta('i18n-duplicada', i18n,
 videoGenerator = muta('arma-unica', videoGenerator,
   "const weapon = weaponById[id] || 'ak';",
   "const weapon = 'ak';");
-game = muta('placar-sem-cap', game,
-  "${this.ctf ? '<span class=\"sb-cap\">CAP.</span>' : ''}",
-  "${this.ctf ? '' : ''}");
-game = muta('placar-labels-curtos', game,
+placar = muta('placar-sem-cap', placar,
+  "${q.ctf ? '<span class=\"sb-cap\">CAP.</span>' : ''}",
+  "${q.ctf ? '' : ''}");
+placar = muta('placar-labels-curtos', placar,
   '<span>K</span><span>D</span><span>SCORE</span><span>PING</span>',
   '<span>K</span><span>D</span>');
-game = muta('placar-sem-brasoes', game,
-  '<img class="sb-crest" src="/${urlDoBrasao(crest(side))}" alt="">',
-  '');
+placar = muta('placar-sem-brasoes', placar,
+  '<span class="sb-team">${brasao(lado)}',
+  '<span class="sb-team">');
 css = muta('loading-wall-cover-unico', css,
   'background-size:cover,contain;background-position:center;background-repeat:no-repeat}',
   'background-size:cover,cover;background-position:center;background-repeat:no-repeat}');
@@ -406,9 +411,10 @@ css = muta('hud-fonte-bebas', css,
 css = muta('hud-sem-vinheta-baixa', css,
   '#hud:has(#hp-num.low) #damage-vignette{opacity:1}',
   '#hud:has(#hp-num.low) #damage-vignette{opacity:0}');
-game = muta('killfeed-volta-svg', game,
-  '${this._killfeedWeaponIcon(weap)}',
-  '${this._wpnIcon(weap)}');
+listaAbates = muta('killfeed-volta-svg', listaAbates,
+  '${iconeAbate(arma)}',
+  '${iconeArma(arma)}');
+iconesArma = muta('killfeed-sem-silhueta', iconesArma, 'if (!arte) return fallback;', 'return fallback;');
 astro = muta('ctf-some-home', astro, 'data-act="ctf"', 'data-act="ctf-removido"');
 main = muta('modo-volta-setup', main,
   "case 'sp':    openModeMap('rounds', 'MATA-MATA', 'sp'); break;",
@@ -776,9 +782,9 @@ const geradorArma = /CHAR_WEAPON/.test(videoGenerator)
   && videoGenerator.includes("(?:'([^']+)'|([\\w-]+))")
   && /const weapon = weaponById\[id\] \|\| 'ak'/.test(videoGenerator)
   && /w=\$\{encodeURIComponent\(weapon\)\}/.test(videoGenerator);
-const placarCap = /class="sb-chead"[\s\S]{0,500}class="sb-cap">CAP\.<\/span>/.test(game)
-  && /<span>K<\/span><span>D<\/span><span>SCORE<\/span><span>PING<\/span>/.test(game)
-  && /<th>K<\/th><th>D<\/th><th>SCORE<\/th><th>PING<\/th>/.test(game)
+const placarCap = /class="sb-chead"[\s\S]{0,500}class="sb-cap">CAP\.<\/span>/.test(placar)
+  && /<span>K<\/span><span>D<\/span><span>SCORE<\/span><span>PING<\/span>/.test(placar)
+  && /<th>K<\/th><th>D<\/th><th>SCORE<\/th><th>PING<\/th>/.test(placar)
   && /--sb-grid:minmax\(0,1fr\) 46px 46px 72px 52px/.test(css)
   && /\.sb-col\.ctf\{--sb-grid:minmax\(0,1fr\)[^}]*46px/.test(css)
   && /\.sb-chead\{[^}]*grid-template-columns:var\(--sb-grid\)/.test(css)
@@ -947,16 +953,16 @@ const configuracoesReferencia = /id="settings-close"/.test(astro)
   && /#settings-panel \.set-preview\{[^}]*width:360px[^}]*height:200px/.test(css)
   && /#settings-panel \.set-actions\{[^}]*padding:18px 32px 22px/.test(css)
   && /\$\('set-quality'\)\.value = 'high'; show\('settings-panel'\); return;/.test(main);
-const placarReferencia = /class="sb-clock"/.test(game)
-  && /class="sb-team-name"/.test(game) && /class="sb-score-num"/.test(game)
-  && /<span>SCORE<\/span><span>PING<\/span>/.test(game)
+const placarReferencia = /class="sb-clock"/.test(placar)
+  && /class="sb-team-name"/.test(placar) && /class="sb-score-num"/.test(placar)
+  && /<span>SCORE<\/span><span>PING<\/span>/.test(placar)
   && /#scoreboard\{[^}]*background:radial-gradient\(ellipse at 50% 40%,rgba\(8,8,10,\.5\) 0%,rgba\(8,8,10,\.88\) 100%\)/.test(css)
   && /#scoreboard\{[^}]*backdrop-filter:blur\(5px\) brightness\(\.32\)/.test(css)
   && /#scoreboard h3\{[^}]*top:44px/.test(css)
   && /#scoreboard \.sb-cols\{[^}]*left:64px[^}]*right:64px[^}]*top:190px[^}]*column-gap:32px/.test(css)
   && /#scoreboard \.sb-col\.tp\{[^}]*border-top:2px solid #e0762a/.test(css)
   && /#scoreboard \.sb-col\.tb\{[^}]*border-top:2px solid #5a7bff/.test(css)
-  && /const totalRounds = this\._inspectionTotalRounds \|\|/.test(game)
+  && /rodadas: this\._inspectionTotalRounds \|\|/.test(game)
   && /game\.ctf = false; game\._inspectionTotalRounds = 5;/.test(main)
   && /game\.paused = true; game\.keys = \{\}; game\.el\.pause\.classList\.add\('hidden'\); game\._showScoreboard\(true\)/.test(main);
 const hudTipografiaReferencia = /#hud\{[^}]*font-family:var\(--aaa-font-body\)/.test(css)
@@ -965,10 +971,13 @@ const hudTipografiaReferencia = /#hud\{[^}]*font-family:var\(--aaa-font-body\)/.
   && /#weapon-name\{[^}]*font-size:11px[^}]*letter-spacing:3px/.test(css)
   && /#damage-vignette\{[^}]*160px 50px rgba\(200,30,24,\.5\)/.test(css)
   && /#hud:has\(#hp-num\.low\) #damage-vignette\{opacity:1\}/.test(css);
-const killfeedArma2D = /_killfeedWeaponIcon\(short\) \{/.test(game)
-  && /Object\.entries\(WEAPONS\)\.find\(\(\[, weapon\]\) => weapon\.short === short\)/.test(game)
-  && /class="kf-weapon-mask" style="--weapon-mask:url\('\/img\/weapons\/\$\{id\}\.webp'\)"/.test(game)
-  && /\$\{this\._killfeedWeaponIcon\(weap\)\}/.test(game)
+const { iconeAbate } = await import(`data:text/javascript,${encodeURIComponent(iconesArma.replace("'./", `'${new URL('../../public/js/', import.meta.url)}`))}`);
+const mascaraDe = (short) => /class="kf-weapon-mask" style="--weapon-mask:url\('(\/img\/[\w/.-]+)'\)"/.exec(iconeAbate(short))?.[1];
+const temArte = (short) => existsSync(join(ROOT, 'public', mascaraDe(short) ?? 'sem-arte'));
+const killfeedArma2D = /this\.hud\.abates\.mostra\(\{/.test(game)
+  && Object.values(WEAPONS).every((arma) => temArte(arma.short) && WEAPONS[/weapons\/([\w-]+)\.webp/.exec(mascaraDe(arma.short))?.[1]]?.short === arma.short)
+  && temArte('FRAG')
+  && /\$\{iconeAbate\(arma\)\}/.test(listaAbates)
   && /\.kf-weapon-mask\{[^}]*background:currentColor[^}]*mask:var\(--weapon-mask\) center\/contain no-repeat/.test(css)
   && /\.kf-weapon-2d:has\(\.kf-weapon-mask\) \.kf-fallback\{display:none\}/.test(css);
 const funcAttrs = blocoFuncao(main, 'renderCharAttrs');
@@ -1096,10 +1105,10 @@ const personagemNoSplash = /id="splash-character-stage"[^>]*>[\s\S]{0,100}<canva
   && /#splash-character-stage\{[^}]*width:min\(86px,18vw\)[^}]*height:min\(144px,23vh\)/.test(css)
   && /#boot-splash \.splash-frame\{position:relative;z-index:2\}/.test(css)
   && /#splash-enter\{[^}]*font-family:var\(--aaa-font-display\)/.test(css);
-const brasoesNoPlacar = /const crest = \(side\) => String\(side \|\| 'E'\)\.toLowerCase\(\)/.test(game)
-  && /<img class="sb-crest" src="\/\$\{urlDoBrasao\(crest\('E'\)\)\}" alt="">/.test(game)
-  && /<img class="sb-crest" src="\/\$\{urlDoBrasao\(crest\('B'\)\)\}" alt="">/.test(game)
-  && /<img class="sb-crest" src="\/\$\{urlDoBrasao\(crest\(side\)\)\}" alt="">/.test(game)
+const brasoesNoPlacar = /const brasao = \(lado\) => `<img class="sb-crest" src="\/\$\{urlDoBrasao\(lado\.toLowerCase\(\)\)\}" alt="">`/.test(placar)
+  && /class="tp">\$\{brasao\('E'\)\}/.test(placar)
+  && /\$\{brasao\('B'\)\}<\/b>/.test(placar)
+  && /class="sb-team">\$\{brasao\(lado\)\}/.test(placar)
   && /#scoreboard \.sb-score \.sb-crest\{[^}]*width:48px[^}]*height:48px[^}]*object-fit:contain/.test(css)
   && /#scoreboard \.sb-chead \.sb-crest\{[^}]*width:24px[^}]*height:24px[^}]*object-fit:contain/.test(css);
 const placarCentralizado = /<div class="sb-center">[\s\S]{0,180}<h3>CORO SOLTO - PLACAR<\/h3>[\s\S]{0,220}<div class="sb-cols" id="sb-cols"><\/div>[\s\S]{0,40}<\/div>/.test(astro)

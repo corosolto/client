@@ -82,7 +82,7 @@ sintético. O arnês usa GLBs reais e não simula socket, HUD, áudio nem sangue
 | Levar tiro não movia nada | `ctrl.flinch(dir, forca)`: cede na direção do disparo por 0,18 s (AN6) | cabeça desloca 13–18 cm e volta a <0,3 cm |
 | Agachado atirando era estátua (`shoot()` saía cedo no crouch) | recuo aditivo de 0,12 s sem trocar de clipe (AN7) | 2,4 cm de recuo mantendo a pose `crouch` |
 | No ar o clipe acabava e o corpo voltava a CORRER | `setAr()` segura a pose de salto; no mantle, `setMantle(f)` amarra o tempo do clipe ao progresso físico e amortece 0,14 s no pouso (AN8) | estado `jump` no ar, sombra abre no salto, `crouch` no pouso |
-| Giro instantâneo (manequim girando) | quadril atrasa até 0,61 rad e alcança a ~3,2/s (AN9) | 0,48 rad de atraso após giro de 2 rad, alcança em 0,01 |
+| Giro instantâneo (manequim girando) | quadril atrasa até 0,61 rad e alcança a ~3,2/s, em qualquer rumo do mapa (AN9, `eval:tpquadril180`) | 0,48 rad de atraso após giro de 2 rad, alcança em 0,01 |
 | Mira vertical só na cabeça | coluna assume 45% do `aimPitch` (teto 0,35 rad) | cabeça percorre 9 cm com `aimPitch` 0,5 |
 | Todo mundo caía igual | `die(dir)` enviesa o tombo pela direção do tiro | tombo medido em 1,4 m de deslocamento |
 | Bot longe custava o mesmo que perto | LOD: 20 Hz acima de 25 m, 10 Hz acima de 45 m, IK e malha de cabeça desligadas (AN10) | 17 chamadas contra 120 em 2 s |
@@ -190,6 +190,59 @@ do ombro para baixo ou para a frente (piso 0,075 da cadeia; os T mediam −0,02�
 são, esbirro, 0,10). PB2 `FOLGA` limita o empurrão a 0,12. PB3 `JUNTA` reprova rig com
 clavícula/braço > 3 (maior hoje: 2,16). Mutantes `junta-no-punho` (PB3) e `torsocabeca` (PB2).
 Imagens antes/depois: `private-assets/porte-1h-fora-do-ar-20261110/`.
+
+### Mão da arma nas skins andando e correndo (23/12)
+
+Os clipes das skins com `gripProfile` sobem e descem o quadril: 4 a 31 cm andando, 9 a 26 cm
+correndo, sempre na vertical (no mandrake e no lobisomem, de 6 a 18 cm). A arma ia junto e estourava o
+teto de tremor da postura (PS6, 0,035 alturas por quadro) em 11 das 25 skins medidas a 5,4 m/s,
+com 0,069 na pior. Por isso o `stabilizeCarry` de 24/10 prendia a palma direita onde ela estava no
+idle, no espaço do modelo.
+
+O alvo servia para o idle e para mais nada. Andando e correndo o tronco inclina, o ombro avança, e o
+ponto gravado ficava a 10 a 26 cm dele, contra 20 a 52 cm no clipe. Para caber ali o cotovelo subia:
+fora do setor natural em quase todo quadro, e até na altura do rosto. O salto na troca de estado
+chegava a 42 cm num quadro.
+
+O que vale agora:
+
+- **Alvo da palma:** a palma do próprio clipe, menos 65% do que o quadril se afastou da média dele no
+  mesmo clipe, com o peso que o mixer deu a cada ação. Sem filtro no tempo: não atrasa a troca de
+  estado e não depende do passo do quadro. Uma média móvel da palma foi testada e recusada, porque
+  confundia a troca de estado com tremor.
+- **Os 65%:** com 40% a arma ainda passa do teto de tremor, com 90% o cotovelo salta mais que os 2 cm
+  da régua. De 50% a 80% tudo passa; 65% é o meio.
+- **Clamp de frente** (`TP_FRONT_MIN`): nestas skins ele acompanha o peso do clipe parado. Ligado pelo
+  nome do estado, soltava a mão de uma vez ao sair do idle.
+- **Braço de apoio:** 12 passadas de CCD em vez de 8, o mesmo número da mão da arma. Com 8, a palma do
+  `bolsonaro-mandrake` parava a 3,2 cm da AWP, acima do teto de 3 cm.
+
+Corpo sem o perfil não muda: 93 corpos × 5 armas, no jogo e na vitrine, com ossos e mount idênticos
+bit a bit em 260.400 quadros. Régua: `npm run eval:tpcotovelo`, que cobre os quatro corpos de
+referência e toda skin aprovada com o perfil.
+
+### Arma presa na mão (24/12), só mandrake com AK, atrás de `?porte=1234`
+
+Sem a chave, a mão do clipe e a arma são dois donos: o jogo aponta o cano por regra e o braço
+corre atrás, então a arma gira dentro da mão na corrida e na recarga. Aqui a arma segue a mão do clipe e
+a regra do cano só vale para mirar e atirar.
+
+- **Clipes** (`models/anims/porte.glb`): parado com o cano baixo, mira, corrida com o cano para cima e
+  recarga. As pernas vêm da biblioteca; tronco e braços são compostos sobre as pranchas aprovadas em
+  `tools/porte-pose.mjs` e gravados por `tools/build-porte-pack.mjs`. Enquanto o pacote não chega, o corpo
+  fica como era.
+- **Tiro:** o cano vai ao alvo antes do braço. O clipe não atrasa o disparo.
+- **Mira:** a pose de mira veste o tronco por cima de qualquer perna, e a cabeça nivela pelo repouso do rosto,
+  não pelo eixo do osso, que no mandrake nasce erguido.
+- **Recarga:** as batidas estão em `js/porte-recarga.js` e escalam para a duração que o jogo pede. O pente
+  é a peça solta da malha da AK, separada na carga (`js/porte-pente.js`). A mão esquerda só o leva em LOD 0.
+- **Mão fechada:** alvos de forma feitos para a malha da mão do mandrake (`js/porte-maos.js`), porque ela não
+  tem osso de dedo. Em outra mão os mesmos números abrem ou rasgam os dedos.
+
+Fica desligada por padrão porque o jogador remoto só conta como mirando depois de atirar: quem tem você na
+mira sem ter atirado apareceria de cano baixo. `?porte=1234t` liga em todos os corpos e armas longas com os números do
+mandrake e da AK, só para medir. Régua: `npm run eval:tpporte`; a procedência de
+cada limiar está no cabeçalho dela. A pose agachada ainda é a antiga.
 
 ## Fora de escopo, declarado
 

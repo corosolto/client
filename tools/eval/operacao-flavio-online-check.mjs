@@ -2,6 +2,7 @@ import { usePresentationClock } from './presentation-clock-fixture.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Game, THREE, mkEl } from './harness.mjs';
+import { StatusHud } from '../../public/js/status-hud.js';
 
 const mutante = process.argv.find(arg => arg.startsWith('--mutante='))?.split('=')[1];
 async function moduloMutado(path, edits) {
@@ -52,12 +53,12 @@ const { OperacaoFlavio } = modeEdits
   : await import('../../public/js/mode_operacao_flavio.js');
 
 // Régua independente: roda HUD e transições reais, sem renderer ou rede humana.
-const el = Object.fromEntries(['hud','hpNum','hpFill','ammoWeaponArt','ammoMag','ammoRes','ammoBars','roundTime','roundsRow','scoreP','scoreB','prot','protCount','scope'].map(k => [k, mkEl('div')]));
+const el = Object.fromEntries(['hud','hpNum','hpFill','ammoWeaponArt','ammoMag','ammoRes','ammoBars','weaponName','roundTime','roundsRow','scoreP','scoreB','prot','protCount','scope'].map(k => [k, mkEl('div')]));
 const vip = { team: 'B', pos: new THREE.Vector3(), _meshWeapon: 'knife' };
 const result = [];
 const game = {
   online: true, dedicated: false, time: 10, timeLeft: 305, state: 'live',
-  bots: [vip], el, playerTeam: 'B', player: { hp: 100, kills: 0, weapon: 'knife', alive: true, protUntil: 0 },
+  bots: [vip], el, hud: { status: new StatusHud(el) }, playerTeam: 'B', player: { hp: 100, kills: 0, weapon: 'knife', alive: true, protUntil: 0 },
   world: { escortPath: [{ x: 0, z: 0 }, { x: 0, z: 4 }, { x: 0, z: 8 }], groundHeightAt: () => 0,
     objectivePlane: { position: new THREE.Vector3(0, .08, 55) } },
   roundsWon: { E: 0, B: 0 }, roundNum: 1, roundsMax: 3, roundsToWin: 2,
@@ -65,6 +66,7 @@ const game = {
   sfx: new Proxy({}, { get: () => () => false }),
   _trocarPersonagem() {}, _syncRemoteWeapon() {}, _updateWeaponHud() {}, _updateKillSequenceHud() {},
   _updateArmaduraHud: Game.prototype._updateArmaduraHud,
+  _quadroDoRelogio: Game.prototype._quadroDoRelogio, _municaoInfinita: () => false,
   _uiV3: () => false, _teamTag: t => t, _plaqueta() {}, _teamColor: () => '#fff',
   _radioUi() {}, _teamName: t => t, _voiceKey: t => t, _roundWinnerVoice() {}, _ensureDolly() {},
   _showScoreboard() {}, _banner() {}, _resultadoDaRodada: (...args) => result.push(args),
