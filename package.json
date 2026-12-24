@@ -833,6 +833,7 @@
     "eval:social-profile-route": "node tools/eval/profile-card-route.mjs",
     "//eval:home-faq-maps": "A resposta de mapas do FAQ da home (PT, EN e JSON-LD) diz quantos são e nomeia todos os mapas da vitrine /mapas. BASE obrigatório.",
     "eval:mp-proximo": "node tools/eval/mp-proximo-check.mjs",
+    "eval:mp-reconexao": "node tools/eval/mp-reconexao-check.mjs && for m in atropela ignora-sala sem-prazo culpa-quem-entra insiste-fora desiste-cedo solta-a-trava sessao-errada queda-por-cima; do node tools/eval/mp-reconexao-check.mjs --mutante=$m >/dev/null 2>&1; [ $? -eq 1 ] || exit 1; done",
     "eval:hub-about-links": "node tools/eval/hub-about-links-browser.mjs && ! node tools/eval/hub-about-links-browser.mjs --mutante=paginas-fora && ! node tools/eval/hub-about-links-browser.mjs --mutante=secao-jogar && ! node tools/eval/hub-about-links-browser.mjs --mutante=mailto-aba",
     "eval:hub-factions": "node tools/eval/hub-factions-browser.mjs && ! node tools/eval/hub-factions-browser.mjs --mutante=lista-fixa && ! node tools/eval/hub-factions-browser.mjs --mutante=brasoes-58",
     "//eval:hub-profile-links": "Perfil de jogador clicado dentro do lobby (ranking, link ?perfil=) abre na COMUNIDADE do hub, sem sair do jogo. APIs simuladas. BASE obrigatório.",
