@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { assetUrl } from './data/asseturl.js';
 import { LOOK } from './look.js';
 import { ehBaixa } from './mapquality.js';
+import { uvEmMetros } from './map_brasilia_hd_chao.js';
 
 const PASTA = 'models/brasilia-hd/';
 const PECAS = [
@@ -13,6 +14,17 @@ const PECAS = [
   'palmeira-imperial.glb', 'palmeira-imperial-medio.glb', 'arvore-cerrado.glb', 'arvore-cerrado-medio.glb', 'arvore-cerrado-b.glb', 'arvore-cerrado-b-medio.glb', 'arvore-mata-a-medio.glb', 'arvore-mata-a-longe.glb', 'arvore-mata-b-medio.glb', 'arvore-mata-b-longe.glb', 'cinturao.glb',
 ];
 export const MANCHA = 'models/brasilia-hd/kit/chao-mancha.webp';
+
+/* Pedra que saiu do Blender com a textura esticada: metros por ladrilho, para a placa ficar do tamanho das outras. */
+const LADRILHO = { 'espaco-lucio-costa': { marmore: 7 }, 'casa-cha': { marmore: 7 }, 'muro-granito': { granito: [3, 3.8], marmore: 7 }, congresso: { granito: 4, marmore: 14 } };
+export function acerta(id, cena) {
+  cena.updateMatrixWorld(true);
+  cena.traverse((o) => {
+    if (!o.isMesh) return; const metros = LADRILHO[id]?.[o.material.name];
+    if (metros) uvEmMetros(o.geometry, metros, o.matrixWorld);
+  });
+  return cena;
+}
 
 let acervo = null, preparo = null;
 export const acervoPronto = () => acervo;
@@ -33,7 +45,7 @@ async function baixaAcervo() {
   const tenta = (arquivo, guarda) => guarda.catch((erro) => console.warn('[brasilia-hd]', arquivo, erro));
   await Promise.all([
     tenta('ceu', imagens.loadAsync(LOOK.praca_poderes_hd.sky).then((t) => { ceu = t.image; t.dispose(); })),
-    ...PECAS.map((arquivo) => tenta(arquivo, leitor.loadAsync(assetUrl(`${PASTA}${arquivo}`)).then((g) => { g.scene.updateMatrixWorld(true); cenas.set(arquivo.slice(0, -4), g.scene); }))),
+    ...PECAS.map((arquivo) => tenta(arquivo, leitor.loadAsync(assetUrl(`${PASTA}${arquivo}`)).then((g) => { const id = arquivo.slice(0, -4); cenas.set(id, acerta(id, g.scene)); }))),
     ...[...pedidos].map(([arquivo, cor]) => tenta(arquivo, imagens.loadAsync(assetUrl(arquivo)).then((t) => {
       t.wrapS = t.wrapT = THREE.RepeatWrapping; t.flipY = false; t.anisotropy = 8; t.name = `hd-${arquivo.split('/').pop()}`;
       if (cor) t.colorSpace = THREE.SRGBColorSpace;

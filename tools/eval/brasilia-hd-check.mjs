@@ -13,16 +13,21 @@
  *   C11 longas    linhas de tiro livres acima de 120 m entre pontos andáveis a cada 3 m
  *   C12 mastros   mastro e pano de cada bandeira não atravessam o teto
  *   C13 salões    o remendo do vidro e do piso polido pega no shader do Three da casa
+ *   C14 ladrilho  pedra das peças prontas sem textura esticada: até 10% da área com um lado 2x o outro
  *
  * Referência de C1: brasilia-hd-maquete.json, gerado por brasilia-hd-maquete.mjs. Os números de
  * C3 e C6 são os da planta (folhas/planta-a.svg da mesma maquete). O piso de C10 é o meio entre
  * as duas plantas medidas: 7,9% com as bandeiras em linha no centro, 48,3% com uma por rota.
+ * O teto de C14 separa as peças aprovadas (STF e Planalto, 0 a 2%) das que o juiz viu riscadas (21 a 99%).
  * O teto de C11 é o meio entre 14.604 linhas com os oito muros e 24.672 sem os seis de sniper.
  *
  *   node tools/eval/brasilia-hd-check.mjs [--mutante=<nome>]   o mutante sai 0 se a cláusula acendeu */
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { THREE, MAPS, initTextures, bootGame } from './harness.mjs';
 import { saloes } from '../../public/js/map_brasilia_hd_saloes.js';
+import { acerta } from '../../public/js/map_brasilia_hd_pecas.js';
+import { GLTFLoader } from '../../public/vendor/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from '../../public/vendor/meshopt_decoder.module.js';
 import { NASCIMENTOS, CAVAS, MUROS_FORA_DA_PLANTA } from '../../public/js/map_brasilia_hd_lugares.js';
 
 const ID = 'praca_poderes_hd', REFERENCIA = 'praca_poderes';
@@ -30,7 +35,7 @@ const TOL = 0.3, PLANO = { oeste: 219, centro: 184, leste: 232 }, VISADA_MAX = 1
 const TETO_CHAMADAS = 60, TETO_TRIANGULOS = 60000, DT = 1 / 60;
 const MUTANTES = {
   'lugar-deslocado': 'C1', 'giro-trocado': 'C1', 'escada-fechada': 'C2', 'nascer-preso': 'C2', 'rota-esticada': 'C3', 'bandeira-deslocada': 'C3',
-  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9', 'bandeiras-no-eixo': 'C10', 'muros-no-chao': 'C11', 'mastro-inteiro': 'C12', 'three-trocado': 'C13',
+  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9', 'bandeiras-no-eixo': 'C10', 'muros-no-chao': 'C11', 'mastro-inteiro': 'C12', 'three-trocado': 'C13', 'pedra-esticada': 'C14',
 };
 const MUTANTE = (process.argv.find((a) => a.startsWith('--mutante=')) || '').slice(10);
 if (MUTANTE && !MUTANTES[MUTANTE]) { console.error(`mutante desconhecido: ${MUTANTE}`); process.exit(2); }
@@ -323,4 +328,26 @@ const compila = (m) => {
 const piso = compila(salas.pisoDo('respawn-stf')), vidro = compila(salas.blindagem('respawn-stf').mat);
 const pegou = { mundo: [piso, vidro].every((s) => /vNoMundo = \(modelMatrix/.test(s.vertexShader)), sala: /textureCubeUV\( envMap, raioNaCaixa\(/.test(piso.fragmentShader), cor: (piso.fragmentShader.match(/neutra\( textureCubeUV/g) || []).length === 2, vidro: /outgoingLight \*= mix/.test(vidro.fragmentShader) };
 cobra('C13', Object.values(pegou).every(Boolean), `remendos que não pegaram: ${Object.keys(pegou).filter((k) => !pegou[k]).join(', ') || 'nenhum'}`);
+
+/* ---------- C14 ---------- */
+const PEDRA = /^(granito|granito-claro|marmore|marmore-polido)$/, PASTA_HD = new URL('../../public/models/brasilia-hd/', import.meta.url), esticadas = [];
+await MeshoptDecoder.ready;
+for (const arquivo of readdirSync(PASTA_HD).filter((f) => f.endsWith('.glb'))) {
+  const id = arquivo.slice(0, -4), b = readFileSync(new URL(arquivo, PASTA_HD)), leitor = new GLTFLoader(); leitor.setMeshoptDecoder(MeshoptDecoder);
+  const { scene } = await leitor.parseAsync(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), '');
+  const cena = MUTANTE === 'pedra-esticada' ? scene : acerta(id, scene), soma = {}; cena.updateMatrixWorld(true);
+  cena.traverse((o) => {
+    if (!o.isMesh || !PEDRA.test(o.material.name)) return;
+    const p = o.geometry.attributes.position, uv = o.geometry.attributes.uv, i = o.geometry.index, s = (soma[o.material.name] ||= [0, 0]), V = [0, 1, 2].map(() => new THREE.Vector3());
+    for (let t = 0; t < i.count; t += 3) {
+      const k = [0, 1, 2].map((j) => i.getX(t + j)); k.forEach((v, j) => V[j].fromBufferAttribute(p, v).applyMatrix4(o.matrixWorld));
+      const e1 = V[1].clone().sub(V[0]), e2 = V[2].clone().sub(V[0]), area = e1.clone().cross(e2).length() / 2, [a, b1, c, d] = [uv.getX(k[1]) - uv.getX(k[0]), uv.getY(k[1]) - uv.getY(k[0]), uv.getX(k[2]) - uv.getX(k[0]), uv.getY(k[2]) - uv.getY(k[0])], det = a * d - b1 * c;
+      if (area < 1e-6) continue; s[0] += area;
+      const u = e1.clone().multiplyScalar(d).addScaledVector(e2, -b1).length(), v = e2.clone().multiplyScalar(a).addScaledVector(e1, -c).length();
+      if (Math.abs(det) < 1e-12 || Math.max(u / v, v / u) > 2) s[1] += area;
+    }
+  });
+  for (const [m, [tudo, ruim]] of Object.entries(soma)) if (ruim / tudo > 0.1) esticadas.push(`${id}/${m} ${(100 * ruim / tudo).toFixed(0)}%`);
+}
+cobra('C14', !esticadas.length, `pedra esticada: ${esticadas.join(', ') || 'nenhuma'}`);
 encerra();

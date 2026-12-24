@@ -14,18 +14,9 @@ import { panoDaBandeira, chamaDaPira, texturaBandeira } from './map_brasilia_hd_
 const NIVEIS = ['', '-medio', '-medio'];
 const topo = (v, extra = 0) => ({ x0: v.x0, x1: v.x1, z0: v.z0, z1: v.z1, y: v.y1 + extra });
 
-/* Volume reto que fica: o material do kit entra com o ladrilho em metros, pelo lado que a face olha. */
+/* Volume reto que fica: material do kit e o lado do ladrilho em metros. */
 const PANO = { piso: 'chao-laje-clara', branco: 'marmore', baixo: 'marmore', escuro: 'granito', madeira: 'madeira', sebe: 'sebe', bronze: 'bronze-candangos' };
-const METROS = { marmore: 3, granito: 2.4, madeira: 1.8, sebe: 1.5, 'bronze-candangos': 2, 'chao-laje-clara': 4, 'chao-guia': 1 };
-export function uvEmMetros(geo, metros) {
-  const p = geo.attributes.position, n = geo.attributes.normal, uv = new Float32Array(p.count * 2);
-  for (let k = 0; k < p.count; k++) {
-    const nx = Math.abs(n.getX(k)), ny = Math.abs(n.getY(k)), nz = Math.abs(n.getZ(k)), x = p.getX(k), y = p.getY(k), z = p.getZ(k);
-    const [u, v] = ny >= nx && ny >= nz ? [x, z] : nx >= nz ? [z, y] : [x, y];
-    uv[2 * k] = u / metros; uv[2 * k + 1] = v / metros;
-  }
-  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-}
+const METROS = { marmore: 7, granito: 3, madeira: 1.8, sebe: 1.5, 'bronze-candangos': 2, 'chao-laje-clara': 4, 'chao-guia': 1 };
 
 export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm }) {
   const kit = kitDeMateriais(acervo, ambiente), por = Object.fromEntries(lugares.map((l) => [l.id, l]));
