@@ -36,6 +36,7 @@ eval:tpguardamao
 eval:tpcotovelo
 eval:tpquadril180
 eval:tpporte
+eval:authored-transition:poses
 eval:ci-sem-dono
 eval:mutantes-do-diff
 eval:camadas
