@@ -38,6 +38,8 @@
    - PT24 câmera de quem joga: pixels da arma em 768x512 pelas funções do jogo (_updatePlayerTP e a câmera), contra o `?porte=0` medido na mesma rodada.
      Os giros valem só nesse corpo: no dos outros, o braço direito do parado é o do clipe. Eles não somam: sem a marca que devolve a pose do
      clipe, o corpo caído derivava 0,021° em 20 s; corte no meio, 0,01°.
+   - PT25 quem joga em 3ª pessoa: mira aberta ou tiro há menos de 1,5 s (o prazo do corpo remoto em netgame.js) põe a arma no olho. As duas poses medem 10 cm e
+     0°, e 35 cm e 43°; os cortes (20 cm e 5°, 25 cm e 11,5°) ficam entre elas. Nasceu do fuzil que continuava baixo com a mira aberta.
    - PT26 os alvos de forma da mão são só do corpo com postura: a malha é a mesma em todos os mandrakes, inclusive no de quem troca de arma, e o
      three para o quadro inteiro (WebGLMorphtargets.update) quando a geometria tem alvos e o corpo não tem pesos.
    - PT27 a postura nasce ligada; `?porte=0` volta ao jogo de antes, e sem o passo 1 os outros não ligam (nasceu PT15).
@@ -84,7 +86,7 @@ const PORTE = 'js/porte3p.js', GLB = 'js/glbchars.js', RECARGA = 'js/porte-recar
 const MUTANTES = {
   'arma-solta': ['PT1', PORTE, 'return this.k >= 1 ? regra :', 'return true ? regra :'],
   'mira-lenta': ['PT2', PORTE, "|| 50) / 1000", '|| 250) / 1000'],
-  'tiro-mudo': ['PT2', PORTE, ' || c.shooting || ', ' || '],
+  'tiro-mudo': ['PT2', PORTE, ' || this._desdeTiro < TIRO_SEGURA_S || ', ' || '],
   'parado-mirando': ['PT3', PORTE, "? 'idle_mira' : this.baixa) : padrao", "? 'idle_mira' : 'idle_mira') : padrao"],
   'corrida-de-mira': ['PT3', PORTE, 'vel > SPRINT_MIN', 'vel > 99'],
   'mao-aberta': ['PT4', PORTE, 'morphTargetInfluences.fill(1)', 'morphTargetInfluences.fill(0)'],
@@ -124,6 +126,9 @@ const MUTANTES = {
   'jogo-nao-avisa': ['PT24', JOGO, 'tp.ctrl.proprio = true;', ''],
   'giro-soma': ['PT24', PORTE, '.multiply(_q2.invert()));\n    });\n    c._tpFrontPoseAtiva = true;', '.multiply(_q2.invert()));\n    });'],
   'todos-abrem': ['PT24', PORTE, 'if (!c.proprio || !this._camada) return;', 'if (!this._camada) return;'],
+  'mira-so-em-1a': ['PT25', JOGO, 'tp.ctrl.mirando = p.scoped;', ''],
+  'mira-surda': ['PT25', PORTE, '|| !!c.mirando ', ''],
+  'tiro-esquecido': ['PT25', PORTE, 'TIRO_SEGURA_S = 1.5;', 'TIRO_SEGURA_S = 0.2;'],
   'malha-dividida': ['PT26', MAOS_JS, 'const g = Object.assign(new THREE.BufferGeometry(), {', 'const g = Object.assign(geo, {'],
   'coronha-longe': ['PT28', PORTE, 'gun.position.copy(this.encaixe?.punho || PUNHO).negate();', 'gun.position.copy(PUNHO).negate().add(new THREE.Vector3(0, 0, 0.07));'],
   'agachado-antigo': ['PT40', PORTE, 'sprint_rifle|crouch|crouchwalk)$/;', 'sprint_rifle)$/;'],
@@ -253,10 +258,10 @@ regra('PT3', ciclo >= 518, `correndo a 5,35 m/s, ciclo de ${ciclo.toFixed(0)} ms
 { const m = naCorrida.reduce((a, b) => a + b) / naCorrida.length, faixa = Math.max(...naCorrida) - Math.min(...naCorrida);
   regra('PT10', m >= 15 && faixa <= 4.1, `correndo, o cano sobe ${m.toFixed(1)}° na tela da prancha (prancha 24,9°, corte 15°) e balança ${faixa.toFixed(1)}° no ciclo (prancha 1,1°, corte 4,1°)`); }
 const cruzaSprint = cruza(); dedoSprint.push(...dedoAteArma('Left', GUARDA));
-// PT2: tiro no meio da corrida, contra a direção em que o cano assenta mirando; o coice é o mesmo do jogo de hoje
+// PT2: tiro no meio da corrida, contra a direção em que o cano assenta mirando; o coice é o mesmo do jogo de hoje. Entre um tiro e outro a corrida volta, 1,5 s depois
 const tiroCorrendo = (m) => { const passo = (n, a, f) => { for (let i = 0; i < n; i++) { m.c.update(DT, 1, a, 5.35, false, 0); m.c.group.updateMatrixWorld(true); f?.(); } }, dir = () => new m.THREE.Vector3(0, 0, 1).transformDirection(m.c.ikL.gun.matrixWorld), alvo = new m.THREE.Vector3();
   passo(120, true); passo(40, true, () => alvo.add(dir())); alvo.normalize(); const e = [];
-  for (const n of [70, 76, 82, 88, 94, 100]) { passo(n, false); const l = [dir().angleTo(alvo) * G]; m.c.shoot(); passo(24, false, () => l.push(dir().angleTo(alvo) * G)); e.push(l); } return e[0].map((_, i) => Math.max(...e.map((l) => l[i]))); };
+  for (const n of [160, 166, 172, 178, 184, 190]) { passo(n, false); const l = [dir().angleTo(alvo) * G]; m.c.shoot(); passo(24, false, () => l.push(dir().angleTo(alvo) * G)); e.push(l); } return e[0].map((_, i) => Math.max(...e.map((l) => l[i]))); };
 const curva = (l) => l.slice(0, 7).map((x, i) => `${(i * 1000 / 60).toFixed(0)}ms ${x.toFixed(1)}°`).join(' ');
 const pior = tiroCorrendo({ THREE, c }), coice = tiroCorrendo(await monta('?porte=0'));
 // PT11 e PT12: parado, andando e correndo com alvo, e no tiro parado
@@ -413,6 +418,11 @@ regra('PT6', fora.every(([, p]) => p === false), `fora da prova: ${fora.map(([n,
     for (const v of [0, 2.4, 5.35]) { for (let i = 0; i < 150; i++) b.update(DT, v > 0.05 ? 1 : 0, alvo, v, false, 0); b.group.updateMatrixWorld(true); l.push(Math.asin(new T.Vector3(0, 0, 1).transformDirection(arma.matrixWorld).y) * G); } return l; };
   const mira = await canos(() => {}, true), remoto = await canos((b) => { b.miraDesconhecida = true; }, false), dif = remoto.map((x, i) => Math.abs(x - mira[i]));
   regra('PT39', Math.max(...dif) <= 3, `remoto sem mira no snapshot, o cano fica a ${dif.map((x) => x.toFixed(1)).join('/')}° da pose de mira parado, andando e correndo (≤3)`); }
+// PT25: a arma sobe ao olho de quem joga com a mira aberta e fica lá 1,5 s depois do tiro; fora disso fica baixa
+{ const m = await monta(`?porte=${arg('porte', '1234')}`), g = jogador(m), V3 = () => new m.THREE.Vector3(), l = [], quer = [0, 1, 1, 0, 1, 0];
+  const le = () => l.push([(m.c.headBone.getWorldPosition(V3()).y - m.c.ikL.gun.getWorldPosition(V3()).y) * 100, -Math.asin(V3().set(0, 0, 1).transformDirection(m.c.ikL.gun.matrixWorld).y) * G]);
+  g.anda(200); le(); g.player.scoped = true; g.anda(7); le(); g.anda(120); le(); g.player.scoped = false; g.anda(30); le(); m.c.shoot(); g.anda(84); le(); g.anda(36); le();
+  regra('PT25', l.every(([y, d], i) => (quer[i] ? y < 20 && d <= 5 : y > 25 && d >= 11.5)), `parado / 117 ms e 2 s de mira aberta / fechada / 1,4 s e 2 s depois do tiro, a arma de quem joga fica ${l.map(([y, d]) => `${y.toFixed(0)}cm ${d.toFixed(0)}°`).join(' · ')} abaixo da cabeça e cano para baixo (no olho <20 e ≤5; baixa >25 e ≥11,5)`); }
 // PT26: um mandrake com outra arma, montado antes, ao lado do que leva a AK
 { const m = await monta(`?porte=${arg('porte', '1234')}`, 'mandrake', 'ak', 'deagle'), alvos = (k) => { const l = []; k.group.traverse((o) => { if (o.isSkinnedMesh) l.push([o.geometry.morphAttributes.position?.length || 0, o.morphTargetInfluences?.length || 0]); }); return l; }, dele = alvos(m.outro), meu = alvos(m.c);
   regra('PT26', dele.length > 0 && dele.every(([g]) => g === 0) && meu.every(([g, p]) => g === p), `no mandrake com outra arma ao lado, a malha tem ${dele.map(([g, p]) => `${g} alvos para ${p} pesos`).join(', ')} (0 alvos); na da prova, ${meu.map(([g, p]) => `${g} para ${p}`).join(', ')}`); }

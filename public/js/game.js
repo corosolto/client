@@ -4921,6 +4921,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
       tp.ctrl.setMantle?.(p.mantle ? p.mantleF : null);
       tp.ctrl.setAr?.(p.grounded === false);
       tp.ctrl.aimPitch = p.pitch;
+      tp.ctrl.mirando = p.scoped;
       tp.ctrl.granada?.(p.nade);
       tp.ctrl.proprio = true;   // braço mais aberto só aqui: as costas tapavam a arma (PT24)
       const back = -(p.vel.x * Math.sin(p.yaw) + p.vel.z * Math.cos(p.yaw)) < -0.25;

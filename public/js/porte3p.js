@@ -19,6 +19,7 @@ export const porteCurtoLigado = (def, skin, arma) => PORTE_NA_URL && !skin && de
 
 export const MIRA_ENTRA_S = (parseFloat(qp.get('mirams')) || 50) / 1000;   // cano no alvo depois do tiro
 const MIRA_SAI_S = 0.25, BRACO_ENTRA_S = 0.1;
+const TIRO_SEGURA_S = 1.5;   // o prazo que netgame.js já usa no corpo remoto
 const FASE_RUN_SPRINT = 0;
 const RECARGA_ENTRA_S = 0.2, RECARGA_SAI_S = 0.2;
 const SPRINT_REF = 5.7392;      // m/s do clipe no corpo de referência (catálogo da biblioteca)
@@ -110,7 +111,7 @@ export class Porte3P {
   antes(temAlvo) {
     const c = this.ctrl; if (this._quadril) { c.torso.hips.position.copy(this._quadril); this._quadril = null; }
     if (c.shooting && c._shootUntil !== this._tiro) { this._tiro = c._shootUntil; this._desdeTiro = 0; }
-    this._mira = !!temAlvo || c.shooting || !!c.miraDesconhecida;   // sem saber se ele mira, a arma fica erguida: quem está na frente precisa ver
+    this._mira = !!temAlvo || !!c.mirando || this._desdeTiro < TIRO_SEGURA_S || !!c.miraDesconhecida;   // sem saber se ele mira, a arma fica erguida: quem está na frente precisa ver
   }
 
   parado(padrao) { return this.pronto && liga(2) && this.ctrl.actions[this.baixa] ? (this._mira && !this.recarregando ? 'idle_mira' : this.baixa) : padrao; }
@@ -140,7 +141,7 @@ export class Porte3P {
     if (alvo !== this._para) { this._de = this.k; this._para = alvo; this._t = 0; this._dur = alvo ? (this._mira ? MIRA_ENTRA_S : MIRA_SAI_S) : (this.recarregando ? RECARGA_ENTRA_S : MIRA_SAI_S); }
     this._t += dt;
     this.k = this._de + (this._para - this._de) * (this._para ? freia(this._t / this._dur) : suave(this._t / this._dur));
-    this.kRecarga = 0; this.kEsq = 0; this._relogio = (this._relogio || 0) + dt;
+    this.kRecarga = 0; this.kEsq = 0; this._relogio = (this._relogio || 0) + dt; this._desdeTiro += dt;
     this._emPe = Math.max(0, Math.min(1, this._emPe + (EM_PE.test(nome) && !c.dead && !c.emotando ? dt : -dt) / RECARGA_ENTRA_S));
     this._braco = Math.min(this.k, (this._braco ?? 1) + dt / BRACO_ENTRA_S);
     const mirando = this.kMira = this._deMira ? freia(this._braco, 2) * suave(this._emPe) : 0;
