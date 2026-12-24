@@ -388,10 +388,14 @@ const acrescimos = lugar('acrescimos', [0, 0, 0], (l) => {
 const murosDoEixo = lugar('muros-do-eixo', [0, 0, 0], (l) => {
   for (const [cx, cz] of [[2, -18], [-2, 18]]) muroGranito(l, cx, cz, 7, 0.6);
 });
+/* Fora da planta A: onde uma busca gulosa cortou mais linhas livres acima de 120 m sem fechar rota. */
+const murosDeSniper = lugar('muros-de-sniper', [0, 0, 0], (l) => {
+  for (const [cx, cz] of [[-4, -32], [4, 32], [-16, -26], [16, 26], [14, -50], [-14, 50]]) muroGranito(l, cx, cz, 8, 0.6);
+});
 
 export const LUGARES = Object.freeze([
   terreno, vias, jardins, sebes, muros, barreiras, bancos, canteiros, guaritas, barracas, onibus, luminarias, palmeiras, arvores, espelhos,
-  candangos, justica, pombal, museu, casaDeCha, lucioCosta, planalto, respawnPlanalto, stf, respawnStf, congresso, panteao, pira, mastro, acrescimos, murosDoEixo,
+  candangos, justica, pombal, museu, casaDeCha, lucioCosta, planalto, respawnPlanalto, stf, respawnStf, congresso, panteao, pira, mastro, acrescimos, murosDoEixo, murosDeSniper,
 ]);
 
 export const NASCIMENTOS = Object.freeze({
