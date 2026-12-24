@@ -257,7 +257,8 @@ a regra do cano só vale para mirar e atirar.
 - **Câmera de quem joga:** só no próprio corpo (`ctrl.proprio`) o braço direito abre alguns graus, para as
   costas não taparem a arma. Os outros jogadores não veem esse giro.
 - **Mão fechada:** alvos de forma feitos para a malha da mão do mandrake (`js/porte-maos.js`), porque ela não
-  tem osso de dedo. Em outra mão os mesmos números abrem ou rasgam os dedos.
+  tem osso de dedo. Em outra mão os mesmos números abrem ou rasgam os dedos. A do gatilho fecha em volta do
+  punho, com o polegar do outro lado e o indicador reto: PT36, PT37 e, no lobby, LG7.
 
 Fica desligada por padrão porque o jogador remoto só conta como mirando depois de atirar: quem tem você na
 mira sem ter atirado apareceria de cano baixo. `?porte=1234t` liga em todos os corpos e armas longas com os números do

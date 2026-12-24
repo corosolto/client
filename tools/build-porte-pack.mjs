@@ -56,8 +56,8 @@ function grava(nome, b, dur, pose) {
 const mao = (m) => `dobra ${m.dobra.toFixed(0)}° torce ${m.torce.toFixed(0)}° (falta ${(m.falta * 100).toFixed(1)} cm, cotovelo ${m.cotovelo.toArray().map((x) => (x * 100).toFixed(0)).join(',')})`;
 const conta = (nome, d, e) => console.log(`${nome}: pulso direito ${mao(d)}; esquerdo ${mao(e)}`);
 const COLUNA = ['Spine02', 'Spine01', 'Spine'], CABECA = ['neck', 'Head'], TRONCO = new Set([...COLUNA, ...CABECA]);
-// a arma na mão, lida do idle mirando com o cano na regra do jogo (6° para cima, 4° para a esquerda)
-const PEGADA = (() => { const b = boneco(); b.poe(CLIPES.idle_mira, 0.5); return b.rot('RightHand').invert().multiply(arma(6, 4)); })();
+// a arma na mão: o inverso do giro da mão direita no punho da AK, com o nó do indicador na quina de trás dele (PT36)
+const PEGADA = Q().set(0.431, 0.568, 0.389, 0.583).normalize().invert();
 
 // rosto nivelado para a frente: a orientação da cabeça no repouso
 const CABECA_RETA = boneco().rot('Head');
@@ -220,6 +220,6 @@ fs.writeFileSync('public/models/anims/porte.SOURCES.md', `# SOURCES — models/a
   + `| sprint_rifle | mixamo/loose/right-cover-sneak-w-rifle | de onde partem ombros e braços, com o fuzil atravessado |\n`
   + `| idle_baixo, recarga, vitrine | mixamo/loose/stop-walking-with-rifle, quadro de ${QUADRO_BAIXO_S} s | pés, quadril e tronco |\n`
   + `| idle_baixo, idle_mira, vitrine | mixamo/pro-rifle-pack/idle | respiração do tronco |\n`
-  + `| idle_mira | mixamo/pro-rifle-pack/idle-aiming | corpo mirando e a pegada da mão direita |\n\n`
+  + `| idle_mira | mixamo/pro-rifle-pack/idle-aiming | corpo mirando |\n\n`
   + `Braços, cabeça e a posição da arma são compostos em \`tools/porte-pose.mjs\` sobre as pranchas aprovadas.\n\n` + LICENCAS.split('\n').filter((l) => !l.includes('ual/*')).join('\n'));
 console.log(`PORTE-PACK ✓ ${nomes.join(', ')}, ${bytes} bytes`);

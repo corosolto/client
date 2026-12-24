@@ -697,6 +697,7 @@ void moduleSequencingReady.then(() => {
 // Toca só nas telas de menu; some quando a partida começa e volta no retorno.
 const menuMusica = criaMusicaDoMenu({
   ajustes: settings, salvaAjustes: saveSettings, versao: VERSION, pronta: moduleSequencingReady,
+  catalogo: () => sfxReady.then(() => sfx.pack?.menuMusic),
   splashPronta: () => _splashReady, escolheu: (faixa) => _pick('musica', faixa),
 });
 // SPLASH DE BOOT ("pressione para entrar"): o gesto que sai da splash é GARANTIDO, então
@@ -4526,7 +4527,7 @@ const dprBase = MOBILE_AUTO ? 1 : renderer.getPixelRatio();
 function aplicaDegrau(i) {
   const d = DEGRAUS[i];
   renderer.setPixelRatio(dprBase * d.dpr);   // o composer acompanha (bloom.js, cp._dpr)
-  ajustaPos({ ssao: d.ssao, aa: d.aa, charmask: d.charmask });
+  ajustaPos({ msaa: d.msaa, ssao: d.ssao, aa: d.aa, charmask: d.charmask });
   definirSombraDegrau(d.sombra === 'baixa' ? 'baixa' : null);
   definirCorteVegetacao(d.mato ?? 1);
   game?.aplicarEfeitosAdaptativos?.(d.efeitos ?? 1);

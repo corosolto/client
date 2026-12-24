@@ -41,6 +41,19 @@ export function comPedraTorta(mat, mancha, sujeira) {
   return mat;
 }
 
+/* Gramado de fim de seca: tufos ainda verdes no meio do capim seco. Os dois tons saem do conceito (144, 128, 73 ao sol). */
+export function comGramado(mat, mancha, sujeira) {
+  comMancha(mat, mancha, sujeira); const antes = mat.onBeforeCompile;
+  mat.onBeforeCompile = (sh) => {
+    antes(sh);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', `float vivo = smoothstep(0.52, 0.84, 0.55 * texture2D(tMancha, vMundo / 13.0 + 0.21).r + 0.45 * texture2D(tMancha, vMundo.yx / 3.1).r), fio = texture2D(tMancha, vMundo / 0.83).r;
+      diffuseColor.rgb *= mix(vec3(1.12, 1.03, 0.78), vec3(0.72, 0.86, 0.5), vivo) * mix(1.0, 0.62 + 0.55 * fio, exp(-0.09 * length(vViewPosition)));
+      #include <roughnessmap_fragment>`);
+  };
+  mat.customProgramCacheKey = () => 'hd-gramado';
+  return mat;
+}
+
 function acumula() {
   const pos = [], uv = [], ind = [];
   return {

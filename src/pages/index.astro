@@ -134,7 +134,7 @@ twq('config', X_PIXEL_ID);
   } catch (e) { /* URL inválida: segue no padrão Treta Pop */ }
 })();
 </script>
-<script src={`/js/privacy-runtime.js?v=${JS_REV}`} is:inline></script>
+<script src={`/js/privacy-runtime.js?v=${V}-${JS_REV}`} is:inline></script>
 <link rel="stylesheet" href={`/social.css?v=${SOCIAL_CSS_REV}`} />
 <link rel="stylesheet" href={`/treta.css?v=${TRETA_CSS_REV}`} />
 <!-- Precisa rodar antes dos módulos para capturar falhas de boot; detalhes só com ?debug=1. -->
@@ -773,7 +773,6 @@ window.__GEO_LANG__ = (function () {
 <!-- O ICO tem recortes próprios por tamanho; regenere com tools/eval/canarinho-icon.mjs. -->
 <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href={`/map-preview.css?v=${V}-${JS_REV}`}>
 <link rel="stylesheet" href={`/style.css?v=${V}-${CSS_REV}`}>
 <script is:inline define:vars={{ TP_CSS }}>
 /* Folhas por tela da Treta Pop: depois do style.css na cascata, e só com a flag. */
@@ -1002,7 +1001,7 @@ if (document.documentElement.dataset.ui === 'v3') TP_CSS.arquivos.forEach(functi
   <div id="hub-quick" class="hub-modal" hidden={initialWindow !== 'confirmar'}>
     <div class="hub-modal-card" role="dialog" aria-modal="true" aria-labelledby="hub-quick-title">
       <header><small>ÚLTIMO CORTE</small><h2 id="hub-quick-title">PRONTO PRA TRETA?</h2><button id="hub-quick-close" type="button" aria-label="Fechar">ESC ✕</button></header>
-      <img id="hub-quick-map-img" src="/img/map-previews/praca_poderes.jpg" alt="">
+      <img id="hub-quick-map-img" src={`/img/map-previews/praca_poderes.jpg?v=${V}`} alt="">
       <div id="hub-quick-summary"></div>
       <button id="hub-quick-confirm" class="hub-cta" type="button">JOGAR AGORA ▸</button>
       <button id="hub-quick-change-map" type="button">OUTRO MAPA ▸</button>
@@ -1156,7 +1155,7 @@ if (document.documentElement.dataset.ui === 'v3') TP_CSS.arquivos.forEach(functi
            ficha da partida (modo · bots · armas) LIDA EM CIMA DA ARTE, não num form. -->
       <div class="map-picker">
         <button id="map-preview" type="button" aria-label="Ver mapa em tela cheia">
-          <img id="map-thumb" src="/img/map-previews/praca_poderes.jpg" alt="preview do mapa">
+          <img id="map-thumb" src={`/img/map-previews/praca_poderes.jpg?v=${V}`} alt="preview do mapa">
         </button>
         <button id="map-mode" type="button" title="Clique pra trocar entre ROUNDS e CAPTURE THE FLAG">ROUNDS</button>
         <span id="map-dots" aria-hidden="true"></span>
