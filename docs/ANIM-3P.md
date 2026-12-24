@@ -244,6 +244,8 @@ a regra do cano só vale para mirar e atirar.
   não pelo eixo do osso, que no mandrake nasce erguido.
 - **Recarga:** as batidas estão em `js/porte-recarga.js` e escalam para a duração que o jogo pede. O pente
   é a peça solta da malha da AK, separada na carga (`js/porte-pente.js`). A mão esquerda só o leva em LOD 0.
+- **Câmera de quem joga:** só no próprio corpo (`ctrl.proprio`) o braço direito abre alguns graus, para as
+  costas não taparem a arma. Os outros jogadores não veem esse giro.
 - **Mão fechada:** alvos de forma feitos para a malha da mão do mandrake (`js/porte-maos.js`), porque ela não
   tem osso de dedo. Em outra mão os mesmos números abrem ou rasgam os dedos.
 
