@@ -696,6 +696,7 @@ void moduleSequencingReady.then(() => {
 // Toca só nas telas de menu; some quando a partida começa e volta no retorno.
 const menuMusica = criaMusicaDoMenu({
   ajustes: settings, salvaAjustes: saveSettings, versao: VERSION, pronta: moduleSequencingReady,
+  catalogo: () => sfxReady.then(() => sfx.pack?.menuMusic),
   splashPronta: () => _splashReady, escolheu: (faixa) => _pick('musica', faixa),
 });
 // SPLASH DE BOOT ("pressione para entrar"): o gesto que sai da splash é GARANTIDO, então

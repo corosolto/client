@@ -7,7 +7,7 @@ const idDaFaixa = (url) => url.match(/([^/]+)\.\w+$/)?.[1] || 'desconhecida';
 
 /* Música das telas de menu: uma faixa aleatória por visita, dona do player, do botão e do
    laboratório `?menumusiclab=1`. Nada toca nem baixa antes do primeiro gesto (`entra`/`gesto`). */
-export function criaMusicaDoMenu({ ajustes, salvaAjustes, versao, pronta, splashPronta, escolheu }) {
+export function criaMusicaDoMenu({ ajustes, salvaAjustes, versao, pronta, catalogo, splashPronta, escolheu }) {
   const busca = new URLSearchParams(location.search);
   const revisao = busca.get('menumusiclab') === '1';
   const pedida = /^m(\d{2})$/.exec(busca.get('menutrack') || '');
@@ -21,13 +21,11 @@ export function criaMusicaDoMenu({ ajustes, salvaAjustes, versao, pronta, splash
   const semFade = () => { if (fade) { clearInterval(fade); fade = null; } };
   const botao = () => document.getElementById('hub-music-toggle');
 
-  void pronta.then(() => fetch(`/audio/manifest.json?v=${versao}`)
-    .then((resposta) => (resposta.ok ? resposta.json() : null))
-    .then((manifesto) => {
+  void pronta.then(() => catalogo()
+    .then((doPacote) => {
       if (revisao) return;
       const ativas = new Set(MENU_MUSIC_ACTIVE_IDS);
-      const lista = manifesto && Array.isArray(manifesto.menuMusic)
-        ? manifesto.menuMusic.filter((url) => ativas.has(idDaFaixa(url))) : null;
+      const lista = Array.isArray(doPacote) ? doPacote.filter((url) => ativas.has(idDaFaixa(url))) : null;
       if (!lista || !lista.length) return;
       const novas = lista.map((u) => (u.startsWith('/') ? u : `/${u}`));
       if (novas.join('|') === faixas.join('|')) return;
