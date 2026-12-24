@@ -15,6 +15,7 @@
 | `public/js/bots.js` | 7 | 1 |
 | `public/js/bot-tiro.js` | 181 | 15 |
 | `public/js/bot-cerebro.js` | 1160 | 5 |
+| `public/js/movimento.js` | 512 | 32 |
 | `public/js/main.js` | 5811 | 449 |
 | `public/js/glbchars.js` | 2187 | 157 |
 | `public/js/characters.js` | 1243 | 40 |
@@ -24,25 +25,25 @@
 
 ## Maiores métodos do `Game` — onde o conflito mora
 
-Os 15 maiores somam **3528 linhas (36% do código do `Game`)**. Método grande = PR irrevisável e merge conflitante.
+Os 15 maiores somam **3465 linhas (36% do código do `Game`)**. Método grande = PR irrevisável e merge conflitante.
 
 | Linhas | Início | Método | |
 |---:|---|---|---|
 | 1019 | `bot-cerebro.js:47` | `_updateBot()` | ⚠️ candidato a extração |
-| 657 | `game.js:760` | `constructor()` | 🔴 append-only |
-| 366 | `game.js:6688` | `_updatePlayer()` | ⚠️ candidato a extração |
-| 290 | `game.js:2934` | `_resetPositions()` |  |
-| 151 | `game.js:7069` | `_updatePickups()` |  |
-| 141 | `game.js:2335` | `_touchControls()` |  |
-| 136 | `game.js:6552` | `_moveEntity()` |  |
+| 657 | `game.js:727` | `constructor()` | 🔴 append-only |
+| 366 | `game.js:6072` | `_updatePlayer()` | ⚠️ candidato a extração |
+| 290 | `game.js:2760` | `_resetPositions()` |  |
+| 151 | `game.js:6453` | `_updatePickups()` |  |
+| 135 | `movimento.js:351` | `_moveEntity()` |  |
 | 134 | `bot-rota.js:233` | `_botCtf()` |  |
-| 108 | `game.js:6323` | `_updatePlayerTPCamera()` |  |
-| 101 | `game.js:4138` | `_tryShoot()` |  |
-| 98 | `game.js:7785` | `update()` | 🔴 append-only |
-| 86 | `game.js:5624` | `_initCTF()` |  |
-| 81 | `game.js:3328` | `_endMatch()` |  |
-| 80 | `game.js:3554` | `_switchTeam()` |  |
-| 80 | `game.js:6217` | `_ensurePlayerTP()` |  |
+| 108 | `game.js:5843` | `_updatePlayerTPCamera()` |  |
+| 101 | `game.js:3964` | `_tryShoot()` |  |
+| 98 | `game.js:7144` | `update()` | 🔴 append-only |
+| 86 | `game.js:5450` | `_initCTF()` |  |
+| 81 | `game.js:3154` | `_endMatch()` |  |
+| 80 | `game.js:3380` | `_switchTeam()` |  |
+| 80 | `game.js:5737` | `_ensurePlayerTP()` |  |
+| 79 | `game.js:3498` | `_ensureVmPrecisionQa()` |  |
 
 ## Tabela de CONFLITO — resolvida para as linhas de hoje
 
@@ -53,7 +54,7 @@ faixas disjuntas simultaneamente com zero conflito de conteúdo.
 | Frente | Faixas em `game.js` | Arquivos exclusivos |
 |---|---|---|
 | **ARMAS / VIEWMODEL** | `404–407` `516–610` `640–661` `1577–1864` `3687–3724` `3972–4073` `4145–4290` `4306–4321` `4486–4513` `5103–5132` `5207–5325` `5459–5476` | `public/js/vmattach.js` `public/js/springs.js` `public/js/weapons.js` `public/js/fparms.js` `public/js/handik.js` `public/js/recoil.js` `public/js/vmlab.js` |
-| **BOTS / JOGABILIDADE** | `235–235` `4507–4630` `5817–5835` `6688–7053` `7483–7497` | `public/js/bots.js` `public/js/bot-cerebro.js` `public/js/bot-rota.js` `public/js/bot-tiro.js` `public/js/bot-regras.js` |
+| **BOTS / JOGABILIDADE** | `4333–4456` `6072–6437` | `public/js/bots.js` `public/js/bot-cerebro.js` `public/js/bot-rota.js` `public/js/bot-tiro.js` `public/js/bot-regras.js` `public/js/movimento.js` |
 | **MAPAS / MUNDO** | `1520–1576` `2989–3276` `6052–6203` `7817–7972` | `public/js/maps.js` `public/js/mapprops.js` `public/js/map_brasilia.js` `public/js/map_havan.js` `public/js/map_piscina.js` `public/js/map_piscinao_ramos.js` `public/js/map_ferrovelho.js` |
 | **GRÁFICOS / FX** | `2024–2033` `2149–2187` `3572–3586` `5160–5198` `5384–5458` | `public/js/bloom.js` `public/js/textures.js` `public/js/vao.js` `public/js/stylize.js` `public/js/gpuparticles.js` |
 | **UI / HUD / MENU** | `1497–1544` `3552–3574` `3590–3599` `3615–3634` `4834–4834` `4884–4926` `9415–9423` `9463–9468` `9484–9501` | `public/js/main.js` `public/js/hud-partida.js` `public/js/radar.js` `public/js/lista-abates.js` `public/js/icones-arma.js` `public/js/menu-armas.js` `public/js/faixa-bandeiras.js` `public/js/status-hud.js` `public/js/placar.js` `public/js/arco-dano.js` `public/style.css` `src/pages/index.astro` |
@@ -89,11 +90,7 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 203 | `PAUSE_ARM_MS` | 3 |
 | 206 | `CHAT_PAUSA_GUARDA_MS` | 9 |
 | 216 | `confirmGate` | 7 |
-| 231 | `COLIDE_FOLGA` | 7 |
-| 323 | `MOVE_MUL` | 6 |
-| 330 | `MOVE2` | 4 |
-| 334 | `STEP_H` | 3 |
-| 349 | `EMPTY_COLLIDERS` | 5 |
+| 229 | `MANTLE` | 5 |
 | 354 | `RACK_OLD` | 4 |
 | 358 | `RACK_RETA` | 25 |
 | 383 | `REGEN` | 3 |
@@ -348,18 +345,6 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 6138 | `_updateCTF()` | 66 |
 | 6204 | `_ctfWin()` | 25 |
 | 6492 | `_updateCtfHud()` | 76 |
-| 6568 | `_collide()` | 19 |
-| 6587 | `_collideGrade()` | 25 |
-| 6612 | `_collideRot()` | 22 |
-| 6634 | `_mantleAlcance()` | 67 |
-| 6701 | `_mantleColliders()` | 10 |
-| 6711 | `_mantleAlcancavel()` | 12 |
-| 6723 | `_mantleTarget()` | 32 |
-| 6755 | `_beginMantle()` | 16 |
-| 6771 | `_stepMantle()` | 29 |
-| 6800 | `_freeSpot()` | 30 |
-| 6830 | `_retaAndavel()` | 20 |
-| 6850 | `_walkDepth()` | 16 |
 | 6866 | `_noteHit()` | 17 |
 | 6883 | `_deathFeedback()` | 45 |
 | 6928 | `_toggleCamView()` | 6 |
@@ -372,7 +357,6 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 7179 | `_updateCrosshairParallax()` | 46 |
 | 7225 | `_tpDeath()` | 55 |
 | 7280 | `_tpRevive()` | 20 |
-| 136 | 7300 | `_moveEntity()` |  |
 | 366 | 7436 | `_updatePlayer()` | ⚠️ candidato a extração |
 | 7802 | `_footstepSurface()` | 15 |
 | 156 | 7817 | `_updatePickups()` |  |
@@ -394,8 +378,6 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 8147 | `_spawnYaw()` | 8 |
 | 8155 | `_pickSpawn()` | 25 |
 | 8180 | `_respawnPlayer()` | 48 |
-| 8228 | `_losClear()` | 15 |
-| 8243 | `_raioBloqueado()` | 18 |
 | 8304 | `_teamMarkTex()` | 23 |
 | 8327 | `_makeTeamMark()` | 20 |
 | 8347 | `_trocarPersonagem()` | 19 |
@@ -482,6 +464,33 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 1019 | 8531 | `_updateBot()` | ⚠️ candidato a extração |
 | 1066 | `_updateBotNN()` | 73 |
 | 1139 | `_botShootNN()` | 21 |
+
+</details>
+
+<details><summary><strong>Índice completo de <code>movimento.js</code> (todos os símbolos)</strong></summary>
+
+| Linha | Símbolo | Linhas |
+|---:|---|---:|
+| 7 | `COLIDE_FOLGA` | 7 |
+| 15 | `MOVE_MUL` | 6 |
+| 21 | `WALK_MUL` | 4 |
+| 25 | `STEP_H` | 3 |
+| 41 | `comMovimento` | 16 |
+| 57 | `_collide()` | 19 |
+| 76 | `_collideGrade()` | 25 |
+| 101 | `_collideRot()` | 22 |
+| 123 | `_mantleAlcance()` | 67 |
+| 190 | `_mantleColliders()` | 10 |
+| 200 | `_mantleAlcancavel()` | 12 |
+| 212 | `_mantleTarget()` | 32 |
+| 244 | `_beginMantle()` | 16 |
+| 260 | `_stepMantle()` | 29 |
+| 289 | `_freeSpot()` | 30 |
+| 319 | `_retaAndavel()` | 20 |
+| 339 | `_walkDepth()` | 12 |
+| 136 | 7300 | `_moveEntity()` |  |
+| 486 | `_losClear()` | 15 |
+| 501 | `_raioBloqueado()` | 11 |
 
 </details>
 

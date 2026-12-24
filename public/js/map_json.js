@@ -15,7 +15,7 @@ const dentroColisorXZ = (c, x, z, margem = 0) => {
   return Math.abs(lx) < c.hx + margem && Math.abs(lz) < c.hz + margem;
 };
 
-// Degrau que o corpo sobe andando (game.js `_collide`/STEP_H) — o MESMO número que a
+// Degrau que o corpo sobe andando (movimento.js `_collide`/STEP_H) — o MESMO número que a
 // régua de mapa usa (map-check.mjs DEGRAU). É o critério de continuidade da navegação.
 const DEGRAU = 0.30;
 // Teto de inclinação de rampa: abaixo disto o corpo sobe sem engasgar E o grafo conecta

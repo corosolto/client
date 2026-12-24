@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 /* Probe do caminho real Game → AuthoredViewModels.update, em processo isolado.
    Aceitação por propriedade física (deslocamento, fase, lifecycle) — sem regex.
-   `--mutante=<nome>` / `--mutantes`: mesma aceitação sobre game.js mutado em
-   memória (data: URL); mutação que não aplica lança, nunca passa batida. */
+   `--mutante=<nome>` / `--mutantes`: mesma aceitação sobre o jogo mutado em
+   memória; mutação que não aplica lança, nunca passa batida. */
 process.env.SIM_QS = '?vmauthored=1&vmready=deagle,revolver&vmweapon=deagle,revolver38';
 const { bootGame, initTextures, seedRandom, renderer, sfx, CHARACTERS, PCHAR, THREE } = await import('./harness.mjs');
 const { makeNetcode } = await import('../../public/js/netgame.js');
+const { jogoCom } = await import('./lib/codigo-do-jogo.mjs');
 
 const SEED = 44031;
 const DT = 1 / 60;
@@ -41,9 +42,9 @@ function entradaSintetica(vm, key, comUtility = false) {
 }
 
 
-// Boot do game.js MUTADO: mesmos stubs do harness, módulo vindo de data: URL.
-async function bootMutado(fonte) {
-  const { Game } = await import(`data:text/javascript;base64,${Buffer.from(fonte).toString('base64')}`);
+// Boot do jogo MUTADO: mesmos stubs do harness, troca feita no módulo que tem o trecho.
+async function bootMutado(troca) {
+  const { Game } = await jogoCom([troca]);
   seedRandom(SEED);
   const def = CHARACTERS.find((c) => c.id === PCHAR) || CHARACTERS[0];
   const g = construirGame(() => new Game({
@@ -303,14 +304,8 @@ const MUTACOES = [
 
 const alvo = process.argv.find((a) => a.startsWith('--mutante='));
 if (alvo || process.argv.includes('--mutantes')) {
-  const { readFile } = await import('node:fs/promises');
-  const url = new URL('../../public/js/game.js', import.meta.url);
-  const source = await readFile(url, 'utf8');
   const mutar = async (nome, antes, depois) => {
-    if (source.split(antes).length !== 2) throw new Error(`MUTAÇÃO NÃO APLICOU: ${nome}`);
-    const fonte = source.replace(antes, depois)
-      .replace(/from '([^']+)'/g, (_, spec) => `from '${spec.startsWith('.') ? new URL(spec, url).href : import.meta.resolve(spec)}'`);
-    const g = await bootMutado(fonte);
+    const g = await bootMutado([antes, depois]);
     const r = aceitacao(g);
     return { name: nome, detected: !r.ok, failed: r.checks.filter((c) => !c.ok).map((c) => c.name) };
   };

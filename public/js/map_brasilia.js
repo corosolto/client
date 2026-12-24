@@ -109,7 +109,7 @@ export function buildBrasilia(scene, T) {
   }
   const col = (minX, maxX, minY, maxY, minZ, maxZ) => colliders.push({ minX, maxX, minY, maxY, minZ, maxZ });
   /* COLISOR GIRADO — BUG-21 ("o box do ônibus é como se fosse um quadrado, mas o ônibus está
-     em diagonal"). O motor agora testa no eixo do prop (game.js `_collideRot`); aqui só se
+     em diagonal"). O motor agora testa no eixo do prop (movimento.js `_collideRot`); aqui só se
      produz o objeto: a AABB CONSERVADORA do mundo (rejeição barata no motor, e o que todo
      consumidor antigo continua lendo) MAIS a caixa exata em espaço local.
      ry múltiplo de 90° NÃO vira colisor girado: ali a AABB já é exata (só troca w↔d) e
@@ -1390,7 +1390,7 @@ export function buildBrasilia(scene, T) {
        você andar perto e é como se fosse um quadrado, mas o ônibus está em diagonal, devia
        ser possível andar". 0,69 m é meio passo de parede fantasma, e meio passo se sente.
 
-       CORREÇÃO DEFINITIVA (esta): COLLIDER COM ROTAÇÃO NO MOTOR. `game.js/_collideRot`
+       CORREÇÃO DEFINITIVA (esta): COLLIDER COM ROTAÇÃO NO MOTOR. `movimento.js/_collideRot`
        testa no espaço local do prop, então a caixa aqui é UMA e é a lataria:
          parede invisível ........... 0,69 m -> **0,00 m** (o erro é zero por construção)
          bloqueio indevido .......... 9,4 m² -> 0,0 m²

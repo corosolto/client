@@ -45,7 +45,7 @@ const FRENTES = {
     consts: ['STATIC_CLASS', 'VM_FOV_DEFAULT', 'VM_OFF', 'VM_KNOB', 'GUNFEEL'],   // WEAPONS extraído p/ data/weapons.js (#305); REC_DEG movido p/ recoil.js (indexado por arquivo)
   },
   'BOTS / JOGABILIDADE': {
-    arquivos: ['public/js/bots.js', 'public/js/bot-cerebro.js', 'public/js/bot-rota.js', 'public/js/bot-tiro.js', 'public/js/bot-regras.js'],
+    arquivos: ['public/js/bots.js', 'public/js/bot-cerebro.js', 'public/js/bot-rota.js', 'public/js/bot-tiro.js', 'public/js/bot-regras.js', 'public/js/movimento.js'],
     simbolos: ['_losClear', '_damage', '_kill', '_updatePlayer', '_collide'],
     consts: ['PLAYER_SPEED'],
   },

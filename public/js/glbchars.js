@@ -289,7 +289,7 @@ function upperClip(name) {
 }
 /* EMOTES DE CAPTURA: pack lazy no esqueleto de referência, retargetado por corpo no 1º uso.
    Rotação, chão por contato, apêndice e cápsula: docs/EMOTES-BR.md ("Corpo inteiro"). */
-export const EMOTE_CAPSULA_R = 0.38;   // raio da cápsula do jogador: game.js `_collide(p.pos, 0.38)`
+export const EMOTE_CAPSULA_R = 0.38;   // raio da cápsula do jogador: movimento.js `_collide(p.pos, 0.38)`
 const EMOTE_FPS = 30;
 // Braço, antebraço e mão usam a rotação de mundo ABSOLUTA da referência; o resto, o delta
 // sobre o próprio repouso (medida do roster em docs/EMOTES-BR.md, "Rotação").

@@ -24,6 +24,7 @@ import vm from 'node:vm';
 import { parse } from 'acorn';
 import { spawnSync } from 'node:child_process';
 import { root, requests, THREE, CHARACTERS, parseGlb, carregaRuntime, once, step, esperaClipe } from './lib/glbchars-node.mjs';
+import { codigoDoJogo } from './lib/codigo-do-jogo.mjs';
 
 const mutant = process.argv.find((x) => x.startsWith('--mutante='))?.split('=')[1] || '';
 const mutants = ['emote-mocap-mudo', 'arma-visivel-no-emote', 'emote-nao-cancela', 'id-renumerado', 'quadril-fora-da-capsula', 'rotacao-local', 'lobby-sem-clipe', 'partida-sem-clipe', 'travessao-no-titulo', 'pack-ausente-mudo'];
@@ -180,7 +181,7 @@ check('EMM4-chao-por-corpo', () => {
 });
 
 /* EMM12 — cápsula: na meia-lua (a referência viaja 0,97 m) o Hips não sai do raio do jogador,
-   e o raio do runtime é o literal da colisão do jogador em game.js. */
+   e o raio do runtime é o literal da colisão do jogador. */
 const capsula = {};
 for (const id of ['capitao', 'gotinha']) {
   const b = body(id); step(b, 30); b.ctrl.emote('meia_lua'); await esperaClipe(b);
@@ -192,7 +193,7 @@ for (const id of ['capitao', 'gotinha']) {
   capsula[id] = max;
 }
 check('EMM12-capsula', () => {
-  const raioJogo = Number(/this\._collide\(p\.pos, ([\d.]+)\)/.exec(fs.readFileSync(path.join(root, 'public/js/game.js'), 'utf8'))?.[1]);
+  const raioJogo = Number(/this\._collide\(p\.pos, ([\d.]+)\)/.exec(codigoDoJogo())?.[1]);
   assert.equal(G.EMOTE_CAPSULA_R, raioJogo, `raio do emote ${G.EMOTE_CAPSULA_R} × colisão do jogador ${raioJogo}`);
   for (const [id, m] of Object.entries(capsula)) {
     medidas[`capsula_${id}_m`] = +m.toFixed(3);

@@ -1696,7 +1696,7 @@ export function buildHavan(scene, T) {
 
        Por que era impossível ANTES: esta função devolvia UM Y por (x, z). Dentro da
        pegada da escada o chão ERA a escada, na altura dela — não existia "embaixo" para
-       o motor. E como `tryAxis` (game.js) trata subida acima de STEP_H como parede, andar
+       o motor. E como `tryAxis` (movimento.js) trata subida acima de STEP_H como parede, andar
        do piso em direção ao vão dava numa parede invisível na boca da escada.
 
        O QUE MUDA: a função passa a aceitar `yRef` — o Y de quem está perguntando — e
