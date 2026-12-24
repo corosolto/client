@@ -8,7 +8,7 @@ import { uvEmMetros } from './map_brasilia_hd_chao.js';
 
 const PASTA = 'models/brasilia-hd/';
 const PECAS = [
-  'stf.glb', 'planalto.glb', 'congresso.glb', 'casa-cha.glb', 'espaco-lucio-costa.glb', 'pombal.glb', 'museu-cidade.glb', 'panteao.glb', 'pira.glb', 'mastro.glb',
+  'stf.glb', 'planalto.glb', 'congresso.glb', 'casa-cha.glb', 'espaco-lucio-costa.glb', 'pombal.glb', 'museu-cidade.glb', 'panteao.glb', 'pira.glb', 'mastro.glb', 'operarios.glb',
   'grade.glb', 'balizador.glb', 'lixeira.glb', 'cone.glb', 'placa.glb', 'bueiro.glb', 'tampa.glb', 'bicicleta.glb', 'caixas.glb', 'cadeira.glb',
   'muro-granito.glb', 'barreira.glb', 'banco.glb', 'sebe.glb', 'canteiro.glb', 'guarita.glb', 'barraca.glb', 'onibus.glb', 'luminaria.glb',
   'palmeira-imperial.glb', 'palmeira-imperial-medio.glb', 'arvore-cerrado.glb', 'arvore-cerrado-medio.glb', 'arvore-cerrado-b.glb', 'arvore-cerrado-b-medio.glb', 'arvore-mata-a-medio.glb', 'arvore-mata-a-longe.glb', 'arvore-mata-b-medio.glb', 'arvore-mata-b-longe.glb', 'cinturao.glb',

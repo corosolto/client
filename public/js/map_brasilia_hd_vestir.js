@@ -16,8 +16,10 @@ const NIVEIS = ['', '-medio', '-medio'];
 const topo = (v, extra = 0) => ({ x0: v.x0, x1: v.x1, z0: v.z0, z1: v.z1, y: v.y1 + extra });
 
 /* Volume reto que fica: material do kit e o lado do ladrilho em metros. */
-const PANO = { piso: 'chao-laje-clara', branco: 'marmore', baixo: 'marmore', escuro: 'granito', madeira: 'madeira', sebe: 'sebe', bronze: 'bronze-candangos' };
-const METROS = { marmore: 7, granito: 3, madeira: 1.8, sebe: 1.5, 'bronze-candangos': 2, 'chao-laje-clara': 4, 'chao-guia': 1 };
+const PANO = { piso: 'chao-laje-clara', branco: 'marmore', baixo: 'marmore', escuro: 'granito', madeira: 'madeira', sebe: 'sebe', bronze: 'bronze-operarios' };
+const METROS = { marmore: 7, granito: 3, madeira: 1.8, sebe: 1.5, 'bronze-operarios': 2, 'chao-laje-clara': 4, 'chao-guia': 1 };
+
+const LUGAR_DA_PECA = { sebe: 'sebes', operarios: 'candangos' };
 
 export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm }) {
   const kit = kitDeMateriais(acervo, ambiente), por = Object.fromEntries(lugares.map((l) => [l.id, l]));
@@ -27,7 +29,7 @@ export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm }) {
   for (const [id, postos] of Object.entries(postosDasPecas(lugares))) {
     const cena = acervo.cenas.get(id); if (!cena) continue;
     const p = montaPeca(id, cena, kit, postos); salas.veste(id, p.grupo);
-    root.add(p.grupo); seguraTiro.push(...p.seguraTiro); desfazer.push(p.desfaz); vestidos.add(id === 'sebe' ? 'sebes' : id);
+    root.add(p.grupo); seguraTiro.push(...p.seguraTiro); desfazer.push(p.desfaz); vestidos.add(LUGAR_DA_PECA[id] || id);
   }
 
   const { ficha } = kit, mancha = kit.textura(MANCHA), chaoDe = (n) => comMancha(kit.material(`chao-${n}`), mancha, ficha[`chao-${n}`].sujeira);

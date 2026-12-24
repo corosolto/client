@@ -186,24 +186,15 @@ const espelhos = lugar('espelhos-dagua', [-37.75, 0, -18.5], (l) => {
   for (let k = 0; k < 16; k++) { const z = -23.8 + 3 * k; l.caixa('branco', -51.5, -48.5, 0.1, 0.38, z, z + 2.6); l.piso(-51.5, -48.5, z, z + 2.6, 0.38); }
 });
 
+/* Os Operários: volumes medidos em operarios.glb, 10 cm abaixo do chão para a base virar um degrau só. */
 const candangos = lugar('candangos', [-3, 0, -36], (l) => {
-  const Z0 = -36.24, Z1 = -35.76;
-  const viga = (x0, y0, x1, y1, e, z0 = Z0, z1 = Z1) => {
-    const n = Math.hypot(x1 - x0, y1 - y0), a = (-(y1 - y0) / n) * e / 2, b = ((x1 - x0) / n) * e / 2;
-    l.prisma('bronze', 'z', z0, z1, [[x0 - a, y0 - b], [x1 - a, y1 - b], [x1 + a, y1 + b], [x0 + a, y0 + b]]);
-  };
-  l.caixa('bronze', -5.6, -0.4, 0, 0.14, -36.8, -35.2); l.piso(-5.6, -0.4, -36.8, -35.2, 0.14);
-  for (const [cx, s] of [[-3.78, -1], [-2.22, 1]]) {
-    viga(cx + s * 0.77, 0.14, cx + s * 0.1, 2.32, 0.24); viga(cx + s * 0.17, 2.29, cx + s * 0.12, 4.2, 0.52);
-    viga(cx - s * 0.5, 0.14, cx - s * 0.32, 2.3, 0.24); viga(cx - s * 0.32, 2.29, cx + s * 0.1, 4.2, 0.36);
-    l.caixa('bronze', cx - 0.52, cx + 0.52, 4, 6.25, -36.52, -35.48);
-    l.cilindro('bronze', cx, -36, 0.29, 6.2, 7.35, 8);
-    viga(cx, 5.9, cx + s * 1.22, 5.9, 0.6, -36.3, -35.7); viga(cx + s * 1.2, 5.76, cx + s * 1.4, 7.25, 0.34, -36.25, -35.85);
-    for (const f of [0.68, -0.44]) l.colisor(cx + s * f - 0.16, cx + s * f + 0.16, 0, 1.3, Z0, Z1);
-    l.colisor(cx - 0.5, cx + 0.5, 1.3, 4.2, Z0, Z1);
-  }
-  l.caixa('bronze', -3.9, -2.1, 5.58, 6.22, -36.32, -35.68);
-  for (const [x0, x1] of [[-5.5, -5.145], [-0.5, -0.855]]) { viga(x0, 0.9, x1, 8.4, 0.07, -36.255, -36.07); l.colisor(x0 - 0.05, x0 + 0.05, 0.9, 2.6, -36.255, -36.07); }
+  l.caixa('bronze', -5.55, -0.45, 0, 0.24, -36.93, -35.08); l.piso(-5.55, -0.45, -36.93, -35.08, 0.24);
+  for (const [x0, x1, y0, y1, z0, z1] of [
+    [-4.6, -3.72, 0.24, 2.9, -36.73, -35.85], [-4.77, -3.7, 2.9, 6, -36.8, -35.83],
+    [-2.8, -1.9, 0.24, 2, -35.72, -35.3], [-1.55, -1.05, 0.24, 2, -36.1, -35.64], [-2.4, -1, 2, 6.1, -36.15, -35.15],
+  ]) l.solido('bronze', x0, x1, y0, y1, z0, z1);
+  l.caixa('bronze', -4.3, -3.35, 6, 7.2, -36.7, -35.75); l.caixa('bronze', -2.05, -1.05, 6.1, 7.9, -36.2, -35.2);
+  l.prisma('bronze', 'z', -36.16, -35.84, [[-5.58, 6.1], [-0.43, 6.85], [-0.43, 7.4], [-5.58, 6.65]]);
 });
 
 const justica = lugar('justica', [3, 0, 46], (l) => {

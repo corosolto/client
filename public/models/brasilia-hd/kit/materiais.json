@@ -659,28 +659,6 @@
   "doisLados": true,
   "escalaNormal": 1
  },
- "bronze-candangos": {
-  "cor": "models/brasilia-hd/kit/bronze-candangos.cor.webp",
-  "normal": "models/brasilia-hd/kit/bronze-candangos.normal.webp",
-  "rugosidade": "models/brasilia-hd/kit/bronze-candangos.orm.webp",
-  "fator": [
-   1,
-   1,
-   1,
-   1
-  ],
-  "rug": 1,
-  "metal": 1,
-  "emissao": [
-   0,
-   0,
-   0
-  ],
-  "alfa": "OPAQUE",
-  "corte": 0.5,
-  "doisLados": false,
-  "escalaNormal": 1
- },
  "chao-pedra-portuguesa": {
   "cor": "models/brasilia-hd/kit/chao-pedra-portuguesa.cor.webp",
   "normal": "models/brasilia-hd/kit/chao-pedra-portuguesa.normal.webp",
@@ -1138,5 +1116,27 @@
     0.44
    ]
   }
+ },
+ "bronze-operarios": {
+  "cor": "models/brasilia-hd/kit/bronze-operarios.cor.webp",
+  "normal": "models/brasilia-hd/kit/bronze-operarios.normal.webp",
+  "rugosidade": "models/brasilia-hd/kit/bronze-operarios.orm.webp",
+  "fator": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rug": 1,
+  "metal": 1,
+  "emissao": [
+   0,
+   0,
+   0
+  ],
+  "alfa": "OPAQUE",
+  "corte": 0.5,
+  "doisLados": false,
+  "escalaNormal": 1
  }
 }
