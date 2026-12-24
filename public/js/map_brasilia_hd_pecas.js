@@ -102,6 +102,21 @@ export function semBrilho(m) {
   m.customProgramCacheKey = () => 'hd-folha'; return m;
 }
 
+/* Corte seco deixava a folha em serrote. Com amostras no alvo, a borda vira cobertura; sem elas o corte volta ao meio do pixel. */
+const comAmostras = { value: 0 };
+export function bordaMacia(m) {
+  const antes = m.onBeforeCompile;
+  m.alphaToCoverage = true;
+  m.onBeforeRender = (r) => { const alvo = r.getRenderTarget(); comAmostras.value = alvo && alvo.samples > 0 ? 1 : 0; };
+  m.onBeforeCompile = (s, r) => {
+    antes(s, r); s.uniforms.uComAmostras = comAmostras;
+    s.fragmentShader = `uniform float uComAmostras;\n${s.fragmentShader}`
+      .replace('#include <alphatest_fragment>', 'float cobre = clamp((diffuseColor.a - alphaTest) / max(fwidth(diffuseColor.a), 1e-4) + 0.5, 0.0, 1.0);\nif (cobre < mix(0.5, 0.02, uComAmostras)) discard;')
+      .replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.a = cobre;');
+  };
+  m.customProgramCacheKey = () => 'hd-folha-macia'; return m;
+}
+
 /* Vidro liso devolvia o sol com milhares de vezes o branco: um pixel virava um clarão quadrado na frente da torre. */
 export const semClarao = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(6.0));'); };
 
@@ -124,6 +139,7 @@ export function kitDeMateriais({ ficha, texturas, ceu }, ambiente = null, forcaA
     m.color.setRGB(r, g, b, THREE.LinearSRGBColorSpace); m.emissive.setRGB(...f.emissao, THREE.LinearSRGBColorSpace);
     if (normal) m.normalScale.setScalar(f.escalaNormal);
     if (FOLHA.has(nome)) semBrilho(m);
+    if (FOLHA.has(nome) && m.alphaTest) bordaMacia(m);
     if (CEU_PURO.has(nome)) { m.onBeforeCompile = semClarao; m.customProgramCacheKey = () => 'hd-vidro'; }
     if (velha && !ehBaixa() && textura(MANCHA)) comIdade(m, textura(MANCHA), nome);
     prontos.set(chave, m); return m;
