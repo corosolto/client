@@ -337,7 +337,7 @@ const pegou = { mundo: [piso, vidro].every((s) => /vNoMundo = \(modelMatrix/.tes
 pegou.calcada = ['map, (vMapUv', 'roughnessMap, (vRoughnessMapUv', 'normalMap, (vNormalMapUv'].every((x) => calcada.fragmentShader.includes(`${x} + torto)`));
 pegou.folha = /specularF90 = 0\.0/.test(compila(semBrilho(new THREE.MeshStandardMaterial())).fragmentShader);
 const palco = new THREE.Group(), predio = new THREE.Group(), acesas = new Map(); for (const n of ['marmore', 'vidro-escuro']) predio.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ name: `hd-${n}` })));
-const noite = luzesDaNoite({ material: (n) => acesas.get(n) || acesas.set(n, new THREE.MeshStandardMaterial({ name: `hd-${n}` })).get(n) }, palco, { postes: [{ x: 0, z: 0, ang: 0 }], alturaEm: () => 0 });
+const noite = luzesDaNoite({ material: (n) => acesas.get(n) || acesas.set(n, new THREE.MeshStandardMaterial({ name: `hd-${n}` })).get(n) }, palco, { postes: [{ x: 0, z: 0, ang: 0 }], muros: [], alturaEm: () => 0 });
 noite.acende('congresso', predio); const [parede, janela] = predio.children.map((o) => compila(o.material).fragmentShader);
 pegou.lavagem = /\* uLuz \* lavado/.test(parede); pegou.janela = /\* acesa \*/.test(janela);
 cobra('C13', Object.values(pegou).every(Boolean), `remendos que não pegaram: ${Object.keys(pegou).filter((k) => !pegou[k]).join(', ') || 'nenhum'}`);

@@ -27,7 +27,7 @@ export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm, ele
   const vestidos = new Set(), seguraTiro = [], salas = saloes(kit, eletrica), desfazer = [() => kit.desfaz(), () => salas.desfaz()], relogios = [];
   const poe = (geo, mat, nome) => { const m = new THREE.Mesh(geo, mat); m.name = nome; m.receiveShadow = true; root.add(m); desfazer.push(() => { m.removeFromParent(); geo.dispose(); }); return m; };
 
-  const pecas = postosDasPecas(lugares), noite = eletrica ? luzesDaNoite(kit, root, { postes: pecas.luminaria, alturaEm }) : null;
+  const pecas = postosDasPecas(lugares), noite = eletrica ? luzesDaNoite(kit, root, { postes: pecas.luminaria, muros: por['muro-granito'].colisores, alturaEm }) : null;
   if (noite) desfazer.push(noite.desfaz);
   for (const [id, postos] of Object.entries(pecas)) {
     const cena = acervo.cenas.get(id); if (!cena) continue;
@@ -105,7 +105,8 @@ export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm, ele
     materialDoVolume(nome, lugar) {
       const polido = nome === 'piso' && salas.pisoDo(lugar); if (polido) return { chave: `piso-${lugar}`, mat: polido, metros: 6 };
       if (nome === 'blindado') return salas.blindagem(lugar);
-      const n = lugar === 'vias' || (lugar === 'espelhos-dagua' && nome === 'baixo') ? 'chao-guia' : PANO[nome]; return n ? { chave: n, mat: n === 'chao-guia' ? chaoDe('guia') : kit.material(n), metros: METROS[n] } : null;
+      const n = lugar === 'vias' || (lugar === 'espelhos-dagua' && nome === 'baixo') ? 'chao-guia' : PANO[nome]; const pano = n ? { chave: n, mat: n === 'chao-guia' ? chaoDe('guia') : kit.material(n), metros: METROS[n] } : null;
+      return pano && noite ? noite.volume(lugar, pano) : pano;
     },
     update(dt) { for (const r of relogios) r.update(dt); if (palco && !salas.pronta) fotografa(palco); },
     desfaz() { for (const f of desfazer.reverse()) f(); },
