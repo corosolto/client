@@ -26,6 +26,7 @@
  *   C24 horizonte muro escuro e cobertura solta não tapam a vista da praça para o STF, o Planalto e o Congresso
  *   C25 rua       nenhuma cobertura solta em cima do asfalto ou da guia
  *   C26 cinturao  a fita de mata do fundo fecha o horizonte em todo rumo, menos no eixo da Esplanada
+ *   C27 ceu       o céu pedido para a hora passada, se chegar por último, não troca o reflexo da hora da partida
  *
  * Referência de C1: brasilia-hd-maquete.json, gerado por brasilia-hd-maquete.mjs. Os números de
  * C3 e C6 são os da planta (folhas/planta-a.svg da mesma maquete). O piso de C10 é o meio entre
@@ -63,7 +64,7 @@ const SOLTOS = ['muro-granito', 'canteiro', 'barreira', 'banco', 'barraca'], ESC
 const TETO_CHAMADAS = 60, TETO_TRIANGULOS = 60000, DT = 1 / 60;
 const MUTANTES = {
   'lugar-deslocado': 'C1', 'giro-trocado': 'C1', 'escada-fechada': 'C2', 'nascer-preso': 'C2', 'rota-esticada': 'C3', 'bandeira-deslocada': 'C3',
-  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9', 'bandeiras-no-eixo': 'C10', 'muros-no-chao': 'C11', 'mastro-inteiro': 'C12', 'three-trocado': 'C13', 'relevo-avesso': 'C13', 'pedra-esticada': 'C14', 'bandeira-no-pombal': 'C15', 'bandeira-a-menos': 'C15', 'bandeira-no-canteiro': 'C16', 'salao-fechado': 'C17', 'nomes-compridos': 'C18', 'hora-por-cliente': 'C19', 'franja-ligada': 'C20', 'noite-apagada': 'C21', 'biombo-avesso': 'C22', 'material-renomeado': 'C23', 'textura-perdida': 'C23', 'muros-em-fila': 'C24', 'canteiros-em-fila': 'C24', 'muro-na-rua': 'C25', 'cinturao-aberto': 'C26',
+  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9', 'bandeiras-no-eixo': 'C10', 'muros-no-chao': 'C11', 'mastro-inteiro': 'C12', 'three-trocado': 'C13', 'relevo-avesso': 'C13', 'pedra-esticada': 'C14', 'bandeira-no-pombal': 'C15', 'bandeira-a-menos': 'C15', 'bandeira-no-canteiro': 'C16', 'salao-fechado': 'C17', 'nomes-compridos': 'C18', 'hora-por-cliente': 'C19', 'franja-ligada': 'C20', 'noite-apagada': 'C21', 'biombo-avesso': 'C22', 'material-renomeado': 'C23', 'textura-perdida': 'C23', 'muros-em-fila': 'C24', 'canteiros-em-fila': 'C24', 'muro-na-rua': 'C25', 'cinturao-aberto': 'C26', 'ceu-atrasado': 'C27',
 };
 const MUTANTE = (process.argv.find((a) => a.startsWith('--mutante=')) || '').slice(10);
 if (MUTANTE && !MUTANTES[MUTANTE]) { console.error(`mutante desconhecido: ${MUTANTE}`); process.exit(2); }
@@ -536,4 +537,19 @@ for (const [ox, oz] of [[0, 0], [0, 60], [0, -60], [90, 0], [-60, 0], [60, 60], 
 }
 cobra('C26', rumosDaFita > 10000 && !furos.length, `${furos.length} de ${rumosDaFita} rumos passam sem mata no fundo: ${furos.slice(0, 3).join('; ') || 'nenhum'}`);
 cobra('C19', !errosDeHora.length, `horas ${horas.join(', ')}; ${errosDeHora.slice(0, 4).join('; ') || 'mesma semente, mesma hora'}`);
+/* ---------- C27 ---------- */
+/* As cargas são de mentira para o teste escolher qual céu chega por último. */
+if (!MUTANTE || MUTANTES[MUTANTE] === 'C27') {
+  const { LOOK: deVerdade } = await import('../../public/js/look.js'), chega = new Map(), avisa = console.warn, busca = globalThis.fetch, carrega = THREE.TextureLoader.prototype.loadAsync, antes = deVerdade[ID];
+  const fonte = readFileSync(new URL('map_brasilia_hd_pecas.js', PUBLICO), 'utf8').replaceAll("from './", `from '${PUBLICO.href}`).replace("import('../vendor/", `import('${new URL('../vendor/', PUBLICO).href}`), semConferir = fonte.replace('acervo && LOOK.praca_poderes_hd.sky === pedido', 'acervo');
+  if (MUTANTE) mutou(semConferir !== fonte, 'a conferência do céu em preloadBrasiliaHd');
+  const { preloadBrasiliaHd, acervoPronto } = await import(`data:text/javascript,${encodeURIComponent(MUTANTE ? semConferir : fonte)}`);
+  console.warn = () => {}; globalThis.fetch = async () => ({ ok: true, json: async () => ({}) });
+  THREE.TextureLoader.prototype.loadAsync = (url) => (url.includes('sky_') ? new Promise((ok) => chega.set(url.match(/hd_(\w+)\./)[1], () => ok({ image: url, dispose() {} }))) : Promise.resolve({}));
+  const comeca = (hora) => { deVerdade[ID] = { ...antes, sky: `/img/textures/sky_brasilia_hd_${hora}.webp` }; return preloadBrasiliaHd(); };
+  const passada = comeca('manha'), atual = comeca('noite');
+  chega.get('noite')(); await atual; chega.get('manha')(); await passada;
+  deVerdade[ID] = antes; console.warn = avisa; globalThis.fetch = busca; THREE.TextureLoader.prototype.loadAsync = carrega;
+  const ficou = acervoPronto()?.ceu || 'nada'; cobra('C27', ficou.includes('_noite.'), `partida à noite com o céu da manhã chegando por último: reflexo de ${ficou}`);
+}
 encerra();

@@ -68,8 +68,9 @@ function baixaCeu(url) {
 }
 
 export function preloadBrasiliaHd() {
+  const pedido = LOOK.praca_poderes_hd.sky;
   preparo ||= baixaAcervo().then((a) => { acervo = a; }, (erro) => { preparo = null; console.warn('[brasilia-hd] fica o volume cinza', erro); });
-  return Promise.all([baixaCeu(LOOK.praca_poderes_hd.sky), preparo]).then(([ceu]) => { if (acervo) acervo.ceu = ceu; });
+  return Promise.all([baixaCeu(pedido), preparo]).then(([ceu]) => { if (acervo && LOOK.praca_poderes_hd.sky === pedido) acervo.ceu = ceu; });
 }
 
 const panorama = (nome, pinta) => {
