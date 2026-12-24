@@ -4,7 +4,7 @@ import * as THREE from 'three';
 const FUNDO = 0x1d2b2a;
 
 /* O reflexo sai de um cubo só: sem corrigir pela posição, a torre andaria junto com o jogador. A caixa são os planos onde moram as fachadas. */
-const RAIO_GLSL = `
+export const RAIO_GLSL = `
 vec3 raioNaCaixa(vec3 r, vec3 p){ vec3 a = (uCaixaMax - p) / r, b = (uCaixaMin - p) / r, m = max(a, b); return p + r * min(min(m.x, m.y), m.z) - uOlhoCubo; }`;
 
 export function espelhosDagua(retangulos, { normal, sol, nivel = 0.2, lado = 512 }) {
@@ -39,7 +39,7 @@ void main(){
   }
   let fotos = 0;
   return {
-    grupo,
+    grupo, get pronta() { return fotos >= 2; },
     /* Duas fotos: a segunda pega as texturas que só sobem para a placa depois do primeiro quadro. */
     fotografa(renderer, cena) {
       if (fotos >= 2) return;

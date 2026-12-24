@@ -5,6 +5,7 @@ import { postosDasPecas, postosDasArvores, postosDoHorizonte, postosDoCinturao }
 import { pisoDePedra, areaLisa, comMancha } from './map_brasilia_hd_chao.js';
 import { bosque } from './map_brasilia_hd_arvores.js';
 import { espelhosDagua } from './map_brasilia_hd_agua.js';
+import { saloes } from './map_brasilia_hd_saloes.js';
 import { placeProp } from './mapprops.js';
 import { marcasDaPraca, malhaDeMarcas, forcaDaMarca, postosDosMiudos } from './map_brasilia_hd_miudos.js';
 import { panoDaBandeira, chamaDaPira, texturaBandeira } from './map_brasilia_hd_vivos.js';
@@ -28,12 +29,12 @@ export function uvEmMetros(geo, metros) {
 
 export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm }) {
   const kit = kitDeMateriais(acervo, ambiente), por = Object.fromEntries(lugares.map((l) => [l.id, l]));
-  const vestidos = new Set(), seguraTiro = [], desfazer = [() => kit.desfaz()], relogios = [];
+  const vestidos = new Set(), seguraTiro = [], salas = saloes(kit), desfazer = [() => kit.desfaz(), () => salas.desfaz()], relogios = [];
   const poe = (geo, mat, nome) => { const m = new THREE.Mesh(geo, mat); m.name = nome; m.receiveShadow = true; root.add(m); desfazer.push(() => { m.removeFromParent(); geo.dispose(); }); return m; };
 
   for (const [id, postos] of Object.entries(postosDasPecas(lugares))) {
     const cena = acervo.cenas.get(id); if (!cena) continue;
-    const p = montaPeca(id, cena, kit, postos);
+    const p = montaPeca(id, cena, kit, postos); salas.veste(id, p.grupo);
     root.add(p.grupo); seguraTiro.push(...p.seguraTiro); desfazer.push(p.desfaz); vestidos.add(id === 'sebe' ? 'sebes' : id);
   }
 
@@ -77,11 +78,13 @@ export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm }) {
   pedra.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4);
   const agua = espelhosDagua(por['espelhos-dagua'].volumes.filter((v) => v.mat === 'agua'), { normal: kit.textura(ficha.agua.normal), sol });
   root.add(agua.grupo); relogios.push(agua); desfazer.push(agua.desfaz);
-  let fotografando = false;
-  chao[0].onBeforeRender = (renderer, cena, camera) => {
-    if (fotografando || !camera.isPerspectiveCamera) return;
-    for (const b of bosques) b.reparte(camera.position);
-    fotografando = true; try { agua.fotografa(renderer, cena); } finally { fotografando = false; }
+  let palco = null;
+  chao[0].onBeforeRender = (renderer, cena, camera) => { if (camera.isPerspectiveCamera) for (const b of bosques) b.reparte(camera.position); palco ||= { renderer, cena }; };
+  /* Fora do desenho do quadro: lá dentro o Three converte a foto errada. Só o mapa sai nela, senão jogador e arma ficam congelados no reflexo. */
+  const fotografa = ({ renderer, cena }) => {
+    const somem = cena.children.filter((o) => o !== root && !o.isLight && o.visible);
+    for (const o of somem) o.visible = false;
+    try { if (agua.pronta) salas.fotografa(renderer, cena); else agua.fotografa(renderer, cena); } finally { for (const o of somem) o.visible = true; }
   };
 
   if (vestidos.has('mastro')) {
@@ -95,8 +98,12 @@ export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm }) {
 
   return {
     vestidos, seguraTiro, estatua, soTronco,
-    materialDoVolume(nome, lugar) { const n = lugar === 'vias' || (lugar === 'espelhos-dagua' && nome === 'baixo') ? 'chao-guia' : PANO[nome]; return n ? { chave: n, mat: n === 'chao-guia' ? chaoDe('guia') : kit.material(n), metros: METROS[n] } : null; },
-    update(dt) { for (const r of relogios) r.update(dt); },
+    materialDoVolume(nome, lugar) {
+      const polido = nome === 'piso' && salas.pisoDo(lugar); if (polido) return { chave: `piso-${lugar}`, mat: polido, metros: 6 };
+      if (nome === 'blindado') return salas.blindagem(lugar);
+      const n = lugar === 'vias' || (lugar === 'espelhos-dagua' && nome === 'baixo') ? 'chao-guia' : PANO[nome]; return n ? { chave: n, mat: n === 'chao-guia' ? chaoDe('guia') : kit.material(n), metros: METROS[n] } : null;
+    },
+    update(dt) { for (const r of relogios) r.update(dt); if (palco && !salas.pronta) fotografa(palco); },
     desfaz() { for (const f of desfazer.reverse()) f(); },
   };
 }
