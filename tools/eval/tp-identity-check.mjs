@@ -365,7 +365,7 @@ async function worker(fixture, mutant) {
         },
         playerWeaponSkins: {}, preloadWeaponSkinCandidate: noop, playerKnifeSkinId: null, sfx: H.sfx,
         preloadMapProps: noop, mapPropIds: () => [], mapaPartida: {}, MOBILE_AUTO: true, preloadMapAmbientLife: noop,
-        preloadFPArms: noop, preloadAuthoredFamilies: noop, authoredBootFamilies: () => [], _vmBootWeapons: ['pistol'],
+        carregaTroca: noop, preloadFPArms: noop, preloadAuthoredFamilies: noop, authoredBootFamilies: () => [], _vmBootWeapons: ['pistol'],
         lancamentoPerdeu: () => false, meuLancamento: 1, sessao: null, _lstat: {}, Game, settings: settingsOffline, tamanhoTime: 1,
         settingsDaPartida: settingsOffline, introAbort: new AbortController(), continuaPartida: false, ehMapaJavaporcos, MAPS: H.MAPS,
         renderer: H.renderer, textures, montaHud: H.montaHud, playerSkinId: null, playerEyewearId: null, side: 'E', faction: 'E', enemyFac: 'B',
