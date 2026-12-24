@@ -1,6 +1,8 @@
 /* Veste a planta cinza com as peças prontas. Lugar vestido sai da massa cinza; colisão, rota e chão continuam na tabela. */
 import * as THREE from 'three';
 import { MANCHA, kitDeMateriais, montaPeca } from './map_brasilia_hd_pecas.js';
+import { serraAoFundo } from './map_brasilia_hd_serra.js';
+import { LOOK } from './look.js';
 import { postosDasPecas, postosDasArvores, postosDasPalmeirasDoGramado, postosDoHorizonte, postosDoCinturao } from './map_brasilia_hd_postos.js';
 import { pisoDePedra, areaLisa, comMancha, comPedraTorta } from './map_brasilia_hd_chao.js';
 import { bosque } from './map_brasilia_hd_arvores.js';
@@ -86,6 +88,7 @@ export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm, ele
   const mato = capim(canteiros, naGrama, kit.material('folhagem')); root.add(mato.grupo); desfazer.push(mato.desfaz);
   const grades = gradil(por.limites.colisores, kit.material('aluminio')); root.add(grades); vestidos.add('limites'); desfazer.push(() => { grades.removeFromParent(); grades.geometry.dispose(); grades.dispose(); });
   planta('palmeira-imperial', ['-medio', '-medio', '-medio'], postosDasPalmeirasDoGramado(), 0);
+  const serra = serraAoFundo(LOOK.praca_poderes_hd); root.add(serra.grupo); desfazer.push(serra.desfaz);
   for (const [id, postos] of Object.entries(postosDoHorizonte())) planta(id, ['-medio', '-medio', '-longe'], postos, 0);
   if (acervo.cenas.get('cinturao')) {
     const fita = montaPeca('cinturao', acervo.cenas.get('cinturao'), kit, postosDoCinturao());
@@ -98,7 +101,7 @@ export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm, ele
   const agua = espelhosDagua([...por['espelhos-dagua'].volumes.filter((v) => v.mat === 'agua'), ...pe], { normal: kit.textura(ficha.agua.normal), sol });
   root.add(agua.grupo); relogios.push(agua); desfazer.push(agua.desfaz);
   let palco = null;
-  chao[0].onBeforeRender = (renderer, cena, camera) => { if (camera.isPerspectiveCamera) for (const b of bosques) b.reparte(camera.position); palco ||= { renderer, cena }; };
+  chao[0].onBeforeRender = (renderer, cena, camera) => { if (camera.isPerspectiveCamera) { for (const b of bosques) b.reparte(camera.position); serra.grupo.visible = camera.position.y < 16; } palco ||= { renderer, cena }; };
   /* Fora do desenho do quadro: lá dentro o Three converte a foto errada. Só o mapa sai nela, senão jogador e arma ficam congelados no reflexo. */
   const fotografa = ({ renderer, cena }) => {
     const somem = cena.children.filter((o) => o !== root && !o.isLight && o.visible);
