@@ -110,12 +110,17 @@ export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm, ele
   /* O modelo é do mapa antigo, de luz mais forte: aqui a pedra saía cor de barro (90,82,74 contra 132,123,110 do conceito). */
   if (estatua) { root.add(estatua); estatua.traverse((o) => { if (!o.isMesh) return; o.material = o.material.clone(); o.material.color.multiplyScalar(1.9); seguraTiro.push(o); }); noite?.acende('justica', estatua); desfazer.push(() => estatua.removeFromParent()); }
 
+  /* Volume e peça dividem o mesmo plano em paredes inteiras: o volume recua no teste de profundidade e a peça ganha. */
+  const recuados = new Map(), atras = (mat) => {
+    if (!recuados.has(mat)) { const m = mat.clone(); m.onBeforeCompile = mat.onBeforeCompile; m.customProgramCacheKey = mat.customProgramCacheKey; Object.assign(m, { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 8 }); recuados.set(mat, m); desfazer.push(() => m.dispose()); }
+    return recuados.get(mat);
+  };
   return {
     vestidos, seguraTiro, estatua, soTronco,
     materialDoVolume(nome, lugar) {
       const polido = nome === 'piso' && salas.pisoDo(lugar); if (polido) return { chave: `piso-${lugar}`, mat: polido, metros: 6 };
       if (nome === 'blindado') return salas.blindagem(lugar);
-      const n = lugar === 'vias' || (lugar === 'espelhos-dagua' && nome === 'baixo') ? 'chao-guia' : PANO[nome]; const pano = n ? { chave: n, mat: n === 'chao-guia' ? chaoDe('guia') : kit.material(n), metros: METROS[n] } : null;
+      const n = lugar === 'vias' || (lugar === 'espelhos-dagua' && nome === 'baixo') ? 'chao-guia' : PANO[nome]; const pano = n ? { chave: n, mat: n === 'chao-guia' ? chaoDe('guia') : atras(kit.material(n)), metros: METROS[n] } : null;
       return pano && noite ? noite.volume(lugar, pano) : pano;
     },
     update(dt) { for (const r of relogios) r.update(dt); if (palco && !salas.pronta) fotografa(palco); },
