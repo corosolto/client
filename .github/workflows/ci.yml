@@ -331,6 +331,12 @@ jobs:
       - name: Asset manifests and orphan ratchets stay exact
         if: ${{ always() && !cancelled() && steps.deps.outcome == 'success' }}
         run: npm run eval:assetinventory
+      - name: HD texture derivatives match the checked-out sources
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: npm run hd:512:check
+      - name: HD kit lifecycle and derivative fixtures
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: npm run eval:hd-degrau
 
       - name: Passe Sessão da Treta obedece ao servidor (sem XP do client, com mutantes)
         if: always()
