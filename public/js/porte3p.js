@@ -16,12 +16,12 @@ const liga = (n) => PASSOS.includes(String(n));
 
 export const MIRA_ENTRA_S = (parseFloat(qp.get('mirams')) || 50) / 1000;   // cano no alvo depois do tiro
 const MIRA_SAI_S = 0.25, BRACO_ENTRA_S = 0.14;   // o cano vira na hora; o braço sobe sem tranco (CT3 da cotovelo-3p-check)
-const SPRINT_REF = 5.7392;      // m/s do clipe no corpo de referência (catálogo da biblioteca)
-const SPRINT_MIN = 3.4;         // m/s; abaixo disto a perna do sprint sai em câmera lenta
 const FASE_RUN_SPRINT = 0;
 const RECARGA_ENTRA_S = 0.2, RECARGA_SAI_S = 0.2;
-const OLHO_NA_MIRA = -8;        // graus: quanto o rosto desce sobre a coronha (o mesmo do clipe idle_mira)
+const SPRINT_REF = 5.7392;      // m/s do clipe no corpo de referência (catálogo da biblioteca)
+const SPRINT_MIN = 3.4;         // m/s; abaixo disto a perna do sprint sai em câmera lenta
 const EM_PE = /^(idle|idle_mira|walk|run|walk_back|run_back|strafe_left|strafe_right|sprint_rifle)$/;
+const OLHO_NA_MIRA = -8;        // graus: quanto o rosto desce sobre a coronha (o mesmo do clipe idle_mira)
 const TRONCO_ACIMA = ['Spine02', 'Spine01', 'Spine', 'neck', 'Head', 'LeftShoulder', 'LeftArm', 'LeftForeArm', 'LeftHand', 'RightShoulder', 'RightArm', 'RightForeArm', 'RightHand'];
 
 const PALMA_NO_PUNHO = new THREE.Vector3(-1.5, 8.3, 3.2);   // cm: onde o meio do punho encosta na mão fechada
