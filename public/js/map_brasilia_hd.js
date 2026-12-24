@@ -215,6 +215,14 @@ function navegacao(colliders, groundHeightAt) {
   return { waypoints: { nodes, adj }, nearestWaypoint, findPath };
 }
 
+function ajustaMastro(ponto) {
+  const { mastro } = BANDEIRAS.find((b) => b.id === ponto.id);
+  if (!mastro) return;
+  const chao = ponto.pole.position.y - ponto.pole.geometry.parameters.height / 2;
+  ponto.pole.scale.y = mastro / ponto.pole.geometry.parameters.height;
+  ponto.pole.position.y = chao + mastro / 2; ponto.flag.position.y = chao + mastro - ponto.flag.geometry.parameters.height / 2 - 0.1;
+}
+
 export function buildBrasiliaHd(scene, T) {
   const root = new THREE.Group(), occluders = [];
   root.name = 'praca_poderes_hd';
@@ -248,7 +256,7 @@ export function buildBrasiliaHd(scene, T) {
       { src: AMB_LOOPS.vento, global: true, pos: [0, 3, 0], radius: 240, vol: 0.1 },
       ...[-39, 39].map((z) => ({ src: AMB_LOOPS.passaros, pos: [-48, 13, z], radius: 60, vol: 0.22 })),
     ], bioma: 'campo' },
-    ctfPoints: BANDEIRAS.map((b) => ({ ...b })), rotas: ROTAS, bounds: { ...LIMITES },
+    ctfPoints: BANDEIRAS.map((b) => ({ ...b })), configureCTFPoint: ajustaMastro, rotas: ROTAS, bounds: { ...LIMITES },
     waterSurfaceAt: (x, z) => (slowAt(x, z) ? 0.08 : null),
     authoredSpawnYaw: true, snapDownSteps: true, layeredNavigation: true, botLayeredNavigation: true,
     ...navegacao(colliders, groundHeightAt),
