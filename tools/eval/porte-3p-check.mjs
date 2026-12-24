@@ -82,7 +82,7 @@ const MUTANTES = {
   'pente-longe': ['PT5', PORTE, '.divideScalar(esc), m.pente)', '.divideScalar(esc), 0)'],
   'relogio-adiantado': ['PT5', RECARGA, 'encaixa: 2.75,', 'encaixa: 2.2,'],
   'mao-atrasada': ['PT5', RECARGA, 'volta: 3.16 }', 'volta: 4.4 }'],
-  'solta-cedo': ['PT5', RECARGA, 'sai: 1.292,', 'sai: 1.02,'],
+  'solta-cedo': ['PT5', RECARGA, 'rampa(r, B.sai, B.fora)', '3 * rampa(r, B.agarra, B.sai)'],
   'parado-deriva': ['PT7', PORTE, 'if (nome === this.baixa) this._guarda();', ''],
   'cano-no-rosto': ['PT8', PORTE, '_q.copy(maoMundo).multiply(this.pegada)', '_q.copy(maoMundo).multiply(this.pegada).multiply(new THREE.Quaternion(-0.5, 0, 0, 0.866))'],
   'pente-fica': ['PT9', PORTE, 'poe(rec && m.vazia, rec && m.naMao', 'poe(false, false'],
@@ -129,11 +129,11 @@ const MUTANTES = {
   'liga-sozinho': ['PT27', PORTE, "?? '0'", "?? '1234'"],
   'passo-1-opcional': ['PT27', PORTE, 'PORTE_NA_URL = liga(1);', 'PORTE_NA_URL = /[1-4]/.test(PASSOS);'],
   'corrida-salta': ['PT16', GLB, "n === 'sprint_rifle'", 'false'],
+  'nunca-desce': ['PT16', GLB, "import('./porte-passada.js')", "Promise.reject(new Error('sem rede'))"],
   'ombro-duro': ['PT17', PORTE, 'if (clip) ctrl.actions[nome]', "if (clip) for (const t of clip.tracks) if (/^Spine/.test(t.name)) t.values.forEach((_, i, v) => { v[i] = v[i % 4]; }); if (clip) ctrl.actions[nome]"],
   'cotovelo-torcido': ['PT30', PORTE, 'if (clip) ctrl.actions[nome]', "if (clip && nome === 'sprint_rifle') { const q = new THREE.Quaternion(), g = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 1.2), v = clip.tracks.find((t) => t.name === 'RightForeArm.quaternion').values; for (let i = 0; i < v.length; i += 4) q.fromArray(v, i).multiply(g).toArray(v, i); } if (clip) ctrl.actions[nome]"],
   'cotovelo-no-colete': ['PT30', PORTE, 'if (clip) ctrl.actions[nome]', "if (clip && nome === 'sprint_rifle') { const q = new THREE.Quaternion(), g = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), 0.5), v = clip.tracks.find((t) => t.name === 'RightArm.quaternion').values; for (let i = 0; i < v.length; i += 4) q.fromArray(v, i).premultiply(g).toArray(v, i); } if (clip) ctrl.actions[nome]"],
   'desce-sempre': ['PT38', GLB, "export const carregaPorte = () => (_porteCarga ??= !PORTE_NA_URL ? Promise.resolve() : import('./porte-passada.js')", "import * as fixa from './porte-passada.js';\nexport const carregaPorte = () => (_porteCarga ??= !PORTE_NA_URL ? Promise.resolve() : Promise.resolve(fixa)"],
-  'nunca-desce': ['PT16', GLB, "import('./porte-passada.js')", "Promise.reject(new Error('sem rede'))"],
 };
 if (process.argv.includes('--self-test')) {
   let ruins = 0; const roda = (a) => spawnSync(process.execPath, ['--no-warnings', process.argv[1], ...a], { encoding: 'utf8', env: process.env });
