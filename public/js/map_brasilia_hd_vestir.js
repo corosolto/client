@@ -6,6 +6,7 @@ import { pisoDePedra, areaLisa, comMancha } from './map_brasilia_hd_chao.js';
 import { bosque } from './map_brasilia_hd_arvores.js';
 import { espelhosDagua } from './map_brasilia_hd_agua.js';
 import { placeProp } from './mapprops.js';
+import { marcasDaPraca, malhaDeMarcas, forcaDaMarca, postosDosMiudos } from './map_brasilia_hd_miudos.js';
 import { panoDaBandeira, chamaDaPira, texturaBandeira } from './map_brasilia_hd_vivos.js';
 
 /* Árvore da praça nunca vira carta: são poucas, e a carta fica bege contra o prédio branco. */
@@ -25,7 +26,7 @@ export function uvEmMetros(geo, metros) {
   geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
 }
 
-export function vestePraca(acervo, lugares, root, { ambiente, sol }) {
+export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm }) {
   const kit = kitDeMateriais(acervo, ambiente), por = Object.fromEntries(lugares.map((l) => [l.id, l]));
   const vestidos = new Set(), seguraTiro = [], desfazer = [() => kit.desfaz()], relogios = [];
   const poe = (geo, mat, nome) => { const m = new THREE.Mesh(geo, mat); m.name = nome; m.receiveShadow = true; root.add(m); desfazer.push(() => { m.removeFromParent(); geo.dispose(); }); return m; };
@@ -46,12 +47,26 @@ export function vestePraca(acervo, lugares, root, { ambiente, sol }) {
   seguraTiro.push(...chao);
   for (const id of ['terreno', 'jardins']) vestidos.add(id);
 
+  const pecaSolta = (id, postos) => {
+    const cena = acervo.cenas.get(id); if (!cena || !postos.length) return;
+    const p = montaPeca(id, cena, kit, postos.map((o) => ({ ...o, y: alturaEm(o.x, o.z) })));
+    p.grupo.traverse((o) => { o.userData.nonSolidSurface = true; }); root.add(p.grupo); desfazer.push(p.desfaz);
+  };
+  for (const [id, postos] of Object.entries(postosDosMiudos(lugares))) pecaSolta(id, postos);
+  const cheios = [...lugares.flatMap((l) => l.colisores), ...['vias', 'jardins', 'espelhos-dagua'].flatMap((id) => por[id].volumes)];
+  const livre = (x, z, f) => Math.abs(alturaEm(x, z)) < 0.02 && !cheios.some((c) => x > c.x0 - f && x < c.x1 + f && z > c.z0 - f && z < c.z1 + f);
+  const plantas = postosDasArvores(lugares), marcas = marcasDaPraca(lugares, livre, [...plantas['arvore-cerrado'], ...plantas['arvore-cerrado-b']]);
+  if (ficha.marcas) {
+    const tinta = kit.material('marcas'); Object.assign(tinta, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }); forcaDaMarca(tinta);
+    poe(malhaDeMarcas(marcas, ficha.marcas.recortes, (x, z) => alturaEm(x, z) + (por.jardins.volumes.some((v) => x > v.x0 && x < v.x1 && z > v.z0 && z < v.z1) ? 0.05 : 0)), tinta, 'hd-marcas').userData.nonSolidSurface = true;
+  }
+
   const bosques = [];
   const planta = (id, niveis, postos, perto) => {
     const cenas = niveis.map((n) => acervo.cenas.get(id + n)); if (cenas.some((c) => !c)) return;
     const b = bosque(cenas, kit, postos, id, perto); root.add(b.grupo); bosques.push(b); desfazer.push(b.desfaz);
   };
-  for (const [id, postos] of Object.entries(postosDasArvores(lugares))) planta(id, NIVEIS, postos);
+  for (const [id, postos] of Object.entries(plantas)) planta(id, NIVEIS, postos);
   const soTronco = bosques.length === 3;
   for (const [id, postos] of Object.entries(postosDoHorizonte())) planta(id, ['-medio', '-medio', '-longe'], postos, 0);
   if (acervo.cenas.get('cinturao')) {

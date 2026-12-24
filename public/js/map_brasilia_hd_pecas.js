@@ -8,6 +8,7 @@ import { ehBaixa } from './mapquality.js';
 const PASTA = 'models/brasilia-hd/';
 const PECAS = [
   'stf', 'planalto', 'congresso', 'casa-cha', 'espaco-lucio-costa', 'pombal', 'museu-cidade', 'panteao', 'pira', 'mastro',
+  'grade', 'balizador', 'lixeira', 'cone', 'placa', 'bueiro', 'tampa', 'bicicleta', 'caixas', 'cadeira',
   'muro-granito', 'barreira', 'banco', 'sebe', 'canteiro', 'guarita', 'barraca', 'onibus', 'luminaria',
   'palmeira-imperial', 'palmeira-imperial-medio', 'arvore-cerrado', 'arvore-cerrado-medio', 'arvore-cerrado-b', 'arvore-cerrado-b-medio', 'arvore-mata-a-medio', 'arvore-mata-a-longe', 'arvore-mata-b-medio', 'arvore-mata-b-longe', 'cinturao',
 ];
