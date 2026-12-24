@@ -1,7 +1,7 @@
 /* Joga as MESMAS partidas semeadas em duas árvores do jogo e diz se o resultado é idêntico,
    e que linhas mudadas, tiradas ou postas, não rodaram inteiras (essas ficam idênticas de graça). */
 import { spawn, spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { tokenizer } from 'acorn';
@@ -9,13 +9,15 @@ import { tokenizer } from 'acorn';
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 export const RAIZ = path.resolve(AQUI, '../../..');
 export const PARTES_DA_ARVORE = Object.freeze(['public/js', 'public/vendor', 'tools/eval/harness.mjs', 'tools/eval/three-node.mjs', 'tools/eval/lib']);
-const INSTRUMENTO = ['partida.mjs', 'partida-arvore.mjs', 'tela.mjs'];
+const INSTRUMENTO = ['partida.mjs', 'partida-arvore.mjs', 'tela.mjs', 'toque.mjs'];
 
 /* As duas árvores são medidas com o mesmo instrumento, ainda que a base não o tenha. */
 export function instalaInstrumento(arvore) {
   const lib = path.join(arvore, 'tools/eval/lib');
   mkdirSync(lib, { recursive: true });
   for (const arquivo of INSTRUMENTO) cpSync(path.join(AQUI, arquivo), path.join(lib, arquivo));
+  const pacotes = path.join(arvore, 'node_modules');   // o toque.mjs usa o linkedom
+  if (!existsSync(pacotes)) symlinkSync(path.join(RAIZ, 'node_modules'), pacotes);
 }
 
 export function copiaArvore(destino, origem = RAIZ) {
