@@ -1433,7 +1433,7 @@ export function buildCharacterModel(def, opts = {}) {
   if (comPorte && ctrl.tpMount && (ctrl.ikL || porteCurto)) {
     const opcoes = { arma: opts.weaponId, vitrine: opts.preview === true, adapta: (n, clips, ref) => emoteClipDoCorpo(n, ctrl, clips, ref, n === 'sprint_rifle'),
       perna: (ref) => alturaQuadril(_emoteRepouso.get(ctrl.charId)) / alturaQuadril(ref) * model.scale.x };
-    ctrl.porte = porteCurto ? new _porte.PorteCurto(ctrl, { ...opcoes, fontes: fontesDoCurto }) : new Porte3P(ctrl, { ...opcoes, encaixe: _porte.encaixe(opts.weaponId), fontes: () => fontesDoPorte() });
+    ctrl.porte = porteCurto ? new _porte.PorteCurto(ctrl, { ...opcoes, fontes: fontesDoCurto }) : new Porte3P(ctrl, { ...opcoes, encaixe: _porte.encaixe(opts.weaponId), folga: _porte.folgaDaBarriga(skin ? `${def.id}/${def.skinId}` : def.id), fontes: () => fontesDoPorte() });
     ctrl.bracos = new _porte.Bracos(ctrl);
     if (!opts.preview) ctrl.porteGranada = new _porte.PorteGranada(ctrl, { ...opcoes, fontes: () => fontesDoPorte('porte-curto') });
   }

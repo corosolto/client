@@ -35,6 +35,10 @@ function pegaDoPente(p) {
 const PARA_O_MEIO = [0.8, 0, 0.45];   // eixos do corpo, por metro que falta: a arma sai do ombro para o meio e para a frente
 const daSoleira = (pente, { coronha }) => pente.palma[2] + pente.eixo[2] * (pente.puxao ?? PUXAO_M) - coronha;
 
+// cm que a arma baixa vai para a frente em quem tem barriga, casaco ou mochila no lugar dela (medidos por porte-elenco-check.mjs, EL7)
+const BARRIGA = { 'pm-arrego': 17, cadequinha: 12, 'capitao-caveira': 11, 'dom-pedro-i': 8, tiradentes: 8, trapfunk: 8, 'boneca-da-cristaleira': 6, mistico: 6, 'bicho-do-bueiro': 6, adjim: 6, mariabonita: 6, corisco: 6, 'barbudo/lula-mandrake': 6, dama: 5, barbudo: 5, 'padre-parapsicologo': 5, 'roqueiro-mistico-70': 4, caipora: 4, 'mariabonita/mariabonita-cyborg': 3, 'lampiao/lampiao-cyborg': 3, 'teletreco-fora-do-ar': 2, capitao: 2, juiz: 2, lampiao: 2, prata: 2, ministro: 3, 'assombracao-lanhouse': 1, 'julia-zanatta/michelle-bolsonaro': 1, titica: 1, dracula: 1 };
+export const folgaDaBarriga = (corpo) => (BARRIGA[corpo] || 0) / 100;
+
 /* `punho`: onde a mão fecha. Eixos da arma: `sempre` põe a soleira onde a da AK fica, `mira` põe a linha de visada no olho, `recarga`, nos eixos do corpo, tira a arma do peito. */
 export function encaixe(arma) {
   const p = PUNHOS[arma], ak = PUNHOS.ak; if (!p || arma === 'ak') return null;
