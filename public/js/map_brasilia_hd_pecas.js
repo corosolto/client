@@ -121,13 +121,16 @@ export function kitDeMateriais({ ficha, texturas, ceu }, ambiente = null, forcaA
 }
 
 /* `postos`: [{ x, y, z, ang, ex, ey, ez }]. Repetida vira InstancedMesh; única fica Mesh, que o índice de tiro sabe percorrer. */
+/* O caixilho do Congresso é bronze escuro; claro, ele virava uma grade branca na frente do vidro. */
+const TROCA = { congresso: { aluminio: 'aluminio-bronze' } };
+
 export function montaPeca(id, cena, kit, postos) {
   const grupo = new THREE.Group(), lixo = [], giro = new THREE.Object3D();
   grupo.name = `hd-peca-${id}`;
   const matrizes = postos.map((p) => { giro.position.set(p.x, p.y || 0, p.z); giro.rotation.y = p.ang || 0; giro.scale.set(p.ex || 1, p.ey || 1, p.ez || 1); giro.updateMatrix(); return giro.matrix.clone(); });
   cena.traverse((o) => {
     if (!o.isMesh) return;
-    const mat = kit.material(o.material.name, !!o.geometry.attributes.color), unica = postos.length === 1;
+    const mat = kit.material(TROCA[id]?.[o.material.name] || o.material.name, !!o.geometry.attributes.color), unica = postos.length === 1;
     const malha = unica ? new THREE.Mesh(o.geometry, mat) : new THREE.InstancedMesh(o.geometry, mat, postos.length);
     if (unica) { matrizes[0].clone().multiply(o.matrixWorld).decompose(malha.position, malha.quaternion, malha.scale); } else {
       matrizes.forEach((m, k) => malha.setMatrixAt(k, m.clone().multiply(o.matrixWorld)));

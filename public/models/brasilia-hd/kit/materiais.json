@@ -161,7 +161,7 @@
    0.044,
    0.049,
    0.048,
-   0.87
+   0.97
   ],
   "rug": 0.04,
   "metal": 1,
@@ -227,6 +227,28 @@
    0.44,
    0.405,
    0.355,
+   1
+  ],
+  "rug": 0.4,
+  "metal": 0.12,
+  "emissao": [
+   0,
+   0,
+   0
+  ],
+  "alfa": "OPAQUE",
+  "corte": 0.5,
+  "doisLados": false,
+  "escalaNormal": 1
+ },
+ "aluminio-bronze": {
+  "cor": null,
+  "normal": null,
+  "rugosidade": null,
+  "fator": [
+   0.036,
+   0.033,
+   0.03,
    1
   ],
   "rug": 0.4,
