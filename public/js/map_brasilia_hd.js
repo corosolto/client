@@ -18,6 +18,8 @@ const DEGRAU = 0.3;
 const PASSO_GRADE = 4.2;
 const ALCANCE_ARESTA = PASSO_GRADE * 1.45;
 const JUNTA_M = 6;
+/* A calçada clara devolve sol para forro e colunas; a cor do hemisfério não passa de 1 e fica curta. */
+const REBOTE = 2.2;
 
 /* `bala`: segura tiro e visada. `solto`: enfeite sem corpo, que a régua de sólido ignora. */
 const ACABAMENTOS = {
@@ -243,6 +245,7 @@ export function buildBrasiliaHd(scene, T) {
   const { groundHeightAt, slowAt } = campoDePiso();
 
   const { hemi, sun } = applyLook(scene, T, 'praca_poderes_hd');
+  hemi.groundColor.multiplyScalar(REBOTE);
   Object.assign(sun.shadow.camera, { left: -128, right: 126, top: 70, bottom: -60, near: 1, far: 262 });
   sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05;
   aplicaSombraSol(sun);
