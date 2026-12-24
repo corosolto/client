@@ -3,14 +3,16 @@ import * as THREE from 'three';
 
 const suave = (x) => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
 /* Mão do mandrake no espaço do osso, em cm (origem no punho, +Y dedos, +Z palma): juntas de cada dedo, medidas nos anéis
-   de aresta da malha. Cada dedo: [x, y] de nó, meio, ponta e fim. Ângulos em graus por junta: a pose fixa do fuzil. */
+   de aresta da malha. Cada dedo: [x, y] de nó, meio, ponta e fim. Ângulos em graus por junta: a pose fixa do fuzil; `pente` é a
+   mão em volta do carregador, com o polegar do outro lado (video/tira-recarga.png, 1000 ms). */
 const MAOS = {
   Right: { sinal: 1, polegar: [[4.4, 3.0], [5.7, 6.2], [6.7, 9.3]], corte: 3.35, web: 5.0,
     dedos: [[[1.7, 7.4], [1.6, 11.3], [1.2, 14.3]], [[-1.0, 7.6], [-1.1, 12.5], [-1.4, 15.3]], [[-3.3, 7.2], [-3.6, 11.2], [-3.9, 14.0]], [[-5.2, 6.2], [-5.7, 9.7], [-6.1, 11.7]]],
     pose: [[0, 4, 4, 8], [38, 88, 50], [40, 90, 52], [42, 88, 50]], gatilho: [-8, 24, 56, 16], poseDedao: [48, 14, 24] },
   Left: { sinal: -1, polegar: [[-4.4, 6.0], [-5.7, 9.0], [-6.6, 12.1]], corte: -3.6, web: 8.0,
     dedos: [[[-2.3, 10.4], [-1.9, 14.2], [-1.5, 17.7]], [[0.5, 10.7], [0.9, 15.0], [1.1, 18.3]], [[2.9, 10.3], [3.3, 14.4], [3.7, 16.9]], [[4.9, 9.2], [5.5, 12.5], [5.8, 14.6]]],
-    pose: [[62, 44, 26], [66, 46, 28], [68, 48, 30], [70, 48, 30]], poseDedao: [-6, -30, 0] },
+    pose: [[62, 44, 26], [66, 46, 28], [68, 48, 30], [70, 48, 30]], poseDedao: [-6, -30, 0],
+    pente: { pose: [[-5, 85, 51], [2, 87, 49], [-2, 81, 50], [-5, 106, 60]], poseDedao: [1, 18, 6, 34, -8] } },
 };
 const RAIO_JUNTA = 0.9;   // cm: a dobra se espalha pelo anel de arestas em vez de quebrar numa linha
 const _q = new THREE.Quaternion(), _eixo = new THREE.Vector3(), _piv = new THREE.Vector3();
@@ -23,9 +25,12 @@ function fechaVertice(m, p, n, soGatilho) {
   if (lado > 0 && y0 > d0[1] - 1.5 && y0 < d2[1] + 1) {
     if (soGatilho) return false;
     const w = suave((y0 - d0[1] + 1.5) / 3) * suave(lado / 0.8), wi = suave((y0 - d1[1] + RAIO_JUNTA) / (2 * RAIO_JUNTA));
-    gira(p, n, d1[0], d1[1], 2.6, _eixo.set(0, S, 0), -m.poseDedao[2] * g * wi);
-    gira(p, n, d0[0], d0[1], 1.2, _eixo.set(0, S, 0), -m.poseDedao[0] * g * w);
-    gira(p, n, d0[0], d0[1], 1.2, _eixo.set(0, 0, S), m.poseDedao[1] * g * w);
+    const [vira, abre, meio, dobra = 0, ponta = 0] = m.poseDedao;
+    gira(p, n, d1[0], d1[1], 2.6, _eixo.set(1, 0, 0), ponta * g * wi);
+    gira(p, n, d1[0], d1[1], 2.6, _eixo.set(0, S, 0), -meio * g * wi);
+    gira(p, n, d0[0], d0[1], 1.2, _eixo.set(0, S, 0), -vira * g * w);
+    gira(p, n, d0[0], d0[1], 1.2, _eixo.set(0, 0, S), abre * g * w);
+    gira(p, n, d0[0], d0[1], 1.2, _eixo.set(1, 0, 0), dobra * g * w);
     return true;
   }
   let melhor = -1, dist = Infinity;
@@ -40,17 +45,17 @@ function fechaVertice(m, p, n, soGatilho) {
   return true;
 }
 
-/* Alvos de forma, sem mexer na malha nem no esqueleto: `mao_*` fecha a mão e `gatilho` leva o
-   indicador direito de esticado ao gatilho. */
-const ALVOS = [['mao_Right', 'Right', false], ['mao_Left', 'Left', false], ['gatilho', 'Right', true]];
+/* Alvos de forma, sem mexer na malha nem no esqueleto: `mao_*` fecha a mão, `gatilho` leva o
+   indicador direito de esticado ao gatilho e `pente_Left` substitui `mao_Left` enquanto a mão segura o pente. */
+const ALVOS = [['mao_Right', 'Right', false], ['mao_Left', 'Left', false], ['gatilho', 'Right', true], ['pente_Left', 'Left', false, 'pente']];
 const _comAlvos = new WeakMap();   // os corpos do mesmo personagem dividem a malha: os alvos vão numa cópia que usa os mesmos vértices
 export function morfaMaos(malha) {
   const geo = malha.geometry;
   if (!_comAlvos.has(geo)) {
     const P = geo.attributes.position, N = geo.attributes.normal, J = geo.attributes.skinIndex, W = geo.attributes.skinWeight, GET = ['getX', 'getY', 'getZ', 'getW'];
     const pos = [], nor = [], p = new THREE.Vector3(), n = new THREE.Vector3(), o = new THREE.Vector3(), on = new THREE.Vector3();
-    for (const [nome, lado, soGatilho] of ALVOS) {
-      const j = malha.skeleton.bones.findIndex((b) => b.name === `${lado}Hand`), m = MAOS[lado];
+    for (const [nome, lado, soGatilho, pose] of ALVOS) {
+      const j = malha.skeleton.bones.findIndex((b) => b.name === `${lado}Hand`), m = { ...MAOS[lado], ...MAOS[lado][pose] };
       const ida = malha.skeleton.boneInverses[j].clone().multiply(malha.bindMatrix), cm = escalaCm(malha, j); ida.premultiply(new THREE.Matrix4().makeScale(cm, cm, cm));
       const volta = ida.clone().invert(), nIda = new THREE.Matrix3().getNormalMatrix(ida), nVolta = new THREE.Matrix3().getNormalMatrix(volta);
       const dp = new Float32Array(P.count * 3), dn = new Float32Array(P.count * 3); let tocados = 0;

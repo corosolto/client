@@ -183,7 +183,9 @@ export class Porte3P {
     // fora da arma a mão é a do clipe, que já vai ao bolso
     if (rec && m.solto) _v.lerp(end.localToWorld(_v2.copy(ik.endOffset)), m.solto);
     this.kEsq = rec ? 1 - m.solto : 1;
-    this._forma('mao_Left', 1 - (rec ? Math.max(0.25 * Math.sin(Math.PI * m.pente), 0.8 * m.aberta) : 0));   // abre no caminho entre o guarda-mão e o pente, e ao largar o velho
+    // abre um pouco no caminho entre o guarda-mão e o pente, e de todo ao largar o velho
+    const fecha = 1 - (rec ? Math.max(0.25 * Math.sin(Math.PI * m.pente), 0.8 * m.aberta) : 0), noPente = rec ? m.pente : 0;
+    this._forma('mao_Left', fecha * (1 - noPente)); this._forma('pente_Left', fecha * noPente);
     for (const b of chain) this.ctrl._guardarTpPose(b);
     this.ctrl._guardarTpPose(end); this.ctrl._tpFrontPoseAtiva = true;
     solveCCDIK(chain, end, _v.sub(_v2.copy(ik.endOffset).multiplyScalar(ap.escala).applyQuaternion(_q2)), { iterations: 14 });
@@ -207,7 +209,7 @@ export class Porte3P {
     ctrl.model.traverse((o) => { if (o.isSkinnedMesh && !this.malha) this.malha = o; });
     if (!this.malha) return;
     morfaMaos(this.malha);
-    this.malha.morphTargetInfluences.fill(1); this._forma('gatilho', 0);
+    this.malha.morphTargetInfluences.fill(1); this._forma('gatilho', 0); this._forma('pente_Left', 0);
     // o meio do punho vai para dentro da mão fechada; a origem da arma está no guarda-mato
     const t = ctrl.tpMount, gun = ctrl.ikL.gun, cm = 100 * new THREE.Vector3().setFromMatrixScale(t.handBone.matrixWorld).x;
     t.palmLocal.copy(PALMA_NO_PUNHO).divideScalar(cm); t.mount.position.copy(t.palmLocal);
