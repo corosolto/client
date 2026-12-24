@@ -79,6 +79,13 @@ const ambienteDeAbrigo = () => panorama('hd-abrigo', (x, L, A) => {
   x.fillStyle = g; x.fillRect(0, 0, L, A);
 });
 
+/* Carta de folha é plana: contra o sol ela virava espelho e a mata saía bege (0,24 de brilho sobre 0,03 de cor). */
+const FOLHA = new Set(['folhagem', 'mata-longe', 'sebe']);
+export function semBrilho(m) {
+  m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor = vec3(0.0); material.specularF90 = 0.0;'); };
+  m.customProgramCacheKey = () => 'hd-folha'; return m;
+}
+
 /* `ambiente`: panorama do céu do mapa. A cena do jogo não tem reflexo próprio (só o viewmodel), então ele entra por material. */
 export function kitDeMateriais({ ficha, texturas, ceu }, ambiente = null, forcaAmbiente = 1.2) {
   const prontos = new Map(), abrigo = ambiente && ambienteDeAbrigo(), fosco = ambiente && ceu ? ambienteFosco(ceu) : null,
@@ -97,6 +104,7 @@ export function kitDeMateriais({ ficha, texturas, ceu }, ambiente = null, forcaA
     });
     m.color.setRGB(r, g, b, THREE.LinearSRGBColorSpace); m.emissive.setRGB(...f.emissao, THREE.LinearSRGBColorSpace);
     if (normal) m.normalScale.setScalar(f.escalaNormal);
+    if (FOLHA.has(nome)) semBrilho(m);
     prontos.set(chave, m); return m;
   };
   return { ficha, material, textura, desfaz() { for (const m of prontos.values()) m.dispose(); prontos.clear(); abrigo?.dispose(); fosco?.dispose(); for (const t of texturas.values()) t.dispose(); } };
