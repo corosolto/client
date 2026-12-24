@@ -2328,159 +2328,43 @@ export class Game extends comBots({
     document.addEventListener('pointerlockchange', this._plc);
     window.addEventListener('blur', this._blur);
     document.addEventListener('visibilitychange', this._hiddenInput);
-    if (this.mobile) this._touchControls();
+    if (this.mobile) { this.hud.toque.monta(this._comandosDoToque(), { comFlash: FLASH_ON }); this._syncTouchWeps(); }
   }
 
-  /* ============ CONTROLES DE TOQUE (mobile) ============
-     Cada zona é um elemento próprio, então joystick + olhar + atirar funcionam juntos (multitouch). Só no mobile (gate this.mobile). */
-  _touchControls() {
-    if (this._touchUi) return;
-    const root = document.createElement('div');
-    root.id = 'touch-ui';
-    // ícones SVG (herdam a cor via currentColor). Sem texto nos botões.
-    const arteNade = (tipo) => `<img class="touch-wep-art touch-nade-art" src="/img/granadas/${tipo}.webp" alt="" draggable="false">`;
-    const IC = {
-      fire: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg>',
-      ads: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg>',
-      reload: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 3v5h-5"/></svg>',
-      crouch: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 5l6 6 6-6M6 12l6 6 6-6"/></svg>',
-      rifle: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 10h13l3-2h4v2l-3 1h-2v2h-3l-1 3h-2l1-3H8v3H5v-3H2z"/></svg>',
-      pistol: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 8h14v3h-3l-1 2h-3v5H7v-5H6l-3-2z"/></svg>',
-      knife: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 15L14 4l3 3-11 11z"/><rect x="12.5" y="15" width="7" height="2.6" rx="1"/></svg>',
-      pickup: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v10M8 9l4 4 4-4"/><path d="M5 15v4h14v-4"/></svg>',
+  /* O que cada toque faz. O desenho dos botões e o gesto do dedo moram em controles-toque.js. */
+  _comandosDoToque() {
+    const luneta = (w) => !!WEAPONS[w]?.scope;
+    const slots = { primary: () => this._slotPrimaria(), secondary: () => this.player.secondary || 'pistol', knife: () => 'knife' };
+    return {
+      aceita: () => this._acceptInput(),
+      anda: (x, y) => { this.touchMove.x = x; this.touchMove.z = y; },
+      gira: (x, y) => { this.touchLook.x = x; this.touchLook.y = y; },
+      olha: (dx, dy) => this._touchLook(dx, dy),
+      atira: () => { if (this.player.alive) { this.mouseDown0 = true; this._tryShoot(); } },
+      paraDeAtirar: () => { this.mouseDown0 = false; },
+      recarrega: () => this._startReload(),
+      mira: () => {
+        const { nade, weapon, scoped } = this.player;
+        // Mesmo contrato do botão direito do mouse: com granada equipada, lançamento CURTO.
+        if (nade) this._throwNade(nade, NADE_ESTOQUE[nade], 0.45);
+        else if (weapon === 'knife') this._tryKnifeAttack('heavy');
+        else this._scope(luneta(weapon) ? !scoped : true);
+      },
+      paraDeMirar: () => { const { nade, weapon } = this.player; if (!nade && weapon !== 'knife' && !luneta(weapon)) this._scope(false); },
+      agacha: () => { this.keys.KeyC = true; },
+      levanta: () => { this.keys.KeyC = false; },
+      pausa: () => this.setPaused(!this.paused),
+      pega: () => this._grabNearPickup(),
+      arma: (slot) => (slots[slot] ? this._switchWeapon(slots[slot]()) : this._equipNade(slot)),
     };
-    root.innerHTML =
-      '<div class="touch-look"></div>' +
-      '<div class="touch-joy touch-joy-l"><div class="touch-joy-knob"></div></div>' +
-      '<div class="touch-joy touch-joy-r"><div class="touch-joy-knob"></div></div>' +
-      '<button class="touch-btn touch-fire" aria-label="Atirar">' + IC.fire + '</button>' +
-      '<button class="touch-btn touch-ads" aria-label="Mirar">' + IC.ads + '</button>' +
-      '<button class="touch-btn touch-reload" aria-label="Recarregar">' + IC.reload + '</button>' +
-      '<button class="touch-btn touch-crouch" aria-label="Agachar">' + IC.crouch + '</button>' +
-      '<button class="touch-btn touch-pause" aria-label="Pausar">II</button>' +
-      // PEGAR arma do chão: substitui a tecla E no toque. Só aparece quando há arma no alcance.
-      '<button class="touch-pickup hidden" aria-label="Pegar arma">' + IC.pickup + '<span class="touch-pick-lbl"></span></button>' +
-      '<div class="touch-weps">' +
-        '<button class="touch-wep" data-wep="primary" aria-label="Arma primária"></button>' +
-        '<button class="touch-wep" data-wep="secondary" aria-label="Pistola"></button>' +
-        '<button class="touch-wep" data-wep="knife" aria-label="Faca"></button>' +
-        '<button class="touch-wep" data-wep="smoke" aria-label="Fumaça">' + arteNade('smoke') + '</button>' +
-        '<button class="touch-wep" data-wep="frag" aria-label="Granada">' + arteNade('frag') + '</button>' +
-        (FLASH_ON ? '<button class="touch-wep hidden" data-wep="flash" aria-label="Flash">' + arteNade('flash') + '</button>' : '') +
-      '</div>';
-    document.body.appendChild(root);
-    this._touchUi = root;
-    const q = (s) => root.querySelector(s);
-
-    // OLHAR: a camada de mira e o gatilho entram pelo MESMO `_touchLook` (docs/mobile).
-    const look = q('.touch-look');
-    let lookId = null, lx = 0, ly = 0;
-    look.addEventListener('touchstart', (e) => {
-      if (lookId !== null || !this._acceptInput()) { e.preventDefault(); return; }
-      const t = e.changedTouches[0]; lookId = t.identifier; lx = t.clientX; ly = t.clientY; e.preventDefault();
-    }, { passive: false });
-    look.addEventListener('touchmove', (e) => {
-      for (const t of e.changedTouches) {
-        if (t.identifier !== lookId) continue;
-        const dx = t.clientX - lx, dy = t.clientY - ly; lx = t.clientX; ly = t.clientY;
-        this._touchLook(dx, dy);
-      }
-      e.preventDefault();
-    }, { passive: false });
-    const lookEnd = (e) => { for (const t of e.changedTouches) if (t.identifier === lookId) lookId = null; };
-    look.addEventListener('touchend', lookEnd); look.addEventListener('touchcancel', lookEnd);
-    (this._sticksSoltar || (this._sticksSoltar = [])).push(() => { lookId = null; });
-
-    // STICKS ANALÓGICOS (esquerdo = andar, direito = mira/câmera). Helper genérico: knob segue
-    // o dedo até o raio R, com zona morta; `onVec` recebe o vetor -1..1 COM magnitude.
-    const stick = (sel, onVec) => {
-      const el = q(sel), kn = el.querySelector('.touch-joy-knob'); const R = 56, DZ = 0.18;
-      let id = null, cx = 0, cy = 0;
-      const move = (t) => {
-        const dx = t.clientX - cx, dy = t.clientY - cy;
-        const d = Math.hypot(dx, dy) || 1, cl = Math.min(d, R), nx = dx / d, ny = dy / d, mag = Math.min(1, d / R);
-        kn.style.transform = `translate(${nx * cl}px, ${ny * cl}px)`;
-        if (mag < DZ) onVec(0, 0); else onVec(nx * mag, ny * mag);
-      };
-      el.addEventListener('touchstart', (e) => {
-        if (id !== null || !this._acceptInput()) { e.preventDefault(); return; }
-        const t = e.changedTouches[0]; id = t.identifier;
-        const r = el.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2;
-        move(t); e.preventDefault();
-      }, { passive: false });
-      el.addEventListener('touchmove', (e) => { for (const t of e.changedTouches) if (t.identifier === id) move(t); e.preventDefault(); }, { passive: false });
-      const soltar = () => { id = null; onVec(0, 0); kn.style.transform = ''; };
-      const end = (e) => { for (const t of e.changedTouches) if (t.identifier === id) soltar(); };
-      el.addEventListener('touchend', end); el.addEventListener('touchcancel', end);
-      // o chat aberto (travarEntrada) solta o dedo em curso: o toque fica preso ao alvo do touchstart
-      (this._sticksSoltar || (this._sticksSoltar = [])).push(soltar);
-    };
-    stick('.touch-joy-l', (x, y) => { this.touchMove.x = x; this.touchMove.z = y; });
-    stick('.touch-joy-r', (x, y) => { this.touchLook.x = x; this.touchLook.y = y; });
-
-    // BOTÕES: cada um com touchstart/end próprios (stopPropagation implícito por serem elementos).
-    const on = (sel, start, end, aim = false) => {
-      const el = q(sel);
-      let id = null, x = 0, y = 0;
-      const release = () => { id = null; end?.(); };
-      this._sticksSoltar.push(release);
-      el.addEventListener('touchstart', (e) => {
-        e.preventDefault();
-        if (id !== null) return;
-        const t = e.changedTouches[0]; id = t.identifier; x = t.clientX; y = t.clientY;
-        start();
-      }, { passive: false });
-      if (aim) el.addEventListener('touchmove', (e) => {
-        e.preventDefault();
-        for (const t of e.changedTouches) if (t.identifier === id) {
-          this._touchLook(t.clientX - x, t.clientY - y); x = t.clientX; y = t.clientY;
-        }
-      }, { passive: false });
-      const h = (e) => { e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === id) release(); };
-      el.addEventListener('touchend', h); el.addEventListener('touchcancel', h);
-    };
-    on('.touch-fire', () => {
-      if (!this._acceptInput() || !this.player.alive) return;
-      this.mouseDown0 = true; this._tryShoot();
-    }, () => { this.mouseDown0 = false; }, true);
-    on('.touch-reload', () => { if (this._acceptInput()) this._startReload(); });
-    on('.touch-ads', () => {
-      if (!this._acceptInput()) return;
-      // Mesmo contrato do botão direito do mouse: com granada equipada, lançamento CURTO.
-      if (this.player.nade) { this._throwNade(this.player.nade, NADE_ESTOQUE[this.player.nade], 0.45); return; }
-      const w = this.player.weapon;
-      if (w === 'knife') { this._tryKnifeAttack('heavy'); return; }
-      if (WEAPONS[w] && WEAPONS[w].scope) this._scope(!this.player.scoped); else this._scope(true);
-    }, () => { const w = this.player.weapon; if (!this.player.nade && w !== 'knife' && !(WEAPONS[w] && WEAPONS[w].scope)) this._scope(false); });
-    on('.touch-crouch', () => { if (this._acceptInput()) this.keys.KeyC = true; }, () => { this.keys.KeyC = false; });
-    on('.touch-pause', () => { this.setPaused(!this.paused); });
-    // PEGAR (toque) = a tecla E: chama o mesmo caminho. O update() mostra/esconde o botão.
-    this._touchPickBtn = q('.touch-pickup');
-    on('.touch-pickup', () => { if (this._acceptInput()) this._grabNearPickup(); });
-    // BARRA DE ARMAS (embaixo): primária / pistola / faca / fumaça / granada
-    root.querySelectorAll('.touch-wep').forEach((b) => {
-      b.addEventListener('touchstart', (e) => {
-        e.preventDefault();
-        if (!this._acceptInput()) return;
-        const w = b.dataset.wep, p = this.player;
-        if (w === 'primary') this._switchWeapon(this._slotPrimaria());
-        else if (w === 'secondary') this._switchWeapon(p.secondary || 'pistol');
-        else if (w === 'knife') this._switchWeapon('knife');
-        else if (w === 'smoke') this._equipNade('smoke');
-        else if (w === 'frag') this._equipNade('frag');
-        else if (w === 'flash') this._equipNade('flash');
-      }, { passive: false });
-    });
-    this._syncTouchWeps();
   }
 
   _releaseInput() {
     this._fxTiroPendente = null;
     this._adsAposLock = false; this.keys = {}; this.mouseDown0 = false;
-    for (const release of this._sticksSoltar || []) release();
+    this.hud.toque.solta();
     if (this.touchMove) { this.touchMove.x = 0; this.touchMove.z = 0; }
     if (this.touchLook) { this.touchLook.x = 0; this.touchLook.y = 0; }
-    this._touchUi?.dispatchEvent?.(new Event('touchreset'));
   }
 
   /* Mira por arrasto, em um lugar só; `sensToque` é a escala do dedo, separada da do mouse.
@@ -2495,24 +2379,9 @@ export class Game extends comBots({
     this.player.pitch = Math.max(-1.45, Math.min(1.45, this.player.pitch));
   }
 
-  /* Cada slot mostra o render de /img/weapons da arma carregada; a granada nasce com o dela.
-     Por que deixou de ser glifo: docs/mobile/CONTROLES-TOQUE.md. */
   _syncTouchWeps() {
-    const root = this._touchUi; if (!root) return;
     const p = this.player;
-    const arma = { primary: this._slotPrimaria(), secondary: p.secondary || 'pistol', knife: 'knife' };
-    for (const b of root.querySelectorAll('.touch-wep')) {
-      const slot = b.dataset.wep, id = arma[slot];
-      if (!(slot in arma)) continue;
-      // classe e não o atributo `hidden`: `.touch-wep{display:flex}` vence o atributo
-      if (slot === 'primary') b.classList.toggle('hidden', !id);
-      if (!id) { delete b.dataset.arte; b.innerHTML = ''; b.classList.remove('ativa'); continue; }
-      b.classList.toggle('ativa', p.weapon === id);
-      if (b.dataset.arte === id) continue;
-      b.dataset.arte = id;
-      b.setAttribute('aria-label', WEAPONS[id]?.name || slot);
-      b.innerHTML = `<img class="touch-wep-art" src="/img/weapons/${id}.webp" alt="" draggable="false">`;
-    }
+    this.hud.toque.mostraArmas({ primary: this._slotPrimaria(), secondary: p.secondary || 'pistol', knife: 'knife' }, p.weapon, (id) => WEAPONS[id]?.name);
   }
   /* AIM-ASSIST DO TOQUE (mobile): sticky aim, não auto-aim — cone apertado e ganho pequeno,
      o jogador continua no comando; só compensa a imprecisão do dedo. Só roda no mobile. */
@@ -2612,8 +2481,7 @@ export class Game extends comBots({
     } else {
       this._chatDestravadoAte = this._now() + CHAT_PAUSA_GUARDA_MS;
     }
-    const touchUi = this._touchUi || document.getElementById('touch-ui');
-    if (touchUi && touchUi.classList) touchUi.classList.toggle('chat', v);
+    this.hud.toque.marcaChat(v);
   }
   // o Esc que fecha o compositor também derruba o pointer lock: essa perda não é pedido de pausa
   _chatSeguraPausa() { return !!this._entradaTravada || this._now() < (this._chatDestravadoAte || 0); }
@@ -3467,9 +3335,7 @@ export class Game extends comBots({
     this.soundscape?.setPaused(v);
     if (v) this._releaseInput();
     this.el.pause.classList.toggle('hidden', !v);
-    // pausado, o overlay de toque some — senão a camada de OLHAR (tela cheia) tapava o menu
-    // de pausa e roubava os toques dos botões dele.
-    if (this._touchUi) this._touchUi.classList.toggle('paused', v);
+    this.hud.toque.marcaPausa(v);
     if (v && document.pointerLockElement) document.exitPointerLock();
     /* PAUSADO OS ATALHOS VOLTAM A SER DO NAVEGADOR. A trava de Ctrl+W existe pra proteger
        quem está no tiroteio; segurar ela com o menu de pausa aberto seria sequestrar o
@@ -5235,7 +5101,7 @@ export class Game extends comBots({
     if (this.el && this.el.smokeCount) this.el.smokeCount.textContent = '💨 ' + (this.player.smokes | 0) + '   🧨 ' + (this.player.frags | 0)
       + (FLASH_ON && this.player.flashes > 0 ? '   ⚡ ' + (this.player.flashes | 0) : '');
     // botão de toque da flash só aparece com flash no bolso (até a loja, quase ninguém tem)
-    this._touchUi?.querySelector('[data-wep="flash"]')?.classList.toggle('hidden', !(this.player.flashes > 0));
+    this.hud.toque.mostraFlash(this.player.flashes > 0);
   }
 
   _grenadeSpatial(pos, maxDistance = 70) {
@@ -7179,12 +7045,7 @@ export class Game extends comBots({
       } else this.el.pickupHint.classList.add('hidden');
       // BOTÃO PEGAR (toque): visível SEMPRE que há arma útil no alcance (não segue o timer do
       // texto, que some após lido — a ação precisa ficar acessível enquanto o jogador mira nela).
-      if (this._touchPickBtn) {
-        if (util) {
-          this._touchPickBtn.querySelector('.touch-pick-lbl').textContent = WEAPONS[w].short;
-          this._touchPickBtn.classList.remove('hidden');
-        } else this._touchPickBtn.classList.add('hidden');
-      }
+      this.hud.toque.mostraPegar(util ? WEAPONS[w].short : '');
     }
     for (const pk of list) {
       // respawn a taken weapon
@@ -7907,7 +7768,7 @@ export class Game extends comBots({
     document.removeEventListener('pointerlockchange', this._plc);
     window.removeEventListener('blur', this._blur);
     document.removeEventListener('visibilitychange', this._hiddenInput);
-    if (this._touchUi) { this._touchUi.remove(); this._touchUi = null; }   // overlay de toque some com a partida
+    this.hud.toque.desmonta();   // overlay de toque some com a partida
     this._compra?.descartar();
     this._soltaAtalhos();   // fora da partida os atalhos do navegador voltam a ser do navegador
     this.el.hud.classList.add('hidden');

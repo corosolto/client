@@ -115,6 +115,10 @@
         "look.js",
         "mapquality.js",
         "meleevm.js",
+        "porte-maos.js",
+        "porte-recarga.js",
+        "porte-pente.js",
+        "porte3p.js",
         "procedural-cap.js",
         "procedural-urban-apparel.js",
         "procedural-urban-rigid.js",
@@ -235,6 +239,7 @@
       "modulos": [
         "arco-dano.js",
         "chat-painel.js",
+        "controles-toque.js",
         "faixa-bandeiras.js",
         "hud-partida.js",
         "icones-arma.js",

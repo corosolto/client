@@ -88,7 +88,7 @@ async function abrir() {
     await r.fulfill({ response: res, body: depois });
   });
   if (MUT === 'glifo-cru') {
-    await reescreve(/\/js\/game\.js/, (t) => t.replace(
+    await reescreve(/\/js\/controles-toque\.js/, (t) => t.replace(
       'b.innerHTML = `<img class="touch-wep-art" src="/img/weapons/${id}.webp" alt="" draggable="false">`;',
       "b.innerHTML = '<svg viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M2 10h13l3-2h4v2z\"/></svg>';"));
   }
@@ -96,16 +96,16 @@ async function abrir() {
     await reescreve(/\/js\/game\.js/, (t) => t.replace('const TOUCH_LOOK_RAD_PX = 0.0078;', 'const TOUCH_LOOK_RAD_PX = 0.0024;'));
   }
   if (MUT === 'gatilho-mudo') {
-    await reescreve(/\/js\/game\.js/, (t) => t.replace('this._touchLook(t.clientX - x, t.clientY - y);', 'void x; void y;'));
+    await reescreve(/\/js\/controles-toque\.js/, (t) => t.replace('arrasta(t.clientX - x, t.clientY - y);', 'void x; void y;'));
   }
   if (MUT === 'joystick-atira') {
-    await reescreve(/\/js\/game\.js/, (t) => t.replace('if (mag < DZ) onVec(0, 0);', 'if (mag < DZ) { onVec(0, 0); this.mouseDown0 = true; this._tryShoot(); }'));
+    await reescreve(/\/js\/controles-toque\.js/, (t) => t.replace('if (mag < ZONA_MORTA) aoMover(0, 0);', 'if (mag < ZONA_MORTA) { aoMover(0, 0); this.comandos.atira(); }'));
   }
   if (MUT === 'foco-preso') {
     await reescreve(/\/js\/game\.js/, (t) => t.replace('this._blur = () => this._releaseInput();', 'this._blur = () => { this.keys = {}; };'));
   }
   if (MUT === 'dedo-alheio') {
-    await reescreve(/\/js\/game\.js/, (t) => t.replace('if (t.identifier === id) release();', 'release();'));
+    await reescreve(/\/js\/controles-toque\.js/, (t) => t.replace('if (t.identifier === id) larga();', 'larga();'));
   }
   if (MUT === 'camera-morta') {
     await reescreve(/\/js\/tp\/hud\.js/, (t) => t.replace('(g) => g._toggleCamView()', '(g) => void g'));
@@ -127,7 +127,7 @@ async function abrir() {
       '_resetPositions() {\n    this._releaseInput();', '_resetPositions() {'));
   }
   if (MUT === 'granada-em-branco') {
-    await reescreve(/\/js\/game\.js/, (t) => t.replace('if (!(slot in arma)) continue;', "if (!(slot in arma)) { b.innerHTML = ''; continue; }"));
+    await reescreve(/\/js\/controles-toque\.js/, (t) => t.replace('if (!(slot in armas)) continue;', "if (!(slot in armas)) { b.innerHTML = ''; continue; }"));
   }
   if (MUT === 'round-mp-preso') {
     await reescreve(/\/js\/netgame\.js/, (t) => t.replace(

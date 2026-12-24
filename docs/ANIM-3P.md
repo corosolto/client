@@ -221,6 +221,29 @@ Corpo sem o perfil não muda: 93 corpos × 5 armas, no jogo e na vitrine, com os
 bit a bit em 260.400 quadros. Régua: `npm run eval:tpcotovelo`, que cobre os quatro corpos de
 referência e toda skin aprovada com o perfil.
 
+### Arma presa na mão (24/12), só mandrake com AK, atrás de `?porte=1234`
+
+Sem a chave, a mão do clipe e a arma são dois donos: o jogo aponta o cano por regra e o braço
+corre atrás, então a arma gira dentro da mão na corrida e na recarga. Aqui a arma segue a mão do clipe e
+a regra do cano só vale para mirar e atirar.
+
+- **Clipes** (`models/anims/porte.glb`): parado com o cano baixo, mira, corrida com o cano para cima e
+  recarga. As pernas vêm da biblioteca; tronco e braços são compostos sobre as pranchas aprovadas em
+  `tools/porte-pose.mjs` e gravados por `tools/build-porte-pack.mjs`. Enquanto o pacote não chega, o corpo
+  fica como era.
+- **Tiro:** o cano vai ao alvo antes do braço. O clipe não atrasa o disparo.
+- **Mira:** a pose de mira veste o tronco por cima de qualquer perna, e a cabeça nivela pelo repouso do rosto,
+  não pelo eixo do osso, que no mandrake nasce erguido.
+- **Recarga:** as batidas estão em `js/porte-recarga.js` e escalam para a duração que o jogo pede. O pente
+  é a peça solta da malha da AK, separada na carga (`js/porte-pente.js`). A mão esquerda só o leva em LOD 0.
+- **Mão fechada:** alvos de forma feitos para a malha da mão do mandrake (`js/porte-maos.js`), porque ela não
+  tem osso de dedo. Em outra mão os mesmos números abrem ou rasgam os dedos.
+
+Fica desligada por padrão porque o jogador remoto só conta como mirando depois de atirar: quem tem você na
+mira sem ter atirado apareceria de cano baixo. `?porte=1234t` liga em todos os corpos e armas longas com os números do
+mandrake e da AK, só para medir. Régua: `npm run eval:tpporte`; a procedência de
+cada limiar está no cabeçalho dela. A pose agachada ainda é a antiga.
+
 ## Fora de escopo, declarado
 
 Morte segue sendo o clipe `death` a 1,8× (sem ragdoll — escolha estilística vigente).

@@ -12,7 +12,7 @@ const plans = [
       'apex-sem-worker-first', 'assets-sem-fallback', 'assets-intercepta-post',
       'cache-ignora-etag', 'cache-sem-contadores', 'cache-sem-stale', 'cache-revalida-condicional',
       'cache-preenche-condicional', 'cache-sem-single-flight', 'cache-sem-fill-flight',
-      'cache-aceita-legado', 'cache-dona-sem-waituntil',
+      'cache-aceita-legado', 'cache-dona-sem-waituntil', 'previa-sem-site', 'site-antes-do-bucket',
     ],
   },
   { file: 'tools/eval/cf-borda-workerd-check.mjs', mutants: ['espera-le-resposta-da-dona'] },
