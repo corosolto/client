@@ -96,7 +96,7 @@ const ambienteDeAbrigo = () => panorama('hd-abrigo', (x, L, A) => {
 });
 
 /* Carta de folha é plana: contra o sol ela virava espelho e a mata saía bege (0,24 de brilho sobre 0,03 de cor). */
-const FOLHA = new Set(['folhagem', 'mata-longe', 'sebe']);
+const FOLHA = new Set(['folhagem', 'folhagem-fina', 'mata-longe', 'sebe']);
 export function semBrilho(m) {
   m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor = vec3(0.0); material.specularF90 = 0.0;'); };
   m.customProgramCacheKey = () => 'hd-folha'; return m;

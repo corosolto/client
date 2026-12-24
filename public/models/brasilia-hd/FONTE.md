@@ -10,6 +10,7 @@ Entregue em 24/12/2026. Tudo nesta pasta foi feito pelo projeto, por script, no 
 - **Segunda demão:** granito, casca de palmeira e a faixa do palmito foram repintados por `pinta_tons.py`, no acervo do estúdio, direto sobre o `kit/`. O tom da pedra e da mata de longe segue o conceito medido pelo juiz visual.
 - **Os Operários (`operarios.glb`):** escultura original do projeto, dois trabalhadores com uma viga no ombro, modelada por script no Blender sem abrir nem copiar *Os Candangos*. Ocupa o lugar dela na praça.
 - **A Espera (`espera.glb`):** escultura original do projeto, a Justiça que cansou de esperar, sentada numa pilha de processos e espiando por baixo da venda. Modelada por script no Blender, sem abrir nem copiar *A Justiça*. Ocupa o lugar dela na praça.
+- **Palmeira-imperial e `kit/folhagem-fina.cor.webp`:** folhas modeladas uma a uma e fotografadas por script no Blender (`verde_fino.py`, no acervo do estúdio). Sem foto, sem pacote comprado e sem imagem gerada. O tronco é o de antes.
 - **Empacotamento:** `monta_kit.mjs`, no acervo do estúdio, tira a textura de cada malha, comprime com meshopt e grava um material por nome em `kit/materiais.json`, com o caminho inteiro de cada imagem.
 - **Imagem reduzida:** cada textura encolhe pela metade enquanto a perda média fica abaixo de 3 em 255.
 
