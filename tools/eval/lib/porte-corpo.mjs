@@ -61,4 +61,16 @@ export function medidas({ THREE, c }) {
   return { V, Q, gun, corpo, osso, lugar, anda, inv, cm, mundo, naArma, mao, PONTAS, amostra, regiao: (f) => amostra.filter(f), perto, cano, sobe, naMao };
 }
 
+/* A mão do gatilho no punho `punho` (amostras da arma): em cm, quanto a dobra de cada um dos três dedos passa da quina da frente do pé do punho
+   e a folga entre a pele de cada falange e ele; em graus, quanto o dedo fecha da primeira à última falange e quanto o indicador dobra. */
+const NOS_D = [[[0.4, 2.8, 6.5, 8.5], [0.4, 2.8, 10.4, 12.2], [0.2, 2.6, 13.4, 15.2]], [[-2.1, 0.2, 6.6, 8.6], [-2.2, 0.1, 11.6, 13.4], [-2.5, 0, 14.5, 16.2]], [[-4.4, -2.3, 6.2, 8.2], [-4.8, -2.5, 10.4, 12], [-5, -2.8, 13.2, 14.9]], [[-6.6, -4.4, 5.2, 7.2], [-7, -4.6, 8.9, 10.5], [-7.4, -5, 11, 12.6]]];
+export function maoDoGatilho(k, punho, RAIO = 0.8) {
+  const malha = k.mao('Right'), aberta = new Map(malha), m = k.inv(), I = k.corpo.geometry.index, pele = NOS_D.map(() => [[], [], []]), pe = Math.min(...punho.map((p) => p.y)) + 1, quina = Math.max(...punho.filter((p) => p.y < pe).map((p) => p.z));
+  const no = ([a, z, de, ate]) => { const l = malha.filter(([, p]) => p.x >= a && p.x < z && p.y >= de && p.y < ate); return l.reduce((s, [i]) => s.add(k.naArma(i, m)), k.V()).divideScalar(l.length); };
+  for (let t = 0; t < I.count; t += 3) { const v = [0, 1, 2].map((j) => I.getX(t + j)); if (!v.every((i) => aberta.has(i))) continue; const c = v.reduce((s, i) => s.add(aberta.get(i)), k.V()).divideScalar(3), q = v.map((i) => k.naArma(i, m));
+    NOS_D.forEach((f, d) => { const j = f.filter(([, , a, b]) => c.y > (a + b) / 2).length - 1; if (j >= 0 && c.x >= f[1][0] && c.x < f[1][1]) for (let a = 0; a <= 4; a++) for (let b = 0; b <= 4 - a; b++) pele[d][j].push(q[0].clone().multiplyScalar(1 - (a + b) / 4).addScaledVector(q[1], a / 4).addScaledVector(q[2], b / 4)); }); }
+  const dedos = NOS_D.map((f, d) => { const c = [...f.map(no), k.naArma(k.PONTAS.Right[d], m)]; return { c, dobra: c[1].clone().sub(c[0]).angleTo(c[3].clone().sub(c[2])) * G }; });
+  return { dobras: dedos.slice(1).map(({ c }) => c[1].z + RAIO - quina), folga: Math.max(...pele.slice(1).flat().map((l) => Math.min(...l.map((p) => k.perto(p, punho))))), fecha: Math.min(...dedos.slice(1).map((x) => x.dobra)), indicador: dedos[0].dobra, polegar: k.naArma(k.PONTAS.Right[4], m).x };
+}
+
 export function placar() { const linhas = [], falhas = []; return { regra(nome, ok, txt) { linhas.push(`${ok ? 'ok' : 'XX'} ${nome} ${txt}`); if (!ok) falhas.push(nome); }, fecha() { console.log(linhas.join('\n')); console.log(falhas.length ? `REPROVADO: ${[...new Set(falhas)].join(', ')}` : 'APROVADO'); process.exit(falhas.length ? 1 : 0); } }; }

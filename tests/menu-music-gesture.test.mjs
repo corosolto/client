@@ -15,11 +15,12 @@ function boot({ enabled = true, ready = false, query = '' } = {}) {
   }
   Object.assign(globalThis, {
     Audio, window: { dispatchEvent() {} }, location: { search: query }, document: { getElementById: id => id === 'hub-music-toggle' ? button : null },
-    fetch: () => new Promise(resolve => { finishManifest = data => resolve({ ok: true, json: async () => data }); }),
+    fetch: () => { throw new Error('the menu music must reuse the manifest already loaded'); },
     setInterval(fn) { const id = ++nextTimer; intervals.set(id, fn); return id; }, clearInterval: id => intervals.delete(id),
   });
   const api = criaMusicaDoMenu({
-    ajustes: settings, salvaAjustes() {}, versao: 'fixture', pronta: Promise.resolve(), splashPronta: () => ready, escolheu: id => picked.push(id),
+    ajustes: settings, salvaAjustes() {}, versao: 'fixture', pronta: Promise.resolve(),
+    catalogo: () => new Promise(resolve => { finishManifest = data => resolve(data.menuMusic); }), splashPronta: () => ready, escolheu: id => picked.push(id),
   });
   api.montaBotao();
   const tick = () => new Promise(resolve => setImmediate(resolve));
