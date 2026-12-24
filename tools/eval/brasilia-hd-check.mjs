@@ -22,6 +22,7 @@
  *   C20 franja    toda hora desliga a franja de cor da lente, e o composite lê o valor
  *   C21 noite     hora sem sol acende a luz elétrica, com no máximo duas lâmpadas calculadas por pixel
  *   C24 horizonte muro escuro e cobertura solta não tapam a vista da praça para o STF, o Planalto e o Congresso
+ *   C25 rua       nenhuma cobertura solta em cima do asfalto ou da guia
  *
  * Referência de C1: brasilia-hd-maquete.json, gerado por brasilia-hd-maquete.mjs. Os números de
  * C3 e C6 são os da planta (folhas/planta-a.svg da mesma maquete). O piso de C10 é o meio entre
@@ -56,7 +57,7 @@ const SOLTOS = ['muro-granito', 'canteiro', 'barreira', 'banco', 'barraca'], ESC
 const TETO_CHAMADAS = 60, TETO_TRIANGULOS = 60000, DT = 1 / 60;
 const MUTANTES = {
   'lugar-deslocado': 'C1', 'giro-trocado': 'C1', 'escada-fechada': 'C2', 'nascer-preso': 'C2', 'rota-esticada': 'C3', 'bandeira-deslocada': 'C3',
-  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9', 'bandeiras-no-eixo': 'C10', 'muros-no-chao': 'C11', 'mastro-inteiro': 'C12', 'three-trocado': 'C13', 'pedra-esticada': 'C14', 'bandeira-no-pombal': 'C15', 'bandeira-a-menos': 'C15', 'bandeira-no-canteiro': 'C16', 'salao-fechado': 'C17', 'nomes-compridos': 'C18', 'hora-por-cliente': 'C19', 'franja-ligada': 'C20', 'noite-apagada': 'C21', 'muros-em-fila': 'C24', 'canteiros-em-fila': 'C24',
+  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9', 'bandeiras-no-eixo': 'C10', 'muros-no-chao': 'C11', 'mastro-inteiro': 'C12', 'three-trocado': 'C13', 'pedra-esticada': 'C14', 'bandeira-no-pombal': 'C15', 'bandeira-a-menos': 'C15', 'bandeira-no-canteiro': 'C16', 'salao-fechado': 'C17', 'nomes-compridos': 'C18', 'hora-por-cliente': 'C19', 'franja-ligada': 'C20', 'noite-apagada': 'C21', 'muros-em-fila': 'C24', 'canteiros-em-fila': 'C24', 'muro-na-rua': 'C25',
 };
 const MUTANTE = (process.argv.find((a) => a.startsWith('--mutante=')) || '').slice(10);
 if (MUTANTE && !MUTANTES[MUTANTE]) { console.error(`mutante desconhecido: ${MUTANTE}`); process.exit(2); }
@@ -126,6 +127,7 @@ if (MUTANTE === 'muros-em-fila' || MUTANTE === 'canteiros-em-fila') {
   }
   mutou(n, 'peças esticadas');
 }
+if (MUTANTE === 'muro-na-rua') { const alvo = faixas.find((f) => f.lugar === 'muro-granito'), z = alvo.malha.geometry.attributes.position.getZ(alvo.inicio); mutou(mexeVertices((f) => f === alvo, (p, k) => p.setZ(k, p.getZ(k) - z - 51.5)), 'muro-granito'); }
 if (MUTANTE === 'mastro-inteiro') { const baixos = g.ctfPts.filter((p) => p.pole.scale.y < 1); mutou(baixos.length, 'mastros curtos'); for (const p of baixos) { p.pole.position.y += p.pole.geometry.parameters.height * (1 - p.pole.scale.y) / 2; p.pole.scale.y = 1; } }
 if (MUTANTE === 'nascer-exposto') { mutou(W.occluders.length, 'occluders'); W.occluders.length = 0; }
 if (MUTANTE === 'degrau-alto') { const gh = W.groundHeightAt; mutou(gh(41, 20) < -0.5, 'escada sul'); W.groundHeightAt = (x, z, y) => (x > 38 && x < 44 && z > 19 && z < 20 ? -1.7 : gh(x, z, y)); }
@@ -463,7 +465,7 @@ const recorta = (lugar) => {
   for (const f of faixas) if (f.lugar === lugar) { const p = f.malha.geometry.attributes.position; for (let k = f.inicio; k < f.inicio + f.total; k++) pos.push(p.getX(k), p.getY(k), p.getZ(k)); }
   const m = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); m.updateMatrixWorld(); return m;
 };
-if (!MUTANTE || MUTANTES[MUTANTE] === 'C24') {
+if (!MUTANTE || ['C24', 'C25'].includes(MUTANTES[MUTANTE])) {
   const escuro = [recorta('muro-granito')], solto = [...escuro, ...SOLTOS.slice(1).map(recorta)], ponto = new THREE.Vector3(), naPraca = andavel.filter((p) => Math.abs(p.y) < 0.3 && Math.abs(p.z) <= 62 && Math.round(p.x - W.bounds.minX - 0.4) % 3 === 0 && Math.round(p.z - W.bounds.minZ - 0.4) % 3 === 0);
   let rumos = 0, tapaEscuro = 0, tapaSolto = 0, faixa = 0;
   for (const p of naPraca) {
@@ -479,5 +481,10 @@ if (!MUTANTE || MUTANTES[MUTANTE] === 'C24') {
   const [pe, ps] = [tapaEscuro / rumos, tapaSolto / rumos];
   cobra('C24', naPraca.length > 1000 && pe <= ESCURO_MAX && faixa <= FAIXA_MAX && ps <= SOLTO_MAX, `de ${naPraca.length} pontos da praça até os prédios: muro escuro tapa ${(100 * pe).toFixed(1)}% dos rumos (teto ${100 * ESCURO_MAX}), maior faixa seguida ${faixa.toFixed(1)} graus na média (teto ${FAIXA_MAX}), toda cobertura solta ${(100 * ps).toFixed(1)}% (teto ${(100 * SOLTO_MAX).toFixed(1)})`);
 }
+/* ---------- C25 ---------- */
+/* As caixas saem da malha, depois do mutante: `pecas` é a de C1. */
+const daRua = [...pecas.values()].filter((p) => p.lugar === 'vias').map((p) => p.caixa), encosta = (a, b) => a.min.x < b.max.x && a.max.x > b.min.x && a.min.z < b.max.z && a.max.z > b.min.z;
+const naRua = [...pecas.values()].filter((p) => SOLTOS.includes(p.lugar) && daRua.some((r) => encosta(p.caixa, r))).map((p) => `${p.lugar} (${((p.caixa.min.x + p.caixa.max.x) / 2).toFixed(0)}, ${((p.caixa.min.z + p.caixa.max.z) / 2).toFixed(0)})`);
+cobra('C25', daRua.length >= 5 && !naRua.length, `cobertura solta em cima da rua ou da guia: ${[...new Set(naRua)].join(', ') || 'nenhuma'}`);
 cobra('C19', !errosDeHora.length, `horas ${horas.join(', ')}; ${errosDeHora.slice(0, 4).join('; ') || 'mesma semente, mesma hora'}`);
 encerra();
