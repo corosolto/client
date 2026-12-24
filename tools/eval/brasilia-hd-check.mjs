@@ -21,6 +21,7 @@
  *   C19 horas     a sala inteira sorteia a mesma hora pela semente do servidor, todas saem, e a névoa é a do céu medido
  *   C20 franja    toda hora desliga a franja de cor da lente, e o composite lê o valor
  *   C21 noite     hora sem sol acende a luz elétrica, com no máximo duas lâmpadas calculadas por pixel
+ *   C22 biombo    o vidro da base é transparente para quem nasce: o ponto de dentro fica do lado das vagas
  *
  * Referência de C1: brasilia-hd-maquete.json, gerado por brasilia-hd-maquete.mjs. Os números de
  * C3 e C6 são os da planta (folhas/planta-a.svg da mesma maquete). O piso de C10 é o meio entre
@@ -45,14 +46,14 @@ import { comIdade, medeParede } from '../../public/js/map_brasilia_hd_idade.js';
 import { panoDaBandeira } from '../../public/js/map_brasilia_hd_vivos.js';
 import { GLTFLoader } from '../../public/vendor/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../../public/vendor/meshopt_decoder.module.js';
-import { NASCIMENTOS, CAVAS, MUROS_FORA_DA_PLANTA } from '../../public/js/map_brasilia_hd_lugares.js';
+import { LUGARES, NASCIMENTOS, CAVAS, MUROS_FORA_DA_PLANTA } from '../../public/js/map_brasilia_hd_lugares.js';
 
 const ID = 'praca_poderes_hd', REFERENCIA = 'praca_poderes';
 const TOL = 0.3, PLANO = { oeste: 219, centro: 184, leste: 232 }, VISADA_MAX = 189, OLHO = 1.62, FORA_MIN = 0.28, LONGA = 120, LONGAS_MAX = 19600, BANDEIRAS_MIN = 5, ANEL_LIVRE = 0.8, LETRAS_MAX = 24;
 const TETO_CHAMADAS = 60, TETO_TRIANGULOS = 60000, DT = 1 / 60;
 const MUTANTES = {
   'lugar-deslocado': 'C1', 'giro-trocado': 'C1', 'escada-fechada': 'C2', 'nascer-preso': 'C2', 'rota-esticada': 'C3', 'bandeira-deslocada': 'C3',
-  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9', 'bandeiras-no-eixo': 'C10', 'muros-no-chao': 'C11', 'mastro-inteiro': 'C12', 'three-trocado': 'C13', 'pedra-esticada': 'C14', 'bandeira-no-pombal': 'C15', 'bandeira-a-menos': 'C15', 'bandeira-no-canteiro': 'C16', 'salao-fechado': 'C17', 'nomes-compridos': 'C18', 'hora-por-cliente': 'C19', 'franja-ligada': 'C20', 'noite-apagada': 'C21',
+  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9', 'bandeiras-no-eixo': 'C10', 'muros-no-chao': 'C11', 'mastro-inteiro': 'C12', 'three-trocado': 'C13', 'pedra-esticada': 'C14', 'bandeira-no-pombal': 'C15', 'bandeira-a-menos': 'C15', 'bandeira-no-canteiro': 'C16', 'salao-fechado': 'C17', 'nomes-compridos': 'C18', 'hora-por-cliente': 'C19', 'franja-ligada': 'C20', 'noite-apagada': 'C21', 'biombo-avesso': 'C22',
 };
 const MUTANTE = (process.argv.find((a) => a.startsWith('--mutante=')) || '').slice(10);
 if (MUTANTE && !MUTANTES[MUTANTE]) { console.error(`mutante desconhecido: ${MUTANTE}`); process.exit(2); }
@@ -442,5 +443,13 @@ cobra('C20', !comFranja.length && bloomLido.includes(leFranja), `franja da lente
 const lampadas = []; palco.traverse((o) => { if (o.isLight) lampadas.push(o); });
 const apagadas = horas.filter((h) => { defineHora(ID, 0, h); return (LOOK[ID].sol.i < 1) !== !!LOOK[ID].eletrica; });
 cobra('C21', !apagadas.length && lampadas.length > 0 && lampadas.length <= 2 && acesas.get('luz-poste').emissive.r > 1, `horas com a luz trocada: ${apagadas.join(', ') || 'nenhuma'}; ${lampadas.length} lâmpadas por pixel`);
+/* ---------- C22 ---------- */
+const opacos = ['respawn-planalto', 'respawn-stf'].flatMap((id) => {
+  const { x: sx, z: sz } = compila(salas.blindagem(id).mat).uniforms.uSala.value, base = NASCIMENTOS[id === 'respawn-stf' ? 'B' : 'E'], v = LUGARES.find((l) => l.id === id).volumes.find((w) => w.mat === 'blindado');
+  if (!v) return [`${id} sem biombo`];
+  const plano = (v.z0 + v.z1) / 2, dentro = MUTANTE === 'biombo-avesso' ? 2 * plano - sz : sz;
+  return base.filter((n) => (n.z - plano) * (dentro - plano) <= 0).map((n) => `${id} vaga ${n.x}, centro ${sx}`);
+});
+cobra('C22', !opacos.length, `vagas atrás de biombo opaco: ${opacos.join('; ') || 'nenhuma'}`);
 cobra('C19', !errosDeHora.length, `horas ${horas.join(', ')}; ${errosDeHora.slice(0, 4).join('; ') || 'mesma semente, mesma hora'}`);
 encerra();
