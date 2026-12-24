@@ -855,7 +855,7 @@ export async function preloadCharacterAssets(ids, opts = {}) {
     }
     await preloadLegacyCharacter(id);
   }));
-  if (PORTE_NA_URL) await carregaPorte();
+  if (ids.includes('mandrake') && PORTE_NA_URL) await carregaPorte();
   if (studioFailures.length === 1) throw studioFailures[0];
   if (studioFailures.length) throw new AggregateError(studioFailures, 'studio_character_preload_failed');
 }
