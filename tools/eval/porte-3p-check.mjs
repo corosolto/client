@@ -135,7 +135,7 @@ const MUTANTES = {
   'cotovelo-colado': ['PT33', PORTE, 'this._veste(cam, ref, this.kRecarga);', "this._veste(cam, ref, this.kRecarga); cam.ossos.find((o) => o.bone.name === 'RightArm').bone.rotateZ(-0.3 * this.kRecarga);"],
   'pente-atrasado': ['PT34', RECARGA, 'bolso: 1.95,', 'bolso: 2.2,'],
   'perna-dura': ['PT35', PORTE, 'if (liga(2)) this._pesa(', 'if (false) this._pesa('],
-  'joelho-para-tras': ['PT35', PORTE, 'if (frente.dot(bico) < ESTICADO_M)', 'if (false)'],
+  'joelho-para-tras': ['PT35', PORTE, 'frente.dot(bico) < ESTICADO_M', 'false'],
   'pe-escorrega': ['PT35', PORTE, '[pe.getWorldPosition(V3()), pe', '[pe.getWorldPosition(V3()).add(V3(0, 0, -m)), pe'],
   'mao-adiante': ['PT36', PORTE, '(-2.824, 9.694, 2.912)', '(-2.824, 7.9, 2.912)'],
   'dedos-no-ar': ['PT37', MAOS_JS, '[29, 90, 46, -3], [27, 82, 45, -3]', '[4, 40, 20, -3], [2, 36, 20, -3]'],
