@@ -64,8 +64,15 @@
      etapa 5: metade do corte, 384. Pente na mão: 2829 px de um pente 1,56 vez maior = 1160; etapa 5, 185; corte no meio, 672.
    - PT35 pernas: em 1000 ms a coxa esquerda desce a 23° e a canela a 4° = joelho a 19°; na etapa 5, -1° (dobrado para trás). Corte no meio, 9°. Os pés não andam na
      referência; corte de 1 cm, 2 px dela.
+   PT36 e PT37 saíram da mesma avaliação: em 67 de 226 respostas a mão do gatilho parecia aberta ou achatada contra a caixa da arma.
+   - PT36 dobra dos dedos: aprovadas/mandrake-fuzil-mirando-angulos.png, corpo da direita, de perfil, 5,33 px/cm. Quina da frente do pé do punho em (937,270);
+     dobras do médio, do anelar e do mínimo em x=946, 944 e 942 = 1,7, 1,3 e 0,9 cm à frente, média 1,3. Na etapa 5 passavam 3,5: a mão ia além do punho e os
+     dedos fechavam no ar. Corte no meio, 2,4.
+   - PT37 o que a etapa 5 já fazia, fora o polegar (2,4 parado, 2,1 mirando, 2,2 recarregando), e tem de continuar: falange encostada (o 1 cm de PT12), ponta voltando do outro lado do punho (a prancha não mostra nenhuma), polegar
+     além da face esquerda, x=2,3 na malha, e indicador reto: nós (915,228), (946,229) e ponta (960,231) na prancha = 6° de dobra; corte de 15°.
    - PT38 quem não usa a chave não baixa nada a mais: porte-passada.js fica fora da cadeia de `import` de main.js, por causa do teto de boot-orcamento-check.mjs. */
 import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url'; import { spawnSync } from 'node:child_process';
+import { medidas, maoDoGatilho } from './lib/porte-corpo.mjs';
 import { retrato, recorte, difere, ARMA, MAO, PENTE as PENTE_VISTO } from './lib/porte-retrato.mjs';
 const root = process.cwd(), imp = (p) => import(pathToFileURL(path.join(root, p)));
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.split('=')[1] ?? d;
@@ -125,6 +132,10 @@ const MUTANTES = {
   'perna-dura': ['PT35', PORTE, 'if (liga(2)) this._pesa(', 'if (false) this._pesa('],
   'joelho-para-tras': ['PT35', PORTE, 'if (frente.dot(bico) < ESTICADO_M)', 'if (false)'],
   'pe-escorrega': ['PT35', PORTE, '[pe.getWorldPosition(V3()), pe', '[pe.getWorldPosition(V3()).add(V3(0, 0, -m)), pe'],
+  'mao-adiante': ['PT36', PORTE, '(-2.824, 9.694, 2.912)', '(-2.824, 7.9, 2.912)'],
+  'dedos-no-ar': ['PT37', MAOS_JS, '[29, 90, 46, -3], [27, 82, 45, -3]', '[4, 40, 20, -3], [2, 36, 20, -3]'],
+  'indicador-dobrado': ['PT37', MAOS_JS, 'pose: [[-4, 4, 3, 14]', 'pose: [[-4, 34, 23, 14]'],
+  'polegar-de-ca': ['PT37', MAOS_JS, 'poseDedao: [62, 30, -22, 14, -14]', 'poseDedao: [0, 0, 0, 0, 0]'],
   'vaza-no-elenco': ['PT6', PORTE, "TODOS ? ", "true ? "],
   'liga-sozinho': ['PT27', PORTE, "?? '0'", "?? '1234'"],
   'passo-1-opcional': ['PT27', PORTE, 'PORTE_NA_URL = liga(1);', 'PORTE_NA_URL = /[1-4]/.test(PASSOS);'],
@@ -373,6 +384,11 @@ const ve = (cam, W = LADO, H = LADO) => retrato({ THREE, grupo: c.group, arma: g
   regra('PT33', Math.min(...col('cotovelo')) >= 12.7, `recarregando, o cotovelo direito abre ${txt('cotovelo')} cm para fora do ombro (etapa 3 15,2, corte 12,7)`);
   regra('PT34', Math.min(...col('tq')) >= 768 && l[4].perfil >= 384 && l[4].pente >= 672, `recarregando, a mão esquerda mostra ${txt('tq')} px de três quartos (referência 1283 em 2125 ms, corte 768); em 2125 ms, ${l[4].perfil} px de perfil (≥384) e o pente novo ${l[4].pente} px (≥672)`);
   regra('PT35', Math.min(...col('joelho')) > 9 && andou <= 1, `recarregando parado, o joelho mais reto dobra ${txt('joelho')}° (referência 19, corte 9) e os pés andam ${andou.toFixed(1)} cm (≤1)`); }
+// PT36 e PT37: a mão do gatilho parado, mirando e recarregando
+{ const k = medidas({ THREE, c }), l = []; anda(200); l.push(maoDoGatilho(k, PUNHO)); anda(90, 0, true); l.push(maoDoGatilho(k, PUNHO)); anda(120); c.reload(2.5); anda(45); l.push(maoDoGatilho(k, PUNHO)); anda(200);
+  const media = l.map(({ dobras }) => dobras.reduce((a, b) => a + b) / 3), txt = (n, d = 1) => l.map((x) => x[n].toFixed(d)).join('/');
+  regra('PT36', Math.max(...media) <= 2.4, `parado/mirando/recarregando, a dobra dos três dedos passa ${media.map((x) => x.toFixed(1)).join('/')} cm da quina da frente do punho (prancha 1,3, corte 2,4); parado, ${l[0].dobras.map((x) => x.toFixed(1)).join('/')} do médio ao mínimo`);
+  regra('PT37', l.every((x) => x.folga <= 1 && x.fecha >= 90 && x.polegar >= 2.3) && l[0].indicador <= 15 && l[2].indicador <= 15, `a falange mais solta fica a ${txt('folga')} cm do punho (≤1) e o dedo mais aberto fecha ${txt('fecha', 0)}° (≥90°); o polegar passa para o lado esquerdo, a ${txt('polegar')} cm do eixo (≥2,3), e fora do gatilho o indicador dobra ${l[0].indicador.toFixed(0)}/${l[2].indicador.toFixed(0)}° (≤15°)`); }
 // PT6: o resto do elenco e das armas não ganha o controlador
 const fora = []; for (const [id, arma] of [['padati', 'ak'], ['lobisomem', 'ak'], ['mandrake', 'awp'], ['skin', 'ak']]) { try { const m = await monta('?porte=1234', id, arma); fora.push([`${id}/${arma}`, !!m.c.porte]); } catch (e) { fora.push([`${id}/${arma} (${e.message.slice(0, 40)})`, null]); } }
 regra('PT6', fora.every(([, p]) => p === false), `fora da prova: ${fora.map(([n, p]) => `${n} ${p === null ? 'não montou' : p ? 'COM porte' : 'sem'}`).join(', ')}`);
