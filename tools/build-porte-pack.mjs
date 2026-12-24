@@ -166,7 +166,7 @@ const saida = path.resolve('public/models/anims/porte.glb');
 const nomes = await gravarPack(pack, saida, ['sprint_rifle', 'idle_baixo', 'idle_mira', 'recarga']);
 const bytes = fs.statSync(saida).size;
 fs.writeFileSync('public/models/anims/porte.SOURCES.md', `# SOURCES — models/anims/porte.glb\n\n`
-  + `PROVA. Clipes de porte do fuzil em 3ª pessoa no esqueleto meshy-28 (${bytes} bytes, ${nomes.length} clipes). `
+  + `Clipes de porte do fuzil em 3ª pessoa no esqueleto meshy-28 (${bytes} bytes, ${nomes.length} clipes). `
   + `Gerado por \`node tools/build-porte-pack.mjs --library=<biblioteca>/index.json\`; os GLBs intermediários e FBX não são redistribuídos. `
   + `O jogo adapta cada clipe ao corpo no primeiro uso.\n\n## Catálogo\n\n| Clipe no pack | ID do catálogo | O que vem dele |\n|---|---|---|\n`
   + `| sprint_rifle | mixamo/pro-rifle-pack/sprint-forward | pernas, quadril e o balanço reduzido do tronco |\n`

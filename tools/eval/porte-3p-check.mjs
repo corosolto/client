@@ -1,4 +1,4 @@
-/* PT: arma na mão em 3ª pessoa, prova no mandrake com AK (`public/js/porte3p.js`). Monta o corpo real em Node, sem browser.
+/* PT: arma na mão em 3ª pessoa, mandrake com AK (`public/js/porte3p.js`), ligada por `?porte=1234`. Monta o corpo real em Node, sem browser.
    uso: STUDIO_PACK_ROOT=... node tools/eval/porte-3p-check.mjs [--porte=1234] [--mutante=nome] [--self-test] [--tabela]
    Com `--porte=0` mede o jogo de hoje, que tem de reprovar.
    Procedência dos limiares (pranchas aprovadas em 23/12/2026, corosolto/_artifacts/referencia-de-pose-20261223):
@@ -47,6 +47,7 @@ const MUTANTES = {
   'polegar-no-pente': ['PT13', RECARGA, '-0.0713, 0.203]', '-0.0713, 0.17]'],
   'queixo-erguido': ['PT14', PORTE, '? this.nivel + ', '? '],
   'vaza-no-elenco': ['PT6', PORTE, "TODOS ? ", "true ? "],
+  'liga-sozinho': ['PT15', PORTE, "?? '0'", "?? '1234'"],
 };
 if (process.argv.includes('--self-test')) {
   let ruins = 0; const roda = (a) => spawnSync(process.execPath, ['--no-warnings', process.argv[1], ...a], { encoding: 'utf8', env: process.env });
@@ -182,4 +183,6 @@ if (process.argv.includes('--tabela')) for (const ms of [1, 33, 50, 80, 120]) li
 // PT6: o resto do elenco e das armas não ganha o controlador
 const fora = []; for (const [id, arma] of [['padati', 'ak'], ['lobisomem', 'ak'], ['mandrake', 'awp'], ['skin', 'ak']]) { try { const m = await monta('?porte=1234', id, arma); fora.push([`${id}/${arma}`, !!m.c.porte]); } catch (e) { fora.push([`${id}/${arma} (${e.message.slice(0, 40)})`, null]); } }
 regra('PT6', fora.every(([, p]) => p === false), `fora da prova: ${fora.map(([n, p]) => `${n} ${p === null ? 'não montou' : p ? 'COM porte' : 'sem'}`).join(', ')}`);
+// PT15: sem a chave na URL o jogo é o de hoje, até os outros jogadores verem quem está mirando
+{ const m = await monta(''); regra('PT15', !m.c.porte, `sem ?porte na URL, mandrake/ak ${m.c.porte ? 'COM porte' : 'sem'}`); }
 console.log(linhas.join('\n')); console.log(falhas.length ? `REPROVADO: ${[...new Set(falhas)].join(', ')}` : 'APROVADO'); process.exit(falhas.length ? 1 : 0);

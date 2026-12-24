@@ -265,7 +265,7 @@ function extrasPack() {
   }
   return _extrasP;
 }
-// PROVA porte3p: pack próprio e o repouso dele, base da adaptação por corpo
+// porte3p: pack próprio e o repouso dele, base da adaptação por corpo
 let _porteP = null;
 function fontesDoPorte() {
   if (!_porteP) _porteP = loadGLB(assetUrl('models/anims/porte.glb')).then((g) => (

@@ -1,5 +1,5 @@
-/* PROVA (23/12/2026), só mandrake com AK: a arma segue a mão do clipe e a regra do cano fica para mirar.
-   ?porte=0 volta ao de hoje; cada dígito liga um passo: 1 arma na mão, 2 clipes, 3 mão fechada, 4 pente.
+/* Só mandrake com AK, desligado por padrão: a arma segue a mão do clipe e a regra do cano fica para mirar.
+   ?porte=1234 liga; cada dígito é um passo: 1 arma na mão, 2 clipes, 3 mão fechada, 4 pente.
    `t` estende ao elenco e às armas longas com os números do mandrake e da AK, sem ajuste: serve para medir. */
 import * as THREE from 'three';
 import { ONE_HANDED } from './weapons.js';
@@ -9,7 +9,7 @@ import { PenteSolto } from './porte-pente.js';
 import { morfaMaos } from './porte-maos.js';
 
 const qp = new URLSearchParams(location.search);
-const PASSOS = qp.get('porte') ?? '1234';
+const PASSOS = qp.get('porte') ?? '0';
 const TODOS = PASSOS.includes('t');
 export const porteLigado = (def, skin, arma) => /[1-4]/.test(PASSOS) && (TODOS ? !ONE_HANDED.has(arma) : !skin && def.id === 'mandrake' && arma === 'ak');
 const liga = (n) => PASSOS.includes(String(n));

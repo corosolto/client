@@ -1,6 +1,6 @@
 # SOURCES — models/anims/porte.glb
 
-PROVA. Clipes de porte do fuzil em 3ª pessoa no esqueleto meshy-28 (160832 bytes, 4 clipes). Gerado por `node tools/build-porte-pack.mjs --library=<biblioteca>/index.json`; os GLBs intermediários e FBX não são redistribuídos. O jogo adapta cada clipe ao corpo no primeiro uso.
+Clipes de porte do fuzil em 3ª pessoa no esqueleto meshy-28 (160832 bytes, 4 clipes). Gerado por `node tools/build-porte-pack.mjs --library=<biblioteca>/index.json`; os GLBs intermediários e FBX não são redistribuídos. O jogo adapta cada clipe ao corpo no primeiro uso.
 
 ## Catálogo
 

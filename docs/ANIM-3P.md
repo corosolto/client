@@ -221,9 +221,9 @@ Corpo sem o perfil não muda: 93 corpos × 5 armas, no jogo e na vitrine, com os
 bit a bit em 260.400 quadros. Régua: `npm run eval:tpcotovelo`, que cobre os quatro corpos de
 referência e toda skin aprovada com o perfil.
 
-### Arma presa na mão (24/12), prova só no mandrake com AK
+### Arma presa na mão (24/12), só mandrake com AK, atrás de `?porte=1234`
 
-Fora desta prova, a mão do clipe e a arma são dois donos: o jogo aponta o cano por regra e o braço
+Sem a chave, a mão do clipe e a arma são dois donos: o jogo aponta o cano por regra e o braço
 corre atrás, então a arma gira dentro da mão na corrida e na recarga. Aqui a arma segue a mão do clipe e
 a regra do cano só vale para mirar e atirar.
 
@@ -239,8 +239,9 @@ a regra do cano só vale para mirar e atirar.
 - **Mão fechada:** alvos de forma feitos para a malha da mão do mandrake (`js/porte-maos.js`), porque ela não
   tem osso de dedo. Em outra mão os mesmos números abrem ou rasgam os dedos.
 
-`?porte=0` volta ao de antes. `?porte=1234t` liga em todos os corpos e armas longas com os números do
-mandrake e da AK, só para medir. Régua: `node tools/eval/porte-3p-check.mjs --self-test`; a procedência de
+Fica desligada por padrão porque o jogador remoto só conta como mirando depois de atirar: quem tem você na
+mira sem ter atirado apareceria de cano baixo. `?porte=1234t` liga em todos os corpos e armas longas com os números do
+mandrake e da AK, só para medir. Régua: `npm run eval:tpporte`; a procedência de
 cada limiar está no cabeçalho dela. A pose agachada ainda é a antiga.
 
 ## Fora de escopo, declarado
