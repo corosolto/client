@@ -52,9 +52,21 @@
      junta entrava 10,5 cm para dentro do ombro (etapa 3, 3,0 para fora): corte no meio, -3,8.
    - PT31 pente em 1458 ms: video/tira-recarga.png, 112 px = 54 cm abaixo da mão; na etapa 4 estava a 7,6 cm da palma aberta; corte no meio, 31. Na mão vale até
      meio pente (19,5 cm na caixa de PEGA_PENTE), como na etapa 3: 9.
+   As cláusulas a partir de PT32 saíram da avaliação cega em que a recarga da etapa 5 perdeu para a da 3 (avaliacao-cega-20261224-c/RESULTADO.md): reprovam
+   na etapa 5, a que perdeu. Câmera de três quartos do juiz, 640x800; 0,281 cm/px. Referência: video/mandrake-fuzil-recarga.mp4 (834x1112) em 500, 1000, 1292, 1458, 2125
+   e 2750 ms, lida com arma-na-mao-etapa6-20261224/ferramentas (LEIA-REFERENCIA.md tem os pixels); a etapa 3 e a 5, com mede-recarga6.mjs.
+   - PT32 cano: soleira (207,267) e boca (621,392) em 1000 ms = 16,8°; na recarga inteira 17,9° em média e 22° no máximo. Etapa 3: 19,9 e 25,9; etapa 5: 27,4
+     e 34. Corte no meio das duas etapas: 23,7 e 30. Coronha: na tela a soleira fica 6,5 cm atrás da junta do ombro na referência e 5,1 na etapa 3;
+     na 5, 0,5 cm à frente. Corte no meio, 2,3 atrás.
+   - PT33 cotovelo direito: na tela a junta fica no mínimo 15,2 cm para fora do ombro na etapa 3 e 10,2 na 5; corte no meio, 12,7. Na referência são 10,
+     com a arma 1,6 vez maior que a AK do jogo: aqui o número é da etapa 3, que o juiz preferiu por isto.
+   - PT34 mão esquerda e pente: em 2125 ms a referência mostra 1283 px de mão e a etapa 5, 254; corte no meio, 768, nos seis instantes. De perfil, 0 na
+     etapa 5: metade do corte, 384. Pente na mão: 2829 px de um pente 1,56 vez maior = 1160; etapa 5, 185; corte no meio, 672.
+   - PT35 pernas: em 1000 ms a coxa esquerda desce a 23° e a canela a 4° = joelho a 19°; na etapa 5, -1° (dobrado para trás). Corte no meio, 9°. Os pés não andam na
+     referência; corte de 1 cm, 2 px dela.
    - PT38 quem não usa a chave não baixa nada a mais: porte-passada.js fica fora da cadeia de `import` de main.js, por causa do teto de boot-orcamento-check.mjs. */
 import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url'; import { spawnSync } from 'node:child_process';
-import { retrato, recorte, difere, ARMA, PENTE as PENTE_VISTO } from './lib/porte-retrato.mjs';
+import { retrato, recorte, difere, ARMA, MAO, PENTE as PENTE_VISTO } from './lib/porte-retrato.mjs';
 const root = process.cwd(), imp = (p) => import(pathToFileURL(path.join(root, p)));
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.split('=')[1] ?? d;
 const PORTE = 'js/porte3p.js', GLB = 'js/glbchars.js', RECARGA = 'js/porte-recarga.js', PENTE_JS = 'js/porte-pente.js', MAOS_JS = 'js/porte-maos.js', JOGO = 'js/game.js';
@@ -107,6 +119,12 @@ const MUTANTES = {
   'pescoco-curto': ['PT29', PORTE, 'this._veste(cam, ref, this.kRecarga);', 'this._veste(cam, ref, this.kRecarga); cam.ossos[3].bone.rotateX(0.25 * this.kRecarga);'],
   'pulso-por-cima': ['PT29', RECARGA, 'dedos: [-0.944, 0.207, -0.256], minimo: [-0.311, -0.819, 0.483]', 'dedos: [-0.79, 0.05, 0.61], minimo: [0.35, -0.78, 0.52]'],
   'pente-boia': ['PT31', PENTE_JS, 'QUEDA_MS = 4.4', 'QUEDA_MS = 1.6'],
+  'cano-empinado': ['PT32', PORTE, 'this._veste(cam, ref, this.kRecarga);', "this._veste(cam, ref, this.kRecarga); cam.ossos.find((o) => o.bone.name === 'RightHand').bone.rotateZ(0.25 * this.kRecarga);"],
+  'cotovelo-colado': ['PT33', PORTE, 'this._veste(cam, ref, this.kRecarga);', "this._veste(cam, ref, this.kRecarga); cam.ossos.find((o) => o.bone.name === 'RightArm').bone.rotateZ(-0.3 * this.kRecarga);"],
+  'pente-atrasado': ['PT34', RECARGA, 'bolso: 1.95,', 'bolso: 2.2,'],
+  'perna-dura': ['PT35', PORTE, 'if (liga(2)) this._pesa(', 'if (false) this._pesa('],
+  'joelho-para-tras': ['PT35', PORTE, 'if (frente.dot(bico) < ESTICADO_M)', 'if (false)'],
+  'pe-escorrega': ['PT35', PORTE, '[pe.getWorldPosition(V3()), pe', '[pe.getWorldPosition(V3()).add(V3(0, 0, -m)), pe'],
   'vaza-no-elenco': ['PT6', PORTE, "TODOS ? ", "true ? "],
   'liga-sozinho': ['PT27', PORTE, "?? '0'", "?? '1234'"],
   'passo-1-opcional': ['PT27', PORTE, 'PORTE_NA_URL = liga(1);', 'PORTE_NA_URL = /[1-4]/.test(PASSOS);'],
@@ -343,6 +361,17 @@ const ve = (cam, W = LADO, H = LADO) => retrato({ THREE, grupo: c.group, arma: g
 // PT31: em 1458 ms o velho está na mão fechada ou já longe dela
 { const alvo = c.porte?.pente, l = []; recarregaEm([1.458], (r) => { if (!r) return; const q = maoE.localToWorld(V().copy(c.ikL.endOffset)), solto = alvo?.caido?.visible ? alvo.caido : null, meio = solto ? alvo.meio.clone().applyMatrix4(solto.matrixWorld) : noMundo(pente); l.push(solto ? 'solto' : 'na mão', meio.distanceTo(q) * 100); });
   regra('PT31', l[0] === 'solto' ? l[1] >= 31 : l[1] <= 9.8, `em 1458 ms o pente velho está ${l[0]}, a ${l[1]?.toFixed(0)} cm da palma (tira: solto, a 54 cm; corte 31; ou na mão, com a palma a no máximo meio pente do meio dele, 9,8)`); }
+// PT32 a PT35: a recarga parada pela câmera do juiz
+{ const W = 640, H = 800, olha = (p, z) => { const k = new THREE.PerspectiveCamera(24, W / H, 0.02, 50); k.position.set(...p); k.lookAt(0, 0.95, z); k.updateMatrixWorld(true); return k; }, TQ = olha([-4.6, 1.15, 2.6], 0.12), PERFIL = olha([-5.28, 1.15, 0], 0), CM_PX = 200 * Math.tan(12 / G) * 5.28 / H;
+  const px = (v, k) => { const s = v.clone().project(k); return [(s.x + 1) / 2 * W, (1 - s.y) / 2 * H]; }, z = amostra.map((p) => p.z), ponta = (alvo) => { const y = amostra.filter((p) => Math.abs(p.z - alvo) < 0.6).map((p) => p.y); return V(0, (Math.min(...y) + Math.max(...y)) / 2, alvo); }, SOLEIRA = ponta(Math.min(...z)), BOCA = ponta(Math.max(...z)), noMundoDaArma = (p) => gun.localToWorld(p.clone().divideScalar(100 * gun.scale.x));
+  const jE = corpo.skeleton.bones.indexOf(maoE), joelho = (l) => { const [q, j, t, bico] = ['UpLeg', 'Leg', 'Foot', 'ToeBase'].map((n) => lugar(l + n)); bico.sub(t); const frente = j.clone().sub(q).dot(bico) * t.distanceTo(q) ** 2 > t.clone().sub(q).dot(bico) * j.clone().sub(q).dot(t.clone().sub(q)); return (180 - q.sub(j).angleTo(t.sub(j)) * G) * (frente ? 1 : -1); }, pes = () => ['LeftToeBase', 'RightToeBase', 'LeftFoot', 'RightFoot'].map(lugar), l = []; let zero, andou = 0;
+  recarregaEm([0.5, 1, 1.292, 1.458, 2.125, 2.75], (r) => { if (!r) { zero = pes(); return; } const [s, b, o, e] = [noMundoDaArma(SOLEIRA), noMundoDaArma(BOCA), lugar('RightArm'), lugar('RightForeArm')].map((p) => px(p, TQ)), caido = c.porte?.pente?.caido, no = !!caido?.visible; if (no) caido.visible = false; const [t, p] = [TQ, PERFIL].map((cam) => retrato({ THREE, grupo: c.group, arma: gun, cam, W, H, mao: jE })); if (no) caido.visible = true;
+    l.push({ cano: Math.atan2(b[1] - s[1], b[0] - s[0]) * G, coronha: (s[0] - o[0]) * CM_PX, cotovelo: (o[0] - e[0]) * CM_PX, tq: t.visto(MAO), perfil: p.visto(MAO), pente: t.visto(PENTE_VISTO), joelho: Math.min(joelho('Left'), joelho('Right')) }); }, () => { pes().forEach((p, i) => { andou = Math.max(andou, p.distanceTo(zero[i]) * 100); }); });
+  const col = (k) => l.map((x) => x[k]), soma = (v) => v.reduce((a, b) => a + b, 0) / v.length, txt = (k, n = 0) => col(k).map((x) => x.toFixed(n)).join('/');
+  regra('PT32', soma(col('cano')) <= 23.7 && Math.max(...col('cano')) <= 30 && soma(col('coronha')) <= -2.3, `recarregando, de três quartos, o cano desce ${txt('cano')}° (média ${soma(col('cano')).toFixed(1)}; referência 17,9, corte 23,7, e 30 no pior) e a soleira fica ${txt('coronha', 1)} cm à frente do ombro (média ${soma(col('coronha')).toFixed(1)}; referência -6,5, corte -2,3)`);
+  regra('PT33', Math.min(...col('cotovelo')) >= 12.7, `recarregando, o cotovelo direito abre ${txt('cotovelo')} cm para fora do ombro (etapa 3 15,2, corte 12,7)`);
+  regra('PT34', Math.min(...col('tq')) >= 768 && l[4].perfil >= 384 && l[4].pente >= 672, `recarregando, a mão esquerda mostra ${txt('tq')} px de três quartos (referência 1283 em 2125 ms, corte 768); em 2125 ms, ${l[4].perfil} px de perfil (≥384) e o pente novo ${l[4].pente} px (≥672)`);
+  regra('PT35', Math.min(...col('joelho')) > 9 && andou <= 1, `recarregando parado, o joelho mais reto dobra ${txt('joelho')}° (referência 19, corte 9) e os pés andam ${andou.toFixed(1)} cm (≤1)`); }
 // PT6: o resto do elenco e das armas não ganha o controlador
 const fora = []; for (const [id, arma] of [['padati', 'ak'], ['lobisomem', 'ak'], ['mandrake', 'awp'], ['skin', 'ak']]) { try { const m = await monta('?porte=1234', id, arma); fora.push([`${id}/${arma}`, !!m.c.porte]); } catch (e) { fora.push([`${id}/${arma} (${e.message.slice(0, 40)})`, null]); } }
 regra('PT6', fora.every(([, p]) => p === false), `fora da prova: ${fora.map(([n, p]) => `${n} ${p === null ? 'não montou' : p ? 'COM porte' : 'sem'}`).join(', ')}`);
