@@ -5210,12 +5210,26 @@ export class Game extends comBots({
   }
 
   _makeSmokeTex() {
-    const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
-    // núcleo denso até 0,8 do raio (BUG-186): a granada tem que LER como corpo de fumaça
-    // (CS/Valorant), não como véu que dissolve no fundo claro.
-    const g = x.createRadialGradient(64, 64, 4, 64, 64, 64);
-    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.8, 'rgba(232,234,238,0.85)'); g.addColorStop(1, 'rgba(210,212,216,0)');
-    x.fillStyle = g; x.beginPath(); x.arc(64, 64, 64, 0, 6.29); x.fill();
+    const S = 256, M = S / 2, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
+    let rng = 4177; const rnd = () => { rng = (rng * 9301 + 49297) % 233280; return rng / 233280; };
+    const novelo = (px, py, r, tom, alfa) => {
+      const g = x.createRadialGradient(px, py, r * 0.1, px, py, r), v = Math.round(tom * 255);
+      g.addColorStop(0, `rgba(${v},${v},${v},${alfa})`); g.addColorStop(0.55, `rgba(${v},${v},${v},${(alfa * 0.7).toFixed(2)})`); g.addColorStop(1, `rgba(${v},${v},${v},0)`);
+      x.fillStyle = g; x.beginPath(); x.arc(px, py, r, 0, 6.29); x.fill();
+    };
+    // núcleo denso (BUG-186: corpo de fumaça, não véu); a borda é de novelos, não um disco
+    const nucleo = x.createRadialGradient(M, M, 4, M, M, M * 0.86);
+    nucleo.addColorStop(0, 'rgba(236,236,236,1)'); nucleo.addColorStop(0.78, 'rgba(230,230,230,0.86)'); nucleo.addColorStop(1, 'rgba(226,226,226,0)');
+    x.fillStyle = nucleo; x.beginPath(); x.arc(M, M, M, 0, 6.29); x.fill();
+    for (let i = 0; i < 18; i++) {
+      const a = (i + rnd() * 0.8) / 18 * 6.283, r = M * (0.14 + rnd() * 0.12), d = M * 0.98 - r;
+      novelo(M + Math.cos(a) * d, M + Math.sin(a) * d, r, 0.86 + rnd() * 0.14, 0.8);
+    }
+    // cada novelo: sombra embaixo e luz em cima, com o branco como teto (FOG1)
+    for (let i = 0; i < 46; i++) {
+      const a = rnd() * 6.283, d = Math.sqrt(rnd()) * M * 0.7, r = M * (0.12 + rnd() * 0.16), px = M + Math.cos(a) * d, py = M + Math.sin(a) * d;
+      novelo(px, py + r * 0.35, r, 0.7, 0.32); novelo(px, py - r * 0.2, r * 0.9, 1, 0.46);
+    }
     const t = this._texLocal(new THREE.CanvasTexture(c)); t.colorSpace = THREE.SRGBColorSpace; return t;
   }
 
@@ -5510,9 +5524,11 @@ export class Game extends comBots({
     // BUG-186: domo ACIMA do chão. Com centros em 0-2,6 m metade de cada sprite ficava
     // enterrada e a nuvem virava uma faixa rente ao piso.
     for (let i = 0; i < 24; i++) {
-      const mat = new THREE.SpriteMaterial({ map: this._smokeTex, color: cor, transparent: true, opacity: 0, depthWrite: false });
-      const sp = new THREE.Sprite(mat);
       const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * R, h = 1.4 + Math.random() * 1.6 - r * 0.3;
+      // giro e tom saem de `a` e `h`: sorteio novo aqui mudaria a partida com semente
+      const tom = cor.clone().multiplyScalar(0.8 + 0.2 * Math.min(1, Math.max(0, (h - 0.6) / 1.9)));
+      const mat = new THREE.SpriteMaterial({ map: this._smokeTex, color: tom, rotation: (a * 7) % 1.4 - 0.7, transparent: true, opacity: 0, depthWrite: false });
+      const sp = new THREE.Sprite(mat);
       sp.position.set(Math.cos(a) * r, h, Math.sin(a) * r);
       sp.scale.setScalar(3 + Math.random() * 2.2);
       sp.userData = { baseOp: 0.85 + Math.random() * 0.15 };
