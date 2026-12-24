@@ -140,10 +140,12 @@ const punhoEm = (b, cm) => b.pos('Spine').add(V(...cm).multiplyScalar(0.01));
 /* MIRA: o corpo é o do idle mirando; a cabeça desce sobre a coronha e a arma sobe até a alça ficar na frente do olho
    direito, como em aprovadas/mandrake-fuzil-mirando-angulos.png (olho 13 px acima da linha da mira, 20 cm atrás da alça).
    `olho` no osso da cabeça com o rosto nivelado, `alvo` no espaço da arma, em cm. */
-const MIRA = { ombros: [0, 0], pescoco: [18, 8], cabeca: [-8, 4, 8], olho: V(-3.2, 8, 9), alvo: V(2, 15.4, -7), clavicula: 8 };
+const MIRA = { cano: 0, peito: [[-50, 2], [-46, 4], [-42, 6]], pescoco: [26, 4], cabeca: [-8, 4, 8], olho: V(-3.2, 8, 9), alvo: V(4, 15.4, -8.4), clavicula: 4 };
 {
-  const b = boneco(), q = arma(6, 4), q0 = Q(), q1 = Q();
+  const b = boneco(), q = arma(MIRA.cano, 4), q0 = Q(), q1 = Q();
   b.poe(CLIPES.idle_mira, 0.5);
+  // tronco de frente para o alvo: o do clipe fica 54° de lado e, visto de frente, tomba 12° para a direita
+  { const solto = boneco(); COLUNA.forEach((o, i) => { const [lado, frente] = MIRA.peito[i]; b.orienta(o, gira(EIXOS.X, frente).multiply(gira(EIXOS.Y, lado)).multiply(solto.rot(o))); }); }
   b.orienta('neck', gira(EIXOS.X, MIRA.pescoco[0]).multiply(gira(V(0, 0, 1), MIRA.pescoco[1])).multiply(b.rot('neck')));
   const reta = cabeca(...MIRA.cabeca); b.orienta('Head', reta);
   b.orienta('RightShoulder', gira(V(0, 0, 1), -MIRA.clavicula).multiply(b.rot('RightShoulder')));

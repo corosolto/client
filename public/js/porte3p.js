@@ -16,12 +16,15 @@ export const PORTE_NA_URL = liga(1);
 export const porteLigado = (def, skin, arma) => PORTE_NA_URL && (TODOS ? !ONE_HANDED.has(arma) : !skin && def.id === 'mandrake' && arma === 'ak');
 
 export const MIRA_ENTRA_S = (parseFloat(qp.get('mirams')) || 50) / 1000;   // cano no alvo depois do tiro
-const MIRA_SAI_S = 0.25, BRACO_ENTRA_S = 0.14;   // o cano vira na hora; o braço sobe sem tranco (CT3 da cotovelo-3p-check)
+const MIRA_SAI_S = 0.25, BRACO_ENTRA_S = 0.1;
 const FASE_RUN_SPRINT = 0;
 const RECARGA_ENTRA_S = 0.2, RECARGA_SAI_S = 0.2;
 const SPRINT_REF = 5.7392;      // m/s do clipe no corpo de referência (catálogo da biblioteca)
 const SPRINT_MIN = 3.4;         // m/s; abaixo disto a perna do sprint sai em câmera lenta
 const EM_PE = /^(idle|idle_mira|walk|run|walk_back|run_back|strafe_left|strafe_right|sprint_rifle)$/;
+const NIVELA = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 6 * Math.PI / 180);   // a regra do cano aponta 6° para cima; mirando ele fica reto
+// só no corpo de quem joga: [RightArm, RightForeArm] em graus nos eixos do corpo, para a arma sair de trás das costas na câmera do jogo
+const PROPRIO = { baixo: [[32, -8, 0], [-20, -24, 0]], mira: [[0, -12, 4], [0, 0, 0]], recarga: [[-6, 24, 16], [0, 0, 0]] };
 const OLHO_NA_MIRA = -8;        // graus: quanto o rosto desce sobre a coronha (o mesmo do clipe idle_mira)
 const TRONCO_ACIMA = ['Spine02', 'Spine01', 'Spine', 'neck', 'Head', 'LeftShoulder', 'LeftArm', 'LeftForeArm', 'LeftHand', 'RightShoulder', 'RightArm', 'RightForeArm', 'RightHand'];
 
@@ -35,8 +38,8 @@ const MAO_NA_GUARDA = (() => { const Q = () => new THREE.Quaternion(), E = (x, y
 
 const G = Math.PI / 180;
 const suave = (x) => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
-const freia = (x) => 1 - (1 - Math.max(0, Math.min(1, x))) ** 3;
-const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3();
+const freia = (x, n = 3) => 1 - (1 - Math.max(0, Math.min(1, x))) ** n;
+const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _e = new THREE.Euler(0, 0, 0, 'YXZ');
 
 export class Porte3P {
   /* `fontes()` devolve os clipes de referência e o repouso deles; `adapta(nome, clipes, ref)` retarga para este corpo. */
@@ -54,7 +57,7 @@ export class Porte3P {
     if (liga(3)) this._fecha();
     // a arma na mão, como no idle mirando da captura: braço e mão do retarget são absolutos, então vale para qualquer corpo
     const t = ctrl.tpMount;
-    this.pegada = poseAbsoluta(porte.clips.idle_mira, porte.ref, 'RightHand', 0.5).invert().multiply(t.carry);
+    this.pegada = poseAbsoluta(porte.clips.idle_mira, porte.ref, 'RightHand', 0.5).invert().multiply(t.carry).multiply(NIVELA);
     t.segue = this;
     this.refSprint = SPRINT_REF * this.perna(porte.ref);
     if (liga(2)) for (const nome of ['sprint_rifle', 'idle_baixo', 'idle_mira']) {
@@ -130,20 +133,37 @@ export class Porte3P {
     this.kRecarga = 0; this.kEsq = 0; this._relogio = (this._relogio || 0) + dt;
     this._emPe = Math.max(0, Math.min(1, this._emPe + (EM_PE.test(nome) && !c.dead && !c.emotando ? dt : -dt) / RECARGA_ENTRA_S));
     this._braco = Math.min(this.k, (this._braco ?? 1) + dt / BRACO_ENTRA_S);
-    const mirando = this.kMira = this._deMira ? suave(this._braco) * suave(this._emPe) : 0;
+    const mirando = this.kMira = this._deMira ? freia(this._braco, 2) * suave(this._emPe) : 0;
     if (mirando > 0.004) this._veste(this._deMira, this._relogio % this._deMira.dur, mirando);
     this.olhar = this.pronto ? this.nivel + OLHO_NA_MIRA * G * mirando : 0; this._forma('gatilho', this.k);
-    if (!this.recarregando) { if (this._tocou) { this._tocou = false; c._reloadClip = false; this.pente?.poe(false); } return; }
+    if (!this.recarregando) { if (this._tocou) { this._tocou = false; c._reloadClip = false; this.pente?.poe(false); } this._mostra(); return; }
     this._tocou = true; c._reloadClip = true;
     const { _reloadT: t, _reloadDur: d } = c, cam = this._camada, ref = Math.min(1, t / d) * BATIDAS.total;
     this.tempoRef = ref;
     this.kRecarga = suave(t / RECARGA_ENTRA_S) * suave((d - t) / RECARGA_SAI_S);
     maoNaRecarga(ref, this._mao); this.olhar += olharNaRecarga(ref)[0] * G * this.kRecarga;
     this._veste(cam, ref, this.kRecarga);
+    this._mostra();
+  }
+
+  _mostra() {
+    const c = this.ctrl; if (!c.proprio || !this._camada) return;
+    const w = { baixo: (c.actions.idle_baixo?.getEffectiveWeight() || 0) * (1 - this.kMira) * (1 - this.kRecarga), mira: this.kMira, recarga: this.kRecarga };
+    ['RightArm', 'RightForeArm'].forEach((nome, i) => {
+      const { bone } = this._camada.ossos.find((o) => o.bone.name === nome); _v.set(0, 0, 0);
+      for (const k in w) _v.addScaledVector(_v2.fromArray(PROPRIO[k][i]), w[k] * G);
+      c._guardarTpPose(bone); bone.parent.updateWorldMatrix(true, false);
+      bone.parent.getWorldQuaternion(_q2).invert().multiply(c.group.getWorldQuaternion(_q3));   // do corpo para o pai do osso
+      bone.quaternion.premultiply(_q.setFromEuler(_e.set(_v.x, _v.y, _v.z)).premultiply(_q2).multiply(_q2.invert()));
+    });
+    c._tpFrontPoseAtiva = true;
   }
 
   /* Orientação de mundo da arma: k=1 é a regra do cano, k=0 é a mão do clipe. */
-  orienta(maoMundo, regra) { return this.k >= 1 ? regra : regra.slerp(_q.copy(maoMundo).multiply(this.pegada), 1 - this.k); }
+  orienta(maoMundo, regra) {
+    if (this._deMira) regra.multiply(_q.identity().slerp(NIVELA, this.k * suave(this._emPe)));
+    return this.k >= 1 ? regra : regra.slerp(_q.copy(maoMundo).multiply(this.pegada), 1 - this.k);
+  }
 
   /* Mão de apoio: no guarda-mão, ou onde o roteiro da recarga manda: pente, puxão, bolso, pente, guarda-mão.
      Devolve true para deixar o IK de hoje rodar. */
