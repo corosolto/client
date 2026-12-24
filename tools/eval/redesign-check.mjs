@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { Script as VMScript, createContext } from 'node:vm';
 import sharp from 'sharp';
 import { langFromCountry } from '../../src/lib/geo.ts';
+import { WEAPONS } from '../../public/js/data/weapons.js';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const cli = process.argv.slice(2);
@@ -85,6 +86,7 @@ const alvoPorMutante = {
   'hud-fonte-bebas': 'UIR17',
   'hud-sem-vinheta-baixa': 'UIR24',
   'killfeed-volta-svg': 'UIR25',
+  'killfeed-sem-silhueta': 'UIR25',
   'modo-volta-setup': 'UIR26',
   'ctf-some-home': 'UIR26',
   'toggle-sem-arena': 'UIR26',
@@ -158,7 +160,7 @@ let videoGenerator = readFileSync(join(ROOT, 'tools/eval/char-native-vids.mjs'),
 let game = readFileSync(join(ROOT, 'public/js/game.js'), 'utf8');
 let listaAbates = readFileSync(join(ROOT, 'public/js/lista-abates.js'), 'utf8');
 let placar = readFileSync(join(ROOT, 'public/js/placar.js'), 'utf8');
-const iconesArma = readFileSync(join(ROOT, 'public/js/icones-arma.js'), 'utf8');
+let iconesArma = readFileSync(join(ROOT, 'public/js/icones-arma.js'), 'utf8');
 let mounttest = readFileSync(join(ROOT, 'public/mounttest.html'), 'utf8');
 let dev = readFileSync(join(ROOT, 'public/dev.html'), 'utf8');
 let mediaAudit = existsSync(join(ROOT, 'tools/eval/char-native-audit.json'))
@@ -412,6 +414,7 @@ css = muta('hud-sem-vinheta-baixa', css,
 listaAbates = muta('killfeed-volta-svg', listaAbates,
   '${iconeAbate(arma)}',
   '${iconeArma(arma)}');
+iconesArma = muta('killfeed-sem-silhueta', iconesArma, 'if (!arte) return fallback;', 'return fallback;');
 astro = muta('ctf-some-home', astro, 'data-act="ctf"', 'data-act="ctf-removido"');
 main = muta('modo-volta-setup', main,
   "case 'sp':    openModeMap('rounds', 'MATA-MATA', 'sp'); break;",
@@ -968,9 +971,12 @@ const hudTipografiaReferencia = /#hud\{[^}]*font-family:var\(--aaa-font-body\)/.
   && /#weapon-name\{[^}]*font-size:11px[^}]*letter-spacing:3px/.test(css)
   && /#damage-vignette\{[^}]*160px 50px rgba\(200,30,24,\.5\)/.test(css)
   && /#hud:has\(#hp-num\.low\) #damage-vignette\{opacity:1\}/.test(css);
+const { iconeAbate } = await import(`data:text/javascript,${encodeURIComponent(iconesArma.replace("'./", `'${new URL('../../public/js/', import.meta.url)}`))}`);
+const mascaraDe = (short) => /class="kf-weapon-mask" style="--weapon-mask:url\('(\/img\/[\w/.-]+)'\)"/.exec(iconeAbate(short))?.[1];
+const temArte = (id) => existsSync(join(ROOT, 'public/img/weapons', `${id}.webp`));
 const killfeedArma2D = /this\.hud\.abates\.mostra\(\{/.test(game)
-  && /Object\.entries\(WEAPONS\)\.find\(\(\[, weapon\]\) => weapon\.short === short\)/.test(iconesArma)
-  && /class="kf-weapon-mask" style="--weapon-mask:url\('\/img\/weapons\/\$\{id\}\.webp'\)"/.test(iconesArma)
+  && Object.entries(WEAPONS).filter(([id]) => temArte(id)).every(([, arma]) => WEAPONS[/weapons\/([\w-]+)\.webp/.exec(mascaraDe(arma.short))?.[1]]?.short === arma.short)
+  && existsSync(join(ROOT, 'public', mascaraDe('FRAG') ?? 'sem-arte'))
   && /\$\{iconeAbate\(arma\)\}/.test(listaAbates)
   && /\.kf-weapon-mask\{[^}]*background:currentColor[^}]*mask:var\(--weapon-mask\) center\/contain no-repeat/.test(css)
   && /\.kf-weapon-2d:has\(\.kf-weapon-mask\) \.kf-fallback\{display:none\}/.test(css);
