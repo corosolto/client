@@ -27,6 +27,7 @@ const REPETIDAS = {
 export function postosDasPecas(lugares) {
   const por = Object.fromEntries(lugares.map((l) => [l.id === 'sebes' ? 'sebe' : l.id, l])), saida = {};
   for (const id of UNICAS) saida[id] = [{ x: por[id].origem[0], z: por[id].origem[2] }];
+  saida.espera = [{ x: por.justica.origem[0], y: 0.8, z: por.justica.origem[2] }];
   saida.operarios = [{ x: por.candangos.origem[0], y: -0.1, z: por.candangos.origem[2] }];
   for (const [id, faz] of Object.entries(REPETIDAS)) saida[id] = faz(por[id]);
   return saida;

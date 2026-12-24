@@ -12,7 +12,7 @@ import { uvEmMetros } from './map_brasilia_hd_chao.js';
 
 export { preloadBrasiliaHd };
 
-export const BRASILIA_HD_PROPS = ['justica'];
+export const BRASILIA_HD_PROPS = [];
 
 const RAIO_ROTA = 0.44;
 const DEGRAU = 0.3;

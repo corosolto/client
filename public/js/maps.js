@@ -115,7 +115,7 @@ export const MAPS = {
     propsComplete: true, props: [],
     ambience: ['rat', 'pigeonGround'],
   },
-  praca_poderes_hd: { name: 'Praça dos Três Poderes HD', ctfMode: true, props: ['justica'] },
+  praca_poderes_hd: { name: 'Praça dos Três Poderes HD', ctfMode: true, props: [] },
 };
 
 /* Módulo de cada mapa: import dinâmico, memoizado. `build` e `preload` só existem

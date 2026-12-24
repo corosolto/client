@@ -7,7 +7,7 @@ const FACHADAS = {
   stf: { cor: QUENTE, forca: 0.62, y0: 0, alcance: 9, passo: 5.2 }, planalto: { cor: QUENTE, forca: 0.62, y0: 0, alcance: 10, passo: 6 },
   congresso: { cor: NEUTRA, forca: 0.4, y0: 0, alcance: 46, passo: 0 }, 'casa-cha': { cor: QUENTE, forca: 0.5, y0: -2.2, alcance: 3, passo: 4 },
   panteao: { cor: NEUTRA, forca: 0.4, y0: 0, alcance: 14, passo: 0 }, 'museu-cidade': { cor: NEUTRA, forca: 0.45, y0: 0, alcance: 7, passo: 4 },
-  justica: { cor: NEUTRA, forca: 0.5, y0: 0.5, alcance: 5, passo: 0 }, operarios: { cor: NEUTRA, forca: 0.6, y0: 0.5, alcance: 7, passo: 0 }, pira: { cor: QUENTE, forca: 0.6, y0: 0, alcance: 8, passo: 0 }, mastro: { cor: NEUTRA, forca: 0.7, y0: 0, alcance: 40, passo: 0 },
+  espera: { cor: NEUTRA, forca: 0.5, y0: 0.5, alcance: 5, passo: 0 }, operarios: { cor: NEUTRA, forca: 0.6, y0: 0.5, alcance: 7, passo: 0 }, pira: { cor: QUENTE, forca: 0.6, y0: 0, alcance: 8, passo: 0 }, mastro: { cor: NEUTRA, forca: 0.7, y0: 0, alcance: 40, passo: 0 },
   'muro-granito': { cor: QUENTE, forca: 2.6, y0: 0, alcance: 0.7, passo: 0, repetida: true }, barreira: { cor: QUENTE, forca: 0.35, y0: 0, alcance: 1.2, passo: 0, repetida: true },
 };
 const SALAS = [{ onde: [0, 7.4, 92], forca: 90, raio: 34 }, { onde: [0, 6.6, -88], forca: 90, raio: 34 }];

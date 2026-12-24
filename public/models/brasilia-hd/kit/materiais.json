@@ -1160,5 +1160,27 @@
   "corte": 0.5,
   "doisLados": false,
   "escalaNormal": 1
+ },
+ "granito-espera": {
+  "cor": "models/brasilia-hd/kit/granito-espera.cor.webp",
+  "normal": "models/brasilia-hd/kit/granito-espera.normal.webp",
+  "rugosidade": "models/brasilia-hd/kit/granito-espera.orm.webp",
+  "fator": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rug": 1,
+  "metal": 0,
+  "emissao": [
+   0,
+   0,
+   0
+  ],
+  "alfa": "OPAQUE",
+  "corte": 0.5,
+  "doisLados": false,
+  "escalaNormal": 1
  }
 }
