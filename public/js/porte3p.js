@@ -38,7 +38,7 @@ export class Porte3P {
     this.ctrl = ctrl; this.adapta = adapta; this.perna = perna; this.refSprint = SPRINT_REF; this.pronto = false;
     this.k = 1; this._de = 1; this._para = 1; this._t = 0; this._dur = MIRA_ENTRA_S;
     this._mira = false; this._camada = null; this._mao = {}; this.kRecarga = 0; this.kEsq = 0;
-    this.olhar = 0;
+    this.nivel = nivelDoRosto(ctrl); this.olhar = this.nivel;
     if (liga(3)) this._fecha();
     void fontes().then((porte) => this._instala(porte)).catch((e) => { this.erro = e; });
   }
@@ -119,7 +119,7 @@ export class Porte3P {
     this._t += dt;
     this.k = this._de + (this._para - this._de) * (this._para ? freia(this._t / this._dur) : suave(this._t / this._dur));
     this.kRecarga = 0; this.kEsq = 0;
-    this.olhar = 0;
+    this.olhar = this.nivel;
     if (!this.recarregando) { if (this._tocou) { this._tocou = false; c._reloadClip = false; this.pente?.poe(false); } return; }
     this._tocou = true; c._reloadClip = true;
     const { _reloadT: t, _reloadDur: d } = c, cam = this._camada, ref = Math.min(1, t / d) * BATIDAS.total;
@@ -186,6 +186,15 @@ export class Porte3P {
 function maoNoPente({ dedos, minimo }) {
   const x = _v.fromArray(minimo).normalize().clone(), y = _v.fromArray(dedos).addScaledVector(x, -_v.dot(x)).normalize().clone();
   return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, x.clone().cross(y)));
+}
+
+// quanto o +Z do osso da cabeça aponta para cima no repouso, com o rosto reto: a malha fechada do jogo nivela esse eixo
+function nivelDoRosto({ headBone, model, group }) {
+  let malha = null; model.traverse((o) => { if (o.isSkinnedMesh && !malha) malha = o; });
+  const j = malha ? malha.skeleton.bones.indexOf(headBone) : -1; if (j < 0) return 0;
+  malha.updateWorldMatrix(true, false);
+  const m = malha.skeleton.boneInverses[j].clone().multiply(malha.bindMatrix).invert().premultiply(malha.matrixWorld);
+  return Math.asin(_v.set(0, 0, 1).transformDirection(m).dot(_v2.set(0, 1, 0).applyQuaternion(group.getWorldQuaternion(_q))));
 }
 
 // ossos cuja rotação não muda no clipe inteiro
