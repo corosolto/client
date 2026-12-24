@@ -399,6 +399,8 @@ pegou.caixilho = ['aluminio', 'aluminio-escuro'].every((n) => { const g2 = new T
 pegou.pano = /specularF90 = 0\.0/.test(compila(panoDaBandeira({ textura: null }).malha.material).fragmentShader);
 const haste = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial()), bandeirola = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.05), new THREE.MeshBasicMaterial({ color: 0xaaaaaa })), cores = panosDeCaptura({ cru: null }); cores.veste({ id: 'x', pole: haste, flag: bandeirola });
 const captura = compila(bandeirola.material); pegou.captura = /transformed = vento\(position\)/.test(captura.vertexShader) && /objectNormal = normalize\(cross\(vento/.test(captura.vertexShader) && /\* uLuzPropria/.test(captura.fragmentShader) && bandeirola.geometry.attributes.position.count > 200;
+const estatua = new THREE.Group(); estatua.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ name: 'hd-bronze-operarios' }))); noite.acende('operarios', estatua);
+const bronze = compila(estatua.children[0].material); pegou.refletor = /l = uRefletor\[k\]\.xyz - vNoMundo/.test(bronze.fragmentShader) && /uniform vec4 uRefletor\[3\]/.test(bronze.fragmentShader) && bronze.uniforms.uRefletor?.value.length === 3;
 pegou.lavagem = /\* uLuz \* lavado/.test(parede); pegou.janela = /\* acesa \*/.test(janela);
 cobra('C13', Object.values(pegou).every(Boolean), `remendos que não pegaram: ${Object.keys(pegou).filter((k) => !pegou[k]).join(', ') || 'nenhum'}`);
 
