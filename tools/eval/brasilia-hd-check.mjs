@@ -1,7 +1,7 @@
 /* brasilia-hd-check.mjs: a Praça HD está na planta A, liga os dois times e segura a visada?
  *
  *   C1 planta     cada peça da maquete existe na malha desenhada, a até 0,3 m em cada face
- *   C2 rotas      cada vaga de nascimento tem nó próprio e chega às três bandeiras e à outra base pelas três rotas
+ *   C2 rotas      cada vaga de nascimento tem nó próprio e chega a todas as bandeiras e à outra base pelas três rotas
  *   C3 medidas    rotas a até 10% de 219/184/232 m; bandeira do meio equidistante a menos de 5%
  *   C4 nascer     nenhuma vaga vê vaga do outro time
  *   C5 desníveis  o corpo do jogo desce e sobe as escadas, a trincheira e o pódio; nas cavas, o chão é o desenhado
@@ -14,15 +14,24 @@
  *   C12 mastros   mastro e pano de cada bandeira não atravessam o teto
  *   C13 salões    o remendo do vidro, do piso polido, da calçada torta e da folha pega no shader do Three da casa
  *   C14 ladrilho  pedra das peças prontas sem textura esticada: até 10% da área com um lado 2x o outro
- *
- *   C15 horas     a sala inteira sorteia a mesma hora pela semente do servidor, todas saem, e a névoa é a do céu medido
- *   C16 franja    toda hora desliga a franja de cor da lente, e o composite lê o valor
+ *   C15 espalhar  cinco bandeiras, nenhuma com a rota do centro como a mais próxima
+ *   C16 anel      o corpo cabe no mastro e em quase todo o anel de captura, no mesmo nível
+ *   C17 entradas  dá para chegar reto ao mastro por dois rumos a 90 graus ou mais um do outro
+ *   C18 nomes     os nomes das bandeiras cabem na faixa do Captura no celular
+ *   C19 horas     a sala inteira sorteia a mesma hora pela semente do servidor, todas saem, e a névoa é a do céu medido
+ *   C20 franja    toda hora desliga a franja de cor da lente, e o composite lê o valor
  *
  * Referência de C1: brasilia-hd-maquete.json, gerado por brasilia-hd-maquete.mjs. Os números de
  * C3 e C6 são os da planta (folhas/planta-a.svg da mesma maquete). O piso de C10 é o meio entre
  * as duas plantas medidas: 7,9% com as bandeiras em linha no centro, 48,3% com uma por rota.
  * O teto de C14 separa as peças aprovadas (STF e Planalto, 0 a 2%) das que o juiz viu riscadas (21 a 99%).
  * O teto de C11 é o meio entre 14.604 linhas com os oito muros e 24.672 sem os seis de sniper.
+ *
+ * C15 vem de partidas só de bots em 44 plantas de cinco bandeiras: com alguma mais perto da rota do
+ * centro, nenhuma planta baixou de 46% das mortes no centro; sem nenhuma, vão de 35% a 61%.
+ * O piso de C16 é o meio entre o pior anel escolhido (93%) e o do canteiro de (47, 31), 66%.
+ * C18, no jogo a 844 x 390: a faixa tem 523 px e corta nos dois lados com 44 caracteres em cinco
+ * nomes; com 24 cabe, até com os dois placares em dois dígitos (508 px).
  *
  *   node tools/eval/brasilia-hd-check.mjs [--mutante=<nome>]   o mutante sai 0 se a cláusula acendeu */
 import { readFileSync, readdirSync } from 'node:fs';
@@ -35,11 +44,11 @@ import { MeshoptDecoder } from '../../public/vendor/meshopt_decoder.module.js';
 import { NASCIMENTOS, CAVAS, MUROS_FORA_DA_PLANTA } from '../../public/js/map_brasilia_hd_lugares.js';
 
 const ID = 'praca_poderes_hd', REFERENCIA = 'praca_poderes';
-const TOL = 0.3, PLANO = { oeste: 219, centro: 184, leste: 232 }, VISADA_MAX = 189, OLHO = 1.62, FORA_MIN = 0.28, LONGA = 120, LONGAS_MAX = 19600;
+const TOL = 0.3, PLANO = { oeste: 219, centro: 184, leste: 232 }, VISADA_MAX = 189, OLHO = 1.62, FORA_MIN = 0.28, LONGA = 120, LONGAS_MAX = 19600, BANDEIRAS_MIN = 5, ANEL_LIVRE = 0.8, LETRAS_MAX = 24;
 const TETO_CHAMADAS = 60, TETO_TRIANGULOS = 60000, DT = 1 / 60;
 const MUTANTES = {
   'lugar-deslocado': 'C1', 'giro-trocado': 'C1', 'escada-fechada': 'C2', 'nascer-preso': 'C2', 'rota-esticada': 'C3', 'bandeira-deslocada': 'C3',
-  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9', 'bandeiras-no-eixo': 'C10', 'muros-no-chao': 'C11', 'mastro-inteiro': 'C12', 'three-trocado': 'C13', 'pedra-esticada': 'C14', 'hora-por-cliente': 'C15', 'franja-ligada': 'C16',
+  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9', 'bandeiras-no-eixo': 'C10', 'muros-no-chao': 'C11', 'mastro-inteiro': 'C12', 'three-trocado': 'C13', 'pedra-esticada': 'C14', 'bandeira-no-pombal': 'C15', 'bandeira-a-menos': 'C15', 'bandeira-no-canteiro': 'C16', 'salao-fechado': 'C17', 'nomes-compridos': 'C18', 'hora-por-cliente': 'C19', 'franja-ligada': 'C20',
 };
 const MUTANTE = (process.argv.find((a) => a.startsWith('--mutante=')) || '').slice(10);
 if (MUTANTE && !MUTANTES[MUTANTE]) { console.error(`mutante desconhecido: ${MUTANTE}`); process.exit(2); }
@@ -85,7 +94,16 @@ if (MUTANTE === 'rota-esticada') {
   mutou(n, 'faixa entre Candangos e Pombal');
 }
 if (MUTANTE === 'bandeira-deslocada') { const m = W.ctfPoints.find((p) => p.id === 'MID'); mutou(m, 'MID'); m.z += 12; }
-if (MUTANTE === 'bandeiras-no-eixo') { const laterais = W.ctfPoints.filter((p) => p.id !== 'MID'); mutou(laterais.length === 2, 'laterais'); Object.assign(laterais[0], { x: 5, z: -40 }); Object.assign(laterais[1], { x: -5, z: 40 }); }
+if (MUTANTE === 'bandeiras-no-eixo') { const laterais = W.ctfPoints.filter((p) => p.id !== 'MID'); mutou(laterais.length, 'laterais'); laterais.forEach((p, k) => Object.assign(p, k % 2 ? { x: 5, z: -40 } : { x: -5, z: 40 })); }
+if (MUTANTE === 'bandeira-no-pombal') { const m = W.ctfPoints.find((p) => p.id === 'MID'); mutou(m, 'MID'); Object.assign(m, { x: 0, z: 0 }); }
+if (MUTANTE === 'bandeira-a-menos') mutou(W.ctfPoints.pop(), 'bandeiras');
+if (MUTANTE === 'bandeira-no-canteiro') { const p = g.ctfPts.find((q) => q.id === 'S'); mutou(p, 'S'); Object.assign(p, { x: 47, z: 31 }); }
+if (MUTANTE === 'nomes-compridos') { const p = g.ctfPts.find((q) => q.id === 'E'); mutou(p, 'E'); p.label = "ESPELHO D'ÁGUA"; }
+if (MUTANTE === 'salao-fechado') {
+  const p = g.ctfPts.find((q) => q.id === 'B'); mutou(p, 'B');
+  const parede = (x0, x1, z0, z1) => ({ minX: p.x + x0, maxX: p.x + x1, minZ: p.z + z0, maxZ: p.z + z1, minY: -2, maxY: 1.5, lugar: 'mutante' });
+  W.colliders = [...W.colliders, parede(-4.2, -4, -6, 4.2), parede(4, 4.2, -6, 4.2), parede(-4.2, 4.2, 4, 4.2)];
+}
 if (MUTANTE === 'muros-no-chao') {
   const deSniper = (f) => { const p = f.malha.geometry.attributes.position; return f.lugar === 'muro-granito' && MUROS_FORA_DA_PLANTA.sniper.some(([x, z]) => Math.abs(p.getX(f.inicio) - x) < 4.1 && Math.abs(p.getZ(f.inicio) - z) < 0.4); };
   mutou(faixas.filter(deSniper).length === 2 * MUROS_FORA_DA_PLANTA.sniper.length, 'muros de sniper'); mexeVertices(deSniper, (p, k) => p.setY(k, 0));
@@ -359,6 +377,37 @@ for (const arquivo of readdirSync(PASTA_HD).filter((f) => f.endsWith('.glb'))) {
 cobra('C14', !esticadas.length, `pedra esticada: ${esticadas.join(', ') || 'nenhuma'}`);
 
 /* ---------- C15 ---------- */
+const rotas = W.ctfPoints.map((p) => [p.label, rotaDe(p.x, p.z)]);
+cobra('C15', rotas.length >= BANDEIRAS_MIN && rotas.every(([, r]) => r !== 'centro'), `${rotas.length} bandeiras, piso ${BANDEIRAS_MIN}: ${rotas.map(([l, r]) => `${l} ${r}`).join(', ')}`);
+
+/* ---------- C16 ---------- */
+const cabeEm = (x, z, y) => { sonda.set(x, y, z); g._collide(sonda, 0.38); return Math.hypot(sonda.x - x, sonda.z - z) < 1e-3 && Math.abs(W.groundHeightAt(x, z) - y) < 0.6; };
+const aneis = g.ctfPts.map((p) => {
+  const y = W.groundHeightAt(p.x, p.z);
+  let dentro = 0, cabe = 0;
+  for (let a = -p.r; a <= p.r; a += 0.25) for (let b = -p.r; b <= p.r; b += 0.25) if (Math.hypot(a, b) <= p.r) { dentro++; if (cabeEm(p.x + a, p.z + b, y)) cabe++; }
+  return { p, y, livre: cabe / dentro, centro: cabeEm(p.x, p.z, y) };
+});
+cobra('C16', aneis.every((a) => a.centro && a.livre >= ANEL_LIVRE), `anel onde o corpo cabe, piso ${ANEL_LIVRE * 100}%: ${aneis.map((a) => `${a.p.label} ${(a.livre * 100).toFixed(0)}%${a.centro ? '' : ' (mastro tapado)'}`).join(', ')}`);
+
+/* ---------- C17 ---------- */
+const RUMOS = 32, CHEGADA = 6;
+const fechadas = [], entradas = aneis.map(({ p, y }) => {
+  const livres = Array.from({ length: RUMOS }, (_, k) => k).filter((k) => {
+    const a = k * 2 * Math.PI / RUMOS;
+    for (let d = 0; d <= CHEGADA; d += 0.25) if (!cabeEm(p.x + Math.sin(a) * d, p.z + Math.cos(a) * d, y)) return false;
+    return true;
+  });
+  if (!livres.some((a) => livres.some((b) => Math.min(Math.abs(a - b), RUMOS - Math.abs(a - b)) >= RUMOS / 4))) fechadas.push(p.label);
+  return `${p.label} ${livres.length}`;
+});
+cobra('C17', !fechadas.length, `rumos livres até o mastro, de ${RUMOS}, a ${CHEGADA} m: ${entradas.join(', ')}; com menos de duas entradas: ${fechadas.join(', ') || 'nenhuma'}`);
+
+/* ---------- C18 ---------- */
+const nomes = g.ctfPts.map((p) => p.label), letras = nomes.join('').length;
+cobra('C18', nomes.every(Boolean) && new Set(nomes).size === nomes.length && letras <= LETRAS_MAX, `${nomes.join(', ')}: ${letras} caracteres, teto ${LETRAS_MAX}`);
+
+/* ---------- C19 ---------- */
 const PUBLICO = new URL('../../public/js/', import.meta.url), fonteLook = readFileSync(new URL('look.js', PUBLICO), 'utf8');
 const lookSolto = fonteLook.replace('Math.abs(semente | 0)', 'Math.floor(Math.random() * 1e6)');
 if (MUTANTE === 'hora-por-cliente') mutou(lookSolto !== fonteLook, 'a semente em defineHora');
@@ -369,11 +418,11 @@ if (sairam.size !== horas.length || horas.length < 2) errosDeHora.push(`60 semen
 for (const h of horas) { defineHora(ID, 0, h); const L = LOOK[ID], ceu = medido[L.sky.split('/').pop()]; if (!ceu || parseInt(ceu.horizonte, 16) !== L.horizonte) errosDeHora.push(`${h}: névoa ${L.horizonte.toString(16)}, céu ${ceu?.horizonte}`); }
 const boot = readFileSync(new URL('main.js', PUBLICO), 'utf8'), sorteio = boot.indexOf('defineHora(mapaLancamento, seedMapa'), baixa = boot.indexOf('mapaPartida.preload ?');
 if (sorteio < 0 || sorteio > baixa || !boot.includes('const seedMapa = sessao ? (sessao.net.meta.mapSeed')) errosDeHora.push('main.js não sorteia a hora pela semente antes de baixar o céu');
-/* ---------- C16 ---------- */
+/* ---------- C20 ---------- */
 const leFranja = 'uLens.value.x = LOOK[currentMapId()]?.franja ??', fonteBloom = readFileSync(new URL('bloom.js', PUBLICO), 'utf8');
 const bloomLido = MUTANTE === 'franja-ligada' ? fonteBloom.replace(leFranja, 'uLens.value.x =') : fonteBloom;
 if (MUTANTE === 'franja-ligada') mutou(bloomLido !== fonteBloom, 'a leitura da franja em bloom.js');
 const comFranja = horas.filter((h) => { defineHora(ID, 0, h); return LOOK[ID].franja !== 0; });
-cobra('C16', !comFranja.length && bloomLido.includes(leFranja), `franja da lente desligada em ${horas.length - comFranja.length} de ${horas.length} horas`);
-cobra('C15', !errosDeHora.length, `horas ${horas.join(', ')}; ${errosDeHora.slice(0, 4).join('; ') || 'mesma semente, mesma hora'}`);
+cobra('C20', !comFranja.length && bloomLido.includes(leFranja), `franja da lente desligada em ${horas.length - comFranja.length} de ${horas.length} horas`);
+cobra('C19', !errosDeHora.length, `horas ${horas.join(', ')}; ${errosDeHora.slice(0, 4).join('; ') || 'mesma semente, mesma hora'}`);
 encerra();
