@@ -6,6 +6,7 @@ import { LOOK } from './look.js';
 import { urlDoCeu } from './map_sky.js';
 import { ehBaixa } from './mapquality.js';
 import { uvEmMetros } from './map_brasilia_hd_chao.js';
+import { PEDRA_VELHA, comIdade, medeParede } from './map_brasilia_hd_idade.js';
 
 const PASTA = 'models/brasilia-hd/';
 const PECAS = [
@@ -18,6 +19,7 @@ export const MANCHA = 'models/brasilia-hd/kit/chao-mancha.webp';
 
 /* Pedra que saiu do Blender com a textura esticada: metros por ladrilho, para a placa ficar do tamanho das outras. */
 const LADRILHO = { 'espaco-lucio-costa': { marmore: 7 }, 'casa-cha': { marmore: 7 }, 'muro-granito': { granito: [3, 3.8], marmore: 7 }, congresso: { granito: 4, marmore: 14 } };
+const VELHAS = new Set(['congresso', 'stf', 'planalto', 'pombal', 'museu-cidade', 'panteao', 'espaco-lucio-costa', 'casa-cha', 'mastro', 'pira', 'banco', 'barreira', 'canteiro', 'guarita']);
 /* O filete entre as placas é mármore tingido, mais claro que o granito: de longe virava risco branco tracejado. A capa de cima fica clara. */
 function juntaEscura({ attributes: { position: p, color: c } }, matriz) {
   const v = new THREE.Vector3(); if (!c) return;
@@ -28,6 +30,7 @@ export function acerta(id, cena) {
   cena.updateMatrixWorld(true);
   cena.traverse((o) => {
     if (!o.isMesh) return; const metros = LADRILHO[id]?.[o.material.name];
+    if (VELHAS.has(id) && PEDRA_VELHA.has(o.material.name)) medeParede(o.geometry, o.matrixWorld);
     if (metros) uvEmMetros(o.geometry, metros, o.matrixWorld);
     /* Carta de árvore com a normal para o lado pega sol de um lado só e risca o meio da copa. */
     if (id === 'muro-granito' && o.material.name === 'marmore') juntaEscura(o.geometry, o.matrixWorld);
@@ -107,8 +110,8 @@ export function kitDeMateriais({ ficha, texturas, ceu }, ambiente = null, forcaA
   const prontos = new Map(), claridade = LOOK.praca_poderes_hd.abrigo ?? 1, abrigo = ambiente && ambienteDeAbrigo(), fosco = ambiente && ceu ? ambienteFosco(ceu) : null,
     ambienteDe = (nome) => (SOB_TETO.has(nome) ? abrigo : CEU_PURO.has(nome) ? ambiente : fosco || ambiente), textura = (arquivo) => (arquivo && texturas.get(arquivo)) || null;
   /* `comCor`: a sombra de contato da peça mora na cor do vértice; sem o atributo, ligar isto pinta de preto. */
-  const material = (nome, comCor = false) => {
-    const chave = `${nome}|${comCor}`;
+  const material = (nome, comCor = false, velha = false) => {
+    const chave = `${nome}|${comCor}|${velha}`;
     if (prontos.has(chave)) return prontos.get(chave);
     const f = ficha[nome];
     if (!f) throw new Error(`peça HD pede material fora do kit: ${nome}`);
@@ -122,6 +125,7 @@ export function kitDeMateriais({ ficha, texturas, ceu }, ambiente = null, forcaA
     if (normal) m.normalScale.setScalar(f.escalaNormal);
     if (FOLHA.has(nome)) semBrilho(m);
     if (CEU_PURO.has(nome)) { m.onBeforeCompile = semClarao; m.customProgramCacheKey = () => 'hd-vidro'; }
+    if (velha && !ehBaixa() && textura(MANCHA)) comIdade(m, textura(MANCHA), nome);
     prontos.set(chave, m); return m;
   };
   return { ficha, material, textura, desfaz() { for (const m of prontos.values()) m.dispose(); prontos.clear(); abrigo?.dispose(); fosco?.dispose(); for (const t of texturas.values()) t.dispose(); } };
@@ -137,7 +141,7 @@ export function montaPeca(id, cena, kit, postos) {
   const matrizes = postos.map((p) => { giro.position.set(p.x, p.y || 0, p.z); giro.rotation.y = p.ang || 0; giro.scale.set(p.ex || 1, p.ey || 1, p.ez || 1); giro.updateMatrix(); return giro.matrix.clone(); });
   cena.traverse((o) => {
     if (!o.isMesh) return;
-    const mat = kit.material(TROCA[id]?.[o.material.name] || o.material.name, !!o.geometry.attributes.color), unica = postos.length === 1;
+    const mat = kit.material(TROCA[id]?.[o.material.name] || o.material.name, !!o.geometry.attributes.color, !!o.geometry.attributes.idade), unica = postos.length === 1;
     const malha = unica ? new THREE.Mesh(o.geometry, mat) : new THREE.InstancedMesh(o.geometry, mat, postos.length);
     if (unica) { matrizes[0].clone().multiply(o.matrixWorld).decompose(malha.position, malha.quaternion, malha.scale); } else {
       matrizes.forEach((m, k) => malha.setMatrixAt(k, m.clone().multiply(o.matrixWorld)));
