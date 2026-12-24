@@ -177,8 +177,9 @@ function navegacao(colliders, groundHeightAt) {
   });
 
   /* Só fica o que o nascimento alcança: nó ilhado vira destino impossível para o bot. */
-  const novoIndice = new Int32Array(nodes.length).fill(-1), fila = [0];
-  novoIndice[0] = 0;
+  const base = Math.max(0, nodes.findIndex((n) => NASCIMENTOS.E.some((s) => s.x === n.x && s.z === n.z)));
+  const novoIndice = new Int32Array(nodes.length).fill(-1), fila = [base];
+  novoIndice[base] = 0;
   for (let k = 0; k < fila.length; k++) for (const j of adj[fila[k]]) if (novoIndice[j] < 0) { novoIndice[j] = fila.length; fila.push(j); }
   adj = fila.map((i) => adj[i].map((j) => novoIndice[j])); nodes = fila.map((i) => nodes[i]);
 

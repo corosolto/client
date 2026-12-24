@@ -1,7 +1,7 @@
 /* brasilia-hd-check.mjs: a Praça HD está na planta A, liga os dois times e segura a visada?
  *
  *   C1 planta     cada peça da maquete existe na malha desenhada, a até 0,3 m em cada face
- *   C2 rotas      cada vaga de nascimento chega às três bandeiras e à outra base pelas três rotas
+ *   C2 rotas      cada vaga de nascimento tem nó próprio e chega às três bandeiras e à outra base pelas três rotas
  *   C3 medidas    rotas a até 10% de 219/184/232 m; bandeira do meio equidistante a menos de 5%
  *   C4 nascer     nenhuma vaga vê vaga do outro time
  *   C5 desníveis  o corpo do jogo desce e sobe as escadas, a trincheira e o pódio
@@ -16,12 +16,13 @@
  *   node tools/eval/brasilia-hd-check.mjs [--mutante=<nome>]   o mutante sai 0 se a cláusula acendeu */
 import { readFileSync } from 'node:fs';
 import { THREE, MAPS, initTextures, bootGame } from './harness.mjs';
+import { NASCIMENTOS } from '../../public/js/map_brasilia_hd_lugares.js';
 
 const ID = 'praca_poderes_hd', REFERENCIA = 'praca_poderes';
 const TOL = 0.3, PLANO = { oeste: 219, centro: 184, leste: 232 }, VISADA_MAX = 189, OLHO = 1.62;
 const TETO_CHAMADAS = 60, TETO_TRIANGULOS = 60000, DT = 1 / 60;
 const MUTANTES = {
-  'lugar-deslocado': 'C1', 'giro-trocado': 'C1', 'escada-fechada': 'C2', 'rota-esticada': 'C3', 'bandeira-deslocada': 'C3',
+  'lugar-deslocado': 'C1', 'giro-trocado': 'C1', 'escada-fechada': 'C2', 'nascer-preso': 'C2', 'rota-esticada': 'C3', 'bandeira-deslocada': 'C3',
   'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9',
 };
 const MUTANTE = (process.argv.find((a) => a.startsWith('--mutante=')) || '').slice(10);
@@ -38,6 +39,8 @@ const encerra = () => {
 const mutou = (n, oque) => { if (!n) { console.error(`MUTANTE NÃO APLICOU: ${MUTANTE} (${oque})`); process.exit(2); } };
 
 if (!MAPS[ID]) { cobra('C1', false, `mapa ${ID} fora do registro`); encerra(); }
+/* Antes de montar: a primeira vaga entra na parede branca do respawn. */
+if (MUTANTE === 'nascer-preso') Object.assign(NASCIMENTOS.E[0], { x: -12, z: -90.5 });
 const textures = initTextures();
 const g = bootGame(ID, { textures, ctf: true, seed: 24122, bots: 4 });
 const W = g.world, { nodes, adj } = W.waypoints;
@@ -125,6 +128,7 @@ const noTracado = (i, plano) => plano.slice(1).some(([bx, bz], k) => {
 });
 const bases = { E: W.spawns.E, B: W.spawns.B }, bandeira = (id) => { const p = W.ctfPoints.find((q) => q.id === id); return [p.x, p.z]; };
 const semCaminho = [];
+for (const [time, vagas] of Object.entries(bases)) for (const v of vagas) if (!nodes.some((n) => n.x === v.x && n.z === v.z)) semCaminho.push(`${time}(${v.x}) nasce dentro de colisor: sem nó próprio`);
 for (const [time, vagas] of Object.entries(bases)) for (const vaga of vagas) {
   const outra = bases[time === 'E' ? 'B' : 'E'];
   for (const p of W.ctfPoints) if (!percorre([[vaga.x, vaga.z], [p.x, p.z]])) semCaminho.push(`${time}(${vaga.x}) até ${p.label}`);
