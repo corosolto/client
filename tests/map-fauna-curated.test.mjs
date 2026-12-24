@@ -767,7 +767,7 @@ for(const [name,options,changes,pattern,cleanupError] of [
  ['gap after stream data',{gap:true},{},/contabilidade|gap/,false],
  ['no decoded bytes',{noChunks:true},{},/contabilidade|gap/,false],
  ['unsupported early command',{streamUnsupported:true},{},/unsupported/,false],
- ['ACK missing',{streamPending:true},{},/deadline/,false],
+ ['ACK missing',{streamPending:true,deadlineMs:15},{},/deadline/,false],
  ['ACK malformed',{streamACK:{bufferedData:'@@@@'}},{},/base64/,false],
  ['ACK prefix not covered',{streamACK:{bufferedData:'YQ=='}},{},/contabilidade|gap/,false],
  ['forged digest',{partial:true,digest:()=>createHash('sha256').update(Buffer.from('synthetic original GLB body')).digest('hex')},{},/SHA256 real/,false],
@@ -783,7 +783,7 @@ for(const [name,options,changes,pattern,cleanupError] of [
  ['blocked',{}, {terminal:{...syntheticAbort,blockedReason:'inspector'}},/loadingFailed/,false],
  ['another failure',{}, {terminal:{errorText:'net::ERR_FAILED',canceled:true}},/loadingFailed/,false],
 ])test(`PW: stream rejects ${name}`,async()=>{
- const f=fakeBodyTransport('PW',{deadlineMs:15,...options});await f.observer.start();
+ const f=fakeBodyTransport('PW',{deadlineMs:5000,...options});await f.observer.start();
  try{
   if(name!=='no GLTF preproof')f.persistRecord();f.load({failed:true,terminal:syntheticAbort,...changes});await assert.rejects(f.prove(),pattern);
  }finally{
