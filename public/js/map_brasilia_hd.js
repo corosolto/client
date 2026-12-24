@@ -6,8 +6,12 @@ import { LUGARES, LIMITES, NASCIMENTOS, BANDEIRAS, ROTAS, ARMAS } from './map_br
 import { gradeColisores, candidatosColisao } from './collider_grid.js';
 import { aplicaSombraSol } from './mapquality.js';
 import { applyLook } from './map_sky.js';
+import { acervoPronto, preloadBrasiliaHd } from './map_brasilia_hd_pecas.js';
+import { vestePraca, uvEmMetros } from './map_brasilia_hd_vestir.js';
 
-export const BRASILIA_HD_PROPS = [];
+export { preloadBrasiliaHd };
+
+export const BRASILIA_HD_PROPS = ['justica'];
 
 const RAIO_ROTA = 0.44;
 const DEGRAU = 0.3;
@@ -60,29 +64,38 @@ function texturaJunta() {
   return t;
 }
 
-function malhasDosLugares(root, occluders) {
+/* O tronco cinza fica escondido dentro da árvore pronta: é ele que segura a bala, em qualquer nível de detalhe. */
+const CENTRO = new THREE.Vector3();
+function tronco(geo) { geo.computeBoundingBox(); const c = geo.boundingBox.getCenter(CENTRO); geo.translate(-c.x, 0, -c.z).scale(0.62, 1, 0.62).translate(c.x, 0, c.z); }
+
+function malhasDosLugares(root, occluders, veste) {
   const baldes = new Map();
-  for (const lugar of LUGARES) desenhaLugar(lugar, (mat, geo, dono) => {
-    if (!baldes.has(mat)) baldes.set(mat, { pos: [], nor: [], faixas: [], n: 0 });
+  for (const lugar of LUGARES) if (!veste?.vestidos.has(lugar.id)) desenhaLugar(lugar, (nome, geo, dono) => {
+    const arvore = veste?.soTronco && (lugar.id === 'palmeira-imperial' || lugar.id === 'arvore-cerrado');
+    if ((arvore && nome === 'folhagem') || (veste && (nome === 'asfalto' || nome === 'agua')) || (veste?.estatua && lugar.id === 'justica' && nome !== 'baixo')) return;
+    const pano = arvore ? null : veste?.materialDoVolume(nome, lugar.id), mat = pano?.chave || nome;
+    if (!baldes.has(mat)) baldes.set(mat, { nome, pano, pos: [], nor: [], faixas: [], n: 0 });
+    if (arvore) tronco(geo);
     const b = baldes.get(mat), total = geo.attributes.position.count;
     b.pos.push(geo.attributes.position.array.slice()); b.nor.push(geo.attributes.normal.array.slice());
     b.faixas.push({ ...dono, inicio: b.n, total }); b.n += total;
   });
   const recursos = [];
-  for (const [nome, b] of baldes) {
-    const a = ACABAMENTOS[nome], junta = (listas) => { const r = new Float32Array(b.n * 3); let k = 0; for (const l of listas) { r.set(l, k); k += l.length; } return r; };
+  for (const [chave, b] of baldes) {
+    const { nome, pano } = b, a = ACABAMENTOS[nome], junta = (listas) => { const r = new Float32Array(b.n * 3); let k = 0; for (const l of listas) { r.set(l, k); k += l.length; } return r; };
     const pos = junta(b.pos), geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(junta(b.nor), 3));
-    const mat = new THREE.MeshStandardMaterial({ color: a.cor, roughness: a.brilho ? 0.25 : 0.92, metalness: 0, transparent: !!a.alfa, opacity: a.alfa ?? 1, depthWrite: !a.alfa, polygonOffset: !!a.sobe, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
-    if (a.junta) {
+    if (pano) uvEmMetros(geo, pano.metros);
+    const mat = pano?.mat || new THREE.MeshStandardMaterial({ color: a.cor, roughness: a.brilho ? 0.25 : 0.92, metalness: 0, transparent: !!a.alfa, opacity: a.alfa ?? 1, depthWrite: !a.alfa, polygonOffset: !!a.sobe, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+    if (a.junta && !pano) {
       const uv = new Float32Array(b.n * 2);
       for (let k = 0; k < b.n; k++) { uv[2 * k] = pos[3 * k] / JUNTA_M; uv[2 * k + 1] = pos[3 * k + 2] / JUNTA_M; }
       geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); mat.map = texturaJunta(); recursos.push(mat.map);
     }
     const malha = new THREE.Mesh(geo, mat);
-    malha.name = `hd-${nome}`; malha.castShadow = !a.alfa && nome !== 'cerrado' && nome !== 'agua'; malha.receiveShadow = true;
+    malha.name = `hd-${chave}`; malha.castShadow = !a.alfa && nome !== 'cerrado' && nome !== 'agua'; malha.receiveShadow = true;
     malha.userData.faixas = b.faixas; if (a.solto) malha.userData.nonSolidSurface = true;
-    root.add(malha); recursos.push(geo, mat); if (a.bala) occluders.push(malha);
+    root.add(malha); recursos.push(geo); if (!pano) recursos.push(mat); if (a.bala) occluders.push(malha);
   }
   return recursos;
 }
@@ -226,14 +239,17 @@ export function buildBrasiliaHd(scene, T) {
   const root = new THREE.Group(), occluders = [];
   root.name = 'praca_poderes_hd';
   scene.add(root);
-  const recursos = malhasDosLugares(root, occluders);
   const colliders = colisoresDosLugares();
   const { groundHeightAt, slowAt } = campoDePiso();
 
   const { hemi, sun } = applyLook(scene, T, 'praca_poderes_hd');
-  Object.assign(sun.shadow.camera, { left: -112, right: 112, top: 74, bottom: -74, near: 1, far: 260 });
+  Object.assign(sun.shadow.camera, { left: -128, right: 126, top: 70, bottom: -60, near: 1, far: 262 });
   sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05;
   aplicaSombraSol(sun);
+
+  const acervo = acervoPronto(), veste = acervo && vestePraca(acervo, LUGARES, root, { ambiente: scene.background?.isTexture ? scene.background : null, sol: sun, alturaEm: groundHeightAt });
+  if (veste) occluders.push(...veste.seguraTiro);
+  const recursos = malhasDosLugares(root, occluders, veste);
 
   const marcador = new THREE.BoxGeometry(0.14, 0.12, 1), marcadorMat = new THREE.MeshStandardMaterial({ color: 0xc9a227 });
   recursos.push(marcador, marcadorMat);
@@ -250,10 +266,11 @@ export function buildBrasiliaHd(scene, T) {
       { src: AMB_LOOPS.vento, global: true, pos: [0, 3, 0], radius: 240, vol: 0.1 },
       ...[-39, 39].map((z) => ({ src: AMB_LOOPS.passaros, pos: [-48, 13, z], radius: 60, vol: 0.22 })),
     ], bioma: 'campo' },
-    ctfPoints: BANDEIRAS.map((b) => ({ ...b })), configureCTFPoint: ajustaMastro, rotas: ROTAS, bounds: { ...LIMITES },
+    ctfPoints: BANDEIRAS.map((b) => ({ ...b })), configureCTFPoint(p) { ajustaMastro(p); if (veste) p.zone.visible = false; }, rotas: ROTAS, bounds: { ...LIMITES },
     waterSurfaceAt: (x, z) => (slowAt(x, z) ? 0.08 : null),
     authoredSpawnYaw: true, snapDownSteps: true, layeredNavigation: true, botLayeredNavigation: true,
     ...navegacao(colliders, groundHeightAt),
-    dispose() { scene.remove(root, hemi, sun, sun.target); sun.shadow.dispose(); for (const r of recursos.splice(0)) r.dispose(); },
+    ...(veste ? { update: (dt) => veste.update(dt) } : {}),
+    dispose() { veste?.desfaz(); scene.remove(root, hemi, sun, sun.target); sun.shadow.dispose(); for (const r of recursos.splice(0)) r.dispose(); },
   };
 }
