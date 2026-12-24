@@ -103,7 +103,7 @@ for (const mobile of [true, false]) {
   game.vm.authored = { setWeapon(weapon) { this.weapon = weapon; authoredRoot.visible = true; return true; },
     entry: () => ({ mount: authoredRoot, weaponMeshes: authoredRoot.children }),
     muzzleVm: () => new THREE.Vector3(0.8, -0.3, -8),
-    fov: () => 62, utilityReady: () => false, dispose() {} };
+    active: () => true, fov: () => 62, utilityReady: () => false, dispose() {} };
   game._applyVmVisibility();
   check(game._vmVisibility.authored && authoredRoot.visible && probeSelectedWeapon({ game }).meshes > 0
     && !Object.values(game.vm.models).some((model) => model.visible),
