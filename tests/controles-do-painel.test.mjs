@@ -3,14 +3,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { codigoDoJogo } from '../tools/eval/lib/codigo-do-jogo.mjs';
 
 const le = (arquivo) => readFileSync(new URL(`../${arquivo}`, import.meta.url), 'utf8');
 const ROTULO = { Comma: ',', Period: '.', Tab: 'TAB', Escape: 'ESC', Space: 'ESPAÇO' };
 const DE_QA = new Set(['BracketLeft', 'BracketRight']);   // ciclo de armas do laboratório
 
-const teclasLidas = () => new Set([le('public/js/game.js'), le('public/js/tp/hud.js')].join('\n')
-  .match(/e\.code === '\w+'/g).map((m) => m.slice(12, -1)).filter((c) => !DE_QA.has(c))
-  .map((c) => ROTULO[c] || c.replace(/^(Key|Digit)/, '')));
+const LEITURA = /\be\.code === '(\w+)'|\bthis\.keys\.(\w+)/g;   // a tecla do instante e a que fica apertada
+const teclasLidas = () => new Set([...[codigoDoJogo(), le('public/js/tp/hud.js')].join('\n').matchAll(LEITURA)]
+  .map((m) => m[1] || m[2]).filter((c) => !DE_QA.has(c))
+  .map((c) => ROTULO[c] || c.replace(/^(Key|Digit)/, '').replace(/^(\w+)(Left|Right)$/, (_, nome) => (nome === 'Control' ? 'CTRL' : nome.toUpperCase()))));
 const teclasDoPainel = (pagina) => {
   const grade = /<div class="howto-grid howto-keys">([\s\S]*?)<\/div>/.exec(pagina)[1];
   const celas = [...grade.matchAll(/<span>([^<]*)<\/span>/g)].map((m) => m[1]);
@@ -28,6 +30,9 @@ test('tirar uma linha do painel reprova', () => {
   const sem = PAGINA.replace('<span>E</span><span>Pegar arma do chão</span>', '');
   assert.notEqual(sem, PAGINA);
   assert.deepEqual(faltam(sem), ['E']);
+  const parado = PAGINA.replace('<span>W A S D</span><span>Mover</span>', '');
+  assert.notEqual(parado, PAGINA);
+  assert.deepEqual(faltam(parado).sort(), ['A', 'D', 'S', 'W']);
 });
 
 test('toda linha do painel tem tradução', () => {
