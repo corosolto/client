@@ -21,7 +21,7 @@ import { subirServe } from './lib/serve-eval.mjs';
 const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
 const TROCAS = {
   '': null,
-  'escreve-depth': ['FAO3', /\/js\/game\.js/, '- 0.7, transparent: true, opacity: 0, depthWrite: false', '- 0.7, transparent: true, opacity: 0, depthWrite: true'],
+  'escreve-depth': ['FAO3', /\/js\/granadas\.js/, '- 0.7, transparent: true, opacity: 0, depthWrite: false', '- 0.7, transparent: true, opacity: 0, depthWrite: true'],
   'degrau-no-meio': ['FAO6'],
   'ao-atravessa': ['FAO1', /\/js\/bloom\.js/, 'u.uFumacaOp.value[i] = s ? s.op : 0;', 'u.uFumacaOp.value[i] = 0;'],
 };

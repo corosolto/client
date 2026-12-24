@@ -70,6 +70,7 @@
         "economia-partida.js",
         "flashbang.js",
         "game.js",
+        "granadas.js",
         "hitboxes.js",
         "javaporcos_direcao.js",
         "javaporcos_ondas.js",
