@@ -2,7 +2,8 @@
    KM1 a tabela cobre o corpo inteiro e os ladrilhos existem; KM2 memória de textura por arma na mão;
    KM3 cano de oito lados fica redondo, canto de 90° continua vivo e só a quina para fora gasta;
    KM4 encontro de peças escurece e face aberta não; KM5 o trecho entra no shader real do three;
-   KM6 o carregador real aplica o kit na arma da fábrica, com o ladrilho leve na qualidade baixa.
+   KM6 o carregador real aplica o kit na arma da fábrica, com o ladrilho leve na qualidade baixa;
+   KM7 o preparo cede a vez só depois da fatia de tempo: esperar a cada passo segurou a m4 por 6,6 s.
      node tools/eval/vm-kit-check.mjs [--mutantes]
      node tools/eval/vm-kit-check.mjs --censo=<pasta com <arma>.glb>   (refaz vm-kit-censo.json) */
 import { existsSync } from 'node:fs';
@@ -154,6 +155,17 @@ async function auditar({ kit, dado, consumidor, pedidos }) {
     const certos = pedidos.length > 0 && pedidos.every((u) => u.includes(`${sufixo}.webp`) && (sufixo || !u.includes('-256')));
     add(`KM6 consumidor real, qualidade ${quality}`, usam.length === pecas.length && certos, `${usam.length}/${pecas.length} peças, ${pedidos.map((u) => u.split('/').pop()).join(' ')} ${avisos.splice(0).join(' ')}`);
   }
+  {
+    const { now } = performance, { setTimeout: marca } = globalThis;
+    const esperas = async (passo) => {
+      let relogio = 1e6, n = 0;
+      performance.now = () => (relogio += passo); globalThis.setTimeout = (f, ms) => { n += 1; return marca(f, ms); };
+      try { await kit.prepararMalha(prisma(8), BASE); } finally { performance.now = now; globalThis.setTimeout = marca; }
+      return n;
+    };
+    const parado = await esperas(0), corrido = await esperas(6);
+    add('KM7 cede a vez por tempo gasto', parado <= 1 && corrido > 3, `${parado} espera com o relógio parado, ${corrido} com passos de 6 ms`);
+  }
   return checks;
 }
 
@@ -197,6 +209,8 @@ if (process.argv.includes('--mutantes')) {
     'relevo-desligado': ['vm-kit.js', 'normal = normalize(normal + kitTu', 'normal = normalize(0.0 * normal + kitTu'],
     'arma-preta': ['vm-kit.js', 'novo.vertexColors = false;', ''],
     'trecho-fora-do-lugar': ['vm-kit.js', "'#include <aomap_fragment>', FRAG_LUZ", "'#include <aomap_fragmento>', FRAG_LUZ"],
+    'espera-a-cada-passo': ['vm-kit.js', 'if (performance.now() - vez < FATIA) return;', ''],
+    'preparo-de-uma-vez': ['vm-kit.js', 'FATIA = 5;', 'FATIA = 5e9;'],
     'consumidor-sem-kit': ['authoredvm.js', "if (KIT_ON && bruta === 'fab')", 'if (false)'],
     'baixa-com-ladrilho-grande': ['authoredvm.js', "quality === 'low'; } catch { return false; } };\n// Mão direita", "quality === 'lo'; } catch { return false; } };\n// Mão direita"],
   };

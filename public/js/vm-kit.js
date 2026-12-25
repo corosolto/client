@@ -10,7 +10,14 @@ const VINCO = Math.cos((48 * Math.PI) / 180);
 const SOLDA = 2e4;
 const LONGE = 60000;
 const CEL = 0.004;
-const respiro = () => new Promise((ok) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(ok, { timeout: 60 }) : setTimeout(ok, 0)));
+/* Cede a vez só depois de FATIA ms de conta: esperar ociosidade a cada passo segurava a arma por segundos. */
+const FATIA = 5;
+let vez = 0;
+const respiro = async () => {
+  if (performance.now() - vez < FATIA) return;
+  await new Promise((ok) => setTimeout(ok, 0));
+  vez = performance.now();
+};
 
 /* Base da arma no espaço da malha: X = cano, Y = topo, Z = lado. Vem dos sockets da ficha. */
 export function eixosDaArma(scene, mesh) {
