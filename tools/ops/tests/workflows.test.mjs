@@ -88,10 +88,12 @@ test('portao-browser.yml: Sertão em dois shards balanceados, cobertura exata e 
   assert.deepEqual(lotes, lotes.map((_, i) => `${i + 1}/${lotes.length}`), 'lote de mutantes do passe faltando ou repetido');
 
   const todosDoRender = JSON.parse(jobs.decide.match(/^ {10}lotes='(\["medicao",.*\])'$/m)?.[1] ?? '[]');
-  const lotesDoRender = todosDoRender.slice(1).filter(p => p !== 'baixa');
-  assert.ok(todosDoRender.includes('baixa'), 'o render perdeu os mutantes da qualidade baixa');
-  assert.ok(lotesDoRender.length > 0, 'o render perdeu os mutantes');
-  assert.deepEqual(lotesDoRender, lotesDoRender.map((_, i) => `${i + 1}/${lotesDoRender.length}`), 'lote de mutantes do render faltando ou repetido');
+  const daBaixa = todosDoRender.filter(p => p.startsWith('baixa ')).map(p => p.slice(6));
+  const daAlta = todosDoRender.slice(1).filter(p => !p.startsWith('baixa '));
+  for (const [nome, lotesDele] of [['do render', daAlta], ['da qualidade baixa', daBaixa]]) {
+    assert.ok(lotesDele.length > 0, `o portão perdeu os mutantes ${nome}`);
+    assert.deepEqual(lotesDele, lotesDele.map((_, i) => `${i + 1}/${lotesDele.length}`), `lote de mutantes ${nome} faltando ou repetido`);
+  }
   const acordam = new RegExp(jobs.decide.match(/^ {10}RENDER: '(.*)'$/m)?.[1] ?? '$^');
   const regua = ['render-check', 'render-baixa-check'].map(n => readFileSync(new URL(`../../eval/${n}.mjs`, import.meta.url), 'utf8')).join('\n');
   const quebrados = [...regua.matchAll(/= \/\\\/js\\\/([\w-]+)\\\.js\/|, [A-Z]+ = \/\\\/js\\\/([\w-]+)\\\.js\//g)].map(m => m[1] ?? m[2]);
