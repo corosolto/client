@@ -1474,7 +1474,7 @@ export const ASSET_REV = Object.freeze({
   "models/brasilia-hd/panteao.glb": "c5479acd4c",
   "models/brasilia-hd/pira.glb": "4e11105a04",
   "models/brasilia-hd/placa.glb": "5846bc4cbd",
-  "models/brasilia-hd/planalto.glb": "4a9515427a",
+  "models/brasilia-hd/planalto.glb": "1baec49d51",
   "models/brasilia-hd/pombal.glb": "cd4b08e07e",
   "models/brasilia-hd/stf.glb": "42ffc92d5f",
   "models/brasilia-hd/tampa.glb": "7be0ee431c",
