@@ -18,10 +18,13 @@ export function uvEmMetros(geo, metros, matriz = null) {
 /* Onde a luz assada entra, ela troca isto por poeira de canto: `m` é a mancha larga do lugar. */
 export const CANTO = '/* canto */';
 
+/* A folga do mapa de sombra (16 cm no rumo do sol) deixava um fio de sol no pé de toda parede. O piso só recebe sombra: nele ela não faz falta. */
+export const semFolga = (s) => { s.vertexShader = s.vertexShader.replace('#include <shadowmap_vertex>', '#include <shadowmap_vertex>\n#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0\nvDirectionalShadowCoord[ 0 ].z += 0.0006;\n#endif'); };
+
 /* Mancha larga por posição no mundo: quebra a repetição do ladrilho sem outra textura por material. */
 export function comMancha(mat, mancha, sujeira) {
   mat.onBeforeCompile = (sh) => {
-    sh.uniforms.tMancha = { value: mancha }; sh.uniforms.uSujeira = { value: new THREE.Vector3(...sujeira) };
+    semFolga(sh); sh.uniforms.tMancha = { value: mancha }; sh.uniforms.uSujeira = { value: new THREE.Vector3(...sujeira) };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vMundo;').replace('#include <project_vertex>', '#include <project_vertex>\nvMundo = (modelMatrix * vec4(transformed, 1.0)).xz * vec2(1.0, -1.0);');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vMundo; uniform sampler2D tMancha; uniform vec3 uSujeira;')
       .replace('#include <map_fragment>', `#include <map_fragment>
