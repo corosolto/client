@@ -53,7 +53,7 @@ import { THREE, MAPS, initTextures, bootGame } from './harness.mjs';
 import { saloes } from '../../public/js/map_brasilia_hd_saloes.js';
 import { luzesDaNoite } from '../../public/js/map_brasilia_hd_noite.js';
 import { comGramado, comPedraTorta, uvEmMetros } from '../../public/js/map_brasilia_hd_chao.js';
-import { acerta, bordaMacia, kitDeMateriais, numeraVidros, semBrilho, semClarao } from '../../public/js/map_brasilia_hd_pecas.js';
+import { acerta, bordaMacia, folhaViva, kitDeMateriais, numeraVidros, semBrilho, semClarao } from '../../public/js/map_brasilia_hd_pecas.js';
 import { comIdade, medeParede } from '../../public/js/map_brasilia_hd_idade.js';
 import { caixasDeSebe, postosDoCinturao } from '../../public/js/map_brasilia_hd_postos.js';
 import { sebesVivas } from '../../public/js/map_brasilia_hd_sebe.js';
@@ -379,7 +379,7 @@ cobra('C12', g.ctfPts.length === W.ctfPoints.length && !furam.length, `${g.ctfPt
 const salas = saloes({ material: (nome) => new THREE.MeshStandardMaterial({ name: `hd-${nome}` }) });
 const compila = (m) => {
   const s = { uniforms: {}, vertexShader: THREE.ShaderLib.physical.vertexShader, fragmentShader: THREE.ShaderLib.physical.fragmentShader };
-  if (MUTANTE === 'three-trocado') s.fragmentShader = s.fragmentShader.replace('<envmap_physical_pars_fragment>', '<envmap_novo>').replace('<opaque_fragment>', '<saida_nova>').replace('<map_fragment>', '<mapa_novo>').replace('<lights_physical_fragment>', '<luz_nova>').replace('<emissivemap_fragment>', '<brilho_novo>').replace('<lights_fragment_end>', '<fim_da_luz>').replace('<roughnessmap_fragment>', '<rugosidade_nova>').replace('<alphatest_fragment>', '<corte_novo>').replace('<aomap_fragment>', '<sombra_nova>').replace('<normal_fragment_maps>', '<relevo_novo>');
+  if (MUTANTE === 'three-trocado') s.fragmentShader = s.fragmentShader.replace('<envmap_physical_pars_fragment>', '<envmap_novo>').replace('<opaque_fragment>', '<saida_nova>').replace('<map_fragment>', '<mapa_novo>').replace('<lights_physical_fragment>', '<luz_nova>').replace('<emissivemap_fragment>', '<brilho_novo>').replace('<lights_fragment_end>', '<fim_da_luz>').replace('<roughnessmap_fragment>', '<rugosidade_nova>').replace('<alphatest_fragment>', '<corte_novo>').replace('<aomap_fragment>', '<sombra_nova>').replace('<normal_fragment_maps>', '<relevo_novo>').replace('<normal_fragment_begin>', '<normal_nova>').replace('<lights_physical_pars_fragment>', '<luz_fisica_nova>');
   m.onBeforeCompile(s); return s;
 };
 const calcada = compila(comPedraTorta(new THREE.MeshStandardMaterial(), null, [1, 1, 1]));
@@ -387,6 +387,8 @@ const piso = compila(salas.pisoDo('respawn-stf')), vidro = compila(salas.blindag
 const pegou = { mundo: [piso, vidro].every((s) => /vNoMundo = \(modelMatrix/.test(s.vertexShader)), sala: /textureCubeUV\( envMap, raioNaCaixa\(/.test(piso.fragmentShader), cor: (piso.fragmentShader.match(/neutra\( textureCubeUV/g) || []).length === 2, vidro: /outgoingLight \*= mix/.test(vidro.fragmentShader) };
 pegou.calcada = ['map, (vMapUv', 'roughnessMap, (vRoughnessMapUv', 'normalMap, (vNormalMapUv'].every((x) => calcada.fragmentShader.includes(`${x} + torto)`));
 pegou.gramado = /float vivo = smoothstep/.test(compila(comGramado(new THREE.MeshStandardMaterial(), null, [1, 1, 1])).fragmentShader);
+const rala = compila(folhaViva(semBrilho(new THREE.MeshStandardMaterial())));
+pegou.viva = /faceDirection = 1\.0;/.test(rala.fragmentShader) && /#define RE_Direct RE_Direct_Folha/.test(rala.fragmentShader) && /indirectDiffuse \*= vec3\(1\.3/.test(rala.fragmentShader);
 pegou.folha = /specularF90 = 0\.0/.test(compila(semBrilho(new THREE.MeshStandardMaterial())).fragmentShader);
 const macia = compila(bordaMacia(semBrilho(new THREE.MeshStandardMaterial({ alphaTest: 0.5 }))));
 pegou.borda = /float cobre = clamp/.test(macia.fragmentShader) && /gl_FragColor\.a = cobre;/.test(macia.fragmentShader) && /specularF90 = 0\.0/.test(macia.fragmentShader) && !!macia.uniforms.uComAmostras;

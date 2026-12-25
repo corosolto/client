@@ -132,10 +132,28 @@ const ambienteDeAbrigo = () => panorama('hd-abrigo', (x, L, A) => {
 });
 
 /* Carta de folha é plana: contra o sol ela virava espelho e a mata saía bege (0,24 de brilho sobre 0,03 de cor). */
-const FOLHA = new Set(['folhagem', 'copa-cerrado', 'folhagem-fina', 'mata-longe', 'sebe']);
+const FOLHA = new Set(['folhagem', 'copa-cerrado', 'galho-fino', 'folhagem-fina', 'mata-longe', 'sebe']);
 export function semBrilho(m) {
   m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor = vec3(0.0); material.specularF90 = 0.0;'); };
   m.customProgramCacheKey = () => 'hd-folha'; return m;
+}
+
+/* A normal da carta é a da copa, não a do papel: virada no verso, metade das folhas escurecia ao acaso. Folha fina também deixa passar um terço do sol. */
+export function folhaViva(m) {
+  const antes = m.onBeforeCompile, chave = m.customProgramCacheKey();
+  m.onBeforeCompile = (s, r) => {
+    antes(s, r);
+    s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'))
+      .replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>
+      void RE_Direct_Folha(const in IncidentLight luz, const in vec3 p, const in vec3 n, const in vec3 v, const in vec3 nc, const in PhysicalMaterial mt, inout ReflectedLight saida) {
+        RE_Direct_Physical(luz, p, n, v, nc, mt, saida);
+        saida.directDiffuse += luz.color * (0.05 + 0.25 * saturate(-dot(n, luz.direction))) * BRDF_Lambert(mt.diffuseColor) * vec3(1.15, 1.2, 0.6);
+      }
+      #undef RE_Direct
+      #define RE_Direct RE_Direct_Folha`)
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.indirectDiffuse *= vec3(1.3, 1.28, 1.1);');
+  };
+  m.customProgramCacheKey = () => `${chave}-viva`; return m;
 }
 
 /* Corte seco deixava a folha em serrote. Com amostras no alvo, a borda vira cobertura; sem elas o corte volta ao meio do pixel. */
@@ -177,6 +195,7 @@ export function kitDeMateriais({ ficha, texturas, ceu }, ambiente = null, forcaA
     if (normal) m.normalScale.set(f.escalaNormal, -f.escalaNormal);
     if (FOLHA.has(nome)) semBrilho(m);
     if (FOLHA.has(nome) && m.alphaTest) bordaMacia(m);
+    if (nome === 'galho-fino') folhaViva(m);
     if (VIDRACA.has(nome)) { m.onBeforeCompile = vidraca; m.customProgramCacheKey = () => 'hd-vidraca'; } else if (CEU_PURO.has(nome)) { m.onBeforeCompile = semClarao; m.customProgramCacheKey = () => 'hd-vidro'; }
     if (velha && !ehBaixa() && textura(MANCHA)) comIdade(m, textura(MANCHA), nome);
     prontos.set(chave, m); return m;
