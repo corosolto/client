@@ -6,13 +6,13 @@ import { LOOK } from './look.js';
 import { postosDasPecas, postosDasArvores, postosDasPalmeirasDoGramado, postosDoHorizonte, postosDoCinturao, caixasDeSebe } from './map_brasilia_hd_postos.js';
 import { pisoDePedra, areaLisa, comGramado, comMancha, comPedraTorta } from './map_brasilia_hd_chao.js';
 import { sebesVivas } from './map_brasilia_hd_sebe.js';
-import { tapete, grama, brotos } from './map_brasilia_hd_rente.js';
+import { tapete, grama, brotos, folhasCaidas } from './map_brasilia_hd_rente.js';
 import { ehBaixa } from './mapquality.js';
 import { bosque } from './map_brasilia_hd_arvores.js';
 import { canteirosDeGrama, meioFio, terraNaBeira, capim, gradil } from './map_brasilia_hd_bordas.js';
 import { espelhosDagua } from './map_brasilia_hd_agua.js';
 import { saloes } from './map_brasilia_hd_saloes.js';
-import { marcasDaPraca, malhaDeMarcas, forcaDaMarca, postosDosMiudos } from './map_brasilia_hd_miudos.js';
+import { beirasDoVento, marcasDaPraca, malhaDeMarcas, forcaDaMarca, postosDosMiudos } from './map_brasilia_hd_miudos.js';
 import { assaCeu } from './map_brasilia_hd_ceu_assado.js';
 import { luzesDaNoite } from './map_brasilia_hd_noite.js';
 import { panoDaBandeira, panosDeCaptura, chamaDaPira, texturaBandeira } from './map_brasilia_hd_vivos.js';
@@ -73,6 +73,7 @@ export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm, ele
   for (const [id, postos] of Object.entries(postosDosMiudos(lugares))) pecaSolta(id, postos);
   const cheios = [...lugares.flatMap((l) => l.colisores), ...['vias', 'jardins', 'espelhos-dagua'].flatMap((id) => por[id].volumes)];
   const livre = (x, z, f) => Math.abs(alturaEm(x, z)) < 0.02 && !cheios.some((c) => x > c.x0 - f && x < c.x1 + f && z > c.z0 - f && z < c.z1 + f);
+  const pisavel = (x, z) => !cheios.some((c) => (c.y1 ?? 1) > 0.02 && (c.y0 ?? 0) < 0.3 && x > c.x0 && x < c.x1 && z > c.z0 && z < c.z1);
   const plantas = postosDasArvores(lugares), marcas = marcasDaPraca(lugares, livre, [...plantas['arvore-cerrado'], ...plantas['arvore-cerrado-b']]);
   if (ficha.marcas) {
     const tinta = kit.material('marcas'); Object.assign(tinta, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }); forcaDaMarca(tinta);
@@ -95,6 +96,7 @@ export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm, ele
   if (!ehBaixa()) {
     const fino = kit.material('galho-fino');
     for (const [nome, { geo, plantas: mudas }] of [['grama', grama(canteiros)], ['broto', brotos(caixasDeSebe(lugares))]]) { const t = tapete(nome, geo, fino, mudas); rentes.push(t); root.add(t.malha); desfazer.push(t.desfaz); }
+    poe(folhasCaidas(beirasDoVento(lugares), alturaEm, (x, z) => pisavel(x, z)), fino, 'hd-folha-caida').userData.nonSolidSurface = true;
   }
   const grades = gradil(por.limites.colisores, kit.material('aluminio')); root.add(grades); vestidos.add('limites'); desfazer.push(() => { grades.removeFromParent(); grades.geometry.dispose(); grades.dispose(); });
   planta('palmeira-imperial', ['-medio', '-medio', '-medio'], postosDasPalmeirasDoGramado(), 0);

@@ -1,4 +1,4 @@
-/* Verde rente da Praça HD: grama e broto de cerca em volta da câmera. Nada aqui tem colisão. */
+/* Verde rente da Praça HD: grama, broto de cerca e folha caída em volta da câmera. Nada aqui tem colisão. */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { corteVegetacao } from './mapquality.js';
@@ -12,6 +12,7 @@ const sorteio = (s) => () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (
 export const RECORTES = {
   sebe: [[0, 0.90625, 0.125, 1], [0.125, 0.90625, 0.25, 1], [0, 0.8125, 0.125, 0.90625], [0.125, 0.8125, 0.25, 0.90625]],
   capim: [[0, 0.75, 0.25, 0.8125], [0.25, 0.9375, 0.5, 1], [0.25, 0.875, 0.5, 0.9375], [0.25, 0.8125, 0.5, 0.875]],
+  seca: [[0.25, 0.75], [0.3125, 0.75], [0.375, 0.75], [0.4375, 0.75], [0.5, 0.8125], [0.5625, 0.8125], [0.625, 0.8125], [0.6875, 0.8125]].map(([u, v]) => [u, v, u + 0.0625, v + 0.0625]),
 };
 
 /* Carta em pé com a base na origem e a normal dada: a luz é a do chão ou da cerca, não a do papel. */
@@ -107,4 +108,23 @@ export function brotos(caixas, por = 60) {
     }
   }
   return { geo: soma([carta(RECORTES.sebe[0], 0.29, 0.21, [0, 0.45, 0.9]), carta(RECORTES.sebe[2], 0.27, 0.2, [0, 0.45, 0.9]).rotateY(0.9).translate(0.04, 0, 0.02)]), plantas };
+}
+
+/* O vento junta a folha seca no pé de muro, canteiro e guia. `beiras`: [ax, az, bx, bz, nx, nz], com a normal para o lado do piso. */
+export function folhasCaidas(beiras, alturaEm, livre) {
+  const r = sorteio(1988), obj = new THREE.Object3D(), V = new THREE.Vector3(), pos = [], nor = [], uv = [], idx = [];
+  for (const [ax, az, bx, bz, nx, nz] of beiras) {
+    const comp = Math.hypot(bx - ax, bz - az), fase = r() * 6.28;
+    for (let k = 0, q = Math.round(comp * 7); k < q; k++) {
+      const t = r(), d = t * comp, canto = Math.exp(-Math.min(d, comp - d) / 0.7), monte = 0.5 + 0.5 * Math.sin(d * 0.9 + fase) * Math.sin(d * 0.37 + fase * 2); if (r() > 0.1 + 0.75 * monte ** 2 + 0.7 * canto) continue;
+      const longe = 0.03 + 0.34 * r() ** 2.4 * (0.6 + monte), x = ax + (bx - ax) * t + nx * longe, z = az + (bz - az) * t + nz * longe; if (!livre(x, z)) continue;
+      const e = 0.075 + 0.055 * r(), [u0, v0, u1, v1] = RECORTES.seca[Math.floor(r() * 8)], b = pos.length / 3;
+      obj.position.set(x, alturaEm(x, z) + 0.014 + 0.02 * r() * monte, z); obj.rotation.set((r() - 0.5) * 0.7, r() * 6.28, (r() - 0.5) * 0.7, 'YXZ'); obj.updateMatrix();
+      /* Dobrada na nervura: duas metades com um pouco de altura entre elas. */
+      for (const [px, pz, py, u, v] of [[-1, -1, 0.28, u0, v0], [1, -1, 0.28, u1, v0], [-1, 0, 0, u0, (v0 + v1) / 2], [1, 0, 0, u1, (v0 + v1) / 2], [-1, 1, 0.28, u0, v1], [1, 1, 0.28, u1, v1]]) { V.set(px * e, py * e, pz * e).applyMatrix4(obj.matrix); pos.push(V.x, Math.max(V.y, alturaEm(x, z) + 0.006), V.z); nor.push(0, 1, 0); uv.push(u, v); }
+      for (const o of [0, 2]) idx.push(b + o, b + o + 2, b + o + 1, b + o + 1, b + o + 2, b + o + 3);
+    }
+  }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx);
+  return geo;
 }
