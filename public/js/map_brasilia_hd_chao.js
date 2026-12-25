@@ -40,7 +40,7 @@ export function comAreiaNaJunta(mat, mancha, sujeira) {
   mat.onBeforeCompile = (sh) => {
     antes(sh);
     sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-      { float perto = exp(-length(vViewPosition) / 20.0), tom = dot(diffuseColor.rgb, vec3(0.3333)) / ${TOM_DA_PEDRA.toFixed(2)}, solta = texture2D(tMancha, vMundo.yx / 2.3 + 0.17).r, limpa = smoothstep(0.55, 0.82, texture2DLodEXT(tMancha, vMundo.yx / 71.0 + 0.4, 2.0).r);
+      { float perto = exp(-length(vViewPosition) / 20.0), tom = dot(diffuseColor.rgb, vec3(0.3333)) / ${TOM_DA_PEDRA.toFixed(2)}, solta = texture2D(tMancha, vMundo.yx / 2.3 + 0.17).r, limpa = smoothstep(0.55, 0.82, texture2D(tMancha, vMundo.yx / 71.0 + 0.4).r);
         vec2 naFaixa = abs(mod(vMundo, ${PASSO.toFixed(1)}) - ${(PASSO / 2).toFixed(1)}); float beira = min(naFaixa.x, naFaixa.y) - ${MEIA.toFixed(1)}, areia = smoothstep(0.3, 0.0, beira + 0.9 * (solta - 0.6)) * smoothstep(1.0, 0.4, tom);
         diffuseColor.rgb = mix(diffuseColor.rgb * max(1.0 + mix(-0.2, 0.15, perto) * (tom - 1.0), 0.0), vec3(0.62, 0.5, 0.34), 0.6 * areia);
         diffuseColor.rgb *= mix(vec3(0.82, 0.78, 0.63), vec3(1.15, 1.16, 1.22), limpa); }`);

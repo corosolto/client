@@ -402,7 +402,8 @@ const calcada = compila(comAreiaNaJunta(new THREE.MeshStandardMaterial(), null, 
 const piso = compila(salas.pisoDo('respawn-stf')), vidro = compila(salas.blindagem('respawn-stf').mat);
 const pegou = { mundo: [piso, vidro].every((s) => /vNoMundo = \(modelMatrix/.test(s.vertexShader)), sala: /textureCubeUV\( envMap, raioNaCaixa\(/.test(piso.fragmentShader), cor: (piso.fragmentShader.match(/neutra\( textureCubeUV/g) || []).length === 2, vidro: /outgoingLight \*= mix/.test(vidro.fragmentShader) };
 pegou.calcada = /float perto = exp/.test(calcada.fragmentShader) && /areia = smoothstep/.test(calcada.fragmentShader) && calcada.fragmentShader.includes('uniform sampler2D tMancha');
-pegou.semTextureLod = !/\btextureLod\(/.test(calcada.fragmentShader) && calcada.fragmentShader.includes('texture2DLodEXT(tMancha');
+/* No WebGL1 a leitura com nível fixo pede extensão, que o Three só liga quando o material já tem reflexo. */
+pegou.semTextureLod = !/\btexture(2D)?Lod(EXT)?\(\s*tMancha/.test(calcada.fragmentShader);
 const contato = compila(comContato(new THREE.MeshStandardMaterial(), null)); pegou.contato = /vPe = pe;/.test(contato.vertexShader) && /diffuseColor = vec4\(mix\(/.test(contato.fragmentShader);
 pegou.gramado = /float vivo = smoothstep/.test(compila(comGramado(new THREE.MeshStandardMaterial(), null, [1, 1, 1])).fragmentShader);
 pegou.falha = /float falha = smoothstep/.test(compila(comGramado(new THREE.MeshStandardMaterial(), null, [1, 1, 1])).fragmentShader);
