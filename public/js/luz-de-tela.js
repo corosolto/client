@@ -111,19 +111,23 @@ const APLICA = /* glsl */`
 		return normalize( n - vec3( o.x, 0.0, o.y ) * mat3( uMundo ) );
 	}
 	vec4 espelha( vec3 p, vec3 n ) {
-		float g = ruido( gl_FragCoord.xy ), t = 0.06 + 0.10 * g, antes = 0.0; vec3 r = reflect( normalize( p ), ondula( p, n, g ) );
+		float g = ruido( gl_FragCoord.xy ), t = 0.06 + 0.10 * g, antes = 0.0; bool frente = true; vec3 r = reflect( normalize( p ), ondula( p, n, g ) );
 		for ( int i = 0; i < 26; i++ ) {
 			vec3 s = p + r * t; if ( s.z > - 0.1 ) return vec4( 0.0 );
 			vec4 c = uProj * vec4( s, 1.0 ); vec2 uv = c.xy / c.w * 0.5 + 0.5;
 			if ( uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0 ) return vec4( 0.0 );
 			float d = texture2D( tFundo, uv ).x, falta = zVista( d ) - s.z;
-			if ( falta > 0.0 && falta < ( t - antes ) * 1.5 + 0.15 && d < 0.99999 ) {
+			bool fino = falta < ( t - antes ) * 1.5 + 0.15;
+			if ( falta > 0.0 && ( fino || frente ) && d < 0.99999 ) {
 				float a = antes, b = t;
 				for ( int j = 0; j < 5; j++ ) { float m = ( a + b ) * 0.5; vec4 cc = uProj * vec4( p + r * m, 1.0 ); uv = cc.xy / cc.w * 0.5 + 0.5; if ( zVista( texture2D( tFundo, uv ).x ) > ( p + r * m ).z ) b = m; else a = m; }
+				// parede vista de lado fica funda logo no primeiro passo: vale colada no chão ou se o raio cruzou mesmo a superfície
+				vec3 h = p + r * b; vec4 hc = uProj * vec4( h, 1.0 ); vec2 hu = hc.xy / hc.w * 0.5 + 0.5; frente = false;
+				if ( ! fino && ( t > 0.6 || falta > 1.2 ) && zVista( texture2D( tFundo, hu ).x ) - h.z > 0.06 + b * 0.05 ) { antes = t; t *= 1.20 + 0.06 * g; t += 0.03; continue; }
 				vec2 beira = smoothstep( vec2( 0.0 ), vec2( 0.09 ), uv ) * smoothstep( vec2( 0.0 ), vec2( 0.09 ), 1.0 - uv );
 				return vec4( min( texture2D( tDiffuse, uv ).rgb, vec3( 8.0 ) ), beira.x * beira.y * ( 1.0 - smoothstep( 18.0, 34.0, t ) ) );
 			}
-			antes = t; t *= 1.20 + 0.06 * g; t += 0.03;
+			frente = falta <= 0.0; antes = t; t *= 1.20 + 0.06 * g; t += 0.03;
 		}
 		return vec4( 0.0 );
 	}
