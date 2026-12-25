@@ -69,6 +69,7 @@ A banca de flores não tem modelo: ferro, lona e baldes são desenhados em `map_
 
 - **Céu (`public/img/textures/sky_lisboa_rossio.webp`):** o céu da manhã da Praça dos Três Poderes HD, girado na horizontal para o sol cair a sudoeste.
 - **Árvores, casca, folha e onda da água:** `public/models/brasilia-hd/`, com a procedência no `FONTE.md` de lá.
+- **Miniatura (`public/img/map-previews/lisboa_rossio.jpg`):** captura do próprio jogo.
 
 ## Como refazer
 
