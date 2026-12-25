@@ -156,6 +156,7 @@ function sharedArmTextures() {
         texture.colorSpace = name.endsWith('_B') ? THREE.SRGBColorSpace : THREE.NoColorSpace;
         texture.wrapS = THREE.RepeatWrapping;
         texture.wrapT = THREE.RepeatWrapping;
+        texture.anisotropy = 4;
         return [name, texture];
       })))
       .then((pairs) => new Map(pairs))

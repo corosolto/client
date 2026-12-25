@@ -38,8 +38,9 @@ async function audita(fontes) {
   registrarRelevoDaMao(shared);
   for (const [papel, nome, base] of PAPEIS) {
     const m = applyTeamHandMaterial(doGlb(nome), { faction: 'E' }, 'pistol'), s = compila(m);
-    check(`${papel}-tem-relevo`, m.normalMap === shared.get(`${base}_N`) && m.roughnessMap === shared.get(`${base}_ORM`),
-      `${papel}: normal e brilho têm de vir da textura comum, a mesma em toda arma`);
+    check(`${papel}-tem-relevo`, m.normalMap === shared.get(`${base}_N`) && m.aoMap === shared.get(`${base}_ORM`),
+      `${papel}: normal e oclusão têm de vir da textura comum, a mesma em toda arma`);
+    check(`${papel}-sem-brilho`, !m.roughnessMap && m.roughness === 0.86, `${papel}: o brilho da textura comum esbranquiça o dorso; o tecido fica fosco`);
     check(`${papel}-tem-paineis`, multiplica(s) && s.uniforms.vmRelevo?.value === shared.get(`${base}_B`),
       `${papel}: o desenho dos painéis tem de multiplicar a cor do time`);
   }
@@ -76,6 +77,7 @@ if (process.argv.includes('--mutantes')) {
     ['relevo-mudo', 'maos', "if (layout === 'pistol') aplicarRelevo(", "if (layout === 'nenhum') aplicarRelevo(", 'glove-tem-relevo'],
     ['relevo-em-todo-rig', 'maos', "if (layout === 'pistol') aplicarRelevo(", 'if (layout) aplicarRelevo(', 'ak-fica-como-esta'],
     ['painel-mudo', 'maos', '  diffuseColor.rgb *= mix(', '  vec3 vmMorto = vec3(1.0) * mix(', 'glove-tem-paineis'],
+    ['brilho-de-volta', 'maos', '  material.aoMapIntensity = 0.6;', '  material.roughnessMap = material.aoMap;', 'glove-sem-brilho'],
     ['ancora-errada', 'maos', ".replace('#include <map_fragment>',", ".replace('#include <map_fragmento>',", 'glove-tem-paineis'],
     ['trico-na-pele', 'maos', "fingerless && role === 'glove'", 'false', 'dedo-exposto-sem-trico'],
     ['chave-unica', 'maos', '`vm-relevo-${role}-${semDedo}`', '`vm-relevo-${role}`', 'programas-separados'],
