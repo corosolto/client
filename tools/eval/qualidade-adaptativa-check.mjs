@@ -23,6 +23,7 @@
      node tools/eval/qualidade-adaptativa-check.mjs --mutar=sem-catraca
      node tools/eval/qualidade-adaptativa-check.mjs --mutar=sem-sobrevivencia
      node tools/eval/qualidade-adaptativa-check.mjs --mutar=sem-efeitos
+     node tools/eval/qualidade-adaptativa-check.mjs --mutar=folga-impossivel   # celular travado em 60 cobrado como PC
    ═══════════════════════════════════════════════════════════════════════════════════ */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -121,6 +122,29 @@ cobra(SOBE_APOS_S >= DESCE_APOS_S * 3 && MARGEM_SOBE < 1 && MARGEM_DESCE > 1,
 const e7 = escada({ degrau: 3 });
 roda(e7, 6, 60);
 cobra(e7.degrau < 3, `QA7 · com folga sustentada a escada sobe de volta (3 → ${e7.degrau})`);
+
+/* QA13 · O CELULAR TRAVADO EM 60. O laço dele nunca entrega quadro abaixo de 16,7 ms, e a folga de PC (75% do orçamento)
+   pede 12,5: até 25/12/2026 nenhum aparelho subia do degrau 6, e o jogo ficava em 440x205 num iPhone 14 Pro.
+   Aqui o quadro custa `fixo + porPixel * dpr²` e sai no próximo múltiplo de 16,7 ms, como numa tela de verdade. */
+const VSYNC = 1000 / 60;
+const aparelho = (fixo, porPixel, segundos) => {
+  const e = escada({ degrau: 6, cadenciaFixa: MUTAR !== 'folga-impossivel' }), subiu = []; let ruins = 0, mudou = 0;
+  for (let ms = 0; ms < segundos * 1000;) {
+    const d = DEGRAUS[e.degrau].dpr, dt = Math.max(1, Math.ceil((fixo + porPixel * d * d) / VSYNC - 1e-6)) * VSYNC;
+    if (dt > VSYNC * 1.5) ruins += dt; ms += dt; const r = e.quadro(dt); if (r !== null) { mudou++; subiu.push([Math.round(ms / 1000), r]); }
+  }
+  return { e, ruins: ruins / 1000, mudou, subiu };
+};
+const forte = aparelho(4, 6, 120), chegou = forte.subiu.find(([, d]) => d === 0)?.[0];
+cobra(chegou <= 75, `QA13 · celular com folga, travado em 60, chega ao degrau 0 em ${chegou ?? 'nunca'} s (teto 75)`);
+// o fraco só aguenta o degrau em que nasceu: tenta, volta, e para de tentar
+const fraco = aparelho(2, 38, 600);
+cobra(fraco.e.degrau === 6 && fraco.mudou <= 4 && fraco.ruins <= 16,
+  `QA14 · celular no limite termina no degrau ${fraco.e.degrau}, com ${fraco.mudou} mudanças e ${fraco.ruins.toFixed(0)} s ruins em 10 min`);
+
+const fonteMain = fs.readFileSync(path.join(RAIZ, 'public/js/main.js'), 'utf8');
+cobra(/if \(POINTER_COARSE && !cadencia\.aceita/.test(fonteMain) && /cadenciaFixa: POINTER_COARSE/.test(fonteMain),
+  'QA15 · quem o laço trava em 60 é quem a escada mede como travado');
 
 console.log('\n· e nenhum degrau toca em jogabilidade');
 
