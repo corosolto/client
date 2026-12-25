@@ -396,7 +396,7 @@ export const NASCIMENTOS = Object.freeze({
    porque a faixa do celular só mostra uns 24 caracteres. `mastro` cabe sob a laje do salão. */
 export const BANDEIRAS = Object.freeze([
   { id: 'N', label: 'PALMAS', x: -45, z: -45 }, { id: 'E', label: 'ÁGUA', x: -39, z: 6 }, { id: 'MID', label: 'LÚCIO', x: -23, z: 0 },
-  { id: 'B', label: 'CHÁ', x: 39, z: 0, mastro: 3 }, { id: 'S', label: 'JARDIM', x: 53, z: 35 },
+  { id: 'B', label: 'CHÁ', x: 39, z: 0, mastro: 2.6 }, { id: 'S', label: 'JARDIM', x: 53, z: 35 },
 ]);
 export const ROTAS = Object.freeze({
   oeste: [[-3, -90], [-28, -76], [-35, -69], [-38, -58], [-37, -30], [-38, -19], [-37, 0], [-38, 27], [-37, 30], [-38, 58], [-31.5, 67], [-25.5, 73], [-24, 81.5], [-16.5, 81.5], [-5, 86.5], [-4.5, 87], [-3, 90]],

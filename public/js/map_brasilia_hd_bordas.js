@@ -9,13 +9,27 @@ const caixa = (x0, x1, y0, y1, z0, z1) => new THREE.BoxGeometry(x1 - x0, y1 - y0
 /* Tufo seco e mato de folha larga no atlas `copa-cerrado`: u0, v0, u1, v1 e o lado em metros. */
 const CAPIM = [[0.5, 0.875, 0.625, 1, 0.34], [0.625, 0.875, 0.75, 1, 0.25]];
 
+const guiasDaRua = (lugares) => lugares.find((l) => l.id === 'vias').volumes.filter((v) => v.mat === 'baixo');
 export const canteirosDeGrama = (lugares) => lugares.find((l) => l.id === 'jardins').volumes.filter((v) => v.y1 > 0.04);
 
-export function meioFio(canteiros, metros) {
+/* A rua desenhada vai até a guia: a tabela para antes, e sobrava uma tira de calçada do lado de fora. */
+export const ruasAteAGuia = (lugares) => lugares.find((l) => l.id === 'vias').volumes.filter((v) => v.mat === 'asfalto').map((v) => {
+  if (v.x1 - v.x0 < v.z1 - v.z0) return v; const guias = guiasDaRua(lugares);
+  return { ...v, z0: Math.max(...guias.filter((g) => g.z1 <= v.z0).map((g) => g.z1)), z1: Math.min(...guias.filter((g) => g.z0 >= v.z1).map((g) => g.z0)) };
+});
+
+/* Escada que desce da praça ganha soleira de quatro lajes no alto: a calçada acabava em corte reto sobre o vazio. */
+export const soleirasDeEscada = (lugares) => lugares.flatMap((l) => l.pisos).filter((p) => p.eixo === 'z' && p.ate[1] === 0 && (p.ate[0] === p.z0 || p.ate[0] === p.z1)).map((p) => {
+  const fora = Math.sign(p.ate[0] - p.de[0]), a = p.ate[0] - 0.04 * fora, b = p.ate[0] + 0.35 * fora;
+  return { x0: p.x0, x1: p.x1, z0: Math.min(a, b), z1: Math.max(a, b), y0: -0.2, y1: 0.012 };
+});
+const lajesDaSoleira = ({ x0, x1, y0, y1, z0, z1 }) => [caixa(x0, x1, y0, y1 / 2, z0, z1)].concat(Array.from({ length: 4 }, (_, k) => { const l = (x1 - x0) / 4; return caixa(x0 + l * k + (k ? 0.004 : 0), x0 + l * (k + 1) - (k < 3 ? 0.004 : 0), y0, y1, z0, z1); }));
+
+export function meioFio(canteiros, metros, soleiras = []) {
   const partes = canteiros.flatMap(({ x0, x1, z0, z1, y1 }) => [
     caixa(x0, x1, 0, y1 + ALTO, z0, z0 + GUIA), caixa(x0, x1, 0, y1 + ALTO, z1 - GUIA, z1),
     caixa(x0, x0 + GUIA, 0, y1 + ALTO, z0 + GUIA, z1 - GUIA), caixa(x1 - GUIA, x1, 0, y1 + ALTO, z0 + GUIA, z1 - GUIA),
-  ]);
+  ]).concat(soleiras.flatMap(lajesDaSoleira));
   const geo = mergeGeometries(partes); for (const p of partes) p.dispose();
   uvEmMetros(geo, metros); return geo;
 }
