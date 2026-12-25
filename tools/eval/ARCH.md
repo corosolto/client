@@ -231,6 +231,8 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 4015 | `_deploySfx()` | 7 |
 | 4022 | `_scope()` | 18 |
 | 4040 | `_zoomFov()` | 5 |
+| 3543 | `_escalaMira()` | 6 |
+| 3549 | `_olhoNaArma()` | 1 |
 | 4045 | `_reloading()` | 1 |
 | 4046 | `_startReload()` | 28 |
 | 4074 | `_cancelReload()` | 14 |

@@ -332,8 +332,9 @@ async function worker(fixture, mutant) {
       let block = source.slice(source.indexOf(start), source.indexOf(end) + end.length); out.birthSlice = sha(block);
       const chain = 'bodyPreloads.then(() => playerGloveId ? getGloveHandle(charId, playerSkinId)?.preload() : null)';
       if (mutant !== 'glove-preload') block = replaceOne(block, chain, `captureGloveBarrier(${chain})`);
-      // a câmera de 3ª pessoa desce entre a barreira e o nascimento; num runner lento o disco esconderia a barreira furada (C2 a C4)
+      // a câmera de 3ª pessoa e a mira na lente descem entre a barreira e o nascimento; num runner lento o disco esconderia a barreira furada (C2 a C4)
       block = replaceOne(block, "import('./camera3p.js')", 'Promise.resolve({ camera3pNova: () => null })');
+      block = replaceOne(block, "import('./mira-lente.js')", 'Promise.resolve({ MiraLente: null })');
       out.observedBirthSlice = sha(block);
       const born = []; let loads, glovePromise, gloveBarrier;
       let seq = 0, diagOrder = -1, gloveOrder = -1; const diag = [];

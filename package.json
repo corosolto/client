@@ -879,6 +879,8 @@
     "eval:tpquadril180": "node --no-warnings tools/eval/quadril-180-check.mjs && node --no-warnings tools/eval/quadril-180-check.mjs --mutante=rumo-sem-volta && node --no-warnings tools/eval/quadril-180-check.mjs --mutante=quadril-colado",
     "//eval:camera3p": "Com ?camera3p=2, a câmera de 3ª pessoa põe o corpo onde o Fortnite põe (faixas medidas em 22 quadros públicos), não atravessa parede nem chão, não vai e volta, deixa a cruz livre e em cima do ponto que o tiro acerta, e não muda o tiro. Sem a chave nada muda. Mutantes na própria régua. 2 min em node.",
     "eval:camera3p": "node --no-warnings tools/eval/camera3p-check.mjs --self-test",
+    "//eval:miralente": "Mirando com luneta só a lente amplia: o tiro cai no retículo a 30 e a 60 m, o aumento e a precisão são os de ?lente=0, a arma chega ao olho no tempo da referência, a cruz e a lente nunca somem juntas, a lente não redesenha sombra, e a ótica de cada arma está onde a malha diz (com os GLB privados). Mutantes na própria régua. 1,5 min em node.",
+    "eval:miralente": "node --no-warnings tools/eval/mira-lente-check.mjs --self-test",
     "//eval:lobbypisca": "A pose da vitrine do lobby não salta entre dois quadros seguidos, a 60 e a 120 Hz, em 7 corpos e 3 armas. A lobbyarmamao olha a cada 0,5 s e não via o defeito de um quadro só. Mutantes braco-solto e apoio-solto. 10 s em node.",
     "eval:lobbypisca": "node --no-warnings tools/eval/lobby-pisca-check.mjs --self-test",
     "//eval:lobbypegada": "Com ?porte=1234, o mandrake do lobby segura a AK como no jogo: dedos fechados, polegar do outro lado, indicador fora do gatilho, arma na mesma pegada, sem encolher na tela e sem trocar de pose na frente de quem olha. Mutantes na própria régua. 7 s em node.",

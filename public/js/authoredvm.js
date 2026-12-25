@@ -885,13 +885,14 @@ export class AuthoredViewModels {
     const ads = this.adsAmount;
     // ADS por ROTA: golden usa a tabela do PRÓPRIO piloto (unidades ~97 un/m; off/alívio
     // em metro da fábrica seria invisível).
-    const adsConfig = adsEfetivo((active.golden ? VM_WEAPON[this.weapon] : cfgArma(this.weapon))?.ads, ADS1P_FIX);
+    const lente = ctx.lente?.entry === active ? ctx.lente : null;   // luneta: a ocular vem ao olho (mira-lente.js)
+    const adsConfig = lente?.ads || adsEfetivo((active.golden ? VM_WEAPON[this.weapon] : cfgArma(this.weapon))?.ads, ADS1P_FIX);
     const wrap = active.mint?.active || active.adsSockets?.sight;
     if (ads > 0.001 && adsConfig && wrap) {
       if (adsConfig.auto) {
         active.mount.updateWorldMatrix(true, true);
         // Golden: pontos de mira próprios (adsSockets); as outras armas leem sockets/mint.
-        const alvo = active.adsSockets ? { sockets: active.adsSockets } : active;
+        const alvo = lente || (active.adsSockets ? { sockets: active.adsSockets } : active);
         // Eixo do cano MEDIDO (boca − alça, ambos da malha Mint) — sem assumir
         // convenção de eixo do wrap; é o mesmo par de pontos que o slide usa.
         const muzzlePoint = mintPointScene(alvo, 'muzzle');
