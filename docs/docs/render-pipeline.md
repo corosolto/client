@@ -49,6 +49,8 @@ mesma luz para lá, sem alvo extra nem custo por quadro além de ler as texturas
   redonda no pé;
 - o olho mede a claridade uma vez, de dez pontos por onde se joga, e a exposição fica nesse valor;
 - curva de tom, contraste e tinta entram dentro do próprio material, e a névoa e o céu passam pela mesma curva.
+- a foto do sol e a medida do olho são desenhadas com os programas da tela, e o cenário do menu com os da partida: sem
+  isso cada material era compilado duas vezes, e a Loja levava mais 9 s para abrir.
 
 Ficam de fora o que precisa de passe de tela: oclusão fina, sombra de contato, reflexo da parede na poça, quadro
 acumulado e borrão. `?direta=0` volta à qualidade baixa antiga.
