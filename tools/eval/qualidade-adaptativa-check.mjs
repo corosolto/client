@@ -25,6 +25,7 @@
      node tools/eval/qualidade-adaptativa-check.mjs --mutar=sem-efeitos
      node tools/eval/qualidade-adaptativa-check.mjs --mutar=topo-borrado
      node tools/eval/qualidade-adaptativa-check.mjs --mutar=ajuste-borra
+     node tools/eval/qualidade-adaptativa-check.mjs --mutar=folga-frouxa
      node tools/eval/qualidade-adaptativa-check.mjs --mutar=folga-impossivel   # celular travado em 60 cobrado como PC
    ═══════════════════════════════════════════════════════════════════════════════════ */
 import fs from 'node:fs';
@@ -147,6 +148,10 @@ cobra(pontos > 1 && meio.mudou <= 9 && meio.ruins <= 16,
 const fraco = aparelho(2, 38, 600);
 cobra(fraco.e.degrau === 6 && fraco.mudou <= 4 && fraco.ruins <= 16,
   `QA14 · celular no limite termina no degrau ${fraco.e.degrau}, com ${fraco.mudou} mudanças e ${fraco.ruins.toFixed(0)} s ruins em 10 min`);
+// QA19 · perdendo um quadro em cada dez o celular fica onde está: folga frouxa o faria subir e piorar
+const beira = escada({ degrau: 4, cadenciaFixa: true }); if (MUTAR === 'folga-frouxa') beira.margemSobe = MARGEM_DESCE;
+for (let n = 0; n < 60 * 60; n++) beira.quadro(n % 10 ? VSYNC : VSYNC * 2);
+cobra(beira.degrau === 4, `QA19 · celular travado que perde 1 quadro em 10 não troca de degrau (terminou no ${beira.degrau})`);
 
 const fonteMain = fs.readFileSync(path.join(RAIZ, 'public/js/main.js'), 'utf8');
 cobra(/if \(POINTER_COARSE && !cadencia\.aceita/.test(fonteMain) && /cadenciaFixa: POINTER_COARSE/.test(fonteMain),
