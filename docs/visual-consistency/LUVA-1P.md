@@ -29,7 +29,7 @@ Se as texturas não chegarem em 1,5 s, a arma entra com a luva lisa de antes.
 ## Medida
 
 Contraste local (diferença média para o desfoque de 12 px, 0 a 255), mesma câmera em
-`fy_lajes`, 1440×960:
+`lajes`, 1440×960:
 
 | Região (caixa em pixels) | Antes | Depois |
 |---|---|---|
