@@ -13,9 +13,19 @@ const SALOES = {
   planalto: { piso: 'respawn-planalto', olho: [0, 1.9, -84], caixa: [[-37, 0, -102], [37, 4, -70.5]], dentro: [0, 2, -95], fora: 0.92, rebote: 2.4, tom: [0.97, 1.15, 1.46], rua: [0, 7.5, -74.6], varanda: [[-34.5, 0, -104.5], [34.5, 12.9, -70]] },
   'casa-cha': { olho: [41, 0, 0], caixa: [[33.1, -1.7, -17.3], [48.9, 1.5, 17.3]], espelho: 0.6, tom: [1.03, 1.27, 1.73] },
 };
-const VIDRO = { fora: 0.8, dentro: 0.1, brilhoDentro: 0.35 }, BIOMBO = { fora: 0.8, dentro: 0.14, brilhoDentro: 0.35, tom: 0x242424 }, VIDRO_ACESO = 0.28, VESTIBULO = [0.24, 0.17, 0.1], FORRO_ACESO = [0.05, 0.04, 0.033];
+const VIDRO = { fora: 0.8, dentro: 0.1, brilhoDentro: 0.35 }, BIOMBO = { fora: 0.8, dentro: 0.14, brilhoDentro: 0.35, tom: 0x242424 }, VIDRO_ACESO = 0.28, FORRO_ACESO = [0.05, 0.04, 0.033];
 /* Os quatro lados são vidro e o céu entra azul; o olho dentro da sala já compensou, a câmera do jogo não. */
 const POLIDO = { aspereza: 0.07, relevo: 0.08, espelho: 0.17, forca: 1.25, corDaLuz: 0.3 }, FUME = 0x3e4242;
+
+/* À noite, quem olha de fora vê um saguão atrás do vidro de proteção: fundo de pedra a 7 m, forro aceso e piso que devolve a luz. De dentro, só vidro. */
+const SAGUAO = `
+vec3 saguao(vec3 p, vec3 d) {
+  float fundo = 7.0 / max(abs(d.z), 0.05), lado = (6.0 - p.x * sign(d.x)) / max(abs(d.x), 0.001), alto = d.y > 0.0 ? (4.9 - p.y) / max(d.y, 0.001) : (p.y - 1.2) / max(-d.y, 0.001), t = min(fundo, min(lado, alto));
+  vec3 q = p + d * t; float dz = abs(q.z - p.z), sobe = clamp((q.y - 1.2) / 3.7, 0.0, 1.0), lampada = exp(-3.0 * length(vec2(fract(q.x / 2.0) - 0.5, fract(dz / 2.0) - 0.5)));
+  vec3 parede = vec3(0.115, 0.078, 0.044) * (0.35 + 1.1 * sobe * sobe) * (0.6 + 0.4 * step(0.03, fract(q.x / 1.4 + 0.1)) * step(0.03, fract(q.y / 1.2)));
+  if (t == alto) return d.y > 0.0 ? vec3(0.12, 0.092, 0.062) * (0.5 + 4.0 * lampada * lampada) : vec3(0.05, 0.037, 0.025) * (0.4 + 1.2 * smoothstep(0.0, 7.0, dz));
+  return t == lado ? parede * 0.6 : parede;
+}`;
 
 const levaMundo = (s) => {
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vNoMundo;')
@@ -26,7 +36,7 @@ const NEUTRA = '\nvec4 neutra(vec4 c, float cor){ return vec4(mix(vec3(dot(c.rgb
 const NA_VARANDA = THREE.ShaderChunk.envmap_physical_pars_fragment.replace('envMapRotation * reflectVec', 'reflectVec')
   .replace('textureCubeUV( envMap, reflectVec, roughness );', 'neutra( textureCubeUV( envMap, raioNaCaixa( reflectVec, clamp( vNoMundo, uCaixaMin, uCaixaMax ) ), roughness ), 0.5 );');
 
-function vidroDeSalao(base, nome, ambiente, centro, { fora, dentro, brilhoDentro, tom = FUME, rua, varanda }) {
+function vidroDeSalao(base, nome, ambiente, centro, { fora, dentro, brilhoDentro, tom = FUME, rua, varanda, aceso }) {
   const m = base.clone();
   Object.assign(m, { name: nome, transparent: true, depthWrite: false, opacity: fora, envMap: ambiente }); m.color.setHex(tom);
   m.onBeforeCompile = (s) => {
@@ -35,14 +45,14 @@ function vidroDeSalao(base, nome, ambiente, centro, { fora, dentro, brilhoDentro
       Object.assign(s.uniforms, { uOlhoCubo: { value: rua }, uCaixaMin: { value: varanda[0] }, uCaixaMax: { value: varanda[1] } });
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform vec3 uOlhoCubo, uCaixaMin, uCaixaMax;`).replace('#include <envmap_physical_pars_fragment>', `${RAIO_GLSL}${NEUTRA}${NA_VARANDA}`);
     }
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vNoMundo; uniform vec3 uSala; uniform vec2 uDentro;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vNoMundo; uniform vec3 uSala; uniform vec2 uDentro;${aceso ? SAGUAO : ''}`)
       .replace('#include <opaque_fragment>', `vec3 nFace = cross(dFdx(vNoMundo), dFdy(vNoMundo));
 float dentro = step(0.0, dot(cameraPosition - vNoMundo, nFace) * dot(uSala - vNoMundo, nFace));
-diffuseColor.a = mix(diffuseColor.a, uDentro.x, dentro); outgoingLight *= mix(1.0, uDentro.y, dentro);
+diffuseColor.a = mix(diffuseColor.a, uDentro.x, dentro); outgoingLight *= mix(1.0, uDentro.y, dentro);${aceso ? ' outgoingLight += (1.0 - dentro) * saguao(vNoMundo, normalize(vNoMundo - cameraPosition));' : ''}
 #include <opaque_fragment>`);
     vidraca(s);
   };
-  m.customProgramCacheKey = () => `hd-vidro-salao${rua ? '-rua' : ''}`; m.userData.sala = true;
+  m.customProgramCacheKey = () => `hd-vidro-salao${rua ? '-rua' : ''}${aceso ? '-aceso' : ''}`; m.userData.sala = true;
   return m;
 }
 
@@ -95,7 +105,7 @@ export function saloes(kit, eletrica = false) {
       vidro: (base) => { const m = vidroDeSalao(base, `hd-vidro-${id}`, ambiente, centro, { ...VIDRO, ...daRua, fora: eletrica ? VIDRO_ACESO : fora }); vidros.push(m); return m; },
       aluminio: (base) => caixilhoDeSalao(base, `hd-caixilho-${id}`, min, max, forro),
       'aluminio-escuro': (base) => caixilhoDeSalao(base, `hd-caixilho-${id}`, min, max, forro),
-      'vidro-escuro': (base) => { const m = vidroDeSalao(base, `hd-biombo-${id}`, ambiente, centro, eletrica ? { ...BIOMBO, fora: VIDRO_ACESO } : BIOMBO); if (eletrica) m.emissive.setRGB(...VESTIBULO); biombos.push(m); return m; },
+      'vidro-escuro': (base) => { const m = vidroDeSalao(base, `hd-biombo-${id}`, ambiente, centro, eletrica ? { ...BIOMBO, fora: id === 'stf' ? BIOMBO.fora : VIDRO_ACESO, aceso: id === 'stf' } : BIOMBO); biombos.push(m); return m; },
     };
     const material = (nome, comCor = false) => {
       const chave = `${nome}|${comCor}`;
