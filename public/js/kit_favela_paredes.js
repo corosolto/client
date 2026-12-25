@@ -16,23 +16,23 @@ vec3 kfConcreto(const in KfFace f, float tom) {
   return c * (1.0 - 0.32 * poro);
 }
 vec3 kfBloco(const in KfFace f, float gasto) {
-  const vec2 T = vec2(0.33, 0.175);
+  const vec2 T = vec2(0.30, 0.198);
   float torta = (f.larga.r - 0.5) * 0.022, fiada = floor((f.q.y + torta) / T.y);
   vec2 g = vec2(f.q.x / T.x + 0.5 * mod(fiada, 2.0) + 0.09 * (kfSorte(vec2(fiada, 7.0)) - 0.5), (f.q.y + torta) / T.y), id = vec2(floor(g.x), fiada), p = (g - id) * T;
   float px = max(fwidth(f.q.x) + fwidth(f.q.y), 1e-4), longe = smoothstep(0.03, 0.12, px), s1 = kfSorte(id), s2 = kfSorte(id + 31.7);
   vec2 d = min(p, T - p); float massa = 0.004 + 0.007 * smoothstep(0.4, 0.85, f.miuda.r), j = 1.0 - smoothstep(massa, massa + 0.004 + px, min(d.x * 1.15, d.y));
-  vec3 tijolo = mix(vec3(0.44, 0.150, 0.066), vec3(0.33, 0.100, 0.044), s1); tijolo = mix(tijolo, vec3(0.47, 0.215, 0.115), step(0.84, s2) * 0.8);
-  tijolo *= mix(0.80, 1.16, s2) * mix(0.84, 1.10, f.miuda.r);
-  tijolo = mix(tijolo, vec3(dot(tijolo, vec3(0.3, 0.59, 0.11))), 0.16);
+  vec3 tijolo = mix(vec3(0.46, 0.148, 0.062), vec3(0.38, 0.112, 0.046), s1); tijolo = mix(tijolo, vec3(0.45, 0.190, 0.098), step(0.92, s2) * 0.7);
+  tijolo *= mix(0.90, 1.08, s2) * mix(0.80, 1.14, f.larga.r) * mix(0.90, 1.07, f.miuda.r);
+  tijolo = mix(tijolo, vec3(dot(tijolo, vec3(0.3, 0.59, 0.11))), 0.10);
   float sulco = 0.5 + 0.5 * cos(p.y / T.y * 6.2831853 * 4.0), perto = 1.0 - smoothstep(0.004, 0.018, px);
   tijolo *= 1.0 - 0.20 * perto * smoothstep(0.7, 1.0, sulco);
   float lasca = smoothstep(0.86, 0.90, f.miuda.r + 0.12 * s1); tijolo *= 1.0 - 0.45 * lasca;
   vec3 cal = vec3(0.235, 0.19, 0.15) * mix(0.6, 1.15, f.miuda.g);
-  float borrao = smoothstep(0.60, 0.80, f.larga.r * 0.6 + f.miuda.r * 0.45) * 0.42;
+  float borrao = smoothstep(0.64, 0.82, f.larga.r * 0.6 + f.miuda.r * 0.45) * 0.38;
   vec3 c = mix(tijolo, cal, max(j * mix(0.95, 0.42, longe), borrao));
   kfAltura += -0.007 * j * (1.0 - longe) - 0.0012 * sulco * perto - 0.004 * lasca + 0.0015 * f.miuda.g; kfAspero = 0.9;
   /* Na quina sem pilar a fiada alternada mostra a boca do bloco: seis furos. */
-  float boca = (1.0 - smoothstep(0.0, 0.004 + px, f.quina - 0.15)) * mod(fiada, 2.0) * gasto;
+  float boca = (1.0 - smoothstep(0.0, 0.004 + px, f.quina - 0.15)) * mod(fiada, 2.0) * gasto * step(0.55, kfSorte(vec2(fiada, floor(vKfP.w * 53.0))));
   vec2 b = vec2(f.quina / 0.15, fract((f.q.y + torta) / T.y)), furo = abs(fract(b * vec2(2.0, 3.0)) - 0.5) - vec2(0.33, 0.33);
   float buraco = boca * (1.0 - smoothstep(-0.06, 0.02 + px * 9.0, max(furo.x, furo.y))) * (1.0 - j);
   kfAltura -= 0.02 * buraco * (1.0 - longe); return c * (1.0 - 0.86 * buraco);
@@ -42,8 +42,10 @@ vec3 kfReboco(const in KfFace f, vec3 tinta) {
   float px = fwidth(f.q.y); tinta = mix(tinta, vec3(dot(tinta, vec3(0.3, 0.59, 0.11))), 0.34 * smoothstep(0.35, 0.8, f.larga.a)) * mix(0.72, 1.14, f.larga.r) * mix(0.92, 1.05, f.miuda.r);
   float perto = max(max(exp(-f.pe / 0.8), exp(-max(f.topo, 0.0) / 0.7)), 0.8 * exp(-max(f.quina, 0.0) / 0.22));
   float campo = f.larga.a * 0.50 + f.larga.r * 0.34 + f.miuda.r * 0.14 + 0.02 * f.miuda.g, w = 0.006 + fwidth(campo) * 0.6;
-  float limite = 0.765 - 0.15 * perto + 0.07 * f.corpo - 0.04 * KF_GASTO + 0.055 * smoothstep(3.2, 5.0, f.h.y) + 0.075 * step(0.45, fract(vKfP.w * 7.7));
+  float limite = 0.800 - 0.15 * perto + 0.07 * f.corpo - 0.04 * KF_GASTO + 0.055 * smoothstep(3.2, 5.0, f.h.y) + 0.075 * step(0.45, fract(vKfP.w * 7.7));
   float cai = smoothstep(limite, limite + w, campo), beira = smoothstep(limite - 0.028, limite, campo) - cai, fundo = smoothstep(limite + 0.085, limite + 0.10 + w, campo) * step(2.4, f.h.x + f.h.y);
+  /* Prédio alto é pintado por andar: um ou outro dono escolheu outra cor. */
+  float dono = kfSorte(vec2(floor((vKfP.y - 0.05) / 2.9), floor(vKfP.w * 97.0))); if (f.h.y > 4.6 && dono < 0.24) tinta = mix(tinta, (dono < 0.06 ? vec3(0.42, 0.165, 0.085) : dono < 0.12 ? vec3(0.165, 0.235, 0.29) : dono < 0.18 ? vec3(0.40, 0.33, 0.22) : vec3(0.25, 0.235, 0.21)) * mix(0.72, 1.14, f.larga.r), 0.85);
   float andar = mod(max(vKfP.y - 0.05, 0.0), 2.9) + 0.02 * f.miuda.r, viga = step(4.6, f.h.y) * step(0.5, vKfP.y) * step(0.42, vKfP.w) * (1.0 - smoothstep(0.24 - px, 0.25 + px, andar)) * smoothstep(0.0, 0.01 + px, andar);
   vec3 massa = KF_MASSA * mix(0.72, 1.2, f.miuda.r); cai *= 1.0 - viga; fundo *= 1.0 - viga; kfAltura = 0.0;
   vec3 bloco = fundo > 0.01 ? kfBloco(f, 0.0) * 0.9 : vec3(0.0), laje = viga > 0.0 ? kfConcreto(f, 0.95) : vec3(0.0);
