@@ -35,7 +35,7 @@
      preparada (0,609 s, authoredvm.js) passa por trás da cabeça. */
 import { escolheMutante, monta, medidas, maoDoGatilho, placar, G, DT } from './lib/porte-corpo.mjs';
 import { Camera3P } from '../../public/js/camera3p.js';
-import fs from 'node:fs'; import { retrato, ARMA, PENTE as PENTE_VISTO } from './lib/porte-retrato.mjs';
+import fs from 'node:fs'; import { retrato, ARMA } from './lib/porte-retrato.mjs'; import { quemJoga } from './lib/quem-joga.mjs';
 const CURTO = 'js/porte-curto.js', DADOS = 'js/porte-curto-dados.js', GRANADA = 'js/porte-granada.js', MAOS = 'js/porte-maos.js', GLB = 'js/glbchars.js', JOGO = 'js/game.js', MENU = 'js/main.js';
 const mutante = escolheMutante({
   'so-o-fuzil': ['PC1', GLB, 'const porteCurto = withWeapon && _porte && porteCurtoLigado(', 'const porteCurto = false && porteCurtoLigado('],
@@ -76,14 +76,7 @@ const { regra, fecha } = placar(), CHAVE = `?porte=${process.argv.find((a) => a.
 const { Game } = await import('../../public/js/game.js');
 const doJogo = (nome, THREE) => { const f = Game.prototype[nome], [, arq, de, para] = mutante || []; if (arq !== JOGO || !f.toString().includes(de)) return f; return new Function('THREE', `return ({ ${f.toString().replace(de, para)} }).${nome}`)(THREE); };
 const ALVO = { alvo: true }, n1 = (x) => x.toFixed(1), corpo = async (busca, arma) => { const m = await monta(busca, { arma, mutante: [JOGO, MENU].includes(mutante?.[1]) ? null : mutante }), k = medidas(m); m.c._requestExtras?.(); await new Promise((r) => setTimeout(r, 120)); return { ...m, ...k }; };
-// o corpo de quem joga, animado e filmado pelas funções do jogo
-function jogador({ THREE, c, gun }) {
-  const V3 = () => new THREE.Vector3(), g = { playerTP: { group: c.group, ctrl: c, selfMeshes: [] }, camera: new THREE.PerspectiveCamera(70, 1.5, 0.08, 400), camView: 'third', world: { groundHeightAt: () => 0 }, ray: new THREE.Raycaster(), _tpEul: new THREE.Euler(), _tpFwd: V3(), _tpRight: V3(), _tpOrbitYaw: 0, _tpOrbitPitch: 0, _tpShoulderSide: 1, _eyeWorld: new THREE.Vector3(0, 1.62, 0),
-    player: { pos: V3(), vel: V3(), yaw: Math.PI, pitch: 0, crouchF: 0, grounded: true, alive: true, scoped: false, def: { id: 'mandrake' } }, _ensurePlayerTP() {}, _updatePlayerTPCamera: doJogo('_updatePlayerTPCamera', THREE) }, atualiza = doJogo('_updatePlayerTP', THREE);
-  g.anda = (n, vel = 0) => { for (let i = 0; i < n; i++) { g.player.vel.set(0, 0, vel); atualiza.call(g, DT, vel, 1.62); c.group.updateMatrixWorld(true); } };
-  g.pixels = () => { const r = retrato({ THREE, grupo: c.group, arma: gun, cam: g.camera, W: 768, H: 512 }); return r.visto(ARMA) + r.visto(PENTE_VISTO); };
-  return g;
-}
+const jogador = (m) => quemJoga(m, doJogo);
 const noCorpo = (k, nome) => k.c.group.worldToLocal(k.lugar(nome)).multiplyScalar(100);
 const pontas = (k, lado, quais, outra = null) => Math.max(...quais.map((i) => { const p = k.naArma(k.PONTAS[lado][i]); return Math.min(k.perto(p, k.amostra), outra ? k.perto(p, outra) : Infinity); }));
 const pontosDaMao = (k, lado) => k.mao(lado).filter((_, i) => i % 2 === 0).map(([i]) => k.naArma(i));
