@@ -27,7 +27,7 @@ const MUTANTES = {
   'nasce-parado': ['TR2', TROCA, '{ q.copy(de); if (braco', '{ if (braco'],
   'clavicula-do-clipe': ['TR2', TROCA, 'this.lugar = lugaresDe(ctrl.model);', 'this.lugar = LUGAR;', 'barbudo'],
   'frente-no-coldre': ['TR8', TROCA, "braco && !osso.name.startsWith('Left')", 'braco', 'lobisomem'],
-  'braco-fecha-seco': ['TR2', GLB, 'if (velho.bracos?.mexeu) this.bracos ??= new _porte.Bracos(this); ', '', 'caminhoneiro'],
+  'braco-fecha-seco': ['TR2', GLB, 'if (velho.bracos?.mexeu) this.bracos ??= new _porte.Bracos(this, velho.bracos.manga); ', '', 'caminhoneiro'],
   'arma-no-ar': ['TR3', TROCA, 'if (m && !this.ctrl.emotando) m.visible = !sim;', 'if (m && !this.ctrl.emotando) { m.visible = !sim; if (sim) this.ctrl.group.attach(m); }'],
   'saque-lento': ['TR4', TROCA, 'saque * (1 - GUARDA - ALCANCA)', 'saque'],
   'mao-recua': ['TR5', TROCA, 'alcance = (x) => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t);', 'alcance = (x) => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t) - 0.3 * Math.sin(Math.PI * t) ** 2 * (t < 0.5);', 'padati'],

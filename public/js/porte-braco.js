@@ -50,14 +50,14 @@ class Tronco {
 }
 
 export class Bracos {
-  constructor(ctrl) {
-    this.ctrl = ctrl; this.k = 1; this.lados = []; this.salvos = []; const malhas = []; ctrl.model.traverse((o) => { if (o.isSkinnedMesh && o.visible) malhas.push(o); });
+  constructor(ctrl, manga = 0) {
+    this.ctrl = ctrl; this.manga = manga; this.k = 1; this.lados = []; this.salvos = []; const malhas = []; ctrl.model.traverse((o) => { if (o.isSkinnedMesh && o.visible) malhas.push(o); });
     const [s] = malhas; if (!s || ['Hips', 'neck', 'LeftArm', 'RightArm', 'LeftForeArm', 'RightForeArm', 'LeftHand', 'RightHand'].some((n) => !osso(s, n))) return;
     const m = mede(malhas), mundo = (b) => { const q = Q4(); repouso(s, b).decompose(V3(), q, V3()); return q; };
     for (const lado of ['Left', 'Right']) {
       const [ombro, braco, ante, mao, outro] = [`${lado}Shoulder`, `${lado}Arm`, `${lado}ForeArm`, `${lado}Hand`, `${lado === 'Left' ? 'Right' : 'Left'}Arm`].map((n) => osso(s, n)); if (!ombro) continue;
       const rep = (b, p) => mundo(b).invert().multiply(mundo(p)), eBraco = ante.position.clone().normalize(), eAnte = mao.position.clone().normalize(), rMao = rep(mao, ante);
-      this.lados.push({ ombro, braco, ante, mao, outro, eBraco, eAnte, eMao: eAnte.clone().applyQuaternion(rMao), rBraco: rep(braco, ombro), rAnte: rep(ante, braco), rMao, apoio: lado === 'Left', meio: MEIO[lado] * G, abre: 0, frente: 0, vem: (lado === 'Left' ? -1 : 1) * CLAVICULA, rBra: m.pele[`${lado}Arm`], rAn: m.pele[`${lado}ForeArm`] });
+      this.lados.push({ ombro, braco, ante, mao, outro, eBraco, eAnte, eMao: eAnte.clone().applyQuaternion(rMao), rBraco: rep(braco, ombro), rAnte: rep(ante, braco), rMao, apoio: lado === 'Left', meio: MEIO[lado] * G, abre: 0, frente: 0, vem: (lado === 'Left' ? -1 : 1) * CLAVICULA, rBra: m.pele[`${lado}Arm`] + (lado === 'Right' && manga), rAn: m.pele[`${lado}ForeArm`] + (lado === 'Right' && manga) });
       for (const b of [ombro, braco, ante, mao]) this.salvos.push([b, Q4()]);
     }
     this.eixo = [osso(s, 'Hips'), osso(s, 'neck')]; this.cima = V3(); this.tronco = new Tronco(s, m);
