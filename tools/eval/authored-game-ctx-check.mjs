@@ -291,7 +291,10 @@ function aceitacao(g) {
       const ctx = calls.at(-1), olho = entrada.otica?.sockets.sight.getWorldPosition(new THREE.Vector3()) || new THREE.Vector3(1, 1, 1);
       check('lente-no-olho', ctx.lente?.entry === entrada && ctx.ads === 1 && Math.hypot(olho.x, olho.y) < 0.02 * -olho.z && olho.z < -0.02,
         `ctx.lente=${!!ctx.lente} ads=${ctx.ads} ocular em ${olho.toArray().map((v) => v.toFixed(3))} — a luneta mirada não está no eixo do olho`);
-      g._scope(false, true); run({}, 40); comLuneta('ak'); run({}, 3); g._scope(true, true); run({}, 20);
+      g._scope(false, true); run({}, 40); const ferro = comLuneta('ak'); run({}, 3); g._scope(true, true); let pico = 0; for (let i = 0; i < 20; i++) { run({}, 1); pico = Math.max(pico, ...(calls.at(-1).arco || [0]).map(Math.abs)); }
+      const alca = ferro.sockets.sight.getWorldPosition(new THREE.Vector3()), fim = calls.at(-1).arco;
+      check('arco-no-ferro', !ctx.arco && pico > 0.15 && fim?.every((v) => Math.abs(v) < 1e-9) && Math.hypot(alca.x, alca.y) < 1e-3,
+        `arco na AWP ${!!ctx.arco}, pico na AK ${pico.toFixed(3)} rad, no fim ${fim}, alça em ${alca.toArray().map((v) => v.toFixed(4))}`);
       check('lente-so-com-luneta', !calls.at(-1).lente && calls.at(-1).ads > 0.9, `lente=${!!calls.at(-1).lente} ads=${calls.at(-1).ads} na AK`);
       g._scope(false, true); run({}, 20);
     } finally { authored.setWeapon(antes); p.weapon = antes; }
@@ -335,6 +338,7 @@ const MUTACOES = [
   ['reset-round-fora', 'this.vm.rig.reset();\n    this.vm.authored?.resetLocomotion?.();', 'this.vm.rig.reset();'],
   ['diagonal-sem-normalizar', 'const il = Math.hypot(ix, iz) || 1; ix /= il; iz /= il;', 'const il = Math.hypot(ix, iz) || 1;'],
   ['lente-da-arma-guardada', 'if (this._utilidadeNaMao()) return authored.utilityFov(aspecto);', ''],
+  ['arco-fora-do-ctx', 'arco: subida && !lente ? this._lente.arco : null,', ''],
   ['lente-fora-do-ctx', 'moving: movingEf, lente: naLente,', 'moving: movingEf,'],
   ['revive-limpeza-fora', 'p.nade = null; p.nadeBusyUntil = 0; p._nextNade = 0;\n    this.vm.authored?.abortUtility?.();', 'p.nade = null;'],
 ];
