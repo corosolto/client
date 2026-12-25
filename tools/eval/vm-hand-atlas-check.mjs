@@ -8,10 +8,12 @@ import { GLOVE_SKINS } from '../../public/js/data/glove-skin-definitions.js';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const mutant = process.argv.find(a => a.startsWith('--mutante='))?.split('=')[1];
-if (mutant && !['punho-descoberto', 'dedos-cobertos'].includes(mutant)) throw Error('mutante desconhecido');
+if (mutant && !['punho-descoberto', 'dedos-cobertos', 'punho-rasgado'].includes(mutant)) throw Error('mutante desconhecido');
 const landmarks = [
   { layout: 'pistol', role: 'glove', part: 'distal-unmarked-lr', face: 2333,
     uv: [.09654478232065837, .9323899348576864], style: 'E', palette: 'glove' },
+  // Malha do punho: a estrela projetada ali virava cacos claros entre a luva e a manga.
+  { layout: 'pistol', role: 'glove', part: 'cuff-knit-lr', uv: [.396, .927], style: 'E', palette: 'glove' },
   { layout: 'pistol', role: 'skin', part: 'wrist-r', face: 26, uv: [.908698, .753654] },
   { layout: 'pistol', role: 'skin', part: 'wrist-l', face: 976, uv: [.903908, .748036] },
   { layout: 'pistol', role: 'glove', part: 'tip-lr', face: 6569, uv: [.536971, .528138] },
@@ -48,12 +50,13 @@ for (const { id, style } of styles) for (const point of landmarks) {
   const tip = point.part.startsWith('tip');
   if (mutant === 'punho-descoberto' && !tip) { pixel = skin; mutations++; }
   if (mutant === 'dedos-cobertos' && tip && style.fingerless) { pixel = rgb(style.glove); mutations++; }
+  if (mutant === 'punho-rasgado' && point.part === 'cuff-knit-lr') { pixel = rgb(style.accent); mutations++; }
   const skinDistance = Math.hypot(...pixel.map((value, i) => value - skin[i]));
   const clothDistance = Math.min(...['glove', 'sleeve', 'accent'].map(k => distance(pixel, rgb(style[k]))));
   const exposed = skinDistance < 8;
   const expectExposed = tip && style.fingerless;
   const palette = point.palette ? { glove: distance(pixel, rgb(style.glove)), accent: distance(pixel, rgb(style.accent)) } : null;
-  checks.push({ name: `${id}/${point.layout}/${point.part}: ${point.palette ? 'cor da luva sem estrela no dedo' : expectExposed ? 'dedos expostos' : 'tecido coberto'}`,
+  checks.push({ name: `${id}/${point.layout}/${point.part}: ${point.palette ? `cor da luva sem estrela ${point.part.startsWith('cuff') ? 'no punho' : 'no dedo'}` : expectExposed ? 'dedos expostos' : 'tecido coberto'}`,
     ok: exposed === expectExposed && (!palette || palette.glove < palette.accent),
     file, uv: point.uv, face: point.face, pixel, skinDistance, clothDistance, ...(palette ? { palette } : {}) });
 }
