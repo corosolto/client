@@ -38,7 +38,7 @@ export function buildLisboa(scene, T) {
 
   const y = (x, z) => groundHeightAt(x, z), postos = (id) => PECAS.filter((p) => p.id === id).map((p) => ({ x: p.x, y: y(p.x, p.z), z: p.z, ang: p.ang }));
   const troca = trocaPorDistancia(), espera = []; let vivo = true;
-  const ergue = (id, lista, segura, extra = {}) => { const malhas = pronto && montaPeca(id, lista, { ceu, ...extra }); for (const m of malhas || []) { if (m.isInstancedMesh) recursos.push(m); adota(m, segura); } if (malhas) espera.push([id, lista, malhas]); return !!malhas; };
+  const ergue = (id, lista, segura, extra = {}) => { const malhas = pronto && montaPeca(id, lista, { ceu, ...extra }); for (const m of malhas || []) { if (m.isInstancedMesh) recursos.push(m); adota(m, segura); } if (malhas) espera.push([id, lista, malhas, extra.materialDe]); return !!malhas; };
   const faltou = new Set();
   for (const id of new Set(PECAS.filter((p) => !ARRANJOS[p.id]).map((p) => p.id))) if (!ergue(id, postos(id), !EM_LOTE.has(id), { junto: EM_LOTE.has(id) })) faltou.add(id);
   const soltas = desmonta(groundHeightAt);
@@ -56,7 +56,7 @@ export function buildLisboa(scene, T) {
 
   if (pronto) baixaDensas().then((cenas) => {
     if (!vivo || !cenas) return;
-    for (const [id, lista, leves] of espera) { const densas = cenas.has(id) && montaPeca(id, lista, { ceu, junto: true, cena: cenas.get(id) }); if (!densas) continue; for (const m of densas) { m.count = 0; recursos.push(m); adota(m, false); } troca.acrescenta(id, lista, leves, densas); }
+    for (const [id, lista, leves, materialDe] of espera) { const densas = cenas.has(id) && montaPeca(id, lista, { ceu, junto: true, materialDe, cena: cenas.get(id) }); if (!densas) continue; for (const m of densas) { m.count = 0; recursos.push(m); adota(m, false); } troca.acrescenta(id, lista, leves, densas); }
   });
   /* O detalhe segue a câmera que desenha, seja a do jogador, a do espectador ou a de foto. */
   const piso = root.children.find((m) => m.userData.mat === 'calcada'); if (piso) { piso.frustumCulled = false; piso.onBeforeRender = (_, __, camera) => { if (camera.isPerspectiveCamera) troca.reparte(camera.position); }; }

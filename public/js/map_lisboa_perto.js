@@ -3,7 +3,7 @@ import * as THREE from 'three';
 
 export const FOLGA = 2, ANDOU = 1;
 const MIUDAS = new Set(['candeeiro', 'vasos', 'poste', 'castanhas', 'esplanada', 'pipa', 'caixote']);
-const LONGE = { fonte: 42, quiosque: 19, morris: 16 };
+const LONGE = { fonte: 42, quiosque: 19, morris: 16, arvore: 13, 'arvore-b': 13 };
 export const alcanceDe = (id) => LONGE[id] ?? (MIUDAS.has(id) ? 11 : 16);
 
 export function trocaPorDistancia() {
