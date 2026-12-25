@@ -84,6 +84,7 @@ const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 // Atraso do cano por rad/s de giro, com teto suave. Procedência: docs/visual-consistency/PESO-1P.md.
 const ATRASO_TETO = 0.15;
+const AR_VY_MAX = 9;   // m/s: queda longa satura aqui
 const atraso = (velocidade) => ATRASO_TETO * Math.tanh(velocidade * 0.027 / ATRASO_TETO);
 
 export const VM_TIMES = {
@@ -115,6 +116,8 @@ export class ViewModelRig {
     // Subamortecida de propósito: o cano passa do ponto e assenta.
     this.lagYaw = new Spring(3.2, 0.55);
     this.lagPitch = new Spring(3.2, 0.55);
+    this.airY = new Spring(3.6, 0.50);
+    this.airPitch = new Spring(3.6, 0.50);
     // Coice do VM SEPARADO do coice da câmera (o da câmera é o de mira; este é o
     // da arma). Misturar os dois foi o que fazia a arma "pular fora" ao atirar.
     this.kickZ = new RecoilAxis(13, 0.50, 0.16, 0.25);
@@ -172,6 +175,7 @@ export class ViewModelRig {
     this.kickZ.reset(); this.kickP.reset(); this.kickR.reset();
     this.swayX.reset(); this.swayY.reset(); this.swayR.reset();
     this.lagYaw.reset(); this.lagPitch.reset();
+    this.airY.reset(); this.airPitch.reset();
     this._reloadDone = false; this._swapPoint = false;
     this.pos.x = this.pos.y = this.pos.z = 0; this.rot.x = this.rot.y = this.rot.z = 0;
   }
@@ -247,6 +251,14 @@ export class ViewModelRig {
     this.lagYaw.target = -atraso(look * rate) * hip * this.scale;
     this.lagPitch.target = atraso(lookY * rate) * hip * this.scale;
     this.lagYaw.step(dt); this.lagPitch.step(dt);
+    const vy = s.grounded === false ? clamp(s.vy || 0, -AR_VY_MAX, AR_VY_MAX) : 0;
+    if (s.landImpact > 0) {
+      this.airY.impulse(-(1 + 2.5 * s.landImpact) * 1.9);
+      this.airPitch.impulse(-(1 + 2.5 * s.landImpact) * 2.6);
+    }
+    this.airY.target = -vy * 0.0068 * hip * this.scale;
+    this.airPitch.target = -vy * 0.0095 * hip * this.scale;
+    this.airY.step(dt); this.airPitch.step(dt);
 
     // 5) Respiração — a arma NUNCA fica perfeitamente parada (é o que separa "arma"
     // de "sprite colado"). Mínima em ADS: mirar tem que ser estável.

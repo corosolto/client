@@ -932,7 +932,7 @@
     "eval:mantle-network": "node tools/eval/mantle-network-check.mjs && node tools/eval/mantle-lifecycle-proof.mjs",
     "//eval:authored-locomotion": "LOCOMOTION 1P (docs/visual-consistency/MOVIMENTO-1P.md): gait Lissajous 1:2 causal no stepPhase do passo, ADS com zero exato, envelope exp(-dt/bobStopTau) na parada, pacote mão+arma rígido e granada/troca em porte sem offset congelado. AUD1C no invariants. 27 checks + 14 mutantes.",
     "eval:authored-locomotion": "node --test tests/authored-lifecycle.test.mjs && node tools/eval/authored-locomotion-check.mjs && node tools/eval/authored-locomotion-check.mjs --mutantes",
-    "//eval:authored-weight": "PESO 1P (docs/visual-consistency/PESO-1P.md): o cano da AK atrasa no giro em torno do punho e zera na mira cheia. Sem isto a arma parece colada na tela.",
+    "//eval:authored-weight": "PESO 1P (docs/visual-consistency/PESO-1P.md): a AK atrasa no giro em torno do punho, reage ao pulo e ao pouso, e zera na mira cheia. Sem isto a arma parece colada na tela.",
     "eval:authored-weight": "node tools/eval/authored-weight-check.mjs --mutantes",
     "eval:authored-game-ctx": "node tools/eval/authored-game-ctx-check.mjs && node tools/eval/authored-game-ctx-check.mjs --mutantes",
     "//eval:authored-transition:poses": "As poses da eval:authored-transition sem GLB, para ter dono no CI: o passo de contratos visuais de personagens.",
