@@ -10,6 +10,8 @@
    ML7 o desenho da lente custa pouco: até 512 px, sem redesenhar sombra, só com a luneta no olho, e devolve o renderer como achou.
    ML8 a ótica de cada arma está onde a malha diz (precisa dos GLB privados; sem eles, avisa).
    ML9 `?lente=0`, arma sem ótica no modelo e módulo que não desceu ficam com a máscara de tela cheia, e o boot não baixa a lente.
+   ML10 fuzil e pistola de mira de ferro sobem no mesmo tempo, passam de lado no caminho e param na mesma pose de `?lente=0`.
+   ML11 no caminho a arma de verdade não tapa a tela: a AK do catálogo público sempre, as da fábrica quando os GLB existem.
    Uso: node --no-warnings tools/eval/mira-lente-check.mjs [--mutante=nome] [--self-test] [--tabela] */
 import fs from 'node:fs'; import { registerHooks } from 'node:module'; import { spawnSync } from 'node:child_process';
 
@@ -36,6 +38,11 @@ const MUTANTES = {
   'inventa-otica': ['ML9', DADOS, '  awp: {', '  mosin: { olho: [0, 0, 0], alvo: [0, 0, 20], raio: 1.5, fora: 2 },\n  awp: {'],
   'lente-no-boot': ['ML9', 'js/main.js', "await import('./mira-lente.js').then((m) => m.MiraLente)", 'MiraLente'],
   'chave-morta': ['ML9', L, "get('lente') !== '0'", "get('lente') !== '9'"],
+  'ferro-seco': ['ML10', JOGO, 'if (subida) this.vm.adsF = this._lente.f;', 'if (subida) this.vm.adsF = adsWant;'],
+  'ferro-reto': ['ML10', VM, 'if (ctx.arco && ads > 0.001)', 'if (false)'],
+  'ferro-torto': ['ML10', L, 'arco[i] = ARCO.rot[i] * RAD * passa;', 'arco[i] = ARCO.rot[i] * RAD * (passa + 0.05);'],
+  'gira-no-olho': ['ML11', VM, 'active.mount.position.sub(alca).applyQuaternion(_adsQuat).add(alca);', ''],
+  'ferro-no-cone': ['ML4', JOGO, 'const adsF = Math.min(1, Math.max(0, this._aimF || 0));', 'const adsF = Math.min(1, Math.max(0, this.vm.adsF || 0));'],
 };
 const nome = process.argv.find((a) => a.startsWith('--mutante='))?.slice(10), troca = MUTANTES[nome];
 if (nome && !troca) { console.error(`mutante desconhecido: ${nome}`); process.exit(2); }
@@ -54,6 +61,7 @@ if (troca?.[1] === 'js/main.js') { encaixou = menu.split(troca[2]).length === 2;
 if (troca) registerHooks({ load(url, ctx, next) { const r = next(url, ctx); if (!url.split('?')[0].endsWith(`/public/${troca[1]}`)) return r;
   const txt = Buffer.from(r.source).toString(); if (txt.split(troca[2]).length !== 2) { console.error(`mutante ${nome} não encaixa`); process.exit(2); } encaixou = true; return { ...r, source: txt.replace(troca[2], () => troca[3]) }; } });
 
+registerHooks({ load(url, ctx, next) { const r = next(url, ctx); return url.endsWith('/authoredvm.js?glb') ? { ...r, source: Buffer.from(r.source).toString().replace('const NODE_RUNTIME =', 'const NODE_RUNTIME = false &&') } : r; } });
 const { THREE, bootGame, initTextures } = await import('./harness.mjs');
 const { AuthoredViewModels } = await import('../../public/js/authoredvm.js'), { OTICAS } = await import('../../public/js/data/oticas.js');
 if (!encaixou) { console.error('mutante não encaixa'); process.exit(2); }
@@ -113,11 +121,11 @@ const tiro = (g, sorte = 0) => { let dir; const f = g._fireHitscan, sp = Math.ra
   g.anda(40);
   regra('ML3', sobe * DT >= 0.25 && sobe * DT <= 0.35 && desce < sobe && c <= 0.03 && freia && salto <= 1.1 && cheio && zero && !sinal.lente, `a arma chega ao olho em ${n(sobe * DT, 2)} s (0,25 a 0,35), freando no fim: ${freia ? 'sim' : 'não'}, desce em ${n(desce * DT, 2)} s, e a lente para a ${n(c * 50, 2)}% da tela do centro (≤1,5); soltando e apertando no meio, o maior passo é ${n(salto, 2)} do maior da subida inteira (≤1,1); userData.mira ${cheio && zero && !sinal.lente ? 'acompanha' : 'não acompanha'}`); g.dispose(); }
 
-{ const roda = (busca) => { const g = partida({ busca }), p = g.player, l = [], giro = []; let bala = [0, 0, 0]; g.anda(5);
+{ const roda = (busca, id) => { const g = partida({ busca, id }), p = g.player, l = [], giro = []; let bala = [0, 0, 0]; g.anda(5);
     for (let i = 0; i < 240; i++) { if (i === 10 || i === 130) g._scope(true, true); if (i === 14 || i === 60) bala = tiro(g, 0.7)[1].toArray(); if (i === 100) g._scope(false, true); g.keys = { KeyW: i > 160 && i < 200 }; g.anda(1); l.push([p.scoped, g._aimF, g.bloom, p.recoilP || 0, p.pitch, p.yaw, ...p.pos.toArray(), ...bala].map(Number)); giro.push(p.scoped && g._aimF === 1 && (i > 40 && i < 60 || i > 155) ? g._escalaMira(0.28) : 0); }
-    g.dispose(); return [l, giro]; }, [a, ga] = roda(''), [b, gb] = roda('?lente=0');
+    g.dispose(); return [l, giro]; }, tudo = ['awp', 'ak', 'deagle'].map((id) => [roda('', id), roda('?lente=0', id)]), [a, b, ga, gb] = [tudo.flatMap((x) => x[0][0]), tudo.flatMap((x) => x[1][0]), tudo.flatMap((x) => x[0][1]), tudo.flatMap((x) => x[1][1])];
   const dif = Math.max(...a.map((x, i) => Math.max(...x.map((y, k) => Math.abs(y - b[i][k]))))), gd = Math.max(...ga.map((x, i) => Math.abs(x - gb[i])));
-  regra('ML4', dif < 1e-6 && gd < 1e-6 && ga.some((x) => x > 0), `com e sem a lente, mira, direção da bala, coice, olhar e posição diferem no máximo ${dif.toExponential(1)} em 240 quadros, e a sensibilidade com a luneta aberta ${gd.toExponential(1)} (≤1e-6)`); }
+  regra('ML4', dif < 1e-6 && gd < 1e-6 && ga.some((x) => x > 0), `com e sem a lente, mira, direção da bala, coice, olhar e posição diferem no máximo ${dif.toExponential(1)} em ${a.length} quadros de AWP, AK e Deagle, e a sensibilidade mirando ${gd.toExponential(1)} (≤1e-6)`); }
 
 { let cego = 0, q = 0; const g = partida(); const ve = () => { q++; if (g.el.crosshair.style.display === 'none' && !(g._lente.aberta > 0.8)) cego++; };
   for (const passo of [() => g._scope(true, true), () => tiro(g), () => g._scope(true, true), () => g._scope(false, true)]) { passo(); for (let i = 0; i < 45; i++) { g.anda(1); ve(); } }
@@ -153,5 +161,25 @@ const tiro = (g, sorte = 0) => { let dir; const f = g._fireHitscan, sp = Math.ra
 { const mascara = (o) => { const g = partida(o); g._scope(true, true); g.anda(30); const r = g.el.scope.classList.contains('on') && Math.round(g.camera.fov) === g._zoomFov(o.id || 'awp') && !g.r.desenhos.length; g.dispose(); return r; };
   const antiga = mascara({ busca: '?lente=0' }), mosin = mascara({ id: 'mosin' }), nova = mascara({}), depois = menu.includes("await import('./mira-lente.js')") && !fs.readdirSync('public/js').some((f) => f.endsWith('.js') && /^import[^;]*['"]\.\/mira-lente\.js['"]/m.test(fs.readFileSync(`public/js/${f}`, 'utf8')));
   regra('ML9', antiga && mosin && !nova && depois, `máscara de tela cheia: com ?lente=0 ${antiga ? 'sim' : 'não'}, na Mosin (sem ótica no modelo) ${mosin ? 'sim' : 'não'}, na AWP ${nova ? 'sim' : 'não'}; a lente desce com ${depois ? 'a partida' : 'o boot'}`); }
+
+{ const l = []; for (const id of ['ak', 'deagle']) { const pose = (g) => { const m = g.entrada.mount; m.updateWorldMatrix(true, false); return [...m.matrixWorld.elements]; }, gira = (g) => { const u = V(0, 1, 0).applyQuaternion(g.entrada.mount.quaternion); return Math.atan2(-u.x, u.y) * G; };
+    const sobe = (busca) => { const g = partida({ busca, id }), r = [gira(g)], ps = [pose(g)]; g._scope(true, true); for (let i = 0; i < 40; i++) { g.anda(1); r.push(gira(g)); ps.push(pose(g)); } g.dispose(); const fim = ps.at(-1), t = ps.findIndex((q) => q.every((v, k) => Math.abs(v - fim[k]) < 1e-4)); const lugar = (q) => V(...q.slice(12, 15)), todo = lugar(fim).distanceTo(lugar(ps[0])); return { r, t: t * DT, fim, passo: Math.max(...ps.slice(1).map((q, i) => lugar(q).distanceTo(lugar(ps[i])))) / todo }; };
+    const novo = sobe(''), velho = sobe('?lente=0'); l.push([id, novo.t, velho.t, Math.max(...novo.r.map(Math.abs)) - Math.max(Math.abs(novo.r[0]), Math.abs(novo.r.at(-1))), Math.max(...novo.fim.map((v, k) => Math.abs(v - velho.fim[k]))), novo.passo, velho.passo]); }
+  if (process.argv.includes('--tabela')) console.table(l);
+  regra('ML10', l.every(([, t, , lado, dif, passo, antes]) => t >= 0.25 && t <= 0.35 && lado >= 8 && dif < 1e-4 && passo <= antes), `${l.map(([id, t, v, lado, dif, passo, antes]) => `${id} sobe em ${n(t, 2)} s (antes ${n(v, 2)}), anda no máximo ${n(passo * 100, 0)}% do caminho num quadro (antes ${n(antes * 100, 0)}), inclina ${n(lado, 0)}° e para a ${dif.toExponential(0)} da pose de antes`).join('; ')} (0,25 a 0,35 s, passo ≤ o de antes, ≥8°, <1e-4)`); }
+
+{ await import('./lib/glbchars-node.mjs'); const { AuthoredViewModels: Real, vmFonteDe } = await import('../../public/js/authoredvm.js?glb'), { VM_FABRICA } = await import('../../public/js/data/vmconfig.js'), W = 96, H = 64, l = [], { log, info } = console;
+  const cobre = (g) => { const { vmScene: cena, vmCamera: cam } = g, tela = new Uint8Array(W * H), M = new THREE.Matrix4(); cena.updateMatrixWorld(true); cam.updateMatrixWorld(true);
+    g.vm.authored.entry().mount.traverse((k) => { if (!k.isMesh || !k.visible || /FP_|Sleeve/i.test([k.material].flat().map((m) => m?.name).join())) return; k.skeleton?.update(); M.multiplyMatrices(cam.matrixWorldInverse, k.matrixWorld);
+      const { position: pos } = k.geometry.attributes, ix = k.geometry.index, vs = []; for (let i = 0; i < pos.count; i++) vs.push(k.getVertexPosition(i, V()).applyMatrix4(M));
+      for (let i = 0; i < (ix ? ix.count : pos.count); i += 3) { const t = [0, 1, 2].map((j) => vs[ix ? ix.getX(i + j) : i + j]), q = [];
+        for (let j = 0; j < 3; j++) { const a = t[j], b = t[(j + 1) % 3], da = -a.z - cam.near, db = -b.z - cam.near; if (da >= 0) q.push(a.clone()); if (da * db < 0) q.push(a.clone().lerp(b, da / (da - db))); }
+        q.forEach((v) => { v.applyMatrix4(cam.projectionMatrix); v.set((v.x + 1) / 2 * W, (1 - v.y) / 2 * H, 0); }); for (let f = 1; f + 1 < q.length; f++) { const c = [q[0], q[f], q[f + 1]], lado = (a, b, x, y) => (b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x), vai = (k, m, o) => Math[o](m, ...c.map((v) => v[k]));
+          for (let y = Math.max(0, Math.floor(vai('y', H, 'min'))); y < Math.min(H, vai('y', 0, 'max')); y++) for (let x = Math.max(0, Math.floor(vai('x', W, 'min'))); x < Math.min(W, vai('x', 0, 'max')); x++) { const s = [0, 1, 2].map((j) => lado(c[j], c[(j + 1) % 3], x + 0.5, y + 0.5)); if (s.every((v) => v >= 0) || s.every((v) => v <= 0)) tela[y * W + x] = 1; } } } }); return tela.reduce((a, b) => a + b, 0) / (W * H); };
+  console.log = console.info = () => {}; for (const id of ['ak', ...(troca ? [] : Object.keys(VM_FABRICA))]) { if (OTICAS[id] || id === 'mosin' || !fs.existsSync(`public${vmFonteDe(id).url.split('?')[0]}`)) continue;
+    const g = partida({ id }), vm = g.vm.authored = new Real(g.vm.root, null, {}); vm.setWeapon(id); for (let i = 0; i < 2000 && !vm.active(); i++) await new Promise((ok) => setTimeout(ok, 5)); vm.setWeapon(id); g.anda(60);
+    const v = [cobre(g)]; g._scope(true, true); for (let i = 0; i < 20; i++) { g.anda(1); v.push(cobre(g)); } g._scope(false, true); for (let i = 0; i < 14; i++) { g.anda(1); v.push(cobre(g)); } l.push([id, v[0], v[20], Math.max(...v), Math.min(...v)]); g.dispose(); } Object.assign(console, { log, info });
+  if (process.argv.includes('--tabela')) console.table(l); const pior = l.reduce((a, b) => (b[3] > a[3] ? b : a), ['nenhuma', 0, 0, 0, 0]);
+  regra('ML11', l.some(([id]) => id === 'ak') && l.every((x) => x[3] <= 0.25 && x[4] > 0), `em ${l.length} armas de mira de ferro, a que mais tapa a tela subindo ou baixando é ${pior[0]}, com ${n(pior[3] * 100, 0)}% (≤25, o máximo da referência aos 12,59 s)`); }
 
 console.log(reprova.length ? `REPROVADO: ${[...new Set(reprova)].join(', ')}` : 'APROVADO'); process.exit(reprova.length ? 1 : 0);

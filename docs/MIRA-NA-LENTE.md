@@ -1,7 +1,8 @@
 # Mira na lente
 
 Com arma de luneta, a arma vem ao olho e só a lente amplia. O resto do mundo continua aberto em volta.
-`?lente=0` volta à máscara de tela cheia. Código em `public/js/mira-lente.js` e `public/js/data/oticas.js`, chamado por
+Arma de mira de ferro sobe no mesmo tempo e pelo mesmo caminho, sem lente.
+`?lente=0` volta à máscara de tela cheia e à subida de 0,11 s. Código em `public/js/mira-lente.js` e `public/js/data/oticas.js`, chamado por
 `game.js` e `authoredvm.js`; régua `npm run eval:miralente`.
 O `main.js` só baixa o módulo ao abrir a partida, como faz com a câmera de 3ª pessoa: o boot está perto do teto de
 `eval:bootorcamento`. Se o módulo não descer, fica a máscara.
@@ -17,6 +18,7 @@ O pedido do dono veio com um vídeo de 45 s, 1920×1080 a 60 quadros por segundo
 | diâmetro da lente | 40% da altura | 37,00 s, 435 px de 1080 | `FRACAO` |
 | arma no coice | 13% a 19% maior | 37,12 s e 37,23 s | `COICE` |
 | volta do coice | 5 quadros | 37,12 s a 37,20 s | `COICE_TAU` |
+| tela coberta na subida | até 25% | 12,59 s, contando arma e lente | corte da ML11 |
 
 A nossa lente é um pouco maior que a da referência, 46%, porque os alvos do jogo ficam mais longe. No celular ela ocupa
 62% do menor lado, o mesmo tamanho da abertura da máscara antiga.
@@ -33,15 +35,21 @@ A nossa lente é um pouco maior que a da referência, 46%, porque os alvos do jo
 - **Depois do tiro.** AWP e Mosin saem da luneta a cada tiro. A lente fica no olho por `SEGURA_S` para o coice aparecer.
 - **Terceira pessoa.** A câmera entra na cabeça e dali em diante é a mesma lente.
 - **Sinal para o quadro.** `scene.userData.mira = { f, lente }`: `f` vai de 0 (quadril) a 1 (no olho) e `lente` é a malha
-  do vidro, ou `null`. Quem desfoca o corpo da arma lê isso.
+  do vidro, ou `null` na mira de ferro. Quem desfoca o corpo da arma lê isso.
+
+## Mira de ferro
+
+- A arma passa de lado girando em volta da **alça**, que já está na linha de visão. Girar em volta da origem do modelo
+  não serve: na AK a origem é o próprio olho, e a caixa da arma atravessava a câmera no meio da subida.
+- A pose final é a de antes. A linha de mira de cada arma continua sendo a do `vmconfig.js`.
+- Quem solta o botão no meio da subida volta do ponto em que a arma está.
 
 ## O que não muda
 
-- Dano, dispersão, cadência, coice da câmera e bots. A precisão da luneta continua valendo no instante em que o jogador
-  mira, e não quando a arma chega ao olho; a sensibilidade com a luneta aberta é a de antes. A régua compara quadro a
-  quadro com `?lente=0`.
+- Dano, dispersão, cadência, coice da câmera e bots. A precisão fecha no tempo de antes, e não quando a arma chega ao
+  olho: na luneta, no instante em que o jogador mira; na mira de ferro, com o zoom. A sensibilidade é a de antes. A régua
+  compara quadro a quadro com `?lente=0`, inclusive a direção da bala.
 - **Mosin.** O modelo de 1ª pessoa dela não tem luneta, só alça e massa. Ela fica com a máscara até ter uma.
-- Arma sem luneta mira como antes.
 
 ## Limites
 

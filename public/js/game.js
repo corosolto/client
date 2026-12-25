@@ -5382,16 +5382,18 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     // G3-R1: mesma rampa de duração fixa do FOV (ADS_T=0.11 s) — arma e zoom chegam JUNTOS.
     // O lerp dt*12 antigo levava ~250 ms e deixava a arma atrasada em relação ao zoom.
     const adsWant = p.scoped && !realScope ? 1 : 0;
-    {
+    const naLente = this._lente?.passo(dt, { arma: p.weapon, mirando: !!adsWant, coice: this.vm.kick,
+      livre: p.alive && (!lente || (!this._reloading() && !this._utilidadeNaMao())),
+      giroX: p.yaw - (this._vmYaw ?? p.yaw), giroY: p.pitch - (this._vmPit ?? p.pitch) }) || null;
+    const subida = !!this._lente?.ligada;   // a arma sobe no tempo da mira-lente.js; ?lente=0 é a rampa de 0,11 s
+    if (subida) this.vm.adsF = this._lente.f;
+    else {
       const cur = this.vm.adsF || 0;
       const stp = dt / 0.11;
       this.vm.adsF = adsWant > cur ? Math.min(adsWant, cur + stp) : Math.max(adsWant, cur - stp);
     }
     const a0 = this.vm.adsF;
-    const naLente = this._lente?.passo(dt, { arma: p.weapon, mirando: p.scoped, coice: this.vm.kick,
-      livre: p.alive && !this._reloading() && !this._utilidadeNaMao(),
-      giroX: p.yaw - (this._vmYaw ?? p.yaw), giroY: p.pitch - (this._vmPit ?? p.pitch) }) || null;
-    const a = lente ? this._lente.f : a0 * a0 * (3 - 2 * a0);   // smoothstep: entra sem estalo, sem overshoot
+    const a = subida ? a0 : a0 * a0 * (3 - 2 * a0);   // smoothstep: entra sem estalo, sem overshoot
     /* ===== RIG PROCEDURAL DO VIEWMODEL (BUG-04) =====
        `rg.pos`/`rg.rot` são OFFSETS somados ao enquadramento — nunca posição absoluta —, e
        valem ZERO em repouso. É isso que deixa o enquadramento medido (VM1/VM5/VM9/VM12/…)
@@ -5464,7 +5466,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     const movingEf = spEf > 0.6 && p.grounded;
     this.vm.authored?.update(dt, {
       ads: a, sway: rg, speed: spEf, grounded: p.grounded !== false, scoped: !!p.scoped,
-      stepPhase: p.stepPhase, moving: movingEf, lente: naLente,
+      stepPhase: p.stepPhase, moving: movingEf, lente: naLente, arco: subida && !lente ? this._lente.arco : null,
     });
     if (authoredActive || meleeActive) {
       // O clipe já inclui perspectiva e movimento; somar IK ou offsets quebraria contatos.

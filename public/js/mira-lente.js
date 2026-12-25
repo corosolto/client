@@ -1,4 +1,4 @@
-/* Mira na lente: só a ótica amplia e o resto do mundo fica aberto. ?lente=0 volta à máscara de tela cheia.
+/* Mira em 1ª pessoa: a arma vem ao olho passando de lado e, com luneta, só a ótica amplia. ?lente=0 volta à mira antiga.
    A medida da referência, o custo e o que cada número compra estão em docs/MIRA-NA-LENTE.md; a régua é eval:miralente. */
 import * as THREE from 'three';
 import { WATER_LAYER, SOFT_LAYER } from './water.js';
@@ -38,6 +38,7 @@ export class MiraLente {
   constructor(game) {
     Object.assign(this, { game, t: 0, f: 0, sobe: false, arma: '', otica: null, seguraAte: -1, aberta: 0, batida: 0, giro: [0, 0] });
     this.ads = { auto: true, pull: 0, alivio: 0.1, off: [0, 0, 0], rotDeg: [0, 0, 0] };
+    this.arco = [0, 0, 0];
     this.o = V(); this.b = V(); this.eixo = V();
     this.fovMundo = FOV_MUNDO;
     this.sinal = game.scene.userData.mira = { f: 0, lente: null };
@@ -70,12 +71,11 @@ export class MiraLente {
   segura(agora) { if (this.otica) this.seguraAte = agora + SEGURA_S; }
   larga() { this.t = this.f = this.aberta = this.batida = 0; this.seguraAte = -1; this.otica = null; this.sinal.f = 0; this.sinal.lente = null; if (this.vidro) this.vidro.visible = this.aro.visible = false; }
 
-  /* Devolve a pose que o viewmodel deve usar, ou null quando a arma não tem ótica no modelo. */
+  /* Sobe e baixa toda arma no mesmo tempo. Devolve a pose da luneta, ou null na mira de ferro: aí só `f` e `arco` contam. */
   passo(dt, { arma, mirando, livre, giroX, giroY, coice }) {
     if (arma !== this.arma) { this.larga(); this.arma = arma; }
     const { player, time, vmCamera } = this.game;
     this.otica = this.prepara(arma);
-    if (!this.otica) return null;
     const quer = livre && (mirando || time < this.seguraAte);
     // Quem solta no meio da subida volta do ponto em que a arma está.
     if (quer !== this.sobe) { this.sobe = quer; this.t = quer ? 1 - Math.cbrt(1 - this.f) : 0.5 - Math.sin(Math.asin(1 - 2 * this.f) / 3); }
@@ -85,7 +85,10 @@ export class MiraLente {
     this.giro[0] += (trava(giroX * s * GIRO, GIRO_MAX) - this.giro[0]) * k;
     this.giro[1] += (trava(giroY * s * GIRO, GIRO_MAX) - this.giro[1]) * k;
     coice = this.batida = Math.max(coice, this.batida * Math.exp(-dt / COICE_TAU));
-    const falta = Math.cbrt(1 - this.f), passa = 6.75 * (1 - falta) * falta ** 2, { ads, giro } = this;
+    const falta = Math.cbrt(1 - this.f), passa = 6.75 * (1 - falta) * falta ** 2, { ads, giro, arco } = this;
+    this.sinal.f = this.f;
+    for (let i = 0; i < 3; i++) arco[i] = ARCO.rot[i] * RAD * passa;
+    if (!this.otica) return null;
     this.raioTela = this.fracao() * Math.min(innerWidth, innerHeight) / innerHeight;
     ads.alivio = this.otica.raio / (this.raioTela * Math.tan(vmCamera.fov * RAD / 2));
     const respira = Math.sin(time * 1.7) * 0.00035;
@@ -95,7 +98,6 @@ export class MiraLente {
     for (let i = 0; i < 3; i++) ads.rotDeg[i] = ARCO.rot[i] * passa;
     ads.rotDeg[0] += COICE[3] * coice;
     this.otica.ads = ads;
-    this.sinal.f = this.f;
     return player.alive && this.f > 0 ? this.otica : null;
   }
 
