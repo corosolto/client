@@ -1857,7 +1857,7 @@ class CharController {
 
   // `velho`: o corpo que tinha a outra arma, de onde a pose e a passada continuam
   draw(velho = null, saque = 0) {
-    if (velho?.troca?.guardou && !velho.dead && !this.dead) { this._stopUpper(); (this.troca = new _Troca(this)).saca(velho.troca, saque); this.bracos?.herda(velho.bracos); return; }
+    if (velho?.troca?.guardou && !velho.dead && !this.dead) { this._stopUpper(); (this.troca = new _Troca(this)).saca(velho.troca, saque); if (velho.bracos?.mexeu) this.bracos ??= new _porte.Bracos(this); this.bracos?.herda(velho.bracos); return; }
     if (this.dead || this.lod >= 2 || this.weaponId === 'knife') return;
     if (this.oneHanded) { this._drawRequested = false; this._drawT = 0.32; return; }
     this._drawRequested = true;

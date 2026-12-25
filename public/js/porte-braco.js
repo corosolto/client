@@ -70,8 +70,8 @@ export class Bracos {
   herda(velho) { this.lados.forEach((l, i) => { l.abre = velho?.lados[i]?.abre ?? 0; l.frente = velho?.lados[i]?.frente ?? 0; }); this.k = velho?.k ?? 1; this.herdou = !!velho?.mexeu; }
 
   depois(dt) {
-    const c = this.ctrl; if (!c.porte.pronto && !this.herdou) return;
-    this.k = Math.max(0, Math.min(1, this.k + (c.dead || c.emotando ? -dt : dt) / VIVO_S)); if (!this.k || !this.tronco) return;   // morto e dançando, o braço é o do clipe
+    const c = this.ctrl; if (!c.porte?.pronto && !this.herdou) return;
+    this.k = Math.max(0, Math.min(1, this.k + (c.dead || c.emotando || !c.porte ? -dt : dt) / VIVO_S)); if (!this.k || !this.tronco) return;   // morto, dançando ou com arma sem porte, o braço é o do clipe
     for (const [b, q] of this.salvos) q.copy(b.quaternion); this.mexeu = true;
     c.group.updateWorldMatrix(true, true); this.tronco.quadro(); this.cima.setFromMatrixPosition(this.eixo[1].matrixWorld).sub(_c.setFromMatrixPosition(this.eixo[0].matrixWorld)).normalize();
     for (const l of this.lados) { this._abre(l, dt); this._torce(l); }
@@ -89,8 +89,8 @@ export class Bracos {
     const { ombro, braco, ante, mao, outro } = l; _c.setFromMatrixPosition(ombro.matrixWorld); _s.setFromMatrixPosition(braco.matrixWorld); _e.setFromMatrixPosition(ante.matrixWorld); _w.setFromMatrixPosition(mao.matrixWorld);
     _m.copy(l.eMao).applyQuaternion(mao.getWorldQuaternion(_mao)); l.a = _s.distanceTo(_e); l.b = _e.distanceTo(_w); _u.copy(_w).sub(_s).normalize(); _p.copy(_e).sub(_s); _p.addScaledVector(_u, -_p.dot(_u)); _o.setFromMatrixPosition(outro.matrixWorld).sub(_s).setY(0).negate(); _o.addScaledVector(_u, -_o.dot(_u));
     l.teto = (Math.sign(_x.crossVectors(_p, _o).dot(_u)) || 1) * _p.angleTo(_o);
-    l.frente += (l.vem * (l.apoio || this.ctrl.oneHanded ? 1 : 1 - this.ctrl.porte.kMira) - l.frente) * (1 - Math.exp(-dt / FECHA_S));   // mirando, a coronha mora na frente deste ombro
-    let de = 0, fDe = this._folga(l, 0), dDe = l.dobra, quer = 0, melhor = fDe; const teto = l.apoio && this.ctrl.porte.recarregando ? Math.max(PULSO, dDe) : Infinity;
+    l.frente += (l.vem * (l.apoio || this.ctrl.oneHanded ? 1 : 1 - (this.ctrl.porte?.kMira ?? 0)) - l.frente) * (1 - Math.exp(-dt / FECHA_S));   // mirando, a coronha mora na frente deste ombro
+    let de = 0, fDe = this._folga(l, 0), dDe = l.dobra, quer = 0, melhor = fDe; const teto = l.apoio && this.ctrl.porte?.recarregando ? Math.max(PULSO, dDe) : Infinity;
     for (let i = 1; fDe < 0 && i <= PASSOS; i++) {
       const k = i / PASSOS, f = this._folga(l, k), d = l.dobra; if (d > teto) { if (f > melhor) quer = de + (k - de) * (teto - dDe) / (d - dDe); break; }
       if (f >= 0) { quer = de + (k - de) * fDe / (fDe - f); break; } if (f > melhor) { melhor = f; quer = k; } de = k; fDe = f; dDe = d;

@@ -6,7 +6,8 @@
      entre os dois lugares no mesmo corpo, para a mão estar em um e não no outro.
    - TR2 nada salta: mão, cotovelo, cabeça e pé mudam de velocidade em até 12 cm por quadro, o corte e a conta de PC6 (porte-curto-check.mjs).
      Antes da troca nova, de 18 a 93 cm em nove trocas, em mandrake, padati e lobisomem. Barbudo está aqui pela
-     clavícula rolada dos políticos e das skins.
+     clavícula rolada dos políticos e das skins, e o caminhoneiro porque só tem porte na
+     arma longa.
    - TR3 arma à vista está na mão: a origem dela fica a até 1 cm de onde fica na pose parada, e o giro em relação à mão, a até 5°.
    - TR4 quando o jogo libera o tiro (`drawUntil`), a arma nova já está na pose: as duas mãos a até 1 cm do que fazem nos 2 s seguintes e o cano a até 3° (PT1).
    - TR5 a arma nova só sobe: depois que ela aparece, a mão direita não se afasta mais de 1 cm da pose parada.
@@ -27,6 +28,7 @@ const MUTANTES = {
   'nova-antes-da-hora': ['TR1', TROCA, 'this._some(s.t < s.alcanca)', 'this._some(false)'],
   'nasce-parado': ['TR2', TROCA, '{ q.copy(de); if (braco)', '{ if (braco)'],
   'clavicula-do-clipe': ['TR2', TROCA, 'this.lugar = lugaresDe(ctrl.model);', 'this.lugar = LUGAR;', 'barbudo'],
+  'braco-fecha-seco': ['TR2', GLB, 'if (velho.bracos?.mexeu) this.bracos ??= new _porte.Bracos(this); ', '', 'caminhoneiro'],
   'arma-no-ar': ['TR3', TROCA, 'if (m && !this.ctrl.emotando) m.visible = !sim;', 'if (m && !this.ctrl.emotando) { m.visible = !sim; if (sim) this.ctrl.group.attach(m); }'],
   'saque-lento': ['TR4', TROCA, 'saque * (1 - GUARDA - ALCANCA)', 'saque'],
   'mao-recua': ['TR5', TROCA, 'alcance = (x) => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t);', 'alcance = (x) => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t) - 0.3 * Math.sin(Math.PI * t) ** 2 * (t < 0.5);', 'padati'],
@@ -93,7 +95,7 @@ function sobe(l, chega, livre, txt, sufixo = '') { const fim = l[livre]; let m =
 function pronta(l, livre, txt, n = 'TR4') { const x = l[livre], resto = l.slice(livre + 15); for (const o of ['RightHand', 'LeftHand']) { const f = Math.min(...resto.map((y) => y.o[o].distanceTo(x.o[o]))); anota(n, f, `${txt}: ${o} a ${f.toFixed(1)} cm da pose parada quando o tiro libera`); }
   anota(`${n}c`, x.naMao.cano.angleTo(resto.at(-1).naMao.cano) * G, `${txt}: cano a ${(x.naMao.cano.angleTo(resto.at(-1).naMao.cano) * G).toFixed(1)}° da pose parada`); }
 
-const CASOS = { mandrake: [['ak', 'pistol'], ['pistol', 'ak'], ['ak', 'knife'], ['knife', 'ak'], ['awp', 'pistol'], ['mp5', 'ak']], padati: [['ak', 'pistol'], ['pistol', 'ak']], lobisomem: [['ak', 'knife'], ['knife', 'awp']], barbudo: [['ak', 'knife']] }, so = process.argv.find((a) => a.startsWith('--caso='))?.slice(7);
+const CASOS = { mandrake: [['ak', 'pistol'], ['pistol', 'ak'], ['ak', 'knife'], ['knife', 'ak'], ['awp', 'pistol'], ['mp5', 'ak']], padati: [['ak', 'pistol'], ['pistol', 'ak']], lobisomem: [['ak', 'knife'], ['knife', 'awp']], barbudo: [['ak', 'knife']], caminhoneiro: [['ak', 'knife']] }, so = process.argv.find((a) => a.startsWith('--caso='))?.slice(7);
 for (const [id, trocas] of Object.entries(CASOS)) { if (so && so !== id) continue;
   await GC.preloadCharacterAssets([id], { weapons: [...new Set(trocas.flat())] }); await GC.carregaTroca?.(); H.seedRandom(12345); const def = CHARACTERS.find((x) => x.id === id);
   const jogo = new Game({ renderer: H.renderer, textures: H.initTextures(), sfx: H.sfx, settings: { bots: 1, allyBots: 0, enemyBots: 1, quality: 'low', difficulty: 'normal', sens: 1 }, playerCharId: id, playerTeam: 'E', playerFaction: def.team, enemyFaction: 'B', nickname: 'SIM', mapId: 'posto_treta', testMode: true, matchRoster: { allyDefs: [], enemyDefs: [def] }, onQuit() {}, onMatchEnd() {} });
