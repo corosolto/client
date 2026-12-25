@@ -96,3 +96,23 @@ para WebP 1024 (cor e rugosidade q80, normal q88). Nome: `textures/pbr_<id>_{col
 - Origem: gradiente, sol e chapada pintados por script próprio (`ceus.py`, no acervo do estúdio). A noite não tem foto; `lua.py` pôs a lua no lado de onde vem a luz. As nuvens da manhã e da tarde são nuvens inteiras de foto do Poly Haven, CC0, com a borda original, postas no lugar por `ceus3.py`: [Wasteland Clouds](https://polyhaven.com/a/wasteland_clouds_puresky) e [Hilly Terrain 01](https://polyhaven.com/a/hilly_terrain_01_puresky), de Jarod Guest e Sergej Majboroda; [Rocky Ridge](https://polyhaven.com/a/rocky_ridge_puresky), [Kloppenheim 05](https://polyhaven.com/a/kloppenheim_05_puresky) e [Kloppenheim 06](https://polyhaven.com/a/kloppenheim_06_puresky), de Greg Zaal e Jarod Guest. Sem imagem de IA dentro do arquivo.
 - O gradiente da manhã segue as cores medidas no conceito aprovado de Brasília HD, usado só como referência de cor.
 - O arquivo guarda luz de cena, não cor de tela: o script inverte a curva de tom do jogo com a exposição e a `forcaCeu` de cada hora em `look.js`. Mudar um lado pede refazer o outro.
+
+## Céus de foto HDRI (25/12/2026)
+
+- Fonte: panoramas HDR 4K do Poly Haven, licença CC0, baixados do endereço de cada um. Sem imagem de IA dentro dos arquivos.
+- Conversão: `tools/ceu-hdri.py` tira o disco do sol (quem o desenha é a luz do mapa), gira o céu até o azimute dessa luz e grava 4096×2048 em WebP.
+- O arquivo guarda luz de cena; `BRILHO` em `map_sky.js` e `brilhoCeu` em `look.js` devolvem a intensidade.
+
+| Arquivo | Mapa | Original | SHA-256 |
+|---|---|---|---|
+| `textures/sky_morro.webp` | Escadão, Campo do Morro | [Kloofendal 48d Partly Cloudy](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky), de Greg Zaal e Jarod Guest | `2f4ed87cf44e80a241f8791b730b1602bfb619150d51689862d604f222d7a9b4` |
+| `textures/sky_lajes.webp` | Lajes | [Sunflowers](https://polyhaven.com/a/sunflowers_puresky), de Sergej Majboroda e Jarod Guest | `18a8d42a32b9abb4a6b217e55fc8bc18d63250bb4e1b84dce8b5d12faa147d90` |
+| `textures/sky_loja.webp` | Loja | [Kloofendal 48d Partly Cloudy](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky), de Greg Zaal e Jarod Guest | `44099cddd0c508aa0f1ab91c6b4f0ea6dcadf715e8ebfc85fa2f5078a775ca27` |
+| `textures/sky_mansao.webp` | Mansão | [Kloofendal 38d Partly Cloudy](https://polyhaven.com/a/kloofendal_38d_partly_cloudy_puresky), de Greg Zaal e Jarod Guest | `6893f34a5127a34859c26b94681c870b40a0ac08a4ce190a3c30070f25ad18bc` |
+| `textures/sky_posto.webp` | Posto | [Evening Road 01](https://polyhaven.com/a/evening_road_01_puresky), de Sergej Majboroda e Jarod Guest | `b8ce0c48a3bb6743ea7d8cd01af1f9147962544f10831db036a8d928179848c6` |
+| `textures/sky_obras.webp` | Obras | [Drackenstein Quarry](https://polyhaven.com/a/drackenstein_quarry_puresky), de Andreas Mischok e Jarod Guest | `16e5e70b64dfea7fd83259d762483c153de09385218d109aa1f77a67779e4a92` |
+| `textures/sky_atacadao.webp` | Atacadão | [Kloofendal 43d Clear](https://polyhaven.com/a/kloofendal_43d_clear_puresky), de Greg Zaal | `e4ca5a1647ed748c170f3fdb17c7f76de5a813fa3871c742c62983f2593fb6e3` |
+| `textures/sky_favela.webp` | Quebrada | [Table Mountain 2](https://polyhaven.com/a/table_mountain_2_puresky), de Greg Zaal e Jarod Guest | `34f4249d53797363880e0f253014e241aee26b763674aef561e10e7f2b77cccf` |
+| `textures/sky_ferro.webp` | Ferro Velho | [Scythian Tombs](https://polyhaven.com/a/scythian_tombs_puresky), de Sergej Majboroda e Jarod Guest | `875a710a07f277d671bc6f074bfeaae3efe5a7283934f9bf2d7293a2397360d5` |
+| `textures/sky_planalto.webp` | Praça dos Poderes | [Kloofendal 48d Partly Cloudy](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky), de Greg Zaal e Jarod Guest | `6415c047abf9e868c8b643c101c9cbae748f6738ba7b704a9c99872c46728461` |
+| `textures/sky_aeroporto.webp` | Operação Flávio | [Kloppenheim 06](https://polyhaven.com/a/kloppenheim_06_puresky), de Greg Zaal e Jarod Guest | `75801c08c294e6558a1520778a08a6e51dbe36c341cb53018c5bb54255b0263b` |

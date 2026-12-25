@@ -1,6 +1,7 @@
 // Obras da Prefeitura: canteiro de obra eterna (paródia), simétrico em z=0 (E ao sul, B ao
 // norte). Colisão só AABB. Mesmo contrato build(scene, T) da Loja H.
 import * as THREE from 'three';
+import { setCeuHdri } from './map_sky.js';
 import { detailFor } from './textures.js';
 import { aplicaSombraSol } from './mapquality.js';
 import { placeProp } from './mapprops.js';
@@ -133,7 +134,7 @@ export function buildObras(scene, T) {
   const postSign = (x, z, cy, w, h, tx2, ry) => { const b = terreno(x, z); addBox(0.16, cy - h / 2, 0.16, MAT.metal, x, b, z); signMesh(w, h, tx2, x, b + cy, z, ry); };
   const wX = HALF_X - 0.5, wZ = HALF_Z - 0.5;
 
-  scene.background = new THREE.Color(0xc7bfa8); scene.fog = new THREE.Fog(0xc7bfa8, 70, 160);
+  setCeuHdri(scene, T, 'obras', new THREE.Fog(0xc7bfa8, 70, 160));
   {
     const geo = new THREE.PlaneGeometry(HALF_X * 2, HALF_Z * 2, 56, 70); geo.rotateX(-Math.PI / 2);
     const pos = geo.attributes.position;

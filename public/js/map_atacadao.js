@@ -1,6 +1,7 @@
 // Atacadão da Treta: ARMAZÉM DE CLUBE DE ATAQUE — labirinto de rack de pallet, não
 // átrio de loja. Projeto, lattice e medidas: docs/mapa-atacadao.md. Régua: eval:atacadao.
 import * as THREE from 'three';
+import { setCeuHdri } from './map_sky.js';
 import { paintedPanel } from './map_surface_finish.js';
 import { detailFor } from './textures.js';
 import { aplicaSombraSol } from './mapquality.js';
@@ -215,7 +216,7 @@ export function buildAtacadao(scene, T) {
   };
   const wX = HALF_X - 0.5;
 
-  scene.background = new THREE.Color(0xdfe6ec); scene.fog = null;
+  setCeuHdri(scene, T, 'atacadao'); scene.fog = null;
   marcarSuperficie(addFloor(HALF_X * 2, ZN - ZF, MAT.piso, 0, (ZF + ZN) / 2), 'piso');
   marcarSuperficie(addFloor(HALF_X * 2, ZF - ZS, MAT.asfalto, 0, (ZS + ZF) / 2), 'asfalto');
   /* Doca é área de serviço, não o salão: 1 cm acima do piso ganha do z-fighting

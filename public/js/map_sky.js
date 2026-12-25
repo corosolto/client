@@ -24,6 +24,23 @@ export function setMapSky(scene, T, url, fallback = 0x9fb8cc) {
   return tex;
 }
 
+/* Céus HDRI assados por tools/ceu-hdri.py: a imagem guarda luz, não cor de tela, e BRILHO a devolve à cena.
+   O horizonte de cada um é o que o script imprime; a névoa sai dele. */
+const BRILHO = 2.4;
+const CEUS_HDRI = {
+  morro: ['/img/textures/sky_morro.webp', 0x6c6f7b], lajes: ['/img/textures/sky_lajes.webp', 0x78807c], loja: ['/img/textures/sky_loja.webp', 0x6c6f7b],
+  posto: ['/img/textures/sky_posto.webp', 0x61696c], obras: ['/img/textures/sky_obras.webp', 0x787266], atacadao: ['/img/textures/sky_atacadao.webp', 0x717883],
+  favela: ['/img/textures/sky_favela.webp', 0xb7c5b3], ferro: ['/img/textures/sky_ferro.webp', 0x848179],
+  planalto: ['/img/textures/sky_planalto.webp', 0x6c6f7b], aeroporto: ['/img/textures/sky_aeroporto.webp', 0x666666],
+};
+export function setCeuHdri(scene, T, nome, neblina = null) {
+  if (!CEUS_HDRI[nome]) throw new Error(`Céu HDRI desconhecido: ${nome}`);
+  const [url, horizonte] = CEUS_HDRI[nome];
+  setMapSky(scene, T, url, new THREE.Color(horizonte).multiplyScalar(BRILHO));
+  scene.backgroundIntensity = BRILHO;
+  if (neblina) { neblina.color.set(horizonte).multiplyScalar(BRILHO); scene.fog = neblina; }
+}
+
 const proceduralSkies = new WeakMap();
 function setProceduralSky(scene, L) {
   const cfg = L.sky;
@@ -86,6 +103,7 @@ export function applyLook(scene, T, mapId, { nofog = false } = {}) {
   if (typeof L.sky === 'string') setMapSky(scene, T, L.sky, L.horizonte);
   else setProceduralSky(scene, L);
   if (!nofog) scene.fog = makeAerialFog(mapId);
+  if (L.brilhoCeu) { scene.backgroundIntensity = L.brilhoCeu; scene.fog?.color.multiplyScalar(L.brilhoCeu); }
   if (L.forcaCeu) { scene.backgroundIntensity = L.forcaCeu; scene.fog?.color.multiplyScalar(L.forcaCeu); }
   const hemi = new THREE.HemisphereLight(L.hemi.ceu, L.hemi.chao, L.hemi.i);
   const sun = new THREE.DirectionalLight(L.sol.cor, L.sol.i);

@@ -50,7 +50,9 @@ const MUTANTES = ['fog', 'ceu', 'costura', 'ceu-ausente', 'ceu-forte'];
 if (MUT && !MUTANTES.includes(MUT)) throw new Error(`mutante desconhecido: ${MUT}`);
 let mutou = false;
 // Só mapas registrados: cada look ativo precisa passar pelo builder real.
-const MAPAS = Object.keys(LOOK).filter(id => MAPS[id]).flatMap((id) => (horasDoMapa(id).length ? horasDoMapa(id).map((hora) => [id, hora]) : [[id, '']]));
+// Os de baixo escolhem o céu HDRI no próprio builder (setCeuHdri), sem entrada em LOOK.
+const CEU_NO_BUILDER = ['quebrada', 'ferro_velho', 'escadao', 'loja_h', 'lajes', 'posto_treta', 'obras_prefeitura', 'praca_poderes', 'operacao_flavio'];
+const MAPAS = [...Object.keys(LOOK).filter(id => MAPS[id]), ...CEU_NO_BUILDER].flatMap((id) => (horasDoMapa(id).length ? horasDoMapa(id).map((hora) => [id, hora]) : [[id, '']]));
 
 /* ---------- sRGB -> Lab (D65), ΔE CIE76 ---------- */
 function srgbParaLab(hex) {
@@ -129,9 +131,9 @@ for (const [mapId, hora] of MAPAS) {
   const fog = g.scene.fog;
   if (!fog || !fog.color) { falhas.push(`${mapId}: scene.fog ausente — não sei medir`); continue; }
   if (MUT === 'fog') {
-    const antes = fog.color.getHex();
-    fog.color.r = Math.min(1, fog.color.r + 0.3);
-    if (fog.color.getHex() === antes) throw new Error('mutante fog NÃO aplicou');
+    const antes = fog.color.r;
+    fog.color.r = antes > 0.5 ? antes * 0.3 : antes + 0.3;   // céu de luz de cena passa de 1: somar não mudaria a cor gravada
+    if (Math.abs(fog.color.r - antes) < 0.1) throw new Error('mutante fog NÃO aplicou');
     mutou = true;
   }
   /* Panorama com luz de cena sobe por `backgroundIntensity`; a névoa tem que subir junto, senão a emenda volta. */

@@ -12,9 +12,9 @@ export const LOOK = {
   },
 
   mansao: {   // Joá: sol de fim de tarde sobre o mar
-    sky: '/img/textures/sky_joa.webp',
-    horizonte: 0xe9c58c,   // look-horizonte.py sobre sky_joa.webp (banda 322-334 de 672)
-    zenite: 0x718ca2,
+    sky: '/img/textures/sky_mansao.webp', brilhoCeu: 2.4,
+    horizonte: 0x606366,
+    zenite: 0x323c4c,
     sol: { cor: 0xffefd8, i: 1.8, pos: [15, 30, -15] },
     hemi: { ceu: 0xf6f3ea, chao: 0x665c50, i: 1.02 },
     neblina: { d: 0.0068, solDir: [30, 32, 24], forca: 0.94 },
@@ -41,9 +41,9 @@ export const LOOK = {
     grade: { exposicao: 1.42, piso: 0.0054, expAces: 1.52 },
   },
   campomorro: {   // várzea do RJ: azul aberto, terra quente
-    sky: '/img/textures/sky_rj.webp',
-    horizonte: 0xb9daee,
-    zenite: 0xa5cae9,
+    sky: '/img/textures/sky_morro.webp', brilhoCeu: 2.4,
+    horizonte: 0x6c6f7b,
+    zenite: 0x898e9e,
     sol: { cor: 0xffd9a8, i: 1.65, pos: [30, 42, 10] },
     hemi: { ceu: 0xeaf2f6, chao: 0x67584a, i: 1.16 },
     neblina: { d: 0.0082, solDir: [28, 38, 18], forca: 0.84 },
@@ -71,7 +71,7 @@ export const LOOK = {
 
   praca_poderes_hd: {   // Brasília às 9 h na seca: sol a nascente, céu lavado no horizonte, pedra clara devolvendo luz
     sky: '/img/textures/sky_brasilia_hd_manha.webp',
-    forcaCeu: 2.5,         // o panorama guarda luz da cena, não cor de tela: passa de 1 no horizonte e nas nuvens
+    assado: true, forcaCeu: 2.5,         // o panorama guarda luz da cena, não cor de tela: passa de 1 no horizonte e nas nuvens
     limiarBrilho: 3.2,     // mármore no sol passa de 1 aqui; com o limiar comum o prédio inteiro ganha halo
     franja: 0,             // caixilho e grade finos contra o céu viravam risco vermelho e azul
     grao: 0.012,           // o grão cheio do filme lia como ruído no céu e no mármore lisos
@@ -86,7 +86,7 @@ export const LOOK = {
 
   lisboa_rossio: {   // Rossio às 16 h: sol de sudoeste na fachada do teatro, calçada clara devolvendo luz
     sky: '/img/textures/sky_lisboa_rossio.webp',
-    forcaCeu: 2.2,
+    assado: true, forcaCeu: 2.2,
     limiarBrilho: 3.2,
     franja: 0,
     zenite: 0x1d2f59,
@@ -116,7 +116,7 @@ const HORAS = {
   praca_poderes_hd: {
     manha: LOOK.praca_poderes_hd,
     tarde: {
-      sky: '/img/textures/sky_brasilia_hd_tarde.webp', forcaCeu: 4, limiarBrilho: 3.2, franja: 0, grao: 0.012, abrigo: 0.8, frioNoVidro: 0.75, rebote: '#372c22',
+      sky: '/img/textures/sky_brasilia_hd_tarde.webp', assado: true, forcaCeu: 4, limiarBrilho: 3.2, franja: 0, grao: 0.012, abrigo: 0.8, frioNoVidro: 0.75, rebote: '#372c22',
       zenite: 0x191f38, horizonte: 0x5b3e2f,
       sol: { cor: 0xffc981, i: 8.6, pos: [-120, 42, -28] },
       hemi: { ceu: 0xfcf8fe, chao: 0xffe2cc, i: 0.264 },
@@ -124,7 +124,7 @@ const HORAS = {
       grade: { exposicao: 1.5, piso: 0.0042, expAces: 1.58 },
     },
     noite: {
-      sky: '/img/textures/sky_brasilia_hd_noite.webp', forcaCeu: 0.8, limiarBrilho: 0.5, franja: 0, grao: 0.012, abrigo: 0.42, eletrica: true, cinza: 0.85,
+      sky: '/img/textures/sky_brasilia_hd_noite.webp', assado: true, forcaCeu: 0.8, limiarBrilho: 0.5, franja: 0, grao: 0.012, abrigo: 0.42, eletrica: true, cinza: 0.85,
       zenite: 0x1b1e36, horizonte: 0x2a2832,
       sol: { cor: 0xa3bcff, i: 0.6, pos: [-110, 113, -12] },
       hemi: { ceu: 0xd0dffc, chao: 0x90afff, i: 0.113 },

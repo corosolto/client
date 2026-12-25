@@ -27,6 +27,7 @@ import { OutputPass } from '../vendor/addons/postprocessing/OutputPass.js';
 import { Pass, FullScreenQuad } from '../vendor/addons/postprocessing/Pass.js';
 import { LOOK } from './look.js';
 import { DepthPass, WATER_LAYER, SOFT_LAYER } from './water.js';
+import { LuzGlobal } from './luz-global.js';
 
 const QP = () => new URLSearchParams(location.search);
 
@@ -540,6 +541,7 @@ const COMPOSITE = {
     // x agx slope, y power (1.25 → 1.00: era gama pós-log2, crushava o meio-tom), z sat, w exposure
     // z 1.02 → 1.12 (LOOK_SAT): ver comentário da tabela LOOKS — a r1 dessaturou 30-64 %.
     uLook: { value: new THREE.Vector4(1.0, 1.0, LOOK_SAT, DEFAULT_LOOK.exposure) },
+    uTom: { value: new THREE.Vector4(0, 0, 0, 0) },
     uFloor: { value: DEFAULT_LOOK.floor },   // piso de ambiente aditivo suave (linear) — sobrescrito por mapa
   },
   vertexShader: SSAO_VERT,
@@ -547,7 +549,7 @@ const COMPOSITE = {
     uniform sampler2D tDiffuse;
     uniform vec4 uLens;
     uniform vec4 uLook;
-    uniform float uFloor;
+    uniform float uFloor; uniform vec4 uTom;
     varying vec2 vUv;
 
     float owLum( vec3 c ) { return dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ); }
@@ -629,6 +631,9 @@ const COMPOSITE = {
       // tone map AgX
       vec3 col = owAgX( hdr, uLook.x, uLook.y, uLook.z );
       col = clamp( col, 0.0, 1.0 );
+      // sombra puxa para o céu e luz para o sol, sem mexer na claridade
+      float tl = owLum( col ), ts = sqrt( tl ); vec3 tinta = mix( vec3( 0.90, 0.99, 1.16 ), vec3( 1.07, 1.0, 0.90 ), smoothstep( 0.12, 0.72, ts ) );
+      vec3 tom = col * mix( vec3( 1.0 ), tinta, uTom.x ); col = clamp( tom * tl / max( owLum( tom ), 1e-4 ), 0.0, 1.0 );
       vec3 disp = owLinearToSrgb( col );
       // grain em display space, menos nos escuros (só quando ESTE é o último passe —
       // com o passe de AA/sharpen ativo o grain migra pra lá, senão o sharpen o amplifica)
@@ -1026,10 +1031,20 @@ export function enableLightBloom(renderer, opts = {}) {
   const amostras = () => (Number.isFinite(msaaPedido) ? msaaPedido : renderer.getPixelRatio() > 1.25 ? 0 : _pos.msaa);
   const alvoHdr = (n) => new THREE.WebGLRenderTarget(Math.max(1, Math.floor(innerWidth * renderer.getPixelRatio())), Math.max(1, Math.floor(innerHeight * renderer.getPixelRatio())), { type: THREE.HalfFloatType, samples: n });
 
+  const luzOn = renderer.capabilities.isWebGL2 && renderer.extensions.has?.('EXT_color_buffer_float') && qp.get('gi') !== '0';
+  const luzDaCena = (scene) => {
+    if (!scene.userData.mundo?.sun) return null;
+    const im = scene.background?.isTexture && scene.background.image;
+    if (!scene.userData.__lg && scene.background?.isTexture && !(im && (im.data || im.width))) return null;
+    const lg = (scene.userData.__lg ||= new LuzGlobal(renderer, scene, scene.userData.mundo, scene.userData.mapa)); lg.amostras = amostras(); return lg;
+  };
+
   const liberadas = new WeakSet();
+  // a luneta é outra câmera na mesma cena: sem ligar a luz assada a lente mostraria um mundo mais escuro
+  const noAlvo = (scene, camera) => { const lg = scene.isScene ? scene.userData.__lg : null; lg?.liga(); rawRender(scene, camera); lg?.desliga(); };
   const patched = (scene, camera) => {
     // Pós só para cena desenhada na tela: o PMREM do IBL desenha Mesh no próprio render target.
-    if (!scene.isScene || renderer.getRenderTarget() !== null) return rawRender(scene, camera);
+    if (!scene.isScene || renderer.getRenderTarget() !== null) return noAlvo(scene, camera);
     if (liberadas.has(scene)) return rawRender(scene, camera);
     const cp = forScene(scene, camera);
     // EffectComposer.render() chama renderer.render internamente (quads dos passes):
@@ -1045,8 +1060,15 @@ export function enableLightBloom(renderer, opts = {}) {
     if (cp._aa) cp._aa.uniforms.uTime.value = cp._time;
     if (cp._ssao) cp._ssao.camera = camera;   // a cena pode trocar de câmera (menu/preview)
     if (scene.userData.vmPass) focusSunShadow(scene, camera);   // só na cena de jogo
-    if (cp._water) cp._water.camera = camera;   // a cena pode trocar de câmera
+    const lg = luzOn && luzDaCena(scene);
+    if (lg) lg.avanca(rawRender, camera);
+    if (cp._composite) cp._composite.uniforms.uLook.value.w = cp._exposicao * (lg?.pronto ? lg.par.exposicao : 1);
+    if (cp._brilho && lg?.pronto) cp._brilho.threshold = cp._brilho.base * lg.par.limiar;
+    if (cp._composite && lg?.pronto) { const u = cp._composite.uniforms, p = lg.par; u.uLook.value.y = p.contraste; u.uLook.value.z = p.cor; u.uTom.value.x = p.tinta; }
+    if (cp._water) { cp._water.camera = camera; cp._water.ganho(lg?.pronto ? 1 / lg.par.exposicao : 1); }
     if (luzCamadas && ((cp._luzF = (cp._luzF || 0) + 1) % 30) === 1) scene.traverse((o) => { if (o.isLight) o.layers.enableAll(); });
+    if (lg?.pronto && scene.userData.__sf?.light) lg.sombra(scene.userData.__sf.light, cp._quadro = (cp._quadro || 0) + 1, false);
+    cp._cam = camera;
     cp.render();
     renderer.render = patched;
   };
@@ -1072,7 +1094,9 @@ export function enableLightBloom(renderer, opts = {}) {
       cp.setPixelRatio(renderer.getPixelRatio());
       cp.setSize(innerWidth, innerHeight);
       cp._w = innerWidth; cp._h = innerHeight; cp._dpr = renderer.getPixelRatio();
-      cp.addPass(new RenderPass(scene, camera));
+      const mundo = new RenderPass(scene, camera), desenha = mundo.render.bind(mundo);
+      mundo.render = (...a) => { const lg = scene.userData.__lg; lg?.liga(); desenha(...a); lg?.desliga(); };
+      cp.addPass(mundo);
       /* Água viva (RC2) + partículas soft (RC3): com composer migram p/ as camadas
          WATER/SOFT e o DepthPass assume — amostrar o depth do próprio readBuffer é loop. */
       const ws = scene.userData.waters || [];
@@ -1097,6 +1121,7 @@ export function enableLightBloom(renderer, opts = {}) {
       // corrente onde o readBuffer ainda tem o DEPTH do mundo (o SSAO troca de buffer e o
       // vmPass limpa a profundidade). Sem esse depth a máscara não sabe quem está atrás de
       // parede. O bloom em si só entra lá embaixo — ele é o consumidor, não o produtor.
+      cp._brilho = bloomPass; bloomPass.base = bloomPass.threshold;
       const uCharMask = charMaskOn ? patchHighPassForCharMask(bloomPass) : null;
       if (uCharMask) { const cm = new CharNoBloomPass(scene, camera, rawRender, uCharMask); cp.addPass(cm); cp._charmask = cm; }
       // SSAO só na cena de JOGO (a que tem vmPass). O backdrop do menu é um mapa orbitando
@@ -1121,7 +1146,8 @@ export function enableLightBloom(renderer, opts = {}) {
       // mundo, limpando só a profundidade — arma nunca clipa na geometria do mapa e
       // recebe bloom/AgX junto (mesmo look). game.js seta scene.userData.vmPass.
       if (scene.userData.vmPass) {
-        const vmp = new RenderPass(scene.userData.vmPass.scene, scene.userData.vmPass.camera);
+        const vmp = new RenderPass(scene.userData.vmPass.scene, scene.userData.vmPass.camera), naMao = vmp.render.bind(vmp);
+        vmp.render = (...a) => { const lg = scene.userData.__lg; lg?.naMao(cp._cam); naMao(...a); lg?.naMao(null); };
         vmp.clear = false; vmp.clearDepth = true;
         cp.addPass(vmp);
       }
@@ -1131,7 +1157,7 @@ export function enableLightBloom(renderer, opts = {}) {
       else {
         const comp = new ShaderPass(COMPOSITE);
         const look = currentLook();
-        comp.uniforms.uLook.value.w = look.exposure;
+        comp.uniforms.uLook.value.w = cp._exposicao = look.exposure;
         comp.uniforms.uLook.value.z = look.sat;
         comp.uniforms.uFloor.value = look.floor;
         comp.uniforms.uLens.value.x = LOOK[currentMapId()]?.franja ?? comp.uniforms.uLens.value.x;
@@ -1163,10 +1189,11 @@ export function enableLightBloom(renderer, opts = {}) {
     return cp;
   };
   // O composer prende a cena e os alvos de tela cheia: quem descarta a cena chama isto.
-  /* Compila tudo da partida em paralelo, atrás da tela de carregamento. Sem isto cada material compila
-     sozinho no primeiro quadro que o desenha, e a partida abre travando. */
+  /* Compila tudo da partida em paralelo, atrás da tela de carregamento, e assa a luz do mapa. Sem isto cada
+     material compila sozinho no primeiro quadro que o desenha. */
   renderer.preparaCena = async (scene, camera, prazo = 9000) => {
     const ate = performance.now() + prazo, espera = (ms) => new Promise((r) => setTimeout(r, ms));
+    while (luzOn && scene.userData.mundo?.sun && !luzDaCena(scene) && performance.now() < ate - prazo / 2) await espera(20);
     const cp = forScene(scene, camera), vm = scene.userData.vmPass, alvo = renderer.getRenderTarget(), telas = new THREE.Scene();
     for (const p of cp.passes) for (const m of [p.material, ...Object.values(p)]) if (m?.isShaderMaterial) telas.add(new THREE.Mesh(new THREE.PlaneGeometry(), m));
     renderer.setRenderTarget(cp.renderTarget2);
@@ -1177,6 +1204,7 @@ export function enableLightBloom(renderer, opts = {}) {
     // `compileAsync` do three estoura se um material é descartado na espera, e carga de modelo descarta
     const falta = (m) => renderer.properties.get(m).currentProgram?.isReady() === false;
     while (performance.now() < ate && (feitos = feitos.filter(falta)).length) await espera(10);
+    scene.userData.__lg?.avanca(rawRender, camera, true);
   };
   renderer.liberaPosDaCena = (scene) => {
     liberadas.add(scene);   // o REINICIAR ainda desenha a partida morta durante o preload
@@ -1184,7 +1212,7 @@ export function enableLightBloom(renderer, opts = {}) {
     if (!cp) return;
     composers.delete(scene); _composersDebug.delete(scene);
     for (const pass of cp.passes) pass.dispose();
-    cp.dispose();
+    cp.dispose(); scene.userData.__lg?.dispose(); scene.userData.__lg = null;
   };
   renderer.render = patched;
   return () => { renderer.render = rawRender; renderer.__postPatched = false; composers.clear(); };   // off switch (debug)

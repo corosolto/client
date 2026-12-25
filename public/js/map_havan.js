@@ -14,7 +14,7 @@ import { makeAerialFog } from './bloom.js';   // névoa exponencial + cor por di
 import { detailFor, registerDetail } from './textures.js';   // normal+rough por Sobel (ver lam)
 import { decalIds, paredeAtras, offsetTinta } from './map_decals.js';     // pool por NOME + raycast de parede
 import { grafitar, esconderSeFaltar } from './graffiti_pass.js';               // cobertura medida, não coordenada à mão
-import { setMapSky } from './map_sky.js';
+import { setCeuHdri } from './map_sky.js';
 import { createFavelaAmbience } from './ambientlife.js';
 import { AMB_LOOPS } from './soundscape.js';
 
@@ -1660,14 +1660,13 @@ export function buildHavan(scene, T) {
   // CONTRASTE SOL x INTERIOR: o sol era 0xffffff e a fluorescente 0xfff0dd (quente) — as
   // duas iguais, sem troca de temperatura na porta. Agora sol QUENTE de meio-dia brasileiro
   // + rebote do asfalto quente vindo de baixo, contra a fluorescente FRIA lá dentro.
-  setMapSky(scene, T, '/img/textures/sky_havan.webp', 0x9fb8cc);
   /* NÉVOA R9: linear 85→210 era o mesmo que NÃO TER névoa — o estacionamento inteiro cabe
      dentro dos primeiros 85 m, então nenhum pixel do mapa jogável recebia um grama de haze
      e o muro do fundo lia com o MESMO microcontraste do meio-fio a 3 m. Agora FogExp2
      ρ = 0,0088: 6,7 % a 30 m, 24 % a 60 m, 54 % a 100 m e 92 % a 180 m. A cor-base saiu de
      0xb9c8d2 (chute) pro azul MEDIDO do céu logo acima da silhueta do muro, que é o que
      apaga a aresta; o calor volta pelo termo de contraluz. ?nofog=1 / ?fog2=0. */
-  if (QP.get('nofog') !== '1') scene.fog = makeAerialFog('loja_h');
+  setCeuHdri(scene, T, 'loja', QP.get('nofog') !== '1' ? makeAerialFog('loja_h') : null);
   /* RAZÃO SOL/HEMI (item 8 da revisão; alvo: ΔL* sol↔sombra ≥ 26 no asfalto).
      Estava sol 1,65 / hemi 1,15 — razão 1,43. Com o sol quase a pino (elevação ~65°, ou
      seja N·L ≈ 0,90 no chão), o asfalto iluminado ficava só ~3,1× a sombra, que depois do

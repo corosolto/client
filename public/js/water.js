@@ -51,6 +51,8 @@ export class DepthPass extends Pass {
     for (const a of aguas) a.material.uniforms.tDepth.value = this.depthRT.texture;
     for (const s of softs) s.uniforms.tDepth.value = this.depthRT.texture;
   }
+  // água e poeira são cor de tela: a exposição da cena não pode apagar as duas
+  ganho(g) { for (const a of this.aguas) a.material.uniforms.uGanho.value = g; for (const s of this.softs) s.uniforms.uGanho.value = g; }
   setSize(w, h) { this.depthRT.setSize(w, h); }
   render(renderer, writeBuffer, readBuffer) {
     const cam = this.camera, sc = this.scene, u = this.copyMat.uniforms;
@@ -118,6 +120,7 @@ uniform sampler2D tNormalA;
 uniform sampler2D tNormalB;
 uniform sampler2D tDepth;
 uniform float uDepthOn;
+uniform float uGanho;
 uniform float uNear;
 uniform float uFar;
 uniform vec3 uCorRasa;
@@ -206,7 +209,7 @@ void main() {
   cor = mix(cor, uFogCor, clamp(fogF, 0.0, 1.0));
   cor = mix(cor, uMarLongeCor, smoothstep(140.0, 370.0, dist));
 
-  gl_FragColor = vec4(cor, alfa);
+  gl_FragColor = vec4(cor * uGanho, alfa);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }
@@ -243,7 +246,7 @@ export function createWater(scene, T, mapId, {
       tNormalA: { value: load('/img/textures/water_normal_a.webp') },
       tNormalB: { value: load('/img/textures/water_normal_b.webp') },
       tDepth: { value: null },
-      uDepthOn: { value: 0 },
+      uDepthOn: { value: 0 }, uGanho: { value: 1 },
       uNear: { value: 0.08 }, uFar: { value: 400 },
       uCorRasa: { value: new THREE.Color(raso) },
       uCorFunda: { value: new THREE.Color(fundo) },

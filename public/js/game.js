@@ -1145,6 +1145,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
       this._fxTune = { light: _fx, flash: _fx, spark: 1 };   // multiplicadores de FX (dev.html game-backed); BUG-185: fumaça do cano removida
     }
     this.scene.userData.vmPass = { scene: this.vmScene, camera: this.vmCamera };
+    this.scene.userData.mundo = this.world; this.scene.userData.mapa = this._mapId;
     // Faca melee autossuficiente (piloto knife-hires, BUG-75 M8): o módulo já
     // estava na árvore e o game referenciava vm.melee em 12 pontos sem construí-lo.
     this.vm.melee = !AUTHORED_VM_ENABLED ? null : new KnifeMeleeViewModel({

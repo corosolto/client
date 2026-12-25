@@ -15,7 +15,7 @@ import { makeAerialFog } from './bloom.js';   // névoa exponencial + cor por di
 import { detailFor } from './textures.js';   // normal+rough por Sobel (ver lam)
 import { decalIds, paredeAtras, caixaGirada, offsetTinta } from './map_decals.js';   // pool por NOME + raycast de parede
 import { grafitar, esconderSeFaltar } from './graffiti_pass.js';                         // cobertura medida, não coordenada à mão
-import { setMapSky } from './map_sky.js';
+import { setCeuHdri } from './map_sky.js';
 import { createFavelaAmbience } from './ambientlife.js';
 import { AMB_LOOPS } from './soundscape.js';
 const QP = new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
@@ -1810,10 +1810,6 @@ export function buildFerroVelho(scene, T) {
     // disco solar BAIXO, alinhado com a nova direcional (-46,20,32): é o sol rasante de
     // fim de tarde que justifica as sombras longas e o specular correndo pelo zinco.
     sunSpr.position.set(-92, 40, 64); sunSpr.scale.setScalar(58); root.add(sunSpr);
-    if (T.cloud) for (const [cx, cy, cz, cs] of [[-60, 55, -80, 44], [30, 62, -90, 52], [80, 50, 40, 40], [-80, 58, 60, 46]]) {
-      const cl = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.cloud, transparent: true, fog: false, depthWrite: false, opacity: 0.85 }));
-      cl.position.set(cx, cy, cz); cl.scale.set(cs, cs * 0.42, 1); root.add(cl);
-    }
   }
 
   /* ===== LUZ: FIM DE TARDE (BAR §4.4: "o mais flexível dos quatro; fim de tarde funciona
@@ -1822,7 +1818,6 @@ export function buildFerroVelho(scene, T) {
      O sol saiu de (-24,48,30) — ~55° de elevação, sombra curta, meio-dia disfarçado — para
      ~22° de elevação: a sombra fica ~2,5× mais longa e é ELA que desenha os corredores
      entre as pilhas. Cor mais quente e âmbar; o hemi ganha bounce quente do chão de terra. */
-  setMapSky(scene, T, '/img/textures/sky_ferrovelho.webp', 0xc8b49a);
   // Sol de FIM DE TARDE (08/2026 — clima da referência BECO OESTE): mais baixo (sombras
   // longas atravessando o pátio) e mais quente; hemi acompanha. Era 0xffd39a em (-46,20,32).
   const hemi = new THREE.HemisphereLight(0xffdfb0, 0x5a4530, 0.95); scene.add(hemi);
@@ -1842,7 +1837,7 @@ export function buildFerroVelho(scene, T) {
      (-46,20,32), olhar na direção dele devolve o âmbar de fim de tarde do mapa; olhar de
      costas devolve azul. É exatamente o que a atmosfera faz e é o que dá o topo/fundo que
      a cor fixa não dava. ?nofog=1 / ?fog2=0 / ?fogd=NN. */
-  if (QP.get('nofog') !== '1') scene.fog = makeAerialFog('ferro_velho');
+  setCeuHdri(scene, T, 'ferro', QP.get('nofog') !== '1' ? makeAerialFog('ferro_velho') : null);
   /* POEIRA EM SUSPENSÃO — o pó do pátio pegando o sol rasante. Points com sprite macio,
      additive, sem depthWrite; estático (o mapa não tem hook de update) mas em 3 camadas de
      altura, o que já dá volume. ?dust=0 desliga; em 'low' não entra. */
