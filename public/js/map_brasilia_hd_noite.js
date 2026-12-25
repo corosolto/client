@@ -55,8 +55,8 @@ totalEmissiveRadiance += mix(uLuz, vec3(0.8, 0.92, 1.0) * uLuz.x, step(0.8, sala
 
 function comLuz(base, trecho, cor, lavagem, refletores = null) {
   const m = base.clone();
-  m.onBeforeCompile = (s) => {
-    base.onBeforeCompile(s); mundo(s); s.uniforms.uLuz = { value: new THREE.Vector3(...cor) }; s.uniforms.uLavagem = { value: new THREE.Vector3(...lavagem) };
+  m.onBeforeCompile = (s, r) => {
+    base.onBeforeCompile(s, r); mundo(s); s.uniforms.uLuz = { value: new THREE.Vector3(...cor) }; s.uniforms.uLavagem = { value: new THREE.Vector3(...lavagem) };
     if (refletores) { s.uniforms.uRefletor = { value: refletores.map((r) => new THREE.Vector4(...r)) }; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uRefletor[3];'); }
     s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', trecho);
   };
