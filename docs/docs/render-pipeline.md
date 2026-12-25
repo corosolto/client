@@ -23,7 +23,7 @@ mesmos passes. O mapa só escolhe céu, sol e, quando precisa, um ajuste em `POR
 | 4 | Quadro acumulado | `luz-de-tela.js` | Suavização temporal e, na saída, borrão de movimento da câmera |
 | 5 | Olho | `luz-de-tela.js` | Mede a claridade na placa e puxa a exposição devagar |
 | 6 | Mão e arma | `bloom.js` | Entram depois do quadro acumulado: nunca borram nem deixam rastro |
-| 7 | Brilho, tom, borda da arma | `bloom.js` | Bloom, curva AgX, contraste e cor, e suavização só nos pontos da arma |
+| 7 | Brilho, tom, borda da arma | `bloom.js` | Bloom, curva AgX, contraste e cor, suavização só nos pontos da arma e, com a luneta no olho, a arma fora de foco |
 
 ## A luz assada
 
@@ -56,6 +56,7 @@ Serve para comparar antes e depois na mesma página e para achar a culpada de um
 | `?taa=0` | Quadro acumulado e borrão |
 | `?borrao=0` | Só o borrão de movimento |
 | `?olho=0` | Exposição automática |
+| `?foco=0` | Desfoque da arma com a luneta no olho |
 | `?lg=nome:valor,…` | Ajusta um número da luz assada (`sol`, `ceu`, `rebote`, `piso`, `luzes`, `cinza`, …) |
 | `?lt=nome:valor,…` | Ajusta um número da luz de tela (`ao`, `contato`, `ar`, `espelho`, …) |
 

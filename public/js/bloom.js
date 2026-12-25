@@ -674,12 +674,14 @@ const AA_SHARPEN = {
     uTime: { value: 0 },
     tArma: { value: null },
     uSoArma: { value: 0 },
+    uFoco: { value: new THREE.Vector4(0, 0, 1, 0) },   // centro e raio da lente na tela; quanto a arma saiu de foco
   },
   vertexShader: SSAO_VERT,
   fragmentShader: /* glsl */`
     uniform sampler2D tDiffuse;
     uniform sampler2D tArma;
     uniform float uSoArma;
+    uniform vec4 uFoco;
     uniform vec2 uTexel;
     uniform vec3 uAa;
     uniform float uTime;
@@ -692,6 +694,15 @@ const AA_SHARPEN = {
     }
     // a mão e a arma entram depois do quadro acumulado: a profundidade delas diz onde alisar
     float naArma( vec2 uv ) { return step( texture2D( tArma, uv ).x, 0.99999 ); }
+    // com a luneta no olho, ocular, arma e mão ficam a um palmo: saem de foco; a lente e o cenário, não
+    float foraDaLente( vec2 uv ) { return step( uFoco.z, length( ( uv * 2.0 - 1.0 ) * vec2( uTexel.y / uTexel.x, 1.0 ) - uFoco.xy ) ); }
+    float perto( vec2 uv ) { return naArma( uv ) * foraDaLente( uv ); }
+    vec3 desfoca( vec3 c ) {
+      vec2 r = vec2( uTexel.x / uTexel.y, 1.0 ) * 0.009 * uFoco.w;
+      if ( foraDaLente( vUv ) < 0.5 || perto( vUv ) + perto( vUv + r ) + perto( vUv - r ) + perto( vUv + vec2( r.x, - r.y ) ) + perto( vUv + vec2( - r.x, r.y ) ) < 0.5 ) return c;
+      vec3 s = c; for ( int i = 0; i < 24; i++ ) { float a = float( i ) * 2.3999632; vec2 uv = vUv + r * sqrt( ( float( i ) + 0.5 ) / 24.0 ) * vec2( cos( a ), sin( a ) ); s += mix( c, texture2D( tDiffuse, uv ).rgb, perto( uv ) ); }
+      return s / 25.0;
+    }
     void main() {
       vec2 rcp = uTexel;
       vec3 rgbNW = texture2D( tDiffuse, vUv + vec2( -1.0, -1.0 ) * rcp ).rgb;
@@ -721,6 +732,7 @@ const AA_SHARPEN = {
         vec3 blur = ( rgbNW + rgbNE + rgbSW + rgbSE ) * 0.25;
         col = clamp( col + ( col - blur ) * uAa.y, 0.0, 1.0 );
       }
+      if ( uFoco.w > 0.001 ) col = desfoca( col );
       if ( uAa.z > 0.0005 ) {
         float g = owHash12( gl_FragCoord.xy + uTime * 137.13 ) - 0.5;
         float g2 = owHash12( gl_FragCoord.xy * 1.7 - uTime * 71.3 ) - 0.5;
@@ -1059,6 +1071,8 @@ export function enableLightBloom(renderer, opts = {}) {
   const liberadas = new WeakSet();
   // a luneta é outra câmera na mesma cena: sem ligar a luz assada a lente mostraria um mundo mais escuro
   const noAlvo = (scene, camera) => { const lg = scene.isScene ? scene.userData.__lg : null; lg?.liga(); rawRender(scene, camera); lg?.desliga(); };
+  const focoOn = qp.get('foco') !== '0';
+  const focaLente = (foco, mira) => { const u = focoOn && mira?.lente?.material.uniforms, f = mira?.f || 0; if (u) foco.set(u.centro.value.x, u.centro.value.y, u.raio.value, f * f * (3 - 2 * f)); else foco.w = 0; };
   const patched = (scene, camera) => {
     // Pós só para cena desenhada na tela: o PMREM do IBL desenha Mesh no próprio render target.
     if (!scene.isScene || renderer.getRenderTarget() !== null) return noAlvo(scene, camera);
@@ -1074,6 +1088,7 @@ export function enableLightBloom(renderer, opts = {}) {
     if (cp._taa) { if (cp._taa.enabled !== _pos.temporal) cp._taa.tem = false; cp._taa.enabled = _pos.temporal; cp._taa.borra = borrao && _pos.borrao; }
     if (cp._aa) { cp._aa.enabled = _pos.aa; cp._aa.uniforms.uSoArma.value = aaOn && !cp._taa?.enabled ? 0 : 1; }
     if (cp._charmask) cp._charmask.enabled = _pos.charmask;
+    if (cp._aa) focaLente(cp._aa.uniforms.uFoco.value, scene.userData.mira);
     cp._time = (cp._time || 0) + 1 / 60;
     if (cp._composite) cp._composite.uniforms.uLens.value.w = cp._time;
     if (cp._aa) cp._aa.uniforms.uTime.value = cp._time;
