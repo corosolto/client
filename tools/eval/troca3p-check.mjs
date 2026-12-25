@@ -5,7 +5,8 @@
      (captura de quem pega o fuzil nas costas): a 0,11 da duração a mão passa pelo quadril, a 0,28 ela pega a arma. Corte: metade da distância
      entre os dois lugares no mesmo corpo, para a mão estar em um e não no outro.
    - TR2 nada salta: mão, cotovelo, cabeça e pé mudam de velocidade em até 12 cm por quadro, o corte e a conta de PC6 (porte-curto-check.mjs).
-     Antes da troca nova, de 18 a 93 cm em nove trocas, em mandrake, padati e lobisomem.
+     Antes da troca nova, de 18 a 93 cm em nove trocas, em mandrake, padati e lobisomem. Barbudo está aqui pela
+     clavícula rolada dos políticos e das skins.
    - TR3 arma à vista está na mão: a origem dela fica a até 1 cm de onde fica na pose parada, e o giro em relação à mão, a até 5°.
    - TR4 quando o jogo libera o tiro (`drawUntil`), a arma nova já está na pose: as duas mãos a até 1 cm do que fazem nos 2 s seguintes e o cano a até 3° (PT1).
    - TR5 a arma nova só sobe: depois que ela aparece, a mão direita não se afasta mais de 1 cm da pose parada.
@@ -15,14 +16,16 @@
    - TR9 granada (mandrake): sai do quadril e volta para ele, e a arma vai ao lugar dela, pelo mesmo corte de TR1 e TR2; também quando quem segura a
      granada pede outra arma, ou acabou de jogar (a 0,17 s; antes disso o que corre é o próprio arremesso, 19 cm sem troca nenhuma).
      A última granada, jogada, não reaparece na mão. Quem guarda a granada e atira tem a arma na mão em até 0,11 s, o tempo de antes desta troca.
-   - TR10 trocar no meio da recarga, a 0,33, 0,75 e 1,17 s dela, não salta (TR2). Antes, a mão que levava o pente pulava 44 cm em um quadro. */
+   - TR10 trocar no meio da recarga, a 0,33, 0,75 e 1,17 s dela, não salta (TR2). Antes, a mão que levava o pente pulava 44 cm em um quadro.
+     Barbudo fica fora daqui: a recarga dele ainda é o clipe cru, com a clavícula do esqueleto padrão (16,6 cm; antes do conserto, 66,7). */
 import fs from 'node:fs'; import path from 'node:path'; import { spawnSync } from 'node:child_process';
 const GLB = 'glbchars.js', TROCA = 'troca3p.js', JOGO = 'game.js', REDE = 'netgame.js', GRANADA = 'porte-granada.js', G = 180 / Math.PI, DT = 1 / 60;
 const MUTANTES = {
   'troca-seca': ['TR1', JOGO, "this.playerTP.ctrl?.guardaArma?.(perfilArma(w).saque)) return;", 'false) return;'],
-  'tudo-nas-costas': ['TR1', TROCA, "ONE_HANDED.has(arma) ? 'coldre' : 'costas'", "'costas'"],
+  'tudo-nas-costas': ['TR1', TROCA, 'ONE_HANDED.has(c.weaponId) ? coldre : costas', 'costas'],
   'nova-antes-da-hora': ['TR1', TROCA, 'this._some(s.t < s.alcanca)', 'this._some(false)'],
   'nasce-parado': ['TR2', TROCA, '{ q.copy(de); if (braco)', '{ if (braco)'],
+  'clavicula-do-clipe': ['TR2', TROCA, 'this.lugar = lugaresDe(ctrl.model);', 'this.lugar = LUGAR;', 'barbudo'],
   'arma-no-ar': ['TR3', TROCA, 'if (m && !this.ctrl.emotando) m.visible = !sim;', 'if (m && !this.ctrl.emotando) { m.visible = !sim; if (sim) this.ctrl.group.attach(m); }'],
   'saque-lento': ['TR4', TROCA, 'saque * (1 - GUARDA - ALCANCA)', 'saque'],
   'mao-recua': ['TR5', TROCA, 'alcance = (x) => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t);', 'alcance = (x) => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t) - 0.3 * Math.sin(Math.PI * t) ** 2 * (t < 0.5);', 'padati'],
@@ -88,7 +91,7 @@ function sobe(l, chega, livre, txt, sufixo = '') { const fim = l[livre]; let m =
 function pronta(l, livre, txt, n = 'TR4') { const x = l[livre], resto = l.slice(livre + 15); for (const o of ['RightHand', 'LeftHand']) { const f = Math.min(...resto.map((y) => y.o[o].distanceTo(x.o[o]))); anota(n, f, `${txt}: ${o} a ${f.toFixed(1)} cm da pose parada quando o tiro libera`); }
   anota(`${n}c`, x.naMao.cano.angleTo(resto.at(-1).naMao.cano) * G, `${txt}: cano a ${(x.naMao.cano.angleTo(resto.at(-1).naMao.cano) * G).toFixed(1)}° da pose parada`); }
 
-const CASOS = { mandrake: [['ak', 'pistol'], ['pistol', 'ak'], ['ak', 'knife'], ['knife', 'ak'], ['awp', 'pistol'], ['mp5', 'ak']], padati: [['ak', 'pistol'], ['pistol', 'ak']], lobisomem: [['ak', 'knife'], ['knife', 'awp']] }, so = process.argv.find((a) => a.startsWith('--caso='))?.slice(7);
+const CASOS = { mandrake: [['ak', 'pistol'], ['pistol', 'ak'], ['ak', 'knife'], ['knife', 'ak'], ['awp', 'pistol'], ['mp5', 'ak']], padati: [['ak', 'pistol'], ['pistol', 'ak']], lobisomem: [['ak', 'knife'], ['knife', 'awp']], barbudo: [['ak', 'knife']] }, so = process.argv.find((a) => a.startsWith('--caso='))?.slice(7);
 for (const [id, trocas] of Object.entries(CASOS)) { if (so && so !== id) continue;
   await GC.preloadCharacterAssets([id], { weapons: [...new Set(trocas.flat())] }); await GC.carregaTroca?.(); H.seedRandom(12345); const def = CHARACTERS.find((x) => x.id === id);
   const jogo = new Game({ renderer: H.renderer, textures: H.initTextures(), sfx: H.sfx, settings: { bots: 1, allyBots: 0, enemyBots: 1, quality: 'low', difficulty: 'normal', sens: 1 }, playerCharId: id, playerTeam: 'E', playerFaction: def.team, enemyFaction: 'B', nickname: 'SIM', mapId: 'posto_treta', testMode: true, matchRoster: { allyDefs: [], enemyDefs: [def] }, onQuit() {}, onMatchEnd() {} });
@@ -103,7 +106,7 @@ for (const [id, trocas] of Object.entries(CASOS)) { if (so && so !== id) continu
     for (const q of [10, 25]) { const { l } = await jogador(jogo, a, [[-60, 'frag'], [-q, 'joga'], [0, outra]], 0, 90), s = salto(l); anota('TR2g', s[0], `${id} com ${a}, joga a granada e pede a ${outra}: ${s[1]}`); }
     for (const t of [[[0, 'joga']], [[0, 'joga'], [10, outra]]]) { const { l } = await jogador(jogo, a, [[-60, 'frag'], ...t], 0, 120); anota('TR9v', l.slice(4).filter((x) => x.arma === 'granada').length, `${id} com ${a}: a granada jogada aparece na mão em ${l.slice(4).filter((x) => x.arma === 'granada').length} quadros`); }
     { const { l } = await jogador(jogo, a, [[-60, 'frag'], [0, 'guarda'], [1, 'tiro']], 0, 60), i = l.findIndex((x, n) => n > 3 && x.arma === a && x.ve) - 4; anota('TR9t', i < 0 ? Infinity : i * DT, `${id}: guarda a granada e atira, a ${a} está na mão ${(i * DT).toFixed(2)} s depois`); } }
-  for (const [a, b] of trocas) if (a !== 'knife') { const txt = `${id} ${a} recarregando→${b}`; for (const q of [20, 45, 70]) { const { l } = await jogador(jogo, a, [[-q, 'recarga'], [0, b]], 0, 60); const s = salto(l); anota('TR2c', s[0], `${txt}: ${s[1]}`); } }
+  for (const [a, b] of trocas) if (a !== 'knife' && id !== 'barbudo') { const txt = `${id} ${a} recarregando→${b}`; for (const q of [20, 45, 70]) { const { l } = await jogador(jogo, a, [[-q, 'recarga'], [0, b]], 0, 60); const s = salto(l); anota('TR2c', s[0], `${txt}: ${s[1]}`); } }
   /* o mesmo corpo como jogador remoto */
   const mp = makeNetcode(jogo, { meta: { snapshotHz: 20, events: true }, events: [], yourEnt: 1, startPing() {}, stopPing() {}, sendInput: () => 0 }), bot = jogo.bots[0]; clearInterval(mp._nsTimer); mp._nsTimer = null; let agora = 1000, tick = 0; mp._now = () => agora; mp._netMap.set(2, bot); bot._remote = 2; bot.alive = true;
   for (const [a, b] of trocas) { const txt = `${id} remoto ${a}→${b}`, manda = (w) => { mp.net.snap = { tick: ++tick, t: agora / 1000, state: 'live', ents: [{ id: 2, name: 'R', team: 'B', bot: false, alive: true, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, hp: 100, weapon: w, k: 0, d: 0, reloadIn: 0 }] }; mp.applySnapshot(); };
