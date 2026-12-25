@@ -14,12 +14,26 @@ const LUGAR = {
     [-0.5795, -0.3738, 0.5238, -0.5002], [-0.4515, -0.1516, -0.1142, -0.8719], [-0.0163, -0.0202, 0.2664, 0.9635], [0.0116, 0.0868, 0.003, 0.9962]],
 };
 for (const k in LUGAR) LUGAR[k] = new Map(LUGAR[k].map((q, i) => [BRACOS[i], new THREE.Quaternion().fromArray(q).normalize()]));
-const lugarDe = (arma) => LUGAR[ONE_HANDED.has(arma) ? 'coldre' : 'costas'];
+// giro de origem das clavículas contra a coluna em mst.glb, o esqueleto do clipe
+const CLAVICULA = { Left: [0.4662, 0.4669, -0.5294, 0.5333], Right: [0.4662, -0.4669, 0.534, 0.5287] }, ROLADA = 60 * Math.PI / 180;
+
+/* Nos políticos e em quase toda skin a clavícula nasceu rolada no próprio eixo (87 a 174°; no resto do elenco, até 36). Neles o lugar leva o
+   mesmo rolo e o braço o desconta: a mão vai ao mesmo ponto, sem dar a volta por cima da cabeça. */
+function lugaresDe(model) {
+  let malha = null; model.traverse((o) => { if (o.isSkinnedMesh && !malha) malha = o; }); const { bones = [], boneInverses } = malha?.skeleton || {}, L = { ...LUGAR };
+  const origem = (b) => { const q = new THREE.Quaternion(); boneInverses[bones.indexOf(b)].clone().invert().decompose(new THREE.Vector3(), q, new THREE.Vector3()); return q; };
+  for (const lado in CLAVICULA) {
+    const osso = bones.find((b) => b.name === `${lado}Shoulder`); if (!bones.includes(osso?.parent)) continue;
+    const rolo = new THREE.Quaternion().fromArray(CLAVICULA[lado]).invert().multiply(origem(osso.parent).invert().multiply(origem(osso))); rolo.set(0, rolo.y, 0, rolo.w).normalize();
+    if (2 * Math.acos(Math.min(1, Math.abs(rolo.w))) > ROLADA) for (const k in L) L[k] = new Map(L[k]).set(osso.name, L[k].get(osso.name).clone().multiply(rolo)).set(`${lado}Arm`, rolo.clone().invert().multiply(L[k].get(`${lado}Arm`)));
+  }
+  return L;
+}
 const _q = new THREE.Quaternion(), alcance = (x) => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
 
 export class Troca3P {
   constructor(ctrl) {
-    this.ctrl = ctrl; this.ossos = []; this.k = 0; this.pede = false; this.dur = 0; this.saque = null; this.passagem = null; this.mexeu = false; const vistos = new Set();
+    this.ctrl = ctrl; this.ossos = []; this.k = 0; this.pede = false; this.dur = 0; this.saque = null; this.passagem = null; this.mexeu = false; this.lugar = lugaresDe(ctrl.model); const vistos = new Set();
     ctrl.model.traverse((o) => { if (o.isBone && !vistos.has(o.name)) { vistos.add(o.name); this.ossos.push({ osso: o, vivo: new THREE.Quaternion(), visto: new THREE.Quaternion(), braco: BRACOS.includes(o.name) }); } });
     this.quadril = this.ossos.find(({ osso }) => osso.name === 'Hips')?.osso || null; this.vivo = { quadril: new THREE.Vector3(), y: 0 }; this.visto = { quadril: new THREE.Vector3(), y: 0 };
   }
@@ -75,11 +89,11 @@ export class Troca3P {
     if (s?.nasce && s.t < s.alcanca) this._assenta(s);
     this.mexeu = true; for (const x of this.ossos) x.vivo.copy(x.osso.quaternion);
     if (this.quadril) this.vivo.quadril.copy(this.quadril.position); this.vivo.y = c.model.position.y;
-    const meu = lugarDe(c.weaponId), guarda = Math.max(alcance(this.k), p?.peso || 0), ida = s?.alcanca ? alcance(s.t / s.alcanca) : 0, volta = s ? alcance((s.t - s.alcanca) / s.dur) : 1, resto = s ? alcance(s.t / Math.max(PERNA_S, s.dur)) : 1;
+    const { coldre, costas } = this.lugar, meu = ONE_HANDED.has(c.weaponId) ? coldre : costas, guarda = Math.max(alcance(this.k), p?.peso || 0), ida = s?.alcanca ? alcance(s.t / s.alcanca) : 0, volta = s ? alcance((s.t - s.alcanca) / s.dur) : 1, resto = s ? alcance(s.t / Math.max(PERNA_S, s.dur)) : 1;
     for (const { osso, vivo, visto, braco } of this.ossos) {
       const q = osso.quaternion, de = s?.de.get(osso.name);
       if (de) { q.copy(de); if (braco) q.slerp(meu.get(osso.name), ida); q.slerp(vivo, braco ? volta : resto); }
-      if (braco && guarda) q.slerp(_q.copy(meu.get(osso.name)).slerp(LUGAR.coldre.get(osso.name), p?.cinto || 0), guarda);
+      if (braco && guarda) q.slerp(_q.copy(meu.get(osso.name)).slerp(coldre.get(osso.name), p?.cinto || 0), guarda);
       visto.copy(q);
     }
     if (s) {

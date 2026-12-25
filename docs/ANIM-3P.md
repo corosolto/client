@@ -241,6 +241,8 @@ Antes o corpo era refeito com a arma nova no mesmo quadro: a velha sumia na fren
   está vazia (`ALCANCA`) ele assenta: sem cruzar clipe e sem rampa do porte.
 - **Sacar:** a mão sai do lugar da arma nova já com ela e chega à pose quando `drawUntil` libera o tiro.
 - **Lugares:** dois quadros do clipe `draw_rifle` de `extras.glb`. O gesto inteiro não serve: dura mais que o saque do jogo.
+  O clipe é do esqueleto de `mst.glb`. Nos políticos e em quase toda skin a clavícula nasceu rolada (87 a 174°), e o braço dava
+  a volta por cima da cabeça; neles o lugar leva o rolo do próprio corpo.
 - **Outros jogadores:** `netgame.js` pede a troca a cada quadro, não a cada snapshot. Bot do jogo local troca na hora.
 - **Granada** (mandrake): a mesma camada leva a mão ao lugar da arma e dali ao quadril, de onde a granada sai e para onde volta.
 - **Recarga cancelada:** a pose sai em 0,2 s em vez de cair no mesmo quadro; o relógio e o pente caem na hora, como antes.
