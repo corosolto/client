@@ -257,6 +257,7 @@ const _adsForward = new THREE.Vector3();
 const _ADS_AXIS = new THREE.Vector3(0, 0, -1);
 const _ADS_ROLL = new THREE.Vector3(0, 0, 1);
 const _adsRoll = new THREE.Quaternion();
+const _arco = new THREE.Euler();
 // Alguns clipes devolvem a peça escondida à pose de bind no último quadro, e o fade do idle a
 // arrasta pela tela. Se um osso salta para longe do repouso, o clipe inteiro segura o quadro anterior.
 const SALTO_FINAL_CM = 15;
@@ -930,6 +931,15 @@ export class AuthoredViewModels {
       active.mount.rotation.x += adsConfig.rotDeg[0] * DEG2RAD * ads;
       active.mount.rotation.y += adsConfig.rotDeg[1] * DEG2RAD * ads;
       active.mount.rotation.z += adsConfig.rotDeg[2] * DEG2RAD * ads;
+    }
+    if (ctx.arco && ads > 0.001) {   // mira de ferro: a arma passa de lado em volta da alça e chega reta
+      active.mount.updateWorldMatrix(true, true);
+      const alca = mintPointScene(active.adsSockets ? { sockets: active.adsSockets } : active, 'sight');
+      if (alca) {
+        _adsQuat.setFromEuler(_arco.set(...ctx.arco));
+        active.mount.position.sub(alca).applyQuaternion(_adsQuat).add(alca);
+        active.mount.quaternion.premultiply(_adsQuat);
+      }
     }
     // LOCOMOTION 1P: aditivo sobre frame∘draw∘recoil∘ADS; o envelope (1-ADS) também
     // no sway garante zero EXATO no ADS cheio — molas do rig são assintóticas.
