@@ -22,7 +22,7 @@ const SALAS = [{ onde: [0, 7.4, 92], forca: 90, raio: 34 }, { onde: [0, 6.6, -88
 /* Fita de luz no pé do muro: sem ela o granito some no escuro, e quem encosta nele some junto. */
 const FITA = { sobra: 2.6, ganho: 5 };
 /* Spot de jardim no canteiro: sem ele o jogador escuro some na frente da cerca viva. */
-const CERCA = { forca: 1.05, y0: 0.55, alcance: 0.75, passo: 2.6 };
+const CERCA = { cor: [1, 0.72, 0.62], forca: 0.85, y0: 0.55, alcance: 0.75, passo: 2.6 };
 const POSTE = { altura: 8.9, braco: 0.55, raio: 20, ganho: 26 };
 
 const mundo = (s) => {
@@ -106,7 +106,7 @@ export function luzesDaNoite(kit, root, { postes, muros, alturaEm }) {
   };
   return {
     acende(id, grupo) { grupo.traverse((o) => { if (o.isMesh && (!o.isInstancedMesh || FACHADAS[id]?.repetida)) o.material = veste(id, o.material); }); },
-    cerca(base) { const m = comLuz(base, LAVA, QUENTE.map((c) => c * CERCA.forca), [CERCA.y0, CERCA.alcance, CERCA.passo]); lixo.push(() => m.dispose()); return m; },
+    cerca(base) { const m = comLuz(base, LAVA, CERCA.cor.map((c) => c * CERCA.forca), [CERCA.y0, CERCA.alcance, CERCA.passo]); lixo.push(() => m.dispose()); return m; },
     /* Balcão e parede de volume moram na sala: sem isto ficavam azuis ao lado do mármore aceso. */
     volume(lugar, pano) { const id = lugar.replace('respawn-', ''); return FACHADAS[id] ? { ...pano, chave: `${pano.chave}-${lugar}`, mat: veste(id, pano.mat) } : pano; },
     desfaz() { for (const d of lixo.splice(0)) d(); },
