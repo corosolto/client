@@ -22,7 +22,7 @@ export const TEAM_HANDS = Object.freeze({
 // Neutro = base da fábrica (braco-coro-ak.json): luva e manga Mandrake da AK aprovada, em sRGB.
 const NEUTRAL_HANDS = Object.freeze({ id: 'neutral', glove: '#242f38', sleeve: '#243c4d', accent: '#797d80', motif: 'plain', fingerless: false });
 export const teamHandStyle = (faction, gloveSkinId = null) => gloveSkinStyle(gloveSkinId) || TEAM_HANDS[faction] || NEUTRAL_HANDS;
-export const HAND_ATLAS_VERSION = 'team-hands-10';
+export const HAND_ATLAS_VERSION = 'team-hands-12';
 
 // Rig A (AK golden), L (faca), K (SK_Arms_Mono): docs/reports/VM-MAOS-POR-TIME.md.
 // O GLTFLoader tira os pontos dos nomes de osso (hand.R_metarig → handR_metarig).
@@ -68,8 +68,7 @@ export function applyTeamHandMaterial(material, profile, layout) {
   // Os atlas têm UVs distintos; só a identidade é comum. Não colar UV de um rig no outro.
   if (typeof document !== 'undefined' && !(typeof process !== 'undefined' && process.versions?.node)) {
     if (!maps.has(key)) {
-      const colorVersion = key === 'pistol/glove-E' ? 'team-hands-11' : HAND_ATLAS_VERSION;
-      const map = new THREE.TextureLoader().load(`/models/viewmodels/coro/hands/${key}.webp?v=${colorVersion}`, undefined, undefined,
+      const map = new THREE.TextureLoader().load(`/models/viewmodels/coro/hands/${key}.webp?v=${HAND_ATLAS_VERSION}`, undefined, undefined,
         (error) => console.error(`[viewmodel-hands] ${key}`, error));
       map.flipY = false;
       map.colorSpace = THREE.SRGBColorSpace;
