@@ -30,6 +30,10 @@ export function extendMapSoundscapes(manifest) {
   if(!Object.hasOwn(maps,'praca_poderes_hd')&&maps.praca_poderes) {
     maps.praca_poderes_hd=structuredClone(maps.praca_poderes);changed=true;
   }
+  if(!Object.hasOwn(maps,'lisboa_rossio')) {
+    const donor=maps.praca_poderes||maps.parque_treta;
+    if(donor){maps.lisboa_rossio=structuredClone(donor);changed=true;}
+  }
   return changed;
 }
 

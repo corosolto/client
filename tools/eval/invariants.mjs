@@ -92,7 +92,7 @@ const GRUPOS_MAPAS = {
   'mapas-oeste': ['parque_treta', 'velho_oeste', 'operacao_flavio', 'penitenciaria', 'praca_poderes_hd'],
   'mapas-invasao': ['invasao_javaporcos'],
   'mapas-rural': ['distrito_rural'],
-  'mapas-vila': ['vila_da_mata'],
+  'mapas-vila': ['vila_da_mata', 'lisboa_rossio'],
 };
 const FAMILIAS = ['fonte', 'vm', 'bots', 'bots-base', 'bots-duelo', 'bots-diagnostico', 'bots-mount', 'chars-mat', 'mapas', ...Object.keys(GRUPOS_MAPAS)];
 const mapasAgrupados = Object.values(GRUPOS_MAPAS).flat();

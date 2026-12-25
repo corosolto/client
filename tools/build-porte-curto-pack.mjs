@@ -58,7 +58,7 @@ function corpo(b, bracos, { peito: [lado, frente, tomba = 0], rosto: [altura, vi
   b.orienta('RightShoulder', gira(V(0, 0, 1), -od).multiply(b.rot('RightShoulder'))); b.orienta('LeftShoulder', gira(V(0, 0, 1), oe).multiply(b.rot('LeftShoulder')));
 }
 const peito = (b, l) => b.pos('Spine').add(cm(l));
-const pior = {}, nota = (nome, lado, r) => { const p = pior[`${nome} ${lado}`] ||= { dobra: 0, falta: -9 }; p.dobra = Math.max(p.dobra, r.dobra); p.falta = Math.max(p.falta, r.falta * 100); };
+const pior = {}, nota = (nome, lado, r) => { const p = pior[`${nome} ${lado}`] ||= { dobra: 0, falta: -9, giro: [999, -999] }; p.giro = [Math.min(p.giro[0], r.giro), Math.max(p.giro[1], r.giro)]; p.dobra = Math.max(p.dobra, r.dobra); p.falta = Math.max(p.falta, r.falta * 100); };
 /* Um braço: preso à arma (`arma` = [altura, lado, rolo] do cano) ou solto (`dedos`, `palma`), com o punho ou a origem da arma `em` cm do peito. */
 function braco(nome, b, lado, d, pega) {
   const r = d.arma ? b.segura(arma(...d.arma), peito(b, d.em), pega.direita, d.op) : b.braco(lado, peito(b, d.em), maoCom(d.dedos, d.palma), d.op);
@@ -76,8 +76,9 @@ function parada(nome, clipe, p, pega, folego = 1) {
 /* PISTOLA (aprovadas/mandrake-pistola-*.png). Parado e andando: as duas mãos na altura da cintura, cano para o chão à frente.
    Mirando: braços quase esticados, alça na altura do olho. */
 const P = PEGAS.pistol;
-const BAIXO = { peito: [-8, 3], rosto: [ROSTO.baixo, 0], D: { arma: [-42, 12, 0], em: [-1, -31, 27], op: { abre: 0.07 } }, opE: { abre: 0.07 } };
-const MIRA = { peito: [-10, 5], rosto: [ROSTO.mira, 0, 3], ombros: [3, 3], D: { arma: [0, 0, 0], em: [-3, 7.5, 50], op: { abre: 0.07, alto: 1 } }, opE: { abre: 0.05, alto: 1 } };
+const FORA = [15, 60];   // graus: cotovelo para baixo e para fora, do lado do colete como nas pranchas
+const BAIXO = { peito: [-8, 3], rosto: [ROSTO.baixo, 0], D: { arma: [-45, 35, 0], em: [-4, -36, 35], op: { abre: 0.07, setor: FORA } }, opE: { abre: 0.07, setor: FORA } };
+const MIRA = { peito: [-15, 5], rosto: [ROSTO.mira, 0, 3], ombros: [8, 8], D: { arma: [0, 0, -6], em: [-5, 7.5, 50], op: { abre: 0.07, alto: 1, setor: [60, 80] } }, opE: { abre: 0.05, alto: 1, setor: [60, 85] } };
 parada('pistola_baixo', CLIPES.pistola, BAIXO, P);
 parada('pistola_mira', CLIPES.pistola, MIRA, P, 0.3);
 
@@ -105,18 +106,18 @@ const mist = (a, b, k) => Object.fromEntries(Object.keys(a).map((n) => [n, mistu
 
 /* RECARGA (aprovadas/mandrake-pistola-recarregando.png): a pistola sobe para perto do rosto com o cano para cima; a mão esquerda
    puxa o pente, vai à cintura, volta com outro e encaixa. */
-const R0 = { peito: [-8, 3, 0], arma: [-42, 12, 0], em: [-1, -31, 27] };
-const R1 = { peito: [-6, 3, 0], arma: [40, 30, 12], em: [5, -2, 30] };
-const RECARGA = [[0, R0], [0.26, R1], [0.36, { ...R1, em: [5, -0.5, 30] }], [0.5, R1], [0.74, { ...R1, peito: [0, 3, 2] }], [1.12, R1], [1.24, { ...R1, em: [5, -3, 30] }], [1.32, { ...R1, em: [5, 0, 30] }], [1.6, R0]];
+const R0 = { peito: [-8, 3, 0], arma: BAIXO.D.arma, em: BAIXO.D.em };
+const R1 = { peito: [-6, 3, 0], arma: [40, 25, -5], em: [-6, -3, 34] };
+const RECARGA = [[0, R0], [0.26, R1], [0.36, { ...R1, em: [-6, -1.5, 34] }], [0.5, R1], [0.74, { ...R1, peito: [0, 3, 2] }], [1.12, R1], [1.24, { ...R1, em: [-6, -4, 34] }], [1.32, { ...R1, em: [-6, -1, 34] }], [1.6, R0]];
 const CINTURA = V(0.17, 0.86, 0.12), MAO_CINTURA = maoCom([-0.1, -0.85, 0.5], [-0.95, 0.1, -0.05]);
 {
   const b = boneco(), m = {}, eixo = V(...P.pente.eixo).normalize();
   grava('pistola_recarga', b, BATIDAS_CURTA.total, [...TRONCO, ...BRACOS], (t) => {
-    const p = mist(...entre(RECARGA, t)); corpo(b, CLIPES.pistola, { ...p, rosto: rostoNaRecarga(t) }); braco('pistola_recarga', b, 'Right', { arma: p.arma, em: p.em, op: { abre: 0.08 } }, P);
+    const p = mist(...entre(RECARGA, t)); corpo(b, CLIPES.pistola, { ...p, rosto: rostoNaRecarga(t) }); braco('pistola_recarga', b, 'Right', { arma: p.arma, em: p.em, op: { abre: 0.08, setor: FORA } }, P);
     maoNaRecarga(t, m, BATIDAS_CURTA, PUXAO_CURTO_M);
     const { q, p: o } = b.gun, onde = cm(P.apoio.punho).lerp(cm(P.pente.punho).addScaledVector(eixo, m.puxa), m.pente).applyQuaternion(q).add(o).lerp(CINTURA, m.solto);
     const giro = q.clone().multiply(Q().set(...P.apoio.giro).normalize().slerp(Q().set(...P.pente.giro).normalize(), m.pente)).slerp(MAO_CINTURA, m.solto);
-    nota('pistola_recarga', 'Left', b.braco('Left', onde, giro, { abre: 0.09, fecha: 3 }));
+    nota('pistola_recarga', 'Left', b.braco('Left', onde, giro, { abre: 0.09, fecha: 3, setor: FORA }));
   }, 30);
 }
 
@@ -151,12 +152,12 @@ roteiro('faca_golpe', CLIPES.faca, GOLPE_S, [[0, F0], [0.11, { ...F0, peito: [-3
    solta à frente dela, no instante em que o jogo cria a granada. */
 const N = PEGAS.granada, S = ARREMESSO.total * ARREMESSO.solta, APONTA = punho([15, 6, 38], [[-0.1, 0.35, 0.95], [-0.6, -0.8, 0]]), RECOLHE = punho([18, -16, 20], [[-0.3, 0.6, 0.7], [-0.9, -0.2, 0.2]]);
 const G0 = { peito: [-10, 4, 0], rosto: [ROSTO.granada, 0, 0], D: punho([-16, -15, 19], [18, -10, 8], N), E: punho([14, -8, 27], [[-0.9, 0.2, 0.2], [-0.15, -0.5, -0.8]]) };
-parado('granada_baixo', CLIPES.faca, G0, op, op);
+parado('granada_baixo', CLIPES.faca, G0, { ...op, setor: FORA }, op);
 roteiro('granada_arremesso', CLIPES.faca, ARREMESSO.total, [[0, G0], [0.14, { ...G0, E: punho([22, -8, 25], [[-0.6, 0.5, 0.4], [-0.6, -0.3, -0.6]]) }],
   [0.42, { ...G0, peito: [-40, -4, 0], D: punho([-30, 14, -10], [[0.25, 0.85, -0.45], [0.35, 0.4, 0.85]]), E: APONTA }], [S, { ...G0, peito: [6, 8, 0], D: punho([-14, 24, 30], [[0.15, 0.6, 0.8], [0.1, -0.8, 0.6]]), E: RECOLHE }],
-  [S + 0.14, { ...G0, peito: [20, 14, 0], D: punho([2, -6, 38], [[0.35, -0.6, 0.72], [0.2, -0.75, -0.6]]), E: RECOLHE }], [ARREMESSO.total, G0]], { abre: 0.14, alto: 0.3 }, op);
+  [S + 0.14, { ...G0, peito: [20, 14, 0], D: punho([2, -6, 38], [[0.35, -0.6, 0.72], [0.2, -0.75, -0.6]]), E: RECOLHE }], [ARREMESSO.total, G0]], { abre: 0.14, alto: 0.3, setor: [FORA[0], 150] }, op);
 
-for (const [k, { dobra, falta }] of Object.entries(pior)) console.log(`${k.padEnd(24)} pulso até ${dobra.toFixed(0)}°, braço falta ${falta.toFixed(1)} cm`);
+for (const [k, { dobra, falta, giro }] of Object.entries(pior)) console.log(`${k.padEnd(24)} pulso até ${dobra.toFixed(0)}°, cotovelo ${giro.map((x) => x.toFixed(0)).join(' a ')}°, braço falta ${falta.toFixed(1)} cm`);
 { const b = boneco(); b.poe(PARADO, 0); console.log('referência (cm):', ['Spine', 'RightArm', 'RightForeArm', 'RightHand', 'Head', 'LeftArm'].map((o) => `${o} ${b.pos(o).toArray().map((x) => (x * 100).toFixed(0))}`).join(' | ')); }
 anim('respiro').dispose();
 await pack.doc.transform(prune(), unpartition());

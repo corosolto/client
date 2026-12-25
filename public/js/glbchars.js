@@ -275,7 +275,7 @@ function fontesDoPorte(pack = 'porte') {
 const fontesDoCurto = () => Promise.all([fontesDoPorte(), fontesDoPorte('porte-curto')]);
 // o resto do porte só desce com quem usa, para não pesar no boot; sem ele fica a postura antiga
 let _porte = null, _porteCarga = null;
-export const carregaPorte = () => (_porteCarga ??= Promise.all([import('./porte-curto.js'), import('./porte-granada.js'), import('./porte-passada.js'), import('./porte-encaixe.js')])
+export const carregaPorte = () => (_porteCarga ??= Promise.all([import('./porte-curto.js'), import('./porte-granada.js'), import('./porte-passada.js'), import('./porte-encaixe.js'), import('./porte-braco.js')])
   .then((m) => { _porte = Object.assign({}, ...m); }).catch((e) => { _porteCarga = null; console.warn('[porte3p] módulos indisponíveis', e); }));
 let _Troca = null, _trocaCarga = null;
 export const carregaTroca = () => (_trocaCarga ??= import('./troca3p.js').then((m) => { _Troca = m.Troca3P; }).catch((e) => { _trocaCarga = null; console.warn('[troca3p] módulo indisponível, fica o saque antigo', e); }));
@@ -1434,6 +1434,7 @@ export function buildCharacterModel(def, opts = {}) {
     const opcoes = { arma: opts.weaponId, vitrine: opts.preview === true, adapta: (n, clips, ref) => emoteClipDoCorpo(n, ctrl, clips, ref, n === 'sprint_rifle'),
       perna: (ref) => alturaQuadril(_emoteRepouso.get(ctrl.charId)) / alturaQuadril(ref) * model.scale.x };
     ctrl.porte = porteCurto ? new _porte.PorteCurto(ctrl, { ...opcoes, fontes: fontesDoCurto }) : new Porte3P(ctrl, { ...opcoes, encaixe: _porte.encaixe(opts.weaponId), fontes: () => fontesDoPorte() });
+    ctrl.bracos = new _porte.Bracos(ctrl);
     if (!opts.preview) ctrl.porteGranada = new _porte.PorteGranada(ctrl, { ...opcoes, fontes: () => fontesDoPorte('porte-curto') });
   }
   const palmFit = !skin && opts.weaponId === 'ak' && CHARACTER_PALM_FITS[def.id];
@@ -1843,7 +1844,7 @@ class CharController {
   // Recarga INTERROMPIDA (granada na mão, morte): o overlay cai no mesmo quadro — senão o
   // corpo 3P segue mergulhando atrás de um pente que ninguém está trocando.
   cancelReload() {
-    if (this._reloadDur > 0 && _Troca && !this.dead) (this.troca ??= new _Troca(this)).amacia(0.2);
+    if (this._reloadDur > 0 && _Troca && !this.dead) { this.bracos?.antes(); (this.troca ??= new _Troca(this)).amacia(0.2); }
     this._reloadT = 0; this._reloadDur = 0; this.reloadK = 0; this._reloadClip = false;
     if (this._upperName?.startsWith('reload_')) this._stopUpper();
   }
@@ -1856,7 +1857,7 @@ class CharController {
 
   // `velho`: o corpo que tinha a outra arma, de onde a pose e a passada continuam
   draw(velho = null, saque = 0) {
-    if (velho?.troca?.guardou && !velho.dead && !this.dead) { this._stopUpper(); (this.troca = new _Troca(this)).saca(velho.troca, saque); return; }
+    if (velho?.troca?.guardou && !velho.dead && !this.dead) { this._stopUpper(); (this.troca = new _Troca(this)).saca(velho.troca, saque); this.bracos?.herda(velho.bracos); return; }
     if (this.dead || this.lod >= 2 || this.weaponId === 'knife') return;
     if (this.oneHanded) { this._drawRequested = false; this._drawT = 0.32; return; }
     this._drawRequested = true;
@@ -2042,7 +2043,7 @@ class CharController {
   }
 
   update(dt, moving, hasTarget, speed = 0, back = false, lateral = 0) {
-    this.troca?.antes();
+    this.bracos?.antes(); this.troca?.antes();
     this.porte?.antes(hasTarget); this.porteGranada?.antes();
     if (this._strafePiloto) this._aplicaStrafePiloto();
     this._legsMoving = moving > 0.05;
@@ -2524,7 +2525,7 @@ class CharController {
       rArm.quaternion.premultiply(_stockElbow.setFromAxisAngle(_stockAxis, TIRADENTES_CARBINE_ELBOW));
       handBone.quaternion.copy(handBone.parent.getWorldQuaternion(_pq).invert().multiply(_stockWrist));
     }
-    this.troca?.depois(dt);
+    this.troca?.depois(dt); this.bracos?.depois(dt);
     /* Hitbox da cabeça sincronizada por ÚLTIMO: overlays de tronco/emote/recarga/morte
        mexem em ancestrais do Head DEPOIS do ponto onde ela era copiada (crítico 31/10, docs/visual-consistency/TP-WORLD.md). */
     if (this.headBone) {
