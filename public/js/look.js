@@ -110,7 +110,7 @@ const HORAS = {
       grade: { exposicao: 1.5, piso: 0.0042, expAces: 1.58 },
     },
     noite: {
-      sky: '/img/textures/sky_brasilia_hd_noite.webp', forcaCeu: 0.8, limiarBrilho: 0.5, franja: 0, abrigo: 0.42, eletrica: true,
+      sky: '/img/textures/sky_brasilia_hd_noite.webp', forcaCeu: 0.8, limiarBrilho: 0.5, franja: 0, abrigo: 0.42, eletrica: true, cinza: 0.85,
       zenite: 0x1b1e36, horizonte: 0x2a2832,
       sol: { cor: 0xa3bcff, i: 0.6, pos: [-70, 95, -60] },
       hemi: { ceu: 0xd0dffc, chao: 0x90afff, i: 0.113 },

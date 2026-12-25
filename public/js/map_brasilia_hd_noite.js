@@ -8,6 +8,7 @@ const FACHADAS = {
   congresso: { cor: NEUTRA, forca: 0.4, y0: 0, alcance: 46, passo: 0 }, 'casa-cha': { cor: QUENTE, forca: 0.5, y0: -2.2, alcance: 3, passo: 4 },
   panteao: { cor: NEUTRA, forca: 0.4, y0: 0, alcance: 14, passo: 0 }, 'museu-cidade': { cor: NEUTRA, forca: 0.45, y0: 0, alcance: 7, passo: 4 },
   pira: { cor: QUENTE, forca: 0.6, y0: 0, alcance: 8, passo: 0 }, mastro: { cor: NEUTRA, forca: 0.7, y0: 0, alcance: 40, passo: 0 },
+  barraca: { cor: QUENTE, forca: 0.2, y0: 0.3, alcance: 2.4, passo: 0, repetida: true },
   'muro-granito': { cor: QUENTE, forca: 2.6, y0: 0, alcance: 0.7, passo: 0, repetida: true },
 };
 /* Lavagem contínua achatava a escultura: aqui cada refletor tem lugar, e o relevo aparece pela direção da luz. [x, y, z, força] */
