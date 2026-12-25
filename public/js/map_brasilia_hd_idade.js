@@ -26,7 +26,8 @@ const GASTA = `#include <map_fragment>
   if (uPlacas.x > 0.0) {
     vec2 g = vMapUv * uPlacas.xy, passo = max(fwidth(g), 1e-4), d = abs(fract(g - 0.5) - 0.5), c = clamp((vec2(0.01) + 0.5 * passo - d) / passo, 0.0, 1.0) * min(vec2(0.02) / passo, 1.0);
     float pinta = smoothstep(0.58, 0.38, texture2D(tMancha, vec2(ao / 5.3 + 0.2, vPedra.y / 17.0)).r) * (0.35 + exp(-2.5 * (1.0 - fract(g.y))));
-    sujo += 0.55 * pinta; diffuseColor.rgb *= 1.0 + 0.4 * (dot(diffuseColor.rgb, vec3(0.3333)) / uPlacas.z - 1.0);
+    float cuia = smoothstep(0.03, 0.15, abs(nP.y)) * (1.0 - smoothstep(0.9, 0.97, abs(nP.y)));
+    sujo += 0.55 * pinta * (1.0 - 0.7 * cuia); diffuseColor.rgb *= 1.0 + mix(0.4, -0.55, cuia) * (dot(diffuseColor.rgb, vec3(0.3333)) / uPlacas.z - 1.0);
     diffuseColor.rgb *= 1.0 - 0.6 * max(c.x * 0.6, c.y) * smoothstep(0.008, 0.03, max(passo.x, passo.y));
   }
   #endif
