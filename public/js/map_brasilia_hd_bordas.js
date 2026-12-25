@@ -9,7 +9,14 @@ const caixa = (x0, x1, y0, y1, z0, z1) => new THREE.BoxGeometry(x1 - x0, y1 - y0
 /* Tufo seco e mato de folha larga no atlas `copa-cerrado`: u0, v0, u1, v1 e o lado em metros. */
 const CAPIM = [[0.5, 0.875, 0.625, 1, 0.34], [0.625, 0.875, 0.75, 1, 0.25]];
 
+const guiasDaRua = (lugares) => lugares.find((l) => l.id === 'vias').volumes.filter((v) => v.mat === 'baixo');
 export const canteirosDeGrama = (lugares) => lugares.find((l) => l.id === 'jardins').volumes.filter((v) => v.y1 > 0.04);
+
+/* A rua desenhada vai até a guia: a tabela para antes, e sobrava uma tira de calçada do lado de fora. */
+export const ruasAteAGuia = (lugares) => lugares.find((l) => l.id === 'vias').volumes.filter((v) => v.mat === 'asfalto').map((v) => {
+  if (v.x1 - v.x0 < v.z1 - v.z0) return v; const guias = guiasDaRua(lugares);
+  return { ...v, z0: Math.max(...guias.filter((g) => g.z1 <= v.z0).map((g) => g.z1)), z1: Math.min(...guias.filter((g) => g.z0 >= v.z1).map((g) => g.z0)) };
+});
 
 export function meioFio(canteiros, metros) {
   const partes = canteiros.flatMap(({ x0, x1, z0, z1, y1 }) => [
