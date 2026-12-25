@@ -1040,13 +1040,11 @@ export function enableLightBloom(renderer, opts = {}) {
   };
 
   const liberadas = new WeakSet();
+  // a luneta é outra câmera na mesma cena: sem ligar a luz assada a lente mostraria um mundo mais escuro
+  const noAlvo = (scene, camera) => { const lg = scene.isScene ? scene.userData.__lg : null; lg?.liga(); rawRender(scene, camera); lg?.desliga(); };
   const patched = (scene, camera) => {
     // Pós só para cena desenhada na tela: o PMREM do IBL desenha Mesh no próprio render target.
-    if (!scene.isScene || renderer.getRenderTarget() !== null) {
-      // a luneta é outra câmera na mesma cena: sem ligar a luz assada a lente mostraria um mundo mais escuro
-      const lg = scene.isScene && scene.userData.__lg; if (!lg) return rawRender(scene, camera);
-      lg.liga(); rawRender(scene, camera); return lg.desliga();
-    }
+    if (!scene.isScene || renderer.getRenderTarget() !== null) return noAlvo(scene, camera);
     if (liberadas.has(scene)) return rawRender(scene, camera);
     const cp = forScene(scene, camera);
     // EffectComposer.render() chama renderer.render internamente (quads dos passes):
