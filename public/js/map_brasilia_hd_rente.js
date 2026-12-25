@@ -103,8 +103,8 @@ export function brotos(caixas, por = 60) {
       Z.copy(N).addScaledVector(Y, -N.dot(Y)); if (Z.lengthSq() < 0.02) Z.set(Math.cos(giro), 0, Math.sin(giro)); X.crossVectors(Y, Z.normalize()).normalize(); Z.crossVectors(X, Y);
       const e = 0.5 + 0.38 * r() + (longe ? 0.28 : 0); P.addScaledVector(Y, -0.08 * e).addScaledVector(N, 0.03); recolhe(c, P, X, Y, Z, e);
       if (P.y < c.y0 + 0.02) continue;
-      const perto = Math.min(1, Math.max(0, (P.y - c.y1 + 0.6) / 0.6)), vivo = r() < 0.12 + 0.4 * perto, luz = (0.36 + 0.46 * alto) * (0.16 + 1.3 * r() ** 1.3) * (vivo ? 1.3 + 1.2 * perto : 1), claro = vivo ? 0.04 : 0;
-      plantas.push({ x: P.x, z: P.z, matriz: m.makeBasis(X.multiplyScalar(e * (r() < 0.5 ? -1 : 1)), Y.multiplyScalar(e), Z.multiplyScalar(e)).setPosition(P).clone(), alcance: longe ? 34 + 30 * r() : 14 + 22 * r() ** 0.8, cor: [luz * (1.04 + claro), luz * 0.93, luz * 1.15] });
+      const perto = Math.min(1, Math.max(0, (P.y - c.y1 + 0.6) / 0.6)), vivo = r() < 0.12 + 0.4 * perto, luz = (0.4 + 0.44 * alto) * (0.55 + 0.6 * r()) * (vivo ? 1.12 + 0.4 * perto : 1), claro = vivo ? 0.04 : 0;
+      plantas.push({ x: P.x, z: P.z, matriz: m.makeBasis(X.multiplyScalar(e * (r() < 0.5 ? -1 : 1)), Y.multiplyScalar(e), Z.multiplyScalar(e)).setPosition(P).clone(), alcance: longe ? 34 + 30 * r() : 14 + 22 * r() ** 0.8, cor: [luz * (0.69 + claro), luz * 0.75, luz * 0.75] });
     }
   }
   return { geo: soma([carta(RECORTES.sebe[0], 0.29, 0.21, [0, 0.45, 0.9]), carta(RECORTES.sebe[2], 0.27, 0.2, [0, 0.45, 0.9]).rotateY(0.9).translate(0.04, 0, 0.02)]), plantas };
