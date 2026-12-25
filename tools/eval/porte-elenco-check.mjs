@@ -22,7 +22,7 @@
    - EL6 quem está fora da lista fica sem postura, e todo nome da lista existe no elenco ou nas skins aprovadas. */
 import fs from 'node:fs'; import { escolheMutante, monta, medidas, placar, G } from './lib/porte-corpo.mjs'; import { armaNoTronco } from './lib/porte-barriga.mjs'; import { bracoNoTronco } from './lib/braco-no-tronco.mjs'; import { PUNHOS } from '../../public/js/data/punhos.js';
 const PORTE = 'js/porte3p.js', GLB = 'js/glbchars.js', ENCAIXE = 'js/porte-encaixe.js';
-const AINDA_ENTRA = { 'barbudo/lula-drip': [9.9, 27], ministro: [8.9, 10], 'roqueiro-mistico-70': [8.1, 14], 'senador/senador-drip': [8, 8], 'capitao/bolsonaro-drip': [7.7, 9], barbudo: [7.6, 22], 'juiz/aljuiz-toga-mandrake': [6.7, 7], 'barbudo/lula-cyborg': [6.4, 8], 'barbudo/lula-mandrake': [6.1, 10], cadequinha: [6, 16], 'capitao-caveira': [5.7, 15], 'pm-arrego': [5.2, 20], sindicato: [4.9, 19], adjim: [4.8, 10], 'muro-de-caco': [4.8, 21], capitao: [4.7, 7], dama: [4.7, 4], 'assombracao-lanhouse': [4.7, 19], rapper: [4.6, 5], 'lobisomem/lobisomem-cyborg': [4.6, 6], vlad: [4.5, 28], professor: [4.4, 5], ancap: [4.1, 13], senador: [4.1, 14], dracula: [4.1, 12], jozo: [4, 4], 'dom-pedro-i': [4, 7], 'chupa-cabra': [3.9, 32], 'mandrake/mandrake-cyborg': [3.8, 3], 'bicho-do-bueiro': [3.7, 6], 'capitao/bolsonaro-cyborg': [3.7, 12], deputado: [3.6, 3], mst: [3.5, 27], corisco: [3.5, 7], 'julia-zanatta/michelle-mandrake': [3.4, 6], 'coelho-pascoa-shopping': [3.4, 14], skatista: [3.1, 6], ostentacao: [3.1, 3], pagodeiro: [3, 2], nanica: [2.5, 12] };   // [cm, % da área]
+const AINDA_ENTRA = { 'barbudo/lula-mandrake': [11.4, 19], 'barbudo/lula-drip': [9.9, 27], 'senador/senador-drip': [9.1, 11], 'roqueiro-mistico-70': [8.3, 14], 'capitao/bolsonaro-drip': [8.1, 9], barbudo: [7.7, 23], 'barbudo/lula-cyborg': [7, 14], ministro: [6.2, 8], cadequinha: [6, 16], 'capitao-caveira': [5.7, 15], 'pm-arrego': [5.2, 20], sindicato: [4.9, 19], adjim: [4.8, 10], 'muro-de-caco': [4.8, 21], 'assombracao-lanhouse': [4.7, 19], rapper: [4.6, 5], 'lobisomem/lobisomem-cyborg': [4.6, 6], vlad: [4.5, 28], 'juiz/aljuiz-toga-mandrake': [4.4, 4], ancap: [4.1, 13], dracula: [4.1, 12], jozo: [4, 4], 'dom-pedro-i': [4, 7], 'chupa-cabra': [3.9, 32], 'mandrake/mandrake-cyborg': [3.8, 3], 'bicho-do-bueiro': [3.7, 6], deputado: [3.6, 3], mst: [3.5, 27], senador: [3.5, 9], corisco: [3.5, 7], 'julia-zanatta/michelle-mandrake': [3.4, 7], 'coelho-pascoa-shopping': [3.4, 14], skatista: [3.1, 5], ostentacao: [3.1, 3], nanica: [2.5, 12], metaleiro: [2.4, 8] };   // [cm, % da área]
 // o quinto campo são os corpos em que o mutante aparece
 const mutante = escolheMutante({
   'braco-do-mandrake': ['EL1', PORTE, 'return Math.max(0.01, Math.min(0.06, coronha)) - coronha;', 'return 0;', 'dracula'],
@@ -37,6 +37,7 @@ const mutante = escolheMutante({
   'palma-do-mandrake': ['EL9', GLB, 'palma: opcoes.dedos ? null : _porte.centroDaPalma(ctrl)', 'palma: null', 'saci'],
   'ombro-anda-mirando': ['EL1', 'js/porte-braco.js', '(l.apoio || this.ctrl.oneHanded ? 1 : 1 - (this.ctrl.porte?.kMira ?? 0))', '1', 'doutora'],
   'recarga-no-peito': ['EL10', ENCAIXE, 'peito: PEITO[corpo] ?', 'peito: false ?', 'lobisomem'],
+  'manga-esquecida': ['EL10', ENCAIXE, '(MANGA[corpo] || 0) / 100', '0', 'capitao'],
   'todos-entram': ['EL6', PORTE, '&& (TODOS || ELENCO.has(', '&& (true || ELENCO.has(', 'professor'],
 }, [[]]);
 const { regra, fecha } = placar(), arg = (n) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3), n1 = (x) => x.toFixed(1), pior = (l) => Math.max(...l);
@@ -73,6 +74,7 @@ for (const nome of (arg('corpos') || mutante?.[4])?.split(',') || lista) {
   k.anda(90); const pega = k.naMao(), R = 2.5; let gira = 0, pente = Infinity; c.reload(R); for (let i = 0; i < 25; i++) { k.anda(6); if (i > 2 && i < 22) gira = Math.max(gira, k.naMao().angleTo(pega) * G); if (i === 8) pente = toca(E); if (i % 6 === 5) mede(2); if (i % 3 === 1) poe(); } k.anda(20); const fim = toca(E);
   anota('EL4', nome, gira <= 3 && pente <= 3 && fim <= 3, `gira ${n1(gira)}°, carregador a ${n1(pente)} cm, guarda-mão a ${n1(fim)} cm`);
   anota('EL7', nome, pior(fundo) <= 3, `${fundo.map(n1).join('/')} cm`);
+  k.anda(60, 1.3); poe(); k.anda(14, 1.3); poe();
   const [cm, area] = braco, cabe = cm <= 2.9 && area <= 7.9, resta = AINDA_ENTRA[nome]; anota('EL10', nome, resta ? !cabe && cm <= resta[0] && area <= resta[1] : cabe, `${n1(cm)} cm, ${n1(area)}% da área${resta ? cabe ? ', já cabe: tire de AINDA_ENTRA' : `, até ${resta.join(' cm e ')}% em AINDA_ENTRA` : ''}`);
   const alvos = malhas.reduce((n, s) => n + Object.keys(s.morphTargetDictionary || {}).filter((q) => /^(mao|pente)_|^gatilho$/.test(q)).length, 0), quer = nome === 'mandrake' ? 4 : 0;
   anota('EL5', nome, alvos === quer, `${alvos} alvos na mão, pede ${quer}`);
