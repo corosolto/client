@@ -84,7 +84,7 @@ try {
   // 10 min: o jogo sobe swiftshader (sem GPU) e o `load` espera TODOS os GLBs do
   // catálogo. Em máquina disputada com outras réguas o boot leva minutos, e um
   // timeout curto reprova por contenção, não por defeito.
-  await page.goto(`${base}/?debug=1&auto=${encodeURIComponent(auto)}&vmauthored=1&vmfabrica=1&vmweapon=m4&map=brasilia&armaslazy=1&vmqa=precision&bloom=0`, { waitUntil: 'load', timeout: 600000 });
+  await page.goto(`${base}/?debug=1&auto=${encodeURIComponent(auto)}&vmauthored=1&vmfabrica=1&vmweapon=m4&map=brasilia&armaslazy=1&vmqa=precision&bloom=0&lente=0`, { waitUntil: 'load', timeout: 600000 });
   console.log('página carregada');
   await page.waitForFunction(() => window.__game?.state === 'live', null, { timeout: 90000 });
   console.log('partida live');

@@ -715,7 +715,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
   BOT_FAIR, BOT_MOVE2, BOT_CROWD, BOT_SENTIDOS, GUNFEEL, BLOOD, REGEN, REGEN_DELAY, REGEN_RATE,
   HS_MUL, BALL_CLASS, sorteiaRegra, avisa, coneDoDisparo, poseCharacter,
 }), { MOVE2, MANTLE }), { FLASH_ON, NADE_ESTOQUE, NODE_RUNTIME, QS, avisa, skyRadiance, GLTFLoader }), { BLOOD, GUNFEEL, PUNCH }) {
-  constructor({ renderer, textures, sfx, montaHud = null, camera3p = null, settings, cenario = null, playerCharId, playerSkinId = null, playerEyewearId = null, playerGloveId = null, playerWeaponSkins = {}, playerKnifeSkinId = null, playerTeam, playerFaction, enemyFaction, nickname, mapId, ctf, arena = false, roundsMax, testMode = false, mobile = false, matchRoster = null, matchWeapons = null, onQuit, onMatchEnd, onTrainingFrames, recordTraining = false, dedicated = false, mpFactory = null, net = null, economia = false, sorteio = null , aoEvento = null}) {
+  constructor({ renderer, textures, sfx, montaHud = null, camera3p = null, miraLente = null, settings, cenario = null, playerCharId, playerSkinId = null, playerEyewearId = null, playerGloveId = null, playerWeaponSkins = {}, playerKnifeSkinId = null, playerTeam, playerFaction, enemyFaction, nickname, mapId, ctf, arena = false, roundsMax, testMode = false, mobile = false, matchRoster = null, matchWeapons = null, onQuit, onMatchEnd, onTrainingFrames, recordTraining = false, dedicated = false, mpFactory = null, net = null, economia = false, sorteio = null , aoEvento = null}) {
     super();
     this._sorteio = sorteio;
     this._aoEvento = aoEvento;
@@ -1288,6 +1288,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
       if (pk.mesh) this._assentarNoChao(pk.mesh, pk.x, pk.z, pk.folga ?? 0.01);
     }
     this.cenario = cenarioDaPartida;
+    this._lente = miraLente && this.vmScene ? new miraLente(this) : null;   // sem o módulo fica a máscara de tela cheia
   }
 
   /* ================= setup ================= */
@@ -1989,7 +1990,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
       // com zoom 22 (3,2×) girava igual a uma pistola com zoom 48 (1,5×). Agora escala com o
       // ZOOM REAL (fov atual / 70), com piso em 0.28 pra não travar. É o que faz a luneta
       // parecer luneta: você acompanha o alvo em vez de varrer o mapa com meio centímetro.
-      const s = this.settings.sens * 0.0021 * (this.player.scoped ? Math.max(0.28, this.camera.fov / 70) : 1);
+      const s = this.settings.sens * 0.0021 * this._escalaMira(0.28);
       const invertY = this.settings.invertY ? -1 : 1;
       if (this.camView !== 'first' && (e.altKey || this.keys.AltLeft || this.keys.AltRight)) {
         this._tpOrbitYaw -= e.movementX * s;
@@ -2086,7 +2087,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
   _touchLook(dx, dy) {
     if (!this._acceptInput()) return;
     const sens = Number(this.settings.sensToque ?? this.settings.sens) || 1;
-    const s = sens * TOUCH_LOOK_RAD_PX * (this.player.scoped ? Math.max(0.3, this.camera.fov / 70) : 1);
+    const s = sens * TOUCH_LOOK_RAD_PX * this._escalaMira(0.3);
     const invertY = this.settings.invertY ? -1 : 1;
     this.player.yaw -= dx * s;
     this.player.pitch -= dy * s * invertY;
@@ -3317,7 +3318,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     const presentation = this._vmPresentation || { authored: false, melee: false, utility: false };
     const state = viewmodelVisibility({
       alive: this.player.alive,
-      firstPerson: this.camView === 'first',
+      firstPerson: this._olhoNaArma(),
       realScope,
       scopeMask,
       meleeReady: presentation.melee,
@@ -3525,7 +3526,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     if (on) this._cancelInspect();
     if (p.scoped === on) return;
     p.scoped = on;
-    const showMask = on && !!(WEAPONS[w] && WEAPONS[w].scope);
+    const showMask = on && !!(WEAPONS[w] && WEAPONS[w].scope) && !this._lente?.prepara(w);
     this.el.scope.classList.toggle('on', showMask);
     // entra com opacity 0 NO MESMO FRAME do display:block — sem isso o compositor pinta a
     // máscara preta da luneta ainda no FOV 70 (o "frame quase preto" da transição de ADS);
@@ -3539,6 +3540,14 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     const Z = { awp: 22, mosin: 20, rem700: 20, m400: 34, svd: 30, g3sg1: 30, sks: 32, lmg: 38 };
     return Z[w] || 66;
   }
+  // Com a lente só a ótica amplia: a sensibilidade segue o zoom dela, e não a câmera do mundo.
+  _escalaMira(piso) {
+    if (!this.player.scoped) return 1;
+    const l = this._lente, fov = l?.otica ? this.camera.fov + (this._zoomFov(this.player.weapon) - this.camera.fov) * l.f : this.camera.fov;
+    return Math.max(piso, fov / 70);
+  }
+  // Em 3ª pessoa a câmera entra na cabeça para usar a luneta: dali o que se vê é a arma de 1ª pessoa.
+  _olhoNaArma() { return this.camView === 'first' || !!(this._lente?.f > 0 && this.playerTP?.selfOccluded); }
   _reloading() { return this.time < this.player.reloadUntil; }
   _startReload() {
     const p = this.player, w = p.weapon;
@@ -3777,13 +3786,13 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     const _cls = STATIC_CLASS[p.weapon] || 'rifle';
     // 3ª pessoa: clarão de MUNDO na boca da arma do corpo. O de 1ª pessoa é filho do vm.root,
     // que nem é desenhado em 3P — sobravam só faísca e luz, nascendo no viewmodel invisível.
-    const _boca3p = this.camView !== 'first' ? this._bocaDaArmaDoCorpo(this.playerTP?.group) : null;
+    const _boca3p = this._olhoNaArma() ? null : this._bocaDaArmaDoCorpo(this.playerTP?.group);
     if (_boca3p) this._flash(_boca3p, this.camera.getWorldDirection(new THREE.Vector3()));
     else this._flash(this._muzzleWorld(_cls), this.camera.getWorldDirection(new THREE.Vector3()), _cls);
     this._claraoLocalEm = this.time;   // o eco online do mesmo tiro não acende outro (netgame.tiroDeRede)
     this._ejectCasing();
     // bolt-action snipers drop the scope after each shot (CS-style); autos stay aimed
-    if (p.scoped && (p.weapon === 'awp' || p.weapon === 'mosin')) this._scope(false, true);
+    if (p.scoped && (p.weapon === 'awp' || p.weapon === 'mosin')) { this._lente?.segura(this.time); this._scope(false, true); }
     if (!this.online && a.mag === 0 && a.res > 0) this._startReload();
   }
   _tryKnifeAttack(kind = 'quick') {
@@ -4212,7 +4221,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
   _muzzleWorld(cls) {
     // 3ª pessoa: a arma visível é a do CORPO. Vinha antes do viewmodel autorado de propósito —
     // ele continua carregado (só invisível) e devolvia a boca de uma arma que não está na tela.
-    if (this.camView !== 'first') {
+    if (!this._olhoNaArma()) {
       const boca = this._bocaDaArmaDoCorpo(this.playerTP?.group);
       if (boca) return boca;
     }
@@ -4267,7 +4276,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
   // Origem do traçante do PRÓPRIO jogador (offline e online): em 3P sai da arma do corpo; em
   // 1P, do raio câmera→boca do viewmodel (BUG-187), que é onde o cano aparece na tela.
   _origemTracerJogador(from, dir) {
-    if (this.camView !== 'first' && this.playerTP?.group) {
+    if (!this._olhoNaArma() && this.playerTP?.group) {
       const boca = this._bocaDaArmaDoCorpo(this.playerTP.group);
       if (boca) return boca;
       /* 3ª pessoa: o rastro nasce da ARMA DO CORPO (arma-glb/caixa do playerTP) e não da
@@ -5212,7 +5221,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     // mobile: stick direito olha por TAXA (velocidade angular × dt), não por delta.
     // Mora aqui e não no _moveEntity: mira é do jogador local, o remoto vem pela rede.
     if (this.touchLook && (this.touchLook.x || this.touchLook.y) && this._acceptInput()) {
-      const ls = this.settings.sens * 2.6 * dt * (p.scoped ? Math.max(0.3, this.camera.fov / 70) : 1);
+      const ls = this.settings.sens * 2.6 * dt * this._escalaMira(0.3);
       const invY = this.settings.invertY ? -1 : 1;
       p.yaw -= this.touchLook.x * ls;
       p.pitch -= this.touchLook.y * ls * invY;
@@ -5276,8 +5285,10 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
       }
     }
     // Lunetas ocultam a arma; ADS sem luneta usa foco com a cruz como referência do tiro.
-    const realScope = p.scoped && !!WEAPONS[p.weapon].scope;
-    const tFov = p.scoped ? this._zoomFov(p.weapon) : (sprint && moving ? 76 : 70);
+    const lente = !!WEAPONS[p.weapon].scope && !!this._lente?.prepara(p.weapon);
+    const realScope = p.scoped && !!WEAPONS[p.weapon].scope && !lente;
+    const zMundo = lente ? this._lente.fovMundo : this._zoomFov(p.weapon);
+    const tFov = p.scoped ? zMundo : (sprint && moving ? 76 : 70);
     // ZOOM EM <=120 ms (G3-R1): era um lerp exponencial dt*16 (~63% em 62 ms, mas ~250 ms pra
     // fechar) — a luneta ficava meio-caminho e a tela sem arma, sem mira e sem luneta. Agora é
     // rampa de DURAÇÃO FIXA sobre a distância que falta, então o ADS fecha sempre no mesmo
@@ -5308,7 +5319,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     // progresso da mirada por FOV (0 = quadril, 1 = totalmente mirado) — única fonte pro
     // spread (_tryShoot) e pra sensibilidade do mouse: vale pra iron-sight E pra luneta.
     {
-      const z1 = this._zoomFov(p.weapon);
+      const z1 = zMundo;
       this._aimF = z1 >= 70 ? 0 : Math.min(1, Math.max(0, (70 - this.camera.fov) / (70 - z1)));
     }
     let mask = 0;
@@ -5316,7 +5327,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
       const zf = Math.min(1, Math.max(0, (70 - this.camera.fov) / (70 - this._zoomFov(p.weapon))));
       mask = zf * zf * (3 - 2 * zf);
       this.el.scope.style.opacity = mask.toFixed(3);
-    } else if (this.el.scope.style.opacity) this.el.scope.style.opacity = '';
+    } else if (this.el.scope.style.opacity) { this.el.scope.style.opacity = ''; this.el.scope.classList.remove('on'); }
     this._scopeMask = mask;
     this.el.crosshair.style.display = mask > 0.88 ? 'none' : 'block';
     // crosshair fina de precisão no ADS: a arma NÃO desliza pra fora, então o gatilho é o
@@ -5377,7 +5388,10 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
       this.vm.adsF = adsWant > cur ? Math.min(adsWant, cur + stp) : Math.max(adsWant, cur - stp);
     }
     const a0 = this.vm.adsF;
-    const a = a0 * a0 * (3 - 2 * a0);   // smoothstep: entra sem estalo, sem overshoot
+    const naLente = this._lente?.passo(dt, { arma: p.weapon, mirando: p.scoped, coice: this.vm.kick,
+      livre: p.alive && !this._reloading() && !this._utilidadeNaMao(),
+      giroX: p.yaw - (this._vmYaw ?? p.yaw), giroY: p.pitch - (this._vmPit ?? p.pitch) }) || null;
+    const a = lente ? this._lente.f : a0 * a0 * (3 - 2 * a0);   // smoothstep: entra sem estalo, sem overshoot
     /* ===== RIG PROCEDURAL DO VIEWMODEL (BUG-04) =====
        `rg.pos`/`rg.rot` são OFFSETS somados ao enquadramento — nunca posição absoluta —, e
        valem ZERO em repouso. É isso que deixa o enquadramento medido (VM1/VM5/VM9/VM12/…)
@@ -5450,7 +5464,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     const movingEf = spEf > 0.6 && p.grounded;
     this.vm.authored?.update(dt, {
       ads: a, sway: rg, speed: spEf, grounded: p.grounded !== false, scoped: !!p.scoped,
-      stepPhase: p.stepPhase, moving: movingEf,
+      stepPhase: p.stepPhase, moving: movingEf, lente: naLente,
     });
     if (authoredActive || meleeActive) {
       // O clipe já inclui perspectiva e movimento; somar IK ou offsets quebraria contatos.
@@ -5462,7 +5476,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
         // Pistolas aproximam as duas mãos do olho; abrir a projeção delas
         // preserva o alvo sem encolher a arma abaixo da referência aprovada.
         const shortGun = p.weapon === 'revolver38' || p.weapon === 'deagle' || p.weapon === 'pistol';
-        const mira = authoredActive && !this._utilidadeNaMao() ? a : 0;
+        const mira = authoredActive && !lente && !this._utilidadeNaMao() ? a : 0;
         const opticalWidth = Math.tan(THREE.MathUtils.degToRad(baseFov / 2)) * (1 + (shortGun ? 0.35 : 0.50) * mira);
         const fov = THREE.MathUtils.radToDeg(2 * Math.atan(opticalWidth));
         if (Math.abs(this.vmCamera.fov - fov) > 0.01) {
@@ -6324,6 +6338,8 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
         this.testMode || this.mobile || this.paused || !!document.pointerLockElement || this.espectando() ||
         (this.state !== 'live' && this.state !== 'countdown'));
     this._rafFrames = (this._rafFrames || 0) + 1;   // fps REAL de render (lido pelo overlay de rede)
+    this._lente?.desenha(this.renderer, this.scene, this.camera, this.vmCamera, this._zoomFov(this.player.weapon));
+    if (this._lente?.aberta > 0.88) this.el.crosshair.style.display = 'none';
     this.renderer.render(this.scene, this.camera);
     // VM overlay SEM pós (quality low / ?bloom=0): o composer não existe, então desenha
     // a vmScene por cima do mundo aqui (com pós, o RenderPass do bloom.js já faz isso).
@@ -6348,7 +6364,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     this._disposed = true;
     clearTimeout(this._bannerT); clearTimeout(this._bannerT2);
     this._bannerT = this._bannerT2 = null;
-    this._limparCegueira();
+    this._limparCegueira(); this._lente?.dispose();
     this._flashBranco?.remove(); this._flashRetida?.remove();
     this._releaseInput();
     clearInterval(this._vmPrecisionQaTimer); this._vmPrecisionQaTimer = null;

@@ -7,6 +7,7 @@ process.env.SIM_QS = '?vmauthored=1&vmready=deagle,revolver&vmweapon=deagle,revo
 const { bootGame, initTextures, seedRandom, renderer, sfx, CHARACTERS, PCHAR, THREE } = await import('./harness.mjs');
 const { makeNetcode } = await import('../../public/js/netgame.js');
 const { jogoCom } = await import('./lib/codigo-do-jogo.mjs');
+const { MiraLente } = await import('../../public/js/mira-lente.js');
 
 const SEED = 44031;
 const DT = 1 / 60;
@@ -48,7 +49,7 @@ async function bootMutado(troca) {
   seedRandom(SEED);
   const def = CHARACTERS.find((c) => c.id === PCHAR) || CHARACTERS[0];
   const g = construirGame(() => new Game({
-    renderer, textures: initTextures(), sfx, settings: { bots: 0, quality: 'low', difficulty: 'normal', sens: 1 },
+    renderer, textures: initTextures(), sfx, miraLente: MiraLente, settings: { bots: 0, quality: 'low', difficulty: 'normal', sens: 1 },
     playerCharId: def.id, playerTeam: 'E', playerFaction: def.team, enemyFaction: 'B',
     nickname: 'SIM', mapId: 'ferro_velho', ctf: false, testMode: true, onQuit() {}, onMatchEnd() {},
   }));
@@ -277,6 +278,25 @@ function aceitacao(g) {
     } finally { cam.aspect = aspectoAntes; }
   }
 
+  // 11d · MIRA NA LENTE: a luneta do modelo chega ao olho pelo ctx; arma sem luneta segue sem ela.
+  {
+    const antes = p.weapon, comLuneta = (id) => {
+      const chave = authored._keyFor(id), e = entradaSintetica(authored, chave), ponto = (x, y, z) => { const o = new THREE.Object3D(); o.position.set(x, y, z); e.bone.add(o); return o; };
+      e.bone.rotation.set(0.2, -0.3, 0.1);
+      Object.assign(e, { sockets: { sight: ponto(0, 0.05, 0), muzzle: ponto(0, 0.05, 0.4), up: ponto(0, 0.15, 0) }, mint: { active: e.bone, fabrica: true, weaponId: id, wraps: new Map() } });
+      g.vm.root.add(e.mount); authored.setWeapon(id); authored.entries.set(chave, e); authored._idle(e); e.mount.visible = true; p.weapon = id; p.alive = true; p.hp = 100; p.reloadUntil = 0; return e;
+    };
+    try {
+      const entrada = comLuneta('awp'); run({}, 3); g._scope(true, true); run({}, 40);
+      const ctx = calls.at(-1), olho = entrada.otica?.sockets.sight.getWorldPosition(new THREE.Vector3()) || new THREE.Vector3(1, 1, 1);
+      check('lente-no-olho', ctx.lente?.entry === entrada && ctx.ads === 1 && Math.hypot(olho.x, olho.y) < 0.02 * -olho.z && olho.z < -0.02,
+        `ctx.lente=${!!ctx.lente} ads=${ctx.ads} ocular em ${olho.toArray().map((v) => v.toFixed(3))} — a luneta mirada não está no eixo do olho`);
+      g._scope(false, true); run({}, 40); comLuneta('ak'); run({}, 3); g._scope(true, true); run({}, 20);
+      check('lente-so-com-luneta', !calls.at(-1).lente && calls.at(-1).ads > 0.9, `lente=${!!calls.at(-1).lente} ads=${calls.at(-1).ads} na AK`);
+      g._scope(false, true); run({}, 20);
+    } finally { authored.setWeapon(antes); p.weapon = antes; }
+  }
+
   // 12 · ROUND pelo caller real (_resetPositions): sobrevivente recolocado não herda gait.
   reposiciona(spawn.x, spawn.z, 0);
   run({ KeyW: true }, 90);
@@ -315,6 +335,7 @@ const MUTACOES = [
   ['reset-round-fora', 'this.vm.rig.reset();\n    this.vm.authored?.resetLocomotion?.();', 'this.vm.rig.reset();'],
   ['diagonal-sem-normalizar', 'const il = Math.hypot(ix, iz) || 1; ix /= il; iz /= il;', 'const il = Math.hypot(ix, iz) || 1;'],
   ['lente-da-arma-guardada', 'if (this._utilidadeNaMao()) return authored.utilityFov(aspecto);', ''],
+  ['lente-fora-do-ctx', 'moving: movingEf, lente: naLente,', 'moving: movingEf,'],
   ['revive-limpeza-fora', 'p.nade = null; p.nadeBusyUntil = 0; p._nextNade = 0;\n    this.vm.authored?.abortUtility?.();', 'p.nade = null;'],
 ];
 
