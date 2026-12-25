@@ -228,76 +228,104 @@
 :root[data-ui="v3"] #scoreboard .sb-col td.tp-sb-hs{padding-right:16px;color:var(--tp-tinta-2)}
 :root[data-ui="v3"] #scoreboard .sb-col tbody tr.me{background:rgba(180,217,46,.07);border-left-color:var(--tp-lima)}
 
-/* ---------- 21 · HUD por toque ---------- */
+/* ---------- 21 · HUD por toque ----------
+   Tela pequena: cada informação aparece uma vez, ação é ícone, e o miolo fica livre para ver o inimigo. */
 @media (pointer:coarse){
   :root[data-ui="v3"]{--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px)}
-  :root[data-ui="v3"] #radar{top:calc(10px + var(--st));left:calc(10px + var(--sl));width:84px;height:84px;border-radius:10px}
+  :root[data-ui="v3"] #radar{top:calc(8px + var(--st));left:calc(8px + var(--sl));width:76px;height:76px;border-radius:10px;opacity:.9}
+
+  /* placar: rounds de cada lado e o tempo; a legenda do modo some depois do começo */
   :root[data-ui="v3"] #hud-top{top:calc(8px + var(--st))}
   :root[data-ui="v3"] .tp-hud-retratos{display:none}
-  :root[data-ui="v3"] #hud-top .team-score{width:38px;height:34px}
+  :root[data-ui="v3"] #hud-top .team-score{width:30px;height:28px;min-height:0}
   :root[data-ui="v3"] #score-e{border-radius:7px 0 0 7px}
   :root[data-ui="v3"] #score-b{border-radius:0 7px 7px 0}
-  :root[data-ui="v3"] #hud-top .team-score b{font-size:22px}
-  :root[data-ui="v3"] #hud-mid{height:34px;padding:0 10px}
+  :root[data-ui="v3"] #hud-top .team-score b{font-size:18px}
+  :root[data-ui="v3"] #hud-mid{height:28px;min-height:0;padding:0 10px}
   :root[data-ui="v3"] #round-time{font-size:15px}
-  :root[data-ui="v3"] #rounds-row{font-size:8px;letter-spacing:.12em;margin-top:2px}
-  :root[data-ui="v3"] #mk-banner{top:52px;font-size:30px}
-  :root[data-ui="v3"] #killfeed{top:calc(62px + var(--st));right:calc(10px + var(--sr));gap:3px}
-  :root[data-ui="v3"] #killfeed .kf-row{padding:3px 7px;border-radius:4px;font-size:11px;gap:4px}
-  :root[data-ui="v3"] #hud-bottom-left{left:calc(102px + var(--sl));top:calc(12px + var(--st));bottom:auto;gap:4px}
-  :root[data-ui="v3"] .tp-hud-seq{display:none}
-  :root[data-ui="v3"] .tp-hud-vitais{width:110px;padding:0;gap:4px;background:none;border:0}
+  :root[data-ui="v3"] #rounds-row{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:20px;font-size:9px;letter-spacing:.1em;white-space:nowrap}
+  :root[data-ui="v3"] #hud-top[data-tp-quieto] #rounds-row,:root[data-ui="v3"] #hud:has(#round-banner.show) #rounds-row{display:none}
+  :root[data-ui="v3"] #mk-banner{top:64px;font-size:26px}
+  /* aviso de rodada: acima da mira, nunca em cima dela */
+  :root[data-ui="v3"] #round-banner{top:calc(58px + var(--st))}
+  :root[data-ui="v3"] #banner-title{font-size:min(22px,3vw);letter-spacing:.1em;line-height:1.1}
+  :root[data-ui="v3"] #banner-sub{margin-top:4px;font-size:11px;letter-spacing:.06em}
+  :root[data-ui="v3"] .banner-rule{display:none}
+
+  /* bandeiras: uma bolinha por ponto; o nome só aparece no que está sendo tomado */
+  :root[data-ui="v3"] #ctf-hud{top:calc(40px + var(--st));gap:7px;padding:0;font-size:12px;line-height:14px;max-width:none}
+  :root[data-ui="v3"] #ctf-hud .cf-sep,:root[data-ui="v3"] #ctf-hud .cf-total,
+  :root[data-ui="v3"] #ctf-hud .cf-nome,:root[data-ui="v3"] #ctf-hud .cf-barra{display:none!important}
+  :root[data-ui="v3"] #ctf-hud .cf-disputa .cf-nome{display:inline!important;font-style:normal;font-size:10px}
+  :root[data-ui="v3"] #ctf-hud .cf-disputa+.cf-barra{display:inline-block!important;width:34px!important;height:6px!important;margin-left:-2px!important}
+
+  :root[data-ui="v3"] #killfeed,:root[data-ui="v3"] #ctf-hud:not(.hidden)~#killfeed{top:calc(52px + var(--st));right:calc(10px + var(--sr));gap:2px}
+  :root[data-ui="v3"] #killfeed .kf-row{padding:2px 6px;border-radius:4px;font-size:10px;gap:4px}
+  :root[data-ui="v3"] #killfeed .kf-row:not(:nth-last-child(-n+3)){display:none}
+
+  /* vida: o número e a barra bastam */
+  :root[data-ui="v3"] #hud-bottom-left{left:calc(92px + var(--sl));top:calc(8px + var(--st));bottom:auto;gap:3px}
+  :root[data-ui="v3"] .tp-hud-seq,:root[data-ui="v3"] .tp-hud-vida-rotulo{display:none}
+  :root[data-ui="v3"] .tp-hud-vitais{width:84px;padding:0;gap:3px;background:none;border:0}
   :root[data-ui="v3"] #hp-row::before{display:none}
-  :root[data-ui="v3"] #hp-num{font-size:26px}
-  :root[data-ui="v3"] .tp-hud-vida-rotulo{font-size:10px}
-  :root[data-ui="v3"] #hp-bar{height:5px;border-radius:3px;background:rgba(255,255,255,.18)}
+  :root[data-ui="v3"] #hp-num{font-size:22px}
+  :root[data-ui="v3"] #hp-bar{height:4px;border-radius:2px;background:rgba(255,255,255,.18)}
+
+  /* munição: só os números; a figura da arma já está na barra de baixo */
   .tp-hud-arma{display:contents}
-  :root[data-ui="v3"] .tp-hud-arma #hud-treta{display:none}
-  :root[data-ui="v3"] .tp-hud-cam,:root[data-ui="v3"] .tp-hud-recarga{display:none}
-  :root[data-ui="v3"] #ammo{padding-left:0}
-  :root[data-ui="v3"] #ammo-weapon-art{position:static}
-  :root[data-ui="v3"] .tp-hud-arma #hud-bottom-right{position:absolute;right:calc(256px + var(--sr));bottom:calc(64px + var(--sb));padding:0;background:none;border:0;gap:0}
-  :root[data-ui="v3"] #weapon-name,:root[data-ui="v3"] #lock-hint{display:none}
-  :root[data-ui="v3"] #ammo{font-size:24px;gap:4px}
+  :root[data-ui="v3"] .tp-hud-arma #hud-treta,:root[data-ui="v3"] .tp-hud-cam,:root[data-ui="v3"] .tp-hud-recarga,
+  :root[data-ui="v3"] #ammo-weapon-art,:root[data-ui="v3"] #weapon-name,:root[data-ui="v3"] #lock-hint{display:none!important}
+  :root[data-ui="v3"] .tp-hud-arma #hud-bottom-right{position:absolute;right:calc(168px + var(--sr));bottom:calc(56px + var(--sb));padding:0;background:none;border:0;gap:0}
+  :root[data-ui="v3"] #ammo{padding-left:0;font-size:22px;gap:3px}
   :root[data-ui="v3"] #ammo .ammo-sep,:root[data-ui="v3"] #ammo-reserve{font-size:12px;font-weight:500}
-  :root[data-ui="v3"] #radio-log{top:118px;bottom:auto;left:10px;max-width:260px;gap:3px}
-  :root[data-ui="v3"] #radio-log .radio-line,:root[data-ui="v3"] #chat-sala:not(.aberto) #chat-log>li{font-size:11px;font-weight:700;padding:3px 7px}
-  :root[data-ui="v3"] #chat-sala{left:10px;top:118px;bottom:auto;width:min(360px,calc(100vw - 20px))}
+
+  :root[data-ui="v3"] #radio-log{top:calc(98px + var(--st));bottom:auto;left:calc(8px + var(--sl));max-width:230px;gap:2px}
+  :root[data-ui="v3"] #radio-log .radio-line:not(:last-child){display:none}
+  :root[data-ui="v3"] #radio-log .radio-line,:root[data-ui="v3"] #chat-sala:not(.aberto) #chat-log>li{font-size:10px;font-weight:700;padding:2px 6px}
+  :root[data-ui="v3"] #chat-sala{left:10px;top:98px;bottom:auto;width:min(360px,calc(100vw - 20px))}
   :root[data-ui="v3"] #chat-sala.aberto{top:8px}
   :root[data-ui="v3"] #chat-acoes{right:8px;bottom:56px}
   :root[data-ui="v3"] #chat-motivos{left:auto;right:8px;bottom:56px}
   :root[data-ui="v3"] #pickup-hint{bottom:auto;top:56px}
 
+  /* mão esquerda: andar e agachar */
   :root[data-ui="v3"] #touch-ui .touch-joy-r{display:none}
   :root[data-ui="v3"] #touch-ui .touch-look{left:50%}
-  :root[data-ui="v3"] #touch-ui .touch-joy-l{left:calc(28px + var(--sl));bottom:calc(22px + var(--sb));width:132px;height:132px;
-    background:rgba(240,240,237,.08);border:2px solid rgba(240,240,237,.25)}
-  :root[data-ui="v3"] #touch-ui .touch-joy-knob{width:56px;height:56px;margin:-28px 0 0 -28px;background:rgba(240,240,237,.35);border-color:rgba(240,240,237,.6)}
+  :root[data-ui="v3"] #touch-ui .touch-joy-l{left:calc(20px + var(--sl));bottom:calc(18px + var(--sb));width:116px;height:116px;
+    background:none;border:1.5px solid rgba(240,240,237,.22)}
+  :root[data-ui="v3"] #touch-ui .touch-joy-knob{width:46px;height:46px;margin:-23px 0 0 -23px;background:rgba(240,240,237,.28);border:0}
   :root[data-ui="v3"] #touch-ui .touch-btn,.tp-toque{position:absolute;z-index:2;display:flex;align-items:center;justify-content:center;padding:0;box-sizing:border-box;
-    border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(9,7,4,.55);color:var(--tp-tinta-1);pointer-events:auto;
-    font:800 11px/1 var(--tp-ui);letter-spacing:.02em;text-transform:uppercase}
-  :root[data-ui="v3"] #touch-ui .touch-btn svg,.tp-toque svg{width:46%;height:46%}
+    border-radius:50%;border:1.5px solid rgba(255,255,255,.28);background:rgba(9,7,4,.3);color:var(--tp-tinta-1);pointer-events:auto;font:800 11px/1 var(--tp-ui)}
+  :root[data-ui="v3"] #touch-ui .touch-btn svg,.tp-toque svg{width:46%;height:46%;filter:drop-shadow(0 1px 1px rgba(0,0,0,.6))}
   :root[data-ui="v3"] #touch-ui .touch-btn:active,.tp-toque:active{background:rgba(180,217,46,.55)}
-  .tp-toque-rotulo~svg{display:none}
-  :root[data-ui="v3"] #touch-ui .tp-toque-atira{right:calc(20px + var(--sr));bottom:calc(20px + var(--sb));width:96px;height:96px;border:3px solid rgba(255,255,255,.4);
-    background:rgba(224,50,50,.55);font:400 18px/1 var(--tp-display)}
-  :root[data-ui="v3"] #touch-ui .touch-ads{right:calc(128px + var(--sr));bottom:calc(28px + var(--sb));width:64px;height:64px}
-  .tp-toque-pula{right:calc(40px + var(--sr));bottom:calc(128px + var(--sb));width:56px;height:56px}
-  :root[data-ui="v3"] #touch-ui .touch-reload{right:calc(118px + var(--sr));bottom:calc(104px + var(--sb));width:48px;height:48px}
-  .tp-toque-camera{right:calc(170px + var(--sr));bottom:calc(104px + var(--sb));width:48px;height:48px;border:0;color:var(--tp-tinta-1)}
-  .tp-toque-ping{right:calc(222px + var(--sr));bottom:calc(104px + var(--sb));width:48px;height:48px;border:0;color:var(--tp-tinta-1)}
-  :root[data-ui="v3"] #touch-ui .touch-crouch{left:calc(176px + var(--sl));right:auto;bottom:calc(24px + var(--sb));width:52px;height:52px;
-    border:0;background:rgba(9,7,4,.75);font-size:10px}
-  :root[data-ui="v3"] #touch-ui .touch-pause,.tp-toque-placar{top:calc(10px + var(--st));bottom:auto;width:44px;height:44px;border-radius:10px;
-    border:1px solid rgba(255,255,255,.14);background:rgba(19,20,24,.85)}
-  :root[data-ui="v3"] #touch-ui .touch-pause{right:calc(10px + var(--sr))}
-  .tp-toque-placar{right:calc(60px + var(--sr))}
-  :root[data-ui="v3"] #chat-toque{right:calc(110px + env(safe-area-inset-right,0px));top:calc(10px + env(safe-area-inset-top,0px));width:44px;height:44px;
-    border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(19,20,24,.85);color:var(--tp-tinta-1);font:800 10px/1 var(--tp-ui)}
-  :root[data-ui="v3"] #touch-ui .touch-weps{left:auto;right:calc(256px + var(--sr));bottom:calc(6px + var(--sb));transform:none;gap:4px}
-  :root[data-ui="v3"] #touch-ui .touch-wep{width:44px;height:44px;border-radius:8px;background:rgba(9,7,4,.6);border:1px solid rgba(255,255,255,.2)}
-  :root[data-ui="v3"] #touch-ui .touch-wep[data-tp-ativa]{border:2px solid var(--tp-lima)}
-  .tp-toque-mira-dica{position:absolute;left:calc(50% + 48px);top:66%;font:800 10px/1 var(--tp-ui);letter-spacing:.1em;color:rgba(240,240,237,.45);
+  :root[data-ui="v3"] #touch-ui .touch-crouch{left:calc(134px + var(--sl));right:auto;bottom:calc(112px + var(--sb));width:44px;height:44px}
+
+  /* mão direita: tudo em volta do gatilho */
+  :root[data-ui="v3"] #touch-ui .tp-toque-atira{right:calc(16px + var(--sr));bottom:calc(20px + var(--sb));width:84px;height:84px;border:2px solid rgba(255,255,255,.4);
+    background:rgba(224,50,50,.38)}
+  :root[data-ui="v3"] #touch-ui .touch-ads{right:calc(108px + var(--sr));bottom:calc(54px + var(--sb));width:54px;height:54px}
+  :root[data-ui="v3"] #touch-ui .touch-reload{right:calc(70px + var(--sr));bottom:calc(112px + var(--sb));width:44px;height:44px}
+  .tp-toque-pula{right:calc(10px + var(--sr));bottom:calc(110px + var(--sb));width:52px;height:52px}
+
+  /* canto de cima: o que se usa parado, sem caixa */
+  :root[data-ui="v3"] #touch-ui .touch-pause,.tp-toque-camera,.tp-toque-ping,:root[data-ui="v3"] #chat-toque{top:calc(4px + var(--st));bottom:auto;width:44px;height:44px;
+    border:0;background:none;border-radius:10px;color:var(--tp-tinta-1);text-shadow:0 1px 2px rgba(0,0,0,.8);opacity:.85}
+  :root[data-ui="v3"] #touch-ui .touch-pause{right:calc(6px + var(--sr))}
+  .tp-toque-camera{right:calc(50px + var(--sr))}
+  .tp-toque-ping{right:calc(94px + var(--sr))}
+  :root[data-ui="v3"] #chat-toque{right:calc(138px + env(safe-area-inset-right,0px));top:calc(4px + env(safe-area-inset-top,0px));font:800 10px/1 var(--tp-ui)}
+  /* o placar inteiro abre a tabela; a setinha avisa */
+  .tp-toque-placar{left:50%;transform:translateX(-50%);top:var(--st);bottom:auto;width:132px;height:44px;border:0;background:none;border-radius:10px;align-items:flex-end}
+  .tp-toque-placar svg{display:none}
+  :root[data-ui="v3"] #touch-ui .touch-compra{left:calc(88px + var(--sl));right:auto;top:calc(42px + var(--st));width:44px;height:44px;border:0;
+    background:none!important;color:var(--tp-lima)!important;font:400 22px/1 var(--tp-display);text-shadow:0 1px 2px rgba(0,0,0,.8)}
+
+  /* armas: a da mão acesa, as outras apagadas */
+  :root[data-ui="v3"] #touch-ui .touch-weps{left:50%;right:auto;bottom:calc(6px + var(--sb));transform:translateX(-50%);margin-left:-10px;gap:4px}
+  :root[data-ui="v3"] #touch-ui .touch-wep{width:44px;height:44px;border-radius:8px;background:rgba(9,7,4,.28);border:0;opacity:.62}
+  :root[data-ui="v3"] #touch-ui .touch-wep[data-tp-ativa]{opacity:1;box-shadow:inset 0 -3px 0 var(--tp-lima)}
+  :root[data-ui="v3"] #touch-ui .touch-pickup{bottom:calc(88px + var(--sb))}
+  .tp-toque-mira-dica{position:absolute;right:calc(170px + var(--sr));top:70%;font:800 9px/1 var(--tp-ui);letter-spacing:.1em;color:rgba(240,240,237,.45);
     pointer-events:none;transition:opacity var(--tp-d-cena) var(--tp-ease-saida)}
   .tp-toque-mira-dica[data-sumiu]{opacity:0}
 }
