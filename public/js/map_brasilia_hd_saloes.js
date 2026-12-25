@@ -12,7 +12,7 @@ const SALOES = {
   planalto: { piso: 'respawn-planalto', olho: [0, 1.9, -84], caixa: [[-37, 0, -102], [37, 4, -70.5]], dentro: [0, 2, -95], fora: 0.92, rebote: 2.4, tom: [0.97, 1.15, 1.46], rua: [0, 7.5, -74.6], varanda: [[-34.5, 0, -104.5], [34.5, 12.9, -70]] },
   'casa-cha': { olho: [41, 0, 0], caixa: [[33.1, -1.7, -17.3], [48.9, 1.5, 17.3]], espelho: 0.6, tom: [1.03, 1.27, 1.73] },
 };
-const VIDRO = { fora: 0.8, dentro: 0.1, brilhoDentro: 0.35 }, BIOMBO = { fora: 0.8, dentro: 0.14, brilhoDentro: 0.35, tom: 0x242424 }, VIDRO_ACESO = 0.28;
+const VIDRO = { fora: 0.8, dentro: 0.1, brilhoDentro: 0.35 }, BIOMBO = { fora: 0.8, dentro: 0.14, brilhoDentro: 0.35, tom: 0x242424 }, VIDRO_ACESO = 0.28, VESTIBULO = [0.24, 0.17, 0.1], FORRO_ACESO = [0.05, 0.04, 0.033];
 /* Os quatro lados são vidro e o céu entra azul; o olho dentro da sala já compensou, a câmera do jogo não. */
 const POLIDO = { aspereza: 0.07, relevo: 0.08, espelho: 0.17, forca: 1.25, corDaLuz: 0.3 }, FUME = 0x3e4242;
 
@@ -62,14 +62,14 @@ function pisoPolido(base, nome, olho, [min, max], espelho = 1, rebote = 1) {
 }
 
 /* De dentro, o caixilho aparece contra a luz e fica quase preto; claro, ele virava uma grade branca na frente da praça. */
-function caixilhoDeSalao(base, nome, min, max) {
+function caixilhoDeSalao(base, nome, min, max, forro) {
   const m = base.clone(); m.name = nome;
   m.onBeforeCompile = (s) => {
-    levaMundo(s); s.uniforms.uCaixaMin = { value: min }; s.uniforms.uCaixaMax = { value: max };
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vNoMundo; uniform vec3 uCaixaMin, uCaixaMax;')
+    levaMundo(s); s.uniforms.uCaixaMin = { value: min }; s.uniforms.uCaixaMax = { value: max }; s.uniforms.uForro = { value: forro };
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vNoMundo; uniform vec3 uCaixaMin, uCaixaMax, uForro;')
       .replace('#include <opaque_fragment>', `float longe = smoothstep(0.0, 1.5, length(max(max(uCaixaMin - cameraPosition, cameraPosition - uCaixaMax), 0.0)));
 float forro = step(0.7, abs(normalize(cross(dFdx(vNoMundo), dFdy(vNoMundo))).y));
-outgoingLight *= mix(0.16, 1.0, max(longe, forro));
+outgoingLight = outgoingLight * mix(0.16, 1.0, max(longe, forro)) + forro * uForro;
 #include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => 'hd-caixilho-salao'; m.userData.sala = true;
@@ -79,13 +79,13 @@ outgoingLight *= mix(0.16, 1.0, max(longe, forro));
 export function saloes(kit, eletrica = false) {
   const prontos = new Map(), lixo = [], ambiente = kit.material('vidro').envMap, simples = ehBaixa();
   for (const [id, { olho, caixa, espelho, dentro, rebote, tom = [1, 1, 1], fora = VIDRO.fora, rua, varanda }] of Object.entries(SALOES)) {
-    const [min, max] = caixa.map((p) => new THREE.Vector3(...p)), onde = new THREE.Vector3(...olho), centro = dentro ? new THREE.Vector3(...dentro) : min.clone().add(max).multiplyScalar(0.5), feitos = new Map(), pisos = [], vidros = [], biombos = [], daRua = rua && !simples ? { rua: new THREE.Vector3(...rua), varanda: varanda.map((p) => new THREE.Vector3(...p)) } : {};
+    const [min, max] = caixa.map((p) => new THREE.Vector3(...p)), onde = new THREE.Vector3(...olho), centro = dentro ? new THREE.Vector3(...dentro) : min.clone().add(max).multiplyScalar(0.5), forro = new THREE.Vector3(...(eletrica ? FORRO_ACESO : [0, 0, 0])), feitos = new Map(), pisos = [], vidros = [], biombos = [], daRua = rua && !simples ? { rua: new THREE.Vector3(...rua), varanda: varanda.map((p) => new THREE.Vector3(...p)) } : {};
     const FAZ = {
       'marmore-polido': (base) => { const m = simples ? base.clone() : pisoPolido(base, `hd-piso-${id}`, onde, [min, max], espelho, rebote); m.color.multiply(new THREE.Color(...tom)); pisos.push(m); return m; },
       vidro: (base) => { const m = vidroDeSalao(base, `hd-vidro-${id}`, ambiente, centro, { ...VIDRO, ...daRua, fora: eletrica ? VIDRO_ACESO : fora }); vidros.push(m); return m; },
-      aluminio: (base) => caixilhoDeSalao(base, `hd-caixilho-${id}`, min, max),
-      'aluminio-escuro': (base) => caixilhoDeSalao(base, `hd-caixilho-${id}`, min, max),
-      'vidro-escuro': (base) => { const m = vidroDeSalao(base, `hd-biombo-${id}`, ambiente, centro, eletrica ? { ...BIOMBO, fora: VIDRO_ACESO } : BIOMBO); biombos.push(m); return m; },
+      aluminio: (base) => caixilhoDeSalao(base, `hd-caixilho-${id}`, min, max, forro),
+      'aluminio-escuro': (base) => caixilhoDeSalao(base, `hd-caixilho-${id}`, min, max, forro),
+      'vidro-escuro': (base) => { const m = vidroDeSalao(base, `hd-biombo-${id}`, ambiente, centro, eletrica ? { ...BIOMBO, fora: VIDRO_ACESO } : BIOMBO); if (eletrica) m.emissive.setRGB(...VESTIBULO); biombos.push(m); return m; },
     };
     const material = (nome, comCor = false) => {
       const chave = `${nome}|${comCor}`;
