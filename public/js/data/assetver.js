@@ -1440,7 +1440,7 @@ export const ASSET_REV = Object.freeze({
   "models/brasilia-hd/kit/marmore.normal.webp": "af93b72382",
   "models/brasilia-hd/kit/marmore.orm.webp": "f33d9b6e71",
   "models/brasilia-hd/kit/mata-longe.cor.webp": "3d8332ea1a",
-  "models/brasilia-hd/kit/materiais.json": "a58983f138",
+  "models/brasilia-hd/kit/materiais.json": "cde9746e52",
   "models/brasilia-hd/kit/metal.cor.webp": "d97cf5cf65",
   "models/brasilia-hd/kit/metal.normal.webp": "a6fb4b0143",
   "models/brasilia-hd/kit/metal.orm.webp": "1a49436410",
