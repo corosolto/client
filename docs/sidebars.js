@@ -27,6 +27,7 @@ const sidebars = {
     'quality-gates',
     'botbrain',
     'arquitetura',
+    'render-pipeline',
     'criar-mapa-com-ia',
     'construtor-de-mapas',
     'colaborar',
