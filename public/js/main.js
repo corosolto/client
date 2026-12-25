@@ -137,7 +137,7 @@ function clearTelemetryGameContext() {
 // o tom do caminho SEM pós mora no bloom.js, que é o dono da tabela de exposição/piso por mapa.
 import { applyNoPostTone, ajustaPos } from './bloom.js';
 import { criaRenderer, avisaSemWebgl, avisaSoftware } from './glcontext.js';
-import { EscadaAdaptativa, DEGRAUS, LimitadorCadencia, PERFIL_MOBILE, perfilInicial, tetoTextura } from './qualidade-adaptativa.js';
+import { EscadaAdaptativa, DEGRAUS, LimitadorCadencia, PERFIL_MOBILE, dprDoDegrau, perfilInicial, tetoTextura } from './qualidade-adaptativa.js';
 import { definirSombraDegrau, definirCorteVegetacao, aplicaSombraSol, aplicaSombraPalco } from './mapquality.js';
 const container = document.getElementById('game-container');
 const SAFE_MODE = new URLSearchParams(location.search).get('safe') === '1';
@@ -2254,7 +2254,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
     void import(kitHD[0]).then((m) => { if (window.__game === game) window.__kitHD = m[kitHD[1]](game.scene, game.renderer, kitHD[2]); }).catch((error) => { console.error('[kit-hd] falha', game._mapId, kitHD[0], error); });
   }
   /* RÉGUA:launch-race nascimento fim */
-  if (ADAPTATIVA && escada.degrau) aplicaDegrau(escada.degrau);   // Game.applySettings não pode desfazer o perfil móvel
+  if (ADAPTATIVA && (MOBILE_AUTO || escada.degrau)) aplicaDegrau(escada.degrau);   // Game.applySettings não pode desfazer o perfil móvel
   /* Resto das armas em ocioso no desktop usa malha real em cada drop. Mobile conserva
      o fallback jogável porque o preload de catálogo durante a partida causava travadas. */
   if (!navOnly && !MOBILE_AUTO && params.get('armaslazy') !== '0') {
@@ -3561,14 +3561,14 @@ $('howto-back').onclick = () => { ui.back(); markCurrent(null); const r = howtoR
 $('btn-settings').onclick = () => { sfx.uiClick(); settingsReturn = 'main-menu'; show('settings-panel'); };
 const closeSettings = () => {
   ui.back(); saveSettings();
-  if (game) game.applySettings();
+  applySettingsLive();
   if (settingsReturn === 'main-menu') markCurrent(null);
   show(settingsReturn);
   if (HUB_ENABLED && settingsReturn === 'main-menu') hubNavigate({ janela: null });
 };
 $('settings-back').onclick = closeSettings;
 $('settings-close').onclick = closeSettings;
-$('settings-apply').onclick = () => { ui.click(); saveSettings(); if (game) game.applySettings(); };
+$('settings-apply').onclick = () => { ui.click(); saveSettings(); applySettingsLive(); };
 $('settings-restore').onclick = () => {
   ui.click();
   settings.quality = 'med'; marcarQualidadeManual(); settings.sens = 1; settings.sensToque = 1; settings.invertY = false; settings.vol = 0.7; settings.menuMusic = true; settings.speech = true; settings.xhair = '#4fe8e0'; settings.camView = 'first';
@@ -3577,7 +3577,7 @@ $('settings-restore').onclick = () => {
   if (game) game.setCamView('first');
   sfx.speechEnabled = true; sfx.setVolume(settings.vol); applyXhair(); updLabels(); saveSettings(); menuMusica.sincronizaBotao();
   if (settingsReturn === 'main-menu') menuMusica.toca();
-  if (game) game.applySettings();
+  applySettingsLive();
 };
 // Abas das configurações: troca o pane visível; os inputs nunca são re-criados,
 // então o wiring de persistência abaixo vale pra todos os panes.
@@ -4377,14 +4377,14 @@ sensEl.oninput = () => { settings.sens = +sensEl.value; updLabels(); saveSetting
 if (sensToqueEl) sensToqueEl.oninput = () => { settings.sensToque = +sensToqueEl.value; updLabels(); saveSettings(); };
 invertEl.onchange = () => { settings.invertY = invertEl.checked; saveSettings(); ui.click(); };
 volEl.oninput = () => { settings.vol = +volEl.value; sfx.setVolume(settings.vol); updLabels(); saveSettings(); };
-qualEl.onchange = () => { settings.quality = qualEl.value; try { localStorage.setItem('cs_quality_auto', 'manual'); } catch { /* storage bloqueado */ } saveSettings(); ajustarAnisotropia(menuScene, settings.quality); if (game) game.applySettings(); };
+qualEl.onchange = () => { settings.quality = qualEl.value; try { localStorage.setItem('cs_quality_auto', 'manual'); } catch { /* storage bloqueado */ } saveSettings(); ajustarAnisotropia(menuScene, settings.quality); applySettingsLive(); };
 // Clarão dos tiros (BUG-174): mesma disciplina da qualidade - persiste e aplica AO VIVO,
 // porque quem reclama do clarão está COM A ARMA NA MÃO quando procura o ajuste.
 const fxFlashEl = $('set-fxflash');
 if (fxFlashEl) {
   fxFlashEl.value = settings.fxFlash || 'normal';
   if (!fxFlashEl.value) fxFlashEl.value = 'normal';
-  fxFlashEl.onchange = () => { settings.fxFlash = fxFlashEl.value; saveSettings(); if (game) game.applySettings(); ui.click(); };
+  fxFlashEl.onchange = () => { settings.fxFlash = fxFlashEl.value; saveSettings(); applySettingsLive(); ui.click(); };
 }
 // Cor da mira: a mira sai do sistema de cor do HUD (ciano = sistema, âmbar = objetivo,
 // vermelho = crítico) e passa a ser escolha do jogador — puro CSS var, sem custo por frame.
@@ -4542,7 +4542,7 @@ const escada = new EscadaAdaptativa({
 const dprBase = MOBILE_AUTO ? 1 : renderer.getPixelRatio();
 function aplicaDegrau(i) {
   const d = DEGRAUS[i];
-  renderer.setPixelRatio(dprBase * d.dpr);   // o composer acompanha (bloom.js, cp._dpr)
+  renderer.setPixelRatio(dprDoDegrau(i, { toque: MOBILE_AUTO, tela: devicePixelRatio, base: dprBase }));   // o composer acompanha (bloom.js, cp._dpr)
   ajustaPos({ msaa: d.msaa, ssao: d.ssao, aa: d.aa, temporal: d.temporal, charmask: d.charmask });
   definirSombraDegrau(d.sombra === 'baixa' ? 'baixa' : null);
   definirCorteVegetacao(d.mato ?? 1);
@@ -4554,6 +4554,12 @@ function aplicaDegrau(i) {
   try { console.info(`[perf] qualidade adaptativa → ${d.nome}`); } catch { /* console mudo */ }
 }
 if (escada.degrau) aplicaDegrau(escada.degrau);
+// `game.applySettings` repõe a densidade fixa da qualidade: no celular quem manda nela é a escada.
+function applySettingsLive() {
+  if (!game) return;
+  game.applySettings();
+  if (ADAPTATIVA && MOBILE_AUTO) aplicaDegrau(escada.degrau);
+}
 // mesmo precedente de `__mpConvite`: gancho de sonda/captura, nunca caminho de jogo
 const cadencia = new LimitadorCadencia();
 window.__escada = { escada, aplicaDegrau, DEGRAUS, dprBase, renderer, cadencia };

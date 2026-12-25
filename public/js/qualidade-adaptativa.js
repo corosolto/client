@@ -3,15 +3,16 @@
 
 // Do mais bonito ao mais leve. `dpr` multiplica o DPR base; o resto são passes que o
 // EffectComposer liga e desliga em runtime. Só `msaa` recria os alvos, na troca de degrau.
+// `dprToque` é o DPR direto do celular, que nasce no degrau 6 e só chega aos de cima se mantiver 60 quadros.
 export const DEGRAUS = Object.freeze([
-  { nome: 'cheio', dpr: 1, msaa: 4, ssao: true, aa: true, temporal: true, sombra: 'alta', charmask: true, mato: 1, efeitos: 1 },
-  { nome: 'sem-msaa', dpr: 1, msaa: 0, ssao: true, aa: true, temporal: true, sombra: 'alta', charmask: true, mato: 1, efeitos: 1 },
-  { nome: 'sem-ao', dpr: 0.85, msaa: 0, ssao: false, aa: true, temporal: true, sombra: 'alta', charmask: true, mato: 0.8, efeitos: 0.9 },
-  { nome: 'dpr--', dpr: 0.7, msaa: 0, ssao: false, aa: true, temporal: true, sombra: 'alta', charmask: true, mato: 0.7, efeitos: 0.8 },
-  { nome: 'sem-aa', dpr: 0.7, msaa: 0, ssao: false, aa: false, temporal: false, sombra: 'alta', charmask: true, mato: 0.6, efeitos: 0.7 },
-  { nome: 'sombra-', dpr: 0.7, msaa: 0, ssao: false, aa: false, temporal: false, sombra: 'baixa', charmask: true, mato: 0.45, efeitos: 0.55 },
-  { nome: 'minimo', dpr: 0.6, msaa: 0, ssao: false, aa: false, temporal: false, sombra: 'baixa', charmask: false, mato: 0.3, efeitos: 0.35 },
-  { nome: 'sobrevivencia', dpr: 0.5, msaa: 0, ssao: false, aa: false, temporal: false, sombra: 'baixa', charmask: false, mato: 0.2, efeitos: 0.2 },
+  { nome: 'cheio', dpr: 1, dprToque: 2, msaa: 4, ssao: true, aa: true, temporal: true, sombra: 'alta', charmask: true, mato: 1, efeitos: 1 },
+  { nome: 'sem-msaa', dpr: 1, dprToque: 1.7, msaa: 0, ssao: true, aa: true, temporal: true, sombra: 'alta', charmask: true, mato: 1, efeitos: 1 },
+  { nome: 'sem-ao', dpr: 0.85, dprToque: 1.4, msaa: 0, ssao: false, aa: true, temporal: true, sombra: 'alta', charmask: true, mato: 0.8, efeitos: 0.9 },
+  { nome: 'dpr--', dpr: 0.7, dprToque: 1.2, msaa: 0, ssao: false, aa: true, temporal: true, sombra: 'alta', charmask: true, mato: 0.7, efeitos: 0.8 },
+  { nome: 'sem-aa', dpr: 0.7, dprToque: 1, msaa: 0, ssao: false, aa: false, temporal: false, sombra: 'alta', charmask: true, mato: 0.6, efeitos: 0.7 },
+  { nome: 'sombra-', dpr: 0.7, dprToque: 0.8, msaa: 0, ssao: false, aa: false, temporal: false, sombra: 'baixa', charmask: true, mato: 0.45, efeitos: 0.55 },
+  { nome: 'minimo', dpr: 0.6, dprToque: 0.6, msaa: 0, ssao: false, aa: false, temporal: false, sombra: 'baixa', charmask: false, mato: 0.3, efeitos: 0.35 },
+  { nome: 'sobrevivencia', dpr: 0.5, dprToque: 0.5, msaa: 0, ssao: false, aa: false, temporal: false, sombra: 'baixa', charmask: false, mato: 0.2, efeitos: 0.2 },
 ]);
 
 /* No toque, 60 FPS sustentados valem mais que um pico de 120 Hz que aquece e degrada. */
@@ -31,9 +32,12 @@ export function perfilInicial({ pointerCoarse = false, software = false, degrauS
   return Number.isInteger(salvo) && salvo >= 0 && salvo < DEGRAUS.length ? salvo : PERFIL_MOBILE.degrauInicial;
 }
 
+// O aparelho nunca desenha mais pontos do que a tela dele tem.
+export const dprDoDegrau = (degrau, { toque = false, tela = 1, base = 1 } = {}) => (toque ? Math.min(DEGRAUS[degrau].dprToque, Math.max(1, tela)) : base * DEGRAUS[degrau].dpr);
+
 // Nenhum degrau pode mexer em JOGABILIDADE (arma no chão, alcance, inimigo legível, HUD):
 // quem perde quadro não pode perder também a informação de que precisa para jogar.
-export const CAMPOS_PERMITIDOS = Object.freeze(['nome', 'dpr', 'msaa', 'ssao', 'aa', 'temporal', 'sombra', 'charmask', 'mato', 'efeitos']);
+export const CAMPOS_PERMITIDOS = Object.freeze(['nome', 'dpr', 'dprToque', 'msaa', 'ssao', 'aa', 'temporal', 'sombra', 'charmask', 'mato', 'efeitos']);
 
 // Limiares da histerese: agrega por segundo, desce rápido, sobe devagar, e a faixa morta
 // entre as duas margens é o que impede o vaivém. Os porquês estão no documento.
