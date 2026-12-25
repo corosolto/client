@@ -254,6 +254,7 @@ export function buildBrasiliaHd(scene, T) {
   const acervo = acervoPronto(), veste = acervo && vestePraca(acervo, LUGARES, root, { ambiente: scene.background?.isTexture ? scene.background : null, sol: sun, alturaEm: groundHeightAt, eletrica: !!look.eletrica });
   if (veste) occluders.push(...veste.seguraTiro);
   const recursos = malhasDosLugares(root, occluders, veste);
+  veste?.assa();
 
   const anel = new THREE.TorusGeometry(1, 0.014, 6, 96), marcador = new THREE.BoxGeometry(0.14, 0.12, 1), marcadorMat = new THREE.MeshStandardMaterial({ color: 0xc9a227 });
   recursos.push(anel, marcador, marcadorMat);

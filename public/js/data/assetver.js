@@ -1392,6 +1392,7 @@ export const ASSET_REV = Object.freeze({
   "models/brasilia-hd/kit/casca.cor.webp": "c5781df9fb",
   "models/brasilia-hd/kit/casca.normal.webp": "8ada20f403",
   "models/brasilia-hd/kit/casca.orm.webp": "0f7de5e714",
+  "models/brasilia-hd/kit/ceu-assado.webp": "13762606c5",
   "models/brasilia-hd/kit/chao-asfalto.cor.webp": "f6e49e6073",
   "models/brasilia-hd/kit/chao-asfalto.normal.webp": "c3a0f0c9f9",
   "models/brasilia-hd/kit/chao-asfalto.orm.webp": "41878cd7ad",

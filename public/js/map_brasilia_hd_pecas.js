@@ -6,6 +6,7 @@ import { LOOK } from './look.js';
 import { urlDoCeu } from './map_sky.js';
 import { ehBaixa } from './mapquality.js';
 import { uvEmMetros } from './map_brasilia_hd_chao.js';
+import { volumeDaImagem } from './map_brasilia_hd_ceu_assado.js';
 import { PEDRA_VELHA, comIdade, medeParede } from './map_brasilia_hd_idade.js';
 
 const PASTA = 'models/brasilia-hd/';
@@ -15,7 +16,7 @@ const PECAS = [
   'muro-granito.glb', 'barreira.glb', 'banco.glb', 'canteiro.glb', 'guarita.glb', 'barraca.glb', 'onibus.glb', 'luminaria.glb',
   'palmeira-imperial.glb', 'palmeira-imperial-medio.glb', 'arvore-cerrado.glb', 'arvore-cerrado-medio.glb', 'arvore-cerrado-b.glb', 'arvore-cerrado-b-medio.glb', 'arvore-mata-a-medio.glb', 'arvore-mata-a-longe.glb', 'arvore-mata-b-medio.glb', 'arvore-mata-b-longe.glb', 'cinturao.glb',
 ];
-export const MANCHA = 'models/brasilia-hd/kit/chao-mancha.webp';
+export const MANCHA = 'models/brasilia-hd/kit/chao-mancha.webp', CEU_ASSADO = 'models/brasilia-hd/kit/ceu-assado.webp';
 
 /* Pedra que saiu do Blender com a textura esticada: metros por ladrilho, para a placa ficar do tamanho das outras. */
 const LADRILHO = { 'espaco-lucio-costa': { marmore: 7 }, 'casa-cha': { marmore: 7 }, congresso: { granito: 4, marmore: 14 } };
@@ -26,6 +27,7 @@ export function acerta(id, cena) {
   cena.traverse((o) => {
     if (!o.isMesh) return; const metros = LADRILHO[id]?.[o.material.name];
     if (VELHAS.has(id) && PEDRA_VELHA.has(o.material.name)) medeParede(o.geometry, o.matrixWorld);
+    if (VIDRACA.has(o.material.name)) numeraVidros(o.geometry);
     if (metros) uvEmMetros(o.geometry, metros, o.matrixWorld);
     /* Carta de árvore com a normal para o lado pega sol de um lado só e risca o meio da copa. */
     if (o.material.name === 'mata-longe') { const n = o.geometry.attributes.position.count, cima = new Float32Array(n * 3); for (let k = 1; k < cima.length; k += 3) cima[k] = 1; o.geometry.setAttribute('normal', new THREE.BufferAttribute(cima, 3)); }
@@ -36,6 +38,8 @@ export function acerta(id, cena) {
 let acervo = null, preparo = null;
 const ceus = new Map();
 export const acervoPronto = () => acervo;
+/* Para ferramenta em node, que lê as peças do disco. */
+export const entregaAcervo = (a) => { acervo = a; };
 
 /* Peça que falhar deixa o volume cinza daquele lugar; sem a ficha do kit, o mapa inteiro fica cinza. */
 async function baixaAcervo() {
@@ -49,8 +53,10 @@ async function baixaAcervo() {
     if (f.cor) pedidos.set(f.cor, true);
     if (!baixa) for (const x of [f.normal, f.rugosidade]) if (x) pedidos.set(x, false);
   }
+  let volume = null; const pixels = (img) => { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0); return x.getImageData(0, 0, c.width, c.height).data; };
   const tenta = (arquivo, guarda) => guarda.catch((erro) => console.warn('[brasilia-hd]', arquivo, erro));
   await Promise.all([
+    tenta(CEU_ASSADO, new THREE.ImageLoader().loadAsync(assetUrl(CEU_ASSADO)).then((img) => { volume = volumeDaImagem(pixels(img)); })),
     ...PECAS.map((arquivo) => tenta(arquivo, leitor.loadAsync(assetUrl(`${PASTA}${arquivo}`)).then((g) => { const id = arquivo.slice(0, -4); cenas.set(id, acerta(id, g.scene)); }))),
     ...[...pedidos].map(([arquivo, cor]) => tenta(arquivo, imagens.loadAsync(assetUrl(arquivo)).then((t) => {
       t.wrapS = THREE.RepeatWrapping; t.wrapT = arquivo.includes('mata-longe') ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; t.flipY = false; t.anisotropy = 8; t.name = `hd-${arquivo.split('/').pop()}`;
@@ -58,7 +64,7 @@ async function baixaAcervo() {
       texturas.set(arquivo, t);
     }))),
   ]);
-  return { ficha, cenas, texturas, ceu: null };
+  return { ficha, cenas, texturas, volume, ceu: null };
 }
 
 /* O céu muda com a hora sorteada; as peças ficam de uma partida para a outra. */
@@ -79,9 +85,31 @@ const panorama = (nome, pinta) => {
 };
 /* Pedra na sombra recebe também o rebote claro da praça, que o panorama não tem: metade do azul sai. O vidro fica com o céu puro. */
 const CEU_PURO = new Set(['vidro', 'vidro-escuro', 'vidro-comum', 'vidro-onibus', 'agua']);
+const VIDRACA = new Set(['vidro', 'vidro-escuro']);
 const ambienteFosco = (imagem) => panorama('hd-ceu-fosco', (x, L, A) => {
   x.drawImage(imagem, 0, 0, L, A); x.globalCompositeOperation = 'saturation'; x.globalAlpha = 0.5; x.fillStyle = '#808080'; x.fillRect(0, 0, L, A);
 });
+/* Na altura do horizonte a vidraça devolve árvore, não céu: sem ela a fachada baixa saía clara e parda. `frio`: quanto do vermelho do poente sai do lado oposto ao sol. */
+const ambienteDeVidro = (imagem, { frio = 0, copa }) => panorama('hd-ceu-de-vidro', (x, L, A) => {
+  x.drawImage(imagem, 0, 0, L, A);
+  if (frio) { const g = x.createLinearGradient(0, 0, L, 0); for (const [u, f] of [[0, 0], [0.16, 0.2], [0.34, 1], [0.74, 1], [0.92, 0.2], [1, 0]]) g.addColorStop(u, `rgba(122,132,150,${(f * frio).toFixed(2)})`); x.globalCompositeOperation = 'color'; x.fillStyle = g; x.fillRect(0, 0, L, A); x.globalCompositeOperation = 'source-over'; }
+  const grau = A / 180, chao = A / 2, alto = (u) => (2.6 + 1.1 * Math.sin(u * 0.043) + 0.8 * Math.sin(u * 0.117 + 1) + 0.5 * Math.sin(u * 0.71) + 0.35 * Math.sin(u * 1.93)) * grau;
+  const g = x.createLinearGradient(0, chao - 5 * grau, 0, chao + 14 * grau); for (const [u, cor] of [[0, copa[0]], [0.3, copa[1]], [1, copa[2]]]) g.addColorStop(u, cor);
+  x.fillStyle = g; for (let u = 0; u < L; u++) { const h = alto(u * 1024 / L); x.fillRect(u, chao - h, 1, h + 14 * grau); }
+});
+const COPAS = { dia: ['#3c4a2c', '#23291b', '#4a443a'], noite: ['#0e1210', '#080a0a', '#14141a'] };
+/* Cada folha de vidro assenta um pouco torta, e o reflexo quebra de uma para a outra. */
+export function vidraca(s) {
+  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 pano; varying vec2 vPano;').replace('#include <project_vertex>', '#include <project_vertex>\nvPano = pano;');
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vPano;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(normal + (viewMatrix * vec4(vPano.x, vPano.y * 0.7, vPano.x, 0.0)).xyz * 0.014);');
+  semClarao(s);
+}
+export function numeraVidros(geo) {
+  const i = geo.index, p = geo.attributes.position, dono = Int32Array.from({ length: p.count }, (_, k) => k), pano = new Float32Array(p.count * 2), raiz = (k) => { while (dono[k] !== k) k = dono[k] = dono[dono[k]]; return k; };
+  for (let t = 0; t < (i ? i.count : p.count); t += 3) { const [a, b, c] = [0, 1, 2].map((e) => raiz(i ? i.getX(t + e) : t + e)); dono[b] = a; dono[raiz(c)] = a; }
+  for (let k = 0; k < p.count; k++) { const s = Math.sin(raiz(k) * 12.9898) * 43758.5453, r = s - Math.floor(s), q = r * 97.13; pano[2 * k] = r * 2 - 1; pano[2 * k + 1] = (q - Math.floor(q)) * 2 - 1; }
+  geo.setAttribute('pano', new THREE.BufferAttribute(pano, 2));
+}
 /* Piso debaixo de teto não vê o céu: devolve o forro claro e a claridade da abertura. Com o panorama, a sombra saía azul. */
 const SOB_TETO = new Set(['chao-laje-clara', 'marmore-polido']);
 const ambienteDeAbrigo = () => panorama('hd-abrigo', (x, L, A) => {
@@ -117,8 +145,8 @@ export const semClarao = (s) => { s.fragmentShader = s.fragmentShader.replace('#
 
 /* `ambiente`: panorama do céu do mapa. A cena do jogo não tem reflexo próprio (só o viewmodel), então ele entra por material. */
 export function kitDeMateriais({ ficha, texturas, ceu }, ambiente = null, forcaAmbiente = 1.2) {
-  const prontos = new Map(), claridade = LOOK.praca_poderes_hd.abrigo ?? 1, abrigo = ambiente && ambienteDeAbrigo(), fosco = ambiente && ceu ? ambienteFosco(ceu) : null,
-    ambienteDe = (nome) => (SOB_TETO.has(nome) ? abrigo : CEU_PURO.has(nome) ? ambiente : fosco || ambiente), textura = (arquivo) => (arquivo && texturas.get(arquivo)) || null;
+  const prontos = new Map(), hora = LOOK.praca_poderes_hd, claridade = hora.abrigo ?? 1, abrigo = ambiente && ambienteDeAbrigo(), fosco = ambiente && ceu ? ambienteFosco(ceu) : null, vitrine = ambiente && ceu ? ambienteDeVidro(ceu, { frio: hora.frioNoVidro, copa: COPAS[hora.eletrica ? 'noite' : 'dia'] }) : null,
+    ambienteDe = (nome) => (SOB_TETO.has(nome) ? abrigo : VIDRACA.has(nome) ? vitrine || ambiente : CEU_PURO.has(nome) ? ambiente : fosco || ambiente), textura = (arquivo) => (arquivo && texturas.get(arquivo)) || null;
   /* `comCor`: a sombra de contato da peça mora na cor do vértice; sem o atributo, ligar isto pinta de preto. */
   const material = (nome, comCor = false, velha = false) => {
     const chave = `${nome}|${comCor}|${velha}`;
@@ -136,11 +164,11 @@ export function kitDeMateriais({ ficha, texturas, ceu }, ambiente = null, forcaA
     if (normal) m.normalScale.set(f.escalaNormal, -f.escalaNormal);
     if (FOLHA.has(nome)) semBrilho(m);
     if (FOLHA.has(nome) && m.alphaTest) bordaMacia(m);
-    if (CEU_PURO.has(nome)) { m.onBeforeCompile = semClarao; m.customProgramCacheKey = () => 'hd-vidro'; }
+    if (VIDRACA.has(nome)) { m.onBeforeCompile = vidraca; m.customProgramCacheKey = () => 'hd-vidraca'; } else if (CEU_PURO.has(nome)) { m.onBeforeCompile = semClarao; m.customProgramCacheKey = () => 'hd-vidro'; }
     if (velha && !ehBaixa() && textura(MANCHA)) comIdade(m, textura(MANCHA), nome);
     prontos.set(chave, m); return m;
   };
-  return { ficha, material, textura, desfaz() { for (const m of prontos.values()) m.dispose(); prontos.clear(); abrigo?.dispose(); fosco?.dispose(); for (const t of texturas.values()) t.dispose(); } };
+  return { ficha, material, textura, desfaz() { for (const m of prontos.values()) m.dispose(); prontos.clear(); abrigo?.dispose(); fosco?.dispose(); vitrine?.dispose(); for (const t of texturas.values()) t.dispose(); } };
 }
 
 /* `postos`: [{ x, y, z, ang, ex, ey, ez }]. Repetida vira InstancedMesh; única fica Mesh, que o índice de tiro sabe percorrer. */

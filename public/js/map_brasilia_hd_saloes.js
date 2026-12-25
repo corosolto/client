@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { ehBaixa } from './mapquality.js';
 import { RAIO_GLSL } from './map_brasilia_hd_agua.js';
-import { semClarao } from './map_brasilia_hd_pecas.js';
+import { vidraca } from './map_brasilia_hd_pecas.js';
 
 /* `olho` é de onde a sala é fotografada; `caixa`, as paredes e vidraças que o reflexo enxerga; `dentro`, o lado de quem nasce, para o vidro;
    `rebote`, a claridade que a boca aberta do salão joga no piso e a foto, tirada de dentro, não pega;
@@ -31,7 +31,7 @@ function vidroDeSalao(base, nome, ambiente, centro, { fora, dentro, brilhoDentro
 float dentro = step(0.0, dot(cameraPosition - vNoMundo, nFace) * dot(uSala - vNoMundo, nFace));
 diffuseColor.a = mix(diffuseColor.a, uDentro.x, dentro); outgoingLight *= mix(1.0, uDentro.y, dentro);
 #include <opaque_fragment>`);
-    semClarao(s);
+    vidraca(s);
   };
   m.customProgramCacheKey = () => 'hd-vidro-salao'; m.userData.sala = true;
   return m;
@@ -70,7 +70,7 @@ outgoingLight *= mix(0.16, 1.0, max(longe, forro));
 }
 
 export function saloes(kit, eletrica = false) {
-  const prontos = new Map(), lixo = [], ambiente = kit.material('marmore').envMap, simples = ehBaixa();
+  const prontos = new Map(), lixo = [], ambiente = kit.material('vidro').envMap, simples = ehBaixa();
   for (const [id, { olho, caixa, espelho, dentro, rebote, tom = [1, 1, 1], fora = VIDRO.fora }] of Object.entries(SALOES)) {
     const [min, max] = caixa.map((p) => new THREE.Vector3(...p)), onde = new THREE.Vector3(...olho), centro = dentro ? new THREE.Vector3(...dentro) : min.clone().add(max).multiplyScalar(0.5), feitos = new Map(), pisos = [];
     const FAZ = {

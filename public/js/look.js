@@ -78,7 +78,7 @@ export const LOOK = {
     horizonte: 0x7a7863,   // look-horizonte.py sobre sky_brasilia_hd_manha.webp (banda 1010-1022 de 2048)
     sol: { cor: 0xffeed8, i: 5.6, pos: [120, 95, -45] },
     hemi: { ceu: 0xb7ac88, chao: 0xfff6ec, i: 0.34 },
-    neblina: { d: 0.0011, solDir: [120, 95, -45], forca: 0.05 },
+    neblina: { d: 0.0006, solDir: [120, 95, -45], forca: 0.05 },
     grade: { exposicao: 1.5, piso: 0.0042, expAces: 1.58 },
   },
 
@@ -101,11 +101,11 @@ const HORAS = {
   praca_poderes_hd: {
     manha: LOOK.praca_poderes_hd,
     tarde: {
-      sky: '/img/textures/sky_brasilia_hd_tarde.webp', forcaCeu: 4, limiarBrilho: 3.2, franja: 0, abrigo: 0.674,
+      sky: '/img/textures/sky_brasilia_hd_tarde.webp', forcaCeu: 4, limiarBrilho: 3.2, franja: 0, abrigo: 0.674, frioNoVidro: 0.75,
       zenite: 0x191e38, horizonte: 0x5b3e2f,
       sol: { cor: 0xffbf6f, i: 7.48, pos: [-120, 42, -28] },
       hemi: { ceu: 0xfcf8fe, chao: 0xffe2cc, i: 0.264 },
-      neblina: { d: 0.0019, solDir: [-120, 42, -28], forca: 0.35 },
+      neblina: { d: 0.0008, solDir: [-120, 42, -28], forca: 0.35 },
       grade: { exposicao: 1.5, piso: 0.0042, expAces: 1.58 },
     },
     noite: {

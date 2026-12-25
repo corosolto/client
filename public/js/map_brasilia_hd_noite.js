@@ -7,8 +7,13 @@ const FACHADAS = {
   stf: { cor: QUENTE, forca: 0.62, y0: 0, alcance: 9, passo: 5.2 }, planalto: { cor: QUENTE, forca: 0.62, y0: 0, alcance: 10, passo: 6 },
   congresso: { cor: NEUTRA, forca: 0.4, y0: 0, alcance: 46, passo: 0 }, 'casa-cha': { cor: QUENTE, forca: 0.5, y0: -2.2, alcance: 3, passo: 4 },
   panteao: { cor: NEUTRA, forca: 0.4, y0: 0, alcance: 14, passo: 0 }, 'museu-cidade': { cor: NEUTRA, forca: 0.45, y0: 0, alcance: 7, passo: 4 },
-  espera: { cor: NEUTRA, forca: 0.5, y0: 0.5, alcance: 5, passo: 0 }, operarios: { cor: NEUTRA, forca: 0.6, y0: 0.5, alcance: 7, passo: 0 }, pira: { cor: QUENTE, forca: 0.6, y0: 0, alcance: 8, passo: 0 }, mastro: { cor: NEUTRA, forca: 0.7, y0: 0, alcance: 40, passo: 0 },
+  pira: { cor: QUENTE, forca: 0.6, y0: 0, alcance: 8, passo: 0 }, mastro: { cor: NEUTRA, forca: 0.7, y0: 0, alcance: 40, passo: 0 },
   'muro-granito': { cor: QUENTE, forca: 2.6, y0: 0, alcance: 0.7, passo: 0, repetida: true }, barreira: { cor: QUENTE, forca: 0.35, y0: 0, alcance: 1.2, passo: 0, repetida: true },
+};
+/* Lavagem contínua achatava a escultura: aqui cada refletor tem lugar, e o relevo aparece pela direção da luz. [x, y, z, força] */
+const REFLETORES = {
+  operarios: [[-7.2, 0.3, -31.6, 3.2], [2.4, 0.3, -33.2, 1.5], [-2.2, 0.3, -40.6, 2.4]],
+  espera: [[-0.4, 0.3, 42.4, 1.5], [6.6, 0.3, 43.6, 0.8], [3.4, 0.3, 51, 1.1]],
 };
 const SALAS = [{ onde: [0, 7.4, 92], forca: 90, raio: 34 }, { onde: [0, 6.6, -88], forca: 90, raio: 34 }];
 /* Fita de luz no pé do muro: sem ela o granito some no escuro, e quem encosta nele some junto. */
@@ -28,19 +33,27 @@ const LAVA = `#include <emissivemap_fragment>
 vec3 nM = inverseTransformDirection(nonPerturbedNormal, viewMatrix); float alto = max(vNoMundo.y - uLavagem.x, 0.0), lavado = exp(-alto / uLavagem.y) * (1.0 - 0.85 * smoothstep(0.2, 0.8, nM.y));
 if (uLavagem.z > 0.0 && abs(nM.y) > 0.7) lavado *= 0.7; else if (uLavagem.z > 0.0) { float s = abs(nM.x) > abs(nM.z) ? vNoMundo.z : vNoMundo.x, d = abs(fract(s / uLavagem.z) - 0.5) * uLavagem.z; lavado *= 0.35 + 0.65 / (1.0 + pow(d / (0.7 + 0.32 * alto), 2.0)); }
 totalEmissiveRadiance += diffuseColor.rgb * uLuz * lavado;`;
+const REFLETE = `#include <emissivemap_fragment>
+vec3 nM = inverseTransformDirection(normal, viewMatrix), vM = normalize(cameraPosition - vNoMundo), f0 = mix(vec3(0.04), diffuseColor.rgb, metalnessFactor);
+float a2 = pow(max(roughnessFactor, 0.3), 4.0);
+for (int k = 0; k < 3; k++) {
+  vec3 l = uRefletor[k].xyz - vNoMundo; float d2 = dot(l, l); l /= sqrt(d2); vec3 h = normalize(l + vM); float nh = max(dot(nM, h), 0.0), q = nh * nh * (a2 - 1.0) + 1.0;
+  totalEmissiveRadiance += uLuz * uRefletor[k].w * max(dot(nM, l), 0.0) / (1.0 + d2 / 14.0) * (diffuseColor.rgb * (1.0 - metalnessFactor) + f0 * a2 / (4.0 * q * q * max(dot(l, h), 0.3)));
+}`;
 /* Andar inteiro acende junto mais vezes do que janela sozinha, como prédio de escritório às nove da noite. */
 const JANELAS = `#include <emissivemap_fragment>
 vec3 nM = inverseTransformDirection(nonPerturbedNormal, viewMatrix); vec2 c = vec2((abs(nM.x) > abs(nM.z) ? vNoMundo.z : vNoMundo.x) / 2.7, vNoMundo.y / 3.1), q = floor(c), f = fract(c);
 float andar = fract(sin(q.y * 91.7) * 4375.5), sala = fract(sin(dot(q, vec2(12.99, 78.23))) * 4375.5), acesa = step(0.62, andar * 0.45 + sala * 0.55) * (1.0 - step(0.5, abs(nM.y)));
 totalEmissiveRadiance += mix(uLuz, vec3(0.8, 0.92, 1.0) * uLuz.x, step(0.8, sala)) * acesa * (0.45 + 0.55 * fract(sala * 7.3)) * smoothstep(0.02, 0.1, f.x) * smoothstep(0.98, 0.9, f.x) * smoothstep(0.08, 0.2, f.y) * smoothstep(0.96, 0.8, f.y);`;
 
-function comLuz(base, trecho, cor, lavagem) {
+function comLuz(base, trecho, cor, lavagem, refletores = null) {
   const m = base.clone();
   m.onBeforeCompile = (s) => {
     base.onBeforeCompile(s); mundo(s); s.uniforms.uLuz = { value: new THREE.Vector3(...cor) }; s.uniforms.uLavagem = { value: new THREE.Vector3(...lavagem) };
+    if (refletores) { s.uniforms.uRefletor = { value: refletores.map((r) => new THREE.Vector4(...r)) }; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uRefletor[3];'); }
     s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', trecho);
   };
-  m.customProgramCacheKey = () => `${base.customProgramCacheKey()}+${trecho === LAVA ? 'lavado' : 'janelas'}`; return m;
+  m.customProgramCacheKey = () => `${base.customProgramCacheKey()}+${{ [LAVA]: 'lavado', [JANELAS]: 'janelas', [REFLETE]: 'refletores' }[trecho]}`; return m;
 }
 
 /* Multiplica o chão que já está desenhado, então a pedra continua pedra debaixo da luz. */
@@ -79,9 +92,9 @@ export function luzesDaNoite(kit, root, { postes, muros, alturaEm }) {
   for (const chao of [pocas(postes, alturaEm), fitas(muros)]) { root.add(chao.malha); lixo.push(chao.desfaz); }
   const feitos = new Map();
   const veste = (id, base) => {
-    const f = FACHADAS[id], chave = `${id}|${base.uuid}`; if (!f || base.userData.sala || base.name === 'hd-luz') return base;
+    const f = FACHADAS[id], focos = REFLETORES[id], chave = `${id}|${base.uuid}`; if (!(f || focos) || base.userData.sala || base.name === 'hd-luz') return base;
     if (!feitos.has(chave)) {
-      const m = base.name.startsWith('hd-vidro') ? comLuz(base, JANELAS, QUENTE.map((c) => c * 0.85), [0, 1, 0]) : comLuz(base, LAVA, f.cor.map((c) => c * f.forca), [f.y0, f.alcance, f.passo]);
+      const m = focos ? comLuz(base, REFLETE, NEUTRA, [0, 1, 0], focos) : base.name.startsWith('hd-vidro') ? comLuz(base, JANELAS, QUENTE.map((c) => c * 0.85), [0, 1, 0]) : comLuz(base, LAVA, f.cor.map((c) => c * f.forca), [f.y0, f.alcance, f.passo]);
       feitos.set(chave, m); lixo.push(() => m.dispose());
     }
     return feitos.get(chave);

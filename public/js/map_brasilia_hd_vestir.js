@@ -11,6 +11,7 @@ import { canteirosDeGrama, meioFio, terraNaBeira, capim, gradil } from './map_br
 import { espelhosDagua } from './map_brasilia_hd_agua.js';
 import { saloes } from './map_brasilia_hd_saloes.js';
 import { marcasDaPraca, malhaDeMarcas, forcaDaMarca, postosDosMiudos } from './map_brasilia_hd_miudos.js';
+import { assaCeu } from './map_brasilia_hd_ceu_assado.js';
 import { luzesDaNoite } from './map_brasilia_hd_noite.js';
 import { panoDaBandeira, panosDeCaptura, chamaDaPira, texturaBandeira } from './map_brasilia_hd_vivos.js';
 
@@ -104,13 +105,13 @@ export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm, ele
   const torres = root.getObjectByName('hd-peca-congresso'), pe = []; torres?.traverse((o) => { if (o.isMesh && o.material.name === 'hd-agua') { o.visible = false; pe.push(PE_DAS_TORRES); } });
   const agua = espelhosDagua([...por['espelhos-dagua'].volumes.filter((v) => v.mat === 'agua'), ...pe], { normal: kit.textura(ficha.agua.normal), sol });
   root.add(agua.grupo); relogios.push(agua); desfazer.push(agua.desfaz);
-  let palco = null;
-  chao[0].onBeforeRender = (renderer, cena, camera) => { if (camera.isPerspectiveCamera) { for (const b of bosques) b.reparte(camera.position); serra.grupo.visible = camera.position.y < 16; } palco ||= { renderer, cena }; };
+  let palco = null, ceu = null;
+  chao[0].onBeforeRender = (renderer, cena, camera) => { if (camera.isPerspectiveCamera) { for (const b of bosques) b.reparte(camera.position); serra.grupo.visible = camera.position.y < 16; ceu?.segue(camera.position); } palco ||= { renderer, cena }; };
   /* Fora do desenho do quadro: lá dentro o Three converte a foto errada. Só o mapa sai nela, senão jogador e arma ficam congelados no reflexo. */
   const fotografa = ({ renderer, cena }) => {
     const somem = cena.children.filter((o) => o !== root && !o.isLight && o.visible);
     for (const o of somem) o.visible = false;
-    try { if (agua.pronta) salas.fotografa(renderer, cena); else agua.fotografa(renderer, cena); } finally { for (const o of somem) o.visible = true; }
+    try { if (agua.pronta && ceu) ceu.deDentro(() => salas.fotografa(renderer, cena)); else if (agua.pronta) salas.fotografa(renderer, cena); else agua.fotografa(renderer, cena); } finally { for (const o of somem) o.visible = true; }
   };
 
   if (vestidos.has('mastro')) {
@@ -133,6 +134,8 @@ export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm, ele
       const n = lugar === 'vias' || (lugar === 'espelhos-dagua' && nome === 'baixo') ? 'chao-guia' : PANO[nome]; const pano = n ? { chave: n, mat: n === 'chao-guia' ? chaoDe('guia') : atras(kit.material(n)), metros: METROS[n] } : null;
       return pano && noite ? noite.volume(lugar, pano) : pano;
     },
+    /* Depois dos volumes: a luz assada entra em todo material já vestido. */
+    assa() { if (acervo.volume) { ceu = assaCeu(root, acervo.volume); relogios.push(ceu); } },
     update(dt) { for (const r of relogios) r.update(dt); if (palco && !salas.pronta) fotografa(palco); },
     desfaz() { for (const f of desfazer.reverse()) f(); },
   };
