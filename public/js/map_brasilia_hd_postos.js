@@ -70,6 +70,5 @@ export function postosDoCinturao(X = 228, Z = 228, PASSO = 38) {
   return saida;
 }
 
-/* Toda cerca viva da planta, menos o arbusto baixo, que já vem na peça do canteiro, e o pano do mastro, que usa a mesma cor. */
-const OLHO = 1.62;
-export const caixasDeSebe = (lugares) => lugares.flatMap((l) => l.volumes.filter((v) => l.id !== 'mastro' && v.mat === 'sebe' && (l.id !== 'canteiro' || v.y1 > OLHO)));
+/* Toda cerca viva da planta, alta ou baixa, menos o pano do mastro, que usa a mesma cor. */
+export const caixasDeSebe = (lugares) => lugares.flatMap((l) => l.volumes.filter((v) => l.id !== 'mastro' && v.mat === 'sebe'));
