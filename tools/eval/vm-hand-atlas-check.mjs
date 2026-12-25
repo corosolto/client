@@ -13,7 +13,8 @@ const landmarks = [
   { layout: 'pistol', role: 'glove', part: 'distal-unmarked-lr', face: 2333,
     uv: [.09654478232065837, .9323899348576864], style: 'E', palette: 'glove' },
   // Malha do punho: a estrela projetada ali virava cacos claros entre a luva e a manga.
-  { layout: 'pistol', role: 'glove', part: 'cuff-knit-lr', uv: [.396, .927], style: 'E', palette: 'glove' },
+  { layout: 'pistol', role: 'glove', part: 'cuff-knit-lr', face: 16830,
+    uv: [.3963762025038402, .9262879689534505], style: 'E', palette: 'glove' },
   { layout: 'pistol', role: 'skin', part: 'wrist-r', face: 26, uv: [.908698, .753654] },
   { layout: 'pistol', role: 'skin', part: 'wrist-l', face: 976, uv: [.903908, .748036] },
   { layout: 'pistol', role: 'glove', part: 'tip-lr', face: 6569, uv: [.536971, .528138] },
