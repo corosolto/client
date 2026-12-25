@@ -47,13 +47,21 @@ export function comPedraTorta(mat, mancha, sujeira) {
   return mat;
 }
 
+/* Falha do gramado, de 0 a 1. A mesma conta existe no shader de `comGramado`: a grama em pé some onde o chão mostra terra. */
+export function falhaDaGrama(x, z) {
+  const { sin } = Math, f = 0.8 * sin(x * 0.9 + 1.7 * sin(z * 0.31)) * sin(z * 0.83 + 1.3 * sin(x * 0.27 + 1)) + 0.75 * sin(x * 2.3 + z * 1.1 + 2 * sin(z * 0.7)) * sin(z * 2.9 - x * 0.6 + sin(x * 1.9)), t = Math.max(0, Math.min(1, (f - 0.62) / 0.5));
+  return t * t * (3 - 2 * t);
+}
+
 /* Gramado de fim de seca: tufos ainda verdes no meio do capim seco. Os dois tons saem do conceito (144, 128, 73 ao sol). */
 export function comGramado(mat, mancha, sujeira) {
   comMancha(mat, mancha, sujeira); const antes = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh) => {
     antes(sh);
     sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', `float vivo = smoothstep(0.52, 0.84, 0.55 * texture2D(tMancha, vMundo / 13.0 + 0.21).r + 0.45 * texture2D(tMancha, vMundo.yx / 3.1).r), fio = texture2D(tMancha, vMundo / 0.83).r;
-      diffuseColor.rgb *= mix(vec3(1.12, 1.03, 0.78), vec3(0.72, 0.86, 0.5), vivo) * mix(1.0, 0.62 + 0.55 * fio, exp(-0.09 * length(vViewPosition)));
+      diffuseColor.rgb *= mix(vec3(1.12, 1.03, 0.78), vec3(0.72, 0.86, 0.5), vivo) * mix(1.0, 0.2 + 1.08 * fio, exp(-0.04 * length(vViewPosition)));
+      { float x = vMundo.x, z = -vMundo.y, f = 0.8 * sin(x * 0.9 + 1.7 * sin(z * 0.31)) * sin(z * 0.83 + 1.3 * sin(x * 0.27 + 1.0)) + 0.75 * sin(x * 2.3 + z * 1.1 + 2.0 * sin(z * 0.7)) * sin(z * 2.9 - x * 0.6 + sin(x * 1.9));
+        float falha = smoothstep(0.62, 1.12, f + 0.7 * (fio - 0.5)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.34, 0.235, 0.135) * (0.6 + 0.8 * fio), 0.75 * falha); }
       #include <roughnessmap_fragment>`);
   };
   mat.customProgramCacheKey = () => 'hd-gramado';

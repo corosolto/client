@@ -6,7 +6,7 @@ import { LOOK } from './look.js';
 import { postosDasPecas, postosDasArvores, postosDasPalmeirasDoGramado, postosDoHorizonte, postosDoCinturao, caixasDeSebe } from './map_brasilia_hd_postos.js';
 import { pisoDePedra, areaLisa, comGramado, comMancha, comPedraTorta } from './map_brasilia_hd_chao.js';
 import { sebesVivas } from './map_brasilia_hd_sebe.js';
-import { tapete, brotos } from './map_brasilia_hd_rente.js';
+import { tapete, grama, brotos } from './map_brasilia_hd_rente.js';
 import { ehBaixa } from './mapquality.js';
 import { bosque } from './map_brasilia_hd_arvores.js';
 import { canteirosDeGrama, meioFio, terraNaBeira, capim, gradil } from './map_brasilia_hd_bordas.js';
@@ -94,7 +94,7 @@ export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm, ele
   const rentes = [];
   if (!ehBaixa()) {
     const fino = kit.material('galho-fino');
-    for (const [nome, { geo, plantas: mudas }] of [['broto', brotos(caixasDeSebe(lugares))]]) { const t = tapete(nome, geo, fino, mudas); rentes.push(t); root.add(t.malha); desfazer.push(t.desfaz); }
+    for (const [nome, { geo, plantas: mudas }] of [['grama', grama(canteiros)], ['broto', brotos(caixasDeSebe(lugares))]]) { const t = tapete(nome, geo, fino, mudas); rentes.push(t); root.add(t.malha); desfazer.push(t.desfaz); }
   }
   const grades = gradil(por.limites.colisores, kit.material('aluminio')); root.add(grades); vestidos.add('limites'); desfazer.push(() => { grades.removeFromParent(); grades.geometry.dispose(); grades.dispose(); });
   planta('palmeira-imperial', ['-medio', '-medio', '-medio'], postosDasPalmeirasDoGramado(), 0);

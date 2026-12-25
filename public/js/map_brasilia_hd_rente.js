@@ -1,7 +1,8 @@
-/* Verde rente da Praça HD: broto de cerca em volta da câmera. Nada aqui tem colisão. */
+/* Verde rente da Praça HD: grama e broto de cerca em volta da câmera. Nada aqui tem colisão. */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { corteVegetacao } from './mapquality.js';
+import { falhaDaGrama } from './map_brasilia_hd_chao.js';
 import { pontoDaSebe } from './map_brasilia_hd_sebe.js';
 
 const CELA = 6, ANDOU = 1.5;
@@ -10,6 +11,7 @@ const sorteio = (s) => () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (
 /* Recortes do atlas `copa-cerrado`, metade de baixo: u0, v0 (alto), u1, v1 (pé). */
 export const RECORTES = {
   sebe: [[0, 0.90625, 0.125, 1], [0.125, 0.90625, 0.25, 1], [0, 0.8125, 0.125, 0.90625], [0.125, 0.8125, 0.25, 0.90625]],
+  capim: [[0, 0.75, 0.25, 0.8125], [0.25, 0.9375, 0.5, 1], [0.25, 0.875, 0.5, 0.9375], [0.25, 0.8125, 0.5, 0.875]],
 };
 
 /* Carta em pé com a base na origem e a normal dada: a luz é a do chão ou da cerca, não a do papel. */
@@ -61,6 +63,24 @@ export function tapete(nome, geo, base, plantas, cabem = 32000) {
     for (const a of vivos) { a.clearUpdateRanges(); a.addUpdateRange(0, q * a.itemSize); a.needsUpdate = true; }
   }
   return { malha, reparte, desfaz() { malha.removeFromParent(); geo.dispose(); mat.dispose(); malha.dispose(); } };
+}
+
+/* Gramado baixo onde se pisa: moita de seis cartas, no máximo 12 cm de altura, com falha onde o chão mostra terra. */
+export const ALTO_GRAMA = 0.12;
+export function grama(canteiros, por = 18) {
+  const obj = new THREE.Object3D(), plantas = [], r = sorteio(1960);
+  for (const { x0, x1, z0, z1, y1 } of canteiros) for (let k = 0, q = Math.round((x1 - x0) * (z1 - z0) * por); k < q; k++) {
+    const x = x0 + 0.24 + r() * (x1 - x0 - 0.48), z = z0 + 0.24 + r() * (z1 - z0 - 0.48), s = r(), a = r() * Math.PI * 2, tom = r(), falha = falhaDaGrama(x, z);
+    if (falha > 0.3 + 0.65 * s) continue;
+    const e = (0.62 + 0.38 * r()) * (1 - 0.35 * falha), verde = r() ** 1.3, l = (tom < 0.34 ? 0.42 : tom > 0.7 ? 1.12 : 0.78) * (0.8 + 0.4 * r());
+    obj.position.set(x, y1 - 0.004, z); obj.rotation.set(0, a, 0); obj.scale.set(0.85 + 0.3 * s, e, 0.85 + 0.3 * s); obj.updateMatrix();
+    plantas.push({ x, z, matriz: obj.matrix.clone(), alcance: 9 + 13 * r() ** 0.8, cor: [l * (1 - 0.3 * verde), l * (1 - 0.05 * verde), l * (0.92 - 0.34 * verde)] });
+  }
+  /* Meia faixa por carta: com a faixa inteira, de cima se via um risco reto de meio metro. */
+  const cartas = [[0, 0.02, 0.13, 0], [1, -0.14, -0.1, 1.1], [2, 0.15, -0.04, 2.2], [3, -0.05, 0.02, 1.75], [0.5, 0.1, -0.16, 0.5], [2.5, -0.17, 0.09, 2.7]].map(([c, dx, dz, g], k) => {
+    const [u0, v0, u1, v1] = RECORTES.capim[Math.floor(c)], meio = (u0 + u1) / 2, metade = c % 1 ? [meio, v0, u1, v1] : [u0, v0, meio, v1]; return carta(metade, 0.27, ALTO_GRAMA).rotateX(k % 2 ? 0.5 : -0.35).rotateY(g).translate(dx, 0, dz);
+  });
+  return { geo: soma(cartas), plantas };
 }
 
 /* Broto de cerca viva: nasce dentro da folhagem e passa no máximo SAI da caixa, que é a do colisor. */
