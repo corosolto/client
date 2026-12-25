@@ -33,7 +33,7 @@
  *   C31 rente     broto e grama passam no máximo 12 cm da caixa e do chão, a grama falha onde o chão mostra terra, e planta à vista nunca fica fora da lista
  *   C33 palmeira  o tronco inclinado segue no colisor na altura do corpo, cada fronde gira presa na coroa, no desenho e na sombra, e o tronco simples que segura bala não sai de dentro do desenhado
  *   C34 mata      árvore solta vira para a câmera e escolhe a foto dela, a primeira fila só troca de peça, e à noite a mata recebe a luz da cidade
- *   C35 calçada   cada pano de pedra tem giro próprio: em 30 m de praça o mesmo trecho quase não volta igual, e pano vizinho nunca repete o giro
+ *   C35 calçada   cada pano de pedra tem giro próprio: em 30 m de praça o mesmo trecho quase não volta igual, e pano vizinho nunca repete o giro; a pedra é miúda e a junta, fina
  *   C36 contato   toda base pousada na calçada tem sombra e terra em volta, numa malha só, sem pairar sobre buraco nem aparecer no piso polido
  *   C37 beiras    asfalto encosta na guia, escada da trincheira tem soleira, anel de captura não passa por buraco e a barreira não tem dobra riscada
  *
@@ -54,7 +54,9 @@
  * C26 com a fita antiga, de 222 x 218 m: 132 de 11.139 rumos passavam por dois cantos abertos.
  *
  * O teto de C35 é o meio geométrico entre a calçada que o juiz viu virar onda (133 cópias iguais em 30 x 30 m, ladrilho
- * de 2,6 m com o mesmo giro na praça toda) e a de panos girados (4 na pior janela).
+ * de 2,6 m com o mesmo giro na praça toda) e a de panos girados (6 na pior janela).
+ * Pedra e junta saem da própria textura: metros de linha reta por junta cruzada e parte escura dela. Os tetos são o meio entre a
+ * calçada de hoje (5,7 cm e 18%) e a que o juiz cego recusou como pedra grande demais (9,1 cm e 28%).
  *
  *   node tools/eval/brasilia-hd-check.mjs [--mutante=<nome>]   o mutante sai 0 se a cláusula acendeu */
 import { readFileSync, readdirSync } from 'node:fs';
@@ -85,7 +87,7 @@ const SOLTOS = ['muro-granito', 'canteiro', 'barreira', 'banco', 'barraca'], ESC
 const PONTOS_DE_LUZ = 1500; const TETO_CHAMADAS = 60, TETO_TRIANGULOS = 60000, DT = 1 / 60;
 const MUTANTES = {
   'lugar-deslocado': 'C1', 'giro-trocado': 'C1', 'escada-fechada': 'C2', 'nascer-preso': 'C2', 'rota-esticada': 'C3', 'bandeira-deslocada': 'C3',
-  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9', 'bandeiras-no-eixo': 'C10', 'muros-no-chao': 'C11', 'mastro-inteiro': 'C12', 'three-trocado': 'C13', 'relevo-avesso': 'C13', 'nevoa-no-biombo': 'C13', 'pedra-esticada': 'C14', 'placa-torta': 'C14', 'bandeira-no-pombal': 'C15', 'bandeira-a-menos': 'C15', 'bandeira-no-canteiro': 'C16', 'salao-fechado': 'C17', 'nomes-compridos': 'C18', 'hora-por-cliente': 'C19', 'franja-ligada': 'C20', 'noite-apagada': 'C21', 'barreira-no-breu': 'C21', 'biombo-avesso': 'C22', 'material-renomeado': 'C23', 'textura-perdida': 'C23', 'muros-em-fila': 'C24', 'canteiros-em-fila': 'C24', 'muro-na-rua': 'C25', 'cinturao-aberto': 'C26', 'ceu-atrasado': 'C27', 'serra-parada': 'C28', 'sebe-esquecida': 'C29', 'luz-velha': 'C30', 'broto-comprido': 'C31', 'falha-trocada': 'C31', 'tapete-curto': 'C31', 'luz-dobrada': 'C32', 'copa-avessa': 'C33', 'palmeira-torta': 'C33', 'tronco-a-prumo': 'C33', 'tronco-reto': 'C33', 'carta-parada': 'C34', 'mata-apagada': 'C34', 'leque-igual': 'C35', 'leque-miudo': 'C35', 'base-limpa': 'C36', 'contato-no-buraco': 'C36', 'guia-solta': 'C37', 'escada-sem-soleira': 'C37', 'anel-no-buraco': 'C37', 'dobra-riscada': 'C37',
+  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9', 'bandeiras-no-eixo': 'C10', 'muros-no-chao': 'C11', 'mastro-inteiro': 'C12', 'three-trocado': 'C13', 'relevo-avesso': 'C13', 'nevoa-no-biombo': 'C13', 'pedra-esticada': 'C14', 'placa-torta': 'C14', 'bandeira-no-pombal': 'C15', 'bandeira-a-menos': 'C15', 'bandeira-no-canteiro': 'C16', 'salao-fechado': 'C17', 'nomes-compridos': 'C18', 'hora-por-cliente': 'C19', 'franja-ligada': 'C20', 'noite-apagada': 'C21', 'barreira-no-breu': 'C21', 'biombo-avesso': 'C22', 'material-renomeado': 'C23', 'textura-perdida': 'C23', 'muros-em-fila': 'C24', 'canteiros-em-fila': 'C24', 'muro-na-rua': 'C25', 'cinturao-aberto': 'C26', 'ceu-atrasado': 'C27', 'serra-parada': 'C28', 'sebe-esquecida': 'C29', 'luz-velha': 'C30', 'broto-comprido': 'C31', 'falha-trocada': 'C31', 'tapete-curto': 'C31', 'luz-dobrada': 'C32', 'copa-avessa': 'C33', 'palmeira-torta': 'C33', 'tronco-a-prumo': 'C33', 'tronco-reto': 'C33', 'carta-parada': 'C34', 'mata-apagada': 'C34', 'leque-igual': 'C35', 'leque-miudo': 'C35', 'pedra-grande': 'C35', 'junta-larga': 'C35', 'base-limpa': 'C36', 'contato-no-buraco': 'C36', 'guia-solta': 'C37', 'escada-sem-soleira': 'C37', 'anel-no-buraco': 'C37', 'dobra-riscada': 'C37',
 };
 const MUTANTE = (process.argv.find((a) => a.startsWith('--mutante=')) || '').slice(10);
 if (MUTANTE && !MUTANTES[MUTANTE]) { console.error(`mutante desconhecido: ${MUTANTE}`); process.exit(2); }
@@ -716,7 +718,11 @@ if (!MUTANTE || MUTANTES[MUTANTE] === 'C34') {
     for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) { const q = panos.get(`${i + di},${j + dj}`); if (q && vira(o, q) < 0.18) { iguais += q.copias; if (Math.abs(di) + Math.abs(dj) === 1) presos.push(onde); } }
     pior = Math.max(pior, iguais);
   }
-  cobra('C35', panos.size > 150 && pior <= IGUAIS_MAX && !presos.length, `${panos.size} panos de pedra: até ${pior.toFixed(0)} cópias do mesmo trecho com o mesmo giro em 30 x 30 m (teto ${IGUAIS_MAX}), ${presos.length} vizinhos com o mesmo giro`);
+  const PEDRA_MAX = 0.072, JUNTA_MAX = 0.22, { default: sharp } = await import('sharp'), { data: tons, info } = await sharp(new URL('kit/chao-pedra-portuguesa.cor.webp', PASTA_HD).pathname).greyscale().raw().toBuffer({ resolveWithObject: true });
+  const L = info.width, meio = [...tons].sort((a, b) => a - b)[tons.length >> 1], metros = MUTANTE === 'pedra-grande' ? 1.4 * lado[0] : lado[0], grossa = MUTANTE === 'junta-larga' ? 4 : 0, tomEm = (i, j) => tons[info.channels * (i * L + j)]; let juntas = 0, escuros = 0, lidos = 0;
+  for (const deitada of [true, false]) for (let i = 0; i < L; i += 4) { let naJunta = false; for (let j = 0; j < L; j++) { let v = 255; for (let e = 0; e <= grossa; e++) v = Math.min(v, deitada ? tomEm(i, (j + e) % L) : tomEm((j + e) % L, i)); const escuro = v < 0.68 * meio; lidos++; if (escuro) { escuros++; if (!naJunta) juntas++; } naJunta = naJunta ? v < 0.8 * meio : escuro; } }
+  const passo = metros * lidos / L / juntas, junta = escuros / lidos;
+  cobra('C35', panos.size > 150 && pior <= IGUAIS_MAX && !presos.length && passo <= PEDRA_MAX && junta <= JUNTA_MAX, `${panos.size} panos de pedra: até ${pior.toFixed(0)} cópias do mesmo trecho com o mesmo giro em 30 x 30 m (teto ${IGUAIS_MAX}), ${presos.length} vizinhos com o mesmo giro; pedra de ${(100 * passo).toFixed(1)} cm (teto ${(100 * PEDRA_MAX).toFixed(1)}), junta em ${(100 * junta).toFixed(0)}% (teto ${100 * JUNTA_MAX}%)`);
 }
 /* ---------- C36 ---------- */
 if (!MUTANTE || MUTANTES[MUTANTE] === 'C36') {
