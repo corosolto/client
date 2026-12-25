@@ -95,7 +95,7 @@ const PRIME_VM = _QS?.get('vmprime') !== '0';
 const ADS1P_FIX = _QS?.get('ads1pfix') !== '0';
 // ?vmlocomotion=0: kill-switch do gait/sway 1P para A/B sem deploy (espírito ?vmkick).
 const VM_LOCOMOTION = _QS?.get('vmlocomotion') !== '0';
-// ?vmpeso=0 desliga o atraso do cano no giro (docs/visual-consistency/PESO-1P.md).
+// ?vmpeso=0 desliga o peso da arma no giro e no ar (docs/visual-consistency/PESO-1P.md).
 const VM_PESO = _QS?.get('vmpeso') !== '0';
 // Mão direita em repouso, no espaço do mount: só arma listada tem peso.
 const PUNHO_1P = Object.freeze({ ak: [0.80, -0.68, -0.66] });
@@ -915,11 +915,12 @@ export class AuthoredViewModels {
       active.mount.rotation.z += this._gait.rz + (sway?.swayR?.value || 0) * hip;
       const punho = active.golden || !fabricaAtiva(this.weapon) ? PUNHO_1P[this.weapon] : null;
       if (VM_PESO && punho) {
-        _pesoEuler.set((sway?.lagPitch?.value || 0) * hip, (sway?.lagYaw?.value || 0) * hip, 0);
+        _pesoEuler.set(((sway?.lagPitch?.value || 0) + (sway?.airPitch?.value || 0)) * hip, (sway?.lagYaw?.value || 0) * hip, 0);
         _pesoQuat.setFromEuler(_pesoEuler);
         _pivot.fromArray(punho).applyEuler(active.mount.rotation).add(active.mount.position);
         active.mount.position.sub(_pivot).applyQuaternion(_pesoQuat).add(_pivot);
         active.mount.quaternion.premultiply(_pesoQuat);
+        active.mount.position.y += (sway?.airY?.value || 0) * hip;
       }
     }
   }

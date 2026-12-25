@@ -282,6 +282,20 @@ function aceitacao(g) {
   run({ KeyW: true }, 90);
   const envRound = authored._gaitEnv;
   g._resetPositions();
+  // Peso no ar: o rig precisa receber vy subindo e um único landImpact no pouso.
+  {
+    const rig = g.vm.rig, original = rig.update.bind(rig), vistos = [];
+    rig.update = (dt, s) => { vistos.push(s); return original(dt, s); };
+    reposiciona(spawn.x, spawn.z, 0);
+    run({}, 10);
+    vistos.length = 0;
+    step({ Space: true });
+    run({}, 60);
+    rig.update = original;
+    const subida = Math.max(...vistos.map((s) => s.vy)), pousos = vistos.filter((s) => s.landImpact > 0).length;
+    check('pulo-chega-ao-rig', subida > 3 && pousos === 1,
+      `vy máximo=${subida} pousos=${pousos} — esperado vy > 3 subindo e exatamente 1 pouso`);
+  }
   check('round-reset-locomotion', envRound > 0.5 && authored._gaitEnv === 0 && p.stepPhase === 0,
     `envAntes=${envRound} envDepois=${authored._gaitEnv} stepPhase=${p.stepPhase}`);
   run({}, 1);
@@ -295,6 +309,8 @@ function aceitacao(g) {
 const MUTACOES = [
   ['fase-desconectada', 'stepPhase: p.stepPhase,', 'stepPhase: 0,'],
   ['vel-pre-colisao', 'const effectiveSp = Math.min(maxSp, dt > 0 ? Math.hypot(p.pos.x - px0, p.pos.z - pz0) / dt : 0);', 'const effectiveSp = Math.hypot(p.vel.x, p.vel.z);'],
+  ['rig-sem-vy', 'vy: p.vel.y, landImpact,', 'landImpact,'],
+  ['rig-sem-pouso', 'vy: p.vel.y, landImpact,', 'vy: p.vel.y,'],
   ['reset-morte-fora', 'this.vm.rig?.reset?.();\n    this.vm.authored?.resetLocomotion?.();\n    this._applyVmVisibility();', 'this.vm.rig?.reset?.();\n    this._applyVmVisibility();'],
   ['reset-round-fora', 'this.vm.rig.reset();\n    this.vm.authored?.resetLocomotion?.();', 'this.vm.rig.reset();'],
   ['diagonal-sem-normalizar', 'const il = Math.hypot(ix, iz) || 1; ix /= il; iz /= il;', 'const il = Math.hypot(ix, iz) || 1;'],
