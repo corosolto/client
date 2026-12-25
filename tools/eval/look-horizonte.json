@@ -1,4 +1,13 @@
 {
+ "sky_aeroporto.webp": {
+  "banda": [
+   1010,
+   1022
+  ],
+  "horizonte": "646666",
+  "n": 45228,
+  "zenite": "3b4c63"
+ },
  "sky_amazonia.webp": {
   "banda": [
    429,
@@ -142,6 +151,15 @@
   "horizonte": "567186",
   "n": 22620,
   "zenite": "5e85a3"
+ },
+ "sky_planalto.webp": {
+  "banda": [
+   1010,
+   1022
+  ],
+  "horizonte": "70747f",
+  "n": 45228,
+  "zenite": "858b9b"
  },
  "sky_posto.webp": {
   "banda": [

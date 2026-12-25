@@ -31,6 +31,7 @@ const CEUS_HDRI = {
   morro: ['/img/textures/sky_morro.webp', 0x6c6f7b], lajes: ['/img/textures/sky_lajes.webp', 0x78807c], loja: ['/img/textures/sky_loja.webp', 0x6c6f7b],
   posto: ['/img/textures/sky_posto.webp', 0x61696c], obras: ['/img/textures/sky_obras.webp', 0x787266], atacadao: ['/img/textures/sky_atacadao.webp', 0x717883],
   favela: ['/img/textures/sky_favela.webp', 0xb7c5b3], ferro: ['/img/textures/sky_ferro.webp', 0x848179],
+  planalto: ['/img/textures/sky_planalto.webp', 0x6c6f7b], aeroporto: ['/img/textures/sky_aeroporto.webp', 0x666666],
 };
 export function setCeuHdri(scene, T, nome, neblina = null) {
   const [url, horizonte] = CEUS_HDRI[nome];

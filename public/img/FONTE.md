@@ -114,3 +114,5 @@ para WebP 1024 (cor e rugosidade q80, normal q88). Nome: `textures/pbr_<id>_{col
 | `textures/sky_atacadao.webp` | Atacadão | [Kloofendal 43d Clear](https://polyhaven.com/a/kloofendal_43d_clear_puresky), de Greg Zaal | `e4ca5a1647ed748c170f3fdb17c7f76de5a813fa3871c742c62983f2593fb6e3` |
 | `textures/sky_favela.webp` | Quebrada | [Table Mountain 2](https://polyhaven.com/a/table_mountain_2_puresky), de Greg Zaal e Jarod Guest | `34f4249d53797363880e0f253014e241aee26b763674aef561e10e7f2b77cccf` |
 | `textures/sky_ferro.webp` | Ferro Velho | [Scythian Tombs](https://polyhaven.com/a/scythian_tombs_puresky), de Sergej Majboroda e Jarod Guest | `875a710a07f277d671bc6f074bfeaae3efe5a7283934f9bf2d7293a2397360d5` |
+| `textures/sky_planalto.webp` | Praça dos Poderes | [Kloofendal 48d Partly Cloudy](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky), de Greg Zaal e Jarod Guest | `6415c047abf9e868c8b643c101c9cbae748f6738ba7b704a9c99872c46728461` |
+| `textures/sky_aeroporto.webp` | Operação Flávio | [Kloppenheim 06](https://polyhaven.com/a/kloppenheim_06_puresky), de Greg Zaal e Jarod Guest | `75801c08c294e6558a1520778a08a6e51dbe36c341cb53018c5bb54255b0263b` |

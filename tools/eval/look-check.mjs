@@ -51,7 +51,7 @@ if (MUT && !MUTANTES.includes(MUT)) throw new Error(`mutante desconhecido: ${MUT
 let mutou = false;
 // Só mapas registrados: cada look ativo precisa passar pelo builder real.
 // Os de baixo escolhem o céu HDRI no próprio builder (setCeuHdri), sem entrada em LOOK.
-const CEU_NO_BUILDER = ['quebrada', 'ferro_velho', 'escadao', 'loja_h', 'lajes', 'posto_treta', 'obras_prefeitura'];
+const CEU_NO_BUILDER = ['quebrada', 'ferro_velho', 'escadao', 'loja_h', 'lajes', 'posto_treta', 'obras_prefeitura', 'praca_poderes', 'operacao_flavio'];
 const MAPAS = [...Object.keys(LOOK).filter(id => MAPS[id]), ...CEU_NO_BUILDER].flatMap((id) => (horasDoMapa(id).length ? horasDoMapa(id).map((hora) => [id, hora]) : [[id, '']]));
 
 /* ---------- sRGB -> Lab (D65), ΔE CIE76 ---------- */
