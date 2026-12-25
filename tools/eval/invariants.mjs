@@ -246,6 +246,7 @@ const SIMULACOES = {
   'pause': ['pause-check.mjs', {}, []],
   'mode': ['mode-check.mjs', {}, []],
   'hud': ['vmlab-hud-check.mjs', {}, ['--json']],
+  'vm-luz-mao': ['vm-luz-mao-check.mjs', {}, ['--mutantes'], 0],
   'vm-kick': ['vm-kick-sim.mjs', {}, ['--json']],
   'vm-presence': ['vm-presence-check.mjs', {}, ['--mutantes'], 60000],
   'golden-barrel': ['golden-barrel-check.mjs', {}, ['--mutantes'], 0],
@@ -2647,6 +2648,16 @@ bloco('vm', ['AUD1V'], async () => {
     report?.ok === true && !out.includes('__ERRO__'),
     report ? `${report.samples} verificações; ${report.failures} falhas` : out.slice(-300));
 }, { sims: ['vm-presence'] });
+
+bloco('vm', ['AUD1G'], async () => {
+  const caminho = join(ROOT, 'tools/eval/vm-luz-mao-check.mjs');
+  const r = await simular(caminho, {}, ['--mutantes'], { timeout: 0, cwd: process.cwd(), caminho });
+  let audit = null;
+  try { audit = JSON.parse(String(r.stdout ?? r.erro?.stdout)); } catch { /* fica vermelho abaixo */ }
+  const ruins = [...(audit?.checks || []).filter((c) => !c.ok), ...(audit?.mutations || []).filter((m) => !m.detected)].map((c) => c.name);
+  put('AUD1G', 'mão de 1P sem luz própria, com o mesmo fator em todo time, rig e qualidade, também na reserva',
+    audit?.ok === true && !r.erro, ruins.join(' | ') || (audit ? 'materiais reais conferem, com os mutantes' : 'execução da luz da mão falhou'));
+}, { sims: ['vm-luz-mao'] });
 
 // ── 10. INVARIANTES QUE EXIGEM PIXEL (marcadas, não rodadas aqui) ───────────
 // Regressões reportadas em 27/09: a validação de área útil do ADS e da MGX5
