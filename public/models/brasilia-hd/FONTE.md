@@ -5,7 +5,7 @@ Entregue em 24/12/2026. Tudo nesta pasta foi feito pelo projeto, por script, no 
 - **Malhas:** cada peça nasce de um script próprio que mede planta, foto pública e conceito aprovado do mapa. Nenhum modelo comprado ou gerado por IA. Baixados, só os dois CC0 de onde saem as árvores do cerrado, abaixo.
 - **Texturas do `kit/`:** desenhadas nos próprios scripts (ruído, junta, mancha, folha). Duas exceções CC0 da ambientCG entram como base do chão:
   [`Ground067`](https://ambientcg.com/view?id=Ground067), a terra da grama seca, e [`Asphalt026C`](https://ambientcg.com/view?id=Asphalt026C), o asfalto.
-- **Pedra portuguesa (`kit/chao-pedra-portuguesa.*`):** 3.939 pedras tortas postas uma a uma num ladrilho de 5,2 m, com areia na junta, por `calcada.py`, no acervo do estúdio. Sem foto e sem imagem gerada.
+- **Pedra portuguesa (`kit/chao-pedra-portuguesa.*`):** 5.184 pedras de 5,8 cm acomodadas umas contra as outras num ladrilho de 4,16 m, com junta fina e areia só em manchas, por `calcada.py`, no acervo do estúdio. Sem foto e sem imagem gerada.
 - **Objetos pequenos e marcas do chão:** grade, balizador, lixeira, cone, placa, bueiro, tampa, bicicleta, caixas e cadeira, mais o atlas `kit/marcas.*`
   (faixa, seta, rachadura, folha, terra). Malha e desenho saem de script, sem imagem de terceiros e sem marca comercial.
 - **Casca (`kit/casca.*`):** metade esquerda de "Palm Tree Bark" (https://polyhaven.com/a/palm_tree_bark, Dimitrios Savva e Rico Cilliers), metade direita de "Bark Willow 02" (https://polyhaven.com/a/bark_willow_02, Charlotte Baglioni). Poly Haven, CC0. `casca.py`, no acervo do estúdio, tira os riscos que se repetiriam e acerta a cor média.

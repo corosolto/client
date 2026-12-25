@@ -686,9 +686,9 @@
   "normal": "models/brasilia-hd/kit/chao-pedra-portuguesa.normal.webp",
   "rugosidade": "models/brasilia-hd/kit/chao-pedra-portuguesa.orm.webp",
   "fator": [
-   1.8,
-   1.82,
-   1.9,
+   1.616,
+   1.522,
+   1.424,
    1
   ],
   "rug": 1,
@@ -703,8 +703,8 @@
   "doisLados": false,
   "escalaNormal": 1,
   "metros": [
-   5.2,
-   5.2
+   4.16,
+   4.16
   ],
   "sujeira": [
    0.62,
