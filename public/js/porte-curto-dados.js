@@ -14,7 +14,7 @@ export const PUXAO_CURTO_M = 0.15;
 export const GOLPE_S = 0.65;
 export const ARREMESSO = Object.freeze({ total: 1.05, solta: 0.58 });
 /* Só no corpo de quem joga: [RightArm, RightForeArm] em graus nos eixos do corpo, para a arma sair de trás das costas (PC5). */
-export const PROPRIO = { pistol: { baixo: [[-3, -5, -19], [-12, -20, 8]], mira: [[1, 1, 11], [5, -21, -8]], recarga: [[-4, -30, 13], [2, 6, 0]] }, knife: { baixo: [[4, -27, -14], [2, 13, -3]], golpe: [[0, -65, 0], [0, 0, 0]] } };
+export const PROPRIO = { pistol: { baixo: [[-3, -5, -19], [-12, -20, 8]], mira: [[1, 1, 11], [5, -21, -8]], recarga: [[-4, -30, 13], [2, 6, 0]] }, knife: { baixo: [[4, -27, -14], [2, 13, -3]], golpe: [[0, -65, 0], [0, 0, 0]] }, granada: { baixo: [[-8, -10, 17], [-4, -12, 13]], corre: [[-6, 3, -4], [6, 5, -12]] } };
 export const COICE = Object.freeze({ graus: 9, volta: 0.16 });   // quanto o tiro ergue a pistola e em quantos segundos ela volta
 /* Rosto em graus a partir do nivelado: altura, e na recarga também o lado. Quem baixa para ver o pente é a cabeça. */
 export const ROSTO = Object.freeze({ baixo: -4, mira: -2, granada: -6 });

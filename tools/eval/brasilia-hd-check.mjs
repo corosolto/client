@@ -13,7 +13,7 @@
  *   C11 longas    linhas de tiro livres acima de 120 m entre pontos andáveis a cada 3 m
  *   C12 mastros   mastro e pano de cada bandeira não atravessam o teto
  *   C13 salões    o remendo do vidro, do piso polido, da calçada torta, da folha, da grama e da pedra velha pega no shader do Three da casa, e o relevo do kit fica do lado certo
- *   C14 ladrilho  pedra das peças prontas sem textura esticada: até 10% da área com um lado 2x o outro
+ *   C14 ladrilho  pedra das peças prontas sem textura esticada (até 10% da área com um lado 2x o outro) e placas da cuia do Congresso em fiadas de nível
  *   C15 espalhar  cinco bandeiras, nenhuma com a rota do centro como a mais próxima
  *   C16 anel      o corpo cabe no mastro e em quase todo o anel de captura, no mesmo nível
  *   C17 entradas  dá para chegar reto ao mastro por dois rumos a 90 graus ou mais um do outro
@@ -29,6 +29,8 @@
  *   C27 ceu       o céu pedido para a hora passada, se chegar por último, não troca o reflexo da hora da partida
  *   C28 serra     os morros vão com a câmera e são desenhados antes de tudo: nunca tapam a mata
  *   C29 sebe      a cerca viva desenhada cobre todo colisor de sebe, sem sair dele nem cair onde não há colisor
+ *   C30 luz       a luz do céu assada é a da praça de hoje: a conta refeita em pontos sorteados dá o mesmo valor
+ *   C31 rente     broto e grama passam no máximo 12 cm da caixa e do chão, a grama falha onde o chão mostra terra, e planta à vista nunca fica fora da lista
  *
  * Referência de C1: brasilia-hd-maquete.json, gerado por brasilia-hd-maquete.mjs. Os números de
  * C3 e C6 são os da planta (folhas/planta-a.svg da mesma maquete). O piso de C10 é o meio entre
@@ -51,13 +53,18 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { THREE, MAPS, initTextures, bootGame } from './harness.mjs';
 import { saloes } from '../../public/js/map_brasilia_hd_saloes.js';
 import { luzesDaNoite } from '../../public/js/map_brasilia_hd_noite.js';
-import { comGramado, comPedraTorta } from '../../public/js/map_brasilia_hd_chao.js';
-import { acerta, bordaMacia, kitDeMateriais, semBrilho, semClarao } from '../../public/js/map_brasilia_hd_pecas.js';
+import { comGramado, comPedraTorta, falhaDaGrama, uvEmMetros } from '../../public/js/map_brasilia_hd_chao.js';
+import { acerta, bordaMacia, folhaViva, kitDeMateriais, numeraVidros, semBrilho, semClarao } from '../../public/js/map_brasilia_hd_pecas.js';
 import { comIdade, medeParede } from '../../public/js/map_brasilia_hd_idade.js';
 import { caixasDeSebe, postosDoCinturao } from '../../public/js/map_brasilia_hd_postos.js';
 import { sebesVivas } from '../../public/js/map_brasilia_hd_sebe.js';
+import { canteirosDeGrama } from '../../public/js/map_brasilia_hd_bordas.js';
+import { brotos, encolheLonge, grama, tapete } from '../../public/js/map_brasilia_hd_rente.js';
 import { serraAoFundo } from '../../public/js/map_brasilia_hd_serra.js';
 import { panoDaBandeira, panosDeCaptura } from '../../public/js/map_brasilia_hd_vivos.js';
+import { GRADE, assaCeu, volumeDaImagem, xDaColuna } from '../../public/js/map_brasilia_hd_ceu_assado.js';
+import { pracaVestida, triangulosDaPraca } from './brasilia-hd-malha.mjs';
+import { arvoreDe, direcoes, tracador } from './brasilia-hd-raio.mjs';
 import { GLTFLoader } from '../../public/vendor/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../../public/vendor/meshopt_decoder.module.js';
 import { LUGARES, NASCIMENTOS, CAVAS, FORA_DA_PLANTA } from '../../public/js/map_brasilia_hd_lugares.js';
@@ -65,10 +72,10 @@ import { LUGARES, NASCIMENTOS, CAVAS, FORA_DA_PLANTA } from '../../public/js/map
 const ID = 'praca_poderes_hd', REFERENCIA = 'praca_poderes';
 const TOL = 0.3, PLANO = { oeste: 219, centro: 184, leste: 232 }, VISADA_MAX = 189, OLHO = 1.62, FORA_MIN = 0.28, LONGA = 120, LONGAS_MAX = 19600, BANDEIRAS_MIN = 5, ANEL_LIVRE = 0.8, LETRAS_MAX = 24;
 const SOLTOS = ['muro-granito', 'canteiro', 'barreira', 'banco', 'barraca'], ESCURO_MAX = 0.25, FAIXA_MAX = 20, SOLTO_MAX = 0.345;
-const TETO_CHAMADAS = 60, TETO_TRIANGULOS = 60000, DT = 1 / 60;
+const PONTOS_DE_LUZ = 1500; const TETO_CHAMADAS = 60, TETO_TRIANGULOS = 60000, DT = 1 / 60;
 const MUTANTES = {
   'lugar-deslocado': 'C1', 'giro-trocado': 'C1', 'escada-fechada': 'C2', 'nascer-preso': 'C2', 'rota-esticada': 'C3', 'bandeira-deslocada': 'C3',
-  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9', 'bandeiras-no-eixo': 'C10', 'muros-no-chao': 'C11', 'mastro-inteiro': 'C12', 'three-trocado': 'C13', 'relevo-avesso': 'C13', 'pedra-esticada': 'C14', 'bandeira-no-pombal': 'C15', 'bandeira-a-menos': 'C15', 'bandeira-no-canteiro': 'C16', 'salao-fechado': 'C17', 'nomes-compridos': 'C18', 'hora-por-cliente': 'C19', 'franja-ligada': 'C20', 'noite-apagada': 'C21', 'biombo-avesso': 'C22', 'material-renomeado': 'C23', 'textura-perdida': 'C23', 'muros-em-fila': 'C24', 'canteiros-em-fila': 'C24', 'muro-na-rua': 'C25', 'cinturao-aberto': 'C26', 'ceu-atrasado': 'C27', 'serra-parada': 'C28', 'sebe-esquecida': 'C29',
+  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9', 'bandeiras-no-eixo': 'C10', 'muros-no-chao': 'C11', 'mastro-inteiro': 'C12', 'three-trocado': 'C13', 'relevo-avesso': 'C13', 'pedra-esticada': 'C14', 'placa-torta': 'C14', 'bandeira-no-pombal': 'C15', 'bandeira-a-menos': 'C15', 'bandeira-no-canteiro': 'C16', 'salao-fechado': 'C17', 'nomes-compridos': 'C18', 'hora-por-cliente': 'C19', 'franja-ligada': 'C20', 'noite-apagada': 'C21', 'biombo-avesso': 'C22', 'material-renomeado': 'C23', 'textura-perdida': 'C23', 'muros-em-fila': 'C24', 'canteiros-em-fila': 'C24', 'muro-na-rua': 'C25', 'cinturao-aberto': 'C26', 'ceu-atrasado': 'C27', 'serra-parada': 'C28', 'sebe-esquecida': 'C29', 'luz-velha': 'C30', 'broto-comprido': 'C31', 'falha-trocada': 'C31', 'tapete-curto': 'C31', 'luz-dobrada': 'C32',
 };
 const MUTANTE = (process.argv.find((a) => a.startsWith('--mutante=')) || '').slice(10);
 if (MUTANTE && !MUTANTES[MUTANTE]) { console.error(`mutante desconhecido: ${MUTANTE}`); process.exit(2); }
@@ -373,16 +380,22 @@ cobra('C12', g.ctfPts.length === W.ctfPoints.length && !furam.length, `${g.ctfPt
 /* ---------- C13 ---------- */
 /* `replace` que não acha o texto não avisa: o piso voltaria fosco e o vidro opaco com tudo verde. */
 const salas = saloes({ material: (nome) => new THREE.MeshStandardMaterial({ name: `hd-${nome}` }) });
-const compila = (m) => {
+const compila = (m, renderer) => {
   const s = { uniforms: {}, vertexShader: THREE.ShaderLib.physical.vertexShader, fragmentShader: THREE.ShaderLib.physical.fragmentShader };
-  if (MUTANTE === 'three-trocado') s.fragmentShader = s.fragmentShader.replace('<envmap_physical_pars_fragment>', '<envmap_novo>').replace('<opaque_fragment>', '<saida_nova>').replace('<map_fragment>', '<mapa_novo>').replace('<lights_physical_fragment>', '<luz_nova>').replace('<emissivemap_fragment>', '<brilho_novo>').replace('<lights_fragment_end>', '<fim_da_luz>').replace('<roughnessmap_fragment>', '<rugosidade_nova>').replace('<alphatest_fragment>', '<corte_novo>');
-  m.onBeforeCompile(s); return s;
+  if (MUTANTE === 'three-trocado') s.fragmentShader = s.fragmentShader.replace('<envmap_physical_pars_fragment>', '<envmap_novo>').replace('<opaque_fragment>', '<saida_nova>').replace('<map_fragment>', '<mapa_novo>').replace('<lights_physical_fragment>', '<luz_nova>').replace('<emissivemap_fragment>', '<brilho_novo>').replace('<lights_fragment_end>', '<fim_da_luz>').replace('<roughnessmap_fragment>', '<rugosidade_nova>').replace('<alphatest_fragment>', '<corte_novo>').replace('<aomap_fragment>', '<sombra_nova>').replace('<normal_fragment_maps>', '<relevo_novo>').replace('<normal_fragment_begin>', '<normal_nova>').replace('<lights_physical_pars_fragment>', '<luz_fisica_nova>');
+  if (MUTANTE === 'luz-dobrada') Object.defineProperty(s.uniforms, 'uCeuAssado', { get() {}, set() {} });
+  m.onBeforeCompile(s, renderer); return s;
 };
 const calcada = compila(comPedraTorta(new THREE.MeshStandardMaterial(), null, [1, 1, 1]));
 const piso = compila(salas.pisoDo('respawn-stf')), vidro = compila(salas.blindagem('respawn-stf').mat);
 const pegou = { mundo: [piso, vidro].every((s) => /vNoMundo = \(modelMatrix/.test(s.vertexShader)), sala: /textureCubeUV\( envMap, raioNaCaixa\(/.test(piso.fragmentShader), cor: (piso.fragmentShader.match(/neutra\( textureCubeUV/g) || []).length === 2, vidro: /outgoingLight \*= mix/.test(vidro.fragmentShader) };
 pegou.calcada = ['map, (vMapUv', 'roughnessMap, (vRoughnessMapUv', 'normalMap, (vNormalMapUv'].every((x) => calcada.fragmentShader.includes(`${x} + torto)`));
+pegou.semTextureLod = !/\btextureLod\(/.test(calcada.fragmentShader) && calcada.fragmentShader.includes('texture2DLodEXT(tMancha');
 pegou.gramado = /float vivo = smoothstep/.test(compila(comGramado(new THREE.MeshStandardMaterial(), null, [1, 1, 1])).fragmentShader);
+pegou.falha = /float falha = smoothstep/.test(compila(comGramado(new THREE.MeshStandardMaterial(), null, [1, 1, 1])).fragmentShader);
+const rala = compila(encolheLonge(folhaViva(semBrilho(new THREE.MeshStandardMaterial())), 'prova').mat);
+pegou.viva = /faceDirection = 1\.0;/.test(rala.fragmentShader) && /#define RE_Direct RE_Direct_Folha/.test(rala.fragmentShader) && /indirectDiffuse \*= vec3\(1\.3/.test(rala.fragmentShader);
+pegou.encolhe = /attribute float alcance;/.test(rala.vertexShader) && /transformed \*= 1\.0 - smoothstep/.test(rala.vertexShader);
 pegou.folha = /specularF90 = 0\.0/.test(compila(semBrilho(new THREE.MeshStandardMaterial())).fragmentShader);
 const macia = compila(bordaMacia(semBrilho(new THREE.MeshStandardMaterial({ alphaTest: 0.5 }))));
 pegou.borda = /float cobre = clamp/.test(macia.fragmentShader) && /gl_FragColor\.a = cobre;/.test(macia.fragmentShader) && /specularF90 = 0\.0/.test(macia.fragmentShader) && !!macia.uniforms.uComAmostras;
@@ -391,19 +404,30 @@ const relevo = relevos.map(([nome]) => kitNu.material(nome)); if (MUTANTE === 'r
 pegou.relevo = relevo.length > 20 && [...relevo, salas.pisoDo('respawn-stf')].every((m) => m.normalScale.x > 0 && m.normalScale.y < 0);
 const palco = new THREE.Group(), predio = new THREE.Group(), acesas = new Map(); for (const n of ['marmore', 'vidro-escuro']) predio.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ name: `hd-${n}` })));
 const noite = luzesDaNoite({ material: (n) => acesas.get(n) || acesas.set(n, new THREE.MeshStandardMaterial({ name: `hd-${n}` })).get(n) }, palco, { postes: [{ x: 0, z: 0, ang: 0 }], muros: [], alturaEm: () => 0 });
-noite.acende('congresso', predio); const [parede, janela] = predio.children.map((o) => compila(o.material).fragmentShader);
+const daPedra = predio.children[0].material; noite.acende('congresso', predio); const [parede, janela] = predio.children.map((o) => compila(o.material).fragmentShader);
 pegou.clarao = [vidro, compila(Object.assign(new THREE.MeshStandardMaterial(), { onBeforeCompile: semClarao }))].every((s) => /directSpecular = min\(/.test(s.fragmentShader));
 const muroDe3m = new THREE.BoxGeometry(4, 3, 1).translate(0, 1.5, 0); medeParede(muroDe3m, new THREE.Matrix4()); const velha = compila(comIdade(new THREE.MeshStandardMaterial(), null, 'marmore')), alturas = muroDe3m.attributes.idade;
-pegou.idade = /vIdade = idade;/.test(velha.vertexShader) && /uPlacas\.x > 0\.0/.test(velha.fragmentShader) && muroDe3m.attributes.position.array.every((_, k) => k % 3 !== 1 || (Math.abs(alturas.getX((k - 1) / 3) - (3 - muroDe3m.attributes.position.array[k])) < 1e-6 && alturas.getY((k - 1) / 3) === 3));
+pegou.idade = /vIdade = idade;/.test(velha.vertexShader) && /uPlacas\.x > 0\.0/.test(velha.fragmentShader) && muroDe3m.attributes.position.array.every((_, k) => k % 3 !== 1 || (Math.abs(alturas.getX((k - 1) / 3) - (3 - muroDe3m.attributes.position.array[k])) < 1e-6 && alturas.getY((k - 1) / 3) === 3 && alturas.getZ((k - 1) / 3) === 1));
+const beiral = new THREE.BoxGeometry(4, 0.5, 1).translate(0, 10, 0); medeParede(beiral, new THREE.Matrix4()); pegou.barroNoAlto = beiral.attributes.idade.array.every((z, k) => k % 3 !== 2 || z === 0);
 pegou.caixilho = ['aluminio', 'aluminio-escuro'].every((n) => { const g2 = new THREE.Group(), o = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ name: `hd-${n}` })); g2.add(o); salas.veste('stf', g2); return /mix\(0\.16, 1\.0, max\(longe, forro\)\)/.test(compila(o.material).fragmentShader); });
 pegou.pano = /specularF90 = 0\.0/.test(compila(panoDaBandeira({ textura: null }).malha.material).fragmentShader);
 const haste = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial()), bandeirola = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.05), new THREE.MeshBasicMaterial({ color: 0xaaaaaa })), cores = panosDeCaptura({ cru: null }); cores.veste({ id: 'x', pole: haste, flag: bandeirola });
 const captura = compila(bandeirola.material); pegou.captura = /transformed = vento\(position\)/.test(captura.vertexShader) && /objectNormal = normalize\(cross\(vento/.test(captura.vertexShader) && /\* uLuzPropria/.test(captura.fragmentShader) && bandeirola.geometry.attributes.position.count > 200;
-pegou.lavagem = /\* uLuz \* lavado/.test(parede); pegou.janela = /\* acesa \*/.test(janela);
+const estatua = new THREE.Group(); estatua.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ name: 'hd-bronze-operarios' }))); noite.acende('operarios', estatua);
+const bronze = compila(estatua.children[0].material); pegou.refletor = /l = uRefletor\[k\]\.xyz - vNoMundo/.test(bronze.fragmentShader) && /uniform vec4 uRefletor\[3\]/.test(bronze.fragmentShader) && bronze.uniforms.uRefletor?.value.length === 3;
+const volumeCheio = { image: { data: new Uint8Array(4 * GRADE.nx * GRADE.ny * GRADE.nz).fill(255) } }, pedraNova = new THREE.Group(); pedraNova.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ name: 'hd-marmore' })));
+const ceuAssado = assaCeu(pedraNova, volumeCheio), comCeu = compila(pedraNova.children[0].material); pegou.ceuAssado = ceuAssado.total === 1 && /vNoCeu = \(modelMatrix/.test(comCeu.vertexShader) && /vec4 ceuEm\(vec3 p\)/.test(comCeu.fragmentShader) && /indirectDiffuse \*= mix\(uPisoDoCeu/.test(comCeu.fragmentShader);
+const deNoite = new THREE.Group(); for (const m of [daPedra, predio.children[0].material]) deNoite.add(new THREE.Mesh(new THREE.BoxGeometry(), m)); assaCeu(deNoite, volumeCheio);
+pegou.semWebgl2 = !compila(pedraNova.children[0].material, { capabilities: { isWebGL2: false } }).fragmentShader.includes('sampler3D');
+pegou.ceuDaNoite = compila(predio.children[0].material).fragmentShader.split('varying vec3 vNoCeu;').length === 2;
+const duas = new THREE.BoxGeometry(1, 1, 1); numeraVidros(duas); const torto = duas.attributes.pano;
+pegou.vidraca = /normal \+ \(viewMatrix \* vec4\(vPano/.test(vidro.fragmentShader) && torto.getX(0) === torto.getX(3) && new Set(Array.from({ length: 6 }, (_, k) => torto.getX(4 * k))).size === 6;
+const pisoNovo = new THREE.Group(), pedraSuja = comPedraTorta(new THREE.MeshStandardMaterial({ name: 'hd-chao-pedra' }), null, [1, 1, 1]); pisoNovo.add(new THREE.Mesh(new THREE.PlaneGeometry(), pedraSuja)); assaCeu(pisoNovo, volumeCheio); pegou.canto = /float ceuAqui = ceuEm\(/.test(compila(pedraSuja).fragmentShader);
+pegou.lavagem = /\* uLuz \* lavado/.test(parede); pegou.cercaDeNoite = /\* uLuz \* lavado/.test(compila(noite.cerca(new THREE.MeshStandardMaterial({ name: 'hd-sebe' }))).fragmentShader); pegou.janela = /\* acesa \*/.test(janela);
 cobra('C13', Object.values(pegou).every(Boolean), `remendos que não pegaram: ${Object.keys(pegou).filter((k) => !pegou[k]).join(', ') || 'nenhum'}`);
 
 /* ---------- C14 ---------- */
-const PEDRA = /^(granito|granito-claro|marmore|marmore-polido)$/, PASTA_HD = new URL('../../public/models/brasilia-hd/', import.meta.url), esticadas = [];
+const PEDRA = /^(granito|granito-claro|marmore|marmore-polido)$/, PASTA_HD = new URL('../../public/models/brasilia-hd/', import.meta.url), esticadas = [], fiadas = new Map();
 await MeshoptDecoder.ready;
 for (const arquivo of readdirSync(PASTA_HD).filter((f) => f.endsWith('.glb'))) {
   const id = arquivo.slice(0, -4), b = readFileSync(new URL(arquivo, PASTA_HD)), leitor = new GLTFLoader(); leitor.setMeshoptDecoder(MeshoptDecoder);
@@ -421,8 +445,17 @@ for (const arquivo of readdirSync(PASTA_HD).filter((f) => f.endsWith('.glb'))) {
     }
   });
   for (const [m, [tudo, ruim]] of Object.entries(soma)) if (ruim / tudo > 0.1) esticadas.push(`${id}/${m} ${(100 * ruim / tudo).toFixed(0)}%`);
+  if (id === 'congresso') cena.traverse((o) => {
+    if (!o.isMesh || o.material.name !== 'marmore') return; if (MUTANTE === 'placa-torta') uvEmMetros(o.geometry, 14, o.matrixWorld);
+    const { position: p, uv } = o.geometry.attributes, V = new THREE.Vector3();
+    for (let k = 0; k < p.count; k++) {
+      V.fromBufferAttribute(p, k).applyMatrix4(o.matrixWorld); const r = Math.hypot(V.x - 6.5, V.z - 40); if (r > 23.5 || V.y < 9.6) continue;
+      const nivel = `${V.y.toFixed(1)} ${r.toFixed(1)}`, f = fiadas.get(nivel) || [Infinity, -Infinity]; fiadas.set(nivel, [Math.min(f[0], uv.getY(k)), Math.max(f[1], uv.getY(k))]);
+    }
+  });
 }
-cobra('C14', !esticadas.length, `pedra esticada: ${esticadas.join(', ') || 'nenhuma'}`);
+const semNivel = [...fiadas].filter(([, [a, b]]) => b - a > 0.02);
+cobra('C14', !esticadas.length && fiadas.size > 10 && !semNivel.length, `pedra esticada: ${esticadas.join(', ') || 'nenhuma'}; ${semNivel.length} de ${fiadas.size} fiadas da cuia fora de nível`);
 
 /* ---------- C15 ---------- */
 const rotas = W.ctfPoints.map((p) => [p.label, rotaDe(p.x, p.z)]);
@@ -550,6 +583,56 @@ for (const c of caixasVivas) {
   if (foge > SOBRA_SEBE || !LUGARES.some((l) => l.colisores.some((k) => k.x0 <= c.x0 + 0.01 && k.x1 >= c.x1 - 0.01 && k.y1 >= c.y1 - 0.01 && k.z0 <= c.z0 + 0.01 && k.z1 >= c.z1 - 0.01))) tortas.push(`(${c.x0}, ${c.z0}) foge ${foge.toFixed(2)} m do colisor`);
 }
 cobra('C29', doPlano.length > 10 && !tortas.length, `${caixasVivas.length} cercas vivas, ${doPlano.length} acima do olho: ${tortas.slice(0, 3).join('; ') || 'todas no colisor'}`);
+/* ---------- C30 ---------- */
+if (!MUTANTE || MUTANTES[MUTANTE] === 'C30') {
+  const { default: sharp } = await import('sharp'), { data, info } = await sharp(new URL('kit/ceu-assado.webp', PASTA_HD).pathname).raw().toBuffer({ resolveWithObject: true });
+  const { nx, ny, nz, y0, z0, lado } = GRADE, guardado = volumeDaImagem(data, info.channels).image.data, luz = Float32Array.from(guardado, (v, k) => (k % 4 < 3 ? (v / 127.5 - 1) * lado : v / 255));
+  const traca = tracador(arvoreDe(await triangulosDaPraca(MUTANTE === 'luz-velha' ? 'hd-peca-casa-cha' : null)), GRADE, direcoes(192)); let conta = 0, erro = 0; const longes = [];
+  for (let k = 1; conta < PONTOS_DE_LUZ && k < 40000; k++) {
+    const i = Math.floor((k * 0.754877666 % 1) * nx * ny * nz), media = luz[4 * i + 3]; if (media < 0.03 || media > 0.85) continue;
+    const x = xDaColuna(i % nx), y = y0 + 0.5 + Math.floor(i / nx) % ny, z = z0 + 0.5 + Math.floor(i / nx / ny), c = traca(x, y, z, luz); if (c[4] > 0.05) continue;
+    const d = Math.abs(c[3] - media); conta++; erro += d; if (d > 0.08) longes.push(`(${x}, ${y}, ${z}) guardado ${media.toFixed(2)}, hoje ${c[3].toFixed(2)}`);
+  }
+  cobra('C30', conta === PONTOS_DE_LUZ && longes.length <= PONTOS_DE_LUZ * 0.01, `luz do céu em ${conta} pontos: erro médio ${(erro / conta).toFixed(3)}, ${longes.length} velhos${longes.length ? ` (rode npm run gen:brasilia-ceu): ${longes.slice(0, 3).join('; ')}` : ''}`);
+}
+/* ---------- C31 ---------- */
+if (!MUTANTE || MUTANTES[MUTANTE] === 'C31') {
+  const RENTE_MAX = 0.12 + 1e-3, vivas = caixasDeSebe(LUGARES), ramos = brotos(vivas), relva = grama(canteirosDeGrama(LUGARES)), p = new THREE.Vector3(), erros = [];
+  if (MUTANTE === 'broto-comprido') { ramos.geo.scale(1.3, 1.3, 1.3); mutou(ramos.plantas.length, 'brotos'); }
+  const passa = (m) => { const q = ramos.geo.attributes.position; let menor = Infinity; for (const c of vivas) { let maior = -Infinity; for (let i = 0; i < q.count; i++) { p.fromBufferAttribute(q, i).applyMatrix4(m); maior = Math.max(maior, c.x0 - p.x, p.x - c.x1, c.z0 - p.z, p.z - c.z1, p.y - c.y1); } menor = Math.min(menor, maior); } return menor; };
+  const sobra = ramos.plantas.reduce((a, r) => Math.max(a, passa(r.matriz)), -Infinity); if (sobra > RENTE_MAX) erros.push(`broto ${(sobra * 100).toFixed(1)} cm fora da caixa`);
+  relva.geo.computeBoundingBox(); const alta = relva.plantas.reduce((a, r) => Math.max(a, relva.geo.boundingBox.max.y * r.matriz.elements[5]), 0); if (alta > RENTE_MAX) erros.push(`grama de ${(alta * 100).toFixed(1)} cm`);
+  /* A conta do shader, lida do texto dele e refeita aqui, tem de dar o mesmo que a do JS. */
+  let sombreado = compila(comGramado(new THREE.MeshStandardMaterial(), null, [1, 1, 1])).fragmentShader; if (MUTANTE === 'falha-trocada') { const antes = sombreado; sombreado = sombreado.replace('sin(x * 2.3', 'sin(x * 3.2'); mutou(antes !== sombreado, 'a falha no shader'); }
+  const campo = sombreado.match(/z = -vMundo\.y, f = ([^;]+);/), corte = sombreado.match(/falha = smoothstep\(([\d.]+), ([\d.]+), f /), conta = campo && new Function('sin', 'x', 'z', `return ${campo[1]};`);
+  let desvio = campo && corte ? 0 : 1; for (let k = 0; conta && corte && k < 2000; k++) { const x = (k * 7.31) % 110 - 55, z = (k * 3.77) % 140 - 70; desvio = Math.max(desvio, Math.abs(THREE.MathUtils.smoothstep(conta(Math.sin, x, z), +corte[1], +corte[2]) - falhaDaGrama(x, z))); }
+  if (desvio > 1e-6) erros.push(`falha do chão e da grama diferem em ${desvio.toFixed(2)}`);
+  let cheio = 0;
+  for (const [nome, { geo, plantas }] of [['grama', relva], ['broto', ramos]]) {
+    const t = tapete(nome, geo, new THREE.MeshStandardMaterial(), plantas, ...(MUTANTE === 'tapete-curto' ? [2000] : []));
+    for (const [x, z] of [[-34, 30], [30, -20], [4, 20], [12, -52], [-4, 36], [50, 40], ...canteirosDeGrama(LUGARES).map((c) => [(c.x0 + c.x1) / 2, (c.z0 + c.z1) / 2])]) {
+      t.reparte({ x, z }); cheio = Math.max(cheio, t.malha.count); const tem = new Set(); for (let k = 0; k < t.malha.count; k++) tem.add(`${t.malha.instanceMatrix.array[k * 16 + 12]}|${t.malha.instanceMatrix.array[k * 16 + 14]}`);
+      const some = plantas.filter((q) => Math.hypot(q.x - x, q.z - z) < q.alcance && !tem.has(`${Math.fround(q.matriz.elements[12])}|${Math.fround(q.matriz.elements[14])}`)).length; if (some) erros.push(`${some} de ${nome} à vista de (${x.toFixed(0)}, ${z.toFixed(0)}) fora da lista`);
+    }
+  }
+  cobra('C31', ramos.plantas.length > 1000 && relva.plantas.length > 1000 && !erros.length, `${ramos.plantas.length} brotos, ${relva.plantas.length} moitas, até ${cheio} de cada na placa: ${erros.slice(0, 3).join('; ') || 'rentes e sem estalo'}`);
+}
+/* ---------- C32 ---------- */
+/* Os materiais que a praça usa de verdade, nas três horas: remendo sobre remendo já declarou a mesma variável duas vezes, e a parede não desenhava à noite. */
+if (!MUTANTE || MUTANTES[MUTANTE] === 'C32') {
+  const dobrados = new Set(), semCeu = new Set(), porHora = {}; let estatuas = 0, trocadas = 0;
+  for (const hora of horas) {
+    defineHora(ID, 0, hora); const { root } = await pracaVestida(volumeCheio), materiais = new Set(); root.traverse((o) => { for (const m of [].concat(o.material || [])) if (m.isMeshStandardMaterial) materiais.add(m); });
+    for (const m of materiais) {
+      const s = compila(m), nomes = [s.vertexShader, s.fragmentShader].map((t) => [...t.matchAll(/\b(?:varying|uniform|attribute)\s+(?:highp\s+)?\w+\s+(\w+)|^(?:float|vec\d)\s+(\w+)\s*\(/gm)].map((d) => d[1] || d[2]));
+      for (const lista of nomes) for (const n of lista) if (lista.indexOf(n) !== lista.lastIndexOf(n)) dobrados.add(`${hora}: ${n} em ${m.name}`);
+      if (m.name.startsWith('hd-') && !m.userData.sala && !s.uniforms.uCeuAssado) semCeu.add(`${hora}: ${m.name}`);
+      if (m.name === 'hd-bronze-operarios') { estatuas++; if ((s.uniforms.uRefletor?.value.length === 3) !== !!LOOK[ID].eletrica) trocadas++; }
+    }
+    porHora[hora] = materiais.size;
+  }
+  cobra('C32', !dobrados.size && !semCeu.size && estatuas >= horas.length && !trocadas && Object.values(porHora).every((n) => n > 40), `materiais por hora: ${JSON.stringify(porHora)}; Operários com refletor só à noite em ${estatuas - trocadas} de ${estatuas}; ${[...[...dobrados].map((d) => `declarado duas vezes, ${d}`), ...[...semCeu].map((d) => `sem a luz do céu, ${d}`)].slice(0, 3).join('; ') || 'nenhum remendo dobrado'}`);
+}
 /* ---------- C28 ---------- */
 const morros = serraAoFundo(LOOK[ID]).grupo.children, olho = new THREE.Matrix4().setPosition(-90, 1.6, 40);
 if (MUTANTE === 'serra-parada') { mutou(morros.some((m) => Object.hasOwn(m, 'onBeforeRender')), 'onBeforeRender dos morros'); for (const m of morros) m.onBeforeRender = () => {}; }
@@ -559,16 +642,17 @@ cobra('C28', morros.length > 0 && !naFrente.length, `${morros.length - naFrente.
 /* ---------- C27 ---------- */
 /* As cargas são de mentira para o teste escolher qual céu chega por último. */
 if (!MUTANTE || MUTANTES[MUTANTE] === 'C27') {
-  const { LOOK: deVerdade } = await import('../../public/js/look.js'), chega = new Map(), avisa = console.warn, busca = globalThis.fetch, carrega = THREE.TextureLoader.prototype.loadAsync, antes = deVerdade[ID];
+  const { LOOK: deVerdade } = await import('../../public/js/look.js'), chega = new Map(), avisa = console.warn, busca = globalThis.fetch, carrega = THREE.TextureLoader.prototype.loadAsync, abre = THREE.ImageLoader.prototype.loadAsync, antes = deVerdade[ID];
   const fonte = readFileSync(new URL('map_brasilia_hd_pecas.js', PUBLICO), 'utf8').replaceAll("from './", `from '${PUBLICO.href}`).replace("import('../vendor/", `import('${new URL('../vendor/', PUBLICO).href}`), semConferir = fonte.replace('acervo && LOOK.praca_poderes_hd.sky === pedido', 'acervo');
   if (MUTANTE) mutou(semConferir !== fonte, 'a conferência do céu em preloadBrasiliaHd');
   const { preloadBrasiliaHd, acervoPronto } = await import(`data:text/javascript,${encodeURIComponent(MUTANTE ? semConferir : fonte)}`);
   console.warn = () => {}; globalThis.fetch = async () => ({ ok: true, json: async () => ({}) });
   THREE.TextureLoader.prototype.loadAsync = (url) => (url.includes('sky_') ? new Promise((ok) => chega.set(url.match(/hd_(\w+)\./)[1], () => ok({ image: url, dispose() {} }))) : Promise.resolve({}));
+  THREE.ImageLoader.prototype.loadAsync = async () => ({ width: 1, height: 1 });
   const comeca = (hora) => { deVerdade[ID] = { ...antes, sky: `/img/textures/sky_brasilia_hd_${hora}.webp` }; return preloadBrasiliaHd(); };
   const passada = comeca('manha'), atual = comeca('noite');
   chega.get('noite')(); await atual; chega.get('manha')(); await passada;
-  deVerdade[ID] = antes; console.warn = avisa; globalThis.fetch = busca; THREE.TextureLoader.prototype.loadAsync = carrega;
+  deVerdade[ID] = antes; console.warn = avisa; globalThis.fetch = busca; THREE.TextureLoader.prototype.loadAsync = carrega; THREE.ImageLoader.prototype.loadAsync = abre;
   const ficou = acervoPronto()?.ceu || 'nada'; cobra('C27', ficou.includes('_noite.'), `partida à noite com o céu da manhã chegando por último: reflexo de ${ficou}`);
 }
 encerra();

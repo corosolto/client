@@ -8,11 +8,11 @@ function ruido(x, y, z) {
   const face = (k) => mix(mix(sorte(a, b, k), sorte(a + 1, b, k), u), mix(sorte(a, b + 1, k), sorte(a + 1, b + 1, k), u), v);
   return mix(face(c), face(c + 1), w);
 }
-/* Poda de tesoura: quase reta, com barriga larga e broto miúdo. */
-const poda = (x, y, z) => 0.16 * (ruido(x * 0.9, y * 0.9, z * 0.9) - 0.5) + 0.13 * (ruido(x * 3.1 + 9, y * 3.1, z * 3.1) - 0.5);
+/* Poda de tesoura: quase reta, com barriga larga. Recua um pouco para o broto de `brotos` ter para onde sair. */
+const poda = (x, y, z) => -0.08 + 0.13 * (ruido(x * 0.9, y * 0.9, z * 0.9) - 0.5) + 0.1 * (ruido(x * 3.1 + 9, y * 3.1, z * 3.1) - 0.5);
 
 /* A posição só depende do ponto na caixa, então faces vizinhas fecham o canto sem fresta. */
-function ponto(c, x, y, z, P, N) {
+export function pontoDaSebe(c, x, y, z, P, N) {
   const rx = Math.min(CANTO, (c.x1 - c.x0) / 2), rz = Math.min(CANTO, (c.z1 - c.z0) / 2), ry = Math.min(CANTO, c.y1 - c.y0);
   const qx = Math.min(Math.max(x, c.x0 + rx), c.x1 - rx), qy = Math.min(y, c.y1 - ry), qz = Math.min(Math.max(z, c.z0 + rz), c.z1 - rz);
   N.set((x - qx) / rx, (y - qy) / ry, (z - qz) / rz).normalize();
@@ -21,7 +21,7 @@ function ponto(c, x, y, z, P, N) {
   P.addScaledVector(N, d); g.addScaledVector(N, -g.dot(N)); N.sub(g).normalize();
 }
 
-export function sebesVivas(caixas) {
+export function sebesVivas(caixas, fundo = 1) {
   const pos = [], nor = [], uv = [], cor = [], idx = [], P = new THREE.Vector3(), N = new THREE.Vector3();
   for (const c of caixas) {
     const X = [c.x0, c.x1], Y = [c.y0, c.y1], Z = [c.z0, c.z1];
@@ -32,9 +32,9 @@ export function sebesVivas(caixas) {
     ]) {
       const nu = Math.max(2, Math.round((U[1] - U[0]) / PASSO)), nv = Math.max(2, Math.round((V[1] - V[0]) / PASSO)), base = pos.length / 3;
       for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
-        const u = U[0] + (U[1] - U[0]) * i / nu, v = V[0] + (V[1] - V[0]) * j / nv; ponto(c, ...monta(u, v), P, N);
+        const u = U[0] + (U[1] - U[0]) * i / nu, v = V[0] + (V[1] - V[0]) * j / nv; pontoDaSebe(c, ...monta(u, v), P, N);
         pos.push(P.x, P.y, P.z); nor.push(N.x, N.y, N.z); uv.push(u / METROS, v / METROS);
-        const pe = Math.min(1, (P.y - c.y0) / 0.7), tom = (0.42 + 0.58 * pe * (2 - pe)) * (0.74 + 0.5 * ruido(P.x * 0.7, P.y * 0.7 + 3, P.z * 0.7)), seco = 0.18 * Math.max(0, ruido(P.x * 0.45 + 40, P.y * 0.6, P.z * 0.45) - 0.55) / 0.45;
+        const pe = Math.min(1, (P.y - c.y0) / 0.7), tom = fundo * (0.42 + 0.58 * pe * (2 - pe)) * (0.74 + 0.5 * ruido(P.x * 0.7, P.y * 0.7 + 3, P.z * 0.7)), seco = 0.18 * Math.max(0, ruido(P.x * 0.45 + 40, P.y * 0.6, P.z * 0.45) - 0.55) / 0.45;
         cor.push(tom * (1 + seco), tom, tom * (1 - seco));
       }
       for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {

@@ -1,0 +1,37 @@
+/* Os clipes de porte são da AK. Aqui está o quanto a mão do gatilho sai do lugar dela para cada arma longa ficar no ombro e no olho. */
+import * as THREE from 'three';
+import { WEAPONS } from './data/weapons.js';
+import { PUNHOS } from './data/punhos.js';
+import { BATIDAS, PEGA_PENTE } from './porte-recarga.js';
+
+// metros, mirando com luneta: a arma vem para dentro até o olho direito e avança se a ocular fosse entrar no rosto
+const PARA_O_OLHO = 0.04, OCULAR_DA_SOLEIRA = 0.275;
+
+/* Pente de cada arma, no espaço dela (metros): `meio` da parte que a mão pega, `cai` em graus para a boca, e a `caixa` e o `corta` de porte-pente.js. */
+const DE_FORA = [0.6, -0.3, 0.8];   // eixos do corpo: o cotovelo do braço que cruza o peito
+const PENTES = {
+  mp5: { meio: [-0.012, -0.07, 0.078], cai: 10, caixa: [0, 0, 0] }, md97: { meio: [0.009, -0.06, 0.042], cai: 7, caixa: [0, 0, 0] },
+  uzi: { cotovelo: DE_FORA, meio: [-0.0015, -0.115, 0.03], cai: 0, caixa: [0.004, 0.056, 0.055] },
+  m4: { meio: [-0.003, -0.07, 0.098], cai: 11, caixa: [0.05, 0.15, 0.03] }, m400: { meio: [0.0125, -0.09, 0.055], cai: 12, caixa: [0.005, 0.108, 0.02] },
+  m92: { meio: [0.019, -0.05, 0], cai: 28.4, caixa: [-0.085, 0.12, 0.06] }, akm: { meio: [0.0085, -0.04, 0.1175], cai: 28.4, caixa: [0.03, 0.19, 0.04], corta: true },
+  g3: { meio: [-0.005, -0.06, 0.085], cai: 8, caixa: [0.045, 0.145, 0.01], corta: true }, g3sg1: { meio: [0.0055, -0.08, 0.065], cai: 9, caixa: [0, 0.125, 0] },
+  awp: { meio: [-0.0155, -0.064, 0.11], cai: 0, caixa: [0.061, 0.164, -0.03] }, svd: { meio: [-0.0105, -0.075, 0.06], cai: 8, caixa: [0.012, 0.112, -0.02] }, scar: { meio: [-0.018, -0.07, 0.06], cai: 0, caixa: [0.018, 0.105, -0.02], corta: true },
+  tavor: { cotovelo: DE_FORA, meio: [0.0105, -0.08, -0.145], cai: 12, caixa: [-0.195, -0.095, 0.02] }, famas: { cotovelo: DE_FORA, meio: [0.006, -0.07, -0.22], cai: 12, caixa: [-0.26, -0.17, 0.02] },
+  // em cima da arma: a mão vem de cima, e o pente só cai depois de passar para o lado dela
+  p90: { palma: [0.02, 0.085, 0.01], eixo: [0.3, 0.85, -0.4], dedos: [-0.9, -0.4, 0], minimo: [0, 0, 1], cotovelo: DE_FORA, puxao: 0.08, caixa: [-0.05, 0.201, 0.044, 0.022, 0.01], batidas: { ...BATIDAS, cai: 1.72 } },
+};
+const AK = PEGA_PENTE.ak, MEIO_AK = [0.0085, -0.04, 0.1175], CAI_AK = Math.atan2(AK.eixo[2], -AK.eixo[1]);
+// a mão da AK, girada para o eixo deste pente
+function pegaDoPente(p) {
+  if (p.palma) return p;
+  const t = CAI_AK - p.cai * Math.PI / 180, c = Math.cos(t), s = Math.sin(t), gira = ([x, y, z]) => [x, y * c - z * s, y * s + z * c];
+  return { ...p, palma: gira(AK.palma.map((v, i) => v - MEIO_AK[i])).map((v, i) => v + p.meio[i]), eixo: gira(AK.eixo), dedos: gira(AK.dedos), minimo: gira(AK.minimo) };
+}
+
+/* `punho`: onde a mão fecha. Eixos da arma: `sempre` põe a soleira onde a da AK fica, `mira` põe a linha de visada no olho. */
+export function encaixe(arma) {
+  const p = PUNHOS[arma], ak = PUNHOS.ak; if (!p || arma === 'ak') return null;
+  const luneta = !!WEAPONS[arma]?.scope, V = (x, y, z) => new THREE.Vector3(x, y, z);
+  return { pente: PENTES[arma] && pegaDoPente(PENTES[arma]), punho: V(...p.punho), sempre: V(0, 0, p.punho[2] - p.coronha - ak.punho[2] + ak.coronha),
+    mira: V(luneta ? PARA_O_OLHO : 0, ak.mira - ak.punho[1] - p.mira + p.punho[1], luneta ? Math.max(0, OCULAR_DA_SOLEIRA - p.ocular + p.coronha) : 0) };
+}
