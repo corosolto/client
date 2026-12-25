@@ -1,4 +1,4 @@
-/* Lisboa: Rossio. Baseado em Lisboa, de ricardosilva1998 (Apache-2.0); créditos em public/models/lisboa/FONTE.md. */
+/* Lisboa: Rossio. Baseado em Lisboa, de ricardosilva1998 (Apache-2.0); créditos em public/models/lisboa/FONTE.md e NOTICE-lisboa-walk.txt. */
 import * as THREE from 'three';
 import { AMB_LOOPS } from './soundscape.js';
 import { aplicaSombraSol } from './mapquality.js';

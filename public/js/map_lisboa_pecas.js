@@ -8,17 +8,18 @@ import { materialCalcada } from './map_lisboa_rua.js';
 import { PECAS, POSTES, ARVORES, FONTES, CANDEEIROS, ANUNCIOS, ARRANJOS, EM_LOTE, desmonta } from './map_lisboa_lugares.js';
 
 const PASTA = 'models/lisboa/', VIZINHO = 'models/brasilia-hd/';
-const COM_DENSA = ['pedestal', 'rei', 'fonte', 'eletrico', 'quiosque', 'galo', 'tuktuk', 'esplanada', 'poste', 'vasos', 'candeeiro', 'castanhas', 'pipa', 'caixote', 'morris'];
+const COM_DENSA = ['pedestal.glb', 'rei.glb', 'fonte.glb', 'eletrico.glb', 'quiosque.glb', 'galo.glb', 'tuktuk.glb', 'esplanada.glb', 'poste.glb', 'vasos.glb', 'candeeiro.glb', 'castanhas.glb', 'pipa.glb', 'caixote.glb', 'morris.glb'];
 const MODELOS = {
-  ...Object.fromEntries([...COM_DENSA, 'elevador'].map((id) => [id, `${PASTA}${id}.glb`])),
+  ...Object.fromEntries([...COM_DENSA, 'elevador.glb'].map((nome) => [nome.slice(0, -4), `${PASTA}${nome}`])),
   arvore: `${VIZINHO}arvore-cerrado-medio.glb`, 'arvore-b': `${VIZINHO}arvore-cerrado-b-medio.glb`,
 };
-const COM_RELEVO = ['lioz', 'reboco', 'rustico', 'paralelo', 'telha', 'calcada-branca', 'frontao'], SO_COR = ['calcada-preta', 'azulejo-azul', 'azulejo-verde', 'azulejo-flor', 'mural', 'vaos', 'grade', 'flor'];
+const COM_RELEVO = ['lioz', 'reboco', 'rustico', 'paralelo', 'telha', 'calcada-branca', 'frontao'];
+const CORES = ['lioz.cor.webp', 'reboco.cor.webp', 'rustico.cor.webp', 'paralelo.cor.webp', 'telha.cor.webp', 'calcada-branca.cor.webp', 'frontao.cor.webp', 'calcada-preta.cor.webp', 'azulejo-azul.cor.webp', 'azulejo-verde.cor.webp', 'azulejo-flor.cor.webp', 'mural.cor.webp', 'vaos.cor.webp', 'grade.cor.webp', 'flor.cor.webp'];
 
 /* Versão densa, baixada depois do começo da partida: perto da câmera ela toma o lugar da leve. */
-export const DENSAS = Object.freeze({ ...Object.fromEntries(COM_DENSA.map((id) => [id, `${PASTA}perto/${id}.glb`])), arvore: `${VIZINHO}arvore-cerrado.glb`, 'arvore-b': `${VIZINHO}arvore-cerrado-b.glb` });
+export const DENSAS = Object.freeze({ ...Object.fromEntries(COM_DENSA.map((nome) => [nome.slice(0, -4), `${PASTA}perto/${nome}`])), arvore: `${VIZINHO}arvore-cerrado.glb`, 'arvore-b': `${VIZINHO}arvore-cerrado-b.glb` });
 
-export const ARQUIVOS = Object.freeze([...Object.values(MODELOS), ...Object.values(DENSAS), ...[...COM_RELEVO, ...SO_COR].map((n) => `${PASTA}kit/${n}.cor.webp`), ...[...COM_RELEVO, 'azulejo'].map((n) => `${PASTA}kit/${n}.normal.webp`)]);
+export const ARQUIVOS = Object.freeze([...Object.values(MODELOS), ...Object.values(DENSAS), ...CORES.map((nome) => `${PASTA}kit/${nome}`), ...[...COM_RELEVO, 'azulejo'].map((n) => `${PASTA}kit/${n}.normal.webp`)]);
 
 let acervo = null, preparo = null;
 export const acervoPronto = () => acervo;
@@ -33,7 +34,7 @@ async function baixaAcervo() {
   }));
   await Promise.all([
     ...Object.entries(MODELOS).map(([id, arquivo]) => tenta(id, leitor.loadAsync(assetUrl(arquivo)).then((g) => { g.scene.updateMatrixWorld(true); cenas.set(id, g.scene); }))),
-    ...[...COM_RELEVO, ...SO_COR].map((n) => textura(n, `${PASTA}kit/${n}.cor.webp`, true)),
+    ...CORES.map((nome) => textura(nome.slice(0, -9), `${PASTA}kit/${nome}`, true)),
     ...(baixa ? [] : [...COM_RELEVO, 'azulejo'].map((n) => textura(`${n}.normal`, `${PASTA}kit/${n}.normal.webp`, false))),
     textura('casca', `${VIZINHO}kit/casca.cor.webp`, true), textura('copa-cerrado', `${VIZINHO}kit/copa-cerrado.cor.webp`, true), ...(baixa ? [] : ['casca', 'copa-cerrado'].map((n) => textura(`${n}.normal`, `${VIZINHO}kit/${n}.normal.webp`, false))), textura('agua.normal', `${VIZINHO}kit/agua.normal.webp`, false),
   ]);
