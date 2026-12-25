@@ -11,11 +11,11 @@ import { semFolga } from './map_brasilia_hd_chao.js';
    `rebote`, a claridade que a boca aberta do salão joga no piso e a foto, tirada de dentro, não pega;
    `vao`: por onde entra a claridade da praça ao sol, [dos dois lados em x, sentido em z, z da fachada, metros que ela alcança, força];
    `calcada`, o que a praça ao sol devolve ao mármore de fora que está na sombra; `vazio`, quanto sobra da luz do fundo da sala para quem olha da rua; `rente`: piso sem laje própria, que não faz sombra; `negra`: o granito preto da sala é polido e devolve as janelas;
-   `tom`, o que tira do mármore o amarelo da luz debaixo de laje baixa. `rua` e `varanda`: de onde sai a foto que a vidraça devolve e até onde vão as colunas e o beiral. */
+   `tom`, o que tira do mármore o amarelo da luz debaixo de laje baixa; `tomNoite`, o mesmo com a lâmpada acesa. `rua` e `varanda`: de onde sai a foto que a vidraça devolve e até onde vão as colunas e o beiral. */
 const SALOES = {
   stf: { piso: 'respawn-stf', negra: true, olho: [0, 3, 93], caixa: [[-14, 1.2, 76], [14, 10.4, 102]], fora: 0.94, vao: [0, -1, 76, 5, 0.8], calcada: 1.8, rua: [0, 5, 73.4], varanda: [[-19, 1.2, 68.5], [19, 10.4, 118]] },
   planalto: { piso: 'respawn-planalto', olho: [0, 1.9, -84], caixa: [[-37, 0, -102], [37, 4, -70.5]], dentro: [0, 2, -95], fora: 0.92, espelho: 0.8, rebote: 2.4, vao: [0, 1, -70.5, 6, 4], calcada: 1.8, vazio: 0.18, tom: [0.97, 1.15, 1.46], rua: [0, 7.5, -67.5], longe: true, varanda: [[-34.5, 0, -104.5], [34.5, 12.9, -70]] },
-  'casa-cha': { olho: [41, 0, 0], caixa: [[33.1, -1.7, -17.3], [48.9, 1.5, 17.3]], espelho: 0.6, rente: true, vao: [1, 0, 0, 2.5, 0.8], tom: [1.03, 1.27, 1.73] },
+  'casa-cha': { olho: [41, 0, 0], caixa: [[33.1, -1.7, -17.3], [48.9, 1.5, 17.3]], espelho: 0.6, rente: true, vao: [1, 0, 0, 2.5, 0.8], tom: [1.03, 1.27, 1.73], tomNoite: [1.2, 1.22, 1.28] },
 };
 const VIDRO = { fora: 0.8, dentro: 0.1, brilhoDentro: 0.35 }, BIOMBO = { fora: 0.8, dentro: 0.14, brilhoDentro: 0.35, tom: 0x242424 }, VIDRO_ACESO = 0.28, FORRO_ACESO = [0.05, 0.04, 0.033];
 /* Os quatro lados são vidro e o céu entra azul; o olho dentro da sala já compensou, a câmera do jogo não. */
@@ -59,7 +59,7 @@ const DO_VAO = `#include <lights_fragment_end>
   lado *= lado; noEscuro *= (0.24 + 1.0 * lado * lado) * mix(0.6, 1.0, smoothstep(0.0, 3.5, vNoVao.y - uCaixaMin.y));
   reflectedLight.indirectDiffuse *= 1.0 - (uVao.x > 0.5 ? 0.3 : 0.58) * step(0.001, uClarao.x) * sala * smoothstep(0.5, 2.2 * uVao.w, d);
   reflectedLight.indirectDiffuse += max(uClarao * sala * exp(-max(d, 0.0) / uVao.w) * vira * vira, uCalcada * noEscuro) * BRDF_Lambert(material.diffuseColor); }`;
-const RECEBE = new Set(['reboco', 'marmore']);
+const RECEBE = new Set(['reboco', 'marmore', 'azulejo', 'louca']);
 function comVao(base, [min, max], vao, clarao, calcada, vazio) {
   const soFundo = base.name === 'hd-granito', nada = new THREE.Vector3();
   const m = base.clone();
@@ -178,10 +178,10 @@ function molduraDe({ x0, x1, y0, y1, z0, z1 }) {
 
 export function saloes(kit, eletrica = false) {
   const prontos = new Map(), lixo = [], ambiente = kit.material('vidro').envMap, simples = ehBaixa();
-  for (const [id, { olho, caixa, espelho, dentro, rebote, rente, negra, tom = [1, 1, 1], fora = VIDRO.fora, rua, longe, varanda, vao, calcada = 0, vazio = 1 }] of Object.entries(SALOES)) {
+  for (const [id, { olho, caixa, espelho, dentro, rebote, rente, negra, tom = [1, 1, 1], tomNoite = tom, fora = VIDRO.fora, rua, longe, varanda, vao, calcada = 0, vazio = 1 }] of Object.entries(SALOES)) {
     const [min, max] = caixa.map((p) => new THREE.Vector3(...p)), onde = new THREE.Vector3(...olho), centro = dentro ? new THREE.Vector3(...dentro) : min.clone().add(max).multiplyScalar(0.5), forro = new THREE.Vector3(...(eletrica ? FORRO_ACESO : [0, 0, 0])), feitos = new Map(), pisos = [], vidros = [], biombos = [], daRua = rua && !simples ? { rua: new THREE.Vector3(...rua), varanda: varanda.map((p) => new THREE.Vector3(...p)), longe } : {}, abre = new THREE.Vector4(...vao), fundo = eletrica ? 1 : vazio;
     const FAZ = {
-      'marmore-polido': (base) => { const m = simples ? base.clone() : pisoPolido(base, `hd-piso-${id}`, onde, [min, max], abre, fundo, { espelho, rebote, rente }); m.color.multiply(new THREE.Color(...tom)); pisos.push(m); return m; },
+      'marmore-polido': (base) => { const m = simples ? base.clone() : pisoPolido(base, `hd-piso-${id}`, onde, [min, max], abre, fundo, { espelho, rebote, rente }); m.color.multiply(new THREE.Color(...(eletrica ? tomNoite : tom))); pisos.push(m); return m; },
       vidro: (base) => { const m = vidroDeSalao(base, `hd-vidro-${id}`, ambiente, centro, { ...VIDRO, ...daRua, fora: eletrica ? VIDRO_ACESO : fora }); vidros.push(m); return m; },
       aluminio: (base) => caixilhoDeSalao(base, `hd-caixilho-${id}`, min, max, forro),
       'aluminio-escuro': (base) => caixilhoDeSalao(base, `hd-caixilho-${id}`, min, max, forro),

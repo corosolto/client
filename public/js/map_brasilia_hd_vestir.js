@@ -14,6 +14,7 @@ import { canteirosDeGrama, ruasAteAGuia, soleirasDeEscada, meioFio, terraNaBeira
 import { comContato, malhaDeContato, pegadasDaPraca } from './map_brasilia_hd_contato.js';
 import { espelhosDagua } from './map_brasilia_hd_agua.js';
 import { saloes } from './map_brasilia_hd_saloes.js';
+import { salaoDeCha } from './map_brasilia_hd_cha.js';
 import { beirasDoVento, marcasDaPraca, malhaDeMarcas, forcaDaMarca, postosDosMiudos } from './map_brasilia_hd_miudos.js';
 import { assaCeu } from './map_brasilia_hd_ceu_assado.js';
 import { luzesDaNoite } from './map_brasilia_hd_noite.js';
@@ -64,6 +65,10 @@ export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm, ele
 
   const muros = murosDeGranito(por['muro-granito'].colisores, kit); noite?.acende('muro-granito', muros.grupo);
   root.add(muros.grupo); seguraTiro.push(...muros.seguraTiro); desfazer.push(muros.desfaz); vestidos.add('muro-granito');
+  if (vestidos.has('casa-cha')) {
+    const cha = salaoDeCha(por['salao-cha'].volumes, por['casa-cha'].volumes.filter((v) => v.mat === 'branco' && v.y1 === 1.5).sort((a, b) => b.z0 - a.z0), kit, eletrica); salas.veste('casa-cha', cha.grupo); noite?.acende('casa-cha', cha.grupo);
+    root.add(cha.grupo); seguraTiro.push(...cha.seguraTiro); desfazer.push(cha.desfaz); vestidos.add('salao-cha');
+  }
   const quadro = salas.moldura(por['respawn-planalto']); root.add(quadro); desfazer.push(() => quadro.removeFromParent());
 
   const pecaSolta = (id, postos) => {
