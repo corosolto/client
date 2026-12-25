@@ -39,7 +39,9 @@ const MUTANTES = {
 const MUTANTE = (process.argv.find((a) => a.startsWith('--mutante=')) || '').slice(10);
 if (MUTANTE && !MUTANTES[MUTANTE]) { console.error(`mutante desconhecido: ${MUTANTE}`); process.exit(2); }
 const vermelhas = new Set();
-const cobra = (id, ok, texto) => { if (!ok) vermelhas.add(id); if (!ok || !MUTANTE) console.log(`${ok ? '✓' : '✗'} ${id} ${texto}`); };
+/* Cada mutante só roda a regra que ataca: as varreduras de L3, L6, L7 e L14 custam quase todo o tempo. */
+const mede = (...ids) => !MUTANTE || ids.includes(MUTANTES[MUTANTE]);
+const cobra = (id, ok, texto) => { if (!mede(id)) return; if (!ok) vermelhas.add(id); if (!ok || !MUTANTE) console.log(`${ok ? '✓' : '✗'} ${id} ${texto}`); };
 const mutou = (n, oque) => { if (!n) { console.error(`MUTANTE NÃO APLICOU: ${MUTANTE} (${oque})`); process.exit(2); } };
 
 if (MUTANTE === 'nascer-preso') Object.assign(NASCIMENTOS.E[0], { x: 0, z: -27 });
@@ -88,8 +90,8 @@ let veem = 0;
 for (const a of bases.E) for (const b of bases.B) for (const h of [0.3, 1.1, OLHO]) { const ya = W.groundHeightAt(a.x, a.z), yb = W.groundHeightAt(b.x, b.z); if (livre(a, ya + OLHO, b, yb + h) || livre(b, yb + OLHO, a, ya + h)) veem++; }
 cobra('L2', !veem, `${bases.E.length * bases.B.length} pares de vagas em 3 alturas: ${veem} com visada`);
 const andavel = [], sonda = new THREE.Vector3(), cabe = (x, z) => { const y = W.groundHeightAt(x, z); sonda.set(x, y, z); g._collide(sonda, 0.38); return Math.hypot(sonda.x - x, sonda.z - z) < 1e-3 ? y : null; };
-for (let x = W.bounds.minX + 0.5; x < W.bounds.maxX; x += 1.5) for (let z = W.bounds.minZ + 0.5; z < W.bounds.maxZ; z += 1.5) { const y = cabe(x, z); if (y === null) continue; const n = nodes[W.nearestWaypoint(x, z, y)]; if (Math.hypot(n.x - x, n.z - z) < 3.2 && Math.abs(n.y - y) < 0.5) andavel.push({ x, y, z }); }
-const longas = []; for (let i = 0; i < andavel.length; i++) for (let j = i + 1; j < andavel.length; j++) { const a = andavel[i], b = andavel[j], d = Math.hypot(a.x - b.x, a.z - b.z); if (d > LONGA && livre(a, a.y + OLHO, b, b.y + OLHO)) longas.push([d, a, b]); }
+if (mede('L3', 'L7', 'L14')) for (let x = W.bounds.minX + 0.5; x < W.bounds.maxX; x += 1.5) for (let z = W.bounds.minZ + 0.5; z < W.bounds.maxZ; z += 1.5) { const y = cabe(x, z); if (y === null) continue; const n = nodes[W.nearestWaypoint(x, z, y)]; if (Math.hypot(n.x - x, n.z - z) < 3.2 && Math.abs(n.y - y) < 0.5) andavel.push({ x, y, z }); }
+const longas = []; if (mede('L3')) for (let i = 0; i < andavel.length; i++) for (let j = i + 1; j < andavel.length; j++) { const a = andavel[i], b = andavel[j], d = Math.hypot(a.x - b.x, a.z - b.z); if (d > LONGA && livre(a, a.y + OLHO, b, b.y + OLHO)) longas.push([d, a, b]); }
 const maior = longas.reduce((m, l) => (l[0] > m[0] ? l : m), [0]);
 cobra('L3', longas.length > 0 && longas.length <= LONGAS_MAX && maior[0] <= VISADA_MAX, `${longas.length} linhas livres acima de ${LONGA} m (teto ${LONGAS_MAX})${longas.length ? `, a maior de ${maior[0].toFixed(0)} m, de (${maior[1].x.toFixed(0)}, ${maior[1].z.toFixed(0)}) a (${maior[2].x.toFixed(0)}, ${maior[2].z.toFixed(0)}) (teto ${VISADA_MAX})` : ''}, em ${andavel.length} pontos a cada 1,5 m`);
 
@@ -102,7 +104,7 @@ const presas = soltas.filter((p) => cabe(p.x, p.z) === null); cobra('L5', !presa
 
 /* ---------- L6 e L7 ---------- */
 const fantasmas = [], solidas = malhas.filter((m) => !m.userData.nonSolidSurface || /esplanada|poste/.test(m.name)); let faces = 0;
-for (const c of W.colliders) {
+if (mede('L6')) for (const c of W.colliders) {
   const cx = c.cx ?? (c.minX + c.maxX) / 2, cz = c.cz ?? (c.minZ + c.maxZ) / 2, hx = c.hx ?? (c.maxX - c.minX) / 2, hz = c.hz ?? (c.maxZ - c.minZ) / 2, cos = c.cos ?? 1, sin = c.sin ?? 0, mundo = (a, b) => [cx + a * cos + b * sin, cz - a * sin + b * cos];
   let vazias = 0, olhadas = 0;
   for (const [nx, nz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (const t of [-0.7, 0, 0.7]) {
@@ -117,14 +119,14 @@ for (const c of W.colliders) {
 }
 cobra('L6', faces > 300 && !fantasmas.length, `${W.colliders.length} colisores, ${faces} faces olhadas; ${fantasmas.length} sem desenho${fantasmas.slice(0, 8).map((f) => `\n     ${f}`).join('')}`);
 const tortos = []; let pisados = 0; const piso = malhas.filter((m) => /-chao-|norte-lioz/.test(m.name));
-for (const { x, z } of andavel) { const y = W.groundHeightAt(x, z); raio.set(A.set(x, y + 0.6, z), B.set(0, -1, 0)); raio.near = 0; raio.far = 6; const d = raio.intersectObjects(piso, false)[0]?.point.y ?? NaN; pisados++; if (!(Math.abs(d - y) <= ESPELHO)) tortos.push(`(${x.toFixed(1)}, ${z.toFixed(1)}): chão ${y.toFixed(2)}, desenho ${d.toFixed(2)}`); }
+if (mede('L7')) for (const { x, z } of andavel) { const y = W.groundHeightAt(x, z); raio.set(A.set(x, y + 0.6, z), B.set(0, -1, 0)); raio.near = 0; raio.far = 6; const d = raio.intersectObjects(piso, false)[0]?.point.y ?? NaN; pisados++; if (!(Math.abs(d - y) <= ESPELHO)) tortos.push(`(${x.toFixed(1)}, ${z.toFixed(1)}): chão ${y.toFixed(2)}, desenho ${d.toFixed(2)}`); }
 cobra('L7', pisados > 3000 && !tortos.length, `${pisados} pontos onde o corpo cabe; ${tortos.length} fora do desenho${tortos.slice(0, 6).map((e) => `\n     ${e}`).join('')}`);
 
 /* ---------- L14 ---------- */
 const muros = W.colliders.filter((c) => !c.ry && (/^(teatro|arco)$/.test(c.dono) || PREDIOS.some((e) => e.id === c.dono)));
 const encosta = (o, d, y) => { let perto = Infinity; for (const c of muros) { if (y < c.minY || y > c.maxY) continue; let a = 0, b = 200; for (const [p, v, m0, m1] of [[o.x, d.x, c.minX, c.maxX], [o.z, d.z, c.minZ, c.maxZ]]) { if (Math.abs(v) < 1e-9) { if (p < m0 || p > m1) b = -1; continue; } const t0 = (m0 - p) / v, t1 = (m1 - p) / v; a = Math.max(a, Math.min(t0, t1)); b = Math.min(b, Math.max(t0, t1)); } if (b >= a) perto = Math.min(perto, a); } return perto; };
 const furos = [], paredes = malhas.filter((m) => (MUTANTE === 'parede-furada' ? !/norte-rustico/.test(m.name) : true)); let olhares = 0;
-for (let i = 0; i < andavel.length; i += 9) for (let k = 0; k < 24; k++) for (const alto of [0.35, OLHO]) {
+if (mede('L14')) for (let i = 0; i < andavel.length; i += 9) for (let k = 0; k < 24; k++) for (const alto of [0.35, OLHO]) {
   const { x, y, z } = andavel[i], a = (k + (i % 7) / 7 + 0.037) / 24 * Math.PI * 2; olhares++; raio.set(A.set(x, y + alto, z), B.set(Math.cos(a), 0, Math.sin(a))); raio.near = 0; raio.far = 200;
   const h = raio.intersectObjects(paredes, false).find((q) => !/colina|elevador/.test(q.object.name)); const parede = encosta(A, B, y + alto); if (!h || h.distance > parede + 0.7) furos.push(`de (${x.toFixed(0)}, ${(y + alto).toFixed(1)}, ${z.toFixed(0)}) rumo ${(a * 180 / Math.PI).toFixed(0)}`);
 }
