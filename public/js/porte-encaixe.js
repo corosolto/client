@@ -8,6 +8,8 @@ import { BATIDAS, PEGA_PENTE, PUXAO_M } from './porte-recarga.js';
 const PARA_O_OLHO = 0.04, OCULAR_DA_SOLEIRA = 0.275;
 // metros à frente do ombro: a M92 não tem coronha e a da Uzi é curta; com a traseira no ombro o antebraço entra no peito
 const DO_PEITO = { m92: 0.165, uzi: 0.045, p90: 0.04 };
+// a linha `corre` de PROPRIO (porte3p.js) para a arma curta, que com o giro da AK some atrás das costas de quem joga (AL12)
+const CORRE = { uzi: [[2, 1, -11], [-2, -7, 14]], m92: [[0, -4, 4], [0, 16, 0]] };
 
 /* Pente de cada arma, no espaço dela (metros): `meio` da parte que a mão pega, `cai` em graus para a boca, e a `caixa` e o `corta` de porte-pente.js. */
 const PENTES = {
@@ -38,6 +40,6 @@ export function encaixe(arma) {
   const p = PUNHOS[arma], ak = PUNHOS.ak; if (!p || arma === 'ak') return null;
   const luneta = !!WEAPONS[arma]?.scope, V = (x, y, z) => new THREE.Vector3(x, y, z);
   const pente = PENTES[arma] && pegaDoPente(PENTES[arma]);
-  return { pente, punho: V(...p.punho), sempre: V(0, 0, p.punho[2] - p.coronha - ak.punho[2] + ak.coronha + (DO_PEITO[arma] || 0)), recarga: V(...PARA_O_MEIO).multiplyScalar(pente ? Math.max(0, daSoleira(AK, ak) - daSoleira(pente, p)) : 0),
+  return { pente, corre: CORRE[arma], punho: V(...p.punho), sempre: V(0, 0, p.punho[2] - p.coronha - ak.punho[2] + ak.coronha + (DO_PEITO[arma] || 0)), recarga: V(...PARA_O_MEIO).multiplyScalar(pente ? Math.max(0, daSoleira(AK, ak) - daSoleira(pente, p)) : 0),
     mira: V(luneta ? PARA_O_OLHO : 0, ak.mira - ak.punho[1] - p.mira + p.punho[1], luneta ? Math.max(0, OCULAR_DA_SOLEIRA - p.ocular + p.coronha) : 0) };
 }
