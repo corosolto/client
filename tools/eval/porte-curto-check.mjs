@@ -68,7 +68,7 @@ const mutante = escolheMutante({
   'maos-da-granada': ['GR2', GRANADA, "morfaMaos(malha, p.conjunto || 'fuzil');", ''],
   'granada-no-punho': ['GR4', GRANADA, 'SOBE_M = 0.03', 'SOBE_M = 0'],
   'granada-atras-do-corpo': ['GR4', DADOS, 'baixo: [[-8, -10, 17], [-4, -12, 13]]', 'baixo: [[0, 0, 0], [0, 0, 0]]'],
-  'granada-some-correndo': ['GR4', DADOS, 'corre: [[-6, 3, -4], [6, 5, -12]]', 'corre: [[0, 0, 0], [0, 0, 0]]'],
+  'granada-some-correndo': ['GR4', DADOS, 'corre: [[-6, 3, -4], [6, 5, -12]]', 'corre: [[6, -3, 4], [-6, -5, 12]]'],
   'granada-colada': ['GR3', JOGO, 'this.playerTP?.ctrl?.porteGranada?.solta();', ''],
   'arremesso-de-hoje': ['GR3', GLB, 'if (this.porteGranada?.arremessa(dur, tipo)) return;', ''],
 }, [[]]);
