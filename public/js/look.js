@@ -84,6 +84,19 @@ export const LOOK = {
     grade: { exposicao: 1.5, piso: 0.0042, expAces: 1.58 },
   },
 
+  lisboa_rossio: {   // Rossio às 16 h: sol de sudoeste na fachada do teatro, calçada clara devolvendo luz
+    sky: '/img/textures/sky_lisboa_rossio.webp',
+    forcaCeu: 2.2,
+    limiarBrilho: 3.2,
+    franja: 0,
+    zenite: 0x1d2f59,
+    horizonte: 0x787763,   // look-horizonte.py sobre sky_lisboa_rossio.webp (banda 1010-1022 de 2048)
+    sol: { cor: 0xffe3bf, i: 5.4, pos: [-57.7, 101.2, 123.8] },
+    hemi: { ceu: 0xdcdcdc, chao: 0xf0dcb8, i: 1.45 },
+    neblina: { d: 0.0012, solDir: [-57.7, 101.2, 123.8], forca: 0.12 },
+    grade: { exposicao: 1.35, piso: 0.0042, expAces: 1.45 },
+  },
+
   penitenciaria: {   // fim de tarde de presídio: azul-chumbo, glow de vapor de sódio; os holofotes quentes carregam a cena
     sky: '/img/textures/sky_penitenciaria.webp',
     horizonte: 0x567186,   // look-horizonte.py sobre sky_penitenciaria.webp (banda 498-510 de 1024)
