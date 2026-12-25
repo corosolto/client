@@ -33,7 +33,7 @@ const MUTANTES = {
   'corpo-nao-assenta': ['TR2', TROCA, 'if (s?.nasce && s.t < s.alcanca) this._assenta(s);', ''],
   'granada-na-frente': ['TR9', GRANADA, 'suave(Math.min(this.k, 1 - this.k) / GUARDA)', '0'],
   'granada-some-no-ar': ['TR9', GRANADA, 'if (tipo) this.volta = tipo;', 'this.volta = tipo;'],
-  'granada-nao-espera': ['TR9', TROCA, 'if (g?.k > GUARDA) {', 'if (false) {'],
+  'granada-nao-espera': ['TR9', TROCA, '!(this.guardou = g.k <= 0.5)', '!(this.guardou = true)'],
   'granada-fantasma': ['TR9', GRANADA, 'this.volta = null; j.t', 'j.t'],
   'tiro-espera': ['TR9', GRANADA, 'c.shooting && !quer ? 3 * dt : dt', 'dt'],
   'recarga-corta': ['TR10', GLB, '(this.troca ??= new _Troca(this)).amacia(0.2);', ';'],
