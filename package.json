@@ -609,6 +609,8 @@
     "eval:wind": "node tools/eval/wind-check.mjs",
     "eval:softparticles": "node tools/eval/softparticles-check.mjs",
     "eval:pos-cena": "node tools/eval/pos-cena-check.mjs",
+    "//eval:preparo": "A partida inteira compila em paralelo atrás da tela de carregamento: cena, arma e passes de tela, com espera pela placa, prazo e sem prender o alvo quando algo falha (PRE1 a PRE5).",
+    "eval:preparo": "node tools/eval/preparo-cena-check.mjs && node tools/eval/preparo-cena-check.mjs --mutante=sem-arma && node tools/eval/preparo-cena-check.mjs --mutante=sem-espera && node tools/eval/preparo-cena-check.mjs --mutante=sem-guarda && node tools/eval/preparo-cena-check.mjs --mutante=alvo-preso && node tools/eval/preparo-cena-check.mjs --mutante=sem-prazo",
     "eval:pos-alvo": "node tools/eval/pos-alvo-check.mjs && node tools/eval/pos-alvo-check.mjs --mutante=sem-guarda && node tools/eval/pos-alvo-check.mjs --mutante=sem-troca && node tools/eval/pos-alvo-check.mjs --mutante=tela-densa && node tools/eval/pos-alvo-check.mjs --mutante=luz-negativa",
     "eval:ibl-vm": "node tools/eval/ibl-vm-check.mjs",
     "eval:escala-favela": "node tools/eval/escala-favela-check.mjs",
