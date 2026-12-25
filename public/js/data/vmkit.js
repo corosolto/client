@@ -18,6 +18,7 @@ const AR = Object.freeze({
   CoroSolto_finish_dark: ['aco-fosfatizado', 0x2c2c2a],
   CoroSolto_finish: ['aco-fosfatizado', 0x3a3937],
   CoroSolto_bolt: ['aco-fosfatizado', 0x3a3937],
+  CoroSolto_chromed: ['aco-fosfatizado', 0x3a3937],
   CoroSolto_polymer: ['polimero-granulado', 0x21201e],
   CoroSolto_polymer_grip: ['polimero-granulado', 0x1e1e1c],
   CoroSolto_mag: ['aluminio', 0x51504c],
