@@ -7,7 +7,7 @@
      HC3  nada em volta da mira, nem aviso de rodada
      HC4  botão de ação é ícone, com nome para leitor de tela e pelo menos 44 px
      HC5  a figura da arma na mão aparece uma vez só
-   USO: node tools/eval/hud-celular-check.mjs [--mutantes]   Cada mutante desfaz uma regra do hud.css servido. */
+   USO: node tools/eval/hud-celular-check.mjs [--mutantes]   Cada mutante desfaz uma regra do hud.css servido; `palavra-no-botao` escreve a palavra no botão. */
 import { mkdirSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
