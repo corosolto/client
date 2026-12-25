@@ -103,9 +103,9 @@ const HORAS = {
   praca_poderes_hd: {
     manha: LOOK.praca_poderes_hd,
     tarde: {
-      sky: '/img/textures/sky_brasilia_hd_tarde.webp', forcaCeu: 4, limiarBrilho: 3.2, franja: 0, grao: 0.012, abrigo: 0.674, frioNoVidro: 0.75,
+      sky: '/img/textures/sky_brasilia_hd_tarde.webp', forcaCeu: 4, limiarBrilho: 3.2, franja: 0, grao: 0.012, abrigo: 0.8, frioNoVidro: 0.75, rebote: '#372c22',
       zenite: 0x191f38, horizonte: 0x5b3e2f,
-      sol: { cor: 0xffbf6f, i: 7.48, pos: [-120, 42, -28] },
+      sol: { cor: 0xffc981, i: 8.6, pos: [-120, 42, -28] },
       hemi: { ceu: 0xfcf8fe, chao: 0xffe2cc, i: 0.264 },
       neblina: { d: 0.0008, solDir: [-120, 42, -28], forca: 0.35 },
       grade: { exposicao: 1.5, piso: 0.0042, expAces: 1.58 },
