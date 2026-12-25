@@ -6,21 +6,24 @@
      RBX3  a névoa fechada tem a cor do horizonte do céu, sem estourar
      RBX4  a claridade fica perto da do render completo na mesma vista
      RBX5  a arma aparece por cima do mundo, na mesma luz
+     RBX6  nada é compilado duas vezes: a foto do sol e a medida da exposição usam os programas da tela, e o cenário do menu os da partida
    Mutantes: sem-luz, sombra-vazia e sombra-descartada -> RBX2 · nevoa-crua -> RBX3 · ceu-cru -> RBX3 ·
-   sem-olho -> RBX4 · arma-crua -> RBX5. USO: npm run eval:render:baixa */
+   sem-olho -> RBX4 · arma-crua -> RBX5 · dois-alvos e menu-sem-sombra -> RBX6. USO: npm run eval:render:baixa */
 import { execSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { subirServe } from './lib/serve-eval.mjs';
 
 const DIRETA = /\/js\/luz-direta\.js/, LUZ = /\/js\/luz-global\.js/, POS = /\/js\/bloom\.js/, SOMBRA = /\/js\/mapquality\.js/;
 const MUTANTES = {
-  'sem-luz': { cai: 'RBX2', rota: DIRETA, antes: 'lg.liga(); lg.sombraFixa(true);', depois: 'lg.sombraFixa(true);' },
+  'sem-luz': { cai: 'RBX2', rota: DIRETA, antes: 'lg.liga(); try {', depois: 'try {' },
   'sombra-vazia': { cai: 'RBX2', rota: LUZ, antes: 'this._semGente(() => sm.render([l], this.scene, camera));', depois: '' },
   'sombra-descartada': { cai: 'RBX2', rota: SOMBRA, antes: ' || sun.userData.sombraFixa', depois: '' },
   'nevoa-crua': { cai: 'RBX3', rota: POS, antes: 'owfC = toneMapping( owfC );', depois: '' },
   'ceu-cru': { cai: 'RBX3', rota: POS, antes: 'if ( uTomD.w > 0.0 || backgroundIntensity > 1.05 )', depois: 'if ( uTomD.w > 9.0 )' },
   'sem-olho': { cai: 'RBX4', rota: DIRETA, antes: 'p.exposicao * (lg.olho || 1)', depois: 'p.exposicao' },
   'arma-crua': { cai: 'RBX5', rota: DIRETA, antes: 'lg.naMao(atual.camera);', depois: 'lg.naMao(null);' },
+  'dois-alvos': { cai: 'RBX6', rota: LUZ, antes: 'rt.isXRRenderTarget = true;', depois: '' },
+  'menu-sem-sombra': { cai: 'RBX6', rota: DIRETA, antes: 'sm.enabled = true; sm.autoUpdate = false;', depois: 'sm.autoUpdate = false;' },
 };
 const UM = process.argv.find((a) => a.startsWith('--mutante='))?.split('=')[1] || '';
 if (UM && !MUTANTES[UM]) { console.error(`mutante desconhecido: ${UM}`); process.exit(2); }
@@ -62,6 +65,10 @@ async function mede(qualidade, MUT = '') {
       const verde = (q) => cor(q, 0, 0.45)[1], pos = !!compositorDe(s); g.vm.root.visible = false; olha(2.4);
       const cheio = mundo(pos ? 40 : 2), o = { pos, claro: verde(cheio) }; if (pos) return o;
       const ruins = r.info.programs.filter((p) => { p.getUniforms(); return p.diagnostics && !p.diagnostics.runnable; }); o.programas = r.info.programs.length; o.ruins = ruins.map((p) => `${p.name}: ${p.diagnostics.fragmentShader.log.split('\n')[0].slice(0, 140)}`);
+      /* `srgb-linear` na chave = programa feito para um alvo que não é a tela. */
+      const fisicos = () => r.info.programs.filter((p) => p.cacheKey.startsWith('physical')); o.dobro = fisicos().filter((p) => p.cacheKey.includes('srgb-linear')).length;
+      const T = await import('three'), menu = new T.Scene(), dia = new T.DirectionalLight(0xffffff, 1), caixa = new T.Mesh(new T.BoxGeometry(), new T.MeshStandardMaterial()); dia.castShadow = true; caixa.frustumCulled = false; menu.add(dia, caixa);
+      await r.preparaCena(menu, c); const antes = fisicos().length; r.render(menu, c); o.menu = fisicos().length - antes; r.liberaPosDaCena(menu);
       if (!lg?.fixa) return o;
       const sol = g.world.sun;
       window.__escada.aplicaDegrau(6); r.setPixelRatio(0.75); o.depois = verde(mundo(2)); window.__escada.aplicaDegrau(0); r.setPixelRatio(0.75);
@@ -87,6 +94,7 @@ try {
       ['RBX3', longe < 40 && Math.max(...(v.nevoa || [255])) < 250, `névoa ${v.nevoa} e horizonte ${v.ceu} (${longe.toFixed(0)} de diferença)`],
       ['RBX4', razao > 0.75 && razao < 1.33, `claridade ${razao.toFixed(2)} da do render completo (${v.claro} e ${completo.claro})`],
       ['RBX5', v.arma?.[0] > 1 && v.arma[1] > 40, `arma em ${v.arma?.[0]}% da tela, claridade ${v.arma?.[1]}`],
+      ['RBX6', v.dobro === 0 && v.menu === 0, `${v.dobro} materiais compilados para outro alvo; ${v.menu} compilados de novo ao desenhar o menu`],
     ];
     for (const [id, ok, msg] of res) console.log(`  ${ok ? 'ok   ' : 'FALHA'} ${id} · ${msg}`);
     const caiu = res.filter(([, ok]) => !ok).map(([id]) => id), bom = MUT ? caiu.includes(MUTANTES[MUT].cai) : !caiu.length; if (!bom) ruim++;
