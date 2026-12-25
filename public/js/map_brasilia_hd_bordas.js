@@ -18,11 +18,18 @@ export const ruasAteAGuia = (lugares) => lugares.find((l) => l.id === 'vias').vo
   return { ...v, z0: Math.max(...guias.filter((g) => g.z1 <= v.z0).map((g) => g.z1)), z1: Math.min(...guias.filter((g) => g.z0 >= v.z1).map((g) => g.z0)) };
 });
 
-export function meioFio(canteiros, metros) {
+/* Escada que desce da praça ganha soleira de quatro lajes no alto: a calçada acabava em corte reto sobre o vazio. */
+export const soleirasDeEscada = (lugares) => lugares.flatMap((l) => l.pisos).filter((p) => p.eixo === 'z' && p.ate[1] === 0 && (p.ate[0] === p.z0 || p.ate[0] === p.z1)).map((p) => {
+  const fora = Math.sign(p.ate[0] - p.de[0]), a = p.ate[0] - 0.04 * fora, b = p.ate[0] + 0.35 * fora;
+  return { x0: p.x0, x1: p.x1, z0: Math.min(a, b), z1: Math.max(a, b), y0: -0.2, y1: 0.012 };
+});
+const lajesDaSoleira = ({ x0, x1, y0, y1, z0, z1 }) => [caixa(x0, x1, y0, y1 / 2, z0, z1)].concat(Array.from({ length: 4 }, (_, k) => { const l = (x1 - x0) / 4; return caixa(x0 + l * k + (k ? 0.004 : 0), x0 + l * (k + 1) - (k < 3 ? 0.004 : 0), y0, y1, z0, z1); }));
+
+export function meioFio(canteiros, metros, soleiras = []) {
   const partes = canteiros.flatMap(({ x0, x1, z0, z1, y1 }) => [
     caixa(x0, x1, 0, y1 + ALTO, z0, z0 + GUIA), caixa(x0, x1, 0, y1 + ALTO, z1 - GUIA, z1),
     caixa(x0, x0 + GUIA, 0, y1 + ALTO, z0 + GUIA, z1 - GUIA), caixa(x1 - GUIA, x1, 0, y1 + ALTO, z0 + GUIA, z1 - GUIA),
-  ]);
+  ]).concat(soleiras.flatMap(lajesDaSoleira));
   const geo = mergeGeometries(partes); for (const p of partes) p.dispose();
   uvEmMetros(geo, metros); return geo;
 }
