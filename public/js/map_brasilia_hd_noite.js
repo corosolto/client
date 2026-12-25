@@ -4,7 +4,7 @@ import { CAVAS } from './map_brasilia_hd_lugares.js';
 
 const QUENTE = [1, 0.79, 0.55], NEUTRA = [1, 0.88, 0.72], DO_PISO = [0.94, 0.95, 1];
 /* Na sombra da lua só sobra a lâmpada: laranja, a beira da poça fazia a sombra parecer mancha de barro. */
-const NO_CHAO = [1, 0.67, 0.43], NA_BEIRA = [1, 0.84, 0.67], NA_LAJE = [0.8, 0.9, 1.12];
+const NO_CHAO = [1, 0.67, 0.43], NA_BEIRA = [1, 0.92, 0.83], NA_LAJE = [0.8, 0.9, 1.12];
 /* `forca`: luz na base da parede; cai com a altura `alcance`; `passo`: metros entre refletores, 0 é lavagem contínua. */
 const FACHADAS = {
   stf: { cor: QUENTE, forca: 0.62, y0: 0, alcance: 9, passo: 5.2 }, planalto: { cor: QUENTE, forca: 0.42, y0: 0, alcance: 6, passo: 6 },
@@ -27,7 +27,7 @@ const SALAS = [{ onde: [0, 7.4, 92], forca: 90, raio: 34 }, { onde: [0, 6.6, -88
 const FITA = { sobra: 2.6, ganho: 5 };
 /* Spot de jardim no canteiro: sem ele o jogador escuro some na frente da cerca viva. */
 const CERCA = { cor: [1, 0.72, 0.62], forca: 0.85, y0: 0.55, alcance: 0.75, passo: 2.6 };
-const POSTE = { altura: 8.9, braco: 0.55, raio: 20, ganho: 26 };
+const POSTE = { altura: 8.9, braco: 0.55, raio: 20, ganho: 22 };
 
 const mundo = (s) => {
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vNoMundo;').replace('#include <project_vertex>', `#include <project_vertex>
