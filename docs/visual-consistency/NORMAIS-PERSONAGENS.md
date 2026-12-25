@@ -67,6 +67,38 @@ Segurança de escrita: sem `-o` é **dry-run** (só relatório). Com `-o`, exige
 fonte), valida tudo em memória, escreve com temp+rename e confere o resultado.
 **Nunca** escreve em `public/` por conta própria — a fonte fica intacta.
 
+## Modo vinco: `--crease` (elenco inteiro, 25/12/2026)
+
+A solda acima parte da normal gravada e exige pelo menos duas cópias do ponto; por isso ela não
+conserta um corpo gravado face a face. O modo `--crease N` recalcula a normal **só a partir de
+POSITION e índice**:
+
+- faces ligadas por aresta dobrada até `N` graus dividem a mesma normal, ponderada por área;
+- aresta mais dobrada que `N` separa os lados: é a quina que fica;
+- folhas que se tocam no ponto sem dividir aresta juntam até 60°, o mesmo ângulo da solda.
+
+Como a normal antiga não entra na conta, rodar sobre a própria saída devolve os mesmos bytes, e o
+original e a versão soldada de zumbi, caipora, lampiao e esquerdomacho dão o mesmo arquivo. As
+guardas de escrita são as mesmas: só os 12 bytes de NORMAL mudam e o tamanho do arquivo não.
+`EXT_texture_webp` é aceito porque só troca o formato da imagem.
+
+**Por que 120°:** 100°, 120° e 180° foram fotografados lado a lado em oito corpos e ficaram quase
+iguais. O valor mantém separada a borda dobrada sobre si mesma, como aba e barra de saia. A 90°,
+bolso e fivela de malha grossa ficam um pouco mais macios que antes; é o preço conhecido.
+
+**Quem não passa:** barbudo, capitao, dama, professor, senador, ministro, deputado, juiz,
+julia-zanatta e marina-silva já nasceram lisos e trazem `TANGENT` próprio, que a ferramenta recusa.
+Emenda de cor ou de normal map (trapfunk, oakley, mandrake, reggae) está na textura e continua.
+
+```bash
+node tools/characters/smooth-normals.mjs public/models/characters/<id>.glb --crease 120 -o /tmp/<id>.glb
+npm run eval:normaislisas
+```
+
+Trocar um corpo muda o SHA dele. Depois da cópia, refaça as tabelas presas ao arquivo:
+`tools/character-kit/gloves/build.mjs --write-selections` e `--write`, `wearables-cli.mjs --write`,
+`rig-census.mjs --regen`, `cabeca-malha-medir.mjs`, `capture:urban-catalog-fit` e `gen:assetrev`.
+
 ## Limites conhecidos
 
 - Compatibilidade angular é **por vértice** (matemática do experimento A/B que o crítico
@@ -153,6 +185,9 @@ tem que ser pego pela cláusula correta. O placar é reportado pela execução, 
 na documentação.
 
 ## Estado — aplicado; movimento contínuo capturado
+- **Referência regravada em 25/12/2026**: os quatro corpos passaram pelo modo vinco junto com o
+  resto do elenco. Só os quatro `normalSha` mudaram, pelo mesmo comando de geração e com os originais
+  de `ad696fb87`; os hashes v5 citados abaixo são o histórico.
 - **Referência v2 (31/10/2026, R7)**: gerada dos originais extraídos de `ad696fb87` +
   output aprovado v5 (revisado em v3, hashes idênticos); a determinismo foi reconferida
   rodando `smooth-normals.mjs` sobre os originais do commit — os 4 hashes batem com v5.

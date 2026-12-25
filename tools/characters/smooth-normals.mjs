@@ -105,13 +105,79 @@ function skinKeyOf(skin, i) {
   return pairs.map(([j, wb]) => `${j}:${wb >>> 0}`).join(',');
 }
 
-function processGLB(src, opts = {}) {
+// Extensão que só troca o formato da imagem: não toca em geometria nem em layout de vértice.
+const EXTENSOES_DE_TEXTURA = new Set(['EXT_texture_webp']);
+
+/* Normal por grupo de faces ligadas por aresta dobrada até `creaseDeg`, ponderada por área.
+   Só depende de POSITION e índice: rodar de novo sobre a própria saída dá os mesmos bytes. */
+export function creaseNormals(pv, pos, corners, creaseDeg) {
+  const cosCrease = Math.cos((creaseDeg * Math.PI) / 180);
+  const n = pv.count, faces = corners.length / 3;
+  const pointOf = new Int32Array(n), points = new Map();
+  for (let i = 0; i < n; i++) {
+    const key = `${pv.u32(i, 0)}:${pv.u32(i, 1)}:${pv.u32(i, 2)}`;
+    if (!points.has(key)) points.set(key, points.size);
+    pointOf[i] = points.get(key);
+  }
+  const cross = new Float64Array(faces * 3), area = new Float64Array(faces);
+  const edges = new Map();
+  for (let f = 0; f < faces; f++) {
+    const [a, b, c] = [corners[f * 3] * 3, corners[f * 3 + 1] * 3, corners[f * 3 + 2] * 3];
+    const ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2];
+    const wx = pos[c] - pos[a], wy = pos[c + 1] - pos[a + 1], wz = pos[c + 2] - pos[a + 2];
+    cross.set([uy * wz - uz * wy, uz * wx - ux * wz, ux * wy - uy * wx], f * 3);
+    area[f] = Math.hypot(cross[f * 3], cross[f * 3 + 1], cross[f * 3 + 2]);
+    for (let s = 0; s < 3; s++) {
+      const from = f * 3 + s, to = f * 3 + (s + 1) % 3;
+      const p = pointOf[corners[from]], q = pointOf[corners[to]];
+      const key = p < q ? `${p}:${q}` : `${q}:${p}`;
+      if (!edges.has(key)) edges.set(key, []);
+      edges.get(key).push({ f, low: p < q ? from : to, high: p < q ? to : from, forward: p < q });
+    }
+  }
+  const parent = Int32Array.from({ length: corners.length }, (_, i) => i);
+  const root = (i) => { while (parent[i] !== i) i = parent[i] = parent[parent[i]]; return i; };
+  for (const sides of edges.values()) for (let x = 0; x < sides.length; x++) for (let y = x + 1; y < sides.length; y++) {
+    const s = sides[x], t = sides[y];
+    if (s.forward === t.forward || !(area[s.f] > 0) || !(area[t.f] > 0)) continue;
+    const dot = (cross[s.f * 3] * cross[t.f * 3] + cross[s.f * 3 + 1] * cross[t.f * 3 + 1] + cross[s.f * 3 + 2] * cross[t.f * 3 + 2]) / (area[s.f] * area[t.f]);
+    if (dot < cosCrease) continue;
+    parent[root(s.low)] = root(t.low);
+    parent[root(s.high)] = root(t.high);
+  }
+  // Folhas que se tocam no ponto sem dividir aresta: juntam pelo mesmo ângulo da solda por posição.
+  const cosTouch = Math.cos(Math.PI / 3), touching = new Map();
+  for (let c = 0; c < corners.length; c++) {
+    const p = pointOf[corners[c]];
+    if (!touching.has(p)) touching.set(p, []);
+    touching.get(p).push(c);
+  }
+  for (const around of touching.values()) for (let x = 0; x < around.length; x++) for (let y = x + 1; y < around.length; y++) {
+    const f = Math.floor(around[x] / 3), g = Math.floor(around[y] / 3);
+    if (root(around[x]) === root(around[y]) || !(area[f] > 0) || !(area[g] > 0)) continue;
+    const dot = (cross[f * 3] * cross[g * 3] + cross[f * 3 + 1] * cross[g * 3 + 1] + cross[f * 3 + 2] * cross[g * 3 + 2]) / (area[f] * area[g]);
+    if (dot >= cosTouch) parent[root(around[x])] = root(around[y]);
+  }
+  const sum = new Float64Array(corners.length * 3), out = new Float64Array(n * 3), seen = new Set();
+  for (let c = 0; c < corners.length; c++) for (let k = 0; k < 3; k++) sum[root(c) * 3 + k] += cross[Math.floor(c / 3) * 3 + k];
+  for (let c = 0; c < corners.length; c++) {
+    const i = corners[c], g = root(c), key = i * corners.length + g;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    for (let k = 0; k < 3; k++) out[i * 3 + k] += sum[g * 3 + k];
+  }
+  return out;
+}
+
+export function processGLB(src, opts = {}) {
   const maxAngleDeg = opts.maxAngleDeg ?? 60;
+  const creaseDeg = opts.creaseDeg ?? null;
+  if (creaseDeg != null && !(creaseDeg > 0 && creaseDeg <= 180)) throw new Error(`--crease inválido: ${creaseDeg}`);
   if (!(maxAngleDeg > 0 && maxAngleDeg < 180)) throw new Error(`--max-angle inválido: ${maxAngleDeg}`);
   const cosMax = Math.cos((maxAngleDeg * Math.PI) / 180);
   const { json, binStart, binEnd } = parseGLB(src);
-  if ((json.extensionsRequired || []).length)
-    unsupported(`extensionsRequired não vazio: ${json.extensionsRequired.join(',')}`);
+  const foreign = (json.extensionsRequired || []).filter((name) => !EXTENSOES_DE_TEXTURA.has(name));
+  if (foreign.length) unsupported(`extensionsRequired não suportado: ${foreign.join(',')}`);
   const badBv = (json.bufferViews || []).findIndex((bv) => bv.buffer !== 0);
   if (badBv >= 0) unsupported(`bufferView ${badBv} usa buffer ${json.bufferViews[badBv].buffer} != 0 — dado fora do chunk BIN não é lido/escrito aqui`);
   if ((json.buffers || []).length !== 1) unsupported(`GLB com ${(json.buffers || []).length} buffers — só o BIN embutido é suportado (buffer externo não)`);
@@ -186,8 +252,9 @@ function processGLB(src, opts = {}) {
       const skin = decodeSkin(json, src, binStart, binEnd, attrs, n);
 
       // faces: acumulador por vértice do produto vetorial (módulo = 2x área => média ponderada por área)
-      const faces = new Float64Array(n * 3);
+      const faces = new Float64Array(n * 3), corners = [];
       const tri = (a, b, c) => {
+        corners.push(a, b, c);
         const ax = pos[b * 3] - pos[a * 3], ay = pos[b * 3 + 1] - pos[a * 3 + 1], az = pos[b * 3 + 2] - pos[a * 3 + 2];
         const bx = pos[c * 3] - pos[a * 3], by = pos[c * 3 + 1] - pos[a * 3 + 1], bz = pos[c * 3 + 2] - pos[a * 3 + 2];
         const x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx;
@@ -224,7 +291,18 @@ function processGLB(src, opts = {}) {
       const normBase = (i) => nv.absoluteBase + i * nv.stride;
       const allowed = [];
       const writes = [];
+      if (creaseDeg != null) {
+        const smooth = creaseNormals(pv, pos, corners, creaseDeg);
+        for (let i = 0; i < n; i++) {
+          const x = smooth[i * 3], y = smooth[i * 3 + 1], z = smooth[i * 3 + 2], len = Math.hypot(x, y, z);
+          if (!(len > 1e-20)) { stats.rejectedDegenerate++; continue; }
+          stats.welded++;
+          writes.push([i, x / len, y / len, z / len]);
+          allowed.push([normBase(i), normBase(i) + 12]);
+        }
+      }
       for (const list of groups.values()) {
+        if (creaseDeg != null) break;
         const units = list.map(unit);
         let maxDiv = 0;
         for (let a = 0; a < list.length; a++) for (let b = a + 1; b < list.length; b++) {
@@ -274,10 +352,11 @@ function processGLB(src, opts = {}) {
     if (protectedBytes[o]) unsupported(`alias de NORMAL: escrita [${a},${b}) intersecta bytes protegidos de outro consumidor do BIN (atributo/índice/animação/imagem) — layout compartilhado não suportado`);
   // Integridade: nenhum byte pode divergir fora dos ranges de NORMAL declarados acima.
   let changedBytes = 0, firstEscape = -1;
+  const written = new Uint8Array(src.length);
+  for (const [a, b] of writtenRanges) written.fill(1, a, b);
   for (let o = 0; o < src.length; o++) {
     if (out[o] === src[o]) continue;
-    const inside = writtenRanges.some(([a, b]) => o >= a && o < b);
-    if (!inside) { if (firstEscape < 0) firstEscape = o; continue; }
+    if (!written[o]) { if (firstEscape < 0) firstEscape = o; continue; }
     changedBytes++;
   }
   if (firstEscape >= 0)
@@ -322,6 +401,7 @@ async function main(argv) {
   };
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--max-angle') opts.maxAngleDeg = Number(valueOf(i, args[i])), i++;
+    else if (args[i] === '--crease') opts.creaseDeg = Number(valueOf(i, args[i])), i++;
     else if (args[i] === '--json') opts.json = true;
     else if (args[i] === '-o' || args[i] === '--out') opts.out = valueOf(i, args[i]), i++;
     else if (args[i] === '--help' || args[i] === '-h') { console.log(USAGE); return 0; }
@@ -335,7 +415,8 @@ async function main(argv) {
   const result = processGLB(src, opts);
   const hashAfter = crypto.createHash('sha256').update(result.out).digest('hex');
   const report = summarize(result, hashBefore, hashAfter, path.basename(input));
-  report.maxAngleDeg = opts.maxAngleDeg;
+  if (opts.creaseDeg == null) report.maxAngleDeg = opts.maxAngleDeg;
+  else report.creaseDeg = opts.creaseDeg;
 
   const outFile = opts.out;
   if (!outFile) {
@@ -366,7 +447,7 @@ async function main(argv) {
   return 0;
 }
 
-const USAGE = `uso: node tools/characters/smooth-normals.mjs <entrada.glb> [--max-angle 60] [--json] [-o saida.glb]
+const USAGE = `uso: node tools/characters/smooth-normals.mjs <entrada.glb> [--max-angle 60 | --crease 120] [--json] [-o saida.glb]
 sem -o: dry-run (relatório, nada é escrito). com -o: exige arquivo diferente da entrada.`;
 if (process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url)))
   main(process.argv).then((c) => process.exit(c), (e) => { console.error(`ERRO: ${e.message}`); process.exit(1); });
