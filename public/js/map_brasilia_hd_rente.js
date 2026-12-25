@@ -73,8 +73,10 @@ export function grama(canteiros, por = 18) {
   for (const { x0, x1, z0, z1, y1 } of canteiros) for (let k = 0, q = Math.round((x1 - x0) * (z1 - z0) * por); k < q; k++) {
     const x = x0 + 0.24 + r() * (x1 - x0 - 0.48), z = z0 + 0.24 + r() * (z1 - z0 - 0.48), s = r(), a = r() * Math.PI * 2, tom = r(), falha = falhaDaGrama(x, z);
     if (falha > 0.3 + 0.65 * s) continue;
-    const e = (0.62 + 0.38 * r()) * (1 - 0.35 * falha), verde = r() ** 1.3, l = (tom < 0.34 ? 0.42 : tom > 0.7 ? 1.12 : 0.78) * (0.8 + 0.4 * r());
-    obj.position.set(x, y1 - 0.004, z); obj.rotation.set(0, a, 0); obj.scale.set(0.85 + 0.3 * s, e, 0.85 + 0.3 * s); obj.updateMatrix();
+    /* A base da carta é uma linha reta de 27 cm: na beira da terra a moita encolhe, senão a falha parecia laje partida. */
+    const beira = Math.max(falha, ...[[0.32, 0], [-0.32, 0], [0, 0.32], [0, -0.32]].map(([dx, dz]) => falhaDaGrama(x + dx, z + dz))), miuda = 1 - 0.66 * Math.min(1, 4 * beira);
+    const e = (0.62 + 0.38 * r()) * (1 - 0.45 * Math.min(1, 3 * beira)), verde = r() ** 1.3 * miuda, l = (tom < 0.34 ? 0.42 : tom > 0.7 ? 1.12 : 0.78) * (0.8 + 0.4 * r());
+    obj.position.set(x, y1 - 0.004, z); obj.rotation.set(0, a, 0); obj.scale.set((0.85 + 0.3 * s) * miuda, e, (0.85 + 0.3 * s) * miuda); obj.updateMatrix();
     plantas.push({ x, z, matriz: obj.matrix.clone(), alcance: 9 + 13 * r() ** 0.8, cor: [l * (1 - 0.3 * verde), l * (1 - 0.05 * verde), l * (0.92 - 0.34 * verde)] });
   }
   /* Meia faixa por carta: com a faixa inteira, de cima se via um risco reto de meio metro. */
