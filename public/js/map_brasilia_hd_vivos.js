@@ -52,8 +52,16 @@ vec3 vento(vec3 p){
   return vec3(p.x - u * u * 0.10, p.y - u * u * (0.06 + 0.12 * v) + cos(f * 0.5) * 0.3 * a, (sin(f) + 0.45 * sin(f * 1.8 + 1.3 - v * 3.1)) * a);
 }`;
 
-/* Algodão cru com bainha, enquanto ninguém é dono. O do jogo tem a onda pintada, que briga com a onda de verdade. */
-function algodaoCru() {
+/* Desenho de cada ponto, numa caixa de 200 por 200 com o centro na origem: de longe o pano diz qual bandeira é. */
+const EMBLEMAS = {
+  N(c) { c.moveTo(6, 92); c.quadraticCurveTo(-14, 30, 4, -28); for (const [x, y, b] of [[-86, -8, -40], [-62, 44, 0], [-52, -72, -76], [20, -92, -80], [84, -54, -78], [92, 10, -36], [58, 48, 4]]) { c.moveTo(4, -28); c.quadraticCurveTo(x * 0.55, b, x, y); } },
+  E(c) { for (const y of [-52, 0, 52]) { c.moveTo(-88, y); for (let k = 0; k < 4; k++) c.quadraticCurveTo(-88 + 44 * k + 22, y + (k % 2 ? 34 : -34), -88 + 44 * (k + 1), y); } },
+  MID(c) { c.moveTo(0, -88); c.lineTo(0, 88); c.moveTo(-94, 30); c.quadraticCurveTo(0, -70, 94, 30); },
+  B(c) { c.moveTo(-62, -18); c.lineTo(48, -18); c.quadraticCurveTo(46, 66, -7, 66); c.quadraticCurveTo(-60, 66, -62, -18); c.moveTo(47, 0); c.quadraticCurveTo(92, -4, 80, 24); c.quadraticCurveTo(70, 44, 36, 40); for (const x of [-32, 14]) { c.moveTo(x, -40); c.quadraticCurveTo(x - 18, -58, x, -72); c.quadraticCurveTo(x + 14, -84, x, -96); } },
+  S(c) { c.moveTo(0, 92); c.lineTo(0, -20); c.moveTo(0, 40); c.quadraticCurveTo(-80, 40, -78, -34); c.quadraticCurveTo(-10, -30, 0, 40); c.moveTo(0, 10); c.quadraticCurveTo(76, 6, 74, -74); c.quadraticCurveTo(4, -64, 0, 10); },
+};
+/* Algodão com bainha, enquanto ninguém é dono. O do jogo tem a onda pintada, que briga com a onda de verdade. */
+function algodaoCru(id) {
   const tela = document.createElement('canvas'), L = 512, A = 316; tela.width = L; tela.height = A;
   const c = tela.getContext('2d'); let k = 91; const sorte = () => (k = (k * 16807) % 2147483647) / 2147483647;
   c.fillStyle = '#e9e4d8'; c.fillRect(0, 0, L, A);
@@ -61,24 +69,28 @@ function algodaoCru() {
   for (let x = 0; x < L; x += 2) { c.fillStyle = `rgba(94,82,62,${(0.03 + 0.05 * sorte()).toFixed(3)})`; c.fillRect(x, 0, 1, A); }
   c.strokeStyle = 'rgba(94,82,62,0.38)'; c.lineWidth = 2; c.strokeRect(9, 9, L - 18, A - 18); c.setLineDash([6, 4]); c.lineWidth = 1; c.strokeRect(5, 5, L - 10, A - 10);
   c.fillStyle = 'rgba(120,106,84,0.35)'; c.fillRect(0, 0, 14, A);
+  if (EMBLEMAS[id]) { c.setLineDash([]); c.save(); c.translate(L / 2, A / 2); c.scale(1.18, 1.18); c.lineCap = c.lineJoin = 'round'; c.lineWidth = 17; c.strokeStyle = '#1d1a16'; c.beginPath(); EMBLEMAS[id](c); c.stroke(); c.restore(); }
   const t = new THREE.CanvasTexture(tela); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 
 /* As bandeiras de captura são do jogo, que as recria a cada partida e troca `map` e `color`; aqui entram a malha, o vento e a luz. */
-export function panosDeCaptura({ cru = algodaoCru() } = {}) {
+export function panosDeCaptura({ panoCru = algodaoCru, metal = null } = {}) {
   const { largura, altura, luz } = CAPTURA, tempo = { value: 0 }, vestidos = new Map(), uniforms = { uTempo: tempo, uPano: { value: new THREE.Vector2(largura, altura) }, uLuzPropria: { value: luz } };
   const pano = new THREE.PlaneGeometry(largura, altura, 24, 10), haste = new THREE.LatheGeometry([[0, 2.17], [0.05, 2.15], [0.075, 2.1], [0.05, 2.05], [0.036, 2.03], [0.05, -2.02], [0.085, -2.03], [0.085, -2.1]].reverse().map(([r, y]) => new THREE.Vector2(r, y)), 18);
-  const tira = (id) => { const v = vestidos.get(id); if (v) { v.mat.dispose(); v.sombra.dispose(); vestidos.delete(id); } };
+  /* No calçamento claro o anel claro sumia de dia: um contorno escuro por baixo faz ele aparecer. */
+  const contorno = new THREE.TorusGeometry(1, 0.034, 6, 96), escuro = new THREE.MeshBasicMaterial({ color: 0x15120e, transparent: true, opacity: 0.6, depthWrite: false });
+  const tira = (id) => { const v = vestidos.get(id); if (v) { v.mat.dispose(); v.sombra.dispose(); v.cru?.dispose(); v.beira.removeFromParent(); vestidos.delete(id); } };
   return {
     veste(ponto) {
       tira(ponto.id); const { flag, pole } = ponto, t = tecido('captura', BRISA_GLSL, uniforms, flag.material.map, 0.03), antes = [flag.geometry, flag.material, pole.geometry];
       /* A ponta desfiada do pano de time é transparente na textura: sem corte, ela sai preta. */
-      t.mat.alphaTest = 0.5; t.mat.color.copy(flag.material.color); flag.geometry = pano; flag.material = t.mat; flag.customDepthMaterial = t.sombra; pole.geometry = haste; flag.castShadow = pole.castShadow = true;
-      flag.onBeforeRender = () => { const m = t.mat.map; if (m !== cru && m?._canvas && !m._fac) t.mat.map = cru; };
+      t.mat.alphaTest = 0.5; t.mat.color.copy(flag.material.color); flag.geometry = pano; flag.material = t.mat; flag.customDepthMaterial = t.sombra; pole.geometry = haste; if (metal) pole.material = metal; flag.castShadow = pole.castShadow = true;
+      t.cru = panoCru(ponto.id); t.beira = new THREE.Mesh(contorno, escuro); t.beira.scale.z = 0.12; t.beira.position.z = 0.006; t.beira.renderOrder = -1; ponto.ring.add(t.beira);
+      flag.onBeforeRender = () => { const m = t.mat.map; if (m !== t.cru && m?._canvas && !m._fac) t.mat.map = t.cru; if (t.mat.map === t.cru) t.mat.color.setScalar(1); };
       for (const x of antes) x.dispose(); vestidos.set(ponto.id, t);
     },
     update(dt) { tempo.value += dt; },
-    desfaz() { for (const id of [...vestidos.keys()]) tira(id); pano.dispose(); haste.dispose(); cru?.dispose(); },
+    desfaz() { for (const id of [...vestidos.keys()]) tira(id); pano.dispose(); haste.dispose(); contorno.dispose(); escuro.dispose(); },
   };
 }
 
@@ -111,6 +123,14 @@ void main(){
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
+
+/* O anel de captura some onde o chão muda de altura: na mureta da trincheira um pedaço dele saía pela parede, solto no ar. */
+export function anelNoChao(anel, { x, z, r }, alturaEm) {
+  const { radialSegments: lados, tubularSegments: gomos } = anel.parameters, meio = alturaEm(x, z), pisa = Array.from({ length: gomos + 1 }, (_, i) => { const a = i / gomos * Math.PI * 2; return Math.abs(alturaEm(x + r * Math.cos(a), z + r * Math.sin(a)) - meio) < 0.05; });
+  if (pisa.every(Boolean)) return anel;
+  const geo = anel.clone(), velho = [...anel.index.array], novo = []; for (let j = 0; j < lados; j++) for (let i = 0; i < gomos; i++) if (pisa[i] && pisa[i + 1]) { const k = 6 * (j * gomos + i); novo.push(...velho.slice(k, k + 6)); }
+  geo.setIndex(novo); return geo;
+}
 
 export function chamaDaPira({ largura = 1.7, altura = 2.6 } = {}) {
   const geo = new THREE.PlaneGeometry(1, 1), tempo = { value: 0 };

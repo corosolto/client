@@ -14,7 +14,7 @@
    - PC5 na câmera de quem joga a arma aparece ao menos o que aparece hoje, em cada cena (a regra de PT24).
    - PC6 nada salta: a troca de pose mais rápida é a da mira, 100 ms; levar a mão por 70 cm nesse tempo com partida e chegada suaves muda a velocidade
      dela em até 6 x 70 / 6² = 11,7 cm por quadro. Corte 12. Hoje dá trancos de 48 a 71 ao andar, parar e recarregar.
-   - PC7 o boot não baixa nada a mais: os módulos novos ficam fora da cadeia de `import` de main.js. O boot mede de 334 a 338
+   - PC7 o boot não baixa nada a mais: os módulos novos ficam fora da cadeia de `import` de main.js, e nenhum módulo dela pede a descida ao ser lido. O boot mede de 334 a 338
      requisições e o teto é 340 (boot-orcamento-check.mjs); com os cinco dentro dele chegou a 341.
    - PC8 a mão do gatilho fechada no punho da pistola, parado, recarregando, mirando e no lobby, como PT37 no fuzil: falange a no máximo 1 cm dele, dedo
      fechado em 90° ou mais (em pistola-parado.png os três dobram na frente do punho e nenhum segue reto), polegar além da face esquerda, x=1,9, e indicador
@@ -51,7 +51,9 @@ const mutante = escolheMutante({
   'atras-das-costas': ['PC5', CURTO, 'if (c.proprio) this._mostraArma', 'if (false) this._mostraArma'],
   'camada-de-uma-vez': ['PC6', CURTO, 'const CORRE_S = 0.2,', 'const CORRE_S = 0.001,'],
   'desce-sempre': ['PC7', GLB, "import { Porte3P, ", "import {} from './porte-granada.js';\nimport { Porte3P, "],
-  'camera-desce-sempre': ['PC7', MENU, "await import('./camera3p.js').then((m) => m.camera3pNova()).catch(() => null)", 'null;\nimport { camera3pNova } from \'./camera3p.js\''],
+  'troca-desce-sempre': ['PC7', GLB, "import { Porte3P, ", "import {} from './troca3p.js';\nimport { Porte3P, "],
+  'boot-chama-o-porte': ['PC7', GLB, 'export const carregaTroca = ', 'void carregaPorte();\nexport const carregaTroca = '],
+  'camera-desce-sempre': ['PC7', MENU, "await import('./camera3p.js').then((m) => m.camera3pNova())", 'null;\nimport { camera3pNova } from \'./camera3p.js\''],
   'medio-aberto': ['PC8', MAOS, '[8, 70, 41, 18], [0, 66, 38, 18]', '[38, 16, 56, 0], [0, 60, 31, -18]'],
   'indicador-dobrado': ['PC8', MAOS, 'pose: [[8, 6, 4, -8]', 'pose: [[8, 46, 24, -8]'],
   'polegar-de-ca': ['PC8', MAOS, 'poseDedao: [95, 53, -40, 69, -60]', 'poseDedao: [0, 0, 0, 0, 0]'],
@@ -115,9 +117,9 @@ const olho = () => p.osso('Head').localToWorld(V(-0.032, 0.08, 0.09).divideScala
     m.anda(200); passo('parado', 60); passo('andando', 80, 1.3); passo('correndo', 90, 5.35); passo('parando', 60); m.c.reload(1.6); passo('recarga', 120); m.c.shoot(); passo('tiro', 130); passo('correndo', 60, 5.35); m.c.shoot(); passo('tiro correndo', 140, 5.35); return pior; };
   const h = await roteiro(HOJE), a = await roteiro(CHAVE); regra('PC6', Math.max(...Object.values(a)) <= 12, `maior mudança de velocidade de uma mão entre dois quadros, em cm (≤12), e a de hoje: ${Object.keys(a).map((k) => `${k} ${n1(a[k])} e ${n1(h[k])}`).join(', ')}`); }
 // PC7
-{ const vistos = new Set(), fila = ['main.js'], novos = /^(porte-(curto|curto-dados|granada|passada|encaixe)|data\/punhos|camera3p)\.js$/;
-  while (fila.length) { const f = fila.pop(); if (vistos.has(f) || !fs.existsSync(`public/js/${f}`)) continue; vistos.add(f); let s = fs.readFileSync(`public/js/${f}`, 'utf8'); if (mutante?.[1] === `js/${f}`) s = s.replace(mutante[2], mutante[3]); for (const [, x] of s.matchAll(/(?:^|\n)\s*(?:import|export)\s(?:[^;'"]*?from\s+)?['"]\.\/([^'"]+)['"]/g)) fila.push(x); }
-  const dentro = [...vistos].filter((f) => novos.test(f)); regra('PC7', vistos.size > 100 && vistos.has('porte3p.js') && !dentro.length, `dos ${vistos.size} módulos que o boot baixa, os que são só da postura: ${dentro.join(', ') || 'nenhum'} (nenhum)`); }
+{ const vistos = new Set(), cedo = [], fila = ['main.js'], novos = /^(porte-(curto|curto-dados|granada|passada|encaixe)|data\/punhos|camera3p|troca3p)\.js$/;
+  while (fila.length) { const f = fila.pop(); if (vistos.has(f) || !fs.existsSync(`public/js/${f}`)) continue; vistos.add(f); let s = fs.readFileSync(`public/js/${f}`, 'utf8'); if (mutante?.[1] === `js/${f}`) s = s.replace(mutante[2], mutante[3]); for (const [, x] of s.matchAll(/(?:^|\n)\s*(?:import|export)\s(?:[^;'"]*?from\s+)?['"]\.\/([^'"]+)['"]/g)) fila.push(x); for (const [x] of s.matchAll(/^(?:void |await )?carrega(?:Porte|Troca)\(\)/gm)) cedo.push(`${f} ${x}`); }
+  const dentro = [...[...vistos].filter((f) => novos.test(f)), ...cedo]; regra('PC7', vistos.size > 100 && vistos.has('porte3p.js') && !dentro.length, `dos ${vistos.size} módulos que o boot baixa, os que são só da postura: ${dentro.join(', ') || 'nenhum'} (nenhum)`); }
 // PC8
 { const v = await monta(CHAVE, { arma: 'pistol', preview: true, mutante: [JOGO, MENU].includes(mutante?.[1]) ? null : mutante }), lobby = medidas(v), mao = (k) => maoDoGatilho(k, k.regiao((q) => q.y < 0.2 && q.y > -9 && q.z < 1.8)), l = [];
   await new Promise((r) => setTimeout(r, 120)); lobby.anda(150); p.anda(200); l.push(mao(p)); c.reload(1.6); p.anda(30); l.push(mao(p)); p.anda(180); p.anda(60, 0, ALVO); l.push(mao(p)); p.anda(120); l.push(mao(lobby));

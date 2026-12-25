@@ -3,13 +3,15 @@ import * as THREE from 'three';
 import { MANCHA, kitDeMateriais, montaPeca } from './map_brasilia_hd_pecas.js';
 import { serraAoFundo, sombraDaMata } from './map_brasilia_hd_serra.js';
 import { LOOK } from './look.js';
-import { postosDasPecas, postosDasArvores, postosDasPalmeirasDoGramado, postosDoHorizonte, postosDoCinturao, caixasDeSebe } from './map_brasilia_hd_postos.js';
-import { pisoDePedra, areaLisa, comGramado, comMancha, comPedraTorta } from './map_brasilia_hd_chao.js';
+import { postosDasPecas, postosDasArvores, postosDasPalmeirasDoGramado, postosDoHorizonte, primeiraFila, postosDoCinturao, caixasDeSebe } from './map_brasilia_hd_postos.js';
+import { pisoDePedra, areaLisa, comGramado, comMancha, comAreiaNaJunta } from './map_brasilia_hd_chao.js';
 import { sebesVivas } from './map_brasilia_hd_sebe.js';
+import { murosDeGranito } from './map_brasilia_hd_muros.js';
 import { tapete, grama, brotos, folhasCaidas } from './map_brasilia_hd_rente.js';
 import { ehBaixa } from './mapquality.js';
 import { bosque } from './map_brasilia_hd_arvores.js';
-import { canteirosDeGrama, meioFio, terraNaBeira, capim, gradil } from './map_brasilia_hd_bordas.js';
+import { canteirosDeGrama, ruasAteAGuia, soleirasDeEscada, meioFio, terraNaBeira, capim, gradil } from './map_brasilia_hd_bordas.js';
+import { comContato, malhaDeContato, pegadasDaPraca } from './map_brasilia_hd_contato.js';
 import { espelhosDagua } from './map_brasilia_hd_agua.js';
 import { saloes } from './map_brasilia_hd_saloes.js';
 import { beirasDoVento, marcasDaPraca, malhaDeMarcas, forcaDaMarca, postosDosMiudos } from './map_brasilia_hd_miudos.js';
@@ -47,23 +49,22 @@ export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm, ele
     root.add(p.grupo); seguraTiro.push(...p.seguraTiro); desfazer.push(p.desfaz); vestidos.add(LUGAR_DA_PECA[id] || id);
   }
 
-  const naCerca = (mat) => noite?.cerca(mat) || mat, sebes = poe(sebesVivas(caixasDeSebe(lugares), ehBaixa() ? 1 : 0.76), naCerca(kit.material('sebe', true)), 'hd-sebe'); sebes.castShadow = true; seguraTiro.push(sebes); vestidos.add('sebes');
+  const naCerca = (mat) => noite?.cerca(mat) || mat, sebes = poe(sebesVivas(caixasDeSebe(lugares)), naCerca(kit.material('sebe', true)), 'hd-sebe'); sebes.castShadow = true; seguraTiro.push(sebes); vestidos.add('sebes');
 
   const { ficha } = kit, mancha = kit.textura(MANCHA), chaoDe = (n) => comMancha(kit.material(`chao-${n}`), mancha, ficha[`chao-${n}`].sujeira);
   const ruas = por.vias.volumes.filter((v) => v.mat === 'asfalto');
   const { pedra, junta } = pisoDePedra(por.terreno.volumes.filter((v) => v.mat === 'piso').map((v) => topo(v)), ficha['chao-pedra-portuguesa'].metros, ficha['chao-junta-cimento'].metros);
   const chao = [
-    poe(pedra, comPedraTorta(kit.material('chao-pedra-portuguesa'), mancha, ficha['chao-pedra-portuguesa'].sujeira), 'hd-chao-pedra'), poe(junta, chaoDe('junta-cimento'), 'hd-chao-junta'),
+    poe(pedra, comAreiaNaJunta(kit.material('chao-pedra-portuguesa'), mancha, ficha['chao-pedra-portuguesa'].sujeira), 'hd-chao-pedra'), poe(junta, chaoDe('junta-cimento'), 'hd-chao-junta'),
     poe(areaLisa([...por.terreno.volumes.filter((v) => v.mat === 'cerrado'), ...por.jardins.volumes.flatMap((v) => ruas.reduce((rs, b) => rs.flatMap((r) => fora(r, b)), [v]))].map((v) => topo(v)), ficha['chao-grama-seca'].metros), comGramado(kit.material('chao-grama-seca'), mancha, ficha['chao-grama-seca'].sujeira), 'hd-chao-grama'),
-    poe(areaLisa(ruas.map((v) => topo(v, 0.004)), ficha['chao-asfalto'].metros), chaoDe('asfalto'), 'hd-chao-asfalto'),
+    poe(areaLisa(ruasAteAGuia(lugares).map((v) => topo(v, 0.004)), ficha['chao-asfalto'].metros), chaoDe('asfalto'), 'hd-chao-asfalto'),
   ];
   seguraTiro.push(...chao);
   for (const id of ['terreno', 'jardins']) vestidos.add(id);
 
-  /* Entre um módulo de muro e outro sobra uma fresta de menos de um pixel, e o chão claro de trás aparecia nela. O módulo tem 50 cm, seja qual for a espessura da tabela. */
-  const muros = por['muro-granito'].colisores, miolo = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0x0b0a09 }), muros.length), molde = new THREE.Object3D();
-  muros.forEach((c, k) => { molde.position.set((c.x0 + c.x1) / 2, (c.y0 + c.y1) / 2, (c.z0 + c.z1) / 2); molde.rotation.y = c.giro?.ang || 0; const l = c.x1 - c.x0, f = c.z1 - c.z0; molde.scale.set(l < f ? 0.4 : l - 0.1, c.y1 - c.y0 - 0.08, l < f ? f - 0.1 : 0.4); molde.updateMatrix(); miolo.setMatrixAt(k, molde.matrix); });
-  miolo.name = 'hd-muro-miolo'; miolo.userData.nonSolidSurface = true; miolo.computeBoundingSphere(); root.add(miolo); desfazer.push(() => { miolo.removeFromParent(); miolo.geometry.dispose(); miolo.material.dispose(); miolo.dispose(); });
+  const muros = murosDeGranito(por['muro-granito'].colisores, kit); noite?.acende('muro-granito', muros.grupo);
+  root.add(muros.grupo); seguraTiro.push(...muros.seguraTiro); desfazer.push(muros.desfaz); vestidos.add('muro-granito');
+  const quadro = salas.moldura(por['respawn-planalto']); root.add(quadro); desfazer.push(() => quadro.removeFromParent());
 
   const pecaSolta = (id, postos) => {
     const cena = acervo.cenas.get(id); if (!cena || !postos.length) return;
@@ -85,12 +86,15 @@ export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm, ele
     const cenas = niveis.map((n) => acervo.cenas.get(id + n)); if (cenas.some((c) => !c)) return;
     const b = bosque(cenas, kit, postos, id, perto); root.add(b.grupo); bosques.push(b); desfazer.push(b.desfaz);
   };
-  for (const [id, postos] of Object.entries(plantas)) planta(id, NIVEIS, postos);
+  const mataDoFundo = postosDoHorizonte(), sombraDeMata = Object.values(mataDoFundo).flat(), fila = ehBaixa() ? {} : primeiraFila(mataDoFundo);
+  for (const [id, postos] of Object.entries(plantas)) planta(id, NIVEIS, postos.concat(fila[id] || []));
   const soTronco = bosques.length === 3;
   const canteiros = canteirosDeGrama(lugares), naGrama = plantas['palmeira-imperial'].concat(plantas['arvore-cerrado'], plantas['arvore-cerrado-b']).flatMap((p) => { const v = canteiros.find((c) => p.x > c.x0 && p.x < c.x1 && p.z > c.z0 && p.z < c.z1); return v ? [{ x: p.x, z: p.z, y: v.y1 }] : []; });
-  poe(meioFio(canteiros, METROS['chao-guia']), chaoDe('guia'), 'hd-meio-fio').userData.nonSolidSurface = true;
+  poe(meioFio(canteiros, METROS['chao-guia'], soleirasDeEscada(lugares)), chaoDe('guia'), 'hd-meio-fio').userData.nonSolidSurface = true;
   const terra = kit.material('terra', true).clone(); desfazer.push(() => terra.dispose()); Object.assign(terra, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
   poe(terraNaBeira(canteiros, naGrama, 1.2), terra, 'hd-terra').userData.nonSolidSurface = true;
+  const sujo = comContato(kit.material('terra').clone(), mancha); sujo.color.setRGB(2.2, 2.05, 1.7); desfazer.push(() => sujo.dispose());
+  const contato = poe(malhaDeContato(pegadasDaPraca(lugares), 1.2), sujo, 'hd-contato'); contato.userData.nonSolidSurface = true; contato.renderOrder = -1;
   const mato = capim(canteiros, naGrama, kit.material('galho-fino')); root.add(mato.grupo); desfazer.push(mato.desfaz);
   const rentes = [];
   if (!ehBaixa()) {
@@ -101,9 +105,9 @@ export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm, ele
   const grades = gradil(por.limites.colisores, kit.material('aluminio')); root.add(grades); vestidos.add('limites'); desfazer.push(() => { grades.removeFromParent(); grades.geometry.dispose(); grades.dispose(); });
   planta('palmeira-imperial', ['-medio', '-medio', '-medio'], postosDasPalmeirasDoGramado(), 0);
   const serra = serraAoFundo(LOOK.praca_poderes_hd); root.add(serra.grupo); desfazer.push(serra.desfaz);
-  const mataDoFundo = postosDoHorizonte(), cinturao = postosDoCinturao();
-  for (const [id, postos] of Object.entries(mataDoFundo)) planta(id, ['-medio', '-medio', '-longe'], postos, 0);
-  const sombras = sombraDaMata(Object.values(mataDoFundo).flat(), cinturao, new THREE.Vector3(...LOOK.praca_poderes_hd.sol.pos), eletrica ? 0.4 : 0.65); root.add(sombras.malha); desfazer.push(sombras.desfaz);
+  const cinturao = postosDoCinturao();
+  for (const [id, postos] of Object.entries(mataDoFundo)) planta(id, ['-longe', '-longe', '-longe'], postos, 0);
+  const sombras = sombraDaMata(sombraDeMata, cinturao, new THREE.Vector3(...LOOK.praca_poderes_hd.sol.pos), eletrica ? 0.4 : 0.65); root.add(sombras.malha); desfazer.push(sombras.desfaz);
   if (acervo.cenas.get('cinturao')) {
     const fita = montaPeca('cinturao', acervo.cenas.get('cinturao'), kit, cinturao);
     fita.grupo.traverse((o) => { o.castShadow = o.receiveShadow = false; }); root.add(fita.grupo); desfazer.push(fita.desfaz);
@@ -128,7 +132,7 @@ export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm, ele
     pano.malha.position.set(96, 53.2, -26.45); pano.malha.rotation.y = 0.5; root.add(pano.malha); relogios.push(pano); desfazer.push(pano.desfaz);
   }
   if (vestidos.has('pira')) { const chama = chamaDaPira(); chama.malha.position.set(80, 9.745, -3.42); root.add(chama.malha); relogios.push(chama); desfazer.push(chama.desfaz); }
-  const captura = panosDeCaptura(); relogios.push(captura); desfazer.push(captura.desfaz);
+  const captura = panosDeCaptura({ metal: kit.material('aluminio') }); relogios.push(captura); desfazer.push(captura.desfaz);
 
   /* Volume e peça dividem o mesmo plano em paredes inteiras: o volume recua no teste de profundidade e a peça ganha. */
   const recuados = new Map(), atras = (mat) => {

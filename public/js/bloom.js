@@ -1135,11 +1135,12 @@ export function enableLightBloom(renderer, opts = {}) {
         comp.uniforms.uLook.value.z = look.sat;
         comp.uniforms.uFloor.value = look.floor;
         comp.uniforms.uLens.value.x = LOOK[currentMapId()]?.franja ?? comp.uniforms.uLens.value.x;
-        comp.uniforms.uLens.value.z = aaOn ? 0.0 : 0.035;   // grain vai pro passe de AA quando houver
+        const grao = LOOK[currentMapId()]?.grao ?? 0.035;
+        comp.uniforms.uLens.value.z = aaOn ? 0.0 : grao;   // grain vai pro passe de AA quando houver
         cp.addPass(comp); cp._composite = comp;
         if (aaOn) {
           const aa = new ShaderPass(AA_SHARPEN);
-          aa.uniforms.uAa.value.set(1.0, quality === 'high' ? 0.12 : 0.10, 0.035);
+          aa.uniforms.uAa.value.set(1.0, quality === 'high' ? 0.12 : 0.10, grao);
           aa.uniforms.uTexel.value.set(1 / (innerWidth * renderer.getPixelRatio()), 1 / (innerHeight * renderer.getPixelRatio()));
           cp.addPass(aa); cp._aa = aa;
         }

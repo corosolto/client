@@ -57,7 +57,7 @@ export function volumeDaImagem(dados, passo = 4) {
 }
 
 /* Menor fração do céu, difusa e refletida, no canto mais fechado. O expoente afunda a sombra até a do conceito para quem está ao sol; debaixo de laje o olho abre. */
-const PISO = [0.05, 0.1], AO_SOL = 1.7, NA_SOMBRA = 0.75, SEGUNDOS = 0.45;
+const PISO = [0.2, 0.2], AO_SOL = 1.5, NA_SOMBRA = 0.5, SEGUNDOS = 0.45;
 /* Reflexo de sala já é foto da sala, e o vidro dela tem conta própria. */
 const FORA = (m) => !m.isMeshStandardMaterial || !m.name.startsWith('hd-') || m.userData.sala;
 

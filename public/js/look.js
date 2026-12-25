@@ -74,11 +74,13 @@ export const LOOK = {
     forcaCeu: 2.5,         // o panorama guarda luz da cena, não cor de tela: passa de 1 no horizonte e nas nuvens
     limiarBrilho: 3.2,     // mármore no sol passa de 1 aqui; com o limiar comum o prédio inteiro ganha halo
     franja: 0,             // caixilho e grade finos contra o céu viravam risco vermelho e azul
-    zenite: 0x172446,
-    horizonte: 0x7a7863,   // look-horizonte.py sobre sky_brasilia_hd_manha.webp (banda 1010-1022 de 2048)
+    grao: 0.012,           // o grão cheio do filme lia como ruído no céu e no mármore lisos
+    zenite: 0x1c2e57,
+    horizonte: 0x7a7864,   // look-horizonte.py sobre sky_brasilia_hd_manha.webp (banda 1010-1022 de 2048)
     sol: { cor: 0xffeed8, i: 5.6, pos: [120, 95, -45] },
     hemi: { ceu: 0xb7ac88, chao: 0xfff6ec, i: 0.34 },
     neblina: { d: 0.0006, solDir: [120, 95, -45], forca: 0.05 },
+    rebote: '#23211d',     // a calçada no sol devolve mais luz do que o chão pintado no panorama
     grade: { exposicao: 1.5, piso: 0.0042, expAces: 1.58 },
   },
 
@@ -114,19 +116,19 @@ const HORAS = {
   praca_poderes_hd: {
     manha: LOOK.praca_poderes_hd,
     tarde: {
-      sky: '/img/textures/sky_brasilia_hd_tarde.webp', forcaCeu: 4, limiarBrilho: 3.2, franja: 0, abrigo: 0.674, frioNoVidro: 0.75,
-      zenite: 0x171f38, horizonte: 0x5b3e2f,
-      sol: { cor: 0xffbf6f, i: 7.48, pos: [-120, 42, -28] },
+      sky: '/img/textures/sky_brasilia_hd_tarde.webp', forcaCeu: 4, limiarBrilho: 3.2, franja: 0, grao: 0.012, abrigo: 0.8, frioNoVidro: 0.75, rebote: '#372c22',
+      zenite: 0x191f38, horizonte: 0x5b3e2f,
+      sol: { cor: 0xffc981, i: 8.6, pos: [-120, 42, -28] },
       hemi: { ceu: 0xfcf8fe, chao: 0xffe2cc, i: 0.264 },
       neblina: { d: 0.0008, solDir: [-120, 42, -28], forca: 0.35 },
       grade: { exposicao: 1.5, piso: 0.0042, expAces: 1.58 },
     },
     noite: {
-      sky: '/img/textures/sky_brasilia_hd_noite.webp', forcaCeu: 0.8, limiarBrilho: 0.5, franja: 0, abrigo: 0.42, eletrica: true,
+      sky: '/img/textures/sky_brasilia_hd_noite.webp', forcaCeu: 0.8, limiarBrilho: 0.5, franja: 0, grao: 0.012, abrigo: 0.42, eletrica: true, cinza: 0.85,
       zenite: 0x1b1e36, horizonte: 0x2a2832,
-      sol: { cor: 0xa3bcff, i: 0.6, pos: [-70, 95, -60] },
+      sol: { cor: 0xa3bcff, i: 0.6, pos: [-110, 113, -12] },
       hemi: { ceu: 0xd0dffc, chao: 0x90afff, i: 0.113 },
-      neblina: { d: 0.0013, solDir: [-70, 95, -60], forca: 0.2 },
+      neblina: { d: 0.0013, solDir: [-110, 113, -12], forca: 0.2 },
       grade: { exposicao: 1.5, piso: 0.0042, expAces: 1.58 },
     },
   },

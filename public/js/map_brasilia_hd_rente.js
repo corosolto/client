@@ -97,14 +97,14 @@ export function brotos(caixas, por = 60) {
   for (const c of caixas) {
     const l = c.x1 - c.x0, f = c.z1 - c.z0, h = c.y1 - c.y0, faces = [[f * h, (a, b) => [c.x0, c.y0 + b * h, c.z0 + a * f]], [f * h, (a, b) => [c.x1, c.y0 + b * h, c.z0 + a * f]], [l * h, (a, b) => [c.x0 + a * l, c.y0 + b * h, c.z0]], [l * h, (a, b) => [c.x0 + a * l, c.y0 + b * h, c.z1]], [l * f * 1.25, (a, b) => [c.x0 + a * l, c.y1, c.z0 + b * f]]];
     for (const [area, onde] of faces) for (let k = 0, q = Math.round(area * por); k < q; k++) {
-      pontoDaSebe(c, ...onde(r(), r()), P, N); const alto = (P.y - c.y0) / h, quina = P.y > c.y1 - 0.16, longe = r() < (quina ? 0.5 : 0.16), giro = r() * Math.PI * 2, deita = 0.55 + 0.5 * r();
+      pontoDaSebe(c, ...onde(r(), r()), P, N); const alto = (P.y - c.y0) / h, quina = P.y > c.y1 - 0.16, longe = quina && r() < 0.55, giro = r() * Math.PI * 2, deita = 0.55 + 0.5 * r();
       /* Cresce para fora e para cima; a carta mostra a cara para quem está na frente da cerca. */
       Y.set(Math.cos(giro) * deita, Math.sin(giro) * deita, Math.sin(giro * 1.7) * deita); Y.addScaledVector(N, -Y.dot(N)).addScaledVector(N, quina ? 0.35 + 0.6 * r() : 0.12 + 0.36 * r()); Y.y += 0.45; Y.normalize();
       Z.copy(N).addScaledVector(Y, -N.dot(Y)); if (Z.lengthSq() < 0.02) Z.set(Math.cos(giro), 0, Math.sin(giro)); X.crossVectors(Y, Z.normalize()).normalize(); Z.crossVectors(X, Y);
-      const e = 0.5 + 0.38 * r() + (longe ? 0.28 : 0); P.addScaledVector(Y, -0.08 * e).addScaledVector(N, 0.03); recolhe(c, P, X, Y, Z, e);
+      const e = 0.36 + 0.26 * r(); P.addScaledVector(Y, -0.08 * e).addScaledVector(N, 0.03); recolhe(c, P, X, Y, Z, e);
       if (P.y < c.y0 + 0.02) continue;
-      const perto = Math.min(1, Math.max(0, (P.y - c.y1 + 0.6) / 0.6)), vivo = r() < 0.12 + 0.4 * perto, luz = (0.4 + 0.44 * alto) * (0.55 + 0.6 * r()) * (vivo ? 1.12 + 0.4 * perto : 1), claro = vivo ? 0.04 : 0;
-      plantas.push({ x: P.x, z: P.z, matriz: m.makeBasis(X.multiplyScalar(e * (r() < 0.5 ? -1 : 1)), Y.multiplyScalar(e), Z.multiplyScalar(e)).setPosition(P).clone(), alcance: longe ? 34 + 30 * r() : 14 + 22 * r() ** 0.8, cor: [luz * (0.69 + claro), luz * 0.75, luz * 0.75] });
+      const perto = Math.min(1, Math.max(0, (P.y - c.y1 + 0.6) / 0.6)), vivo = r() < 0.12 + 0.4 * perto, luz = (0.5 + 0.4 * alto) * (0.75 + 0.35 * r()) * (vivo ? 1.08 + 0.1 * perto : 1), claro = vivo ? 0.04 : 0;
+      plantas.push({ x: P.x, z: P.z, matriz: m.makeBasis(X.multiplyScalar(e * (r() < 0.5 ? -1 : 1)), Y.multiplyScalar(e), Z.multiplyScalar(e)).setPosition(P).clone(), alcance: longe ? 40 + 35 * r() : 7 + 15 * r() ** 1.3, cor: [luz * (0.76 + claro), luz * 0.74, luz * 0.95] });
     }
   }
   return { geo: soma([carta(RECORTES.sebe[0], 0.29, 0.21, [0, 0.45, 0.9]), carta(RECORTES.sebe[2], 0.27, 0.2, [0, 0.45, 0.9]).rotateY(0.9).translate(0.04, 0, 0.02)]), plantas };
