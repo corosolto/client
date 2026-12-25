@@ -11,6 +11,7 @@ import { tapete, grama, brotos, folhasCaidas } from './map_brasilia_hd_rente.js'
 import { ehBaixa } from './mapquality.js';
 import { bosque } from './map_brasilia_hd_arvores.js';
 import { canteirosDeGrama, meioFio, terraNaBeira, capim, gradil } from './map_brasilia_hd_bordas.js';
+import { comContato, malhaDeContato, pegadasDaPraca } from './map_brasilia_hd_contato.js';
 import { espelhosDagua } from './map_brasilia_hd_agua.js';
 import { saloes } from './map_brasilia_hd_saloes.js';
 import { beirasDoVento, marcasDaPraca, malhaDeMarcas, forcaDaMarca, postosDosMiudos } from './map_brasilia_hd_miudos.js';
@@ -92,6 +93,8 @@ export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm, ele
   poe(meioFio(canteiros, METROS['chao-guia']), chaoDe('guia'), 'hd-meio-fio').userData.nonSolidSurface = true;
   const terra = kit.material('terra', true).clone(); desfazer.push(() => terra.dispose()); Object.assign(terra, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
   poe(terraNaBeira(canteiros, naGrama, 1.2), terra, 'hd-terra').userData.nonSolidSurface = true;
+  const sujo = comContato(kit.material('terra').clone(), mancha); sujo.color.setRGB(2.2, 2.05, 1.7); desfazer.push(() => sujo.dispose());
+  const contato = poe(malhaDeContato(pegadasDaPraca(lugares), 1.2), sujo, 'hd-contato'); contato.userData.nonSolidSurface = true; contato.renderOrder = -1;
   const mato = capim(canteiros, naGrama, kit.material('galho-fino')); root.add(mato.grupo); desfazer.push(mato.desfaz);
   const rentes = [];
   if (!ehBaixa()) {
