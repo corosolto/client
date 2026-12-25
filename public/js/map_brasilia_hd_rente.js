@@ -73,8 +73,10 @@ export function grama(canteiros, por = 18) {
   for (const { x0, x1, z0, z1, y1 } of canteiros) for (let k = 0, q = Math.round((x1 - x0) * (z1 - z0) * por); k < q; k++) {
     const x = x0 + 0.24 + r() * (x1 - x0 - 0.48), z = z0 + 0.24 + r() * (z1 - z0 - 0.48), s = r(), a = r() * Math.PI * 2, tom = r(), falha = falhaDaGrama(x, z);
     if (falha > 0.3 + 0.65 * s) continue;
-    const e = (0.62 + 0.38 * r()) * (1 - 0.35 * falha), verde = r() ** 1.3, l = (tom < 0.34 ? 0.42 : tom > 0.7 ? 1.12 : 0.78) * (0.8 + 0.4 * r());
-    obj.position.set(x, y1 - 0.004, z); obj.rotation.set(0, a, 0); obj.scale.set(0.85 + 0.3 * s, e, 0.85 + 0.3 * s); obj.updateMatrix();
+    /* A base da carta é uma linha reta de 27 cm: na beira da terra a moita encolhe, senão a falha parecia laje partida. */
+    const beira = Math.max(falha, ...[[0.32, 0], [-0.32, 0], [0, 0.32], [0, -0.32]].map(([dx, dz]) => falhaDaGrama(x + dx, z + dz))), miuda = 1 - 0.66 * Math.min(1, 4 * beira);
+    const e = (0.62 + 0.38 * r()) * (1 - 0.45 * Math.min(1, 3 * beira)), verde = r() ** 1.3 * miuda, l = (tom < 0.34 ? 0.42 : tom > 0.7 ? 1.12 : 0.78) * (0.8 + 0.4 * r());
+    obj.position.set(x, y1 - 0.004, z); obj.rotation.set(0, a, 0); obj.scale.set((0.85 + 0.3 * s) * miuda, e, (0.85 + 0.3 * s) * miuda); obj.updateMatrix();
     plantas.push({ x, z, matriz: obj.matrix.clone(), alcance: 9 + 13 * r() ** 0.8, cor: [l * (1 - 0.3 * verde), l * (1 - 0.05 * verde), l * (0.92 - 0.34 * verde)] });
   }
   /* Meia faixa por carta: com a faixa inteira, de cima se via um risco reto de meio metro. */
@@ -97,14 +99,14 @@ export function brotos(caixas, por = 60) {
   for (const c of caixas) {
     const l = c.x1 - c.x0, f = c.z1 - c.z0, h = c.y1 - c.y0, faces = [[f * h, (a, b) => [c.x0, c.y0 + b * h, c.z0 + a * f]], [f * h, (a, b) => [c.x1, c.y0 + b * h, c.z0 + a * f]], [l * h, (a, b) => [c.x0 + a * l, c.y0 + b * h, c.z0]], [l * h, (a, b) => [c.x0 + a * l, c.y0 + b * h, c.z1]], [l * f * 1.25, (a, b) => [c.x0 + a * l, c.y1, c.z0 + b * f]]];
     for (const [area, onde] of faces) for (let k = 0, q = Math.round(area * por); k < q; k++) {
-      pontoDaSebe(c, ...onde(r(), r()), P, N); const alto = (P.y - c.y0) / h, quina = P.y > c.y1 - 0.16, longe = quina && r() < 0.55, giro = r() * Math.PI * 2, deita = 0.55 + 0.5 * r();
+      pontoDaSebe(c, ...onde(r(), r()), P, N); const alto = (P.y - c.y0) / h, quina = P.y > c.y1 - 0.24, emPe = Math.min(P.x - c.x0, c.x1 - P.x) < 0.22 && Math.min(P.z - c.z0, c.z1 - P.z) < 0.22, longe = r() < (quina || emPe ? 0.5 : 0.1), giro = r() * Math.PI * 2, deita = 0.55 + 0.5 * r();
       /* Cresce para fora e para cima; a carta mostra a cara para quem está na frente da cerca. */
       Y.set(Math.cos(giro) * deita, Math.sin(giro) * deita, Math.sin(giro * 1.7) * deita); Y.addScaledVector(N, -Y.dot(N)).addScaledVector(N, quina ? 0.35 + 0.6 * r() : 0.12 + 0.36 * r()); Y.y += 0.45; Y.normalize();
       Z.copy(N).addScaledVector(Y, -N.dot(Y)); if (Z.lengthSq() < 0.02) Z.set(Math.cos(giro), 0, Math.sin(giro)); X.crossVectors(Y, Z.normalize()).normalize(); Z.crossVectors(X, Y);
       const e = 0.36 + 0.26 * r(); P.addScaledVector(Y, -0.08 * e).addScaledVector(N, 0.03); recolhe(c, P, X, Y, Z, e);
       if (P.y < c.y0 + 0.02) continue;
       const perto = Math.min(1, Math.max(0, (P.y - c.y1 + 0.6) / 0.6)), vivo = r() < 0.12 + 0.4 * perto, luz = (0.5 + 0.4 * alto) * (0.75 + 0.35 * r()) * (vivo ? 1.08 + 0.1 * perto : 1), claro = vivo ? 0.04 : 0;
-      plantas.push({ x: P.x, z: P.z, matriz: m.makeBasis(X.multiplyScalar(e * (r() < 0.5 ? -1 : 1)), Y.multiplyScalar(e), Z.multiplyScalar(e)).setPosition(P).clone(), alcance: longe ? 40 + 35 * r() : 7 + 15 * r() ** 1.3, cor: [luz * (0.76 + claro), luz * 0.74, luz * 0.95] });
+      plantas.push({ x: P.x, z: P.z, matriz: m.makeBasis(X.multiplyScalar(e * (r() < 0.5 ? -1 : 1)), Y.multiplyScalar(e), Z.multiplyScalar(e)).setPosition(P).clone(), alcance: longe ? 50 + 40 * r() : 7 + 15 * r() ** 1.3, cor: [luz * (0.76 + claro), luz * 0.74, luz * 0.95] });
     }
   }
   return { geo: soma([carta(RECORTES.sebe[0], 0.29, 0.21, [0, 0.45, 0.9]), carta(RECORTES.sebe[2], 0.27, 0.2, [0, 0.45, 0.9]).rotateY(0.9).translate(0.04, 0, 0.02)]), plantas };

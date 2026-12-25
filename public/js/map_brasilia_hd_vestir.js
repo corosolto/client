@@ -14,6 +14,9 @@ import { canteirosDeGrama, ruasAteAGuia, soleirasDeEscada, meioFio, terraNaBeira
 import { comContato, malhaDeContato, pegadasDaPraca } from './map_brasilia_hd_contato.js';
 import { espelhosDagua } from './map_brasilia_hd_agua.js';
 import { saloes } from './map_brasilia_hd_saloes.js';
+import { salaoDeCha } from './map_brasilia_hd_cha.js';
+import { usaOnibus } from './map_brasilia_hd_onibus.js';
+import { pombos } from './map_brasilia_hd_pombos.js';
 import { beirasDoVento, marcasDaPraca, malhaDeMarcas, forcaDaMarca, postosDosMiudos } from './map_brasilia_hd_miudos.js';
 import { assaCeu } from './map_brasilia_hd_ceu_assado.js';
 import { luzesDaNoite } from './map_brasilia_hd_noite.js';
@@ -45,7 +48,7 @@ export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm, ele
   if (noite) desfazer.push(noite.desfaz);
   for (const [id, postos] of Object.entries(pecas)) {
     const cena = acervo.cenas.get(id); if (!cena) continue;
-    const p = montaPeca(id, cena, kit, postos); salas.veste(id, p.grupo); noite?.acende(id, p.grupo);
+    const p = montaPeca(id, cena, kit, postos); salas.veste(id, p.grupo); noite?.acende(id, p.grupo); if (id === 'onibus') desfazer.push(usaOnibus(p.grupo, postos[0], eletrica).desfaz);
     root.add(p.grupo); seguraTiro.push(...p.seguraTiro); desfazer.push(p.desfaz); vestidos.add(LUGAR_DA_PECA[id] || id);
   }
 
@@ -64,6 +67,10 @@ export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm, ele
 
   const muros = murosDeGranito(por['muro-granito'].colisores, kit); noite?.acende('muro-granito', muros.grupo);
   root.add(muros.grupo); seguraTiro.push(...muros.seguraTiro); desfazer.push(muros.desfaz); vestidos.add('muro-granito');
+  if (vestidos.has('casa-cha')) {
+    const cha = salaoDeCha(por['salao-cha'].volumes, por['casa-cha'].volumes.filter((v) => v.mat === 'branco' && v.y1 === 1.5).sort((a, b) => b.z0 - a.z0), kit, eletrica); salas.veste('casa-cha', cha.grupo); noite?.acende('casa-cha', cha.grupo);
+    root.add(cha.grupo); seguraTiro.push(...cha.seguraTiro); desfazer.push(cha.desfaz); vestidos.add('salao-cha');
+  }
   const quadro = salas.moldura(por['respawn-planalto']); root.add(quadro); desfazer.push(() => quadro.removeFromParent());
 
   const pecaSolta = (id, postos) => {
@@ -84,7 +91,7 @@ export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm, ele
   const bosques = [];
   const planta = (id, niveis, postos, perto) => {
     const cenas = niveis.map((n) => acervo.cenas.get(id + n)); if (cenas.some((c) => !c)) return;
-    const b = bosque(cenas, kit, postos, id, perto); root.add(b.grupo); bosques.push(b); desfazer.push(b.desfaz);
+    const b = bosque(cenas, kit, postos, id, perto); if (id === 'palmeira-imperial') noite?.palmeiras(b.grupo, postos); root.add(b.grupo); bosques.push(b); desfazer.push(b.desfaz);
   };
   const mataDoFundo = postosDoHorizonte(), sombraDeMata = Object.values(mataDoFundo).flat(), fila = ehBaixa() ? {} : primeiraFila(mataDoFundo);
   for (const [id, postos] of Object.entries(plantas)) planta(id, NIVEIS, postos.concat(fila[id] || []));
@@ -112,6 +119,7 @@ export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm, ele
     const fita = montaPeca('cinturao', acervo.cenas.get('cinturao'), kit, cinturao);
     fita.grupo.traverse((o) => { o.castShadow = o.receiveShadow = false; }); root.add(fita.grupo); desfazer.push(fita.desfaz);
   }
+  const bando = ehBaixa() || eletrica ? null : pombos(alturaEm, livre); if (bando) { root.add(bando.grupo); relogios.push(bando); desfazer.push(bando.desfaz); }
   /* O nível de detalhe segue a câmera que desenha, seja a do jogador, a do espectador ou a de foto. */
   pedra.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4);
   /* O pé das torres vinha com água própria, sem reflexo: vira o mesmo espelho da praça. */
@@ -119,7 +127,7 @@ export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm, ele
   const agua = espelhosDagua([...por['espelhos-dagua'].volumes.filter((v) => v.mat === 'agua'), ...pe], { normal: kit.textura(ficha.agua.normal), sol });
   root.add(agua.grupo); relogios.push(agua); desfazer.push(agua.desfaz);
   let palco = null, ceu = null;
-  chao[0].onBeforeRender = (renderer, cena, camera) => { if (camera.isPerspectiveCamera) { for (const b of [...bosques, ...rentes]) b.reparte(camera.position); serra.grupo.visible = camera.position.y < 16; ceu?.segue(camera.position); } palco ||= { renderer, cena }; };
+  chao[0].onBeforeRender = (renderer, cena, camera) => { if (camera.isPerspectiveCamera) { for (const b of [...bosques, ...rentes]) b.reparte(camera.position); serra.grupo.visible = camera.position.y < 16; ceu?.segue(camera.position); bando?.segue(camera.position); } palco ||= { renderer, cena }; };
   /* Fora do desenho do quadro: lá dentro o Three converte a foto errada. Só o mapa sai nela, senão jogador e arma ficam congelados no reflexo. */
   const fotografa = ({ renderer, cena }) => {
     const somem = cena.children.filter((o) => o !== root && !o.isLight && o.visible);

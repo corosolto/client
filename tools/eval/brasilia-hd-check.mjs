@@ -20,7 +20,7 @@
  *   C18 nomes     os nomes das bandeiras cabem na faixa do Captura no celular
  *   C19 horas     a sala inteira sorteia a mesma hora pela semente do servidor, todas saem, e a névoa é a do céu medido
  *   C20 franja    toda hora desliga a franja de cor da lente, e o composite lê o valor
- *   C21 noite     hora sem sol acende a luz elétrica, com no máximo duas lâmpadas calculadas por pixel; a luz do poste e a da fachada não pintam de barro o chão na sombra da lua
+ *   C21 noite     hora sem sol acende a luz elétrica, com no máximo duas lâmpadas calculadas por pixel; a luz do poste e a da fachada não pintam de barro o chão na sombra da lua, a poça não passa por cima de cava, e o palmeiral tem luz no tronco
  *   C22 biombo    o vidro da base é transparente para quem nasce: o ponto de dentro fica do lado das vagas
  *   C23 kit       todo material pedido por uma peça existe no kit, e todo arquivo citado pelo kit está na pasta
  *   C24 horizonte muro escuro e cobertura solta não tapam a vista da praça para o STF, o Planalto e o Congresso
@@ -30,12 +30,14 @@
  *   C28 serra     os morros vão com a câmera e são desenhados antes de tudo: nunca tapam a mata
  *   C29 sebe      a cerca viva desenhada cobre todo colisor de sebe, sem sair dele nem cair onde não há colisor
  *   C30 luz       a luz do céu assada é a da praça de hoje: a conta refeita em pontos sorteados dá o mesmo valor
- *   C31 rente     broto e grama passam no máximo 12 cm da caixa e do chão, a grama falha onde o chão mostra terra, e planta à vista nunca fica fora da lista
+ *   C31 rente     broto e grama passam no máximo 12 cm da caixa e do chão, a grama falha onde o chão mostra terra sem terminar em linha reta, e planta à vista nunca fica fora da lista
  *   C33 palmeira  o tronco inclinado segue no colisor na altura do corpo, cada fronde gira presa na coroa, no desenho e na sombra, e o tronco simples que segura bala não sai de dentro do desenhado
  *   C34 mata      árvore solta vira para a câmera e escolhe a foto dela, a primeira fila só troca de peça, e à noite a mata recebe a luz da cidade
  *   C35 calçada   cada pano de pedra tem giro próprio: em 30 m de praça o mesmo trecho quase não volta igual, e pano vizinho nunca repete o giro; a pedra é miúda e a junta, fina; o desenho ainda se lê a 15 m
  *   C36 contato   toda base pousada na calçada tem sombra e terra em volta, numa malha só, sem pairar sobre buraco nem aparecer no piso polido
  *   C37 beiras    asfalto encosta na guia, escada da trincheira tem soleira, anel de captura não passa por buraco e a barreira não tem dobra riscada
+ *   C38 móveis    toda mesa, cadeira e armário da Casa de Chá tem corpo sólido no lugar do desenho e fica fora do anel de captura
+ *   C39 pombos    pousam em chão livre, fora dos anéis, não seguram bala, fogem em bando de quem chega perto e voltam
  *
  * Referência de C1: brasilia-hd-maquete.json, gerado por brasilia-hd-maquete.mjs. Os números de
  * C3 e C6 são os da planta (folhas/planta-a.svg da mesma maquete). O piso de C10 é o meio entre
@@ -69,8 +71,11 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { THREE, MAPS, initTextures, bootGame } from './harness.mjs';
 import { saloes } from '../../public/js/map_brasilia_hd_saloes.js';
 import { luzesDaNoite } from '../../public/js/map_brasilia_hd_noite.js';
-import { comGramado, comAreiaNaJunta, falhaDaGrama, pisoDePedra, semFolga, uvEmMetros } from '../../public/js/map_brasilia_hd_chao.js';
-import { acerta, bordaMacia, folhaViva, kitDeMateriais, numeraVidros, semBrilho, semClarao } from '../../public/js/map_brasilia_hd_pecas.js';
+import { PASSO as PANO, comGramado, comAreiaNaJunta, falhaDaGrama, pisoDePedra, semFolga, uvEmMetros } from '../../public/js/map_brasilia_hd_chao.js';
+import { azulejo } from '../../public/js/map_brasilia_hd_cha.js';
+import { pinturaDeOnibus } from '../../public/js/map_brasilia_hd_onibus.js';
+import { pombos } from '../../public/js/map_brasilia_hd_pombos.js';
+import { acerta, bordaMacia, folhaViva, kitDeMateriais, lonaCosturada, numeraVidros, semBrilho, semClarao } from '../../public/js/map_brasilia_hd_pecas.js';
 import { comIdade, medeParede } from '../../public/js/map_brasilia_hd_idade.js';
 import { copaVaria } from '../../public/js/map_brasilia_hd_copas.js';
 import { caixasDeSebe, postosDasArvores, postosDasPalmeirasDoGramado, postosDoCinturao, postosDoHorizonte, primeiraFila } from '../../public/js/map_brasilia_hd_postos.js';
@@ -93,7 +98,7 @@ const SOLTOS = ['muro-granito', 'canteiro', 'barreira', 'banco', 'barraca'], ESC
 const PONTOS_DE_LUZ = 1500; const TETO_CHAMADAS = 60, TETO_TRIANGULOS = 60000, DT = 1 / 60;
 const MUTANTES = {
   'lugar-deslocado': 'C1', 'giro-trocado': 'C1', 'escada-fechada': 'C2', 'nascer-preso': 'C2', 'rota-esticada': 'C3', 'bandeira-deslocada': 'C3',
-  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9', 'bandeiras-no-eixo': 'C10', 'muros-no-chao': 'C11', 'mastro-inteiro': 'C12', 'three-trocado': 'C13', 'relevo-avesso': 'C13', 'nevoa-no-biombo': 'C13', 'laje-riscada': 'C13', 'pedra-esticada': 'C14', 'placa-torta': 'C14', 'bandeira-no-pombal': 'C15', 'bandeira-a-menos': 'C15', 'bandeira-no-canteiro': 'C16', 'salao-fechado': 'C17', 'nomes-compridos': 'C18', 'hora-por-cliente': 'C19', 'franja-ligada': 'C20', 'noite-apagada': 'C21', 'barreira-no-breu': 'C21', 'poste-laranja': 'C21', 'laje-de-barro': 'C21', 'biombo-avesso': 'C22', 'material-renomeado': 'C23', 'textura-perdida': 'C23', 'muros-em-fila': 'C24', 'canteiros-em-fila': 'C24', 'muro-na-rua': 'C25', 'cinturao-aberto': 'C26', 'ceu-atrasado': 'C27', 'serra-parada': 'C28', 'sebe-esquecida': 'C29', 'luz-velha': 'C30', 'broto-comprido': 'C31', 'falha-trocada': 'C31', 'tapete-curto': 'C31', 'luz-dobrada': 'C32', 'copa-avessa': 'C33', 'palmeira-torta': 'C33', 'tronco-a-prumo': 'C33', 'tronco-reto': 'C33', 'carta-parada': 'C34', 'mata-apagada': 'C34', 'leque-igual': 'C35', 'leque-miudo': 'C35', 'pedra-grande': 'C35', 'junta-larga': 'C35', 'desenho-apagado': 'C35', 'base-limpa': 'C36', 'contato-no-buraco': 'C36', 'guia-solta': 'C37', 'escada-sem-soleira': 'C37', 'anel-no-buraco': 'C37', 'contorno-no-buraco': 'C37', 'dobra-riscada': 'C37',
+  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9', 'bandeiras-no-eixo': 'C10', 'muros-no-chao': 'C11', 'mastro-inteiro': 'C12', 'three-trocado': 'C13', 'relevo-avesso': 'C13', 'nevoa-no-biombo': 'C13', 'laje-riscada': 'C13', 'pedra-esticada': 'C14', 'placa-torta': 'C14', 'bandeira-no-pombal': 'C15', 'bandeira-a-menos': 'C15', 'bandeira-no-canteiro': 'C16', 'salao-fechado': 'C17', 'nomes-compridos': 'C18', 'hora-por-cliente': 'C19', 'franja-ligada': 'C20', 'noite-apagada': 'C21', 'barreira-no-breu': 'C21', 'poste-laranja': 'C21', 'laje-de-barro': 'C21', 'palmeira-no-breu': 'C21', 'poca-na-cava': 'C21', 'biombo-avesso': 'C22', 'material-renomeado': 'C23', 'textura-perdida': 'C23', 'muros-em-fila': 'C24', 'canteiros-em-fila': 'C24', 'muro-na-rua': 'C25', 'cinturao-aberto': 'C26', 'ceu-atrasado': 'C27', 'serra-parada': 'C28', 'sebe-esquecida': 'C29', 'luz-velha': 'C30', 'broto-comprido': 'C31', 'falha-trocada': 'C31', 'tapete-curto': 'C31', 'luz-dobrada': 'C32', 'copa-avessa': 'C33', 'palmeira-torta': 'C33', 'tronco-a-prumo': 'C33', 'tronco-reto': 'C33', 'carta-parada': 'C34', 'mata-apagada': 'C34', 'leque-igual': 'C35', 'leque-miudo': 'C35', 'pedra-grande': 'C35', 'junta-larga': 'C35', 'desenho-apagado': 'C35', 'base-limpa': 'C36', 'contato-no-buraco': 'C36', 'guia-solta': 'C37', 'escada-sem-soleira': 'C37', 'anel-no-buraco': 'C37', 'contorno-no-buraco': 'C37', 'dobra-riscada': 'C37', 'mesa-sem-corpo': 'C38', 'mesa-no-anel': 'C38', 'moita-reta': 'C31', 'pombo-no-muro': 'C39', 'pombo-manso': 'C39',
 };
 const MUTANTE = (process.argv.find((a) => a.startsWith('--mutante=')) || '').slice(10);
 if (MUTANTE && !MUTANTES[MUTANTE]) { console.error(`mutante desconhecido: ${MUTANTE}`); process.exit(2); }
@@ -400,14 +405,16 @@ cobra('C12', g.ctfPts.length === W.ctfPoints.length && !furam.length, `${g.ctfPt
 const salas = saloes({ material: (nome) => new THREE.MeshStandardMaterial({ name: `hd-${nome}` }) });
 const compila = (m, renderer) => {
   const s = { uniforms: {}, vertexShader: THREE.ShaderLib.physical.vertexShader, fragmentShader: THREE.ShaderLib.physical.fragmentShader };
-  if (MUTANTE === 'three-trocado') s.fragmentShader = s.fragmentShader.replace('<envmap_physical_pars_fragment>', '<envmap_novo>').replace('<opaque_fragment>', '<saida_nova>').replace('<map_fragment>', '<mapa_novo>').replace('<lights_physical_fragment>', '<luz_nova>').replace('<emissivemap_fragment>', '<brilho_novo>').replace('<lights_fragment_end>', '<fim_da_luz>').replace('<roughnessmap_fragment>', '<rugosidade_nova>').replace('<alphatest_fragment>', '<corte_novo>').replace('<aomap_fragment>', '<sombra_nova>').replace('<normal_fragment_maps>', '<relevo_novo>').replace('<normal_fragment_begin>', '<normal_nova>').replace('<lights_physical_pars_fragment>', '<luz_fisica_nova>');
+  if (MUTANTE === 'three-trocado') s.vertexShader = s.vertexShader.replace('<shadowmap_vertex>', '<sombra_de_vertice>'), s.fragmentShader = s.fragmentShader.replace('<envmap_physical_pars_fragment>', '<envmap_novo>').replace('<opaque_fragment>', '<saida_nova>').replace('<map_fragment>', '<mapa_novo>').replace('<lights_physical_fragment>', '<luz_nova>').replace('<emissivemap_fragment>', '<brilho_novo>').replace('<lights_fragment_end>', '<fim_da_luz>').replace('<roughnessmap_fragment>', '<rugosidade_nova>').replace('<alphatest_fragment>', '<corte_novo>').replace('<aomap_fragment>', '<sombra_nova>').replace('<normal_fragment_maps>', '<relevo_novo>').replace('<normal_fragment_begin>', '<normal_nova>').replace('<lights_physical_pars_fragment>', '<luz_fisica_nova>');
   if (MUTANTE === 'luz-dobrada') Object.defineProperty(s.uniforms, 'uCeuAssado', { get() {}, set() {} });
   m.onBeforeCompile(s, renderer); return s;
 };
 const calcada = compila(comAreiaNaJunta(new THREE.MeshStandardMaterial(), null, [1, 1, 1]));
 const piso = compila(salas.pisoDo('respawn-stf')), vidro = compila(salas.blindagem('respawn-stf').mat);
 const pegou = { mundo: [piso, vidro].every((s) => /vNoMundo = \(modelMatrix/.test(s.vertexShader)), sala: /textureCubeUV\( envMap, raioNaCaixa\(/.test(piso.fragmentShader), cor: (piso.fragmentShader.match(/neutra\( textureCubeUV/g) || []).length === 2, vidro: /outgoingLight \*= mix/.test(vidro.fragmentShader) };
-pegou.calcada = /float perto = exp/.test(calcada.fragmentShader) && /areia = smoothstep/.test(calcada.fragmentShader) && calcada.fragmentShader.includes('uniform sampler2D tMancha');
+pegou.calcada = /float perto = exp/.test(calcada.fragmentShader) && /areia = max\(smoothstep\([^;]*\* perto\)/.test(calcada.fragmentShader) && calcada.fragmentShader.includes('uniform sampler2D tMancha');
+/* Sem isto volta o fio de sol no pé das paredes. */
+pegou.sombraRente = [calcada, compila(comGramado(new THREE.MeshStandardMaterial(), null, [1, 1, 1]))].every((c) => /vDirectionalShadowCoord\[ 0 \]\.z \+= 0\.0006;/.test(c.vertexShader));
 /* No WebGL1 a leitura com nível fixo pede extensão, que o Three só liga quando o material já tem reflexo. */
 pegou.semTextureLod = !/\btexture(2D)?Lod(EXT)?\(\s*tMancha/.test(calcada.fragmentShader);
 const contato = compila(comContato(new THREE.MeshStandardMaterial(), null)); pegou.contato = /vPe = pe;/.test(contato.vertexShader) && /diffuseColor = vec4\(mix\(/.test(contato.fragmentShader) && /vDirectionalShadowCoord\[ 0 \]\.z \+= 0\.0006;/.test(contato.vertexShader);
@@ -441,6 +448,13 @@ pegou.folga = !semSobra('stf') && !semSobra('planalto') && semSobra('casa-cha');
 pegou.semChuva = (forro.fragmentShader.match(/ \* \(1\.0 - naSala\(vNoVao\)\)/g) || []).length === 2;
 pegou.veio = /diffuseColor\.rgb \*= comVeio\(map, vMapUv\)/.test(piso.fragmentShader) && /vec3 comVeio\(/.test(piso.fragmentShader);
 pegou.saguao = /\(1\.0 - dentro\) \* saguao\(vNoMundo/.test(compila(deFora).fragmentShader) && deFora.emissive.getHex() === 0;
+const doSalao = (nome, id = 'stf') => { const g2 = new THREE.Group(), o = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ name: `hd-${nome}` })); g2.add(o); salas.veste(id, g2); return compila(o.material); };
+pegou.pedraPolida = /noSalao\(vNoMundo\) \) \* mix\( 0\.06, 1\.0, smoothstep\( -0\.05, 0\.14, reflectVec\.y \) \) \* neutra\( textureCubeUV\( envMap, raioNaCaixa\(/.test(doSalao('granito').fragmentShader);
+pegou.saguaoDeDia = /uniform float uDeDia;/.test(vidro.fragmentShader) && vidro.uniforms.uDeDia?.value === 1 && compila(deFora).uniforms.uDeDia?.value === 0;
+const doPalacio = doSalao('vidro', 'planalto').fragmentShader; pegou.andares = /vec3 andares\(vec3 p/.test(doPalacio) && /\(1\.0 - dentro\) \* andares\(vNoMundo/.test(doPalacio) && /0\.5 \* neutra\(/.test(doPalacio) && !/andares/.test(doSalao('vidro').fragmentShader);
+const tenda = compila(lonaCosturada(new THREE.MeshStandardMaterial())); pegou.lona = /vLona = vec3\(/.test(tenda.vertexShader) && /float onda = sin\(anda/.test(tenda.fragmentShader) && /directionalLights\[0\]\.color \* 0\.2/.test(tenda.fragmentShader);
+const parDeFolhas = compila(azulejo(new THREE.MeshStandardMaterial())); pegou.azulejo = /vNoAzulejo = \(modelMatrix/.test(parDeFolhas.vertexShader) && /float folha = max\(/.test(parDeFolhas.fragmentShader) && /normal \+ 0\.02/.test(parDeFolhas.fragmentShader);
+const lataria = compila(pinturaDeOnibus(new THREE.MeshStandardMaterial())); pegou.onibus = /vNoOnibus = \(uDoOnibus/.test(lataria.vertexShader) && /float po = clamp\(/.test(lataria.fragmentShader) && /roughnessFactor = mix\(0\.55/.test(lataria.fragmentShader);
 pegou.pano = /specularF90 = 0\.0/.test(compila(panoDaBandeira({ textura: null }).malha.material).fragmentShader);
 const haste = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial()), bandeirola = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.05), new THREE.MeshBasicMaterial({ color: 0xaaaaaa })), cores = panosDeCaptura({ panoCru: () => null }); cores.veste({ id: 'x', pole: haste, flag: bandeirola, ring: new THREE.Object3D() });
 const captura = compila(bandeirola.material); pegou.captura = /transformed = vento\(position\)/.test(captura.vertexShader) && /objectNormal = normalize\(cross\(vento/.test(captura.vertexShader) && /\* uLuzPropria/.test(captura.fragmentShader) && bandeirola.geometry.attributes.position.count > 200;
@@ -455,7 +469,8 @@ const duas = new THREE.BoxGeometry(1, 1, 1); numeraVidros(duas); const torto = d
 pegou.vidraca = /normal \+ \(viewMatrix \* vec4\(vPano/.test(vidro.fragmentShader) && torto.getX(0) === torto.getX(3) && new Set(Array.from({ length: 6 }, (_, k) => torto.getX(4 * k))).size === 6;
 const pisoNovo = new THREE.Group(), pedraSuja = comAreiaNaJunta(new THREE.MeshStandardMaterial({ name: 'hd-chao-pedra' }), null, [1, 1, 1]); pisoNovo.add(new THREE.Mesh(new THREE.PlaneGeometry(), pedraSuja)); assaCeu(pisoNovo, volumeCheio); pegou.canto = /float ceuAqui = ceuEm\(/.test(compila(pedraSuja).fragmentShader);
 const placaDeVideo = {}, sebeCrua = new THREE.MeshStandardMaterial({ name: 'hd-sebe' }); sebeCrua.onBeforeCompile = (s, r) => { s.uniforms.placa = r; }; pegou.placaDeNoite = compila(noite.cerca(sebeCrua), placaDeVideo).uniforms.placa === placaDeVideo;
-pegou.lavagem = /\* uLuz \* lavado/.test(parede); pegou.cercaDeNoite = /\* uLuz \* lavado/.test(compila(noite.cerca(new THREE.MeshStandardMaterial({ name: 'hd-sebe' }))).fragmentShader); pegou.janela = /\* acesa \*/.test(janela);
+const naCava = new THREE.Group().add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ name: 'hd-vidro-escuro' }))); noite.acende('espaco-lucio-costa', naCava); pegou.portaDaCava = !/acesa/.test(compila(naCava.children[0].material).fragmentShader); const noAndar = new THREE.Group(); noAndar.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ name: 'hd-reboco' }))); noite.acende('planalto', noAndar);
+pegou.andarAceso = /lavado = max\(lavado, 0\.62\);/.test(compila(noAndar.children[0].material).fragmentShader); pegou.colunaRedonda = /mix\(foco\.y, foco\.x, lado\)/.test(parede); pegou.lavagem = /\* uLuz \* lavado/.test(parede); pegou.cercaDeNoite = /\* uLuz \* lavado/.test(compila(noite.cerca(new THREE.MeshStandardMaterial({ name: 'hd-sebe' }))).fragmentShader); pegou.janela = /\* acesa \*/.test(janela);
 cobra('C13', Object.values(pegou).every(Boolean), `remendos que não pegaram: ${Object.keys(pegou).filter((k) => !pegou[k]).join(', ') || 'nenhum'}`);
 
 /* ---------- C14 ---------- */
@@ -546,7 +561,11 @@ const cobertura = new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.Mes
 const vista = /\* uLuz \* lavado/.test(compila(cobertura.material).fragmentShader);
 const BARRO_MAX = 2.36, poca = palco.getObjectByName('hd-pocas-de-luz').material.uniforms.uLuz.value; if (MUTANTE === 'poste-laranja') poca.set(1, 0.62, 0.3);
 const deitada = compila(cobertura.material).fragmentShader.match(/mix\(vec3\(1\.0\), vec3\(([\d.]+), [\d.]+, ([\d.]+)\) \* uLuz\.x \/ uLuz, smoothstep\(0\.2, 0\.8, nM\.y\)\) \* uLuz \* lavado/), naLaje = deitada && MUTANTE !== 'laje-de-barro' ? deitada[1] / deitada[2] : 1 / 0.55, noPoste = poca.x / poca.z;
-cobra('C21', !apagadas.length && vista && noPoste <= BARRO_MAX && naLaje <= 1 && lampadas.length > 0 && lampadas.length <= 2 && acesas.get('luz-poste').emissive.r > 1, `horas com a luz trocada: ${apagadas.join(', ') || 'nenhuma'}; frente da barreira ${vista ? 'clara' : 'no breu'}; ${lampadas.length} lâmpadas por pixel; vermelho sobre azul no chão: ${noPoste.toFixed(2)} no poste (teto ${BARRO_MAX}), ${naLaje.toFixed(2)} na laje (teto 1)`);
+/* A poça é um plano no nível da praça: em cima da cava ela clareava a parede do buraco num corte reto. */
+const daPoca = palco.getObjectByName('hd-pocas-de-luz').material.fragmentShader, noFuro = (MUTANTE === 'poca-na-cava' ? daPoca.replace('discard', '') : daPoca).split('discard').slice(0, -1).join(), semPoca = CAVAS.filter((c) => c.every((v) => noFuro.includes(v.toFixed(2))));
+const fuste = new THREE.Group(); fuste.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ name: 'hd-tronco' }))); if (MUTANTE !== 'palmeira-no-breu') noite.palmeiras(fuste, [{ x: 3, z: 0 }]);
+const noPalmeiral = /lavado \*= 0\.14 \+ 0\.86/.test(compila(fuste.children[0].material).fragmentShader) && ['hd-spot-luz-poste', 'hd-spot-aluminio-escuro', 'hd-pocas-de-palmeira'].every((n) => palco.getObjectByName(n)?.count === 1);
+cobra('C21', semPoca.length === CAVAS.length && noPalmeiral && !apagadas.length && vista && noPoste <= BARRO_MAX && naLaje <= 1 && lampadas.length > 0 && lampadas.length <= 2 && acesas.get('luz-poste').emissive.r > 1, `horas com a luz trocada: ${apagadas.join(', ') || 'nenhuma'}; frente da barreira ${vista ? 'clara' : 'no breu'}, palmeiral ${noPalmeiral ? 'claro' : 'no breu'}, ${CAVAS.length - semPoca.length} cavas com poça por cima; ${lampadas.length} lâmpadas por pixel; vermelho sobre azul no chão: ${noPoste.toFixed(2)} no poste (teto ${BARRO_MAX}), ${naLaje.toFixed(2)} na laje (teto 1)`);
 /* ---------- C22 ---------- */
 const opacos = ['respawn-planalto', 'respawn-stf'].flatMap((id) => {
   const { x: sx, z: sz } = compila(salas.blindagem(id).mat).uniforms.uSala.value, base = NASCIMENTOS[id === 'respawn-stf' ? 'B' : 'E'], v = LUGARES.find((l) => l.id === id).volumes.find((w) => w.mat === 'blindado');
@@ -643,6 +662,9 @@ if (!MUTANTE || MUTANTES[MUTANTE] === 'C31') {
   const campo = sombreado.match(/z = -vMundo\.y, f = ([^;]+);/), corte = sombreado.match(/falha = smoothstep\(([\d.]+), ([\d.]+), f /), conta = campo && new Function('sin', 'x', 'z', `return ${campo[1]};`);
   let desvio = campo && corte ? 0 : 1; for (let k = 0; conta && corte && k < 2000; k++) { const x = (k * 7.31) % 110 - 55, z = (k * 3.77) % 140 - 70; desvio = Math.max(desvio, Math.abs(THREE.MathUtils.smoothstep(conta(Math.sin, x, z), +corte[1], +corte[2]) - falhaDaGrama(x, z))); }
   if (desvio > 1e-6) erros.push(`falha do chão e da grama diferem em ${desvio.toFixed(2)}`);
+  /* A base da carta é uma reta: na beira da terra, mais do que isto se lê como laje partida. */
+  const BASE_MAX = 0.16, reta = 0.27, naBeira = relva.plantas.filter((q) => Math.max(...[[0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3]].map(([dx, dz]) => falhaDaGrama(q.x + dx, q.z + dz))) > 0.5); if (MUTANTE === 'moita-reta') { mutou(naBeira.length, 'moitas na beira'); for (const q of naBeira) q.matriz.scale(p.set(2, 1, 2)); }
+  const larga = naBeira.reduce((a, q) => Math.max(a, reta * Math.hypot(q.matriz.elements[0], q.matriz.elements[2])), 0); if (naBeira.length < 200 || larga > BASE_MAX) erros.push(`moita de ${(larga * 100).toFixed(0)} cm de base na beira da terra (${naBeira.length} medidas)`);
   let cheio = 0;
   for (const [nome, { geo, plantas }] of [['grama', relva], ['broto', ramos]]) {
     const t = tapete(nome, geo, new THREE.MeshStandardMaterial(), plantas, ...(MUTANTE === 'tapete-curto' ? [2000] : []));
@@ -722,17 +744,17 @@ if (!MUTANTE || MUTANTES[MUTANTE] === 'C34') {
 }
 /* ---------- C35 ---------- */
 {
-  const IGUAIS_MAX = 23, lado = MUTANTE === 'leque-miudo' ? [0.9, 0.9] : fichaDoKit['chao-pedra-portuguesa'].metros, { pedra } = pisoDePedra(LUGARES.find((l) => l.id === 'terreno').volumes.filter((v) => v.mat === 'piso').map((v) => ({ ...v, y: v.y1 })), lado, fichaDoKit['chao-junta-cimento'].metros), { position: p, uv } = pedra.attributes, panos = new Map();
+  const IGUAIS_MAX = 23, LADOS = 30 / PANO, lado = MUTANTE === 'leque-miudo' ? [0.9, 0.9] : fichaDoKit['chao-pedra-portuguesa'].metros, { pedra } = pisoDePedra(LUGARES.find((l) => l.id === 'terreno').volumes.filter((v) => v.mat === 'piso').map((v) => ({ ...v, y: v.y1 })), lado, fichaDoKit['chao-junta-cimento'].metros), { position: p, uv } = pedra.attributes, panos = new Map();
   if (MUTANTE === 'leque-igual') { uvEmMetros(pedra, lado); mutou(pedra.attributes.uv !== uv, 'o giro dos panos'); }
   /* Vértices de cada placa: (x0, z0), (x0, z1), (x1, z1), (x1, z0). */
   for (let k = 0, q = pedra.attributes.uv; k < p.count; k += 4) {
     const dx = p.getX(k + 3) - p.getX(k), dz = p.getZ(k + 1) - p.getZ(k), [a, b, c, d] = [(q.getX(k + 3) - q.getX(k)) / dx, (q.getY(k + 3) - q.getY(k)) / dx, (q.getX(k + 1) - q.getX(k)) / dz, (q.getY(k + 1) - q.getY(k)) / dz], det = a * d - b * c;
-    panos.set(`${Math.floor((p.getX(k) + dx / 2 - 5) / 10)},${Math.floor((p.getZ(k) + dz / 2 - 5) / 10)}`, { ang: Math.atan2(d * Math.sign(det), c), lado: Math.sign(det), copias: 100 * Math.abs(det) });
+    panos.set(`${Math.floor((p.getX(k) + dx / 2) / PANO - 0.5)},${Math.floor((p.getZ(k) + dz / 2) / PANO - 0.5)}`, { ang: Math.atan2(d * Math.sign(det), c), lado: Math.sign(det), copias: PANO * PANO * Math.abs(det) });
   }
   const vira = (a, b) => (a.lado !== b.lado ? Math.PI : Math.abs(Math.atan2(Math.sin(a.ang - b.ang), Math.cos(a.ang - b.ang)))), presos = []; let pior = 0;
   for (const [onde, o] of panos) {
     const [i, j] = onde.split(',').map(Number); let iguais = 0;
-    for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) { const q = panos.get(`${i + di},${j + dj}`); if (q && vira(o, q) < 0.18) { iguais += q.copias; if (Math.abs(di) + Math.abs(dj) === 1) presos.push(onde); } }
+    for (let di = -Math.floor(LADOS / 2); di < Math.ceil(LADOS / 2); di++) for (let dj = -Math.floor(LADOS / 2); dj < Math.ceil(LADOS / 2); dj++) { const q = panos.get(`${i + di},${j + dj}`); if (q && vira(o, q) < 0.18) { iguais += q.copias; if (Math.abs(di) + Math.abs(dj) === 1) presos.push(onde); } }
     pior = Math.max(pior, iguais);
   }
   const PEDRA_MAX = 0.072, JUNTA_MAX = 0.22, { default: sharp } = await import('sharp'), { data: tons, info } = await sharp(new URL('kit/chao-pedra-portuguesa.cor.webp', PASTA_HD).pathname).greyscale().raw().toBuffer({ resolveWithObject: true });
@@ -795,6 +817,36 @@ if (!MUTANTE || MUTANTES[MUTANTE] === 'C37') {
   for (let k = 0; k < bp.count; k++) { const y = ponta.fromBufferAttribute(bp, k).applyMatrix4(M35).y, ny = bn.getY(k); if (MUTANTE === 'dobra-riscada' && y < 0.335 && y > 0.075 && ny > 0.2 && ny < 0.3) { bn.setY(k, 0.37); mexidos++; } if (y > 0.3 && y < 0.38 && bn.getY(k) > 0.05) { dobra.menor = Math.min(dobra.menor, bn.getY(k)); dobra.maior = Math.max(dobra.maior, bn.getY(k)); } dobra.baixa = Math.min(dobra.baixa, bi.getY(k)); }
   if (MUTANTE === 'dobra-riscada') mutou(mexidos, 'dobra viva'); if (!(dobra.maior - dobra.menor < 0.02) || dobra.baixa < 0.9) erros.push(`dobra da barreira salta ${(dobra.maior - dobra.menor).toFixed(2)} na normal, parede medida ${dobra.baixa.toFixed(2)} m`);
   cobra('C37', !erros.length, `${tiras} pontos ao pé das guias, ${degraus} na soleira da trincheira, anel no chão ${vistos.join(', ')}: ${erros.join('; ') || 'nada solto'}`);
+}
+/* ---------- C38 ---------- */
+if (!MUTANTE || MUTANTES[MUTANTE] === 'C38') {
+  /* Teto e piso cobrem a sala inteira em planta: só conta corpo na altura do móvel, com a louça em cima do tampo. */
+  const SOBRA = 0.06, LOUCA = 0.35, ALTO = [0.25, 1.05], erros = [], praca = await pracaVestida(), salao = praca.root.getObjectByName('hd-peca-salao-cha'), caixas = LUGARES.filter((l) => ['salao-cha', 'casa-cha'].includes(l.id)).flatMap((l) => l.colisores).filter((c) => c.y0 < -0.65 && c.y1 > -1.5), v = new THREE.Vector3(), chao = -1.7;
+  if (MUTANTE === 'mesa-sem-corpo') mutou(caixas.splice(0, caixas.length, ...caixas.filter((c) => LUGARES.find((l) => l.id === 'casa-cha').colisores.includes(c))).length, 'corpo dos móveis'); if (MUTANTE === 'mesa-no-anel') { salao.position.x += 2.4; for (const c of caixas) { c.x0 += 2.4; c.x1 += 2.4; } }
+  salao.updateMatrixWorld(true); let medidos = 0, fora = 0, noAnel = 0; const cha = praca.ctfPoints.find((b) => Math.hypot(b.x - 41, b.z) < 6);
+  salao.traverse((o) => {
+    if (!o.isMesh || o.userData.nonSolidSurface) return;
+    for (let k = 0, q = o.geometry.attributes.position; k < q.count; k++) {
+      v.fromBufferAttribute(q, k).applyMatrix4(o.matrixWorld); if (v.y < chao + ALTO[0] || v.y > chao + ALTO[1]) continue; medidos++;
+      if (!caixas.some((c) => v.x > c.x0 - SOBRA && v.x < c.x1 + SOBRA && v.z > c.z0 - SOBRA && v.z < c.z1 + SOBRA && v.y < c.y1 + LOUCA)) fora++;
+      if (Math.hypot(v.x - cha.x, v.z - cha.z) < 4.5) noAnel++;
+    }
+  });
+  if (fora) erros.push(`${fora} pontos de móvel sem corpo sólido`); if (noAnel) erros.push(`${noAnel} pontos dentro do anel`);
+  cobra('C38', medidos > 5000 && !erros.length, `${medidos} pontos de móvel na altura do corpo da Casa de Chá: ${erros.join('; ') || 'todos dentro do colisor e fora do anel'}`);
+}
+/* ---------- C39 ---------- */
+if (!MUTANTE || MUTANTES[MUTANTE] === 'C39') {
+  const praca = await pracaVestida(), bando = pombos(praca.groundHeightAt, () => true), erros = []; if (MUTANTE === 'pombo-no-muro') { const c = W.colliders.find((k) => k.lugar === 'muro-granito'); mutou(bando.aves.length, 'pombos'); Object.assign(bando.aves[0], { casa: [c.cx ?? (c.minX + c.maxX) / 2, c.cz ?? (c.minZ + c.maxZ) / 2] }); }
+  for (const { casa: [x, z], y } of bando.aves) {
+    if (Math.abs(praca.groundHeightAt(x, z) - y) > 0.01 || W.colliders.some((c) => c.maxY > 0.02 && c.minY < 0.3 && x > c.minX - 0.1 && x < c.maxX + 0.1 && z > c.minZ - 0.1 && z < c.maxZ + 0.1)) erros.push(`pombo dentro de coisa em (${x.toFixed(1)}, ${z.toFixed(1)})`);
+    const anel = praca.ctfPoints.find((b) => Math.hypot(b.x - x, b.z - z) < 4.7); if (anel) erros.push(`pombo no anel de ${anel.label}`);
+  }
+  let solidos = 0; praca.root.getObjectByName('hd-pombos')?.traverse((o) => { if (o.isMesh && !o.userData.nonSolidSurface) solidos++; }); if (solidos) erros.push(`${solidos} malhas de pombo seguram bala`);
+  const [primeiro] = bando.aves, espera = (s) => { for (let t = 0; t < s; t += 0.1) bando.update(0.1); }; if (MUTANTE !== 'pombo-manso') bando.segue(new THREE.Vector3(primeiro.casa[0], 1.6, primeiro.casa[1] + 1)); espera(6);
+  const subiram = bando.aves.filter((p) => p.voo === 1).length, doBando = bando.aves.filter((p) => p.b === primeiro.b).length; if (subiram !== doBando) erros.push(`${subiram} de ${doBando} fugiram`);
+  bando.segue(new THREE.Vector3(0, 1e3, 0)); espera(40); const longe = bando.aves.filter((p) => p.voo > 0).length; if (longe) erros.push(`${longe} não voltaram`); bando.desfaz();
+  cobra('C39', bando.aves.length >= 40 && !erros.length, `${bando.aves.length} pombos: ${erros.slice(0, 3).join('; ') || 'chão livre, fora dos anéis, fogem em bando e voltam'}`);
 }
 /* ---------- C28 ---------- */
 const morros = serraAoFundo(LOOK[ID]).grupo.children, olho = new THREE.Matrix4().setPosition(-90, 1.6, 40);

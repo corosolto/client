@@ -1,7 +1,7 @@
 /* Cerca viva da Praça HD: uma malha só para todas as sebes, com a folha no mesmo tamanho em qualquer altura. */
 import * as THREE from 'three';
 
-const PASSO = 0.27, CANTO = 0.17, METROS = 1.5;
+const PASSO = 0.27, CANTO = 0.3, METROS = 1.5;
 const sorte = (x, y, z) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
 function ruido(x, y, z) {
   const a = Math.floor(x), b = Math.floor(y), c = Math.floor(z), s = (t) => t * t * (3 - 2 * t), u = s(x - a), v = s(y - b), w = s(z - c), mix = (p, q, t) => p + (q - p) * t;
@@ -17,8 +17,8 @@ export function pontoDaSebe(c, x, y, z, P, N) {
   const qx = Math.min(Math.max(x, c.x0 + rx), c.x1 - rx), qy = Math.min(y, c.y1 - ry), qz = Math.min(Math.max(z, c.z0 + rz), c.z1 - rz);
   N.set((x - qx) / rx, (y - qy) / ry, (z - qz) / rz).normalize();
   P.set(qx + N.x * rx, qy + N.y * ry, qz + N.z * rz);
-  /* No topo a tesoura falha mais: a linha de cima ondula até 6 cm para cada lado. */
-  const crista = N.y * 0.13 * (ruido(P.x * 2.3 + 5, 2, P.z * 2.3) - 0.5), d = poda(P.x, P.y, P.z) + crista, e = 0.08, g = new THREE.Vector3(poda(P.x + e, P.y, P.z) + crista - d, poda(P.x, P.y + e, P.z) + crista - d, poda(P.x, P.y, P.z + e) + crista - d).divideScalar(e);
+  /* No topo a tesoura falha mais: ondula 6 cm de moita em moita e, a cada par de metros, cede até um palmo. */
+  const crista = N.y * (0.13 * (ruido(P.x * 2.3 + 5, 2, P.z * 2.3) - 0.5) - 0.24 * ruido(P.x * 0.62 + 11, 4, P.z * 0.62) ** 2), d = poda(P.x, P.y, P.z) + crista, e = 0.08, g = new THREE.Vector3(poda(P.x + e, P.y, P.z) + crista - d, poda(P.x, P.y + e, P.z) + crista - d, poda(P.x, P.y, P.z + e) + crista - d).divideScalar(e);
   P.addScaledVector(N, d); g.addScaledVector(N, -g.dot(N)); N.sub(g).normalize();
 }
 
@@ -35,7 +35,7 @@ export function sebesVivas(caixas) {
       for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
         const u = U[0] + (U[1] - U[0]) * i / nu, v = V[0] + (V[1] - V[0]) * j / nv; pontoDaSebe(c, ...monta(u, v), P, N);
         pos.push(P.x, P.y, P.z); nor.push(N.x, N.y, N.z); uv.push(u / METROS, v / METROS);
-        const pe = Math.min(1, (P.y - c.y0) / 0.7), tom = (0.42 + 0.58 * pe * (2 - pe)) * (0.74 + 0.5 * ruido(P.x * 0.7, P.y * 0.7 + 3, P.z * 0.7)), seco = 0.18 * Math.max(0, ruido(P.x * 0.45 + 40, P.y * 0.6, P.z * 0.45) - 0.55) / 0.45;
+        const pe = Math.min(1, (P.y - c.y0) / 0.7), tom = (0.42 + 0.58 * pe * (2 - pe)) * (0.74 + 0.5 * ruido(P.x * 0.7, P.y * 0.7 + 3, P.z * 0.7)) * (0.62 + 0.76 * ruido(P.x * 2.1 + 17, P.y * 2.6, P.z * 2.1)), seco = 0.18 * Math.max(0, ruido(P.x * 0.45 + 40, P.y * 0.6, P.z * 0.45) - 0.55) / 0.45;
         cor.push(tom * (1 + seco), tom, tom * (1 - seco));
       }
       for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
