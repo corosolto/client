@@ -27,7 +27,7 @@ function balde(t, P, N, x, y, z, { casas, n, t: lado }, sorte) {
   for (let k = 0; k < 16; k++) { const a = k * 2.4 + sorte(), alto = -0.12 + (k % 4) * 0.24, d = reta([Math.sin(a), alto, Math.cos(a)]); recorte(t, P, N, cupula(d, R * 1.02), reta([d[0], d[1] + 0.5, d[2]]), sorte() * 1.2 - 0.6 + (alto < 0 ? Math.PI : 0), 0.2, k % 3 ? 7 : 6, [0.72, 0.78, 0.66], 0, 1); }
   for (let k = 0; k < n; k++) {
     const h = 1 - (k + 0.5) / n * 1.06, a = k * 2.39996 + sorte() * 0.25, r = Math.sqrt(Math.max(0, 1 - h * h)), d = [Math.sin(a) * r, h, Math.cos(a) * r], fundo = 0.72 + 0.28 * Math.min(1, h + 0.5), claro = fundo * (0.76 + sorte() * 0.14);
-    recorte(t, P, N, cupula(d, R - 0.015 + sorte() * 0.085), reta([d[0], d[1] + 0.12, d[2]]), sorte() * 6.28, lado * (0.88 + sorte() * 0.24), casas[Math.floor(sorte() * casas.length)], [claro, claro, claro], 0.2);
+    recorte(t, P, N, cupula(d, R - 0.01 + sorte() * 0.055), reta([d[0], d[1] + 0.12, d[2]]), sorte() * 6.28, lado * (0.88 + sorte() * 0.24), casas[Math.floor(sorte() * casas.length)], [claro, claro, claro], 0.2);
   }
 }
 

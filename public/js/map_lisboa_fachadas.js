@@ -104,8 +104,9 @@ function toldo(t, f, u, largo, y, [a, b], sai = 1.35, cai = 0.5) {
     for (let j = 0; j < recorte; j++) { const ua = u0 + (u1 - u0) * j / recorte, ub = u0 + (u1 - u0) * (j + 1) / recorte, barra = (q) => y - cai - 0.14 - 0.1 * Math.sin(Math.PI * q / recorte); t.quad('lona', [f.p(ua, barra(j), sai), f.p(ub, barra(j + 1), sai), f.p(ub, y - cai, sai), f.p(ua, y - cai, sai)], uv, [tom(0.72), tom(0.72), tom(0.86), tom(0.86)]); }
   }
   for (const e of [e0, e1]) {
-    for (let j = 0; j < passos; j++) { const [ya, da] = lona(j / passos), [yb, db] = lona((j + 1) / passos); t.quad('lona', [f.p(e, y - cai, da), f.p(e, y - cai, db), f.p(e, yb, db), f.p(e, ya, da)], uv, (j % 2 ? cb : ca).map((v) => v * 0.8), [-f.ux, 0, -f.uz]); }
-    for (let j = 0; j < 8; j++) { const c = j > 3 ? cb : ca, d = (q) => 0.06 + (sai - 0.06) * q / 8, barra = (q) => y - cai - 0.14 - 0.1 * Math.sin(Math.PI * (q - (j & ~3)) / 4); t.quad('lona', [f.p(e, barra(j), d(j)), f.p(e, barra(j + 1), d(j + 1)), f.p(e, y - cai, d(j + 1)), f.p(e, y - cai, d(j))], uv, c.map((v) => v * 0.74), [-f.ux, 0, -f.uz]); }
+    const ponta = e === e0 || n % 2 ? ca : cb;
+    for (let j = 0; j < passos; j++) { const [ya, da] = lona(j / passos), [yb, db] = lona((j + 1) / passos); t.quad('lona', [f.p(e, y - cai, da), f.p(e, y - cai, db), f.p(e, yb, db), f.p(e, ya, da)], uv, ponta.map((v) => v * 0.8), [-f.ux, 0, -f.uz]); }
+    for (let j = 0; j < 8; j++) { const d = (q) => 0.06 + (sai - 0.06) * q / 8, barra = (q) => y - cai - 0.14 - 0.1 * Math.sin(Math.PI * (q - (j & ~3)) / 4); t.quad('lona', [f.p(e, barra(j), d(j)), f.p(e, barra(j + 1), d(j + 1)), f.p(e, y - cai, d(j + 1)), f.p(e, y - cai, d(j))], uv, ponta.map((v) => v * 0.74), [-f.ux, 0, -f.uz]); }
     const dentro = e === e0 ? e + 0.03 : e - 0.06; t.relevo('ferro', f, dentro, dentro + 0.03, y - cai - 0.03, y - cai, 0, sai);
   }
   t.relevo('ferro', f, e0, e1, y - cai - 0.03, y - cai + 0.01, sai - 0.05, sai - 0.02);
