@@ -44,6 +44,15 @@
   "n": 14844,
   "zenite": "718ca2"
  },
+ "sky_lisboa_rossio.webp": {
+  "banda": [
+   1010,
+   1022
+  ],
+  "horizonte": "787763",
+  "n": 45228,
+  "zenite": "1d2f59"
+ },
  "sky_parque.webp": {
   "banda": [
    498,

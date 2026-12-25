@@ -90,7 +90,7 @@ export const LOOK = {
     limiarBrilho: 3.2,
     franja: 0,
     zenite: 0x1d2f59,
-    horizonte: 0x7a7863,
+    horizonte: 0x787763,   // look-horizonte.py sobre sky_lisboa_rossio.webp (banda 1010-1022 de 2048)
     sol: { cor: 0xffe3bf, i: 5.4, pos: [-57.7, 101.2, 123.8] },
     hemi: { ceu: 0xdcdcdc, chao: 0xf0dcb8, i: 1.45 },
     neblina: { d: 0.0012, solDir: [-57.7, 101.2, 123.8], forca: 0.12 },
