@@ -1,5 +1,6 @@
 /* Luz elétrica da Praça HD: prédio lavado de baixo para cima, janelas acesas, sala clara e poça debaixo de cada poste. */
 import * as THREE from 'three';
+import { CAVAS } from './map_brasilia_hd_lugares.js';
 
 const QUENTE = [1, 0.79, 0.55], NEUTRA = [1, 0.88, 0.72], DO_PISO = [0.94, 0.95, 1];
 /* Na sombra da lua só sobra a lâmpada: laranja, a beira da poça fazia a sombra parecer mancha de barro. */
@@ -9,6 +10,7 @@ const FACHADAS = {
   stf: { cor: QUENTE, forca: 0.62, y0: 0, alcance: 9, passo: 5.2 }, planalto: { cor: QUENTE, forca: 0.42, y0: 0, alcance: 6, passo: 6 },
   congresso: { cor: NEUTRA, forca: 0.4, y0: 0, alcance: 46, passo: 0 }, 'casa-cha': { cor: QUENTE, forca: 0.5, y0: -2.2, alcance: 3, passo: 4 },
   panteao: { cor: NEUTRA, forca: 0.4, y0: 0, alcance: 14, passo: 0 }, 'museu-cidade': { cor: NEUTRA, forca: 0.45, y0: 0, alcance: 7, passo: 4 },
+  'espaco-lucio-costa': { cor: QUENTE, forca: 0.34, y0: -3.6, alcance: 3.4, passo: 3, vidroApagado: true },
   pombal: { cor: QUENTE, forca: 0.45, y0: 0, alcance: 13, passo: 0 },
   pira: { cor: QUENTE, forca: 0.6, y0: 0, alcance: 8, passo: 0 }, mastro: { cor: NEUTRA, forca: 0.7, y0: 0, alcance: 40, passo: 0 },
   barraca: { cor: QUENTE, forca: 0.2, y0: 0.3, alcance: 2.4, passo: 0, repetida: true },
@@ -63,14 +65,16 @@ function comLuz(base, trecho, cor, lavagem, refletores = null) {
   m.customProgramCacheKey = () => `${base.customProgramCacheKey()}+${{ [LAVA]: 'lavado', [JANELAS]: 'janelas', [REFLETE]: 'refletores' }[trecho]}`; return m;
 }
 
+/* A mancha é um plano no nível da praça: por cima da cava ela clareava a parede do buraco num corte reto. */
+const NA_CAVA = CAVAS.map(([x0, x1, z0, z1]) => `(vOnde.x > ${x0.toFixed(2)} && vOnde.x < ${x1.toFixed(2)} && vOnde.y > ${z0.toFixed(2)} && vOnde.y < ${z1.toFixed(2)})`).join(' || ');
 /* Multiplica o chão que já está desenhado, então a pedra continua pedra debaixo da luz. */
 const somaNoChao = (nome, cor, ganho, forma, beira = cor) => new THREE.ShaderMaterial({
   name: nome, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8,
   blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.OneFactor, uniforms: { uLuz: { value: new THREE.Vector3(...cor).multiplyScalar(ganho) }, uBeira: { value: new THREE.Vector3(...beira).multiplyScalar(ganho) } },
-  vertexShader: `varying vec2 vP; varying vec2 vMeio;
-void main(){ vMeio = 0.5 * vec2(length(instanceMatrix[0].xyz), length(instanceMatrix[2].xyz)); vP = position.xz * 2.0 * vMeio; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }`,
-  fragmentShader: `uniform vec3 uLuz, uBeira; varying vec2 vP; varying vec2 vMeio;
-void main(){ ${forma}
+  vertexShader: `varying vec2 vP, vMeio, vOnde;
+void main(){ vOnde = (modelMatrix * instanceMatrix * vec4(position, 1.0)).xz; vMeio = 0.5 * vec2(length(instanceMatrix[0].xyz), length(instanceMatrix[2].xyz)); vP = position.xz * 2.0 * vMeio; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `uniform vec3 uLuz, uBeira; varying vec2 vP, vMeio, vOnde;
+void main(){ if (${NA_CAVA}) discard; ${forma}
   gl_FragColor = vec4(1.0 + mix(uBeira, uLuz, smoothstep(0.03, 0.25, luz)) * luz, 1.0);
   #include <colorspace_fragment>
   gl_FragColor.rgb -= 1.0;
@@ -99,7 +103,7 @@ export function luzesDaNoite(kit, root, { postes, muros, alturaEm }) {
   for (const chao of [pocas(postes, alturaEm), fitas(muros)]) { root.add(chao.malha); lixo.push(chao.desfaz); }
   const feitos = new Map();
   const veste = (id, base) => {
-    const f = FACHADAS[id], focos = REFLETORES[id], chave = `${id}|${base.uuid}`; if (!(f || focos) || base.userData.sala || base.name === 'hd-luz') return base;
+    const f = FACHADAS[id], focos = REFLETORES[id], chave = `${id}|${base.uuid}`; if (!(f || focos) || base.userData.sala || base.name === 'hd-luz' || (f?.vidroApagado && base.name.startsWith('hd-vidro'))) return base;
     if (!feitos.has(chave)) {
       const m = focos ? comLuz(base, REFLETE, NEUTRA, [0, 1, 0], focos) : base.name.startsWith('hd-vidro') ? comLuz(base, JANELAS, QUENTE.map((c) => c * 0.85), [0, 1, 0]) : comLuz(base, LAVA, f.cor.map((c) => c * f.forca), [f.y0, f.alcance, f.passo]);
       feitos.set(chave, m); lixo.push(() => m.dispose());
