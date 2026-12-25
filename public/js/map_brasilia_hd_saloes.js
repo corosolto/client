@@ -60,12 +60,27 @@ const REFLEXO_DA_SALA = THREE.ShaderChunk.envmap_physical_pars_fragment
   .replace('textureCubeUV( envMap, worldNormal, 1.0 );', 'uPolido.z * neutra( textureCubeUV( envMap, worldNormal, 1.0 ), uPolido.y );')
   .replace('textureCubeUV( envMap, reflectVec, roughness );', 'uPolido.x * neutra( textureCubeUV( envMap, raioNaCaixa( reflectVec, clamp( vNoMundo, uCaixaMin, uCaixaMax ) ), roughness ), 0.6 );');
 
+/* Veio longo sorteado por placa: o da textura é curto, morre na junta e se repete a cada 9 m. A textura fica com o tom da pedra e a junta. */
+const VEIO = `
+float sorte(vec2 p) { vec3 q = fract(p.xyx * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float fumo(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f * (3.0 - 2.0 * f); return mix(mix(sorte(i), sorte(i + vec2(1.0, 0.0)), f.x), mix(sorte(i + vec2(0.0, 1.0)), sorte(i + 1.0), f.x), f.y); }
+float veio(float f, float grossura, float some) { return (1.0 - smoothstep(0.0, grossura + some, abs(fract(f) - 0.5))) * grossura / (grossura + some); }
+vec3 comVeio(sampler2D pedra, vec2 uv) {
+  vec2 laje = uv * vec2(7.0, 8.0), id = floor(laje), q = laje - id, b = min(q, 1.0 - q); float a = 6.2832 * sorte(id + 3.7), borra = length(fwidth(laje));
+  vec2 d = mat2(cos(a), sin(a), -sin(a), cos(a)) * (q - 0.5) + 40.0 * vec2(sorte(id), sorte(id + 17.0));
+  float torce = 0.8 * fumo(d * vec2(0.7, 1.3)) + 0.17 * fumo(d * vec2(3.2, 5.0)) + 0.07 * fumo(d * 17.0), corpo = fumo(d * 2.3 + 7.0), peso = smoothstep(0.15, 0.85, sorte(id + 9.0));
+  float risco = veio(d.y * 1.9 + torce, 0.015 + 0.07 * corpo * corpo, borra) * smoothstep(0.15, 0.7, corpo) + 0.5 * veio(d.y * 5.2 + 2.3 * torce, 0.05, 2.5 * borra) * smoothstep(0.4, 0.75, fumo(d * vec2(1.3, 3.1) + 21.0));
+  float nuvem = veio(d.y * 1.9 + torce, 0.34, 0.0) * corpo;
+  vec3 lisa = texture2D(pedra, uv, 4.5).rgb * (1.0 - (0.36 * risco + 0.17 * nuvem) * (0.35 + 0.65 * peso) * vec3(1.0, 0.97, 0.92));
+  return mix(texture2D(pedra, uv).rgb, lisa, smoothstep(0.012, 0.03, min(b.x, b.y)));
+}`;
 function pisoPolido(base, nome, olho, [min, max], espelho = 1, rebote = 1) {
   const m = base.clone();
   Object.assign(m, { name: nome, roughness: POLIDO.aspereza, roughnessMap: null, metalnessMap: null, metalness: POLIDO.espelho }); m.normalScale.set(POLIDO.relevo, -POLIDO.relevo);
   m.onBeforeCompile = (s) => {
     levaMundo(s); Object.assign(s.uniforms, { uOlhoCubo: { value: olho }, uCaixaMin: { value: min }, uCaixaMax: { value: max }, uPolido: { value: new THREE.Vector3(POLIDO.forca * espelho, POLIDO.corDaLuz, rebote) } });
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vNoMundo; uniform vec3 uOlhoCubo, uCaixaMin, uCaixaMax; uniform vec3 uPolido;${RAIO_GLSL}${NEUTRA}`)
+      .replace('#include <map_pars_fragment>', `#include <map_pars_fragment>${VEIO}`).replace('#include <map_fragment>', 'diffuseColor.rgb *= comVeio(map, vMapUv);')
       .replace('#include <envmap_physical_pars_fragment>', REFLEXO_DA_SALA);
   };
   m.customProgramCacheKey = () => 'hd-piso-polido'; m.userData.sala = true;
