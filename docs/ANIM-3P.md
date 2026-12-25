@@ -240,6 +240,7 @@ Antes o corpo era refeito com a arma nova no mesmo quadro: a velha sumia na fren
 - **Refazer:** só então o corpo nasce com a arma nova, na pose em que o velho foi visto e com a passada dele. Enquanto a mão
   está vazia (`ALCANCA`) ele assenta: sem cruzar clipe e sem rampa do porte.
 - **Sacar:** a mão sai do lugar da arma nova já com ela e chega à pose quando `drawUntil` libera o tiro.
+  A mão da frente, vazia, vai direto para a arma: passar pelo lugar dela era uma volta que só aparecia em braço comprido.
 - **Braço aberto:** quem só tem porte na arma longa troca para a pistola ou a faca com o cotovelo ainda aberto por
   `porte-braco.js`. O corpo novo herda essa camada e a fecha em 0,15 s; sem ela o cotovelo pulava até 24 cm num quadro.
 - **Lugares:** dois quadros do clipe `draw_rifle` de `extras.glb`. O gesto inteiro não serve: dura mais que o saque do jogo.

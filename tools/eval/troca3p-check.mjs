@@ -24,7 +24,7 @@ const MUTANTES = {
   'troca-seca': ['TR1', JOGO, "this.playerTP.ctrl?.guardaArma?.(perfilArma(w).saque)) return;", 'false) return;'],
   'tudo-nas-costas': ['TR1', TROCA, 'ONE_HANDED.has(c.weaponId) ? coldre : costas', 'costas'],
   'nova-antes-da-hora': ['TR1', TROCA, 'this._some(s.t < s.alcanca)', 'this._some(false)'],
-  'nasce-parado': ['TR2', TROCA, '{ q.copy(de); if (braco)', '{ if (braco)'],
+  'nasce-parado': ['TR2', TROCA, '{ q.copy(de); if (braco', '{ if (braco'],
   'clavicula-do-clipe': ['TR2', TROCA, 'this.lugar = lugaresDe(ctrl.model);', 'this.lugar = LUGAR;', 'barbudo'],
   'braco-fecha-seco': ['TR2', GLB, 'if (velho.bracos?.mexeu) this.bracos ??= new _porte.Bracos(this); ', '', 'caminhoneiro'],
   'arma-no-ar': ['TR3', TROCA, 'if (m && !this.ctrl.emotando) m.visible = !sim;', 'if (m && !this.ctrl.emotando) { m.visible = !sim; if (sim) this.ctrl.group.attach(m); }'],
