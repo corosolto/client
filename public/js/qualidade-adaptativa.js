@@ -44,6 +44,10 @@ export const MARGEM_DESCE = 1.15;
 export const MARGEM_SOBE = 0.75;
 export const CARENCIA_S = 4;
 export const VIAGENS_MAX = 2;
+// Com a cadência travada o quadro nunca é mais curto que o orçamento: folga é cumprir o ritmo. Quem diz se o degrau de
+// cima cabe é a tentativa, e a catraca encerra as tentativas.
+export const MARGEM_SOBE_TRAVADA = 1.04;
+export const SOBE_TRAVADA_S = 6;
 export class LimitadorCadencia {
   constructor() {
     this.fps = 0;
@@ -65,8 +69,10 @@ export class LimitadorCadencia {
 }
 
 export class EscadaAdaptativa {
-  constructor({ orcamentoMs = 1000 / 60, degrau = 0, teto = DEGRAUS.length - 1 } = {}) {
+  constructor({ orcamentoMs = 1000 / 60, degrau = 0, teto = DEGRAUS.length - 1, cadenciaFixa = false } = {}) {
     this.orcamentoMs = orcamentoMs;
+    this.margemSobe = cadenciaFixa ? MARGEM_SOBE_TRAVADA : MARGEM_SOBE;
+    this.sobeAposS = cadenciaFixa ? SOBE_TRAVADA_S : SOBE_APOS_S;
     this.degrau = Math.max(0, Math.min(teto, degrau | 0));
     this.teto = teto;
     this.tetoSessao = 0;            // degrau mais RASO a que a sessão ainda pode voltar
@@ -90,11 +96,11 @@ export class EscadaAdaptativa {
   _janela(mediaMs, segundos) {
     if (this._carencia > 0) { this._carencia -= segundos; return null; }
     const alto = mediaMs > this.orcamentoMs * MARGEM_DESCE;
-    const baixo = mediaMs < this.orcamentoMs * MARGEM_SOBE;
+    const baixo = mediaMs < this.orcamentoMs * this.margemSobe;
     this._sofrendo = alto ? this._sofrendo + segundos : 0;
     this._folgado = baixo ? this._folgado + segundos : 0;
     if (this._sofrendo >= DESCE_APOS_S && this.degrau < this.teto) return this._mover(+1);
-    if (this._folgado >= SOBE_APOS_S && this.degrau > this.tetoSessao) return this._mover(-1);
+    if (this._folgado >= this.sobeAposS && this.degrau > this.tetoSessao) return this._mover(-1);
     return null;
   }
 

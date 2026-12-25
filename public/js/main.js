@@ -4537,6 +4537,7 @@ const degrauInicial = cenario ? 0 : perfilInicial({ pointerCoarse: MOBILE_AUTO, 
 const escada = new EscadaAdaptativa({
   orcamentoMs: 1000 / PERFIL_MOBILE.fpsJogo,
   degrau: degrauInicial,
+  cadenciaFixa: POINTER_COARSE,   // o `loop` segura o toque em `fpsJogo`
 });
 const dprBase = MOBILE_AUTO ? 1 : renderer.getPixelRatio();
 function aplicaDegrau(i) {
