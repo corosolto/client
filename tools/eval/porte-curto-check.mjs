@@ -52,7 +52,7 @@ const mutante = escolheMutante({
   'camada-de-uma-vez': ['PC6', CURTO, 'const CORRE_S = 0.2,', 'const CORRE_S = 0.001,'],
   'desce-sempre': ['PC7', GLB, "import { Porte3P, ", "import {} from './porte-granada.js';\nimport { Porte3P, "],
   'troca-desce-sempre': ['PC7', GLB, "import { Porte3P, ", "import {} from './troca3p.js';\nimport { Porte3P, "],
-  'camera-desce-sempre': ['PC7', MENU, "await import('./camera3p.js').then((m) => m.camera3pNova()).catch(() => null)", 'null;\nimport { camera3pNova } from \'./camera3p.js\''],
+  'camera-desce-sempre': ['PC7', MENU, "await import('./camera3p.js').then((m) => m.camera3pNova())", 'null;\nimport { camera3pNova } from \'./camera3p.js\''],
   'medio-aberto': ['PC8', MAOS, '[8, 70, 41, 18], [0, 66, 38, 18]', '[38, 16, 56, 0], [0, 60, 31, -18]'],
   'indicador-dobrado': ['PC8', MAOS, 'pose: [[8, 6, 4, -8]', 'pose: [[8, 46, 24, -8]'],
   'polegar-de-ca': ['PC8', MAOS, 'poseDedao: [95, 53, -40, 69, -60]', 'poseDedao: [0, 0, 0, 0, 0]'],

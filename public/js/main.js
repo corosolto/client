@@ -2202,7 +2202,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   if (lancamentoPerdeu(meuLancamento)) return;
   if (sessao) await preloadMapProps(mapaPartida.props || [], { required: true });
   const descendo = carregaTroca();
-  const camera3p = await import('./camera3p.js').then((m) => m.camera3pNova()).catch(() => null);   // desce com a partida, fora do boot
+  const camera3p = await import('./camera3p.js').then((m) => m.camera3pNova()).catch((e) => { console.warn('[camera3p] módulo indisponível, fica a câmera antiga', e); return null; });   // desce com a partida, fora do boot
   await descendo;
   if (introAbort.signal.aborted || lancamentoPerdeu(meuLancamento)) return;
   if (ehMapaJavaporcos((typeof mapaLancamento !== 'undefined' ? mapaLancamento : currentMap)) && !continuaPartida && (!testMode || params.get('hordeintro') === '1')) {
