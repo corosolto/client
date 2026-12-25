@@ -137,7 +137,7 @@ function clearTelemetryGameContext() {
 // o tom do caminho SEM pós mora no bloom.js, que é o dono da tabela de exposição/piso por mapa.
 import { applyNoPostTone, ajustaPos } from './bloom.js';
 import { criaRenderer, avisaSemWebgl, avisaSoftware } from './glcontext.js';
-import { EscadaAdaptativa, DEGRAUS, LimitadorCadencia, PERFIL_MOBILE, perfilInicial, tetoTextura } from './qualidade-adaptativa.js';
+import { EscadaAdaptativa, DEGRAUS, LimitadorCadencia, PERFIL_MOBILE, dprDoDegrau, perfilInicial, tetoTextura } from './qualidade-adaptativa.js';
 import { definirSombraDegrau, definirCorteVegetacao, aplicaSombraSol, aplicaSombraPalco } from './mapquality.js';
 const container = document.getElementById('game-container');
 const SAFE_MODE = new URLSearchParams(location.search).get('safe') === '1';
@@ -2254,7 +2254,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
     void import(kitHD[0]).then((m) => { if (window.__game === game) window.__kitHD = m[kitHD[1]](game.scene, game.renderer, kitHD[2]); }).catch((error) => { console.error('[kit-hd] falha', game._mapId, kitHD[0], error); });
   }
   /* RÉGUA:launch-race nascimento fim */
-  if (ADAPTATIVA && escada.degrau) aplicaDegrau(escada.degrau);   // Game.applySettings não pode desfazer o perfil móvel
+  if (ADAPTATIVA && (MOBILE_AUTO || escada.degrau)) aplicaDegrau(escada.degrau);   // Game.applySettings não pode desfazer o perfil móvel
   /* Resto das armas em ocioso no desktop usa malha real em cada drop. Mobile conserva
      o fallback jogável porque o preload de catálogo durante a partida causava travadas. */
   if (!navOnly && !MOBILE_AUTO && params.get('armaslazy') !== '0') {
@@ -4542,7 +4542,7 @@ const escada = new EscadaAdaptativa({
 const dprBase = MOBILE_AUTO ? 1 : renderer.getPixelRatio();
 function aplicaDegrau(i) {
   const d = DEGRAUS[i];
-  renderer.setPixelRatio(dprBase * d.dpr);   // o composer acompanha (bloom.js, cp._dpr)
+  renderer.setPixelRatio(dprDoDegrau(i, { toque: MOBILE_AUTO, tela: devicePixelRatio, base: dprBase }));   // o composer acompanha (bloom.js, cp._dpr)
   ajustaPos({ msaa: d.msaa, ssao: d.ssao, aa: d.aa, temporal: d.temporal, charmask: d.charmask });
   definirSombraDegrau(d.sombra === 'baixa' ? 'baixa' : null);
   definirCorteVegetacao(d.mato ?? 1);

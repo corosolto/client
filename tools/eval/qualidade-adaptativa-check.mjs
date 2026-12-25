@@ -23,13 +23,14 @@
      node tools/eval/qualidade-adaptativa-check.mjs --mutar=sem-catraca
      node tools/eval/qualidade-adaptativa-check.mjs --mutar=sem-sobrevivencia
      node tools/eval/qualidade-adaptativa-check.mjs --mutar=sem-efeitos
+     node tools/eval/qualidade-adaptativa-check.mjs --mutar=topo-borrado
      node tools/eval/qualidade-adaptativa-check.mjs --mutar=folga-impossivel   # celular travado em 60 cobrado como PC
    ═══════════════════════════════════════════════════════════════════════════════════ */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { codigoDoJogo } from './lib/codigo-do-jogo.mjs';
-import { EscadaAdaptativa, DEGRAUS, CAMPOS_PERMITIDOS, MARGEM_DESCE, MARGEM_SOBE, DESCE_APOS_S, SOBE_APOS_S } from '../../public/js/qualidade-adaptativa.js';
+import { EscadaAdaptativa, DEGRAUS, CAMPOS_PERMITIDOS, MARGEM_DESCE, MARGEM_SOBE, DESCE_APOS_S, SOBE_APOS_S, dprDoDegrau } from '../../public/js/qualidade-adaptativa.js';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -130,13 +131,17 @@ const VSYNC = 1000 / 60;
 const aparelho = (fixo, porPixel, segundos) => {
   const e = escada({ degrau: 6, cadenciaFixa: MUTAR !== 'folga-impossivel' }), subiu = []; let ruins = 0, mudou = 0;
   for (let ms = 0; ms < segundos * 1000;) {
-    const d = DEGRAUS[e.degrau].dpr, dt = Math.max(1, Math.ceil((fixo + porPixel * d * d) / VSYNC - 1e-6)) * VSYNC;
+    const d = dprDoDegrau(e.degrau, { toque: true, tela: 3 }), dt = Math.max(1, Math.ceil((fixo + porPixel * d * d) / VSYNC - 1e-6)) * VSYNC;
     if (dt > VSYNC * 1.5) ruins += dt; ms += dt; const r = e.quadro(dt); if (r !== null) { mudou++; subiu.push([Math.round(ms / 1000), r]); }
   }
   return { e, ruins: ruins / 1000, mudou, subiu };
 };
-const forte = aparelho(4, 6, 120), chegou = forte.subiu.find(([, d]) => d === 0)?.[0];
+const forte = aparelho(4, 3, 120), chegou = forte.subiu.find(([, d]) => d === 0)?.[0];
 cobra(chegou <= 75, `QA13 · celular com folga, travado em 60, chega ao degrau 0 em ${chegou ?? 'nunca'} s (teto 75)`);
+// o do meio não aguenta o topo: para no degrau mais nítido que cabe em 60 e não fica indo e voltando
+const meio = aparelho(4, 6, 600), pontos = dprDoDegrau(meio.e.degrau, { toque: true, tela: 3 });
+cobra(pontos > 1 && meio.mudou <= 9 && meio.ruins <= 16,
+  `QA17 · celular médio para em ${pontos} pontos por pixel (degrau ${meio.e.degrau}), com ${meio.mudou} mudanças e ${meio.ruins.toFixed(0)} s ruins em 10 min`);
 // o fraco só aguenta o degrau em que nasceu: tenta, volta, e para de tentar
 const fraco = aparelho(2, 38, 600);
 cobra(fraco.e.degrau === 6 && fraco.mudou <= 4 && fraco.ruins <= 16,
@@ -155,6 +160,11 @@ cobra(forasteiros.length === 0,
   `QA8 · os degraus só mexem em ${CAMPOS_PERMITIDOS.length} campos de imagem${forasteiros.length ? ` — apareceu ${forasteiros.join(', ')}` : ''}`);
 cobra(DEGRAUS[0].dpr === 1 && DEGRAUS[DEGRAUS.length - 1].dpr < 1 && DEGRAUS.every((d, i) => i === 0 || d.dpr <= DEGRAUS[i - 1].dpr),
   'QA9 · a escada é monótona: nenhum degrau mais fundo desenha MAIS pixels que o anterior');
+/* QA16 · O CELULAR TEM TRÊS PONTOS POR PIXEL LÓGICO. Com o topo em 1, o jogo pronto ocupava um nono da tela dele e saía borrado. */
+const toque = DEGRAUS.map((_, i) => (MUTAR === 'topo-borrado' ? DEGRAUS[i].dpr : dprDoDegrau(i, { toque: true, tela: 3 })));
+cobra(toque[0] >= 1.5 && toque[6] <= 0.6 && toque.every((d, i) => i === 0 || (d < toque[i - 1] && d >= toque[i - 1] * 0.7))
+  && DEGRAUS.every((_, i) => dprDoDegrau(i, { toque: true, tela: 1 }) <= 1) && DEGRAUS.every((d, i) => dprDoDegrau(i, { base: 1 }) === d.dpr),
+`QA16 · no toque os pontos vão de ${toque[6]} a ${toque[0]} em passos curtos, sem passar da tela do aparelho, e o PC não muda`);
 const e9b = escada({ degrau: DEGRAUS.length - 2 });
 roda(e9b, 40, 12);
 cobra(DEGRAUS.at(-1).dpr <= 0.5 && e9b.degrau === DEGRAUS.length - 1,
