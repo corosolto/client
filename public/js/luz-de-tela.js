@@ -302,16 +302,17 @@ export class Olho extends Pass {
     super(); this.needsSwap = false; this.par = { alvo, forca: 0.75, min: 0.8, max: 2.4, segundos: 0.9 };
     this.h = [0, 1].map(() => new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false, type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }));
     this.m = mat(/* glsl */`
-	uniform sampler2D tDiffuse; uniform sampler2D tAntes; uniform vec4 uPar; uniform float uMistura;
+	uniform sampler2D tDiffuse; uniform sampler2D tAntes; uniform vec4 uPar; uniform float uMistura; uniform float uTela;
+	vec3 le( vec2 uv ) { vec3 c = texture2D( tDiffuse, uv ).rgb; return uTela > 0.5 ? mix( pow( ( max( c, 0.0 ) + 0.055 ) / 1.055, vec3( 2.4 ) ), c / 12.92, step( c, vec3( 0.04045 ) ) ) : c; }
 	void main() {
 		float s = 0.0, k = 0.0;
 		for ( int y = 0; y < 9; y++ ) for ( int x = 0; x < 12; x++ ) {
 			vec2 uv = vec2( ( float( x ) + 0.5 ) / 12.0, ( float( y ) + 0.5 ) / 9.0 ), c = uv - 0.5; float w = exp( - dot( c, c ) * 5.0 ) * ( uv.y > 0.62 ? 0.35 : 1.0 );
-			s += w * log2( clamp( dot( texture2D( tDiffuse, uv ).rgb, vec3( 0.2126, 0.7152, 0.0722 ) ), 0.004, 6.0 ) ); k += w;
+			s += w * log2( clamp( dot( le( uv ), vec3( 0.2126, 0.7152, 0.0722 ) ), 0.004, 6.0 ) ); k += w;
 		}
 		float alvo = clamp( pow( uPar.x / exp2( s / k ), uPar.y ), uPar.z, uPar.w ), antes = texture2D( tAntes, vec2( 0.5 ) ).r;
 		gl_FragColor = vec4( mix( antes, alvo, uMistura ), 0.0, 0.0, 1.0 );
-	}`, { tDiffuse: { value: null }, tAntes: { value: null }, uPar: { value: new THREE.Vector4() }, uMistura: { value: 1 } });
+	}`, { tDiffuse: { value: null }, tAntes: { value: null }, uPar: { value: new THREE.Vector4() }, uMistura: { value: 1 }, uTela: { value: 0 } });
     this.fq = new FullScreenQuad(this.m); this.tem = false;
   }
   setSize() {}
@@ -320,6 +321,17 @@ export class Olho extends Pass {
     const u = this.m.uniforms, p = this.par, agora = performance.now(), dt = Math.min(0.2, (agora - (this.t || agora)) / 1000); this.t = agora;
     u.tDiffuse.value = le.texture; u.tAntes.value = this.h[1].texture; u.uPar.value.set(p.alvo, p.forca, p.min, p.max); u.uMistura.value = this.tem ? 1 - Math.exp(-dt / p.segundos) : 1; this.tem = true;
     renderer.setRenderTarget(this.h[0]); this.fq.render(renderer); this.h.reverse();
+  }
+  /* Sem passe de tela o olho não acompanha o jogador: mede uma vez, de vários pontos do mapa, e devolve a média. */
+  mede(renderer, vistas, foto, desenha) {
+    if (!vistas.length) return 1;
+    const alvo = renderer.getRenderTarget(), um = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false }), px = new Uint8Array(4);
+    this.m.uniforms.uTela.value = +(foto.isXRRenderTarget === true); const m = mat('uniform sampler2D t; void main() { gl_FragColor = vec4( texture2D( t, vec2( 0.5 ) ).r / 2.55, 0.0, 0.0, 1.0 ); }', { t: { value: null } }), fq = new FullScreenQuad(m); let soma = 0;
+    for (const v of vistas) {
+      renderer.setRenderTarget(foto); renderer.clear(); desenha(v); this.tem = false; this.render(renderer, null, foto);
+      m.uniforms.t.value = this.textura; renderer.setRenderTarget(um); fq.render(renderer); renderer.readRenderTargetPixels(um, 0, 0, 1, 1, px); soma += Math.log(Math.max(1, px[0]) / 100);
+    }
+    renderer.setRenderTarget(alvo); um.dispose(); m.dispose(); fq.dispose(); return Math.exp(soma / vistas.length);
   }
   dispose() { for (const x of this.h) x.dispose(); this.m.dispose(); this.fq.dispose(); }
 }

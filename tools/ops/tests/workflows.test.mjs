@@ -88,15 +88,16 @@ test('portao-browser.yml: Sertão em dois shards balanceados, cobertura exata e 
   assert.deepEqual(lotes, lotes.map((_, i) => `${i + 1}/${lotes.length}`), 'lote de mutantes do passe faltando ou repetido');
 
   const todosDoRender = JSON.parse(jobs.decide.match(/^ {10}lotes='(\["medicao",.*\])'$/m)?.[1] ?? '[]');
-  const lotesDoRender = todosDoRender.slice(1);
+  const lotesDoRender = todosDoRender.slice(1).filter(p => p !== 'baixa');
+  assert.ok(todosDoRender.includes('baixa'), 'o render perdeu os mutantes da qualidade baixa');
   assert.ok(lotesDoRender.length > 0, 'o render perdeu os mutantes');
   assert.deepEqual(lotesDoRender, lotesDoRender.map((_, i) => `${i + 1}/${lotesDoRender.length}`), 'lote de mutantes do render faltando ou repetido');
   const acordam = new RegExp(jobs.decide.match(/^ {10}RENDER: '(.*)'$/m)?.[1] ?? '$^');
-  const regua = readFileSync(new URL('../../eval/render-check.mjs', import.meta.url), 'utf8');
+  const regua = ['render-check', 'render-baixa-check'].map(n => readFileSync(new URL(`../../eval/${n}.mjs`, import.meta.url), 'utf8')).join('\n');
   const quebrados = [...regua.matchAll(/= \/\\\/js\\\/([\w-]+)\\\.js\/|, [A-Z]+ = \/\\\/js\\\/([\w-]+)\\\.js\//g)].map(m => m[1] ?? m[2]);
   assert.ok(quebrados.length >= 4, 'não achei os arquivos que os mutantes do render quebram');
   for (const nome of quebrados) assert.match(`public/js/${nome}.js`, acordam, `PR que muda ${nome}.js não acorda os mutantes do render`);
-  assert.match('tools/eval/render-check.mjs', acordam);
+  for (const nome of ['render-check', 'render-baixa-check']) assert.match(`tools/eval/${nome}.mjs`, acordam);
 
   for (const [nome, corpoJob] of Object.entries(jobs)) {
     if (!/run: npm run eval:/.test(corpoJob)) continue;

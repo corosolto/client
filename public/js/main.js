@@ -263,7 +263,7 @@ renderer.domElement.addEventListener('webglcontextrestored', () => {
     // aplicados dentro do material (zero passe fullscreen). Sem isso 'low' era outro jogo:
     // ~1 stop mais escuro e com curva de tom diferente (ACES crusha a sombra que o piso do
     // AgX segura). Kill-switch: ?lowtone=0 volta pro ACES puro.
-    applyNoPostTone(renderer);
+    applyNoPostTone(renderer, { luz: !COMPAT_MODE });
   }
 }
 

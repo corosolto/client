@@ -139,6 +139,7 @@
         "procedural-urban-rigid.js",
         "qualidade-adaptativa.js",
         "relevo.js",
+        "luz-direta.js",
         "springs.js",
         "studio-character.js",
         "studio-skeleton.js",
