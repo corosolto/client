@@ -42,7 +42,7 @@ vNoMundo = (modelMatrix * pNoMundo).xyz;`);
 };
 const LAVA = `#include <emissivemap_fragment>
 vec3 nM = inverseTransformDirection(nonPerturbedNormal, viewMatrix); float alto = max(vNoMundo.y - uLavagem.x, 0.0), lavado = exp(-alto / uLavagem.y) * (1.0 - 0.85 * smoothstep(0.2, 0.8, nM.y));
-if (uLavagem.z > 0.0 && abs(nM.y) > 0.7) lavado *= 0.7; else if (uLavagem.z > 0.0) { float s = abs(nM.x) > abs(nM.z) ? vNoMundo.z : vNoMundo.x, d = abs(fract(s / uLavagem.z) - 0.5) * uLavagem.z; lavado *= 0.35 + 0.65 / (1.0 + pow(d / (0.7 + 0.32 * alto), 2.0)); }
+if (uLavagem.z > 0.0 && abs(nM.y) > 0.7) lavado *= 0.7; else if (uLavagem.z > 0.0) { vec2 d = abs(fract(vNoMundo.zx / uLavagem.z) - 0.5) * uLavagem.z / (0.7 + 0.32 * alto), foco = 1.0 / (1.0 + d * d); float lado = nM.x * nM.x / max(nM.x * nM.x + nM.z * nM.z, 1e-4); lavado *= 0.35 + 0.65 * mix(foco.y, foco.x, lado); }
 totalEmissiveRadiance += diffuseColor.rgb * mix(vec3(1.0), vec3(${NA_LAJE.map((c) => c.toFixed(2)).join(', ')}) * uLuz.x / uLuz, smoothstep(0.2, 0.8, nM.y)) * uLuz * lavado;`;
 /* Andares de cima do Planalto: sala acesa atrás do vidro, com porta de madeira no lugar do quadrado preto. */
 const LAVA_ANDARES = LAVA.replace('totalEmissiveRadiance +=', `if (vNoMundo.y > 4.55 && vNoMundo.y < 12.3 && abs(vNoMundo.x) < 30.7 && abs(vNoMundo.z + 89.0) < 12.2) {
