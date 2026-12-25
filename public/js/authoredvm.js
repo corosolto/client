@@ -254,6 +254,27 @@ const _adsForward = new THREE.Vector3();
 const _ADS_AXIS = new THREE.Vector3(0, 0, -1);
 const _ADS_ROLL = new THREE.Vector3(0, 0, 1);
 const _adsRoll = new THREE.Quaternion();
+// Alguns clipes devolvem a peça escondida à pose de bind no último quadro, e o fade do idle a
+// arrasta pela tela. Se um osso salta para longe do repouso, o clipe inteiro segura o quadro anterior.
+const SALTO_FINAL_CM = 15;
+const _distTrack = (a, i, b, j) => Math.hypot(a[i] - b[j], a[i + 1] - b[j + 1], a[i + 2] - b[j + 2]);
+const _quadroFinalCurto = ({ times }) => times.length > 2 && times[times.length - 1] - times[times.length - 2] <= 0.05;
+export function semSaltoFinal(clip, idle) {
+  const salta = clip.tracks.some((track) => {
+    const repouso = idle?.tracks.find((t) => t.name === track.name)?.values;
+    if (!repouso || !track.name.endsWith('.position') || !_quadroFinalCurto(track)) return false;
+    const { values } = track, fim = values.length - 3, antes = fim - 3;
+    return _distTrack(values, fim, values, antes) >= SALTO_FINAL_CM
+      && _distTrack(values, fim, repouso, 0) > _distTrack(values, antes, repouso, 0);
+  });
+  if (!salta) return clip;
+  return new THREE.AnimationClip(clip.name, clip.duration, clip.tracks.map((track) => {
+    if (!_quadroFinalCurto(track)) return track;
+    const copia = track.clone(), passo = copia.getValueSize(), fim = copia.values.length - passo;
+    copia.values.copyWithin(fim, fim - passo, fim);
+    return copia;
+  }));
+}
 // Pose de ADS autoral: clipe `ads` de um quadro (tools/viewmodels/prep/ads-pose.mjs) vira camada
 // aditiva sobre o quadro 0 do idle, com peso = ADS; o mixer compõe e só reescreve o que mudou.
 function adsActionOf(entry) {
@@ -626,7 +647,8 @@ export class AuthoredViewModels {
       const visual = cameraSpacePackage({ scene, animations: gltf.animations }, this.profile, this.parent, family, key);
       if (!golden) bindSharedArmTextures(visual.handMeshes, shared);
       const mixer = new THREE.AnimationMixer(visual.scene);
-      const clips = new Map(gltf.animations.map((clip) => [clipKey(clip.name), clip]));
+      const idle = gltf.animations.find((clip) => clipKey(clip.name) === 'idle');
+      const clips = new Map(gltf.animations.map((clip) => [clipKey(clip.name), semSaltoFinal(clip, idle)]));
       const entry = {
         key, family, golden: key.startsWith('gold#'), ...visual, mixer, clips, action: null, queue: [], serial: 0,
         drawTime: 1, drawDuration: 0.32, muzzleLocal: null, ejectLocal: null,
