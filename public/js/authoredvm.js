@@ -11,6 +11,7 @@ import { VM_FABRICA_BYTES } from './data/vmfabrica.js';
 import { SHARED_VER } from './data/vmsharedver.js';
 import { attachMintWeapon, mintPointWorld, mintPointScene } from './vmweapon.js';
 import { attachGoldenBarrel } from './golden-barrel.js';
+import { limparTexturas } from './vm-retoque.js';
 import { VmRecoil } from './vmrecoil.js';
 import { weaponCFG } from './weapons.js';
 import { applyTeamHandMaterial, refreshTeamHands, handLayoutOfMesh, registrarRelevoDaMao } from './vmhands.js';
@@ -122,7 +123,10 @@ const vmLoader = async () => {
 };
 function loadFamilyGltf(key) {
   if (!GLTF_CACHE.has(key)) {
-    GLTF_CACHE.set(key, pagoComRetry(key, () => vmLoader().then((loader) => loader.loadAsync(urlForKey(key)))).catch((error) => {
+    GLTF_CACHE.set(key, pagoComRetry(key, () => vmLoader().then((loader) => loader.loadAsync(urlForKey(key)))).then(async (gltf) => {
+      await limparTexturas(gltf.scene);
+      return gltf;
+    }).catch((error) => {
       GLTF_CACHE.delete(key);
       throw error;
     }));

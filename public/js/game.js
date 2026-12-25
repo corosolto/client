@@ -59,6 +59,7 @@ import {
 import { comBots } from './bots.js';
 import { comEfeitos } from './efeitos.js';
 import { comGranadas } from './granadas.js';
+import { limparTexturas } from './vm-retoque.js';
 import { comMovimento, PLAYER_SPEED } from './movimento.js';
 import { usarIndiceEstatico } from './shot_surfaces.js';
 import { indexLajesRaycast } from './lajes_raycast_index.js';
@@ -1212,7 +1213,11 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
         const casco = this._grenTemplates.smoke || this._grenTemplates.frag;
         // a do Mint (abaixo) pode ter chegado antes: a provisória só ocupa a vaga vazia
         if (!this._grenTemplates.flash) this._grenTemplates.flash = FLASH_ON && casco ? this._flashProvisoria(casco) : null;
-        for (const model of Object.values(this._grenTemplates)) model?.traverse((object) => { object.castShadow = true; });
+        for (const model of Object.values(this._grenTemplates)) {
+          if (!model) continue;
+          model.traverse((object) => { object.castShadow = true; });
+          limparTexturas(model);
+        }
       }, undefined, () => {});
     }
     this._smokeTex = this._makeSmokeTex();
