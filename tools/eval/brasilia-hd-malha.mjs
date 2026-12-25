@@ -9,13 +9,14 @@ const PASTA = new URL('../../public/models/brasilia-hd/', import.meta.url);
 /* Copa e capim deixam passar luz e mudam com a distância; água e morro não cobrem ninguém. */
 const DE_FORA = /^hd-(bosque|serra|sombra-da-mata|capim|agua|espelhos|marcas|terra|chama|bandeira|peca-(cinturao|palmeira|arvore))/;
 
-export async function pracaVestida() {
+/* `volume`: luz do céu, para quem quer os materiais como vão para a placa. */
+export async function pracaVestida(volume = null) {
   await MeshoptDecoder.ready; const cenas = new Map();
   for (const f of readdirSync(PASTA).filter((n) => n.endsWith('.glb'))) {
     const b = readFileSync(new URL(f, PASTA)), leitor = new GLTFLoader(), id = f.slice(0, -4); leitor.setMeshoptDecoder(MeshoptDecoder);
     const { scene } = await leitor.parseAsync(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), ''); cenas.set(id, acerta(id, scene));
   }
-  entregaAcervo({ ficha: JSON.parse(readFileSync(new URL('kit/materiais.json', PASTA))), cenas, texturas: new Map(), ceu: null });
+  entregaAcervo({ ficha: JSON.parse(readFileSync(new URL('kit/materiais.json', PASTA))), cenas, texturas: new Map(), volume, ceu: null });
   try { const cena = new THREE.Scene(), W = MAPS.praca_poderes_hd.build(cena, initTextures()); W.root.updateMatrixWorld(true); return W; } finally { entregaAcervo(null); }
 }
 

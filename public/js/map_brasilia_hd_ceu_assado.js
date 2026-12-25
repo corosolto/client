@@ -1,5 +1,6 @@
 /* Luz do céu assada: quanto do céu e do rebote do chão cada metro da praça enxerga, e de que lado vem. */
 import * as THREE from 'three';
+import { CANTO } from './map_brasilia_hd_chao.js';
 
 /* Célula de 1 m na área de jogo; fora dela, em x, de 3 m, para a grade alcançar o Congresso e o Panteão. Guardado: média (0 a 1) e lado (±ALCANCE). */
 export const GRADE = Object.freeze({ meio: 62, longe: 3, nx: 216, ny: 26, nz: 236, y0: -4, z0: -118, lado: 0.6, colunas: 13 });
@@ -25,14 +26,19 @@ const APLICA = `#include <aomap_fragment>
   float aberto = mix(clamp(ceu.a + dot(ceu.rgb, nR), 0.0, 1.0), 1.0, smoothstep(0.0, 3.0, fora)), visto = mix(clamp(ceu.a + 1.5 * dot(ceu.rgb, reflect(vC, nR)), 0.0, 1.0), 1.0, smoothstep(0.0, 3.0, fora));
   reflectedLight.indirectDiffuse *= mix(uPisoDoCeu.x, 1.0, pow(aberto, uPisoDoCeu.z)); reflectedLight.indirectSpecular *= mix(uPisoDoCeu.y, 1.0, pow(visto, 0.7 * uPisoDoCeu.z)); }`;
 
+/* Poeira junta onde o vento não passa: no pé do muro, do canteiro e da guia. Debaixo de laje, onde se varre, não. */
+const POEIRA = `float ceuAqui = ceuEm(vNoCeu + vec3(0.0, 0.5, 0.0)).a, pega = texture2D(tMancha, vMundo / 3.7 + 0.61).r;
+        float junta = smoothstep(0.945, 0.8, ceuAqui) * smoothstep(0.3, 0.5, ceuAqui) * mix(smoothstep(0.86, 0.52, pega), 1.0, 0.45 * smoothstep(0.88, 0.76, ceuAqui));
+        diffuseColor.rgb *= mix(vec3(1.0), vec3(0.52, 0.43, 0.33), 0.65 * junta);`;
+
 function comCeuAssado(m, volume, piso) {
   const antes = m.onBeforeCompile, chave = Object.hasOwn(m, 'customProgramCacheKey') ? m.customProgramCacheKey() : m.name;
   m.onBeforeCompile = (s, r) => {
-    /* À noite o material da fachada chama o da pedra, que já vem com a luz assada. */
-    antes.call(m, s, r); if (s.uniforms.uCeuAssado) return;
+    /* À noite o material da fachada chama o da pedra, que já vem com a luz assada. WebGL1 não lê textura 3D: a praça fica sem a sombra do céu. */
+    antes.call(m, s, r); if (s.uniforms.uCeuAssado || r?.capabilities.isWebGL2 === false) return;
     s.uniforms.uCeuAssado = { value: volume }; s.uniforms.uPisoDoCeu = { value: piso };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vNoCeu;').replace('#include <project_vertex>', VERTICE);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${LE}`).replace('#include <aomap_fragment>', APLICA);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${LE}`).replace(CANTO, POEIRA).replace('#include <aomap_fragment>', APLICA);
   };
   m.customProgramCacheKey = () => `${chave}+ceu-assado`; m.needsUpdate = true;
   return m;

@@ -373,28 +373,6 @@
   "doisLados": false,
   "escalaNormal": 1
  },
- "folhagem": {
-  "cor": "models/brasilia-hd/kit/folhagem.cor.webp",
-  "normal": null,
-  "rugosidade": null,
-  "fator": [
-   1,
-   1,
-   1,
-   1
-  ],
-  "rug": 0.86,
-  "metal": 0,
-  "emissao": [
-   0,
-   0,
-   0
-  ],
-  "alfa": "MASK",
-  "corte": 0.42,
-  "doisLados": true,
-  "escalaNormal": 1
- },
  "mata-longe": {
   "cor": "models/brasilia-hd/kit/mata-longe.cor.webp",
   "normal": null,
@@ -686,9 +664,9 @@
   "normal": "models/brasilia-hd/kit/chao-pedra-portuguesa.normal.webp",
   "rugosidade": "models/brasilia-hd/kit/chao-pedra-portuguesa.orm.webp",
   "fator": [
-   1,
-   1,
-   1,
+   1.33,
+   1.32,
+   1.27,
    1
   ],
   "rug": 1,
@@ -1228,6 +1206,28 @@
   "escalaNormal": 1
  },
  "copa-cerrado": {
+  "cor": "models/brasilia-hd/kit/copa-cerrado.cor.webp",
+  "normal": "models/brasilia-hd/kit/copa-cerrado.normal.webp",
+  "rugosidade": null,
+  "fator": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rug": 0.800000011920929,
+  "metal": 0,
+  "emissao": [
+   0,
+   0,
+   0
+  ],
+  "alfa": "MASK",
+  "corte": 0.5,
+  "doisLados": true,
+  "escalaNormal": 1
+ },
+ "galho-fino": {
   "cor": "models/brasilia-hd/kit/copa-cerrado.cor.webp",
   "normal": "models/brasilia-hd/kit/copa-cerrado.normal.webp",
   "rugosidade": null,

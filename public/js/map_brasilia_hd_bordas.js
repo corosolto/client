@@ -6,8 +6,8 @@ import { uvEmMetros } from './map_brasilia_hd_chao.js';
 const GUIA = 0.14, ALTO = 0.07, TERRA = 0.7, METADE = Math.PI / 2;
 const sorte = (x, z, k = 0) => { const s = Math.sin(x * 12.9898 + z * 78.233 + k * 37.719) * 43758.5453; return s - Math.floor(s); };
 const caixa = (x0, x1, y0, y1, z0, z1) => new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
-/* Touceiras de capim no atlas de folhagem, em fração da imagem: u0, v0, u1, v1. */
-const CAPIM = [[1222 / 2048, 407 / 2048, 1636 / 2048, 733 / 2048], [1642 / 2048, 425 / 2048, 2044 / 2048, 757 / 2048]];
+/* Tufo seco e mato de folha larga no atlas `copa-cerrado`: u0, v0, u1, v1 e o lado em metros. */
+const CAPIM = [[0.5, 0.875, 0.625, 1, 0.34], [0.625, 0.875, 0.75, 1, 0.25]];
 
 export const canteirosDeGrama = (lugares) => lugares.find((l) => l.id === 'jardins').volumes.filter((v) => v.y1 > 0.04);
 
@@ -46,9 +46,9 @@ export function terraNaBeira(canteiros, troncos, metros) {
 }
 
 /* Touceira: três cartas cruzadas com a normal para cima, para o sol não riscar o encontro delas. */
-function touceira([u0, v0, u1, v1]) {
+function touceira([u0, v0, u1, v1, lado]) {
   const cartas = [0, 1, 2].map((k) => {
-    const g = new THREE.PlaneGeometry(0.5, 0.4).translate(0, 0.19, 0).rotateY(k * Math.PI / 3), uv = g.attributes.uv, n = g.attributes.normal;
+    const g = new THREE.PlaneGeometry(lado, lado).translate(0, lado / 2, 0).rotateY(k * Math.PI / 3), uv = g.attributes.uv, n = g.attributes.normal;
     for (let i = 0; i < 4; i++) { uv.setXY(i, uv.getX(i) ? u1 : u0, uv.getY(i) ? v0 : v1); n.setXYZ(i, 0, 1, 0); }
     return g;
   });
@@ -58,13 +58,13 @@ function touceira([u0, v0, u1, v1]) {
 
 export function capim(canteiros, troncos, mat) {
   const grupo = new THREE.Group(), postos = [[], []], obj = new THREE.Object3D();
-  const poe = (x, y, z, e) => postos[sorte(x, z, 5) < 0.5 ? 0 : 1].push([x, y, z, sorte(x, z, 6) * 6.28, e]);
+  const poe = (x, y, z, e) => postos[sorte(x, z, 5) < 0.6 ? 0 : 1].push([x, y, z, sorte(x, z, 6) * 6.28, e]);
   for (const { x0, x1, z0, z1, y1 } of canteiros) {
-    const beira = (ax, az, bx, bz, nx, nz) => { const comp = Math.hypot(bx - ax, bz - az); for (let d = 0.3; d < comp; d += 0.42) { const x = ax + (bx - ax) * d / comp, z = az + (bz - az) * d / comp, s = sorte(x, z, 2); if (s < 0.42) continue; const f = 0.2 + 0.5 * sorte(x, z, 3) ** 2; poe(x + nx * f, y1 - 0.02, z + nz * f, 0.4 + 0.75 * sorte(x, z, 4)); } };
+    const beira = (ax, az, bx, bz, nx, nz) => { const comp = Math.hypot(bx - ax, bz - az); for (let d = 0.3; d < comp; d += 0.42) { const x = ax + (bx - ax) * d / comp, z = az + (bz - az) * d / comp, s = sorte(x, z, 2); if (s < 0.42) continue; const f = 0.2 + 0.5 * sorte(x, z, 3) ** 2; poe(x + nx * f, y1 - 0.02, z + nz * f, 0.4 + 0.55 * sorte(x, z, 4)); } };
     beira(x0, z0, x1, z0, 0, 1); beira(x0, z1, x1, z1, 0, -1); beira(x0, z0, x0, z1, 1, 0); beira(x1, z0, x1, z1, -1, 0);
-    for (let k = 0; k < (x1 - x0) * (z1 - z0) / 5; k++) poe(x0 + 0.5 + sorte(k, x0 + z0, 7) * (x1 - x0 - 1), y1 - 0.02, z0 + 0.5 + sorte(k, x1 + z1, 8) * (z1 - z0 - 1), 0.3 + 0.45 * sorte(k, z0, 9));
+    for (let k = 0; k < (x1 - x0) * (z1 - z0) / 14; k++) poe(x0 + 0.5 + sorte(k, x0 + z0, 7) * (x1 - x0 - 1), y1 - 0.02, z0 + 0.5 + sorte(k, x1 + z1, 8) * (z1 - z0 - 1), 0.17 + 0.1 * sorte(k, z0, 9));
   }
-  for (const t of troncos) for (let k = 0; k < 7; k++) { const g = sorte(t.x + k, t.z, 1) * 6.28, f = 0.42 + 0.35 * sorte(t.x, t.z + k, 2); poe(t.x + Math.cos(g) * f, t.y - 0.02, t.z + Math.sin(g) * f, 0.45 + 0.6 * sorte(t.x - k, t.z, 4)); }
+  for (const t of troncos) for (let k = 0; k < 9; k++) { const g = sorte(t.x + k, t.z, 1) * 6.28, f = 0.42 + 0.35 * sorte(t.x, t.z + k, 2); poe(t.x + Math.cos(g) * f, t.y - 0.02, t.z + Math.sin(g) * f, 0.4 + 0.5 * sorte(t.x - k, t.z, 4)); }
   const malhas = CAPIM.map((recorte, i) => {
     const m = new THREE.InstancedMesh(touceira(recorte), mat, postos[i].length);
     postos[i].forEach(([x, y, z, ang, e], k) => { obj.position.set(x, y, z); obj.rotation.y = ang; obj.scale.set(e, e * (0.8 + 0.5 * sorte(x, z, 10)), e); obj.updateMatrix(); m.setMatrixAt(k, obj.matrix); });
