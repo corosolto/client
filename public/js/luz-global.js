@@ -202,7 +202,9 @@ function reflexoDoCeu(renderer, scene, cinza) {
   const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 512; const cx = cv.getContext('2d'); cx.drawImage(q, 0, 0, 1024, 512);
   cx.globalCompositeOperation = 'saturation'; cx.globalAlpha = cinza; cx.fillStyle = '#808080'; cx.fillRect(0, 0, 1024, 512);
   const t = new THREE.CanvasTexture(cv); t.mapping = b.mapping; t.colorSpace = b.colorSpace;
-  const pm = new THREE.PMREMGenerator(renderer), rt = pm.fromEquirectangular(t); pm.dispose(); t.dispose(); scene.environment = rt.texture; return rt;
+  const pm = new THREE.PMREMGenerator(renderer), rt = pm.fromEquirectangular(t); pm.dispose(); t.dispose(); scene.environment = rt.texture;
+  const p = document.createElement('canvas'); p.width = 128; p.height = 64; p.getContext('2d').drawImage(cv, 0, 0, 128, 64);
+  rt.tela = new THREE.CanvasTexture(p); rt.tela.colorSpace = b.colorSpace; rt.tela.wrapS = THREE.RepeatWrapping; rt.tela.generateMipmaps = false; rt.tela.minFilter = THREE.LinearFilter; return rt;
 }
 
 /* Lâmpada, letreiro e tela são fonte de luz: com a cena exposta pelo sol, brilho 1 vira cinza. */
@@ -334,7 +336,10 @@ export class LuzGlobal {
     u.uTexel.value.set(1 / N, 1 / N); u.uRaio.value = alcance / (2 * this.raio); u.uRebote.value = Math.PI * alcance * alcance * this.par.rebote * this.par.sol * 0.85; u.uPiso.value = this.piso;
   }
 
-  dispose() { this.reflexo?.dispose(); if (!this.pronto) this._limpa(); this.pronto = false; }
+  // o céu que os materiais refletem, para o reflexo de tela trocar pelo que está de fato na frente
+  get ceuDeTela() { return this.reflexo && this.par.indireto ? { tela: this.reflexo.tela, volume: _vols[1].texture, min: _min, esc: _esc, fora: this.fora[1], ganho: _par[1] } : null; }
+
+  dispose() { this.reflexo?.tela.dispose(); this.reflexo?.dispose(); if (!this.pronto) this._limpa(); this.pronto = false; }
 
   _limpa() { this.luz.shadow.map?.dispose(); this.luz.shadow.map = null; this.foto?.depthTexture.dispose(); this.foto?.dispose(); this.atlas.dispose(); this.acumula.dispose(); this.fecha.dispose(); this.quad.geometry.dispose(); }
 
