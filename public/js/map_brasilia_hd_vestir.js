@@ -6,6 +6,8 @@ import { LOOK } from './look.js';
 import { postosDasPecas, postosDasArvores, postosDasPalmeirasDoGramado, postosDoHorizonte, postosDoCinturao, caixasDeSebe } from './map_brasilia_hd_postos.js';
 import { pisoDePedra, areaLisa, comGramado, comMancha, comPedraTorta } from './map_brasilia_hd_chao.js';
 import { sebesVivas } from './map_brasilia_hd_sebe.js';
+import { tapete, brotos } from './map_brasilia_hd_rente.js';
+import { ehBaixa } from './mapquality.js';
 import { bosque } from './map_brasilia_hd_arvores.js';
 import { canteirosDeGrama, meioFio, terraNaBeira, capim, gradil } from './map_brasilia_hd_bordas.js';
 import { espelhosDagua } from './map_brasilia_hd_agua.js';
@@ -45,7 +47,7 @@ export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm, ele
     root.add(p.grupo); seguraTiro.push(...p.seguraTiro); desfazer.push(p.desfaz); vestidos.add(LUGAR_DA_PECA[id] || id);
   }
 
-  const sebes = poe(sebesVivas(caixasDeSebe(lugares)), kit.material('sebe', true), 'hd-sebe'); sebes.castShadow = true; seguraTiro.push(sebes); vestidos.add('sebes');
+  const sebes = poe(sebesVivas(caixasDeSebe(lugares), ehBaixa() ? 1 : 0.76), kit.material('sebe', true), 'hd-sebe'); sebes.castShadow = true; seguraTiro.push(sebes); vestidos.add('sebes');
 
   const { ficha } = kit, mancha = kit.textura(MANCHA), chaoDe = (n) => comMancha(kit.material(`chao-${n}`), mancha, ficha[`chao-${n}`].sujeira);
   const ruas = por.vias.volumes.filter((v) => v.mat === 'asfalto');
@@ -89,6 +91,11 @@ export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm, ele
   const terra = kit.material('terra', true).clone(); desfazer.push(() => terra.dispose()); Object.assign(terra, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
   poe(terraNaBeira(canteiros, naGrama, 1.2), terra, 'hd-terra').userData.nonSolidSurface = true;
   const mato = capim(canteiros, naGrama, kit.material('galho-fino')); root.add(mato.grupo); desfazer.push(mato.desfaz);
+  const rentes = [];
+  if (!ehBaixa()) {
+    const fino = kit.material('galho-fino');
+    for (const [nome, { geo, plantas: mudas }] of [['broto', brotos(caixasDeSebe(lugares))]]) { const t = tapete(nome, geo, fino, mudas); rentes.push(t); root.add(t.malha); desfazer.push(t.desfaz); }
+  }
   const grades = gradil(por.limites.colisores, kit.material('aluminio')); root.add(grades); vestidos.add('limites'); desfazer.push(() => { grades.removeFromParent(); grades.geometry.dispose(); grades.dispose(); });
   planta('palmeira-imperial', ['-medio', '-medio', '-medio'], postosDasPalmeirasDoGramado(), 0);
   const serra = serraAoFundo(LOOK.praca_poderes_hd); root.add(serra.grupo); desfazer.push(serra.desfaz);
@@ -106,7 +113,7 @@ export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm, ele
   const agua = espelhosDagua([...por['espelhos-dagua'].volumes.filter((v) => v.mat === 'agua'), ...pe], { normal: kit.textura(ficha.agua.normal), sol });
   root.add(agua.grupo); relogios.push(agua); desfazer.push(agua.desfaz);
   let palco = null, ceu = null;
-  chao[0].onBeforeRender = (renderer, cena, camera) => { if (camera.isPerspectiveCamera) { for (const b of bosques) b.reparte(camera.position); serra.grupo.visible = camera.position.y < 16; ceu?.segue(camera.position); } palco ||= { renderer, cena }; };
+  chao[0].onBeforeRender = (renderer, cena, camera) => { if (camera.isPerspectiveCamera) { for (const b of [...bosques, ...rentes]) b.reparte(camera.position); serra.grupo.visible = camera.position.y < 16; ceu?.segue(camera.position); } palco ||= { renderer, cena }; };
   /* Fora do desenho do quadro: lá dentro o Three converte a foto errada. Só o mapa sai nela, senão jogador e arma ficam congelados no reflexo. */
   const fotografa = ({ renderer, cena }) => {
     const somem = cena.children.filter((o) => o !== root && !o.isLight && o.visible);
