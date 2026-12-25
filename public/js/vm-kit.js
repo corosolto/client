@@ -4,10 +4,12 @@ import * as THREE from 'three';
 import { VM_KIT, VM_KIT_TINTA, VM_KIT_TIPOS } from './data/vmkit.js';
 import { assetUrl } from './data/asseturl.js';
 
-const VINCO = Math.cos((48 * Math.PI) / 180);   // cano de 8 lados (45°) vira redondo, canto de 90° não
-const SOLDA = 2e4;                               // vértices a menos de 0,05 mm são o mesmo ponto
-const LONGE = 60000;                             // triângulo sem quina naquele lado
-const CEL = 0.004;                               // célula do volume de contato, em metros
+// Cano de 8 lados (45 graus) vira redondo, canto de 90 não. SOLDA junta vértices a 0,05 mm;
+// LONGE marca lado sem quina; CEL é a célula do volume de contato, em metros.
+const VINCO = Math.cos((48 * Math.PI) / 180);
+const SOLDA = 2e4;
+const LONGE = 60000;
+const CEL = 0.004;
 const respiro = () => new Promise((ok) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(ok, { timeout: 60 }) : setTimeout(ok, 0)));
 
 /* Base da arma no espaço da malha: X = cano, Y = topo, Z = lado. Vem dos sockets da ficha. */
