@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 
 const QUENTE = [1, 0.79, 0.55], NEUTRA = [1, 0.88, 0.72], DO_PISO = [0.94, 0.95, 1];
+/* Na sombra da lua só sobra a lâmpada: laranja, a beira da poça fazia a sombra parecer mancha de barro. */
+const NO_CHAO = [1, 0.67, 0.43], NA_BEIRA = [1, 0.84, 0.67], NA_LAJE = [0.8, 0.9, 1.12];
 /* `forca`: luz na base da parede; cai com a altura `alcance`; `passo`: metros entre refletores, 0 é lavagem contínua. */
 const FACHADAS = {
   stf: { cor: QUENTE, forca: 0.62, y0: 0, alcance: 9, passo: 5.2 }, planalto: { cor: QUENTE, forca: 0.42, y0: 0, alcance: 6, passo: 6 },
@@ -37,7 +39,7 @@ vNoMundo = (modelMatrix * pNoMundo).xyz;`);
 const LAVA = `#include <emissivemap_fragment>
 vec3 nM = inverseTransformDirection(nonPerturbedNormal, viewMatrix); float alto = max(vNoMundo.y - uLavagem.x, 0.0), lavado = exp(-alto / uLavagem.y) * (1.0 - 0.85 * smoothstep(0.2, 0.8, nM.y));
 if (uLavagem.z > 0.0 && abs(nM.y) > 0.7) lavado *= 0.7; else if (uLavagem.z > 0.0) { float s = abs(nM.x) > abs(nM.z) ? vNoMundo.z : vNoMundo.x, d = abs(fract(s / uLavagem.z) - 0.5) * uLavagem.z; lavado *= 0.35 + 0.65 / (1.0 + pow(d / (0.7 + 0.32 * alto), 2.0)); }
-totalEmissiveRadiance += diffuseColor.rgb * uLuz * lavado;`;
+totalEmissiveRadiance += diffuseColor.rgb * mix(vec3(1.0), vec3(${NA_LAJE.map((c) => c.toFixed(2)).join(', ')}) * uLuz.x / uLuz, smoothstep(0.2, 0.8, nM.y)) * uLuz * lavado;`;
 const REFLETE = `#include <emissivemap_fragment>
 vec3 nM = inverseTransformDirection(normal, viewMatrix), vM = normalize(cameraPosition - vNoMundo), f0 = mix(vec3(0.04), diffuseColor.rgb, metalnessFactor);
 float a2 = pow(max(roughnessFactor, 0.3), 4.0);
@@ -62,14 +64,14 @@ function comLuz(base, trecho, cor, lavagem, refletores = null) {
 }
 
 /* Multiplica o chão que já está desenhado, então a pedra continua pedra debaixo da luz. */
-const somaNoChao = (nome, ganho, forma) => new THREE.ShaderMaterial({
+const somaNoChao = (nome, cor, ganho, forma, beira = cor) => new THREE.ShaderMaterial({
   name: nome, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8,
-  blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.OneFactor, uniforms: { uLuz: { value: new THREE.Vector3(1, 0.62, 0.3).multiplyScalar(ganho) } },
+  blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.OneFactor, uniforms: { uLuz: { value: new THREE.Vector3(...cor).multiplyScalar(ganho) }, uBeira: { value: new THREE.Vector3(...beira).multiplyScalar(ganho) } },
   vertexShader: `varying vec2 vP; varying vec2 vMeio;
 void main(){ vMeio = 0.5 * vec2(length(instanceMatrix[0].xyz), length(instanceMatrix[2].xyz)); vP = position.xz * 2.0 * vMeio; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }`,
-  fragmentShader: `uniform vec3 uLuz; varying vec2 vP; varying vec2 vMeio;
+  fragmentShader: `uniform vec3 uLuz, uBeira; varying vec2 vP; varying vec2 vMeio;
 void main(){ ${forma}
-  gl_FragColor = vec4(1.0 + uLuz * luz, 1.0);
+  gl_FragColor = vec4(1.0 + mix(uBeira, uLuz, smoothstep(0.03, 0.25, luz)) * luz, 1.0);
   #include <colorspace_fragment>
   gl_FragColor.rgb -= 1.0;
 }`,
@@ -83,10 +85,10 @@ function manchas(nome, mat, lugares) {
   malha.name = nome; malha.userData.nonSolidSurface = true; malha.computeBoundingSphere();
   return { malha, desfaz() { malha.removeFromParent(); geo.dispose(); mat.dispose(); malha.dispose(); } };
 }
-const pocas = (postes, alturaEm) => manchas('hd-pocas-de-luz', somaNoChao('hd-poca-de-luz', POSTE.ganho, DO_POSTE), postes.map(({ x, z, ang }) => {
+const pocas = (postes, alturaEm) => manchas('hd-pocas-de-luz', somaNoChao('hd-poca-de-luz', NO_CHAO, POSTE.ganho, DO_POSTE, NA_BEIRA), postes.map(({ x, z, ang }) => {
   const px = x + Math.cos(ang) * POSTE.braco, pz = z - Math.sin(ang) * POSTE.braco; return { x: px, y: alturaEm(px, pz), z: pz, ang: 0, larg: POSTE.raio * 2, fundo: POSTE.raio * 2 };
 }));
-const fitas = (muros) => manchas('hd-fitas-de-luz', somaNoChao('hd-fita-de-luz', FITA.ganho, DA_FITA), muros.map((c) => ({
+const fitas = (muros) => manchas('hd-fitas-de-luz', somaNoChao('hd-fita-de-luz', [1, 0.62, 0.3], FITA.ganho, DA_FITA), muros.map((c) => ({
   x: (c.x0 + c.x1) / 2, y: c.y0, z: (c.z0 + c.z1) / 2, ang: c.giro?.ang || 0, larg: c.x1 - c.x0 + FITA.sobra * 2, fundo: c.z1 - c.z0 + FITA.sobra * 2,
 })));
 
