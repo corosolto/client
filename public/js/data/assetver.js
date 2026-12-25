@@ -1143,7 +1143,7 @@ export const ASSET_REV = Object.freeze({
   "models/anims/palhacomal/walk.glb": "411e850905",
   "models/anims/palhacomal/walk1h.glb": "f9fc9700cf",
   "models/anims/palhacomal/walkfire.glb": "2b61fc6977",
-  "models/anims/porte-curto.glb": "71e8857665",
+  "models/anims/porte-curto.glb": "c419ee93f9",
   "models/anims/porte.glb": "ed4785afda",
   "models/anims/proerd.glb": "e7c1d8f68a",
   "models/anims/proerd/crouch.glb": "0b94b0afe8",

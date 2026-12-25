@@ -10,7 +10,9 @@
      2,7 cm do eixo; na prancha são 11 px, 2,2 cm. Sem luneta vale o corte de PT11, 9 cm, aqui somando altura e lado.
    - AL2 rosto na arma. A luneta não entra nele: da lente direita dos óculos (437,215) à ocular são 28 px, 5,5 cm; com a coronha onde a da AK fica, a
      da SVD entrava 1,5; corte no meio, 2. Sem luneta, o corte de PT11: rosto a no máximo 3 cm da arma.
-   - AL3 coronha no ombro, com os cortes de PT28 (0 a 6,8 cm à frente da junta) e de PT23 (para dentro dela, cano a no máximo 3,5° do reto).
+   - AL3 coronha no ombro, com os cortes de PT28 (0 a 6,8 cm à frente da junta) e de PT23 (para dentro dela, cano a no máximo 3,5° do reto). A M92 não
+     tem coronha (public/img/weapons/m92.webp): a traseira dela pode ir além dos 6,8 cm o que falta para a mão do gatilho ficar onde a da AK fica.
+     Agachado o tronco é o de quem mira em pé (PT40), então a coronha não anda no ombro mais que o salto de PT9, 1 cm.
    - AL4 as duas mãos na arma parado, andando, correndo e mirando, com o corte de PT4: ponta de dedo a no máximo 3 cm.
    - AL5 o corpo remoto, que não sabe se o outro mira, fica com o olho na linha de visada (AL1) mesmo sem alvo.
    - AL6 83 ms depois do tiro andando e correndo, o olho a no máximo 9 cm (PT15).
@@ -21,10 +23,10 @@
      sobravam 26% na G3), não pula na troca de dono (1 cm, PT9) e não cai por dentro da arma: na P90 ele entra por cima e, largado na batida da AK,
      tinha 15,8 cm de arma embaixo, contra 2,4 na UZI, que o guarda dentro do punho; corte no meio, 9. Sem carregador solto: quem recarrega por bala, por pente de lâmina ou por fita.
    - AL11 a esquerda no carregador: as cinco pontas de dedo a no máximo 3 cm dele (PT4), e o antebraço não some no peito: o eixo dele entra no máximo
-     4 cm, o raio do antebraço do mandrake (mediana dos vértices, 3,4 a 4,5). Na Famas, sem dizer para onde vai o cotovelo, entrava 10. */
+     4 cm, o raio do antebraço do mandrake (mediana dos vértices, 3,4 a 4,5). Na Famas, com a arma parada no ombro durante a recarga, entra 9,3. */
 import fs from 'node:fs'; import { escolheMutante, monta, medidas, placar, G, DT } from './lib/porte-corpo.mjs';
 import { recarregaMedindo } from './lib/porte-pente-medido.mjs'; import { WEAPONS } from '../../public/js/data/weapons.js'; import { PUNHOS } from '../../public/js/data/punhos.js'; import { ONE_HANDED } from '../../public/js/weapons.js';
-const PORTE = 'js/porte3p.js', ENCAIXE = 'js/porte-encaixe.js', GLB = 'js/glbchars.js', VERSOES = 'js/data/weaponver.js', PENTE = 'js/porte-pente.js', SEM_PENTE = ['shotgun', 'carbine', 'mosin', 'rem700', 'sks', 'lmg'];
+const PORTE = 'js/porte3p.js', ENCAIXE = 'js/porte-encaixe.js', GLB = 'js/glbchars.js', VERSOES = 'js/data/weaponver.js', PENTE = 'js/porte-pente.js', SEM_CORONHA = ['m92'], SEM_PENTE = ['shotgun', 'carbine', 'mosin', 'rem700', 'sks', 'lmg'];
 // o quinto campo é a arma em que o mutante aparece
 const mutante = escolheMutante({
   'so-a-ak': ['AL1', PORTE, "&& !ONE_HANDED.has(arma) && (TODOS", "&& arma === 'ak' && (TODOS", 'mp5'],
@@ -32,7 +34,7 @@ const mutante = escolheMutante({
   'olho-ao-lado': ['AL1', ENCAIXE, 'PARA_O_OLHO = 0.04', 'PARA_O_OLHO = 0', 'awp'],
   'luneta-na-testa': ['AL1', ENCAIXE, 'ak.mira - ak.punho[1] - p.mira + p.punho[1]', '0', 'm400'],
   'ocular-no-rosto': ['AL2', ENCAIXE, 'OCULAR_DA_SOLEIRA = 0.275', 'OCULAR_DA_SOLEIRA = 0', 'svd'],
-  'coronha-da-ak': ['AL3', ENCAIXE, 'sempre: V(0, 0, p.punho[2] - p.coronha - ak.punho[2] + ak.coronha)', 'sempre: V(0, 0, 0)', 'g3sg1'],
+  'coronha-da-ak': ['AL3', ENCAIXE, 'sempre: V(0, 0, p.punho[2] - p.coronha - ak.punho[2] + ak.coronha + (DO_PEITO[arma] || 0))', 'sempre: V(0, 0, 0)', 'g3sg1'],
   'agachado-empurrado': ['AL3', GLB, ' * (1 - (this.porte?.kMira || 0));\n      if (t.palmLocal', ';\n      if (t.palmLocal', 'sks'],
   'punho-da-ak': ['AL4', PORTE, '(this.encaixe?.punho || PUNHO)', '(PUNHO)', 'awp'],
   'remoto-baixo': ['AL5', PORTE, '|| !!c.miraDesconhecida;', ';', 'awp'],
@@ -43,7 +45,7 @@ const mutante = escolheMutante({
   'meio-pente': ['AL10', PENTE, 'if (!baixo.length ||', 'if (!baixo.length || alto.length ||', 'g3'],
   'cai-pela-arma': ['AL10', ENCAIXE, 'batidas: { ...BATIDAS, cai: 1.72 }', 'batidas: BATIDAS', 'p90'],
   'mao-no-pente-da-ak': ['AL11', ENCAIXE, 'v + p.meio[i])', 'v + MEIO_AK[i])', 'famas'],
-  'cotovelo-no-peito': ['AL11', PORTE, 'if (pele) {', 'if (false) {', 'famas'],
+  'cotovelo-no-peito': ['AL11', ENCAIXE, 'PARA_O_MEIO = [0.8, 0, 0.45]', 'PARA_O_MEIO = [0, 0, 0]', 'famas'],
   'glb-novo': ['AL9', VERSOES, '"awp": "', '"awp": "0', 'awp'],
 }, [[]]);
 const { regra, fecha } = placar(), arg = (n) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3), BUSCA = arg('busca') ?? '';
@@ -65,7 +67,8 @@ for (const arma of armas.length ? armas : todas) {
   k.anda(90, 0, { alvo: true }); olha(); maos.push(duas()); for (let i = 0; i < 6; i++) { k.anda(i ? 9 : 60, 1.3, { alvo: true }); olha(); } k.anda(60, 0, { alvo: true }); c.setCrouch(true); k.anda(60, 0, { alvo: true }); olha(); c.setCrouch(false); k.anda(120);
   regra('AL1', pior(l.map((x) => x[0])) <= longe, `${arma}: mirando parado/andando/agachado, o olho está a ${n1(l[0][0])}/${n1(pior(l.slice(1, 7).map((x) => x[0])))}/${n1(l[7][0])} cm ${linha} (≤${longe})`);
   const f = l.map((x) => x[1]); regra('AL2', luneta ? Math.min(...f) >= 2 : pior(f) <= 3, luneta ? `${arma}: a ocular fica a ${n1(Math.min(...f))} cm do rosto (≥2)` : `${arma}: o rosto fica a ${n1(pior(f))} cm da arma (≤3)`);
-  regra('AL3', l.every(([, , z, x, s]) => z >= 0 && z <= 6.8 && x >= 0 && s <= 3.5), `${arma}: a coronha fica de ${n1(Math.min(...l.map((x) => x[2])))} a ${n1(pior(l.map((x) => x[2])))} cm à frente da junta do ombro (0 a 6,8), ${n1(Math.min(...l.map((x) => x[3])))} para dentro (≥0), e o cano a até ${n1(pior(l.map((x) => x[4])))}° do reto (≤3,5)`);
+  const atePunho = ({ punho, coronha }) => 100 * (punho[2] - coronha), corte = 6.8 + (SEM_CORONHA.includes(arma) ? atePunho(PUNHOS.ak) - atePunho(p) : 0);
+  const desce = Math.abs(l[7][2] - l[0][2]); regra('AL3', desce <= 1 && l.every(([, , z, x, s]) => z >= 0 && z <= corte && x >= 0 && s <= 3.5), `${arma}: a coronha fica de ${n1(Math.min(...l.map((x) => x[2])))} a ${n1(pior(l.map((x) => x[2])))} cm à frente da junta do ombro (0 a ${n1(corte)}), ${n1(Math.min(...l.map((x) => x[3])))} para dentro (≥0), anda ${n1(desce)} ao agachar (≤1), e o cano a até ${n1(pior(l.map((x) => x[4])))}° do reto (≤3,5)`);
   regra('AL4', pior(maos) <= 3, `${arma}: ponta de dedo mais longe da arma, parado/andando/correndo/mirando: ${maos.map(n1).join('/')} cm (≤3)`);
   c.miraDesconhecida = true; k.anda(90); const outro = olho(); c.miraDesconhecida = false; k.anda(120); regra('AL5', outro <= longe, `${arma}: no corpo de outro jogador o olho está a ${n1(outro)} cm ${linha} (≤${longe})`);
   const tiro = [1.3, 5.35].map((v) => { k.anda(90, v); c.shoot(); k.anda(5, v); const o = olho(); k.anda(120, v); return o; }); k.anda(150); regra('AL6', pior(tiro) <= 9, `${arma}: 83 ms depois do tiro andando/correndo, o olho está a ${tiro.map(n1).join('/')} cm (≤9)`);
