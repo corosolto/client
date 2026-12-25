@@ -17,9 +17,12 @@
      mediana do elenco era 5,1 e o chupa-cabra tinha a mão 19,9 cm ao lado; EL3 não via, porque qualquer pele da mão perto da arma bastava.
    - EL8 focinho: mirando, a ponta dele não fica mais baixa que parado. O retarget copia o rosto baixo do mandrake, que num lobisomem vira 35° para o
      chão com a boca sobre a arma. Só quem tem focinho comprido e olho atrás dele.
+   - EL10 braço fora do tronco, com a mesma malha e o mesmo corte de BC1 (braco-colete-check.mjs): 2,9 cm e 7,9% da área. Quem ainda passa disso está em AINDA_ENTRA
+     com o medido de hoje: o número não sobe, e quem cabe no corte sai da lista.
    - EL6 quem está fora da lista fica sem postura, e todo nome da lista existe no elenco ou nas skins aprovadas. */
-import fs from 'node:fs'; import { escolheMutante, monta, medidas, placar, G } from './lib/porte-corpo.mjs'; import { armaNoTronco } from './lib/porte-barriga.mjs'; import { PUNHOS } from '../../public/js/data/punhos.js';
-const PORTE = 'js/porte3p.js', GLB = 'js/glbchars.js';
+import fs from 'node:fs'; import { escolheMutante, monta, medidas, placar, G } from './lib/porte-corpo.mjs'; import { armaNoTronco } from './lib/porte-barriga.mjs'; import { bracoNoTronco } from './lib/braco-no-tronco.mjs'; import { PUNHOS } from '../../public/js/data/punhos.js';
+const PORTE = 'js/porte3p.js', GLB = 'js/glbchars.js', ENCAIXE = 'js/porte-encaixe.js';
+const AINDA_ENTRA = { 'barbudo/lula-drip': [9.9, 27], ministro: [8.9, 10], 'roqueiro-mistico-70': [8.1, 14], 'senador/senador-drip': [8, 8], 'capitao/bolsonaro-drip': [7.7, 9], barbudo: [7.6, 22], 'juiz/aljuiz-toga-mandrake': [6.7, 7], 'barbudo/lula-cyborg': [6.4, 8], 'barbudo/lula-mandrake': [6.1, 10], cadequinha: [6, 16], 'capitao-caveira': [5.7, 15], 'pm-arrego': [5.2, 20], sindicato: [4.9, 19], adjim: [4.8, 10], 'muro-de-caco': [4.8, 21], capitao: [4.7, 7], dama: [4.7, 4], 'assombracao-lanhouse': [4.7, 19], rapper: [4.6, 5], 'lobisomem/lobisomem-cyborg': [4.6, 6], vlad: [4.5, 28], professor: [4.4, 5], ancap: [4.1, 13], senador: [4.1, 14], dracula: [4.1, 12], jozo: [4, 4], 'dom-pedro-i': [4, 7], 'chupa-cabra': [3.9, 32], 'mandrake/mandrake-cyborg': [3.8, 3], 'bicho-do-bueiro': [3.7, 6], 'capitao/bolsonaro-cyborg': [3.7, 12], deputado: [3.6, 3], mst: [3.5, 27], corisco: [3.5, 7], 'julia-zanatta/michelle-mandrake': [3.4, 6], 'coelho-pascoa-shopping': [3.4, 14], skatista: [3.1, 6], ostentacao: [3.1, 3], pagodeiro: [3, 2], nanica: [2.5, 12] };   // [cm, % da área]
 // o quinto campo são os corpos em que o mutante aparece
 const mutante = escolheMutante({
   'braco-do-mandrake': ['EL1', PORTE, 'return Math.max(0.01, Math.min(0.06, coronha)) - coronha;', 'return 0;', 'dracula'],
@@ -32,6 +35,8 @@ const mutante = escolheMutante({
   'mao-do-mandrake': ['EL5', GLB, "{ dedos: !skin && def.id === 'mandrake',", '{ dedos: true,', 'professor'],
   'dentro-da-barriga': ['EL7', PORTE, 'this.folga * (1 - this.k)', '0', 'pm-arrego'],
   'palma-do-mandrake': ['EL9', GLB, 'palma: opcoes.dedos ? null : _porte.centroDaPalma(ctrl)', 'palma: null', 'saci'],
+  'ombro-anda-mirando': ['EL1', 'js/porte-braco.js', '(l.apoio || this.ctrl.oneHanded ? 1 : 1 - (this.ctrl.porte?.kMira ?? 0))', '1', 'doutora'],
+  'recarga-no-peito': ['EL10', ENCAIXE, 'peito: PEITO[corpo] ?', 'peito: false ?', 'lobisomem'],
   'todos-entram': ['EL6', PORTE, '&& (TODOS || ELENCO.has(', '&& (true || ELENCO.has(', 'professor'],
 }, [[]]);
 const { regra, fecha } = placar(), arg = (n) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3), n1 = (x) => x.toFixed(1), pior = (l) => Math.max(...l);
@@ -48,10 +53,10 @@ for (const nome of (arg('corpos') || mutante?.[4])?.split(',') || lista) {
   const pele = (osso) => malhas.flatMap((s) => { const j = s.skeleton.bones.findIndex((b) => b.name === osso), { skinIndex: J, skinWeight: W } = s.geometry.attributes, l = []; if (j >= 0) for (let i = 0; i < J.count; i++) if (['getX', 'getY', 'getZ', 'getW'].some((g) => J[g](i) === j && W[g](i) > 0.5)) l.push([s, i]); return l; });
   const mundo = ([s, i]) => s.getVertexPosition(i, k.V()).applyMatrix4(s.matrixWorld), superficie = k.amostra.filter((_, i) => i % 3 === 0), toca = (l) => { const inv = k.inv(); return Math.min(...l.map((v) => k.perto(k.cm(mundo(v), inv), superficie))); };
   const E = pele('LeftHand').filter((_, i) => i % 2 === 0), D = pele('RightHand').filter((_, i) => i % 2 === 0), H = ['Head', 'headfront', 'head_end'].flatMap(pele), maos = () => Math.max(toca(E), toca(D));
-  const naBarriga = armaNoTronco({ ...m, gun: k.gun, amostra: k.amostra }), fundo = [0, 0, 0], mede = (i) => { fundo[i] = Math.max(fundo[i], naBarriga().fundo); };
+  const naBarriga = armaNoTronco({ ...m, gun: k.gun, amostra: k.amostra }), fundo = [0, 0, 0], mede = (i) => { fundo[i] = Math.max(fundo[i], naBarriga().fundo); }, noTronco = bracoNoTronco(m), braco = [0, 0], poe = () => { for (const l of Object.values(noTronco())) { braco[0] = Math.max(braco[0], l.fundo); braco[1] = Math.max(braco[1], l.area); } };
   // graus da ponta do rosto (o ponto mais à frente) acima do meio da cabeça
   const ponta = () => { const l = H.map(mundo), m = l.reduce((a, p) => a.add(p), k.V()).divideScalar(l.length), f = l.reduce((a, p) => (p.z > a.z ? p : a), l[0]); return Math.atan2(f.y - m.y, f.z - m.z) * G; };
-  k.anda(150); const t = [maos()], altivo = FOCINHO.includes(nome) && ponta(); mede(0); k.anda(90, 5.35); t.push(maos()); for (let i = 0; i < 4; i++) { k.anda(9, 5.35); mede(1); } k.anda(120); k.anda(90, 0, { alvo: true }); t.push(maos());
+  k.anda(150); poe(); const t = [maos()], altivo = FOCINHO.includes(nome) && ponta(); mede(0); k.anda(90, 5.35); t.push(maos()); for (let i = 0; i < 4; i++) { k.anda(9, 5.35); mede(1); if (i % 2) poe(); } k.anda(120); k.anda(90, 0, { alvo: true }); poe(); t.push(maos());
   if (altivo !== false) { const f = ponta(); anota('EL8', nome, f >= altivo, `ponta a ${n1(f)}° mirando, ${n1(altivo)}° parado`); }
   const o = k.cm(k.lugar('RightArm')), z = 100 * PUNHO_AK.coronha - o.z, x = 100 * PUNHO_AK.punho[0] - o.x, reto = Math.abs(k.sobe());
   anota('EL1', nome, z >= 0 && z <= 6.8 && x >= 0 && reto <= 3.5, `${n1(z)} cm à frente, ${n1(x)} para dentro, ${n1(reto)}°`);
@@ -65,14 +70,15 @@ for (const nome of (arg('corpos') || mutante?.[4])?.split(',') || lista) {
     const ys = l.map((v) => v.y).sort((a, b) => a - b), no = (ys[Math.floor(ys.length * 0.02)] + ys[Math.floor(ys.length * 0.98)]) / 2, palma = l.filter((v) => v.y < no), meio = palma.reduce((a, v) => a.add(v), k.V()).divideScalar(palma.length);
     const longe = meio.distanceTo(h.worldToLocal(k.gun.localToWorld(k.V(...PUNHO_AK.punho).divideScalar(k.gun.scale.x))).multiplyScalar(cm)); anota('EL9', nome, longe <= 4, `${n1(longe)} cm`); }
   anota('EL3', nome, pior(t) <= 3, `${t.map(n1).join('/')} cm`);
-  k.anda(90); const pega = k.naMao(), R = 2.5; let gira = 0, pente = Infinity; c.reload(R); for (let i = 0; i < 25; i++) { k.anda(6); if (i > 2 && i < 22) gira = Math.max(gira, k.naMao().angleTo(pega) * G); if (i === 8) pente = toca(E); if (i % 6 === 5) mede(2); } k.anda(20); const fim = toca(E);
+  k.anda(90); const pega = k.naMao(), R = 2.5; let gira = 0, pente = Infinity; c.reload(R); for (let i = 0; i < 25; i++) { k.anda(6); if (i > 2 && i < 22) gira = Math.max(gira, k.naMao().angleTo(pega) * G); if (i === 8) pente = toca(E); if (i % 6 === 5) mede(2); if (i % 3 === 1) poe(); } k.anda(20); const fim = toca(E);
   anota('EL4', nome, gira <= 3 && pente <= 3 && fim <= 3, `gira ${n1(gira)}°, carregador a ${n1(pente)} cm, guarda-mão a ${n1(fim)} cm`);
   anota('EL7', nome, pior(fundo) <= 3, `${fundo.map(n1).join('/')} cm`);
+  const [cm, area] = braco, cabe = cm <= 2.9 && area <= 7.9, resta = AINDA_ENTRA[nome]; anota('EL10', nome, resta ? !cabe && cm <= resta[0] && area <= resta[1] : cabe, `${n1(cm)} cm, ${n1(area)}% da área${resta ? cabe ? ', já cabe: tire de AINDA_ENTRA' : `, até ${resta.join(' cm e ')}% em AINDA_ENTRA` : ''}`);
   const alvos = malhas.reduce((n, s) => n + Object.keys(s.morphTargetDictionary || {}).filter((q) => /^(mao|pente)_|^gatilho$/.test(q)).length, 0), quer = nome === 'mandrake' ? 4 : 0;
   anota('EL5', nome, alvos === quer, `${alvos} alvos na mão, pede ${quer}`);
 }
 if (!BUSCA) { const fora = [], errados = lista.filter((x) => !existe.includes(x)); for (const nome of existe.filter((x) => !lista.includes(x) && (!mutante || x === 'esbirro'))) if ((await monta('', { ...parte(nome), arma, mutante })).c.porte) fora.push(nome);
   anota('EL6', 'lista', !fora.length && !errados.length, `${lista.length} corpos na lista${errados.length ? `, sem personagem: ${errados.join(', ')}` : ''}${fora.length ? `; COM postura fora dela: ${fora.join(', ')}` : ''}`); }
-const DIZ = { EL1: 'coronha no ombro (0 a 6,8 cm, para dentro, ≤3,5°)', EL2: 'rosto na arma (≤3 cm), mira na altura da cabeça, nada do rosto dentro dela', EL3: 'mãos na arma parado/correndo/mirando (≤3 cm)', EL4: 'recarga (≤3°, ≤3 cm, ≤3 cm)', EL5: 'malha da mão', EL6: 'lista', EL8: 'focinho erguido mirando', EL9: 'punho no meio da palma (≤4 cm)', EL7: 'arma fora do tronco parado/correndo/recarregando (≤3 cm)' };
+const DIZ = { EL1: 'coronha no ombro (0 a 6,8 cm, para dentro, ≤3,5°)', EL2: 'rosto na arma (≤3 cm), mira na altura da cabeça, nada do rosto dentro dela', EL3: 'mãos na arma parado/correndo/mirando (≤3 cm)', EL4: 'recarga (≤3°, ≤3 cm, ≤3 cm)', EL5: 'malha da mão', EL6: 'lista', EL8: 'focinho erguido mirando', EL9: 'punho no meio da palma (≤4 cm)', EL7: 'arma fora do tronco parado/correndo/recarregando (≤3 cm)', EL10: `braço fora do tronco (≤2,9 cm, ≤7,9%; ${Object.keys(AINDA_ENTRA).length} em AINDA_ENTRA)` };
 for (const r of Object.keys(soma).sort()) { const l = falhou.get(r) || []; regra(r, !l.length, `${DIZ[r]}: ${soma[r].length - l.length} de ${soma[r].length}${l.length ? `; fora: ${l.join('; ')}` : soma[r].length === 1 ? `; ${soma[r][0]}` : ''}`); }
 fecha();
