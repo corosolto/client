@@ -8,7 +8,8 @@ globalThis.window = { location: { search: QS } };
 const THREE = await import('three');
 const RIG_URL = new URL('../../public/js/springs.js', import.meta.url);
 const VM_URL = new URL('../../public/js/authoredvm.js', import.meta.url);
-const FONTES = { rig: await readFile(RIG_URL, 'utf8'), vm: await readFile(VM_URL, 'utf8') };
+const FONTES = { rig: await readFile(RIG_URL, 'utf8'), vm: await readFile(VM_URL, 'utf8'),
+  movimento: await readFile(new URL('../../public/js/movimento.js', import.meta.url), 'utf8') };
 
 const absolutiza = (fonte, base) => fonte.replace(/from '([^']+)'/g, (_, spec) =>
   `from '${spec.startsWith('.') ? new URL(spec, base).href : import.meta.resolve(spec)}'`);
@@ -22,6 +23,8 @@ const CAMERA = new THREE.PerspectiveCamera(58, 1.5, 0.01, 10);
 CAMERA.updateMatrixWorld(true);
 // Fração da LARGURA da tela: piso e teto saem do vídeo de referência (PESO-1P.md).
 const PISO = 0.03, TETO = 0.07;
+// Fração da ALTURA no pulo parado (PESO-1P.md).
+const PULO_PISO = 0.03, PULO_TETO = 0.10;
 const GIRO = { graus: 80, duracao: 0.35 };
 
 function monta(Runtime, weapon) {
@@ -70,6 +73,36 @@ function corre({ Runtime, Rig }, { weapon = 'ak', fps = 60, miraEm = Infinity, e
   return serie;
 }
 
+// Pulo de verdade: impulso e gravidade lidos de movimento.js; a arma só recebe vy e grounded.
+const IMPULSO = Number(/jumpImpulse \?\? ([\d.]+)/.exec(FONTES.movimento)?.[1]);
+const GRAVIDADE = Number(/p\.vel\.y -= ([\d.]+) \* dt/.exec(FONTES.movimento)?.[1]);
+// Espelho de landImpact em movimento.js: o mesmo limiar do som e da poeira do pouso.
+const IMPACTO = 'Math.min(1, Math.max(0, (-p.vel.y - 4) / 10))';
+if (!FONTES.movimento.includes(IMPACTO)) throw new Error('landImpact mudou em movimento.js: atualize `impacto` nesta régua');
+const impacto = (vy) => Math.min(1, Math.max(0, (-vy - 4) / 10));
+if (!(IMPULSO > 0) || !(GRAVIDADE > 0)) throw new Error('impulso ou gravidade do pulo não encontrados em movimento.js');
+function pula({ Runtime, Rig }, { fps = 60, miraEm = Infinity, impulso = IMPULSO, segundos = 2.4 } = {}) {
+  const { vm, mount } = monta(Runtime, 'ak');
+  const rig = new Rig({ bobGain: 0 }), dt = 1 / fps, serie = [];
+  let y = 0, vy = 0, grounded = true, saiu = false;
+  for (let i = 0; i < segundos * fps; i += 1) {
+    const t = (i + 1) * dt;
+    let landImpact = 0;
+    if (!saiu && t >= 0.1) { vy = impulso; grounded = impulso === 0; saiu = true; }
+    if (!grounded) { vy -= GRAVIDADE * dt; y += vy * dt; if (y <= 0) { landImpact = impacto(vy); y = 0; vy = 0; grounded = true; } }
+    const ads = t >= miraEm ? 1 : 0;
+    rig.setAds(ads === 1);
+    rig.update(dt, { speed: 0, grounded, vy, landImpact });
+    vm.setAim('ak', ads);
+    vm.update(dt, { sway: rig, speed: 0, grounded, moving: false, stepPhase: 0 });
+    mount.updateMatrixWorld(true);
+    const boca = BOCA.clone().applyMatrix4(mount.matrixWorld).project(CAMERA);
+    serie.push({ t, vy, grounded, y: (boca.y - BOCA.clone().project(CAMERA).y) / 2,
+      pose: [...mount.position.toArray(), mount.rotation.x, mount.rotation.y, mount.rotation.z] });
+  }
+  return serie;
+}
+
 const pico = (serie, k) => serie.reduce((m, q) => (Math.abs(q[k]) > Math.abs(m) ? q[k] : m), 0);
 const pct = (v) => `${(v * 100).toFixed(2)}%`;
 
@@ -99,6 +132,28 @@ function audita(codigo) {
   const outra = corre(codigo, { weapon: 'deagle' });
   check('so-arma-com-peso', outra.every((q) => q.punho === 0),
     'a deagle não está em `PUNHO_1P` e se moveu mesmo assim');
+
+  // Frações da ALTURA da tela. Subindo a arma fica para baixo, caindo flutua, pousando afunda.
+  const salto = pula(codigo), pouso = salto.findIndex((q, i) => i > 0 && q.grounded && !salto[i - 1].grounded);
+  const subindo = Math.min(...salto.filter((q) => !q.grounded && q.vy > 0).map((q) => q.y));
+  const caindo = Math.max(...salto.filter((q) => !q.grounded && q.vy < 0).map((q) => q.y));
+  const tranco = Math.min(...salto.slice(pouso).map((q) => q.y));
+  check('pulo-afunda-a-arma', subindo <= -PULO_PISO && subindo >= -PULO_TETO,
+    `subindo a boca foi a ${pct(subindo)} da altura; esperado de -${pct(PULO_TETO)} a -${pct(PULO_PISO)}. Zero = o rig não recebeu vy`);
+  check('queda-solta-a-arma', caindo >= PULO_PISO / 2 && caindo <= PULO_TETO,
+    `caindo a boca foi a ${pct(caindo)}; esperado de ${pct(PULO_PISO / 2)} a ${pct(PULO_TETO)}`);
+  check('pouso-da-tranco', tranco <= -PULO_PISO && tranco >= -PULO_TETO,
+    `no pouso a boca foi a ${pct(tranco)}; esperado de -${pct(PULO_TETO)} a -${pct(PULO_PISO)}`);
+  const resto = Math.max(...salto.slice(pouso).filter((q) => q.t > salto[pouso].t + 1).map((q) => Math.abs(q.y)));
+  check('pouso-assenta', resto < 0.002, `1 s depois do pouso a boca ainda está a ${pct(resto)} (teto 0,20%)`);
+  const trancoA = (fps) => { const v = pula(codigo, { fps }); return Math.min(...v.filter((q) => q.grounded).map((q) => q.y)); };
+  const t30 = trancoA(30), t144 = trancoA(144);
+  check('pouso-independe-do-fps', Math.abs(t30 - t144) <= Math.abs(t144) * 0.15 && t144 !== 0,
+    `tranco a 30 fps=${pct(t30)} e a 144 fps=${pct(t144)}: diferença acima de 15%`);
+  const noAr = pula(codigo, { miraEm: 0.3 }).filter((q) => q.t >= 0.3);
+  const noChao = pula(codigo, { miraEm: 0.3, impulso: 0 }).filter((q) => q.t >= 0.3);
+  check('mira-cheia-zero-no-ar', noAr.every((q, i) => q.pose.every((v, k) => v === noChao[i].pose[k])),
+    'mirar durante o pulo tem de dar a pose de quem está no chão, bit a bit');
   return { ok: checks.every((c) => c.ok), checks };
 }
 
@@ -115,10 +170,14 @@ globalThis.window = { location: { search: QS } };
 if (process.argv.includes('--mutantes')) {
   const mutacoes = [
     ['peso-mudo', 'vm', 'if (VM_PESO && punho) {', 'if (false && punho) {', 'giro-atrasa-o-cano'],
-    ['peso-sem-ads', 'vm', '_pesoEuler.set((sway?.lagPitch?.value || 0) * hip, (sway?.lagYaw?.value || 0) * hip, 0)', '_pesoEuler.set((sway?.lagPitch?.value || 0), (sway?.lagYaw?.value || 0), 0)', 'mira-cheia-zero'],
+    ['peso-sem-ads', 'vm', '(sway?.lagYaw?.value || 0) * hip', '(sway?.lagYaw?.value || 0)', 'mira-cheia-zero'],
     ['pivo-na-camera', 'vm', '_pivot.fromArray(punho)', '_pivot.set(0, 0, 0)', 'punho-e-o-pivo'],
     ['cano-na-frente', 'rig', 'this.lagYaw.target = -', 'this.lagYaw.target = ', 'giro-atrasa-o-cano'],
     ['mola-travada', 'rig', 'this.lagYaw.step(dt);', '', 'giro-atrasa-o-cano'],
+    ['ar-mudo', 'vm', ' + (sway?.airPitch?.value || 0)', '', 'pulo-afunda-a-arma'],
+    ['ar-sem-ads', 'vm', '(sway?.airY?.value || 0) * hip', '(sway?.airY?.value || 0)', 'mira-cheia-zero-no-ar'],
+    ['pouso-sem-tranco', 'rig', 's.landImpact > 0', 'false', 'pouso-da-tranco'],
+    ['ar-invertido', 'rig', 'this.airPitch.target = -vy', 'this.airPitch.target = vy', 'pulo-afunda-a-arma'],
     ['giro-por-quadro', 'rig', 'atraso(look * rate)', 'atraso(look * 60)', 'independe-do-fps'],
   ];
   result.mutations = [];

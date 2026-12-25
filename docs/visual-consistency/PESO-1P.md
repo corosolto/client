@@ -25,7 +25,21 @@ segue o eixo da câmera e não muda.
 | Mola | 3,2 Hz, amortecimento 0,55 | Assenta em menos de 1,15 s, cobrado por `volta-ao-repouso` |
 | Punho | (0,80; -0,68; -0,66) | Osso `handR_metarig` da `gold#ak` em repouso, lido no jogo |
 
-`?vmpeso=0` desliga o efeito para comparar.
+## Pulo e queda
+
+Antes, o pulo inteiro movia a boca 0,0000 em NDC: a arma ficava parada na tela. Agora ela
+fica para baixo na subida, flutua na descida e afunda no pouso. O tranco usa o
+`landImpact` de `movimento.js`, o mesmo valor do som e da poeira, e por isso degrau e
+rampa não disparam nada. Na mira cheia o efeito é zero, bit a bit.
+
+| Número | Valor | De onde vem |
+|---|---|---|
+| Faixa na tela | 3% a 10% da altura | Piso: o mesmo do giro. Teto: escolha nossa, bem abaixo dos 28% que a boca percorre no vídeo da Higgsfield entre 1,00 s e 1,25 s (y=225 a y=150 em 270), porque lá é um salto de prédio |
+| Deslocamento e giro por m/s | 0,0068 e 0,0095 rad | Um terço abaixo da primeira versão: o crítico cego (25/12/2026) achou que pulos seguidos cansariam |
+| Tranco | 1,9 e 2,6 × (1 + 2,5 × `landImpact`) | Escolhidos para cair na faixa; quem cobra é a régua |
+| Mola | 3,6 Hz, amortecimento 0,50 | Assenta em menos de 1 s, cobrado por `pouso-assenta` |
+
+`?vmpeso=0` desliga os dois efeitos para comparar.
 
 ## Régua
 

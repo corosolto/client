@@ -5392,7 +5392,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     this.vm.rig.setAds(adsWant === 1);
     const rg = this.vm.rig.update(dt, {
       speed: sp, grounded: p.grounded !== false, crouch: p.crouchF > 0.5,
-      lookDX: dYaw, lookDY: -dPit,
+      lookDX: dYaw, lookDY: -dPit, vy: p.vel.y, landImpact,
     });
     // POSE DE ADS (G3-R1). O autorado alinha o pacote e o offset de foco da config
     // libera a cruz; o tiro segue o eixo da câmera, não a malha da arma.
