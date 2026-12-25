@@ -12,6 +12,7 @@ import { SHARED_VER } from './data/vmsharedver.js';
 import { attachMintWeapon, mintPointWorld, mintPointScene } from './vmweapon.js';
 import { attachGoldenBarrel } from './golden-barrel.js';
 import { aplainarFaces, limparMaterial, limparTexturas, mostrarPecaDeRecarga } from './vm-retoque.js';
+export { limparTexturas };
 import { VmRecoil } from './vmrecoil.js';
 import { weaponCFG } from './weapons.js';
 import { applyTeamHandMaterial, refreshTeamHands, handLayoutOfMesh, registrarRelevoDaMao } from './vmhands.js';
