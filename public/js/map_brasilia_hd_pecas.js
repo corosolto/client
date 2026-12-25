@@ -22,6 +22,18 @@ export const MANCHA = 'models/brasilia-hd/kit/chao-mancha.webp', CEU_ASSADO = 'm
 const LADRILHO = { 'espaco-lucio-costa': { marmore: 7 }, 'casa-cha': { marmore: 7 }, congresso: { granito: 4, marmore: 14 } };
 const VELHAS = new Set(['congresso', 'stf', 'planalto', 'pombal', 'museu-cidade', 'panteao', 'espaco-lucio-costa', 'casa-cha', 'mastro', 'pira', 'banco', 'barreira', 'canteiro', 'guarita']);
 
+/* A placa da cúpula côncava dá a volta nela: pela caixa, o ladrilho trocava de lado a cada diagonal e saía torto. */
+function placaNaCuia(geo, matriz, { x, z, base, pe, raio, alto, voltas, metros }) {
+  const { position: p, normal: n, uv, idade } = geo.attributes, P = new THREE.Vector3(), N = new THREE.Vector3();
+  for (let k = 0; k < p.count; k++) {
+    P.fromBufferAttribute(p, k).applyMatrix4(matriz); N.fromBufferAttribute(n, k).transformDirection(matriz);
+    const r = Math.hypot(P.x - x, P.z - z);
+    if (r > raio || P.y < base - 0.05 || (P.y < base + 0.05 && (r > pe + 3 || N.y > 0))) continue;
+    uv.setXY(k, -voltas * Math.atan2(P.z - z, P.x - x) / (2 * Math.PI), Math.hypot(r - pe, P.y - base) / metros); idade.setXYZ(k, alto - P.y, alto - base, 0);
+  }
+}
+const CUIA = { x: 6.5, z: 40, base: 9.5, pe: 9, raio: 23.5, alto: 19.9, voltas: 9, metros: 14 };
+
 export function acerta(id, cena) {
   cena.updateMatrixWorld(true);
   cena.traverse((o) => {
@@ -29,6 +41,7 @@ export function acerta(id, cena) {
     if (VELHAS.has(id) && PEDRA_VELHA.has(o.material.name)) medeParede(o.geometry, o.matrixWorld);
     if (VIDRACA.has(o.material.name)) numeraVidros(o.geometry);
     if (metros) uvEmMetros(o.geometry, metros, o.matrixWorld);
+    if (id === 'congresso' && o.material.name === 'marmore') placaNaCuia(o.geometry, o.matrixWorld, CUIA);
     /* Carta de árvore com a normal para o lado pega sol de um lado só e risca o meio da copa. */
     if (o.material.name === 'mata-longe') { const n = o.geometry.attributes.position.count, cima = new Float32Array(n * 3); for (let k = 1; k < cima.length; k += 3) cima[k] = 1; o.geometry.setAttribute('normal', new THREE.BufferAttribute(cima, 3)); }
   });

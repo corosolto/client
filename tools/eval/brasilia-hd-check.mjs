@@ -13,7 +13,7 @@
  *   C11 longas    linhas de tiro livres acima de 120 m entre pontos andáveis a cada 3 m
  *   C12 mastros   mastro e pano de cada bandeira não atravessam o teto
  *   C13 salões    o remendo do vidro, do piso polido, da calçada torta, da folha, da grama e da pedra velha pega no shader do Three da casa, e o relevo do kit fica do lado certo
- *   C14 ladrilho  pedra das peças prontas sem textura esticada: até 10% da área com um lado 2x o outro
+ *   C14 ladrilho  pedra das peças prontas sem textura esticada (até 10% da área com um lado 2x o outro) e placas da cuia do Congresso em fiadas de nível
  *   C15 espalhar  cinco bandeiras, nenhuma com a rota do centro como a mais próxima
  *   C16 anel      o corpo cabe no mastro e em quase todo o anel de captura, no mesmo nível
  *   C17 entradas  dá para chegar reto ao mastro por dois rumos a 90 graus ou mais um do outro
@@ -52,7 +52,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { THREE, MAPS, initTextures, bootGame } from './harness.mjs';
 import { saloes } from '../../public/js/map_brasilia_hd_saloes.js';
 import { luzesDaNoite } from '../../public/js/map_brasilia_hd_noite.js';
-import { comGramado, comPedraTorta } from '../../public/js/map_brasilia_hd_chao.js';
+import { comGramado, comPedraTorta, uvEmMetros } from '../../public/js/map_brasilia_hd_chao.js';
 import { acerta, bordaMacia, kitDeMateriais, numeraVidros, semBrilho, semClarao } from '../../public/js/map_brasilia_hd_pecas.js';
 import { comIdade, medeParede } from '../../public/js/map_brasilia_hd_idade.js';
 import { caixasDeSebe, postosDoCinturao } from '../../public/js/map_brasilia_hd_postos.js';
@@ -72,7 +72,7 @@ const SOLTOS = ['muro-granito', 'canteiro', 'barreira', 'banco', 'barraca'], ESC
 const PONTOS_DE_LUZ = 1500; const TETO_CHAMADAS = 60, TETO_TRIANGULOS = 60000, DT = 1 / 60;
 const MUTANTES = {
   'lugar-deslocado': 'C1', 'giro-trocado': 'C1', 'escada-fechada': 'C2', 'nascer-preso': 'C2', 'rota-esticada': 'C3', 'bandeira-deslocada': 'C3',
-  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9', 'bandeiras-no-eixo': 'C10', 'muros-no-chao': 'C11', 'mastro-inteiro': 'C12', 'three-trocado': 'C13', 'relevo-avesso': 'C13', 'pedra-esticada': 'C14', 'bandeira-no-pombal': 'C15', 'bandeira-a-menos': 'C15', 'bandeira-no-canteiro': 'C16', 'salao-fechado': 'C17', 'nomes-compridos': 'C18', 'hora-por-cliente': 'C19', 'franja-ligada': 'C20', 'noite-apagada': 'C21', 'biombo-avesso': 'C22', 'material-renomeado': 'C23', 'textura-perdida': 'C23', 'muros-em-fila': 'C24', 'canteiros-em-fila': 'C24', 'muro-na-rua': 'C25', 'cinturao-aberto': 'C26', 'ceu-atrasado': 'C27', 'serra-parada': 'C28', 'sebe-esquecida': 'C29', 'luz-velha': 'C30',
+  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9', 'bandeiras-no-eixo': 'C10', 'muros-no-chao': 'C11', 'mastro-inteiro': 'C12', 'three-trocado': 'C13', 'relevo-avesso': 'C13', 'pedra-esticada': 'C14', 'placa-torta': 'C14', 'bandeira-no-pombal': 'C15', 'bandeira-a-menos': 'C15', 'bandeira-no-canteiro': 'C16', 'salao-fechado': 'C17', 'nomes-compridos': 'C18', 'hora-por-cliente': 'C19', 'franja-ligada': 'C20', 'noite-apagada': 'C21', 'biombo-avesso': 'C22', 'material-renomeado': 'C23', 'textura-perdida': 'C23', 'muros-em-fila': 'C24', 'canteiros-em-fila': 'C24', 'muro-na-rua': 'C25', 'cinturao-aberto': 'C26', 'ceu-atrasado': 'C27', 'serra-parada': 'C28', 'sebe-esquecida': 'C29', 'luz-velha': 'C30',
 };
 const MUTANTE = (process.argv.find((a) => a.startsWith('--mutante=')) || '').slice(10);
 if (MUTANTE && !MUTANTES[MUTANTE]) { console.error(`mutante desconhecido: ${MUTANTE}`); process.exit(2); }
@@ -417,7 +417,7 @@ pegou.lavagem = /\* uLuz \* lavado/.test(parede); pegou.janela = /\* acesa \*/.t
 cobra('C13', Object.values(pegou).every(Boolean), `remendos que não pegaram: ${Object.keys(pegou).filter((k) => !pegou[k]).join(', ') || 'nenhum'}`);
 
 /* ---------- C14 ---------- */
-const PEDRA = /^(granito|granito-claro|marmore|marmore-polido)$/, PASTA_HD = new URL('../../public/models/brasilia-hd/', import.meta.url), esticadas = [];
+const PEDRA = /^(granito|granito-claro|marmore|marmore-polido)$/, PASTA_HD = new URL('../../public/models/brasilia-hd/', import.meta.url), esticadas = [], fiadas = new Map();
 await MeshoptDecoder.ready;
 for (const arquivo of readdirSync(PASTA_HD).filter((f) => f.endsWith('.glb'))) {
   const id = arquivo.slice(0, -4), b = readFileSync(new URL(arquivo, PASTA_HD)), leitor = new GLTFLoader(); leitor.setMeshoptDecoder(MeshoptDecoder);
@@ -435,8 +435,17 @@ for (const arquivo of readdirSync(PASTA_HD).filter((f) => f.endsWith('.glb'))) {
     }
   });
   for (const [m, [tudo, ruim]] of Object.entries(soma)) if (ruim / tudo > 0.1) esticadas.push(`${id}/${m} ${(100 * ruim / tudo).toFixed(0)}%`);
+  if (id === 'congresso') cena.traverse((o) => {
+    if (!o.isMesh || o.material.name !== 'marmore') return; if (MUTANTE === 'placa-torta') uvEmMetros(o.geometry, 14, o.matrixWorld);
+    const { position: p, uv } = o.geometry.attributes, V = new THREE.Vector3();
+    for (let k = 0; k < p.count; k++) {
+      V.fromBufferAttribute(p, k).applyMatrix4(o.matrixWorld); const r = Math.hypot(V.x - 6.5, V.z - 40); if (r > 23.5 || V.y < 9.6) continue;
+      const nivel = `${V.y.toFixed(1)} ${r.toFixed(1)}`, f = fiadas.get(nivel) || [Infinity, -Infinity]; fiadas.set(nivel, [Math.min(f[0], uv.getY(k)), Math.max(f[1], uv.getY(k))]);
+    }
+  });
 }
-cobra('C14', !esticadas.length, `pedra esticada: ${esticadas.join(', ') || 'nenhuma'}`);
+const semNivel = [...fiadas].filter(([, [a, b]]) => b - a > 0.02);
+cobra('C14', !esticadas.length && fiadas.size > 10 && !semNivel.length, `pedra esticada: ${esticadas.join(', ') || 'nenhuma'}; ${semNivel.length} de ${fiadas.size} fiadas da cuia fora de nível`);
 
 /* ---------- C15 ---------- */
 const rotas = W.ctfPoints.map((p) => [p.label, rotaDe(p.x, p.z)]);
