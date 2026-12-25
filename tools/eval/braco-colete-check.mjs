@@ -23,7 +23,7 @@ const mutante = escolheMutante({
   'mao-larga-a-arma': ['BC4', CAMADA, 'mao.quaternion.copy(ante.getWorldQuaternion(_q).invert().multiply(_mao));', '', 'ak'],
   'abre-de-uma-vez': ['BC5', CAMADA, 'ABRE_MS = 1.2', 'ABRE_MS = 1e9', 'uzi'],
   'troca-sem-heranca': ['BC5', CAMADA, 'velho?.lados[i]?.abre ?? 0', '0', 'troca'],
-  'arma-no-peito': ['BC2', ENCAIXE, '{ m92: 0.165, uzi: 0.045, p90: 0.04 }', '{}', 'm92'],
+  'arma-no-peito': ['BC2', ENCAIXE, '{ m92: 0.165, uzi: 0.0405, p90: 0.04 }', '{}', 'm92'],
   'recarga-no-ombro': ['BC2', ENCAIXE, 'PARA_O_MEIO = [0.8, 0, 0.45]', 'PARA_O_MEIO = [0, 0, 0]', 'uzi'],
 });
 const arg = (n) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3), tem = (n) => process.argv.includes(`--${n}`), BUSCA = arg('busca') ?? '', CORPO = arg('corpo') || 'mandrake';

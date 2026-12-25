@@ -7,7 +7,7 @@ import { BATIDAS, PEGA_PENTE, PUXAO_M } from './porte-recarga.js';
 // metros, mirando com luneta: a arma vem para dentro até o olho direito e avança se a ocular fosse entrar no rosto
 const PARA_O_OLHO = 0.04, OCULAR_DA_SOLEIRA = 0.275;
 // metros à frente do ombro: a M92 não tem coronha e a da Uzi é curta; com a traseira no ombro o antebraço entra no peito
-const DO_PEITO = { m92: 0.165, uzi: 0.045, p90: 0.04 };
+const DO_PEITO = { m92: 0.165, uzi: 0.0405, p90: 0.04 };
 // a linha `corre` de PROPRIO (porte3p.js) para a arma curta, que com o giro da AK some atrás das costas de quem joga (AL12)
 const CORRE = { uzi: [[2, 1, -11], [-2, -7, 14]], m92: [[0, -4, 4], [0, 16, 0]] };
 
