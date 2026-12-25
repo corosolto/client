@@ -253,6 +253,9 @@ jobs:
       - name: Rig por transplante encaixa cotovelo e punho, mão sem lâmina (com mutantes)
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: node tools/eval/runner.mjs eval:rigmaos
+      - name: Mira na lente em 1ª pessoa (tiro no retículo, aumento, tempo e mutantes)
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: node tools/eval/runner.mjs eval:miralente
       - name: Personagem do Studio por release fixada, verificação fail-closed, /packs/ e origem R2 (com mutantes)
         if: always()
         run: node tools/eval/runner.mjs eval:studiochar

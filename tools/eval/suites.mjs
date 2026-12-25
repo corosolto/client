@@ -37,6 +37,7 @@ eval:tpcotovelo
 eval:tpquadril180
 eval:tpporte
 eval:camera3p
+eval:miralente
 eval:authored-transition:poses
 eval:lobbypisca
 eval:lobbypegada
@@ -100,7 +101,7 @@ eval:visual-map-contracts mut:flashbang eval:ads1p-public eval:campo-uv eval:ope
 eval:operacao-reset eval:operacao-clock eval:operacao-boarding eval:operacao-npc eval:javaporcos-client-room
 eval:arena-mode eval:lixo eval:lab-publico eval:art-002 eval:emotes-mocap eval:rig-census eval:rede3p
 eval:rigmaos eval:weapon-passe eval:passe eval:cfborda eval:urlassinada eval:tppistola-giro
-eval:bot-combat-loop eval:bot-ceu eval:mutantes-do-diff eval:camera3p eval:lobbypegada eval:portecurto eval:portelongas eval:tpporte eval:look eval:bracocolete eval:porteelenco
+eval:bot-combat-loop eval:bot-ceu eval:mutantes-do-diff eval:camera3p eval:miralente eval:lobbypegada eval:portecurto eval:portelongas eval:tpporte eval:look eval:bracocolete eval:porteelenco
 `);
 
 const JOGO = unicos(semBrowser(DEPLOY).filter((p) => !CORE.includes(p) && !CAROS.includes(p)));
