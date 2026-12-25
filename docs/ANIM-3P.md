@@ -283,7 +283,8 @@ a regra do cano só vale para mirar e atirar.
   a torção do braço se reparte entre ombro, cotovelo e punho: antes caía inteira no ombro, que murchava. A troca de arma
   herda a abertura do corpo velho. Régua: `npm run eval:bracocolete`.
 - **Câmera de quem joga:** só no próprio corpo (`ctrl.proprio`) o braço direito abre alguns graus, para as
-  costas não taparem a arma. Os outros jogadores não veem esse giro.
+  costas não taparem a arma. Os outros jogadores não veem esse giro. Correndo, a Uzi e a M92 têm giro próprio (`CORRE`,
+  em `porte-encaixe.js`): com o da AK elas ficavam atrás das costas. AL12 cobra os pixels na tela.
 - **Carga:** `porte-curto.js`, `porte-granada.js`, `porte-passada.js`, `porte-encaixe.js` e `porte-braco.js` só descem com o mandrake (`carregaPorte`, em
   `glbchars.js`), por causa do teto de requisições de `eval:bootorcamento`; PT38 e PC7 cobram.
 - **Pistola e faca** (`js/porte-curto.js`, só mandrake): as pernas são as do jogo e do quadril para cima entram camadas

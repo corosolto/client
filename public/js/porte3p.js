@@ -178,7 +178,7 @@ export class Porte3P {
   _mostra() {
     const c = this.ctrl; if (!c.proprio || !this._camada) return;
     const livre = (1 - this.kMira) * (1 - this.kRecarga), peso = (nome) => (c.actions[nome]?.isRunning() ? c.actions[nome].getEffectiveWeight() : 0) * livre;
-    this._abre({ baixo: peso('idle_baixo'), corre: peso('sprint_rifle'), mira: this.kMira, recarga: this.kRecarga }, PROPRIO);
+    this._abre({ baixo: peso('idle_baixo'), corre: peso('sprint_rifle'), mira: this.kMira, recarga: this.kRecarga }, this._giros ??= { ...PROPRIO, corre: this.encaixe?.corre || PROPRIO.corre });
   }
 
   // soma ao braço direito os giros da `tabela`, cada linha com o peso dela
