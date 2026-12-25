@@ -20,7 +20,7 @@
  *   C18 nomes     os nomes das bandeiras cabem na faixa do Captura no celular
  *   C19 horas     a sala inteira sorteia a mesma hora pela semente do servidor, todas saem, e a névoa é a do céu medido
  *   C20 franja    toda hora desliga a franja de cor da lente, e o composite lê o valor
- *   C21 noite     hora sem sol acende a luz elétrica, com no máximo duas lâmpadas calculadas por pixel
+ *   C21 noite     hora sem sol acende a luz elétrica, com no máximo duas lâmpadas calculadas por pixel; a luz do poste e a da fachada não pintam de barro o chão na sombra da lua
  *   C22 biombo    o vidro da base é transparente para quem nasce: o ponto de dentro fica do lado das vagas
  *   C23 kit       todo material pedido por uma peça existe no kit, e todo arquivo citado pelo kit está na pasta
  *   C24 horizonte muro escuro e cobertura solta não tapam a vista da praça para o STF, o Planalto e o Congresso
@@ -33,7 +33,7 @@
  *   C31 rente     broto e grama passam no máximo 12 cm da caixa e do chão, a grama falha onde o chão mostra terra, e planta à vista nunca fica fora da lista
  *   C33 palmeira  o tronco inclinado segue no colisor na altura do corpo, cada fronde gira presa na coroa, no desenho e na sombra, e o tronco simples que segura bala não sai de dentro do desenhado
  *   C34 mata      árvore solta vira para a câmera e escolhe a foto dela, a primeira fila só troca de peça, e à noite a mata recebe a luz da cidade
- *   C35 calçada   cada pano de pedra tem giro próprio: em 30 m de praça o mesmo trecho quase não volta igual, e pano vizinho nunca repete o giro; a pedra é miúda e a junta, fina
+ *   C35 calçada   cada pano de pedra tem giro próprio: em 30 m de praça o mesmo trecho quase não volta igual, e pano vizinho nunca repete o giro; a pedra é miúda e a junta, fina; o desenho ainda se lê a 15 m
  *   C36 contato   toda base pousada na calçada tem sombra e terra em volta, numa malha só, sem pairar sobre buraco nem aparecer no piso polido
  *   C37 beiras    asfalto encosta na guia, escada da trincheira tem soleira, anel de captura não passa por buraco e a barreira não tem dobra riscada
  *
@@ -53,17 +53,23 @@
  * e 12,6 graus, cobertura solta de qualquer tipo 37,3% e 31,7%. Rumo a cada grau, na altura do olho.
  * C26 com a fita antiga, de 222 x 218 m: 132 de 11.139 rumos passavam por dois cantos abertos.
  *
+ * Teto do vermelho sobre o azul na luz do chão (C21): meio geométrico entre a que o juiz 6 viu como barro (poste 1/0,3 = 3,3; sombra em
+ * 04-stf (1330, 680, 1420, 700) com 94, 70, 46) e a de hoje (1/0,6 = 1,7). Na laje deitada, a da fachada era 1/0,55 = 1,8.
+ *
  * O teto de C35 é o meio geométrico entre a calçada que o juiz viu virar onda (133 cópias iguais em 30 x 30 m, ladrilho
  * de 2,6 m com o mesmo giro na praça toda) e a de panos girados (6 na pior janela).
  * Pedra e junta saem da própria textura: metros de linha reta por junta cruzada e parte escura dela. Os tetos são o meio entre a
  * calçada de hoje (5,7 cm e 18%) e a que o juiz cego recusou como pedra grande demais (9,1 cm e 28%).
+ * O piso de contraste é o da arte no trecho mais distante que o juiz 6 mediu: 01-congresso (650, 1225, 950, 1255), variação 16,5 sobre
+ * brilho 190,9 = 0,086. A calçada que virava mancha clara dá 0,046 nesta conta e 0,049 na foto dela, 04-stf (450, 650, 800, 720).
+ * Conta: um pixel a 15 m, com o olho a 1,62 m e 70 graus de lente em mil linhas, cobre 2,1 x 19 cm de chão.
  *
  *   node tools/eval/brasilia-hd-check.mjs [--mutante=<nome>]   o mutante sai 0 se a cláusula acendeu */
 import { readFileSync, readdirSync } from 'node:fs';
 import { THREE, MAPS, initTextures, bootGame } from './harness.mjs';
 import { saloes } from '../../public/js/map_brasilia_hd_saloes.js';
 import { luzesDaNoite } from '../../public/js/map_brasilia_hd_noite.js';
-import { comGramado, comAreiaNaJunta, falhaDaGrama, pisoDePedra, uvEmMetros } from '../../public/js/map_brasilia_hd_chao.js';
+import { comGramado, comAreiaNaJunta, falhaDaGrama, pisoDePedra, semFolga, uvEmMetros } from '../../public/js/map_brasilia_hd_chao.js';
 import { acerta, bordaMacia, folhaViva, kitDeMateriais, numeraVidros, semBrilho, semClarao } from '../../public/js/map_brasilia_hd_pecas.js';
 import { comIdade, medeParede } from '../../public/js/map_brasilia_hd_idade.js';
 import { copaVaria } from '../../public/js/map_brasilia_hd_copas.js';
@@ -87,7 +93,7 @@ const SOLTOS = ['muro-granito', 'canteiro', 'barreira', 'banco', 'barraca'], ESC
 const PONTOS_DE_LUZ = 1500; const TETO_CHAMADAS = 60, TETO_TRIANGULOS = 60000, DT = 1 / 60;
 const MUTANTES = {
   'lugar-deslocado': 'C1', 'giro-trocado': 'C1', 'escada-fechada': 'C2', 'nascer-preso': 'C2', 'rota-esticada': 'C3', 'bandeira-deslocada': 'C3',
-  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9', 'bandeiras-no-eixo': 'C10', 'muros-no-chao': 'C11', 'mastro-inteiro': 'C12', 'three-trocado': 'C13', 'relevo-avesso': 'C13', 'nevoa-no-biombo': 'C13', 'pedra-esticada': 'C14', 'placa-torta': 'C14', 'bandeira-no-pombal': 'C15', 'bandeira-a-menos': 'C15', 'bandeira-no-canteiro': 'C16', 'salao-fechado': 'C17', 'nomes-compridos': 'C18', 'hora-por-cliente': 'C19', 'franja-ligada': 'C20', 'noite-apagada': 'C21', 'barreira-no-breu': 'C21', 'biombo-avesso': 'C22', 'material-renomeado': 'C23', 'textura-perdida': 'C23', 'muros-em-fila': 'C24', 'canteiros-em-fila': 'C24', 'muro-na-rua': 'C25', 'cinturao-aberto': 'C26', 'ceu-atrasado': 'C27', 'serra-parada': 'C28', 'sebe-esquecida': 'C29', 'luz-velha': 'C30', 'broto-comprido': 'C31', 'falha-trocada': 'C31', 'tapete-curto': 'C31', 'luz-dobrada': 'C32', 'copa-avessa': 'C33', 'palmeira-torta': 'C33', 'tronco-a-prumo': 'C33', 'tronco-reto': 'C33', 'carta-parada': 'C34', 'mata-apagada': 'C34', 'leque-igual': 'C35', 'leque-miudo': 'C35', 'pedra-grande': 'C35', 'junta-larga': 'C35', 'base-limpa': 'C36', 'contato-no-buraco': 'C36', 'guia-solta': 'C37', 'escada-sem-soleira': 'C37', 'anel-no-buraco': 'C37', 'dobra-riscada': 'C37',
+  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9', 'bandeiras-no-eixo': 'C10', 'muros-no-chao': 'C11', 'mastro-inteiro': 'C12', 'three-trocado': 'C13', 'relevo-avesso': 'C13', 'nevoa-no-biombo': 'C13', 'laje-riscada': 'C13', 'pedra-esticada': 'C14', 'placa-torta': 'C14', 'bandeira-no-pombal': 'C15', 'bandeira-a-menos': 'C15', 'bandeira-no-canteiro': 'C16', 'salao-fechado': 'C17', 'nomes-compridos': 'C18', 'hora-por-cliente': 'C19', 'franja-ligada': 'C20', 'noite-apagada': 'C21', 'barreira-no-breu': 'C21', 'poste-laranja': 'C21', 'laje-de-barro': 'C21', 'biombo-avesso': 'C22', 'material-renomeado': 'C23', 'textura-perdida': 'C23', 'muros-em-fila': 'C24', 'canteiros-em-fila': 'C24', 'muro-na-rua': 'C25', 'cinturao-aberto': 'C26', 'ceu-atrasado': 'C27', 'serra-parada': 'C28', 'sebe-esquecida': 'C29', 'luz-velha': 'C30', 'broto-comprido': 'C31', 'falha-trocada': 'C31', 'tapete-curto': 'C31', 'luz-dobrada': 'C32', 'copa-avessa': 'C33', 'palmeira-torta': 'C33', 'tronco-a-prumo': 'C33', 'tronco-reto': 'C33', 'carta-parada': 'C34', 'mata-apagada': 'C34', 'leque-igual': 'C35', 'leque-miudo': 'C35', 'pedra-grande': 'C35', 'junta-larga': 'C35', 'desenho-apagado': 'C35', 'base-limpa': 'C36', 'contato-no-buraco': 'C36', 'guia-solta': 'C37', 'escada-sem-soleira': 'C37', 'anel-no-buraco': 'C37', 'contorno-no-buraco': 'C37', 'dobra-riscada': 'C37',
 };
 const MUTANTE = (process.argv.find((a) => a.startsWith('--mutante=')) || '').slice(10);
 if (MUTANTE && !MUTANTES[MUTANTE]) { console.error(`mutante desconhecido: ${MUTANTE}`); process.exit(2); }
@@ -404,7 +410,7 @@ const pegou = { mundo: [piso, vidro].every((s) => /vNoMundo = \(modelMatrix/.tes
 pegou.calcada = /float perto = exp/.test(calcada.fragmentShader) && /areia = smoothstep/.test(calcada.fragmentShader) && calcada.fragmentShader.includes('uniform sampler2D tMancha');
 /* No WebGL1 a leitura com nível fixo pede extensão, que o Three só liga quando o material já tem reflexo. */
 pegou.semTextureLod = !/\btexture(2D)?Lod(EXT)?\(\s*tMancha/.test(calcada.fragmentShader);
-const contato = compila(comContato(new THREE.MeshStandardMaterial(), null)); pegou.contato = /vPe = pe;/.test(contato.vertexShader) && /diffuseColor = vec4\(mix\(/.test(contato.fragmentShader);
+const contato = compila(comContato(new THREE.MeshStandardMaterial(), null)); pegou.contato = /vPe = pe;/.test(contato.vertexShader) && /diffuseColor = vec4\(mix\(/.test(contato.fragmentShader) && /vDirectionalShadowCoord\[ 0 \]\.z \+= 0\.0006;/.test(contato.vertexShader);
 pegou.gramado = /float vivo = smoothstep/.test(compila(comGramado(new THREE.MeshStandardMaterial(), null, [1, 1, 1])).fragmentShader);
 pegou.falha = /float falha = smoothstep/.test(compila(comGramado(new THREE.MeshStandardMaterial(), null, [1, 1, 1])).fragmentShader);
 const rala = compila(encolheLonge(folhaViva(semBrilho(new THREE.MeshStandardMaterial())), 'prova').mat);
@@ -424,8 +430,15 @@ const muroDe3m = new THREE.BoxGeometry(4, 3, 1).translate(0, 1.5, 0); medeParede
 pegou.idade = /vIdade = idade;/.test(velha.vertexShader) && /uPlacas\.x > 0\.0/.test(velha.fragmentShader) && muroDe3m.attributes.position.array.every((_, k) => k % 3 !== 1 || (Math.abs(alturas.getX((k - 1) / 3) - (3 - muroDe3m.attributes.position.array[k])) < 1e-6 && alturas.getY((k - 1) / 3) === 3 && alturas.getZ((k - 1) / 3) === 1));
 const beiral = new THREE.BoxGeometry(4, 0.5, 1).translate(0, 10, 0); medeParede(beiral, new THREE.Matrix4()); pegou.barroNoAlto = beiral.attributes.idade.array.every((z, k) => k % 3 !== 2 || z === 0);
 pegou.caixilho = ['aluminio', 'aluminio-escuro'].every((n) => { const g2 = new THREE.Group(), o = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ name: `hd-${n}` })); g2.add(o); salas.veste('stf', g2); return /mix\(0\.16, 1\.0, max\(longe, forro\)\)/.test(compila(o.material).fragmentShader); });
-pegou.varanda = ['stf', 'planalto'].every((id) => { const g2 = new THREE.Group(), o = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ name: 'hd-vidro' })); g2.add(o); salas.veste(id, g2); const v = compila(o.material); return /neutra\( textureCubeUV\( envMap, raioNaCaixa\(/.test(v.fragmentShader) && !!v.uniforms.uOlhoCubo?.value; });
+pegou.varanda = ['stf', 'planalto'].every((id) => { const g2 = new THREE.Group(), o = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ name: 'hd-vidro' })); g2.add(o); salas.veste(id, g2); const v = compila(o.material); return new RegExp(`neutra\\( textureCubeUV\\( envMap, ${id === 'stf' ? 'raioNaCaixa' : 'raioNaRua'}\\(`).test(v.fragmentShader) && !!v.uniforms.uOlhoCubo?.value; });
 const deFora = saloes({ material: (nome) => new THREE.MeshStandardMaterial({ name: `hd-${nome}` }) }, true).blindagem('respawn-stf').mat; if (MUTANTE === 'nevoa-no-biombo') deFora.emissive.setRGB(0.24, 0.17, 0.1);
+const forro = compila(salas.volume('respawn-planalto', { chave: 'x', mat: comIdade(new THREE.MeshStandardMaterial({ name: 'hd-marmore' }), null, 'marmore') }).mat);
+pegou.vao = /reflectedLight\.indirectDiffuse \+= max\(uClarao/.test(forro.fragmentShader) && forro.uniforms.uClarao?.value.x > 0 && forro.uniforms.uCalcada?.value.x > 0;
+pegou.vazio = /outgoingLight \*= vazioEm\(vNoVao\)/.test(forro.fragmentShader) && forro.uniforms.uVazio?.value < 0.5 && /outgoingLight \*= vazioEm\(vNoMundo\)/.test(piso.fragmentShader);
+/* O piso dos dois salões é o tampo de uma laje que faz sombra: sem a folga, o sol baixo risca o mármore em dentes. O da Casa de Chá é cava, e com ela sobra um fio de sol no pé da parede. */
+const semSobra = (id) => { const g2 = new THREE.Group(), o = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ name: 'hd-marmore-polido' })); g2.add(o); salas.veste(id, g2); const c = compila(o.material); if (MUTANTE === 'laje-riscada') semFolga(c); return /vDirectionalShadowCoord\[ 0 \]\.z \+= 0\.0006;/.test(c.vertexShader); };
+pegou.folga = !semSobra('stf') && !semSobra('planalto') && semSobra('casa-cha');
+pegou.semChuva = (forro.fragmentShader.match(/ \* \(1\.0 - naSala\(vNoVao\)\)/g) || []).length === 2;
 pegou.veio = /diffuseColor\.rgb \*= comVeio\(map, vMapUv\)/.test(piso.fragmentShader) && /vec3 comVeio\(/.test(piso.fragmentShader);
 pegou.saguao = /\(1\.0 - dentro\) \* saguao\(vNoMundo/.test(compila(deFora).fragmentShader) && deFora.emissive.getHex() === 0;
 pegou.pano = /specularF90 = 0\.0/.test(compila(panoDaBandeira({ textura: null }).malha.material).fragmentShader);
@@ -441,6 +454,7 @@ pegou.ceuDaNoite = compila(predio.children[0].material).fragmentShader.split('va
 const duas = new THREE.BoxGeometry(1, 1, 1); numeraVidros(duas); const torto = duas.attributes.pano;
 pegou.vidraca = /normal \+ \(viewMatrix \* vec4\(vPano/.test(vidro.fragmentShader) && torto.getX(0) === torto.getX(3) && new Set(Array.from({ length: 6 }, (_, k) => torto.getX(4 * k))).size === 6;
 const pisoNovo = new THREE.Group(), pedraSuja = comAreiaNaJunta(new THREE.MeshStandardMaterial({ name: 'hd-chao-pedra' }), null, [1, 1, 1]); pisoNovo.add(new THREE.Mesh(new THREE.PlaneGeometry(), pedraSuja)); assaCeu(pisoNovo, volumeCheio); pegou.canto = /float ceuAqui = ceuEm\(/.test(compila(pedraSuja).fragmentShader);
+const placaDeVideo = {}, sebeCrua = new THREE.MeshStandardMaterial({ name: 'hd-sebe' }); sebeCrua.onBeforeCompile = (s, r) => { s.uniforms.placa = r; }; pegou.placaDeNoite = compila(noite.cerca(sebeCrua), placaDeVideo).uniforms.placa === placaDeVideo;
 pegou.lavagem = /\* uLuz \* lavado/.test(parede); pegou.cercaDeNoite = /\* uLuz \* lavado/.test(compila(noite.cerca(new THREE.MeshStandardMaterial({ name: 'hd-sebe' }))).fragmentShader); pegou.janela = /\* acesa \*/.test(janela);
 cobra('C13', Object.values(pegou).every(Boolean), `remendos que não pegaram: ${Object.keys(pegou).filter((k) => !pegou[k]).join(', ') || 'nenhum'}`);
 
@@ -530,7 +544,9 @@ const lampadas = []; palco.traverse((o) => { if (o.isLight) lampadas.push(o); })
 const apagadas = horas.filter((h) => { defineHora(ID, 0, h); return (LOOK[ID].sol.i < 1) !== !!LOOK[ID].eletrica; });
 const cobertura = new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ name: 'hd-concreto' }), 1); noite.acende(MUTANTE === 'barreira-no-breu' ? 'banco' : 'barreira', new THREE.Group().add(cobertura));
 const vista = /\* uLuz \* lavado/.test(compila(cobertura.material).fragmentShader);
-cobra('C21', !apagadas.length && vista && lampadas.length > 0 && lampadas.length <= 2 && acesas.get('luz-poste').emissive.r > 1, `horas com a luz trocada: ${apagadas.join(', ') || 'nenhuma'}; frente da barreira ${vista ? 'clara' : 'no breu'}; ${lampadas.length} lâmpadas por pixel`);
+const BARRO_MAX = 2.36, poca = palco.getObjectByName('hd-pocas-de-luz').material.uniforms.uLuz.value; if (MUTANTE === 'poste-laranja') poca.set(1, 0.62, 0.3);
+const deitada = compila(cobertura.material).fragmentShader.match(/mix\(vec3\(1\.0\), vec3\(([\d.]+), [\d.]+, ([\d.]+)\) \* uLuz\.x \/ uLuz, smoothstep\(0\.2, 0\.8, nM\.y\)\) \* uLuz \* lavado/), naLaje = deitada && MUTANTE !== 'laje-de-barro' ? deitada[1] / deitada[2] : 1 / 0.55, noPoste = poca.x / poca.z;
+cobra('C21', !apagadas.length && vista && noPoste <= BARRO_MAX && naLaje <= 1 && lampadas.length > 0 && lampadas.length <= 2 && acesas.get('luz-poste').emissive.r > 1, `horas com a luz trocada: ${apagadas.join(', ') || 'nenhuma'}; frente da barreira ${vista ? 'clara' : 'no breu'}; ${lampadas.length} lâmpadas por pixel; vermelho sobre azul no chão: ${noPoste.toFixed(2)} no poste (teto ${BARRO_MAX}), ${naLaje.toFixed(2)} na laje (teto 1)`);
 /* ---------- C22 ---------- */
 const opacos = ['respawn-planalto', 'respawn-stf'].flatMap((id) => {
   const { x: sx, z: sz } = compila(salas.blindagem(id).mat).uniforms.uSala.value, base = NASCIMENTOS[id === 'respawn-stf' ? 'B' : 'E'], v = LUGARES.find((l) => l.id === id).volumes.find((w) => w.mat === 'blindado');
@@ -723,7 +739,12 @@ if (!MUTANTE || MUTANTES[MUTANTE] === 'C34') {
   const L = info.width, meio = [...tons].sort((a, b) => a - b)[tons.length >> 1], metros = MUTANTE === 'pedra-grande' ? 1.4 * lado[0] : lado[0], grossa = MUTANTE === 'junta-larga' ? 4 : 0, tomEm = (i, j) => tons[info.channels * (i * L + j)]; let juntas = 0, escuros = 0, lidos = 0;
   for (const deitada of [true, false]) for (let i = 0; i < L; i += 4) { let naJunta = false; for (let j = 0; j < L; j++) { let v = 255; for (let e = 0; e <= grossa; e++) v = Math.min(v, deitada ? tomEm(i, (j + e) % L) : tomEm((j + e) % L, i)); const escuro = v < 0.68 * meio; lidos++; if (escuro) { escuros++; if (!naJunta) juntas++; } naJunta = naJunta ? v < 0.8 * meio : escuro; } }
   const passo = metros * lidos / L / juntas, junta = escuros / lidos;
-  cobra('C35', panos.size > 150 && pior <= IGUAIS_MAX && !presos.length && passo <= PEDRA_MAX && junta <= JUNTA_MAX, `${panos.size} panos de pedra: até ${pior.toFixed(0)} cópias do mesmo trecho com o mesmo giro em 30 x 30 m (teto ${IGUAIS_MAX}), ${presos.length} vizinhos com o mesmo giro; pedra de ${(100 * passo).toFixed(1)} cm (teto ${(100 * PEDRA_MAX).toFixed(1)}), junta em ${(100 * junta).toFixed(0)}% (teto ${100 * JUNTA_MAX}%)`);
+  /* Longe: a textura média na pegada do pixel, vezes o ganho que o shader dá à diferença de tom naquela distância. */
+  const LONGE_MIN = 0.086, D = 15, ganhoEm = calcada.fragmentShader.match(/LONGE = __VERSION__ < 300 \? -?[\d.]+ : (-?[\d.]+);[\s\S]*?exp\(-dot\(vViewPosition, vViewPosition\) \/ ([\d.]+)\)[\s\S]*?mix\(LONGE, (-?[\d.]+), perto\) \* \(tom - 1\.0\)/), perto = Math.exp(-D * D / Number(ganhoEm?.[2])), ganho = 1 + (MUTANTE === 'desenho-apagado' ? -0.2 : Number(ganhoEm?.[1])) * (1 - perto) + Number(ganhoEm?.[3]) * perto;
+  const cor = sharp(new URL('kit/chao-pedra-portuguesa.cor.webp', PASTA_HD).pathname).removeAlpha(), fino = 2 * D * Math.tan(35 * Math.PI / 180) / 1000, fundo = fino * D / 1.62, variacao = []; if (MUTANTE === 'desenho-apagado') mutou(ganho < 1.05, 'o ganho ao longe');
+  for (const lados of [[fino, fundo], [fundo, fino]]) { const l = await cor.clone().gamma().resize(...lados.map((m) => Math.round(lado[0] / m)), { fit: 'fill', kernel: 'linear' }).greyscale().raw().toBuffer(), m = l.reduce((a, v) => a + v, 0) / l.length; variacao.push(ganho * Math.sqrt(l.reduce((a, v) => a + (v - m) ** 2, 0) / l.length) / m); }
+  const longe = Math.min(...variacao);
+  cobra('C35', panos.size > 150 && pior <= IGUAIS_MAX && !presos.length && passo <= PEDRA_MAX && junta <= JUNTA_MAX && longe >= LONGE_MIN, `${panos.size} panos de pedra: até ${pior.toFixed(0)} cópias do mesmo trecho com o mesmo giro em 30 x 30 m (teto ${IGUAIS_MAX}), ${presos.length} vizinhos com o mesmo giro; pedra de ${(100 * passo).toFixed(1)} cm (teto ${(100 * PEDRA_MAX).toFixed(1)}), junta em ${(100 * junta).toFixed(0)}% (teto ${100 * JUNTA_MAX}%); variação de ${longe.toFixed(3)} a ${D} m (piso ${LONGE_MIN})`);
 }
 /* ---------- C36 ---------- */
 if (!MUTANTE || MUTANTES[MUTANTE] === 'C36') {
@@ -762,9 +783,13 @@ if (!MUTANTE || MUTANTES[MUTANTE] === 'C37') {
   for (const b of praca.ctfPoints) {
     const chaoDele = praca.groundHeightAt(b.x, b.z), anel = new THREE.Mesh(new THREE.TorusGeometry(1, 0.03, 6, 96), new THREE.MeshBasicMaterial()), poste = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 4.2, 8), new THREE.MeshStandardMaterial()), pano = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.05), new THREE.MeshBasicMaterial());
     anel.position.set(b.x, chaoDele + 0.12, b.z); anel.rotation.x = Math.PI / 2; anel.scale.setScalar(4.5); praca.configureCTFPoint({ id: b.id, x: b.x, z: b.z, r: 4.5, ring: anel, zone: new THREE.Mesh(), pole: poste, flag: pano });
-    if (MUTANTE === 'anel-no-buraco') anel.geometry = new THREE.TorusGeometry(1, 0.014, 6, 96); anel.updateMatrixWorld(); const i = anel.geometry.index, q = anel.geometry.attributes.position; let altos = 0;
-    for (let k = 0; k < i.count; k++) { ponta.fromBufferAttribute(q, i.getX(k)).applyMatrix4(anel.matrixWorld); if (Math.abs(praca.groundHeightAt(ponta.x, ponta.z) - chaoDele) > 0.05) altos++; }
-    if (altos > 24) erros.push(`anel de ${b.label} fora do nível do mastro`); vistos.push(`${b.label} ${(i.count / 3456 * 100).toFixed(0)}%`);
+    if (MUTANTE === 'anel-no-buraco') anel.geometry = new THREE.TorusGeometry(1, 0.014, 6, 96); if (MUTANTE === 'contorno-no-buraco') { mutou(anel.children.length, 'contorno'); anel.children[0].geometry = new THREE.TorusGeometry(1, 0.034, 6, 96); }
+    anel.updateMatrixWorld(); if (anel.children.length !== 1) erros.push(`anel de ${b.label} sem contorno`);
+    for (const [nome, o] of [['anel', anel], ['contorno', anel.children[0]]]) {
+      if (!o) continue; const i = o.geometry.index, q = o.geometry.attributes.position; let altos = 0;
+      for (let k = 0; k < i.count; k++) { ponta.fromBufferAttribute(q, i.getX(k)).applyMatrix4(o.matrixWorld); if (Math.abs(praca.groundHeightAt(ponta.x, ponta.z) - chaoDele) > 0.05) altos++; }
+      if (altos > 24) erros.push(`${nome} de ${b.label} fora do nível do mastro`); if (o === anel) vistos.push(`${b.label} ${(i.count / 3456 * 100).toFixed(0)}%`);
+    }
   }
   const M35 = new THREE.Matrix4(), { position: bp, normal: bn, idade: bi } = barreira.geometry.attributes, dobra = { menor: Infinity, maior: -Infinity, baixa: Infinity }; barreira.getMatrixAt(0, M35); let mexidos = 0;
   for (let k = 0; k < bp.count; k++) { const y = ponta.fromBufferAttribute(bp, k).applyMatrix4(M35).y, ny = bn.getY(k); if (MUTANTE === 'dobra-riscada' && y < 0.335 && y > 0.075 && ny > 0.2 && ny < 0.3) { bn.setY(k, 0.37); mexidos++; } if (y > 0.3 && y < 0.38 && bn.getY(k) > 0.05) { dobra.menor = Math.min(dobra.menor, bn.getY(k)); dobra.maior = Math.max(dobra.maior, bn.getY(k)); } dobra.baixa = Math.min(dobra.baixa, bi.getY(k)); }

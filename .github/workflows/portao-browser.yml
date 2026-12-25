@@ -299,6 +299,53 @@ jobs:
         if: ${{ !cancelled() }}
         run: npm run eval:toquecontroles
 
+  # Job próprio: sem placa de vídeo cada abertura da Praça HD leva 1,5 a 2 min, e são três casos e dois mutantes.
+  # A tarde fica de fora porque compila os mesmos programas da manhã.
+  portao-praca:
+    needs: decide
+    if: needs.decide.outputs.rodar == 'true' && needs.decide.outputs.pronto != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      BASE: http://localhost:8123
+      # Os arnêses de navegador importam o Playwright do root GLOBAL (npm root -g) e
+      # dirigem o Chromium por CHROME_BIN; PLAYWRIGHT_BROWSERS_PATH fixa onde ele instala.
+      PLAYWRIGHT_BROWSERS_PATH: /opt/pw-browsers
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Packs Studio fixados (R2) no /packs/ do eval:serve
+        uses: ./.github/actions/studio-packs
+      - name: Setup Playwright Chromium
+        uses: ./.github/actions/setup-browser
+
+      - name: Sobe o eval:serve em background
+        run: |
+          test -n "${CHROME_BIN:-}" || { echo '::error::CHROME_BIN ausente depois do setup-browser'; exit 1; }
+          printf 'CHROME_BIN=%s\n' "$CHROME_BIN"
+          npm run eval:serve >/tmp/eval-serve.log 2>&1 &
+
+      - name: Espera o servidor responder
+        run: |
+          for _ in $(seq 1 60); do
+            if curl -fsS http://localhost:8123/ >/dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/eval-serve.log
+          exit 1
+
+      - name: eval:brasilia_hd_placa (os materiais da Praça compilam, com e sem WebGL2)
+        if: ${{ !cancelled() }}
+        env:
+          CASOS: manha,noite,noite-webgl1
+        run: npm run eval:brasilia_hd_placa
+
   # Job próprio, e não um passo do portao-controles: as 20 aberturas do lobby real
   # (12 cláusulas + 8 mutantes) mediram 17 min num Mac com Chrome de GPU, e o
   # portao-controles já gasta ~9 dos 30 min com SwiftShader. Só precisa do eval:serve, dos
@@ -494,7 +541,7 @@ jobs:
   # matrix pulada não expande o nome (o check sai com a expressão crua da matrix), então
   # `Sertão — criacao` não serve de check obrigatório.
   portao:
-    needs: [decide, portao-fauna, portao-armas, portao-controles, portao-core, portao-passe, sertao]
+    needs: [decide, portao-fauna, portao-armas, portao-controles, portao-praca, portao-core, portao-passe, sertao]
     if: ${{ needs.decide.outputs.rodar == 'true' && needs.decide.outputs.pronto != 'false' && !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
