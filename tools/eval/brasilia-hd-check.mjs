@@ -12,7 +12,7 @@
  *   C10 rotas     parte do caminho das vagas às bandeiras que passa fora do centro
  *   C11 longas    linhas de tiro livres acima de 120 m entre pontos andáveis a cada 3 m
  *   C12 mastros   mastro e pano de cada bandeira não atravessam o teto
- *   C13 salões    o remendo do vidro, do piso polido, da calçada torta, da folha, da grama e da pedra velha pega no shader do Three da casa, e o relevo do kit fica do lado certo
+ *   C13 salões    o remendo do vidro, do piso polido, da calçada torta, do contato com o chão, da folha, da grama e da pedra velha pega no shader do Three da casa, e o relevo do kit fica do lado certo
  *   C14 ladrilho  pedra das peças prontas sem textura esticada (até 10% da área com um lado 2x o outro) e placas da cuia do Congresso em fiadas de nível
  *   C15 espalhar  cinco bandeiras, nenhuma com a rota do centro como a mais próxima
  *   C16 anel      o corpo cabe no mastro e em quase todo o anel de captura, no mesmo nível
@@ -34,6 +34,7 @@
  *   C33 palmeira  o tronco inclinado segue no colisor na altura do corpo, e cada fronde gira presa na coroa, no desenho e na sombra
  *   C34 mata      árvore solta vira para a câmera e escolhe a foto dela, a primeira fila só troca de peça, e à noite a mata recebe a luz da cidade
  *   C35 calçada   cada pano de pedra tem giro próprio: em 30 m de praça o mesmo trecho quase não volta igual, e pano vizinho nunca repete o giro
+ *   C36 contato   toda base pousada na calçada tem sombra e terra em volta, numa malha só, sem pairar sobre buraco nem aparecer no piso polido
  *
  * Referência de C1: brasilia-hd-maquete.json, gerado por brasilia-hd-maquete.mjs. Os números de
  * C3 e C6 são os da planta (folhas/planta-a.svg da mesma maquete). O piso de C10 é o meio entre
@@ -66,6 +67,7 @@ import { copaVaria } from '../../public/js/map_brasilia_hd_copas.js';
 import { caixasDeSebe, postosDasArvores, postosDasPalmeirasDoGramado, postosDoCinturao, postosDoHorizonte, primeiraFila } from '../../public/js/map_brasilia_hd_postos.js';
 import { sebesVivas } from '../../public/js/map_brasilia_hd_sebe.js';
 import { canteirosDeGrama } from '../../public/js/map_brasilia_hd_bordas.js';
+import { comContato, malhaDeContato, pegadasDaPraca } from '../../public/js/map_brasilia_hd_contato.js';
 import { brotos, encolheLonge, grama, tapete } from '../../public/js/map_brasilia_hd_rente.js';
 import { serraAoFundo } from '../../public/js/map_brasilia_hd_serra.js';
 import { panoDaBandeira, panosDeCaptura } from '../../public/js/map_brasilia_hd_vivos.js';
@@ -82,7 +84,7 @@ const SOLTOS = ['muro-granito', 'canteiro', 'barreira', 'banco', 'barraca'], ESC
 const PONTOS_DE_LUZ = 1500; const TETO_CHAMADAS = 60, TETO_TRIANGULOS = 60000, DT = 1 / 60;
 const MUTANTES = {
   'lugar-deslocado': 'C1', 'giro-trocado': 'C1', 'escada-fechada': 'C2', 'nascer-preso': 'C2', 'rota-esticada': 'C3', 'bandeira-deslocada': 'C3',
-  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9', 'bandeiras-no-eixo': 'C10', 'muros-no-chao': 'C11', 'mastro-inteiro': 'C12', 'three-trocado': 'C13', 'relevo-avesso': 'C13', 'pedra-esticada': 'C14', 'placa-torta': 'C14', 'bandeira-no-pombal': 'C15', 'bandeira-a-menos': 'C15', 'bandeira-no-canteiro': 'C16', 'salao-fechado': 'C17', 'nomes-compridos': 'C18', 'hora-por-cliente': 'C19', 'franja-ligada': 'C20', 'noite-apagada': 'C21', 'biombo-avesso': 'C22', 'material-renomeado': 'C23', 'textura-perdida': 'C23', 'muros-em-fila': 'C24', 'canteiros-em-fila': 'C24', 'muro-na-rua': 'C25', 'cinturao-aberto': 'C26', 'ceu-atrasado': 'C27', 'serra-parada': 'C28', 'sebe-esquecida': 'C29', 'luz-velha': 'C30', 'broto-comprido': 'C31', 'falha-trocada': 'C31', 'tapete-curto': 'C31', 'luz-dobrada': 'C32', 'copa-avessa': 'C33', 'palmeira-torta': 'C33', 'carta-parada': 'C34', 'mata-apagada': 'C34', 'leque-igual': 'C35', 'leque-miudo': 'C35',
+  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9', 'bandeiras-no-eixo': 'C10', 'muros-no-chao': 'C11', 'mastro-inteiro': 'C12', 'three-trocado': 'C13', 'relevo-avesso': 'C13', 'pedra-esticada': 'C14', 'placa-torta': 'C14', 'bandeira-no-pombal': 'C15', 'bandeira-a-menos': 'C15', 'bandeira-no-canteiro': 'C16', 'salao-fechado': 'C17', 'nomes-compridos': 'C18', 'hora-por-cliente': 'C19', 'franja-ligada': 'C20', 'noite-apagada': 'C21', 'biombo-avesso': 'C22', 'material-renomeado': 'C23', 'textura-perdida': 'C23', 'muros-em-fila': 'C24', 'canteiros-em-fila': 'C24', 'muro-na-rua': 'C25', 'cinturao-aberto': 'C26', 'ceu-atrasado': 'C27', 'serra-parada': 'C28', 'sebe-esquecida': 'C29', 'luz-velha': 'C30', 'broto-comprido': 'C31', 'falha-trocada': 'C31', 'tapete-curto': 'C31', 'luz-dobrada': 'C32', 'copa-avessa': 'C33', 'palmeira-torta': 'C33', 'carta-parada': 'C34', 'mata-apagada': 'C34', 'leque-igual': 'C35', 'leque-miudo': 'C35', 'base-limpa': 'C36', 'contato-no-buraco': 'C36',
 };
 const MUTANTE = (process.argv.find((a) => a.startsWith('--mutante=')) || '').slice(10);
 if (MUTANTE && !MUTANTES[MUTANTE]) { console.error(`mutante desconhecido: ${MUTANTE}`); process.exit(2); }
@@ -398,6 +400,7 @@ const piso = compila(salas.pisoDo('respawn-stf')), vidro = compila(salas.blindag
 const pegou = { mundo: [piso, vidro].every((s) => /vNoMundo = \(modelMatrix/.test(s.vertexShader)), sala: /textureCubeUV\( envMap, raioNaCaixa\(/.test(piso.fragmentShader), cor: (piso.fragmentShader.match(/neutra\( textureCubeUV/g) || []).length === 2, vidro: /outgoingLight \*= mix/.test(vidro.fragmentShader) };
 pegou.calcada = ['map, (vMapUv', 'roughnessMap, (vRoughnessMapUv', 'normalMap, (vNormalMapUv'].every((x) => calcada.fragmentShader.includes(`${x} + torto)`));
 pegou.semTextureLod = !/\btextureLod\(/.test(calcada.fragmentShader) && calcada.fragmentShader.includes('texture2DLodEXT(tMancha');
+const contato = compila(comContato(new THREE.MeshStandardMaterial(), null)); pegou.contato = /vPe = pe;/.test(contato.vertexShader) && /diffuseColor = vec4\(mix\(/.test(contato.fragmentShader);
 pegou.gramado = /float vivo = smoothstep/.test(compila(comGramado(new THREE.MeshStandardMaterial(), null, [1, 1, 1])).fragmentShader);
 pegou.falha = /float falha = smoothstep/.test(compila(comGramado(new THREE.MeshStandardMaterial(), null, [1, 1, 1])).fragmentShader);
 const rala = compila(encolheLonge(folhaViva(semBrilho(new THREE.MeshStandardMaterial())), 'prova').mat);
@@ -691,6 +694,27 @@ if (!MUTANTE || MUTANTES[MUTANTE] === 'C34') {
     pior = Math.max(pior, iguais);
   }
   cobra('C35', panos.size > 150 && pior <= IGUAIS_MAX && !presos.length, `${panos.size} panos de pedra: até ${pior.toFixed(0)} cópias do mesmo trecho com o mesmo giro em 30 x 30 m (teto ${IGUAIS_MAX}), ${presos.length} vizinhos com o mesmo giro`);
+}
+/* ---------- C36 ---------- */
+if (!MUTANTE || MUTANTES[MUTANTE] === 'C36') {
+  const TETO_CONTATO = 30000, POLIDO = LUGARES.find((l) => l.id === 'respawn-planalto').volumes.find((v) => v.mat === 'piso'), pegadas = pegadasDaPraca(LUGARES), nuas = [], pairam = [], montadas = []; let pontos = 0;
+  if (MUTANTE === 'base-limpa') mutou(pegadas.splice(0, 10).length === 10, 'dez muros sem contato');
+  if (MUTANTE === 'contato-no-buraco') { const mureta = pegadas.filter((p) => p.lados.length < 4 && Math.abs(p.x + 28) < 2.5); mutou(mureta.length === 3, 'mureta da trincheira'); for (const p of mureta) p.lados = 'onls'; }
+  (await pracaVestida()).root.traverse((o) => { if (o.name === 'hd-contato') montadas.push(o); });
+  const malha = new THREE.Mesh(malhaDeContato(pegadas, 1), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), dona = pegadas.flatMap((p) => [...p.lados].map(() => p)), q = malha.geometry.attributes.position, triangulos = malha.geometry.index.count / 3;
+  const longe = (p, x, z) => { const c = Math.cos(p.ang), s = Math.sin(p.ang), dx = x - p.x, dz = z - p.z; return Math.hypot(Math.max(Math.abs(dx * c - dz * s) - p.hx, 0), Math.max(Math.abs(dx * s + dz * c) - p.hz, 0)) - p.raio; };
+  const BASES = new Set(['muro-granito', 'barreira', 'canteiro', 'guarita', 'sebes', 'pombal', 'museu-cidade', 'barraca', 'luminaria', 'justica', 'stf', 'planalto', 'acrescimos', 'espaco-lucio-costa']), dentroDe = (c, x, z) => { const cx = c.cx ?? (c.minX + c.maxX) / 2, cz = c.cz ?? (c.minZ + c.maxZ) / 2, dx = x - cx, dz = z - cz, k = c.cos ?? 1, s = c.sin ?? 0; return Math.abs(dx * k - dz * s) < (c.hx ?? (c.maxX - c.minX) / 2) && Math.abs(dx * s + dz * k) < (c.hz ?? (c.maxZ - c.minZ) / 2); };
+  for (const c of W.colliders) if (BASES.has(c.lugar) && c.minY < 0.05 && c.maxY > 0.3) {
+    const cx = c.cx ?? (c.minX + c.maxX) / 2, cz = c.cz ?? (c.minZ + c.maxZ) / 2, hx = c.hx ?? (c.maxX - c.minX) / 2, hz = c.hz ?? (c.maxZ - c.minZ) / 2, k = c.cos ?? 1, s = c.sin ?? 0;
+    for (const [lx, lz] of [[hx + 0.06, 0], [-hx - 0.06, 0], [0, hz + 0.06], [0, -hz - 0.06]]) {
+      const x = cx + lx * k + lz * s, z = cz - lx * s + lz * k;
+      if (W.groundHeightAt(x, z) !== 0 || (x > POLIDO.x0 && x < POLIDO.x1 && z > POLIDO.z0 && z < POLIDO.z1) || W.colliders.some((o) => o !== c && o.minY < 0.3 && o.maxY > 0.02 && dentroDe(o, x, z))) continue;
+      pontos++; raio.set(A.set(x, 1, z), B.set(0, -1, 0)); raio.near = 0; raio.far = 2;
+      if (!raio.intersectObject(malha).some((h) => longe(dona[h.faceIndex >> 1], x, z) < 0.13)) nuas.push(`${c.lugar} (${x.toFixed(1)}, ${z.toFixed(1)})`);
+    }
+  }
+  for (let v = 0; v < q.count; v += 4) for (const t of [0, 0.25, 0.5, 0.75, 1]) { const x = q.getX(v + 2) * t + q.getX(v + 3) * (1 - t), z = q.getZ(v + 2) * t + q.getZ(v + 3) * (1 - t), y = q.getY(v); if (W.groundHeightAt(x, z) < -0.05 || y < 0.003 || y >= POLIDO.y1) pairam.push(`(${x.toFixed(1)}, ${z.toFixed(1)}) a ${y.toFixed(3)} m`); }
+  cobra('C36', montadas.length === 1 && (MUTANTE || montadas[0].geometry.index.count / 3 === triangulos) && pontos > 200 && triangulos <= TETO_CONTATO && !nuas.length && !pairam.length, `${pegadas.length} bases em ${montadas.length} malha de ${triangulos} triângulos (teto ${TETO_CONTATO}); ${nuas.length} de ${pontos} faces pousadas sem contato${nuas.length ? `: ${[...new Set(nuas)].slice(0, 4).join('; ')}` : ''}; ${pairam.length} pontos sobre buraco ou no piso polido${pairam.length ? `: ${pairam.slice(0, 3).join('; ')}` : ''}`);
 }
 /* ---------- C28 ---------- */
 const morros = serraAoFundo(LOOK[ID]).grupo.children, olho = new THREE.Matrix4().setPosition(-90, 1.6, 40);
