@@ -124,6 +124,14 @@ void main(){
   #include <colorspace_fragment>
 }`;
 
+/* O anel de captura some onde o chão muda de altura: na mureta da trincheira um pedaço dele saía pela parede, solto no ar. */
+export function anelNoChao(anel, { x, z, r }, alturaEm) {
+  const { radialSegments: lados, tubularSegments: gomos } = anel.parameters, meio = alturaEm(x, z), pisa = Array.from({ length: gomos + 1 }, (_, i) => { const a = i / gomos * Math.PI * 2; return Math.abs(alturaEm(x + r * Math.cos(a), z + r * Math.sin(a)) - meio) < 0.05; });
+  if (pisa.every(Boolean)) return anel;
+  const geo = anel.clone(), velho = [...anel.index.array], novo = []; for (let j = 0; j < lados; j++) for (let i = 0; i < gomos; i++) if (pisa[i] && pisa[i + 1]) { const k = 6 * (j * gomos + i); novo.push(...velho.slice(k, k + 6)); }
+  geo.setIndex(novo); return geo;
+}
+
 export function chamaDaPira({ largura = 1.7, altura = 2.6 } = {}) {
   const geo = new THREE.PlaneGeometry(1, 1), tempo = { value: 0 };
   geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, altura / 2, 0), Math.max(largura, altura));
