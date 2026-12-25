@@ -3561,14 +3561,14 @@ $('howto-back').onclick = () => { ui.back(); markCurrent(null); const r = howtoR
 $('btn-settings').onclick = () => { sfx.uiClick(); settingsReturn = 'main-menu'; show('settings-panel'); };
 const closeSettings = () => {
   ui.back(); saveSettings();
-  if (game) game.applySettings();
+  applySettingsLive();
   if (settingsReturn === 'main-menu') markCurrent(null);
   show(settingsReturn);
   if (HUB_ENABLED && settingsReturn === 'main-menu') hubNavigate({ janela: null });
 };
 $('settings-back').onclick = closeSettings;
 $('settings-close').onclick = closeSettings;
-$('settings-apply').onclick = () => { ui.click(); saveSettings(); if (game) game.applySettings(); };
+$('settings-apply').onclick = () => { ui.click(); saveSettings(); applySettingsLive(); };
 $('settings-restore').onclick = () => {
   ui.click();
   settings.quality = 'med'; marcarQualidadeManual(); settings.sens = 1; settings.sensToque = 1; settings.invertY = false; settings.vol = 0.7; settings.menuMusic = true; settings.speech = true; settings.xhair = '#4fe8e0'; settings.camView = 'first';
@@ -3577,7 +3577,7 @@ $('settings-restore').onclick = () => {
   if (game) game.setCamView('first');
   sfx.speechEnabled = true; sfx.setVolume(settings.vol); applyXhair(); updLabels(); saveSettings(); menuMusica.sincronizaBotao();
   if (settingsReturn === 'main-menu') menuMusica.toca();
-  if (game) game.applySettings();
+  applySettingsLive();
 };
 // Abas das configurações: troca o pane visível; os inputs nunca são re-criados,
 // então o wiring de persistência abaixo vale pra todos os panes.
@@ -4377,14 +4377,14 @@ sensEl.oninput = () => { settings.sens = +sensEl.value; updLabels(); saveSetting
 if (sensToqueEl) sensToqueEl.oninput = () => { settings.sensToque = +sensToqueEl.value; updLabels(); saveSettings(); };
 invertEl.onchange = () => { settings.invertY = invertEl.checked; saveSettings(); ui.click(); };
 volEl.oninput = () => { settings.vol = +volEl.value; sfx.setVolume(settings.vol); updLabels(); saveSettings(); };
-qualEl.onchange = () => { settings.quality = qualEl.value; try { localStorage.setItem('cs_quality_auto', 'manual'); } catch { /* storage bloqueado */ } saveSettings(); ajustarAnisotropia(menuScene, settings.quality); if (game) game.applySettings(); };
+qualEl.onchange = () => { settings.quality = qualEl.value; try { localStorage.setItem('cs_quality_auto', 'manual'); } catch { /* storage bloqueado */ } saveSettings(); ajustarAnisotropia(menuScene, settings.quality); applySettingsLive(); };
 // Clarão dos tiros (BUG-174): mesma disciplina da qualidade - persiste e aplica AO VIVO,
 // porque quem reclama do clarão está COM A ARMA NA MÃO quando procura o ajuste.
 const fxFlashEl = $('set-fxflash');
 if (fxFlashEl) {
   fxFlashEl.value = settings.fxFlash || 'normal';
   if (!fxFlashEl.value) fxFlashEl.value = 'normal';
-  fxFlashEl.onchange = () => { settings.fxFlash = fxFlashEl.value; saveSettings(); if (game) game.applySettings(); ui.click(); };
+  fxFlashEl.onchange = () => { settings.fxFlash = fxFlashEl.value; saveSettings(); applySettingsLive(); ui.click(); };
 }
 // Cor da mira: a mira sai do sistema de cor do HUD (ciano = sistema, âmbar = objetivo,
 // vermelho = crítico) e passa a ser escolha do jogador — puro CSS var, sem custo por frame.
@@ -4554,6 +4554,12 @@ function aplicaDegrau(i) {
   try { console.info(`[perf] qualidade adaptativa → ${d.nome}`); } catch { /* console mudo */ }
 }
 if (escada.degrau) aplicaDegrau(escada.degrau);
+// `game.applySettings` repõe a densidade fixa da qualidade: no celular quem manda nela é a escada.
+function applySettingsLive() {
+  if (!game) return;
+  game.applySettings();
+  if (ADAPTATIVA && MOBILE_AUTO) aplicaDegrau(escada.degrau);
+}
 // mesmo precedente de `__mpConvite`: gancho de sonda/captura, nunca caminho de jogo
 const cadencia = new LimitadorCadencia();
 window.__escada = { escada, aplicaDegrau, DEGRAUS, dprBase, renderer, cadencia };

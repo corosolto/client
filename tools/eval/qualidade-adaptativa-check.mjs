@@ -24,6 +24,7 @@
      node tools/eval/qualidade-adaptativa-check.mjs --mutar=sem-sobrevivencia
      node tools/eval/qualidade-adaptativa-check.mjs --mutar=sem-efeitos
      node tools/eval/qualidade-adaptativa-check.mjs --mutar=topo-borrado
+     node tools/eval/qualidade-adaptativa-check.mjs --mutar=ajuste-borra
      node tools/eval/qualidade-adaptativa-check.mjs --mutar=folga-impossivel   # celular travado em 60 cobrado como PC
    ═══════════════════════════════════════════════════════════════════════════════════ */
 import fs from 'node:fs';
@@ -165,6 +166,11 @@ const toque = DEGRAUS.map((_, i) => (MUTAR === 'topo-borrado' ? DEGRAUS[i].dpr :
 cobra(toque[0] >= 1.5 && toque[6] <= 0.6 && toque.every((d, i) => i === 0 || (d < toque[i - 1] && d >= toque[i - 1] * 0.7))
   && DEGRAUS.every((_, i) => dprDoDegrau(i, { toque: true, tela: 1 }) <= 1) && DEGRAUS.every((d, i) => dprDoDegrau(i, { base: 1 }) === d.dpr),
 `QA16 · no toque os pontos vão de ${toque[6]} a ${toque[0]} em passos curtos, sem passar da tela do aparelho, e o PC não muda`);
+/* QA18 · A PARTIDA E OS AJUSTES REPÕEM 0,75. Quem não devolver o degrau logo depois deixa o celular borrado até a próxima troca. */
+const ligado = MUTAR === 'ajuste-borra' ? fonteMain.replace('applySettingsLive();', 'if (game) game.applySettings();') : fonteMain;
+cobra(/setPixelRatio\(dprDoDegrau\(i, \{ toque: MOBILE_AUTO, tela: devicePixelRatio/.test(ligado) && /if \(ADAPTATIVA && \(MOBILE_AUTO \|\| escada\.degrau\)\) aplicaDegrau/.test(ligado)
+  && ligado.split('game.applySettings();').length === 2 && /game\.applySettings\(\);\n\s*if \(ADAPTATIVA && MOBILE_AUTO\) aplicaDegrau\(escada\.degrau\)/.test(ligado),
+'QA18 · começar a partida ou mexer num ajuste devolve ao celular a densidade do degrau');
 const e9b = escada({ degrau: DEGRAUS.length - 2 });
 roda(e9b, 40, 12);
 cobra(DEGRAUS.at(-1).dpr <= 0.5 && e9b.degrau === DEGRAUS.length - 1,
