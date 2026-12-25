@@ -39,6 +39,20 @@ próprio tom. Ali entram só sombra, luz de tela e quadro acumulado.
 A luneta é outra câmera na mesma cena: o `bloom.js` liga a luz assada também para ela. Água e poeira são cor de
 tela, então recebem o inverso da exposição da cena.
 
+## Qualidade baixa (celular)
+
+O celular e o computador modesto entram na qualidade baixa sozinhos, e ela não tem passe de tela. `luz-direta.js` leva a
+mesma luz para lá, sem alvo extra nem custo por quadro além de ler as texturas:
+
+- o volume é assado igual, com 24 direções e sombra de 512 em vez de 40 e 1024;
+- a sombra do sol é desenhada uma vez, do tamanho do mapa, e vale a partida toda; personagem continua com a sombra
+  redonda no pé;
+- o olho mede a claridade uma vez, de dez pontos por onde se joga, e a exposição fica nesse valor;
+- curva de tom, contraste e tinta entram dentro do próprio material, e a névoa e o céu passam pela mesma curva.
+
+Ficam de fora o que precisa de passe de tela: oclusão fina, sombra de contato, reflexo da parede na poça, quadro
+acumulado e borrão. `?direta=0` volta à qualidade baixa antiga.
+
 ## Relevo nos materiais antigos
 
 `relevo.js` dá relevo e rugosidade a material que só tem cor, tirando os dois da própria textura. Material
@@ -52,6 +66,7 @@ Serve para comparar antes e depois na mesma página e para achar a culpada de um
 | Chave | Desliga |
 |---|---|
 | `?gi=0` | Tudo que está nesta página: volta ao render antigo |
+| `?direta=0` | A luz do mapa na qualidade baixa |
 | `?tela=0` | Luz de tela e quadro acumulado |
 | `?taa=0` | Quadro acumulado e borrão |
 | `?borrao=0` | Só o borrão de movimento |
@@ -72,4 +87,4 @@ acumulado. O volume não entra na escada porque depois de assado custa uma leitu
   ou céu? Meça o contraste dele a 26 metros antes e depois.
 - **Nada compila no meio da partida.** `renderer.preparaCena` compila em paralelo e assa a luz antes de a
   tela de carregamento sair.
-- **WebGL1 e qualidade baixa** caem no render antigo. O jogo tem que abrir ali também.
+- **WebGL1 e modo de compatibilidade** caem no render antigo. O jogo tem que abrir ali também.
