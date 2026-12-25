@@ -361,7 +361,7 @@ jobs:
       - name: eval:brasilia_hd_placa (os materiais da Praça compilam, com e sem WebGL2)
         if: ${{ !cancelled() }}
         env:
-          CASOS: manha,noite,noite-webgl1
+          CASOS: manha,manha-baixa,noite,noite-webgl1
         run: npm run eval:brasilia_hd_placa
 
   # Job próprio pelo mesmo motivo do portao-praca: sem placa de vídeo cada abertura do mapa leva minutos.
