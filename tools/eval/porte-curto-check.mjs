@@ -51,6 +51,7 @@ const mutante = escolheMutante({
   'atras-das-costas': ['PC5', CURTO, 'if (c.proprio) this._mostraArma', 'if (false) this._mostraArma'],
   'camada-de-uma-vez': ['PC6', CURTO, 'const CORRE_S = 0.2,', 'const CORRE_S = 0.001,'],
   'desce-sempre': ['PC7', GLB, "import { Porte3P, ", "import {} from './porte-granada.js';\nimport { Porte3P, "],
+  'troca-desce-sempre': ['PC7', GLB, "import { Porte3P, ", "import {} from './troca3p.js';\nimport { Porte3P, "],
   'camera-desce-sempre': ['PC7', MENU, "await import('./camera3p.js').then((m) => m.camera3pNova()).catch(() => null)", 'null;\nimport { camera3pNova } from \'./camera3p.js\''],
   'medio-aberto': ['PC8', MAOS, '[8, 70, 41, 18], [0, 66, 38, 18]', '[38, 16, 56, 0], [0, 60, 31, -18]'],
   'indicador-dobrado': ['PC8', MAOS, 'pose: [[8, 6, 4, -8]', 'pose: [[8, 46, 24, -8]'],
@@ -115,7 +116,7 @@ const olho = () => p.osso('Head').localToWorld(V(-0.032, 0.08, 0.09).divideScala
     m.anda(200); passo('parado', 60); passo('andando', 80, 1.3); passo('correndo', 90, 5.35); passo('parando', 60); m.c.reload(1.6); passo('recarga', 120); m.c.shoot(); passo('tiro', 130); passo('correndo', 60, 5.35); m.c.shoot(); passo('tiro correndo', 140, 5.35); return pior; };
   const h = await roteiro(HOJE), a = await roteiro(CHAVE); regra('PC6', Math.max(...Object.values(a)) <= 12, `maior mudança de velocidade de uma mão entre dois quadros, em cm (≤12), e a de hoje: ${Object.keys(a).map((k) => `${k} ${n1(a[k])} e ${n1(h[k])}`).join(', ')}`); }
 // PC7
-{ const vistos = new Set(), fila = ['main.js'], novos = /^(porte-(curto|curto-dados|granada|passada|encaixe)|data\/punhos|camera3p)\.js$/;
+{ const vistos = new Set(), fila = ['main.js'], novos = /^(porte-(curto|curto-dados|granada|passada|encaixe)|data\/punhos|camera3p|troca3p)\.js$/;
   while (fila.length) { const f = fila.pop(); if (vistos.has(f) || !fs.existsSync(`public/js/${f}`)) continue; vistos.add(f); let s = fs.readFileSync(`public/js/${f}`, 'utf8'); if (mutante?.[1] === `js/${f}`) s = s.replace(mutante[2], mutante[3]); for (const [, x] of s.matchAll(/(?:^|\n)\s*(?:import|export)\s(?:[^;'"]*?from\s+)?['"]\.\/([^'"]+)['"]/g)) fila.push(x); }
   const dentro = [...vistos].filter((f) => novos.test(f)); regra('PC7', vistos.size > 100 && vistos.has('porte3p.js') && !dentro.length, `dos ${vistos.size} módulos que o boot baixa, os que são só da postura: ${dentro.join(', ') || 'nenhum'} (nenhum)`); }
 // PC8
