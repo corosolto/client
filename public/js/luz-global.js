@@ -137,7 +137,8 @@ const ACUMULA = /* glsl */`
 const FECHA = /* glsl */`
 	${CELULA}
 	uniform sampler2D tAtlas; uniform sampler2D tCor; uniform sampler2D tFundo;
-	uniform mat4 uMat; uniform mat4 uInv; uniform vec3 uSol; uniform vec4 uCanal; uniform vec4 uFora; uniform int uCor; uniform int uCam; uniform float uRaio; uniform float uRebote; uniform float uPiso; uniform vec2 uTexel;
+	uniform mat4 uMat; uniform mat4 uInv; uniform vec3 uSol; uniform vec4 uCanal; uniform vec4 uFora; uniform int uCor; uniform int uCam; uniform float uRaio; uniform float uRebote; uniform float uPiso; uniform vec2 uTexel; uniform float uTela;
+	vec4 cor( vec2 uv ) { vec4 c = texture2D( tCor, uv ); if ( uTela > 0.5 ) c.rgb = mix( pow( ( max( c.rgb, 0.0 ) + 0.055 ) / 1.055, vec3( 2.4 ) ), c.rgb / 12.92, step( c.rgb, vec3( 0.04045 ) ) ); return c; }
 	vec4 le( ivec3 c ) {
 		c = clamp( c, ivec3( 0 ), ivec3( NX - 1, ${NY - 1}, NZ - 1 ) );
 		return texelFetch( tAtlas, ivec2( ( c.y % COLS ) * NX + c.x, ( uCor * LINHAS + c.y / COLS ) * NZ + c.z ), 0 );
@@ -160,7 +161,7 @@ const FECHA = /* glsl */`
 			vec3 n = cross( dx, dy ); if ( dot( n, n ) < 1e-12 ) continue; n = normalize( n ); n *= sign( dot( n, uSol ) );
 			vec3 d = p - w; float d2 = dot( d, d ); d /= sqrt( d2 );
 			float peso = max( 0.0, dot( n, - d ) ) / ( max( d2, 1.4 ) * max( dot( n, uSol ), 0.25 ) );
-			b += dot( texture2D( tCor, uv ), canal ) * peso * 2.0 * r * vec4( d * 0.5, 0.25 );
+			b += dot( cor( uv ), canal ) * peso * 2.0 * r * vec4( d * 0.5, 0.25 );
 		}
 		s += b * uRebote / 72.0;
 		s.a += uPiso;
@@ -230,6 +231,10 @@ function acende(scene, ganho) {
   return vistos.size;
 }
 
+/* Sem pós a tela é o único alvo do jogo: com esta marca o three desenha aqui com os mesmos programas dela, em vez de
+   compilar cada material outra vez. Quem lê desfaz a curva sRGB. */
+export function comoTela(rt, renderer) { rt.isXRRenderTarget = true; rt.texture.colorSpace = renderer.outputColorSpace; rt.texture.internalFormat = 'RGBA16F'; return rt; }
+
 export class LuzGlobal {
   constructor(renderer, scene, mundo, mapa, leve = false) {
     this.mapa = mapa; this.direcoes = leve ? 24 : DIRECOES;
@@ -242,7 +247,7 @@ export class LuzGlobal {
     this.acumula = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: ACUMULA, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor,
       uniforms: { ...cel, tSombra: { value: null }, uMat: { value: new THREE.Matrix4() }, uDir: { value: new THREE.Vector3() }, uRad: { value: new THREE.Vector3() } } });
     this.fecha = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FECHA, depthTest: false, depthWrite: false, blending: THREE.NoBlending,
-      uniforms: { ...cel, tAtlas: { value: this.atlas.texture }, tCor: { value: null }, tFundo: { value: null }, uMat: { value: new THREE.Matrix4() }, uInv: { value: new THREE.Matrix4() }, uSol: { value: this.sol }, uCanal: { value: new THREE.Vector4() }, uFora: { value: new THREE.Vector4() }, uCor: { value: 0 }, uCam: { value: 0 }, uRaio: { value: 0 }, uRebote: { value: 0 }, uPiso: { value: 0 }, uTexel: { value: new THREE.Vector2() } } });
+      uniforms: { ...cel, tAtlas: { value: this.atlas.texture }, tCor: { value: null }, tFundo: { value: null }, uMat: { value: new THREE.Matrix4() }, uInv: { value: new THREE.Matrix4() }, uSol: { value: this.sol }, uCanal: { value: new THREE.Vector4() }, uFora: { value: new THREE.Vector4() }, uCor: { value: 0 }, uCam: { value: 0 }, uRaio: { value: 0 }, uRebote: { value: 0 }, uPiso: { value: 0 }, uTela: { value: 0 }, uTexel: { value: new THREE.Vector2() } } });
   }
 
   _limites() {
@@ -338,11 +343,11 @@ export class LuzGlobal {
   /* A cena vista do sol já traz cor vezes luz de cada superfície que ele alcança: é o que o rebote devolve. */
   _fotoDoSol(cru) {
     const r = this.renderer, s = this.scene, N = 768; this._miraLuz(this.sol); const c = this.luz.shadow.camera; this.luz.shadow.updateMatrices(this.luz);
-    const rt = this.foto = new THREE.WebGLRenderTarget(N, N, { type: THREE.HalfFloatType, samples: this.amostras || 0, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); rt.depthTexture = new THREE.DepthTexture(N, N); rt.depthTexture.type = THREE.UnsignedIntType; rt.depthTexture.format = THREE.DepthFormat;
+    const rt = this.foto = new THREE.WebGLRenderTarget(N, N, { type: THREE.HalfFloatType, samples: this.amostras || 0, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); rt.depthTexture = new THREE.DepthTexture(N, N); rt.depthTexture.type = THREE.UnsignedIntType; rt.depthTexture.format = THREE.DepthFormat; if (this.fotografa) comoTela(rt, r);
     const fundo = s.background, dens = s.fog?.density, a = r.autoClear; s.background = null; if (s.fog && dens) s.fog.density = 0;
-    r.setRenderTarget(rt); r.setClearColor(0, 0); r.autoClear = true; this._semGente(() => cru(s, c)); r.autoClear = a; s.background = fundo; if (s.fog && dens) s.fog.density = dens;
+    r.setRenderTarget(rt); r.setClearColor(0, 0); r.autoClear = true; this._semGente(() => (this.fotografa || cru)(s, c)); r.autoClear = a; s.background = fundo; if (s.fog && dens) s.fog.density = dens;
     const u = this.fecha.uniforms, alcance = 20; u.tCor.value = rt.texture; u.tFundo.value = rt.depthTexture; u.uMat.value.copy(this.luz.shadow.matrix); u.uInv.value.copy(this.luz.shadow.matrix).invert();
-    u.uTexel.value.set(1 / N, 1 / N); u.uRaio.value = alcance / (2 * this.raio); u.uRebote.value = Math.PI * alcance * alcance * this.par.rebote * this.par.sol * 0.85; u.uPiso.value = this.piso;
+    u.uTexel.value.set(1 / N, 1 / N); u.uRaio.value = alcance / (2 * this.raio); u.uRebote.value = Math.PI * alcance * alcance * this.par.rebote * this.par.sol * 0.85; u.uPiso.value = this.piso; u.uTela.value = +!!this.fotografa;
   }
 
   /* Sem pós não há sombra a cada quadro: a do cenário é desenhada uma vez, do tamanho do mapa, e vale a partida toda. */

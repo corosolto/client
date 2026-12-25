@@ -864,6 +864,7 @@ vec3 CustomToneMapping( vec3 color ) {
     vec3( 1.1271005818144368, -0.1413297634984383, -0.14132976349843826 ),
     vec3( -0.11060664309660323, 1.157823702216272, -0.11060664309660294 ),
     vec3( -0.016493938717834573, -0.016493938717834257, 1.2519364065950405 ) );
+  if ( uTomD.w > 1.5 ) return color;   // medida: a luz da cena, sem curva
   color = max( color, vec3( 0.0 ) );
   color += ( OWL_FLOOR * OWL_FLOOR ) / ( color + vec3( OWL_FLOOR ) );
   color *= toneMappingExposure;
@@ -885,7 +886,7 @@ vec3 CustomToneMapping( vec3 color ) {
   return clamp( owlC * owlT / max( dot( owlC, vec3( 0.2126, 0.7152, 0.0722 ) ), 1e-4 ), 0.0, 1.0 );
 }`;
 let _noPostDone = false;
-const _tomD = new Float32Array(4);   // contraste, cor, tinta e se a cena está em luz de verdade
+const _tomD = new Float32Array(4);   // contraste, cor, tinta e modo: 0 = render antigo, 1 = luz do mapa, 2 = medida
 export function applyNoPostTone(renderer, opts = {}) {
   if (!renderer || _noPostDone) return;
   _noPostDone = true;
