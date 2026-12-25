@@ -19,7 +19,7 @@ mesmos passes. O mapa só escolhe céu, sol e, quando precisa, um ajuste em `POR
 | 0 | Luz do céu e rebote do sol | `luz-global.js` | Uma vez por mapa, atrás da tela de carregamento, assada na placa num volume 3D |
 | 1 | Mundo | `bloom.js` | Desenha a cena em luz linear, com 2 amostras por ponto quando há quadro acumulado e até 4 sem ele; sombra do sol com penumbra que abre com a distância |
 | 2 | Máscara de personagem | `bloom.js` | Marca quem é personagem, para o brilho e os filtros não encobrirem o inimigo |
-| 3 | Luz de tela | `luz-de-tela.js` | Oclusão nos cantos, sombra de contato (cada pé tapa a luz do chão), sol na poeira e reflexo do que está na tela, que entra no lugar do céu refletido |
+| 3 | Luz de tela | `luz-de-tela.js` | Oclusão nos cantos, sombra de contato (cada pé tapa a luz do chão), sol na poeira e reflexo do que está na tela, que entra no lugar do céu refletido e ondula no chão molhado |
 | 4 | Quadro acumulado | `luz-de-tela.js` | Suavização temporal e, na saída, borrão de movimento da câmera |
 | 5 | Olho | `luz-de-tela.js` | Mede a claridade na placa e puxa a exposição devagar |
 | 6 | Mão e arma | `bloom.js` | Entram depois do quadro acumulado: nunca borram nem deixam rastro |

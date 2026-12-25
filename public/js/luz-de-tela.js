@@ -92,7 +92,7 @@ const BORRA = /* glsl */`
 /* Alfa do mundo: 1 = fosco, 0,5 a 1 = o quanto espelha, 0 = personagem. Quem escreve é o material (luz-global) e a máscara. */
 const APLICA = /* glsl */`
 	${BASE}
-	uniform sampler2D tDiffuse; uniform sampler2D tMeia; uniform vec2 uTexel; uniform vec2 uCheio; uniform vec4 uForca; uniform vec3 uCorSol; uniform vec3 uSolDir; uniform mat4 uMundo; uniform float uEspelho;
+	uniform sampler2D tDiffuse; uniform sampler2D tMeia; uniform vec2 uTexel; uniform vec2 uCheio; uniform vec4 uForca; uniform vec3 uCorSol; uniform vec3 uSolDir; uniform mat4 uMundo; uniform float uEspelho; uniform vec2 uOnda;
 	uniform sampler2D tCeu; uniform highp sampler3D tCeuV; uniform vec4 uCeuMin; uniform vec4 uCeuEsc; uniform vec4 uCeuFora; uniform float uCeu;
 	vec4 meia( float z ) {
 		vec2 q = vUv / uTexel - 0.5, f = fract( q ); vec2 b = ( floor( q ) + 0.5 ) * uTexel; float eu = clamp( sqrt( - z / 80.0 ), 0.0, 1.0 ), k = 0.0; vec4 s = vec4( 0.0 );
@@ -102,8 +102,16 @@ const APLICA = /* glsl */`
 		}
 		return s / k;
 	}
+	// água ondula e piso fosco espalha: sem isso a quina refletida vira um corte reto no chão
+	vec3 ondula( vec3 p, vec3 n, float g ) {
+		vec3 e = mat3( uMundo ) * n; if ( e.y < 0.9 ) return n;
+		vec2 w = ( uMundo * vec4( p, 1.0 ) ).xz, q = w + 0.35 * sin( w.yx * 2.3 );
+		vec2 o = uOnda.x * ( sin( vec2( q.x * 9.0 + q.y * 5.0, q.y * 8.0 - q.x * 6.0 ) ) + 0.6 * sin( vec2( q.y * 19.0 - q.x * 7.0, q.x * 17.0 + q.y * 11.0 ) ) );
+		o += uOnda.y * ( vec2( g, fract( g * 7.31 + 0.37 ) ) - 0.5 );
+		return normalize( n - vec3( o.x, 0.0, o.y ) * mat3( uMundo ) );
+	}
 	vec4 espelha( vec3 p, vec3 n ) {
-		vec3 r = reflect( normalize( p ), n ); float g = ruido( gl_FragCoord.xy ), t = 0.06 + 0.10 * g, antes = 0.0;
+		float g = ruido( gl_FragCoord.xy ), t = 0.06 + 0.10 * g, antes = 0.0; vec3 r = reflect( normalize( p ), ondula( p, n, g ) );
 		for ( int i = 0; i < 26; i++ ) {
 			vec3 s = p + r * t; if ( s.z > - 0.1 ) return vec4( 0.0 );
 			vec4 c = uProj * vec4( s, 1.0 ); vec2 uv = c.xy / c.w * 0.5 + 0.5;
@@ -210,7 +218,7 @@ export class LuzDeTela extends Pass {
     this.comum = { uTexel: { value: new THREE.Vector2() }, uSolDir: { value: new THREE.Vector3(0, 1, 0) }, uMundo: { value: new THREE.Matrix4() } };
     this.meia = mat(MEIA, { ...this.base, ...this.comum, uAo: { value: new THREE.Vector4(0.7, 0.55, 1.25, 0.012) }, uFumaca: { value: Array.from({ length: FUMACAS }, () => new THREE.Vector4()) }, uFumacaOp: { value: new Array(FUMACAS).fill(0) }, uApoio: { value: Array.from({ length: APOIOS }, () => new THREE.Vector4()) }, uApoios: { value: 0 }, tSol: { value: null }, uSolMat: { value: new THREE.Matrix4() }, uTemSol: { value: 0 }, uAr: { value: new THREE.Vector4(1, 60, 0, 0) } });
     this.borra = mat(BORRA, { tMeia: { value: this.a.texture }, uTexel: this.comum.uTexel });
-    this.aplica = mat(APLICA, { ...this.base, ...this.comum, tDiffuse: { value: null }, tMeia: { value: this.b.texture }, uCheio: { value: new THREE.Vector2() }, uForca: { value: new THREE.Vector4() }, uCorSol: { value: new THREE.Vector3() }, uEspelho: { value: 0 }, tCeu: { value: null }, tCeuV: { value: null }, uCeuMin: { value: new THREE.Vector4() }, uCeuEsc: { value: new THREE.Vector4() }, uCeuFora: { value: new THREE.Vector4() }, uCeu: { value: 0 } });
+    this.aplica = mat(APLICA, { ...this.base, ...this.comum, tDiffuse: { value: null }, tMeia: { value: this.b.texture }, uCheio: { value: new THREE.Vector2() }, uForca: { value: new THREE.Vector4() }, uCorSol: { value: new THREE.Vector3() }, uEspelho: { value: 0 }, uOnda: { value: new THREE.Vector2(0.012, 0.04) }, tCeu: { value: null }, tCeuV: { value: null }, uCeuMin: { value: new THREE.Vector4() }, uCeuEsc: { value: new THREE.Vector4() }, uCeuFora: { value: new THREE.Vector4() }, uCeu: { value: 0 } });
     this.fq = new FullScreenQuad(this.meia);
   }
   setSize(w, h) { const x = Math.max(2, w >> 1), y = Math.max(2, h >> 1); this.a.setSize(x, y); this.b.setSize(x, y); this.comum.uTexel.value.set(1 / x, 1 / y); this.aplica.uniforms.uCheio.value.set(1 / w, 1 / h); }
