@@ -37,6 +37,7 @@
  *   C36 contato   toda base pousada na calçada tem sombra e terra em volta, numa malha só, sem pairar sobre buraco nem aparecer no piso polido
  *   C37 beiras    asfalto encosta na guia, escada da trincheira tem soleira, anel de captura não passa por buraco e a barreira não tem dobra riscada
  *   C38 móveis    toda mesa, cadeira e armário da Casa de Chá tem corpo sólido no lugar do desenho e fica fora do anel de captura
+ *   C39 pombos    pousam em chão livre, fora dos anéis, não seguram bala, fogem em bando de quem chega perto e voltam
  *
  * Referência de C1: brasilia-hd-maquete.json, gerado por brasilia-hd-maquete.mjs. Os números de
  * C3 e C6 são os da planta (folhas/planta-a.svg da mesma maquete). O piso de C10 é o meio entre
@@ -73,6 +74,7 @@ import { luzesDaNoite } from '../../public/js/map_brasilia_hd_noite.js';
 import { PASSO as PANO, comGramado, comAreiaNaJunta, falhaDaGrama, pisoDePedra, semFolga, uvEmMetros } from '../../public/js/map_brasilia_hd_chao.js';
 import { azulejo } from '../../public/js/map_brasilia_hd_cha.js';
 import { pinturaDeOnibus } from '../../public/js/map_brasilia_hd_onibus.js';
+import { pombos } from '../../public/js/map_brasilia_hd_pombos.js';
 import { acerta, bordaMacia, folhaViva, kitDeMateriais, lonaCosturada, numeraVidros, semBrilho, semClarao } from '../../public/js/map_brasilia_hd_pecas.js';
 import { comIdade, medeParede } from '../../public/js/map_brasilia_hd_idade.js';
 import { copaVaria } from '../../public/js/map_brasilia_hd_copas.js';
@@ -96,7 +98,7 @@ const SOLTOS = ['muro-granito', 'canteiro', 'barreira', 'banco', 'barraca'], ESC
 const PONTOS_DE_LUZ = 1500; const TETO_CHAMADAS = 60, TETO_TRIANGULOS = 60000, DT = 1 / 60;
 const MUTANTES = {
   'lugar-deslocado': 'C1', 'giro-trocado': 'C1', 'escada-fechada': 'C2', 'nascer-preso': 'C2', 'rota-esticada': 'C3', 'bandeira-deslocada': 'C3',
-  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9', 'bandeiras-no-eixo': 'C10', 'muros-no-chao': 'C11', 'mastro-inteiro': 'C12', 'three-trocado': 'C13', 'relevo-avesso': 'C13', 'nevoa-no-biombo': 'C13', 'laje-riscada': 'C13', 'pedra-esticada': 'C14', 'placa-torta': 'C14', 'bandeira-no-pombal': 'C15', 'bandeira-a-menos': 'C15', 'bandeira-no-canteiro': 'C16', 'salao-fechado': 'C17', 'nomes-compridos': 'C18', 'hora-por-cliente': 'C19', 'franja-ligada': 'C20', 'noite-apagada': 'C21', 'barreira-no-breu': 'C21', 'poste-laranja': 'C21', 'laje-de-barro': 'C21', 'biombo-avesso': 'C22', 'material-renomeado': 'C23', 'textura-perdida': 'C23', 'muros-em-fila': 'C24', 'canteiros-em-fila': 'C24', 'muro-na-rua': 'C25', 'cinturao-aberto': 'C26', 'ceu-atrasado': 'C27', 'serra-parada': 'C28', 'sebe-esquecida': 'C29', 'luz-velha': 'C30', 'broto-comprido': 'C31', 'falha-trocada': 'C31', 'tapete-curto': 'C31', 'luz-dobrada': 'C32', 'copa-avessa': 'C33', 'palmeira-torta': 'C33', 'tronco-a-prumo': 'C33', 'tronco-reto': 'C33', 'carta-parada': 'C34', 'mata-apagada': 'C34', 'leque-igual': 'C35', 'leque-miudo': 'C35', 'pedra-grande': 'C35', 'junta-larga': 'C35', 'desenho-apagado': 'C35', 'base-limpa': 'C36', 'contato-no-buraco': 'C36', 'guia-solta': 'C37', 'escada-sem-soleira': 'C37', 'anel-no-buraco': 'C37', 'contorno-no-buraco': 'C37', 'dobra-riscada': 'C37', 'mesa-sem-corpo': 'C38', 'mesa-no-anel': 'C38', 'moita-reta': 'C31',
+  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9', 'bandeiras-no-eixo': 'C10', 'muros-no-chao': 'C11', 'mastro-inteiro': 'C12', 'three-trocado': 'C13', 'relevo-avesso': 'C13', 'nevoa-no-biombo': 'C13', 'laje-riscada': 'C13', 'pedra-esticada': 'C14', 'placa-torta': 'C14', 'bandeira-no-pombal': 'C15', 'bandeira-a-menos': 'C15', 'bandeira-no-canteiro': 'C16', 'salao-fechado': 'C17', 'nomes-compridos': 'C18', 'hora-por-cliente': 'C19', 'franja-ligada': 'C20', 'noite-apagada': 'C21', 'barreira-no-breu': 'C21', 'poste-laranja': 'C21', 'laje-de-barro': 'C21', 'biombo-avesso': 'C22', 'material-renomeado': 'C23', 'textura-perdida': 'C23', 'muros-em-fila': 'C24', 'canteiros-em-fila': 'C24', 'muro-na-rua': 'C25', 'cinturao-aberto': 'C26', 'ceu-atrasado': 'C27', 'serra-parada': 'C28', 'sebe-esquecida': 'C29', 'luz-velha': 'C30', 'broto-comprido': 'C31', 'falha-trocada': 'C31', 'tapete-curto': 'C31', 'luz-dobrada': 'C32', 'copa-avessa': 'C33', 'palmeira-torta': 'C33', 'tronco-a-prumo': 'C33', 'tronco-reto': 'C33', 'carta-parada': 'C34', 'mata-apagada': 'C34', 'leque-igual': 'C35', 'leque-miudo': 'C35', 'pedra-grande': 'C35', 'junta-larga': 'C35', 'desenho-apagado': 'C35', 'base-limpa': 'C36', 'contato-no-buraco': 'C36', 'guia-solta': 'C37', 'escada-sem-soleira': 'C37', 'anel-no-buraco': 'C37', 'contorno-no-buraco': 'C37', 'dobra-riscada': 'C37', 'mesa-sem-corpo': 'C38', 'mesa-no-anel': 'C38', 'moita-reta': 'C31', 'pombo-no-muro': 'C39', 'pombo-manso': 'C39',
 };
 const MUTANTE = (process.argv.find((a) => a.startsWith('--mutante=')) || '').slice(10);
 if (MUTANTE && !MUTANTES[MUTANTE]) { console.error(`mutante desconhecido: ${MUTANTE}`); process.exit(2); }
@@ -826,6 +828,19 @@ if (!MUTANTE || MUTANTES[MUTANTE] === 'C38') {
   });
   if (fora) erros.push(`${fora} pontos de móvel sem corpo sólido`); if (noAnel) erros.push(`${noAnel} pontos dentro do anel`);
   cobra('C38', medidos > 5000 && !erros.length, `${medidos} pontos de móvel na altura do corpo da Casa de Chá: ${erros.join('; ') || 'todos dentro do colisor e fora do anel'}`);
+}
+/* ---------- C39 ---------- */
+if (!MUTANTE || MUTANTES[MUTANTE] === 'C39') {
+  const praca = await pracaVestida(), bando = pombos(praca.groundHeightAt, () => true), erros = []; if (MUTANTE === 'pombo-no-muro') { const c = W.colliders.find((k) => k.lugar === 'muro-granito'); mutou(bando.aves.length, 'pombos'); Object.assign(bando.aves[0], { casa: [c.cx ?? (c.minX + c.maxX) / 2, c.cz ?? (c.minZ + c.maxZ) / 2] }); }
+  for (const { casa: [x, z], y } of bando.aves) {
+    if (Math.abs(praca.groundHeightAt(x, z) - y) > 0.01 || W.colliders.some((c) => c.maxY > 0.02 && c.minY < 0.3 && x > c.minX - 0.1 && x < c.maxX + 0.1 && z > c.minZ - 0.1 && z < c.maxZ + 0.1)) erros.push(`pombo dentro de coisa em (${x.toFixed(1)}, ${z.toFixed(1)})`);
+    const anel = praca.ctfPoints.find((b) => Math.hypot(b.x - x, b.z - z) < 4.7); if (anel) erros.push(`pombo no anel de ${anel.label}`);
+  }
+  let solidos = 0; praca.root.getObjectByName('hd-pombos')?.traverse((o) => { if (o.isMesh && !o.userData.nonSolidSurface) solidos++; }); if (solidos) erros.push(`${solidos} malhas de pombo seguram bala`);
+  const [primeiro] = bando.aves, espera = (s) => { for (let t = 0; t < s; t += 0.1) bando.update(0.1); }; if (MUTANTE !== 'pombo-manso') bando.segue(new THREE.Vector3(primeiro.casa[0], 1.6, primeiro.casa[1] + 1)); espera(6);
+  const subiram = bando.aves.filter((p) => p.voo === 1).length, doBando = bando.aves.filter((p) => p.b === primeiro.b).length; if (subiram !== doBando) erros.push(`${subiram} de ${doBando} fugiram`);
+  bando.segue(new THREE.Vector3(0, 1e3, 0)); espera(40); const longe = bando.aves.filter((p) => p.voo > 0).length; if (longe) erros.push(`${longe} não voltaram`); bando.desfaz();
+  cobra('C39', bando.aves.length >= 40 && !erros.length, `${bando.aves.length} pombos: ${erros.slice(0, 3).join('; ') || 'chão livre, fora dos anéis, fogem em bando e voltam'}`);
 }
 /* ---------- C28 ---------- */
 const morros = serraAoFundo(LOOK[ID]).grupo.children, olho = new THREE.Matrix4().setPosition(-90, 1.6, 40);
