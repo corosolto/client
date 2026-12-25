@@ -420,7 +420,7 @@ pegou.ceuDaNoite = compila(predio.children[0].material).fragmentShader.split('va
 const duas = new THREE.BoxGeometry(1, 1, 1); numeraVidros(duas); const torto = duas.attributes.pano;
 pegou.vidraca = /normal \+ \(viewMatrix \* vec4\(vPano/.test(vidro.fragmentShader) && torto.getX(0) === torto.getX(3) && new Set(Array.from({ length: 6 }, (_, k) => torto.getX(4 * k))).size === 6;
 const pisoNovo = new THREE.Group(), pedraSuja = comPedraTorta(new THREE.MeshStandardMaterial({ name: 'hd-chao-pedra' }), null, [1, 1, 1]); pisoNovo.add(new THREE.Mesh(new THREE.PlaneGeometry(), pedraSuja)); assaCeu(pisoNovo, volumeCheio); pegou.canto = /float ceuAqui = ceuEm\(/.test(compila(pedraSuja).fragmentShader);
-pegou.lavagem = /\* uLuz \* lavado/.test(parede); pegou.janela = /\* acesa \*/.test(janela);
+pegou.lavagem = /\* uLuz \* lavado/.test(parede); pegou.cercaDeNoite = /\* uLuz \* lavado/.test(compila(noite.cerca(new THREE.MeshStandardMaterial({ name: 'hd-sebe' }))).fragmentShader); pegou.janela = /\* acesa \*/.test(janela);
 cobra('C13', Object.values(pegou).every(Boolean), `remendos que não pegaram: ${Object.keys(pegou).filter((k) => !pegou[k]).join(', ') || 'nenhum'}`);
 
 /* ---------- C14 ---------- */

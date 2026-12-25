@@ -47,7 +47,7 @@ export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm, ele
     root.add(p.grupo); seguraTiro.push(...p.seguraTiro); desfazer.push(p.desfaz); vestidos.add(LUGAR_DA_PECA[id] || id);
   }
 
-  const sebes = poe(sebesVivas(caixasDeSebe(lugares), ehBaixa() ? 1 : 0.76), kit.material('sebe', true), 'hd-sebe'); sebes.castShadow = true; seguraTiro.push(sebes); vestidos.add('sebes');
+  const naCerca = (mat) => noite?.cerca(mat) || mat, sebes = poe(sebesVivas(caixasDeSebe(lugares), ehBaixa() ? 1 : 0.76), naCerca(kit.material('sebe', true)), 'hd-sebe'); sebes.castShadow = true; seguraTiro.push(sebes); vestidos.add('sebes');
 
   const { ficha } = kit, mancha = kit.textura(MANCHA), chaoDe = (n) => comMancha(kit.material(`chao-${n}`), mancha, ficha[`chao-${n}`].sujeira);
   const ruas = por.vias.volumes.filter((v) => v.mat === 'asfalto');
@@ -95,7 +95,7 @@ export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm, ele
   const rentes = [];
   if (!ehBaixa()) {
     const fino = kit.material('galho-fino');
-    for (const [nome, { geo, plantas: mudas }] of [['grama', grama(canteiros)], ['broto', brotos(caixasDeSebe(lugares))]]) { const t = tapete(nome, geo, fino, mudas); rentes.push(t); root.add(t.malha); desfazer.push(t.desfaz); }
+    for (const [nome, { geo, plantas: mudas }] of [['grama', grama(canteiros)], ['broto', brotos(caixasDeSebe(lugares))]]) { const t = tapete(nome, geo, nome === 'broto' ? naCerca(fino) : fino, mudas); rentes.push(t); root.add(t.malha); desfazer.push(t.desfaz); }
     poe(folhasCaidas(beirasDoVento(lugares), alturaEm, (x, z) => pisavel(x, z)), fino, 'hd-folha-caida').userData.nonSolidSurface = true;
   }
   const grades = gradil(por.limites.colisores, kit.material('aluminio')); root.add(grades); vestidos.add('limites'); desfazer.push(() => { grades.removeFromParent(); grades.geometry.dispose(); grades.dispose(); });
