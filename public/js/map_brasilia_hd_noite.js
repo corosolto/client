@@ -1,7 +1,7 @@
 /* Luz elétrica da Praça HD: prédio lavado de baixo para cima, janelas acesas, sala clara e poça debaixo de cada poste. */
 import * as THREE from 'three';
 
-const QUENTE = [1, 0.79, 0.55], NEUTRA = [1, 0.88, 0.72];
+const QUENTE = [1, 0.79, 0.55], NEUTRA = [1, 0.88, 0.72], DO_PISO = [0.94, 0.95, 1];
 /* `forca`: luz na base da parede; cai com a altura `alcance`; `passo`: metros entre refletores, 0 é lavagem contínua. */
 const FACHADAS = {
   stf: { cor: QUENTE, forca: 0.62, y0: 0, alcance: 9, passo: 5.2 }, planalto: { cor: QUENTE, forca: 0.42, y0: 0, alcance: 6, passo: 6 },
@@ -10,6 +10,7 @@ const FACHADAS = {
   pombal: { cor: QUENTE, forca: 0.45, y0: 0, alcance: 13, passo: 0 },
   pira: { cor: QUENTE, forca: 0.6, y0: 0, alcance: 8, passo: 0 }, mastro: { cor: NEUTRA, forca: 0.7, y0: 0, alcance: 40, passo: 0 },
   barraca: { cor: QUENTE, forca: 0.2, y0: 0.3, alcance: 2.4, passo: 0, repetida: true },
+  barreira: { cor: DO_PISO, forca: 0.15, y0: 0, alcance: 1.3, passo: 0, repetida: true },
   'muro-granito': { cor: QUENTE, forca: 2.6, y0: 0, alcance: 0.7, passo: 0, repetida: true },
 };
 /* Lavagem contínua achatava a escultura: aqui cada refletor tem lugar, e o relevo aparece pela direção da luz. [x, y, z, força] */
