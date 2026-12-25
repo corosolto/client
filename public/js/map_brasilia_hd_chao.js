@@ -32,22 +32,20 @@ export function comMancha(mat, mancha, sujeira) {
   return mat;
 }
 
-/* A calçada de mão não tem leque igual: a mancha entorta o desenho até 6 cm, e a areia enche a junta na beira da faixa e onde a praça é mais varrida.
-   Perto, a junta afunda; longe, o leque perde força antes de virar onda. */
+/* A calçada varrida é clara e a esquecida escurece; a areia só junta em manchas, na beira da faixa de concreto.
+   A pedra nunca é deformada aqui: esticada pelo shader, ela parecia grande e ondulada. Longe, o contraste cai antes de cintilar. */
 const TOM_DA_PEDRA = 0.82;
-export function comPedraTorta(mat, mancha, sujeira) {
-  comMancha(mat, mancha, sujeira); const antes = mat.onBeforeCompile, torta = (nome, uv) => THREE.ShaderChunk[nome].replaceAll(uv, `(${uv} + torto)`);
+export function comAreiaNaJunta(mat, mancha, sujeira) {
+  comMancha(mat, mancha, sujeira); const antes = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh) => {
     antes(sh);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `vec2 torto = (vec2(texture2DLodEXT(tMancha, vMundo / 11.0, 5.0).r, texture2DLodEXT(tMancha, vMundo.yx / 9.0 + 0.37, 5.0).r) - 0.5) * 0.05;
-      ${torta('map_fragment', 'vMapUv')}
+    sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
       { float perto = exp(-length(vViewPosition) / 20.0), tom = dot(diffuseColor.rgb, vec3(0.3333)) / ${TOM_DA_PEDRA.toFixed(2)}, solta = texture2D(tMancha, vMundo.yx / 2.3 + 0.17).r, limpa = smoothstep(0.55, 0.82, texture2DLodEXT(tMancha, vMundo.yx / 71.0 + 0.4, 2.0).r);
-        vec2 naFaixa = abs(mod(vMundo, ${PASSO.toFixed(1)}) - ${(PASSO / 2).toFixed(1)}); float beira = min(naFaixa.x, naFaixa.y) - ${MEIA.toFixed(1)}, areia = smoothstep(0.42, 0.0, beira + 0.5 * (solta - 0.5)) * smoothstep(1.05, 0.35, tom + 0.6 * (solta - 0.6));
-        diffuseColor.rgb = mix(diffuseColor.rgb * max(1.0 + mix(-0.3, 0.1, perto) * (tom - 1.0), 0.0), vec3(0.76, 0.61, 0.47), max(0.6 * areia, 0.5 * min(2.0 * limpa, 1.0) * smoothstep(0.75, 0.3, tom)));
-        diffuseColor.rgb *= mix(vec3(0.81, 0.79, 0.69), vec3(1.17, 1.19, 1.32), limpa); }`)
-      .replace('#include <roughnessmap_fragment>', torta('roughnessmap_fragment', 'vRoughnessMapUv')).replace('#include <normal_fragment_maps>', torta('normal_fragment_maps', 'vNormalMapUv'));
+        vec2 naFaixa = abs(mod(vMundo, ${PASSO.toFixed(1)}) - ${(PASSO / 2).toFixed(1)}); float beira = min(naFaixa.x, naFaixa.y) - ${MEIA.toFixed(1)}, areia = smoothstep(0.3, 0.0, beira + 0.9 * (solta - 0.6)) * smoothstep(1.0, 0.4, tom);
+        diffuseColor.rgb = mix(diffuseColor.rgb * max(1.0 + mix(-0.2, 0.15, perto) * (tom - 1.0), 0.0), vec3(0.62, 0.5, 0.34), 0.6 * areia);
+        diffuseColor.rgb *= mix(vec3(0.82, 0.78, 0.63), vec3(1.15, 1.16, 1.22), limpa); }`);
   };
-  mat.customProgramCacheKey = () => 'hd-chao-torto';
+  mat.customProgramCacheKey = () => 'hd-chao-areia';
   return mat;
 }
 
@@ -95,7 +93,7 @@ const naFaixa = (v) => Math.abs(((v - PASSO / 2) % PASSO + PASSO * 1.5) % PASSO 
 
 /* Cada pano foi assentado por uma mão: giro, espelho, escala e começo próprios. Pano vizinho nunca repete o quarto de volta. */
 export function mudaDePano(px, pz) {
-  const ang = ((((px + 2 * pz) % 4) + 4) % 4) * Math.PI / 2 + (sorte(px, pz, 2) - 0.5) * 0.3, e = 0.93 + 0.14 * sorte(px, pz, 3), c = Math.cos(ang) * e, s = Math.sin(ang) * e, m = sorte(px, pz, 4) < 0.5 ? -1 : 1, du = sorte(px, pz), dv = sorte(px, pz, 1);
+  const ang = ((((px + 2 * pz) % 4) + 4) % 4) * Math.PI / 2 + (sorte(px, pz, 2) - 0.5) * 0.08, e = 0.95 + 0.1 * sorte(px, pz, 3), c = Math.cos(ang) * e, s = Math.sin(ang) * e, m = sorte(px, pz, 4) < 0.5 ? -1 : 1, du = sorte(px, pz), dv = sorte(px, pz, 1);
   return (u, v) => [m * (u * c - v * s) + du, u * s + v * c + dv];
 }
 

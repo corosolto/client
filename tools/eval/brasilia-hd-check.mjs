@@ -12,7 +12,7 @@
  *   C10 rotas     parte do caminho das vagas às bandeiras que passa fora do centro
  *   C11 longas    linhas de tiro livres acima de 120 m entre pontos andáveis a cada 3 m
  *   C12 mastros   mastro e pano de cada bandeira não atravessam o teto
- *   C13 salões    o remendo do vidro, do piso polido, da calçada torta, do contato com o chão, da folha, da grama e da pedra velha pega no shader do Three da casa, e o relevo do kit fica do lado certo
+ *   C13 salões    o remendo do vidro, do piso polido, da areia na calçada, do contato com o chão, da folha, da grama e da pedra velha pega no shader do Three da casa, e o relevo do kit fica do lado certo
  *   C14 ladrilho  pedra das peças prontas sem textura esticada (até 10% da área com um lado 2x o outro) e placas da cuia do Congresso em fiadas de nível
  *   C15 espalhar  cinco bandeiras, nenhuma com a rota do centro como a mais próxima
  *   C16 anel      o corpo cabe no mastro e em quase todo o anel de captura, no mesmo nível
@@ -61,7 +61,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { THREE, MAPS, initTextures, bootGame } from './harness.mjs';
 import { saloes } from '../../public/js/map_brasilia_hd_saloes.js';
 import { luzesDaNoite } from '../../public/js/map_brasilia_hd_noite.js';
-import { comGramado, comPedraTorta, falhaDaGrama, pisoDePedra, uvEmMetros } from '../../public/js/map_brasilia_hd_chao.js';
+import { comGramado, comAreiaNaJunta, falhaDaGrama, pisoDePedra, uvEmMetros } from '../../public/js/map_brasilia_hd_chao.js';
 import { acerta, bordaMacia, folhaViva, kitDeMateriais, numeraVidros, semBrilho, semClarao } from '../../public/js/map_brasilia_hd_pecas.js';
 import { comIdade, medeParede } from '../../public/js/map_brasilia_hd_idade.js';
 import { copaVaria } from '../../public/js/map_brasilia_hd_copas.js';
@@ -396,10 +396,10 @@ const compila = (m, renderer) => {
   if (MUTANTE === 'luz-dobrada') Object.defineProperty(s.uniforms, 'uCeuAssado', { get() {}, set() {} });
   m.onBeforeCompile(s, renderer); return s;
 };
-const calcada = compila(comPedraTorta(new THREE.MeshStandardMaterial(), null, [1, 1, 1]));
+const calcada = compila(comAreiaNaJunta(new THREE.MeshStandardMaterial(), null, [1, 1, 1]));
 const piso = compila(salas.pisoDo('respawn-stf')), vidro = compila(salas.blindagem('respawn-stf').mat);
 const pegou = { mundo: [piso, vidro].every((s) => /vNoMundo = \(modelMatrix/.test(s.vertexShader)), sala: /textureCubeUV\( envMap, raioNaCaixa\(/.test(piso.fragmentShader), cor: (piso.fragmentShader.match(/neutra\( textureCubeUV/g) || []).length === 2, vidro: /outgoingLight \*= mix/.test(vidro.fragmentShader) };
-pegou.calcada = ['map, (vMapUv', 'roughnessMap, (vRoughnessMapUv', 'normalMap, (vNormalMapUv'].every((x) => calcada.fragmentShader.includes(`${x} + torto)`));
+pegou.calcada = /float perto = exp/.test(calcada.fragmentShader) && /areia = smoothstep/.test(calcada.fragmentShader) && calcada.fragmentShader.includes('uniform sampler2D tMancha');
 pegou.semTextureLod = !/\btextureLod\(/.test(calcada.fragmentShader) && calcada.fragmentShader.includes('texture2DLodEXT(tMancha');
 const contato = compila(comContato(new THREE.MeshStandardMaterial(), null)); pegou.contato = /vPe = pe;/.test(contato.vertexShader) && /diffuseColor = vec4\(mix\(/.test(contato.fragmentShader);
 pegou.gramado = /float vivo = smoothstep/.test(compila(comGramado(new THREE.MeshStandardMaterial(), null, [1, 1, 1])).fragmentShader);
@@ -437,7 +437,7 @@ pegou.semWebgl2 = !compila(pedraNova.children[0].material, { capabilities: { isW
 pegou.ceuDaNoite = compila(predio.children[0].material).fragmentShader.split('varying vec3 vNoCeu;').length === 2;
 const duas = new THREE.BoxGeometry(1, 1, 1); numeraVidros(duas); const torto = duas.attributes.pano;
 pegou.vidraca = /normal \+ \(viewMatrix \* vec4\(vPano/.test(vidro.fragmentShader) && torto.getX(0) === torto.getX(3) && new Set(Array.from({ length: 6 }, (_, k) => torto.getX(4 * k))).size === 6;
-const pisoNovo = new THREE.Group(), pedraSuja = comPedraTorta(new THREE.MeshStandardMaterial({ name: 'hd-chao-pedra' }), null, [1, 1, 1]); pisoNovo.add(new THREE.Mesh(new THREE.PlaneGeometry(), pedraSuja)); assaCeu(pisoNovo, volumeCheio); pegou.canto = /float ceuAqui = ceuEm\(/.test(compila(pedraSuja).fragmentShader);
+const pisoNovo = new THREE.Group(), pedraSuja = comAreiaNaJunta(new THREE.MeshStandardMaterial({ name: 'hd-chao-pedra' }), null, [1, 1, 1]); pisoNovo.add(new THREE.Mesh(new THREE.PlaneGeometry(), pedraSuja)); assaCeu(pisoNovo, volumeCheio); pegou.canto = /float ceuAqui = ceuEm\(/.test(compila(pedraSuja).fragmentShader);
 pegou.lavagem = /\* uLuz \* lavado/.test(parede); pegou.cercaDeNoite = /\* uLuz \* lavado/.test(compila(noite.cerca(new THREE.MeshStandardMaterial({ name: 'hd-sebe' }))).fragmentShader); pegou.janela = /\* acesa \*/.test(janela);
 cobra('C13', Object.values(pegou).every(Boolean), `remendos que não pegaram: ${Object.keys(pegou).filter((k) => !pegou[k]).join(', ') || 'nenhum'}`);
 
