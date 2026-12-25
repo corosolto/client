@@ -1,12 +1,17 @@
-/* Escadão vestido com o kit favela, atrás de `?hd=1`. Só troca material:
+/* Escadão vestido com o kit favela, atrás de `?hd=1`. Só troca material e soma enfeite sem corpo:
    colisão, rota, cobertura e bandeira continuam as de map_escadao.js. */
 import * as THREE from 'three';
 import { medeCaixa, plantaDoMapa } from './kit_favela_base.js';
 import { paredeDoKit } from './kit_favela_paredes.js';
+import { aberturaDoKit } from './kit_favela_aberturas.js';
+import { ehBaixa } from './mapquality.js';
+import { pecasDoEscadao } from './map_escadao_hd_pecas.js';
 
 /* Cor que cada tinta de hoje vira. A família é a mesma; só ganha corpo para aguentar a sujeira por cima. */
 const TINTAS = { '8ba7a4': 0x86a59c, d7ccb1: 0xccb68e, bf9176: 0xc6906d, a9b38d: 0xa6a578 };
 const CONCRETOS = { c5c2b9: { tom: 0.92, chuva: 0.5 }, b5b2a8: { tom: 1.0 }, c2baa7: { tom: 1.12 }, 909088: { tom: 0.9 } };
+
+const VAOS = { '273b42': { tipo: 'janela', grade: 0.3 }, '49372a': { tipo: 'porta' }, '38413c': { tipo: 'veneziana' }, '777a76': { tipo: 'telha' } };
 
 /* Que família do kit veste este material do mapa. `null` deixa como está. */
 export function familiaDe(m, T) {
@@ -15,12 +20,14 @@ export function familiaDe(m, T) {
   if (TINTAS[cor] && m.map) return { tipo: 'reboco', cor: TINTAS[cor] };
   if (cor === 'c8b3a1' && m.userData.metricTile) return { tipo: 'bloco' };
   if (CONCRETOS[cor]) return { tipo: 'concreto', ...CONCRETOS[cor] };
+  if (VAOS[cor]) return VAOS[cor];
   if (cor === 'ffffff' && m.map === T.concrete) return { tipo: 'concreto', tom: 1.05 };
   if (m.map && m.map === T.concreteDark) return { tipo: 'concreto', tom: 0.86 };
   return null;
 }
 
 const moldeDe = (o) => { for (let p = o; p; p = p.parent) if (p.userData.casario) return o.material.map ? { tipo: 'molde', foto: o.material.map } : null; return null; };
+const VAO = new Set(Object.values(VAOS).map((v) => v.tipo));
 
 export function vesteEscadao(mundo, T) {
   const planta = plantaDoMapa(mundo), prontos = new Map(), conta = {};
@@ -28,10 +35,10 @@ export function vesteEscadao(mundo, T) {
     if (!o.isMesh || o.isSkinnedMesh || Array.isArray(o.material) || o.geometry.type === 'PlaneGeometry') return;
     const f = moldeDe(o) || familiaDe(o.material, T); if (!f) return;
     const { tipo, ...par } = f, comAO = o.material.vertexColors, chave = `${tipo}|${par.foto?.uuid || JSON.stringify(par)}|${comAO}`;
-    if (!prontos.has(chave)) prontos.set(chave, paredeDoKit(tipo, { ...par, comAO, planta }));
+    if (!prontos.has(chave)) prontos.set(chave, (VAO.has(tipo) ? aberturaDoKit : paredeDoKit)(tipo, { ...par, comAO, planta }));
     medeCaixa(o.geometry); o.material = prontos.get(chave); conta[tipo] = (conta[tipo] || 0) + 1;
   });
-  return { planta, materiais: prontos, conta };
+  return { planta, materiais: prontos, conta, pecas: pecasDoEscadao(mundo, { leve: ehBaixa() }) };
 }
 
 /* Embrulha o construtor do mapa: o kit entra antes de a luz ser assada, para a sombra dele contar. */
