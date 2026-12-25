@@ -428,6 +428,7 @@ pegou.varanda = ['stf', 'planalto'].every((id) => { const g2 = new THREE.Group()
 const deFora = saloes({ material: (nome) => new THREE.MeshStandardMaterial({ name: `hd-${nome}` }) }, true).blindagem('respawn-stf').mat; if (MUTANTE === 'nevoa-no-biombo') deFora.emissive.setRGB(0.24, 0.17, 0.1);
 const forro = compila(salas.volume('respawn-planalto', { chave: 'x', mat: comIdade(new THREE.MeshStandardMaterial({ name: 'hd-marmore' }), null, 'marmore') }).mat);
 pegou.vao = /reflectedLight\.indirectDiffuse \+= uClarao/.test(forro.fragmentShader) && forro.uniforms.uClarao?.value.x > 0;
+pegou.semChuva = (forro.fragmentShader.match(/ \* \(1\.0 - naSala\(vNoVao\)\)/g) || []).length === 2;
 pegou.veio = /diffuseColor\.rgb \*= comVeio\(map, vMapUv\)/.test(piso.fragmentShader) && /vec3 comVeio\(/.test(piso.fragmentShader);
 pegou.saguao = /\(1\.0 - dentro\) \* saguao\(vNoMundo/.test(compila(deFora).fragmentShader) && deFora.emissive.getHex() === 0;
 pegou.pano = /specularF90 = 0\.0/.test(compila(panoDaBandeira({ textura: null }).malha.material).fragmentShader);

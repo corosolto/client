@@ -43,7 +43,8 @@ function comVao(base, [min, max], vao, clarao) {
   const m = base.clone();
   m.onBeforeCompile = (s, r) => {
     base.onBeforeCompile.call(base, s, r); levaMundo(s, 'vNoVao'); Object.assign(s.uniforms, { uCaixaMin: { value: min }, uCaixaMax: { value: max }, uVao: { value: vao }, uClarao: { value: clarao } });
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vNoVao; uniform vec3 uCaixaMin, uCaixaMax, uClarao; uniform vec4 uVao;').replace('#include <lights_fragment_end>', DO_VAO);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vNoVao; uniform vec3 uCaixaMin, uCaixaMax, uClarao; uniform vec4 uVao;\nfloat naSala(vec3 p) { vec3 q = max(uCaixaMin - p, p - uCaixaMax); return 1.0 - smoothstep(0.0, 0.4, max(max(q.x, q.z), q.y - 1.2)); }').replace('#include <lights_fragment_end>', DO_VAO)
+      .replace('parede * sujo', 'parede * sujo * (1.0 - naSala(vNoVao))').replace('parede * barro', 'parede * barro * (1.0 - naSala(vNoVao))');
   };
   m.customProgramCacheKey = () => `${base.customProgramCacheKey()}+vao`; return m;
 }
@@ -148,7 +149,7 @@ export function saloes(kit, eletrica = false) {
       if (!feitos.has(chave)) { const m = FAZ[nome](kit.material(nome === 'vidro-escuro' ? 'vidro' : nome, comCor)); feitos.set(chave, m); lixo.push(m); }
       return feitos.get(chave);
     };
-    const claro = eletrica || simples ? null : claraoDaPraca(vao[4]), abre = new THREE.Vector4(...vao);
+    const claro = simples ? null : eletrica ? new THREE.Vector3() : claraoDaPraca(vao[4]), abre = new THREE.Vector4(...vao);
     const comLuzDoVao = (base) => { if (!feitos.has(base.uuid)) { const m = comVao(base, [min, max], abre, claro); feitos.set(base.uuid, m); lixo.push(m); } return feitos.get(base.uuid); };
     prontos.set(id, { comLuzDoVao: claro && comLuzDoVao, onde, pisos, vidros, biombos, rua: daRua.rua, material, troca: (nome) => nome in FAZ });
   }
