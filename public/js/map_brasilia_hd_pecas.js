@@ -9,7 +9,7 @@ import { uvEmMetros } from './map_brasilia_hd_chao.js';
 import { volumeDaImagem } from './map_brasilia_hd_ceu_assado.js';
 import { copaVaria, numeraFrondes } from './map_brasilia_hd_copas.js';
 import { cartaSolta, comBruma } from './map_brasilia_hd_mata.js';
-import { PEDRA_VELHA, comIdade, medeParede } from './map_brasilia_hd_idade.js';
+import { PEDRA_VELHA, comIdade, medeBarreira, medeParede } from './map_brasilia_hd_idade.js';
 
 const PASTA = 'models/brasilia-hd/';
 const PECAS = [
@@ -40,7 +40,7 @@ export function acerta(id, cena) {
   cena.updateMatrixWorld(true);
   cena.traverse((o) => {
     if (!o.isMesh) return; const metros = LADRILHO[id]?.[o.material.name];
-    if (VELHAS.has(id) && PEDRA_VELHA.has(o.material.name)) medeParede(o.geometry, o.matrixWorld);
+    if (VELHAS.has(id) && PEDRA_VELHA.has(o.material.name)) (id === 'barreira' ? medeBarreira : medeParede)(o.geometry, o.matrixWorld);
     if (VIDRACA.has(o.material.name)) numeraVidros(o.geometry);
     if (o.material.name === 'folhagem-fina') numeraFrondes(o);
     if (metros) uvEmMetros(o.geometry, metros, o.matrixWorld);

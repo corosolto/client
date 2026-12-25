@@ -16,6 +16,20 @@ export function medeParede(geo, matriz) {
   geo.setAttribute('idade', new THREE.BufferAttribute(idade, 3));
 }
 
+/* Barreira de concreto: o pé inclinado olhava mais para o céu, e a dobra riscava uma linha azul nela. A luz passa macia pela dobra, e o bloco inteiro vira uma parede só, com barro no pé. */
+const PE = 0.4, NO_PE = 0.24;
+export function medeBarreira(geo, matriz) {
+  const { position: p, normal: n } = geo.attributes, v = new THREE.Vector3(), d = new THREE.Vector3(), alturas = []; let alto = -Infinity;
+  for (let k = 0; k < p.count; k++) { alturas.push(v.fromBufferAttribute(p, k).applyMatrix4(matriz).y); alto = Math.max(alto, v.y); }
+  const idade = new Float32Array(p.count * 3), suave = new Float32Array(p.count * 3);
+  for (let k = 0; k < p.count; k++) {
+    idade.set([alto - alturas[k], alto, 1], 3 * k); d.fromBufferAttribute(n, k); const plano = Math.hypot(d.x, d.z);
+    if (alturas[k] < PE && d.y > 0.05 && d.y < 0.5) { const e = Math.sqrt(1 - NO_PE * NO_PE) / plano; d.set(d.x * e, NO_PE, d.z * e); }
+    suave.set([d.x, d.y, d.z], 3 * k);
+  }
+  geo.setAttribute('normal', new THREE.BufferAttribute(suave, 3)); geo.setAttribute('idade', new THREE.BufferAttribute(idade, 3));
+}
+
 /* Placas por ladrilho da textura de cada pedra. De longe o mipmap apaga a junta; aqui ela mantém a largura de 4 cm coberta por pixel. */
 const PLACAS = { marmore: [7, 8] }, MEDIA = { marmore: 0.644 };
 const GASTA = `#include <map_fragment>
