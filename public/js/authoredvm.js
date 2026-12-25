@@ -95,6 +95,10 @@ const PRIME_VM = _QS?.get('vmprime') !== '0';
 const ADS1P_FIX = _QS?.get('ads1pfix') !== '0';
 // ?vmlocomotion=0: kill-switch do gait/sway 1P para A/B sem deploy (espírito ?vmkick).
 const VM_LOCOMOTION = _QS?.get('vmlocomotion') !== '0';
+// ?vmpeso=0 desliga o atraso do cano no giro (docs/visual-consistency/PESO-1P.md).
+const VM_PESO = _QS?.get('vmpeso') !== '0';
+// Mão direita em repouso, no espaço do mount: só arma listada tem peso.
+const PUNHO_1P = Object.freeze({ ak: [0.80, -0.68, -0.66] });
 
 // Fail-closed: sem a chave (ou revisão) tudo permanece no legado; `vmready`/`vmweapon`
 // só abrem armas numa sessão de revisão.
@@ -241,6 +245,8 @@ export function authoredBootFamilies(weaponIds = [], weaponSkins = null) {
 
 const _pivot = new THREE.Vector3();
 const _pivotRotated = new THREE.Vector3();
+const _pesoEuler = new THREE.Euler();
+const _pesoQuat = new THREE.Quaternion();
 const _adsQuat = new THREE.Quaternion();
 const _adsAlign = new THREE.Quaternion();
 const _adsBlend = new THREE.Quaternion();
@@ -907,6 +913,14 @@ export class AuthoredViewModels {
       active.mount.position.x += this._gait.x + (sway?.swayX?.value || 0) * hip;
       active.mount.position.y += this._gait.y + (sway?.swayY?.value || 0) * hip;
       active.mount.rotation.z += this._gait.rz + (sway?.swayR?.value || 0) * hip;
+      const punho = active.golden || !fabricaAtiva(this.weapon) ? PUNHO_1P[this.weapon] : null;
+      if (VM_PESO && punho) {
+        _pesoEuler.set((sway?.lagPitch?.value || 0) * hip, (sway?.lagYaw?.value || 0) * hip, 0);
+        _pesoQuat.setFromEuler(_pesoEuler);
+        _pivot.fromArray(punho).applyEuler(active.mount.rotation).add(active.mount.position);
+        active.mount.position.sub(_pivot).applyQuaternion(_pesoQuat).add(_pivot);
+        active.mount.quaternion.premultiply(_pesoQuat);
+      }
     }
   }
 
