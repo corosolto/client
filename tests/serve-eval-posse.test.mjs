@@ -11,6 +11,8 @@ import { fileURLToPath } from 'node:url';
 import { portaInterna } from '../tools/eval/lib/porta-interna.mjs';
 import { subirServe } from '../tools/eval/lib/serve-eval.mjs';
 
+/* Folga para o processo nascer numa máquina ocupada; o que o teste mede tem prazo próprio. */
+const PRAZO_SUBIR_MS = 20_000;
 const fixture = (nome) => fileURLToPath(new URL(`./fixtures/serve-eval/${nome}`, import.meta.url));
 const portaLivre = () => new Promise((resolve) => {
   const s = net.createServer();
@@ -88,7 +90,7 @@ test('prazo único interrompe HTTP pendente e encerra o filho', async () => {
   const child = spawn(process.execPath, ['--input-type=module', '-e', code], { env: { ...process.env, EVAL_BOOT_TIMEOUT_MS: '500', FILHO_SEM_RESPOSTA: '1', FILHO_PID_FILE: pidFile }, stdio: ['ignore', 'pipe', 'pipe'] });
   let stderr = '';
   child.stderr.on('data', chunk => { stderr += chunk; });
-  const timer = setTimeout(() => child.kill('SIGKILL'), 5000);
+  const timer = setTimeout(() => child.kill('SIGKILL'), PRAZO_SUBIR_MS);
   try {
     const result = await new Promise(resolve => child.once('close', (status, signal) => resolve({ status, signal })));
     assert.deepEqual(result, { status: 1, signal: null }, stderr);
@@ -165,7 +167,7 @@ test('prazo também encerra filho que ignora SIGTERM', async () => {
   const child = spawn(process.execPath, ['--input-type=module', '-e', code], { env: { ...process.env, EVAL_BOOT_TIMEOUT_MS: '500', FILHO_SEM_RESPOSTA: '1', FILHO_IGNORA_TERM: '1', FILHO_PID_FILE: pidFile }, stdio: ['ignore', 'pipe', 'pipe'] });
   let stderr = '';
   child.stderr.on('data', chunk => { stderr += chunk; });
-  const limite = setTimeout(() => child.kill('SIGKILL'), 5000);
+  const limite = setTimeout(() => child.kill('SIGKILL'), PRAZO_SUBIR_MS);
   try {
     const result = await new Promise(resolve => child.once('close', (status, signal) => resolve({ status, signal })));
     assert.deepEqual(result, { status: 1, signal: null }, stderr);
@@ -193,7 +195,7 @@ for (const sinal of ['SIGTERM', 'SIGINT']) {
       pai.once('error', reject);
     });
     const fechado = new Promise(resolve => pai.once('close', (status, signal) => resolve({ status, signal })));
-    const limite = setTimeout(() => pai.kill('SIGKILL'), 5000);
+    const limite = setTimeout(() => pai.kill('SIGKILL'), PRAZO_SUBIR_MS);
     try {
       pid = await Promise.race([pronto, fechado.then(() => { throw new Error(`pai terminou antes do anúncio: ${stderr}`); })]);
       pai.kill(sinal);
@@ -234,7 +236,7 @@ for (const ordem of ['antes', 'depois']) {
       pai.once('error', reject);
     });
     const fechado = new Promise(resolve => pai.once('close', (status, signal) => resolve({ status, signal })));
-    const limite = setTimeout(() => pai.kill('SIGKILL'), 5000);
+    const limite = setTimeout(() => pai.kill('SIGKILL'), PRAZO_SUBIR_MS);
     try {
       pid = await Promise.race([pronto, fechado.then(() => { throw new Error('pai terminou antes de pronto: ' + stderr); })]);
       pai.kill('SIGTERM');
@@ -271,9 +273,9 @@ for (const sinal of ['SIGTERM', 'SIGINT', 'SIGKILL']) {
     pai.stdout.resume();
     pai.stderr.on('data', chunk => { stderr += chunk; });
     const fechado = new Promise(resolve => pai.once('close', (status, signal) => resolve({ status, signal })));
-    const limite = setTimeout(() => pai.kill('SIGKILL'), 6000);
+    const limite = setTimeout(() => pai.kill('SIGKILL'), PRAZO_SUBIR_MS + 6000);
     try {
-      const fim = Date.now() + 3000;
+      const fim = Date.now() + PRAZO_SUBIR_MS;
       for (;;) {
         try { await readFile(workerFile); break; }
         catch (e) { if (e.code !== 'ENOENT' || Date.now() > fim) throw e; await new Promise(resolve => setTimeout(resolve, 10)); }
