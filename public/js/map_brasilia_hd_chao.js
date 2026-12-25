@@ -32,15 +32,19 @@ export function comMancha(mat, mancha, sujeira) {
   return mat;
 }
 
-/* A calçada de mão não tem leque igual: a mancha entorta o desenho até 6 cm.
+/* A calçada de mão não tem leque igual: a mancha entorta o desenho até 6 cm, e a areia enche a junta na beira da faixa e onde a praça é mais varrida.
    Perto, a junta afunda; longe, o leque perde força antes de virar onda. */
+const TOM_DA_PEDRA = 0.82;
 export function comPedraTorta(mat, mancha, sujeira) {
   comMancha(mat, mancha, sujeira); const antes = mat.onBeforeCompile, torta = (nome, uv) => THREE.ShaderChunk[nome].replaceAll(uv, `(${uv} + torto)`);
   mat.onBeforeCompile = (sh) => {
     antes(sh);
     sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `vec2 torto = (vec2(texture2DLodEXT(tMancha, vMundo / 11.0, 5.0).r, texture2DLodEXT(tMancha, vMundo.yx / 9.0 + 0.37, 5.0).r) - 0.5) * 0.05;
       ${torta('map_fragment', 'vMapUv')}
-      { float perto = exp(-length(vViewPosition) / 20.0), tom = dot(diffuseColor.rgb, vec3(0.3333)); diffuseColor.rgb *= max(1.0 + mix(-0.3, 0.3, perto) * (tom / 0.42 - 1.0), 0.0) * mix(0.8, 1.08, smoothstep(0.55, 0.82, texture2DLodEXT(tMancha, vMundo.yx / 71.0 + 0.4, 2.0).r)); }`)
+      { float perto = exp(-length(vViewPosition) / 20.0), tom = dot(diffuseColor.rgb, vec3(0.3333)) / ${TOM_DA_PEDRA.toFixed(2)}, solta = texture2D(tMancha, vMundo.yx / 2.3 + 0.17).r, limpa = smoothstep(0.55, 0.82, texture2DLodEXT(tMancha, vMundo.yx / 71.0 + 0.4, 2.0).r);
+        vec2 naFaixa = abs(mod(vMundo, ${PASSO.toFixed(1)}) - ${(PASSO / 2).toFixed(1)}); float beira = min(naFaixa.x, naFaixa.y) - ${MEIA.toFixed(1)}, areia = smoothstep(0.42, 0.0, beira + 0.5 * (solta - 0.5)) * smoothstep(1.05, 0.35, tom + 0.6 * (solta - 0.6));
+        diffuseColor.rgb = mix(diffuseColor.rgb * max(1.0 + mix(-0.3, 0.1, perto) * (tom - 1.0), 0.0), vec3(0.76, 0.61, 0.47), max(0.6 * areia, 0.5 * min(2.0 * limpa, 1.0) * smoothstep(0.75, 0.3, tom)));
+        diffuseColor.rgb *= mix(vec3(0.81, 0.79, 0.69), vec3(1.17, 1.19, 1.32), limpa); }`)
       .replace('#include <roughnessmap_fragment>', torta('roughnessmap_fragment', 'vRoughnessMapUv')).replace('#include <normal_fragment_maps>', torta('normal_fragment_maps', 'vNormalMapUv'));
   };
   mat.customProgramCacheKey = () => 'hd-chao-torto';
