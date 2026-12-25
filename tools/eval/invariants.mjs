@@ -248,6 +248,7 @@ const SIMULACOES = {
   'hud': ['vmlab-hud-check.mjs', {}, ['--json']],
   'vm-kick': ['vm-kick-sim.mjs', {}, ['--json']],
   'vm-presence': ['vm-presence-check.mjs', {}, ['--mutantes'], 60000],
+  'vm-kit': ['vm-kit-check.mjs', {}, ['--mutantes'], 0],
   'golden-barrel': ['golden-barrel-check.mjs', {}, ['--mutantes'], 0],
 };
 const MAP_JSON = join(ROOT, 'tools', 'eval', 'map_check.json');
@@ -1464,6 +1465,16 @@ function aud1Classifica({ audit, execFalha }, rotuloFalha) {
     casos.every((s) => s.endsWith('ok')), casos.join(' · '));
 }
 }, { sims: ['authored-attach-check','authored-transition-check','authored-locomotion-check','golden-barrel','authored-game-ctx-check'] });
+
+bloco('vm', ['AUD1F'], async () => {
+  const caminho = join(ROOT, 'tools/eval/vm-kit-check.mjs');
+  const r = await simular(caminho, {}, ['--mutantes'], { timeout: 0, cwd: process.cwd(), caminho });
+  let audit = null;
+  try { audit = JSON.parse(String(r.stdout ?? r.erro?.stdout)); } catch { /* fica vermelho abaixo */ }
+  const ruins = [...(audit?.checks || []).filter((c) => !c.ok), ...(audit?.mutations || []).filter((m) => !m.detected)].map((c) => c.name);
+  put('AUD1F', 'arma paga sem textura em 1P: kit cobre o corpo, cabe na memória e entra pelo carregador real', audit?.ok === true && !r.erro,
+    ruins.join(' | ') || (audit ? 'tabela, malha, contato, shader e consumidor conferem, com os mutantes' : 'execução do kit falhou'));
+}, { sims: ['vm-kit'] });
 
 /* ── 2d. VM17 — O ADS ZERA O PITCH/YAW PRÓPRIOS DA ARMA ────────────────────────
    POR QUE ESTA INVARIANTE NASCEU JUNTO COM O PITCH: um crítico anterior provou que o ADS
