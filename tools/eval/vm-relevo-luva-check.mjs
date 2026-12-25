@@ -22,6 +22,25 @@ function compila(material) {
   material.onBeforeCompile(shader);
   return shader;
 }
+// Executa em JS o GLSL injetado depois de map_fragment e devolve o fator aplicado à cor do time.
+const GLSL = {
+  vec3: (...v) => v, dot: (a, b) => a.reduce((t, v, i) => t + v * b[i], 0), pow: Math.pow,
+  clamp: (v, a, b) => Math.min(b, Math.max(a, v)), mix: (a, b, t) => a + (b - a) * t,
+  distance: (a, b) => Math.hypot(...a.map((v, i) => v - b[i])),
+  smoothstep: (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); },
+};
+function fatorDaCor(shader, relevo, cor = [0.4, 0.02, 0.04]) {
+  const corpo = /#include <map_fragment>\s*#ifdef USE_MAP\n([\s\S]*?vmLuz[\s\S]*?)#endif/.exec(shader.fragmentShader)?.[1];
+  if (!corpo) return NaN;
+  const js = corpo.replace(/\b(?:float|vec3)\s+(?=vm[A-Z])/g, 'let ').replace(/diffuseColor\.rgb \*= /, 'fator = ');
+  return Function(...Object.keys(GLSL), 'texture2D', 'vmRelevo', 'vMapUv', 'sampledDiffuseColor',
+    `let vmTecido = 1, fator = 1;\n${js}\nreturn fator;`)(...Object.values(GLSL), () => ({ rgb: relevo }), null, null, { rgb: cor });
+}
+const cinza = (v) => [v, v, v];
+const REF = { glove: 0.083, cloth: 0.095 }; // cinza médio de cada _B, em linear (LUVA-1P.md)
+const FAIXA = [0.78, 1.25];                 // painel legível sem mancha clara nem polegar escuro (LUVA-1P.md)
+const PELE = [0.474, 0.251, 0.138];
+const perto = (a, b) => Math.abs(a - b) < 1e-3;
 const multiplica = (s) => /diffuseColor\.rgb \*= mix\(1\.0, clamp\(pow\(vmLuz/.test(s.fragmentShader);
 const protegePele = (s) => /vmTecido = smoothstep\([^;]*sampledDiffuseColor/.test(s.fragmentShader)
   && /normal = normalize\(mix\(nonPerturbedNormal, normal, vmTecido\)\)/.test(s.fragmentShader);
@@ -43,6 +62,9 @@ async function audita(fontes) {
     check(`${papel}-sem-brilho`, !m.roughnessMap && m.roughness === 0.86, `${papel}: o brilho da textura comum esbranquiça o dorso; o tecido fica fosco`);
     check(`${papel}-tem-paineis`, multiplica(s) && s.uniforms.vmRelevo?.value === shared.get(`${base}_B`),
       `${papel}: o desenho dos painéis tem de multiplicar a cor do time`);
+    const [preto, vinco, medio, claro, branco] = [0, REF[papel] * 0.7, REF[papel], REF[papel] * 1.4, 1].map((v) => fatorDaCor(s, cinza(v)));
+    check(`${papel}-painel-na-faixa`, perto(medio, 1) && perto(preto, FAIXA[0]) && perto(branco, FAIXA[1]) && vinco < 0.95 && claro > 1.05,
+      `${papel}: preto ${preto.toFixed(2)}, vinco ${vinco.toFixed(2)}, médio ${medio.toFixed(2)}, claro ${claro.toFixed(2)}, branco ${branco.toFixed(2)}`);
   }
   for (const layout of ['ak', 'knife']) {
     const m = applyTeamHandMaterial(doGlb('CoroSolto_FP_Gloves'), { faction: 'E' }, layout);
@@ -51,7 +73,9 @@ async function audita(fontes) {
   }
   const semDedos = applyTeamHandMaterial(doGlb('CoroSolto_FP_Glove'), { faction: 'F' }, 'pistol');
   const inteira = applyTeamHandMaterial(doGlb('CoroSolto_FP_Glove'), { faction: 'E' }, 'pistol');
-  check('dedo-exposto-sem-trico', protegePele(compila(semDedos)), 'luva sem dedos: a pele não leva painel nem costura');
+  const sombra = cinza(0), semDedosGlsl = compila(semDedos);
+  check('dedo-exposto-sem-trico', protegePele(semDedosGlsl) && perto(fatorDaCor(semDedosGlsl, sombra, PELE), 1)
+    && perto(fatorDaCor(semDedosGlsl, sombra), FAIXA[0]), 'luva sem dedos: a pele não leva painel nem costura, e o tecido leva');
   check('programas-separados', semDedos.customProgramCacheKey() !== inteira.customProgramCacheKey(),
     'a chave tem de separar a luva sem dedos, senão as duas dividem o mesmo shader');
   const mesh = { material: inteira };
@@ -78,6 +102,9 @@ if (process.argv.includes('--mutantes')) {
     ['relevo-em-todo-rig', 'maos', "if (layout === 'pistol') aplicarRelevo(", 'if (layout) aplicarRelevo(', 'ak-fica-como-esta'],
     ['painel-mudo', 'maos', '  diffuseColor.rgb *= mix(', '  vec3 vmMorto = vec3(1.0) * mix(', 'glove-tem-paineis'],
     ['brilho-de-volta', 'maos', '  material.aoMapIntensity = 0.6;', '  material.roughnessMap = material.aoMap;', 'glove-sem-brilho'],
+    ['faixa-larga', 'maos', '0.78, 1.25)', '0.0, 1.0)', 'glove-painel-na-faixa'],
+    ['vinco-invertido', 'maos', 'pow(vmLuz / ${def.ref.toFixed(3)}, ${', 'pow(vmLuz / ${def.ref.toFixed(3)}, -${', 'glove-painel-na-faixa'],
+    ['pele-sempre-tecido', 'maos', 'smoothstep(0.03, 0.10,', 'smoothstep(-2.0, -1.0,', 'dedo-exposto-sem-trico'],
     ['ancora-errada', 'maos', ".replace('#include <map_fragment>',", ".replace('#include <map_fragmento>',", 'glove-tem-paineis'],
     ['trico-na-pele', 'maos', "fingerless && role === 'glove'", 'false', 'dedo-exposto-sem-trico'],
     ['chave-unica', 'maos', '`vm-relevo-${role}-${semDedo}`', '`vm-relevo-${role}`', 'programas-separados'],
