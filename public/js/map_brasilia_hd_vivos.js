@@ -65,7 +65,7 @@ function algodaoCru() {
 }
 
 /* As bandeiras de captura são do jogo, que as recria a cada partida e troca `map` e `color`; aqui entram a malha, o vento e a luz. */
-export function panosDeCaptura({ cru = algodaoCru() } = {}) {
+export function panosDeCaptura({ cru = algodaoCru(), metal = null } = {}) {
   const { largura, altura, luz } = CAPTURA, tempo = { value: 0 }, vestidos = new Map(), uniforms = { uTempo: tempo, uPano: { value: new THREE.Vector2(largura, altura) }, uLuzPropria: { value: luz } };
   const pano = new THREE.PlaneGeometry(largura, altura, 24, 10), haste = new THREE.LatheGeometry([[0, 2.17], [0.05, 2.15], [0.075, 2.1], [0.05, 2.05], [0.036, 2.03], [0.05, -2.02], [0.085, -2.03], [0.085, -2.1]].reverse().map(([r, y]) => new THREE.Vector2(r, y)), 18);
   const tira = (id) => { const v = vestidos.get(id); if (v) { v.mat.dispose(); v.sombra.dispose(); vestidos.delete(id); } };
@@ -73,7 +73,7 @@ export function panosDeCaptura({ cru = algodaoCru() } = {}) {
     veste(ponto) {
       tira(ponto.id); const { flag, pole } = ponto, t = tecido('captura', BRISA_GLSL, uniforms, flag.material.map, 0.03), antes = [flag.geometry, flag.material, pole.geometry];
       /* A ponta desfiada do pano de time é transparente na textura: sem corte, ela sai preta. */
-      t.mat.alphaTest = 0.5; t.mat.color.copy(flag.material.color); flag.geometry = pano; flag.material = t.mat; flag.customDepthMaterial = t.sombra; pole.geometry = haste; flag.castShadow = pole.castShadow = true;
+      t.mat.alphaTest = 0.5; t.mat.color.copy(flag.material.color); flag.geometry = pano; flag.material = t.mat; flag.customDepthMaterial = t.sombra; pole.geometry = haste; if (metal) pole.material = metal; flag.castShadow = pole.castShadow = true;
       flag.onBeforeRender = () => { const m = t.mat.map; if (m !== cru && m?._canvas && !m._fac) t.mat.map = cru; };
       for (const x of antes) x.dispose(); vestidos.set(ponto.id, t);
     },

@@ -127,7 +127,7 @@ export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm, ele
     pano.malha.position.set(96, 53.2, -26.45); pano.malha.rotation.y = 0.5; root.add(pano.malha); relogios.push(pano); desfazer.push(pano.desfaz);
   }
   if (vestidos.has('pira')) { const chama = chamaDaPira(); chama.malha.position.set(80, 9.745, -3.42); root.add(chama.malha); relogios.push(chama); desfazer.push(chama.desfaz); }
-  const captura = panosDeCaptura(); relogios.push(captura); desfazer.push(captura.desfaz);
+  const captura = panosDeCaptura({ metal: kit.material('aluminio') }); relogios.push(captura); desfazer.push(captura.desfaz);
 
   /* Volume e peça dividem o mesmo plano em paredes inteiras: o volume recua no teste de profundidade e a peça ganha. */
   const recuados = new Map(), atras = (mat) => {
