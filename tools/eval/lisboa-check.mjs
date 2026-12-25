@@ -27,14 +27,14 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { THREE, MAPS, initTextures, bootGame } from './harness.mjs';
 /* Depois do harness: é ele que ensina o Node a achar o Three da casa. */
-const [{ NASCIMENTOS, ESCADAS, PECAS, PREDIOS }, { materialCalcada }, { ARQUIVOS, contaPeca }, { alcanceDe, FOLGA }] = await Promise.all(['lugares', 'rua', 'pecas', 'perto'].map((n) => import(`../../public/js/map_lisboa_${n}.js`)));
+const [{ NASCIMENTOS, ESCADAS, PECAS, PREDIOS }, { materialCalcada }, { ARQUIVOS, MATERIAIS, contaPeca }, { alcanceDe, FOLGA }] = await Promise.all(['lugares', 'rua', 'pecas', 'perto'].map((n) => import(`../../public/js/map_lisboa_${n}.js`)));
 
 const ID = 'lisboa_rossio', REFERENCIA = 'praca_poderes', RAIZ = new URL('../../', import.meta.url);
 const LONGA = 120, LONGAS_MAX = 8800, VISADA_MAX = 155, DESEQUILIBRIO_MAX = 0.05, ANEL_LIVRE = 0.8, LETRAS_MAX = 24, ESPELHO = 0.2, OLHO = 1.62, DT = 1 / 60;
 const TETO_CHAMADAS = 177, TETO_TRIANGULOS = 512000;
 const MUTANTES = {
   'nascer-preso': 'L1', 'arco-fechado': 'L1', 'nascer-exposto': 'L2', 'visada-aberta': 'L3', 'bandeira-puxada': 'L4', 'menos-armas': 'L5', 'pegada-gorda': 'L6',
-  'chao-afundado': 'L7', 'degrau-alto': 'L8', 'bandeira-no-quiosque': 'L9', 'nomes-compridos': 'L10', 'peca-pesada': 'L11', 'tudo-denso': 'L11', 'credito-apagado': 'L12', 'modelo-perdido': 'L12', 'three-trocado': 'L13', 'onda-esticada': 'L13', 'parede-furada': 'L14',
+  'chao-afundado': 'L7', 'degrau-alto': 'L8', 'bandeira-no-quiosque': 'L9', 'nomes-compridos': 'L10', 'peca-pesada': 'L11', 'tudo-denso': 'L11', 'credito-apagado': 'L12', 'modelo-perdido': 'L12', 'material-novo': 'L12', 'three-trocado': 'L13', 'onda-esticada': 'L13', 'parede-furada': 'L14',
 };
 const MUTANTE = (process.argv.find((a) => a.startsWith('--mutante=')) || '').slice(10);
 if (MUTANTE && !MUTANTES[MUTANTE]) { console.error(`mutante desconhecido: ${MUTANTE}`); process.exit(2); }
@@ -171,7 +171,11 @@ cobra('L11', chamadas <= TETO_CHAMADAS && tri <= TETO_TRIANGULOS, `${chamadas} m
 const arqFonte = new URL('public/models/lisboa/FONTE.md', RAIZ); let fonte = existsSync(arqFonte) ? readFileSync(arqFonte, 'utf8') : '';
 if (MUTANTE === 'credito-apagado') { mutou(fonte.includes('ricardosilva1998'), 'crédito'); fonte = fonte.replaceAll('ricardosilva1998', ''); }
 const semCredito = [...['ricardosilva1998', 'Apache-2.0', 'OpenStreetMap', 'Higgsfield'], ...ARQUIVOS.filter((a) => a.startsWith('models/lisboa/')).map((a) => a.split('/').pop().replace(/\.(cor|normal)\.webp$|\.glb$/, ''))].filter((c) => !fonte.includes(c));
-cobra('L12', !faltam.length && !semCredito.length, `${ARQUIVOS.length} arquivos citados, ${faltam.length} ausentes${faltam.map((f) => ` ${f}`).join('')}; ${semCredito.length} sem procedência${semCredito.map((f) => ` ${f}`).join('')}`);
+/* A árvore vem de outro mapa e só guarda o nome do material: nome que a ficha daqui não tem derruba a partida no navegador. */
+const conhece = new Set(MATERIAIS), emprestados = [...new Set(ARQUIVOS.filter((a) => a.endsWith('.glb') && !a.startsWith('models/lisboa/') && existsSync(new URL(`public/${a}`, RAIZ))).flatMap((a) => { const b = readFileSync(new URL(`public/${a}`, RAIZ)); return JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12))).materials.map((m) => m.name); }))];
+if (MUTANTE === 'material-novo') { mutou(emprestados.length, 'materiais'); conhece.delete(emprestados[0]); }
+const semFicha = emprestados.filter((n) => !conhece.has(n));
+cobra('L12', !faltam.length && !semCredito.length && emprestados.length > 1 && !semFicha.length, `${ARQUIVOS.length} arquivos citados, ${faltam.length} ausentes${faltam.map((f) => ` ${f}`).join('')}; ${semCredito.length} sem procedência${semCredito.map((f) => ` ${f}`).join('')}; ${emprestados.length} materiais emprestados, ${semFicha.length} sem ficha${semFicha.map((f) => ` ${f}`).join('')}`);
 
 /* ---------- L13 ---------- */
 const s = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
