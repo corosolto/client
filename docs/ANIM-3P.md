@@ -273,12 +273,18 @@ a regra do cano só vale para mirar e atirar.
   chegam junto com o personagem, então ele já nasce na pose. Régua: `npm run eval:lobbypegada`.
 - **Armas longas:** os clipes são da AK, e cada arma tem punho, coronha e linha de visada em outro lugar. `js/porte-encaixe.js`
   diz quanto a mão do gatilho anda para a soleira ficar no ombro e, mirando, a linha de visada cair no olho (na luneta, também de lado); dois ossos do braço levam
-  a mão até lá, sem girá-la. Onde a mão fecha em cada arma está em `js/data/punhos.js`, gerado por `tools/gen-punhos.mjs` a
-  partir da leitura em `tools/eval/punho-ref.json`. Na recarga a mão vai ao pente e ao bolso, mas o pente só sai da arma na AK.
-  Régua: `npm run eval:portelongas`.
+  a mão até lá, sem girá-la. A M92 não tem coronha, e a da Uzi e a da P90 são curtas: nessas três a traseira fica à frente do
+  ombro (`DO_PEITO`), senão o antebraço entra no peito. Onde a mão fecha em cada arma está em `js/data/punhos.js`, gerado por `tools/gen-punhos.mjs` a
+  partir da leitura em `tools/eval/punho-ref.json`. Na recarga, quando o carregador fica mais perto
+  do peito que o da AK, a arma vai para o meio e para a frente (`PARA_O_MEIO`). Régua: `npm run eval:portelongas`.
+- **Braço fora do colete** (`js/porte-braco.js`): a última camada da pose. O tronco vira um mapa de raios em volta da coluna,
+  medido uma vez por malha com a roupa. Quando o braço entraria nele, o cotovelo gira em volta da linha entre ombro e punho,
+  rumo à linha dos ombros, e a clavícula vem à frente junto, só o que falta para limpar. Mão e arma não saem do lugar. Depois
+  a torção do braço se reparte entre ombro, cotovelo e punho: antes caía inteira no ombro, que murchava. A troca de arma
+  herda a abertura do corpo velho. Régua: `npm run eval:bracocolete`.
 - **Câmera de quem joga:** só no próprio corpo (`ctrl.proprio`) o braço direito abre alguns graus, para as
   costas não taparem a arma. Os outros jogadores não veem esse giro.
-- **Carga:** `porte-curto.js`, `porte-granada.js`, `porte-passada.js` e `porte-encaixe.js` só descem com o mandrake (`carregaPorte`, em
+- **Carga:** `porte-curto.js`, `porte-granada.js`, `porte-passada.js`, `porte-encaixe.js` e `porte-braco.js` só descem com o mandrake (`carregaPorte`, em
   `glbchars.js`), por causa do teto de requisições de `eval:bootorcamento`; PT38 e PC7 cobram.
 - **Pistola e faca** (`js/porte-curto.js`, só mandrake): as pernas são as do jogo e do quadril para cima entram camadas
   de `models/anims/porte-curto.glb`. Parado e andando as duas mãos seguram a pistola na cintura; mirando os braços

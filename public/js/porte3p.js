@@ -27,7 +27,7 @@ const SPRINT_MIN = 3.4;         // m/s; abaixo disto a perna do sprint sai em c�
 const EM_PE = /^(idle|idle_mira|vitrine|walk|run|walk_back|run_back|strafe_left|strafe_right|sprint_rifle|crouch|crouchwalk)$/;
 const NIVELA = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 6 * Math.PI / 180);   // a regra do cano aponta 6° para cima; mirando ele fica reto
 // só no corpo de quem joga: [RightArm, RightForeArm] em graus nos eixos do corpo, para a arma sair de trás das costas na câmera do jogo
-const PROPRIO = { baixo: [[32, -8, 0], [-20, -24, 0]], mira: [[0, -12, 4], [0, 0, 0]], recarga: [[-6, 16, 16], [0, 0, 0]] };
+const PROPRIO = { baixo: [[32, -8, 0], [-20, -24, 0]], mira: [[0, -12, 4], [0, 0, 0]], recarga: [[-6, 16, 16], [0, 0, 0]], corre: [[14, -8, 11], [0, 2, 0]] };
 const OLHO_NA_MIRA = -8;        // graus: quanto o rosto desce sobre a coronha (o mesmo do clipe idle_mira)
 const TRONCO_ACIMA = ['Spine02', 'Spine01', 'Spine', 'neck', 'Head', 'LeftShoulder', 'LeftArm', 'LeftForeArm', 'LeftHand', 'RightShoulder', 'RightArm', 'RightForeArm', 'RightHand'];
 
@@ -73,7 +73,7 @@ export class Porte3P {
     if (ctrl.actions.idle_mira) this._deMira = this._monta(ctrl.actions.idle_mira.getClip());
     const pega = liga(4) && (PEGA_PENTE[this.arma] || this.encaixe?.pente);
     if (pega) {
-      this.pega = { palma: _v.fromArray(pega.palma).clone(), eixo: _v.fromArray(pega.eixo).normalize().clone(), giro: maoNoPente(pega), batidas: pega.batidas, puxao: pega.puxao, cotovelo: pega.cotovelo };
+      this.pega = { palma: _v.fromArray(pega.palma).clone(), eixo: _v.fromArray(pega.eixo).normalize().clone(), giro: maoNoPente(pega), batidas: pega.batidas, puxao: pega.puxao };
       this.pente = PenteSolto.de(ctrl.ikL.gun, ctrl.ikL.end, pega.caixa, ctrl.group, pega.corta);
     }
     this.pronto = true;
@@ -163,7 +163,8 @@ export class Porte3P {
   _encosta() {
     const t = this.ctrl.tpMount; if (!this.encaixe || !this._apoio || !t.rArm || !t.rFore) return;
     const mao = t.handBone; mao.updateWorldMatrix(true, false); mao.getWorldQuaternion(_giro);
-    _alvo.copy(this.encaixe.sempre).addScaledVector(this.encaixe.mira, this.kMira).applyQuaternion(_q.copy(_giro).multiply(this.pegada)).add(mao.getWorldPosition(_v));
+    _alvo.copy(this.encaixe.sempre).addScaledVector(this.encaixe.mira, this.kMira).applyQuaternion(_q.copy(_giro).multiply(this.pegada)).add(mao.getWorldPosition(_v))
+      .addScaledVector(_v.copy(this.encaixe.recarga).applyQuaternion(this.ctrl.group.getWorldQuaternion(_q)), this.kRecarga);
     alcanca([t.rArm, t.rFore, mao], _alvo, _giro, this.ctrl); this.ctrl._tpFrontPoseAtiva = true;
   }
 
@@ -176,7 +177,8 @@ export class Porte3P {
 
   _mostra() {
     const c = this.ctrl; if (!c.proprio || !this._camada) return;
-    this._abre({ baixo: (c.actions.idle_baixo?.getEffectiveWeight() || 0) * (1 - this.kMira) * (1 - this.kRecarga), mira: this.kMira, recarga: this.kRecarga }, PROPRIO);
+    const livre = (1 - this.kMira) * (1 - this.kRecarga), peso = (nome) => (c.actions[nome]?.isRunning() ? c.actions[nome].getEffectiveWeight() : 0) * livre;
+    this._abre({ baixo: peso('idle_baixo'), corre: peso('sprint_rifle'), mira: this.kMira, recarga: this.kRecarga }, PROPRIO);
   }
 
   // soma ao braço direito os giros da `tabela`, cada linha com o peso dela
@@ -220,8 +222,6 @@ export class Porte3P {
     for (const b of chain) this.ctrl._guardarTpPose(b);
     this.ctrl._guardarTpPose(end); this.ctrl._tpFrontPoseAtiva = true;
     solveCCDIK(chain, end, _v.sub(_v2.copy(ik.endOffset).multiplyScalar(ap.escala).applyQuaternion(_q2)), { iterations: 14 });
-    const pele = rec && this.pega.cotovelo ? m.pente * (1 - m.solto) : 0;   // o braço que cruza o peito passa por fora dele
-    if (pele) { alcanca([...chain, end], end.getWorldPosition(_alvo), _giro.copy(_q2), this.ctrl, V3(...this.pega.cotovelo).applyQuaternion(this.ctrl.group.getWorldQuaternion(_q)), pele); _q2.copy(_giro); }
     end.parent.getWorldQuaternion(_q3); end.quaternion.copy(_q3.invert().multiply(_q2)); end.updateMatrixWorld(true);
     this.pente?.poe(rec && m.vazia, rec && m.naMao, (alvo) => this._maoNoPoco(ik, alvo), m.dentro);
     return false;
@@ -263,11 +263,11 @@ function baixaQuadril(hips, pernas, m, ctrl) {
   pernas.forEach((perna, i) => { const [alvo, giro] = pes[i]; alcanca(perna, alvo, giro, ctrl, V3(0, 1, 0).applyQuaternion(giro).setY(0).normalize()); });
 }
 
-// dois ossos até `alvo` com a ponta no `giro` de mundo; a junta dobra no plano em que já dobrava, ou para `bico` se estiver esticada; `quanto` (0 a 1) leva a junta para `bico` mesmo dobrada
-function alcanca([coxa, canela, pe], alvo, giro, ctrl, bico = null, quanto = 0) {
+// dois ossos até `alvo` com a ponta no `giro` de mundo; a junta dobra no plano em que já dobrava, ou para `bico` se estiver esticada
+function alcanca([coxa, canela, pe], alvo, giro, ctrl, bico = null) {
   const S = coxa.getWorldPosition(V3()), J = canela.getWorldPosition(V3()), T = pe.getWorldPosition(V3());
   const a = S.distanceTo(J), b = J.distanceTo(T), eixo = alvo.clone().sub(S), d = Math.min(eixo.length(), (a + b) * 0.999), x = (a * a - b * b + d * d) / (2 * d); eixo.normalize();
-  const frente = J.clone().sub(S); frente.addScaledVector(eixo, -frente.dot(eixo)); if (bico && (quanto || frente.dot(bico) < ESTICADO_M)) frente.normalize().lerp(V3().copy(bico).addScaledVector(eixo, -bico.dot(eixo)).normalize(), quanto || 1);
+  const frente = J.clone().sub(S); frente.addScaledVector(eixo, -frente.dot(eixo)); if (bico && frente.dot(bico) < ESTICADO_M) frente.copy(bico).addScaledVector(eixo, -bico.dot(eixo));
   const joelho = S.clone().addScaledVector(eixo, x).addScaledVector(frente.normalize(), Math.sqrt(Math.max(0, a * a - x * x)));
   for (const o of [coxa, canela, pe]) ctrl._guardarTpPose(o);
   giraNoMundo(coxa, J.sub(S), joelho.clone().sub(S)); giraNoMundo(canela, pe.getWorldPosition(T).sub(joelho), alvo.clone().sub(joelho));
