@@ -70,7 +70,7 @@ import { THREE, MAPS, initTextures, bootGame } from './harness.mjs';
 import { saloes } from '../../public/js/map_brasilia_hd_saloes.js';
 import { luzesDaNoite } from '../../public/js/map_brasilia_hd_noite.js';
 import { PASSO as PANO, comGramado, comAreiaNaJunta, falhaDaGrama, pisoDePedra, semFolga, uvEmMetros } from '../../public/js/map_brasilia_hd_chao.js';
-import { acerta, bordaMacia, folhaViva, kitDeMateriais, numeraVidros, semBrilho, semClarao } from '../../public/js/map_brasilia_hd_pecas.js';
+import { acerta, bordaMacia, folhaViva, kitDeMateriais, lonaCosturada, numeraVidros, semBrilho, semClarao } from '../../public/js/map_brasilia_hd_pecas.js';
 import { comIdade, medeParede } from '../../public/js/map_brasilia_hd_idade.js';
 import { copaVaria } from '../../public/js/map_brasilia_hd_copas.js';
 import { caixasDeSebe, postosDasArvores, postosDasPalmeirasDoGramado, postosDoCinturao, postosDoHorizonte, primeiraFila } from '../../public/js/map_brasilia_hd_postos.js';
@@ -446,6 +446,7 @@ pegou.saguao = /\(1\.0 - dentro\) \* saguao\(vNoMundo/.test(compila(deFora).frag
 const doSalao = (nome, id = 'stf') => { const g2 = new THREE.Group(), o = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ name: `hd-${nome}` })); g2.add(o); salas.veste(id, g2); return compila(o.material); };
 pegou.pedraPolida = /noSalao\(vNoMundo\) \) \* mix\( 0\.06, 1\.0, smoothstep\( -0\.05, 0\.14, reflectVec\.y \) \) \* neutra\( textureCubeUV\( envMap, raioNaCaixa\(/.test(doSalao('granito').fragmentShader);
 pegou.saguaoDeDia = /uniform float uDeDia;/.test(vidro.fragmentShader) && vidro.uniforms.uDeDia?.value === 1 && compila(deFora).uniforms.uDeDia?.value === 0;
+const tenda = compila(lonaCosturada(new THREE.MeshStandardMaterial())); pegou.lona = /vLona = vec3\(/.test(tenda.vertexShader) && /float onda = sin\(anda/.test(tenda.fragmentShader) && /directionalLights\[0\]\.color \* 0\.2/.test(tenda.fragmentShader);
 pegou.pano = /specularF90 = 0\.0/.test(compila(panoDaBandeira({ textura: null }).malha.material).fragmentShader);
 const haste = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial()), bandeirola = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.05), new THREE.MeshBasicMaterial({ color: 0xaaaaaa })), cores = panosDeCaptura({ panoCru: () => null }); cores.veste({ id: 'x', pole: haste, flag: bandeirola, ring: new THREE.Object3D() });
 const captura = compila(bandeirola.material); pegou.captura = /transformed = vento\(position\)/.test(captura.vertexShader) && /objectNormal = normalize\(cross\(vento/.test(captura.vertexShader) && /\* uLuzPropria/.test(captura.fragmentShader) && bandeirola.geometry.attributes.position.count > 200;
