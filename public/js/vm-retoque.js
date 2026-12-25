@@ -146,3 +146,11 @@ export function aplainarFaces(mesh) {
   g.userData.facesPlanas = true;
   return soma.size > 0;
 }
+
+// Clipe do Kar98K emprestado como munição da recarga: em repouso fica solto, fora da arma.
+const PECA_DE_RECARGA = Object.freeze({ carbine: 'CoroSolto_M_Kar98K_Clip', sks: 'CoroSolto_M_Kar98K_Clip' });
+export function mostrarPecaDeRecarga(entry, mostra) {
+  const nome = PECA_DE_RECARGA[entry?.key?.startsWith('fab#') ? entry.key.slice(4) : ''];
+  if (!nome) return;
+  for (const mesh of entry.weaponMeshes) if (mesh.material?.name === nome) mesh.visible = mostra;
+}

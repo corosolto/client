@@ -11,7 +11,7 @@ import { VM_FABRICA_BYTES } from './data/vmfabrica.js';
 import { SHARED_VER } from './data/vmsharedver.js';
 import { attachMintWeapon, mintPointWorld, mintPointScene } from './vmweapon.js';
 import { attachGoldenBarrel } from './golden-barrel.js';
-import { aplainarFaces, limparMaterial, limparTexturas } from './vm-retoque.js';
+import { aplainarFaces, limparMaterial, limparTexturas, mostrarPecaDeRecarga } from './vm-retoque.js';
 import { VmRecoil } from './vmrecoil.js';
 import { weaponCFG } from './weapons.js';
 import { applyTeamHandMaterial, refreshTeamHands, handLayoutOfMesh, registrarRelevoDaMao } from './vmhands.js';
@@ -1115,6 +1115,7 @@ export class AuthoredViewModels {
     // Sem tabela cs16 (revólver) o estado ficava preso em 'fire' com o clipe de
     // recarga tocando.
     if (tocou) entry.state = 'reload';
+    mostrarPecaDeRecarga(entry, tocou);
     return tocou;
   }
 
@@ -1312,6 +1313,7 @@ export class AuthoredViewModels {
   _idle(entry, fade = 0) {
     const clip = entry.espera || entry.clips.get('idle');
     if (!clip) return false;
+    mostrarPecaDeRecarga(entry, false);
     entry.state = 'idle';
     entry.queue = [];
     const previous = entry.action;
