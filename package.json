@@ -618,6 +618,8 @@
     "eval:occluders": "node tools/eval/occluder-ray-check.mjs",
     "eval:slice-abilities": "node tools/eval/vertical-slice-abilities-check.mjs",
     "eval:map-source": "node tools/eval/map-source-check.mjs",
+    "//eval:material-valido": "Monta todos os mapas e cobra um Material de verdade em cada malha (MAT1), com o mapa montado (MAT2). O three pula calado a malha que recebeu outra coisa: as 11 placas da Piscina nunca apareceram.",
+    "eval:material-valido": "node tools/eval/material-valido-check.mjs && node tools/eval/material-valido-check.mjs --mutante=textura-crua",
     "eval:origmaps": "node tools/eval/original-map-check.mjs",
     "voices": "node tools/gen-character-voices.mjs --provider openrouter",
     "spec": "node tools/spec.mjs",
