@@ -1,7 +1,8 @@
 /* Piso da praça: painéis de 10 m em pedra portuguesa, faixas de cimento entre eles e canteiros de grama seca. */
 import * as THREE from 'three';
 
-const PASSO = 10, FAIXA = 0.4, MEIA = FAIXA / 2;
+export const PASSO = 5;
+const FAIXA = 0.32, MEIA = FAIXA / 2;
 const sorte = (a, b, k = 0) => { const s = Math.sin(a * 127.1 + b * 311.7 + k * 74.7) * 43758.5453; return s - Math.floor(s); };
 
 /* Ladrilho em metros, pelo lado que a face olha. `matriz` leva a malha comprimida para metros antes de medir. */

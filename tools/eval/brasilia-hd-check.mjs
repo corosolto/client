@@ -69,7 +69,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { THREE, MAPS, initTextures, bootGame } from './harness.mjs';
 import { saloes } from '../../public/js/map_brasilia_hd_saloes.js';
 import { luzesDaNoite } from '../../public/js/map_brasilia_hd_noite.js';
-import { comGramado, comAreiaNaJunta, falhaDaGrama, pisoDePedra, semFolga, uvEmMetros } from '../../public/js/map_brasilia_hd_chao.js';
+import { PASSO as PANO, comGramado, comAreiaNaJunta, falhaDaGrama, pisoDePedra, semFolga, uvEmMetros } from '../../public/js/map_brasilia_hd_chao.js';
 import { acerta, bordaMacia, folhaViva, kitDeMateriais, numeraVidros, semBrilho, semClarao } from '../../public/js/map_brasilia_hd_pecas.js';
 import { comIdade, medeParede } from '../../public/js/map_brasilia_hd_idade.js';
 import { copaVaria } from '../../public/js/map_brasilia_hd_copas.js';
@@ -726,17 +726,17 @@ if (!MUTANTE || MUTANTES[MUTANTE] === 'C34') {
 }
 /* ---------- C35 ---------- */
 {
-  const IGUAIS_MAX = 23, lado = MUTANTE === 'leque-miudo' ? [0.9, 0.9] : fichaDoKit['chao-pedra-portuguesa'].metros, { pedra } = pisoDePedra(LUGARES.find((l) => l.id === 'terreno').volumes.filter((v) => v.mat === 'piso').map((v) => ({ ...v, y: v.y1 })), lado, fichaDoKit['chao-junta-cimento'].metros), { position: p, uv } = pedra.attributes, panos = new Map();
+  const IGUAIS_MAX = 23, LADOS = 30 / PANO, lado = MUTANTE === 'leque-miudo' ? [0.9, 0.9] : fichaDoKit['chao-pedra-portuguesa'].metros, { pedra } = pisoDePedra(LUGARES.find((l) => l.id === 'terreno').volumes.filter((v) => v.mat === 'piso').map((v) => ({ ...v, y: v.y1 })), lado, fichaDoKit['chao-junta-cimento'].metros), { position: p, uv } = pedra.attributes, panos = new Map();
   if (MUTANTE === 'leque-igual') { uvEmMetros(pedra, lado); mutou(pedra.attributes.uv !== uv, 'o giro dos panos'); }
   /* Vértices de cada placa: (x0, z0), (x0, z1), (x1, z1), (x1, z0). */
   for (let k = 0, q = pedra.attributes.uv; k < p.count; k += 4) {
     const dx = p.getX(k + 3) - p.getX(k), dz = p.getZ(k + 1) - p.getZ(k), [a, b, c, d] = [(q.getX(k + 3) - q.getX(k)) / dx, (q.getY(k + 3) - q.getY(k)) / dx, (q.getX(k + 1) - q.getX(k)) / dz, (q.getY(k + 1) - q.getY(k)) / dz], det = a * d - b * c;
-    panos.set(`${Math.floor((p.getX(k) + dx / 2 - 5) / 10)},${Math.floor((p.getZ(k) + dz / 2 - 5) / 10)}`, { ang: Math.atan2(d * Math.sign(det), c), lado: Math.sign(det), copias: 100 * Math.abs(det) });
+    panos.set(`${Math.floor((p.getX(k) + dx / 2) / PANO - 0.5)},${Math.floor((p.getZ(k) + dz / 2) / PANO - 0.5)}`, { ang: Math.atan2(d * Math.sign(det), c), lado: Math.sign(det), copias: PANO * PANO * Math.abs(det) });
   }
   const vira = (a, b) => (a.lado !== b.lado ? Math.PI : Math.abs(Math.atan2(Math.sin(a.ang - b.ang), Math.cos(a.ang - b.ang)))), presos = []; let pior = 0;
   for (const [onde, o] of panos) {
     const [i, j] = onde.split(',').map(Number); let iguais = 0;
-    for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) { const q = panos.get(`${i + di},${j + dj}`); if (q && vira(o, q) < 0.18) { iguais += q.copias; if (Math.abs(di) + Math.abs(dj) === 1) presos.push(onde); } }
+    for (let di = -Math.floor(LADOS / 2); di < Math.ceil(LADOS / 2); di++) for (let dj = -Math.floor(LADOS / 2); dj < Math.ceil(LADOS / 2); dj++) { const q = panos.get(`${i + di},${j + dj}`); if (q && vira(o, q) < 0.18) { iguais += q.copias; if (Math.abs(di) + Math.abs(dj) === 1) presos.push(onde); } }
     pior = Math.max(pior, iguais);
   }
   const PEDRA_MAX = 0.072, JUNTA_MAX = 0.22, { default: sharp } = await import('sharp'), { data: tons, info } = await sharp(new URL('kit/chao-pedra-portuguesa.cor.webp', PASTA_HD).pathname).greyscale().raw().toBuffer({ resolveWithObject: true });
