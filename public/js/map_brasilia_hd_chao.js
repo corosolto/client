@@ -38,9 +38,9 @@ export function comPedraTorta(mat, mancha, sujeira) {
   comMancha(mat, mancha, sujeira); const antes = mat.onBeforeCompile, torta = (nome, uv) => THREE.ShaderChunk[nome].replaceAll(uv, `(${uv} + torto)`);
   mat.onBeforeCompile = (sh) => {
     antes(sh);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `vec2 torto = (vec2(textureLod(tMancha, vMundo / 11.0, 5.0).r, textureLod(tMancha, vMundo.yx / 9.0 + 0.37, 5.0).r) - 0.5) * 0.16;
+    sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `vec2 torto = (vec2(texture2DLodEXT(tMancha, vMundo / 11.0, 5.0).r, texture2DLodEXT(tMancha, vMundo.yx / 9.0 + 0.37, 5.0).r) - 0.5) * 0.16;
       ${torta('map_fragment', 'vMapUv')}
-      { float perto = exp(-length(vViewPosition) / 20.0), tom = dot(diffuseColor.rgb, vec3(0.3333)); diffuseColor.rgb *= max(1.0 + mix(-0.3, 0.3, perto) * (tom / 0.42 - 1.0), 0.0) * mix(0.8, 1.08, smoothstep(0.55, 0.82, textureLod(tMancha, vMundo.yx / 71.0 + 0.4, 2.0).r)); }`)
+      { float perto = exp(-length(vViewPosition) / 20.0), tom = dot(diffuseColor.rgb, vec3(0.3333)); diffuseColor.rgb *= max(1.0 + mix(-0.3, 0.3, perto) * (tom / 0.42 - 1.0), 0.0) * mix(0.8, 1.08, smoothstep(0.55, 0.82, texture2DLodEXT(tMancha, vMundo.yx / 71.0 + 0.4, 2.0).r)); }`)
       .replace('#include <roughnessmap_fragment>', torta('roughnessmap_fragment', 'vRoughnessMapUv')).replace('#include <normal_fragment_maps>', torta('normal_fragment_maps', 'vNormalMapUv'));
   };
   mat.customProgramCacheKey = () => 'hd-chao-torto';
