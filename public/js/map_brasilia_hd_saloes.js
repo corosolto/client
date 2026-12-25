@@ -210,10 +210,10 @@ export function saloes(kit, eletrica = false) {
       if (!feitos.has(chave)) { const m = FAZ[nome](kit.material(nome === 'vidro-escuro' ? 'vidro' : nome, comCor)); feitos.set(chave, m); lixo.push(m); }
       return feitos.get(chave);
     };
-    const claro = simples ? null : eletrica ? new THREE.Vector3() : claraoDaPraca(vao[4]);
+    const claro = eletrica ? new THREE.Vector3() : claraoDaPraca(vao[4]);
     const comLuzDoVao = (base) => { if (!feitos.has(base.uuid)) { const m = comVao(base, [min, max], abre, claro, claraoDaPraca(eletrica ? 0 : calcada * pracaClara()), fundo); feitos.set(base.uuid, m); lixo.push(m); } return feitos.get(base.uuid); };
     const polida = (base) => { if (!feitos.has(base.uuid)) { const m = pedraPolida(base, `hd-pedra-${id}`, onde, [min, max]); feitos.set(base.uuid, m); lixo.push(m); pisos.push(m); } return feitos.get(base.uuid); };
-    prontos.set(id, { polida: negra && !simples && polida, comLuzDoVao: claro && comLuzDoVao, recebe: (nome) => RECEBE.has(nome) || (nome === 'granito' && fundo < 1), onde, pisos, vidros, biombos, rua: daRua.rua, material, troca: (nome) => nome in FAZ });
+    prontos.set(id, { polida: negra && !simples && polida, comLuzDoVao, recebe: (nome) => RECEBE.has(nome) || (nome === 'granito' && fundo < 1), onde, pisos, vidros, biombos, rua: daRua.rua, material, troca: (nome) => nome in FAZ });
   }
   let pronta = simples;
   const salaDo = (lugar) => prontos.get(Object.keys(SALOES).find((k) => SALOES[k].piso === lugar));
@@ -222,7 +222,7 @@ export function saloes(kit, eletrica = false) {
     veste(id, grupo) {
       const sala = prontos.get(id); if (!sala) return;
       grupo.traverse((o) => {
-        const nome = o.isMesh && o.material.name.replace('hd-', ''); if (sala.comLuzDoVao && sala.recebe(nome)) o.material = sala.comLuzDoVao(o.material); if (nome === 'granito' && sala.polida && !eletrica) o.material = sala.polida(o.material); if (!nome || !sala.troca(nome)) return;
+        const nome = o.isMesh && o.material.name.replace('hd-', ''); if (sala.recebe(nome)) o.material = sala.comLuzDoVao(o.material); if (nome === 'granito' && sala.polida && !eletrica) o.material = sala.polida(o.material); if (!nome || !sala.troca(nome)) return;
         o.material = sala.material(nome, o.material.vertexColors); if (o.material.transparent) o.castShadow = false;
       });
     },
