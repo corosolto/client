@@ -11,7 +11,7 @@ import { VM_FABRICA_BYTES } from './data/vmfabrica.js';
 import { SHARED_VER } from './data/vmsharedver.js';
 import { attachMintWeapon, mintPointWorld, mintPointScene } from './vmweapon.js';
 import { attachGoldenBarrel } from './golden-barrel.js';
-import { limparTexturas } from './vm-retoque.js';
+import { limparMaterial, limparTexturas } from './vm-retoque.js';
 import { VmRecoil } from './vmrecoil.js';
 import { weaponCFG } from './weapons.js';
 import { applyTeamHandMaterial, refreshTeamHands, handLayoutOfMesh, registrarRelevoDaMao } from './vmhands.js';
@@ -493,6 +493,7 @@ function cameraSpacePackage(gltf, profile, parent, family, sourceKey = '') {
       }
       for (const material of materialsOf(object)) {
         if (!material) continue;
+        if (fabrica) limparMaterial(material, weaponId);
         material.envMapIntensity = 0.85;
         material.needsUpdate = true;
       }

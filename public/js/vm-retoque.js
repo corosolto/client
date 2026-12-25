@@ -1,5 +1,7 @@
 // Limpeza da arma paga em 1ª pessoa: letreiro, branco estourado e peça de recarga à mostra.
 // O GLB licenciado fica como veio; o conserto é na memória. Régua: tools/eval/vm-retoque-check.mjs.
+import * as THREE from 'three';
+
 // Coordenadas em pixels de um atlas de 1024; valem para cor e aspereza do mesmo material.
 export const RETOQUES = Object.freeze({
   CoroSolto_Utility_flash_flashbang_body: [
@@ -77,6 +79,12 @@ function retocarTextura(texture, ops) {
   texture.needsUpdate = true;
 }
 
+// Peças que saíam brancas na tela: alumínio cinza acetinado e inox acetinado (armas/*/arte.jpg).
+export const CORES = Object.freeze({
+  m4: { CoroSolto_mag: { color: 0x5a5955, roughness: 0.46, metalness: 0.55 } },
+  revolver38: { CoroSolto_chrome: { color: 0x746f68, roughness: 0.36, metalness: 0.9 } },
+});
+
 const respiro = () => new Promise((ok) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(ok, { timeout: 120 }) : setTimeout(ok, 0)));
 /* Uma textura por folga do quadro (até 12 ms cada no Mac); quem espera a promessa nunca mostra
    o letreiro. Sem canvas (Node) o GLB passa intacto. */
@@ -96,4 +104,14 @@ export async function limparTexturas(raiz) {
     try { retocarTextura(t, ops); } catch (erro) { console.warn(`[vm-retoque] ${t.name || 'textura'} ficou sem limpeza`, erro); }
   }
   return raiz;
+}
+
+export function limparMaterial(material, weaponId = '') {
+  const cor = CORES[weaponId]?.[material?.name];
+  if (cor) {
+    material.color.copy(new THREE.Color(cor.color));
+    material.roughness = cor.roughness;
+    material.metalness = cor.metalness;
+  }
+  return material;
 }
