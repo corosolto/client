@@ -434,6 +434,7 @@ pegou.varanda = ['stf', 'planalto'].every((id) => { const g2 = new THREE.Group()
 const deFora = saloes({ material: (nome) => new THREE.MeshStandardMaterial({ name: `hd-${nome}` }) }, true).blindagem('respawn-stf').mat; if (MUTANTE === 'nevoa-no-biombo') deFora.emissive.setRGB(0.24, 0.17, 0.1);
 const forro = compila(salas.volume('respawn-planalto', { chave: 'x', mat: comIdade(new THREE.MeshStandardMaterial({ name: 'hd-marmore' }), null, 'marmore') }).mat);
 pegou.vao = /reflectedLight\.indirectDiffuse \+= max\(uClarao/.test(forro.fragmentShader) && forro.uniforms.uClarao?.value.x > 0 && forro.uniforms.uCalcada?.value.x > 0;
+pegou.vazio = /outgoingLight \*= vazioEm\(vNoVao\)/.test(forro.fragmentShader) && forro.uniforms.uVazio?.value < 0.5 && /outgoingLight \*= vazioEm\(vNoMundo\)/.test(piso.fragmentShader);
 /* O piso dos dois salões é o tampo de uma laje que faz sombra: sem a folga, o sol baixo risca o mármore em dentes. O da Casa de Chá é cava, e com ela sobra um fio de sol no pé da parede. */
 const semSobra = (id) => { const g2 = new THREE.Group(), o = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ name: 'hd-marmore-polido' })); g2.add(o); salas.veste(id, g2); const c = compila(o.material); if (MUTANTE === 'laje-riscada') semFolga(c); return /vDirectionalShadowCoord\[ 0 \]\.z \+= 0\.0006;/.test(c.vertexShader); };
 pegou.folga = !semSobra('stf') && !semSobra('planalto') && semSobra('casa-cha');
