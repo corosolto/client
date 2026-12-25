@@ -89,7 +89,7 @@ const VM = tematicos(/^eval:(?:vm|meshoptvm|glbpeso|asset-pago-resil|characterki
  * Medido no Mac em 23/12/2026. O hook avisa quando um passo local passa do dobro disso. */
 export const LIMITE_LOCAL_S = 6;
 export const CAROS = lista(`
-eval:estadosassados eval:studiochar eval:glbpeso eval:assetrev eval:ranking-home-status eval:shaderbudget
+eval:estadosassados eval:studiochar eval:glbpeso eval:assetrev eval:ranking-home-status eval:shaderbudget eval:escadao_hd
 eval:mapid eval:mapjson eval:navmesh eval:brasilia_hd eval:lisboa_rossio eval:piscina-trim eval:piscina-graffiti-batch eval:pickuparma
 eval:redesign eval:ctfwin eval:spawn eval:ctflabels eval:map-sampler eval:map-surface-upgrade
 eval:external-surface-binding eval:map-local-fabrication eval:shot-quality-inventory changelog:check
