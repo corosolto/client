@@ -23,10 +23,12 @@
      sobravam 26% na G3), não pula na troca de dono (1 cm, PT9) e não cai por dentro da arma: na P90 ele entra por cima e, largado na batida da AK,
      tinha 15,8 cm de arma embaixo, contra 2,4 na UZI, que o guarda dentro do punho; corte no meio, 9. Sem carregador solto: quem recarrega por bala, por pente de lâmina ou por fita.
    - AL11 a esquerda no carregador: as cinco pontas de dedo a no máximo 3 cm dele (PT4), e o antebraço não some no peito: o eixo dele entra no máximo
-     4 cm, o raio do antebraço do mandrake (mediana dos vértices, 3,4 a 4,5). Na Famas, com a arma parada no ombro durante a recarga, entra 9,3. */
+     4 cm, o raio do antebraço do mandrake (mediana dos vértices, 3,4 a 4,5). Na Famas, com a arma parada no ombro durante a recarga, entra 9,3.
+   - AL12 correndo, na câmera de quem joga, a UZI e a M92 aparecem ao menos o que apareciam antes de o braço abrir para fora do colete: 534 e 670 px em
+     768x512, medidos por esta regra no commit c8185ce00. Com o braço aberto e o giro da AK elas caíram para 277 e 180, atrás das costas. */
 import fs from 'node:fs'; import { escolheMutante, monta, medidas, placar, G, DT } from './lib/porte-corpo.mjs';
-import { recarregaMedindo } from './lib/porte-pente-medido.mjs'; import { WEAPONS } from '../../public/js/data/weapons.js'; import { PUNHOS } from '../../public/js/data/punhos.js'; import { ONE_HANDED } from '../../public/js/weapons.js';
-const PORTE = 'js/porte3p.js', ENCAIXE = 'js/porte-encaixe.js', GLB = 'js/glbchars.js', VERSOES = 'js/data/weaponver.js', PENTE = 'js/porte-pente.js', SEM_CORONHA = ['m92'], SEM_PENTE = ['shotgun', 'carbine', 'mosin', 'rem700', 'sks', 'lmg'];
+import { recarregaMedindo } from './lib/porte-pente-medido.mjs'; import { quemJoga } from './lib/quem-joga.mjs'; import { WEAPONS } from '../../public/js/data/weapons.js'; import { PUNHOS } from '../../public/js/data/punhos.js'; import { ONE_HANDED } from '../../public/js/weapons.js';
+const PORTE = 'js/porte3p.js', ENCAIXE = 'js/porte-encaixe.js', GLB = 'js/glbchars.js', VERSOES = 'js/data/weaponver.js', PENTE = 'js/porte-pente.js', SEM_CORONHA = ['m92'], NA_TELA = { uzi: 534, m92: 670 }, SEM_PENTE = ['shotgun', 'carbine', 'mosin', 'rem700', 'sks', 'lmg'];
 // o quinto campo é a arma em que o mutante aparece
 const mutante = escolheMutante({
   'so-a-ak': ['AL1', PORTE, "&& !ONE_HANDED.has(arma) && (TODOS", "&& arma === 'ak' && (TODOS", 'mp5'],
@@ -46,6 +48,8 @@ const mutante = escolheMutante({
   'cai-pela-arma': ['AL10', ENCAIXE, 'batidas: { ...BATIDAS, cai: 1.72 }', 'batidas: BATIDAS', 'p90'],
   'mao-no-pente-da-ak': ['AL11', ENCAIXE, 'v + p.meio[i])', 'v + MEIO_AK[i])', 'famas'],
   'cotovelo-no-peito': ['AL11', ENCAIXE, 'PARA_O_MEIO = [0.8, 0, 0.45]', 'PARA_O_MEIO = [0, 0, 0]', 'famas'],
+  'corre-atras-das-costas': ['AL12', PORTE, 'corre: this.encaixe?.corre || PROPRIO.corre', 'corre: PROPRIO.corre', 'm92'],
+  'uzi-com-giro-da-m92': ['AL12', ENCAIXE, 'uzi: [[2, 1, -11], [-2, -7, 14]]', 'uzi: [[0, -4, 4], [0, 16, 0]]', 'uzi'],
   'glb-novo': ['AL9', VERSOES, '"awp": "', '"awp": "0', 'awp'],
 }, [[]]);
 const { regra, fecha } = placar(), arg = (n) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3), BUSCA = arg('busca') ?? '';
@@ -78,6 +82,8 @@ for (const arma of armas.length ? armas : todas) {
   const r = recarregaMedindo(m, k, D), solta = !SEM_PENTE.includes(arma), dedo = r && pior(r.maos);
   regra('AL10', solta ? !!r && r.sobra <= 0.1 && r.pulos.length > 0 && pior(r.pulos) <= 1 && r.cai <= 9 : !r, r ? `${arma}: sem carregador sobra ${(100 * r.sobra).toFixed(0)}% dele na arma (≤10), na troca de dono ele pula ${r.pulos.map(n1).join(' e ')} cm (≤1) e cai com ${n1(r.cai)} cm de arma embaixo (≤9)` : `${arma}: nenhum carregador sai da arma${solta ? '' : ', que recarrega por bala, lâmina ou fita'}`);
   if (r) regra('AL11', r.maos.length > 0 && dedo <= 3 && r.peito >= -4, `${arma}: no carregador a ponta de dedo mais longe fica a ${n1(dedo)} cm dele (≤3) e o antebraço ${r.peito < 0 ? `entra ${n1(-r.peito)} cm no peito (≤4)` : 'passa por fora do peito'}`);
+  if (NA_TELA[arma]) { const g = quemJoga({ ...m, ...k }); let px = 0; c.proprio = true; g.anda(150); g.anda(60, 5.35); for (let i = 0; i < 21; i++) { g.anda(2, 5.35); px += g.pixels() / 21; } c.proprio = false;
+    regra('AL12', px >= NA_TELA[arma], `${arma}: correndo, quem joga vê ${px.toFixed(0)} px da arma (≥${NA_TELA[arma]})`); }
   regra('AL9', !!lidas[arma] && lidas[arma].malha === versao(arma), `${arma}: punho lido no GLB ${lidas[arma]?.malha}; no jogo está o ${versao(arma)}`);
 }
 fecha();
