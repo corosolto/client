@@ -79,6 +79,7 @@ export const LOOK = {
     sol: { cor: 0xffeed8, i: 5.6, pos: [120, 95, -45] },
     hemi: { ceu: 0xb7ac88, chao: 0xfff6ec, i: 0.34 },
     neblina: { d: 0.0006, solDir: [120, 95, -45], forca: 0.05 },
+    rebote: '#23211d',     // a calçada no sol devolve mais luz do que o chão pintado no panorama
     grade: { exposicao: 1.5, piso: 0.0042, expAces: 1.58 },
   },
 
