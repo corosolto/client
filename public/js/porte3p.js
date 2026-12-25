@@ -27,7 +27,7 @@ const SPRINT_MIN = 3.4;         // m/s; abaixo disto a perna do sprint sai em c�
 const EM_PE = /^(idle|idle_mira|vitrine|walk|run|walk_back|run_back|strafe_left|strafe_right|sprint_rifle|crouch|crouchwalk)$/;
 const NIVELA = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 6 * Math.PI / 180);   // a regra do cano aponta 6° para cima; mirando ele fica reto
 // só no corpo de quem joga: [RightArm, RightForeArm] em graus nos eixos do corpo, para a arma sair de trás das costas na câmera do jogo
-const PROPRIO = { baixo: [[32, -8, 0], [-20, -24, 0]], mira: [[0, -12, 4], [0, 0, 0]], recarga: [[-6, 16, 16], [0, 0, 0]] };
+const PROPRIO = { baixo: [[32, -8, 0], [-20, -24, 0]], mira: [[0, -12, 4], [0, 0, 0]], recarga: [[-6, 16, 16], [0, 0, 0]], corre: [[14, -8, 11], [0, 2, 0]] };
 const OLHO_NA_MIRA = -8;        // graus: quanto o rosto desce sobre a coronha (o mesmo do clipe idle_mira)
 const TRONCO_ACIMA = ['Spine02', 'Spine01', 'Spine', 'neck', 'Head', 'LeftShoulder', 'LeftArm', 'LeftForeArm', 'LeftHand', 'RightShoulder', 'RightArm', 'RightForeArm', 'RightHand'];
 
@@ -176,7 +176,8 @@ export class Porte3P {
 
   _mostra() {
     const c = this.ctrl; if (!c.proprio || !this._camada) return;
-    this._abre({ baixo: (c.actions.idle_baixo?.getEffectiveWeight() || 0) * (1 - this.kMira) * (1 - this.kRecarga), mira: this.kMira, recarga: this.kRecarga }, PROPRIO);
+    const livre = (1 - this.kMira) * (1 - this.kRecarga), peso = (nome) => (c.actions[nome]?.isRunning() ? c.actions[nome].getEffectiveWeight() : 0) * livre;
+    this._abre({ baixo: peso('idle_baixo'), corre: peso('sprint_rifle'), mira: this.kMira, recarga: this.kRecarga }, PROPRIO);
   }
 
   // soma ao braço direito os giros da `tabela`, cada linha com o peso dela
