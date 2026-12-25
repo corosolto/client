@@ -380,10 +380,10 @@ cobra('C12', g.ctfPts.length === W.ctfPoints.length && !furam.length, `${g.ctfPt
 /* ---------- C13 ---------- */
 /* `replace` que não acha o texto não avisa: o piso voltaria fosco e o vidro opaco com tudo verde. */
 const salas = saloes({ material: (nome) => new THREE.MeshStandardMaterial({ name: `hd-${nome}` }) });
-const compila = (m) => {
+const compila = (m, renderer) => {
   const s = { uniforms: {}, vertexShader: THREE.ShaderLib.physical.vertexShader, fragmentShader: THREE.ShaderLib.physical.fragmentShader };
   if (MUTANTE === 'three-trocado') s.fragmentShader = s.fragmentShader.replace('<envmap_physical_pars_fragment>', '<envmap_novo>').replace('<opaque_fragment>', '<saida_nova>').replace('<map_fragment>', '<mapa_novo>').replace('<lights_physical_fragment>', '<luz_nova>').replace('<emissivemap_fragment>', '<brilho_novo>').replace('<lights_fragment_end>', '<fim_da_luz>').replace('<roughnessmap_fragment>', '<rugosidade_nova>').replace('<alphatest_fragment>', '<corte_novo>').replace('<aomap_fragment>', '<sombra_nova>').replace('<normal_fragment_maps>', '<relevo_novo>').replace('<normal_fragment_begin>', '<normal_nova>').replace('<lights_physical_pars_fragment>', '<luz_fisica_nova>');
-  m.onBeforeCompile(s); return s;
+  m.onBeforeCompile(s, renderer); return s;
 };
 const calcada = compila(comPedraTorta(new THREE.MeshStandardMaterial(), null, [1, 1, 1]));
 const piso = compila(salas.pisoDo('respawn-stf')), vidro = compila(salas.blindagem('respawn-stf').mat);
@@ -416,6 +416,7 @@ const bronze = compila(estatua.children[0].material); pegou.refletor = /l = uRef
 const volumeCheio = { image: { data: new Uint8Array(4 * GRADE.nx * GRADE.ny * GRADE.nz).fill(255) } }, pedraNova = new THREE.Group(); pedraNova.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ name: 'hd-marmore' })));
 const ceuAssado = assaCeu(pedraNova, volumeCheio), comCeu = compila(pedraNova.children[0].material); pegou.ceuAssado = ceuAssado.total === 1 && /vNoCeu = \(modelMatrix/.test(comCeu.vertexShader) && /vec4 ceuEm\(vec3 p\)/.test(comCeu.fragmentShader) && /indirectDiffuse \*= mix\(uPisoDoCeu/.test(comCeu.fragmentShader);
 const deNoite = new THREE.Group(); for (const m of [daPedra, predio.children[0].material]) deNoite.add(new THREE.Mesh(new THREE.BoxGeometry(), m)); assaCeu(deNoite, volumeCheio);
+pegou.semWebgl2 = !compila(pedraNova.children[0].material, { capabilities: { isWebGL2: false } }).fragmentShader.includes('sampler3D');
 pegou.ceuDaNoite = compila(predio.children[0].material).fragmentShader.split('varying vec3 vNoCeu;').length === 2;
 const duas = new THREE.BoxGeometry(1, 1, 1); numeraVidros(duas); const torto = duas.attributes.pano;
 pegou.vidraca = /normal \+ \(viewMatrix \* vec4\(vPano/.test(vidro.fragmentShader) && torto.getX(0) === torto.getX(3) && new Set(Array.from({ length: 6 }, (_, k) => torto.getX(4 * k))).size === 6;
