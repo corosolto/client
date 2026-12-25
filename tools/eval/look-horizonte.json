@@ -8,6 +8,15 @@
   "n": 19596,
   "zenite": "7c919f"
  },
+ "sky_atacadao.webp": {
+  "banda": [
+   1010,
+   1022
+  ],
+  "horizonte": "717984",
+  "n": 45228,
+  "zenite": "415066"
+ },
  "sky_brasilia_hd_manha.webp": {
   "banda": [
    1010,
@@ -35,6 +44,24 @@
   "n": 45228,
   "zenite": "191f38"
  },
+ "sky_favela.webp": {
+  "banda": [
+   1010,
+   1022
+  ],
+  "horizonte": "b7c5b3",
+  "n": 45228,
+  "zenite": "4e5461"
+ },
+ "sky_ferro.webp": {
+  "banda": [
+   1010,
+   1022
+  ],
+  "horizonte": "848179",
+  "n": 45228,
+  "zenite": "7d8186"
+ },
  "sky_joa.webp": {
   "banda": [
    322,
@@ -44,6 +71,15 @@
   "n": 14844,
   "zenite": "718ca2"
  },
+ "sky_lajes.webp": {
+  "banda": [
+   1010,
+   1022
+  ],
+  "horizonte": "79807c",
+  "n": 45228,
+  "zenite": "434f59"
+ },
  "sky_lisboa_rossio.webp": {
   "banda": [
    1010,
@@ -52,6 +88,42 @@
   "horizonte": "787763",
   "n": 45228,
   "zenite": "1d2f59"
+ },
+ "sky_loja.webp": {
+  "banda": [
+   1010,
+   1022
+  ],
+  "horizonte": "70757f",
+  "n": 45228,
+  "zenite": "8a90a0"
+ },
+ "sky_mansao.webp": {
+  "banda": [
+   1010,
+   1022
+  ],
+  "horizonte": "636768",
+  "n": 45228,
+  "zenite": "323d4e"
+ },
+ "sky_morro.webp": {
+  "banda": [
+   1010,
+   1022
+  ],
+  "horizonte": "71747f",
+  "n": 45228,
+  "zenite": "878d9c"
+ },
+ "sky_obras.webp": {
+  "banda": [
+   1010,
+   1022
+  ],
+  "horizonte": "7d7769",
+  "n": 45228,
+  "zenite": "4d525b"
  },
  "sky_parque.webp": {
   "banda": [
@@ -70,6 +142,15 @@
   "horizonte": "567186",
   "n": 22620,
   "zenite": "5e85a3"
+ },
+ "sky_posto.webp": {
+  "banda": [
+   1010,
+   1022
+  ],
+  "horizonte": "626a6c",
+  "n": 45228,
+  "zenite": "2e475f"
  },
  "sky_rj.webp": {
   "banda": [

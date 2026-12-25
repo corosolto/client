@@ -25,7 +25,7 @@ import { VAO_BANDS, aoBoxGeo, aoMatFactory, ContactSkirt, BASE_FLOATING, onGroun
 import { makeAerialFog } from './bloom.js';
 import { detailFor } from './textures.js';
 import { planoUV, metrosPorUV } from './map_uv.js';
-import { setMapSky } from './map_sky.js';
+import { setCeuHdri } from './map_sky.js';
 import { createFavelaAmbience } from './ambientlife.js';
 import { AMB_LOOPS } from './soundscape.js';
 
@@ -204,8 +204,7 @@ export function buildQuebrada(scene, T) {
   }
 
   /* ===================== CÉU / LUZ ===================== */
-  setMapSky(scene, T, '/img/textures/sky_quebrada.webp', 0xb9c6d2);
-  if (QP.get('nofog') !== '1') scene.fog = makeAerialFog('quebrada');
+  setCeuHdri(scene, T, 'favela', QP.get('nofog') !== '1' ? makeAerialFog('quebrada') : null);
   const hemi = new THREE.HemisphereLight(0xdfe6ee, 0x54483c, 0.9); scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xffd9a8, 1.5); sun.position.set(38, 30, -22); sun.castShadow = true;
   aplicaSombraSol(sun);

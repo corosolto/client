@@ -1,6 +1,7 @@
 // POSTO DA TRETA — posto de gasolina na beira de rodovia. Mesmo contrato build(scene,T) dos outros mapas.
 // Colisão só AABB (sem colisor girado — BUG-21); marquise/beirais collide:false, pilar/bomba/carro colidem.
 import * as THREE from 'three';
+import { setCeuHdri } from './map_sky.js';
 import { soilSurface } from './map_surface_finish.js';
 import { aplicaSombraSol } from './mapquality.js';
 import { placeProp } from './mapprops.js';
@@ -133,8 +134,7 @@ export function buildPosto(scene, T) {
   }
 
   /* ---------------- chão: asfalto + pátio de concreto + gramados ---------------- */
-  scene.background = new THREE.Color(0xf1b063);   // céu de fim de tarde (laranja)
-  scene.fog = new THREE.Fog(0xe6a35a, 60, 150);
+  setCeuHdri(scene, T, 'posto', new THREE.Fog(0xe6a35a, 60, 150));
   addFloor(HALF_X * 2, HALF_Z * 2, MAT.asfalto, 0, 0, 0.01);
   addFloor(34, 30, MAT.apron, 2, 0, 0.03);                              // pátio de concreto (acima do asfalto: sem z-fight)
   for (const sx of [-1, 1]) addFloor(6, HALF_Z * 2, MAT.grama, sx * 25, 0, 0.02);   // gramado das bordas

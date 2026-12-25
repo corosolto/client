@@ -12,9 +12,9 @@ export const LOOK = {
   },
 
   mansao: {   // Joá: sol de fim de tarde sobre o mar
-    sky: '/img/textures/sky_joa.webp',
-    horizonte: 0xe9c58c,   // look-horizonte.py sobre sky_joa.webp (banda 322-334 de 672)
-    zenite: 0x718ca2,
+    sky: '/img/textures/sky_mansao.webp', brilhoCeu: 2.4,
+    horizonte: 0x606366,
+    zenite: 0x323c4c,
     sol: { cor: 0xffefd8, i: 1.8, pos: [15, 30, -15] },
     hemi: { ceu: 0xf6f3ea, chao: 0x665c50, i: 1.02 },
     neblina: { d: 0.0068, solDir: [30, 32, 24], forca: 0.94 },
@@ -41,9 +41,9 @@ export const LOOK = {
     grade: { exposicao: 1.42, piso: 0.0054, expAces: 1.52 },
   },
   campomorro: {   // várzea do RJ: azul aberto, terra quente
-    sky: '/img/textures/sky_rj.webp',
-    horizonte: 0xb9daee,
-    zenite: 0xa5cae9,
+    sky: '/img/textures/sky_morro.webp', brilhoCeu: 2.4,
+    horizonte: 0x6c6f7b,
+    zenite: 0x898e9e,
     sol: { cor: 0xffd9a8, i: 1.65, pos: [30, 42, 10] },
     hemi: { ceu: 0xeaf2f6, chao: 0x67584a, i: 1.16 },
     neblina: { d: 0.0082, solDir: [28, 38, 18], forca: 0.84 },
