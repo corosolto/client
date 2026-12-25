@@ -738,8 +738,8 @@ export function buildBrasilia(scene, T) {
       [4.1, 6], [3.5, 7], [3.35, 8], [3.2, 9.2]]
       .map(([r, y]) => new THREE.Vector2(r * CAT_S, y * CAT_S));
     const glassGeo = new THREE.LatheGeometry(profile, 28);
-    const glassMat = new THREE.MeshLambertMaterial({
-      color: 0x2e6f9e, emissive: 0x0a2440, transparent: true, opacity: 0.55,
+    const glassMat = new THREE.MeshStandardMaterial({
+      roughness: 0.08, metalness: 0, color: 0x2e6f9e, emissive: 0x0a2440, transparent: true, opacity: 0.55,
       side: THREE.DoubleSide, depthWrite: false,
     });
     const glass = new THREE.Mesh(glassGeo, glassMat);

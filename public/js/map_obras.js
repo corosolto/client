@@ -52,13 +52,13 @@ export function buildObras(scene, T) {
   const root = new THREE.Group();
   scene.add(root);
 
-  const lam = (opts) => new THREE.MeshLambertMaterial(opts);
+  const lam = (opts) => new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0, ...opts });
   const tex = (k, fallback) => (T && T[k]) ? { map: T[k] } : { color: fallback };
   const MAT = {
     terra: lam(tex('dirt', 0x6f5a42)), concreto: lam(tex('concrete', 0x9aa0a6)), asfalto: lam(tex('asphalt', 0x2b2e33)),
-    concRaw: lam({ color: 0xc0b6a5 }), rebar: lam({ color: 0x8a6a3a }), metal: lam({ color: 0x9aa0a6 }),
+    concRaw: lam({ color: 0xc0b6a5 }), rebar: lam({ color: 0x8a6a3a, roughness: 0.7, metalness: 0.6 }), metal: lam({ color: 0x9aa0a6, roughness: 0.38, metalness: 0.75 }),
     tapume: lam({ color: 0x59717e }), tabua: lam({ color: 0x9c7b4a }), areia: lam({ color: 0xcbb27a }),
-    hazard: lam({ map: hazardTex() }), predio: lam({ color: 0xa7a29a }), janela: lam({ color: 0x35404e }),
+    hazard: lam({ map: hazardTex() }), predio: lam({ color: 0xa7a29a }), janela: lam({ color: 0x35404e, roughness: 0.12 }),
     lona: lam({ color: 0x2f8b57, transparent: true, opacity: 0.7, side: THREE.DoubleSide }),
   };
   const RUBB = [lam({ color: 0x8a8078 }), lam({ color: 0x6f5a42 }), lam({ color: 0xa39a8c })];
@@ -126,8 +126,8 @@ export function buildObras(scene, T) {
   function prop(id, x, z, targetH, ry, hx, hz, h) { const o = placeProp(id, { x, z, y: gy(x, z), targetH, ry }); if (o) { root.add(o); occluders.push(o); } if (hx) col(x, z, hx, hz, h); return o; }
   const signMesh = (w, h, tx2, x, y, z, ry) => {
     const g = new THREE.Group(); const geo = new THREE.PlaneGeometry(w, h);
-    const f = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tx2 })); f.position.z = 0.02;
-    const bk = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tx2 })); bk.position.z = -0.02; bk.rotation.y = Math.PI;
+    const f = new THREE.Mesh(geo, lam({ map: tx2 })); f.position.z = 0.02;
+    const bk = new THREE.Mesh(geo, lam({ map: tx2 })); bk.position.z = -0.02; bk.rotation.y = Math.PI;
     g.add(f, bk); g.position.set(x, y, z); g.rotation.y = ry; root.add(g); return g;
   };
   // placa em poste (mastro termina na base — não corta o texto)
@@ -346,7 +346,7 @@ export function buildObras(scene, T) {
     batchBox(0.5, 0.05, 0.5, MAT.hazard, cx, cb + 0.02, cz, { cast: false });
   }
 
-  const GM = { black: lam({ color: 0x1b1d21 }), steel: lam({ color: 0x9aa0a6 }), wood: lam({ color: 0x7a5326 }), tan: lam({ color: 0xb39a63 }), green: lam({ color: 0x16432a }) };
+  const GM = { black: lam({ color: 0x1b1d21 }), steel: lam({ color: 0x9aa0a6, roughness: 0.38, metalness: 0.75 }), wood: lam({ color: 0x7a5326 }), tan: lam({ color: 0xb39a63 }), green: lam({ color: 0x16432a }) };
   const gbox = (w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); return m; };
   const gcyl = (r, len, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 8), mat); m.rotation.x = Math.PI / 2; m.position.set(x, y, z); return m; };
   function buildGun(kind, x, z, yaw) {
