@@ -48,7 +48,7 @@ export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm, ele
     root.add(p.grupo); seguraTiro.push(...p.seguraTiro); desfazer.push(p.desfaz); vestidos.add(LUGAR_DA_PECA[id] || id);
   }
 
-  const naCerca = (mat) => noite?.cerca(mat) || mat, sebes = poe(sebesVivas(caixasDeSebe(lugares), ehBaixa() ? 1 : 0.76), naCerca(kit.material('sebe', true)), 'hd-sebe'); sebes.castShadow = true; seguraTiro.push(sebes); vestidos.add('sebes');
+  const naCerca = (mat) => noite?.cerca(mat) || mat, sebes = poe(sebesVivas(caixasDeSebe(lugares)), naCerca(kit.material('sebe', true)), 'hd-sebe'); sebes.castShadow = true; seguraTiro.push(sebes); vestidos.add('sebes');
 
   const { ficha } = kit, mancha = kit.textura(MANCHA), chaoDe = (n) => comMancha(kit.material(`chao-${n}`), mancha, ficha[`chao-${n}`].sujeira);
   const ruas = por.vias.volumes.filter((v) => v.mat === 'asfalto');

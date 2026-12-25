@@ -17,11 +17,12 @@ export function pontoDaSebe(c, x, y, z, P, N) {
   const qx = Math.min(Math.max(x, c.x0 + rx), c.x1 - rx), qy = Math.min(y, c.y1 - ry), qz = Math.min(Math.max(z, c.z0 + rz), c.z1 - rz);
   N.set((x - qx) / rx, (y - qy) / ry, (z - qz) / rz).normalize();
   P.set(qx + N.x * rx, qy + N.y * ry, qz + N.z * rz);
-  const d = poda(P.x, P.y, P.z), e = 0.08, g = new THREE.Vector3(poda(P.x + e, P.y, P.z) - d, poda(P.x, P.y + e, P.z) - d, poda(P.x, P.y, P.z + e) - d).divideScalar(e);
+  /* No topo a tesoura falha mais: a linha de cima ondula até 6 cm para cada lado. */
+  const crista = N.y * 0.13 * (ruido(P.x * 2.3 + 5, 2, P.z * 2.3) - 0.5), d = poda(P.x, P.y, P.z) + crista, e = 0.08, g = new THREE.Vector3(poda(P.x + e, P.y, P.z) + crista - d, poda(P.x, P.y + e, P.z) + crista - d, poda(P.x, P.y, P.z + e) + crista - d).divideScalar(e);
   P.addScaledVector(N, d); g.addScaledVector(N, -g.dot(N)); N.sub(g).normalize();
 }
 
-export function sebesVivas(caixas, fundo = 1) {
+export function sebesVivas(caixas) {
   const pos = [], nor = [], uv = [], cor = [], idx = [], P = new THREE.Vector3(), N = new THREE.Vector3();
   for (const c of caixas) {
     const X = [c.x0, c.x1], Y = [c.y0, c.y1], Z = [c.z0, c.z1];
@@ -34,7 +35,7 @@ export function sebesVivas(caixas, fundo = 1) {
       for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
         const u = U[0] + (U[1] - U[0]) * i / nu, v = V[0] + (V[1] - V[0]) * j / nv; pontoDaSebe(c, ...monta(u, v), P, N);
         pos.push(P.x, P.y, P.z); nor.push(N.x, N.y, N.z); uv.push(u / METROS, v / METROS);
-        const pe = Math.min(1, (P.y - c.y0) / 0.7), tom = fundo * (0.42 + 0.58 * pe * (2 - pe)) * (0.74 + 0.5 * ruido(P.x * 0.7, P.y * 0.7 + 3, P.z * 0.7)), seco = 0.18 * Math.max(0, ruido(P.x * 0.45 + 40, P.y * 0.6, P.z * 0.45) - 0.55) / 0.45;
+        const pe = Math.min(1, (P.y - c.y0) / 0.7), tom = (0.42 + 0.58 * pe * (2 - pe)) * (0.74 + 0.5 * ruido(P.x * 0.7, P.y * 0.7 + 3, P.z * 0.7)), seco = 0.18 * Math.max(0, ruido(P.x * 0.45 + 40, P.y * 0.6, P.z * 0.45) - 0.55) / 0.45;
         cor.push(tom * (1 + seco), tom, tom * (1 - seco));
       }
       for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
