@@ -17,6 +17,9 @@ export const RETOQUES = Object.freeze({
     { op: 'copia', de: [414, 560, 66, 330], para: [414, 190, 66, 330], borda: 10 },
     { op: 'copia', de: [664, 86, 70, 86], para: [748, 86, 142, 86], borda: 8 },
   ],
+  'CoroSolto_MP_tavor Material': [
+    { op: 'teto', caixa: [718, 320, 140, 590], cor: [70, 71, 73], ganho: 0.22, so: 'map' },
+  ],
 });
 
 const BASE = 1024;
@@ -55,6 +58,13 @@ export function retocarPixels(data, w, h, ops) {
     for (let y = Math.max(0, y0); y < Math.min(h, y1); y += 1) {
       for (let x = Math.max(0, x0); x < Math.min(w, x1); x += 1) {
         const d = (y * w + x) * 4;
+        if (o.op === 'teto') {
+          for (let c = 0; c < 3; c += 1) {
+            const sobra = data[d + c] - o.cor[c];
+            if (sobra > 0) data[d + c] = o.cor[c] + sobra * o.ganho;
+          }
+          continue;
+        }
         const de = origemDe(o, (x + 0.5) / k, (y + 0.5) / k);
         if (!de) continue;
         const s = (preso(Math.floor(de[1] * k), 0, h - 1) * w + preso(Math.floor(de[0] * k), 0, w - 1)) * 4;
@@ -114,4 +124,25 @@ export function limparMaterial(material, weaponId = '') {
     material.metalness = cor.metalness;
   }
   return material;
+}
+
+// Pente em caixa com normal arredondada vira degradê: cada face plana recebe a própria normal.
+export const FACES = Object.freeze({ 'CoroSolto_MP_tavor Material': [718 / BASE, 320 / BASE, 858 / BASE, 910 / BASE] });
+export function aplainarFaces(mesh) {
+  const caixa = FACES[mesh.material?.name], g = mesh.geometry, uv = g?.attributes?.uv, normal = g?.attributes?.normal;
+  if (!caixa || !uv || !normal || g.userData.facesPlanas) return false;
+  const p = g.attributes.position, index = g.index, soma = new Map(), n = index ? index.count : p.count;
+  const dentro = (i) => uv.getX(i) >= caixa[0] && uv.getX(i) <= caixa[2] && uv.getY(i) >= caixa[1] && uv.getY(i) <= caixa[3];
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  for (let t = 0; t < n; t += 3) {
+    const v = [0, 1, 2].map((k) => (index ? index.getX(t + k) : t + k));
+    if (!v.every(dentro)) continue;
+    a.fromBufferAttribute(p, v[0]); b.fromBufferAttribute(p, v[1]).sub(a); c.fromBufferAttribute(p, v[2]).sub(a);
+    b.cross(c);
+    for (const i of v) soma.set(i, (soma.get(i) || new THREE.Vector3()).add(b));
+  }
+  for (const [i, v] of soma) { v.normalize(); normal.setXYZ(i, v.x, v.y, v.z); }
+  normal.needsUpdate = true;
+  g.userData.facesPlanas = true;
+  return soma.size > 0;
 }

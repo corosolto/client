@@ -11,7 +11,7 @@ import { VM_FABRICA_BYTES } from './data/vmfabrica.js';
 import { SHARED_VER } from './data/vmsharedver.js';
 import { attachMintWeapon, mintPointWorld, mintPointScene } from './vmweapon.js';
 import { attachGoldenBarrel } from './golden-barrel.js';
-import { limparMaterial, limparTexturas } from './vm-retoque.js';
+import { aplainarFaces, limparMaterial, limparTexturas } from './vm-retoque.js';
 import { VmRecoil } from './vmrecoil.js';
 import { weaponCFG } from './weapons.js';
 import { applyTeamHandMaterial, refreshTeamHands, handLayoutOfMesh, registrarRelevoDaMao } from './vmhands.js';
@@ -487,6 +487,7 @@ function cameraSpacePackage(gltf, profile, parent, family, sourceKey = '') {
       if (golden && _QS?.get('mangatampa') !== '0' && /sleeve|manga|cloth/i.test(`${object.name} ${materialsOf(object).map((m) => m?.name).join(' ')}`)) capSleeveOpenings(object);
     } else {
       weaponMeshes.push(object);
+      aplainarFaces(object);
       if (molde && !/MAG/i.test(object.name)) {
         object.updateWorldMatrix(true, false);
         caixaArma.expandByObject(object);
