@@ -17,9 +17,7 @@
    - TR9 granada (mandrake): sai do quadril e volta para ele, e a arma vai ao lugar dela, pelo mesmo corte de TR1 e TR2; também quando quem segura a
      granada pede outra arma, ou acabou de jogar (a 0,17 s; antes disso o que corre é o próprio arremesso, 19 cm sem troca nenhuma).
      A última granada, jogada, não reaparece na mão. Quem guarda a granada e atira tem a arma na mão em até 0,11 s, o tempo de antes desta troca.
-   - TR10 trocar no meio da recarga, a 0,33, 0,75 e 1,17 s dela, não salta (TR2). Antes, a mão que levava o pente pulava 44 cm em um quadro.
-     A recarga do barbudo ainda é o clipe cru, com a clavícula do esqueleto padrão: muda 16,6 cm (66,7 com o lugar do clipe) e tem corte próprio, 17,
-     para não piorar. */
+   - TR10 trocar no meio da recarga, a 0,33, 0,75 e 1,17 s dela, não salta (TR2). Antes, a mão que levava o pente pulava 44 cm em um quadro. */
 import fs from 'node:fs'; import path from 'node:path'; import { spawnSync } from 'node:child_process';
 const GLB = 'glbchars.js', TROCA = 'troca3p.js', JOGO = 'game.js', REDE = 'netgame.js', GRANADA = 'porte-granada.js', G = 180 / Math.PI, DT = 1 / 60;
 const MUTANTES = {
@@ -110,7 +108,7 @@ for (const [id, trocas] of Object.entries(CASOS)) { if (so && so !== id) continu
     for (const q of [10, 25]) { const { l } = await jogador(jogo, a, [[-60, 'frag'], [-q, 'joga'], [0, outra]], 0, 90), s = salto(l); anota('TR2g', s[0], `${id} com ${a}, joga a granada e pede a ${outra}: ${s[1]}`); }
     for (const t of [[[0, 'joga']], [[0, 'joga'], [10, outra]]]) { const { l } = await jogador(jogo, a, [[-60, 'frag'], ...t], 0, 120); anota('TR9v', l.slice(4).filter((x) => x.arma === 'granada').length, `${id} com ${a}: a granada jogada aparece na mão em ${l.slice(4).filter((x) => x.arma === 'granada').length} quadros`); }
     { const { l } = await jogador(jogo, a, [[-60, 'frag'], [0, 'guarda'], [1, 'tiro']], 0, 60), i = l.findIndex((x, n) => n > 3 && x.arma === a && x.ve) - 4; anota('TR9t', i < 0 ? Infinity : i * DT, `${id}: guarda a granada e atira, a ${a} está na mão ${(i * DT).toFixed(2)} s depois`); } }
-  for (const [a, b] of trocas) if (a !== 'knife') { const txt = `${id} ${a} recarregando→${b}`; for (const q of [20, 45, 70]) { const { l } = await jogador(jogo, a, [[-q, 'recarga'], [0, b]], 0, 60); const s = salto(l); anota(id === 'barbudo' ? 'TR2b' : 'TR2c', s[0], `${txt}: ${s[1]}`); } }
+  for (const [a, b] of trocas) if (a !== 'knife') { const txt = `${id} ${a} recarregando→${b}`; for (const q of [20, 45, 70]) { const { l } = await jogador(jogo, a, [[-q, 'recarga'], [0, b]], 0, 60); const s = salto(l); anota('TR2c', s[0], `${txt}: ${s[1]}`); } }
   /* o mesmo corpo como jogador remoto */
   const mp = makeNetcode(jogo, { meta: { snapshotHz: 20, events: true }, events: [], yourEnt: 1, startPing() {}, stopPing() {}, sendInput: () => 0 }), bot = jogo.bots[0]; clearInterval(mp._nsTimer); mp._nsTimer = null; let agora = 1000, tick = 0; mp._now = () => agora; mp._netMap.set(2, bot); bot._remote = 2; bot.alive = true;
   for (const [a, b] of trocas) { const txt = `${id} remoto ${a}→${b}`, manda = (w) => { mp.net.snap = { tick: ++tick, t: agora / 1000, state: 'live', ents: [{ id: 2, name: 'R', team: 'B', bot: false, alive: true, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, hp: 100, weapon: w, k: 0, d: 0, reloadIn: 0 }] }; mp.applySnapshot(); };
@@ -128,5 +126,5 @@ regra('TR6', P('TR6')[0] <= 0.05, `${P('TR6')[1]} (≤5)`);
 regra('TR7', P('TR7')[0] <= 12 && P('TR7p')[0] <= 1 && P('TR7pc')[0] <= 3, `maior mudança ${n1(P('TR7')[0])} cm por quadro, ${P('TR7')[1]} (≤12); ${P('TR7p')[1]} (≤1); ${P('TR7pc')[1]} (≤3)`);
 regra('TR8', P('TR1r')[0] <= 1 && P('TR2r')[0] <= 12 && P('TR5r')[0] <= 1, `${P('TR1r')[1]}; maior mudança ${n1(P('TR2r')[0])} cm por quadro, ${P('TR2r')[1]} (≤12); ${P('TR5r')[1]} (≤1)`);
 if (!so || pior.TR1g) regra('TR9', P('TR1g')[0] <= 1 && P('TR2g')[0] <= 12 && P('TR9v')[0] === 0 && P('TR9t')[0] <= 0.11, `${P('TR1g')[1]}; maior mudança ${n1(P('TR2g')[0])} cm por quadro, ${P('TR2g')[1]} (≤12); ${P('TR9v')[1]} (0); ${P('TR9t')[1]} (≤0,11)`);
-{ const l = [['TR2c', 12], ['TR2b', 17]].filter(([n]) => !so || pior[n]); regra('TR10', l.length > 0 && l.every(([n, corte]) => P(n)[0] <= corte), l.map(([n, corte]) => `maior mudança ${n1(P(n)[0])} cm por quadro, ${P(n)[1]} (≤${corte})`).join('; ')); }
+regra('TR10', P('TR2c')[0] <= 12, `maior mudança ${n1(P('TR2c')[0])} cm por quadro, ${P('TR2c')[1]} (≤12)`);
 console.log(linhas.join('\n')); console.log(falhas.length ? `REPROVADO: ${falhas.join(' ')}` : 'APROVADO'); process.exit(falhas.length ? 1 : 0);
