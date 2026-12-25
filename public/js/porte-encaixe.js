@@ -39,6 +39,20 @@ const daSoleira = (pente, { coronha }) => pente.palma[2] + pente.eixo[2] * (pent
 const BARRIGA = { 'pm-arrego': 17, cadequinha: 12, 'capitao-caveira': 11, 'dom-pedro-i': 8, tiradentes: 8, trapfunk: 8, 'boneca-da-cristaleira': 6, mistico: 6, 'bicho-do-bueiro': 6, adjim: 6, mariabonita: 6, corisco: 6, 'barbudo/lula-mandrake': 6, dama: 5, barbudo: 5, 'padre-parapsicologo': 5, 'roqueiro-mistico-70': 4, caipora: 4, 'mariabonita/mariabonita-cyborg': 3, 'lampiao/lampiao-cyborg': 3, 'teletreco-fora-do-ar': 2, capitao: 2, juiz: 2, lampiao: 2, prata: 2, ministro: 3, 'assombracao-lanhouse': 1, 'julia-zanatta/michelle-bolsonaro': 1, titica: 1, dracula: 1 };
 export const folgaDaBarriga = (corpo) => (BARRIGA[corpo] || 0) / 100;
 
+// centro da palma no espaço do osso da mão: a metade de trás da pele da mão com dedos, pelo repouso da malha
+const palmas = new WeakMap(), W4 = ['getX', 'getY', 'getZ', 'getW'];
+export function centroDaPalma({ model, tpMount }) {
+  const mao = tpMount.handBone; let s = null; model.traverse((o) => { if (!s && o.isSkinnedMesh && o.skeleton.bones.includes(mao)) s = o; }); if (!s) return null;
+  if (!palmas.has(s.geometry)) {
+    const { skeleton: { bones, boneInverses }, geometry: { attributes: { position, skinIndex, skinWeight } } } = s, dela = new Set(); mao.traverse((o) => dela.add(bones.indexOf(o)));
+    const doOsso = boneInverses[bones.indexOf(mao)].clone().multiply(s.bindMatrix), pele = [];
+    for (let i = 0; i < position.count; i++) if (W4.reduce((w, g) => w + (dela.has(skinIndex[g](i)) ? skinWeight[g](i) : 0), 0) >= 0.9) pele.push(new THREE.Vector3().fromBufferAttribute(position, i).applyMatrix4(doOsso));
+    pele.sort((a, b) => a.y - b.y); const lim = (f) => pele[Math.floor((pele.length - 1) * f)]?.y, no = (lim(0.02) + lim(0.98)) / 2, palma = pele.filter((p) => p.y < no);
+    palmas.set(s.geometry, palma.length ? palma.reduce((a, p) => a.add(p), new THREE.Vector3()).divideScalar(palma.length) : null);
+  }
+  return palmas.get(s.geometry);
+}
+
 /* `punho`: onde a mão fecha. Eixos da arma: `sempre` põe a soleira onde a da AK fica, `mira` põe a linha de visada no olho, `recarga`, nos eixos do corpo, tira a arma do peito. */
 export function encaixe(arma) {
   const p = PUNHOS[arma], ak = PUNHOS.ak; if (!p || arma === 'ak') return null;

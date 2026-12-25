@@ -35,6 +35,7 @@ const OLHO_NA_MIRA = -8;        // graus: quanto o rosto desce sobre a coronha (
 const TRONCO_ACIMA = ['Spine02', 'Spine01', 'Spine', 'neck', 'Head', 'LeftShoulder', 'LeftArm', 'LeftForeArm', 'LeftHand', 'RightShoulder', 'RightArm', 'RightForeArm', 'RightHand'];
 
 const PALMA_NO_PUNHO = new THREE.Vector3(-2.824, 9.694, 2.912);   // cm: onde o meio do punho encosta na mão fechada
+const PUNHO_NA_PALMA = new THREE.Vector3(-0.5, -1, 2.8);   // cm, a partir do meio da palma de quem não fecha os dedos
 const PUNHO = new THREE.Vector3(0.0095, -0.004, -0.066);   // meio do punho da AK: a origem da arma cai no guarda-mato, 7 cm à frente
 
 const PALMA_NA_GUARDA = new THREE.Vector3(1.2, 8.0, 0.4);   // cm no osso da mão: o ponto que o IK leva ao apoio da tabela gerada
@@ -51,11 +52,11 @@ const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE
 
 export class Porte3P {
   /* `fontes()` devolve os clipes de referência e o repouso deles; `adapta(nome, clipes, ref)` retarga para este corpo. */
-  constructor(ctrl, { arma, vitrine, fontes, adapta, perna, encaixe = null, folga = 0, dedos = true }) {
+  constructor(ctrl, { arma, vitrine, fontes, adapta, perna, encaixe = null, folga = 0, palma = null, dedos = true }) {
     this.ctrl = ctrl; this.arma = arma; this.baixa = vitrine ? 'vitrine' : 'idle_baixo'; this.adapta = adapta; this.perna = perna; this.refSprint = SPRINT_REF; this.pronto = false;
     this._desdeTiro = Infinity; this.k = 1; this._de = 1; this._para = 1; this._t = 0; this._dur = MIRA_ENTRA_S;
     this._mira = false; this._camada = null; this._deMira = null; this._emPe = 0; this._mao = {}; this.kRecarga = 0; this.kEsq = 0; this.kMira = 0;
-    this.encaixe = encaixe; this.folga = folga; this.dedos = dedos; this.nivel = nivelDoRosto(ctrl); this.olhar = 0;   // até o pacote chegar, tudo é o de hoje
+    this.encaixe = encaixe; this.folga = folga; this.palma = palma; this.dedos = dedos; this.nivel = nivelDoRosto(ctrl); this.olhar = 0;   // até o pacote chegar, tudo é o de hoje
     void fontes().then((porte) => this._instala(porte)).catch((e) => { this.erro = e; });
   }
 
@@ -167,11 +168,12 @@ export class Porte3P {
 
   // arma que não é a AK do clipe, ou braço de outro tamanho: leva a mão do gatilho ao encaixe (porte-encaixe.js), sem girar a mão
   _encosta() {
-    const t = this.ctrl.tpMount; if (!(this.encaixe || this.falta || this.folga) || !this._apoio || !t.rArm || !t.rFore) return;
+    const t = this.ctrl.tpMount; if (!(this.encaixe || this.falta || this.folga || this.palma) || !this._apoio || !t.rArm || !t.rFore) return;
     const mao = t.handBone; mao.updateWorldMatrix(true, false); mao.getWorldQuaternion(_giro);
     _alvo.set(0, 0, this.falta * this.kMira); if (this.encaixe) _alvo.add(this.encaixe.sempre).addScaledVector(this.encaixe.mira, this.kMira);
     _alvo.applyQuaternion(_q.copy(_giro).multiply(this.pegada)).add(mao.getWorldPosition(_v));
     if (this.encaixe) _alvo.addScaledVector(_v.copy(this.encaixe.recarga).applyQuaternion(this.ctrl.group.getWorldQuaternion(_q)), this.kRecarga);
+    if (this.palma) _alvo.sub(_v.copy(this.palma).multiplyScalar(this._apoio.escala).applyQuaternion(_giro));
     if (this.folga) _alvo.add(_v.set(0, 0, this.folga * (1 - this.k)).applyQuaternion(this.ctrl.group.getWorldQuaternion(_q)));
     alcanca([t.rArm, t.rFore, mao], _alvo, _giro, this.ctrl); this.ctrl._tpFrontPoseAtiva = true;
   }
@@ -252,7 +254,10 @@ export class Porte3P {
     if (this.dedos) { morfaMaos(this.malha); this.malha.morphTargetInfluences.fill(1); this._forma('gatilho', 0); this._forma('pente_Left', 0); }
     // o meio do punho vai para dentro da mão fechada; a origem da arma está no guarda-mato
     const t = ctrl.tpMount, gun = ctrl.ikL.gun, cm = 100 * new THREE.Vector3().setFromMatrixScale(t.handBone.matrixWorld).x;
-    t.palmLocal.copy(PALMA_NO_PUNHO).divideScalar(cm); t.mount.position.copy(t.palmLocal);
+    t.palmLocal.copy(PALMA_NO_PUNHO).divideScalar(cm);
+    // dedo aberto: o punho encosta no meio da palma deste corpo; `_encosta` leva a mão até a arma, que não sai do lugar
+    if (this.palma) { this.palma = PUNHO_NA_PALMA.clone().divideScalar(cm).add(this.palma).sub(t.palmLocal); t.palmLocal.add(this.palma); }
+    t.mount.position.copy(t.palmLocal);
     gun.position.copy(this.encaixe?.punho || PUNHO).negate();
     ctrl.ikL.endOffset.copy(PALMA_NA_GUARDA).divideScalar(cm);
     this._apoio = { escala: cm / 100 };
