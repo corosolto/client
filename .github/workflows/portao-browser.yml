@@ -70,6 +70,7 @@ jobs:
     timeout-minutes: 15
     outputs:
       rodar: ${{ steps.filtro.outputs.rodar }}
+      lotes_render: ${{ steps.render.outputs.lotes }}
       pronto: ${{ steps.rascunho.outputs.pronto }}
     steps:
       - name: O PR está pronto para o portão?
@@ -117,6 +118,23 @@ jobs:
           else
             echo "rodar=true" >> "$GITHUB_OUTPUT"
           fi
+
+      # O mutante prova a régua, não o jogo: só muda de veredito quando muda a régua ou o arquivo
+      # que ele quebra. Fora disso o PR roda só a medição. Sem saber o que mudou, rodam todos.
+      - name: Quais lotes do render rodam?
+        id: render
+        if: ${{ !cancelled() }}
+        env:
+          EVENTO: ${{ github.event_name }}
+          RENDER: '^(public/js/(bloom|luz-global|luz-de-tela|relevo|water|qualidade-adaptativa)\.js|public/vendor/three.*|tools/eval/(render-check|lib/serve-eval)\.mjs|\.github/workflows/portao-browser\.yml)$'
+        run: |
+          set -euo pipefail
+          lotes='["medicao","1/4","2/4","3/4","4/4"]'
+          lista="$RUNNER_TEMP/arquivos.txt"
+          if [ "$EVENTO" = "pull_request" ] && [ -s "$lista" ] && ! tr '\0' '\n' < "$lista" | grep -E "$RENDER"; then
+            lotes='["medicao"]'
+          fi
+          echo "lotes=$lotes" | tee -a "$GITHUB_OUTPUT"
 
   portao-fauna:
     needs: decide
@@ -352,6 +370,10 @@ jobs:
     if: needs.decide.outputs.rodar == 'true' && needs.decide.outputs.pronto != 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: ${{ fromJson(needs.decide.outputs.lotes_render) }}
     env:
       BASE: http://localhost:8123
       # Os arnêses de navegador importam o Playwright do root GLOBAL (npm root -g) e
@@ -387,8 +409,12 @@ jobs:
           exit 1
 
       - name: eval:render (a luz do mapa assada e os programas do render, com e sem WebGL2)
-        if: ${{ !cancelled() }}
-        run: npm run eval:render
+        if: ${{ !cancelled() && matrix.parte == 'medicao' }}
+        run: npm run eval:render:medicao
+
+      - name: Mutantes do render
+        if: ${{ !cancelled() && matrix.parte != 'medicao' }}
+        run: npm run eval:render:mutantes -- --lote=${{ matrix.parte }}
 
   # Job próprio, e não um passo do portao-controles: as 20 aberturas do lobby real
   # (12 cláusulas + 8 mutantes) mediram 17 min num Mac com Chrome de GPU, e o

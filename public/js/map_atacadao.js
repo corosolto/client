@@ -139,7 +139,7 @@ export function buildAtacadao(scene, T) {
   const root = new THREE.Group();
   scene.add(root);
 
-  const lam = (opts) => new THREE.MeshLambertMaterial(opts);
+  const lam = (opts) => new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0, ...opts });
   /* Cada superfície grande tem canvas PRÓPRIO — nada de cair todo mundo em T.concrete.
      `superficie()` marca a malha para a ATA8 conferir mapa presente e textura distinta. */
   const TX = {
@@ -153,15 +153,15 @@ export function buildAtacadao(scene, T) {
     muro: docaTex(10, 1),
   };
   const MAT = {
-    piso: lam({ map: TX.piso }), parede: lam({ map: TX.parede }), metal: lam({ color: 0x9aa0a6 }),
-    pilar: lam({ map: TX.pilar }), pilarBase: lam({ color: 0xc9b168 }), prat: lam({ color: 0x8a9096 }),
+    piso: lam({ map: TX.piso, roughness: 0.3 }), parede: lam({ map: TX.parede }), metal: lam({ color: 0x9aa0a6, roughness: 0.38, metalness: 0.75 }),
+    pilar: lam({ map: TX.pilar }), pilarBase: lam({ color: 0xc9b168 }), prat: lam({ color: 0x8a9096, roughness: 0.4, metalness: 0.7 }),
     caixa: lam({ map: paintedPanel('#ffffff'), color: 0x496c7e }), esteira: lam({ color: 0x2a2d31 }), faixa: lam({ color: 0xe0b83a }),
     asfalto: lam((T && T.asphalt) ? { map: T.asphalt } : { map: docaTex(14, 12) }),
-    muro: lam({ map: TX.muro }), vidro: lam({ color: 0x9fd0e6, transparent: true, opacity: 0.45 }),
-    predio: lam({ color: 0xa7a29a }), janela: lam({ color: 0x35404e }), faixaRua: lam({ color: 0xd8b83a }),
+    muro: lam({ map: TX.muro }), vidro: lam({ color: 0x9fd0e6, transparent: true, opacity: 0.45, roughness: 0.08 }),
+    predio: lam({ color: 0xa7a29a }), janela: lam({ color: 0x35404e, roughness: 0.12 }), faixaRua: lam({ color: 0xd8b83a }),
     fachada: lam({ map: TX.fachada }), doca: lam({ map: TX.doca }),
-    azulejo: lam({ map: TX.azulejo }), inox: lam({ map: TX.inox }),
-    frioVidro: lam({ color: 0xbfe4f2, transparent: true, opacity: 0.42 }),
+    azulejo: lam({ map: TX.azulejo, roughness: 0.22 }), inox: lam({ map: TX.inox, roughness: 0.3, metalness: 0.8 }),
+    frioVidro: lam({ color: 0xbfe4f2, transparent: true, opacity: 0.42, roughness: 0.08 }),
     hortiVerde: lam({ color: 0x2f7d46 }), padariaMadeira: lam({ color: 0x8a5a2b }), carneVermelho: lam({ color: 0x8d2733 }),
   };
   /* Marcação de superfície grande: a ATA8 lê estas malhas e exige mapa + textura única. */
@@ -210,8 +210,8 @@ export function buildAtacadao(scene, T) {
   const gprop = (id, x, z, h, ry) => { const o = placeProp(id, { x, z, y: 0, targetH: h, ry }); if (o) { root.add(o); occluders.push(o); } return o; };
   const signMesh = (w, h, tx2, x, y, z, ry) => {
     const g = new THREE.Group(); const geo = planeGeo(w, h);
-    const f = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tx2 })); f.position.z = 0.02;
-    const bk = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tx2 })); bk.position.z = -0.02; bk.rotation.y = Math.PI;
+    const f = new THREE.Mesh(geo, lam({ map: tx2 })); f.position.z = 0.02;
+    const bk = new THREE.Mesh(geo, lam({ map: tx2 })); bk.position.z = -0.02; bk.rotation.y = Math.PI;
     g.add(f, bk); g.position.set(x, y, z); g.rotation.y = ry; root.add(g); return g;
   };
   const wX = HALF_X - 0.5;
@@ -660,7 +660,7 @@ export function buildAtacadao(scene, T) {
     occluders.push(...root.children.slice(first));
   }
 
-  const GM = { black: lam({ color: 0x1b1d21 }), steel: lam({ color: 0x9aa0a6 }), wood: lam({ color: 0x7a5326 }), tan: lam({ color: 0xb39a63 }), green: lam({ color: 0x16432a }) };
+  const GM = { black: lam({ color: 0x1b1d21 }), steel: lam({ color: 0x9aa0a6, roughness: 0.38, metalness: 0.75 }), wood: lam({ color: 0x7a5326 }), tan: lam({ color: 0xb39a63 }), green: lam({ color: 0x16432a }) };
   const gbox = (w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(boxGeo(w, h, d), mat); m.position.set(x, y, z); return m; };
   const gcyl = (r, len, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 8), mat); m.rotation.x = Math.PI / 2; m.position.set(x, y, z); return m; };
   function buildGun(kind, x, z, yaw) {
