@@ -9,8 +9,10 @@
      REN4  todo degrau da escada, em tela comum e densa, desenha a mesma claridade do degrau cheio, sem queixa da placa,
            e com o jogador colado na parede a arma continua na frente dela
      REN5  girando a câmera, o cenário borra e o personagem não
+     REN6  com a luneta no olho a arma sai de foco, e o que se vê pela lente e em volta não muda
    Mutantes: sem-varying -> REN1 · sem-preparo, telhado-de-vidro, lente-apagada e poeira-apagada -> REN2 · parede-lisa,
-   sem-contato e ceu-na-poca -> REN3 · grava-onde-le e arma-na-parede -> REN4 · borra-gente -> REN5.
+   sem-contato e ceu-na-poca -> REN3 · grava-onde-le e arma-na-parede -> REN4 · borra-gente -> REN5 ·
+   sem-foco, lente-borrada e profundidade-solta -> REN6.
    USO: npm run eval:render   (CASOS=webgl2 ou CASOS=webgl1 roda só um) */
 import { execSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
@@ -30,6 +32,9 @@ const MUTANTES = {
   'grava-onde-le': { cai: 'REN4', rota: TELA, antes: 'this.needsSwap = le.depthTexture === this.base.tFundo.value;', depois: 'this.needsSwap = le.depthTexture !== this.base.tFundo.value;' },
   'arma-na-parede': { cai: 'REN4', rota: POS, antes: 'renderer.setRenderTarget(a[2]); naMao(...a);', depois: 'naMao(...a);' },
   'borra-gente': { cai: 'REN5', rota: TELA, antes: ['if ( px > 1.5 && eu.a > 0.25 ) {', 'float w = step( 0.25, v.a ); c +='], depois: ['if ( px > 1.5 ) {', 'float w = 1.0; c +='] },
+  'sem-foco': { cai: 'REN6', rota: POS, antes: 'if ( uFoco.w > 0.001 ) col = desfoca( col );', depois: '' },
+  'profundidade-solta': { cai: 'REN6', rota: POS, antes: 'rt.dispose();   //', depois: '//' },
+  'lente-borrada': { cai: 'REN6', rota: POS, antes: 'float foraDaLente( vec2 uv ) { return', depois: 'float foraDaLente( vec2 uv ) { return 1.0; return' },
 };
 if (MUT && !MUTANTES[MUT]) { console.error(`mutante desconhecido: ${MUT}`); process.exit(2); }
 const casos = MUT ? ['webgl2'] : (process.env.CASOS || 'webgl2,webgl1').split(',');
@@ -116,6 +121,14 @@ async function mede(caso) {
       /* Parte dos pontos do personagem que o borrão não tocou; a arma na mão dele não é personagem e pode borrar. */
       let parado = 0, todo = 0; for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 3; x++) { const i = (y * W + x) * 4; if (!gente(i)) continue; todo++; if (Math.max(...[0, 1, 2].map((k) => Math.abs(nitido.b[i + k] - borrado.b[i + k]))) < 5) parado++; }
       o.giro = { gente: todo > 60 ? +(parado / todo).toFixed(2) : 0, cenario: +(borda(borrado, cenario) / borda(nitido, cenario)).toFixed(2) };
+      /* A lente de mentira fica em cima da arma: metade da arma cai dentro do círculo e tem de continuar nítida. */
+      ajustaPos({ temporal: false }); olha(); g.vm.root.visible = false; const semArma = firme(4); g.vm.root.visible = true; firme(2);
+      const naTela = (q) => { let n = 0, sx = 0, sy = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (Math.abs(q.b[i] - semArma.b[i]) + Math.abs(q.b[i + 1] - semArma.b[i + 1]) + Math.abs(q.b[i + 2] - semArma.b[i + 2]) > 40) { n++; sx += x; sy += y; } } return [n, sx / n, sy / n]; };
+      const firma = firme(4), [nArma, ax, ay] = naTela(firma), arco = 0.25, centro = { x: (ax / W * 2 - 1) * W / H, y: ay / H * 2 - 1 };
+      s.userData.mira = { f: 1, lente: { material: { uniforms: { centro: { value: centro }, raio: { value: arco } } } } }; const mole = firme(4); s.userData.mira = null;
+      const soma = { arma: [0, 0], lente: [0, 0], longe: 0 }; for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = (y * W + x) * 4, d = Math.hypot((x / W * 2 - 1) * W / H - centro.x, y / H * 2 - 1 - centro.y), e = (q) => Math.abs(q.b[i + 1] - q.b[i + 5]) + Math.abs(q.b[i + 1] - q.b[i + W * 4 + 1]);
+        if (d < arco - 0.03) { soma.lente[0] += e(firma); soma.lente[1] += e(mole); } else if (d > arco + 0.03 && Math.abs(firma.b[i] - semArma.b[i]) + Math.abs(firma.b[i + 2] - semArma.b[i + 2]) > 40) { soma.arma[0] += e(firma); soma.arma[1] += e(mole); } if (y > H * 0.75 && x < W / 2) soma.longe = Math.max(soma.longe, Math.abs(firma.b[i + 1] - mole.b[i + 1])); }
+      o.foco = { n: nArma, arma: +(soma.arma[1] / soma.arma[0]).toFixed(2), lente: +(soma.lente[1] / soma.lente[0]).toFixed(2), longe: soma.longe };
       return o;
     });
     if (!aplicou) throw new Error(`mutante ${MUT} não aplicou`);
@@ -129,6 +142,7 @@ async function mede(caso) {
       ['REN2', luz.pronto && v.pontos.every((n) => n > 8) && v.dentro < v.fora * 0.75 && v.lente > 1.2 && Math.abs(v.poeira - 1) < 0.01, `assada na abertura: ${luz.pronto ? 'sim' : 'não'}; claridade ${v.dentro?.toFixed(2)} embaixo de telhado e ${v.fora?.toFixed(2)} na rua (${v.pontos.join(' e ')} pontos); luneta ${v.lente?.toFixed(2)}x a cena sem luz assada; poeira ${v.poeira?.toFixed(2)}`],
       ['REN3', !mudas.length && v.poca[0] > 800 && v.poca[1] < 0.77, mudas.length ? `não muda a imagem: ${mudas.map(([n, d]) => `${n} (${d.join(' contra ')} de ruído)`).join(', ')}` : `${Object.entries(v.pecas).map(([n, [d]]) => `${n} ${d}`).join(', ')}; poça ${v.poca}`],
       ['REN5', !!v.giro && v.giro.gente > 0.7 && v.giro.cenario < 0.88, v.giro ? `no giro, personagem intacto em ${v.giro.gente} dos pontos; nitidez do cenário ${v.giro.cenario}` : 'nenhum personagem na cena'],
+      ['REN6', !!v.foco && v.foco.n > 800 && v.foco.arma < 0.8 && Math.abs(v.foco.lente - 1) < 0.05 && v.foco.longe < 8, `nitidez com a luneta no olho: arma ${v.foco?.arma}, dentro da lente ${v.foco?.lente}; cenário mudou ${v.foco?.longe} de 255`],
     ];
   } finally { await page.close(); }
 }
