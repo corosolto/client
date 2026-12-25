@@ -92,7 +92,7 @@ export const CHAR_FX = {
   ambChroma: _cqp.get('charambchroma') !== '0',        // fill do piso herda a crominância do ambiente (0 = branco)
   albLod:   _cnum('charalblod', 7),                    // mip do nível regional (7 = bloco de 128 texels)
   sat:      _cnum('charsat', 1.32),                    // ganho de croma do albedo (+cor original dos moldes)
-  rimNear: _cnum('rimnear', 0.18),                     // rim a queima-roupa: discreto, não vira fantasma
+  rimNear: _cnum('rimnear', 0.18),                     // rim no começo da distância de combate (10 m)
   // Mantém o contorno explícito a 40 m no corredor quente medido por C18.
   rimFar:  _cnum('rimfar', 0.82),                      // rim a 34 m+: é longe que o inimigo some no fundo
   rimPow:  _cnum('rimpow', 1.7),                       // expoente da banda LARGA (dá área pro ΔL* médio subir)
@@ -140,6 +140,10 @@ uniform float csRimNear;
 uniform float csRimFar;
 uniform float csRimPow;
 uniform float csRimEdge;
+// De perto o rim lava preto, cabelo e pele: apaga até 3 m e volta inteiro em 10 m, onde começa o C18.
+float csRimK(float d) {
+	return smoothstep(3.0, 10.0, d) * mix(csRimNear, csRimFar, smoothstep(4.0, 34.0, d));
+}
 uniform float csFloorIrr;
 uniform float csFloorFar;
 uniform float csCeilIrr;
@@ -275,7 +279,7 @@ const CS_CLARITY = `
 		vec3  csUp  = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 		float csUpW = mix(0.45, 1.55, clamp(dot(normal, csUp) * 0.5 + 0.5, 0.0, 1.0));
 		// Cresce com a distância (Riot: agente longe é clareado e ganha mais fresnel).
-		float csK   = mix(csRimNear, csRimFar, smoothstep(4.0, 34.0, csDist));
+		float csK   = csRimK(csDist);
 		outgoingLight += csRimColor * (csF * csUpW * csK);
 `;
 // Variante de quality low: uma banda só (corta um pow por fragmento). O contorno
@@ -288,7 +292,7 @@ const CS_CLARITY_LOW = `
 		float csF   = pow(1.0 - csNV, csRimPow);
 		vec3  csUp  = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 		float csUpW = mix(0.45, 1.55, clamp(dot(normal, csUp) * 0.5 + 0.5, 0.0, 1.0));
-		float csK   = mix(csRimNear, csRimFar, smoothstep(4.0, 34.0, csDist));
+		float csK   = csRimK(csDist);
 		outgoingLight += csRimColor * (csF * csUpW * csK);
 `;
 // Fechamento + subsurface falso. Separado porque em quality low o SSS é CORTADO do
@@ -345,7 +349,7 @@ export function applyCharFX(mat, rimColor) {
   // propósito: todos os personagens compartilham UM programa, só os uniforms mudam.
   // O sufixo muda com a variante do FONTE (low corta SSS+banda fina; charclamp=0
   // corta albedo+ambiente) — se não mudasse, o three serviria o programa errado.
-  mat.customProgramCacheKey = () => 'csCharFx4' + (CHAR_FX.low ? 'L' : 'H') + (clampOn ? 'C' : 'c') + (regOn ? 'R' : 'r') + (CHAR_FX.ambChroma ? 'K' : 'k');
+  mat.customProgramCacheKey = () => 'csCharFx5' + (CHAR_FX.low ? 'L' : 'H') + (clampOn ? 'C' : 'c') + (regOn ? 'R' : 'r') + (CHAR_FX.ambChroma ? 'K' : 'k');
   mat.needsUpdate = true;
   return mat;
 }

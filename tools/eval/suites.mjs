@@ -46,6 +46,7 @@ eval:troca3p
 eval:portelongas
 eval:bracocolete
 eval:porteelenco
+eval:bordaperto
 eval:ci-sem-dono
 eval:mutantes-do-diff
 eval:camadas
