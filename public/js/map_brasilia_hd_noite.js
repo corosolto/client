@@ -4,11 +4,11 @@ import * as THREE from 'three';
 const QUENTE = [1, 0.79, 0.55], NEUTRA = [1, 0.88, 0.72];
 /* `forca`: luz na base da parede; cai com a altura `alcance`; `passo`: metros entre refletores, 0 é lavagem contínua. */
 const FACHADAS = {
-  stf: { cor: QUENTE, forca: 0.62, y0: 0, alcance: 9, passo: 5.2 }, planalto: { cor: QUENTE, forca: 0.62, y0: 0, alcance: 10, passo: 6 },
+  stf: { cor: QUENTE, forca: 0.62, y0: 0, alcance: 9, passo: 5.2 }, planalto: { cor: QUENTE, forca: 0.42, y0: 0, alcance: 6, passo: 6 },
   congresso: { cor: NEUTRA, forca: 0.4, y0: 0, alcance: 46, passo: 0 }, 'casa-cha': { cor: QUENTE, forca: 0.5, y0: -2.2, alcance: 3, passo: 4 },
   panteao: { cor: NEUTRA, forca: 0.4, y0: 0, alcance: 14, passo: 0 }, 'museu-cidade': { cor: NEUTRA, forca: 0.45, y0: 0, alcance: 7, passo: 4 },
   pira: { cor: QUENTE, forca: 0.6, y0: 0, alcance: 8, passo: 0 }, mastro: { cor: NEUTRA, forca: 0.7, y0: 0, alcance: 40, passo: 0 },
-  'muro-granito': { cor: QUENTE, forca: 2.6, y0: 0, alcance: 0.7, passo: 0, repetida: true }, barreira: { cor: QUENTE, forca: 0.35, y0: 0, alcance: 1.2, passo: 0, repetida: true },
+  'muro-granito': { cor: QUENTE, forca: 2.6, y0: 0, alcance: 0.7, passo: 0, repetida: true },
 };
 /* Lavagem contínua achatava a escultura: aqui cada refletor tem lugar, e o relevo aparece pela direção da luz. [x, y, z, força] */
 const REFLETORES = {
@@ -18,7 +18,7 @@ const REFLETORES = {
 const SALAS = [{ onde: [0, 7.4, 92], forca: 90, raio: 34 }, { onde: [0, 6.6, -88], forca: 90, raio: 34 }];
 /* Fita de luz no pé do muro: sem ela o granito some no escuro, e quem encosta nele some junto. */
 const FITA = { sobra: 2.6, ganho: 5 };
-const POSTE = { altura: 8.9, braco: 0.55, raio: 20, ganho: 15 };
+const POSTE = { altura: 8.9, braco: 0.55, raio: 20, ganho: 26 };
 
 const mundo = (s) => {
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vNoMundo;').replace('#include <project_vertex>', `#include <project_vertex>
