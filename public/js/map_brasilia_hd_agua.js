@@ -21,10 +21,10 @@ export function espelhosDagua(retangulos, { normal, sol, nivel = 0.2, lado = 512
 #include <fog_pars_fragment>
 ${RAIO_GLSL}
 void main(){
-  vec2 a = texture2D(tNormal, vMundo.xz / 5.3 + uTempo * vec2(.011, .007)).xy + texture2D(tNormal, vMundo.zx / 2.1 - uTempo * vec2(.013, .009)).xy - 1.0;
+  vec2 a = texture2D(tNormal, vMundo.xz / 5.3 + uTempo * vec2(.011, .007)).xy + texture2D(tNormal, vMundo.zx / 2.1 - uTempo * vec2(.013, .009)).xy - 1.0 + 0.7 * (texture2D(tNormal, vMundo.xz / vec2(1.9, .8) + uTempo * vec2(.02, .017)).xy - .5);
   /* Fresnel de água com marola: na rasante a onda mostra o fundo, e o espelho inteiro clareava o lago. */
-  vec3 v = normalize(vMundo - cameraPosition), n = normalize(vec3(a.x * .055, 1.0, a.y * .055)), r = reflect(v, n); r.y = max(r.y, .004);
-  vec3 dir = raioNaCaixa(r, vMundo); float cosV = clamp(dot(-v, n), 0.0, 1.0), fres = .02 + .98 * pow(1.0 - cosV, 3.8) / 1.72;
+  vec3 v = normalize(vMundo - cameraPosition), n = normalize(vec3(a.x * .085, 1.0, a.y * .085)), r = reflect(v, n); r.y = max(r.y, .004);
+  vec3 dir = raioNaCaixa(r, vMundo); float cosV = clamp(dot(-v, n), 0.0, 1.0), fres = .02 + .98 * pow(1.0 - cosV, 4.2) / 2.0;
   vec3 reflexo = min(textureCube(tCubo, dir).rgb, vec3(4.0));
   float brilho = pow(max(dot(r, uSol), 0.0), 900.0);
   gl_FragColor = vec4(uFundo + reflexo * fres + uCorSol * brilho * fres, 1.0);
