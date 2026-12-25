@@ -63,7 +63,7 @@ import { brotos, encolheLonge, grama, tapete } from '../../public/js/map_brasili
 import { serraAoFundo } from '../../public/js/map_brasilia_hd_serra.js';
 import { panoDaBandeira, panosDeCaptura } from '../../public/js/map_brasilia_hd_vivos.js';
 import { GRADE, assaCeu, volumeDaImagem, xDaColuna } from '../../public/js/map_brasilia_hd_ceu_assado.js';
-import { triangulosDaPraca } from './brasilia-hd-malha.mjs';
+import { pracaVestida, triangulosDaPraca } from './brasilia-hd-malha.mjs';
 import { arvoreDe, direcoes, tracador } from './brasilia-hd-raio.mjs';
 import { GLTFLoader } from '../../public/vendor/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../../public/vendor/meshopt_decoder.module.js';
@@ -75,7 +75,7 @@ const SOLTOS = ['muro-granito', 'canteiro', 'barreira', 'banco', 'barraca'], ESC
 const PONTOS_DE_LUZ = 1500; const TETO_CHAMADAS = 60, TETO_TRIANGULOS = 60000, DT = 1 / 60;
 const MUTANTES = {
   'lugar-deslocado': 'C1', 'giro-trocado': 'C1', 'escada-fechada': 'C2', 'nascer-preso': 'C2', 'rota-esticada': 'C3', 'bandeira-deslocada': 'C3',
-  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9', 'bandeiras-no-eixo': 'C10', 'muros-no-chao': 'C11', 'mastro-inteiro': 'C12', 'three-trocado': 'C13', 'relevo-avesso': 'C13', 'pedra-esticada': 'C14', 'placa-torta': 'C14', 'bandeira-no-pombal': 'C15', 'bandeira-a-menos': 'C15', 'bandeira-no-canteiro': 'C16', 'salao-fechado': 'C17', 'nomes-compridos': 'C18', 'hora-por-cliente': 'C19', 'franja-ligada': 'C20', 'noite-apagada': 'C21', 'biombo-avesso': 'C22', 'material-renomeado': 'C23', 'textura-perdida': 'C23', 'muros-em-fila': 'C24', 'canteiros-em-fila': 'C24', 'muro-na-rua': 'C25', 'cinturao-aberto': 'C26', 'ceu-atrasado': 'C27', 'serra-parada': 'C28', 'sebe-esquecida': 'C29', 'luz-velha': 'C30', 'broto-comprido': 'C31', 'falha-trocada': 'C31', 'tapete-curto': 'C31',
+  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9', 'bandeiras-no-eixo': 'C10', 'muros-no-chao': 'C11', 'mastro-inteiro': 'C12', 'three-trocado': 'C13', 'relevo-avesso': 'C13', 'pedra-esticada': 'C14', 'placa-torta': 'C14', 'bandeira-no-pombal': 'C15', 'bandeira-a-menos': 'C15', 'bandeira-no-canteiro': 'C16', 'salao-fechado': 'C17', 'nomes-compridos': 'C18', 'hora-por-cliente': 'C19', 'franja-ligada': 'C20', 'noite-apagada': 'C21', 'biombo-avesso': 'C22', 'material-renomeado': 'C23', 'textura-perdida': 'C23', 'muros-em-fila': 'C24', 'canteiros-em-fila': 'C24', 'muro-na-rua': 'C25', 'cinturao-aberto': 'C26', 'ceu-atrasado': 'C27', 'serra-parada': 'C28', 'sebe-esquecida': 'C29', 'luz-velha': 'C30', 'broto-comprido': 'C31', 'falha-trocada': 'C31', 'tapete-curto': 'C31', 'luz-dobrada': 'C32',
 };
 const MUTANTE = (process.argv.find((a) => a.startsWith('--mutante=')) || '').slice(10);
 if (MUTANTE && !MUTANTES[MUTANTE]) { console.error(`mutante desconhecido: ${MUTANTE}`); process.exit(2); }
@@ -383,6 +383,7 @@ const salas = saloes({ material: (nome) => new THREE.MeshStandardMaterial({ name
 const compila = (m, renderer) => {
   const s = { uniforms: {}, vertexShader: THREE.ShaderLib.physical.vertexShader, fragmentShader: THREE.ShaderLib.physical.fragmentShader };
   if (MUTANTE === 'three-trocado') s.fragmentShader = s.fragmentShader.replace('<envmap_physical_pars_fragment>', '<envmap_novo>').replace('<opaque_fragment>', '<saida_nova>').replace('<map_fragment>', '<mapa_novo>').replace('<lights_physical_fragment>', '<luz_nova>').replace('<emissivemap_fragment>', '<brilho_novo>').replace('<lights_fragment_end>', '<fim_da_luz>').replace('<roughnessmap_fragment>', '<rugosidade_nova>').replace('<alphatest_fragment>', '<corte_novo>').replace('<aomap_fragment>', '<sombra_nova>').replace('<normal_fragment_maps>', '<relevo_novo>').replace('<normal_fragment_begin>', '<normal_nova>').replace('<lights_physical_pars_fragment>', '<luz_fisica_nova>');
+  if (MUTANTE === 'luz-dobrada') Object.defineProperty(s.uniforms, 'uCeuAssado', { get() {}, set() {} });
   m.onBeforeCompile(s, renderer); return s;
 };
 const calcada = compila(comPedraTorta(new THREE.MeshStandardMaterial(), null, [1, 1, 1]));
@@ -615,6 +616,22 @@ if (!MUTANTE || MUTANTES[MUTANTE] === 'C31') {
     }
   }
   cobra('C31', ramos.plantas.length > 1000 && relva.plantas.length > 1000 && !erros.length, `${ramos.plantas.length} brotos, ${relva.plantas.length} moitas, até ${cheio} de cada na placa: ${erros.slice(0, 3).join('; ') || 'rentes e sem estalo'}`);
+}
+/* ---------- C32 ---------- */
+/* Os materiais que a praça usa de verdade, nas três horas: remendo sobre remendo já declarou a mesma variável duas vezes, e a parede não desenhava à noite. */
+if (!MUTANTE || MUTANTES[MUTANTE] === 'C32') {
+  const dobrados = new Set(), semCeu = new Set(), porHora = {}; let estatuas = 0, trocadas = 0;
+  for (const hora of horas) {
+    defineHora(ID, 0, hora); const { root } = await pracaVestida(volumeCheio), materiais = new Set(); root.traverse((o) => { for (const m of [].concat(o.material || [])) if (m.isMeshStandardMaterial) materiais.add(m); });
+    for (const m of materiais) {
+      const s = compila(m), nomes = [s.vertexShader, s.fragmentShader].map((t) => [...t.matchAll(/\b(?:varying|uniform|attribute)\s+(?:highp\s+)?\w+\s+(\w+)|^(?:float|vec\d)\s+(\w+)\s*\(/gm)].map((d) => d[1] || d[2]));
+      for (const lista of nomes) for (const n of lista) if (lista.indexOf(n) !== lista.lastIndexOf(n)) dobrados.add(`${hora}: ${n} em ${m.name}`);
+      if (m.name.startsWith('hd-') && !m.userData.sala && !s.uniforms.uCeuAssado) semCeu.add(`${hora}: ${m.name}`);
+      if (m.name === 'hd-bronze-operarios') { estatuas++; if ((s.uniforms.uRefletor?.value.length === 3) !== !!LOOK[ID].eletrica) trocadas++; }
+    }
+    porHora[hora] = materiais.size;
+  }
+  cobra('C32', !dobrados.size && !semCeu.size && estatuas >= horas.length && !trocadas && Object.values(porHora).every((n) => n > 40), `materiais por hora: ${JSON.stringify(porHora)}; Operários com refletor só à noite em ${estatuas - trocadas} de ${estatuas}; ${[...[...dobrados].map((d) => `declarado duas vezes, ${d}`), ...[...semCeu].map((d) => `sem a luz do céu, ${d}`)].slice(0, 3).join('; ') || 'nenhum remendo dobrado'}`);
 }
 /* ---------- C28 ---------- */
 const morros = serraAoFundo(LOOK[ID]).grupo.children, olho = new THREE.Matrix4().setPosition(-90, 1.6, 40);
