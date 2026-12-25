@@ -1,5 +1,6 @@
 /* Salões da Praça HD: piso polido que devolve a sala e vidro que só escurece para quem está do lado de fora. */
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ehBaixa } from './mapquality.js';
 import { RAIO_GLSL } from './map_brasilia_hd_agua.js';
 import { vidraca } from './map_brasilia_hd_pecas.js';
@@ -76,6 +77,15 @@ outgoingLight = outgoingLight * mix(0.16, 1.0, max(longe, forro)) + forro * uFor
   return m;
 }
 
+/* O vidro de proteção do nascer norte fica solto no salão: sem caixilho parecia uma folha maior do que a vidraça de trás. */
+const QUADRO = { passo: 1.75, face: 0.05, fundo: 0.14 };
+function molduraDe({ x0, x1, y0, y1, z0, z1 }) {
+  const barras = [], z = (z0 + z1) / 2, barra = (a, b, c, d) => barras.push(new THREE.BoxGeometry(b - a, d - c, QUADRO.fundo).translate((a + b) / 2, (c + d) / 2, z)), n = Math.round((x1 - x0) / QUADRO.passo), f = QUADRO.face;
+  barra(x0 - f, x1 + f, y1, y1 + f); barra(x0 - f, x1 + f, y0, y0 + f);
+  for (let k = 0; k <= n; k++) { const x = x0 + (x1 - x0) * k / n; barra(x - f / 2, x + f / 2, y0, y1); }
+  return mergeGeometries(barras);
+}
+
 export function saloes(kit, eletrica = false) {
   const prontos = new Map(), lixo = [], ambiente = kit.material('vidro').envMap, simples = ehBaixa();
   for (const [id, { olho, caixa, espelho, dentro, rebote, tom = [1, 1, 1], fora = VIDRO.fora, rua, varanda }] of Object.entries(SALOES)) {
@@ -107,6 +117,10 @@ export function saloes(kit, eletrica = false) {
     },
     pisoDo: (lugar) => salaDo(lugar)?.material('marmore-polido'),
     blindagem(lugar) { const mat = salaDo(lugar)?.material('vidro-escuro'); return mat ? { chave: `blindagem-${lugar}`, mat, metros: 3 } : null; },
+    moldura({ id, volumes }) {
+      const vidro = volumes.find((v) => v.mat === 'blindado'), geo = molduraDe(vidro); lixo.push(geo);
+      const malha = new THREE.Mesh(geo, salaDo(id).material('aluminio')); malha.name = `hd-moldura-${id}`; malha.castShadow = malha.receiveShadow = true; return malha;
+    },
     fotografa(renderer, cena) {
       const cubo = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType }), camera = new THREE.CubeCamera(0.1, 300, cubo), conversor = new THREE.PMREMGenerator(renderer);
       pronta = true;

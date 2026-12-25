@@ -63,6 +63,7 @@ export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm, ele
 
   const muros = murosPolidos(por['muro-granito'].colisores, kit); noite?.acende('muro-granito', muros.grupo);
   root.add(muros.grupo); seguraTiro.push(...muros.seguraTiro); desfazer.push(muros.desfaz); vestidos.add('muro-granito');
+  const quadro = salas.moldura(por['respawn-planalto']); root.add(quadro); desfazer.push(() => quadro.removeFromParent());
 
   const pecaSolta = (id, postos) => {
     const cena = acervo.cenas.get(id); if (!cena || !postos.length) return;
