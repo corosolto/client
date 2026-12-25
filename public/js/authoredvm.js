@@ -651,8 +651,11 @@ export class AuthoredViewModels {
       // Clone do cache do módulo: o pacote é mutado (câmera removida, tint) e o
       // mesmo parse pode servir outra instância de Game depois.
       const scene = await skeletonCloneOf(gltf.scene);
-      if (KIT_ON && bruta === 'fab') await aplicarKit(scene, armaDaChave, KIT_LEVE()).catch((erro) => console.warn('[viewmodel] kit de material', erro));
       if (this._disposed) return null;
+      if (KIT_ON && bruta === 'fab') {
+        await aplicarKit(scene, armaDaChave, KIT_LEVE()).catch((erro) => console.warn('[viewmodel] kit de material', erro));
+        if (this._disposed) return null;
+      }
       const visual = cameraSpacePackage({ scene, animations: gltf.animations }, this.profile, this.parent, family, key);
       if (legacyHands) bindSharedArmTextures(visual.handMeshes, shared);
       const mixer = new THREE.AnimationMixer(visual.scene);
