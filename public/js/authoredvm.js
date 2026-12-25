@@ -13,7 +13,7 @@ import { attachMintWeapon, mintPointWorld, mintPointScene } from './vmweapon.js'
 import { attachGoldenBarrel } from './golden-barrel.js';
 import { VmRecoil } from './vmrecoil.js';
 import { weaponCFG } from './weapons.js';
-import { applyTeamHandMaterial, refreshTeamHands, handLayoutOfMesh } from './vmhands.js';
+import { applyTeamHandMaterial, refreshTeamHands, handLayoutOfMesh, registrarRelevoDaMao } from './vmhands.js';
 import { extendSleeveOpenings, capSleeveOpenings, SLEEVE_MATERIAL } from './vmsleeve.js';
 import { applyWeaponSkinCandidate } from './weapon-skins.js';
 import { approach, VM_TIMES } from './springs.js';
@@ -156,6 +156,7 @@ function sharedArmTextures() {
         texture.colorSpace = name.endsWith('_B') ? THREE.SRGBColorSpace : THREE.NoColorSpace;
         texture.wrapS = THREE.RepeatWrapping;
         texture.wrapT = THREE.RepeatWrapping;
+        texture.anisotropy = 4;
         return [name, texture];
       })))
       .then((pairs) => new Map(pairs))
@@ -166,6 +167,8 @@ function sharedArmTextures() {
   }
   return sharedArmPromise;
 }
+// O relevo é acabamento: rede ruim devolve a luva lisa, nunca segura a arma.
+const relevoDaMao = () => Promise.race([sharedArmTextures(), atrasoRede(1500)]).then((shared) => registrarRelevoDaMao(shared));
 function bindSharedArmTextures(handMeshes, shared) {
   if (!shared) return;
   for (const mesh of handMeshes) {
@@ -635,7 +638,7 @@ export class AuthoredViewModels {
     const legacyHands = key.startsWith('gs#') || key.startsWith('rt#');
     const pending = Promise.all([
       loadFamilyGltf(key),
-      legacyHands ? sharedArmTextures() : Promise.resolve(null),
+      legacyHands ? sharedArmTextures() : golden ? Promise.resolve(null) : relevoDaMao(),
       golden ? Promise.resolve(null) : generalMotions(),
     ])
       .then(async ([gltf, shared, general]) => {
@@ -645,7 +648,7 @@ export class AuthoredViewModels {
       const scene = await skeletonCloneOf(gltf.scene);
       if (this._disposed) return null;
       const visual = cameraSpacePackage({ scene, animations: gltf.animations }, this.profile, this.parent, family, key);
-      if (!golden) bindSharedArmTextures(visual.handMeshes, shared);
+      if (legacyHands) bindSharedArmTextures(visual.handMeshes, shared);
       const mixer = new THREE.AnimationMixer(visual.scene);
       const idle = gltf.animations.find((clip) => clipKey(clip.name) === 'idle');
       const clips = new Map(gltf.animations.map((clip) => [clipKey(clip.name), semSaltoFinal(clip, idle)]));
