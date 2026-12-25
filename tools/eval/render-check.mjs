@@ -5,13 +5,14 @@
      REN2  a luz do céu está assada quando a partida começa, é mais escura embaixo de telhado do que na rua, vale também
            para a câmera da luneta, e a exposição da cena não apaga água e poeira
      REN3  cada peça muda a imagem: a que não muda está desligada. Onde a poça reflete parede, o céu sai: a claridade cai
-           a 0,66 da poça sem reflexo de tela; somando os dois ela fica em 0,88 (Escadão, 25/12)
+           a 0,74 da poça sem reflexo de tela; somando os dois ela fica em 0,90 (Escadão, 25/12). A água ondula, e o
+           reflexo cobre a faixa no pé da parede: vista de lado, ela escapava do raio e sobrava um fio de céu ali
      REN4  todo degrau da escada, em tela comum e densa, desenha a mesma claridade do degrau cheio, sem queixa da placa,
            e com o jogador colado na parede a arma continua na frente dela
      REN5  girando a câmera, o cenário borra e o personagem não
      REN6  com a luneta no olho a arma sai de foco, e o que se vê pela lente e em volta não muda
    Mutantes: sem-varying -> REN1 · sem-preparo, telhado-de-vidro, lente-apagada e poeira-apagada -> REN2 · parede-lisa,
-   sem-contato e ceu-na-poca -> REN3 · grava-onde-le e arma-na-parede -> REN4 · borra-gente -> REN5 ·
+   sem-contato, ceu-na-poca, agua-parada e base-solta -> REN3 · grava-onde-le e arma-na-parede -> REN4 · borra-gente -> REN5 ·
    sem-foco, lente-borrada e profundidade-solta -> REN6.
    USO: npm run eval:render   (CASOS=webgl2 ou CASOS=webgl1 roda só um) */
 import { execSync } from 'node:child_process';
@@ -29,6 +30,8 @@ const MUTANTES = {
   'parede-lisa': { cai: 'REN3', rota: RELEVO, antes: "RELEVO: '' }; if (t.chao)", depois: '}; if (t.chao)' },
   'sem-contato': { cai: 'REN3', rota: TELA, antes: 'c *= mix( 1.0, m.g, uForca.y', depois: 'c *= mix( 1.0, 1.0, uForca.y' },
   'ceu-na-poca': { cai: 'REN3', rota: TELA, antes: 'c = uCeu > 0.0 ?', depois: 'c = uCeu > 1e9 ?' },
+  'agua-parada': { cai: 'REN3', rota: TELA, antes: 'ondula( p, n, g ) );', depois: 'n );' },
+  'base-solta': { cai: 'REN3', rota: TELA, antes: '( fino || frente )', depois: 'fino' },
   'grava-onde-le': { cai: 'REN4', rota: TELA, antes: 'this.needsSwap = le.depthTexture === this.base.tFundo.value;', depois: 'this.needsSwap = le.depthTexture !== this.base.tFundo.value;' },
   'arma-na-parede': { cai: 'REN4', rota: POS, antes: 'renderer.setRenderTarget(a[2]); naMao(...a);', depois: 'naMao(...a);' },
   'borra-gente': { cai: 'REN5', rota: TELA, antes: ['if ( px > 1.5 && eu.a > 0.25 ) {', 'float w = step( 0.25, v.a ); c +='], depois: ['if ( px > 1.5 ) {', 'float w = 1.0; c +='] },
@@ -109,6 +112,13 @@ async function mede(caso) {
       /* Na poça a parede entra no lugar do céu: onde o reflexo mexe, a imagem escurece. Somar os dois deixa a poça clara. */
       const poca = firme(3); lt.par.espelho = 0; const seca = firme(3); lt.par.espelho = 1; let a1 = 0, a0 = 0, np = 0;
       for (let i = 0; i < poca.b.length; i += 4) if (Math.abs(poca.b[i + 2] - seca.b[i + 2]) > 6) { a1 += poca.b[i + 2]; a0 += seca.b[i + 2]; np++; } o.poca = [np, +(a1 / a0).toFixed(3)];
+      /* De perto, na base do portão que a poça reflete: a água ondula, e o reflexo chega até o pé da parede. */
+      raio.setFromCamera({ x: 0.84, y: -0.2 }, c); raio.far = 60; const pe = raio.intersectObjects(g.world.occluders, true)[0]?.point; const fov = c.fov; c.fov = 16; c.updateProjectionMatrix(); c.lookAt(pe); c.updateMatrixWorld(true);
+      const onda = lt.aplica.uniforms.uOnda.value, ondaDe = onda.clone(); troca('água', () => onda.copy(ondaDe), () => onda.set(0, 0));
+      const cola = firme(3); lt.par.espelho = 0; const solta = firme(3); lt.par.espelho = 1; let achou = 0, faixa = 0;
+      for (let x = cola.W * 0.36 | 0; x < cola.W * 0.64; x++) for (let k = 2; k < 12; k++) { const y = Math.round(cola.H * (1 - 0.456 - (x / cola.W - 0.323) * 0.415) - k), i = (y * cola.W + x) * 4; faixa++; if (Math.abs(cola.b[i] - solta.b[i]) + Math.abs(cola.b[i + 1] - solta.b[i + 1]) + Math.abs(cola.b[i + 2] - solta.b[i + 2]) > 8) achou++; }
+      o.base = +(achou / faixa).toFixed(2);
+      c.fov = fov; c.updateProjectionMatrix(); olha();
       /* Energia de borda na caixa do personagem e no cenário ao lado, com e sem borrão, no meio de um giro de câmera. */
       ajustaPos({ temporal: true }); if (!boneco) return o;
       const gira = (forca) => { qa.par.borrao = forca; qa.i = 0; qa.tem = false; for (let i = 0; i < 6; i++) { olha(-0.12 + i * 0.024); quadro(); } olha(0.024); qa.t = performance.now() - 16.7; return quadro(); };
@@ -140,7 +150,7 @@ async function mede(caso) {
     const mudas = Object.entries(v.pecas).filter(([, [d, z]]) => d < 0.03 || d < z * 2);
     return [...res,
       ['REN2', luz.pronto && v.pontos.every((n) => n > 8) && v.dentro < v.fora * 0.75 && v.lente > 1.2 && Math.abs(v.poeira - 1) < 0.01, `assada na abertura: ${luz.pronto ? 'sim' : 'não'}; claridade ${v.dentro?.toFixed(2)} embaixo de telhado e ${v.fora?.toFixed(2)} na rua (${v.pontos.join(' e ')} pontos); luneta ${v.lente?.toFixed(2)}x a cena sem luz assada; poeira ${v.poeira?.toFixed(2)}`],
-      ['REN3', !mudas.length && v.poca[0] > 800 && v.poca[1] < 0.77, mudas.length ? `não muda a imagem: ${mudas.map(([n, d]) => `${n} (${d.join(' contra ')} de ruído)`).join(', ')}` : `${Object.entries(v.pecas).map(([n, [d]]) => `${n} ${d}`).join(', ')}; poça ${v.poca}`],
+      ['REN3', !mudas.length && v.poca[0] > 800 && v.poca[1] < 0.77 && v.base > 0.8, mudas.length ? `não muda a imagem: ${mudas.map(([n, d]) => `${n} (${d.join(' contra ')} de ruído)`).join(', ')}` : `${Object.entries(v.pecas).map(([n, [d]]) => `${n} ${d}`).join(', ')}; poça ${v.poca}; o reflexo cobre ${v.base} da faixa no pé da parede`],
       ['REN5', !!v.giro && v.giro.gente > 0.7 && v.giro.cenario < 0.88, v.giro ? `no giro, personagem intacto em ${v.giro.gente} dos pontos; nitidez do cenário ${v.giro.cenario}` : 'nenhum personagem na cena'],
       ['REN6', !!v.foco && v.foco.n > 800 && v.foco.arma < 0.8 && Math.abs(v.foco.lente - 1) < 0.05 && v.foco.longe < 8, `nitidez com a luneta no olho: arma ${v.foco?.arma}, dentro da lente ${v.foco?.lente}; cenário mudou ${v.foco?.longe} de 255`],
     ];
