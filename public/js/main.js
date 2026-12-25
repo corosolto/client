@@ -2304,11 +2304,10 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
     return settings.speech;
   };
   if (lancamentoPerdeu(meuLancamento)) return;
-  game.preparando = true;
-  const preparo = renderer.preparaCena?.(game.scene, game.camera);
+  const partida = game, preparo = renderer.preparaCena?.(partida.scene, partida.camera); partida.preparando = true;
   try { await preparo; } catch (e) { console.warn('[pos] preparo da cena falhou', e); }
+  finally { partida.preparando = false; }
   if (lancamentoPerdeu(meuLancamento)) return;
-  game.preparando = false;
   /* RÉGUA:launch-race cauda início — extraído por `tools/eval/launch-race-check.mjs` */
   game.start();
   document.getElementById('cenario-dica')?.remove();
