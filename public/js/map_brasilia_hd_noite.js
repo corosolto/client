@@ -44,6 +44,11 @@ const LAVA = `#include <emissivemap_fragment>
 vec3 nM = inverseTransformDirection(nonPerturbedNormal, viewMatrix); float alto = max(vNoMundo.y - uLavagem.x, 0.0), lavado = exp(-alto / uLavagem.y) * (1.0 - 0.85 * smoothstep(0.2, 0.8, nM.y));
 if (uLavagem.z > 0.0 && abs(nM.y) > 0.7) lavado *= 0.7; else if (uLavagem.z > 0.0) { float s = abs(nM.x) > abs(nM.z) ? vNoMundo.z : vNoMundo.x, d = abs(fract(s / uLavagem.z) - 0.5) * uLavagem.z; lavado *= 0.35 + 0.65 / (1.0 + pow(d / (0.7 + 0.32 * alto), 2.0)); }
 totalEmissiveRadiance += diffuseColor.rgb * mix(vec3(1.0), vec3(${NA_LAJE.map((c) => c.toFixed(2)).join(', ')}) * uLuz.x / uLuz, smoothstep(0.2, 0.8, nM.y)) * uLuz * lavado;`;
+/* Andares de cima do Planalto: sala acesa atrás do vidro, com porta de madeira no lugar do quadrado preto. */
+const LAVA_ANDARES = LAVA.replace('totalEmissiveRadiance +=', `if (vNoMundo.y > 4.55 && vNoMundo.y < 12.3 && abs(vNoMundo.x) < 30.7 && abs(vNoMundo.z + 89.0) < 12.2) {
+  if (max(diffuseColor.r, diffuseColor.g) < 0.08) diffuseColor.rgb = vec3(0.17, 0.09, 0.045); lavado = max(lavado, 0.62);
+}
+totalEmissiveRadiance +=`);
 const LAVA_TRONCO = LAVA.replace('totalEmissiveRadiance +=', 'lavado *= 0.14 + 0.86 * max(nM.x, 0.0) * smoothstep(-0.5, 0.9, alto);\ntotalEmissiveRadiance +=');
 const REFLETE = `#include <emissivemap_fragment>
 vec3 nM = inverseTransformDirection(normal, viewMatrix), vM = normalize(cameraPosition - vNoMundo), f0 = mix(vec3(0.04), diffuseColor.rgb, metalnessFactor);
@@ -65,7 +70,7 @@ function comLuz(base, trecho, cor, lavagem, refletores = null) {
     if (refletores) { s.uniforms.uRefletor = { value: refletores.map((r) => new THREE.Vector4(...r)) }; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uRefletor[3];'); }
     s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', trecho);
   };
-  m.customProgramCacheKey = () => `${base.customProgramCacheKey()}+${{ [LAVA]: 'lavado', [LAVA_TRONCO]: 'lavado-tronco', [JANELAS]: 'janelas', [REFLETE]: 'refletores' }[trecho]}`; return m;
+  m.customProgramCacheKey = () => `${base.customProgramCacheKey()}+${{ [LAVA]: 'lavado', [LAVA_ANDARES]: 'lavado-andares', [LAVA_TRONCO]: 'lavado-tronco', [JANELAS]: 'janelas', [REFLETE]: 'refletores' }[trecho]}`; return m;
 }
 
 /* A mancha é um plano no nível da praça: por cima da cava ela clareava a parede do buraco num corte reto. */
@@ -110,7 +115,7 @@ export function luzesDaNoite(kit, root, { postes, muros, alturaEm }) {
   const veste = (id, base) => {
     const f = FACHADAS[id], focos = REFLETORES[id], chave = `${id}|${base.uuid}`; if (!(f || focos) || base.userData.sala || base.name === 'hd-luz' || (f?.vidroApagado && base.name.startsWith('hd-vidro'))) return base;
     if (!feitos.has(chave)) {
-      const m = focos ? comLuz(base, REFLETE, NEUTRA, [0, 1, 0], focos) : base.name.startsWith('hd-vidro') ? comLuz(base, JANELAS, QUENTE.map((c) => c * 0.85), [0, 1, 0]) : comLuz(base, LAVA, f.cor.map((c) => c * f.forca), [f.y0, f.alcance, f.passo]);
+      const m = focos ? comLuz(base, REFLETE, NEUTRA, [0, 1, 0], focos) : base.name.startsWith('hd-vidro') ? comLuz(base, JANELAS, QUENTE.map((c) => c * 0.85), [0, 1, 0]) : comLuz(base, id === 'planalto' ? LAVA_ANDARES : LAVA, f.cor.map((c) => c * f.forca), [f.y0, f.alcance, f.passo]);
       feitos.set(chave, m); lixo.push(() => m.dispose());
     }
     return feitos.get(chave);
