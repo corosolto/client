@@ -60,7 +60,7 @@ function remenda() {
 #ifdef TEM_RELEVO
 	rvLe( vViewPosition );
 	float rvSuja = uRv.x * ( rvEixo.y > 0.5 ? 1.0 : 0.6 ) * RV_FORCA;
-	diffuseColor.rgb *= clamp( 1.0 + rvSuja * ( rvLargo.a - 0.5 ) * 0.8 + rvSuja * ( rvLargo.b - 0.5 ) + uRv.y * RV_FORCA * ( rvMiudo.b - 0.5 ) * 2.0 * ( 0.35 + 0.65 * rvPerto ), 0.45, 1.5 ) * mix( 1.0, 0.42, rvAgua );
+	diffuseColor.rgb *= clamp( 1.0 + rvSuja * ( rvLargo.a - 0.5 ) * 0.8 + rvSuja * ( rvLargo.b - 0.5 ) + uRv.y * RV_FORCA * ( rvMiudo.b - 0.5 ) * 2.0 * ( 0.35 + 0.65 * rvPerto ), 0.45, 1.5 ) * mix( 1.0, 0.64, rvAgua );
 #endif`;
   THREE.ShaderChunk.roughnessmap_fragment += /* glsl */`
 #ifdef TEM_RELEVO
