@@ -7,6 +7,7 @@ import { urlDoCeu } from './map_sky.js';
 import { ehBaixa } from './mapquality.js';
 import { uvEmMetros } from './map_brasilia_hd_chao.js';
 import { volumeDaImagem } from './map_brasilia_hd_ceu_assado.js';
+import { copaVaria, numeraFrondes } from './map_brasilia_hd_copas.js';
 import { PEDRA_VELHA, comIdade, medeParede } from './map_brasilia_hd_idade.js';
 
 const PASTA = 'models/brasilia-hd/';
@@ -40,6 +41,7 @@ export function acerta(id, cena) {
     if (!o.isMesh) return; const metros = LADRILHO[id]?.[o.material.name];
     if (VELHAS.has(id) && PEDRA_VELHA.has(o.material.name)) medeParede(o.geometry, o.matrixWorld);
     if (VIDRACA.has(o.material.name)) numeraVidros(o.geometry);
+    if (o.material.name === 'folhagem-fina') numeraFrondes(o);
     if (metros) uvEmMetros(o.geometry, metros, o.matrixWorld);
     if (id === 'congresso' && o.material.name === 'marmore') placaNaCuia(o.geometry, o.matrixWorld, CUIA);
     /* Carta de árvore com a normal para o lado pega sol de um lado só e risca o meio da copa. */
@@ -196,7 +198,8 @@ export function kitDeMateriais({ ficha, texturas, ceu }, ambiente = null, forcaA
     if (normal) m.normalScale.set(f.escalaNormal, -f.escalaNormal);
     if (FOLHA.has(nome)) semBrilho(m);
     if (FOLHA.has(nome) && m.alphaTest) bordaMacia(m);
-    if (nome === 'galho-fino') folhaViva(m);
+    if (nome === 'galho-fino' || nome === 'folhagem-fina') folhaViva(m);
+    if (nome === 'folhagem-fina') copaVaria(m);
     if (VIDRACA.has(nome)) { m.onBeforeCompile = vidraca; m.customProgramCacheKey = () => 'hd-vidraca'; } else if (CEU_PURO.has(nome)) { m.onBeforeCompile = semClarao; m.customProgramCacheKey = () => 'hd-vidro'; }
     if (velha && !ehBaixa() && textura(MANCHA)) comIdade(m, textura(MANCHA), nome);
     prontos.set(chave, m); return m;

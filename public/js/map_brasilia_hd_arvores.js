@@ -6,11 +6,11 @@ const PERTO = 24, MEDIO = 58, FOLGA = 3, ANDOU = 1.5;
 export function bosque(cenasPorNivel, kit, postos, nome, perto = PERTO) {
   const grupo = new THREE.Group(), obj = new THREE.Object3D(), lixo = [], onde = new THREE.Vector3(1e9, 0, 0), agora = new THREE.Vector3();
   grupo.name = `hd-bosque-${nome}`;
-  const matrizes = postos.map((p) => { obj.position.set(p.x, p.y || 0, p.z); obj.rotation.y = p.ang; obj.scale.set(p.ex, p.ey, p.ez); obj.updateMatrix(); return obj.matrix.clone(); }), nivelDe = postos.map(() => 2);
+  const matrizes = postos.map((p) => { obj.position.set(p.x, p.y || 0, p.z); obj.rotation.set(p.tx || 0, p.ang, p.tz || 0); obj.scale.set(p.ex, p.ey, p.ez); obj.updateMatrix(); return obj.matrix.clone(); }), nivelDe = postos.map(() => 2);
   const niveis = cenasPorNivel.map((cena, nivel) => {
     const malhas = []; cena.updateMatrixWorld(true);
     cena.traverse((o) => { if (!o.isMesh) return;
-      const m = new THREE.InstancedMesh(o.geometry, kit.material(o.material.name, !!o.geometry.attributes.color), postos.length);
+      const mat = kit.material(o.material.name, !!o.geometry.attributes.color), m = new THREE.InstancedMesh(o.geometry, mat, postos.length); if (mat.userData.sombra) m.customDepthMaterial = mat.userData.sombra;
       m.name = `hd-${nome}-${nivel}-${o.material.name}`; m.castShadow = nivel < 2; m.receiveShadow = nivel < 2; m.frustumCulled = false; m.userData.base = o.matrixWorld.clone(); m.userData.nonSolidSurface = true; m.count = 0;
       malhas.push(m); grupo.add(m); lixo.push(m, o.geometry); });
     return malhas;

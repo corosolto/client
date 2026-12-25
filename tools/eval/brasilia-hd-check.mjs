@@ -31,6 +31,7 @@
  *   C29 sebe      a cerca viva desenhada cobre todo colisor de sebe, sem sair dele nem cair onde não há colisor
  *   C30 luz       a luz do céu assada é a da praça de hoje: a conta refeita em pontos sorteados dá o mesmo valor
  *   C31 rente     broto e grama passam no máximo 12 cm da caixa e do chão, a grama falha onde o chão mostra terra, e planta à vista nunca fica fora da lista
+ *   C33 palmeira  o tronco inclinado segue no colisor na altura do corpo, e cada fronde gira presa na coroa, no desenho e na sombra
  *
  * Referência de C1: brasilia-hd-maquete.json, gerado por brasilia-hd-maquete.mjs. Os números de
  * C3 e C6 são os da planta (folhas/planta-a.svg da mesma maquete). O piso de C10 é o meio entre
@@ -56,7 +57,8 @@ import { luzesDaNoite } from '../../public/js/map_brasilia_hd_noite.js';
 import { comGramado, comPedraTorta, falhaDaGrama, uvEmMetros } from '../../public/js/map_brasilia_hd_chao.js';
 import { acerta, bordaMacia, folhaViva, kitDeMateriais, numeraVidros, semBrilho, semClarao } from '../../public/js/map_brasilia_hd_pecas.js';
 import { comIdade, medeParede } from '../../public/js/map_brasilia_hd_idade.js';
-import { caixasDeSebe, postosDoCinturao } from '../../public/js/map_brasilia_hd_postos.js';
+import { copaVaria } from '../../public/js/map_brasilia_hd_copas.js';
+import { caixasDeSebe, postosDasArvores, postosDasPalmeirasDoGramado, postosDoCinturao } from '../../public/js/map_brasilia_hd_postos.js';
 import { sebesVivas } from '../../public/js/map_brasilia_hd_sebe.js';
 import { canteirosDeGrama } from '../../public/js/map_brasilia_hd_bordas.js';
 import { brotos, encolheLonge, grama, tapete } from '../../public/js/map_brasilia_hd_rente.js';
@@ -75,7 +77,7 @@ const SOLTOS = ['muro-granito', 'canteiro', 'barreira', 'banco', 'barraca'], ESC
 const PONTOS_DE_LUZ = 1500; const TETO_CHAMADAS = 60, TETO_TRIANGULOS = 60000, DT = 1 / 60;
 const MUTANTES = {
   'lugar-deslocado': 'C1', 'giro-trocado': 'C1', 'escada-fechada': 'C2', 'nascer-preso': 'C2', 'rota-esticada': 'C3', 'bandeira-deslocada': 'C3',
-  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9', 'bandeiras-no-eixo': 'C10', 'muros-no-chao': 'C11', 'mastro-inteiro': 'C12', 'three-trocado': 'C13', 'relevo-avesso': 'C13', 'pedra-esticada': 'C14', 'placa-torta': 'C14', 'bandeira-no-pombal': 'C15', 'bandeira-a-menos': 'C15', 'bandeira-no-canteiro': 'C16', 'salao-fechado': 'C17', 'nomes-compridos': 'C18', 'hora-por-cliente': 'C19', 'franja-ligada': 'C20', 'noite-apagada': 'C21', 'biombo-avesso': 'C22', 'material-renomeado': 'C23', 'textura-perdida': 'C23', 'muros-em-fila': 'C24', 'canteiros-em-fila': 'C24', 'muro-na-rua': 'C25', 'cinturao-aberto': 'C26', 'ceu-atrasado': 'C27', 'serra-parada': 'C28', 'sebe-esquecida': 'C29', 'luz-velha': 'C30', 'broto-comprido': 'C31', 'falha-trocada': 'C31', 'tapete-curto': 'C31', 'luz-dobrada': 'C32',
+  'nascer-exposto': 'C4', 'degrau-alto': 'C5', 'cava-tapada': 'C5', 'visada-aberta': 'C6', 'menos-armas': 'C7', 'pegada-gorda': 'C8', 'malha-solta': 'C9', 'bandeiras-no-eixo': 'C10', 'muros-no-chao': 'C11', 'mastro-inteiro': 'C12', 'three-trocado': 'C13', 'relevo-avesso': 'C13', 'pedra-esticada': 'C14', 'placa-torta': 'C14', 'bandeira-no-pombal': 'C15', 'bandeira-a-menos': 'C15', 'bandeira-no-canteiro': 'C16', 'salao-fechado': 'C17', 'nomes-compridos': 'C18', 'hora-por-cliente': 'C19', 'franja-ligada': 'C20', 'noite-apagada': 'C21', 'biombo-avesso': 'C22', 'material-renomeado': 'C23', 'textura-perdida': 'C23', 'muros-em-fila': 'C24', 'canteiros-em-fila': 'C24', 'muro-na-rua': 'C25', 'cinturao-aberto': 'C26', 'ceu-atrasado': 'C27', 'serra-parada': 'C28', 'sebe-esquecida': 'C29', 'luz-velha': 'C30', 'broto-comprido': 'C31', 'falha-trocada': 'C31', 'tapete-curto': 'C31', 'luz-dobrada': 'C32', 'copa-avessa': 'C33', 'palmeira-torta': 'C33',
 };
 const MUTANTE = (process.argv.find((a) => a.startsWith('--mutante=')) || '').slice(10);
 if (MUTANTE && !MUTANTES[MUTANTE]) { console.error(`mutante desconhecido: ${MUTANTE}`); process.exit(2); }
@@ -633,6 +635,24 @@ if (!MUTANTE || MUTANTES[MUTANTE] === 'C32') {
     porHora[hora] = materiais.size;
   }
   cobra('C32', !dobrados.size && !semCeu.size && estatuas >= horas.length && !trocadas && Object.values(porHora).every((n) => n > 40), `materiais por hora: ${JSON.stringify(porHora)}; Operários com refletor só à noite em ${estatuas - trocadas} de ${estatuas}; ${[...[...dobrados].map((d) => `declarado duas vezes, ${d}`), ...[...semCeu].map((d) => `sem a luz do céu, ${d}`)].slice(0, 3).join('; ') || 'nenhum remendo dobrado'}`);
+}
+/* ---------- C33 ---------- */
+if (!MUTANTE || MUTANTES[MUTANTE] === 'C33') {
+  const CORPO = 1.8, DESVIO_MAX = 0.1, COROA = 15.67, PRESA = 0.75, erros = [], praca = postosDasArvores(LUGARES)['palmeira-imperial'], doMapa = LUGARES.find((l) => l.id === 'palmeira-imperial').volumes.filter((v) => v.forma === 'cilindro');
+  if (MUTANTE === 'palmeira-torta') { mutou(praca.some((p) => p.tx), 'inclinação das palmeiras'); for (const p of praca) { p.tx *= 5; p.tz *= 5; } }
+  const torto = Math.max(...praca.map((p) => CORPO * Math.tan(Math.hypot(p.tx, p.tz)))); if (torto > DESVIO_MAX) erros.push(`tronco ${(torto * 100).toFixed(0)} cm fora do colisor`);
+  if (praca.length !== doMapa.length || praca.some((p, k) => p.x !== doMapa[k].x || p.z !== doMapa[k].z)) erros.push('palmeira fora do lugar da planta');
+  for (const arquivo of ['palmeira-imperial.glb', 'palmeira-imperial-medio.glb']) {
+    const b = readFileSync(new URL(arquivo, PASTA_HD)), leitor = new GLTFLoader(); leitor.setMeshoptDecoder(MeshoptDecoder);
+    const cena = acerta('palmeira-imperial', (await leitor.parseAsync(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), '')).scene); let copa = null; cena.traverse((o) => { if (o.isMesh && o.material.name === 'folhagem-fina') copa = o.geometry; });
+    const { position: p, fronde: f } = copa.attributes, pe = new Map(); if (MUTANTE === 'copa-avessa') { for (let k = 0; k < f.count; k++) f.setY(k, 1 - f.getY(k)); mutou(f.count, 'número das frondes'); }
+    for (let k = 0; k < p.count; k++) { const n = f.getY(k) < 0.01 ? 0 : Math.round(f.getY(k) * 21); pe.set(n, Math.min(pe.get(n) ?? 99, Math.hypot(p.getX(k), p.getY(k) - COROA, p.getZ(k)))); }
+    if (pe.size !== 21 || !pe.has(0)) erros.push(`${arquivo}: ${pe.size - 1} frondes numeradas`); const soltas = [...pe].filter(([, d]) => d > PRESA).length; if (soltas) erros.push(`${arquivo}: ${soltas} frondes soltas da coroa`);
+    for (let k = 0; k < p.count; k++) if (f.getY(k) < 0.01 && Math.hypot(p.getX(k), p.getZ(k)) > 0.5) { erros.push(`${arquivo}: fronde sem número`); break; }
+  }
+  const muda = copaVaria(semBrilho(new THREE.MeshStandardMaterial({ vertexColors: true }))), sombra = { uniforms: {}, vertexShader: THREE.ShaderLib.depth.vertexShader, fragmentShader: THREE.ShaderLib.depth.fragmentShader }; muda.userData.sombra.onBeforeCompile(sombra);
+  if (![compila(muda).vertexShader, sombra.vertexShader].every((t) => /mat3 giraFronde = frondeDaCopa/.test(t) && /giraFronde \* \(transformed/.test(t)) || !/objectNormal = giraFronde/.test(compila(muda).vertexShader)) erros.push('remendo da copa não pegou');
+  cobra('C33', praca.length > 20 && postosDasPalmeirasDoGramado().length > 60 && !erros.length, `${praca.length} palmeiras na praça, tronco a até ${(torto * 100).toFixed(0)} cm do prumo na altura do corpo: ${erros.slice(0, 3).join('; ') || 'todas no colisor e com a copa presa'}`);
 }
 /* ---------- C28 ---------- */
 const morros = serraAoFundo(LOOK[ID]).grupo.children, olho = new THREE.Matrix4().setPosition(-90, 1.6, 40);

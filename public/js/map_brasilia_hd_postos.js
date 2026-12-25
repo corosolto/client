@@ -31,9 +31,12 @@ export function postosDasPecas(lugares) {
   return saida;
 }
 
+/* Nenhuma palmeira fica a prumo: até 2 graus na praça, para o tronco seguir no colisor, e 3 no gramado. */
+const tomba = (x, z, graus) => { const a = sorte(x, z, 7) * Math.PI * 2, t = graus * GRAU * Math.sqrt(sorte(x, z, 8)); return { tx: Math.cos(a) * t, tz: Math.sin(a) * t }; };
+
 export function postosDasArvores(lugares) {
   const por = Object.fromEntries(lugares.map((l) => [l.id, l])), saida = { 'palmeira-imperial': [], 'arvore-cerrado': [], 'arvore-cerrado-b': [] };
-  for (const v of por['palmeira-imperial'].volumes) if (v.forma === 'cilindro') { const e = v.y1 / 14.4; saida['palmeira-imperial'].push({ x: v.x, z: v.z, ang: sorte(v.x, v.z) * Math.PI * 2, ex: 0.94 + 0.12 * sorte(v.x, v.z, 1), ey: e, ez: 0.94 + 0.12 * sorte(v.x, v.z, 1) }); }
+  for (const v of por['palmeira-imperial'].volumes) if (v.forma === 'cilindro') { const e = v.y1 / 14.4; saida['palmeira-imperial'].push({ x: v.x, z: v.z, ang: sorte(v.x, v.z) * Math.PI * 2, ex: 0.94 + 0.12 * sorte(v.x, v.z, 1), ey: e, ez: 0.94 + 0.12 * sorte(v.x, v.z, 1), ...tomba(v.x, v.z, 2) }); }
   for (const v of por['arvore-cerrado'].volumes) if (v.forma === 'cilindro') { const e = 0.92 + 0.22 * sorte(v.x, v.z, 2); saida[sorte(v.x, v.z, 3) < 0.5 ? 'arvore-cerrado' : 'arvore-cerrado-b'].push({ x: v.x, z: v.z, ang: sorte(v.x, v.z) * Math.PI * 2, ex: e, ey: e, ez: e }); }
   return saida;
 }
@@ -42,8 +45,8 @@ export function postosDasArvores(lugares) {
 export function postosDasPalmeirasDoGramado() {
   const saida = [];
   for (let i = 0; i < 6; i++) for (const z0 of [36, 42, 60, 66, 72, 78]) for (const s of [-1, 1]) {
-    const x = -77 - i * 5.8 + (sorte(i, z0, s) - 0.5) * 1.6, z = s * z0 + (sorte(i, z0, s + 5) - 0.5) * 1.6, e = 0.84 + 0.24 * sorte(x, z, 6);
-    saida.push({ x, z, y: 0, ang: sorte(x, z) * Math.PI * 2, ex: e, ey: e, ez: e });
+    const x = -77 - i * 5.8 + (sorte(i, z0, s) - 0.5) * 1.6, z = s * z0 + (sorte(i, z0, s + 5) - 0.5) * 1.6, e = 0.78 + 0.34 * sorte(x, z, 6), g = 0.88 + 0.2 * sorte(x, z, 9);
+    saida.push({ x, z, y: 0, ang: sorte(x, z) * Math.PI * 2, ex: g, ey: e, ez: g, ...tomba(x, z, 3) });
   }
   return saida;
 }
