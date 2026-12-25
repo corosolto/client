@@ -89,6 +89,12 @@ function acumula() {
 const cortes = (a, b) => { const r = [a]; for (let c = Math.ceil((a - PASSO / 2) / PASSO) * PASSO + PASSO / 2; c < b; c += PASSO) for (const p of [c - MEIA, c + MEIA]) if (p > a && p < b) r.push(p); return [...r, b]; };
 const naFaixa = (v) => Math.abs(((v - PASSO / 2) % PASSO + PASSO * 1.5) % PASSO - PASSO / 2) < MEIA;
 
+/* Cada pano foi assentado por uma mão: giro, espelho, escala e começo próprios. Pano vizinho nunca repete o quarto de volta. */
+export function mudaDePano(px, pz) {
+  const ang = ((((px + 2 * pz) % 4) + 4) % 4) * Math.PI / 2 + (sorte(px, pz, 2) - 0.5) * 0.3, e = 0.93 + 0.14 * sorte(px, pz, 3), c = Math.cos(ang) * e, s = Math.sin(ang) * e, m = sorte(px, pz, 4) < 0.5 ? -1 : 1, du = sorte(px, pz), dv = sorte(px, pz, 1);
+  return (u, v) => [m * (u * c - v * s) + du, u * s + v * c + dv];
+}
+
 /* `lajes`: retângulos já vazados pela tabela do mapa, com y do topo. */
 export function pisoDePedra(lajes, [pm, pn], [jm, jn]) {
   const pedra = acumula(), junta = acumula();
@@ -97,8 +103,8 @@ export function pisoDePedra(lajes, [pm, pn], [jm, jn]) {
     for (let i = 0; i + 1 < X.length; i++) for (let k = 0; k + 1 < Z.length; k++) {
       const mx = (X[i] + X[i + 1]) / 2, mz = (Z[k] + Z[k + 1]) / 2, emX = naFaixa(mx), emZ = naFaixa(mz);
       if (!emX && !emZ) {
-        const px = Math.floor((mx - PASSO / 2) / PASSO), pz = Math.floor((mz - PASSO / 2) / PASSO), du = sorte(px, pz), dv = sorte(px, pz, 1);
-        pedra.placa(X[i], X[i + 1], Z[k], Z[k + 1], y, (x, z) => [x / pm + du, z / pn + dv]); continue;
+        const px = Math.floor((mx - PASSO / 2) / PASSO), pz = Math.floor((mz - PASSO / 2) / PASSO), muda = mudaDePano(px, pz);
+        pedra.placa(X[i], X[i + 1], Z[k], Z[k + 1], y, (x, z) => muda((x - PASSO * (px + 1)) / pm, (z - PASSO * (pz + 1)) / pn)); continue;
       }
       /* faixa: uma das dez placas do ladrilho por metro corrido */
       const aoLongoDeX = emZ, a = aoLongoDeX ? X[i] : Z[k], b = aoLongoDeX ? X[i + 1] : Z[k + 1];
