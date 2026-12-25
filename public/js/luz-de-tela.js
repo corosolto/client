@@ -321,5 +321,16 @@ export class Olho extends Pass {
     u.tDiffuse.value = le.texture; u.tAntes.value = this.h[1].texture; u.uPar.value.set(p.alvo, p.forca, p.min, p.max); u.uMistura.value = this.tem ? 1 - Math.exp(-dt / p.segundos) : 1; this.tem = true;
     renderer.setRenderTarget(this.h[0]); this.fq.render(renderer); this.h.reverse();
   }
+  /* Sem passe de tela o olho não acompanha o jogador: mede uma vez, de vários pontos do mapa, e devolve a média. */
+  mede(renderer, vistas, desenha) {
+    if (!vistas.length) return 1;
+    const alvo = renderer.getRenderTarget(), foto = new THREE.WebGLRenderTarget(48, 32, { type: THREE.HalfFloatType }), um = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false }), px = new Uint8Array(4);
+    const m = mat('uniform sampler2D t; void main() { gl_FragColor = vec4( texture2D( t, vec2( 0.5 ) ).r / 2.55, 0.0, 0.0, 1.0 ); }', { t: { value: null } }), fq = new FullScreenQuad(m); let soma = 0;
+    for (const v of vistas) {
+      renderer.setRenderTarget(foto); renderer.clear(); desenha(v); this.tem = false; this.render(renderer, null, foto);
+      m.uniforms.t.value = this.textura; renderer.setRenderTarget(um); fq.render(renderer); renderer.readRenderTargetPixels(um, 0, 0, 1, 1, px); soma += Math.log(Math.max(1, px[0]) / 100);
+    }
+    renderer.setRenderTarget(alvo); foto.dispose(); um.dispose(); m.dispose(); fq.dispose(); return Math.exp(soma / vistas.length);
+  }
   dispose() { for (const x of this.h) x.dispose(); this.m.dispose(); this.fq.dispose(); }
 }

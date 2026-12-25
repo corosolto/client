@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { LOOK } from './look.js';
 import { daRelevo, parRelevo } from './relevo.js';
 
-const NX = 128, NZ = 128, NY = 24, COLS = 6, LINHAS = 4, DIRECOES = 40, POR_QUADRO = 4;
+const NX = 128, NZ = 128, NY = 24, COLS = 6, LINHAS = 4, DIRECOES = 40, POR_QUADRO = 4, LADO_FIXA = 2048;
 const _min = new Float32Array(4), _esc = new Float32Array([1, 1, 1, 1]), _par = new Float32Array([1, 1, 0, 0]), _arma = new Float32Array([0, 0, 0, 1]), _fora = new Float32Array(12), _somb = new Float32Array(4), _cru = new Float32Array(2);
 const _vols = [0, 1, 2].map(() => {
   const rt = new THREE.WebGL3DRenderTarget(NX, NZ, NY, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter });
@@ -67,9 +67,17 @@ const PENUMBRA = /* glsl */`
 		}
 		return luz / 14.0;
 	}
+	// sombra parada do cenário: quatro leituras misturadas, o mais barato que não mostra o quadrado
+	float lgParada( sampler2D mapa, vec2 tam, float folga, vec4 coord ) {
+		vec3 q = coord.xyz / coord.w; q.z += folga; if ( min( q.x, q.y ) < 0.0 || max( q.x, max( q.y, q.z ) ) > 1.0 ) return 1.0;
+		vec2 p = q.xy * tam - 0.5, f = fract( p ), a = ( floor( p ) + 0.5 ) / tam, b = a + 1.0 / tam;
+		vec4 d = vec4( unpackRGBAToDepth( textureLod( mapa, a, 0.0 ) ), unpackRGBAToDepth( textureLod( mapa, vec2( b.x, a.y ), 0.0 ) ), unpackRGBAToDepth( textureLod( mapa, vec2( a.x, b.y ), 0.0 ) ), unpackRGBAToDepth( textureLod( mapa, b, 0.0 ) ) );
+		d = step( vec4( q.z ), d ); return mix( mix( d.x, d.y, f.x ), mix( d.z, d.w, f.x ), f.y );
+	}
 	// a placa sombreia de 2 em 2 pixels: a média entre os quatro multiplica as amostras sem ler mais nada
 	float lgSombra( sampler2D mapa, vec2 tam, float folga, float raio, vec4 coord ) {
-		if ( uLgSombra.x <= 0.0 ) return getShadow( mapa, tam, folga, raio, coord );
+		if ( uLgSombra.x < 0.0 ) return lgParada( mapa, tam, folga, coord );
+		if ( uLgSombra.x == 0.0 ) return getShadow( mapa, tam, folga, raio, coord );
 		vec2 q = coord.xy / coord.w * tam; lgAbre = 0.0; float s = lgCrua( mapa, tam, folga, coord );
 		// só onde a penumbra cobre mais de um pixel; numa borda fina a média viraria degrau
 		float largo = max( lgAbre, max( abs( dFdx( lgAbre ) ), abs( dFdy( lgAbre ) ) ) );
@@ -223,12 +231,12 @@ function acende(scene, ganho) {
 }
 
 export class LuzGlobal {
-  constructor(renderer, scene, mundo, mapa) {
-    this.mapa = mapa;
+  constructor(renderer, scene, mundo, mapa, leve = false) {
+    this.mapa = mapa; this.direcoes = leve ? 24 : DIRECOES;
     this.renderer = renderer; this.scene = scene; this.mundo = mundo; this.passo = 0; this.pronto = false; this.forca = 0;
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.quad.frustumCulled = false; this.palco = new THREE.Scene(); this.palco.add(this.quad); this.cam = new THREE.OrthographicCamera();
     this._limites(); this._direcoes(); this.apoio = []; scene.traverse((o) => { if (o.isDirectionalLight && o !== mundo.sun && !o.castShadow) this.apoio.push(o); }); this.reflexo = reflexoDoCeu(renderer, scene, this.par.cinza); this.relevos = deUrl().relevo === 0 || !this.par.indireto ? 0 : daRelevo(scene, mundo); this.acesas = this.par.indireto ? acende(scene, this.par.luzes) : 0;
-    this.luz = new THREE.DirectionalLight(); this.luz.shadow.mapSize.set(1024, 1024); this.luz.shadow.bias = 0;
+    this.luz = new THREE.DirectionalLight(); this.luz.shadow.mapSize.setScalar(leve ? 512 : 1024); this.luz.shadow.bias = 0;
     this.atlas = new THREE.WebGLRenderTarget(NX * COLS, NZ * LINHAS * 3, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
     const cel = { uMin: { value: this.min }, uCel: { value: this.cel } };
     this.acumula = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: ACUMULA, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor,
@@ -255,9 +263,10 @@ export class LuzGlobal {
     const cor = hemi ? hemi.color.toArray() : [0.8, 0.9, 1], chao = hemi ? hemi.groundColor.toArray() : [0.4, 0.36, 0.3], i = hemi ? hemi.intensity : 1;
     const le = leCeu(this.scene); this.temCeu = !!le;
     this.dirs = []; let soma = [0, 0, 0];
-    for (let k = 0; k < DIRECOES; k++) {
-      const y = 0.09 + 0.91 * (k + 0.5) / DIRECOES, r = Math.sqrt(1 - y * y), a = k * 2.3999632, dir = new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r);
-      const c = le ? le(dir) : cor, dw = 2 * Math.PI * 0.91 / DIRECOES;
+    const n = this.direcoes;
+    for (let k = 0; k < n; k++) {
+      const y = 0.09 + 0.91 * (k + 0.5) / n, r = Math.sqrt(1 - y * y), a = k * 2.3999632, dir = new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r);
+      const c = le ? le(dir) : cor, dw = 2 * Math.PI * 0.91 / n;
       this.dirs.push({ dir, rad: c.map((v) => v * dw) }); soma = soma.map((s, j) => s + c[j] * dw * y);
     }
     // a claridade total continua a que o mapa pediu; o panorama decide a cor e de onde ela vem
@@ -296,14 +305,14 @@ export class LuzGlobal {
     for (; this.passo < fim && !this.pronto; this.passo++) {
       const k = this.passo;
       if (k === 0) { this.t0 = performance.now(); this.scene.updateMatrixWorld(); r.setRenderTarget(this.atlas); r.setClearColor(0, 0); r.clear(); }
-      if (k < DIRECOES) {
+      if (k < this.direcoes) {
         const d = this.dirs[k], u = this.acumula.uniforms; u.uDir.value.copy(d.dir); u.uRad.value.fromArray(d.rad);
         // o mapa de sombra do three só desenha com um quadro aberto: entra pelo gancho do quad
         this.quad.onBeforeRender = () => { this._sombra(d.dir, camera); u.tSombra.value = this.luz.shadow.map.texture; u.uMat.value.copy(this.luz.shadow.matrix); };
         this._tela(this.acumula, this.atlas); this.quad.onBeforeRender = () => {};
-      } else if (k === DIRECOES) this._fotoDoSol(cru);
+      } else if (k === this.direcoes) this._fotoDoSol(cru);
       else {
-        const c = k - DIRECOES - 1, u = this.fecha.uniforms;
+        const c = k - this.direcoes - 1, u = this.fecha.uniforms;
         for (let cam = 0; cam < NY; cam++) { u.uCam.value = cam; u.uCor.value = c; u.uCanal.value.set(+(c === 0), +(c === 1), +(c === 2), 0); u.uFora.value.fromArray(this.foraCeu[c]); this._tela(this.fecha, _vols[c], cam); }
         if (c === 1) this._resume();
         if (c === 2) { this.pronto = true; this.ms = performance.now() - this.t0; this._limpa(); }
@@ -335,6 +344,20 @@ export class LuzGlobal {
     const u = this.fecha.uniforms, alcance = 20; u.tCor.value = rt.texture; u.tFundo.value = rt.depthTexture; u.uMat.value.copy(this.luz.shadow.matrix); u.uInv.value.copy(this.luz.shadow.matrix).invert();
     u.uTexel.value.set(1 / N, 1 / N); u.uRaio.value = alcance / (2 * this.raio); u.uRebote.value = Math.PI * alcance * alcance * this.par.rebote * this.par.sol * 0.85; u.uPiso.value = this.piso;
   }
+
+  /* Sem pós não há sombra a cada quadro: a do cenário é desenhada uma vez, do tamanho do mapa, e vale a partida toda. */
+  sombraDoMapa(cru, camera) {
+    const l = this.mundo.sun; this.cru = cru; if (this.fixa || !l) { this.fixa = true; return; }
+    const sm = this.renderer.shadowMap, a = [sm.enabled, sm.autoUpdate, sm.needsUpdate], alvo = this.renderer.getRenderTarget(), auto = this.renderer.autoClear, c = l.shadow.camera, R = this.raio;
+    l.castShadow = l.userData.sombraFixa = true; l.shadow.map?.dispose(); l.shadow.map = null; l.shadow.mapSize.set(LADO_FIXA, LADO_FIXA); l.shadow.bias = -0.0006; l.shadow.normalBias = 0.06;
+    l.target.position.copy(this.centro); l.position.copy(this.centro).addScaledVector(this.sol, R + 20); l.target.updateMatrixWorld(); l.updateMatrixWorld();
+    c.left = c.bottom = -R; c.right = c.top = R; c.near = 1; c.far = 2 * R + 40; c.updateProjectionMatrix(); this.scene.updateMatrixWorld();
+    const rt = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false }), mat = new THREE.MeshBasicMaterial();
+    this.quad.onBeforeRender = () => { sm.enabled = sm.autoUpdate = true; this._semGente(() => sm.render([l], this.scene, camera)); };
+    this.renderer.autoClear = false; this._tela(mat, rt); this.quad.onBeforeRender = () => {}; mat.dispose(); rt.dispose();
+    this.renderer.setRenderTarget(alvo); this.renderer.autoClear = auto; [sm.enabled, sm.autoUpdate, sm.needsUpdate] = a; this.fixa = true;
+  }
+  sombraFixa(ligada) { if (ligada) this.mundo.sun.castShadow = true; _somb[0] = ligada ? -1 : 0; }
 
   // o céu que os materiais refletem, para o reflexo de tela trocar pelo que está de fato na frente
   get ceuDeTela() { return this.reflexo && this.par.indireto ? { tela: this.reflexo.tela, volume: _vols[1].texture, min: _min, esc: _esc, fora: this.fora[1], ganho: _par[1] } : null; }

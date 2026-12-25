@@ -28,6 +28,7 @@ import { Pass, FullScreenQuad } from '../vendor/addons/postprocessing/Pass.js';
 import { LOOK } from './look.js';
 import { DepthPass, WATER_LAYER, SOFT_LAYER } from './water.js';
 import { LuzGlobal } from './luz-global.js';
+import { ligaLuzDireta } from './luz-direta.js';
 import { LuzDeTela, QuadroAcumulado, Olho } from './luz-de-tela.js';
 
 const QP = () => new URLSearchParams(location.search);
@@ -192,7 +193,11 @@ const FOG_FRAG = `#ifdef USE_FOG
 		vec3 owfCold = fogColor * vec3( 0.80, 0.92, 1.12 );
 		owfC = mix( fogColor, mix( owfCold, owfHot, owfA ), uFogSun.w );
 	}
-	gl_FragColor.rgb = mix( gl_FragColor.rgb, owfC, fogFactor );
+	// sem pós a névoa entra depois da curva de tom: a cor dela passa pela mesma curva, senão o horizonte vira branco
+	#ifdef TONE_MAPPING
+		owfC = toneMapping( owfC );
+	#endif
+	gl_FragColor.rgb = mix( gl_FragColor.rgb, linearToOutputTexel( vec4( owfC, 1.0 ) ).rgb, fogFactor );
 #endif`;
 
 let _fogPatched = null;
@@ -845,7 +850,8 @@ export function focusSunShadow(scene, camera, radius) {
    Kill-switch: ?lowtone=0 → volta pro ACES do three, com a exposição equivalente medida.
    ================================================================ */
 const CUSTOM_AGX_STUB = 'vec3 CustomToneMapping( vec3 color ) { return color; }';
-const CUSTOM_AGX_SRC = /* glsl */`vec3 CustomToneMapping( vec3 color ) {
+const CUSTOM_AGX_SRC = /* glsl */`uniform vec4 uTomD;
+vec3 CustomToneMapping( vec3 color ) {
   const mat3 OWL_R2020 = mat3(
     vec3( 0.6274, 0.0691, 0.0164 ), vec3( 0.3293, 0.9195, 0.0880 ), vec3( 0.0433, 0.0113, 0.8956 ) );
   const mat3 OWL_SRGB = mat3(
@@ -864,18 +870,23 @@ const CUSTOM_AGX_SRC = /* glsl */`vec3 CustomToneMapping( vec3 color ) {
   color = OWL_INSET * ( OWL_R2020 * color );
   color = max( color, vec3( 1e-10 ) );
   color = clamp( ( log2( color ) + 12.47393 ) / 16.499999, 0.0, 1.0 );
+  color = pow( color, vec3( 1.0 + uTomD.x ) );
   float owlL = dot( color, vec3( 0.2126, 0.7152, 0.0722 ) );
-  color = clamp( owlL + OWL_SAT * ( color - owlL ), 0.0, 1.0 );
+  color = clamp( owlL + ( uTomD.w > 0.0 ? uTomD.y : OWL_SAT ) * ( color - owlL ), 0.0, 1.0 );
   vec3 owlA = color * color;
   vec3 owlB = owlA * owlA;
   color = 15.5 * owlB * owlA - 40.14 * owlB * color + 31.96 * owlB
         - 6.868 * owlA * color + 0.4298 * owlA + 0.1191 * color - 0.00232;
   color = OWL_OUTSET * color;
   color = pow( max( color, vec3( 0.0 ) ), vec3( 2.2 ) );
-  return clamp( OWL_SRGB * color, 0.0, 1.0 );
+  color = clamp( OWL_SRGB * color, 0.0, 1.0 );
+  float owlT = dot( color, vec3( 0.2126, 0.7152, 0.0722 ) );
+  vec3 owlC = color * mix( vec3( 1.0 ), mix( vec3( 0.90, 0.99, 1.16 ), vec3( 1.07, 1.0, 0.90 ), smoothstep( 0.12, 0.72, sqrt( owlT ) ) ), uTomD.z );
+  return clamp( owlC * owlT / max( dot( owlC, vec3( 0.2126, 0.7152, 0.0722 ) ), 1e-4 ), 0.0, 1.0 );
 }`;
 let _noPostDone = false;
-export function applyNoPostTone(renderer) {
+const _tomD = new Float32Array(4);   // contraste, cor, tinta e se a cena está em luz de verdade
+export function applyNoPostTone(renderer, opts = {}) {
   if (!renderer || _noPostDone) return;
   _noPostDone = true;
   const look = currentLook();
@@ -892,6 +903,11 @@ export function applyNoPostTone(renderer) {
                   .replace(/OWL_SAT/g, look.sat.toFixed(3)));
   renderer.toneMapping = THREE.CustomToneMapping;
   renderer.toneMappingExposure = look.exposure;
+  for (const k in THREE.ShaderLib) if (THREE.ShaderLib[k].uniforms) THREE.ShaderLib[k].uniforms.uTomD = { value: _tomD };
+  // o three não passa céu em foto pela curva; com luz de cena acima de 1 ele estouraria
+  const ceu = THREE.ShaderLib.backgroundCube, de = '#include <tonemapping_fragment>';
+  if (ceu.fragmentShader.includes(de)) ceu.fragmentShader = `#include <tonemapping_pars_fragment>\n${ceu.fragmentShader.replace(de, 'if ( uTomD.w > 0.0 || backgroundIntensity > 1.05 ) gl_FragColor.rgb = CustomToneMapping( gl_FragColor.rgb );')}`;
+  if (opts.luz) ligaLuzDireta(renderer, { tom: _tomD, base: look.exposure });
 }
 
 /* ================================================================
