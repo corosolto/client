@@ -405,7 +405,6 @@ const DESENHO = {
   pula: desenho('<path d="M6 12l6-6 6 6M6 19l6-6 6 6"/>'),
   camera: desenho('<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/>'),
   ping: desenho('<path d="M12 21c4-5 6-8 6-11a6 6 0 0 0-12 0c0 3 2 6 6 11z"/><circle cx="12" cy="10" r="2"/>'),
-  placar: desenho('<path d="M8 10l4 4 4-4"/>'),
 };
 function montarToque(raiz) {
   raiz.dataset.tp = '1';
@@ -437,6 +436,6 @@ function montarToque(raiz) {
   botao('tp-toque-camera', '', tr('Alternar câmera'), (g) => g._toggleCamView());
   botao('tp-toque-ping', '', 'Ping', () => marcarPing());
   botao('tp-toque-placar', '', tr('Placar'), (g) => g._showScoreboard?.(!!g.el?.scoreboard?.classList.contains('hidden')));
-  for (const nome of ['pula', 'camera', 'ping', 'placar']) raiz.querySelector(`.tp-toque-${nome}`).innerHTML = DESENHO[nome];
+  for (const nome of ['pula', 'camera', 'ping']) raiz.querySelector(`.tp-toque-${nome}`).innerHTML = DESENHO[nome];
   raiz.append(el('span', 'tp-toque-mira-dica', tr('ARRASTE AQUI PRA MIRAR')));
 }

@@ -314,9 +314,8 @@
   .tp-toque-camera{right:calc(50px + var(--sr))}
   .tp-toque-ping{right:calc(94px + var(--sr))}
   :root[data-ui="v3"] #chat-toque{right:calc(138px + env(safe-area-inset-right,0px));top:calc(4px + env(safe-area-inset-top,0px));font:800 10px/1 var(--tp-ui)}
-  /* o placar inteiro abre a tabela: o número já está na tela, o ícone sobraria */
+  /* o placar inteiro abre a tabela, sem ícone: o número já está na tela */
   .tp-toque-placar{left:50%;transform:translateX(-50%);top:var(--st);bottom:auto;width:132px;height:44px;border:0;background:none;border-radius:10px;align-items:flex-end}
-  .tp-toque-placar svg{display:none}
   :root[data-ui="v3"] #touch-ui .touch-compra{left:calc(88px + var(--sl));right:auto;top:calc(42px + var(--st));width:44px;height:44px;border:0;
     background:none!important;color:var(--tp-lima)!important;font:400 22px/1 var(--tp-display);text-shadow:0 1px 2px rgba(0,0,0,.8)}
 
