@@ -65,6 +65,14 @@ export function postosDoHorizonte(quantas = 175, alcance = 205, folga = 7.5) {
   return saida;
 }
 
+/* As árvores da mata mais perto da praça viram árvore de verdade, das mesmas do canteiro, esticadas para o porte delas. */
+export function primeiraFila(mata, quantas = 36) {
+  const beira = (p) => Math.hypot(Math.max(0, Math.abs(p.x) - 104), Math.max(0, Math.abs(p.z) - 128)), todas = Object.values(mata).flat().sort((a, b) => beira(a) - beira(b)), fila = new Set(todas.slice(0, quantas)), saida = { 'arvore-cerrado': [], 'arvore-cerrado-b': [] };
+  for (const id of Object.keys(mata)) mata[id] = mata[id].filter((p) => !fila.has(p));
+  for (const p of fila) { const largo = p.ex * (1.3 + 0.35 * sorte(p.x, p.z, 5)); saida[sorte(p.x, p.z, 6) < 0.5 ? 'arvore-cerrado' : 'arvore-cerrado-b'].push({ ...p, ex: largo, ey: p.ey * (1.3 + 0.5 * sorte(p.x, p.z, 7)), ez: largo }); }
+  return saida;
+}
+
 /* Fita de mata fechada no fundo, em módulos de 40 m. O oeste fica aberto no eixo da Esplanada. */
 export function postosDoCinturao(X = 228, Z = 228, PASSO = 38) {
   const saida = [], poe = (x, z, ang) => { const s = sorte(x, z), e = 0.98 + 0.5 * sorte(x, z, 1); saida.push({ x: x + (s - 0.5) * 3, z: z + (sorte(x, z, 2) - 0.5) * 3, y: -0.3, ang: ang + (s < 0.5 ? Math.PI : 0) + (s - 0.5) * 0.12, ex: 1.03, ey: e, ez: 1 }); };
