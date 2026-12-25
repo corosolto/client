@@ -18,21 +18,26 @@ const BASE = /* glsl */`
 		vec3 n = normalize( cross( dx, dy ) ); return dot( n, - p ) < 0.0 ? - n : n;
 	}
 `;
+/* Fumaça de granada não escreve profundidade: x = quanto ela tapa deste ponto, y = a que distância começa.
+   O raio dela é o que tapa a visão no jogo, 18% maior que a nuvem que se vê: usado inteiro, abre um halo em volta. */
+const NUVEM = /* glsl */`uniform vec4 uFumaca[ ${FUMACAS} ]; uniform float uFumacaOp[ ${FUMACAS} ];
+	vec2 nuvem( vec3 p ) {
+		vec2 c = vec2( 0.0, 1e3 ); float longe = length( p ); vec3 dir = p / longe;
+		for ( int i = 0; i < ${FUMACAS}; i++ ) {
+			if ( uFumacaOp[ i ] <= 0.0 ) continue;
+			float meio = dot( uFumaca[ i ].xyz, dir ); vec3 fora = uFumaca[ i ].xyz - dir * meio;
+			float corda = sqrt( max( 0.0, uFumaca[ i ].w * uFumaca[ i ].w - dot( fora, fora ) ) ), entra = clamp( meio - corda, 0.0, longe );
+			float tapa = uFumacaOp[ i ] * smoothstep( 1.2, 3.2, clamp( meio + corda, 0.0, longe ) - entra ); if ( tapa > c.x ) c = vec2( tapa, entra );
+		}
+		return c;
+	}`;
 const MEIA = /* glsl */`
 	#include <packing>
 	${BASE}
-	uniform vec2 uTexel; uniform vec4 uAo; uniform vec4 uFumaca[ ${FUMACAS} ]; uniform float uFumacaOp[ ${FUMACAS} ];
+	uniform vec2 uTexel; uniform vec4 uAo;
+	${NUVEM}
 	uniform vec4 uApoio[ ${APOIOS} ]; uniform int uApoios;
 	uniform sampler2D tSol; uniform mat4 uSolMat; uniform mat4 uMundo; uniform vec3 uSolDir; uniform float uTemSol; uniform vec4 uAr;
-	float cobre( vec3 p ) {
-		float c = 0.0, longe = length( p ); vec3 dir = p / longe;
-		for ( int i = 0; i < ${FUMACAS}; i++ ) {
-			float meio = dot( uFumaca[ i ].xyz, dir ); vec3 fora = uFumaca[ i ].xyz - dir * meio;
-			float corda = sqrt( max( 0.0, uFumaca[ i ].w * uFumaca[ i ].w - dot( fora, fora ) ) );
-			c = max( c, uFumacaOp[ i ] * smoothstep( 1.2, 3.2, clamp( meio + corda, 0.0, longe ) - clamp( meio - corda, 0.0, longe ) ) );
-		}
-		return c;
-	}
 	float noSol( vec3 w, float folga ) {
 		vec3 q = ( uSolMat * vec4( w, 1.0 ) ).xyz;
 		if ( min( q.x, q.y ) < 0.0 || max( q.x, max( q.y, q.z ) ) > 1.0 ) return 1.0;
@@ -41,7 +46,7 @@ const MEIA = /* glsl */`
 	void main() {
 		float d = texture2D( tFundo, vUv ).x, ceu = step( 0.99999, d );
 		vec3 p = vista( vUv, d ); float dist = length( p ), giro = ruido( gl_FragCoord.xy );
-		float ao = 1.0, contato = 1.0, ar = 0.0;
+		float ao = 1.0, contato = 1.0, ar = 0.0; vec2 fumo = nuvem( p );
 		if ( ceu < 0.5 ) {
 			vec3 n = normalDe( vUv, p, uTexel );
 			float raioUv = uAo.x * uProj[ 1 ][ 1 ] * 0.5 / max( - p.z, 0.3 ), occ = 0.0;
@@ -55,7 +60,7 @@ const MEIA = /* glsl */`
 			ao = pow( clamp( 1.0 - occ * uAo.y / ${AMOSTRAS.toFixed(1)}, 0.0, 1.0 ), uAo.z );
 			float pisa = 0.0;
 			for ( int i = 0; i < ${APOIOS}; i++ ) { if ( i >= uApoios ) break; vec3 v = uApoio[ i ].xyz - p; float d2 = dot( v, v ), r2 = uApoio[ i ].w; pisa += max( 0.0, dot( v, n ) ) * r2 / max( d2 * sqrt( d2 ), 1e-4 ) * step( d2, r2 * 40.0 ); }
-			ao = mix( ao * ( 1.0 - min( pisa, 0.82 ) ), 1.0, cobre( p ) );
+			ao = mix( ao * ( 1.0 - min( pisa, 0.82 ) ), 1.0, fumo.x );
 			if ( uTemSol > 0.5 && dot( n, uSolDir ) > 0.02 && dist < 40.0 ) {
 				float passo = max( 0.34, dist * 0.025 ) / 14.0;
 				vec3 o = p + n * ( 0.006 + dist * 0.0009 );
@@ -64,7 +69,7 @@ const MEIA = /* glsl */`
 					float falta = zVista( texture2D( tFundo, uv ).x ) - s.z;
 					if ( falta > 0.004 + dist * 0.0006 && falta < 0.16 + passo * 2.0 ) { contato = float( i ) / 20.0; break; }
 				}
-				contato = mix( contato, 1.0, smoothstep( 24.0, 40.0, dist ) );
+				contato = mix( contato, 1.0, max( fumo.x, smoothstep( 24.0, 40.0, dist ) ) );
 				if ( contato < 1.0 ) contato = max( contato, 1.0 - noSol( ( uMundo * vec4( p + n * 0.05, 1.0 ) ).xyz, 0.0006 ) );
 			}
 		}
@@ -73,7 +78,7 @@ const MEIA = /* glsl */`
 			for ( int i = 0; i < 12; i++ ) {
 				float s = ate * pow( ( float( i ) + giro ) / 12.0, 1.4 ); vec3 w = ( uMundo * vec4( dir * s, 1.0 ) ).xyz;
 				float seg = ate * 1.4 * pow( ( float( i ) + giro ) / 12.0, 0.4 ) / 12.0;
-				ar += noSol( w, 0.0004 ) * seg * exp( - max( 0.0, w.y - uAr.z ) * 0.16 );
+				ar += noSol( w, 0.0004 ) * ( 1.0 - fumo.x * step( fumo.y, s ) ) * seg * exp( - max( 0.0, w.y - uAr.z ) * 0.16 );
 			}
 			ar = sqrt( clamp( ar / uAr.y, 0.0, 1.0 ) );
 		}
@@ -94,6 +99,7 @@ const APLICA = /* glsl */`
 	${BASE}
 	uniform sampler2D tDiffuse; uniform sampler2D tMeia; uniform vec2 uTexel; uniform vec2 uCheio; uniform vec4 uForca; uniform vec3 uCorSol; uniform vec3 uSolDir; uniform mat4 uMundo; uniform float uEspelho; uniform vec2 uOnda;
 	uniform sampler2D tCeu; uniform highp sampler3D tCeuV; uniform vec4 uCeuMin; uniform vec4 uCeuEsc; uniform vec4 uCeuFora; uniform float uCeu;
+	${NUVEM}
 	vec4 meia( float z ) {
 		vec2 q = vUv / uTexel - 0.5, f = fract( q ); vec2 b = ( floor( q ) + 0.5 ) * uTexel; float eu = clamp( sqrt( - z / 80.0 ), 0.0, 1.0 ), k = 0.0; vec4 s = vec4( 0.0 );
 		for ( int i = 0; i < 4; i++ ) {
@@ -149,7 +155,7 @@ const APLICA = /* glsl */`
 			c *= mix( 1.0, m.g, uForca.y * ( 1.0 - 0.6 * gente ) );
 			// na beira de um personagem o alfa é mistura, não espelho
 			if ( uEspelho > 0.0 && a > 0.4 && a < 0.985 && min( min( texture2D( tDiffuse, vUv + vec2( uCheio.x, 0.0 ) ).a, texture2D( tDiffuse, vUv - vec2( uCheio.x, 0.0 ) ).a ), min( texture2D( tDiffuse, vUv + vec2( 0.0, uCheio.y ) ).a, texture2D( tDiffuse, vUv - vec2( 0.0, uCheio.y ) ).a ) ) > 0.4 ) {
-				vec3 n = normalDe( vUv, p, uCheio * 2.0 ); vec4 e = espelha( p, n ); float f = e.a * ( 1.0 - a ) * 2.0 * uEspelho;
+				vec3 n = normalDe( vUv, p, uCheio * 2.0 ); vec4 e = espelha( p, n ); float f = e.a * ( 1.0 - a ) * 2.0 * uEspelho * ( 1.0 - nuvem( p ).x );
 				c = uCeu > 0.0 ? max( c - ceuEm( p, n ) * f, c * 0.12 ) + e.rgb * f : mix( c, e.rgb, f );
 			}
 		}
@@ -220,9 +226,10 @@ export class LuzDeTela extends Pass {
     this.a = alvo(); this.b = alvo();
     this.base = { tFundo: { value: null }, uProj: { value: new THREE.Matrix4() }, uInvProj: { value: new THREE.Matrix4() }, uPerto: { value: new THREE.Vector2() }, uQuadro: { value: 0 } };
     this.comum = { uTexel: { value: new THREE.Vector2() }, uSolDir: { value: new THREE.Vector3(0, 1, 0) }, uMundo: { value: new THREE.Matrix4() } };
-    this.meia = mat(MEIA, { ...this.base, ...this.comum, uAo: { value: new THREE.Vector4(0.7, 0.55, 1.25, 0.012) }, uFumaca: { value: Array.from({ length: FUMACAS }, () => new THREE.Vector4()) }, uFumacaOp: { value: new Array(FUMACAS).fill(0) }, uApoio: { value: Array.from({ length: APOIOS }, () => new THREE.Vector4()) }, uApoios: { value: 0 }, tSol: { value: null }, uSolMat: { value: new THREE.Matrix4() }, uTemSol: { value: 0 }, uAr: { value: new THREE.Vector4(1, 60, 0, 0) } });
+    const fumo = { uFumaca: { value: Array.from({ length: FUMACAS }, () => new THREE.Vector4()) }, uFumacaOp: { value: new Array(FUMACAS).fill(0) } };
+    this.meia = mat(MEIA, { ...this.base, ...this.comum, ...fumo, uAo: { value: new THREE.Vector4(0.7, 0.55, 1.25, 0.012) }, uApoio: { value: Array.from({ length: APOIOS }, () => new THREE.Vector4()) }, uApoios: { value: 0 }, tSol: { value: null }, uSolMat: { value: new THREE.Matrix4() }, uTemSol: { value: 0 }, uAr: { value: new THREE.Vector4(1, 60, 0, 0) } });
     this.borra = mat(BORRA, { tMeia: { value: this.a.texture }, uTexel: this.comum.uTexel });
-    this.aplica = mat(APLICA, { ...this.base, ...this.comum, tDiffuse: { value: null }, tMeia: { value: this.b.texture }, uCheio: { value: new THREE.Vector2() }, uForca: { value: new THREE.Vector4() }, uCorSol: { value: new THREE.Vector3() }, uEspelho: { value: 0 }, uOnda: { value: new THREE.Vector2(0.012, 0.04) }, tCeu: { value: null }, tCeuV: { value: null }, uCeuMin: { value: new THREE.Vector4() }, uCeuEsc: { value: new THREE.Vector4() }, uCeuFora: { value: new THREE.Vector4() }, uCeu: { value: 0 } });
+    this.aplica = mat(APLICA, { ...this.base, ...this.comum, ...fumo, tDiffuse: { value: null }, tMeia: { value: this.b.texture }, uCheio: { value: new THREE.Vector2() }, uForca: { value: new THREE.Vector4() }, uCorSol: { value: new THREE.Vector3() }, uEspelho: { value: 0 }, uOnda: { value: new THREE.Vector2(0.012, 0.04) }, tCeu: { value: null }, tCeuV: { value: null }, uCeuMin: { value: new THREE.Vector4() }, uCeuEsc: { value: new THREE.Vector4() }, uCeuFora: { value: new THREE.Vector4() }, uCeu: { value: 0 } });
     this.fq = new FullScreenQuad(this.meia);
   }
   setSize(w, h) { const x = Math.max(2, w >> 1), y = Math.max(2, h >> 1); this.a.setSize(x, y); this.b.setSize(x, y); this.comum.uTexel.value.set(1 / x, 1 / y); this.aplica.uniforms.uCheio.value.set(1 / w, 1 / h); }
@@ -232,7 +239,7 @@ export class LuzDeTela extends Pass {
     this.comum.uMundo.value.copy(c.matrixWorld);
     const mapa = s?.luz.shadow.map; m.uTemSol.value = mapa ? 1 : 0;
     if (mapa) { m.tSol.value = mapa.texture; m.uSolMat.value.copy(s.luz.shadow.matrix); this.comum.uSolDir.value.copy(s.dir).transformDirection(c.matrixWorldInverse); f.uCorSol.value.copy(s.cor); m.uAr.value.set(this.par.ar, 60, s.chao || 0, 0); }
-    for (let i = 0; i < FUMACAS; i++) { const n = this.fumacas[i]; m.uFumacaOp.value[i] = n ? n.op : 0; if (n) { _p.copy(n.center).applyMatrix4(c.matrixWorldInverse); m.uFumaca.value[i].set(_p.x, _p.y, _p.z, n.radius); } }
+    for (let i = 0; i < FUMACAS; i++) { const n = this.fumacas[i]; m.uFumacaOp.value[i] = n ? n.op : 0; if (n) { _p.copy(n.center).applyMatrix4(c.matrixWorldInverse); m.uFumaca.value[i].set(_p.x, _p.y, _p.z, n.radius * 0.82); } }
     this._pisam(c, m);
     renderer.setRenderTarget(this.a); this.fq.material = this.meia; this.fq.render(renderer);
     renderer.setRenderTarget(this.b); this.fq.material = this.borra; this.fq.render(renderer);
