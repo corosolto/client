@@ -312,9 +312,9 @@
   "normal": "models/brasilia-hd/kit/concreto-forma.normal.webp",
   "rugosidade": "models/brasilia-hd/kit/concreto-forma.orm.webp",
   "fator": [
-   1,
-   1,
-   1,
+   1.0,
+   1.22,
+   1.72,
    1
   ],
   "rug": 1,
@@ -373,17 +373,17 @@
   "doisLados": false,
   "escalaNormal": 1
  },
- "folhagem": {
-  "cor": "models/brasilia-hd/kit/folhagem.cor.webp",
+ "mata-longe": {
+  "cor": "models/brasilia-hd/kit/mata-longe.cor.webp",
   "normal": null,
   "rugosidade": null,
   "fator": [
-   1,
-   1,
-   1,
+   0.84,
+   0.9,
+   0.72,
    1
   ],
-  "rug": 0.86,
+  "rug": 1,
   "metal": 0,
   "emissao": [
    0,
@@ -391,18 +391,18 @@
    0
   ],
   "alfa": "MASK",
-  "corte": 0.42,
-  "doisLados": true,
+  "corte": 0.5,
+  "doisLados": false,
   "escalaNormal": 1
  },
- "mata-longe": {
+ "mata-solta": {
   "cor": "models/brasilia-hd/kit/mata-longe.cor.webp",
   "normal": null,
   "rugosidade": null,
   "fator": [
-   0.66,
-   0.71,
-   0.62,
+   1.05,
+   1.1,
+   0.95,
    1
   ],
   "rug": 1,
@@ -510,9 +510,9 @@
   "normal": "models/brasilia-hd/kit/sebe.normal.webp",
   "rugosidade": "models/brasilia-hd/kit/sebe.orm.webp",
   "fator": [
-   1.2,
-   0.94,
-   1.25,
+   1.57,
+   1.22,
+   1.93,
    1
   ],
   "rug": 1,
@@ -686,9 +686,9 @@
   "normal": "models/brasilia-hd/kit/chao-pedra-portuguesa.normal.webp",
   "rugosidade": "models/brasilia-hd/kit/chao-pedra-portuguesa.orm.webp",
   "fator": [
-   1,
-   1,
-   1,
+   1.616,
+   1.522,
+   1.424,
    1
   ],
   "rug": 1,
@@ -703,8 +703,8 @@
   "doisLados": false,
   "escalaNormal": 1,
   "metros": [
-   2.6,
-   2.6
+   4.16,
+   4.16
   ],
   "sujeira": [
    0.62,
@@ -1183,28 +1183,6 @@
   "doisLados": false,
   "escalaNormal": 1
  },
- "folhagem-fina": {
-  "cor": "models/brasilia-hd/kit/folhagem-fina.cor.webp",
-  "normal": null,
-  "rugosidade": null,
-  "fator": [
-   1,
-   1,
-   1,
-   1
-  ],
-  "rug": 0.800000011920929,
-  "metal": 0,
-  "emissao": [
-   0,
-   0,
-   0
-  ],
-  "alfa": "MASK",
-  "corte": 0.5,
-  "doisLados": true,
-  "escalaNormal": 1
- },
  "granito-lascado": {
   "cor": "models/brasilia-hd/kit/granito-lascado.cor.webp",
   "normal": "models/brasilia-hd/kit/granito-lascado.normal.webp",
@@ -1227,7 +1205,51 @@
   "doisLados": false,
   "escalaNormal": 1
  },
+ "folhagem-fina": {
+  "cor": "models/brasilia-hd/kit/folhagem-fina.cor.webp",
+  "normal": null,
+  "rugosidade": null,
+  "fator": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rug": 0.800000011920929,
+  "metal": 0,
+  "emissao": [
+   0,
+   0,
+   0
+  ],
+  "alfa": "MASK",
+  "corte": 0.5,
+  "doisLados": true,
+  "escalaNormal": 1
+ },
  "copa-cerrado": {
+  "cor": "models/brasilia-hd/kit/copa-cerrado.cor.webp",
+  "normal": "models/brasilia-hd/kit/copa-cerrado.normal.webp",
+  "rugosidade": null,
+  "fator": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "rug": 0.800000011920929,
+  "metal": 0,
+  "emissao": [
+   0,
+   0,
+   0
+  ],
+  "alfa": "MASK",
+  "corte": 0.5,
+  "doisLados": true,
+  "escalaNormal": 1
+ },
+ "galho-fino": {
   "cor": "models/brasilia-hd/kit/copa-cerrado.cor.webp",
   "normal": "models/brasilia-hd/kit/copa-cerrado.normal.webp",
   "rugosidade": null,

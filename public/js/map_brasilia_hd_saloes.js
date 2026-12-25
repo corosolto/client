@@ -1,39 +1,58 @@
 /* Salões da Praça HD: piso polido que devolve a sala e vidro que só escurece para quem está do lado de fora. */
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ehBaixa } from './mapquality.js';
 import { RAIO_GLSL } from './map_brasilia_hd_agua.js';
 import { vidraca } from './map_brasilia_hd_pecas.js';
 
 /* `olho` é de onde a sala é fotografada; `caixa`, as paredes e vidraças que o reflexo enxerga; `dentro`, o lado de quem nasce, para o vidro;
    `rebote`, a claridade que a boca aberta do salão joga no piso e a foto, tirada de dentro, não pega;
-   `tom`, o que tira do mármore o amarelo da luz debaixo de laje baixa. */
+   `tom`, o que tira do mármore o amarelo da luz debaixo de laje baixa. `rua` e `varanda`: de onde sai a foto que a vidraça devolve e até onde vão as colunas e o beiral. */
 const SALOES = {
-  stf: { piso: 'respawn-stf', olho: [0, 3, 93], caixa: [[-14, 1.2, 76], [14, 10.4, 102]] },
-  planalto: { piso: 'respawn-planalto', olho: [0, 1.9, -84], caixa: [[-37, 0, -102], [37, 4, -70.5]], dentro: [0, 2, -95], fora: 0.92, rebote: 2.4, tom: [0.97, 1.15, 1.46] },
+  stf: { piso: 'respawn-stf', olho: [0, 3, 93], caixa: [[-14, 1.2, 76], [14, 10.4, 102]], fora: 0.94, rua: [0, 5, 73.4], varanda: [[-19, 1.2, 68.5], [19, 10.4, 118]] },
+  planalto: { piso: 'respawn-planalto', olho: [0, 1.9, -84], caixa: [[-37, 0, -102], [37, 4, -70.5]], dentro: [0, 2, -95], fora: 0.92, rebote: 2.4, tom: [0.97, 1.15, 1.46], rua: [0, 7.5, -74.6], varanda: [[-34.5, 0, -104.5], [34.5, 12.9, -70]] },
   'casa-cha': { olho: [41, 0, 0], caixa: [[33.1, -1.7, -17.3], [48.9, 1.5, 17.3]], espelho: 0.6, tom: [1.03, 1.27, 1.73] },
 };
-const VIDRO = { fora: 0.8, dentro: 0.1, brilhoDentro: 0.35 }, BIOMBO = { fora: 0.8, dentro: 0.14, brilhoDentro: 0.35, tom: 0x0c0c0c }, VIDRO_ACESO = 0.28;
+const VIDRO = { fora: 0.8, dentro: 0.1, brilhoDentro: 0.35 }, BIOMBO = { fora: 0.8, dentro: 0.14, brilhoDentro: 0.35, tom: 0x242424 }, VIDRO_ACESO = 0.28, FORRO_ACESO = [0.05, 0.04, 0.033];
 /* Os quatro lados são vidro e o céu entra azul; o olho dentro da sala já compensou, a câmera do jogo não. */
-const POLIDO = { aspereza: 0.07, relevo: 0.08, espelho: 0.17, forca: 1.25, corDaLuz: 0.3 }, FUME = 0x28323a;
+const POLIDO = { aspereza: 0.07, relevo: 0.08, espelho: 0.17, forca: 1.25, corDaLuz: 0.3 }, FUME = 0x3e4242;
+
+/* À noite, quem olha de fora vê um saguão atrás do vidro de proteção: fundo de pedra a 7 m, forro aceso e piso que devolve a luz. De dentro, só vidro. */
+const SAGUAO = `
+vec3 saguao(vec3 p, vec3 d) {
+  float fundo = 7.0 / max(abs(d.z), 0.05), lado = (6.0 - p.x * sign(d.x)) / max(abs(d.x), 0.001), alto = d.y > 0.0 ? (4.9 - p.y) / max(d.y, 0.001) : (p.y - 1.2) / max(-d.y, 0.001), t = min(fundo, min(lado, alto));
+  vec3 q = p + d * t; float dz = abs(q.z - p.z), sobe = clamp((q.y - 1.2) / 3.7, 0.0, 1.0), lampada = exp(-3.0 * length(vec2(fract(q.x / 2.0) - 0.5, fract(dz / 2.0) - 0.5)));
+  vec3 parede = vec3(0.115, 0.078, 0.044) * (0.35 + 1.1 * sobe * sobe) * (0.6 + 0.4 * step(0.03, fract(q.x / 1.4 + 0.1)) * step(0.03, fract(q.y / 1.2)));
+  if (t == alto) return d.y > 0.0 ? vec3(0.12, 0.092, 0.062) * (0.5 + 4.0 * lampada * lampada) : vec3(0.05, 0.037, 0.025) * (0.4 + 1.2 * smoothstep(0.0, 7.0, dz));
+  return t == lado ? parede * 0.6 : parede;
+}`;
 
 const levaMundo = (s) => {
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vNoMundo;')
     .replace('#include <project_vertex>', '#include <project_vertex>\nvNoMundo = (modelMatrix * vec4(transformed, 1.0)).xyz;');
 };
 
-function vidroDeSalao(base, nome, ambiente, centro, { fora, dentro, brilhoDentro, tom = FUME }) {
+const NEUTRA = '\nvec4 neutra(vec4 c, float cor){ return vec4(mix(vec3(dot(c.rgb, vec3(.2126, .7152, .0722))), c.rgb, cor), c.a); }\n';
+const NA_VARANDA = THREE.ShaderChunk.envmap_physical_pars_fragment.replace('envMapRotation * reflectVec', 'reflectVec')
+  .replace('textureCubeUV( envMap, reflectVec, roughness );', 'neutra( textureCubeUV( envMap, raioNaCaixa( reflectVec, clamp( vNoMundo, uCaixaMin, uCaixaMax ) ), roughness ), 0.5 );');
+
+function vidroDeSalao(base, nome, ambiente, centro, { fora, dentro, brilhoDentro, tom = FUME, rua, varanda, aceso }) {
   const m = base.clone();
   Object.assign(m, { name: nome, transparent: true, depthWrite: false, opacity: fora, envMap: ambiente }); m.color.setHex(tom);
   m.onBeforeCompile = (s) => {
     levaMundo(s); s.uniforms.uSala = { value: centro }; s.uniforms.uDentro = { value: new THREE.Vector2(dentro, brilhoDentro) };
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vNoMundo; uniform vec3 uSala; uniform vec2 uDentro;')
+    if (rua) {
+      Object.assign(s.uniforms, { uOlhoCubo: { value: rua }, uCaixaMin: { value: varanda[0] }, uCaixaMax: { value: varanda[1] } });
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform vec3 uOlhoCubo, uCaixaMin, uCaixaMax;`).replace('#include <envmap_physical_pars_fragment>', `${RAIO_GLSL}${NEUTRA}${NA_VARANDA}`);
+    }
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vNoMundo; uniform vec3 uSala; uniform vec2 uDentro;${aceso ? SAGUAO : ''}`)
       .replace('#include <opaque_fragment>', `vec3 nFace = cross(dFdx(vNoMundo), dFdy(vNoMundo));
 float dentro = step(0.0, dot(cameraPosition - vNoMundo, nFace) * dot(uSala - vNoMundo, nFace));
-diffuseColor.a = mix(diffuseColor.a, uDentro.x, dentro); outgoingLight *= mix(1.0, uDentro.y, dentro);
+diffuseColor.a = mix(diffuseColor.a, uDentro.x, dentro); outgoingLight *= mix(1.0, uDentro.y, dentro);${aceso ? ' outgoingLight += (1.0 - dentro) * saguao(vNoMundo, normalize(vNoMundo - cameraPosition));' : ''}
 #include <opaque_fragment>`);
     vidraca(s);
   };
-  m.customProgramCacheKey = () => 'hd-vidro-salao'; m.userData.sala = true;
+  m.customProgramCacheKey = () => `hd-vidro-salao${rua ? '-rua' : ''}${aceso ? '-aceso' : ''}`; m.userData.sala = true;
   return m;
 }
 
@@ -41,13 +60,27 @@ const REFLEXO_DA_SALA = THREE.ShaderChunk.envmap_physical_pars_fragment
   .replace('textureCubeUV( envMap, worldNormal, 1.0 );', 'uPolido.z * neutra( textureCubeUV( envMap, worldNormal, 1.0 ), uPolido.y );')
   .replace('textureCubeUV( envMap, reflectVec, roughness );', 'uPolido.x * neutra( textureCubeUV( envMap, raioNaCaixa( reflectVec, clamp( vNoMundo, uCaixaMin, uCaixaMax ) ), roughness ), 0.6 );');
 
+/* Veio longo sorteado por placa: o da textura é curto, morre na junta e se repete a cada 9 m. A textura fica com o tom da pedra e a junta. */
+const VEIO = `
+float sorte(vec2 p) { vec3 q = fract(p.xyx * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float fumo(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f * (3.0 - 2.0 * f); return mix(mix(sorte(i), sorte(i + vec2(1.0, 0.0)), f.x), mix(sorte(i + vec2(0.0, 1.0)), sorte(i + 1.0), f.x), f.y); }
+float veio(float f, float grossura, float some) { return (1.0 - smoothstep(0.0, grossura + some, abs(fract(f) - 0.5))) * grossura / (grossura + some); }
+vec3 comVeio(sampler2D pedra, vec2 uv) {
+  vec2 laje = uv * vec2(7.0, 8.0), id = floor(laje), q = laje - id, b = min(q, 1.0 - q); float a = 6.2832 * sorte(id + 3.7), borra = length(fwidth(laje));
+  vec2 d = mat2(cos(a), sin(a), -sin(a), cos(a)) * (q - 0.5) + 40.0 * vec2(sorte(id), sorte(id + 17.0));
+  float torce = 0.8 * fumo(d * vec2(0.7, 1.3)) + 0.17 * fumo(d * vec2(3.2, 5.0)) + 0.07 * fumo(d * 17.0), corpo = fumo(d * 2.3 + 7.0), peso = smoothstep(0.15, 0.85, sorte(id + 9.0));
+  float risco = veio(d.y * 1.9 + torce, 0.015 + 0.07 * corpo * corpo, borra) * smoothstep(0.15, 0.7, corpo) + 0.5 * veio(d.y * 5.2 + 2.3 * torce, 0.05, 2.5 * borra) * smoothstep(0.4, 0.75, fumo(d * vec2(1.3, 3.1) + 21.0));
+  float nuvem = veio(d.y * 1.9 + torce, 0.34, 0.0) * corpo;
+  vec3 lisa = texture2D(pedra, uv, 4.5).rgb * (1.0 - (0.36 * risco + 0.17 * nuvem) * (0.35 + 0.65 * peso) * vec3(1.0, 0.97, 0.92));
+  return mix(texture2D(pedra, uv).rgb, lisa, smoothstep(0.012, 0.03, min(b.x, b.y)));
+}`;
 function pisoPolido(base, nome, olho, [min, max], espelho = 1, rebote = 1) {
   const m = base.clone();
   Object.assign(m, { name: nome, roughness: POLIDO.aspereza, roughnessMap: null, metalnessMap: null, metalness: POLIDO.espelho }); m.normalScale.set(POLIDO.relevo, -POLIDO.relevo);
   m.onBeforeCompile = (s) => {
     levaMundo(s); Object.assign(s.uniforms, { uOlhoCubo: { value: olho }, uCaixaMin: { value: min }, uCaixaMax: { value: max }, uPolido: { value: new THREE.Vector3(POLIDO.forca * espelho, POLIDO.corDaLuz, rebote) } });
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vNoMundo; uniform vec3 uOlhoCubo, uCaixaMin, uCaixaMax; uniform vec3 uPolido;${RAIO_GLSL}
-vec4 neutra(vec4 c, float cor){ return vec4(mix(vec3(dot(c.rgb, vec3(.2126, .7152, .0722))), c.rgb, cor), c.a); }`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vNoMundo; uniform vec3 uOlhoCubo, uCaixaMin, uCaixaMax; uniform vec3 uPolido;${RAIO_GLSL}${NEUTRA}`)
+      .replace('#include <map_pars_fragment>', `#include <map_pars_fragment>${VEIO}`).replace('#include <map_fragment>', 'diffuseColor.rgb *= comVeio(map, vMapUv);')
       .replace('#include <envmap_physical_pars_fragment>', REFLEXO_DA_SALA);
   };
   m.customProgramCacheKey = () => 'hd-piso-polido'; m.userData.sala = true;
@@ -55,37 +88,46 @@ vec4 neutra(vec4 c, float cor){ return vec4(mix(vec3(dot(c.rgb, vec3(.2126, .715
 }
 
 /* De dentro, o caixilho aparece contra a luz e fica quase preto; claro, ele virava uma grade branca na frente da praça. */
-function caixilhoDeSalao(base, nome, min, max) {
+function caixilhoDeSalao(base, nome, min, max, forro) {
   const m = base.clone(); m.name = nome;
   m.onBeforeCompile = (s) => {
-    levaMundo(s); s.uniforms.uCaixaMin = { value: min }; s.uniforms.uCaixaMax = { value: max };
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vNoMundo; uniform vec3 uCaixaMin, uCaixaMax;')
+    levaMundo(s); s.uniforms.uCaixaMin = { value: min }; s.uniforms.uCaixaMax = { value: max }; s.uniforms.uForro = { value: forro };
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vNoMundo; uniform vec3 uCaixaMin, uCaixaMax, uForro;')
       .replace('#include <opaque_fragment>', `float longe = smoothstep(0.0, 1.5, length(max(max(uCaixaMin - cameraPosition, cameraPosition - uCaixaMax), 0.0)));
 float forro = step(0.7, abs(normalize(cross(dFdx(vNoMundo), dFdy(vNoMundo))).y));
-outgoingLight *= mix(0.16, 1.0, max(longe, forro));
+outgoingLight = outgoingLight * mix(0.16, 1.0, max(longe, forro)) + forro * uForro;
 #include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => 'hd-caixilho-salao'; m.userData.sala = true;
   return m;
 }
 
+/* O vidro de proteção do nascer norte fica solto no salão: sem caixilho parecia uma folha maior do que a vidraça de trás. */
+const QUADRO = { passo: 1.75, face: 0.05, fundo: 0.14 };
+function molduraDe({ x0, x1, y0, y1, z0, z1 }) {
+  const barras = [], z = (z0 + z1) / 2, barra = (a, b, c, d) => barras.push(new THREE.BoxGeometry(b - a, d - c, QUADRO.fundo).translate((a + b) / 2, (c + d) / 2, z)), n = Math.round((x1 - x0) / QUADRO.passo), f = QUADRO.face;
+  barra(x0 - f, x1 + f, y1, y1 + f); barra(x0 - f, x1 + f, y0, y0 + f);
+  for (let k = 0; k <= n; k++) { const x = x0 + (x1 - x0) * k / n; barra(x - f / 2, x + f / 2, y0, y1); }
+  return mergeGeometries(barras);
+}
+
 export function saloes(kit, eletrica = false) {
   const prontos = new Map(), lixo = [], ambiente = kit.material('vidro').envMap, simples = ehBaixa();
-  for (const [id, { olho, caixa, espelho, dentro, rebote, tom = [1, 1, 1], fora = VIDRO.fora }] of Object.entries(SALOES)) {
-    const [min, max] = caixa.map((p) => new THREE.Vector3(...p)), onde = new THREE.Vector3(...olho), centro = dentro ? new THREE.Vector3(...dentro) : min.clone().add(max).multiplyScalar(0.5), feitos = new Map(), pisos = [];
+  for (const [id, { olho, caixa, espelho, dentro, rebote, tom = [1, 1, 1], fora = VIDRO.fora, rua, varanda }] of Object.entries(SALOES)) {
+    const [min, max] = caixa.map((p) => new THREE.Vector3(...p)), onde = new THREE.Vector3(...olho), centro = dentro ? new THREE.Vector3(...dentro) : min.clone().add(max).multiplyScalar(0.5), forro = new THREE.Vector3(...(eletrica ? FORRO_ACESO : [0, 0, 0])), feitos = new Map(), pisos = [], vidros = [], biombos = [], daRua = rua && !simples ? { rua: new THREE.Vector3(...rua), varanda: varanda.map((p) => new THREE.Vector3(...p)) } : {};
     const FAZ = {
       'marmore-polido': (base) => { const m = simples ? base.clone() : pisoPolido(base, `hd-piso-${id}`, onde, [min, max], espelho, rebote); m.color.multiply(new THREE.Color(...tom)); pisos.push(m); return m; },
-      vidro: (base) => vidroDeSalao(base, `hd-vidro-${id}`, ambiente, centro, { ...VIDRO, fora: eletrica ? VIDRO_ACESO : fora }),
-      aluminio: (base) => caixilhoDeSalao(base, `hd-caixilho-${id}`, min, max),
-      'aluminio-escuro': (base) => caixilhoDeSalao(base, `hd-caixilho-${id}`, min, max),
-      'vidro-escuro': (base) => vidroDeSalao(base, `hd-biombo-${id}`, ambiente, centro, eletrica ? { ...BIOMBO, fora: VIDRO_ACESO } : BIOMBO),
+      vidro: (base) => { const m = vidroDeSalao(base, `hd-vidro-${id}`, ambiente, centro, { ...VIDRO, ...daRua, fora: eletrica ? VIDRO_ACESO : fora }); vidros.push(m); return m; },
+      aluminio: (base) => caixilhoDeSalao(base, `hd-caixilho-${id}`, min, max, forro),
+      'aluminio-escuro': (base) => caixilhoDeSalao(base, `hd-caixilho-${id}`, min, max, forro),
+      'vidro-escuro': (base) => { const m = vidroDeSalao(base, `hd-biombo-${id}`, ambiente, centro, eletrica ? { ...BIOMBO, fora: id === 'stf' ? BIOMBO.fora : VIDRO_ACESO, aceso: id === 'stf' } : BIOMBO); biombos.push(m); return m; },
     };
     const material = (nome, comCor = false) => {
       const chave = `${nome}|${comCor}`;
       if (!feitos.has(chave)) { const m = FAZ[nome](kit.material(nome === 'vidro-escuro' ? 'vidro' : nome, comCor)); feitos.set(chave, m); lixo.push(m); }
       return feitos.get(chave);
     };
-    prontos.set(id, { onde, pisos, material, troca: (nome) => nome in FAZ });
+    prontos.set(id, { onde, pisos, vidros, biombos, rua: daRua.rua, material, troca: (nome) => nome in FAZ });
   }
   let pronta = simples;
   const salaDo = (lugar) => prontos.get(Object.keys(SALOES).find((k) => SALOES[k].piso === lugar));
@@ -100,14 +142,20 @@ export function saloes(kit, eletrica = false) {
     },
     pisoDo: (lugar) => salaDo(lugar)?.material('marmore-polido'),
     blindagem(lugar) { const mat = salaDo(lugar)?.material('vidro-escuro'); return mat ? { chave: `blindagem-${lugar}`, mat, metros: 3 } : null; },
+    moldura({ id, volumes }) {
+      const vidro = volumes.find((v) => v.mat === 'blindado'), geo = molduraDe(vidro); lixo.push(geo);
+      const malha = new THREE.Mesh(geo, salaDo(id).material('aluminio')); malha.name = `hd-moldura-${id}`; malha.castShadow = malha.receiveShadow = true; return malha;
+    },
     fotografa(renderer, cena) {
       const cubo = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType }), camera = new THREE.CubeCamera(0.1, 300, cubo), conversor = new THREE.PMREMGenerator(renderer);
       pronta = true;
-      for (const { onde, pisos } of prontos.values()) {
+      const tira = (onde, quem) => {
+        if (!onde || !quem.length) return;
         camera.position.copy(onde); camera.update(renderer, cena);
         const reflexo = conversor.fromCubemap(cubo.texture); lixo.push(reflexo);
-        for (const m of pisos) { m.envMap = reflexo.texture; m.needsUpdate = true; }
-      }
+        for (const m of quem) { m.envMap = reflexo.texture; m.needsUpdate = true; }
+      };
+      for (const { onde, pisos, biombos, rua, vidros } of prontos.values()) { tira(onde, [...pisos, ...biombos]); tira(rua, vidros); }
       conversor.dispose(); cubo.dispose();
     },
     desfaz() { for (const x of lixo) x.dispose(); prontos.clear(); },

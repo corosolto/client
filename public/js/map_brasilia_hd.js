@@ -9,6 +9,8 @@ import { applyLook } from './map_sky.js';
 import { acervoPronto, preloadBrasiliaHd } from './map_brasilia_hd_pecas.js';
 import { vestePraca } from './map_brasilia_hd_vestir.js';
 import { uvEmMetros } from './map_brasilia_hd_chao.js';
+import { postosDasArvores } from './map_brasilia_hd_postos.js';
+import { anelNoChao } from './map_brasilia_hd_vivos.js';
 
 export { preloadBrasiliaHd };
 
@@ -50,7 +52,7 @@ function desenhaLugar(lugar, pincel) {
     if (v.giro) girar(geo, v.giro);
     const solta = geo.index ? geo.toNonIndexed() : geo;
     solta.computeVertexNormals();
-    pincel(v.mat, solta, { lugar: lugar.id, peca: v.peca });
+    pincel(v.mat, solta, { lugar: lugar.id, peca: v.peca }, v);
     if (solta !== geo) geo.dispose();
     solta.dispose();
   }
@@ -67,18 +69,24 @@ function texturaJunta() {
   return t;
 }
 
-/* O tronco cinza fica escondido dentro da árvore pronta: é ele que segura a bala, em qualquer nível de detalhe. */
-const CENTRO = new THREE.Vector3();
-function tronco(geo) { geo.computeBoundingBox(); const c = geo.boundingBox.getCenter(CENTRO); geo.translate(-c.x, 0, -c.z).scale(0.62, 1, 0.62).translate(c.x, 0, c.z); }
+/* O tronco cinza fica escondido dentro da árvore pronta, inclinado como ela: é ele que segura a bala, em qualquer nível de detalhe.
+   O do cerrado é curvo: o cinza anda estes metros para o lado a cada metro de altura e para na forquilha. */
+const EIXO = new THREE.Object3D(), CURVA = { 'arvore-cerrado': [0, -0.21], 'arvore-cerrado-b': [0.15, 0.05] }, FORQUILHA = 2;
+function tronco(geo, v, arvores) {
+  const p = arvores.find((q) => q.x === v.x && q.z === v.z), curva = CURVA[p.id]; EIXO.position.set(v.x, 0, v.z); EIXO.rotation.set(p.tx || 0, p.ang, p.tz || 0); EIXO.scale.setScalar(curva ? p.ey : 1); EIXO.updateMatrix();
+  geo.translate(-v.x, 0, -v.z).scale(0.62, curva ? FORQUILHA / v.y1 : 1, 0.62);
+  if (curva) { const q = geo.attributes.position; for (let k = 0; k < q.count; k++) q.setXYZ(k, q.getX(k) + curva[0] * q.getY(k), q.getY(k), q.getZ(k) + curva[1] * q.getY(k)); }
+  geo.applyMatrix4(EIXO.matrix);
+}
 
 function malhasDosLugares(root, occluders, veste) {
-  const baldes = new Map();
-  for (const lugar of LUGARES) if (!veste?.vestidos.has(lugar.id)) desenhaLugar(lugar, (nome, geo, dono) => {
+  const baldes = new Map(), arvores = Object.entries(postosDasArvores(LUGARES)).flatMap(([id, l]) => l.map((p) => ({ ...p, id })));
+  for (const lugar of LUGARES) if (!veste?.vestidos.has(lugar.id)) desenhaLugar(lugar, (nome, geo, dono, volume) => {
     const arvore = veste?.soTronco && (lugar.id === 'palmeira-imperial' || lugar.id === 'arvore-cerrado');
     if ((arvore && nome === 'folhagem') || (veste && ['asfalto', 'agua', 'sebe'].includes(nome)) || (veste?.estatua && lugar.id === 'justica' && nome !== 'baixo')) return;
     const pano = arvore ? null : veste?.materialDoVolume(nome, lugar.id), mat = pano?.chave || nome;
     if (!baldes.has(mat)) baldes.set(mat, { nome, pano, pos: [], nor: [], faixas: [], n: 0 });
-    if (arvore) tronco(geo);
+    if (arvore) tronco(geo, volume, arvores);
     const b = baldes.get(mat), total = geo.attributes.position.count;
     b.pos.push(geo.attributes.position.array.slice()); b.nor.push(geo.attributes.normal.array.slice());
     b.faixas.push({ ...dono, inicio: b.n, total }); b.n += total;
@@ -271,7 +279,7 @@ export function buildBrasiliaHd(scene, T) {
       { src: AMB_LOOPS.vento, global: true, pos: [0, 3, 0], radius: 240, vol: 0.1 },
       ...[-39, 39].map((z) => ({ src: AMB_LOOPS.passaros, pos: [-48, 13, z], radius: 60, vol: 0.22 })),
     ], bioma: 'campo' },
-    ctfPoints: BANDEIRAS.map((b) => ({ ...b })), configureCTFPoint(p) { ajustaMastro(p); if (veste) { p.zone.visible = false; p.ring.geometry = anel; veste.captura.veste(p); } }, rotas: ROTAS, bounds: { ...LIMITES },
+    ctfPoints: BANDEIRAS.map((b) => ({ ...b })), configureCTFPoint(p) { ajustaMastro(p); if (veste) { p.zone.visible = false; const g = anelNoChao(anel, p, groundHeightAt); if (g !== anel) recursos.push(g); p.ring.geometry = g; veste.captura.veste(p); } }, rotas: ROTAS, bounds: { ...LIMITES },
     waterSurfaceAt: (x, z) => (slowAt(x, z) ? 0.08 : null),
     authoredSpawnYaw: true, snapDownSteps: true, layeredNavigation: true, botLayeredNavigation: true,
     ...navegacao(colliders, groundHeightAt),

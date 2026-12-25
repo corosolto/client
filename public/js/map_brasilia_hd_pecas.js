@@ -7,14 +7,16 @@ import { urlDoCeu } from './map_sky.js';
 import { ehBaixa } from './mapquality.js';
 import { uvEmMetros } from './map_brasilia_hd_chao.js';
 import { volumeDaImagem } from './map_brasilia_hd_ceu_assado.js';
-import { PEDRA_VELHA, comIdade, medeParede } from './map_brasilia_hd_idade.js';
+import { copaVaria, numeraFrondes } from './map_brasilia_hd_copas.js';
+import { cartaSolta, comBruma } from './map_brasilia_hd_mata.js';
+import { PEDRA_VELHA, comIdade, medeBarreira, medeParede } from './map_brasilia_hd_idade.js';
 
 const PASTA = 'models/brasilia-hd/';
 const PECAS = [
   'stf.glb', 'planalto.glb', 'congresso.glb', 'casa-cha.glb', 'espaco-lucio-costa.glb', 'pombal.glb', 'museu-cidade.glb', 'panteao.glb', 'pira.glb', 'mastro.glb', 'operarios.glb', 'espera.glb',
   'grade.glb', 'balizador.glb', 'lixeira.glb', 'cone.glb', 'placa.glb', 'bueiro.glb', 'tampa.glb', 'bicicleta.glb', 'caixas.glb', 'cadeira.glb',
-  'muro-granito.glb', 'barreira.glb', 'banco.glb', 'canteiro.glb', 'guarita.glb', 'barraca.glb', 'onibus.glb', 'luminaria.glb',
-  'palmeira-imperial.glb', 'palmeira-imperial-medio.glb', 'arvore-cerrado.glb', 'arvore-cerrado-medio.glb', 'arvore-cerrado-b.glb', 'arvore-cerrado-b-medio.glb', 'arvore-mata-a-medio.glb', 'arvore-mata-a-longe.glb', 'arvore-mata-b-medio.glb', 'arvore-mata-b-longe.glb', 'cinturao.glb',
+  'barreira.glb', 'banco.glb', 'canteiro.glb', 'guarita.glb', 'barraca.glb', 'onibus.glb', 'luminaria.glb',
+  'palmeira-imperial.glb', 'palmeira-imperial-medio.glb', 'arvore-cerrado.glb', 'arvore-cerrado-medio.glb', 'arvore-cerrado-b.glb', 'arvore-cerrado-b-medio.glb', 'arvore-mata-a-longe.glb', 'arvore-mata-b-longe.glb', 'cinturao.glb',
 ];
 export const MANCHA = 'models/brasilia-hd/kit/chao-mancha.webp', CEU_ASSADO = 'models/brasilia-hd/kit/ceu-assado.webp';
 
@@ -22,13 +24,27 @@ export const MANCHA = 'models/brasilia-hd/kit/chao-mancha.webp', CEU_ASSADO = 'm
 const LADRILHO = { 'espaco-lucio-costa': { marmore: 7 }, 'casa-cha': { marmore: 7 }, congresso: { granito: 4, marmore: 14 } };
 const VELHAS = new Set(['congresso', 'stf', 'planalto', 'pombal', 'museu-cidade', 'panteao', 'espaco-lucio-costa', 'casa-cha', 'mastro', 'pira', 'banco', 'barreira', 'canteiro', 'guarita']);
 
+/* A placa da cúpula côncava dá a volta nela: pela caixa, o ladrilho trocava de lado a cada diagonal e saía torto. */
+function placaNaCuia(geo, matriz, { x, z, base, pe, raio, alto, voltas, metros }) {
+  const { position: p, normal: n, uv, idade } = geo.attributes, P = new THREE.Vector3(), N = new THREE.Vector3();
+  for (let k = 0; k < p.count; k++) {
+    P.fromBufferAttribute(p, k).applyMatrix4(matriz); N.fromBufferAttribute(n, k).transformDirection(matriz);
+    const r = Math.hypot(P.x - x, P.z - z);
+    if (r > raio || P.y < base - 0.05 || (P.y < base + 0.05 && (r > pe + 3 || N.y > 0))) continue;
+    uv.setXY(k, -voltas * Math.atan2(P.z - z, P.x - x) / (2 * Math.PI), Math.hypot(r - pe, P.y - base) / metros); idade.setXYZ(k, alto - P.y, alto - base, 0);
+  }
+}
+const CUIA = { x: 6.5, z: 40, base: 9.5, pe: 9, raio: 23.5, alto: 19.9, voltas: 9, metros: 14 };
+
 export function acerta(id, cena) {
   cena.updateMatrixWorld(true);
   cena.traverse((o) => {
     if (!o.isMesh) return; const metros = LADRILHO[id]?.[o.material.name];
-    if (VELHAS.has(id) && PEDRA_VELHA.has(o.material.name)) medeParede(o.geometry, o.matrixWorld);
+    if (VELHAS.has(id) && PEDRA_VELHA.has(o.material.name)) (id === 'barreira' ? medeBarreira : medeParede)(o.geometry, o.matrixWorld);
     if (VIDRACA.has(o.material.name)) numeraVidros(o.geometry);
+    if (o.material.name === 'folhagem-fina') numeraFrondes(o);
     if (metros) uvEmMetros(o.geometry, metros, o.matrixWorld);
+    if (id === 'congresso' && o.material.name === 'marmore') placaNaCuia(o.geometry, o.matrixWorld, CUIA);
     /* Carta de árvore com a normal para o lado pega sol de um lado só e risca o meio da copa. */
     if (o.material.name === 'mata-longe') { const n = o.geometry.attributes.position.count, cima = new Float32Array(n * 3); for (let k = 1; k < cima.length; k += 3) cima[k] = 1; o.geometry.setAttribute('normal', new THREE.BufferAttribute(cima, 3)); }
   });
@@ -83,11 +99,12 @@ const panorama = (nome, pinta) => {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 512; pinta(c.getContext('2d'), c.width, c.height);
   const t = new THREE.CanvasTexture(c); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; t.name = nome; return t;
 };
-/* Pedra na sombra recebe também o rebote claro da praça, que o panorama não tem: metade do azul sai. O vidro fica com o céu puro. */
+/* Pedra na sombra recebe também o rebote claro da praça, que o panorama não tem: metade do azul sai, e um quarto no chão, que olha para cima. O vidro fica com o céu puro. */
 const CEU_PURO = new Set(['vidro', 'vidro-escuro', 'vidro-comum', 'vidro-onibus', 'agua']);
 const VIDRACA = new Set(['vidro', 'vidro-escuro']);
-const ambienteFosco = (imagem) => panorama('hd-ceu-fosco', (x, L, A) => {
-  x.drawImage(imagem, 0, 0, L, A); x.globalCompositeOperation = 'saturation'; x.globalAlpha = 0.5; x.fillStyle = '#808080'; x.fillRect(0, 0, L, A);
+const ambienteFosco = (imagem, { rebote, cinza = 0.5 }) => panorama('hd-ceu-fosco', (x, L, A) => {
+  x.drawImage(imagem, 0, 0, L, A); x.globalCompositeOperation = 'saturation'; x.globalAlpha = cinza; x.fillStyle = '#808080'; x.fillRect(0, 0, L, A);
+  if (rebote) { x.globalCompositeOperation = 'lighter'; x.globalAlpha = 1; x.fillStyle = rebote; x.fillRect(0, A / 2, L, A / 2); }
 });
 /* Na altura do horizonte a vidraça devolve árvore, não céu: sem ela a fachada baixa saía clara e parda. `frio`: quanto do vermelho do poente sai do lado oposto ao sol. */
 const ambienteDeVidro = (imagem, { frio = 0, copa }) => panorama('hd-ceu-de-vidro', (x, L, A) => {
@@ -119,10 +136,28 @@ const ambienteDeAbrigo = () => panorama('hd-abrigo', (x, L, A) => {
 });
 
 /* Carta de folha é plana: contra o sol ela virava espelho e a mata saía bege (0,24 de brilho sobre 0,03 de cor). */
-const FOLHA = new Set(['folhagem', 'copa-cerrado', 'folhagem-fina', 'mata-longe', 'sebe']);
+const FOLHA = new Set(['copa-cerrado', 'galho-fino', 'folhagem-fina', 'mata-longe', 'mata-solta', 'sebe']);
 export function semBrilho(m) {
   m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor = vec3(0.0); material.specularF90 = 0.0;'); };
   m.customProgramCacheKey = () => 'hd-folha'; return m;
+}
+
+/* A normal da carta é a da copa, não a do papel: virada no verso, metade das folhas escurecia ao acaso. Folha fina também deixa passar um terço do sol. */
+export function folhaViva(m) {
+  const antes = m.onBeforeCompile, chave = m.customProgramCacheKey();
+  m.onBeforeCompile = (s, r) => {
+    antes(s, r);
+    s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'))
+      .replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>
+      void RE_Direct_Folha(const in IncidentLight luz, const in vec3 p, const in vec3 n, const in vec3 v, const in vec3 nc, const in PhysicalMaterial mt, inout ReflectedLight saida) {
+        RE_Direct_Physical(luz, p, n, v, nc, mt, saida);
+        saida.directDiffuse += luz.color * (0.05 + 0.25 * saturate(-dot(n, luz.direction))) * BRDF_Lambert(mt.diffuseColor) * vec3(1.15, 1.2, 0.6);
+      }
+      #undef RE_Direct
+      #define RE_Direct RE_Direct_Folha`)
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.indirectDiffuse *= vec3(1.3, 1.28, 1.1);');
+  };
+  m.customProgramCacheKey = () => `${chave}-viva`; return m;
 }
 
 /* Corte seco deixava a folha em serrote. Com amostras no alvo, a borda vira cobertura; sem elas o corte volta ao meio do pixel. */
@@ -145,8 +180,8 @@ export const semClarao = (s) => { s.fragmentShader = s.fragmentShader.replace('#
 
 /* `ambiente`: panorama do céu do mapa. A cena do jogo não tem reflexo próprio (só o viewmodel), então ele entra por material. */
 export function kitDeMateriais({ ficha, texturas, ceu }, ambiente = null, forcaAmbiente = 1.2) {
-  const prontos = new Map(), hora = LOOK.praca_poderes_hd, claridade = hora.abrigo ?? 1, abrigo = ambiente && ambienteDeAbrigo(), fosco = ambiente && ceu ? ambienteFosco(ceu) : null, vitrine = ambiente && ceu ? ambienteDeVidro(ceu, { frio: hora.frioNoVidro, copa: COPAS[hora.eletrica ? 'noite' : 'dia'] }) : null,
-    ambienteDe = (nome) => (SOB_TETO.has(nome) ? abrigo : VIDRACA.has(nome) ? vitrine || ambiente : CEU_PURO.has(nome) ? ambiente : fosco || ambiente), textura = (arquivo) => (arquivo && texturas.get(arquivo)) || null;
+  const prontos = new Map(), hora = LOOK.praca_poderes_hd, claridade = hora.abrigo ?? 1, abrigo = ambiente && ambienteDeAbrigo(), fosco = ambiente && ceu ? ambienteFosco(ceu, hora) : null, doChao = fosco && !hora.eletrica ? ambienteFosco(ceu, { cinza: 0.25 }) : fosco, vitrine = ambiente && ceu ? ambienteDeVidro(ceu, { frio: hora.frioNoVidro, copa: COPAS[hora.eletrica ? 'noite' : 'dia'] }) : null,
+    ambienteDe = (nome) => (SOB_TETO.has(nome) ? abrigo : VIDRACA.has(nome) ? vitrine || ambiente : CEU_PURO.has(nome) ? ambiente : (nome.startsWith('chao-') ? doChao : fosco) || ambiente), textura = (arquivo) => (arquivo && texturas.get(arquivo)) || null;
   /* `comCor`: a sombra de contato da peça mora na cor do vértice; sem o atributo, ligar isto pinta de preto. */
   const material = (nome, comCor = false, velha = false) => {
     const chave = `${nome}|${comCor}|${velha}`;
@@ -164,11 +199,15 @@ export function kitDeMateriais({ ficha, texturas, ceu }, ambiente = null, forcaA
     if (normal) m.normalScale.set(f.escalaNormal, -f.escalaNormal);
     if (FOLHA.has(nome)) semBrilho(m);
     if (FOLHA.has(nome) && m.alphaTest) bordaMacia(m);
+    if (nome === 'galho-fino' || nome === 'folhagem-fina' || nome === 'mata-solta') folhaViva(m);
+    if (nome === 'folhagem-fina') copaVaria(m);
+    if (nome === 'mata-solta') cartaSolta(m);
+    if (nome === 'mata-solta') comBruma(m, hora, 0.07); else if (nome === 'mata-longe' || nome === 'galho-fino') comBruma(m, hora);
     if (VIDRACA.has(nome)) { m.onBeforeCompile = vidraca; m.customProgramCacheKey = () => 'hd-vidraca'; } else if (CEU_PURO.has(nome)) { m.onBeforeCompile = semClarao; m.customProgramCacheKey = () => 'hd-vidro'; }
     if (velha && !ehBaixa() && textura(MANCHA)) comIdade(m, textura(MANCHA), nome);
     prontos.set(chave, m); return m;
   };
-  return { ficha, material, textura, desfaz() { for (const m of prontos.values()) m.dispose(); prontos.clear(); abrigo?.dispose(); fosco?.dispose(); vitrine?.dispose(); for (const t of texturas.values()) t.dispose(); } };
+  return { ficha, material, textura, desfaz() { for (const m of prontos.values()) m.dispose(); prontos.clear(); abrigo?.dispose(); fosco?.dispose(); doChao?.dispose(); vitrine?.dispose(); for (const t of texturas.values()) t.dispose(); } };
 }
 
 /* `postos`: [{ x, y, z, ang, ex, ey, ez }]. Repetida vira InstancedMesh; única fica Mesh, que o índice de tiro sabe percorrer. */

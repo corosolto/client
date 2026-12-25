@@ -15,6 +15,9 @@ export function uvEmMetros(geo, metros, matriz = null) {
   geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
 }
 
+/* Onde a luz assada entra, ela troca isto por poeira de canto: `m` é a mancha larga do lugar. */
+export const CANTO = '/* canto */';
+
 /* Mancha larga por posição no mundo: quebra a repetição do ladrilho sem outra textura por material. */
 export function comMancha(mat, mancha, sujeira) {
   mat.onBeforeCompile = (sh) => {
@@ -23,22 +26,33 @@ export function comMancha(mat, mancha, sujeira) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vMundo; uniform sampler2D tMancha; uniform vec3 uSujeira;')
       .replace('#include <map_fragment>', `#include <map_fragment>
       { float m = 0.6 * texture2D(tMancha, vMundo / 23.0).r + 0.4 * texture2D(tMancha, mat2(0.7986, 0.6018, -0.6018, 0.7986) * vMundo / 8.7).r;
-        diffuseColor.rgb *= mix(uSujeira, vec3(1.0), clamp(m, 0.0, 1.0)); }`);
+        diffuseColor.rgb *= mix(uSujeira, vec3(1.0), clamp(m, 0.0, 1.0)); ${CANTO} }`);
   };
   mat.customProgramCacheKey = () => 'hd-chao-mancha';
   return mat;
 }
 
-/* A calçada de mão não tem leque igual: a mancha entorta o desenho até 9 cm e muda o tom de pedra em pedra. Cor média intacta. */
-export function comPedraTorta(mat, mancha, sujeira) {
-  comMancha(mat, mancha, sujeira); const antes = mat.onBeforeCompile, torta = (nome, uv) => THREE.ShaderChunk[nome].replaceAll(uv, `(${uv} + torto)`);
+/* A calçada varrida é clara e a esquecida escurece; a areia só junta em manchas, na beira da faixa de concreto.
+   A pedra nunca é deformada aqui: esticada pelo shader, ela parecia grande e ondulada. Longe, o contraste cai antes de cintilar. */
+const TOM_DA_PEDRA = 0.82;
+export function comAreiaNaJunta(mat, mancha, sujeira) {
+  comMancha(mat, mancha, sujeira); const antes = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh) => {
     antes(sh);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `vec2 torto = (vec2(textureLod(tMancha, vMundo / 11.0, 5.0).r, textureLod(tMancha, vMundo.yx / 9.0 + 0.37, 5.0).r) - 0.5) * 0.16;\n${torta('map_fragment', 'vMapUv')}`)
-      .replace('#include <roughnessmap_fragment>', torta('roughnessmap_fragment', 'vRoughnessMapUv')).replace('#include <normal_fragment_maps>', torta('normal_fragment_maps', 'vNormalMapUv'));
+    sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      { float perto = exp(-length(vViewPosition) / 20.0), tom = dot(diffuseColor.rgb, vec3(0.3333)) / ${TOM_DA_PEDRA.toFixed(2)}, solta = texture2D(tMancha, vMundo.yx / 2.3 + 0.17).r, limpa = smoothstep(0.55, 0.82, texture2D(tMancha, vMundo.yx / 71.0 + 0.4).r);
+        vec2 naFaixa = abs(mod(vMundo, ${PASSO.toFixed(1)}) - ${(PASSO / 2).toFixed(1)}); float beira = min(naFaixa.x, naFaixa.y) - ${MEIA.toFixed(1)}, areia = smoothstep(0.3, 0.0, beira + 0.9 * (solta - 0.6)) * smoothstep(1.0, 0.4, tom);
+        diffuseColor.rgb = mix(diffuseColor.rgb * max(1.0 + mix(-0.2, 0.15, perto) * (tom - 1.0), 0.0), vec3(0.62, 0.5, 0.34), 0.6 * areia);
+        diffuseColor.rgb *= mix(vec3(0.82, 0.78, 0.63), vec3(1.15, 1.16, 1.22), limpa); }`);
   };
-  mat.customProgramCacheKey = () => 'hd-chao-torto';
+  mat.customProgramCacheKey = () => 'hd-chao-areia';
   return mat;
+}
+
+/* Falha do gramado, de 0 a 1. A mesma conta existe no shader de `comGramado`: a grama em pé some onde o chão mostra terra. */
+export function falhaDaGrama(x, z) {
+  const { sin } = Math, f = 0.8 * sin(x * 0.9 + 1.7 * sin(z * 0.31)) * sin(z * 0.83 + 1.3 * sin(x * 0.27 + 1)) + 0.75 * sin(x * 2.3 + z * 1.1 + 2 * sin(z * 0.7)) * sin(z * 2.9 - x * 0.6 + sin(x * 1.9)), t = Math.max(0, Math.min(1, (f - 0.62) / 0.5));
+  return t * t * (3 - 2 * t);
 }
 
 /* Gramado de fim de seca: tufos ainda verdes no meio do capim seco. Os dois tons saem do conceito (144, 128, 73 ao sol). */
@@ -47,7 +61,9 @@ export function comGramado(mat, mancha, sujeira) {
   mat.onBeforeCompile = (sh) => {
     antes(sh);
     sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', `float vivo = smoothstep(0.52, 0.84, 0.55 * texture2D(tMancha, vMundo / 13.0 + 0.21).r + 0.45 * texture2D(tMancha, vMundo.yx / 3.1).r), fio = texture2D(tMancha, vMundo / 0.83).r;
-      diffuseColor.rgb *= mix(vec3(1.12, 1.03, 0.78), vec3(0.72, 0.86, 0.5), vivo) * mix(1.0, 0.62 + 0.55 * fio, exp(-0.09 * length(vViewPosition)));
+      diffuseColor.rgb *= mix(vec3(1.12, 1.03, 0.78), vec3(0.72, 0.86, 0.5), vivo) * mix(1.0, 0.2 + 1.08 * fio, exp(-0.04 * length(vViewPosition)));
+      { float x = vMundo.x, z = -vMundo.y, f = 0.8 * sin(x * 0.9 + 1.7 * sin(z * 0.31)) * sin(z * 0.83 + 1.3 * sin(x * 0.27 + 1.0)) + 0.75 * sin(x * 2.3 + z * 1.1 + 2.0 * sin(z * 0.7)) * sin(z * 2.9 - x * 0.6 + sin(x * 1.9));
+        float falha = smoothstep(0.62, 1.12, f + 0.7 * (fio - 0.5)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.34, 0.235, 0.135) * (0.6 + 0.8 * fio), 0.75 * falha); }
       #include <roughnessmap_fragment>`);
   };
   mat.customProgramCacheKey = () => 'hd-gramado';
@@ -75,6 +91,12 @@ function acumula() {
 const cortes = (a, b) => { const r = [a]; for (let c = Math.ceil((a - PASSO / 2) / PASSO) * PASSO + PASSO / 2; c < b; c += PASSO) for (const p of [c - MEIA, c + MEIA]) if (p > a && p < b) r.push(p); return [...r, b]; };
 const naFaixa = (v) => Math.abs(((v - PASSO / 2) % PASSO + PASSO * 1.5) % PASSO - PASSO / 2) < MEIA;
 
+/* Cada pano foi assentado por uma mão: giro, espelho, escala e começo próprios. Pano vizinho nunca repete o quarto de volta. */
+export function mudaDePano(px, pz) {
+  const ang = ((((px + 2 * pz) % 4) + 4) % 4) * Math.PI / 2 + (sorte(px, pz, 2) - 0.5) * 0.08, e = 0.95 + 0.1 * sorte(px, pz, 3), c = Math.cos(ang) * e, s = Math.sin(ang) * e, m = sorte(px, pz, 4) < 0.5 ? -1 : 1, du = sorte(px, pz), dv = sorte(px, pz, 1);
+  return (u, v) => [m * (u * c - v * s) + du, u * s + v * c + dv];
+}
+
 /* `lajes`: retângulos já vazados pela tabela do mapa, com y do topo. */
 export function pisoDePedra(lajes, [pm, pn], [jm, jn]) {
   const pedra = acumula(), junta = acumula();
@@ -83,8 +105,8 @@ export function pisoDePedra(lajes, [pm, pn], [jm, jn]) {
     for (let i = 0; i + 1 < X.length; i++) for (let k = 0; k + 1 < Z.length; k++) {
       const mx = (X[i] + X[i + 1]) / 2, mz = (Z[k] + Z[k + 1]) / 2, emX = naFaixa(mx), emZ = naFaixa(mz);
       if (!emX && !emZ) {
-        const px = Math.floor((mx - PASSO / 2) / PASSO), pz = Math.floor((mz - PASSO / 2) / PASSO), du = sorte(px, pz), dv = sorte(px, pz, 1);
-        pedra.placa(X[i], X[i + 1], Z[k], Z[k + 1], y, (x, z) => [x / pm + du, z / pn + dv]); continue;
+        const px = Math.floor((mx - PASSO / 2) / PASSO), pz = Math.floor((mz - PASSO / 2) / PASSO), muda = mudaDePano(px, pz);
+        pedra.placa(X[i], X[i + 1], Z[k], Z[k + 1], y, (x, z) => muda((x - PASSO * (px + 1)) / pm, (z - PASSO * (pz + 1)) / pn)); continue;
       }
       /* faixa: uma das dez placas do ladrilho por metro corrido */
       const aoLongoDeX = emZ, a = aoLongoDeX ? X[i] : Z[k], b = aoLongoDeX ? X[i + 1] : Z[k + 1];

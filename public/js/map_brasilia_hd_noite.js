@@ -1,14 +1,17 @@
 /* Luz elétrica da Praça HD: prédio lavado de baixo para cima, janelas acesas, sala clara e poça debaixo de cada poste. */
 import * as THREE from 'three';
 
-const QUENTE = [1, 0.79, 0.55], NEUTRA = [1, 0.88, 0.72];
+const QUENTE = [1, 0.79, 0.55], NEUTRA = [1, 0.88, 0.72], DO_PISO = [0.94, 0.95, 1];
 /* `forca`: luz na base da parede; cai com a altura `alcance`; `passo`: metros entre refletores, 0 é lavagem contínua. */
 const FACHADAS = {
-  stf: { cor: QUENTE, forca: 0.62, y0: 0, alcance: 9, passo: 5.2 }, planalto: { cor: QUENTE, forca: 0.62, y0: 0, alcance: 10, passo: 6 },
+  stf: { cor: QUENTE, forca: 0.62, y0: 0, alcance: 9, passo: 5.2 }, planalto: { cor: QUENTE, forca: 0.42, y0: 0, alcance: 6, passo: 6 },
   congresso: { cor: NEUTRA, forca: 0.4, y0: 0, alcance: 46, passo: 0 }, 'casa-cha': { cor: QUENTE, forca: 0.5, y0: -2.2, alcance: 3, passo: 4 },
   panteao: { cor: NEUTRA, forca: 0.4, y0: 0, alcance: 14, passo: 0 }, 'museu-cidade': { cor: NEUTRA, forca: 0.45, y0: 0, alcance: 7, passo: 4 },
+  pombal: { cor: QUENTE, forca: 0.45, y0: 0, alcance: 13, passo: 0 },
   pira: { cor: QUENTE, forca: 0.6, y0: 0, alcance: 8, passo: 0 }, mastro: { cor: NEUTRA, forca: 0.7, y0: 0, alcance: 40, passo: 0 },
-  'muro-granito': { cor: QUENTE, forca: 2.6, y0: 0, alcance: 0.7, passo: 0, repetida: true }, barreira: { cor: QUENTE, forca: 0.35, y0: 0, alcance: 1.2, passo: 0, repetida: true },
+  barraca: { cor: QUENTE, forca: 0.2, y0: 0.3, alcance: 2.4, passo: 0, repetida: true },
+  barreira: { cor: DO_PISO, forca: 0.15, y0: 0, alcance: 1.3, passo: 0, repetida: true },
+  'muro-granito': { cor: QUENTE, forca: 2.6, y0: 0, alcance: 0.7, passo: 0, repetida: true },
 };
 /* Lavagem contínua achatava a escultura: aqui cada refletor tem lugar, e o relevo aparece pela direção da luz. [x, y, z, força] */
 const REFLETORES = {
@@ -18,7 +21,9 @@ const REFLETORES = {
 const SALAS = [{ onde: [0, 7.4, 92], forca: 90, raio: 34 }, { onde: [0, 6.6, -88], forca: 90, raio: 34 }];
 /* Fita de luz no pé do muro: sem ela o granito some no escuro, e quem encosta nele some junto. */
 const FITA = { sobra: 2.6, ganho: 5 };
-const POSTE = { altura: 8.9, braco: 0.55, raio: 20, ganho: 15 };
+/* Spot de jardim no canteiro: sem ele o jogador escuro some na frente da cerca viva. */
+const CERCA = { cor: [1, 0.72, 0.62], forca: 0.85, y0: 0.55, alcance: 0.75, passo: 2.6 };
+const POSTE = { altura: 8.9, braco: 0.55, raio: 20, ganho: 26 };
 
 const mundo = (s) => {
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vNoMundo;').replace('#include <project_vertex>', `#include <project_vertex>
@@ -101,6 +106,7 @@ export function luzesDaNoite(kit, root, { postes, muros, alturaEm }) {
   };
   return {
     acende(id, grupo) { grupo.traverse((o) => { if (o.isMesh && (!o.isInstancedMesh || FACHADAS[id]?.repetida)) o.material = veste(id, o.material); }); },
+    cerca(base) { const m = comLuz(base, LAVA, CERCA.cor.map((c) => c * CERCA.forca), [CERCA.y0, CERCA.alcance, CERCA.passo]); lixo.push(() => m.dispose()); return m; },
     /* Balcão e parede de volume moram na sala: sem isto ficavam azuis ao lado do mármore aceso. */
     volume(lugar, pano) { const id = lugar.replace('respawn-', ''); return FACHADAS[id] ? { ...pano, chave: `${pano.chave}-${lugar}`, mat: veste(id, pano.mat) } : pano; },
     desfaz() { for (const d of lixo.splice(0)) d(); },
