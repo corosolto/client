@@ -82,6 +82,9 @@ export class RecoilAxis {
 // Curvas: suave nas pontas (sem pop, C15) e sem overshoot que descole a mão.
 const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+// Atraso do cano por rad/s de giro, com teto suave. Procedência: docs/visual-consistency/PESO-1P.md.
+const ATRASO_TETO = 0.15;
+const atraso = (velocidade) => ATRASO_TETO * Math.tanh(velocidade * 0.027 / ATRASO_TETO);
 
 export const VM_TIMES = {
   adsIn: 0.10,      // s — C10 exige a transição completa em <= 120 ms
@@ -109,6 +112,9 @@ export class ViewModelRig {
     this.swayX = new Spring(o.swayFreq ?? 6.5, o.swayDamp ?? 0.72);
     this.swayY = new Spring(o.swayFreq ?? 6.5, o.swayDamp ?? 0.72);
     this.swayR = new Spring(5.5, 0.70);   // roll de inércia lateral
+    // Subamortecida de propósito: o cano passa do ponto e assenta.
+    this.lagYaw = new Spring(3.2, 0.55);
+    this.lagPitch = new Spring(3.2, 0.55);
     // Coice do VM SEPARADO do coice da câmera (o da câmera é o de mira; este é o
     // da arma). Misturar os dois foi o que fazia a arma "pular fora" ao atirar.
     this.kickZ = new RecoilAxis(13, 0.50, 0.16, 0.25);
@@ -165,6 +171,7 @@ export class ViewModelRig {
     this.ads = 0; this.adsK = 0; this.adsTarget = 0;
     this.kickZ.reset(); this.kickP.reset(); this.kickR.reset();
     this.swayX.reset(); this.swayY.reset(); this.swayR.reset();
+    this.lagYaw.reset(); this.lagPitch.reset();
     this._reloadDone = false; this._swapPoint = false;
     this.pos.x = this.pos.y = this.pos.z = 0; this.rot.x = this.rot.y = this.rot.z = 0;
   }
@@ -237,6 +244,9 @@ export class ViewModelRig {
     this.swayY.target = clamp(lookY * rate * 0.008, -0.035, 0.035) * hip * this.scale;
     this.swayR.target = clamp(-look * rate * 0.020, -0.075, 0.075) * hip * this.scale;
     this.swayX.step(dt); this.swayY.step(dt); this.swayR.step(dt);
+    this.lagYaw.target = -atraso(look * rate) * hip * this.scale;
+    this.lagPitch.target = atraso(lookY * rate) * hip * this.scale;
+    this.lagYaw.step(dt); this.lagPitch.step(dt);
 
     // 5) Respiração — a arma NUNCA fica perfeitamente parada (é o que separa "arma"
     // de "sprite colado"). Mínima em ADS: mirar tem que ser estável.
