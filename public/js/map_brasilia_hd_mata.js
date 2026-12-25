@@ -1,4 +1,4 @@
-/* Mata do fundo: árvore solta numa carta só, sempre de frente para a câmera. */
+/* Mata do fundo: árvore solta numa carta só, sempre de frente para a câmera, e o ar que clareia tudo com a distância. */
 import * as THREE from 'three';
 
 /* Seis fotos por linha do atlas, a 336 de 2048 uma da outra. */
@@ -27,4 +27,15 @@ export function cartaSolta(m) {
       .replace('#include <begin_vertex>', 'vec3 transformed = ladoAqui * position.x * espelha + vec3(0.0, position.y, 0.0);');
   };
   m.customProgramCacheKey = () => `${chave}-solta`; return m;
+}
+
+/* `bruma`: parte da cor do ar na árvore mais longe. À noite a cidade ainda clareia a mata: apagada, ela escondia o adversário. */
+export function comBruma(m, { zenite, horizonte, forcaCeu = 1, eletrica = false }, claro = 0.12) {
+  const antes = m.onBeforeCompile, chave = m.customProgramCacheKey(), bruma = eletrica ? 0.4 : 0.07, clarao = eletrica ? claro : 0, cor = new THREE.Color(zenite).lerp(new THREE.Color(horizonte), 0.5).multiplyScalar(forcaCeu);
+  m.onBeforeCompile = (s, r) => {
+    antes(s, r); s.uniforms.uBruma = { value: new THREE.Vector4(cor.r, cor.g, cor.b, bruma) }; s.uniforms.uClarao = { value: clarao };
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uBruma; uniform float uClarao;')
+      .replace('#include <opaque_fragment>', 'float longeDaqui = length(vViewPosition); outgoingLight = mix(outgoingLight + diffuseColor.rgb * uClarao * smoothstep(25.0, 90.0, longeDaqui), uBruma.rgb, uBruma.a * smoothstep(30.0, 240.0, longeDaqui));\n#include <opaque_fragment>');
+  };
+  m.customProgramCacheKey = () => `${chave}-bruma`; return m;
 }

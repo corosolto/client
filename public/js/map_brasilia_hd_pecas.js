@@ -8,7 +8,7 @@ import { ehBaixa } from './mapquality.js';
 import { uvEmMetros } from './map_brasilia_hd_chao.js';
 import { volumeDaImagem } from './map_brasilia_hd_ceu_assado.js';
 import { copaVaria, numeraFrondes } from './map_brasilia_hd_copas.js';
-import { cartaSolta } from './map_brasilia_hd_mata.js';
+import { cartaSolta, comBruma } from './map_brasilia_hd_mata.js';
 import { PEDRA_VELHA, comIdade, medeParede } from './map_brasilia_hd_idade.js';
 
 const PASTA = 'models/brasilia-hd/';
@@ -202,6 +202,7 @@ export function kitDeMateriais({ ficha, texturas, ceu }, ambiente = null, forcaA
     if (nome === 'galho-fino' || nome === 'folhagem-fina' || nome === 'mata-solta') folhaViva(m);
     if (nome === 'folhagem-fina') copaVaria(m);
     if (nome === 'mata-solta') cartaSolta(m);
+    if (nome === 'mata-solta') comBruma(m, hora, 0.07); else if (nome === 'mata-longe' || nome === 'galho-fino') comBruma(m, hora);
     if (VIDRACA.has(nome)) { m.onBeforeCompile = vidraca; m.customProgramCacheKey = () => 'hd-vidraca'; } else if (CEU_PURO.has(nome)) { m.onBeforeCompile = semClarao; m.customProgramCacheKey = () => 'hd-vidro'; }
     if (velha && !ehBaixa() && textura(MANCHA)) comIdade(m, textura(MANCHA), nome);
     prontos.set(chave, m); return m;
