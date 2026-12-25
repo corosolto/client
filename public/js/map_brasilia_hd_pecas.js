@@ -99,7 +99,7 @@ const panorama = (nome, pinta) => {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 512; pinta(c.getContext('2d'), c.width, c.height);
   const t = new THREE.CanvasTexture(c); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; t.name = nome; return t;
 };
-/* Pedra na sombra recebe também o rebote claro da praça, que o panorama não tem: metade do azul sai. O vidro fica com o céu puro. */
+/* Pedra na sombra recebe também o rebote claro da praça, que o panorama não tem: metade do azul sai, e um quarto no chão, que olha para cima. O vidro fica com o céu puro. */
 const CEU_PURO = new Set(['vidro', 'vidro-escuro', 'vidro-comum', 'vidro-onibus', 'agua']);
 const VIDRACA = new Set(['vidro', 'vidro-escuro']);
 const ambienteFosco = (imagem, { rebote, cinza = 0.5 }) => panorama('hd-ceu-fosco', (x, L, A) => {
@@ -180,8 +180,8 @@ export const semClarao = (s) => { s.fragmentShader = s.fragmentShader.replace('#
 
 /* `ambiente`: panorama do céu do mapa. A cena do jogo não tem reflexo próprio (só o viewmodel), então ele entra por material. */
 export function kitDeMateriais({ ficha, texturas, ceu }, ambiente = null, forcaAmbiente = 1.2) {
-  const prontos = new Map(), hora = LOOK.praca_poderes_hd, claridade = hora.abrigo ?? 1, abrigo = ambiente && ambienteDeAbrigo(), fosco = ambiente && ceu ? ambienteFosco(ceu, hora) : null, vitrine = ambiente && ceu ? ambienteDeVidro(ceu, { frio: hora.frioNoVidro, copa: COPAS[hora.eletrica ? 'noite' : 'dia'] }) : null,
-    ambienteDe = (nome) => (SOB_TETO.has(nome) ? abrigo : VIDRACA.has(nome) ? vitrine || ambiente : CEU_PURO.has(nome) || (nome.startsWith('chao-') && !hora.eletrica) ? ambiente : fosco || ambiente), textura = (arquivo) => (arquivo && texturas.get(arquivo)) || null;
+  const prontos = new Map(), hora = LOOK.praca_poderes_hd, claridade = hora.abrigo ?? 1, abrigo = ambiente && ambienteDeAbrigo(), fosco = ambiente && ceu ? ambienteFosco(ceu, hora) : null, doChao = fosco && !hora.eletrica ? ambienteFosco(ceu, { cinza: 0.25 }) : fosco, vitrine = ambiente && ceu ? ambienteDeVidro(ceu, { frio: hora.frioNoVidro, copa: COPAS[hora.eletrica ? 'noite' : 'dia'] }) : null,
+    ambienteDe = (nome) => (SOB_TETO.has(nome) ? abrigo : VIDRACA.has(nome) ? vitrine || ambiente : CEU_PURO.has(nome) ? ambiente : (nome.startsWith('chao-') ? doChao : fosco) || ambiente), textura = (arquivo) => (arquivo && texturas.get(arquivo)) || null;
   /* `comCor`: a sombra de contato da peça mora na cor do vértice; sem o atributo, ligar isto pinta de preto. */
   const material = (nome, comCor = false, velha = false) => {
     const chave = `${nome}|${comCor}|${velha}`;
@@ -207,7 +207,7 @@ export function kitDeMateriais({ ficha, texturas, ceu }, ambiente = null, forcaA
     if (velha && !ehBaixa() && textura(MANCHA)) comIdade(m, textura(MANCHA), nome);
     prontos.set(chave, m); return m;
   };
-  return { ficha, material, textura, desfaz() { for (const m of prontos.values()) m.dispose(); prontos.clear(); abrigo?.dispose(); fosco?.dispose(); vitrine?.dispose(); for (const t of texturas.values()) t.dispose(); } };
+  return { ficha, material, textura, desfaz() { for (const m of prontos.values()) m.dispose(); prontos.clear(); abrigo?.dispose(); fosco?.dispose(); doChao?.dispose(); vitrine?.dispose(); for (const t of texturas.values()) t.dispose(); } };
 }
 
 /* `postos`: [{ x, y, z, ang, ex, ey, ez }]. Repetida vira InstancedMesh; única fica Mesh, que o índice de tiro sabe percorrer. */
