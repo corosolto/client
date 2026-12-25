@@ -78,31 +78,49 @@ const levaMundo = (s, nome = 'vNoMundo') => {
 
 const NEUTRA = '\nvec4 neutra(vec4 c, float cor){ return vec4(mix(vec3(dot(c.rgb, vec3(.2126, .7152, .0722))), c.rgb, cor), c.a); }\n';
 /* O beiral e a laje são perto; o que se vê pelo vão é a praça, dezenas de metros à frente. Com tudo na caixa da varanda, as pontas da fachada esticavam o reflexo. */
+/* De dia, atrás do fumê do palácio: três andares com laje, forro, coluna branca a cada 4 m e cortina em parte dos vãos. */
+const ANDARES = `
+uniform vec3 uCeuLa;
+float acaso(vec2 v) { return fract(sin(dot(v, vec2(127.1, 311.7))) * 43758.5453); }
+vec3 andares(vec3 p, vec3 d, vec3 n) {
+  bool deLado = abs(n.x) > abs(n.z); float u = deLado ? p.z : p.x, du = deLado ? d.z : d.x, dw = max(abs(deLado ? d.x : d.z), 0.04);
+  float andar = floor((p.y - 4.5) / 2.63), chao = 4.5 + 2.63 * andar, teto = chao + 2.45;
+  if (p.y > teto) return vec3(0.0);
+  float tFundo = 9.0 / dw, tY = d.y > 0.0 ? (teto - p.y) / max(d.y, 0.001) : (p.y - chao) / max(-d.y, 0.001), tPano = 0.35 / dw, tFuste = 2.6 / dw;
+  float uPano = u + du * tPano, vao = floor(uPano / 1.75), quer = acaso(vec2(floor(vao / 3.0), andar + 3.0)), abre = 0.25 + 0.75 * acaso(vec2(vao, andar + 9.0)), noVao = fract(uPano / 1.75);
+  float forro = 0.35 + 0.65 * exp(-0.35 * min(tFundo, tY) * dw);
+  if (quer < 0.36 && noVao < abre && tPano < tY) { float prega = 0.5 + 0.5 * sin(uPano * 38.0 + 2.6 * sin(uPano * 5.3 + vao)); prega = mix(prega, 0.5, clamp(12.0 * fwidth(uPano), 0.0, 1.0)); return LUZ_DE_FORA * vec3(0.04, 0.037, 0.031) * (0.68 + 0.32 * prega) * (0.6 + 0.4 * smoothstep(chao, teto, p.y + d.y * tPano)); }
+  float uFuste = u + du * tFuste, longe = (fract(uFuste / 4.0 + 0.5) - 0.5) * 4.0 / 0.3;
+  if (abs(longe) < 1.0 && tFuste < tY) return LUZ_DE_FORA * vec3(0.031, 0.03, 0.028) * (0.35 + 0.65 * sqrt(1.0 - longe * longe));
+  if (tY < tFundo) return LUZ_DE_FORA * (d.y > 0.0 ? vec3(0.02, 0.019, 0.017) : vec3(0.012, 0.011, 0.009)) * forro;
+  return LUZ_DE_FORA * 0.01;
+}`.replaceAll('LUZ_DE_FORA', '(uCeuLa / dot(uCeuLa, vec3(0.2126, 0.7152, 0.0722)))');
+
 const PRACA = [[-75, 0, -72], [75, 60, 70]], ponto = (p) => `vec3(${p.map((v) => v.toFixed(1)).join(', ')})`;
 const NA_RUA = `
 vec3 raioNaRua(vec3 r, vec3 p){ vec3 m = max((uCaixaMax - p) / r, (uCaixaMin - p) / r); if (m.y < min(m.x, m.z)) return p + r * m.y - uOlhoCubo;
   m = max((${ponto(PRACA[1])} - p) / r, (${ponto(PRACA[0])} - p) / r); return p + r * min(min(m.x, m.y), m.z) - uOlhoCubo; }`;
 const naVaranda = (raio, resto) => THREE.ShaderChunk.envmap_physical_pars_fragment.replace('envMapRotation * reflectVec', 'reflectVec')
   .replace('textureCubeUV( envMap, reflectVec, roughness );', `${resto} * neutra( textureCubeUV( envMap, ${raio}( reflectVec, clamp( vNoMundo, uCaixaMin, uCaixaMax ) ), roughness ), 0.5 );`);
-const NA_VARANDA = `${RAIO_GLSL}${NEUTRA}${naVaranda('raioNaCaixa', '1.0')}`, NO_LARGO = `${NA_RUA}${NEUTRA}${naVaranda('raioNaRua', '0.85')}`;
+const NA_VARANDA = `${RAIO_GLSL}${NEUTRA}${naVaranda('raioNaCaixa', '1.0')}`, NO_LARGO = (forca) => `${NA_RUA}${NEUTRA}${naVaranda('raioNaRua', forca)}`;
 
-function vidroDeSalao(base, nome, ambiente, centro, { fora, dentro, brilhoDentro, tom = FUME, rua, longe, varanda, aceso }) {
+function vidroDeSalao(base, nome, ambiente, centro, { fora, dentro, brilhoDentro, tom = FUME, rua, longe, varanda, aceso, andar }) {
   const m = base.clone();
   Object.assign(m, { name: nome, transparent: true, depthWrite: false, opacity: fora, envMap: ambiente }); m.color.setHex(tom);
   m.onBeforeCompile = (s) => {
-    levaMundo(s); s.uniforms.uSala = { value: centro }; s.uniforms.uDentro = { value: new THREE.Vector2(dentro, brilhoDentro) }; if (aceso) { s.uniforms.uDeDia = { value: aceso === 'dia' ? 1 : 0 }; s.uniforms.uCeuLa = { value: ceuDaHora(0.62) }; }
+    levaMundo(s); s.uniforms.uSala = { value: centro }; s.uniforms.uDentro = { value: new THREE.Vector2(dentro, brilhoDentro) }; if (aceso) { s.uniforms.uDeDia = { value: aceso === 'dia' ? 1 : 0 }; s.uniforms.uCeuLa = { value: ceuDaHora(0.62) }; } if (andar) s.uniforms.uCeuLa = { value: ceuDaHora(1) };
     if (rua) {
       Object.assign(s.uniforms, { uOlhoCubo: { value: rua }, uCaixaMin: { value: varanda[0] }, uCaixaMax: { value: varanda[1] } });
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform vec3 uOlhoCubo, uCaixaMin, uCaixaMax;`).replace('#include <envmap_physical_pars_fragment>', longe ? NO_LARGO : NA_VARANDA);
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform vec3 uOlhoCubo, uCaixaMin, uCaixaMax;`).replace('#include <envmap_physical_pars_fragment>', longe ? NO_LARGO(andar ? '0.5' : '0.85') : NA_VARANDA);
     }
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vNoMundo; uniform vec3 uSala; uniform vec2 uDentro;${aceso ? SAGUAO : ''}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vNoMundo; uniform vec3 uSala; uniform vec2 uDentro;${aceso ? SAGUAO : ''}${andar ? ANDARES : ''}`)
       .replace('#include <opaque_fragment>', `vec3 nFace = cross(dFdx(vNoMundo), dFdy(vNoMundo));
 float dentro = step(0.0, dot(cameraPosition - vNoMundo, nFace) * dot(uSala - vNoMundo, nFace));
-diffuseColor.a = mix(diffuseColor.a, uDentro.x, dentro); outgoingLight *= mix(1.0, uDentro.y, dentro);${aceso ? ' outgoingLight += (1.0 - dentro) * saguao(vNoMundo, normalize(vNoMundo - cameraPosition));' : ''}
+diffuseColor.a = mix(diffuseColor.a, uDentro.x, dentro); outgoingLight *= mix(1.0, uDentro.y, dentro);${aceso ? ' outgoingLight += (1.0 - dentro) * saguao(vNoMundo, normalize(vNoMundo - cameraPosition));' : ''}${andar ? ' outgoingLight += (1.0 - dentro) * andares(vNoMundo, normalize(vNoMundo - cameraPosition), normalize(nFace));' : ''}
 #include <opaque_fragment>`);
     vidraca(s);
   };
-  m.customProgramCacheKey = () => `hd-vidro-salao${rua ? (longe ? '-largo' : '-rua') : ''}${aceso ? '-aceso' : ''}`; m.userData.sala = true;
+  m.customProgramCacheKey = () => `hd-vidro-salao${rua ? (longe ? '-largo' : '-rua') : ''}${aceso ? '-aceso' : ''}${andar ? '-andares' : ''}`; m.userData.sala = true;
   return m;
 }
 
@@ -182,7 +200,7 @@ export function saloes(kit, eletrica = false) {
     const [min, max] = caixa.map((p) => new THREE.Vector3(...p)), onde = new THREE.Vector3(...olho), centro = dentro ? new THREE.Vector3(...dentro) : min.clone().add(max).multiplyScalar(0.5), forro = new THREE.Vector3(...(eletrica ? FORRO_ACESO : [0, 0, 0])), feitos = new Map(), pisos = [], vidros = [], biombos = [], daRua = rua && !simples ? { rua: new THREE.Vector3(...rua), varanda: varanda.map((p) => new THREE.Vector3(...p)), longe } : {}, abre = new THREE.Vector4(...vao), fundo = eletrica ? 1 : vazio;
     const FAZ = {
       'marmore-polido': (base) => { const m = simples ? base.clone() : pisoPolido(base, `hd-piso-${id}`, onde, [min, max], abre, fundo, { espelho, rebote, rente }); m.color.multiply(new THREE.Color(...(eletrica ? tomNoite : tom))); pisos.push(m); return m; },
-      vidro: (base) => { const m = vidroDeSalao(base, `hd-vidro-${id}`, ambiente, centro, { ...VIDRO, ...daRua, fora: eletrica ? VIDRO_ACESO : fora }); vidros.push(m); return m; },
+      vidro: (base) => { const m = vidroDeSalao(base, `hd-vidro-${id}`, ambiente, centro, { ...VIDRO, ...daRua, fora: eletrica ? VIDRO_ACESO : fora, andar: longe && !eletrica && !simples }); vidros.push(m); return m; },
       aluminio: (base) => caixilhoDeSalao(base, `hd-caixilho-${id}`, min, max, forro),
       'aluminio-escuro': (base) => caixilhoDeSalao(base, `hd-caixilho-${id}`, min, max, forro),
       'vidro-escuro': (base) => { const m = vidroDeSalao(base, `hd-biombo-${id}`, ambiente, centro, eletrica ? { ...BIOMBO, fora: id === 'stf' ? BIOMBO.fora : VIDRO_ACESO, aceso: id === 'stf' } : { ...BIOMBO, aceso: id === 'stf' && 'dia' }); biombos.push(m); return m; },
