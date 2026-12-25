@@ -317,6 +317,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: npm run eval:toquecontroles
 
+      - name: HUD do celular (nada se cobre, mira livre, ação por ícone)
+        if: ${{ !cancelled() }}
+        run: npm run eval:hudcelular
+
   # Job próprio: sem placa de vídeo cada abertura da Praça HD leva 1,5 a 2 min, e são três casos e dois mutantes.
   # A tarde fica de fora porque compila os mesmos programas da manhã.
   portao-praca:
