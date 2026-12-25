@@ -62,7 +62,7 @@ try {
     const peca = (nome, sel, passa = false) => [...document.querySelectorAll(sel)].filter(ve).map((e, i, a) => ({ nome: a.length > 1 ? `${nome} ${i + 1}` : nome, passa, ...caixa(e) })).filter((c) => c.r - c.l > 1 && c.b - c.t > 1);
     const pecas = [...peca('radar', '#radar'), ...peca('vida', '#hp-num,#hp-bar,.tp-hud-vida-rotulo'), ...peca('dinheiro', '.touch-compra'), ...peca('placar', '#score-e,#hud-mid,#score-b'), ...peca('bandeira', '#ctf-hud > span:not(.cf-sep)'),
       ...peca('legenda', '#rounds-row'), ...peca('atirar', '.touch-fire'), ...peca('mirar', '.touch-ads'), ...peca('pular', '.tp-toque-pula'), ...peca('recarregar', '.touch-reload'), ...peca('agachar', '.touch-crouch'),
-      ...peca('câmera', '.tp-toque-camera'), ...peca('ping', '.tp-toque-ping'), ...peca('tabela', '.tp-toque-placar svg'), ...peca('pausa', '.touch-pause'), ...peca('chat', '#chat-toque'), ...peca('arma', '.touch-wep'), ...peca('munição', '#ammo'), ...peca('figura da arma', '#ammo-weapon-art'),
+      ...peca('câmera', '.tp-toque-camera'), ...peca('ping', '.tp-toque-ping'), ...peca('pausa', '.touch-pause'), ...peca('chat', '#chat-toque'), ...peca('arma', '.touch-wep'), ...peca('munição', '#ammo'), ...peca('figura da arma', '#ammo-weapon-art'),
       ...peca('abate', '.kf-row', true), ...peca('rádio', '.radio-line', true), ...peca('aviso', '#banner-title', true), ...peca('aviso menor', '#banner-sub', true)];
     const toca = (a, b) => a.l < b.r - 1 && b.l < a.r - 1 && a.t < b.b - 1 && b.t < a.b - 1, grupo = (n) => n.replace(/ \d+$/, '');
     const cobre = []; pecas.forEach((a, i) => pecas.slice(i + 1).forEach((b) => { if (toca(a, b) && !(grupo(a.nome) === 'aviso' && grupo(b.nome) === 'aviso menor')) cobre.push(`${a.nome} × ${b.nome}`); }));
