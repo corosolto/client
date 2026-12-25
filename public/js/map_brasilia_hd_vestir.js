@@ -15,6 +15,7 @@ import { comContato, malhaDeContato, pegadasDaPraca } from './map_brasilia_hd_co
 import { espelhosDagua } from './map_brasilia_hd_agua.js';
 import { saloes } from './map_brasilia_hd_saloes.js';
 import { salaoDeCha } from './map_brasilia_hd_cha.js';
+import { usaOnibus } from './map_brasilia_hd_onibus.js';
 import { beirasDoVento, marcasDaPraca, malhaDeMarcas, forcaDaMarca, postosDosMiudos } from './map_brasilia_hd_miudos.js';
 import { assaCeu } from './map_brasilia_hd_ceu_assado.js';
 import { luzesDaNoite } from './map_brasilia_hd_noite.js';
@@ -46,7 +47,7 @@ export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm, ele
   if (noite) desfazer.push(noite.desfaz);
   for (const [id, postos] of Object.entries(pecas)) {
     const cena = acervo.cenas.get(id); if (!cena) continue;
-    const p = montaPeca(id, cena, kit, postos); salas.veste(id, p.grupo); noite?.acende(id, p.grupo);
+    const p = montaPeca(id, cena, kit, postos); salas.veste(id, p.grupo); noite?.acende(id, p.grupo); if (id === 'onibus') desfazer.push(usaOnibus(p.grupo, postos[0], eletrica).desfaz);
     root.add(p.grupo); seguraTiro.push(...p.seguraTiro); desfazer.push(p.desfaz); vestidos.add(LUGAR_DA_PECA[id] || id);
   }
 
