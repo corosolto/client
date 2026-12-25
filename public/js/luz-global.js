@@ -2,6 +2,7 @@
    Contas, custo e chaves de URL em docs/docs/render-pipeline.md. */
 import * as THREE from 'three';
 import { LOOK } from './look.js';
+import { daRelevo, parRelevo } from './relevo.js';
 
 const NX = 128, NZ = 128, NY = 24, COLS = 6, LINHAS = 4, DIRECOES = 40, POR_QUADRO = 4;
 const _min = new Float32Array(4), _esc = new Float32Array([1, 1, 1, 1]), _par = new Float32Array([1, 1, 0, 0]), _arma = new Float32Array([0, 0, 0, 1]), _fora = new Float32Array(12), _somb = new Float32Array(4), _cru = new Float32Array(2);
@@ -160,9 +161,10 @@ const FECHA = /* glsl */`
 
 /* Mapa com céu em luz de cena já traz o ambiente assado e o tom medido: `claro: 0` deixa a exposição com ele. */
 const PROPRIA = { indireto: 0, sol: 1, exposicao: 1, arma: 1.5, limiar: 1, neblina: 1, luzes: 1, claro: 0, contraste: 1.05, cor: 1.12, tinta: 0, ar: 0.004 };
-/* O que um mapa pede diferente do padrão. */
+/* `molhado`: quanto do chão guarda poça. Só em mapa urbano de céu carregado; Brasília, sertão e campo são secos. */
 const POR_MAPA = {
-  piscina_treta: { piso: 1.3, exposicao: 0.5, limiar: 3.5, contraste: 1.2 }, mansao: { fundo: 0.72 }, praca_poderes: { cinza: 0.35, cor: 1.15, piso: 0.4, exposicao: 0.66, contraste: 1.2 }, upa_24h: { piso: 0.85, luzes: 5, limiar: 1.3, contraste: 1.25 }, penitenciaria: { exposicao: 0.95, fundo: 1.3, contraste: 1.1, neblina: 0.8, piso: 0.2, cinza: 0.5 }, operacao_flavio: { piso: 0.55, contraste: 1.2, tinta: 0.15, cor: 1.1 }, amazonia: { piso: 0.3, contraste: 1.2, exposicao: 0.72, neblina: 0.95 }, campomorro: { ar: 0.004, ceu: 2.4, piso: 0.2 },
+  quebrada: { molhado: 0.55 }, ferro_velho: { molhado: 0.6 }, escadao: { molhado: 0.35 }, loja_h: { molhado: 0.45 }, lajes: { molhado: 0.35 },
+  piscina_treta: { piso: 1.3, exposicao: 0.5, limiar: 3.5, contraste: 1.2, mancha: 0.25 }, mansao: { fundo: 0.72 }, praca_poderes: { cinza: 0.35, cor: 1.15, piso: 0.4, exposicao: 0.66, contraste: 1.2 }, upa_24h: { piso: 0.85, luzes: 5, limiar: 1.3, contraste: 1.25, mancha: 0.15 }, penitenciaria: { exposicao: 0.95, fundo: 1.3, contraste: 1.1, neblina: 0.8, piso: 0.2, cinza: 0.5 }, operacao_flavio: { piso: 0.55, contraste: 1.2, tinta: 0.15, cor: 1.1 }, amazonia: { piso: 0.3, contraste: 1.2, exposicao: 0.72, neblina: 0.95 }, campomorro: { ar: 0.004, ceu: 2.4, piso: 0.2 },
   invasao_javaporcos: { ceu: 2.6, piso: 0.3, exposicao: 0.72, contraste: 1.22 }, distrito_rural: { ceu: 2.6, piso: 0.3, exposicao: 0.72, contraste: 1.22 }, vila_da_mata: { ceu: 2.6, piso: 0.3, exposicao: 0.72, contraste: 1.22 }, parque_treta: { piso: 0.3, contraste: 1.25 }, velho_oeste: { sol: 4.8, neblina: 0.8, exposicao: 0.95, piso: 0.2, contraste: 1.2 },
 };
 const deUrl = () => Object.fromEntries((new URLSearchParams(location.search).get('lg') || '').split(',').filter(Boolean).map((p) => { const [k, v] = p.split(':'); return [k, +v]; }));
@@ -223,7 +225,7 @@ export class LuzGlobal {
     this.mapa = mapa;
     this.renderer = renderer; this.scene = scene; this.mundo = mundo; this.passo = 0; this.pronto = false; this.forca = 0;
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.quad.frustumCulled = false; this.palco = new THREE.Scene(); this.palco.add(this.quad); this.cam = new THREE.OrthographicCamera();
-    this._limites(); this._direcoes(); this.apoio = []; scene.traverse((o) => { if (o.isDirectionalLight && o !== mundo.sun && !o.castShadow) this.apoio.push(o); }); this.reflexo = reflexoDoCeu(renderer, scene, this.par.cinza); this.acesas = this.par.indireto ? acende(scene, this.par.luzes) : 0;
+    this._limites(); this._direcoes(); this.apoio = []; scene.traverse((o) => { if (o.isDirectionalLight && o !== mundo.sun && !o.castShadow) this.apoio.push(o); }); this.reflexo = reflexoDoCeu(renderer, scene, this.par.cinza); this.relevos = deUrl().relevo === 0 || !this.par.indireto ? 0 : daRelevo(scene, mundo); this.acesas = this.par.indireto ? acende(scene, this.par.luzes) : 0;
     this.luz = new THREE.DirectionalLight(); this.luz.shadow.mapSize.set(1024, 1024); this.luz.shadow.bias = 0;
     this.atlas = new THREE.WebGLRenderTarget(NX * COLS, NZ * LINHAS * 3, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
     const cel = { uMin: { value: this.min }, uCel: { value: this.cel } };
@@ -246,7 +248,7 @@ export class LuzGlobal {
   }
 
   _direcoes() {
-    const { sun, hemi } = this.mundo, P = this.par = { sol: 4.2, ceu: 1.9, indireto: 1, rebote: 0.9, piso: 0.17, exposicao: 0.62, limiar: 2.2, penumbra: 0.012, ar: 0.02, brilho: 1, neblina: 0.5, fundo: 1, nevoa: 1, claro: 0.52, luzes: 2.2, cinza: 0.2, contraste: 1.28, cor: 1.22, tinta: 0.45, ...(LOOK[this.mapa]?.assado ? PROPRIA : null), ...POR_MAPA[this.mapa], ...this.ajuste, ...deUrl() }; P.arma ??= 1.43 / P.exposicao;
+    const { sun, hemi } = this.mundo, P = this.par = { sol: 4.2, ceu: 1.9, indireto: 1, rebote: 0.9, piso: 0.17, exposicao: 0.62, limiar: 2.2, penumbra: 0.012, ar: 0.02, brilho: 1, neblina: 0.5, fundo: 1, nevoa: 1, claro: 0.52, molhado: 0, mancha: 0.5, luzes: 2.2, cinza: 0.2, contraste: 1.28, cor: 1.22, tinta: 0.45, ...(LOOK[this.mapa]?.assado ? PROPRIA : null), ...POR_MAPA[this.mapa], ...this.ajuste, ...deUrl() }; P.arma ??= 1.43 / P.exposicao; parRelevo.molhado(P.molhado); parRelevo.mancha(P.mancha);
     this.sol = _v.copy(sun.position).sub(sun.target.position).normalize().clone();
     const cor = hemi ? hemi.color.toArray() : [0.8, 0.9, 1], chao = hemi ? hemi.groundColor.toArray() : [0.4, 0.36, 0.3], i = hemi ? hemi.intensity : 1;
     const le = leCeu(this.scene); this.temCeu = !!le;
@@ -357,6 +359,7 @@ export class LuzGlobal {
     const alvo = this.par.indireto ? Math.max(0.22, Math.min(1.25, this.claridadeEm(camera.getWorldPosition(_v)) ** 0.7)) : 1;
     this.mao = this.mao === undefined ? alvo : this.mao + (alvo - this.mao) * Math.min(1, dt * 5); _arma[3] = this.mao * this.par.arma;
   }
+  relevo(p) { for (const k in p) parRelevo[k]?.(p[k]); }
 
   refaz(par) { this.ajuste = { ...this.ajuste, ...par }; this._direcoes(); this.passo = 0; this.pronto = false; }
 

@@ -291,6 +291,7 @@ export function alvoDoPos(scene) {
   return cp ? { w: cp.renderTarget1.width, h: cp.renderTarget1.height, dpr: cp._dpr, amostras: cp.renderTarget2.samples, amostrasDosPasses: cp.renderTarget1.samples } : null;
 }
 const _composersDebug = new WeakMap();
+export const compositorDe = (scene) => _composersDebug.get(scene);
 
 const SSAO_SAMPLES_HIGH = 10;
 const SSAO_SAMPLES_MED = 6;
