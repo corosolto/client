@@ -88,7 +88,7 @@ export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm, ele
   poe(meioFio(canteiros, METROS['chao-guia']), chaoDe('guia'), 'hd-meio-fio').userData.nonSolidSurface = true;
   const terra = kit.material('terra', true).clone(); desfazer.push(() => terra.dispose()); Object.assign(terra, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
   poe(terraNaBeira(canteiros, naGrama, 1.2), terra, 'hd-terra').userData.nonSolidSurface = true;
-  const mato = capim(canteiros, naGrama, kit.material('folhagem')); root.add(mato.grupo); desfazer.push(mato.desfaz);
+  const mato = capim(canteiros, naGrama, kit.material('galho-fino')); root.add(mato.grupo); desfazer.push(mato.desfaz);
   const grades = gradil(por.limites.colisores, kit.material('aluminio')); root.add(grades); vestidos.add('limites'); desfazer.push(() => { grades.removeFromParent(); grades.geometry.dispose(); grades.dispose(); });
   planta('palmeira-imperial', ['-medio', '-medio', '-medio'], postosDasPalmeirasDoGramado(), 0);
   const serra = serraAoFundo(LOOK.praca_poderes_hd); root.add(serra.grupo); desfazer.push(serra.desfaz);
