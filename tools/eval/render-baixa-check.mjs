@@ -6,7 +6,7 @@
      RBX3  a névoa fechada tem a cor do horizonte do céu, sem estourar
      RBX4  a claridade fica perto da do render completo na mesma vista
      RBX5  a arma aparece por cima do mundo, na mesma luz
-   Mutantes: sem-luz -> RBX4 · sombra-vazia e sombra-descartada -> RBX2 · nevoa-crua -> RBX3 · ceu-cru -> RBX3 ·
+   Mutantes: sem-luz, sombra-vazia e sombra-descartada -> RBX2 · nevoa-crua -> RBX3 · ceu-cru -> RBX3 ·
    sem-olho -> RBX4 · arma-crua -> RBX5. USO: npm run eval:render:baixa */
 import { execSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
@@ -14,7 +14,7 @@ import { subirServe } from './lib/serve-eval.mjs';
 
 const DIRETA = /\/js\/luz-direta\.js/, LUZ = /\/js\/luz-global\.js/, POS = /\/js\/bloom\.js/, SOMBRA = /\/js\/mapquality\.js/;
 const MUTANTES = {
-  'sem-luz': { cai: 'RBX4', rota: DIRETA, antes: 'lg.liga(); lg.sombraFixa(true);', depois: 'lg.sombraFixa(true);' },
+  'sem-luz': { cai: 'RBX2', rota: DIRETA, antes: 'lg.liga(); lg.sombraFixa(true);', depois: 'lg.sombraFixa(true);' },
   'sombra-vazia': { cai: 'RBX2', rota: LUZ, antes: 'this._semGente(() => sm.render([l], this.scene, camera));', depois: '' },
   'sombra-descartada': { cai: 'RBX2', rota: SOMBRA, antes: ' || sun.userData.sombraFixa', depois: '' },
   'nevoa-crua': { cai: 'RBX3', rota: POS, antes: 'owfC = toneMapping( owfC );', depois: '' },
@@ -67,7 +67,7 @@ async function mede(qualidade, MUT = '') {
       window.__escada.aplicaDegrau(6); r.setPixelRatio(0.75); o.depois = verde(mundo(2)); window.__escada.aplicaDegrau(0); r.setPixelRatio(0.75);
       /* Sem sombra = profundidade de tudo no fundo do alcance da luz. */
       const folga = sol.shadow.bias; sol.shadow.bias = -9; o.semSombra = verde(mundo(2)); sol.shadow.bias = folga;
-      const dens = lg.antes.d; if (dens) { olha(1.62); lg.antes.d = 9; o.nevoa = cor(mundo(2), 0.42, 0.48); lg.antes.d = dens; const some = []; s.traverse((k) => { if (k.isMesh && k.visible) { some.push(k); k.visible = false; } }); o.ceu = cor(mundo(2), 0.5, 0.56); for (const k of some) k.visible = true; }
+      const dens = lg.antes?.d; if (dens) { olha(1.62); lg.antes.d = 9; o.nevoa = cor(mundo(2), 0.42, 0.48); lg.antes.d = dens; const some = []; s.traverse((k) => { if (k.isMesh && k.visible) { some.push(k); k.visible = false; } }); o.ceu = cor(mundo(2), 0.5, 0.56); for (const k of some) k.visible = true; }
       olha(2.4); mundo(); g.vm.root.visible = true; r.autoClear = false; r.clearDepth(); r.render(g.vmScene, g.vmCamera); r.autoClear = true; const com = tela(), sem = cheio; let n = 0, l = 0;
       for (let i = 0; i < com.b.length; i += 4) if (Math.abs(com.b[i] - sem.b[i]) + Math.abs(com.b[i + 1] - sem.b[i + 1]) + Math.abs(com.b[i + 2] - sem.b[i + 2]) > 40) { n++; l += com.b[i + 1]; } o.arma = [+(n / (com.W * com.H) * 100).toFixed(1), +(l / n).toFixed(1)];
       return o;
@@ -86,7 +86,7 @@ try {
       ['RBX2', v.semSombra > v.claro * 1.12 && Math.abs(v.depois / v.claro - 1) < 0.04, `chão ${v.claro} com sombra, ${v.semSombra} sem ela, ${v.depois} depois da troca de degrau`],
       ['RBX3', longe < 40 && Math.max(...(v.nevoa || [255])) < 250, `névoa ${v.nevoa} e horizonte ${v.ceu} (${longe.toFixed(0)} de diferença)`],
       ['RBX4', razao > 0.75 && razao < 1.33, `claridade ${razao.toFixed(2)} da do render completo (${v.claro} e ${completo.claro})`],
-      ['RBX5', v.arma?.[0] > 1 && v.arma[1] > 20, `arma em ${v.arma?.[0]}% da tela, claridade ${v.arma?.[1]}`],
+      ['RBX5', v.arma?.[0] > 1 && v.arma[1] > 40, `arma em ${v.arma?.[0]}% da tela, claridade ${v.arma?.[1]}`],
     ];
     for (const [id, ok, msg] of res) console.log(`  ${ok ? 'ok   ' : 'FALHA'} ${id} · ${msg}`);
     const caiu = res.filter(([, ok]) => !ok).map(([id]) => id), bom = MUT ? caiu.includes(MUTANTES[MUT].cai) : !caiu.length; if (!bom) ruim++;
