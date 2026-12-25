@@ -287,6 +287,9 @@ a regra do cano só vale para mirar e atirar.
   rumo à linha dos ombros, e a clavícula vem à frente junto, só o que falta para limpar. Mão e arma não saem do lugar. Depois
   a torção do braço se reparte entre ombro, cotovelo e punho: antes caía inteira no ombro, que murchava. A troca de arma
   herda a abertura do corpo velho. Régua: `npm run eval:bracocolete`.
+  Mirando, a clavícula do lado da coronha fica parada, senão a coronha afunda no ombro. Em quem tem o peito largo, a tabela
+  `PEITO` (`js/porte-encaixe.js`) leva a arma para o meio só na recarga. Quem ainda passa do corte está em `AINDA_ENTRA`, em
+  `tools/eval/porte-elenco-check.mjs`.
 - **Câmera de quem joga:** só no próprio corpo (`ctrl.proprio`) o braço direito abre alguns graus, para as
   costas não taparem a arma. Os outros jogadores não veem esse giro. Correndo, a Uzi e a M92 têm giro próprio (`CORRE`,
   em `porte-encaixe.js`): com o da AK elas ficavam atrás das costas. AL12 cobra os pixels na tela.
