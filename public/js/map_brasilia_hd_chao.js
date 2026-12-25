@@ -15,6 +15,9 @@ export function uvEmMetros(geo, metros, matriz = null) {
   geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
 }
 
+/* Onde a luz assada entra, ela troca isto por poeira de canto: `m` é a mancha larga do lugar. */
+export const CANTO = '/* canto */';
+
 /* Mancha larga por posição no mundo: quebra a repetição do ladrilho sem outra textura por material. */
 export function comMancha(mat, mancha, sujeira) {
   mat.onBeforeCompile = (sh) => {
@@ -23,7 +26,7 @@ export function comMancha(mat, mancha, sujeira) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vMundo; uniform sampler2D tMancha; uniform vec3 uSujeira;')
       .replace('#include <map_fragment>', `#include <map_fragment>
       { float m = 0.6 * texture2D(tMancha, vMundo / 23.0).r + 0.4 * texture2D(tMancha, mat2(0.7986, 0.6018, -0.6018, 0.7986) * vMundo / 8.7).r;
-        diffuseColor.rgb *= mix(uSujeira, vec3(1.0), clamp(m, 0.0, 1.0)); }`);
+        diffuseColor.rgb *= mix(uSujeira, vec3(1.0), clamp(m, 0.0, 1.0)); ${CANTO} }`);
   };
   mat.customProgramCacheKey = () => 'hd-chao-mancha';
   return mat;
