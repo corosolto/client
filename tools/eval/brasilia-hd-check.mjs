@@ -395,7 +395,7 @@ const relevo = relevos.map(([nome]) => kitNu.material(nome)); if (MUTANTE === 'r
 pegou.relevo = relevo.length > 20 && [...relevo, salas.pisoDo('respawn-stf')].every((m) => m.normalScale.x > 0 && m.normalScale.y < 0);
 const palco = new THREE.Group(), predio = new THREE.Group(), acesas = new Map(); for (const n of ['marmore', 'vidro-escuro']) predio.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ name: `hd-${n}` })));
 const noite = luzesDaNoite({ material: (n) => acesas.get(n) || acesas.set(n, new THREE.MeshStandardMaterial({ name: `hd-${n}` })).get(n) }, palco, { postes: [{ x: 0, z: 0, ang: 0 }], muros: [], alturaEm: () => 0 });
-noite.acende('congresso', predio); const [parede, janela] = predio.children.map((o) => compila(o.material).fragmentShader);
+const daPedra = predio.children[0].material; noite.acende('congresso', predio); const [parede, janela] = predio.children.map((o) => compila(o.material).fragmentShader);
 pegou.clarao = [vidro, compila(Object.assign(new THREE.MeshStandardMaterial(), { onBeforeCompile: semClarao }))].every((s) => /directSpecular = min\(/.test(s.fragmentShader));
 const muroDe3m = new THREE.BoxGeometry(4, 3, 1).translate(0, 1.5, 0); medeParede(muroDe3m, new THREE.Matrix4()); const velha = compila(comIdade(new THREE.MeshStandardMaterial(), null, 'marmore')), alturas = muroDe3m.attributes.idade;
 pegou.idade = /vIdade = idade;/.test(velha.vertexShader) && /uPlacas\.x > 0\.0/.test(velha.fragmentShader) && muroDe3m.attributes.position.array.every((_, k) => k % 3 !== 1 || (Math.abs(alturas.getX((k - 1) / 3) - (3 - muroDe3m.attributes.position.array[k])) < 1e-6 && alturas.getY((k - 1) / 3) === 3));
@@ -407,6 +407,8 @@ const estatua = new THREE.Group(); estatua.add(new THREE.Mesh(new THREE.BoxGeome
 const bronze = compila(estatua.children[0].material); pegou.refletor = /l = uRefletor\[k\]\.xyz - vNoMundo/.test(bronze.fragmentShader) && /uniform vec4 uRefletor\[3\]/.test(bronze.fragmentShader) && bronze.uniforms.uRefletor?.value.length === 3;
 const volumeCheio = { image: { data: new Uint8Array(4 * GRADE.nx * GRADE.ny * GRADE.nz).fill(255) } }, pedraNova = new THREE.Group(); pedraNova.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ name: 'hd-marmore' })));
 const ceuAssado = assaCeu(pedraNova, volumeCheio), comCeu = compila(pedraNova.children[0].material); pegou.ceuAssado = ceuAssado.total === 1 && /vNoCeu = \(modelMatrix/.test(comCeu.vertexShader) && /vec4 ceuEm\(vec3 p\)/.test(comCeu.fragmentShader) && /indirectDiffuse \*= mix\(uPisoDoCeu/.test(comCeu.fragmentShader);
+const deNoite = new THREE.Group(); for (const m of [daPedra, predio.children[0].material]) deNoite.add(new THREE.Mesh(new THREE.BoxGeometry(), m)); assaCeu(deNoite, volumeCheio);
+pegou.ceuDaNoite = compila(predio.children[0].material).fragmentShader.split('varying vec3 vNoCeu;').length === 2;
 pegou.lavagem = /\* uLuz \* lavado/.test(parede); pegou.janela = /\* acesa \*/.test(janela);
 cobra('C13', Object.values(pegou).every(Boolean), `remendos que não pegaram: ${Object.keys(pegou).filter((k) => !pegou[k]).join(', ') || 'nenhum'}`);
 

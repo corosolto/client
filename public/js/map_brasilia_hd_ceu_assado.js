@@ -28,7 +28,9 @@ const APLICA = `#include <aomap_fragment>
 function comCeuAssado(m, volume, piso) {
   const antes = m.onBeforeCompile, chave = Object.hasOwn(m, 'customProgramCacheKey') ? m.customProgramCacheKey() : m.name;
   m.onBeforeCompile = (s, r) => {
-    antes.call(m, s, r); s.uniforms.uCeuAssado = { value: volume }; s.uniforms.uPisoDoCeu = { value: piso };
+    /* À noite o material da fachada chama o da pedra, que já vem com a luz assada. */
+    antes.call(m, s, r); if (s.uniforms.uCeuAssado) return;
+    s.uniforms.uCeuAssado = { value: volume }; s.uniforms.uPisoDoCeu = { value: piso };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vNoCeu;').replace('#include <project_vertex>', VERTICE);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${LE}`).replace('#include <aomap_fragment>', APLICA);
   };
