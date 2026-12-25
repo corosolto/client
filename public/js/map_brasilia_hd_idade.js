@@ -1,18 +1,19 @@
 /* Idade da pedra: a chuva escorre do alto de cada parede, e a mancha larga tira o tom único das placas. */
 import * as THREE from 'three';
 
-export const PEDRA_VELHA = new Set(['marmore', 'concreto', 'concreto-forma']);
+export const PEDRA_VELHA = new Set(['marmore', 'concreto', 'concreto-forma', 'granito-claro']);
 
-/* Por vértice: metros até o alto da parede e altura dela, juntando o que está no mesmo prumo. */
+/* Por vértice: metros até o alto da parede, altura dela e se ela pisa no chão, juntando o que está no mesmo prumo. */
+const NO_CHAO = 1.4;
 export function medeParede(geo, matriz) {
-  const p = geo.attributes.position, v = new THREE.Vector3(), prumos = new Map(), dono = new Array(p.count), alt = new Float32Array(p.count), idade = new Float32Array(p.count * 2);
+  const p = geo.attributes.position, v = new THREE.Vector3(), prumos = new Map(), dono = new Array(p.count), alt = new Float32Array(p.count), idade = new Float32Array(p.count * 3);
   for (let k = 0; k < p.count; k++) {
     v.fromBufferAttribute(p, k).applyMatrix4(matriz);
     const chave = `${Math.round(v.x * 10)},${Math.round(v.z * 10)}`, q = prumos.get(chave) || { alto: -Infinity, baixo: Infinity };
     q.alto = Math.max(q.alto, v.y); q.baixo = Math.min(q.baixo, v.y); prumos.set(chave, q); dono[k] = q; alt[k] = v.y;
   }
-  for (let k = 0; k < p.count; k++) { idade[2 * k] = dono[k].alto - alt[k]; idade[2 * k + 1] = dono[k].alto - dono[k].baixo; }
-  geo.setAttribute('idade', new THREE.BufferAttribute(idade, 2));
+  for (let k = 0; k < p.count; k++) idade.set([dono[k].alto - alt[k], dono[k].alto - dono[k].baixo, dono[k].baixo < NO_CHAO ? 1 : 0], 3 * k);
+  geo.setAttribute('idade', new THREE.BufferAttribute(idade, 3));
 }
 
 /* Placas por ladrilho da textura de cada pedra. De longe o mipmap apaga a junta; aqui ela mantém a largura de 4 cm coberta por pixel. */
@@ -29,19 +30,21 @@ const GASTA = `#include <map_fragment>
     diffuseColor.rgb *= 1.0 - 0.6 * max(c.x * 0.6, c.y) * smoothstep(0.008, 0.03, max(passo.x, passo.y));
   }
   #endif
-  diffuseColor.rgb *= mix(vec3(1.0), vec3(0.45, 0.46, 0.46), clamp(parede * sujo, 0.0, 0.85)) * (1.0 + 0.2 * (larga - 0.69)); }`;
+  diffuseColor.rgb *= mix(vec3(1.0), vec3(0.45, 0.46, 0.46), clamp(parede * sujo, 0.0, 0.85)) * (1.0 + 0.2 * (larga - 0.69));
+  float pe = vIdade.y - vIdade.x, barro = exp(-pe / (0.1 + 0.7 * (1.0 - fino))) * smoothstep(0.25, 0.5, vIdade.y) * vIdade.z * (0.7 + 0.3 * risco);
+  diffuseColor.rgb *= mix(vec3(1.0), vec3(0.5, 0.38, 0.26), clamp(parede * barro, 0.0, 0.85)); }`;
 
 export function comIdade(m, mancha, pedra) {
   const [u, v] = PLACAS[pedra] || [0, 0];
   m.onBeforeCompile = (s) => {
     s.uniforms.tMancha = { value: mancha }; s.uniforms.uPlacas = { value: new THREE.Vector3(u, v, MEDIA[pedra] || 1) };
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 idade; varying vec2 vIdade; varying vec3 vPedra;').replace('#include <project_vertex>', `#include <project_vertex>
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 idade; varying vec3 vIdade; varying vec3 vPedra;').replace('#include <project_vertex>', `#include <project_vertex>
 vec4 naPedra = vec4(transformed, 1.0);
 #ifdef USE_INSTANCING
 naPedra = instanceMatrix * naPedra;
 #endif
 vPedra = (modelMatrix * naPedra).xyz; vIdade = idade;`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vIdade; varying vec3 vPedra; uniform sampler2D tMancha; uniform vec3 uPlacas;').replace('#include <map_fragment>', GASTA);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vIdade; varying vec3 vPedra; uniform sampler2D tMancha; uniform vec3 uPlacas;').replace('#include <map_fragment>', GASTA);
   };
   m.customProgramCacheKey = () => 'hd-pedra-velha'; return m;
 }
