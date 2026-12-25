@@ -240,6 +240,9 @@ Antes o corpo era refeito com a arma nova no mesmo quadro: a velha sumia na fren
 - **Refazer:** só então o corpo nasce com a arma nova, na pose em que o velho foi visto e com a passada dele. Enquanto a mão
   está vazia (`ALCANCA`) ele assenta: sem cruzar clipe e sem rampa do porte.
 - **Sacar:** a mão sai do lugar da arma nova já com ela e chega à pose quando `drawUntil` libera o tiro.
+  A mão da frente, vazia, vai direto para a arma: passar pelo lugar dela era uma volta que só aparecia em braço comprido.
+- **Braço aberto:** quem só tem porte na arma longa troca para a pistola ou a faca com o cotovelo ainda aberto por
+  `porte-braco.js`. O corpo novo herda essa camada e a fecha em 0,15 s; sem ela o cotovelo pulava até 24 cm num quadro.
 - **Lugares:** dois quadros do clipe `draw_rifle` de `extras.glb`. O gesto inteiro não serve: dura mais que o saque do jogo.
   O clipe é do esqueleto de `mst.glb`. Nos políticos e em quase toda skin a clavícula nasceu rolada (87 a 174°), e o braço dava
   a volta por cima da cabeça; neles o lugar leva o rolo do próprio corpo.
@@ -284,6 +287,9 @@ a regra do cano só vale para mirar e atirar.
   rumo à linha dos ombros, e a clavícula vem à frente junto, só o que falta para limpar. Mão e arma não saem do lugar. Depois
   a torção do braço se reparte entre ombro, cotovelo e punho: antes caía inteira no ombro, que murchava. A troca de arma
   herda a abertura do corpo velho. Régua: `npm run eval:bracocolete`.
+  Mirando, a clavícula do lado da coronha fica parada, senão a coronha afunda no ombro. Em quem tem o peito largo, a tabela
+  `PEITO` (`js/porte-encaixe.js`) leva a arma para o meio só na recarga. Quem ainda passa do corte está em `AINDA_ENTRA`, em
+  `tools/eval/porte-elenco-check.mjs`.
 - **Câmera de quem joga:** só no próprio corpo (`ctrl.proprio`) o braço direito abre alguns graus, para as
   costas não taparem a arma. Os outros jogadores não veem esse giro. Correndo, a Uzi e a M92 têm giro próprio (`CORRE`,
   em `porte-encaixe.js`): com o da AK elas ficavam atrás das costas. AL12 cobra os pixels na tela.

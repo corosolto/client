@@ -1,4 +1,4 @@
-/* Só mandrake sem skin, com a AK e as armas de luneta: a arma segue a mão do clipe e a regra do cano fica para mirar. ?porte=0 volta à postura antiga.
+/* Quem está em ELENCO, com arma longa; pistola, faca, granada e dedos fechados são só do mandrake sem skin: a arma segue a mão do clipe e a regra do cano fica para mirar. ?porte=0 volta à postura antiga.
    Passos: 1 é a arma na mão, e sem ele nada liga; 2 clipes, 3 mão fechada e 4 pente somam por cima.
    `t` estende ao elenco e às armas longas com os números do mandrake e da AK, sem ajuste: serve para medir. */
 import * as THREE from 'three';
@@ -13,8 +13,11 @@ const PASSOS = qp.get('porte') ?? '1234';
 const TODOS = PASSOS.includes('t');
 export const liga = (n) => PASSOS.includes(String(n));
 export const PORTE_NA_URL = liga(1);
-export const temPorte = (id) => PORTE_NA_URL && (TODOS || id === 'mandrake');
-export const porteLigado = (def, skin, arma) => PORTE_NA_URL && !ONE_HANDED.has(arma) && (TODOS || (!skin && def.id === 'mandrake'));
+// personagem, ou personagem/skin: cada um medido em porte-elenco-check.mjs
+export const ELENCO = new Set('esquerdomacho sindicato mst doutora mistico caminhoneiro sertanejo coach farialimer hipster ancap bonzo palhacomal jozo adjim titica padati cadequinha emo metaleiro punk skatista clubber reggae pagodeiro mandrake raul oakley criarj chave trapfunk fluxo ostentacao mariabonita lampiao boto curupira saci caipora barbudo capitao dama professor senador ministro deputado juiz julia-zanatta capitao-caveira teletreco-sinal-fraco assombracao-lanhouse dracula boneca-da-cristaleira satanista-talkshow bicho-do-bueiro sorridente-onibus padre-parapsicologo teletreco-fora-do-ar pm-arrego roqueiro-mistico-70 profeta-auditorio prata dom-pedro-i tiradentes corisco barbudo/lula-drip capitao/bolsonaro-drip dama/janja julia-zanatta/michelle-bolsonaro capitao/bolsonaro-cyborg juiz/aljuiz-toga-mandrake barbudo/lula-mandrake capitao/bolsonaro-mandrake julia-zanatta/michelle-mandrake lampiao/lampiao-cyborg mariabonita/mariabonita-cyborg emo/emo-cyborg curupira/curupira-cyborg zumbi blackmetal bandeirante bombado rapper funkraiz padata lobisomem proerd marina-silva chupa-cabra teletreco-antenao teletreco-chiadinho muro-de-caco coelho-pascoa-shopping nanica vlad senador/senador-drip barbudo/lula-cyborg senador/zero-um-mandrake mandrake/mandrake-cyborg lobisomem/lobisomem-cyborg'.split(' '));
+const COM_SKIN = new Set([...ELENCO].map((x) => x.split('/')[0]));
+export const temPorte = (id) => PORTE_NA_URL && (TODOS || COM_SKIN.has(id));
+export const porteLigado = (def, skin, arma) => PORTE_NA_URL && !ONE_HANDED.has(arma) && (TODOS || ELENCO.has(skin ? `${def.id}/${def.skinId}` : def.id));
 export const porteCurtoLigado = (def, skin, arma) => PORTE_NA_URL && !skin && def.id === 'mandrake' && (arma === 'pistol' || arma === 'knife');
 
 export const MIRA_ENTRA_S = (parseFloat(qp.get('mirams')) || 50) / 1000;   // cano no alvo depois do tiro
@@ -32,10 +35,13 @@ const OLHO_NA_MIRA = -8;        // graus: quanto o rosto desce sobre a coronha (
 const TRONCO_ACIMA = ['Spine02', 'Spine01', 'Spine', 'neck', 'Head', 'LeftShoulder', 'LeftArm', 'LeftForeArm', 'LeftHand', 'RightShoulder', 'RightArm', 'RightForeArm', 'RightHand'];
 
 const PALMA_NO_PUNHO = new THREE.Vector3(-2.824, 9.694, 2.912);   // cm: onde o meio do punho encosta na mão fechada
+const PUNHO_NA_PALMA = new THREE.Vector3(-0.5, -1, 2.8);   // cm, a partir do meio da palma de quem não fecha os dedos
 const PUNHO = new THREE.Vector3(0.0095, -0.004, -0.066);   // meio do punho da AK: a origem da arma cai no guarda-mato, 7 cm à frente
 
 const PALMA_NA_GUARDA = new THREE.Vector3(1.2, 8.0, 0.4);   // cm no osso da mão: o ponto que o IK leva ao apoio da tabela gerada
 const CRUZA = 20 * Math.PI / 180;   // dedos por baixo da arma, inclinados para a frente: pulso em 9° a 41°, como no clipe
+// metros: na pose de mira a coronha para à frente do ombro na medida do braço (118 corpos, erro de 0,7 mm); fora de 1 a 6 cm, o braço leva a arma até lá
+const faltaDoBraco = (braco) => { const coronha = 0.372 * braco - 0.168; return Math.max(0.01, Math.min(0.06, coronha)) - coronha; };
 const MAO_NA_GUARDA = (() => { const Q = () => new THREE.Quaternion(), E = (x, y, z) => new THREE.Vector3(x, y, z), base = Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(E(0, 0, -1), E(-1, 0, 0), E(0, 1, 0)));
   return Q().setFromAxisAngle(E(0, 1, 0), CRUZA).multiply(base); })();
 
@@ -46,11 +52,11 @@ const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE
 
 export class Porte3P {
   /* `fontes()` devolve os clipes de referência e o repouso deles; `adapta(nome, clipes, ref)` retarga para este corpo. */
-  constructor(ctrl, { arma, vitrine, fontes, adapta, perna, encaixe = null }) {
+  constructor(ctrl, { arma, vitrine, fontes, adapta, perna, encaixe = null, folga = 0, rosto = null, ergue = 0, peito = null, palma = null, dedos = true }) {
     this.ctrl = ctrl; this.arma = arma; this.baixa = vitrine ? 'vitrine' : 'idle_baixo'; this.adapta = adapta; this.perna = perna; this.refSprint = SPRINT_REF; this.pronto = false;
     this._desdeTiro = Infinity; this.k = 1; this._de = 1; this._para = 1; this._t = 0; this._dur = MIRA_ENTRA_S;
     this._mira = false; this._camada = null; this._deMira = null; this._emPe = 0; this._mao = {}; this.kRecarga = 0; this.kEsq = 0; this.kMira = 0;
-    this.encaixe = encaixe; this.nivel = nivelDoRosto(ctrl); this.olhar = 0;   // até o pacote chegar, tudo é o de hoje
+    this.encaixe = encaixe; this.folga = folga; this.doPeito = [encaixe?.recarga, peito].reduce((a, b) => (b && !(a?.lengthSq() > b.lengthSq()) ? b : a), null); this.rosto = rosto; this.ergue = ergue; this.palma = palma; this.dedos = dedos; this.nivel = nivelDoRosto(ctrl); this.olhar = 0;   // até o pacote chegar, tudo é o de hoje
     void fontes().then((porte) => this._instala(porte)).catch((e) => { this.erro = e; });
   }
 
@@ -62,6 +68,7 @@ export class Porte3P {
     const t = ctrl.tpMount;
     this.pegada = poseAbsoluta(porte.clips.idle_mira, porte.ref, 'RightHand', 0.5).invert().multiply(t.carry).multiply(NIVELA);
     t.segue = this;
+    if (t.rArm && t.rFore) this.falta = faltaDoBraco(t.rArm.getWorldPosition(_v).distanceTo(t.rFore.getWorldPosition(_v2)) + _v2.distanceTo(t.handBone.getWorldPosition(_v)));
     this.refSprint = SPRINT_REF * this.perna(porte.ref);
     if (liga(2)) for (const nome of ['sprint_rifle', this.baixa, 'idle_mira']) {
       const clip = this.adapta(nome, porte.clips, porte.ref);
@@ -146,7 +153,7 @@ export class Porte3P {
     this._braco = Math.min(this.k, (this._braco ?? 1) + dt / BRACO_ENTRA_S);
     const mirando = this.kMira = this._deMira ? freia(this._braco, 2) * suave(this._emPe) : 0;
     if (mirando > 0.004) this._veste(this._deMira, this._relogio % this._deMira.dur, mirando);
-    this.olhar = this.pronto ? this.nivel + OLHO_NA_MIRA * G * mirando : 0; this._forma('gatilho', this.k);
+    this.olhar = this.pronto ? this.nivel + (OLHO_NA_MIRA * G + this.ergue) * mirando : 0; this._forma('gatilho', this.k);
     this.pente?.passa(dt);
     if (!this.recarregando) { if (this._tocou) { this._tocou = false; c._reloadClip = false; this.pente?.poe(false, false); } this._mostra(); this._encosta(); return; }
     this._tocou = true; c._reloadClip = true;
@@ -159,12 +166,15 @@ export class Porte3P {
     this._mostra(); this._encosta();
   }
 
-  // arma que não é a AK do clipe: leva a mão do gatilho para o encaixe dela (porte-encaixe.js), sem girar a mão
+  // arma que não é a AK do clipe, ou braço de outro tamanho: leva a mão do gatilho ao encaixe (porte-encaixe.js), sem girar a mão
   _encosta() {
-    const t = this.ctrl.tpMount; if (!this.encaixe || !this._apoio || !t.rArm || !t.rFore) return;
+    const t = this.ctrl.tpMount; if (!(this.encaixe || this.falta || this.folga || this.doPeito || this.rosto || this.palma) || !this._apoio || !t.rArm || !t.rFore) return;
     const mao = t.handBone; mao.updateWorldMatrix(true, false); mao.getWorldQuaternion(_giro);
-    _alvo.copy(this.encaixe.sempre).addScaledVector(this.encaixe.mira, this.kMira).applyQuaternion(_q.copy(_giro).multiply(this.pegada)).add(mao.getWorldPosition(_v))
-      .addScaledVector(_v.copy(this.encaixe.recarga).applyQuaternion(this.ctrl.group.getWorldQuaternion(_q)), this.kRecarga);
+    _alvo.set(0, 0, this.falta * this.kMira); if (this.rosto) _alvo.addScaledVector(this.rosto, this.kMira); if (this.encaixe) _alvo.add(this.encaixe.sempre).addScaledVector(this.encaixe.mira, this.kMira);
+    _alvo.applyQuaternion(_q.copy(_giro).multiply(this.pegada)).add(mao.getWorldPosition(_v));
+    if (this.doPeito) _alvo.addScaledVector(_v.copy(this.doPeito).applyQuaternion(this.ctrl.group.getWorldQuaternion(_q)), this.kRecarga);
+    if (this.palma) _alvo.sub(_v.copy(this.palma).multiplyScalar(this._apoio.escala).applyQuaternion(_giro));
+    if (this.folga) _alvo.add(_v.set(0, 0, this.folga * (1 - this.k)).applyQuaternion(this.ctrl.group.getWorldQuaternion(_q)));
     alcanca([t.rArm, t.rFore, mao], _alvo, _giro, this.ctrl); this.ctrl._tpFrontPoseAtiva = true;
   }
 
@@ -241,11 +251,13 @@ export class Porte3P {
     const { ctrl } = this;
     ctrl.model.traverse((o) => { if (o.isSkinnedMesh && !this.malha) this.malha = o; });
     if (!this.malha) return;
-    morfaMaos(this.malha);
-    this.malha.morphTargetInfluences.fill(1); this._forma('gatilho', 0); this._forma('pente_Left', 0);
+    if (this.dedos) { morfaMaos(this.malha); this.malha.morphTargetInfluences.fill(1); this._forma('gatilho', 0); this._forma('pente_Left', 0); }
     // o meio do punho vai para dentro da mão fechada; a origem da arma está no guarda-mato
     const t = ctrl.tpMount, gun = ctrl.ikL.gun, cm = 100 * new THREE.Vector3().setFromMatrixScale(t.handBone.matrixWorld).x;
-    t.palmLocal.copy(PALMA_NO_PUNHO).divideScalar(cm); t.mount.position.copy(t.palmLocal);
+    t.palmLocal.copy(PALMA_NO_PUNHO).divideScalar(cm);
+    // dedo aberto: o punho encosta no meio da palma deste corpo; `_encosta` leva a mão até a arma, que não sai do lugar
+    if (this.palma) { this.palma = PUNHO_NA_PALMA.clone().divideScalar(cm).add(this.palma).sub(t.palmLocal); t.palmLocal.add(this.palma); }
+    t.mount.position.copy(t.palmLocal);
     gun.position.copy(this.encaixe?.punho || PUNHO).negate();
     ctrl.ikL.endOffset.copy(PALMA_NA_GUARDA).divideScalar(cm);
     this._apoio = { escala: cm / 100 };

@@ -92,7 +92,7 @@ export class Troca3P {
     const { coldre, costas } = this.lugar, meu = ONE_HANDED.has(c.weaponId) ? coldre : costas, guarda = Math.max(alcance(this.k), p?.peso || 0), ida = s?.alcanca ? alcance(s.t / s.alcanca) : 0, volta = s ? alcance((s.t - s.alcanca) / s.dur) : 1, resto = s ? alcance(s.t / Math.max(PERNA_S, s.dur)) : 1;
     for (const { osso, vivo, visto, braco } of this.ossos) {
       const q = osso.quaternion, de = s?.de.get(osso.name);
-      if (de) { q.copy(de); if (braco) q.slerp(meu.get(osso.name), ida); q.slerp(vivo, braco ? volta : resto); }
+      if (de) { q.copy(de); if (braco && !osso.name.startsWith('Left')) q.slerp(meu.get(osso.name), ida); q.slerp(vivo, braco ? volta : resto); }
       if (braco && guarda) q.slerp(_q.copy(meu.get(osso.name)).slerp(coldre.get(osso.name), p?.cinto || 0), guarda);
       visto.copy(q);
     }

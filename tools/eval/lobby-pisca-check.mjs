@@ -21,7 +21,7 @@ if (process.argv.includes('--self-test')) {
   }
   process.exit(ruins ? 1 : 0);
 }
-const CORTE_CM = 0.5, CORPOS = ['mandrake', 'raul', 'barbudo', 'hipster', 'bonzo', 'padati', 'lobisomem'], ARMAS = ['ak', 'awp', 'pistol'];
+const CORTE_CM = 0.5, CORPOS = ['mandrake', 'raul', 'barbudo', 'hipster', 'bonzo', 'padati', 'lobisomem', 'rapper'], ARMAS = ['ak', 'awp', 'pistol'];
 const { createCharacterRuntime } = await imp('tools/eval/character-model-node.mjs'), { characterAssets } = await imp('tools/eval/character-assets-node.mjs');
 await imp('tools/eval/harness.mjs'); const { GLTFLoader } = await imp('public/vendor/addons/loaders/GLTFLoader.js');
 globalThis.location.search = '';
