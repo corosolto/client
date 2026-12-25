@@ -354,7 +354,7 @@ test('hover and click share the in-flight GLB and wait for the shared idle clip'
   const preload = vm.runInNewContext('let _clips, _sharedClipsRequest;\n'
     + glbRaw.slice(start, end).replace('export ', '') + '\npreloadCharacterAssets', {
     ANIM_DIR:'shared', STATES:['idle'], OPT_STATES:[], GLB_CHARS:new Set(['barbudo']),
-    _base:new Map(), _bodyOrigins:new WeakMap(), _clipsByChar:{},
+    _base:new Map(), _bodyOrigins:new WeakMap(), _clipsByChar:{}, temPorte:()=>false,
     preloadWeapons:async ids=>{weapons.push(ids);}, characterRelease:()=>null, assetUrl:id=>id, revDe:()=>null,
     animIndex:async()=>({clipes:{}}),
     loadGLB:url=>{loads.push(url);return url==='shared.glb'?animations:body;},

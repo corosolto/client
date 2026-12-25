@@ -26,6 +26,7 @@ const mutations = {
   'emote-local-vaza': ['emote: emoteDeRede(this.net, this.game._emoteAtual),', 'emote: this.game._emoteAtual || null,'],
   'estado-antigo': ['if (estadoNovo) {', 'if (true) {'],
   'pausa-para-emote': ['emote: emoteDeRede(this.net, game._emoteAtual),', 'emote: null,'],
+  'mira-escondida': ['b.mesh.ctrl.miraDesconhecida = true;', ''],
   'pausa-local-vaza': ['emote: emoteDeRede(this.net, game._emoteAtual),', 'emote: game._emoteAtual || null,'],
 };
 assert(!mutant || mutations[mutant], 'mutante conhecido');
@@ -100,6 +101,9 @@ try {
     { clip: b.mesh.ctrl.curName, queda: standingY - headY() });
   send({ crouch: false }); frames(15);
   check('R3P1b', b.mesh.ctrl.curName === 'idle' && !b.mesh.ctrl.crouch);
+
+  // sem a mira no snapshot, o corpo remoto avisa que não sabe, e a postura mantém a arma erguida (PT39)
+  check('R3P21', b.mesh.ctrl.miraDesconhecida === true);
 
   send({ reloadIn: 2 }); frames(12);
   const reloadTime = b.mesh.ctrl._reloadT, reloadWeight = b.mesh.ctrl.reloadK;

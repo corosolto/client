@@ -159,7 +159,10 @@ for (const caso of CASOS) {
       .multiply(gun.getWorldQuaternion(new THREE.Quaternion()));
 
     // Referência: porte de JOGO, pose assentada (o que select-mount e o jogo validam).
+    // a postura entra logo depois de montar: o laço de baixo não devolve a vez, então espera antes de medir
+    const pronto = async (ctrl) => { for (let i = 0; i < 200 && ctrl.porte && !ctrl.porte.pronto; i++) await new Promise((ok) => setTimeout(ok, 10)); };
     const ref = G.buildCharacterModel(def, { weaponId: wid, weaponSkinId: wskin });
+    await pronto(ref.ctrl);
     const sref = new THREE.Scene(); sref.add(ref.group);
     for (let i = 0; i < 60; i++) ref.ctrl.update(1 / 60, 0, false, 0);
     sref.updateMatrixWorld(true);
@@ -182,6 +185,7 @@ for (const caso of CASOS) {
 
     // Preview do lobby, como o pvSetChar monta e o loop do menu anima.
     const m = G.buildCharacterModel(def, { weaponId: wid, weaponSkinId: wskin, preview: true });
+    await pronto(m.ctrl);
     const scene = new THREE.Scene(); scene.add(m.group);
     m.group.rotation.y = -0.4;
     const { gun, hand } = achar(m);

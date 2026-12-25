@@ -1,4 +1,4 @@
-/* Câmera de 3ª pessoa (modo `third`) com o corpo inteiro à esquerda da cruz: ?camera3p=2, desligada por padrão.
+/* Câmera de 3ª pessoa (modo `third`) com o corpo inteiro à esquerda da cruz. ?camera3p=0 volta à antiga.
    Os números, a referência medida e o que ela não mexe estão em docs/CAMERA-3P.md; a régua é eval:camera3p. */
 import * as THREE from 'three';
 import { WEAPONS } from './data/weapons.js';
@@ -19,7 +19,7 @@ const SEM_LADO_ALTO = 0.36;     // sem espaço para o ombro a câmera olha por c
 const VOLTA = 8, DEGRAU = 14, PASSADA = 6;   // 1/s
 const LENTE = [[0, 0], [0.12, 0], [-0.12, 0], [0, 0.1], [0, -0.1]];
 
-export const camera3pNova = () => (new URLSearchParams(globalThis.location?.search || '').get('camera3p') === '2' ? new Camera3P() : null);
+export const camera3pNova = () => (new URLSearchParams(globalThis.location?.search || '').get('camera3p') === '0' ? null : new Camera3P());
 const mistura = (a, b, k) => a + (b - a) * k, suave = (x) => x * x * (3 - 2 * x), chega = (taxa, dt) => 1 - Math.exp(-taxa * dt);
 
 export class Camera3P {

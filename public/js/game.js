@@ -815,7 +815,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     // docs/RIG-PEGA-ARMA.md.
     this.camView = ['first', 'third', 'shoulder'].includes(settings.camView) ? settings.camView : 'first';
     this.playerTP = null;
-    this.camera3p = camera3p;   // ?camera3p=2, montada por quem abre a partida; null é a câmera de sempre
+    this.camera3p = camera3p;   // montada por quem abre a partida; null (?camera3p=0) é a câmera antiga
     this.emoteOpen = false; this.emoteCam = null; this._emoteMod = null; this._emoteAtual = null;
     this._tpWeapon = null;
     this._tpDead = false;
@@ -4829,6 +4829,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     const skinTP = QS.get('skin3p') === '0' ? null : (w === 'knife' ? (this.playerKnifeSkinId || null) : (this.playerWeaponSkins?.[w] || null));
     const gloveId = gloveSkinStyle(this.playerGloveId)?.id || null;
     const weaponChanged = this.playerTP && (this._tpWeapon !== w || this._tpDefId !== def.id || this._tpSkinId !== (def.skinId || null) || this._tpEyewearId !== (def.eyewearId || null) || this._tpArmaSkin !== skinTP);
+    if (weaponChanged && this._tpDefId === def.id && !this._tpDead && this.playerTP.group.visible && this.playerTP.ctrl?.guardaArma?.(perfilArma(w).saque)) return;
     const wantUpgrade = this.playerTP && !this.playerTP.isGLB && hasModel(def.id, def.skinId);
     const gloveHandle = this.playerTP?.isGLB && !weaponChanged ? this.playerTP.gloveHandle : getGloveHandle(def.id, def.skinId);
     const gloveKey = gloveHandle?.key || null;
@@ -4881,7 +4882,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
       this.scene.remove(this.playerTP.group);
       if (!this.playerTP.isGLB) this.playerTP.group.traverse(o => { if (o.geometry) o.geometry.dispose(); });
     }
-    const tp = glb || buildCharacter(def);
+    const tp = glb || buildCharacter(def), velho = this.playerTP;
     tp.selfMeshes = [];
     tp.group.traverse(o => {
       o.userData.noHit = true;
@@ -4895,7 +4896,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
       tp.ctrl.granadaDe = (tipo) => this._grenTemplates[tipo];
       tp.ctrl.aoPendurar = (g) => g.traverse((o) => { o.userData.selfBody = true; if (o.isMesh) tp.selfMeshes.push({ object: o, visible: true }); });
     }
-    if (weaponChanged) tp.ctrl?.draw?.();
+    if (weaponChanged) tp.ctrl?.draw?.(velho.ctrl, perfilArma(w).saque);
     this._tpGloveId = gloveId;
     this._tpGloveReady = gloveReady;
     this._tpGloveKey = tp.gloveHandle?.key || null;
@@ -4920,6 +4921,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
       tp.ctrl.setMantle?.(p.mantle ? p.mantleF : null);
       tp.ctrl.setAr?.(p.grounded === false);
       tp.ctrl.aimPitch = p.pitch;
+      tp.ctrl.mirando = p.scoped;
       tp.ctrl.granada?.(p.nade);
       tp.ctrl.proprio = true;   // braço mais aberto só aqui: as costas tapavam a arma (PT24)
       const back = -(p.vel.x * Math.sin(p.yaw) + p.vel.z * Math.cos(p.yaw)) < -0.25;
@@ -4954,6 +4956,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     this._emoteCamK = (this._emoteCamK || 0) + ((this._emoteAtual ? 1 : 0) - (this._emoteCamK || 0)) * Math.min(1, dt * 5);
     const danca = this._emoteCamK;
     if (this.camera3p && !shoulder) { this.camera3p.enquadra(this, dt, { eye, anchor, fwd, right, ads, orbita: orbitBlend, danca }); return; }
+    const longe = shoulder && WEAPONS[p.weapon]?.scope ? 1 - ads * ads * (3 - 2 * ads) : 1;   // 0 = na luneta, com a câmera no olho
     const TP_DIST = (shoulder ? 0.85 : 1.7) + 0.35 * rebornHip
       + (shoulder ? 0.30 : 0.50) * ads + (shoulder ? 0.85 : 0) * orbitBlend + 1.5 * danca;
     const TP_UP = shoulder ? 0.10 : 0.18 - 0.14 * rebornHip;
@@ -4961,8 +4964,8 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     const eyePos = this._tpEyePos || (this._tpEyePos = new THREE.Vector3());
     if (anchor) eyePos.copy(anchor);
     else eyePos.set(p.pos.x, p.pos.y + eye, p.pos.z);
-    cam.position.copy(eyePos).addScaledVector(fwd, -TP_DIST).addScaledVector(right, TP_SIDE * (this._tpShoulderSide || 1));
-    cam.position.y += TP_UP - 0.45 * orbitBlend + 0.35 * danca;
+    cam.position.copy(eyePos).addScaledVector(fwd, -TP_DIST * longe).addScaledVector(right, TP_SIDE * longe * (this._tpShoulderSide || 1));
+    cam.position.y += (TP_UP - 0.45 * orbitBlend + 0.35 * danca) * longe;
     const gy = this.world.groundHeightAt(cam.position.x, cam.position.z, cam.position.y) + 0.2;
     if (cam.position.y < gy) cam.position.y = gy;   // não atravessa o chão
     /* OCLUSÃO DO BOOM: câmera de 3ª pessoa não entra em prop atrás do jogador (relato
@@ -5026,7 +5029,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     }
     // Dentro da cápsula local não existe enquadramento útil: oculta só as malhas próprias
     // até o boom recuperar, sem afetar o rig, a arma dos demais ou a silhueta à distância.
-    const selfOccluded = (this._tpBoomClear ?? boomLen) < 0.38 + cam.near;
+    const selfOccluded = Math.min(boomLen, this._tpBoomClear ?? boomLen) < 0.38 + cam.near;
     if (selfOccluded) {
       for (const item of tp.selfMeshes) item.object.visible = false;
     } else if (tp.selfOccluded) {
@@ -6045,13 +6048,14 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     if (!bot || !bot.def || !WEAPONS[weapon]) return false;
     bot.weapon = weapon;
     if (bot._meshWeapon === weapon) return false;
-    const old = bot.mesh, oldGroup = old?.group;
+    const old = bot.mesh, oldGroup = old?.group, { saque } = perfilArma(weapon);
+    if (bot._remote && bot._meshWeapon && bot.alive && oldGroup?.visible && old.ctrl?.guardaArma?.(saque)) return false;
     const veste = this._defNoLado(bot.def, bot.team);
     const next = buildCharacterModel(veste, { weaponId: weapon }) || buildCharacter(veste);
     if (!next?.group) return false;
     if (oldGroup) {
       next.group.position.copy(oldGroup.position);
-      next.group.quaternion.copy(oldGroup.quaternion);
+      next.group.rotation.copy(oldGroup.rotation);   // pelo quaternion, yaw além de 90° voltava como 0 e o quadril girava
       next.group.scale.copy(oldGroup.scale);
       next.group.visible = oldGroup.visible;
       this.scene.remove(oldGroup);
@@ -6061,7 +6065,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     next.group.traverse((o) => { o.userData.botOwner = bot; });
     this.scene.add(next.group);
     bot.mesh = next;
-    if (oldGroup) next.ctrl?.draw?.();
+    if (oldGroup) next.ctrl?.draw?.(old.ctrl, saque);
     bot._meshWeapon = weapon;
     return true;
   }

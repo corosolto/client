@@ -229,9 +229,27 @@ O dono viu o personagem do lobby piscar. Gravando 720 quadros do lobby na placa 
 dobrado: a arma saltava de 5 a 20 cm por um quadro e voltava. A 120 Hz o trecho parado cobre mais quadros e o salto cresce.
 Agora a vitrine devolve braços e mão à pose do clipe antes do mixer. Vale para todo o elenco. Régua: `npm run eval:lobbypisca`.
 
-### Arma presa na mão (24/12), só mandrake com AK, atrás de `?porte=1234`
+### Troca de arma (24/12), elenco inteiro
 
-Sem a chave, a mão do clipe e a arma são dois donos: o jogo aponta o cano por regra e o braço
+Antes o corpo era refeito com a arma nova no mesmo quadro: a velha sumia na frente do peito e as mãos saltavam. Agora
+`js/troca3p.js` é uma camada por cima da pose pronta, e a arma vai junto porque é filha do osso da mão.
+
+- **Guardar** (`GUARDA` do saque da arma nova): `guardaArma` é pedida a cada quadro enquanto a arma do jogo não é a do corpo.
+  A mão direita leva a arma ao lugar dela: arma longa nas costas, arma de uma mão no quadril. Quem para de pedir desistiu, e
+  a arma volta.
+- **Refazer:** só então o corpo nasce com a arma nova, na pose em que o velho foi visto e com a passada dele. Enquanto a mão
+  está vazia (`ALCANCA`) ele assenta: sem cruzar clipe e sem rampa do porte.
+- **Sacar:** a mão sai do lugar da arma nova já com ela e chega à pose quando `drawUntil` libera o tiro.
+- **Lugares:** dois quadros do clipe `draw_rifle` de `extras.glb`. O gesto inteiro não serve: dura mais que o saque do jogo.
+- **Outros jogadores:** `netgame.js` pede a troca a cada quadro, não a cada snapshot. Bot do jogo local troca na hora.
+- **Granada** (mandrake): a mesma camada leva a mão ao lugar da arma e dali ao quadril, de onde a granada sai e para onde volta.
+- **Recarga cancelada:** a pose sai em 0,2 s em vez de cair no mesmo quadro; o relógio e o pente caem na hora, como antes.
+
+Régua: `npm run eval:troca3p`. O módulo desce com a partida (`carregaTroca`). Em LOD 2 a troca continua seca.
+
+### Arma presa na mão (24/12), só mandrake sem skin
+
+Ligada por padrão; `?porte=0` volta à postura antiga. Nela, a mão do clipe e a arma são dois donos: o jogo aponta o cano por regra e o braço
 corre atrás, então a arma gira dentro da mão na corrida e na recarga. Aqui a arma segue a mão do clipe e
 a regra do cano só vale para mirar e atirar.
 
@@ -253,9 +271,14 @@ a regra do cano só vale para mirar e atirar.
   leva em LOD 0. PT18 a PT22, PT29 e PT31 a PT35 cobram isto.
 - **Lobby:** a vitrine usa a mesma pegada, com o clipe `vitrine`: fuzil atravessado no peito e cano para cima. Os clipes
   chegam junto com o personagem, então ele já nasce na pose. Régua: `npm run eval:lobbypegada`.
+- **Armas longas:** os clipes são da AK, e cada arma tem punho, coronha e linha de visada em outro lugar. `js/porte-encaixe.js`
+  diz quanto a mão do gatilho anda para a soleira ficar no ombro e, mirando, a linha de visada cair no olho (na luneta, também de lado); dois ossos do braço levam
+  a mão até lá, sem girá-la. Onde a mão fecha em cada arma está em `js/data/punhos.js`, gerado por `tools/gen-punhos.mjs` a
+  partir da leitura em `tools/eval/punho-ref.json`. Na recarga a mão vai ao pente e ao bolso, mas o pente só sai da arma na AK.
+  Régua: `npm run eval:portelongas`.
 - **Câmera de quem joga:** só no próprio corpo (`ctrl.proprio`) o braço direito abre alguns graus, para as
   costas não taparem a arma. Os outros jogadores não veem esse giro.
-- **Carga:** `porte-curto.js`, `porte-granada.js` e `porte-passada.js` só descem com a chave (`carregaPorte`, em
+- **Carga:** `porte-curto.js`, `porte-granada.js`, `porte-passada.js` e `porte-encaixe.js` só descem com o mandrake (`carregaPorte`, em
   `glbchars.js`), por causa do teto de requisições de `eval:bootorcamento`; PT38 e PC7 cobram.
 - **Pistola e faca** (`js/porte-curto.js`, só mandrake): as pernas são as do jogo e do quadril para cima entram camadas
   de `models/anims/porte-curto.glb`. Parado e andando as duas mãos seguram a pistola na cintura; mirando os braços
@@ -269,10 +292,16 @@ a regra do cano só vale para mirar e atirar.
   punho, com o polegar do outro lado e o indicador reto: PT36, PT37, PC8 e, no lobby, LG7. Cada arma tem um conjunto
   com os mesmos quatro alvos, para a troca não recompilar o material.
 
-Fica desligada por padrão porque o jogador remoto só conta como mirando depois de atirar: quem tem você na
-mira sem ter atirado apareceria de cano baixo. `?porte=1234t` liga em todos os corpos e armas longas com os números do
+**Quem joga em 3ª pessoa:** a arma sobe ao olho com a mira aberta (`ctrl.mirando`) e fica lá 1,5 s depois do tiro; no bot,
+quando ele tem alvo. PT25 cobra.
+
+**Jogador remoto:** o snapshot ainda não diz quem está mirando, e quem tem você na mira sem ter atirado apareceria de
+cano baixo. Por isso `netgame.js` marca `ctrl.miraDesconhecida` e o corpo remoto fica com a arma erguida. A marca só sai
+quando a mira aberta chegar pela rede; R3P21 e PT39 cobram.
+
+`?porte=1234t` liga em todos os corpos e armas longas com os números do
 mandrake e da AK, só para medir. Réguas: `npm run eval:tpporte` e `npm run eval:portecurto`; a procedência de
-cada limiar está no cabeçalho delas. A pose agachada ainda é a antiga.
+cada limiar está no cabeçalho delas. Agachado, as pernas são as do clipe antigo e o tronco é o de quem mira em pé (PT40).
 
 ## Fora de escopo, declarado
 
@@ -384,7 +413,7 @@ locomoção continua dona das pernas. O IK de apoio e os overlays procedurais an
 somente enquanto a camada correspondente está ativa; sem clipe eles continuam sendo o fallback.
 `knife_idle` é a exceção medida: fica apenas em `neck`/cabeça sobre `idle1h`, porque usar
 braços/coluna do take derrubou a postura de 32 rigs; com a máscara restrita, 63/63 voltaram a
-passar fora da dívida e os três casos antigos de tremor foram baixados. `ctrl.grenade(1.05)` preserva a janela de `ANIM_ARREMESSO`. Na troca de arma o corpo novo executa
+passar fora da dívida e os três casos antigos de tremor foram baixados. `ctrl.grenade(1.05)` preserva a janela de `ANIM_ARREMESSO`. Na troca seca (bot do jogo local, respawn) o corpo novo executa
 `holster_rifle` curto (0,45 s) seguido de `draw_rifle` (0,65 s): não ficam duas malhas sobrepostas.
 `ctrl.ceremony(vitoria)` usa corpo inteiro e é chamado por `_cerimoniaCorpos` nos fins de rodada
 locais e na transição autoritativa online. A identidade da rodada seguinte chama

@@ -17,6 +17,7 @@ const targets = {
   'emote-local-vaza': ['R3P13'],
   'estado-antigo': ['R3P14'],
   'pausa-para-emote': ['R3P16'],
+  'mira-escondida': ['R3P21'],
   'pausa-local-vaza': ['R3P16'],
 };
 const script = fileURLToPath(new URL('./rede3p-check.mjs', import.meta.url));
@@ -30,7 +31,7 @@ function run(mutant = '') {
 const nominal = run();
 assert.equal(nominal.result.status, 0, `base nominal deve passar\n${nominal.result.stdout}\n${nominal.result.stderr}`);
 assert.equal(nominal.observed.mutant, '');
-assert.equal(nominal.observed.clauses, 24);
+assert.equal(nominal.observed.clauses, 25);
 assert.deepEqual(nominal.observed.failed, []);
 console.log(nominal.result.stdout.trimEnd());
 for (const [mutant, clauses] of Object.entries(targets)) {

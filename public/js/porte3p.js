@@ -1,5 +1,5 @@
-/* Só mandrake com AK, desligado por padrão: a arma segue a mão do clipe e a regra do cano fica para mirar.
-   ?porte=1234 liga; 1 é a arma na mão, e sem ele nada liga; 2 clipes, 3 mão fechada e 4 pente somam por cima.
+/* Só mandrake sem skin, com a AK e as armas de luneta: a arma segue a mão do clipe e a regra do cano fica para mirar. ?porte=0 volta à postura antiga.
+   Passos: 1 é a arma na mão, e sem ele nada liga; 2 clipes, 3 mão fechada e 4 pente somam por cima.
    `t` estende ao elenco e às armas longas com os números do mandrake e da AK, sem ajuste: serve para medir. */
 import * as THREE from 'three';
 import { ONE_HANDED } from './weapons.js';
@@ -9,20 +9,22 @@ import { PenteSolto } from './porte-pente.js';
 import { morfaMaos } from './porte-maos.js';
 
 const qp = new URLSearchParams(location.search);
-const PASSOS = qp.get('porte') ?? '0';
+const PASSOS = qp.get('porte') ?? '1234';
 const TODOS = PASSOS.includes('t');
 export const liga = (n) => PASSOS.includes(String(n));
 export const PORTE_NA_URL = liga(1);
-export const porteLigado = (def, skin, arma) => PORTE_NA_URL && (TODOS ? !ONE_HANDED.has(arma) : !skin && def.id === 'mandrake' && arma === 'ak');
+export const temPorte = (id) => PORTE_NA_URL && (TODOS || id === 'mandrake');
+export const porteLigado = (def, skin, arma) => PORTE_NA_URL && !ONE_HANDED.has(arma) && (TODOS || (!skin && def.id === 'mandrake'));
 export const porteCurtoLigado = (def, skin, arma) => PORTE_NA_URL && !skin && def.id === 'mandrake' && (arma === 'pistol' || arma === 'knife');
 
 export const MIRA_ENTRA_S = (parseFloat(qp.get('mirams')) || 50) / 1000;   // cano no alvo depois do tiro
 const MIRA_SAI_S = 0.25, BRACO_ENTRA_S = 0.1;
+const TIRO_SEGURA_S = 1.5;   // o prazo que netgame.js já usa no corpo remoto
 const FASE_RUN_SPRINT = 0;
 const RECARGA_ENTRA_S = 0.2, RECARGA_SAI_S = 0.2;
 const SPRINT_REF = 5.7392;      // m/s do clipe no corpo de referência (catálogo da biblioteca)
 const SPRINT_MIN = 3.4;         // m/s; abaixo disto a perna do sprint sai em câmera lenta
-const EM_PE = /^(idle|idle_mira|vitrine|walk|run|walk_back|run_back|strafe_left|strafe_right|sprint_rifle)$/;
+const EM_PE = /^(idle|idle_mira|vitrine|walk|run|walk_back|run_back|strafe_left|strafe_right|sprint_rifle|crouch|crouchwalk)$/;
 const NIVELA = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 6 * Math.PI / 180);   // a regra do cano aponta 6° para cima; mirando ele fica reto
 // só no corpo de quem joga: [RightArm, RightForeArm] em graus nos eixos do corpo, para a arma sair de trás das costas na câmera do jogo
 const PROPRIO = { baixo: [[32, -8, 0], [-20, -24, 0]], mira: [[0, -12, 4], [0, 0, 0]], recarga: [[-6, 16, 16], [0, 0, 0]] };
@@ -30,7 +32,7 @@ const OLHO_NA_MIRA = -8;        // graus: quanto o rosto desce sobre a coronha (
 const TRONCO_ACIMA = ['Spine02', 'Spine01', 'Spine', 'neck', 'Head', 'LeftShoulder', 'LeftArm', 'LeftForeArm', 'LeftHand', 'RightShoulder', 'RightArm', 'RightForeArm', 'RightHand'];
 
 const PALMA_NO_PUNHO = new THREE.Vector3(-2.824, 9.694, 2.912);   // cm: onde o meio do punho encosta na mão fechada
-const PUNHO = new THREE.Vector3(0.0095, -0.004, -0.066);   // meio do punho: a origem da arma cai no guarda-mato, 7 cm à frente
+const PUNHO = new THREE.Vector3(0.0095, -0.004, -0.066);   // meio do punho da AK: a origem da arma cai no guarda-mato, 7 cm à frente
 
 const PALMA_NA_GUARDA = new THREE.Vector3(1.2, 8.0, 0.4);   // cm no osso da mão: o ponto que o IK leva ao apoio da tabela gerada
 const CRUZA = 20 * Math.PI / 180;   // dedos por baixo da arma, inclinados para a frente: pulso em 9° a 41°, como no clipe
@@ -40,15 +42,15 @@ const MAO_NA_GUARDA = (() => { const Q = () => new THREE.Quaternion(), E = (x, y
 const G = Math.PI / 180;
 const suave = (x) => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
 const freia = (x, n = 3) => 1 - (1 - Math.max(0, Math.min(1, x))) ** n;
-const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _e = new THREE.Euler(0, 0, 0, 'YXZ');
+const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _giro = new THREE.Quaternion(), _alvo = new THREE.Vector3();
 
 export class Porte3P {
   /* `fontes()` devolve os clipes de referência e o repouso deles; `adapta(nome, clipes, ref)` retarga para este corpo. */
-  constructor(ctrl, { arma, vitrine, fontes, adapta, perna }) {
+  constructor(ctrl, { arma, vitrine, fontes, adapta, perna, encaixe = null }) {
     this.ctrl = ctrl; this.arma = arma; this.baixa = vitrine ? 'vitrine' : 'idle_baixo'; this.adapta = adapta; this.perna = perna; this.refSprint = SPRINT_REF; this.pronto = false;
     this._desdeTiro = Infinity; this.k = 1; this._de = 1; this._para = 1; this._t = 0; this._dur = MIRA_ENTRA_S;
     this._mira = false; this._camada = null; this._deMira = null; this._emPe = 0; this._mao = {}; this.kRecarga = 0; this.kEsq = 0; this.kMira = 0;
-    this.nivel = nivelDoRosto(ctrl); this.olhar = 0;   // até o pacote chegar, tudo é o de hoje
+    this.encaixe = encaixe; this.nivel = nivelDoRosto(ctrl); this.olhar = 0;   // até o pacote chegar, tudo é o de hoje
     void fontes().then((porte) => this._instala(porte)).catch((e) => { this.erro = e; });
   }
 
@@ -69,10 +71,10 @@ export class Porte3P {
     const recarga = this.adapta('recarga', porte.clips, porte.ref);
     if (recarga) this._camada = this._monta(recarga);
     if (ctrl.actions.idle_mira) this._deMira = this._monta(ctrl.actions.idle_mira.getClip());
-    const pega = liga(4) && PEGA_PENTE[this.arma];
+    const pega = liga(4) && (PEGA_PENTE[this.arma] || this.encaixe?.pente);
     if (pega) {
-      this.pega = { palma: _v.fromArray(pega.palma).clone(), eixo: _v.fromArray(pega.eixo).normalize().clone(), giro: maoNoPente(pega) };
-      this.pente = PenteSolto.de(ctrl.ikL.gun, ctrl.ikL.end, pega.caixa, ctrl.group);
+      this.pega = { palma: _v.fromArray(pega.palma).clone(), eixo: _v.fromArray(pega.eixo).normalize().clone(), giro: maoNoPente(pega), batidas: pega.batidas, puxao: pega.puxao, cotovelo: pega.cotovelo };
+      this.pente = PenteSolto.de(ctrl.ikL.gun, ctrl.ikL.end, pega.caixa, ctrl.group, pega.corta);
     }
     this.pronto = true;
     if (this.baixa === 'vitrine') for (let i = 0; i < 20; i++) ctrl.update(1 / 30, 0, false, 0);   // já nasce na pose, sem cruzar com a de antes
@@ -109,7 +111,7 @@ export class Porte3P {
   antes(temAlvo) {
     const c = this.ctrl; if (this._quadril) { c.torso.hips.position.copy(this._quadril); this._quadril = null; }
     if (c.shooting && c._shootUntil !== this._tiro) { this._tiro = c._shootUntil; this._desdeTiro = 0; }
-    this._mira = !!temAlvo || c.shooting;
+    this._mira = !!temAlvo || !!c.mirando || this._desdeTiro < TIRO_SEGURA_S || !!c.miraDesconhecida;   // sem saber se ele mira, a arma fica erguida: quem está na frente precisa ver
   }
 
   parado(padrao) { return this.pronto && liga(2) && this.ctrl.actions[this.baixa] ? (this._mira && !this.recarregando ? 'idle_mira' : this.baixa) : padrao; }
@@ -124,6 +126,9 @@ export class Porte3P {
     entra.time = (f - Math.floor(f)) * entra.getClip().duration;
   }
 
+  // corpo que acaba de nascer com outra arma: vai direto para o fim das rampas
+  assenta() { this._t = Infinity; this._braco = 1; this._emPe = 1; }
+
   // o mixer não reescreve trilha constante: sem isto o giro de quadril do jogo somaria a cada quadro
   _guarda() { for (const b of this._parados) this.ctrl._guardarTpPose(b); this.ctrl._tpFrontPoseAtiva = true; }
 
@@ -136,22 +141,30 @@ export class Porte3P {
     if (alvo !== this._para) { this._de = this.k; this._para = alvo; this._t = 0; this._dur = alvo ? (this._mira ? MIRA_ENTRA_S : MIRA_SAI_S) : (this.recarregando ? RECARGA_ENTRA_S : MIRA_SAI_S); }
     this._t += dt;
     this.k = this._de + (this._para - this._de) * (this._para ? freia(this._t / this._dur) : suave(this._t / this._dur));
-    this.kRecarga = 0; this.kEsq = 0; this._relogio = (this._relogio || 0) + dt;
+    this.kRecarga = 0; this.kEsq = 0; this._relogio = (this._relogio || 0) + dt; this._desdeTiro += dt;
     this._emPe = Math.max(0, Math.min(1, this._emPe + (EM_PE.test(nome) && !c.dead && !c.emotando ? dt : -dt) / RECARGA_ENTRA_S));
     this._braco = Math.min(this.k, (this._braco ?? 1) + dt / BRACO_ENTRA_S);
     const mirando = this.kMira = this._deMira ? freia(this._braco, 2) * suave(this._emPe) : 0;
     if (mirando > 0.004) this._veste(this._deMira, this._relogio % this._deMira.dur, mirando);
     this.olhar = this.pronto ? this.nivel + OLHO_NA_MIRA * G * mirando : 0; this._forma('gatilho', this.k);
     this.pente?.passa(dt);
-    if (!this.recarregando) { if (this._tocou) { this._tocou = false; c._reloadClip = false; this.pente?.poe(false, false); } this._mostra(); return; }
+    if (!this.recarregando) { if (this._tocou) { this._tocou = false; c._reloadClip = false; this.pente?.poe(false, false); } this._mostra(); this._encosta(); return; }
     this._tocou = true; c._reloadClip = true;
     const { _reloadT: t, _reloadDur: d } = c, cam = this._camada, ref = Math.min(1, t / d) * BATIDAS.total;
     this.tempoRef = ref;
     this.kRecarga = suave(t / RECARGA_ENTRA_S) * suave((d - t) / RECARGA_SAI_S);
-    maoNaRecarga(ref, this._mao); this.olhar += olharNaRecarga(ref)[0] * G * this.kRecarga;
+    maoNaRecarga(ref, this._mao, this.pega?.batidas, this.pega?.puxao); this.olhar += olharNaRecarga(ref)[0] * G * this.kRecarga;
     this._veste(cam, ref, this.kRecarga);
     if (liga(2)) this._pesa(pesoNaRecarga(ref) / 100 * this.kRecarga * (c.actions[this.baixa]?.getEffectiveWeight() || 0));
-    this._mostra();
+    this._mostra(); this._encosta();
+  }
+
+  // arma que não é a AK do clipe: leva a mão do gatilho para o encaixe dela (porte-encaixe.js), sem girar a mão
+  _encosta() {
+    const t = this.ctrl.tpMount; if (!this.encaixe || !this._apoio || !t.rArm || !t.rFore) return;
+    const mao = t.handBone; mao.updateWorldMatrix(true, false); mao.getWorldQuaternion(_giro);
+    _alvo.copy(this.encaixe.sempre).addScaledVector(this.encaixe.mira, this.kMira).applyQuaternion(_q.copy(_giro).multiply(this.pegada)).add(mao.getWorldPosition(_v));
+    alcanca([t.rArm, t.rFore, mao], _alvo, _giro, this.ctrl); this.ctrl._tpFrontPoseAtiva = true;
   }
 
   // o mixer não reescreve o quadril de quem está parado: `antes` devolve a posição no quadro seguinte
@@ -207,6 +220,8 @@ export class Porte3P {
     for (const b of chain) this.ctrl._guardarTpPose(b);
     this.ctrl._guardarTpPose(end); this.ctrl._tpFrontPoseAtiva = true;
     solveCCDIK(chain, end, _v.sub(_v2.copy(ik.endOffset).multiplyScalar(ap.escala).applyQuaternion(_q2)), { iterations: 14 });
+    const pele = rec && this.pega.cotovelo ? m.pente * (1 - m.solto) : 0;   // o braço que cruza o peito passa por fora dele
+    if (pele) { alcanca([...chain, end], end.getWorldPosition(_alvo), _giro.copy(_q2), this.ctrl, V3(...this.pega.cotovelo).applyQuaternion(this.ctrl.group.getWorldQuaternion(_q)), pele); _q2.copy(_giro); }
     end.parent.getWorldQuaternion(_q3); end.quaternion.copy(_q3.invert().multiply(_q2)); end.updateMatrixWorld(true);
     this.pente?.poe(rec && m.vazia, rec && m.naMao, (alvo) => this._maoNoPoco(ik, alvo), m.dentro);
     return false;
@@ -231,7 +246,7 @@ export class Porte3P {
     // o meio do punho vai para dentro da mão fechada; a origem da arma está no guarda-mato
     const t = ctrl.tpMount, gun = ctrl.ikL.gun, cm = 100 * new THREE.Vector3().setFromMatrixScale(t.handBone.matrixWorld).x;
     t.palmLocal.copy(PALMA_NO_PUNHO).divideScalar(cm); t.mount.position.copy(t.palmLocal);
-    gun.position.copy(PUNHO).negate();
+    gun.position.copy(this.encaixe?.punho || PUNHO).negate();
     ctrl.ikL.endOffset.copy(PALMA_NA_GUARDA).divideScalar(cm);
     this._apoio = { escala: cm / 100 };
   }
@@ -245,15 +260,18 @@ function baixaQuadril(hips, pernas, m, ctrl) {
   hips.updateWorldMatrix(true, true);
   const pes = pernas.map(([, , pe]) => [pe.getWorldPosition(V3()), pe.getWorldQuaternion(new THREE.Quaternion())]);
   hips.parent.worldToLocal(hips.getWorldPosition(_v).setY(_v.y - m)); hips.position.copy(_v); hips.updateWorldMatrix(false, true);
-  pernas.forEach(([coxa, canela, pe], i) => {
-    const S = coxa.getWorldPosition(V3()), J = canela.getWorldPosition(V3()), T = pe.getWorldPosition(V3()), [alvo, giro] = pes[i];
-    const a = S.distanceTo(J), b = J.distanceTo(T), eixo = alvo.clone().sub(S), d = Math.min(eixo.length(), (a + b) * 0.999), x = (a * a - b * b + d * d) / (2 * d); eixo.normalize();
-    const bico = V3(0, 1, 0).applyQuaternion(giro).setY(0).normalize(), frente = J.clone().sub(S); frente.addScaledVector(eixo, -frente.dot(eixo)); if (frente.dot(bico) < ESTICADO_M) frente.copy(bico).addScaledVector(eixo, -bico.dot(eixo));
-    const joelho = S.clone().addScaledVector(eixo, x).addScaledVector(frente.normalize(), Math.sqrt(Math.max(0, a * a - x * x)));
-    for (const o of [coxa, canela, pe]) ctrl._guardarTpPose(o);
-    giraNoMundo(coxa, J.sub(S), joelho.clone().sub(S)); giraNoMundo(canela, pe.getWorldPosition(T).sub(joelho), alvo.clone().sub(joelho));
-    pe.quaternion.copy(pe.parent.getWorldQuaternion(_q).invert().multiply(giro)); pe.updateWorldMatrix(false, true);
-  });
+  pernas.forEach((perna, i) => { const [alvo, giro] = pes[i]; alcanca(perna, alvo, giro, ctrl, V3(0, 1, 0).applyQuaternion(giro).setY(0).normalize()); });
+}
+
+// dois ossos até `alvo` com a ponta no `giro` de mundo; a junta dobra no plano em que já dobrava, ou para `bico` se estiver esticada; `quanto` (0 a 1) leva a junta para `bico` mesmo dobrada
+function alcanca([coxa, canela, pe], alvo, giro, ctrl, bico = null, quanto = 0) {
+  const S = coxa.getWorldPosition(V3()), J = canela.getWorldPosition(V3()), T = pe.getWorldPosition(V3());
+  const a = S.distanceTo(J), b = J.distanceTo(T), eixo = alvo.clone().sub(S), d = Math.min(eixo.length(), (a + b) * 0.999), x = (a * a - b * b + d * d) / (2 * d); eixo.normalize();
+  const frente = J.clone().sub(S); frente.addScaledVector(eixo, -frente.dot(eixo)); if (bico && (quanto || frente.dot(bico) < ESTICADO_M)) frente.normalize().lerp(V3().copy(bico).addScaledVector(eixo, -bico.dot(eixo)).normalize(), quanto || 1);
+  const joelho = S.clone().addScaledVector(eixo, x).addScaledVector(frente.normalize(), Math.sqrt(Math.max(0, a * a - x * x)));
+  for (const o of [coxa, canela, pe]) ctrl._guardarTpPose(o);
+  giraNoMundo(coxa, J.sub(S), joelho.clone().sub(S)); giraNoMundo(canela, pe.getWorldPosition(T).sub(joelho), alvo.clone().sub(joelho));
+  pe.quaternion.copy(pe.parent.getWorldQuaternion(_q).invert().multiply(giro)); pe.updateWorldMatrix(false, true);
 }
 
 // giro da mão no espaço da arma: dedos em volta do pente, polegar para o receptor
