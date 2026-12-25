@@ -13,7 +13,6 @@ function fileira(c, passo, extra = {}) {
 const UNICAS = ['stf', 'planalto', 'congresso', 'casa-cha', 'espaco-lucio-costa', 'pombal', 'museu-cidade', 'panteao', 'pira', 'mastro'];
 
 const REPETIDAS = {
-  'muro-granito': (l) => l.colisores.flatMap((c) => fileira(c, 3).map((p) => ({ ...p, ang: p.ang + (sorte(p.x, p.z, 5) > 0.5 ? Math.PI : 0) }))),
   barreira: (l) => l.colisores.flatMap((c) => fileira(c, 3.2)),
   banco: (l) => l.pisos.flatMap((c) => fileira(c, 6)),
   canteiro: (l) => l.colisores.filter((c) => c.y0 < 0.1).map((c) => { const m = miolo(c); const [larg, fundo] = [m.larg, m.fundo].sort((a, b) => b - a); return { x: m.x, z: m.z, ang: m.fundo > m.larg ? METADE : 0, ex: larg / 8, ez: fundo / 2.4 }; }),
