@@ -1,10 +1,11 @@
 /* A serra atrás da mata, em dois planos de silhueta. A cor sai do céu da hora: longe, a terra tem a cor do ar. */
 import * as THREE from 'three';
 
-/* `ar`: quanto da cor do horizonte entra; `luz`: quanto a mata escurece o plano; `verde`: quanto dela ainda se vê; `bruma`: ar no pé. */
+/* `ar`: quanto da cor do horizonte entra; `luz`: quanto a mata escurece o plano; `verde`: quanto dela ainda se vê.
+   `some`: metros em que a crista se desfaz no céu; `pe`: os mesmos três na raiz do plano. No de perto ela aparece entre os troncos, e ali tem que ser mata fechada. */
 const PLANOS = [
-  { alto: 13.4, varia: 4, copa: 0.4, semente: 1.3, ar: 0.3, luz: 0.8, verde: 0, bruma: 0.35 },
-  { alto: 10.2, varia: 2.8, copa: 1, semente: 7.9, ar: 0.24, luz: 0.42, verde: 0.45, bruma: 0 },
+  { alto: 11.4, varia: 3.4, copa: 0.55, semente: 1.3, ar: 0.5, luz: 0.86, verde: 0, some: 0.3, pe: { ar: 0.7, luz: 0.92, verde: 0 } },
+  { alto: 8.4, varia: 2.4, copa: 1.1, semente: 7.9, ar: 0.36, luz: 0.56, verde: 0.4, some: 0.18, pe: { ar: 0.3, luz: 0.26, verde: 1.6 } },
 ];
 const RAIO = 300, LADOS = 900, MATA = new THREE.Color(0.95, 1.08, 0.72);
 const crista = (a, s) => 0.5 + 0.28 * Math.sin(a * 3 + s) + 0.16 * Math.sin(a * 7 + s * 2.1) + 0.06 * Math.sin(a * 19 + s * 3.7);
@@ -15,17 +16,17 @@ const onda = (t, n, s) => { const p = t * n, k = Math.floor(p), f = p - k, g = f
 export function serraAoFundo({ horizonte, zenite, forcaCeu = 1 }) {
   const grupo = new THREE.Group(), perto = new THREE.Color(horizonte).multiplyScalar(forcaCeu), alto = new THREE.Color(zenite).multiplyScalar(forcaCeu), lixo = [], tom = new THREE.Color();
   grupo.name = 'hd-serra';
-  for (const { alto: h, varia, copa, semente, ar, luz, verde, bruma } of PLANOS) {
-    const pos = [], cor = [], idx = [], mata = alto.clone().lerp(perto, ar), nevoa = mata.clone().lerp(perto, bruma);
-    mata.multiply(tom.setRGB(1, 1, 1).lerp(MATA, verde)).multiplyScalar(luz); nevoa.multiplyScalar(bruma ? (1 + luz) / 2 : luz);
+  const tinta = ({ ar, luz, verde }) => alto.clone().lerp(perto, ar).multiply(tom.setRGB(1, 1, 1).lerp(MATA, verde)).multiplyScalar(luz);
+  for (const plano of PLANOS) {
+    const { alto: h, varia, copa, semente, some } = plano, pos = [], cor = [], idx = [], topoDoPlano = tinta(plano), raiz = tinta(plano.pe);
     for (let k = 0; k <= LADOS; k++) {
       const t = k / LADOS, a = t * Math.PI * 2, x = Math.cos(a) * RAIO, z = Math.sin(a) * RAIO, topo = h - varia + varia * 2 * crista(a, semente) + copa * (onda(t, 450, semente) + 0.6 * onda(t, 150, semente + 2) - 0.8);
       const claro = 0.86 + 0.28 * onda(t, 60, semente + 5);
-      for (const [y, m] of [[-2, 0], [topo * 0.45, 0.55], [topo, 1]]) { pos.push(x, y, z); tom.copy(nevoa).lerp(mata, m).multiplyScalar(m ? claro : 1); cor.push(tom.r, tom.g, tom.b); }
-      if (k < LADOS) for (const i of [k * 3, k * 3 + 1]) idx.push(i, i + 1, i + 3, i + 3, i + 1, i + 4);
+      for (const [y, m, a4] of [[-2, 0, 1], [topo * 0.45, 0.55, 1], [topo - some, 1, 1], [topo + some, 1, 0]]) { pos.push(x, y, z); tom.copy(raiz).lerp(topoDoPlano, m).multiplyScalar(claro); cor.push(tom.r, tom.g, tom.b, a4); }
+      if (k < LADOS) for (const i of [k * 4, k * 4 + 1, k * 4 + 2]) idx.push(i, i + 1, i + 4, i + 4, i + 1, i + 5);
     }
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(cor, 3)); geo.setIndex(idx);
-    const mat = new THREE.MeshBasicMaterial({ name: 'hd-serra', side: THREE.DoubleSide, fog: false, vertexColors: true, depthTest: false, depthWrite: false });
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(cor, 4)); geo.setIndex(idx);
+    const mat = new THREE.MeshBasicMaterial({ name: 'hd-serra', side: THREE.DoubleSide, fog: false, vertexColors: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending });
     const m = new THREE.Mesh(geo, mat); m.name = 'hd-serra'; m.userData.nonSolidSurface = true; grupo.add(m); lixo.push(geo, mat);
     /* Vai com a câmera e é desenhada antes de tudo: parada no mapa, ela tapava as árvores dos cantos. */
     m.frustumCulled = false; m.renderOrder = -1000 + grupo.children.length;

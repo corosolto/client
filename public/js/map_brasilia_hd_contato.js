@@ -1,5 +1,6 @@
 /* Encontro com o chão: sombra curta encostada na base das peças, depois terra e areia que se desfazem. Uma malha só. */
 import * as THREE from 'three';
+import { semFolga } from './map_brasilia_hd_chao.js';
 
 /* Metros: até onde a faixa alcança, quanto entra debaixo da peça e a altura sobre o piso. Seis milímetros separam bem até no fim da praça. */
 export const ALCANCE = 0.5;
@@ -48,7 +49,7 @@ export function malhaDeContato(pegadas, metros) {
 /* `larga` escolhe onde a terra avança 45 cm e onde ela mal passa de 15; `grao` rói a beira. */
 export function comContato(m, mancha) {
   m.onBeforeCompile = (s) => {
-    s.uniforms.tMancha = { value: mancha };
+    semFolga(s); s.uniforms.tMancha = { value: mancha };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 pe; attribute float raio; varying vec4 vPe; varying float vRaio; varying vec2 vPisado;').replace('#include <project_vertex>', '#include <project_vertex>\nvPe = pe; vRaio = raio; vPisado = (modelMatrix * vec4(transformed, 1.0)).xz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vPe; varying float vRaio; varying vec2 vPisado; uniform sampler2D tMancha;').replace('#include <map_fragment>', `#include <map_fragment>
       { float d = max(length(max(abs(vPe.xy) - vPe.zw, 0.0)) - vRaio, 0.0), larga = texture2D(tMancha, vPisado / 3.1 + 0.3).r, grao = texture2D(tMancha, vPisado.yx / 0.43).r;

@@ -27,7 +27,7 @@ export function marcasDaPraca(lugares, livre, arvores) {
     if (deitado) poe(um(['escorrido-1', 'escorrido-2', 'escorrido-3'], mx, mz, 8), mx + d, mz + s * (fora + 1), METADE, 1.5); else poe(um(['escorrido-1', 'escorrido-2'], mx, mz, 8), mx + s * (fora + 1), mz + d, 0, 1.5);
   }
 
-  const PEQUENAS = /chiclete|bitucas/, SOLTAS = [['trinca-1', 6], ['trinca-2', 7], ['trinca-3', 7], ['chiclete-1', 16], ['chiclete-2', 14], ['bitucas-1', 14], ['bitucas-2', 12], ['oleo-2', 5], ['oleo-4', 6], ['escorrido-3', 7]];
+  const PEQUENAS = /chiclete|bitucas/, SOLTAS = [['chiclete-1', 16], ['chiclete-2', 14], ['bitucas-1', 14], ['bitucas-2', 12], ['oleo-2', 5], ['oleo-4', 6], ['escorrido-3', 7]];
   SOLTAS.forEach(([nome, quantas], n) => { for (let k = 0, foi = 0; foi < quantas && k < quantas * 6; k++) { const x = (sorte(k, n, 1) * 2 - 1) * 57, z = (sorte(k, n, 2) * 2 - 1) * 72; if (!livre(x, z, 1.1)) continue; poe(nome, x, z, sorte(k, n, 3) * Math.PI * 2, PEQUENAS.test(nome) ? 1.2 : 1.4 + 0.9 * sorte(k, n, 5)); foi++; } });
   arvores.forEach((a, k) => { for (let j = 0; j < 3; j++) { const g = sorte(a.x, a.z, j) * Math.PI * 2, r = 1.2 + 2.6 * sorte(a.x, a.z, j + 5); poe(k % 4 === 1 ? 'petalas-ipe' : um(['folhas-1', 'folhas-2', 'folhas-3'], a.x, a.z, j + 9), a.x + Math.cos(g) * r, a.z + Math.sin(g) * r, g, 1.4); } });
   return saida;

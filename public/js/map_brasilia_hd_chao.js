@@ -1,7 +1,8 @@
 /* Piso da praça: painéis de 10 m em pedra portuguesa, faixas de cimento entre eles e canteiros de grama seca. */
 import * as THREE from 'three';
 
-const PASSO = 10, FAIXA = 0.4, MEIA = FAIXA / 2;
+export const PASSO = 5;
+const FAIXA = 0.32, MEIA = FAIXA / 2;
 const sorte = (a, b, k = 0) => { const s = Math.sin(a * 127.1 + b * 311.7 + k * 74.7) * 43758.5453; return s - Math.floor(s); };
 
 /* Ladrilho em metros, pelo lado que a face olha. `matriz` leva a malha comprimida para metros antes de medir. */
@@ -18,10 +19,13 @@ export function uvEmMetros(geo, metros, matriz = null) {
 /* Onde a luz assada entra, ela troca isto por poeira de canto: `m` é a mancha larga do lugar. */
 export const CANTO = '/* canto */';
 
+/* A folga do mapa de sombra (16 cm no rumo do sol) deixava um fio de sol no pé de toda parede. O piso só recebe sombra: nele ela não faz falta. */
+export const semFolga = (s) => { s.vertexShader = s.vertexShader.replace('#include <shadowmap_vertex>', '#include <shadowmap_vertex>\n#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0\nvDirectionalShadowCoord[ 0 ].z += 0.0006;\n#endif'); };
+
 /* Mancha larga por posição no mundo: quebra a repetição do ladrilho sem outra textura por material. */
 export function comMancha(mat, mancha, sujeira) {
   mat.onBeforeCompile = (sh) => {
-    sh.uniforms.tMancha = { value: mancha }; sh.uniforms.uSujeira = { value: new THREE.Vector3(...sujeira) };
+    semFolga(sh); sh.uniforms.tMancha = { value: mancha }; sh.uniforms.uSujeira = { value: new THREE.Vector3(...sujeira) };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vMundo;').replace('#include <project_vertex>', '#include <project_vertex>\nvMundo = (modelMatrix * vec4(transformed, 1.0)).xz * vec2(1.0, -1.0);');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vMundo; uniform sampler2D tMancha; uniform vec3 uSujeira;')
       .replace('#include <map_fragment>', `#include <map_fragment>
@@ -33,16 +37,17 @@ export function comMancha(mat, mancha, sujeira) {
 }
 
 /* A calçada varrida é clara e a esquecida escurece; a areia só junta em manchas, na beira da faixa de concreto.
-   A pedra nunca é deformada aqui: esticada pelo shader, ela parecia grande e ondulada. Longe, o contraste cai antes de cintilar. */
-const TOM_DA_PEDRA = 0.82;
+   A pedra nunca é deformada aqui: esticada pelo shader, ela parecia grande e ondulada. Longe, o filtro apaga a junta: o tom volta por conta e a cor de cada pedra se junta na média; o WebGL1 não filtra esta textura, e lá o tom só cai. */
+const TOM_DA_PEDRA = 0.81, COR_DA_PEDRA = 'vec3(1.005, 0.832, 0.594)';
 export function comAreiaNaJunta(mat, mancha, sujeira) {
   comMancha(mat, mancha, sujeira); const antes = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh) => {
     antes(sh);
     sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-      { float perto = exp(-length(vViewPosition) / 20.0), tom = dot(diffuseColor.rgb, vec3(0.3333)) / ${TOM_DA_PEDRA.toFixed(2)}, solta = texture2D(tMancha, vMundo.yx / 2.3 + 0.17).r, limpa = smoothstep(0.55, 0.82, texture2D(tMancha, vMundo.yx / 71.0 + 0.4).r);
-        vec2 naFaixa = abs(mod(vMundo, ${PASSO.toFixed(1)}) - ${(PASSO / 2).toFixed(1)}); float beira = min(naFaixa.x, naFaixa.y) - ${MEIA.toFixed(1)}, areia = smoothstep(0.3, 0.0, beira + 0.9 * (solta - 0.6)) * smoothstep(1.0, 0.4, tom);
-        diffuseColor.rgb = mix(diffuseColor.rgb * max(1.0 + mix(-0.2, 0.15, perto) * (tom - 1.0), 0.0), vec3(0.62, 0.5, 0.34), 0.6 * areia);
+      { const float LONGE = __VERSION__ < 300 ? -0.2 : 1.2; float perto = exp(-dot(vViewPosition, vViewPosition) / 324.0), tom = dot(diffuseColor.rgb, vec3(0.3333)) / ${TOM_DA_PEDRA.toFixed(2)}, solta = texture2D(tMancha, vMundo.yx / 2.3 + 0.17).r, limpa = smoothstep(0.55, 0.82, texture2D(tMancha, vMundo.yx / 71.0 + 0.4).r);
+        vec2 naFaixa = abs(mod(vMundo, ${PASSO.toFixed(1)}) - ${(PASSO / 2).toFixed(1)}); float beira = min(naFaixa.x, naFaixa.y) - ${MEIA.toFixed(2)}, areia = max(smoothstep(0.3, 0.0, beira + 0.9 * (solta - 0.6)), 0.8 * smoothstep(0.35, 0.65, solta) * perto) * smoothstep(1.0, 0.4, tom);
+        diffuseColor.rgb = mix(${COR_DA_PEDRA} * tom, diffuseColor.rgb, mix(0.3, 0.7, perto));
+        diffuseColor.rgb = mix(diffuseColor.rgb * max(1.0 + mix(LONGE, 0.15, perto) * (tom - 1.0), 0.0), vec3(0.62, 0.5, 0.34), 0.6 * areia);
         diffuseColor.rgb *= mix(vec3(0.82, 0.78, 0.63), vec3(1.15, 1.16, 1.22), limpa); }`);
   };
   mat.customProgramCacheKey = () => 'hd-chao-areia';
@@ -51,7 +56,7 @@ export function comAreiaNaJunta(mat, mancha, sujeira) {
 
 /* Falha do gramado, de 0 a 1. A mesma conta existe no shader de `comGramado`: a grama em pé some onde o chão mostra terra. */
 export function falhaDaGrama(x, z) {
-  const { sin } = Math, f = 0.8 * sin(x * 0.9 + 1.7 * sin(z * 0.31)) * sin(z * 0.83 + 1.3 * sin(x * 0.27 + 1)) + 0.75 * sin(x * 2.3 + z * 1.1 + 2 * sin(z * 0.7)) * sin(z * 2.9 - x * 0.6 + sin(x * 1.9)), t = Math.max(0, Math.min(1, (f - 0.62) / 0.5));
+  const { sin } = Math, f = 0.8 * sin(x * 0.9 + 1.7 * sin(z * 0.31)) * sin(z * 0.83 + 1.3 * sin(x * 0.27 + 1)) + 0.75 * sin(x * 2.3 + z * 1.1 + 2 * sin(z * 0.7)) * sin(z * 2.9 - x * 0.6 + sin(x * 1.9)), t = Math.max(0, Math.min(1, (f - 0.8) / 0.55));
   return t * t * (3 - 2 * t);
 }
 
@@ -63,7 +68,7 @@ export function comGramado(mat, mancha, sujeira) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', `float vivo = smoothstep(0.52, 0.84, 0.55 * texture2D(tMancha, vMundo / 13.0 + 0.21).r + 0.45 * texture2D(tMancha, vMundo.yx / 3.1).r), fio = texture2D(tMancha, vMundo / 0.83).r;
       diffuseColor.rgb *= mix(vec3(1.12, 1.03, 0.78), vec3(0.72, 0.86, 0.5), vivo) * mix(1.0, 0.2 + 1.08 * fio, exp(-0.04 * length(vViewPosition)));
       { float x = vMundo.x, z = -vMundo.y, f = 0.8 * sin(x * 0.9 + 1.7 * sin(z * 0.31)) * sin(z * 0.83 + 1.3 * sin(x * 0.27 + 1.0)) + 0.75 * sin(x * 2.3 + z * 1.1 + 2.0 * sin(z * 0.7)) * sin(z * 2.9 - x * 0.6 + sin(x * 1.9));
-        float falha = smoothstep(0.62, 1.12, f + 0.7 * (fio - 0.5)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.34, 0.235, 0.135) * (0.6 + 0.8 * fio), 0.75 * falha); }
+        float falha = smoothstep(0.8, 1.35, f + 0.7 * (fio - 0.5)); float palha = texture2D(tMancha, vMundo * mat2(0.8, 0.6, -0.6, 0.8) / vec2(0.21, 0.55)).r; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.33, 0.232, 0.118) * (0.45 + 0.6 * fio + 0.5 * palha), (0.4 + 0.4 * palha) * falha); }
       #include <roughnessmap_fragment>`);
   };
   mat.customProgramCacheKey = () => 'hd-gramado';

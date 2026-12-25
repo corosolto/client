@@ -142,6 +142,30 @@ export function semBrilho(m) {
   m.customProgramCacheKey = () => 'hd-folha'; return m;
 }
 
+/* Lona de barraca: costura a cada pano, bainha dobrada, vinco que abre para baixo e o sol de trás passando pelo tecido. Só textura, ela era uma caixa azul lisa. */
+export function lonaCosturada(m) {
+  m.color.multiply(new THREE.Color(0.6, 0.74, 0.88));
+  m.onBeforeCompile = (s) => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLona, vFaceLona;').replace('#include <project_vertex>', `#include <project_vertex>
+mat4 daLona = modelMatrix;
+#ifdef USE_INSTANCING
+daLona = modelMatrix * instanceMatrix;
+#endif
+vLona = vec3(position.x * length(daLona[0].xyz), (daLona * vec4(position, 1.0)).y, position.z * length(daLona[2].xyz)); vFaceLona = normal;`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLona, vFaceLona;').replace('#include <map_fragment>', `#include <map_fragment>
+float emPe = 1.0 - smoothstep(0.4, 0.8, abs(normalize(vFaceLona).y)), anda = abs(vFaceLona.x) > abs(vFaceLona.z) ? vLona.z : vLona.x, desce = 1.0 - smoothstep(0.3, 2.0, vLona.y);
+float onda = sin(anda * 11.0 + 1.7 * sin(anda * 3.3 + 0.8) + 0.7 * sin(vLona.y * 1.9)) + 0.45 * sin(anda * 27.0 + 2.2 * sin(vLona.y * 1.3 + anda)), vinco = emPe * (0.35 + 0.65 * desce) * onda;
+float pano = abs(fract(anda / 0.93 + 0.5) - 0.5) * 0.93, fio = max(fwidth(anda), 0.002), costura = (1.0 - smoothstep(0.004, 0.004 + fio, pano)) + 0.6 * (1.0 - smoothstep(0.003, 0.003 + fio, abs(pano - 0.022)));
+float barra = emPe * (1.0 - smoothstep(0.003, 0.003 + fio, abs(vLona.y - 0.11)));
+diffuseColor.rgb *= (1.0 + 0.13 * vinco) * (1.0 - 0.34 * min(1.0, costura / (1.0 + 120.0 * fio) + barra));`)
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+#if NUM_DIR_LIGHTS > 0
+reflectedLight.indirectDiffuse += directionalLights[0].color * 0.2 * saturate(-dot(normal, directionalLights[0].direction)) * (1.0 + 0.3 * vinco) * BRDF_Lambert(material.diffuseColor);
+#endif`);
+  };
+  m.customProgramCacheKey = () => 'hd-lona'; return m;
+}
+
 /* A normal da carta é a da copa, não a do papel: virada no verso, metade das folhas escurecia ao acaso. Folha fina também deixa passar um terço do sol. */
 export function folhaViva(m) {
   const antes = m.onBeforeCompile, chave = m.customProgramCacheKey();
@@ -178,10 +202,13 @@ export function bordaMacia(m) {
 /* Vidro liso devolvia o sol com milhares de vezes o branco: um pixel virava um clarão quadrado na frente da torre. */
 export const semClarao = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(6.0));'); };
 
+/* Escuro no sol, o asfalto na sombra virava um buraco azul de 30; na arte ele fica em 60, quase cinza. */
+const CEU_NO_ASFALTO = 3;
+
 /* `ambiente`: panorama do céu do mapa. A cena do jogo não tem reflexo próprio (só o viewmodel), então ele entra por material. */
 export function kitDeMateriais({ ficha, texturas, ceu }, ambiente = null, forcaAmbiente = 1.2) {
-  const prontos = new Map(), hora = LOOK.praca_poderes_hd, claridade = hora.abrigo ?? 1, abrigo = ambiente && ambienteDeAbrigo(), fosco = ambiente && ceu ? ambienteFosco(ceu, hora) : null, doChao = fosco && !hora.eletrica ? ambienteFosco(ceu, { cinza: 0.25 }) : fosco, vitrine = ambiente && ceu ? ambienteDeVidro(ceu, { frio: hora.frioNoVidro, copa: COPAS[hora.eletrica ? 'noite' : 'dia'] }) : null,
-    ambienteDe = (nome) => (SOB_TETO.has(nome) ? abrigo : VIDRACA.has(nome) ? vitrine || ambiente : CEU_PURO.has(nome) ? ambiente : (nome.startsWith('chao-') ? doChao : fosco) || ambiente), textura = (arquivo) => (arquivo && texturas.get(arquivo)) || null;
+  const prontos = new Map(), hora = LOOK.praca_poderes_hd, claridade = hora.abrigo ?? 1, abrigo = ambiente && ambienteDeAbrigo(), fosco = ambiente && ceu ? ambienteFosco(ceu, hora) : null, doChao = fosco && ambienteFosco(ceu, { cinza: hora.eletrica ? 0.6 : 0.25 }), naRua = fosco && !hora.eletrica ? ambienteFosco(ceu, { cinza: 0.7 }) : doChao, vitrine = ambiente && ceu ? ambienteDeVidro(ceu, { frio: hora.frioNoVidro, copa: COPAS[hora.eletrica ? 'noite' : 'dia'] }) : null,
+    ambienteDe = (nome) => (SOB_TETO.has(nome) ? abrigo : VIDRACA.has(nome) ? vitrine || ambiente : CEU_PURO.has(nome) ? ambiente : (nome === 'chao-asfalto' ? naRua : nome.startsWith('chao-') ? doChao : fosco) || ambiente), textura = (arquivo) => (arquivo && texturas.get(arquivo)) || null;
   /* `comCor`: a sombra de contato da peça mora na cor do vértice; sem o atributo, ligar isto pinta de preto. */
   const material = (nome, comCor = false, velha = false) => {
     const chave = `${nome}|${comCor}|${velha}`;
@@ -192,7 +219,7 @@ export function kitDeMateriais({ ficha, texturas, ceu }, ambiente = null, forcaA
     const m = new THREE.MeshStandardMaterial({
       name: `hd-${nome}`, vertexColors: comCor, map: textura(f.cor), normalMap: normal, roughnessMap: orm, metalnessMap: orm,
       roughness: f.rugosidade && !orm ? 0.85 : f.rug, metalness: f.metal, transparent: mescla, opacity: a, depthWrite: !mescla,
-      alphaTest: f.alfa === 'MASK' ? f.corte : 0, side: f.doisLados ? THREE.DoubleSide : THREE.FrontSide, envMap: ambienteDe(nome), envMapIntensity: forcaAmbiente * (SOB_TETO.has(nome) ? claridade : 1),
+      alphaTest: f.alfa === 'MASK' ? f.corte : 0, side: f.doisLados ? THREE.DoubleSide : THREE.FrontSide, envMap: ambienteDe(nome), envMapIntensity: forcaAmbiente * (SOB_TETO.has(nome) ? claridade : nome === 'chao-asfalto' && !hora.eletrica ? CEU_NO_ASFALTO : 1),
     });
     m.color.setRGB(r, g, b, THREE.LinearSRGBColorSpace); m.emissive.setRGB(...f.emissao, THREE.LinearSRGBColorSpace);
     /* Relevo do glTF: o verde aponta para o alto da imagem, e sem `flipY` o alto da imagem é o V menor. */
@@ -200,6 +227,7 @@ export function kitDeMateriais({ ficha, texturas, ceu }, ambiente = null, forcaA
     if (FOLHA.has(nome)) semBrilho(m);
     if (FOLHA.has(nome) && m.alphaTest) bordaMacia(m);
     if (nome === 'galho-fino' || nome === 'folhagem-fina' || nome === 'mata-solta') folhaViva(m);
+    if (nome === 'lona') lonaCosturada(m);
     if (nome === 'folhagem-fina') copaVaria(m);
     if (nome === 'mata-solta') cartaSolta(m);
     if (nome === 'mata-solta') comBruma(m, hora, 0.07); else if (nome === 'mata-longe' || nome === 'galho-fino') comBruma(m, hora);
@@ -207,7 +235,7 @@ export function kitDeMateriais({ ficha, texturas, ceu }, ambiente = null, forcaA
     if (velha && !ehBaixa() && textura(MANCHA)) comIdade(m, textura(MANCHA), nome);
     prontos.set(chave, m); return m;
   };
-  return { ficha, material, textura, desfaz() { for (const m of prontos.values()) m.dispose(); prontos.clear(); abrigo?.dispose(); fosco?.dispose(); doChao?.dispose(); vitrine?.dispose(); for (const t of texturas.values()) t.dispose(); } };
+  return { ficha, material, textura, desfaz() { for (const m of prontos.values()) m.dispose(); prontos.clear(); abrigo?.dispose(); fosco?.dispose(); doChao?.dispose(); naRua?.dispose(); vitrine?.dispose(); for (const t of texturas.values()) t.dispose(); } };
 }
 
 /* `postos`: [{ x, y, z, ang, ex, ey, ez }]. Repetida vira InstancedMesh; única fica Mesh, que o índice de tiro sabe percorrer. */

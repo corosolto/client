@@ -79,13 +79,13 @@ export function panosDeCaptura({ panoCru = algodaoCru, metal = null } = {}) {
   const pano = new THREE.PlaneGeometry(largura, altura, 24, 10), haste = new THREE.LatheGeometry([[0, 2.17], [0.05, 2.15], [0.075, 2.1], [0.05, 2.05], [0.036, 2.03], [0.05, -2.02], [0.085, -2.03], [0.085, -2.1]].reverse().map(([r, y]) => new THREE.Vector2(r, y)), 18);
   /* No calçamento claro o anel claro sumia de dia: um contorno escuro por baixo faz ele aparecer. */
   const contorno = new THREE.TorusGeometry(1, 0.034, 6, 96), escuro = new THREE.MeshBasicMaterial({ color: 0x15120e, transparent: true, opacity: 0.6, depthWrite: false });
-  const tira = (id) => { const v = vestidos.get(id); if (v) { v.mat.dispose(); v.sombra.dispose(); v.cru?.dispose(); v.beira.removeFromParent(); vestidos.delete(id); } };
+  const tira = (id) => { const v = vestidos.get(id); if (v) { v.mat.dispose(); v.sombra.dispose(); v.cru?.dispose(); v.beira.removeFromParent(); if (v.beira.geometry !== contorno) v.beira.geometry.dispose(); vestidos.delete(id); } };
   return {
-    veste(ponto) {
+    veste(ponto, alturaEm) {
       tira(ponto.id); const { flag, pole } = ponto, t = tecido('captura', BRISA_GLSL, uniforms, flag.material.map, 0.03), antes = [flag.geometry, flag.material, pole.geometry];
       /* A ponta desfiada do pano de time é transparente na textura: sem corte, ela sai preta. */
       t.mat.alphaTest = 0.5; t.mat.color.copy(flag.material.color); flag.geometry = pano; flag.material = t.mat; flag.customDepthMaterial = t.sombra; pole.geometry = haste; if (metal) pole.material = metal; flag.castShadow = pole.castShadow = true;
-      t.cru = panoCru(ponto.id); t.beira = new THREE.Mesh(contorno, escuro); t.beira.scale.z = 0.12; t.beira.position.z = 0.006; t.beira.renderOrder = -1; ponto.ring.add(t.beira);
+      t.cru = panoCru(ponto.id); t.beira = new THREE.Mesh(alturaEm ? anelNoChao(contorno, ponto, alturaEm) : contorno, escuro); t.beira.scale.z = 0.12; t.beira.position.z = 0.006; t.beira.renderOrder = -1; ponto.ring.add(t.beira);
       flag.onBeforeRender = () => { const m = t.mat.map; if (m !== t.cru && m?._canvas && !m._fac) t.mat.map = t.cru; if (t.mat.map === t.cru) t.mat.color.setScalar(1); };
       for (const x of antes) x.dispose(); vestidos.set(ponto.id, t);
     },

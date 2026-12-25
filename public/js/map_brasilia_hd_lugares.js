@@ -243,6 +243,19 @@ const casaDeCha = lugar('casa-cha', [41, 0, 0], (l) => {
   l.solido('branco', 36, 41, -1.7, 1.5, -8.15, -7.85); l.solido('branco', 41, 46, -1.7, 1.5, 7.85, 8.15);
 });
 
+/* Fora do anel de captura e das passagens: cinco mesas na vidraça oeste, três na leste e o armário atrás do balcão. */
+const salaoCha = lugar('salao-cha', [41, 0, 0], (l) => {
+  for (const [x, z] of [[34.6, -11.2], [34.6, -3.7], [34.6, 3.7], [34.6, 8.2], [34.6, 11.2], [47.4, -11.2], [47.4, -8.2], [47.4, 11.2]]) {
+    l.cilindro('escuro', x, z, 0.05, -1.7, -1.01); l.cilindro('branco', x, z, 0.42, -1.01, -0.953, 16); l.colisorRedondo(x, z, 0.42, -1.7, -0.95);
+    for (const s of [-1, 1]) {
+      const f = z + s * 0.94;
+      l.caixa('madeira', x - 0.24, x + 0.24, -1.31, -1.21, Math.min(z + s * 0.46, f), Math.max(z + s * 0.46, f)); l.caixa('madeira', x - 0.24, x + 0.24, -1.21, -0.88, f - 0.04, f + 0.04);
+      l.colisor(x - 0.24, x + 0.24, -1.7, -0.88, Math.min(z + s * 0.4, z + s * 0.98), Math.max(z + s * 0.4, z + s * 0.98));
+    }
+  }
+  l.solido('madeira', 48.36, 48.86, -1.7, -0.78, -3.4, 3.4);
+});
+
 const lucioCosta = lugar('espaco-lucio-costa', [-28.65, 0, -8], (l) => {
   l.conjunto(() => {
     l.solido('branco', -30.25, -29.95, -3.6, 0.9, -13.3, -2.7);
@@ -385,7 +398,7 @@ const acrescimos = lugar('acrescimos', [0, 0, 0], (l) => {
 
 export const LUGARES = Object.freeze([
   terreno, vias, jardins, sebes, muros, barreiras, bancos, canteiros, guaritas, barracas, onibus, luminarias, palmeiras, arvores, espelhos,
-  candangos, justica, pombal, museu, casaDeCha, lucioCosta, planalto, respawnPlanalto, stf, respawnStf, congresso, panteao, pira, mastro, limites, acrescimos,
+  candangos, justica, pombal, museu, casaDeCha, salaoCha, lucioCosta, planalto, respawnPlanalto, stf, respawnStf, congresso, panteao, pira, mastro, limites, acrescimos,
 ]);
 
 export const NASCIMENTOS = Object.freeze({

@@ -686,9 +686,9 @@
   "normal": "models/brasilia-hd/kit/chao-pedra-portuguesa.normal.webp",
   "rugosidade": "models/brasilia-hd/kit/chao-pedra-portuguesa.orm.webp",
   "fator": [
-   1.616,
-   1.522,
-   1.424,
+   1.622,
+   1.511,
+   1.376,
    1
   ],
   "rug": 1,
@@ -717,9 +717,9 @@
   "normal": "models/brasilia-hd/kit/chao-junta-cimento.normal.webp",
   "rugosidade": "models/brasilia-hd/kit/chao-junta-cimento.orm.webp",
   "fator": [
-   1,
-   1,
-   1,
+   1.26,
+   1.21,
+   1.16,
    1
   ],
   "rug": 1,
