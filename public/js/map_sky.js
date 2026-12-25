@@ -34,6 +34,7 @@ const CEUS_HDRI = {
   planalto: ['/img/textures/sky_planalto.webp', 0x6c6f7b], aeroporto: ['/img/textures/sky_aeroporto.webp', 0x666666],
 };
 export function setCeuHdri(scene, T, nome, neblina = null) {
+  if (!CEUS_HDRI[nome]) throw new Error(`Céu HDRI desconhecido: ${nome}`);
   const [url, horizonte] = CEUS_HDRI[nome];
   setMapSky(scene, T, url, new THREE.Color(horizonte).multiplyScalar(BRILHO));
   scene.backgroundIntensity = BRILHO;
