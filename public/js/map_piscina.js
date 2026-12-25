@@ -391,7 +391,8 @@ export function buildPoolDay(scene, T) {
     root.userData.piscinaAuthoredBatch = { meshes, batches };
     return root.userData.piscinaAuthoredBatch;
   }
-  function addPlane(w, h, mat, x, y, z, ry = 0, rx = 0) {
+  function addPlane(w, h, arte, x, y, z, ry = 0, rx = 0) {
+    const mat = arte.isTexture ? lam({ map: arte, side: THREE.DoubleSide }) : arte;
     const m = new THREE.Mesh(geoPlano(w, h, mat), mat);
     m.position.set(x, y, z); m.rotation.y = ry; m.rotation.x = rx;
     m.receiveShadow = true; root.add(m); return m;
