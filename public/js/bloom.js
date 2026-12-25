@@ -1163,6 +1163,21 @@ export function enableLightBloom(renderer, opts = {}) {
     return cp;
   };
   // O composer prende a cena e os alvos de tela cheia: quem descarta a cena chama isto.
+  /* Compila tudo da partida em paralelo, atrás da tela de carregamento. Sem isto cada material compila
+     sozinho no primeiro quadro que o desenha, e a partida abre travando. */
+  renderer.preparaCena = async (scene, camera, prazo = 9000) => {
+    const ate = performance.now() + prazo, espera = (ms) => new Promise((r) => setTimeout(r, ms));
+    const cp = forScene(scene, camera), vm = scene.userData.vmPass, alvo = renderer.getRenderTarget(), telas = new THREE.Scene();
+    for (const p of cp.passes) for (const m of [p.material, ...Object.values(p)]) if (m?.isShaderMaterial) telas.add(new THREE.Mesh(new THREE.PlaneGeometry(), m));
+    renderer.setRenderTarget(cp.renderTarget2);
+    // um material quebrado no mapa atrasa a compilação, mas não pode prender o desenho neste alvo
+    let feitos = [];
+    try { feitos = [[scene, camera], vm && [vm.scene, vm.camera], [telas, camera]].filter(Boolean).flatMap((a) => [...renderer.compile(...a)]); }
+    catch (e) { console.warn('[pos] compilação em paralelo falhou', e); } finally { renderer.setRenderTarget(alvo); }
+    // `compileAsync` do three estoura se um material é descartado na espera, e carga de modelo descarta
+    const falta = (m) => renderer.properties.get(m).currentProgram?.isReady() === false;
+    while (performance.now() < ate && (feitos = feitos.filter(falta)).length) await espera(10);
+  };
   renderer.liberaPosDaCena = (scene) => {
     liberadas.add(scene);   // o REINICIAR ainda desenha a partida morta durante o preload
     const cp = composers.get(scene);

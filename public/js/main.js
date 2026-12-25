@@ -461,6 +461,13 @@ function hideLoading() {
   loadingStage.hide();
   _lo.box.classList.add('hidden');
 }
+// o fundo do menu compila em paralelo antes de aparecer; desenhado cru, cada material trava a tela por sua vez
+let menuPronta = null, menuAquecendo = null;
+function aqueceMenu() {
+  if (menuAquecendo === menuScene) return;
+  const cena = menuAquecendo = menuScene;
+  Promise.resolve(renderer.preparaCena?.(cena, menuCam)).catch(() => {}).then(() => { menuPronta = cena; });
+}
 function rebuildMenuBackdrop(mapa) {
   menuBackdropWorld?.ambience?.dispose?.();
   menuBackdropWorld = null;
@@ -2296,6 +2303,12 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
     $('set-speech').checked = settings.speech;
     return settings.speech;
   };
+  if (lancamentoPerdeu(meuLancamento)) return;
+  game.preparando = true;
+  const preparo = renderer.preparaCena?.(game.scene, game.camera);
+  try { await preparo; } catch (e) { console.warn('[pos] preparo da cena falhou', e); }
+  if (lancamentoPerdeu(meuLancamento)) return;
+  game.preparando = false;
   /* RÉGUA:launch-race cauda início — extraído por `tools/eval/launch-race-check.mjs` */
   game.start();
   document.getElementById('cenario-dica')?.remove();
@@ -4559,7 +4572,7 @@ function loop(agoraMs = performance.now()) {
   const csOpen = $('char-select')?.classList.contains('hidden') === false;
   const splashAtiva = (() => { const splash = $('boot-splash'); return !!splash && !splash.classList.contains('gone'); })();
   // A troca com M pausa a partida; o preview 3D visível continua animando nesse estado.
-  if (game && !csOpen) {
+  if (game && !game.preparando && !csOpen) {
     let resto = dtReal;
     for (let n = 0; n < PASSO_TETO && resto > 1e-6; n++) {
       const passo = Math.min(0.05, resto);
@@ -4569,7 +4582,8 @@ function loop(agoraMs = performance.now()) {
       game.update(passo, ultimo, passo + (ultimo ? resto : 0));
     }
   } else if (!game) {
-    if (!splashAtiva) {
+    aqueceMenu();
+    if (!splashAtiva && menuPronta === menuScene) {
       menuAngle += Math.min(0.05, dtReal) * 0.07;
       menuCam.position.set(Math.sin(menuAngle) * 34, 17 + Math.sin(menuAngle * 0.6) * 4, Math.cos(menuAngle) * 34);
       menuCam.lookAt(0, 1, 0);
