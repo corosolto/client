@@ -27,6 +27,8 @@ const SALAS = [{ onde: [0, 7.4, 92], forca: 90, raio: 34 }, { onde: [0, 6.6, -88
 const FITA = { sobra: 2.6, ganho: 5 };
 /* Spot de jardim no canteiro: sem ele o jogador escuro some na frente da cerca viva. */
 const CERCA = { cor: [1, 0.72, 0.62], forca: 0.85, y0: 0.55, alcance: 0.75, passo: 2.6 };
+/* Spot no gramado, do lado da praça, virado para cada palmeira: o tronco cinza sumia no céu, e quem andava entre eles também. */
+const PALMEIRA = { forca: 0.78, alcance: 3.4, recuo: 1.05, raio: 2.6, ganho: 9 };
 const POSTE = { altura: 8.9, braco: 0.55, raio: 20, ganho: 22 };
 
 const mundo = (s) => {
@@ -42,6 +44,7 @@ const LAVA = `#include <emissivemap_fragment>
 vec3 nM = inverseTransformDirection(nonPerturbedNormal, viewMatrix); float alto = max(vNoMundo.y - uLavagem.x, 0.0), lavado = exp(-alto / uLavagem.y) * (1.0 - 0.85 * smoothstep(0.2, 0.8, nM.y));
 if (uLavagem.z > 0.0 && abs(nM.y) > 0.7) lavado *= 0.7; else if (uLavagem.z > 0.0) { float s = abs(nM.x) > abs(nM.z) ? vNoMundo.z : vNoMundo.x, d = abs(fract(s / uLavagem.z) - 0.5) * uLavagem.z; lavado *= 0.35 + 0.65 / (1.0 + pow(d / (0.7 + 0.32 * alto), 2.0)); }
 totalEmissiveRadiance += diffuseColor.rgb * mix(vec3(1.0), vec3(${NA_LAJE.map((c) => c.toFixed(2)).join(', ')}) * uLuz.x / uLuz, smoothstep(0.2, 0.8, nM.y)) * uLuz * lavado;`;
+const LAVA_TRONCO = LAVA.replace('totalEmissiveRadiance +=', 'lavado *= 0.14 + 0.86 * max(nM.x, 0.0) * smoothstep(-0.5, 0.9, alto);\ntotalEmissiveRadiance +=');
 const REFLETE = `#include <emissivemap_fragment>
 vec3 nM = inverseTransformDirection(normal, viewMatrix), vM = normalize(cameraPosition - vNoMundo), f0 = mix(vec3(0.04), diffuseColor.rgb, metalnessFactor);
 float a2 = pow(max(roughnessFactor, 0.3), 4.0);
@@ -62,7 +65,7 @@ function comLuz(base, trecho, cor, lavagem, refletores = null) {
     if (refletores) { s.uniforms.uRefletor = { value: refletores.map((r) => new THREE.Vector4(...r)) }; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uRefletor[3];'); }
     s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', trecho);
   };
-  m.customProgramCacheKey = () => `${base.customProgramCacheKey()}+${{ [LAVA]: 'lavado', [JANELAS]: 'janelas', [REFLETE]: 'refletores' }[trecho]}`; return m;
+  m.customProgramCacheKey = () => `${base.customProgramCacheKey()}+${{ [LAVA]: 'lavado', [LAVA_TRONCO]: 'lavado-tronco', [JANELAS]: 'janelas', [REFLETE]: 'refletores' }[trecho]}`; return m;
 }
 
 /* A mancha é um plano no nível da praça: por cima da cava ela clareava a parede do buraco num corte reto. */
@@ -82,6 +85,8 @@ void main(){ if (${NA_CAVA}) discard; ${forma}
 });
 const DO_POSTE = `float d = length(vP), c = ${POSTE.altura.toFixed(2)} / sqrt(d * d + ${(POSTE.altura ** 2).toFixed(2)}), luz = c * c * c * smoothstep(${POSTE.raio.toFixed(1)}, ${(POSTE.raio * 0.3).toFixed(1)}, d);`;
 const DA_FITA = `vec2 longe = max(abs(vP) - vMeio + ${FITA.sobra.toFixed(2)}, 0.0); float d = length(longe) / ${FITA.sobra.toFixed(2)}, luz = exp(-3.2 * d) * smoothstep(1.0, 0.5, d);`;
+
+const DA_PALMEIRA = `float d = length(vP) / ${PALMEIRA.raio.toFixed(1)}, luz = exp(-5.0 * d * d) * smoothstep(1.0, 0.6, d);`;
 
 function manchas(nome, mat, lugares) {
   const geo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), malha = new THREE.InstancedMesh(geo, mat, lugares.length), o = new THREE.Object3D();
@@ -113,6 +118,15 @@ export function luzesDaNoite(kit, root, { postes, muros, alturaEm }) {
   return {
     acende(id, grupo) { grupo.traverse((o) => { if (o.isMesh && (!o.isInstancedMesh || FACHADAS[id]?.repetida)) o.material = veste(id, o.material); }); },
     cerca(base) { const m = comLuz(base, LAVA, CERCA.cor.map((c) => c * CERCA.forca), [CERCA.y0, CERCA.alcance, CERCA.passo]); lixo.push(() => m.dispose()); return m; },
+    palmeiras(grupo, postos) {
+      grupo.traverse((o) => { if (o.isMesh && !o.material.alphaTest && !o.material.transparent) { const m = comLuz(o.material, LAVA_TRONCO, QUENTE.map((c) => c * PALMEIRA.forca), [0, PALMEIRA.alcance, 0]); lixo.push(() => m.dispose()); o.material = m; } });
+      const lugares = postos.map(({ x, z }) => ({ x: x + PALMEIRA.recuo, y: alturaEm(x + PALMEIRA.recuo, z), z, ang: 0, larg: PALMEIRA.raio * 2, fundo: PALMEIRA.raio * 2 })), chao = manchas('hd-pocas-de-palmeira', somaNoChao('hd-poca-de-palmeira', NO_CHAO, PALMEIRA.ganho, DA_PALMEIRA), lugares); root.add(chao.malha); lixo.push(chao.desfaz);
+      const deitado = new THREE.Matrix4().makeRotationZ(0.6);
+      for (const [nome, geo] of [['aluminio-escuro', new THREE.CylinderGeometry(0.1, 0.08, 0.2, 14)], ['luz-poste', new THREE.CylinderGeometry(0.082, 0.082, 0.012, 14).translate(0, 0.1, 0)]]) {
+        const spots = new THREE.InstancedMesh(geo.applyMatrix4(deitado), kit.material(nome), postos.length); lugares.forEach(({ x, y, z }, k) => spots.setMatrixAt(k, new THREE.Matrix4().setPosition(x, y + 0.13, z)));
+        spots.name = `hd-spot-${nome}`; spots.userData.nonSolidSurface = true; spots.computeBoundingSphere(); root.add(spots); lixo.push(() => { spots.removeFromParent(); geo.dispose(); spots.dispose(); });
+      }
+    },
     /* Balcão e parede de volume moram na sala: sem isto ficavam azuis ao lado do mármore aceso. */
     volume(lugar, pano) { const id = lugar.replace('respawn-', ''); return FACHADAS[id] ? { ...pano, chave: `${pano.chave}-${lugar}`, mat: veste(id, pano.mat) } : pano; },
     desfaz() { for (const d of lixo.splice(0)) d(); },

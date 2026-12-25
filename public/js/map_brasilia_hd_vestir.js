@@ -91,7 +91,7 @@ export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm, ele
   const bosques = [];
   const planta = (id, niveis, postos, perto) => {
     const cenas = niveis.map((n) => acervo.cenas.get(id + n)); if (cenas.some((c) => !c)) return;
-    const b = bosque(cenas, kit, postos, id, perto); root.add(b.grupo); bosques.push(b); desfazer.push(b.desfaz);
+    const b = bosque(cenas, kit, postos, id, perto); if (id === 'palmeira-imperial') noite?.palmeiras(b.grupo, postos); root.add(b.grupo); bosques.push(b); desfazer.push(b.desfaz);
   };
   const mataDoFundo = postosDoHorizonte(), sombraDeMata = Object.values(mataDoFundo).flat(), fila = ehBaixa() ? {} : primeiraFila(mataDoFundo);
   for (const [id, postos] of Object.entries(plantas)) planta(id, NIVEIS, postos.concat(fila[id] || []));
