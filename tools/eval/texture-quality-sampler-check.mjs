@@ -56,7 +56,8 @@ function transitions(src, gameSrc = gameSource, mainSrc = mainSource) {
   menuClone.source = menuTexture.source; menuClone.anisotropy = menuTexture.anisotropy;
   ctx.menuScene = { traverse(fn) { fn({ material: { map: menuClone } }); } };
   ctx.qualEl = { value: 'low' }; ctx.settings = { quality: 'med' }; ctx.game = null; ctx.saveSettings = () => {};
-  vm.runInContext(mainSrc.split('\n').find(l => l.startsWith('qualEl.onchange = ')), ctx);
+  const aoVivo = mainSrc.slice(mainSrc.indexOf('function applySettingsLive() {')).split('\n}\n')[0] + '\n}\n';
+  vm.runInContext(aoVivo + mainSrc.split('\n').find(l => l.startsWith('qualEl.onchange = ')), ctx);
   ctx.qualEl.onchange(); const menuLow = menuClone.anisotropy;
   ctx.THREE.Scene = class { traverse(fn) { fn({ material: { map: menuClone } }); } };
   ctx.MAPS = { test: { build() { menuClone.anisotropy = menuTexture.anisotropy; } } }; ctx.currentMap = 'test'; ctx.menuBackdropWorld = null; ctx.textures = {}; ctx.renderer = { liberaPosDaCena() {} };
