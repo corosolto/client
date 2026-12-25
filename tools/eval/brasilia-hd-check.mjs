@@ -445,6 +445,7 @@ pegou.veio = /diffuseColor\.rgb \*= comVeio\(map, vMapUv\)/.test(piso.fragmentSh
 pegou.saguao = /\(1\.0 - dentro\) \* saguao\(vNoMundo/.test(compila(deFora).fragmentShader) && deFora.emissive.getHex() === 0;
 const doSalao = (nome, id = 'stf') => { const g2 = new THREE.Group(), o = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ name: `hd-${nome}` })); g2.add(o); salas.veste(id, g2); return compila(o.material); };
 pegou.pedraPolida = /noSalao\(vNoMundo\) \) \* mix\( 0\.06, 1\.0, smoothstep\( -0\.05, 0\.14, reflectVec\.y \) \) \* neutra\( textureCubeUV\( envMap, raioNaCaixa\(/.test(doSalao('granito').fragmentShader);
+pegou.saguaoDeDia = /uniform float uDeDia;/.test(vidro.fragmentShader) && vidro.uniforms.uDeDia?.value === 1 && compila(deFora).uniforms.uDeDia?.value === 0;
 pegou.pano = /specularF90 = 0\.0/.test(compila(panoDaBandeira({ textura: null }).malha.material).fragmentShader);
 const haste = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial()), bandeirola = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.05), new THREE.MeshBasicMaterial({ color: 0xaaaaaa })), cores = panosDeCaptura({ panoCru: () => null }); cores.veste({ id: 'x', pole: haste, flag: bandeirola, ring: new THREE.Object3D() });
 const captura = compila(bandeirola.material); pegou.captura = /transformed = vento\(position\)/.test(captura.vertexShader) && /objectNormal = normalize\(cross\(vento/.test(captura.vertexShader) && /\* uLuzPropria/.test(captura.fragmentShader) && bandeirola.geometry.attributes.position.count > 200;

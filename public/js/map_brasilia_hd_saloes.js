@@ -21,12 +21,23 @@ const VIDRO = { fora: 0.8, dentro: 0.1, brilhoDentro: 0.35 }, BIOMBO = { fora: 0
 /* Os quatro lados são vidro e o céu entra azul; o olho dentro da sala já compensou, a câmera do jogo não. */
 const POLIDO = { aspereza: 0.07, relevo: 0.08, espelho: 0.17, forca: 1.25, corDaLuz: 0.3 }, FUME = 0x3e4242;
 
-/* À noite, quem olha de fora vê um saguão atrás do vidro de proteção: fundo de pedra a 7 m, forro aceso e piso que devolve a luz. De dentro, só vidro. */
+/* Céu baixo que se vê por uma vidraça: azul lavado com sol branco, rosado com sol de fim de tarde. */
+const ceuDaHora = (forca) => { const { b } = new THREE.Color(LOOK.praca_poderes_hd.sol.cor), t = THREE.MathUtils.clamp((b - 0.22) / 0.46, 0, 1); return new THREE.Vector3(0.6, 0.37, 0.27).lerp(new THREE.Vector3(0.36, 0.46, 0.57), t).multiplyScalar(forca); };
+/* Quem olha de fora vê um saguão atrás do vidro de proteção: à noite, fundo de pedra a 7 m, forro aceso e piso que devolve a luz; de dia, a penumbra e a vidraça dos fundos a 16 m. De dentro, só vidro. */
 const SAGUAO = `
+uniform float uDeDia; uniform vec3 uCeuLa;
+float mudaLa(float x) { float i = floor(x), f = fract(x); f *= f * (3.0 - 2.0 * f); return mix(fract(sin(i * 12.9898) * 43758.5453), fract(sin((i + 1.0) * 12.9898) * 43758.5453), f); }
 vec3 saguao(vec3 p, vec3 d) {
-  float fundo = 7.0 / max(abs(d.z), 0.05), lado = (6.0 - p.x * sign(d.x)) / max(abs(d.x), 0.001), alto = d.y > 0.0 ? (4.9 - p.y) / max(d.y, 0.001) : (p.y - 1.2) / max(-d.y, 0.001), t = min(fundo, min(lado, alto));
+  float fundo = mix(7.0, 16.0, uDeDia) / max(abs(d.z), 0.05), lado = (6.0 - p.x * sign(d.x)) / max(abs(d.x), 0.001), alto = d.y > 0.0 ? (4.9 - p.y) / max(d.y, 0.001) : (p.y - 1.2) / max(-d.y, 0.001), t = min(fundo, min(lado, alto));
   vec3 q = p + d * t; float dz = abs(q.z - p.z), sobe = clamp((q.y - 1.2) / 3.7, 0.0, 1.0), lampada = exp(-3.0 * length(vec2(fract(q.x / 2.0) - 0.5, fract(dz / 2.0) - 0.5)));
   vec3 parede = vec3(0.115, 0.078, 0.044) * (0.35 + 1.1 * sobe * sobe) * (0.6 + 0.4 * step(0.03, fract(q.x / 1.4 + 0.1)) * step(0.03, fract(q.y / 1.2)));
+  if (uDeDia > 0.5) {
+    vec2 pano = abs(fract(vec2(q.x / 1.9, (q.y - 1.2) / 1.55)) - 0.5) * vec2(1.9, 1.55), fio = fwidth(q.xy) + 1e-3; float vidraca = smoothstep(0.9 + fio.x, 0.9 - fio.x, pano.x) * smoothstep(0.73 + fio.y, 0.73 - fio.y, pano.y) * smoothstep(0.12 - fio.x, 0.12 + fio.x, abs(mod(q.x + 4.5, 9.0) - 4.5) - 0.4);
+    float copa = 1.8 + 0.42 * mudaLa(q.x * 0.55 + 3.0) + 0.22 * mudaLa(q.x * 2.3 + 7.0) + 0.1 * mudaLa(q.x * 9.0), folha = mudaLa(q.x * 3.7 + 5.0 * mudaLa(q.y * 4.3)) * mudaLa(q.y * 6.1 + 4.0 * mudaLa(q.x * 2.9 + 11.0));
+    vec3 la = mix(uCeuLa * vec3(0.062, 0.071, 0.04) * (0.5 + 1.6 * folha), uCeuLa * (0.62 + 0.2 * smoothstep(copa, 4.9, q.y)), smoothstep(copa - 0.1, copa + 0.1, q.y)) * vidraca;
+    if (t == alto) return d.y > 0.0 ? vec3(0.085, 0.08, 0.072) * (0.5 + 0.9 * smoothstep(6.0, 16.0, dz)) : vec3(0.1, 0.098, 0.092) * (0.4 + 2.2 * smoothstep(5.0, 16.0, dz) * vidraca);
+    return t == lado ? vec3(0.035, 0.035, 0.036) * (0.6 + 0.8 * smoothstep(4.0, 16.0, dz)) : la;
+  }
   if (t == alto) return d.y > 0.0 ? vec3(0.12, 0.092, 0.062) * (0.5 + 4.0 * lampada * lampada) : vec3(0.05, 0.037, 0.025) * (0.4 + 1.2 * smoothstep(0.0, 7.0, dz));
   return t == lado ? parede * 0.6 : parede;
 }`;
@@ -79,7 +90,7 @@ function vidroDeSalao(base, nome, ambiente, centro, { fora, dentro, brilhoDentro
   const m = base.clone();
   Object.assign(m, { name: nome, transparent: true, depthWrite: false, opacity: fora, envMap: ambiente }); m.color.setHex(tom);
   m.onBeforeCompile = (s) => {
-    levaMundo(s); s.uniforms.uSala = { value: centro }; s.uniforms.uDentro = { value: new THREE.Vector2(dentro, brilhoDentro) };
+    levaMundo(s); s.uniforms.uSala = { value: centro }; s.uniforms.uDentro = { value: new THREE.Vector2(dentro, brilhoDentro) }; if (aceso) { s.uniforms.uDeDia = { value: aceso === 'dia' ? 1 : 0 }; s.uniforms.uCeuLa = { value: ceuDaHora(0.62) }; }
     if (rua) {
       Object.assign(s.uniforms, { uOlhoCubo: { value: rua }, uCaixaMin: { value: varanda[0] }, uCaixaMax: { value: varanda[1] } });
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform vec3 uOlhoCubo, uCaixaMin, uCaixaMax;`).replace('#include <envmap_physical_pars_fragment>', longe ? NO_LARGO : NA_VARANDA);
@@ -174,7 +185,7 @@ export function saloes(kit, eletrica = false) {
       vidro: (base) => { const m = vidroDeSalao(base, `hd-vidro-${id}`, ambiente, centro, { ...VIDRO, ...daRua, fora: eletrica ? VIDRO_ACESO : fora }); vidros.push(m); return m; },
       aluminio: (base) => caixilhoDeSalao(base, `hd-caixilho-${id}`, min, max, forro),
       'aluminio-escuro': (base) => caixilhoDeSalao(base, `hd-caixilho-${id}`, min, max, forro),
-      'vidro-escuro': (base) => { const m = vidroDeSalao(base, `hd-biombo-${id}`, ambiente, centro, eletrica ? { ...BIOMBO, fora: id === 'stf' ? BIOMBO.fora : VIDRO_ACESO, aceso: id === 'stf' } : BIOMBO); biombos.push(m); return m; },
+      'vidro-escuro': (base) => { const m = vidroDeSalao(base, `hd-biombo-${id}`, ambiente, centro, eletrica ? { ...BIOMBO, fora: id === 'stf' ? BIOMBO.fora : VIDRO_ACESO, aceso: id === 'stf' } : { ...BIOMBO, aceso: id === 'stf' && 'dia' }); biombos.push(m); return m; },
     };
     const material = (nome, comCor = false) => {
       const chave = `${nome}|${comCor}`;
