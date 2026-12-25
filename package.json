@@ -887,6 +887,7 @@
     "//eval:vidrosempasse": "Vidro de prop do mapa não traz `transmission` do GLB para o jogo: o three redesenharia toda a cena opaca em todo quadro. O vidro continua transparente e com a opacidade do acervo. Roda com quatro mutantes.",
     "eval:vidrosempasse": "node --no-warnings tools/eval/vidro-sem-passe-check.mjs --self-test",
     "//eval:miralente": "Mirando com luneta só a lente amplia: o tiro cai no retículo a 30 e a 60 m, o aumento e a precisão são os de ?lente=0, a arma chega ao olho no tempo da referência, a cruz e a lente nunca somem juntas, a lente não redesenha sombra, e a ótica de cada arma está onde a malha diz (com os GLB privados). Mira de ferro sobe no mesmo tempo, para na pose de antes e não tapa a tela no caminho (a AK do catálogo público, e as da fábrica com os GLB privados). Mutantes na própria régua. Cerca de 2 min em node.",
+    "eval:vm-retoque": "node --no-warnings tools/eval/vm-retoque-check.mjs --mutantes",
     "eval:miralente": "node --no-warnings tools/eval/mira-lente-check.mjs --self-test",
     "//eval:lobbypisca": "A pose da vitrine do lobby não salta entre dois quadros seguidos, a 60 e a 120 Hz, em 7 corpos e 3 armas. A lobbyarmamao olha a cada 0,5 s e não via o defeito de um quadro só. Mutantes braco-solto e apoio-solto. 10 s em node.",
     "eval:lobbypisca": "node --no-warnings tools/eval/lobby-pisca-check.mjs --self-test",

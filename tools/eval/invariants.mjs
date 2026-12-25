@@ -1384,7 +1384,7 @@ bloco('vm', ['AUD1'], async () => {
   }
 });
 
-bloco('vm', ['AUD1A','AUD1B','AUD1C','AUD1C-CTL','AUD1D'], async () => {
+bloco('vm', ['AUD1A','AUD1B','AUD1C','AUD1C-CTL','AUD1D','AUD1E'], async () => {
   let audit;
   try {
     const r = await simular('authored-attach-check.mjs', {}, [], { timeout: 0, cwd: process.cwd(), caminho: join(ROOT, 'tools/eval/authored-attach-check.mjs') });
@@ -1430,6 +1430,11 @@ function aud1Classifica({ audit, execFalha }, rotuloFalha) {
   const checks = [...(audit.checks || [])];
   if (execFalha) checks.push({ name: `${rotuloFalha} (${execFalha})`, ok: false });
   return { ok: audit.ok === true && !execFalha, checks };
+}
+{
+  const audit = aud1Classifica(await aud1Filho(join(ROOT, 'tools/eval/vm-retoque-check.mjs'), ['--mutantes']), 'execução da limpeza do viewmodel');
+  put('AUD1E', 'arma paga em 1P: sem letreiro, sem corpo branco e sem peça de recarga solta, no carregador e no pacote reais', audit.ok,
+    audit.checks.filter(c => !c.ok).map(c => c.name).join(' | ') || 'granadas, corpos, pente da tavor e clipe da carabina conferem, com os mutantes');
 }
 {
   const audit = aud1Classifica(await aud1Filho(join(ROOT, 'tools/eval/golden-barrel-check.mjs'), ['--mutantes']), 'execução da boca golden');
