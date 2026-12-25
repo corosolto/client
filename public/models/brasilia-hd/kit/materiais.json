@@ -378,9 +378,31 @@
   "normal": null,
   "rugosidade": null,
   "fator": [
-   0.66,
-   0.71,
-   0.62,
+   0.84,
+   0.9,
+   0.72,
+   1
+  ],
+  "rug": 1,
+  "metal": 0,
+  "emissao": [
+   0,
+   0,
+   0
+  ],
+  "alfa": "MASK",
+  "corte": 0.5,
+  "doisLados": false,
+  "escalaNormal": 1
+ },
+ "mata-solta": {
+  "cor": "models/brasilia-hd/kit/mata-longe.cor.webp",
+  "normal": null,
+  "rugosidade": null,
+  "fator": [
+   1.05,
+   1.1,
+   0.95,
    1
   ],
   "rug": 1,

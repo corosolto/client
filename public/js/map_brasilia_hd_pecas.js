@@ -8,6 +8,7 @@ import { ehBaixa } from './mapquality.js';
 import { uvEmMetros } from './map_brasilia_hd_chao.js';
 import { volumeDaImagem } from './map_brasilia_hd_ceu_assado.js';
 import { copaVaria, numeraFrondes } from './map_brasilia_hd_copas.js';
+import { cartaSolta } from './map_brasilia_hd_mata.js';
 import { PEDRA_VELHA, comIdade, medeParede } from './map_brasilia_hd_idade.js';
 
 const PASTA = 'models/brasilia-hd/';
@@ -15,7 +16,7 @@ const PECAS = [
   'stf.glb', 'planalto.glb', 'congresso.glb', 'casa-cha.glb', 'espaco-lucio-costa.glb', 'pombal.glb', 'museu-cidade.glb', 'panteao.glb', 'pira.glb', 'mastro.glb', 'operarios.glb', 'espera.glb',
   'grade.glb', 'balizador.glb', 'lixeira.glb', 'cone.glb', 'placa.glb', 'bueiro.glb', 'tampa.glb', 'bicicleta.glb', 'caixas.glb', 'cadeira.glb',
   'barreira.glb', 'banco.glb', 'canteiro.glb', 'guarita.glb', 'barraca.glb', 'onibus.glb', 'luminaria.glb',
-  'palmeira-imperial.glb', 'palmeira-imperial-medio.glb', 'arvore-cerrado.glb', 'arvore-cerrado-medio.glb', 'arvore-cerrado-b.glb', 'arvore-cerrado-b-medio.glb', 'arvore-mata-a-medio.glb', 'arvore-mata-a-longe.glb', 'arvore-mata-b-medio.glb', 'arvore-mata-b-longe.glb', 'cinturao.glb',
+  'palmeira-imperial.glb', 'palmeira-imperial-medio.glb', 'arvore-cerrado.glb', 'arvore-cerrado-medio.glb', 'arvore-cerrado-b.glb', 'arvore-cerrado-b-medio.glb', 'arvore-mata-a-longe.glb', 'arvore-mata-b-longe.glb', 'cinturao.glb',
 ];
 export const MANCHA = 'models/brasilia-hd/kit/chao-mancha.webp', CEU_ASSADO = 'models/brasilia-hd/kit/ceu-assado.webp';
 
@@ -135,7 +136,7 @@ const ambienteDeAbrigo = () => panorama('hd-abrigo', (x, L, A) => {
 });
 
 /* Carta de folha é plana: contra o sol ela virava espelho e a mata saía bege (0,24 de brilho sobre 0,03 de cor). */
-const FOLHA = new Set(['copa-cerrado', 'galho-fino', 'folhagem-fina', 'mata-longe', 'sebe']);
+const FOLHA = new Set(['copa-cerrado', 'galho-fino', 'folhagem-fina', 'mata-longe', 'mata-solta', 'sebe']);
 export function semBrilho(m) {
   m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor = vec3(0.0); material.specularF90 = 0.0;'); };
   m.customProgramCacheKey = () => 'hd-folha'; return m;
@@ -198,8 +199,9 @@ export function kitDeMateriais({ ficha, texturas, ceu }, ambiente = null, forcaA
     if (normal) m.normalScale.set(f.escalaNormal, -f.escalaNormal);
     if (FOLHA.has(nome)) semBrilho(m);
     if (FOLHA.has(nome) && m.alphaTest) bordaMacia(m);
-    if (nome === 'galho-fino' || nome === 'folhagem-fina') folhaViva(m);
+    if (nome === 'galho-fino' || nome === 'folhagem-fina' || nome === 'mata-solta') folhaViva(m);
     if (nome === 'folhagem-fina') copaVaria(m);
+    if (nome === 'mata-solta') cartaSolta(m);
     if (VIDRACA.has(nome)) { m.onBeforeCompile = vidraca; m.customProgramCacheKey = () => 'hd-vidraca'; } else if (CEU_PURO.has(nome)) { m.onBeforeCompile = semClarao; m.customProgramCacheKey = () => 'hd-vidro'; }
     if (velha && !ehBaixa() && textura(MANCHA)) comIdade(m, textura(MANCHA), nome);
     prontos.set(chave, m); return m;

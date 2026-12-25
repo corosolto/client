@@ -11,7 +11,7 @@ export function bosque(cenasPorNivel, kit, postos, nome, perto = PERTO) {
     const malhas = []; cena.updateMatrixWorld(true);
     cena.traverse((o) => { if (!o.isMesh) return;
       const mat = kit.material(o.material.name, !!o.geometry.attributes.color), m = new THREE.InstancedMesh(o.geometry, mat, postos.length); if (mat.userData.sombra) m.customDepthMaterial = mat.userData.sombra;
-      m.name = `hd-${nome}-${nivel}-${o.material.name}`; m.castShadow = nivel < 2; m.receiveShadow = nivel < 2; m.frustumCulled = false; m.userData.base = o.matrixWorld.clone(); m.userData.nonSolidSurface = true; m.count = 0;
+      m.name = `hd-${nome}-${nivel}-${o.material.name}`; m.castShadow = m.receiveShadow = nivel < 2 && o.material.name !== 'mata-solta'; m.frustumCulled = false; m.userData.base = o.matrixWorld.clone(); m.userData.nonSolidSurface = true; m.count = 0;
       malhas.push(m); grupo.add(m); lixo.push(m, o.geometry); });
     return malhas;
   });

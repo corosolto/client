@@ -85,6 +85,7 @@ export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm, ele
     const cenas = niveis.map((n) => acervo.cenas.get(id + n)); if (cenas.some((c) => !c)) return;
     const b = bosque(cenas, kit, postos, id, perto); root.add(b.grupo); bosques.push(b); desfazer.push(b.desfaz);
   };
+  const mataDoFundo = postosDoHorizonte(), sombraDeMata = Object.values(mataDoFundo).flat();
   for (const [id, postos] of Object.entries(plantas)) planta(id, NIVEIS, postos);
   const soTronco = bosques.length === 3;
   const canteiros = canteirosDeGrama(lugares), naGrama = plantas['palmeira-imperial'].concat(plantas['arvore-cerrado'], plantas['arvore-cerrado-b']).flatMap((p) => { const v = canteiros.find((c) => p.x > c.x0 && p.x < c.x1 && p.z > c.z0 && p.z < c.z1); return v ? [{ x: p.x, z: p.z, y: v.y1 }] : []; });
@@ -101,9 +102,9 @@ export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm, ele
   const grades = gradil(por.limites.colisores, kit.material('aluminio')); root.add(grades); vestidos.add('limites'); desfazer.push(() => { grades.removeFromParent(); grades.geometry.dispose(); grades.dispose(); });
   planta('palmeira-imperial', ['-medio', '-medio', '-medio'], postosDasPalmeirasDoGramado(), 0);
   const serra = serraAoFundo(LOOK.praca_poderes_hd); root.add(serra.grupo); desfazer.push(serra.desfaz);
-  const mataDoFundo = postosDoHorizonte(), cinturao = postosDoCinturao();
-  for (const [id, postos] of Object.entries(mataDoFundo)) planta(id, ['-medio', '-medio', '-longe'], postos, 0);
-  const sombras = sombraDaMata(Object.values(mataDoFundo).flat(), cinturao, new THREE.Vector3(...LOOK.praca_poderes_hd.sol.pos), eletrica ? 0.4 : 0.65); root.add(sombras.malha); desfazer.push(sombras.desfaz);
+  const cinturao = postosDoCinturao();
+  for (const [id, postos] of Object.entries(mataDoFundo)) planta(id, ['-longe', '-longe', '-longe'], postos, 0);
+  const sombras = sombraDaMata(sombraDeMata, cinturao, new THREE.Vector3(...LOOK.praca_poderes_hd.sol.pos), eletrica ? 0.4 : 0.65); root.add(sombras.malha); desfazer.push(sombras.desfaz);
   if (acervo.cenas.get('cinturao')) {
     const fita = montaPeca('cinturao', acervo.cenas.get('cinturao'), kit, cinturao);
     fita.grupo.traverse((o) => { o.castShadow = o.receiveShadow = false; }); root.add(fita.grupo); desfazer.push(fita.desfaz);

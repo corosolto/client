@@ -53,13 +53,13 @@ export function postosDasPalmeirasDoGramado() {
 
 /* Mata em volta da praça, fora da área de jogo: tapa a emenda entre o terreno e o céu. */
 const CLAREIRAS = [[-104, 104, -128, 128], [-190, -100, -88, 88], [-260, -190, -42, 42]];
-export function postosDoHorizonte(quantas = 150, alcance = 205, folga = 7) {
+export function postosDoHorizonte(quantas = 175, alcance = 205, folga = 7.5) {
   const saida = { 'arvore-mata-a': [], 'arvore-mata-b': [] }, postos = [];
-  for (let k = 0; postos.length < quantas && k < quantas * 40; k++) {
+  for (let k = 0; postos.length < quantas && k < quantas * 60; k++) {
     const x = (sorte(k, 3.7) * 2 - 1) * alcance, z = (sorte(k, 9.1, 1) * 2 - 1) * alcance;
     const bando = Math.sin(x * 0.043 + 1.7) + Math.sin(z * 0.051 + x * 0.017) + Math.sin((x - z) * 0.029 + 0.6);
-    if (bando < 0.1 || CLAREIRAS.some(([a, b, c, d]) => x > a && x < b && z > c && z < d) || postos.some((p) => Math.hypot(p.x - x, p.z - z) < folga)) continue;
-    const e = 0.7 + 0.45 * sorte(x, z, 2), p = { x, z, y: -0.1, ang: sorte(x, z) * Math.PI * 2, ex: e, ey: e * (0.92 + 0.16 * sorte(x, z, 4)), ez: e };
+    if (bando < 0.22 || CLAREIRAS.some(([a, b, c, d]) => x > a && x < b && z > c && z < d) || postos.some((p) => Math.hypot(p.x - x, p.z - z) < folga)) continue;
+    const e = 0.6 + 0.62 * sorte(x, z, 2) ** 1.4, p = { x, z, y: -0.1, ang: sorte(x, z) * Math.PI * 2, ex: e, ey: e * (0.86 + 0.3 * sorte(x, z, 4)), ez: e };
     postos.push(p); saida[sorte(x, z, 3) < 0.55 ? 'arvore-mata-a' : 'arvore-mata-b'].push(p);
   }
   return saida;
@@ -67,7 +67,7 @@ export function postosDoHorizonte(quantas = 150, alcance = 205, folga = 7) {
 
 /* Fita de mata fechada no fundo, em módulos de 40 m. O oeste fica aberto no eixo da Esplanada. */
 export function postosDoCinturao(X = 228, Z = 228, PASSO = 38) {
-  const saida = [], poe = (x, z, ang) => { const s = sorte(x, z), e = 0.85 + 0.35 * sorte(x, z, 1); saida.push({ x: x + (s - 0.5) * 3, z: z + (sorte(x, z, 2) - 0.5) * 3, y: -0.3, ang: ang + (s < 0.5 ? Math.PI : 0) + (s - 0.5) * 0.12, ex: 1.03, ey: e, ez: 1 }); };
+  const saida = [], poe = (x, z, ang) => { const s = sorte(x, z), e = 0.98 + 0.5 * sorte(x, z, 1); saida.push({ x: x + (s - 0.5) * 3, z: z + (sorte(x, z, 2) - 0.5) * 3, y: -0.3, ang: ang + (s < 0.5 ? Math.PI : 0) + (s - 0.5) * 0.12, ex: 1.03, ey: e, ez: 1 }); };
   for (let x = -X; x <= X; x += PASSO) for (const z of [-Z, Z]) poe(x, z, 0);
   for (let z = -Z + PASSO / 2; z < Z; z += PASSO) for (const x of [-X, X]) if (x > 0 || Math.abs(z) > 58) poe(x, z, METADE);
   return saida;
