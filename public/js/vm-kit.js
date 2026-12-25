@@ -23,11 +23,12 @@ export function eixosDaArma(scene, mesh) {
 
 /* Malha nova por canto: normal ponderada por área e ângulo dentro do vinco, distância até cada quina viva
    (0,02 mm por unidade) e projeção em caixa alinhada ao cano. */
-export function prepararMalha(geometry, base) {
+export async function prepararMalha(geometry, base) {
   const src = geometry.attributes, index = geometry.index, n = index ? index.count : src.position.count, tris = n / 3;
   const de = (k) => (index ? index.getX(k) : k);
   const P = new Float32Array(n * 3), v = new THREE.Vector3();
   for (let k = 0; k < n; k += 1) { v.fromBufferAttribute(src.position, de(k)).applyMatrix4(base); v.toArray(P, k * 3); }
+  await respiro();
   const ids = new Uint32Array(n), pontos = new Map();
   for (let k = 0; k < n; k += 1) {
     const chave = (Math.round(P[k * 3] * SOLDA) + 5e4) * 1e10 + (Math.round(P[k * 3 + 1] * SOLDA) + 5e4) * 1e5 + Math.round(P[k * 3 + 2] * SOLDA) + 5e4;
@@ -35,6 +36,7 @@ export function prepararMalha(geometry, base) {
     if (id === undefined) { id = pontos.size; pontos.set(chave, id); }
     ids[k] = id;
   }
+  await respiro();
   const F = new Float32Array(tris * 3), area = new Float32Array(tris);
   for (let t = 0; t < tris; t += 1) {
     const a = t * 9, ux = P[a + 3] - P[a], uy = P[a + 4] - P[a + 1], uz = P[a + 5] - P[a + 2], wx = P[a + 6] - P[a], wy = P[a + 7] - P[a + 1], wz = P[a + 8] - P[a + 2];
@@ -48,14 +50,17 @@ export function prepararMalha(geometry, base) {
   const cursor = inicio.slice();
   for (let k = 0; k < n; k += 1) { leque[cursor[ids[k]]] = k; cursor[ids[k]] += 1; }
   const ponto = (a, b) => F[a * 3] * F[b * 3] + F[a * 3 + 1] * F[b * 3 + 1] + F[a * 3 + 2] * F[b * 3 + 2];
+  await respiro();
   const peso = new Float32Array(n);   // área × ângulo do canto: o corte do quadrado em dois não entorta a normal
   for (let k = 0; k < n; k += 1) {
     const t = (k / 3) | 0, o = k * 3, p = (t * 3 + ((k + 1) % 3)) * 3, q = (t * 3 + ((k + 2) % 3)) * 3;
     const ux = P[p] - P[o], uy = P[p + 1] - P[o + 1], uz = P[p + 2] - P[o + 2], wx = P[q] - P[o], wy = P[q + 1] - P[o + 1], wz = P[q + 2] - P[o + 2];
     peso[k] = area[t] * Math.atan2(area[t], ux * wx + uy * wy + uz * wz);
   }
+  await respiro();
   const N = new Float32Array(n * 3), arestas = new Map();
   for (let k = 0; k < n; k += 1) {
+    if (k % 6000 === 5999) await respiro();
     const t = (k / 3) | 0;
     let x = 0, y = 0, z = 0;
     for (let j = inicio[ids[k]]; j < inicio[ids[k] + 1]; j += 1) {
@@ -69,6 +74,7 @@ export function prepararMalha(geometry, base) {
     const lista = arestas.get(chave);
     if (lista) lista.push(k); else arestas.set(chave, [k]);
   }
+  await respiro();
   const borda = new Uint16Array(n * 4).fill(LONGE);
   let quinas = 0;
   for (const lados of arestas.values()) {
@@ -86,6 +92,7 @@ export function prepararMalha(geometry, base) {
       borda[i2 * 4 + lado] = Math.min(LONGE, (area[s] / L) * 5e4);
     }
   }
+  await respiro();
   const uv = new Float32Array(n * 2);
   for (let t = 0; t < tris; t += 1) {
     // Projeção pela face: cano sempre em u, para o escovado e o veio correrem no comprimento.
@@ -96,6 +103,7 @@ export function prepararMalha(geometry, base) {
       uv[k * 2 + 1] = ax > ay && ax > az ? y : ay > az ? z + 0.37 : y;
     }
   }
+  await respiro();
   const saida = new THREE.BufferGeometry(), inversa = new THREE.Matrix3().setFromMatrix4(base).transpose();
   for (const nome of ['position', 'skinIndex', 'skinWeight', 'uv']) {
     const a = src[nome];
@@ -122,7 +130,8 @@ export async function volumeDeContato(malhas) {
   min.subScalar(CEL * 3); max.addScalar(CEL * 3);
   const [w, h, d] = [0, 1, 2].map((c) => Math.max(4, Math.min(320, Math.ceil((max.getComponent(c) - min.getComponent(c)) / CEL))));
   let dado = new Uint8Array(w * h * d);
-  for (const P of malhas) { await respiro(); for (let t = 0; t < P.length; t += 9) {
+  for (const P of malhas) for (let t = 0; t < P.length; t += 9) {
+    if (t % 18000 === 0) await respiro();
     const L = Math.max(Math.hypot(P[t + 3] - P[t], P[t + 4] - P[t + 1], P[t + 5] - P[t + 2]), Math.hypot(P[t + 6] - P[t], P[t + 7] - P[t + 1], P[t + 8] - P[t + 2]), Math.hypot(P[t + 6] - P[t + 3], P[t + 7] - P[t + 4], P[t + 8] - P[t + 5]));
     const m = Math.max(1, Math.ceil(L / (CEL * 0.8)));
     for (let i = 0; i <= m; i += 1) for (let j = 0; j <= m - i; j += 1) {
@@ -130,7 +139,7 @@ export async function volumeDeContato(malhas) {
       const x = ((P[t] * c + P[t + 3] * a + P[t + 6] * b - min.x) / CEL) | 0, y = ((P[t + 1] * c + P[t + 4] * a + P[t + 7] * b - min.y) / CEL) | 0, z = ((P[t + 2] * c + P[t + 5] * a + P[t + 8] * b - min.z) / CEL) | 0;
       dado[z * w * h + y * w + x] = 255;
     }
-  } }
+  }
   for (const passo of [1, w, w * h]) {
     await respiro();
     const s = new Uint8Array(dado.length);
@@ -296,7 +305,7 @@ export async function aplicarKit(scene, weaponId, leve = false) {
   if (!base) throw new Error(`[vm-kit] ${weaponId}: sockets da ficha ausentes`);
   if (alvo.some((m) => !PRONTAS.has(m.geometry))) {
     const feitas = [];
-    for (const m of alvo) { await respiro(); feitas.push([m, prepararMalha(m.geometry, base)]); }
+    for (const m of alvo) feitas.push([m, await prepararMalha(m.geometry, base)]);
     await respiro();
     const contato = await volumeDeContato(feitas.map(([, g]) => g.userData.kit.P));
     for (const [m, g] of feitas) {

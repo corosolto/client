@@ -94,16 +94,16 @@ async function auditar({ kit, dado, consumidor, pedidos }) {
     add(`KM2 ${id} memória`, alta <= TETO.alta && baixa <= TETO.baixa, `${(alta / 1048576).toFixed(2)} MB alta, ${(baixa / 1048576).toFixed(2)} MB baixa`);
   }
   {
-    const cru = prisma(8), novo = kit.prepararMalha(cru, BASE);
+    const cru = prisma(8), novo = await kit.prepararMalha(cru, BASE);
     add('KM3 cano de oito lados fica redondo', maiorDobra(cru) > 20 && maiorDobra(novo) < 1, `${maiorDobra(cru).toFixed(1)}° → ${maiorDobra(novo).toFixed(1)}°`);
-    const caixa = kit.prepararMalha(new THREE.BoxGeometry(0.1, 0.02, 0.02).toNonIndexed(), BASE), n = caixa.attributes.normal;
+    const caixa = await kit.prepararMalha(new THREE.BoxGeometry(0.1, 0.02, 0.02).toNonIndexed(), BASE), n = caixa.attributes.normal;
     add('KM3 canto de 90° continua vivo', Array.from({ length: n.count }, (_, i) => Math.max(...[n.getX(i), n.getY(i), n.getZ(i)].map(Math.abs))).every((v) => v > 0.999));
     // Face de 20 mm: a diagonal não é quina e o canto oposto está a 20 mm da aresta.
     const b = caixa.attributes.kitBorda.array, topo = Array.from(b).filter((v, i) => i % 4 < 3 && v > 0 && v < 60000).map((v) => v * 0.02);
     add('KM3 distância à quina em milímetro', caixa.userData.kit.quinas === 12 && topo.length > 0 && topo.every((d) => Math.abs(d - 20) < 0.1 || Math.abs(d - 100) < 0.1), `${caixa.userData.kit.quinas} quinas, ${[...new Set(topo.map((d) => d.toFixed(1)))].join('/')}`);
     const chao = [[0, 0, 0], [0, 0, 0.1], [0.1, 0, 0]], parede = [[0, 0, 0.1], [0, 0, 0], [0, 0.1, 0]];
-    add('KM3 canto para dentro não gasta', kit.prepararMalha(triangulos([chao, parede]), BASE).userData.kit.quinas === 0);
-    const u = kit.prepararMalha(prisma(8), BASE).attributes, reta = Array.from({ length: u.position.count }, (_, i) => i).filter((i) => Math.abs(u.normal.getX(i)) < 0.1);
+    add('KM3 canto para dentro não gasta', (await kit.prepararMalha(triangulos([chao, parede]), BASE)).userData.kit.quinas === 0);
+    const u = (await kit.prepararMalha(prisma(8), BASE)).attributes, reta = Array.from({ length: u.position.count }, (_, i) => i).filter((i) => Math.abs(u.normal.getX(i)) < 0.1);
     add('KM3 grão corre no cano', reta.every((i) => Math.abs(u.kitUv.getX(i) - u.position.getX(i)) < 1e-6));
   }
   {
@@ -116,7 +116,7 @@ async function auditar({ kit, dado, consumidor, pedidos }) {
   }
   {
     // Parede de pé sobre um chão: o canto do chão junto à parede escurece, o canto longe não.
-    const chao = kit.prepararMalha(triangulos([[[0, 0, 0], [0, 0, 0.1], [0.1, 0, 0]]]), BASE), parede = kit.prepararMalha(triangulos([[[-0.004, 0, 0.1], [-0.004, 0, 0], [-0.004, 0.1, 0]]]), BASE);
+    const chao = await kit.prepararMalha(triangulos([[[0, 0, 0], [0, 0, 0.1], [0.1, 0, 0]]]), BASE), parede = await kit.prepararMalha(triangulos([[[-0.004, 0, 0.1], [-0.004, 0, 0], [-0.004, 0.1, 0]]]), BASE);
     kit.assarContato(chao, await kit.volumeDeContato([chao, parede].map((g) => g.userData.kit.P)));
     const w = (i) => chao.attributes.kitBorda.getW(i) / 50000;
     add('KM4 na baixa o contato vem assado no canto', w(0) > 0.1 && w(2) < 0.05, `${w(0).toFixed(2)} contra ${w(2).toFixed(2)}`);
