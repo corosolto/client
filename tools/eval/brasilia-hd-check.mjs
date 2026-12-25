@@ -400,7 +400,7 @@ cobra('C12', g.ctfPts.length === W.ctfPoints.length && !furam.length, `${g.ctfPt
 const salas = saloes({ material: (nome) => new THREE.MeshStandardMaterial({ name: `hd-${nome}` }) });
 const compila = (m, renderer) => {
   const s = { uniforms: {}, vertexShader: THREE.ShaderLib.physical.vertexShader, fragmentShader: THREE.ShaderLib.physical.fragmentShader };
-  if (MUTANTE === 'three-trocado') s.fragmentShader = s.fragmentShader.replace('<envmap_physical_pars_fragment>', '<envmap_novo>').replace('<opaque_fragment>', '<saida_nova>').replace('<map_fragment>', '<mapa_novo>').replace('<lights_physical_fragment>', '<luz_nova>').replace('<emissivemap_fragment>', '<brilho_novo>').replace('<lights_fragment_end>', '<fim_da_luz>').replace('<roughnessmap_fragment>', '<rugosidade_nova>').replace('<alphatest_fragment>', '<corte_novo>').replace('<aomap_fragment>', '<sombra_nova>').replace('<normal_fragment_maps>', '<relevo_novo>').replace('<normal_fragment_begin>', '<normal_nova>').replace('<lights_physical_pars_fragment>', '<luz_fisica_nova>');
+  if (MUTANTE === 'three-trocado') s.vertexShader = s.vertexShader.replace('<shadowmap_vertex>', '<sombra_de_vertice>'), s.fragmentShader = s.fragmentShader.replace('<envmap_physical_pars_fragment>', '<envmap_novo>').replace('<opaque_fragment>', '<saida_nova>').replace('<map_fragment>', '<mapa_novo>').replace('<lights_physical_fragment>', '<luz_nova>').replace('<emissivemap_fragment>', '<brilho_novo>').replace('<lights_fragment_end>', '<fim_da_luz>').replace('<roughnessmap_fragment>', '<rugosidade_nova>').replace('<alphatest_fragment>', '<corte_novo>').replace('<aomap_fragment>', '<sombra_nova>').replace('<normal_fragment_maps>', '<relevo_novo>').replace('<normal_fragment_begin>', '<normal_nova>').replace('<lights_physical_pars_fragment>', '<luz_fisica_nova>');
   if (MUTANTE === 'luz-dobrada') Object.defineProperty(s.uniforms, 'uCeuAssado', { get() {}, set() {} });
   m.onBeforeCompile(s, renderer); return s;
 };
@@ -408,6 +408,8 @@ const calcada = compila(comAreiaNaJunta(new THREE.MeshStandardMaterial(), null, 
 const piso = compila(salas.pisoDo('respawn-stf')), vidro = compila(salas.blindagem('respawn-stf').mat);
 const pegou = { mundo: [piso, vidro].every((s) => /vNoMundo = \(modelMatrix/.test(s.vertexShader)), sala: /textureCubeUV\( envMap, raioNaCaixa\(/.test(piso.fragmentShader), cor: (piso.fragmentShader.match(/neutra\( textureCubeUV/g) || []).length === 2, vidro: /outgoingLight \*= mix/.test(vidro.fragmentShader) };
 pegou.calcada = /float perto = exp/.test(calcada.fragmentShader) && /areia = smoothstep/.test(calcada.fragmentShader) && calcada.fragmentShader.includes('uniform sampler2D tMancha');
+/* Sem isto volta o fio de sol no pé das paredes. */
+pegou.sombraRente = [calcada, compila(comGramado(new THREE.MeshStandardMaterial(), null, [1, 1, 1]))].every((c) => /vDirectionalShadowCoord\[ 0 \]\.z \+= 0\.0006;/.test(c.vertexShader));
 /* No WebGL1 a leitura com nível fixo pede extensão, que o Three só liga quando o material já tem reflexo. */
 pegou.semTextureLod = !/\btexture(2D)?Lod(EXT)?\(\s*tMancha/.test(calcada.fragmentShader);
 const contato = compila(comContato(new THREE.MeshStandardMaterial(), null)); pegou.contato = /vPe = pe;/.test(contato.vertexShader) && /diffuseColor = vec4\(mix\(/.test(contato.fragmentShader) && /vDirectionalShadowCoord\[ 0 \]\.z \+= 0\.0006;/.test(contato.vertexShader);
