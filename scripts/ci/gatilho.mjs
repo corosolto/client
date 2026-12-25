@@ -72,7 +72,7 @@ export const GATILHOS = {
     workflow: '.github/workflows/portao-browser.yml',
     padroes: [
       ...COMUM,
-      /^tools\/eval\/(serve|passe-mock|passe-browser|harness|three-node|ak-manga-gpu-check|graffiti-census|graffiti-census-accept|ego-graffiti-census|graffiti-current-ci-check|graffiti-current-accept|graffiti-current-browser-check|graffiti-curation-measure|graffiti-global-accept|graffiti-art-inventory|graffiti-audit|select-inflate|entrada-check|armas-check|fumaca-ao-check|selected-weapon-probe|boot-check|perfil-mobile-browser|bots-perf-browser|sertao-livestock-runtime-check|treta-vitrine-browser|lobby-arma-mao-check|mira-alinhada-check|gate-accept|toque-controles-check|vm-troca-sem-legado-browser|vm-autorado-vivo|viewmodel-network-fixture)\.mjs$/,
+      /^tools\/eval\/(serve|passe-mock|passe-browser|harness|three-node|ak-manga-gpu-check|graffiti-census|graffiti-census-accept|ego-graffiti-census|graffiti-current-ci-check|brasilia-hd-placa-check|graffiti-current-accept|graffiti-current-browser-check|graffiti-curation-measure|graffiti-global-accept|graffiti-art-inventory|graffiti-audit|select-inflate|entrada-check|armas-check|fumaca-ao-check|selected-weapon-probe|boot-check|perfil-mobile-browser|bots-perf-browser|sertao-livestock-runtime-check|treta-vitrine-browser|lobby-arma-mao-check|mira-alinhada-check|gate-accept|toque-controles-check|vm-troca-sem-legado-browser|vm-autorado-vivo|viewmodel-network-fixture)\.mjs$/,
       /^tools\/eval\/privacy-(?:browser|choice|explicit-consent|mutations|workflow|storage|worker|transitions|effective|atomic|concurrency)-check\.mjs$/,
       /^tools\/eval\/lib\/privacy-indexeddb-fixture\.mjs$/,
       /^src\/pages\/privacidade\.astro$/,
@@ -92,7 +92,7 @@ export const GATILHOS = {
     ],
     /* `npm run` que o workflow chama. A régua cobra os dois lados: passo novo sem
        entrada aqui é vermelho, e entrada aqui sem passo também (passo que sumiu). */
-    passos: ['eval:serve', 'eval:map-fauna-curated:runtime', 'eval:grafite-atual', 'eval:select', 'eval:lobbyarmamao', 'eval:mira-public', 'eval:entrada', 'eval:perfilmobile:browser', 'eval:toquecontroles', 'eval:passe:browser:medicao', 'eval:passe:browser:mutantes', 'eval:vm-maos-mobile-desktop', 'eval:armas', 'eval:fumaca-ao', 'eval:boot', 'eval:vm-troca-sem-legado', 'eval:sertao-livestock-runtime', 'eval:grafite:ar'],
+    passos: ['eval:serve', 'eval:map-fauna-curated:runtime', 'eval:grafite-atual', 'eval:select', 'eval:lobbyarmamao', 'eval:mira-public', 'eval:entrada', 'eval:perfilmobile:browser', 'eval:toquecontroles', 'eval:brasilia_hd_placa', 'eval:passe:browser:medicao', 'eval:passe:browser:mutantes', 'eval:vm-maos-mobile-desktop', 'eval:armas', 'eval:fumaca-ao', 'eval:boot', 'eval:vm-troca-sem-legado', 'eval:sertao-livestock-runtime', 'eval:grafite:ar'],
     /* Jobs que rodam também em PR draft. Os demais (fora o decide) esperam o `pronto`. */
     leves: [],
   },
