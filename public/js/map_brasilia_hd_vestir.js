@@ -6,7 +6,7 @@ import { LOOK } from './look.js';
 import { postosDasPecas, postosDasArvores, postosDasPalmeirasDoGramado, postosDoHorizonte, primeiraFila, postosDoCinturao, caixasDeSebe } from './map_brasilia_hd_postos.js';
 import { pisoDePedra, areaLisa, comGramado, comMancha, comPedraTorta } from './map_brasilia_hd_chao.js';
 import { sebesVivas } from './map_brasilia_hd_sebe.js';
-import { murosPolidos } from './map_brasilia_hd_muros.js';
+import { murosDeGranito } from './map_brasilia_hd_muros.js';
 import { tapete, grama, brotos, folhasCaidas } from './map_brasilia_hd_rente.js';
 import { ehBaixa } from './mapquality.js';
 import { bosque } from './map_brasilia_hd_arvores.js';
@@ -62,7 +62,7 @@ export function vestePraca(acervo, lugares, root, { ambiente, sol, alturaEm, ele
   seguraTiro.push(...chao);
   for (const id of ['terreno', 'jardins']) vestidos.add(id);
 
-  const muros = murosPolidos(por['muro-granito'].colisores, kit); noite?.acende('muro-granito', muros.grupo);
+  const muros = murosDeGranito(por['muro-granito'].colisores, kit); noite?.acende('muro-granito', muros.grupo);
   root.add(muros.grupo); seguraTiro.push(...muros.seguraTiro); desfazer.push(muros.desfaz); vestidos.add('muro-granito');
   const quadro = salas.moldura(por['respawn-planalto']); root.add(quadro); desfazer.push(() => quadro.removeFromParent());
 
