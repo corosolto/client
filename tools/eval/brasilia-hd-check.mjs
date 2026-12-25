@@ -407,7 +407,7 @@ const compila = (m, renderer) => {
 const calcada = compila(comAreiaNaJunta(new THREE.MeshStandardMaterial(), null, [1, 1, 1]));
 const piso = compila(salas.pisoDo('respawn-stf')), vidro = compila(salas.blindagem('respawn-stf').mat);
 const pegou = { mundo: [piso, vidro].every((s) => /vNoMundo = \(modelMatrix/.test(s.vertexShader)), sala: /textureCubeUV\( envMap, raioNaCaixa\(/.test(piso.fragmentShader), cor: (piso.fragmentShader.match(/neutra\( textureCubeUV/g) || []).length === 2, vidro: /outgoingLight \*= mix/.test(vidro.fragmentShader) };
-pegou.calcada = /float perto = exp/.test(calcada.fragmentShader) && /areia = smoothstep/.test(calcada.fragmentShader) && calcada.fragmentShader.includes('uniform sampler2D tMancha');
+pegou.calcada = /float perto = exp/.test(calcada.fragmentShader) && /areia = max\(smoothstep\([^;]*\* perto\)/.test(calcada.fragmentShader) && calcada.fragmentShader.includes('uniform sampler2D tMancha');
 /* Sem isto volta o fio de sol no pé das paredes. */
 pegou.sombraRente = [calcada, compila(comGramado(new THREE.MeshStandardMaterial(), null, [1, 1, 1]))].every((c) => /vDirectionalShadowCoord\[ 0 \]\.z \+= 0\.0006;/.test(c.vertexShader));
 /* No WebGL1 a leitura com nível fixo pede extensão, que o Three só liga quando o material já tem reflexo. */
