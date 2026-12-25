@@ -129,7 +129,7 @@ jobs:
           RENDER: '^(public/js/(bloom|luz-global|luz-direta|luz-de-tela|relevo|water|mapquality|qualidade-adaptativa)\.js|public/vendor/three.*|tools/eval/(render-check|render-baixa-check|lib/serve-eval)\.mjs|\.github/workflows/portao-browser\.yml)$'
         run: |
           set -euo pipefail
-          lotes='["medicao","1/4","2/4","3/4","4/4","baixa"]'
+          lotes='["medicao","1/4","2/4","3/4","4/4","baixa 1/2","baixa 2/2"]'
           lista="$RUNNER_TEMP/arquivos.txt"
           if [ "$EVENTO" = "pull_request" ] && [ -s "$lista" ] && ! tr '\0' '\n' < "$lista" | grep -E "$RENDER"; then
             lotes='["medicao"]'
@@ -413,12 +413,14 @@ jobs:
         run: npm run eval:render:medicao
 
       - name: Mutantes do render
-        if: ${{ !cancelled() && contains(matrix.parte, '/') }}
+        if: ${{ !cancelled() && contains(matrix.parte, '/') && !startsWith(matrix.parte, 'baixa') }}
         run: npm run eval:render:mutantes -- --lote=${{ matrix.parte }}
 
       - name: Mutantes da qualidade baixa
-        if: ${{ !cancelled() && matrix.parte == 'baixa' }}
-        run: npm run eval:render:baixa:mutantes
+        if: ${{ !cancelled() && startsWith(matrix.parte, 'baixa ') }}
+        env:
+          PARTE: ${{ matrix.parte }}
+        run: npm run eval:render:baixa:mutantes -- --lote="${PARTE#baixa }"
 
   # Job próprio, e não um passo do portao-controles: as 20 aberturas do lobby real
   # (12 cláusulas + 8 mutantes) mediram 17 min num Mac com Chrome de GPU, e o

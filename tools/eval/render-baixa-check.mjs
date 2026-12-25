@@ -8,7 +8,8 @@
      RBX5  a arma aparece por cima do mundo, na mesma luz
      RBX6  nada é compilado duas vezes: a foto do sol e a medida da exposição usam os programas da tela, e o cenário do menu os da partida
    Mutantes: sem-luz, sombra-vazia e sombra-descartada -> RBX2 · nevoa-crua -> RBX3 · ceu-cru -> RBX3 ·
-   sem-olho -> RBX4 · arma-crua -> RBX5 · dois-alvos e menu-sem-sombra -> RBX6. USO: npm run eval:render:baixa */
+   sem-olho -> RBX4 · arma-crua -> RBX5 · dois-alvos e menu-sem-sombra -> RBX6.
+   USO: node tools/eval/render-baixa-check.mjs [--mutante=<nome> | --mutantes [--lote=1/2]] */
 import { execSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { subirServe } from './lib/serve-eval.mjs';
@@ -25,9 +26,11 @@ const MUTANTES = {
   'dois-alvos': { cai: 'RBX6', rota: LUZ, antes: 'rt.isXRRenderTarget = true;', depois: '' },
   'menu-sem-sombra': { cai: 'RBX6', rota: DIRETA, antes: 'sm.enabled = true; sm.autoUpdate = false;', depois: 'sm.autoUpdate = false;' },
 };
-const UM = process.argv.find((a) => a.startsWith('--mutante='))?.split('=')[1] || '';
+const opcao = (nome) => process.argv.find((a) => a.startsWith(`--${nome}=`))?.split('=')[1] || '';
+const UM = opcao('mutante'), [lote, lotes] = (opcao('lote') || '1/1').split('/').map(Number);
 if (UM && !MUTANTES[UM]) { console.error(`mutante desconhecido: ${UM}`); process.exit(2); }
-const rodadas = UM ? [UM] : process.argv.includes('--mutantes') ? Object.keys(MUTANTES) : [''];
+if (!(lote >= 1 && lote <= lotes)) { console.error(`lote inválido: ${opcao('lote')}`); process.exit(2); }
+const rodadas = UM ? [UM] : process.argv.includes('--mutantes') ? Object.keys(MUTANTES).filter((_, i) => i % lotes === lote - 1) : [''];
 const MAPA = 'quebrada', BASE = process.env.BASE || `http://127.0.0.1:${process.env.PORTA || 9456}`;
 const pw = await import(pathToFileURL(`${execSync('npm root -g').toString().trim()}/playwright/index.js`).href);
 const servidor = process.env.BASE ? null : await subirServe(new URL(BASE).port, { url: BASE });
