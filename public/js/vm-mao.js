@@ -1,7 +1,7 @@
 // Pega em 1ª pessoa das armas da fábrica: dedo do gatilho dentro do arco, apoio fora dos rasgos do
-// guarda-mão. Só mexe nos clipes na memória. Régua: tools/eval/vm-mao-check.mjs.
+// guarda-mão e mão fechada na granada. Só mexe nos clipes na memória. Régua: tools/eval/vm-mao-check.mjs.
 import * as THREE from 'three';
-import { APOIO, PONTA_ALEM } from './data/vmmao.js';
+import { APOIO, GRANADA, PONTA_ALEM } from './data/vmmao.js';
 
 // Graus de distância da pose de repouso: até PLENO a correção vale inteira, de NULO em diante o clipe manda.
 const PLENO = 12, NULO = 40;
@@ -106,4 +106,18 @@ export function corrigirArma(scene, clips, weaponId) {
     const com = dedo.length ? corrigirTodos(clips, dedo, DEDO) : clips;
     return apoio.length ? corrigirTodos(com, apoio, BRACO) : com;
   } finally { levantar(); }
+}
+
+/* Granada: cada peça tem a própria pega. Devolve tipo → clipes e atravessa as peças na palma. */
+export function corrigirGranada(utilityModels, clips) {
+  const pegas = {};
+  for (const [tipo, { peca, dedos }] of Object.entries(GRANADA)) {
+    const model = utilityModels.get(tipo);
+    if (!model || !clips.get('idle')) continue;
+    model.position.fromArray(peca.p);
+    model.quaternion.fromArray(peca.q).normalize();
+    const ajustes = Object.entries(dedos).map(([osso, q]) => ({ osso, q: new THREE.Quaternion().fromArray(q).normalize() }));
+    pegas[tipo] = corrigirTodos(clips, ajustes, Object.keys(dedos));
+  }
+  return pegas;
 }

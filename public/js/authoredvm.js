@@ -13,7 +13,7 @@ import { attachMintWeapon, mintPointWorld, mintPointScene } from './vmweapon.js'
 import { attachGoldenBarrel } from './golden-barrel.js';
 import { aplainarFaces, limparMaterial, limparTexturas, mostrarPecaDeRecarga } from './vm-retoque.js';
 export { limparTexturas };
-import { corrigirArma } from './vm-mao.js';
+import { corrigirArma, corrigirGranada } from './vm-mao.js';
 import { VmRecoil } from './vmrecoil.js';
 import { weaponCFG } from './weapons.js';
 import { applyTeamHandMaterial, refreshTeamHands, handLayoutOfMesh, registrarRelevoDaMao } from './vmhands.js';
@@ -668,6 +668,7 @@ export class AuthoredViewModels {
         key, family, golden: key.startsWith('gold#'), ...visual, mixer, clips, action: null, queue: [], serial: 0,
         drawTime: 1, drawDuration: 0.32, muzzleLocal: null, ejectLocal: null,
         state: 'idle', stateUntil: 0, shootCycle: 0,
+        pegas: MAO_ON && family === 'grenade' ? corrigirGranada(visual.utilityModels, clips) : null, esperas: new Map(),
       };
       mixer.addEventListener('finished', (event) => {
         if (event.action === entry.action) this._continue(entry);
@@ -1167,6 +1168,7 @@ export class AuthoredViewModels {
     if (!entry || !model || this.utility) return false;
     for (const candidate of this.entries.values()) candidate.mount.visible = candidate === entry;
     for (const candidate of entry.utilityModels.values()) candidate.visible = candidate === model;
+    this._pegar(entry, kind);
     const names = ['throw_start', 'throw_loop', 'throw_end'].filter((name) => entry.clips.has(name));
     if (!names.length) return false;
     const actualDuration = Math.max(0.7, Number(duration) || 1.05);
@@ -1178,6 +1180,12 @@ export class AuthoredViewModels {
     const daEspera = this.held?.entry === entry && entry.espera;
     this._sequence(entry, names, actualDuration, daEspera ? { inicio: ESPERA_NO_ARREMESSO, fade: 0.1 } : {});
     return true;
+  }
+
+  // Cada granada tem a própria pega: troca o jogo de clipes, e a espera acompanha.
+  _pegar(entry, kind) {
+    const clips = entry.pegas?.[kind === 'frag' ? 'he' : kind];
+    if (clips) entry.clips = clips;
   }
 
   // Granada em porte (idle), antes do arremesso: `throwUtility` segue dono do lançamento.
@@ -1192,7 +1200,9 @@ export class AuthoredViewModels {
     }
     for (const candidate of entry.utilityModels.values()) candidate.visible = candidate === model;
     this.held = { entry, kind };
-    if (entry.espera === undefined) entry.espera = esperaDaGranada(entry);
+    this._pegar(entry, kind);
+    if (!entry.esperas?.has(entry.clips)) (entry.esperas ||= new Map()).set(entry.clips, esperaDaGranada(entry));
+    entry.espera = entry.esperas.get(entry.clips);
     if (!this.utility) this._idle(entry);
     return true;
   }
