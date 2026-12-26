@@ -4116,11 +4116,11 @@
       "bodyId": "character:mandrake",
       "sourceKind": "character",
       "path": "public/models/characters/mandrake.glb",
-      "bytes": 588816,
-      "sourceSha256": "6b7950aeebdf895a50151dbef94919e690087ffbc8e70c9b8e5518fc16c387b5",
+      "bytes": 846572,
+      "sourceSha256": "f8b9cfffccf8a39b11c43056fa63419f0461d26eaeb55c5bc18e450886532341",
       "structureSha256": "5875ed3e37b4b6c491e6810a88d8e48a9673781cacaba6c8924cfed0ae547e09",
       "familyId": "rig-5875ed3e37b4",
-      "profileId": "character:mandrake@6b7950aeebdf",
+      "profileId": "character:mandrake@f8b9cfffccf8",
       "skinCount": 1,
       "jointCount": 24,
       "jointNames": [
@@ -4189,8 +4189,8 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "bf4185750422b38ab1029301679a51561fbaa18a7201d190fec82737d1c6a5d9",
-        "geometryFingerprintSha256": "d4c578e933961dc56d18eb2ee0857269f0df1ea5469b50604e1ac4e5bf6f4089",
-        "weightsFingerprintSha256": "c79b9dadc054a9206c6f7e8a869fd8c54f4cf8cdfa91bdfa4f09877e5ce4ee5b"
+        "geometryFingerprintSha256": "6c5f895f1060b33d3049b04c3b834973960635aafb7a363f00f0b108017223c6",
+        "weightsFingerprintSha256": "10e145f8ea015f6cb09575c799423aad95c797d1a7d8dedaa471ace55f6fb656"
       },
       "structuralStatus": "candidate",
       "issues": [],

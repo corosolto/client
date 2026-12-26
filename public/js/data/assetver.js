@@ -1522,7 +1522,7 @@ export const ASSET_REV = Object.freeze({
   "models/characters/lampiao.glb": "e659e343f4",
   "models/characters/lenda-lanhouse.glb": "19c0eabefc",
   "models/characters/lobisomem.glb": "50d6d73d34",
-  "models/characters/mandrake.glb": "6b7950aeeb",
+  "models/characters/mandrake.glb": "f8b9cfffcc",
   "models/characters/mariabonita.glb": "2c3718cbf9",
   "models/characters/marina-silva.glb": "42dc11431d",
   "models/characters/metaleiro.glb": "1edd65747b",

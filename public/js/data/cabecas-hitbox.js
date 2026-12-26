@@ -3,7 +3,7 @@
    Elipsoide da cabeça SEM chapéu, com o corpo em pé e mirando, em metros, relativo aos pés e ao
    corpo (+Z = frente): y altura do centro, f frente, l lado, rx/ry/rz semieixos lateral/vertical/frontal. */
 // Mediana do elenco: vale para quem não tem medida (procedural, personagem novo).
-export const CABECA_PADRAO = {y: 1.504, f: 0.096, l: 0, rx: 0.117, ry: 0.146, rz: 0.134};
+export const CABECA_PADRAO = {y: 1.504, f: 0.097, l: 0, rx: 0.117, ry: 0.146, rz: 0.135};
 export const CABECAS_HITBOX = {
   "adjim": {y: 1.491, f: 0.133, l: -0.008, rx: 0.147, ry: 0.172, rz: 0.153},
   "ancap": {y: 1.588, f: -0.013, l: 0.147, rx: 0.097, ry: 0.139, rz: 0.126},
@@ -56,7 +56,7 @@ export const CABECAS_HITBOX = {
   "julia-zanatta": {y: 1.487, f: 0.064, l: -0.019, rx: 0.125, ry: 0.164, rz: 0.138},
   "lampiao": {y: 1.463, f: 0.09, l: 0.017, rx: 0.207, ry: 0.136, rz: 0.133},
   "lobisomem": {y: 1.473, f: 0.301, l: -0.15, rx: 0.111, ry: 0.13, rz: 0.135},
-  "mandrake": {y: 1.486, f: 0.096, l: -0.014, rx: 0.114, ry: 0.163, rz: 0.133},
+  "mandrake": {y: 1.488, f: 0.1, l: -0.012, rx: 0.111, ry: 0.161, rz: 0.145},
   "mariabonita": {y: 1.448, f: 0.075, l: 0.049, rx: 0.212, ry: 0.153, rz: 0.121},
   "marina-silva": {y: 1.543, f: 0.019, l: 0.031, rx: 0.112, ry: 0.153, rz: 0.196},
   "metaleiro": {y: 1.507, f: 0.111, l: 0.01, rx: 0.131, ry: 0.15, rz: 0.138},

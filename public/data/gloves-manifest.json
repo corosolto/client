@@ -5169,7 +5169,7 @@
       "perspective": "3p",
       "source": {
         "path": "public/models/characters/mandrake.glb",
-        "sha256": "6b7950aeebdf895a50151dbef94919e690087ffbc8e70c9b8e5518fc16c387b5"
+        "sha256": "f8b9cfffccf8a39b11c43056fa63419f0461d26eaeb55c5bc18e450886532341"
       },
       "status": "unknown",
       "reasonCode": "selection-not-robust",
@@ -5177,8 +5177,8 @@
       "details": {},
       "fingerprints": {
         "skeletonFamilySha256": "bf4185750422b38ab1029301679a51561fbaa18a7201d190fec82737d1c6a5d9",
-        "geometrySha256": "d4c578e933961dc56d18eb2ee0857269f0df1ea5469b50604e1ac4e5bf6f4089",
-        "weightsSha256": "c79b9dadc054a9206c6f7e8a869fd8c54f4cf8cdfa91bdfa4f09877e5ce4ee5b"
+        "geometrySha256": "6c5f895f1060b33d3049b04c3b834973960635aafb7a363f00f0b108017223c6",
+        "weightsSha256": "10e145f8ea015f6cb09575c799423aad95c797d1a7d8dedaa471ace55f6fb656"
       }
     },
     {

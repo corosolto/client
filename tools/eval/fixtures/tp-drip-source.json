@@ -41,7 +41,7 @@
   "baseline": {
     "head": "a8f246196e1c84cbe9ad223a06c071f6e547d0ad",
     "artifacts": [
-      ["public/data/gloves-manifest.json",193275,"4f31107e675605e87012fec93354a6e962093bf1b7c6bc01b1cd76cd8efac41f"],
+      ["public/data/gloves-manifest.json",193275,"3d9069634eaee4823483568868a8ce28479f8a44d8c9763cbd5dc80dc1712939"],
       ["public/models/gloves/1p/fpvm-hands-2c8f9a3dd5ca.glb",30944,"7a514762beacb1fd8311093872590092d75a223e68ea88c34547e995416597c8"],
       ["public/models/gloves/3p/ancap-1663d71b1cbb.glb",91268,"f2b13c5aee9fbd0e15e1fa037574512930786fe3d915a842e3e85b4264fd7817"],
       ["public/models/gloves/3p/bandeirante-a623e1c6baa2.glb",54064,"b96a1af01bd02f1ae899fb10db119530703e7b94504781e2f8cace0152254019"],
