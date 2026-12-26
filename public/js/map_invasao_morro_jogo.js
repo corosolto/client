@@ -11,7 +11,7 @@ export const NASCIMENTOS = Object.freeze({
   B: [[2.5, 'escadaria'], [7.5, 'becos'], [-7.5, 'rua'], [-2.5, 'escadaria']].map(([x, rota]) => vaga(x, 59.6, Math.PI, rota)),
 });
 export const BANDEIRAS = Object.freeze([
-  ['BAR', -19.5, -29.5], ['MOTO', 15.2, -27.5], ['QUADRA', 6.6, -5.2], ['LAJE', -15.2, 26], ['CAIXA', 19.5, 29.5],
+  ['BAR', -19.5, -29.5], ['MOTO', 15.2, -27.5], ['QUADRA', 7.5, -4.7], ['LAJE', -15.2, 26], ['CAIXA', 19.5, 29.5],
 ].map(([id, x, y]) => Object.freeze({ id, label: id, ...ponto(x, y) })));
 
 /* [x, y] ou [x, y, z] onde há dois pisos no mesmo ponto. Da polícia para o morro, com 0,5 m de folga (malha-fina.mjs). */
