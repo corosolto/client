@@ -5188,11 +5188,11 @@
       "bodyId": "character:padati",
       "sourceKind": "character",
       "path": "public/models/characters/padati.glb",
-      "bytes": 388944,
-      "sourceSha256": "b98d34a451e9ed0289ee7894306ff33ace3be1103e9e2da368bfb63485d44615",
+      "bytes": 871380,
+      "sourceSha256": "bd68d9180c8eac712d7ab8baf9eee92235ff20d9779389744603b88f2837a73b",
       "structureSha256": "5875ed3e37b4b6c491e6810a88d8e48a9673781cacaba6c8924cfed0ae547e09",
       "familyId": "rig-5875ed3e37b4",
-      "profileId": "character:padati@b98d34a451e9",
+      "profileId": "character:padati@bd68d9180c8e",
       "skinCount": 1,
       "jointCount": 24,
       "jointNames": [
@@ -5261,8 +5261,8 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "42fdb48a2f1db91d8b42dc5fd7d63e1929c2a695d8a3769efad0b768e47bc18e",
-        "geometryFingerprintSha256": "33ca68d2700f309f29274055117385d442972d5cd231808a5af4e7ee2665e6ca",
-        "weightsFingerprintSha256": "b033a7af0e8aefc6d493eba75fbfd873bb65c98566a4f7b3bebe44e3444e3386"
+        "geometryFingerprintSha256": "0c0c33895bec49ec6f8b87fd9704d904ecd5c93016894462878ba591b0dfbcca",
+        "weightsFingerprintSha256": "65790da8bf5d906584e8d1000b1dd48b9763568e5f2f2708697bfd2b27cac340"
       },
       "structuralStatus": "candidate",
       "issues": [],
