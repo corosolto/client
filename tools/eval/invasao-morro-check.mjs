@@ -11,7 +11,7 @@
  *   M9 anel       o corpo cabe no mastro e em 80% do anel de captura
  *   M10 nomes     os nomes das bandeiras cabem na faixa do Captura no celular
  *   M11 peso      malhas e triângulos do mapa inteiro
- *   M12 volta     de todo lugar onde se chega andando, pulando ou caindo dá para voltar à base
+ *   M12 volta     de todo lugar onde se chega andando, pulando, subindo beirada ou caindo dá para voltar à base
  *   M13 exposição quanto do mapa, a 25 m ou mais, vê a zona de nascer de cada time
  *   M14 oficina   o mapa segue parado, fora da lista que o jogador vê
  *   M15 rotas     de cada base, o caminho dos robôs até a outra usa as três subidas
@@ -31,7 +31,7 @@ const ID = 'invasao_morro', REFERENCIA = 'praca_poderes', OLHO = 1.62, VELOCIDAD
 const VISADA_MAX = 85, TEMPO = { escadaria: [23, 27], rua: [32, 37], becos: [32, 37] }, VANTAGEM = [1, 3], ANEL_LIVRE = 0.8, LETRAS_MAX = 24, DEGRAU_MAX = 0.3, RAMPA_MAX = 33, ESCADA_MAX = 35.9, DESENHO_MAX = 0.12, TETO_MALHAS = 36, TETO_TRIANGULOS = 88000, PULO = 1.1, EXPOSTO_MAX = 0.1, SUBIDA_MIN = 0.1;
 const MUTANTES = {
   'nascer-preso': 'M1', 'aresta-entre-pisos': 'M1', 'beco-fechado': 'M1', 'nascer-exposto': 'M2', 'visada-aberta': 'M3', 'bases-perto': 'M4', 'bandeira-puxada': 'M4', 'menos-armas': 'M5', 'pegada-gorda': 'M6', 'parede-sumida': 'M6',
-  'chao-afundado': 'M7', 'degrau-alto': 'M7', 'muro-na-escada': 'M8', 'bandeira-no-muro': 'M9', 'nomes-compridos': 'M10', 'malha-pesada': 'M11', 'fosso': 'M12', 'sem-tapume': 'M13', 'solto-no-jogo': 'M14', 'so-o-mais-curto': 'M15',
+  'chao-afundado': 'M7', 'degrau-alto': 'M7', 'muro-na-escada': 'M8', 'bandeira-no-muro': 'M9', 'nomes-compridos': 'M10', 'malha-pesada': 'M11', 'fosso': 'M12', 'braco-no-telhado': 'M12', 'sem-tapume': 'M13', 'solto-no-jogo': 'M14', 'so-o-mais-curto': 'M15',
 };
 const MUTANTE = (process.argv.find((a) => a.startsWith('--mutante=')) || '').slice(10);
 if (process.argv.includes('--mutantes')) { console.log(Object.keys(MUTANTES).join('\n')); process.exit(0); }
@@ -184,16 +184,20 @@ if (mede('M15')) {
 
 /* ---------- M12 ---------- */
 if (mede('M12')) {
+  if (MUTANTE === 'braco-no-telhado') { mutou(W.mantleEm ? 1 : 0, 'mantleEm'); delete W.mantleEm; }
   /* Tudo em que se pisa, telhado e tampo inclusive: a altura vem de quem cai de 2 em 2 m sobre o ponto. */
   const C = 0.4, alturas = (x, z) => { const o = []; for (let y = 24; y > -1; y -= 1) { const h = W.groundHeightAt(x, z, y); if (h <= y + 0.56 && !o.some((v) => Math.abs(v - h) < 0.05)) o.push(h); } return o; };
   const em = new Map(), nos = [], K = (i, k) => (i + 500) * 2000 + k + 500;
   for (let i = Math.ceil(LIMITES.minX / C); i * C < LIMITES.maxX; i++) for (let k = Math.ceil(LIMITES.minZ / C); k * C < LIMITES.maxZ; k++) for (const y of alturas(i * C, k * C)) if (fina.cabe(i * C, k * C, y, 0.36)) { const c = K(i, k); if (!em.has(c)) em.set(c, []); em.get(c).push(nos.push({ i, k, y }) - 1); }
   const vai = nos.map((n) => { const l = []; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (const j of em.get(K(n.i + a, n.k + b)) || []) if (nos[j].y - n.y <= PULO) { const teto = (em.get(K(n.i + a, n.k + b)) || []).some((q) => nos[q].y > nos[j].y + 0.5 && nos[q].y <= n.y + 0.5); if (!teto) l.push(j); } return l; });
+  /* Beirada: quem decide onde o corpo pode subir pelo braço é o motor (`_mantleTarget`). */
+  const braco = [[1, 0], [-1, 0], [0, 1], [0, -1]]; let beiradas = 0;
+  nos.forEach((n, i) => { for (const [a, b] of braco) { const t = g._mantleTarget({ x: n.i * C, y: n.y, z: n.k * C }, a, b); if (!t) continue; const j = (em.get(K(Math.round(t.x / C), Math.round(t.z / C))) || []).find((q) => Math.abs(nos[q].y - t.y) < 0.3); if (j !== undefined && !vai[i].includes(j)) { vai[i].push(j); beiradas++; } } });
   const volta = nos.map(() => []); vai.forEach((l, i) => l.forEach((j) => volta[j].push(i)));
   const enche = (g2, de) => { const v = new Uint8Array(nos.length), f = [de]; v[de] = 1; while (f.length) for (const j of g2[f.pop()]) if (!v[j]) { v[j] = 1; f.push(j); } return v; }, [bx, bz] = meio('E');
   let base = 0, m = Infinity; nos.forEach((n, i) => { const d = Math.hypot(n.i * C - bx, n.k * C - bz) + Math.abs(n.y) * 3; if (d < m) { m = d; base = i; } });
   const chega = enche(vai, base), sai = enche(volta, base), presos = nos.filter((_, i) => chega[i] && !sai[i]), telhados = nos.filter((n, i) => chega[i] && !W.pisosEm(n.i * C, n.k * C).some((y) => Math.abs(y - n.y) < 0.4));
-  cobra('M12', chega.reduce((a, b) => a + b, 0) > 20000 && !presos.length, `${chega.reduce((a, b) => a + b, 0)} lugares alcançados com pulo (${(telhados.length * C * C).toFixed(0)} m² de telhado e tampo); ${presos.length} sem volta${lista([...new Set(presos.map((n) => `(${planta({ x: n.i * C, z: n.k * C })}) a ${n.y.toFixed(1)} m`))])}`);
+  cobra('M12', chega.reduce((a, b) => a + b, 0) > 20000 && !presos.length, `${chega.reduce((a, b) => a + b, 0)} lugares alcançados com pulo e ${beiradas} beiradas (${(telhados.length * C * C).toFixed(0)} m² de telhado e tampo); ${presos.length} sem volta${lista([...new Set(presos.map((n) => `(${planta({ x: n.i * C, z: n.k * C })}) a ${n.y.toFixed(1)} m`))])}`);
 }
 
 /* ---------- M13 ---------- */
