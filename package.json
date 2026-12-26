@@ -973,6 +973,8 @@
     "eval:pichacao-parede": "node tools/eval/pichacao-parede-check.mjs --self-test",
     "eval:headshot-hitbox": "node --no-warnings tools/eval/headshot-hitbox-check.mjs --self-test",
     "cabecas": "node --no-warnings tools/eval/headshot-hitbox-check.mjs --escrever",
+    "//cabecas:prancha": "Desenha a hitbox de cabeça sobre o corpo, para olhar depois de `npm run cabecas` (BASE com o servidor de eval); a régua é eval:headshot-hitbox.",
+    "cabecas:prancha": "node tools/eval/cabeca-prancha.mjs",
     "//eval:tp-cosmetic-source": "Corpo efetivo e origem declarada das luvas; contrato em docs/visual-consistency/TP-COSMETIC-SOURCE.md.",
     "eval:tp-cosmetic-source": "node tools/eval/tp-cosmetic-source-check.mjs && node tools/eval/tp-cosmetic-source-check.mjs --mutante=glove-availability && node tools/eval/tp-cosmetic-source-check.mjs --mutante=glove-source-bypass && node tools/eval/tp-cosmetic-source-check.mjs --mutante=glove-origin-live && node tools/eval/tp-cosmetic-source-check.mjs --mutante=glove-source-path && node tools/eval/tp-cosmetic-source-check.mjs --mutante=glove-source-base-sha && node tools/eval/tp-cosmetic-source-check.mjs --mutante=glove-source-cosmetic-sha && node tools/eval/tp-cosmetic-source-check.mjs --mutante=glove-source-family",
     "//eval:tp-drip-source": "Fábrica Drip opt-in em memória: seleção explícita, atributos e bind preservados;7mutantes causais, controle de reindexação e2nominais. Não ativa variante distribuída nem aprova visual.",
