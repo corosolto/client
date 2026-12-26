@@ -14,8 +14,8 @@ const TINTAS = { '8ba7a4': 0x86a59c, d7ccb1: 0xccb68e, bf9176: 0xc6906d, a9b38d:
 const CONCRETOS = { c5c2b9: { tom: 0.92, chuva: 0.5 }, b5b2a8: { tom: 1.0 }, c2baa7: { tom: 1.12 }, 909088: { tom: 0.9 } };
 
 /* Morro de fundo: [rumo em graus, altura, largura em graus]. O alto fica atrás do mirante, onde a escada aponta. */
-const PICOS = [[-108, 40, 26], [-160, 26, 24], [-40, 24, 24], [20, 20, 28], [165, 18, 26], [100, 20, 34]];
-const PEDRAS = [[-72, 262, 52, 62], [-128, 285, 60, 58], [-20, 280, 48, 66], [60, 275, 50, 60], [118, 290, 58, 56], [178, 280, 46, 64]];
+export const PICOS = [[-108, 40, 26], [-160, 26, 24], [-40, 24, 24], [20, 20, 28], [165, 18, 26], [100, 20, 34]];
+export const PEDRAS = [[-72, 262, 52, 62], [-128, 285, 60, 58], [-20, 280, 48, 66], [60, 275, 50, 60], [118, 290, 58, 56], [178, 280, 46, 64]];
 
 /* Sol de fim de manhã e ar de vale: o laranja de hoje pintava de rosa o morro e o concreto. */
 const SOL = 0xffe0ba, NEVOA = 0xa9b4ba, AR = 0.5;
