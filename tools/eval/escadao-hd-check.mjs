@@ -18,9 +18,11 @@
    E6 mato e lixo não passam de 30 cm: abaixo do joelho de quem está agachado.
    E7 o morro fecha a volta inteira e não sobe mais de 24 graus vista a rua ou o
       mirante, a altura que as fachadas de hoje já tapam no meio da rua.
+   E8 a linha de captura de cada bandeira dá a volta inteira, no raio de sempre e
+      a até 6 cm do piso ou do espelho do degrau; o disco de tinta não aparece.
 
    Mutantes: ligado-sempre, parede-com-corpo, familia-perdida, mapa-no-kit,
-   peca-baixa, fio-baixo, mato-alto, morro-alto.
+   peca-baixa, fio-baixo, mato-alto, morro-alto, linha-curta, disco-de-volta.
    Uso: node tools/eval/escadao-hd-check.mjs [--mutante=<nome>]
    ============================================================================ */
 import { readdirSync, readFileSync } from 'node:fs';
@@ -28,7 +30,7 @@ import { THREE, MAPS, bootGame, initTextures } from './harness.mjs';
 import { morroDoKit } from '../../public/js/kit_favela_horizonte.js';
 import { PEDRAS, PICOS } from '../../public/js/map_escadao_hd.js';
 
-const MUTANTES = ['ligado-sempre', 'parede-com-corpo', 'familia-perdida', 'mapa-no-kit', 'peca-baixa', 'fio-baixo', 'mato-alto', 'morro-alto'];
+const MUTANTES = ['ligado-sempre', 'parede-com-corpo', 'familia-perdida', 'mapa-no-kit', 'peca-baixa', 'fio-baixo', 'mato-alto', 'morro-alto', 'linha-curta', 'disco-de-volta'];
 const mutante = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
 if (mutante && !MUTANTES.includes(mutante)) throw new Error(`mutante desconhecido: ${mutante}`);
 const JS = new URL('../../public/js/', import.meta.url), erros = [], cobra = (ok, frase) => { if (!ok) erros.push(frase); };
@@ -86,6 +88,18 @@ const mato = Math.max(...alturas(kit.miudo).map((q) => q.h)); cobra(mato <= 0.3 
 const altura = kit.morro.userData.kfAltura; let pico = 0, borda = Infinity;
 for (let a = 0; a < 360; a += 3) { const c = Math.cos(a * Math.PI / 180), s = Math.sin(a * Math.PI / 180); let alto = -9; for (let d = 60; d <= 340; d += 4) { const y = altura(c * d, s * d); alto = Math.max(alto, y); for (const [ox, oy, oz] of [[0, 1.62, 26], [0, 9.18, -20]]) pico = Math.max(pico, Math.atan2(y - oy, Math.hypot(c * d - ox, s * d - oz)) * 180 / Math.PI); } borda = Math.min(borda, alto); }
 cobra(pico <= 24, `E7 morro sobe ${pico.toFixed(1)} graus`); cobra(borda >= 14, `E7 a serra tem um vão de ${borda.toFixed(1)} m`);
+
+for (const p of novo.ctfPts) {
+  if (mutante === 'linha-curta') move(p.ring, (x, y) => y + 0.4); if (mutante === 'disco-de-volta') p.zone.visible = true;
+  const q = p.ring.geometry.attributes.position, setores = new Set(); let raio = 0, longe = 0; p.ring.updateWorldMatrix(true, false);
+  for (let i = 0; i < q.count; i++) {
+    v.fromBufferAttribute(q, i).applyMatrix4(p.ring.matrixWorld); const x = v.x - p.x, z = v.z - p.z; setores.add(Math.floor((Math.atan2(z, x) + Math.PI) / Math.PI * 36) % 72); raio = Math.max(raio, Math.abs(Math.hypot(x, z) - p.r));
+    const pisos = [[0, 0], [0.05, 0], [-0.05, 0], [0, 0.05], [0, -0.05]].map(([i, j]) => w.groundHeightAt(v.x + i, v.z + j)); longe = Math.max(longe, v.y - Math.max(...pisos), Math.min(...pisos) - v.y);
+  }
+  cobra(p.ring.visible && setores.size >= 72 && raio < 0.06 && longe < 0.06, `E8 linha da bandeira ${p.id}: ${setores.size} de 72 setores, raio fora ${raio.toFixed(2)} m, longe do piso ${longe.toFixed(2)} m`);
+  cobra(!p.zone.visible, `E8 o disco de tinta da bandeira ${p.id} voltou`);
+}
+cobra(novo.ctfPts.length === w.ctfPoints.length, `E8 ${novo.ctfPts.length} bandeiras`);
 
 if (mutante) {
   if (!erros.length) { console.error(`ESCADAO-HD: o mutante ${mutante} passou`); process.exit(1); }
