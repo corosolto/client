@@ -244,9 +244,9 @@ export const CHARACTER_RELEASES = Object.freeze({
   'pm-arrego': Object.freeze({
     kind: 'character',
     id: 'pm-arrego',
-    version: '0.2.1',
-    manifestSha256: '84026cb5e4adcfc7c953cdc873d685072b41fde18f7b9eb31a94b2f55ff5c594',
-    manifestUrl: '/packs/character/pm-arrego/0.2.1/manifest.json',
+    version: '0.2.3',
+    manifestSha256: '4c7836977019ecfb4e094ce0aba7d55ba5d3ef9b3259db90e6e3d7e983e5b5f2',
+    manifestUrl: '/packs/character/pm-arrego/0.2.3/manifest.json',
     minRuntime: '2.1.0-alpha.138',
     skeleton: STUDIO_CHARACTER_SKELETON,
   }),

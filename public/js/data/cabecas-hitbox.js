@@ -72,7 +72,7 @@ export const CABECAS_HITBOX = {
   "padre-parapsicologo": {y: 1.482, f: 0.08, l: 0.04, rx: 0.108, ry: 0.14, rz: 0.102},
   "pagodeiro": {y: 1.515, f: 0.12, l: -0.014, rx: 0.101, ry: 0.134, rz: 0.091},
   "palhacomal": {y: 1.534, f: 0.108, l: -0.04, rx: 0.149, ry: 0.128, rz: 0.145},
-  "pm-arrego": {y: 1.488, f: 0.083, l: 0.024, rx: 0.11, ry: 0.139, rz: 0.146},
+  "pm-arrego": {y: 1.471, f: 0.073, l: 0.035, rx: 0.115, ry: 0.146, rz: 0.152},
   "prata": {y: 1.416, f: 0.17, l: 0.006, rx: 0.066, ry: 0.124, rz: 0.05},
   "proerd": {y: 1.46, f: 0.145, l: -0.035, rx: 0.196, ry: 0.203, rz: 0.18},
   "professor": {y: 1.505, f: 0.124, l: -0.005, rx: 0.102, ry: 0.149, rz: 0.107},
