@@ -1,0 +1,16 @@
+{
+ "gerado": "node tools/eval/vm-kit-check.mjs --censo=<pasta>",
+ "armas": {
+  "m4": {"bytes":"c500cfe632","materiais":[["CoroSolto_bolt",0.003],["CoroSolto_chromed",0.001],["CoroSolto_finish",0.001],["CoroSolto_finish_alu",0.058],["CoroSolto_polymer",0.137],["CoroSolto_finish_dark",0.015],["CoroSolto_Fbx Default Material 7",0.725],["CoroSolto_mag",0.057],["CoroSolto_polymer_grip",0.001]],"caixa":[1.023,0.256,0.063]},
+  "md97": {"bytes":"f17921e1c1","materiais":[["CoroSolto_bolt",0.003],["CoroSolto_chromed",0.001],["CoroSolto_finish",0.001],["CoroSolto_finish_alu",0.058],["CoroSolto_polymer",0.137],["CoroSolto_finish_dark",0.015],["CoroSolto_Fbx Default Material 7",0.725],["CoroSolto_mag",0.057],["CoroSolto_polymer_grip",0.001]],"caixa":[1.023,0.256,0.063]},
+  "m400": {"bytes":"a9f4bce104","materiais":[["CoroSolto_bolt",0.003],["CoroSolto_chromed",0.001],["CoroSolto_finish",0.001],["CoroSolto_finish_alu",0.049],["CoroSolto_polymer",0.145],["CoroSolto_finish_dark",0.016],["CoroSolto_Fbx Default Material 7",0.722],["CoroSolto_mag",0.061],["CoroSolto_polymer_grip",0.001]],"caixa":[1.023,0.224,0.063]},
+  "akm": {"bytes":"91ee56bd36","materiais":[["CoroSolto_M_Finish",0.023],["CoroSolto_M_Polymer_Mag",0.211],["CoroSolto_M_Finish_Milled",0.137],["CoroSolto_M_Polymer_Furniture",0.186],["CoroSolto_M_Follower_Indicator",0],["CoroSolto_Fbx Default Material 6",0.442]],"caixa":[0.935,0.252,0.078]},
+  "m92": {"bytes":"c8fcfb1276","materiais":[["CoroSolto_M_Finish",0.014],["CoroSolto_M_Polymer_Mag",0.133],["CoroSolto_M_Finish_Milled",0.16],["CoroSolto_M_Polymer_Furniture",0.235],["CoroSolto_M_Follower_Indicator",0],["CoroSolto_Fbx Default Material 6",0.458]],"caixa":[0.652,0.252,0.078]},
+  "g3": {"bytes":"41e72be5d8","materiais":[["CoroSolto_metal_different",0.072],["CoroSolto_metal_bolt",0.02],["CoroSolto_metal_dark",0.268],["CoroSolto_metal_finish",0.34],["CoroSolto_polymer_grip",0.032],["CoroSolto_white",0.002],["CoroSolto_red",0.002],["CoroSolto_metal_bright",0.117],["CoroSolto_polymer_stock",0.147]],"caixa":[0.987,0.223,0.047]},
+  "g3sg1": {"bytes":"e9248df6b2","materiais":[["CoroSolto_metal_different",0.087],["CoroSolto_metal_bolt",0.025],["CoroSolto_metal_dark",0.325],["CoroSolto_metal_finish",0.377],["CoroSolto_polymer_grip",0.038],["CoroSolto_white",0.002],["CoroSolto_red",0.003],["CoroSolto_metal_bright",0.142],["CoroSolto_polymer_stock",0.001]],"caixa":[0.785,0.223,0.047]},
+  "mp5": {"bytes":"d26da9f0ab","materiais":[["CoroSolto_finish_secondary",0.083],["CoroSolto_finish_bright",0.05],["CoroSolto_finish",0.689],["CoroSolto_polymer",0.178]],"caixa":[0.667,0.269,0.062]},
+  "pistol": {"bytes":"4c9e3a1a29","materiais":[["CoroSolto_polymer",0.418],["CoroSolto_Fbx Default Material 1",0.339],["CoroSolto_finish_dark",0.191],["CoroSolto_finish_barrel",0.052]],"caixa":[0.204,0.143,0.036]},
+  "revolver38": {"bytes":"9204c8df66","materiais":[["CoroSolto_chrome",0.701],["CoroSolto_finish",0.149],["CoroSolto_wood_walnut",0.15]],"caixa":[0.293,0.143,0.038]},
+  "scar": {"bytes":"e15febed0d","materiais":[["CoroSolto_finish_bright",0.255],["CoroSolto_finish",0.131],["CoroSolto_finish2",0.567],["CoroSolto_polymer",0.046],["CoroSolto_spring",0.001]],"caixa":[0.799,0.198,0.08]}
+ }
+}

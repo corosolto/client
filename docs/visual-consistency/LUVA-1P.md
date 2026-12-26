@@ -37,3 +37,29 @@ Contraste local (diferença média para o desfoque de 12 px, 0 a 255), mesma câ
 | Luva, Mosin (880,660 a 960,740) | 5,7 | 6,4 |
 
 Régua: `npm run eval:vm-relevo-luva`. Ela confere material e shader em Node; não mede pixel.
+
+## Luz da mão
+
+Em 25/12/2026 a luva vinho do Time E aparecia rosa-chiclete com a pistola, na alta e na baixa.
+A luz de 1ª pessoa devolvia a cor do atlas mais clara do que ela é. A mão reserva (`arms.glb`, que
+hoje só aparece com `?hands=1`) tinha outro defeito: vem acesa por dentro e metálica, e a cor
+do time entrava também no brilho próprio, então nenhuma luz da cena a alcançava.
+
+- `LUZ_DA_MAO` (`public/js/vmhands.js`) multiplica a cor de toda mão de 1ª pessoa, igual em todo
+  time, rig e qualidade. Ela puxa um pouco para o quente porque a luz da cena é fria.
+- A mão reserva perde o brilho próprio, fica fosca e usa a mesma cor de luva do atlas.
+- A vitrine da loja tem luz própria e mostra a cor cheia.
+
+Medida, Time E em `escadao` de manhã: vermelho mediano da luva na tela, 0 a 255. No atlas ele é 133.
+
+| Arma e qualidade | Fator 1 (antes) | Fator 0,60 | Fator 0,42 |
+|---|---|---|---|
+| Pistola, alta | 170 | 141 | 123 |
+| M4, alta | 161 | 132 | 114 |
+| Pistola, baixa | 165 | 136 | 117 |
+
+O fator escolhido fica entre os dois. Em mapa de exposição alta a luva continua lavada: na Praça dos
+Três Poderes HD, pistola na baixa, a mediana foi de 185/90/100 para 148/71/79, menos rosa que antes. A mão e a arma dividem a mesma luz de 1ª pessoa, que é fixa
+por mapa: nenhuma das duas escurece ao entrar numa sombra.
+
+Régua: `npm run eval:vm-luz-mao`. Ela confere os materiais reais em Node; não mede pixel.

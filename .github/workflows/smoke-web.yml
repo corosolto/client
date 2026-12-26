@@ -202,12 +202,12 @@ jobs:
           if-no-files-found: ignore
 
   # O preview é opcional enquanto a migração roda em paralelo com a Vercel. No PR, roda
-  # só quando o cf-preview constrói preview: a mesma condição do job `preview` de lá
-  # (site tocado, fora de draft, branch deste repositório).
+  # só quando existe preview para esperar: a condição do job `preview` do cf-preview (site
+  # tocado, fora de draft, branch deste repositório) e a base que o cf-preview-deploy publica.
   smoke-cf:
     # Depois do smoke: a espera pelo preview (3 a 13 min) prendia um dos 20 runners do plano.
     needs: [decide, smoke]
-    if: (github.event_name == 'pull_request' && needs.decide.outputs.rodar == 'true' && needs.decide.outputs.pronto != 'false' && needs.decide.outputs.site != 'false' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && inputs.host != '' && needs.decide.outputs.rodar == 'true')
+    if: (github.event_name == 'pull_request' && needs.decide.outputs.rodar == 'true' && needs.decide.outputs.pronto != 'false' && needs.decide.outputs.site != 'false' && github.event.pull_request.head.repo.full_name == github.repository && contains(fromJSON('["staging","main"]'), github.event.pull_request.base.ref)) || (github.event_name == 'workflow_dispatch' && inputs.host != '' && needs.decide.outputs.rodar == 'true')
     continue-on-error: true
     runs-on: ubuntu-latest
     timeout-minutes: 30
