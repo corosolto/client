@@ -58,7 +58,7 @@ export const VAOS = {
   telha: /* glsl */`
 { vec2 T = kf.h * 2.0; vec3 c = vec3(0.23, 0.22, 0.20) * mix(0.62, 1.25, kf.larga.r) * mix(0.85, 1.1, kf.miuda.r); kfAspero = 0.93;
   bool grande = min(vKfH.x, vKfH.z) > 0.12;
-  if (grande) { float a = vKfH.x > vKfH.z ? vKfL.x : vKfL.z, px = fwidth(a), onda = 0.5 + 0.5 * cos(a / 0.177 * 6.2831853), some = smoothstep(0.09, 0.03, px); c *= mix(1.0, mix(0.55, 1.12, onda), some); kfAltura = 0.022 * onda * some * (kfDeitada ? 1.0 : 0.4); c = mix(c, vec3(0.050, 0.047, 0.042), 0.55 * smoothstep(0.5, 0.75, kf.larga.a)); c = mix(c, vec3(0.20, 0.17, 0.075), 0.35 * smoothstep(0.66, 0.78, kf.miuda.r)); }
+  if (grande) { float a = vKfH.x > vKfH.z ? vKfL.x : vKfL.z, px = fwidth(a), onda = 0.5 + 0.5 * cos(a / 0.177 * 6.2831853), some = smoothstep(0.06, 0.025, px); c *= mix(0.84, mix(0.55, 1.12, onda), some); kfAltura = 0.022 * onda * some * (kfDeitada ? 1.0 : 0.4); c = mix(c, vec3(0.050, 0.047, 0.042), 0.55 * smoothstep(0.5, 0.75, kf.larga.a)); c = mix(c, vec3(0.20, 0.17, 0.075), 0.35 * smoothstep(0.66, 0.78, kf.miuda.r)); }
   else c = kfFerrugem(c * 0.75, kf, 0.35);
   diffuseColor.rgb = c; }`,
 };
