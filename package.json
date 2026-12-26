@@ -169,6 +169,7 @@
     "eval:sertao-livestock-runtime": "node tools/eval/sertao-livestock-runtime-check.mjs",
     "eval:sertao-contrast": "node tools/eval/sertao-contrast-check.mjs",
     "eval:penitenciaria": "node tools/eval/penitenciaria-check.mjs",
+    "eval:vm-kit": "node --no-warnings tools/eval/vm-kit-check.mjs --mutantes",
     "eval:vm-presence": "node tools/eval/vm-presence-check.mjs --mutantes",
     "eval:vminspect": "node tools/eval/vm-inspect-check.mjs",
     "eval:pegada": "node tools/eval/pegada-check.mjs",

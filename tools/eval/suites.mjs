@@ -45,6 +45,7 @@ eval:authored-transition:poses
 eval:lobbypisca
 eval:lobbypegada
 eval:portecurto
+eval:vm-kit
 eval:troca3p
 eval:portelongas
 eval:bracocolete
