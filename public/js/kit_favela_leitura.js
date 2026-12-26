@@ -1,0 +1,49 @@
+/* Kit favela, leitura do mapa pronto: que caixas existem, que lajes estão livres e para onde olha cada janela.
+   É o que deixa o mesmo enfeite servir a qualquer mapa feito de caixas, sem lista de coordenadas. */
+import * as THREE from 'three';
+
+/* Metros acima de onde se pisa em que uma peça pode sair da parede sem esconder jogador. */
+export const ALTURA_LIVRE = 2.3;
+
+/* Caixas do mundo, uma por malha ou por cópia de lote. `molde` marca casa em GLB, cuja caixa não é laje. */
+export function caixasDe(root, serve = () => true) {
+  const saida = [], m = new THREE.Matrix4(); root.updateMatrixWorld(true);
+  root.traverse((o) => {
+    if (!o.isMesh || o.isSkinnedMesh || !serve(o)) return; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+    let molde = false; for (let p = o; p; p = p.parent) if (p.userData.casario) molde = true;
+    const poe = (mat) => { const b = o.geometry.boundingBox.clone().applyMatrix4(mat); saida.push({ min: b.min, max: b.max, molde, malha: o }); };
+    if (o.isInstancedMesh) for (let k = 0; k < o.count; k++) { o.getMatrixAt(k, m); poe(m.premultiply(o.matrixWorld)); } else poe(o.matrixWorld);
+  });
+  return saida;
+}
+
+/* Vão rente à parede: o lado que tem caixa grande atrás é o de dentro, o outro é para onde a janela olha. */
+export function vaosDe(caixas, paredes) {
+  const dentro = (x, y, z) => paredes.some((c) => x > c.min.x && x < c.max.x && z > c.min.z && z < c.max.z && y > c.min.y && y < c.max.y);
+  return caixas.flatMap(({ min, max }) => {
+    const x = (min.x + max.x) / 2, y = (min.y + max.y) / 2, z = (min.z + max.z) / 2, w = max.x - min.x, d = max.z - min.z, emX = w < d, f = (emX ? w : d) / 2; if (Math.max(w, d) < 0.4 || max.y - min.y < 0.4) return [];
+    for (const s of [1, -1]) { const nx = emX ? s : 0, nz = emX ? 0 : s; if (dentro(x - nx * 0.2, y, z - nz * 0.2) && !dentro(x + nx * 0.2, y, z + nz * 0.2)) return [{ x: x + nx * f, z: z + nz * f, y0: min.y, y1: max.y, larg: Math.max(w, d), nx, nz }]; }
+    return [];
+  });
+}
+
+/* Piso mais alto a até `r` metros de um ponto, só onde o jogador anda. */
+export function pisoPerto({ groundHeightAt, bounds }, x, z, r) {
+  let y = -Infinity;
+  for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { const a = x + i * r / 2, b = z + j * r / 2; if (a > bounds.minX && a < bounds.maxX && b > bounds.minZ && b < bounds.maxZ) y = Math.max(y, groundHeightAt(a, b)); }
+  return y;
+}
+
+/* Lajes livres: topo plano de caixa que ninguém pisa e nada cobre. */
+export function lajesLivres(caixas, mundo, menor = 1.7) {
+  const topoEm = (x, z) => { let y = -Infinity; for (const c of caixas) if (x > c.min.x && x < c.max.x && z > c.min.z && z < c.max.z && c.max.y > y) y = c.max.y; return y; };
+  const saida = [];
+  for (const c of caixas) {
+    const w = c.max.x - c.min.x, d = c.max.z - c.min.z; if (w < menor || d < menor || c.molde) continue;
+    const x = (c.min.x + c.max.x) / 2, z = (c.min.z + c.max.z) / 2, y = topoEm(x, z), g = 0.45; if (y - c.max.y > 0.3 || y < 2.4) continue;
+    const quinas = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [x + i * (w / 2 - g), z + j * (d / 2 - g)]); if (!quinas.every(([a, b]) => Math.abs(topoEm(a, b) - y) < 0.2)) continue;
+    const livre = [...quinas, [x, z]].every(([a, b]) => y > pisoPerto(mundo, a, b, 2.5) + ALTURA_LIVRE); if (!livre || saida.some((l) => Math.abs(l.x - x) < 0.6 && Math.abs(l.z - z) < 0.6)) continue;
+    saida.push({ x, z, y, w, d, quinas, fora: pisoPerto(mundo, x, z, 0) === -Infinity });
+  }
+  return saida;
+}

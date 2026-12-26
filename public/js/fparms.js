@@ -22,6 +22,7 @@ import { assetUrl } from './data/asseturl.js';
 import { getSharedClips, measurePalmLocal } from './glbchars.js';
 import { gripPoints, ONE_HANDED, weaponMetrics } from './weapons.js';
 import { solveCCDIK } from './handik.js';
+import { LUZ_DA_MAO, teamHandStyle } from './vmhands.js';
 
 // Escape hatch p/ debug e A-B: ?fpoff=1 força o fallback procedural.
 export const FP_OFF = new URLSearchParams(location.search).get('fpoff') === '1';
@@ -124,19 +125,18 @@ export function buildFPArms(def) {
   if (!_armsTpl || !clips || !clips.idle) return null;
 
   const model = skeletonClone(_armsTpl);
-  // LUVA POR TIME (antes a mão era genérica pros 3 times): tinge o material (clonado, pra não
-  // vazar entre builds) na cor do time — Petista avermelhado, Bolsonarista verde, Tribos azul.
-  // Blend moderado (não recolore a pele toda de roxo): multiplica a cor base pela cor da luva.
-  const GLOVE = { E: 0xd83232, B: 0x28c858, U: 0x8a3ffc, C: 0xf0f0f0, M: 0x9d4edd };
-  const gloveHex = GLOVE[def && def.team] || 0xbdb6ab;
-  const _gc = new THREE.Color(gloveHex);
+  // O arms.glb vem aceso por dentro (emissivo branco com a textura) e metálico: aqui ele passa a
+  // receber a luz da cena, com a cor de luva do time por cima da textura.
+  const time = new THREE.Color(teamHandStyle(def && def.team).glove);
+  const luz = new THREE.Color().fromArray(LUZ_DA_MAO);
   model.traverse((o) => {
     if (!o.isMesh || !o.material) return;
     o.material = o.material.clone();
-    // luva por time: blend MODERADO — acima de ~60% a tinta cobre a textura da mão e vira
-    // "bloco colorido" (a reclamação "mão muito feia"). color + emissive (o arms.glb é unlit).
-    if (o.material.color) o.material.color.lerp(_gc, 0.55);
-    if (o.material.emissive) o.material.emissive.lerp(_gc, 0.55);
+    o.material.color.lerp(time, 0.55).multiply(luz);
+    o.material.emissive.set(0x000000);
+    o.material.emissiveMap = null;
+    o.material.metalness = 0;
+    o.material.roughness = 0.86;
   });
   // Normaliza como buildCharacterModel: altura real e pés no y=0 do wrapper.
   model.updateMatrixWorld(true);
