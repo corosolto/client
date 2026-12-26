@@ -33,7 +33,7 @@ export const CABECAS_HITBOX = {
   "coach": {y: 1.501, f: 0.127, l: -0.029, rx: 0.096, ry: 0.147, rz: 0.106},
   "coelho-pascoa-shopping": {y: 1.25, f: 0.182, l: -0.137, rx: 0.167, ry: 0.163, rz: 0.171},
   "corisco": {y: 1.497, f: 0.071, l: 0, rx: 0.133, ry: 0.153, rz: 0.083},
-  "coronel-arrego": {y: 1.489, f: -0.107, l: -0.024, rx: 0.13, ry: 0.16, rz: 0.139},
+  "coronel-arrego": {y: 1.486, f: -0.12, l: -0.022, rx: 0.13, ry: 0.163, rz: 0.152},
   "criarj": {y: 1.54, f: 0.134, l: -0.034, rx: 0.091, ry: 0.123, rz: 0.098},
   "curupira": {y: 1.342, f: 0.016, l: -0.053, rx: 0.202, ry: 0.251, rz: 0.215},
   "dama": {y: 1.491, f: 0.069, l: -0.008, rx: 0.134, ry: 0.179, rz: 0.145},

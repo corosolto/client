@@ -172,9 +172,9 @@ export const CHARACTER_RELEASES = Object.freeze({
   'coronel-arrego': Object.freeze({
     kind: 'character',
     id: 'coronel-arrego',
-    version: '0.2.2',
-    manifestSha256: '83b8fef61a417fad38d11aa4a111141bce35be46ba6d43e83fc443e46d32dbf9',
-    manifestUrl: '/packs/character/coronel-arrego/0.2.2/manifest.json',
+    version: '0.2.3',
+    manifestSha256: '4fe2500b95a7419a2079f3d46d4907cdf55ac80738879593609c3f37ccf04b8f',
+    manifestUrl: '/packs/character/coronel-arrego/0.2.3/manifest.json',
     minRuntime: '2.1.0-alpha.138',
     skeleton: STUDIO_CHARACTER_SKELETON,
   }),
