@@ -8,7 +8,7 @@ import { isDeepStrictEqual as equal } from 'node:util';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const FIXTURE = 'tools/eval/fixtures/tp-drip-source.json';
-const FIXTURE_SHA = 'a0edfdf91086c8e51e8644d770321a7f87427504a75c7843373c95518c692c36';
+const FIXTURE_SHA = 'e3a26133d110113fe0a6fe46f6290962950f7b0891007c4ff4c467e9145ce088';
 const SELECTION = 'tools/character-kit/gloves/cosmetic-selections.json';
 const MESH = 'public/models/gloves/3p/bolsonaro-drip-a938a2d09481.glb';
 const SIDES = ['left', 'right'];

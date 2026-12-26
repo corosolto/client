@@ -3,7 +3,7 @@
    Elipsoide da cabeça SEM chapéu, com o corpo em pé e mirando, em metros, relativo aos pés e ao
    corpo (+Z = frente): y altura do centro, f frente, l lado, rx/ry/rz semieixos lateral/vertical/frontal. */
 // Mediana do elenco: vale para quem não tem medida (procedural, personagem novo).
-export const CABECA_PADRAO = {y: 1.504, f: 0.096, l: 0, rx: 0.117, ry: 0.146, rz: 0.134};
+export const CABECA_PADRAO = {y: 1.502, f: 0.097, l: 0, rx: 0.117, ry: 0.146, rz: 0.136};
 export const CABECAS_HITBOX = {
   "adjim": {y: 1.491, f: 0.133, l: -0.008, rx: 0.147, ry: 0.172, rz: 0.153},
   "ancap": {y: 1.588, f: -0.013, l: 0.147, rx: 0.097, ry: 0.139, rz: 0.126},
@@ -55,8 +55,8 @@ export const CABECAS_HITBOX = {
   "juiz": {y: 1.505, f: 0.115, l: 0.008, rx: 0.103, ry: 0.15, rz: 0.13},
   "julia-zanatta": {y: 1.487, f: 0.064, l: -0.019, rx: 0.125, ry: 0.164, rz: 0.138},
   "lampiao": {y: 1.463, f: 0.09, l: 0.017, rx: 0.207, ry: 0.136, rz: 0.133},
-  "lobisomem": {y: 1.473, f: 0.301, l: -0.15, rx: 0.111, ry: 0.13, rz: 0.135},
-  "mandrake": {y: 1.486, f: 0.096, l: -0.014, rx: 0.114, ry: 0.163, rz: 0.133},
+  "lobisomem": {y: 1.472, f: 0.299, l: -0.15, rx: 0.114, ry: 0.136, rz: 0.136},
+  "mandrake": {y: 1.488, f: 0.1, l: -0.012, rx: 0.111, ry: 0.161, rz: 0.145},
   "mariabonita": {y: 1.448, f: 0.075, l: 0.049, rx: 0.212, ry: 0.153, rz: 0.121},
   "marina-silva": {y: 1.543, f: 0.019, l: 0.031, rx: 0.112, ry: 0.153, rz: 0.196},
   "metaleiro": {y: 1.507, f: 0.111, l: 0.01, rx: 0.131, ry: 0.15, rz: 0.138},
@@ -68,10 +68,10 @@ export const CABECAS_HITBOX = {
   "oakley": {y: 1.528, f: 0.088, l: -0.013, rx: 0.16, ry: 0.148, rz: 0.167},
   "ostentacao": {y: 1.538, f: 0.082, l: 0.01, rx: 0.085, ry: 0.128, rz: 0.103},
   "padata": {y: 1.484, f: 0.098, l: -0.017, rx: 0.156, ry: 0.159, rz: 0.151},
-  "padati": {y: 1.481, f: 0.062, l: -0.002, rx: 0.172, ry: 0.202, rz: 0.151},
+  "padati": {y: 1.471, f: 0.06, l: 0.003, rx: 0.182, ry: 0.193, rz: 0.155},
   "padre-parapsicologo": {y: 1.482, f: 0.08, l: 0.04, rx: 0.108, ry: 0.14, rz: 0.102},
   "pagodeiro": {y: 1.515, f: 0.12, l: -0.014, rx: 0.101, ry: 0.134, rz: 0.091},
-  "palhacomal": {y: 1.534, f: 0.108, l: -0.04, rx: 0.149, ry: 0.128, rz: 0.145},
+  "palhacomal": {y: 1.527, f: 0.103, l: -0.027, rx: 0.166, ry: 0.129, rz: 0.146},
   "pm-arrego": {y: 1.488, f: 0.083, l: 0.024, rx: 0.11, ry: 0.139, rz: 0.146},
   "prata": {y: 1.416, f: 0.17, l: 0.006, rx: 0.066, ry: 0.124, rz: 0.05},
   "proerd": {y: 1.46, f: 0.145, l: -0.035, rx: 0.196, ry: 0.203, rz: 0.18},
@@ -79,14 +79,14 @@ export const CABECAS_HITBOX = {
   "profeta-auditorio": {y: 1.564, f: 0.094, l: 0.072, rx: 0.123, ry: 0.134, rz: 0.145},
   "punk": {y: 1.416, f: 0.054, l: 0.012, rx: 0.085, ry: 0.094, rz: 0.102},
   "rapper": {y: 1.524, f: 0.091, l: 0.017, rx: 0.097, ry: 0.141, rz: 0.122},
-  "raul": {y: 1.507, f: 0.141, l: -0.023, rx: 0.123, ry: 0.156, rz: 0.153},
+  "raul": {y: 1.504, f: 0.14, l: -0.025, rx: 0.119, ry: 0.155, rz: 0.15},
   "reggae": {y: 1.482, f: 0.136, l: 0.043, rx: 0.11, ry: 0.166, rz: 0.077},
   "roqueiro-mistico-70": {y: 1.47, f: 0.101, l: 0.02, rx: 0.159, ry: 0.147, rz: 0.121},
   "saci": {y: 1.433, f: -0.092, l: -0.119, rx: 0.237, ry: 0.226, rz: 0.32},
   "satanista-talkshow": {y: 1.515, f: 0.107, l: -0.003, rx: 0.098, ry: 0.128, rz: 0.106},
   "senador": {y: 1.512, f: 0.113, l: 0.001, rx: 0.098, ry: 0.15, rz: 0.117},
   "sertanejo": {y: 1.458, f: 0.095, l: -0.046, rx: 0.152, ry: 0.164, rz: 0.199},
-  "sindicato": {y: 1.504, f: 0.109, l: -0.015, rx: 0.126, ry: 0.152, rz: 0.15},
+  "sindicato": {y: 1.498, f: 0.121, l: -0.017, rx: 0.124, ry: 0.155, rz: 0.161},
   "skatista": {y: 1.528, f: 0.103, l: 0.006, rx: 0.092, ry: 0.134, rz: 0.118},
   "sorridente-onibus": {y: 1.536, f: 0.084, l: -0.002, rx: 0.086, ry: 0.111, rz: 0.089},
   "teletreco-antenao": {y: 1.252, f: 0.152, l: -0.031, rx: 0.126, ry: 0.133, rz: 0.151},
