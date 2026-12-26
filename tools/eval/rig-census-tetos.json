@@ -5,7 +5,7 @@
   "tetos": {
     "adjim": {
       "tipo": "corpo",
-      "sha256": "5b76d9c11736520fb6095e23cccc1757ea78f2bbd0fcc6a81530ccbaa80bb6aa",
+      "sha256": "420e741f88b3acab48be74fd374407ca26ef996d6a6a4e3bed7896c1b73e0704",
       "metricas": {
         "sinteticas": {
           "maxEdge": 2.383,
@@ -47,7 +47,7 @@
     },
     "ancap": {
       "tipo": "corpo",
-      "sha256": "bca604b0719fa36e0c23a8a762c79dce9af67aa553981a3084f4a31eca9a20c1",
+      "sha256": "99c3904064d8d0758d14caf0fc1adbb1606c7297a55c749409388c4eff9521fa",
       "metricas": {
         "sinteticas": {
           "maxEdge": 3.981,
@@ -68,7 +68,7 @@
     },
     "bandeirante": {
       "tipo": "corpo",
-      "sha256": "f968ddb07ab256a948c6815a2d13ca241e7de4b623bda238eb7cdbf434ca4885",
+      "sha256": "4041b55bbe31b79f448d253b2f8f26c497c99fbd9535d9bab00b44dcfe51a4ae",
       "metricas": {
         "sinteticas": {
           "maxEdge": 1.901,
@@ -110,7 +110,7 @@
     },
     "blackmetal": {
       "tipo": "corpo",
-      "sha256": "af79de6acb490f964f7067cfb51e712ca744b46aa8bc218e0cb6063d9a28e3b3",
+      "sha256": "c20af0a83db387292498048e0407e8493a9f65eb83f00df9a43fb21dd9eba31a",
       "metricas": {
         "sinteticas": {
           "maxEdge": 2.669,
@@ -194,7 +194,7 @@
     },
     "bombado": {
       "tipo": "corpo",
-      "sha256": "d4b4196aa5ed298ebd30df46650f40c3d93f408271bbc422cfad1417ee140647",
+      "sha256": "622cf6b159ab9e3ad352db15bedc1d94d94dba1ef05fa3d34bb623dd2b0b3790",
       "metricas": {
         "sinteticas": {
           "maxEdge": 2.474,
@@ -215,7 +215,7 @@
     },
     "bonzo": {
       "tipo": "corpo",
-      "sha256": "65a00009271c63133f0f2120aa7da01f57abff0c64c3a165c41624ea89ce67ba",
+      "sha256": "3c8091f731320a6eb9ddf8c84df2e1ce5d04baa8c7e97c16b87e731fb6309b25",
       "metricas": {
         "sinteticas": {
           "maxEdge": 2.009,
@@ -236,7 +236,7 @@
     },
     "boto": {
       "tipo": "corpo",
-      "sha256": "aa8d0937a4a32457cfc6c91d72c5ffc0e33d03fb5569c50a1e829eecd0de3094",
+      "sha256": "ae0e95ada8b7690398a3427b60b7576d7035d3ad69e353dfe905a23e3dcb54f4",
       "metricas": {
         "sinteticas": {
           "maxEdge": 2.015,
@@ -257,7 +257,7 @@
     },
     "cadequinha": {
       "tipo": "corpo",
-      "sha256": "1d062d32cb525e32e27c56dd1dad68466b41983a591b53e42542d6046d81c2d3",
+      "sha256": "854518d4f7f452224026e63ea2e2f629c53a12fef314b1e262e3f46029b24863",
       "metricas": {
         "sinteticas": {
           "maxEdge": 2.006,
@@ -278,7 +278,7 @@
     },
     "caipora": {
       "tipo": "corpo",
-      "sha256": "c946867988c416e43930e9f60772e0b7de9bd6733f112f6d2b92f9cab3f30fd7",
+      "sha256": "25b0b54535ba4875fbb677f3865d68cabf6648e1dd5eb8910e5884b6388df642",
       "metricas": {
         "sinteticas": {
           "maxEdge": 5.968,
@@ -320,7 +320,7 @@
     },
     "caminhoneiro": {
       "tipo": "corpo",
-      "sha256": "19df82a2ec7758f0c0a1c0743a65deb3fb275f9352b38c4f527f26cae1c13358",
+      "sha256": "0e7646197d2ed985fb6025ef6bd5a6d23c20e7d328d72162cdc68508d0846f88",
       "metricas": {
         "sinteticas": {
           "maxEdge": 1.917,
@@ -341,7 +341,7 @@
     },
     "canarinho": {
       "tipo": "corpo",
-      "sha256": "ae53ff9beded899f4845f3c39f491373a80a5694a69130fcff5c5ad0404e73be",
+      "sha256": "f64ee4acb7d766ad00aa2ccfa950e5953f8fe2ffa73f79745767a886a69d8237",
       "metricas": {
         "sinteticas": {
           "maxEdge": 2.421,
@@ -446,7 +446,7 @@
     },
     "chave": {
       "tipo": "corpo",
-      "sha256": "10f1ccfcdbcaba830568707e618ac17b107993ac70d9e22f8504f2ed51cd3d48",
+      "sha256": "f1b06dafd5fd7834a6d5c1e4e58e0253f3c8b8414973d7487fad6d26709028ef",
       "metricas": {
         "sinteticas": {
           "maxEdge": 1.832,
@@ -467,7 +467,7 @@
     },
     "clubber": {
       "tipo": "corpo",
-      "sha256": "d22a08d12c24d568f72d271ca7a4f0f45bcda6f23264385664a69d768670bad3",
+      "sha256": "a54228b11c7ef645b4326a00bc43fd98723e15d494be35715f70cef8e4665a5e",
       "metricas": {
         "sinteticas": {
           "maxEdge": 2.007,
@@ -488,7 +488,7 @@
     },
     "coach": {
       "tipo": "corpo",
-      "sha256": "66fed26352db3db08d54b4cfebc447fb9bed862e399babce8b219a473934fae9",
+      "sha256": "e7ac2118d808a69a1a84892704b4319edccbe35e3e0fd370cd30152ec668b654",
       "metricas": {
         "sinteticas": {
           "maxEdge": 2.209,
@@ -509,7 +509,7 @@
     },
     "criarj": {
       "tipo": "corpo",
-      "sha256": "f9b56a080b5e307ec4b0b2a3718ecfe72e5e7bb79698d433107d9ffca590bef8",
+      "sha256": "0d239dda63f85cb70c43aa307d73c6474139d8fe3a0104c75b48e74e3f4b2172",
       "metricas": {
         "sinteticas": {
           "maxEdge": 1.721,
@@ -551,7 +551,7 @@
     },
     "curupira": {
       "tipo": "corpo",
-      "sha256": "43e554c6aa08dee54f9e2d3e15bd88ab1d3a8ef1a20a8c91971b66ffbb198afc",
+      "sha256": "dd5749901870531778c22398bcca9ef53d3ef47985f9c71834b4d2a4096b5272",
       "metricas": {
         "sinteticas": {
           "maxEdge": 1.905,
@@ -677,7 +677,7 @@
     },
     "dollynho": {
       "tipo": "corpo",
-      "sha256": "15c579883e2918ef243de278a1216323d4fa323708f23dfd3c78aceedfe06549",
+      "sha256": "3d2e8f98f00234fb972caf9a96cabd895bcc347110864037e8adedf537702fae",
       "metricas": {
         "sinteticas": {
           "maxEdge": 2.476,
@@ -698,7 +698,7 @@
     },
     "doutora": {
       "tipo": "corpo",
-      "sha256": "eaafe1c0a7e4d0963940555e56ea1a3f2688c8cffeaf1dd4d917e11b34a41efe",
+      "sha256": "5c34b56fcc0c067d3c6033d4b4c6be190b5bf423bbb2a1e4f79628cc2ffc3530",
       "metricas": {
         "sinteticas": {
           "maxEdge": 2.08,
@@ -719,7 +719,7 @@
     },
     "emo": {
       "tipo": "corpo",
-      "sha256": "00babbe22acbf528e4d1a7cd5e60461ed4f0ac1727a09f88fa21c84c5e858bda",
+      "sha256": "5c51c2be2826f515f1d205464a1d8c29da3888c5ec6071818dc946d3fcfb42e9",
       "metricas": {
         "sinteticas": {
           "maxEdge": 1.946,
@@ -761,7 +761,7 @@
     },
     "esbirro": {
       "tipo": "corpo",
-      "sha256": "574653fa2a5d2e5f96d40cfa2cad91d0eb1b100172347a76118649c47e8d79f1",
+      "sha256": "f3f6862bded6c43e551c2b9c1b943a12831be4155497a4400eecc725b5b66136",
       "metricas": {
         "sinteticas": {
           "maxEdge": 5.429,
@@ -782,7 +782,7 @@
     },
     "esquerdomacho": {
       "tipo": "corpo",
-      "sha256": "5a615784b38b71cd3b2557f8baa7440ad7b972ad6d8dc1f3dddd75a4cee9afe2",
+      "sha256": "07697bcbc33db9cf31fcbfe25543014c2f64cfb5bb26345213220a1b28c0c695",
       "metricas": {
         "sinteticas": {
           "maxEdge": 3.748,
@@ -803,7 +803,7 @@
     },
     "et": {
       "tipo": "corpo",
-      "sha256": "342a10adce06574055c9c169bedbb159e6170c1783f99140c145a3adc4b36cd2",
+      "sha256": "237f5460d825f512cfcb32bb4d0cdce3875a39c313ba98c08ede2e7a8212f782",
       "metricas": {
         "sinteticas": {
           "maxEdge": 1.668,
@@ -845,7 +845,7 @@
     },
     "farialimer": {
       "tipo": "corpo",
-      "sha256": "b68b3fe3e4a1de08a712925543ed1dfdc35f70dfef58666c0c9da36b6be61b26",
+      "sha256": "6e591e9339dc3fac1c5a951d9fb89da0f9319e4724e6e93381a0d44e692a375b",
       "metricas": {
         "sinteticas": {
           "maxEdge": 1.928,
@@ -866,7 +866,7 @@
     },
     "fluxo": {
       "tipo": "corpo",
-      "sha256": "644d6ae0dcf645b4cda6fe724e28f7125ef79ae4869073a7d13122cc83941cda",
+      "sha256": "7a8ccbf49194e5e775d8ee4d7682796e26cc0811c66162bf2d7b2dcf9270cfd7",
       "metricas": {
         "sinteticas": {
           "maxEdge": 2.471,
@@ -908,7 +908,7 @@
     },
     "funkraiz": {
       "tipo": "corpo",
-      "sha256": "d21dd7157b429cdf090e12e7507065ba95a197076fb57624071100068533fede",
+      "sha256": "fb7fab0f71d2cebb9d3e0cfee08ba73838a0568c568ccddd72f763865bac613c",
       "metricas": {
         "sinteticas": {
           "maxEdge": 2.121,
@@ -950,7 +950,7 @@
     },
     "gotinha": {
       "tipo": "corpo",
-      "sha256": "941b812cad28ccac2cd25024292ad6f87efa1c2dcafecc694aa052209c603253",
+      "sha256": "e13d58e3fc18d8f75a154b2fd0726c79e13b95d4c6dcd3a79d297468e8a77264",
       "metricas": {
         "sinteticas": {
           "maxEdge": 2.133,
@@ -1034,7 +1034,7 @@
     },
     "hipster": {
       "tipo": "corpo",
-      "sha256": "e954d312d355379ee3a4dcf18c36e99862bbb096dbef4ca1a607564f5bd8f5d2",
+      "sha256": "429fafba5cef8390fa7120e7c33fb9625af27f61a762ce390af83b4d343a8597",
       "metricas": {
         "sinteticas": {
           "maxEdge": 1.899,
@@ -1076,7 +1076,7 @@
     },
     "jozo": {
       "tipo": "corpo",
-      "sha256": "6e7609f191624759e4b2fffc6e545bc30e045ae2b2cdc482eacfb66771701913",
+      "sha256": "408926a788bf167a024dc7fa3b1512d11f8d2d853022f9989b5b4bb9f0936e05",
       "metricas": {
         "sinteticas": {
           "maxEdge": 2.136,
@@ -1139,7 +1139,7 @@
     },
     "lampiao": {
       "tipo": "corpo",
-      "sha256": "d32764d5254aa221951d0ea37f013d2a32f07f925a5aeaec8907ee6ed032a129",
+      "sha256": "e659e343f43241f74740e8aaa45061ab6541bd96f06411f88fe04c30e570cdb5",
       "metricas": {
         "sinteticas": {
           "maxEdge": 5.209,
@@ -1202,7 +1202,7 @@
     },
     "lobisomem": {
       "tipo": "corpo",
-      "sha256": "6b3839025c194b1418c71c7ddb68a9a9afe59794d50d49c4409197edf6f0093d",
+      "sha256": "50d6d73d34ea1e2df576c1cc7102dba3c112b9a37525b3a20676074fdbad5764",
       "metricas": {
         "sinteticas": {
           "maxEdge": 2.308,
@@ -1328,7 +1328,7 @@
     },
     "mandrake": {
       "tipo": "corpo",
-      "sha256": "69a63fdf46959b734e8b1973fcc489739c6ab466d2890bf7f6e6f3326bf0e7a2",
+      "sha256": "6b7950aeebdf895a50151dbef94919e690087ffbc8e70c9b8e5518fc16c387b5",
       "metricas": {
         "sinteticas": {
           "maxEdge": 2.201,
@@ -1370,7 +1370,7 @@
     },
     "mariabonita": {
       "tipo": "corpo",
-      "sha256": "96aa7ef6278dce4d8b11a5d58ab8d9f0c6d0b835b9ab3ab530d5bd1bbeea0048",
+      "sha256": "2c3718cbf9c466867622ee08cb4f7cfe471e25bfe9703ce4903ceadf2864ae5c",
       "metricas": {
         "sinteticas": {
           "maxEdge": 4.437,
@@ -1433,7 +1433,7 @@
     },
     "metaleiro": {
       "tipo": "corpo",
-      "sha256": "f424e96d8c2f6b4d00c4c16ddd3178bc1fa639312a7ecbafa442ab0817dc56fc",
+      "sha256": "1edd65747b7b52ae944edcf3ebde8e43d7fa594ce437d13df298bdf8560e7521",
       "metricas": {
         "sinteticas": {
           "maxEdge": 1.91,
@@ -1538,7 +1538,7 @@
     },
     "mistico": {
       "tipo": "corpo",
-      "sha256": "0b8143aa3fe4b51db1fc0c9eba86583a964198fa1780397963e0d7d816d6ceb4",
+      "sha256": "bb3003e25abcbe75edcc60bebfbf372c1f0e9bbf61d0719b2e7ae600154319a9",
       "metricas": {
         "sinteticas": {
           "maxEdge": 1.922,
@@ -1580,7 +1580,7 @@
     },
     "mst": {
       "tipo": "corpo",
-      "sha256": "acecd2a763dc417f6b132a2d555bffd2c6a5e7cf3b1a83a50ee24d938fce4b0f",
+      "sha256": "82d28d04e26cef1b9d7c03edcb839b2e8033a72a331cdbf99272b1fa4064e051",
       "metricas": {
         "sinteticas": {
           "maxEdge": 2.194,
@@ -1601,7 +1601,7 @@
     },
     "oakley": {
       "tipo": "corpo",
-      "sha256": "47fa5a289b043ae4698e707f45d2ce920fa33a98de11965dbd36de515ccd3618",
+      "sha256": "0ed3a07ea2f72d55992136093a6f8b34f710cd8f398dacfc936f4a1e92cea2bc",
       "metricas": {
         "sinteticas": {
           "maxEdge": 2.842,
@@ -1622,7 +1622,7 @@
     },
     "ostentacao": {
       "tipo": "corpo",
-      "sha256": "724bd52e02b1f5f8c571b21b33ad73f639ac9f433ba8bccefd2cedffdc986bcb",
+      "sha256": "551dc7d1218619986839b8dc1f6518c1a2f2290937ee23d07f1cae7fd0cf909f",
       "metricas": {
         "sinteticas": {
           "maxEdge": 2.144,
@@ -1643,7 +1643,7 @@
     },
     "padata": {
       "tipo": "corpo",
-      "sha256": "1ded075128059d3a49064b1d06cbae9dd8fee1dbb26844bf7583801c8648cfa7",
+      "sha256": "869131e8d10bc32e7b72917d47bbfc7a439e522b40342fb2114e5900276749f6",
       "metricas": {
         "sinteticas": {
           "maxEdge": 2.482,
@@ -1664,7 +1664,7 @@
     },
     "padati": {
       "tipo": "corpo",
-      "sha256": "a67fbfd22b553d8f0083e952baf12235bb14b06ee0069c77daad9dd0a82c8762",
+      "sha256": "b98d34a451e9ed0289ee7894306ff33ace3be1103e9e2da368bfb63485d44615",
       "metricas": {
         "sinteticas": {
           "maxEdge": 4.939,
@@ -1685,7 +1685,7 @@
     },
     "pagodeiro": {
       "tipo": "corpo",
-      "sha256": "59f08630e844400b42bf542dee9069c3f3388ef760ee310f7e76004c1679b8b8",
+      "sha256": "6d9882fe0c330b7d48ee789f41ca0f3c0248da81d81a1bdffdd5443f29d84df6",
       "metricas": {
         "sinteticas": {
           "maxEdge": 1.988,
@@ -1706,7 +1706,7 @@
     },
     "palhacomal": {
       "tipo": "corpo",
-      "sha256": "eaacf1917ac2317318e2c2704d35fe6295f2eafc74837ee39acaa446b20f58f7",
+      "sha256": "d1d363ed43521240950b46512b4618d26dc8e93e86aa3543d63614a0f821c30b",
       "metricas": {
         "sinteticas": {
           "maxEdge": 2.012,
@@ -1727,7 +1727,7 @@
     },
     "proerd": {
       "tipo": "corpo",
-      "sha256": "004a55debd33f0af5d0d7d0de8110f8c52e21f4a5761b1cc3b4d26a97ca10ddd",
+      "sha256": "a8d1f2d6ddc6cc324bcc17bbccd800675587fde205e59d9f7f73ed18cb0e4425",
       "metricas": {
         "sinteticas": {
           "maxEdge": 2.836,
@@ -1811,7 +1811,7 @@
     },
     "punk": {
       "tipo": "corpo",
-      "sha256": "3cb41807481b40578f41d0c9a4ccf556e96dfc95d1d4a2663feb86b9532326fa",
+      "sha256": "052b8bd53c6b812518c2b682bfb99679fc9c86a88414d0f100aaefec9d1caa15",
       "metricas": {
         "sinteticas": {
           "maxEdge": 1.991,
@@ -1832,7 +1832,7 @@
     },
     "rapper": {
       "tipo": "corpo",
-      "sha256": "7a3e62ec70d65b36de629acf456f0c82692430c8523a6a34b86ec80f5e88428d",
+      "sha256": "1e2d9e495c487aece922d0be77f66df10b30f24f0df3965c33acee8856d0f55c",
       "metricas": {
         "sinteticas": {
           "maxEdge": 2.194,
@@ -1853,7 +1853,7 @@
     },
     "raul": {
       "tipo": "corpo",
-      "sha256": "8e43002b8eec8dbf2f186b89f9d55edadb98574799d8b6372f8f917556da1a2a",
+      "sha256": "bdc229b05263d686f71ad989a63cb68b9daa10180177849be20af6223018a154",
       "metricas": {
         "sinteticas": {
           "maxEdge": 2.094,
@@ -1874,7 +1874,7 @@
     },
     "reggae": {
       "tipo": "corpo",
-      "sha256": "60a8839c6e657a2deb391551504c30a3e3cbfbc2221c608af63bc45173be91d3",
+      "sha256": "ee6111c0a338c00090e7835ae9456c1017738b3ef53476d494ac76c9dc4316bc",
       "metricas": {
         "sinteticas": {
           "maxEdge": 2.062,
@@ -1895,7 +1895,7 @@
     },
     "saci": {
       "tipo": "corpo",
-      "sha256": "10bd7ea91dae8e00fd306b10c8c4d4be1a28f3c3724d1cf4d13a63f5548cc562",
+      "sha256": "58aae4210670a8511b11c8a53ba6c922bc5fd8d21c6da33ef817adb10416fcd9",
       "metricas": {
         "sinteticas": {
           "maxEdge": 1.776,
@@ -1958,7 +1958,7 @@
     },
     "sertanejo": {
       "tipo": "corpo",
-      "sha256": "55aa94450dd09b595dde1c46f0b91fabfe30dca866e98c9a013f7380cb627207",
+      "sha256": "856bc0ed62fe6b8ddb9c8222046e4f3b9d4e0a2a59a328257ebbc7f28ec7c335",
       "metricas": {
         "sinteticas": {
           "maxEdge": 2.958,
@@ -1979,7 +1979,7 @@
     },
     "sindicato": {
       "tipo": "corpo",
-      "sha256": "07fdc15280641f8e60748d0cb081b10cf81607b7626de0216c2280e7704db3c6",
+      "sha256": "c8ecf68d2229fb961f6360bfe65319dfe5480a925092fd0ef7cc9cbd88313375",
       "metricas": {
         "sinteticas": {
           "maxEdge": 2.575,
@@ -2000,7 +2000,7 @@
     },
     "skatista": {
       "tipo": "corpo",
-      "sha256": "9bd3a0a8af9d7b175f85cf4ae71627bcac9a1fb0d5108dc3dd485bb0c2831fa6",
+      "sha256": "6bc9468b5ccd728a836350a637256722dd7925b3db97db46edba20e5148cb381",
       "metricas": {
         "sinteticas": {
           "maxEdge": 2.232,
@@ -2021,7 +2021,7 @@
     },
     "titica": {
       "tipo": "corpo",
-      "sha256": "264d99d9a04b92e169e59f8c7214d8c166666a15eb87e82b16a7925f098413e4",
+      "sha256": "bae83dfaaa3ebc8ecfd0270ca37ae6ced46f72c7c39262ad701d15bf809dece8",
       "metricas": {
         "sinteticas": {
           "maxEdge": 2.182,
@@ -2042,7 +2042,7 @@
     },
     "trapfunk": {
       "tipo": "corpo",
-      "sha256": "7ed59f4903ff6be47dc51dfa6c44199d19afd4f21b5693e83eb84ab94c89470c",
+      "sha256": "6568321c2692b213adc92bcb8ddc45775605dacaaa01bef48b77814299c291ca",
       "metricas": {
         "sinteticas": {
           "maxEdge": 2.594,
@@ -2084,7 +2084,7 @@
     },
     "zumbi": {
       "tipo": "corpo",
-      "sha256": "f56419e19f335aaab04317059142de326208f3d71889a4f82c645f1dabfbd066",
+      "sha256": "a48cc330b4d9a2d345cf4ac4b7c7e6b46b646ec87b653298a52c61a63ba11df6",
       "metricas": {
         "sinteticas": {
           "maxEdge": 3.499,
