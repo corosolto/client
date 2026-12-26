@@ -11,6 +11,8 @@ import { VM_FABRICA_BYTES } from './data/vmfabrica.js';
 import { SHARED_VER } from './data/vmsharedver.js';
 import { attachMintWeapon, mintPointWorld, mintPointScene } from './vmweapon.js';
 import { attachGoldenBarrel } from './golden-barrel.js';
+import { aplainarFaces, limparMaterial, limparTexturas, mostrarPecaDeRecarga } from './vm-retoque.js';
+export { limparTexturas };
 import { VmRecoil } from './vmrecoil.js';
 import { weaponCFG } from './weapons.js';
 import { applyTeamHandMaterial, refreshTeamHands, handLayoutOfMesh, registrarRelevoDaMao } from './vmhands.js';
@@ -126,7 +128,10 @@ const vmLoader = async () => {
 };
 function loadFamilyGltf(key) {
   if (!GLTF_CACHE.has(key)) {
-    GLTF_CACHE.set(key, pagoComRetry(key, () => vmLoader().then((loader) => loader.loadAsync(urlForKey(key)))).catch((error) => {
+    GLTF_CACHE.set(key, pagoComRetry(key, () => vmLoader().then((loader) => loader.loadAsync(urlForKey(key)))).then(async (gltf) => {
+      await limparTexturas(gltf.scene);
+      return gltf;
+    }).catch((error) => {
       GLTF_CACHE.delete(key);
       throw error;
     }));
@@ -487,12 +492,14 @@ function cameraSpacePackage(gltf, profile, parent, family, sourceKey = '') {
       if (golden && _QS?.get('mangatampa') !== '0' && /sleeve|manga|cloth/i.test(`${object.name} ${materialsOf(object).map((m) => m?.name).join(' ')}`)) capSleeveOpenings(object);
     } else {
       weaponMeshes.push(object);
+      aplainarFaces(object);
       if (molde && !/MAG/i.test(object.name)) {
         object.updateWorldMatrix(true, false);
         caixaArma.expandByObject(object);
       }
       for (const material of materialsOf(object)) {
         if (!material) continue;
+        if (fabrica) limparMaterial(material, weaponId);
         material.envMapIntensity = 0.85;
         material.needsUpdate = true;
       }
@@ -1117,6 +1124,7 @@ export class AuthoredViewModels {
     // Sem tabela cs16 (revólver) o estado ficava preso em 'fire' com o clipe de
     // recarga tocando.
     if (tocou) entry.state = 'reload';
+    mostrarPecaDeRecarga(entry, tocou);
     return tocou;
   }
 
@@ -1314,6 +1322,7 @@ export class AuthoredViewModels {
   _idle(entry, fade = 0) {
     const clip = entry.espera || entry.clips.get('idle');
     if (!clip) return false;
+    mostrarPecaDeRecarga(entry, false);
     entry.state = 'idle';
     entry.queue = [];
     const previous = entry.action;

@@ -38,6 +38,7 @@ eval:tpquadril180
 eval:tpporte
 eval:camera3p
 eval:miralente
+eval:vm-retoque
 eval:authored-transition:poses
 eval:lobbypisca
 eval:lobbypegada
