@@ -12,3 +12,8 @@ Autoria do cenário e dos assets herdados mantém os respectivos registros em
 `public/models/props/FONTE.md`, `public/models/ambient/FONTE.md` e `mint-assets.json`.
 Capturar o jogo não elimina as pendências de licença documentadas nesses arquivos.
 Não atribuir às capturas uma licença externa ou autoria humana não comprovada.
+
+## Invasão do Morro
+
+`invasao_morro.jpg` é captura do próprio jogo, em qualidade alta, cortada em 640×640: o largo da quadra na etapa de
+volumes simples. Sem geração de imagem.
