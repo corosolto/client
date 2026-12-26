@@ -295,23 +295,23 @@
           ],
           "source": {
             "path": "public/models/characters/emo.glb",
-            "sha256": "00babbe22acbf528e4d1a7cd5e60461ed4f0ac1727a09f88fa21c84c5e858bda",
+            "sha256": "5c51c2be2826f515f1d205464a1d8c29da3888c5ec6071818dc946d3fcfb42e9",
             "skeletonFamilySha256": "01e1e96a383fcffa6cfd333571563d57495b1bdaa06d6cb73f17b2e07bfda922",
-            "geometrySha256": "f8746e4c1c6c8af3710f7fb2718704171ee6f627e0d8402e5147c0252f981c09",
+            "geometrySha256": "e4b2e029d85009dd383db620645cb27e27c55c93d3aef341de5789ee2cf844a7",
             "weightsSha256": "804f50711d3030d881d29fa8ea725274a7a2d6d7975883398624932d183f658f"
           },
           "selection": {
             "path": "tools/character-kit/gloves/selections.json",
-            "fileSha256": "3a9e157c014ae45ea20bc1212ffc17ec1b5717ab810154a4fe480a1d57387188",
-            "recordSha256": "0ffab142362a47e2363136522ff6a6b80ca4837d73342da07706970eff73f87f",
+            "fileSha256": "a1c918870e3b3576d928b83d505b230cc443ba9937a6a4a54d0d8afebffb0743",
+            "recordSha256": "6685aa6e453479799af0936a6357759079bb9b03113abf597a2ccb1e6e20db7b",
             "schema": "cs-glove-mesh-parts/1",
             "meshPartsSchema": "cs-mesh-part-selection/1"
           },
           "mesh": {
             "path": "public/models/gloves/3p/emo-01e1e96a383f.glb",
-            "sha256": "227e9637c77f0769df74898971ca46988861648ce2f70fc2b0ad231722cdd480",
+            "sha256": "77905c2066e3431a532a93c35749a5a926a76359d7cc00524ba45fb096aaf999",
             "bindFingerprintSha256": "01e1e96a383fcffa6cfd333571563d57495b1bdaa06d6cb73f17b2e07bfda922",
-            "geometryFingerprintSha256": "be652ac88bbdd68177a0aec9902c7d82d53b3a7c5c3a204cb4b666325175569e",
+            "geometryFingerprintSha256": "c8b5fa31ae8924030c973b6647a165d362d0b65af2e6c1cb793d7d5e49f19507",
             "weightsFingerprintSha256": "52d65f447387d45abf5c5ce06479b77c85888efa496d861e4670244351d0f8ea"
           },
           "metrics": {
@@ -386,7 +386,7 @@
           },
           "selection": {
             "path": "tools/character-kit/gloves/selections.json",
-            "fileSha256": "3a9e157c014ae45ea20bc1212ffc17ec1b5717ab810154a4fe480a1d57387188",
+            "fileSha256": "a1c918870e3b3576d928b83d505b230cc443ba9937a6a4a54d0d8afebffb0743",
             "recordSha256": "d7a23bd745b47e696e67802d41a897f671bc74c83d8b157741af95a68b7ac756",
             "schema": "cs-glove-mesh-parts/1",
             "meshPartsSchema": "cs-mesh-part-selection/1"
@@ -463,23 +463,23 @@
           ],
           "source": {
             "path": "public/models/characters/coach.glb",
-            "sha256": "66fed26352db3db08d54b4cfebc447fb9bed862e399babce8b219a473934fae9",
+            "sha256": "e7ac2118d808a69a1a84892704b4319edccbe35e3e0fd370cd30152ec668b654",
             "skeletonFamilySha256": "0411be2ce0fe268772c606ce226e80571142071261dbdf539733a95714fb5b0b",
-            "geometrySha256": "03453d0df48251789f50d24bc22233e52b6f600164f58f765d789cceda82ec56",
+            "geometrySha256": "fc5d7063834dc9dacfb59d936901acdaa43bd4394aa20fb87dc1b02bbfd14879",
             "weightsSha256": "1e0c7b9a3e07804b984b67243f590a0b926aa26e8b8bccf5372eb35b8777fa3e"
           },
           "selection": {
             "path": "tools/character-kit/gloves/selections.json",
-            "fileSha256": "3a9e157c014ae45ea20bc1212ffc17ec1b5717ab810154a4fe480a1d57387188",
-            "recordSha256": "a002346d996786a5fbbf648eaf1c33b6cffe432ace359d2c6532480d4260cf9c",
+            "fileSha256": "a1c918870e3b3576d928b83d505b230cc443ba9937a6a4a54d0d8afebffb0743",
+            "recordSha256": "29608765264620509bced41b18e878bfde1034901128a4d1986725168009ec16",
             "schema": "cs-glove-mesh-parts/1",
             "meshPartsSchema": "cs-mesh-part-selection/1"
           },
           "mesh": {
             "path": "public/models/gloves/3p/coach-0411be2ce0fe.glb",
-            "sha256": "284771474028470a08cd1737c4bf06c1b645c09ef52c23f8836e95477bba4c18",
+            "sha256": "9d0a679237f79d43f8d83186a610a71e79c203133dadb3cf7d87ea8ada425582",
             "bindFingerprintSha256": "0411be2ce0fe268772c606ce226e80571142071261dbdf539733a95714fb5b0b",
-            "geometryFingerprintSha256": "a21c57223f118332ebfe489b5ff380d7d3fe76ef89fa0fae583b4d9b8ead3010",
+            "geometryFingerprintSha256": "2ae0fac0f034edd68d56a206804f02e5f0709f67a8706a06b20363ea28f976ba",
             "weightsFingerprintSha256": "a86c057f39862586aaf8265d881a264a1aad40de7de492f5506de778cfd4bbeb"
           },
           "metrics": {
@@ -547,23 +547,23 @@
           ],
           "source": {
             "path": "public/models/characters/caminhoneiro.glb",
-            "sha256": "19df82a2ec7758f0c0a1c0743a65deb3fb275f9352b38c4f527f26cae1c13358",
+            "sha256": "0e7646197d2ed985fb6025ef6bd5a6d23c20e7d328d72162cdc68508d0846f88",
             "skeletonFamilySha256": "055505b7cc969c7921f0fe2b90414bd70c6f6ffceec06c853fb821184cdce5a1",
-            "geometrySha256": "4d3b159d1006fb14a0ed09fe883b2d965f0c264545823c484ff563dff3c685a6",
+            "geometrySha256": "450c0e5b8c216afcb0da5f34219ff29844d8184ae32ab093a696ec04ac9aa350",
             "weightsSha256": "84b6b197d075d9e53ffd6dc1c113866b1e23190eb73eeb2c901cdd75c4ad4670"
           },
           "selection": {
             "path": "tools/character-kit/gloves/selections.json",
-            "fileSha256": "3a9e157c014ae45ea20bc1212ffc17ec1b5717ab810154a4fe480a1d57387188",
-            "recordSha256": "d81138a1b95e9b885462e8be9bb9f0415fa1b532928ba17c2d6160c77c408f86",
+            "fileSha256": "a1c918870e3b3576d928b83d505b230cc443ba9937a6a4a54d0d8afebffb0743",
+            "recordSha256": "4901a0788affd1690d55b8a416ae1fdc8ba998f943f756d30bbb14da98bb142d",
             "schema": "cs-glove-mesh-parts/1",
             "meshPartsSchema": "cs-mesh-part-selection/1"
           },
           "mesh": {
             "path": "public/models/gloves/3p/caminhoneiro-055505b7cc96.glb",
-            "sha256": "8ae0e8750859e3647fd018971ad2f14f7aefb2870720c8b26ec53bed0849dac4",
+            "sha256": "fd97acba478b01b791626130e7f84cc546cfbc7bb7ee013b430848aa959b2dd2",
             "bindFingerprintSha256": "055505b7cc969c7921f0fe2b90414bd70c6f6ffceec06c853fb821184cdce5a1",
-            "geometryFingerprintSha256": "a5bd5f58639e875afb2cdfde691ca6f1aac18345ec5cc24d7201315410a852dd",
+            "geometryFingerprintSha256": "0be56fc51f83764a9e3069eadec725384c6f5aaa9e4af2450ed92860742057d4",
             "weightsFingerprintSha256": "fc6b37c2535ceaa09b212d0a98993f7281dea8c01f90010d028d7eadd1d61e33"
           },
           "metrics": {
@@ -631,23 +631,23 @@
           ],
           "source": {
             "path": "public/models/characters/bonzo.glb",
-            "sha256": "65a00009271c63133f0f2120aa7da01f57abff0c64c3a165c41624ea89ce67ba",
+            "sha256": "3c8091f731320a6eb9ddf8c84df2e1ce5d04baa8c7e97c16b87e731fb6309b25",
             "skeletonFamilySha256": "112b695e5f8253fa87d148ac918e805b7cca9b9590ec2b9b85bec4f293172558",
-            "geometrySha256": "aebd279434ce1722c81ec21826cbdddf7214b6783cd83c2e1ff024e3c119dd37",
+            "geometrySha256": "045aaf8f50abe4a3d56e18c45c2ff7d1003788911f7041a013cc4a682044f8f9",
             "weightsSha256": "8d1989821368fa4965a250c5f58c20823f096d203c854c754409af1e883a4c66"
           },
           "selection": {
             "path": "tools/character-kit/gloves/selections.json",
-            "fileSha256": "3a9e157c014ae45ea20bc1212ffc17ec1b5717ab810154a4fe480a1d57387188",
-            "recordSha256": "7fde1360d1676827a60d6242fd6abf708aa360f7a35b42c82c8edca1546be6d5",
+            "fileSha256": "a1c918870e3b3576d928b83d505b230cc443ba9937a6a4a54d0d8afebffb0743",
+            "recordSha256": "f07b1d338d85ee5f67aab6fb87066387c06518b1bb61cd9744327ec80a1af7ff",
             "schema": "cs-glove-mesh-parts/1",
             "meshPartsSchema": "cs-mesh-part-selection/1"
           },
           "mesh": {
             "path": "public/models/gloves/3p/bonzo-112b695e5f82.glb",
-            "sha256": "0015b990ee498f4d75dd89204a20020d6969e8030abac7e5ba491a91376958be",
+            "sha256": "901e4d0cc43aa0ce5afa41c2febc617e05e7e81699f55e6246a6d6311be65be1",
             "bindFingerprintSha256": "112b695e5f8253fa87d148ac918e805b7cca9b9590ec2b9b85bec4f293172558",
-            "geometryFingerprintSha256": "e5f59f23e748d746b9b5e209ad5cb1981d5bdda3cb5115e26f00562f4aa8819e",
+            "geometryFingerprintSha256": "68260da2719671e8eb8e96cb6773708c4d3c8f04d23055e99b42db19386e15e4",
             "weightsFingerprintSha256": "29aa79edc695055a1ea4112f7c0a3f8b5ecb6f5b6fec1d8ba954e968c8a2e757"
           },
           "metrics": {
@@ -715,23 +715,23 @@
           ],
           "source": {
             "path": "public/models/characters/ancap.glb",
-            "sha256": "bca604b0719fa36e0c23a8a762c79dce9af67aa553981a3084f4a31eca9a20c1",
+            "sha256": "99c3904064d8d0758d14caf0fc1adbb1606c7297a55c749409388c4eff9521fa",
             "skeletonFamilySha256": "1663d71b1cbbdae15823cec287f1cdb4fbda3f9985e367bcc46b96488f3d0e09",
-            "geometrySha256": "27f77d1a76f772362c74b487e8602d9844b7d1b2a05f5bc1384a346e55e87847",
+            "geometrySha256": "f2f572efc2d3e193ac1f16ebfeacdcd62e0b1d80646db748b25807a7daa5f376",
             "weightsSha256": "b0e7c4c04bb5e3acd4904bb31b6c6388c6bb5024dd98fca81e0434e25d75db5c"
           },
           "selection": {
             "path": "tools/character-kit/gloves/selections.json",
-            "fileSha256": "3a9e157c014ae45ea20bc1212ffc17ec1b5717ab810154a4fe480a1d57387188",
-            "recordSha256": "38767b950ac29494d2c0a6a287898a6789c5b9bffade8f5e8e9fe21b70cbddfb",
+            "fileSha256": "a1c918870e3b3576d928b83d505b230cc443ba9937a6a4a54d0d8afebffb0743",
+            "recordSha256": "e31a64b4f1aca2828baf5cf6d0f0fecd5dc9749c5515701d5faee32bab601e07",
             "schema": "cs-glove-mesh-parts/1",
             "meshPartsSchema": "cs-mesh-part-selection/1"
           },
           "mesh": {
             "path": "public/models/gloves/3p/ancap-1663d71b1cbb.glb",
-            "sha256": "e69f202b67c6551c7067d56469769d5c0295fc68384e60c74e63768e5514bbda",
+            "sha256": "f2b13c5aee9fbd0e15e1fa037574512930786fe3d915a842e3e85b4264fd7817",
             "bindFingerprintSha256": "1663d71b1cbbdae15823cec287f1cdb4fbda3f9985e367bcc46b96488f3d0e09",
-            "geometryFingerprintSha256": "40cc5144eba6f23914630ab9daf9a552604dabc810ce4ee3a26de3099b023bbd",
+            "geometryFingerprintSha256": "48048b2abaf4c46e6d1eaf70e7e0e9f0abe4e213d885f94a31d5a739e9662f02",
             "weightsFingerprintSha256": "c282d54fb41fcc4ca76c7174635559e0e22522e7cc75f7e30759819e34f1af71"
           },
           "metrics": {
@@ -806,7 +806,7 @@
           },
           "selection": {
             "path": "tools/character-kit/gloves/selections.json",
-            "fileSha256": "3a9e157c014ae45ea20bc1212ffc17ec1b5717ab810154a4fe480a1d57387188",
+            "fileSha256": "a1c918870e3b3576d928b83d505b230cc443ba9937a6a4a54d0d8afebffb0743",
             "recordSha256": "928be9333591436fcca035623e171d59210296928e9d2ac4a6e5df03684c2fe3",
             "schema": "cs-glove-mesh-parts/1",
             "meshPartsSchema": "cs-mesh-part-selection/1"
@@ -883,23 +883,23 @@
           ],
           "source": {
             "path": "public/models/characters/mistico.glb",
-            "sha256": "0b8143aa3fe4b51db1fc0c9eba86583a964198fa1780397963e0d7d816d6ceb4",
+            "sha256": "bb3003e25abcbe75edcc60bebfbf372c1f0e9bbf61d0719b2e7ae600154319a9",
             "skeletonFamilySha256": "276e7c6af74ca2889fae0e83fe8a39abfd42946bc385ae542fa8159deeabbbbb",
-            "geometrySha256": "aa0af5227c84bdebaa0e3c905024f7096fc46c6019953696ff91c8b018c061aa",
+            "geometrySha256": "874b8925871ab628e49b189278c35222732768105198f793a91a78bfd01439c5",
             "weightsSha256": "dc30f02990a35876b52b706da1395e772428710421ff07550929b3f79f92fab8"
           },
           "selection": {
             "path": "tools/character-kit/gloves/selections.json",
-            "fileSha256": "3a9e157c014ae45ea20bc1212ffc17ec1b5717ab810154a4fe480a1d57387188",
-            "recordSha256": "e2a9786584216740d4050787f67f3921f6ed215a0a026d5e4f4506631269feda",
+            "fileSha256": "a1c918870e3b3576d928b83d505b230cc443ba9937a6a4a54d0d8afebffb0743",
+            "recordSha256": "e10d7f6fcb3a8d08fe4b34885ddd709744a12d997118988ce223e8b4faa13ac8",
             "schema": "cs-glove-mesh-parts/1",
             "meshPartsSchema": "cs-mesh-part-selection/1"
           },
           "mesh": {
             "path": "public/models/gloves/3p/mistico-276e7c6af74c.glb",
-            "sha256": "ed5b93dcc6462eee798ac5a0599a68ea64bf034686d26f9763c9cb2a6d47d72d",
+            "sha256": "0caa6e8ced53b9c7b65ae54e008258185dc47b4d86a061305cc67559b926ea26",
             "bindFingerprintSha256": "276e7c6af74ca2889fae0e83fe8a39abfd42946bc385ae542fa8159deeabbbbb",
-            "geometryFingerprintSha256": "e3bf9920d05967ac64317b51346be7730f9dd16cb2b72e4125dfe4209e80de39",
+            "geometryFingerprintSha256": "551fa01b458b3b9b6a153ca819ac2e9d61dcc5f7b436398800c72446c02c1526",
             "weightsFingerprintSha256": "a9c8a6e458d0592a0d0d652c55cc30edbbcba580cabb374e2f2a5e47646b9dc9"
           },
           "metrics": {
@@ -967,23 +967,23 @@
           ],
           "source": {
             "path": "public/models/characters/curupira.glb",
-            "sha256": "43e554c6aa08dee54f9e2d3e15bd88ab1d3a8ef1a20a8c91971b66ffbb198afc",
+            "sha256": "dd5749901870531778c22398bcca9ef53d3ef47985f9c71834b4d2a4096b5272",
             "skeletonFamilySha256": "27dd9afb314c39e2e0c225477787c4b86d38787fe6226c9586828680a82690dd",
-            "geometrySha256": "41595817ac019604d4220e9a410f2fce5b750045442941ff6e84c5a2bb37a1de",
+            "geometrySha256": "0f4da9a9a31a09f1f9841e2595a32f14115a521d895f7dfd7ab3bbfd72ff3500",
             "weightsSha256": "7702bac78042192d170d5b61aa9ba89edb00af1d785cc82cdc2c13ea81666fc1"
           },
           "selection": {
             "path": "tools/character-kit/gloves/selections.json",
-            "fileSha256": "3a9e157c014ae45ea20bc1212ffc17ec1b5717ab810154a4fe480a1d57387188",
-            "recordSha256": "e593b7558ba3691f4fc6599b0711735c11169eab04d3bd9f3bf5a6be73c78762",
+            "fileSha256": "a1c918870e3b3576d928b83d505b230cc443ba9937a6a4a54d0d8afebffb0743",
+            "recordSha256": "4823f53a85e5288d20726f8899ebc0571b5c5cec5da9e9c8365b3cbe6a41115b",
             "schema": "cs-glove-mesh-parts/1",
             "meshPartsSchema": "cs-mesh-part-selection/1"
           },
           "mesh": {
             "path": "public/models/gloves/3p/curupira-27dd9afb314c.glb",
-            "sha256": "9f43e6b0a545be0eea8d81f07b1608a630db1cb45e1be7809925452617c2f80b",
+            "sha256": "f0deffd1cd80d25beb32a2be94418f01ce01d87a93f9d47f6a7a2cf3a0f85372",
             "bindFingerprintSha256": "27dd9afb314c39e2e0c225477787c4b86d38787fe6226c9586828680a82690dd",
-            "geometryFingerprintSha256": "560ff2289fa7c2b5ecced85afdbb412c533ad8e08c5912f5c253014b5fa480bf",
+            "geometryFingerprintSha256": "b88e96da5fd6e8eba6e4fd18bfdc0bdad9d529695da8653e31ae88a32081678a",
             "weightsFingerprintSha256": "4b0aefd64527b9443f8479b22bb239101834ea9086fd149646eebdb6d6b5a094"
           },
           "metrics": {
@@ -1051,23 +1051,23 @@
           ],
           "source": {
             "path": "public/models/characters/chave.glb",
-            "sha256": "10f1ccfcdbcaba830568707e618ac17b107993ac70d9e22f8504f2ed51cd3d48",
+            "sha256": "f1b06dafd5fd7834a6d5c1e4e58e0253f3c8b8414973d7487fad6d26709028ef",
             "skeletonFamilySha256": "2d9c224caa30b1557eab689c0d1f4c3cbec21e51beebf2d2512a045cd2cbfe73",
-            "geometrySha256": "21bda0c7de2f53bdb2973d234ad2f5a88bbc6ef2e851108a44f3cb87206ebc39",
+            "geometrySha256": "1f9f1c436f7de892bfa454aa9945743c674aac00fe7011ac5d6a8bca0f0b07be",
             "weightsSha256": "9d5016c13af1d52330417f24a96b6bb51d296ce2c71981e74fadf9d5c8f0d00c"
           },
           "selection": {
             "path": "tools/character-kit/gloves/selections.json",
-            "fileSha256": "3a9e157c014ae45ea20bc1212ffc17ec1b5717ab810154a4fe480a1d57387188",
-            "recordSha256": "788412d19fcb2a0fbb11c4decb40bca34f6e3c7e6d25541be8a2f0106fbb71b2",
+            "fileSha256": "a1c918870e3b3576d928b83d505b230cc443ba9937a6a4a54d0d8afebffb0743",
+            "recordSha256": "152865bebf3fe0f0a48b03a961bdb0bbae82b3b37ad40155ffed3cf944454b99",
             "schema": "cs-glove-mesh-parts/1",
             "meshPartsSchema": "cs-mesh-part-selection/1"
           },
           "mesh": {
             "path": "public/models/gloves/3p/chave-2d9c224caa30.glb",
-            "sha256": "847f57751c2dd321fb23f4bd6fa8fdc2175cdb91d3551547170ddb7b5804a9bc",
+            "sha256": "acb4bfe4b053020f8814b1d581c208b40ffd55ad593cf1b73f076a490b57608c",
             "bindFingerprintSha256": "2d9c224caa30b1557eab689c0d1f4c3cbec21e51beebf2d2512a045cd2cbfe73",
-            "geometryFingerprintSha256": "d09eb5f890b35a8c02ff9c566b3c7d61106fbd57cf55cc7b131e54ac1206f488",
+            "geometryFingerprintSha256": "97274b5c2db69bf73c9d3ed2349ae3ed3a92be7061215144530adc8dd6db4a72",
             "weightsFingerprintSha256": "00ad2005fe5cbe9b09a927d45079065560d4b83bde8881c4707207721cbe2353"
           },
           "metrics": {
@@ -1135,23 +1135,23 @@
           ],
           "source": {
             "path": "public/models/characters/caipora.glb",
-            "sha256": "c946867988c416e43930e9f60772e0b7de9bd6733f112f6d2b92f9cab3f30fd7",
+            "sha256": "25b0b54535ba4875fbb677f3865d68cabf6648e1dd5eb8910e5884b6388df642",
             "skeletonFamilySha256": "327a14a6e0d3956354690ac58cdbda1f6ba3d92db1c1a5205a174469b6a56881",
-            "geometrySha256": "631448922c219800d3a711c203170d94a7fc224d9eefd30a25dde4b705c5c9dd",
+            "geometrySha256": "cadf81dd97d88405353f8c1fb50a50c3ebe33b03391909ae31901b1c869bc5dd",
             "weightsSha256": "d985c2f9627c69daca4c5ba5c0f4ab0fc2feff5ee93eb2edd3db328c966969c8"
           },
           "selection": {
             "path": "tools/character-kit/gloves/selections.json",
-            "fileSha256": "3a9e157c014ae45ea20bc1212ffc17ec1b5717ab810154a4fe480a1d57387188",
-            "recordSha256": "8f931cf43664ebcc70d3fdd529aa4b282d4eecbcea3c49f9c68c09b14130fd0d",
+            "fileSha256": "a1c918870e3b3576d928b83d505b230cc443ba9937a6a4a54d0d8afebffb0743",
+            "recordSha256": "f5c65319960c4f9c3441bd55f3b569c853d3f43e943041406ac5faac4de07ca0",
             "schema": "cs-glove-mesh-parts/1",
             "meshPartsSchema": "cs-mesh-part-selection/1"
           },
           "mesh": {
             "path": "public/models/gloves/3p/caipora-327a14a6e0d3.glb",
-            "sha256": "2563b2386cf93b35c37ed0ea041fcafea933bd602653fcef14e4efd4c1b22f1b",
+            "sha256": "c7c4dacaa78f980d7d14915f7aeb8bbdbf159df060507b893b7df5c2944e9764",
             "bindFingerprintSha256": "327a14a6e0d3956354690ac58cdbda1f6ba3d92db1c1a5205a174469b6a56881",
-            "geometryFingerprintSha256": "3c95344b29d8b8481a4defc9d26b7770d8c7f9f3afac4abfc45c2d7248bebd48",
+            "geometryFingerprintSha256": "1ab12d0b9fa01b438e0de46b78fb8fab7182e5530c48734c383ab4274eae80ac",
             "weightsFingerprintSha256": "9ae44a5860bfb0b28294bcbde5f1967cfc58fd38a8f785ef0b0ae96aeea39d53"
           },
           "metrics": {
@@ -1219,23 +1219,23 @@
           ],
           "source": {
             "path": "public/models/characters/saci.glb",
-            "sha256": "10bd7ea91dae8e00fd306b10c8c4d4be1a28f3c3724d1cf4d13a63f5548cc562",
+            "sha256": "58aae4210670a8511b11c8a53ba6c922bc5fd8d21c6da33ef817adb10416fcd9",
             "skeletonFamilySha256": "3ac7abe600523557d4d8deb568017845cc275ce6bc7f40b221108e95715a3cfc",
-            "geometrySha256": "07413d88f92c364f5c024cd175d3e11c39406d938c50c259c7354c1dc6cc0d92",
+            "geometrySha256": "f46bd2fb0bcdab43a02122ed91a259881f118a6117a43d45b224362a4baa6029",
             "weightsSha256": "31d9e3cce9748d750cee43176786e2ee2f5f79302ce99b7b5fa16587c768f608"
           },
           "selection": {
             "path": "tools/character-kit/gloves/selections.json",
-            "fileSha256": "3a9e157c014ae45ea20bc1212ffc17ec1b5717ab810154a4fe480a1d57387188",
-            "recordSha256": "cb89f74cab68645225be3a1dd2ac1d66a4d015cd54f5450fa1b0a9eb550d4736",
+            "fileSha256": "a1c918870e3b3576d928b83d505b230cc443ba9937a6a4a54d0d8afebffb0743",
+            "recordSha256": "1616379d39cf1ef93ef0f532578540ad3187cc0f2cfe9d18b028167db133eda7",
             "schema": "cs-glove-mesh-parts/1",
             "meshPartsSchema": "cs-mesh-part-selection/1"
           },
           "mesh": {
             "path": "public/models/gloves/3p/saci-3ac7abe60052.glb",
-            "sha256": "b969b5674a9966b3054c7d68291db9a32da9c332340ea2609c4ac2c5377e1479",
+            "sha256": "84c62d625303141ba232b86d550ab442d30f7332f8e112e014188d3e52ef212f",
             "bindFingerprintSha256": "3ac7abe600523557d4d8deb568017845cc275ce6bc7f40b221108e95715a3cfc",
-            "geometryFingerprintSha256": "89d22d7e9182dd1f737f837d666925d08e4957abff01db8fb913fce27738abbf",
+            "geometryFingerprintSha256": "623fd867b7496c15f0aaef681b098580b7a795b47ca7ab7282d5c69303d5b49e",
             "weightsFingerprintSha256": "b993ede32013973d464e71da4ea4e00f0a6f6380bf0e957b076f200e39b0bbfb"
           },
           "metrics": {
@@ -1303,23 +1303,23 @@
           ],
           "source": {
             "path": "public/models/characters/padati.glb",
-            "sha256": "a67fbfd22b553d8f0083e952baf12235bb14b06ee0069c77daad9dd0a82c8762",
+            "sha256": "b98d34a451e9ed0289ee7894306ff33ace3be1103e9e2da368bfb63485d44615",
             "skeletonFamilySha256": "42fdb48a2f1db91d8b42dc5fd7d63e1929c2a695d8a3769efad0b768e47bc18e",
-            "geometrySha256": "e634dd46eb918fea7d9347415a299c42f9ad323a3bb637325deb53f9aae41b71",
+            "geometrySha256": "33ca68d2700f309f29274055117385d442972d5cd231808a5af4e7ee2665e6ca",
             "weightsSha256": "b033a7af0e8aefc6d493eba75fbfd873bb65c98566a4f7b3bebe44e3444e3386"
           },
           "selection": {
             "path": "tools/character-kit/gloves/selections.json",
-            "fileSha256": "3a9e157c014ae45ea20bc1212ffc17ec1b5717ab810154a4fe480a1d57387188",
-            "recordSha256": "157531c1e141ff2a57d45d31fee44bc79533900cbdaf3f214ddc0e28885ba8a8",
+            "fileSha256": "a1c918870e3b3576d928b83d505b230cc443ba9937a6a4a54d0d8afebffb0743",
+            "recordSha256": "dd2351eb5a88ad84d0c35991b13611e8fc61fb31612fdf5cb42ba75895fa4542",
             "schema": "cs-glove-mesh-parts/1",
             "meshPartsSchema": "cs-mesh-part-selection/1"
           },
           "mesh": {
             "path": "public/models/gloves/3p/padati-42fdb48a2f1d.glb",
-            "sha256": "be4ba1ca87c70f952382cf64310a2ae4d44f187b6aa4ba2c77e45dfa3ee2cf98",
+            "sha256": "15f31aecb244cf8f012d955dd6dafbe4d4341d934a1984e8492a03cf00eb56e9",
             "bindFingerprintSha256": "42fdb48a2f1db91d8b42dc5fd7d63e1929c2a695d8a3769efad0b768e47bc18e",
-            "geometryFingerprintSha256": "af7ad5a9f9c8e7725e1fba6e205f0af87377d1925f7ede2e21128ce2328877b4",
+            "geometryFingerprintSha256": "898382835140e1626368ca4fb30f3bfee07d03eb55946d994b5104c0beb5a786",
             "weightsFingerprintSha256": "247432f399e73b89f7f10ab79925f0c0a85ccb9327d00e2117f414c607f3022a"
           },
           "metrics": {
@@ -1387,23 +1387,23 @@
           ],
           "source": {
             "path": "public/models/characters/canarinho.glb",
-            "sha256": "ae53ff9beded899f4845f3c39f491373a80a5694a69130fcff5c5ad0404e73be",
+            "sha256": "f64ee4acb7d766ad00aa2ccfa950e5953f8fe2ffa73f79745767a886a69d8237",
             "skeletonFamilySha256": "50445616bceb54bcc4e72a2663814a557b68b1ce5d4335b1b26fee609383106d",
-            "geometrySha256": "a2f1996c1342b5055555550a28f86db112490dbb9491997efc3d8f807ce36444",
+            "geometrySha256": "49aaed3e28fa02523679a3bc258eb0da7327c48ff0a9a3e51dd25cc5f4b81eb0",
             "weightsSha256": "2d8bf70e0820704baa027d5bba6ce215bb685f19d07312bbb0ac1a9a5956505b"
           },
           "selection": {
             "path": "tools/character-kit/gloves/selections.json",
-            "fileSha256": "3a9e157c014ae45ea20bc1212ffc17ec1b5717ab810154a4fe480a1d57387188",
-            "recordSha256": "7081d4b514c871345966de5352aae5c02d7733d2f671d132bfccf8fb7f1afbf6",
+            "fileSha256": "a1c918870e3b3576d928b83d505b230cc443ba9937a6a4a54d0d8afebffb0743",
+            "recordSha256": "ef240456aadcbab4071ea659dda17427071288b308f6e563d4b7d9988307a271",
             "schema": "cs-glove-mesh-parts/1",
             "meshPartsSchema": "cs-mesh-part-selection/1"
           },
           "mesh": {
             "path": "public/models/gloves/3p/canarinho-50445616bceb.glb",
-            "sha256": "34ad338db1285e29da18fb8dadd04ab0c2d1c396e73b718702cb1dbfde2fbb31",
+            "sha256": "5e83b2d3001bf0487550987bfbbe7a2bb72e22084e97e53f5b77ee9f2e7a961d",
             "bindFingerprintSha256": "50445616bceb54bcc4e72a2663814a557b68b1ce5d4335b1b26fee609383106d",
-            "geometryFingerprintSha256": "0103b7a826e13aa56519134593ab22e4a4cd2c722e82d77e4c2b44254053f7f2",
+            "geometryFingerprintSha256": "43883fca7e0c7b8fd03654670c2193b0f252900689f993f378d8e11a315036df",
             "weightsFingerprintSha256": "f1f75acb336421f8dc3cd7a1df1bdb09ed2963c3efdf30b8e7cde29a1504d918"
           },
           "metrics": {
@@ -1478,7 +1478,7 @@
           },
           "selection": {
             "path": "tools/character-kit/gloves/selections.json",
-            "fileSha256": "3a9e157c014ae45ea20bc1212ffc17ec1b5717ab810154a4fe480a1d57387188",
+            "fileSha256": "a1c918870e3b3576d928b83d505b230cc443ba9937a6a4a54d0d8afebffb0743",
             "recordSha256": "7c1e5638d656debb20e34e29138db49e9371f0fbc8a5edaa1c10b918f8d0949d",
             "schema": "cs-glove-mesh-parts/1",
             "meshPartsSchema": "cs-mesh-part-selection/1"
@@ -1555,23 +1555,23 @@
           ],
           "source": {
             "path": "public/models/characters/lobisomem.glb",
-            "sha256": "6b3839025c194b1418c71c7ddb68a9a9afe59794d50d49c4409197edf6f0093d",
+            "sha256": "50d6d73d34ea1e2df576c1cc7102dba3c112b9a37525b3a20676074fdbad5764",
             "skeletonFamilySha256": "52e48e14ebc60aa3971f862e8d11a6c8f836e1deb02999606a98a797f72ddf9d",
-            "geometrySha256": "450c81bfddd0593ca1953fec1b719eae6c9cccea1279fd658d5b2d2afc17e67d",
+            "geometrySha256": "63fe340fb277f68fde2c3c7d4a7781d05990d276b977f0d92add48ea8abfff76",
             "weightsSha256": "39917f27c776a3b041066516409aebdfd0f5c543f4cd95ee13c6b9eaabf4f089"
           },
           "selection": {
             "path": "tools/character-kit/gloves/selections.json",
-            "fileSha256": "3a9e157c014ae45ea20bc1212ffc17ec1b5717ab810154a4fe480a1d57387188",
-            "recordSha256": "2b62783c8dcf660c824360385c7fce444f7d2a1185ffdd8fa6e4861064d985d8",
+            "fileSha256": "a1c918870e3b3576d928b83d505b230cc443ba9937a6a4a54d0d8afebffb0743",
+            "recordSha256": "7a742ca528eeacb622046936c8cdbe339d20c9204ccefff70d694e04205f656e",
             "schema": "cs-glove-mesh-parts/1",
             "meshPartsSchema": "cs-mesh-part-selection/1"
           },
           "mesh": {
             "path": "public/models/gloves/3p/lobisomem-52e48e14ebc6.glb",
-            "sha256": "f9407af761afd2f63a23c8af07b59feca512f1eca9d31091ea3ad5d1177eb357",
+            "sha256": "c08fcf6598ae21692a5590753b79b20e56b68d16ea1d030d0e0f6b2a3efa2a9b",
             "bindFingerprintSha256": "52e48e14ebc60aa3971f862e8d11a6c8f836e1deb02999606a98a797f72ddf9d",
-            "geometryFingerprintSha256": "01973f09563157af10a23017306469f30bef1364658b72658037f4d1969f116a",
+            "geometryFingerprintSha256": "7762619f8a52729b6ffdca8c985f503fa81da7dc92db4c9776f8f71532425054",
             "weightsFingerprintSha256": "2be947ad9cf985dd1a2c1fd026796ed670b8655a5cdee6175e786b3a08e50c84"
           },
           "metrics": {
@@ -1639,23 +1639,23 @@
           ],
           "source": {
             "path": "public/models/characters/zumbi.glb",
-            "sha256": "f56419e19f335aaab04317059142de326208f3d71889a4f82c645f1dabfbd066",
+            "sha256": "a48cc330b4d9a2d345cf4ac4b7c7e6b46b646ec87b653298a52c61a63ba11df6",
             "skeletonFamilySha256": "533c7549cd0dea0a96151046c272d346d19afe152439b7600ca3aa945a06be6a",
-            "geometrySha256": "b9d20a4ea851cc7d408de1f5eeab682c8c044931d0a90e97f425545ef79fcce1",
+            "geometrySha256": "086a17572a03ee9c798c86a1957ef04391079f160d78a8ec75f1ad6a3af3e918",
             "weightsSha256": "0fedde176a9a5dd45f72c7e8f265304e8e451890e2f81a24dcbcb469e577aa89"
           },
           "selection": {
             "path": "tools/character-kit/gloves/selections.json",
-            "fileSha256": "3a9e157c014ae45ea20bc1212ffc17ec1b5717ab810154a4fe480a1d57387188",
-            "recordSha256": "a59a29e79b599b510824483d84128750d6fee68d26dff7f124ca2e326b7d5850",
+            "fileSha256": "a1c918870e3b3576d928b83d505b230cc443ba9937a6a4a54d0d8afebffb0743",
+            "recordSha256": "494a899e37c285210da9383796282f87b4540d1dd14fbdcd922b9699fdfac1c4",
             "schema": "cs-glove-mesh-parts/1",
             "meshPartsSchema": "cs-mesh-part-selection/1"
           },
           "mesh": {
             "path": "public/models/gloves/3p/zumbi-533c7549cd0d.glb",
-            "sha256": "7b72a87db8b19b24d86684a820a2e50c57e1dd4fa997e000c4b7a1879747e3f4",
+            "sha256": "cb9ad42e600732d89bda51983bb2e7702b5b6ad839864a879d3a212f24c9c488",
             "bindFingerprintSha256": "533c7549cd0dea0a96151046c272d346d19afe152439b7600ca3aa945a06be6a",
-            "geometryFingerprintSha256": "0847bf29d933548e238d96ba59295042a79acdfe00bee6e53e068e1692233adf",
+            "geometryFingerprintSha256": "5f8e6055c94c27b71a1e8688e0fdac00ab8ed22971e5db06862f6f938b8b3587",
             "weightsFingerprintSha256": "2d4a9adabbb4544cc792288bc105b78a764312596dec3ab433de324ffe76bb17"
           },
           "metrics": {
@@ -1730,7 +1730,7 @@
           },
           "selection": {
             "path": "tools/character-kit/gloves/selections.json",
-            "fileSha256": "3a9e157c014ae45ea20bc1212ffc17ec1b5717ab810154a4fe480a1d57387188",
+            "fileSha256": "a1c918870e3b3576d928b83d505b230cc443ba9937a6a4a54d0d8afebffb0743",
             "recordSha256": "c640759eadf65392a6b0e415c836b1306b06804273ea662bea55e51ba8bdb6e0",
             "schema": "cs-glove-mesh-parts/1",
             "meshPartsSchema": "cs-mesh-part-selection/1"
@@ -1807,23 +1807,23 @@
           ],
           "source": {
             "path": "public/models/characters/metaleiro.glb",
-            "sha256": "f424e96d8c2f6b4d00c4c16ddd3178bc1fa639312a7ecbafa442ab0817dc56fc",
+            "sha256": "1edd65747b7b52ae944edcf3ebde8e43d7fa594ce437d13df298bdf8560e7521",
             "skeletonFamilySha256": "56e5b4c1568963d9dc89eb293a612d3df53619242ce77e84f2b416a31e19f8c0",
-            "geometrySha256": "441b7e39fc226eab509b24f0807e24820b5d978bd3ec8f5014ee89d2e475b674",
+            "geometrySha256": "510cf03e09f392f5f81c42057831faa4228a72775dd0f7f0a2773fc13c96b671",
             "weightsSha256": "dba378804e934014bcbe018ec77b412cb464c4ed95b531f99acc4eb6d53d620d"
           },
           "selection": {
             "path": "tools/character-kit/gloves/selections.json",
-            "fileSha256": "3a9e157c014ae45ea20bc1212ffc17ec1b5717ab810154a4fe480a1d57387188",
-            "recordSha256": "a3fb525ce1da7a7faf0e7ef6be1bdc02836fb0330ad63ccd64c2308a48857fb9",
+            "fileSha256": "a1c918870e3b3576d928b83d505b230cc443ba9937a6a4a54d0d8afebffb0743",
+            "recordSha256": "133f225bd10fc62c792b8586c7ec35bdb31f9d64196428af3f95ee0b4b9541a5",
             "schema": "cs-glove-mesh-parts/1",
             "meshPartsSchema": "cs-mesh-part-selection/1"
           },
           "mesh": {
             "path": "public/models/gloves/3p/metaleiro-56e5b4c15689.glb",
-            "sha256": "9ee480bc12b9ff2ce2313c1936b5a7bdd9236da4555e96feff5e933c27de2323",
+            "sha256": "514196bb5bcdd7e6558471a21c7bb257b12b785d1a80bf11c631e39b7080b3ad",
             "bindFingerprintSha256": "56e5b4c1568963d9dc89eb293a612d3df53619242ce77e84f2b416a31e19f8c0",
-            "geometryFingerprintSha256": "e2fdaa1010eab5245c3a22e10b1f754fee44fd47e0cd797eb8e2baecd96afa8f",
+            "geometryFingerprintSha256": "778f39ad14c314fc61ff6e5aed3f0716ba154c2e4d734c0f0420ca7749b4170f",
             "weightsFingerprintSha256": "a56a41ad5e46d87460e32bf323003d63f0e34c0f5c07032b87662fa9e673ab8b"
           },
           "metrics": {
@@ -1891,23 +1891,23 @@
           ],
           "source": {
             "path": "public/models/characters/et.glb",
-            "sha256": "342a10adce06574055c9c169bedbb159e6170c1783f99140c145a3adc4b36cd2",
+            "sha256": "237f5460d825f512cfcb32bb4d0cdce3875a39c313ba98c08ede2e7a8212f782",
             "skeletonFamilySha256": "5b5f06233e955f9e074f719e040e787c97a929eee0e692b18c06603643150531",
-            "geometrySha256": "acd050ab87584710e06b95599e0869250668867a8adde750e9d55b210da0b339",
+            "geometrySha256": "c9e427a2ece452f8cbd7f878d10b0abc6ada4b1e6ce4a1e5004f25f22a1561a4",
             "weightsSha256": "8589c7c6ad527e7192148d3e1e17c97cd505c2f0423ddabb3200de1d4db05784"
           },
           "selection": {
             "path": "tools/character-kit/gloves/selections.json",
-            "fileSha256": "3a9e157c014ae45ea20bc1212ffc17ec1b5717ab810154a4fe480a1d57387188",
-            "recordSha256": "a6040017f6d078e9890a41d37f28fc966ad0e018489365fdbc89a18d6c2928f0",
+            "fileSha256": "a1c918870e3b3576d928b83d505b230cc443ba9937a6a4a54d0d8afebffb0743",
+            "recordSha256": "f7889fca5fadb69af2004d537d9aa85dfbaf4ae5b5091ae81222cc5fca29192f",
             "schema": "cs-glove-mesh-parts/1",
             "meshPartsSchema": "cs-mesh-part-selection/1"
           },
           "mesh": {
             "path": "public/models/gloves/3p/et-5b5f06233e95.glb",
-            "sha256": "a68f9bc895fe426c3eab42a10e467527ff55c515962fe2f8939788d0583ebcf0",
+            "sha256": "f26cd009ab19cbf1dcc4d57d04cce658a288358e6fe733cea3cc45440a47e0db",
             "bindFingerprintSha256": "5b5f06233e955f9e074f719e040e787c97a929eee0e692b18c06603643150531",
-            "geometryFingerprintSha256": "528173fe30c809375ac0899cc326025a13e0f67f512f07a02daa608f4819d199",
+            "geometryFingerprintSha256": "efea85aa9c17f6f466dac93dbea1817069fcbe2e89c69f15057d993353e38b86",
             "weightsFingerprintSha256": "fdd657c9bd616e3f5e2b8ec54a7c2c378c2e7b8aeb8cfebf54622ef3f6361ff9"
           },
           "metrics": {
@@ -1975,23 +1975,23 @@
           ],
           "source": {
             "path": "public/models/characters/trapfunk.glb",
-            "sha256": "7ed59f4903ff6be47dc51dfa6c44199d19afd4f21b5693e83eb84ab94c89470c",
+            "sha256": "6568321c2692b213adc92bcb8ddc45775605dacaaa01bef48b77814299c291ca",
             "skeletonFamilySha256": "5bead824c62ac13e9f71a8036faa442cf8c58ca51f30cc5c477552647a2eb4e4",
-            "geometrySha256": "cdde0bfeb22710c19bd0a1362e693c0bd2f920825b0f055773b764e830a736ed",
+            "geometrySha256": "14f74f47732648b1332a78ad382b7781dd152505d91094d640d65bbf7b6406b9",
             "weightsSha256": "0bd39283245d71b5014040c41a266e0c33935b2310d98f7b96e6a3c407382916"
           },
           "selection": {
             "path": "tools/character-kit/gloves/selections.json",
-            "fileSha256": "3a9e157c014ae45ea20bc1212ffc17ec1b5717ab810154a4fe480a1d57387188",
-            "recordSha256": "1fde026292d6f91e9462385467b8c0a74bf2bfd6bbac9d8a8679a5d472c9549b",
+            "fileSha256": "a1c918870e3b3576d928b83d505b230cc443ba9937a6a4a54d0d8afebffb0743",
+            "recordSha256": "54251c9594c56e48a27933e81523c4f3eb1e76c81187d5d6b501cf76167e90a5",
             "schema": "cs-glove-mesh-parts/1",
             "meshPartsSchema": "cs-mesh-part-selection/1"
           },
           "mesh": {
             "path": "public/models/gloves/3p/trapfunk-5bead824c62a.glb",
-            "sha256": "0b12b9d09c024866c2bdcef3c47ba24893c5e765d5257750a88816364ba4d2e4",
+            "sha256": "7ea01376fc3b9e3f09e16bff20a19bc81056d2ac46c270b881afdd3037ed5a2a",
             "bindFingerprintSha256": "5bead824c62ac13e9f71a8036faa442cf8c58ca51f30cc5c477552647a2eb4e4",
-            "geometryFingerprintSha256": "22a450a3c69ec9f57b704c5d3932905e1ff9c835375cb2862429bc515a309b62",
+            "geometryFingerprintSha256": "42be90ecfbf542d7c92b6c2eba945c59c6b579c69e71900a90888e65bef09f89",
             "weightsFingerprintSha256": "a9d23efb2c768f1c2cabac154275935a33b9d934364575b7cb7cada6e7732ab2"
           },
           "metrics": {
@@ -2059,23 +2059,23 @@
           ],
           "source": {
             "path": "public/models/characters/hipster.glb",
-            "sha256": "e954d312d355379ee3a4dcf18c36e99862bbb096dbef4ca1a607564f5bd8f5d2",
+            "sha256": "429fafba5cef8390fa7120e7c33fb9625af27f61a762ce390af83b4d343a8597",
             "skeletonFamilySha256": "608d8cca517119a2f0acfd3f7d3c837cc9d1f0da64480c1d588ab9e2b6e596d2",
-            "geometrySha256": "69afa81fe08e6f9c20de6aaa23659cc24815775fbef292b6bc455e68d03cff43",
+            "geometrySha256": "11af632a04e6cfbd4ae92366c6dbcb0a040452eac5265a1f1323526066ae9506",
             "weightsSha256": "c8eb1bebf3d3f5a9ec96cd7ff43fb4f1591d848abff1ccb775320d0dcdda7808"
           },
           "selection": {
             "path": "tools/character-kit/gloves/selections.json",
-            "fileSha256": "3a9e157c014ae45ea20bc1212ffc17ec1b5717ab810154a4fe480a1d57387188",
-            "recordSha256": "db7cef3c3bc620d64430db22cfd2ea598d2ee1252c758187d124d77f780d09ff",
+            "fileSha256": "a1c918870e3b3576d928b83d505b230cc443ba9937a6a4a54d0d8afebffb0743",
+            "recordSha256": "75ae6fe02d787e95bf962425cf306c68080f9d260854e9fef9724e8dfe54993c",
             "schema": "cs-glove-mesh-parts/1",
             "meshPartsSchema": "cs-mesh-part-selection/1"
           },
           "mesh": {
             "path": "public/models/gloves/3p/hipster-608d8cca5171.glb",
-            "sha256": "c73759c251db9f9430ed10057ca68a806501dbe5a42ad18655558871ee4c2085",
+            "sha256": "141df4ce13f977500068303686e6d55eb98f2d76dca6a500aef15ce52459b7da",
             "bindFingerprintSha256": "608d8cca517119a2f0acfd3f7d3c837cc9d1f0da64480c1d588ab9e2b6e596d2",
-            "geometryFingerprintSha256": "27f25065840fc09ea2973eea12f584fb71ff55280f0e9180e29fee0e1d2a8a31",
+            "geometryFingerprintSha256": "de635e88c77b348f7edc96d77f5322f74d07d94eec38793746dd148b9cf6df07",
             "weightsFingerprintSha256": "482109000d7400b52012f25b56db59bb89d078ea0f342297fcd3d48e2c74f47a"
           },
           "metrics": {
@@ -2150,7 +2150,7 @@
           },
           "selection": {
             "path": "tools/character-kit/gloves/selections.json",
-            "fileSha256": "3a9e157c014ae45ea20bc1212ffc17ec1b5717ab810154a4fe480a1d57387188",
+            "fileSha256": "a1c918870e3b3576d928b83d505b230cc443ba9937a6a4a54d0d8afebffb0743",
             "recordSha256": "1ed26cad98745c01fb8506a8597844223c6af433359e8f343dc3f164273c1251",
             "schema": "cs-glove-mesh-parts/1",
             "meshPartsSchema": "cs-mesh-part-selection/1"
@@ -2227,23 +2227,23 @@
           ],
           "source": {
             "path": "public/models/characters/rapper.glb",
-            "sha256": "7a3e62ec70d65b36de629acf456f0c82692430c8523a6a34b86ec80f5e88428d",
+            "sha256": "1e2d9e495c487aece922d0be77f66df10b30f24f0df3965c33acee8856d0f55c",
             "skeletonFamilySha256": "6b1aefbfa659d18d18956bd4138cb556fb24b03222f455286df8fc3d37d7f7d5",
-            "geometrySha256": "80840e021798f8142bcb84b84e8b98191b9f4a2928476223b3613ad3adf8fb83",
+            "geometrySha256": "45a35e47eee814a0d716ef171c45bc671a8ad83e7a4a00706bac97bf62f69778",
             "weightsSha256": "8bd137c49209d898ab55b8a35e2823e7af0d5c331cc1c4c0e0bdab7f2df549be"
           },
           "selection": {
             "path": "tools/character-kit/gloves/selections.json",
-            "fileSha256": "3a9e157c014ae45ea20bc1212ffc17ec1b5717ab810154a4fe480a1d57387188",
-            "recordSha256": "a672b159698fcd8db800a2973e6d44e872fc5b3b50601119749bd28cd25105d2",
+            "fileSha256": "a1c918870e3b3576d928b83d505b230cc443ba9937a6a4a54d0d8afebffb0743",
+            "recordSha256": "1b02a2089157654deab8a13c54cb0b7400e5d94bedecbc79dcfeb6bc24a1475d",
             "schema": "cs-glove-mesh-parts/1",
             "meshPartsSchema": "cs-mesh-part-selection/1"
           },
           "mesh": {
             "path": "public/models/gloves/3p/rapper-6b1aefbfa659.glb",
-            "sha256": "34baa1fe09670979965076b44b48ff9234ea4e08fa5ff6f5611660aa5467face",
+            "sha256": "34b2d1ecf7e27802152986f8438e4ccd66668c1b1ca38bb39d83655fcfefc026",
             "bindFingerprintSha256": "6b1aefbfa659d18d18956bd4138cb556fb24b03222f455286df8fc3d37d7f7d5",
-            "geometryFingerprintSha256": "a4c5571077d828c7dd036ec5f78bd66319f6620cc71a2727e7995bdf3aa750f9",
+            "geometryFingerprintSha256": "4d73630738eaaff01b39b7565c1dbb13c1394390085be933257d477e8d514aa1",
             "weightsFingerprintSha256": "84a3bd0d6aaf758790921fc256a4017179094321985c94dce12d135c187517ba"
           },
           "metrics": {
@@ -2311,23 +2311,23 @@
           ],
           "source": {
             "path": "public/models/characters/proerd.glb",
-            "sha256": "004a55debd33f0af5d0d7d0de8110f8c52e21f4a5761b1cc3b4d26a97ca10ddd",
+            "sha256": "a8d1f2d6ddc6cc324bcc17bbccd800675587fde205e59d9f7f73ed18cb0e4425",
             "skeletonFamilySha256": "738f0bb28fb8fad5dac4142f1e6ed6f8c49c8ca60b96a582e7c34fff14eda3e8",
-            "geometrySha256": "1c5246929ecb8c21c47c80f9faf139d02d05fcc17648eb6c7c357a41a838f541",
+            "geometrySha256": "f65902ab1c85a832a4d1490fd31b9fd46132eeea838cf6a551fb51e8fb0131a8",
             "weightsSha256": "63ae1bc5865ceb72c1dac63adaf473a4815d1ef0c436a8e33d3c8a2d110ff0ca"
           },
           "selection": {
             "path": "tools/character-kit/gloves/selections.json",
-            "fileSha256": "3a9e157c014ae45ea20bc1212ffc17ec1b5717ab810154a4fe480a1d57387188",
-            "recordSha256": "d29e404f3d6c482aa119411f370db1de93a8e2ba05aba9d9f1277f467929c336",
+            "fileSha256": "a1c918870e3b3576d928b83d505b230cc443ba9937a6a4a54d0d8afebffb0743",
+            "recordSha256": "5789b6b702ad46b15af7e117b9fa3d911cd1e0f2ff6f35ea5611f698af103c16",
             "schema": "cs-glove-mesh-parts/1",
             "meshPartsSchema": "cs-mesh-part-selection/1"
           },
           "mesh": {
             "path": "public/models/gloves/3p/proerd-738f0bb28fb8.glb",
-            "sha256": "9c084dc423b429e538c061176093a61791289885b33415b7a02abe08ea9df531",
+            "sha256": "e3da64e0972f225aff42beb27b779c31e5d60c3bd3b400b75d25652442dbd602",
             "bindFingerprintSha256": "738f0bb28fb8fad5dac4142f1e6ed6f8c49c8ca60b96a582e7c34fff14eda3e8",
-            "geometryFingerprintSha256": "8995ec25d40ae2999455d04f696ecd92deec9e70b8aad7598025c249a7ee9431",
+            "geometryFingerprintSha256": "9c7c0847afd405f1b8946ededf0841aa5235220bfdb85c871e983d7d5c2b01a3",
             "weightsFingerprintSha256": "ed693481c324e3d54b3e1a938c51e61410daab0af114c811bde935bcd8eb0fe0"
           },
           "metrics": {
@@ -2395,23 +2395,23 @@
           ],
           "source": {
             "path": "public/models/characters/bombado.glb",
-            "sha256": "d4b4196aa5ed298ebd30df46650f40c3d93f408271bbc422cfad1417ee140647",
+            "sha256": "622cf6b159ab9e3ad352db15bedc1d94d94dba1ef05fa3d34bb623dd2b0b3790",
             "skeletonFamilySha256": "7713a5325128f70b66027b1fbbe4a0adfb33880a9433af2668ee01492f1f1d3d",
-            "geometrySha256": "99ced445e42c3dee87f18f849f081cc1718cbd43ad42009688b69a96c9acdc4b",
+            "geometrySha256": "9fc8a242d1ff9a4674d0bd69bb545fb00cded2a3703a141c31ad00faed9fb60d",
             "weightsSha256": "7b9486d7304b6c67044ac97a93d323fd23563b28a4845491cb0bb740e06d72eb"
           },
           "selection": {
             "path": "tools/character-kit/gloves/selections.json",
-            "fileSha256": "3a9e157c014ae45ea20bc1212ffc17ec1b5717ab810154a4fe480a1d57387188",
-            "recordSha256": "083ea5757fdaf3e76a0b55dcb423299826c0709cb1b22ea899d806901e28681e",
+            "fileSha256": "a1c918870e3b3576d928b83d505b230cc443ba9937a6a4a54d0d8afebffb0743",
+            "recordSha256": "596fb0480e615903abd3b3c0ebc6e0fa498dade3c1c32f8d2c665590a2931d21",
             "schema": "cs-glove-mesh-parts/1",
             "meshPartsSchema": "cs-mesh-part-selection/1"
           },
           "mesh": {
             "path": "public/models/gloves/3p/bombado-7713a5325128.glb",
-            "sha256": "47cc02dbce365aa3d7aa6de9c9e7f271f46e935fbbd0803adde4e78df86b8ca5",
+            "sha256": "71a63038649adad80e2a8b2df56d9ccb6f8f7fbe04fae99b9754519e0e9798c3",
             "bindFingerprintSha256": "7713a5325128f70b66027b1fbbe4a0adfb33880a9433af2668ee01492f1f1d3d",
-            "geometryFingerprintSha256": "2d99034e8e82c8abe04af137e79417324a23ce6a8799266c45e991465c65851d",
+            "geometryFingerprintSha256": "7810080c9fee291112545dde925fd38be07292b8b1d3a53346b4662da91d8d5d",
             "weightsFingerprintSha256": "d8569e5e03afdbac944583320a6942ad4d74f7007d026175fd00b26a1c73751b"
           },
           "metrics": {
@@ -2486,7 +2486,7 @@
           },
           "selection": {
             "path": "tools/character-kit/gloves/selections.json",
-            "fileSha256": "3a9e157c014ae45ea20bc1212ffc17ec1b5717ab810154a4fe480a1d57387188",
+            "fileSha256": "a1c918870e3b3576d928b83d505b230cc443ba9937a6a4a54d0d8afebffb0743",
             "recordSha256": "ffd9b58cfb8f9063e9b860efbed72c2d57d01c697fcc9b2cef09f38c2f8a936f",
             "schema": "cs-glove-mesh-parts/1",
             "meshPartsSchema": "cs-mesh-part-selection/1"
@@ -2563,23 +2563,23 @@
           ],
           "source": {
             "path": "public/models/characters/oakley.glb",
-            "sha256": "47fa5a289b043ae4698e707f45d2ce920fa33a98de11965dbd36de515ccd3618",
+            "sha256": "0ed3a07ea2f72d55992136093a6f8b34f710cd8f398dacfc936f4a1e92cea2bc",
             "skeletonFamilySha256": "9409af8067912e88659e4664f725cd61e8aa4c6095a731d4f19214805b1bbf79",
-            "geometrySha256": "58e80a7556c898447c198587197aade3b94b8ea5e1fbb3083998091d43d6727c",
+            "geometrySha256": "3626b7b9e25893076785b26fdbc1405fc0f34b93f711a4da8fc0fe324c568dda",
             "weightsSha256": "5018169a83b0318bba793f38d9d6711573b89196274377b3ffd710f3d743805d"
           },
           "selection": {
             "path": "tools/character-kit/gloves/selections.json",
-            "fileSha256": "3a9e157c014ae45ea20bc1212ffc17ec1b5717ab810154a4fe480a1d57387188",
-            "recordSha256": "e0e5440b2263b6ce8c96c88f5ce9f497a938c8cf913f81911a58fac5ef102953",
+            "fileSha256": "a1c918870e3b3576d928b83d505b230cc443ba9937a6a4a54d0d8afebffb0743",
+            "recordSha256": "404fe9b4f0c307c6885ae22f1ccd23dcdf6fa82f82b06c61c7c9b72dcd5e8df7",
             "schema": "cs-glove-mesh-parts/1",
             "meshPartsSchema": "cs-mesh-part-selection/1"
           },
           "mesh": {
             "path": "public/models/gloves/3p/oakley-9409af806791.glb",
-            "sha256": "339c2a74a7e496fd3ed46e5d4f384e5edadb83902457b4db3e7718cdc7726d23",
+            "sha256": "b95268e75759667df0a701b7577fada6d7529ecdcfd8773fb508a825e27d7d72",
             "bindFingerprintSha256": "9409af8067912e88659e4664f725cd61e8aa4c6095a731d4f19214805b1bbf79",
-            "geometryFingerprintSha256": "2ba2fe36bdb2c7b524f0cf57a54505e8851848917f0d59523bd7129960172d71",
+            "geometryFingerprintSha256": "04ec148663268d6beef79963e44b83522c9535a21cb25f4749140697b20e3256",
             "weightsFingerprintSha256": "3bf42eca2162d6205d3053aae139e9fb4d867eb19a406803e30230d420ca7d91"
           },
           "metrics": {
@@ -2647,23 +2647,23 @@
           ],
           "source": {
             "path": "public/models/characters/sindicato.glb",
-            "sha256": "07fdc15280641f8e60748d0cb081b10cf81607b7626de0216c2280e7704db3c6",
+            "sha256": "c8ecf68d2229fb961f6360bfe65319dfe5480a925092fd0ef7cc9cbd88313375",
             "skeletonFamilySha256": "97bfcfb6e5131f24f9ea6304e092fedd3b8b01ab2c7cd3edae8a90c7e74554c3",
-            "geometrySha256": "47a1253f9352c7685832a5739f5f802e7d8e3fd24c388b1faa2623ccd7ca5774",
+            "geometrySha256": "bd41c9d74ad3e0cf364e9a626687cd3db6a5ad236ef92f8562f26185476f7719",
             "weightsSha256": "9d5b63dad59e42aba0bf4de047853ce79af10119db72aad5aba3df85c706b4dd"
           },
           "selection": {
             "path": "tools/character-kit/gloves/selections.json",
-            "fileSha256": "3a9e157c014ae45ea20bc1212ffc17ec1b5717ab810154a4fe480a1d57387188",
-            "recordSha256": "2a3289e1d97cf88f3ccc82554231f9e4fc937ce7bca789194bb28a433f46d72d",
+            "fileSha256": "a1c918870e3b3576d928b83d505b230cc443ba9937a6a4a54d0d8afebffb0743",
+            "recordSha256": "51a8fe617e9bf6d68bc3a71eb42586046b464fa0a4b435d611d65f5855578270",
             "schema": "cs-glove-mesh-parts/1",
             "meshPartsSchema": "cs-mesh-part-selection/1"
           },
           "mesh": {
             "path": "public/models/gloves/3p/sindicato-97bfcfb6e513.glb",
-            "sha256": "7d4c4179f071363fa78de6d3d32680f7e94841d38c30a18258715275159f2b8c",
+            "sha256": "b4add6575be8e6b060a343b4b7e3cd7528685c07d739b1bd29fbcee6fb241a8b",
             "bindFingerprintSha256": "97bfcfb6e5131f24f9ea6304e092fedd3b8b01ab2c7cd3edae8a90c7e74554c3",
-            "geometryFingerprintSha256": "bdc6efab6f0a6a6fe98713acacbd79c903c5a25d0b17ee06a5f41d17ba1599ea",
+            "geometryFingerprintSha256": "7ce2b397f6fc4b12c5b0edf5a98fc20bad99ee973769f4ac942a8d377393c271",
             "weightsFingerprintSha256": "7cbf104313e017a3c195ef41acdc8249e57adb59b46153eeeb5c948161cb8149"
           },
           "metrics": {
@@ -2738,7 +2738,7 @@
           },
           "selection": {
             "path": "tools/character-kit/gloves/selections.json",
-            "fileSha256": "3a9e157c014ae45ea20bc1212ffc17ec1b5717ab810154a4fe480a1d57387188",
+            "fileSha256": "a1c918870e3b3576d928b83d505b230cc443ba9937a6a4a54d0d8afebffb0743",
             "recordSha256": "cac742700834a64e0a436b2ca08a2d95b2786edc8fb04a2564606984b9444031",
             "schema": "cs-glove-mesh-parts/1",
             "meshPartsSchema": "cs-mesh-part-selection/1"
@@ -2815,23 +2815,23 @@
           ],
           "source": {
             "path": "public/models/characters/skatista.glb",
-            "sha256": "9bd3a0a8af9d7b175f85cf4ae71627bcac9a1fb0d5108dc3dd485bb0c2831fa6",
+            "sha256": "6bc9468b5ccd728a836350a637256722dd7925b3db97db46edba20e5148cb381",
             "skeletonFamilySha256": "a024d9620543189f5cabce24c266474f9b441ba1b9f654ca8044b8897f9cd906",
-            "geometrySha256": "8259a3f9a64cbc22502594295c851073e3f31c1db9784ea705c770504e590e21",
+            "geometrySha256": "c242ea6cba3fae76f8e4488d4a39e4dd76197ac4e684f19c7af4def644a4f25b",
             "weightsSha256": "a73c35ce1b7b447888e0561b2aeb2f4e33279b49878f1fccd1764097398ffb4e"
           },
           "selection": {
             "path": "tools/character-kit/gloves/selections.json",
-            "fileSha256": "3a9e157c014ae45ea20bc1212ffc17ec1b5717ab810154a4fe480a1d57387188",
-            "recordSha256": "1965d8d63af49872babbb7aa9ba0c2c78b2214d485ed107dbde10665d92bb107",
+            "fileSha256": "a1c918870e3b3576d928b83d505b230cc443ba9937a6a4a54d0d8afebffb0743",
+            "recordSha256": "a9cb7f42e11cb662fe5d3bd78101bcb2a107d1d0703c968a3fe870318303abe3",
             "schema": "cs-glove-mesh-parts/1",
             "meshPartsSchema": "cs-mesh-part-selection/1"
           },
           "mesh": {
             "path": "public/models/gloves/3p/skatista-a024d9620543.glb",
-            "sha256": "96335c6b051664c9393c8691c5de232967879e545d0b27a349878d4cc2d9eb3a",
+            "sha256": "5a72f49ca0a15d20c49bed9425ca76a4e0cbc35e8913652eb9af074413cf1349",
             "bindFingerprintSha256": "a024d9620543189f5cabce24c266474f9b441ba1b9f654ca8044b8897f9cd906",
-            "geometryFingerprintSha256": "862dad89efb8678f1f606f5c37f6fc9c841d438476882fc52f2a360a6aab9471",
+            "geometryFingerprintSha256": "cd2242196eb9a5505a1322794e1e13f1013111578b677bbe43987d2384d0edc3",
             "weightsFingerprintSha256": "db37aadcd071f2345d0618122962265d1b94ee8a858e13d4d24f595d88669f7c"
           },
           "metrics": {
@@ -2899,23 +2899,23 @@
           ],
           "source": {
             "path": "public/models/characters/farialimer.glb",
-            "sha256": "b68b3fe3e4a1de08a712925543ed1dfdc35f70dfef58666c0c9da36b6be61b26",
+            "sha256": "6e591e9339dc3fac1c5a951d9fb89da0f9319e4724e6e93381a0d44e692a375b",
             "skeletonFamilySha256": "a4584c3c1afed84d0d79a046c5b9c2708e308a591a63b55be9474fe677df486f",
-            "geometrySha256": "9644d892cf4871a4c87ebac537c384b29c217d3c4a0adde8271cc4ba23874b55",
+            "geometrySha256": "314851879abe640559a1a84510296181fa906931f4aae0ac5971f674b998ccf3",
             "weightsSha256": "9fa47437a591baaea29603ffcb3a7a09a237973d38ce4bd05a59d44b401849b6"
           },
           "selection": {
             "path": "tools/character-kit/gloves/selections.json",
-            "fileSha256": "3a9e157c014ae45ea20bc1212ffc17ec1b5717ab810154a4fe480a1d57387188",
-            "recordSha256": "7bf489064b672bb78f4d48edfd01d45bd5f73916c4cf934f5b51615e9d9bfea1",
+            "fileSha256": "a1c918870e3b3576d928b83d505b230cc443ba9937a6a4a54d0d8afebffb0743",
+            "recordSha256": "fdc403fc5b12fc68e8b762959ab54358bd8614f8ffd0414ca5db50c877a7b3d6",
             "schema": "cs-glove-mesh-parts/1",
             "meshPartsSchema": "cs-mesh-part-selection/1"
           },
           "mesh": {
             "path": "public/models/gloves/3p/farialimer-a4584c3c1afe.glb",
-            "sha256": "90c10d5fabc78ef050a3e3617e4e5e7f907438ff5d0259f2ec4eca76badde8ae",
+            "sha256": "923283b1a587cf12a9e241c67e904db11c1bf9f569d53a912a011a6db0754819",
             "bindFingerprintSha256": "a4584c3c1afed84d0d79a046c5b9c2708e308a591a63b55be9474fe677df486f",
-            "geometryFingerprintSha256": "2ebebf5b59e08512fd7645a9cce0b99c642e55fef9dbb2b9ece0afdb7508df1e",
+            "geometryFingerprintSha256": "09f417af626224989f18a7bdf776acb946291a916c2845e107be95c520535d44",
             "weightsFingerprintSha256": "4199d457e561b5b86068fb5032e444dc98ca07d3d47d2165723332c4453a71da"
           },
           "metrics": {
@@ -2983,23 +2983,23 @@
           ],
           "source": {
             "path": "public/models/characters/bandeirante.glb",
-            "sha256": "f968ddb07ab256a948c6815a2d13ca241e7de4b623bda238eb7cdbf434ca4885",
+            "sha256": "4041b55bbe31b79f448d253b2f8f26c497c99fbd9535d9bab00b44dcfe51a4ae",
             "skeletonFamilySha256": "a623e1c6baa215d9e35e5a1cacbd1ee1751160a10bc575ce89f210ab76e25cd2",
-            "geometrySha256": "6e2cedbefe75e1f674e40d1b54e55743cdcce89f2d631690253a96c478f4e0ef",
+            "geometrySha256": "4c676428f2a22a67dea341ad9655392a162dddd74dbbfaa95184300529fdb888",
             "weightsSha256": "432d8e85303d6f2d92e88977ae3060ae98383f2fee93669067fec54da2432ec4"
           },
           "selection": {
             "path": "tools/character-kit/gloves/selections.json",
-            "fileSha256": "3a9e157c014ae45ea20bc1212ffc17ec1b5717ab810154a4fe480a1d57387188",
-            "recordSha256": "4649c168474461bb69b02f3dc8bbb89dec182735fa0f0c81f2cd5bc7773ca171",
+            "fileSha256": "a1c918870e3b3576d928b83d505b230cc443ba9937a6a4a54d0d8afebffb0743",
+            "recordSha256": "791e77945e00ff0573b73a99d3f3534fe6f53a93c767773ba0b5df5071b2640f",
             "schema": "cs-glove-mesh-parts/1",
             "meshPartsSchema": "cs-mesh-part-selection/1"
           },
           "mesh": {
             "path": "public/models/gloves/3p/bandeirante-a623e1c6baa2.glb",
-            "sha256": "a8c7094cb877d5e1154882541034d2a8be0e2141c6d3ad1b510be1b8cab3c724",
+            "sha256": "b96a1af01bd02f1ae899fb10db119530703e7b94504781e2f8cace0152254019",
             "bindFingerprintSha256": "a623e1c6baa215d9e35e5a1cacbd1ee1751160a10bc575ce89f210ab76e25cd2",
-            "geometryFingerprintSha256": "3b1f506efd325796b3c657389baa3efeea4b2be00d4409e0e63c987d7fd2cd67",
+            "geometryFingerprintSha256": "6dd325030fcf7640ef2f603b08c130a0dd30572d915b9f0dbfa47106f9ae2fda",
             "weightsFingerprintSha256": "b28ab094411bae947c14ef2f51f8330cb09e9c8b72d2816742e11e7d9d8f8cb1"
           },
           "metrics": {
@@ -3074,7 +3074,7 @@
           },
           "selection": {
             "path": "tools/character-kit/gloves/selections.json",
-            "fileSha256": "3a9e157c014ae45ea20bc1212ffc17ec1b5717ab810154a4fe480a1d57387188",
+            "fileSha256": "a1c918870e3b3576d928b83d505b230cc443ba9937a6a4a54d0d8afebffb0743",
             "recordSha256": "77a560e9b088ac3c60d9eca8e65000b958ca7f94a8b25bb5e4f72ff910e326be",
             "schema": "cs-glove-mesh-parts/1",
             "meshPartsSchema": "cs-mesh-part-selection/1"
@@ -3151,23 +3151,23 @@
           ],
           "source": {
             "path": "public/models/characters/esquerdomacho.glb",
-            "sha256": "5a615784b38b71cd3b2557f8baa7440ad7b972ad6d8dc1f3dddd75a4cee9afe2",
+            "sha256": "07697bcbc33db9cf31fcbfe25543014c2f64cfb5bb26345213220a1b28c0c695",
             "skeletonFamilySha256": "aa09e0bd83908362ab81edc221caa72e41631cd3bd9fe3980f8da1173543d2aa",
-            "geometrySha256": "d18f1594d93062bbb4f51a3c0ca22c2b314395050f2a94c901328f97a481a8ad",
+            "geometrySha256": "9dbde7888e49b0e5b1afc1442fb3a0a8e53f1e6272ac64be51832f398ae9d631",
             "weightsSha256": "b5d062525acb05165246d93a10947c0f48fd1ab25c3aded2a933cae182a442eb"
           },
           "selection": {
             "path": "tools/character-kit/gloves/selections.json",
-            "fileSha256": "3a9e157c014ae45ea20bc1212ffc17ec1b5717ab810154a4fe480a1d57387188",
-            "recordSha256": "88b7402c4a2238d7d5f11c309f3c33ae7aa2de82fa24587b6dcf12b752dc119c",
+            "fileSha256": "a1c918870e3b3576d928b83d505b230cc443ba9937a6a4a54d0d8afebffb0743",
+            "recordSha256": "30451a0ea38e9f549678a9d2f9df971241842edaeee7f27eb4458ec1fc6afad5",
             "schema": "cs-glove-mesh-parts/1",
             "meshPartsSchema": "cs-mesh-part-selection/1"
           },
           "mesh": {
             "path": "public/models/gloves/3p/esquerdomacho-aa09e0bd8390.glb",
-            "sha256": "cb7e74147abd68d279f2feed9b6a5d7481ccec3372e4f8beb1db861b3954da81",
+            "sha256": "ff234cf03b71d04b8ca2132521880b6f350cdfe37a504f20e3241938c261b5fd",
             "bindFingerprintSha256": "aa09e0bd83908362ab81edc221caa72e41631cd3bd9fe3980f8da1173543d2aa",
-            "geometryFingerprintSha256": "827939371eb597adede1f3797ffecff00b2f0837e49cab5ce1db036d0468071e",
+            "geometryFingerprintSha256": "03e54bfb6462779b8e3bee1b750806a91e4418b56792ffd8c68d7967c7d627e5",
             "weightsFingerprintSha256": "86f2e434bc4e25d2942c24ec08c4ed71cff0a42a7f024cdf4ceddaf6ec1a713e"
           },
           "metrics": {
@@ -3235,23 +3235,23 @@
           ],
           "source": {
             "path": "public/models/characters/raul.glb",
-            "sha256": "8e43002b8eec8dbf2f186b89f9d55edadb98574799d8b6372f8f917556da1a2a",
+            "sha256": "bdc229b05263d686f71ad989a63cb68b9daa10180177849be20af6223018a154",
             "skeletonFamilySha256": "aaf74fd9b73b5a7559d1bfddb3437e6b4432bd935f3329a6d064020079940585",
-            "geometrySha256": "1520246adfcdca97f1525ce40bb76cce30510245c108532b1e392dd2862ea54d",
+            "geometrySha256": "d3cd434e1a2a4319c719c31867b13aaff6842d9883de96795afadc24d5aef0d2",
             "weightsSha256": "06f1520028f553608d98bdb696534d003f57c8b8d7cd12ec727fd0c139458580"
           },
           "selection": {
             "path": "tools/character-kit/gloves/selections.json",
-            "fileSha256": "3a9e157c014ae45ea20bc1212ffc17ec1b5717ab810154a4fe480a1d57387188",
-            "recordSha256": "7ea7a8b2fa4005860a9a7813b1f08c7ac6d4ca13dc206bbb445d9206cbef3be6",
+            "fileSha256": "a1c918870e3b3576d928b83d505b230cc443ba9937a6a4a54d0d8afebffb0743",
+            "recordSha256": "75b25c2d8162b3ef53f6a551f5cbf67c376d0196c9091bdccb4d5fc6b194ae81",
             "schema": "cs-glove-mesh-parts/1",
             "meshPartsSchema": "cs-mesh-part-selection/1"
           },
           "mesh": {
             "path": "public/models/gloves/3p/raul-aaf74fd9b73b.glb",
-            "sha256": "0b79b20c2f343a2d9e4db631ccae4273b25b06ef4d3be5cac3c821fde280f0ef",
+            "sha256": "75d62e286de79e303048f560b36f41286785e939f8f3760f17519c7146789927",
             "bindFingerprintSha256": "aaf74fd9b73b5a7559d1bfddb3437e6b4432bd935f3329a6d064020079940585",
-            "geometryFingerprintSha256": "9f7efe2b496e619a232560d29d352a8c7d1156fb69c9882566cfab9fbb25a12d",
+            "geometryFingerprintSha256": "e1b757b46f0af0f04c048c2691f72db342c979f9a5a2e1dd65e59c8dadedf35f",
             "weightsFingerprintSha256": "ab1bb39d39d7350f63067f08c0eb7f0928eff0a2895dd7a250ef023b953bdf74"
           },
           "metrics": {
@@ -3319,23 +3319,23 @@
           ],
           "source": {
             "path": "public/models/characters/gotinha.glb",
-            "sha256": "941b812cad28ccac2cd25024292ad6f87efa1c2dcafecc694aa052209c603253",
+            "sha256": "e13d58e3fc18d8f75a154b2fd0726c79e13b95d4c6dcd3a79d297468e8a77264",
             "skeletonFamilySha256": "ae20c72394207402725b2b100844927501b4da673195a636d1576f44eeae98b4",
-            "geometrySha256": "3d9b967e9336776ccbf4517030b003f0820aabf29e651ecc2f8464615ed36e8c",
+            "geometrySha256": "a2b65e443a853d548576b581f13ab2fa696adeb488ff09865fbcdca63a66c587",
             "weightsSha256": "e614d5a3a5a8bc19fa13ad2f3315ba7d11b1cb7b22ee02c9505ce9284838b980"
           },
           "selection": {
             "path": "tools/character-kit/gloves/selections.json",
-            "fileSha256": "3a9e157c014ae45ea20bc1212ffc17ec1b5717ab810154a4fe480a1d57387188",
-            "recordSha256": "c45a472bb2b7458ba751e5c0c5f96f975ff5be8ceb8ccb23fb62b4b89df0f756",
+            "fileSha256": "a1c918870e3b3576d928b83d505b230cc443ba9937a6a4a54d0d8afebffb0743",
+            "recordSha256": "a5cc827fd399d97062d48c48cd0f573d4e918a27c019b0aac409a6e686550e54",
             "schema": "cs-glove-mesh-parts/1",
             "meshPartsSchema": "cs-mesh-part-selection/1"
           },
           "mesh": {
             "path": "public/models/gloves/3p/gotinha-ae20c7239420.glb",
-            "sha256": "345fce9712cf4ddf056aff709006ffe6875882b5d17f6d2f58f3c6a4604a7c48",
+            "sha256": "6117660d4234ecf78f161a4898741b74dc61190f9a36e138ec4fff79472a1407",
             "bindFingerprintSha256": "ae20c72394207402725b2b100844927501b4da673195a636d1576f44eeae98b4",
-            "geometryFingerprintSha256": "73673ce5d16ff8ee056d3c2cd16f89232712f1db0dbb5a6e9c5ef7b31afe82ad",
+            "geometryFingerprintSha256": "8d654687368eff55a49306d5f9b68a54bc4787fc28570ebd2ba6fa0749b71ce2",
             "weightsFingerprintSha256": "9e35dc5e82f35902f7369987fff5841dd7f36b85d9447407c83212996710dec4"
           },
           "metrics": {
@@ -3410,7 +3410,7 @@
           },
           "selection": {
             "path": "tools/character-kit/gloves/selections.json",
-            "fileSha256": "3a9e157c014ae45ea20bc1212ffc17ec1b5717ab810154a4fe480a1d57387188",
+            "fileSha256": "a1c918870e3b3576d928b83d505b230cc443ba9937a6a4a54d0d8afebffb0743",
             "recordSha256": "23ff50e73d805a819dd34ee93d6c94792895b4723b3c64f64c670b1d3f08f337",
             "schema": "cs-glove-mesh-parts/1",
             "meshPartsSchema": "cs-mesh-part-selection/1"
@@ -3487,23 +3487,23 @@
           ],
           "source": {
             "path": "public/models/characters/sertanejo.glb",
-            "sha256": "55aa94450dd09b595dde1c46f0b91fabfe30dca866e98c9a013f7380cb627207",
+            "sha256": "856bc0ed62fe6b8ddb9c8222046e4f3b9d4e0a2a59a328257ebbc7f28ec7c335",
             "skeletonFamilySha256": "bacebc82c188de31193d1e06a83ab13898c8958519651061611074f27a3391a6",
-            "geometrySha256": "f364eefab58fa1f099f654861dc371c168251c8a9e4566a4b661d53b23a30819",
+            "geometrySha256": "4ba0de7fbde9c636b3de944f56ac501accbaf631bfbd04f3a383bd9f5c98d4ad",
             "weightsSha256": "6e89104eecd2d60c1a4902de112b559346e8d211f3d215f74c209e0fa4d88bff"
           },
           "selection": {
             "path": "tools/character-kit/gloves/selections.json",
-            "fileSha256": "3a9e157c014ae45ea20bc1212ffc17ec1b5717ab810154a4fe480a1d57387188",
-            "recordSha256": "572c7ed50310b6371b8a5fc91935e5303a1eb650250160041f36f6e7bb9159ef",
+            "fileSha256": "a1c918870e3b3576d928b83d505b230cc443ba9937a6a4a54d0d8afebffb0743",
+            "recordSha256": "b6b24743ba44a46d738a795fcec03c630f8f0f1d313a911f644d2395592a037b",
             "schema": "cs-glove-mesh-parts/1",
             "meshPartsSchema": "cs-mesh-part-selection/1"
           },
           "mesh": {
             "path": "public/models/gloves/3p/sertanejo-bacebc82c188.glb",
-            "sha256": "eed3d88215ea9db32b49d3060f07c992ad503a178241b6a41531817c10de66ca",
+            "sha256": "000c03165475a5fe4e8a077a978c60b1bc539480c32b43203c29bd0a1c6e5222",
             "bindFingerprintSha256": "bacebc82c188de31193d1e06a83ab13898c8958519651061611074f27a3391a6",
-            "geometryFingerprintSha256": "5bb42650dee3c48ddfbf3be3124a0e2c7f0ca866ae82be102e0b81019c5b4725",
+            "geometryFingerprintSha256": "16a71292fa0f75322a20ce4a2ae9f36acd74794393688cc7369cfe2248c63127",
             "weightsFingerprintSha256": "bc0048a77e01c28421e548341956492404c6c1ac004649686d4dc19f5b6d4d6c"
           },
           "metrics": {
@@ -3571,23 +3571,23 @@
           ],
           "source": {
             "path": "public/models/characters/mst.glb",
-            "sha256": "acecd2a763dc417f6b132a2d555bffd2c6a5e7cf3b1a83a50ee24d938fce4b0f",
+            "sha256": "82d28d04e26cef1b9d7c03edcb839b2e8033a72a331cdbf99272b1fa4064e051",
             "skeletonFamilySha256": "bead84bb166c8a43378f2ea3a581ddd7184814447610011cbb1c38a090dcd68e",
-            "geometrySha256": "f5631b6368e04a260d0a0c4fbe66c4ef18fed35e5cdf11ebfecd77fde3b1d9ac",
+            "geometrySha256": "01a6597e94b3c117492838371d49202c58ff718667c52868b77c5e3d28f19ba0",
             "weightsSha256": "c8754b38ca14bb2a00114acedc792ee27d949879874485c74c1b2d5177b082dd"
           },
           "selection": {
             "path": "tools/character-kit/gloves/selections.json",
-            "fileSha256": "3a9e157c014ae45ea20bc1212ffc17ec1b5717ab810154a4fe480a1d57387188",
-            "recordSha256": "c80fe174b9e86cf75679ea85b5a79339277ce1724a1abe54f27472489cf972b8",
+            "fileSha256": "a1c918870e3b3576d928b83d505b230cc443ba9937a6a4a54d0d8afebffb0743",
+            "recordSha256": "37ddd8f95c7c004600d71dc1da436d2c143697b267cc6f96c084be4486ae40b4",
             "schema": "cs-glove-mesh-parts/1",
             "meshPartsSchema": "cs-mesh-part-selection/1"
           },
           "mesh": {
             "path": "public/models/gloves/3p/mst-bead84bb166c.glb",
-            "sha256": "6c3418ea3018a5ae44e0dce968e4bcaaeef0c71158956d5173c9dde231b05418",
+            "sha256": "9fda3ea81d02902f2237cd13de00d042bba93f8e8e32b4575bb287eb0ef3c4a7",
             "bindFingerprintSha256": "bead84bb166c8a43378f2ea3a581ddd7184814447610011cbb1c38a090dcd68e",
-            "geometryFingerprintSha256": "710dfebad3bf3d641b06d0bda6c5ab995eb3c7a33495abc258af327490683a62",
+            "geometryFingerprintSha256": "42c0aa7f662728e2b3b236d6de9a8c6626558c732c4acdd88e1b438a4a4de1f4",
             "weightsFingerprintSha256": "8f34069198d83fdf05cccc18d10a02fe55d1aacf2b3add1567dce445ba7f7169"
           },
           "metrics": {
@@ -3662,7 +3662,7 @@
           },
           "selection": {
             "path": "tools/character-kit/gloves/selections.json",
-            "fileSha256": "3a9e157c014ae45ea20bc1212ffc17ec1b5717ab810154a4fe480a1d57387188",
+            "fileSha256": "a1c918870e3b3576d928b83d505b230cc443ba9937a6a4a54d0d8afebffb0743",
             "recordSha256": "05a9c7b39db6e020c4e68aef6d2494cc96c6a0743fc21a8187f052132d97e4a8",
             "schema": "cs-glove-mesh-parts/1",
             "meshPartsSchema": "cs-mesh-part-selection/1"
@@ -3739,23 +3739,23 @@
           ],
           "source": {
             "path": "public/models/characters/reggae.glb",
-            "sha256": "60a8839c6e657a2deb391551504c30a3e3cbfbc2221c608af63bc45173be91d3",
+            "sha256": "ee6111c0a338c00090e7835ae9456c1017738b3ef53476d494ac76c9dc4316bc",
             "skeletonFamilySha256": "c779857d3d9884b8a4debb225cbdd8dac7f91d67694323f52ee9ed6dae59a1f7",
-            "geometrySha256": "ca7d402c867917e94ac1644c701ac256efbe0be2c4eb5689a57c60fb02b1da82",
+            "geometrySha256": "6ef53bc006778fd0ec7a4d321dadeea5020276a935806e0154f09f8cb403b25b",
             "weightsSha256": "51e077428eeec012a0e3b1060a719ca3b1c3dbdf82a82790c7ca964bfa78282c"
           },
           "selection": {
             "path": "tools/character-kit/gloves/selections.json",
-            "fileSha256": "3a9e157c014ae45ea20bc1212ffc17ec1b5717ab810154a4fe480a1d57387188",
-            "recordSha256": "135655535182f8912af98f07f9826f5935dc7a03276ad81a197d7d93c3e2f226",
+            "fileSha256": "a1c918870e3b3576d928b83d505b230cc443ba9937a6a4a54d0d8afebffb0743",
+            "recordSha256": "3960b4b43d6ef512384dc0d50ce4cbeac10c6989967f347a85077af38d7f13a4",
             "schema": "cs-glove-mesh-parts/1",
             "meshPartsSchema": "cs-mesh-part-selection/1"
           },
           "mesh": {
             "path": "public/models/gloves/3p/reggae-c779857d3d98.glb",
-            "sha256": "7d4ca5222d817f8b1c44cda6cbf8ffdc0443bb49fde657f9a6bb2d2b0b1547ea",
+            "sha256": "dea212d6212ea4f5242772dfa4b739af62f5eabeb45111795334f695ca397935",
             "bindFingerprintSha256": "c779857d3d9884b8a4debb225cbdd8dac7f91d67694323f52ee9ed6dae59a1f7",
-            "geometryFingerprintSha256": "97d0c0d6ba93441bb4749b467479e81a7fec94988dc7225b737c2fa324f6102c",
+            "geometryFingerprintSha256": "00ad3c3685f0a57aea6fad92374506706df545c2bd14a1be74d6f400423b8628",
             "weightsFingerprintSha256": "0a7ca9b27d84229ce924dd394214548dd9c0a943a973e2bafff0fdf1eaab859e"
           },
           "metrics": {
@@ -3823,23 +3823,23 @@
           ],
           "source": {
             "path": "public/models/characters/jozo.glb",
-            "sha256": "6e7609f191624759e4b2fffc6e545bc30e045ae2b2cdc482eacfb66771701913",
+            "sha256": "408926a788bf167a024dc7fa3b1512d11f8d2d853022f9989b5b4bb9f0936e05",
             "skeletonFamilySha256": "c88505ea4728eb68c99f45bd2535da362e4e98fda8517b1b817ea99b9f1f5dc5",
-            "geometrySha256": "683dc81ba157241e925c12e701448726ea7b5fd2e5e2c2f605f7b1e9c9274267",
+            "geometrySha256": "478461a485e6c424b97ee7b503e54d38f244b69f9c326ba801651c0e6b57380f",
             "weightsSha256": "1d6843fc276555b021bc2374dff6759e3e13ddb4e901f577041fdd4a879c4c7a"
           },
           "selection": {
             "path": "tools/character-kit/gloves/selections.json",
-            "fileSha256": "3a9e157c014ae45ea20bc1212ffc17ec1b5717ab810154a4fe480a1d57387188",
-            "recordSha256": "3d89859e99a218ed912532d7d2b5c896388f82703793ffa03f55c9ace5556a12",
+            "fileSha256": "a1c918870e3b3576d928b83d505b230cc443ba9937a6a4a54d0d8afebffb0743",
+            "recordSha256": "d7be1972b884e82e25b7637fb04c271a8b18848487817a9e77c305764833519d",
             "schema": "cs-glove-mesh-parts/1",
             "meshPartsSchema": "cs-mesh-part-selection/1"
           },
           "mesh": {
             "path": "public/models/gloves/3p/jozo-c88505ea4728.glb",
-            "sha256": "15025f2b6ac7d1768b76d36ffd7744c87cf31db1cbaeb3bc667f80611c7d8457",
+            "sha256": "27fb867acd7d4a922689c22bd6490581c3b73bf8e494d393ffd5ac5cf656dcff",
             "bindFingerprintSha256": "c88505ea4728eb68c99f45bd2535da362e4e98fda8517b1b817ea99b9f1f5dc5",
-            "geometryFingerprintSha256": "1b5a296aba5086d6a7daf23fcdab18efe061c85be848f5f17f36700e1d976a8a",
+            "geometryFingerprintSha256": "0d576ce88c2381c71958d4ce3869dfb44ad19181081b9b2c3040218d88504500",
             "weightsFingerprintSha256": "6dfcc226c1b439b8d2a9dfb9e3496bb4014bdffb26684d8178eee6871616e59d"
           },
           "metrics": {
@@ -3907,23 +3907,23 @@
           ],
           "source": {
             "path": "public/models/characters/punk.glb",
-            "sha256": "3cb41807481b40578f41d0c9a4ccf556e96dfc95d1d4a2663feb86b9532326fa",
+            "sha256": "052b8bd53c6b812518c2b682bfb99679fc9c86a88414d0f100aaefec9d1caa15",
             "skeletonFamilySha256": "c9d48e656cdb8d815b0f24d1e3410cf15492923e8a9d623f02fa24b8cc98d0a9",
-            "geometrySha256": "d17d15d58c00518af4abd25f99482558e3a35a2256a03444c37e0d29b6be0dbf",
+            "geometrySha256": "a538007cf137ed24f2d73d0b3f8ce15a46ccecbd914aaa4c02531c86385082fa",
             "weightsSha256": "a52d6b42d7cd62dd3b4289259f5d73db70a451eacbbe7d9408d9d574aa40a29d"
           },
           "selection": {
             "path": "tools/character-kit/gloves/selections.json",
-            "fileSha256": "3a9e157c014ae45ea20bc1212ffc17ec1b5717ab810154a4fe480a1d57387188",
-            "recordSha256": "59d5dbc0f2d946812bd7c7523443e825fcb3f533163bc11254cbfb89fc5da22a",
+            "fileSha256": "a1c918870e3b3576d928b83d505b230cc443ba9937a6a4a54d0d8afebffb0743",
+            "recordSha256": "aa9b3b00d2941a346b8be83c492d431aa60b549af235c80ddaea1acf1d15fc32",
             "schema": "cs-glove-mesh-parts/1",
             "meshPartsSchema": "cs-mesh-part-selection/1"
           },
           "mesh": {
             "path": "public/models/gloves/3p/punk-c9d48e656cdb.glb",
-            "sha256": "253eab1a9f38b4875c37b52dcfbaf14e4e195d680a4e3f7d9afbfdfd7cb9b8cf",
+            "sha256": "d8eecbf9d8edf9923c0baf4a9bb6c731ca7123d7b00f09c6dc1add7f47e0c955",
             "bindFingerprintSha256": "c9d48e656cdb8d815b0f24d1e3410cf15492923e8a9d623f02fa24b8cc98d0a9",
-            "geometryFingerprintSha256": "04de827d5655649b3a62cf5a0f4d2b412f52e133943a27993b3bc45ef880a87a",
+            "geometryFingerprintSha256": "c6d6c9ee34eb5de37b18303643087b1b8322637967e36a292a13cf7d41ae30cc",
             "weightsFingerprintSha256": "e96b2d5db0cacc7758adaf90420ee3cf1f80b5c381ea575cba82058908acac3f"
           },
           "metrics": {
@@ -3991,23 +3991,23 @@
           ],
           "source": {
             "path": "public/models/characters/clubber.glb",
-            "sha256": "d22a08d12c24d568f72d271ca7a4f0f45bcda6f23264385664a69d768670bad3",
+            "sha256": "a54228b11c7ef645b4326a00bc43fd98723e15d494be35715f70cef8e4665a5e",
             "skeletonFamilySha256": "cbfee9879bbee1875066d9b6e62084cd517cefd14c35d05598a7e5159c6f7156",
-            "geometrySha256": "f36c6d2584e27c56304495bb89939f981a3a498c4cc35a3b1acd96af1093aa26",
+            "geometrySha256": "7f95e1cfe623b25070a8b147884dadc853c334c83cebfe4d96e06d97ad0e75d3",
             "weightsSha256": "6aaa8b0bd36b8cea534d576216f409d210a5dc1042ee2620a3e06590cfccda91"
           },
           "selection": {
             "path": "tools/character-kit/gloves/selections.json",
-            "fileSha256": "3a9e157c014ae45ea20bc1212ffc17ec1b5717ab810154a4fe480a1d57387188",
-            "recordSha256": "333149c294d304cd20740b899ca07b057af343779f0f4db05c693d2ff807941c",
+            "fileSha256": "a1c918870e3b3576d928b83d505b230cc443ba9937a6a4a54d0d8afebffb0743",
+            "recordSha256": "b86c4f1018799ea74236119b70235f1f96807fd1f1d09f537e94b43102a5e125",
             "schema": "cs-glove-mesh-parts/1",
             "meshPartsSchema": "cs-mesh-part-selection/1"
           },
           "mesh": {
             "path": "public/models/gloves/3p/clubber-cbfee9879bbe.glb",
-            "sha256": "5682eb4f537a544aa6cd4096ff3360589833e3a8ea0b8d3770ca5d1d75772937",
+            "sha256": "991f1425f837ad8d2c75e0d52cc09dc60d7145632758c994d5d25d52694b2198",
             "bindFingerprintSha256": "cbfee9879bbee1875066d9b6e62084cd517cefd14c35d05598a7e5159c6f7156",
-            "geometryFingerprintSha256": "fc7bd43c7016143f913efb57af18ed0613628277c817bae097659bd68a278b04",
+            "geometryFingerprintSha256": "31fc9d83a51f1b12ec714334a18047e91efb776e3d71c905d87a86a35ac25d8c",
             "weightsFingerprintSha256": "7ea30e6584075687880fedec24fe1263759703a8d41bc95d1ac7b5079a0faf79"
           },
           "metrics": {
@@ -4075,23 +4075,23 @@
           ],
           "source": {
             "path": "public/models/characters/pagodeiro.glb",
-            "sha256": "59f08630e844400b42bf542dee9069c3f3388ef760ee310f7e76004c1679b8b8",
+            "sha256": "6d9882fe0c330b7d48ee789f41ca0f3c0248da81d81a1bdffdd5443f29d84df6",
             "skeletonFamilySha256": "cc1dfcf56df32195fc27fffbc2b452d554f1c1e58c8b0e533935e25fc95aefc5",
-            "geometrySha256": "65b5938b0b673c0e09a66b61095e99388638aa5556cc4fbed75050fe1ff5b645",
+            "geometrySha256": "248ce020124f968011845e871af2be8dca16866ebc4ddf815dd5c14b5cf2ac5c",
             "weightsSha256": "bba4f66b5469f076fa33756c77a4067af332f908e003aea98b24e212256f44d1"
           },
           "selection": {
             "path": "tools/character-kit/gloves/selections.json",
-            "fileSha256": "3a9e157c014ae45ea20bc1212ffc17ec1b5717ab810154a4fe480a1d57387188",
-            "recordSha256": "db5e01011fbd4ccc6a10c8960b02b5522bd905f341020fd2b67c767631bb09c1",
+            "fileSha256": "a1c918870e3b3576d928b83d505b230cc443ba9937a6a4a54d0d8afebffb0743",
+            "recordSha256": "fc20b45cc49317b105df17712329bcc3a1cfd40e89cb62ec06d4346843e61374",
             "schema": "cs-glove-mesh-parts/1",
             "meshPartsSchema": "cs-mesh-part-selection/1"
           },
           "mesh": {
             "path": "public/models/gloves/3p/pagodeiro-cc1dfcf56df3.glb",
-            "sha256": "a78f3f60ef1d3357e6f9c7c2d6efe5e1414a9c02e8668f966ca6ffd3259f1d1e",
+            "sha256": "3459855c1dc484b6276370366344c9c4d6e3c5a9e2698f933f352de66f4639c2",
             "bindFingerprintSha256": "cc1dfcf56df32195fc27fffbc2b452d554f1c1e58c8b0e533935e25fc95aefc5",
-            "geometryFingerprintSha256": "e031dded5dcab834f5832f8361da0e4207c530c1f5e69f57084175145528dfb8",
+            "geometryFingerprintSha256": "905ff5ac5287ab6e4bba1139a6a26f12e86255031dce3d94cc6afa5e19f3c391",
             "weightsFingerprintSha256": "fbd48ddfd6d820da39a7799696f8929d875a4fb762b54f39e81e45b188dee87e"
           },
           "metrics": {
@@ -4159,23 +4159,23 @@
           ],
           "source": {
             "path": "public/models/characters/funkraiz.glb",
-            "sha256": "d21dd7157b429cdf090e12e7507065ba95a197076fb57624071100068533fede",
+            "sha256": "fb7fab0f71d2cebb9d3e0cfee08ba73838a0568c568ccddd72f763865bac613c",
             "skeletonFamilySha256": "d0555a9b53c477555afb709b69533771ef9304f787ad4fa5615566c84370e96a",
-            "geometrySha256": "6ccd1f2ee13c1f2b239afea0ab7031358a7cc97adb586ec7be0655796c59a979",
+            "geometrySha256": "7ad9ee1a473a6b5a4d64c017dc4f61777252fdb1a12e839100435162e5374b42",
             "weightsSha256": "da384688fadbf797141ef03c7068ae7dc38d0f485c2ecd5bcbd056f2c78d291b"
           },
           "selection": {
             "path": "tools/character-kit/gloves/selections.json",
-            "fileSha256": "3a9e157c014ae45ea20bc1212ffc17ec1b5717ab810154a4fe480a1d57387188",
-            "recordSha256": "4bfb80a159625eee5928de0b6957c99cba78ef8dd5d3b0f2178bbf27eaab0f2e",
+            "fileSha256": "a1c918870e3b3576d928b83d505b230cc443ba9937a6a4a54d0d8afebffb0743",
+            "recordSha256": "e4080b04b2a032da0266f77c07f0bb83a28af54b8ce546a570b8f6117dde291e",
             "schema": "cs-glove-mesh-parts/1",
             "meshPartsSchema": "cs-mesh-part-selection/1"
           },
           "mesh": {
             "path": "public/models/gloves/3p/funkraiz-d0555a9b53c4.glb",
-            "sha256": "2569bff62cc2fb1be880bd75b9f0034fd918c95cfdf7ae277182c34c8beff12f",
+            "sha256": "779e7e9c55bfce7046c9d77a66c94cb05c99af4a1d10d9e6c13ba432223956ed",
             "bindFingerprintSha256": "d0555a9b53c477555afb709b69533771ef9304f787ad4fa5615566c84370e96a",
-            "geometryFingerprintSha256": "2d36bf1eb850f33ab669bd167db0a78a716514c9c7cb0fc2e3c1a2f4cacdd477",
+            "geometryFingerprintSha256": "1444189f28667d34d70d2cf7db4458ef5d5d4012e3fb5b649183653d56d60104",
             "weightsFingerprintSha256": "ff38439555a9f60e64b7c472c7c8ffe0751c1a7104e0afb310e2e371b90df082"
           },
           "metrics": {
@@ -4243,23 +4243,23 @@
           ],
           "source": {
             "path": "public/models/characters/titica.glb",
-            "sha256": "264d99d9a04b92e169e59f8c7214d8c166666a15eb87e82b16a7925f098413e4",
+            "sha256": "bae83dfaaa3ebc8ecfd0270ca37ae6ced46f72c7c39262ad701d15bf809dece8",
             "skeletonFamilySha256": "d2ce6ed1b5c8810eb7837dbdd1712a803ffb42c71aa48ea32a8a0f1752003593",
-            "geometrySha256": "03d7d5fa6ad419631e44f5f5dd075414ea9ac205009464a5fa0e1802369488f7",
+            "geometrySha256": "edec25a0de61c1f0f0ed06b8ed86bde3a42cac11d790e58e77b71abff3b774c5",
             "weightsSha256": "407eb2ba9852bb7dad3449372607cede07434b44201a0c934dbf2b314f31f839"
           },
           "selection": {
             "path": "tools/character-kit/gloves/selections.json",
-            "fileSha256": "3a9e157c014ae45ea20bc1212ffc17ec1b5717ab810154a4fe480a1d57387188",
-            "recordSha256": "e941d4913b5cff00d1ff69128d4979b1ab7755769c93defee8864b3cae01d09d",
+            "fileSha256": "a1c918870e3b3576d928b83d505b230cc443ba9937a6a4a54d0d8afebffb0743",
+            "recordSha256": "c4e2097cc9947e3d2cc5c0e2912b526c4fd580e2dd1b4dc59eb60dd071c651ab",
             "schema": "cs-glove-mesh-parts/1",
             "meshPartsSchema": "cs-mesh-part-selection/1"
           },
           "mesh": {
             "path": "public/models/gloves/3p/titica-d2ce6ed1b5c8.glb",
-            "sha256": "a04737335030764b02cae97ef15520f0bf9036d384afe54dd0a5b4b444e60693",
+            "sha256": "c34508a0d1fd3739c646d498ce6efc7671a1fb274bce73b5c9f3bfbc3ef0b920",
             "bindFingerprintSha256": "d2ce6ed1b5c8810eb7837dbdd1712a803ffb42c71aa48ea32a8a0f1752003593",
-            "geometryFingerprintSha256": "bbd0a0fee19bf2410dfdf554feba7564b72bde8f97d2cf7b895ae21e5860be33",
+            "geometryFingerprintSha256": "5de3b39e141b8b04c06799f2319b353a8e4e20dae12715e0a1347b997e74f904",
             "weightsFingerprintSha256": "959b8e23026abcebe9b46b0761d2a1008a902219ea7c9369a3c6d96b342f64c7"
           },
           "metrics": {
@@ -4334,7 +4334,7 @@
           },
           "selection": {
             "path": "tools/character-kit/gloves/selections.json",
-            "fileSha256": "3a9e157c014ae45ea20bc1212ffc17ec1b5717ab810154a4fe480a1d57387188",
+            "fileSha256": "a1c918870e3b3576d928b83d505b230cc443ba9937a6a4a54d0d8afebffb0743",
             "recordSha256": "d820cdec9c8b7771ba05ffa65d0d3cda61ac38fe0ad431dae674125936aceae5",
             "schema": "cs-glove-mesh-parts/1",
             "meshPartsSchema": "cs-mesh-part-selection/1"
@@ -4411,23 +4411,23 @@
           ],
           "source": {
             "path": "public/models/characters/doutora.glb",
-            "sha256": "eaafe1c0a7e4d0963940555e56ea1a3f2688c8cffeaf1dd4d917e11b34a41efe",
+            "sha256": "5c34b56fcc0c067d3c6033d4b4c6be190b5bf423bbb2a1e4f79628cc2ffc3530",
             "skeletonFamilySha256": "e335a19cdebe81b98f437d0be7644f987a288ec069968e29a953b8c05a7a03ef",
-            "geometrySha256": "ccf46538991d8f59fe625f199df1e85f3fb8e89862b48537fd44e0a875669364",
+            "geometrySha256": "7dfe6f06c7c04f26a8b56e4ec1096f2860b2b9478077807f3e2dbcad92fa36b5",
             "weightsSha256": "72278c19bd9c520232a61fb2922d2807e40b1c21c9989e40082b3c2352ad8286"
           },
           "selection": {
             "path": "tools/character-kit/gloves/selections.json",
-            "fileSha256": "3a9e157c014ae45ea20bc1212ffc17ec1b5717ab810154a4fe480a1d57387188",
-            "recordSha256": "446ebf51bdb6055146205fb9c752deeab6196266c5cd18b43f1046b9db1c0ef4",
+            "fileSha256": "a1c918870e3b3576d928b83d505b230cc443ba9937a6a4a54d0d8afebffb0743",
+            "recordSha256": "266724041ce2564c01fb7412061c5c546844521bdd94a82b078b0d4b15151002",
             "schema": "cs-glove-mesh-parts/1",
             "meshPartsSchema": "cs-mesh-part-selection/1"
           },
           "mesh": {
             "path": "public/models/gloves/3p/doutora-e335a19cdebe.glb",
-            "sha256": "d5f797572c84601a0c897f75b43b2beb5a17dceb8753639ba3a50c3036783a2f",
+            "sha256": "0e51f9c376cbed10b4f5cc45b6904b6e6e4d3a8092f7fcb61b439e3294517edd",
             "bindFingerprintSha256": "e335a19cdebe81b98f437d0be7644f987a288ec069968e29a953b8c05a7a03ef",
-            "geometryFingerprintSha256": "445ed5ec36393140d7ba9669e03b2306e0606e8a04801430e31245bc57a8b1f5",
+            "geometryFingerprintSha256": "4e1a75c378ebf6982af038bbf7d9fc6833643a423bce72da9aa569253ab09b70",
             "weightsFingerprintSha256": "c9f6c8b5f6bff43996f811e84dfb28b6420d64dc434d3ae157db7bbdba3a83a3"
           },
           "metrics": {
@@ -4502,7 +4502,7 @@
           },
           "selection": {
             "path": "tools/character-kit/gloves/selections.json",
-            "fileSha256": "3a9e157c014ae45ea20bc1212ffc17ec1b5717ab810154a4fe480a1d57387188",
+            "fileSha256": "a1c918870e3b3576d928b83d505b230cc443ba9937a6a4a54d0d8afebffb0743",
             "recordSha256": "33602c752bd7c06fe4391ddd970a9e9d340fd07cb585733d661d793789e70029",
             "schema": "cs-glove-mesh-parts/1",
             "meshPartsSchema": "cs-mesh-part-selection/1"
@@ -4579,23 +4579,23 @@
           ],
           "source": {
             "path": "public/models/characters/padata.glb",
-            "sha256": "1ded075128059d3a49064b1d06cbae9dd8fee1dbb26844bf7583801c8648cfa7",
+            "sha256": "869131e8d10bc32e7b72917d47bbfc7a439e522b40342fb2114e5900276749f6",
             "skeletonFamilySha256": "ec31b809c849a2827de6bc7bb8fcfa68802630f3e84fc28b1d1ad7956ae1cc04",
-            "geometrySha256": "c90753f062109d3edec8b0b0336631f2b82217437902a941a0b8009654296151",
+            "geometrySha256": "891521664665e26793b1df7b883b7ef20c06414831bc4f820462be931fc72211",
             "weightsSha256": "060e9f385b8a1c9703330d501c3ff13bdc7bd1ba535a3ef8e37930560ff4ef5b"
           },
           "selection": {
             "path": "tools/character-kit/gloves/selections.json",
-            "fileSha256": "3a9e157c014ae45ea20bc1212ffc17ec1b5717ab810154a4fe480a1d57387188",
-            "recordSha256": "4ce9fcd93538c1e9b9647fafeb345169578e42fc567e4fad6e18bf1a8a7908c1",
+            "fileSha256": "a1c918870e3b3576d928b83d505b230cc443ba9937a6a4a54d0d8afebffb0743",
+            "recordSha256": "3642e44f18541c4f7051db56af43a8076388d167513d8df5576d6a165ea280c3",
             "schema": "cs-glove-mesh-parts/1",
             "meshPartsSchema": "cs-mesh-part-selection/1"
           },
           "mesh": {
             "path": "public/models/gloves/3p/padata-ec31b809c849.glb",
-            "sha256": "465c59ce9d93cc1b73b63d2671b882fc7af18f1644d5077ed92ce4c3e740bdb9",
+            "sha256": "5b9e006ae75a600e747134bf781bdf29ffeede37105b60b8107e21d4e75ea2be",
             "bindFingerprintSha256": "ec31b809c849a2827de6bc7bb8fcfa68802630f3e84fc28b1d1ad7956ae1cc04",
-            "geometryFingerprintSha256": "b2b70eab1251cc825f0f801e1399585507dc18b43f5da311a390f308eb60740b",
+            "geometryFingerprintSha256": "6c8041a7a267ea58b7a0b5390b5a06d7905f14a24dbbd4c0d06bede547fac7ea",
             "weightsFingerprintSha256": "d1072d488892275090f5a5d5fc4c55c9a7087203916950c70e03b1d6befa5294"
           },
           "metrics": {
@@ -4670,7 +4670,7 @@
           },
           "selection": {
             "path": "tools/character-kit/gloves/selections.json",
-            "fileSha256": "3a9e157c014ae45ea20bc1212ffc17ec1b5717ab810154a4fe480a1d57387188",
+            "fileSha256": "a1c918870e3b3576d928b83d505b230cc443ba9937a6a4a54d0d8afebffb0743",
             "recordSha256": "52e036a93479e6c10a81557146c8b56798177043e49c692e60bb8197d6510315",
             "schema": "cs-glove-mesh-parts/1",
             "meshPartsSchema": "cs-mesh-part-selection/1"
@@ -4747,23 +4747,23 @@
           ],
           "source": {
             "path": "public/models/characters/fluxo.glb",
-            "sha256": "644d6ae0dcf645b4cda6fe724e28f7125ef79ae4869073a7d13122cc83941cda",
+            "sha256": "7a8ccbf49194e5e775d8ee4d7682796e26cc0811c66162bf2d7b2dcf9270cfd7",
             "skeletonFamilySha256": "f6784a862acdded0b28a4fd45607d45bd6e1f24b1b16c5addedafcf76565bf30",
-            "geometrySha256": "ccf5086346d0f6807cdcc6f9ff665c0aa95186f0b7fd71a29cbea064e486420c",
+            "geometrySha256": "b155cdca0c6e2c94bb208bd1b74a6d8a9ca7bbe6cfdd2c0304e7ff03ec1994e0",
             "weightsSha256": "32465f4d2d26b5733cc49bfc728102dd9836c80ab120fed0250b16aa5d34df4a"
           },
           "selection": {
             "path": "tools/character-kit/gloves/selections.json",
-            "fileSha256": "3a9e157c014ae45ea20bc1212ffc17ec1b5717ab810154a4fe480a1d57387188",
-            "recordSha256": "e1955c3f09b794e1f550658c64c8a2da424b45df9db5f0a5f620186c68765f25",
+            "fileSha256": "a1c918870e3b3576d928b83d505b230cc443ba9937a6a4a54d0d8afebffb0743",
+            "recordSha256": "aa9ed528ed993fa287b6d021a7ed1f9d30afb1223298a3e6cd0e433e13314d38",
             "schema": "cs-glove-mesh-parts/1",
             "meshPartsSchema": "cs-mesh-part-selection/1"
           },
           "mesh": {
             "path": "public/models/gloves/3p/fluxo-f6784a862acd.glb",
-            "sha256": "8863d024faa8b7cb2de8dc8c39361e2bb036c5f1f1ce7ebf13fd864dd4533260",
+            "sha256": "46f53b066678cf262b2c828b1934b1da491526f8b1124a6262e189684b9535cb",
             "bindFingerprintSha256": "f6784a862acdded0b28a4fd45607d45bd6e1f24b1b16c5addedafcf76565bf30",
-            "geometryFingerprintSha256": "1095ba7a6bd0854141fa1ec71820ab5847fbb3c0c3f80fd917447110fdb33f53",
+            "geometryFingerprintSha256": "e0385d732d626916f8e949a689b6fd23ffc750d7bdcd17605b3b098f00fde95a",
             "weightsFingerprintSha256": "3442c6bfd73017b8334c8fb1b4e1b84c3c5456268fe66851f377f3aaa549b8df"
           },
           "metrics": {
@@ -4838,7 +4838,7 @@
           },
           "selection": {
             "path": "tools/character-kit/gloves/selections.json",
-            "fileSha256": "3a9e157c014ae45ea20bc1212ffc17ec1b5717ab810154a4fe480a1d57387188",
+            "fileSha256": "a1c918870e3b3576d928b83d505b230cc443ba9937a6a4a54d0d8afebffb0743",
             "recordSha256": "95066c0ee2e2eaba6f52f24200e2ca31ffaf304941c23efc82302f6f925e77dc",
             "schema": "cs-glove-mesh-parts/1",
             "meshPartsSchema": "cs-mesh-part-selection/1"
@@ -4922,7 +4922,7 @@
           },
           "selection": {
             "path": "tools/character-kit/gloves/selections.json",
-            "fileSha256": "3a9e157c014ae45ea20bc1212ffc17ec1b5717ab810154a4fe480a1d57387188",
+            "fileSha256": "a1c918870e3b3576d928b83d505b230cc443ba9937a6a4a54d0d8afebffb0743",
             "recordSha256": "b29dbb23e34de61ed9e2f87e5bb12f86d7f0083e11b7b2d0ad18c1478bc0b97a",
             "schema": "cs-glove-mesh-parts/1",
             "meshPartsSchema": "cs-mesh-part-selection/1"
@@ -4986,7 +4986,7 @@
       "perspective": "3p",
       "source": {
         "path": "public/models/characters/adjim.glb",
-        "sha256": "5b76d9c11736520fb6095e23cccc1757ea78f2bbd0fcc6a81530ccbaa80bb6aa"
+        "sha256": "420e741f88b3acab48be74fd374407ca26ef996d6a6a4e3bed7896c1b73e0704"
       },
       "status": "unknown",
       "reasonCode": "selection-not-robust",
@@ -4994,7 +4994,7 @@
       "details": {},
       "fingerprints": {
         "skeletonFamilySha256": "9449fb1f56aea842099a45b39bdd200011e0204a5018ddcbd0d8074cfe1d4ec0",
-        "geometrySha256": "835121267bd7bd272c31fd9c381934772d4df0211e9d8699521ab283bbb52736",
+        "geometrySha256": "fdd68d172a81369c6e9d3e6ceb827d68eb1b171c9477d42db7e5a94080f3dba4",
         "weightsSha256": "adda04c2d672f9659d8d265299d0c9c2c4b19942bd762f0bf5c4d691b88829e5"
       }
     },
@@ -5003,7 +5003,7 @@
       "perspective": "3p",
       "source": {
         "path": "public/models/characters/blackmetal.glb",
-        "sha256": "af79de6acb490f964f7067cfb51e712ca744b46aa8bc218e0cb6063d9a28e3b3"
+        "sha256": "c20af0a83db387292498048e0407e8493a9f65eb83f00df9a43fb21dd9eba31a"
       },
       "status": "unknown",
       "reasonCode": "selection-not-robust",
@@ -5011,7 +5011,7 @@
       "details": {},
       "fingerprints": {
         "skeletonFamilySha256": "4443dc2dc4e7fc3c2452946bcd5688ff80ed28dcd0b104b383649ebccdda8aae",
-        "geometrySha256": "3b77e2a56a1d02e09e44d886b1d201e058500dfc12729fe40129b7d0e5be998c",
+        "geometrySha256": "ff56e007d0cce358c5fdc714c13a22b0ff163ee8b43c6554fcf5e16e476670cb",
         "weightsSha256": "11deb85437bcc0807dc83000ca8b05f9e9586508a0d21d89312a266091d278ae"
       }
     },
@@ -5020,7 +5020,7 @@
       "perspective": "3p",
       "source": {
         "path": "public/models/characters/boto.glb",
-        "sha256": "aa8d0937a4a32457cfc6c91d72c5ffc0e33d03fb5569c50a1e829eecd0de3094"
+        "sha256": "ae0e95ada8b7690398a3427b60b7576d7035d3ad69e353dfe905a23e3dcb54f4"
       },
       "status": "unknown",
       "reasonCode": "selection-not-robust",
@@ -5028,7 +5028,7 @@
       "details": {},
       "fingerprints": {
         "skeletonFamilySha256": "5d71ba3ebf3e93487fe14893680264d1d9787f6f4418581f5295284db9253086",
-        "geometrySha256": "e8ae7b25f21594551a0104e818320e8435188bc37ebcf59fb1bdfe3aeab7b7bb",
+        "geometrySha256": "073c2185a7c50a7bb91f09a49be0b43376932564a03726e32d323f9d91171861",
         "weightsSha256": "d1f860de1f33790b27c6a82e5ff25e40de388e648ffe04d1350b66ee5aa9a4b0"
       }
     },
@@ -5037,7 +5037,7 @@
       "perspective": "3p",
       "source": {
         "path": "public/models/characters/cadequinha.glb",
-        "sha256": "1d062d32cb525e32e27c56dd1dad68466b41983a591b53e42542d6046d81c2d3"
+        "sha256": "854518d4f7f452224026e63ea2e2f629c53a12fef314b1e262e3f46029b24863"
       },
       "status": "unknown",
       "reasonCode": "selection-not-robust",
@@ -5045,7 +5045,7 @@
       "details": {},
       "fingerprints": {
         "skeletonFamilySha256": "218e05f8b156f9f4d6bcd340125986e588cc6275962b0c210505401628ae8542",
-        "geometrySha256": "9276c94c2ec24ca9ce6d9eed755e0221323060c0399d92e9473cba143c1c0175",
+        "geometrySha256": "aef66f15bf322045fbb369ae52c898132dbbfb5fc70d4d75f2f1068db15234d4",
         "weightsSha256": "faab158af2e77e8fcec97b77ea5bd0026f3f145b55efd8db8c3afa32098ef8f9"
       }
     },
@@ -5054,7 +5054,7 @@
       "perspective": "3p",
       "source": {
         "path": "public/models/characters/criarj.glb",
-        "sha256": "f9b56a080b5e307ec4b0b2a3718ecfe72e5e7bb79698d433107d9ffca590bef8"
+        "sha256": "0d239dda63f85cb70c43aa307d73c6474139d8fe3a0104c75b48e74e3f4b2172"
       },
       "status": "unknown",
       "reasonCode": "selection-not-robust",
@@ -5062,7 +5062,7 @@
       "details": {},
       "fingerprints": {
         "skeletonFamilySha256": "7b5cabc5fddbea458bae8c709fbc12c8aedb839751dd2717cc7179419e4abe68",
-        "geometrySha256": "c8b529d58c1879132669b4ba976e01da7afc18e7d6169f33fb83e0a86eb88330",
+        "geometrySha256": "fe26c02e53aac35c59feaf6ad5d550f4aab02396ce352b68579d23805c78c186",
         "weightsSha256": "bb60c9b4a65b68e09bd9230a9a73dc4f7ee3d0f317a8a949f9c0e93f213b72a2"
       }
     },
@@ -5105,7 +5105,7 @@
       "perspective": "3p",
       "source": {
         "path": "public/models/characters/dollynho.glb",
-        "sha256": "15c579883e2918ef243de278a1216323d4fa323708f23dfd3c78aceedfe06549"
+        "sha256": "3d2e8f98f00234fb972caf9a96cabd895bcc347110864037e8adedf537702fae"
       },
       "status": "unknown",
       "reasonCode": "selection-not-robust",
@@ -5113,7 +5113,7 @@
       "details": {},
       "fingerprints": {
         "skeletonFamilySha256": "8fe51b6c9630a3414301dde88f2d010f990959f7f334b4fdb8d922be17b9d85a",
-        "geometrySha256": "65dbe7c6ff061322882ee75bb578f672f38e2c88abd1deb4b85bf71d2c5089be",
+        "geometrySha256": "e737e01a154a11b82a8699d4defe2a2aca99538ef373bd9740ad02452e155ba8",
         "weightsSha256": "8786a092a06f446dc384ccc9b7e5853bbfe4afabb743a92dfc746e9b32f01dc4"
       }
     },
@@ -5122,7 +5122,7 @@
       "perspective": "3p",
       "source": {
         "path": "public/models/characters/esbirro.glb",
-        "sha256": "574653fa2a5d2e5f96d40cfa2cad91d0eb1b100172347a76118649c47e8d79f1"
+        "sha256": "f3f6862bded6c43e551c2b9c1b943a12831be4155497a4400eecc725b5b66136"
       },
       "status": "unknown",
       "reasonCode": "selection-not-robust",
@@ -5130,7 +5130,7 @@
       "details": {},
       "fingerprints": {
         "skeletonFamilySha256": "62403ffd2ae67d64934e85456c26366c19818d3e5c62bee88a919ee944cd8389",
-        "geometrySha256": "fef47f15589daeeab057c7377e195c7e3b64d9c7d71a1e8aa02e9c9c0faa5533",
+        "geometrySha256": "8def300363880a7525aaf4836be549ff153eb4c14be2d2e5d205512ba75c072b",
         "weightsSha256": "bbd6199ff3d2bb3e671feb6e954a15d32048ac93e85a6d045b3aaeed4f2040e0"
       }
     },
@@ -5156,7 +5156,7 @@
       "perspective": "3p",
       "source": {
         "path": "public/models/characters/lampiao.glb",
-        "sha256": "d32764d5254aa221951d0ea37f013d2a32f07f925a5aeaec8907ee6ed032a129"
+        "sha256": "e659e343f43241f74740e8aaa45061ab6541bd96f06411f88fe04c30e570cdb5"
       },
       "status": "incompatible",
       "reasonCode": "invalid-bind-or-weights",
@@ -5169,7 +5169,7 @@
       "perspective": "3p",
       "source": {
         "path": "public/models/characters/mandrake.glb",
-        "sha256": "69a63fdf46959b734e8b1973fcc489739c6ab466d2890bf7f6e6f3326bf0e7a2"
+        "sha256": "6b7950aeebdf895a50151dbef94919e690087ffbc8e70c9b8e5518fc16c387b5"
       },
       "status": "unknown",
       "reasonCode": "selection-not-robust",
@@ -5177,7 +5177,7 @@
       "details": {},
       "fingerprints": {
         "skeletonFamilySha256": "bf4185750422b38ab1029301679a51561fbaa18a7201d190fec82737d1c6a5d9",
-        "geometrySha256": "c70afff5092ec8bc614152c9ee80ac23b1bafe79bb796d92a88f96f9284901af",
+        "geometrySha256": "d4c578e933961dc56d18eb2ee0857269f0df1ea5469b50604e1ac4e5bf6f4089",
         "weightsSha256": "c79b9dadc054a9206c6f7e8a869fd8c54f4cf8cdfa91bdfa4f09877e5ce4ee5b"
       }
     },
@@ -5186,7 +5186,7 @@
       "perspective": "3p",
       "source": {
         "path": "public/models/characters/mariabonita.glb",
-        "sha256": "96aa7ef6278dce4d8b11a5d58ab8d9f0c6d0b835b9ab3ab530d5bd1bbeea0048"
+        "sha256": "2c3718cbf9c466867622ee08cb4f7cfe471e25bfe9703ce4903ceadf2864ae5c"
       },
       "status": "incompatible",
       "reasonCode": "invalid-bind-or-weights",
@@ -5233,7 +5233,7 @@
       "perspective": "3p",
       "source": {
         "path": "public/models/characters/ostentacao.glb",
-        "sha256": "724bd52e02b1f5f8c571b21b33ad73f639ac9f433ba8bccefd2cedffdc986bcb"
+        "sha256": "551dc7d1218619986839b8dc1f6518c1a2f2290937ee23d07f1cae7fd0cf909f"
       },
       "status": "unknown",
       "reasonCode": "selection-not-robust",
@@ -5241,7 +5241,7 @@
       "details": {},
       "fingerprints": {
         "skeletonFamilySha256": "238a464e3a2b5e925fd2e3653a145a34b3112a4d800d2248de62eabf8ba44580",
-        "geometrySha256": "a33c81a1b61f5701c7016a40a50861966cdd1a265df0ea7090f85d6145861d06",
+        "geometrySha256": "6737e4c3676c69289cd750cadb98b4987c4729bda5b8dc8a8229ccc78da8e5a3",
         "weightsSha256": "8491c287d1ef404529c60e1d07895663ab665db790e506f23374907ee782bb64"
       }
     },
@@ -5250,7 +5250,7 @@
       "perspective": "3p",
       "source": {
         "path": "public/models/characters/palhacomal.glb",
-        "sha256": "eaacf1917ac2317318e2c2704d35fe6295f2eafc74837ee39acaa446b20f58f7"
+        "sha256": "d1d363ed43521240950b46512b4618d26dc8e93e86aa3543d63614a0f821c30b"
       },
       "status": "unknown",
       "reasonCode": "selection-not-robust",
@@ -5258,7 +5258,7 @@
       "details": {},
       "fingerprints": {
         "skeletonFamilySha256": "36d6d1db531d61b7f2b35176eff9110fd347c72824fa874d53cd9287939e5551",
-        "geometrySha256": "871dd142daf78fcdb0a5089e8ae054a43b3cab395d2d1ffaea9654763cece92e",
+        "geometrySha256": "65c019a4e3f2970f39d3120088b63ab4a5d42233919ba3d023c94878a913c8dc",
         "weightsSha256": "f16514d768a25138541d5653182a197454899ff2aa9eb82273276245c6047cc8"
       }
     },

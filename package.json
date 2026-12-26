@@ -986,6 +986,8 @@
     "//eval:character-normal-quality": "Normais dos quatro personagens revisados: fingerprint completo e continuidade dos grupos; contrato em docs/visual-consistency/NORMAIS-PERSONAGENS.md.",
     "eval:character-normal-quality": "node tools/eval/character-normal-quality-check.mjs",
     "eval:character-normal-weld": "node tools/eval/character-normal-weld-check.mjs",
+    "//eval:normaislisas": "Corpo do elenco sem cara de caco: arestas dobradas até 90° com os dois lados da normal a mais de 20° ficam abaixo de 1% (corpos nascidos lisos medem 0,0%; os em cacos mediam de 4,6% a 46,8%), e cada arquivo é a própria saída de smooth-normals.mjs --crease 120. Contrato em docs/visual-consistency/NORMAIS-PERSONAGENS.md. Mutantes: caco, tudo-liso.",
+    "eval:normaislisas": "node tools/eval/character-smooth-normals-check.mjs && node tools/eval/character-smooth-normals-check.mjs --mutante=caco && node tools/eval/character-smooth-normals-check.mjs --mutante=tudo-liso",
     "//eval:posters": "Proporção dos posters e montagem manual real em Praça/Posto: identidade, suporte e sobreposição, mais5mutantes causais; docs/visual-consistency/POSTERS-MANUAIS.md.",
     "eval:grafite-curation": "node tools/eval/graffiti-curation-check.mjs --self-test && node tools/eval/graffiti-drawn-check.mjs",
     "eval:map-material-finish": "node tools/eval/map-material-finish-mutations-check.mjs && node tools/eval/campo-blue-plaster-check.mjs",
