@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 import vm from 'node:vm';
 
 const ROOT=new URL('../../',import.meta.url),SELF=fileURLToPath(import.meta.url);
-const FILES={main:'public/js/main.js',rede:'public/js/nos-rede.js',nos:'public/js/nos.js',maps:'public/js/maps.js'};
+const FILES={main:'public/js/main.js',lobby:'public/js/lobby-online.js',rede:'public/js/nos-rede.js',nos:'public/js/nos.js',maps:'public/js/maps.js'};
 const IDS=['HEALTH_FIELDS','SOLO_JAVA','SOLO_ROUNDS','SOLO_CTF','FORM_ROUNDS','FORM_CTF','FORM_STALE','FORM_JAVA','FRIENDS','QUICK_PVP','QUICK_CREATE','QUICK_FULL_PRIVATE','SP_JAVA','LIST_JAVA','PAYLOAD_MODE','NODE_QUICK','NODE_NONE','NODE_FORM','NODE_FRIENDS','NODE_SOLO','NODE_MIXED','NODE_LEGACY','NODE_RANK'];
 const MUTANTS={
  'solo-guard':['SOLO_JAVA'], 'catalog-horde':['FORM_JAVA'], 'quick-horde':['QUICK_PVP','NODE_QUICK'],
@@ -28,7 +28,7 @@ function callback(ast,name){return unique(ast,n=>n.type==='AssignmentExpression'
 function soloNode(ast){return unique(ast,n=>n.type==='CallExpression'&&n.callee?.object?.name==='document'&&n.callee.property?.name==='addEventListener'&&n.arguments[0]?.value==='cs-treta-solo','solo callback').arguments[1];}
 function replaceNodes(source,nodes,replacement){let out=source;for(const n of nodes.toSorted((a,b)=>b.start-a.start))out=out.slice(0,n.start)+replacement(n)+out.slice(n.end);return out;}
 function mutate(source,kind,parse){
- const out={...source},a=tree(out.main,parse),m=out.main;let key='main',nodes=[],replace;
+ const out={...source},a=tree(out.lobby,parse),m=out.lobby;let key='lobby',nodes=[],replace;
  const unit=name=>functionNode(a,name),q=callback(a,'quick'),solo=soloNode(a),form=callback(a,'criar');
  if(kind==='solo-guard'){
   nodes=matches(solo,n=>n.type==='IfStatement'&&/currentMap/.test(cut(m,n.test))&&/ehMapaJavaporcos|objectiveMode|horde/.test(cut(m,n.test)));replace=()=>';';
@@ -40,8 +40,8 @@ function mutate(source,kind,parse){
   const calls=matches(a,n=>n.type==='CallExpression'&&n.callee?.name==='createRoom');need(calls.length===4,'createRoom census');
   nodes=calls.flatMap(c=>c.arguments[1].properties.filter(p=>p.key?.name==='mode'));need(nodes.length===4,'mode anchors4');
   const objects=calls.map(c=>c.arguments[1]);
-  const before=out.main;out.main=replaceNodes(m,objects,n=>'{'+n.properties.filter(p=>p.key?.name!=='mode').map(p=>cut(m,p)).join(',')+'}');
-  return {source:out,application:{kind,file:FILES.main,count:4,before:sha(before),after:sha(out.main)}};
+  const before=out.lobby;out.lobby=replaceNodes(m,objects,n=>'{'+n.properties.filter(p=>p.key?.name!=='mode').map(p=>cut(m,p)).join(',')+'}');
+  return {source:out,application:{kind,file:FILES.lobby,count:4,before:sha(before),after:sha(out.lobby)}};
  }else if(kind==='stale-selection'){
   nodes=matches(form,n=>n.type==='IfStatement'&&/escolhidos/.test(cut(m,n.test))&&cut(m,n.test).includes('mpMapasDoNo')&&/some|every|MAPS/.test(cut(m,n.test)));replace=n=>'if(aDedo&&!escolhidos.length)'+cut(m,n.consequent);
  }else if(kind==='node-guard'||kind==='mixed-overfilter'){
@@ -53,7 +53,7 @@ function mutate(source,kind,parse){
   key='rede';const rede=out.rede,na=tree(rede,parse),probe=functionNode(na,'sondarNos');const object=unique(probe,n=>n.type==='ObjectExpression'&&n.properties.some(p=>p.key?.name==='ticketNode'),'health return');
   need(object.properties.filter(p=>['nodeMode','roomCreation'].includes(p.key?.name)).length===2,'health2 anchors');nodes=[object];replace=n=>'{'+n.properties.filter(p=>!['nodeMode','roomCreation'].includes(p.key?.name)).map(p=>cut(rede,p)).join(',')+'}';
  }else if(kind==='sp-overfilter'){
-  nodes=[variable(a,'MAPAS_MENU').init];replace=n=>'('+cut(m,n)+").filter(id=>MAPS[id].objectiveMode!=='horde')";
+  key='main';nodes=[variable(tree(out.main,parse),'MAPAS_MENU').init];replace=n=>'('+cut(out.main,n)+").filter(id=>MAPS[id].objectiveMode!=='horde')";
  }else if(kind==='list-overfilter'){
   const f=unit('mpAtualizarSalas');nodes=[unique(f,n=>n.type==='ForOfStatement'&&n.right?.name==='salas','listingloop').right];replace=()=>"salas.filter(r=>r.mode!=='horde')";
  }else throw Error('unknown mutation');
@@ -65,7 +65,7 @@ const element=()=>({dataset:{},value:'',checked:false,disabled:false,children:[]
 async function evaluate(source,parse){
  const ast=Object.fromEntries(Object.entries(source).map(([k,s])=>[k,tree(s,parse)])),ex=(k,n)=>cut(source[k],variable(ast[k],n).init),fn=(k,n)=>cut(source[k],functionNode(ast[k],n));
  const metadata=vm.runInNewContext('const JAVAPORCOS_LOADING_WALL="/fixture/java-wall.jpg";const JAVAPORCOS_META='+ex('maps','JAVAPORCOS_META')+';const MAPS='+ex('maps','MAPS')+';const MAP_IDS=Object.keys(MAPS);const MAPAS_PARADOS='+ex('maps','MAPAS_PARADOS')+';const MAP_IDS_JOGAVEIS=MAP_IDS.filter(id=>!MAPAS_PARADOS.has(id));({MAPS,MAP_IDS,MAPAS_PARADOS,MAP_IDS_JOGAVEIS});');
- const units={solo:cut(source.main,soloNode(ast.main)),form:cut(source.main,callback(ast.main,'criar')),friends:cut(source.main,callback(ast.main,'amigos')),quick:cut(source.main,callback(ast.main,'quick'))};
+ const units={solo:cut(source.lobby,soloNode(ast.lobby)),form:cut(source.lobby,callback(ast.lobby,'criar')),friends:cut(source.lobby,callback(ast.lobby,'amigos')),quick:cut(source.lobby,callback(ast.lobby,'quick'))};
  const java={id:'javaporcos',codigo:'JAVA',name:'JAVA',mode:'horde',cooperative:true,map:'invasao_javaporcos',oficial:true,players:4,max:8,livre:{E:4,B:0}},pvp={id:'pvp',mode:'rounds',cooperative:false,map:'praca_poderes',oficial:true,players:1,max:10,livre:{E:4,B:5}};
  const normal={id:'normal',ping:20,health:{salaConvite:true,soloVerified:true}},mixed={id:'mixed',ping:20,health:{nodeMode:'mixed',roomCreation:true,horde:{protocol:8},salaConvite:true,soloVerified:true}};
  const denied=[{id:'dedicated',ping:1,health:{nodeMode:'horde',roomCreation:true,horde:{protocol:8},salaConvite:true,soloVerified:true,players:8}},{id:'closed',ping:1,health:{nodeMode:'mixed',roomCreation:false,salaConvite:true,soloVerified:true,players:8}}];
@@ -82,8 +82,8 @@ async function evaluate(source,parse){
     if(opt?.method==='POST'){const body=JSON.parse(opt.body);const post={node:id,name:body.name,mapId:body.mapId,mapas:body.mapas,ctf:body.ctf,mode:body.mode,private:body.private,solo:body.solo,rotacao:body.rotacao};events.posts.push(post);posts.push(post);return {ok:true,json:async()=>({id:'created',convite:'FIXTURE'})};}
     if(String(url).endsWith('/health')){events.healthRequests++;return {ok:true,json:async()=>({regiao:id,players:0,rooms:1,...n.health})};}
     return {ok:true,json:async()=>String(url).endsWith('/maps')?{maps:metadata.MAP_IDS_JOGAVEIS}:{rooms:rooms.map(r=>({...r}))}};}};
-  vm.createContext(ctx);
-  for(const n of ast.main.body){const d=n.type==='ExportNamedDeclaration'?n.declaration:n;if(d?.type==='FunctionDeclaration'&&!(d.id.name in ctx))ctx[d.id.name]=vm.runInContext('('+cut(source.main,d)+')',ctx);if(d?.type==='VariableDeclaration')for(const v of d.declarations)if(v.id.type==='Identifier'&&['ArrowFunctionExpression','FunctionExpression'].includes(v.init?.type)&&!(v.id.name in ctx))ctx[v.id.name]=vm.runInContext('('+cut(source.main,v.init)+')',ctx);}
+  ctx.app=ctx;vm.createContext(ctx);
+  for(const k of ['lobby','main'])for(const n of ast[k].body){const d=n.type==='ExportNamedDeclaration'?n.declaration:n;if(d?.type==='FunctionDeclaration'&&!(d.id.name in ctx))ctx[d.id.name]=vm.runInContext('('+cut(source[k],d)+')',ctx);if(d?.type==='VariableDeclaration')for(const v of d.declarations)if(v.id.type==='Identifier'&&['ArrowFunctionExpression','FunctionExpression'].includes(v.init?.type)&&!(v.id.name in ctx))ctx[v.id.name]=vm.runInContext('('+cut(source[k],v.init)+')',ctx);}
   const defs=fn('rede','mpUrls')+';const j='+ex('rede','j')+';globalThis.createRoom='+ex('rede','createRoom')+';globalThis.listRooms='+ex('rede','listRooms')+';globalThis.listMaps='+ex('rede','listMaps')+';'+fn('rede','prazoAcordado')+';'+fn('rede','observaRede')+';'+fn('rede','sondarNos')+';globalThis.sondarNos=sondarNos;';vm.runInContext(defs,ctx);
   vm.runInContext('const PASSO_MS='+ex('rede','PASSO_MS')+';const FAIXA_PING_MS='+ex('nos','FAIXA_PING_MS')+';const TETO_COMPANHIA_MS='+ex('nos','TETO_COMPANHIA_MS')+';'+fn('nos','ordenarNos')+';globalThis.ordenarNos=ordenarNos;'+fn('nos','melhorNoParaJogar')+';globalThis.rankReal=melhorNoParaJogar;',ctx);
   ctx.melhorNoParaJogar=(ns,...args)=>{events.rankInputs.push(ns.map(n=>n.id));return ctx.rankReal(ns,...args);};

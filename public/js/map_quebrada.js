@@ -25,7 +25,7 @@ import { VAO_BANDS, aoBoxGeo, aoMatFactory, ContactSkirt, BASE_FLOATING, onGroun
 import { makeAerialFog } from './bloom.js';
 import { detailFor } from './textures.js';
 import { planoUV, metrosPorUV } from './map_uv.js';
-import { setMapSky } from './map_sky.js';
+import { setCeuHdri } from './map_sky.js';
 import { createFavelaAmbience } from './ambientlife.js';
 import { AMB_LOOPS } from './soundscape.js';
 
@@ -204,8 +204,7 @@ export function buildQuebrada(scene, T) {
   }
 
   /* ===================== CÉU / LUZ ===================== */
-  setMapSky(scene, T, '/img/textures/sky_quebrada.webp', 0xb9c6d2);
-  if (QP.get('nofog') !== '1') scene.fog = makeAerialFog('quebrada');
+  setCeuHdri(scene, T, 'favela', QP.get('nofog') !== '1' ? makeAerialFog('quebrada') : null);
   const hemi = new THREE.HemisphereLight(0xdfe6ee, 0x54483c, 0.9); scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xffd9a8, 1.5); sun.position.set(38, 30, -22); sun.castShadow = true;
   aplicaSombraSol(sun);
@@ -588,7 +587,7 @@ export function buildQuebrada(scene, T) {
      mesa do bar, o ponto de ônibus, a barraca e a barricada sem estrangular o corredor —
      e cada uma dessas peças é uma unidade de cover que a MAP5 conta.
      A calçada sobe 0,02 m e o meio-fio tem 0,14 m: os dois ficam ABAIXO do degrau de 0,30 m
-     que o corpo sobe (game.js `_collide` só bloqueia colisor com maxY > 0,30), então nem o
+     que o corpo sobe (movimento.js `_collide` só bloqueia colisor com maxY > 0,30), então nem o
      jogador nem o flood-fill das réguas tropeçam neles. Por isso o meio-fio vai com
      `collide:false`: dar-lhe colisor não mudaria o andar e só engordaria a lista quente. */
   const RUA_Z0 = -20, RUA_Z1 = 24, RUA_D = RUA_Z1 - RUA_Z0, RUA_ZC = (RUA_Z0 + RUA_Z1) / 2;

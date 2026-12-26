@@ -40,7 +40,7 @@ function verdict(cand,ref,legacy=false) {
   const a=checker.indexOf('const veredito='),b=checker.indexOf('const relatar=',a);
   assert.ok(a>=0&&b>a,'real verdict missing');let source=checker.slice(a,b);
   if(legacy){const anchor='lazyPosterSubset(cand.posterProof,ref.posterProof)';assert.equal(source.split(anchor).length,2);source=source.replace(anchor,'cand.cartazes<ref.cartazes');}
-  return vm.runInNewContext(source+'veredito',{TETO_BYTES:8200000,TETO_REQS:340,lazyPosterSubset})(cand,ref);
+  return vm.runInNewContext(source+'veredito',{TETO_BYTES:8200000,TETO_REQS:304,lazyPosterSubset})(cand,ref);
 }
 function measure(sample,finished) {
   const requests=sample.requests.map((r,i)=>({...r,fim:i<finished?timeOrigin+900:timeOrigin+2000,bytes:500000}));

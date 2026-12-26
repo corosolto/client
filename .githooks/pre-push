@@ -163,9 +163,12 @@ for portao in eval:mapcontrato check:prepush; do
     # então o hook acusava o portão errado e mandava o dono caçar no lugar errado.
     # Aqui só marcador de reprovação; sem nenhum, o fim do log é mais honesto que
     # uma linha verde escolhida a esmo.
-    motivo=$(grep -m1 -E '✗|REPROV|FALHA|VERMELHO|ERRO:|Error:' "$log" | cut -c1-90)
-    [ -z "$motivo" ] && motivo=$(tail -n1 "$log" | cut -c1-90)
-    falhas+=("$portao — $motivo")
+    motivo=$(grep -m1 -E '✗|REPROV|FALHA|VERMELHO|ERRO:|Error:|^not ok ' "$log" | cut -c1-90)
+    # O runner fecha com `falhou: a, b`; sem esses nomes o dono roda tudo de novo para achar qual foi.
+    nomes=
+    while IFS= read -r linha; do nomes+="${nomes:+, }${linha#*falhou:* }"; done < <(grep -E $'^ *(\033\\[[0-9;]*m)?falhou:' "$log")
+    [ -z "$nomes$motivo" ] && motivo=$(tail -n1 "$log" | cut -c1-90)
+    falhas+=("$portao — $nomes${nomes:+${motivo:+: }}$motivo")
   elif [ "$portao" = "check:prepush" ]; then
     grep '^pre-push: ' "$log" || true
   fi
@@ -176,6 +179,7 @@ if [ ${#falhas[@]} -gt 0 ]; then
   echo "  PUSH BLOQUEADO — ${#falhas[@]} portão(ões) reprovando:"
   for f in "${falhas[@]}"; do echo "    x $f"; done
   echo ""
+  echo "  repetir só o que falhou:  npm run <nome acima>"
   echo "  docs/ARCH desatualizado:  npm run docs && node tools/gen-arch.mjs"
   echo "  trailer faltando:         git commit --amend --trailer 'Agent: <nome>'"
   echo "  pular mesmo assim:        git push --no-verify"

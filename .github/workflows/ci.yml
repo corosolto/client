@@ -253,6 +253,9 @@ jobs:
       - name: Rig por transplante encaixa cotovelo e punho, mão sem lâmina (com mutantes)
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: node tools/eval/runner.mjs eval:rigmaos
+      - name: Mira na lente em 1ª pessoa (tiro no retículo, aumento, tempo e mutantes)
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: node tools/eval/runner.mjs eval:miralente
       - name: Personagem do Studio por release fixada, verificação fail-closed, /packs/ e origem R2 (com mutantes)
         if: always()
         run: node tools/eval/runner.mjs eval:studiochar
@@ -1117,7 +1120,7 @@ jobs:
       # ── contratos-visuais-personagens-camera ──────────────────────────────────
       - name: Contratos visuais de personagens e câmera
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
-        run: node tools/eval/runner.mjs eval:shot-final-pose eval:authored-locomotion eval:authored-transition:poses eval:character-normal-quality eval:normal-only-fit-equivalence eval:tp-world-contract eval:skin-profile-flow eval:death-camera-consistency eval:knife-skin-markings eval:tppistola-giro eval:tprajada:salto eval:tpguardamao eval:tpcotovelo eval:tpquadril180 eval:tpporte --json-out=tools/eval/out/contratos-visuais-personagens-camera.json
+        run: node tools/eval/runner.mjs eval:shot-final-pose eval:authored-locomotion eval:authored-transition:poses eval:character-normal-quality eval:normal-only-fit-equivalence eval:tp-world-contract eval:skin-profile-flow eval:death-camera-consistency eval:knife-skin-markings eval:tppistola-giro eval:tprajada:salto eval:tpguardamao eval:tpcotovelo eval:tpquadril180 eval:tpporte eval:lobbypisca eval:lobbypegada --json-out=tools/eval/out/contratos-visuais-personagens-camera.json
       - name: Tempos dos contratos visuais de personagens e câmera
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -1161,6 +1164,14 @@ jobs:
           name: contratos-visuais-visual-map-tempos-${{ github.run_id }}
           path: tools/eval/out/contratos-visuais-visual-map.json
           if-no-files-found: warn
+      # ── camera-3p ─────────────────────────────────────────────────────────────
+      - name: Câmera de 3ª pessoa (enquadramento, colisão, tiro e mutantes)
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: node tools/eval/runner.mjs eval:camera3p
+      # ── porte-curto ───────────────────────────────────────────────────────────
+      - name: Pistola, faca e granada em 3ª pessoa (régua e mutantes)
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: node tools/eval/runner.mjs eval:portecurto
       # ── equipamento-tp-emotes ─────────────────────────────────────────────────
       - name: Emotes de captura no runtime e no roster inteiro (99 corpos e skins)
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}

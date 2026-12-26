@@ -23,11 +23,16 @@
      node tools/eval/qualidade-adaptativa-check.mjs --mutar=sem-catraca
      node tools/eval/qualidade-adaptativa-check.mjs --mutar=sem-sobrevivencia
      node tools/eval/qualidade-adaptativa-check.mjs --mutar=sem-efeitos
+     node tools/eval/qualidade-adaptativa-check.mjs --mutar=topo-borrado
+     node tools/eval/qualidade-adaptativa-check.mjs --mutar=ajuste-borra
+     node tools/eval/qualidade-adaptativa-check.mjs --mutar=folga-frouxa
+     node tools/eval/qualidade-adaptativa-check.mjs --mutar=folga-impossivel   # celular travado em 60 cobrado como PC
    ═══════════════════════════════════════════════════════════════════════════════════ */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { EscadaAdaptativa, DEGRAUS, CAMPOS_PERMITIDOS, MARGEM_DESCE, MARGEM_SOBE, DESCE_APOS_S, SOBE_APOS_S } from '../../public/js/qualidade-adaptativa.js';
+import { codigoDoJogo } from './lib/codigo-do-jogo.mjs';
+import { EscadaAdaptativa, DEGRAUS, CAMPOS_PERMITIDOS, MARGEM_DESCE, MARGEM_SOBE, DESCE_APOS_S, SOBE_APOS_S, dprDoDegrau } from '../../public/js/qualidade-adaptativa.js';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -121,6 +126,37 @@ const e7 = escada({ degrau: 3 });
 roda(e7, 6, 60);
 cobra(e7.degrau < 3, `QA7 · com folga sustentada a escada sobe de volta (3 → ${e7.degrau})`);
 
+/* QA13 · O CELULAR TRAVADO EM 60. O laço dele nunca entrega quadro abaixo de 16,7 ms, e a folga de PC (75% do orçamento)
+   pede 12,5: até 25/12/2026 nenhum aparelho subia do degrau 6, e o jogo ficava em 440x205 num iPhone 14 Pro.
+   Aqui o quadro custa `fixo + porPixel * dpr²` e sai no próximo múltiplo de 16,7 ms, como numa tela de verdade. */
+const VSYNC = 1000 / 60;
+const aparelho = (fixo, porPixel, segundos) => {
+  const e = escada({ degrau: 6, cadenciaFixa: MUTAR !== 'folga-impossivel' }), subiu = []; let ruins = 0, mudou = 0;
+  for (let ms = 0; ms < segundos * 1000;) {
+    const d = dprDoDegrau(e.degrau, { toque: true, tela: 3 }), dt = Math.max(1, Math.ceil((fixo + porPixel * d * d) / VSYNC - 1e-6)) * VSYNC;
+    if (dt > VSYNC * 1.5) ruins += dt; ms += dt; const r = e.quadro(dt); if (r !== null) { mudou++; subiu.push([Math.round(ms / 1000), r]); }
+  }
+  return { e, ruins: ruins / 1000, mudou, subiu };
+};
+const forte = aparelho(4, 3, 120), chegou = forte.subiu.find(([, d]) => d === 0)?.[0];
+cobra(chegou <= 75, `QA13 · celular com folga, travado em 60, chega ao degrau 0 em ${chegou ?? 'nunca'} s (teto 75)`);
+// o do meio não aguenta o topo: para no degrau mais nítido que cabe em 60 e não fica indo e voltando
+const meio = aparelho(4, 6, 600), pontos = dprDoDegrau(meio.e.degrau, { toque: true, tela: 3 });
+cobra(pontos > 1 && meio.mudou <= 9 && meio.ruins <= 16,
+  `QA17 · celular médio para em ${pontos} pontos por pixel (degrau ${meio.e.degrau}), com ${meio.mudou} mudanças e ${meio.ruins.toFixed(0)} s ruins em 10 min`);
+// o fraco só aguenta o degrau em que nasceu: tenta, volta, e para de tentar
+const fraco = aparelho(2, 38, 600);
+cobra(fraco.e.degrau === 6 && fraco.mudou <= 4 && fraco.ruins <= 16,
+  `QA14 · celular no limite termina no degrau ${fraco.e.degrau}, com ${fraco.mudou} mudanças e ${fraco.ruins.toFixed(0)} s ruins em 10 min`);
+// QA19 · perdendo um quadro em cada dez o celular fica onde está: folga frouxa o faria subir e piorar
+const beira = escada({ degrau: 4, cadenciaFixa: true }); if (MUTAR === 'folga-frouxa') beira.margemSobe = MARGEM_DESCE;
+for (let n = 0; n < 60 * 60; n++) beira.quadro(n % 10 ? VSYNC : VSYNC * 2);
+cobra(beira.degrau === 4, `QA19 · celular travado que perde 1 quadro em 10 não troca de degrau (terminou no ${beira.degrau})`);
+
+const fonteMain = fs.readFileSync(path.join(RAIZ, 'public/js/main.js'), 'utf8');
+cobra(/if \(POINTER_COARSE && !cadencia\.aceita/.test(fonteMain) && /cadenciaFixa: POINTER_COARSE/.test(fonteMain),
+  'QA15 · quem o laço trava em 60 é quem a escada mede como travado');
+
 console.log('\n· e nenhum degrau toca em jogabilidade');
 
 /* QA8 · o veto do dono vira lista FECHADA. Um degrau que apagasse arma do chão ou encurtasse
@@ -130,6 +166,16 @@ cobra(forasteiros.length === 0,
   `QA8 · os degraus só mexem em ${CAMPOS_PERMITIDOS.length} campos de imagem${forasteiros.length ? ` — apareceu ${forasteiros.join(', ')}` : ''}`);
 cobra(DEGRAUS[0].dpr === 1 && DEGRAUS[DEGRAUS.length - 1].dpr < 1 && DEGRAUS.every((d, i) => i === 0 || d.dpr <= DEGRAUS[i - 1].dpr),
   'QA9 · a escada é monótona: nenhum degrau mais fundo desenha MAIS pixels que o anterior');
+/* QA16 · O CELULAR TEM TRÊS PONTOS POR PIXEL LÓGICO. Com o topo em 1, o jogo pronto ocupava um nono da tela dele e saía borrado. */
+const toque = DEGRAUS.map((_, i) => (MUTAR === 'topo-borrado' ? DEGRAUS[i].dpr : dprDoDegrau(i, { toque: true, tela: 3 })));
+cobra(toque[0] >= 1.5 && toque[6] <= 0.6 && toque.every((d, i) => i === 0 || (d < toque[i - 1] && d >= toque[i - 1] * 0.7))
+  && DEGRAUS.every((_, i) => dprDoDegrau(i, { toque: true, tela: 1 }) <= 1) && DEGRAUS.every((d, i) => dprDoDegrau(i, { base: 1 }) === d.dpr),
+`QA16 · no toque os pontos vão de ${toque[6]} a ${toque[0]} em passos curtos, sem passar da tela do aparelho, e o PC não muda`);
+/* QA18 · A PARTIDA E OS AJUSTES REPÕEM 0,75. Quem não devolver o degrau logo depois deixa o celular borrado até a próxima troca. */
+const ligado = MUTAR === 'ajuste-borra' ? fonteMain.replace('applySettingsLive();', 'if (game) game.applySettings();') : fonteMain;
+cobra(/setPixelRatio\(dprDoDegrau\(i, \{ toque: MOBILE_AUTO, tela: devicePixelRatio/.test(ligado) && /if \(ADAPTATIVA && \(MOBILE_AUTO \|\| escada\.degrau\)\) aplicaDegrau/.test(ligado)
+  && ligado.split('game.applySettings();').length === 2 && /game\.applySettings\(\);\n\s*if \(ADAPTATIVA && MOBILE_AUTO\) aplicaDegrau\(escada\.degrau\)/.test(ligado),
+'QA18 · começar a partida ou mexer num ajuste devolve ao celular a densidade do degrau');
 const e9b = escada({ degrau: DEGRAUS.length - 2 });
 roda(e9b, 40, 12);
 cobra(DEGRAUS.at(-1).dpr <= 0.5 && e9b.degrau === DEGRAUS.length - 1,
@@ -155,7 +201,7 @@ cobra(efeitos.every((f) => typeof f === 'number' && f > 0 && f <= 1)
 /* QA11 · e o corte CHEGA à tela. Lê o uso, não a declaração: uma tabela bonita com um
    `atualizaCortes` que ninguém chama é a lição do BUG-02 outra vez. */
 const props = fs.readFileSync(path.join(RAIZ, 'public/js/mapprops.js'), 'utf8');
-const game = fs.readFileSync(path.join(RAIZ, 'public/js/game.js'), 'utf8');
+const game = codigoDoJogo();
 const mainJs = fs.readFileSync(path.join(RAIZ, 'public/js/main.js'), 'utf8');
 const gpuParticles = fs.readFileSync(path.join(RAIZ, 'public/js/gpuparticles.js'), 'utf8');
 const mainComEfeitos = MUTAR === 'sem-efeitos'

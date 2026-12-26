@@ -47,7 +47,7 @@ function wrapAngle(a) {
 }
 
 // Monta o vetor de estado. Recebe SÓ escalares crus — os raycasts (LOS, paredes) e a
-// busca do inimigo/aliado são feitos por quem chama (game.js tem _losClear/_collide),
+// busca do inimigo/aliado são feitos por quem chama (movimento.js tem _losClear/_collide),
 // mantendo este módulo puro e testável em node.
 //
 // raw = {

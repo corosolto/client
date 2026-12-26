@@ -9,7 +9,6 @@
     "eval:emotes": "sobe servidor e Chromium, passa de 90 s; falta dono no portao-browser",
     "eval:emotepartida": "sobe servidor e Chromium, passa de 90 s; falta dono no portao-browser",
     "eval:postura": "sobe servidor e Chromium; falta dono no portao-browser",
-    "eval:estados3p": "sobe servidor e Chromium, passa de 90 s; falta dono no portao-browser",
     "eval:bootorcamento": "mede o boot no Chromium por um proxy próprio; no runner do pr-fast a autorização do proxy estoura o prazo e nada é medido",
     "eval:grafite": "exige BASE de um servidor no ar; o censo atual é o eval:grafite-atual, que tem dono"
   },
@@ -28,11 +27,6 @@
     ]
   },
   "divida": {
-    "eval:launchrace": "recorta o main.js e quebrou quando ele mudou: settingsDaPartida is not defined",
-    "eval:menumusicreview": "recorta o main.js e quebrou quando ele mudou: moduleSequencingReady is not defined",
-    "eval:personagem-escolhido": "recorta o main.js e quebrou quando ele mudou: personagemTravado is not defined",
-    "eval:texture-quality-sampler": "recorta o main.js e quebrou quando ele mudou: menuBackdropWorld is not defined",
-    "eval:map-texture-upgrade": "o three falso da régua não tem ImageLoader",
     "eval:map-surface-upgrade": "referência congelada antes das reformas de mapa: 16 divergências em 18 mapas",
     "eval:corrego-contract": "1 de 39: fauna do Córrego sem collider",
     "eval:grafitelayout": "corrego, ferro_velho, piscina_treta e upa_24h mudaram e o grafite não foi reassado",

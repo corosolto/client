@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import vm from 'node:vm';
+import { codigoDaPagina } from '../tools/eval/lib/codigo-da-pagina.mjs';
 
 /* #1383: a queda do socket no meio do preload zera `mpSessao`; o roster tem que sair da sessão
    que o lançamento capturou, não do global. */
-const main = fs.readFileSync(new URL('../public/js/main.js', import.meta.url), 'utf8');
+const main = codigoDaPagina();
 const ini = main.indexOf('function rosterDoServidor(');
 const fim = main.indexOf('\n}\n', ini);
-assert.ok(ini > 0 && fim > ini, 'rosterDoServidor não encontrado no main.js');
+assert.ok(ini > 0 && fim > ini, 'rosterDoServidor não encontrado no código da página');
 
 test('roster usa a sessão capturada mesmo depois da queda', () => {
   const ctx = vm.createContext({ mpSessao: null, CHARACTERS: [{ id: 'a' }, { id: 'b' }] });
@@ -39,11 +39,11 @@ test('lançamento usa sua sessão após desconexão durante o preload', async ()
     telemetryGameContext: {}, clientUuid: () => 'partida', game: null,
     ladoOnline: (lado) => lado, resolvePlayerSide: (lado) => lado,
     currentEnemyFaction: 'B', currentMap: 'teste', matchMode: 'rounds', matchRounds: () => null, settings: { pinnedChars: [] },
-    _picks: noop, modoEfetivoAtual: () => 'rounds', stopMenuMusic: noop, show: noop,
+    _picks: noop, modoEfetivoAtual: () => 'rounds', menuMusica: { para: noop }, show: noop,
     testMode: true, loadingStage: { hide: noop }, dockLoadingCharacter: noop,
     document: { getElementById: () => null }, showLoading: noop, frase: () => '',
     MAPS: { teste: { name: 'Teste' } }, comMapaCarregado: () => preload,
-    sfxReady: Promise.resolve(),
+    sfxReady: Promise.resolve(), defineHora: noop,
   });
   vm.runInContext(`${main.slice(ini, fim + 2)}\n${main.slice(inicio, fimRoster)}\nreturn matchRoster;\n}`, ctx);
   const partida = vm.runInContext("_startGame(1, 'E', 'a', 'B', true)", ctx);

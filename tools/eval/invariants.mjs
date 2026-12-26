@@ -89,10 +89,10 @@ const GRUPOS_MAPAS = {
   'mapas-nucleo': ['loja_h', 'lajes', 'praca_poderes', 'piscina_treta', 'ferro_velho'],
   'mapas-comunidades': ['campomorro', 'mansao', 'escadao', 'quebrada', 'corrego'],
   'mapas-amazonia': ['amazonia', 'posto_treta', 'upa_24h', 'obras_prefeitura', 'atacadao_treta'],
-  'mapas-oeste': ['parque_treta', 'velho_oeste', 'operacao_flavio', 'penitenciaria'],
+  'mapas-oeste': ['parque_treta', 'velho_oeste', 'operacao_flavio', 'penitenciaria', 'praca_poderes_hd'],
   'mapas-invasao': ['invasao_javaporcos'],
   'mapas-rural': ['distrito_rural'],
-  'mapas-vila': ['vila_da_mata'],
+  'mapas-vila': ['vila_da_mata', 'lisboa_rossio'],
 };
 const FAMILIAS = ['fonte', 'vm', 'bots', 'bots-base', 'bots-duelo', 'bots-diagnostico', 'bots-mount', 'chars-mat', 'mapas', ...Object.keys(GRUPOS_MAPAS)];
 const mapasAgrupados = Object.values(GRUPOS_MAPAS).flat();
@@ -246,8 +246,10 @@ const SIMULACOES = {
   'pause': ['pause-check.mjs', {}, []],
   'mode': ['mode-check.mjs', {}, []],
   'hud': ['vmlab-hud-check.mjs', {}, ['--json']],
+  'vm-luz-mao': ['vm-luz-mao-check.mjs', {}, ['--mutantes'], 0],
   'vm-kick': ['vm-kick-sim.mjs', {}, ['--json']],
   'vm-presence': ['vm-presence-check.mjs', {}, ['--mutantes'], 60000],
+  'vm-kit': ['vm-kit-check.mjs', {}, ['--mutantes'], 0],
   'golden-barrel': ['golden-barrel-check.mjs', {}, ['--mutantes'], 0],
 };
 const MAP_JSON = join(ROOT, 'tools', 'eval', 'map_check.json');
@@ -1384,7 +1386,7 @@ bloco('vm', ['AUD1'], async () => {
   }
 });
 
-bloco('vm', ['AUD1A','AUD1B','AUD1C','AUD1C-CTL','AUD1D'], async () => {
+bloco('vm', ['AUD1A','AUD1B','AUD1C','AUD1C-CTL','AUD1D','AUD1E'], async () => {
   let audit;
   try {
     const r = await simular('authored-attach-check.mjs', {}, [], { timeout: 0, cwd: process.cwd(), caminho: join(ROOT, 'tools/eval/authored-attach-check.mjs') });
@@ -1432,6 +1434,11 @@ function aud1Classifica({ audit, execFalha }, rotuloFalha) {
   return { ok: audit.ok === true && !execFalha, checks };
 }
 {
+  const audit = aud1Classifica(await aud1Filho(join(ROOT, 'tools/eval/vm-retoque-check.mjs'), ['--mutantes']), 'execução da limpeza do viewmodel');
+  put('AUD1E', 'arma paga em 1P: sem letreiro, sem corpo branco e sem peça de recarga solta, no carregador e no pacote reais', audit.ok,
+    audit.checks.filter(c => !c.ok).map(c => c.name).join(' | ') || 'granadas, corpos, pente da tavor e clipe da carabina conferem, com os mutantes');
+}
+{
   const audit = aud1Classifica(await aud1Filho(join(ROOT, 'tools/eval/golden-barrel-check.mjs'), ['--mutantes']), 'execução da boca golden');
   put('AUD1D', 'AK golden: socket físico acompanha rig no consumidor real; factory, escopo e regressão do slab têm contraprova', audit.ok,
     audit.checks.filter(c => !c.ok).map(c => c.name).join(' | ') || 'contrato de coordenadas e quatro mutantes conferem; geometria GLB/render exigem QA real');
@@ -1464,6 +1471,16 @@ function aud1Classifica({ audit, execFalha }, rotuloFalha) {
     casos.every((s) => s.endsWith('ok')), casos.join(' · '));
 }
 }, { sims: ['authored-attach-check','authored-transition-check','authored-locomotion-check','golden-barrel','authored-game-ctx-check'] });
+
+bloco('vm', ['AUD1F'], async () => {
+  const caminho = join(ROOT, 'tools/eval/vm-kit-check.mjs');
+  const r = await simular(caminho, {}, ['--mutantes'], { timeout: 0, cwd: process.cwd(), caminho });
+  let audit = null;
+  try { audit = JSON.parse(String(r.stdout ?? r.erro?.stdout)); } catch { /* fica vermelho abaixo */ }
+  const ruins = [...(audit?.checks || []).filter((c) => !c.ok), ...(audit?.mutations || []).filter((m) => !m.detected)].map((c) => c.name);
+  put('AUD1F', 'arma paga sem textura em 1P: kit cobre o corpo, cabe na memória e entra pelo carregador real', audit?.ok === true && !r.erro,
+    ruins.join(' | ') || (audit ? 'tabela, malha, contato, shader e consumidor conferem, com os mutantes' : 'execução do kit falhou'));
+}, { sims: ['vm-kit'] });
 
 /* ── 2d. VM17 — O ADS ZERA O PITCH/YAW PRÓPRIOS DA ARMA ────────────────────────
    POR QUE ESTA INVARIANTE NASCEU JUNTO COM O PITCH: um crítico anterior provou que o ADS
@@ -2647,6 +2664,16 @@ bloco('vm', ['AUD1V'], async () => {
     report?.ok === true && !out.includes('__ERRO__'),
     report ? `${report.samples} verificações; ${report.failures} falhas` : out.slice(-300));
 }, { sims: ['vm-presence'] });
+
+bloco('vm', ['AUD1G'], async () => {
+  const caminho = join(ROOT, 'tools/eval/vm-luz-mao-check.mjs');
+  const r = await simular(caminho, {}, ['--mutantes'], { timeout: 0, cwd: process.cwd(), caminho });
+  let audit = null;
+  try { audit = JSON.parse(String(r.stdout ?? r.erro?.stdout)); } catch { /* fica vermelho abaixo */ }
+  const ruins = [...(audit?.checks || []).filter((c) => !c.ok), ...(audit?.mutations || []).filter((m) => !m.detected)].map((c) => c.name);
+  put('AUD1G', 'mão de 1P sem luz própria, com o mesmo fator em todo time, rig e qualidade, também na reserva',
+    audit?.ok === true && !r.erro, ruins.join(' | ') || (audit ? 'materiais reais conferem, com os mutantes' : 'execução da luz da mão falhou'));
+}, { sims: ['vm-luz-mao'] });
 
 // ── 10. INVARIANTES QUE EXIGEM PIXEL (marcadas, não rodadas aqui) ───────────
 // Regressões reportadas em 27/09: a validação de área útil do ADS e da MGX5

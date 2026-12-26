@@ -38,6 +38,7 @@ const FRAG = /* glsl */`
 uniform sampler2D uTex;
 uniform sampler2D tDepth;
 uniform float uDepthOn;
+uniform float uGanho;
 uniform float uFar;
 uniform vec2 uRes;
 uniform float uFadeDist;
@@ -53,7 +54,7 @@ void main() {
     float softDepth = clamp((vViewZ - sceneZ) / uFadeDist, 0.0, 1.0);
     a *= softDepth;
   }
-  gl_FragColor = vec4(tex.rgb, a);
+  gl_FragColor = vec4(tex.rgb * uGanho, a);
 }
 `;
 
@@ -85,7 +86,7 @@ export class GPUParticles {
       uScale: { value: 600 },
       uTex: { value: tex },
       tDepth: { value: null },
-      uDepthOn: { value: 0 },
+      uDepthOn: { value: 0 }, uGanho: { value: 1 },
       uFar: { value: 400 },
       uRes: { value: new THREE.Vector2(1, 1) },
       uFadeDist: { value: fadeDist },

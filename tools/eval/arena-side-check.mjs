@@ -215,7 +215,9 @@ async function prova() {
     g._kill(bot, g.player, 'FRAG');
     assert.equal(bot.alive, false, 'C: kill real não matou o bot');
     assert.equal(bot._switchTeam, inicial, 'C: morte não agendou conversão do bot');
-    g._switchTeam('id-que-nao-existe-no-elenco');
+    // quem troca é sorteado no lado novo: os vivos ficam de fora para a cláusula sempre medir o morto
+    const vivos = g.bots.filter((b) => b !== bot && !b._objectiveNpc); for (const b of vivos) b._objectiveNpc = true;
+    g._switchTeam('id-que-nao-existe-no-elenco'); for (const b of vivos) b._objectiveNpc = undefined;
     assert.equal(g.player.team, destino, 'C: M não usou o lado corrente');
     assert.equal(bot.team, inicial, 'C: bot não foi reassignado');
     assert.equal(bot.alive, true, 'C: M não reviveu o bot');

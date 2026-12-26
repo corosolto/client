@@ -12,9 +12,9 @@ export const LOOK = {
   },
 
   mansao: {   // Joá: sol de fim de tarde sobre o mar
-    sky: '/img/textures/sky_joa.webp',
-    horizonte: 0xe9c58c,   // look-horizonte.py sobre sky_joa.webp (banda 322-334 de 672)
-    zenite: 0x718ca2,
+    sky: '/img/textures/sky_mansao.webp', brilhoCeu: 2.4,
+    horizonte: 0x606366,
+    zenite: 0x323c4c,
     sol: { cor: 0xffefd8, i: 1.8, pos: [15, 30, -15] },
     hemi: { ceu: 0xf6f3ea, chao: 0x665c50, i: 1.02 },
     neblina: { d: 0.0068, solDir: [30, 32, 24], forca: 0.94 },
@@ -41,9 +41,9 @@ export const LOOK = {
     grade: { exposicao: 1.42, piso: 0.0054, expAces: 1.52 },
   },
   campomorro: {   // várzea do RJ: azul aberto, terra quente
-    sky: '/img/textures/sky_rj.webp',
-    horizonte: 0xb9daee,
-    zenite: 0xa5cae9,
+    sky: '/img/textures/sky_morro.webp', brilhoCeu: 2.4,
+    horizonte: 0x6c6f7b,
+    zenite: 0x898e9e,
     sol: { cor: 0xffd9a8, i: 1.65, pos: [30, 42, 10] },
     hemi: { ceu: 0xeaf2f6, chao: 0x67584a, i: 1.16 },
     neblina: { d: 0.0082, solDir: [28, 38, 18], forca: 0.84 },
@@ -69,6 +69,34 @@ export const LOOK = {
     grade: { exposicao: 1.42, piso: 0.0050, expAces: 1.52 },
   },
 
+  praca_poderes_hd: {   // Brasília às 9 h na seca: sol a nascente, céu lavado no horizonte, pedra clara devolvendo luz
+    sky: '/img/textures/sky_brasilia_hd_manha.webp',
+    assado: true, forcaCeu: 2.5,         // o panorama guarda luz da cena, não cor de tela: passa de 1 no horizonte e nas nuvens
+    limiarBrilho: 3.2,     // mármore no sol passa de 1 aqui; com o limiar comum o prédio inteiro ganha halo
+    franja: 0,             // caixilho e grade finos contra o céu viravam risco vermelho e azul
+    grao: 0.012,           // o grão cheio do filme lia como ruído no céu e no mármore lisos
+    zenite: 0x1c2e57,
+    horizonte: 0x7a7864,   // look-horizonte.py sobre sky_brasilia_hd_manha.webp (banda 1010-1022 de 2048)
+    sol: { cor: 0xffeed8, i: 5.6, pos: [120, 95, -45] },
+    hemi: { ceu: 0xb7ac88, chao: 0xfff6ec, i: 0.34 },
+    neblina: { d: 0.0006, solDir: [120, 95, -45], forca: 0.05 },
+    rebote: '#23211d',     // a calçada no sol devolve mais luz do que o chão pintado no panorama
+    grade: { exposicao: 1.5, piso: 0.0042, expAces: 1.58 },
+  },
+
+  lisboa_rossio: {   // Rossio às 16 h: sol de sudoeste na fachada do teatro, calçada clara devolvendo luz
+    sky: '/img/textures/sky_lisboa_rossio.webp',
+    assado: true, forcaCeu: 2.2,
+    limiarBrilho: 3.2,
+    franja: 0,
+    zenite: 0x1d2f59,
+    horizonte: 0x787763,   // look-horizonte.py sobre sky_lisboa_rossio.webp (banda 1010-1022 de 2048)
+    sol: { cor: 0xffe3bf, i: 5.4, pos: [-57.7, 101.2, 123.8] },
+    hemi: { ceu: 0xdcdcdc, chao: 0xf0dcb8, i: 1.45 },
+    neblina: { d: 0.0012, solDir: [-57.7, 101.2, 123.8], forca: 0.12 },
+    grade: { exposicao: 1.35, piso: 0.0042, expAces: 1.45 },
+  },
+
   penitenciaria: {   // fim de tarde de presídio: azul-chumbo, glow de vapor de sódio; os holofotes quentes carregam a cena
     sky: '/img/textures/sky_penitenciaria.webp',
     horizonte: 0x567186,   // look-horizonte.py sobre sky_penitenciaria.webp (banda 498-510 de 1024)
@@ -82,3 +110,35 @@ export const LOOK = {
     grade: { exposicao: 2.60, piso: 0.0085, expAces: 2.80 },
   },
 };
+
+/* Outras horas do mesmo mapa. `abrigo`: quanto sobra, debaixo de teto, da claridade da manhã. */
+const HORAS = {
+  praca_poderes_hd: {
+    manha: LOOK.praca_poderes_hd,
+    tarde: {
+      sky: '/img/textures/sky_brasilia_hd_tarde.webp', assado: true, forcaCeu: 4, limiarBrilho: 3.2, franja: 0, grao: 0.012, abrigo: 0.8, frioNoVidro: 0.75, rebote: '#372c22',
+      zenite: 0x191f38, horizonte: 0x5b3e2f,
+      sol: { cor: 0xffc981, i: 8.6, pos: [-120, 42, -28] },
+      hemi: { ceu: 0xfcf8fe, chao: 0xffe2cc, i: 0.264 },
+      neblina: { d: 0.0008, solDir: [-120, 42, -28], forca: 0.35 },
+      grade: { exposicao: 1.5, piso: 0.0042, expAces: 1.58 },
+    },
+    noite: {
+      sky: '/img/textures/sky_brasilia_hd_noite.webp', assado: true, forcaCeu: 0.8, limiarBrilho: 0.5, franja: 0, grao: 0.012, abrigo: 0.42, eletrica: true, cinza: 0.85,
+      zenite: 0x1b1e36, horizonte: 0x2a2832,
+      sol: { cor: 0xa3bcff, i: 0.6, pos: [-110, 113, -12] },
+      hemi: { ceu: 0xd0dffc, chao: 0x90afff, i: 0.113 },
+      neblina: { d: 0.0013, solDir: [-110, 113, -12], forca: 0.2 },
+      grade: { exposicao: 1.5, piso: 0.0042, expAces: 1.58 },
+    },
+  },
+};
+export const horasDoMapa = (mapId) => Object.keys(HORAS[mapId] || {});
+
+/* A sala inteira vê o mesmo céu: a hora sai da semente que o servidor manda no começo da partida. */
+export function defineHora(mapId, semente = 0, pedida = '') {
+  const nomes = horasDoMapa(mapId); if (!nomes.length) return null;
+  const hora = nomes.includes(pedida) ? pedida : nomes[Math.abs(semente | 0) % nomes.length];
+  LOOK[mapId] = HORAS[mapId][hora];
+  return hora;
+}

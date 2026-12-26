@@ -158,6 +158,7 @@ function tique() {
   atualizarRetratos(g);
   const sumiu = inicioAoVivo != null && g.time - inicioAoVivo > DICA_MIRA_S;
   document.querySelector('.tp-toque-mira-dica')?.toggleAttribute('data-sumiu', sumiu);
+  $('hud-top')?.toggleAttribute('data-tp-quieto', sumiu);
   atualizarCamera(g);
   atualizarAbates();
   const arma = g.player?.weapon;
@@ -398,12 +399,15 @@ function observarToque() {
   new MutationObserver(decorar).observe(document.body, { childList: true });
   decorar();
 }
+const desenho = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const DESENHO = {
+  atira: desenho('<path d="M9 21V9c0-3 1.500-5 3-7 1.500 2 3 4 3 7v12zM9 17h6"/>'),
+  pula: desenho('<path d="M6 12l6-6 6 6M6 19l6-6 6 6"/>'),
+  camera: desenho('<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/>'),
+  ping: desenho('<path d="M12 21c4-5 6-8 6-11a6 6 0 0 0-12 0c0 3 2 6 6 11z"/><circle cx="12" cy="10" r="2"/>'),
+};
 function montarToque(raiz) {
   raiz.dataset.tp = '1';
-  const rotular = (sel, txt) => { const b = raiz.querySelector(sel); if (b) b.prepend(el('span', 'tp-toque-rotulo', txt)); };
-  rotular('.touch-ads', tr('MIRA'));
-  rotular('.touch-reload', 'R');
-  rotular('.touch-crouch', tr('AGACHA'));
   const botao = (cls, txt, rotulo, inicio, fim) => {
     const b = el('button', `tp-toque ${cls}`, txt);
     b.type = 'button';
@@ -425,14 +429,13 @@ function montarToque(raiz) {
   const atira = raiz.querySelector('.touch-fire');
   if (atira) {
     atira.classList.add('tp-toque', 'tp-toque-atira');
-    atira.textContent = tr('ATIRA');
+    atira.innerHTML = DESENHO.atira;
     atira.setAttribute('aria-label', tr('Atirar'));
   }
-  botao('tp-toque-pula', tr('PULA'), tr('Pular'), (g) => { g.keys.Space = true; }, (g) => { g.keys.Space = false; });
+  botao('tp-toque-pula', '', tr('Pular'), (g) => { g.keys.Space = true; }, (g) => { g.keys.Space = false; });
   botao('tp-toque-camera', '', tr('Alternar câmera'), (g) => g._toggleCamView());
-  raiz.querySelector('.tp-toque-camera').innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg>';
-  botao('tp-toque-ping', 'PING', 'Ping', () => marcarPing());
+  botao('tp-toque-ping', '', 'Ping', () => marcarPing());
   botao('tp-toque-placar', '', tr('Placar'), (g) => g._showScoreboard?.(!!g.el?.scoreboard?.classList.contains('hidden')));
-  raiz.querySelector('.tp-toque-placar').innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
+  for (const nome of ['pula', 'camera', 'ping']) raiz.querySelector(`.tp-toque-${nome}`).innerHTML = DESENHO[nome];
   raiz.append(el('span', 'tp-toque-mira-dica', tr('ARRASTE AQUI PRA MIRAR')));
 }

@@ -33,6 +33,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { codigoDaPagina } from './lib/codigo-da-pagina.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
@@ -160,7 +161,7 @@ if (typeof NetClient === 'function') {
   cobra(false, 'P3 · net.js exporta NetClient', 'export não encontrado');
 }
 
-const main = fs.readFileSync(path.join(ROOT, 'public/js/main.js'), 'utf8');
+const main = codigoDaPagina();
 cobra(/versao_incompativel/.test(main) && /outra vers[ãa]o do jogo/i.test(main),
   'P4 · a UI tem mensagem própria para versão incompatível');
 

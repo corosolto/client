@@ -11,6 +11,8 @@ import { fileURLToPath } from 'node:url';
 import { portaInterna } from '../tools/eval/lib/porta-interna.mjs';
 import { subirServe } from '../tools/eval/lib/serve-eval.mjs';
 
+/* Folga para o processo nascer numa máquina ocupada; o que o teste mede tem prazo próprio. */
+const PRAZO_SUBIR_MS = 20_000;
 const fixture = (nome) => fileURLToPath(new URL(`./fixtures/serve-eval/${nome}`, import.meta.url));
 const portaLivre = () => new Promise((resolve) => {
   const s = net.createServer();
@@ -79,24 +81,36 @@ test('saída antes de pronto conserva código e stderr sem reter listener', asyn
   assert.equal(process.listenerCount('exit'), listeners);
 });
 
-test('prazo único interrompe HTTP pendente e encerra o filho', async () => {
-  const dir = await mkdtemp(join(tmpdir(), 'serve-prazo-'));
-  const pidFile = join(dir, 'pid');
-  const porta = await portaLivre();
+/* Se o prazo vence antes de o filho nascer, não há o que medir: repete com um prazo maior. */
+async function venceOPrazo(env) {
   const helper = new URL('../tools/eval/lib/serve-eval.mjs', import.meta.url).href;
-  const code = `import { subirServe } from ${JSON.stringify(helper)}; try { await subirServe(${porta}, {script:${JSON.stringify(fixture('filho-dono.mjs'))}}); process.exitCode=2; } catch(e) { console.error(e.message); process.exitCode=1; }`;
-  const child = spawn(process.execPath, ['--input-type=module', '-e', code], { env: { ...process.env, EVAL_BOOT_TIMEOUT_MS: '500', FILHO_SEM_RESPOSTA: '1', FILHO_PID_FILE: pidFile }, stdio: ['ignore', 'pipe', 'pipe'] });
-  let stderr = '';
-  child.stderr.on('data', chunk => { stderr += chunk; });
-  const timer = setTimeout(() => child.kill('SIGKILL'), 5000);
-  try {
-    const result = await new Promise(resolve => child.once('close', (status, signal) => resolve({ status, signal })));
-    assert.deepEqual(result, { status: 1, signal: null }, stderr);
-    assert.match(stderr, /prazo EVAL_BOOT_TIMEOUT_MS=500/);
-    const pid = Number(await readFile(pidFile, 'utf8'));
-    assert.throws(() => process.kill(pid, 0), { code: 'ESRCH' });
-  } finally { clearTimeout(timer); await rm(dir, { recursive: true, force: true }); }
-});
+  for (const prazo of [500, 4000, 16000]) {
+    const dir = await mkdtemp(join(tmpdir(), 'serve-prazo-'));
+    const pidFile = join(dir, 'pid');
+    const code = `import { subirServe } from ${JSON.stringify(helper)}; try { await subirServe(${await portaLivre()}, {script:${JSON.stringify(fixture('filho-dono.mjs'))}}); process.exitCode=2; } catch(e) { console.error(e.message); process.exitCode=1; }`;
+    const child = spawn(process.execPath, ['--input-type=module', '-e', code], { env: { ...process.env, EVAL_BOOT_TIMEOUT_MS: String(prazo), FILHO_SEM_RESPOSTA: '1', FILHO_PID_FILE: pidFile, ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
+    let stderr = '', pid = 0;
+    child.stderr.on('data', chunk => { stderr += chunk; });
+    const limite = setTimeout(() => child.kill('SIGKILL'), prazo + PRAZO_SUBIR_MS);
+    try {
+      const result = await new Promise(resolve => child.once('close', (status, signal) => resolve({ status, signal })));
+      assert.deepEqual(result, { status: 1, signal: null }, stderr);
+      assert.match(stderr, new RegExp(`prazo EVAL_BOOT_TIMEOUT_MS=${prazo}`));
+      pid = Number(await readFile(pidFile, 'utf8').catch(e => { if (e.code !== 'ENOENT') throw e; return 0; }));
+      if (!pid) continue;
+      assert.throws(() => process.kill(pid, 0), { code: 'ESRCH' });
+      return;
+    } finally {
+      clearTimeout(limite);
+      child.kill('SIGKILL');
+      if (pid) { try { process.kill(pid, 'SIGKILL'); } catch (e) { if (e.code !== 'ESRCH') throw e; } }
+      await rm(dir, { recursive: true, force: true });
+    }
+  }
+  assert.fail('o filho não nasceu nem com 16 s de prazo');
+}
+
+test('prazo único interrompe HTTP pendente e encerra o filho', () => venceOPrazo());
 
 test('saída da régua encerra o servidor que ela iniciou', async () => {
   const porta = await portaLivre();
@@ -157,28 +171,7 @@ for (const caminho of ['tools/eval/lib/vm-palco.mjs', 'tools/eval/vm-attach-fall
   });
 }
 
-test('prazo também encerra filho que ignora SIGTERM', async () => {
-  const dir = await mkdtemp(join(tmpdir(), 'serve-term-'));
-  const pidFile = join(dir, 'pid');
-  const helper = new URL('../tools/eval/lib/serve-eval.mjs', import.meta.url).href;
-  const code = `import { subirServe } from ${JSON.stringify(helper)}; try { await subirServe(${await portaLivre()}, {script:${JSON.stringify(fixture('filho-dono.mjs'))}}); process.exitCode=2; } catch(e) { console.error(e.message); process.exitCode=1; }`;
-  const child = spawn(process.execPath, ['--input-type=module', '-e', code], { env: { ...process.env, EVAL_BOOT_TIMEOUT_MS: '500', FILHO_SEM_RESPOSTA: '1', FILHO_IGNORA_TERM: '1', FILHO_PID_FILE: pidFile }, stdio: ['ignore', 'pipe', 'pipe'] });
-  let stderr = '';
-  child.stderr.on('data', chunk => { stderr += chunk; });
-  const limite = setTimeout(() => child.kill('SIGKILL'), 5000);
-  try {
-    const result = await new Promise(resolve => child.once('close', (status, signal) => resolve({ status, signal })));
-    assert.deepEqual(result, { status: 1, signal: null }, stderr);
-    assert.match(stderr, /prazo EVAL_BOOT_TIMEOUT_MS=500/);
-    const pid = Number(await readFile(pidFile, 'utf8'));
-    assert.throws(() => process.kill(pid, 0), { code: 'ESRCH' });
-  } finally {
-    clearTimeout(limite);
-    child.kill('SIGKILL');
-    try { process.kill(Number(await readFile(pidFile, 'utf8')), 'SIGKILL'); } catch (e) { if (!['ENOENT', 'ESRCH'].includes(e.code)) throw e; }
-    await rm(dir, { recursive: true, force: true });
-  }
-});
+test('prazo também encerra filho que ignora SIGTERM', () => venceOPrazo({ FILHO_IGNORA_TERM: '1' }));
 
 for (const sinal of ['SIGTERM', 'SIGINT']) {
   test(`${sinal} no pai não deixa o servidor filho vivo`, async () => {
@@ -193,7 +186,7 @@ for (const sinal of ['SIGTERM', 'SIGINT']) {
       pai.once('error', reject);
     });
     const fechado = new Promise(resolve => pai.once('close', (status, signal) => resolve({ status, signal })));
-    const limite = setTimeout(() => pai.kill('SIGKILL'), 5000);
+    const limite = setTimeout(() => pai.kill('SIGKILL'), PRAZO_SUBIR_MS);
     try {
       pid = await Promise.race([pronto, fechado.then(() => { throw new Error(`pai terminou antes do anúncio: ${stderr}`); })]);
       pai.kill(sinal);
@@ -234,7 +227,7 @@ for (const ordem of ['antes', 'depois']) {
       pai.once('error', reject);
     });
     const fechado = new Promise(resolve => pai.once('close', (status, signal) => resolve({ status, signal })));
-    const limite = setTimeout(() => pai.kill('SIGKILL'), 5000);
+    const limite = setTimeout(() => pai.kill('SIGKILL'), PRAZO_SUBIR_MS);
     try {
       pid = await Promise.race([pronto, fechado.then(() => { throw new Error('pai terminou antes de pronto: ' + stderr); })]);
       pai.kill('SIGTERM');
@@ -271,9 +264,9 @@ for (const sinal of ['SIGTERM', 'SIGINT', 'SIGKILL']) {
     pai.stdout.resume();
     pai.stderr.on('data', chunk => { stderr += chunk; });
     const fechado = new Promise(resolve => pai.once('close', (status, signal) => resolve({ status, signal })));
-    const limite = setTimeout(() => pai.kill('SIGKILL'), 6000);
+    const limite = setTimeout(() => pai.kill('SIGKILL'), PRAZO_SUBIR_MS + 6000);
     try {
-      const fim = Date.now() + 3000;
+      const fim = Date.now() + PRAZO_SUBIR_MS;
       for (;;) {
         try { await readFile(workerFile); break; }
         catch (e) { if (e.code !== 'ENOENT' || Date.now() > fim) throw e; await new Promise(resolve => setTimeout(resolve, 10)); }
@@ -298,6 +291,35 @@ for (const sinal of ['SIGTERM', 'SIGINT', 'SIGKILL']) {
       }
       await fechado;
       await rm(dir, { recursive: true, force: true });
+    }
+  });
+}
+
+/* O servidor real abre um `workerd`. Encerrar só o servidor deixava esse neto vivo: 514 deles em um Mac em 24/12/2026. */
+for (const [fim, encerra] of [
+  ['kill seguido de process.exit', 'servidor.kill(); process.exit(0);'],
+  ['process.exit sem kill', 'process.exit(0);'],
+  ['SIGKILL na régua', "process.kill(process.pid, 'SIGKILL');"],
+]) {
+  test(`o processo aberto pelo servidor morre com ele: ${fim}`, async () => {
+    const pasta = await mkdtemp(join(tmpdir(), 'serve-neto-'));
+    const arquivo = join(pasta, 'neto');
+    const porta = await portaLivre();
+    const modulo = new URL('../tools/eval/lib/serve-eval.mjs', import.meta.url).href;
+    const codigo = `const { subirServe } = await import(${JSON.stringify(modulo)});
+      const servidor = await subirServe(${porta}, { script: ${JSON.stringify(fixture('filho-dono.mjs'))} }); ${encerra}`;
+    let neto = 0;
+    try {
+      const regua = spawn(process.execPath, ['--input-type=module', '-e', codigo], { env: { ...process.env, FILHO_NETO_FILE: arquivo }, stdio: 'ignore' });
+      await new Promise((resolve) => regua.once('exit', resolve));
+      neto = Number(await readFile(arquivo, 'utf8'));
+      assert.ok(neto > 0, 'a fixture precisa ter aberto o neto');
+      const vivo = () => { try { process.kill(neto, 0); return true; } catch { return false; } };
+      for (let i = 0; i < 60 && vivo(); i++) await new Promise((r) => setTimeout(r, 50));
+      assert.equal(vivo(), false, 'o neto continuou vivo depois da régua');
+    } finally {
+      if (neto) { try { process.kill(neto, 'SIGKILL'); } catch (e) { if (e.code !== 'ESRCH') throw e; } }
+      await rm(pasta, { recursive: true, force: true });
     }
   });
 }

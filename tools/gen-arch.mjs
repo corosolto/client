@@ -38,14 +38,14 @@ const END = '<!-- END:GERADO -->';
    Ao mover/renomear um método, atualize aqui — o script avisa se um símbolo sumir. */
 const FRENTES = {
   'ARMAS / VIEWMODEL': {
-    arquivos: ['public/js/vmattach.js', 'public/js/springs.js', 'public/js/weapons.js', 'public/js/fparms.js', 'public/js/handik.js', 'public/js/recoil.js', 'public/js/vmlab.js'],
+    arquivos: ['public/js/vmattach.js', 'public/js/springs.js', 'public/js/weapons.js', 'public/js/fparms.js', 'public/js/handik.js', 'public/js/recoil.js', 'public/js/vmlab.js', 'public/js/efeitos.js'],
     simbolos: ['_buildViewModels', '_vmFrame', '_applyVmVisibility',
       '_switchWeapon', '_startReload', '_scope', '_zoomFov', '_tryShoot', '_fireHitscan', '_meleeHit',
       '_muzzleWorld', '_flash', '_tracer', '_ejectCasing', '_shotRecoil', '_installRecoil'],
     consts: ['STATIC_CLASS', 'VM_FOV_DEFAULT', 'VM_OFF', 'VM_KNOB', 'GUNFEEL'],   // WEAPONS extraído p/ data/weapons.js (#305); REC_DEG movido p/ recoil.js (indexado por arquivo)
   },
   'BOTS / JOGABILIDADE': {
-    arquivos: ['public/js/bots.js', 'public/js/bot-cerebro.js', 'public/js/bot-rota.js', 'public/js/bot-tiro.js', 'public/js/bot-regras.js'],
+    arquivos: ['public/js/bots.js', 'public/js/bot-cerebro.js', 'public/js/bot-rota.js', 'public/js/bot-tiro.js', 'public/js/bot-regras.js', 'public/js/movimento.js'],
     simbolos: ['_losClear', '_damage', '_kill', '_updatePlayer', '_collide'],
     consts: ['PLAYER_SPEED'],
   },
@@ -56,7 +56,7 @@ const FRENTES = {
     consts: [],
   },
   'GRÁFICOS / FX': {
-    arquivos: ['public/js/bloom.js', 'public/js/textures.js', 'public/js/vao.js', 'public/js/stylize.js', 'public/js/gpuparticles.js'],
+    arquivos: ['public/js/bloom.js', 'public/js/textures.js', 'public/js/vao.js', 'public/js/stylize.js', 'public/js/gpuparticles.js', 'public/js/efeitos.js'],
     simbolos: ['_updateFx', '_puff', '_makePuffTexture', '_makeFlashTex', '_makeFlashCoreTex', '_applyQuality'],
     consts: [],
   },

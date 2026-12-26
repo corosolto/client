@@ -1,6 +1,7 @@
 // POSTO DA TRETA — posto de gasolina na beira de rodovia. Mesmo contrato build(scene,T) dos outros mapas.
 // Colisão só AABB (sem colisor girado — BUG-21); marquise/beirais collide:false, pilar/bomba/carro colidem.
 import * as THREE from 'three';
+import { setCeuHdri } from './map_sky.js';
 import { soilSurface } from './map_surface_finish.js';
 import { aplicaSombraSol } from './mapquality.js';
 import { placeProp } from './mapprops.js';
@@ -84,7 +85,7 @@ export function buildPosto(scene, T) {
   const root = new THREE.Group();
   scene.add(root);
 
-  const lam = (opts) => new THREE.MeshLambertMaterial(opts);
+  const lam = (opts) => new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0, ...opts });
   const tex = (k, fallback) => (T && T[k]) ? { map: T[k] } : { color: fallback };
   const MAT = {
     asfalto: lam(tex('asphalt', 0x2b2e33)),
@@ -94,12 +95,12 @@ export function buildPosto(scene, T) {
     lojaBanda: lam({ color: 0xad5946 }),
     marquise: lam(tex('concrete', 0xd7dbe0)),
     marquiseBaixo: lam(tex('concrete', 0xb8bdc4)),
-    fascia: lam({ color: 0xb95d49 }),
-    bomba: lam({ color: 0xb95848 }),
+    fascia: lam({ color: 0xb95d49, roughness: 0.4 }),
+    bomba: lam({ color: 0xb95848, roughness: 0.35 }),
     bombaTopo: lam({ color: 0x1b1d21 }),
-    aco: lam({ color: 0x8a9096 }),
+    aco: lam({ color: 0x8a9096, roughness: 0.38, metalness: 0.75 }),
     grama: lam({ map: soilSurface(1, 1, true) }),
-    vidro: lam({ color: 0x9fd0e6, transparent: true, opacity: 0.5 }),
+    vidro: lam({ color: 0x9fd0e6, transparent: true, opacity: 0.5, roughness: 0.08 }),
   };
 
   // addBox: empurra AABB + occluder por padrão (collide:false pula os dois)
@@ -133,13 +134,12 @@ export function buildPosto(scene, T) {
   }
 
   /* ---------------- chão: asfalto + pátio de concreto + gramados ---------------- */
-  scene.background = new THREE.Color(0xf1b063);   // céu de fim de tarde (laranja)
-  scene.fog = new THREE.Fog(0xe6a35a, 60, 150);
+  setCeuHdri(scene, T, 'posto', new THREE.Fog(0xe6a35a, 60, 150));
   addFloor(HALF_X * 2, HALF_Z * 2, MAT.asfalto, 0, 0, 0.01);
   addFloor(34, 30, MAT.apron, 2, 0, 0.03);                              // pátio de concreto (acima do asfalto: sem z-fight)
   for (const sx of [-1, 1]) addFloor(6, HALF_Z * 2, MAT.grama, sx * 25, 0, 0.02);   // gramado das bordas
   // manchas de óleo no pátio + faixas de vaga (decoração, sem colisão)
-  const oleo = lam({ color: 0x3a3d42, transparent: true, opacity: 0.5 });
+  const oleo = lam({ color: 0x3a3d42, transparent: true, opacity: 0.5, roughness: 0.08 });
   for (const [ox, oz, r] of [[-6, -7, 1.4], [12, 6, 1.1], [8, -10, 1.3], [-2, 9, 1.0], [4, 12, 1.2]]) {
     const s = new THREE.Mesh(new THREE.CircleGeometry(r, 16), oleo);
     s.rotation.x = -Math.PI / 2; s.position.set(ox, 0.035, oz); root.add(s);
@@ -237,7 +237,7 @@ export function buildPosto(scene, T) {
     addBox(LD + 0.6, 0.45, 28, MAT.marquise, LX, LH, 0, { collide: false });
     addBox(LD + 0.9, 0.55, 28.4, MAT.lojaBanda, LX, LH - 0.5, 0, { collide: false });
     // letreiro "POSTO DA TRETA" no topo da fachada (canvas com aspecto casado = não corta)
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(11, 2.4), new THREE.MeshLambertMaterial({ map: signTex('#111417', '#ffd23f', 'POSTO DA TRETA', 'CONVENIÊNCIA 24H', 792, 172) }));
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(11, 2.4), lam({ map: signTex('#111417', '#ffd23f', 'POSTO DA TRETA', 'CONVENIÊNCIA 24H', 792, 172) }));
     sign.position.set(LOJA_FACE + 0.5, 4.2, 0); sign.rotation.y = Math.PI / 2; root.add(sign);
   }
 
@@ -390,7 +390,7 @@ export function buildPosto(scene, T) {
     addBox(0.5, 0.05, 0.5, lam({ color: 0xded4c0 }), cx, 0.02, cz, { collide: false, cast: false });
   }
   // tambores de óleo (procedural) encostados na loja
-  const drumMat = lam({ color: 0x2e6f9e });
+  const drumMat = lam({ color: 0x2e6f9e, roughness: 0.45, metalness: 0.3 });
   for (const sz of [-1, 1]) for (const d of [-0.5, 0.5]) {
     const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.9, 12), drumMat);
     drum.position.set(-15.5 + d * 0.75, 0.45, sz * 10.5); drum.castShadow = true; root.add(drum);
@@ -478,8 +478,8 @@ export function buildPosto(scene, T) {
   const signMesh = (w, h, tx2, x, y, z, ry) => {
     const g = new THREE.Group();
     const geo = new THREE.PlaneGeometry(w, h);
-    const front = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tx2 })); front.position.z = 0.02;
-    const back = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tx2 })); back.position.z = -0.02; back.rotation.y = Math.PI;
+    const front = new THREE.Mesh(geo, lam({ map: tx2 })); front.position.z = 0.02;
+    const back = new THREE.Mesh(geo, lam({ map: tx2 })); back.position.z = -0.02; back.rotation.y = Math.PI;
     g.add(front, back); g.position.set(x, y, z); g.rotation.y = ry; root.add(g); return g;
   };
   {
@@ -490,7 +490,7 @@ export function buildPosto(scene, T) {
     addBox(0.4, CY + BH / 2 + 0.3, 0.4, MAT.aco, tx, 0, tz);                  // mastro FINO (atrás do painel), sobe até o topo do board
     addBox(BD, BH, BW, MAT.bombaTopo, tx, CY - BH / 2, tz, { collide: false }); // board (moldura) centrado em CY — mesmo centro do painel
     const preco = priceTex();
-    const face = (fx, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(4.0, 5.2), new THREE.MeshLambertMaterial({ map: preco })); m.position.set(tx + fx, CY, tz); m.rotation.y = ry; root.add(m); };
+    const face = (fx, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(4.0, 5.2), lam({ map: preco })); m.position.set(tx + fx, CY, tz); m.rotation.y = ry; root.add(m); };
     face(-(BD / 2 + 0.03), -Math.PI / 2);   // face pátio (-x): painel FICA na frente do mastro
     face(BD / 2 + 0.03, Math.PI / 2);        // face rodovia (+x)
   }
@@ -518,7 +518,7 @@ export function buildPosto(scene, T) {
        à distância. Arquivo distinto do bake — nome canônico reserva no graffiti_pass. */
     const ARQUIVO = '6f2bbbe03a6c5a16af15fe12ebea0d6c.jpg';
     const pi = (T && T.posterFiles) ? T.posterFiles.indexOf(ARQUIVO) : -1;
-    const board = new THREE.MeshLambertMaterial(pi >= 0 && imgs.length
+    const board = lam(pi >= 0 && imgs.length
       ? { map: imgs[pi], side: THREE.DoubleSide }
       : { map: signTex('#111417', '#e03c3c', 'TRETA SUPREMA', 'ABASTECE E VAZA'), side: THREE.DoubleSide });
     const A = pi >= 0 && imgs.length ? (asp[pi] || 0.7) : 2.2;
@@ -570,7 +570,7 @@ export function buildPosto(scene, T) {
   }
 
   /* ---------------- ARMAS NO CHÃO (pickups, simétrico) ---------------- */
-  const GM = { black: lam({ color: 0x1b1d21 }), steel: lam({ color: 0x9aa0a6 }), wood: lam({ color: 0x7a5326 }), tan: lam({ color: 0xb39a63 }), green: lam({ color: 0x16432a }) };
+  const GM = { black: lam({ color: 0x1b1d21 }), steel: lam({ color: 0x9aa0a6, roughness: 0.38, metalness: 0.75 }), wood: lam({ color: 0x7a5326 }), tan: lam({ color: 0xb39a63 }), green: lam({ color: 0x16432a }) };
   const gbox = (w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); return m; };
   const gcyl = (r, len, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 8), mat); m.rotation.x = Math.PI / 2; m.position.set(x, y, z); return m; };
   function buildGun(kind, x, z, yaw) {

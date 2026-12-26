@@ -1,4 +1,4 @@
-/* A oclusão de ambiente (SSAO) não desenha por cima da fumaça da granada.
+/* A luz de tela (oclusão, sombra de contato, sol na poeira e reflexo) não desenha por cima da fumaça da granada.
    Dono, 24/12/2026: "a smoke fica quadriculada no jogo". Com `depthWrite` ligado os 24 sprites entravam no
    depth como quadrados e o AO escurecia a borda de cada um; sem ele, o AO do muro e do chão de trás aparecia
    na nuvem (o "dá pra ver através" de 15/11/2026). O AO agora perde força onde a fumaça cobre.
@@ -10,7 +10,7 @@
    Mutantes de textura (bola-lisa -> FAO4, veu -> FAO5) rodam na mesma página, em toda execução.
      FAO6  os quatro quadros saem na mesma resolução. Em máquina lenta da CI a escada adaptativa descia um degrau no meio:
            960x640 virava 816x544, metade da tela "mudava" e o escreve-depth passava batido (2 de 9 execuções em 24/12/2026)
-   Mutantes: --mutante=ao-atravessa -> FAO1, --mutante=escreve-depth -> FAO3 e --mutante=degrau-no-meio -> FAO6.
+   Mutantes: --mutante=ao-atravessa -> FAO1, --mutante=escreve-depth e --mutante=halo -> FAO3, --mutante=degrau-no-meio -> FAO6.
    USO: npm run eval:fumaca-ao */
 import { execSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
@@ -21,9 +21,10 @@ import { subirServe } from './lib/serve-eval.mjs';
 const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
 const TROCAS = {
   '': null,
-  'escreve-depth': ['FAO3', /\/js\/game\.js/, '- 0.7, transparent: true, opacity: 0, depthWrite: false', '- 0.7, transparent: true, opacity: 0, depthWrite: true'],
+  'escreve-depth': ['FAO3', /\/js\/granadas\.js/, '- 0.7, transparent: true, opacity: 0, depthWrite: false', '- 0.7, transparent: true, opacity: 0, depthWrite: true'],
   'degrau-no-meio': ['FAO6'],
-  'ao-atravessa': ['FAO1', /\/js\/bloom\.js/, 'u.uFumacaOp.value[i] = s ? s.op : 0;', 'u.uFumacaOp.value[i] = 0;'],
+  'ao-atravessa': ['FAO1', /\/js\/luz-de-tela\.js/, 'm.uFumacaOp.value[i] = n ? n.op : 0;', 'm.uFumacaOp.value[i] = 0;'],
+  halo: ['FAO3', /\/js\/luz-de-tela\.js/, 'n.radius * 0.82', 'n.radius'],
 };
 if (!(MUT in TROCAS)) { console.error(`mutante desconhecido: ${MUT}`); process.exit(2); }
 
@@ -57,7 +58,8 @@ try {
       await r.fulfill({ response: res, body: corpo.replace(antes, depois) });
     });
   }
-  await page.goto(`${BASE}/?ui=v3&debug=1&auto=E,esquerdomacho&map=praca_poderes&lang=pt&ao=1&adaptativa=0`, { waitUntil: 'commit', timeout: 120000 });
+  // cada quadro é medido sozinho: o acumulado e o olho trariam para ele a imagem do estado anterior
+  await page.goto(`${BASE}/?ui=v3&debug=1&auto=E,esquerdomacho&map=praca_poderes&lang=pt&ao=1&adaptativa=0&olho=0&taa=0&lt=parado:1`, { waitUntil: 'commit', timeout: 120000 });
   await page.waitForFunction(() => window.__game?.state === 'live', null, { timeout: 180000 });
   /* Nuvem semeada a 7 m do jogador, partida parada no quadro em que ela já abriu. */
   const recorte = await page.evaluate(async () => {
@@ -91,8 +93,10 @@ try {
     return sharp(png).removeAlpha().greyscale().resize(L, A, { fit: 'fill', kernel: 'cubic' }).raw().toBuffer();
   };
   const comTudo = await quadro(true, true), semAo = await quadro(false, true);
-  if (MUT === 'degrau-no-meio') await page.evaluate(() => window.__escada.aplicaDegrau(1));
+  if (MUT === 'degrau-no-meio') await page.evaluate(async () => { const { DEGRAUS } = await import('./js/qualidade-adaptativa.js'); window.__escada.aplicaDegrau(DEGRAUS.findIndex((d) => d.dpr < 1)); });
   const soAo = await quadro(true, false), nada = await quadro(false, false), umaSo = larguras.every((l) => l === larguras[0]);
+  const pinta = (preto) => page.evaluate((preto) => { for (const { material: m, userData: u } of window.__game._smokes[0].sprites) { u.corDaRegua ||= m.color.clone(); if (preto) m.color.setRGB(0, 0, 0); else m.color.copy(u.corDaRegua); } }, preto);
+  await pinta(true); const preta = await quadro(false, true); await pinta(false);
   /* Densidade: menor opacidade da textura até 60% do raio. */
   const troca = (mut) => page.evaluate(async (mut) => {
     const THREE = await import('three'), g = window.__game;
@@ -108,9 +112,10 @@ try {
   const maior = (a, b, dentro) => a.reduce((m, v, i) => (dentro(i % L, Math.floor(i / L), i) ? Math.max(m, Math.abs(v - b[i])) : m), 0);
   const miolo = (x, y) => Math.max(Math.abs((x + .5) * BLOCO - recorte.cx), Math.abs((y + .5) * BLOCO - recorte.cy)) < recorte.r;
   const nuvem = maior(comTudo, semAo, miolo), limpo = maior(soAo, nada, miolo);
-  /* Fora da nuvem = nenhum vizinho em 24 px mudou: a cor dela empata com a do concreto em alguns blocos do miolo. */
-  const mudou = (x, y) => x >= 0 && y >= 0 && x < L && y < A && Math.abs(semAo[y * L + x] - nada[y * L + x]) > 2;
-  const longe = (x, y) => { for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) if (mudou(x + dx, y + dy)) return false; return true; };
+  /* Fora da nuvem = nenhum vizinho em 24 px tem fumaça. Quem diz onde há fumaça é ela mesma, pintada de preto: comparar com
+     a cena vazia dependia das manchas do concreto, sorteadas ao carregar, e a mesma árvore dava de 3 a 10 níveis no FAO3. */
+  const temNuvem = (x, y) => x >= 0 && y >= 0 && x < L && y < A && Math.abs(semAo[y * L + x] - preta[y * L + x]) > 2;
+  const longe = (x, y) => { for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) if (temNuvem(x + dx, y + dy)) return false; return true; };
   const fora = maior(comTudo, soAo, longe);
   if (!aplicou) throw new Error(`mutante ${MUT} não aplicou`);
   const denso = await troca(null), alto = relevo(semAo);
@@ -120,7 +125,7 @@ try {
     ['FAO3', fora <= TETO, `onde a nuvem não aparece ela muda a imagem em até ${fora} níveis (teto ${TETO})`],
     ['FAO4', alto >= RELEVO, `relevo de ${alto} níveis no miolo da nuvem (piso ${RELEVO})`],
     ['FAO5', denso >= DENSO, `opacidade mínima do miolo da textura ${denso.toFixed(2)} (piso ${DENSO})`],
-    ['FAO6', umaSo, `largura dos quatro quadros: ${larguras.join(', ')} px`],
+    ['FAO6', umaSo, `largura dos quatro quadros: ${larguras.slice(0, 4).join(', ')} px`],
   ];
   for (const [id, ok, msg] of linhas) console.log(`  ${ok ? 'ok   ' : 'FALHA'} ${id} · ${msg}`);
   for (const [nome, mut] of MUT ? [] : Object.entries(TEXTURAS)) {

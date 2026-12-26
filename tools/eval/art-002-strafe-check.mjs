@@ -435,7 +435,7 @@ for (const name of ['strafe_left', 'strafe_right']) {
   if (!actual.relogioOk || !baseline.relogioOk) reasons.add('clock');
   if (!actual.passadaOk || !baseline.passadaOk) reasons.add('stride');
   for (let i = 0; i < 120; i++) step(0, 0);
-  assert.equal(c.curName, 'idle', `${name}: return to idle`);
+  assert.match(c.curName, /^idle(_baixo)?$/, `${name}: return to idle`);
   assert.ok(Math.abs(c.leanK) < 0.001, `${name}: lean returns to zero`);
 }
 let passoFade = 0;

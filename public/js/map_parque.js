@@ -360,7 +360,7 @@ export function buildParque(scene, T) {
   for (const sz of [-1, 1]) {
     for (const sx of [-1, 1]) addBox(1.1, 7, 1.1, sx < 0 ? MAT.pink : MAT.blue, sx * 7, 0, sz * 35);
     addBox(15, 1.1, 1.1, MAT.yellow, 0, 7, sz * 35, { collide: false });
-    const board = new THREE.Mesh(new THREE.PlaneGeometry(10, 3.1), new THREE.MeshLambertMaterial({ map: signTexture('PARQUE MADUREIRA', sz < 0 ? 'TRETA CARIOCA · PORTAL E' : 'TRETA CARIOCA · PORTAL B', '#6b3fc5', '#fff7a8') }));
+    const board = new THREE.Mesh(new THREE.PlaneGeometry(10, 3.1), lam({ map: signTexture('PARQUE MADUREIRA', sz < 0 ? 'TRETA CARIOCA · PORTAL E' : 'TRETA CARIOCA · PORTAL B', '#6b3fc5', '#fff7a8') }));
     board.position.set(0, 6.5, sz * 34.4); board.rotation.y = sz > 0 ? Math.PI : 0; root.add(board);
   }
 
@@ -484,7 +484,7 @@ export function buildParque(scene, T) {
     const awning = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 1.7), new THREE.MeshStandardMaterial({ map: SURFACE.lona, roughness: 0.7, side: THREE.DoubleSide }));
     awning.position.set(x, 2.85, z + front * 2.35); awning.rotation.x = front * 1.12; awning.castShadow = true; awning.visible = !molde; root.add(awning);
     for (const sx of [-1, 1]) addCylinder(0.05, 2.5, MAT.dark, x + sx * 2.6, 0, z + front * 2.9, { collide: false, segments: 6 }).visible = !molde;
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.0), new THREE.MeshLambertMaterial({ map: signTexture(title, 'É AQUI!', '#ff4f9a', '#fff7e8') }));
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.0), lam({ map: signTexture(title, 'É AQUI!', '#ff4f9a', '#fff7e8') }));
     sign.position.set(x, 2.15, z + (z < 0 ? 1.93 : -1.93)); sign.rotation.y = z < 0 ? 0 : Math.PI; sign.visible = !molde; root.add(sign);
   }
   kiosk(-13, -19, MAT.blue, 'PIPOCA', 0); kiosk(13, 19, MAT.green, 'ALGODÃO DOCE', 1);
@@ -498,7 +498,7 @@ export function buildParque(scene, T) {
   /* Bilheterias de spawn e jardins em chicana: quebram a visada longitudinal sem
      transformar a base em caixa. Cada time continua saindo por três faixas —
      roda/coreto a oeste, alameda central e castelo/estação a leste. */
-  const bilheteriaSign = new THREE.MeshLambertMaterial({ map: signTexture('MADUREIRA', 'BILHETERIA · ZONA NORTE', '#1f5f7a', '#fff4bb') });
+  const bilheteriaSign = lam({ map: signTexture('MADUREIRA', 'BILHETERIA · ZONA NORTE', '#1f5f7a', '#fff4bb') });
   for (const sz of [-1, 1]) {
     const cor = sz < 0 ? MAT.pink : MAT.blue;
     for (const [side, x] of [['oeste', -3.9], ['leste', 3.9]]) {
@@ -612,7 +612,7 @@ export function buildParque(scene, T) {
     }
     const roofE = new THREE.Mesh(boxGeometry(2.6, 0.12, 2.6, MAT.roof), MAT.roof);
     roofE.position.set(-0.9, 2.75, 0); roofE.rotation.z = 0.1; roofE.castShadow = true; g.add(roofE);
-    const board = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 0.9), new THREE.MeshLambertMaterial({ map: signTexture('ESTAÇÃO', 'TRENZINHO DO PARQUE', '#2a6e3f', '#fff7a8') }));
+    const board = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 0.9), lam({ map: signTexture('ESTAÇÃO', 'TRENZINHO DO PARQUE', '#2a6e3f', '#fff7a8') }));
     board.position.set(-1.05, 2.1, 0); board.rotation.y = -Math.PI / 2; g.add(board);
   }
 

@@ -79,13 +79,27 @@ test('portao-browser.yml: Sertão em dois shards balanceados, cobertura exata e 
   assert.match(corpo, /ARTIFACT_DIR: artifacts\/sertao-astra\/livestock-runtime-\$\{\{ matrix\.shard\.nome \}\}/);
   assert.match(corpo, /name: sertao-livestock-runtime-\$\{\{ matrix\.shard\.nome \}\}/);
   assert.match(corpo, /path: artifacts\/sertao-astra\/livestock-runtime-\$\{\{ matrix\.shard\.nome \}\}\//);
-  assert.match(jobs.portao, /^ {4}needs: \[decide, portao-fauna, portao-armas, portao-controles, portao-core, portao-passe, sertao\]$/m, 'agregação do portao mudou');
+  assert.match(jobs.portao, /^ {4}needs: \[decide, portao-fauna, portao-armas, portao-controles, portao-praca, portao-render, portao-core, portao-passe, sertao\]$/m, 'agregação do portao mudou');
 
   const partes = jobs['portao-passe'].match(/^ {8}parte: \[(.*)\]$/m)?.[1].split(', ') ?? [];
   const lotes = partes.filter(p => p !== 'medicao');
   assert.ok(partes.includes('medicao'), 'o passe perdeu a medição nominal');
   assert.ok(lotes.length > 0, 'o passe perdeu os mutantes');
   assert.deepEqual(lotes, lotes.map((_, i) => `${i + 1}/${lotes.length}`), 'lote de mutantes do passe faltando ou repetido');
+
+  const todosDoRender = JSON.parse(jobs.decide.match(/^ {10}lotes='(\["medicao",.*\])'$/m)?.[1] ?? '[]');
+  const daBaixa = todosDoRender.filter(p => p.startsWith('baixa ')).map(p => p.slice(6));
+  const daAlta = todosDoRender.slice(1).filter(p => !p.startsWith('baixa '));
+  for (const [nome, lotesDele] of [['do render', daAlta], ['da qualidade baixa', daBaixa]]) {
+    assert.ok(lotesDele.length > 0, `o portão perdeu os mutantes ${nome}`);
+    assert.deepEqual(lotesDele, lotesDele.map((_, i) => `${i + 1}/${lotesDele.length}`), `lote de mutantes ${nome} faltando ou repetido`);
+  }
+  const acordam = new RegExp(jobs.decide.match(/^ {10}RENDER: '(.*)'$/m)?.[1] ?? '$^');
+  const regua = ['render-check', 'render-baixa-check'].map(n => readFileSync(new URL(`../../eval/${n}.mjs`, import.meta.url), 'utf8')).join('\n');
+  const quebrados = [...regua.matchAll(/= \/\\\/js\\\/([\w-]+)\\\.js\/|, [A-Z]+ = \/\\\/js\\\/([\w-]+)\\\.js\//g)].map(m => m[1] ?? m[2]);
+  assert.ok(quebrados.length >= 4, 'não achei os arquivos que os mutantes do render quebram');
+  for (const nome of quebrados) assert.match(`public/js/${nome}.js`, acordam, `PR que muda ${nome}.js não acorda os mutantes do render`);
+  for (const nome of ['render-check', 'render-baixa-check']) assert.match(`tools/eval/${nome}.mjs`, acordam);
 
   for (const [nome, corpoJob] of Object.entries(jobs)) {
     if (!/run: npm run eval:/.test(corpoJob)) continue;

@@ -236,7 +236,7 @@ Os mapas registrados hoje, e em que modo cada um abre:
 | `invasao_javaporcos` | Cidade Invadida | rodadas | `—` | — |
 | `operacao_flavio` | Operação Flávio | rodadas | `—` | — |
 
-**14 mapas no menu** — 4 abrem em rodadas e 10 em captura. `ctfMode` **abre** o mapa em captura, não prende: o jogador troca no menu (é a `MOD1`). Há 26 arquivos `map_*.js` em `public/js/`; mapas em `MAPAS_PARADOS` ficam fora do menu.
+**14 mapas no menu** — 4 abrem em rodadas e 10 em captura. `ctfMode` **abre** o mapa em captura, não prende: o jogador troca no menu (é a `MOD1`). Há 28 arquivos `map_*.js` em `public/js/`; mapas em `MAPAS_PARADOS` ficam fora do menu.
 
 > Bloco gerado por `node tools/gen-docs.mjs`. Fonte: `objeto MAPS menos MAPAS_PARADOS de public/js/maps.js`
 

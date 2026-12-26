@@ -7,12 +7,13 @@ import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { WEAPONS } from '../../public/js/data/weapons.js';
 import { carregarMapIds } from '../audio/map-ids.mjs';
+import { codigoDoJogo } from './lib/codigo-do-jogo.mjs';
 
 const RAIZ = resolve(new URL('../..', import.meta.url).pathname);
 const SCRIPT = join(RAIZ, 'tools/audio/fab-game-local.mjs');
 const AUDIO_RUNTIME = readFileSync(join(RAIZ, 'public/js/audio.js'), 'utf8');
 const MAIN_RUNTIME = readFileSync(join(RAIZ, 'public/js/main.js'), 'utf8');
-const GAME_RUNTIME = readFileSync(join(RAIZ, 'public/js/game.js'), 'utf8');
+const GAME_RUNTIME = codigoDoJogo();
 const NET_RUNTIME = readFileSync(join(RAIZ, 'public/js/netgame.js'), 'utf8');
 const CHARACTERS_RUNTIME = readFileSync(join(RAIZ, 'public/js/characters.js'), 'utf8');
 const SOUNDSCAPE_RUNTIME = readFileSync(join(RAIZ, 'public/js/soundscape.js'), 'utf8');

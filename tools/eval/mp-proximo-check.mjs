@@ -14,6 +14,7 @@ import { readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { MAPS } from './harness.mjs';
 import { planoPreload, segundosAteVirada, textoProximo } from '../../public/js/mp-proximo.js';
+import { codigoDaPagina } from './lib/codigo-da-pagina.mjs';
 
 const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
 /* Mutantes de PRODUTO no net.js rodam numa cópia ao lado do original. */
@@ -97,7 +98,7 @@ console.log('· preload e contagem');
 
 console.log('· main.js');
 {
-  let main = readFileSync(new URL('../../public/js/main.js', import.meta.url), 'utf8');
+  let main = codigoDaPagina();
   const MUT_MAIN = {
     'sem-finally': [/    \} finally \{ if \(mpSessao\?\.net === net\) net\.avisarPronto\(m\.partida\); \}\n/, '      net.avisarPronto(m.partida);\n    } finally {}\n'],
     'meta-fora-do-try': [/    try \{\n      mpPararContagemProximo\(\);\n      mpSessao\.chat\?\.aoMudarMeta\(net\.meta\);\n/, '    mpPararContagemProximo();\n    mpSessao.chat?.aoMudarMeta(net.meta);\n    try {\n'],

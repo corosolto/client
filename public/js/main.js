@@ -26,7 +26,7 @@ import { initTextures, ajustarAnisotropia } from './textures.js';
 import { CHARACTERS, buildCharacter, charWeapon, ladosDe, podeNoLado } from './characters.js';
 import { EMOTES_ENABLED } from './emote-features.js';
 import { preloadEyewearAssets } from './eyewear.js';
-import { preloadCharacterAssets, preloadCosmeticAssets, getGloveHandle, buildCharacterModel, hasModel, GLB_CHARS , setEmoteDriver, GloveManifestUnavailable } from './glbchars.js';
+import { preloadCharacterAssets, preloadCosmeticAssets, getGloveHandle, buildCharacterModel, hasModel, GLB_CHARS , setEmoteDriver, GloveManifestUnavailable, carregaTroca } from './glbchars.js';
 import { preloadFPArms } from './fparms.js';
 import { preloadMapProps, mapPropIds } from './mapprops.js';
 import { preloadMapAmbientLife } from './ambientlife.js';   // fauna do mapa (MAPS[id].ambience)
@@ -49,22 +49,20 @@ import { mapPreviewPoster as escadaoMapPreviewPoster, bindMapPreviews, stopMapPr
 const mapPreviewPoster = (id, version) => escadaoMapPreviewPoster(id, `${version}${previewRevision(id)}`);
 import { LANG, resolveGeoLang, translateDom, tr, frase } from './i18n.js';
 import { enableLightBloom } from './bloom.js';
+import { defineHora } from './look.js';
 import { enableStylize } from './stylize.js';
 /* E/B são os dois times de gameplay; as demais chaves são grupos do elenco. */
 /* Rótulo de grupo no jogo é caixa alta, como os outros; o registro guarda o nome editorial ("Fora do Ar"). */
 const FACTION_NAME = { ...Object.fromEntries(FACTIONS.map((f) => [f.id, f.name.toLocaleUpperCase('pt-BR')])), P: 'POLÍTICOS' };
 import { resolveInspectionScreen } from './screenquery.js';
 import { LoadingCharacterStage } from './loading3d.js';
-import { MENU_MUSIC_ACTIVE_IDS } from './menu-music-selection.js';
+import { criaMusicaDoMenu } from './musica-menu.js';
 import { createMapPreview, VIDEO_MAPS } from './map_preview.js';
 /* Multiplayer. O game.js NÃO importa nada disto: o netcode é injetado por aqui
    (`new Game({ mpFactory, net })`), e sem sessão de rede nenhuma linha dele executa. */
-import { NOS, NO_RE, ordenarNos, melhorNoParaJogar, parseConvite, linkDeConvite, httpDoNo } from './nos.js';
-import { mpUrls, sondarNos, listRooms, listMaps, createRoom, salaPorConvite } from './nos-rede.js';
-import { NetClient, resolvePlayerSide, ladoOnline, transitionSlot, decidirPersonagemMp } from './net.js';
-import { montarChatSala } from './chat-painel.js';
-import { planoPreload, segundosAteVirada, textoProximo } from './mp-proximo.js';
+import { resolvePlayerSide, ladoOnline } from './net.js';
 import { makeNetcode } from './netgame.js';
+import { ligaLobbyOnline, abrirMultiplayer, mpSessao, rosterDoServidor, mpEncerrarSessao, escolhaSpAntesDoMp } from './lobby-online.js';
 
 /* ---------------- settings & nickname ---------------- */
 const SETTINGS_KEY = 'awpbr_settings';
@@ -139,7 +137,7 @@ function clearTelemetryGameContext() {
 // o tom do caminho SEM pós mora no bloom.js, que é o dono da tabela de exposição/piso por mapa.
 import { applyNoPostTone, ajustaPos } from './bloom.js';
 import { criaRenderer, avisaSemWebgl, avisaSoftware } from './glcontext.js';
-import { EscadaAdaptativa, DEGRAUS, LimitadorCadencia, PERFIL_MOBILE, perfilInicial, tetoTextura } from './qualidade-adaptativa.js';
+import { EscadaAdaptativa, DEGRAUS, LimitadorCadencia, PERFIL_MOBILE, dprDoDegrau, perfilInicial, tetoTextura } from './qualidade-adaptativa.js';
 import { definirSombraDegrau, definirCorteVegetacao, aplicaSombraSol, aplicaSombraPalco } from './mapquality.js';
 const container = document.getElementById('game-container');
 const SAFE_MODE = new URLSearchParams(location.search).get('safe') === '1';
@@ -265,7 +263,7 @@ renderer.domElement.addEventListener('webglcontextrestored', () => {
     // aplicados dentro do material (zero passe fullscreen). Sem isso 'low' era outro jogo:
     // ~1 stop mais escuro e com curva de tom diferente (ACES crusha a sombra que o piso do
     // AgX segura). Kill-switch: ?lowtone=0 volta pro ACES puro.
-    applyNoPostTone(renderer);
+    applyNoPostTone(renderer, { luz: !COMPAT_MODE });
   }
 }
 
@@ -276,12 +274,7 @@ sfx.speechEnabled = settings.speech !== false;
 sfx.reverbOn = new URLSearchParams(location.search).get('reverb') === '1';   // reverb leve opt-in (default off)
 sfx.unlockOnGesture(document);   // deep-link (`?sala=`) entra sem clique: o 1º gesto destrava o ctx
 // sidechain da música do menu: cliques/SFX abaixam a trilha por ~150-250ms e ela volta suave
-sfx.onDuck = (amt, hold) => {
-  const m = menuMusic;
-  if (!m || m.paused || m.muted || musicFade) return;
-  m.volume = MENU_MUSIC_VOL * amt;
-  setTimeout(() => { if (menuMusic && !musicFade && !menuMusic.paused) menuMusic.volume = MENU_MUSIC_VOL; }, hold * 1000 + 220);
-};
+sfx.onDuck = (amt, hold) => menuMusica.abaixa(amt, hold);
 const sfxReady = sfx.loadManifest(VERSION);
 
 /* ---------------- selected map ---------------- */
@@ -468,6 +461,13 @@ function hideLoading() {
   loadingStage.hide();
   _lo.box.classList.add('hidden');
 }
+// o fundo do menu compila em paralelo antes de aparecer; desenhado cru, cada material trava a tela por sua vez
+let menuPronta = null, menuAquecendo = null;
+function aqueceMenu() {
+  if (menuAquecendo === menuScene) return;
+  const cena = menuAquecendo = menuScene;
+  Promise.resolve(renderer.preparaCena?.(cena, menuCam)).catch(() => {}).then(() => { menuPronta = cena; });
+}
 function rebuildMenuBackdrop(mapa) {
   menuBackdropWorld?.ambience?.dispose?.();
   menuBackdropWorld = null;
@@ -551,7 +551,7 @@ function show(id) {
   // EXCEÇÃO: map-screen é EXTENSÃO do setup (abre pelo cartaz do mapa) — o painel fica
   // aberto embaixo e o VOLTAR cai de volta nele, com mapa/modo/bots intactos.
   if (id !== 'main-menu' && id !== 'map-screen') { const ms = document.getElementById('menu-setup'); if (ms) ms.classList.remove('open'); }
-  else { applyHomeWall(); if (musicArmed) startMenuMusic(); }   // volta pra home: wallpaper + música de menu
+  else { applyHomeWall(); menuMusica.volta(); }   // volta pra home: wallpaper + música de menu
   if (id === 'main-menu') {
     if (HUB_ENABLED) { $('menu-setup').classList.add('open'); syncHomeCharacter(); }
     setTimeout(focusMenu, 40);   // teclado: ↑/↓ navegam assim que a home aparece
@@ -701,118 +701,15 @@ void moduleSequencingReady.then(() => {
   }));
 });
 
-// Música de menu (loop, volume baixo). Toca só nas telas de menu; some quando a partida
-// começa e volta ao voltar pro menu. Chrome bloqueia autoplay COM som até o 1º gesto do
-// usuário — contorno: a faixa toca MUDA desde o load (permitido) e desmuta com fade no 1º
-// gesto, então já está rolando quando o som entra. Se o arquivo não existir, falha em silêncio.
-// ATENÇÃO: use uma faixa CC0/licenciada — NÃO usar música protegida (ex.: YouTube/MPB) no
-// build público (risco de copyright, igual aos sons da Valve a trocar).
-const MENU_MUSIC_VOL = 0.3;
-const MENU_MUSIC_REVIEW_PARAMS = new URLSearchParams(location.search);
-const MENU_MUSIC_REVIEW = MENU_MUSIC_REVIEW_PARAMS.get('menumusiclab') === '1';
-const _menuMusicRequested = /^m(\d{2})$/.exec(MENU_MUSIC_REVIEW_PARAMS.get('menutrack') || '');
-let menuMusicReviewIndex = _menuMusicRequested ? Math.max(0, Number(_menuMusicRequested[1]) - 1) : 0;
-// Trilhas do menu (public/audio/menu-music/mNN.mp3 — trims de ~105s normalizados via ffmpeg,
-// ver HANDOFF). Uma aleatória POR VISITA ao menu; troca a cada partida/retorno.
-//
-// A curadoria aprovada é nominal para a remoção de uma faixa não deslocar as demais.
-// O laboratório mantém o catálogo completo; o jogo normal e o release usam só a seleção.
-const MENU_REVIEW_TRACKS = Array.from({ length: 26 }, (_, i) => `/audio/menu-music/m${String(i + 1).padStart(2, '0')}.mp3`);
-const MENU_TRACKS = (MENU_MUSIC_REVIEW ? MENU_REVIEW_TRACKS : MENU_MUSIC_ACTIVE_IDS.map((id) => `/audio/menu-music/${id}.mp3`));
-void moduleSequencingReady.then(() => fetch(`/audio/manifest.json?v=${VERSION}`)
-  .then((response) => (response.ok ? response.json() : null))
-  .then((manifest) => {
-    if (MENU_MUSIC_REVIEW) return;
-    const active = new Set(MENU_MUSIC_ACTIVE_IDS);
-    const list = manifest && Array.isArray(manifest.menuMusic)
-      ? manifest.menuMusic.filter((url) => active.has(_menuTrackId(url))) : null;
-    if (!list || !list.length) return;
-    // manifest grava caminho relativo (`audio/...`); a URL do <Audio> é absoluta (`/audio/...`).
-    const novas = list.map((u) => (u.startsWith('/') ? u : `/${u}`));
-    if (novas.join('|') === MENU_TRACKS.join('|')) return;
-    MENU_TRACKS.splice(0, MENU_TRACKS.length, ...novas);
-    tracksTrocadas = true;
-    /* Manifesto chegou DEPOIS do primeiro gesto (crítica estraga-codigo no lote
-       02/11): o player tocava a faixa padrão e a lista curada nunca virava a faixa
-       corrente. Recria o player com o catálogo real — interrompe a faixa uma única
-       vez, na troca padrão→curada (o próprio startMenuMusic já respeita o toggle). */
-    if (musicArmed && menuMusic) startMenuMusic();
-  })).catch(() => {});
-let menuMusic = null, musicArmed = false, musicFade = null, tracksTrocadas = false;
-function syncMenuMusicToggle() {
-  const button = $('hub-music-toggle');
-  if (!button) return;
-  const enabled = settings.menuMusic !== false;
-  button.setAttribute('aria-pressed', String(enabled));
-  button.setAttribute('aria-label', tr(enabled ? 'Desligar música do menu' : 'Ligar música do menu'));
-  button.title = button.getAttribute('aria-label');
-}
-const _menuTrackId = (url) => url.match(/([^/]+)\.\w+$/)?.[1] || 'desconhecida';
-function _ensureMusic() {
-  if (menuMusic && !tracksTrocadas) return menuMusic;
-  if (menuMusic) { menuMusic.pause(); menuMusic = null; }
-  tracksTrocadas = false;
-  { const _mi = MENU_MUSIC_REVIEW
-      ? Math.max(0, Math.min(MENU_TRACKS.length - 1, menuMusicReviewIndex))
-      : (Math.random() * MENU_TRACKS.length) | 0;
-    const _url = MENU_TRACKS[_mi];
-    // O laboratório pode trocar a fonte local mantendo o mesmo mNN; o sufixo evita que o
-    // browser reutilize no A/B um MP3 antigo que já estava em cache sob a mesma URL.
-    menuMusic = new Audio(MENU_MUSIC_REVIEW ? `${_url}?review=${encodeURIComponent(VERSION)}` : _url);
-    // rótulo vem do NOME do arquivo, não do índice: com lista vinda da pasta o índice pode
-    // não casar mais com o número da faixa (some uma no meio e o telemetry mentiria).
-    if (!MENU_MUSIC_REVIEW) _pick('musica', _menuTrackId(_url)); }
-  menuMusic.loop = true; menuMusic.volume = MENU_MUSIC_VOL;
-  menuMusic.addEventListener('canplaythrough', () => { window.__csMusicaPronta = true; window.dispatchEvent(new Event('cs-musica-pronta')); }, { once: true });
-  window.__mm = menuMusic;   // hook de debug/teste (estado da música do menu)
-  return menuMusic;
-}
-function startMenuMusic() {
-  if (settings.menuMusic === false) return;
-  // O player nasce ao entrar no menu ou ligar a música; o laboratório tem acionamento próprio.
-  if (!musicArmed && !MENU_MUSIC_REVIEW) return;
-  const m = _ensureMusic();
-  if (musicFade) { clearInterval(musicFade); musicFade = null; }
-  if (!musicArmed) {
-    // tenta autoplay COM SOM (Chrome libera se o site tem Media Engagement Index alto pro
-    // usuário — é por isso que o YouTube consegue). Se rejeitar (NotAllowedError), cai no
-    // fluxo atual: mudo no load + desmute com fade no 1º gesto. Sem promise não tratada.
-    m.muted = false; m.volume = MENU_MUSIC_VOL;
-    const p = m.play();
-    if (p && p.then) p.then(() => { musicArmed = true; if (settings.menuMusic === false) m.pause(); }, () => {
-      if (settings.menuMusic !== false && m.paused) { m.muted = true; m.play().catch(() => {}); }   // fallback gracioso
-    });
-    // o play() do boot nem sempre "gruda" (rede/dev server lento, readyState 0) —
-    // re-tenta quando houver dados, enquanto a intenção for tocar no menu
-    if (!m._cpHook) { m._cpHook = 1; m.addEventListener('canplay', () => { if (settings.menuMusic !== false && menuMusic === m && m.paused) m.play().catch(() => {}); }); }
-    return;
-  }
-  m.muted = false; m.volume = MENU_MUSIC_VOL;
-  m.play().catch(() => {});   // silencioso se arquivo ausente
-}
-function stopMenuMusic() {   // fade rápido pra não cortar seco ao entrar na partida
-  if (!menuMusic) return;
-  if (musicFade) clearInterval(musicFade);
-  musicFade = setInterval(() => {
-    menuMusic.volume = Math.max(0, menuMusic.volume - 0.05);
-    if (menuMusic.volume <= 0.001) { clearInterval(musicFade); musicFade = null; menuMusic.pause(); }
-  }, 40);
-}
-// O primeiro gesto com a splash pronta inicia a faixa e seu fade-in.
-const _armMusic = () => {
-  if (musicArmed || (!_splashReady && !MENU_MUSIC_REVIEW)) return;
-  musicArmed = true;
-  if (settings.menuMusic === false) return;
-  const m = _ensureMusic();
-  if (musicFade) { clearInterval(musicFade); musicFade = null; }
-  m.muted = false;
-  let v = 0.02; m.volume = v;
-  m.play().catch(() => {});
-  musicFade = setInterval(() => { v += 0.04; m.volume = Math.min(MENU_MUSIC_VOL, v); if (v >= MENU_MUSIC_VOL) { clearInterval(musicFade); musicFade = null; } }, 40);
-};
+// Toca só nas telas de menu; some quando a partida começa e volta no retorno.
+const menuMusica = criaMusicaDoMenu({
+  ajustes: settings, salvaAjustes: saveSettings, versao: VERSION, pronta: moduleSequencingReady,
+  catalogo: () => sfxReady.then(() => sfx.pack?.menuMusic),
+  splashPronta: () => _splashReady, escolheu: (faixa) => _pick('musica', faixa),
+});
 // SPLASH DE BOOT ("pressione para entrar"): o gesto que sai da splash é GARANTIDO, então
 // destrava o áudio COM SOM na hora — sem fallback mudo e sem fade atrapalhado. Registrado
-// em capture ANTES do _armMusic, que vira no-op (musicArmed já true).
+// em capture ANTES do menuMusica.gesto, que vira no-op (a música já entrou).
 /* RÉGUA:boot-splash-dismiss início */
 function dismissSplash(e) {
   /* `.open` e não `:modal`: navegador sem a pseudo-classe lança SyntaxError no querySelector (#1503).
@@ -857,9 +754,7 @@ function dismissSplash(e) {
       })
       .catch(() => { if (prazo) { clearTimeout(prazo); prazo = null; } soltaSplash(); entrarNoLobby(); });   // módulo falhou: lobby liberado como no fluxo atual, splash nunca presa
   }
-  musicArmed = true;
-  if (musicFade) { clearInterval(musicFade); musicFade = null; }
-  startMenuMusic();
+  menuMusica.entra();
 }
 /* RÉGUA:boot-splash-dismiss fim */
 /* Foco no 1º item visível do menu CS: o handler de setas vive no #cs-menu e só dispara com
@@ -883,7 +778,7 @@ if (!MOBILE_AUTO && !directRoute) {
     if (e?.target?.closest?.('[data-splash-fica]')) return;
     e?.preventDefault?.(); e?.stopPropagation?.();
     sp.dataset.csEntradaPendente = '1';
-    _armMusic();
+    menuMusica.gesto();
     _menuBackdropBypass?.();
   };
   const encerraFallbackDoBackdrop = () => {
@@ -900,114 +795,10 @@ if (!MOBILE_AUTO && !directRoute) {
 window.addEventListener('pointerdown', dismissSplash, true);
 window.addEventListener('keydown', dismissSplash, true);
 /* RÉGUA:boot-main-ready fim */
-window.addEventListener('pointerdown', _armMusic);
-window.addEventListener('keydown', _armMusic);
-const menuMusicToggle = $('hub-music-toggle');
-if (menuMusicToggle) menuMusicToggle.onclick = () => {
-  settings.menuMusic = settings.menuMusic === false;
-  saveSettings();
-  syncMenuMusicToggle();
-  if (settings.menuMusic) { musicArmed = true; startMenuMusic(); }
-  else {
-    if (musicFade) { clearInterval(musicFade); musicFade = null; }
-    if (menuMusic) { menuMusic.pause(); menuMusic.muted = true; }
-  }
-};
-syncMenuMusicToggle();
-// Desktop e toque aguardam a entrada no menu para baixar e tocar a faixa.
-
-/* Laboratório local de curadoria (?menumusiclab=1). O jogo normal continua escolhendo uma
-   faixa aleatória por visita; aqui a escolha é determinística e o veredito fica somente no
-   localStorage. Assim dá para ouvir no contexto real do menu sem apagar um MP3 por engano. */
-function mountMenuMusicReview() {
-  if (!MENU_MUSIC_REVIEW || document.getElementById('menu-music-review')) return;
-  const host = document.getElementById('main-menu');
-  if (!host) return;
-  const key = 'csbr-menu-music-review-v1';
-  let verdicts = {};
-  try { verdicts = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch { verdicts = {}; }
-  const lab = document.createElement('aside');
-  lab.id = 'menu-music-review';
-  lab.setAttribute('aria-label', 'Revisão das músicas do menu');
-  lab.innerHTML = `
-    <span class="mmr-kicker">CURADORIA LOCAL</span>
-    <strong id="mmr-track">FAIXA</strong>
-    <span id="mmr-progress"></span>
-    <div class="mmr-row">
-      <button id="mmr-prev" type="button" title="Faixa anterior">‹ ANTERIOR</button>
-      <button id="mmr-restart" type="button" title="Ouvir esta faixa desde o início">REOUVIR</button>
-      <button id="mmr-next" type="button" title="Próxima faixa">PRÓXIMA ›</button>
-    </div>
-    <div class="mmr-row mmr-verdicts">
-      <button id="mmr-keep" type="button">MANTER</button>
-      <button id="mmr-reject" type="button">REMOVER</button>
-      <button id="mmr-clear" type="button">LIMPAR</button>
-    </div>
-    <span class="mmr-catalog-title">CATÁLOGO · CLIQUE PARA OUVIR</span>
-    <div id="mmr-list" class="mmr-list" aria-label="Lista das músicas do menu"></div>
-    <button id="mmr-copy" class="mmr-copy" type="button">COPIAR RESULTADO</button>`;
-  host.appendChild(lab);
-
-  const byId = (id) => document.getElementById(id);
-  const normalizeIndex = (i) => (i + MENU_TRACKS.length) % MENU_TRACKS.length;
-  const currentId = () => _menuTrackId(MENU_TRACKS[menuMusicReviewIndex]);
-  const catalog = byId('mmr-list');
-  catalog.innerHTML = MENU_TRACKS.map((url, index) => {
-    const id = _menuTrackId(url);
-    return `<button type="button" class="mmr-list-item" data-track-index="${index}" data-track-id="${id}" title="Ouvir ${id.toUpperCase()}"><span>${id.toUpperCase()}</span><b aria-hidden="true">?</b></button>`;
-  }).join('');
-  const sync = () => {
-    const id = currentId();
-    const atuais = MENU_TRACKS.map(_menuTrackId).map((track) => verdicts[track]);
-    const keep = atuais.filter((v) => v === 'manter').length;
-    const reject = atuais.filter((v) => v === 'remover').length;
-    byId('mmr-track').textContent = `${id.toUpperCase()} · ${menuMusicReviewIndex + 1}/${MENU_TRACKS.length}`;
-    byId('mmr-progress').textContent = `MANTER ${keep} · REMOVER ${reject} · PENDENTES ${MENU_TRACKS.length - keep - reject}`;
-    lab.dataset.verdict = verdicts[id] || 'pendente';
-    for (const item of catalog.querySelectorAll('[data-track-index]')) {
-      const verdict = verdicts[item.dataset.trackId] || 'pendente';
-      item.dataset.verdict = verdict;
-      item.classList.toggle('current', Number(item.dataset.trackIndex) === menuMusicReviewIndex);
-      item.querySelector('b').textContent = verdict === 'manter' ? '✓' : verdict === 'remover' ? '×' : '?';
-    }
-  };
-  const play = (index, restart = false) => {
-    menuMusicReviewIndex = normalizeIndex(index);
-    tracksTrocadas = true;
-    const m = _ensureMusic();
-    if (restart) m.currentTime = 0;
-    musicArmed = true; m.muted = false; m.volume = MENU_MUSIC_VOL;
-    m.play().catch(() => {});
-    const url = new URL(location.href);
-    url.searchParams.set('menutrack', currentId());
-    history.replaceState(null, '', url);
-    sync();
-  };
-  const mark = (verdict) => {
-    const id = currentId();
-    if (verdict) verdicts[id] = verdict; else delete verdicts[id];
-    localStorage.setItem(key, JSON.stringify(verdicts));
-    sync();
-    if (verdict) play(menuMusicReviewIndex + 1);
-  };
-  byId('mmr-prev').onclick = () => play(menuMusicReviewIndex - 1);
-  byId('mmr-next').onclick = () => play(menuMusicReviewIndex + 1);
-  byId('mmr-restart').onclick = () => play(menuMusicReviewIndex, true);
-  byId('mmr-keep').onclick = () => mark('manter');
-  byId('mmr-reject').onclick = () => mark('remover');
-  byId('mmr-clear').onclick = () => mark(null);
-  for (const item of catalog.querySelectorAll('[data-track-index]')) {
-    item.onclick = () => play(Number(item.dataset.trackIndex));
-  }
-  byId('mmr-copy').onclick = async () => {
-    const list = (v) => MENU_TRACKS.map(_menuTrackId).filter((id) => verdicts[id] === v);
-    const text = `MANTER: ${list('manter').join(', ') || '(nenhuma)'}\nREMOVER: ${list('remover').join(', ') || '(nenhuma)'}`;
-    try { await navigator.clipboard.writeText(text); byId('mmr-copy').textContent = 'COPIADO'; }
-    catch { prompt('Copie o resultado:', text); }
-  };
-  sync();
-}
-mountMenuMusicReview();
+window.addEventListener('pointerdown', menuMusica.gesto);
+window.addEventListener('keydown', menuMusica.gesto);
+menuMusica.montaBotao();
+menuMusica.montaRevisao();
 
 const isMobile = POINTER_COARSE || innerWidth < 820;
 /* TOUCH = aparelho de toque DE VERDADE (dedo, sem mouse). Separado do isMobile porque este
@@ -1410,11 +1201,14 @@ function pvSetChar(def) {
     document.querySelector('.pv-hints')?.classList.remove('hidden');
     for(const id of ['char-preview-skin','char-preview-weapon']){const label=$(id);if(label)label.hidden=true;}
   };
-  showStaticPreview(def);
+  // Conta, loja e passe respondem depois do boot e pedem o mesmo boneco: remontar fazia ele sumir e voltar.
+  const arma = armaDoPreview(def.id), corpo = JSON.stringify([def.id, def.skinId]), chave = JSON.stringify([corpo, def.eyewearId, arma]);
+  if (p.montado === chave) { showCanvas(); return; }
+  if (p.corpo !== corpo || $('char-preview')?.classList.contains('hidden')) showStaticPreview(def);
   // Swap to the real rigged GLB (idle) once loaded, if this is still the selection.
   const showBox = () => {   // procedural fallback (only when there's no GLB at all)
     if (p.model) p.scene.remove(p.model);
-    p.mixer = null; p.ctrl = null;
+    p.mixer = null; p.ctrl = null; p.montado = p.corpo = null;
     p.model = buildCharacter(def).group;
     p.model.rotation.y = -0.4;
     p.scene.add(p.model);
@@ -1427,7 +1221,6 @@ function pvSetChar(def) {
   if (navOnly) { showBox(); return; }
   if (GLB_CHARS.has(def.id)) {
     // O retrato mantém a identidade selecionada enquanto o GLB carrega ou falha.
-    const arma = armaDoPreview(def.id);
     Promise.all([preloadCharacterAssets([def.id], { weapons:[arma.weaponId] }),preloadCosmeticAssets([def.skinId]),preloadEyewearAssets([def.eyewearId]),
       preloadWeaponSkinCandidate(arma.weaponSkinId)])
       .then(() => {
@@ -1459,7 +1252,9 @@ function pvSetChar(def) {
       cv.dataset.luva = luvaNaMao;
       m.group.rotation.y = -0.4;
       const emoteAnterior = p.ctrl?.emoteAtual?.() || null;
-      p.model = m.group; p.mixer = m.mixer; p.ctrl = m.ctrl;
+      p.model = m.group; p.mixer = m.mixer; p.ctrl = m.ctrl; p.corpo = corpo;
+      // pintura ou luva que não carregou continua sendo pedida no próximo evento
+      p.montado = pinturaNaMao === (arma.weaponSkinId || '') && luvaNaMao === (arma.gloveSkinId || '') ? chave : null;
       // trocar de personagem com a dança ligada mantém a dança (o passo é do jogador,
       // não do boneco) — sem isso o emote morre calado a cada clique na lista
       if (emoteAnterior && m.ctrl) m.ctrl.emote(emoteAnterior);
@@ -1840,7 +1635,7 @@ window.__CS_LANG_READY__ = moduleSequencingReady.then(() => resolveGeoLang()).th
   }
   window.dispatchEvent(new Event('cs-lang-ready'));
 });
-syncMenuMusicToggle();
+menuMusica.sincronizaBotao();
 // seletor de idioma em CONFIGURAÇÕES: grava e recarrega (o dicionário aplica no boot)
 { const sel = document.getElementById('set-lang');
   if (sel) {
@@ -2095,7 +1890,7 @@ const params = new URLSearchParams(location.search);
 const inspectionScreen = resolveInspectionScreen(params);
 // A curadoria é uma sessão de teste, mas mantemos a expressão canônica abaixo porque
 // screenquery-check também prova a integração do modo de inspeção por query.
-if (MENU_MUSIC_REVIEW) params.set('debug', '1');
+if (menuMusica.revisao) params.set('debug', '1');
 /* `oficina` entra aqui: retrabalho é sessão de teste, senão cada volta de conserto
    viraria partida no ranking e linha de telemetria. */
 const testMode = params.get('debug') === '1' || !!inspectionScreen || oficina;
@@ -2258,7 +2053,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
     { kind: 'personagem', key: charId || 'aleatorio' },
     { kind: 'arma', key: settings.wpnMode || 'all' },
   ]);
-  stopMenuMusic();   // música é só do menu — some (fade) quando a partida começa
+  menuMusica.para();   // música é só do menu — some (fade) quando a partida começa
   if (game) game.dispose();
   show(null);
   /* TELA CHEIA PEDIDA AQUI, E O LUGAR É O QUE IMPORTA. Ela é pré-requisito da Keyboard
@@ -2284,8 +2079,9 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   // é construído — nada de cena parcial/"minecraft" aparecendo aos poucos
   showLoading(frase('carregando', MAPS[mapaLancamento].name.toUpperCase()), 'CARREGANDO MODELOS 3D…', MAPS[mapaLancamento].name.toUpperCase());
   let mapaPartida;
+  const seedMapa = sessao ? (sessao.net.meta.mapSeed ?? 1) : (Math.random() * 1e9) | 0;
+  defineHora(mapaLancamento, seedMapa, sessao ? '' : new URLSearchParams(location.search).get('hora'));
   if (mapaLancamento === 'loja_h') {
-    const seedMapa = sessao ? (sessao.net.meta.mapSeed ?? 1) : (Math.random() * 1e9) | 0;
     mapaPartida = await defineSeedHavan(seedMapa);
   } else {
     mapaPartida = await comMapaCarregado(mapaLancamento, (mapa) => mapa);
@@ -2412,6 +2208,10 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   } catch (e) { console.error('preload da partida falhou parcialmente', e); }
   if (lancamentoPerdeu(meuLancamento)) return;
   if (sessao) await preloadMapProps(mapaPartida.props || [], { required: true });
+  const descendo = carregaTroca();
+  const camera3p = await import('./camera3p.js').then((m) => m.camera3pNova()).catch((e) => { console.warn('[camera3p] módulo indisponível, fica a câmera antiga', e); return null; });   // desce com a partida, fora do boot
+  const miraLente = await import('./mira-lente.js').then((m) => m.MiraLente).catch((e) => { console.warn('[mira] módulo indisponível, fica a máscara de tela cheia', e); return null; });
+  await descendo;
   if (introAbort.signal.aborted || lancamentoPerdeu(meuLancamento)) return;
   if (ehMapaJavaporcos((typeof mapaLancamento !== 'undefined' ? mapaLancamento : currentMap)) && !continuaPartida && (!testMode || params.get('hordeintro') === '1')) {
     window.__gameLaunch?.ready('partida');
@@ -2428,7 +2228,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
     /* MP: o servidor manda no tamanho — sobrescreve AMBOS os campos do formato local
        (o allyBots/enemyBots do save não pode vencer o teamSize da sala). */
     settings: settingsDaPartida, cenario: sessao || typeof cenarioLancamento === 'undefined' ? null : cenarioLancamento,
-    renderer, textures, sfx, montaHud,
+    renderer, textures, sfx, montaHud, camera3p, miraLente,
     playerCharId: charId, playerSkinId, playerEyewearId, playerGloveId, playerWeaponSkins, playerKnifeSkinId, playerTeam: side, playerFaction: faction, enemyFaction: enemyFac, mapId: (typeof mapaLancamento !== 'undefined' ? mapaLancamento : currentMap),
     nickname: $('nick-input').value, testMode, mobile: TOUCH, matchRoster, matchWeapons, economia,
     ctf: MAPS[(typeof mapaLancamento !== 'undefined' ? mapaLancamento : currentMap)].objectiveMode ? false : (typeof modoLancamento !== 'undefined' ? modoLancamento : matchMode) === 'ctf',
@@ -2454,7 +2254,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
     void import(kitHD[0]).then((m) => { if (window.__game === game) window.__kitHD = m[kitHD[1]](game.scene, game.renderer, kitHD[2]); }).catch((error) => { console.error('[kit-hd] falha', game._mapId, kitHD[0], error); });
   }
   /* RÉGUA:launch-race nascimento fim */
-  if (ADAPTATIVA && escada.degrau) aplicaDegrau(escada.degrau);   // Game.applySettings não pode desfazer o perfil móvel
+  if (ADAPTATIVA && (MOBILE_AUTO || escada.degrau)) aplicaDegrau(escada.degrau);   // Game.applySettings não pode desfazer o perfil móvel
   /* Resto das armas em ocioso no desktop usa malha real em cada drop. Mobile conserva
      o fallback jogável porque o preload de catálogo durante a partida causava travadas. */
   if (!navOnly && !MOBILE_AUTO && params.get('armaslazy') !== '0') {
@@ -2504,6 +2304,11 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
     $('set-speech').checked = settings.speech;
     return settings.speech;
   };
+  if (lancamentoPerdeu(meuLancamento)) return;
+  const partida = game, preparo = renderer.preparaCena?.(partida.scene, partida.camera); partida.preparando = true;
+  try { await preparo; } catch (e) { console.warn('[pos] preparo da cena falhou', e); }
+  finally { partida.preparando = false; }
+  if (lancamentoPerdeu(meuLancamento)) return;
   /* RÉGUA:launch-race cauda início — extraído por `tools/eval/launch-race-check.mjs` */
   game.start();
   document.getElementById('cenario-dica')?.remove();
@@ -3756,23 +3561,23 @@ $('howto-back').onclick = () => { ui.back(); markCurrent(null); const r = howtoR
 $('btn-settings').onclick = () => { sfx.uiClick(); settingsReturn = 'main-menu'; show('settings-panel'); };
 const closeSettings = () => {
   ui.back(); saveSettings();
-  if (game) game.applySettings();
+  applySettingsLive();
   if (settingsReturn === 'main-menu') markCurrent(null);
   show(settingsReturn);
   if (HUB_ENABLED && settingsReturn === 'main-menu') hubNavigate({ janela: null });
 };
 $('settings-back').onclick = closeSettings;
 $('settings-close').onclick = closeSettings;
-$('settings-apply').onclick = () => { ui.click(); saveSettings(); if (game) game.applySettings(); };
+$('settings-apply').onclick = () => { ui.click(); saveSettings(); applySettingsLive(); };
 $('settings-restore').onclick = () => {
   ui.click();
   settings.quality = 'med'; marcarQualidadeManual(); settings.sens = 1; settings.sensToque = 1; settings.invertY = false; settings.vol = 0.7; settings.menuMusic = true; settings.speech = true; settings.xhair = '#4fe8e0'; settings.camView = 'first';
   $('set-quality').value = settings.quality; $('set-sens').value = settings.sens; if ($('set-sens-toque')) $('set-sens-toque').value = settings.sensToque; $('set-vol').value = settings.vol;
   $('set-speech').checked = true; $('set-invert-y').checked = false; $('set-xhair').value = settings.xhair; $('set-camera').value = 'first';
   if (game) game.setCamView('first');
-  sfx.speechEnabled = true; sfx.setVolume(settings.vol); applyXhair(); updLabels(); saveSettings(); syncMenuMusicToggle();
-  if (settingsReturn === 'main-menu') startMenuMusic();
-  if (game) game.applySettings();
+  sfx.speechEnabled = true; sfx.setVolume(settings.vol); applyXhair(); updLabels(); saveSettings(); menuMusica.sincronizaBotao();
+  if (settingsReturn === 'main-menu') menuMusica.toca();
+  applySettingsLive();
 };
 // Abas das configurações: troca o pane visível; os inputs nunca são re-criados,
 // então o wiring de persistência abaixo vale pra todos os panes.
@@ -4572,14 +4377,14 @@ sensEl.oninput = () => { settings.sens = +sensEl.value; updLabels(); saveSetting
 if (sensToqueEl) sensToqueEl.oninput = () => { settings.sensToque = +sensToqueEl.value; updLabels(); saveSettings(); };
 invertEl.onchange = () => { settings.invertY = invertEl.checked; saveSettings(); ui.click(); };
 volEl.oninput = () => { settings.vol = +volEl.value; sfx.setVolume(settings.vol); updLabels(); saveSettings(); };
-qualEl.onchange = () => { settings.quality = qualEl.value; try { localStorage.setItem('cs_quality_auto', 'manual'); } catch { /* storage bloqueado */ } saveSettings(); ajustarAnisotropia(menuScene, settings.quality); if (game) game.applySettings(); };
+qualEl.onchange = () => { settings.quality = qualEl.value; try { localStorage.setItem('cs_quality_auto', 'manual'); } catch { /* storage bloqueado */ } saveSettings(); ajustarAnisotropia(menuScene, settings.quality); applySettingsLive(); };
 // Clarão dos tiros (BUG-174): mesma disciplina da qualidade - persiste e aplica AO VIVO,
 // porque quem reclama do clarão está COM A ARMA NA MÃO quando procura o ajuste.
 const fxFlashEl = $('set-fxflash');
 if (fxFlashEl) {
   fxFlashEl.value = settings.fxFlash || 'normal';
   if (!fxFlashEl.value) fxFlashEl.value = 'normal';
-  fxFlashEl.onchange = () => { settings.fxFlash = fxFlashEl.value; saveSettings(); if (game) game.applySettings(); ui.click(); };
+  fxFlashEl.onchange = () => { settings.fxFlash = fxFlashEl.value; saveSettings(); applySettingsLive(); ui.click(); };
 }
 // Cor da mira: a mira sai do sistema de cor do HUD (ciano = sistema, âmbar = objetivo,
 // vermelho = crítico) e passa a ser escolha do jogador — puro CSS var, sem custo por frame.
@@ -4732,12 +4537,13 @@ const degrauInicial = cenario ? 0 : perfilInicial({ pointerCoarse: MOBILE_AUTO, 
 const escada = new EscadaAdaptativa({
   orcamentoMs: 1000 / PERFIL_MOBILE.fpsJogo,
   degrau: degrauInicial,
+  cadenciaFixa: POINTER_COARSE,   // o `loop` segura o toque em `fpsJogo`
 });
 const dprBase = MOBILE_AUTO ? 1 : renderer.getPixelRatio();
 function aplicaDegrau(i) {
   const d = DEGRAUS[i];
-  renderer.setPixelRatio(dprBase * d.dpr);   // o composer acompanha (bloom.js, cp._dpr)
-  ajustaPos({ ssao: d.ssao, aa: d.aa, charmask: d.charmask });
+  renderer.setPixelRatio(dprDoDegrau(i, { toque: MOBILE_AUTO, tela: devicePixelRatio, base: dprBase }));   // o composer acompanha (bloom.js, cp._dpr)
+  ajustaPos({ msaa: d.msaa, ssao: d.ssao, aa: d.aa, temporal: d.temporal, charmask: d.charmask });
   definirSombraDegrau(d.sombra === 'baixa' ? 'baixa' : null);
   definirCorteVegetacao(d.mato ?? 1);
   game?.aplicarEfeitosAdaptativos?.(d.efeitos ?? 1);
@@ -4748,6 +4554,12 @@ function aplicaDegrau(i) {
   try { console.info(`[perf] qualidade adaptativa → ${d.nome}`); } catch { /* console mudo */ }
 }
 if (escada.degrau) aplicaDegrau(escada.degrau);
+// `game.applySettings` repõe a densidade fixa da qualidade: no celular quem manda nela é a escada.
+function applySettingsLive() {
+  if (!game) return;
+  game.applySettings();
+  if (ADAPTATIVA && MOBILE_AUTO) aplicaDegrau(escada.degrau);
+}
 // mesmo precedente de `__mpConvite`: gancho de sonda/captura, nunca caminho de jogo
 const cadencia = new LimitadorCadencia();
 window.__escada = { escada, aplicaDegrau, DEGRAUS, dprBase, renderer, cadencia };
@@ -4767,7 +4579,7 @@ function loop(agoraMs = performance.now()) {
   const csOpen = $('char-select')?.classList.contains('hidden') === false;
   const splashAtiva = (() => { const splash = $('boot-splash'); return !!splash && !splash.classList.contains('gone'); })();
   // A troca com M pausa a partida; o preview 3D visível continua animando nesse estado.
-  if (game && !csOpen) {
+  if (game && !game.preparando && !csOpen) {
     let resto = dtReal;
     for (let n = 0; n < PASSO_TETO && resto > 1e-6; n++) {
       const passo = Math.min(0.05, resto);
@@ -4777,7 +4589,8 @@ function loop(agoraMs = performance.now()) {
       game.update(passo, ultimo, passo + (ultimo ? resto : 0));
     }
   } else if (!game) {
-    if (!splashAtiva) {
+    aqueceMenu();
+    if (!splashAtiva && menuPronta === menuScene) {
       menuAngle += Math.min(0.05, dtReal) * 0.07;
       menuCam.position.set(Math.sin(menuAngle) * 34, 17 + Math.sin(menuAngle * 0.6) * 4, Math.cos(menuAngle) * 34);
       menuCam.lookAt(0, 1, 0);
@@ -4876,949 +4689,26 @@ async function openInspectionScreen(target) {
   if (target.screen === 'pause') game?.setPaused(true);
 }
 
-/* MULTIPLAYER — navegador de servidores, salas e sessão de rede. Aqui só se escolhe ONDE e
-   EM QUE sala; a autoridade é do servidor. Desenho e decisões: docs/MULTIPLAYER.md. */
-
-/* Usa a sessão capturada: uma queda durante o preload zera `mpSessao` (#1383).
-   Personagem desconhecido preserva o slot com o fallback. */
-function rosterDoServidor(sessao, lado, charId) {
-  const roster = sessao.net.meta.roster || [];
-  const meu = sessao.net.yourEnt;
-  const def = (r) => ({...(CHARACTERS.find((c) => c.id === r.char) || CHARACTERS[0]), skinId:r.skinId || null,eyewearId:r.eyewearId || null});
-  return {
-    allyDefs: roster.filter((r) => r.team === lado && r.id !== meu).map(def),
-    enemyDefs: roster.filter((r) => r.team !== lado && r.team !== 'J' && !r.objectiveNpc).map(def),
-  };
-}
-
-/* Sessão de rede em curso. `null` = single-player, e é o estado normal: nada de rede roda
-   até alguém entrar numa sala. */
-let mpSessao = null;
-/* A sala MP escreve mapa e modo; o SP é do jogador: guarda na entrada, devolve em toda saída.
-   Causa e régua: tools/eval/mapa-sp-pos-mp-check.mjs. */
-let escolhaSpAntesDoMp = null;
-function mpGuardarEscolhaSp() {
-  if (!escolhaSpAntesDoMp) escolhaSpAntesDoMp = {
-    map: currentMap, mode: matchMode, escolhido: modoEscolhido,
-    char: currentChar, team: currentTeam, faction: currentFaction, enemyFaction: currentEnemyFaction,
-  };
-}
-function mpDevolverEscolhaSp() {
-  const e = escolhaSpAntesDoMp; escolhaSpAntesDoMp = null;
-  if (!e) return;
-  currentMap = e.map; matchMode = e.mode; modoEscolhido = e.escolhido;
-  mapIdx = Math.max(0, MAPAS_MENU.indexOf(currentMap));
-  setMapMode();
-  currentChar = e.char; currentTeam = e.team; currentFaction = e.faction; currentEnemyFaction = e.enemyFaction;
-  syncHomeCharacter();
-}
-// O personagem do jogador: dentro do MP é o guardado na entrada (a sala só empresta o corpo).
-// Passe travado: pede o mesmo livre que o lobby mostra (personagemLivre), sem apagar a escolha salva.
-function personagemEscolhido() {
-  const id = escolhaSpAntesDoMp ? escolhaSpAntesDoMp.char : currentChar;
-  const def = CHARACTERS.find((c) => c.id === id);
-  return def ? personagemLivre(def, escolhaSpAntesDoMp?.team || currentTeam) : null;
-}
-let mpNoAtual = null;
-let mpConectando = false;   // trava de reentrada do mpEntrar (BUG-88)
-let mpNos = [];
-let mpTimerLista = null;
-let mpTicketIdentityUid = null;
-let mpIdentityTimer = null;
-
-function mpLimparIdentidade() {
-  clearTimeout(mpIdentityTimer);
-  mpIdentityTimer = null;
-  mpAvisoPersonagem(null);
-  for (const id of ['mp-identity-toast', 'mp-identity-pause']) {
-    const card = document.getElementById(id);
-    if (card) card.hidden = true;
-  }
-}
-
-function mpMostrarIdentidade(estado) {
-  mpLimparIdentidade();
-  const espectador = !!estado.espectador || estado.yourEnt == null;
-  const roster = Array.isArray(estado.roster) ? estado.roster : [];
-  const corpo = espectador ? null : roster.find((r) => r && r.id === estado.yourEnt && r.team === estado.yourTeam);
-  const def = corpo ? CHARACTERS.find((c) => c.id === corpo.char) : null;
-  // O personagem usado para preload é um fallback técnico; não anunciá-lo como atribuição.
-  const nome = espectador ? 'Espectador' : def?.name || 'Personagem não identificado';
-  const detalhe = espectador ? 'Aguardando vaga em um time'
-    : def ? tr(FACTION_NAME[corpo.team] || corpo.team) : 'O servidor ainda não informou seu personagem';
-  for (const id of ['mp-identity-toast', 'mp-identity-pause']) {
-    const card = document.getElementById(id);
-    if (!card) continue;
-    const img = card.querySelector('.mp-identity-portrait');
-    card.querySelector('small').textContent = espectador ? 'SUA POSIÇÃO NA PARTIDA' : 'SEU PERSONAGEM NO MULTIPLAYER';
-    card.querySelector('strong').textContent = nome;
-    card.querySelector('.mp-identity-copy > span').textContent = detalhe;
-    img.hidden = !def;
-    img.removeAttribute('src');
-    if (def) {
-      img.onerror = () => {
-        if (img.src.includes('/chars-hero/')) img.src = portraitFallbackUrl(def);
-        else { img.onerror = null; img.hidden = true; }
-      };
-      img.src = portraitUrl(def);
-    }
-    card.hidden = false;
-  }
-  mpIdentityTimer = setTimeout(() => { const toast = document.getElementById('mp-identity-toast'); if (toast) toast.hidden = true; }, 5000);
-}
-
-async function obterMpTicket(action, no = mpNoAtual) {
-  /* Um ?mp= pode apontar a staging ou a um nó oficial. Só o nó de teste selecionado
-     dispensa ticket público; trocar para BR/US/EU na lista exige ticket normalmente. */
-  const localMp = new URLSearchParams(location.search).get('mp') || '';
-  if (localMp && no?.id === 'url' && !NOS.some((oficial) => oficial.url === no.url)) return '';
-  const node = String(no?.ticketNode || no?.id || '').toLowerCase();
-  if (!NO_RE.test(node)) return '';   // forma do id em nos.js; 'br2' é nó, não erro de digitação
-  const uid = getAnonId();
-  const token = getToken();
-  const nick = (nickEl.value || '').trim();
-  if (nick && mpTicketIdentityUid !== uid) {
-    const reg = await api('/api/register', { uid, nick, token });
-    if (reg?.ok) {
-      mpTicketIdentityUid = uid;
-      if (reg.nick) registeredNick = reg.nick;
-    } else if (reg?.error) rankingBloqueado = String(reg.message || reg.error);
-  }
-  const r = await fetch(apiUrl('/api/mp-ticket'), {
-    method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ node, action, anonId: uid, sessionId: getSessionId(), token }),
-  });
-  if (!r.ok) throw new Error(`ticket_${r.status}`);
-  const body = await r.json();
-  if (!body.ticket) throw new Error('ticket_ausente');
-  return body.ticket;
-}
-
-const mpEl = (id) => document.getElementById(id);
-// Treta Pop (tp/servidores.js) desenha a mesma lista; o último estado fica para quem liga depois.
-const tpMp = (tipo, detail) => { if (document.documentElement.dataset.ui !== 'v3') return; (window.__tpMp ||= {})[tipo] = detail; document.dispatchEvent(new CustomEvent(tipo, { detail })); };
-function mpErro(msg, comRetry = false) {
-  const e = mpEl('mp-erro'); if (!e) return;
-  e.hidden = !msg; e.textContent = msg || '';
-  /* erro com saída, não beco: quando a falha é de rede o botão TENTAR DE NOVO refaz a
-     sondagem inteira — sem ele a única saída era VOLTAR e entrar de novo no painel. */
-  if (msg && comRetry) {
-    const b = document.createElement('button');
-    b.type = 'button'; b.className = 'mp-retry'; b.textContent = 'TENTAR DE NOVO';
-    b.onclick = () => { ui.click(); abrirMultiplayer(); };
-    e.appendChild(b);
-  }
-}
-
-/* Nó que ainda serve mapa PARADO é nó por atualizar (o pin CLIENT_REF do backend).
-   Recusa em vez de trocar o mapa: substituir dessincroniza do servidor. */
-function noServeMapaParado(id, net) {
-  if (oficina || !MAPAS_PARADOS.has(resolveMapId(id))) return false;
-  try { net?.close?.(); } catch { /* fechar é cortesia; a recusa vale de qualquer jeito */ }
-  mpSessao?.chat?.destruir();
-  mpSessao = null;
-  mpDevolverEscolhaSp();
-  mpErro(`Este servidor sorteou "${MAPS[resolveMapId(id)]?.name || id}", que saiu do jogo para retrabalho. `
-    + 'O nó ainda não foi atualizado — escolha outra sala ou outra região.', true);
-  return true;
-}
-/* Chip de estado da conexão (#mp-estado). Um lugar só e sempre visível: "medindo",
-   "online em tal região", "conectando na sala" e "fora do ar" são estados diferentes
-   e a tela antiga não distinguia nenhum deles de "travou". */
-function mpEstado(s, txt) {
-  const e = mpEl('mp-estado'); if (!e) return;
-  e.dataset.s = s; e.textContent = txt;
-}
-// Faixas de ping: o limiar não é gosto — acima de ~120 ms o tiro passa a depender de
-// lag compensation pra tudo, e é aí que começa o "morri atrás da parede".
-const mpQualidade = (ms) => (ms == null ? 'ruim' : ms <= 60 ? 'bom' : ms <= 120 ? 'medio' : 'ruim');
-
-async function abrirMultiplayer() {
-  if (typeof cenario !== 'undefined' && cenario && typeof game !== 'undefined' && game?.cenario) { quitToMenu(); return; }
-  if (HUB_ENABLED) mpEl('mp-panel').classList.remove('hidden');
-  else show('mp-panel');
-  mpErro('');
-  mpMontarFormulario();
-  mpEstado('sondando', 'MEDINDO O PING…');
-  const nos = mpEl('mp-nos');
-  if (nos) nos.innerHTML = '<div class="mp-vazio">medindo o ping dos servidores…</div>';
-  mpEl('mp-salas').innerHTML = '';
-  tpMp('tp-mp-nos', { nos: [], medindo: true });
-  mpNos = await sondarNos(NOS);
-  // o servidor do jogador tem que ser o PRIMEIRO da lista, não o do dono (regra em nos.js)
-  mpNos = ordenarNos(mpNos);
-  const local = new URLSearchParams(location.search).get('mp');
-  if (local) {
-    // ?mp=1 é a máquina local; ?mp=host:porta é um servidor apontado à mão (não confundir os dois).
-    const u = mpUrls(local);
-    const nome = local === '1' ? 'LOCAL (desenvolvimento)' : `SERVIDOR DA URL · ${local}`;
-    const sonda = await sondarNos([{ id: 'url', nome, url: u.ws }]);
-    mpNos.unshift(sonda[0]);
-  }
-  mpDesenharNos();
-  const primeiro = mpNos.find((n) => n.online) || mpNos[0];
-  if (primeiro && primeiro.online) mpSelecionarNo(primeiro);
-  else {
-    mpEstado('erro', 'SERVIDORES FORA DO AR');
-    mpErro('Nenhum servidor respondeu. Pode ser a sua conexão, ou os servidores estão fora do ar.', true);
-    if (primeiro) mpSelecionarNo(primeiro);
-  }
-}
-
-/* Bandeiras REAIS (dono, 31/08: "seria legal se fossem as REAIS, é só baixar e por"):
-   WebP local dos SVGs oficiais do Commons — procedência em public/img/flags/FONTE.md. */
-const MP_BANDEIRAS = {
-  br: { img: 'br', pais: 'Brasil' },
-};
-function mpCartaoNoHTML(n) {
-  const q = n.online ? mpQualidade(n.ping) : 'ruim';
-  const ping = n.online ? `${n.ping} ms` : 'fora do ar';
-  /* medidor de sinal: 3 barras (bom) / 2 (médio) / 1 (ruim) — o número em ms é exato,
-     as barras são a leitura de longe, mesma faixa do limiar do mpQualidade */
-  const acesas = q === 'bom' ? 3 : q === 'medio' ? 2 : 1;
-  const barras = [1, 2, 3].map((i) => `<i class="${i <= acesas ? 'on' : ''}"></i>`).join('');
-  const band = MP_BANDEIRAS[n.id];
-  const flag = band
-    ? `<img class="mp-flag" src="/img/flags/${band.img}.webp" width="30" height="20" alt="${band.pais}">`
-    : '<span class="mp-flag" aria-hidden="true"></span>';   // nó fora do mapa (ex.: ?mp=1 local)
-  return flag
-    + `<span class="mp-no-info"><span class="mp-no-nome">${n.nome}</span>`
-    + `<span class="mp-no-sub">${n.jogadores} jogando · ${n.salas} sala(s)</span></span>`
-    + `<span class="mp-sinal" data-q="${q}" aria-hidden="true">${barras}</span>`
-    + `<span class="mp-ping" data-q="${q}">${ping}</span>`;
-}
-
-/* Mapas da sala escolhidos a dedo. A grade sai do `/maps` DO NÓ, não do catálogo local — o
-   servidor simula uma versão fixada do jogo (docs/MULTIPLAYER.md, "Pool de mapas"). */
-let mpMapasDoNo = [];
-let mpMapasEscolhidos = new Set();
-
-/* Operação Flávio (escolta) só roda em rounds com 2+ por time — o servidor recusa
-   CTF/X1, e a grade não pode deixar marcado o que a sala criada vai derrubar. */
-const mpMapaCompativel = (id) => MAPS[id]?.objectiveMode !== 'escort'
-  || (mpEl('mp-modo')?.value !== 'ctf' && +(mpEl('mp-teamsize')?.value || 5) >= 2);
-
-function mpPintarMapas() {
-  const grade = mpEl('mp-mapas-grade'), conta = mpEl('mp-mapas-conta');
-  if (!grade || !conta) return;
-  const ctf = mpEl('mp-modo') && mpEl('mp-modo').value === 'ctf';
-  for (const id of [...mpMapasEscolhidos]) if (!mpMapaCompativel(id)) mpMapasEscolhidos.delete(id);
-  grade.innerHTML = mpMapasDoNo.map((id) => {
-    const on = mpMapasEscolhidos.has(id);
-    const travado = !mpMapaCompativel(id);
-    return `<button class="mp-mapa${on ? ' on' : ''}" type="button" data-id="${id}"${travado ? ' disabled' : ''} aria-pressed="${on}" title="${travado ? 'Operação Flávio exige rounds e pelo menos 2 por time' : MAPS[id].name}">`
-      + `<img class="mp-mapa-img" loading="lazy" decoding="async" src="${mapPreviewPoster(id, VERSION)}" alt="">`
-      // o crachá CAPTURA só informa quando o modo É captura; senão é ruído em quase todo cartão
-      + (ctf && MAPS[id].ctfMode ? '<span class="mp-mapa-ctf">CAPTURA</span>' : '')
-      + `<span class="mp-mapa-nome">${MAPS[id].name}</span></button>`;
-  }).join('');
-  grade.querySelectorAll('.mp-mapa').forEach((b) => {
-    b.onmouseenter = () => ui.hover();
-    b.onclick = () => {
-      ui.click();
-      const id = b.dataset.id;
-      if (mpMapasEscolhidos.has(id)) mpMapasEscolhidos.delete(id); else mpMapasEscolhidos.add(id);
-      mpPintarMapas();
-    };
-  });
-  const n = mpMapasEscolhidos.size;
-  const fora = MAPAS_MENU.filter((id) => !mpMapasDoNo.includes(id)).length;
-  const flavioTravado = mpMapasDoNo.some((id) => !mpMapaCompativel(id));
-  conta.textContent = (!mpMapasDoNo.length ? 'esse servidor não respondeu a lista de mapas'
-    : n === 0 ? 'marque pelo menos um mapa'
-      : n === 1 ? 'só 1 mapa: a sala não gira, joga sempre nele'
-        : `${n} mapas na fila, sorteados a cada partida`)
-    + (fora ? ` · ${fora} do jogo ainda não estão neste servidor` : '')
-    + (flavioTravado ? ' · Operação Flávio exige rounds e pelo menos 2 por time' : '');
-}
-
-function mpNoPermitePvp(no) {
-  return !!no && no.nodeMode !== 'horde' && no.roomCreation !== false;
-}
-
-async function mpCarregarMapasDoNo() {
-  if (!mpNoAtual) return;
-  // Mapa PARADO não entra na grade do multiplayer nem se o nó ainda o servir: fora da
-  // oficina ele não existe para o jogador, e um nó desatualizado não pode reintroduzi-lo.
-  try { mpMapasDoNo = (await listMaps(mpNoAtual.http)).filter((id) => MAPS[id] && MAPAS_MENU.includes(id) && MAPS[id].objectiveMode !== 'horde'); }
-  catch { mpMapasDoNo = []; }
-  // mapa que o nó não tem não pode continuar marcado de uma seleção feita noutra região
-  for (const id of [...mpMapasEscolhidos]) if (!mpMapasDoNo.includes(id)) mpMapasEscolhidos.delete(id);
-  mpPintarMapas();
-}
-
-function mpSincronizarMapas() {
-  const rot = mpEl('mp-rotacao'), caixa = mpEl('mp-mapas');
-  if (!rot || !caixa) return;
-  const aDedo = rot.value === 'escolher';
-  caixa.hidden = !aDedo;
-  if (!aDedo) return;
-  if (mpMapasDoNo.length) mpPintarMapas(); else mpCarregarMapasDoNo();
-}
-
-function mpDesenharNos() {
-  const box = mpEl('mp-nos'); if (!box) return;
-  box.innerHTML = '';
-  for (const n of mpNos) {
-    const b = document.createElement('button');
-    b.type = 'button'; b.className = 'mp-no'; b.setAttribute('role', 'radio');
-    b.setAttribute('aria-checked', String(mpNoAtual && mpNoAtual.id === n.id));
-    b.dataset.online = n.online ? '1' : '0';
-    b.innerHTML = mpCartaoNoHTML(n);
-    b.onclick = () => { ui.click(); mpSelecionarNo(n); };
-    box.appendChild(b);
-  }
-  tpMp('tp-mp-nos', { nos: mpNos, atual: mpNoAtual });
-}
-
-function mpSelecionarNo(no) {
-  mpNoAtual = no;
-  mpMapasDoNo = [];              // cada nó tem o catálogo DELE; recarrega ao abrir a grade
-  mpSincronizarMapas();
-  if (no.online) mpEstado('on', `ONLINE · ${no.nome.split('·')[0].trim()} · ${no.ping} ms`);
-  mpDesenharNos();
-  mpAtualizarSalas();
-  // a lista se refaz sozinha: lotação muda o tempo todo e uma lista velha manda o jogador
-  // pra uma sala que já encheu.
-  clearInterval(mpTimerLista);
-  mpTimerLista = setInterval(() => { if (!document.getElementById('mp-panel').classList.contains('hidden')) mpAtualizarSalas(); }, 5000);
-}
-
-async function mpAtualizarSalas() {
-  const box = mpEl('mp-salas'); if (!box || !mpNoAtual) return;
-  let salas;
-  try { salas = await listRooms(mpNoAtual.http); }
-  catch { box.innerHTML = '<div class="mp-vazio">não deu pra falar com esse servidor.</div>'; tpMp('tp-mp-salas', { erro: true, no: mpNoAtual }); return; }
-  if (!salas.length) { box.innerHTML = '<div class="mp-vazio">nenhuma sala aberta. crie a sua abaixo.</div>'; tpMp('tp-mp-salas', { salas, no: mpNoAtual }); return; }
-  // oficiais primeiro, depois as mais cheias (sala com gente é sala boa de entrar)
-  salas.sort((a, b) => (b.oficial - a.oficial) || (b.players - a.players));
-  box.innerHTML = '';
-  for (const r of salas) {
-    const div = document.createElement('div');
-    div.className = 'mp-sala';
-    /* sem emoji (regra do redesign): PRIVADA e espectador viram texto/tag */
-    const tags = (r.oficial ? '<span class="mp-tag" data-t="oficial">OFICIAL</span>' : '')
-      + (r.private ? '<span class="mp-tag" data-t="privada">PRIVADA</span>' : '')
-      + (r.ctf ? '<span class="mp-tag">CTF</span>' : '')
-      + (r.mode === 'horde' ? '<span class="mp-tag">JAVAPORCOS · 4–8</span>' : '');
-    /* lotação como BARRA além do número: sala meio cheia e sala lotada se distinguem
-       de longe, sem ler fração nenhuma */
-    const frac = r.max ? Math.min(1, r.players / r.max) : 0;
-    div.innerHTML =
-      `<div class="mp-sala-top"><div class="mp-sala-nome">${r.name}${tags}</div>`
-      + `<div class="mp-lot"><span class="mp-lot-bar"><i style="width:${Math.round(frac * 100)}%"></i></span>`
-      + `<b>${r.players}</b>/${r.max}${r.spectators ? `<span class="mp-lot-spec">+${r.spectators} assistindo</span>` : ''}</div></div>`
-      + `<div class="mp-sala-sub">${r.mapNome || MAPS[r.map]?.name || r.map} · ${r.cooperative ? 'DEFENSORES × JAVAPORCOS' : `${FACTION_NAME.E} × ${FACTION_NAME.B}`}`
-      + (r.cooperative && r.waitingForPlayers ? ` · aguardando ${Math.max(0,4-r.players)} defensor(es)` : '')
-      + (Array.isArray(r.mapas) && r.mapas.length
-        ? ` · ${r.mapas.length === 1 ? 'mapa fixo' : `${r.mapas.length} mapas na fila`}` : '')
-      + '</div>'
-      + `<div class="mp-acoes"></div>`;
-    const acoes = div.querySelector('.mp-acoes');
-    /* UM BOTÃO POR LADO, e não um "ENTRAR" que balanceia sozinho: o jogador quer escolher com
-       quem joga, e a facção é metade da graça do jogo. O número é a vaga daquele lado — lado
-       cheio apaga em vez de sumir, senão a sala parece ter menos opção do que tem. */
-    for (const lado of r.cooperative ? ['E'] : ['E', 'B']) {
-      const livres = (r.livre && r.livre[lado]) || 0;
-      const b = document.createElement('button');
-      b.className = 'mp-entrar'; b.type = 'button';
-      b.dataset.lado = lado;
-      b.textContent = `${r.cooperative ? 'DEFENDER A CIDADE' : FACTION_NAME[lado]} ${livres}`;
-      b.title = livres ? `Entrar no ${FACTION_NAME[lado]} (${livres} vaga(s))` : 'Esse time está cheio';
-      b.disabled = !livres;
-      b.onclick = () => { ui.click(); mpEntrar(r, lado); };
-      acoes.appendChild(b);
-    }
-    const assistir = document.createElement('button');
-    assistir.className = 'mp-assistir'; assistir.type = 'button'; assistir.textContent = 'ASSISTIR';
-    assistir.title = 'Entrar como espectador — dá pra ir pro time depois, quando abrir vaga';
-    assistir.onclick = () => { ui.click(); mpEntrar(r, 'spec'); };
-    const convite = document.createElement('button');
-    convite.className = 'mp-convite-chip'; convite.type = 'button'; convite.textContent = r.convite || 'CONVITE';
-    convite.title = 'Copiar o link de convite desta sala';
-    convite.onclick = () => { ui.click(); mpCopiarConvite(r.convite, convite); };
-    acoes.append(assistir, convite);
-    box.appendChild(div);
-  }
-  tpMp('tp-mp-salas', { salas, no: mpNoAtual });
-}
-
-/* Copia o link e CONFIRMA na própria etiqueta. Botão de copiar sem retorno visual é o caso
-   clássico de a pessoa clicar três vezes sem saber se funcionou. */
-async function mpCopiarConvite(convite, botao) {
-  if (!convite) return;
-  const link = linkDeConvite(convite);
-  const antes = botao ? botao.textContent : '';
-  try { await navigator.clipboard.writeText(link); if (botao) botao.textContent = 'COPIADO!'; }
-  catch { if (botao) botao.textContent = convite; mpErro(`Copie à mão: ${link}`); }
-  if (botao) setTimeout(() => { botao.textContent = antes; }, 1600);
-}
-
-/* MODAL "SALA CRIADA" (dono, 31/08): o convite nasce aqui e se copia ANTES de entrar.
-   Fechar (ESC/clique fora) não desfaz a criação — a lista é atualizada pra provar. */
-function mpModalSalaCriada(sala, senha = '') {
-  const m = mpEl('mp-modal');
-  if (!m || !sala.convite) return mpEntrar(sala, 'auto', senha);   // sem modal ou sem código, o fluxo antigo vale
-  mpEl('mp-modal-convite').textContent = sala.convite;
-  /* a sala só por convite NÃO está na lista (o nó a esconde): a nota não pode prometer "na lista" */
-  const nota = m.querySelector('.mp-modal-nota');
-  if (nota) nota.textContent = tr(sala.private && sala.senha === false
-    ? 'ESC ou clique fora só fecham este aviso - a sala continua criada. Ela não aparece na lista: só entra quem tem o código.'
-    : 'ESC ou clique fora só fecham este aviso - a sala continua criada, na lista.');
-  const lot = mpEl('mp-modal-lot');
-  if (lot) lot.textContent = `${sala.players | 0}/${sala.max || 10} na sala · ${sala.name || 'SALA'}`;
-  const fecha = () => {
-    m.classList.add('hidden');
-    removeEventListener('keydown', escFecha, true);
-    mpAtualizarSalas();   // a sala nova aparece na lista = prova de que fechar não cancelou
-  };
-  const escFecha = (e) => {
-    if (e.key !== 'Escape' || m.classList.contains('hidden')) return;
-    e.preventDefault(); e.stopPropagation(); ui.back(); fecha();
-  };
-  /* capture=true: o ESC do modal tem de vencer os outros atalhos de ESC do menu */
-  addEventListener('keydown', escFecha, true);
-  m.onpointerdown = (e) => { if (!e.target.closest('.mp-modal-card')) { ui.back(); fecha(); } };
-  const rotula = (b, txt) => { const antes = b.textContent; b.textContent = txt; setTimeout(() => { b.textContent = antes; }, 1600); };
-  const codigo = mpEl('mp-modal-copiar-codigo');
-  if (codigo) codigo.onclick = async () => {
-    ui.click();
-    try { await navigator.clipboard.writeText(sala.convite); rotula(codigo, 'COPIADO!'); }
-    catch { mpErro(`Copie à mão: ${sala.convite}`); fecha(); }
-  };
-  const link = mpEl('mp-modal-copiar-link');
-  if (link) link.onclick = async () => {
-    ui.click();
-    try { await navigator.clipboard.writeText(linkDeConvite(sala.convite)); rotula(link, 'COPIADO!'); }
-    catch { mpErro(`Copie à mão: ${linkDeConvite(sala.convite)}`); fecha(); }
-  };
-  /* WhatsApp: `wa.me/?text=` abre o app no celular e o WhatsApp Web no computador, com a
-     mensagem pronta e o link dentro — sem pedir número, a pessoa escolhe o grupo lá. */
-  ligarCompartilhar(mpEl('mp-modal-compartilhar'), () => ({ titulo: 'Sala no CORO SOLTO', texto: `Entra na minha sala ${sala.convite} no CORO SOLTO.`, url: linkDeConvite(sala.convite) }));
-  const zap = mpEl('mp-modal-zap');
-  if (zap) {
-    zap.href = `https://wa.me/?text=${encodeURIComponent(frase('conviteZap', linkDeConvite(sala.convite)))}`;
-    zap.onclick = () => ui.click();
-  }
-  const entrar = mpEl('mp-modal-entrar');
-  if (entrar) entrar.onclick = () => { ui.click(); fecha(); mpEntrar(sala, 'auto', senha); };
-  m.classList.remove('hidden');
-  entrar?.focus();
-}
-window.__mpModalSala = mpModalSalaCriada;   // sonda/captura, mesmo precedente do __mpConvite
-
-/* Entrada por LINK (?sala=BR-7K3M). É o caminho de quem recebeu o convite no zap: abre o jogo
-   já dentro da sala, sem passar pela lista. Sala privada ainda pede senha — o link diz ONDE é
-   a sala, não que você tem permissão. */
-async function mpEntrarPorConvite(txt) {
-  const alvo = parseConvite(txt);
-  show('mp-panel'); mpMontarFormulario();
-  if (!alvo) return mpErro(`Convite inválido: "${txt}". O formato é REGIÃO-CÓDIGO, tipo BR-7K3M.`);
-  mpEstado('conectando', `PROCURANDO ${alvo.convite}…`);
-  const http = httpDoNo(alvo.no);
-  mpNoAtual = { ...alvo.no, http, ticketNode: alvo.no.id };
-  let sala;
-  try { sala = await salaPorConvite(http, alvo.codigo); }
-  catch (e) {
-    await abrirMultiplayer();
-    return mpErro(String(e && e.message || '').includes('http_429')
-      ? 'Calma aí: muitas tentativas seguidas. Espere um minuto antes de abrir outro convite.'
-      : 'Não deu pra procurar a sala agora. Tente novamente em instantes.');
-  }
-  if (!sala) { await abrirMultiplayer(); return mpErro(`A sala ${alvo.convite} não existe mais. Escolha outra abaixo.`); }
-  mpEntrar(sala, 'auto');
-}
-window.__mpConvite = mpEntrarPorConvite;
-
-// Rewarded solo uses the same authoritative simulation and signed identity as MP.
-// Local practice remains accessible from JOGAR.
-let tretaSoloStarting = false;
-document.addEventListener('cs-treta-multiplayer', () => {
-  document.querySelector('[data-hub-tab="jogar"]')?.click();
-  void abrirMultiplayer();
+ligaLobbyOnline({
+  MAPAS_MENU, setMapMode, syncHomeCharacter, personagemLivre, FACTION_NAME, portraitFallbackUrl,
+  portraitUrl, getToken, nickEl, api, getSessionId, ui, oficina, cenario, quitToMenu, HUB_ENABLED,
+  show, mapPreviewPoster, modoEfetivoAtual, settings, $, TOUCH, startGame, sfx, MOBILE_AUTO,
+  POINTER_COARSE, abrirTrocaOnline, sendTelemetry, clearTelemetryGameContext, soltarPartida,
+  sendMatchEvent,
+  app: {
+    get currentMap() { return currentMap; }, set currentMap(v) { currentMap = v; },
+    get matchMode() { return matchMode; }, set matchMode(v) { matchMode = v; },
+    get modoEscolhido() { return modoEscolhido; }, set modoEscolhido(v) { modoEscolhido = v; },
+    get currentChar() { return currentChar; }, set currentChar(v) { currentChar = v; },
+    get currentTeam() { return currentTeam; }, set currentTeam(v) { currentTeam = v; },
+    get currentFaction() { return currentFaction; }, set currentFaction(v) { currentFaction = v; },
+    get currentEnemyFaction() { return currentEnemyFaction; }, set currentEnemyFaction(v) { currentEnemyFaction = v; },
+    get mapIdx() { return mapIdx; }, set mapIdx(v) { mapIdx = v; },
+    get registeredNick() { return registeredNick; }, set registeredNick(v) { registeredNick = v; },
+    get rankingBloqueado() { return rankingBloqueado; }, set rankingBloqueado(v) { rankingBloqueado = v; },
+    get game() { return game; },
+  },
 });
-document.addEventListener('cs-treta-solo', async () => {
-  if (mpConectando || tretaSoloStarting) return;
-  tretaSoloStarting = true;
-  show('mp-panel');
-  mpEstado('conectando', 'PREPARANDO SUA PARTIDA SOLO…');
-  try {
-    if (ehMapaJavaporcos(currentMap)) return mpErro('Javaporcos tem partida cooperativa na lista de salas. Para treinar sozinho, use JOGAR.');
-    mpNos = ordenarNos(await sondarNos(NOS));
-    const no = mpNos.find(n => n.online && n.soloVerified && mpNoPermitePvp(n));
-    if (!no) return mpErro('Nenhum servidor de partidas solo premiadas está disponível agora. Você pode jogar no menu JOGAR.');
-    mpSelecionarNo(no);
-    const ticket = await obterMpTicket('create');
-    const senha = clientUuid();
-    const ctf = modoEfetivoAtual() === 'ctf';
-    const sala = await createRoom(no.http, {
-      name: 'SOLO TRETA$', solo: true, private: true, password: senha,
-      mapId: currentMap, mapas: [currentMap], ctf, mode: ctf ? 'ctf' : 'rounds',
-      teamSize: Math.max(2, settings.bots || 4), creatorNick: (nickEl.value || '').trim(),
-    }, ticket);
-    await mpEntrar({...sala, id: sala.room || sala.id}, 'E', senha);
-  } catch { mpErro('Não deu para abrir a partida solo agora. Tente novamente em instantes.'); }
-  finally { tretaSoloStarting = false; }
-});
-
-function mpMontarFormulario() {
-  const priv = mpEl('mp-privada'), wrap = mpEl('mp-senha-wrap');
-  if (priv && wrap) priv.onchange = () => { wrap.hidden = !priv.checked; };
-  const rot = mpEl('mp-rotacao');
-  if (rot && !rot._ok) {
-    rot._ok = true;
-    rot.onchange = () => { ui.click(); mpSincronizarMapas(); };
-    mpEl('mp-modo').addEventListener('change', () => mpSincronizarMapas());   // o crachá CAPTURA e o travamento do Flávio dependem do modo
-    mpEl('mp-teamsize').addEventListener('change', () => mpSincronizarMapas());   // Flávio exige rounds com 2+ por time
-    mpEl('mp-mapas-todos').onclick = () => { ui.click(); mpMapasEscolhidos = new Set(mpMapasDoNo.filter(mpMapaCompativel)); mpPintarMapas(); };
-    mpEl('mp-mapas-limpar').onclick = () => { ui.click(); mpMapasEscolhidos.clear(); mpPintarMapas(); };
-  }
-  mpSincronizarMapas();
-  const criar = mpEl('mp-criar');
-  if (criar) criar.onclick = async () => {
-    ui.click(); mpErro('');
-    if (!mpNoAtual) return mpErro('Escolha um servidor primeiro.');
-    if (!mpNoPermitePvp(mpNoAtual)) return mpErro('Este servidor não cria salas PvP. Escolha outro servidor.');
-    const privada = mpEl('mp-privada').checked;
-    const senha = mpEl('mp-senha').value.trim();
-    if (privada && !senha) return mpErro('Sala privada precisa de senha.');
-    const aDedo = mpEl('mp-rotacao').value === 'escolher';
-    const escolhidos = [...mpMapasEscolhidos];
-    if (aDedo && (!escolhidos.length || escolhidos.some((id) => !mpMapasDoNo.includes(id) || !MAPS[id] || MAPS[id].objectiveMode === 'horde'))) return mpErro('Escolha pelo menos um mapa disponível para sua sala.');
-    if (aDedo && escolhidos.some((id) => !mpMapaCompativel(id)))
-      return mpErro('Operação Flávio exige rounds e pelo menos 2 por time. Ajuste modo/tamanho ou desmarque o mapa.');
-    const ctf = mpEl('mp-modo').value === 'ctf';
-    try {
-      const ticket = await obterMpTicket('create');
-      const sala = await createRoom(mpNoAtual.http, {
-        name: mpEl('mp-nome').value.trim(),
-        // com a lista a dedo a rotação vira só o plano B do servidor (lista inválida = recorte)
-        rotacao: aDedo ? 'todos' : mpEl('mp-rotacao').value,
-        ...(aDedo ? { mapas: escolhidos, mapId: escolhidos[0] } : {}),
-        ctf, mode: ctf ? 'ctf' : 'rounds', private: privada, password: senha, maxPlayers: 10,
-        teamSize: +mpEl('mp-teamsize').value || 5,   // teamSize do criador: 1 = X1 sem bots (backend #29, relato 21/09)
-        creatorNick: ($('nick-input').value || '').trim() || null,
-      }, ticket);
-      let cheia = { ...sala, id: sala.room || sala.id };
-      /* o convite pode não vir no POST — a lista é a fonte que já o carrega; busca a sala
-         recém-criada lá antes de mostrar o modal, que existe PARA o copy do código */
-      if (!cheia.convite) {
-        try {
-          const daLista = (await listRooms(mpNoAtual.http)).find((r) => r.id === cheia.id);
-          if (daLista) cheia = { ...daLista, ...cheia, convite: daLista.convite };
-        } catch { /* sem lista, o modal mostra a sala sem código */ }
-      }
-      mpModalSalaCriada(cheia, senha);
-    } catch (err) {
-      mpErro(err && err.message === 'http_429'
-        ? 'Esse servidor está no limite de salas. Tente outra região.'
-        : 'Não deu pra criar a sala. Tente de novo.');
-    }
-  };
-  /* JOGAR COM AMIGOS: sala privada SEM senha (o código é a chave, backend#62) com o padrão de
-     quem não quer configurar nada, direto no modal do convite. Escolher fica no MAIS OPÇÕES. */
-  const amigos = mpEl('mp-amigos');
-  if (amigos) amigos.onclick = async () => {
-    ui.click(); mpErro('');
-    if (amigos.disabled) return;
-    if (!mpNoAtual) return mpErro(tr('Escolha um servidor primeiro.'));
-    /* nó sem `salaConvite` listaria a sala com o código e abriria pelo id: só nó que anuncia;
-       nenhum = o formulário, que exige senha */
-    const no = mpNoAtual.salaConvite && mpNoPermitePvp(mpNoAtual) ? mpNoAtual : mpNos.find((n) => n.online && n.salaConvite && mpNoPermitePvp(n));
-    if (!no) {
-      const criar = mpEl('mp-panel').querySelector('.mp-criar');
-      if (criar) criar.open = true;
-      return mpErro(tr('Este servidor ainda não cria sala só com convite. Use MAIS OPÇÕES e crie com senha.'));
-    }
-    if (no !== mpNoAtual) mpSelecionarNo(no);
-    const nick = ($('nick-input').value || '').trim();
-    amigos.disabled = true;   // dois cliques não criam duas salas
-    try {
-      const ticket = await obterMpTicket('create');
-      const sala = await createRoom(mpNoAtual.http, {
-        // vazio = o nó dá nome ("SALA R7"); o tamanho de time fica no padrão do servidor
-        name: nick ? `SALA DE ${nick}`.toUpperCase().slice(0, 24) : '',
-        rotacao: 'todos',
-        ctf: false, mode: 'rounds', private: true, password: '', maxPlayers: 10,
-        creatorNick: nick || null,
-      }, ticket);
-      mpModalSalaCriada({ ...sala, id: sala.room || sala.id });
-    } catch (err) {
-      mpErro(err && err.message === 'http_429'
-        ? tr('Esse servidor está no limite de salas. Tente outra região.')
-        : tr('Não deu pra criar a sala. Tente de novo.'));
-    } finally {
-      amigos.disabled = false;
-    }
-  };
-  const at = mpEl('mp-atualizar'); if (at) at.onclick = () => { ui.click(); mpAtualizarSalas(); };
-  const back = mpEl('mp-back'); if (back) back.onclick = () => { ui.click(); clearInterval(mpTimerLista); show('main-menu'); };
-  /* JOGO RÁPIDO: a melhor sala aberta do nó de menor ping — oficiais primeiro, depois as
-     mais cheias (mesmo critério da lista). Sem sala com vaga, CRIA uma pública padrão:
-     "rápido" que devolve "não achei nada" não é rápido, é beco. */
-  const quick = mpEl('mp-quick');
-  if (quick) quick.onclick = async () => {
-    ui.click(); mpErro('');
-    if (!mpNoAtual || !mpNoAtual.online) return mpErro('Nenhum servidor online agora.');
-    // Quem clica em QUICK PLAY não quer o menor ping, quer gente: sonda de novo (a lotação da
-    // lista pode ter minutos) e vai para o nó onde há alguém, até o teto de 150 ms.
-    mpEstado('conectando', 'PROCURANDO GENTE…');
-    try { mpNos = ordenarNos(await sondarNos(NOS)); mpDesenharNos(); } catch { /* segue com a lista que tem */ }
-    const alvo = melhorNoParaJogar(mpNos.filter(mpNoPermitePvp));
-    if (!alvo) return mpErro('Nenhum servidor de salas PvP está disponível agora.');
-    if (alvo.id !== mpNoAtual.id) mpSelecionarNo(alvo); else mpNoAtual = alvo;
-    mpEstado('conectando', 'PROCURANDO SALA…');
-    let salas = [];
-    try { salas = await listRooms(mpNoAtual.http); } catch { /* lista fora = cria sala */ }
-    const aberta = salas
-      .filter((r) => !r.private && r.mode !== 'horde' && r.cooperative !== true && MAPS[r.mapId || r.map]?.objectiveMode !== 'horde' && ((r.livre?.E || 0) + (r.livre?.B || 0)) > 0)
-      .sort((a, b) => (b.oficial - a.oficial) || (b.players - a.players))[0];
-    if (aberta) return mpEntrar(aberta, 'auto');
-    try {
-      const ticket = await obterMpTicket('create');
-      const sala = await createRoom(mpNoAtual.http, {
-        name: 'TRETA RÁPIDA', rotacao: 'todos',
-        ctf: false, mode: 'rounds', private: false, password: '', maxPlayers: 10,
-        creatorNick: ($('nick-input').value || '').trim() || null,
-      }, ticket);
-      mpEntrar({ ...sala, id: sala.room || sala.id }, 'auto');
-    } catch {
-      mpEstado('on', `ONLINE · ${mpNoAtual.nome.split('·')[0].trim()} · ${mpNoAtual.ping} ms`);
-      mpErro('Não deu pra entrar agora. Tente uma sala da lista.');
-    }
-  };
-  /* entrada por CÓDIGO (BR-7K3M): o caminho de quem recebeu convite fora do link */
-  const form = mpEl('mp-convite-form');
-  if (form && !form._ok) {
-    form._ok = true;
-    form.onsubmit = (e) => {
-      e.preventDefault(); ui.click();
-      const txt = (mpEl('mp-convite-in')?.value || '').trim();
-      if (!txt) return mpErro('Digite o código do convite (formato REGIÃO-CÓDIGO, tipo BR-7K3M).');
-      mpEntrarPorConvite(txt);
-    };
-  }
-}
-
-/* Abre o socket e SÓ ENTÃO começa a partida. A ordem importa: o welcome traz o mapa, as
-   facções e o modo que o servidor está rodando — é ele que manda, não o que estava
-   escolhido no menu. Começar antes seria carregar o mapa errado e trocar na cara do jogador. */
-async function mpEntrar(sala, team = 'auto', senha = '') {
-  if (typeof cenario !== 'undefined' && cenario && typeof game !== 'undefined' && game?.cenario) { quitToMenu(); return; }
-  if (mpConectando) return;   // dois cliques em ENTRAR não podem abrir dois sockets
-  mpErro('');
-  const nick = ($('nick-input').value || '').trim();
-  /* sala só por convite (`senha: false`, backend#62): entra pelo CÓDIGO, sem senha; pelo id o
-     nó responde que ela não existe. Nó antigo não manda `senha` e a privada segue pedindo. */
-  const soConvite = sala.private && sala.senha === false && !!sala.codigo;
-  if (sala.private && !soConvite && !senha) {
-    senha = (prompt('Essa sala é privada. Senha:') || '').trim();
-    if (!senha) return;
-  }
-  mpEstado('conectando', `CONECTANDO · ${sala.name || sala.convite || 'SALA'}…`);
-  mpConectando = true;
-  // Autorização inicial, renovação e sessão pertencem ao mesmo nó, mesmo se a lista mudar.
-  const no = mpNoAtual;
-  let ticket;
-  try { ticket = await obterMpTicket('connect', no); }
-  catch {
-    mpConectando = false;
-    return mpErro('Não deu para autorizar a conexão. Tente novamente.');
-  }
-  const net = new NetClient(no.url.replace(/\/ws.*$/, '') + '/ws', {
-    nome: nick || null, room: sala.id, codigo: soConvite ? sala.codigo : null, pw: senha, team, ticket,
-    refreshTicket: () => obterMpTicket('connect', no),
-    csha: String(window.__CS_BUILD?.sha || ''),   // mp_session grava o build do navegador (backend#22)
-  });
-  /* Espera COM feedback: o connect pode levar segundos numa região longe, e tela parada sem
-     mensagem lê como "cliquei e não aconteceu nada" (BUG-88). O prazo é do net.connect(). */
-  mpErro(`Conectando na sala ${sala.name || sala.id}…`);
-  let welcome;
-  try { welcome = await net.connect(); }
-  catch (err) {
-    mpConectando = false;
-    const m = String(err && err.message || '');
-    if (mpNoAtual.online) mpEstado('on', `ONLINE · ${mpNoAtual.nome.split('·')[0].trim()} · ${mpNoAtual.ping} ms`);
-    else mpEstado('erro', 'SERVIDORES FORA DO AR');
-    if (m.includes('versao_incompativel')) {
-      // Nó simulando outra versão do jogo (incidente da frota, 11/09). Recarregar resolve
-      // quando é cache do jogador; quando é o nó, a mensagem diz as duas versões.
-      const d = err?.detalhe || {};
-      return mpErro(`Este servidor roda outra versão do jogo (nó ${d.no || '?'} · você ${d.jogo || '?'}). `
-        + 'Recarregue a página; se continuar, escolha outra região.', true);
-    }
-    return mpErro(m.includes('bad_password') ? 'Senha errada.'
-      : m.includes('room_full') ? 'Sala cheia.'
-      : m.includes('room_not_found') ? 'Essa sala não existe mais.'
-      : m.includes('muitas_tentativas') ? 'Muitas tentativas seguidas. Espere um minuto e tente de novo.'
-      : m.includes('protocolo_incompativel') ? 'Este servidor fala uma versão antiga do jogo. Recarregue a página; se continuar, escolha outra região.'
-      : m.includes('timeout') ? 'O servidor demorou demais pra responder. Tente de novo ou escolha outra região.'
-      : 'Não deu pra conectar nesse servidor.');
-  }
-  mpConectando = false;
-  mpErro('');
-  mpEstado('on', `NA SALA · ${sala.name || sala.convite || ''}`);
-  clearInterval(mpTimerLista);
-  mpSessao = { net, sala, no };
-  // chat de sala (#686): inerte sem welcome.chat; vive na sessão, não no Game, então sobrevive à troca de mapa
-  mpSessao.chat = montarChatSala({ net, obterJogo: () => game, tr, frase, convite: sala.convite || sala.id || '', toque: TOUCH });
-  /* O SERVIDOR dita o cenário. `currentMap`/`matchMode` são as variáveis que o startGame lê.
-     Nó desatualizado ainda sorteia mapa PARADO: recusar é a única saída honesta — trocar o
-     mapa por conta própria dessincroniza do servidor. Contrato: docs/maps/MAPAS-PARADOS.md. */
-  if (noServeMapaParado(welcome.map, net)) return;
-  mpGuardarEscolhaSp();
-  if (MAPS[welcome.map]) currentMap = welcome.map;
-  matchMode = welcome.ctf ? 'ctf' : 'rounds';
-  modoEscolhido = true;
-  contagem.entrouNoMp({ map: currentMap, mode: matchMode });
-  net.onClose = () => mpDesconectou();
-  net.onSlot = async (m) => {
-    if (mpSessao?.net === net) mpSessao.chat?.aoMudarSlot(m);
-    await transitionSlot(m, net.meta, {
-      team: currentTeam, faction: currentFaction, enemyFaction: currentEnemyFaction, char: currentChar,
-    }, (id) => CHARACTERS.some((c) => c.id === id), async (next) => {
-      currentTeam = next.team; currentFaction = next.faction;
-      currentEnemyFaction = next.enemyFaction; currentChar = next.char;
-      mpAtualizarBarraSpec(m);
-      if (mpSessao?.net === net) await startGame(currentTeam, currentChar, currentEnemyFaction, true);
-      if (mpSessao?.net === net && net.yourEnt === m.yourEnt && game?.online) {
-        mpMostrarIdentidade({ ...net.meta, ...m });
-        mpPedirPersonagemPreferido(net, m.motivo);
-      }
-    });
-  };
-  net.onPersonagem = (m) => {
-    if (m.ent !== net.yourEnt) return;
-    currentChar = m.char;
-    if (mpSessao?.net === net && game?.online) mpMostrarIdentidade({
-      ...net.meta, yourEnt: net.yourEnt, yourTeam: net.yourTeam, espectador: net.espectador,
-    });
-  };
-  // Próximo mapa anunciado no início do placar: pré-carrega enquanto o placar está na tela.
-  net.onProximo = (m) => {
-    if (mpSessao?.net !== net) return;
-    // erro síncrono aqui não pode subir: no WebTransport ele derrubaria o laço de leitura
-    try { mpPreCarregarProximo(m); } catch (e) { console.warn('[mp] próximo mapa falhou (a virada carrega):', e && e.message); }
-  };
-  // Nova partida no servidor (mapa girou): mesmo conteúdo do welcome, remonta por cima.
-  // Sem isto o cliente ficava no mapa velho com ids mortos — BUG-112 (KNOWN-BUGS.md).
-  net.onPartida = async (m) => {
-    if (mpSessao?.net !== net) return;
-    // o nó segura o round 1 até o `pronto` (teto de 10 s lá): ele sai por qualquer caminho
-    try {
-      mpPararContagemProximo();
-      mpSessao.chat?.aoMudarMeta(net.meta);
-      if (noServeMapaParado(m.map, net)) return;
-      mpGuardarEscolhaSp();
-      if (MAPS[m.map]) currentMap = m.map;
-      matchMode = m.ctf ? 'ctf' : 'rounds';
-      await mpMontarPartida(net, m);
-    } finally { if (mpSessao?.net === net) net.avisarPronto(m.partida); }
-  };
-  await mpMontarPartida(net, welcome);
-}
-
-/* PRÓXIMO MAPA NO PLACAR: os mesmos carregadores essenciais do _startGame, em segundo
-   plano, com os ids anunciados pelo nó; o perfil móvel adia fauna e armas não equipadas. A tela de fim mostra nome e contagem; VOLTAR AO MENU segue ao lado. */
-let mpContagemProximo = null;
-function mpPararContagemProximo() {
-  clearInterval(mpContagemProximo); mpContagemProximo = null;
-  // partida seguinte sem `proximo` (nó antigo) não pode herdar o nome do mapa de agora
-  const rotulo = $('match-next');
-  if (rotulo) rotulo.textContent = tr('PRÓXIMO MAPA CARREGANDO…');
-}
-function mpPreCarregarProximo(m) {
-  const plano = planoPreload(m, { maps: MAPS, glbChars: GLB_CHARS, weaponIds: WEAPON_IDS });
-  if (!plano) return;
-  const nome = tr(m.mapNome || MAPS[plano.mapId].name || plano.mapId);
-  const rotulo = $('match-next');
-  const pinta = () => { if (rotulo) rotulo.textContent = textoProximo(nome, segundosAteVirada(m), LANG); };
-  mpPararContagemProximo();
-  pinta();
-  mpContagemProximo = setInterval(pinta, 250);
-  const armas = [...new Set([charWeapon(currentChar), ...plano.weapons])].filter(Boolean);
-  const mapaReady = plano.mapId === 'loja_h' && plano.seed != null
-    ? defineSeedHavan(plano.seed)
-    : comMapaCarregado(plano.mapId, (mapa) => mapa);
-  Promise.all([
-    plano.chars.length ? preloadCharacterAssets(plano.chars, { weapons: armas }) : null,
-    sfx.preloadWeaponSamples(armas),
-    ehMapaJavaporcos(plano.mapId) ? sfx.preloadJavaporcos().catch(e => console.warn('JAV-AUDIO: preload falhou', e)) : null,
-    mapaReady.then((mapa) => preloadMapProps(mapPropIds(mapa))),
-    mapaReady.then((mapa) => preloadMapAmbientLife(mapa, { mobileAuto: MOBILE_AUTO })),
-    mapaReady.then((mapa) => mapa.preload ? mapa.preload() : null),
-    preloadAuthoredFamilies(authoredBootFamilies(POINTER_COARSE ? [] : armas)),
-  ]).catch((e) => console.warn('[mp] pré-carga do próximo mapa falhou (a virada carrega):', e && e.message));
-}
-
-/* Monta (ou remonta) a partida a partir de um welcome/partida: lado, facções e personagem
-   são do CORPO que o servidor deu; espectador usa qualquer um da facção (preload não vazio). */
-async function mpMontarPartida(net, m) {
-  // o lado do jogador vem do servidor; a facção também (a sala LIVRE sorteia)
-  const lado = m.yourTeam === 'B' ? 'B' : 'E';
-  const faccaoMinha = lado === 'B' ? m.faccaoB : m.faccaoE;
-  const faccaoDele = lado === 'B' ? m.faccaoE : m.faccaoB;
-  const meuNoRoster = (m.roster || []).find((r) => r.id === m.yourEnt);
-  const personagem = (meuNoRoster && CHARACTERS.some((c) => c.id === meuNoRoster.char) ? meuNoRoster.char : null)
-    || (CHARACTERS.find((c) => c.team === faccaoMinha) || CHARACTERS[0]).id;
-  await startGame(lado, personagem, faccaoDele, true);
-  if (mpSessao?.net === net && net.yourEnt === m.yourEnt && game?.online) {
-    mpAtualizarBarraSpec(m);
-    mpMostrarIdentidade(m);
-    mpPedirPersonagemPreferido(net);
-  }
-}
-
-/* O personagem escolhido vale no multiplayer: o servidor troca o corpo herdado do bot.
-   Fora do lado, avisa e oferece a troca (docs/adr/0007-personagem-escolhido.md). */
-function mpPedirPersonagemPreferido(net, motivo = null) {
-  const escolhido = personagemEscolhido();
-  const d = decidirPersonagemMp({
-    escolhido, atual: currentChar, lado: net.yourTeam, espectador: net.espectador,
-    aceita: net.aceitaPersonagem(), podeNoLado,
-  });
-  mpAvisoPersonagem(null);
-  if (d.acao === 'pedir') net.pedirPersonagem(d.id);
-  else if (d.acao === 'avisar-servidor') mpAvisoPersonagem(`${escolhido.name}: este servidor ainda não troca o personagem.`);
-  else if (d.acao === 'avisar-lado') {
-    const nomeLado = (l) => FACTION_NAME[l] || 'TIME';
-    const cheio = motivo === 'lado_cheio' ? ` O ${nomeLado(d.outroLado)} está cheio agora.` : '';
-    mpAvisoPersonagem(`${escolhido.name} não joga no ${nomeLado(net.yourTeam)}.${cheio}`, {
-      ir: `IR PARA O ${nomeLado(d.outroLado)}`,
-      onIr: () => { ui.click(); net.pedirTime(d.outroLado); game?.resume(); },
-    });
-  }
-}
-function mpAvisoPersonagem(texto, oferta = null) {
-  for (const id of ['mp-identity-toast', 'mp-identity-pause']) {
-    const el = document.querySelector(`#${id} .mp-identity-aviso`);
-    if (el) { el.textContent = (texto || '') + (oferta && id === 'mp-identity-toast' ? ' ESC para trocar.' : ''); el.hidden = !texto; }
-  }
-  const acoes = $('mp-personagem-acoes');
-  if (!acoes) return;
-  acoes.hidden = !oferta;
-  if (!oferta) return;
-  $('mp-personagem-ir').textContent = oferta.ir;
-  $('mp-personagem-ir').onclick = oferta.onIr;
-  $('mp-personagem-outro').onclick = () => { ui.click(); if (mpSessao) abrirTrocaOnline(); };
-  if (texto) {
-    const toast = $('mp-identity-toast');
-    if (toast) { toast.hidden = false; clearTimeout(mpIdentityTimer); mpIdentityTimer = setTimeout(() => { toast.hidden = true; }, 9000); }
-  }
-}
-
-/* Queda de conexão: o servidor reserva o slot por 45 s e o cliente tenta
- * reconectar antes de mostrar a opção de entrar novamente. */
-let mpReconectando = false;
-function mpDesconectou() {
-  if (!mpSessao) return;
-  if (mpReconectando) return;   // desconectou DURANTE tentativa de reconexão — o loop cuida
-  const sessao = mpSessao;
-  const { sala, no } = sessao;
-  const team = sessao.net?._lastTeam || 'auto';
-  /* A instância local termina aqui mesmo quando o servidor preserva o slot para reconexão.
-   * Conta este trecho antes de descartar o jogo; uma reconexão cria a próxima sessão local. */
-  try { sendTelemetry(); } catch { /* diagnóstico não bloqueia a reconexão */ }
-  mpPararContagemProximo();
-  sessao.chat?.destruir();
-  mpSessao = null;
-  mpDevolverEscolhaSp();
-  clearTelemetryGameContext();
-  mpFecharBarraSpec();
-  try { if (game) game.dispose(); } catch { /* já foi */ }
-  soltarPartida();
-  try { if (document.pointerLockElement) document.exitPointerLock(); } catch { /* sem lock */ }
-  show('mp-panel');
-  mpTentarReconectar(sala, no, team);
-}
-
-async function mpTentarReconectar(sala, no, team) {
-  const PRAZO = 45_000, INTERVALO = 2000, inicio = Date.now();
-  mpReconectando = true;
-  let tentativa = 0;
-  while (Date.now() - inicio < PRAZO) {
-    tentativa += 1;
-    mpEstado('conectando', `RECONNECTING · tentativa ${tentativa}…`);
-    const restante = PRAZO - (Date.now() - inicio);
-    await new Promise((r) => setTimeout(r, Math.min(tentativa === 1 ? 600 : INTERVALO, restante)));
-    if (!document.getElementById('mp-panel') || document.getElementById('mp-panel').hidden) {
-      mpReconectando = false; return;   // jogador navegou para fora — cancela
-    }
-    if (Date.now() - inicio >= PRAZO) break;
-    mpNoAtual = no;
-    mpConectando = false;   // mpEntrar guarda com este flag — reseta da tentativa anterior
-    try {
-      await mpEntrar(sala, team);
-      if (mpSessao) { mpReconectando = false; return; }   // reconectou
-    } catch { /* tenta de novo até SLOT_IDLE_MS */ }
-  }
-  mpReconectando = false;
-  /* saiu de todas — agora sim o quit de telemetria e a mensagem honesta */
-  try { sendTelemetry(); sendMatchEvent('quit'); } catch { /* diagnóstico não bloqueia */ }
-  abrirMultiplayer().then(() => mpErro('A conexão com o servidor caiu. Entre de novo.'));
-}
-
-/* Barra do espectador: quem está assistindo tem que saber que está assistindo, de quem é a
-   visão, e como entrar em campo quando abrir vaga. Sem ela o modo espectador é
-   indistinguível de "o jogo travou olhando pro outro". */
-function mpAtualizarBarraSpec(estado) {
-  if (!mpSessao) return;
-  const espectando = !!(estado && estado.espectador);
-  let bar = document.getElementById('mp-spec-bar');
-  if (!espectando) { mpFecharBarraSpec(); return; }
-  if (!bar) {
-    bar = document.createElement('div');
-    bar.id = 'mp-spec-bar';
-    bar.innerHTML = '<span>ASSISTINDO <b id="mp-spec-quem">—</b></span>'
-      + '<button id="mp-spec-prev" type="button">◂ ANTERIOR</button>'
-      + '<button id="mp-spec-next" type="button">PRÓXIMO ▸</button>'
-      + '<button id="mp-spec-e" type="button">ENTRAR NO TIME E</button>'
-      + '<button id="mp-spec-b" type="button">ENTRAR NO TIME B</button>'
-      + '<button id="mp-spec-sair" type="button">SAIR</button>';
-    document.body.appendChild(bar);
-    bar.querySelector('#mp-spec-prev').onclick = () => window.__game?._mp?.trocarAlvo(-1);
-    bar.querySelector('#mp-spec-next').onclick = () => window.__game?._mp?.trocarAlvo(1);
-    bar.querySelector('#mp-spec-e').onclick = () => mpSessao?.net.pedirTime('E');
-    bar.querySelector('#mp-spec-b').onclick = () => mpSessao?.net.pedirTime('B');
-    bar.querySelector('#mp-spec-sair').onclick = () => { mpSair(); };
-    /* Atualiza a lotação dos botões pelo SNAPSHOT (é o servidor que diz se há vaga). Um botão
-       "ENTRAR" que está sempre aceso e não faz nada é pior que um botão apagado. */
-    bar._timer = setInterval(() => {
-      const mp = window.__game?._mp;
-      const vagas = mp?.vagas;
-      const quem = document.getElementById('mp-spec-quem');
-      if (quem) quem.textContent = mp?.nomeAlvo || '—';
-      const be = document.getElementById('mp-spec-e'), bb = document.getElementById('mp-spec-b');
-      const meta = mpSessao?.net?.meta || {};
-      const nomeE = meta.nomeE || 'ESQUERDA', nomeB = meta.nomeB || 'DIREITA';
-      if (be) { be.disabled = !(vagas && vagas.E > 0); be.textContent = `ENTRAR: ${nomeE}${vagas ? ` (${vagas.E})` : ''}`; }
-      if (bb) { bb.disabled = !(vagas && vagas.B > 0); bb.textContent = `ENTRAR: ${nomeB}${vagas ? ` (${vagas.B})` : ''}`; }
-    }, 400);
-  }
-}
-function mpFecharBarraSpec() {
-  const bar = document.getElementById('mp-spec-bar');
-  if (bar) { clearInterval(bar._timer); bar.remove(); }
-}
-function mpEncerrarSessao() {
-  const s = mpSessao; mpSessao = null;
-  mpDevolverEscolhaSp();
-  mpLimparIdentidade();
-  s?.chat?.destruir();
-  mpFecharBarraSpec();
-  try { s?.net.close(); } catch { /* já fechado */ }
-}
-/* Sair da partida online. Fecha o socket ANTES de derrubar o jogo: o servidor precisa
-   liberar o corpo (senão fica um manequim segurando vaga até o heartbeat derrubar). */
-function mpSair() {
-  try { if (game) { sendTelemetry(); sendMatchEvent('quit'); } } catch { /* diagnóstico não bloqueia a saída */ }
-  mpEncerrarSessao();
-  clearTelemetryGameContext();
-  try { if (game) game.dispose(); } catch { /* já foi */ }
-  soltarPartida();
-  try { if (document.pointerLockElement) document.exitPointerLock(); } catch { /* sem lock */ }
-  show('main-menu');
-}
 
 /* ---------------- boot ---------------- */
 /* Guarda igual à da linha de baixo, e não é zelo: esta escrita roda em escopo de

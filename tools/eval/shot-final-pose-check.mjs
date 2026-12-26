@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 import { readFileSync } from 'node:fs';
+import { jogoCom } from './lib/codigo-do-jogo.mjs';
 const { THREE, Game, bootGame, initTextures } = await import('./harness.mjs');
 let { AuthoredViewModels } = await import('../../public/js/authoredvm.js');
 const option = n => process.argv.find(a => a.startsWith(`--${n}=`))?.slice(n.length + 3);
@@ -24,9 +25,7 @@ if (mutant === 'bind-antigo') {
 const module = option('game-module');
 let Runtime = module ? (await import(pathToFileURL(resolve(module)))).Game : Game;
 if (mutant && mutant !== 'bind-antigo') {
-  const url = new URL('../../public/js/game.js', import.meta.url);
-  let source = readFileSync(url, 'utf8');
-  const replace = (from, to) => { assert.equal(source.split(from).length, 2, 'mutação não aplicada'); source = source.replace(from, to); };
+  const trocas = [], replace = (from, to) => trocas.push([from, to]);
   if (mutant === 'imediato') {
     replace('if (jogadorFp && this.vm.authored?', 'if (false && jogadorFp && this.vm.authored?');
     replace('if (fpCls && !poseFinal &&', 'if (false && fpCls && !poseFinal &&');
@@ -35,13 +34,14 @@ if (mutant && mutant !== 'bind-antigo') {
   if (mutant === 'alvo') replace(', fx.alvo);', ', fx.alvo.clone().add(new THREE.Vector3(1, 0, 0)));');
   if (mutant === 'sem-flush') replace('const pendentes = this._fxTiroPendente;', 'const pendentes = null;');
   if (mutant === 'sem-cancelar') replace('  _releaseInput() {\n    this._fxTiroPendente = null;', '  _releaseInput() {');
-  source = source.replace(/from\s+(['"])([^'"]+)\1/g, (_, q, spec) => 'from ' + JSON.stringify(spec.startsWith('.') ? new URL(spec, url).href : import.meta.resolve(spec)));
-  Runtime = (await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'))).Game;
+  Runtime = (await jogoCom(trocas)).Game;
 }
 
 const g = bootGame('piscina_treta', { textures: initTextures(), bots: 0 });
-for (const name of Object.getOwnPropertyNames(Runtime.prototype)) {
-  if (name !== 'constructor' && typeof Runtime.prototype[name] === 'function') g[name] = Runtime.prototype[name];
+const classes = [];
+for (let c = Runtime.prototype; c && c !== Object.prototype; c = Object.getPrototypeOf(c)) classes.unshift(c);
+for (const c of classes) for (const name of Object.getOwnPropertyNames(c)) {
+  if (name !== 'constructor' && typeof c[name] === 'function') g[name] = c[name];
 }
 g.bots = [];
 g.state = 'live'; g.paused = false; g.camView = 'first';

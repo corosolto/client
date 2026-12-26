@@ -22,7 +22,10 @@ export const TEAM_HANDS = Object.freeze({
 // Neutro = base da fábrica (braco-coro-ak.json): luva e manga Mandrake da AK aprovada, em sRGB.
 const NEUTRAL_HANDS = Object.freeze({ id: 'neutral', glove: '#242f38', sleeve: '#243c4d', accent: '#797d80', motif: 'plain', fingerless: false });
 export const teamHandStyle = (faction, gloveSkinId = null) => gloveSkinStyle(gloveSkinId) || TEAM_HANDS[faction] || NEUTRAL_HANDS;
-export const HAND_ATLAS_VERSION = 'team-hands-10';
+// O rig de 1ª pessoa devolvia a cor do atlas 25% mais clara e fria: vinho virava rosa.
+// Fator medido por foto em docs/visual-consistency/LUVA-1P.md; alta e baixa usam o mesmo.
+export const LUZ_DA_MAO = Object.freeze([0.5, 0.47, 0.42]);
+export const HAND_ATLAS_VERSION = 'team-hands-12';
 
 // Rig A (AK golden), L (faca), K (SK_Arms_Mono): docs/reports/VM-MAOS-POR-TIME.md.
 // O GLTFLoader tira os pontos dos nomes de osso (hand.R_metarig → handR_metarig).
@@ -50,6 +53,40 @@ export function refreshTeamHands(meshes, profile) {
   }
 }
 
+// Costura e painéis das texturas compartilhadas do SK_Arms_Mono, por baixo da cor do time.
+// `ref` é o cinza médio de cada _B em linear; ?vmrelevo=0 volta à luva lisa (docs/visual-consistency/LUVA-1P.md).
+const RELEVO = typeof location === 'undefined' || new URLSearchParams(location.search).get('vmrelevo') !== '0';
+const RELEVO_K = Object.freeze({
+  glove: Object.freeze({ base: 'T_Glove01', ref: 0.083, ganho: 0.3 }),
+  cloth: Object.freeze({ base: 'T_Cloth01', ref: 0.095, ganho: 0.45 }),
+});
+// Dedo exposto (SKIN de hand-rigs.mjs, em linear) não leva tricô nem costura.
+const PELE_LINEAR = 'vec3(0.474, 0.251, 0.138)';
+let relevoCompartilhado = null;
+export function registrarRelevoDaMao(shared) { if (shared) relevoCompartilhado = shared; }
+function aplicarRelevo(material, role, fingerless) {
+  const def = RELEVO_K[role];
+  const cor = def && relevoCompartilhado?.get(`${def.base}_B`);
+  if (!RELEVO || !cor) return false;
+  material.normalMap = relevoCompartilhado.get(`${def.base}_N`) || null;
+  material.normalScale.setScalar(0.7);
+  material.aoMap = relevoCompartilhado.get(`${def.base}_ORM`) || null;
+  material.aoMapIntensity = 0.6;
+  const semDedo = fingerless && role === 'glove';
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.vmRelevo = { value: cor };
+    shader.fragmentShader = `uniform sampler2D vmRelevo;\nfloat vmTecido = 1.0;\n${shader.fragmentShader}`.replace('#include <map_fragment>', `#include <map_fragment>
+#ifdef USE_MAP
+  float vmLuz = dot(texture2D(vmRelevo, vMapUv).rgb, vec3(0.2126, 0.7152, 0.0722));
+  ${semDedo ? `vmTecido = smoothstep(0.03, 0.10, distance(sampledDiffuseColor.rgb, ${PELE_LINEAR}));` : ''}
+  diffuseColor.rgb *= mix(1.0, clamp(pow(vmLuz / ${def.ref.toFixed(3)}, ${def.ganho.toFixed(2)}), 0.78, 1.25), vmTecido);
+#endif`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+  normal = normalize(mix(nonPerturbedNormal, normal, vmTecido));`);
+  };
+  material.customProgramCacheKey = () => `vm-relevo-${role}-${semDedo}`;
+  return true;
+}
+
 const maps = new Map();
 export function applyTeamHandMaterial(material, profile, layout) {
   const style = teamHandStyle(profile.faction, profile.gloveSkinId);
@@ -57,7 +94,8 @@ export function applyTeamHandMaterial(material, profile, layout) {
     : /Glove/i.test(material.name) ? 'glove' : 'skin';
   const key = `${layout}/${role}-${style.id}`;
   const copy = ownVmResource(material.clone());
-  copy.color.set(0xffffff);
+  copy.color.fromArray(LUZ_DA_MAO);
+  copy.emissive.set(0x000000);
   copy.metalness = 0;
   copy.roughness = role === 'skin' && style.fingerless ? 0.72 : 0.86;
   // O normal/ORM gasto do donor da pistola não corresponde à luva da faca.
@@ -65,11 +103,11 @@ export function applyTeamHandMaterial(material, profile, layout) {
   copy.normalMap = copy.bumpMap = copy.roughnessMap = copy.metalnessMap = copy.aoMap = null;
   copy.envMapIntensity = 1;
   copy.bumpScale = 0.002;
+  if (layout === 'pistol') aplicarRelevo(copy, role, style.fingerless);
   // Os atlas têm UVs distintos; só a identidade é comum. Não colar UV de um rig no outro.
   if (typeof document !== 'undefined' && !(typeof process !== 'undefined' && process.versions?.node)) {
     if (!maps.has(key)) {
-      const colorVersion = key === 'pistol/glove-E' ? 'team-hands-11' : HAND_ATLAS_VERSION;
-      const map = new THREE.TextureLoader().load(`/models/viewmodels/coro/hands/${key}.webp?v=${colorVersion}`, undefined, undefined,
+      const map = new THREE.TextureLoader().load(`/models/viewmodels/coro/hands/${key}.webp?v=${HAND_ATLAS_VERSION}`, undefined, undefined,
         (error) => console.error(`[viewmodel-hands] ${key}`, error));
       map.flipY = false;
       map.colorSpace = THREE.SRGBColorSpace;
