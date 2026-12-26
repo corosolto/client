@@ -180,13 +180,17 @@ const EXPORTS = {
   lisboa_rossio: { build: 'buildLisboa', props: 'LISBOA_PROPS', preload: 'preloadLisboa' },
 };
 
+/* Roupa HD por mapa, atrás de `?hd=1` até o dono aprovar; sem a opção nada disto é baixado. */
+const VESTIDOS = { escadao: () => import('./map_escadao_hd.js') };
+const pediuHD = () => new URLSearchParams(globalThis.location?.search || '').get('hd') === '1';
+
 const _igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const _carregados = new Map();
 
 export function carregaMapa(id) {
   const alvo = resolveMapId(id);
   if (_carregados.has(alvo)) return _carregados.get(alvo);
-  const promessa = MODULOS[alvo]().then((m) => {
+  const promessa = Promise.all([MODULOS[alvo](), pediuHD() && VESTIDOS[alvo]?.()]).then(([m, hd]) => {
     const entrada = MAPS[alvo];
     const nomes = EXPORTS[alvo];
     for (const campo of ['props', 'ambience']) {
@@ -197,6 +201,7 @@ export function carregaMapa(id) {
       }
     }
     entrada.build = withVisibleShotOccluders(m[nomes.build]);
+    if (hd) entrada.build = hd.comKit(entrada.build);
     if (nomes.preload) entrada.preload = m[nomes.preload];
     if (nomes.propsGetter) Object.defineProperty(entrada, 'props', { get: () => m[nomes.propsGetter](), configurable: true });
     return m;
