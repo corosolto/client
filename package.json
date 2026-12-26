@@ -960,6 +960,7 @@
     "eval:authored-weight": "node tools/eval/authored-weight-check.mjs --mutantes",
     "//eval:vm-relevo-luva": "LUVA 1P (docs/visual-consistency/LUVA-1P.md): a cor do time não apaga costura, painéis e pregas da luva da fábrica. Sem isto a mão vira massa lisa.",
     "eval:vm-relevo-luva": "node tools/eval/vm-relevo-luva-check.mjs --mutantes",
+    "eval:vm-luz-mao": "node --no-warnings tools/eval/vm-luz-mao-check.mjs --mutantes",
     "//eval:vm-reload-prop-snap": "Pente e cartucho da SKS (e a cinta da LMG) voltavam à pose de bind no último quadro da recarga e cruzavam a tela no fade para o idle.",
     "eval:vm-reload-prop-snap": "node tools/eval/vm-reload-prop-snap-check.mjs --mutantes",
     "eval:authored-game-ctx": "node tools/eval/authored-game-ctx-check.mjs && node tools/eval/authored-game-ctx-check.mjs --mutantes",
