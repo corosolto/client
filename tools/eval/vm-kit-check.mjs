@@ -145,6 +145,15 @@ async function auditar({ kit, dado, consumidor, pedidos }) {
     add('KM5 sem WebGL2 a alta usa o caminho sem textura 3D', gl1.fragmentShader.startsWith('#define KIT_LEVE') && !gl1.uniforms.kitContato && !shader?.fragmentShader.startsWith('#define KIT_LEVE'), erro);
     add('KM5 malha sem COLOR_0 não pinta de preto', m?.vertexColors === false && base.vertexColors === true);
   }
+  {
+    const { scene, pecas } = armaFalsa('mp5', dado.VM_KIT.mp5), originais = pecas.map((o) => [o, o.geometry, o.material]), chaves = [];
+    for (const leve of [false, true]) {
+      for (const [o, g, m] of originais) { o.geometry = g; o.material = m; }
+      await kit.aplicarKit(scene, 'mp5', leve);
+      chaves.push(pecas[0].material.customProgramCacheKey());
+    }
+    add('KM6 trocar a qualidade no menu troca o material', chaves.join() === 'vm-kit,vm-kit-leve', chaves.join());
+  }
   for (const [quality, sufixo] of [['high', ''], ['low', '-256']]) {
     globalThis.localStorage = { getItem: (k) => (k === 'awpbr_settings' ? JSON.stringify({ quality }) : null) };
     const id = 'mp5', { scene, pecas } = armaFalsa(id, dado.VM_KIT[id]);
@@ -216,6 +225,7 @@ if (process.argv.includes('--mutantes')) {
     'trecho-fora-do-lugar': ['vm-kit.js', "'#include <aomap_fragment>', FRAG_LUZ", "'#include <aomap_fragmento>', FRAG_LUZ"],
     'espera-a-cada-passo': ['vm-kit.js', 'if (performance.now() - vez < FATIA) return;', ''],
     'preparo-de-uma-vez': ['vm-kit.js', 'FATIA = 12;', 'FATIA = 5e9;'],
+    'qualidade-presa': ['vm-kit.js', 'PRONTAS = leve ? BAIXA : ALTA;', 'PRONTAS = ALTA;'],
     'consumidor-sem-kit': ['authoredvm.js', "if (KIT_ON && bruta === 'fab')", 'if (false)'],
     'baixa-com-ladrilho-grande': ['authoredvm.js', "quality === 'low'; } catch { return false; } };\n// Mão direita", "quality === 'lo'; } catch { return false; } };\n// Mão direita"],
   };

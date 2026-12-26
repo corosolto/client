@@ -298,10 +298,11 @@ export function materialDoKit(material, [tipo, cor], base, contato, leve = false
   return novo;
 }
 
-const PRONTAS = new WeakMap();   // malha original do cache → { geometry, material } já preparados
+// Malha original do cache → { geometry, material }, por qualidade: trocar a opção no menu troca o material.
+const ALTA = new WeakMap(), BAIXA = new WeakMap();
 /* Roda entre o clone e a entrada em cena; cada malha cede o quadro. Falha deixa a arma como veio. */
 export async function aplicarKit(scene, weaponId, leve = false) {
-  const tabela = VM_KIT[weaponId];
+  const tabela = VM_KIT[weaponId], PRONTAS = leve ? BAIXA : ALTA;
   if (!tabela) return 0;
   const malhas = [];
   scene.traverse((o) => { if (o.isSkinnedMesh && /WEAPON/i.test(`${o.name} ${o.parent?.name}`)) malhas.push(o); });
