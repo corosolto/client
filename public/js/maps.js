@@ -117,6 +117,7 @@ export const MAPS = {
   },
   praca_poderes_hd: { name: 'Praça dos Três Poderes HD', ctfMode: true, props: [] },
   lisboa_rossio: { name: 'Lisboa (Rossio)', ctfMode: true, props: [] },
+  invasao_morro: { name: 'Invasão do Morro', ctfMode: true, props: [] },
 };
 
 /* Módulo de cada mapa: import dinâmico, memoizado. `build` e `preload` só existem
@@ -150,6 +151,7 @@ const MODULOS = {
   penitenciaria: () => import('./map_penitenciaria.js'),
   praca_poderes_hd: () => import('./map_brasilia_hd.js'),
   lisboa_rossio: () => import('./map_lisboa.js'),
+  invasao_morro: () => import('./map_invasao_morro.js'),
 };
 
 // Export do módulo que casa com cada entrada do registro (para a conferência).
@@ -178,6 +180,7 @@ const EXPORTS = {
   penitenciaria: { build: 'buildPenitenciaria', props: 'PENITENCIARIA_PROPS', ambience: 'PENITENCIARIA_AMBIENCE', preload: 'preloadTrechoNorte' },
   praca_poderes_hd: { build: 'buildBrasiliaHd', props: 'BRASILIA_HD_PROPS', preload: 'preloadBrasiliaHd' },
   lisboa_rossio: { build: 'buildLisboa', props: 'LISBOA_PROPS', preload: 'preloadLisboa' },
+  invasao_morro: { build: 'buildInvasaoMorro', props: 'INVASAO_MORRO_PROPS' },
 };
 
 /* Roupa HD por mapa, atrás de `?hd=1` até o dono aprovar; sem a opção nada disto é baixado. */
@@ -247,6 +250,7 @@ export const MAPAS_PARADOS = new Set([
   'penitenciaria',
   'praca_poderes_hd',
   'lisboa_rossio',
+  'invasao_morro',
 ]);
 
 /* A lista que o JOGADOR vê. `MAP_IDS` continua sendo o registro inteiro porque é dele

@@ -34,6 +34,10 @@ export function extendMapSoundscapes(manifest) {
     const donor=maps.praca_poderes||maps.parque_treta;
     if(donor){maps.lisboa_rossio=structuredClone(donor);changed=true;}
   }
+  if(!Object.hasOwn(maps,'invasao_morro')) {
+    const donor=maps.escadao||maps.lajes;
+    if(donor){maps.invasao_morro=structuredClone(donor);changed=true;}
+  }
   return changed;
 }
 
