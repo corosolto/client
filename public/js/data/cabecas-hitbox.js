@@ -25,7 +25,7 @@ export const CABECAS_HITBOX = {
   "caminhoneiro": {y: 1.467, f: 0.044, l: -0.002, rx: 0.153, ry: 0.209, rz: 0.171},
   "canarinho": {y: 1.342, f: 0.216, l: -0.092, rx: 0.163, ry: 0.207, rz: 0.246},
   "capitao": {y: 1.5, f: 0.164, l: -0.003, rx: 0.105, ry: 0.146, rz: 0.104},
-  "capitao-caveira": {y: 1.533, f: 0.073, l: 0.005, rx: 0.086, ry: 0.114, rz: 0.12},
+  "capitao-caveira": {y: 1.51, f: 0.061, l: 0.005, rx: 0.087, ry: 0.134, rz: 0.122},
   "chave": {y: 1.52, f: 0.137, l: 0.008, rx: 0.098, ry: 0.138, rz: 0.108},
   "chupa-cabra": {y: 1.488, f: 0.173, l: -0.014, rx: 0.074, ry: 0.098, rz: 0.096},
   "clovis-fora-do-ar": {y: 1.543, f: -0.015, l: -0.094, rx: 0.161, ry: 0.144, rz: 0.146},
