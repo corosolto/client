@@ -5,10 +5,23 @@ import * as THREE from 'three';
 /* Metros acima de onde se pisa em que uma peça pode sair da parede sem esconder jogador. */
 export const ALTURA_LIVRE = 2.3;
 
-/* Caixas do mundo, uma por malha ou por cópia de lote. `molde` marca casa em GLB, cuja caixa não é laje. */
+/* Sonda do que aparece na tela. Corpo trocado por GLB fica invisível: ele para o jogador, mas não segura telhado. */
+export function sondaDe(root) {
+  root.updateMatrixWorld(true); const alvo = [], R = new THREE.Raycaster(), o = new THREE.Vector3(), d = new THREE.Vector3();
+  root.traverseVisible((m) => { if (m.isMesh && !m.isSkinnedMesh && [m.material].flat()[0].visible && !m.userData.kfEnfeite) alvo.push(m); });
+  const bate = (a, rumo, longe) => { o.set(...a); d.set(...rumo).normalize(); R.set(o, d); R.far = longe; const h = R.intersectObjects(alvo, false)[0]; return h ? h.point.toArray() : null; };
+  return {
+    bate,
+    /* Altura do que segura um pé posto em (x, z), procurando de `y` para baixo. */
+    cai: (x, z, y, longe = 0.6) => bate([x, y, z], [0, -1, 0], longe)?.[1] ?? null,
+    livre: (a, b, folga = 0.12) => { const v = b.map((q, k) => q - a[k]), L = Math.hypot(...v), u = v.map((q) => q / L); return L < folga * 2 || !bate(a.map((q, k) => q + u[k] * folga), u, L - folga * 2); },
+  };
+}
+
+/* Caixas visíveis do mundo, uma por malha ou por cópia de lote. `molde` marca casa em GLB, cuja caixa não é laje. */
 export function caixasDe(root, serve = () => true) {
   const saida = [], m = new THREE.Matrix4(); root.updateMatrixWorld(true);
-  root.traverse((o) => {
+  root.traverseVisible((o) => {
     if (!o.isMesh || o.isSkinnedMesh || !serve(o)) return; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
     let molde = false; for (let p = o; p; p = p.parent) if (p.userData.casario) molde = true;
     const poe = (mat) => { const b = o.geometry.boundingBox.clone().applyMatrix4(mat); saida.push({ min: b.min, max: b.max, molde, malha: o }); };

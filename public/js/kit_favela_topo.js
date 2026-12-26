@@ -4,12 +4,12 @@ import * as THREE from 'three';
 import { sorteio } from './kit_favela_base.js';
 
 const CIMENTO = 0x8d8578, FERRO = 0x4a382c, ACO = 0x8b8d8c, AZUL = [0x2b5a86, 0x274f78, 0x3a6a92, 0x3b5c78], BRANCO = 0xc9c4b6, MADEIRA = 0x6d553d;
-const ROUPAS = [0xb9b4a6, 0x7a8ea6, 0x8f5548, 0x4d5f78, 0xa8a294, 0x6b7362, 0xb5a98c, 0xc4beb0, 0x3f4650];
 
 /* Junta tudo numa malha só, com cor por vértice: mil peças, um desenho. */
 export class Fundicao {
   constructor(semente = 7) { this.pos = []; this.nor = []; this.cor = []; this.pecas = []; this.sorte = sorteio(semente); this.c = new THREE.Color(); this.m = new THREE.Matrix4(); }
-  registra(nome, x, y, z, alto = 0) { this.pecas.push({ nome, x, y, z, alto }); }
+  /* `apoios`: pontos em que a peça encosta em laje ou parede. É o que `eval:kit_apoio` confere contra a malha visível. */
+  registra(nome, x, y, z, alto = 0, apoios = [[x, y, z]]) { this.pecas.push({ nome, x, y, z, alto, apoios }); }
   tinta(hex, ganho = 1) { this.c.setHex(hex).multiplyScalar(ganho); return this; }
   varia(q = 0.12) { return 1 - q + 2 * q * this.sorte(); }
   tri(a, b, d, na, nb = na, nd = na) { for (const [p, n] of [[a, na], [b, nb], [d, nd]]) { this.pos.push(p.x, p.y, p.z); this.nor.push(n.x, n.y, n.z); this.cor.push(this.c.r, this.c.g, this.c.b); } }
@@ -58,52 +58,48 @@ export class Fundicao {
   }
   /* Telha ondulada de verdade na borda, sobre caibro e quatro paus. `cai` é quanto a água de fora fica mais baixa. */
   telhado(x, y, z, w, d, alto = 1.9, cai = 0.35, passo = 0.0885) {
-    this.registra('telhado', x, y, z, alto); this.tinta(MADEIRA, this.varia());
-    for (const i of [-1, 1]) for (const j of [-1, 1]) this.caixa(x + i * (w / 2 - 0.15), y, z + j * (d / 2 - 0.15), 0.09, alto - (j > 0 ? cai : 0), 0.09);
+    const pes = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [x + i * (w / 2 - 0.15), y, z + j * (d / 2 - 0.15), j]); this.registra('telhado', x, y, z, alto, pes.map((p) => p.slice(0, 3))); this.tinta(MADEIRA, this.varia());
+    for (const [a, b, c, j] of pes) this.caixa(a, b, c, 0.09, alto - (j > 0 ? cai : 0), 0.09);
     for (const i of [-1, 0, 1]) this.caixa(x + i * (w / 2 - 0.15), y + alto - cai / 2 - 0.05, z, 0.07, 0.1, d, 0, Math.atan2(cai, d));
     const n = Math.ceil(w / passo), g = this.varia(0.18), P = (k, s, dy = 0) => new THREE.Vector3(x - w / 2 + k * passo, y + alto + 0.07 + (k % 2 ? 0.026 : -0.026) + dy - (s > 0 ? cai + 0.04 : -0.04), z + s * (d / 2 + 0.18));
     for (let k = 0; k < n; k++) { this.tinta(0x8a867c, g * (k % 2 ? 0.86 : 1.04)); this.quad(P(k, 1), P(k + 1, 1), P(k + 1, -1), P(k, -1)); this.tinta(0x8a867c, g * 0.5); this.quad(P(k, -1, -0.012), P(k + 1, -1, -0.012), P(k + 1, 1, -0.012), P(k, 1, -0.012)); }
     return this;
   }
-  /* Varal entre dois pontos do mundo; as roupas pendem do fio. */
-  varal(a, b, n = 6) {
-    const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), L = A.distanceTo(B), t = new THREE.Vector3().subVectors(B, A).normalize(), n3 = new THREE.Vector3(-t.z, 0, t.x), em = (u) => { const p = A.clone().lerp(B, u); p.y -= 0.35 * u * (1 - u); return p; };
-    this.registra('varal', (a[0] + b[0]) / 2, Math.min(a[1], b[1]) - 0.95, (a[2] + b[2]) / 2, 0.95);
-    for (let k = 0, u = 0.06; k < n && u < 0.9; k++) {
-      const w = 0.32 + 0.4 * this.sorte(), h = 0.4 + 0.5 * this.sorte(), p = em(u), q = em(u + w / L), v = (this.sorte() - 0.5) * 0.22, baixo = (r, s) => r.clone().addScaledVector(n3, v + s).setY(r.y - h);
-      this.tinta(ROUPAS[Math.floor(this.sorte() * ROUPAS.length)], this.varia()); const m = em(u + w / L / 2), m1 = m.clone().addScaledVector(n3, 0.03);
-      this.quad(p, m1, baixo(m, 0.07), baixo(p, 0)).quad(m1, q, baixo(q, 0), baixo(m, 0.07)).quad(m1, p, baixo(p, 0), baixo(m, 0.07)).quad(q, m1, baixo(m, 0.07), baixo(q, 0));
-      u += w / L + 0.03 + 0.05 * this.sorte();
-    }
-    return this;
-  }
   /* Peças de fachada recebem o ponto da parede e a normal dela (nx, nz). */
   face(nx, nz) { return Math.atan2(nx, nz); }
   arCondicionado(x, y, z, nx, nz) {
-    const ry = this.face(nx, nz), em = (f) => [x + nx * f, z + nz * f]; this.registra('ar', x + nx * 0.2, y, z + nz * 0.2, 0.55); const [cx, cz] = em(0.22), [fx, fz] = em(0.385);
+    const ry = this.face(nx, nz), em = (f) => [x + nx * f, z + nz * f]; this.registra('ar', x + nx * 0.2, y, z + nz * 0.2, 0.55, [[x, y + 0.26, z]]); const [cx, cz] = em(0.22), [fx, fz] = em(0.385);
     this.tinta(BRANCO, this.varia(0.2)).caixa(cx, y, cz, 0.78, 0.52, 0.32, ry); this.tinta(0x3a3a38).caixa(cx, y - 0.05, cz, 0.7, 0.04, 0.34, ry);
     this.tinta(0x55544f).caixa(fx, y + 0.05, fz, 0.44, 0.42, 0.012, ry); this.tinta(0x24231f);
     for (let k = 0; k < 6; k++) this.caixa(em(0.394)[0], y + 0.08 + k * 0.065, em(0.394)[1], 0.42, 0.028, 0.008, ry);
     return this;
   }
-  peitoril(x, y, z, nx, nz, w) { const f = 0.075; this.tinta(CIMENTO, this.varia()).caixa(x + nx * f, y - 0.06, z + nz * f, w + 0.2, 0.06, 0.2, this.face(nx, nz)); return this; }
+  peitoril(x, y, z, nx, nz, w) { const f = 0.075; this.registra('peitoril', x + nx * f, y - 0.06, z + nz * f, 0.06, [[x, y - 0.1, z]]); this.tinta(CIMENTO, this.varia()).caixa(x + nx * f, y - 0.06, z + nz * f, w + 0.2, 0.06, 0.2, this.face(nx, nz)); return this; }
   toldo(x, y, z, nx, nz, w, cor = 0x9a917c) {
-    this.registra('toldo', x + nx * 0.35, y, z + nz * 0.35, 0.35); const tx = nz, tz = -nx, P = (u, f, h) => new THREE.Vector3(x + tx * u + nx * f, y + h, z + tz * u + nz * f), n = Math.max(4, Math.round(w / 0.16)), g = this.varia();
+    const tx = nz, tz = -nx, m = w / 2 - 0.06; this.registra('toldo', x + nx * 0.35, y, z + nz * 0.35, 0.35, [-m, m].flatMap((u) => [0.34, -0.1].map((h) => [x + tx * u, y + h, z + tz * u]))); const P = (u, f, h) => new THREE.Vector3(x + tx * u + nx * f, y + h, z + tz * u + nz * f), n = Math.max(4, Math.round(w / 0.16)), g = this.varia();
     for (let k = 0; k < n; k++) { const a = -w / 2 + k * w / n, b = a + w / n; this.tinta(cor, g * (k % 2 ? 0.72 : 1.05)); for (const s of [1, -1]) { const [p, q] = s > 0 ? [a, b] : [b, a]; this.quad(P(p, 0, 0.34), P(p, 0.75, 0), P(q, 0.75, 0), P(q, 0, 0.34)).quad(P(p, 0.75, 0), P(p, 0.77, -0.13 - 0.03 * (k % 2)), P(q, 0.77, -0.13 - 0.03 * (k % 2)), P(q, 0.75, 0)); } }
+    /* Mão-francesa nas duas pontas: sem ela a aba parece pendurada no ar. */
+    this.tinta(0x77726a); for (const u of [-m, m]) this.caixa(x + tx * u, y - 0.1, z + tz * u, 0.022, 0.62, 0.022, this.face(nx, nz), Math.atan2(0.6, 0.14));
     return this;
   }
-  cano(x, y0, y1, z, nx, nz, cor = 0xa9a496) { const f = 0.05; this.tinta(cor, this.varia(0.15)); this.torno([[0.045, 0], [0.045, y1 - y0]], 7, this.em(x + nx * f, y0, z + nz * f)); for (let y = y0 + 0.9; y < y1; y += 1.6) this.torno([[0.045, 0], [0.058, 0.01], [0.058, 0.07], [0.045, 0.08]], 7, this.em(x + nx * f, y, z + nz * f)); return this; }
+  cano(x, y0, y1, z, nx, nz, cor = 0xa9a496) { const f = 0.05; this.registra('cano', x + nx * f, y0, z + nz * f, y1 - y0, [[x, y0 + 0.2, z], [x, y1 - 0.2, z]]); this.tinta(cor, this.varia(0.15)); this.torno([[0.045, 0], [0.045, y1 - y0]], 7, this.em(x + nx * f, y0, z + nz * f)); for (let y = y0 + 0.9; y < y1; y += 1.6) this.torno([[0.045, 0], [0.058, 0.01], [0.058, 0.07], [0.045, 0.08]], 7, this.em(x + nx * f, y, z + nz * f)); return this; }
   /* Resto de fiada sem reboco na beira da laje, cada bloco numa altura. */
-  fiada(x, y, z, comprido, emX) {
-    const n = Math.floor(comprido / 0.33); let alto = 1;
-    for (let k = 0; k < n; k++) { if (this.sorte() < 0.35) alto = Math.floor(this.sorte() * 3); for (let h = 0; h < alto; h++) { const u = -comprido / 2 + (k + 0.5 + (h % 2) * 0.2) * 0.33; this.tinta(0xb8653f, this.varia(0.2)).caixa(x + (emX ? u : 0), y + h * 0.18, z + (emX ? 0 : u), emX ? 0.318 : 0.13, 0.168, emX ? 0.13 : 0.318); } }
-    return this;
+  fiada(x, y, z, comprido, emX, pousa = () => true) {
+    const n = Math.floor(comprido / 0.33), pe = []; let alto = 1; this.registra('fiada', x, y, z, 0.54, pe);
+    for (let k = 0; k < n; k++) { if (this.sorte() < 0.35 && k) alto = Math.floor(this.sorte() * 3); const c = -comprido / 2 + (k + 0.5) * 0.33, chao = alto && pousa(x + (emX ? c : 0), z + (emX ? 0 : c)); for (let h = 0; chao && h < alto; h++) { const u = -comprido / 2 + (k + 0.5 + (h % 2) * 0.2) * 0.33; if (!h) pe.push([x + (emX ? u : 0), y, z + (emX ? 0 : u)]); this.tinta(0xb8653f, this.varia(0.2)).caixa(x + (emX ? u : 0), y + h * 0.18, z + (emX ? 0 : u), emX ? 0.318 : 0.13, 0.168, emX ? 0.13 : 0.318); } }
+    if (!pe.length) this.pecas.pop(); return this;
   }
   poste(x, y, z, alto, transformador = true) {
-    const ry = this.sorte() * 0.5; this.registra('poste', x, y, z, alto); this.tinta(0x958d80, this.varia()).torno([[0.15, 0], [0.10, alto], [0, alto]], 8, this.em(x, y, z)); this.tinta(MADEIRA, 0.8);
-    for (const h of [0.25, 0.85]) { this.caixa(x, y + alto - h, z, 1.5, 0.09, 0.09, ry); this.tinta(0xb9b2a2); for (const u of [-0.65, -0.3, 0.3, 0.65]) this.torno([[0.02, 0], [0.045, 0.05], [0.03, 0.09], [0, 0.12]], 6, this.em(x + Math.cos(ry) * u, y + alto - h + 0.09, z - Math.sin(ry) * u)); this.tinta(MADEIRA, 0.8); }
+    const ry = this.sorte() * 0.5, pinos = []; this.registra('poste', x, y, z, alto); this.tinta(0x958d80, this.varia()).torno([[0.15, 0], [0.10, alto], [0, alto]], 8, this.em(x, y, z)); this.tinta(MADEIRA, 0.8);
+    for (const h of [0.25, 0.85]) { this.caixa(x, y + alto - h, z, 1.5, 0.09, 0.09, ry); this.tinta(0xb9b2a2); for (const u of [-0.65, -0.3, 0.3, 0.65]) { const p = [x + Math.cos(ry) * u, y + alto - h + 0.09, z - Math.sin(ry) * u]; this.torno([[0.02, 0], [0.045, 0.05], [0.03, 0.09], [0, 0.12]], 6, this.em(...p)); pinos.push([p[0], p[1] + 0.09, p[2]]); } this.tinta(MADEIRA, 0.8); }
     if (transformador) { this.tinta(0x7f8683, this.varia()).torno([[0, 0], [0.22, 0], [0.24, 0.05], [0.24, 0.62], [0.2, 0.7], [0, 0.72]], 12, this.em(x + 0.34, y + alto - 1.95, z)); this.tinta(0x6b6a64).caixa(x - 0.2, y + alto - 2.5, z, 0.24, 0.34, 0.16, ry); }
-    return this;
+    return pinos;
+  }
+  /* Braço de ferro na parede com quatro roldanas; `braco` é quanto ele avança. Devolve onde o fio prende; com `so` só calcula, para quem ainda vai ver se o fio passa. */
+  suporte(x, y, z, nx, nz, braco = 0.2, so = false) {
+    const ry = this.face(nx, nz), px = x + nx * braco, pz = z + nz * braco, alturas = [0.06, 0.21, 0.36, 0.51], pinos = alturas.map((h) => [px + nx * 0.035, y + h + 0.04, pz + nz * 0.035]); if (so) return pinos; this.registra('suporte', px, y, pz, 0.6, [[x, y + 0.3, z]]);
+    this.tinta(FERRO).caixa(x + nx * 0.012, y - 0.05, z + nz * 0.012, 0.09, 0.7, 0.024, ry).caixa(x + nx * braco / 2, y + 0.28, z + nz * braco / 2, 0.035, 0.035, braco, ry).caixa(px, y, pz, 0.03, 0.6, 0.03, ry);
+    this.tinta(0xb9b2a2); for (const h of alturas) this.torno([[0.02, 0], [0.042, 0.02], [0.03, 0.04], [0.042, 0.06], [0.02, 0.08]], 6, this.em(px, y + h, pz)); return pinos;
   }
   malha(nome, material) {
     const g = new THREE.BufferGeometry(); for (const [k, l] of [['position', this.pos], ['normal', this.nor], ['color', this.cor]]) g.setAttribute(k, new THREE.Float32BufferAttribute(l, 3));
@@ -114,14 +110,15 @@ export class Fundicao {
 
 /* Fio em fita virada para a câmera: largura real de perto e um pixel e meio de longe, para não virar pontilhado. */
 export class Fiacao {
-  constructor(semente = 11) { this.pos = []; this.rumo = []; this.lado = []; this.cor = []; this.idx = []; this.sorte = sorteio(semente); this.menor = Infinity; }
+  constructor(semente = 11) { this.pos = []; this.rumo = []; this.lado = []; this.cor = []; this.idx = []; this.sorte = sorteio(semente); this.menor = Infinity; this.pontas = []; }
   fio(a, b, barriga = 0.4, raio = 0.011, tom = 0.03) {
     const n = 12, A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), base = this.pos.length / 3, pts = Array.from({ length: n + 1 }, (_, i) => { const t = i / n, p = A.clone().lerp(B, t); p.y -= barriga * 4 * t * (1 - t); return p; });
+    this.pontas.push([[...a], [...b]]);
     for (let i = 0; i <= n; i++) { const p = pts[i], q = pts[Math.min(n, i + 1)].clone().sub(pts[Math.max(0, i - 1)]); this.menor = Math.min(this.menor, p.y); for (const s of [-1, 1]) { this.pos.push(p.x, p.y, p.z); this.rumo.push(q.x, q.y, q.z); this.lado.push(s * raio); this.cor.push(tom, tom * 0.97, tom * 0.94); } if (i) { const k = base + i * 2; this.idx.push(k - 2, k - 1, k, k - 1, k + 1, k); } }
     return this;
   }
-  /* Feixe: os fios saem juntos e cada um cai um pouco diferente. */
-  feixe(a, b, n = 4, barriga = 0.5) { const s = () => this.sorte() - 0.5; for (let k = 0; k < n; k++) this.fio([a[0] + s() * 0.12, a[1] + s() * 0.3, a[2] + s() * 0.12], [b[0] + s() * 0.12, b[1] + s() * 0.3, b[2] + s() * 0.12], barriga * (0.6 + this.sorte() * 0.9), 0.008 + 0.008 * this.sorte(), 0.02 + 0.03 * this.sorte()); return this; }
+  /* Feixe: cada fio sai de um pino de `A` e chega no pino de mesmo número de `B`; só a barriga muda. */
+  feixe(A, B, n = 4, barriga = 0.5) { for (let k = 0; k < n; k++) this.fio(A[k % A.length], B[k % B.length], barriga * (0.75 + this.sorte() * 0.5), 0.006 + 0.005 * this.sorte(), 0.02 + 0.03 * this.sorte()); return this; }
   malha(nome) {
     const g = new THREE.BufferGeometry(), tela = { value: new THREE.Vector2(1536, 1024) }; for (const [k, l, t] of [['position', this.pos, 3], ['rumo', this.rumo, 3], ['lado', this.lado, 1], ['color', this.cor, 3]]) g.setAttribute(k, new THREE.Float32BufferAttribute(l, t)); g.setIndex(this.idx);
     const mat = new THREE.MeshBasicMaterial({ name: 'kf-fios', vertexColors: true, side: THREE.DoubleSide });
@@ -131,7 +128,7 @@ export class Fiacao {
         float px = max(0.65, abs(lado) * projectionMatrix[1][1] * kfTela.y * 0.5 / max(c.w, 0.05)); gl_Position.xy += vec2(-t.y, t.x) * sign(lado) * px * 2.0 / kfTela * c.w; }`);
     };
     mat.customProgramCacheKey = () => 'kf-fios';
-    const m = new THREE.Mesh(g, mat); m.name = nome; m.userData.nonSolidSurface = true; m.userData.menorAltura = this.menor; m.castShadow = false; m.onBeforeRender = (r) => r.getDrawingBufferSize(tela.value); return m;
+    const m = new THREE.Mesh(g, mat); m.name = nome; m.userData.nonSolidSurface = true; m.userData.menorAltura = this.menor; m.userData.pontas = this.pontas; m.castShadow = false; m.onBeforeRender = (r) => r.getDrawingBufferSize(tela.value); return m;
   }
 }
 

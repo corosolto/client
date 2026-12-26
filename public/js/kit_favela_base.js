@@ -114,6 +114,10 @@ export const FRAG_NORMAL = /* glsl */`
   vec2 kfD = clamp(vec2(dFdx(kfAltura), dFdy(kfAltura)), -0.7 * kfPasso, 0.7 * kfPasso) * smoothstep(0.045, 0.008, kfPasso);
   if (abs(kfDet) > 1e-12) normal = normalize(abs(kfDet) * normal - sign(kfDet) * (kfD.x * kfA + kfD.y * kfB)); if (kfLiso > 0.0) normal = normalize(mix(normal, nonPerturbedNormal, kfLiso)); }`;
 
+/* Poça rasa de rua espelha o céu baixo, claro e quase sem cor. O mapa de ambiente devolve o azul do alto, que vira lilás no asfalto. */
+export const FRAG_AGUA = /* glsl */`
+if (kfLiso > 0.0) { float kfLuz = dot(reflectedLight.indirectDiffuse, vec3(0.3, 0.59, 0.11)); reflectedLight.indirectSpecular = mix(reflectedLight.indirectSpecular, vec3(0.34, 0.375, 0.40) * (0.05 + 0.95 * pow(1.0 - saturate(dot(geometryNormal, geometryViewDir)), 3.0)) * (0.75 + 0.5 * min(kfLuz, 0.5)), kfLiso); reflectedLight.directSpecular *= mix(1.0, 0.25, kfLiso); }`;
+
 /* Liga um trecho de cor do kit num material padrão. `trecho` escreve diffuseColor, kfAltura, kfAspero e, na água, kfLiso. */
 export function ligaTrecho(m, { chave, trecho, pars = '', planta, uniformes = {} }) {
   const antes = m.onBeforeCompile, chaveAntes = m.customProgramCacheKey;
@@ -124,7 +128,8 @@ export function ligaTrecho(m, { chave, trecho, pars = '', planta, uniformes = {}
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>${FRAG_PARS}${pars}`)
       .replace('#include <map_fragment>', `#include <map_fragment>\n${trecho}`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = kfAspero;')
-      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>${FRAG_NORMAL}`);
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>${FRAG_NORMAL}`)
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>${FRAG_AGUA}`);
   };
   m.customProgramCacheKey = () => `${chaveAntes.call(m)}|kf-${chave}`;
   m.userData.semRelevo = true;

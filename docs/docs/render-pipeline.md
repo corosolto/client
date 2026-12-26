@@ -10,7 +10,8 @@ description: De onde vem a luz do jogo, em que ordem os passes rodam, quanto cus
 
 O render é do motor, não do mapa: todo mapa, personagem e arma passa pelos mesmos materiais e pelos
 mesmos passes. O mapa só escolhe céu, sol e, quando precisa, um ajuste em `POR_MAPA`
-(`public/js/luz-global.js`).
+(`public/js/luz-global.js`). Uma versão alternativa do mesmo mapa põe o ajuste dela em
+`mundo.ajusteLuz`, com as mesmas chaves.
 
 ## A ordem do quadro
 
