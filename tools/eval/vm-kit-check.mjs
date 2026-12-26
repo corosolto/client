@@ -3,7 +3,8 @@
    KM3 cano de oito lados fica redondo, canto de 90° continua vivo e só a quina para fora gasta;
    KM4 encontro de peças escurece e face aberta não; KM5 o trecho entra no shader real do three;
    KM6 o carregador real aplica o kit na arma da fábrica, com o ladrilho leve na qualidade baixa;
-   KM7 o preparo cede a vez só depois da fatia de tempo: esperar a cada passo segurou a m4 por 6,6 s.
+   KM7 o preparo cede a vez só depois da fatia de tempo: esperar a cada passo segurou a m4 por 6,6 s;
+   KM8 a limpeza de cor (vm-retoque.js) não pinta por cima da peça que já tem kit.
      node tools/eval/vm-kit-check.mjs [--mutantes]
      node tools/eval/vm-kit-check.mjs --censo=<pasta com <arma>.glb>   (refaz vm-kit-censo.json) */
 import { existsSync } from 'node:fs';
@@ -167,6 +168,18 @@ async function auditar({ kit, dado, consumidor, pedidos }) {
     const certos = pedidos.length > 0 && pedidos.every((u) => u.includes(`${sufixo}.webp`) && (sufixo || !u.includes('-256')));
     add(`KM6 consumidor real, qualidade ${quality}`, usam.length === pecas.length && certos, `${usam.length}/${pecas.length} peças, ${pedidos.map((u) => u.split('/').pop()).join(' ')} ${avisos.splice(0).join(' ')}`);
   }
+  // As duas armas em que o kit e a limpeza mexem na mesma peça: pente da m4 e corpo do revólver.
+  for (const [id, nome] of [['m4', 'CoroSolto_mag'], ['revolver38', 'CoroSolto_chrome']]) {
+    const { scene } = armaFalsa(id, dado.VM_KIT[id]), [tipo, cor] = dado.VM_KIT[id][nome], t = VM_KIT_TIPOS[tipo], pai = new THREE.Group();
+    globalThis.__glbDaRegua = { scene, animations: [] };
+    const modulo = await consumidor();
+    await new modulo.AuthoredViewModels(pai)._loadFamily(`fab#${id}`).catch((e) => { avisos.push(e.message); });
+    let m;
+    pai.traverse((o) => { if (o.material?.name === nome) m = o.material; });
+    const limpa = modulo.CORES[id]?.[nome];
+    add(`KM8 ${id}: a limpeza não passa por cima do kit`, Boolean(limpa) && limpa.color !== cor && m?.color.getHex() === cor && m.roughness === t.rug && m.metalness === t.metal,
+      `${nome} #${m?.color.getHexString()} aspereza ${m?.roughness} metal ${m?.metalness}`);
+  }
   {
     const { now } = performance, { setTimeout: marca } = globalThis;
     const esperas = async (passo) => {
@@ -182,7 +195,7 @@ async function auditar({ kit, dado, consumidor, pedidos }) {
 }
 
 const url = (rel) => new URL(`js/${rel}`, PUB);
-const fontes = Object.fromEntries(await Promise.all(['vm-kit.js', 'data/vmkit.js', 'authoredvm.js'].map(async (f) => [f, await readFile(url(f), 'utf8')])));
+const fontes = Object.fromEntries(await Promise.all(['vm-kit.js', 'data/vmkit.js', 'authoredvm.js', 'vm-retoque.js'].map(async (f) => [f, await readFile(url(f), 'utf8')])));
 let vez = 0;
 const comoDado = (codigo) => `data:text/javascript;base64,${Buffer.from(`${codigo}\n// ${vez += 1}`).toString('base64')}`;
 const absoluto = (codigo) => codigo.replace(/(from |import\()'([^'?]+)'/g, (tudo, antes, s) => (
@@ -194,7 +207,7 @@ async function montar(troca = {}) {
   const dado = comoDado(fonte('data/vmkit.js')), kitUrl = () => comoDado(absoluto(`${fonte('vm-kit.js').replace("'./data/vmkit.js'", `'${dado}'`)}\nexport { CEL };`));
   const carregador = comoDado('export class GLTFLoader { setMeshoptDecoder() {} loadAsync() { return Promise.resolve(globalThis.__glbDaRegua); } }');
   return { kit: await import(kitUrl()), dado: await import(dado), pedidos,
-    consumidor: () => import(comoDado(absoluto(fonte('authoredvm.js').replace('if (NODE_RUNTIME || AUTHORED_KILLED) return null;', '').replace("'./vm-kit.js'", `'${kitUrl()}'`).replace("'three/addons/loaders/GLTFLoader.js'", `'${carregador}'`)))) };
+    consumidor: () => import(comoDado(absoluto(`${fonte('authoredvm.js')}\nexport { CORES } from './vm-retoque.js';\n`.replaceAll("'./vm-retoque.js'", `'${comoDado(absoluto(fonte('vm-retoque.js')))}'`).replace('if (NODE_RUNTIME || AUTHORED_KILLED) return null;', '').replace("'./vm-kit.js'", `'${kitUrl()}'`).replace("'three/addons/loaders/GLTFLoader.js'", `'${carregador}'`)))) };
 }
 
 const { warn, info, log } = console;
@@ -226,6 +239,7 @@ if (process.argv.includes('--mutantes')) {
     'espera-a-cada-passo': ['vm-kit.js', 'if (performance.now() - vez < FATIA) return;', ''],
     'preparo-de-uma-vez': ['vm-kit.js', 'FATIA = 12;', 'FATIA = 5e9;'],
     'qualidade-presa': ['vm-kit.js', 'PRONTAS = leve ? BAIXA : ALTA;', 'PRONTAS = ALTA;'],
+    'limpeza-por-cima-do-kit': ['vm-retoque.js', 'const cor = material?.userData?.vmKit ? null : ', 'const cor = '],
     'consumidor-sem-kit': ['authoredvm.js', "if (KIT_ON && bruta === 'fab')", 'if (false)'],
     'baixa-com-ladrilho-grande': ['authoredvm.js', "quality === 'low'; } catch { return false; } };\n// Mão direita", "quality === 'lo'; } catch { return false; } };\n// Mão direita"],
   };
