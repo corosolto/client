@@ -16,6 +16,7 @@
  *   M14 oficina   o mapa segue parado, fora da lista que o jogador vê
  *   M15 rotas     de cada base, o caminho dos robôs até a outra usa as três subidas
  *   M16 olhar     quem nasce olha para uma subida, com 8 m de caminho livre na frente
+ *   M17 número    nenhuma malha leva número quebrado para a placa: um só deixa a tela preta
  *
  * M3, M4 e o degrau e a rampa de M7 são a régua da ficha aprovada em 25/12/2026. M4 mede como a planta foi medida: corpo de
  * 0,38 m, 5,35 m/s, malha de 0,4 m e corda esticada (lib/malha-fina.mjs), do meio de uma base ao meio da outra.
@@ -32,7 +33,7 @@ const ID = 'invasao_morro', REFERENCIA = 'praca_poderes', OLHO = 1.62, VELOCIDAD
 const VISADA_MAX = 85, TEMPO = { escadaria: [23, 27], rua: [32, 37], becos: [32, 37] }, VANTAGEM = [1, 3], ANEL_LIVRE = 0.8, LETRAS_MAX = 24, DEGRAU_MAX = 0.3, RAMPA_MAX = 33, ESCADA_MAX = 35.9, DESENHO_MAX = 0.12, LIVRE_MIN = 8, TETO_MALHAS = 36, TETO_TRIANGULOS = 88000, PULO = 1.1, EXPOSTO_MAX = 0.1, SUBIDA_MIN = 0.1;
 const MUTANTES = {
   'nascer-preso': 'M1', 'aresta-entre-pisos': 'M1', 'beco-fechado': 'M1', 'nascer-exposto': 'M2', 'visada-aberta': 'M3', 'bases-perto': 'M4', 'bandeira-puxada': 'M4', 'menos-armas': 'M5', 'pegada-gorda': 'M6', 'parede-sumida': 'M6',
-  'chao-afundado': 'M7', 'degrau-alto': 'M7', 'muro-na-escada': 'M8', 'bandeira-no-muro': 'M9', 'nomes-compridos': 'M10', 'malha-pesada': 'M11', 'fosso': 'M12', 'braco-no-telhado': 'M12', 'sem-tapume': 'M13', 'solto-no-jogo': 'M14', 'so-o-mais-curto': 'M15', 'nascer-virado': 'M16',
+  'chao-afundado': 'M7', 'degrau-alto': 'M7', 'muro-na-escada': 'M8', 'bandeira-no-muro': 'M9', 'nomes-compridos': 'M10', 'malha-pesada': 'M11', 'fosso': 'M12', 'braco-no-telhado': 'M12', 'sem-tapume': 'M13', 'solto-no-jogo': 'M14', 'so-o-mais-curto': 'M15', 'nascer-virado': 'M16', 'cor-quebrada': 'M17',
 };
 const MUTANTE = (process.argv.find((a) => a.startsWith('--mutante=')) || '').slice(10);
 if (process.argv.includes('--mutantes')) { console.log(Object.keys(MUTANTES).join('\n')); process.exit(0); }
@@ -50,10 +51,10 @@ if (MUTANTE === 'nascer-preso') Object.assign(W.spawns.E[0], P(-17.6, -38.8));
 if (MUTANTE === 'aresta-entre-pisos') { let n = 0; nodes.forEach((a, i) => nodes.forEach((b, j) => { if (Math.hypot(a.x - b.x, a.z - b.z) < 0.1 && b.y - a.y > 2) { adj[i].push(j); adj[j].push(i); n++; } })); mutou(n, 'pares de nó no mesmo ponto'); }
 if (MUTANTE === 'beco-fechado') { let n = 0; adj.forEach((l, i) => { const [x, y] = naPlanta(nodes[i].x, nodes[i].z); if (x > 20.7 && x < 23.3 && y > 35.6 && y < 42) { n += l.length; for (const j of l) adj[j] = adj[j].filter((k) => k !== i); adj[i] = []; } }); mutou(n, 'beco de cima'); }
 if (MUTANTE === 'nascer-exposto') { mutou(W.occluders.length, 'oclusores'); W.occluders = []; }
-if (MUTANTE === 'visada-aberta') { const antes = W.occluders.length; W.occluders = W.occluders.filter((o) => !/quadra-(solido|reboco)/.test(o.name)); mutou(antes - W.occluders.length, 'casas do meio'); }
+if (MUTANTE === 'visada-aberta') { const antes = W.occluders.length; W.occluders = W.occluders.filter((o) => !/quadra-solido/.test(o.name)); mutou(antes - W.occluders.length, 'casas do meio'); }
 if (MUTANTE === 'bandeira-puxada') Object.assign(W.ctfPoints.find((p) => p.id === 'QUADRA'), P(-4, 14));
 if (MUTANTE === 'pegada-gorda') { const c = W.colliders.filter((k) => k.dono === 'carro'); mutou(c.length, 'carros'); for (const k of c) { k.hz += 0.7; k.minX -= 0.7; k.maxX += 0.7; k.minZ -= 0.7; k.maxZ += 0.7; } }
-if (MUTANTE === 'parede-sumida') { const m = malhas.find((k) => k.name === 'invasao-vista-reboco'); mutou(m, 'casas da laje da vista'); malhas.splice(malhas.indexOf(m), 1); }
+if (MUTANTE === 'parede-sumida') { const m = malhas.find((k) => k.name === 'invasao-vista-solido'); mutou(m, 'casas da laje da vista'); malhas.splice(malhas.indexOf(m), 1); }
 if (MUTANTE === 'chao-afundado') { const gh = W.groundHeightAt; W.groundHeightAt = (x, z, y) => { const [a, b] = naPlanta(x, z); return gh(x, z, y) - (a > 6 && a < 13 && b > -10 && b < 0 ? 0.3 : 0); }; }
 if (MUTANTE === 'degrau-alto') { const gh = W.groundHeightAt, pe = W.pisosEm, sobe = (x, z) => { const [a, b] = naPlanta(x, z); return a > -4 && a < 0 && b > -39 && b < -36 ? 0.45 : 0; }; W.groundHeightAt = (x, z, y) => gh(x, z, y) + sobe(x, z); W.pisosEm = (x, z) => pe(x, z).map((v) => v + sobe(x, z)); }
 if (MUTANTE === 'muro-na-escada') { const { x, z } = P(4, -15); W.colliders.push({ minX: x - 3, maxX: x + 3, minZ: z - 0.3, maxZ: z + 0.3, minY: 0, maxY: 9, dono: 'mutante' }); }
@@ -179,6 +180,9 @@ if (mede('M16')) {
   }));
   cobra('M16', !curtos.length, `${livres.length} vagas, com o sorteio de meio metro do jogo; o menor caminho livre no olhar tem ${Math.min(...livres).toFixed(1)} m (mínimo ${LIVRE_MIN} m)${lista(curtos)}`);
 }
+if (MUTANTE === 'cor-quebrada') malhas[0].geometry.attributes.color.array[0] = NaN;
+const quebradas = malhas.flatMap((m) => Object.entries(m.geometry.attributes).filter(([, c]) => !c.array.every(Number.isFinite)).map(([nome]) => `${m.name} ${nome}`));
+cobra('M17', !quebradas.length, `${malhas.length} malhas; ${quebradas.length} com número quebrado${lista(quebradas)}`);
 cobra('M14', MAPAS_PARADOS.has(ID) && !(MUTANTE === 'solto-no-jogo' ? [...MAP_IDS_JOGAVEIS, ID] : MAP_IDS_JOGAVEIS).includes(ID), 'na oficina, fora da lista do jogador');
 
 /* ---------- M15 ---------- */
