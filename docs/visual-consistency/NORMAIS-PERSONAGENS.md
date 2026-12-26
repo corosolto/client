@@ -60,7 +60,7 @@ bufferView≠0**, **índice fora de `[0,n)` ou count não múltiplo de 3** (com 
 índices), **`JOINTS_n`/`WEIGHTS_n` com n≠0**, GLB sem chunk BIN, accessor sem bufferView,
 `mode` não-triângulos, layouts de accessor fora do especificado. CLI: `-o/--out`/
 `--max-angle` sem valor, seguido de opção, **ou opção desconhecida** (ex.: `-o --jsonx`)
-→ usage + exit 2 (nunca dry-run silencioso). Sem `.env`, sem rede.
+→ usage + exit 2 (nunca dry-run silencioso). `--crease` junto com `--max-angle` → erro. Sem `.env`, sem rede.
 
 Segurança de escrita: sem `-o` é **dry-run** (só relatório). Com `-o`, exige arquivo
 **diferente** da entrada (mesmo inode via symlink/hardlink é recusado antes de tocar a

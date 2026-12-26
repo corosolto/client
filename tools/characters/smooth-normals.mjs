@@ -170,6 +170,7 @@ export function creaseNormals(pv, pos, corners, creaseDeg) {
 }
 
 export function processGLB(src, opts = {}) {
+  if (opts.creaseDeg != null && opts.maxAngleDeg != null) throw new Error('--crease e --max-angle são modos diferentes; use só um');
   const maxAngleDeg = opts.maxAngleDeg ?? 60;
   const creaseDeg = opts.creaseDeg ?? null;
   if (creaseDeg != null && !(creaseDeg > 0 && creaseDeg <= 180)) throw new Error(`--crease inválido: ${creaseDeg}`);
@@ -391,7 +392,7 @@ function summarize(result, hashBefore, hashAfter, file) {
 }
 async function main(argv) {
   const args = argv.slice(2);
-  const opts = { maxAngleDeg: 60 };
+  const opts = {};
   const positional = [];
   const valueOf = (i, flag) => {
     const v = args[i + 1];
@@ -415,7 +416,7 @@ async function main(argv) {
   const result = processGLB(src, opts);
   const hashAfter = crypto.createHash('sha256').update(result.out).digest('hex');
   const report = summarize(result, hashBefore, hashAfter, path.basename(input));
-  if (opts.creaseDeg == null) report.maxAngleDeg = opts.maxAngleDeg;
+  if (opts.creaseDeg == null) report.maxAngleDeg = opts.maxAngleDeg ?? 60;
   else report.creaseDeg = opts.creaseDeg;
 
   const outFile = opts.out;
