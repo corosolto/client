@@ -39,6 +39,14 @@ sangue, facção, brasão nem marca. A sátira fica nos personagens e no blindad
   cabeça e é só desenho: o corpo continua o da tabela.
 - Os dois portões de enrolar da entrada oeste (`PORTOES`) já estão na casa azul da curva, fechados e só em desenho.
 
+## Chão
+
+- Asfalto remendado na avenida e na rua, cimentado nos largos e no alto, degrau gasto no meio e sujo no canto. A linha
+  branca da rua é uma tira do próprio piso, não uma face por cima.
+- A quadra é uma face só: linhas, desgaste e borda saem da medida dela, com o centro como origem.
+- A rachadura é uma rede de placas calculada no lugar, sem desenho que se repete; a trinca do kit não entra neste piso.
+- Sem poça: água pede reflexo, e o chão divide o material com as paredes.
+
 ## Cobertura (cover)
 
 - Ônibus na saída da polícia, muro pintado na saída do morro e o blindado parado na subida da rua.

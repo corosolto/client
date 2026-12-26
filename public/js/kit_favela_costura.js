@@ -4,8 +4,9 @@ import * as THREE from 'three';
 import { ligaTrecho } from './kit_favela_base.js';
 import { FACE, PARS, TEMPO, TRECHOS } from './kit_favela_paredes.js';
 import { PARS_VAO, VAOS } from './kit_favela_aberturas.js';
+import { PARS_PISO, PISO } from './kit_favela_piso.js';
 
-export const MATERIA = Object.freeze({ reboco: 0, bloco: 1, concreto: 2, liso: 3, janela: 4, porta: 5, telha: 6 });
+export const MATERIA = Object.freeze({ reboco: 0, bloco: 1, concreto: 2, liso: 3, janela: 4, porta: 5, telha: 6, asfalto: 7, cimento: 8, degrau: 9, faixa: 10, quadra: 11 });
 const CHEIO = 0.345;   // clareza do concreto que o kit desenha com tom 1
 
 const f = (v) => v.toFixed(3);
@@ -13,12 +14,18 @@ const f = (v) => v.toFixed(3);
 export function costuraDoKit({ planta, gasto = 1, chuva = 1, trinca = 1, grade = 0.3 }) {
   const m = new THREE.MeshStandardMaterial({ name: 'kf-costura', color: 0xffffff, roughness: 0.9, metalness: 0, vertexColors: true });
   m.defines.KF_COSTURA = '';
-  const pars = `\n#define KF_GASTO ${f(gasto)}\n#define KF_CHUVA kfChuva\n#define KF_TRINCA kfTrinca\n#define KF_PORO 0.4\n#define KF_TOM kfTom\n#define KF_GRADE ${f(grade)}\n#define KF_SEMENTE 0.0\nfloat kfTom = 1.0; float kfChuva = ${f(chuva)}; float kfTrinca = ${f(trinca)};\n${PARS}${PARS_VAO}`;
+  const pars = `\n#define KF_GASTO ${f(gasto)}\n#define KF_CHUVA kfChuva\n#define KF_TRINCA kfTrinca\n#define KF_PORO 0.4\n#define KF_TOM kfTom\n#define KF_GRADE ${f(grade)}\n#define KF_SEMENTE 0.0\nfloat kfTom = 1.0; float kfChuva = ${f(chuva)}; float kfTrinca = ${f(trinca)};\n${PARS}${PARS_VAO}${PARS_PISO}`;
   const trecho = /* glsl */`${FACE}
 { float kfMateria = floor(vKfC.w + 0.5); diffuseColor.rgb = vColor; kfTom = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)) / ${f(CHEIO)};
   /* Laje e forro de uma face só: a mancha larga do kit, feita para parede, viraria camuflagem. */
   if (kfDeitada && kfMateria < 6.5) kf.larga = mix(vec4(0.5), kf.larga, vKfW.y < 0.0 ? 0.25 : 0.5);
-  if (kfMateria > 3.5) {
+  if (kfMateria > 6.5) {
+    if (kfMateria < 7.5) ${PISO.asfalto}
+    else if (kfMateria < 8.5) ${PISO.cimento}
+    else if (kfMateria < 9.5) ${PISO.degrau}
+    else if (kfMateria < 10.5) ${PISO.faixa}
+    else ${PISO.quadra}
+  } else if (kfMateria > 3.5) {
     diffuseColor.rgb = vec3(1.0);
     if (kfMateria < 4.5) ${VAOS.janela}
     else if (kfMateria < 5.5) ${VAOS.porta}

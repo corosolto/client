@@ -26,6 +26,7 @@ Escadão (`public/js/map_escadao_hd.js`), ligado com `?hd=1`.
 | `kit_favela_costura.js` | `costuraDoKit({ gasto, chuva, trinca, grade, planta })`: um material só para o mapa que junta as paredes em poucas malhas ou tem casa girada. Cada face diz a matéria (`MATERIA`) e traz as medidas nos atributos `kfFace` e `kfFio`, no lugar do `medeCaixa` |
 | `kit_favela_horizonte.js` | `morroDoKit({ planta, picos, pedras, leve })`: encosta, casario, mata e pedra ao longe. As fotos das árvores são as CC0 de `public/models/brasilia-hd/FONTE.md` |
 | `kit_favela_leitura.js` | lê o mapa pronto: `lajesLivres`, `vaosDe`, `pisoPerto`, `sondaDe` (o que segura uma peça e se o caminho de um fio está livre) e a altura mínima `ALTURA_LIVRE` |
+| `kit_favela_piso.js` | os trechos de chão da costura: asfalto, cimentado, degrau, faixa pintada e quadra. Asfalto e cimentado repetem o trecho de `kit_favela_chao.js`, sem poça |
 
 `molde` serve para casa pronta em GLB: a foto dela diz onde é bloco e onde é tinta,
 e o material passa a ser o do kit.

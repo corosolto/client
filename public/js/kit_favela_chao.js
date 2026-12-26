@@ -6,7 +6,7 @@ import { Fundicao } from './kit_favela_topo.js';
 
 const TOM = { asfalto: [0.86, 0.87, 0.89], cimento: [0.92, 0.92, 0.91], terra: [0.70, 0.64, 0.56] };
 const f = (v) => v.toFixed(3);
-const CHAO = /* glsl */`
+export const CHAO = /* glsl */`
 { vec2 q = vKfP.xz, vira = vec2(q.y, -q.x); vec4 mapa = texture2D(kfRuido, q / 23.0 + 0.31), larga = texture2D(kfRuido, q / 6.1), miuda = texture2D(kfRuido, vira / 1.07);
   float px = fwidth(q.x) + fwidth(q.y), perto = 1.0 - smoothstep(0.006, 0.05, px);
   vec3 c = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))), 0.55) * KF_TINTA * mix(0.74, 1.16, mapa.r) * mix(0.88, 1.08, larga.r); kfAspero = 0.92; kfAltura = 0.0012 * miuda.g;
@@ -17,7 +17,9 @@ const CHAO = /* glsl */`
     float dentro = tem * (1.0 - smoothstep(0.0, 0.012 + px, fora)), beira = tem * (1.0 - smoothstep(0.0, 0.05 + px, abs(fora))); c = mix(c, c * vec3(0.56, 0.565, 0.58) * mix(0.9, 1.15, miuda.g), dentro); c *= 1.0 - 0.38 * beira * perto; kfAltura += 0.006 * dentro; }
 #endif
   float racha = texture2D(kfRuido, q / 5.3 + 0.4).b * smoothstep(0.44, 0.60, larga.a), fina = texture2D(kfRuido, vira / 2.3).b * smoothstep(0.55, 0.70, mapa.a) * perto;
+#ifndef KF_COSTURA
   c *= 1.0 - 0.58 * max(racha, 0.7 * fina); kfAltura -= 0.004 * racha;
+#endif
   float oleo = smoothstep(0.70, 0.86, texture2D(kfRuido, q / 9.7 + 0.77).a) * smoothstep(0.35, 0.7, larga.r); c *= 1.0 - 0.34 * oleo; kfAspero -= 0.22 * oleo;
   float junto = kfChao(q).g, parede = junto + (larga.r - 0.5) * 0.7 + (miuda.r - 0.5) * 0.22, pe = 1.0 - smoothstep(0.04, 0.62, parede), encosta = 1.0 - smoothstep(0.2, 1.7, parede);
   vec3 terra = mix(vec3(0.150, 0.112, 0.074), vec3(0.082, 0.092, 0.038), smoothstep(0.52, 0.72, larga.a) * pe) * mix(0.66, 1.4, miuda.r); c *= 1.0 - 0.26 * encosta; c = mix(c, terra, pe * 0.84) * mix(0.5, 1.0, smoothstep(0.0, 0.42, junto + 0.12 * (miuda.r - 0.5))); kfAltura += pe * 0.010 * miuda.r;
