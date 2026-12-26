@@ -9,7 +9,7 @@ import { tom } from './map_invasao_morro_pincel.js';
 const { reboco, bloco, concreto, liso, janela, porta, telha } = MATERIA, de = (m, cores) => Object.fromEntries(Object.entries(cores).map(([k, c]) => [k, Object.assign(c, { m })]));
 export const COR = {
   ...de(concreto, { asfalto: [0.125, 0.122, 0.12], cimento: [0.33, 0.31, 0.28], degrau: [0.4, 0.38, 0.34], laje: [0.42, 0.4, 0.36], concreto: [0.36, 0.35, 0.32], meiofio: [0.5, 0.49, 0.45] }),
-  ...de(reboco, { azul: [0.12, 0.32, 0.43], ceu: [0.32, 0.53, 0.58], lilas: [0.33, 0.39, 0.52], amarelo: [0.68, 0.5, 0.19], verde: [0.27, 0.48, 0.31], menta: [0.42, 0.58, 0.42], rosa: [0.66, 0.31, 0.28], creme: [0.66, 0.59, 0.46], laranja: [0.6, 0.29, 0.1], salmao: [0.64, 0.37, 0.23], barro: [0.5, 0.2, 0.1], cinza: [0.36, 0.41, 0.45] }),
+  ...de(reboco, { azul: [0.12, 0.32, 0.43], ceu: [0.32, 0.53, 0.58], lilas: [0.33, 0.39, 0.52], amarelo: [0.68, 0.5, 0.19], verde: [0.3, 0.5, 0.4], menta: [0.42, 0.58, 0.42], rosa: [0.66, 0.31, 0.28], creme: [0.66, 0.59, 0.46], laranja: [0.6, 0.29, 0.1], salmao: [0.64, 0.37, 0.23], barro: [0.5, 0.2, 0.1], cinza: [0.36, 0.41, 0.45] }),
   ...de(bloco, { tijolo: [0.42, 0.15, 0.07] }), ...de(porta, { porta: [0.1, 0.06, 0.04] }), ...de(janela, { janela: [0.03, 0.045, 0.06] }), ...de(telha, { zinco: [0.3, 0.31, 0.31] }),
   ...de(liso, {
     vidro: [0.03, 0.045, 0.06], aluminio: [0.6, 0.62, 0.63], claro: [0.75, 0.74, 0.7], caixadagua: [0.02, 0.13, 0.42], preto: [0.015, 0.015, 0.017], chumbo: [0.055, 0.065, 0.075], onibus: [0.65, 0.5, 0.1], carro: [0.45, 0.06, 0.05], madeira: [0.25, 0.14, 0.07], lona: [0.1, 0.3, 0.5], pano: [0.02, 0.25, 0.1], vinho: [0.25, 0.03, 0.05], ferrugem: [0.28, 0.1, 0.04], plastico: [0.8, 0.78, 0.72],
@@ -21,11 +21,11 @@ const TRECHO = 4;
 
 /* ---------- casas ---------- */
 function paredes(t, casa, pisosEm, sorte) {
-  const [lugar, nomeCor, , z0, z1, p] = casa, cor = COR[nomeCor]; let area = 0;
+  const [lugar, nomeCor, , z0, z1, p, empena] = casa; let area = 0;
   for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) area += p[j] * p[i + 1] - p[i] * p[j + 1];
   const lados = [];
   for (let i = 0; i < p.length; i += 2) {
-    const j = (i + 2) % p.length, [x0, y0, x1, y1] = area > 0 ? [p[i], p[i + 1], p[j], p[j + 1]] : [p[j], p[j + 1], p[i], p[i + 1]], w = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / w, uy = (y1 - y0) / w, n = Math.max(1, Math.ceil(w / 3));
+    const j = (i + 2) % p.length, [x0, y0, x1, y1] = area > 0 ? [p[i], p[i + 1], p[j], p[j + 1]] : [p[j], p[j + 1], p[i], p[i + 1]], w = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / w, uy = (y1 - y0) / w, n = Math.max(1, Math.ceil(w / 3)), cor = COR[empena && ux < -0.7 ? empena : nomeCor];
     const em = (u) => [x0 + ux * u, y0 + uy * u], fora = (u) => { const l = [0.05, 0.3].map((f) => { const [x, y] = em(Math.max(f, Math.min(w - f, u))); return pisosEm(...noTerreno(x + uy * 0.6, y - ux * 0.6))[0]; }).filter((z) => z !== undefined); return l.length ? Math.min(...l) : undefined; };
     const pes = Array.from({ length: n + 1 }, (_, k) => fora(w * k / n)), base = Math.min(z1 - 1, ...pes.filter((z) => z !== undefined)); lados.push({ lugar, w, ux, uy, em, fora, sorte });
     for (let k = 0; k < n; k++) {
