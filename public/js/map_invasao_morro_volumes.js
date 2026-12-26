@@ -69,7 +69,7 @@ export function pincel() {
 
 /* ---------- casas ---------- */
 function paredes(t, casa, pisosEm) {
-  const [lugar, nomeCor, , z0, z1, p] = casa, cor = COR[nomeCor]; let area = 0;
+  const [lugar, nomeCor, , z0, z1, p] = casa, cor = COR[nomeCor], tipo = nomeCor === 'tijolo' ? 'solido' : 'reboco'; let area = 0;
   for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) area += p[j] * p[i + 1] - p[i] * p[j + 1];
   const lados = [];
   for (let i = 0; i < p.length; i += 2) {
@@ -78,7 +78,7 @@ function paredes(t, casa, pisosEm) {
     lados.push({ lugar, w, ux, uy, em, fora });
     for (let k = 0; k < n; k++) {
       const u0 = w * k / n, u1 = w * (k + 1) / n, A = em(u0), B = em(u1), ga = fora(u0) ?? fora(u1), gb = fora(u1) ?? ga;
-      const faixa = (a0, b0, a1, b1, c0, c1) => t.quad('solido', [t.ponto(...A, a0), t.ponto(...B, b0), t.ponto(...B, b1), t.ponto(...A, a1)], [tom(cor, c0), tom(cor, c0), tom(cor, c1), tom(cor, c1)]);
+      const faixa = (a0, b0, a1, b1, c0, c1) => t.quad(tipo, [t.ponto(...A, a0), t.ponto(...B, b0), t.ponto(...B, b1), t.ponto(...A, a1)], [tom(cor, c0), tom(cor, c0), tom(cor, c1), tom(cor, c1)]);
       if (ga === undefined || Math.max(ga, gb) + 1.4 > z1) { faixa(ga === undefined ? z0 : Math.min(ga, z1) - 0.6, ga === undefined ? z0 : Math.min(gb, z1) - 0.6, z1, z1, 0.85, 1); continue; }
       faixa(ga - 0.6, gb - 0.6, ga + 1.4, gb + 1.4, 0.55, 1); faixa(ga + 1.4, gb + 1.4, z1, z1, 1, 1.06);
     }

@@ -24,11 +24,11 @@ export function buildInvasaoMorro(scene, T) {
   aplicaSombraSol(sun);
   const adota = (m, segura) => { if (!segura) m.userData.nonSolidSurface = true; root.add(m); if (segura) occluders.push(m); };
 
-  /* A textura de concreto só dá grão: a cor do material desfaz a média dela e a do vértice manda. */
-  const tinta = new THREE.MeshStandardMaterial({ map: T.concrete, vertexColors: true, roughness: 0.94, color: new THREE.Color(3.1, 3.4, 3.9) }), t = pincel();
+  /* A textura de concreto tem trinca, então só a parede rebocada usa. A cor do material desfaz a média dela. */
+  const reboco = new THREE.MeshStandardMaterial({ map: T.concrete, vertexColors: true, roughness: 0.94, color: new THREE.Color(3.1, 3.4, 3.9) }), lisa = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.94 }), t = pincel();
   ergueMorro(t, chao); espalhaObjetos(t, chao);
-  t.malhas(tinta, (m) => { const { tipo } = m.userData; m.castShadow = tipo === 'solido'; m.receiveShadow = true; recursos.push(m.geometry); adota(m, tipo !== 'detalhe'); });
-  recursos.push(tinta);
+  t.malhas(lisa, (m) => { const { tipo } = m.userData; if (tipo === 'reboco') m.material = reboco; m.castShadow = tipo === 'solido' || tipo === 'reboco'; m.receiveShadow = true; recursos.push(m.geometry); adota(m, tipo !== 'detalhe'); });
+  recursos.push(reboco, lisa);
   const [longe, doFundo] = ergueFundo(); recursos.push(...doFundo); for (const m of longe) adota(m, false);
 
   const marcador = new THREE.BoxGeometry(0.14, 0.12, 1), marcadorMat = new THREE.MeshStandardMaterial({ color: 0xc9a227 });

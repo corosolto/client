@@ -50,10 +50,10 @@ if (MUTANTE === 'nascer-preso') Object.assign(W.spawns.E[0], P(-17.6, -38.8));
 if (MUTANTE === 'aresta-entre-pisos') { let n = 0; nodes.forEach((a, i) => nodes.forEach((b, j) => { if (Math.hypot(a.x - b.x, a.z - b.z) < 0.1 && b.y - a.y > 2) { adj[i].push(j); adj[j].push(i); n++; } })); mutou(n, 'pares de nó no mesmo ponto'); }
 if (MUTANTE === 'beco-fechado') { let n = 0; adj.forEach((l, i) => { const [x, y] = naPlanta(nodes[i].x, nodes[i].z); if (x > 20.7 && x < 23.3 && y > 35.6 && y < 42) { n += l.length; for (const j of l) adj[j] = adj[j].filter((k) => k !== i); adj[i] = []; } }); mutou(n, 'beco de cima'); }
 if (MUTANTE === 'nascer-exposto') { mutou(W.occluders.length, 'oclusores'); W.occluders = []; }
-if (MUTANTE === 'visada-aberta') { const antes = W.occluders.length; W.occluders = W.occluders.filter((o) => !/quadra-solido/.test(o.name)); mutou(antes - W.occluders.length, 'casas do meio'); }
+if (MUTANTE === 'visada-aberta') { const antes = W.occluders.length; W.occluders = W.occluders.filter((o) => !/quadra-(solido|reboco)/.test(o.name)); mutou(antes - W.occluders.length, 'casas do meio'); }
 if (MUTANTE === 'bandeira-puxada') Object.assign(W.ctfPoints.find((p) => p.id === 'QUADRA'), P(-4, 14));
 if (MUTANTE === 'pegada-gorda') { const c = W.colliders.filter((k) => k.dono === 'carro'); mutou(c.length, 'carros'); for (const k of c) { k.hz += 0.7; k.minX -= 0.7; k.maxX += 0.7; k.minZ -= 0.7; k.maxZ += 0.7; } }
-if (MUTANTE === 'parede-sumida') { const m = malhas.find((k) => k.name === 'invasao-vista-solido'); mutou(m, 'casas da laje da vista'); malhas.splice(malhas.indexOf(m), 1); }
+if (MUTANTE === 'parede-sumida') { const m = malhas.find((k) => k.name === 'invasao-vista-reboco'); mutou(m, 'casas da laje da vista'); malhas.splice(malhas.indexOf(m), 1); }
 if (MUTANTE === 'chao-afundado') { const gh = W.groundHeightAt; W.groundHeightAt = (x, z, y) => { const [a, b] = naPlanta(x, z); return gh(x, z, y) - (a > 6 && a < 13 && b > -10 && b < 0 ? 0.3 : 0); }; }
 if (MUTANTE === 'degrau-alto') { const gh = W.groundHeightAt, pe = W.pisosEm, sobe = (x, z) => { const [a, b] = naPlanta(x, z); return a > -4 && a < 0 && b > -39 && b < -36 ? 0.45 : 0; }; W.groundHeightAt = (x, z, y) => gh(x, z, y) + sobe(x, z); W.pisosEm = (x, z) => pe(x, z).map((v) => v + sobe(x, z)); }
 if (MUTANTE === 'muro-na-escada') { const { x, z } = P(4, -15); W.colliders.push({ minX: x - 3, maxX: x + 3, minZ: z - 0.3, maxZ: z + 0.3, minY: 0, maxY: 9, dono: 'mutante' }); }
