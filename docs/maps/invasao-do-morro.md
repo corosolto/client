@@ -1,0 +1,67 @@
+<!-- spec:mapa -->
+# Invasão do Morro
+
+> Planta A, "Três Subidas", com luz de fim de tarde. Esta é a etapa 1: jogável, em volumes simples. Fica na oficina
+> (`?oficina=1&map=invasao_morro`). As medidas de hoje saem de `npm run eval:invasao_morro`; aqui ficam os limites e o porquê.
+
+## Local real
+
+Nenhum. É um morro inventado do Rio, montado com o que se repete em muitos: escadaria pública, rua estreita, beco, laje,
+quadra, viaduto no pé e mar ao longe. Não usa nome de comunidade, não recria operação policial e não mostra vítima,
+sangue, facção, brasão nem marca. A sátira fica nos personagens e no blindado de sucata.
+
+## Layout
+
+- Caixa de 68 × 124 m em cinco níveis: 0, 4,4, 8,8, 13,2 e 17,6 m. As lajes ligadas ficam a 11,8 m.
+- A polícia nasce sob o viaduto, no asfalto. O morro nasce no barracão do alto.
+- Três subidas: a Escadaria, a mais curta e exposta; a Rua do blindado, com curva; e os Becos e lajes, com desnível.
+- As três passam pelo largo da quadra: escadaria e rua pelo chão, lajes por cima.
+- Bandeiras: BAR e MOTO a 4,4 m, QUADRA a 8,8 m, LAJE e CAIXA a 13,2 m.
+- Tudo é dado em `public/js/map_invasao_morro_planta.js`: casa, muro, escada, laje e objeto. A colisão lê a tabela, não a
+  malha, então a etapa 2 troca o volume pela peça final sem mexer em colisão, rota ou bandeira.
+- Os nascimentos são uma lista por lado em `map_invasao_morro_jogo.js`. Um terceiro lado entra como mais uma chave.
+- A oeste, onde pode abrir uma terceira entrada, o casario de fundo é uma malha separada (`invasao-longe-casario-oeste`), sem
+  colisor. A casa azul da curva e o bloco atrás dela têm linha própria na tabela, com nome.
+
+## Cobertura (cover)
+
+- Ônibus na saída da polícia, muro pintado na saída do morro e o blindado parado na subida da rua.
+- Nas lajes, muretas altas do lado da quadra e baixas na laje oeste, por onde a polícia sobe.
+- Dois tapumes na avenida fecham as pontas por onde a zona de nascer da polícia era vista.
+
+## Linhas de visão
+
+- Nenhuma linha de tiro livre acima de 85 m, e os nascimentos não se enxergam.
+- Duas casas-ponte, um puxadinho e as caixas do barracão do alto cortam as linhas compridas.
+- Sol a oeste, azimute 274° e altura 24°. Os times se enfrentam no eixo norte e sul, então o sol fica de lado para os dois.
+  Entre 12° e 21° de altura, quase todas as direções testadas põem o sol na mira de um dos times.
+
+## Referências
+
+Artes, guias e a lista com autor e licença ficam fora do repositório, com a frente de concepção. Nada delas entra no jogo:
+todo volume e toda cor desta etapa saem de código.
+
+## Régua de aceite
+
+- Escadaria entre 23 e 27 s; as outras duas rotas entre 32 e 37 s, a 5,35 m/s.
+- A polícia chega à QUADRA de 1 a 3 s antes do morro.
+- Nenhum degrau acima de 0,30 m e nenhuma rampa acima de 33°. As escadas seguem o teto do Escadão, 35,9°.
+- Robôs dos dois times completam as três rotas, nos dois sentidos, sem travar.
+- Com robôs iguais, cada lado vence entre 45% e 55%. É proposta: `npm run bot:invasao_morro` mede e não entra em portão.
+
+## O que mudou da planta aprovada
+
+- Três casas ficaram mais altas: pulando, chegava-se ao telhado delas e dali para fora do mapa.
+- Três casas do pátio da caixa ganharam parede até a rua, porque sobrava uma fresta de 1 m.
+- Mureta na beira da rua de cima, sobre um telhado 1,16 m abaixo.
+- Muretas das lajes viradas para a quadra subiram de 0,95 para 1,95 m. O trecho da LAJE ficou com 1,55 m: dali ainda se vê
+  o mar, mas para atirar na quadra é preciso pular. A da passarela e a da laje leste, também viradas para a quadra, foram
+  de 1 para 1,55 m. A da laje oeste baixou de 1 m para 0,5 m.
+- Um vão ao lado da escada das lajes foi fechado: robô entrava nele e não saía.
+- Caixas do barracão do alto mais altas, para cortar uma linha de 85,7 m.
+- Muro no topo da escadaria alta, verga no pé dela e no da escada das lajes, e parede nos dois lados da alta, contra o tiro
+  de cima para baixo.
+- Cinco muros a mais no largo da quadra, um muro e um caixote mudados de lugar, onde a polícia mais morria.
+- Bandeira QUADRA 3,4 m mais perto do meio da quadra.
+- Dois tapumes na avenida.
+- Vagas de nascer alguns metros para o lado da saída.
