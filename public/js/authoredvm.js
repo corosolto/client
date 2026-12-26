@@ -13,6 +13,7 @@ import { attachMintWeapon, mintPointWorld, mintPointScene } from './vmweapon.js'
 import { attachGoldenBarrel } from './golden-barrel.js';
 import { aplainarFaces, limparMaterial, limparTexturas, mostrarPecaDeRecarga } from './vm-retoque.js';
 export { limparTexturas };
+import { corrigirArma } from './vm-mao.js';
 import { VmRecoil } from './vmrecoil.js';
 import { weaponCFG } from './weapons.js';
 import { applyTeamHandMaterial, refreshTeamHands, handLayoutOfMesh, registrarRelevoDaMao } from './vmhands.js';
@@ -99,6 +100,8 @@ const ADS1P_FIX = _QS?.get('ads1pfix') !== '0';
 const VM_LOCOMOTION = _QS?.get('vmlocomotion') !== '0';
 // ?vmpeso=0 desliga o peso da arma no giro e no ar (docs/visual-consistency/PESO-1P.md).
 const VM_PESO = _QS?.get('vmpeso') !== '0';
+// ?vmmao=0 volta à pose do pacote (A/B da pega).
+const MAO_ON = _QS?.get('vmmao') !== '0';
 // Mão direita em repouso, no espaço do mount: só arma listada tem peso.
 const PUNHO_1P = Object.freeze({ ak: [0.80, -0.68, -0.66] });
 
@@ -655,11 +658,12 @@ export class AuthoredViewModels {
       // mesmo parse pode servir outra instância de Game depois.
       const scene = await skeletonCloneOf(gltf.scene);
       if (this._disposed) return null;
+      const idle = gltf.animations.find((clip) => clipKey(clip.name) === 'idle');
+      const crus = new Map(gltf.animations.map((clip) => [clipKey(clip.name), semSaltoFinal(clip, idle)]));
+      const clips = MAO_ON && bruta === 'fab' ? corrigirArma(scene, crus, armaDaChave) : crus;
       const visual = cameraSpacePackage({ scene, animations: gltf.animations }, this.profile, this.parent, family, key);
       if (legacyHands) bindSharedArmTextures(visual.handMeshes, shared);
       const mixer = new THREE.AnimationMixer(visual.scene);
-      const idle = gltf.animations.find((clip) => clipKey(clip.name) === 'idle');
-      const clips = new Map(gltf.animations.map((clip) => [clipKey(clip.name), semSaltoFinal(clip, idle)]));
       const entry = {
         key, family, golden: key.startsWith('gold#'), ...visual, mixer, clips, action: null, queue: [], serial: 0,
         drawTime: 1, drawDuration: 0.32, muzzleLocal: null, ejectLocal: null,
