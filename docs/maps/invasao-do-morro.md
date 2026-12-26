@@ -24,6 +24,13 @@ sangue, facção, brasão nem marca. A sátira fica nos personagens e no blindad
 - A oeste, onde pode abrir uma terceira entrada, o casario de fundo é uma malha separada (`invasao-longe-casario-oeste`), sem
   colisor. A casa azul da curva e o bloco atrás dela têm linha própria na tabela, com nome.
 
+## Luz
+
+- Sol a 24° de altura e azimute 274°, tirado da sombra das artes. Só parte do chão das rotas pega sol; a sombra lê pela
+  luz do céu e pelo rebote do sol, que o motor mede no volume do mapa (`luz-global.js`).
+- O céu é um véu claro, gerado por `tools/invasao-morro-ceu.py` com o sol na mesma direção. A procedência está em
+  `public/img/FONTE.md`.
+
 ## Cobertura (cover)
 
 - Ônibus na saída da polícia, muro pintado na saída do morro e o blindado parado na subida da rua.
