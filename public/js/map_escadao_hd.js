@@ -5,12 +5,20 @@ import { medeCaixa, plantaDoMapa } from './kit_favela_base.js';
 import { paredeDoKit } from './kit_favela_paredes.js';
 import { aberturaDoKit } from './kit_favela_aberturas.js';
 import { chaoDoKit, miudezas } from './kit_favela_chao.js';
+import { morroDoKit } from './kit_favela_horizonte.js';
 import { ehBaixa } from './mapquality.js';
 import { pecasDoEscadao } from './map_escadao_hd_pecas.js';
 
 /* Cor que cada tinta de hoje vira. A família é a mesma; só ganha corpo para aguentar a sujeira por cima. */
 const TINTAS = { '8ba7a4': 0x86a59c, d7ccb1: 0xccb68e, bf9176: 0xc6906d, a9b38d: 0xa6a578 };
 const CONCRETOS = { c5c2b9: { tom: 0.92, chuva: 0.5 }, b5b2a8: { tom: 1.0 }, c2baa7: { tom: 1.12 }, 909088: { tom: 0.9 } };
+
+/* Morro de fundo: [rumo em graus, altura, largura em graus]. O alto fica atrás do mirante, onde a escada aponta. */
+const PICOS = [[-108, 40, 26], [-160, 26, 24], [-40, 24, 24], [20, 20, 28], [165, 18, 26], [100, 20, 34]];
+const PEDRAS = [[-72, 262, 52, 62], [-128, 285, 60, 58], [-20, 280, 48, 66], [60, 275, 50, 60], [118, 290, 58, 56], [178, 280, 46, 64]];
+
+/* Sol de fim de manhã e ar de vale: o laranja de hoje pintava de rosa o morro e o concreto. */
+const SOL = 0xffe0ba, NEVOA = 0xa9b4ba, AR = 0.5;
 
 const VAOS = { '273b42': { tipo: 'janela', grade: 0.3 }, '49372a': { tipo: 'porta' }, '38413c': { tipo: 'veneziana' }, '777a76': { tipo: 'telha' } };
 
@@ -44,14 +52,16 @@ export function vesteEscadao(mundo, T) {
     if (!prontos.has(chave)) prontos.set(chave, (VAO.has(tipo) ? aberturaDoKit : paredeDoKit)(tipo, { ...par, comAO, planta }));
     medeCaixa(o.geometry); o.material = prontos.get(chave); conta[tipo] = (conta[tipo] || 0) + 1;
   });
-  const pecas = pecasDoEscadao(mundo, { leve }), miudo = miudezas(mundo, planta, { semente: 31, quantas: leve ? 140 : 420 });
-  mundo.root.add(miudo);
-  return { planta, materiais: prontos, conta, pecas, miudo };
+  mundo.root.getObjectByName('ESCADAO_HORIZONTE_MORRO')?.removeFromParent();
+  const pecas = pecasDoEscadao(mundo, { leve }), miudo = miudezas(mundo, planta, { semente: 31, quantas: leve ? 140 : 420 }), morro = morroDoKit({ planta, leve, picos: PICOS, pedras: PEDRAS });
+  mundo.root.add(miudo, morro);
+  return { planta, materiais: prontos, conta, pecas, miudo, morro };
 }
 
 /* Embrulha o construtor do mapa: o kit entra antes de a luz ser assada, para a sombra dele contar. */
 export const comKit = (constroi) => Object.defineProperty((cena, T, ...resto) => {
   const mundo = constroi(cena, T, ...resto);
   mundo.kitHD = vesteEscadao(mundo, T);
+  mundo.sun.color.setHex(SOL); if (cena.fog) { cena.fog.color.setHex(NEVOA); cena.fog.density *= AR; }
   return mundo;
 }, 'name', { value: constroi.name });

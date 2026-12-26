@@ -185,6 +185,7 @@
         "kit_favela_aberturas.js",
         "kit_favela_base.js",
         "kit_favela_chao.js",
+        "kit_favela_horizonte.js",
         "kit_favela_leitura.js",
         "kit_favela_paredes.js",
         "kit_favela_topo.js",
