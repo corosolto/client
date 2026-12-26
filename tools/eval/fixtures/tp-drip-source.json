@@ -41,7 +41,7 @@
   "baseline": {
     "head": "a8f246196e1c84cbe9ad223a06c071f6e547d0ad",
     "artifacts": [
-      ["public/data/gloves-manifest.json",193276,"9b1b2bb038e741c1dfb9b0e808ea9b274e00d6a13a9b6c610c6cdd1522426c64"],
+      ["public/data/gloves-manifest.json",193276,"74ed30d4a18a8af3c6842312324027fa3b8eefbd60cd708ceae6a3590dc0cd8e"],
       ["public/models/gloves/1p/fpvm-hands-2c8f9a3dd5ca.glb",30944,"7a514762beacb1fd8311093872590092d75a223e68ea88c34547e995416597c8"],
       ["public/models/gloves/3p/ancap-1663d71b1cbb.glb",91268,"f2b13c5aee9fbd0e15e1fa037574512930786fe3d915a842e3e85b4264fd7817"],
       ["public/models/gloves/3p/bandeirante-a623e1c6baa2.glb",54064,"b96a1af01bd02f1ae899fb10db119530703e7b94504781e2f8cace0152254019"],
@@ -74,7 +74,7 @@
       ["public/models/gloves/3p/juiz-560e25ef48af.glb",98584,"67c96450d3520c71303e4dec368d495ae64eaa36d51e002d24a9f1fc7041569e"],
       ["public/models/gloves/3p/julia-zanatta-e737dc8085c7.glb",33328,"2a97316bb4e8dfc0810139e0c23c42b9d550baaefdce3e59bec98da221029bdb"],
       ["public/models/gloves/3p/lenda-lanhouse-9a15c53c2e84.glb",79872,"7c2f0fc17263c10c525be777b34856ee0156f0eaf2d158be5a04e917d3a05dc8"],
-      ["public/models/gloves/3p/lobisomem-52e48e14ebc6.glb",52856,"c08fcf6598ae21692a5590753b79b20e56b68d16ea1d030d0e0f6b2a3efa2a9b"],
+      ["public/models/gloves/3p/lobisomem-52e48e14ebc6.glb",59420,"bd240d8ea9aeea181a34f4c5c919b969d019b8b7ad8d61a74cda1591dd1f9436"],
       ["public/models/gloves/3p/marina-silva-c3053ce52e3c.glb",91484,"31371766a6f7b9f20bbc097cdb5f8802e2434d02c70c6543986971767ec12740"],
       ["public/models/gloves/3p/metaleiro-56e5b4c15689.glb",57792,"514196bb5bcdd7e6558471a21c7bb257b12b785d1a80bf11c631e39b7080b3ad"],
       ["public/models/gloves/3p/ministro-52268faf4d91.glb",71024,"0f1d9610e4109b0f2fb46073fd81161fc60e0c49ad5fe3bf8c7c2ea008c0362a"],
@@ -100,6 +100,6 @@
       ["public/models/gloves/3p/trapfunk-5bead824c62a.glb",54260,"7ea01376fc3b9e3f09e16bff20a19bc81056d2ac46c270b881afdd3037ed5a2a"],
       ["public/models/gloves/3p/zumbi-533c7549cd0d.glb",93720,"cb9ad42e600732d89bda51983bb2e7702b5b6ad839864a879d3a212f24c9c488"]
     ],
-    "selectionsSha256": "2aa2a5c819b3c9b7d3b9f31921dc2bf7213ca6a2f7ba1ac861e53c1191bf3495"
+    "selectionsSha256": "15ea24b4be1c19bdcb003bd77635cff64c5e17c0a94e7eeee7f6338b1152881e"
   }
 }

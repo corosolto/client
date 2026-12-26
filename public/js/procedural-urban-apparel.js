@@ -39,7 +39,7 @@ export const URBAN_BODY_ADAPTERS = Object.freeze({
   '9d65fc624e894f23f1e029309dca0130e68a582bf70a172bfd09804fc53a6153': adapter('weighted-mesh-doidinho-bairro', 'multi-skinned-mesh:largest-required-weighted-vertex-set'),
   'e5a31ca1d72b6a4cb3231757c6a9ad075c3713e8a32722a665f10b3a7f4a177b': adapter('weighted-mesh-motoca-cachorro-loko', 'multi-skinned-mesh:largest-required-weighted-vertex-set'),
   '7714dbb9ff324e0c1fac93de2e0ee2d2fb150c3576eba304840bcaa876ee955e': adapter('bounds-cuca', 'body-local-depth-envelope', { maximumDepth: 1.75 }),
-  '50d6d73d34ea1e2df576c1cc7102dba3c112b9a37525b3a20676074fdbad5764': adapter('bounds-lobisomem', 'body-local-width-envelope', { maximumWidth: 2.2 }),
+  '53503ab5636c8e8903eb4215c9a5f205a2d32f1061884d74f1dbaf68aac69778': adapter('bounds-lobisomem', 'body-local-width-envelope', { maximumWidth: 2.2 }),
   'd2f5f8e2808522c52c41d38cd3ad996c39db51ef10edbca954078be1a5fade81': adapter('weights-depth-lobisomem-cyborg', 'normalize-weight-sum-headfront-measurement-and-preserve-body-local-depth-envelope', { normalizeReadWeights: true, maximumDepth: 1.6, measureFrom: Object.freeze({ Head: 'headfront' }) }),
   'e94ce8f2be07cc36d56b2107ceaf65dd3536d90dbc900cf8e6eda5c7cd1ca119': adapter('spine02-lula-cyborg', 'spine-region-is-weighted-to-spine02', { measureFrom: Object.freeze({ Spine: 'Spine02' }) }),
   '881e87facd893855a2139824a489160014847c2506bdb712ae120c2f8727e0b1': adapter('spine02-lula-drip', 'spine-region-is-weighted-to-spine02', { measureFrom: Object.freeze({ Spine: 'Spine02' }) }),

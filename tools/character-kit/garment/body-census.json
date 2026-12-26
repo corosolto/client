@@ -4026,11 +4026,11 @@
       "bodyId": "character:lobisomem",
       "sourceKind": "character",
       "path": "public/models/characters/lobisomem.glb",
-      "bytes": 2755204,
-      "sourceSha256": "50d6d73d34ea1e2df576c1cc7102dba3c112b9a37525b3a20676074fdbad5764",
+      "bytes": 877808,
+      "sourceSha256": "53503ab5636c8e8903eb4215c9a5f205a2d32f1061884d74f1dbaf68aac69778",
       "structureSha256": "c9ebfa9c881d992ea2e9424ae0eddaee8b179bf413e172ed5ef7b34bd65bc0ae",
       "familyId": "rig-c9ebfa9c881d",
-      "profileId": "character:lobisomem@50d6d73d34ea",
+      "profileId": "character:lobisomem@53503ab5636c",
       "skinCount": 1,
       "jointCount": 26,
       "jointNames": [
@@ -4101,8 +4101,8 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "52e48e14ebc60aa3971f862e8d11a6c8f836e1deb02999606a98a797f72ddf9d",
-        "geometryFingerprintSha256": "63fe340fb277f68fde2c3c7d4a7781d05990d276b977f0d92add48ea8abfff76",
-        "weightsFingerprintSha256": "39917f27c776a3b041066516409aebdfd0f5c543f4cd95ee13c6b9eaabf4f089"
+        "geometryFingerprintSha256": "97dd012a46e0fbd73aed6b95a7f8b9b915c92ee0efdb9dbc678301cb90dd9a97",
+        "weightsFingerprintSha256": "323d4df82240d9b1285ab50b543e4481e66e89efe04cbf005010e1513b726a0d"
       },
       "structuralStatus": "candidate",
       "issues": [],
