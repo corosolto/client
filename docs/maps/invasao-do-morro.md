@@ -70,3 +70,4 @@ todo volume e toda cor desta etapa saem de código.
   fechava o do leste: sobrava uma rota separada até BAR, MOTO e QUADRA. `map-check.mjs` pede duas.
 - Vagas do alto 0,6 m para a frente: duas ficavam a menos de 1,20 m da parede do fundo.
 - Bandeira QUADRA mais 1 m para nordeste: MOTO, QUADRA e LAJE estavam quase em linha, com 3,83 m de altura no triângulo.
+- Mureta de 0,5 m na beira dos telhados sobre a quadra e de 1 m no canto da laje leste, onde se caía de 3 m sem guarda.
