@@ -12,6 +12,16 @@ export const VM_KIT_TIPOS = Object.freeze({
   madeira: { ladrilho: 0.16, relevo: 0.6, rug: 0.40, metal: 0, varia: [0.26, 0.95], gasto: [0x9a6a3e, 0, 0.55, 0.25], deitado: true },
 });
 
+// Ladrilho da qualidade baixa.
+export const VM_KIT_LEVE = Object.freeze({
+  'aco-fosfatizado': 'aco-fosfatizado-256',
+  'aco-acetinado': 'aco-acetinado-256',
+  aluminio: 'aluminio-256',
+  'polimero-fosco': 'polimero-fosco-256',
+  'polimero-granulado': 'polimero-granulado-256',
+  madeira: 'madeira-256',
+});
+
 const AR = Object.freeze({
   'CoroSolto_Fbx Default Material 7': ['aluminio', 0x353433],
   CoroSolto_finish_alu: ['aluminio', 0x31302f],

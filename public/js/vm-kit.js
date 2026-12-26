@@ -1,7 +1,7 @@
 // Kit de materiais das armas da fábrica sem textura: grão, aspereza, quina gasta, quina arredondada
 // e sombra de contato. Tudo nasce da malha carregada, sem textura por arma. Régua: eval:vm-kit.
 import * as THREE from 'three';
-import { VM_KIT, VM_KIT_TINTA, VM_KIT_TIPOS } from './data/vmkit.js';
+import { VM_KIT, VM_KIT_LEVE, VM_KIT_TINTA, VM_KIT_TIPOS } from './data/vmkit.js';
 import { assetUrl } from './data/asseturl.js';
 
 // Cano de 8 lados (45 graus) vira redondo, canto de 90 não. SOLDA junta vértices a 0,05 mm;
@@ -182,7 +182,7 @@ const neutro = () => {
 };
 // Uniform compartilhado por tipo: nasce neutro e troca quando o ladrilho chega; falha fica lisa e avisa.
 function ladrilho(tipo, leve) {
-  const nome = `${tipo}${leve ? '-256' : ''}`;
+  const nome = leve ? VM_KIT_LEVE[tipo] : tipo;
   if (!LADRILHOS.has(nome)) {
     const uniform = { value: neutro() };
     LADRILHOS.set(nome, uniform);
