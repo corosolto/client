@@ -12,6 +12,9 @@ export const VM_KIT_TIPOS = Object.freeze({
   madeira: { ladrilho: 0.16, relevo: 0.6, rug: 0.40, metal: 0, varia: [0.26, 0.95], gasto: [0x9a6a3e, 0, 0.55, 0.25], deitado: true },
 });
 
+/* Quina: raio em que ela vira para a luz (mm), largura do gasto (mm) e quanto a mancha manda na largura. */
+export const VM_KIT_QUINA = Object.freeze([0.8, 0.6, 0]);
+
 // Ladrilho da qualidade baixa.
 export const VM_KIT_LEVE = Object.freeze({
   'aco-fosfatizado': 'aco-fosfatizado-256',
@@ -51,10 +54,23 @@ const G3 = Object.freeze({
 });
 
 export const VM_KIT = Object.freeze({
-  m4: AR,
+  m4: Object.freeze({
+    ...AR,   // clareada até a luminância mediana da prancha, como akm e mp5
+    'CoroSolto_Fbx Default Material 7': ['aluminio', 0x434241],
+    CoroSolto_finish_alu: ['aluminio', 0x3e3d3b],
+    CoroSolto_finish_dark: ['aco-fosfatizado', 0x383835],
+    CoroSolto_finish: ['aco-fosfatizado', 0x4a4846],
+    CoroSolto_polymer: ['polimero-granulado', 0x292826],
+  }),
   md97: Object.freeze({ ...AR, CoroSolto_mag: ['aco-fosfatizado', 0x2b2a29] }),
   m400: Object.freeze({ ...AR, CoroSolto_mag: ['polimero-granulado', 0x232221] }),
-  akm: Object.freeze({ ...AK, CoroSolto_M_Polymer_Furniture: ['polimero-granulado', 0x46301f] }),
+  akm: Object.freeze({
+    ...AK,
+    'CoroSolto_Fbx Default Material 6': ['aco-fosfatizado', 0x43423f],
+    CoroSolto_M_Finish: ['aco-fosfatizado', 0x3d3c39],
+    CoroSolto_M_Finish_Milled: ['aco-acetinado', 0x565550],
+    CoroSolto_M_Polymer_Furniture: ['polimero-granulado', 0x6d3c2a],
+  }),
   m92: AK,
   g3: Object.freeze({
     ...G3,   // a prancha da g3 é a única em aço cinza claro
@@ -65,19 +81,19 @@ export const VM_KIT = Object.freeze({
   }),
   g3sg1: G3,
   mp5: Object.freeze({
-    CoroSolto_finish: ['aco-fosfatizado', 0x2f2f2d],
-    CoroSolto_finish_secondary: ['aco-acetinado', 0x43413d],
+    CoroSolto_finish: ['aco-fosfatizado', 0x3c3c39],
+    CoroSolto_finish_secondary: ['aco-acetinado', 0x55534e],
     CoroSolto_finish_bright: ['aco-acetinado', 0x78746e],
     CoroSolto_polymer: ['polimero-granulado', 0x21201e],
   }),
   pistol: Object.freeze({
-    'CoroSolto_Fbx Default Material 1': ['aco-acetinado', 0x383736],
-    CoroSolto_finish_dark: ['aco-acetinado', 0x323232],
+    'CoroSolto_Fbx Default Material 1': ['aco-acetinado', 0x232831],
+    CoroSolto_finish_dark: ['aco-acetinado', 0x1d2229],
     CoroSolto_finish_barrel: ['aco-acetinado', 0x4e4b46],
     CoroSolto_polymer: ['polimero-granulado', 0x1f1e1d],
   }),
   revolver38: Object.freeze({
-    CoroSolto_chrome: ['aco-acetinado', 0x8d8a84],
+    CoroSolto_chrome: ['aco-acetinado', 0x7a7874],
     CoroSolto_finish: ['aco-fosfatizado', 0x2b2a29],
     CoroSolto_wood_walnut: ['madeira', 0x6a3f24],
   }),
@@ -89,5 +105,8 @@ export const VM_KIT = Object.freeze({
   }),
 });
 
-/* Peça com textura própria que chega clara demais: só tinge, a textura fica. */
-export const VM_KIT_TINTA = Object.freeze({ m92: Object.freeze({ 'CoroSolto_ZL_Wood Booster Draco Material': 0x7c7a77 }) });
+/* Peça fora do kit que chega clara demais: só tinge; textura e aspereza ficam. */
+export const VM_KIT_TINTA = Object.freeze({
+  m92: Object.freeze({ 'CoroSolto_ZL_Wood Booster Draco Material': 0x7c7a77 }),
+  revolver38: Object.freeze({ CoroSolto_brass_001: 0x9a7330, CoroSolto_primer: 0x6e5a3a }),
+});

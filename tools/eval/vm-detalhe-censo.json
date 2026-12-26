@@ -1,0 +1,10 @@
+{
+ "gerado": "node tools/eval/vm-detalhe-check.mjs --censo=<pasta>",
+ "armas": {
+  "m4": {"bytes":"c500cfe632","tabela":"ada13d6dce","antes":14266,"mais":2000,"pecas":1034,"redondos":966,"soltas":0,"cresce":0.64},
+  "akm": {"bytes":"91ee56bd36","tabela":"5979569f18","antes":14908,"mais":2000,"pecas":954,"redondos":1046,"soltas":0,"cresce":0.21},
+  "mp5": {"bytes":"d26da9f0ab","tabela":"95c50a2a68","antes":6976,"mais":2000,"pecas":942,"redondos":1058,"soltas":0,"cresce":1.08},
+  "pistol": {"bytes":"4c9e3a1a29","tabela":"941ab2cd5b","antes":3669,"mais":2000,"pecas":616,"redondos":1384,"soltas":0,"cresce":0.21},
+  "revolver38": {"bytes":"9204c8df66","tabela":"697905aa04","antes":3328,"mais":2000,"pecas":514,"redondos":1486,"soltas":0,"cresce":0.12}
+ }
+}

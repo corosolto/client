@@ -140,7 +140,7 @@ async function auditar({ kit, dado, consumidor, pedidos }) {
     } catch (e) { erro = e.message; }
     const pede = [...new Set([...`${shader?.vertexShader}${shader?.fragmentShader}`.matchAll(/uniform \S+ (kit\w+);/g)].map((x) => x[1]))];
     add('KM5 trecho entra no shader do three', !erro && pede.length >= 8 && pede.every((n) => shader.uniforms[n]), erro || pede.join(' '));
-    for (const alvo of ['roughnessFactor = clamp(', 'metalnessFactor = mix(', 'normal = normalize(normal + kitTu', 'indirectDiffuse *= kitAO', 'diffuseColor.rgb = mix(']) add(`KM5 ${alvo.split(' ')[0]} usa o kit`, Boolean(shader?.fragmentShader.includes(alvo)));
+    for (const alvo of ['roughnessFactor = clamp(', 'metalnessFactor = mix(', 'normal = normalize(normal + kitGrao', 'indirectDiffuse *= kitAO', 'diffuseColor.rgb = mix(']) add(`KM5 ${alvo.split(' ')[0]} usa o kit`, Boolean(shader?.fragmentShader.includes(alvo)));
     const gl1 = { uniforms: {}, vertexShader: THREE.ShaderLib.physical.vertexShader, fragmentShader: THREE.ShaderLib.physical.fragmentShader };
     try { m.onBeforeCompile(gl1, { capabilities: { isWebGL2: false } }); } catch (e) { erro = e.message; }
     add('KM5 sem WebGL2 a alta usa o caminho sem textura 3D', gl1.fragmentShader.startsWith('#define KIT_LEVE') && !gl1.uniforms.kitContato && !shader?.fragmentShader.startsWith('#define KIT_LEVE'), erro);
@@ -220,7 +220,7 @@ if (process.argv.includes('--mutantes')) {
     'arma-sem-kit': ['data/vmkit.js', '  m92: AK,\n', ''],
     'material-esquecido': ['data/vmkit.js', 'CoroSolto_finish_secondary: [', 'CoroSolto_finish_segunda: ['],
     'tipo-sem-ladrilho': ['data/vmkit.js', "CoroSolto_wood_walnut: ['madeira'", "CoroSolto_wood_walnut: ['mogno'"],
-    'material-a-mais-na-memoria': ['data/vmkit.js', "Material 6': ['aco-fosfatizado'", "Material 6': ['aluminio'"],
+    'material-a-mais-na-memoria': ['data/vmkit.js', "Material 6': ['aco-fosfatizado', 0x43423f", "Material 6': ['aluminio', 0x43423f"],
     'celula-fina-demais': ['vm-kit.js', 'CEL = 0.004', 'CEL = 0.0025'],
     'baixa-com-shader-cheio': ['vm-kit.js', "(simples ? '#define KIT_LEVE\\n' : '')", "''"],
     'baixa-sem-contato': ['vm-kit.js', 'ler(o, 0.017) * 0.55) * 50000', 'ler(o, 0.017) * 0.55) * 0'],
@@ -231,7 +231,7 @@ if (process.argv.includes('--mutantes')) {
     'grao-atravessado': ['vm-kit.js', 'ax > ay && ax > az ? z : x;', 'ax > ay && ax > az ? z : y;'],
     'volume-vazio': ['vm-kit.js', '+ x] = 255;', '+ x] = 0;'],
     'sombra-desligada': ['vm-kit.js', 'indirectDiffuse *= kitAO', 'indirectDiffuse *= 1.0'],
-    'relevo-desligado': ['vm-kit.js', 'normal = normalize(normal + kitTu', 'normal = normalize(0.0 * normal + kitTu'],
+    'relevo-desligado': ['vm-kit.js', 'normal = normalize(normal + kitGrao', 'normal = normalize(0.0 * normal + kitGrao'],
     'webgl1-com-textura-3d': ['vm-kit.js', ' || renderer?.capabilities.isWebGL2 === false', ''],
     'contato-sem-assar': ['vm-kit.js', '      assarContato(g, contato);', ''],
     'arma-preta': ['vm-kit.js', 'novo.vertexColors = false;', ''],

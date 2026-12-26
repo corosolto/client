@@ -46,6 +46,7 @@ eval:lobbypisca
 eval:lobbypegada
 eval:portecurto
 eval:vm-kit
+eval:vm-detalhe
 eval:troca3p
 eval:portelongas
 eval:bracocolete
