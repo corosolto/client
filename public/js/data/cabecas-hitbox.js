@@ -3,7 +3,7 @@
    Elipsoide da cabeça SEM chapéu, com o corpo em pé e mirando, em metros, relativo aos pés e ao
    corpo (+Z = frente): y altura do centro, f frente, l lado, rx/ry/rz semieixos lateral/vertical/frontal. */
 // Mediana do elenco: vale para quem não tem medida (procedural, personagem novo).
-export const CABECA_PADRAO = {y: 1.504, f: 0.097, l: 0, rx: 0.117, ry: 0.146, rz: 0.136};
+export const CABECA_PADRAO = {y: 1.502, f: 0.097, l: 0, rx: 0.117, ry: 0.146, rz: 0.136};
 export const CABECAS_HITBOX = {
   "adjim": {y: 1.491, f: 0.133, l: -0.008, rx: 0.147, ry: 0.172, rz: 0.153},
   "ancap": {y: 1.588, f: -0.013, l: 0.147, rx: 0.097, ry: 0.139, rz: 0.126},
@@ -86,7 +86,7 @@ export const CABECAS_HITBOX = {
   "satanista-talkshow": {y: 1.515, f: 0.107, l: -0.003, rx: 0.098, ry: 0.128, rz: 0.106},
   "senador": {y: 1.512, f: 0.113, l: 0.001, rx: 0.098, ry: 0.15, rz: 0.117},
   "sertanejo": {y: 1.458, f: 0.095, l: -0.046, rx: 0.152, ry: 0.164, rz: 0.199},
-  "sindicato": {y: 1.504, f: 0.109, l: -0.015, rx: 0.126, ry: 0.152, rz: 0.15},
+  "sindicato": {y: 1.498, f: 0.121, l: -0.017, rx: 0.124, ry: 0.155, rz: 0.161},
   "skatista": {y: 1.528, f: 0.103, l: 0.006, rx: 0.092, ry: 0.134, rz: 0.118},
   "sorridente-onibus": {y: 1.536, f: 0.084, l: -0.002, rx: 0.086, ry: 0.111, rz: 0.089},
   "teletreco-antenao": {y: 1.252, f: 0.152, l: -0.031, rx: 0.126, ry: 0.133, rz: 0.151},
