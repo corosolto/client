@@ -19,6 +19,7 @@ Escadão (`public/js/map_escadao_hd.js`), ligado com `?hd=1`.
 | `kit_favela_paredes.js` | `paredeDoKit('reboco' \| 'bloco' \| 'concreto' \| 'molde', { cor, tom, gasto, chuva, trinca, comAO, planta })` |
 | `kit_favela_aberturas.js` | `aberturaDoKit('janela' \| 'porta' \| 'veneziana' \| 'telha', { grade, comAO, planta })`: profundidade dentro da própria caixa do vão |
 | `kit_favela_topo.js` | `Fundicao` (caixa d'água, antena, ferragem, telhado, varal, ar-condicionado, peitoril, toldo, cano, poste, tudo numa malha só), `Fiacao` (fios) e `escorridos` (água embaixo da janela) |
+| `kit_favela_chao.js` | `chaoDoKit(material, { tipo, planta })` para asfalto, cimento e terra, sem trocar o material do mapa, e `miudezas` (mato, caco, lata, papel e ralo no pé da parede, até 30 cm) |
 | `kit_favela_leitura.js` | lê o mapa pronto: `lajesLivres`, `vaosDe`, `pisoPerto` e a altura mínima `ALTURA_LIVRE` |
 
 `molde` serve para casa pronta em GLB: a foto dela diz onde é bloco e onde é tinta,

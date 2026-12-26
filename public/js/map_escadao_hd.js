@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { medeCaixa, plantaDoMapa } from './kit_favela_base.js';
 import { paredeDoKit } from './kit_favela_paredes.js';
 import { aberturaDoKit } from './kit_favela_aberturas.js';
+import { chaoDoKit, miudezas } from './kit_favela_chao.js';
 import { ehBaixa } from './mapquality.js';
 import { pecasDoEscadao } from './map_escadao_hd_pecas.js';
 
@@ -12,6 +13,9 @@ const TINTAS = { '8ba7a4': 0x86a59c, d7ccb1: 0xccb68e, bf9176: 0xc6906d, a9b38d:
 const CONCRETOS = { c5c2b9: { tom: 0.92, chuva: 0.5 }, b5b2a8: { tom: 1.0 }, c2baa7: { tom: 1.12 }, 909088: { tom: 0.9 } };
 
 const VAOS = { '273b42': { tipo: 'janela', grade: 0.3 }, '49372a': { tipo: 'porta' }, '38413c': { tipo: 'veneziana' }, '777a76': { tipo: 'telha' } };
+
+/* Os três pisos do mapa. A foto deles chega depois, no próprio material: por isso o kit entra nele em vez de trocar. */
+const pisoDe = (m, T) => (m.name || m.vertexColors || m.color?.getHex() !== 0xffffff || !m.map ? null : { [T.asphalt.uuid]: 'asfalto', [T.concrete.uuid]: 'cimento', [T.dirt.uuid]: 'terra' }[m.map.uuid]);
 
 /* Que família do kit veste este material do mapa. `null` deixa como está. */
 export function familiaDe(m, T) {
@@ -30,15 +34,19 @@ const moldeDe = (o) => { for (let p = o; p; p = p.parent) if (p.userData.casario
 const VAO = new Set(Object.values(VAOS).map((v) => v.tipo));
 
 export function vesteEscadao(mundo, T) {
-  const planta = plantaDoMapa(mundo), prontos = new Map(), conta = {};
+  const planta = plantaDoMapa(mundo), prontos = new Map(), pisos = new Map(), conta = {}, leve = ehBaixa();
   mundo.root.traverse((o) => {
-    if (!o.isMesh || o.isSkinnedMesh || Array.isArray(o.material) || o.geometry.type === 'PlaneGeometry') return;
+    if (!o.isMesh || o.isSkinnedMesh || Array.isArray(o.material)) return;
+    const piso = o.geometry.type === 'PlaneGeometry' && (pisos.get(o.material) || pisoDe(o.material, T));
+    if (piso) { medeCaixa(o.geometry); if (!pisos.has(o.material)) { pisos.set(o.material, piso); chaoDoKit(o.material, { tipo: piso, planta }); } conta[piso] = (conta[piso] || 0) + 1; return; }
     const f = moldeDe(o) || familiaDe(o.material, T); if (!f) return;
     const { tipo, ...par } = f, comAO = o.material.vertexColors, chave = `${tipo}|${par.foto?.uuid || JSON.stringify(par)}|${comAO}`;
     if (!prontos.has(chave)) prontos.set(chave, (VAO.has(tipo) ? aberturaDoKit : paredeDoKit)(tipo, { ...par, comAO, planta }));
     medeCaixa(o.geometry); o.material = prontos.get(chave); conta[tipo] = (conta[tipo] || 0) + 1;
   });
-  return { planta, materiais: prontos, conta, pecas: pecasDoEscadao(mundo, { leve: ehBaixa() }) };
+  const pecas = pecasDoEscadao(mundo, { leve }), miudo = miudezas(mundo, planta, { semente: 31, quantas: leve ? 140 : 420 });
+  mundo.root.add(miudo);
+  return { planta, materiais: prontos, conta, pecas, miudo };
 }
 
 /* Embrulha o construtor do mapa: o kit entra antes de a luz ser assada, para a sombra dele contar. */

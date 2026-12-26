@@ -75,7 +75,8 @@ export function plantaDoMapa({ groundHeightAt, colliders, bounds }, passo = 0.25
   const meia = new Uint16Array(d.length); for (let k = 0; k < d.length; k++) meia[k] = THREE.DataUtils.toHalfFloat(d[k]);
   const tex = new THREE.DataTexture(meia, nx, nz, THREE.RGFormat, THREE.HalfFloatType);
   tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.name = 'kit-favela-planta'; tex.needsUpdate = true;
-  return { tex, quadro: new THREE.Vector4(x0, z0, 1 / (nx * passo), 1 / (nz * passo)) };
+  const parede = (x, z) => { const i = Math.floor((x - x0) / passo), j = Math.floor((z - z0) / passo); return i < 0 || j < 0 || i >= nx || j >= nz ? FORA : d[(j * nx + i) * 2 + 1]; };
+  return { tex, parede, quadro: new THREE.Vector4(x0, z0, 1 / (nx * passo), 1 / (nz * passo)) };
 }
 
 /* Meia medida da caixa e lugar dentro dela, por vértice: dá à parede a distância até a quina e até a laje, em metros. */
@@ -102,7 +103,7 @@ export const VERT = /* glsl */`
 export const FRAG_PARS = /* glsl */`
 varying vec4 vKfP; varying vec3 vKfL; varying vec3 vKfH; varying vec3 vKfN; varying vec3 vKfW;
 uniform sampler2D kfRuido; uniform sampler2D kfPlanta; uniform vec4 kfQuadro;
-float kfAltura = 0.0; float kfAspero = 0.92;
+float kfAltura = 0.0; float kfAspero = 0.92; float kfLiso = 0.0;
 float kfSorte(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 vec2 kfChao(vec2 xz) { return texture2D(kfPlanta, (xz - kfQuadro.xy) * kfQuadro.zw).rg; }`;
 
@@ -111,9 +112,9 @@ export const FRAG_NORMAL = /* glsl */`
 { vec3 kfX = dFdx(-vViewPosition), kfY = dFdy(-vViewPosition), kfA = cross(kfY, normal), kfB = cross(normal, kfX);
   float kfDet = dot(kfX, kfA) * faceDirection, kfPasso = max(length(kfX), length(kfY));
   vec2 kfD = clamp(vec2(dFdx(kfAltura), dFdy(kfAltura)), -0.7 * kfPasso, 0.7 * kfPasso) * smoothstep(0.045, 0.008, kfPasso);
-  if (abs(kfDet) > 1e-12) normal = normalize(abs(kfDet) * normal - sign(kfDet) * (kfD.x * kfA + kfD.y * kfB)); }`;
+  if (abs(kfDet) > 1e-12) normal = normalize(abs(kfDet) * normal - sign(kfDet) * (kfD.x * kfA + kfD.y * kfB)); if (kfLiso > 0.0) normal = normalize(mix(normal, nonPerturbedNormal, kfLiso)); }`;
 
-/* Liga um trecho de cor do kit num material padrão. `trecho` escreve diffuseColor, kfAltura e kfAspero. */
+/* Liga um trecho de cor do kit num material padrão. `trecho` escreve diffuseColor, kfAltura, kfAspero e, na água, kfLiso. */
 export function ligaTrecho(m, { chave, trecho, pars = '', planta, uniformes = {} }) {
   const antes = m.onBeforeCompile, chaveAntes = m.customProgramCacheKey;
   m.onBeforeCompile = (s, r) => {

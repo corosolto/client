@@ -126,7 +126,7 @@
     "eval:escadao-structure": "node tools/eval/escadao-structure-check.mjs",
     "eval:escadao-descent": "node tools/eval/escadao-descent-check.mjs",
     "eval:escadao-details": "node tools/eval/escadao-details-check.mjs",
-    "eval:escadao_hd": "node tools/eval/escadao-hd-check.mjs && node tools/eval/escadao-hd-check.mjs --mutante=ligado-sempre && node tools/eval/escadao-hd-check.mjs --mutante=parede-com-corpo && node tools/eval/escadao-hd-check.mjs --mutante=familia-perdida && node tools/eval/escadao-hd-check.mjs --mutante=mapa-no-kit && node tools/eval/escadao-hd-check.mjs --mutante=peca-baixa && node tools/eval/escadao-hd-check.mjs --mutante=fio-baixo",
+    "eval:escadao_hd": "node tools/eval/escadao-hd-check.mjs && node tools/eval/escadao-hd-check.mjs --mutante=ligado-sempre && node tools/eval/escadao-hd-check.mjs --mutante=parede-com-corpo && node tools/eval/escadao-hd-check.mjs --mutante=familia-perdida && node tools/eval/escadao-hd-check.mjs --mutante=mapa-no-kit && node tools/eval/escadao-hd-check.mjs --mutante=peca-baixa && node tools/eval/escadao-hd-check.mjs --mutante=fio-baixo && node tools/eval/escadao-hd-check.mjs --mutante=mato-alto",
     "eval:escadao-browser": "node tools/eval/escadao-r4-browser.mjs",
     "eval:escadao-menu": "node tools/eval/escadao-menu-check.mjs",
     "eval:escadao-runtime": "node tools/eval/escadao-visual-check.mjs",

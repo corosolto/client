@@ -15,15 +15,16 @@
    E4 módulo do kit não cita mapa nenhum.
    E5 enfeite que avança sobre o piso fica a 2,3 m dele (ALTURA_LIVRE, brief) ou é
       peitoril rente (até 20 cm da parede). Fio fica a 2,4 m.
+   E6 mato e lixo não passam de 30 cm: abaixo do joelho de quem está agachado.
 
    Mutantes: ligado-sempre, parede-com-corpo, familia-perdida, mapa-no-kit,
-   peca-baixa, fio-baixo.
+   peca-baixa, fio-baixo, mato-alto.
    Uso: node tools/eval/escadao-hd-check.mjs [--mutante=<nome>]
    ============================================================================ */
 import { readdirSync, readFileSync } from 'node:fs';
 import { THREE, MAPS, bootGame, initTextures } from './harness.mjs';
 
-const MUTANTES = ['ligado-sempre', 'parede-com-corpo', 'familia-perdida', 'mapa-no-kit', 'peca-baixa', 'fio-baixo'];
+const MUTANTES = ['ligado-sempre', 'parede-com-corpo', 'familia-perdida', 'mapa-no-kit', 'peca-baixa', 'fio-baixo', 'mato-alto'];
 const mutante = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
 if (mutante && !MUTANTES.includes(mutante)) throw new Error(`mutante desconhecido: ${mutante}`);
 const JS = new URL('../../public/js/', import.meta.url), erros = [], cobra = (ok, frase) => { if (!ok) erros.push(frase); };
@@ -51,14 +52,14 @@ if (mutante === 'parede-com-corpo') w.colliders.push({ minX: 0, maxX: 1, minY: 0
 const depois = ficha(novo);
 for (const k of Object.keys(antes)) cobra(JSON.stringify(antes[k]) === JSON.stringify(depois[k]), `E2 ${k} mudou com o kit`);
 
-const MINIMO = { reboco: 40, bloco: 30, concreto: 60, janela: 20, porta: 10, veneziana: 4, telha: 10 };
+const MINIMO = { reboco: 40, bloco: 30, concreto: 60, janela: 20, porta: 10, veneziana: 4, telha: 10, asfalto: 1, cimento: 3, terra: 2 };
 if (mutante === 'familia-perdida') kit.conta.bloco = 0;
 for (const [f, n] of Object.entries(MINIMO)) cobra((kit.conta[f] || 0) >= n, `E3 família ${f}: ${kit.conta[f] || 0} malhas, mínimo ${n}`);
 const sobrou = new Set(); w.root.traverse((o) => { if (o.isMesh && !o.material.name && o.material.map && ['8ba7a4', 'd7ccb1', 'bf9176', 'a9b38d'].includes(o.material.color?.getHexString())) sobrou.add(o.material.color.getHexString()); });
 cobra(!sobrou.size, `E3 tinta sem vestir: ${[...sobrou].join(', ')}`);
 
 const MAPAS = /escad[aã]o|c[oó]rrego|campinho|campomorro|quebrada|lajes?_|mirante/i, modulos = readdirSync(JS).filter((f) => /^kit_favela.*\.js$/.test(f));
-cobra(modulos.length >= 5, `E4 esperava 5 módulos do kit, achei ${modulos.length}`);
+cobra(modulos.length >= 6, `E4 esperava 6 módulos do kit, achei ${modulos.length}`);
 for (const f of modulos) { const fonte = readFileSync(new URL(f, JS), 'utf8') + (mutante === 'mapa-no-kit' ? '\n// escadao' : ''); cobra(!MAPAS.test(fonte), `E4 ${f} cita um mapa: ${fonte.match(MAPAS)?.[0]}`); }
 
 /* Vértices do enfeite sobre o piso jogável, medidos do chão logo abaixo. `yRef` escolhe a laje certa. */
@@ -68,11 +69,12 @@ const parede = (q) => w.colliders.some((c) => q.x > c.minX - 0.2 && q.x < c.maxX
 const baixas = alturas(kit.pecas.pecas, mutante === 'peca-baixa' ? 1.5 : 0).filter((q) => q.h < 2.3 && !parede(q));
 cobra(!baixas.length, `E5 ${baixas.length} vértices de enfeite soltos abaixo de 2,3 m, ex.: ${JSON.stringify(baixas[0])}`);
 const fio = Math.min(...alturas(kit.pecas.fita, mutante === 'fio-baixo' ? 2.5 : 0).map((q) => q.h)); cobra(fio >= 2.4, `E5 fio a ${fio.toFixed(2)} m do piso`);
+const mato = Math.max(...alturas(kit.miudo).map((q) => q.h)) * (mutante === 'mato-alto' ? 3 : 1); cobra(mato <= 0.3 && mato > 0.05, `E6 miudeza com ${mato.toFixed(2)} m`);
 
 if (mutante) {
   if (!erros.length) { console.error(`ESCADAO-HD: o mutante ${mutante} passou`); process.exit(1); }
   console.log(`ESCADAO-HD: mutante ${mutante} mordido: ${erros[0]}`); process.exit(0);
 }
 if (erros.length) { console.error(erros.join('\n')); process.exit(1); }
-console.log(`ESCADAO-HD PASS: ${Object.entries(kit.conta).map(([k, n]) => `${k} ${n}`).join(', ')}; ${kit.pecas.lajes} lajes, ${kit.pecas.vaos} vãos; fio a ${fio.toFixed(2)} m`);
+console.log(`ESCADAO-HD PASS: ${Object.entries(kit.conta).map(([k, n]) => `${k} ${n}`).join(', ')}; ${kit.pecas.lajes} lajes, ${kit.pecas.vaos} vãos; fio a ${fio.toFixed(2)} m, miudeza ${mato.toFixed(2)} m`);
 process.exit(0);
