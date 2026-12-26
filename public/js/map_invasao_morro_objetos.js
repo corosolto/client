@@ -2,7 +2,12 @@
    a partir do centro da base: ['c', u, v, z, comprimento, largura, altura, cor] ou ['r', u, v, z, raio, altura, cor]. */
 import { OBJETOS, noTerreno, giroEm } from './map_invasao_morro_planta.js';
 import { MEDIDAS } from './map_invasao_morro_chao.js';
-import { COR, caixaDagua } from './map_invasao_morro_volumes.js';
+import { MATERIA } from './kit_favela_costura.js';
+import { tom, sorteDe } from './map_invasao_morro_pincel.js';
+import { COR as TINTAS, caixaDagua } from './map_invasao_morro_volumes.js';
+
+/* Lataria e plástico não são reboco: a cor é a mesma, a matéria é lisa. */
+const COR = Object.fromEntries(Object.entries(TINTAS).map(([k, c]) => [k, c.m === MATERIA.reboco ? Object.assign([...c], { m: MATERIA.liso }) : c]));
 
 const pares = (us, vs, f) => us.flatMap((u) => vs.map((v) => f(u, v)));
 const rodas = (us, vs, r) => pares(us, vs, (u, v) => ['c', u, v, 0, r * 1.7, 0.24, r * 1.8, 'preto']);
@@ -36,7 +41,7 @@ const PECAS = {
 export function espalhaObjetos(t, { alturaNaPlanta }) {
   for (const [tipo, lugar, x, y, graus, z] of OBJETOS) {
     t.naFaixa(y);
-    const piso = z ?? alturaNaPlanta(x, y);
+    const piso = z ?? alturaNaPlanta(x, y), sorte = sorteDe(x, y);
     if (tipo === 'tanque') { caixaDagua(t, x, y, piso); continue; }
     const [cx, cz] = noTerreno(x, y), ry = giroEm(x, y, graus), c = Math.cos(ry), s = Math.sin(ry), g = graus * Math.PI / 180;
     /* Na ladeira o objeto deita junto com a rua. */
@@ -45,11 +50,11 @@ export function espalhaObjetos(t, { alturaNaPlanta }) {
     for (const [forma, u, v, h, ...m] of PECAS[tipo](MEDIDAS[tipo])) {
       if (forma === 'c') {
         const [w, d, a, cor] = m, q = COR[cor], k = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [u + i * w / 2, v + j * d / 2]);
-        for (let i = 0; i < 4; i++) { const a0 = k[i], b0 = k[(i + 1) % 4], pe = h < 0.1 ? q.map((n) => n * 0.75) : q; t.quad('solido', [P(...a0, h), P(...b0, h), P(...b0, h + a), P(...a0, h + a)], [pe, pe, q, q]); }
-        t.quad('solido', k.map((n) => P(...n, h + a)), q); if (h > 0.3) t.quad('solido', [k[3], k[2], k[1], k[0]].map((n) => P(...n, h)), q.map((n) => n * 0.6));
+        for (let i = 0; i < 4; i++) { const a0 = k[i], b0 = k[(i + 1) % 4]; t.quad('solido', [P(...a0, h), P(...b0, h), P(...b0, h + a), P(...a0, h + a)], q, { pe: h < 0.1 ? piso : undefined, sorte }); }
+        t.quad('solido', k.map((n) => P(...n, h + a)), q); if (h > 0.3) t.quad('solido', [k[3], k[2], k[1], k[0]].map((n) => P(...n, h)), tom(q, 0.6));
       } else {
         const [r, a, cor] = m, q = COR[cor], N = r > 1 ? 20 : 10, e = (i) => [u + Math.cos(i / N * Math.PI * 2) * r, v + Math.sin(i / N * Math.PI * 2) * r];
-        for (let i = 0; i < N; i++) { t.quad('solido', [P(...e(i), h), P(...e(i + 1), h), P(...e(i + 1), h + a), P(...e(i), h + a)], q); t.quad('solido', [P(u, v, h + a), P(...e(i), h + a), P(...e(i + 1), h + a)], q); }
+        for (let i = 0; i < N; i++) { t.quad('solido', [P(...e(i), h), P(...e(i + 1), h), P(...e(i + 1), h + a), P(...e(i), h + a)], q, { pe: h < 0.1 ? piso : undefined, sorte }); t.quad('solido', [P(u, v, h + a), P(...e(i), h + a), P(...e(i + 1), h + a)], q); }
       }
     }
   }
