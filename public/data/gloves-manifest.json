@@ -5250,7 +5250,7 @@
       "perspective": "3p",
       "source": {
         "path": "public/models/characters/palhacomal.glb",
-        "sha256": "d1d363ed43521240950b46512b4618d26dc8e93e86aa3543d63614a0f821c30b"
+        "sha256": "095226955d56b8525a55e5757bf3623d54de1c65490071e1b0150ccc252b167d"
       },
       "status": "unknown",
       "reasonCode": "selection-not-robust",
@@ -5258,8 +5258,8 @@
       "details": {},
       "fingerprints": {
         "skeletonFamilySha256": "36d6d1db531d61b7f2b35176eff9110fd347c72824fa874d53cd9287939e5551",
-        "geometrySha256": "65c019a4e3f2970f39d3120088b63ab4a5d42233919ba3d023c94878a913c8dc",
-        "weightsSha256": "f16514d768a25138541d5653182a197454899ff2aa9eb82273276245c6047cc8"
+        "geometrySha256": "3a333705ea557b8fa761342b5e71ab0c86d7e1a9702e55d2cdfc51311f017c61",
+        "weightsSha256": "8c27aea3b2104c1314b9561891efb9f55f067f250685c4e0e54388735cacca23"
       }
     },
     {
