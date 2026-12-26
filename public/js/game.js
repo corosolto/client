@@ -37,7 +37,7 @@ import { PlayerRecorder } from './botbrain/recorder.js';   // BOTBRAIN: grava (e
 import { BotBrain } from './botbrain/brain.js';            // BOTBRAIN: inferência (rede treinada rodando no bot)
 import { createSoundscape } from './soundscape.js';        // vida 1: áudio ambiente por mapa (world.sound)
 import { grafiteNoDedicado } from './graffiti_pass.js';    // nó de MP não roda a passada de grafite (ver o cabeçalho de grafitar)
-import { createAuthoredViewModels, AUTHORED_VM_ENABLED, AUTHORED_VM_MODELS, vmFonteDe } from './authoredvm.js';
+import { createAuthoredViewModels, AUTHORED_VM_ENABLED, AUTHORED_VM_MODELS, vmFonteDe, limparTexturas } from './authoredvm.js';
 import { VM_RUNTIME } from './vmlaunch.js';
 import { viewmodelVisibility } from './vmvisibility.js';
 
@@ -1212,7 +1212,11 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
         const casco = this._grenTemplates.smoke || this._grenTemplates.frag;
         // a do Mint (abaixo) pode ter chegado antes: a provisória só ocupa a vaga vazia
         if (!this._grenTemplates.flash) this._grenTemplates.flash = FLASH_ON && casco ? this._flashProvisoria(casco) : null;
-        for (const model of Object.values(this._grenTemplates)) model?.traverse((object) => { object.castShadow = true; });
+        for (const model of Object.values(this._grenTemplates)) {
+          if (!model) continue;
+          model.traverse((object) => { object.castShadow = true; });
+          limparTexturas(model);
+        }
       }, undefined, () => {});
     }
     this._smokeTex = this._makeSmokeTex();
