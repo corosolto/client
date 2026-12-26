@@ -163,8 +163,8 @@ async function auditar({ kit, dado, consumidor, pedidos }) {
       try { await kit.prepararMalha(prisma(8), BASE); } finally { performance.now = now; globalThis.setTimeout = marca; }
       return n;
     };
-    const parado = await esperas(0), corrido = await esperas(6);
-    add('KM7 cede a vez por tempo gasto', parado <= 1 && corrido > 3, `${parado} espera com o relógio parado, ${corrido} com passos de 6 ms`);
+    const parado = await esperas(0), corrido = await esperas(15);
+    add('KM7 cede a vez por tempo gasto', parado <= 1 && corrido > 3, `${parado} espera com o relógio parado, ${corrido} com passos de 15 ms`);
   }
   return checks;
 }
@@ -210,7 +210,7 @@ if (process.argv.includes('--mutantes')) {
     'arma-preta': ['vm-kit.js', 'novo.vertexColors = false;', ''],
     'trecho-fora-do-lugar': ['vm-kit.js', "'#include <aomap_fragment>', FRAG_LUZ", "'#include <aomap_fragmento>', FRAG_LUZ"],
     'espera-a-cada-passo': ['vm-kit.js', 'if (performance.now() - vez < FATIA) return;', ''],
-    'preparo-de-uma-vez': ['vm-kit.js', 'FATIA = 5;', 'FATIA = 5e9;'],
+    'preparo-de-uma-vez': ['vm-kit.js', 'FATIA = 12;', 'FATIA = 5e9;'],
     'consumidor-sem-kit': ['authoredvm.js', "if (KIT_ON && bruta === 'fab')", 'if (false)'],
     'baixa-com-ladrilho-grande': ['authoredvm.js', "quality === 'low'; } catch { return false; } };\n// Mão direita", "quality === 'lo'; } catch { return false; } };\n// Mão direita"],
   };

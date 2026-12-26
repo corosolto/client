@@ -11,7 +11,7 @@ const SOLDA = 2e4;
 const LONGE = 60000;
 const CEL = 0.004;
 /* Cede a vez só depois de FATIA ms de conta: esperar ociosidade a cada passo segurava a arma por segundos. */
-const FATIA = 5;
+const FATIA = 12;
 let vez = 0;
 const respiro = async () => {
   if (performance.now() - vez < FATIA) return;
