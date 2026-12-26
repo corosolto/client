@@ -8,14 +8,15 @@ Escadão (`public/js/map_escadao_hd.js`), ligado com `?hd=1`.
 
 1. `plantaDoMapa(mundo)` tira a altura do piso em volta das paredes. É com ela que
    a sujeira acha o pé da parede, mesmo em escada e laje.
-2. Para cada malha, `medeCaixa(malha.geometry)` guarda o tamanho da caixa, e o
-   material dela é trocado pelo do kit.
-3. Registre o módulo em `VESTIDOS`, no `public/js/maps.js`. O embrulho `comKit` roda
-   antes de a luz ser assada.
+2. `vesteMalhas(mundo, { planta, pisoDe, familiaDe })` percorre as malhas e troca o
+   material. O mapa só responde a que família cada malha pertence.
+3. Exporte `comKit = embrulha(veste)` e registre o módulo em `VESTIDOS`, no
+   `public/js/maps.js`. O embrulho roda antes de a luz ser assada.
 
 | Módulo | O que entrega |
 |---|---|
 | `kit_favela_base.js` | ruído, planta do mapa, medida da caixa e a emenda no material |
+| `kit_favela_veste.js` | `vesteMalhas` (troca o material de cada malha pela família) e `embrulha` (entra na construção do mapa) |
 | `kit_favela_paredes.js` | `paredeDoKit('reboco' \| 'bloco' \| 'concreto' \| 'molde', { cor, tom, gasto, chuva, trinca, comAO, planta })` |
 | `kit_favela_aberturas.js` | `aberturaDoKit('janela' \| 'porta' \| 'veneziana' \| 'telha', { grade, comAO, planta })`: profundidade dentro da própria caixa do vão |
 | `kit_favela_topo.js` | `Fundicao` (caixa d'água, antena, ferragem, telhado, ar-condicionado, peitoril, toldo, cano, poste, tudo numa malha só), `Fiacao` (fios) e `escorridos` (água embaixo da janela) |
