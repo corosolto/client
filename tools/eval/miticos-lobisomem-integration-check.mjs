@@ -86,9 +86,9 @@ for (const tela of ['personagem', 'hud', 'vitoria', 'derrota']) {
   const target = resolveQuery(new URLSearchParams({ tela, time: 'M', char: 'lobisomem' }));
   expect(target.faction === 'M' && target.character === 'lobisomem', `inspeção ${tela} perde M`);
 }
-let fp = read('public/js/fparms.js');
-if (mutant === 'gloves') fp = change(fp, ', M: 0x9d4edd', '');
-expect(/const GLOVE = \{[^}]*M: 0x9d4edd/.test(fp), 'luva FP M ausente');
+let hands = read('public/js/vmhands.js');
+if (mutant === 'gloves') hands = change(hands, '  M: Object.freeze({', '  X: Object.freeze({');
+expect(/TEAM_HANDS = Object\.freeze\(\{[\s\S]*?\n  M: Object\.freeze\(\{[^}]*glove: '#/.test(hands), 'luva FP M ausente');
 // O desfecho vive nos dois vídeos (0/45 pares iguais); o WebP é fallback compartilhado (44/45 pares iguais).
 const victory = readFileSync('public/img/resultado/lobisomem-vitoria.webp');
 const defeat = readFileSync(mutant === 'resultados'
