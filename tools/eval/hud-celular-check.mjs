@@ -7,6 +7,7 @@
      HC3  nada em volta da mira, nem aviso de rodada
      HC4  botão de ação é ícone, com nome para leitor de tela e pelo menos 44 px
      HC5  a figura da arma na mão aparece uma vez só
+     HC6  a tabela de pontos fica sozinha: cabem oito por time com o nome legível, sem botão por cima nem dica de teclado
    USO: node tools/eval/hud-celular-check.mjs [--mutantes]   Cada mutante desfaz uma regra do hud.css servido; `palavra-no-botao` escreve a palavra no botão. */
 import { mkdirSync } from 'node:fs';
 import { execSync } from 'node:child_process';
@@ -27,6 +28,10 @@ const MUTANTES = {
   'botao-pequeno': ['HC4', 'bottom:calc(112px + var(--sb));width:44px;height:44px}\n  .tp-toque-pula', 'bottom:calc(112px + var(--sb));width:36px;height:36px}\n  .tp-toque-pula'],
   'palavra-no-botao': ['HC4', null],
   'arma-repetida': ['HC5', `${V3}#ammo-weapon-art,`, ''],
+  'botao-na-tabela': ['HC6', `${V3}body:has(#hud.sb-on) #touch-ui>:not(.tp-toque-placar):not(.touch-pause):not(#chat-toque)`, `${V3}.nada`],
+  'placar-na-tabela': ['HC6', `${V3}#hud.sb-on>:not(#scoreboard),`, ''],
+  'linha-alta': ['HC6', '.sb-col tbody tr{min-height:28px}', '.sb-col tbody tr{min-height:42px}'],
+  'dica-de-teclado': ['HC6', `${V3}#scoreboard .sb-foot,`, ''],
 };
 
 const pw = await import(pathToFileURL(`${execSync('npm root -g').toString().trim()}/playwright/index.js`).href);
@@ -75,6 +80,17 @@ try {
     return { cobre, ocupa: cheias / grade.length, aviso: pecas.some((c) => c.nome === 'aviso'), miolo: pecas.filter((c) => toca(c, miolo)).map((c) => c.nome), ruins, botoes: botoes.length,
       ativa, figuras: [...document.querySelectorAll('#hud img,#touch-ui img')].filter((i) => ve(i) && ativa && i.src.endsWith(ativa.split('/').pop())).length };
   });
+  /* Oito por time é a maior partida; os corpos do palco se repetem, com um nome comprido. */
+  const medirTabela = () => pg.evaluate(async () => {
+    const g = window.__game, q = g._quadroDoPlacar(), corpos = ['E', 'B'].flatMap((team) => Array.from({ length: 8 }, (_, i) => ({ team, name: i ? `Jogador ${i}` : 'Hipster Alternativo', kills: 12 + i, deaths: i, captures: i % 3, isPlayer: team === 'E' && i === 2, def: g.combatants[i % g.combatants.length].def })));
+    g.hud.placar.preenche({ ...q, ctf: true, resultado: null, corpos }); g.hud.placar.mostra(true); await new Promise((r) => setTimeout(r, 300));
+    const ve = (e) => e.checkVisibility({ opacityProperty: true, visibilityProperty: true }), caixa = (e) => e.getBoundingClientRect(), toca = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+    const linhas = [...document.querySelectorAll('#scoreboard tbody tr')], topo = [...document.querySelectorAll('#scoreboard h3 .sb-score>b,#scoreboard h3 .sb-clock')], tabela = [...linhas, ...topo].map(caixa);
+    const outros = [...document.querySelectorAll('#touch-ui *,#hud>:not(#scoreboard),#hud>:not(#scoreboard) *')].filter((e) => ve(e) && !e.matches('.tp-toque-placar,.tp-toque-placar *') && (e.textContent.trim() || e.querySelector('img,svg') || e.matches('button,img,svg,.touch-joy')));
+    const r = { linhas: linhas.length, fora: linhas.filter((l) => { const c = caixa(l); return c.bottom > innerHeight || c.top < 0 || c.right > innerWidth; }).length, porCima: [...new Set(outros.filter((e) => tabela.some((c) => toca(caixa(e), c))).map((e) => e.id || String(e.className.baseVal ?? e.className).split(' ')[0]))],
+      nome: Math.min(...linhas.map((l) => { const c = l.firstElementChild, i = c.querySelector('img'); return caixa(c).right - (i ? caixa(i).right : caixa(c).left); })), dica: ve(document.querySelector('#scoreboard .sb-foot')) };
+    return r;
+  }), fechaTabela = () => pg.evaluate(() => window.__game.hud.placar.mostra(false));
   const julga = async (fotos) => {
     const caiu = new Map(), diz = (id, ok, msg) => { if (!ok) caiu.set(id, [...(caiu.get(id) || []), msg]); return `${ok ? 'ok ' : 'NÃO'} ${id} ${msg}`; }, linhas = [];
     for (const [nome, width, height] of APARELHOS) {
@@ -83,6 +99,8 @@ try {
       linhas.push(diz('HC1', !m.cobre.length, `${nome}: ${m.cobre.length ? m.cobre.join(', ') : 'nada se cobre'}`), diz('HC2', m.ocupa <= TETO[nome], `${nome}: ${(m.ocupa * 100).toFixed(1)}% da tela (teto ${(TETO[nome] * 100).toFixed(1)}%)`),
         diz('HC3', m.aviso && !m.miolo.length, `${nome}: ${m.aviso ? `em volta da mira ${m.miolo.join(', ') || 'livre'}` : 'o aviso de rodada não apareceu no palco'}`), diz('HC4', m.botoes === 7 && !m.ruins.length, `${nome}: ${m.botoes} botões${m.ruins.length ? `, com defeito: ${m.ruins.join(', ')}` : ''}`),
         diz('HC5', m.figuras === 1, `${nome}: figura da arma na mão ${m.figuras} vez(es)`));
+      const t = await medirTabela(); if (fotos) await pg.screenshot({ path: `${OUT}/${nome.replace(/ /g, '-').toLowerCase()}-tabela.png` }); await fechaTabela();
+      linhas.push(diz('HC6', t.linhas === 16 && !t.fora && !t.porCima.length && t.nome >= 70 && !t.dica, `${nome}: ${t.linhas - t.fora} de ${t.linhas} linhas na tela, ${Math.round(t.nome)} px para o nome${t.porCima.length ? `, por cima: ${t.porCima.slice(0, 6).join(', ')}` : ''}${t.dica ? ', dica de teclado acesa' : ''}`));
     }
     return { caiu, linhas };
   };

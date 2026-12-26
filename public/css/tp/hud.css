@@ -319,6 +319,30 @@
   :root[data-ui="v3"] #touch-ui .touch-compra{left:calc(88px + var(--sl));right:auto;top:calc(42px + var(--st));width:44px;height:44px;border:0;
     background:none!important;color:var(--tp-lima)!important;font:400 22px/1 var(--tp-display);text-shadow:0 1px 2px rgba(0,0,0,.8)}
 
+  /* tabela de pontos: sozinha na tela, com a pausa e o chat; tocar no topo dela fecha */
+  :root[data-ui="v3"] #hud.sb-on>:not(#scoreboard),:root[data-ui="v3"] body:has(#hud.sb-on) #touch-ui>:not(.tp-toque-placar):not(.touch-pause):not(#chat-toque){visibility:hidden}
+  :root[data-ui="v3"] body:has(#hud.sb-on) #chat-toque{right:calc(50px + var(--sr))}
+  :root[data-ui="v3"] #scoreboard .sb-foot,:root[data-ui="v3"] #scoreboard .sb-col .tp-sb-hs{display:none}
+  :root[data-ui="v3"] #scoreboard:not(:has(.horde-team)) .sb-center{inset:calc(6px + var(--st)) calc(12px + var(--sr)) calc(6px + var(--sb)) calc(12px + var(--sl));gap:8px}
+  :root[data-ui="v3"] #scoreboard:not(:has(.horde-team)) h3{gap:4px}
+  :root[data-ui="v3"] #scoreboard:not(:has(.horde-team)) h3 .sb-clock{font-size:10px;letter-spacing:.12em}
+  :root[data-ui="v3"] #scoreboard:not(:has(.horde-team)) h3 .sb-score{gap:10px}
+  :root[data-ui="v3"] #scoreboard:not(:has(.horde-team)) h3 .sb-score b{gap:7px;font-size:19px;letter-spacing:.04em}
+  :root[data-ui="v3"] #scoreboard:not(:has(.horde-team)) h3 .sb-score-num{font-size:24px}
+  :root[data-ui="v3"] #scoreboard:not(:has(.horde-team)) h3 .sb-vs{font-size:11px}
+  :root[data-ui="v3"] #scoreboard:not(:has(.horde-team)) .sb-score .sb-crest{width:22px;height:22px}
+  :root[data-ui="v3"] #scoreboard:not(:has(.horde-team)) .sb-cols{column-gap:8px}
+  :root[data-ui="v3"] #scoreboard:not(:has(.horde-team)) .sb-col{--sb-grid:minmax(0,1fr) 30px 30px 50px;padding:0}
+  :root[data-ui="v3"] #scoreboard:not(:has(.horde-team)) .sb-col.ctf{--sb-grid:minmax(0,1fr) 30px 30px 50px 40px}
+  :root[data-ui="v3"] #scoreboard:not(:has(.horde-team)) .sb-chead{padding:4px 0;font-size:9px;letter-spacing:.08em}
+  :root[data-ui="v3"] #scoreboard:not(:has(.horde-team)) .sb-chead>span{padding:0 6px}
+  :root[data-ui="v3"] #scoreboard:not(:has(.horde-team)) .sb-chead .sb-team{padding-left:8px;font-size:9px}
+  :root[data-ui="v3"] #scoreboard:not(:has(.horde-team)) .sb-chead .sb-crest{width:14px;height:14px;flex-basis:14px}
+  :root[data-ui="v3"] #scoreboard:not(:has(.horde-team)) .sb-col tbody tr{min-height:28px}
+  :root[data-ui="v3"] #scoreboard:not(:has(.horde-team)) .sb-col td,:root[data-ui="v3"] #scoreboard:not(:has(.horde-team)) .sb-col td:nth-child(2){padding:3px 6px;font-size:13px}
+  :root[data-ui="v3"] #scoreboard:not(:has(.horde-team)) .sb-col td:first-child{gap:6px;padding:3px 6px 3px 8px;font-size:12px;letter-spacing:0;white-space:nowrap;overflow:hidden}
+  :root[data-ui="v3"] #scoreboard:not(:has(.horde-team)) .tp-sb-av{width:22px;height:22px}
+
   /* armas: a da mão acesa, as outras apagadas */
   :root[data-ui="v3"] #touch-ui .touch-weps{left:50%;right:auto;bottom:calc(6px + var(--sb));transform:translateX(-50%);margin-left:-10px;gap:4px}
   :root[data-ui="v3"] #touch-ui .touch-wep{width:44px;height:44px;border-radius:8px;background:rgba(9,7,4,.28);border:0;opacity:.62}
