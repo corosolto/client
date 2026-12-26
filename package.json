@@ -287,6 +287,7 @@
     "eval:jsonld": "node tools/eval/jsonld-validate.mjs",
     "eval:pause": "node tools/eval/pause-check.mjs",
     "eval:select": "node tools/eval/select-inflate.mjs",
+    "eval:selectmount": "node tools/eval/select-mount.mjs",
     "eval:entrada": "node tools/eval/entrada-check.mjs",
     "eval:replaycam": "node tools/eval/replaycam-check.mjs",
     "eval:abateshud": "node tools/eval/abateshud-check.mjs",
