@@ -18,6 +18,14 @@ A correção vale inteira até 12° de distância da pose de repouso e some aos 
 a arma e o clipe original manda. `?vmmao=0` desliga, para comparar.
 
 - O dedo do gatilho é calculado a partir dos sockets e da pele de cada pacote, então acompanha um GLB novo.
+- Em m4, md97, akm e mp5 o dedo ainda desce de 5 a 10° (`QUEDA`): rente ao receptor, a câmera via só de 36 a 43%
+  da ponta e ela parecia cortada. Curvar mais a última falange não mudou o recorte.
+  | Arma | Queda | Ponta visível antes | depois | Fundo do arco |
+  |---|---|---|---|---|
+  | m4, md97 | 6° | 43% | 49% | −142 mm |
+  | akm | 5° | 36% | 45% | −121 mm |
+  | mp5 | 10° | 39% | 47% | −160 mm |
+
 - O apoio é uma tabela por arma (`APOIO`, em `public/js/data/vmmao.js`).
 - A pega das granadas é gerada: `node tools/viewmodels/gen-pega-granada.mjs --glb=<pasta>`.
 

@@ -3,6 +3,10 @@
 // Quanto da ponta do dedo pode passar do plano do gatilho, em metros: meia largura do arco da m4.
 export const PONTA_ALEM = 0.007;
 
+/* Graus que o dedo do gatilho desce: rente ao receptor, metade da ponta sumia atrás da chapa. O teto
+   é o fundo do arco de cada arma. */
+export const QUEDA = Object.freeze({ m4: 6, md97: 6, akm: 5, mp5: 10 });
+
 /* Mão de apoio: [graus em volta do cano, topo, direita], em metros. Só a G3 tem guarda-mão com rasgo
    vazado na altura dos dedos. */
 export const APOIO = Object.freeze({

@@ -1,7 +1,7 @@
 // Pega em 1ª pessoa das armas da fábrica: dedo do gatilho dentro do arco, apoio fora dos rasgos do
 // guarda-mão e mão fechada na granada. Só mexe nos clipes na memória. Régua: tools/eval/vm-mao-check.mjs.
 import * as THREE from 'three';
-import { APOIO, GRANADA, PONTA_ALEM } from './data/vmmao.js';
+import { APOIO, GRANADA, PONTA_ALEM, QUEDA } from './data/vmmao.js';
 
 // Graus de distância da pose de repouso: até PLENO a correção vale inteira, de NULO em diante o clipe manda.
 const PLENO = 12, NULO = 40;
@@ -47,16 +47,17 @@ function peleDo(scene, nome) {
 }
 
 /* A última falange cruzava o arco e saía do outro lado, solta. A do meio abre para fora e a ponta
-   mantém a direção, até sobrar só PONTA_ALEM do lado esquerdo do plano do gatilho. */
-export function dedoDoGatilho(scene, base) {
+   mantém a direção, até sobrar só PONTA_ALEM do lado esquerdo do plano do gatilho; depois desce `queda`. */
+export function dedoDoGatilho(scene, base, queda = 0) {
   const [, meio, ponta] = DEDO.map((n) => scene.getObjectByName(n)), pele = ponta && peleDo(scene, ponta.name);
   if (!pele?.length) return [];
   const falta = -PONTA_ALEM - Math.min(...pele.map((v) => v.sub(base.o).dot(base.z)));
   if (falta <= 0) return [];
   const seg = lugar(ponta).sub(lugar(meio)), frente = seg.dot(base.x), lado = seg.dot(base.z), L = Math.hypot(frente, lado);
   const giro = Math.asin(Math.min(0.98, (lado + falta) / L)) - Math.atan2(lado, frente);
-  const abre = new THREE.Quaternion().setFromAxisAngle(base.y, -giro);
-  return [{ osso: meio.name, q: noPai(meio, abre) }, { osso: ponta.name, q: noPai(ponta, abre.clone().invert()) }];
+  const abre = new THREE.Quaternion().setFromAxisAngle(base.y, -giro), rumo = seg.clone().applyQuaternion(abre).projectOnPlane(base.y).normalize();
+  const desce = new THREE.Quaternion().setFromAxisAngle(rumo.cross(base.y), -queda * GRAU);
+  return [{ osso: meio.name, q: noPai(meio, desce.multiply(abre)) }, { osso: ponta.name, q: noPai(ponta, abre.clone().invert()) }];
 }
 
 /* Gira a mão de apoio em volta do cano, pelo centro da palma, e desliza: as pontas dos dedos descem do
@@ -102,7 +103,7 @@ export function corrigirArma(scene, clips, weaponId) {
   try {
     const base = eixos(scene);
     if (!base) return clips;
-    const dedo = dedoDoGatilho(scene, base), apoio = APOIO[weaponId] ? apoioNaArma(scene, base, APOIO[weaponId]) : [];
+    const dedo = dedoDoGatilho(scene, base, QUEDA[weaponId]), apoio = APOIO[weaponId] ? apoioNaArma(scene, base, APOIO[weaponId]) : [];
     const com = dedo.length ? corrigirTodos(clips, dedo, DEDO) : clips;
     return apoio.length ? corrigirTodos(com, apoio, BRACO) : com;
   } finally { levantar(); }

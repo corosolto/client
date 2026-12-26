@@ -1,7 +1,8 @@
 /* A mão em 1ª pessoa pega a arma da fábrica e a granada (extensão do AUD1).
    MA1 a ponta do dedo do gatilho não sai do outro lado do arco; MA2 a mão de apoio não aparece pelos
    rasgos do guarda-mão da G3; MA3 os cinco dedos encostam em cada granada, sem entrar nela;
-   MA4 a correção some quando a mão solta a arma e o dedo não estica; MA5 cada granada usa a própria pega.
+   MA4 a correção some quando a mão solta a arma e o dedo não estica; MA5 cada granada usa a própria pega;
+   MA6 a ponta do dedo aparece abaixo do receptor e não fura o fundo do arco.
    Tudo passa pelo carregador real, com a pose e a pele medidas nos GLB servidos (vm-mao-censo.json):
      node tools/eval/vm-mao-check.mjs [--mutantes]
      node tools/eval/vm-mao-check.mjs --glb=<pasta>     (mede os pacotes inteiros, sem o censo)
@@ -21,6 +22,9 @@ const ARCO_MM = 7.5;
 /* Beirada de baixo dos rasgos do guarda-mão da G3, abaixo da mira (a da g3sg1 fica 25,7 mm mais alta).
    Dedo acima disso (41 e 67 mm) aparecia pelo rasgo em 94 e 90 pixels de 1440 × 960; abaixo, em 1 ou nenhum. */
 const RASGO_MM = { g3: -59, g3sg1: -84.7 };
+/* Ponta do dedo abaixo da mira: [centro, onde a câmera vê de 43 a 47% dela (36 a 43% rente ao receptor);
+   fundo = topo do fundo do arco (142, 121 e 160 mm) mais 3 mm]. Medidas em PEGA-1P.md. */
+const ALTURA_MM = { m4: [-128.5, -145], md97: [-128.5, -145], akm: [-110, -124], mp5: [-142.5, -163] };
 // Corpo de cada granada medido no pacote, em cm: raio, centro no eixo da peça e meia altura (sem ela = esfera).
 const CORPO = { he: { raio: 3.2, centro: -3.4 }, flash: { raio: 2.45, centro: -0.4, meia: 6.8 }, smoke: { raio: 3.2, centro: -0.4, meia: 6.8 } };
 // Folga do dedo até a peça, em mm: luva cede até 4,5 (sem aparecer do outro lado) e 3 de vão já lê solto.
@@ -142,6 +146,10 @@ async function auditar({ consumidor }) {
     const esc = vaoDaMira(scene) / vao / 1000;   // o pacote já entrou na escala da câmera
     const b = eixos(scene), pele = peles(scene, COM_PELE), ponta = Math.min(...pele.index_03_r.map((v) => v.sub(b.o).dot(b.z))) / esc;
     add(`MA1 ${id} dedo dentro do arco`, ponta >= -ARCO_MM, `ponta a ${mm(-ponta)} mm do plano do gatilho`);
+    if (ALTURA_MM[id]) {
+      const y = pele.index_03_r.map((v) => v.dot(b.y) / esc), [centro, fundo] = ALTURA_MM[id], meio = (Math.min(...y) + Math.max(...y)) / 2;
+      add(`MA6 ${id} ponta do dedo na abertura do arco`, meio <= centro && Math.min(...y) >= fundo, `centro a ${mm(meio)} mm e fundo a ${mm(Math.min(...y))} mm da mira`);
+    }
     if (RASGO_MM[id]) {
       const alto = Math.max(...LONGOS.flatMap((d) => pele[`${d}_03_l`]).map((v) => v.sub(b.o)).filter((v) => v.dot(b.z) > 0).map((v) => v.dot(b.y))) / esc;
       add(`MA2 ${id} dedos abaixo do rasgo`, Number.isFinite(alto) && alto <= RASGO_MM[id], `ponta mais alta a ${mm(alto)} mm da mira`);
@@ -207,6 +215,8 @@ if (process.argv.includes('--mutantes')) {
     'uma-pega-para-as-tres': ['authoredvm.js', "entry.pegas?.[kind === 'frag' ? 'he' : kind]", 'entry.pegas?.he'],
     'dedo-atravessa': ['data/vmmao.js', 'PONTA_ALEM = 0.007', 'PONTA_ALEM = 0.014'],
     'dedo-abre-para-dentro': ['vm-mao.js', 'setFromAxisAngle(base.y, -giro)', 'setFromAxisAngle(base.y, giro)'],
+    'dedo-rente-ao-receptor': ['vm-mao.js', ', -queda * GRAU)', ', 0)'],
+    'dedo-fura-o-arco': ['vm-mao.js', ', -queda * GRAU)', ', -3 * queda * GRAU)'],
     'apoio-esquecido': ['data/vmmao.js', '  g3sg1: [15, -0.003, -0.008],\n', ''],
     'apoio-ao-contrario': ['vm-mao.js', 'graus * GRAU), antes', '-graus * GRAU), antes'],
     'peca-ao-longo-dos-dedos': ['vm-mao.js', 'model.quaternion.fromArray(peca.q).normalize();', ''],
