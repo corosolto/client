@@ -2683,7 +2683,7 @@ bloco('vm', ['AUD1H'], async () => {
   try { audit = JSON.parse(String(r.stdout ?? r.erro?.stdout)); } catch { /* fica vermelho abaixo */ }
   const ruins = [...(audit?.checks || []).filter((c) => !c.ok), ...(audit?.mutations || []).filter((m) => !m.detected)].map((c) => c.name);
   put('AUD1H', 'mão de 1P pega a arma: dedo dentro do arco, apoio fora do rasgo e cinco dedos em cada granada',
-    audit?.ok === true && !r.erro, ruins.join(' | ') || (audit ? 'pose e pele dos GLB servidos conferem, com os mutantes' : 'execução da pega falhou'));
+    audit?.ok === true && audit.mutations?.length > 0 && !r.erro, ruins.join(' | ') || (audit ? !audit.mutations?.length ? 'rodou sem mutantes' : 'pose e pele dos GLB servidos conferem, com os mutantes' : 'execução da pega falhou'));
 }, { sims: ['vm-mao'] });
 
 // ── 10. INVARIANTES QUE EXIGEM PIXEL (marcadas, não rodadas aqui) ───────────
