@@ -41,7 +41,7 @@
   "baseline": {
     "head": "a8f246196e1c84cbe9ad223a06c071f6e547d0ad",
     "artifacts": [
-      ["public/data/gloves-manifest.json",193276,"0e005c704cd7e79f05c1f61a030bdf5b068e8b647b4c5d9d232088610d482012"],
+      ["public/data/gloves-manifest.json",193275,"743e91a7349e752d2a14183933ce817f250fdd7605e32730f9e6fa8e880b5ee5"],
       ["public/models/gloves/1p/fpvm-hands-2c8f9a3dd5ca.glb",30944,"7a514762beacb1fd8311093872590092d75a223e68ea88c34547e995416597c8"],
       ["public/models/gloves/3p/ancap-1663d71b1cbb.glb",91268,"f2b13c5aee9fbd0e15e1fa037574512930786fe3d915a842e3e85b4264fd7817"],
       ["public/models/gloves/3p/bandeirante-a623e1c6baa2.glb",54064,"b96a1af01bd02f1ae899fb10db119530703e7b94504781e2f8cace0152254019"],
@@ -89,7 +89,7 @@
       ["public/models/gloves/3p/programador-virado-03d259006922.glb",35748,"73355fb5e1d0d40a6b1e87c8e18a3bb847a1e6c9f2240861bd906f2a88cfecc5"],
       ["public/models/gloves/3p/punk-c9d48e656cdb.glb",32244,"d8eecbf9d8edf9923c0baf4a9bb6c731ca7123d7b00f09c6dc1add7f47e0c955"],
       ["public/models/gloves/3p/rapper-6b1aefbfa659.glb",78776,"34b2d1ecf7e27802152986f8438e4ccd66668c1b1ca38bb39d83655fcfefc026"],
-      ["public/models/gloves/3p/raul-aaf74fd9b73b.glb",47000,"75d62e286de79e303048f560b36f41286785e939f8f3760f17519c7146789927"],
+      ["public/models/gloves/3p/raul-aaf74fd9b73b.glb",42424,"4cb71a797c42bf5da6f73f20d76930b6e2980bb48e9325924bef9f14cc5452a7"],
       ["public/models/gloves/3p/reggae-c779857d3d98.glb",69688,"dea212d6212ea4f5242772dfa4b739af62f5eabeb45111795334f695ca397935"],
       ["public/models/gloves/3p/saci-3ac7abe60052.glb",45684,"84c62d625303141ba232b86d550ab442d30f7332f8e112e014188d3e52ef212f"],
       ["public/models/gloves/3p/senador-fe6c317b7bbc.glb",148028,"06e349715b7ade7d7dde69a89e39f9d984c374b18df35eef33ac4414b5a40405"],
@@ -100,6 +100,6 @@
       ["public/models/gloves/3p/trapfunk-5bead824c62a.glb",54260,"7ea01376fc3b9e3f09e16bff20a19bc81056d2ac46c270b881afdd3037ed5a2a"],
       ["public/models/gloves/3p/zumbi-533c7549cd0d.glb",93720,"cb9ad42e600732d89bda51983bb2e7702b5b6ad839864a879d3a212f24c9c488"]
     ],
-    "selectionsSha256": "15ea24b4be1c19bdcb003bd77635cff64c5e17c0a94e7eeee7f6338b1152881e"
+    "selectionsSha256": "288c96c4b15454b99e473ce83c810ed80e5f1447b7c6a9b0180f42c72a743a9c"
   }
 }

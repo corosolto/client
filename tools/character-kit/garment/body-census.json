@@ -5984,11 +5984,11 @@
       "bodyId": "character:raul",
       "sourceKind": "character",
       "path": "public/models/characters/raul.glb",
-      "bytes": 559264,
-      "sourceSha256": "bdc229b05263d686f71ad989a63cb68b9daa10180177849be20af6223018a154",
+      "bytes": 825772,
+      "sourceSha256": "3d851bba0878ca914c7ff29e1d60582c33c178e288d18dbbd99f5cbf53b4f6fc",
       "structureSha256": "5875ed3e37b4b6c491e6810a88d8e48a9673781cacaba6c8924cfed0ae547e09",
       "familyId": "rig-5875ed3e37b4",
-      "profileId": "character:raul@bdc229b05263",
+      "profileId": "character:raul@3d851bba0878",
       "skinCount": 1,
       "jointCount": 24,
       "jointNames": [
@@ -6057,8 +6057,8 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "aaf74fd9b73b5a7559d1bfddb3437e6b4432bd935f3329a6d064020079940585",
-        "geometryFingerprintSha256": "d3cd434e1a2a4319c719c31867b13aaff6842d9883de96795afadc24d5aef0d2",
-        "weightsFingerprintSha256": "06f1520028f553608d98bdb696534d003f57c8b8d7cd12ec727fd0c139458580"
+        "geometryFingerprintSha256": "6289e7e0a653e503e272779262a92627293e5ad2c302a39902d298f8323a2bf9",
+        "weightsFingerprintSha256": "ea65dd55cf717b40099b2103d7edd104ff2a5526faa606e88171fc23cabf2eac"
       },
       "structuralStatus": "candidate",
       "issues": [],
