@@ -52,7 +52,8 @@ export function vesteEscadao(mundo, T) {
     if (!prontos.has(chave)) prontos.set(chave, (VAO.has(tipo) ? aberturaDoKit : paredeDoKit)(tipo, { ...par, comAO, planta }));
     medeCaixa(o.geometry); o.material = prontos.get(chave); conta[tipo] = (conta[tipo] || 0) + 1;
   });
-  mundo.root.getObjectByName('ESCADAO_HORIZONTE_MORRO')?.removeFromParent();
+  /* A saia escurece só em volta da caixa e deixava um quadrado claro no meio; o chão do kit já tem a própria sombra de contato. */
+  for (const n of ['ESCADAO_HORIZONTE_MORRO', 'contactSkirt']) mundo.root.getObjectByName(n)?.removeFromParent();
   const pecas = pecasDoEscadao(mundo, { leve }), miudo = miudezas(mundo, planta, { semente: 31, quantas: leve ? 140 : 420 }), morro = morroDoKit({ planta, leve, picos: PICOS, pedras: PEDRAS });
   mundo.root.add(miudo, morro);
   return { planta, materiais: prontos, conta, pecas, miudo, morro };

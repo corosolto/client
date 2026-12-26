@@ -19,8 +19,8 @@ const CHAO = /* glsl */`
   float racha = texture2D(kfRuido, q / 5.3 + 0.4).b * smoothstep(0.44, 0.60, larga.a), fina = texture2D(kfRuido, vira / 2.3).b * smoothstep(0.55, 0.70, mapa.a) * perto;
   c *= 1.0 - 0.58 * max(racha, 0.7 * fina); kfAltura -= 0.004 * racha;
   float oleo = smoothstep(0.70, 0.86, texture2D(kfRuido, q / 9.7 + 0.77).a) * smoothstep(0.35, 0.7, larga.r); c *= 1.0 - 0.34 * oleo; kfAspero -= 0.22 * oleo;
-  float parede = kfChao(q).g + (larga.r - 0.5) * 0.7 + (miuda.r - 0.5) * 0.22, pe = 1.0 - smoothstep(0.04, 0.62, parede), encosta = 1.0 - smoothstep(0.2, 1.7, parede);
-  vec3 terra = mix(vec3(0.150, 0.112, 0.074), vec3(0.082, 0.092, 0.038), smoothstep(0.52, 0.72, larga.a) * pe) * mix(0.66, 1.4, miuda.r); c *= 1.0 - 0.26 * encosta; c = mix(c, terra, pe * 0.84); kfAltura += pe * 0.010 * miuda.r;
+  float junto = kfChao(q).g, parede = junto + (larga.r - 0.5) * 0.7 + (miuda.r - 0.5) * 0.22, pe = 1.0 - smoothstep(0.04, 0.62, parede), encosta = 1.0 - smoothstep(0.2, 1.7, parede);
+  vec3 terra = mix(vec3(0.150, 0.112, 0.074), vec3(0.082, 0.092, 0.038), smoothstep(0.52, 0.72, larga.a) * pe) * mix(0.66, 1.4, miuda.r); c *= 1.0 - 0.26 * encosta; c = mix(c, terra, pe * 0.84) * mix(0.5, 1.0, smoothstep(0.0, 0.42, junto + 0.12 * (miuda.r - 0.5))); kfAltura += pe * 0.010 * miuda.r;
   /* Folha seca, pedrisco e papel: um cisco por quadradinho, só onde a vassoura não chega. */
   { vec2 id = floor(vira / 0.105), p = fract(vira / 0.105) - 0.5; float s = kfSorte(id), a = s * 40.0; p = mat2(cos(a), -sin(a), sin(a), cos(a)) * (p + 0.3 * (vec2(kfSorte(id + 2.0), kfSorte(id + 4.0)) - 0.5));
     float cisco = step(0.80, kfSorte(id + 7.0)) * (1.0 - smoothstep(0.75, 1.0, length(p * vec2(4.0, 6.5 + 5.0 * s)))) * smoothstep(0.15, 0.6, encosta) * perto; c = mix(c, s < 0.62 ? vec3(0.17, 0.10, 0.045) : s < 0.9 ? vec3(0.24, 0.22, 0.19) : vec3(0.50, 0.48, 0.44), cisco * 0.9); kfAltura += 0.004 * cisco; }
