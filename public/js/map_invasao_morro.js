@@ -44,6 +44,7 @@ export function buildInvasaoMorro(scene, T) {
     spawns: Object.fromEntries(Object.entries(NASCIMENTOS).map(([lado, vagas]) => [lado, vagas.map((s) => ({ ...s }))])),
     sound: { loops: [{ src: AMB_LOOPS.cidade, global: true, pos: [0, 3, 40], radius: 240, vol: 0.1 }, { src: AMB_LOOPS.funk, pos: [-13.9, 14.5, -31], radius: 34, vol: 0.24 }, { src: AMB_LOOPS.passaros, pos: [0, 20, -40], radius: 70, vol: 0.12 }], bioma: 'favela' },
     ctfPoints: BANDEIRAS.map((b) => ({ ...b })), rotas: ROTAS, bounds: { ...LIMITES }, waterSurfaceAt: () => null, pisosEm,
+    mantleEm: (x, z, y) => pisosEm(x, z).some((piso) => Math.abs(piso - y) < 0.3),
     authoredSpawnYaw: true, snapDownSteps: true, layeredNavigation: true, botLayeredNavigation: true,
     ...navegacao({ colliders, groundHeightAt, pisosEm, limites: LIMITES, pontos: [...Object.values(NASCIMENTOS).flat(), ...BANDEIRAS], rotas: TRILHAS, passo: 3, junto: 0.5, encarece: repartePorRota }),
     update() {},
