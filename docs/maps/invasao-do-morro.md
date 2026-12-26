@@ -13,7 +13,8 @@ sangue, facção, brasão nem marca. A sátira fica nos personagens e no blindad
 ## Layout
 
 - Caixa de 68 × 124 m em cinco níveis: 0, 4,4, 8,8, 13,2 e 17,6 m. As lajes ligadas ficam a 11,8 m.
-- A polícia nasce sob o viaduto, no asfalto. O morro nasce no barracão do alto.
+- A polícia nasce sob o viaduto, no asfalto. O morro nasce no barracão do alto, que abre para a frente e, por uma porta de
+  2,4 m, para o lado do beco de cima.
 - Três subidas: a Escadaria, a mais curta e exposta; a Rua do blindado, com curva; e os Becos e lajes, com desnível.
 - As três passam pelo largo da quadra: escadaria e rua pelo chão, lajes por cima.
 - Bandeiras: BAR e MOTO a 4,4 m, QUADRA a 8,8 m, LAJE e CAIXA a 13,2 m.
@@ -65,3 +66,5 @@ todo volume e toda cor desta etapa saem de código.
 - Bandeira QUADRA 3,4 m mais perto do meio da quadra.
 - Dois tapumes na avenida.
 - Vagas de nascer alguns metros para o lado da saída.
+- Porta de 2,4 m na parede leste do barracão. O mural deixa a frente em dois vãos, e a faixa de 6 m da saída mais curta
+  fechava o do leste: sobrava uma rota separada até BAR, MOTO e QUADRA. `map-check.mjs` pede duas.
