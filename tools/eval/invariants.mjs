@@ -247,6 +247,7 @@ const SIMULACOES = {
   'mode': ['mode-check.mjs', {}, []],
   'hud': ['vmlab-hud-check.mjs', {}, ['--json']],
   'vm-luz-mao': ['vm-luz-mao-check.mjs', {}, ['--mutantes'], 0],
+  'vm-mao': ['vm-mao-check.mjs', {}, ['--mutantes'], 0],
   'vm-kick': ['vm-kick-sim.mjs', {}, ['--json']],
   'vm-presence': ['vm-presence-check.mjs', {}, ['--mutantes'], 60000],
   'golden-barrel': ['golden-barrel-check.mjs', {}, ['--mutantes'], 0],
@@ -2663,6 +2664,16 @@ bloco('vm', ['AUD1G'], async () => {
   put('AUD1G', 'mão de 1P sem luz própria, com o mesmo fator em todo time, rig e qualidade, também na reserva',
     audit?.ok === true && !r.erro, ruins.join(' | ') || (audit ? 'materiais reais conferem, com os mutantes' : 'execução da luz da mão falhou'));
 }, { sims: ['vm-luz-mao'] });
+
+bloco('vm', ['AUD1H'], async () => {
+  const caminho = join(ROOT, 'tools/eval/vm-mao-check.mjs');
+  const r = await simular(caminho, {}, ['--mutantes'], { timeout: 0, cwd: process.cwd(), caminho });
+  let audit = null;
+  try { audit = JSON.parse(String(r.stdout ?? r.erro?.stdout)); } catch { /* fica vermelho abaixo */ }
+  const ruins = [...(audit?.checks || []).filter((c) => !c.ok), ...(audit?.mutations || []).filter((m) => !m.detected)].map((c) => c.name);
+  put('AUD1H', 'mão de 1P pega a arma: dedo dentro do arco, apoio fora do rasgo e cinco dedos em cada granada',
+    audit?.ok === true && !r.erro, ruins.join(' | ') || (audit ? 'pose e pele dos GLB servidos conferem, com os mutantes' : 'execução da pega falhou'));
+}, { sims: ['vm-mao'] });
 
 // ── 10. INVARIANTES QUE EXIGEM PIXEL (marcadas, não rodadas aqui) ───────────
 // Regressões reportadas em 27/09: a validação de área útil do ADS e da MGX5

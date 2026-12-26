@@ -48,6 +48,7 @@ eval:troca3p
 eval:portelongas
 eval:bracocolete
 eval:vm-luz-mao
+eval:vm-mao
 eval:porteelenco
 eval:ci-sem-dono
 eval:mutantes-do-diff
