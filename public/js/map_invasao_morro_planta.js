@@ -275,7 +275,7 @@ export const MURETAS = [
 /* Objetos: [tipo, lugar, x, y, graus, z?]. Sem z, assentam no chão mais alto do ponto. */
 export const OBJETOS = [
   ['bus', 'avenida', -0.5, -50.6, 2],
-  ['jersey', 'nascimento-da-policia', -9.6, -53.6, 4], ['jersey', 'nascimento-da-policia', 9.4, -53.8, -6],
+  ['jersey', 'nascimento-da-policia', -9.8, -50.8, 4], ['jersey', 'nascimento-da-policia', 9.4, -52.2, -6],
   ['carro', 'avenida', 20.5, -45, 8], ['kombi', 'avenida', -15, -46.2, 8], ['banca', 'avenida', -29.5, -46, 0], ['banca', 'avenida', 9.5, -44.2, 0],
   ['tapume', 'nascimento-da-policia', -14, -54.2, 90], ['tapume', 'nascimento-da-policia', 14, -54.2, 90],
   ['carro', 'avenida', -29, -51.5, 84], ['jersey', 'avenida', 14.5, -50.2, 20], ['jersey', 'avenida', 17.6, -51.3, 20], ['cacamba', 'avenida', 29.8, -50.5, 88],

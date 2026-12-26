@@ -71,3 +71,5 @@ todo volume e toda cor desta etapa saem de código.
 - Vagas do alto 0,6 m para a frente: duas ficavam a menos de 1,20 m da parede do fundo.
 - Bandeira QUADRA mais 1 m para nordeste: MOTO, QUADRA e LAJE estavam quase em linha, com 3,83 m de altura no triângulo.
 - Mureta de 0,5 m na beira dos telhados sobre a quadra e de 1 m no canto da laje leste, onde se caía de 3 m sem guarda.
+- Cada vaga olha para o pé de uma subida, com 8 m de caminho livre na frente. As da polícia recuaram 1 m e duas barreiras de
+  concreto saíram da frente delas. Nenhuma olha para a escadaria: ali fica o ônibus, que corta a linha de tiro da base.

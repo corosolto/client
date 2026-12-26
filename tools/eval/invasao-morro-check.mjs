@@ -15,6 +15,7 @@
  *   M13 exposição quanto do mapa, a 25 m ou mais, vê a zona de nascer de cada time
  *   M14 oficina   o mapa segue parado, fora da lista que o jogador vê
  *   M15 rotas     de cada base, o caminho dos robôs até a outra usa as três subidas
+ *   M16 olhar     quem nasce olha para uma subida, com 8 m de caminho livre na frente
  *
  * M3, M4 e o degrau e a rampa de M7 são a régua da ficha aprovada em 25/12/2026. M4 mede como a planta foi medida: corpo de
  * 0,38 m, 5,35 m/s, malha de 0,4 m e corda esticada (lib/malha-fina.mjs), do meio de uma base ao meio da outra.
@@ -28,10 +29,10 @@ import { malhaFina } from './lib/malha-fina.mjs';
 const [{ LIMITES, ESCADAS, RUA, noTerreno, naPlanta }, { BANDEIRAS, NASCIMENTOS, TRILHAS }, { MAPAS_PARADOS, MAP_IDS_JOGAVEIS }, { navegacao }] = await Promise.all(['map_invasao_morro_planta', 'map_invasao_morro_jogo', 'maps', 'map_navegacao'].map((n) => import(`../../public/js/${n}.js`)));
 
 const ID = 'invasao_morro', REFERENCIA = 'praca_poderes', OLHO = 1.62, VELOCIDADE = 5.35, DT = 1 / 60;
-const VISADA_MAX = 85, TEMPO = { escadaria: [23, 27], rua: [32, 37], becos: [32, 37] }, VANTAGEM = [1, 3], ANEL_LIVRE = 0.8, LETRAS_MAX = 24, DEGRAU_MAX = 0.3, RAMPA_MAX = 33, ESCADA_MAX = 35.9, DESENHO_MAX = 0.12, TETO_MALHAS = 36, TETO_TRIANGULOS = 88000, PULO = 1.1, EXPOSTO_MAX = 0.1, SUBIDA_MIN = 0.1;
+const VISADA_MAX = 85, TEMPO = { escadaria: [23, 27], rua: [32, 37], becos: [32, 37] }, VANTAGEM = [1, 3], ANEL_LIVRE = 0.8, LETRAS_MAX = 24, DEGRAU_MAX = 0.3, RAMPA_MAX = 33, ESCADA_MAX = 35.9, DESENHO_MAX = 0.12, LIVRE_MIN = 8, TETO_MALHAS = 36, TETO_TRIANGULOS = 88000, PULO = 1.1, EXPOSTO_MAX = 0.1, SUBIDA_MIN = 0.1;
 const MUTANTES = {
   'nascer-preso': 'M1', 'aresta-entre-pisos': 'M1', 'beco-fechado': 'M1', 'nascer-exposto': 'M2', 'visada-aberta': 'M3', 'bases-perto': 'M4', 'bandeira-puxada': 'M4', 'menos-armas': 'M5', 'pegada-gorda': 'M6', 'parede-sumida': 'M6',
-  'chao-afundado': 'M7', 'degrau-alto': 'M7', 'muro-na-escada': 'M8', 'bandeira-no-muro': 'M9', 'nomes-compridos': 'M10', 'malha-pesada': 'M11', 'fosso': 'M12', 'braco-no-telhado': 'M12', 'sem-tapume': 'M13', 'solto-no-jogo': 'M14', 'so-o-mais-curto': 'M15',
+  'chao-afundado': 'M7', 'degrau-alto': 'M7', 'muro-na-escada': 'M8', 'bandeira-no-muro': 'M9', 'nomes-compridos': 'M10', 'malha-pesada': 'M11', 'fosso': 'M12', 'braco-no-telhado': 'M12', 'sem-tapume': 'M13', 'solto-no-jogo': 'M14', 'so-o-mais-curto': 'M15', 'nascer-virado': 'M16',
 };
 const MUTANTE = (process.argv.find((a) => a.startsWith('--mutante=')) || '').slice(10);
 if (process.argv.includes('--mutantes')) { console.log(Object.keys(MUTANTES).join('\n')); process.exit(0); }
@@ -168,6 +169,16 @@ for (const p of g.ctfPts) {
 const letras = g.ctfPts.reduce((s, p) => s + p.label.length, 0); cobra('M10', letras <= LETRAS_MAX && g.ctfPts.length === BANDEIRAS.length, `${letras} letras nos ${g.ctfPts.length} nomes (teto ${LETRAS_MAX})`);
 const tri = malhas.reduce((s, m) => s + (m.geometry.index?.count ?? m.geometry.attributes.position.count) / 3 * (m.isInstancedMesh ? m.count : 1), 0) * (MUTANTE === 'malha-pesada' ? 3 : 1);
 cobra('M11', malhas.length <= TETO_MALHAS && tri <= TETO_TRIANGULOS, `${malhas.length} malhas (teto ${TETO_MALHAS}), ${Math.round(tri)} triângulos (teto ${TETO_TRIANGULOS})`);
+if (mede('M16')) {
+  if (MUTANTE === 'nascer-virado') W.spawns.E[0].yaw = 0;
+  const DE_CORPO = 0.38, PASSO = 0.1, bate = (x, z, y) => W.colliders.some((c) => { if (c.maxY < y + 0.35 || c.minY > y + 1.75) return false; const dx = x - c.cx, dz = z - c.cz, a = dx * c.cos - dz * c.sin, b = dx * c.sin + dz * c.cos; return c.cx === undefined ? x > c.minX - DE_CORPO && x < c.maxX + DE_CORPO && z > c.minZ - DE_CORPO && z < c.maxZ + DE_CORPO : Math.hypot(Math.max(0, Math.abs(a) - c.hx), Math.max(0, Math.abs(b) - c.hz)) < DE_CORPO; });
+  const curtos = [], livres = Object.entries(W.spawns).flatMap(([time, l]) => l.map((s, k) => {
+    let pior = Infinity;
+    for (const [i, j] of [[0, 0], [0.5, 0.5], [-0.5, 0.5], [0.5, -0.5], [-0.5, -0.5]]) { const y = W.groundHeightAt(s.x, s.z); let d = 0; while (d < 30 && !bate(s.x + i - Math.sin(s.yaw) * d, s.z + j - Math.cos(s.yaw) * d, y)) d += PASSO; pior = Math.min(pior, d); }
+    if (pior < LIVRE_MIN) curtos.push(`${time}${k}: ${pior.toFixed(1)} m`); return pior;
+  }));
+  cobra('M16', !curtos.length, `${livres.length} vagas, com o sorteio de meio metro do jogo; o menor caminho livre no olhar tem ${Math.min(...livres).toFixed(1)} m (mínimo ${LIVRE_MIN} m)${lista(curtos)}`);
+}
 cobra('M14', MAPAS_PARADOS.has(ID) && !(MUTANTE === 'solto-no-jogo' ? [...MAP_IDS_JOGAVEIS, ID] : MAP_IDS_JOGAVEIS).includes(ID), 'na oficina, fora da lista do jogador');
 
 /* ---------- M15 ---------- */

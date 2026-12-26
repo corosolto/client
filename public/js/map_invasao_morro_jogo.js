@@ -1,14 +1,15 @@
 /* Invasão do Morro: o que muda a partida (nascer, bandeira, rota, arma). Tudo na planta reta de map_invasao_morro_planta.js. */
-import { LAJE, noTerreno, giroEm } from './map_invasao_morro_planta.js';
+import { LAJE, noTerreno } from './map_invasao_morro_planta.js';
 
 const ponto = (x, y) => { const [X, Z] = noTerreno(x, y); return { x: X, z: Z }; };
-/* Olha morro acima (polícia) ou morro abaixo (morro). `yaw` 0 mira -Z. `rota` é a subida que o robô prefere saindo dali. */
-const vaga = (x, y, yaw, rota) => Object.freeze({ ...ponto(x, y), yaw: yaw + giroEm(x, y), rota });
+/* `olha` é o ponto para onde a vaga abre; `yaw` 0 mira -Z. `rota` é a subida que o robô prefere saindo dali. */
+const vaga = (x, y, rota, olha) => { const p = ponto(x, y), q = ponto(...olha); return Object.freeze({ ...p, yaw: Math.atan2(p.x - q.x, p.z - q.z), rota }); };
 
 /* Uma lista de vagas por lado: outro time entra como mais uma chave. */
+const NA_RUA = [27.2, -43], NO_BECO = [-22, -43.3], RUA_ALTA = [-27.5, 43.5], BECO_ALTO = [22, 43.5];
 export const NASCIMENTOS = Object.freeze({
-  E: [[-2.5, 'escadaria'], [-7.5, 'becos'], [7.5, 'rua'], [2.5, 'escadaria']].map(([x, rota]) => vaga(x, -56, 0, rota)),
-  B: [[2.5, 'escadaria'], [7.5, 'becos'], [-7.5, 'rua'], [-2.5, 'escadaria']].map(([x, rota]) => vaga(x, 59.6, Math.PI, rota)),
+  E: [[-2.5, 'escadaria', NA_RUA], [-7, 'becos', NO_BECO], [5.5, 'rua', NA_RUA], [2, 'escadaria', NA_RUA]].map(([x, rota, olha]) => vaga(x, -57.8, rota, olha)),
+  B: [[2.5, 'escadaria', BECO_ALTO], [7.5, 'becos', RUA_ALTA], [-7.5, 'rua', BECO_ALTO], [-2.5, 'escadaria', RUA_ALTA]].map(([x, rota, olha]) => vaga(x, 58.2, rota, olha)),
 });
 export const BANDEIRAS = Object.freeze([
   ['BAR', -19.5, -29.5], ['MOTO', 15.2, -27.5], ['QUADRA', 7.5, -4.7], ['LAJE', -15.2, 26], ['CAIXA', 19.5, 29.5],
