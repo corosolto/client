@@ -20,6 +20,8 @@ export const PEDRAS = [[-72, 262, 52, 62], [-128, 285, 60, 58], [-20, 280, 48, 6
 
 /* Sol de fim de manhã e ar de vale: o laranja de hoje pintava de rosa o morro e o concreto. */
 const SOL = 0xffe0ba, NEVOA = 0xa9b4ba, AR = 0.5;
+/* Céu mais claro e sombra mais funda, como no quadro de referência (L* e desvio medidos nas mesmas câmeras). */
+const LUZ = { fundo: 1.85, nevoa: 0.6, contraste: 1.36 };
 
 const VAOS = { '273b42': { tipo: 'janela', grade: 0.3 }, '49372a': { tipo: 'porta' }, '38413c': { tipo: 'veneziana' }, '777a76': { tipo: 'telha' } };
 
@@ -64,6 +66,6 @@ export function vesteEscadao(mundo, T) {
 export const comKit = (constroi) => Object.defineProperty((cena, T, ...resto) => {
   const mundo = constroi(cena, T, ...resto);
   mundo.kitHD = vesteEscadao(mundo, T);
-  mundo.sun.color.setHex(SOL); if (cena.fog) { cena.fog.color.setHex(NEVOA); cena.fog.density *= AR; }
+  mundo.sun.color.setHex(SOL); mundo.ajusteLuz = LUZ; if (cena.fog) { cena.fog.color.setHex(NEVOA); cena.fog.density *= AR; }
   return mundo;
 }, 'name', { value: constroi.name });
