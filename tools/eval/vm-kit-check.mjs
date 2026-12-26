@@ -140,6 +140,9 @@ async function auditar({ kit, dado, consumidor, pedidos }) {
     const pede = [...new Set([...`${shader?.vertexShader}${shader?.fragmentShader}`.matchAll(/uniform \S+ (kit\w+);/g)].map((x) => x[1]))];
     add('KM5 trecho entra no shader do three', !erro && pede.length >= 8 && pede.every((n) => shader.uniforms[n]), erro || pede.join(' '));
     for (const alvo of ['roughnessFactor = clamp(', 'metalnessFactor = mix(', 'normal = normalize(normal + kitTu', 'indirectDiffuse *= kitAO', 'diffuseColor.rgb = mix(']) add(`KM5 ${alvo.split(' ')[0]} usa o kit`, Boolean(shader?.fragmentShader.includes(alvo)));
+    const gl1 = { uniforms: {}, vertexShader: THREE.ShaderLib.physical.vertexShader, fragmentShader: THREE.ShaderLib.physical.fragmentShader };
+    try { m.onBeforeCompile(gl1, { capabilities: { isWebGL2: false } }); } catch (e) { erro = e.message; }
+    add('KM5 sem WebGL2 a alta usa o caminho sem textura 3D', gl1.fragmentShader.startsWith('#define KIT_LEVE') && !gl1.uniforms.kitContato && !shader?.fragmentShader.startsWith('#define KIT_LEVE'), erro);
     add('KM5 malha sem COLOR_0 não pinta de preto', m?.vertexColors === false && base.vertexColors === true);
   }
   for (const [quality, sufixo] of [['high', ''], ['low', '-256']]) {
@@ -151,7 +154,7 @@ async function auditar({ kit, dado, consumidor, pedidos }) {
     await vm._loadFamily(`fab#${id}`).catch((e) => { avisos.push(e.message); });
     const saida = [];
     pai.traverse((o) => { if (o.isSkinnedMesh) saida.push(o); });
-    const usam = saida.filter((o) => o.geometry.attributes.kitBorda && o.material.onBeforeCompile.toString().includes('kitLadrilho'));
+    const usam = saida.filter((o) => o.geometry.attributes.kitBorda && o.material.onBeforeCompile.toString().includes('kitLadrilho') && o.geometry.attributes.kitBorda.getW(0) < 60000);
     const certos = pedidos.length > 0 && pedidos.every((u) => u.includes(`${sufixo}.webp`) && (sufixo || !u.includes('-256')));
     add(`KM6 consumidor real, qualidade ${quality}`, usam.length === pecas.length && certos, `${usam.length}/${pecas.length} peças, ${pedidos.map((u) => u.split('/').pop()).join(' ')} ${avisos.splice(0).join(' ')}`);
   }
@@ -197,7 +200,7 @@ if (process.argv.includes('--mutantes')) {
     'tipo-sem-ladrilho': ['data/vmkit.js', "CoroSolto_wood_walnut: ['madeira'", "CoroSolto_wood_walnut: ['mogno'"],
     'material-a-mais-na-memoria': ['data/vmkit.js', "Material 6': ['aco-fosfatizado'", "Material 6': ['aluminio'"],
     'celula-fina-demais': ['vm-kit.js', 'CEL = 0.004', 'CEL = 0.0025'],
-    'baixa-com-shader-cheio': ['vm-kit.js', "(leve ? '#define KIT_LEVE\\n' : '')", "''"],
+    'baixa-com-shader-cheio': ['vm-kit.js', "(simples ? '#define KIT_LEVE\\n' : '')", "''"],
     'baixa-sem-contato': ['vm-kit.js', 'ler(o, 0.017) * 0.55) * 50000', 'ler(o, 0.017) * 0.55) * 0'],
     'cano-facetado': ['vm-kit.js', 'Math.cos((48', 'Math.cos((30'],
     'canto-derretido': ['vm-kit.js', 'Math.cos((48', 'Math.cos((95'],
@@ -207,6 +210,8 @@ if (process.argv.includes('--mutantes')) {
     'volume-vazio': ['vm-kit.js', '+ x] = 255;', '+ x] = 0;'],
     'sombra-desligada': ['vm-kit.js', 'indirectDiffuse *= kitAO', 'indirectDiffuse *= 1.0'],
     'relevo-desligado': ['vm-kit.js', 'normal = normalize(normal + kitTu', 'normal = normalize(0.0 * normal + kitTu'],
+    'webgl1-com-textura-3d': ['vm-kit.js', ' || renderer?.capabilities.isWebGL2 === false', ''],
+    'contato-sem-assar': ['vm-kit.js', '      assarContato(g, contato);', ''],
     'arma-preta': ['vm-kit.js', 'novo.vertexColors = false;', ''],
     'trecho-fora-do-lugar': ['vm-kit.js', "'#include <aomap_fragment>', FRAG_LUZ", "'#include <aomap_fragmento>', FRAG_LUZ"],
     'espera-a-cada-passo': ['vm-kit.js', 'if (performance.now() - vez < FATIA) return;', ''],

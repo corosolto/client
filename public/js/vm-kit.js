@@ -281,9 +281,10 @@ export function materialDoKit(material, [tipo, cor], base, contato, leve = false
   novo.metalness = t.metal;
   novo.vertexColors = false;   // a malha nova não leva COLOR_0, que é branco nas onze armas
   novo.userData = { ...material.userData, vmKit: tipo };
-  novo.onBeforeCompile = (shader) => {
+  novo.onBeforeCompile = (shader, renderer) => {
+    const simples = leve || renderer?.capabilities.isWebGL2 === false;   // WebGL1 não tem textura 3D
     Object.assign(shader.uniforms, {
-      kitLadrilho: imagem, kitBase: { value: base }, ...(leve ? {} : { kitContato: { value: contato.tex }, kitMin: { value: contato.min }, kitTamanho: { value: contato.tamanho } }),
+      kitLadrilho: imagem, kitBase: { value: base }, ...(simples ? {} : { kitContato: { value: contato.tex }, kitMin: { value: contato.min }, kitTamanho: { value: contato.tamanho } }),
       kitForma: { value: new THREE.Vector4(t.ladrilho, t.relevo, t.varia[0], t.varia[1]) },
       kitDeitado: { value: t.deitado ? 1 : 0 }, kitGasto: { value: gasto }, kitGastoForma: { value: new THREE.Vector3(t.gasto[1], t.gasto[2], t.gasto[3]) },
     });
@@ -291,7 +292,7 @@ export function materialDoKit(material, [tipo, cor], base, contato, leve = false
     let f = troca(troca(shader.fragmentShader, 'void main() {', FRAG), '#include <map_fragment>', FRAG_COR);
     f = troca(f, '#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = clamp(mix(roughnessFactor + kitForma.z * (kitB + 0.8 * kitMancha), kitGastoForma.y, kitGasta), 0.12, 1.0);');
     f = troca(f, '#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n  metalnessFactor = mix(metalnessFactor, kitGastoForma.x, kitGasta);');
-    shader.fragmentShader = (leve ? '#define KIT_LEVE\n' : '') + troca(troca(f, '#include <normal_fragment_maps>', FRAG_NORMAL), '#include <aomap_fragment>', FRAG_LUZ);
+    shader.fragmentShader = (simples ? '#define KIT_LEVE\n' : '') + troca(troca(f, '#include <normal_fragment_maps>', FRAG_NORMAL), '#include <aomap_fragment>', FRAG_LUZ);
   };
   novo.customProgramCacheKey = () => (leve ? 'vm-kit-leve' : 'vm-kit');
   return novo;
@@ -318,7 +319,7 @@ export async function aplicarKit(scene, weaponId, leve = false) {
     await respiro();
     const contato = await volumeDeContato(feitas.map(([, g]) => g.userData.kit.P));
     for (const [m, g] of feitas) {
-      if (leve) assarContato(g, contato);
+      assarContato(g, contato);
       delete g.userData.kit.P; delete g.userData.kit.N;
       PRONTAS.set(m.geometry, { geometry: g, material: materialDoKit(m.material, tabela[m.material.name], base, contato, leve) });
     }
