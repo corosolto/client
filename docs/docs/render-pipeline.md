@@ -62,6 +62,12 @@ acumulado e borrão. `?direta=0` volta à qualidade baixa antiga.
 que já traz mapa de normal ou de rugosidade fica como está. No chão de mapa urbano ele também abre poças
 (`molhado`) e quebra a repetição da textura com manchas largas (`mancha`).
 
+## Parede de costas para o rebote
+
+O volume guarda a luz em harmônicos de primeira ordem. Onde quase toda a luz vem de um lado, a face oposta dá conta
+negativa e fica preta. `verso` (em `luz-global.js`, por mapa) garante a ela uma fração da luz média do lugar; o padrão é
+zero, e nenhum outro mapa muda.
+
 ## Desligar uma peça
 
 Serve para comparar antes e depois na mesma página e para achar a culpada de um defeito.
