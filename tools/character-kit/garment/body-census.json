@@ -303,10 +303,10 @@
       "sourceKind": "character",
       "path": "public/models/characters/adjim.glb",
       "bytes": 704364,
-      "sourceSha256": "5b76d9c11736520fb6095e23cccc1757ea78f2bbd0fcc6a81530ccbaa80bb6aa",
+      "sourceSha256": "420e741f88b3acab48be74fd374407ca26ef996d6a6a4e3bed7896c1b73e0704",
       "structureSha256": "5875ed3e37b4b6c491e6810a88d8e48a9673781cacaba6c8924cfed0ae547e09",
       "familyId": "rig-5875ed3e37b4",
-      "profileId": "character:adjim@5b76d9c11736",
+      "profileId": "character:adjim@420e741f88b3",
       "skinCount": 1,
       "jointCount": 24,
       "jointNames": [
@@ -375,7 +375,7 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "9449fb1f56aea842099a45b39bdd200011e0204a5018ddcbd0d8074cfe1d4ec0",
-        "geometryFingerprintSha256": "835121267bd7bd272c31fd9c381934772d4df0211e9d8699521ab283bbb52736",
+        "geometryFingerprintSha256": "fdd68d172a81369c6e9d3e6ceb827d68eb1b171c9477d42db7e5a94080f3dba4",
         "weightsFingerprintSha256": "adda04c2d672f9659d8d265299d0c9c2c4b19942bd762f0bf5c4d691b88829e5"
       },
       "structuralStatus": "candidate",
@@ -391,10 +391,10 @@
       "sourceKind": "character",
       "path": "public/models/characters/ancap.glb",
       "bytes": 439396,
-      "sourceSha256": "bca604b0719fa36e0c23a8a762c79dce9af67aa553981a3084f4a31eca9a20c1",
+      "sourceSha256": "99c3904064d8d0758d14caf0fc1adbb1606c7297a55c749409388c4eff9521fa",
       "structureSha256": "c9ebfa9c881d992ea2e9424ae0eddaee8b179bf413e172ed5ef7b34bd65bc0ae",
       "familyId": "rig-c9ebfa9c881d",
-      "profileId": "character:ancap@bca604b0719f",
+      "profileId": "character:ancap@99c3904064d8",
       "skinCount": 1,
       "jointCount": 26,
       "jointNames": [
@@ -465,7 +465,7 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "1663d71b1cbbdae15823cec287f1cdb4fbda3f9985e367bcc46b96488f3d0e09",
-        "geometryFingerprintSha256": "27f77d1a76f772362c74b487e8602d9844b7d1b2a05f5bc1384a346e55e87847",
+        "geometryFingerprintSha256": "f2f572efc2d3e193ac1f16ebfeacdcd62e0b1d80646db748b25807a7daa5f376",
         "weightsFingerprintSha256": "b0e7c4c04bb5e3acd4904bb31b6c6388c6bb5024dd98fca81e0434e25d75db5c"
       },
       "structuralStatus": "candidate",
@@ -481,10 +481,10 @@
       "sourceKind": "character",
       "path": "public/models/characters/bandeirante.glb",
       "bytes": 1150776,
-      "sourceSha256": "f968ddb07ab256a948c6815a2d13ca241e7de4b623bda238eb7cdbf434ca4885",
+      "sourceSha256": "4041b55bbe31b79f448d253b2f8f26c497c99fbd9535d9bab00b44dcfe51a4ae",
       "structureSha256": "5875ed3e37b4b6c491e6810a88d8e48a9673781cacaba6c8924cfed0ae547e09",
       "familyId": "rig-5875ed3e37b4",
-      "profileId": "character:bandeirante@f968ddb07ab2",
+      "profileId": "character:bandeirante@4041b55bbe31",
       "skinCount": 1,
       "jointCount": 24,
       "jointNames": [
@@ -553,7 +553,7 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "a623e1c6baa215d9e35e5a1cacbd1ee1751160a10bc575ce89f210ab76e25cd2",
-        "geometryFingerprintSha256": "6e2cedbefe75e1f674e40d1b54e55743cdcce89f2d631690253a96c478f4e0ef",
+        "geometryFingerprintSha256": "4c676428f2a22a67dea341ad9655392a162dddd74dbbfaa95184300529fdb888",
         "weightsFingerprintSha256": "432d8e85303d6f2d92e88977ae3060ae98383f2fee93669067fec54da2432ec4"
       },
       "structuralStatus": "candidate",
@@ -657,10 +657,10 @@
       "sourceKind": "character",
       "path": "public/models/characters/blackmetal.glb",
       "bytes": 570368,
-      "sourceSha256": "af79de6acb490f964f7067cfb51e712ca744b46aa8bc218e0cb6063d9a28e3b3",
+      "sourceSha256": "c20af0a83db387292498048e0407e8493a9f65eb83f00df9a43fb21dd9eba31a",
       "structureSha256": "5875ed3e37b4b6c491e6810a88d8e48a9673781cacaba6c8924cfed0ae547e09",
       "familyId": "rig-5875ed3e37b4",
-      "profileId": "character:blackmetal@af79de6acb49",
+      "profileId": "character:blackmetal@c20af0a83db3",
       "skinCount": 1,
       "jointCount": 24,
       "jointNames": [
@@ -729,7 +729,7 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "4443dc2dc4e7fc3c2452946bcd5688ff80ed28dcd0b104b383649ebccdda8aae",
-        "geometryFingerprintSha256": "3b77e2a56a1d02e09e44d886b1d201e058500dfc12729fe40129b7d0e5be998c",
+        "geometryFingerprintSha256": "ff56e007d0cce358c5fdc714c13a22b0ff163ee8b43c6554fcf5e16e476670cb",
         "weightsFingerprintSha256": "11deb85437bcc0807dc83000ca8b05f9e9586508a0d21d89312a266091d278ae"
       },
       "structuralStatus": "candidate",
@@ -745,10 +745,10 @@
       "sourceKind": "character",
       "path": "public/models/characters/bombado.glb",
       "bytes": 461608,
-      "sourceSha256": "d4b4196aa5ed298ebd30df46650f40c3d93f408271bbc422cfad1417ee140647",
+      "sourceSha256": "622cf6b159ab9e3ad352db15bedc1d94d94dba1ef05fa3d34bb623dd2b0b3790",
       "structureSha256": "c9ebfa9c881d992ea2e9424ae0eddaee8b179bf413e172ed5ef7b34bd65bc0ae",
       "familyId": "rig-c9ebfa9c881d",
-      "profileId": "character:bombado@d4b4196aa5ed",
+      "profileId": "character:bombado@622cf6b159ab",
       "skinCount": 1,
       "jointCount": 26,
       "jointNames": [
@@ -819,7 +819,7 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "7713a5325128f70b66027b1fbbe4a0adfb33880a9433af2668ee01492f1f1d3d",
-        "geometryFingerprintSha256": "99ced445e42c3dee87f18f849f081cc1718cbd43ad42009688b69a96c9acdc4b",
+        "geometryFingerprintSha256": "9fc8a242d1ff9a4674d0bd69bb545fb00cded2a3703a141c31ad00faed9fb60d",
         "weightsFingerprintSha256": "7b9486d7304b6c67044ac97a93d323fd23563b28a4845491cb0bb740e06d72eb"
       },
       "structuralStatus": "candidate",
@@ -835,10 +835,10 @@
       "sourceKind": "character",
       "path": "public/models/characters/bonzo.glb",
       "bytes": 481052,
-      "sourceSha256": "65a00009271c63133f0f2120aa7da01f57abff0c64c3a165c41624ea89ce67ba",
+      "sourceSha256": "3c8091f731320a6eb9ddf8c84df2e1ce5d04baa8c7e97c16b87e731fb6309b25",
       "structureSha256": "5875ed3e37b4b6c491e6810a88d8e48a9673781cacaba6c8924cfed0ae547e09",
       "familyId": "rig-5875ed3e37b4",
-      "profileId": "character:bonzo@65a00009271c",
+      "profileId": "character:bonzo@3c8091f73132",
       "skinCount": 1,
       "jointCount": 24,
       "jointNames": [
@@ -907,7 +907,7 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "112b695e5f8253fa87d148ac918e805b7cca9b9590ec2b9b85bec4f293172558",
-        "geometryFingerprintSha256": "aebd279434ce1722c81ec21826cbdddf7214b6783cd83c2e1ff024e3c119dd37",
+        "geometryFingerprintSha256": "045aaf8f50abe4a3d56e18c45c2ff7d1003788911f7041a013cc4a682044f8f9",
         "weightsFingerprintSha256": "8d1989821368fa4965a250c5f58c20823f096d203c854c754409af1e883a4c66"
       },
       "structuralStatus": "candidate",
@@ -923,10 +923,10 @@
       "sourceKind": "character",
       "path": "public/models/characters/boto.glb",
       "bytes": 520152,
-      "sourceSha256": "aa8d0937a4a32457cfc6c91d72c5ffc0e33d03fb5569c50a1e829eecd0de3094",
+      "sourceSha256": "ae0e95ada8b7690398a3427b60b7576d7035d3ad69e353dfe905a23e3dcb54f4",
       "structureSha256": "5875ed3e37b4b6c491e6810a88d8e48a9673781cacaba6c8924cfed0ae547e09",
       "familyId": "rig-5875ed3e37b4",
-      "profileId": "character:boto@aa8d0937a4a3",
+      "profileId": "character:boto@ae0e95ada8b7",
       "skinCount": 1,
       "jointCount": 24,
       "jointNames": [
@@ -995,7 +995,7 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "5d71ba3ebf3e93487fe14893680264d1d9787f6f4418581f5295284db9253086",
-        "geometryFingerprintSha256": "e8ae7b25f21594551a0104e818320e8435188bc37ebcf59fb1bdfe3aeab7b7bb",
+        "geometryFingerprintSha256": "073c2185a7c50a7bb91f09a49be0b43376932564a03726e32d323f9d91171861",
         "weightsFingerprintSha256": "d1f860de1f33790b27c6a82e5ff25e40de388e648ffe04d1350b66ee5aa9a4b0"
       },
       "structuralStatus": "candidate",
@@ -1011,10 +1011,10 @@
       "sourceKind": "character",
       "path": "public/models/characters/cadequinha.glb",
       "bytes": 798420,
-      "sourceSha256": "1d062d32cb525e32e27c56dd1dad68466b41983a591b53e42542d6046d81c2d3",
+      "sourceSha256": "854518d4f7f452224026e63ea2e2f629c53a12fef314b1e262e3f46029b24863",
       "structureSha256": "5875ed3e37b4b6c491e6810a88d8e48a9673781cacaba6c8924cfed0ae547e09",
       "familyId": "rig-5875ed3e37b4",
-      "profileId": "character:cadequinha@1d062d32cb52",
+      "profileId": "character:cadequinha@854518d4f7f4",
       "skinCount": 1,
       "jointCount": 24,
       "jointNames": [
@@ -1083,7 +1083,7 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "218e05f8b156f9f4d6bcd340125986e588cc6275962b0c210505401628ae8542",
-        "geometryFingerprintSha256": "9276c94c2ec24ca9ce6d9eed755e0221323060c0399d92e9473cba143c1c0175",
+        "geometryFingerprintSha256": "aef66f15bf322045fbb369ae52c898132dbbfb5fc70d4d75f2f1068db15234d4",
         "weightsFingerprintSha256": "faab158af2e77e8fcec97b77ea5bd0026f3f145b55efd8db8c3afa32098ef8f9"
       },
       "structuralStatus": "candidate",
@@ -1099,10 +1099,10 @@
       "sourceKind": "character",
       "path": "public/models/characters/caipora.glb",
       "bytes": 6073544,
-      "sourceSha256": "c946867988c416e43930e9f60772e0b7de9bd6733f112f6d2b92f9cab3f30fd7",
+      "sourceSha256": "25b0b54535ba4875fbb677f3865d68cabf6648e1dd5eb8910e5884b6388df642",
       "structureSha256": "c9ebfa9c881d992ea2e9424ae0eddaee8b179bf413e172ed5ef7b34bd65bc0ae",
       "familyId": "rig-c9ebfa9c881d",
-      "profileId": "character:caipora@c946867988c4",
+      "profileId": "character:caipora@25b0b54535ba",
       "skinCount": 1,
       "jointCount": 26,
       "jointNames": [
@@ -1173,7 +1173,7 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "327a14a6e0d3956354690ac58cdbda1f6ba3d92db1c1a5205a174469b6a56881",
-        "geometryFingerprintSha256": "631448922c219800d3a711c203170d94a7fc224d9eefd30a25dde4b705c5c9dd",
+        "geometryFingerprintSha256": "cadf81dd97d88405353f8c1fb50a50c3ebe33b03391909ae31901b1c869bc5dd",
         "weightsFingerprintSha256": "d985c2f9627c69daca4c5ba5c0f4ab0fc2feff5ee93eb2edd3db328c966969c8"
       },
       "structuralStatus": "candidate",
@@ -1277,10 +1277,10 @@
       "sourceKind": "character",
       "path": "public/models/characters/caminhoneiro.glb",
       "bytes": 537584,
-      "sourceSha256": "19df82a2ec7758f0c0a1c0743a65deb3fb275f9352b38c4f527f26cae1c13358",
+      "sourceSha256": "0e7646197d2ed985fb6025ef6bd5a6d23c20e7d328d72162cdc68508d0846f88",
       "structureSha256": "c9ebfa9c881d992ea2e9424ae0eddaee8b179bf413e172ed5ef7b34bd65bc0ae",
       "familyId": "rig-c9ebfa9c881d",
-      "profileId": "character:caminhoneiro@19df82a2ec77",
+      "profileId": "character:caminhoneiro@0e7646197d2e",
       "skinCount": 1,
       "jointCount": 26,
       "jointNames": [
@@ -1351,7 +1351,7 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "055505b7cc969c7921f0fe2b90414bd70c6f6ffceec06c853fb821184cdce5a1",
-        "geometryFingerprintSha256": "4d3b159d1006fb14a0ed09fe883b2d965f0c264545823c484ff563dff3c685a6",
+        "geometryFingerprintSha256": "450c0e5b8c216afcb0da5f34219ff29844d8184ae32ab093a696ec04ac9aa350",
         "weightsFingerprintSha256": "84b6b197d075d9e53ffd6dc1c113866b1e23190eb73eeb2c901cdd75c4ad4670"
       },
       "structuralStatus": "candidate",
@@ -1367,10 +1367,10 @@
       "sourceKind": "character",
       "path": "public/models/characters/canarinho.glb",
       "bytes": 484964,
-      "sourceSha256": "ae53ff9beded899f4845f3c39f491373a80a5694a69130fcff5c5ad0404e73be",
+      "sourceSha256": "f64ee4acb7d766ad00aa2ccfa950e5953f8fe2ffa73f79745767a886a69d8237",
       "structureSha256": "5875ed3e37b4b6c491e6810a88d8e48a9673781cacaba6c8924cfed0ae547e09",
       "familyId": "rig-5875ed3e37b4",
-      "profileId": "character:canarinho@ae53ff9beded",
+      "profileId": "character:canarinho@f64ee4acb7d7",
       "skinCount": 1,
       "jointCount": 24,
       "jointNames": [
@@ -1439,7 +1439,7 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "50445616bceb54bcc4e72a2663814a557b68b1ce5d4335b1b26fee609383106d",
-        "geometryFingerprintSha256": "a2f1996c1342b5055555550a28f86db112490dbb9491997efc3d8f807ce36444",
+        "geometryFingerprintSha256": "49aaed3e28fa02523679a3bc258eb0da7327c48ff0a9a3e51dd25cc5f4b81eb0",
         "weightsFingerprintSha256": "2d8bf70e0820704baa027d5bba6ce215bb685f19d07312bbb0ac1a9a5956505b"
       },
       "structuralStatus": "candidate",
@@ -1543,10 +1543,10 @@
       "sourceKind": "character",
       "path": "public/models/characters/chave.glb",
       "bytes": 537444,
-      "sourceSha256": "10f1ccfcdbcaba830568707e618ac17b107993ac70d9e22f8504f2ed51cd3d48",
+      "sourceSha256": "f1b06dafd5fd7834a6d5c1e4e58e0253f3c8b8414973d7487fad6d26709028ef",
       "structureSha256": "5875ed3e37b4b6c491e6810a88d8e48a9673781cacaba6c8924cfed0ae547e09",
       "familyId": "rig-5875ed3e37b4",
-      "profileId": "character:chave@10f1ccfcdbca",
+      "profileId": "character:chave@f1b06dafd5fd",
       "skinCount": 1,
       "jointCount": 24,
       "jointNames": [
@@ -1615,7 +1615,7 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "2d9c224caa30b1557eab689c0d1f4c3cbec21e51beebf2d2512a045cd2cbfe73",
-        "geometryFingerprintSha256": "21bda0c7de2f53bdb2973d234ad2f5a88bbc6ef2e851108a44f3cb87206ebc39",
+        "geometryFingerprintSha256": "1f9f1c436f7de892bfa454aa9945743c674aac00fe7011ac5d6a8bca0f0b07be",
         "weightsFingerprintSha256": "9d5016c13af1d52330417f24a96b6bb51d296ce2c71981e74fadf9d5c8f0d00c"
       },
       "structuralStatus": "candidate",
@@ -1631,10 +1631,10 @@
       "sourceKind": "character",
       "path": "public/models/characters/clubber.glb",
       "bytes": 597044,
-      "sourceSha256": "d22a08d12c24d568f72d271ca7a4f0f45bcda6f23264385664a69d768670bad3",
+      "sourceSha256": "a54228b11c7ef645b4326a00bc43fd98723e15d494be35715f70cef8e4665a5e",
       "structureSha256": "5875ed3e37b4b6c491e6810a88d8e48a9673781cacaba6c8924cfed0ae547e09",
       "familyId": "rig-5875ed3e37b4",
-      "profileId": "character:clubber@d22a08d12c24",
+      "profileId": "character:clubber@a54228b11c7e",
       "skinCount": 1,
       "jointCount": 24,
       "jointNames": [
@@ -1703,7 +1703,7 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "cbfee9879bbee1875066d9b6e62084cd517cefd14c35d05598a7e5159c6f7156",
-        "geometryFingerprintSha256": "f36c6d2584e27c56304495bb89939f981a3a498c4cc35a3b1acd96af1093aa26",
+        "geometryFingerprintSha256": "7f95e1cfe623b25070a8b147884dadc853c334c83cebfe4d96e06d97ad0e75d3",
         "weightsFingerprintSha256": "6aaa8b0bd36b8cea534d576216f409d210a5dc1042ee2620a3e06590cfccda91"
       },
       "structuralStatus": "candidate",
@@ -1719,10 +1719,10 @@
       "sourceKind": "character",
       "path": "public/models/characters/coach.glb",
       "bytes": 549160,
-      "sourceSha256": "66fed26352db3db08d54b4cfebc447fb9bed862e399babce8b219a473934fae9",
+      "sourceSha256": "e7ac2118d808a69a1a84892704b4319edccbe35e3e0fd370cd30152ec668b654",
       "structureSha256": "5875ed3e37b4b6c491e6810a88d8e48a9673781cacaba6c8924cfed0ae547e09",
       "familyId": "rig-5875ed3e37b4",
-      "profileId": "character:coach@66fed26352db",
+      "profileId": "character:coach@e7ac2118d808",
       "skinCount": 1,
       "jointCount": 24,
       "jointNames": [
@@ -1791,7 +1791,7 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "0411be2ce0fe268772c606ce226e80571142071261dbdf539733a95714fb5b0b",
-        "geometryFingerprintSha256": "03453d0df48251789f50d24bc22233e52b6f600164f58f765d789cceda82ec56",
+        "geometryFingerprintSha256": "fc5d7063834dc9dacfb59d936901acdaa43bd4394aa20fb87dc1b02bbfd14879",
         "weightsFingerprintSha256": "1e0c7b9a3e07804b984b67243f590a0b926aa26e8b8bccf5372eb35b8777fa3e"
       },
       "structuralStatus": "candidate",
@@ -1807,10 +1807,10 @@
       "sourceKind": "character",
       "path": "public/models/characters/criarj.glb",
       "bytes": 574444,
-      "sourceSha256": "f9b56a080b5e307ec4b0b2a3718ecfe72e5e7bb79698d433107d9ffca590bef8",
+      "sourceSha256": "0d239dda63f85cb70c43aa307d73c6474139d8fe3a0104c75b48e74e3f4b2172",
       "structureSha256": "5875ed3e37b4b6c491e6810a88d8e48a9673781cacaba6c8924cfed0ae547e09",
       "familyId": "rig-5875ed3e37b4",
-      "profileId": "character:criarj@f9b56a080b5e",
+      "profileId": "character:criarj@0d239dda63f8",
       "skinCount": 1,
       "jointCount": 24,
       "jointNames": [
@@ -1879,7 +1879,7 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "7b5cabc5fddbea458bae8c709fbc12c8aedb839751dd2717cc7179419e4abe68",
-        "geometryFingerprintSha256": "c8b529d58c1879132669b4ba976e01da7afc18e7d6169f33fb83e0a86eb88330",
+        "geometryFingerprintSha256": "fe26c02e53aac35c59feaf6ad5d550f4aab02396ce352b68579d23805c78c186",
         "weightsFingerprintSha256": "bb60c9b4a65b68e09bd9230a9a73dc4f7ee3d0f317a8a949f9c0e93f213b72a2"
       },
       "structuralStatus": "candidate",
@@ -1985,10 +1985,10 @@
       "sourceKind": "character",
       "path": "public/models/characters/curupira.glb",
       "bytes": 384476,
-      "sourceSha256": "43e554c6aa08dee54f9e2d3e15bd88ab1d3a8ef1a20a8c91971b66ffbb198afc",
+      "sourceSha256": "dd5749901870531778c22398bcca9ef53d3ef47985f9c71834b4d2a4096b5272",
       "structureSha256": "5875ed3e37b4b6c491e6810a88d8e48a9673781cacaba6c8924cfed0ae547e09",
       "familyId": "rig-5875ed3e37b4",
-      "profileId": "character:curupira@43e554c6aa08",
+      "profileId": "character:curupira@dd5749901870",
       "skinCount": 1,
       "jointCount": 24,
       "jointNames": [
@@ -2057,7 +2057,7 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "27dd9afb314c39e2e0c225477787c4b86d38787fe6226c9586828680a82690dd",
-        "geometryFingerprintSha256": "41595817ac019604d4220e9a410f2fce5b750045442941ff6e84c5a2bb37a1de",
+        "geometryFingerprintSha256": "0f4da9a9a31a09f1f9841e2595a32f14115a521d895f7dfd7ab3bbfd72ff3500",
         "weightsFingerprintSha256": "7702bac78042192d170d5b61aa9ba89edb00af1d785cc82cdc2c13ea81666fc1"
       },
       "structuralStatus": "candidate",
@@ -2429,10 +2429,10 @@
       "sourceKind": "character",
       "path": "public/models/characters/dollynho.glb",
       "bytes": 268032,
-      "sourceSha256": "15c579883e2918ef243de278a1216323d4fa323708f23dfd3c78aceedfe06549",
+      "sourceSha256": "3d2e8f98f00234fb972caf9a96cabd895bcc347110864037e8adedf537702fae",
       "structureSha256": "5875ed3e37b4b6c491e6810a88d8e48a9673781cacaba6c8924cfed0ae547e09",
       "familyId": "rig-5875ed3e37b4",
-      "profileId": "character:dollynho@15c579883e29",
+      "profileId": "character:dollynho@3d2e8f98f002",
       "skinCount": 1,
       "jointCount": 24,
       "jointNames": [
@@ -2501,7 +2501,7 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "8fe51b6c9630a3414301dde88f2d010f990959f7f334b4fdb8d922be17b9d85a",
-        "geometryFingerprintSha256": "65dbe7c6ff061322882ee75bb578f672f38e2c88abd1deb4b85bf71d2c5089be",
+        "geometryFingerprintSha256": "e737e01a154a11b82a8699d4defe2a2aca99538ef373bd9740ad02452e155ba8",
         "weightsFingerprintSha256": "8786a092a06f446dc384ccc9b7e5853bbfe4afabb743a92dfc746e9b32f01dc4"
       },
       "structuralStatus": "candidate",
@@ -2517,10 +2517,10 @@
       "sourceKind": "character",
       "path": "public/models/characters/doutora.glb",
       "bytes": 501552,
-      "sourceSha256": "eaafe1c0a7e4d0963940555e56ea1a3f2688c8cffeaf1dd4d917e11b34a41efe",
+      "sourceSha256": "5c34b56fcc0c067d3c6033d4b4c6be190b5bf423bbb2a1e4f79628cc2ffc3530",
       "structureSha256": "c9ebfa9c881d992ea2e9424ae0eddaee8b179bf413e172ed5ef7b34bd65bc0ae",
       "familyId": "rig-c9ebfa9c881d",
-      "profileId": "character:doutora@eaafe1c0a7e4",
+      "profileId": "character:doutora@5c34b56fcc0c",
       "skinCount": 1,
       "jointCount": 26,
       "jointNames": [
@@ -2591,7 +2591,7 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "e335a19cdebe81b98f437d0be7644f987a288ec069968e29a953b8c05a7a03ef",
-        "geometryFingerprintSha256": "ccf46538991d8f59fe625f199df1e85f3fb8e89862b48537fd44e0a875669364",
+        "geometryFingerprintSha256": "7dfe6f06c7c04f26a8b56e4ec1096f2860b2b9478077807f3e2dbcad92fa36b5",
         "weightsFingerprintSha256": "72278c19bd9c520232a61fb2922d2807e40b1c21c9989e40082b3c2352ad8286"
       },
       "structuralStatus": "candidate",
@@ -2607,10 +2607,10 @@
       "sourceKind": "character",
       "path": "public/models/characters/emo.glb",
       "bytes": 486672,
-      "sourceSha256": "00babbe22acbf528e4d1a7cd5e60461ed4f0ac1727a09f88fa21c84c5e858bda",
+      "sourceSha256": "5c51c2be2826f515f1d205464a1d8c29da3888c5ec6071818dc946d3fcfb42e9",
       "structureSha256": "5875ed3e37b4b6c491e6810a88d8e48a9673781cacaba6c8924cfed0ae547e09",
       "familyId": "rig-5875ed3e37b4",
-      "profileId": "character:emo@00babbe22acb",
+      "profileId": "character:emo@5c51c2be2826",
       "skinCount": 1,
       "jointCount": 24,
       "jointNames": [
@@ -2679,7 +2679,7 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "01e1e96a383fcffa6cfd333571563d57495b1bdaa06d6cb73f17b2e07bfda922",
-        "geometryFingerprintSha256": "f8746e4c1c6c8af3710f7fb2718704171ee6f627e0d8402e5147c0252f981c09",
+        "geometryFingerprintSha256": "e4b2e029d85009dd383db620645cb27e27c55c93d3aef341de5789ee2cf844a7",
         "weightsFingerprintSha256": "804f50711d3030d881d29fa8ea725274a7a2d6d7975883398624932d183f658f"
       },
       "structuralStatus": "candidate",
@@ -2695,10 +2695,10 @@
       "sourceKind": "character",
       "path": "public/models/characters/esbirro.glb",
       "bytes": 399772,
-      "sourceSha256": "574653fa2a5d2e5f96d40cfa2cad91d0eb1b100172347a76118649c47e8d79f1",
+      "sourceSha256": "f3f6862bded6c43e551c2b9c1b943a12831be4155497a4400eecc725b5b66136",
       "structureSha256": "5875ed3e37b4b6c491e6810a88d8e48a9673781cacaba6c8924cfed0ae547e09",
       "familyId": "rig-5875ed3e37b4",
-      "profileId": "character:esbirro@574653fa2a5d",
+      "profileId": "character:esbirro@f3f6862bded6",
       "skinCount": 1,
       "jointCount": 24,
       "jointNames": [
@@ -2767,7 +2767,7 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "62403ffd2ae67d64934e85456c26366c19818d3e5c62bee88a919ee944cd8389",
-        "geometryFingerprintSha256": "fef47f15589daeeab057c7377e195c7e3b64d9c7d71a1e8aa02e9c9c0faa5533",
+        "geometryFingerprintSha256": "8def300363880a7525aaf4836be549ff153eb4c14be2d2e5d205512ba75c072b",
         "weightsFingerprintSha256": "bbd6199ff3d2bb3e671feb6e954a15d32048ac93e85a6d045b3aaeed4f2040e0"
       },
       "structuralStatus": "candidate",
@@ -2783,10 +2783,10 @@
       "sourceKind": "character",
       "path": "public/models/characters/esquerdomacho.glb",
       "bytes": 527996,
-      "sourceSha256": "5a615784b38b71cd3b2557f8baa7440ad7b972ad6d8dc1f3dddd75a4cee9afe2",
+      "sourceSha256": "07697bcbc33db9cf31fcbfe25543014c2f64cfb5bb26345213220a1b28c0c695",
       "structureSha256": "c9ebfa9c881d992ea2e9424ae0eddaee8b179bf413e172ed5ef7b34bd65bc0ae",
       "familyId": "rig-c9ebfa9c881d",
-      "profileId": "character:esquerdomacho@5a615784b38b",
+      "profileId": "character:esquerdomacho@07697bcbc33d",
       "skinCount": 1,
       "jointCount": 26,
       "jointNames": [
@@ -2857,7 +2857,7 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "aa09e0bd83908362ab81edc221caa72e41631cd3bd9fe3980f8da1173543d2aa",
-        "geometryFingerprintSha256": "d18f1594d93062bbb4f51a3c0ca22c2b314395050f2a94c901328f97a481a8ad",
+        "geometryFingerprintSha256": "9dbde7888e49b0e5b1afc1442fb3a0a8e53f1e6272ac64be51832f398ae9d631",
         "weightsFingerprintSha256": "b5d062525acb05165246d93a10947c0f48fd1ab25c3aded2a933cae182a442eb"
       },
       "structuralStatus": "candidate",
@@ -2873,10 +2873,10 @@
       "sourceKind": "character",
       "path": "public/models/characters/et.glb",
       "bytes": 276464,
-      "sourceSha256": "342a10adce06574055c9c169bedbb159e6170c1783f99140c145a3adc4b36cd2",
+      "sourceSha256": "237f5460d825f512cfcb32bb4d0cdce3875a39c313ba98c08ede2e7a8212f782",
       "structureSha256": "c9ebfa9c881d992ea2e9424ae0eddaee8b179bf413e172ed5ef7b34bd65bc0ae",
       "familyId": "rig-c9ebfa9c881d",
-      "profileId": "character:et@342a10adce06",
+      "profileId": "character:et@237f5460d825",
       "skinCount": 1,
       "jointCount": 26,
       "jointNames": [
@@ -2947,7 +2947,7 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "5b5f06233e955f9e074f719e040e787c97a929eee0e692b18c06603643150531",
-        "geometryFingerprintSha256": "acd050ab87584710e06b95599e0869250668867a8adde750e9d55b210da0b339",
+        "geometryFingerprintSha256": "c9e427a2ece452f8cbd7f878d10b0abc6ada4b1e6ce4a1e5004f25f22a1561a4",
         "weightsFingerprintSha256": "8589c7c6ad527e7192148d3e1e17c97cd505c2f0423ddabb3200de1d4db05784"
       },
       "structuralStatus": "candidate",
@@ -2963,10 +2963,10 @@
       "sourceKind": "character",
       "path": "public/models/characters/farialimer.glb",
       "bytes": 492364,
-      "sourceSha256": "b68b3fe3e4a1de08a712925543ed1dfdc35f70dfef58666c0c9da36b6be61b26",
+      "sourceSha256": "6e591e9339dc3fac1c5a951d9fb89da0f9319e4724e6e93381a0d44e692a375b",
       "structureSha256": "c9ebfa9c881d992ea2e9424ae0eddaee8b179bf413e172ed5ef7b34bd65bc0ae",
       "familyId": "rig-c9ebfa9c881d",
-      "profileId": "character:farialimer@b68b3fe3e4a1",
+      "profileId": "character:farialimer@6e591e9339dc",
       "skinCount": 1,
       "jointCount": 26,
       "jointNames": [
@@ -3037,7 +3037,7 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "a4584c3c1afed84d0d79a046c5b9c2708e308a591a63b55be9474fe677df486f",
-        "geometryFingerprintSha256": "9644d892cf4871a4c87ebac537c384b29c217d3c4a0adde8271cc4ba23874b55",
+        "geometryFingerprintSha256": "314851879abe640559a1a84510296181fa906931f4aae0ac5971f674b998ccf3",
         "weightsFingerprintSha256": "9fa47437a591baaea29603ffcb3a7a09a237973d38ce4bd05a59d44b401849b6"
       },
       "structuralStatus": "candidate",
@@ -3053,10 +3053,10 @@
       "sourceKind": "character",
       "path": "public/models/characters/fluxo.glb",
       "bytes": 609268,
-      "sourceSha256": "644d6ae0dcf645b4cda6fe724e28f7125ef79ae4869073a7d13122cc83941cda",
+      "sourceSha256": "7a8ccbf49194e5e775d8ee4d7682796e26cc0811c66162bf2d7b2dcf9270cfd7",
       "structureSha256": "5875ed3e37b4b6c491e6810a88d8e48a9673781cacaba6c8924cfed0ae547e09",
       "familyId": "rig-5875ed3e37b4",
-      "profileId": "character:fluxo@644d6ae0dcf6",
+      "profileId": "character:fluxo@7a8ccbf49194",
       "skinCount": 1,
       "jointCount": 24,
       "jointNames": [
@@ -3125,7 +3125,7 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "f6784a862acdded0b28a4fd45607d45bd6e1f24b1b16c5addedafcf76565bf30",
-        "geometryFingerprintSha256": "ccf5086346d0f6807cdcc6f9ff665c0aa95186f0b7fd71a29cbea064e486420c",
+        "geometryFingerprintSha256": "b155cdca0c6e2c94bb208bd1b74a6d8a9ca7bbe6cfdd2c0304e7ff03ec1994e0",
         "weightsFingerprintSha256": "32465f4d2d26b5733cc49bfc728102dd9836c80ab120fed0250b16aa5d34df4a"
       },
       "structuralStatus": "candidate",
@@ -3229,10 +3229,10 @@
       "sourceKind": "character",
       "path": "public/models/characters/funkraiz.glb",
       "bytes": 549012,
-      "sourceSha256": "d21dd7157b429cdf090e12e7507065ba95a197076fb57624071100068533fede",
+      "sourceSha256": "fb7fab0f71d2cebb9d3e0cfee08ba73838a0568c568ccddd72f763865bac613c",
       "structureSha256": "5875ed3e37b4b6c491e6810a88d8e48a9673781cacaba6c8924cfed0ae547e09",
       "familyId": "rig-5875ed3e37b4",
-      "profileId": "character:funkraiz@d21dd7157b42",
+      "profileId": "character:funkraiz@fb7fab0f71d2",
       "skinCount": 1,
       "jointCount": 24,
       "jointNames": [
@@ -3301,7 +3301,7 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "d0555a9b53c477555afb709b69533771ef9304f787ad4fa5615566c84370e96a",
-        "geometryFingerprintSha256": "6ccd1f2ee13c1f2b239afea0ab7031358a7cc97adb586ec7be0655796c59a979",
+        "geometryFingerprintSha256": "7ad9ee1a473a6b5a4d64c017dc4f61777252fdb1a12e839100435162e5374b42",
         "weightsFingerprintSha256": "da384688fadbf797141ef03c7068ae7dc38d0f485c2ecd5bcbd056f2c78d291b"
       },
       "structuralStatus": "candidate",
@@ -3405,10 +3405,10 @@
       "sourceKind": "character",
       "path": "public/models/characters/gotinha.glb",
       "bytes": 246648,
-      "sourceSha256": "941b812cad28ccac2cd25024292ad6f87efa1c2dcafecc694aa052209c603253",
+      "sourceSha256": "e13d58e3fc18d8f75a154b2fd0726c79e13b95d4c6dcd3a79d297468e8a77264",
       "structureSha256": "c9ebfa9c881d992ea2e9424ae0eddaee8b179bf413e172ed5ef7b34bd65bc0ae",
       "familyId": "rig-c9ebfa9c881d",
-      "profileId": "character:gotinha@941b812cad28",
+      "profileId": "character:gotinha@e13d58e3fc18",
       "skinCount": 1,
       "jointCount": 26,
       "jointNames": [
@@ -3479,7 +3479,7 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "ae20c72394207402725b2b100844927501b4da673195a636d1576f44eeae98b4",
-        "geometryFingerprintSha256": "3d9b967e9336776ccbf4517030b003f0820aabf29e651ecc2f8464615ed36e8c",
+        "geometryFingerprintSha256": "a2b65e443a853d548576b581f13ab2fa696adeb488ff09865fbcdca63a66c587",
         "weightsFingerprintSha256": "e614d5a3a5a8bc19fa13ad2f3315ba7d11b1cb7b22ee02c9505ce9284838b980"
       },
       "structuralStatus": "candidate",
@@ -3495,10 +3495,10 @@
       "sourceKind": "character",
       "path": "public/models/characters/hipster.glb",
       "bytes": 463120,
-      "sourceSha256": "e954d312d355379ee3a4dcf18c36e99862bbb096dbef4ca1a607564f5bd8f5d2",
+      "sourceSha256": "429fafba5cef8390fa7120e7c33fb9625af27f61a762ce390af83b4d343a8597",
       "structureSha256": "c9ebfa9c881d992ea2e9424ae0eddaee8b179bf413e172ed5ef7b34bd65bc0ae",
       "familyId": "rig-c9ebfa9c881d",
-      "profileId": "character:hipster@e954d312d355",
+      "profileId": "character:hipster@429fafba5cef",
       "skinCount": 1,
       "jointCount": 26,
       "jointNames": [
@@ -3569,7 +3569,7 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "608d8cca517119a2f0acfd3f7d3c837cc9d1f0da64480c1d588ab9e2b6e596d2",
-        "geometryFingerprintSha256": "69afa81fe08e6f9c20de6aaa23659cc24815775fbef292b6bc455e68d03cff43",
+        "geometryFingerprintSha256": "11af632a04e6cfbd4ae92366c6dbcb0a040452eac5265a1f1323526066ae9506",
         "weightsFingerprintSha256": "c8eb1bebf3d3f5a9ec96cd7ff43fb4f1591d848abff1ccb775320d0dcdda7808"
       },
       "structuralStatus": "candidate",
@@ -3585,10 +3585,10 @@
       "sourceKind": "character",
       "path": "public/models/characters/jozo.glb",
       "bytes": 606288,
-      "sourceSha256": "6e7609f191624759e4b2fffc6e545bc30e045ae2b2cdc482eacfb66771701913",
+      "sourceSha256": "408926a788bf167a024dc7fa3b1512d11f8d2d853022f9989b5b4bb9f0936e05",
       "structureSha256": "5875ed3e37b4b6c491e6810a88d8e48a9673781cacaba6c8924cfed0ae547e09",
       "familyId": "rig-5875ed3e37b4",
-      "profileId": "character:jozo@6e7609f19162",
+      "profileId": "character:jozo@408926a788bf",
       "skinCount": 1,
       "jointCount": 24,
       "jointNames": [
@@ -3657,7 +3657,7 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "c88505ea4728eb68c99f45bd2535da362e4e98fda8517b1b817ea99b9f1f5dc5",
-        "geometryFingerprintSha256": "683dc81ba157241e925c12e701448726ea7b5fd2e5e2c2f605f7b1e9c9274267",
+        "geometryFingerprintSha256": "478461a485e6c424b97ee7b503e54d38f244b69f9c326ba801651c0e6b57380f",
         "weightsFingerprintSha256": "1d6843fc276555b021bc2374dff6759e3e13ddb4e901f577041fdd4a879c4c7a"
       },
       "structuralStatus": "candidate",
@@ -3849,10 +3849,10 @@
       "sourceKind": "character",
       "path": "public/models/characters/lampiao.glb",
       "bytes": 5191784,
-      "sourceSha256": "d32764d5254aa221951d0ea37f013d2a32f07f925a5aeaec8907ee6ed032a129",
+      "sourceSha256": "e659e343f43241f74740e8aaa45061ab6541bd96f06411f88fe04c30e570cdb5",
       "structureSha256": "c9ebfa9c881d992ea2e9424ae0eddaee8b179bf413e172ed5ef7b34bd65bc0ae",
       "familyId": "rig-c9ebfa9c881d",
-      "profileId": "character:lampiao@d32764d5254a",
+      "profileId": "character:lampiao@e659e343f432",
       "skinCount": 1,
       "jointCount": 26,
       "jointNames": [
@@ -4027,10 +4027,10 @@
       "sourceKind": "character",
       "path": "public/models/characters/lobisomem.glb",
       "bytes": 2755204,
-      "sourceSha256": "6b3839025c194b1418c71c7ddb68a9a9afe59794d50d49c4409197edf6f0093d",
+      "sourceSha256": "50d6d73d34ea1e2df576c1cc7102dba3c112b9a37525b3a20676074fdbad5764",
       "structureSha256": "c9ebfa9c881d992ea2e9424ae0eddaee8b179bf413e172ed5ef7b34bd65bc0ae",
       "familyId": "rig-c9ebfa9c881d",
-      "profileId": "character:lobisomem@6b3839025c19",
+      "profileId": "character:lobisomem@50d6d73d34ea",
       "skinCount": 1,
       "jointCount": 26,
       "jointNames": [
@@ -4101,7 +4101,7 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "52e48e14ebc60aa3971f862e8d11a6c8f836e1deb02999606a98a797f72ddf9d",
-        "geometryFingerprintSha256": "450c81bfddd0593ca1953fec1b719eae6c9cccea1279fd658d5b2d2afc17e67d",
+        "geometryFingerprintSha256": "63fe340fb277f68fde2c3c7d4a7781d05990d276b977f0d92add48ea8abfff76",
         "weightsFingerprintSha256": "39917f27c776a3b041066516409aebdfd0f5c543f4cd95ee13c6b9eaabf4f089"
       },
       "structuralStatus": "candidate",
@@ -4117,10 +4117,10 @@
       "sourceKind": "character",
       "path": "public/models/characters/mandrake.glb",
       "bytes": 588816,
-      "sourceSha256": "69a63fdf46959b734e8b1973fcc489739c6ab466d2890bf7f6e6f3326bf0e7a2",
+      "sourceSha256": "6b7950aeebdf895a50151dbef94919e690087ffbc8e70c9b8e5518fc16c387b5",
       "structureSha256": "5875ed3e37b4b6c491e6810a88d8e48a9673781cacaba6c8924cfed0ae547e09",
       "familyId": "rig-5875ed3e37b4",
-      "profileId": "character:mandrake@69a63fdf4695",
+      "profileId": "character:mandrake@6b7950aeebdf",
       "skinCount": 1,
       "jointCount": 24,
       "jointNames": [
@@ -4189,7 +4189,7 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "bf4185750422b38ab1029301679a51561fbaa18a7201d190fec82737d1c6a5d9",
-        "geometryFingerprintSha256": "c70afff5092ec8bc614152c9ee80ac23b1bafe79bb796d92a88f96f9284901af",
+        "geometryFingerprintSha256": "d4c578e933961dc56d18eb2ee0857269f0df1ea5469b50604e1ac4e5bf6f4089",
         "weightsFingerprintSha256": "c79b9dadc054a9206c6f7e8a869fd8c54f4cf8cdfa91bdfa4f09877e5ce4ee5b"
       },
       "structuralStatus": "candidate",
@@ -4205,10 +4205,10 @@
       "sourceKind": "character",
       "path": "public/models/characters/mariabonita.glb",
       "bytes": 711004,
-      "sourceSha256": "96aa7ef6278dce4d8b11a5d58ab8d9f0c6d0b835b9ab3ab530d5bd1bbeea0048",
+      "sourceSha256": "2c3718cbf9c466867622ee08cb4f7cfe471e25bfe9703ce4903ceadf2864ae5c",
       "structureSha256": "5875ed3e37b4b6c491e6810a88d8e48a9673781cacaba6c8924cfed0ae547e09",
       "familyId": "rig-5875ed3e37b4",
-      "profileId": "character:mariabonita@96aa7ef6278d",
+      "profileId": "character:mariabonita@2c3718cbf9c4",
       "skinCount": 1,
       "jointCount": 24,
       "jointNames": [
@@ -4381,10 +4381,10 @@
       "sourceKind": "character",
       "path": "public/models/characters/metaleiro.glb",
       "bytes": 610868,
-      "sourceSha256": "f424e96d8c2f6b4d00c4c16ddd3178bc1fa639312a7ecbafa442ab0817dc56fc",
+      "sourceSha256": "1edd65747b7b52ae944edcf3ebde8e43d7fa594ce437d13df298bdf8560e7521",
       "structureSha256": "5875ed3e37b4b6c491e6810a88d8e48a9673781cacaba6c8924cfed0ae547e09",
       "familyId": "rig-5875ed3e37b4",
-      "profileId": "character:metaleiro@f424e96d8c2f",
+      "profileId": "character:metaleiro@1edd65747b7b",
       "skinCount": 1,
       "jointCount": 24,
       "jointNames": [
@@ -4453,7 +4453,7 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "56e5b4c1568963d9dc89eb293a612d3df53619242ce77e84f2b416a31e19f8c0",
-        "geometryFingerprintSha256": "441b7e39fc226eab509b24f0807e24820b5d978bd3ec8f5014ee89d2e475b674",
+        "geometryFingerprintSha256": "510cf03e09f392f5f81c42057831faa4228a72775dd0f7f0a2773fc13c96b671",
         "weightsFingerprintSha256": "dba378804e934014bcbe018ec77b412cb464c4ed95b531f99acc4eb6d53d620d"
       },
       "structuralStatus": "candidate",
@@ -4645,10 +4645,10 @@
       "sourceKind": "character",
       "path": "public/models/characters/mistico.glb",
       "bytes": 494084,
-      "sourceSha256": "0b8143aa3fe4b51db1fc0c9eba86583a964198fa1780397963e0d7d816d6ceb4",
+      "sourceSha256": "bb3003e25abcbe75edcc60bebfbf372c1f0e9bbf61d0719b2e7ae600154319a9",
       "structureSha256": "c9ebfa9c881d992ea2e9424ae0eddaee8b179bf413e172ed5ef7b34bd65bc0ae",
       "familyId": "rig-c9ebfa9c881d",
-      "profileId": "character:mistico@0b8143aa3fe4",
+      "profileId": "character:mistico@bb3003e25abc",
       "skinCount": 1,
       "jointCount": 26,
       "jointNames": [
@@ -4719,7 +4719,7 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "276e7c6af74ca2889fae0e83fe8a39abfd42946bc385ae542fa8159deeabbbbb",
-        "geometryFingerprintSha256": "aa0af5227c84bdebaa0e3c905024f7096fc46c6019953696ff91c8b018c061aa",
+        "geometryFingerprintSha256": "874b8925871ab628e49b189278c35222732768105198f793a91a78bfd01439c5",
         "weightsFingerprintSha256": "dc30f02990a35876b52b706da1395e772428710421ff07550929b3f79f92fab8"
       },
       "structuralStatus": "candidate",
@@ -4828,10 +4828,10 @@
       "sourceKind": "character",
       "path": "public/models/characters/mst.glb",
       "bytes": 485504,
-      "sourceSha256": "acecd2a763dc417f6b132a2d555bffd2c6a5e7cf3b1a83a50ee24d938fce4b0f",
+      "sourceSha256": "82d28d04e26cef1b9d7c03edcb839b2e8033a72a331cdbf99272b1fa4064e051",
       "structureSha256": "715c6fe0fd7c8c6ee7dfcc6cd5e051a7f063af68c7ad111a49ca346aa371f58d",
       "familyId": "rig-715c6fe0fd7c",
-      "profileId": "character:mst@acecd2a763dc",
+      "profileId": "character:mst@82d28d04e26c",
       "skinCount": 1,
       "jointCount": 28,
       "jointNames": [
@@ -4907,7 +4907,7 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "bead84bb166c8a43378f2ea3a581ddd7184814447610011cbb1c38a090dcd68e",
-        "geometryFingerprintSha256": "f5631b6368e04a260d0a0c4fbe66c4ef18fed35e5cdf11ebfecd77fde3b1d9ac",
+        "geometryFingerprintSha256": "01a6597e94b3c117492838371d49202c58ff718667c52868b77c5e3d28f19ba0",
         "weightsFingerprintSha256": "c8754b38ca14bb2a00114acedc792ee27d949879874485c74c1b2d5177b082dd"
       },
       "structuralStatus": "incompatible",
@@ -4925,10 +4925,10 @@
       "sourceKind": "character",
       "path": "public/models/characters/oakley.glb",
       "bytes": 572376,
-      "sourceSha256": "47fa5a289b043ae4698e707f45d2ce920fa33a98de11965dbd36de515ccd3618",
+      "sourceSha256": "0ed3a07ea2f72d55992136093a6f8b34f710cd8f398dacfc936f4a1e92cea2bc",
       "structureSha256": "5875ed3e37b4b6c491e6810a88d8e48a9673781cacaba6c8924cfed0ae547e09",
       "familyId": "rig-5875ed3e37b4",
-      "profileId": "character:oakley@47fa5a289b04",
+      "profileId": "character:oakley@0ed3a07ea2f7",
       "skinCount": 1,
       "jointCount": 24,
       "jointNames": [
@@ -4997,7 +4997,7 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "9409af8067912e88659e4664f725cd61e8aa4c6095a731d4f19214805b1bbf79",
-        "geometryFingerprintSha256": "58e80a7556c898447c198587197aade3b94b8ea5e1fbb3083998091d43d6727c",
+        "geometryFingerprintSha256": "3626b7b9e25893076785b26fdbc1405fc0f34b93f711a4da8fc0fe324c568dda",
         "weightsFingerprintSha256": "5018169a83b0318bba793f38d9d6711573b89196274377b3ffd710f3d743805d"
       },
       "structuralStatus": "candidate",
@@ -5013,10 +5013,10 @@
       "sourceKind": "character",
       "path": "public/models/characters/ostentacao.glb",
       "bytes": 777916,
-      "sourceSha256": "724bd52e02b1f5f8c571b21b33ad73f639ac9f433ba8bccefd2cedffdc986bcb",
+      "sourceSha256": "551dc7d1218619986839b8dc1f6518c1a2f2290937ee23d07f1cae7fd0cf909f",
       "structureSha256": "5875ed3e37b4b6c491e6810a88d8e48a9673781cacaba6c8924cfed0ae547e09",
       "familyId": "rig-5875ed3e37b4",
-      "profileId": "character:ostentacao@724bd52e02b1",
+      "profileId": "character:ostentacao@551dc7d12186",
       "skinCount": 1,
       "jointCount": 24,
       "jointNames": [
@@ -5085,7 +5085,7 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "238a464e3a2b5e925fd2e3653a145a34b3112a4d800d2248de62eabf8ba44580",
-        "geometryFingerprintSha256": "a33c81a1b61f5701c7016a40a50861966cdd1a265df0ea7090f85d6145861d06",
+        "geometryFingerprintSha256": "6737e4c3676c69289cd750cadb98b4987c4729bda5b8dc8a8229ccc78da8e5a3",
         "weightsFingerprintSha256": "8491c287d1ef404529c60e1d07895663ab665db790e506f23374907ee782bb64"
       },
       "structuralStatus": "candidate",
@@ -5101,10 +5101,10 @@
       "sourceKind": "character",
       "path": "public/models/characters/padata.glb",
       "bytes": 412268,
-      "sourceSha256": "1ded075128059d3a49064b1d06cbae9dd8fee1dbb26844bf7583801c8648cfa7",
+      "sourceSha256": "869131e8d10bc32e7b72917d47bbfc7a439e522b40342fb2114e5900276749f6",
       "structureSha256": "5875ed3e37b4b6c491e6810a88d8e48a9673781cacaba6c8924cfed0ae547e09",
       "familyId": "rig-5875ed3e37b4",
-      "profileId": "character:padata@1ded07512805",
+      "profileId": "character:padata@869131e8d10b",
       "skinCount": 1,
       "jointCount": 24,
       "jointNames": [
@@ -5173,7 +5173,7 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "ec31b809c849a2827de6bc7bb8fcfa68802630f3e84fc28b1d1ad7956ae1cc04",
-        "geometryFingerprintSha256": "c90753f062109d3edec8b0b0336631f2b82217437902a941a0b8009654296151",
+        "geometryFingerprintSha256": "891521664665e26793b1df7b883b7ef20c06414831bc4f820462be931fc72211",
         "weightsFingerprintSha256": "060e9f385b8a1c9703330d501c3ff13bdc7bd1ba535a3ef8e37930560ff4ef5b"
       },
       "structuralStatus": "candidate",
@@ -5189,10 +5189,10 @@
       "sourceKind": "character",
       "path": "public/models/characters/padati.glb",
       "bytes": 388944,
-      "sourceSha256": "a67fbfd22b553d8f0083e952baf12235bb14b06ee0069c77daad9dd0a82c8762",
+      "sourceSha256": "b98d34a451e9ed0289ee7894306ff33ace3be1103e9e2da368bfb63485d44615",
       "structureSha256": "5875ed3e37b4b6c491e6810a88d8e48a9673781cacaba6c8924cfed0ae547e09",
       "familyId": "rig-5875ed3e37b4",
-      "profileId": "character:padati@a67fbfd22b55",
+      "profileId": "character:padati@b98d34a451e9",
       "skinCount": 1,
       "jointCount": 24,
       "jointNames": [
@@ -5261,7 +5261,7 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "42fdb48a2f1db91d8b42dc5fd7d63e1929c2a695d8a3769efad0b768e47bc18e",
-        "geometryFingerprintSha256": "e634dd46eb918fea7d9347415a299c42f9ad323a3bb637325deb53f9aae41b71",
+        "geometryFingerprintSha256": "33ca68d2700f309f29274055117385d442972d5cd231808a5af4e7ee2665e6ca",
         "weightsFingerprintSha256": "b033a7af0e8aefc6d493eba75fbfd873bb65c98566a4f7b3bebe44e3444e3386"
       },
       "structuralStatus": "candidate",
@@ -5277,10 +5277,10 @@
       "sourceKind": "character",
       "path": "public/models/characters/pagodeiro.glb",
       "bytes": 533104,
-      "sourceSha256": "59f08630e844400b42bf542dee9069c3f3388ef760ee310f7e76004c1679b8b8",
+      "sourceSha256": "6d9882fe0c330b7d48ee789f41ca0f3c0248da81d81a1bdffdd5443f29d84df6",
       "structureSha256": "5875ed3e37b4b6c491e6810a88d8e48a9673781cacaba6c8924cfed0ae547e09",
       "familyId": "rig-5875ed3e37b4",
-      "profileId": "character:pagodeiro@59f08630e844",
+      "profileId": "character:pagodeiro@6d9882fe0c33",
       "skinCount": 1,
       "jointCount": 24,
       "jointNames": [
@@ -5349,7 +5349,7 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "cc1dfcf56df32195fc27fffbc2b452d554f1c1e58c8b0e533935e25fc95aefc5",
-        "geometryFingerprintSha256": "65b5938b0b673c0e09a66b61095e99388638aa5556cc4fbed75050fe1ff5b645",
+        "geometryFingerprintSha256": "248ce020124f968011845e871af2be8dca16866ebc4ddf815dd5c14b5cf2ac5c",
         "weightsFingerprintSha256": "bba4f66b5469f076fa33756c77a4067af332f908e003aea98b24e212256f44d1"
       },
       "structuralStatus": "candidate",
@@ -5365,10 +5365,10 @@
       "sourceKind": "character",
       "path": "public/models/characters/palhacomal.glb",
       "bytes": 325480,
-      "sourceSha256": "eaacf1917ac2317318e2c2704d35fe6295f2eafc74837ee39acaa446b20f58f7",
+      "sourceSha256": "d1d363ed43521240950b46512b4618d26dc8e93e86aa3543d63614a0f821c30b",
       "structureSha256": "5875ed3e37b4b6c491e6810a88d8e48a9673781cacaba6c8924cfed0ae547e09",
       "familyId": "rig-5875ed3e37b4",
-      "profileId": "character:palhacomal@eaacf1917ac2",
+      "profileId": "character:palhacomal@d1d363ed4352",
       "skinCount": 1,
       "jointCount": 24,
       "jointNames": [
@@ -5437,7 +5437,7 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "36d6d1db531d61b7f2b35176eff9110fd347c72824fa874d53cd9287939e5551",
-        "geometryFingerprintSha256": "871dd142daf78fcdb0a5089e8ae054a43b3cab395d2d1ffaea9654763cece92e",
+        "geometryFingerprintSha256": "65c019a4e3f2970f39d3120088b63ab4a5d42233919ba3d023c94878a913c8dc",
         "weightsFingerprintSha256": "f16514d768a25138541d5653182a197454899ff2aa9eb82273276245c6047cc8"
       },
       "structuralStatus": "candidate",
@@ -5453,10 +5453,10 @@
       "sourceKind": "character",
       "path": "public/models/characters/proerd.glb",
       "bytes": 491268,
-      "sourceSha256": "004a55debd33f0af5d0d7d0de8110f8c52e21f4a5761b1cc3b4d26a97ca10ddd",
+      "sourceSha256": "a8d1f2d6ddc6cc324bcc17bbccd800675587fde205e59d9f7f73ed18cb0e4425",
       "structureSha256": "5875ed3e37b4b6c491e6810a88d8e48a9673781cacaba6c8924cfed0ae547e09",
       "familyId": "rig-5875ed3e37b4",
-      "profileId": "character:proerd@004a55debd33",
+      "profileId": "character:proerd@a8d1f2d6ddc6",
       "skinCount": 1,
       "jointCount": 24,
       "jointNames": [
@@ -5525,7 +5525,7 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "738f0bb28fb8fad5dac4142f1e6ed6f8c49c8ca60b96a582e7c34fff14eda3e8",
-        "geometryFingerprintSha256": "1c5246929ecb8c21c47c80f9faf139d02d05fcc17648eb6c7c357a41a838f541",
+        "geometryFingerprintSha256": "f65902ab1c85a832a4d1490fd31b9fd46132eeea838cf6a551fb51e8fb0131a8",
         "weightsFingerprintSha256": "63ae1bc5865ceb72c1dac63adaf473a4815d1ef0c436a8e33d3c8a2d110ff0ca"
       },
       "structuralStatus": "candidate",
@@ -5809,10 +5809,10 @@
       "sourceKind": "character",
       "path": "public/models/characters/punk.glb",
       "bytes": 746344,
-      "sourceSha256": "3cb41807481b40578f41d0c9a4ccf556e96dfc95d1d4a2663feb86b9532326fa",
+      "sourceSha256": "052b8bd53c6b812518c2b682bfb99679fc9c86a88414d0f100aaefec9d1caa15",
       "structureSha256": "5875ed3e37b4b6c491e6810a88d8e48a9673781cacaba6c8924cfed0ae547e09",
       "familyId": "rig-5875ed3e37b4",
-      "profileId": "character:punk@3cb41807481b",
+      "profileId": "character:punk@052b8bd53c6b",
       "skinCount": 1,
       "jointCount": 24,
       "jointNames": [
@@ -5881,7 +5881,7 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "c9d48e656cdb8d815b0f24d1e3410cf15492923e8a9d623f02fa24b8cc98d0a9",
-        "geometryFingerprintSha256": "d17d15d58c00518af4abd25f99482558e3a35a2256a03444c37e0d29b6be0dbf",
+        "geometryFingerprintSha256": "a538007cf137ed24f2d73d0b3f8ce15a46ccecbd914aaa4c02531c86385082fa",
         "weightsFingerprintSha256": "a52d6b42d7cd62dd3b4289259f5d73db70a451eacbbe7d9408d9d574aa40a29d"
       },
       "structuralStatus": "candidate",
@@ -5897,10 +5897,10 @@
       "sourceKind": "character",
       "path": "public/models/characters/rapper.glb",
       "bytes": 546744,
-      "sourceSha256": "7a3e62ec70d65b36de629acf456f0c82692430c8523a6a34b86ec80f5e88428d",
+      "sourceSha256": "1e2d9e495c487aece922d0be77f66df10b30f24f0df3965c33acee8856d0f55c",
       "structureSha256": "5875ed3e37b4b6c491e6810a88d8e48a9673781cacaba6c8924cfed0ae547e09",
       "familyId": "rig-5875ed3e37b4",
-      "profileId": "character:rapper@7a3e62ec70d6",
+      "profileId": "character:rapper@1e2d9e495c48",
       "skinCount": 1,
       "jointCount": 24,
       "jointNames": [
@@ -5969,7 +5969,7 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "6b1aefbfa659d18d18956bd4138cb556fb24b03222f455286df8fc3d37d7f7d5",
-        "geometryFingerprintSha256": "80840e021798f8142bcb84b84e8b98191b9f4a2928476223b3613ad3adf8fb83",
+        "geometryFingerprintSha256": "45a35e47eee814a0d716ef171c45bc671a8ad83e7a4a00706bac97bf62f69778",
         "weightsFingerprintSha256": "8bd137c49209d898ab55b8a35e2823e7af0d5c331cc1c4c0e0bdab7f2df549be"
       },
       "structuralStatus": "candidate",
@@ -5985,10 +5985,10 @@
       "sourceKind": "character",
       "path": "public/models/characters/raul.glb",
       "bytes": 559264,
-      "sourceSha256": "8e43002b8eec8dbf2f186b89f9d55edadb98574799d8b6372f8f917556da1a2a",
+      "sourceSha256": "bdc229b05263d686f71ad989a63cb68b9daa10180177849be20af6223018a154",
       "structureSha256": "5875ed3e37b4b6c491e6810a88d8e48a9673781cacaba6c8924cfed0ae547e09",
       "familyId": "rig-5875ed3e37b4",
-      "profileId": "character:raul@8e43002b8eec",
+      "profileId": "character:raul@bdc229b05263",
       "skinCount": 1,
       "jointCount": 24,
       "jointNames": [
@@ -6057,7 +6057,7 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "aaf74fd9b73b5a7559d1bfddb3437e6b4432bd935f3329a6d064020079940585",
-        "geometryFingerprintSha256": "1520246adfcdca97f1525ce40bb76cce30510245c108532b1e392dd2862ea54d",
+        "geometryFingerprintSha256": "d3cd434e1a2a4319c719c31867b13aaff6842d9883de96795afadc24d5aef0d2",
         "weightsFingerprintSha256": "06f1520028f553608d98bdb696534d003f57c8b8d7cd12ec727fd0c139458580"
       },
       "structuralStatus": "candidate",
@@ -6073,10 +6073,10 @@
       "sourceKind": "character",
       "path": "public/models/characters/reggae.glb",
       "bytes": 564492,
-      "sourceSha256": "60a8839c6e657a2deb391551504c30a3e3cbfbc2221c608af63bc45173be91d3",
+      "sourceSha256": "ee6111c0a338c00090e7835ae9456c1017738b3ef53476d494ac76c9dc4316bc",
       "structureSha256": "5875ed3e37b4b6c491e6810a88d8e48a9673781cacaba6c8924cfed0ae547e09",
       "familyId": "rig-5875ed3e37b4",
-      "profileId": "character:reggae@60a8839c6e65",
+      "profileId": "character:reggae@ee6111c0a338",
       "skinCount": 1,
       "jointCount": 24,
       "jointNames": [
@@ -6145,7 +6145,7 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "c779857d3d9884b8a4debb225cbdd8dac7f91d67694323f52ee9ed6dae59a1f7",
-        "geometryFingerprintSha256": "ca7d402c867917e94ac1644c701ac256efbe0be2c4eb5689a57c60fb02b1da82",
+        "geometryFingerprintSha256": "6ef53bc006778fd0ec7a4d321dadeea5020276a935806e0154f09f8cb403b25b",
         "weightsFingerprintSha256": "51e077428eeec012a0e3b1060a719ca3b1c3dbdf82a82790c7ca964bfa78282c"
       },
       "structuralStatus": "candidate",
@@ -6161,10 +6161,10 @@
       "sourceKind": "character",
       "path": "public/models/characters/saci.glb",
       "bytes": 3312408,
-      "sourceSha256": "10bd7ea91dae8e00fd306b10c8c4d4be1a28f3c3724d1cf4d13a63f5548cc562",
+      "sourceSha256": "58aae4210670a8511b11c8a53ba6c922bc5fd8d21c6da33ef817adb10416fcd9",
       "structureSha256": "c9ebfa9c881d992ea2e9424ae0eddaee8b179bf413e172ed5ef7b34bd65bc0ae",
       "familyId": "rig-c9ebfa9c881d",
-      "profileId": "character:saci@10bd7ea91dae",
+      "profileId": "character:saci@58aae4210670",
       "skinCount": 1,
       "jointCount": 26,
       "jointNames": [
@@ -6235,7 +6235,7 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "3ac7abe600523557d4d8deb568017845cc275ce6bc7f40b221108e95715a3cfc",
-        "geometryFingerprintSha256": "07413d88f92c364f5c024cd175d3e11c39406d938c50c259c7354c1dc6cc0d92",
+        "geometryFingerprintSha256": "f46bd2fb0bcdab43a02122ed91a259881f118a6117a43d45b224362a4baa6029",
         "weightsFingerprintSha256": "31d9e3cce9748d750cee43176786e2ee2f5f79302ce99b7b5fa16587c768f608"
       },
       "structuralStatus": "candidate",
@@ -6339,10 +6339,10 @@
       "sourceKind": "character",
       "path": "public/models/characters/sertanejo.glb",
       "bytes": 425100,
-      "sourceSha256": "55aa94450dd09b595dde1c46f0b91fabfe30dca866e98c9a013f7380cb627207",
+      "sourceSha256": "856bc0ed62fe6b8ddb9c8222046e4f3b9d4e0a2a59a328257ebbc7f28ec7c335",
       "structureSha256": "c9ebfa9c881d992ea2e9424ae0eddaee8b179bf413e172ed5ef7b34bd65bc0ae",
       "familyId": "rig-c9ebfa9c881d",
-      "profileId": "character:sertanejo@55aa94450dd0",
+      "profileId": "character:sertanejo@856bc0ed62fe",
       "skinCount": 1,
       "jointCount": 26,
       "jointNames": [
@@ -6413,7 +6413,7 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "bacebc82c188de31193d1e06a83ab13898c8958519651061611074f27a3391a6",
-        "geometryFingerprintSha256": "f364eefab58fa1f099f654861dc371c168251c8a9e4566a4b661d53b23a30819",
+        "geometryFingerprintSha256": "4ba0de7fbde9c636b3de944f56ac501accbaf631bfbd04f3a383bd9f5c98d4ad",
         "weightsFingerprintSha256": "6e89104eecd2d60c1a4902de112b559346e8d211f3d215f74c209e0fa4d88bff"
       },
       "structuralStatus": "candidate",
@@ -6429,10 +6429,10 @@
       "sourceKind": "character",
       "path": "public/models/characters/sindicato.glb",
       "bytes": 523776,
-      "sourceSha256": "07fdc15280641f8e60748d0cb081b10cf81607b7626de0216c2280e7704db3c6",
+      "sourceSha256": "c8ecf68d2229fb961f6360bfe65319dfe5480a925092fd0ef7cc9cbd88313375",
       "structureSha256": "c9ebfa9c881d992ea2e9424ae0eddaee8b179bf413e172ed5ef7b34bd65bc0ae",
       "familyId": "rig-c9ebfa9c881d",
-      "profileId": "character:sindicato@07fdc1528064",
+      "profileId": "character:sindicato@c8ecf68d2229",
       "skinCount": 1,
       "jointCount": 26,
       "jointNames": [
@@ -6503,7 +6503,7 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "97bfcfb6e5131f24f9ea6304e092fedd3b8b01ab2c7cd3edae8a90c7e74554c3",
-        "geometryFingerprintSha256": "47a1253f9352c7685832a5739f5f802e7d8e3fd24c388b1faa2623ccd7ca5774",
+        "geometryFingerprintSha256": "bd41c9d74ad3e0cf364e9a626687cd3db6a5ad236ef92f8562f26185476f7719",
         "weightsFingerprintSha256": "9d5b63dad59e42aba0bf4de047853ce79af10119db72aad5aba3df85c706b4dd"
       },
       "structuralStatus": "candidate",
@@ -6519,10 +6519,10 @@
       "sourceKind": "character",
       "path": "public/models/characters/skatista.glb",
       "bytes": 563212,
-      "sourceSha256": "9bd3a0a8af9d7b175f85cf4ae71627bcac9a1fb0d5108dc3dd485bb0c2831fa6",
+      "sourceSha256": "6bc9468b5ccd728a836350a637256722dd7925b3db97db46edba20e5148cb381",
       "structureSha256": "5875ed3e37b4b6c491e6810a88d8e48a9673781cacaba6c8924cfed0ae547e09",
       "familyId": "rig-5875ed3e37b4",
-      "profileId": "character:skatista@9bd3a0a8af9d",
+      "profileId": "character:skatista@6bc9468b5ccd",
       "skinCount": 1,
       "jointCount": 24,
       "jointNames": [
@@ -6591,7 +6591,7 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "a024d9620543189f5cabce24c266474f9b441ba1b9f654ca8044b8897f9cd906",
-        "geometryFingerprintSha256": "8259a3f9a64cbc22502594295c851073e3f31c1db9784ea705c770504e590e21",
+        "geometryFingerprintSha256": "c242ea6cba3fae76f8e4488d4a39e4dd76197ac4e684f19c7af4def644a4f25b",
         "weightsFingerprintSha256": "a73c35ce1b7b447888e0561b2aeb2f4e33279b49878f1fccd1764097398ffb4e"
       },
       "structuralStatus": "candidate",
@@ -6607,10 +6607,10 @@
       "sourceKind": "character",
       "path": "public/models/characters/titica.glb",
       "bytes": 613688,
-      "sourceSha256": "264d99d9a04b92e169e59f8c7214d8c166666a15eb87e82b16a7925f098413e4",
+      "sourceSha256": "bae83dfaaa3ebc8ecfd0270ca37ae6ced46f72c7c39262ad701d15bf809dece8",
       "structureSha256": "5875ed3e37b4b6c491e6810a88d8e48a9673781cacaba6c8924cfed0ae547e09",
       "familyId": "rig-5875ed3e37b4",
-      "profileId": "character:titica@264d99d9a04b",
+      "profileId": "character:titica@bae83dfaaa3e",
       "skinCount": 1,
       "jointCount": 24,
       "jointNames": [
@@ -6679,7 +6679,7 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "d2ce6ed1b5c8810eb7837dbdd1712a803ffb42c71aa48ea32a8a0f1752003593",
-        "geometryFingerprintSha256": "03d7d5fa6ad419631e44f5f5dd075414ea9ac205009464a5fa0e1802369488f7",
+        "geometryFingerprintSha256": "edec25a0de61c1f0f0ed06b8ed86bde3a42cac11d790e58e77b71abff3b774c5",
         "weightsFingerprintSha256": "407eb2ba9852bb7dad3449372607cede07434b44201a0c934dbf2b314f31f839"
       },
       "structuralStatus": "candidate",
@@ -6695,10 +6695,10 @@
       "sourceKind": "character",
       "path": "public/models/characters/trapfunk.glb",
       "bytes": 544748,
-      "sourceSha256": "7ed59f4903ff6be47dc51dfa6c44199d19afd4f21b5693e83eb84ab94c89470c",
+      "sourceSha256": "6568321c2692b213adc92bcb8ddc45775605dacaaa01bef48b77814299c291ca",
       "structureSha256": "5875ed3e37b4b6c491e6810a88d8e48a9673781cacaba6c8924cfed0ae547e09",
       "familyId": "rig-5875ed3e37b4",
-      "profileId": "character:trapfunk@7ed59f4903ff",
+      "profileId": "character:trapfunk@6568321c2692",
       "skinCount": 1,
       "jointCount": 24,
       "jointNames": [
@@ -6767,7 +6767,7 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "5bead824c62ac13e9f71a8036faa442cf8c58ca51f30cc5c477552647a2eb4e4",
-        "geometryFingerprintSha256": "cdde0bfeb22710c19bd0a1362e693c0bd2f920825b0f055773b764e830a736ed",
+        "geometryFingerprintSha256": "14f74f47732648b1332a78ad382b7781dd152505d91094d640d65bbf7b6406b9",
         "weightsFingerprintSha256": "0bd39283245d71b5014040c41a266e0c33935b2310d98f7b96e6a3c407382916"
       },
       "structuralStatus": "candidate",
@@ -6783,10 +6783,10 @@
       "sourceKind": "character",
       "path": "public/models/characters/zumbi.glb",
       "bytes": 4111480,
-      "sourceSha256": "f56419e19f335aaab04317059142de326208f3d71889a4f82c645f1dabfbd066",
+      "sourceSha256": "a48cc330b4d9a2d345cf4ac4b7c7e6b46b646ec87b653298a52c61a63ba11df6",
       "structureSha256": "c9ebfa9c881d992ea2e9424ae0eddaee8b179bf413e172ed5ef7b34bd65bc0ae",
       "familyId": "rig-c9ebfa9c881d",
-      "profileId": "character:zumbi@f56419e19f33",
+      "profileId": "character:zumbi@a48cc330b4d9",
       "skinCount": 1,
       "jointCount": 26,
       "jointNames": [
@@ -6857,7 +6857,7 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "533c7549cd0dea0a96151046c272d346d19afe152439b7600ca3aa945a06be6a",
-        "geometryFingerprintSha256": "b9d20a4ea851cc7d408de1f5eeab682c8c044931d0a90e97f425545ef79fcce1",
+        "geometryFingerprintSha256": "086a17572a03ee9c798c86a1957ef04391079f160d78a8ec75f1ad6a3af3e918",
         "weightsFingerprintSha256": "0fedde176a9a5dd45f72c7e8f265304e8e451890e2f81a24dcbcb469e577aa89"
       },
       "structuralStatus": "candidate",

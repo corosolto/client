@@ -37,7 +37,7 @@
       "knownIncompatibleBodies": [
         {
           "bodyId": "character:lobisomem",
-          "bodySha256": "6b3839025c194b1418c71c7ddb68a9a9afe59794d50d49c4409197edf6f0093d",
+          "bodySha256": "50d6d73d34ea1e2df576c1cc7102dba3c112b9a37525b3a20676074fdbad5764",
           "reason": "Rosto focinhudo e orientado para a lateral; o eixo Head não representa uma coroa vertical utilizável."
         },
         {

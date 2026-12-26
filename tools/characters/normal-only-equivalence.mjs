@@ -10,7 +10,7 @@ const sha = buffer => createHash('sha256').update(buffer).digest('hex');
 
 export const REFS = {
   path: 'tools/eval/refs/character-normal-smooth-groups.json',
-  sha256: '26abbd0e9247dbf10ddb92df72ee7602cf78db96a3a146f865f811d780f768a9',
+  sha256: '439b126136d1617a6e38c03321ba49d93cf6f002d68962b14698ff9876451298',
 };
 
 // Toda exceção é declarada aqui, com o sha EXATO do output público congelado.
@@ -19,7 +19,7 @@ export const NORMAL_ONLY_EQUIVALENCE = {
   'character:esquerdomacho': {
     model: '/models/characters/esquerdomacho.glb',
     legacySha: '51bd7a1aaa6ffd13dcb24dfc03d54ebed77b4e1dc4bd0aaf58de6b1ae84cbbf0',
-    exactOutputSha: '5a615784b38b71cd3b2557f8baa7440ad7b972ad6d8dc1f3dddd75a4cee9afe2',
+    exactOutputSha: '07697bcbc33db9cf31fcbfe25543014c2f64cfb5bb26345213220a1b28c0c695',
   },
 };
 
