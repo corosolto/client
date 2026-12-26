@@ -8,7 +8,7 @@ const vaga = (x, y, yaw, rota) => Object.freeze({ ...ponto(x, y), yaw: yaw + gir
 /* Uma lista de vagas por lado: outro time entra como mais uma chave. */
 export const NASCIMENTOS = Object.freeze({
   E: [[-2.5, 'escadaria'], [-7.5, 'becos'], [7.5, 'rua'], [2.5, 'escadaria']].map(([x, rota]) => vaga(x, -56, 0, rota)),
-  B: [[2.5, 'escadaria'], [7.5, 'becos'], [-7.5, 'rua'], [-2.5, 'escadaria']].map(([x, rota]) => vaga(x, 60.2, Math.PI, rota)),
+  B: [[2.5, 'escadaria'], [7.5, 'becos'], [-7.5, 'rua'], [-2.5, 'escadaria']].map(([x, rota]) => vaga(x, 59.6, Math.PI, rota)),
 });
 export const BANDEIRAS = Object.freeze([
   ['BAR', -19.5, -29.5], ['MOTO', 15.2, -27.5], ['QUADRA', 6.6, -5.2], ['LAJE', -15.2, 26], ['CAIXA', 19.5, 29.5],

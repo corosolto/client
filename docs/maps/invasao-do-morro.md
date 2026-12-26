@@ -68,3 +68,4 @@ todo volume e toda cor desta etapa saem de código.
 - Vagas de nascer alguns metros para o lado da saída.
 - Porta de 2,4 m na parede leste do barracão. O mural deixa a frente em dois vãos, e a faixa de 6 m da saída mais curta
   fechava o do leste: sobrava uma rota separada até BAR, MOTO e QUADRA. `map-check.mjs` pede duas.
+- Vagas do alto 0,6 m para a frente: duas ficavam a menos de 1,20 m da parede do fundo.
