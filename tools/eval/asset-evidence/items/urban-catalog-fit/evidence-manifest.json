@@ -3,9 +3,9 @@
   "sourceHashes": {
     "urbanCatalog": "47baca9a13940c67e51826031ff87742bd49f763aa62ee14985ff48193118743",
     "mintBatch": "061c6af4061e62540d7ec2ab072d609dea2fe24e9f9facc5696607390750b8eb",
-    "bodyCensus": "c0b59b455b5aa6d979631ce9ea1d0676ae8736bed2afc6592f2733de31085902",
+    "bodyCensus": "0b68263faca76ff4d069d3e622692d8d30626a7259e12cc8fdc0e2e1cd41d83d",
     "rigidFactory": "a6d654d010bae8c629180a3e0d0c9b78eba0fc4abed4435f6be9f78d339938a5",
-    "apparelFactory": "88ae5f7318f9a57de451bef458c5a9241f7d99d552e397f4b341f8f9aa9eb7d2",
+    "apparelFactory": "d737944ba1f0b603ff80b027e1e7a2c9f49fb929b7179f3d2f7e92043bd669fc",
     "eyewearManifest": "9d28f8f7e84e0b9bacc1dffabb71b5adc213601853e7ec5167cf39a223fecc32",
     "eyewearRuntime": "69bb2b162cea02cce46fee1ba252764dc7028667e0232a3d445bed2f39459c4d",
     "faceLandmarks": "cf178868a1cc58449d710a4d7c2557be3eef15efd38440178ae674a08a0bee43",
@@ -22,15 +22,15 @@
     },
     "bodies-02.png": {
       "kind": "body-contact-sheet",
-      "bytes": 3835805,
-      "sha256": "991a840ba29dd0d159629da834ae5a1f4ef06a29245dede084f8eefca22a8013",
+      "bytes": 3856227,
+      "sha256": "10347e6d825087af2f8847972547f3b9b4e809732ff919d2c3e840a9c30db2a9",
       "width": 1120,
       "height": 5859
     },
     "bodies-03.png": {
       "kind": "body-contact-sheet",
-      "bytes": 3979548,
-      "sha256": "605b4cd702c44b620f4877e389592964d60e1f91f6afb848d80bacd7b1de4414",
+      "bytes": 3993453,
+      "sha256": "5c20def51ca7df9fc2d5888f62e51fffdbea3ec6c7f847cd9fab93157e96fd0f",
       "width": 1120,
       "height": 5859
     },
