@@ -4,13 +4,17 @@ import * as THREE from 'three';
 import { ligaTrecho } from './kit_favela_base.js';
 import { FACE, PARS } from './kit_favela_paredes.js';
 
-const PARS_VAO = /* glsl */`
+export const PARS_VAO = /* glsl */`
 float kfFaixa(float d, float px) { return 1.0 - smoothstep(-px, px, d); }
 /* Para onde o olho aponta dentro do vão: metros que o fundo anda por metro de profundidade. */
+#ifdef KF_COSTURA
+vec2 kfOlhar() { vec3 v = cameraPosition - vKfP.xyz, n = normalize(vKfW); return vec2(v.x * n.z - v.z * n.x, v.y) / max(abs(dot(v, n)), 0.12); }
+#else
 vec2 kfOlhar() { vec3 v = cameraPosition - vKfP.xyz; float lx = step(abs(vKfW.z), abs(vKfW.x)); return vec2(mix(v.x, v.z, lx), v.y) / max(mix(abs(v.z), abs(v.x), lx), 0.12); }
+#endif
 vec3 kfFerrugem(vec3 c, const in KfFace f, float quanto) { float r = smoothstep(0.62 - 0.35 * quanto, 0.74 - 0.30 * quanto, f.miuda.r * 0.7 + f.larga.r * 0.35); kfAspero = mix(kfAspero, 0.95, r); return mix(c, mix(vec3(0.105, 0.046, 0.022), vec3(0.055, 0.030, 0.019), f.miuda.g), r); }`;
 
-const TRECHOS = {
+export const VAOS = {
   janela: /* glsl */`
 { vec2 T = kf.h * 2.0, p = kf.l + kf.h; float px = max(fwidth(p.x), fwidth(p.y)), s1 = kfSorte(floor(vKfP.xz * 0.0 + vKfP.w * 977.0) + floor((vKfP.y - vKfL.y) * 7.0 + 0.5)), s2 = fract(s1 * 57.31), s3 = fract(s1 * 113.7);
   vec3 alu = mix(vec3(0.46, 0.45, 0.42), vec3(0.17, 0.115, 0.07), step(0.72, s3)); alu *= mix(0.72, 1.1, kf.miuda.r); kfAspero = 0.5;
@@ -64,5 +68,5 @@ const f = (v) => v.toFixed(3);
 export function aberturaDoKit(tipo, { grade = 0, semente = 0, comAO = false, planta }) {
   const m = new THREE.MeshStandardMaterial({ name: `kf-${tipo}`, color: 0xffffff, roughness: 0.7, metalness: 0, vertexColors: comAO });
   const pars = `\n#define KF_GRADE ${f(grade)}\n#define KF_SEMENTE ${f(semente)}\n${PARS}${PARS_VAO}`;
-  return ligaTrecho(m, { chave: `${tipo}-${f(grade)}-${f(semente)}`, pars, trecho: `${FACE}\n${TRECHOS[tipo]}`, planta });
+  return ligaTrecho(m, { chave: `${tipo}-${f(grade)}-${f(semente)}`, pars, trecho: `${FACE}\n${VAOS[tipo]}`, planta });
 }

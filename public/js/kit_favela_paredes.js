@@ -8,11 +8,14 @@ export const PARS = /* glsl */`
 #ifndef KF_GASTO
 #define KF_GASTO 1.0
 #endif
+#ifndef KF_PORO
+#define KF_PORO 1.0
+#endif
 const vec3 KF_MASSA = vec3(0.30, 0.268, 0.225); const vec3 KF_BARRO = vec3(0.115, 0.082, 0.052); const vec3 KF_LIMO = vec3(0.075, 0.085, 0.036);
 struct KfFace { vec2 q; vec2 l; vec2 h; float topo; float quina; float pe; float corpo; vec4 larga; vec4 miuda; };
 vec3 kfConcreto(const in KfFace f, float tom) {
   vec3 c = vec3(0.290, 0.272, 0.243) * tom * mix(0.72, 1.24, f.larga.r) * mix(0.86, 1.12, f.miuda.r);
-  float poro = smoothstep(0.80, 0.9, f.miuda.g); kfAltura += 0.0016 * f.miuda.r - 0.0022 * poro; kfAspero = 0.94;
+  float poro = KF_PORO * smoothstep(0.80, 0.9, f.miuda.g); kfAltura += 0.0016 * f.miuda.r - 0.0022 * poro; kfAspero = 0.94;
   return c * (1.0 - 0.32 * poro);
 }
 vec3 kfBloco(const in KfFace f, float gasto) {
@@ -60,13 +63,16 @@ KfFace kf; kf.l = vec2(mix(vKfL.x, vKfL.z, kfLx), vKfL.y); kf.h = vec2(mix(vKfH.
 kf.q = kfDeitada ? vKfP.xz : vec2(mix(vKfP.x + vKfP.z * 0.013, vKfP.z + vKfP.x * 0.013, kfWx), vKfP.y);
 kf.topo = kf.h.y - kf.l.y; kf.quina = kf.h.x - abs(kf.l.x);
 kf.pe = vKfP.y - kfChao(vKfP.xz + vec2(kfWx, 1.0 - kfWx) * sign(vKfW.xz) * 0.3).r;
+#ifdef KF_COSTURA
+if (!kfDeitada) kf.q.x = vKfC.x; kf.pe = vKfP.y - vKfC.y;
+#endif
 kf.corpo = smoothstep(0.45, 0.8, kf.pe) * (1.0 - smoothstep(1.75, 2.15, kf.pe));
 /* Peça estreita divide a textura com a vizinha: senão cada degrau da mureta vira uma tira de cor própria. */
 vec2 kfDesvio = vec2(vKfP.w * 7.3, vKfP.w * 3.1) * step(0.35, min(vKfH.x, vKfH.z) * 4.0 * step(0.45, max(vKfH.x, vKfH.z)));
 kf.larga = texture2D(kfRuido, kf.q / 5.3 + kfDesvio); kf.miuda = texture2D(kfRuido, kf.q / 0.83 + kfDesvio.yx);`;
 
 /* A chuva desce da laje em fio, o barro respinga no pé e o limo fica onde a água para. */
-const TEMPO = /* glsl */`
+export const TEMPO = /* glsl */`
 if (!kfDeitada) {
   float fio = texture2D(kfRuido, vec2(kf.q.x / 4.3 + kfDesvio.x, kf.q.y / 31.0)).r, fino = texture2D(kfRuido, vec2(kf.q.x / 1.7 + 0.004 * kf.miuda.r, kf.q.y / 19.0 + 0.3)).r;
   float cai = exp(-max(kf.topo, 0.0) / (0.35 + 0.16 * kf.h.y)), risco = smoothstep(0.46, 0.78, 0.55 * fio + 0.45 * fino);
@@ -83,7 +89,7 @@ if (!kfDeitada) {
   diffuseColor.rgb *= mix(vec3(1.0), vec3(0.56, 0.55, 0.50), parada * mix(0.7, 1.0, kf.miuda.r)) * (1.0 - 0.45 * racha); kfAltura -= 0.002 * racha;
 }`;
 
-const TRECHOS = {
+export const TRECHOS = {
   reboco: /* glsl */`diffuseColor.rgb = kfDeitada ? kfConcreto(kf, 0.92) : kfReboco(kf, diffuseColor.rgb);`,
   /* Alvenaria sem reboco, amarrada por pilar e viga de concreto quando a parede é grande. */
   bloco: /* glsl */`
