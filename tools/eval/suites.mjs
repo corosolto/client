@@ -14,6 +14,7 @@ syntax eval:portalembed eval:vm-presence eval:tpjumpownership eval:tplocalshot e
 eval:estados3p eval:art-002
 eval:emotes-mocap
 eval:rig-census
+eval:metaldocorpo
 eval:rede3p
 eval:pesos-braco-perna
 eval:rigmaos

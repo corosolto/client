@@ -350,6 +350,43 @@ export function applyCharFX(mat, rimColor) {
   return mat;
 }
 
+// Piso do reflexo do metal, com ou sem céu: o horizonte escuro do panorama deixava o ouro mais escuro que tecido.
+// Só a intensidade entra: ambiente azul vezes ouro dava oliva na piscina.
+const CS_METAL_PISO = `
+	{
+		vec3  csCima = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+		float csSobe = dot(reflect(-geometryViewDir, normal), csCima);
+		float csNit  = mix(0.12, 0.6, roughnessFactor);   // fosco borra o horizonte
+		float csLuz  = dot(irradiance + iblIrradiance, CS_LUMA) * RECIPROCAL_PI * mix(0.9, 3.0, smoothstep(-csNit, csNit, csSobe));
+		radiance = max(radiance, vec3(metalnessFactor * csLuz));
+	}
+`;
+// A rugosidade do arquivo vence o palpite por matiz de CS_REGION; csSkinM continua valendo para a pele.
+const CS_ASPERO_DO_ARQUIVO = `
+	roughnessFactor = roughness;
+	#ifdef USE_ROUGHNESSMAP
+		roughnessFactor *= texelRoughness.g;
+	#endif
+`;
+
+/* Só para corpo com `extras: { csPbr: true }` no material do GLB: os antigos declaram metal 1,0
+   por omissão e têm lixo no canal de metal. Sem a marca, o material sai igual ao de sempre. */
+function pbrDoArquivo(m, src) {
+  if (src.userData?.csPbr !== true) return m;
+  m.metalness = src.metalness;
+  m.roughness = src.roughness;
+  m.metalnessMap = src.metalnessMap || null;
+  const antes = m.onBeforeCompile, chave = m.customProgramCacheKey();
+  m.onBeforeCompile = (shader, renderer) => {
+    antes(shader, renderer);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + CS_ASPERO_DO_ARQUIVO)
+      .replace('#include <lights_fragment_end>', CS_METAL_PISO + '\n#include <lights_fragment_end>');
+  };
+  m.customProgramCacheKey = () => chave + 'M';
+  return m;
+}
+
 // Corrige o material que o Meshy/Mint exporta nos GLB. PORQUÊ: os arquivos vêm com
 // `pbrMetallicRoughness` SEM metallicFactor/roughnessFactor (o glTF manda assumir
 // 1.0/1.0 = metal cru e fosco, que não tem difusa nenhuma) E com emissiveFactor
@@ -378,7 +415,7 @@ export function upgradeCharMaterial(src, rimColor) {
        da constante. Agora o mapa entra como MULTIPLICADOR do 0,86 (é assim que o
        three.js usa roughnessMap: roughness × textura.g), que é o que mantém a média
        do elenco onde ela está e só quebra o especular chapado.
-       `metalness` continua 0,0 fixo de propósito — o canal B destes mapas tem lixo
+       `metalness` continua 0,0 fixo sem a marca csPbr (ver pbrDoArquivo) — o canal B destes mapas tem lixo
        (medido: metal médio 0,08 no oakley) e personagem metálico não é a direção de
        arte. Os mapas derivados por tools/char-surface-maps.mjs vêm centrados em ~0,93
        exatamente para caber neste multiplicador. */
@@ -394,7 +431,7 @@ export function upgradeCharMaterial(src, rimColor) {
   // Se a injeção estiver desligada (?charfx=0) o clamp não existe: devolve um resto
   // de emissivo pro personagem não afundar em preto na sombra. Degradação segura.
   if (!CHAR_FX.on) { m.emissive = new THREE.Color(0xffffff); m.emissiveMap = m.map; m.emissiveIntensity = 0.10; }
-  return applyCharFX(m, rimColor);
+  return pbrDoArquivo(applyCharFX(m, rimColor), src);
 }
 
 /* ── SOMBRA DE CONTATO ──────────────────────────────────────────────────────
