@@ -7,9 +7,9 @@
   "sourceHashes": {
     "urbanCatalog": "47baca9a13940c67e51826031ff87742bd49f763aa62ee14985ff48193118743",
     "mintBatch": "061c6af4061e62540d7ec2ab072d609dea2fe24e9f9facc5696607390750b8eb",
-    "bodyCensus": "0b68263faca76ff4d069d3e622692d8d30626a7259e12cc8fdc0e2e1cd41d83d",
+    "bodyCensus": "d32e45d835a31a76c95fd5a22ba7b169620120fcd52d593ec7054b1eaaa468d3",
     "rigidFactory": "a6d654d010bae8c629180a3e0d0c9b78eba0fc4abed4435f6be9f78d339938a5",
-    "apparelFactory": "d737944ba1f0b603ff80b027e1e7a2c9f49fb929b7179f3d2f7e92043bd669fc",
+    "apparelFactory": "977b821a945c7207de44285b060c4fc1276d52c3a4f681b8bb092fe95a036df2",
     "eyewearManifest": "9d28f8f7e84e0b9bacc1dffabb71b5adc213601853e7ec5167cf39a223fecc32",
     "eyewearRuntime": "69bb2b162cea02cce46fee1ba252764dc7028667e0232a3d445bed2f39459c4d",
     "faceLandmarks": "cf178868a1cc58449d710a4d7c2557be3eef15efd38440178ae674a08a0bee43",
@@ -11437,7 +11437,7 @@
           "family": "oversized-tee",
           "strategy": "largest-required-weighted-vertex-set",
           "meshName": "char1",
-          "weightedVertices": 585,
+          "weightedVertices": 577,
           "positionCount": 4527,
           "eligibleMeshes": 1,
           "observedSkinnedMeshes": 1,
@@ -11453,7 +11453,7 @@
             "LeftUpperArm": "LeftArm",
             "RightUpperArm": "RightArm"
           },
-          "bodySha256": "53503ab5636c8e8903eb4215c9a5f205a2d32f1061884d74f1dbaf68aac69778",
+          "bodySha256": "c969c90578317d1023333d72d9161c6f657545ae888f58d9f51556f541ec1ae8",
           "adapterId": "bounds-lobisomem",
           "adapterReason": "body-local-width-envelope",
           "normalizeReadWeights": false
@@ -11463,7 +11463,7 @@
           "family": "shell-jacket",
           "strategy": "largest-required-weighted-vertex-set",
           "meshName": "char1",
-          "weightedVertices": 585,
+          "weightedVertices": 577,
           "positionCount": 4527,
           "eligibleMeshes": 1,
           "observedSkinnedMeshes": 1,
@@ -11479,7 +11479,7 @@
             "LeftUpperArm": "LeftArm",
             "RightUpperArm": "RightArm"
           },
-          "bodySha256": "53503ab5636c8e8903eb4215c9a5f205a2d32f1061884d74f1dbaf68aac69778",
+          "bodySha256": "c969c90578317d1023333d72d9161c6f657545ae888f58d9f51556f541ec1ae8",
           "adapterId": "bounds-lobisomem",
           "adapterReason": "body-local-width-envelope",
           "normalizeReadWeights": false
@@ -11489,7 +11489,7 @@
           "family": "bermuda-shorts",
           "strategy": "largest-required-weighted-vertex-set",
           "meshName": "char1",
-          "weightedVertices": 323,
+          "weightedVertices": 327,
           "positionCount": 4527,
           "eligibleMeshes": 1,
           "observedSkinnedMeshes": 1,
@@ -11499,7 +11499,7 @@
           "resolvedBones": {
             "Hips": "Hips"
           },
-          "bodySha256": "53503ab5636c8e8903eb4215c9a5f205a2d32f1061884d74f1dbaf68aac69778",
+          "bodySha256": "c969c90578317d1023333d72d9161c6f657545ae888f58d9f51556f541ec1ae8",
           "adapterId": "bounds-lobisomem",
           "adapterReason": "body-local-width-envelope",
           "normalizeReadWeights": false
@@ -11521,7 +11521,7 @@
             "LeftFoot": "LeftFoot",
             "RightFoot": "RightFoot"
           },
-          "bodySha256": "53503ab5636c8e8903eb4215c9a5f205a2d32f1061884d74f1dbaf68aac69778",
+          "bodySha256": "c969c90578317d1023333d72d9161c6f657545ae888f58d9f51556f541ec1ae8",
           "adapterId": "bounds-lobisomem",
           "adapterReason": "body-local-width-envelope",
           "normalizeReadWeights": false
@@ -11541,7 +11541,7 @@
           "resolvedBones": {
             "Spine02": "Spine02"
           },
-          "bodySha256": "53503ab5636c8e8903eb4215c9a5f205a2d32f1061884d74f1dbaf68aac69778",
+          "bodySha256": "c969c90578317d1023333d72d9161c6f657545ae888f58d9f51556f541ec1ae8",
           "adapterId": "bounds-lobisomem",
           "adapterReason": "body-local-width-envelope",
           "normalizeReadWeights": false
@@ -11561,7 +11561,7 @@
           "resolvedBones": {
             "Spine02": "Spine02"
           },
-          "bodySha256": "53503ab5636c8e8903eb4215c9a5f205a2d32f1061884d74f1dbaf68aac69778",
+          "bodySha256": "c969c90578317d1023333d72d9161c6f657545ae888f58d9f51556f541ec1ae8",
           "adapterId": "bounds-lobisomem",
           "adapterReason": "body-local-width-envelope",
           "normalizeReadWeights": false
@@ -11590,14 +11590,14 @@
       "boundsFinite": true,
       "bounds": {
         "min": [
-          -0.9544234452764504,
-          -0.15710650466589277,
-          -0.8721360788398703
+          -0.933748276160999,
+          -0.15698229549526965,
+          -0.843274584957215
         ],
         "max": [
-          1.0706843239226853,
+          1.0615864541006401,
           1.7600000000000002,
-          1.152971690359266
+          1.1520601453044246
         ]
       },
       "noHit": true,
@@ -11606,13 +11606,13 @@
       "clipping": {
         "method": "conservative-body-vertices-inside-proxy-world-aabb",
         "sampledVertices": 2264,
-        "overlappingVertices": 1566,
-        "overlapPct": 69.17,
+        "overlappingVertices": 1563,
+        "overlapPct": 69.037,
         "classification": "potential-contact-review-required",
         "certified": false
       },
       "path": "public/models/characters/lobisomem.glb",
-      "bodySha256": "53503ab5636c8e8903eb4215c9a5f205a2d32f1061884d74f1dbaf68aac69778",
+      "bodySha256": "c969c90578317d1023333d72d9161c6f657545ae888f58d9f51556f541ec1ae8",
       "censusStatus": "unknown",
       "evidence": {
         "sheet": "bodies-02.png",
@@ -11650,7 +11650,7 @@
           "family": "boxy-tee",
           "strategy": "largest-required-weighted-vertex-set",
           "meshName": "char1",
-          "weightedVertices": 616,
+          "weightedVertices": 618,
           "positionCount": 4579,
           "eligibleMeshes": 1,
           "observedSkinnedMeshes": 1,
@@ -11666,7 +11666,7 @@
             "LeftUpperArm": "LeftArm",
             "RightUpperArm": "RightArm"
           },
-          "bodySha256": "f8b9cfffccf8a39b11c43056fa63419f0461d26eaeb55c5bc18e450886532341",
+          "bodySha256": "20c51da270d4a3da8a57a7f347116bbe9632b9f051000c1adafea8cad8af008b",
           "adapterId": null,
           "adapterReason": null,
           "normalizeReadWeights": false
@@ -11676,7 +11676,7 @@
           "family": "shell-jacket",
           "strategy": "largest-required-weighted-vertex-set",
           "meshName": "char1",
-          "weightedVertices": 616,
+          "weightedVertices": 618,
           "positionCount": 4579,
           "eligibleMeshes": 1,
           "observedSkinnedMeshes": 1,
@@ -11692,7 +11692,7 @@
             "LeftUpperArm": "LeftArm",
             "RightUpperArm": "RightArm"
           },
-          "bodySha256": "f8b9cfffccf8a39b11c43056fa63419f0461d26eaeb55c5bc18e450886532341",
+          "bodySha256": "20c51da270d4a3da8a57a7f347116bbe9632b9f051000c1adafea8cad8af008b",
           "adapterId": null,
           "adapterReason": null,
           "normalizeReadWeights": false
@@ -11702,7 +11702,7 @@
           "family": "cargo-pants",
           "strategy": "largest-required-weighted-vertex-set",
           "meshName": "char1",
-          "weightedVertices": 666,
+          "weightedVertices": 667,
           "positionCount": 4579,
           "eligibleMeshes": 1,
           "observedSkinnedMeshes": 1,
@@ -11716,7 +11716,7 @@
             "LeftLowerLeg": "LeftLeg",
             "RightLowerLeg": "RightLeg"
           },
-          "bodySha256": "f8b9cfffccf8a39b11c43056fa63419f0461d26eaeb55c5bc18e450886532341",
+          "bodySha256": "20c51da270d4a3da8a57a7f347116bbe9632b9f051000c1adafea8cad8af008b",
           "adapterId": null,
           "adapterReason": null,
           "normalizeReadWeights": false
@@ -11742,7 +11742,7 @@
             "LeftFoot": "LeftFoot",
             "RightFoot": "RightFoot"
           },
-          "bodySha256": "f8b9cfffccf8a39b11c43056fa63419f0461d26eaeb55c5bc18e450886532341",
+          "bodySha256": "20c51da270d4a3da8a57a7f347116bbe9632b9f051000c1adafea8cad8af008b",
           "adapterId": null,
           "adapterReason": null,
           "normalizeReadWeights": false
@@ -11762,7 +11762,7 @@
           "resolvedBones": {
             "Spine02": "Spine02"
           },
-          "bodySha256": "f8b9cfffccf8a39b11c43056fa63419f0461d26eaeb55c5bc18e450886532341",
+          "bodySha256": "20c51da270d4a3da8a57a7f347116bbe9632b9f051000c1adafea8cad8af008b",
           "adapterId": null,
           "adapterReason": null,
           "normalizeReadWeights": false
@@ -11782,7 +11782,7 @@
           "resolvedBones": {
             "Spine02": "Spine02"
           },
-          "bodySha256": "f8b9cfffccf8a39b11c43056fa63419f0461d26eaeb55c5bc18e450886532341",
+          "bodySha256": "20c51da270d4a3da8a57a7f347116bbe9632b9f051000c1adafea8cad8af008b",
           "adapterId": null,
           "adapterReason": null,
           "normalizeReadWeights": false
@@ -11811,14 +11811,14 @@
       "boundsFinite": true,
       "bounds": {
         "min": [
-          -0.7434758252217357,
-          -0.14940985237194238,
-          -0.743851100216184
+          -0.7497357814319732,
+          -0.1526370251337723,
+          -0.7501142161862314
         ],
         "max": [
-          0.7429444446398656,
+          0.7491999267043937,
           1.76,
-          0.7425691696454174
+          0.7488214919501359
         ]
       },
       "noHit": true,
@@ -11827,13 +11827,13 @@
       "clipping": {
         "method": "conservative-body-vertices-inside-proxy-world-aabb",
         "sampledVertices": 2290,
-        "overlappingVertices": 891,
-        "overlapPct": 38.908,
+        "overlappingVertices": 907,
+        "overlapPct": 39.607,
         "classification": "potential-contact-review-required",
         "certified": false
       },
       "path": "public/models/characters/mandrake.glb",
-      "bodySha256": "f8b9cfffccf8a39b11c43056fa63419f0461d26eaeb55c5bc18e450886532341",
+      "bodySha256": "20c51da270d4a3da8a57a7f347116bbe9632b9f051000c1adafea8cad8af008b",
       "censusStatus": "unknown",
       "evidence": {
         "sheet": "bodies-02.png",
@@ -14262,7 +14262,7 @@
             "LeftUpperArm": "LeftArm",
             "RightUpperArm": "RightArm"
           },
-          "bodySha256": "bd68d9180c8eac712d7ab8baf9eee92235ff20d9779389744603b88f2837a73b",
+          "bodySha256": "7217c75dd1d001f7500daab3fa3e9c1995765a664610d98b408941206e901d88",
           "adapterId": null,
           "adapterReason": null,
           "normalizeReadWeights": false
@@ -14288,7 +14288,7 @@
             "LeftUpperArm": "LeftArm",
             "RightUpperArm": "RightArm"
           },
-          "bodySha256": "bd68d9180c8eac712d7ab8baf9eee92235ff20d9779389744603b88f2837a73b",
+          "bodySha256": "7217c75dd1d001f7500daab3fa3e9c1995765a664610d98b408941206e901d88",
           "adapterId": null,
           "adapterReason": null,
           "normalizeReadWeights": false
@@ -14312,7 +14312,7 @@
             "LeftLowerLeg": "LeftLeg",
             "RightLowerLeg": "RightLeg"
           },
-          "bodySha256": "bd68d9180c8eac712d7ab8baf9eee92235ff20d9779389744603b88f2837a73b",
+          "bodySha256": "7217c75dd1d001f7500daab3fa3e9c1995765a664610d98b408941206e901d88",
           "adapterId": null,
           "adapterReason": null,
           "normalizeReadWeights": false
@@ -14338,7 +14338,7 @@
             "LeftFoot": "LeftFoot",
             "RightFoot": "RightFoot"
           },
-          "bodySha256": "bd68d9180c8eac712d7ab8baf9eee92235ff20d9779389744603b88f2837a73b",
+          "bodySha256": "7217c75dd1d001f7500daab3fa3e9c1995765a664610d98b408941206e901d88",
           "adapterId": null,
           "adapterReason": null,
           "normalizeReadWeights": false
@@ -14358,7 +14358,7 @@
           "resolvedBones": {
             "Spine02": "Spine02"
           },
-          "bodySha256": "bd68d9180c8eac712d7ab8baf9eee92235ff20d9779389744603b88f2837a73b",
+          "bodySha256": "7217c75dd1d001f7500daab3fa3e9c1995765a664610d98b408941206e901d88",
           "adapterId": null,
           "adapterReason": null,
           "normalizeReadWeights": false
@@ -14378,7 +14378,7 @@
           "resolvedBones": {
             "RightHand": "RightHand"
           },
-          "bodySha256": "bd68d9180c8eac712d7ab8baf9eee92235ff20d9779389744603b88f2837a73b",
+          "bodySha256": "7217c75dd1d001f7500daab3fa3e9c1995765a664610d98b408941206e901d88",
           "adapterId": null,
           "adapterReason": null,
           "normalizeReadWeights": false
@@ -14407,14 +14407,14 @@
       "boundsFinite": true,
       "bounds": {
         "min": [
-          -0.7776858876705767,
-          -0.18277072593111743,
-          -0.777950266298439
+          -0.7888132068452488,
+          -0.18723867396547567,
+          -0.7890813682669382
         ],
         "max": [
-          0.7773118873283251,
-          1.76,
-          0.7770475087004629
+          0.78843385521497,
+          1.7600000000000002,
+          0.7881656937932808
         ]
       },
       "noHit": true,
@@ -14423,13 +14423,13 @@
       "clipping": {
         "method": "conservative-body-vertices-inside-proxy-world-aabb",
         "sampledVertices": 2213,
-        "overlappingVertices": 1458,
-        "overlapPct": 65.883,
+        "overlappingVertices": 1455,
+        "overlapPct": 65.748,
         "classification": "potential-contact-review-required",
         "certified": false
       },
       "path": "public/models/characters/padati.glb",
-      "bodySha256": "bd68d9180c8eac712d7ab8baf9eee92235ff20d9779389744603b88f2837a73b",
+      "bodySha256": "7217c75dd1d001f7500daab3fa3e9c1995765a664610d98b408941206e901d88",
       "censusStatus": "unknown",
       "evidence": {
         "sheet": "bodies-03.png",
@@ -14684,7 +14684,7 @@
           "family": "boxy-tee",
           "strategy": "largest-required-weighted-vertex-set",
           "meshName": "char1",
-          "weightedVertices": 1267,
+          "weightedVertices": 1265,
           "positionCount": 5019,
           "eligibleMeshes": 1,
           "observedSkinnedMeshes": 1,
@@ -14700,7 +14700,7 @@
             "LeftUpperArm": "LeftArm",
             "RightUpperArm": "RightArm"
           },
-          "bodySha256": "095226955d56b8525a55e5757bf3623d54de1c65490071e1b0150ccc252b167d",
+          "bodySha256": "b03df990e5d299b6acbdd03fc667deb9df524105ea62d45ed562ee19a7eac01f",
           "adapterId": null,
           "adapterReason": null,
           "normalizeReadWeights": false
@@ -14710,7 +14710,7 @@
           "family": "shell-jacket",
           "strategy": "largest-required-weighted-vertex-set",
           "meshName": "char1",
-          "weightedVertices": 1267,
+          "weightedVertices": 1265,
           "positionCount": 5019,
           "eligibleMeshes": 1,
           "observedSkinnedMeshes": 1,
@@ -14726,7 +14726,7 @@
             "LeftUpperArm": "LeftArm",
             "RightUpperArm": "RightArm"
           },
-          "bodySha256": "095226955d56b8525a55e5757bf3623d54de1c65490071e1b0150ccc252b167d",
+          "bodySha256": "b03df990e5d299b6acbdd03fc667deb9df524105ea62d45ed562ee19a7eac01f",
           "adapterId": null,
           "adapterReason": null,
           "normalizeReadWeights": false
@@ -14736,7 +14736,7 @@
           "family": "bermuda-shorts",
           "strategy": "largest-required-weighted-vertex-set",
           "meshName": "char1",
-          "weightedVertices": 676,
+          "weightedVertices": 677,
           "positionCount": 5019,
           "eligibleMeshes": 1,
           "observedSkinnedMeshes": 1,
@@ -14746,7 +14746,7 @@
           "resolvedBones": {
             "Hips": "Hips"
           },
-          "bodySha256": "095226955d56b8525a55e5757bf3623d54de1c65490071e1b0150ccc252b167d",
+          "bodySha256": "b03df990e5d299b6acbdd03fc667deb9df524105ea62d45ed562ee19a7eac01f",
           "adapterId": null,
           "adapterReason": null,
           "normalizeReadWeights": false
@@ -14768,7 +14768,7 @@
             "LeftFoot": "LeftFoot",
             "RightFoot": "RightFoot"
           },
-          "bodySha256": "095226955d56b8525a55e5757bf3623d54de1c65490071e1b0150ccc252b167d",
+          "bodySha256": "b03df990e5d299b6acbdd03fc667deb9df524105ea62d45ed562ee19a7eac01f",
           "adapterId": null,
           "adapterReason": null,
           "normalizeReadWeights": false
@@ -14788,7 +14788,7 @@
           "resolvedBones": {
             "LeftHand": "LeftHand"
           },
-          "bodySha256": "095226955d56b8525a55e5757bf3623d54de1c65490071e1b0150ccc252b167d",
+          "bodySha256": "b03df990e5d299b6acbdd03fc667deb9df524105ea62d45ed562ee19a7eac01f",
           "adapterId": null,
           "adapterReason": null,
           "normalizeReadWeights": false
@@ -14808,7 +14808,7 @@
           "resolvedBones": {
             "RightHand": "RightHand"
           },
-          "bodySha256": "095226955d56b8525a55e5757bf3623d54de1c65490071e1b0150ccc252b167d",
+          "bodySha256": "b03df990e5d299b6acbdd03fc667deb9df524105ea62d45ed562ee19a7eac01f",
           "adapterId": null,
           "adapterReason": null,
           "normalizeReadWeights": false
@@ -14837,14 +14837,14 @@
       "boundsFinite": true,
       "bounds": {
         "min": [
-          -0.7884408318031956,
-          -0.16497205314576135,
-          -0.7887954504496513
+          -0.795229126520344,
+          -0.1819577117898069,
+          -0.7955867976774661
         ],
         "max": [
-          0.7879388275953395,
-          1.76,
-          0.7875842089488841
+          0.794722801125347,
+          1.7599999999999998,
+          0.7943651299682253
         ]
       },
       "noHit": true,
@@ -14853,13 +14853,13 @@
       "clipping": {
         "method": "conservative-body-vertices-inside-proxy-world-aabb",
         "sampledVertices": 2510,
-        "overlappingVertices": 2104,
-        "overlapPct": 83.825,
+        "overlappingVertices": 2088,
+        "overlapPct": 83.187,
         "classification": "potential-contact-review-required",
         "certified": false
       },
       "path": "public/models/characters/palhacomal.glb",
-      "bodySha256": "095226955d56b8525a55e5757bf3623d54de1c65490071e1b0150ccc252b167d",
+      "bodySha256": "b03df990e5d299b6acbdd03fc667deb9df524105ea62d45ed562ee19a7eac01f",
       "censusStatus": "unknown",
       "evidence": {
         "sheet": "bodies-03.png",
@@ -16211,7 +16211,7 @@
             "LeftUpperArm": "LeftArm",
             "RightUpperArm": "RightArm"
           },
-          "bodySha256": "3d851bba0878ca914c7ff29e1d60582c33c178e288d18dbbd99f5cbf53b4f6fc",
+          "bodySha256": "aa156859c978d8b5cab8fb07ef3d95b31a7329d5d34c28072603ef0b7e349119",
           "adapterId": null,
           "adapterReason": null,
           "normalizeReadWeights": false
@@ -16237,7 +16237,7 @@
             "LeftUpperArm": "LeftArm",
             "RightUpperArm": "RightArm"
           },
-          "bodySha256": "3d851bba0878ca914c7ff29e1d60582c33c178e288d18dbbd99f5cbf53b4f6fc",
+          "bodySha256": "aa156859c978d8b5cab8fb07ef3d95b31a7329d5d34c28072603ef0b7e349119",
           "adapterId": null,
           "adapterReason": null,
           "normalizeReadWeights": false
@@ -16261,7 +16261,7 @@
             "LeftLowerLeg": "LeftLeg",
             "RightLowerLeg": "RightLeg"
           },
-          "bodySha256": "3d851bba0878ca914c7ff29e1d60582c33c178e288d18dbbd99f5cbf53b4f6fc",
+          "bodySha256": "aa156859c978d8b5cab8fb07ef3d95b31a7329d5d34c28072603ef0b7e349119",
           "adapterId": null,
           "adapterReason": null,
           "normalizeReadWeights": false
@@ -16287,7 +16287,7 @@
             "LeftFoot": "LeftFoot",
             "RightFoot": "RightFoot"
           },
-          "bodySha256": "3d851bba0878ca914c7ff29e1d60582c33c178e288d18dbbd99f5cbf53b4f6fc",
+          "bodySha256": "aa156859c978d8b5cab8fb07ef3d95b31a7329d5d34c28072603ef0b7e349119",
           "adapterId": null,
           "adapterReason": null,
           "normalizeReadWeights": false
@@ -16307,7 +16307,7 @@
           "resolvedBones": {
             "Spine02": "Spine02"
           },
-          "bodySha256": "3d851bba0878ca914c7ff29e1d60582c33c178e288d18dbbd99f5cbf53b4f6fc",
+          "bodySha256": "aa156859c978d8b5cab8fb07ef3d95b31a7329d5d34c28072603ef0b7e349119",
           "adapterId": null,
           "adapterReason": null,
           "normalizeReadWeights": false
@@ -16327,7 +16327,7 @@
           "resolvedBones": {
             "LeftHand": "LeftHand"
           },
-          "bodySha256": "3d851bba0878ca914c7ff29e1d60582c33c178e288d18dbbd99f5cbf53b4f6fc",
+          "bodySha256": "aa156859c978d8b5cab8fb07ef3d95b31a7329d5d34c28072603ef0b7e349119",
           "adapterId": null,
           "adapterReason": null,
           "normalizeReadWeights": false
@@ -16356,14 +16356,14 @@
       "boundsFinite": true,
       "bounds": {
         "min": [
-          -0.7455834601995796,
-          -0.15254638025066342,
-          -0.7455834981215478
+          -0.7530620087023535,
+          -0.1563713897942225,
+          -0.7530620473626962
         ],
         "max": [
-          0.7455834779738141,
-          1.7600000000000002,
-          0.7455834400518461
+          0.7530620261485842,
+          1.76,
+          0.7530619874882416
         ]
       },
       "noHit": true,
@@ -16372,13 +16372,13 @@
       "clipping": {
         "method": "conservative-body-vertices-inside-proxy-world-aabb",
         "sampledVertices": 2308,
-        "overlappingVertices": 1135,
-        "overlapPct": 49.177,
+        "overlappingVertices": 1134,
+        "overlapPct": 49.133,
         "classification": "potential-contact-review-required",
         "certified": false
       },
       "path": "public/models/characters/raul.glb",
-      "bodySha256": "3d851bba0878ca914c7ff29e1d60582c33c178e288d18dbbd99f5cbf53b4f6fc",
+      "bodySha256": "aa156859c978d8b5cab8fb07ef3d95b31a7329d5d34c28072603ef0b7e349119",
       "censusStatus": "unknown",
       "evidence": {
         "sheet": "bodies-03.png",
@@ -17296,7 +17296,7 @@
             "LeftUpperArm": "LeftArm",
             "RightUpperArm": "RightArm"
           },
-          "bodySha256": "fbb50d4edef56156a553554b14f0f2d6d8515eff965f218b3aaedb6b04a09aa6",
+          "bodySha256": "7c09399606819c665123ac2ff13ff56e37cb04ebdbc3a1afd37b530d3e1587d5",
           "adapterId": null,
           "adapterReason": null,
           "normalizeReadWeights": false
@@ -17322,7 +17322,7 @@
             "LeftUpperArm": "LeftArm",
             "RightUpperArm": "RightArm"
           },
-          "bodySha256": "fbb50d4edef56156a553554b14f0f2d6d8515eff965f218b3aaedb6b04a09aa6",
+          "bodySha256": "7c09399606819c665123ac2ff13ff56e37cb04ebdbc3a1afd37b530d3e1587d5",
           "adapterId": null,
           "adapterReason": null,
           "normalizeReadWeights": false
@@ -17342,7 +17342,7 @@
           "resolvedBones": {
             "Hips": "Hips"
           },
-          "bodySha256": "fbb50d4edef56156a553554b14f0f2d6d8515eff965f218b3aaedb6b04a09aa6",
+          "bodySha256": "7c09399606819c665123ac2ff13ff56e37cb04ebdbc3a1afd37b530d3e1587d5",
           "adapterId": null,
           "adapterReason": null,
           "normalizeReadWeights": false
@@ -17364,7 +17364,7 @@
             "LeftFoot": "LeftFoot",
             "RightFoot": "RightFoot"
           },
-          "bodySha256": "fbb50d4edef56156a553554b14f0f2d6d8515eff965f218b3aaedb6b04a09aa6",
+          "bodySha256": "7c09399606819c665123ac2ff13ff56e37cb04ebdbc3a1afd37b530d3e1587d5",
           "adapterId": null,
           "adapterReason": null,
           "normalizeReadWeights": false
@@ -17384,7 +17384,7 @@
           "resolvedBones": {
             "Spine02": "Spine02"
           },
-          "bodySha256": "fbb50d4edef56156a553554b14f0f2d6d8515eff965f218b3aaedb6b04a09aa6",
+          "bodySha256": "7c09399606819c665123ac2ff13ff56e37cb04ebdbc3a1afd37b530d3e1587d5",
           "adapterId": null,
           "adapterReason": null,
           "normalizeReadWeights": false
@@ -17404,7 +17404,7 @@
           "resolvedBones": {
             "Spine02": "Spine02"
           },
-          "bodySha256": "fbb50d4edef56156a553554b14f0f2d6d8515eff965f218b3aaedb6b04a09aa6",
+          "bodySha256": "7c09399606819c665123ac2ff13ff56e37cb04ebdbc3a1afd37b530d3e1587d5",
           "adapterId": null,
           "adapterReason": null,
           "normalizeReadWeights": false
@@ -17433,14 +17433,14 @@
       "boundsFinite": true,
       "bounds": {
         "min": [
-          -0.8764806164714205,
-          -0.1582470117355172,
-          -0.8764568591896938
+          -0.8872430699388094,
+          -0.16300873310560154,
+          -0.8872190209374092
         ],
         "max": [
-          0.8764469689984695,
+          0.8872090093028572,
           1.76,
-          0.8764707262801966
+          0.8872330583042576
         ]
       },
       "noHit": true,
@@ -17449,13 +17449,13 @@
       "clipping": {
         "method": "conservative-body-vertices-inside-proxy-world-aabb",
         "sampledVertices": 2652,
-        "overlappingVertices": 2146,
-        "overlapPct": 80.92,
+        "overlappingVertices": 2142,
+        "overlapPct": 80.769,
         "classification": "potential-contact-review-required",
         "certified": false
       },
       "path": "public/models/characters/sindicato.glb",
-      "bodySha256": "fbb50d4edef56156a553554b14f0f2d6d8515eff965f218b3aaedb6b04a09aa6",
+      "bodySha256": "7c09399606819c665123ac2ff13ff56e37cb04ebdbc3a1afd37b530d3e1587d5",
       "censusStatus": "unknown",
       "evidence": {
         "sheet": "bodies-03.png",
