@@ -4026,11 +4026,11 @@
       "bodyId": "character:lobisomem",
       "sourceKind": "character",
       "path": "public/models/characters/lobisomem.glb",
-      "bytes": 2755204,
-      "sourceSha256": "50d6d73d34ea1e2df576c1cc7102dba3c112b9a37525b3a20676074fdbad5764",
+      "bytes": 877808,
+      "sourceSha256": "c969c90578317d1023333d72d9161c6f657545ae888f58d9f51556f541ec1ae8",
       "structureSha256": "c9ebfa9c881d992ea2e9424ae0eddaee8b179bf413e172ed5ef7b34bd65bc0ae",
       "familyId": "rig-c9ebfa9c881d",
-      "profileId": "character:lobisomem@50d6d73d34ea",
+      "profileId": "character:lobisomem@c969c9057831",
       "skinCount": 1,
       "jointCount": 26,
       "jointNames": [
@@ -4101,8 +4101,8 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "52e48e14ebc60aa3971f862e8d11a6c8f836e1deb02999606a98a797f72ddf9d",
-        "geometryFingerprintSha256": "63fe340fb277f68fde2c3c7d4a7781d05990d276b977f0d92add48ea8abfff76",
-        "weightsFingerprintSha256": "39917f27c776a3b041066516409aebdfd0f5c543f4cd95ee13c6b9eaabf4f089"
+        "geometryFingerprintSha256": "3fb8aeef328871f6eff188e1d0372fa61da561958a4e9ece69671cdf4ddaeb8c",
+        "weightsFingerprintSha256": "798378cc4f8b690ff39eb2e61901a5e9e1bf296a4e6827a509f4ec2564cc1b62"
       },
       "structuralStatus": "candidate",
       "issues": [],
@@ -4116,11 +4116,11 @@
       "bodyId": "character:mandrake",
       "sourceKind": "character",
       "path": "public/models/characters/mandrake.glb",
-      "bytes": 588816,
-      "sourceSha256": "6b7950aeebdf895a50151dbef94919e690087ffbc8e70c9b8e5518fc16c387b5",
+      "bytes": 846576,
+      "sourceSha256": "c304804d84098b684df97729295ec9b54a66f7eaff54c7c54a77bd31540cf1be",
       "structureSha256": "5875ed3e37b4b6c491e6810a88d8e48a9673781cacaba6c8924cfed0ae547e09",
       "familyId": "rig-5875ed3e37b4",
-      "profileId": "character:mandrake@6b7950aeebdf",
+      "profileId": "character:mandrake@c304804d8409",
       "skinCount": 1,
       "jointCount": 24,
       "jointNames": [
@@ -4189,8 +4189,8 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "bf4185750422b38ab1029301679a51561fbaa18a7201d190fec82737d1c6a5d9",
-        "geometryFingerprintSha256": "d4c578e933961dc56d18eb2ee0857269f0df1ea5469b50604e1ac4e5bf6f4089",
-        "weightsFingerprintSha256": "c79b9dadc054a9206c6f7e8a869fd8c54f4cf8cdfa91bdfa4f09877e5ce4ee5b"
+        "geometryFingerprintSha256": "eed11a002e623cb6dcc2eb6953a7f7a7314f75b19fc2db2e8dc7e33098830be1",
+        "weightsFingerprintSha256": "5e1a7772b17a50dc86c1090b6cccc2a18b9ffec36db9c1ab219c157b44dedd84"
       },
       "structuralStatus": "candidate",
       "issues": [],
@@ -5188,11 +5188,11 @@
       "bodyId": "character:padati",
       "sourceKind": "character",
       "path": "public/models/characters/padati.glb",
-      "bytes": 388944,
-      "sourceSha256": "b98d34a451e9ed0289ee7894306ff33ace3be1103e9e2da368bfb63485d44615",
+      "bytes": 871380,
+      "sourceSha256": "7217c75dd1d001f7500daab3fa3e9c1995765a664610d98b408941206e901d88",
       "structureSha256": "5875ed3e37b4b6c491e6810a88d8e48a9673781cacaba6c8924cfed0ae547e09",
       "familyId": "rig-5875ed3e37b4",
-      "profileId": "character:padati@b98d34a451e9",
+      "profileId": "character:padati@7217c75dd1d0",
       "skinCount": 1,
       "jointCount": 24,
       "jointNames": [
@@ -5261,8 +5261,8 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "42fdb48a2f1db91d8b42dc5fd7d63e1929c2a695d8a3769efad0b768e47bc18e",
-        "geometryFingerprintSha256": "33ca68d2700f309f29274055117385d442972d5cd231808a5af4e7ee2665e6ca",
-        "weightsFingerprintSha256": "b033a7af0e8aefc6d493eba75fbfd873bb65c98566a4f7b3bebe44e3444e3386"
+        "geometryFingerprintSha256": "6d662d52940d9e7af7139f5a55d0a5b9135bc7acda492e8f2553a34106a1bdc2",
+        "weightsFingerprintSha256": "65790da8bf5d906584e8d1000b1dd48b9763568e5f2f2708697bfd2b27cac340"
       },
       "structuralStatus": "candidate",
       "issues": [],
@@ -5364,11 +5364,11 @@
       "bodyId": "character:palhacomal",
       "sourceKind": "character",
       "path": "public/models/characters/palhacomal.glb",
-      "bytes": 325480,
-      "sourceSha256": "d1d363ed43521240950b46512b4618d26dc8e93e86aa3543d63614a0f821c30b",
+      "bytes": 952888,
+      "sourceSha256": "b03df990e5d299b6acbdd03fc667deb9df524105ea62d45ed562ee19a7eac01f",
       "structureSha256": "5875ed3e37b4b6c491e6810a88d8e48a9673781cacaba6c8924cfed0ae547e09",
       "familyId": "rig-5875ed3e37b4",
-      "profileId": "character:palhacomal@d1d363ed4352",
+      "profileId": "character:palhacomal@b03df990e5d2",
       "skinCount": 1,
       "jointCount": 24,
       "jointNames": [
@@ -5437,8 +5437,8 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "36d6d1db531d61b7f2b35176eff9110fd347c72824fa874d53cd9287939e5551",
-        "geometryFingerprintSha256": "65c019a4e3f2970f39d3120088b63ab4a5d42233919ba3d023c94878a913c8dc",
-        "weightsFingerprintSha256": "f16514d768a25138541d5653182a197454899ff2aa9eb82273276245c6047cc8"
+        "geometryFingerprintSha256": "963582d5c4667267a2f5af8047a180f50ba0d77b7f93ded2fd5170d60db7affc",
+        "weightsFingerprintSha256": "79ff24627f8fac3bea38125827d6634e758e991c9e103f97b08e1a9c372b156e"
       },
       "structuralStatus": "candidate",
       "issues": [],
@@ -5984,11 +5984,11 @@
       "bodyId": "character:raul",
       "sourceKind": "character",
       "path": "public/models/characters/raul.glb",
-      "bytes": 559264,
-      "sourceSha256": "bdc229b05263d686f71ad989a63cb68b9daa10180177849be20af6223018a154",
+      "bytes": 825776,
+      "sourceSha256": "aa156859c978d8b5cab8fb07ef3d95b31a7329d5d34c28072603ef0b7e349119",
       "structureSha256": "5875ed3e37b4b6c491e6810a88d8e48a9673781cacaba6c8924cfed0ae547e09",
       "familyId": "rig-5875ed3e37b4",
-      "profileId": "character:raul@bdc229b05263",
+      "profileId": "character:raul@aa156859c978",
       "skinCount": 1,
       "jointCount": 24,
       "jointNames": [
@@ -6057,8 +6057,8 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "aaf74fd9b73b5a7559d1bfddb3437e6b4432bd935f3329a6d064020079940585",
-        "geometryFingerprintSha256": "d3cd434e1a2a4319c719c31867b13aaff6842d9883de96795afadc24d5aef0d2",
-        "weightsFingerprintSha256": "06f1520028f553608d98bdb696534d003f57c8b8d7cd12ec727fd0c139458580"
+        "geometryFingerprintSha256": "76e7b6131b9b6e759301e16250a5b8e94d3e21686a1cd24f9e26919e9f7152cc",
+        "weightsFingerprintSha256": "ea65dd55cf717b40099b2103d7edd104ff2a5526faa606e88171fc23cabf2eac"
       },
       "structuralStatus": "candidate",
       "issues": [],
@@ -6428,11 +6428,11 @@
       "bodyId": "character:sindicato",
       "sourceKind": "character",
       "path": "public/models/characters/sindicato.glb",
-      "bytes": 523776,
-      "sourceSha256": "c8ecf68d2229fb961f6360bfe65319dfe5480a925092fd0ef7cc9cbd88313375",
+      "bytes": 999700,
+      "sourceSha256": "7c09399606819c665123ac2ff13ff56e37cb04ebdbc3a1afd37b530d3e1587d5",
       "structureSha256": "c9ebfa9c881d992ea2e9424ae0eddaee8b179bf413e172ed5ef7b34bd65bc0ae",
       "familyId": "rig-c9ebfa9c881d",
-      "profileId": "character:sindicato@c8ecf68d2229",
+      "profileId": "character:sindicato@7c0939960681",
       "skinCount": 1,
       "jointCount": 26,
       "jointNames": [
@@ -6503,8 +6503,8 @@
       "bindInspection": {
         "status": "pass",
         "bindFingerprintSha256": "97bfcfb6e5131f24f9ea6304e092fedd3b8b01ab2c7cd3edae8a90c7e74554c3",
-        "geometryFingerprintSha256": "bd41c9d74ad3e0cf364e9a626687cd3db6a5ad236ef92f8562f26185476f7719",
-        "weightsFingerprintSha256": "9d5b63dad59e42aba0bf4de047853ce79af10119db72aad5aba3df85c706b4dd"
+        "geometryFingerprintSha256": "8922a0c5d9389d34daef0d4714e9f89adaef8f9833836a9e0240fd9e25d063ae",
+        "weightsFingerprintSha256": "9b0e60322efcbd26e3f21a94ce75038281b1685aca608d39e88a84c22bc9f608"
       },
       "structuralStatus": "candidate",
       "issues": [],

@@ -7,7 +7,10 @@ import { navegacao } from './map_navegacao.js';
 import { LIMITES } from './map_invasao_morro_planta.js';
 import { NASCIMENTOS, BANDEIRAS, ROTAS, TRILHAS, ARMAS, repartePorRota } from './map_invasao_morro_jogo.js';
 import { chaoDoMorro, corposDoMorro } from './map_invasao_morro_chao.js';
-import { ergueMorro, pincel } from './map_invasao_morro_volumes.js';
+import { costuraDoKit } from './kit_favela_costura.js';
+import { plantaDoMapa } from './kit_favela_base.js';
+import { pincel, TIPOS } from './map_invasao_morro_pincel.js';
+import { ergueMorro } from './map_invasao_morro_volumes.js';
 import { espalhaObjetos } from './map_invasao_morro_objetos.js';
 import { ergueFundo } from './map_invasao_morro_fundo.js';
 
@@ -24,11 +27,10 @@ export function buildInvasaoMorro(scene, T) {
   aplicaSombraSol(sun);
   const adota = (m, segura) => { if (!segura) m.userData.nonSolidSurface = true; root.add(m); if (segura) occluders.push(m); };
 
-  /* A textura de concreto tem trinca, então só a parede rebocada usa. A cor do material desfaz a média dela. */
-  const reboco = new THREE.MeshStandardMaterial({ map: T.concrete, vertexColors: true, roughness: 0.94, color: new THREE.Color(3.1, 3.4, 3.9) }), lisa = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.94 }), t = pincel();
+  const planta = plantaDoMapa({ groundHeightAt, colliders, bounds: LIMITES }), tinta = costuraDoKit({ planta, gasto: 0.6 }), t = pincel();
   ergueMorro(t, chao); espalhaObjetos(t, chao);
-  t.malhas(lisa, (m) => { const { tipo } = m.userData; if (tipo === 'reboco') m.material = reboco; m.castShadow = tipo === 'solido' || tipo === 'reboco'; m.receiveShadow = true; recursos.push(m.geometry); adota(m, tipo !== 'detalhe'); });
-  recursos.push(reboco, lisa);
+  t.malhas(tinta, (m) => { const [segura, sombra] = TIPOS[m.userData.tipo]; m.castShadow = sombra; m.receiveShadow = true; recursos.push(m.geometry); adota(m, segura); });
+  recursos.push(tinta, planta.tex);
   const [longe, doFundo] = ergueFundo(); recursos.push(...doFundo); for (const m of longe) adota(m, false);
 
   const marcador = new THREE.BoxGeometry(0.14, 0.12, 1), marcadorMat = new THREE.MeshStandardMaterial({ color: 0xc9a227 });

@@ -27,6 +27,13 @@ a arma e o clipe original manda. `?vmmao=0` desliga, para comparar.
   | mp5 | 10° | 39% | 47% | −160 mm |
 
 - O apoio é uma tabela por arma (`APOIO`, em `public/js/data/vmmao.js`).
+- Em m4, md97, m400, mp5 e carbine a mão de apoio gira de 15 a 28° para o lado de cima (`APOIO` negativo).
+  Os quatro dedos já davam a volta por baixo, mas as pontas paravam de 16 a 27 mm abaixo do topo da arma: o jogador
+  via só o polegar e o dorso, "como luva de forno". Agora as pontas passam por cima do guarda-mão, abaixo da linha
+  da mira. Pixels de dedo visíveis na m4, em 1440 × 960: 2 antes, 982 depois.
+- As outras armas ficam como estavam. Na sks e na mosin só um ponto do dedo passaria, atrás da alça de mira. Em akm, m92, awp e lmg a arma é alta demais ali e a ponta não chega ao topo.
+- Na g3 e na g3sg1 o polegar da mão direita vinha esticado ao lado da arma e parecia o dedo do gatilho fora do
+  arco. Ele dobra como na m4 (`POLEGAR`) e o indicador, que já estava no arco, aparece.
 - A pega das granadas é gerada: `node tools/viewmodels/gen-pega-granada.mjs --glb=<pasta>`.
 
 Não muda: AK dourada e facas (outro rig), empunhadura da mão direita, mira, tempo de animação e a 3ª pessoa.

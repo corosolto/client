@@ -24,6 +24,11 @@ concurrency:
   group: smoke-web-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+# Conexão muda com o GitHub: o git desiste em 60 s e o checkout tenta de novo, em vez de prender o job.
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: '1000'
+  GIT_HTTP_LOW_SPEED_TIME: '60'
+
 jobs:
   # O FILTRO. Era o `paths:` do `on:`, que deixou 13 PRs de jogo sem smoke em 48 h
   # (lista por arquivo que ninguém atualizava), não deixava check quando não casava e
