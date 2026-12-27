@@ -410,7 +410,7 @@ lock="$1.$LOCK_SUFFIX.fake"
 shift
 if ! mkdir "$lock" 2>/dev/null; then
   [[ "$fail_fast" == 1 ]] && exit 75
-  while ! mkdir "$lock" 2>/dev/null; do sleep 0.05; done
+  while ! mkdir "$lock" 2>/dev/null; do [[ -d "\${lock%/*}" ]] || exit 70; sleep 0.05; done
 fi
 echo "$LOCK_RUN_ID" > "$LOCK_ACQUIRED"
 trap 'rmdir "$lock"' EXIT
