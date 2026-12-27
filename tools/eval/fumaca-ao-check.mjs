@@ -7,12 +7,12 @@
      FAO3  em volta da nuvem, onde ela não aparece, a presença dela não muda a imagem (os quadrados)
      FAO4  a nuvem tem relevo de novelos: não é uma bola lisa
      FAO5  o miolo da textura continua denso: relevo não abre buraco para ver através
-   Mutantes de textura (bola-lisa -> FAO4, veu -> FAO5) rodam na mesma página, em toda execução.
+   Mutantes que rodam na mesma página, em toda execução: bola-lisa -> FAO4, veu -> FAO5, ruido-anda -> FAO7.
      FAO6  os quatro quadros saem na mesma resolução. Em máquina lenta da CI a escada adaptativa descia um degrau no meio:
            960x640 virava 816x544, metade da tela "mudava" e o escreve-depth passava batido (2 de 9 execuções em 24/12/2026)
      FAO7  a mesma cena, desenhada duas vezes sem mexer em nada, sai igual. O `lt=parado:1` da URL era descartado calado e o
            ruído da oclusão andava: 3 a 5 níveis dos 8 do teto eram da medida, e a CI caía com 9 sem ninguém tocar na fumaça (27/12/2026)
-   Mutantes: --mutante=ao-atravessa -> FAO1, --mutante=escreve-depth e --mutante=halo -> FAO3, --mutante=degrau-no-meio -> FAO6, --mutante=ruido-anda -> FAO7.
+   Mutantes: --mutante=ao-atravessa -> FAO1, --mutante=escreve-depth e --mutante=halo -> FAO3, --mutante=degrau-no-meio -> FAO6.
    USO: npm run eval:fumaca-ao */
 import { execSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
@@ -26,7 +26,6 @@ const TROCAS = {
   'escreve-depth': ['FAO3', /\/js\/granadas\.js/, '- 0.7, transparent: true, opacity: 0, depthWrite: false', '- 0.7, transparent: true, opacity: 0, depthWrite: true'],
   'degrau-no-meio': ['FAO6'],
   'ao-atravessa': ['FAO1', /\/js\/luz-de-tela\.js/, 'm.uFumacaOp.value[i] = n ? n.op : 0;', 'm.uFumacaOp.value[i] = 0;'],
-  'ruido-anda': ['FAO7', /\/js\/luz-de-tela\.js/, 'this.par.parado ? 0 : this.quadro', 'this.quadro'],
   halo: ['FAO3', /\/js\/luz-de-tela\.js/, 'n.radius * 0.82', 'n.radius'],
 };
 if (!(MUT in TROCAS)) { console.error(`mutante desconhecido: ${MUT}`); process.exit(2); }
@@ -135,6 +134,11 @@ try {
     ['FAO7', sozinha <= IGUAL, `a cena parada muda sozinha em até ${sozinha} níveis (teto ${IGUAL})`],
   ];
   for (const [id, ok, msg] of linhas) console.log(`  ${ok ? 'ok   ' : 'FALHA'} ${id} · ${msg}`);
+  if (!MUT) {
+    const parado = (v) => page.evaluate(async (v) => { const { compositorDe } = await import('./js/bloom.js'), { par } = compositorDe(window.__game.scene)._tela; if (par.parado === v) throw new Error('mutante ruido-anda não aplicou'); par.parado = v; }, v);
+    await parado(0); const anda = maior(await quadro(true, false), await quadro(true, false), () => true), pegou = anda > IGUAL; await parado(1);
+    linhas.push(['FAO7~ruido-anda', pegou]); console.log(`  ${pegou ? 'ok   ' : 'FALHA'} mutante ruido-anda · a cena parada muda ${anda} níveis -> ${pegou ? 'reprovado como devia' : 'passou batido'}`);
+  }
   for (const [nome, mut] of MUT ? [] : Object.entries(TEXTURAS)) {
     const d = await troca(mut), r = relevo(await quadro(false, true)), pegou = mut[0] === 'FAO4' ? r < RELEVO : d < DENSO;
     linhas.push([`${mut[0]}~${nome}`, pegou]); console.log(`  ${pegou ? 'ok   ' : 'FALHA'} mutante ${nome} · relevo ${r}, opacidade ${d.toFixed(2)} -> ${pegou ? 'reprovado como devia' : 'passou batido'}`);
