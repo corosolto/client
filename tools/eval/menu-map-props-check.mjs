@@ -37,6 +37,7 @@ if (process.argv.includes('--mutantes')) {
     ['sem-penitenciaria-props', 'deps: Penitenciária dispensa o pool comum'],
     ['escadao-pool', 'deps: Escadão carrega somente os props que coloca'],
     ['escadao-prop-esquecido', 'deps: Escadão carrega somente os props que coloca'],
+    ['escadao-id-montado', 'deps: Escadão carrega somente os props que coloca'],
     ['sem-penitenciaria-inventario', 'inventário: acabamento da Penitenciária é referenciado'],
     ['menu-carrega-adiado', 'deps: Praça carrega somente seus props declarados'],
     ['sem-props-mapa', 'preload: dependências do mapa chegam ao carregador real'],
@@ -59,8 +60,8 @@ if (reporter) {
   await check('reporter', () => { if (reporter === 'TypeError') throw new TypeError('controle'); assert.fail('controle'); });
   process.exit(1);
 }
-const { MAPS } = await import('./harness.mjs');
-const { COMMON_MAP_PROPS, mapPropIds } = await import('../../public/js/mapprops.js');
+const { MAPS, THREE, initTextures } = await import('./harness.mjs');
+const { COMMON_MAP_PROPS, mapPropIds, registerPropTemplate } = await import('../../public/js/mapprops.js');
 const PENITENCIARIA = MAPS.penitenciaria;
 const PENITENCIARIA_GLB = 'models/penitenciaria/trecho-norte.glb';
 const inventory = JSON.parse(readFileSync(new URL('../asset-inventory.json', import.meta.url), 'utf8'));
@@ -81,6 +82,9 @@ if (mutation === 'sem-penitenciaria-props') {
 } else if (mutation === 'escadao-prop-esquecido') {
   const index = MAPS.escadao.props.indexOf('stall'); assert(index >= 0);
   MAPS.escadao.props.splice(index, 1);
+  console.log(`Mutação aplicada: ${mutation}`);
+} else if (mutation === 'escadao-id-montado') {
+  MAPS.escadao.props.splice(MAPS.escadao.props.indexOf('mesa_guardasol'), 1);
   console.log(`Mutação aplicada: ${mutation}`);
 } else if (mutation === 'sem-penitenciaria-inventario') {
   const index = inventory.referenced.indexOf(PENITENCIARIA_GLB);
@@ -140,11 +144,25 @@ await check('deps: Penitenciária dispensa o pool comum', () => {
   sameIds(mapPropIds(PENITENCIARIA), []);
   sameIds(vm.runInContext('menuProps(map)', context), []);
 });
+// A leitura das fontes não vê id montado em tempo de execução: o build real pede cada prop ao registro.
+const propsPedidos = (mapa) => {
+  const pedidos = new Set(), ids = new Set([...COMMON_MAP_PROPS, ...mapa.props]);
+  for (const id of ids) {
+    const molde = new THREE.Group().add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial()));
+    molde.clone = (...args) => { pedidos.add(id); return THREE.Group.prototype.clone.apply(molde, args); };
+    registerPropTemplate(id, molde);
+  }
+  mapa.build(new THREE.Scene(), initTextures());
+  for (const id of ids) registerPropTemplate(id, null);
+  return pedidos;
+};
 await check('deps: Escadão carrega somente os props que coloca', () => {
   const pasta = new URL('../../public/js/', import.meta.url);
-  const fontes = readdirSync(pasta).filter(nome => /^map_escadao.*\.js$/.test(nome)).map(nome => readFileSync(new URL(nome, pasta), 'utf8')).join('\n');
-  const usados = COMMON_MAP_PROPS.filter(id => new RegExp(`['"\`]${id}['"\`]`).test(fontes));
-  assert(usados.length > 0, 'a leitura das fontes não achou prop nenhum');
+  let fontes = readdirSync(pasta).filter(nome => /^map_escadao.*\.js$/.test(nome)).map(nome => readFileSync(new URL(nome, pasta), 'utf8')).join('\n');
+  if (mutation === 'escadao-id-montado') fontes = fontes.replaceAll("'mesa_guardasol'", "['mesa', 'guardasol'].join('_')");
+  const pedidos = propsPedidos(MAPS.escadao), escritos = COMMON_MAP_PROPS.filter(id => new RegExp(`['"\`]${id}['"\`]`).test(fontes));
+  const usados = COMMON_MAP_PROPS.filter(id => escritos.includes(id) || pedidos.has(id));
+  assert(escritos.length > 0 && COMMON_MAP_PROPS.some(id => pedidos.has(id)), 'nem as fontes nem o build acharam prop do pool');
   assert.deepEqual(usados.filter(id => !MAPS.escadao.props.includes(id)), [], 'prop usado no mapa e fora da lista sumiria da partida');
   sameIds(mapPropIds(MAPS.escadao), MAPS.escadao.props);
 });
