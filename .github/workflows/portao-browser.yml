@@ -231,6 +231,16 @@ jobs:
           cat /tmp/eval-serve.log
           exit 1
 
+      # Como no pr-fast: só o PR para o staging pula mutante que o diff não alcança.
+      - name: Quais réguas provam de novo que mordem
+        if: github.event_name == 'pull_request' && github.base_ref == 'staging'
+        run: |
+          lista="$RUNNER_TEMP/mutantes.json"
+          git fetch --quiet --no-tags --depth=2 origin "$GITHUB_SHA" \
+            && node tools/eval/mutantes-do-diff.mjs --base=HEAD^1 --saida="$lista" \
+            && echo "MUTANTES_DO_DIFF=$lista" >> "$GITHUB_ENV" \
+            || echo '::warning::sem a lista de mutantes do diff: todos rodam'
+
       - name: Pegada do lobby nos 11 casos públicos
         if: ${{ !cancelled() }}
         run: npm run eval:lobbyarmamao
@@ -253,7 +263,7 @@ jobs:
         if: ${{ !cancelled() }}
         env:
           VM_PUBLIC_ASSETS: https://www.corosolto.com.br
-        run: npm run eval:vm-maos-mobile-desktop
+        run: node tools/eval/mutantes-do-diff.mjs --roda eval:vm-maos-mobile-desktop
 
       - name: eval:armas (preload de arma por partida)
         if: ${{ !cancelled() }}
@@ -261,7 +271,7 @@ jobs:
 
       - name: Fumaça da granada sem quadrados (SSAO)
         if: ${{ !cancelled() }}
-        run: npm run eval:fumaca-ao
+        run: node tools/eval/mutantes-do-diff.mjs --roda eval:fumaca-ao
 
   portao-controles:
     needs: decide

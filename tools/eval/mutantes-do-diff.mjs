@@ -13,9 +13,10 @@
    A régua em si roda sempre. Sem lista, ou com lista ilegível, o runner roda tudo.
    O PR do staging para a main não usa a lista: lá todo mutante roda antes da produção.
 
-   uso: node tools/eval/mutantes-do-diff.mjs --base=<ref> [--saida=<json>] */
-import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+   uso: node tools/eval/mutantes-do-diff.mjs --base=<ref> [--saida=<json>]
+        MUTANTES_DO_DIFF=<json> node tools/eval/mutantes-do-diff.mjs --roda <passo>   (fora do runner) */
+import { execFileSync, spawnSync } from 'node:child_process';
+import { existsSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -89,7 +90,19 @@ export function lerLista(caminho) {
   return null;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+/* Um passo só, com a saída ao vivo: no job de navegador, um log guardado até o fim some no limite de tempo. */
+function roda(passo) {
+  const { MUTANTES_DO_DIFF, ...env } = process.env, script = JSON.parse(readFileSync('package.json', 'utf8')).scripts[passo];
+  if (!script) { console.error(`mutantes-do-diff: \`${passo}\` não existe no package.json`); return 2; }
+  const lista = lerLista(MUTANTES_DO_DIFF), curto = lista && !lista.has(passo) ? semMutantes(script) : null;
+  if (curto) console.log(`mutantes-do-diff: o diff não alcança os mutantes de ${passo}; roda só a régua`);
+  env.PATH = `${path.resolve('node_modules/.bin')}${path.delimiter}${env.PATH}`;
+  const [comando, args] = curto ? ['sh', ['-c', curto]] : ['npm', ['run', passo]];
+  return spawnSync(comando, args, { stdio: 'inherit', env }).status ?? 1;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
+  if (process.argv[2] === '--roda') process.exit(roda(process.argv[3]));
   const opcao = (nome) => process.argv.find((a) => a.startsWith(`--${nome}=`))?.slice(nome.length + 3);
   const base = opcao('base'), saida = opcao('saida');
   if (!base) { console.error('uso: node tools/eval/mutantes-do-diff.mjs --base=<ref> [--saida=<json>]'); process.exit(2); }

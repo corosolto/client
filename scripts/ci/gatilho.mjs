@@ -88,6 +88,7 @@ export const GATILHOS = {
       /^scripts\/fetch-decals\.sh$/,
       /^tools\/viewmodels\/vm-assets\.manifest\.json$/,
       /^tools\/ops\//,
+      /^tools\/eval\/mutantes-do-diff\.mjs$/,
       /^\.github\/workflows\/portao-browser\.yml$/,
     ],
     /* `npm run` que o workflow chama. A régua cobra os dois lados: passo novo sem
