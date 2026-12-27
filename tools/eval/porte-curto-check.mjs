@@ -79,7 +79,7 @@ const ALVO = { alvo: true }, n1 = (x) => x.toFixed(1), corpo = async (busca, arm
 const jogador = (m) => quemJoga(m, doJogo);
 const noCorpo = (k, nome) => k.c.group.worldToLocal(k.lugar(nome)).multiplyScalar(100);
 const pontas = (k, lado, quais, outra = null) => Math.max(...quais.map((i) => { const p = k.naArma(k.PONTAS[lado][i]); return Math.min(k.perto(p, k.amostra), outra ? k.perto(p, outra) : Infinity); }));
-const pontosDaMao = (k, lado) => k.mao(lado).filter((_, i) => i % 2 === 0).map(([i]) => k.naArma(i));
+const pontosDaMao = (k, lado) => k.mao(lado).map(([i]) => k.naArma(i));
 const punhoAberto = (k, lado) => k.PONTAS[lado].slice(0, 4).reduce((s, i) => s + k.mundo(i).distanceTo(k.lugar(`${lado}Hand`)) * 25, 0);
 
 const p = await corpo(CHAVE, 'pistol'), { V, c } = p;
