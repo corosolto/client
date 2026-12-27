@@ -6,6 +6,7 @@ import { CHAO } from './kit_favela_chao.js';
 export const PARS_PISO = /* glsl */`
 #define KF_TINTA kfTinta
 #define KF_POCA 9.0
+#define KF_LIMO_CHAO 1.0
 #define KF_REMENDO
 vec3 kfTinta = vec3(1.0);
 float kfRisco(float d, float largo, float px) { return 1.0 - smoothstep(largo - px, largo + px, abs(d)); }

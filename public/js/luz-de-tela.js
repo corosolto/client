@@ -221,7 +221,7 @@ const halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i
 export class LuzDeTela extends Pass {
   constructor(camera, { fumacas = [], fundo, sol = () => null, cena } = {}) {
     super(); this.camera = camera; this.cena = cena; this.gente = []; this.fumacas = fumacas; this.fundo = fundo; this.sol = sol; this.needsSwap = true; this.quadro = 0;
-    this.par = { ao: 1, contato: 0.85, ar: 1, espelho: 1 };
+    this.par = { ao: 1, contato: 0.85, ar: 1, espelho: 1, parado: 0 };
     const alvo = () => new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false, type: THREE.UnsignedByteType });
     this.a = alvo(); this.b = alvo();
     this.base = { tFundo: { value: null }, uProj: { value: new THREE.Matrix4() }, uInvProj: { value: new THREE.Matrix4() }, uPerto: { value: new THREE.Vector2() }, uQuadro: { value: 0 } };

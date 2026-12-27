@@ -53,7 +53,7 @@ export const VAOS = {
   veneziana: /* glsl */`
 { vec2 T = kf.h * 2.0, p = kf.l + kf.h; float px = max(fwidth(p.x), fwidth(p.y)); vec3 tinta = mix(vec3(0.075, 0.095, 0.080), vec3(0.16, 0.15, 0.13), step(0.5, fract(vKfP.w * 37.7))) * mix(0.7, 1.2, kf.miuda.r); kfAspero = 0.7;
   if (!kfDeitada && min(T.x, T.y) > 0.3) { vec2 d = min(p, T - p); float quadro = kfFaixa(min(min(d.x, d.y), abs(p.x - T.x * 0.5)) - 0.03, px), l = fract(p.y / 0.052), some = smoothstep(0.05, 0.015, px); tinta *= mix(1.0, mix(0.22, 1.2, smoothstep(0.0, 0.75, l)), some * (1.0 - quadro)); kfAltura = 0.012 * quadro + 0.01 * l * (1.0 - quadro) * some; }
-  diffuseColor.rgb = kfFerrugem(tinta, kf, 0.05); }`,
+  diffuseColor.rgb = kfFerrugem(tinta, kf, KF_OXIDO); }`,
   /* Telha de fibrocimento: onda de 17,7 cm correndo para o lado curto, líquen e pó preto. */
   telha: /* glsl */`
 { vec2 T = kf.h * 2.0; vec3 c = vec3(0.23, 0.22, 0.20) * mix(0.62, 1.25, kf.larga.r) * mix(0.85, 1.1, kf.miuda.r); kfAspero = 0.93;
@@ -61,12 +61,16 @@ export const VAOS = {
   if (grande) { float a = vKfH.x > vKfH.z ? vKfL.x : vKfL.z, px = fwidth(a), onda = 0.5 + 0.5 * cos(a / 0.177 * 6.2831853), some = smoothstep(0.06, 0.025, px); c *= mix(0.84, mix(0.55, 1.12, onda), some); kfAltura = 0.022 * onda * some * (kfDeitada ? 1.0 : 0.4); c = mix(c, vec3(0.050, 0.047, 0.042), 0.55 * smoothstep(0.5, 0.75, kf.larga.a)); c = mix(c, vec3(0.20, 0.17, 0.075), 0.35 * smoothstep(0.66, 0.78, kf.miuda.r)); }
   else c = kfFerrugem(c * 0.75, kf, 0.35);
   diffuseColor.rgb = c; }`,
+  /* Tela de alambrado: losango de 6 cm. De longe o fio vira a cobertura média dele, sem pontilhar. */
+  alambrado: /* glsl */`
+{ vec2 g = vec2(kf.q.x + kf.q.y, kf.q.x - kf.q.y) / 0.085; float px = max(fwidth(g.x), fwidth(g.y)); vec2 d = 0.5 - abs(fract(g) - 0.5); float fio = (1.0 - smoothstep(max(0.0, 0.03 - px * 0.5), 0.03 + px * 0.5, min(d.x, d.y))) * min(1.0, 0.75 + 0.03 / px), aro = kfFaixa(min(kf.quina, kf.topo) - 0.02, fwidth(kf.q.x));
+  if (min(kf.h.x, kf.h.y) < 0.1 || kfDeitada) discard; vec3 aco = vec3(0.20, 0.205, 0.195) * mix(0.6, 1.2, kf.miuda.r); kfAspero = 0.6; diffuseColor = vec4(mix(aco, vec3(0.085, 0.052, 0.034), 0.45 * smoothstep(0.45, 0.8, kf.larga.r)), max(mix(fio, 0.13, smoothstep(0.35, 1.1, px)), aro) * 0.92); }`,
 };
 
 const f = (v) => v.toFixed(3);
-/* `tipo`: janela, porta, veneziana ou telha. `grade` é a fração de janelas com barra de ferro. */
-export function aberturaDoKit(tipo, { grade = 0, semente = 0, comAO = false, planta }) {
-  const m = new THREE.MeshStandardMaterial({ name: `kf-${tipo}`, color: 0xffffff, roughness: 0.7, metalness: 0, vertexColors: comAO });
-  const pars = `\n#define KF_GRADE ${f(grade)}\n#define KF_SEMENTE ${f(semente)}\n${PARS}${PARS_VAO}`;
-  return ligaTrecho(m, { chave: `${tipo}-${f(grade)}-${f(semente)}`, pars, trecho: `${FACE}\n${VAOS[tipo]}`, planta });
+/* `tipo`: janela, porta, veneziana, telha ou alambrado. `grade` é a fração de janelas com barra de ferro; `oxido` é a ferrugem da veneziana (negativo quase tira). */
+export function aberturaDoKit(tipo, { grade = 0, semente = 0, oxido = 0.05, comAO = false, planta }) {
+  const m = new THREE.MeshStandardMaterial({ name: `kf-${tipo}`, color: 0xffffff, roughness: 0.7, metalness: 0, vertexColors: comAO }); if (tipo === 'alambrado') { m.transparent = true; m.side = THREE.DoubleSide; m.depthWrite = false; }
+  const pars = `\n#define KF_GRADE ${f(grade)}\n#define KF_SEMENTE ${f(semente)}\n#define KF_OXIDO ${f(oxido)}\n${PARS}${PARS_VAO}`;
+  return ligaTrecho(m, { chave: `${tipo}-${f(grade)}-${f(semente)}-${f(oxido)}`, pars, trecho: `${FACE}\n${VAOS[tipo]}`, planta });
 }
