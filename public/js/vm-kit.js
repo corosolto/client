@@ -1,7 +1,9 @@
 // Kit de materiais das armas da fábrica sem textura: grão, aspereza, quina gasta, quina arredondada
 // e sombra de contato. Tudo nasce da malha carregada, sem textura por arma. Régua: eval:vm-kit.
 import * as THREE from 'three';
-import { VM_KIT, VM_KIT_LEVE, VM_KIT_TINTA, VM_KIT_TIPOS } from './data/vmkit.js';
+import { VM_KIT, VM_KIT_LEVE, VM_KIT_LUZ, VM_KIT_QUINA, VM_KIT_TINTA, VM_KIT_TIPOS } from './data/vmkit.js';
+import { VM_DETALHE } from './data/vmdetalhe.js';
+import { modelar } from './vm-detalhe.js';
 import { assetUrl } from './data/asseturl.js';
 
 // Cano de 8 lados (45 graus) vira redondo, canto de 90 não. SOLDA junta vértices a 0,05 mm;
@@ -10,6 +12,7 @@ const VINCO = Math.cos((48 * Math.PI) / 180);
 const SOLDA = 2e4;
 const LONGE = 60000;
 const CEL = 0.004;
+const MIUDA = 3;   // na peça pequena a quina fica três vezes mais estreita: a da arma cobria a cabeça do rebite
 /* Cede a vez só depois de FATIA ms de conta: esperar ociosidade a cada passo segurava a arma por segundos. */
 const FATIA = 12;
 let vez = 0;
@@ -32,7 +35,7 @@ export function eixosDaArma(scene, mesh) {
 
 /* Malha nova por canto: normal ponderada por área e ângulo dentro do vinco, distância até cada quina viva
    (0,02 mm por unidade) e projeção em caixa alinhada ao cano. */
-export async function prepararMalha(geometry, base) {
+export async function prepararMalha(geometry, base, vinco = VINCO) {
   const src = geometry.attributes, index = geometry.index, n = index ? index.count : src.position.count, tris = n / 3;
   const de = (k) => (index ? index.getX(k) : k);
   const P = new Float32Array(n * 3), v = new THREE.Vector3();
@@ -74,7 +77,7 @@ export async function prepararMalha(geometry, base) {
     let x = 0, y = 0, z = 0;
     for (let j = inicio[ids[k]]; j < inicio[ids[k] + 1]; j += 1) {
       const canto = leque[j], u = (canto / 3) | 0;
-      if (u !== t && ponto(t, u) < VINCO) continue;
+      if (u !== t && ponto(t, u) < vinco) continue;
       x += F[u * 3] * peso[canto]; y += F[u * 3 + 1] * peso[canto]; z += F[u * 3 + 2] * peso[canto];
     }
     const l = Math.hypot(x, y, z) || 1;
@@ -84,12 +87,12 @@ export async function prepararMalha(geometry, base) {
     if (lista) lista.push(k); else arestas.set(chave, [k]);
   }
   await respiro();
-  const borda = new Uint16Array(n * 4).fill(LONGE);
+  const borda = new Uint16Array(n * 4).fill(LONGE), miudas = geometry.userData.miudas ?? n;
   let quinas = 0;
   for (const lados of arestas.values()) {
     if (lados.length !== 2) continue;
     const [k, q] = lados, t = (k / 3) | 0, u = (q / 3) | 0;
-    if (!area[t] || !area[u] || ponto(t, u) >= VINCO) continue;
+    if (!area[t] || !area[u] || ponto(t, u) >= vinco) continue;
     const o = (t * 3 + ((k + 2) % 3)) * 3;   // canto oposto à aresta k→k+1
     const fora = F[u * 3] * (P[o] - P[q * 3]) + F[u * 3 + 1] * (P[o + 1] - P[q * 3 + 1]) + F[u * 3 + 2] * (P[o + 2] - P[q * 3 + 2]) < 0;
     if (!fora) continue;
@@ -98,7 +101,7 @@ export async function prepararMalha(geometry, base) {
       const s = (c / 3) | 0, lado = c % 3, i0 = c * 3, i1 = (s * 3 + ((lado + 1) % 3)) * 3, i2 = (s * 3 + ((lado + 2) % 3));
       const L = Math.hypot(P[i1] - P[i0], P[i1 + 1] - P[i0 + 1], P[i1 + 2] - P[i0 + 2]);
       for (let e = 0; e < 3; e += 1) borda[(s * 3 + e) * 4 + lado] = 0;
-      borda[i2 * 4 + lado] = Math.min(LONGE, (area[s] / L) * 5e4);
+      borda[i2 * 4 + lado] = Math.min(LONGE, (area[s] / L) * 5e4 * (c < miudas ? 1 : MIUDA));
     }
   }
   await respiro();
@@ -219,10 +222,13 @@ uniform vec4 kitForma;
 uniform vec3 kitGasto;
 uniform vec3 kitGastoForma;
 uniform float kitDeitado;
+uniform vec3 kitQuina;
+uniform vec4 kitLuz;
 varying vec2 vKitUv;
 varying vec4 vKitBorda;
 varying vec3 vKitPos;
 varying vec3 vKitNormal;
+vec3 kitCor(vec3 c, float fica) { return mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, fica); }
 void main() {`;
 const FRAG_COR = `#include <map_fragment>
   vec2 kitUv = (kitDeitado > 0.5 ? vKitUv.yx : vKitUv) / kitForma.x;
@@ -235,8 +241,9 @@ const FRAG_COR = `#include <map_fragment>
 #endif
   float kitD = min(vKitBorda.x, min(vKitBorda.y, vKitBorda.z));
   float kitPx = max(fwidth(vKitPos.x) + fwidth(vKitPos.y) + fwidth(vKitPos.z), 1e-5) * 600.0;
-  float kitQuina = 1.0 - smoothstep(0.0, max(0.6, kitPx * 1.3), kitD * (1.0 - 0.8 * kitB));
-  float kitGasta = kitQuina * smoothstep(-0.16, 0.20, kitMancha + 0.5 * kitB) * kitGastoForma.z * min(1.0, 1.6 / max(kitPx, 0.5));
+  float kitLargo = kitQuina.y * mix(1.0, 0.25 + 2.0 * smoothstep(-0.12, 0.22, kitMancha), kitQuina.z);
+  float kitBeira = 1.0 - smoothstep(0.0, max(kitLargo, kitPx * 1.3), kitD * (1.0 - mix(0.8, 0.3, kitQuina.z) * kitB));
+  float kitGasta = kitBeira * smoothstep(-0.16, 0.20, kitMancha + 0.5 * kitB) * kitGastoForma.z * min(1.0, 1.6 / max(kitPx, 0.5));
   diffuseColor.rgb *= max(0.0, 1.0 + kitForma.w * (kitB + 0.6 * kitMancha));
   diffuseColor.rgb = mix(diffuseColor.rgb, kitGasto, kitGasta);
 #ifdef KIT_LEVE
@@ -258,22 +265,25 @@ const FRAG_NORMAL = `#include <normal_fragment_maps>
     vec3 kitTu = (kitUx.x * kitR1 + kitUy.x * kitR2) * kitInv, kitTv = (kitUx.y * kitR1 + kitUy.y * kitR2) * kitInv;
     vec2 kitG = ((kitDeitado > 0.5 ? kitT.yx : kitT.xy) * 2.0 - 1.0) * kitForma.y;
     vec3 kitFora = -(dFdx(kitD) * kitR1 + dFdy(kitD) * kitR2) * kitInv * 0.001;
-    float kitRaio = max(0.8, kitPx * 1.3), kitVira = max(0.0, 1.0 - kitD / kitRaio);
+    float kitRaio = max(kitQuina.x, kitPx * 1.3), kitVira = max(0.0, 1.0 - kitD / kitRaio);
     float kitLen = length(kitFora);
-    normal = normalize(normal + kitTu * kitG.x + kitTv * kitG.y + (kitLen > 0.2 && kitLen < 4.0 ? kitFora / kitLen : vec3(0.0)) * kitVira * kitVira * 0.75);
+    vec3 kitGrao = kitTu * kitG.x + kitTv * kitG.y, kitNx = dFdx(kitGrao), kitNy = dFdy(kitGrao);   // grão menor que o pixel vira aspereza, não faísca
+    roughnessFactor = min(1.0, sqrt(roughnessFactor * roughnessFactor + kitQuina.z * min(0.16, 0.5 * (dot(kitNx, kitNx) + dot(kitNy, kitNy)))));
+    normal = normalize(normal + kitGrao + (kitLen > 0.2 && kitLen < 4.0 ? kitFora / kitLen : vec3(0.0)) * kitVira * kitVira * mix(0.75, 1.0, kitQuina.z));
   }
 #endif`;
 const FRAG_LUZ = `#include <aomap_fragment>
   reflectedLight.indirectDiffuse *= kitAO;
-  reflectedLight.indirectSpecular *= kitAO * kitAO;
   reflectedLight.directDiffuse *= mix(1.0, kitAO, 0.65);
-  reflectedLight.directSpecular *= mix(1.0, kitAO, 0.85);`;
+  float kitTopo = mix(kitLuz.y, kitLuz.z, smoothstep(0.1, 0.85, normal.y));
+  reflectedLight.indirectSpecular = kitCor(reflectedLight.indirectSpecular, kitLuz.x) * kitTopo * kitAO * kitAO;
+  reflectedLight.directSpecular = kitCor(reflectedLight.directSpecular, kitLuz.w) * mix(1.0, kitAO, 0.85);`;
 
 const troca = (texto, marca, novo) => {
   if (!texto.includes(marca)) throw new Error(`[vm-kit] trecho ausente no shader do three: ${marca}`);
   return texto.replace(marca, novo);
 };
-export function materialDoKit(material, [tipo, cor], base, contato, leve = false) {
+export function materialDoKit(material, [tipo, cor], base, contato, leve = false, quina = VM_KIT_QUINA) {
   const t = VM_KIT_TIPOS[tipo], novo = material.clone(), gasto = new THREE.Color(t.gasto[0]), imagem = ladrilho(tipo, leve);
   novo.name = material.name;
   novo.color.set(cor);
@@ -286,7 +296,7 @@ export function materialDoKit(material, [tipo, cor], base, contato, leve = false
     Object.assign(shader.uniforms, {
       kitLadrilho: imagem, kitBase: { value: base }, ...(simples ? {} : { kitContato: { value: contato.tex }, kitMin: { value: contato.min }, kitTamanho: { value: contato.tamanho } }),
       kitForma: { value: new THREE.Vector4(t.ladrilho, t.relevo, t.varia[0], t.varia[1]) },
-      kitDeitado: { value: t.deitado ? 1 : 0 }, kitGasto: { value: gasto }, kitGastoForma: { value: new THREE.Vector3(t.gasto[1], t.gasto[2], t.gasto[3]) },
+      kitDeitado: { value: t.deitado ? 1 : 0 }, kitQuina: { value: new THREE.Vector3(...quina) }, kitLuz: { value: new THREE.Vector4(...VM_KIT_LUZ) }, kitGasto: { value: gasto }, kitGastoForma: { value: new THREE.Vector3(t.gasto[1], t.gasto[2], t.gasto[3]) },
     });
     shader.vertexShader = troca(troca(shader.vertexShader, 'void main() {', VERT), '#include <begin_vertex>', VERT_CORPO);
     let f = troca(troca(shader.fragmentShader, 'void main() {', FRAG), '#include <map_fragment>', FRAG_COR);
@@ -315,14 +325,14 @@ export async function aplicarKit(scene, weaponId, leve = false) {
   const base = eixosDaArma(scene, alvo[0]);
   if (!base) throw new Error(`[vm-kit] ${weaponId}: sockets da ficha ausentes`);
   if (alvo.some((m) => !PRONTAS.has(m.geometry))) {
-    const feitas = [];
-    for (const m of alvo) feitas.push([m, await prepararMalha(m.geometry, base)]);
+    const feitas = [], obra = await modelar(scene, alvo, weaponId, base, { leve, respiro });
+    for (const [i, m] of alvo.entries()) feitas.push([m, await prepararMalha(obra?.geometrias[i] || m.geometry, base, VM_DETALHE[weaponId]?.vinco)]);
     await respiro();
     const contato = await volumeDeContato(feitas.map(([, g]) => g.userData.kit.P));
     for (const [m, g] of feitas) {
       assarContato(g, contato);
       delete g.userData.kit.P; delete g.userData.kit.N;
-      PRONTAS.set(m.geometry, { geometry: g, material: materialDoKit(m.material, tabela[m.material.name], base, contato, leve) });
+      PRONTAS.set(m.geometry, { geometry: g, material: materialDoKit(m.material, tabela[m.material.name], base, contato, leve, VM_DETALHE[weaponId]?.quina) });
     }
   }
   for (const m of alvo) { const p = PRONTAS.get(m.geometry); m.geometry = p.geometry; m.material = p.material; }

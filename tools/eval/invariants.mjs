@@ -92,7 +92,7 @@ const GRUPOS_MAPAS = {
   'mapas-oeste': ['parque_treta', 'velho_oeste', 'operacao_flavio', 'penitenciaria', 'praca_poderes_hd'],
   'mapas-invasao': ['invasao_javaporcos'],
   'mapas-rural': ['distrito_rural'],
-  'mapas-vila': ['vila_da_mata', 'lisboa_rossio'],
+  'mapas-vila': ['vila_da_mata', 'lisboa_rossio', 'invasao_morro'],
 };
 const FAMILIAS = ['fonte', 'vm', 'bots', 'bots-base', 'bots-duelo', 'bots-diagnostico', 'bots-mount', 'chars-mat', 'mapas', ...Object.keys(GRUPOS_MAPAS)];
 const mapasAgrupados = Object.values(GRUPOS_MAPAS).flat();
@@ -251,6 +251,7 @@ const SIMULACOES = {
   'vm-kick': ['vm-kick-sim.mjs', {}, ['--json']],
   'vm-presence': ['vm-presence-check.mjs', {}, ['--mutantes'], 60000],
   'vm-kit': ['vm-kit-check.mjs', {}, ['--mutantes'], 0],
+  'vm-detalhe': ['vm-detalhe-check.mjs', {}, ['--mutantes'], 0],
   'golden-barrel': ['golden-barrel-check.mjs', {}, ['--mutantes'], 0],
 };
 const MAP_JSON = join(ROOT, 'tools', 'eval', 'map_check.json');
@@ -1482,6 +1483,16 @@ bloco('vm', ['AUD1F'], async () => {
   put('AUD1F', 'arma paga sem textura em 1P: kit cobre o corpo, cabe na memória e entra pelo carregador real', audit?.ok === true && !r.erro,
     ruins.join(' | ') || (audit ? 'tabela, malha, contato, shader e consumidor conferem, com os mutantes' : 'execução do kit falhou'));
 }, { sims: ['vm-kit'] });
+
+bloco('vm', ['AUD1I'], async () => {
+  const caminho = join(ROOT, 'tools/eval/vm-detalhe-check.mjs');
+  const r = await simular(caminho, {}, ['--mutantes'], { timeout: 0, cwd: process.cwd(), caminho });
+  let audit = null;
+  try { audit = JSON.parse(String(r.stdout ?? r.erro?.stdout)); } catch { /* fica vermelho abaixo */ }
+  const ruins = [...(audit?.checks || []).filter((c) => !c.ok), ...(audit?.mutations || []).filter((m) => !m.detected)].map((c) => c.name);
+  put('AUD1I', 'peças pequenas da arma em 1P: até 2 mil triângulos, encostadas na chapa, sem textura nova', audit?.ok === true && audit.mutations?.length > 0 && !r.erro,
+    ruins.join(' | ') || (audit ? !audit.mutations?.length ? 'rodou sem mutantes' : 'censo dos GLB servidos, malha, consumidor e quina conferem, com os mutantes' : 'execução da modelagem falhou'));
+}, { sims: ['vm-detalhe'] });
 
 /* ── 2d. VM17 — O ADS ZERA O PITCH/YAW PRÓPRIOS DA ARMA ────────────────────────
    POR QUE ESTA INVARIANTE NASCEU JUNTO COM O PITCH: um crítico anterior provou que o ADS
