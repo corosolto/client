@@ -17,18 +17,20 @@
           `x.mjs --mutante=y` deixa o `x.mjs` no lote.
      CSD6 citar o passo num rótulo ou numa variável não conta como rodar. O
           ops:selftest ficou sem rodar inteiro porque um `name:` tinha o nome dele.
+     CSD7 nenhum lote passa de 15% acima da média, pelos `segundos` do ci-sem-dono.json,
+          e todo passo cronometrado ali ainda é sem dono.
 
    Mutantes: lote-sumiu, fora-do-build, excecao-fantasma, saida-invisivel,
-             so-o-mutante, so-o-nome.
+             so-o-mutante, so-o-nome, rodizio.
 
    Uso: node tools/eval/ci-sem-dono-check.mjs [--mutante=<nome>]
         Com --mutante, sai 0 quando a cláusula esperada acende.
    ============================================================================ */
 import { readFileSync } from 'node:fs';
 import { SUITES } from './suites.mjs';
-import { lerExcecoes, lerWorkflows, lote, passosSemDono } from './ci-sem-dono.mjs';
+import { LEVE, lerExcecoes, lerWorkflows, lote, passosSemDono } from './ci-sem-dono.mjs';
 
-const MUTANTES = { 'lote-sumiu': 'CSD1', 'fora-do-build': 'CSD2', 'excecao-fantasma': 'CSD3', 'saida-invisivel': 'CSD4', 'so-o-mutante': 'CSD5', 'so-o-nome': 'CSD6' };
+const MUTANTES = { 'lote-sumiu': 'CSD1', 'fora-do-build': 'CSD2', 'excecao-fantasma': 'CSD3', 'saida-invisivel': 'CSD4', 'so-o-mutante': 'CSD5', 'so-o-nome': 'CSD6', rodizio: 'CSD7' };
 const mutante = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
 if (mutante && !MUTANTES[mutante]) { console.error(`mutante desconhecido: ${mutante}`); process.exit(2); }
 
@@ -92,7 +94,10 @@ for (const chave of ['- name', 'X']) {
     falhas.push(`CSD6 o ci.yml só cita ${COM_DONO} em \`${chave}:\` e a conta deu o passo como coberto`);
   }
 }
-const repartidos = esperados.flatMap((i) => lote(semDono, i, total));
+const lotes = esperados.map((i) => (mutante === 'rodizio' ? lote(semDono, i, total, {}) : lote(semDono, i, total))), repartidos = lotes.flat();
+const cargas = lotes.map((passos) => passos.reduce((soma, passo) => soma + (excecoes.segundos[passo] ?? LEVE), 0)), media = cargas.reduce((a, b) => a + b, 0) / (total || 1);
+if (Math.max(0, ...cargas) > media * 1.15) falhas.push(`CSD7 lotes desiguais: ${cargas.join(', ')} s; o maior passa de 15% acima da média e bate no limite do job`);
+for (const passo of Object.keys(excecoes.segundos)) if (!semDono.includes(passo)) falhas.push(`CSD7 ${passo} tem tempo em ci-sem-dono.json e já não é sem dono; tire de lá`);
 if (total && new Set(repartidos).size !== semDono.length) falhas.push('CSD4 a soma dos lotes não cobre todos os passos sem dono');
 
 for (const falha of falhas) console.log(`  \x1b[31m✗\x1b[0m ${falha}`);

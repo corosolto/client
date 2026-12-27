@@ -19,6 +19,8 @@
      partes    — o CI roda o passo fatiado; só vale se TODAS as fatias têm dono.
      divida    — vermelho conhecido. Roda mesmo assim: no dia em que passar, o lote
                reprova pedindo para tirar da lista. A lista só encolhe.
+     segundos  — tempo no CI dos passos de 40 s ou mais; reparte os lotes por igual. Os tempos
+               saem do artefato `sem-dono-tempos-*` do próprio job.
 
    Uso: node tools/eval/ci-sem-dono.mjs --lista
         node tools/eval/ci-sem-dono.mjs --lote=1/2
@@ -26,6 +28,7 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { planejarShards } from './lib/duration-shards.mjs';
 import { SUITES } from './suites.mjs';
 
 const WORKFLOWS = '.github/workflows';
@@ -66,8 +69,13 @@ export function passosSemDono({ suites = SUITES, scripts, workflows, excecoes })
     .filter((passo) => !coberto(passo) && !Object.hasOwn(excecoes.gpu, passo) && !Object.hasOwn(excecoes.navegador, passo));
 }
 
-/* Rodízio puro: a ordem das suítes já mistura passo caro e barato. */
-export const lote = (passos, indice, total) => passos.filter((_, i) => i % total === indice - 1);
+/* Tempo médio de quem não está em `segundos`: 939 s em 253 passos no CI. */
+export const LEVE = 4;
+
+/* Reparte por tempo. No rodízio puro os dois passos mais caros caíram juntos e o lote bateu no limite do job (27/12/2026). */
+export function lote(passos, indice, total, segundos = lerExcecoes().segundos) {
+  return planejarShards(passos, Object.fromEntries(passos.map((passo) => [passo, segundos[passo] ?? LEVE])), total)[indice - 1];
+}
 
 function rodarRunner(passos, saida) {
   return spawnSync(process.execPath, ['tools/eval/runner.mjs', ...passos, `--json-out=${saida}`], { stdio: 'inherit' }).status ?? 78;
