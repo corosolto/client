@@ -12,6 +12,13 @@ export const VM_KIT_TIPOS = Object.freeze({
   madeira: { ladrilho: 0.16, relevo: 0.6, rug: 0.40, metal: 0, varia: [0.26, 0.95], gasto: [0x9a6a3e, 0, 0.55, 0.25], deitado: true },
 });
 
+/* Quina: raio em que ela vira para a luz (mm), largura do gasto (mm) e quanto a mancha manda na largura. */
+export const VM_KIT_QUINA = Object.freeze([0.8, 0.6, 0]);
+
+/* Reflexo no kit: [cor que fica do céu, força na lateral, força no topo e na quina virada para cima, cor que
+   fica das luzes]. O céu do reflexo é azul e o aço liso devolvia essa cor inteira: DETALHE-1P.md. */
+export const VM_KIT_LUZ = Object.freeze([0.15, 0.9, 1.9, 0.4]);
+
 // Ladrilho da qualidade baixa.
 export const VM_KIT_LEVE = Object.freeze({
   'aco-fosfatizado': 'aco-fosfatizado-256',
@@ -54,7 +61,7 @@ export const VM_KIT = Object.freeze({
   m4: AR,
   md97: Object.freeze({ ...AR, CoroSolto_mag: ['aco-fosfatizado', 0x2b2a29] }),
   m400: Object.freeze({ ...AR, CoroSolto_mag: ['polimero-granulado', 0x232221] }),
-  akm: Object.freeze({ ...AK, CoroSolto_M_Polymer_Furniture: ['polimero-granulado', 0x46301f] }),
+  akm: Object.freeze({ ...AK, CoroSolto_M_Polymer_Furniture: ['madeira', 0x46301f] }),
   m92: AK,
   g3: Object.freeze({
     ...G3,   // a prancha da g3 é a única em aço cinza claro
@@ -77,7 +84,7 @@ export const VM_KIT = Object.freeze({
     CoroSolto_polymer: ['polimero-granulado', 0x1f1e1d],
   }),
   revolver38: Object.freeze({
-    CoroSolto_chrome: ['aco-acetinado', 0x8d8a84],
+    CoroSolto_chrome: ['aco-acetinado', 0x7a7874],
     CoroSolto_finish: ['aco-fosfatizado', 0x2b2a29],
     CoroSolto_wood_walnut: ['madeira', 0x6a3f24],
   }),
@@ -89,5 +96,8 @@ export const VM_KIT = Object.freeze({
   }),
 });
 
-/* Peça com textura própria que chega clara demais: só tinge, a textura fica. */
-export const VM_KIT_TINTA = Object.freeze({ m92: Object.freeze({ 'CoroSolto_ZL_Wood Booster Draco Material': 0x7c7a77 }) });
+/* Peça fora do kit que chega clara demais: só tinge; textura e aspereza ficam. */
+export const VM_KIT_TINTA = Object.freeze({
+  m92: Object.freeze({ 'CoroSolto_ZL_Wood Booster Draco Material': 0x7c7a77 }),
+  revolver38: Object.freeze({ CoroSolto_brass_001: 0x9a7330, CoroSolto_primer: 0x6e5a3a }),
+});
