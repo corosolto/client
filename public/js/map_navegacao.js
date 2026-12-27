@@ -4,7 +4,6 @@ import { gradeColisores, candidatosColisao } from './collider_grid.js';
 const RAIO_ROTA = 0.44;
 const DEGRAU = 0.3;
 const PASSO_GRADE = 4.2;
-const ALCANCE_ARESTA = PASSO_GRADE * 1.45;
 
 /* Caixa girada em torno do próprio `cx, cz`, na mesma convenção de `rotation.y`. */
 export function colisor({ x0, x1, y0, y1, z0, z1, giro, dono }) {
@@ -35,8 +34,11 @@ export function campoDePiso(pisos) {
   };
 }
 
-/* `pontos`: [{x, z}] que precisam de nó próprio, o primeiro é a raiz. `rotas`: listas de [x, z]. */
-export function navegacao({ colliders, groundHeightAt, limites, pontos, rotas }) {
+/* `pontos`: [{x, z}] que precisam de nó próprio, o primeiro é a raiz. `rotas`: listas de [x, z].
+   `pisosEm(x, z)`: alturas de caminho num ponto, para mapa com um piso passando sobre o outro. `passo`: malha dos nós; `junto`: distância mínima entre dois.
+   `encarece(nodes)` devolve (j, de) => fator >= 1 do custo de entrar no nó j para quem saiu de `de`. */
+export function navegacao({ colliders, groundHeightAt, limites, pontos, rotas, pisosEm, passo = PASSO_GRADE, junto = 1, encarece }) {
+  const ALCANCE_ARESTA = passo * 1.45;
   const grade = gradeColisores(colliders);
   const cabe = (x, z, y) => {
     if (x < limites.minX + RAIO_ROTA || x > limites.maxX - RAIO_ROTA || z < limites.minZ + RAIO_ROTA || z > limites.maxZ - RAIO_ROTA) return false;
@@ -57,21 +59,21 @@ export function navegacao({ colliders, groundHeightAt, limites, pontos, rotas })
     const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.25));
     let y = a.y;
     for (let k = 1; k <= n; k++) {
-      const x = a.x + (b.x - a.x) * k / n, z = a.z + (b.z - a.z) * k / n, h = groundHeightAt(x, z);
+      const x = a.x + (b.x - a.x) * k / n, z = a.z + (b.z - a.z) * k / n, h = pisosEm ? groundHeightAt(x, z, y) : groundHeightAt(x, z);
       if (Math.abs(h - y) > DEGRAU || !cabe(x, z, h)) return false;
       y = h;
     }
-    return true;
+    return !pisosEm || Math.abs(y - b.y) <= DEGRAU;
   };
 
   let nodes = [];
-  const novo = (x, z) => { const y = groundHeightAt(x, z); if (cabe(x, z, y) && !nodes.some((n) => (n.x - x) ** 2 + (n.z - z) ** 2 < 1)) nodes.push({ x, z, y }); };
+  const novo = (x, z) => { for (const y of pisosEm ? pisosEm(x, z) : [groundHeightAt(x, z)]) if (cabe(x, z, y) && !nodes.some((n) => (n.x - x) ** 2 + (n.z - z) ** 2 < junto * junto && Math.abs(n.y - y) < 2)) nodes.push({ x, z, y }); };
   for (const p of pontos) novo(p.x, p.z);
   for (const rota of rotas) rota.forEach(([x, z], k) => {
-    const [ax, az] = rota[k - 1] || [x, z], trechos = Math.max(1, Math.ceil(Math.hypot(x - ax, z - az) / PASSO_GRADE));
+    const [ax, az] = rota[k - 1] || [x, z], trechos = Math.max(1, Math.ceil(Math.hypot(x - ax, z - az) / passo));
     for (let t = 1; t <= trechos; t++) novo(ax + (x - ax) * t / trechos, az + (z - az) * t / trechos);
   });
-  for (let x = limites.minX + 1.2; x < limites.maxX; x += PASSO_GRADE) for (let z = limites.minZ + 1; z < limites.maxZ; z += PASSO_GRADE) novo(x, z);
+  for (let x = limites.minX + 1.2; x < limites.maxX; x += passo) for (let z = limites.minZ + 1; z < limites.maxZ; z += passo) novo(x, z);
 
   const celula = new Map(), chave = (i, k) => i * 1000 + k, em = (v) => Math.floor(v / ALCANCE_ARESTA);
   nodes.forEach((n, i) => { const k = chave(em(n.x), em(n.z)); if (!celula.has(k)) celula.set(k, []); celula.get(k).push(i); });
@@ -93,6 +95,7 @@ export function navegacao({ colliders, groundHeightAt, limites, pontos, rotas })
     nodes.forEach((n, i) => { const c = (n.x - x) ** 2 + (n.z - z) ** 2 + (Number.isFinite(y) ? 9 * (n.y - y) ** 2 : 0); if (c < custo) { custo = c; melhor = i; } });
     return melhor;
   };
+  const fator = encarece?.(nodes);
   const findPath = (de, para) => {
     if (de === para) return [para];
     const g = new Float32Array(nodes.length).fill(Infinity), antes = new Int32Array(nodes.length).fill(-1), feito = new Uint8Array(nodes.length);
@@ -112,7 +115,7 @@ export function navegacao({ colliders, groundHeightAt, limites, pontos, rotas })
       if (atual === para) { const cam = [atual]; for (let c = antes[atual]; c !== -1; c = antes[c]) cam.push(c); return cam.reverse(); }
       if (feito[atual]) continue;
       feito[atual] = 1;
-      for (const j of adj[atual]) { const t = g[atual] + D(atual, j); if (t < g[j]) { g[j] = t; antes[j] = atual; sobe([t + D(j, para), j]); } }
+      for (const j of adj[atual]) { const t = g[atual] + D(atual, j) * (fator ? fator(j, de) : 1); if (t < g[j]) { g[j] = t; antes[j] = atual; sobe([t + D(j, para), j]); } }
     }
     return [de];
   };

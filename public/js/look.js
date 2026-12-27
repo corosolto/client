@@ -97,6 +97,19 @@ export const LOOK = {
     grade: { exposicao: 1.35, piso: 0.0042, expAces: 1.45 },
   },
 
+  invasao_morro: {   // fim de tarde na ladeira: sol baixo de oeste, sombra comprida nos becos
+    sky: '/img/textures/sky_brasilia_hd_tarde.webp',
+    assado: true, forcaCeu: 4,
+    limiarBrilho: 3.2,
+    franja: 0,
+    zenite: 0x191f38,
+    horizonte: 0x5b3e2f,   // look-horizonte.py sobre sky_brasilia_hd_tarde.webp (banda 1010-1022 de 2048)
+    sol: { cor: 0xffc981, i: 8.6, pos: [-120, 53.6, -8.4] },
+    hemi: { ceu: 0xfcf8fe, chao: 0xffe2cc, i: 0.6 },   // só 30% do chão das rotas pega sol: a sombra precisa de céu
+    neblina: { d: 0.0014, solDir: [-120, 53.6, -8.4], forca: 0.35 },
+    grade: { exposicao: 1.5, piso: 0.0042, expAces: 1.58 },
+  },
+
   penitenciaria: {   // fim de tarde de presídio: azul-chumbo, glow de vapor de sódio; os holofotes quentes carregam a cena
     sky: '/img/textures/sky_penitenciaria.webp',
     horizonte: 0x567186,   // look-horizonte.py sobre sky_penitenciaria.webp (banda 498-510 de 1024)
