@@ -32,6 +32,15 @@ com `?hd=1`: Escadão (`public/js/map_escadao_hd.js`) e Quebrada
 | `kit_favela_leitura.js` | lê o mapa pronto: `lajesLivres`, `vaosDe`, `pisoPerto`, `sondaDe` (o que segura uma peça e se o caminho de um fio está livre) e a altura mínima `ALTURA_LIVRE` |
 | `kit_favela_piso.js` | os trechos de chão da costura: asfalto, cimentado, degrau, faixa pintada e quadra. Asfalto e cimentado repetem o trecho de `kit_favela_chao.js`, sem poça |
 
+Na costura, cada vértice traz dois atributos. `pincel.quad` escreve e `kit_favela_base.js` lê nesta ordem:
+
+| Atributo | x | y | z | w |
+|---|---|---|---|---|
+| `kfFace` | metro ao longo da face, a partir do centro | altura na face, a partir do centro | meia largura | meia altura |
+| `kfFio` | metro corrido da parede | altura do piso na frente da parede | sorte da casa | matéria (`MATERIA`) |
+
+O desenho da parede segue `kfFio.x`, para continuar na parede vizinha. Borda e vão seguem `kfFace`.
+
 `molde` serve para casa pronta em GLB: a foto dela diz onde é bloco e onde é tinta,
 e o material passa a ser o do kit. `foto` serve quando a foto já é boa: ela fica e só
 ganha chuva, barro e trinca. `tijolo` é o bloco sem pilar, para casa que já traz o seu.
