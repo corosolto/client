@@ -814,7 +814,7 @@ export const ASSET_REV = Object.freeze({
   "models/anims/fluxo/walk.glb": "457bfb14da",
   "models/anims/fluxo/walk1h.glb": "e1f50502ae",
   "models/anims/fluxo/walkfire.glb": "d8c8662a3e",
-  "models/anims/foot-offsets.json": "1db028d14e",
+  "models/anims/foot-offsets.json": "36b05e4f8f",
   "models/anims/funkeiro.glb": "4af6ea7f2a",
   "models/anims/funkeiro/crouch.glb": "a2dfb63eeb",
   "models/anims/funkeiro/crouchwalk.glb": "af8cb31102",
