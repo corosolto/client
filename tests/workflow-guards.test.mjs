@@ -392,6 +392,10 @@ if [[ "$2" == check:prepush ]]; then
     printf '%s\\n' 'eval:error-console verde: fixture' 'FALHA: gate do fixture'
     exit 4
   fi
+  if [[ "$LOCK_RUN_ID" == named ]]; then
+    printf '%b\\n' 'not ok 20 - caso do fixture' '  \\033[31mfalhou:\\033[0m eval:fixture-a, eval:fixture-b' '' 'pre-push: eval:fixture-lento levou 17s; se for sempre assim, ponha em CAROS'
+    exit 1
+  fi
   echo 'pre-push: plano do fixture'
 fi
 `);
@@ -488,6 +492,12 @@ trap 'rmdir "$lock"' EXIT
     assert.deepEqual(readFileSync(trace, 'utf8').trim().split('\n'), ['first', 'first', 'second', 'second', 'failure', 'failure', 'flock-first', 'flock-first', 'flock-second', 'flock-second']);
     assert.deepEqual(readdirSync(logDir), []);
   }
+
+  const named = await runHook('named');
+  assert.equal(named.status, 1);
+  assert.match(named.stdout, /check:prepush — eval:fixture-a, eval:fixture-b: not ok 20 - caso do fixture/);
+  assert.doesNotMatch(named.stdout, /levou 17s/);
+  assert.deepEqual(readdirSync(logDir), []);
 });
 
 test('pre-push gates never receive the Git variables of the repository being pushed', (t) => {

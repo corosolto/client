@@ -22,6 +22,9 @@ export const TEAM_HANDS = Object.freeze({
 // Neutro = base da fábrica (braco-coro-ak.json): luva e manga Mandrake da AK aprovada, em sRGB.
 const NEUTRAL_HANDS = Object.freeze({ id: 'neutral', glove: '#242f38', sleeve: '#243c4d', accent: '#797d80', motif: 'plain', fingerless: false });
 export const teamHandStyle = (faction, gloveSkinId = null) => gloveSkinStyle(gloveSkinId) || TEAM_HANDS[faction] || NEUTRAL_HANDS;
+// O rig de 1ª pessoa devolvia a cor do atlas 25% mais clara e fria: vinho virava rosa.
+// Fator medido por foto em docs/visual-consistency/LUVA-1P.md; alta e baixa usam o mesmo.
+export const LUZ_DA_MAO = Object.freeze([0.5, 0.47, 0.42]);
 export const HAND_ATLAS_VERSION = 'team-hands-12';
 
 // Rig A (AK golden), L (faca), K (SK_Arms_Mono): docs/reports/VM-MAOS-POR-TIME.md.
@@ -91,7 +94,8 @@ export function applyTeamHandMaterial(material, profile, layout) {
     : /Glove/i.test(material.name) ? 'glove' : 'skin';
   const key = `${layout}/${role}-${style.id}`;
   const copy = ownVmResource(material.clone());
-  copy.color.set(0xffffff);
+  copy.color.fromArray(LUZ_DA_MAO);
+  copy.emissive.set(0x000000);
   copy.metalness = 0;
   copy.roughness = role === 'skin' && style.fingerless ? 0.72 : 0.86;
   // O normal/ORM gasto do donor da pistola não corresponde à luva da faca.

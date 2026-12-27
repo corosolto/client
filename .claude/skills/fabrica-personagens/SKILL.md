@@ -85,11 +85,16 @@ node tools/retarget-glb.mjs public/models/anims/mixamo public/models/characters/
 node tools/ground-anims.mjs <id> --morte                     # morte sem atravessar o chão
 node tools/merge-anims.mjs && npm run anims && npm run feet
 node tools/eval/char-probe.mjs && node tools/eval/chao-check.mjs && node tools/eval/ombro-check.mjs
+npm run cabecas                                              # hitbox de cabeça medida no corpo novo
 ```
 
 - **Ombro torcido** ("cachecol" na gola) era o retarget copiando a rotação absoluta da
   clavícula. Desde 07/10 a clavícula vai em delta; a régua é a OMB1 (`eval:ombro`).
   Se ela reprovar, o clipe veio de retarget antigo.
+- **Metal** (corrente, medalha, relógio): o jogo só obedece ao metal e à rugosidade do
+  arquivo quando o material do GLB traz `"extras": { "csPbr": true }`, com o metal no
+  canal B e a rugosidade no G do `metallicRoughnessTexture`. Sem a marca o corpo sai
+  fosco e sem metal, como o elenco antigo. Régua: `eval:metaldocorpo`.
 - `merge-anims` remescla **todos** e muda bytes de outros personagens: reverta o
   que não for do lote antes de commitar (`anims:merge:check` continua verde).
 - Personagem de categoria (`team: 'P'`) precisa de `lados: ['B'|'E']`: é dele

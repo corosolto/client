@@ -226,7 +226,7 @@ placar = muta('placar-sem-cap', placar,
   "${q.ctf ? '<span class=\"sb-cap\">CAP.</span>' : ''}",
   "${q.ctf ? '' : ''}");
 placar = muta('placar-labels-curtos', placar,
-  '<span>K</span><span>D</span><span>SCORE</span><span>PING</span>',
+  '<span>K</span><span>D</span><span>SCORE</span><span class="sb-ping">PING</span>',
   '<span>K</span><span>D</span>');
 placar = muta('placar-sem-brasoes', placar,
   '<span class="sb-team">${brasao(lado)}',
@@ -783,8 +783,8 @@ const geradorArma = /CHAR_WEAPON/.test(videoGenerator)
   && /const weapon = weaponById\[id\] \|\| 'ak'/.test(videoGenerator)
   && /w=\$\{encodeURIComponent\(weapon\)\}/.test(videoGenerator);
 const placarCap = /class="sb-chead"[\s\S]{0,500}class="sb-cap">CAP\.<\/span>/.test(placar)
-  && /<span>K<\/span><span>D<\/span><span>SCORE<\/span><span>PING<\/span>/.test(placar)
-  && /<th>K<\/th><th>D<\/th><th>SCORE<\/th><th>PING<\/th>/.test(placar)
+  && /<span>K<\/span><span>D<\/span><span>SCORE<\/span><span class="sb-ping">PING<\/span>/.test(placar)
+  && /<th>K<\/th><th>D<\/th><th>SCORE<\/th><th class="sb-ping">PING<\/th>/.test(placar)
   && /--sb-grid:minmax\(0,1fr\) 46px 46px 72px 52px/.test(css)
   && /\.sb-col\.ctf\{--sb-grid:minmax\(0,1fr\)[^}]*46px/.test(css)
   && /\.sb-chead\{[^}]*grid-template-columns:var\(--sb-grid\)/.test(css)
@@ -955,7 +955,7 @@ const configuracoesReferencia = /id="settings-close"/.test(astro)
   && /\$\('set-quality'\)\.value = 'high'; show\('settings-panel'\); return;/.test(main);
 const placarReferencia = /class="sb-clock"/.test(placar)
   && /class="sb-team-name"/.test(placar) && /class="sb-score-num"/.test(placar)
-  && /<span>SCORE<\/span><span>PING<\/span>/.test(placar)
+  && /<span>SCORE<\/span><span class="sb-ping">PING<\/span>/.test(placar)
   && /#scoreboard\{[^}]*background:radial-gradient\(ellipse at 50% 40%,rgba\(8,8,10,\.5\) 0%,rgba\(8,8,10,\.88\) 100%\)/.test(css)
   && /#scoreboard\{[^}]*backdrop-filter:blur\(5px\) brightness\(\.32\)/.test(css)
   && /#scoreboard h3\{[^}]*top:44px/.test(css)

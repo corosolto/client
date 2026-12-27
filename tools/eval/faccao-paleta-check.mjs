@@ -77,7 +77,7 @@
    vermelho, então o que ela procura é a FORMA do espelho — letra de facção indexando cor.
 
    ── A LISTA `CONHECIDAS` ────────────────────────────────────────────────────────
-   Nem toda tabela indexada por facção é cor de time. `GLOVE` (fparms.js, game.js) tinge a
+   Nem toda tabela indexada por facção é cor de time. `GLOVE` (game.js) tinge a
    luva e usa hues de propósito diferentes dos do time ("roxo Tribos" contra o azul). Elas
    ficam declaradas aqui, com motivo, em vez de a régua fingir que não as vê. Entrar nesta
    lista é decisão de quem escreve, e é o pedágio certo: obriga a dizer em voz alta que
@@ -198,7 +198,7 @@ const CONHECIDAS = [
    onde B é "Blue" de tinta de muro e não Time B). */
 function espelhos(nomeArquivo, src) {
   const achados = [];
-  /* `arquivo` ausente = conhecida em qualquer módulo (GLOVE mora em dois). `arquivo`
+  /* `arquivo` ausente = conhecida em qualquer módulo (caso da GLOVE). `arquivo`
      presente = conhecida SÓ ali; o mesmo nome noutro lugar volta a acender. */
   const daqui = (c) => !c.arquivo || c.arquivo === nomeArquivo;
   const conhecida = (trecho) => CONHECIDAS.find((c) => daqui(c) && trecho.includes(c.nome));

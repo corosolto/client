@@ -71,7 +71,7 @@ export class Radar {
     o.strokeRect(0.5, 0.5, S - 1, S - 1);
     o.font = font; o.textAlign = 'left'; o.textBaseline = 'alphabetic';
     o.fillStyle = 'rgba(139,140,146,0.95)';
-    o.fillText((nomeDoMapa || '').toUpperCase(), 8, S - 7);
+    if (!this.movel) o.fillText((nomeDoMapa || '').toUpperCase(), 8, S - 7);   // em 76 px o nome vira risco
     return (this._fundoPronto = { canvas, nomeDoMapa, size: S, foot: fp, font, base, overlay });
   }
   desenha({ tempo, nomeDoMapa, colisores, jogador, fov: fovGraus, corpos, bandeiras, corDoTime }) {
