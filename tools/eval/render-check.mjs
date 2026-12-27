@@ -18,6 +18,7 @@
    node tools/eval/render-check.mjs [--mutante=<nome> | --mutantes [--lote=1/4]] */
 import { execSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
+import { paraComArmaNaMao } from './lib/partida-parada.mjs';
 import { subirServe } from './lib/serve-eval.mjs';
 
 const opcao = (nome) => process.argv.find((a) => a.startsWith(`--${nome}=`))?.slice(nome.length + 3) || '';
@@ -74,7 +75,7 @@ async function mede(caso, MUT = '') {
     await page.goto(`${BASE}/?ui=v3&debug=1&oficina=1&auto=P,mst&map=${MAPA}&lang=pt&adaptativa=0`, { waitUntil: 'commit', timeout: 120000 });
     // no instante em que a tela de carregamento sai, que é o primeiro quadro que o jogador vê
     const luz = await (await page.waitForFunction(() => { const g = window.__game, tela = document.getElementById('load-overlay'); if (!g || !tela?.classList.contains('hidden')) return null; return { pronto: !!g.scene.userData.__lg?.pronto }; }, null, { timeout: 480000, polling: 'raf' })).jsonValue();
-    await page.waitForFunction(() => { const g = window.__game; if (g?.state !== 'live') return false; g.update = () => {}; return true; }, null, { timeout: 480000, polling: 16 });
+    await page.waitForFunction(paraComArmaNaMao, null, { timeout: 480000, polling: 16 });
     const v = await page.evaluate(async (so) => {
       const quer = (regra, peca) => !so || (so.cai === regra && (!so.peca || !peca || so.peca === peca));
       const { ajustaPos, compositorDe } = await import('./js/bloom.js'), { DEGRAUS } = await import('./js/qualidade-adaptativa.js');
