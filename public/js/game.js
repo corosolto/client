@@ -1608,11 +1608,10 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     // grupo (position.z = 0). Ter o grip na origem é o que torna o enquadramento derivável
     // (_vmFrame) e o que dá ao IK/animação um ponto de empunhadura único e confiável — o
     // +0.12 legado era um chute que deslocava o grip e obrigava a compensar em 3 lugares.
-    const semMalha = new Set();
     const mountRw = (g, id) => {
       /* Sem malha propria nao monta a de outro: `weaponModel` cai na awp e o
          `alignHands` poe a mao no grip da arma PEDIDA (BUG-76). */
-      if (!hasWeapon(id)) { semMalha.add(id); return null; }
+      if (!hasWeapon(id)) return null;
       const rw = weaponModel(id, this.playerWeaponSkins[id] || null);
       if (!rw) return null;
       rw.name = 'rw';                    // espaço local: grip na origem, cano +Z (IK mira nele)
@@ -1644,32 +1643,6 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
       alignHands(g, id);
       g.position.copy(awp.position); g.rotation.copy(awp.rotation);
       root.add(g); models[id] = g;
-    }
-    /* O `rw` era montado uma vez so, no boot, com o que estivesse em cache — e a
-       partida pre-carrega so as armas que sorteou. Monta o que faltou quando chega. */
-    // Em node (arnês) a URL relativa do GLB não resolve e a rejeição vira erro não
-    // tratado: o boot da régua morre antes de medir. No navegador nada muda.
-
-    /* EM OCIOSO, nunca no construtor: aqui ainda não existe `window.__game` e o pedido
-       caía na janela bloqueante da eval:armas (ARM1/ARM3 — ver BUG-179 em KNOWN-BUGS). */
-    if (semMalha.size && !NODE_RUNTIME) {
-      const pendentes = [...semMalha];
-      /* Teto de 5 s: o rIC puro nunca dispara quando todo frame renderiza devagar. */
-      const ocioso = (typeof requestIdleCallback === 'function')
-        ? (f) => requestIdleCallback(f, { timeout: 5000 })
-        : ((f) => setTimeout(f, 1200));
-      ocioso(() => {
-        preloadWeapons(pendentes).then(() => {
-          for (const id of pendentes) {
-            const g = models[id];
-            if (!g || g.getObjectByName('rw') || !hasWeapon(id)) continue;
-            if (!mountRw(g, id)) continue;
-            g.children.forEach((ch) => { if (ch.isMesh) ch.visible = false; });
-            alignHands(g, id);
-          }
-          if (this._vmFrame) this._vmFrame(true);
-        }).catch(() => {});
-      });
     }
     for (const k in models) models[k].visible = k === 'awp';
     /* ===== ENQUADRAMENTO DERIVADO (G3-R1) — nenhuma tabela por arma =====
@@ -3215,6 +3188,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
       Object.assign(this.vm, this._buildViewModels({ fallback: true, root: this.vm.root }));
     }
     this._vmMontarTardio?.(w);
+    if (!authored && !melee) this._buscarMalha(w);
     const utilidade = this._utilidadeNaMao();
     this._vmPresentation = { authored, melee, utility: utilidade };
     this._syncVmPresentation();
@@ -3235,6 +3209,11 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
       if (AUTHORED_VM_ENABLED && QS.get('vmqa') === 'precision') this._ensureVmPrecisionQa();
     }
     return authored || melee;
+  }
+  // Só a arma que foi à mão: o catálogo inteiro chega depois do `live` (main.js). BUG-179.
+  _buscarMalha(id) {
+    if (NODE_RUNTIME || id === 'knife' || hasWeapon(id)) return;
+    preloadWeapons([id]).then(() => { if (!this._disposed && this.player.weapon === id) this._vmMontarTardio?.(id); }).catch(() => {});
   }
   // Bancada local `?vmqa=precision`; o capturador real usa esta mesma API.
   // Contrato e evidência: docs/reports/VIEWMODEL-PRECISION-CANDIDATES-ALPHA246-2026-09-10.md.
