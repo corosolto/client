@@ -27,6 +27,7 @@ com `?hd=1`: Escadão (`public/js/map_escadao_hd.js`) e Quebrada
 | `kit_favela_montagem.js` | `montaPecas(mundo, { postes, prende, liga, ... })`: põe tudo isso num mapa pronto. O mapa só diz onde há poste e quais fios ligam o quê; `extra` recebe as mesmas ferramentas para o que só ele tem |
 | `kit_favela_bandeira.js` | `vesteBandeiras(mundo)`: a linha de captura acompanha degrau e rampa; some só o disco de tinta |
 | `kit_favela_chao.js` | `chaoDoKit(material, { tipo, planta })` para asfalto, cimento e terra, sem trocar o material do mapa, `tintaNoChao` (faixa e linha de cal gastas) e `miudezas` (mato, caco, lata, papel e ralo no pé da parede, até 30 cm) |
+| `kit_favela_costura.js` | `costuraDoKit({ gasto, chuva, trinca, grade, planta })`: um material só para o mapa que junta as paredes em poucas malhas ou tem casa girada. Cada face diz a matéria (`MATERIA`) e traz as medidas nos atributos `kfFace` e `kfFio`, no lugar do `medeCaixa` |
 | `kit_favela_horizonte.js` | `morroDoKit({ planta, picos, pedras, leve })`: encosta, casario, mata e pedra ao longe. As fotos das árvores são as CC0 de `public/models/brasilia-hd/FONTE.md` |
 | `kit_favela_leitura.js` | lê o mapa pronto: `lajesLivres`, `vaosDe`, `pisoPerto`, `sondaDe` (o que segura uma peça e se o caminho de um fio está livre) e a altura mínima `ALTURA_LIVRE` |
 
