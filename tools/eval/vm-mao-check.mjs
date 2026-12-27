@@ -27,8 +27,8 @@ const RASGO_MM = { g3: -59, g3sg1: -84.7 };
    fundo = topo do fundo do arco (142, 121 e 160 mm) mais 3 mm]. Medidas em PEGA-1P.md. */
 const ALTURA_MM = { m4: [-128.5, -145], md97: [-128.5, -145], akm: [-110, -124], mp5: [-142.5, -163] };
 /* Topo da arma no trecho dos dedos, abaixo da mira (malha, z a menos de 32 mm). A ponta precisa passar dele e
-   parar MIRA_MM abaixo da linha da mira. Antes ela ficava de 20 a 29 mm abaixo do topo, escondida atrás da arma. */
-const TOPO_MM = { m4: -34, md97: -34, m400: -46, mp5: -17, carbine: -12, sks: -19, mosin: -7 };
+   parar MIRA_MM abaixo da linha da mira. Antes ela ficava de 16 a 27 mm abaixo do topo, escondida atrás da arma. */
+const TOPO_MM = { m4: -34, md97: -34, m400: -46, mp5: -17, carbine: -12 };
 const MIRA_MM = -3;
 // Topo do dedo médio no punho (malha), menos meia grossura de dedo: o polegar esticado parava em -134 e -160 mm.
 const MEDIO_MM = { g3: -140, g3sg1: -166 };
@@ -233,7 +233,7 @@ if (process.argv.includes('--mutantes')) {
     'dedo-rente-ao-receptor': ['vm-mao.js', ', -queda * GRAU)', ', 0)'],
     'dedo-fura-o-arco': ['vm-mao.js', ', -queda * GRAU)', ', -3 * queda * GRAU)'],
     'apoio-de-lado': ['data/vmmao.js', '  m4: [-22, 0.012, 0.005],\n', ''],
-    'apoio-tampa-a-mira': ['data/vmmao.js', 'mosin: [-18, 0.009,', 'mosin: [-18, 0.03,'],
+    'apoio-tampa-a-mira': ['data/vmmao.js', 'carbine: [-15, 0.008,', 'carbine: [-15, 0.03,'],
     'polegar-esticado': ['data/vmmao.js', 'POLEGAR = Object.freeze({ g3: DOBRADO, ', 'POLEGAR = Object.freeze({ '],
     'apoio-esquecido': ['data/vmmao.js', '  g3sg1: [15, -0.003, -0.008],\n', ''],
     'apoio-ao-contrario': ['vm-mao.js', 'graus * GRAU), antes', '-graus * GRAU), antes'],
