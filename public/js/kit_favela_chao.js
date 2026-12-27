@@ -19,17 +19,17 @@ const CHAO = /* glsl */`
   float racha = texture2D(kfRuido, q / 5.3 + 0.4).b * smoothstep(0.44, 0.60, larga.a), fina = texture2D(kfRuido, vira / 2.3).b * smoothstep(0.55, 0.70, mapa.a) * perto;
   c *= 1.0 - 0.58 * max(racha, 0.7 * fina); kfAltura -= 0.004 * racha;
   float oleo = smoothstep(0.70, 0.86, texture2D(kfRuido, q / 9.7 + 0.77).a) * smoothstep(0.35, 0.7, larga.r); c *= 1.0 - 0.34 * oleo; kfAspero -= 0.22 * oleo;
-  float parede = kfChao(q).g + (larga.r - 0.5) * 0.7 + (miuda.r - 0.5) * 0.22, pe = 1.0 - smoothstep(0.04, 0.62, parede), encosta = 1.0 - smoothstep(0.2, 1.7, parede);
-  vec3 terra = mix(vec3(0.150, 0.112, 0.074), vec3(0.082, 0.092, 0.038), smoothstep(0.52, 0.72, larga.a) * pe) * mix(0.66, 1.4, miuda.r); c *= 1.0 - 0.26 * encosta; c = mix(c, terra, pe * 0.84); kfAltura += pe * 0.010 * miuda.r;
+  float junto = kfChao(q).g, parede = junto + (larga.r - 0.5) * 0.7 + (miuda.r - 0.5) * 0.22, pe = 1.0 - smoothstep(0.04, 0.62, parede), encosta = 1.0 - smoothstep(0.2, 1.7, parede);
+  vec3 terra = mix(vec3(0.150, 0.112, 0.074), vec3(0.082, 0.092, 0.038), smoothstep(0.52, 0.72, larga.a) * pe) * mix(0.66, 1.4, miuda.r); c *= 1.0 - 0.26 * encosta; c = mix(c, terra, pe * 0.84) * mix(0.5, 1.0, smoothstep(0.0, 0.42, junto + 0.12 * (miuda.r - 0.5))); kfAltura += pe * 0.010 * miuda.r;
   /* Folha seca, pedrisco e papel: um cisco por quadradinho, só onde a vassoura não chega. */
   { vec2 id = floor(vira / 0.105), p = fract(vira / 0.105) - 0.5; float s = kfSorte(id), a = s * 40.0; p = mat2(cos(a), -sin(a), sin(a), cos(a)) * (p + 0.3 * (vec2(kfSorte(id + 2.0), kfSorte(id + 4.0)) - 0.5));
     float cisco = step(0.80, kfSorte(id + 7.0)) * (1.0 - smoothstep(0.75, 1.0, length(p * vec2(4.0, 6.5 + 5.0 * s)))) * smoothstep(0.15, 0.6, encosta) * perto; c = mix(c, s < 0.62 ? vec3(0.17, 0.10, 0.045) : s < 0.9 ? vec3(0.24, 0.22, 0.19) : vec3(0.50, 0.48, 0.44), cisco * 0.9); kfAltura += 0.004 * cisco; }
-  float campo = mapa.a * 0.60 + larga.a * 0.30 + miuda.r * 0.08 - 0.10 * pe, agua = smoothstep(KF_POCA, KF_POCA + 0.02, campo), umido = smoothstep(KF_POCA - 0.11, KF_POCA, campo);
-  c *= mix(1.0, 0.62, umido) * mix(1.0, 0.72, agua); kfAspero = mix(mix(kfAspero, 0.6, umido), 0.05, agua); kfAltura *= 1.0 - agua; kfLiso = agua;
+  float campo = mapa.a * 0.52 + larga.a * 0.27 + larga.r * 0.07 + miuda.r * 0.10 + miuda.g * 0.02 - 0.10 * pe, agua = smoothstep(KF_POCA, KF_POCA + 0.035 + 0.5 * fwidth(campo), campo), umido = smoothstep(KF_POCA - 0.13, KF_POCA + 0.01, campo);
+  c = mix(c, vec3(dot(c, vec3(0.3, 0.59, 0.11))) * vec3(0.88, 0.99, 1.08), max(0.45 * umido, agua)) * mix(1.0, 0.66, umido) * mix(1.0, 0.55, agua); kfAspero = mix(mix(kfAspero, 0.72, umido), 0.10, agua); kfAltura *= 1.0 - agua; kfLiso = agua;
   diffuseColor.rgb = c; }`;
 
 /* Entra no próprio material `m`, sem trocar o objeto: a foto que o mapa carrega depois continua valendo. */
-export function chaoDoKit(m, { tipo = 'asfalto', planta, poca = 0.785 }) {
+export function chaoDoKit(m, { tipo = 'asfalto', planta, poca = 0.80 }) {
   const pars = `\n#define KF_TINTA vec3(${TOM[tipo].map(f)})\n#define KF_POCA ${f(poca)}\n${tipo === 'asfalto' ? '#define KF_REMENDO\n' : ''}`;
   m.name = `kf-chao-${tipo}`; return ligaTrecho(m, { chave: `chao-${tipo}-${f(poca)}`, pars, trecho: CHAO, planta });
 }

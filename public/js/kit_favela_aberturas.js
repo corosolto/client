@@ -22,9 +22,9 @@ const TRECHOS = {
     float aberta = step(0.62, s1) * step(folga, q.x) * step(q.x, 2.0 * folga) * (1.0 - step(T.y * 0.72, q.y) * step(0.45, s2));
     vec3 sala = vec3(0.012, 0.011, 0.010); vec2 fundo = p - kfOlhar() * 0.35;
     float dobra = 0.5 + 0.5 * sin(fundo.x * 58.0 + 3.0 * sin(fundo.x * 13.0 + s1 * 9.0)), pano = step(0.38, s2) * step(fract(fundo.x / T.x * 1.0 + s3), 0.35 + 0.5 * s1);
-    vec3 cortina = mix(mix(vec3(0.42, 0.38, 0.31), vec3(0.30, 0.17, 0.12), step(0.7, s1)), vec3(0.18, 0.25, 0.27), step(0.86, s3)); sala = mix(sala, cortina * (0.20 + 0.22 * dobra), pano);
-    float ceu = smoothstep(-0.2, 1.4, fundo.y / T.y + 0.4 * fundo.x / T.x + 0.5 * (kf.larga.r - 0.5)); vec3 vidro = sala * 0.75 + mix(vec3(0.035, 0.045, 0.052), vec3(0.16, 0.21, 0.25), ceu) * (0.55 + 0.45 * s3); vidro = mix(vidro, vec3(0.19, 0.17, 0.14), 0.30 * smoothstep(0.45, 0.8, kf.miuda.r) + 0.25 * smoothstep(0.16, 0.0, q.y));
-    diffuseColor.rgb = mix(vidro, sala, aberta); kfAspero = mix(0.16, 0.95, max(aberta, 0.3 * pano));
+    vec3 cortina = mix(mix(vec3(0.42, 0.38, 0.31), vec3(0.30, 0.17, 0.12), step(0.7, s1)), vec3(0.18, 0.25, 0.27), step(0.86, s3)); sala = mix(sala, cortina * (0.13 + 0.16 * dobra), pano);
+    float ceu = smoothstep(-0.2, 1.4, fundo.y / T.y + 0.4 * fundo.x / T.x + 0.5 * (kf.larga.r - 0.5)); vec3 vidro = sala * 0.55 + mix(vec3(0.010, 0.013, 0.015), vec3(0.042, 0.055, 0.064), ceu * ceu) * (0.55 + 0.45 * s3); vidro = mix(vidro, vec3(0.10, 0.09, 0.075), 0.16 * smoothstep(0.45, 0.8, kf.miuda.r) + 0.20 * smoothstep(0.12, 0.0, q.y));
+    diffuseColor.rgb = mix(vidro, sala, aberta); kfAspero = mix(0.34, 0.95, max(aberta, 0.3 * pano));
     float dentro = max(max(-q.x, q.x - T.x), max(-q.y, q.y - T.y));
     if (perfil > 0.0) { diffuseColor.rgb = mix(diffuseColor.rgb, alu, perfil); kfAspero = mix(kfAspero, 0.5, perfil); }
     diffuseColor.rgb *= mix(1.0, 0.42, smoothstep(0.16, 0.0, T.y - q.y)) * mix(1.0, 0.7, smoothstep(0.07, 0.0, d.x));
