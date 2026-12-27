@@ -234,7 +234,8 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          for _ in $(seq 1 90); do
+          # 40 × 10 s: das 19 esperas que deram certo em 26 e 27/12/2026, a maior levou 335 s.
+          for _ in $(seq 1 40); do
             BODY="$(gh api "repos/$REPO/issues/$PR_NUM/comments" --paginate \
               --jq '.[] | select((.user.login == "github-actions[bot]" or .user.login == "github-actions") and (.body | contains("<!-- cf-preview -->")) and (.body | contains("<!-- sha: " + env.HEAD_SHA + " -->"))) | .body' 2>/dev/null || true)"
             if [ -z "$BODY" ]; then
@@ -249,7 +250,7 @@ jobs:
             fi
             sleep 10
           done
-          echo "::error::preview Cloudflare não apareceu no comentário sticky"
+          echo "::error::a prévia do Cloudflare ainda não saiu; repita só este job quando o comentário dela aparecer no PR"
           exit 1
       - name: Confirma host do smoke manual
         if: github.event_name == 'workflow_dispatch'
