@@ -201,8 +201,10 @@ function bindSharedArmTextures(handMeshes, shared) {
   }
 }
 
-// Clipes gerais compartilhados (respiração/walk/sprint/equip) — um download,
-// tracks por NOME de bone: o mesmo rig UE em todas as famílias os aceita.
+// Só o `equip_rifle` daqui é usado, e só por fuzil cujo pacote não traz o seu: são 8 MB,
+// baixados quando essa arma aparece. Tracks por NOME de bone: o rig UE é o mesmo.
+const precisaDoGeral = (family, gltf) => Boolean(VM_FAMILY[family]?.cs16) && VM_FAMILY[family].equip !== 'pistol'
+  && !gltf.animations.some((clip) => clipKey(clip.name) === 'equip_rifle');
 let generalMotionsPromise = null;
 function generalMotions() {
   if (NODE_RUNTIME || AUTHORED_KILLED) return Promise.resolve(null);
@@ -243,7 +245,6 @@ export function preloadAuthoredFamilies(keys = []) {
   return Promise.allSettled([
     sharedArmTextures(),
     recoilParams(),
-    generalMotions(),
     ...keys.filter((key) => urlForKey(key)).map(loadFamilyGltf),
   ]);
 }
@@ -654,9 +655,10 @@ export class AuthoredViewModels {
     const pending = Promise.all([
       loadFamilyGltf(key),
       legacyHands ? sharedArmTextures() : golden ? Promise.resolve(null) : relevoDaMao(),
-      golden ? Promise.resolve(null) : generalMotions(),
     ])
-      .then(async ([gltf, shared, general]) => {
+      .then(async ([gltf, shared]) => {
+      if (this._disposed) return null;
+      const general = !golden && precisaDoGeral(family, gltf) ? await generalMotions() : null;
       if (this._disposed) return null;
       // Clone do cache do módulo: o pacote é mutado (câmera removida, tint) e o
       // mesmo parse pode servir outra instância de Game depois.
@@ -1298,7 +1300,6 @@ export class AuthoredViewModels {
   _setupGeneralMotion(entry, general) {
     // Camadas General DESLIGADAS (prints do dono 29/08, PARADO): o A_FP_Idle tem
     // floreio no ciclo e o delta aditivo arrancava o braço. Estável > quebrado.
-    if (general) entry.generalClips = general;
     // cs16: o estado draw usa o equip_rifle do General como animação única
     // (tracks por nome de bone); nenhuma camada aditiva entra junto.
     const cs16 = VM_FAMILY[entry.family]?.cs16;
