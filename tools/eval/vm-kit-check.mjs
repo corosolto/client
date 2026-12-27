@@ -4,7 +4,8 @@
    KM4 encontro de peças escurece e face aberta não; KM5 o trecho entra no shader real do three;
    KM6 o carregador real aplica o kit na arma da fábrica, com o ladrilho leve na qualidade baixa;
    KM7 o preparo cede a vez só depois da fatia de tempo: esperar a cada passo segurou a m4 por 6,6 s;
-   KM8 a limpeza de cor (vm-retoque.js) não pinta por cima da peça que já tem kit.
+   KM8 a limpeza de cor (vm-retoque.js) não pinta por cima da peça que já tem kit;
+   KM9 o metal não devolve o azul do céu e o brilho fica no topo; metal neutro e madeira marrom escura.
      node tools/eval/vm-kit-check.mjs [--mutantes]
      node tools/eval/vm-kit-check.mjs --censo=<pasta com <arma>.glb>   (refaz vm-kit-censo.json) */
 import { existsSync } from 'node:fs';
@@ -16,6 +17,8 @@ const arg = (nome) => process.argv.find((a) => a.startsWith(`--${nome}=`))?.slic
 const CENSO = new URL('./vm-kit-censo.json', import.meta.url), PUB = new URL('../../public/', import.meta.url);
 const ONZE = ['m4', 'md97', 'm400', 'akm', 'm92', 'g3', 'g3sg1', 'mp5', 'pistol', 'revolver38', 'scar'];
 const EM_TROCA = ['g3sg1'];   // corpo novo a caminho no ramo dos fuzis de precisão
+// Zênite do reflexo do jogo, linear (_buildEnv em game.js): quase cinco vezes mais azul que vermelho.
+const CEU = [0.075, 0.16, 0.36];
 const MUNICAO = /brass|casing|jacket|bullet|primer|municiador/i;
 
 // Malhas da arma sem textura: nome do material, parte dos triângulos e caixa no eixo do cano.
@@ -140,7 +143,7 @@ async function auditar({ kit, dado, consumidor, pedidos }) {
     } catch (e) { erro = e.message; }
     const pede = [...new Set([...`${shader?.vertexShader}${shader?.fragmentShader}`.matchAll(/uniform \S+ (kit\w+);/g)].map((x) => x[1]))];
     add('KM5 trecho entra no shader do three', !erro && pede.length >= 8 && pede.every((n) => shader.uniforms[n]), erro || pede.join(' '));
-    for (const alvo of ['roughnessFactor = clamp(', 'metalnessFactor = mix(', 'normal = normalize(normal + kitTu', 'indirectDiffuse *= kitAO', 'diffuseColor.rgb = mix(']) add(`KM5 ${alvo.split(' ')[0]} usa o kit`, Boolean(shader?.fragmentShader.includes(alvo)));
+    for (const alvo of ['roughnessFactor = clamp(', 'metalnessFactor = mix(', 'normal = normalize(normal + kitGrao', 'indirectDiffuse *= kitAO', 'diffuseColor.rgb = mix(']) add(`KM5 ${alvo.split(' ')[0]} usa o kit`, Boolean(shader?.fragmentShader.includes(alvo)));
     const gl1 = { uniforms: {}, vertexShader: THREE.ShaderLib.physical.vertexShader, fragmentShader: THREE.ShaderLib.physical.fragmentShader };
     try { m.onBeforeCompile(gl1, { capabilities: { isWebGL2: false } }); } catch (e) { erro = e.message; }
     add('KM5 sem WebGL2 a alta usa o caminho sem textura 3D', gl1.fragmentShader.startsWith('#define KIT_LEVE') && !gl1.uniforms.kitContato && !shader?.fragmentShader.startsWith('#define KIT_LEVE'), erro);
@@ -179,6 +182,19 @@ async function auditar({ kit, dado, consumidor, pedidos }) {
     const limpa = modulo.CORES[id]?.[nome];
     add(`KM8 ${id}: a limpeza não passa por cima do kit`, Boolean(limpa) && limpa.color !== cor && m?.color.getHex() === cor && m.roughness === t.rug && m.metalness === t.metal,
       `${nome} #${m?.color.getHexString()} aspereza ${m?.roughness} metal ${m?.metalness}`);
+  }
+  const canais = (cor) => [cor >> 16, (cor >> 8) & 255, cor & 255];
+  {
+    const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.physical.vertexShader, fragmentShader: THREE.ShaderLib.physical.fragmentShader };
+    try { kit.materialDoKit(new THREE.MeshStandardMaterial(), ['aluminio', 0], BASE, {}).onBeforeCompile(shader); } catch { /* KM5 acusa */ }
+    const [ceu, lado, topo] = shader.uniforms.kitLuz?.value.toArray() || [1, 1, 1], cinza = CEU[0] * 0.2126 + CEU[1] * 0.7152 + CEU[2] * 0.0722;
+    const devolve = CEU.map((c) => cinza + (c - cinza) * ceu), azul = devolve[2] / devolve[0];
+    add('KM9 reflexo do céu quase neutro', azul <= 1.5 && shader.fragmentShader.includes('indirectSpecular = kitCor(reflectedLight.indirectSpecular, kitLuz.x) * kitTopo'), `azul sobre vermelho ${(CEU[2] / CEU[0]).toFixed(1)} → ${azul.toFixed(2)}`);
+    add('KM9 brilho no topo, não na lateral', topo >= 2 * lado && shader.fragmentShader.includes('mix(kitLuz.y, kitLuz.z, smoothstep('), `${lado} na lateral, ${topo} no topo`);
+    const tinto = ONZE.flatMap((id) => Object.entries(VM_KIT[id] || {}).filter(([, [tipo, cor]]) => VM_KIT_TIPOS[tipo]?.metal > 0 && (Math.max(...canais(cor)) - Math.min(...canais(cor)) > 15 || canais(cor)[2] > canais(cor)[0] + 9)).map(([nome]) => `${id} ${nome}`));
+    add('KM9 metal de cor neutra', tinto.length === 0, tinto.join(' '));
+    const [r, g, b] = canais(VM_KIT.akm.CoroSolto_M_Polymer_Furniture[1]);
+    add('KM9 akm em marrom escuro', r > g && g > b && r <= 0x50 && g >= r * 0.6, `#${VM_KIT.akm.CoroSolto_M_Polymer_Furniture[1].toString(16)}`);
   }
   {
     const { now } = performance, { setTimeout: marca } = globalThis;
@@ -220,7 +236,7 @@ if (process.argv.includes('--mutantes')) {
     'arma-sem-kit': ['data/vmkit.js', '  m92: AK,\n', ''],
     'material-esquecido': ['data/vmkit.js', 'CoroSolto_finish_secondary: [', 'CoroSolto_finish_segunda: ['],
     'tipo-sem-ladrilho': ['data/vmkit.js', "CoroSolto_wood_walnut: ['madeira'", "CoroSolto_wood_walnut: ['mogno'"],
-    'material-a-mais-na-memoria': ['data/vmkit.js', "Material 6': ['aco-fosfatizado'", "Material 6': ['aluminio'"],
+    'material-a-mais-na-memoria': ['data/vmkit.js', "Material 6': ['aco-fosfatizado', 0x353432", "Material 6': ['aluminio', 0x353432"],
     'celula-fina-demais': ['vm-kit.js', 'CEL = 0.004', 'CEL = 0.0025'],
     'baixa-com-shader-cheio': ['vm-kit.js', "(simples ? '#define KIT_LEVE\\n' : '')", "''"],
     'baixa-sem-contato': ['vm-kit.js', 'ler(o, 0.017) * 0.55) * 50000', 'ler(o, 0.017) * 0.55) * 0'],
@@ -231,7 +247,7 @@ if (process.argv.includes('--mutantes')) {
     'grao-atravessado': ['vm-kit.js', 'ax > ay && ax > az ? z : x;', 'ax > ay && ax > az ? z : y;'],
     'volume-vazio': ['vm-kit.js', '+ x] = 255;', '+ x] = 0;'],
     'sombra-desligada': ['vm-kit.js', 'indirectDiffuse *= kitAO', 'indirectDiffuse *= 1.0'],
-    'relevo-desligado': ['vm-kit.js', 'normal = normalize(normal + kitTu', 'normal = normalize(0.0 * normal + kitTu'],
+    'relevo-desligado': ['vm-kit.js', 'normal = normalize(normal + kitGrao', 'normal = normalize(0.0 * normal + kitGrao'],
     'webgl1-com-textura-3d': ['vm-kit.js', ' || renderer?.capabilities.isWebGL2 === false', ''],
     'contato-sem-assar': ['vm-kit.js', '      assarContato(g, contato);', ''],
     'arma-preta': ['vm-kit.js', 'novo.vertexColors = false;', ''],
@@ -240,6 +256,11 @@ if (process.argv.includes('--mutantes')) {
     'preparo-de-uma-vez': ['vm-kit.js', 'FATIA = 12;', 'FATIA = 5e9;'],
     'qualidade-presa': ['vm-kit.js', 'PRONTAS = leve ? BAIXA : ALTA;', 'PRONTAS = ALTA;'],
     'limpeza-por-cima-do-kit': ['vm-retoque.js', 'const cor = material?.userData?.vmKit ? null : ', 'const cor = '],
+    'metal-azul': ['data/vmkit.js', 'VM_KIT_LUZ = Object.freeze([0.15,', 'VM_KIT_LUZ = Object.freeze([1,'],
+    'ceu-inteiro-no-shader': ['vm-kit.js', 'kitCor(reflectedLight.indirectSpecular, kitLuz.x) * kitTopo', 'reflectedLight.indirectSpecular * kitTopo'],
+    'brilho-igual-em-tudo': ['data/vmkit.js', '0.15, 0.9, 1.9,', '0.15, 1.2, 1.2,'],
+    'aco-pintado-de-azul': ['data/vmkit.js', "Material 1': ['aco-acetinado', 0x383736]", "Material 1': ['aco-acetinado', 0x232831]"],
+    'akm-terracota': ['data/vmkit.js', "['madeira', 0x46301f]", "['madeira', 0x6d3c2a]"],
     'consumidor-sem-kit': ['authoredvm.js', "if (KIT_ON && bruta === 'fab')", 'if (false)'],
     'baixa-com-ladrilho-grande': ['authoredvm.js', "quality === 'low'; } catch { return false; } };\n// Mão direita", "quality === 'lo'; } catch { return false; } };\n// Mão direita"],
   };
