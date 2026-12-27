@@ -16,6 +16,8 @@ export function costuraDoKit({ planta, gasto = 1, chuva = 1, trinca = 1, grade =
   const pars = `\n#define KF_GASTO ${f(gasto)}\n#define KF_CHUVA kfChuva\n#define KF_TRINCA kfTrinca\n#define KF_PORO 0.4\n#define KF_TOM kfTom\n#define KF_GRADE ${f(grade)}\n#define KF_SEMENTE 0.0\nfloat kfTom = 1.0; float kfChuva = ${f(chuva)}; float kfTrinca = ${f(trinca)};\n${PARS}${PARS_VAO}`;
   const trecho = /* glsl */`${FACE}
 { float kfMateria = floor(vKfC.w + 0.5); diffuseColor.rgb = vColor; kfTom = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)) / ${f(CHEIO)};
+  /* Laje e forro de uma face só: a mancha larga do kit, feita para parede, viraria camuflagem. */
+  if (kfDeitada && kfMateria < 6.5) kf.larga = mix(vec4(0.5), kf.larga, vKfW.y < 0.0 ? 0.25 : 0.5);
   if (kfMateria > 3.5) {
     diffuseColor.rgb = vec3(1.0);
     if (kfMateria < 4.5) ${VAOS.janela}
