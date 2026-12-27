@@ -230,6 +230,7 @@ export async function modelar(scene, alvo, weaponId, base, { leve = false, respi
     g.setAttribute('skinIndex', new THREE.BufferAttribute(new (tipo(skinIndex))([...m.S, ...extras[i].S]), 4));
     g.setAttribute('skinWeight', new THREE.BufferAttribute(new (tipo(skinWeight))([...m.W, ...extras[i].W]), 4, skinWeight.normalized));
     g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([...m.U, ...extras[i].U]), 2));
+    g.userData.miudas = m.P.length / 3;   // daqui em diante os cantos são de peça pequena
     return g;
   });
   return { geometrias, triangulos: { pecas: feitas, redondos }, soltas };

@@ -12,6 +12,7 @@ const VINCO = Math.cos((48 * Math.PI) / 180);
 const SOLDA = 2e4;
 const LONGE = 60000;
 const CEL = 0.004;
+const MIUDA = 3;   // na peça pequena a quina fica três vezes mais estreita: a da arma cobria a cabeça do rebite
 /* Cede a vez só depois de FATIA ms de conta: esperar ociosidade a cada passo segurava a arma por segundos. */
 const FATIA = 12;
 let vez = 0;
@@ -86,7 +87,7 @@ export async function prepararMalha(geometry, base, vinco = VINCO) {
     if (lista) lista.push(k); else arestas.set(chave, [k]);
   }
   await respiro();
-  const borda = new Uint16Array(n * 4).fill(LONGE);
+  const borda = new Uint16Array(n * 4).fill(LONGE), miudas = geometry.userData.miudas ?? n;
   let quinas = 0;
   for (const lados of arestas.values()) {
     if (lados.length !== 2) continue;
@@ -100,7 +101,7 @@ export async function prepararMalha(geometry, base, vinco = VINCO) {
       const s = (c / 3) | 0, lado = c % 3, i0 = c * 3, i1 = (s * 3 + ((lado + 1) % 3)) * 3, i2 = (s * 3 + ((lado + 2) % 3));
       const L = Math.hypot(P[i1] - P[i0], P[i1 + 1] - P[i0 + 1], P[i1 + 2] - P[i0 + 2]);
       for (let e = 0; e < 3; e += 1) borda[(s * 3 + e) * 4 + lado] = 0;
-      borda[i2 * 4 + lado] = Math.min(LONGE, (area[s] / L) * 5e4);
+      borda[i2 * 4 + lado] = Math.min(LONGE, (area[s] / L) * 5e4 * (c < miudas ? 1 : MIUDA));
     }
   }
   await respiro();

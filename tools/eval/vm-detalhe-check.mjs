@@ -2,7 +2,8 @@
    DT1 até 2 mil triângulos a mais por arma, nenhuma peça da tabela sem chapa; DT2 a peça encosta na chapa,
    em face virada para qualquer lado, e segue o osso dela; DT3 cano de oito lados arredonda e chapa plana não muda;
    DT4 nenhum tipo de textura novo; DT5 o carregador real entrega a arma modelada, e o celular só as peças;
-   DT6 a quina das cinco armas vira mais larga, com gasto fino e em manchas, sem mexer nas outras.
+   DT6 a quina das cinco armas vira mais larga, com gasto fino e em manchas, sem mexer nas outras;
+   DT7 a quina da peça pequena é mais estreita que a da arma e não cobre a cabeça do rebite.
      node tools/eval/vm-detalhe-check.mjs [--mutantes]
      node tools/eval/vm-detalhe-check.mjs --censo=<pasta com <arma>.glb>   (refaz vm-detalhe-censo.json) */
 import { createHash } from 'node:crypto';
@@ -89,6 +90,17 @@ async function auditar({ detalhe, dado, kit, vmkit, consumidor }) {
     add('DT3 chapa plana e canto reto não mudam', plana.P.length / 9 === cruas[1], `${cruas[1]} → ${plana.P.length / 9} triângulos`);
     add('DT3 respeita o orçamento', gasto <= 400 && cano.P.length / 9 - cruas[0] === gasto, `${gasto} de 400`);
   }
+  {
+    const { scene, pecas } = armaFalsa(VM_DETALHE.akm.pecas.slice(0, 1).map((p) => p.material)), base = kit.eixosDaArma(scene, pecas[0]);
+    const { geometrias: [g] } = await detalhe.modelar(scene, pecas, 'akm', base), n = g.attributes.position.count, inicio = g.userData.miudas;
+    const larga = Math.max(...VM_DETALHE.akm.pecas.map((p) => p.r)) * 1000;
+    const borda = async (geometria) => (await kit.prepararMalha(geometria, base)).attributes.kitBorda.array, com = await borda(g);
+    g.userData.miudas = n;
+    const sem = await borda(g), razao = [];
+    for (let i = inicio * 4; i < com.length; i += 1) if (i % 4 < 3 && sem[i] > 0 && com[i] < 60000) razao.push(com[i] / sem[i]);
+    const faixa = VM_DETALHE.akm.quina[1] * 2.25 / Math.min(...razao);   // 2,25: mancha mais larga do shader
+    add('DT7 gasto do rebite não cobre a cabeça', inicio > 0 && inicio < n && razao.length > 0 && faixa < 0.15 * larga && com.slice(0, inicio * 4).every((x, i) => x === sem[i]), `faixa de ${faixa.toFixed(2)} mm em ${larga.toFixed(1)} mm de raio`);
+  }
   for (const nivel of ['high', 'low']) {
     globalThis.localStorage = { getItem: (k) => (k === 'awpbr_settings' ? JSON.stringify({ quality: nivel }) : null) };
     const nomes = [...new Set(VM_DETALHE.m4.pecas.map((p) => p.material))], { scene, pecas } = armaFalsa(nomes), antes = pecas.reduce((s, m) => s + m.geometry.index.count / 3, 0);
@@ -149,6 +161,8 @@ if (process.argv.includes('--mutantes')) {
     'kit-sem-modelagem': ['vm-kit.js', 'obra?.geometrias[i] || m.geometry', 'm.geometry'],
     'quina-presa-no-padrao': ['vm-kit.js', ', VM_DETALHE[weaponId]?.quina)', ')'],
     'gasto-grosso': ['data/vmdetalhe.js', 'QUINA = Object.freeze([1.4, 0.5, 1])', 'QUINA = Object.freeze([2, 1.3, 1])'],
+    'rebite-com-quina-da-arma': ['vm-kit.js', '(c < miudas ? 1 : MIUDA)', '1'],
+    'arma-com-quina-do-rebite': ['vm-kit.js', '(c < miudas ? 1 : MIUDA)', 'MIUDA'],
     'quina-larga-em-todas': ['data/vmkit.js', '[0.8, 0.6, 0]', '[1.9, 0.9, 1]'],
   };
   result.mutations = [];
