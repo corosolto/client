@@ -10,7 +10,9 @@
    Mutantes de textura (bola-lisa -> FAO4, veu -> FAO5) rodam na mesma página, em toda execução.
      FAO6  os quatro quadros saem na mesma resolução. Em máquina lenta da CI a escada adaptativa descia um degrau no meio:
            960x640 virava 816x544, metade da tela "mudava" e o escreve-depth passava batido (2 de 9 execuções em 24/12/2026)
-   Mutantes: --mutante=ao-atravessa -> FAO1, --mutante=escreve-depth e --mutante=halo -> FAO3, --mutante=degrau-no-meio -> FAO6.
+     FAO7  a mesma cena, desenhada duas vezes sem mexer em nada, sai igual. O `lt=parado:1` da URL era descartado calado e o
+           ruído da oclusão andava: 3 a 5 níveis dos 8 do teto eram da medida, e a CI caía com 9 sem ninguém tocar na fumaça (27/12/2026)
+   Mutantes: --mutante=ao-atravessa -> FAO1, --mutante=escreve-depth e --mutante=halo -> FAO3, --mutante=degrau-no-meio -> FAO6, --mutante=ruido-anda -> FAO7.
    USO: npm run eval:fumaca-ao */
 import { execSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
@@ -24,6 +26,7 @@ const TROCAS = {
   'escreve-depth': ['FAO3', /\/js\/granadas\.js/, '- 0.7, transparent: true, opacity: 0, depthWrite: false', '- 0.7, transparent: true, opacity: 0, depthWrite: true'],
   'degrau-no-meio': ['FAO6'],
   'ao-atravessa': ['FAO1', /\/js\/luz-de-tela\.js/, 'm.uFumacaOp.value[i] = n ? n.op : 0;', 'm.uFumacaOp.value[i] = 0;'],
+  'ruido-anda': ['FAO7', /\/js\/luz-de-tela\.js/, 'this.par.parado ? 0 : this.quadro', 'this.quadro'],
   halo: ['FAO3', /\/js\/luz-de-tela\.js/, 'n.radius * 0.82', 'n.radius'],
 };
 if (!(MUT in TROCAS)) { console.error(`mutante desconhecido: ${MUT}`); process.exit(2); }
@@ -31,7 +34,7 @@ if (!(MUT in TROCAS)) { console.error(`mutante desconhecido: ${MUT}`); process.e
 const BASE = process.env.BASE || `http://127.0.0.1:${process.env.PORTA || 9447}`;
 /* Níveis de 0 a 255 em blocos de 8 px (dilui o grão do pós). Medido em 24/12/2026: certo de 2 a 5, mutantes de 15 a 32,
    AO sem nuvem de 13 a 15. */
-const TETO = 8, PISO = 10, RELEVO = 10, DENSO = 0.85;
+const TETO = 8, IGUAL = 1, PISO = 10, RELEVO = 10, DENSO = 0.85;
 const TEXTURAS = { 'bola-lisa': ['FAO4', 'i < 46', 'i < 0'], veu: ['FAO5', '230,230,230,0.86', '230,230,230,0.3'] };
 const BLOCO = 8, L = 960 / BLOCO, A = 640 / BLOCO;
 const pw = await import(pathToFileURL(`${execSync('npm root -g').toString().trim()}/playwright/index.js`).href);
@@ -78,6 +81,8 @@ try {
     const [cx, cy] = tela(n.center), [, cima] = tela(n.center.clone().setY(n.center.y + 2));
     return { cx, cy, r: Math.abs(cy - cima), op: n.sprites[0].material.opacity };
   });
+  /* O grão do filme também anda com o relógio do pós: parado, ele é o mesmo em todo quadro e some na subtração. */
+  await page.evaluate(async () => { const { compositorDe } = await import('./js/bloom.js'); Object.defineProperty(compositorDe(window.__game.scene), '_time', { get: () => 0, set() {} }); });
   /* Lê o canvas do jogo no mesmo turno do render: sem HUD por cima e sem quadro de outra hora. */
   const larguras = [];
   const quadro = async (ssao, nuvem) => {
@@ -95,6 +100,7 @@ try {
   const comTudo = await quadro(true, true), semAo = await quadro(false, true);
   if (MUT === 'degrau-no-meio') await page.evaluate(async () => { const { DEGRAUS } = await import('./js/qualidade-adaptativa.js'); window.__escada.aplicaDegrau(DEGRAUS.findIndex((d) => d.dpr < 1)); });
   const soAo = await quadro(true, false), nada = await quadro(false, false), umaSo = larguras.every((l) => l === larguras[0]);
+  const deNovo = await quadro(true, false);
   const pinta = (preto) => page.evaluate((preto) => { for (const { material: m, userData: u } of window.__game._smokes[0].sprites) { u.corDaRegua ||= m.color.clone(); if (preto) m.color.setRGB(0, 0, 0); else m.color.copy(u.corDaRegua); } }, preto);
   await pinta(true); const preta = await quadro(false, true); await pinta(false);
   /* Densidade: menor opacidade da textura até 60% do raio. */
@@ -111,7 +117,7 @@ try {
   const relevo = (img) => { const v = [...img].filter((_, i) => miolo(i % L, Math.floor(i / L))).sort((a, b) => a - b); return v[Math.floor(v.length * .95)] - v[Math.floor(v.length * .05)]; };
   const maior = (a, b, dentro) => a.reduce((m, v, i) => (dentro(i % L, Math.floor(i / L), i) ? Math.max(m, Math.abs(v - b[i])) : m), 0);
   const miolo = (x, y) => Math.max(Math.abs((x + .5) * BLOCO - recorte.cx), Math.abs((y + .5) * BLOCO - recorte.cy)) < recorte.r;
-  const nuvem = maior(comTudo, semAo, miolo), limpo = maior(soAo, nada, miolo);
+  const nuvem = maior(comTudo, semAo, miolo), limpo = maior(soAo, nada, miolo), sozinha = maior(soAo, deNovo, () => true);
   /* Fora da nuvem = nenhum vizinho em 24 px tem fumaça. Quem diz onde há fumaça é ela mesma, pintada de preto: comparar com
      a cena vazia dependia das manchas do concreto, sorteadas ao carregar, e a mesma árvore dava de 3 a 10 níveis no FAO3. */
   const temNuvem = (x, y) => x >= 0 && y >= 0 && x < L && y < A && Math.abs(semAo[y * L + x] - preta[y * L + x]) > 2;
@@ -126,6 +132,7 @@ try {
     ['FAO4', alto >= RELEVO, `relevo de ${alto} níveis no miolo da nuvem (piso ${RELEVO})`],
     ['FAO5', denso >= DENSO, `opacidade mínima do miolo da textura ${denso.toFixed(2)} (piso ${DENSO})`],
     ['FAO6', umaSo, `largura dos quatro quadros: ${larguras.slice(0, 4).join(', ')} px`],
+    ['FAO7', sozinha <= IGUAL, `a cena parada muda sozinha em até ${sozinha} níveis (teto ${IGUAL})`],
   ];
   for (const [id, ok, msg] of linhas) console.log(`  ${ok ? 'ok   ' : 'FALHA'} ${id} · ${msg}`);
   for (const [nome, mut] of MUT ? [] : Object.entries(TEXTURAS)) {
