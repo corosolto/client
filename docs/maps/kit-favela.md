@@ -50,6 +50,14 @@ roda em todo mapa de `VESTIDOS`. Poste, braço ou cruzeta da lista que não acha
 reprova o mapa, com o nome dele em `semAncora`. Fio que uma parede corta conta à parte,
 em `cortados`, e não reprova.
 
+## O inimigo tem de aparecer
+
+O kit escurece o pé da parede e o vão sob a casa. Na Quebrada em qualidade baixa a exposição
+sobe de 0,62 para 0,84 (`LUZ_BAIXA`) e devolve o contraste entre o personagem e o fundo. Clarear
+só a parede do fundo piora: ela se aproxima da cor de quem está na frente. No Escadão, e em alta
+nos dois mapas, o contraste já alcança o do mapa sem o kit. A régua é `npm run eval:kit_leitura --
+--mapa=quebrada --qualidade=low`; ela abre o navegador e por isso roda à mão.
+
 ## O que não pode mudar
 
 Colisão, rota, cobertura, bandeira, nascimento e arma no chão. As réguas são
