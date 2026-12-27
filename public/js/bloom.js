@@ -538,13 +538,13 @@ class SSAOPass extends Pass {
 }
 
 /* ================================================================
-   COMPOSITE — CA radial + piso de ambiente + vinheta + AgX
+   COMPOSITE — piso de ambiente + vinheta + AgX
    ================================================================ */
 const COMPOSITE = {
   uniforms: {
     tDiffuse: { value: null },
-    // x CA, y vinheta (0.28 → 0.14: a 0.28 os cantos perdiam ~1 stop em luz LINEAR), z grain, w time
-    uLens: { value: new THREE.Vector4(0.0016, 0.14, 0.0, 0) },
+    // x livre, y vinheta (0.28 → 0.14: a 0.28 os cantos perdiam ~1 stop em luz LINEAR), z grain, w time
+    uLens: { value: new THREE.Vector4(0, 0.14, 0.0, 0) },
     // x agx slope, y power (1.25 → 1.00: era gama pós-log2, crushava o meio-tom), z sat, w exposure
     // z 1.02 → 1.12 (LOOK_SAT): ver comentário da tabela LOOKS — a r1 dessaturou 30-64 %.
     uLook: { value: new THREE.Vector4(1.0, 1.0, LOOK_SAT, DEFAULT_LOOK.exposure) },
@@ -612,18 +612,7 @@ const COMPOSITE = {
     void main() {
       vec2 d = vUv - 0.5;
       float r2 = dot( d, d );
-      // chromatic aberration radial (cantos)
-      vec3 hdr;
-      float ca = uLens.x * r2;
-      if ( ca > 0.00002 ) {
-        vec2 o = d * ca;
-        hdr.r = texture2D( tDiffuse, vUv + o ).r;
-        hdr.g = texture2D( tDiffuse, vUv ).g;
-        hdr.b = texture2D( tDiffuse, vUv - o ).b;
-      } else {
-        hdr = texture2D( tDiffuse, vUv ).rgb;
-      }
-      hdr = max( hdr, vec3( 0.0 ) );
+      vec3 hdr = max( texture2D( tDiffuse, vUv ).rgb, vec3( 0.0 ) );
       // PISO DE AMBIENTE (soft): vale uFloor quando hdr=0 e desaparece sozinho quando
       // hdr >> uFloor. É o bounce/GI que o jogo não simula — sem ele 22.7 % do frame
       // ficava em L* < 3 (preto sem informação). max() puro criava degrau visível.
@@ -1224,7 +1213,6 @@ export function enableLightBloom(renderer, opts = {}) {
         comp.uniforms.uLook.value.w = cp._exposicao = look.exposure;
         comp.uniforms.uLook.value.z = look.sat;
         comp.uniforms.uFloor.value = look.floor;
-        comp.uniforms.uLens.value.x = LOOK[currentMapId()]?.franja ?? comp.uniforms.uLens.value.x;
         const grao = LOOK[currentMapId()]?.grao ?? 0.035;
         const alisa = aaOn || !!cp._taa;
         comp.uniforms.uLens.value.z = alisa ? 0.0 : grao;   // grain vai pro passe de AA quando houver
