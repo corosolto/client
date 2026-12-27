@@ -4,8 +4,8 @@ import { cordoesDeLuz, varaisDeRua } from './kit_favela_corda.js';
 
 /* Os dez postes que já existem na calçada: a cruzeta olha para a rua, abaixo do braço da luminária. */
 const CRUZETAS = Array.from({ length: 5 }, (_, k) => -16 + 9.5 * k).flatMap((z, k) => [[-12.1, 5.75, z, 1, 0, k % 2 === 1], [12.1, 5.75, z + 4.75, -1, 0, k % 2 === 0]]);
-/* Da calçada para a fachada, entre um poste e outro. */
-const PRENDE = [[-1, -19.4], [-1, -2.6], [-1, 8.2], [-1, 19.5], [1, -13.6, 3.4], [1, -7.6, 4.4], [1, 2.4], [1, 14.4, 3.4]].map(([s, z, y = 3.9]) => [s * 11.4, y, z, s, 0]);
+/* Da calçada para a fachada. Cada ponto tem parede na caixa do mapa e também na casa em GLB, que é mais recuada. */
+const PRENDE = [[-1, -19.4, 3.4], [-1, -4], [-1, 10.6], [-1, 19.5], [1, -9.4, 3.4], [1, -6.4, 4.4], [1, 5, 3.4], [1, 14.4, 3.4]].map(([s, z, y = 3.9]) => [s * 11.4, y, z, s, 0]);
 const LIGA = [...[0, 2, 4, 6].map((k) => [`c${k}`, `c${k + 2}`, 6, 0.55]), ...[1, 3, 5, 7].map((k) => [`c${k}`, `c${k + 2}`, 6, 0.55]), ['c0', 'c1', 3, 0.7], ['c4', 'c5', 3, 0.8], ['c8', 'c7', 3, 0.7],
   ['c0', 'a0', 2, 0.2], ['c2', 'a1', 2, 0.2], ['c4', 'a2', 2, 0.25], ['c8', 'a3', 2, 0.2], ['c1', 'a4', 2, 0.2], ['c3', 'a5', 2, 0.3], ['c5', 'a6', 2, 0.25], ['c7', 'a7', 2, 0.2]];
 /* Meio da viela ou do beco, e para que lado ficam as paredes. */
