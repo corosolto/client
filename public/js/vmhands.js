@@ -64,7 +64,7 @@ const RELEVO_K = Object.freeze({
 export const ACABAMENTO_DA_MAO = [0.3, 0.8, 0.6, 0.94];
 export const COURO_DA_MAO = [0.66, 0.52, 0.46];
 // Faixa canelada do dedo: [mips a mais no relevo, quanto do risco fica, força do brilho, quanto o brilho puxa a cor da luva].
-export const FAIXA_DE_COURO = [1.5, 0.4, 0.5, 0.5];
+export const FAIXA_DE_COURO = [1.5, 0.4, 0.8, 0.5];
 // Dedo exposto (SKIN de hand-rigs.mjs, em linear) não leva tricô nem costura.
 const PELE_LINEAR = 'vec3(0.474, 0.251, 0.138)';
 let relevoCompartilhado = null;

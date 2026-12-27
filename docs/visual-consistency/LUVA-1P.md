@@ -35,14 +35,17 @@ pelo cinza do próprio `T_Glove01_B`, lido borrado (viés 2,5 de mip) para não 
 | Parte | Cinza médio, em linear | Vira |
 |---|---|---|
 | Palma | 0,207 | couro |
-| Faixa do dedo e lado do polegar | 0,033 | couro |
+| Faixa do dedo e lado do polegar | 0,033 | couro, com o canelado apagado |
 | Dorso | 0,051 | tecido |
 | Tira do punho | 0,057 | tecido |
 | Dedo | 0,084 | tecido |
 
 - **Couro** (`COURO_DA_MAO`): filtra a cor do time em 0,66/0,52/0,46 e tem aspereza 0,6.
-- **Céu no couro** (`REFLEXO_DO_COURO`): devolve 40% do vermelho e 30% do azul. Inteiro, o céu
-  deixava a luva vinho roxa e a ponta do dedo branca.
+- **Canelado** (`FAIXA_DE_COURO`): na textura comprada a faixa do dedo e o lado do polegar são
+  malha com riscos paralelos, de 5,5 px em 2048. Como couro brilhante, o juiz cego leu impressão
+  digital em 11 pares. Só nela o relevo é lido 1,5 mip acima, e sobra 40% do risco na cor.
+- **Brilho do couro** (`FAIXA_DE_COURO`): 80% da força e metade do caminho até a cor da própria
+  luva, no sol e no céu. Branco, ele dava reflexo dourado na vinho; todo tingido, parecia cetim.
 - **Tecido**: aspereza 0,94 e trama feita no shader, 170 fios por UV na luva e 260 na manga. Ela
   some quando o fio fica menor que o pixel, para não cintilar.
 - **Costura**: a diferença entre o `_B` nítido e o borrado escurece o vinco, de 0,7 a 1,5.
@@ -72,6 +75,20 @@ Couro e tecido, mesma conta e mesma cena em `escadao` de manhã, 1536×1024. Só
 
 Nas caixas da M4 e da AKM entra um pouco de arma e de chão, iguais nas duas fotos. Na luva
 clara o couro fica bege: ela era quase branca inteira.
+
+A tabela é da primeira versão do couro, antes de apagar o canelado.
+
+Custo, na mesma página e na mesma cena parada, trocando só o material da mão quadro a quadro. M4,
+celular deitado (844×390, dpr 2), CPU quatro vezes mais lenta, Mac M4 Pro. Diferença para a luva
+antiga: mediana de três rodadas de 70 quadros, menor e maior rodada entre colchetes, em ms:
+
+| Qualidade | Quadro inteiro | Só a placa |
+|---|---|---|
+| Baixa | 0,00 [-0,20 a 0,10] | 0,08 [0,05 a 0,09] |
+| Média | -0,10 [-0,50 a 0,10] | 0,12 [-0,62 a 0,31] |
+| Alta | -0,10 [-0,20 a 0,00] | 0,21 [-0,03 a 0,26] |
+
+Na média e na alta a diferença some no ruído. Nenhum celular físico foi medido.
 
 Régua: `npm run eval:vm-relevo-luva`. Ela confere material e shader em Node; não mede pixel.
 
