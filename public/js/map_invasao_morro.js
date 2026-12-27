@@ -9,6 +9,7 @@ import { NASCIMENTOS, BANDEIRAS, ROTAS, TRILHAS, ARMAS, repartePorRota } from '.
 import { chaoDoMorro, corposDoMorro } from './map_invasao_morro_chao.js';
 import { costuraDoKit } from './kit_favela_costura.js';
 import { plantaDoMapa } from './kit_favela_base.js';
+import { vesteBandeiras } from './kit_favela_bandeira.js';
 import { pincel, TIPOS } from './map_invasao_morro_pincel.js';
 import { ergueMorro } from './map_invasao_morro_volumes.js';
 import { espalhaObjetos } from './map_invasao_morro_objetos.js';
@@ -41,7 +42,7 @@ export function buildInvasaoMorro(scene, T) {
     return { x, z, kind: arma, weapon: arma, rota, readyAt: 0, mesh };
   });
 
-  return {
+  const mundo = {
     root, colliders, occluders, decalSolids: [root], groundHeightAt, slowAt: () => false, sun, hemi, pickups,
     spawns: Object.fromEntries(Object.entries(NASCIMENTOS).map(([lado, vagas]) => [lado, vagas.map((s) => ({ ...s }))])),
     sound: { loops: [{ src: AMB_LOOPS.cidade, global: true, pos: [0, 3, 40], radius: 240, vol: 0.1 }, { src: AMB_LOOPS.funk, pos: [-13.9, 14.5, -31], radius: 34, vol: 0.24 }, { src: AMB_LOOPS.passaros, pos: [0, 20, -40], radius: 70, vol: 0.12 }], bioma: 'favela' },
@@ -52,4 +53,5 @@ export function buildInvasaoMorro(scene, T) {
     update() {},
     dispose() { scene.remove(root, hemi, sun, sun.target); sun.shadow.dispose(); for (const r of recursos.splice(0)) r.dispose(); },
   };
+  vesteBandeiras(mundo); return mundo;
 }
