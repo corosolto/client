@@ -11,7 +11,7 @@
                   runner, e nenhum passo a herda
      MD3 CI       a lista só nasce em PR para o staging, some se o cálculo falhar e chega aos jobs
 
-   MUTANTES: sem-import, sem-citacao, sem-pasta, comando-ignorado (MD1), ilegivel-pula,
+   MUTANTES: sem-import, sem-citacao, sem-pasta, carimbo-conta, comando-ignorado (MD1), ilegivel-pula,
    ignora-a-lista, lista-vaza (MD2), lista-na-main, falha-calada (MD3).
    uso: node tools/eval/mutantes-do-diff-check.mjs [--mutante=<nome>|--mutantes] */
 import { spawnSync } from 'node:child_process';
@@ -27,6 +27,7 @@ const MUTANTES = {
   'sem-import': ['MD1', 'mutantes-do-diff.mjs', 'fila.push(path.posix.join(path.posix.dirname(arquivo), m[1].split(\'?\')[0]));', ';'],
   'sem-citacao': ['MD1', 'mutantes-do-diff.mjs', 'texto.includes(path.posix.basename(arquivo))', 'false'],
   'sem-pasta': ['MD1', 'mutantes-do-diff.mjs', 'pastas(arquivo).some(', '[].some('],
+  'carimbo-conta': ['MD1', 'mutantes-do-diff.mjs', "arquivo !== CARIMBO || !arvore.has('tools/eval/serve.mjs')", 'true'],
   'comando-ignorado': ['MD1', 'mutantes-do-diff.mjs', 'if (scriptsAntes?.[nome] !== script) return true;', ''],
   'ilegivel-pula': ['MD2', 'mutantes-do-diff.mjs', '  return null;\n}\n\nif (process.argv[1]', '  return new Set();\n}\n\nif (process.argv[1]'],
   'ignora-a-lista': ['MD2', 'runner.mjs', '!comMutantes.has(p) && ', ''],
@@ -79,6 +80,9 @@ try {
   }
   const texto = { 'tools/eval/a.mjs': "import './b.mjs'; readdirSync('src/pages')", 'tools/eval/b.mjs': 'export {}' };
   const falso = (arquivos, antes) => passosComMutantes({ arquivos, scripts: { 'eval:a': 'node tools/eval/a.mjs && node tools/eval/a.mjs --mutante=x' }, scriptsAntes: antes, le: (a) => texto[a] ?? null }).length;
+  const servidor = { 'tools/eval/serve.mjs': "import '../../scripts/module-cache.mjs'", 'scripts/module-cache.mjs': "readdirSync('public/js')", 'tools/eval/a.mjs': "import './serve.mjs'", 'tools/eval/c.mjs': "import '../../scripts/module-cache.mjs'" };
+  const pelaPasta = (regua) => { const so = { 'eval:a': `node tools/eval/${regua}.mjs && node tools/eval/${regua}.mjs --mutante=x` }; return passosComMutantes({ arquivos: ['public/js/x.js'], scripts: so, scriptsAntes: so, le: (a) => servidor[a] ?? null }).length; };
+  cobra('MD1', pelaPasta('a') === 0 && pelaPasta('c') === 1, 'o carimbo de cache do servidor não conta como fonte trocado; a régua que mede o carimbo conta');
   const igual = { 'eval:a': 'node tools/eval/a.mjs && node tools/eval/a.mjs --mutante=x' };
   cobra('MD1', falso(['tools/eval/b.mjs'], igual) === 1, 'módulo importado pela régua');
   cobra('MD1', falso(['src/pages/nova.astro'], igual) === 1 && falso(['src/lib/x.ts'], igual) === 0, 'arquivo novo na pasta que a régua varre, e só nela');

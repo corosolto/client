@@ -26,6 +26,8 @@ const IMPORTA = /(?:\bfrom\s*|\bimport\s*\(?\s*)['"`](\.{1,2}\/[^'"`$]+)['"`]/g;
 const CITA_CODIGO = /['"`/]((?:public|tools|src|scripts|tests)\/[\w./-]+\.(?:mjs|js|cjs))\b/g;
 
 const VARRE_PASTA = /\breaddir|\bglob\w*\(|ls-files/;
+// Quem sobe o jogo pelo serve.mjs herda esta varredura, que só carimba o cache: não é fonte que a régua troca.
+const CARIMBO = 'scripts/module-cache.mjs';
 
 const partes = (script) => script.split('&&').map((parte) => parte.trim()).filter(Boolean);
 
@@ -70,8 +72,8 @@ export function passosComMutantes({ arquivos, scripts, scriptsAntes, le = leitor
     if (scriptsAntes?.[nome] !== script) return true;
     const arvore = fecho(script, le);
     if (arquivos.some((arquivo) => arvore.has(arquivo))) return true;
-    const textos = [...arvore].filter((arquivo) => !arquivo.startsWith('public/')).map(le);
-    const varre = textos.filter((texto) => VARRE_PASTA.test(texto));
+    const ferramentas = [...arvore].filter((arquivo) => !arquivo.startsWith('public/')), textos = ferramentas.map(le);
+    const varre = ferramentas.filter((arquivo) => arquivo !== CARIMBO || !arvore.has('tools/eval/serve.mjs')).map(le).filter((texto) => VARRE_PASTA.test(texto));
     return arquivos.some((arquivo) => (arquivo !== 'package.json' && textos.some((texto) => texto.includes(path.posix.basename(arquivo))))
       || pastas(arquivo).some((pasta) => varre.some((texto) => new RegExp(`['"\`]${pasta}/?['"\`]`).test(texto))));
   }).map(([nome]) => nome);
