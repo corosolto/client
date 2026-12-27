@@ -7,9 +7,19 @@ export const ALTURA_LIVRE = 2.3;
 
 /* Sonda do que aparece na tela. Corpo trocado por GLB fica invisível: ele para o jogador, mas não segura telhado. */
 export function sondaDe(root) {
-  root.updateMatrixWorld(true); const alvo = [], R = new THREE.Raycaster(), o = new THREE.Vector3(), d = new THREE.Vector3();
-  root.traverseVisible((m) => { if (m.isMesh && !m.isSkinnedMesh && [m.material].flat()[0].visible && !m.userData.kfEnfeite) alvo.push(m); });
-  const bate = (a, rumo, longe) => { o.set(...a); d.set(...rumo).normalize(); R.set(o, d); R.far = longe; const h = R.intersectObjects(alvo, false)[0]; return h ? h.point.toArray() : null; };
+  root.updateMatrixWorld(true); const alvo = [], R = new THREE.Raycaster(), o = new THREE.Vector3(), d = new THREE.Vector3(), c = new THREE.Box3(), acertos = [];
+  root.traverseVisible((m) => {
+    if (!m.isMesh || m.isSkinnedMesh || ![m.material].flat()[0].visible || m.userData.kfEnfeite) return; if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+    const poe = (malha, mat) => { c.copy(m.geometry.boundingBox).applyMatrix4(mat); alvo.push({ malha, min: c.min.toArray(), max: c.max.toArray() }); };
+    if (!m.isInstancedMesh) poe(m, m.matrixWorld);
+    else for (let k = 0; k < m.count; k++) { const copia = new THREE.Mesh(m.geometry, m.material); m.getMatrixAt(k, copia.matrixWorld); copia.matrixWorld.premultiply(m.matrixWorld); poe(copia, copia.matrixWorld); }
+  });
+  /* O raio é curto e o mapa é grande: só vai à malha quem tem a caixa no caminho dele. */
+  const bate = (a, rumo, longe) => {
+    o.set(...a); d.set(...rumo).normalize(); R.set(o, d); R.far = longe; acertos.length = 0; const b = [a[0] + d.x * longe, a[1] + d.y * longe, a[2] + d.z * longe];
+    for (const { malha, min, max } of alvo) { let perto = true; for (let q = 0; q < 3 && perto; q++) perto = Math.min(a[q], b[q]) <= max[q] + 0.001 && Math.max(a[q], b[q]) >= min[q] - 0.001; if (perto) malha.raycast(R, acertos); }
+    let h = null; for (const q of acertos) if (!h || q.distance < h.distance) h = q; return h ? h.point.toArray() : null;
+  };
   return {
     bate,
     /* Altura do que segura um pé posto em (x, z), procurando de `y` para baixo. */
