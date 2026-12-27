@@ -145,7 +145,7 @@ if (process.argv.includes('--mutantes')) {
     'chapa-plana-estufa': ['vm-detalhe.js', 'if (erro > ERRO_MIN &&', 'if (erro >= 0 &&'],
     'cano-facetado': ['vm-detalhe.js', 'erro < ERRO_MAX', 'erro < 1e-5'],
     'celular-com-tudo': ['vm-detalhe.js', 'const redondos = leve ? 0 : await', 'const redondos = await'],
-    'textura-a-mais': ['data/vmkit.js', "CoroSolto_M_Polymer_Furniture: ['polimero-granulado', 0x6d3c2a]", "CoroSolto_M_Polymer_Furniture: ['madeira', 0x6d3c2a], x: ['aluminio', 0]"],
+    'textura-a-mais': ['data/vmkit.js', "CoroSolto_M_Polymer_Furniture: ['madeira', 0x46301f]", "CoroSolto_M_Polymer_Furniture: ['madeira', 0x46301f], x: ['aluminio', 0]"],
     'kit-sem-modelagem': ['vm-kit.js', 'obra?.geometrias[i] || m.geometry', 'm.geometry'],
     'quina-presa-no-padrao': ['vm-kit.js', ', VM_DETALHE[weaponId]?.quina)', ')'],
     'quina-larga-em-todas': ['data/vmkit.js', '[0.8, 0.6, 0]', '[1.9, 0.9, 1]'],

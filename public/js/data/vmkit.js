@@ -69,7 +69,7 @@ export const VM_KIT = Object.freeze({
     'CoroSolto_Fbx Default Material 6': ['aco-fosfatizado', 0x43423f],
     CoroSolto_M_Finish: ['aco-fosfatizado', 0x3d3c39],
     CoroSolto_M_Finish_Milled: ['aco-acetinado', 0x565550],
-    CoroSolto_M_Polymer_Furniture: ['polimero-granulado', 0x6d3c2a],
+    CoroSolto_M_Polymer_Furniture: ['madeira', 0x46301f],
   }),
   m92: AK,
   g3: Object.freeze({

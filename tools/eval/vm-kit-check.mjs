@@ -4,7 +4,8 @@
    KM4 encontro de peças escurece e face aberta não; KM5 o trecho entra no shader real do three;
    KM6 o carregador real aplica o kit na arma da fábrica, com o ladrilho leve na qualidade baixa;
    KM7 o preparo cede a vez só depois da fatia de tempo: esperar a cada passo segurou a m4 por 6,6 s;
-   KM8 a limpeza de cor (vm-retoque.js) não pinta por cima da peça que já tem kit.
+   KM8 a limpeza de cor (vm-retoque.js) não pinta por cima da peça que já tem kit;
+   KM9 a madeira da akm é marrom escura.
      node tools/eval/vm-kit-check.mjs [--mutantes]
      node tools/eval/vm-kit-check.mjs --censo=<pasta com <arma>.glb>   (refaz vm-kit-censo.json) */
 import { existsSync } from 'node:fs';
@@ -180,6 +181,11 @@ async function auditar({ kit, dado, consumidor, pedidos }) {
     add(`KM8 ${id}: a limpeza não passa por cima do kit`, Boolean(limpa) && limpa.color !== cor && m?.color.getHex() === cor && m.roughness === t.rug && m.metalness === t.metal,
       `${nome} #${m?.color.getHexString()} aspereza ${m?.roughness} metal ${m?.metalness}`);
   }
+  const canais = (cor) => [cor >> 16, (cor >> 8) & 255, cor & 255];
+  {
+    const [r, g, b] = canais(VM_KIT.akm.CoroSolto_M_Polymer_Furniture[1]);
+    add('KM9 akm em marrom escuro', r > g && g > b && r <= 0x50 && g >= r * 0.6, `#${VM_KIT.akm.CoroSolto_M_Polymer_Furniture[1].toString(16)}`);
+  }
   {
     const { now } = performance, { setTimeout: marca } = globalThis;
     const esperas = async (passo) => {
@@ -240,6 +246,7 @@ if (process.argv.includes('--mutantes')) {
     'preparo-de-uma-vez': ['vm-kit.js', 'FATIA = 12;', 'FATIA = 5e9;'],
     'qualidade-presa': ['vm-kit.js', 'PRONTAS = leve ? BAIXA : ALTA;', 'PRONTAS = ALTA;'],
     'limpeza-por-cima-do-kit': ['vm-retoque.js', 'const cor = material?.userData?.vmKit ? null : ', 'const cor = '],
+    'akm-terracota': ['data/vmkit.js', "['madeira', 0x46301f]", "['madeira', 0x6d3c2a]"],
     'consumidor-sem-kit': ['authoredvm.js', "if (KIT_ON && bruta === 'fab')", 'if (false)'],
     'baixa-com-ladrilho-grande': ['authoredvm.js', "quality === 'low'; } catch { return false; } };\n// Mão direita", "quality === 'lo'; } catch { return false; } };\n// Mão direita"],
   };
