@@ -660,6 +660,12 @@ export class Sfx {
      Régua: `npm run eval:audioespacial`, cláusula ESP4. */
   static duckTiro(dist) { return dist < 12 ? 0.3 : 0.55; }
 
+  // `aoReceber` deixa o vigia da abertura ver o som chegando (main.js, `_lstat.pedacos`).
+  _corpo(res) {
+    if (!this.aoReceber || !res.body || typeof TransformStream === 'undefined') return res.arrayBuffer();
+    const conta = new TransformStream({ transform: (trecho, saida) => { this.aoReceber(); saida.enqueue(trecho); } });
+    return new Response(res.body.pipeThrough(conta)).arrayBuffer();
+  }
   /* Tiro por sample no grafo: HTMLAudio não tem pan nem `start(t)`, então pan e
      propDelay que o game.js calcula eram descartados. Régua ESP2/ESP3. */
   _loadShotSample(url) {
@@ -674,7 +680,7 @@ export class Sfx {
         try {
           const res = await fetch(encodeURI(url));
           if (!res.ok) throw new Error(`http ${res.status}`);
-          const decoded = await this.ctx.decodeAudioData(await res.arrayBuffer());
+          const decoded = await this.ctx.decodeAudioData(await this._corpo(res));
           this._shotBuf.set(url, decoded);
           return decoded;
         } catch (error) {
