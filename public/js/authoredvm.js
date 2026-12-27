@@ -20,6 +20,7 @@ import { applyTeamHandMaterial, refreshTeamHands, handLayoutOfMesh, registrarRel
 import { extendSleeveOpenings, capSleeveOpenings, SLEEVE_MATERIAL } from './vmsleeve.js';
 import { applyWeaponSkinCandidate } from './weapon-skins.js';
 import { aplicarKit } from './vm-kit.js';
+import { neutralizarReflexo } from './vm-reflexo.js';
 import { approach, VM_TIMES } from './springs.js';
 
 const DEG2RAD = Math.PI / 180;
@@ -668,6 +669,9 @@ export class AuthoredViewModels {
       if (KIT_ON && bruta === 'fab') {
         await aplicarKit(scene, armaDaChave, KIT_LEVE()).catch((erro) => console.warn('[viewmodel] kit de material', erro));
         if (this._disposed) return null;
+      }
+      if (KIT_ON && golden) {
+        try { neutralizarReflexo(scene, armaDaChave); } catch (erro) { console.warn('[viewmodel] reflexo', erro); }
       }
       const visual = cameraSpacePackage({ scene, animations: gltf.animations }, this.profile, this.parent, family, key);
       if (legacyHands) bindSharedArmTextures(visual.handMeshes, shared);
