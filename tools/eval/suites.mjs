@@ -54,6 +54,7 @@ eval:bracocolete
 eval:vm-luz-mao
 eval:vm-mao
 eval:porteelenco
+eval:bordaperto
 eval:ci-sem-dono
 eval:mutantes-do-diff
 eval:camadas
