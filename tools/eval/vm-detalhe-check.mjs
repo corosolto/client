@@ -2,7 +2,7 @@
    DT1 até 2 mil triângulos a mais por arma, nenhuma peça da tabela sem chapa; DT2 a peça encosta na chapa,
    em face virada para qualquer lado, e segue o osso dela; DT3 cano de oito lados arredonda e chapa plana não muda;
    DT4 nenhum tipo de textura novo; DT5 o carregador real entrega a arma modelada, e o celular só as peças;
-   DT6 a quina das cinco armas vira mais larga e em manchas, sem mexer nas outras.
+   DT6 a quina das cinco armas vira mais larga, com gasto fino e em manchas, sem mexer nas outras.
      node tools/eval/vm-detalhe-check.mjs [--mutantes]
      node tools/eval/vm-detalhe-check.mjs --censo=<pasta com <arma>.glb>   (refaz vm-detalhe-censo.json) */
 import { createHash } from 'node:crypto';
@@ -66,7 +66,7 @@ async function auditar({ detalhe, dado, kit, vmkit, consumidor }) {
     add(`DT1 ${id} no orçamento`, c.mais > 0 && c.mais <= TETO && dado.VM_DETALHE_TETO <= TETO, `${c.antes} + ${c.mais} triângulos (${c.pecas} em peças)`);
     add(`DT2 ${id} peças na chapa`, c.soltas === 0 && c.cresce <= ALTO_MM, `${c.soltas} soltas, caixa cresce ${c.cresce} mm`);
     add(`DT4 ${id} sem textura nova`, tipos <= TIPOS_ANTES[id], `${tipos} ladrilhos`);
-    add(`DT6 ${id} quina larga e em manchas`, VM_DETALHE[id].quina[0] > vmkit.VM_KIT_QUINA[0] && VM_DETALHE[id].quina[2] === 1, VM_DETALHE[id].quina.join(' / '));
+    add(`DT6 ${id} quina larga, gasto fino e em manchas`, VM_DETALHE[id].quina[0] > vmkit.VM_KIT_QUINA[0] && VM_DETALHE[id].quina[1] <= vmkit.VM_KIT_QUINA[1] && VM_DETALHE[id].quina[2] === 1, VM_DETALHE[id].quina.join(' / '));
   }
   {
     const { pecas } = armaFalsa(['a', 'b']), malha = pecas[0].geometry.toNonIndexed().attributes.position.array;
@@ -148,6 +148,7 @@ if (process.argv.includes('--mutantes')) {
     'textura-a-mais': ['data/vmkit.js', "CoroSolto_M_Polymer_Furniture: ['madeira', 0x46301f]", "CoroSolto_M_Polymer_Furniture: ['madeira', 0x46301f], x: ['aluminio', 0]"],
     'kit-sem-modelagem': ['vm-kit.js', 'obra?.geometrias[i] || m.geometry', 'm.geometry'],
     'quina-presa-no-padrao': ['vm-kit.js', ', VM_DETALHE[weaponId]?.quina)', ')'],
+    'gasto-grosso': ['data/vmdetalhe.js', 'QUINA = Object.freeze([1.4, 0.5, 1])', 'QUINA = Object.freeze([2, 1.3, 1])'],
     'quina-larga-em-todas': ['data/vmkit.js', '[0.8, 0.6, 0]', '[1.9, 0.9, 1]'],
   };
   result.mutations = [];

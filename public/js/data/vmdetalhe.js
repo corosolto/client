@@ -9,11 +9,11 @@ const mm = (x) => x / 1000;
 const redonda = (tipo) => (material, em, r, h, lados = ['esq']) => Object.freeze({ tipo, material, em: em.map(mm), r: mm(r), h: mm(h), lados });
 const rebite = redonda('rebite'), pino = redonda('pino'), bucha = redonda('bucha'), parafuso = redonda('parafuso');
 const caixa = (material, em, [w, a], h, canto, lados = ['esq'], giro = 0) => Object.freeze({ tipo: 'caixa', material, em: em.map(mm), w: mm(w), a: mm(a), h: mm(h), canto: mm(canto), lados, giro });
-const VINCO = Math.cos((52 * Math.PI) / 180), DOIS = ['esq', 'dir'], QUINA = Object.freeze([2, 1.3, 1]), QUINA_CURTA = Object.freeze([1.1, 0.7, 1]);
+const VINCO = Math.cos((52 * Math.PI) / 180), DOIS = ['esq', 'dir'], QUINA = Object.freeze([1.4, 0.5, 1]), QUINA_CURTA = Object.freeze([1, 0.45, 1]);
 
 const ACO = 'CoroSolto_M_Finish_Milled', ALU = 'CoroSolto_finish_alu', ESCURO = 'CoroSolto_finish_dark', SEG = 'CoroSolto_finish_secondary', LISO = 'CoroSolto_Fbx Default Material 1', INOX = 'CoroSolto_chrome';
 
-/* `quina` = [raio, largura do gasto, irregularidade], como em VM_KIT_QUINA: mais larga e em manchas, como na prancha;
+/* `quina` = [raio, largura do gasto, irregularidade], como em VM_KIT_QUINA: vira para a luz em mais espaço, com gasto fino e em manchas;
    arma de mão tem face de poucos milímetros e pede quina curta.
    `olho` = câmera do jogo em repouso, em metros a partir da mira; decide que faceta importa primeiro. */
 export const VM_DETALHE = Object.freeze({
