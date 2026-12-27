@@ -15,7 +15,7 @@ outro, com o volume modelado.
 A cor continua sendo a do atlas do time. Por baixo dela entram as texturas compartilhadas
 `T_Glove01_*` e `T_Cloth01_*`, que o boot já baixava sem usar:
 
-- relevo: `_N` a 70%, e só a oclusão do `_ORM`, a 60%;
+- relevo: `_N` (120% na luva e 110% na manga) e só a oclusão do `_ORM`, inteira;
 - painéis: a luminância do `_B` multiplica a cor do time, entre 0,78 e 1,25.
 
 O brilho do `_ORM` ficou de fora. A primeira versão o usava, com os painéis entre 0,55 e 1,6: o
@@ -25,6 +25,30 @@ Só vale para o rig `pistol` (as armas da fábrica). AK e faca têm outras UVs e
 Luva sem dedos (Funkeiros e a de xadrez): o shader reconhece a cor da pele e não aplica nada ali.
 Se as texturas não chegarem em 1,5 s, a arma entra com a luva lisa de antes.
 `?vmrelevo=0` desliga.
+
+## Couro e tecido
+
+Em 27/12/2026 o juiz cego voltou à mão, que aparece em 20 dos 25 pares: "luva e manga de um
+vermelho só, sem couro nem tecido e com os dedos fundidos". O shader passou a separar as partes
+pelo cinza do próprio `T_Glove01_B`, lido borrado (viés 2,5 de mip) para não pegar a costura:
+
+| Parte | Cinza médio, em linear | Vira |
+|---|---|---|
+| Palma | 0,207 | couro |
+| Faixa do dedo e lado do polegar | 0,033 | couro |
+| Dorso | 0,051 | tecido |
+| Tira do punho | 0,057 | tecido |
+| Dedo | 0,084 | tecido |
+
+- **Couro** (`COURO_DA_MAO`): filtra a cor do time em 0,66/0,52/0,46 e tem aspereza 0,6.
+- **Céu no couro** (`REFLEXO_DO_COURO`): devolve 40% do vermelho e 30% do azul. Inteiro, o céu
+  deixava a luva vinho roxa e a ponta do dedo branca.
+- **Tecido**: aspereza 0,94 e trama feita no shader, 170 fios por UV na luva e 260 na manga. Ela
+  some quando o fio fica menor que o pixel, para não cintilar.
+- **Costura**: a diferença entre o `_B` nítido e o borrado escurece o vinco, de 0,7 a 1,5.
+- **Sombra entre os dedos**: a oclusão (0,43 na fresta, 0,83 no dorso) entra também na luz direta.
+
+A pele à mostra da luva sem dedos fica fora de tudo isso. Nenhuma textura nova: memória igual.
 
 ## Medida
 
