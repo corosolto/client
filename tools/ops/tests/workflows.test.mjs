@@ -109,6 +109,9 @@ test('portao-browser.yml: Sertão em dois shards balanceados, cobertura exata e 
   assert.ok(quebrados.length >= 4, 'não achei os arquivos que os mutantes do render quebram');
   for (const nome of quebrados) assert.match(`public/js/${nome}.js`, acordam, `PR que muda ${nome}.js não acorda os mutantes do render`);
   for (const nome of ['render-check', 'render-baixa-check']) assert.match(`tools/eval/${nome}.mjs`, acordam);
+  const apoio = [...regua.matchAll(/from '\.\/(lib\/[\w-]+\.mjs)'/g)].map(m => m[1]);
+  assert.ok(apoio.length >= 2, 'não achei os arquivos de apoio das réguas do render');
+  for (const nome of apoio) assert.match(`tools/eval/${nome}`, acordam, `PR que muda ${nome} não acorda os mutantes do render`);
 
   for (const [nome, corpoJob] of Object.entries(jobs)) {
     if (!/run: npm run eval:/.test(corpoJob)) continue;
