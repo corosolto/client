@@ -181,7 +181,7 @@ const EXPORTS = {
 };
 
 /* Roupa HD por mapa, atrás de `?hd=1` até o dono aprovar; sem a opção nada disto é baixado. */
-const VESTIDOS = { escadao: () => import('./map_escadao_hd.js') };
+export const VESTIDOS = { escadao: () => import('./map_escadao_hd.js') };
 const pediuHD = () => new URLSearchParams(globalThis.location?.search || '').get('hd') === '1';
 
 const _igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
