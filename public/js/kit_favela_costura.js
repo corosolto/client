@@ -1,0 +1,37 @@
+/* Kit favela, costura: a mesma parede, janela e porta do kit numa malha só, com casas em qualquer giro.
+   Cada face diz em que matéria é feita; o mapa inteiro usa um material e gasta um desenho por malha. */
+import * as THREE from 'three';
+import { ligaTrecho } from './kit_favela_base.js';
+import { FACE, PARS, TEMPO, TRECHOS } from './kit_favela_paredes.js';
+import { PARS_VAO, VAOS } from './kit_favela_aberturas.js';
+
+export const MATERIA = Object.freeze({ reboco: 0, bloco: 1, concreto: 2, liso: 3, janela: 4, porta: 5, telha: 6 });
+const CHEIO = 0.345;   // clareza do concreto que o kit desenha com tom 1
+
+const f = (v) => v.toFixed(3);
+/* A cor do vértice pinta o reboco e o liso e clareia o concreto. `grade` é a fração de janelas com barra de ferro. */
+export function costuraDoKit({ planta, gasto = 1, chuva = 1, trinca = 1, grade = 0.3 }) {
+  const m = new THREE.MeshStandardMaterial({ name: 'kf-costura', color: 0xffffff, roughness: 0.9, metalness: 0, vertexColors: true });
+  m.defines.KF_COSTURA = '';
+  const pars = `\n#define KF_GASTO ${f(gasto)}\n#define KF_CHUVA kfChuva\n#define KF_TRINCA kfTrinca\n#define KF_PORO 0.4\n#define KF_TOM kfTom\n#define KF_GRADE ${f(grade)}\n#define KF_SEMENTE 0.0\nfloat kfTom = 1.0; float kfChuva = ${f(chuva)}; float kfTrinca = ${f(trinca)};\n${PARS}${PARS_VAO}`;
+  const trecho = /* glsl */`${FACE}
+{ float kfMateria = floor(vKfC.w + 0.5); diffuseColor.rgb = vColor; kfTom = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)) / ${f(CHEIO)};
+  /* Laje e forro de uma face só: a mancha larga do kit, feita para parede, viraria camuflagem. */
+  if (kfDeitada && kfMateria < 6.5) kf.larga = mix(vec4(0.5), kf.larga, vKfW.y < 0.0 ? 0.25 : 0.5);
+  if (kfMateria > 3.5) {
+    diffuseColor.rgb = vec3(1.0);
+    if (kfMateria < 4.5) ${VAOS.janela}
+    else if (kfMateria < 5.5) ${VAOS.porta}
+    else ${VAOS.telha}
+  } else {
+    if (kfMateria < 0.5) { ${TRECHOS.reboco} }
+    else if (kfMateria < 1.5) { ${TRECHOS.bloco} kfChuva *= 0.8; }
+    else if (kfMateria < 2.5) { ${TRECHOS.concreto} kfChuva *= kf.h.y < 0.6 ? 0.3 : 0.65; }
+    else { kfChuva *= 0.25; kfTrinca = 0.0; diffuseColor.rgb *= mix(0.80, 1.10, kf.larga.r) * mix(0.93, 1.05, kf.miuda.r); kfAltura = 0.0006 * kf.miuda.g; kfAspero = 0.78; }
+    if (kfMateria < 2.5 || !kfDeitada) { ${TEMPO} }
+  } }`;
+  ligaTrecho(m, { chave: `costura-${f(gasto)}-${f(chuva)}-${f(trinca)}-${f(grade)}`, pars, trecho, planta });
+  /* A cor do vértice é a tinta e já entrou no trecho; o passo comum pintaria também o tijolo e a janela. */
+  const liga = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { liga(s, r); s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', ''); };
+  return m;
+}

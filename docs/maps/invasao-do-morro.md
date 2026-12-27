@@ -24,6 +24,21 @@ sangue, facção, brasão nem marca. A sátira fica nos personagens e no blindad
 - A oeste, onde pode abrir uma terceira entrada, o casario de fundo é uma malha separada (`invasao-longe-casario-oeste`), sem
   colisor. A casa azul da curva e o bloco atrás dela têm linha própria na tabela, com nome.
 
+## Luz
+
+- Sol a 24° de altura e azimute 274°, tirado da sombra das artes. Só parte do chão das rotas pega sol; a sombra lê pela
+  luz do céu e pelo rebote do sol, que o motor mede no volume do mapa (`luz-global.js`).
+- O céu é um véu claro, gerado por `tools/invasao-morro-ceu.py` com o sol na mesma direção. A procedência está em
+  `public/img/FONTE.md`.
+
+## Casas
+
+- Parede, janela, porta e telha são o kit favela (`docs/maps/kit-favela.md`), numa malha por faixa do morro. A tabela da
+  planta dá a cor de cada casa, medida na arte; tijolo sem reboco só onde a arte mostra.
+- Janela e porta têm moldura de massa para fora da parede, com a folha no fundo. Tudo que sai mais de 12 cm fica acima da
+  cabeça e é só desenho: o corpo continua o da tabela.
+- Os dois portões de enrolar da entrada oeste (`PORTOES`) já estão na casa azul da curva, fechados e só em desenho.
+
 ## Cobertura (cover)
 
 - Ônibus na saída da polícia, muro pintado na saída do morro e o blindado parado na subida da rua.

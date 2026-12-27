@@ -7,9 +7,19 @@ export const ALTURA_LIVRE = 2.3;
 
 /* Sonda do que aparece na tela. Corpo trocado por GLB fica invisível: ele para o jogador, mas não segura telhado. */
 export function sondaDe(root) {
-  root.updateMatrixWorld(true); const alvo = [], R = new THREE.Raycaster(), o = new THREE.Vector3(), d = new THREE.Vector3();
-  root.traverseVisible((m) => { if (m.isMesh && !m.isSkinnedMesh && [m.material].flat()[0].visible && !m.userData.kfEnfeite) alvo.push(m); });
-  const bate = (a, rumo, longe) => { o.set(...a); d.set(...rumo).normalize(); R.set(o, d); R.far = longe; const h = R.intersectObjects(alvo, false)[0]; return h ? h.point.toArray() : null; };
+  root.updateMatrixWorld(true); const alvo = [], R = new THREE.Raycaster(), o = new THREE.Vector3(), d = new THREE.Vector3(), c = new THREE.Box3(), acertos = [];
+  root.traverseVisible((m) => {
+    if (!m.isMesh || m.isSkinnedMesh || ![m.material].flat()[0].visible || m.userData.kfEnfeite) return; if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+    const poe = (malha, mat) => { c.copy(m.geometry.boundingBox).applyMatrix4(mat); alvo.push({ malha, min: c.min.toArray(), max: c.max.toArray() }); };
+    if (!m.isInstancedMesh) poe(m, m.matrixWorld);
+    else for (let k = 0; k < m.count; k++) { const copia = new THREE.Mesh(m.geometry, m.material); m.getMatrixAt(k, copia.matrixWorld); copia.matrixWorld.premultiply(m.matrixWorld); poe(copia, copia.matrixWorld); }
+  });
+  /* O raio é curto e o mapa é grande: só vai à malha quem tem a caixa no caminho dele. */
+  const bate = (a, rumo, longe) => {
+    o.set(...a); d.set(...rumo).normalize(); R.set(o, d); R.far = longe; acertos.length = 0; const b = [a[0] + d.x * longe, a[1] + d.y * longe, a[2] + d.z * longe];
+    for (const { malha, min, max } of alvo) { let perto = true; for (let q = 0; q < 3 && perto; q++) perto = Math.min(a[q], b[q]) <= max[q] + 0.001 && Math.max(a[q], b[q]) >= min[q] - 0.001; if (perto) malha.raycast(R, acertos); }
+    let h = null; for (const q of acertos) if (!h || q.distance < h.distance) h = q; return h ? h.point.toArray() : null;
+  };
   return {
     bate,
     /* Altura do que segura um pé posto em (x, z), procurando de `y` para baixo. */
@@ -18,13 +28,16 @@ export function sondaDe(root) {
   };
 }
 
-/* Caixas visíveis do mundo, uma por malha ou por cópia de lote. `molde` marca casa em GLB, cuja caixa não é laje. */
+/* Caixas visíveis do mundo, uma por malha ou por cópia de lote. `molde` marca casa em GLB, cuja caixa não é laje.
+   Casa em lote vem partida, uma malha por material: aqui ela volta a ser uma caixa só, com `lote: true`. */
 export function caixasDe(root, serve = () => true) {
-  const saida = [], m = new THREE.Matrix4(); root.updateMatrixWorld(true);
+  const saida = [], m = new THREE.Matrix4(), lotes = new Map(); root.updateMatrixWorld(true);
   root.traverseVisible((o) => {
     if (!o.isMesh || o.isSkinnedMesh || !serve(o)) return; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
     let molde = false; for (let p = o; p; p = p.parent) if (p.userData.casario) molde = true;
-    const poe = (mat) => { const b = o.geometry.boundingBox.clone().applyMatrix4(mat); saida.push({ min: b.min, max: b.max, molde, malha: o }); };
+    const poe = (mat) => { const b = o.geometry.boundingBox.clone().applyMatrix4(mat);
+      if (o.isInstancedMesh && o.userData.mapPropId && !molde) { const k = [o.userData.mapPropId, mat.elements[12].toFixed(2), mat.elements[14].toFixed(2)].join(), c = lotes.get(k); if (c) { c.min.min(b.min); c.max.max(b.max); } else { lotes.set(k, { min: b.min, max: b.max, molde, malha: o, lote: true }); saida.push(lotes.get(k)); } return; }
+      saida.push({ min: b.min, max: b.max, molde, malha: o }); };
     if (o.isInstancedMesh) for (let k = 0; k < o.count; k++) { o.getMatrixAt(k, m); poe(m.premultiply(o.matrixWorld)); } else poe(o.matrixWorld);
   });
   return saida;
@@ -56,7 +69,7 @@ export function lajesLivres(caixas, mundo, menor = 1.7) {
     const x = (c.min.x + c.max.x) / 2, z = (c.min.z + c.max.z) / 2, y = topoEm(x, z), g = 0.45; if (y - c.max.y > 0.3 || y < 2.4) continue;
     const quinas = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [x + i * (w / 2 - g), z + j * (d / 2 - g)]); if (!quinas.every(([a, b]) => Math.abs(topoEm(a, b) - y) < 0.2)) continue;
     const livre = [...quinas, [x, z]].every(([a, b]) => y > pisoPerto(mundo, a, b, 2.5) + ALTURA_LIVRE); if (!livre || saida.some((l) => Math.abs(l.x - x) < 0.6 && Math.abs(l.z - z) < 0.6)) continue;
-    saida.push({ x, z, y, w, d, quinas, fora: pisoPerto(mundo, x, z, 0) === -Infinity });
+    saida.push({ x, z, y, w, d, quinas, lote: c.lote, fora: pisoPerto(mundo, x, z, 0) === -Infinity });
   }
   return saida;
 }

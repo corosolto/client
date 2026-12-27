@@ -8,11 +8,17 @@ export const PARS = /* glsl */`
 #ifndef KF_GASTO
 #define KF_GASTO 1.0
 #endif
+#ifndef KF_PORO
+#define KF_PORO 1.0
+#endif
+#ifndef KF_JUNTA
+#define KF_JUNTA 1.0
+#endif
 const vec3 KF_MASSA = vec3(0.30, 0.268, 0.225); const vec3 KF_BARRO = vec3(0.115, 0.082, 0.052); const vec3 KF_LIMO = vec3(0.075, 0.085, 0.036);
 struct KfFace { vec2 q; vec2 l; vec2 h; float topo; float quina; float pe; float corpo; vec4 larga; vec4 miuda; };
 vec3 kfConcreto(const in KfFace f, float tom) {
   vec3 c = vec3(0.290, 0.272, 0.243) * tom * mix(0.72, 1.24, f.larga.r) * mix(0.86, 1.12, f.miuda.r);
-  float poro = smoothstep(0.80, 0.9, f.miuda.g); kfAltura += 0.0016 * f.miuda.r - 0.0022 * poro; kfAspero = 0.94;
+  float poro = KF_PORO * smoothstep(0.80, 0.9, f.miuda.g); kfAltura += 0.0016 * f.miuda.r - 0.0022 * poro; kfAspero = 0.94;
   return c * (1.0 - 0.32 * poro);
 }
 vec3 kfBloco(const in KfFace f, float gasto) {
@@ -20,14 +26,14 @@ vec3 kfBloco(const in KfFace f, float gasto) {
   float torta = (f.larga.r - 0.5) * 0.022, fiada = floor((f.q.y + torta) / T.y);
   vec2 g = vec2(f.q.x / T.x + 0.5 * mod(fiada, 2.0) + 0.09 * (kfSorte(vec2(fiada, 7.0)) - 0.5), (f.q.y + torta) / T.y), id = vec2(floor(g.x), fiada), p = (g - id) * T;
   float px = max(fwidth(f.q.x) + fwidth(f.q.y), 1e-4), longe = smoothstep(0.03, 0.12, px), s1 = kfSorte(id), s2 = kfSorte(id + 31.7);
-  vec2 d = min(p, T - p); float massa = 0.004 + 0.007 * smoothstep(0.4, 0.85, f.miuda.r), j = 1.0 - smoothstep(massa, massa + 0.004 + px, min(d.x * 1.15, d.y));
+  vec2 d = min(p, T - p); float massa = (0.004 + 0.007 * smoothstep(0.4, 0.85, f.miuda.r)) * KF_JUNTA, j = 1.0 - smoothstep(massa, massa + 0.004 + px, min(d.x * 1.15, d.y));
   vec3 tijolo = mix(vec3(0.46, 0.148, 0.062), vec3(0.38, 0.112, 0.046), s1); tijolo = mix(tijolo, vec3(0.45, 0.190, 0.098), step(0.92, s2) * 0.7);
   tijolo *= mix(0.90, 1.08, s2) * mix(0.80, 1.14, f.larga.r) * mix(0.90, 1.07, f.miuda.r);
   tijolo = mix(tijolo, vec3(dot(tijolo, vec3(0.3, 0.59, 0.11))), 0.10);
   float sulco = 0.5 + 0.5 * cos(p.y / T.y * 6.2831853 * 4.0), perto = 1.0 - smoothstep(0.004, 0.018, px);
   tijolo *= 1.0 - 0.20 * perto * smoothstep(0.7, 1.0, sulco);
   float lasca = smoothstep(0.86, 0.90, f.miuda.r + 0.12 * s1); tijolo *= 1.0 - 0.45 * lasca;
-  vec3 cal = vec3(0.235, 0.19, 0.15) * mix(0.6, 1.15, f.miuda.g);
+  vec3 cal = vec3(0.235, 0.19, 0.15) * mix(0.6, 1.15, f.miuda.g) * sqrt(KF_JUNTA);
   float borrao = smoothstep(0.64, 0.82, f.larga.r * 0.6 + f.miuda.r * 0.45) * 0.38;
   vec3 c = mix(tijolo, cal, max(j * mix(0.95, 0.42, longe), borrao));
   kfAltura += -0.007 * j * (1.0 - longe) - 0.0012 * sulco * perto - 0.004 * lasca + 0.0015 * f.miuda.g; kfAspero = 0.9;
@@ -60,13 +66,16 @@ KfFace kf; kf.l = vec2(mix(vKfL.x, vKfL.z, kfLx), vKfL.y); kf.h = vec2(mix(vKfH.
 kf.q = kfDeitada ? vKfP.xz : vec2(mix(vKfP.x + vKfP.z * 0.013, vKfP.z + vKfP.x * 0.013, kfWx), vKfP.y);
 kf.topo = kf.h.y - kf.l.y; kf.quina = kf.h.x - abs(kf.l.x);
 kf.pe = vKfP.y - kfChao(vKfP.xz + vec2(kfWx, 1.0 - kfWx) * sign(vKfW.xz) * 0.3).r;
+#ifdef KF_COSTURA
+if (!kfDeitada) kf.q.x = vKfC.x; kf.pe = vKfP.y - vKfC.y;
+#endif
 kf.corpo = smoothstep(0.45, 0.8, kf.pe) * (1.0 - smoothstep(1.75, 2.15, kf.pe));
 /* Peça estreita divide a textura com a vizinha: senão cada degrau da mureta vira uma tira de cor própria. */
 vec2 kfDesvio = vec2(vKfP.w * 7.3, vKfP.w * 3.1) * step(0.35, min(vKfH.x, vKfH.z) * 4.0 * step(0.45, max(vKfH.x, vKfH.z)));
 kf.larga = texture2D(kfRuido, kf.q / 5.3 + kfDesvio); kf.miuda = texture2D(kfRuido, kf.q / 0.83 + kfDesvio.yx);`;
 
 /* A chuva desce da laje em fio, o barro respinga no pé e o limo fica onde a água para. */
-const TEMPO = /* glsl */`
+export const TEMPO = /* glsl */`
 if (!kfDeitada) {
   float fio = texture2D(kfRuido, vec2(kf.q.x / 4.3 + kfDesvio.x, kf.q.y / 31.0)).r, fino = texture2D(kfRuido, vec2(kf.q.x / 1.7 + 0.004 * kf.miuda.r, kf.q.y / 19.0 + 0.3)).r;
   float cai = exp(-max(kf.topo, 0.0) / (0.35 + 0.16 * kf.h.y)), risco = smoothstep(0.46, 0.78, 0.55 * fio + 0.45 * fino);
@@ -83,7 +92,7 @@ if (!kfDeitada) {
   diffuseColor.rgb *= mix(vec3(1.0), vec3(0.56, 0.55, 0.50), parada * mix(0.7, 1.0, kf.miuda.r)) * (1.0 - 0.45 * racha); kfAltura -= 0.002 * racha;
 }`;
 
-const TRECHOS = {
+export const TRECHOS = {
   reboco: /* glsl */`diffuseColor.rgb = kfDeitada ? kfConcreto(kf, 0.92) : kfReboco(kf, diffuseColor.rgb);`,
   /* Alvenaria sem reboco, amarrada por pilar e viga de concreto quando a parede é grande. */
   bloco: /* glsl */`
@@ -93,6 +102,10 @@ else {
   float moldura = grande * max(1.0 - smoothstep(0.17, 0.176, kf.quina + torto), 1.0 - smoothstep(0.20, 0.206, kf.topo + torto));
   if (moldura > 0.5) { diffuseColor.rgb = kfConcreto(kf, 1.02); kfAltura += 0.02; } else diffuseColor.rgb = kfBloco(kf, 1.0 - grande);
 }`,
+  /* Bloco sem pilar desenhado, para casa pronta que já traz a própria estrutura. `cor` afina o barro. */
+  tijolo: /* glsl */`{ vec3 barro = diffuseColor.rgb; diffuseColor.rgb = (kfDeitada ? kfConcreto(kf, 0.92) : kfBloco(kf, 0.0)) * barro; }`,
+  /* Foto boa que só precisava do tempo por cima: chuva, barro no pé e trinca. */
+  foto: /* glsl */`diffuseColor.rgb *= KF_TOM * mix(0.86, 1.08, kf.larga.r); kfAspero = 0.92;`,
   /* Casa pronta em GLB: a foto dela só diz onde é bloco e onde é tinta azul; a matéria passa a ser a do kit. */
   molde: /* glsl */`
 { vec3 foto = diffuseColor.rgb; float alto = max(foto.r, max(foto.g, foto.b)), croma = alto - min(foto.r, min(foto.g, foto.b)); kfAspero = 0.85;
@@ -108,9 +121,10 @@ else {
 };
 
 const f = (v) => v.toFixed(3);
-/* `tipo`: reboco, bloco, concreto ou molde (casa em GLB, com a `foto` dela). `cor` só pinta o reboco; `tom` clareia o concreto. */
-export function paredeDoKit(tipo, { cor = 0xffffff, tom = 1, gasto = 1, chuva = 1, trinca = 1, comAO = false, foto = null, planta }) {
-  const m = new THREE.MeshStandardMaterial({ name: `kf-${tipo}`, map: foto, color: tipo === 'reboco' ? cor : 0xffffff, roughness: 0.92, metalness: 0, vertexColors: comAO });
-  const pars = `\n#define KF_GASTO ${f(gasto)}\n#define KF_CHUVA ${f(chuva)}\n#define KF_TRINCA ${f(trinca)}\n#define KF_TOM ${f(tom)}\n${PARS}`;
-  return ligaTrecho(m, { chave: `${tipo}-${f(gasto)}-${f(chuva)}-${f(trinca)}-${f(tom)}`, pars, trecho: `${FACE}\n${TRECHOS[tipo]}\n${TEMPO}`, planta });
+/* `tipo`: reboco, bloco, tijolo, concreto, molde (casa em GLB, com a `foto` dela) ou foto (`base` é o material pronto).
+   `cor` pinta o reboco e o tijolo; `tom` clareia o concreto, a foto e o tijolo; `junta` engrossa a massa entre os blocos. */
+export function paredeDoKit(tipo, { cor = 0xffffff, tom = 1, gasto = 1, chuva = 1, trinca = 1, junta = 1, comAO = false, foto = null, base = null, planta }) {
+  const m = base ? base.clone() : new THREE.MeshStandardMaterial({ map: foto, color: tipo === 'reboco' || tipo === 'tijolo' ? cor : 0xffffff, roughness: 0.92, metalness: 0, vertexColors: comAO }); m.name = `kf-${tipo}`; if (tipo === 'tijolo') m.color.multiplyScalar(tom);
+  const pars = `\n#define KF_GASTO ${f(gasto)}\n#define KF_CHUVA ${f(chuva)}\n#define KF_TRINCA ${f(trinca)}\n#define KF_TOM ${f(tom)}\n#define KF_JUNTA ${f(junta)}\n${PARS}`;
+  return ligaTrecho(m, { chave: `${tipo}-${f(gasto)}-${f(chuva)}-${f(trinca)}-${f(tom)}-${f(junta)}`, pars, trecho: `${FACE}\n${TRECHOS[tipo]}\n${TEMPO}`, planta });
 }

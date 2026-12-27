@@ -40,7 +40,7 @@ const NO_INDIRETO = /* glsl */`
 	if ( uLgPar.w * uLgMin.w > 0.0 ) {
 		lgLe( ( vec4( geometryPosition, 0.0 ) * viewMatrix ).xyz + cameraPosition, ( vec4( nonPerturbedNormal, 0.0 ) * viewMatrix ).xyz );
 		vec4 lgN = vec4( ( vec4( geometryNormal, 0.0 ) * viewMatrix ).xyz, 1.0 ), lgV = vec4( ( vec4( reflect( - geometryViewDir, geometryNormal ), 0.0 ) * viewMatrix ).xyz, 1.0 );
-		irradiance = max( vec3( dot( lgR, lgN ), dot( lgG, lgN ), dot( lgB, lgN ) ), vec3( 0.0 ) );
+		irradiance = max( vec3( dot( lgR, lgN ), dot( lgG, lgN ), dot( lgB, lgN ) ), vec3( lgR.w, lgG.w, lgB.w ) * uLgPar.z );
 		lgBrilho = uLgPar.y * clamp( dot( lgG, lgV ) / max( dot( uLgFora[ 1 ], lgV ), 1e-3 ), 0.0, 1.2 );
 	}
 #endif
@@ -170,10 +170,12 @@ const FECHA = /* glsl */`
 
 /* Mapa com céu em luz de cena já traz o ambiente assado e o tom medido: `claro: 0` deixa a exposição com ele. */
 const PROPRIA = { indireto: 0, sol: 1, exposicao: 1, arma: 1.5, limiar: 1, neblina: 1, luzes: 1, claro: 0, contraste: 1.05, cor: 1.12, tinta: 0, ar: 0.004 };
-/* `molhado`: quanto do chão guarda poça. Só em mapa urbano de céu carregado; Brasília, sertão e campo são secos. */
+/* `verso` é a parte da luz ambiente que a face de costas para o rebote nunca perde.
+   `molhado`: quanto do chão guarda poça. Só em mapa urbano de céu carregado; Brasília, sertão e campo são secos. */
 const POR_MAPA = {
   quebrada: { molhado: 0.55 }, ferro_velho: { molhado: 0.6 }, escadao: { molhado: 0.35 }, loja_h: { molhado: 0.45 }, lajes: { molhado: 0.35 },
   piscina_treta: { piso: 1.3, exposicao: 0.5, limiar: 3.5, contraste: 1.2, mancha: 0.25 }, mansao: { fundo: 0.72 }, praca_poderes: { cinza: 0.35, cor: 1.15, piso: 0.4, exposicao: 0.66, contraste: 1.2 }, upa_24h: { piso: 0.85, luzes: 5, limiar: 1.3, contraste: 1.25, mancha: 0.15 }, penitenciaria: { exposicao: 0.95, fundo: 1.3, contraste: 1.1, neblina: 0.8, piso: 0.2, cinza: 0.5 }, operacao_flavio: { piso: 0.55, contraste: 1.2, tinta: 0.15, cor: 1.1 }, amazonia: { piso: 0.3, contraste: 1.2, exposicao: 0.72, neblina: 0.95 }, campomorro: { ar: 0.004, ceu: 2.4, piso: 0.2 },
+  invasao_morro: { piso: 0.4, fundo: 1.4, rebote: 0.7, mancha: 0, verso: 0.5 },
   invasao_javaporcos: { ceu: 2.6, piso: 0.3, exposicao: 0.72, contraste: 1.22 }, distrito_rural: { ceu: 2.6, piso: 0.3, exposicao: 0.72, contraste: 1.22 }, vila_da_mata: { ceu: 2.6, piso: 0.3, exposicao: 0.72, contraste: 1.22 }, parque_treta: { piso: 0.3, contraste: 1.25 }, velho_oeste: { sol: 4.8, neblina: 0.8, exposicao: 0.95, piso: 0.2, contraste: 1.2 },
 };
 const deUrl = () => Object.fromEntries((new URLSearchParams(location.search).get('lg') || '').split(',').filter(Boolean).map((p) => { const [k, v] = p.split(':'); return [k, +v]; }));
@@ -263,7 +265,7 @@ export class LuzGlobal {
   }
 
   _direcoes() {
-    const { sun, hemi } = this.mundo, P = this.par = { sol: 4.2, ceu: 1.9, indireto: 1, rebote: 0.9, piso: 0.17, exposicao: 0.62, limiar: 2.2, penumbra: 0.012, ar: 0.02, brilho: 1, neblina: 0.5, fundo: 1, nevoa: 1, claro: 0.52, molhado: 0, mancha: 0.5, luzes: 2.2, cinza: 0.2, contraste: 1.28, cor: 1.22, tinta: 0.45, ...(LOOK[this.mapa]?.assado ? PROPRIA : null), ...POR_MAPA[this.mapa], ...this.mundo.ajusteLuz, ...this.ajuste, ...deUrl() }; P.arma ??= 1.43 / P.exposicao; parRelevo.molhado(P.molhado); parRelevo.mancha(P.mancha);
+    const { sun, hemi } = this.mundo, P = this.par = { sol: 4.2, ceu: 1.9, indireto: 1, rebote: 0.9, piso: 0.17, exposicao: 0.62, limiar: 2.2, penumbra: 0.012, ar: 0.02, brilho: 1, neblina: 0.5, fundo: 1, nevoa: 1, claro: 0.52, molhado: 0, mancha: 0.5, luzes: 2.2, cinza: 0.2, verso: 0, contraste: 1.28, cor: 1.22, tinta: 0.45, ...(LOOK[this.mapa]?.assado ? PROPRIA : null), ...POR_MAPA[this.mapa], ...this.mundo.ajusteLuz, ...this.ajuste, ...deUrl() }; P.arma ??= 1.43 / P.exposicao; parRelevo.molhado(P.molhado); parRelevo.mancha(P.mancha);
     this.sol = _v.copy(sun.position).sub(sun.target.position).normalize().clone();
     const cor = hemi ? hemi.color.toArray() : [0.8, 0.9, 1], chao = hemi ? hemi.groundColor.toArray() : [0.4, 0.36, 0.3], i = hemi ? hemi.intensity : 1;
     const le = leCeu(this.scene); this.temCeu = !!le;
@@ -383,7 +385,7 @@ export class LuzGlobal {
     this.forca = 1; const m = this.min, t = this.cel;
     _min[0] = m.x; _min[1] = m.z; _min[2] = m.y; _min[3] = this.forca;
     _esc[0] = 1 / (t.x * NX); _esc[1] = 1 / (t.z * NZ); _esc[2] = 1 / (t.y * NY); _esc[3] = 0.7 * Math.max(t.x, t.z, t.y);
-    _cru[0] = 1 / P.exposicao - 1; _par[0] = this.par.sol; _par[1] = this.par.brilho * this.g; _par[3] = this.par.indireto; _fora.set(this.fora.flat());
+    _cru[0] = 1 / P.exposicao - 1; _par[0] = this.par.sol; _par[1] = this.par.brilho * this.g; _par[2] = this.par.verso; _par[3] = this.par.indireto; _fora.set(this.fora.flat());
   }
   desliga() { if (_min[3] && this.par.indireto) for (const l of this.apoio) l.intensity = l.userData.lgI; _min[3] = 0; _cru[0] = 0; }
   naMao(camera, dt = 0.03) {

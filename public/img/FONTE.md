@@ -116,3 +116,9 @@ para WebP 1024 (cor e rugosidade q80, normal q88). Nome: `textures/pbr_<id>_{col
 | `textures/sky_ferro.webp` | Ferro Velho | [Scythian Tombs](https://polyhaven.com/a/scythian_tombs_puresky), de Sergej Majboroda e Jarod Guest | `875a710a07f277d671bc6f074bfeaae3efe5a7283934f9bf2d7293a2397360d5` |
 | `textures/sky_planalto.webp` | Praça dos Poderes | [Kloofendal 48d Partly Cloudy](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky), de Greg Zaal e Jarod Guest | `6415c047abf9e868c8b643c101c9cbae748f6738ba7b704a9c99872c46728461` |
 | `textures/sky_aeroporto.webp` | Operação Flávio | [Kloppenheim 06](https://polyhaven.com/a/kloppenheim_06_puresky), de Greg Zaal e Jarod Guest | `75801c08c294e6558a1520778a08a6e51dbe36c341cb53018c5bb54255b0263b` |
+
+## Céu da Invasão do Morro (26/12/2026)
+
+- Asset: `textures/sky_invasao_morro_tarde.webp`, 4096×2048, SHA-256 `01283bc0459ef9383510f6c75e13a1201fe21c2a71431091d2fede804d3613bb`.
+- Origem: pintado por `tools/invasao-morro-ceu.py`, sem foto e sem gerador de imagem: gradiente, clarão do lado do sol e nuvem de ruído. As cores do gradiente são as medidas no céu das artes aprovadas do mapa, usadas só como referência de cor.
+- O disco do sol não está na imagem: quem o desenha é a luz de `LOOK.invasao_morro` em `public/js/look.js`, e o script usa a mesma direção.
