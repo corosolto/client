@@ -22,25 +22,42 @@ function compila(material) {
   material.onBeforeCompile(shader);
   return shader;
 }
-// Executa em JS o GLSL injetado depois de map_fragment e devolve o fator aplicado à cor do time.
+// Executa em JS o GLSL injetado (cor, aspereza e oclusão) e devolve o que ele fez com um ponto da luva.
+const porCanal = (f) => (a, b, t) => (Array.isArray(a) ? a.map((v, i) => f(v, b[i], t)) : f(a, b, t));
 const GLSL = {
-  vec3: (...v) => v, dot: (a, b) => a.reduce((t, v, i) => t + v * b[i], 0), pow: Math.pow,
-  clamp: (v, a, b) => Math.min(b, Math.max(a, v)), mix: (a, b, t) => a + (b - a) * t,
+  vec3: (...v) => (v.length === 1 ? [v[0], v[0], v[0]] : v), dot: (a, b) => a.reduce((t, v, i) => t + v * b[i], 0), pow: Math.pow,
+  sin: Math.sin, max: Math.max, clamp: (v, a, b) => Math.min(b, Math.max(a, v)), mix: porCanal((a, b, t) => a + (b - a) * t),
   distance: (a, b) => Math.hypot(...a.map((v, i) => v - b[i])),
   smoothstep: (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); },
 };
-function fatorDaCor(shader, relevo, cor = [0.4, 0.02, 0.04]) {
-  const corpo = /#include <map_fragment>\s*#ifdef USE_MAP\n([\s\S]*?vmLuz[\s\S]*?)#endif/.exec(shader.fragmentShader)?.[1];
-  if (!corpo) return NaN;
-  const js = corpo.replace(/\b(?:float|vec3)\s+(?=vm[A-Z])/g, 'let ').replace(/diffuseColor\.rgb \*= /, 'fator = ');
-  return Function(...Object.keys(GLSL), 'texture2D', 'vmRelevo', 'vMapUv', 'sampledDiffuseColor',
-    `let vmTecido = 1, fator = 1;\n${js}\nreturn fator;`)(...Object.values(GLSL), () => ({ rgb: relevo }), null, null, { rgb: cor });
+const depois = (s, trecho) => new RegExp(`#include <${trecho}>\\s*(?:#if[^\\n]*\\n)?([\\s\\S]*?)(?:#endif|#include)`).exec(s.fragmentShader)?.[1] || '';
+function ponto(shader, { nitido, fundo = nitido, cor = [0.4, 0.02, 0.04], uv = 0, pixel = 0, ao = 1, couroNeutro = false }) {
+  const corpo = depois(shader, 'map_fragment'), aspereza = depois(shader, 'roughnessmap_fragment'), oclusao = depois(shader, 'aomap_fragment');
+  if (!/vmLuz/.test(corpo)) return { rgb: [NaN, NaN, NaN], couro: NaN, aspereza: NaN, difusa: NaN, brilho: NaN, ceu: [NaN, NaN, NaN] };
+  const js = `${corpo}\n${/vmTecido/.test(aspereza) ? aspereza : ''}\n${/vmTecido/.test(oclusao) ? oclusao : ''}`
+    .replace(/\b(?:float|vec2|vec3)\s+(?=vm[A-Z])/g, 'let ').replace(/\b(vmPonto|vmMiudo)\.[xy]/g, '$1')
+    .replace(/(diffuseColor\.rgb|reflectedLight\.\w+) \*= ([^;]+);/g, (_, alvo, conta) => `${alvo} = vezes(${alvo}, ${conta});`);
+  const vezes = (a, k) => a.map((v, i) => v * (Array.isArray(k) ? k[i] : k));
+  const u = shader.uniforms;
+  return Function(...Object.keys(GLSL), 'vezes', 'texture2D', 'fwidth', 'vmRelevo', 'vmAcab', 'vmReflexo', 'vmCouroCor', 'vMapUv', 'sampledDiffuseColor', 'ambientOcclusion', `
+    let vmTecido = 1, vmCouro = 0, roughnessFactor = 0.86;
+    const diffuseColor = { rgb: [1, 1, 1] }, reflectedLight = { directDiffuse: [1], directSpecular: [1], indirectSpecular: [1, 1, 1] };
+    ${js}
+    return { rgb: diffuseColor.rgb, couro: vmCouro, aspereza: roughnessFactor, difusa: reflectedLight.directDiffuse[0], brilho: reflectedLight.directSpecular[0], ceu: reflectedLight.indirectSpecular };`)(
+    ...Object.values(GLSL), vezes, (_t, _uv, borrao) => ({ rgb: borrao ? fundo : nitido }), () => pixel, null, u.vmAcab?.value, u.vmReflexo?.value.toArray(),
+    couroNeutro ? [1, 1, 1] : u.vmCouroCor?.value.toArray(), uv, { rgb: cor }, ao);
 }
+const fatorDaCor = (shader, relevo, cor) => ponto(shader, { nitido: relevo, cor, couroNeutro: true }).rgb[0];
 const cinza = (v) => [v, v, v];
 const REF = { glove: 0.083, cloth: 0.095 }; // cinza médio de cada _B, em linear (LUVA-1P.md)
 const FAIXA = [0.78, 1.25];                 // painel legível sem mancha clara nem polegar escuro (LUVA-1P.md)
 const PELE = [0.474, 0.251, 0.138];
+// Cinza médio de cada parte de T_Glove01_B, em linear, e a oclusão entre os dedos e no dorso (LUVA-1P.md).
+const COURO = { palma: 0.207, faixaDoDedo: 0.033, ladoDoPolegar: 0.033 }, TECIDO = { dorso: 0.051, dedo: 0.084, tira: 0.057 };
+const OCLUSAO = { entreDedos: 0.43, dorso: 0.83 };
+const luz = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 const perto = (a, b) => Math.abs(a - b) < 1e-3;
+const TRAMA = { glove: 170, cloth: 260 };   // fios por UV, os de RELEVO_K
 const multiplica = (s) => /diffuseColor\.rgb \*= mix\(1\.0, clamp\(pow\(vmLuz/.test(s.fragmentShader);
 const protegePele = (s) => /vmTecido = smoothstep\([^;]*sampledDiffuseColor/.test(s.fragmentShader)
   && /normal = normalize\(mix\(nonPerturbedNormal, normal, vmTecido\)\)/.test(s.fragmentShader);
@@ -71,11 +88,40 @@ async function audita(fontes) {
     check(`${layout}-fica-como-esta`, !m.normalMap && !m.roughnessMap && !compila(m).uniforms.vmRelevo,
       `${layout}: outro rig, outras UVs; o relevo do SK_Arms_Mono não serve`);
   }
+  const [luva, manga] = PAPEIS.map(([, nome]) => compila(applyTeamHandMaterial(doGlb(nome), { faction: 'E' }, 'pistol')));
+  const parte = (s, v, mais) => ponto(s, { nitido: cinza(v), ...mais }), quarto = (papel) => 0.25 / TRAMA[papel];
+  const couro = Object.values(COURO).map((v) => parte(luva, v)), tecido = Object.values(TECIDO).map((v) => parte(luva, v));
+  check('couro-separado-do-tecido', couro.every((p) => p.couro > 0.95) && tecido.every((p) => p.couro < 0.05)
+    && Object.values({ ...COURO, ...TECIDO }).every((v) => parte(manga, v).couro === 0),
+  `couro ${couro.map((p) => p.couro.toFixed(2))}, tecido ${tecido.map((p) => p.couro.toFixed(2))}, manga sem couro`);
+  check('couro-com-brilho-proprio', couro[0].aspereza >= 0.4 && tecido[0].aspereza - couro[0].aspereza >= 0.3 && tecido[0].aspereza >= 0.86,
+    `aspereza do couro ${couro[0].aspereza.toFixed(2)} e do tecido ${tecido[0].aspereza.toFixed(2)}: abaixo de 0,4 volta a mancha branca`);
+  const filtro = parte(luva, COURO.palma).rgb.map((v, i) => v / ponto(luva, { nitido: cinza(COURO.palma), couroNeutro: true }).rgb[i]);
+  check('couro-mais-escuro-que-o-tecido', luz(filtro) <= 0.85 && luz(filtro) >= 0.4 && Math.min(...filtro) > 0.35,
+    `o couro filtra a cor do time em ${filtro.map((v) => v.toFixed(2)).join('/')}, sem trocar a cor`);
+  const ceu = couro[0].ceu;
+  check('couro-sem-azul-do-ceu', luz(ceu) <= 0.6 && ceu[2] / ceu[0] <= 0.8 && tecido[0].ceu.every((v) => v === 1),
+    `o couro devolve ${ceu.map((v) => v.toFixed(2)).join('/')} do céu: inteiro, a luva vinho fica roxa e a ponta do dedo branca`);
+  const costura = ponto(luva, { nitido: cinza(0.051), fundo: cinza(0.08) }).rgb[0] / parte(luva, 0.051).rgb[0];
+  check('costura-aparece', costura < 0.85 && costura >= 0.7, `o vinco da costura fica a ${costura.toFixed(2)} do tecido em volta`);
+  for (const [papel, s] of [['glove', luva], ['cloth', manga]]) {
+    const fio = (v, mais) => parte(s, v, { uv: quarto(papel), ...mais }).rgb[0] / parte(s, v).rgb[0];
+    check(`${papel}-trama-so-no-tecido`, fio(0.051) > 1.05 && perto(fio(0.051, { pixel: 0.01 }), 1) && (papel === 'cloth' || perto(fio(COURO.palma), 1)),
+      `${papel}: trama ${fio(0.051).toFixed(2)} de perto e ${fio(0.051, { pixel: 0.01 }).toFixed(2)} quando o fio fica menor que o pixel`);
+    check(`${papel}-trama-no-relevo`, /normal = normalize\(normal \+ tbn \* vec3\([^;]*\* vmAcab\.x \* vmTrama\);/.test(s.fragmentShader) && s.uniforms.vmAcab?.value.x >= 0.2,
+      `${papel}: a trama entra também na luz, não só na cor`);
+  }
+  const [fresta, dorso] = [OCLUSAO.entreDedos, OCLUSAO.dorso].map((ao) => parte(luva, TECIDO.dedo, { ao }));
+  check('sombra-entre-os-dedos', fresta.difusa / dorso.difusa <= 0.6 && fresta.brilho / dorso.brilho <= 0.6 && dorso.difusa >= 0.7,
+    `luz direta entre os dedos a ${(fresta.difusa / dorso.difusa).toFixed(2)} da do dorso`);
   const semDedos = applyTeamHandMaterial(doGlb('CoroSolto_FP_Glove'), { faction: 'F' }, 'pistol');
   const inteira = applyTeamHandMaterial(doGlb('CoroSolto_FP_Glove'), { faction: 'E' }, 'pistol');
   const sombra = cinza(0), semDedosGlsl = compila(semDedos);
   check('dedo-exposto-sem-trico', protegePele(semDedosGlsl) && perto(fatorDaCor(semDedosGlsl, sombra, PELE), 1)
     && perto(fatorDaCor(semDedosGlsl, sombra), FAIXA[0]), 'luva sem dedos: a pele não leva painel nem costura, e o tecido leva');
+  const pele = ponto(semDedosGlsl, { nitido: cinza(COURO.palma), fundo: cinza(0.13), cor: PELE, uv: quarto('glove'), ao: OCLUSAO.entreDedos });
+  check('pele-sem-couro', pele.couro === 0 && perto(pele.rgb[0], 1) && perto(pele.aspereza, 0.86) && perto(pele.difusa, 1),
+    'a pele à mostra não vira couro, não ganha trama e mantém a aspereza e a luz de antes');
   check('programas-separados', semDedos.customProgramCacheKey() !== inteira.customProgramCacheKey(),
     'a chave tem de separar a luva sem dedos, senão as duas dividem o mesmo shader');
   const mesh = { material: inteira };
@@ -100,8 +146,8 @@ if (process.argv.includes('--mutantes')) {
   const mutacoes = [
     ['relevo-mudo', 'maos', "if (layout === 'pistol') aplicarRelevo(", "if (layout === 'nenhum') aplicarRelevo(", 'glove-tem-relevo'],
     ['relevo-em-todo-rig', 'maos', "if (layout === 'pistol') aplicarRelevo(", 'if (layout) aplicarRelevo(', 'ak-fica-como-esta'],
-    ['painel-mudo', 'maos', '  diffuseColor.rgb *= mix(', '  vec3 vmMorto = vec3(1.0) * mix(', 'glove-tem-paineis'],
-    ['brilho-de-volta', 'maos', '  material.aoMapIntensity = 0.6;', '  material.roughnessMap = material.aoMap;', 'glove-sem-brilho'],
+    ['painel-mudo', 'maos', '  diffuseColor.rgb *= mix(1.0', '  float vmMorto = mix(1.0', 'glove-tem-paineis'],
+    ['brilho-de-volta', 'maos', '  material.aoMapIntensity = 1;', '  material.roughnessMap = material.aoMap;', 'glove-sem-brilho'],
     ['faixa-larga', 'maos', '0.78, 1.25)', '0.0, 1.0)', 'glove-painel-na-faixa'],
     ['vinco-invertido', 'maos', 'pow(vmLuz / ${def.ref.toFixed(3)}, ${', 'pow(vmLuz / ${def.ref.toFixed(3)}, -${', 'glove-painel-na-faixa'],
     ['pele-sempre-tecido', 'maos', 'smoothstep(0.03, 0.10,', 'smoothstep(-2.0, -1.0,', 'dedo-exposto-sem-trico'],
@@ -109,6 +155,16 @@ if (process.argv.includes('--mutantes')) {
     ['trico-na-pele', 'maos', "fingerless && role === 'glove'", 'false', 'dedo-exposto-sem-trico'],
     ['chave-unica', 'maos', '`vm-relevo-${role}-${semDedo}`', '`vm-relevo-${role}`', 'programas-separados'],
     ['chave-presa', 'maos', 'if (!RELEVO || !cor)', 'if (!cor)', 'kill-switch'],
+    ['tudo-tecido', 'maos', "${role === 'glove' ? 'vmCouro = max(", "${role === 'nenhum' ? 'vmCouro = max(", 'couro-separado-do-tecido'],
+    ['couro-na-manga', 'maos', "${role === 'glove' ? 'vmCouro = max(", "${role ? 'vmCouro = max(", 'couro-separado-do-tecido'],
+    ['couro-na-pele', 'maos', 'smoothstep(0.10, 0.15, vmBase)) * vmTecido;', 'smoothstep(0.10, 0.15, vmBase));', 'pele-sem-couro'],
+    ['couro-fosco', 'maos', 'mix(vmAcab.w, vmAcab.z, vmCouro)', 'mix(vmAcab.w, vmAcab.w, vmCouro)', 'couro-com-brilho-proprio'],
+    ['couro-da-cor-do-tecido', 'maos', 'mix(vec3(1.0), vmCouroCor, vmCouro)', 'mix(vec3(1.0), vec3(1.0), vmCouro)', 'couro-mais-escuro-que-o-tecido'],
+    ['couro-espelha-o-ceu', 'maos', 'mix(vec3(1.0), vmReflexo, vmCouro)', 'mix(vec3(1.0), vec3(1.0), vmCouro)', 'couro-sem-azul-do-ceu'],
+    ['costura-apagada', 'maos', '(vmLuz + 0.01) / (vmBase', '(vmBase + 0.01) / (vmBase', 'costura-aparece'],
+    ['trama-sempre-ligada', 'maos', '(1.0 - smoothstep(0.2, 0.5, max(vmMiudo.x, vmMiudo.y)))', '1.0', 'glove-trama-so-no-tecido'],
+    ['trama-sem-relevo', 'maos', ' * vmAcab.x * vmTrama);', ' * 0.0);', 'cloth-trama-no-relevo'],
+    ['dedos-sem-sombra', 'maos', 'reflectedLight.directDiffuse *= vmFresta;', '', 'sombra-entre-os-dedos'],
     ['carga-sem-registro', 'vm', 'golden ? Promise.resolve(null) : relevoDaMao()', 'Promise.resolve(null)', 'carga-registra'],
   ];
   result.mutations = [];
