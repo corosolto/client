@@ -1,6 +1,6 @@
 /* Invasão do Morro: casas, pisos, escadas e muros. Tudo sai da tabela da planta e é só desenho;
    o corpo está em map_invasao_morro_chao.js. */
-import { PISOS, LAJES, ESCADAS, RUA, RUA_MEIA, CASAS, BLOCOS, CILINDROS, MURETAS, POSTES, FIOS, VARAIS, noTerreno } from './map_invasao_morro_planta.js';
+import { PISOS, LAJES, ESCADAS, RUA, RUA_MEIA, CASAS, PORTOES, BLOCOS, CILINDROS, MURETAS, POSTES, FIOS, VARAIS, noTerreno } from './map_invasao_morro_planta.js';
 import { alturaNaEscada, topoDaCasa } from './map_invasao_morro_chao.js';
 import { MATERIA } from './kit_favela_costura.js';
 import { tom } from './map_invasao_morro_pincel.js';
@@ -13,7 +13,7 @@ export const COR = {
   ...de(bloco, { tijolo: [0.42, 0.15, 0.07] }), ...de(porta, { porta: [0.1, 0.06, 0.04] }), ...de(janela, { janela: [0.03, 0.045, 0.06] }), ...de(telha, { zinco: [0.3, 0.31, 0.31] }),
   ...de(liso, {
     vidro: [0.03, 0.045, 0.06], aluminio: [0.6, 0.62, 0.63], claro: [0.75, 0.74, 0.7], caixadagua: [0.02, 0.13, 0.42], preto: [0.015, 0.015, 0.017], chumbo: [0.055, 0.065, 0.075], onibus: [0.65, 0.5, 0.1], carro: [0.45, 0.06, 0.05], madeira: [0.25, 0.14, 0.07], lona: [0.1, 0.3, 0.5], pano: [0.02, 0.25, 0.1], vinho: [0.25, 0.03, 0.05], ferrugem: [0.28, 0.1, 0.04], plastico: [0.8, 0.78, 0.72],
-    vermelho: [0.55, 0.05, 0.04], saco: [0.48, 0.4, 0.26], aguaazul: [0.1, 0.5, 0.62], mural: [0.55, 0.18, 0.4], tapume: [0.1, 0.25, 0.42], pisoquadra: [0.08, 0.24, 0.16], fio: [0.01, 0.01, 0.01], mato: [0.09, 0.14, 0.04], folha: [0.04, 0.1, 0.02], tronco: [0.12, 0.08, 0.05], areiapraia: [0.72, 0.6, 0.42], mar: [0.03, 0.14, 0.2], granito: [0.2, 0.19, 0.18],
+    vermelho: [0.55, 0.05, 0.04], saco: [0.48, 0.4, 0.26], aguaazul: [0.1, 0.5, 0.62], mural: [0.55, 0.18, 0.4], tapume: [0.1, 0.25, 0.42], pisoquadra: [0.08, 0.24, 0.16], fio: [0.01, 0.01, 0.01], aco: [0.19, 0.19, 0.185], mato: [0.09, 0.14, 0.04], folha: [0.04, 0.1, 0.02], tronco: [0.12, 0.08, 0.05], areiapraia: [0.72, 0.6, 0.42], mar: [0.03, 0.14, 0.2], granito: [0.2, 0.19, 0.18],
   }),
 };
 export const semente = (n) => { let h = (n + 1) * 2654435761 >>> 0; return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; }; };
@@ -53,6 +53,20 @@ function vao(t, l, u, w, za, zb, cor, sorte, comSoleira) {
   if (comSoleira) barra(t, 'detalhe', l, u - m - 0.14, u + m + 0.14, za - e - 0.05, za - e + 0.02, 0.12, K);
 }
 const VAO_LARGO = [0.8, 1, 1.2];
+/* No lugar do portão a casa não ganha janela nem porta; o sorteio anda igual, para o resto dela não mudar. */
+const NADA = { ponto: () => [0, 0, 0], quad() {} };
+const noPortao = ([x, y], z) => PORTOES.some(([a, b, c, d, , topo]) => { const w = Math.hypot(c - a, d - b), ux = (c - a) / w, uy = (d - b) / w, u = (x - a) * ux + (y - b) * uy; return z < topo + 0.45 && u > -0.9 && u < w + 0.9 && Math.abs((x - a) * uy - (y - b) * ux) < 0.3; });
+const LAMINA = 0.155;
+function portao(t, [a, b, c, d, z0, z1], pisosEm) {
+  const w = Math.hypot(c - a, d - b), ux = (c - a) / w, uy = (d - b) / w, l = { ux, uy, sorte: 0.62, em: (u) => [a + ux * u, b + uy * u] }, P = (u, s, z) => { const [x, y] = l.em(u); return t.ponto(x + uy * s, y - ux * s, z); };
+  const pe = Math.min(z0, ...[0.1, w / 2, w - 0.1].map((u) => { const [x, y] = l.em(u); return pisosEm(...noTerreno(x + uy * 0.5, y - ux * 0.5))[0] ?? z0; })), n = Math.ceil((z1 - pe) / LAMINA), f = { sorte: l.sorte, w, u: [0, w, w, 0] };
+  for (let i = 0; i < n; i++) {
+    const z = z1 - (i + 1) * LAMINA, alto = z + LAMINA * 0.8;
+    t.quad('detalhe', [P(0, 0.05, z), P(w, 0.05, z), P(w, 0.02, alto), P(0, 0.02, alto)], COR.aco, f); t.quad('detalhe', [P(0, 0.02, alto), P(w, 0.02, alto), P(w, 0.05, z + LAMINA), P(0, 0.05, z + LAMINA)], tom(COR.aco, 0.45), f);
+  }
+  for (const u of [-0.12, w]) barra(t, 'detalhe', l, u, u + 0.12, pe, z1, 0.07, COR.aco);
+  barra(t, 'detalhe', l, -0.15, w + 0.15, z1, z1 + 0.4, 0.16, tom(COR.aco, 1.15));
+}
 /* Porta, janela, cinta de laje e marquise: desenho preso na parede, sem corpo. Marquise só sai acima de 2,3 m do piso. */
 function vaos(t, lados, z1, R) {
   for (const l of lados) {
@@ -62,12 +76,13 @@ function vaos(t, lados, z1, R) {
       const u = (i + 0.5) * l.w / n, g = l.fora(u); if (g === undefined) continue;
       for (let k = 0; g + 2.9 * k + 2.4 < z1; k++) {
         const b = g + 2.9 * k;
-        if (k) { const c = l.w / n; barra(t, 'detalhe', l, i * c, (i + 1) * c, b - 0.18, b, 0.035, COR.concreto, { pontas: false }); }
-        if (!k && i === daPorta) { vao(t, l, u, 0.9, b, b + 2.1, COR.porta, R(), false); continue; }
+        const d = noPortao(l.em(u), b) ? NADA : t;
+        if (k) { const c = l.w / n; barra(d, 'detalhe', l, i * c, (i + 1) * c, b - 0.18, b, 0.035, COR.concreto, { pontas: false }); }
+        if (!k && i === daPorta) { vao(d, l, u, 0.9, b, b + 2.1, COR.porta, R(), false); continue; }
         if (R() >= 0.82) continue;
-        const w = VAO_LARGO[Math.floor(R() * 3)]; vao(t, l, u, w, b + 1.1, b + 2.05, COR.janela, R(), true);
+        const w = VAO_LARGO[Math.floor(R() * 3)]; vao(d, l, u, w, b + 1.1, b + 2.05, COR.janela, R(), true);
       }
-      if (R() < 0.3 && g + 2.6 < z1) { const m = Math.min(l.w / n, 2.2) / 2, alto = Math.max(g, l.fora(u - m) ?? g, l.fora(u + m) ?? g) + 2.36; if (alto + 0.12 < z1) barra(t, 'enfeite', l, u - m, u + m, alto, alto + 0.09, 0.6, COR.concreto, { cai: 0.04 }); }
+      if (R() < 0.3 && g + 2.6 < z1) { const m = Math.min(l.w / n, 2.2) / 2, alto = Math.max(g, l.fora(u - m) ?? g, l.fora(u + m) ?? g) + 2.36; if (alto + 0.12 < z1) barra(noPortao(l.em(u), g) ? NADA : t, 'enfeite', l, u - m, u + m, alto, alto + 0.09, 0.6, COR.concreto, { cai: 0.04 }); }
     }
   }
 }
@@ -140,6 +155,7 @@ export function ergueMorro(t, { pisosEm, alturaNaPlanta }) {
     const R = semente(i + 11), lados = paredes(t, c, pisosEm, semente(i + 501)()); vaos(t, lados, c[4], R);
     if (c[2] === 'telhado') telhado(t, c, R); else t.tampo('solido', c[5], topoDaCasa(c), COR.laje);
   });
+  for (const g of PORTOES) portao(t.naFaixa((g[1] + g[3]) / 2), g, pisosEm);
   for (const [, x0, x1, y0, y1, z0, z1, cor, corpo] of BLOCOS) { t.naFaixa((y0 + y1) / 2); t.caixa(corpo ? 'solido' : 'detalhe', x0, x1, y0, y1, z0, z1, COR[cor], { base: z0 > 0, pe: pisoAte(z0, z1) }); }
   for (const [, x, y, z, r, alto, cor] of CILINDROS) t.naFaixa(y).cilindro('solido', x, y, z, r, alto, COR[cor], { lados: 20, base: z > 1 });
   /* Cada mureta passa 9 cm das pontas: sem isso a quina abre uma fresta de tiro. */

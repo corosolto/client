@@ -37,6 +37,7 @@ sangue, facção, brasão nem marca. A sátira fica nos personagens e no blindad
   planta dá a cor de cada casa, medida na arte; tijolo sem reboco só onde a arte mostra.
 - Janela e porta têm moldura de massa para fora da parede, com a folha no fundo. Tudo que sai mais de 12 cm fica acima da
   cabeça e é só desenho: o corpo continua o da tabela.
+- Os dois portões de enrolar da entrada oeste (`PORTOES`) já estão na casa azul da curva, fechados e só em desenho.
 
 ## Cobertura (cover)
 

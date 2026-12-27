@@ -230,6 +230,8 @@ export const CILINDROS = [
   ['nascimento-da-policia', 14, -57, 0, 0.85, 6, 'concreto'],
   ['nascimento-da-policia', 28, -57, 0, 0.85, 6, 'concreto'],
 ];
+/* Portões de enrolar da entrada oeste, fechados: [x, y, x, y, piso, topo do vão], com a frente à direita de quem anda. */
+export const PORTOES = [[-16.7, 1.37, -20.3, 2.46, 10.05, 13], [-19.1, -5.5, -16.7, -5.5, 8.8, 11.6]];
 /* Muretas: [lugar, x0, y0, x1, y1, z, altura]. */
 export const MURETAS = [
   ['lajes-ligadas', -16, -18.25, 2, -18.25, 11.8, 1],
