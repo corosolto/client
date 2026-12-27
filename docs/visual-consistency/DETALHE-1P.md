@@ -31,6 +31,16 @@ com b abaixo de -3). Na prancha a caixa é parecida, não igual, então ela serv
 | akm | 9/17/37, azul 23%, desvio 9,7 | 9/17/44, azul 5%, desvio 11,2 | 13/20/41, azul 37%, desvio 9,5 |
 | mp5 | 6/16/31, azul 36%, desvio 7,9 | 6/16/35, azul 7%, desvio 9,6 | 10/22/52, azul 21%, desvio 12,4 |
 
+A AK-47 (`ak`) tem textura própria e fica fora do kit. O aço dela vem claro e todo metálico no GLB aprovado, por isso
+espelhava o céu mais que as outras. `public/js/vm-reflexo.js` aplica a mesma `VM_KIT_LUZ` ao material dela e deixa metade
+da cor do metal (`VM_REFLEXO`); GLB, pega e mira não mudam. Medida só na caixa de aço, mesma cena:
+
+| Arma | Antes | Depois | Prancha |
+|---|---|---|---|
+| AK-47 | 17/35/61, azul 42%, desvio 12,6 | 9/23/48, azul 3%, desvio 11,5 | 16/20/63, azul 1%, desvio 16,0 |
+
+Desgaste de quina por malha foi testado nela e não aparece na distância do jogo; ficou de fora. Régua: `npm run eval:vm-reflexo`.
+
 A madeira da akm é marrom escura, com veio: em terracota ela parecia plástico.
 
 Peça nova: medir a posição na prancha, pôr na tabela e refazer o censo com

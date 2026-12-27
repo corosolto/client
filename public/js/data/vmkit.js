@@ -101,3 +101,13 @@ export const VM_KIT_TINTA = Object.freeze({
   m92: Object.freeze({ 'CoroSolto_ZL_Wood Booster Draco Material': 0x7c7a77 }),
   revolver38: Object.freeze({ CoroSolto_brass_001: 0x9a7330, CoroSolto_primer: 0x6e5a3a }),
 });
+
+/* Arma com textura própria que recebe só a correção do reflexo (VM_KIT_LUZ).
+   aco = [quanto da cor do metal fica, aspereza a mais]; madeira e plástico não mudam. */
+export const VM_REFLEXO = Object.freeze({
+  ak: Object.freeze({
+    materiais: ['assault_ak Material', 'CoroSolto_AK_Bolt'],
+    aco: [0.5, 0.08],
+    cor: Object.freeze({ CoroSolto_AK_Bolt: 0x2b2a28 }),
+  }),
+});
