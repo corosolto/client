@@ -97,16 +97,15 @@ export const LOOK = {
     grade: { exposicao: 1.35, piso: 0.0042, expAces: 1.45 },
   },
 
-  invasao_morro: {   // fim de tarde na ladeira: sol baixo de oeste, sombra comprida nos becos
-    sky: '/img/textures/sky_brasilia_hd_tarde.webp',
-    assado: true, forcaCeu: 4,
+  invasao_morro: {   // fim de tarde na ladeira: véu claro no céu, sol baixo de oeste e sombra comprida nos becos
+    sky: '/img/textures/sky_invasao_morro_tarde.webp',
     limiarBrilho: 3.2,
     franja: 0,
-    zenite: 0x191f38,
-    horizonte: 0x5b3e2f,   // look-horizonte.py sobre sky_brasilia_hd_tarde.webp (banda 1010-1022 de 2048)
-    sol: { cor: 0xffc981, i: 8.6, pos: [-120, 53.6, -8.4] },
-    hemi: { ceu: 0xfcf8fe, chao: 0xffe2cc, i: 0.6 },   // só 30% do chão das rotas pega sol: a sombra precisa de céu
-    neblina: { d: 0.0014, solDir: [-120, 53.6, -8.4], forca: 0.35 },
+    zenite: 0xa29ca4,
+    horizonte: 0xc7b3a1,   // look-horizonte.py sobre sky_invasao_morro_tarde.webp (banda 1010-1022 de 2048)
+    sol: { cor: 0xffc48c, i: 2.1, pos: [-120, 53.6, -8.4] },
+    hemi: { ceu: 0xf3e6dc, chao: 0x6b5a4a, i: 1.1 },
+    neblina: { d: 0.0016, solDir: [-120, 53.6, -8.4], forca: 0.35 },
     grade: { exposicao: 1.5, piso: 0.0042, expAces: 1.58 },
   },
 
