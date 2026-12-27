@@ -248,6 +248,7 @@ const SIMULACOES = {
   'hud': ['vmlab-hud-check.mjs', {}, ['--json']],
   'vm-luz-mao': ['vm-luz-mao-check.mjs', {}, ['--mutantes'], 0],
   'vm-mao': ['vm-mao-check.mjs', {}, ['--mutantes'], 0],
+  'vm-relevo-luva': ['vm-relevo-luva-check.mjs', {}, ['--mutantes'], 0],
   'vm-kick': ['vm-kick-sim.mjs', {}, ['--json']],
   'vm-presence': ['vm-presence-check.mjs', {}, ['--mutantes'], 60000],
   'vm-kit': ['vm-kit-check.mjs', {}, ['--mutantes'], 0],
@@ -2685,6 +2686,16 @@ bloco('vm', ['AUD1H'], async () => {
   put('AUD1H', 'mão de 1P pega a arma: dedo dentro do arco, apoio fora do rasgo e cinco dedos em cada granada',
     audit?.ok === true && audit.mutations?.length > 0 && !r.erro, ruins.join(' | ') || (audit ? !audit.mutations?.length ? 'rodou sem mutantes' : 'pose e pele dos GLB servidos conferem, com os mutantes' : 'execução da pega falhou'));
 }, { sims: ['vm-mao'] });
+
+bloco('vm', ['AUD1J'], async () => {
+  const caminho = join(ROOT, 'tools/eval/vm-relevo-luva-check.mjs');
+  const r = await simular(caminho, {}, ['--mutantes'], { timeout: 0, cwd: process.cwd(), caminho });
+  let audit = null;
+  try { audit = JSON.parse(String(r.stdout ?? r.erro?.stdout)); } catch { /* fica vermelho abaixo */ }
+  const ruins = [...(audit?.checks || []).filter((c) => !c.ok), ...(audit?.mutations || []).filter((m) => !m.detected)].map((c) => c.name);
+  put('AUD1J', 'luva de 1P com couro, tecido, costura e sombra entre os dedos, na cor do time e sem tocar a pele',
+    audit?.ok === true && audit.mutations?.length > 0 && !r.erro, ruins.join(' | ') || (audit ? !audit.mutations?.length ? 'rodou sem mutantes' : 'material e shader conferem, com os mutantes' : 'execução da luva falhou'));
+}, { sims: ['vm-relevo-luva'] });
 
 // ── 10. INVARIANTES QUE EXIGEM PIXEL (marcadas, não rodadas aqui) ───────────
 // Regressões reportadas em 27/09: a validação de área útil do ADS e da MGX5
