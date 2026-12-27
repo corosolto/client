@@ -117,7 +117,7 @@ export async function limparTexturas(raiz) {
 }
 
 export function limparMaterial(material, weaponId = '') {
-  const cor = CORES[weaponId]?.[material?.name];
+  const cor = material?.userData?.vmKit ? null : CORES[weaponId]?.[material?.name];
   if (cor) {
     material.color.copy(new THREE.Color(cor.color));
     material.roughness = cor.roughness;

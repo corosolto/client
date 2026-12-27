@@ -46,11 +46,11 @@ vec3 kfReboco(const in KfFace f, vec3 tinta) {
   float cai = smoothstep(limite, limite + w, campo), beira = smoothstep(limite - 0.028, limite, campo) - cai, fundo = smoothstep(limite + 0.085, limite + 0.10 + w, campo) * step(2.4, f.h.x + f.h.y);
   /* Prédio alto é pintado por andar: um ou outro dono escolheu outra cor. */
   float dono = kfSorte(vec2(floor((vKfP.y - 0.05) / 2.9), floor(vKfP.w * 97.0))); if (f.h.y > 4.6 && dono < 0.24) tinta = mix(tinta, (dono < 0.06 ? vec3(0.42, 0.165, 0.085) : dono < 0.12 ? vec3(0.165, 0.235, 0.29) : dono < 0.18 ? vec3(0.40, 0.33, 0.22) : vec3(0.25, 0.235, 0.21)) * mix(0.72, 1.14, f.larga.r), 0.85);
-  float andar = mod(max(vKfP.y - 0.05, 0.0), 2.9) + 0.02 * f.miuda.r, viga = step(4.6, f.h.y) * step(0.5, vKfP.y) * step(0.42, vKfP.w) * (1.0 - smoothstep(0.24 - px, 0.25 + px, andar)) * smoothstep(0.0, 0.01 + px, andar);
+  float andar = mod(max(vKfP.y - 0.05, 0.0), 2.9) + 0.02 * f.miuda.r, viga = step(4.6, f.h.y) * step(0.5, vKfP.y) * step(0.42, vKfP.w) * (1.0 - smoothstep(0.235 - px, 0.255 + px, andar)) * smoothstep(0.0, 0.02 + px, andar);
   vec3 massa = KF_MASSA * mix(0.72, 1.2, f.miuda.r); cai *= 1.0 - viga; fundo *= 1.0 - viga; kfAltura = 0.0;
   vec3 bloco = fundo > 0.01 ? kfBloco(f, 0.0) * 0.9 : vec3(0.0), laje = viga > 0.0 ? kfConcreto(f, 0.95) : vec3(0.0);
-  kfAltura = fundo * kfAltura + 0.0018 * f.miuda.r + 0.0007 * f.miuda.g - 0.006 * cai - 0.008 * fundo + 0.02 * viga; kfAspero = 0.9;
-  return mix(mix(mix(tinta * (1.0 + 0.22 * beira), massa, cai * 0.92), bloco, fundo), laje, viga * 0.9);
+  kfAltura = fundo * kfAltura + 0.0018 * f.miuda.r + 0.0007 * f.miuda.g - 0.006 * smoothstep(limite - 0.012, limite + 0.022, campo) * (1.0 - viga) - 0.006 * fundo; kfAspero = 0.9;
+  return mix(mix(mix(tinta * (1.0 + 0.07 * beira), massa, cai * 0.92), bloco, fundo), mix(tinta * 0.88, laje, step(0.80, vKfP.w)), viga * 0.9);
 }`;
 
 /* Lê a face da caixa: eixo que anda, distância até o topo, a quina e o chão de verdade na frente dela. */
@@ -61,7 +61,8 @@ kf.q = kfDeitada ? vKfP.xz : vec2(mix(vKfP.x + vKfP.z * 0.013, vKfP.z + vKfP.x *
 kf.topo = kf.h.y - kf.l.y; kf.quina = kf.h.x - abs(kf.l.x);
 kf.pe = vKfP.y - kfChao(vKfP.xz + vec2(kfWx, 1.0 - kfWx) * sign(vKfW.xz) * 0.3).r;
 kf.corpo = smoothstep(0.45, 0.8, kf.pe) * (1.0 - smoothstep(1.75, 2.15, kf.pe));
-vec2 kfDesvio = vec2(vKfP.w * 7.3, vKfP.w * 3.1);
+/* Peça estreita divide a textura com a vizinha: senão cada degrau da mureta vira uma tira de cor própria. */
+vec2 kfDesvio = vec2(vKfP.w * 7.3, vKfP.w * 3.1) * step(0.35, min(vKfH.x, vKfH.z) * 4.0 * step(0.45, max(vKfH.x, vKfH.z)));
 kf.larga = texture2D(kfRuido, kf.q / 5.3 + kfDesvio); kf.miuda = texture2D(kfRuido, kf.q / 0.83 + kfDesvio.yx);`;
 
 /* A chuva desce da laje em fio, o barro respinga no pé e o limo fica onde a água para. */
@@ -76,6 +77,10 @@ if (!kfDeitada) {
   diffuseColor.rgb = mix(diffuseColor.rgb * mix(1.0, 0.62, smoothstep(1.35, 0.1, kf.pe) * smoothstep(0.30, 0.62, kf.larga.r)), umido, barro * 0.80);
   float trinca = texture2D(kfRuido, kf.q / 4.1 + kfDesvio * 1.7).b * smoothstep(0.52, 0.66, kf.larga.a) * KF_TRINCA;
   diffuseColor.rgb *= 1.0 - 0.45 * trinca; kfAltura -= 0.002 * trinca;
+} else {
+  /* Laje e degrau: água parada escurece em mancha larga e a trinca corre por cima. */
+  float parada = smoothstep(0.40, 0.62, 0.7 * kf.larga.a + 0.3 * kf.larga.r), racha = texture2D(kfRuido, kf.q / 3.7 + kfDesvio).b * smoothstep(0.45, 0.6, kf.larga.g);
+  diffuseColor.rgb *= mix(vec3(1.0), vec3(0.56, 0.55, 0.50), parada * mix(0.7, 1.0, kf.miuda.r)) * (1.0 - 0.45 * racha); kfAltura -= 0.002 * racha;
 }`;
 
 const TRECHOS = {
@@ -93,13 +98,13 @@ else {
 { vec3 foto = diffuseColor.rgb; float alto = max(foto.r, max(foto.g, foto.b)), croma = alto - min(foto.r, min(foto.g, foto.b)); kfAspero = 0.85;
   float bloco = smoothstep(1.7, 2.3, foto.r / max(foto.g, 0.01)) * smoothstep(0.06, 0.14, croma), azul = smoothstep(1.12, 1.4, foto.b / max(foto.r, 0.01)) * smoothstep(0.02, 0.06, croma);
   if (!kfDeitada && bloco > 0.4) diffuseColor.rgb = kfBloco(kf, 0.0);
-  else if (!kfDeitada && azul > 0.4) diffuseColor.rgb = mix(foto, kfReboco(kf, vec3(0.225, 0.345, 0.400)) * mix(0.72, 1.05, smoothstep(0.02, 0.35, alto)), azul);
-  else diffuseColor.rgb = mix(foto, vec3(dot(foto, vec3(0.3, 0.59, 0.11))), 0.35) * mix(0.6, 1.05, kf.larga.r); }`,
+  else if (!kfDeitada && azul > 0.4) diffuseColor.rgb = kfReboco(kf, vec3(0.200, 0.315, 0.355)) * mix(0.80, 1.0, smoothstep(0.02, 0.16, alto));
+  else { float cinza = dot(foto, vec3(0.3, 0.59, 0.11)); diffuseColor.rgb = mix(foto, vec3(cinza), 0.45) * min(1.0, 0.24 / max(cinza, 0.01)) * mix(0.7, 1.05, kf.larga.r); kfAspero = 0.92; } }`,
   /* Concreto de fôrma: tábua marcada na parede alta, quina comida. */
   concreto: /* glsl */`
 { diffuseColor.rgb = kfConcreto(kf, KF_TOM);
   if (!kfDeitada && kf.h.y > 0.9) { float t = abs(fract(kf.q.y / 0.62) - 0.5) * 0.62, px = fwidth(kf.q.y); float junta = (1.0 - smoothstep(0.004, 0.009 + px, t)) * smoothstep(0.03, 0.006, px) * step(0.35, kf.larga.r); diffuseColor.rgb *= 1.0 - 0.30 * junta; kfAltura -= 0.003 * junta; }
-  float gasta = smoothstep(0.045, 0.0, min(kf.quina, kf.topo) + 0.035 * (kf.miuda.r - 0.45)) * step(0.1, kf.h.x); diffuseColor.rgb *= 1.0 + 0.30 * gasta * (kfDeitada ? 0.0 : 1.0); }`,
+  float gasta = smoothstep(0.045, 0.0, min(kf.quina, kf.topo) + 0.035 * (kf.miuda.r - 0.45)) * step(0.45, kf.h.x); diffuseColor.rgb *= 1.0 + 0.30 * gasta * (kfDeitada ? 0.0 : 1.0); }`,
 };
 
 const f = (v) => v.toFixed(3);

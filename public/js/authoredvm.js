@@ -18,6 +18,7 @@ import { weaponCFG } from './weapons.js';
 import { applyTeamHandMaterial, refreshTeamHands, handLayoutOfMesh, registrarRelevoDaMao } from './vmhands.js';
 import { extendSleeveOpenings, capSleeveOpenings, SLEEVE_MATERIAL } from './vmsleeve.js';
 import { applyWeaponSkinCandidate } from './weapon-skins.js';
+import { aplicarKit } from './vm-kit.js';
 import { approach, VM_TIMES } from './springs.js';
 
 const DEG2RAD = Math.PI / 180;
@@ -99,6 +100,9 @@ const ADS1P_FIX = _QS?.get('ads1pfix') !== '0';
 const VM_LOCOMOTION = _QS?.get('vmlocomotion') !== '0';
 // ?vmpeso=0 desliga o peso da arma no giro e no ar (docs/visual-consistency/PESO-1P.md).
 const VM_PESO = _QS?.get('vmpeso') !== '0';
+// ?vmkit=0 volta ao material liso do GLB (A/B); o ladrilho leve acompanha a qualidade baixa.
+const KIT_ON = _QS?.get('vmkit') !== '0';
+const KIT_LEVE = () => { try { return JSON.parse(localStorage.getItem('awpbr_settings') || '{}').quality === 'low'; } catch { return false; } };
 // Mão direita em repouso, no espaço do mount: só arma listada tem peso.
 const PUNHO_1P = Object.freeze({ ak: [0.80, -0.68, -0.66] });
 
@@ -655,6 +659,10 @@ export class AuthoredViewModels {
       // mesmo parse pode servir outra instância de Game depois.
       const scene = await skeletonCloneOf(gltf.scene);
       if (this._disposed) return null;
+      if (KIT_ON && bruta === 'fab') {
+        await aplicarKit(scene, armaDaChave, KIT_LEVE()).catch((erro) => console.warn('[viewmodel] kit de material', erro));
+        if (this._disposed) return null;
+      }
       const visual = cameraSpacePackage({ scene, animations: gltf.animations }, this.profile, this.parent, family, key);
       if (legacyHands) bindSharedArmTextures(visual.handMeshes, shared);
       const mixer = new THREE.AnimationMixer(visual.scene);
