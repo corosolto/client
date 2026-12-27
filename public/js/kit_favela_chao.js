@@ -6,6 +6,8 @@ import { Fundicao } from './kit_favela_topo.js';
 
 const TOM = { asfalto: [0.86, 0.87, 0.89], cimento: [0.92, 0.92, 0.91], terra: [0.70, 0.64, 0.56] };
 const f = (v) => v.toFixed(3);
+/* Onde a água para: a mesma conta para o piso e para a tinta em cima dele. */
+const POCA = /* glsl */`mapa.a * 0.52 + larga.a * 0.27 + larga.r * 0.07 + miuda.r * 0.10 + miuda.g * 0.02`;
 const CHAO = /* glsl */`
 { vec2 q = vKfP.xz, vira = vec2(q.y, -q.x); vec4 mapa = texture2D(kfRuido, q / 23.0 + 0.31), larga = texture2D(kfRuido, q / 6.1), miuda = texture2D(kfRuido, vira / 1.07);
   float px = fwidth(q.x) + fwidth(q.y), perto = 1.0 - smoothstep(0.006, 0.05, px);
@@ -18,20 +20,38 @@ const CHAO = /* glsl */`
 #endif
   float racha = texture2D(kfRuido, q / 5.3 + 0.4).b * smoothstep(0.44, 0.60, larga.a), fina = texture2D(kfRuido, vira / 2.3).b * smoothstep(0.55, 0.70, mapa.a) * perto;
   c *= 1.0 - 0.58 * max(racha, 0.7 * fina); kfAltura -= 0.004 * racha;
+#ifdef KF_PEDRISCO
+  /* Terra pisada: pedrinha solta, torrão e a rachadura do barro que secou. */
+  { vec2 g = (q * mat2(0.8, -0.6, 0.6, 0.8)) / 0.11, id = floor(g), p = g - id - 0.5; float s = kfSorte(id), s2 = kfSorte(id + 13.0), pedra = step(1.0 - KF_PEDRISCO * (0.25 + 0.6 * larga.r), s) * (1.0 - smoothstep(0.05 + 0.13 * kfSorte(id + 3.0), 0.09 + 0.15 * kfSorte(id + 3.0), length((p + 0.62 * (vec2(kfSorte(id + 5.0), kfSorte(id + 8.0)) - 0.5)) * vec2(1.0, 1.0 + s2)))) * perto;
+    float torrao = texture2D(kfRuido, q / 0.47).r, seca = texture2D(kfRuido, q / 2.9 + 0.13).b * smoothstep(0.35, 0.62, larga.r) * (1.0 - smoothstep(0.02, 0.09, px)); c *= mix(1.0, mix(0.70, 1.26, torrao), 1.0 - smoothstep(0.02, 0.12, px)) * (1.0 - 0.42 * seca); c = mix(c, vec3(0.25, 0.215, 0.17) * mix(0.45, 1.15, kfSorte(id + 11.0)), pedra * 0.8); kfAltura += 0.007 * pedra + 0.004 * torrao - 0.004 * seca; }
+#endif
   float oleo = smoothstep(0.70, 0.86, texture2D(kfRuido, q / 9.7 + 0.77).a) * smoothstep(0.35, 0.7, larga.r); c *= 1.0 - 0.34 * oleo; kfAspero -= 0.22 * oleo;
   float junto = kfChao(q).g, parede = junto + (larga.r - 0.5) * 0.7 + (miuda.r - 0.5) * 0.22, pe = 1.0 - smoothstep(0.04, 0.62, parede), encosta = 1.0 - smoothstep(0.2, 1.7, parede);
-  vec3 terra = mix(vec3(0.150, 0.112, 0.074), vec3(0.082, 0.092, 0.038), smoothstep(0.52, 0.72, larga.a) * pe) * mix(0.66, 1.4, miuda.r); c *= 1.0 - 0.26 * encosta; c = mix(c, terra, pe * 0.84) * mix(0.5, 1.0, smoothstep(0.0, 0.42, junto + 0.12 * (miuda.r - 0.5))); kfAltura += pe * 0.010 * miuda.r;
+  vec3 terra = mix(vec3(0.150, 0.112, 0.074), vec3(0.082, 0.092, 0.038), smoothstep(0.52, 0.72, larga.a) * pe * KF_LIMO_CHAO) * mix(0.66, 1.4, miuda.r); c *= 1.0 - 0.26 * encosta; c = mix(c, terra, pe * 0.84) * mix(0.5, 1.0, smoothstep(0.0, 0.42, junto + 0.12 * (miuda.r - 0.5))); kfAltura += pe * 0.010 * miuda.r;
   /* Folha seca, pedrisco e papel: um cisco por quadradinho, só onde a vassoura não chega. */
   { vec2 id = floor(vira / 0.105), p = fract(vira / 0.105) - 0.5; float s = kfSorte(id), a = s * 40.0; p = mat2(cos(a), -sin(a), sin(a), cos(a)) * (p + 0.3 * (vec2(kfSorte(id + 2.0), kfSorte(id + 4.0)) - 0.5));
     float cisco = step(0.80, kfSorte(id + 7.0)) * (1.0 - smoothstep(0.75, 1.0, length(p * vec2(4.0, 6.5 + 5.0 * s)))) * smoothstep(0.15, 0.6, encosta) * perto; c = mix(c, s < 0.62 ? vec3(0.17, 0.10, 0.045) : s < 0.9 ? vec3(0.24, 0.22, 0.19) : vec3(0.50, 0.48, 0.44), cisco * 0.9); kfAltura += 0.004 * cisco; }
-  float campo = mapa.a * 0.52 + larga.a * 0.27 + larga.r * 0.07 + miuda.r * 0.10 + miuda.g * 0.02 - 0.10 * pe, agua = smoothstep(KF_POCA, KF_POCA + 0.035 + 0.5 * fwidth(campo), campo), umido = smoothstep(KF_POCA - 0.13, KF_POCA + 0.01, campo);
+  float campo = ${POCA} - 0.10 * pe, agua = smoothstep(KF_POCA, KF_POCA + 0.035 + 0.5 * fwidth(campo), campo), umido = smoothstep(KF_POCA - 0.13, KF_POCA + 0.01, campo);
   c = mix(c, vec3(dot(c, vec3(0.3, 0.59, 0.11))) * vec3(0.88, 0.99, 1.08), max(0.45 * umido, agua)) * mix(1.0, 0.66, umido) * mix(1.0, 0.55, agua); kfAspero = mix(mix(kfAspero, 0.72, umido), 0.10, agua); kfAltura *= 1.0 - agua; kfLiso = agua;
   diffuseColor.rgb = c; }`;
 
 /* Entra no próprio material `m`, sem trocar o objeto: a foto que o mapa carrega depois continua valendo. */
-export function chaoDoKit(m, { tipo = 'asfalto', planta, poca = 0.80 }) {
-  const pars = `\n#define KF_TINTA vec3(${TOM[tipo].map(f)})\n#define KF_POCA ${f(poca)}\n${tipo === 'asfalto' ? '#define KF_REMENDO\n' : ''}`;
-  m.name = `kf-chao-${tipo}`; return ligaTrecho(m, { chave: `chao-${tipo}-${f(poca)}`, pars, trecho: CHAO, planta });
+/* `tom` troca a cor média do piso, [r, g, b]; `limo` é quanto o pé da parede esverdeia; `pedrisco`, de 0 a 1, solta pedra e racha o barro. */
+export function chaoDoKit(m, { tipo = 'asfalto', planta, poca = 0.80, tom = TOM[tipo], limo = 1, pedrisco = 0 }) {
+  const pars = `\n#define KF_TINTA vec3(${tom.map(f)})\n#define KF_LIMO_CHAO ${f(limo)}\n#define KF_POCA ${f(poca)}\n${tipo === 'asfalto' ? '#define KF_REMENDO\n' : ''}${pedrisco ? `#define KF_PEDRISCO ${f(pedrisco)}\n` : ''}`;
+  m.name = `kf-chao-${tipo}`; return ligaTrecho(m, { chave: `chao-${tipo}-${f(poca)}-${tom.map(f)}-${f(limo)}-${f(pedrisco)}`, pars, trecho: CHAO, planta });
+}
+
+/* Faixa de pedestre e linha de cal: a mesma malha do mapa, com a tinta comida pelo pneu e sumindo na poça. */
+const TINTA = /* glsl */`
+{ vec2 q = vKfP.xz, vira = vec2(q.y, -q.x); vec4 mapa = texture2D(kfRuido, q / 23.0 + 0.31), larga = texture2D(kfRuido, q / 6.1), miuda = texture2D(kfRuido, vira / 1.07), grao = texture2D(kfRuido, q / 0.31);
+  float falta = 0.34 * larga.r + 0.30 * miuda.r + 0.20 * grao.r + 0.16 * miuda.g, w = 0.03 + fwidth(falta), agua = smoothstep(KF_POCA - 0.02, KF_POCA + 0.02, ${POCA});
+  float racha = texture2D(kfRuido, q / 5.3 + 0.4).b * smoothstep(0.44, 0.60, larga.a);
+  diffuseColor.a = (1.0 - smoothstep(KF_RESTA - w, KF_RESTA + w, falta)) * (1.0 - agua) * (1.0 - 0.8 * racha) * 0.9; diffuseColor.rgb *= mix(0.62, 1.0, miuda.r) * mix(0.8, 1.05, larga.a); kfAspero = 0.93; }`;
+/* `resta`: de 0 a 1, quanto da tinta ainda está lá. */
+export function tintaNoChao({ cor = 0xb9b3a4, resta = 0.55, poca = 0.80, planta }) {
+  const m = new THREE.MeshStandardMaterial({ name: 'kf-tinta-chao', color: cor, roughness: 0.93, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+  return ligaTrecho(m, { chave: `tinta-${f(resta)}-${f(poca)}`, pars: `\n#define KF_RESTA ${f(resta)}\n#define KF_POCA ${f(poca)}\n`, trecho: TINTA, planta });
 }
 
 const LATA = [0x9aa0a0, 0x8f3a2c, 0x3f6b8a, 0xa88a3a], PAPEL = [0xa8a08e, 0x8a7a5c, 0xb8b2a4];

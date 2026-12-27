@@ -28,13 +28,16 @@ export function sondaDe(root) {
   };
 }
 
-/* Caixas visíveis do mundo, uma por malha ou por cópia de lote. `molde` marca casa em GLB, cuja caixa não é laje. */
+/* Caixas visíveis do mundo, uma por malha ou por cópia de lote. `molde` marca casa em GLB, cuja caixa não é laje.
+   Casa em lote vem partida, uma malha por material: aqui ela volta a ser uma caixa só, com `lote: true`. */
 export function caixasDe(root, serve = () => true) {
-  const saida = [], m = new THREE.Matrix4(); root.updateMatrixWorld(true);
+  const saida = [], m = new THREE.Matrix4(), lotes = new Map(); root.updateMatrixWorld(true);
   root.traverseVisible((o) => {
     if (!o.isMesh || o.isSkinnedMesh || !serve(o)) return; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
     let molde = false; for (let p = o; p; p = p.parent) if (p.userData.casario) molde = true;
-    const poe = (mat) => { const b = o.geometry.boundingBox.clone().applyMatrix4(mat); saida.push({ min: b.min, max: b.max, molde, malha: o }); };
+    const poe = (mat) => { const b = o.geometry.boundingBox.clone().applyMatrix4(mat);
+      if (o.isInstancedMesh && o.userData.mapPropId && !molde) { const k = [o.userData.mapPropId, mat.elements[12].toFixed(2), mat.elements[14].toFixed(2)].join(), c = lotes.get(k); if (c) { c.min.min(b.min); c.max.max(b.max); } else { lotes.set(k, { min: b.min, max: b.max, molde, malha: o, lote: true }); saida.push(lotes.get(k)); } return; }
+      saida.push({ min: b.min, max: b.max, molde, malha: o }); };
     if (o.isInstancedMesh) for (let k = 0; k < o.count; k++) { o.getMatrixAt(k, m); poe(m.premultiply(o.matrixWorld)); } else poe(o.matrixWorld);
   });
   return saida;
@@ -66,7 +69,7 @@ export function lajesLivres(caixas, mundo, menor = 1.7) {
     const x = (c.min.x + c.max.x) / 2, z = (c.min.z + c.max.z) / 2, y = topoEm(x, z), g = 0.45; if (y - c.max.y > 0.3 || y < 2.4) continue;
     const quinas = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [x + i * (w / 2 - g), z + j * (d / 2 - g)]); if (!quinas.every(([a, b]) => Math.abs(topoEm(a, b) - y) < 0.2)) continue;
     const livre = [...quinas, [x, z]].every(([a, b]) => y > pisoPerto(mundo, a, b, 2.5) + ALTURA_LIVRE); if (!livre || saida.some((l) => Math.abs(l.x - x) < 0.6 && Math.abs(l.z - z) < 0.6)) continue;
-    saida.push({ x, z, y, w, d, quinas, fora: pisoPerto(mundo, x, z, 0) === -Infinity });
+    saida.push({ x, z, y, w, d, quinas, lote: c.lote, fora: pisoPerto(mundo, x, z, 0) === -Infinity });
   }
   return saida;
 }

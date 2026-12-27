@@ -95,6 +95,17 @@ export class Fundicao {
     if (transformador) { this.tinta(0x7f8683, this.varia()).torno([[0, 0], [0.22, 0], [0.24, 0.05], [0.24, 0.62], [0.2, 0.7], [0, 0.72]], 12, this.em(x + 0.34, y + alto - 1.95, z)); this.tinta(0x6b6a64).caixa(x - 0.2, y + alto - 2.5, z, 0.24, 0.34, 0.16, ry); }
     return pinos;
   }
+  /* Meia cruzeta em poste que o mapa já tem: os braços e as roldanas ficam todos do lado (nx, nz), longe da casa. `meia` é meia largura do poste. */
+  cruzeta(x, y, z, nx, nz, meia = 0.12, transformador = false) {
+    const ry = Math.atan2(-nz, nx), pinos = []; this.registra('cruzeta', x, y, z, 0.7, [[x + nx * meia, y + 0.045, z + nz * meia], [x + nx * meia, y - 0.555, z + nz * meia]]);
+    for (const h of [0, -0.6]) { this.tinta(MADEIRA, this.varia()).caixa(x + nx * (meia + 0.55), y + h, z + nz * (meia + 0.55), 1.2, 0.09, 0.09, ry); this.tinta(FERRO).caixa(x + nx * (meia + 0.24), y + h - 0.3, z + nz * (meia + 0.24), 0.03, 0.55, 0.03, ry, 0, -0.95); this.tinta(0xb9b2a2); for (const u of [0.3, 0.6, 0.9, 1.08]) { const p = [x + nx * (meia + u), y + h + 0.09, z + nz * (meia + u)]; this.torno([[0.02, 0], [0.045, 0.05], [0.03, 0.09], [0, 0.12]], 6, this.em(...p)); pinos.push([p[0], p[1] + 0.09, p[2]]); } }
+    if (transformador) { const f = meia + 0.27; this.registra('trafo', x + nx * f, y - 1.75, z + nz * f, 0.72, [[x + nx * meia, y - 1.4, z + nz * meia]]); this.tinta(0x7f8683, this.varia()).torno([[0, 0], [0.22, 0], [0.24, 0.05], [0.24, 0.62], [0.2, 0.7], [0, 0.72]], 12, this.em(x + nx * f, y - 1.75, z + nz * f)); this.tinta(FERRO).caixa(x + nx * (meia + 0.05), y - 1.45, z + nz * (meia + 0.05), 0.12, 0.1, 0.16, ry); }
+    return pinos;
+  }
+  /* Cano fincado na laje para segurar corda ou fio. Devolve a ponta. */
+  mastro(x, y, z, alto) { this.registra('mastro', x, y, z, alto); this.tinta(CIMENTO, 0.85).caixa(x, y, z, 0.3, 0.16, 0.3); this.tinta(ACO, 0.6).torno([[0.035, 0], [0.028, alto], [0, alto + 0.02]], 7, this.em(x, y, z)); return [x, y + alto - 0.08, z]; }
+  /* Olhal na parede: chapa e gancho, onde a corda amarra. */
+  gancho(x, y, z, nx, nz) { const ry = this.face(nx, nz); this.registra('gancho', x + nx * 0.05, y, z + nz * 0.05, 0.1, [[x, y, z]]); this.tinta(FERRO).caixa(x + nx * 0.008, y - 0.06, z + nz * 0.008, 0.08, 0.12, 0.016, ry).caixa(x + nx * 0.045, y - 0.01, z + nz * 0.045, 0.018, 0.018, 0.09, ry); return [x + nx * 0.08, y, z + nz * 0.08]; }
   /* Braço de ferro na parede com quatro roldanas; `braco` é quanto ele avança. Devolve onde o fio prende; com `so` só calcula, para quem ainda vai ver se o fio passa. */
   suporte(x, y, z, nx, nz, braco = 0.2, so = false) {
     const ry = this.face(nx, nz), px = x + nx * braco, pz = z + nz * braco, alturas = [0.06, 0.21, 0.36, 0.51], pinos = alturas.map((h) => [px + nx * 0.035, y + h + 0.04, pz + nz * 0.035]); if (so) return pinos; this.registra('suporte', px, y, pz, 0.6, [[x, y + 0.3, z]]);

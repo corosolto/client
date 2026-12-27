@@ -1,10 +1,8 @@
 /* Escadão vestido com o kit favela, atrás de `?hd=1`. Só troca material e soma enfeite sem corpo:
    colisão, rota, cobertura e bandeira continuam as de map_escadao.js. */
-import * as THREE from 'three';
-import { medeCaixa, plantaDoMapa } from './kit_favela_base.js';
-import { paredeDoKit } from './kit_favela_paredes.js';
-import { aberturaDoKit } from './kit_favela_aberturas.js';
-import { chaoDoKit, miudezas } from './kit_favela_chao.js';
+import { plantaDoMapa } from './kit_favela_base.js';
+import { embrulha, vesteMalhas } from './kit_favela_veste.js';
+import { miudezas } from './kit_favela_chao.js';
 import { morroDoKit } from './kit_favela_horizonte.js';
 import { vesteBandeiras } from './kit_favela_bandeira.js';
 import { ehBaixa } from './mapquality.js';
@@ -42,30 +40,18 @@ export function familiaDe(m, T) {
 }
 
 const moldeDe = (o) => { for (let p = o; p; p = p.parent) if (p.userData.casario) return o.material.map ? { tipo: 'molde', foto: o.material.map } : null; return null; };
-const VAO = new Set(Object.values(VAOS).map((v) => v.tipo));
 
 export function vesteEscadao(mundo, T) {
-  const planta = plantaDoMapa(mundo), prontos = new Map(), pisos = new Map(), conta = {}, leve = ehBaixa();
-  mundo.root.traverse((o) => {
-    if (!o.isMesh || o.isSkinnedMesh || Array.isArray(o.material)) return;
-    const piso = o.geometry.type === 'PlaneGeometry' && (pisos.get(o.material) || pisoDe(o.material, T));
-    if (piso) { medeCaixa(o.geometry); if (!pisos.has(o.material)) { pisos.set(o.material, piso); chaoDoKit(o.material, { tipo: piso, planta }); } conta[piso] = (conta[piso] || 0) + 1; return; }
-    const f = moldeDe(o) || familiaDe(o.material, T); if (!f) return;
-    const { tipo, ...par } = f, comAO = o.material.vertexColors, chave = `${tipo}|${par.foto?.uuid || JSON.stringify(par)}|${comAO}`;
-    if (!prontos.has(chave)) prontos.set(chave, (VAO.has(tipo) ? aberturaDoKit : paredeDoKit)(tipo, { ...par, comAO, planta }));
-    medeCaixa(o.geometry); o.material = prontos.get(chave); conta[tipo] = (conta[tipo] || 0) + 1;
-  });
+  const planta = plantaDoMapa(mundo), leve = ehBaixa(), { materiais, conta } = vesteMalhas(mundo, { planta, pisoDe: (o, ja) => o.geometry.type === 'PlaneGeometry' && (ja || pisoDe(o.material, T)), familiaDe: (o) => moldeDe(o) || familiaDe(o.material, T) });
   /* A saia escurece só em volta da caixa e deixava um quadrado claro no meio; o chão do kit já tem a própria sombra de contato. */
   for (const n of ['ESCADAO_HORIZONTE_MORRO', 'contactSkirt']) mundo.root.getObjectByName(n)?.removeFromParent();
   const pecas = pecasDoEscadao(mundo, { leve }), miudo = miudezas(mundo, planta, { semente: 31, quantas: leve ? 140 : 420 }), morro = morroDoKit({ planta, leve, picos: PICOS, pedras: PEDRAS });
   mundo.root.add(miudo, morro); vesteBandeiras(mundo);
-  return { planta, materiais: prontos, conta, pecas, miudo, morro };
+  return { planta, materiais, conta, pecas, miudo, morro };
 }
 
-/* Embrulha o construtor do mapa: o kit entra antes de a luz ser assada, para a sombra dele contar. */
-export const comKit = (constroi) => Object.defineProperty((cena, T, ...resto) => {
-  const mundo = constroi(cena, T, ...resto);
-  mundo.kitHD = vesteEscadao(mundo, T);
+export const comKit = embrulha((mundo, T, cena) => {
+  const kit = vesteEscadao(mundo, T);
   mundo.sun.color.setHex(SOL); mundo.ajusteLuz = LUZ; if (cena.fog) { cena.fog.color.setHex(NEVOA); cena.fog.density *= AR; }
-  return mundo;
-}, 'name', { value: constroi.name });
+  return kit;
+});

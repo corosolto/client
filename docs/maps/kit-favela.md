@@ -1,33 +1,38 @@
 # Kit favela
 
 Peças de aparência para os mapas de favela. Nada aqui sabe em que mapa está: cada
-mapa tem um módulo próprio que diz qual material vira o quê. O primeiro é o
-Escadão (`public/js/map_escadao_hd.js`), ligado com `?hd=1`.
+mapa tem um módulo próprio que diz qual material vira o quê. Hoje são dois, ligados
+com `?hd=1`: Escadão (`public/js/map_escadao_hd.js`) e Quebrada
+(`public/js/map_quebrada_hd.js`).
 
 ## Como vestir um mapa
 
 1. `plantaDoMapa(mundo)` tira a altura do piso em volta das paredes. É com ela que
    a sujeira acha o pé da parede, mesmo em escada e laje.
-2. Para cada malha, `medeCaixa(malha.geometry)` guarda o tamanho da caixa, e o
-   material dela é trocado pelo do kit.
-3. Registre o módulo em `VESTIDOS`, no `public/js/maps.js`. O embrulho `comKit` roda
-   antes de a luz ser assada.
+2. `vesteMalhas(mundo, { planta, pisoDe, familiaDe })` percorre as malhas e troca o
+   material. O mapa só responde a que família cada malha pertence.
+3. Exporte `comKit = embrulha(veste)` e registre o módulo em `VESTIDOS`, no
+   `public/js/maps.js`. O embrulho roda antes de a luz ser assada.
 
 | Módulo | O que entrega |
 |---|---|
 | `kit_favela_base.js` | ruído, planta do mapa, medida da caixa e a emenda no material |
-| `kit_favela_paredes.js` | `paredeDoKit('reboco' \| 'bloco' \| 'concreto' \| 'molde', { cor, tom, gasto, chuva, trinca, comAO, planta })` |
-| `kit_favela_aberturas.js` | `aberturaDoKit('janela' \| 'porta' \| 'veneziana' \| 'telha', { grade, comAO, planta })`: profundidade dentro da própria caixa do vão |
-| `kit_favela_topo.js` | `Fundicao` (caixa d'água, antena, ferragem, telhado, ar-condicionado, peitoril, toldo, cano, poste, tudo numa malha só), `Fiacao` (fios) e `escorridos` (água embaixo da janela) |
-| `kit_favela_varal.js` | `varal(F, fios, a, b)`: corda com barriga, pregador e roupa com dobra |
-| `kit_favela_montagem.js` | `montaPecas(mundo, { postes, prende, liga, ... })`: põe tudo isso num mapa pronto. O mapa só diz onde há poste e quais fios ligam o quê |
+| `kit_favela_veste.js` | `vesteMalhas` (troca o material de cada malha pela família) e `embrulha` (entra na construção do mapa) |
+| `kit_favela_paredes.js` | `paredeDoKit('reboco' \| 'bloco' \| 'tijolo' \| 'foto' \| 'concreto' \| 'molde', { cor, tom, junta, gasto, chuva, trinca, comAO, planta })` |
+| `kit_favela_aberturas.js` | `aberturaDoKit('janela' \| 'porta' \| 'veneziana' \| 'telha' \| 'alambrado', { grade, comAO, planta })`: profundidade dentro da própria caixa do vão |
+| `kit_favela_topo.js` | `Fundicao` (caixa d'água, antena, ferragem, telhado, ar-condicionado, peitoril, toldo, cano, poste, cruzeta, mastro, gancho, tudo numa malha só), `Fiacao` (fios) e `escorridos` (água embaixo da janela) |
+| `kit_favela_varal.js` | `varal(F, fios, a, b)`: corda com barriga, pregador e roupa com dobra, entre dois paus ou de parede a parede |
+| `kit_favela_corda.js` | `varaisDeRua` (acha as duas paredes da viela e estende a roupa entre elas) e `cordoesDeLuz` (lâmpadas entre dois mastros de laje) |
+| `kit_favela_vizinhos.js` | `vizinhosDoKit({ lados, planta })`: muro baixo e fila de casas fora do limite do jogador, para mapa com beira aberta |
+| `kit_favela_montagem.js` | `montaPecas(mundo, { postes, prende, liga, ... })`: põe tudo isso num mapa pronto. O mapa só diz onde há poste e quais fios ligam o quê; `extra` recebe as mesmas ferramentas para o que só ele tem |
 | `kit_favela_bandeira.js` | `vesteBandeiras(mundo)`: a linha de captura acompanha degrau e rampa; some só o disco de tinta |
-| `kit_favela_chao.js` | `chaoDoKit(material, { tipo, planta })` para asfalto, cimento e terra, sem trocar o material do mapa, e `miudezas` (mato, caco, lata, papel e ralo no pé da parede, até 30 cm) |
+| `kit_favela_chao.js` | `chaoDoKit(material, { tipo, planta })` para asfalto, cimento e terra, sem trocar o material do mapa, `tintaNoChao` (faixa e linha de cal gastas) e `miudezas` (mato, caco, lata, papel e ralo no pé da parede, até 30 cm) |
 | `kit_favela_horizonte.js` | `morroDoKit({ planta, picos, pedras, leve })`: encosta, casario, mata e pedra ao longe. As fotos das árvores são as CC0 de `public/models/brasilia-hd/FONTE.md` |
 | `kit_favela_leitura.js` | lê o mapa pronto: `lajesLivres`, `vaosDe`, `pisoPerto`, `sondaDe` (o que segura uma peça e se o caminho de um fio está livre) e a altura mínima `ALTURA_LIVRE` |
 
 `molde` serve para casa pronta em GLB: a foto dela diz onde é bloco e onde é tinta,
-e o material passa a ser o do kit.
+e o material passa a ser o do kit. `foto` serve quando a foto já é boa: ela fica e só
+ganha chuva, barro e trinca. `tijolo` é o bloco sem pilar, para casa que já traz o seu.
 
 ## Enfeite não para bala
 
@@ -46,5 +51,6 @@ em `cortados`, e não reprova.
 
 ## O que não pode mudar
 
-Colisão, rota, cobertura, bandeira, nascimento e arma no chão. A régua é
-`npm run eval:escadao_hd`, com um mutante por cláusula.
+Colisão, rota, cobertura, bandeira, nascimento e arma no chão. As réguas são
+`npm run eval:escadao_hd` e `npm run eval:quebrada_hd`, com um mutante por cláusula. As
+duas usam `tools/eval/lib/kit-no-mapa.mjs`: mapa novo escreve só a ficha dele.
