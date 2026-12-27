@@ -7,12 +7,21 @@ export const PONTA_ALEM = 0.007;
    é o fundo do arco de cada arma. */
 export const QUEDA = Object.freeze({ m4: 6, md97: 6, akm: 5, mp5: 10 });
 
-/* Mão de apoio: [graus em volta do cano, topo, direita], em metros. Só a G3 tem guarda-mão com rasgo
-   vazado na altura dos dedos. */
+/* Mão de apoio: [graus em volta do cano, topo, direita], em metros. Negativo sobe os dedos até as pontas
+   passarem por cima do guarda-mão; a G3 vai para o outro lado porque o rasgo dela mostra os dedos. */
 export const APOIO = Object.freeze({
+  m4: [-22, 0.012, 0.005],
+  md97: [-22, 0.012, 0.005],
+  m400: [-28, 0.012, 0],
+  mp5: [-20, 0.012, 0.005],
+  carbine: [-15, 0.008, 0.003],
   g3: [15, -0.003, -0.008],
   g3sg1: [15, -0.003, -0.008],
 });
+
+// Na G3 o polegar vinha esticado ao lado da arma e parecia o dedo do gatilho; aqui ele dobra como na m4.
+const DOBRADO = Object.freeze({ thumb_01_r: [-0.0107, -0.1451, -0.0204, 0.9892], thumb_02_r: [0.1044, -0.0727, -0.0871, 0.988], thumb_03_r: [-0.0578, 0.0027, 0.2735, 0.9601] });
+export const POLEGAR = Object.freeze({ g3: DOBRADO, g3sg1: DOBRADO });
 
 /* Posição da peça na palma (cm) e fator de cada junta. Gerado: tools/viewmodels/gen-pega-granada.mjs. */
 export const GRANADA = Object.freeze({
