@@ -1,25 +1,38 @@
 #!/usr/bin/env node
-/* RIM: a borda colorida some de perto e não enfraquece na distância de combate.
-   Caso real (25/12/2026): com 0,18 a queima-roupa, a borda lavava preto, cabelo e pele do elenco.
-   Lê o shader que applyCharFX entrega ao three, não a constante declarada, nas qualidades alta e baixa.
-   Piso de combate = a curva servida em 1c875908b: mix(0,18; 0,82; smoothstep(4, 34, d)).
-   uso: node tools/eval/char-near-rim-check.mjs [--mutante=perto-antigo|so-zera-perto|low-esquecido|desligada] */
-const arg = process.argv.slice(2).find((a) => a.startsWith('--mutante='));
-const MUT = arg ? arg.slice(10) : '';
-const CURVA = 'smoothstep(3.0, 10.0, d) * mix(csRimNear, csRimFar, smoothstep(4.0, 34.0, d))';
-const ANTIGA = 'mix(csRimNear, csRimFar, smoothstep(4.0, 34.0, d))';
-const USO = 'float csK   = csRimK(csDist);';
-const troca = (de, para) => (fonte) => {
-  const novo = fonte.replace(de, para);
-  if (novo === fonte) throw new Error(`mutante ${MUT} não aplicou`);
-  return novo;
-};
+/* RIM: de perto a borda do personagem tem a cor da luz do lugar; longe, a da facção.
+   Caso real (25/12/2026): a borda da facção tingia preto, cabelo e pele a 2 e 4 m. O juiz cego de 27/12 deu 5,92 a esta borda e 3,42 à
+   de antes de perto; de longe, 7,00 e 7,33 (laudo em _artifacts/borda-juiz-20261227/RESULTADO.md).
+   Lê o shader que applyCharFX entrega ao three, em alta e baixa, e resolve as contas da borda canal a canal. "Antes" é a borda de
+   699e9ee29: csRimColor * (csF * mix(0,18; 0,82; smoothstep(4, 34, d))).
+   - RIM1 até 5 m, com luz neutra: a borda não tem cor. Teto: 10% da saturação de antes.
+   - RIM2 até 5 m: a borda não some. A soma dela na silhueta não fica abaixo da de antes (critério do contraste a 2, 4 e 5 m).
+   - RIM3 de 10 m em diante: luminância nunca abaixo da de antes, e ao menos 60% da cor da facção: a curva escolhida mistura 35% de cinza.
+   - RIM4 até 5 m, sob luz quente: a borda puxa para a cor da luz, e csCor sai mesmo da irradiância do personagem.
+   uso: node tools/eval/char-near-rim-check.mjs [--mutante=nome | --self-test] */
+import { spawnSync } from 'node:child_process';
+const MUT = process.argv.find((a) => a.startsWith('--mutante='))?.slice(10) || '';
+const PERTO = 'csPerto = 1.0 - smoothstep(5.0, 10.0, csD)', LONGE = 'mix(csRimColor, vec3(csL), 0.35) * 1.04', AQUI = 'mix(vec3(1.0), csCor, 0.6) * csL', FORCA = 'mix(csRimNear, csRimFar, smoothstep(4.0, 34.0, csD))';
+const CHAMADA = /outgoingLight \+= csRim\(csF, csNV, csDist, [\d.]+\) \* csUpW;/, ANTIGA = `outgoingLight += csRimColor * (csF * csUpW * ${FORCA.replace('csD)', 'csDist)')});`;
 const MUTANTES = {
-  'perto-antigo': { todas: troca(CURVA, ANTIGA), quebra: 'RIM1' },
-  'so-zera-perto': { todas: troca(CURVA, ANTIGA.replace('csRimNear', '0.0')), quebra: 'RIM2' },
-  'low-esquecido': { low: troca(USO, `float csK   = ${ANTIGA.replaceAll('d)', 'csDist)')};`), quebra: 'RIM1' },
-  desligada: { todas: troca(USO, 'float csK   = 0.0;'), quebra: 'RIM2' },
+  'borda-de-antes': ['RIM1', CHAMADA, ANTIGA],
+  'low-esquecido': ['RIM1', CHAMADA, ANTIGA, 'low'],
+  'cor-da-faccao-perto': ['RIM1', PERTO, 'csPerto = 0.0'],
+  'some-de-perto': ['RIM2', FORCA, `smoothstep(3.0, 10.0, csD) * ${FORCA}`],
+  'fraca-de-longe': ['RIM3', FORCA, 'csRimNear'],
+  'cinza-de-longe': ['RIM3', LONGE, 'vec3(csL) * 1.04'],
+  'perto-ate-20m': ['RIM3', PERTO, PERTO.replace('5.0, 10.0', '5.0, 20.0')],
+  'branca-de-perto': ['RIM4', AQUI, 'vec3(csL)'],
+  'luz-esquecida': ['RIM4', /csCor = \(irradiance \+ iblIrradiance\)[^;]+;/, ''],
 };
+if (process.argv.includes('--self-test')) {
+  let vivos = 0;
+  for (const nome of ['', ...Object.keys(MUTANTES)]) {
+    const r = spawnSync(process.execPath, [process.argv[1], `--mutante=${nome}`], { encoding: 'utf8' }), quer = nome ? MUTANTES[nome][0] : null;
+    const caiu = [...new Set([...r.stdout.matchAll(/^x (RIM\d)/gm)].map((m) => m[1]))], ok = quer ? r.status === 1 && caiu.includes(quer) : r.status === 0; vivos += !ok;
+    console.log(`${ok ? 'ok' : 'XX'} ${(nome || 'normal').padEnd(20)} saiu ${r.status}${quer ? `, tem de cair ${quer}; caiu ${caiu.join(', ') || 'nada'}` : ''}`); if (!ok) console.log(r.stdout, r.stderr);
+  }
+  process.exit(vivos ? 1 : 0);
+}
 if (MUT && !MUTANTES[MUT]) { console.error(`mutante desconhecido: ${MUT}`); process.exit(2); }
 
 const { THREE } = await import('./three-node.mjs');
@@ -27,47 +40,48 @@ const guarda = {};
 globalThis.localStorage = { getItem: (k) => guarda[k] ?? null, setItem: (k, v) => { guarda[k] = v; }, removeItem: (k) => { delete guarda[k]; } };
 globalThis.location = { search: '', href: 'http://localhost/', hostname: 'localhost' };
 
-async function fragmento(qualidade) {
-  guarda.awpbr_settings = JSON.stringify({ quality: qualidade });
-  const { applyCharFX } = await import(`../../public/js/characters.js?rim=${qualidade}`);
-  const shader = { uniforms: {}, vertexShader: '', fragmentShader: THREE.ShaderLib.standard.fragmentShader };
-  applyCharFX(new THREE.MeshStandardMaterial(), 0xff0000).onBeforeCompile(shader);
-  const m = MUTANTES[MUT];
-  for (const muta of [m?.todas, qualidade === 'low' && m?.low]) if (muta) shader.fragmentShader = muta(shader.fragmentShader);
-  return shader;
+const mix = (a, b, t) => a + (b - a) * t, smoothstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const LUMA = [0.2126, 0.7152, 0.0722], lum = (c) => c.reduce((s, v, i) => s + v * LUMA[i], 0), croma = (c) => Math.max(...c) - Math.min(...c), satura = (c) => croma(c) / Math.max(...c, 1e-9);
+
+/* Resolve um trecho de contas do shader num canal: vec3(x) vira x e o único dot aceito é a luminância da facção.
+   Nome ou sinal fora daqui dá erro, não verde. */
+function conta(trecho, sobra, nomes) {
+  const js = trecho.replace(/\/\/.*$/gm, '').replace(/dot\(csRimColor, CS_LUMA\)/g, 'csLuma').replace(/vec3\(([\d.]+|csL)\)/g, '($1)').replace(/\b(?:float|vec3)\s+(\w+)\s*=/g, 'const $1 =');
+  if (!/^[\w\s.,;()*+=-]*$/.test(js) || /\bdot\b|\bvec3\b/.test(js)) throw new Error(`conta desconhecida: ${js}`);
+  const vars = { mix, smoothstep, pow: Math.pow, ...nomes };
+  return new Function(...Object.keys(vars), `${js} ${sobra}`)(...Object.values(vars));
 }
 
-const mix = (a, b, t) => a + (b - a) * t;
-const smoothstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-const servida = (d) => mix(0.18, 0.82, smoothstep(4, 34, d));
-
-/* Avalia a força da borda pelo texto do shader; expressão fora do vocabulário conhecido é vermelho, não verde. */
-function curva({ fragmentShader: f, uniforms: u }) {
-  const uso = f.match(/float csK\s*=\s*([^;]+);/)?.[1];
-  const funcao = f.match(/float csRimK\(float d\) \{\s*return ([^;]+);/)?.[1];
-  if (!uso || !/outgoingLight \+= csRimColor \* \(csF \* csUpW \* csK\);/.test(f)) throw new Error('não achei a força da borda somada à luz do personagem');
-  const js = (s) => {
-    if (!/^[\w\s.,()*+-]+$/.test(s)) throw new Error(`expressão desconhecida: ${s}`);
-    return s;
-  };
-  const corpo = `const csRimK = (d) => ${funcao ? js(funcao) : 'NaN'}; return ${js(uso)};`;
-  const fn = new Function('mix', 'smoothstep', 'csRimNear', 'csRimFar', 'csDist', corpo);
-  return (d) => fn(mix, smoothstep, u.csRimNear.value, u.csRimFar.value, d);
-}
-
-const falhas = [];
-const confere = (id, qualidade, d, ok, frase) => { if (!ok) falhas.push({ id, frase: `${id} ${qualidade} ${d} m: ${frase}` }); };
+const falhas = [], confere = (id, onde, ok, frase) => { if (!ok) falhas.push(`${id} ${onde}: ${frase}`); };
+const NVS = Array.from({ length: 50 }, (_, i) => (i + 0.5) / 50);
 for (const qualidade of ['high', 'low']) {
-  const k = curva(await fragmento(qualidade));
-  for (const d of [1, 2, 3, 4]) confere('RIM1', qualidade, d, k(d) <= servida(d) * 0.1, `borda ${k(d).toFixed(3)}, teto ${(servida(d) * 0.1).toFixed(3)} (10% da servida antes); de perto ela lava preto e pele`);
-  for (const d of [10, 14, 18, 22, 26, 30, 34, 45]) confere('RIM2', qualidade, d, k(d) >= servida(d) - 1e-9, `borda ${k(d).toFixed(3)} abaixo da servida ${servida(d).toFixed(3)}; o inimigo some no fundo`);
-  console.log(`${qualidade.padEnd(4)} ${[2, 4, 5, 8, 10, 18, 26, 34].map((d) => `${d}m ${k(d).toFixed(3)} (antes ${servida(d).toFixed(3)})`).join('  ')}`);
+  guarda.awpbr_settings = JSON.stringify({ quality: qualidade });
+  const { applyCharFX, charRimColor } = await import(`../../public/js/characters.js?rim=${qualidade}`), { PALETA } = await import('../../public/js/paleta.js');
+  const media = {};
+  for (const faccao of Object.keys(PALETA)) {
+    const shader = { uniforms: {}, vertexShader: '', fragmentShader: THREE.ShaderLib.standard.fragmentShader };
+    applyCharFX(new THREE.MeshStandardMaterial(), charRimColor({ team: faccao })).onBeforeCompile(shader);
+    let f = shader.fragmentShader; const u = shader.uniforms, cor = u.csRimColor.value.toArray(), L = lum(cor);
+    if (MUT && (!MUTANTES[MUT][3] || MUTANTES[MUT][3] === qualidade)) { const [, de, para] = MUTANTES[MUT], novo = f.replace(de, () => para); if (novo === f) throw new Error(`mutante ${MUT} não aplicou`); f = novo; }
+    const csF = f.match(/float csF\s*=[^;]+;/)?.[0], corpo = f.match(/vec3 csRim\([^)]*\) \{([\s\S]*?)\n\}/)?.[1], luz = f.match(/outgoingLight \+= ([^;]*csRim[^;]*);/)?.[1], banda = luz?.match(/^csRim\(csF, csNV, csDist, ([\d.]+)\) \* csUpW$/)?.[1];
+    if (!csF || !luz) throw new Error('não achei a borda somada à luz do personagem');
+    const passa = /csCor = \(irradiance \+ iblIrradiance\) \/ max\(csAL \+ csAdd, 1e-4\);/.test(f);
+    // cor da borda somada num ponto: `lugar` é a cor da luz ali, com luminância 1
+    const borda = (d, nv, lugar) => cor.map((c, k) => { const n = { csRimColor: c, csLuma: L, csCor: passa ? lugar[k] : 1, csTex: 1, csRimNear: u.csRimNear.value, csRimFar: u.csRimFar.value, csRimPow: u.csRimPow.value, csRimEdge: u.csRimEdge.value, csNV: nv, csD: d, csDist: d, csUpW: 1 }; const F = conta(csF, 'return csF;', n);
+      return banda ? conta(corpo, '', { ...n, csF: F, csBanda: +banda }) : conta('', `return ${luz};`, { ...n, csF: F }); });
+    const antes = (d, nv) => { const F = (1 - nv) ** 1.7 + (qualidade === 'high' ? 1.35 * (1 - nv) ** 6 : 0); return cor.map((c) => c * F * mix(0.18, 0.82, smoothstep(4, 34, d))); };
+    const soma = (g, d, ...r) => NVS.map((nv) => g(d, nv, ...r)).reduce((s, c) => s.map((v, k) => v + c[k] / NVS.length), [0, 0, 0]);
+    const NEUTRA = [1, 1, 1], q = [1.5, 0.95, 0.5], QUENTE = q.map((v) => v / lum(q));
+    for (const d of [1, 2, 3, 4, 5]) { const b = soma(borda, d, NEUTRA), a = soma(antes, d), k = soma(borda, d, QUENTE), onde = `${qualidade} ${faccao} ${d} m`;
+      confere('RIM1', onde, satura(b) <= satura(a) * 0.1 + 1e-9, `saturação ${satura(b).toFixed(3)}, teto ${(satura(a) * 0.1).toFixed(3)}; a cor da facção tinge preto, cabelo e pele`);
+      confere('RIM2', onde, lum(b) >= lum(a), `luz da borda ${lum(b).toFixed(4)}, antes ${lum(a).toFixed(4)}; o corpo escuro perde contorno na sombra`);
+      confere('RIM4', onde, k[0] / k[2] >= (b[0] / b[2]) * 1.2, `vermelho sobre azul ${(k[0] / k[2]).toFixed(2)} sob luz quente e ${(b[0] / b[2]).toFixed(2)} sob luz neutra; a borda não segue a luz do lugar`); }
+    for (const d of [10, 14, 18, 22, 26, 30, 34, 45]) { const pior = Math.min(...NVS.map((nv) => lum(borda(d, nv, NEUTRA)) / lum(antes(d, nv)))), b = soma(borda, d, NEUTRA), a = soma(antes, d);
+      confere('RIM3', `${qualidade} ${faccao} ${d} m`, pior >= 1 - 1e-9 && croma(b) >= croma(a) * 0.6, `luz ${pior.toFixed(2)} da de antes (≥1) e cor ${(croma(b) / croma(a)).toFixed(2)} (≥0,60); o inimigo some no fundo ou perde a facção`); }
+    for (const d of [2, 4, 5, 7.5, 10, 26]) (media[d] ??= []).push([lum(soma(borda, d, NEUTRA)) / lum(soma(antes, d)), croma(soma(borda, d, NEUTRA)) / croma(soma(antes, d))]);
+  }
+  console.log(`${qualidade.padEnd(4)} luz e cor da borda sobre as de antes: ${Object.entries(media).map(([d, l]) => `${d} m ${[0, 1].map((i) => (l.reduce((s, x) => s + x[i], 0) / l.length).toFixed(2)).join(' e ')}`).join(' · ')}`);
 }
-for (const { frase } of falhas) console.log(`x ${frase}`);
-if (MUT) {
-  const mordeu = falhas.some((x) => x.id === MUTANTES[MUT].quebra);
-  console.log(mordeu ? `mutante ${MUT} reprovado por ${MUTANTES[MUT].quebra}` : `MUTANTE VIVO: ${MUT}`);
-  process.exit(mordeu ? 0 : 1);
-}
-console.log(falhas.length ? `RIM: ${falhas.length} falha(s); ajuste csRimK em public/js/characters.js` : 'RIM: verde');
+for (const frase of falhas) console.log(`x ${frase}`);
+console.log(falhas.length ? `RIM: ${falhas.length} falha(s); a borda mora em csRim, public/js/characters.js` : 'RIM: verde');
 process.exit(falhas.length ? 1 : 0);
