@@ -60,6 +60,19 @@ Contraste local (diferença média para o desfoque de 12 px, 0 a 255), mesma câ
 | Manga, SVD (780,640 a 900,820) | 3,1 | 4,4 |
 | Luva, Mosin (880,660 a 960,740) | 5,7 | 6,4 |
 
+Couro e tecido, mesma conta e mesma cena em `escadao` de manhã, 1536×1024. Só a luva muda:
+
+| Região (caixa em pixels) | Vinho | Sem dedos | Clara |
+|---|---|---|---|
+| Luva, revólver 38 (930,890 a 1130,1010) | 5,0 → 8,3 | 6,5 → 9,0 | 4,8 → 7,8 |
+| Luva, M4 (975,640 a 1080,740) | 14,7 → 17,2 | 16,4 → 19,2 | 17,8 → 19,8 |
+| Luva, AKM (960,660 a 1080,760) | 11,6 → 13,5 | 14,4 → 17,9 | 16,0 → 19,8 |
+| Manga, M4 (980,820 a 1110,1000) | 4,1 → 5,7 | 4,1 → 5,1 | 4,1 → 5,6 |
+| Manga, AKM (930,850 a 1080,1000) | 3,4 → 5,0 | 2,9 → 3,9 | 3,4 → 4,9 |
+
+Nas caixas da M4 e da AKM entra um pouco de arma e de chão, iguais nas duas fotos. Na luva
+clara o couro fica bege: ela era quase branca inteira.
+
 Régua: `npm run eval:vm-relevo-luva`. Ela confere material e shader em Node; não mede pixel.
 
 ## Luz da mão
