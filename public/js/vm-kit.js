@@ -1,7 +1,7 @@
 // Kit de materiais das armas da fábrica sem textura: grão, aspereza, quina gasta, quina arredondada
 // e sombra de contato. Tudo nasce da malha carregada, sem textura por arma. Régua: eval:vm-kit.
 import * as THREE from 'three';
-import { VM_KIT, VM_KIT_LEVE, VM_KIT_QUINA, VM_KIT_TINTA, VM_KIT_TIPOS } from './data/vmkit.js';
+import { VM_KIT, VM_KIT_LEVE, VM_KIT_LUZ, VM_KIT_QUINA, VM_KIT_TINTA, VM_KIT_TIPOS } from './data/vmkit.js';
 import { VM_DETALHE } from './data/vmdetalhe.js';
 import { modelar } from './vm-detalhe.js';
 import { assetUrl } from './data/asseturl.js';
@@ -222,10 +222,12 @@ uniform vec3 kitGasto;
 uniform vec3 kitGastoForma;
 uniform float kitDeitado;
 uniform vec3 kitQuina;
+uniform vec4 kitLuz;
 varying vec2 vKitUv;
 varying vec4 vKitBorda;
 varying vec3 vKitPos;
 varying vec3 vKitNormal;
+vec3 kitCor(vec3 c, float fica) { return mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, fica); }
 void main() {`;
 const FRAG_COR = `#include <map_fragment>
   vec2 kitUv = (kitDeitado > 0.5 ? vKitUv.yx : vKitUv) / kitForma.x;
@@ -271,9 +273,10 @@ const FRAG_NORMAL = `#include <normal_fragment_maps>
 #endif`;
 const FRAG_LUZ = `#include <aomap_fragment>
   reflectedLight.indirectDiffuse *= kitAO;
-  reflectedLight.indirectSpecular *= kitAO * kitAO;
   reflectedLight.directDiffuse *= mix(1.0, kitAO, 0.65);
-  reflectedLight.directSpecular *= mix(1.0, kitAO, 0.85);`;
+  float kitTopo = mix(kitLuz.y, kitLuz.z, smoothstep(0.1, 0.85, normal.y));
+  reflectedLight.indirectSpecular = kitCor(reflectedLight.indirectSpecular, kitLuz.x) * kitTopo * kitAO * kitAO;
+  reflectedLight.directSpecular = kitCor(reflectedLight.directSpecular, kitLuz.w) * mix(1.0, kitAO, 0.85);`;
 
 const troca = (texto, marca, novo) => {
   if (!texto.includes(marca)) throw new Error(`[vm-kit] trecho ausente no shader do three: ${marca}`);
@@ -292,7 +295,7 @@ export function materialDoKit(material, [tipo, cor], base, contato, leve = false
     Object.assign(shader.uniforms, {
       kitLadrilho: imagem, kitBase: { value: base }, ...(simples ? {} : { kitContato: { value: contato.tex }, kitMin: { value: contato.min }, kitTamanho: { value: contato.tamanho } }),
       kitForma: { value: new THREE.Vector4(t.ladrilho, t.relevo, t.varia[0], t.varia[1]) },
-      kitDeitado: { value: t.deitado ? 1 : 0 }, kitQuina: { value: new THREE.Vector3(...quina) }, kitGasto: { value: gasto }, kitGastoForma: { value: new THREE.Vector3(t.gasto[1], t.gasto[2], t.gasto[3]) },
+      kitDeitado: { value: t.deitado ? 1 : 0 }, kitQuina: { value: new THREE.Vector3(...quina) }, kitLuz: { value: new THREE.Vector4(...VM_KIT_LUZ) }, kitGasto: { value: gasto }, kitGastoForma: { value: new THREE.Vector3(t.gasto[1], t.gasto[2], t.gasto[3]) },
     });
     shader.vertexShader = troca(troca(shader.vertexShader, 'void main() {', VERT), '#include <begin_vertex>', VERT_CORPO);
     let f = troca(troca(shader.fragmentShader, 'void main() {', FRAG), '#include <map_fragment>', FRAG_COR);

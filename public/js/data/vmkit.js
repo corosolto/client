@@ -15,6 +15,10 @@ export const VM_KIT_TIPOS = Object.freeze({
 /* Quina: raio em que ela vira para a luz (mm), largura do gasto (mm) e quanto a mancha manda na largura. */
 export const VM_KIT_QUINA = Object.freeze([0.8, 0.6, 0]);
 
+/* Reflexo no kit: [cor que fica do céu, força na lateral, força no topo e na quina virada para cima, cor que
+   fica das luzes]. O céu do reflexo é azul e o aço liso devolvia essa cor inteira: DETALHE-1P.md. */
+export const VM_KIT_LUZ = Object.freeze([0.15, 0.9, 1.9, 0.4]);
+
 // Ladrilho da qualidade baixa.
 export const VM_KIT_LEVE = Object.freeze({
   'aco-fosfatizado': 'aco-fosfatizado-256',
@@ -54,23 +58,10 @@ const G3 = Object.freeze({
 });
 
 export const VM_KIT = Object.freeze({
-  m4: Object.freeze({
-    ...AR,   // clareada até a luminância mediana da prancha, como akm e mp5
-    'CoroSolto_Fbx Default Material 7': ['aluminio', 0x434241],
-    CoroSolto_finish_alu: ['aluminio', 0x3e3d3b],
-    CoroSolto_finish_dark: ['aco-fosfatizado', 0x383835],
-    CoroSolto_finish: ['aco-fosfatizado', 0x4a4846],
-    CoroSolto_polymer: ['polimero-granulado', 0x292826],
-  }),
+  m4: AR,
   md97: Object.freeze({ ...AR, CoroSolto_mag: ['aco-fosfatizado', 0x2b2a29] }),
   m400: Object.freeze({ ...AR, CoroSolto_mag: ['polimero-granulado', 0x232221] }),
-  akm: Object.freeze({
-    ...AK,
-    'CoroSolto_Fbx Default Material 6': ['aco-fosfatizado', 0x43423f],
-    CoroSolto_M_Finish: ['aco-fosfatizado', 0x3d3c39],
-    CoroSolto_M_Finish_Milled: ['aco-acetinado', 0x565550],
-    CoroSolto_M_Polymer_Furniture: ['madeira', 0x46301f],
-  }),
+  akm: Object.freeze({ ...AK, CoroSolto_M_Polymer_Furniture: ['madeira', 0x46301f] }),
   m92: AK,
   g3: Object.freeze({
     ...G3,   // a prancha da g3 é a única em aço cinza claro
@@ -81,14 +72,14 @@ export const VM_KIT = Object.freeze({
   }),
   g3sg1: G3,
   mp5: Object.freeze({
-    CoroSolto_finish: ['aco-fosfatizado', 0x3c3c39],
-    CoroSolto_finish_secondary: ['aco-acetinado', 0x55534e],
+    CoroSolto_finish: ['aco-fosfatizado', 0x2f2f2d],
+    CoroSolto_finish_secondary: ['aco-acetinado', 0x43413d],
     CoroSolto_finish_bright: ['aco-acetinado', 0x78746e],
     CoroSolto_polymer: ['polimero-granulado', 0x21201e],
   }),
   pistol: Object.freeze({
-    'CoroSolto_Fbx Default Material 1': ['aco-acetinado', 0x232831],
-    CoroSolto_finish_dark: ['aco-acetinado', 0x1d2229],
+    'CoroSolto_Fbx Default Material 1': ['aco-acetinado', 0x383736],
+    CoroSolto_finish_dark: ['aco-acetinado', 0x323232],
     CoroSolto_finish_barrel: ['aco-acetinado', 0x4e4b46],
     CoroSolto_polymer: ['polimero-granulado', 0x1f1e1d],
   }),
