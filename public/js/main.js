@@ -1982,7 +1982,7 @@ async function startGame(team, charId, enemyFaction, online = false) {
   /* RÉGUA:launch-watchdog fim */
   try {
     await _startGame(meuLancamento, team, charId, enemyFaction, online, introAbort);
-    window.__gameLaunch?.ready('partida');
+    window.__gameLaunch?.ready('partida', !lancamentoPerdeu(meuLancamento));
   } catch (e) {
     /* RÉGUA:launch-race queda início — extraído por `tools/eval/launch-race-check.mjs` */
     /* Só quem ainda é o lançamento corrente limpa a tela: o `catch` de uma abertura velha

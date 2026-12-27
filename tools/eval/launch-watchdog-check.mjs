@@ -41,6 +41,8 @@
           -> ANTIVACUIDADE da LW7: renovar não é desarmar
      LW9  entrada aceita pelo fallback da splash não cai no watchdog do boot;
           clique sem aceite continua chegando ao watchdog
+     LW10 a etapa que abre DEPOIS do teto tira a tela de falha; falha com causa e
+          lançamento abandonado continuam com ela na tela
 
    uso: node tools/eval/launch-watchdog-check.mjs [--mutante=<nome> [--espera-reprovar]]
      sovivo       predicado de partida volta a `state === 'live'` na ordem original -> LW2/LW4
@@ -49,6 +51,8 @@
      seminteracao remove a renovação por input do menu                        -> LW7
      semprevivo   o menu renova SEMPRE (rede-lenta incondicional)             -> LW8
      sementrada   entrada aceita continua até o watchdog                      -> LW9
+     telafica     a tela de falha não sai quando a etapa abre                  -> LW10
+     mascara      toda falha é tratada como teto estourado                     -> LW10
 
    Em TODAS as mutações, a cláusula antivacuidade correspondente tem que continuar
    VERDE: é ela que impede "consertar" o falso positivo desligando a detecção real.
@@ -135,6 +139,8 @@ function banco({ oculta = false, predicado = SRC_PRED, mutante = MUT } = {}) {
   const falhasVistas = [];
   const jogo = { state: 'boot', time: 0 };
   const estado = { oculto: oculta, lstat: { loaded: 0 }, ouvintes: [], elementos: {}, dataset: {} };
+  const classes = new Set(['hidden']);
+  estado.elementos['launch-error'] = { classList: { add: (c) => classes.add(c), remove: (c) => classes.delete(c), contains: (c) => classes.has(c) } };
 
   const sandbox = {
     console: { log() {}, warn() {}, error() {} },
@@ -152,7 +158,7 @@ function banco({ oculta = false, predicado = SRC_PRED, mutante = MUT } = {}) {
     },
     /* stubs do coletor: o que a régua mede é SE o fail acontece, não o que ele envia */
     reporta(kind, msg, source) { falhasVistas.push({ kind, msg, source }); return { fp: 'x', corpo: '{}' }; },
-    mostraFalha() {},
+    mostraFalha() { classes.delete('hidden'); },
     consoleErroNativo: null,
     relatorioFalha: null,
     migalha() {},
@@ -163,6 +169,12 @@ function banco({ oculta = false, predicado = SRC_PRED, mutante = MUT } = {}) {
 
   const ctx = vm.createContext(sandbox);
   let fonteLanc = SRC_LANC;
+  const troca = (fonte, de, para) => {
+    if (fonte.split(de).length !== 2) { console.error(`mutante ${mutante} não aplicou`); process.exit(2); }
+    return fonte.replace(de, para);
+  };
+  if (mutante === 'telafica') fonteLanc = troca(fonteLanc, "if (tela) tela.classList.add('hidden');", '');
+  if (mutante === 'mascara') fonteLanc = troca(fonteLanc, "source === 'launch-watchdog' ? etapa : null", 'etapa');
   if (mutante === 'semoculto') {
     /* MUTANTE: devolve o defeito (1) — o tique deixa de perguntar pela aba oculta. */
     fonteLanc = fonteLanc.replace(/if \(self\.ocultou[^\n]*\n/, '\n');
@@ -234,6 +246,9 @@ function banco({ oculta = false, predicado = SRC_PRED, mutante = MUT } = {}) {
     quadro(dt = 0.016) { jogo.time += dt; },
     estadoDoJogo(s) { jogo.state = s; },
     carrega(n) { estado.lstat.loaded += n; },
+    falhaDeVerdade() { sandbox.__gameLaunch.fail(new Error('peça quebrada'), 'main.js:startGame'); },
+    pronta(abriu) { sandbox.__gameLaunch.ready('partida', abriu); },
+    telaDeFalha: () => !classes.has('hidden'),
     avanca: corre,
     falhas: falhasVistas,
     ativo: () => sandbox.__gameLaunch.ativo,
@@ -358,13 +373,25 @@ function banco({ oculta = false, predicado = SRC_PRED, mutante = MUT } = {}) {
   else nok('LW8', 'no hub, menu parado sem input ainda falha (antivacuidade da LW7)', `${d}   esperado 1 com "tempo limite ao abrir menu"`);
 }
 
+/* LW10 — a partida abriu aos 142 s com a tela de falha por cima (27/12). */
+{
+  const abre = (antes, abriu) => { const b = banco(); b.arma(); b.estadoDoJogo(null); antes(b); const acesa = b.telaDeFalha(); b.pronta(abriu); return [acesa, b.telaDeFalha()]; };
+  const tarde = abre((b) => b.avanca(61_000), true);
+  const quebrada = abre((b) => b.falhaDeVerdade(), true);
+  const abandonada = abre((b) => b.avanca(61_000), false);
+  const depois = abre((b) => { b.avanca(61_000); b.falhaDeVerdade(); }, true);
+  const d = `[na falha, depois do ready] abriu tarde ${tarde}   falha com causa ${quebrada}   abandonada ${abandonada}   teto e depois causa ${depois}`;
+  const certa = String([tarde, quebrada, abandonada, depois]) === 'true,false,true,true,true,true,true,true';
+  (certa ? ok : nok)('LW10', 'a tela de falha sai quando a partida abre tarde, e só nesse caso', d);
+}
+
 console.log(`\n${linhas.join('\n\n')}\n`);
 if (MUT) console.log(`mutante aplicado: --mutante=${MUT}\n`);
 console.log(falhas.length === 0
-  ? 'PASSA (launch-watchdog-check) — 9/9 cláusulas'
+  ? 'PASSA (launch-watchdog-check) — 10/10 cláusulas'
   : `REPROVA (launch-watchdog-check) — ${falhas.join(', ')}`);
 if (ESPERA) {
-  const alvo = MUT === 'sementrada' ? 'LW9' : '';
+  const alvo = { sementrada: 'LW9', telafica: 'LW10', mascara: 'LW10' }[MUT] || '';
   const mordeu = alvo && falhas.length === 1 && falhas[0] === alvo;
   console.log(`${mordeu ? 'MORDE' : 'CEGO '} ${alvo || 'mutante sem alvo'} (${MUT || 'ausente'})`);
   process.exit(mordeu ? 0 : 1);
