@@ -1,5 +1,5 @@
 {
- "gerado": "2026-12-27T05:24:16.700Z",
+ "gerado": "2026-12-27T08:39:29.143Z",
  "protocolo": "node puro; DOM stubado + three vendorizado (mesmo protocolo de botsim.mjs/pickup-check.mjs); GLB lido por tp-mount-probe.mjs",
  "fontes": {
   "glb": 63,
@@ -393,11 +393,21 @@
     "aoMap": 0,
     "meshes": 249,
     "triangulos": 159688
+   },
+   {
+    "mapa": "invasao_morro",
+    "materiais": 6,
+    "map": 2,
+    "normalMap": 0,
+    "roughnessMap": 0,
+    "aoMap": 0,
+    "meshes": 47,
+    "triangulos": 27903
    }
   ],
   "total": {
-   "materiais": 2765,
-   "map": 1069,
+   "materiais": 2771,
+   "map": 1071,
    "normalMap": 231,
    "roughnessMap": 230,
    "aoMap": 0
@@ -3201,9 +3211,9 @@
     "convencaoSkinPai": 0,
     "convencaoSkinFilho": 16,
     "ossosInvertidos": [],
-    "raioSkinP50": 0.098,
+    "raioSkinP50": 0.097,
     "raioSkinP95": 0.193,
-    "desalinhamentoRMS": 0.1368,
+    "desalinhamentoRMS": 0.1381,
     "piorJunta": "LeftUpLeg",
     "piorDesalinhamento": 0.236,
     "antebraco": 0.23,
@@ -5806,7 +5816,7 @@
     "ossosInvertidos": [],
     "raioSkinP50": 0.088,
     "raioSkinP95": 0.166,
-    "desalinhamentoRMS": 0.1385,
+    "desalinhamentoRMS": 0.138,
     "piorJunta": "RightLeg",
     "piorDesalinhamento": 0.261,
     "antebraco": 0.25,
@@ -7181,9 +7191,9 @@
     "convencaoSkinPai": 0,
     "convencaoSkinFilho": 18,
     "ossosInvertidos": [],
-    "raioSkinP50": 0.097,
+    "raioSkinP50": 0.096,
     "raioSkinP95": 0.207,
-    "desalinhamentoRMS": 0.1454,
+    "desalinhamentoRMS": 0.1462,
     "piorJunta": "LeftLeg",
     "piorDesalinhamento": 0.206,
     "antebraco": 0.342,

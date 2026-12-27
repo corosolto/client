@@ -1,5 +1,5 @@
 {
- "gerado": "2026-12-27T05:24:16.700Z",
+ "gerado": "2026-12-27T08:39:29.143Z",
  "fonte": "tools/eval/char_probe.json (C3.faixaPorPose[0], o pé mais baixo do ciclo; bind = C3.porPose) — via tools/gen-foot-offsets.mjs",
  "nota": "offset em METROS somado ao Y do modelo enquanto o clipe está ativo. offset = -(pé mais baixo do ciclo).",
  "tolerancia": 0.01,
