@@ -41,7 +41,9 @@ Cada peça declara em `apoios` os pontos que precisam tocar parede, laje ou chã
 entra se `sondaDe` achar malha visível ali. A caixa do mapa não serve de prova: onde
 entra um GLB ela fica invisível, e costuma ser mais alta que a casa desenhada. Fio vai
 de pino a pino, de poste ou de braço preso na parede. A régua `npm run eval:kit_apoio`
-roda em todo mapa de `VESTIDOS`.
+roda em todo mapa de `VESTIDOS`. Poste, braço ou cruzeta da lista que não acha apoio
+reprova o mapa, com o nome dele em `semAncora`. Fio que uma parede corta conta à parte,
+em `cortados`, e não reprova.
 
 ## O que não pode mudar
 

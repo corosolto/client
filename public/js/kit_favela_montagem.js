@@ -37,15 +37,16 @@ export function montaPecas(mundo, { leve = false, semente = 812, nome = 'mapa', 
   const escorre = vaos.filter((v) => naParede(v, [[-v.larg / 2, v.y0 - 0.9], [v.larg / 2, v.y0 - 0.9]]));
 
   /* Fio: só existe entre dois pinos e só quando nenhuma parede corta a barriga dele no meio. */
-  let soltos = 0; const meio = (a, b, t, cai) => [0, 1, 2].map((q) => a[q] + (b[q] - a[q]) * t - (q === 1 ? cai * 4 * t * (1 - t) : 0));
+  let cortados = 0; const semAncora = [], ancoras = [], meio = (a, b, t, cai) => [0, 1, 2].map((q) => a[q] + (b[q] - a[q]) * t - (q === 1 ? cai * 4 * t * (1 - t) : 0));
   const passa = (a, b, cai) => { const p = [0, 0.25, 0.5, 0.75, 1].map((t) => meio(a, b, t, cai)); return p.slice(1).every((q, i) => S.livre(p[i], q, i && i < 3 ? 0.01 : 0.1)); };
   /* Braço de parede só é desenhado quando o primeiro fio chega nele. */
   const braco = (...a) => ({ pinos: F.suporte(...a, true), faz: () => F.suporte(...a) }), usa = (P) => { P.faz?.(); P.faz = null; };
-  const amarra = (A, B, n, cai) => { if (!A || !B || !passa(A.pinos[0], B.pinos[0], cai) || !passa(A.pinos.at(-1), B.pinos.at(-1), cai)) { soltos++; return; } usa(A); usa(B); fios.feixe(A.pinos, B.pinos, leve ? Math.ceil(n / 2) : n, cai); };
-  const pontos = {};
-  postes.forEach(([x, z, alto, trafo, de = 3], k) => { const y = S.cai(x, z, de, de + 3); if (y !== null) pontos[`p${k}`] = { pinos: F.poste(x, y, z, alto, trafo) }; });
-  prende.forEach(([x, y, z, dx, dz], k) => { const h = S.bate([x, y + 0.3, z], [dx, 0, dz], 6); if (h) pontos[`a${k}`] = braco(h[0], y, h[2], -dx, -dz, 0.2); });
-  for (const [a, b, n, cai] of liga) amarra(pontos[a], pontos[b], n, cai);
+  const amarra = (A, B, n, cai) => { if (!passa(A.pinos[0], B.pinos[0], cai) || !passa(A.pinos.at(-1), B.pinos.at(-1), cai)) { cortados++; return; } usa(A); usa(B); fios.feixe(A.pinos, B.pinos, leve ? Math.ceil(n / 2) : n, cai); };
+  /* Âncora sem apoio não some calada: o nome dela sai em `semAncora`, separado do fio que uma parede cortou. */
+  const pontos = {}, ancora = (nome, onde, ponto) => { if (ponto) { pontos[nome] = ponto; ancoras.push(onde); } else semAncora.push(nome); };
+  postes.forEach(([x, z, alto, trafo, de = 3], k) => { const y = S.cai(x, z, de, de + 3); ancora(`p${k}`, [x, z], y !== null && { pinos: F.poste(x, y, z, alto, trafo) }); });
+  prende.forEach(([x, y, z, dx, dz], k) => { const h = S.bate([x, y + 0.3, z], [dx, 0, dz], 6); ancora(`a${k}`, h && [h[0], h[2]], h && braco(h[0], y, h[2], -dx, -dz, 0.2)); });
+  for (const [a, b, n, cai] of liga) if (pontos[a] && pontos[b]) amarra(pontos[a], pontos[b], n, cai);
   for (const { a, b, queda } of ramais) fios.fio(a, b, queda, 0.007, 0.03);
 
   /* Frente de rua: um braço por prédio, todos na mesma linha, e o mesmo cabo passa por eles. O cano de esgoto desce ao lado. */
@@ -56,5 +57,5 @@ export function montaPecas(mundo, { leve = false, semente = 812, nome = 'mapa', 
     for (const y of alturasFrente) { let antes = null; for (const l of fila) { const h = y < l.y - 0.8 && S.bate([eixo, y + 0.3, l.z], [s, 0, 0], 1.4), p = h ? braco(h[0], y, h[2], -s, 0, Math.max(0.12, Math.abs(h[0] - eixo))) : null; if (antes && p) amarra(antes, p, 3, 0.28); antes = p; } }
   }
   const pecas = F.malha(`kf-pecas-${nome}`), fita = fios.malha(`kf-fios-${nome}`), agua = escorridos(escorre); for (const m of [pecas, fita, agua]) m.userData.kfEnfeite = true; mundo.root.add(pecas, fita, agua);
-  return { pecas, fita, lajes: lajes.length, vaos: vaos.length, soltos };
+  return { pecas, fita, lajes: lajes.length, vaos: vaos.length, cortados, semAncora, ancoras };
 }
