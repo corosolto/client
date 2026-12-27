@@ -1,7 +1,7 @@
 // Pega em 1ª pessoa das armas da fábrica: dedo do gatilho dentro do arco, apoio fora dos rasgos do
 // guarda-mão e mão fechada na granada. Só mexe nos clipes na memória. Régua: tools/eval/vm-mao-check.mjs.
 import * as THREE from 'three';
-import { APOIO, GRANADA, PONTA_ALEM, QUEDA } from './data/vmmao.js';
+import { APOIO, GRANADA, POLEGAR, PONTA_ALEM, QUEDA } from './data/vmmao.js';
 
 // Graus de distância da pose de repouso: até PLENO a correção vale inteira, de NULO em diante o clipe manda.
 const PLENO = 12, NULO = 40;
@@ -95,6 +95,8 @@ export function corrigirClipe(clip, idle, ajustes, guias) {
 }
 const corrigirTodos = (clips, ajustes, guias) => new Map([...clips].map(([k, c]) => [k, corrigirClipe(c, clips.get('idle'), ajustes, guias)]));
 
+const fatores = (tabela = {}) => Object.entries(tabela).map(([osso, q]) => ({ osso, q: new THREE.Quaternion().fromArray(q).normalize() }));
+
 /* Arma da fábrica: clipes corrigidos. Pacote incompleto (sem repouso, socket ou osso) passa como veio. */
 export function corrigirArma(scene, clips, weaponId) {
   const idle = clips.get('idle');
@@ -104,7 +106,9 @@ export function corrigirArma(scene, clips, weaponId) {
     const base = eixos(scene);
     if (!base) return clips;
     const dedo = dedoDoGatilho(scene, base, QUEDA[weaponId]), apoio = APOIO[weaponId] ? apoioNaArma(scene, base, APOIO[weaponId]) : [];
-    const com = dedo.length ? corrigirTodos(clips, dedo, DEDO) : clips;
+    const polegar = fatores(POLEGAR[weaponId]);
+    let com = dedo.length ? corrigirTodos(clips, dedo, DEDO) : clips;
+    if (polegar.length) com = corrigirTodos(com, polegar, polegar.map((a) => a.osso));
     return apoio.length ? corrigirTodos(com, apoio, BRACO) : com;
   } finally { levantar(); }
 }
@@ -117,8 +121,7 @@ export function corrigirGranada(utilityModels, clips) {
     if (!model || !clips.get('idle')) continue;
     model.position.fromArray(peca.p);
     model.quaternion.fromArray(peca.q).normalize();
-    const ajustes = Object.entries(dedos).map(([osso, q]) => ({ osso, q: new THREE.Quaternion().fromArray(q).normalize() }));
-    pegas[tipo] = corrigirTodos(clips, ajustes, Object.keys(dedos));
+    pegas[tipo] = corrigirTodos(clips, fatores(dedos), Object.keys(dedos));
   }
   return pegas;
 }

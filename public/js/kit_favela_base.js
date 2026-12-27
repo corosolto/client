@@ -90,18 +90,32 @@ export function medeCaixa(geo) {
   return geo;
 }
 
+/* `KF_COSTURA`: malha de muitas paredes em qualquer giro, medida por kit_favela_costura.js. Traz por vértice o lugar na face (kfFace), o metro
+   corrido da parede, o piso na frente dela e a sorte da casa (kfFio). */
 export const VERT_PARS = /* glsl */`
-attribute vec3 kfMeio; attribute vec3 kfLugar; varying vec4 vKfP; varying vec3 vKfL; varying vec3 vKfH; varying vec3 vKfN; varying vec3 vKfW;`;
+#ifdef KF_COSTURA
+attribute vec4 kfFace; attribute vec4 kfFio; varying vec4 vKfC;
+#else
+attribute vec3 kfMeio; attribute vec3 kfLugar;
+#endif
+varying vec4 vKfP; varying vec3 vKfL; varying vec3 vKfH; varying vec3 vKfN; varying vec3 vKfW;`;
 export const VERT = /* glsl */`
+#ifdef KF_COSTURA
+vKfP = vec4((modelMatrix * vec4(position, 1.0)).xyz, kfFio.z); vKfL = kfFace.xyx; vKfH = kfFace.zwz; vKfN = normal; vKfW = mat3(modelMatrix) * normal; vKfC = kfFio;
+#else
 { mat4 kfM = modelMatrix; vec3 kfE = vec3(1.0);
 #ifdef USE_INSTANCING
   kfM = modelMatrix * instanceMatrix; kfE = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
 #endif
   vKfP = vec4((kfM * vec4(position, 1.0)).xyz, fract(sin(dot(floor(kfM[3].xz * 10.0 + 0.5) * 0.1, vec2(12.9898, 78.233))) * 43758.5453));
-  vKfL = kfLugar * kfE; vKfH = kfMeio * kfE; vKfN = normal; vKfW = mat3(kfM) * (normal / kfE); }`;
+  vKfL = kfLugar * kfE; vKfH = kfMeio * kfE; vKfN = normal; vKfW = mat3(kfM) * (normal / kfE); }
+#endif`;
 
 export const FRAG_PARS = /* glsl */`
 varying vec4 vKfP; varying vec3 vKfL; varying vec3 vKfH; varying vec3 vKfN; varying vec3 vKfW;
+#ifdef KF_COSTURA
+varying vec4 vKfC;
+#endif
 uniform sampler2D kfRuido; uniform sampler2D kfPlanta; uniform vec4 kfQuadro;
 float kfAltura = 0.0; float kfAspero = 0.92; float kfLiso = 0.0;
 float kfSorte(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }

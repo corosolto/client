@@ -198,6 +198,8 @@ export const comMovimento = (Base, { MOVE2, MANTLE }) => class extends Base {
      célula porque a grade é grossa de propósito; a cota tem que BATER (dentro do degrau),
      senão um beco alcançável a 1 m de distância aprovaria a laje que está 3,5 m acima. */
   _mantleAlcancavel(x, z, y) {
+    /* A malha abaixo só vê o piso de cima; mapa com base sob laje diz ele mesmo o que é chão. */
+    if (this.world.mantleEm) return this.world.mantleEm(x, z, y);
     const M = this._mantleAlcance();
     const i0 = Math.round((x - M.minX) / M.G - 0.5), k0 = Math.round((z - M.minZ) / M.G - 0.5);
     for (let i = i0 - 1; i <= i0 + 1; i++) for (let k = k0 - 1; k <= k0 + 1; k++) {

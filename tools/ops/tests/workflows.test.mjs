@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,6 +12,15 @@ import { casa } from '../../../scripts/ci/gatilho.mjs';
 import { LIVESTOCK_CHECK_IDS, parseLivestockChecks } from '../../eval/sertao-livestock-runtime-check.mjs';
 
 const wf = (n) => readFileSync(fileURLToPath(new URL(`../../../.github/workflows/${n}`, import.meta.url)), 'utf8');
+
+/* 27/12/2026: o checkout ficou mudo até o teto do job (`decide` do #1855, `dco` do #1860). O actions/checkout só
+   repete quando o git devolve erro, e sem estas variáveis o git espera para sempre. */
+test('todo workflow de PR com checkout desiste de conexão muda em 60 s', () => {
+  const pasta = fileURLToPath(new URL('../../../.github/workflows/', import.meta.url));
+  const dePr = readdirSync(pasta).filter((n) => n.endsWith('.yml') && /^ {2}(pull_request(_target)?|merge_group):/m.test(wf(n)) && wf(n).includes('actions/checkout'));
+  assert.ok(dePr.length >= 12, `só ${dePr.length} workflows de PR encontrados`);
+  for (const n of dePr) assert.match(wf(n), /^env:\n {2}GIT_HTTP_LOW_SPEED_LIMIT: '1000'\n {2}GIT_HTTP_LOW_SPEED_TIME: '60'$/m, n);
+});
 
 test('ops-diag.yml: agendado e manual, navegador, artifact, issue em vermelho, fecha em verde, teto de tempo', () => {
   const s = wf('ops-diag.yml');
