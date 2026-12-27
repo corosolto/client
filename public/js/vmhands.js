@@ -61,10 +61,12 @@ const RELEVO_K = Object.freeze({
   cloth: Object.freeze({ base: 'T_Cloth01', ref: 0.095, ganho: 0.45, relevo: 1.1, trama: 260 }),
 });
 // [relevo da trama, sombra da oclusão na luz direta, aspereza do couro, aspereza do tecido] e a cor que o couro filtra.
-export const ACABAMENTO_DA_MAO = [0.3, 0.8, 0.6, 0.94];
-export const COURO_DA_MAO = [0.66, 0.52, 0.46];
+export const ACABAMENTO_DA_MAO = [0.3, 1, 0.6, 0.94];
+export const COURO_DA_MAO = [0.86, 0.79, 0.71];
+// Luz que couro e fresta tiram da média, devolvida: sem isso a mão sai mais escura (LUVA-1P.md).
+export const DEVOLVE_DA_MAO = 1.24;
 // Faixa canelada do dedo: [mips a mais no relevo, quanto do risco fica, força do brilho, quanto o brilho puxa a cor da luva].
-export const FAIXA_DE_COURO = [1.5, 0.4, 0.8, 0.5];
+export const FAIXA_DE_COURO = [1.5, 0.4, 0.85, 0.35];
 // Dedo exposto (SKIN de hand-rigs.mjs, em linear) não leva tricô nem costura.
 const PELE_LINEAR = 'vec3(0.474, 0.251, 0.138)';
 let relevoCompartilhado = null;
@@ -76,7 +78,7 @@ function aplicarRelevo(material, role, fingerless) {
   material.normalMap = relevoCompartilhado.get(`${def.base}_N`) || null;
   material.normalScale.setScalar(def.relevo);
   material.aoMap = relevoCompartilhado.get(`${def.base}_ORM`) || null;
-  material.aoMapIntensity = 1;
+  material.aoMapIntensity = 0.6;
   const semDedo = fingerless && role === 'glove';
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, { vmRelevo: { value: cor }, vmAcab: { value: new THREE.Vector4(...ACABAMENTO_DA_MAO) }, vmCouroCor: { value: new THREE.Vector3(...COURO_DA_MAO) }, vmFaixa: { value: new THREE.Vector4(...FAIXA_DE_COURO) } });
@@ -92,15 +94,15 @@ function aplicarRelevo(material, role, fingerless) {
   vec2 vmPonto = vMapUv * ${(def.trama * Math.PI * 2).toFixed(1)}, vmMiudo = fwidth(vMapUv) * ${def.trama.toFixed(1)};
   float vmTrama = (1.0 - smoothstep(0.2, 0.5, max(vmMiudo.x, vmMiudo.y))) * (1.0 - vmCouro) * vmTecido;
   float vmCostura = mix(1.0, clamp(pow((vmLuz + 0.01) / (vmBase + 0.01), 0.7), 0.7, 1.5), vmTecido);
-  diffuseColor.rgb *= vmCostura * (1.0 + 0.12 * vmTrama * sin(vmPonto.x) * sin(vmPonto.y));
+  diffuseColor.rgb *= vmCostura * mix(1.0, ${(role === 'glove' ? DEVOLVE_DA_MAO : 1).toFixed(2)}, vmTecido) * (1.0 + 0.12 * vmTrama * sin(vmPonto.x) * sin(vmPonto.y));
   diffuseColor.rgb *= mix(vec3(1.0), vmCouroCor, vmCouro);
   vmTom = diffuseColor.rgb;
-  vmTom /= max(max(vmTom.r, vmTom.g), max(vmTom.b, 0.001));
+  vmTom /= max(dot(vmTom, vec3(0.2126, 0.7152, 0.0722)), 0.001);
   vmTom = mix(vec3(1.0), vmTom, vmCouro * vmFaixa.w);
 #endif`).replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
   roughnessFactor = mix(roughnessFactor, mix(vmAcab.w, vmAcab.z, vmCouro), vmTecido);`).replace('#include <aomap_fragment>', `#include <aomap_fragment>
 #ifdef USE_AOMAP
-  float vmFresta = mix(1.0, ambientOcclusion * ambientOcclusion, vmAcab.y * vmTecido);
+  float vmFresta = mix(1.0, min(1.0, ambientOcclusion * ambientOcclusion / 0.8), vmAcab.y * vmTecido);
   reflectedLight.directDiffuse *= vmFresta;
   float vmBrilho = mix(1.0, vmFaixa.z, vmCouro);
   reflectedLight.directSpecular *= vmFresta * vmBrilho;
