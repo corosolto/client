@@ -7,7 +7,7 @@
   "sourceHashes": {
     "urbanCatalog": "47baca9a13940c67e51826031ff87742bd49f763aa62ee14985ff48193118743",
     "mintBatch": "061c6af4061e62540d7ec2ab072d609dea2fe24e9f9facc5696607390750b8eb",
-    "bodyCensus": "d32e45d835a31a76c95fd5a22ba7b169620120fcd52d593ec7054b1eaaa468d3",
+    "bodyCensus": "3dc651f3b2bbb795a7bdca89489572ba7a8606a227a4eef3ec4c7d041eaa374c",
     "rigidFactory": "a6d654d010bae8c629180a3e0d0c9b78eba0fc4abed4435f6be9f78d339938a5",
     "apparelFactory": "977b821a945c7207de44285b060c4fc1276d52c3a4f681b8bb092fe95a036df2",
     "eyewearManifest": "9d28f8f7e84e0b9bacc1dffabb71b5adc213601853e7ec5167cf39a223fecc32",
@@ -11666,7 +11666,7 @@
             "LeftUpperArm": "LeftArm",
             "RightUpperArm": "RightArm"
           },
-          "bodySha256": "20c51da270d4a3da8a57a7f347116bbe9632b9f051000c1adafea8cad8af008b",
+          "bodySha256": "c304804d84098b684df97729295ec9b54a66f7eaff54c7c54a77bd31540cf1be",
           "adapterId": null,
           "adapterReason": null,
           "normalizeReadWeights": false
@@ -11692,7 +11692,7 @@
             "LeftUpperArm": "LeftArm",
             "RightUpperArm": "RightArm"
           },
-          "bodySha256": "20c51da270d4a3da8a57a7f347116bbe9632b9f051000c1adafea8cad8af008b",
+          "bodySha256": "c304804d84098b684df97729295ec9b54a66f7eaff54c7c54a77bd31540cf1be",
           "adapterId": null,
           "adapterReason": null,
           "normalizeReadWeights": false
@@ -11716,7 +11716,7 @@
             "LeftLowerLeg": "LeftLeg",
             "RightLowerLeg": "RightLeg"
           },
-          "bodySha256": "20c51da270d4a3da8a57a7f347116bbe9632b9f051000c1adafea8cad8af008b",
+          "bodySha256": "c304804d84098b684df97729295ec9b54a66f7eaff54c7c54a77bd31540cf1be",
           "adapterId": null,
           "adapterReason": null,
           "normalizeReadWeights": false
@@ -11742,7 +11742,7 @@
             "LeftFoot": "LeftFoot",
             "RightFoot": "RightFoot"
           },
-          "bodySha256": "20c51da270d4a3da8a57a7f347116bbe9632b9f051000c1adafea8cad8af008b",
+          "bodySha256": "c304804d84098b684df97729295ec9b54a66f7eaff54c7c54a77bd31540cf1be",
           "adapterId": null,
           "adapterReason": null,
           "normalizeReadWeights": false
@@ -11762,7 +11762,7 @@
           "resolvedBones": {
             "Spine02": "Spine02"
           },
-          "bodySha256": "20c51da270d4a3da8a57a7f347116bbe9632b9f051000c1adafea8cad8af008b",
+          "bodySha256": "c304804d84098b684df97729295ec9b54a66f7eaff54c7c54a77bd31540cf1be",
           "adapterId": null,
           "adapterReason": null,
           "normalizeReadWeights": false
@@ -11782,7 +11782,7 @@
           "resolvedBones": {
             "Spine02": "Spine02"
           },
-          "bodySha256": "20c51da270d4a3da8a57a7f347116bbe9632b9f051000c1adafea8cad8af008b",
+          "bodySha256": "c304804d84098b684df97729295ec9b54a66f7eaff54c7c54a77bd31540cf1be",
           "adapterId": null,
           "adapterReason": null,
           "normalizeReadWeights": false
@@ -11833,7 +11833,7 @@
         "certified": false
       },
       "path": "public/models/characters/mandrake.glb",
-      "bodySha256": "20c51da270d4a3da8a57a7f347116bbe9632b9f051000c1adafea8cad8af008b",
+      "bodySha256": "c304804d84098b684df97729295ec9b54a66f7eaff54c7c54a77bd31540cf1be",
       "censusStatus": "unknown",
       "evidence": {
         "sheet": "bodies-02.png",
