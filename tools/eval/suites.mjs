@@ -51,6 +51,7 @@ eval:portelongas
 eval:bracocolete
 eval:vm-luz-mao
 eval:vm-mao
+eval:audiotakes
 eval:porteelenco
 eval:ci-sem-dono
 eval:mutantes-do-diff

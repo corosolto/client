@@ -310,6 +310,7 @@
     "eval:audioenvelope": "node tools/eval/audio-envelope-check.mjs",
     "eval:audioproc": "node tools/eval/audio-proveniencia-check.mjs",
     "eval:audiocapacidade": "node tools/eval/audio-capacidade-check.mjs",
+    "eval:audiotakes": "node --test tests/som-tiro-depois.test.mjs",
     "eval:audiofablocal": "node tools/eval/audio-fab-local-check.mjs",
     "eval:audioeventos": "node tools/eval/audio-eventos-check.mjs",
     "eval:audiounlock": "node tools/eval/audio-unlock-check.mjs && for m in sem-destrave gesto-vazio; do node tools/eval/audio-unlock-check.mjs --mutante=$m >/dev/null 2>&1; [ $? -eq 1 ] || exit 1; done",

@@ -694,11 +694,18 @@ export class Sfx {
     const query = new URLSearchParams(location.search);
     const packId = query.has('gunpack') ? query.get('gunpack') : this.pack?.defaultWeaponPack;
     const fallbackWeapons = this.pack?.weaponPacks?.[packId]?.fallbackWeapons || [];
-    /* Armas que o pack ativo não cobre podem aparecer depois do preload inicial
-       (pickup/troca). Aquecê-las aqui evita que o primeiro uso caia no synth genérico. */
-    const requestedWeapons = [...new Set([...weapons, ...fallbackWeapons])];
-    const urls = [...new Set(requestedWeapons.flatMap((weapon) => this._weaponPool(weapon)))];
-    await Promise.all(urls.map((url) => this._loadShotSample(url)));
+    // Um take por arma segura a abertura; o resto chega depois do 1º tiro (_completarTakes).
+    // As de fora do pack ativo entram junto: podem ser pegas a qualquer hora (ESP1h).
+    const daPartida = [...new Set([...weapons, ...fallbackWeapons])].map((weapon) => this._weaponPool(weapon));
+    const outras = Object.keys(this.pack?.weaponPacks?.[packId]?.weapons || {}).map((weapon) => this._weaponPool(weapon)[0]);
+    this._takesDepois = [...new Set([...daPartida.flatMap((pool) => pool.slice(1)), ...outras])].filter(Boolean);
+    await Promise.all([...new Set(daPartida.map(([url]) => url))].filter(Boolean).map((url) => this._loadShotSample(url)));
+  }
+  async _completarTakes() {
+    const fila = this._takesDepois;
+    if (!fila?.length) return;
+    this._takesDepois = null;
+    for (const url of fila) await this._loadShotSample(url);
   }
   _weaponPack(weapon) {
     const query = new URLSearchParams(location.search);
@@ -730,7 +737,8 @@ export class Sfx {
       const index = Number.isFinite(requested) ? Math.max(1, Math.min(pool.length, requested)) - 1 : 0;
       return pool[index];
     }
-    return this._pick(pool);
+    const prontos = pool.filter((url) => this._shotBuf?.get(url));
+    return this._pick(prontos.length ? prontos : pool);
   }
   _shotSample(url, weapon, dist, vol, pan, propDelay, neutral = this.pack?.weaponSamplesAuthentic === true) {
     this.ensure();
@@ -778,6 +786,7 @@ export class Sfx {
       g.connect(pz); pz.connect(this.master);
     } else g.connect(this.master);
     src.start(t); src.stop(t + buf.duration / signature.rate + 0.05);
+    void this._completarTakes();
     return true;
   }
   /* Eventos posicionais curtos (morte/explosão) usam o mesmo contrato espacial
