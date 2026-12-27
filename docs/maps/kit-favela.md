@@ -49,6 +49,13 @@ roda em todo mapa de `VESTIDOS`. Poste, braço ou cruzeta da lista que não acha
 reprova o mapa, com o nome dele em `semAncora`. Fio que uma parede corta conta à parte,
 em `cortados`, e não reprova.
 
+## Reboco caído
+
+A beira do buraco sai de ruído largo (`QUEDA`, em `kit_favela_paredes.js`): grão fino
+ali vira papel rasgado. A grossura da placa vem de uma segunda leitura do mesmo campo,
+que sombreia o beiço de cima e clareia o de baixo; a derivada do pixel daria serrilha.
+A régua é `npm run eval:kit_reboco`.
+
 ## O que não pode mudar
 
 Colisão, rota, cobertura, bandeira, nascimento e arma no chão. As réguas são
