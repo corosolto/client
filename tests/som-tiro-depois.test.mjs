@@ -38,16 +38,34 @@ async function abertura(Classe) {
 
 test('a abertura espera um take por arma da partida e nunca sorteia o que falta', async () => {
   await abertura(Sfx);
-  await assert.rejects(abertura(await mutante('daPartida.map(([url]) => url)', 'daPartida.flat()')));
-  await assert.rejects(abertura(await mutante('prontos.length ? prontos : pool', 'pool')));
-  await assert.rejects(abertura(await mutante('...daPartida.flatMap((pool) => pool.slice(1)), ', '')));
+  await assert.rejects(abertura(await mutante('daPartida.map(([url]) => url)', 'daPartida.flat()')), assert.AssertionError);
+  await assert.rejects(abertura(await mutante('prontos.length ? prontos : pool', 'pool')), assert.AssertionError);
+  await assert.rejects(abertura(await mutante('...daPartida.flatMap((pool) => pool.slice(1)), ', '')), assert.AssertionError);
 });
 
-test('o primeiro tiro que toca dispara o resto dos takes, uma vez só', () => {
-  const corpo = original.slice(original.indexOf('  _shotSample(url'), original.indexOf('  _eventSample(url'));
-  assert.ok(corpo.indexOf('src.start(t)') < corpo.indexOf('void this._completarTakes()'));
-  const { sfx } = mesa(Sfx);
-  sfx._takesDepois = ['/audio/x'];
-  void sfx._completarTakes();
-  assert.equal(sfx._takesDepois, null);
+async function primeiroTiro(Classe) {
+  const { sfx, pedidos } = mesa(Classe);
+  const no = () => ({ connect() {}, start() { sfx.tocou = pedidos.length; }, stop() {}, gain: {}, pan: {}, playbackRate: {}, frequency: {} });
+  Object.assign(sfx, { duck() {}, master: {}, ctx: { currentTime: 0, createBufferSource: no, createGain: no, createBiquadFilter: no, createStereoPanner: no } });
+  await sfx.preloadWeaponSamples(['pistol', 'ak']);
+  const naAbertura = pedidos.length;
+  assert.equal(sfx._shotSample('/audio/ak-3', 'ak', 0, 1, 0, 0), false, 'take que não chegou não toca');
+  await new Promise(setImmediate);
+  assert.equal(pedidos.length, naAbertura + 1, 'tiro que não tocou puxou a fila inteira');
+  assert.equal(sfx._shotSample(sfx._weaponSample('pistol'), 'pistol', 0, 1, 0, 0), true);
+  await new Promise(setImmediate);
+  assert.equal(sfx.tocou, naAbertura + 1, 'a fila largou antes de o tiro tocar');
+  assert.deepEqual(new Set(pedidos), new Set([...pool('pistol'), ...pool('ak'), ...pool('uzi'), '/audio/awp-1']));
+  const total = pedidos.length;
+  sfx._shotSample('/audio/ak-1', 'ak', 0, 1, 0, 0);
+  await new Promise(setImmediate);
+  assert.equal(pedidos.length, total, 'o segundo tiro baixou de novo');
+}
+
+test('o primeiro tiro que toca dispara o resto dos takes, uma vez só', async () => {
+  await primeiroTiro(Sfx);
+  const chama = '    void this._completarTakes();\n';
+  await assert.rejects(primeiroTiro(await mutante(chama, '')), assert.AssertionError);
+  const antes = "    const cls = Sfx.GUN_CLASS[weapon] || 'rifle';\n    const signature = neutral";
+  await assert.rejects(primeiroTiro(await mutante(antes, chama + antes)), assert.AssertionError);
 });
