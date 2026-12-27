@@ -25,6 +25,11 @@ concurrency:
   group: pr-fast-${{ github.event.pull_request.number || github.event.merge_group.head_ref || github.sha }}
   cancel-in-progress: true
 
+# Conexão muda com o GitHub: o git desiste em 60 s e o checkout tenta de novo, em vez de prender o job.
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: '1000'
+  GIT_HTTP_LOW_SPEED_TIME: '60'
+
 jobs:
   # Instalação e build acontecem uma vez por run; os jobs abaixo recebem o resultado.
   # node_modules: cache pela hash do package-lock.json (Node 22 fixo), gravado logo depois
