@@ -1,7 +1,7 @@
-// Praça e Penitenciária declaram dependências completas; o restante usa o pool legado.
+// Praça, Penitenciária e Escadão declaram dependências completas; o restante usa o pool legado.
 // O pool vive no mapPropIds() real (mapprops.js), delegado por menuProps() no main.js.
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
@@ -35,6 +35,8 @@ if (process.argv.includes('--mutantes')) {
     ['todos-explicitos', 'deps: mapas não auditados preservam pool e props locais'],
     ['sem-praca', 'deps: Praça carrega somente seus props declarados'],
     ['sem-penitenciaria-props', 'deps: Penitenciária dispensa o pool comum'],
+    ['escadao-pool', 'deps: Escadão carrega somente os props que coloca'],
+    ['escadao-prop-esquecido', 'deps: Escadão carrega somente os props que coloca'],
     ['sem-penitenciaria-inventario', 'inventário: acabamento da Penitenciária é referenciado'],
     ['menu-carrega-adiado', 'deps: Praça carrega somente seus props declarados'],
     ['sem-props-mapa', 'preload: dependências do mapa chegam ao carregador real'],
@@ -72,6 +74,13 @@ assert(begin >= 0 && end > begin && gotoBegin > end && gotoEnd > gotoBegin, 'fro
 if (mutation === 'sem-penitenciaria-props') {
   assert.equal(PENITENCIARIA.propsComplete, true);
   delete PENITENCIARIA.propsComplete;
+  console.log(`Mutação aplicada: ${mutation}`);
+} else if (mutation === 'escadao-pool') {
+  delete MAPS.escadao.propsComplete;
+  console.log(`Mutação aplicada: ${mutation}`);
+} else if (mutation === 'escadao-prop-esquecido') {
+  const index = MAPS.escadao.props.indexOf('stall'); assert(index >= 0);
+  MAPS.escadao.props.splice(index, 1);
   console.log(`Mutação aplicada: ${mutation}`);
 } else if (mutation === 'sem-penitenciaria-inventario') {
   const index = inventory.referenced.indexOf(PENITENCIARIA_GLB);
@@ -131,6 +140,14 @@ await check('deps: Penitenciária dispensa o pool comum', () => {
   sameIds(mapPropIds(PENITENCIARIA), []);
   sameIds(vm.runInContext('menuProps(map)', context), []);
 });
+await check('deps: Escadão carrega somente os props que coloca', () => {
+  const pasta = new URL('../../public/js/', import.meta.url);
+  const fontes = readdirSync(pasta).filter(nome => /^map_escadao.*\.js$/.test(nome)).map(nome => readFileSync(new URL(nome, pasta), 'utf8')).join('\n');
+  const usados = COMMON_MAP_PROPS.filter(id => new RegExp(`['"\`]${id}['"\`]`).test(fontes));
+  assert(usados.length > 0, 'a leitura das fontes não achou prop nenhum');
+  assert.deepEqual(usados.filter(id => !MAPS.escadao.props.includes(id)), [], 'prop usado no mapa e fora da lista sumiria da partida');
+  sameIds(mapPropIds(MAPS.escadao), MAPS.escadao.props);
+});
 await check('inventário: acabamento da Penitenciária é referenciado', () => {
   assert(inventory.referenced.includes(PENITENCIARIA_GLB), 'GLB deve constar em referenced');
   assert(!Object.hasOwn(inventory.unreferenced, PENITENCIARIA_GLB), 'GLB em uso não é órfão');
@@ -138,7 +155,7 @@ await check('inventário: acabamento da Penitenciária é referenciado', () => {
 });
 await check('deps: mapas não auditados preservam pool e props locais', () => {
   const { context } = fixture();
-  for (const map of [...Object.values(MAPS).filter(map => map !== MAPS.praca_poderes && map !== PENITENCIARIA), {}, { props: null }, { props: [] }]) {
+  for (const map of [...Object.values(MAPS).filter(map => !map.propsComplete), {}, { props: null }, { props: [] }]) {
     const expected = [...COMMON_MAP_PROPS, ...(map.props || [])];
     context.map = map; sameIds(vm.runInContext('menuProps(map)', context), expected);
   }
