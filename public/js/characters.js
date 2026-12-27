@@ -92,7 +92,7 @@ export const CHAR_FX = {
   ambChroma: _cqp.get('charambchroma') !== '0',        // fill do piso herda a crominância do ambiente (0 = branco)
   albLod:   _cnum('charalblod', 7),                    // mip do nível regional (7 = bloco de 128 texels)
   sat:      _cnum('charsat', 1.32),                    // ganho de croma do albedo (+cor original dos moldes)
-  rimNear: _cnum('rimnear', 0.18),                     // rim no começo da distância de combate (10 m)
+  rimNear: _cnum('rimnear', 0.18),                     // rim a queima-roupa: discreto, não vira fantasma
   // Mantém o contorno explícito a 40 m no corredor quente medido por C18.
   rimFar:  _cnum('rimfar', 0.82),                      // rim a 34 m+: é longe que o inimigo some no fundo
   rimPow:  _cnum('rimpow', 1.7),                       // expoente da banda LARGA (dá área pro ΔL* médio subir)
@@ -140,10 +140,6 @@ uniform float csRimNear;
 uniform float csRimFar;
 uniform float csRimPow;
 uniform float csRimEdge;
-// De perto o rim lava preto, cabelo e pele: apaga até 3 m e volta inteiro em 10 m, onde começa o C18.
-float csRimK(float d) {
-	return smoothstep(3.0, 10.0, d) * mix(csRimNear, csRimFar, smoothstep(4.0, 34.0, d));
-}
 uniform float csFloorIrr;
 uniform float csFloorFar;
 uniform float csCeilIrr;
@@ -154,6 +150,17 @@ uniform float csSss;
 float csMaxC;
 float csSkinM;
 const vec3 CS_LUMA = vec3(0.2126, 0.7152, 0.0722);
+vec3 csCor = vec3(1.0);
+float csTex = 1.0;
+// Perto a borda tem a cor da luz do lugar (csCor) e segue a textura (csTex); de 5 a 10 m vira a da facção.
+vec3 csRim(float csF, float csNV, float csD, float csBanda) {
+	float csPerto = 1.0 - smoothstep(5.0, 10.0, csD);
+	float csL = dot(csRimColor, CS_LUMA);
+	vec3 csAqui = mix(vec3(1.0), csCor, 0.6) * csL;
+	vec3 csLonge = mix(csRimColor, vec3(csL), 0.35) * 1.04;
+	float csFaixa = mix(csF, csBanda * (1.0 - csNV) * (1.0 - csNV) * csTex, csPerto);
+	return mix(csLonge, csAqui, csPerto) * (csFaixa * mix(csRimNear, csRimFar, smoothstep(4.0, 34.0, csD)));
+}
 `;
 
 // ── shader: ALBEDO. Injetado logo após <map_fragment> (o atlas já foi amostrado).
@@ -177,6 +184,7 @@ const CS_ALBEDO = `
 		// razão entre texels — o contraste interno — passa intacta. Ver C10.
 		float csMx = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b));
 		CS_ALB_LEVEL
+		csTex = clamp(max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)) / max(csMx, 1e-3), 0.8, 1.25);
 		diffuseColor.rgb *= max(1.0, csAlbMin / max(csMx, 1e-4));
 	}
 `;
@@ -217,6 +225,7 @@ const CS_AMB = `
 		   ter crominância confiável (aí voltar ao branco é o certo, não o contrário). */
 		CS_AMB_FILL
 		irradiance += csFill * csAdd;
+		csCor = (irradiance + iblIrradiance) / max(csAL + csAdd, 1e-4);
 		// Teto: um céu HDR muito claro não pode estourar o personagem (a outra metade do
 		// clamp da Riot — "nem escuro demais, nem claro demais em nenhum canto do mapa").
 		float csTot = csAL + csAdd;
@@ -279,8 +288,7 @@ const CS_CLARITY = `
 		vec3  csUp  = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 		float csUpW = mix(0.45, 1.55, clamp(dot(normal, csUp) * 0.5 + 0.5, 0.0, 1.0));
 		// Cresce com a distância (Riot: agente longe é clareado e ganha mais fresnel).
-		float csK   = csRimK(csDist);
-		outgoingLight += csRimColor * (csF * csUpW * csK);
+		outgoingLight += csRim(csF, csNV, csDist, 2.40) * csUpW;
 `;
 // Variante de quality low: uma banda só (corta um pow por fragmento). O contorno
 // fica mais mole, mas o mecanismo continua existindo.
@@ -292,8 +300,7 @@ const CS_CLARITY_LOW = `
 		float csF   = pow(1.0 - csNV, csRimPow);
 		vec3  csUp  = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 		float csUpW = mix(0.45, 1.55, clamp(dot(normal, csUp) * 0.5 + 0.5, 0.0, 1.0));
-		float csK   = csRimK(csDist);
-		outgoingLight += csRimColor * (csF * csUpW * csK);
+		outgoingLight += csRim(csF, csNV, csDist, 1.60) * csUpW;
 `;
 // Fechamento + subsurface falso. Separado porque em quality low o SSS é CORTADO do
 // shader (não só zerado): instrução que não existe é instrução que não custa.
