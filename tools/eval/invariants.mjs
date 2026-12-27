@@ -1489,8 +1489,8 @@ bloco('vm', ['AUD1I'], async () => {
   let audit = null;
   try { audit = JSON.parse(String(r.stdout ?? r.erro?.stdout)); } catch { /* fica vermelho abaixo */ }
   const ruins = [...(audit?.checks || []).filter((c) => !c.ok), ...(audit?.mutations || []).filter((m) => !m.detected)].map((c) => c.name);
-  put('AUD1I', 'peças pequenas da arma em 1P: até 2 mil triângulos, encostadas na chapa, sem textura nova', audit?.ok === true && !r.erro,
-    ruins.join(' | ') || (audit ? 'censo dos GLB servidos, malha, consumidor e quina conferem, com os mutantes' : 'execução da modelagem falhou'));
+  put('AUD1I', 'peças pequenas da arma em 1P: até 2 mil triângulos, encostadas na chapa, sem textura nova', audit?.ok === true && audit.mutations?.length > 0 && !r.erro,
+    ruins.join(' | ') || (audit ? !audit.mutations?.length ? 'rodou sem mutantes' : 'censo dos GLB servidos, malha, consumidor e quina conferem, com os mutantes' : 'execução da modelagem falhou'));
 }, { sims: ['vm-detalhe'] });
 
 /* ── 2d. VM17 — O ADS ZERA O PITCH/YAW PRÓPRIOS DA ARMA ────────────────────────
