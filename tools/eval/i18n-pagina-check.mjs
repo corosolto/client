@@ -4,6 +4,7 @@
    placeholder/title/aria-label) e cobra entrada no DICT de i18n.js.
    Uso: node tools/eval/i18n-pagina-check.mjs [--self-test | --mutante=<nome>] */
 import { readFileSync, readdirSync } from 'node:fs';
+import { paginaDoJogo } from './lib/pagina-do-jogo.mjs';
 
 const RAIZ = new URL('../../', import.meta.url);
 const le = (p) => readFileSync(new URL(p, RAIZ), 'utf8');
@@ -25,7 +26,7 @@ const MUTANTES = {
 function troca(texto, de, para) { const novo = texto.replace(de, para); if (novo === texto) throw new Error(`mutante não aplicou: ${de}`); return novo; }
 
 const arquivos = (dir) => readdirSync(new URL(dir, RAIZ), { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? arquivos(`${dir}${f.name}/`) : f.name.endsWith('.js') ? [`${dir}${f.name}`] : []));
-const entrada = () => ({ i18n: le('public/js/i18n.js'), pagina: le('src/pages/index.astro'), codigo: arquivos('public/js/').map((f) => [f, le(f)]) });
+const entrada = () => ({ i18n: le('public/js/i18n.js'), pagina: paginaDoJogo(), codigo: arquivos('public/js/').map((f) => [f, le(f)]) });
 
 async function dicionario(fonte) {
   const de = fonte.indexOf('const DICT = {'), ate = fonte.indexOf('export const tr =');
