@@ -7,7 +7,7 @@ import { PARS_VAO, VAOS } from './kit_favela_aberturas.js';
 import { PARS_PISO, PISO } from './kit_favela_piso.js';
 import { PARS_OBJETO, OBJETO } from './kit_favela_objeto.js';
 
-export const MATERIA = Object.freeze({ reboco: 0, bloco: 1, concreto: 2, liso: 3, janela: 4, porta: 5, telha: 6, asfalto: 7, cimento: 8, degrau: 9, faixa: 10, quadra: 11, lata: 12, vidro: 13, madeira: 14, roda: 17 });
+export const MATERIA = Object.freeze({ reboco: 0, bloco: 1, concreto: 2, liso: 3, janela: 4, porta: 5, telha: 6, asfalto: 7, cimento: 8, degrau: 9, faixa: 10, quadra: 11, lata: 12, vidro: 13, madeira: 14, mural: 15, roda: 17 });
 const CHEIO = 0.345;   // clareza do concreto que o kit desenha com tom 1
 
 /* A trinca do kit é uma textura de 4,1 m que se repete e faz voltas. A parede da costura usa a placa sorteada do piso, com a sorte da casa. */
@@ -29,7 +29,8 @@ export function costuraDoKit({ planta, gasto = 1, chuva = 1, trinca = 1, grade =
   else if (kfMateria > 11.5) {
     if (kfMateria < 12.5) ${OBJETO.lata}
     else if (kfMateria < 13.5) ${OBJETO.vidro}
-    else ${OBJETO.madeira}
+    else if (kfMateria < 14.5) ${OBJETO.madeira}
+    else { ${OBJETO.mural} ${TEMPO} }
   } else if (kfMateria > 6.5) {
     if (kfMateria < 7.5) ${PISO.asfalto}
     else if (kfMateria < 8.5) ${PISO.cimento}

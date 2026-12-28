@@ -1,4 +1,4 @@
-/* Kit favela, objetos da costura: lataria velha, vidro de veículo e tábua, na mesma malha das paredes.
+/* Kit favela, objetos da costura: lataria velha, vidro de veículo, tábua e muro pintado, na mesma malha das paredes.
    A cor do vértice é a tinta. Tudo aqui é opaco: quem se esconde atrás de um vidro continua escondido. */
 export const PARS_OBJETO = /* glsl */`
 #define KF_DEITA (abs(vKfN.y) > 0.6)
@@ -40,11 +40,27 @@ vec3 kfTabua(const in KfFace f, vec3 tinta) {
   float veio = texture2D(kfRuido, vec2(p.x / 5.0 + 0.37 * id + vKfP.w, p.y / 0.31)).r, junta = larga * (1.0 - smoothstep(0.003, 0.006 + px, abs(fract(t + 0.5) - 0.5) * 0.14));
   tinta *= mix(0.50, 1.35, veio) * mix(0.82, 1.14, kfSorte(vec2(id, vKfP.w * 31.0))) * mix(0.85, 1.08, f.miuda.r); kfAspero = 0.86; kfAltura = 0.001 * veio - 0.004 * junta;
   return mix(tinta, tinta * 0.22, junta) * mix(0.70, 1.0, smoothstep(0.0, 0.25, f.pe));
+}
+/* Muro pintado: raios, ondas e bolas de cores chapadas, sorteados por painel de 3 metros, sem letra nem figura. */
+vec3 kfMural(const in KfFace f, vec3 fundo) {
+  vec2 p = f.l + f.h; p += 0.03 * (f.miuda.ra - 0.5); float px = fwidth(p.x) + fwidth(p.y); vec3 c = fundo, laranja = vec3(0.46, 0.125, 0.030), agua = vec3(0.045, 0.245, 0.215), areia = vec3(0.50, 0.385, 0.20), rosa = vec3(0.30, 0.050, 0.090), lilas = vec3(0.155, 0.065, 0.235);
+  for (int k = -1; k <= 1; k++) {
+    float id = floor(p.x / 3.0) + float(k); vec2 q = p - vec2(id * 3.0 + 1.5, 0.0); vec4 s = vec4(kfSorte(vec2(id, 1.0)), kfSorte(vec2(id, 2.0)), kfSorte(vec2(id, 3.0)), kfSorte(vec2(id, 4.0)));
+    float a = mix(-0.9, 0.9, s.x), raio = q.x * cos(a) - (q.y - 1.3) * sin(a), corte = q.x * sin(a) + (q.y - 1.3) * cos(a);
+    float faixa = kfFaixa(abs(raio) - 0.34, px) * kfFaixa(abs(corte) - 1.9, px); c = mix(c, s.y < 0.5 ? laranja : lilas, faixa);
+    c = mix(c, areia, kfFaixa(abs(raio - 0.48) - 0.09, px) * kfFaixa(abs(corte) - 1.5, px));
+    vec2 t = q - vec2(0.9 * (s.z - 0.5), 0.35 + 0.9 * s.w); c = mix(c, s.w < 0.5 ? agua : rosa, kfFaixa(max(abs(t.x) * 0.9 + t.y * 0.5 - 0.42, -t.y), px));
+    vec2 o = q - vec2(1.1 - 1.7 * s.y, 0.9 + 1.2 * s.x); float d = length(o); c = mix(c, s.x < 0.5 ? laranja : agua, kfFaixa(d - 0.30 - 0.22 * s.z, px)); c = mix(c, fundo, kfFaixa(d - 0.15 - 0.1 * s.z, px) * step(0.45, s.w));
+    vec2 r = q - vec2(1.3 * (s.w - 0.5), 0.0); float e = length(r); c = mix(c, s.z < 0.5 ? areia : laranja, kfFaixa(abs(e - 0.95) - 0.11, px)); c = mix(c, agua, kfFaixa(abs(e - 0.70) - 0.11, px));
+  }
+  vec3 massa = KF_MASSA * mix(0.8, 1.15, f.miuda.r); float cai = smoothstep(0.68, 0.70, f.larga.a * 0.40 + f.larga.r * 0.24 + f.miuda.r * 0.22 + 0.16 * exp(-max(f.pe, 0.0) / 0.35));
+  c *= mix(0.74, 1.12, f.larga.r) * mix(0.92, 1.05, f.miuda.r); kfAspero = 0.88; kfAltura = 0.0012 * f.miuda.r - 0.004 * cai; return mix(c, massa, cai);
 }`;
 
 export const OBJETO = {
   roda: 'diffuseColor.rgb = kfRoda(kf, diffuseColor.rgb);',
   lata: 'diffuseColor.rgb = kfLata(kf, diffuseColor.rgb);',
   vidro: 'diffuseColor.rgb = kfDeitada ? mix(vec3(0.030, 0.031, 0.034), vec3(0.16, 0.14, 0.12), 0.35 * kf.larga.r) : kfVidro(kf, diffuseColor.rgb);',
+  mural: 'diffuseColor.rgb = kfDeitada ? kfConcreto(kf, 0.92) : kfMural(kf, diffuseColor.rgb);',
   madeira: 'diffuseColor.rgb = kfTabua(kf, diffuseColor.rgb);',
 };
