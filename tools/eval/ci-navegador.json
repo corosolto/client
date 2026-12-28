@@ -39,8 +39,8 @@
     "segundos": 230
   },
   "eval:ui-v3:lobby-flavio:gate": {
-    "mede": "painel da Operação Flávio no lobby, 141 s no Mac",
-    "segundos": 295
+    "mede": "painel da Operação Flávio no lobby, por software e sem desenhar a cena; 373 s no Mac com os mutantes",
+    "segundos": 373
   },
   "eval:grafite:ar": {
     "mede": "peça de grafite sem parede atrás, com o servidor no ar; 739 s no Mac com o pacote de decalques, e o CI só mediu sem ele (165 s)",
