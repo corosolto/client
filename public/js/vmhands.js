@@ -57,9 +57,16 @@ export function refreshTeamHands(meshes, profile) {
 // `ref` é o cinza médio de cada _B em linear; ?vmrelevo=0 volta à luva lisa (docs/visual-consistency/LUVA-1P.md).
 const RELEVO = typeof location === 'undefined' || new URLSearchParams(location.search).get('vmrelevo') !== '0';
 const RELEVO_K = Object.freeze({
-  glove: Object.freeze({ base: 'T_Glove01', ref: 0.083, ganho: 0.3 }),
-  cloth: Object.freeze({ base: 'T_Cloth01', ref: 0.095, ganho: 0.45 }),
+  glove: Object.freeze({ base: 'T_Glove01', ref: 0.083, ganho: 0.3, relevo: 1.2, trama: 170 }),
+  cloth: Object.freeze({ base: 'T_Cloth01', ref: 0.095, ganho: 0.45, relevo: 1.1, trama: 260 }),
 });
+// [relevo da trama, sombra da oclusão na luz direta, aspereza do couro, aspereza do tecido] e a cor que o couro filtra.
+export const ACABAMENTO_DA_MAO = [0.3, 1, 0.6, 0.94];
+export const COURO_DA_MAO = [0.86, 0.79, 0.71];
+// Luz que couro e fresta tiram da média, devolvida: sem isso a mão sai mais escura (LUVA-1P.md).
+export const DEVOLVE_DA_MAO = 1.24;
+// Faixa canelada do dedo: [mips a mais no relevo, quanto do risco fica, força do brilho, quanto o brilho puxa a cor da luva].
+export const FAIXA_DE_COURO = [1.5, 0.4, 0.85, 0.35];
 // Dedo exposto (SKIN de hand-rigs.mjs, em linear) não leva tricô nem costura.
 const PELE_LINEAR = 'vec3(0.474, 0.251, 0.138)';
 let relevoCompartilhado = null;
@@ -69,19 +76,44 @@ function aplicarRelevo(material, role, fingerless) {
   const cor = def && relevoCompartilhado?.get(`${def.base}_B`);
   if (!RELEVO || !cor) return false;
   material.normalMap = relevoCompartilhado.get(`${def.base}_N`) || null;
-  material.normalScale.setScalar(0.7);
+  material.normalScale.setScalar(def.relevo);
   material.aoMap = relevoCompartilhado.get(`${def.base}_ORM`) || null;
   material.aoMapIntensity = 0.6;
   const semDedo = fingerless && role === 'glove';
   material.onBeforeCompile = (shader) => {
-    shader.uniforms.vmRelevo = { value: cor };
-    shader.fragmentShader = `uniform sampler2D vmRelevo;\nfloat vmTecido = 1.0;\n${shader.fragmentShader}`.replace('#include <map_fragment>', `#include <map_fragment>
+    Object.assign(shader.uniforms, { vmRelevo: { value: cor }, vmAcab: { value: new THREE.Vector4(...ACABAMENTO_DA_MAO) }, vmCouroCor: { value: new THREE.Vector3(...COURO_DA_MAO) }, vmFaixa: { value: new THREE.Vector4(...FAIXA_DE_COURO) } });
+    shader.fragmentShader = `uniform sampler2D vmRelevo;\nuniform vec4 vmAcab;\nuniform vec3 vmCouroCor;\nuniform vec4 vmFaixa;\nvec3 vmTom = vec3(1.0);\nfloat vmTecido = 1.0, vmCouro = 0.0, vmMalha = 0.0;\n${shader.fragmentShader}`.replace('#include <map_fragment>', `#include <map_fragment>
 #ifdef USE_MAP
   float vmLuz = dot(texture2D(vmRelevo, vMapUv).rgb, vec3(0.2126, 0.7152, 0.0722));
+  float vmBase = dot(texture2D(vmRelevo, vMapUv, 2.5).rgb, vec3(0.2126, 0.7152, 0.0722));
   ${semDedo ? `vmTecido = smoothstep(0.03, 0.10, distance(sampledDiffuseColor.rgb, ${PELE_LINEAR}));` : ''}
+  ${role === 'glove' ? `vmMalha = (1.0 - smoothstep(0.036, 0.048, vmBase)) * vmTecido;
+  vmCouro = max(vmMalha, smoothstep(0.10, 0.15, vmBase) * vmTecido);
+  vmLuz = mix(vmLuz, vmBase, vmMalha * (1.0 - vmFaixa.y));` : ''}
   diffuseColor.rgb *= mix(1.0, clamp(pow(vmLuz / ${def.ref.toFixed(3)}, ${def.ganho.toFixed(2)}), 0.78, 1.25), vmTecido);
-#endif`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-  normal = normalize(mix(nonPerturbedNormal, normal, vmTecido));`);
+  vec2 vmPonto = vMapUv * ${(def.trama * Math.PI * 2).toFixed(1)}, vmMiudo = fwidth(vMapUv) * ${def.trama.toFixed(1)};
+  float vmTrama = (1.0 - smoothstep(0.2, 0.5, max(vmMiudo.x, vmMiudo.y))) * (1.0 - vmCouro) * vmTecido;
+  float vmCostura = mix(1.0, clamp(pow((vmLuz + 0.01) / (vmBase + 0.01), 0.7), 0.7, 1.5), vmTecido);
+  diffuseColor.rgb *= vmCostura * mix(1.0, ${(role === 'glove' ? DEVOLVE_DA_MAO : 1).toFixed(2)}, vmTecido) * (1.0 + 0.12 * vmTrama * sin(vmPonto.x) * sin(vmPonto.y));
+  diffuseColor.rgb *= mix(vec3(1.0), vmCouroCor, vmCouro);
+  vmTom = diffuseColor.rgb;
+  vmTom /= max(dot(vmTom, vec3(0.2126, 0.7152, 0.0722)), 0.001);
+  vmTom = mix(vec3(1.0), vmTom, vmCouro * vmFaixa.w);
+#endif`).replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+  roughnessFactor = mix(roughnessFactor, mix(vmAcab.w, vmAcab.z, vmCouro), vmTecido);`).replace('#include <aomap_fragment>', `#include <aomap_fragment>
+#ifdef USE_AOMAP
+  float vmFresta = mix(1.0, min(1.0, ambientOcclusion * ambientOcclusion / 0.8), vmAcab.y * vmTecido);
+  reflectedLight.directDiffuse *= vmFresta;
+  float vmBrilho = mix(1.0, vmFaixa.z, vmCouro);
+  reflectedLight.directSpecular *= vmFresta * vmBrilho;
+  reflectedLight.indirectSpecular *= vmBrilho;
+  reflectedLight.directSpecular *= vmTom;
+  reflectedLight.indirectSpecular *= vmTom;
+#endif`).replace('#include <normal_fragment_maps>', `${THREE.ShaderChunk.normal_fragment_maps.replace('vec3 mapN = texture2D( normalMap, vNormalMapUv )', 'vec3 mapN = texture2D( normalMap, vNormalMapUv, vmFaixa.x * vmMalha )')}
+  normal = normalize(mix(nonPerturbedNormal, normal, vmTecido));
+#if defined(USE_NORMALMAP_TANGENTSPACE) && defined(USE_MAP)
+  normal = normalize(normal + tbn * vec3(cos(vmPonto.x) * sin(vmPonto.y), sin(vmPonto.x) * cos(vmPonto.y), 0.0) * vmAcab.x * vmTrama);
+#endif`);
   };
   material.customProgramCacheKey = () => `vm-relevo-${role}-${semDedo}`;
   return true;
