@@ -183,10 +183,16 @@ export function criaMapa({ le = leitor(), scripts, familias = {}, rastreados = [
       return feito.get(chave);
     };
   };
+  // `new URL(`./fichas/${id}.json`, import.meta.url)`: a pasta é relativa ao arquivo que escreve isso.
+  const pastasRelativas = new Map();
+  const relativas = (a) => {
+    if (!pastasRelativas.has(a)) pastasRelativas.set(a, [...texto(a).matchAll(/\bnew URL\(\s*`(\.{1,2}\/[^`$]*)\/[^`/$]*\$\{/g)].map((m) => path.posix.join(path.posix.dirname(a), m[1])).filter((p) => !/^\.{1,2}(?:\/|$)/.test(p)));
+    return pastasRelativas.get(a);
+  };
   const pelaFerramenta = lembra((a, arquivo) => {
     const c = citaDe(a), codigo = CODIGO.test(arquivo);
     if (citaArquivo(c, arquivo, a)) return `${a} cita ${path.posix.basename(arquivo)}`;
-    for (const p of c.pastas) {
+    for (const p of [...c.pastas, ...relativas(a)]) {
       const pai = p.endsWith('/*'), pasta = pai ? p.slice(0, -2) : p;
       if (!sobPasta(arquivo, pasta)) continue;
       if (c.varre) return `${a} varre ${pasta}`;
