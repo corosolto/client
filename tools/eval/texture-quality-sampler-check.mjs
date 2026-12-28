@@ -2,10 +2,11 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { codigoDaPagina } from './lib/codigo-da-pagina.mjs';
 
 const source = fs.readFileSync(new URL('../../public/js/textures.js', import.meta.url), 'utf8');
 const gameSource = fs.readFileSync(new URL('../../public/js/game.js', import.meta.url), 'utf8');
-const mainSource = fs.readFileSync(new URL('../../public/js/main.js', import.meta.url), 'utf8');
+const mainSource = codigoDaPagina();
 function runtime(src, search, storage) {
   class Texture {
     constructor() { this.anisotropy = 1; this.source = {}; this.repeat = { set() {} }; }

@@ -45,12 +45,11 @@ const enviados = [];
 const jogo = { playerDef: { id: 'senador', skinId: 'zero-um-mandrake' }, _mapId: 'escadao' };
 const ctx = vm.createContext({
   document: { dispatchEvent() {} }, CustomEvent: class { constructor(t, d) { this.type = t; this.detail = d?.detail; } },
-  mpSessao: null, submitted: false, host: { medicao: { partidaTerminou() {} } },
+  mpSessao: null, submitted: false, host: { medicao: { partidaTerminou() {} }, ranking: { partidaTerminou: async (pl) => { enviados.push(pl); } } },
   game: jogo, currentMap: 'escadao', activeModeId: () => 'rounds', contextoPartida: { gameType: 'single_player' },
-  loadStats: () => ({ matches: 0, wins: 0, kills: 0, deaths: 0, headshots: 0, bestStreak: 0 }), playerXp: () => 0, showLevelUp() {},
-  localStorage: { setItem() {} }, STATS_KEY: 'k', registeredNick: 'ZeDoAWP', nickEl: { value: '' }, testMode: false,
-  getAnonId: () => 'anon', getToken: () => 'tok', currentFaction: 'E', modoEfetivoAtual: () => 'rounds',
-  submitGlobal: async (pl) => { enviados.push(pl); return { ok: true }; }, submitNote() {}, traduErroSubmit: (e) => e, renderPlayerPlate() {},
+  somaPartida: () => 0, showLevelUp() {}, registeredNick: 'ZeDoAWP', nickEl: { value: '' }, testMode: false,
+  currentFaction: 'E', modoEfetivoAtual: () => 'rounds',
+  renderPlayerPlate() {},
 });
 vm.runInContext(`${corpo(main, 'async function recordMatchStats(s) {')}\nthis.recordMatchStats = recordMatchStats;`, ctx);
 const s = retrato || { won: true, team: 'E', mode: 'rounds', character: 'senador', skin: 'zero-um-mandrake', kills: 9, deaths: 2, headshots: 1, bestStreak: 3, roundsP: 3, roundsB: 1, seconds: 300 };

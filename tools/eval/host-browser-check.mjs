@@ -1,10 +1,10 @@
 /* HB1–HB6 — o jogo no navegador, com o host do site e sem host nenhum (docs/adr/0010-host.md).
      HB1 site: `/` e uma rota do hub abrem com o host do site e um único endereço de host.js
      HB2 sem host, com /api/* e terceiros bloqueados, a partida solo abre, joga, termina e mostra o
-         resultado, sem erro de página e sem pedir rota fora de TOLERADAS
+         resultado, sem erro de página e sem pedir nenhuma rota de /api nem de terceiro
      HB3 host-site.js que não baixa: a partida abre do mesmo jeito, sem medição
      HB4 recusa de privacidade: a partida inteira não manda nada por navegador
-     HB5 a lista offline do service worker leva os quatro módulos do host
+     HB5 a lista offline do service worker leva os módulos do host
      HB6 permitida, uma partida terminada e a revanche abandonada mandam cada sinal na rota, na ordem
          e com o vínculo certos (lib/sinais-da-partida.mjs); sem qualquer um deles a gravação reprova
    Mutantes: --mutante=fetch-direto (HB2) | jogo-parado (HB2) | sem-host (HB1) | sem-consentimento (HB4) | saida-muda (HB6)
@@ -25,11 +25,10 @@ const GRAVA = arg('grava'), SEMENTE = Number(arg('semente') || 7), QUADRO = Numb
 /* Cada quadro simula no máximo PASSO_TETO passos de 0,05 s (main.js): em máquina lenta o jogo anda menos que a parede. */
 const CORRE_S = 0.5, TETO_CORRE_MS = 20_000;
 
-/* Rotas que módulos `online` ainda importados pelo main.js pedem mesmo sem host. Só encolhe, a cada fatia. */
-const TOLERADAS = new Set(['map-plays', 'passe', 'social', 'social-auth', 'treta']);
 const ANONIMAS = new Set(['telemetry', 'match', 'funnel', 'perf', 'pick', 'acquisition', 'presence', 'train-frames']);
 const LINHA_HOST = /<script type="module" src="\/js\/host-site\.js[^>]*><\/script>/;
 const LINHA_CONTAGEM = /<script type="module" async src="\/js\/contagem\.js[^>]*><\/script>/;   // contador da página do site, fora do jogo
+const LINHA_COMUNIDADE = /<script type="module" src="\/js\/community\.js[^>]*><\/script>/;   // src/components/Community.astro: a página do site, não o jogo
 
 const falhas = [];
 const cobra = (id, ok, msg) => { if (!ok) falhas.push(`${id} ${msg}`); console.log(`  ${ok ? 'ok  ' : 'FALHA'} ${id} ${msg}`); };
@@ -82,7 +81,7 @@ async function mundo({ comHost = true, hostCai = false, bloqueia = false, consen
     if (hostCai && url.pathname === '/js/host-site.js') return rota.abort();
     if (pedido.resourceType() === 'document' && !comHost) {
       const r = await rota.fetch();
-      return rota.fulfill({ response: r, body: troca(troca(await r.text(), LINHA_HOST, ''), LINHA_CONTAGEM, '') });
+      return rota.fulfill({ response: r, body: [LINHA_HOST, LINHA_CONTAGEM, LINHA_COMUNIDADE].reduce((html, linha) => troca(html, linha, ''), await r.text()) });
     }
     if (url.pathname === '/js/main.js') {
       const r = await rota.fetch();
@@ -126,7 +125,7 @@ const casos = {
         const ctx = vm.createContext({ self: { location: new URL(`${base}/sw.js?v=teste`), addEventListener() {} }, URL, Set, Promise, caches: {}, fetch() {} });
         vm.runInContext(`${sw}\nthis.shellResources = shellResources;`, ctx);
         const offline = [...ctx.shellResources(await (await fetch(base)).text())].map((u) => new URL(u).pathname + new URL(u).search);
-        for (const nomeJs of ['host.js', 'host-site.js', 'host-medicao.js', 'host-api.js']) {
+        for (const nomeJs of ['host.js', 'host-site.js', 'host-medicao.js', 'host-ranking.js', 'host-conta.js', 'host-loja.js', 'host-api.js']) {
           const guardados = [...new Set(offline.filter((u) => u.startsWith(`/js/${nomeJs}?`)))], pedido = m.js.find((u) => u.startsWith(`/js/${nomeJs}`));
           cobra('HB5', guardados.length === 1 && guardados[0] === pedido, `offline guarda ${nomeJs} no endereço que a página pede (${guardados.length} endereço)`);
         }
@@ -144,8 +143,7 @@ const casos = {
     cobra('HB2', await nomeDoHost(m) === 'vazio', 'a página sem a linha do host roda com o host vazio');
     cobra('HB2', fim.correu > CORRE_S && fim.andou > 0.3 && /VITÓRIA|DERROTA|EMPATE/.test(fim.titulo), `partida solo sem host: andou ${fim.andou.toFixed(1)} m em ${fim.correu.toFixed(1)} s e mostrou "${fim.titulo}"`);
     cobra('HB2', m.erros.length === 0, `erros de página: ${m.erros.length} ${m.erros.join(' | ')}`);
-    const fora = m.rotas().filter((r) => !TOLERADAS.has(r));
-    cobra('HB2', fora.length === 0, `rotas pedidas fora da lista: ${fora.join(', ') || 'nenhuma'}; toleradas pedidas: ${m.rotas().filter((r) => TOLERADAS.has(r)).join(', ') || 'nenhuma'}`);
+    cobra('HB2', m.rotas().length === 0, `rotas pedidas sem host: ${m.rotas().join(', ') || 'nenhuma'}`);
     await m.contexto.close();
   },
   async HB3() {

@@ -18,6 +18,7 @@
    ============================================================================ */
 import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { jogoCom } from './lib/codigo-do-jogo.mjs';
 import { espera, lancador } from './lib/lancamento-do-main.mjs';
 
 const MUTANTE = process.argv.find((a) => a.startsWith('--mutante='))?.slice(10) || '';
@@ -29,7 +30,7 @@ const troca = (fonte, antes, depois) => {
 const TROCAS = {
   'main-sem-hud': ['main.js', 'sfx, montaHud,', 'sfx,'],
   'main-rede-no-hud': ['main.js', '([partida, hud, rede])', '([partida, rede, hud])'],
-  'sem-vazio': ['game.js', ' ?? SEM_HUD', ''],
+  'sem-vazio': ['pagina-da-partida.js', ' ?? SEM_HUD', ''],
   'painel-na-arma': ['game.js', 'if (p.nade) status.granada(', 'if (false) status.granada('],
   'nome-na-arma': ['status-hud.js', 'escreve(weaponName, NOME_DA_GRANADA[tipo]);', ''],
 };
@@ -52,7 +53,8 @@ const importa = async (arquivo, fonte) => {
   writeFileSync(copia, fonte);
   return import(copia).finally(() => rmSync(copia, { force: true }));
 };
-const { Game } = await importa('game.js', le('game.js'));
+const [alvo, ...par] = TROCAS[MUTANTE] || [];
+const { Game } = await jogoCom(['game.js', 'pagina-da-partida.js'].includes(alvo) ? [par] : []);
 const { StatusHud } = await importa('status-hud.js', le('status-hud.js'));
 const textures = initTextures();
 const montaHud = (o) => ({ ...hudDoJogo(o), status: new StatusHud(o.el) });
