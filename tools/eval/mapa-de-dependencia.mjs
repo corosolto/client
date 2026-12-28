@@ -151,8 +151,10 @@ export function criaMapa({ le = leitor(), scripts, familias = {}, rastreados = [
       if (le(`tools/eval/${arquivo}`) === null) throw new Error(`simulação ${id} sem arquivo conhecido`);
       return `tools/eval/${arquivo}`;
     });
-    const blocos = t.split(/^(?=bloco\(|function |const \w+ = |for \()/m).filter((b) => b.startsWith(`bloco('${familia}'`)).join('\n');
-    return { raizes, ids: ids.length ? ids : null, blocos };
+    // O bloco vai até o `});` dele: função declarada lá dentro não o termina.
+    const blocos = [...t.matchAll(/^bloco\('([\w-]+)'[\s\S]*?^\}(?:, \{.*\})?\);$/gm)].filter((b) => b[1] === familia).map((b) => b[0]).join('\n');
+    const executa = [...blocos.matchAll(/'(tools\/eval\/[\w./-]+\.mjs)'/g)].map((m) => m[1]).filter((a) => le(a) !== null);
+    return { raizes: [...raizes, ...executa], ids: ids.length ? ids : null, blocos };
   };
 
   const memo = new Map();
