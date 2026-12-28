@@ -18,6 +18,8 @@
 | `public/js/efeitos.js` | 541 | 26 |
 | `public/js/granadas.js` | 307 | 18 |
 | `public/js/movimento.js` | 512 | 32 |
+| `public/js/corpo-3p.js` | 410 | 13 |
+| `public/js/partida-na-tela.js` | 7 | 1 |
 | `public/js/main.js` | 5811 | 449 |
 | `public/js/glbchars.js` | 2187 | 157 |
 | `public/js/characters.js` | 1243 | 40 |
@@ -61,7 +63,7 @@ faixas disjuntas simultaneamente com zero conflito de conteúdo.
 | **GRÁFICOS / FX** | `3089–3103` | `public/js/bloom.js` `public/js/textures.js` `public/js/vao.js` `public/js/stylize.js` `public/js/gpuparticles.js` `public/js/efeitos.js` |
 | **UI / HUD / MENU** | `1497–1544` `3552–3574` `3590–3599` `3615–3634` `4834–4834` `4884–4926` `9415–9423` `9463–9468` `9484–9501` | `public/js/main.js` `public/js/hud-partida.js` `public/js/radar.js` `public/js/lista-abates.js` `public/js/icones-arma.js` `public/js/menu-armas.js` `public/js/faixa-bandeiras.js` `public/js/status-hud.js` `public/js/placar.js` `public/js/arco-dano.js` `public/style.css` `src/pages/index.astro` |
 | **ÁUDIO** | — | `public/js/audio.js` |
-| **PERSONAGENS** | — | `public/js/characters.js` `public/js/glbchars.js` |
+| **PERSONAGENS** | — | `public/js/characters.js` `public/js/glbchars.js` `public/js/corpo-3p.js` |
 | **SITE / BACKEND** | — | `src/` `supabase/` |
 
 **🔴 Zonas vermelhas (append-only, qualquer frente pode precisar):** `update()` 10128–10225 · `_dom()` 1473–1519 · `constructor()` 824–1472
@@ -261,7 +263,6 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 4576 | `_armaduraLigada()` | 1 |
 | 4577 | `_equiparArmadura()` | 8 |
 | 4585 | `_updateArmaduraHud()` | 13 |
-| 4598 | `_sincronizarArmaduraVisual()` | 6 |
 | 4685 | `_damage()` | 51 |
 | 4736 | `_playerHurtFx()` | 5 |
 | 4741 | `_kill()` | 66 |
@@ -309,16 +310,15 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 6492 | `_updateCtfHud()` | 76 |
 | 6866 | `_noteHit()` | 17 |
 | 6883 | `_deathFeedback()` | 45 |
+| 6941 | `setCamView()` | 19 |
 | 6928 | `_toggleCamView()` | 6 |
 | 6934 | `_swapShoulder()` | 7 |
-| 6941 | `setCamView()` | 19 |
-| 6960 | `_syncCamViewVis()` | 8 |
 | 6968 | `_ensurePlayerTP()` | 80 |
 | 7048 | `_updatePlayerTP()` | 26 |
-| 105 | 7074 | `_updatePlayerTPCamera()` |  |
 | 7179 | `_updateCrosshairParallax()` | 46 |
 | 7225 | `_tpDeath()` | 55 |
 | 7280 | `_tpRevive()` | 20 |
+| 4598 | `_sincronizarArmaduraVisual()` | 6 |
 | 366 | 7436 | `_updatePlayer()` | ⚠️ candidato a extração |
 | 7802 | `_footstepSurface()` | 15 |
 | 156 | 7817 | `_updatePickups()` |  |
@@ -512,6 +512,33 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 136 | 7300 | `_moveEntity()` |  |
 | 486 | `_losClear()` | 15 |
 | 501 | `_raioBloqueado()` | 11 |
+
+</details>
+
+<details><summary><strong>Índice completo de <code>corpo-3p.js</code> (todos os símbolos)</strong></summary>
+
+| Linha | Símbolo | Linhas |
+|---:|---|---:|
+| 13 | `Corpo3P` | 3 |
+| 16 | `_toggleCamView()` | 6 |
+| 22 | `_swapShoulder()` | 8 |
+| 30 | `setCamView()` | 20 |
+| 6960 | `_syncCamViewVis()` | 8 |
+| 58 | `_ensurePlayerTP()` | 85 |
+| 143 | `_updatePlayerTP()` | 29 |
+| 105 | 7074 | `_updatePlayerTPCamera()` |  |
+| 282 | `_updateCrosshairParallax()` | 47 |
+| 329 | `_tpDeath()` | 55 |
+| 384 | `_tpRevive()` | 19 |
+| 403 | `_sincronizarArmaduraVisual()` | 7 |
+
+</details>
+
+<details><summary><strong>Índice completo de <code>partida-na-tela.js</code> (todos os símbolos)</strong></summary>
+
+| Linha | Símbolo | Linhas |
+|---:|---|---:|
+| 8 | `Game` | 8 |
 
 </details>
 

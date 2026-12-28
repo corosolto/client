@@ -5,20 +5,20 @@
 //   (2) world.camBlockers (volume visual que não deve segurar bala): varal e armários
 //       param a câmera sem alterar o tiro.
 // Mutante: --mutante=sem-armario remove os bloqueadores dos armários da Piscina.
-// Boot headless igual ao bootGame do harness (cópia mínima para aceitar --game-module).
+// Boot headless igual ao bootGame do harness. `--trocas=<json>` roda uma cópia do jogo com elas.
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { jogoCom } from './lib/codigo-do-jogo.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const option = (n) => process.argv.find((a) => a.startsWith(n + '='))?.slice(n.length + 1);
-const gameFile = path.resolve(option('--game-module') || path.join(ROOT, 'public/js/game.js'));
 const MUT = option('--mutante') || '';
 if (MUT && MUT !== 'sem-armario') throw new Error(`mutante desconhecido: ${MUT}`);
 
 const { THREE, MAPS, initTextures, renderer, sfx, seedRandom, CHARACTERS } =
   await import(pathToFileURL(path.join(ROOT, 'tools/eval/harness.mjs')));
-const { Game } = await import(pathToFileURL(gameFile));
+const { Game } = await jogoCom(JSON.parse(option('--trocas') || '[]'));
 
 function boot({ mapId = 'ferro_velho', settings = {} } = {}) {
   seedRandom(12345);
