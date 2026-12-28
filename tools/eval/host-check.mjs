@@ -5,7 +5,7 @@
          grava dado do jogador faz o seu pedido: o que fica com a resposta vazia vira silêncio no site
      HC4 a página carrega host-site.js antes do main.js, os dois em ordem de documento, e só o
          import map fala o endereço do host.js (dois endereços = dois contratos, o jogo fica vazio);
-         tela que só abre por clique fica fora do fecho estático da abertura inteira
+         tela que só abre por clique fica fora do fecho estático da abertura inteira, módulo embutido incluso
      HC5 rotas do hub e perfil usam a mesma página
      HC6 o host do site, rodando em Node, manda cada sinal de uma partida terminada e da revanche
          abandonada: rota, evento, ordem e vínculo (lib/sinais-da-partida.mjs)
@@ -13,13 +13,12 @@
    Mutantes: --mutante=sem-linha | ordem-trocada | host-async | host-direto | metodo-inventado |
      metodo-esquecido | vazia-<seção>, uma por seção do contrato | calada-<gravação>, uma por linha de GRAVA |
      registrar-indefinido | registrar-local | conta-vazia-no-fim | loja-vazia-no-fim | ranking-esquecido |
-     ranking-na-abertura | ranking-pelo-site | ranking-sem-espera | ranking-falha-muda | loja-esquecida | secao-esquecida | aceita-tudo |
+     ranking-na-abertura | ranking-pelo-site | ranking-pela-raiz | ranking-embutido | ranking-sem-espera | ranking-falha-muda | loja-esquecida | secao-esquecida | aceita-tudo |
      aceita-herdado | aceita-indefinido | instala-pela-metade | oferece-tudo | oferece-nada | id-reusado |
      um `sem-…` por sinal da partida. Sem argumento roda a régua e todos eles. */
 import { readFileSync, readdirSync } from 'node:fs';
 import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { posix } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { parse } from 'acorn';
 import { moduleCacheManifest } from '../../scripts/module-cache.mjs';
@@ -64,6 +63,8 @@ const MUTANTES = {
   'ranking-esquecido': ['ranking', '  reenviar: retryPending,\n', ''],
   'ranking-na-abertura': ['ranking', "import { getAnonId }", "import './host-ranking-tela.js';\nimport { getAnonId }"],
   'ranking-pelo-site': ['site', "import { usarHost }", "import './host-ranking-tela.js';\nimport { usarHost }"],
+  'ranking-pela-raiz': ['main', "import { host } from './host.js';", "import '/js/host-ranking-tela.js?v=1';\nimport { host } from './host.js';"],
+  'ranking-embutido': ['pagina', LINHA_HOST, `<script type="module" is:inline>\nimport './js/host-ranking-tela.js';\n</script>\n${LINHA_HOST}`],
   'ranking-sem-espera': ['ranking', '  espera(caixa);\n', ''],
   'ranking-falha-muda': ['ranking', '.catch(semTela(caixa))', ''],
   'loja-esquecida': ['loja', '  oculos: equippedTretaEyewear,\n', ''],
@@ -180,14 +181,16 @@ if (doHost.length === 1 && doMain.length === 1) {
 }
 {
   const texto = (nome) => ({ 'main.js': fontes.main, 'host-site.js': fontes.site, 'host-ranking.js': fontes.ranking })[nome] ?? ler(`public/js/${nome}`);
-  const estaticos = (nome) => parse(texto(nome), { ecmaVersion: 'latest', sourceType: 'module' }).body.map((no) => no.source?.value).filter((v) => v?.startsWith('.'));
+  /* Endereço do pedido como o navegador resolve, a partir do módulo ou da página. */
+  const estaticos = (fonte, base) => parse(fonte, { ecmaVersion: 'latest', sourceType: 'module' }).body.map((no) => no.source?.value)
+    .filter((v) => /^[./]/.test(v || '')).map((v) => new URL(v, `http://jogo${base}`).pathname).filter((v) => v.startsWith('/js/')).map((v) => v.slice(4));
+  const embutidos = [...fontes.pagina.matchAll(/<script\b[^>]*>/g)].filter(([tag]) => !/\bsrc=/.test(tag) && (/type="module"/.test(tag) || !/\btype=|\bis:inline/.test(tag)))
+    .flatMap((m) => estaticos(fontes.pagina.slice(m.index + m[0].length, fontes.pagina.indexOf('</script>', m.index)), '/'));
   // O que a página carrega, mais o que a abertura importa sozinha: a splash, o menu e as partes de tp/ que o host traz.
   const daAbertura = [fontes.main, fontes.site].flatMap((t) => [...t.matchAll(/import\('\.\/((?:tp\/[\w-]+|splash-v3)\.js)'\)/g)].map((m) => m[1]));
   const veioDe = new Map([...scripts.filter((s) => /type="module"/.test(s.tag)).map((s) => s.src.replace('/js/', '')), 'community.js', ...daAbertura].map((nome) => [nome, null]));
-  for (const nome of veioDe.keys()) for (const pedido of estaticos(nome)) {
-    const filho = posix.join(posix.dirname(nome), pedido);
-    if (!veioDe.has(filho)) veioDe.set(filho, nome);
-  }
+  for (const nome of embutidos) if (!veioDe.has(nome)) veioDe.set(nome, 'módulo embutido na página');
+  for (const nome of veioDe.keys()) for (const filho of estaticos(texto(nome), `/js/${nome}`)) if (!veioDe.has(filho)) veioDe.set(filho, nome);
   const caminho = (nome) => (nome ? [...caminho(veioDe.get(nome)), nome] : []);
   cobra('HC4', veioDe.has('host-medicao.js') && veioDe.has('tp/lobby.js'), 'o fecho da abertura não achou o host nem o menu: a régua não sabe medir');
   for (const nome of ['host-ranking-tela.js']) cobra('HC4', !veioDe.has(nome), `${nome} só abre por clique e desce na abertura: ${caminho(nome).join(' > ')}`);
