@@ -102,7 +102,8 @@ export const { MAPS, MAP_IDS, carregaMapa } = await import(`${JS}/maps.js`);
    síncrono. Carrega tudo na entrada e o registro volta pronto. */
 await Promise.all(MAP_IDS.map((id) => carregaMapa(id)));
 export const { initTextures } = await import(`${JS}/textures.js`);
-export const { Game, confirmGate, CONFIRM_MIN_MS, CONFIRM_MAX_MS, pickMatchRoster, elencoDaEscolta } = await import(`${JS}/game.js`);
+export const { Game } = await import(`${JS}/partida-na-tela.js`);
+export const { confirmGate, CONFIRM_MIN_MS, CONFIRM_MAX_MS, pickMatchRoster, elencoDaEscolta } = await import(`${JS}/game.js`);
 export const { CHARACTERS } = await import(`${JS}/characters.js`);
 export const { montaHud } = await import(`${JS}/hud-partida.js`);
 const { camera3pNova } = await import(`${JS}/camera3p.js`);

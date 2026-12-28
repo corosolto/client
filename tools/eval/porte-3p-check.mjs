@@ -82,7 +82,7 @@ import { medidas, maoDoGatilho } from './lib/porte-corpo.mjs';
 import { retrato, recorte, difere, ARMA, MAO, PENTE as PENTE_VISTO } from './lib/porte-retrato.mjs';
 const root = process.cwd(), imp = (p) => import(pathToFileURL(path.join(root, p)));
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.split('=')[1] ?? d;
-const PORTE = 'js/porte3p.js', GLB = 'js/glbchars.js', RECARGA = 'js/porte-recarga.js', PENTE_JS = 'js/porte-pente.js', MAOS_JS = 'js/porte-maos.js', JOGO = 'js/game.js';
+const PORTE = 'js/porte3p.js', GLB = 'js/glbchars.js', RECARGA = 'js/porte-recarga.js', PENTE_JS = 'js/porte-pente.js', MAOS_JS = 'js/porte-maos.js', JOGO = 'js/corpo-3p.js';
 const MUTANTES = {
   'arma-solta': ['PT1', PORTE, 'return this.k >= 1 ? regra :', 'return true ? regra :'],
   'mira-lenta': ['PT2', PORTE, "|| 50) / 1000", '|| 250) / 1000'],

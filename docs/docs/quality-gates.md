@@ -410,11 +410,18 @@ O job `sem-dono` do `ci.yml` calcula, a cada execução, quais passos de `fast` 
 nenhum workflow cita, e roda todos em lotes. Régua nova entra no lote sozinha; ganhou job
 próprio, sai sozinha. Para ver a conta: `node tools/eval/ci-sem-dono.mjs --lista`.
 
-O que não cabe ali fica declarado em `tools/eval/ci-sem-dono.json`, com motivo: exige GPU,
-exige navegador, já roda fatiado, ou é dívida. Dívida roda mesmo assim, e o lote reprova no
+Régua que exige servidor e navegador entra em `tools/eval/ci-navegador.json`, e o job
+`portao-sem-dono` do `portao-browser.yml` roda todas em lotes. Vermelho conhecido ali é dívida com o
+número medido e as cláusulas aceitas: cláusula nova na mesma régua barra.
+
+O que não cabe em nenhum dos dois fica declarado em `tools/eval/ci-sem-dono.json`, com motivo: exige GPU,
+só mede no hook, já roda fatiado, ou é dívida. Dívida roda mesmo assim, e o lote reprova no
 dia em que ela passar, para que a lista só encolha. O hook local não roda dívida: ela barraria
 o push de quem não a causou. Quem garante que o job não some é o
 `npm run eval:ci-sem-dono`.
+
+Régua aposentada sai da suíte e entra em `fora`, no mesmo arquivo, com o motivo e com a régua que barra
+no lugar dela. O script continua valendo para auditoria manual.
 
 ## O PR só refaz a prova da régua que ele alcança
 
@@ -451,6 +458,26 @@ Para ver a conta do seu branch: `node tools/eval/lotes-do-diff.mjs --base=origin
 `--porque=<passo>` para saber o motivo de um passo. Passo caro novo no `ci.yml` pode ganhar a
 condição `passos_fora` com o próprio nome; sem ela, ele roda sempre que o lote roda. Quem garante a
 escolha é o `npm run eval:lotes-do-diff`.
+
+### Os jobs de navegador seguem a mesma ideia
+
+No PR para o `staging`, o job `decide` do `portao-browser` e do `smoke-web` diz quais jobs o diff não
+alcança (`scripts/ci/jobs-navegador.mjs`). Eles aparecem como `skipped`, e o agregador `portao` só
+aceita o pulo que o `decide` nomeou. `portao-core` e `smoke` rodam sempre que o jogo muda, porque
+provam que ele abre. As regras, na ordem:
+
+1. **mapa sob demanda:** módulo ou asset que só entra com um mapa roda só os jobs que abrem esse mapa;
+2. **página de arnês:** o job que abre só o `mapview.html` depende do que essa página importa;
+3. **`NAO_MEDEM`, regra escrita à mão:** por exemplo, a mão em primeira pessoa não muda o passe. O job
+   cuja régua cita o arquivo roda assim mesmo. A regra só vale quando o arquivo existe dos dois lados com
+   os mesmos imports e exports; apagado, renomeado ou com outra superfície, roda quem o importa;
+4. **qualquer outro arquivo roda todos**, como `game.js`, CSS, `src/`, workflow ou erro na conta. O
+   `smoke-cf`, que não bloqueia o PR, só roda quando muda o que o preview serve diferente.
+
+Os mutantes do passe e do render rodam quando muda a régua, o comando dela no `package.json` (com o `pre` e
+o `post`) ou o arquivo que ela quebra. A etiqueta `ci-completo` e o PR para a `main` rodam todos os jobs e
+lotes, mesmo quando nenhum arquivo do diff acordaria o portão. A exceção é o `smoke-cf`, que precisa de um
+preview publicado e segue o filtro do `cf-preview`. Quem garante a escolha é o `npm run eval:jobsnavegador`.
 
 ## Rodar o quality gate
 

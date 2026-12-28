@@ -1,9 +1,9 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { codigoDaPagina } from './lib/codigo-da-pagina.mjs';
 
-const mainFile = new URL('../../public/js/main.js', import.meta.url);
 const idFile = new URL('../../public/js/client-id.js', import.meta.url);
-let source = `${fs.readFileSync(idFile, 'utf8')}\n${fs.readFileSync(mainFile, 'utf8')}`;
+let source = `${fs.readFileSync(idFile, 'utf8')}\n${codigoDaPagina()}`;
 const mutant = process.argv.includes('--mutante=chamada-direta');
 
 if (mutant) {

@@ -28,6 +28,7 @@
    ============================================================================ */
 import { existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { codigoDaPagina } from './lib/codigo-da-pagina.mjs';
 
 const ROOT = join(import.meta.dirname, '../..');
 const mutante = process.argv.find((a) => a.startsWith('--mutante='))?.split('=')[1];
@@ -133,7 +134,7 @@ try {
     if (menu < 29 || menu > 31) falhas.push(`P5: menu em tela 120 Hz entregou ${menu} quadros, queria 29–31`);
   }
 
-  const fonteMain = readFileSync(origemMain, 'utf8');
+  const fonteMain = codigoDaPagina();
   const escolhasManuais = fonteMain.match(/marcarQualidadeManual\(\)/g)?.length || 0;
   if (!fonteMain.includes("localStorage.setItem(AUTO_QUALITY_KEY, '1')")
     || !fonteMain.includes("localStorage.setItem(AUTO_QUALITY_KEY, 'manual')")

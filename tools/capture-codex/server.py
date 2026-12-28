@@ -25,6 +25,7 @@ PORT = 8778
 UPSTREAM = 'http://127.0.0.1:8779'
 TAKE_NAME = re.compile(r'[A-Za-z0-9_-]{1,100}')
 MAX_TAKE = 1_000_000_000
+PROFILE_MODULE = '/js/cartao-jogador.js'
 
 
 def confine(base, relative):
@@ -65,6 +66,20 @@ def take_path(output, name):
     return target
 
 
+def offline_profile(source):
+    """Na captura, salvar o perfil não sai do navegador. Trecho que mudou de lugar é erro."""
+    begin = source.index("$('profile-ok').onclick = async")
+    head, profile = source[:begin], source[begin:]
+    for old, new in (
+        ('if (!testMode) {', 'if (!testMode && !window.__captureOffline) {'),
+        ('      saveSettings();', '      if (window.__captureOffline) { app.registeredNick = nick; localStorage.setItem(NICK_KEY, nick); renderPlayerPlate(); }\n      saveSettings();'),
+    ):
+        if old not in profile:
+            raise ValueError(f'trecho do perfil ausente: {old.strip()}')
+        profile = profile.replace(old, new, 1)
+    return head + profile
+
+
 def make_handler(output, audio_root, runtime):
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):
@@ -94,14 +109,8 @@ def make_handler(output, audio_root, runtime):
                     data, mime = response.read(), response.headers.get('Content-Type', '')
                 if mime.startswith('text/html') and path == '/':
                     data = data.replace(b'<head>', b'<head><script src="/__capture/runtime.js"></script>', 1)
-                if path == '/js/main.js':
-                    source = data.decode()
-                    begin = source.index("$('profile-ok').onclick = async")
-                    end = source.index('// ESC no menu', begin)
-                    profile = source[begin:end]
-                    profile = profile.replace('if (!testMode) {', 'if (!testMode && !window.__captureOffline) {', 1)
-                    profile = profile.replace('    saveSettings();', '    if (window.__captureOffline) { registeredNick = nick; localStorage.setItem(NICK_KEY, nick); renderPlayerPlate(); }\n    saveSettings();', 1)
-                    data = (source[:begin] + profile + source[end:]).encode()
+                if path == PROFILE_MODULE:
+                    data = offline_profile(data.decode()).encode()
                 self._send(data, mime)
             except Exception as error:
                 self.send_error(502, str(error))

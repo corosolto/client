@@ -1,8 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { createHash, randomUUID } from 'node:crypto';
+import { copiaDoJogo, fontesCom } from './lib/codigo-do-jogo.mjs';
 
 const SELF = fileURLToPath(import.meta.url);
 const ROOT = path.resolve(path.dirname(SELF), '../..');
@@ -10,7 +11,7 @@ const PREFIX = 'TP-COSMETIC/1 ';
 const CASES = { cosmetic: ['K1', 'K2', 'K3', 'K4'], fallback: ['K5'], 'missing-source': ['K6'], 'wrong-source': ['K7'],
   'wrong-path': ['K8'], 'wrong-family': ['K9'], 'skin-fallback': ['K10', 'K11'], 'cosmetic-wrong-sha': ['K12'] };
 const MUTANTS = {
-  'glove-availability': { target: 'game.js', from: 'void gloveHandle.preload()', to: 'void Promise.resolve()', failed: ['K1'] },
+  'glove-availability': { from: 'void gloveHandle.preload()', to: 'void Promise.resolve()', failed: ['K1'] },
   'glove-source-bypass': { edits: [
     ["|| source?.path !== origin.path || !/^[a-f0-9]{64}$/.test(source.sha256 || '')\n        || source.skeletonFamilySha256 !== family", ''],
     ["const sameSource = origin.kind === 'cosmetic' ? source.sha256 === origin.sha256\n        : origin.kind === 'base' && /^[a-f0-9]{10}$/.test(origin.revision || '') && source.sha256.startsWith(origin.revision);", 'const sameSource = true;'],
@@ -22,28 +23,17 @@ const MUTANTS = {
   'glove-source-family': { from: 'source.skeletonFamilySha256 !== family', to: 'false', failed: ['K9'] },
 };
 const sha = b => createHash('sha256').update(b).digest('hex');
-const INPUTS = ['public/js/game.js', 'public/js/glbchars.js', 'public/js/data/assetver.js', 'public/data/gloves-manifest.json', 'public/models/skins/manifest.json'];
+const INPUTS = ['public/js/game.js', 'public/js/corpo-3p.js', 'public/js/glbchars.js', 'public/js/data/assetver.js', 'public/data/gloves-manifest.json', 'public/models/skins/manifest.json'];
 const sources = () => Object.fromEntries(INPUTS.map(f => [f, sha(fs.readFileSync(path.join(ROOT, f)))]));
 const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-function mutate(source, mutant) {
-  const m = MUTANTS[mutant];
-  for (const [from, to] of m.edits || [[m.from, m.to]]) {
-    if (source.split(from).length !== 2 || from === to) throw Error(`${mutant}: exige uma única âncora não inerte`);
-    source = source.replace(from, to);
-  }
-  return source;
-}
+const trocasDe = mutant => MUTANTS[mutant].edits || [[MUTANTS[mutant].from, MUTANTS[mutant].to]];
+const shaDaCopia = mutant => sha([...fontesCom(trocasDe(mutant), ['glbchars.js']).values()].join('\0'));
 
 async function worker(fixture, mutant) {
   const out = { schema: 'tp-cosmetic/1', fixture, mutant, nonce: process.env.COROSOLTO_COSMETIC_NONCE, sources: null, applied: null, rows: [], loaded: [] };
   const games = [], tasks = [], targetParts = [];
-  let tmp;
   let release = () => {}, calls = 0, gloveCalls = 0, manifestCalls = 0;
-  const deadline = setTimeout(() => {
-    console.error('Cosmetic fixture deadline');
-    try { if (tmp) fs.rmSync(tmp, { recursive: true, force: true }); }
-    finally { process.exit(78); }
-  }, 45000);
+  const deadline = setTimeout(() => { console.error('Cosmetic fixture deadline'); process.exit(78); }, 45000);
   try {
     out.sources = sources();
     const file = u => path.join(ROOT, 'public', new URL(String(u), 'http://fixture/').pathname);
@@ -95,20 +85,11 @@ async function worker(fixture, mutant) {
     };
     let G, actual;
     if (mutant) {
-      const js = path.join(ROOT, 'public/js');
-      const gs = MUTANTS[mutant].target === 'game.js' ? fs.readFileSync(path.join(js, 'glbchars.js'), 'utf8') : mutate(fs.readFileSync(path.join(js, 'glbchars.js'), 'utf8'), mutant);
-      const absoluteImports = s => s.replace(/(from\s*['"]|import\s*\(\s*['"])(\.[^'"]+)(['"])/g,
-        (_, a, spec, z) => a + new URL(spec, pathToFileURL(path.join(js, 'module.js'))).href + z);
-      tmp = fs.mkdtempSync(path.join(ROOT, 'node_modules', '.tp-cosmetic-'));
-      const gf = path.join(tmp, 'glbchars.mjs'), game = path.join(tmp, 'game.mjs');
-      fs.writeFileSync(gf, absoluteImports(gs));
-      const gameSource = MUTANTS[mutant].target === 'game.js' ? mutate(fs.readFileSync(path.join(js, 'game.js'), 'utf8'), mutant) : fs.readFileSync(path.join(js, 'game.js'), 'utf8');
-      if (gameSource.split("'./glbchars.js'").length !== 2) throw Error('Game exige um único import glbchars');
-      fs.writeFileSync(game, absoluteImports(gameSource.replace("'./glbchars.js'", `'${pathToFileURL(gf).href}'`)));
-      out.applied = { mutant, rawSha256: sha(MUTANTS[mutant].target === 'game.js' ? gameSource : gs), moduleSha256: sha(fs.readFileSync(gf)) };
-      G = await import(pathToFileURL(gf).href); actual = await import(pathToFileURL(game).href);
+      const modulo = copiaDoJogo(trocasDe(mutant), ['glbchars.js']);
+      out.applied = { mutant, sha256: shaDaCopia(mutant) };
+      G = await modulo('glbchars.js'); actual = await modulo('partida-na-tela.js');
     } else {
-      G = await import('../../public/js/glbchars.js'); actual = await import('../../public/js/game.js');
+      G = await import('../../public/js/glbchars.js'); actual = await import('../../public/js/partida-na-tela.js');
     }
     const meshes = tp => { const result = []; tp.group.traverse(o => { if (o.name === 'luvas-3p') result.push(o); }); return result; };
     const complete = tp => {
@@ -181,7 +162,7 @@ async function worker(fixture, mutant) {
     }
     out.status = out.rows.every(r => r.ok) ? 'GREEN' : 'RED';
   } catch (e) { out.status = 'INFRA'; out.error = String(e.stack || e); }
-  finally { release(); for (const g of games) g.dispose(); if (tmp) fs.rmSync(tmp, { recursive: true, force: true }); clearTimeout(deadline); }
+  finally { release(); for (const g of games) g.dispose(); clearTimeout(deadline); }
   console.log(PREFIX + JSON.stringify(out)); process.exit(out.status === 'INFRA' ? 3 : out.status === 'GREEN' ? 0 : 1);
 }
 
@@ -208,8 +189,7 @@ try {
     if (data.status === 'INFRA') throw Error(`${fixture}: ${data.error}`);
     if (data.schema !== report.schema || data.nonce !== nonce || data.fixture !== fixture || data.mutant !== selectedMutant || !equal(data.sources, report.sources) || !Array.isArray(data.rows)
       || !equal(data.rows.map(r => r.id), ids) || data.rows.some(r => typeof r.ok !== 'boolean')) throw Error(`${fixture}: protocolo divergente`);
-    const expectedHash = selectedMutant ? sha(mutate(fs.readFileSync(path.join(ROOT, 'public/js', MUTANTS[selectedMutant].target || 'glbchars.js'), 'utf8'), selectedMutant)) : null;
-    if (selectedMutant ? data.applied?.mutant !== selectedMutant || data.applied.rawSha256 !== expectedHash || !/^[a-f0-9]{64}$/.test(data.applied.moduleSha256 || '') : data.applied !== null) throw Error(`${fixture}: aplicação divergente`);
+    if (!equal(data.applied, selectedMutant ? { mutant: selectedMutant, sha256: shaDaCopia(selectedMutant) } : null)) throw Error(`${fixture}: aplicação divergente`);
     const red = data.rows.some(r => !r.ok);
     if (p.status !== (red ? 1 : 0) || data.status !== (red ? 'RED' : 'GREEN')) throw Error(`${fixture}: exit/veredito divergente`);
     report.runs.push(data);

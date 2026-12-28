@@ -10,6 +10,7 @@ import {pathToFileURL,fileURLToPath} from 'node:url';
 import vm from 'node:vm';
 import {spawnSync} from 'node:child_process';
 import {parseHTML} from 'linkedom';
+import {codigoDaPagina} from './lib/codigo-da-pagina.mjs';
 const args=process.argv.slice(2);
 const root=args.find(a=>a.startsWith('--root='))?.slice(7) || args.find(a=>!a.startsWith('--')) || fileURLToPath(new URL('../../',import.meta.url)).replace(/\/$/,'');
 assert(args.every(a=>!a.startsWith('--') || a.startsWith('--root=') || a.startsWith('--out=') || a.startsWith('--mutant=') || a==='--mutants'),'unknown option: use --root, --out, --mutant or --mutants');
@@ -33,9 +34,9 @@ if(args.includes('--mutants')) {
  process.exit(0);
 }
 const source=path=>readFileSync(`${root}/${path}`,'utf8');
-let main=source('public/js/main.js'),community=source('public/js/community.js');
+let main=codigoDaPagina(source),community=source('public/js/community.js');
 let astro=source('src/pages/index.astro'),peleV3=source('public/css/tp/ranking.css');
-const hashes=Object.fromEntries(['src/pages/index.astro','public/js/main.js','public/js/community.js','public/js/ranking-player.js'].map(p=>[p,createHash('sha256').update(source(p)).digest('hex')]));
+const hashes=Object.fromEntries(['src/pages/index.astro','public/js/main.js','public/js/host-ranking-tela.js','public/js/cartao-jogador.js','public/js/community.js','public/js/ranking-player.js'].map(p=>[p,createHash('sha256').update(source(p)).digest('hex')]));
 if(mutant==='nonarray-guard'){const changed=main.replaceAll('!Array.isArray(data?.players)','!data?.players');assert.notEqual(changed,main,'MUTATION DID NOT APPLY');main=changed;mutationsApplied++;}
 // A tela do hub só pode ler a fonte verificada: /api/leaderboard não filtra ranking_exclusion (22/10).
 if(mutant==='hub-legacy-source'){const changed=main.replace("await api('/api/social?action=ranking&scope=global&period=all&mode=all&game_type=all&team=all')","await api('/api/leaderboard')");assert.notEqual(changed,main,'MUTATION DID NOT APPLY');main=changed;mutationsApplied++;}
@@ -44,13 +45,13 @@ if(mutant==='hub-title'){const changed=astro.replace('<h2>RANKING</h2>','<h2>PLA
 if(mutant==='hub-row-link'){const changed=main.replace("linha.setAttribute('role', 'link'); linha.setAttribute('tabindex', '0');","linha.dataset.mutante = '1';");assert.notEqual(changed,main,'MUTATION DID NOT APPLY');main=changed;mutationsApplied++;}
 if(mutant==='hub-char-avatar'){const changed=main.replace('rankingAvatar(p, { size: 36 })','rankingAvatar({ ...p, last_character: null }, { size: 36 })');assert.notEqual(changed,main,'MUTATION DID NOT APPLY');main=changed;mutationsApplied++;}
 // Pedidos de 24/10: quem já está logado não vê convite de nick, e a lista rola em páginas de 25.
-if(mutant==='hub-cta-logado'){const changed=main.replace('Boolean(registeredNick || contaNick)','Boolean(registeredNick)');assert.notEqual(changed,main,'MUTATION DID NOT APPLY');main=changed;mutationsApplied++;}
+if(mutant==='hub-cta-logado'){const changed=main.replace('Boolean(app.registeredNick || app.contaNick)','Boolean(app.registeredNick)');assert.notEqual(changed,main,'MUTATION DID NOT APPLY');main=changed;mutationsApplied++;}
 if(mutant==='hub-sem-pagina'){const changed=main.replace('  global.append(mais);\n','');assert.notEqual(changed,main,'MUTATION DID NOT APPLY');main=changed;mutationsApplied++;}
 if(mutant==='hub-pagina-sem-offset'){const changed=main.replace('&offset=${corpo.children.length}','');assert.notEqual(changed,main,'MUTATION DID NOT APPLY');main=changed;mutationsApplied++;}
 /* A pele v3 declara `display` para esses botões: sem `:not([hidden])` o atributo hidden do
    produto não esconde nada, que foi o convite de nick aparecendo para quem já estava logado. */
 /* Perfil é tela do hub: clicar num jogador não pode recarregar o jogo inteiro (dono, 24/10). */
-if(mutant==='hub-perfil-recarrega'){const changed=main.replace('const irAoPerfil = () => { if (!abrirPerfilNoHub(perfil)) location.assign(perfil); };','const irAoPerfil = () => location.assign(perfil);');assert.notEqual(changed,main,'MUTATION DID NOT APPLY');main=changed;mutationsApplied++;}
+if(mutant==='hub-perfil-recarrega'){const changed=main.replace('const irAoPerfil = () => { if (!abrirPerfil(perfil)) location.assign(perfil); };','const irAoPerfil = () => location.assign(perfil);');assert.notEqual(changed,main,'MUTATION DID NOT APPLY');main=changed;mutationsApplied++;}
 if(mutant==='hub-link-so-no-menu'){const changed=main.replace('    if (abrirPerfilNoHub(url.href)) { event.preventDefault(); return; }','    if (anchor.closest(\'#main-menu\') && abrirPerfilNoHub(url.href)) { event.preventDefault(); return; }');assert.notEqual(changed,main,'MUTATION DID NOT APPLY');main=changed;mutationsApplied++;}
 if(mutant==='hub-sem-posicao-propria'){const changed=main.replace("  if (data.own) global.append(Object.assign(document.createElement('p'), { className: 'hub-rank-own', textContent: `Sua posição: #${data.own.position} · ${data.own.points} pontos.` }));\n",'');assert.notEqual(changed,main,'MUTATION DID NOT APPLY');main=changed;mutationsApplied++;}
 if(mutant==='hub-css-hidden'){const changed=peleV3.replaceAll(':not([hidden])','');assert.notEqual(changed,peleV3,'MUTATION DID NOT APPLY');peleV3=changed;mutationsApplied++;}
@@ -148,7 +149,7 @@ async function scenario(surface,flag,kind,period='all',conta='',semNick=false) {
  pane.hidden=false;pane.classList.remove('hidden');
  const requests=[];
  const nickRegistrado=(conta || semNick)?'':'Renderer Fixture';
- const context={...helpers,...selos,document,URL,Date,AbortSignal,UI_V3:false,tr:x=>x,auth:null,state:null,profileId:'',tab:'ranking',loadVersion:0,rankingPeriod:period,rankingScope:'global',rankingOffset:0,rankingQuery:'',rankingMode:'all',rankingGameType:'all',rankingTeam:'all',registeredNick:nickRegistrado,contaNick:conta,RANKING_PAGINA:25,abrirPerfilNoHub:()=>true,loadStats:()=>({kills:4,deaths:2,wins:1,matches:2}),$:id=>document.getElementById(id),apiUrl:x=>x,fetch:async(url)=>{requests.push(url);return fetchResult(kind,surface,url);},content:document.getElementById('social-content'),status:document.getElementById('social-status'),account:document.getElementById('social-account')};
+ const context={...helpers,...selos,document,URL,Date,AbortSignal,UI_V3:false,tr:x=>x,auth:null,state:null,profileId:'',tab:'ranking',loadVersion:0,rankingPeriod:period,rankingScope:'global',rankingOffset:0,rankingQuery:'',rankingMode:'all',rankingGameType:'all',rankingTeam:'all',app:{registeredNick:nickRegistrado,contaNick:conta,abrirPerfil:()=>true},RANKING_PAGINA:25,loadStats:()=>({kills:4,deaths:2,wins:1,matches:2}),$:id=>document.getElementById(id),apiUrl:x=>x,fetch:async(url)=>{requests.push(url);return fetchResult(kind,surface,url);},content:document.getElementById('social-content'),status:document.getElementById('social-status'),account:document.getElementById('social-account')};
  let body;
  if(surface==='community'){
   context.root=pane; // community.js lê root no escopo do módulo (render marca data-view)
@@ -156,7 +157,8 @@ async function scenario(surface,flag,kind,period='all',conta='',semNick=false) {
   const start=community.indexOf('  let painelPedido=');const stop=community.indexOf('  function presenceText',start);
   assert(start>=0 && stop>start,'community real DOM helpers unavailable');
   body=community.slice(start,stop)+'\n'+extract(community,'  function searchForm(', '  function friendCard(')+'\n'+extract(community,'  async function showRanking(version)','  const openTretaQuests=')+'\n'+extract(community,'  async function render(){','  async function boot(')+'\nrender()';
- }else body=extract(main,'async function api(path, body)')+'\n'+extract(main,surface==='hub'?'async function renderHubRanking()':'async function renderGlobal(nick)')+`\n${surface==='hub'?'renderHubRanking()':"renderGlobal('Renderer Fixture')"}`;
+ }else body=extract(source('public/js/host-api.js'),'async function api(path, body)')+'\n'+extract(main,surface==='hub'?'async function mostraRankingNoHub(':'async function mostraRanking(box')
+  +(surface==='hub'?'\nconst host={ranking:{mostrarNoHub:mostraRankingNoHub}};\n'+extract(main,'function renderHubRanking()','\n  }\n')+'\n  }\nrenderHubRanking()':"\nmostraRanking($('rank-global'),{nick:'Renderer Fixture'})");
  // Mutation applied to measured runtime state after executing real product; no product bytes are written.
  const staleNodes=surface==='hub'?[...pane.querySelectorAll(':scope > p')]:surface==='panel'?[...pane.querySelectorAll('.rank-note')]:[];
   let thrown=null;try{await vm.runInNewContext(body,context);}catch(e){thrown=e.message;}
@@ -212,7 +214,7 @@ async function scenario(surface,flag,kind,period='all',conta='',semNick=false) {
  }catch(e){const failure={name,pass:false,error:e.message,text:visibleText(pane).replace(/\s+/g,' ').trim(),rows:pane.querySelectorAll('table tbody tr').length,requests};failures.push(failure);results.push(failure);}
 }
 // Navegação de perfil dentro do hub: sem documento novo, nem a partir da ficha SSR.
-if(!/const irAoPerfil = \(\) => \{ if \(!abrirPerfilNoHub\(perfil\)\) location\.assign\(perfil\); \};/.test(main))
+if(!/const irAoPerfil = \(\) => \{ if \(!abrirPerfil\(perfil\)\) location\.assign\(perfil\); \};/.test(main))
  failures.push({name:'hub/perfil/sem-reload',pass:false,error:'a linha do ranking manda o navegador recarregar em vez de abrir o perfil no hub',requests:[]});
 if(!main.includes('    if (abrirPerfilNoHub(url.href)) { event.preventDefault(); return; }'))
  failures.push({name:'hub/perfil/link-fora-do-menu',pass:false,error:'link de perfil ganhou condição extra: fora do #main-menu ele volta a recarregar a página inteira',requests:[]});

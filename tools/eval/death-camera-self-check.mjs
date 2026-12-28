@@ -1,13 +1,14 @@
 /* Câmera de morte — contrato, cláusulas DC2-* e códigos de saída: docs/visual-consistency/DEATH-CAMERA.md.
-   Nominal sempre primeiro; mutante REAL roda em módulo temporário pelo MESMO CLI (nada de tolerância a RED). */
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+   Nominal sempre primeiro; mutante REAL roda numa cópia em memória pelo MESMO CLI (nada de tolerância a RED). */
+import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { jogoCom } from './lib/codigo-do-jogo.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const SELF = fileURLToPath(import.meta.url);
-const USAGE = 'uso: death-camera-self-check.mjs [--game-module=<caminho>] [--mutante=camera-mudo|cam-nan|cam-nan-primeiro|olho-vivo]';
+const USAGE = 'uso: death-camera-self-check.mjs [--mutante=camera-mudo|cam-nan|cam-nan-primeiro|olho-vivo]';
 
 const args = process.argv.slice(2);
 const opt = new Map();
@@ -15,74 +16,46 @@ for (const a of args) {
   if (!a.startsWith('--') || !a.includes('=')) { console.error(USAGE); process.exit(2); }
   const eq = a.indexOf('=');
   const k = a.slice(0, eq), v = a.slice(eq + 1);
-  if (k !== '--game-module' && k !== '--mutante') { console.error(USAGE); process.exit(2); }
+  if (k !== '--variante' && k !== '--mutante') { console.error(USAGE); process.exit(2); }
   if (!v || opt.has(k)) { console.error(USAGE); process.exit(2); }
   opt.set(k, v);
 }
 const MUT = opt.get('--mutante') || '';
 
-// Mutante real: desliga só a atualização de câmera do morto, preservando o cadáver.
-// Mutantes reais: mutam SOMENTE o recorte de _tpDeath entre os mesmos marcadores.
-const marcadorTpDeath = (src) => {
-  const i = src.indexOf('  _tpDeath(dt) {');
-  const j = src.indexOf('  /* Desarma o _tpDeath');
-  if (i < 0 || j < 0 || j <= i) return null;
-  const trecho = src.slice(i, j), alvo = 'this._updatePlayerTPCamera(dt, eye, anchor);';
-  if (trecho.split(alvo).length !== 2) return null;
-  return { i, j, trecho, alvo };
-};
+// Mutantes reais: mudam SOMENTE a atualização de câmera do morto, preservando o cadáver.
+const ALVO = 'this._updatePlayerTPCamera(dt, eye, anchor);';
 const MUTANTES = {
   'olho-vivo': {
     falhas: ['DC2-THIRD-CORPO-ENQUADRADO', 'DC2-SHOULDER-CORPO-ENQUADRADO'],
-    aplicar(src) {
-      const m = marcadorTpDeath(src); if (!m) return null;
-      return src.slice(0, m.i) + m.trecho.replace(m.alvo, 'this._eyeWorld.set(p.pos.x, p.pos.y + eye, p.pos.z); this._updatePlayerTPCamera(dt, eye);') + src.slice(m.j);
-    },
+    troca: 'this._eyeWorld.set(p.pos.x, p.pos.y + eye, p.pos.z); this._updatePlayerTPCamera(dt, eye);',
   },
   'camera-mudo': {
     falhas: ['DC2-THIRD-CORPO-ENQUADRADO', 'DC2-THIRD-CAM-FORA-CRANIO', 'DC2-THIRD-CAM-BOOM', 'DC2-SHOULDER-CORPO-ENQUADRADO', 'DC2-SHOULDER-CAM-FORA-CRANIO', 'DC2-SHOULDER-CAM-BOOM'],
-    aplicar(src) {
-      const m = marcadorTpDeath(src); if (!m) return null;
-      return src.slice(0, m.i) + m.trecho.replace(m.alvo, '') + src.slice(m.j);
-    },
+    troca: '',
   },
   'cam-nan': {
     falhas: ['DC2-THIRD-CAM-FINITA', 'DC2-THIRD-CORPO-ENQUADRADO', 'DC2-SHOULDER-CAM-FINITA', 'DC2-SHOULDER-CORPO-ENQUADRADO', 'DC2-CAM-FINITA-TODOS-FRAMES'],
-    aplicar(src) {
-      const m = marcadorTpDeath(src); if (!m) return null;
-      return src.slice(0, m.i) + m.trecho.replace(m.alvo, m.alvo + ' this.camera.quaternion.x = NaN;') + src.slice(m.j);
-    },
+    troca: `${ALVO} this.camera.quaternion.x = NaN;`,
   },
   'cam-nan-primeiro': {
     falhas: ['DC2-THIRD-CAM-FINITA', 'DC2-SHOULDER-CAM-FINITA', 'DC2-CAM-FINITA-TODOS-FRAMES'],
-    aplicar(src) {
-      const m = marcadorTpDeath(src); if (!m) return null;
-      return src.slice(0, m.i) + m.trecho.replace(m.alvo, m.alvo
-        + ' if (!this.__dc2NaNPrimeiro) { this.__dc2NaNPrimeiro = true; this.camera.quaternion.x = NaN; }') + src.slice(m.j);
-    },
+    troca: `${ALVO} if (!this.__dc2NaNPrimeiro) { this.__dc2NaNPrimeiro = true; this.camera.quaternion.x = NaN; }`,
   },
 };
 if (MUT && !Object.hasOwn(MUTANTES, MUT)) { console.error(`mutante desconhecido: ${MUT}\n${USAGE}`); process.exit(2); }
-const gameFile = path.resolve(opt.get('--game-module') || path.join(ROOT, 'public/js/game.js'));
-if (!existsSync(gameFile)) { console.error(`INFRA DC2 MODULO-AUSENTE ${gameFile}`); process.exit(78); }
+const VARIANTE = opt.get('--variante');
+if (VARIANTE && !Object.hasOwn(MUTANTES, VARIANTE)) { console.error(USAGE); process.exit(2); }
 
 const parseFalhas = (txt) => [...new Set([...txt.matchAll(/^FALHA DC2 (\S+)/gm)].map((m) => m[1]))];
 
 if (MUT) {
-  const nom = spawnSync(process.execPath, [SELF, `--game-module=${gameFile}`], { encoding: 'utf8' });
+  const nom = spawnSync(process.execPath, [SELF], { encoding: 'utf8' });
   if (nom.error || nom.signal || nom.status === null) { console.error(`INFRA DC2 NOMINAL-ERRO ${nom.error || nom.signal}`); process.exit(78); }
   if (nom.status !== 0) {
     console.error(`INFRA DC2 NOMINAL-NAO-VERDE exit=${nom.status} (o mutante só roda com o produto nominal GREEN)\n${nom.stdout}`);
     process.exit(78);
   }
-  const mutSrc = MUTANTES[MUT].aplicar(readFileSync(gameFile, 'utf8'));
-  if (mutSrc === null) { console.error('INFRA DC2 MUTANTE-NAO-CONSTRUIDO marcadores de _tpDeath ausentes'); process.exit(78); }
-  const tmp = path.join(path.dirname(gameFile), `.dc2-mutante-${process.pid}.js`);
-  let varRun;
-  try {
-    writeFileSync(tmp, mutSrc);
-    varRun = spawnSync(process.execPath, [SELF, `--game-module=${tmp}`], { encoding: 'utf8' });
-  } finally { rmSync(tmp, { force: true }); }
+  const varRun = spawnSync(process.execPath, [SELF, `--variante=${MUT}`], { encoding: 'utf8' });
   if (varRun.status === 2 || varRun.status === 78) { console.error(`INFRA DC2 VARIANTE exit=${varRun.status}`); process.exit(78); }
   if (varRun.status === 0) { console.error(`MUTANTE ${MUT} SOBREVIVEU: nenhuma cláusula vermelha`); process.exit(3); }
   // RED semântico só existe com exit 1; sobrevivente cego sai 3; qualquer outro status é infra.
@@ -106,9 +79,7 @@ const games = [];
 async function main() {
   const H = await import(pathToFileURL(path.join(ROOT, 'tools/eval/harness.mjs')));
   const { THREE, MAPS, initTextures, renderer, sfx, CHARACTERS, PCHAR, seedRandom } = H;
-  const mod = await import(pathToFileURL(gameFile));
-  const SelectedGame = mod.Game;
-  if (typeof SelectedGame !== 'function') throw new Error(`--game-module não exporta classe Game: ${gameFile}`);
+  const { Game: SelectedGame } = await jogoCom(VARIANTE ? [[ALVO, MUTANTES[VARIANTE].troca]] : []);
 
   const uso = { constructor: 0, _updatePlayer: 0, _tpDeath: 0, _tpRevive: 0, _updatePlayerTP: 0, _kill: 0, _updateBot: 0 };
   for (const nome of ['_updatePlayer', '_tpDeath', '_tpRevive', '_updatePlayerTP', '_kill', '_updateBot']) {
@@ -316,7 +287,7 @@ async function main() {
       { botAlive: bot.alive, group: bot.mesh.group.visible, efetivos, inalteradas: malhasBot.every((m, i) => m.visible === antes[i]) });
   }
 
-  /* ---- S6 causalidade: a classe de --game-module foi a efetivamente exercitada ---- */
+  /* ---- S6 causalidade: a classe carregada foi a efetivamente exercitada ---- */
   {
     const instancias = games.every((g) => g instanceof SelectedGame);
     check('DC2-CAUSAL-INSTANCIA', instancias && uso.constructor === games.length, { uso: uso.constructor, jogos: games.length });

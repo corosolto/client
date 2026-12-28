@@ -13,10 +13,12 @@
    LD4 no ci.yml a seleção só existe em PR para o staging, todo lote olha a chave com o próprio nome
        e toda chave de passo é de um passo do mesmo lote que depende de tudo o que ele depende.
    LD5 o passo do `setup`, executado aqui, não deixa lista nem chave quando a etiqueta pede tudo ou algo falha.
+   LD6 os testes que o ci.yml chama direto e que lançam o runner ou o gancho passam com as duas listas
+       exportadas, também no teste que só vale no Linux.
 
    uso: node tools/eval/lotes-do-diff-check.mjs [--mutante=<nome> | --mutantes] */
-import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { execFile, execFileSync, spawnSync } from 'node:child_process';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -24,22 +26,22 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 process.chdir(path.resolve(AQUI, '../..'));
 const nome = process.argv.find((a) => a.startsWith('--mutante='))?.slice(10) || '';
-const SELECAO = 'lotes-do-diff.mjs', PR_STAGING = "        if: github.event_name == 'pull_request' && github.base_ref == 'staging'\n        env:\n";
+const SELECAO = 'lotes-do-diff.mjs', MAPA = 'mapa-de-dependencia.mjs', PR_STAGING = "        if: github.event_name == 'pull_request' && github.base_ref == 'staging'\n        env:\n";
 const MUTANTES = {
-  'sem-import': ['LD1', SELECAO, 'preguicosos.has(v))) fila.push(v);', 'preguicosos.has(v))) ;'],
-  'sem-citacao': ['LD1', SELECAO, 'if (citaArquivo(c, arquivo, a)) return', 'if (false) return'],
-  'sem-pasta': ['LD1', SELECAO, 'if (c.varre) return', 'if (false) return'],
+  'sem-import': ['LD1', MAPA, 'preguicosos.has(v))) fila.push(v);', 'preguicosos.has(v))) ;'],
+  'sem-citacao': ['LD1', MAPA, 'if (citaArquivo(c, arquivo, a)) return', 'if (false) return'],
+  'sem-pasta': ['LD1', MAPA, 'if (c.varre) return', 'if (false) return'],
   'pagina-varre-o-site': ['LD1', 'pagina-do-jogo.mjs', "import { readFileSync } from 'node:fs';", "import { readFileSync, readdirSync } from 'node:fs';"],
-  'sem-curinga': ['LD1', SELECAO, 'rastreados.filter((a) => path.matchesGlob(a, m[0]))', '[]'],
-  'sem-manifesto': ['LD1', SELECAO, 'if (citaArquivo(citaDe(j), arquivo, j)) return', 'if (false) return'],
-  'sem-site': ['LD1', SELECAO, 'if (ENTRA_NO_SITE.test(arquivo) && f.site) return', 'if (false) return'],
-  'sem-pre-e-post': ['LD1', SELECAO, '[`pre${nome}`, nome, `post${nome}`]', '[nome]'],
-  'mapa-esquecido': ['LD1', SELECAO, 'if (percorre || ids.has(id)) for (const a of doMapa.get(id)) arquivos.add(a);', ';'],
-  'mapa-arrasta-todos': ['LD1', SELECAO, 'if (percorre || ids.has(id))', 'if (true)'],
+  'sem-curinga': ['LD1', MAPA, 'rastreados.filter((a) => path.matchesGlob(a, m[0]))', '[]'],
+  'sem-manifesto': ['LD1', MAPA, 'if (citaArquivo(citaDe(j), arquivo, j)) return', 'if (false) return'],
+  'sem-site': ['LD1', MAPA, 'if (ENTRA_NO_SITE.test(arquivo) && f.site) return', 'if (false) return'],
+  'sem-pre-e-post': ['LD1', MAPA, '[`pre${nome}`, nome, `post${nome}`]', '[nome]'],
+  'mapa-esquecido': ['LD1', MAPA, 'if (percorre || ids.has(id)) for (const a of doMapa.get(id)) arquivos.add(a);', ';'],
+  'mapa-arrasta-todos': ['LD1', MAPA, 'if (percorre || ids.has(id))', 'if (true)'],
   'desconhecido-pula': ['LD2', SELECAO, 'if (!conhecido) return', 'if (false) return'],
   'vazia-pula': ['LD2', SELECAO, 'if (!arquivos.length) return', 'if (false) return'],
   'ambiente-pula': ['LD2', SELECAO, 'if (comum) return', 'if (false) return'],
-  'workflow-pula': ['LD2', SELECAO, '(?:actions|workflows)', '(?:actions)'],
+  'workflow-pula': ['LD2', MAPA, '(?:actions|workflows)', '(?:actions)'],
   'pre-e-post-pula': ['LD2', SELECAO, 'if (deTodos) return', 'if (false) return'],
   'build-pula': ['LD2', SELECAO, '(DO_SETUP.test(n) &&', '(false &&'],
   'passo-novo-pula': ['LD2', SELECAO, "marca(u, 'passo novo ou com o comando mudado')", 'void 0'],
@@ -56,6 +58,9 @@ const MUTANTES = {
   'falha-calada': ['LD5', 'ci.yml', "|| { rm -f \"$lista\"; echo '::notice::", "|| { echo '::notice::"],
   'chave-antes-da-hora': ['LD5', 'ci.yml', '--gha="$chaves"', '--gha="$GITHUB_OUTPUT"'],
   'falha-no-cano': ['LD5', 'ci.yml', '          set -o pipefail\n          lista="$RUNNER_TEMP/pr-fast-dist/lotes.json";', '          lista="$RUNNER_TEMP/pr-fast-dist/lotes.json";'],
+  'suites-herda-lotes': ['LD6', 'eval-suites.test.mjs', 'delete process.env.LOTES_DO_DIFF;', ''],
+  'suites-herda-mutantes': ['LD6', 'eval-suites.test.mjs', 'delete process.env.MUTANTES_DO_DIFF;', ''],
+  'duracao-herda-lotes': ['LD6', 'eval-duration-shards.test.mjs', 'delete process.env.LOTES_DO_DIFF;', ''],
 };
 
 if (process.argv.includes('--mutantes')) {
@@ -77,10 +82,11 @@ const mede = (id) => !nome || quer === id;
 const cobra = (id, ok, texto) => { if (!ok) falhas.push(id); if (!ok || !nome) console.log(`${ok ? '✓' : '✗'} ${id} · ${texto}`); };
 
 try {
-  const proprios = [SELECAO, 'fora-do-diff.mjs', 'runner.mjs'];
+  const proprios = [SELECAO, MAPA, 'fora-do-diff.mjs', 'runner.mjs'];
   for (const arquivo of proprios) writeFileSync(path.join(tmp, arquivo), fonte(arquivo, path.join(AQUI, arquivo)));
   for (const arquivo of ['mutantes-do-diff.mjs', 'ci-sem-dono.mjs', 'suites.mjs', 'sonda-filho.mjs', 'lib']) symlinkSync(path.join(AQUI, arquivo), path.join(tmp, arquivo));
   const L = await import(pathToFileURL(path.join(tmp, SELECAO)));
+  const { criaMapa } = await import(pathToFileURL(path.join(tmp, MAPA)));
   const { leitor } = await import('./mutantes-do-diff.mjs');
   const { LOTES, lerWorkflows, lote } = await import('./ci-sem-dono.mjs');
   const ci = fonte('ci.yml', L.CI), workflows = { ...lerWorkflows(), 'ci.yml': ci }, doDisco = leitor(), PAGINA = 'tools/eval/lib/pagina-do-jogo.mjs';
@@ -89,7 +95,7 @@ try {
     const rastreados = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8', maxBuffer: 1 << 28 }).split('\0').filter(Boolean);
     const plano = JSON.parse(execFileSync(process.execPath, ['tools/eval/invariants.mjs', '--plano-json'], { encoding: 'utf8' }));
     const lado = { ...await L.lado(le), ci, workflows };
-    return { lado, rastreados, mapa: L.criaMapa({ le, scripts: lado.scripts, familias: L.familiasDasInvariantes(plano), rastreados }), unidades: L.unidades(lado) };
+    return { lado, rastreados, mapa: criaMapa({ le, scripts: lado.scripts, familias: L.familiasDasInvariantes(plano), rastreados }), unidades: L.unidades(lado) };
   };
 
   if (mede('LD1')) {
@@ -119,7 +125,7 @@ try {
       'tools/eval/lista.mjs': "readFileSync('public/kits/manifest.json')", 'public/kits/manifest.json': '{"a":"/pecas/porta-1f.glb"}',
       'public/js/map_vila.js': '', 'public/js/map_praia.js': '',
     };
-    const falso = L.criaMapa({ le: (a) => texto[a] ?? null, scripts: { 'kit:check': 'node scripts/kit.mjs --check', 'eval:p': 'echo', 'preeval:p': 'node tools/eval/cita.mjs' }, rastreados: Object.keys(texto) });
+    const falso = criaMapa({ le: (a) => texto[a] ?? null, scripts: { 'kit:check': 'node scripts/kit.mjs --check', 'eval:p': 'echo', 'preeval:p': 'node tools/eval/cita.mjs' }, rastreados: Object.keys(texto) });
     for (const [comando, arquivo, outro, porque] of [
       ['npm run kit:check', 'public/img/textures/hd_novo/parede.webp', 'public/audio/tiro.mp3', 'textura nova de kit HD roda o portão que varre a pasta dos kits'],
       ['npm run eval:p', 'public/data/tabela.json', 'public/data/outra.json', 'arquivo citado pelo script pre'],
@@ -136,7 +142,7 @@ try {
     const lado = (fluxo, resto = {}, scripts = {}) => ({ ci: fluxo, scripts: { 'eval:c': 'node tools/eval/c.mjs', build: 'npm run copia', copia: 'cp', ...scripts }, pacote: { name: 'x', scripts: {}, ...resto }, suites: { fast: [], deploy: [] }, workflows: {}, excecoes: { gpu: {}, navegador: {}, partes: {}, divida: {} } });
     const base = lado(passos('node tools/eval/a.mjs'));
     const roda = (arquivos, depois = base) => {
-      const r = L.selecionar({ arquivos, antes: base, depois, mapa: L.criaMapa({ le: (a) => texto[a] ?? null, scripts: depois.scripts, rastreados: Object.keys(texto) }) });
+      const r = L.selecionar({ arquivos, antes: base, depois, mapa: criaMapa({ le: (a) => texto[a] ?? null, scripts: depois.scripts, rastreados: Object.keys(texto) }) });
       return r.completo ? 'tudo' : r.dentro.map((u) => u.nome).join('+') || 'nada';
     };
     for (const [caso, feito, esperado] of [
@@ -234,6 +240,28 @@ try {
       ['seleção quebrou no meio', roda({ node: 1 }), 'tudo 0'],
       ['resumo que não gravou, depois das chaves', roda({ tee: 1 }), 'tudo 0'],
     ]) cobra('LD5', feito === esperado, `${caso}: ${feito}${feito === esperado ? '' : `, devia ser ${esperado}`}`);
+  }
+
+  if (mede('LD6')) {
+    const { SUITES } = await import('./suites.mjs'), arvore6 = path.join(tmp, 'arvore'), pasta = path.join(arvore6, 'tests');
+    mkdirSync(pasta, { recursive: true });
+    for (const item of readdirSync('.')) if (item !== 'tests') symlinkSync(path.resolve(item), path.join(arvore6, item));
+    for (const item of readdirSync('tests')) if (item.endsWith('.test.mjs')) writeFileSync(path.join(pasta, item), fonte(item, path.join('tests', item))); else symlinkSync(path.resolve('tests', item), path.join(pasta, item));
+    writeFileSync(path.join(tmp, 'lotes.json'), JSON.stringify({ completo: false, fora: [...new Set(Object.values(SUITES).flat())] }));
+    writeFileSync(path.join(tmp, 'mutantes.json'), JSON.stringify({ comMutantes: [] }));
+    const env = { ...process.env, LOTES_DO_DIFF: path.join(tmp, 'lotes.json'), MUTANTES_DO_DIFF: path.join(tmp, 'mutantes.json'),
+      // Fora do Linux o teste do Metal voltaria sem medir; a plataforma fingida vale também para os filhos dele.
+      NODE_OPTIONS: "--import=data:text/javascript,Object.defineProperty(process,'platform',{value:'linux'})" };
+    await Promise.all([
+      ['eval-suites.test.mjs', ['runner jobs=2 sobrepõe dois npm e preserva ordem, exit 78 e JSON completo', 'Linux hook executes every selected step except Metal']],
+      ['eval-duration-shards.test.mjs', ['runner preserva --jobs=2 depois do shard']],
+    ].map(([arquivo, precisam]) => new Promise((pronto) => {
+      execFile(process.execPath, ['--test', '--test-reporter=tap', '--test-name-pattern=/runner|hook/', path.join(pasta, arquivo)], { env, maxBuffer: 1 << 26 }, (erro, saida) => {
+        const cairam = [...saida.matchAll(/^\s*not ok \d+ - (.*)$/gm)].map((m) => m[1]).filter((t) => !t.endsWith('.mjs')), sumiram = precisam.filter((t) => !saida.includes(`- ${t}\n`));
+        cobra('LD6', !erro && !sumiram.length, `${arquivo} com as duas listas exportadas${cairam.length ? `; caiu: ${cairam.join(' · ')}` : ''}${sumiram.length ? `; não rodou: ${sumiram.join(' · ')}` : ''}`);
+        pronto();
+      });
+    })));
   }
 } finally { rmSync(tmp, { recursive: true, force: true }); }
 

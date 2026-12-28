@@ -52,7 +52,7 @@ for (const [label, task] of [
     'primeira liberação por ' + expected + ' permanece ' + expected,
     () => {
       const context = vm.createContext({ window: {}, _splashReady: false, _splashPorFailsafe: first,
-        marcoFunil() {}, _bootPhase: { set() {} }, _lstat: { phase: null },
+        host: { medicao: { marco() {} } }, _bootPhase: { set() {} }, _lstat: { phase: null },
         document: { getElementById: () => null }, tr: value => value });
       splash.runInContext(context);
       vm.runInContext('_splashSetReady(); _splashPorFailsafe = !_splashPorFailsafe; _splashSetReady();', context);
