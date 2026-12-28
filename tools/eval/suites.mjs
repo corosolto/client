@@ -27,6 +27,7 @@ eval:pintura-fabrica
 eval:weapon-passe
 eval:workflowguards
 eval:passe
+eval:hookorcamento
 eval:fora-do-ar
 eval:packpublish
 eval:cfborda
