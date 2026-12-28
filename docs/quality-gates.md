@@ -14,7 +14,7 @@ não impede merge nativo. Estado-alvo (17/11/2026), igual em `main` e `staging`,
 | `english` | `pr-language` | título e descrição da PR em inglês |
 | `hotfix-ancestry` | `hotfix-ancestry-gate` | verde e "não se aplica" fora de hotfix→`main` |
 | `portao-decide`, `portao` | `portao-browser` | `portao` agrega os `portao-*` e o Sertão |
-| `smoke-decide`, `smoke`, `chat-desktop` | `smoke-web` | `smoke-cf` fica fora: opcional nesta fase |
+| `smoke-decide`, `smoke`, `chat-desktop` | `smoke-web` | `smoke-cf` é workflow próprio e fica fora: opcional nesta fase, roda depois da prévia publicada |
 | `politica-merge` | commit status do `csbrasil-bot-automerge` | ver "Merge policy" |
 
 Regras de nome: job SKIPPED conta como sucesso, e contexto exigido que nunca aparece trava o
@@ -36,9 +36,9 @@ está desligado. Os comandos exatos estão no PR que introduziu o auto-merge nat
 
 Abra a PR como draft (`gh pr create --draft`) enquanto ainda está iterando. Em draft rodam
 `pr-fast`, `dco`, os gates de PR e o `smoke` básico do `smoke-web` (~5,5 min, o job que mais
-reprova). O `portao-browser` inteiro (`portao-*`, `Sertão — *`, agregador `portao`) e os jobs
-pesados do `smoke-web` (`chat-desktop`, `smoke-cf`) saem **SKIPPED**: o check aparece, mas
-não roda. Isso economiza ~99 runner-min e 10 jobs por push (medido em 30 d).
+reprova). O `portao-browser` inteiro (`portao-*`, `Sertão — *`, agregador `portao`) e o job
+pesado do `smoke-web` (`chat-desktop`) saem **SKIPPED**: o check aparece, mas
+não roda. O `smoke-cf` nem é chamado, porque draft não publica prévia. Isso economiza ~99 runner-min e 10 jobs por push (medido em 30 d).
 
 Quando o `pr-fast` estiver verde, rode `gh pr ready <número>`. O `ready_for_review` dispara
 `portao-browser` e `smoke-web` de novo no mesmo SHA, agora com tudo. Push em PR não-draft

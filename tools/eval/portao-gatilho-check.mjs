@@ -45,28 +45,27 @@
          GATILHOS[alvo].leves exige `pronto != 'false'` (saída ausente roda); job leve
          não olha o `pronto`.
 
-   PG8 · o filtro "toca o site?" é UM só (scripts/ci/gatilho.mjs SITE): o decide do
-         cf-preview e o do smoke-web chamam `gatilho.mjs site`, nenhum dos dois traz
-         filtro de caminho próprio, e o smoke-cf no PR exige `site != 'false'` e as
-         mesmas condições do job `preview` (fora de draft, branch deste repositório).
-         Sem isso o smoke-cf espera 15 min por preview que o cf-preview não constrói.
-         A base também conta: o cf-preview-deploy só publica PR para staging ou main, e o
-         smoke-cf de PR empilhado (#1840, #1841) prendeu um runner por 16 min à toa.
-         E ele só começa depois do `smoke`: junto, dormia de 3 a 13 min num runner.
+   PG8 · a prévia: o decide do cf-preview usa o filtro único (scripts/ci/gatilho.mjs SITE)
+         e o smoke-cf roda DEPOIS dela. Quem chama é o cf-preview-deploy, na branch do PR,
+         com a URL publicada. Os dois passos são EXECUTADOS em bash com `gh` e `curl` de
+         mentira: publicação que falhou reprova o smoke-cf, PR que andou não é chamado e
+         ninguém espera num runner. O job que chama não tem checkout nem segredo.
 
    Mutantes: tira-caminho (PG1), passo-novo (PG2), diff-aberto e quotepath-volta (PG3),
    portao-na-fila (PG5), sem-fetch/fetch-tarde/assert-sem-pack/fetch-ignorado/
    fetch-fora-gatilho, early-exit, errexit-desligado, heredoc, indent-escape e
    shell-sem-errexit (PG6), ready-sumiu, rascunho-aberto, pesado-no-rascunho e
-   leve-pulado (PG7), filtro-divergente, cf-sem-site, cf-de-fork,
-   cf-empilhado e cf-junto-do-smoke (PG8). Aplicação
+   leve-pulado (PG7), filtro-divergente, cf-espera, cf-na-main, cf-sha-solto,
+   cf-falha-some, cf-vazio-passa, cf-chama-velho, cf-erro-calado, cf-com-codigo-do-pr e
+   cf-com-segredo (PG8). Aplicação
    ausente/ambígua sai78; mutante sobrevivente sai4.
    Uso: node tools/eval/portao-gatilho-check.mjs [--mutante=<nome>]
    ============================================================================ */
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { dirname, join, normalize } from 'node:path';
+import { parse } from 'yaml';
 import { GATILHOS, casa, decidir, decidirSite, scriptsUsados } from '../../scripts/ci/gatilho.mjs';
 
 const MUT = process.argv.find((a) => a.startsWith('--mutante='))?.slice('--mutante='.length) || '';
@@ -78,7 +77,9 @@ const MUTANTES = {
   'early-exit': 'PG6', 'errexit-desligado': 'PG6', 'heredoc': 'PG6',
   'indent-escape': 'PG6', 'shell-sem-errexit': 'PG6',
   'ready-sumiu': 'PG7', 'rascunho-aberto': 'PG7', 'pesado-no-rascunho': 'PG7', 'leve-pulado': 'PG7',
-  'filtro-divergente': 'PG8', 'cf-sem-site': 'PG8', 'cf-de-fork': 'PG8', 'cf-empilhado': 'PG8', 'cf-junto-do-smoke': 'PG8',
+  'filtro-divergente': 'PG8', 'cf-espera': 'PG8', 'cf-na-main': 'PG8', 'cf-sha-solto': 'PG8',
+  'cf-falha-some': 'PG8', 'cf-vazio-passa': 'PG8', 'cf-chama-velho': 'PG8', 'cf-erro-calado': 'PG8',
+  'cf-com-codigo-do-pr': 'PG8', 'cf-com-segredo': 'PG8',
 };
 if (MUT && !MUTANTES[MUT]) { console.error(`mutante desconhecido: ${MUT}`); process.exit(2); }
 
@@ -402,33 +403,83 @@ for (const [alvo, g] of Object.entries(GATILHOS)) {
   }
 }
 
-/* ---- PG8: um filtro só para "toca o site?" (cf-preview e smoke-cf) ---- */
+/* ---- PG8: um filtro só para "toca o site?" e o smoke-cf depois da prévia ---- */
 {
   let cf = ler('.github/workflows/cf-preview.yml');
-  let sw = ler('.github/workflows/smoke-web.yml');
-  const BASE_PUBLICADA = `contains(fromJSON('["staging","main"]'), github.event.pull_request.base.ref)`;
+  let publica = ler('.github/workflows/cf-preview-deploy.yml');
+  let smoke = ler('.github/workflows/smoke-cf.yml');
   if (MUT === 'filtro-divergente') cf = substituirUma(cf, /node scripts\/ci\/gatilho\.mjs site < "\$RUNNER_TEMP\/arquivos\.txt" > "\$RUNNER_TEMP\/veredito\.txt"/, `{ grep -zEq '^(src/|public/)' "$RUNNER_TEMP/arquivos.txt" && echo rodar=true || echo rodar=false; } > "$RUNNER_TEMP/veredito.txt"`, MUT);
-  if (MUT === 'cf-sem-site') sw = substituirUma(sw, " && needs.decide.outputs.site != 'false'", '', MUT);
-  if (MUT === 'cf-de-fork') sw = substituirUma(sw, ' && github.event.pull_request.head.repo.full_name == github.repository', '', MUT);
-  if (MUT === 'cf-empilhado') sw = substituirUma(sw, ` && ${BASE_PUBLICADA}`, '', MUT);
-  if (MUT === 'cf-junto-do-smoke') sw = substituirUma(sw, 'needs: [decide, smoke]', 'needs: decide', MUT);
+  if (MUT === 'cf-espera') smoke = substituirUma(smoke, '          case "$BASE_URL" in\n', '          for _ in $(seq 1 40); do [ -n "$BASE_URL" ] && break; sleep 10; done\n          case "$BASE_URL" in\n', MUT);
+  if (MUT === 'cf-na-main') publica = substituirUma(publica, '--ref "$HEAD_REF"', '--ref main', MUT);
+  if (MUT === 'cf-sha-solto') smoke = substituirUma(smoke, " || inputs.sha == github.sha", " || true", MUT);
+  if (MUT === 'cf-falha-some') publica = substituirUma(publica, "!cancelled() && needs.deploy.result != 'skipped' && needs.deploy.outputs.modo != 'skip'", "needs.deploy.outputs.modo == 'deploy'", MUT);
+  if (MUT === 'cf-vazio-passa') smoke = substituirUma(smoke, 'veja o run do cf-preview-deploy"; exit 1', 'veja o run do cf-preview-deploy"; exit 0', MUT);
+  if (MUT === 'cf-chama-velho') publica = substituirUma(publica, 'smoke-cf não chamado"; exit 0', 'smoke-cf não chamado"', MUT);
+  if (MUT === 'cf-erro-calado') publica = substituirUma(publica, 'ficou sem o resultado da prévia"; exit 1', 'ficou sem o resultado da prévia"; exit 0', MUT);
+  if (MUT === 'cf-com-codigo-do-pr') publica = substituirUma(publica, '      - name: Chama o smoke-cf', '      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683\n      - name: Chama o smoke-cf', MUT);
+  if (MUT === 'cf-com-segredo') smoke = substituirUma(smoke, '      BASE_URL: ${{ inputs.url }}', '      BASE_URL: ${{ inputs.url }}\n      TOKEN: ${{ secrets.CF_API_TOKEN }}', MUT);
+
   const cfJobs = jobsDe(comandos(cf));
-  const swJobs = jobsDe(comandos(sw));
   const cfDecide = cfJobs.decide || '';
   if (!/node scripts\/ci\/gatilho\.mjs site\b/.test(cfDecide)) falhas.push('PG8 cf-preview.yml: o decide não chama `scripts/ci/gatilho.mjs site` — filtro do preview fora da fonte única');
-  if (/grep -[a-zA-Z]*E/.test(cfDecide)) falhas.push('PG8 cf-preview.yml: o decide traz filtro de caminho próprio (grep -E) — diverge do que o smoke-web espera');
+  if (/grep -[a-zA-Z]*E/.test(cfDecide)) falhas.push('PG8 cf-preview.yml: o decide traz filtro de caminho próprio (grep -E)');
   if (!/grep -qx 'rodar=false'/.test(cfDecide)) falhas.push('PG8 cf-preview.yml: o pulo do preview não exige `rodar=false` exato');
   const preview = cfJobs.preview || '';
   for (const c of ["needs.decide.outputs.rodar == 'true'", 'github.event.pull_request.draft != true', 'github.event.pull_request.head.repo.full_name == github.repository']) {
-    if (!preview.includes(c)) falhas.push(`PG8 cf-preview.yml: o job \`preview\` perdeu \`${c}\` — o smoke-cf espelha esta condição`);
+    if (!preview.includes(c)) falhas.push(`PG8 cf-preview.yml: o job \`preview\` perdeu \`${c}\``);
   }
-  const swDecide = swJobs.decide || '';
-  if (!/^ {6}site: \$\{\{ steps\.site\.outputs\.site \}\}$/m.test(swDecide) || !/node scripts\/ci\/gatilho\.mjs site\b/.test(swDecide)) falhas.push('PG8 smoke-web.yml: o decide não exporta `site` de `scripts/ci/gatilho.mjs site`');
-  if (!/^ {4}needs: \[[^\]]*\bsmoke\b[^\]]*\]$/m.test(swJobs['smoke-cf'] || '')) falhas.push('PG8 smoke-web.yml: o smoke-cf não espera o `smoke` — volta a dormir num runner até o preview sair');
-  const seCf = (/^ {4}if:([^\n]*)$/m.exec(swJobs['smoke-cf'] || '') || [])[1] || '';
-  const ramoPr = seCf.split('||').find((r) => r.includes("github.event_name == 'pull_request'")) || '';
-  for (const c of ["needs.decide.outputs.site != 'false'", "needs.decide.outputs.pronto != 'false'", 'github.event.pull_request.head.repo.full_name == github.repository', BASE_PUBLICADA]) {
-    if (!ramoPr.includes(c)) falhas.push(`PG8 smoke-web.yml: o smoke-cf no PR não exige \`${c}\` — espera preview que ninguém publica`);
+
+  const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const docSmoke = parse(smoke) || {};
+  const jobSmoke = docSmoke.jobs?.['smoke-cf'] || {};
+  if (!igual(Object.keys(docSmoke.on || {}), ['workflow_dispatch'])) falhas.push('PG8 smoke-cf.yml: só o cf-preview-deploy (ou uma pessoa) pode chamar, por `workflow_dispatch`');
+  if (jobSmoke.if !== "inputs.sha == '' || inputs.sha == github.sha") falhas.push('PG8 smoke-cf.yml: o job não exige o SHA da prévia — o resultado cairia em outro commit');
+  if (!igual(docSmoke.permissions, { contents: 'read' }) || jobSmoke.permissions || /\bsecrets\b/.test(comandos(smoke))) falhas.push('PG8 smoke-cf.yml: roda código do PR, então só `contents: read` e nenhum segredo');
+  if (jobSmoke['continue-on-error']) falhas.push('PG8 smoke-cf.yml: `continue-on-error` esconde a falha');
+  if (/\bsleep\b|\bseq\b|\bwhile\b|\buntil\b/.test(comandos(smoke))) falhas.push('PG8 smoke-cf.yml: espera num runner; ele só pode ser chamado com a prévia no ar');
+  if (!(jobSmoke.steps || []).some((p) => /playwright test .*web-smoke\.spec\.js .*web-assets\.spec\.js .*chat-sala\.spec\.js/.test(p.run || ''))) falhas.push('PG8 smoke-cf.yml: não roda os três specs do smoke');
+  if (/smoke-cf|workers\.dev/.test(comandos(ler('.github/workflows/smoke-web.yml')))) falhas.push('PG8 smoke-web.yml: a prévia voltou a ser testada antes de existir');
+
+  const docPublica = parse(publica) || {};
+  const chama = docPublica.jobs?.smoke || {};
+  if (!igual(docPublica.jobs?.deploy?.outputs, { modo: '${{ steps.artifact.outputs.modo }}', url: '${{ steps.upload.outputs.url }}' })) falhas.push('PG8 cf-preview-deploy.yml: o job `deploy` não entrega `modo` e `url`');
+  if (chama.needs !== 'deploy' || chama.if !== "${{ !cancelled() && needs.deploy.result != 'skipped' && needs.deploy.outputs.modo != 'skip' }}") falhas.push('PG8 cf-preview-deploy.yml: publicação que falhou não chama o smoke-cf — a falha some do PR');
+  if (!igual(chama.permissions, { actions: 'write', 'pull-requests': 'read' })) falhas.push('PG8 cf-preview-deploy.yml: o job que chama pede permissão a mais ou a menos');
+  if ((chama.steps || []).some((p) => p.uses) || /\bsecrets\b/.test(JSON.stringify(chama))) falhas.push('PG8 cf-preview-deploy.yml: o job que chama não pode ter checkout, action nem segredo');
+  if ((chama.steps || []).some((p) => /\$\{\{/.test(p.run || ''))) falhas.push('PG8 cf-preview-deploy.yml: valor do PR interpolado dentro do script');
+  const envChama = chama.steps?.[0]?.env || {};
+  for (const [nome, valor] of [['HEAD_REF', '${{ github.event.workflow_run.head_branch }}'], ['HEAD_SHA', '${{ github.event.workflow_run.head_sha }}'], ['PREVIEW_URL', '${{ needs.deploy.outputs.url }}']]) {
+    if (envChama[nome] !== valor) falhas.push(`PG8 cf-preview-deploy.yml: ${nome} não vem de ${valor}`);
+  }
+
+  const dir = mkdtempSync(join(tmpdir(), 'pg8-'));
+  try {
+    writeFileSync(join(dir, 'gh'), '#!/bin/sh\nif [ "$1" = api ]; then echo "$PR_ATUAL"; exit 0; fi\nfor a in "$@"; do printf "%s\\n" "$a"; done > "$CHAMADA"\n[ -z "$ERRO" ] || { echo "$ERRO" >&2; exit 1; }\n', { mode: 0o755 });
+    writeFileSync(join(dir, 'curl'), '#!/bin/sh\nexit "$CURL"\n', { mode: 0o755 });
+    const roda = (script, env) => spawnSync('bash', ['-c', script || 'exit 99'], { encoding: 'utf8', timeout: 5000, env: { PATH: `${dir}:${process.env.PATH}`, ...env } });
+    const url = 'https://abc-csb-preview.exemplo.workers.dev';
+    const chamada = (u) => ['workflow', 'run', 'smoke-cf.yml', '--ref', 'feat/x', '-f', `url=${u}`, '-f', 'sha=abc'];
+    const casosChama = [
+      ['prévia publicada', { PREVIEW_URL: url }, 0, chamada(url)],
+      ['publicação que falhou', { PREVIEW_URL: '' }, 0, chamada('')],
+      ['PR com push novo', { PREVIEW_URL: url, PR_ATUAL: 'open def' }, 0, null],
+      ['PR fechado', { PREVIEW_URL: url, PR_ATUAL: 'closed abc' }, 0, null],
+      ['branch sem o workflow', { PREVIEW_URL: url, ERRO: "HTTP 422: Workflow does not have 'workflow_dispatch' trigger" }, 0, chamada(url)],
+      ['chamada recusada', { PREVIEW_URL: url, ERRO: 'HTTP 403: Resource not accessible by integration' }, 1, chamada(url)],
+    ];
+    casosChama.forEach(([nome, env, status, esperado], i) => {
+      const arquivo = join(dir, `chamada-${i}`);
+      const r = roda(chama.steps?.[0]?.run, { GH_REPO: 'o/r', PR_NUM: '1', HEAD_REF: 'feat/x', HEAD_SHA: 'abc', PR_ATUAL: 'open abc', ERRO: '', CHAMADA: arquivo, ...env });
+      const feita = existsSync(arquivo) ? ler(arquivo).replace(/\n$/, '').split('\n') : null;
+      if (r.status !== status || !igual(feita, esperado)) falhas.push(`PG8 ${nome}: saiu ${r.status} com chamada ${JSON.stringify(feita)}, esperado ${status} com ${JSON.stringify(esperado)}`);
+    });
+    const confirma = (jobSmoke.steps || [])[0]?.run;
+    for (const [nome, BASE_URL, CURL, passa] of [['URL no ar', url, '0', true], ['publicação que falhou', '', '0', false], ['prévia fora do ar', url, '22', false], ['host estranho', 'https://exemplo.com', '0', false]]) {
+      const r = roda(confirma, { BASE_URL, CURL, GITHUB_STEP_SUMMARY: join(dir, 'resumo') });
+      if ((r.status === 0) !== passa) falhas.push(`PG8 smoke-cf com ${nome}: saiu ${r.status ?? r.signal}, esperado ${passa ? 'passar' : 'reprovar'}`);
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
   const casosSite = [[[], true], [['src/pages/index.astro'], true], [['CHANGELOG.md'], true], [['.github/workflows/smoke-web.yml', 'scripts/ci/gatilho.mjs'], false], [['tests/smoke/web-smoke.spec.js'], false]];
   for (const [lista, esperado] of casosSite) if (decidirSite(lista).rodar !== esperado) falhas.push(`PG8 site ${JSON.stringify(lista)}: esperado rodar=${esperado}`);

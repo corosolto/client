@@ -40,9 +40,7 @@
    reprovou em 10 dos 16 runs vermelhos do smoke-web, por isso é `leve` e fica no draft.
 
    SITE (17/11/2026): o filtro "o PR toca o site?" do cf-preview mora aqui também
-   (SITE abaixo). O cf-preview decide se constrói o preview e o smoke-web decide se o
-   smoke-cf espera esse preview pela MESMA lista; antes eram dois filtros e o smoke-cf
-   esperava 15 min por um preview que o cf-preview tinha decidido não construir.
+   (SITE abaixo). O smoke-cf não tem filtro: é chamado pela prévia publicada.
 
    Uso (CI):  git -c core.quotePath=false diff --no-renames --name-only -z BASE...HEAD \
                 | BASE=<sha> HEAD=<sha> node scripts/ci/gatilho.mjs <portao|smoke|site>

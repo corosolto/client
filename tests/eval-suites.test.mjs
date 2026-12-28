@@ -435,6 +435,8 @@ const WORKFLOWS = [
   ['portao-browser.yml', []],
   ['smoke-web.yml', []],
   ['cf-preview.yml', []],
+  ['cf-preview-deploy.yml', []],
+  ['smoke-cf.yml', []],
   ['autofix.yml', []],
   ['cache-limpeza.yml', []],
   ['eval-duration-calibration.yml', []],

@@ -44,7 +44,7 @@ campanhas e funil; "olhar rápido" vai ser Umami (self-host no Workers + D1) ou 
 |---|---|---|---|
 | 0. Cortes na Vercel | preview só quando o site muda (`vercel-ignore.sh` para `VERCEL_ENV=preview`), packs em cache de build, `console.*` por requisição fora | fatura do ciclo seguinte: Build < 60 h, Observability < 1 M eventos | PR #1258 aberto (branch `chore/vercel-custos-fase0`); ver "Fase 0: o que ficou" |
 | 1. Spike | `@astrojs/cloudflare` no lugar de `@astrojs/vercel`; `wrangler.toml`; `_headers`/`_redirects` **gerados** de `vercel.json` por script (uma fonte, régua de paridade); `middleware.js` → middleware do Astro lendo `cf-connecting-ip`; `buildCommand` reproduzido no build do Workers | deploy em `*.workers.dev` com mesmos status/headers que produção em: `/`, `/en`, `/api/geo-lang`, `/api/og/pagina.png`, `/u/<perfil>`, `/mapa`, `/sala/x`, `/sitemap.xml`, `/api/health` (proxy); `check:seo`, `canonical-host-check`, `game-pages-check`, `site-smoke` rodando contra esse host | feito (PR do spike, ver seção "Fase 1: resultado do spike"); `site-smoke` fica para a fase 2 (precisa de preview por PR) |
-| 2. Preview por PR | `cf-preview.yml` filtra PRs que tocam o site, compila com `ADAPTER=cloudflare`, publica `wrangler versions upload` e atualiza o comentário sticky; `smoke-web.yml` coleta `smoke-cf` opcional | PR gera URL `*.workers.dev`, comentário é atualizado sem duplicata e o smoke registra paridade | feito (fase 2b: configurar `CF_API_TOKEN` com Workers Scripts:Edit e a variável `CLOUDFLARE_ACCOUNT_ID`) |
+| 2. Preview por PR | `cf-preview.yml` filtra PRs que tocam o site, compila com `ADAPTER=cloudflare`, publica `wrangler versions upload` e atualiza o comentário sticky; `smoke-cf.yml` testa a prévia publicada, opcional | PR gera URL `*.workers.dev`, comentário é atualizado sem duplicata e o smoke registra paridade | feito (fase 2b: configurar `CF_API_TOKEN` com Workers Scripts:Edit e a variável `CLOUDFLARE_ACCOUNT_ID`) |
 | 3. Staging em paralelo | `staging.corosolto.com.br` no Workers; `prod-watch` e `smoke:prod` nos dois hosts por 1 semana; diff automático de headers/CSP/rotas | zero divergência | feito em 14/11 (ver "Fases 3–4: produção no Workers"): Custom Domain, segredos, áudio privado e viewmodels do R2, verificação de conteúdo por deploy |
 | 4. Virada | Worker Route por host na frente da Vercel (DNS não muda; `tools/cf/virada.sh desliga` volta em segundos); Vercel fica 30 dias como rollback; rotação de `API_PROXY_SECRET` e `SUPABASE_SERVICE_ROLE_KEY` é do dono (exige deploy do backend) | `BASE=https://www.corosolto.com.br npm run smoke:prod` verde; MP e OAuth ok | feita em 17/11/2026 (ver a tabela de status); Git da Vercel desconectado, projeto `csbrasil` mantido como rollback até 17/12 |
 | 5. Analytics | Vercel Web Analytics sai do `privacy-runtime.js` (no Workers o script dá 404); Cloudflare Web Analytics usa instalação manual nas zonas `corosolto.com.br` e `csbrasil.online`, e o runtime injeta o token público somente no apex/`www` de produção quando `cs_privacy` permite; retirada anula imediatamente o guarda de envio do beacon sem interromper login ou gravação na conta; o `analytics-sync` do backend coleta a zona pelo GraphQL e a fonte `vercel` vira `not_configured` quando o `VERCEL_TOKEN` sair do Secret Manager | `privacy-choice-check` prova recusa antes do beacon, opt-in explícito, retirada imediata, token por zona, host de produção e carga única; page views seguem depois da virada | código e configuração das duas zonas feitos em 15/11; conferir o painel depois da virada |
@@ -160,14 +160,19 @@ tokenizado. A config confiável habilita `workers_dev`/`preview_urls` e o job ap
 antes do upload versionado. O token Cloudflare fica restrito a provisionamento/upload e o token de
 escrita no PR ao comentário. Assim,
 executáveis, configuração e scripts controlados pelo PR nunca entram no job tokenizado. O comentário
-e o smoke aceitam a URL somente de `github-actions[bot]`, com SHA e URL no mesmo corpo, ignorando
+só é atualizado se for de `github-actions[bot]`, com SHA e URL no mesmo corpo, ignorando
 marcadores forjados; `tools/cf/` entra no gatilho. O Wrangler devolve uma URL de versão, por exemplo
 `https://<version>-csb-preview.<subdominio>.workers.dev`.
 
 `scripts/ci/cf_preview_comment.py` mantém um único comentário com o marcador
-`<!-- cf-preview -->`, atualizando a URL quando o PR avança. Quando o `smoke` termina, o
-`smoke-cf` do `smoke-web.yml` espera esse comentário, faz `curl` para provar que a URL está viva e roda o mesmo smoke web e de chat com `BASE_URL`; o job
-`smoke-cf` é `continue-on-error: true` nesta fase e não substitui o smoke da Vercel.
+`<!-- cf-preview -->`, atualizando a URL quando o PR avança. Depois de publicar, o
+`cf-preview-deploy.yml` chama o `smoke-cf.yml` por `workflow_dispatch` na branch do PR, com a URL e o
+SHA da prévia. Ninguém espera num runner: o `smoke-cf` faz `curl` para provar que a URL está viva e
+roda o mesmo smoke web e de chat com `BASE_URL`. Publicação que falha chama com a URL vazia, e o
+check `smoke-cf` sai vermelho no PR. Ele é opcional nesta fase. À mão:
+`gh workflow run smoke-cf.yml --ref <branch> -f url=https://….workers.dev`. O
+`cf-preview-deploy.yml` vale pela versão da branch padrão e o `smoke-cf.yml` precisa existir nela,
+então esta ligação só começa a funcionar depois do lançamento.
 
 O alvo inicial também pode ser publicado localmente com `npx wrangler deploy
 --config wrangler.preview.toml`; a configuração usa `dist/server/entry.mjs`, os assets em
