@@ -33,6 +33,11 @@ for (const rel of fontes) {
   if (!existsSync(fonte)) { falha(rel, 'fonte ausente'); continue; }
   const meta = await sharp(fonte).metadata().catch(() => null);
   if (!meta) { falha(rel, 'fonte ilegível'); continue; }
+  const { source: fonteRegistrada, derived: registrado } = registrados[rel] ?? {};
+  if (CHECK) {
+    if (!fonteRegistrada) falha(rel, 'fonte sem hash registrado');
+    else if (fonteRegistrada !== sha256(fonte)) falha(rel, 'fonte fora do registro');
+  }
   const { width, height } = meta;
   const codifica = () => sharp(fonte).resize(Math.round(width / 2), Math.round(height / 2), { kernel: 'lanczos3' })
     .webp({ quality: 88, alphaQuality: 92, effort: 6 });
@@ -43,9 +48,6 @@ for (const rel of fontes) {
   if (certo) console.log(`ok    ${rel.slice('img/textures/'.length)} ${width}×${height} → ${m.width}×${m.height}`);
   else falha(rel, `${width}×${height} → ${m.width}×${m.height}`);
   if (!CHECK) continue;
-  const { source: fonteRegistrada, derived: registrado } = registrados[rel] ?? {};
-  if (!fonteRegistrada) falha(rel, 'fonte sem hash registrado');
-  else if (fonteRegistrada !== sha256(fonte)) falha(rel, 'fonte fora do registro');
   if (!registrado) falha(rel, 'derivada sem hash registrado');
   else if (registrado !== sha256(saida)) falha(rel, 'derivada fora do registro');
   else if (!(await codifica().toBuffer()).equals(readFileSync(saida))) falha(rel, 'derivada não reproduz a fonte');

@@ -61,9 +61,11 @@ test('check rejects a changed source even when dimensions are unchanged', async 
     assert.match(missing.stdout, /hd-512-source-hashes\.json fora de dia/);
     assert.equal(f.run().status, 0, 'regeneration after missing hashes failed');
     await rm(derived);
+    await f.escreve(A, 40);
     const absent = f.run('--check');
     assert.equal(absent.status, 1, 'missing derivative passed');
     assert.match(absent.stdout, /derivada ausente/);
+    assert.match(absent.stdout, /sample_normal\.webp: fonte fora do registro/);
     assert.doesNotMatch(absent.stdout, /HD-512: -\d/, 'summary counts more failures than files');
   } finally {
     await rm(f.root, { recursive: true, force: true });
