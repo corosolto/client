@@ -50,7 +50,7 @@ chk('IL1', giro >= 0.6 && giro <= 0.9,
   `giro ${giro} rad (${(giro * 180 / Math.PI).toFixed(0)}°), janela 0,6–0,9 rad`);
 chk('IL2', dx >= 0, `deslocamento lateral ${dx} m (negativo joga a arma pra fora do quadro)`);
 chk('IL3', /QS\.get\('inspectlado'\) !== '0'/.test(src), 'kill-switch ?inspectlado=0 presente');
-chk('IL4', /e\.code === 'KeyI' && !e\.repeat\) this\._inspectWeapon\(\)/.test(src)
+chk('IL4', /e\.code === 'KeyI' && !e\.repeat\) this\._inspectWeapon\(\)/.test(readFileSync(new URL('../../public/js/pagina-da-partida.js', import.meta.url), 'utf8'))
   && /age < 0\.28 \? age \/ 0\.28/.test(src), 'tecla I entra pelo _inspectWeapon e o mix tem rampa de entrada');
 chk('IL5', /QS\.get\('inspecttune'\)/.test(src), 'calibração A/B por ?inspecttune presente');
 

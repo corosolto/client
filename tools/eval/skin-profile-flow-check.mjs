@@ -5,6 +5,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { renderer, sfx, initTextures, CHARACTERS, seedRandom } from './harness.mjs';
+import { copiaDoJogo } from './lib/codigo-do-jogo.mjs';
 import { ehMapaJavaporcos } from '../../public/js/maps.js';
 
 const RAIZ = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
@@ -44,44 +45,24 @@ const assertUma = (s, agulha) => {
 };
 
 /* Cada mutante edita a fonte REAL em memória — nunca o predicado. */
-const MUTACOES_GAME = {
-  f1: (s) => {
-    assertUma(s, 'weaponSkins: this.playerWeaponSkins, skin: this.playerDef?.pal?.skin');
-    assertUma(s, 'gloveSkinId: this.playerGloveId, weaponSkins: this.playerWeaponSkins, skin: def.pal?.skin');
-    return s
-      .replace('weaponSkins: this.playerWeaponSkins, skin: this.playerDef?.pal?.skin', 'skin: this.playerDef?.pal?.skin')
-      .replace('gloveSkinId: this.playerGloveId, weaponSkins: this.playerWeaponSkins, skin: def.pal?.skin', 'gloveSkinId: this.playerGloveId, skin: def.pal?.skin');
-  },
-  f3: (s) => {
-    assertUma(s, "(w === 'knife' ? (this.playerKnifeSkinId || null)");
-    return s.replace("(w === 'knife' ? (this.playerKnifeSkinId || null)", "(w === 'knife' ? (null)");
-  },
-};
-const MUTACOES_ESCOLHAS = {
-  'f4-earlyall': (s) => {
-    const alvo = `  return Promise.all(loads.map((load) => Promise.resolve(load).catch((e) => {
+const TROCAS_GAME = {
+  f1: [['weaponSkins: this.playerWeaponSkins, skin: this.playerDef?.pal?.skin', 'skin: this.playerDef?.pal?.skin'],
+    ['gloveSkinId: this.playerGloveId, weaponSkins: this.playerWeaponSkins, skin: def.pal?.skin', 'gloveSkinId: this.playerGloveId, skin: def.pal?.skin']],
+  f3: [["(w === 'knife' ? (this.playerKnifeSkinId || null)", "(w === 'knife' ? (null)"]],
+  'f4-earlyall': [[`  return Promise.all(loads.map((load) => Promise.resolve(load).catch((e) => {
     console.error('preload da partida falhou parcialmente', e);
     return null;
-  })));`;
-    assertUma(s, alvo);
-    return s.replace(alvo, `  return Promise.all(loads).catch((e) => {
+  })));`, `  return Promise.all(loads).catch((e) => {
     console.error('preload da partida falhou parcialmente', e);
     return null;
-  });`);
-  },
+  });`]],
+  // probe de independência (não é mutante do placar): quebra só a entrega ao builder
+  'f3-entrega': [['{ weaponId: w, weaponSkinId: skinTP, gloveSkinId: this.playerGloveId }', '{ weaponId: w, gloveSkinId: this.playerGloveId }']],
 };
 const MUTACOES_MAIN = {
   'f4-missingawait': (s) => {
     assertUma(s, '      await aguardarPreloads([');
     return s.replace('      await aguardarPreloads([', '      aguardarPreloads([');
-  },
-};
-
-/* Probe de independência (não é mutante do placar): quebra só a entrega ao builder. */
-const PROBAS_GAME = {
-  'f3-entrega': (s) => {
-    assertUma(s, '{ weaponId: w, weaponSkinId: skinTP, gloveSkinId: this.playerGloveId }');
-    return s.replace('{ weaponId: w, weaponSkinId: skinTP, gloveSkinId: this.playerGloveId }', '{ weaponId: w, gloveSkinId: this.playerGloveId }');
   },
 };
 
@@ -102,43 +83,18 @@ const drena = async () => {
   for (let i = 0; i < 30; i++) await Promise.resolve();
 };
 
-/* Sobe o game.js REAL (texto intacto no nominal, mutado nos modos) numa cópia em memória do
-   módulo: arquivo temporário em node_modules (gitignored, criado e removido aqui), imports
-   relativos reescritos para URL absoluta e glbchars.js substituído por um shim que registra
-   os argumentos entregues a buildCharacterModel — a mesmíssima instrumentação nos dois modos. */
+/* Sobe o jogo REAL (texto intacto no nominal, mutado nos modos) numa cópia em memória, e o
+   glbchars.js dela registra os argumentos entregues a buildCharacterModel nos dois modos. */
+const ESPIA = ['export function buildCharacterModel(def, opts = {}) {', 'export function buildCharacterModel(def, opts = {}) {\n  (globalThis.__skinflowBuilder ??= []).push(opts);'];
 async function carregarFonte(qs = '') {
-  let src = fs.readFileSync(path.join(JS, 'game.js'), 'utf8');
-  if (MUTACOES_GAME[MUT]) src = MUTACOES_GAME[MUT](src);
-  if (PROBAS_GAME[PROBE]) src = PROBAS_GAME[PROBE](src);
-  const tmp = fs.mkdtempSync(path.join(RAIZ, 'node_modules', '.skinflow-'));
+  const modulo = copiaDoJogo([...(TROCAS_GAME[MUT] || []), ...(TROCAS_GAME[PROBE] || []), ESPIA], ['glbchars.js']);
+  globalThis.__skinflowBuilder = [];
+  const buscaAntes = globalThis.location.search;
+  globalThis.location.search = qs ? `?${qs}` : '';
   try {
-    const prefixo = pathToFileURL(JS).href;
-    const shim = path.join(tmp, 'glbchars-spy.mjs');
-    fs.writeFileSync(shim, `import * as G from ${JSON.stringify(prefixo + '/glbchars.js')};
-export * from ${JSON.stringify(prefixo + '/glbchars.js')};
-export function buildCharacterModel(def, opts = {}) { (globalThis.__skinflowBuilder ??= []).push(opts); return G.buildCharacterModel(def, opts); }
-`);
-    assertUma(src, "from './glbchars.js'");
-    const absolutos = (s) => s.replace(/from '(\.\/[^']+)'/g, (_, rel) => `from ${JSON.stringify(prefixo + rel.slice(1))}`);
-    if (MUTACOES_ESCOLHAS[MUT]) {
-      const escolhas = path.join(tmp, 'escolhas-mutada.mjs'), pedido = "from './escolhas-da-partida.js'";
-      fs.writeFileSync(escolhas, absolutos(MUTACOES_ESCOLHAS[MUT](fs.readFileSync(path.join(JS, 'escolhas-da-partida.js'), 'utf8'))));
-      if (!src.includes(pedido)) throw new Error('o game.js já não importa escolhas-da-partida.js');
-      src = src.replaceAll(pedido, `from ${JSON.stringify(pathToFileURL(escolhas).href)}`);
-    }
-    src = absolutos(src
-      .replace("from './glbchars.js'", `from ${JSON.stringify(pathToFileURL(shim).href)}`))
-      .replace(/import\('\.\//g, `import('${prefixo}/`);
-    const arquivo = path.join(tmp, `skinflow-game-${qs ? qs.replace(/[^a-z0-9]/gi, '') : 'default'}.mjs`);
-    fs.writeFileSync(arquivo, src);
-    globalThis.__skinflowBuilder = [];
-    const buscaAntes = globalThis.location.search;
-    globalThis.location.search = qs ? `?${qs}` : '';
-    try {
-      const mod = await import(pathToFileURL(arquivo).href);
-      return { Game: mod.Game, aguardarPreloads: mod.aguardarPreloads, builder: globalThis.__skinflowBuilder };
-    } finally { globalThis.location.search = buscaAntes; }
-  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+    const { aguardarPreloads } = await modulo('game.js'), { Game } = await modulo('partida-na-tela.js');
+    return { Game, aguardarPreloads, builder: globalThis.__skinflowBuilder };
+  } finally { globalThis.location.search = buscaAntes; }
 }
 
 function boot(Game) {

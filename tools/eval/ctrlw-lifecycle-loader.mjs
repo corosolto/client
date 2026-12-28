@@ -2,7 +2,7 @@
 import { writeSync } from 'node:fs';
 const mutant = process.env.CTRLW_LIFECYCLE_MUTANT || '';
 if (mutant && !['sem-posse', 'sem-resume'].includes(mutant)) throw new Error('CTRLW_LIFECYCLE_MUTANT desconhecido');
-const GAME_URL = new URL('../../public/js/game.js', import.meta.url).href;
+const GAME_URL = new URL(`../../public/js/${mutant === 'sem-posse' ? 'pagina-da-partida.js' : 'game.js'}`, import.meta.url).href;
 /* sem-posse: remove SÓ a comparação de posse (gen) dentro do callback trava(). */
 const OLD_POSSE = 'if (gen !== this._atalhosGen || this.testMode || this._disposed || this.paused';
 const NEW_POSSE = 'if (this.testMode || this._disposed || this.paused';

@@ -29,7 +29,7 @@ if (process.argv.includes('--mutantes')) {
 
 const mut = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
 let apibase = readFileSync(new URL('../../public/js/apibase.js', import.meta.url), 'utf8');
-let main = readFileSync(new URL('../../public/js/main.js', import.meta.url), 'utf8');
+let main = readFileSync(new URL('../../public/js/host-medicao.js', import.meta.url), 'utf8');
 const troca = (source, before, after, count = 1) => {
   assert.equal(source.split(before).length - 1, count, 'âncora de mutação aplicada na quantidade exata');
   return source.replaceAll(before, after);
@@ -43,7 +43,7 @@ assert(['', 'sem-marca', 'sem-corosolto', 'main-cru', 'perf-sem-helper', 'match-
 if (mut === 'sem-marca') apibase = troca(apibase, "if (!h || HOST_PROPRIO.test(h)) return versao;", 'return versao;');
 if (mut === 'sem-corosolto') apibase = troca(apibase, '|(^|\\.)corosolto\\.com\\.br$', '');
 if (mut === 'main-cru') main = troca(main, 'version: versaoComOrigem(VERSION)', 'version: VERSION', 2);
-if (mut === 'perf-sem-helper') main = trocaNoCorpo('function _perfFinish(bootMs, frames) {', '\n// MATCH EVENT (016)', '..._clientSessionContext(), ...telemetryGameContext,', '...telemetryGameContext,');
+if (mut === 'perf-sem-helper') main = trocaNoCorpo('function _perfFinish(bootMs, frames) {', '\n\n/* Aquisição e \'land\'', '..._clientSessionContext(), ...telemetryGameContext,', '...telemetryGameContext,');
 if (mut === 'match-cru') {
   main = trocaNoCorpo('function sendMatchEvent(result) {', 'function sendTrainingFrames', 'version: versaoComOrigem(VERSION)', 'version: VERSION');
 }
@@ -66,7 +66,7 @@ cobra(versaoComOrigem(V, 'um-host-muito-comprido-de-algum-portal.example.com').l
 // Os callers reais montam o payload; o transporte fica restrito à VM local.
 const extrai = (ini, fim, rotulo) => {
   if (main.split(ini).length !== 2 || main.split(fim).length !== 2 || main.indexOf(fim, main.indexOf(ini)) < 0) {
-    falhas.push(`VO4 âncora de ${rotulo} não é única em main`);
+    falhas.push(`VO4 âncora de ${rotulo} não é única em host-medicao.js`);
     return '';
   }
   return main.slice(main.indexOf(ini), main.indexOf(fim, main.indexOf(ini)));
@@ -74,7 +74,7 @@ const extrai = (ini, fim, rotulo) => {
 const corposVo4 = [
   extrai('function modoTelemetria(g) {', '\nlet telemetrySent = true;', 'modoTelemetria'),
   extrai('function _clientSessionContext() {', '\n// FUNIL (017)', '_clientSessionContext'),
-  extrai('function _perfFinish(bootMs, frames) {', '\n// MATCH EVENT (016)', '_perfFinish'),
+  extrai('function _perfFinish(bootMs, frames) {', '\n\n/* Aquisição e \'land\'', '_perfFinish'),
   extrai('function sendMatchEvent(result) {', 'function sendTrainingFrames', 'sendMatchEvent'),
 ].join('\n') + '\nlet _matchEventSent = false;\n';
 if (!falhas.some((f) => f.startsWith('VO4 âncora'))) {
@@ -98,7 +98,7 @@ if (!falhas.some((f) => f.startsWith('VO4 âncora'))) {
       _matchEventId: 'ev-vo', currentMap: 'dust', matchMode: 'ctf', currentChar: 'c', currentFaction: 'f', registeredNick: 'vo',
       sendJsonKeepalive: (rota, payload) => enviados.push([rota, payload]),
     };
-    sandbox.globalThis = sandbox;
+    sandbox.globalThis = sandbox; sandbox.jogo = sandbox;
     runInNewContext(corposVo4, sandbox);
     sandbox._perfFinish(10, 240);
     sandbox.sendMatchEvent('win');

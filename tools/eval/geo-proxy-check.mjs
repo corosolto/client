@@ -29,6 +29,7 @@
    Uso: node tools/eval/geo-proxy-check.mjs [--mutante=...]
    ============================================================================ */
 import { readFileSync } from 'node:fs';
+import { codigoDaPagina } from './lib/codigo-da-pagina.mjs';
 
 const mut = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
 const MUTANTES = ['geo-direto', 'pop-como-cidade', 'cf-forjado', 'sem-segredo', 'rota-fora-do-proxy', 'fetch-cru', 'sem-prazo', 'sem-request-cf'];
@@ -42,7 +43,7 @@ const muta = (fonte, de, para) => {
 let jogo = readFileSync('public/js/apibase.js', 'utf8');
 let proxy = readFileSync('src/lib/api-proxy.mjs', 'utf8');
 let rota = readFileSync('src/pages/api/[rota].ts', 'utf8');
-let main = readFileSync('public/js/main.js', 'utf8');
+let main = codigoDaPagina();
 if (mut === 'geo-direto') jogo = muta(jogo, "if (VIA_SITE.has(nome) && !forcado) return caminho;", '');
 if (mut === 'pop-como-cidade') proxy = muta(proxy, 'if (request.cf || saltoDaCloudflare(clientAddress)) {', 'if (false) {');
 if (mut === 'cf-forjado') proxy = muta(proxy, 'if (request.cf || saltoDaCloudflare(clientAddress)) {', "if (request.headers.has('cf-connecting-ip')) {");

@@ -2,16 +2,16 @@
  * Caso: até 13/10/2026 `_sendAcquisition()` e `_funnel('land')` rodavam uma vez na carga e
  * voltavam cedo sem consentimento; nada escutava `cs-privacy-change`. Quem aceitava depois
  * não registrava origem nem 'land', e a etapa 'menu' era consumida no clique que consentia.
- * Roda o código REAL de main.js (as duas regiões entre os marcadores) num vm com rede falsa.
+ * Roda o código REAL de host-medicao.js (as duas regiões entre os marcadores) num vm com rede falsa.
  * Mutantes: --mutante=sem-listener | envia-antes | acq-antes | land-consumido | menu-consumido |
  * url-tardia | grava-antes | anon-antes | treta-sem-handoff | conta-automacao | sem-tipo-no-funil
- * (cada um tem de ficar VERMELHO; `--fonte=arquivo` mede outra versão de main.js). */
+ * (cada um tem de ficar VERMELHO; `--fonte=arquivo` mede outra versão de host-medicao.js). */
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 const arg = (k) => (process.argv.find((a) => a.startsWith(`--${k}=`)) || '').split('=').slice(1).join('=');
 const mut = arg('mutante');
-const fonte = arg('fonte') || new URL('../../public/js/main.js', import.meta.url);
+const fonte = arg('fonte') || new URL('../../public/js/host-medicao.js', import.meta.url);
 let main = readFileSync(fonte, 'utf8');
 
 const troca = (velho, novo) => {
@@ -23,7 +23,7 @@ if (mut === 'sem-listener') troca("addEventListener('cs-privacy-change', _funnel
 const semGateLand = () => troca('if (_landFuneled || !analyticsAllowed()) return;', 'if (_landFuneled) return;');
 if (mut === 'envia-antes') { semGateLand(); troca('function _funnel(step, gameType = null) {\n  if (!analyticsAllowed()) return;', 'function _funnel(step, gameType = null) {'); }
 // 083: automação fora do funil, e passo de partida leva o tipo.
-if (mut === 'conta-automacao') troca('if (testMode || _automacao()) return;', 'if (testMode) return;');
+if (mut === 'conta-automacao') troca('if (jogo.testMode || _automacao()) return;', 'if (jogo.testMode) return;');
 if (mut === 'sem-tipo-no-funil') troca("_funnel('match_start', _tipoDaPartida());", "_funnel('match_start');");
 if (mut === 'acq-antes') { semGateLand(); troca('async function _sendAcquisition() {\n  if (!analyticsAllowed()) return;', 'async function _sendAcquisition() {'); }
 if (mut === 'land-consumido') semGateLand();
@@ -35,10 +35,10 @@ if (mut === 'treta-sem-handoff') troca("u.get('ref') || u.get('treta')", "u.get(
 
 const regiao = (ini, fim) => {
   const a = main.indexOf(ini), b = main.indexOf(fim, a);
-  if (a < 0 || b < 0) { console.error(`consent funnel: marcador sumiu de main.js (${ini.slice(0, 30)}…) — a régua não sabe medir`); process.exit(1); }
+  if (a < 0 || b < 0) { console.error(`consent funnel: marcador sumiu de host-medicao.js (${ini.slice(0, 30)}…) — a régua não sabe medir`); process.exit(1); }
   return main.slice(a, b);
 };
-const codigo = regiao('function _clientSessionContext()', '// PERF (018)') + regiao('/* Telemetria nova (feat/telemetria)', '\nasync function startGame(');
+const codigo = regiao('function _clientSessionContext()', '// PERF (018)') + regiao('/* Aquisição e \'land\'', '\nexport const medicao');
 
 const ENTRADA = { pathname: '/', search: '?utm_source=teste&utm_medium=post&utm_campaign=lancamento-out&utm_content=criativo-video&ref=AMIGO1' };
 
@@ -57,7 +57,8 @@ function mundo({ consentido = false, testMode = false, entrada = ENTRADA } = {})
     apiUrl: (p) => `https://api.mock${p}`,
     sendJsonKeepalive: (rota, corpo) => enviados.push({ rota, corpo }),
     fetch: async (url, opts) => { enviados.push({ rota: url.replace('https://api.mock', ''), corpo: JSON.parse(opts.body) }); return { ok: true, json: async () => ({ ok: true, stored: true }) }; },
-    _sendPerf: () => {},
+    _sendPerf: () => {}, _iniciaPresencaOnline: () => {}, _pingPresenca: () => {}, _refreshOnline: () => {},
+    contagem: { desligar: () => {} }, performance: { now: () => 0 }, setInterval: () => 0, jogo: null, _perfLoadMs: 0,
     // Fila de marcos de boot/lobby (083): mora acima da região medida, aqui entra como mundo.
     _marcos: new Set(), _marcosEnviados: new Set(), _funilPronto: false,
     URL, URLSearchParams, Object, JSON,
@@ -70,6 +71,7 @@ function mundo({ consentido = false, testMode = false, entrada = ENTRADA } = {})
   };
   vm.createContext(ctx);
   vm.runInContext(codigo, ctx);
+  ctx.ligar(ctx);   // o jogo do mundo falso é o próprio contexto
   const emite = (t) => [...(ouvintes[t] || [])].forEach((fn) => fn({ type: t }));
   return {
     enviados, gravados, ctx,
@@ -150,7 +152,7 @@ const cobra = (ok, msg) => { if (!ok) falhas.push(msg); };
 
 /* CF7 — automação não entra no funil, e partida leva o tipo (pedido do dono, 25/10). */
 {
-  const temGuarda = main.includes('  if (testMode || _automacao()) return;');
+  const temGuarda = main.includes('  if (jogo.testMode || _automacao()) return;');
   cobra(temGuarda, 'CF7 _funnel não barra navegador de automação — headless infla `land` e achata a conversão');
   cobra(/const _automacao = \(\) => \{ try \{ return navigator\.webdriver === true; \}/.test(main), 'CF7 a marca de automação não é o navigator.webdriver');
   cobra(/\.\.\.\(gameType \? \{ gameType \} : \{\}\)/.test(main), 'CF7 o tipo da partida não sai no corpo do funil');

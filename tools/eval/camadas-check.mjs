@@ -40,12 +40,15 @@ const ehNomeDeCampo = (pai, campo) => !pai.computed && ((pai.type === 'MemberExp
   || (['Property', 'MethodDefinition', 'PropertyDefinition'].includes(pai.type) && campo === 'key' && !pai.shorthand));
 const ehGlobalThis = (no) => no.type === 'Identifier' && ['globalThis', 'self'].includes(no.name);
 
+/* Só o que vem depois do `?` pode variar: é o mesmo módulo, pedido de novo. */
+const moduloDe = (fonte) => (fonte.type === 'Literal' ? fonte.value : fonte.type === 'TemplateLiteral' && fonte.quasis[0].value.cooked.match(/^(\.[^?]*\.js)\?/)?.[1]);
+
 /* O que o módulo pede para fora: imports e globais da página. Nome de global conta mesmo
    quando é local: um parâmetro `location` esconderia a `location` do arquivo inteiro. */
 function pedidos(nome, fonte) {
   const imports = new Set(), pagina = new Set();
   anda(parse(fonte, { ecmaVersion: 'latest', sourceType: 'module' }), (no, pai, campo) => {
-    if (no.type === 'ImportExpression') imports.add(no.source.type === 'Literal' ? no.source.value : `(${fonte.slice(no.source.start, no.source.end)})`);
+    if (no.type === 'ImportExpression') imports.add(moduloDe(no.source) || `(${fonte.slice(no.source.start, no.source.end)})`);
     else if (/^(Import|ExportNamed|ExportAll)Declaration$/.test(no.type) && no.source) imports.add(no.source.value);
     else if (no.type === 'MemberExpression' && ehGlobalThis(no.object) && !no.computed) { if (PAGINA.has(no.property.name)) pagina.add(no.property.name); }
     else if (no.type !== 'Identifier' || ehNomeDeCampo(pai, campo)) return;
@@ -110,6 +113,7 @@ if (process.argv.includes('--mutantes')) {
     'regra guarda o globalThis': ['CM2', com('ballistics.js', (f) => `${f}\nconst g = globalThis;\nexport const p = () => g.document.title;\n`)],
     'parâmetro local esconde a global': ['CM2', com('ballistics.js', (f) => `${f}\nexport const p = (location) => location.x;\nexport const q = () => location.href;\n`)],
     'regra monta o nome do import': ['CM2', com('ballistics.js', (f) => `${f}\nexport const p = (x) => import('./' + x);\n`)],
+    'regra importa HUD com endereço de nova tentativa': ['CM2', com('ballistics.js', (f) => `${f}\nexport const p = () => import(\`./hud-partida.js?retry=\${Date.now()}\`);\n`)],
     'dívida paga continua na lista': ['CM3', com('compra-partida.js', (f) => f.replace(/document/g, 'folha'))],
   };
   for (const [nome, [clausula, arvore]] of Object.entries(MUTANTES)) {

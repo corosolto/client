@@ -780,6 +780,9 @@ jobs:
       - name: O visual não muda a partida (regra com sorteio próprio, com mutantes)
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: node tools/eval/runner.mjs eval:partida-independente
+      - name: O Game puro joga sem as peças da tela (com mutantes)
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: node tools/eval/runner.mjs eval:game-puro
       - name: A comparação de partidas enxerga a mudança (com mutantes)
         if: ${{ !cancelled() && steps.deps.outcome == 'success' && !contains(needs.setup.outputs.passos_fora, '[A comparação de partidas enxerga a mudança (com mutantes)]') }}
         run: npm run eval:partida-contra:prova

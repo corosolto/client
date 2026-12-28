@@ -316,10 +316,10 @@ const gameReal = fs.readFileSync(path.join(root, 'public/js/game.js'), 'utf8');
 const gameSource = mutant === 'partida-sem-clipe'
   ? once(gameReal, 'setEmoteDriver(mod.EMOTE_DRIVER);', 'void mod.EMOTE_DRIVER;')
   : gameReal;
-const mainReal = fs.readFileSync(path.join(root, 'public/js/main.js'), 'utf8');
-const mainSource = mutant === 'lobby-sem-clipe'
-  ? once(mainReal, 'setEmoteDriver(m.EMOTE_DRIVER);', 'setEmoteDriver({ pose: m.poseEmote, duracao: m.emoteDuracao, laco: m.emoteLaco });')
-  : mainReal;
+const previaReal = fs.readFileSync(path.join(root, 'public/js/previa-personagem.js'), 'utf8');
+const previaSource = mutant === 'lobby-sem-clipe'
+  ? once(previaReal, 'setEmoteDriver(m.EMOTE_DRIVER);', 'setEmoteDriver({ pose: m.poseEmote, duracao: m.emoteDuracao, laco: m.emoteLaco });')
+  : previaReal;
 const noAst = (source, predicado, nome) => {
   let achado = null;
   const visita = (node) => {
@@ -353,11 +353,11 @@ const exercitaPartida = async () => {
   return { instalado, modulo, estado };
 };
 const exercitaLobby = async () => {
-  const funcao = noAst(mainSource, (node) => node.type === 'FunctionDeclaration' && node.id?.name === 'carregaEmotes', 'carregaEmotes');
-  noAst(mainSource, (node) => node.type === 'VariableDeclarator' && node.id?.name === 'emotesMod'
+  const funcao = noAst(previaSource, (node) => node.type === 'FunctionDeclaration' && node.id?.name === 'carregaEmotes', 'carregaEmotes');
+  noAst(previaSource, (node) => node.type === 'VariableDeclarator' && node.id?.name === 'emotesMod'
     && node.init?.type === 'Literal' && node.init.value === null, 'declaração de emotesMod');
-  const setter = nomeSetterImportado(mainSource);
-  const fonte = injetaImportador(mainSource.slice(funcao.start, funcao.end));
+  const setter = nomeSetterImportado(previaSource);
+  const fonte = injetaImportador(previaSource.slice(funcao.start, funcao.end));
   let instalado = null;
   const contexto = vm.createContext({ emotesMod: null, importer: async () => E, [setter]: (driver) => { instalado = driver; } });
   const inicializa = vm.runInContext(`(${fonte})`, contexto);
@@ -376,7 +376,7 @@ check('EMM11-inicializadores', () => {
   assert.equal(lobby.instalado, E.EMOTE_DRIVER, 'lobby não instalou o descriptor real');
   assert.equal(lobby.modulo, E);
   assert.equal(lobby.emotesMod, E);
-  assert.ok(gameSource.includes('this._emoteAnel(e.shiftKey)'));
+  assert.ok(codigoDoJogo().includes('this._emoteAnel(e.shiftKey)'));
   assert.ok(!/import[^;]*emotes\.js/.test(fs.readFileSync(path.join(root, 'public/js/glbchars.js'), 'utf8')), 'glbchars importou emotes.js');
 });
 
