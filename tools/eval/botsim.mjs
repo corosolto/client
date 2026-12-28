@@ -87,26 +87,7 @@ globalThis.OffscreenCanvas = class { constructor(w, h) { this.width = w; this.he
 globalThis.fetch = async () => { throw new Error('harness sem rede'); };
 globalThis.Audio = class { play() {} pause() {} };
 
-/* Resolução do especificador nu `three`: os módulos de mapa fazem `import * as THREE from
-   'three'`, que no browser é resolvido pelo import map do index.astro. Em node não existe
-   import map, e `npm install` está bloqueado — então plantamos um pacote-ponte FORA do repo
-   (subindo a árvore de node_modules a partir de tools/eval) apontando para o three
-   vendorizado. Nada é baixado; é um arquivo de 3 linhas + dois symlinks. */
-{
-  const fs = await import('node:fs');
-  const root = path.resolve(HERE, '../../..');   // .../csb/.. -> a árvore acima do projeto
-  const shim = path.join(root, 'node_modules', 'three');
-  if (!fs.existsSync(path.join(shim, 'index.js'))) {
-    fs.mkdirSync(shim, { recursive: true });
-    fs.writeFileSync(path.join(shim, 'package.json'), JSON.stringify({
-      name: 'three', version: '0.160.0', type: 'module', main: 'index.js',
-      exports: { '.': './index.js', './addons/*': './addons/*' },
-    }));
-    try { fs.symlinkSync(path.resolve(HERE, '../../public/vendor/three.module.js'), path.join(shim, 'index.js')); } catch {}
-    try { fs.symlinkSync(path.resolve(HERE, '../../public/vendor/addons'), path.join(shim, 'addons'), 'dir'); } catch {}
-  }
-}
-const THREE = await import('three');
+const { THREE } = await import('./three-node.mjs');
 const { MAPS } = await import(`${JS}/maps.js`);
 const { initTextures } = await import(`${JS}/textures.js`);
 const { Game } = await import(`${JS}/game.js`);
