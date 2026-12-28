@@ -90,6 +90,45 @@ for (const [onde, nome] of [['codigo', 'o código'], ['ticket', 'o ticket'], ['c
   });
 }
 
+// MULTIPLAYER clicado de novo, com o painel aberto o tempo todo: a pessoa vê a lista e tem de ficar nela
+async function clicaDeNovoEmMultiplayer(lobby) {
+  const l = lancador(undefined, lobby);
+  l.ctx.show('mp-panel'); await espera();
+  const entrada = l.ctx.mpEntrar(SALA);
+  await espera(); await l.ctx.abrirMultiplayer();
+  await passa(l, 'chega'); await entrada;
+  return { abertos: l.sockets.length, nascidas: l.nascidas.length, estado: l.painel.dataset.s };
+}
+test('reabrir a lista sem sair do painel larga a entrada', async () => {
+  assert.deepEqual(await clicaDeNovoEmMultiplayer(), { abertos: 0, nascidas: 0, estado: 'on' });
+});
+
+/* A falha tarde, com B já conectando. Um clique a mais prova que a trava ainda é de B. */
+async function falhaTarde(onde, lobby) {
+  const l = lancador(undefined, lobby);
+  l.ctx.show('mp-panel'); await espera();
+  let quebra, conecta;
+  l.trava[onde] = new Promise((_, falha) => { quebra = falha; });
+  const a = l.ctx.mpEntrar(SALA);
+  await passa(l, 'chega');
+  l.ctx.show('main-menu'); await espera();
+  l.trava.ticket = null; l.trava.conexao = new Promise((ok) => { conecta = ok; });
+  await reabre(l);
+  const b = l.ctx.mpEntrar(OUTRA);
+  await passa(l);
+  const antes = l.avisos.length, daB = l.sockets.filter((s) => s.sala === OUTRA.id).length;
+  quebra(new Error('timeout')); await a; await passa(l);
+  const avisosDeA = l.avisos.slice(antes).map((x) => x.texto), estado = l.painel.dataset.s;
+  const c = l.ctx.mpEntrar({ id: 'sala-3', name: 'TERCEIRA' });
+  await passa(l); conecta(); await passa(l, 'chega'); await Promise.all([b, c]);
+  return { daB, avisosDeA, estado, sockets: l.sockets.map((s) => s.sala).filter((sala) => sala !== SALA.id), nascidas: l.nascidas.length };
+}
+for (const [onde, nome] of [['ticket', 'o ticket'], ['conexao', 'a conexão']]) {
+  test(`${nome} da sala abandonada falha tarde: a sala nova segue única e sem aviso da velha`, async () => {
+    assert.deepEqual(await falhaTarde(onde), { daB: 1, avisosDeA: [], estado: 'conectando', sockets: ['sala-2'], nascidas: 1 });
+  });
+}
+
 test('servidor caído que volta sozinho não cancela quem espera no painel', async () => {
   const l = lancador(); let barrado = false;
   l.ctx.show('mp-panel'); await espera();
@@ -133,6 +172,13 @@ test('os mutantes são vistos', async () => {
   assert.notDeepEqual((await sai(undefined, { onde: 'ticket', lobby: depoisDoTicket })).abertos, 0);
   const depoisDaConexao = mutante('  if (largada()) { net.close(); return; }\n', '');
   assert.notDeepEqual((await sai(undefined, { onde: 'conexao', lobby: depoisDaConexao })).sockets, []);
+  const semReabrir = mutante('  mpLargarEntrada();\n  if (HUB_ENABLED)', '  if (HUB_ENABLED)');
+  assert.equal((await clicaDeNovoEmMultiplayer(semReabrir)).abertos, 1);
+  for (const [onde, falha] of [['ticket', "obterMpTicket('connect', no); }\n  catch {\n"], ['conexao', 'await net.connect(); }\n  catch (err) {\n']]) {
+    const r = await falhaTarde(onde, mutante(`${falha}    if (largada()) return;\n`, falha));
+    assert.notDeepEqual(r.avisosDeA, [], `${onde}: o erro da sala velha aparece por cima`);
+    assert.deepEqual(r.sockets, ['sala-2', 'sala-3'], `${onde}: a trava da sala nova foi solta`);
+  }
 });
 
 test('só mpEntrar abre sessão, e o código vem antes', () => {
