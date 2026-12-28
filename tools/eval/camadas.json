@@ -41,6 +41,7 @@
         "data/weaponver.js",
         "emote-features.js",
         "factions.js",
+        "host.js",
         "i18n.js",
         "javaporcos_apresentacao.js",
         "mapcat.js",
