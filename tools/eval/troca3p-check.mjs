@@ -57,7 +57,7 @@ const H = await import('./harness.mjs'), { THREE, CHARACTERS } = H, { GLTFLoader
 GLTFLoader.prototype.load = function (u, ok, _, err) { const l = new GLTFLoader(); l.register(() => ({ name: 'EXT_texture_webp', async loadTexture() { const t = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); t.needsUpdate = true; return t; } }));
   Promise.resolve().then(async () => { const b = fs.readFileSync(arq(u)); ok(await l.parseAsync(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), '')); }).catch((e) => err?.(e)); };
 const { copiaDoJogo } = await import('./lib/codigo-do-jogo.mjs'), jogoDe = copiaDoJogo(nome ? [MUTANTES[nome].slice(2, 4)] : [], [GLB, REDE, ...[TROCA, GRANADA].filter((m) => fs.existsSync(arq(`js/${m}`)))]);
-const GC = await jogoDe(GLB), { Game, perfilArma } = await jogoDe(JOGO), { makeNetcode } = await jogoDe(REDE), { ONE_HANDED } = await import('../../public/js/weapons.js');
+const GC = await jogoDe(GLB), { perfilArma } = await jogoDe(JOGO), { Game } = await jogoDe('partida-na-tela.js'), { makeNetcode } = await jogoDe(REDE), { ONE_HANDED } = await import('../../public/js/weapons.js');
 const extras = await new Promise((ok, err) => new GLTFLoader().load('models/anims/extras.glb', ok, null, err)), gesto = extras.animations.find((a) => a.name === 'draw_rifle');
 
 const OSSOS = ['RightHand', 'LeftHand', 'RightForeArm', 'LeftForeArm', 'Head', 'RightFoot', 'LeftFoot'], BRACO = ['RightShoulder', 'RightArm', 'RightForeArm', 'RightHand'], V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();

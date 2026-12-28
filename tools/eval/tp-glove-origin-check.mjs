@@ -5,19 +5,22 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
-import { fileURLToPath, pathToFileURL } from 'node:url';
-import { MUTANTS, mutateOriginSources } from './fixtures/tp-glove-origin-mutations.mjs';
+import { fileURLToPath } from 'node:url';
+import { copiaDoJogo, fontesCom } from './lib/codigo-do-jogo.mjs';
+import { MUTANTS } from './fixtures/tp-glove-origin-mutations.mjs';
 import { localizarNode22 } from './lib/node22.mjs';
 
 const SELF = fileURLToPath(import.meta.url), ROOT = path.resolve(path.dirname(SELF), '../..');
 const PREFIX = 'TP-ORIGIN/1 ', INTERNAL = '--origin-worker-internal';
 const CASES = { contract: 'O1', 'base-first': 'O2', 'drip-first': 'O3', 'live-body': 'O4', race: 'O5', missing: 'O6', mismatch: 'O7', duplicate: 'O8' };
-const INPUTS = ['public/js/glbchars.js', 'public/js/game.js', 'public/js/main.js', 'public/js/data/assetver.js',
+const INPUTS = ['public/js/glbchars.js', 'public/js/game.js', 'public/js/corpo-3p.js', 'public/js/main.js', 'public/js/data/assetver.js',
   'public/data/gloves-manifest.json', 'public/models/skins/manifest.json', 'tools/character-kit/gloves/core.mjs',
   'tools/character-kit/gloves/repository.mjs', 'tools/character-kit/gloves/cosmetic-selections.json',
   'tools/eval/tp-glove-origin-check.mjs', 'tools/eval/fixtures/tp-glove-origin-mutations.mjs'];
 const sha = b => createHash('sha256').update(b).digest('hex');
 const sources = () => Object.fromEntries(INPUTS.map(f => [f, sha(fs.readFileSync(path.join(ROOT, f)))]));
+const trocasDe = name => MUTANTS[name].edits.map(({ from, to }) => [from, to]);
+const shaDaCopia = name => sha([...fontesCom(trocasDe(name), ['glbchars.js']).values()].join('\0'));
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const must = (ok, why) => { if (!ok) throw Error(why); };
 const clone = v => JSON.parse(JSON.stringify(v));
@@ -26,15 +29,14 @@ const pathname = u => new URL(String(u), 'http://fixture/').pathname;
 async function worker(fixture, mutant) {
   const out = { schema: 'tp-origin/1', fixture, mutant, applied: null, sources: sources(), rows: [], loaded: [], mode: 'FULL', status: 'INFRA' };
   const games = [], tasks = [], parts = new Map(), calls = new Map(), released = new Set(), gates = new Map();
-  let manifestCalls = 0, tmp;
+  let manifestCalls = 0;
   const holding = ['base-first', 'drip-first', 'live-body', 'race'].includes(fixture);
   const release = url => { released.add(url); for (const resolve of gates.get(url) || []) resolve(); };
   const releaseAll = () => { for (const url of gates.keys()) release(url); };
   const check = (ok, detail) => out.rows.push({ id: CASES[fixture], ok: Boolean(ok), detail });
   const deadline = setTimeout(() => {
     console.error('origin worker deadline');
-    try { if (tmp) fs.rmSync(tmp, { recursive: true, force: true }); }
-    finally { process.exit(78); }
+    process.exit(78);
   }, 45000);
   try {
     const input = JSON.parse(fs.readFileSync(0, 'utf8'));
@@ -99,20 +101,11 @@ async function worker(fixture, mutant) {
     };
     let G, actual;
     if (mutant) {
-      const js = path.join(ROOT, 'public/js');
-      const original = Object.fromEntries(['glbchars.js', 'game.js'].map(file => [file, fs.readFileSync(path.join(js, file), 'utf8')]));
-      const changed = mutateOriginSources(original, mutant);
-      const absolute = source => source.replace(/(from\s*['"]|import\s*\(\s*['"])(\.[^'"]+)(['"])/g,
-        (_, a, spec, z) => a + new URL(spec, pathToFileURL(path.join(js, 'module.js'))).href + z);
-      tmp = fs.mkdtempSync(path.join(ROOT, 'node_modules', '.tp-origin-'));
-      const gf = path.join(tmp, 'glbchars.mjs'), gm = path.join(tmp, 'game.mjs');
-      fs.writeFileSync(gf, absolute(changed['glbchars.js']));
-      must(changed['game.js'].split("'./glbchars.js'").length === 2, 'Game must import glbchars once');
-      fs.writeFileSync(gm, absolute(changed['game.js'].replace("'./glbchars.js'", JSON.stringify(pathToFileURL(gf).href))));
-      out.applied = Object.fromEntries(Object.entries(changed).map(([file, source]) => [file, sha(source)]));
-      G = await import(pathToFileURL(gf).href); actual = await import(pathToFileURL(gm).href);
+      const modulo = copiaDoJogo(trocasDe(mutant), ['glbchars.js']);
+      out.applied = shaDaCopia(mutant);
+      G = await modulo('glbchars.js'); actual = await modulo('partida-na-tela.js');
     } else {
-      G = await import('../../public/js/glbchars.js'); actual = await import('../../public/js/game.js');
+      G = await import('../../public/js/glbchars.js'); actual = await import('../../public/js/partida-na-tela.js');
     }
     const api = typeof G.getGloveHandle === 'function';
     const beforeBody = api ? G.getGloveHandle('capitao') : null;
@@ -209,7 +202,7 @@ async function worker(fixture, mutant) {
     out.status = out.rows.every(r => r.ok) ? 'GREEN' : 'RED';
   } catch (e) { out.status = 'INFRA'; out.error = String(e.stack || e); }
   finally {
-    releaseAll(); for (const g of games) g.dispose(); if (tmp) fs.rmSync(tmp, { recursive: true, force: true }); clearTimeout(deadline);
+    releaseAll(); for (const g of games) g.dispose(); clearTimeout(deadline);
   }
   console.log(PREFIX + JSON.stringify(out)); process.exit(out.status === 'INFRA' ? 3 : out.status === 'GREEN' ? 0 : 1);
 }
@@ -252,9 +245,7 @@ try {
     must(data.schema === report.schema && data.fixture === fixture && data.mutant === selected && data.nonce === nonce && ['FULL', 'FEATURE_ABSENT'].includes(data.mode) && same(data.sources, report.sources)
       && same(data.factory, { manifestSha256: report.factory.manifestSha256, candidateSha256: report.factory.candidateSha256, candidatePath: report.factory.candidatePath })
       && Array.isArray(data.rows) && same(data.rows.map(r => r.id), [id]) && typeof data.rows[0].ok === 'boolean', `${fixture}: source/factory/row protocol mismatch`);
-    const original = Object.fromEntries(['glbchars.js', 'game.js'].map(file => [file, fs.readFileSync(path.join(ROOT, 'public/js', file), 'utf8')]));
-    const expectedApplied = selected ? Object.fromEntries(Object.entries(mutateOriginSources(original, selected)).map(([file, source]) => [file, sha(source)])) : null;
-    must(same(data.applied, expectedApplied), `${fixture}: mutation application mismatch`);
+    must(data.applied === (selected ? shaDaCopia(selected) : null), `${fixture}: mutation application mismatch`);
     const red = data.rows.some(r => !r.ok);
     must(p.status === (red ? 1 : 0) && data.status === (red ? 'RED' : 'GREEN'), `${fixture}: exit/semantic contradiction`);
     report.runs.push(data);

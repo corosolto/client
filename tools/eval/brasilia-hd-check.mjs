@@ -102,6 +102,9 @@ const MUTANTES = {
 const MUTANTE = (process.argv.find((a) => a.startsWith('--mutante=')) || '').slice(10);
 if (MUTANTE && !MUTANTES[MUTANTE]) { console.error(`mutante desconhecido: ${MUTANTE}`); process.exit(2); }
 
+/* O mutante só mede a cláusula que ele ataca, quando ela é cara. */
+const mede = (id) => !MUTANTE || MUTANTES[MUTANTE] === id;
+
 const vermelhas = new Set();
 const cobra = (id, ok, texto) => { if (!ok) vermelhas.add(id); if (!ok || !MUTANTE) console.log(`${ok ? '✓' : '✗'} ${id} ${texto}`); };
 const encerra = () => {
@@ -288,18 +291,20 @@ for (const [nome, ida, fundo] of [
   cobra('C5', Array.isArray(r) && Math.abs(r[0] - fundo) < 0.1 && Math.abs(r[1]) < 0.1, `${nome}: ${Array.isArray(r) ? `${r.map((c) => c.toFixed(2)).join(' e volta a ')} m` : r}`);
 }
 /* Um espelho de escada: a malha tem degrau, o chão do corpo é rampa. */
-const ESPELHO = 0.2, PASSO_CAVA = 0.25, tortos = [];
-let cabem = 0, noNivel = 0;
-for (const [x0, x1, z0, z1] of CAVAS) for (let i = 0; x0 + i * PASSO_CAVA <= x1; i++) for (let j = 0; z0 + j * PASSO_CAVA <= z1; j++) {
-  const x = x0 + i * PASSO_CAVA, z = z0 + j * PASSO_CAVA, y = W.groundHeightAt(x, z);
-  A.set(x, y, z); g._collide(A, 0.38);
-  if (Math.hypot(A.x - x, A.z - z) > 1e-3) continue;
-  cabem++; if (y === 0) noNivel++;
-  raio.set(A.set(x, y + 0.45, z), B.set(0, -1, 0)); raio.near = 0; raio.far = 10;
-  const piso = raio.intersectObjects(malhas, false)[0]?.point.y ?? NaN;
-  if (!(Math.abs(piso - y) <= ESPELHO)) tortos.push(`(${x.toFixed(2)}, ${z.toFixed(2)}): chão ${y.toFixed(2)}, desenho ${piso.toFixed(2)}`);
+if (mede('C5')) {
+  const ESPELHO = 0.2, PASSO_CAVA = 0.25, tortos = [];
+  let cabem = 0, noNivel = 0;
+  for (const [x0, x1, z0, z1] of CAVAS) for (let i = 0; x0 + i * PASSO_CAVA <= x1; i++) for (let j = 0; z0 + j * PASSO_CAVA <= z1; j++) {
+    const x = x0 + i * PASSO_CAVA, z = z0 + j * PASSO_CAVA, y = W.groundHeightAt(x, z);
+    A.set(x, y, z); g._collide(A, 0.38);
+    if (Math.hypot(A.x - x, A.z - z) > 1e-3) continue;
+    cabem++; if (y === 0) noNivel++;
+    raio.set(A.set(x, y + 0.45, z), B.set(0, -1, 0)); raio.near = 0; raio.far = 10;
+    const piso = raio.intersectObjects(malhas, false)[0]?.point.y ?? NaN;
+    if (!(Math.abs(piso - y) <= ESPELHO)) tortos.push(`(${x.toFixed(2)}, ${z.toFixed(2)}): chão ${y.toFixed(2)}, desenho ${piso.toFixed(2)}`);
+  }
+  cobra('C5', cabem > 5000 && !tortos.length, `cavas a cada ${PASSO_CAVA} m: o corpo cabe em ${cabem} pontos, ${noNivel} no nível da praça; ${tortos.length} fora do desenho${tortos.slice(0, 6).map((e) => `\n     ${e}`).join('')}`);
 }
-cobra('C5', cabem > 5000 && !tortos.length, `cavas a cada ${PASSO_CAVA} m: o corpo cabe em ${cabem} pontos, ${noNivel} no nível da praça; ${tortos.length} fora do desenho${tortos.slice(0, 6).map((e) => `\n     ${e}`).join('')}`);
 
 /* ---------- C6 ---------- */
 const andavel = [], sonda = new THREE.Vector3(), PASSO = 1, DESDE = 186;
@@ -314,8 +319,10 @@ const maiorAcima = (piso) => {
   for (let i = 0; i < andavel.length; i++) for (let j = i + 1; j < andavel.length; j++) { const d = Math.hypot(andavel[i].x - andavel[j].x, andavel[i].z - andavel[j].z); if (d > piso) pares.push([d, andavel[i], andavel[j]]); }
   return pares.sort((a, b) => b[0] - a[0]).find(([, a, b]) => livre(a, a.y + OLHO, b, b.y + OLHO));
 };
-const maior = maiorAcima(DESDE) || maiorAcima(DESDE - 16);
-cobra('C6', maior && maior[0] <= VISADA_MAX, maior ? `maior visada livre ${maior[0].toFixed(1)} m, de (${maior[1].x.toFixed(0)}, ${maior[1].z.toFixed(0)}) a (${maior[2].x.toFixed(0)}, ${maior[2].z.toFixed(0)}), em ${andavel.length} pontos a cada ${PASSO} m; teto ${VISADA_MAX}` : `nenhuma visada acima de ${DESDE - 16} m: amostra suspeita`);
+if (mede('C6')) {
+  const maior = maiorAcima(DESDE) || maiorAcima(DESDE - 16);
+  cobra('C6', maior && maior[0] <= VISADA_MAX, maior ? `maior visada livre ${maior[0].toFixed(1)} m, de (${maior[1].x.toFixed(0)}, ${maior[1].z.toFixed(0)}) a (${maior[2].x.toFixed(0)}, ${maior[2].z.toFixed(0)}), em ${andavel.length} pontos a cada ${PASSO} m; teto ${VISADA_MAX}` : `nenhuma visada acima de ${DESDE - 16} m: amostra suspeita`);
+}
 
 /* ---------- C7 ---------- */
 /* O Game tira as armas soltas do mapa fora do modo Javaporcos: conta-se o que o mapa declara e o armário. */
@@ -331,34 +338,36 @@ cobra('C7', minhas.length >= referencia.length && !semTipo.length && new Set(min
 cobra('C7', Object.values(porRota).every((n) => n >= 6), `armas espalhadas por rota: ${JSON.stringify(porRota)}`);
 
 /* ---------- C8 ---------- */
-const DENTRO = W.bounds, fantasmas = [];
-/* Face virada para dentro de outro colisor do mesmo lugar não é parede para ninguém. */
-const dentroDeOutro = (c, x, z) => W.colliders.some((k) => k !== c && k.lugar === c.lugar && !k.ry && x > k.minX && x < k.maxX && z > k.minZ && z < k.maxZ && k.minY < c.maxY && k.maxY > c.minY);
-let faces = 0;
-for (const c of W.colliders) {
-  const cx = c.cx ?? (c.minX + c.maxX) / 2, cz = c.cz ?? (c.minZ + c.maxZ) / 2, hx = c.hx ?? (c.maxX - c.minX) / 2, hz = c.hz ?? (c.maxZ - c.minZ) / 2, cos = c.cos ?? 1, sin = c.sin ?? 0;
-  let vazias = 0, olhadas = 0;
-  for (const [nx, nz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (const t of [-0.7, 0, 0.7]) {
-    const lx = nx ? nx * hx : t * hx, lz = nz ? nz * hz : t * hz;
-    const mundo = (a, b) => [cx + a * cos + b * sin, cz - a * sin + b * cos];
-    const [px, pz] = mundo(lx, lz), [ox, oz] = mundo(lx + nx * 0.4, lz + nz * 0.4);
-    if (dentroDeOutro(c, ox, oz)) continue;
-    if (ox < DENTRO.minX || ox > DENTRO.maxX || oz < DENTRO.minZ || oz > DENTRO.maxZ) continue;
-    const chao = W.groundHeightAt(ox, oz), y0 = Math.max(c.minY, chao + 0.3), y1 = Math.min(c.maxY, chao + 1.5);
-    if (y1 - y0 < 0.05) continue;
-    olhadas++;
-    let achou = false;
-    for (const f of [0.08, 0.2, 0.35, 0.5, 0.65, 0.8, 0.92]) {
-      const y = y0 + (y1 - y0) * f;
-      raio.set(A.set(ox, y, oz), B.set(px - ox, 0, pz - oz).normalize()); raio.near = 0; raio.far = 0.8;
-      if (raio.intersectObjects(malhas, false).length) { achou = true; break; }
+if (mede('C8')) {
+  const DENTRO = W.bounds, fantasmas = [];
+  /* Face virada para dentro de outro colisor do mesmo lugar não é parede para ninguém. */
+  const dentroDeOutro = (c, x, z) => W.colliders.some((k) => k !== c && k.lugar === c.lugar && !k.ry && x > k.minX && x < k.maxX && z > k.minZ && z < k.maxZ && k.minY < c.maxY && k.maxY > c.minY);
+  let faces = 0;
+  for (const c of W.colliders) {
+    const cx = c.cx ?? (c.minX + c.maxX) / 2, cz = c.cz ?? (c.minZ + c.maxZ) / 2, hx = c.hx ?? (c.maxX - c.minX) / 2, hz = c.hz ?? (c.maxZ - c.minZ) / 2, cos = c.cos ?? 1, sin = c.sin ?? 0;
+    let vazias = 0, olhadas = 0;
+    for (const [nx, nz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (const t of [-0.7, 0, 0.7]) {
+      const lx = nx ? nx * hx : t * hx, lz = nz ? nz * hz : t * hz;
+      const mundo = (a, b) => [cx + a * cos + b * sin, cz - a * sin + b * cos];
+      const [px, pz] = mundo(lx, lz), [ox, oz] = mundo(lx + nx * 0.4, lz + nz * 0.4);
+      if (dentroDeOutro(c, ox, oz)) continue;
+      if (ox < DENTRO.minX || ox > DENTRO.maxX || oz < DENTRO.minZ || oz > DENTRO.maxZ) continue;
+      const chao = W.groundHeightAt(ox, oz), y0 = Math.max(c.minY, chao + 0.3), y1 = Math.min(c.maxY, chao + 1.5);
+      if (y1 - y0 < 0.05) continue;
+      olhadas++;
+      let achou = false;
+      for (const f of [0.08, 0.2, 0.35, 0.5, 0.65, 0.8, 0.92]) {
+        const y = y0 + (y1 - y0) * f;
+        raio.set(A.set(ox, y, oz), B.set(px - ox, 0, pz - oz).normalize()); raio.near = 0; raio.far = 0.8;
+        if (raio.intersectObjects(malhas, false).length) { achou = true; break; }
+      }
+      if (!achou) vazias++;
     }
-    if (!achou) vazias++;
+    faces += olhadas;
+    if (olhadas && vazias / olhadas > 0.34) fantasmas.push(`${c.lugar} (${cx.toFixed(1)}, ${cz.toFixed(1)}): ${vazias} de ${olhadas}`);
   }
-  faces += olhadas;
-  if (olhadas && vazias / olhadas > 0.34) fantasmas.push(`${c.lugar} (${cx.toFixed(1)}, ${cz.toFixed(1)}): ${vazias} de ${olhadas}`);
+  cobra('C8', faces > 1000 && !fantasmas.length, `${W.colliders.length} colisores, ${faces} pontos de face; ${fantasmas.length} sem malha${fantasmas.slice(0, 8).map((e) => `\n     ${e}`).join('')}`);
 }
-cobra('C8', faces > 1000 && !fantasmas.length, `${W.colliders.length} colisores, ${faces} pontos de face; ${fantasmas.length} sem malha${fantasmas.slice(0, 8).map((e) => `\n     ${e}`).join('')}`);
 
 /* ---------- C9 ---------- */
 const doMapa = malhas;
@@ -380,7 +389,7 @@ cobra('C10', 1 - partes.centro >= FORA_MIN, `das vagas às bandeiras: ${Object.e
 
 /* ---------- C11 ---------- */
 /* São 330 mil raios: os mutantes das outras cláusulas não precisam deles. */
-if (!MUTANTE || MUTANTES[MUTANTE] === 'C11') {
+if (mede('C11')) {
   const naGrade = (v, min) => Math.round(v - min - 0.4) % 3 === 0;
   const esparsos = andavel.filter((p) => naGrade(p.x, W.bounds.minX) && naGrade(p.z, W.bounds.minZ));
   let longos = 0, longas = 0;
@@ -632,7 +641,7 @@ for (const c of caixasVivas) {
 }
 cobra('C29', doPlano.length > 10 && !tortas.length, `${caixasVivas.length} cercas vivas, ${doPlano.length} acima do olho: ${tortas.slice(0, 3).join('; ') || 'todas no colisor'}`);
 /* ---------- C30 ---------- */
-if (!MUTANTE || MUTANTES[MUTANTE] === 'C30') {
+if (mede('C30')) {
   const { default: sharp } = await import('sharp'), { data, info } = await sharp(new URL('kit/ceu-assado.webp', PASTA_HD).pathname).raw().toBuffer({ resolveWithObject: true });
   const { nx, ny, nz, y0, z0, lado } = GRADE, guardado = volumeDaImagem(data, info.channels).image.data, luz = Float32Array.from(guardado, (v, k) => (k % 4 < 3 ? (v / 127.5 - 1) * lado : v / 255));
   const traca = tracador(arvoreDe(await triangulosDaPraca(MUTANTE === 'luz-velha' ? 'hd-peca-casa-cha' : null)), GRADE, direcoes(192)); let conta = 0, erro = 0; const longes = [];
@@ -644,7 +653,7 @@ if (!MUTANTE || MUTANTES[MUTANTE] === 'C30') {
   cobra('C30', conta === PONTOS_DE_LUZ && longes.length <= PONTOS_DE_LUZ * 0.01, `luz do céu em ${conta} pontos: erro médio ${(erro / conta).toFixed(3)}, ${longes.length} velhos${longes.length ? ` (rode npm run gen:brasilia-ceu): ${longes.slice(0, 3).join('; ')}` : ''}`);
 }
 /* ---------- C31 ---------- */
-if (!MUTANTE || MUTANTES[MUTANTE] === 'C31') {
+if (mede('C31')) {
   const RENTE_MAX = 0.12 + 1e-3, vivas = caixasDeSebe(LUGARES), ramos = brotos(vivas), relva = grama(canteirosDeGrama(LUGARES)), p = new THREE.Vector3(), erros = [];
   if (MUTANTE === 'broto-comprido') { ramos.geo.scale(1.3, 1.3, 1.3); mutou(ramos.plantas.length, 'brotos'); }
   const passa = (m) => { const q = ramos.geo.attributes.position; let menor = Infinity; for (const c of vivas) { let maior = -Infinity; for (let i = 0; i < q.count; i++) { p.fromBufferAttribute(q, i).applyMatrix4(m); maior = Math.max(maior, c.x0 - p.x, p.x - c.x1, c.z0 - p.z, p.z - c.z1, p.y - c.y1); } menor = Math.min(menor, maior); } return menor; };
@@ -670,7 +679,7 @@ if (!MUTANTE || MUTANTES[MUTANTE] === 'C31') {
 }
 /* ---------- C32 ---------- */
 /* Os materiais que a praça usa de verdade, nas três horas: remendo sobre remendo já declarou a mesma variável duas vezes, e a parede não desenhava à noite. */
-if (!MUTANTE || MUTANTES[MUTANTE] === 'C32') {
+if (mede('C32')) {
   const dobrados = new Set(), semCeu = new Set(), porHora = {}; let estatuas = 0, trocadas = 0;
   for (const hora of horas) {
     defineHora(ID, 0, hora); const { root } = await pracaVestida(volumeCheio), materiais = new Set(); root.traverse((o) => { for (const m of [].concat(o.material || [])) if (m.isMeshStandardMaterial) materiais.add(m); });
@@ -685,7 +694,7 @@ if (!MUTANTE || MUTANTES[MUTANTE] === 'C32') {
   cobra('C32', !dobrados.size && !semCeu.size && estatuas >= horas.length && !trocadas && Object.values(porHora).every((n) => n > 40), `materiais por hora: ${JSON.stringify(porHora)}; Operários com refletor só à noite em ${estatuas - trocadas} de ${estatuas}; ${[...[...dobrados].map((d) => `declarado duas vezes, ${d}`), ...[...semCeu].map((d) => `sem a luz do céu, ${d}`)].slice(0, 3).join('; ') || 'nenhum remendo dobrado'}`);
 }
 /* ---------- C33 ---------- */
-if (!MUTANTE || MUTANTES[MUTANTE] === 'C33') {
+if (mede('C33')) {
   const CORPO = 1.8, DESVIO_MAX = 0.1, COROA = 15.67, PRESA = 0.75, erros = [], praca = postosDasArvores(LUGARES)['palmeira-imperial'], doMapa = LUGARES.find((l) => l.id === 'palmeira-imperial').volumes.filter((v) => v.forma === 'cilindro');
   if (MUTANTE === 'palmeira-torta') { mutou(praca.some((p) => p.tx), 'inclinação das palmeiras'); for (const p of praca) { p.tx *= 5; p.tz *= 5; } }
   const torto = Math.max(...praca.map((p) => CORPO * Math.tan(Math.hypot(p.tx, p.tz)))); if (torto > DESVIO_MAX) erros.push(`tronco ${(torto * 100).toFixed(0)} cm fora do colisor`);
@@ -720,7 +729,7 @@ if (!MUTANTE || MUTANTES[MUTANTE] === 'C33') {
   cobra('C33', praca.length > 20 && postosDasPalmeirasDoGramado().length > 60 && !erros.length, `${praca.length} palmeiras na praça, tronco a até ${(torto * 100).toFixed(0)} cm do prumo na altura do corpo: ${erros.slice(0, 3).join('; ') || 'todas no colisor e com a copa presa'}`);
 }
 /* ---------- C34 ---------- */
-if (!MUTANTE || MUTANTES[MUTANTE] === 'C34') {
+if (mede('C34')) {
   const DA_MATA = ['mata-solta', 'mata-longe', 'galho-fino'], FOTO = 336 / 2048, erros = [], mata = postosDoHorizonte(), antes = Object.values(mata).flat(), chave = (p) => `${p.x}|${p.z}`, lugares = new Set(antes.map(chave)), fila = Object.values(primeiraFila(mata)).flat(), depois = [...Object.values(mata).flat(), ...fila];
   if (!fila.length || depois.length !== antes.length || new Set(depois.map(chave)).size !== lugares.size || depois.some((p) => !lugares.has(chave(p)))) erros.push('a primeira fila criou ou perdeu árvore');
   for (const hora of horas) {
@@ -736,7 +745,7 @@ if (!MUTANTE || MUTANTES[MUTANTE] === 'C34') {
   cobra('C34', !erros.length, `${antes.length} árvores na mata, ${fila.length} de verdade na primeira fila: ${erros.slice(0, 3).join('; ') || 'todas viradas para a câmera e acesas só à noite'}`);
 }
 /* ---------- C35 ---------- */
-{
+if (mede('C35')) {
   const IGUAIS_MAX = 23, LADOS = 30 / PANO, lado = MUTANTE === 'leque-miudo' ? [0.9, 0.9] : fichaDoKit['chao-pedra-portuguesa'].metros, { pedra } = pisoDePedra(LUGARES.find((l) => l.id === 'terreno').volumes.filter((v) => v.mat === 'piso').map((v) => ({ ...v, y: v.y1 })), lado, fichaDoKit['chao-junta-cimento'].metros), { position: p, uv } = pedra.attributes, panos = new Map();
   if (MUTANTE === 'leque-igual') { uvEmMetros(pedra, lado); mutou(pedra.attributes.uv !== uv, 'o giro dos panos'); }
   /* Vértices de cada placa: (x0, z0), (x0, z1), (x1, z1), (x1, z0). */
@@ -762,7 +771,7 @@ if (!MUTANTE || MUTANTES[MUTANTE] === 'C34') {
   cobra('C35', panos.size > 150 && pior <= IGUAIS_MAX && !presos.length && passo <= PEDRA_MAX && junta <= JUNTA_MAX && longe >= LONGE_MIN, `${panos.size} panos de pedra: até ${pior.toFixed(0)} cópias do mesmo trecho com o mesmo giro em 30 x 30 m (teto ${IGUAIS_MAX}), ${presos.length} vizinhos com o mesmo giro; pedra de ${(100 * passo).toFixed(1)} cm (teto ${(100 * PEDRA_MAX).toFixed(1)}), junta em ${(100 * junta).toFixed(0)}% (teto ${100 * JUNTA_MAX}%); variação de ${longe.toFixed(3)} a ${D} m (piso ${LONGE_MIN})`);
 }
 /* ---------- C36 ---------- */
-if (!MUTANTE || MUTANTES[MUTANTE] === 'C36') {
+if (mede('C36')) {
   const TETO_CONTATO = 30000, POLIDO = LUGARES.find((l) => l.id === 'respawn-planalto').volumes.find((v) => v.mat === 'piso'), pegadas = pegadasDaPraca(LUGARES), nuas = [], pairam = [], montadas = []; let pontos = 0;
   if (MUTANTE === 'base-limpa') mutou(pegadas.splice(0, 10).length === 10, 'dez muros sem contato');
   if (MUTANTE === 'contato-no-buraco') { const mureta = pegadas.filter((p) => p.lados.length < 4 && Math.abs(p.x + 28) < 2.5); mutou(mureta.length === 3, 'mureta da trincheira'); for (const p of mureta) p.lados = 'onls'; }
@@ -783,7 +792,7 @@ if (!MUTANTE || MUTANTES[MUTANTE] === 'C36') {
   cobra('C36', montadas.length === 1 && (MUTANTE || montadas[0].geometry.index.count / 3 === triangulos) && pontos > 200 && triangulos <= TETO_CONTATO && !nuas.length && !pairam.length, `${pegadas.length} bases em ${montadas.length} malha de ${triangulos} triângulos (teto ${TETO_CONTATO}); ${nuas.length} de ${pontos} faces pousadas sem contato${nuas.length ? `: ${[...new Set(nuas)].slice(0, 4).join('; ')}` : ''}; ${pairam.length} pontos sobre buraco ou no piso polido${pairam.length ? `: ${pairam.slice(0, 3).join('; ')}` : ''}`);
 }
 /* ---------- C37 ---------- */
-if (!MUTANTE || MUTANTES[MUTANTE] === 'C37') {
+if (mede('C37')) {
   const praca = await pracaVestida(), chaos = [], erros = []; let fio = null, barreira = null; praca.root.traverse((o) => { if (/^hd-chao-/.test(o.name)) chaos.push(o); if (o.name === 'hd-meio-fio') fio = o; if (o.name === 'hd-barreira-concreto') barreira = o; });
   const asfalto = chaos.find((o) => o.name === 'hd-chao-asfalto').geometry.attributes.position, guias = LUGARES.find((l) => l.id === 'vias').volumes.filter((v) => v.mat === 'baixo').sort((a, b) => a.z0 - b.z0);
   if (MUTANTE === 'guia-solta') { let n = 0; for (let k = 0; k < asfalto.count; k++) { const z = asfalto.getZ(k); if (z > -56 && z < -55) { asfalto.setZ(k, -55); n++; } if (z > -48 && z < -47) { asfalto.setZ(k, -48); n++; } } mutou(n, 'asfalto recuado'); }
@@ -812,7 +821,7 @@ if (!MUTANTE || MUTANTES[MUTANTE] === 'C37') {
   cobra('C37', !erros.length, `${tiras} pontos ao pé das guias, ${degraus} na soleira da trincheira, anel no chão ${vistos.join(', ')}: ${erros.join('; ') || 'nada solto'}`);
 }
 /* ---------- C38 ---------- */
-if (!MUTANTE || MUTANTES[MUTANTE] === 'C38') {
+if (mede('C38')) {
   /* Teto e piso cobrem a sala inteira em planta: só conta corpo na altura do móvel, com a louça em cima do tampo. */
   const SOBRA = 0.06, LOUCA = 0.35, ALTO = [0.25, 1.05], erros = [], praca = await pracaVestida(), salao = praca.root.getObjectByName('hd-peca-salao-cha'), caixas = LUGARES.filter((l) => ['salao-cha', 'casa-cha'].includes(l.id)).flatMap((l) => l.colisores).filter((c) => c.y0 < -0.65 && c.y1 > -1.5), v = new THREE.Vector3(), chao = -1.7;
   if (MUTANTE === 'mesa-sem-corpo') mutou(caixas.splice(0, caixas.length, ...caixas.filter((c) => LUGARES.find((l) => l.id === 'casa-cha').colisores.includes(c))).length, 'corpo dos móveis'); if (MUTANTE === 'mesa-no-anel') { salao.position.x += 2.4; for (const c of caixas) { c.x0 += 2.4; c.x1 += 2.4; } }
@@ -829,7 +838,7 @@ if (!MUTANTE || MUTANTES[MUTANTE] === 'C38') {
   cobra('C38', medidos > 5000 && !erros.length, `${medidos} pontos de móvel na altura do corpo da Casa de Chá: ${erros.join('; ') || 'todos dentro do colisor e fora do anel'}`);
 }
 /* ---------- C39 ---------- */
-if (!MUTANTE || MUTANTES[MUTANTE] === 'C39') {
+if (mede('C39')) {
   const praca = await pracaVestida(), bando = pombos(praca.groundHeightAt, () => true), erros = []; if (MUTANTE === 'pombo-no-muro') { const c = W.colliders.find((k) => k.lugar === 'muro-granito'); mutou(bando.aves.length, 'pombos'); Object.assign(bando.aves[0], { casa: [c.cx ?? (c.minX + c.maxX) / 2, c.cz ?? (c.minZ + c.maxZ) / 2] }); }
   for (const { casa: [x, z], y } of bando.aves) {
     if (Math.abs(praca.groundHeightAt(x, z) - y) > 0.01 || W.colliders.some((c) => c.maxY > 0.02 && c.minY < 0.3 && x > c.minX - 0.1 && x < c.maxX + 0.1 && z > c.minZ - 0.1 && z < c.maxZ + 0.1)) erros.push(`pombo dentro de coisa em (${x.toFixed(1)}, ${z.toFixed(1)})`);
@@ -849,7 +858,7 @@ const naFrente = morros.filter((m) => m.position.x !== -90 || m.position.z !== 4
 cobra('C28', morros.length > 0 && !naFrente.length, `${morros.length - naFrente.length} de ${morros.length} planos de morro atrás de tudo e presos à câmera`);
 /* ---------- C27 ---------- */
 /* As cargas são de mentira para o teste escolher qual céu chega por último. */
-if (!MUTANTE || MUTANTES[MUTANTE] === 'C27') {
+if (mede('C27')) {
   const { LOOK: deVerdade } = await import('../../public/js/look.js'), chega = new Map(), avisa = console.warn, busca = globalThis.fetch, carrega = THREE.TextureLoader.prototype.loadAsync, abre = THREE.ImageLoader.prototype.loadAsync, antes = deVerdade[ID];
   const fonte = readFileSync(new URL('map_brasilia_hd_pecas.js', PUBLICO), 'utf8').replaceAll("from './", `from '${PUBLICO.href}`).replace("import('../vendor/", `import('${new URL('../vendor/', PUBLICO).href}`), semConferir = fonte.replace('acervo && LOOK.praca_poderes_hd.sky === pedido', 'acervo');
   if (MUTANTE) mutou(semConferir !== fonte, 'a conferência do céu em preloadBrasiliaHd');

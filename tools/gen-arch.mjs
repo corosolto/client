@@ -68,7 +68,7 @@ const FRENTES = {
   },
   'ÁUDIO': { arquivos: ['public/js/audio.js'], simbolos: [], consts: [] },
   'PERSONAGENS': {
-    arquivos: ['public/js/characters.js', 'public/js/glbchars.js'],
+    arquivos: ['public/js/characters.js', 'public/js/glbchars.js', 'public/js/corpo-3p.js'],
     simbolos: [], consts: ['CHARACTERS', 'CHAR_WEAPON', 'GLB_CHARS'],
   },
   'SITE / BACKEND': { arquivos: ['src/', 'supabase/'], simbolos: [], consts: [] },

@@ -91,7 +91,7 @@ async function soABuscaFalha(muda) {
   return l;
 }
 
-const PARTIDA = ['./game.js', './hud-partida.js', './netgame.js'];
+const PARTIDA = ['./partida-na-tela.js', './hud-partida.js', './netgame.js'];
 async function ordemDaAbertura(celular, muda) {
   const a = abertura({ celular }, muda), passos = {};
   await espera(); passos.antes = [...a.ordem];

@@ -422,7 +422,7 @@ const menuBackdropSettled = menuBackdropReady.catch((error) => {
 /* A partida desce fora do boot (régua: eval:boot-sem-partida). Falha não fica guardada: o próximo
    pedido tenta de novo. */
 let _partidaDescendo = null;
-const baixaPartida = () => (_partidaDescendo ||= Promise.all([import('./game.js'), import('./hud-partida.js'), import('./netgame.js')])
+const baixaPartida = () => (_partidaDescendo ||= Promise.all([import('./partida-na-tela.js'), import('./hud-partida.js'), import('./netgame.js')])
   .then(([partida, hud, rede]) => ({ Game: partida.Game, montaHud: hud.montaHud, makeNetcode: rede.makeNetcode }))
   .catch((erro) => { _partidaDescendo = null; throw erro; }));
 const adiantaPartida = () => { baixaPartida().catch((erro) => console.warn('[partida] a busca antecipada falhou, o lançamento tenta de novo', erro)); };
@@ -887,6 +887,7 @@ function descartaJogo() {
 function soltarPartida() {
   game = null; window.__game = null;
   _lancamento++;
+  window.__gameLaunch?.abandona?.('partida');
   window.__javaporcosIntroAbort?.abort();
   /* A tela de loading morre COM a partida: `show()` não mexe no overlay, e uma queda no meio
      do preload deixava o menu atrás de um "CARREGANDO MODELOS 3D…" eterno. */
@@ -2369,7 +2370,7 @@ let cargaHd = null;
 let controleHd = null;
 const hdPartida = {
   carrega(partida, vivo) {
-    if (partida._mapId !== 'velho_oeste' && partida._mapId !== 'corrego') return;
+    if (!['velho_oeste', 'lajes', 'corrego'].includes(partida._mapId)) return;
     if (hdQ !== '1') return;
     const prazo = performance.now() + tetoHdMs;
     const carga = { prazo, modulo: null };
