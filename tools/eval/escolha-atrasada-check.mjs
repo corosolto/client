@@ -14,7 +14,7 @@
      fim-ignorado | troca-nao-se-desfaz | falha-nao-desfaz | falha-solta | sem-aviso | clique-dobrado | so-com-fade | mesma-url |
      painel-ignorado | passo-ignorado | aba-ignorada | rede-ignorada | servidor-ignorado | vigia-segue-na-falha |
      vigia-segue-no-sucesso | vigia-segue-no-cancelamento | download-conta-como-parado | download-sem-prazo | vigia-sem-foto |
-     aviso-na-linha.
+     aviso-na-linha | aviso-fora-da-tela.
    Sem argumento roda a régua e todos eles. */
 import { readFileSync } from 'node:fs';
 import { execFile } from 'node:child_process';
@@ -47,6 +47,7 @@ const MUTANTES = {
   'falha-nao-desfaz': ["{ switchMode = false; window.__gameLaunch", '{ window.__gameLaunch'],
   'sem-aviso': ["ready('menu'); avisaEscolhaFalhou(); }", "ready('menu'); }"],
   'aviso-na-linha': ["$('btn-jogar').parentElement.after(aviso)", "$('btn-jogar').after(aviso)"],
+  'aviso-fora-da-tela': ["  aviso.scrollIntoView({ block: 'nearest' });\n", ''],
   'clique-dobrado': ['    if (pedido !== pedidoDeEscolha) return false;\n', ''],
   'so-com-fade': [' vigia.observe(sp.parentNode, { childList: true });', ''],
   'mesma-url': ['`./escolha-personagem.js?retry=${Date.now()}`', "'./escolha-personagem.js'"],
@@ -96,6 +97,8 @@ function abrePagina({ online = false, emPartida = true } = {}) {
   feitos['menu-setup'].className = 'cs-setup open'; feitos['menu-setup'].dataset.step = 'match'; feitos['launch-error'].className = 'hidden';
   for (const id of ['setup-back', 'btn-jogar']) document.getElementById(id)?.remove();
   feitos['menu-setup'].insertAdjacentHTML('beforeend', LINHA_DO_JOGAR);
+  const rolou = [], criar = document.createElement.bind(document);
+  document.createElement = (tag) => Object.assign(criar(tag), { scrollIntoView() { if (this.isConnected) rolou.push(this.id); } });
   const pedidos = [], aberturas = [], vigias = [], teclas = [], relogio = [], nada = () => {}; let agora = 1e6;
   const vizinho = new Proxy(nada, { get: (_, nome) => (nome === Symbol.toPrimitive ? () => '' : nome === 'then' ? undefined : vizinho), apply: () => undefined });
   const partida = () => ({
@@ -144,7 +147,7 @@ function abrePagina({ online = false, emPartida = true } = {}) {
     clicaFora: () => document.getElementById('wallpaper').dispatchEvent(new Event('pointerdown', { bubbles: true })),
     passa: (ms) => { const ate = agora + ms; for (;;) { const p = relogio.filter((x) => x.fn && x.em <= ate).sort((a, b) => a.em - b.em)[0]; if (!p) break; agora = p.em; const fn = p.fn; p.fn = null; fn(); } agora = ate; },
     erroGeral: () => visivel('launch-error'),
-    aviso: () => document.getElementById('escolha-falhou'),
+    aviso: () => document.getElementById('escolha-falhou'), rolou,
     baixou: async () => { await folga(); pedidos.splice(0).forEach((p) => p.ok()); await folga(); },
     caiu: async () => { for (let i = 0; i < 3; i++) { await folga(); pedidos.splice(0).forEach((p) => p.falha()); await new Promise((ok) => { setTimeout(ok, 400); }); } await folga(); },
     splash: (como) => {
@@ -209,6 +212,7 @@ casos.push(async () => {
   const p = abrePagina({ emPartida: false });
   p.clica('btn-jogar'); await p.caiu();
   cobra('EA3', p.visivel('main-menu') && p.aberturas.length === 0 && p.aviso()?.closest('#main-menu'), `JOGAR sem rede: telas ${p.aberturas.join(' > ') || 'nenhuma'}, aviso ${Boolean(p.aviso())}`);
+  cobra('EA3', p.rolou.join() === 'escolha-falhou', 'JOGAR sem rede: em tela baixa o aviso nasce abaixo da dobra e a página não rola até ele');
   cobra('EA3', p.aviso() && !p.aviso().closest('.cs-setup-row'), 'JOGAR sem rede: o aviso entrou na linha de VOLTAR e JOGAR e espreme os dois');
   p.aviso()?.onclick(); await p.baixou();
   cobra('EA3', p.visivel('team-select') && !p.aviso(), 'JOGAR: tentar de novo não abriu os times');
