@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-ui="v3">
+<head>
+<meta charset="UTF-8">
+<!-- Tudo aqui é relativo à raiz do pacote: o jogo abre em qualquer pasta, sem o site. -->
+<base href="../">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#090704">
+<title>CORO SOLTO: Treta Suprema</title>
+<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="stylesheet" href="social.css">
+<link rel="stylesheet" href="treta.css">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="css/tp/ajustes.css">
+<link rel="stylesheet" href="css/tp/carregamento.css">
+<link rel="stylesheet" href="css/tp/gravacao.css">
+<link rel="stylesheet" href="css/tp/hud.css">
+<link rel="stylesheet" href="css/tp/lobby.css">
+<link rel="stylesheet" href="css/tp/loja.css">
+<link rel="stylesheet" href="css/tp/modos.css">
+<link rel="stylesheet" href="css/tp/motion.css">
+<link rel="stylesheet" href="css/tp/passe.css">
+<link rel="stylesheet" href="css/tp/perfil.css">
+<link rel="stylesheet" href="css/tp/ranking.css">
+<link rel="stylesheet" href="css/tp/resultado.css">
+<link rel="stylesheet" href="css/tp/servidores.css">
+<link rel="stylesheet" href="css/tp/social.css">
+<link rel="stylesheet" href="map-preview.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
+</head>
+<body>
+<template data-tela="abertura"></template>
+<template data-tela="carregamento"></template>
+<template data-tela="erro"></template>
+
+<div id="main-menu" class="screen cs-screen" data-hub-tab="jogar" data-hub-net="sp" data-hub-mp-tab="public">
+  <div class="cs-wallpaper"></div>
+  <div class="cs-vignette"></div>
+  <div class="scanlines"></div>
+  <div id="hub-ui" class="hub-ui">
+    <header class="hub-header">
+      <img class="hub-logo" src="logo.png" alt="CORO SOLTO: Treta Suprema" width="160" height="96">
+      <button id="hub-profile" type="button" hidden><b id="hub-nick">SEM NICK</b></button>
+      <button id="hub-settings" class="hub-header-action hub-settings" type="button" aria-label="Configurações">⚙</button>
+    </header>
+    <template data-tela="jogar"></template>
+    <footer class="hub-footer"><span class="hub-tip"><b>DICA</b><span id="hub-tip-text"></span></span></footer>
+  </div>
+  <template data-tela="escolhas"></template>
+  <template data-tela="partida"></template>
+</div>
+
+<template data-tela="mapa"></template>
+<template data-tela="lado"></template>
+<template data-tela="personagem"></template>
+<template data-tela="ajustes"></template>
+<template data-tela="multiplayer"></template>
+<template data-tela="sala-criada"></template>
+<template data-tela="como-jogar"></template>
+<template data-tela="hud"></template>
+<template data-tela="chat"></template>
+<template data-tela="pausa"></template>
+<template data-tela="fim"></template>
+<template data-tela="palco"></template>
+
+<!-- O main.js ainda exige estes elementos, que são do site. A lista só encolhe: npm run eval:jogo-sozinho. -->
+<div id="do-site" hidden>
+  <nav id="cs-menu"><div id="cs-modos"></div></nav>
+  <section id="hub-shop"></section>
+  <section id="hub-community"></section>
+  <section id="hub-ranking"><button id="hub-rank-profile"></button><div id="hub-rank-local"></div><div id="hub-rank-global"></div><button id="hub-rank-share"></button></section>
+  <section id="hub-about"><div id="hub-factions"></div></section>
+  <section id="hub-feedback"><button id="hub-fb-send"></button></section>
+  <section id="hub-support"></section>
+  <button id="hub-social-resume" hidden></button>
+  <button id="hub-account-login"><span id="hub-avatar"></span></button>
+  <div class="hub-online"><span id="hub-online-n"></span></div>
+  <div id="hub-footer-social"></div>
+  <button id="player-plate"><span id="pp-avatar"></span><span id="pp-nick"></span><span id="pp-sub"></span><span id="pp-level"></span><i id="xp-fill"></i><span id="xp-num"></span></button>
+  <span id="mf-armas-val"></span><span id="mf-mapa-val"></span><button id="mf-feedback"></button>
+  <button id="btn-ranking"></button><button id="btn-howto"></button><button id="btn-settings"></button>
+  <div id="ranking-panel" class="screen hidden"><div id="rank-local"></div><div id="rank-global"></div><button id="ranking-back"></button></div>
+  <div id="feedback-panel" class="screen hidden"><button id="fb-send"></button><button id="fb-back"></button></div>
+  <div id="support-panel" class="screen hidden"><button id="support-br"></button><button id="support-intl"></button><p id="support-region-note"></p><a id="support-link"></a><button id="support-back"></button></div>
+</div>
+<script type="module" src="jogo/abre.js"></script>
+</body>
+</html>

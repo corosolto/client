@@ -59,6 +59,8 @@ eval:bordaperto
 eval:ci-sem-dono
 eval:mutantes-do-diff
 eval:camadas
+eval:jogo-sozinho
+eval:jogo-sozinho:browser
 eval:partida-contra:prova
 eval:hud-partida
 eval:eventos-partida
