@@ -159,6 +159,7 @@ const tpMp = (tipo, detail) => { if (document.documentElement.dataset.ui !== 'v3
 function mpErro(msg, comRetry = false) {
   const e = mpEl('mp-erro'); if (!e) return;
   e.hidden = !msg; e.textContent = msg || '';
+  e.classList.toggle('mp-erro--entrada', typeof comRetry === 'function');   // a v3 só mostra o botão que repete a entrada
   /* erro com saída, não beco: quando a falha é de rede o botão TENTAR DE NOVO refaz a
      sondagem inteira — sem ele a única saída era VOLTAR e entrar de novo no painel. */
   if (msg && comRetry) {

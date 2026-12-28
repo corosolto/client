@@ -426,7 +426,7 @@
     "eval:partida-independente": "node tools/eval/partida-independente-check.mjs && node tools/eval/partida-independente-check.mjs --mutante=fluxo-unico && node tools/eval/partida-independente-check.mjs --mutante=um-sorteio-vaza && node tools/eval/partida-independente-check.mjs --mutante=semente-morta && node tools/eval/partida-independente-check.mjs --mutante=partida-parada",
     "eval:hud-partida": "node tools/eval/hud-partida-check.mjs && node tools/eval/hud-partida-check.mjs --mutante=main-sem-hud && node tools/eval/hud-partida-check.mjs --mutante=main-rede-no-hud && node tools/eval/hud-partida-check.mjs --mutante=sem-vazio && node tools/eval/hud-partida-check.mjs --mutante=painel-na-arma && node tools/eval/hud-partida-check.mjs --mutante=nome-na-arma && node --test tests/controles-do-painel.test.mjs tests/icones-granada.test.mjs",
     "eval:eventos-partida": "node tools/eval/eventos-partida-check.mjs --mutantes",
-    "eval:boot-sem-partida": "node tools/eval/boot-sem-partida-check.mjs --mutantes && node --test tests/partida-sob-demanda.test.mjs tests/sala-espera-partida.test.mjs",
+    "eval:boot-sem-partida": "node tools/eval/boot-sem-partida-check.mjs --mutantes && node --test tests/partida-sob-demanda.test.mjs tests/sala-espera-partida.test.mjs tests/tentar-de-novo-visivel.test.mjs",
     "eval:partida-contra": "node tools/eval/partida-contra.mjs",
     "eval:partida-contra:prova": "node tools/eval/partida-contra-check.mjs --mutante=todos",
     "//eval:lajes-cache": "Reuso de geometrias do entorno de Lajes preserva buffers, RNG e mundo em duas builds; descarte unico e sem vazamento entre builds",
