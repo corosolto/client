@@ -10,12 +10,13 @@ import vm from 'node:vm';
 import { privacyIndexedDB } from './lib/privacy-indexeddb-fixture.mjs';
 import { rotaDoCaminho } from '../../public/js/rotas.js';
 import {execFileSync} from 'node:child_process';
+import { paginaDoJogo } from './lib/pagina-do-jogo.mjs';
 const vmTimeout=Number(process.env.SOCIAL_VM_TIMEOUT || 1000);
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
 const backend=process.env.SOCIAL_ENTRY_BACKEND || path.resolve(root,'../../../csbrasil-backend/worktrees/social-community');
 const read=p=>readFileSync(p,'utf8');
-const index=read(path.join(root,'src/pages/index.astro'));
+const index=paginaDoJogo();
 let community=process.argv.includes('--baseline-handle')?execFileSync('git',['show','e024d7a06:public/js/community.js'],{cwd:root,encoding:'utf8'}):read(path.join(root,'public/js/community.js'));
 const entryPath=path.join(root,'public/js/account-entry.js');
 let entrySource=existsSync(entryPath)?read(entryPath):'';
