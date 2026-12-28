@@ -31,6 +31,11 @@ const MUTANTES = {
   'sem-import': ['LD1', MAPA, 'preguicosos.has(v))) fila.push(v);', 'preguicosos.has(v))) ;'],
   'sem-citacao': ['LD1', MAPA, 'if (citaArquivo(c, arquivo, a)) return', 'if (false) return'],
   'sem-pasta': ['LD1', MAPA, 'if (c.varre) return', 'if (false) return'],
+  'lista-vira-caminho': ['LD1', MAPA, 'if (emLista(em)) itens.push(', 'if (false) itens.push('],
+  'join-vira-lista': ['LD1', MAPA, 'if (emLista(em)) itens.push(', 'if (true) itens.push('],
+  'git-grep-sem-pastas': ['LD1', MAPA, 'itens.push(...m[1].trim().split(/\\s+/));', ';'],
+  'git-grep-nao-varre': ['LD1', MAPA, '|ls-files|git grep|', '|ls-files|'],
+  'raiz-esquecida': ['LD1', MAPA, 'andaNaRaiz(t) || ', ''],
   'pagina-varre-o-site': ['LD1', 'pagina-do-jogo.mjs', "import { readFileSync } from 'node:fs';", "import { readFileSync, readdirSync } from 'node:fs';"],
   'sem-curinga': ['LD1', MAPA, 'rastreados.filter((a) => path.matchesGlob(a, m[0]))', '[]'],
   'sem-manifesto': ['LD1', MAPA, 'if (citaArquivo(citaDe(j), arquivo, j)) return', 'if (false) return'],
@@ -112,6 +117,9 @@ try {
       ['src/pages/armas.astro', 'Invariantes do viewmodel', false, 'página do site'],
       ['public/jogo/telas/hud.html', 'Invariantes do viewmodel', true, 'tela que a página do jogo embute'],
       ['docs/docs/stack.md', 'Invariantes do viewmodel', false, 'documento'],
+      ['public/jogo/telas/hud.html', 'Texto público sem travessão', true, 'segunda pasta da lista de raízes'],
+      ['src/pages/armas.astro', 'Texto público sem travessão', true, 'primeira pasta da lista de raízes'],
+      ['scripts/pacote-jogo.mjs', 'eval:glbpeso', true, 'pasta do `git grep -- a b c`'],
     ]) {
       const u = unidades.find((x) => x.nome === passo);
       if (!u || !existsSync(arquivo)) { cobra('LD1', false, `alvo do teste sumiu: ${arquivo} ou ${passo}`); continue; }
@@ -124,6 +132,8 @@ try {
       'tools/eval/mapa.mjs': "import '../../public/js/maps.js'; sobe('vila')", 'public/js/maps.js': "const M = { vila: () => import('./map_vila.js'), praia: () => import('./map_praia.js') };",
       'tools/eval/lista.mjs': "readFileSync('public/kits/manifest.json')", 'public/kits/manifest.json': '{"a":"/pecas/porta-1f.glb"}',
       'public/js/map_vila.js': '', 'public/js/map_praia.js': '',
+      'tools/eval/raizes.mjs': "const RAIZES = [limpa(/\\)/), 'src', 'public/telas', EXTRA]; RAIZES.flatMap((r) => readdirSync(r))", 'tools/eval/junta.mjs': "readdirSync(join(RAIZ, 'public', 'telas'))",
+      'tools/eval/busca.mjs': 'execSync(`git grep -l ${nome} -- src scripts/ci .github`)', 'tools/eval/raiz.mjs': 'const RAIZ = process.cwd();\nfunction* anda(dir) {\n  for (const n of readdirSync(dir)) yield n;\n}\nfor (const a of anda(RAIZ)) le(a);',
     };
     const falso = criaMapa({ le: (a) => texto[a] ?? null, scripts: { 'kit:check': 'node scripts/kit.mjs --check', 'eval:p': 'echo', 'preeval:p': 'node tools/eval/cita.mjs' }, rastreados: Object.keys(texto) });
     for (const [comando, arquivo, outro, porque] of [
@@ -133,7 +143,12 @@ try {
       ['node tools/eval/cita.mjs', 'public/data/tabela.json', 'public/data/outra.json', 'arquivo citado'],
       ['node tools/eval/lista.mjs', 'public/pecas/porta-1f.glb', 'public/pecas/outra.glb', 'arquivo listado no manifesto citado'],
       ['node tools/eval/mapa.mjs', 'public/js/map_vila.js', 'public/js/map_praia.js', 'mapa sob demanda, pelo id'],
+      ['node tools/eval/raizes.mjs', 'src/pages/nova.astro', 'scripts/nova.mjs', 'primeira pasta de uma lista'],
+      ['node tools/eval/raizes.mjs', 'public/telas/nova.html', 'public/audio/tiro.mp3', 'segunda pasta de uma lista'],
+      ['node tools/eval/junta.mjs', 'public/telas/nova.js', 'public/js/nova.js', 'pedaços de um join são uma pasta só'],
+      ['node tools/eval/busca.mjs', 'scripts/ci/nova.py', 'scripts/nova.mjs', 'pasta do git grep'],
     ]) cobra('LD1', Boolean(falso.motivo({ comando }, arquivo)) && !falso.motivo({ comando }, outro), `${porque}: ${arquivo} roda, ${outro} não`);
+    for (const [arquivo, tudo] of [['tools/eval/raiz.mjs', true], ['tools/eval/raizes.mjs', false]]) cobra('LD1', falso.fecho({ comando: `node ${arquivo}` }).tudo === tudo, `${arquivo} ${tudo ? 'anda o repositório inteiro e roda sempre' : 'não anda o repositório inteiro'}`);
   }
 
   if (mede('LD2')) {
