@@ -9,16 +9,16 @@
    o servidor e o navegador jogarem partidas diferentes.
 
    COMO MEDE: a mesma partida com semente fixa em dois processos, do início ao placar
-   final. Num deles `partida-na-tela.js` devolve o Game do game.js e nenhuma peça entra.
+   final. Num deles o arnês entra na forma pura (`harness.mjs?puro`), a que o servidor usa.
 
    Cláusulas:
      GP1 o Game puro joga cada partida até o fim, com abate.
-     GP2 nenhuma peça da tela foi carregada nele.
+     GP2 nenhuma peça da tela foi carregada nele, nem HUD, câmera ou luneta.
      GP3 a partida é a mesma com e sem a tela, amostrada a cada 0,5 s.
      GP4 o main.js abre a partida com a classe da tela.
 
    Mutantes: sem-momento (falta um método vazio no Game), regra-puxa-tela (o game.js
-   importa uma peça), peca-decide (uma peça mexe na vida do jogador) e main-sem-tela
+   importa uma peça), arnes-com-tela (o arnês ignora o `?puro`), peca-decide (uma peça mexe na vida do jogador) e main-sem-tela
    (o menu abre o Game puro: sem corpo em 3ª pessoa e sem erro nenhum).
 
    LIMITE: só vê o momento que estas partidas chamam. Captura e pixel são de outras réguas.
@@ -31,11 +31,13 @@ import { registerHooks } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 const JS = new URL('../../public/js/', import.meta.url).href;
-const TELA = `${JS}partida-na-tela.js`;
+const TELA = `${JS}partida-na-tela.js`, ARNES = new URL('./harness.mjs', import.meta.url).href;
 const PECAS = [...readFileSync(new URL(TELA), 'utf8').matchAll(/^import .* from '\.\/([\w-]+\.js)';$/gm)].map((m) => m[1]).filter((m) => m !== 'game.js');
+const DA_TELA = [...PECAS, 'partida-na-tela.js', 'hud-partida.js', 'camera3p.js', 'mira-lente.js'], DO_PURO = ['game.js', 'harness.mjs'];
 const MUTANTES = {
   'sem-momento': ['GP1', 'game.js', '  _updateCrosshairParallax() {}\n', ''],
   'regra-puxa-tela': ['GP2', 'game.js', "import * as THREE from 'three';\n", "import * as THREE from 'three';\nimport './corpo-3p.js';\n"],
+  'arnes-com-tela': ['GP2', 'harness.mjs', "searchParams.has('puro')", "searchParams.has('nunca')"],
   'main-sem-tela': ['GP4', 'main.js', "import('./partida-na-tela.js')", "import('./game.js')"],
   'peca-decide': ['GP3', 'corpo-3p.js', '  _updateCrosshairParallax() {\n', '  _updateCrosshairParallax() {\n    this.player.hp -= 0.001;\n'],
 };
@@ -52,13 +54,16 @@ const PARTIDAS = [
 
 if (papel) {
   const carregadas = new Set(), [, alvo, antes, depois] = MUTANTES[mutante] || [];
-  let trocou = !alvo || (papel === 'puro' && alvo !== 'game.js');
+  let trocou = !alvo || (papel === 'puro' && !DO_PURO.includes(alvo));
   registerHooks({
+    resolve(pedido, contexto, proximo) {
+      const r = proximo(pedido, contexto);
+      return papel === 'puro' && r.url === ARNES ? { ...r, url: `${ARNES}?puro` } : r;
+    },
     load(url, contexto, proximo) {
       const limpa = url.split('?')[0];
-      if (papel === 'puro' && limpa === TELA) return { format: 'module', source: "export { Game } from './game.js';", shortCircuit: true };
-      const nome = limpa.startsWith(JS) ? limpa.slice(JS.length) : '';
-      if (PECAS.includes(nome)) carregadas.add(nome);
+      const nome = limpa === ARNES ? 'harness.mjs' : limpa.startsWith(JS) ? limpa.slice(JS.length) : '';
+      if (DA_TELA.includes(nome)) carregadas.add(nome);
       if (nome !== alvo) return proximo(url, contexto);
       const texto = readFileSync(new URL(limpa), 'utf8');
       if (texto.split(antes).length !== 2) throw new Error(`o mutante ${mutante} não encaixa em ${alvo}`);
@@ -105,7 +110,7 @@ function julga({ nome, semFim }, puro, tela) {
   if (tela.erro) falhas.push(`GP3 ${nome}: a partida com tela quebrou: ${tela.erro}`);
   else if (!puro.erro && puro.hash !== tela.hash) falhas.push(`GP3 ${nome}: com a tela a partida é outra (${puro.hash} × ${tela.hash})`);
   if (puro.carregadas.length) falhas.push(`GP2 ${nome}: o Game puro carregou ${puro.carregadas.join(', ')}`);
-  if (tela.carregadas.length !== PECAS.length) falhas.push(`GP2 ${nome}: a tela carregou ${tela.carregadas.length} de ${PECAS.length} peças, então a comparação não mede nada`);
+  if (tela.carregadas.length !== DA_TELA.length) falhas.push(`GP2 ${nome}: a tela carregou ${tela.carregadas.length} de ${DA_TELA.length} módulos, então a comparação não mede nada`);
   return falhas;
 }
 
@@ -125,7 +130,7 @@ await Promise.all(pedidos.map(async (nome) => {
     else falhas.push(`mutante "${nome}" não acendeu GP4: régua cega`);
     return;
   }
-  const [clausula, alvo] = MUTANTES[nome], [partida] = PARTIDAS, i = alvo === 'game.js' ? 0 : 1;
+  const [clausula, alvo] = MUTANTES[nome], [partida] = PARTIDAS, i = DO_PURO.includes(alvo) ? 0 : 1;
   const mudado = await roda(i ? 'tela' : 'puro', partida.nome, nome), par = [...jogos[0]];
   par[i] = mudado;
   if (!mudado.trocou) falhas.push(`mutante ${nome} não aplicou`);
@@ -134,4 +139,4 @@ await Promise.all(pedidos.map(async (nome) => {
 }));
 for (const f of falhas) console.log(`  \x1b[31m✗\x1b[0m ${f}`);
 if (falhas.length) process.exit(1);
-console.log(`  \x1b[32m✓\x1b[0m o Game puro joga ${PARTIDAS.length} partidas sem ${PECAS.join(', ')}, iguais às da tela`);
+console.log(`  \x1b[32m✓\x1b[0m o Game puro joga ${PARTIDAS.length} partidas sem ${DA_TELA.join(', ')}, iguais às da tela`);
