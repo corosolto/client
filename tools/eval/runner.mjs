@@ -117,6 +117,16 @@ if (foraDoDiff.length) {
   console.log(`  fora do diff, não rodam: ${foraDoDiff.join(', ')} (tools/eval/lotes-do-diff.mjs)`);
 }
 
+/* O Node liga o grafo inteiro antes de executar: régua com `three` estático no fecho morre se nenhuma outra criou a ponte. */
+const PONTE_THREE = 'tools/eval/three-node.mjs';
+if (existsSync(PONTE_THREE)) {
+  const ponte = spawnSync(process.execPath, [PONTE_THREE], { encoding: 'utf8' });
+  if (ponte.status !== 0) {
+    console.error(`runner: ${PONTE_THREE} não criou node_modules/three\n${ponte.stderr || ponte.error?.message || ''}`);
+    process.exit(1);
+  }
+}
+
 const VERM = '\x1b[31m', VERDE = '\x1b[32m', AMAR = '\x1b[33m', CINZA = '\x1b[90m', OFF = '\x1b[0m';
 const MAX_BUFFER_PASSO = 16 * 1024 * 1024;
 const inicioMs = Date.now();
