@@ -64,7 +64,10 @@ eval:camadas
 eval:partida-contra:prova
 eval:hud-partida
 eval:eventos-partida
+eval:economia-dedicada
+eval:mundo-pronto
 eval:i18n-pagina
+eval:pacote
 `);
 const studioDepoisDeCharacterKit = FAST_SEM_STUDIO.indexOf('eval:characterkit') + 1;
 const FAST = Object.freeze([
