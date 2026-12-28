@@ -56,7 +56,7 @@ test('na virada para a partida 2 o código já está aqui: o jogo nasce e só en
   const l = await viraNaSala();
   assert.deepEqual(l.nascidas, ['praca_poderes', 'ferro_velho']);
   assert.deepEqual([l.prontos, l.ctx.game.online, l.pedidos.length], [[2], true, 0]);
-  assert.equal(l.ctx.game.recebeu.mpFactory, l.valor.makeNetcode);
+  assert.deepEqual([l.ctx.game.recebeu.mpFactory, l.ctx.game.recebeu.montaHud], [l.valor.makeNetcode, l.valor.montaHud]);
 });
 
 /* Sair do painel larga a entrada para sempre: reabrir não a traz de volta, e outra sala pode ser escolhida. */
@@ -120,6 +120,7 @@ test('os mutantes são vistos', async () => {
   const presa = await negada(ENTRADAS['criar ou escolher sala'], mutante('    if (largada()) return;\n    mpConectando = false;\n    if (no.online)', '    if (largada()) return;\n    if (no.online)'));
   presa.avisos.at(-1).denovo(); await passa(presa, 'chega');
   assert.equal(presa.sockets.length, 0, 'a trava ficou presa e o botão não tenta de novo');
+  assert.equal((await viraNaSala(mutante('sfx, montaHud,', 'sfx, montaHud: sessao ? undefined : montaHud,'))).ctx.game.recebeu.montaHud, undefined);
   // a guarda antiga, que só olhava se o painel está escondido naquele instante
   const instante = mutante('largada = () => minha !== mpEntrada;', "largada = () => mpEl('mp-panel').classList.contains('hidden');");
   assert.notDeepEqual((await sai(reabre, { lobby: instante })).sockets, []);
