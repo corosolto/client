@@ -26,7 +26,7 @@ let app,
   portraitUrl, getToken, nickEl, api, getSessionId, ui, oficina, cenario, quitToMenu, HUB_ENABLED,
   show, mapPreviewPoster, modoEfetivoAtual, settings, $, TOUCH, startGame, sfx, MOBILE_AUTO,
   POINTER_COARSE, abrirTrocaOnline, sendTelemetry, clearTelemetryGameContext, soltarPartida,
-  sendMatchEvent;
+  sendMatchEvent, baixaPartida;
 export function ligaLobbyOnline(pagina) {
   ({
     app,
@@ -34,7 +34,7 @@ export function ligaLobbyOnline(pagina) {
     portraitUrl, getToken, nickEl, api, getSessionId, ui, oficina, cenario, quitToMenu,
     HUB_ENABLED, show, mapPreviewPoster, modoEfetivoAtual, settings, $, TOUCH, startGame, sfx,
     MOBILE_AUTO, POINTER_COARSE, abrirTrocaOnline, sendTelemetry, clearTelemetryGameContext,
-    soltarPartida, sendMatchEvent,
+    soltarPartida, sendMatchEvent, baixaPartida,
   } = pagina);
 }
 
@@ -164,7 +164,7 @@ function mpErro(msg, comRetry = false) {
   if (msg && comRetry) {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'mp-retry'; b.textContent = 'TENTAR DE NOVO';
-    b.onclick = () => { ui.click(); abrirMultiplayer(); };
+    b.onclick = () => { ui.click(); if (typeof comRetry === 'function') comRetry(); else abrirMultiplayer(); };
     e.appendChild(b);
   }
 }
@@ -678,6 +678,16 @@ async function mpEntrar(sala, team = 'auto', senha = '') {
   mpConectando = true;
   // Autorização inicial, renovação e sessão pertencem ao mesmo nó, mesmo se a lista mudar.
   const no = mpNoAtual;
+  /* A sala só abre com o código da partida aqui: o nó conta com o `pronto` de quem entrou.
+     Régua: tests/sala-espera-partida.test.mjs. */
+  try { await baixaPartida(); }
+  catch {
+    mpConectando = false;
+    if (no.online) mpEstado('on', `ONLINE · ${no.nome.split('·')[0].trim()} · ${no.ping} ms`);
+    else mpEstado('erro', 'SALA NÃO ABERTA');   // convite: o nó ainda não foi sondado
+    return mpErro('Não deu para baixar a partida. Tente novamente.', () => { mpNoAtual = no; mpEntrar(sala, team, senha); });
+  }
+  if (mpEl('mp-panel')?.classList.contains('hidden')) { mpConectando = false; return; }   // saiu do painel na espera
   let ticket;
   try { ticket = await obterMpTicket('connect', no); }
   catch {

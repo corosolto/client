@@ -4711,7 +4711,7 @@ ligaLobbyOnline({
   portraitUrl, getToken, nickEl, api, getSessionId, ui, oficina, cenario, quitToMenu, HUB_ENABLED,
   show, mapPreviewPoster, modoEfetivoAtual, settings, $, TOUCH, startGame, sfx, MOBILE_AUTO,
   POINTER_COARSE, abrirTrocaOnline, sendTelemetry, clearTelemetryGameContext, soltarPartida,
-  sendMatchEvent,
+  sendMatchEvent, baixaPartida,
   app: {
     get currentMap() { return currentMap; }, set currentMap(v) { currentMap = v; },
     get matchMode() { return matchMode; }, set matchMode(v) { matchMode = v; },
