@@ -20,16 +20,22 @@ vec3 kfVidro(const in KfFace f, vec3 fora) {
   vec3 v = normalize(cameraPosition - vKfP.xyz); float raso = pow(1.0 - abs(dot(v, normalize(vKfW))), 3.0), po = smoothstep(0.35, 0.8, f.miuda.r) * 0.10 + 0.22 * smoothstep(0.16, 0.0, p.y);
   c = mix(c, vec3(0.42, 0.37, 0.33), 0.05 + 0.45 * raso); kfAspero = 0.22 + po; return mix(c, vec3(0.16, 0.14, 0.11), po);
 }
-/* Roda numa matéria só, com borracha lisa e aro de aço, sem a ferrugem da lataria: a sorte 1 é o disco inteiro, 0 é a banda que toca o chão. */
+/* Roda numa matéria só, com borracha lisa e aro de aço, sem a ferrugem da lataria: a sorte 1 é o disco inteiro, 0 é a banda que toca o chão.
+   Pneus empilhados, um a cada 20 cm: 0.5 é a lateral da pilha e 0.75 o tampo, com o furo no lugar do aro. */
 vec3 kfRoda(const in KfFace f, vec3 aco) {
   vec3 c = vec3(0.015, 0.0145, 0.014) * mix(0.82, 1.18, f.miuda.r); float px = max(fwidth(f.l.x), fwidth(f.l.y)), po = 0.16 * exp(-max(f.pe, 0.0) / 0.10); kfAspero = 0.92;
   if (vKfP.w < 0.5) {
     float g = 0.5 + 0.5 * f.l.x / f.h.x, risco = kfFaixa(abs(fract(g * 4.0 + 0.5) - 0.5) * f.h.x * 0.5 - 0.006, px), gomo = kfFaixa(abs(fract(f.l.y / 0.075) - 0.5) * 0.075 - 0.006, px) * step(0.26, abs(g - 0.5));
     c *= 1.0 - 0.65 * max(risco, gomo); kfAltura = -0.006 * max(risco, gomo); return mix(c, KF_BARRO, 0.04 + po);
   }
+  if (vKfP.w < 0.6) {
+    float h = fract((f.l.y + f.h.y) / 0.2), beira = min(h, 1.0 - h), vinco = kfFaixa(abs(abs(h - 0.5) - 0.13) * 0.2 - 0.005, px);
+    kfAltura = 0.03 * smoothstep(0.0, 0.3, beira) - 0.005 * vinco; return mix(c * vec3(0.62, 0.74, 0.92), KF_BARRO, 0.015 + 0.6 * po) * mix(0.12, 1.0, smoothstep(0.02, 0.26, beira)) * (1.0 - 0.55 * vinco);
+  }
   float r = length(f.l) / f.h.x, ang = atan(f.l.y, f.l.x) / 6.2831853, pr = px / f.h.x, aro = kfFaixa(r - 0.62, pr);
   float friso = max(kfFaixa(abs(r - 0.72) - 0.008, pr), kfFaixa(abs(r - 0.90) - 0.008, pr)), gomo = kfFaixa(abs(fract(ang * 36.0) - 0.5) - 0.09, pr * 6.0) * step(0.91, r);
   c *= 1.0 + 0.55 * friso - 0.55 * gomo; c = mix(c, KF_BARRO, 0.03 + po);
+  if (vKfP.w < 0.9) return mix(c * vec3(0.70, 0.82, 1.0), vec3(0.003), aro);
   float furo = kfFaixa(length(vec2((fract(ang * 8.0) - 0.5) * 0.785 * r, r - 0.39)) - 0.058, pr), porca = kfFaixa(length(vec2((fract(ang * 6.0) - 0.5) * 1.047 * r, r - 0.235)) - 0.024, pr), cubo = kfFaixa(r - 0.15, pr);
   vec3 a = aco * mix(0.80, 1.10, f.larga.r) * mix(0.92, 1.05, f.miuda.r) * mix(0.62, 1.0, smoothstep(0.0, 0.10, abs(r - 0.52))); a *= 1.0 - 0.45 * max(porca, cubo) - 0.5 * kfFaixa(abs(r - 0.61) - 0.012, pr); a = mix(a, vec3(0.008), furo);
   kfAspero = mix(kfAspero, 0.55, aro); return mix(c, mix(a, KF_BARRO, 0.5 * po), aro);
