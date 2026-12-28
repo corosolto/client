@@ -167,6 +167,7 @@ function workflow({ fluxo }) {
   const prazo = Number(/--prazo=(\d+)/.exec(roda ?? '')?.[1]), teto = Number(/timeout-minutes: (\d+)/.exec(y)?.[1]);
   if (!(prazo <= (teto - 5) * 60)) falhas.push(`JN8 prazo de ${prazo} s não cabe no limite de ${teto} min do job: passo preso mataria o veredito`);
   if (!lista || !lista.includes("\n        if: ${{ failure() && steps.juncao.outcome == 'failure' }}\n") || !/^        id: juncao$/m.test(roda ?? '') || !/GITHUB_STEP_SUMMARY/.test(lista) || !lista.includes('--workflow=juncao-staging.yml --branch="$GITHUB_REF_NAME"')) falhas.push('JN8 a lista de merges tem que sair no resumo, só quando reprova');
+  for (const x of ['uses: ./.github/actions/studio-packs', 'run: bash scripts/ci/instala-ffmpeg.sh']) if (!y.includes(x)) falhas.push(`JN8 sem "${x}" há passo que reprova sempre no runner do GitHub`);
   if (!/SEM VEREDITO: o job parou antes/.test(y)) falhas.push('JN8 job que parou antes dos passos tem que dizer que nada foi medido');
   if ((y.match(/^  [\w-]+:$/gm) ?? []).filter((l) => l !== '  push:' && l !== '  workflow_dispatch:').length !== 1) falhas.push('JN8 a junção é um job só');
   return falhas;
@@ -212,6 +213,7 @@ if (process.argv.includes('--mutantes')) {
     ['o tee engole o vermelho', 'workflow', 'JN8', 'fluxo', 'set -o pipefail\n', 'true\n'],
     ['lista só no sucesso', 'workflow', 'JN8', 'fluxo', 'failure() && ', 'success() && '],
     ['suspeito sem ter medido', 'workflow', 'JN8', 'fluxo', " && steps.juncao.outcome == 'failure'", ''],
+    ['sem os packs do Studio', 'workflow', 'JN8', 'fluxo', 'uses: ./.github/actions/studio-packs', 'run: true'],
     ['prazo maior que o job', 'workflow', 'JN8', 'fluxo', '--prazo=900', '--prazo=1800'],
   ];
   for (const [nome, bloco, clausula, fonte, de, para] of MUTANTES) {

@@ -41,6 +41,9 @@ jobs:
       - name: Dependências (npm ci)
         if: steps.deps-cache.outputs.cache-hit != 'true'
         run: npm ci
+      # O eval:reloadclips mede os pacotes do Studio e reprova sem eles.
+      - name: Packs Studio fixados (R2, SHA conferido)
+        uses: ./.github/actions/studio-packs
       # O audio:inventario:autoteste lê mídia com ffprobe, que o runner não traz.
       - name: ffprobe e ffmpeg
         timeout-minutes: 6

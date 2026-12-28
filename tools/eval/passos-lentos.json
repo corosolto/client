@@ -142,6 +142,7 @@
     "node tools/eval/profile-views-display-check.mjs": "mede o site montado (dist/), e a rodada da junção não monta o site: o cf-staging-deploy monta e publica a cada push da staging",
     "node tools/eval/cla-ssr-check.mjs": "mede o site montado (dist/), e a rodada da junção não monta o site: o cf-staging-deploy monta e publica a cada push da staging",
     "node tools/eval/perfil-abas-check.mjs": "mede o site montado (dist/), e a rodada da junção não monta o site: o cf-staging-deploy monta e publica a cada push da staging",
-    "node tools/eval/profile-character-empty-check.mjs": "mede o site montado (dist/), e a rodada da junção não monta o site: o cf-staging-deploy monta e publica a cada push da staging"
+    "node tools/eval/profile-character-empty-check.mjs": "mede o site montado (dist/), e a rodada da junção não monta o site: o cf-staging-deploy monta e publica a cada push da staging",
+    "eval:lixo": "mede só o que um PR adiciona contra a main, e o clone raso do CI não tem a main para comparar"
   }
 }
