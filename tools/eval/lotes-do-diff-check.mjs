@@ -29,6 +29,7 @@ const MUTANTES = {
   'sem-import': ['LD1', SELECAO, 'preguicosos.has(v))) fila.push(v);', 'preguicosos.has(v))) ;'],
   'sem-citacao': ['LD1', SELECAO, 'if (citaArquivo(c, arquivo, a)) return', 'if (false) return'],
   'sem-pasta': ['LD1', SELECAO, 'if (c.varre) return', 'if (false) return'],
+  'pagina-varre-o-site': ['LD1', 'pagina-do-jogo.mjs', "import { readFileSync } from 'node:fs';", "import { readFileSync, readdirSync } from 'node:fs';"],
   'sem-curinga': ['LD1', SELECAO, 'rastreados.filter((a) => path.matchesGlob(a, m[0]))', '[]'],
   'sem-manifesto': ['LD1', SELECAO, 'if (citaArquivo(citaDe(j), arquivo, j)) return', 'if (false) return'],
   'sem-site': ['LD1', SELECAO, 'if (ENTRA_NO_SITE.test(arquivo) && f.site) return', 'if (false) return'],
@@ -82,7 +83,8 @@ try {
   const L = await import(pathToFileURL(path.join(tmp, SELECAO)));
   const { leitor } = await import('./mutantes-do-diff.mjs');
   const { LOTES, lerWorkflows, lote } = await import('./ci-sem-dono.mjs');
-  const ci = fonte('ci.yml', L.CI), workflows = { ...lerWorkflows(), 'ci.yml': ci }, le = leitor();
+  const ci = fonte('ci.yml', L.CI), workflows = { ...lerWorkflows(), 'ci.yml': ci }, doDisco = leitor(), PAGINA = 'tools/eval/lib/pagina-do-jogo.mjs';
+  const le = (arquivo) => (arquivo === PAGINA ? fonte('pagina-do-jogo.mjs', PAGINA) : doDisco(arquivo));
   const arvore = async () => {
     const rastreados = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8', maxBuffer: 1 << 28 }).split('\0').filter(Boolean);
     const plano = JSON.parse(execFileSync(process.execPath, ['tools/eval/invariants.mjs', '--plano-json'], { encoding: 'utf8' }));
@@ -102,6 +104,7 @@ try {
       ['public/js/map_lajes_authored.js', 'Invariantes de mapas (mapas-rural)', false, 'mapa de outro id'],
       ['src/pages/armas.astro', 'Smoke do site (13 rotas, contrato + JSON-LD)', true, 'entra no site montado'],
       ['src/pages/armas.astro', 'Invariantes do viewmodel', false, 'página do site'],
+      ['public/jogo/telas/hud.html', 'Invariantes do viewmodel', true, 'tela que a página do jogo embute'],
       ['docs/docs/stack.md', 'Invariantes do viewmodel', false, 'documento'],
     ]) {
       const u = unidades.find((x) => x.nome === passo);
