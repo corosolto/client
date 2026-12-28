@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { HOST_VAZIO } from '../../../public/js/host.js';
 
 const ler = (nome) => readFileSync(new URL(`../../../public/js/${nome}`, import.meta.url), 'utf8');
 const MAIN = ler('main.js');
@@ -60,14 +61,14 @@ export function lancador(muda = (t) => t, lobby = (t) => t) {
   const ouvintes = {}, trava = {};
   const ctx = vm.createContext({
     importa, console: { log: nada, warn: nada, error: nada }, AbortController, URLSearchParams, setTimeout, clearInterval,
-    game: null, cenario: null, currentMap: 'praca_poderes', matchMode: 'rounds', mpSessao: null, telemetryGameContext: {},
+    game: null, cenario: null, currentMap: 'praca_poderes', matchMode: 'rounds', mpSessao: null, contextoPartida: {}, host: HOST_VAZIO,
     MAPS: { praca_poderes: {}, ferro_velho: {} }, matchRounds: () => 5, sanitizeRounds: Number, _lstat: { loaded: 0, pedacos: 0, phase: null },
     ehMapaJavaporcos: () => false, testMode: true, continuaPartida: false, navOnly: false, params: new URLSearchParams(),
     settings: {}, settingsDaPartida: {}, renderer: null, textures: null, sfx: { stopRound: nada }, camera3p: null, miraLente: null,
     playerSkinId: null, playerEyewearId: null, playerGloveId: null, playerWeaponSkins: {}, playerKnifeSkinId: null, side: 'E', faction: 'E', enemyFac: 'B',
     $: () => ({ value: '' }), TOUCH: false, matchRoster: null, matchWeapons: null, economia: false,
     recordMatchStats: nada, trainingEnabled: () => false, sendTrainingFrames: nada, location: { search: '' },
-    hideLoading: () => telas.push('sem carregamento'), clearTelemetryGameContext: nada, mpEncerrarSessao: nada,
+    hideLoading: () => telas.push('sem carregamento'), limpaContextoPartida: nada, mpEncerrarSessao: nada,
     show: (id) => { telas.push(id); painel.classList[id === 'mp-panel' ? 'remove' : 'add']('hidden'); },
     document: { pointerLockElement: null, fullscreenElement: null, getElementById: () => painel, querySelector: () => null, addEventListener: (tipo, f) => { ouvintes[tipo] = f; } },
     MutationObserver: class { constructor(f) { this.f = f; } observe() { vigias.push(this.f); } },
@@ -78,7 +79,7 @@ export function lancador(muda = (t) => t, lobby = (t) => t) {
     // o que o lobby usa em volta da entrada
     CHARACTERS: [{ id: 'a', team: 'E' }], contagem: { entrouNoMp: nada }, mpTimerLista: 0, tr: (t) => t, frase: (t) => t,
     mpNoAtual: { nome: 'Teste', ping: 1, online: true, url: 'wss://teste/ws' }, mpErro: (texto, denovo) => avisos.push({ texto, denovo }), mpEl: () => painel,
-    obterMpTicket: async () => { await trava.ticket; return 'ticket'; }, montarChatSala: () => null, noServeMapaParado: () => false, sendTelemetry: nada, sendMatchEvent: nada,
+    obterMpTicket: async () => { await trava.ticket; return 'ticket'; }, montarChatSala: () => null, noServeMapaParado: () => false,
     mpGuardarEscolhaSp: nada, mpDevolverEscolhaSp: nada, mpPararContagemProximo: nada, mpFecharBarraSpec: nada, mpLimparIdentidade: nada,
     mpAtualizarBarraSpec: nada, mpMostrarIdentidade: nada, mpPedirPersonagemPreferido: nada, transitionSlot: nada, mpPreCarregarProximo: nada,
     insistirNaReconexao: async ({ entrar }) => { await entrar(); return 'na-sala'; },

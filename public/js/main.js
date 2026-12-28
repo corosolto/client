@@ -10,9 +10,9 @@ import { estadoDaUrl, urlDoEstado, CHAVES_DE_TELA } from './rotas.js';
 import { ligarCompartilhar, linkCompartilhavel, textoDaPartida } from './compartilhar.js';
 import {initAccountEntry,mountProfilePreferences} from './account-entry.js';
 import {initLoginPrompt,noteLoginPromptMatch} from './login-prompt.js';
-import {analyticsAllowed} from './privacy-preferences.js';
-import { contagem } from './contagem.js';   // contagem agregada sem id, independe do consentimento
-import { clientUuid, getAnonId } from './client-id.js';
+import { host } from './host.js';   // medição, conta e ranking: quem hospeda o jogo decide (ADR 0010)
+import { api, getToken, sendJsonKeepalive } from './host-api.js';
+import { getAnonId } from './client-id.js';
 import {initTretaStore,equippedTretaSkin,equippedTretaEyewear,equippedTretaGlove,equippedTretaWeaponSkin,equippedTretaPack,tretaSkinPresentation,tretaWeaponPresentation,tretaVitrine,tretaSkinsDoArmario,equiparTretaSkin,desequiparTretaSkin,tretaEquipmentReady} from './treta-store.js';
 import {carregarPasse,trocarContaPasse,acompanharPartidaPasse,personagemTravado as travadoNoPasse,nivelDoPersonagem,PASSE_EVENTO} from './passe.js';
 import { passeDebugAtivo } from './passe-debug.js';
@@ -30,7 +30,7 @@ import { preloadCharacterAssets, preloadCosmeticAssets, getGloveHandle, buildCha
 import { preloadFPArms } from './fparms.js';
 import { preloadMapProps, mapPropIds } from './mapprops.js';
 import { preloadMapAmbientLife } from './ambientlife.js';   // fauna do mapa (MAPS[id].ambience)
-import { apiUrl, fetchComRetry, versaoComOrigem } from './apibase.js';   // rotas /api de banco moram no backend (docs/APIS.md)
+import { apiUrl, fetchComRetry } from './apibase.js';   // rotas /api de banco moram no backend (docs/APIS.md)
 import { MAPS, DEFAULT_MAP, ehMapaJavaporcos, resolveMapId, mapaDaSessao, mapasDoMenu, MAPAS_PARADOS, comMapaCarregado, defineSeedHavan } from './maps.js';
 import { PALETA } from './paleta.js';
 import { FACTIONS, faction as factionDefinition } from './factions.js';
@@ -108,28 +108,10 @@ const SOCIAL_KEY = 'awpbr_social';
 const STATS_KEY = 'awpbr_stats';   // declarado no bloco de storage: syncPlayState→renderPlayerPlate→loadStats roda ANTES da definição antiga (TDZ)
 const PLAYER_AVATAR_KEY = 'awpbr_player_avatar';
 
-/* Contexto declarado antes da música: picks de menu ficam sem gameType e nunca
-   herdam a partida anterior. */
-let telemetryGameContext = {
-  gameType: null, node: null, roomId: null, roomOfficial: null, createdRoom: null,
-};
-let _matchEventId = null;
-// Commit e coorte em toda telemetria; cohort só rotula, quem filtra é a consulta.
-// O backend ignora campo desconhecido (perf.ts): mandar antes da coluna existir é seguro.
-function sinaisDeBuild() {
-  let cohort = 'organico';
-  try {
-    if (navigator.webdriver) cohort = 'automacao';
-    else if (new URLSearchParams(location.search).has('qa') || localStorage.getItem('cs_qa') === '1') cohort = 'qa';
-  } catch { /* storage bloqueado: fica orgânico */ }
-  return { buildSha: String(window.__CS_BUILD?.sha || '') || null, cohort };
-}
-function clearTelemetryGameContext() {
-  telemetryGameContext = {
-    gameType: null, node: null, roomId: null, roomOfficial: null, createdRoom: null,
-  };
-  _matchEventId = null;
-}
+/* A partida em curso. `gameType` vazio = menu; sala e nó dizem se remontar é a MESMA partida online. */
+const SEM_PARTIDA = Object.freeze({ gameType: null, node: null, roomId: null, roomOfficial: null, createdRoom: null });
+let contextoPartida = SEM_PARTIDA;
+function limpaContextoPartida() { contextoPartida = SEM_PARTIDA; host.medicao.semPartida(); }
 
 /* ---------------- renderer ---------------- */
 // Import extra (top-level, legal em ESM) em vez de mexer no bloco de imports lá de cima:
@@ -327,43 +309,6 @@ function _mkPhase(fillEl, pctEl, statusEl) {
   };
   _lstat.phase = ph; ph.set(0); return ph;
 }
-/* Marcos do funil moram aqui porque disparam antes do testMode existir (TDZ) e antes da
-   checagem de privacidade: ficam guardados e só saem quando as duas existem (medição é ligada
-   por padrão; quem recusou e voltou a permitir recebe os marcos guardados). Régua: funil-lobby-check. */
-const _marcos = new Set();
-const _marcosEnviados = new Set();
-let _funilPronto = false;
-function marcoFunil(step) { _marcos.add(step); if (_funilPronto) _flushMarcos(); }
-/* Conta só tempo de aba VISÍVEL: em segundo plano mediria "deixou a aba aberta", não "ficou no
-   lobby". Saída por pagehide/visibilitychange, o único sinal que o celular garante. */
-const LOBBY_MARCOS = [[30_000, 'lobby_30s'], [120_000, 'lobby_120s']];
-// `_lobbyDesde` é null quando o relógio está parado: 0 é um instante válido de performance.now().
-let _lobbyDesde = null, _lobbyMs = 0, _lobbyTimer = 0, _noLobby = false;
-function _lobbyVisivelMs() { return _lobbyMs + (_lobbyDesde === null ? 0 : performance.now() - _lobbyDesde); }
-function _lobbyAgenda() {
-  clearTimeout(_lobbyTimer); _lobbyTimer = 0;
-  if (!_noLobby || document.hidden) return;   // relógio parado; volta no visibilitychange
-  const alvo = LOBBY_MARCOS.find(([ms]) => _lobbyVisivelMs() < ms);
-  if (!alvo) return;
-  _lobbyTimer = setTimeout(() => { marcoFunil(alvo[1]); _lobbyAgenda(); }, alvo[0] - _lobbyVisivelMs());
-}
-function _lobbyEntrou() {   // passou da splash: o lobby está de fato na tela
-  if (_noLobby) return;
-  _noLobby = true;
-  if (!document.hidden) _lobbyDesde = performance.now();
-  _lobbyAgenda();
-}
-function _lobbySaiuPraPartida() { _noLobby = false; _lobbyDesde = null; clearTimeout(_lobbyTimer); _lobbyTimer = 0; }
-function _lobbyEscondeu() {
-  if (_lobbyDesde !== null) { _lobbyMs += performance.now() - _lobbyDesde; _lobbyDesde = null; }
-  clearTimeout(_lobbyTimer); _lobbyTimer = 0;
-  if (_noLobby) marcoFunil('lobby_exit');   // `_marcos` é Set: uma saída por sessão, não por aba escondida
-}
-addEventListener('pagehide', _lobbyEscondeu);
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { _lobbyEscondeu(); return; }
-  if (_noLobby && _lobbyDesde === null) { _lobbyDesde = performance.now(); _lobbyAgenda(); }
-});
 
 // fase de boot: props do cenário 3D do menu (carrega por baixo da splash)
 const _bootPhase = _mkPhase(document.getElementById('boot-bar-fill'), document.getElementById('boot-pct'));
@@ -377,9 +322,9 @@ let _menuBackdropBypass = null;
 function _splashSetReady() {
   // Marco do funil: `assets_ready` é o caminho dos assets (menuBackdropReady), nunca o
   // failsafe. splash_ready SEM assets_ready = o botão saiu por tempo, com a carga em pé.
-  if (!_splashPorFailsafe) marcoFunil('assets_ready');
+  if (!_splashPorFailsafe) host.medicao.marco('assets_ready');
   if (_splashReady) return; _splashReady = true;
-  marcoFunil('splash_ready');
+  host.medicao.marco('splash_ready');
   _bootPhase.set(1);
   if (_lstat.phase === _bootPhase) _lstat.phase = null;
   // G2-R10: o failsafe de 20s dispara DEPOIS da splash sair do DOM (debug/?auto= e
@@ -728,7 +673,7 @@ void moduleSequencingReady.then(() => {
 const menuMusica = criaMusicaDoMenu({
   ajustes: settings, salvaAjustes: saveSettings, versao: VERSION, pronta: moduleSequencingReady,
   catalogo: () => sfxReady.then(() => sfx.pack?.menuMusic),
-  splashPronta: () => _splashReady, escolheu: (faixa) => _pick('musica', faixa),
+  splashPronta: () => _splashReady, escolheu: (faixa) => host.medicao.escolheu('musica', faixa),
 });
 // SPLASH DE BOOT ("pressione para entrar"): o gesto que sai da splash é GARANTIDO, então
 // destrava o áudio COM SOM na hora — sem fallback mudo e sem fade atrapalhado. Registrado
@@ -749,14 +694,14 @@ function dismissSplash(e) {
   loadingStage.hide();
   dockLoadingCharacter();
   window.__gameLaunch?.ready('entrada');
-  contagem.evento('splash_enter');
+  host.medicao.contou('splash_enter');
   // O anúncio deve fechar antes de contar a entrada no lobby; convites e testes
   // preservam o caminho direto. O gesto inicial continua destravando o áudio.
   let lobbyMarcado = false;
   const entrarNoLobby = () => {
     if (lobbyMarcado) return; lobbyMarcado = true;
-    marcoFunil('splash_enter');   // funil (084): o lobby ficou visível de verdade
-    _lobbyEntrou();
+    host.medicao.marco('splash_enter');   // funil (084): o lobby ficou visível de verdade
+    host.medicao.entrouNoLobby();
     setTimeout(focusMenu, 120);
   };
   const soltaSplash = () => {   // splash some SÓ com anúncio aberto de verdade ou lobby liberado — nunca no limbo
@@ -1575,81 +1520,12 @@ function soltarPartida() {
 }
 /* RÉGUA:launch-race fim */
 
-/* ---------------- TELEMETRIA ANÔNIMA (contrato em tools/eval/telemetry-check) --------------
-   O ranking está desligado (src/lib/site.ts, RANKING_ON) mas a MEDIÇÃO não: o dono
-   quer saber quanto tempo se joga e em que mapa.
-
-   POR QUE UM ID PRÓPRIO E NÃO O NICK: `recordMatchStats` só fala com o backend dentro
-   de `if (nick && !testMode)`. Quem entra e joga sem digitar nick — que é o caminho
-   de menor atrito, e por isso o mais comum — não registra, não manda heartbeat e não
-   submete: é invisível. Medir só quem se registrou enviesa a amostra exatamente para
-   o jogador mais engajado, que é o contrário do que serve pra decidir mapa.
-
-   `anonId` identifica NAVEGADOR, não pessoa: UUID no localStorage, some quando o
-   jogador limpa o storage. O nick vai junto quando existe, só pra cruzar com `stats`
-   quando o ranking voltar.
-
-   Os eventos usam fetch keepalive: sobrevive ao unload e permite `credentials: omit`.
-   Isto importa porque sendBeacon força credenciais e, com JSON cross-origin, depende de
-   um preflight credenciado perfeito no Cloud Run. */
-const SESSION_KEY = 'cs_session';
-function getSessionId() {
-  let s = sessionStorage.getItem(SESSION_KEY);
-  if (!s) { s = clientUuid(); sessionStorage.setItem(SESSION_KEY, s); }
-  return s;
-}
-function sendJsonKeepalive(path, payload) {
-  try {
-    void fetch(apiUrl(path), {
-      method: 'POST',
-      keepalive: true,
-      credentials: 'omit',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(payload),
-    }).catch(() => {});
-    return true;
-  } catch { return false; }
-}
-function modoTelemetria(g) {
-  if (g?.arena) return 'arena';
-  return g?.ctf ? 'ctf' : 'rounds';
-}
-let telemetrySent = true;
-function sendTelemetry() {
-  if (!analyticsAllowed()) return;
-  if (telemetrySent || testMode || !game) return;
-  telemetrySent = true;   // uma partida = uma linha, mesmo com quit + beforeunload juntos
-  const g = game;
-  const payload = {
-    anonId: getAnonId(),
-    map: g._mapId || currentMap,
-    mode: modoTelemetria(g),
-    seconds: Math.round(g.time || 0),
-    rounds: (g.roundsWon?.E || 0) + (g.roundsWon?.B || 0),
-    nick: registeredNick || null,
-    event: 'match_end', gameType: telemetryGameContext.gameType, matchEventId: _matchEventId,
-  };
-  sendJsonKeepalive('/api/telemetry', payload);
-}
-/* Início no NOSSO banco (antes só na Vercel Analytics): DAU conta quem começou e fechou a aba. */
-function sendGameStarted() {
-  if (!analyticsAllowed()) return;
-  if (testMode || !game) return;
-  sendJsonKeepalive('/api/telemetry', {
-    anonId: getAnonId(), map: game._mapId || currentMap, mode: modoTelemetria(game),
-    nick: registeredNick || null,
-    event: 'game_started', gameType: telemetryGameContext.gameType, matchEventId: _matchEventId,
-  });
-}
 let registeredNick = ''; // nick canônico devolvido pelo registro do UID
 let rankingBloqueado = ''; // erro do register da sessão (nick de outro dono, charset…) — vira aviso claro no fim da partida
 let contaNick = '';  // nick da CONTA autenticada (quem logou já participa do ranking)
 const RANKING_PAGINA = 25;   // página do servidor: api/social.ts chama social_ranking com p_limit=25
 let heartbeatOff = false;
 
-/* CONTADOR "N ONLINE" no topo do menu. GET /api/online lê a view online_now
-   (heartbeat < 2 min). Fica `hidden` até ter resposta autoritativa e volta a sumir
-   em qualquer falha, sem manter número velho. Atualiza a cada 60 s só no menu. */
 // O idioma por país atualiza todo consumidor quando a consulta iniciada no <head> termina.
 // Sem top-level await: Safari 14 entende módulos, mas rejeita essa sintaxe.
 window.__CS_LANG_READY__ = moduleSequencingReady.then(() => resolveGeoLang()).then(() => {
@@ -1673,246 +1549,6 @@ menuMusica.sincronizaBotao();
       location.reload();
     };
   } }
-/* PICKS — "o que as pessoas escolhem" (dono, 06/08). keepalive: nunca atrasa nem
-   quebra o jogo; o servidor conta por (kind, key) na picks_daily (migration 013). */
-function _pick(kind, key) {
-  if (!analyticsAllowed()) return;
-  try {
-    sendJsonKeepalive('/api/pick', {
-      kind, key, eventId: clientUuid(), anonId: getAnonId(), sessionId: getSessionId(),
-      matchEventId: telemetryGameContext.gameType ? _matchEventId : null,
-      ...telemetryGameContext,
-    });
-  } catch { /* pode rodar antes do bootstrap da telemetria; nunca quebra o menu */ }
-}
-function _picks(lote) {
-  if (!analyticsAllowed()) return;
-  try {
-    sendJsonKeepalive('/api/pick', {
-      anonId: getAnonId(), sessionId: getSessionId(),
-      matchEventId: telemetryGameContext.gameType ? _matchEventId : null,
-      ...telemetryGameContext,
-      picks: lote.map((pick) => ({ ...pick, eventId: clientUuid() })),
-    });
-  } catch { /* fail-silent */ }
-}
-/* PRESENÇA ANÔNIMA — o que o "N online" do rodapé passou a contar (07/08).
-   Antes o único sinal de presença era o `/api/heartbeat`, que exige nick + token e
-   só dispara com `game && registeredNick`: jogador REGISTRADO e DENTRO de partida.
-   Com o site no ar, a Vercel Analytics mostrava 8 pessoas e o rodapé mostrava
-   nada — as duas medidas certas, contando coisas diferentes, e a maioria nunca
-   digita nick.
-
-   `anonId` é o MESMO UUID da telemetria (navegador, não pessoa). Só pinga com a
-   aba VISÍVEL: aba de fundo esquecida por horas inflaria o contador, e número
-   inflado num rodapé de social proof é pior que número pequeno.
-   45 s contra a janela de 2 min da view (migration 014): perder um pacote não
-   apaga ninguém da conta. */
-async function _pingPresenca(aguardar = false) {
-  if (!analyticsAllowed()) return;
-  if (testMode) return false;
-  if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return false;
-  const payload = JSON.stringify({ anonId: getAnonId() });
-  if (aguardar) {
-    try {
-      const response = await fetch(apiUrl('/api/presence'), {
-        method: 'POST', keepalive: true, credentials: 'omit',
-        headers: { 'content-type': 'application/json' }, body: payload,
-      });
-      if (response.ok) return true;
-    } catch { /* o beacon abaixo ainda tenta entregar */ }
-  }
-  sendJsonKeepalive('/api/presence', JSON.parse(payload));
-  return false;
-}
-
-/* ============ TELEMETRIA NOVA (feat/telemetria: funil · aquisição · perf · match) ============
- * Quatro sinais que SAIAM do Vercel Analytics (plano grátis não filtra propriedade de
- * evento) e passam a morar no NOSSO backend, lidos pelo painel admin. Mesma regra das
- * irmãs: fetch keepalive, fail-silent, anônimas por anonId (UUID de localStorage), sem IP.
- * Contrato: /api/{match,funnel,perf,acquisition} e tools/eval/telemetry-check.mjs. */
-function _clientSessionContext() {
-  const ua = navigator.userAgent || '';
-  const ipadOS = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
-  const mobile = TOUCH && (/Android|iPhone|iPad|iPod|Mobile/i.test(ua) || ipadOS);
-  const deviceClass = mobile
-    ? (ipadOS || /iPad|Tablet/i.test(ua) || Math.min(screen.width, screen.height) >= 600 ? 'tablet' : 'phone')
-    : 'desktop';
-  return {
-    anonId: getAnonId(), sessionId: getSessionId(),
-    version: versaoComOrigem(VERSION), ...sinaisDeBuild(),
-    mobile, touch: TOUCH, deviceClass,
-    orientation: innerWidth >= innerHeight ? 'landscape' : 'portrait',
-    vw: innerWidth, vh: innerHeight, dpr: devicePixelRatio || null,
-    dprEfetivo: (() => { try { return renderer.getPixelRatio(); } catch { return null; } })(),
-    qualityStep: window.__escada?.escada?.degrau ?? null,
-  };
-}
-// FUNIL (017): land → menu → match_start → match_end → quit. Converte "chegou a jogar?".
-// Automação não é jogador: headless enchia `land` e achatava a conversão (dono, 25/10).
-const _automacao = () => { try { return navigator.webdriver === true; } catch { return false; } };
-/* O tipo da partida (083) vai explícito: telemetryGameContext só marca 'multiplayer', e o
-   funil precisa saber que o resto é solo para o painel separar as duas conversões. */
-function _funnel(step, gameType = null) {
-  if (!analyticsAllowed()) return;
-  if (testMode || _automacao()) return;
-  sendJsonKeepalive('/api/funnel', {
-    step,
-    ..._clientSessionContext(),
-    ...telemetryGameContext,
-    ...(gameType ? { gameType } : {}),
-    ...(step === 'match_start' || step === 'match_end' ? { matchEventId: _matchEventId } : {}),
-  });
-}
-const _tipoDaPartida = () => (telemetryGameContext.gameType === 'multiplayer' ? 'multiplayer' : 'single_player');
-// AQUISIÇÃO (019): 1x por navegador. referrer vira host (URL inteira pode carregar query
-// sensível); UTM e ?ref= lidos da URL de entrada. first-touch-wins no servidor.
-// A origem fica só em memória até a checagem de privacidade: o menu reescreve a URL antes dela.
-const _landingOrigem = (() => {
-  const u = new URLSearchParams(location.search);
-  let referrer = null;
-  try { referrer = document.referrer ? new URL(document.referrer).host || null : null; } catch {}
-  return Object.freeze({
-    referrer,
-    utmSource: u.get('utm_source'), utmMedium: u.get('utm_medium'), utmCampaign: u.get('utm_campaign'),
-    utmContent: u.get('utm_content'), ref: u.get('ref') || u.get('treta'), landing: location.pathname,
-  });
-})();
-let _acqSent = false;
-async function _sendAcquisition() {
-  if (!analyticsAllowed()) return;
-  if (testMode || _acqSent) return;
-  try { if (localStorage.getItem('cs_acq')) { _acqSent = true; return; } } catch {}
-  const payload = { anonId: getAnonId(), ..._landingOrigem };
-  try {
-    /* fetch + keepalive, e NÃO sendBeacon: aqui a RESPOSTA importa. sendBeacon
-       não devolve resposta — marcar cs_acq sem saber se o servidor gravou
-       aposentava a 1ª aquisição para sempre num 503/stored:false (P1 da review,
-       PR #92). keepalive mantém a entrega mesmo se a aba fechar no meio. */
-    const resp = await fetch(apiUrl('/api/acquisition'), {
-      method: 'POST', keepalive: true, credentials: 'omit',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-    const dados = await resp.json().catch(() => null);
-    if (!analyticsAllowed() || !resp.ok || !dados || dados.stored !== true) return; // próxima visita retenta
-    try { localStorage.setItem('cs_acq', '1'); } catch {}
-    _acqSent = true;
-  } catch { /* fail-silent */ }
-}
-// PERF (018): 1x por sessão, EM PARTIDA. fps = contagem de frames em 1s de rAF
-// ~4s após o state==='live' (fora da janela de compile de shader); bootMs = tempo
-// até JOGÁVEL; loadMs = carga do módulo (o que bootMs media antes — sinal mantido).
-// Até 15/08 a janela de fps media o 1º segundo de vida da página: main thread
-// parseando JS e compilando shader não roda rAF, e o painel vendia esse jank de
-// BOOT como "FPS P50" (98% < 30 FPS no print do dono) — número que media outra coisa.
-let _perfSent = false;
-const _perfLoadMs = Math.round(performance.now());
-function _sendPerf() {
-  if (!analyticsAllowed()) return;
-  if (testMode || _perfSent) return;
-  _perfSent = true;
-  const aguardaLive = () => {
-    const g = window.__game;
-    if (!g || g.state !== 'live') {
-      if (performance.now() - _perfLoadMs < 120000) setTimeout(aguardaLive, 250);
-      return;
-    }
-    const bootMs = Math.round(performance.now());
-    setTimeout(() => _perfMedeFps(bootMs), 4000);
-  };
-  aguardaLive();
-}
-function _perfMedeFps(bootMs) {
-  if (!analyticsAllowed()) return;
-  let frames = 0; const t0 = performance.now();
-  const tick = () => { if (!analyticsAllowed()) return; frames++; if (performance.now() - t0 < 1000) requestAnimationFrame(tick); else _perfFinish(bootMs, frames); };
-  requestAnimationFrame(tick);
-}
-function _perfFinish(bootMs, frames) {
-  if (!analyticsAllowed()) return;
-  let rendererStr = null;
-  try {
-    const gl = renderer.getContext();
-    const dbg = gl && gl.getExtension('WEBGL_debug_renderer_info');
-    rendererStr = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : null;
-  } catch { /* GPU info é melhor-esforço */ }
-  const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-  const payload = {
-    ..._clientSessionContext(), ...telemetryGameContext,
-    fps: frames, bootMs, loadMs: _perfLoadMs,
-    cores: navigator.hardwareConcurrency || null,
-    memoryGb: navigator.deviceMemory || null,
-    renderer: rendererStr,
-    software: window.__csWebgl?.softwareEstado || 'desconhecido',
-    glTier: window.__csWebgl?.tier || null,
-    vw: window.innerWidth, vh: window.innerHeight,
-    connection: conn?.effectiveType || null,
-    quality: settings.quality || null,
-    // sinais do ops.js (boot, FPS p50/p5, falhas de carga, sessão anterior); o backend descarta o que não conhece
-    ops: (() => { try { return window.__csbOps?.resumoBeacon?.() || null; } catch { return null; } })(),
-  };
-  sendJsonKeepalive('/api/perf', payload);
-}
-// MATCH EVENT (016): evento RICO por partida (anônimo), carrega arma/personagem/placar/
-// resultado. Complementa o submit-match (só registrado) e a telemetria agregada (012).
-// _wperf vem do game.js (abates por arma, zerado por partida no construtor).
-let _matchEventSent = false;
-function sendMatchEvent(result) {
-  if (!analyticsAllowed()) return;
-  if (_matchEventSent || testMode || !game) return;
-  _matchEventSent = true;
-  game._flushTraining?.();   // BOTBRAIN: envia o resto dos frames ao sair/abandonar (idempotente)
-  const g = game, p = g.player, wk = g._wperf || {};
-  const top = Object.entries(wk).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
-  const payload = {
-    anonId: getAnonId(),
-    sessionId: getSessionId(), eventId: _matchEventId, version: versaoComOrigem(VERSION),
-    ...telemetryGameContext, ...sinaisDeBuild(),
-    map: currentMap, mode: modoTelemetria(g), weaponMode: settings.wpnMode || 'all',
-    /* O corpo que jogou, não o do lobby (currentChar muda no lobby e no MP); a skin vai à parte para o perfil mostrar o retrato dela. */
-    character: g.playerDef?.id || g.playerCharId || currentChar, skin: g.playerDef?.skinId || null,
-    team: g.arena ? g.player.team : g.playerTeam,
-    faction: g.playerFaction || currentFaction,
-    result: result || 'quit',
-    kills: p.kills || 0, deaths: p.deaths || 0, headshots: p.headshots || 0,
-    bestStreak: g.mk?.best || 0,
-    rounds: (g.roundsWon?.E || 0) + (g.roundsWon?.B || 0),
-    seconds: Math.round(g.time || 0),
-    topWeapon: top, weaponKills: wk, botCount: g.bots?.length || 0,
-    nick: registeredNick || null,
-  };
-  sendJsonKeepalive('/api/match', payload);
-}
-function sendTrainingFrames(blob) {
-  if (!analyticsAllowed()) return;
-  if (testMode || !blob || !registeredNick || !trainingEnabled()) return;
-  try {
-    api('/api/train-frames', {
-      uid: getAnonId(), token: getToken(), ...blob,
-    });
-  } catch { /* coleta nunca interrompe a partida */ }
-}
-/* AS CHAMADAS MORAM DEPOIS DO `const testMode` — e isto não é estilo, é o que fazia o jogo
-   não abrir (07/08, medido em produção). `_pingPresenca` lê `testMode` na primeira linha;
-   `const` não é hoisted como `var`: chamar a função ANTES da linha 498 lança
-   `ReferenceError: Cannot access 'testMode' before initialization` — no ESCOPO DO MÓDULO,
-   ou seja a avaliação inteira de `main.js` morre ali. Tudo que é ligado depois nunca
-   acontece: medido no navegador, `#btn-jogar` existia e o `onclick` dele (linha ~779) era
-   `null`. O botão JOGAR do site no ar estava inerte, e o console mostrava UMA linha.
-   Régua: `tools/eval/boot-check.mjs`. */
-
-async function _refreshOnline() {
-  const box = document.querySelector('.hub-online'), n = document.getElementById('hub-online-n');
-  const hide = () => { if (box) box.hidden = true; if (n) { n.textContent = ''; delete n.dataset.online; } };
-  try {
-    const r = await fetchComRetry(apiUrl('/api/online'));
-    const { online } = await r.json();
-    if (!r.ok || !Number.isSafeInteger(online) || online < 0) { hide(); return; }
-    if (n) { n.textContent = online.toLocaleString('pt-BR'); n.dataset.online = String(online); }
-    if (box) box.hidden = false;
-  } catch { hide(); }
-}
 const params = new URLSearchParams(location.search);
 const inspectionScreen = resolveInspectionScreen(params);
 // A curadoria é uma sessão de teste, mas mantemos a expressão canônica abaixo porque
@@ -1921,62 +1557,18 @@ if (menuMusica.revisao) params.set('debug', '1');
 /* `oficina` entra aqui: retrabalho é sessão de teste, senão cada volta de conserto
    viraria partida no ranking e linha de telemetria. */
 const testMode = params.get('debug') === '1' || !!inspectionScreen || oficina;
-if (testMode) contagem.desligar();
 // ?nav=1 isola transições de tela; web-assets.spec.js cobre preload e render 3D.
 const navOnly = params.get('nav') === '1';
 
-/* Presença: as chamadas descem para CÁ, depois de `testMode` existir (ver o comentário na
-   linha em que elas moravam). O intervalo e o comportamento são os mesmos — o que muda é
-   só a ordem, que era o defeito. */
-async function _iniciaPresencaOnline() {
-  await _pingPresenca(true);
-  await _refreshOnline();
-}
-if (window.__CS_LANG_READY__) void window.__CS_LANG_READY__.then(_iniciaPresencaOnline);
-else void _iniciaPresencaOnline();
-setInterval(_pingPresenca, 45_000);
-setInterval(_refreshOnline, 60_000);
-
-/* Telemetria nova (feat/telemetria) — depois de `testMode` existir (mesma lição do BUG-34).
-   Aquisição e 'land' saem na carga (medição ligada por padrão) ou quando quem recusou volta a permitir; régua: consent-funnel-check. */
-let _landFuneled = false;
-function _funnelLand() {
-  if (_landFuneled || !analyticsAllowed()) return;
-  _landFuneled = true;
-  _sendAcquisition();   // aquisição 1x por navegador (019)
-  _funnel('land');      // funil: chegou (017)
-  _flushMarcos();       // marcos de boot já atingidos saem junto com o land (083)
-}
-/* Os marcos de boot/lobby esperam DUAS coisas: a telemetria existir (o `const testMode` acima)
-   e o consentimento. Enquanto faltar uma, ficam guardados em `_marcos` e não vão para a rede. */
-function _flushMarcos() {
-  if (!_funilPronto || !analyticsAllowed()) return;
-  for (const step of _marcos) {
-    if (_marcosEnviados.has(step)) continue;
-    _marcosEnviados.add(step);
-    _funnel(step);
-  }
-}
-addEventListener('cs-privacy-change', _funnelLand);
-// Convite de login (login-prompt.js) no mesmo pipeline do funil; o consentimento é conferido lá.
-function _loginPromptTrack(step, data) {
-  if (!analyticsAllowed()) return;
-  if (testMode) return;
-  sendJsonKeepalive('/api/funnel', { step, ..._clientSessionContext(), ...data });
-}
-const _iniciaAnaliticas = () => {
-  _funnelLand();
-  _funilPronto = true;
-  _flushMarcos();
-  _sendPerf();
-};
-if (window.__CS_LANG_READY__) void window.__CS_LANG_READY__.then(_iniciaAnaliticas);
-else _iniciaAnaliticas();
-// funil 'menu': 1ª interação real com medição liberada — o clique que religa a medição não conta como uso.
-let _menuFuneled = false;
-const _menuOnce = () => { if (_menuFuneled || !_landFuneled || !analyticsAllowed()) return; _menuFuneled = true; _funnel('menu'); removeEventListener('pointerdown', _menuOnce); removeEventListener('keydown', _menuOnce); };
-addEventListener('pointerdown', _menuOnce);
-addEventListener('keydown', _menuOnce);
+/* O que a plataforma pode ler do jogo. Fica depois de `testMode`: antes dele a leitura lança (BUG-34). */
+host.medicao.ligar({
+  testMode, TOUCH, renderer, settings, trainingEnabled,
+  get game() { return game; },
+  get currentMap() { return currentMap; },
+  get currentChar() { return currentChar; },
+  get currentFaction() { return currentFaction; },
+  get registeredNick() { return registeredNick; },
+});
 
 async function startGame(team, charId, enemyFaction, online = false) {
   // Reiniciar e revanche repetem o cenário: a página volta ao mesmo link, no mesmo estado inicial.
@@ -1989,8 +1581,8 @@ async function startGame(team, charId, enemyFaction, online = false) {
   window.__javaporcosIntroAbort?.abort();
   const introAbort = new AbortController();
   window.__javaporcosIntroAbort = introAbort;
-  const continuaPartida = online && telemetryGameContext.gameType === 'multiplayer'
-    && telemetryGameContext.roomId === (mpSessao?.net?.meta?.room || mpSessao?.sala?.id || mpSessao?.sala?.room || null) && game?._mapId === currentMap;
+  const continuaPartida = online && contextoPartida.gameType === 'multiplayer'
+    && contextoPartida.roomId === (mpSessao?.net?.meta?.room || mpSessao?.sala?.id || mpSessao?.sala?.room || null) && game?._mapId === currentMap;
   if (introAbort.signal.aborted || lancamentoPerdeu(meuLancamento)) return;
   /* #241: em rede lenta o preload dos GLBs passa de 60 s COM progresso andando
      (`loaded` sobe a cada arquivo que termina, `pedacos` a cada trecho recebido). O watchdog
@@ -2040,11 +1632,10 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   pingPresencaConta();   // posse navegador→conta + last_active desde o 1º segundo de jogo
   const salaMp = sessao?.sala || {};
   // Trocar de vaga/espectador na MESMA partida online remonta o jogo, mas não é partida nova.
-  const continuaPartida = online && telemetryGameContext.gameType === 'multiplayer'
-    && telemetryGameContext.roomId === (metaMp.room || salaMp.id || salaMp.room || null) && game?._mapId === currentMap;
-  if (!continuaPartida) sendTelemetry();   // revanche/reinício e mapa girando no MP fecham a anterior
+  const continuaPartida = online && contextoPartida.gameType === 'multiplayer'
+    && contextoPartida.roomId === (metaMp.room || salaMp.id || salaMp.room || null) && game?._mapId === currentMap;
   if (!continuaPartida) noteLoginPromptMatch();   // convite de login recusado volta depois de N partidas
-  telemetryGameContext = online ? {
+  contextoPartida = online ? {
     gameType: 'multiplayer',
     node: String(metaMp.regiao || sessao?.no?.ticketNode || sessao?.no?.id || '').toLowerCase() || null,
     roomId: metaMp.room || salaMp.id || salaMp.room || null,
@@ -2053,9 +1644,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   } : {
     gameType: 'single_player', node: null, roomId: null, roomOfficial: null, createdRoom: null,
   };
-  // Nasce ANTES dos picks: pick_event.match_event_id passa a ligar a escolha ao
-  // resultado/duração exatos desta partida, não apenas à aba do navegador.
-  _matchEventId = clientUuid();
+  host.medicao.partidaAbrindo({ continua: continuaPartida, contexto: contextoPartida });   // fecha a anterior com o contexto DELA
   // MOBILE: não bloqueia mais — entra com controles de toque. No retrato o overlay
   // "gire o celular" (CSS) cobre a tela até deitar.
   // Offline a identidade visual é o próprio lado (E Esquerda, B Direita) e o adversário é o
@@ -2074,7 +1663,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   const enemyFac = online ? (enemyFaction || currentEnemyFaction || (side === 'B' ? 'E' : 'B')) : (side === 'B' ? 'E' : 'B');
   currentFaction = faction; currentTeam = side; currentChar = charId; currentEnemyFaction = enemyFac;
   // o lote de escolha da partida — 5 contadores numa chamada (ver /api/pick)
-  _picks([
+  host.medicao.escolhasDaPartida([
     { kind: 'mapa', key: currentMap },
     { kind: 'modo', key: modoEfetivoAtual() },
     { kind: 'faccao', key: faction },
@@ -2272,7 +1861,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
     roundsMax: ehMapaJavaporcos((typeof mapaLancamento !== 'undefined' ? mapaLancamento : currentMap)) ? 1 : (sessao ? (sanitizeRounds(sessao.net.meta.roundsMax) || undefined) : (typeof roundsLancamento !== 'undefined' ? roundsLancamento : matchRounds())),
     onMatchEnd: recordMatchStats,
     recordTraining: trainingEnabled(),
-    onTrainingFrames: sendTrainingFrames,
+    onTrainingFrames: (lote) => host.medicao.quadrosDeTreino(lote),
   });
   window.__game = game;
   /* RÉGUA:launch-race nascimento fim */
@@ -2301,12 +1890,11 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
     }, 250);
   }
   submitted = false;
-  telemetrySent = false;   // partida nova = uma linha nova de telemetria
-  _matchEventSent = false;   // partida nova = um evento rico novo (feat/telemetria)
-  _funnel('match_start', _tipoDaPartida());    // funil: começou a jogar (017), separado por tipo
-  _lobbySaiuPraPartida();    // funil (084): quem entrou em partida não é mais "parado no lobby"
-  if (!continuaPartida) sendGameStarted();
-  if (!continuaPartida) contagem.partidaIniciada({ map: (typeof mapaLancamento !== 'undefined' ? mapaLancamento : currentMap), mode: (typeof modoEfetivoLancamento !== 'undefined' ? modoEfetivoLancamento : modoEfetivoAtual()), game: sessao ? 'mp' : 'sp' });
+  host.medicao.partidaComecou({
+    continua: continuaPartida, online: !!sessao,
+    mapa: (typeof mapaLancamento !== 'undefined' ? mapaLancamento : currentMap),
+    modo: (typeof modoEfetivoLancamento !== 'undefined' ? modoEfetivoLancamento : modoEfetivoAtual()),
+  });
   retryPending();
   armSwitchHook();
   game.onOpenSettings = () => { game.setPaused(true); settingsReturn = 'pause-menu'; show('settings-panel'); };
@@ -2393,7 +1981,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   /* RÉGUA:launch-race cauda fim */
 }
 function repetirCenario() {
-  try { if (typeof sendTelemetry === 'function') sendTelemetry(); } catch {}
+  try { host.medicao.partidaFechada(); } catch {}
   try { descartaJogo(); } catch (e) { console.error('dispose falhou ao repetir o cenário', e); }
   soltarPartida();
   location.reload();
@@ -2419,14 +2007,13 @@ function quitToMenu() {
         map: game._mapId, mode: activeModeId(game),
         character: game.playerCharId, seconds: Math.round(game.time || 0),
       } });
-      sendMatchEvent('quit');   // evento rico: abandonou pelo menu (feat/telemetria, 016)
-      _funnel('quit', _tipoDaPartida());           // funil: saiu deliberado (017)
+      host.medicao.partidaAbandonada();
     }
   } catch {}
-  if (typeof cenario !== 'undefined' && cenario && typeof sendTelemetry === 'function') sendTelemetry();
+  if (typeof cenario !== 'undefined' && cenario) host.medicao.partidaFechada();
   switchMode = false;   // never carry an in-match team-switch into the menu
   mpEncerrarSessao();
-  clearTelemetryGameContext();
+  limpaContextoPartida();
   // dispose protegido: se a limpeza da partida falhar, o menu volta MESMO assim
   // (antes, uma exceção aqui deixava o botão "SAIR PRO MENU" morto e o jogo zumbi)
   try { descartaJogo(); } catch (e) { console.error('dispose falhou ao sair pro menu', e); }
@@ -3717,7 +3304,7 @@ const resetConfirms = () => { for (const r of confirmables) r(); };
 // Mesma chamada da REVANCHE do match-end: recomeça a partida com time/personagem/adversário atuais.
 needsConfirm($('btn-restart'), () => startGame(currentTeam, currentChar, undefined, !!mpSessao));
 needsConfirm($('btn-quit'), () => {
-  sendTelemetry();   // fora do `if (pl)`: partialPayload() devolve null sem nick, telemetria não depende disso
+  host.medicao.partidaFechada();   // fora do `if (pl)`: partialPayload() devolve null sem nick, medição não depende disso
   const pl = partialPayload();
   if (pl) { submitted = true; submitGlobal(pl); }
   quitToMenu();
@@ -3881,21 +3468,6 @@ syncPlayState();   // estado inicial do botão JOGAR (nick vem do localStorage)
 renderSocials(); updateAvatarVisibility();
 
 /* ---------------- global ranking API (via /api/* do site) ---------------- */
-const TOKEN_KEY = 'awpbr_token';
-function getToken() {
-  let t = localStorage.getItem(TOKEN_KEY);
-  if (!t) { t = clientUuid(); localStorage.setItem(TOKEN_KEY, t); }
-  return t;
-}
-async function api(path, body) {
-  try {
-    const r = await fetch(apiUrl(path), body
-      ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }
-      : undefined);
-    const j = await r.json().catch(() => ({}));
-    return r.ok ? j : { error: j.error || `http_${r.status}`, message: j.message };
-  } catch { return null; }
-}
 function submitNote(msg) {
   console.warn('[ranking]', msg);
 }
@@ -3932,8 +3504,8 @@ function partialPayload() {
   };
 }
 addEventListener('beforeunload', (e) => {
-  sendTelemetry();   // aba fechando no meio da partida ainda conta como tempo jogado
-  if (emPartida()) { sendMatchEvent('quit'); _funnel('quit', _tipoDaPartida()); }   // feat/telemetria
+  host.medicao.partidaFechada();   // aba fechando no meio da partida ainda conta como tempo jogado
+  if (emPartida()) host.medicao.partidaAbandonada();
   const pl = partialPayload();
   if (pl) sendJsonKeepalive('/api/submit-match', pl);
   /* SEGUNDA CAMADA CONTRA O CTRL+W (relato do Daniel Diniz: *"quando fica muito tempo com
@@ -3982,10 +3554,8 @@ function loadStats() {
 async function recordMatchStats(s) {
   document.dispatchEvent(new CustomEvent('cs-match-end', { detail: { mode: mpSessao ? 'multiplayer' : 'singleplayer' } }));
   submitted = true;
-  sendTelemetry();   // ANTES do guard de nick lá embaixo: telemetria cobre quem não registrou
-  sendMatchEvent(s?.won ? 'won' : 'lost');   // evento rico anônimo (feat/telemetria, 016)
-  _funnel('match_end', _tipoDaPartida());      // funil: terminou (017), separado por tipo
-  contagem.partidaTerminada({ map: game?._mapId || currentMap, mode: activeModeId(game), game: telemetryGameContext.gameType === 'multiplayer' ? 'mp' : 'sp' });
+  // ANTES do guard de nick lá embaixo: a medição cobre quem não registrou
+  host.medicao.partidaTerminou({ venceu: !!s?.won, mapa: game?._mapId || currentMap, modo: activeModeId(game), online: contextoPartida.gameType === 'multiplayer' });
   const st = loadStats();
   const previousXp = playerXp(st);
   st.matches++; if (s.won) st.wins++;
@@ -4765,10 +4335,9 @@ async function openInspectionScreen(target) {
 
 ligaLobbyOnline({
   MAPAS_MENU, setMapMode, syncHomeCharacter, personagemLivre, FACTION_NAME, portraitFallbackUrl,
-  portraitUrl, getToken, nickEl, api, getSessionId, ui, oficina, cenario, quitToMenu, HUB_ENABLED,
+  portraitUrl, nickEl, ui, oficina, cenario, quitToMenu, HUB_ENABLED,
   show, mapPreviewPoster, modoEfetivoAtual, settings, $, TOUCH, startGame, sfx, MOBILE_AUTO,
-  POINTER_COARSE, abrirTrocaOnline, sendTelemetry, clearTelemetryGameContext, soltarPartida,
-  sendMatchEvent, descartaJogo, baixaPartida,
+  POINTER_COARSE, abrirTrocaOnline, limpaContextoPartida, soltarPartida, descartaJogo, baixaPartida,
   app: {
     get currentMap() { return currentMap; }, set currentMap(v) { currentMap = v; },
     get matchMode() { return matchMode; }, set matchMode(v) { matchMode = v; },
@@ -4807,7 +4376,7 @@ show('main-menu');   // mobile agora entra no menu normal (fase 1: controles de 
   /* RÉGUA:boot-pending-entry início */
 window.__CS_MAIN_READY__ = true;
 window.__gameLaunch?.ready('boot');
-contagem.evento('game_loaded');
+host.medicao.contou('game_loaded');
   const entradaPendente = document.getElementById('boot-splash');
   if (entradaPendente?.dataset.csEntradaPendente) {
     delete entradaPendente.dataset.csEntradaPendente;
@@ -4817,7 +4386,7 @@ contagem.evento('game_loaded');
   // Convite de sala e perfil compartilhado (/u/<perfil>) chegam com destino: nem o convite de conta nem o da loja cobrem esse destino.
   // /u/<perfil> é o hub (SSR); ?perfil= é o link antigo.
 const perfilCompartilhado = Boolean(params.get('perfil') || estadoDaUrl(location.href)?.perfil);
-  void initAccountEntry({skipPrompt:Boolean(cenario || inspectionScreen || testMode || params.get('sala') || perfilCompartilhado),onSession:auth=>{contaNick=auth?.profile?.nick || '';if(auth?.profile){nickEl.value=auth.profile.nick;nickEl.readOnly=true;}else{nickEl.value=localStorage.getItem(NICK_KEY) || '';nickEl.readOnly=false;}syncPlayState();},onReady:ready=>initLoginPrompt({...ready,skip:Boolean(cenario || inspectionScreen || testMode || params.get('sala') || perfilCompartilhado),track:_loginPromptTrack})});
+  void initAccountEntry({skipPrompt:Boolean(cenario || inspectionScreen || testMode || params.get('sala') || perfilCompartilhado),onSession:auth=>{contaNick=auth?.profile?.nick || '';if(auth?.profile){nickEl.value=auth.profile.nick;nickEl.readOnly=true;}else{nickEl.value=localStorage.getItem(NICK_KEY) || '';nickEl.readOnly=false;}syncPlayState();},onReady:ready=>initLoginPrompt({...ready,skip:Boolean(cenario || inspectionScreen || testMode || params.get('sala') || perfilCompartilhado),track:(passo,dados)=>host.medicao.conviteDeLogin(passo,dados)})});
   // Logar com a aba RANKING aberta tira o convite de nick na hora, sem refazer a lista.
   document.addEventListener('cs-account-change',(e)=>{const nick=e.detail?.profile?.nick || '';const mudou=Boolean(nick && nick!==contaNick);contaNick=nick;const convite=$('hub-rank-profile');if(convite)convite.hidden=Boolean(registeredNick || contaNick);if(mudou)pingPresencaConta();});
   // A régua de equipamento avalia esta chamada fora do módulo.

@@ -41,7 +41,7 @@ if (args.length > 1 || (args.length && !['--mutar=sem-mapa', '--mutar=sem-contex
   infra('argumentos', 'use somente --mutar=sem-mapa|sem-contexto|dpr-dispositivo');
 
 let ops, main;
-try { ops = fs.readFileSync(path.join(JS, 'ops.js'), 'utf8'); main = fs.readFileSync(path.join(JS, 'main.js'), 'utf8'); }
+try { ops = fs.readFileSync(path.join(JS, 'ops.js'), 'utf8'); main = fs.readFileSync(path.join(JS, 'host-medicao.js'), 'utf8'); }
 catch (error) { infra('leitura', error); }
 const fontes = { main: sha(main), ops: sha(ops) };
 
@@ -63,7 +63,7 @@ if (MUTAR === 'sem-mapa') {
 }
 
 const beacon = trecho(ops, 'function resumoBeacon()', 'ops.js');
-const perf = trecho(main, 'function _perfFinish(', 'main.js');
+const perf = trecho(main, 'function _perfFinish(', 'host-medicao.js');
 
 console.log('\n· o beacon de desempenho responde "onde" e "quão ruim"');
 
@@ -92,7 +92,7 @@ const extrai = (nome, parametros, fronteira) => {
 let contextoReal, perfReal;
 try {
   contextoReal = extrai('_clientSessionContext', '', '\n}\n// FUNIL (017):');
-  perfReal = extrai('_perfFinish', 'bootMs, frames', '\n}\n// MATCH EVENT (016):');
+  perfReal = extrai('_perfFinish', 'bootMs, frames', '\n}\n\n/* Aquisição e \'land\'');
 } catch (error) { infra('extração/compilação', error); }
 const extratosOriginais = { contexto: sha(contextoReal), perf: sha(perfReal) };
 const aplicaUma = (codigo, de, para) => {
@@ -129,6 +129,7 @@ for (const caso of casos) {
       const rendererStub = { getContext() { contextChamadas++; return null; },
         getPixelRatio() { pixelRatioChamadas++; if (caso.lanca) throw new Error('renderer controlado'); return caso.rendererDpr; } };
       Object.defineProperty(globalThis, 'renderer', { get() { rendererAcessos++; return rendererStub; } });
+      const jogo = { TOUCH, settings, get renderer() { return globalThis.renderer; } };
       globalThis.__csWebgl = { softwareEstado: 'desconhecido', tier: null };
       globalThis.__csbOps = { resumoBeacon: () => null };
       function sendJsonKeepalive(rota, payload) { envios.push({ rota, payload }); }

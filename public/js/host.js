@@ -1,0 +1,40 @@
+/* Contrato entre o jogo e a plataforma que o hospeda (ADR 0010). O jogo avisa e pergunta por `host`;
+   sem plataforma cada resposta é neutra e a partida solo funciona sem rede. */
+const secao = (metodos) => Object.freeze(metodos);
+
+/* O nome dos parâmetros é a documentação de cada método. */
+export const HOST_VAZIO = Object.freeze({
+  nome: 'vazio',
+  medicao: secao({
+    ligar(jogo) {},
+    marco(passoDaAbertura) {},
+    contou(eventoSemIdentificador) {},
+    entrouNoLobby() {},
+    escolheu(tipo, chave) {},
+    escolhasDaPartida(lista) {},
+    partidaAbrindo({ continua, contexto } = {}) {},
+    partidaComecou({ continua, mapa, modo, online } = {}) {},
+    partidaTerminou({ venceu, mapa, modo, online } = {}) {},
+    partidaFechada() {},
+    partidaAbandonada({ contaNoFunil } = {}) {},
+    semPartida() {},
+    entrouNaSala({ map, mode } = {}) {},
+    quadrosDeTreino(lote) {},
+    conviteDeLogin(passo, dados) {},
+  }),
+});
+
+export const host = { ...HOST_VAZIO };
+
+/* A plataforma preenche o que tem. O que foge do contrato é erro na abertura, não silêncio na partida. */
+export function usarHost({ nome, ...secoes }) {
+  for (const [qual, metodos] of Object.entries(secoes)) {
+    if (qual === 'nome' || !Object.prototype.hasOwnProperty.call(HOST_VAZIO, qual)) throw new Error(`host: seção desconhecida "${qual}"`);
+    for (const [metodo, fn] of Object.entries(metodos)) {
+      if (!Object.prototype.hasOwnProperty.call(HOST_VAZIO[qual], metodo)) throw new Error(`host: ${qual}.${metodo} não está no contrato`);
+      if (typeof fn !== 'function') throw new Error(`host: ${qual}.${metodo} não é função`);
+    }
+  }
+  for (const [qual, metodos] of Object.entries(secoes)) host[qual] = secao({ ...HOST_VAZIO[qual], ...metodos });
+  host.nome = nome || 'sem nome';
+}

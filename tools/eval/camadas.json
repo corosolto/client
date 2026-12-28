@@ -41,6 +41,7 @@
         "data/weaponver.js",
         "emote-features.js",
         "factions.js",
+        "host.js",
         "i18n.js",
         "javaporcos_apresentacao.js",
         "mapcat.js",
@@ -392,6 +393,9 @@
         "convida-amigos.js",
         "gameplay-recorder.js",
         "glove-skin-stage.js",
+        "host-api.js",
+        "host-medicao.js",
+        "host-site.js",
         "landing-app.js",
         "login-prompt.js",
         "media-rotation.js",
@@ -435,8 +439,7 @@
         "view",
         "maps",
         "hud",
-        "net",
-        "online"
+        "net"
       ],
       "pagina": true,
       "modulos": [
@@ -531,6 +534,31 @@
     "javaporcos_direcao.js": [
       "página: location"
     ],
+    "javaporcos_intro.js": [
+      "online: media-rotation.js"
+    ],
+    "lobby-online.js": [
+      "online: apibase.js",
+      "online: client-id.js",
+      "online: compartilhar.js",
+      "online: host-api.js"
+    ],
+    "main.js": [
+      "online: account-entry.js",
+      "online: account-verified.js",
+      "online: apibase.js",
+      "online: career-rank.js",
+      "online: client-id.js",
+      "online: compartilhar.js",
+      "online: host-api.js",
+      "online: login-prompt.js",
+      "online: media-rotation.js",
+      "online: passe-debug.js",
+      "online: passe.js",
+      "online: ranking-player.js",
+      "online: treta-store.js",
+      "online: treta-vitrine.js"
+    ],
     "maps.js": [
       "import dinâmico (`./map_invasao_javaporcos.js?retry=${Date.now()}`)"
     ],
@@ -560,6 +588,23 @@
       "maps: map_brasilia.js",
       "view: glcontext.js",
       "view: textures.js"
+    ],
+    "tp/ajustes.js": [
+      "online: account-entry.js"
+    ],
+    "tp/ligar.js": [
+      "online: tp/loja.js",
+      "online: tp/perfil.js",
+      "online: tp/social.js"
+    ],
+    "tp/lobby.js": [
+      "online: login-prompt.js",
+      "online: passe-anuncio.js",
+      "online: passe.js",
+      "online: tp/passe-festa.js",
+      "online: tp/passe.js",
+      "online: tp/ranking.js",
+      "online: treta-store.js"
     ],
     "tp/passe-modelo.js": [
       "view: characters.js",

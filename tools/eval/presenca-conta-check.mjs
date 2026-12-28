@@ -15,6 +15,7 @@
 
    Mutantes: --mutante=sem-ping-partida | ping-sem-conta | sem-modo-arma | ping-duplicado | ping-antes-guarda */
 import { readFileSync } from 'node:fs';
+import { codigoDaPagina } from './lib/codigo-da-pagina.mjs';
 
 const mutante = process.argv.find((a) => a.startsWith('--mutante='))?.slice(10) || '';
 if (mutante && !['sem-ping-partida', 'ping-sem-conta', 'sem-modo-arma', 'ping-duplicado', 'ping-antes-guarda'].includes(mutante)) { console.error(`mutante desconhecido: ${mutante}`); process.exit(2); }
@@ -44,7 +45,7 @@ const extraiBloco = (src, ancora) => {
   return '';
 };
 const chamadaPresenca = "  void api('/api/social', { action: 'presence', uid: getAnonId() });";
-let main = readFileSync(new URL('../../public/js/main.js', import.meta.url), 'utf8');
+let main = codigoDaPagina();
 const community = readFileSync(new URL('../../public/js/community.js', import.meta.url), 'utf8');
 if (mutante === 'sem-ping-partida') main = muta(main, "  pingPresencaConta();   // posse navegador→conta + last_active desde o 1º segundo de jogo\n", '');
 if (mutante === 'ping-sem-conta') main = muta(main, '  if (!contaNick || testMode) return;\n  void api(', '  if (testMode) return;\n  void api(');
