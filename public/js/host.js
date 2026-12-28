@@ -29,9 +29,9 @@ export const host = { ...HOST_VAZIO };
 /* A plataforma preenche o que tem. O que foge do contrato é erro na abertura, não silêncio na partida. */
 export function usarHost({ nome, ...secoes }) {
   for (const [qual, metodos] of Object.entries(secoes)) {
-    if (qual === 'nome' || !Object.hasOwn(HOST_VAZIO, qual)) throw new Error(`host: seção desconhecida "${qual}"`);
+    if (qual === 'nome' || !Object.prototype.hasOwnProperty.call(HOST_VAZIO, qual)) throw new Error(`host: seção desconhecida "${qual}"`);
     for (const [metodo, fn] of Object.entries(metodos)) {
-      if (!Object.hasOwn(HOST_VAZIO[qual], metodo)) throw new Error(`host: ${qual}.${metodo} não está no contrato`);
+      if (!Object.prototype.hasOwnProperty.call(HOST_VAZIO[qual], metodo)) throw new Error(`host: ${qual}.${metodo} não está no contrato`);
       if (typeof fn !== 'function') throw new Error(`host: ${qual}.${metodo} não é função`);
     }
   }
