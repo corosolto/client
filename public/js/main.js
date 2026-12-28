@@ -519,15 +519,15 @@ const menuBackdropReady = MOBILE_AUTO ? Promise.resolve() : loadMenuBackdrop();
 const menuBackdropSettled = menuBackdropReady.catch((error) => {
   console.warn('[menu-background]', error);
 });
-/* A partida desce depois da splash, fora do boot (régua: eval:boot-sem-partida). Falha não fica
-   guardada: o próximo pedido tenta de novo. */
+/* A partida desce fora do boot (régua: eval:boot-sem-partida). Falha não fica guardada: o próximo
+   pedido tenta de novo. */
 let _partidaDescendo = null;
 const baixaPartida = () => (_partidaDescendo ||= Promise.all([import('./game.js'), import('./hud-partida.js'), import('./netgame.js')])
   .then(([partida, hud, rede]) => ({ Game: partida.Game, montaHud: hud.montaHud, makeNetcode: rede.makeNetcode }))
   .catch((erro) => { _partidaDescendo = null; throw erro; }));
 const adiantaPartida = () => { baixaPartida().catch((erro) => console.warn('[partida] a busca antecipada falhou, o lançamento tenta de novo', erro)); };
-if (MOBILE_AUTO) { _splashSetReady(); adiantaPartida(); }
-else void menuBackdropSettled.then(_splashSetReady).then(adiantaPartida);
+if (MOBILE_AUTO) _splashSetReady();
+else void menuBackdropSettled.then(_splashSetReady);
 /* RÉGUA:boot-module-sequencing início */
 const moduleSequencingReady = MOBILE_AUTO || directRoute ? Promise.resolve() : Promise.race([
   menuBackdropSettled,
@@ -645,7 +645,7 @@ function applySplashWallpaper() {
   const splash = $('boot-splash');
   if (splash) splash.style.setProperty('--loading-wall', loadingWallUrl(_wallK));
 }
-void moduleSequencingReady.then(() => {
+const papeisSorteados = moduleSequencingReady.then(() => {
   applySplashWallpaper();
   return fetch(`/img/walls.json?v=${VERSION}`)
     .then((response) => (response.ok ? response.json() : null))
@@ -658,6 +658,15 @@ void moduleSequencingReady.then(() => {
       applySplashWallpaper();
     });
 }).catch(() => {});
+/* A busca antecipada da partida espera a splash e os papéis de parede da tela: junto com eles, no
+   celular, os dois chegariam mais tarde. */
+const papeisNaTela = () => [['#boot-splash', '::before'], ['#boot-splash', '::after'], ['#main-menu .cs-wallpaper', '::before']].flatMap(([qual, parte]) => {
+  const no = document.querySelector(qual), estilo = no && getComputedStyle(no, parte);
+  if (!no || estilo.display === 'none' || getComputedStyle(no).display === 'none') return [];
+  return [...estilo.backgroundImage.matchAll(/url\("?([^")]+)/g)].map((m) => m[1]);
+});
+const imagemChegou = (url) => new Promise((fim) => { const img = new Image(); img.onload = img.onerror = fim; img.src = url; });
+void Promise.all([menuBackdropSettled, papeisSorteados]).then(() => Promise.all(papeisNaTela().map(imagemChegou))).then(adiantaPartida);
 function refreshWallpapers() {
   HOME_WALL = wallUrl(0); SETUP_WALL = wallUrl(1); TEAM_WALL = wallUrl(2); CHAR_WALL = wallUrl(3);
   HOME_WALL_3X2 = wall3x2Url(0); SETUP_WALL_3X2 = wall3x2Url(1);

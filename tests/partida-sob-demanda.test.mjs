@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { espera, lancador, mutante } from '../tools/eval/lib/lancamento-do-main.mjs';
+import { abertura, espera, lancador, mutante } from '../tools/eval/lib/lancamento-do-main.mjs';
 
 const SOLTA = process.env.PARTIDA_SOLTA === '1';   // mutante: a busca antecipada sem catch
 
@@ -76,6 +76,25 @@ async function soABuscaFalha(muda) {
   return l;
 }
 
+const PARTIDA = ['./game.js', './hud-partida.js', './netgame.js'];
+async function ordemDaAbertura(celular, muda) {
+  const a = abertura({ celular }, muda), passos = {};
+  await espera(); passos.antes = [...a.ordem];
+  a.solta.cenario?.(); await espera(); passos.comSplash = [...a.ordem];
+  a.solta.lista({ ok: true, json: async () => ({}) }); await espera(); passos.comLista = [...a.ordem]; passos.imagens = a.imagens.length;
+  a.imagens.at(0)?.onerror(); a.imagens.slice(1).forEach((i) => i.onload()); await espera(); passos.fim = [...a.ordem];
+  return passos;
+}
+for (const celular of [false, true]) {
+  test(`${celular ? 'celular' : 'computador'}: a partida só desce depois da splash e dos papéis de parede`, async () => {
+    const p = await ordemDaAbertura(celular);
+    assert.deepEqual(p.antes, celular ? ['splash'] : []);
+    assert.deepEqual([p.comSplash, p.comLista], [['splash'], ['splash']]);
+    assert.equal(p.imagens, 2, 'espera só o papel que está na tela');
+    assert.deepEqual(p.fim, ['splash', ...PARTIDA]);
+  });
+}
+
 test('a busca antecipada falha e o primeiro clique em Jogar abre a partida', async () => {
   const l = await soABuscaFalha();
   assert.deepEqual([l.nascidas, l.modais, l.telas.includes('main-menu')], [['praca_poderes'], [], false]);
@@ -88,6 +107,10 @@ test('os mutantes são vistos', { skip: SOLTA }, async () => {
   assert.notDeepEqual((await mudaDeMapa(semGuarda)).nascidas, ['ferro_velho']);
   assert.equal((await rede(mutante('_partidaDescendo = null; throw erro;', 'throw erro;'))).pediu, 0, 'falha guardada');
   assert.deepEqual((await soABuscaFalha(mutante('_partidaDescendo = null; throw erro;', 'throw erro;'))).nascidas, [], 'falha guardada no primeiro clique');
+  const cedo = mutante('if (MOBILE_AUTO) _splashSetReady();', 'adiantaPartida();\nif (MOBILE_AUTO) _splashSetReady();');
+  assert.notDeepEqual((await ordemDaAbertura(false, cedo)).antes, [], 'busca antes da splash');
+  const semPapel = mutante('.then(() => Promise.all(papeisNaTela().map(imagemChegou)))', '');
+  assert.notDeepEqual((await ordemDaAbertura(true, semPapel)).comLista, ['splash'], 'busca junto com o papel de parede');
   const solta = spawnSync(process.execPath, ['--test', '--test-reporter=tap', fileURLToPath(import.meta.url)], { env: { ...process.env, NODE_TEST_CONTEXT: undefined, PARTIDA_SOLTA: '1' }, encoding: 'utf8' });
   assert.ok(solta.status !== 0 && /^not ok .* sem rede/m.test(solta.stdout), 'rejeição solta');
 });

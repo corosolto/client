@@ -15,6 +15,28 @@ const trecho = (fonte, de, ate, inclui = false) => {
 export const espera = () => new Promise((ok) => { setImmediate(ok); });
 
 export const mutante = (de, para) => Object.assign((t) => t.replace(de, para), { nome: de });
+/* Do fim do cenário do menu até a busca antecipada, com cenário, rede e imagem soltos à mão pela régua. */
+export function abertura({ celular }, muda = (t) => t) {
+  const fonte = muda(MAIN), ordem = [], solta = {}, imagens = [];
+  if (muda.nome && fonte === MAIN) throw new Error(`o mutante não encaixa: ${muda.nome}`);
+  const segura = (nome) => new Promise((ok) => { solta[nome] = ok; });
+  const nada = () => {}, estilo = { setProperty: nada }, no = { style: estilo };
+  const cenario = celular ? Promise.resolve() : segura('cenario');
+  const ctx = vm.createContext({
+    MOBILE_AUTO: celular, menuBackdropSettled: cenario, moduleSequencingReady: cenario, VERSION: '1', console: { warn: nada },
+    _splashSetReady: () => ordem.push('splash'), importa: (arquivo) => { ordem.push(arquivo); return segura(arquivo); },
+    fetch: () => segura('lista'), $: () => no, document: { querySelector: () => no },
+    getComputedStyle: (_no, parte) => ({ display: parte === '::after' ? 'none' : 'block', backgroundImage: 'linear-gradient(red, blue), url("/img/papel.webp")' }),
+    Image: class { set src(url) { imagens.push(this); this.url = url; } },
+    WALLS: ['/img/a.webp'], LOADING_WALLS: ['/img/b.webp'], _wallVisit: 0, _wallK: 0, applySplashWallpaper: nada, refreshWallpapers: nada,
+  });
+  vm.runInContext([
+    trecho(fonte, 'let _partidaDescendo = null;', '\n/* RÉGUA:boot-module-sequencing início'),
+    trecho(fonte, 'const papeisSorteados = ', 'then(adiantaPartida);', true),
+  ].join('\n').replaceAll("import('./", "importa('./"), ctx);
+  return { ordem, solta, imagens };
+}
+
 const CONTEUDO = { './game.js': 'Game', './hud-partida.js': 'montaHud', './netgame.js': 'makeNetcode' };
 
 /* `muda` estraga o main.js; `lobby` estraga o lobby-online.js. `sockets` guarda cada sessão aberta. */
