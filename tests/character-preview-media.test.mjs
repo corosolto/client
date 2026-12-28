@@ -4,8 +4,10 @@ import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { retratoFontes, HERO_IDS } from '../public/js/data/retratos.js';
+import { codigoDaPagina } from '../tools/eval/lib/codigo-da-pagina.mjs';
 
-const raw = fs.readFileSync(new URL('../public/js/main.js', import.meta.url), 'utf8');
+const raw = codigoDaPagina();
+const pvThumbReal = raw.slice(raw.indexOf('function pvThumb(def)'), raw.indexOf('\n}\n', raw.indexOf('function pvThumb(def)')) + 3);
 const glbRaw=fs.readFileSync(new URL('../public/js/glbchars.js',import.meta.url),'utf8');
 function templateDecision(def,opts,{available=true,mutate=value=>value}={}){
   const source=mutate(glbRaw),start=source.indexOf('export function buildCharacterModel(def, opts = {}) {');
@@ -57,8 +59,8 @@ function fixture({ lang = 'pt', reduced = false, compact = false, narrow = false
     + '\n' + raw.slice(raw.indexOf('const ORDEM_ARMA_EQUIPADA'),raw.indexOf('let pvToken ='))
     + '\n' + raw.slice(raw.indexOf('const portraitUrl ='), raw.indexOf('function ensurePreview()'))
     + '\nlet pvToken=0,pv=null,pvDrag=null;\n' + raw.slice(raw.indexOf('function pvSetChar(def)'), raw.indexOf('function pvThumb(def)'))
-    + '\n' + raw.slice(raw.indexOf('function refreshMenuEquipment()'),raw.indexOf('let hubMapReturnQuick'))
-    + '\n' + raw.slice(raw.indexOf('function pvThumb(def)'),raw.indexOf('/* ---------------- game lifecycle'))
+    + '\nfunction aoTrocarDeTela(){refreshMenuEquipment();}\n' + raw.slice(raw.indexOf('function refreshMenuEquipment()'),raw.indexOf('let hubMapReturnQuick'))
+    + '\n' + pvThumbReal
     + '\n' + raw.slice(raw.indexOf('function glbThumb(def)'),raw.indexOf('/* Ficha do personagem'))
     + '\n' + raw.slice(raw.indexOf('function selectChar(c, row)'),raw.indexOf('function selectCharacterFromAvatar'))
     + '\n' + raw.slice(raw.indexOf('  const setHubTab ='),raw.indexOf('  tabs.forEach((button, index)'))
@@ -464,7 +466,7 @@ for(const [name,mutate,probe,options={}] of [
   ['compact thumbnail renders on the GPU',replace('staticPreviews || pvCompact.matches','staticPreviews'),f=>{f.api.pvThumb(base);assert.equal(f.thumbnailRenders(),0);},{compact:true,lean:false}],
   ['3D return leaves canvas hidden',replace("$('char-preview')?.classList.remove('hidden');$('char-preview-static')?.classList.add('hidden');",''),f=>{f.api.pvSetChar(base);f.compact(false);f.api.refreshMenuEquipment();assert.equal(f.node('char-preview').classList.contains('hidden'),false);},{compact:true,lean:false,threeD:true}],
   ['team preview preloads hidden models',replace('const ready = previewUsesStills() ?','const ready = false ?'),async f=>{f.api.ensureTeamPreviews();await tick();assert.equal(f.preloads(),0);},{compact:true,lean:false,teamVisible:true}],
-  ['width change listener removed',replace("pvNarrow.addEventListener?.('change',()=>refreshMenuEquipment());",''),f=>{f.narrow(false);assert.equal(f.homeRefreshes(),1);},{narrow:true,screen:'hub'}],
+  ['width change listener removed',replace("pvNarrow.addEventListener?.('change',()=>aoTrocarDeTela());",''),f=>{f.narrow(false);assert.equal(f.homeRefreshes(),1);},{narrow:true,screen:'hub'}],
   ['selection opens after video setup',replace("show('char-select');\n  if (firstRow) selectChar(firstChar, firstRow);","if (firstRow) selectChar(firstChar, firstRow);\n  show('char-select');"),f=>{f.api.pickTeam('E');assert.equal(f.video.src,presentation.video.webm+'?v=fixture');},{screen:'team'}],
   ['hidden hero image still loads',replace('if(!previewHeroVisible()){','if(false){'),f=>{f.api.pvSetChar(base);assert.equal(f.node('char-preview-static').src,'');},{compact:true}],
   ['inactive compact card still loads',replace('if(!active){','if(false){'),f=>{f.api.pvSetChar(base);assert.equal(f.node('hub-character-portrait').src,'');},{compact:true}],
@@ -728,7 +730,7 @@ for(const [event,anchor] of [['pointermove','pv.renderDirty = true; }'],['wheel'
 });
 function thumbnailInvalidation(mutate=value=>value){
  const p={model:{visible:true},scene:{add(){},remove(){}},r:{render(){},domElement:{}},renderDirty:false};
- const code=raw.slice(raw.indexOf('function snapThumb('),raw.indexOf('// Each character shows off a weapon'));
+ const code=raw.slice(raw.indexOf('function snapThumb('),raw.indexOf('const ORDEM_ARMA_EQUIPADA'));
  vm.runInNewContext(mutate(code)+'\nsnapThumb({},"fallback");',{ensurePreview:()=>p,thumbCam(){},THUMB_PX:128,document:{createElement:()=>({getContext:()=>({fillRect(){},drawImage(){}}),toDataURL:()=>''})}});
  return p;
 }
