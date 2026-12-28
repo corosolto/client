@@ -43,7 +43,7 @@
     "segundos": 373
   },
   "eval:grafite:ar": {
-    "mede": "peça de grafite sem parede atrás, com o servidor no ar; 739 s no Mac com o pacote de decalques, e o CI só mediu sem ele (165 s)",
-    "segundos": 740
+    "mede": "peça de grafite sem parede atrás, com o servidor no ar; 739 s no Mac e até 179 s em 28 rodadas do CI, com o pacote de decalques",
+    "segundos": 180
   }
 }
