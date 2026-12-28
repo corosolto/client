@@ -469,9 +469,10 @@ desde a última rodada verde.
 
 Para rodar a mesma coisa na sua máquina: `npm run check:juncao -- --jobs=6`. Sai 0 só com todos os
 passos medidos e verdes, 1 se algum reprovou e 78 se algum ficou sem medir. Passo novo entra sozinho. Os
-lentos ficam em `tools/eval/passos-lentos.json`, atualizado com
-`node tools/eval/juncao.mjs --anota=<relatório>`; o relatório é o artefato `juncao-tempos-*` do run ou o
-`tools/eval/out/juncao.json` da sua rodada. Navegador, passo lento e mutante continuam com a bateria
+lentos ficam em `tools/eval/passos-lentos.json`: quem passou do limite entra com
+`node tools/eval/juncao.mjs --anota=<relatório>`, e `npm run check:juncao -- --mede --jobs=2`, com a máquina
+folgada, tira de lá quem voltou a caber. O que não mede nesta rodada também fica ali, com motivo: exige o site
+montado, o histórico do git ou o diff de um PR. Navegador, passo lento e mutante continuam com a bateria
 completa do PR do `staging` para a `main`. Quem garante isso é o `npm run eval:juncao`.
 
 ## Rodar o quality gate

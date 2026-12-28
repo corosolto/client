@@ -28,6 +28,7 @@
      node tools/eval/runner.mjs --suite=fast
      node tools/eval/runner.mjs --suite=core --jobs=2
      node tools/eval/runner.mjs --jobs=6 --independentes a b c   (quem chama garante que os passos não se atrapalham)
+     node tools/eval/runner.mjs --comandos=<json> 'Nome do passo'   ({ nome: comando } do que não é script npm)
      node tools/eval/runner.mjs --suite=core --json-out=/tmp/core.json
      node tools/eval/runner.mjs --suite=fast --shard=1/4
      node tools/eval/runner.mjs --suite=fast --shard=off  (ignora o manifesto)
@@ -52,6 +53,7 @@ const passos = [];
 const suites = [];
 let jobs = 1;
 let independentes = false;
+let comandos = {};
 let shard = null;
 let prazo = null;
 let soPlano = false;
@@ -70,6 +72,7 @@ try {
       jobs = Number(valor);
     } else if (arg === '--jobs') throw new Error('use --jobs=<n>');
     else if (arg === '--independentes') independentes = true;
+    else if (arg.startsWith('--comandos=')) comandos = JSON.parse(readFileSync(arg.slice('--comandos='.length), 'utf8'));
     else if (arg.startsWith('--shard=')) {
       const valor = arg.slice('--shard='.length);
       if (valor === 'off') { shard = null; continue; }
@@ -155,8 +158,9 @@ const scripts = comMutantes && existsSync('package.json') ? JSON.parse(readFileS
 const reduzidos = new Map(passos.filter((p) => comMutantes && !comMutantes.has(p) && scripts[p]).map((p) => [p, comandoCurto(scripts, p)]).filter(([, comando]) => comando));
 
 function chamada(p) {
-  if (!reduzidos.has(p)) return ['npm', ['run', '--silent', p], {}];
-  return ['sh', ['-c', reduzidos.get(p)], { env: { ...process.env, PATH: `${resolver('node_modules/.bin')}${delimiter}${process.env.PATH}` } }];
+  const comando = Object.hasOwn(comandos, p) ? comandos[p] : reduzidos.get(p);
+  if (!comando) return ['npm', ['run', '--silent', p], {}];
+  return ['sh', ['-c', comando], { env: { ...process.env, PATH: `${resolver('node_modules/.bin')}${delimiter}${process.env.PATH}` } }];
 }
 
 function classificar(p, r, s) {
