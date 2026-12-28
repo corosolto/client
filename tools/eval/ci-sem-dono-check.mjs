@@ -7,7 +7,8 @@
    isso esta régua tem passo próprio, fora do lote.
 
    Cláusulas:
-     CSD1 um job do ci.yml roda o ci-sem-dono.mjs com TODOS os lotes de 1 a n.
+     CSD1 um job do ci.yml roda o ci-sem-dono.mjs com TODOS os lotes de 1 a n quando o
+          `setup` não calculou a lista do diff.
      CSD2 esse job está nos `needs` do agregador `build`, o contexto obrigatório.
      CSD3 exceção declarada existe nas suítes, tem motivo e ainda é necessária:
           passo que ganhou dono no CI sai da lista.
@@ -28,7 +29,7 @@
    ============================================================================ */
 import { readFileSync } from 'node:fs';
 import { SUITES } from './suites.mjs';
-import { LEVE, lerExcecoes, lerWorkflows, lote, passosSemDono } from './ci-sem-dono.mjs';
+import { LEVE, LOTES, lerExcecoes, lerWorkflows, lote, passosSemDono } from './ci-sem-dono.mjs';
 
 const MUTANTES = { 'lote-sumiu': 'CSD1', 'fora-do-build': 'CSD2', 'excecao-fantasma': 'CSD3', 'saida-invisivel': 'CSD4', 'so-o-mutante': 'CSD5', 'so-o-nome': 'CSD6', rodizio: 'CSD7' };
 const mutante = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
@@ -45,7 +46,7 @@ function troca(texto, de, para) {
   if (novo === texto) { console.log(`  ✗ MUTANTE ${mutante || 'interno'} NÃO APLICOU: ${de}`); process.exit(4); }
   return novo;
 }
-if (mutante === 'lote-sumiu') workflows['ci.yml'] = troca(workflows['ci.yml'], /lote: \[1, /, 'lote: [');
+if (mutante === 'lote-sumiu') workflows['ci.yml'] = troca(workflows['ci.yml'], /\|\| '\[1, /, "|| '[");
 if (mutante === 'fora-do-build') workflows['ci.yml'] = troca(workflows['ci.yml'], new RegExp(`, ${JOB}(?=[,\\]])`), '');
 if (mutante === 'excecao-fantasma') excecoes.gpu['eval:nao-existe'] = 'fantasma';
 
@@ -54,8 +55,8 @@ const bloco = (job) => ci.match(new RegExp(`^  ${job}:\\n([\\s\\S]*?)(?=^  [\\w-
 const vivo = (texto) => texto.split('\n').filter((linha) => !/^\s*#/.test(linha)).join('\n');
 
 const jobSemDono = vivo(bloco(JOB));
-const total = Number(jobSemDono.match(/ci-sem-dono\.mjs --lote=\$\{\{ matrix\.lote \}\}\/(\d+)/)?.[1] ?? 0);
-const declarados = (jobSemDono.match(/lote: \[([^\]]*)\]/)?.[1] ?? '').split(',').map(Number);
+const total = /ci-sem-dono\.mjs --lote=\$\{\{ matrix\.lote \}\}\/\$\{\{ strategy\.job-total \}\}/.test(jobSemDono) ? LOTES : 0;
+const declarados = (jobSemDono.match(/lote: \$\{\{ fromJSON\(needs\.setup\.outputs\.sem_dono \|\| '\[([^\]]*)\]'\) \}\}/)?.[1] ?? '').split(',').map(Number);
 const esperados = Array.from({ length: total }, (_, i) => i + 1);
 if (!total || JSON.stringify(declarados) !== JSON.stringify(esperados)) {
   falhas.push(`CSD1 o job ${JOB} do ci.yml precisa rodar os lotes ${esperados.join(', ') || '1 a n'}; declarados: ${declarados.join(', ')}. Lote ausente = passos que ninguém roda`);

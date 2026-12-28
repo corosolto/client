@@ -36,8 +36,8 @@ const MUTANTES = {
   'ignora-a-lista': ['MD2', 'runner.mjs', '!comMutantes.has(p) && ', ''],
   'lista-vaza': ['MD2', 'runner.mjs', 'delete process.env.MUTANTES_DO_DIFF;', ''],
   'roda-sem-lista': ['MD2', 'mutantes-do-diff.mjs', 'lista && !lista.has(passo) ? semMutantes(script) : null', 'null'],
-  'lista-na-main': ['MD3', 'ci.yml', "if: github.event_name == 'pull_request' && github.base_ref == 'staging'", "if: github.event_name == 'pull_request'"],
-  'falha-calada': ['MD3', 'ci.yml', '|| { rm -f "$lista"; ', '|| { '],
+  'lista-na-main': ['MD3', 'ci.yml', "if: github.event_name == 'pull_request' && github.base_ref == 'staging'\n        run: |", "if: github.event_name == 'pull_request'\n        run: |"],
+  'falha-calada': ['MD3', 'ci.yml', '|| { rm -f "$lista"; echo \'::warning::', '|| { echo \'::warning::'],
   'armas-na-main': ['MD3', 'portao-browser.yml', "if: github.event_name == 'pull_request' && github.base_ref == 'staging'", "if: github.event_name == 'pull_request'"],
   'armas-sem-lista': ['MD3', 'portao-browser.yml', '&& echo "MUTANTES_DO_DIFF=$lista" >> "$GITHUB_ENV" ', ''],
 };
@@ -62,7 +62,7 @@ const cobra = (id, ok, texto) => { if (!ok) falhas.push(id); if (!ok || !nome) c
 try {
   mkdirSync(path.join(tmp, 'lib'));
   for (const arquivo of ['mutantes-do-diff.mjs', 'runner.mjs']) writeFileSync(path.join(tmp, arquivo), fonte(arquivo, path.join(AQUI, arquivo)));
-  for (const arquivo of ['suites.mjs', 'sonda-filho.mjs', 'lib/node-minimo.mjs', 'lib/duration-shards.mjs']) symlinkSync(path.join(AQUI, arquivo), path.join(tmp, arquivo));
+  for (const arquivo of ['suites.mjs', 'fora-do-diff.mjs', 'sonda-filho.mjs', 'lib/node-minimo.mjs', 'lib/duration-shards.mjs']) symlinkSync(path.join(AQUI, arquivo), path.join(tmp, arquivo));
   const { passosComMutantes, semMutantes, fecho, leitor } = await import(pathToFileURL(path.join(tmp, 'mutantes-do-diff.mjs')));
 
   const { scripts } = JSON.parse(readFileSync('package.json', 'utf8'));

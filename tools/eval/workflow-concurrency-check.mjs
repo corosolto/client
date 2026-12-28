@@ -70,7 +70,7 @@ function ler(arquivo) {
     fonte = fonte.replace("github.actor != 'csbrasil-BOT'", "github.actor == 'csbrasil-BOT'");
   }
   if (mutante === 'lote-imortal' && arquivo === 'ci.yml') {
-    const trocada = fonte.replace(/^( {2}soundscape:\n(?: {4}[^\n]*\n)*? {4}if: )\$\{\{ !cancelled\(\) \}\}$/m, '$1always()');
+    const trocada = fonte.replace(/^( {2}soundscape:\n(?: {4}[^\n]*\n)*? {4}if: )\$\{\{ !cancelled\(\)[^\n]*$/m, '$1always()');
     if (trocada === fonte) throw new Error('mutante lote-imortal não aplicou');
     fonte = trocada;
   }

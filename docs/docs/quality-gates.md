@@ -430,6 +430,25 @@ por uma mudança distante aparece ali, antes da produção. Sem lista, tudo roda
 do seu branch: `node tools/eval/mutantes-do-diff.mjs --base=origin/staging`. Quem garante a
 escolha é o `npm run eval:mutantes-do-diff`.
 
+## O PR para o staging só roda o que ele alcança
+
+No PR para o `staging`, o job `setup` calcula quais passos do pr-fast o diff pode quebrar
+(`tools/eval/lotes-do-diff.mjs`). Um passo roda quando o diff toca um módulo que ele importa, um
+arquivo que ele cita, uma pasta que ele varre, um mapa que ele carrega ou a definição dele. O lote
+sem nenhum passo aparece como `skipped`, e o `build` só aceita esse `skipped` quando o `setup`
+citou o lote. O resumo do run mostra quantos passos rodaram em cada um.
+
+**Na dúvida, roda tudo:** arquivo que nenhum passo conhece, `package-lock.json`, o ambiente do CI, o
+`ci.yml` fora dos passos ou qualquer erro na conta. Para pedir tudo, ponha a etiqueta `ci-completo`
+no PR e rode o `pr-fast` de novo.
+
+O PR do `staging` para a `main` é a **bateria completa**: roda todos os lotes e todos os mutantes.
+
+Para ver a conta do seu branch: `node tools/eval/lotes-do-diff.mjs --base=origin/staging`, com
+`--porque=<passo>` para saber o motivo de um passo. Passo caro novo no `ci.yml` pode ganhar a
+condição `passos_fora` com o próprio nome; sem ela, ele roda sempre que o lote roda. Quem garante a
+escolha é o `npm run eval:lotes-do-diff`.
+
 ## Rodar o quality gate
 
 ```bash
