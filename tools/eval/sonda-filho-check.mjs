@@ -75,6 +75,14 @@ clausula('SFS8b ENOBUFS real vence status zero e preserva código/sinal', () => 
   assert.equal(conteudo.status, 1); assert.equal(conteudo.mediu, true);
 });
 
+clausula('SFS8c reprovação explícita vence o texto de módulo ausente', () => {
+  const cita = "Cannot find package 'x' citado como dado";
+  for (const r of [{ status: 19, stdout: cita }, { status: 1, stdout: `\u001b[31m✗\u001b[0m X1 ${cita}` }, { status: 1, stdout: `FAIL ${cita}` }, { status: 1, stdout: `not ok 3 - ${cita}` }]) {
+    assert.equal(causaNaoMedivel(r), null, `virou infra: ${JSON.stringify(r)}`);
+  }
+  assert.ok(causaNaoMedivel({ status: 1, stderr: `✓ X1\nError [ERR_MODULE_NOT_FOUND]: ${cita}` }), 'o Node sem o pacote continua sem veredito');
+});
+
 /* pula chama process.exit: o veredito de saída só se prova em filho de verdade. */
 const saiCom = (corpo) => spawnSync(process.execPath, ['--input-type=module', '-e',
   `const { pula } = await import(${JSON.stringify(pathToFileURL(SONDA).href)}); ${corpo}`], { encoding: 'utf8' });

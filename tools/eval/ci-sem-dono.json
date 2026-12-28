@@ -1,16 +1,15 @@
 {
   "gpu": {
-    "eval:operacao-flavio:browser-gate": "exige GPU de verdade (Metal no Mac); o runner do GitHub só tem render por software",
-    "eval:ui-v3:lobby-flavio:gate": "exige GPU de verdade e grava o recibo dela"
+    "eval:operacao-flavio:browser-gate": "exige GPU de verdade (Metal no Mac); o runner do GitHub só tem render por software"
   },
-  "navegador": {
-    "eval:qamobile": "sobe servidor e Chromium; falta dono no portao-browser",
-    "eval:tpanim3p": "sobe servidor e Chromium, passa de 90 s; falta dono no portao-browser",
-    "eval:emotes": "sobe servidor e Chromium, passa de 90 s; falta dono no portao-browser",
-    "eval:emotepartida": "sobe servidor e Chromium, passa de 90 s; falta dono no portao-browser",
-    "eval:postura": "sobe servidor e Chromium; falta dono no portao-browser",
-    "eval:bootorcamento": "mede o boot no Chromium por um proxy próprio; no runner do pr-fast a autorização do proxy estoura o prazo e nada é medido",
-    "eval:grafite": "exige BASE de um servidor no ar; o censo atual é o eval:grafite-atual, que tem dono"
+  "local": {
+    "eval:bootorcamento": "mede o boot no Chromium por um proxy próprio; no runner do pr-fast a autorização do proxy estoura o prazo e nada é medido"
+  },
+  "fora": {
+    "eval:grafite": {
+      "motivo": "mede a meta de cobertura de parede, que a direção de 31/10/2026 trocou por mapas limpos (docs/visual-consistency/GRAFITE-CONTRATO-ATUAL.md): 8 de 11 mapas abaixo dela com o acervo completo em 28/12/2026; fica para auditoria manual",
+      "emVez": "eval:grafite-atual"
+    }
   },
   "partes": {
     "eval:operacao-flavio": [

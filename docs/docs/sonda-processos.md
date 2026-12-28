@@ -88,6 +88,7 @@ Regras que o gate `eval:sondafilho` (`tools/eval/sonda-filho-check.mjs`) cobra:
 |---|---|
 | `Cannot find package 'nome'` (especificador bare) | infra → SKIP, conserto `npm ci` |
 | `Cannot find module './x.js'`, `'/caminho/x.js'`, `'file:///…'` ou `'C:\x.js'` | **conteúdo** — import quebrado no projeto, `npm ci` não conserta; é veredito medido |
+| o mesmo texto com saída acima de 1, ou com uma linha que começa por `✗`, `FAIL`, `FALHA`, `FALHOU`, `VERMELHO`, `REPROV` ou `not ok` | **conteúdo** — o Node sai 1 quando o módulo falta; outro código ou reprovação escrita é a régua falando |
 | `ERR_DLOPEN_FAILED` (binário `.node` não carrega) | infra |
 | ENOENT do executável, morte por sinal/timeout | infra |
 | `status === null`, mesmo sem sinal/código | infra: o executor não forneceu um resultado completo |
@@ -105,9 +106,9 @@ erro do executor continua medida; vermelho anterior continua vencendo SKIP.
 
 ## Limites declarados da heurística (não prometa perfeito)
 
-- **Texto citado como dado**: um filho que mediu, reprovou e *cita*
-  `Cannot find package 'x'` na própria mensagem de erro ainda é classificado
-  como SKIP. A heurística lê texto, não prova — fila em
+- **Texto citado como dado**: um filho que mediu, saiu 1 e *cita*
+  `Cannot find package 'x'` sem escrever a reprovação no começo de uma linha ainda
+  é classificado como SKIP. A heurística lê texto, não prova — fila em
   `tools/eval/sonda-filho-check.mjs` (SFS12) como comportamento declarado;
   melhorar isso exige atualizar esta doc e a cláusula juntas.
 - Mensagem de módulo ausente **sem especificador capturável** entre aspas cai
