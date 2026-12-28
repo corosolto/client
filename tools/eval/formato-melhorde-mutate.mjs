@@ -36,7 +36,7 @@ const roda = (gameBody, netBody) => {
 const trials = [
   // o bug do relato de volta: banner do round 1 sem formato (só o modo)
   ['sem-formato-sp', source.replace(
-    /this\.roundNum === 1 \? `\$\{subRound\} · \$\{frase\('formatoMelhorDe', this\.roundsMax, this\.roundsToWin\)\}` : subRound/, 'subRound'), netSource,
+    /this\.roundNum === 1 && !this\.objective && !this\.arena \? `\$\{subRound\} · \$\{frase\('formatoMelhorDe', this\.roundsMax, this\.roundsToWin\)\}` : subRound/, 'subRound'), netSource,
     ['round 1 padrão declara MELHOR DE 5', 'round 1 padrão diz PRIMEIRO A 3', 'teto 3 declara MELHOR DE 3 e PRIMEIRO A 2', 'ctf round 1 declara bandeiras E formato']],
   // MP fica sem o formato na transição replicada
   ['sem-formato-mp', source, netSource.replace(
@@ -44,13 +44,14 @@ const trials = [
     ['mp countdown declara o formato no round 1']],
   // cartilha em todo round: o formato repete no round 2
   ['formato-todo-round', source.replace(
-    /this\.roundNum === 1 \? `\$\{subRound\} · \$\{frase\('formatoMelhorDe', this\.roundsMax, this\.roundsToWin\)\}` : subRound/,
+    /this\.roundNum === 1 && !this\.objective && !this\.arena \? `\$\{subRound\} · \$\{frase\('formatoMelhorDe', this\.roundsMax, this\.roundsToWin\)\}` : subRound/,
     '`${subRound} · ${frase(\'formatoMelhorDe\', this.roundsMax, this.roundsToWin)}`'), netSource,
     ['round 2 não repete o formato']],
 ];
 
 const results = [];
 for (const [name, gameBody, netBody, esperadas] of trials) {
+  if (gameBody === source && netBody === netSource) throw new Error(`mutante não aplicou: ${name}`);
   const { failed, log } = roda(gameBody, netBody);
   const ok = esperadas.every((e) => failed.includes(e)) && esperadas.length === failed.length;
   writeFileSync(`${OUT}/${name}.log`, log);
