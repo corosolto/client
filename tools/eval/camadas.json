@@ -384,6 +384,8 @@
         "gameplay-recorder.js",
         "glove-skin-stage.js",
         "host-api.js",
+        "host-conta.js",
+        "host-loja.js",
         "host-medicao.js",
         "host-ranking-tela.js",
         "host-ranking.js",
@@ -534,22 +536,12 @@
     "lobby-online.js": [
       "online: apibase.js",
       "online: client-id.js",
-      "online: compartilhar.js",
       "online: host-api.js"
     ],
     "main.js": [
       "import dinâmico (kitHD[0])",
-      "online: account-entry.js",
       "online: apibase.js",
-      "online: client-id.js",
-      "online: compartilhar.js",
-      "online: host-api.js",
-      "online: login-prompt.js",
-      "online: media-rotation.js",
-      "online: passe-debug.js",
-      "online: passe.js",
-      "online: treta-store.js",
-      "online: treta-vitrine.js"
+      "online: media-rotation.js"
     ],
     "maps.js": [
       "import dinâmico (`./map_invasao_javaporcos.js?retry=${Date.now()}`)"

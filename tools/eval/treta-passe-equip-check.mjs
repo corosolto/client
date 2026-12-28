@@ -19,8 +19,8 @@ const mutations = {
   'arma-divergente': ['server.weapon_id===client.weapon', 'true', 'arma divergente'],
   'modelo-divergente': ["server.slot==='weapon' && server.weapon_id===client.weapon && server.model_path===client.model", "server.slot==='weapon' && server.weapon_id===client.weapon", 'modelo divergente'],
   'passe-vitrine': ['...TRETA_WEAPON_SKINS,...TRETA_GLOVES', '...TRETA_WEAPON_SKINS,...TRETA_PASSE_WEAPON_SKINS,...TRETA_GLOVES', 'passe na vitrine'],
-  'faca-sem-fallback': ["playerPack?.knifeSkin || equippedTretaWeaponSkin('knife') || null", 'playerPack?.knifeSkin || null', 'faca sem fallback'],
-  'faca-sem-pack': ["playerPack?.knifeSkin || equippedTretaWeaponSkin('knife') || null", "equippedTretaWeaponSkin('knife') || playerPack?.knifeSkin || null", 'precedência da faca'],
+  'faca-sem-fallback': ["playerPack?.knifeSkin || host.loja.pintura('knife') || null", 'playerPack?.knifeSkin || null', 'faca sem fallback'],
+  'faca-sem-pack': ["playerPack?.knifeSkin || host.loja.pintura('knife') || null", "host.loja.pintura('knife') || playerPack?.knifeSkin || null", 'precedência da faca'],
 };
 if (process.argv.includes('--mutations')) {
   for (const [id, , , message] of Object.entries(mutations).map(([id, args]) => [id, ...args])) {
@@ -76,7 +76,7 @@ for (const skin of season) {
 }
 const knifeLine=main.match(/const playerKnifeSkinId = ([^;]+);/);
 assert(knifeLine,'atribuição real da faca não reconhecida');
-const knife=(playerPack, fallback)=>vm.runInNewContext(knifeLine[1],{playerPack,equippedTretaWeaponSkin:id=>id==='knife'?fallback:null});
+const knife=(playerPack, fallback)=>vm.runInNewContext(knifeLine[1],{playerPack,host:{loja:{pintura:id=>id==='knife'?fallback:null}}});
 assert.equal(knife(null,'arma-03'),'arma-03','faca sem fallback');
 assert.equal(knife({knifeSkin:'pack-faca'},'arma-03'),'pack-faca','precedência da faca');
 assert.equal(knife(null,null),null,'faca sem equipamento');

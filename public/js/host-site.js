@@ -2,6 +2,8 @@
 import { usarHost } from './host.js';
 import { medicao } from './host-medicao.js';
 import { ranking } from './host-ranking.js';
+import { conta, social } from './host-conta.js';
+import { loja, passe } from './host-loja.js';
 
 /* Telas do menu Treta Pop: loja, perfil e resenha. Baixam só quando a interface sobe. */
 const TELAS = {
@@ -17,4 +19,4 @@ export const telas = {
   },
 };
 
-usarHost({ nome: 'site', medicao, ranking, telas });
+usarHost({ nome: 'site', medicao, ranking, conta, social, loja, passe, telas });

@@ -8,8 +8,8 @@
      HC6 o host do site, rodando em Node, manda cada sinal de uma partida terminada e da revanche
          abandonada: rota, evento, ordem e vínculo (lib/sinais-da-partida.mjs)
    Mutantes: --mutante=sem-linha | ordem-trocada | host-async | host-direto | metodo-inventado |
-     metodo-esquecido | ranking-esquecido | ranking-na-abertura | secao-esquecida | aceita-tudo | aceita-herdado | aceita-indefinido |
-     instala-pela-metade | id-reusado | um `sem-…` por sinal da partida. Sem argumento roda a régua e todos eles. */
+     metodo-esquecido | ranking-esquecido | ranking-na-abertura | loja-esquecida | secao-esquecida | aceita-tudo |
+     aceita-herdado | aceita-indefinido | instala-pela-metade | id-reusado | um `sem-…` por sinal da partida. Sem argumento roda a régua e todos eles. */
 import { readFileSync, readdirSync } from 'node:fs';
 import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -30,6 +30,7 @@ const MUTANTES = {
   'metodo-esquecido': ['medicao', '  partidaFechada: sendTelemetry,\n', ''],
   'ranking-esquecido': ['ranking', '  reenviar: retryPending,\n', ''],
   'ranking-na-abertura': ['ranking', "const tela = () => import('./host-ranking-tela.js');", "import * as telaPronta from './host-ranking-tela.js';\nconst tela = async () => telaPronta;"],
+  'loja-esquecida': ['loja', '  oculos: equippedTretaEyewear,\n', ''],
   'secao-esquecida': ['site', 'medicao, ranking,', 'medicao,'],
   'aceita-tudo': ['host', 'if (!Object.hasOwn(HOST_VAZIO[qual], metodo)) throw', 'if (false) throw'],
   'aceita-herdado': ['host', 'if (!Object.hasOwn(HOST_VAZIO[qual], metodo)) throw', 'if (!(metodo in HOST_VAZIO[qual])) throw'],
@@ -53,7 +54,8 @@ const MUTANTES = {
 if (mut && !MUTANTES[mut]) { console.error(`mutante desconhecido: ${mut}`); process.exit(2); }
 const fontes = {
   pagina: ler('src/pages/index.astro'), main: ler('public/js/main.js'), lobby: ler('public/js/lobby-online.js'),
-  medicao: ler('public/js/host-medicao.js'), ranking: ler('public/js/host-ranking.js'), host: ler('public/js/host.js'), site: ler('public/js/host-site.js'),
+  medicao: ler('public/js/host-medicao.js'), ranking: ler('public/js/host-ranking.js'),
+  conta: ler('public/js/host-conta.js'), loja: ler('public/js/host-loja.js'), host: ler('public/js/host.js'), site: ler('public/js/host-site.js'),
 };
 if (mut) {
   const [alvo, ...trocas] = MUTANTES[mut];
@@ -94,7 +96,7 @@ for (const arquivo of arquivosDoJogo) {
 }
 cobra('HC2', usos > 0, 'nenhum uso de host encontrado: a régua não sabe medir');
 
-const ARQUIVO = { telas: 'site' };
+const ARQUIVO = { social: 'conta', passe: 'loja', telas: 'site' };
 for (const [secao, metodos] of secoes) {
   const arquivo = ARQUIVO[secao] || secao, fonte = fontes[arquivo] || '', inicio = fonte.indexOf(`export const ${secao} = {`);
   const objeto = inicio < 0 ? '' : fonte.slice(inicio, fonte.indexOf('\n};', inicio));
@@ -116,7 +118,7 @@ cobra('HC4', !/^import[^;]*'\.\/host-ranking-tela\.js'/m.test(fontes.ranking) &&
 cobra('HC4', acha('/js/host.js').length === 0, 'a página carrega host.js por conta própria: outro endereço é outro contrato');
 cobra('HC4', /MODULOS\.map\(\(m\) => \[`\.\/js\/\$\{m\}`, `\.\/js\/\$\{m\}\?v=\$\{V\}-\$\{JS_REV\}`\]\)/.test(fontes.pagina), 'o import map não cobre todos os módulos com a mesma versão');
 const { modules } = moduleCacheManifest(fileURLToPath(new URL('../../public/js', import.meta.url)));
-for (const m of ['host.js', 'host-site.js', 'host-medicao.js', 'host-ranking.js', 'host-api.js']) cobra('HC4', modules.includes(m), `${m} fora do import map`);
+for (const m of ['host.js', 'host-site.js', 'host-medicao.js', 'host-ranking.js', 'host-conta.js', 'host-loja.js', 'host-api.js']) cobra('HC4', modules.includes(m), `${m} fora do import map`);
 for (const [arquivo, texto] of [['main.js', fontes.main], ['host-site.js', fontes.site]]) cobra('HC4', /from '\.\/host\.js'/.test(texto), `${arquivo} não importa './host.js' pelo import map`);
 
 cobra('HC5', /import Hub from '\.\/index\.astro';/.test(ler('src/pages/[...hub].astro')), 'rotas do hub deixaram de usar index.astro');

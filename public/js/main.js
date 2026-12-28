@@ -7,20 +7,11 @@ import { nomeTimeJavaporcos, wallpaperJavaporcos } from './javaporcos_apresentac
 // Boot, menus, settings, logo, main loop.
 import * as THREE from 'three';
 import { estadoDaUrl, urlDoEstado, CHAVES_DE_TELA } from './rotas.js';
-import { ligarCompartilhar, linkCompartilhavel, textoDaPartida } from './compartilhar.js';
-import {initAccountEntry,mountProfilePreferences} from './account-entry.js';
-import {initLoginPrompt,noteLoginPromptMatch} from './login-prompt.js';
 import { NICK_KEY, ligaCartaoDoJogador } from './cartao-jogador.js';
 import { somaPartida } from './estatisticas.js';
-import { host } from './host.js';   // medição, conta e ranking: quem hospeda o jogo decide (ADR 0010)
-import { api } from './host-api.js';
-import { getAnonId } from './client-id.js';
-import {initTretaStore,equippedTretaSkin,equippedTretaEyewear,equippedTretaGlove,equippedTretaWeaponSkin,equippedTretaPack,tretaSkinPresentation,tretaWeaponPresentation,tretaVitrine,tretaSkinsDoArmario,equiparTretaSkin,desequiparTretaSkin,tretaEquipmentReady} from './treta-store.js';
-import {carregarPasse,trocarContaPasse,acompanharPartidaPasse,personagemTravado as travadoNoPasse,nivelDoPersonagem,PASSE_EVENTO} from './passe.js';
-import { passeDebugAtivo } from './passe-debug.js';
-/* QA local (passe-debug.js): só loopback + ?debug=1&passeDev=1 joga com o elenco do passe sem resgate. */
-const passeDev = passeDebugAtivo();
-const personagemTravado = (def) => !passeDev && travadoNoPasse(def);
+import { host } from './host.js';   // medição, conta, loja e ranking: quem hospeda o jogo decide (ADR 0010)
+const personagemTravado = (def) => host.passe.travado(def);
+const nivelDoPersonagem = (def) => host.passe.nivel(def);
 import {tretaPack} from './data/pack-definitions.js';
 import {retratoFontes} from './data/retratos.js';
 import {characterRelease} from './data/content-releases.js';
@@ -771,7 +762,7 @@ let pv = null, pvDrag = null;
 /* Retrato hero só para quem tem arquivo (data/retratos.js; 18 ids não têm); senão o
    recorte/busto. Uma função alimenta prévia estática, snapshot 3D e qualidade baixa. */
 const portraitUrl = (def) => {
-  const skin=tretaSkinPresentation(def.skinId,def.id);
+  const skin=host.loja.apresentaSkin(def.skinId,def.id);
   return skin?(skin.poster?`${skin.poster}?v=${VERSION}`:null):`${retratoFontes(def.id)[0]}?v=${VERSION}`;
 };
 /* Rede de segurança: a fonte seguinte da mesma lista, nunca a que acabou de falhar. */
@@ -790,8 +781,8 @@ const pvNarrow=matchMedia('(max-width: 760px)');
 pvCompact.addEventListener?.('change',()=>refreshMenuEquipment());
 pvNarrow.addEventListener?.('change',()=>refreshMenuEquipment());
 function resolvePreviewCharacter(def) {
-  const skinId=Object.prototype.hasOwnProperty.call(def,'skinId')?def.skinId:equippedTretaSkin(def.id);
-  return {...def,skinId:tretaSkinPresentation(skinId,def.id)?.id || null,eyewearId:equippedTretaEyewear()};
+  const skinId=Object.prototype.hasOwnProperty.call(def,'skinId')?def.skinId:host.loja.skin(def.id);
+  return {...def,skinId:host.loja.apresentaSkin(skinId,def.id)?.id || null,eyewearId:host.loja.oculos()};
 }
 function previewVideoVisible() {
   return document.querySelector('.char-preview-box')?.classList.contains('has-video') === true;
@@ -866,7 +857,7 @@ function pvSetVideo(def) {
   const video = $('char-preview-video'), hints = document.querySelector('.pv-hints');
   if (!box || !video) return;
   def=resolvePreviewCharacter(def);
-  const skin=tretaSkinPresentation(def.skinId,def.id);
+  const skin=host.loja.apresentaSkin(def.skinId,def.id);
   const src=skin?(skin.video?.webm || skin.video?.mp4):`/video/chars/${def.id}.webm`;
   if(!src || pvReducedMotion.matches || !previewHeroVisible()){pvStopVideo();return;}
   const url=`${src}?v=${VERSION}`;
@@ -896,8 +887,8 @@ function pvSetVideo(def) {
 }
 function showStaticPreview(def) {
   const canvas = $('char-preview'), image = $('char-preview-static'), hints = document.querySelector('.pv-hints');
-  const skin=tretaSkinPresentation(def.skinId,def.id),label=$('char-preview-skin'),weaponLabel=$('char-preview-weapon');
-  const weapon=armaDoPreview(def.id),paint=tretaWeaponPresentation(weapon.weaponId,weapon.weaponSkinId);
+  const skin=host.loja.apresentaSkin(def.skinId,def.id),label=$('char-preview-skin'),weaponLabel=$('char-preview-weapon');
+  const weapon=armaDoPreview(def.id),paint=host.loja.apresentaPintura(weapon.weaponId,weapon.weaponSkinId);
   const key=JSON.stringify([def.id,def.skinId,skin?.poster,skin?.name,skin?.video,def.eyewearId,weapon,paint?.name]);
   if(key===pvStaticKey)return;
   pvStaticKey=key;pvPosterFailure=null;pvStopVideo();pvSetFailureUi(false);
@@ -924,8 +915,8 @@ function showStaticPreview(def) {
   if (hints) hints.classList.add('hidden');
 }
 function syncCompactPreview(def) {
-  const skin=tretaSkinPresentation(def.skinId,def.id),weapon=armaDoPreview(def.id);
-  const paint=tretaWeaponPresentation(weapon.weaponId,weapon.weaponSkinId);
+  const skin=host.loja.apresentaSkin(def.skinId,def.id),weapon=armaDoPreview(def.id);
+  const paint=host.loja.apresentaPintura(weapon.weaponId,weapon.weaponSkinId);
   const caption=[skin?.name,paint?previewPaintCaption(weapon,paint):null].filter(Boolean).join(' · ');
   const src=portraitUrl(def),key=JSON.stringify([def.id,def.skinId,src,caption]);
   const hub=(pvCompact.matches || pvNarrow.matches) && previewHubVisible();
@@ -1055,11 +1046,11 @@ function snapThumb(obj, fallbackUrl) {
    dono, 20/10). Sem skin equipada vale a arma de vibe do personagem (charWeapon). */
 const ORDEM_ARMA_EQUIPADA = ['ak', 'm4', 'scar', 'pistol'];
 function armaDoPreview(charId) {
-  const pack = tretaPack(equippedTretaPack());
-  const skinDe = (weaponId) => pack?.weaponSkins?.[weaponId] || equippedTretaWeaponSkin(weaponId);
+  const pack = tretaPack(host.loja.pacote());
+  const skinDe = (weaponId) => pack?.weaponSkins?.[weaponId] || host.loja.pintura(weaponId);
   const daVibe = charWeapon(charId);
   // Preferência: a arma do personagem, se ela mesma tiver pintura equipada.
-  const luva = pack?.gloveSkin || equippedTretaGlove();
+  const luva = pack?.gloveSkin || host.loja.luva();
   if (skinDe(daVibe)) return { weaponId: daVibe, weaponSkinId: skinDe(daVibe), gloveSkinId: luva };
   const comSkin = ORDEM_ARMA_EQUIPADA.find((weaponId) => skinDe(weaponId));
   return comSkin ? { weaponId: comSkin, weaponSkinId: skinDe(comSkin), gloveSkinId: luva }
@@ -1364,7 +1355,7 @@ function openHubRoster(updateRoute = true) {
     }
     /* Armário: skin de personagem comprada é personagem selecionável aqui (dono, 23/10).
        Sem conta ou sem skin aprovada a lista vem vazia e a grade fica como sempre foi. */
-    const armario = tretaSkinsDoArmario();
+    const armario = host.loja.armario();
     const escolher = (id) => {
       currentChar = id; currentTeam = hubRosterLado; currentFaction = hubRosterLado;
       currentEnemyFaction = null;
@@ -1405,10 +1396,10 @@ function openHubRoster(updateRoute = true) {
         if (personagemTravado(def)) { $('hub-roster-selected').textContent = frase('passeTravadoAviso', def.name, nivel || '?'); return; }
         // A gravação pode ter começado antes de o redesenho ler a skin equipada.
         try {
-          await tretaEquipmentReady();
+          await host.loja.pronta();
           if (action !== rosterActionRevision) return;
-          const equipadaAgora = tretaSkinsDoArmario().find(s => s.equipped && s.character === def.id);
-          if (equipadaAgora && !await desequiparTretaSkin()) throw new Error('unequip_recusado');
+          const equipadaAgora = host.loja.armario().find(s => s.equipped && s.character === def.id);
+          if (equipadaAgora && !await host.loja.desequipar()) throw new Error('unequip_recusado');
           if (action !== rosterActionRevision) return;
         } catch {
           if (action === rosterActionRevision) $('hub-roster-selected').textContent = frase('skinTirarErro');
@@ -1451,7 +1442,7 @@ function openHubRoster(updateRoute = true) {
           const action = ++rosterActionRevision;
           ui.click();
           try {
-            if (!await equiparTretaSkin(skin.id)) throw new Error('equip_recusado');
+            if (!await host.loja.equipar(skin.id)) throw new Error('equip_recusado');
             if (action !== rosterActionRevision) return;
           } catch {
             if (action === rosterActionRevision) $('hub-roster-selected').textContent = frase('skinEquiparErro');
@@ -1619,7 +1610,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   // Trocar de vaga/espectador na MESMA partida online remonta o jogo, mas não é partida nova.
   const continuaPartida = online && contextoPartida.gameType === 'multiplayer'
     && contextoPartida.roomId === (metaMp.room || salaMp.id || salaMp.room || null) && game?._mapId === currentMap;
-  if (!continuaPartida) noteLoginPromptMatch();   // convite de login recusado volta depois de N partidas
+  if (!continuaPartida) host.conta.contouPartida();   // convite de login recusado volta depois de N partidas
   contextoPartida = online ? {
     gameType: 'multiplayer',
     node: String(metaMp.regiao || sessao?.no?.ticketNode || sessao?.no?.id || '').toLowerCase() || null,
@@ -1739,14 +1730,14 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   if (lancamentoPerdeu(meuLancamento)) return;
   const playerSkinId = sessao
     ? sessao.net.meta.roster.find(r=>r.id===sessao.net.yourEnt)?.skinId || null
-    : equippedTretaSkin(charId);
-  const playerEyewearId = sessao ? sessao.net.meta.roster.find(r=>r.id===sessao.net.yourEnt)?.eyewearId || null : equippedTretaEyewear();
-  const playerPack = tretaPack(equippedTretaPack());
-  const playerGloveId = playerPack?.gloveSkin || equippedTretaGlove();
+    : host.loja.skin(charId);
+  const playerEyewearId = sessao ? sessao.net.meta.roster.find(r=>r.id===sessao.net.yourEnt)?.eyewearId || null : host.loja.oculos();
+  const playerPack = tretaPack(host.loja.pacote());
+  const playerGloveId = playerPack?.gloveSkin || host.loja.luva();
   const playerWeaponSkins = Object.fromEntries(['ak','pistol','m4','scar']
-    .map((weaponId)=>[weaponId,playerPack?.weaponSkins[weaponId] || equippedTretaWeaponSkin(weaponId)])
+    .map((weaponId)=>[weaponId,playerPack?.weaponSkins[weaponId] || host.loja.pintura(weaponId)])
     .filter(([,skinId])=>skinId));
-  const playerKnifeSkinId = playerPack?.knifeSkin || equippedTretaWeaponSkin('knife') || null;
+  const playerKnifeSkinId = playerPack?.knifeSkin || host.loja.pintura('knife') || null;
   const matchEyewear = [playerEyewearId,...matchRoster.allyDefs.map(d=>d.eyewearId),...matchRoster.enemyDefs.map(d=>d.eyewearId)];
   const matchSkins = [playerSkinId, ...matchRoster.allyDefs.map(d=>d.skinId), ...matchRoster.enemyDefs.map(d=>d.skinId)];
   const _rosterGlb = [charId, ...matchRoster.allyDefs, ...matchRoster.enemyDefs]
@@ -2014,7 +2005,7 @@ function quitToMenu() {
    community.js, carregado também quando o painel está oculto. */
 function pingPresencaConta() {
   if (!contaNick || testMode) return;
-  void api('/api/social', { action: 'presence', uid: getAnonId() });
+  host.conta.presente();
 }
 
 /* ---------------- menu CS 1.6 (Coro Solto) ---------------- */
@@ -2169,7 +2160,7 @@ function openProfileStep(focusNick) {
   ui.click();
   setSetupStep('profile');
   if (HUB_ENABLED) hubNavigate({ secao: 'jogar', partida: 'singleplayer', janela: 'perfil', origem: null });
-  void mountProfilePreferences($('profile-preferences'));
+  host.conta.mostrarPreferencias($('profile-preferences'));
   if (focusNick) setTimeout(() => nickEl.focus(), 60);
 }
 $('btn-profile').onclick = () => openProfileStep(true);
@@ -2493,8 +2484,8 @@ function openHubQuick(updateRoute = true) {
 }
 $('btn-ranking').onclick = () => { sfx.uiClick(); showRanking(); };
 // Pontos de compartilhar do hub (ADR 0008): fim de partida e ranking. Sala e skin ligam onde nascem.
-ligarCompartilhar($('btn-share-match'), () => ({ titulo: 'CORO SOLTO', texto: textoDaPartida({ venceu: $('match-end').classList.contains('win'), mapa: MAPS[currentMap]?.name || 'CORO SOLTO' }), url: linkCompartilhavel(`/?map=${encodeURIComponent(currentMap)}`, 'fim-de-partida') }));
-ligarCompartilhar($('hub-rank-share'), () => ({ titulo: 'Ranking do CORO SOLTO', texto: 'Quem manda na treta essa semana? Olha o ranking do CORO SOLTO.', url: linkCompartilhavel('/comunidade/ranking', 'ranking') }));
+host.social.compartilharPartida($('btn-share-match'), () => ({ venceu: $('match-end').classList.contains('win'), mapa: currentMap, nomeDoMapa: MAPS[currentMap]?.name || 'CORO SOLTO' }));
+host.social.compartilharRanking($('hub-rank-share'));
 $('ranking-back').onclick = () => { ui.back(); markCurrent(null); show('main-menu'); };
 /* FEEDBACK: email + consentimento obrigatórios ANTES de enviar — a tabela é a
    semente da newsletter (migration 013), então não entra linha sem os dois. */
@@ -2540,7 +2531,7 @@ async function submitFeedbackFor(prefix) {
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return falha(tr('preenche um email válido'), emailEl);
   if (!news) return falha(tr('marca o aceite da newsletter pra enviar'), null);
   sendEl.disabled = true; st.textContent = tr('enviando…');
-  const res = await api('/api/feedback', { email, newsletter: news, message, map: currentMap, version: VERSION });
+  const res = await host.conta.enviarOpiniao({ email, newsletter: news, message, map: currentMap, version: VERSION });
   sendEl.disabled = false;
   if (res && res.ok) { st.textContent = tr('valeu! feedback enviado.'); msgEl.value = ''; }
   else falha(res?.error === 'rate_limited' ? tr('calma — muitos envios, tenta daqui a pouco') : tr('não deu pra enviar agora, tenta de novo mais tarde'), null);
@@ -3898,25 +3889,42 @@ host.medicao.contou('game_loaded');
   // Convite de sala e perfil compartilhado (/u/<perfil>) chegam com destino: nem o convite de conta nem o da loja cobrem esse destino.
   // /u/<perfil> é o hub (SSR); ?perfil= é o link antigo.
 const perfilCompartilhado = Boolean(params.get('perfil') || estadoDaUrl(location.href)?.perfil);
-  void initAccountEntry({skipPrompt:Boolean(cenario || inspectionScreen || testMode || params.get('sala') || perfilCompartilhado),onSession:auth=>{contaNick=auth?.profile?.nick || '';if(auth?.profile){nickEl.value=auth.profile.nick;nickEl.readOnly=true;}else{nickEl.value=localStorage.getItem(NICK_KEY) || '';nickEl.readOnly=false;}syncPlayState();},onReady:ready=>initLoginPrompt({...ready,skip:Boolean(cenario || inspectionScreen || testMode || params.get('sala') || perfilCompartilhado),track:(passo,dados)=>host.medicao.conviteDeLogin(passo,dados)})});
-  // Logar com a aba RANKING aberta tira o convite de nick na hora, sem refazer a lista.
-  document.addEventListener('cs-account-change',(e)=>{const nick=e.detail?.profile?.nick || '';const mudou=Boolean(nick && nick!==contaNick);contaNick=nick;const convite=$('hub-rank-profile');if(convite)convite.hidden=Boolean(registeredNick || contaNick);if(mudou)pingPresencaConta();});
+  const semConvite = Boolean(cenario || inspectionScreen || testMode || params.get('sala') || perfilCompartilhado);
+  host.conta.iniciar({
+    semConvite,
+    aoAbrir: (perfil) => {
+      contaNick = perfil?.nick || '';
+      nickEl.value = perfil ? perfil.nick : localStorage.getItem(NICK_KEY) || '';
+      nickEl.readOnly = Boolean(perfil);
+      syncPlayState();
+    },
+    // Logar com a aba RANKING aberta tira o convite de nick na hora, sem refazer a lista.
+    aoTrocar: (nick) => {
+      const mudou = Boolean(nick && nick !== contaNick);
+      contaNick = nick;
+      const convite = $('hub-rank-profile');
+      if (convite) convite.hidden = Boolean(registeredNick || contaNick);
+      if (mudou) pingPresencaConta();
+    },
+  });
   // A régua de equipamento avalia esta chamada fora do módulo.
-  tretaStoreReady=Promise.resolve(initTretaStore({skipPrompt:Boolean((typeof cenario !== 'undefined' && cenario) || inspectionScreen || testMode || params.get('sala') || perfilCompartilhado),onEquipped:skin=>{currentChar=skin.character;const def=CHARACTERS.find(c=>c.id===currentChar);currentTeam=ladoValido(def,currentTeam);currentFaction=currentTeam;if(typeof cenario==='undefined'||!cenario){localStorage.setItem('csbr-home-character',currentChar);localStorage.setItem('csbr-home-side',currentTeam);}syncHomeCharacter();if(typeof cenario==='undefined'||!cenario){hubNavigate({personagem:currentChar},true);}}}));
-  document.addEventListener('cs-treta-inventory-change',refreshMenuEquipment);
-  /* Passe Sessão da Treta: o GET com conta também registra o login do dia no servidor. Conta trocada
-     esquece o status anterior (o id do perfil separa a memória de novidades de cada conta); fim de
-     partida liquida de novo depois que o resultado foi enviado (acompanharPartidaPasse, passe.js). */
-  if(!testMode){
-    void carregarPasse();
-    document.addEventListener('cs-account-change',(e)=>{void trocarContaPasse(e.detail?.authenticated?e.detail.profile?.id:null);});
-    document.addEventListener('cs-match-end',()=>{acompanharPartidaPasse();});
-  }
-  document.addEventListener(PASSE_EVENTO,refreshMenuEquipment);
-  // Vitrine SKINS NOVAS: o módulo só baixa quando a loja responde com skin à venda.
+  tretaStoreReady = host.loja.iniciar({
+    semConvite,
+    aoEquipar: (skin) => {
+      currentChar = skin.character;
+      currentTeam = ladoValido(CHARACTERS.find((c) => c.id === currentChar), currentTeam);
+      currentFaction = currentTeam;
+      if (!cenario) {
+        localStorage.setItem('csbr-home-character', currentChar);
+        localStorage.setItem('csbr-home-side', currentTeam);
+      }
+      syncHomeCharacter();
+      if (!cenario) hubNavigate({ personagem: currentChar }, true);
+    },
+    aoMudar: refreshMenuEquipment,
+  });
+  host.passe.iniciar({ semConsulta: testMode, aoMudar: refreshMenuEquipment });
   if (directRoute) document.getElementById('boot-splash')?.remove();
-  const abrirVitrine=()=>{if(!tretaVitrine()?.length)return;document.removeEventListener('cs-treta-state',abrirVitrine);void import('./treta-vitrine.js').then(m=>m.iniciarVitrine()).catch(()=>{});};
-  document.addEventListener('cs-treta-state',abrirVitrine);
   if (cenario) {
     startGame(cenario.team, cenario.character);
   } else if (inspectionScreen) {
