@@ -1,0 +1,34 @@
+<!-- SPLASH DE BOOT: cobre o load inicial (nada de cena parcial/"minecraft" visível) e
+     destrava o áudio COM SOM no 1º gesto (política de autoplay do browser exige gesto;
+     a splash transforma essa exigência em ritual de entrada). O menu carrega por baixo
+     e já aparece pronto quando a splash sai. -->
+<div id="boot-splash" style="position:fixed;inset:0;z-index:200;background-color:#141216">
+  <div class="splash-frame">
+    <canvas id="splash-logo" width="900" height="360"></canvas>
+    <div class="splash-sub">ARENA DE SNIPER · TIME E × TIME B</div>
+    <div id="splash-character-stage" aria-hidden="true">
+      <canvas id="load-character-3d"></canvas>
+    </div>
+    <div class="splash-bar"><div id="boot-bar-fill"></div></div>
+    <div class="splash-status"><span id="boot-status">CARREGANDO ARENA…</span><span id="boot-pct">0%</span></div>
+    <div id="splash-enter" class="hidden">CLIQUE OU PRESSIONE QUALQUER TECLA</div>
+  </div>
+  <div class="splash-ver" id="splash-ver"></div>
+  <div class="tp-splash">
+    <div class="tp-splash__centro">
+      <div class="tp-splash__progresso">
+        <div class="tp-splash__topo"><span class="tp-splash__status" id="tp-splash-status">CARREGANDO ARENA…</span><span class="tp-num" id="tp-splash-pct">0%</span></div>
+        <div class="tp-splash__barra"><i></i></div>
+        <ul class="tp-splash__etapas">
+          <li data-etapa="lobby"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l5 5L20 6"></path></svg><i class="tp-gira" aria-hidden="true"></i>LOBBY</li>
+          <li data-etapa="personagem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l5 5L20 6"></path></svg><i class="tp-gira" aria-hidden="true"></i>SEU PERSONAGEM<small>em segundo plano</small></li>
+          <li data-etapa="audio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l5 5L20 6"></path></svg><i class="tp-gira" aria-hidden="true"></i>ÁUDIO<small>em segundo plano</small></li>
+        </ul>
+      </div>
+      <button id="tp-splash-jogar" class="tp-btn tp-btn--primario" type="button" disabled><span class="tp-ital">JOGAR</span><kbd>ENTER</kbd></button>
+      <p class="tp-splash__convidado" id="tp-splash-convidado" data-vazio>Você entra como <b>convidado</b></p>
+    </div>
+    <div class="tp-splash__dica"><b>DICA</b><span>Pressione I para girar a arma de lado e ver a skin inteira.</span></div>
+    <div class="tp-splash__canto"><button id="tp-splash-som" type="button" data-splash-fica data-vazio aria-pressed="true" aria-label="Desligar música do menu" title="Desligar música do menu"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="speaker-body" d="M3 9v6h4l5 4V5L7 9H3Z"></path><path class="speaker-wave" d="M16 9a4 4 0 0 1 0 6m2-9a8 8 0 0 1 0 12"></path><path class="speaker-off" d="m16 9 5 6m0-6-5 6"></path></svg></button><span class="tp-num" id="tp-splash-ver" data-vazio>v0</span></div>
+  </div>
+</div>

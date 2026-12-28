@@ -38,7 +38,7 @@ const PECAS = [...readFileSync(new URL(TELA), 'utf8').matchAll(/^import .* from 
 const MUTANTES = {
   'sem-momento': ['GP1', 'game.js', '  _updateCrosshairParallax() {}\n', ''],
   'regra-puxa-tela': ['GP2', 'game.js', "import * as THREE from 'three';\n", "import * as THREE from 'three';\nimport './corpo-3p.js';\n"],
-  'main-sem-tela': ['GP4', 'main.js', "import { Game } from './partida-na-tela.js';", "import { Game } from './game.js';"],
+  'main-sem-tela': ['GP4', 'main.js', "import('./partida-na-tela.js')", "import('./game.js')"],
   'regra-desenha-anel': ['GP5', 'game.js', '  _desenhaRota() {}\n', '  _desenhaRota(vida) { const g = new THREE.Group(); g.userData.until = this.time + vida; this.scene.add(g); }\n'],
   'anel-eterno': ['GP5', 'efeitos.js', '    this._tickRoutePings();\n', ''],
   'peca-decide': ['GP3', 'corpo-3p.js', '  _updateCrosshairParallax() {\n', '  _updateCrosshairParallax() {\n    this.player.hp -= 0.001;\n'],

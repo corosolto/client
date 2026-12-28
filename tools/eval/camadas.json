@@ -73,6 +73,7 @@
         "collider_grid.js",
         "compra-partida.js",
         "economia-partida.js",
+        "escolhas-da-partida.js",
         "flashbang.js",
         "game.js",
         "granadas.js",

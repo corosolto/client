@@ -404,7 +404,8 @@ test('the app landing keeps the scenario the game will read', async () => {
 test('the scenario hint replaces the legacy shortcut bar, which announces M', async () => {
   const { readFile } = await import('node:fs/promises');
   const main = await readFile(new URL('../public/js/main.js', import.meta.url), 'utf8');
-  const astro = await readFile(new URL('../src/pages/index.astro', import.meta.url), 'utf8');
+  const { paginaDoJogo } = await import('../tools/eval/lib/pagina-do-jogo.mjs');
+  const astro = paginaDoJogo();
   assert.match(astro, /<div id="hud-shortcuts">[^\n]*M TROCAR DE TIME/);
   assert.match(main, /document\.getElementById\('cenario-dica'\)\?\.remove\(\);\n(?:[^\n]*\n){2}  const atalhos = document\.getElementById\('hud-shortcuts'\);\n  if \(atalhos\) atalhos\.style\.display = game\.cenario \? 'none' : '';\n  if \(game\.cenario\) \{/);
 });
