@@ -35,10 +35,11 @@ const MUTANTES = {
   'ilegivel-pula': ['MD2', 'mutantes-do-diff.mjs', '  return null;\n}\n\n/* Um passo só', '  return new Set();\n}\n\n/* Um passo só'],
   'ignora-a-lista': ['MD2', 'runner.mjs', '!comMutantes.has(p) && ', ''],
   'lista-vaza': ['MD2', 'runner.mjs', 'delete process.env.MUTANTES_DO_DIFF;', ''],
-  'roda-sem-lista': ['MD2', 'mutantes-do-diff.mjs', 'lista && !lista.has(passo) ? semMutantes(script) : null', 'null'],
-  'lista-na-main': ['MD3', 'ci.yml', "if: github.event_name == 'pull_request' && github.base_ref == 'staging'", "if: github.event_name == 'pull_request'"],
-  'falha-calada': ['MD3', 'ci.yml', '|| { rm -f "$lista"; ', '|| { '],
+  'roda-sem-lista': ['MD2', 'mutantes-do-diff.mjs', 'lista && !lista.has(passo) ? comandoCurto(scripts, passo) : null', 'null'],
+  'lista-na-main': ['MD3', 'ci.yml', "if: github.event_name == 'pull_request' && github.base_ref == 'staging'\n        run: |", "if: github.event_name == 'pull_request'\n        run: |"],
+  'falha-calada': ['MD3', 'ci.yml', '|| { rm -f "$lista"; echo \'::warning::', '|| { echo \'::warning::'],
   'armas-na-main': ['MD3', 'portao-browser.yml', "if: github.event_name == 'pull_request' && github.base_ref == 'staging'", "if: github.event_name == 'pull_request'"],
+  'perde-pre-e-post': ['MD2', 'mutantes-do-diff.mjs', 'scripts[`pre${passo}`] || scripts[`post${passo}`] ? null : ', ''],
   'armas-sem-lista': ['MD3', 'portao-browser.yml', '&& echo "MUTANTES_DO_DIFF=$lista" >> "$GITHUB_ENV" ', ''],
 };
 
@@ -62,7 +63,7 @@ const cobra = (id, ok, texto) => { if (!ok) falhas.push(id); if (!ok || !nome) c
 try {
   mkdirSync(path.join(tmp, 'lib'));
   for (const arquivo of ['mutantes-do-diff.mjs', 'runner.mjs']) writeFileSync(path.join(tmp, arquivo), fonte(arquivo, path.join(AQUI, arquivo)));
-  for (const arquivo of ['suites.mjs', 'sonda-filho.mjs', 'lib/node-minimo.mjs', 'lib/duration-shards.mjs']) symlinkSync(path.join(AQUI, arquivo), path.join(tmp, arquivo));
+  for (const arquivo of ['suites.mjs', 'fora-do-diff.mjs', 'sonda-filho.mjs', 'lib/node-minimo.mjs', 'lib/duration-shards.mjs']) symlinkSync(path.join(AQUI, arquivo), path.join(tmp, arquivo));
   const { passosComMutantes, semMutantes, fecho, leitor } = await import(pathToFileURL(path.join(tmp, 'mutantes-do-diff.mjs')));
 
   const { scripts } = JSON.parse(readFileSync('package.json', 'utf8'));
@@ -99,8 +100,9 @@ try {
   const caixa = path.join(tmp, 'caixa');
   mkdirSync(caixa);
   writeFileSync(path.join(caixa, 'regua.mjs'), `import { appendFileSync } from 'node:fs'; appendFileSync('rastro', (process.argv[2] ?? 'regua') + (process.env.MUTANTES_DO_DIFF ? '+lista' : '')); process.exit(process.env.REPROVA && !process.argv[2] ? 1 : 0);`);
-  writeFileSync(path.join(caixa, 'package.json'), JSON.stringify({ scripts: { a: 'node regua.mjs && node regua.mjs --mutante=x', soMutante: 'node regua.mjs --mutantes' } }));
+  writeFileSync(path.join(caixa, 'package.json'), JSON.stringify({ scripts: { a: 'node regua.mjs && node regua.mjs --mutante=x', soMutante: 'node regua.mjs --mutantes', c: 'node regua.mjs && node regua.mjs --mutante=x', prec: 'exit 19' } }));
   writeFileSync(path.join(caixa, 'boa.json'), '{"comMutantes":[]}');
+  writeFileSync(path.join(caixa, 'lotes.json'), '{"completo":false,"fora":[]}');
   const roda = (passo, lista, env = {}, comando = [path.join(tmp, 'runner.mjs'), passo]) => {
     writeFileSync(path.join(caixa, 'rastro'), '');
     if (typeof lista === 'string') writeFileSync(path.join(caixa, 'lista.json'), lista);
@@ -116,6 +118,8 @@ try {
     ['sem lista', roda('a'), 'regua--mutante=x 0'],
     ['lista ilegível', roda('a', '{'), 'regua--mutante=x 0'],
     ['passo que é só mutante', roda('soMutante', '{"comMutantes":[]}'), '--mutantes 0'],
+    ['com pre que reprova e as duas listas', roda('c', '{"comMutantes":[]}', { LOTES_DO_DIFF: path.join(caixa, 'lotes.json') }), ' 1'],
+    ['--roda com pre que reprova', roda('c', '{"comMutantes":[]}', {}, [path.join(tmp, 'mutantes-do-diff.mjs'), '--roda', 'c']), ' 19'],
     ['--roda fora da lista', sozinho('{"comMutantes":[]}'), 'regua 0'],
     ['--roda fora da lista, com a régua vermelha', sozinho('{"comMutantes":[]}', { REPROVA: '1' }), 'regua 1'],
     ['--roda na lista', sozinho('{"comMutantes":["a"]}'), 'regua--mutante=x 0'],

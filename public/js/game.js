@@ -715,7 +715,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
   BOT_FAIR, BOT_MOVE2, BOT_CROWD, BOT_SENTIDOS, GUNFEEL, BLOOD, REGEN, REGEN_DELAY, REGEN_RATE,
   HS_MUL, BALL_CLASS, sorteiaRegra, avisa, coneDoDisparo, poseCharacter,
 }), { MOVE2, MANTLE }), { FLASH_ON, NADE_ESTOQUE, NODE_RUNTIME, QS, avisa, skyRadiance, GLTFLoader }), { BLOOD, GUNFEEL, PUNCH }) {
-  constructor({ renderer, textures, sfx, montaHud = null, camera3p = null, miraLente = null, settings, cenario = null, playerCharId, playerSkinId = null, playerEyewearId = null, playerGloveId = null, playerWeaponSkins = {}, playerKnifeSkinId = null, playerTeam, playerFaction, enemyFaction, nickname, mapId, ctf, arena = false, roundsMax, testMode = false, mobile = false, matchRoster = null, matchWeapons = null, onQuit, onMatchEnd, onTrainingFrames, recordTraining = false, dedicated = false, mpFactory = null, net = null, economia = false, sorteio = null , aoEvento = null}) {
+  constructor({ renderer, textures, sfx, montaHud = null, camera3p = null, miraLente = null, settings, cenario = null, playerCharId, playerSkinId = null, playerEyewearId = null, playerGloveId = null, playerWeaponSkins = {}, playerKnifeSkinId = null, playerTeam, playerFaction, enemyFaction, nickname, mapId, ctf, arena = false, roundsMax, testMode = false, mobile = false, matchRoster = null, matchWeapons = null, onQuit, onMatchEnd, onTrainingFrames, recordTraining = false, dedicated = false, mpFactory = null, net = null, economia = false, sorteio = null , aoEvento = null, economiaDedicada = false, mundoPronto = null}) {
     super();
     this._sorteio = sorteio;
     this._aoEvento = aoEvento;
@@ -766,12 +766,16 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     this.scene.add(this.camera);
     this._mapId = resolveMapId(mapId);
     grafiteNoDedicado(dedicated);   // antes do build: a passada roda dentro dele
-    this.world = MAPS[this._mapId].build(this.scene, textures);
+    // `mundoPronto` é o que o `build` deste mapa devolveu numa partida anterior: o servidor não paga o build de novo.
+    this.world = mundoPronto || MAPS[this._mapId].build(this.scene, textures);
+    if (mundoPronto) this.scene.add(mundoPronto.root);
     this.sfx.setGameMode?.(this.world.mode);
     this._buildEnv();   // IBL: env map de gradiente dusk -> materiais PBR (Standard) ganham ambiente/reflexo
     this.flashTex = textures.flash;
     // TRETA$ substitui o arsenal; contraprovas em docs/visual-consistency/PICKUPS-FLASH.md.
     this.dedicated = !!dedicated;
+    // Quem abre a sala cria, paga e guarda `ent._carteira`; aqui ela só diz quem comprou o que tem.
+    this.economiaDedicada = this.dedicated && !!economiaDedicada;
     // o cenário fixa a loja ligada: o `?economia=0` do link não a desliga
     this._ecoLigada = !!economia && economiaLigada({ busca: cenario ? '' : location.search, online: this.online, dedicado: this.dedicated, meta: net?.meta || null, wpnMode: this._wpnMode(), mapa: this._mapId });
     // TRETA$ substitui o arsenal; ARMAS GRÁTIS NO CHÃO só no modo Javaporcos (economia
@@ -2869,7 +2873,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     }
     if (this._fimDaPartida())
       this.stateUntil = this.time + (objectiveResult?.duration || 4.5); // then match end
-    avisa(this, 'rodada-fim', { rodada: this.roundNum, vencedor: winner });
+    avisa(this, 'rodada-fim', { rodada: this.roundNum, vencedor: winner, origem: 'tempo' });
   }
   _roundWinnerVoice(team) {
     const characterId = team === this.playerTeam
@@ -2997,7 +3001,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
            aqui e o defeito só aparece na máquina do dono. Sem o arquivo não dá pra medir
            nem consertar, e mexer em rig de personagem é de outro agente nesta rodada.
        Kill-switch: ?dolly=1 devolve o mascote ao placar sem recompilar nada. */
-    if (QS.get('dolly') !== '1') return null;
+    if (this.dedicated || QS.get('dolly') !== '1') return null;
     if (this._dolly) return this._dolly;
     const canvas = document.createElement('canvas');
     canvas.id = 'dollynho-dance';
@@ -3954,9 +3958,8 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
   // `fracCabeca`: rajada de chumbo somada (bot) passa cabeça e corpo cada um pela sua regra (AR14).
   _entidadeEscolta(ent) { return ent === this.objective?.vip || Boolean(ent?._flavioPapel); }
   _aplicaArmadura(ent, dmg, weap, head, fracCabeca = null) {
-    if (!ARMADURA || !(ent.armor > 0)) return dmg;
-    if (this.online && !(this.dedicated && this._entidadeEscolta(ent))) return dmg;
-    if (ARMADURA_CHUMBO && fracCabeca > 0 && fracCabeca < 1) {
+    if (!(ent.armor > 0) || !(this.economiaDedicada || this._armaduraLigada(ent))) return dmg;
+    if ((this.economiaDedicada || ARMADURA_CHUMBO) && fracCabeca > 0 && fracCabeca < 1) {
       const cab = this._aplicaArmadura(ent, dmg * fracCabeca, weap, true);
       return cab + this._aplicaArmadura(ent, dmg * (1 - fracCabeca), weap, false);
     }
@@ -3966,6 +3969,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
   }
   _armaduraLigada(ent) { return ARMADURA && (!this.online || (this.dedicated && this._entidadeEscolta(ent))); }
   _equiparArmadura(ent) {
+    if (this.economiaDedicada && ent._carteira) return;   // o comprado só se perde morrendo
     const d = this._armaduraLigada(ent) ? ARMADURA_DEBUG : null;
     // com loja o colete é comprado e só se perde morrendo (CompraPartida.aoAbate)
     if (!d && this._compra && this._armaduraLigada(ent)) return;
@@ -4064,8 +4068,8 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     if (this.arena) this._checkArenaWin();
     // Drop tem prazo e teto porque a versão sem eles foi retirada por virar lixo de mapa;
     // faca não dropa (todo mundo nasce com uma). Histórico e números: tools/eval/drop-check.mjs.
-    // com loja, quem morre larga a primária comprada (CS); `_economiaPartida` = nó dedicado.
-    const largar = (this._compra || this._economiaPartida) && ent.primary ? ent.primary : ent.weapon;
+    // com loja, quem morre larga a primária comprada (CS); `_economiaPartida` = nó dedicado antigo.
+    const largar = (this._compra || this.economiaDedicada || this._economiaPartida) && ent.primary ? ent.primary : ent.weapon;
     if (largar && largar !== 'knife' && this._pickupAllowed(largar)) {
       this._dropWeapon(ent.pos.x, ent.pos.z, largar, false, 0.01, this.time + DROP_TTL);
     }
@@ -4715,7 +4719,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     // dominação é vitória INSTANTÂNEA da rodada, mas continua sendo uma RODADA: se ela foi
     // a 3ª vitória (ou a 5ª rodada), a pausa estica pra tela de fim, igual ao _endRound.
     if (this._fimDaPartida()) this.stateUntil = this.time + 4.5;
-    avisa(this, 'rodada-fim', { rodada: this.roundNum, vencedor: team });
+    avisa(this, 'rodada-fim', { rodada: this.roundNum, vencedor: team, origem: 'dominacao' });
   }
 
   // Fora do Captura a faixa some e é limpa: a da partida anterior ficava na tela.

@@ -17,6 +17,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Game, initTextures, renderer, sfx, PCHAR, seedRandom } from './harness.mjs';
+import { paginaDoJogo } from './lib/pagina-do-jogo.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const RAIZ = path.resolve(HERE, '../..');
@@ -25,7 +26,7 @@ const MUTAR = (process.argv.slice(2).find((a) => a.startsWith('--mutar=')) || ''
 let ok = 0, falhas = 0;
 const cobra = (c, m) => { if (c) { ok++; console.log(`  ok   ${m}`); } else { falhas++; console.log(`  FALHA ${m}`); } };
 
-let html = fs.readFileSync(path.join(RAIZ, 'src/pages/index.astro'), 'utf8');
+let html = paginaDoJogo();
 const main = fs.readFileSync(path.join(RAIZ, 'public/js/main.js'), 'utf8');
 const gameSrc = fs.readFileSync(path.join(RAIZ, 'public/js/game.js'), 'utf8');
 

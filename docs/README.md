@@ -40,6 +40,7 @@ docs/
   chat-de-sala.md         contrato v1 do chat de sala: identidade, limites, abuso (#686)
   onboarding.md           setup mínimo pra contribuir
   quality-gates.md        labels, merge policy e crash triage (o processo do PR)
+  pacote-do-jogo.md       jogo.json, jogo.lock.json e catalogo.json: a entrega fixada por commit
   csbrasil-bot.md         o bot de issues/PRs do repositório
   adr/                    decisões congeladas: contexto, decisão, consequências (índice no README)
   audio/proveniencia.json ledger de procedência dos assets de áudio (lido pelo gate)

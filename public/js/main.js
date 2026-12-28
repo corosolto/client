@@ -138,7 +138,6 @@ function clearTelemetryGameContext() {
 import { applyNoPostTone, ajustaPos } from './bloom.js';
 import { criaRenderer, avisaSemWebgl, avisaSoftware } from './glcontext.js';
 import { EscadaAdaptativa, DEGRAUS, LimitadorCadencia, PERFIL_MOBILE, dprDoDegrau, perfilInicial, tetoTextura } from './qualidade-adaptativa.js';
-import { criaHdDaPartida } from './hd-partida.js';
 import { definirSombraDegrau, definirCorteVegetacao, aplicaSombraSol, aplicaSombraPalco } from './mapquality.js';
 const container = document.getElementById('game-container');
 const SAFE_MODE = new URLSearchParams(location.search).get('safe') === '1';
@@ -4549,10 +4548,50 @@ const escada = new EscadaAdaptativa({
   cadenciaFixa: POINTER_COARSE,   // o `loop` segura o toque em `fpsJogo`
 });
 const dprBase = MOBILE_AUTO ? 1 : renderer.getPixelRatio();
-const hdPartida = criaHdDaPartida({
-  renderer, escada, compat: COMPAT_MODE, contido: WEAK_HW || POINTER_COARSE,
-  hdQ: new URLSearchParams(location.search).get('hd'),
-});
+const hdQ = params.get('hd');
+const tetoHdMs = 4000;
+let cargaHd = null;
+let controleHd = null;
+const hdPartida = {
+  carrega(partida, vivo) {
+    if (partida._mapId !== 'velho_oeste' && partida._mapId !== 'corrego') return;
+    if (hdQ !== '1') return;
+    const prazo = performance.now() + tetoHdMs;
+    const carga = { prazo, modulo: null };
+    cargaHd = carga;
+    carga.modulo = import('./hd-partida.js').then(({ criaHdDaPartida }) => {
+      if (cargaHd !== carga || !vivo() || performance.now() >= prazo) return;
+      controleHd = criaHdDaPartida({
+        renderer, escada, compat: COMPAT_MODE, contido: WEAK_HW || POINTER_COARSE, hdQ,
+      });
+      controleHd.carrega(partida, vivo);
+    }).catch((erro) => {
+      if (cargaHd === carga && vivo()) console.warn('[kit-hd] módulo indisponível', erro);
+    });
+  },
+  async pronto() {
+    const carga = cargaHd;
+    if (!carga) return;
+    let timer;
+    try {
+      await Promise.race([
+        carga.modulo,
+        new Promise((resolve) => { timer = setTimeout(resolve, Math.max(0, carga.prazo - performance.now())); }),
+      ]);
+    } finally { clearTimeout(timer); }
+    if (cargaHd === carga) await controleHd?.pronto(Math.max(0, carga.prazo - performance.now()));
+  },
+  descarta() {
+    cargaHd = null;
+    controleHd?.descarta();
+    controleHd = null;
+  },
+  get segura() { return controleHd?.segura ?? false; },
+  libera() { controleHd?.libera(); },
+  ajusta() { controleHd?.ajusta(); },
+  iniciaQuadro() { controleHd?.iniciaQuadro(); },
+  terminaQuadro() { controleHd?.terminaQuadro(); },
+};
 function aplicaDegrau(i) {
   const d = DEGRAUS[i];
   renderer.setPixelRatio(dprDoDegrau(i, { toque: MOBILE_AUTO, tela: devicePixelRatio, base: dprBase }));   // o composer acompanha (bloom.js, cp._dpr)
