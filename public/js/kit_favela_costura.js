@@ -24,7 +24,7 @@ export function costuraDoKit({ planta, gasto = 1, chuva = 1, trinca = 1, grade =
   const trecho = /* glsl */`${FACE}
 { float kfMateria = floor(vKfC.w + 0.5); diffuseColor.rgb = vColor; kfTom = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)) / ${f(CHEIO)};
   /* Laje e forro de uma face só: a mancha larga do kit, feita para parede, viraria camuflagem. */
-  if (kfDeitada && kfMateria < 6.5) kf.larga = mix(vec4(0.5), kf.larga, vKfW.y < 0.0 ? 0.25 : 0.5);
+  if (kfDeitada && kfMateria < 6.5) kf.larga = mix(vec4(0.5, 0.4, 0.5, 0.5), kf.larga, 0.25);
   if (kfMateria > 16.5) ${OBJETO.roda}
   else if (kfMateria > 11.5) {
     if (kfMateria < 12.5) ${OBJETO.lata}
