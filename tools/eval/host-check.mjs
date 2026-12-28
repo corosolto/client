@@ -16,7 +16,7 @@
      registrar-indefinido | registrar-local | partida-sem-token | foto-sem-token | conta-vazia-no-fim | loja-vazia-no-fim | ranking-esquecido |
      ranking-na-abertura | escolha-na-abertura | ranking-pelo-site | ranking-pela-raiz | ranking-embutido | ranking-sem-espera | ranking-falha-muda | loja-esquecida | secao-esquecida | aceita-tudo |
      aceita-herdado | aceita-indefinido | instala-pela-metade | oferece-tudo | oferece-nada | parte-inventada |
-     parte-esquecida | id-reusado |
+     parte-esquecida | hasown-na-secao | hasown-no-metodo | id-reusado |
      um `sem-…` por sinal da partida. Sem argumento roda a régua e todos eles. */
 import { readFileSync, readdirSync } from 'node:fs';
 import { execFile } from 'node:child_process';
@@ -79,9 +79,11 @@ const MUTANTES = {
   'oferece-nada': ['host', '    oferecidas.add(qual);\n', ''],
   'parte-inventada': ['menu', 'doSite.placar.montar();', 'doSite.placar.desenhar();'],
   'parte-esquecida': ['site', '        pronto: () => esperarPasse(passe),\n', ''],
-  'aceita-tudo': ['host', 'if (!Object.hasOwn(HOST_VAZIO[qual], metodo)) throw', 'if (false) throw'],
-  'aceita-herdado': ['host', 'if (!Object.hasOwn(HOST_VAZIO[qual], metodo)) throw', 'if (!(metodo in HOST_VAZIO[qual])) throw'],
+  'aceita-tudo': ['host', 'if (!Object.prototype.hasOwnProperty.call(HOST_VAZIO[qual], metodo)) throw', 'if (false) throw'],
+  'aceita-herdado': ['host', 'if (!Object.prototype.hasOwnProperty.call(HOST_VAZIO[qual], metodo)) throw', 'if (!(metodo in HOST_VAZIO[qual])) throw'],
   'aceita-indefinido': ['host', "if (typeof fn !== 'function') throw", 'if (false) throw'],
+  'hasown-na-secao': ['host', 'Object.prototype.hasOwnProperty.call(HOST_VAZIO, qual)', 'Object.hasOwn(HOST_VAZIO, qual)'],
+  'hasown-no-metodo': ['host', 'Object.prototype.hasOwnProperty.call(HOST_VAZIO[qual], metodo)', 'Object.hasOwn(HOST_VAZIO[qual], metodo)'],
   'instala-pela-metade': ['host', '    for (const [metodo, fn] of', '    host[qual] = secao({ ...HOST_VAZIO[qual], ...metodos });\n    for (const [metodo, fn] of'],
   'sem-lote-de-escolhas': ['medicao', '  escolhasDaPartida: _picks,', '  escolhasDaPartida() {},'],
   'sem-funil-inicio': ['medicao', "    _funnel('match_start', _tipoDaPartida());\n", ''],
@@ -126,7 +128,8 @@ const rankingEmNode = (texto) => import(`data:text/javascript;base64,${Buffer.fr
   .replace("import('./host-ranking-tela.js')", 'globalThis.__telaDoRanking()')).toString('base64')}`);
 const falhas = [], avisa = console.warn;
 const cobra = (id, ok, msg) => { if (!ok) falhas.push(`${id} ${msg}`); };
-const { HOST_VAZIO, host, usarHost } = await import(`data:text/javascript;base64,${Buffer.from(fontes.host).toString('base64')}`);
+const enderecoDoHost = `data:text/javascript;base64,${Buffer.from(fontes.host).toString('base64')}`;
+const { HOST_VAZIO, host, usarHost } = await import(enderecoDoHost);
 const secoes = Object.entries(HOST_VAZIO).filter(([, v]) => typeof v === 'object');
 
 for (const [nome, metodos] of secoes) for (const [metodo, fn] of Object.entries(metodos)) {
@@ -145,6 +148,19 @@ usarHost({ nome: 'teste', medicao: { marco: () => 'meu' } });
 cobra('HC1', host.nome === 'teste' && host.medicao.marco() === 'meu' && host.medicao.contou() === undefined, 'usarHost não troca só o que a plataforma preencheu');
 cobra('HC1', secoes.every(([qual]) => host.oferece(qual) === (qual === 'medicao')), 'host.oferece não diz exatamente o que a plataforma entregou');
 cobra('HC1', (() => { try { host.oferece('inventada'); return false; } catch { return true; } })(), 'host.oferece aceitou seção fora do contrato');
+
+{ // Chromium 89–92 abre o jogo sem Object.hasOwn (eval:boot B9, #718)
+  const original = Object.getOwnPropertyDescriptor(Object, 'hasOwn');
+  const erro = (f) => { try { f(); return ''; } catch (e) { return e.message; } };
+  delete Object.hasOwn;
+  try {
+    const antigo = await import(`${enderecoDoHost}#sem-hasown`);
+    const inventada = erro(() => antigo.usarHost({ nome: 'x', inventada: {} })), inventado = erro(() => antigo.usarHost({ nome: 'x', medicao: { inventado() {} } }));
+    const valida = erro(() => antigo.usarHost({ nome: 'antigo', medicao: { marco: () => 'meu' } }));
+    cobra('HC1', !valida && antigo.host.medicao.marco() === 'meu', `sem Object.hasOwn o usarHost não liga o host: ${valida}`);
+    cobra('HC1', inventada.startsWith('host: seção') && inventado.startsWith('host: medicao.inventado'), `sem Object.hasOwn a recusa não diz o que está fora do contrato: ${inventada} | ${inventado}`);
+  } finally { Object.defineProperty(Object, 'hasOwn', original); }
+}
 
 const arquivosDoJogo = ['', 'tp/'].flatMap((pasta) => readdirSync(new URL(`../../public/js/${pasta}`, import.meta.url)).filter((f) => f.endsWith('.js') && !f.startsWith('host')).map((f) => pasta + f));
 let usos = 0;
