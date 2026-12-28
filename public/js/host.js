@@ -25,7 +25,8 @@ export const HOST_VAZIO = Object.freeze({
   ranking: secao({
     ligar(jogo) {},
     partidaAberta() {},
-    async registrar({ nick, redes, saveSocials, clearSocials } = {}) { return { ok: true, nick }; },
+    /* `local`: o nick vale neste navegador, mas nenhum servidor confirmou nada. */
+    async registrar({ nick, redes, saveSocials, clearSocials } = {}) { return { ok: true, nick, local: true }; },
     async cla() { return null; },
     async enviarFoto(nick, imagem) { return null; },
     semente() { return ''; },

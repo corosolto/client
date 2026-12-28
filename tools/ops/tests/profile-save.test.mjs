@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
+import { HOST_VAZIO } from '../../../public/js/host.js';
 
 const main = readFileSync(new URL('../../../public/js/cartao-jogador.js', import.meta.url), 'utf8');
 const ranking = readFileSync(new URL('../../../public/js/host-ranking.js', import.meta.url), 'utf8');
@@ -9,7 +10,9 @@ const page = readFileSync(new URL('../../../src/pages/index.astro', import.meta.
 const start = main.indexOf("$('profile-ok').onclick = ");
 const end = main.indexOf('\n  function showRanking()', start);
 assert.ok(start > 0 && end > start, 'handler do botão de perfil encontrado');
-const handler = main.slice(start, end);
+const muta = (nome, de, para) => (process.argv.includes(`--mutante=${nome}`) ? [de, para] : ['\0', '']);
+const handler = main.slice(start, end)
+  .replace(...muta('local-confirma', 'const noServidor = !reg.local;', 'const noServidor = true;'));
 const registroInicio = ranking.indexOf('async function registrar(');
 const registro = ranking.slice(registroInicio, ranking.indexOf('\n}', registroInicio) + 2).replace(
   process.argv.includes('--mutante=sem-envio') ? "api('/api/register'" : '\0',
@@ -189,4 +192,40 @@ test('falha ao salvar mantém o perfil aberto e mostra aviso', async () => {
 
 test('a tela tem status acessível para o resultado do salvamento', () => {
   assert.ok(page.includes('id="profile-save-note" role="status"'), 'status acessível ausente');
+});
+
+/* Uma abertura da página e um clique em salvar, com o armazenamento que ficou da abertura anterior. */
+async function abreESalva(storage, { registrar } = {}) {
+  const calls = [], steps = [], elements = { 'profile-ok': { disabled: false }, 'profile-save-note': { textContent: '' } };
+  const ctx = {
+    $: id => elements[id], ui: { click() {} }, saveSettings() {}, setSetupStep: step => steps.push(step), hubNavigate() {},
+    nickEl: { value: 'TestePerfil', focus() {} }, app: { registeredNick: '' }, bloqueio: '', testMode: false,
+    getToken: () => 'test-token', getAnonId: () => 'test-uid', updateAvatarVisibility() {}, renderPlayerPlate() {},
+    api: async (path, body) => { calls.push({ path, body }); return { ok: true, nick: 'TestePerfil' }; },
+    localStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key) },
+    NICK_KEY: 'awpbr_nick', SOCIAL_NET_KEY: 'awpbr_social_net', SOCIAL_KEY: 'awpbr_social', local: registrar,
+  };
+  vm.runInNewContext(`${initBlock}\n${saveBlock}\n${registro}\nconst host = { ranking: { registrar: local || registrar } };\n${handler}`, ctx);
+  await elements['profile-ok'].onclick();
+  return { calls, steps, note: elements['profile-save-note'].textContent };
+}
+
+test('salvar sem host não apaga a remoção pendente nem a última confirmação do servidor', async () => {
+  const confirmada = '[{"net":"x","handle":"persistido"}]';
+  const storage = new Map([['awpbr_socials', '[]'], ['awpbr_socials_clear_pending', '1'], ['awpbr_socials_confirmed', confirmada]]);
+  const semHost = await abreESalva(storage, { registrar: HOST_VAZIO.ranking.registrar });
+  assert.deepEqual(semHost.steps, ['match'], semHost.note);
+  assert.equal(storage.get('awpbr_nick'), 'TestePerfil');
+  assert.equal(storage.get('awpbr_socials_clear_pending'), '1');
+  assert.equal(storage.get('awpbr_socials_confirmed'), confirmada);
+  const comSite = await abreESalva(storage);
+  assert.equal(comSite.calls[0].body.clearSocials, true);
+  assert.equal(storage.has('awpbr_socials_clear_pending'), false);
+  assert.equal(storage.get('awpbr_socials_confirmed'), '[]');
+});
+
+test('rede salva sem host não passa por confirmada', async () => {
+  const storage = new Map([['awpbr_socials', '[{"net":"x","handle":"so_aqui"}]']]);
+  await abreESalva(storage, { registrar: HOST_VAZIO.ranking.registrar });
+  assert.equal(storage.has('awpbr_socials_confirmed'), false);
 });

@@ -205,14 +205,15 @@ export function ligaCartaoDoJogador({ $, nickEl, sfx, ui, show, app, testMode, H
           note.textContent = reg?.message || 'Não foi possível salvar o perfil agora. Tente de novo.';
           return;
         }
-        // Só a resposta confirmada pode tornar um rascunho elegível para remoção
-        // remota. Um 503 seguido de recarga nunca deve criar clearSocials.
-        if (selectedSocials.length || submittedClear) {
+        // Só a resposta do servidor pode tornar um rascunho elegível para remoção
+        // remota. Um 503 ou um registro local nunca deve criar nem apagar clearSocials.
+        const noServidor = !reg.local;
+        if (noServidor && (selectedSocials.length || submittedClear)) {
           confirmedSocials = selectedSocials;
           localStorage.setItem(SOCIALS_CONFIRMED_KEY, submittedSocials);
         }
         const socialsChanged = JSON.stringify(socials.filter(s => s.handle).map(s => ({ net: s.net, handle: s.handle }))) !== submittedSocials || socialsClearRequested !== submittedClear;
-        if (socialsChanged) {
+        if (noServidor && socialsChanged) {
           // A resposta gravou o snapshot anterior. Se a edição atual ficou vazia,
           // o próximo salvamento deve substituir esse snapshot mesmo após recarga.
           socialsClearRequested = confirmedSocials.length > 0 && !socials.some(s => s.handle);
@@ -226,8 +227,10 @@ export function ligaCartaoDoJogador({ $, nickEl, sfx, ui, show, app, testMode, H
         app.registeredNick = reg.nick || nick;
         nickEl.value = app.registeredNick;
         localStorage.setItem(NICK_KEY, app.registeredNick);
-        socialsClearRequested = false;
-        localStorage.removeItem(SOCIALS_CLEAR_KEY);
+        if (noServidor) {
+          socialsClearRequested = false;
+          localStorage.removeItem(SOCIALS_CLEAR_KEY);
+        }
         updateAvatarVisibility();
         renderPlayerPlate();
         if (app.registeredNick !== nick) {
