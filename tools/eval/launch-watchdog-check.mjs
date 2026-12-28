@@ -41,6 +41,11 @@
           -> ANTIVACUIDADE da LW7: renovar não é desarmar
      LW9  entrada aceita pelo fallback da splash não cai no watchdog do boot;
           clique sem aceite continua chegando ao watchdog
+     LW10 a etapa que abre DEPOIS do teto tira a tela de falha; falha com causa e
+          lançamento abandonado continuam com ela na tela
+     LW11 arquivo que ainda baixa (pedaços chegando, nenhum terminado) renova; quando
+          os pedaços param, a falha vem no teto seguinte
+     LW12 o leitor real do Three e o do som contam cada pedaço recebido
 
    uso: node tools/eval/launch-watchdog-check.mjs [--mutante=<nome> [--espera-reprovar]]
      sovivo       predicado de partida volta a `state === 'live'` na ordem original -> LW2/LW4
@@ -49,6 +54,11 @@
      seminteracao remove a renovação por input do menu                        -> LW7
      semprevivo   o menu renova SEMPRE (rede-lenta incondicional)             -> LW8
      sementrada   entrada aceita continua até o watchdog                      -> LW9
+     telafica     a tela de falha não sai quando a etapa abre                  -> LW10
+     mascara      toda falha é tratada como teto estourado                     -> LW10
+     sempedacos   o predicado volta a olhar só arquivo terminado               -> LW11
+     threesurdo   o leitor do Three deixa de contar                            -> LW12
+     somsurdo     o som deixa de contar                                       -> LW12
 
    Em TODAS as mutações, a cláusula antivacuidade correspondente tem que continuar
    VERDE: é ela que impede "consertar" o falso positivo desligando a detecção real.
@@ -86,17 +96,18 @@ const SRC_LANC = regiao(ASTRO, 'launch-watchdog');
 const SRC_PRED = regiao(MAIN, 'launch-watchdog');
 const SRC_MENU = regiao(ASTRO, 'launch-watchdog menu');
 const SRC_ENTRY = regiao(ASTRO, 'launch-watchdog entrada');
+const SRC_PEDACOS = regiao(MAIN, 'launch-watchdog pedaços');
 
-if (!SRC_LANC || !SRC_PRED || !SRC_MENU || !SRC_ENTRY) {
-  nok('LW5', 'as quatro regiões marcadas existem nos arquivos',
-    `index.astro(lanç) ${SRC_LANC ? 'ok' : 'SEM MARCADOR'}   main.js ${SRC_PRED ? 'ok' : 'SEM MARCADOR'}   index.astro(menu) ${SRC_MENU ? 'ok' : 'SEM MARCADOR'}   index.astro(entrada) ${SRC_ENTRY ? 'ok' : 'SEM MARCADOR'}`);
+if (!SRC_LANC || !SRC_PRED || !SRC_MENU || !SRC_ENTRY || !SRC_PEDACOS) {
+  nok('LW5', 'as cinco regiões marcadas existem nos arquivos',
+    `index.astro(lanç) ${SRC_LANC ? 'ok' : 'SEM MARCADOR'}   main.js ${SRC_PRED ? 'ok' : 'SEM MARCADOR'}   index.astro(menu) ${SRC_MENU ? 'ok' : 'SEM MARCADOR'}   index.astro(entrada) ${SRC_ENTRY ? 'ok' : 'SEM MARCADOR'}   main.js(pedaços) ${SRC_PEDACOS ? 'ok' : 'SEM MARCADOR'}`);
   console.log(`\n${linhas.join('\n\n')}\n`);
   console.log('LW1–LW4 · não medidas: sem a região marcada a régua não lê o código de produção');
   console.log('\nREPROVA (launch-watchdog-check)');
   process.exit(1);
 }
-ok('LW5', 'as quatro regiões marcadas existem nos arquivos',
-  `index.astro(lanç) ${SRC_LANC.split('\n').length} linhas   main.js ${SRC_PRED.split('\n').length} linhas   index.astro(menu) ${SRC_MENU.split('\n').length} linhas   index.astro(entrada) ${SRC_ENTRY.split('\n').length} linhas`);
+ok('LW5', 'as cinco regiões marcadas existem nos arquivos',
+  `index.astro(lanç) ${SRC_LANC.split('\n').length} linhas   main.js ${SRC_PRED.split('\n').length} linhas   index.astro(menu) ${SRC_MENU.split('\n').length} linhas   index.astro(entrada) ${SRC_ENTRY.split('\n').length} linhas   main.js(pedaços) ${SRC_PEDACOS.split('\n').length} linhas`);
 
 /* LW9 — só o gesto que o handler capture pode aceitar agora escapa do watchdog. O estado
    armado não mascara clique antes do failsafe, e a intenção pendente não mascara um
@@ -134,7 +145,9 @@ function banco({ oculta = false, predicado = SRC_PRED, mutante = MUT } = {}) {
   const timers = new Map();
   const falhasVistas = [];
   const jogo = { state: 'boot', time: 0 };
-  const estado = { oculto: oculta, lstat: { loaded: 0 }, ouvintes: [], elementos: {}, dataset: {} };
+  const estado = { oculto: oculta, lstat: { loaded: 0, pedacos: 0 }, ouvintes: [], elementos: {}, dataset: {} };
+  const classes = new Set(['hidden']);
+  estado.elementos['launch-error'] = { classList: { add: (c) => classes.add(c), remove: (c) => classes.delete(c), contains: (c) => classes.has(c) } };
 
   const sandbox = {
     console: { log() {}, warn() {}, error() {} },
@@ -152,7 +165,7 @@ function banco({ oculta = false, predicado = SRC_PRED, mutante = MUT } = {}) {
     },
     /* stubs do coletor: o que a régua mede é SE o fail acontece, não o que ele envia */
     reporta(kind, msg, source) { falhasVistas.push({ kind, msg, source }); return { fp: 'x', corpo: '{}' }; },
-    mostraFalha() {},
+    mostraFalha() { classes.delete('hidden'); },
     consoleErroNativo: null,
     relatorioFalha: null,
     migalha() {},
@@ -163,6 +176,12 @@ function banco({ oculta = false, predicado = SRC_PRED, mutante = MUT } = {}) {
 
   const ctx = vm.createContext(sandbox);
   let fonteLanc = SRC_LANC;
+  const troca = (fonte, de, para) => {
+    if (fonte.split(de).length !== 2) { console.error(`mutante ${mutante} não aplicou`); process.exit(2); }
+    return fonte.replace(de, para);
+  };
+  if (mutante === 'telafica') fonteLanc = troca(fonteLanc, "if (tela) tela.classList.add('hidden');", '');
+  if (mutante === 'mascara') fonteLanc = troca(fonteLanc, "source === 'launch-watchdog' ? etapa : null", 'etapa');
   if (mutante === 'semoculto') {
     /* MUTANTE: devolve o defeito (1) — o tique deixa de perguntar pela aba oculta. */
     fonteLanc = fonteLanc.replace(/if \(self\.ocultou[^\n]*\n/, '\n');
@@ -190,6 +209,7 @@ function banco({ oculta = false, predicado = SRC_PRED, mutante = MUT } = {}) {
   vm.runInContext(fonteMenu, ctx);
 
   let fontePred = predicado;
+  if (mutante === 'sempedacos') fontePred = troca(fontePred, 'const chegou = _lstat.loaded + _lstat.pedacos;', 'const chegou = _lstat.loaded;');
   if (mutante === 'sovivo') {
     /* MUTANTE: devolve o defeito (2) TAL E QUAL ele era em alpha.250 — tira a prova de
        quadro e devolve a vivacidade no fim, NA ORDEM ORIGINAL. Mutante que reordena não é
@@ -234,6 +254,10 @@ function banco({ oculta = false, predicado = SRC_PRED, mutante = MUT } = {}) {
     quadro(dt = 0.016) { jogo.time += dt; },
     estadoDoJogo(s) { jogo.state = s; },
     carrega(n) { estado.lstat.loaded += n; },
+    recebe(n = 1) { estado.lstat.pedacos += n; },
+    falhaDeVerdade() { sandbox.__gameLaunch.fail(new Error('peça quebrada'), 'main.js:startGame'); },
+    pronta(abriu) { sandbox.__gameLaunch.ready('partida', abriu); },
+    telaDeFalha: () => !classes.has('hidden'),
     avanca: corre,
     falhas: falhasVistas,
     ativo: () => sandbox.__gameLaunch.ativo,
@@ -358,13 +382,63 @@ function banco({ oculta = false, predicado = SRC_PRED, mutante = MUT } = {}) {
   else nok('LW8', 'no hub, menu parado sem input ainda falha (antivacuidade da LW7)', `${d}   esperado 1 com "tempo limite ao abrir menu"`);
 }
 
+/* LW10 — a partida abriu aos 142 s com a tela de falha por cima (27/12). */
+{
+  const abre = (antes, abriu) => { const b = banco(); b.arma(); b.estadoDoJogo(null); antes(b); const acesa = b.telaDeFalha(); b.pronta(abriu); return [acesa, b.telaDeFalha()]; };
+  const tarde = abre((b) => b.avanca(61_000), true);
+  const quebrada = abre((b) => b.falhaDeVerdade(), true);
+  const abandonada = abre((b) => b.avanca(61_000), false);
+  const depois = abre((b) => { b.avanca(61_000); b.falhaDeVerdade(); }, true);
+  const d = `[na falha, depois do ready] abriu tarde ${tarde}   falha com causa ${quebrada}   abandonada ${abandonada}   teto e depois causa ${depois}`;
+  const certa = String([tarde, quebrada, abandonada, depois]) === 'true,false,true,true,true,true,true,true';
+  (certa ? ok : nok)('LW10', 'a tela de falha sai quando a partida abre tarde, e só nesse caso', d);
+}
+
+/* LW11 — um GLB grande a 48 KB/s passa do teto sem terminar nada. */
+{
+  const b = banco();
+  b.arma(); b.estadoDoJogo(null);
+  for (let s = 0; s < 180; s += 5) { b.recebe(); b.avanca(5_000); }
+  const baixando = b.falhas.length;
+  b.avanca(121_000);
+  const d = `180 s recebendo pedaços, nenhum arquivo terminado: falhas ${baixando}   mais 121 s sem nada: falhas ${b.falhas.length}`;
+  (baixando === 0 && b.falhas.length === 1 ? ok : nok)('LW11', 'arquivo que ainda baixa renova, e download parado falha', d);
+}
+
+/* LW12 — a contagem é feita pelo FileLoader vendorizado e pela classe Sfx de verdade, com o corpo aberto. */
+{
+  const THREE = await import('../../public/vendor/three.module.js');
+  globalThis.location ||= { search: '' };
+  const { Sfx } = await import('../../public/js/audio.js');
+  globalThis.ProgressEvent ||= class { constructor(tipo, dados) { Object.assign(this, dados, { type: tipo }); } };
+  const lstat = { loaded: 0, pedacos: 0 }, sfx = Object.create(Sfx.prototype);
+  const fonte = MUT === 'threesurdo' ? SRC_PEDACOS.replace('_lstat.pedacos++; anda', 'anda') : MUT === 'somsurdo' ? SRC_PEDACOS.replace(/sfx\.aoReceber = .*/, '') : SRC_PEDACOS;
+  if (['threesurdo', 'somsurdo'].includes(MUT) && fonte === SRC_PEDACOS) { console.error(`mutante ${MUT} não aplicou`); process.exit(2); }
+  const original = THREE.FileLoader.prototype.load, fetchAntes = globalThis.fetch;
+  new Function('THREE', '_lstat', 'sfx', fonte)(THREE, lstat, sfx);
+  const corpo = () => { let fila; const fluxo = new ReadableStream({ start(c) { fila = c; } }); return { fluxo, manda: async (n) => { fila.enqueue(new Uint8Array(n)); await new Promise((r) => setTimeout(r, 15)); }, fecha: () => fila.close() }; };
+  let glb, som, aberto, chamou = 0, bytes = 0, bytesSom = 0;
+  try {
+    glb = corpo(); globalThis.fetch = async () => new Response(glb.fluxo);
+    const pronto = new Promise((r, x) => new THREE.FileLoader().setResponseType('arraybuffer').load('http://x/a.glb', r, () => { chamou += 1; }, x));
+    await glb.manda(10); await glb.manda(20); aberto = lstat.pedacos;
+    glb.fecha(); bytes = (await pronto).byteLength;
+    som = corpo(); const antes = lstat.pedacos, lido = sfx._corpo(new Response(som.fluxo));
+    await som.manda(30); aberto = [aberto, lstat.pedacos - antes];
+    som.fecha(); bytesSom = (await lido).byteLength;
+  } finally { THREE.FileLoader.prototype.load = original; globalThis.fetch = fetchAntes; }
+  const usa = /decodeAudioData\(await this\._corpo\(res\)\)/.test(fs.readFileSync(path.join(RAIZ, 'public/js/audio.js'), 'utf8'));
+  const d = `com o corpo aberto: GLB ${aberto[0]} pedaços, som ${aberto[1]}   quem chamou recebeu ${chamou}   bytes ${bytes}/30 e ${bytesSom}/30   tiro usa o leitor ${usa}`;
+  (aberto[0] === 2 && aberto[1] === 1 && chamou === 2 && bytes === 30 && bytesSom === 30 && usa ? ok : nok)('LW12', 'cada pedaço recebido conta antes de o arquivo terminar', d);
+}
+
 console.log(`\n${linhas.join('\n\n')}\n`);
 if (MUT) console.log(`mutante aplicado: --mutante=${MUT}\n`);
 console.log(falhas.length === 0
-  ? 'PASSA (launch-watchdog-check) — 9/9 cláusulas'
+  ? 'PASSA (launch-watchdog-check) — 12/12 cláusulas'
   : `REPROVA (launch-watchdog-check) — ${falhas.join(', ')}`);
 if (ESPERA) {
-  const alvo = MUT === 'sementrada' ? 'LW9' : '';
+  const alvo = { sementrada: 'LW9', telafica: 'LW10', mascara: 'LW10', sempedacos: 'LW11', threesurdo: 'LW12', somsurdo: 'LW12' }[MUT] || '';
   const mordeu = alvo && falhas.length === 1 && falhas[0] === alvo;
   console.log(`${mordeu ? 'MORDE' : 'CEGO '} ${alvo || 'mutante sem alvo'} (${MUT || 'ausente'})`);
   process.exit(mordeu ? 0 : 1);

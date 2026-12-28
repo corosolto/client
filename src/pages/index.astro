@@ -411,7 +411,7 @@ window.__GEO_LANG__ = (function () {
      até o marcador de fim e roda este mesmo código num `vm` com relógio falso. Mexeu no
      laço? rode `npm run eval:launchwatchdog`: a régua lê o código novo, não uma cópia. */
   var lancamento = {
-    ativo: false, etapa: null, timer: null, ocultou: false, ultimaInteracao: 0,
+    ativo: false, etapa: null, timer: null, ocultou: false, ultimaInteracao: 0, expirou: null,
     begin: function(etapa, timeout, concluiu){
       if (this.timer) clearTimeout(this.timer);
       this.ativo = true; this.etapa = etapa;
@@ -434,13 +434,21 @@ window.__GEO_LANG__ = (function () {
         self.fail(new Error('tempo limite ao abrir ' + etapa), 'launch-watchdog');
       }, timeout || 12000);
     },
-    ready: function(etapa){
+    /* `abriu`: o teto é palpite sobre rede lenta. Se a etapa abriu depois dele, a tela de falha sai;
+       falha com causa (exceção, contexto perdido) zera `expirou` e continua na tela. */
+    ready: function(etapa, abriu){
+      if (etapa && etapa === this.expirou && abriu !== false) {
+        this.expirou = null;
+        var tela = document.getElementById('launch-error');
+        if (tela) tela.classList.add('hidden');
+      }
       if (etapa && this.etapa && etapa !== this.etapa) return;
       if (this.timer) clearTimeout(this.timer);
       this.timer = null; this.ativo = false; this.etapa = null;
     },
     fail: function(err, source){
       var etapa = this.etapa || 'a arena';
+      this.expirou = source === 'launch-watchdog' ? etapa : null;
       this.ready();
       var msg = (err && err.message) || String(err || 'falha desconhecida');
       var stack = err && err.stack;
