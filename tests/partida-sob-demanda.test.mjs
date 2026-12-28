@@ -38,11 +38,26 @@ async function rede(muda) {
   return { ...l, buscaCalada, depois, pediu };
 }
 
+// joga, com o código chegando depois, e volta ao menu; `descartes` guarda a ordem
+async function jogaESai(muda) {
+  const l = lancador(muda), jogar = l.ctx.startGame('E', 'a', 'B');
+  await espera(); l.chega(); await jogar; l.descartes.length = 0;
+  l.ctx.quitToMenu();
+  return l;
+}
+
 test('quem volta ao menu antes de o código chegar não vê a partida começar', async () => {
   const l = await voltaAoMenu();
   assert.deepEqual(l.nascidas, []);
   assert.equal(l.ctx.game, null);
   assert.equal(l.telas.at(-1), 'main-menu');
+  assert.deepEqual([...new Set(l.descartes)], ['hd']);
+});
+
+test('sair da partida que nasceu do código baixado solta o HD e depois o jogo', async () => {
+  const l = await jogaESai();
+  assert.deepEqual(l.descartes, ['hd', 'praca_poderes']);
+  assert.equal(l.ctx.game, null);
 });
 
 test('trocar de mapa e jogar de novo durante a descida abre só a última escolha', async () => {
@@ -101,6 +116,8 @@ test('a busca antecipada falha e o primeiro clique em Jogar abre a partida', asy
 });
 
 test('os mutantes são vistos', { skip: SOLTA }, async () => {
+  assert.deepEqual((await jogaESai(mutante('try { hdPartida.descarta(); } finally { game?.dispose(); }', 'game?.dispose(); hdPartida.descarta();'))).descartes, ['praca_poderes', 'hd'], 'ordem trocada');
+  assert.deepEqual((await jogaESai(mutante('function descartaJogo() {', 'function descartaJogo() {\n  soltarPartida();'))).descartes, ['hd'], 'jogo solto antes do descarte');
   // a guarda vem em dobro (sinal e número do lançamento): só sem as duas a partida velha nasce
   const semGuarda = Object.assign((t) => t.replaceAll('introAbort.signal.aborted', 'false').replaceAll('lancamentoPerdeu(meuLancamento)', 'false'), { nome: 'lancamentoPerdeu' });
   assert.notDeepEqual((await voltaAoMenu(semGuarda)).nascidas, []);
