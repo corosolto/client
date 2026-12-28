@@ -1,5 +1,5 @@
 // Cegueira da flash por observador (CS: ângulo até o centro da visão, distância, oclusão).
-// Conta pura para rodar em Node; a oclusão vem do game.js (`_losClear`). Régua: eval:flashbang.
+// Conta pura para rodar em Node; a oclusão vem do movimento.js (`_losClear`). Régua: eval:flashbang.
 
 export const FLASH_MAX_S = 4.8;
 export const FLASH_RAIO = 30;

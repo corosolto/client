@@ -22,8 +22,7 @@
    de morte, não o arco. São dois lugares com a mesma conta; só um tinha o sinal certo.
 
    COMO ELE MEDE (e por que não é regex)
-   Recorta `_dmgArc` de game.js por casamento de chaves e EXECUTA o código de produção
-   (mesma técnica de `ctfhud-check.mjs`) contra um `this` mínimo com DOM stubado. Injeta um
+   Roda o `ArcoDeDano` de arco-dano.js contra um DOM de mentira. Injeta um
    atacante em cada uma das 4 direções cardeais ao redor da vítima, em VÁRIOS yaws da
    vítima (não só yaw=0 — um mutante que "acerta por acidente" só no eixo canônico não
    pode passar), e lê o ângulo real do `transform: rotate(...)` que o método escreveu no
@@ -35,46 +34,45 @@
    reintroduz a ordem de operandos do defeito original (attacker - ent em vez de
    ent - attacker) e exige que as cláusulas de FRENTE/COSTAS fiquem vermelhas.
 
-   Uso: node tools/eval/dmgdir-check.mjs [--mutante=ordem-trocada] [--json]
+   O TIQUE (23/12/2026): o arco sai com o ângulo negado e o som saía sem negar, então o
+   tiro da direita tocava no ouvido esquerdo desde julho. A régua não ouvia: passava um
+   áudio nulo. Agora lê o `pan` de cada caso, e --mutante=tique-espelhado tem de reprovar.
+
+   Uso: node tools/eval/dmgdir-check.mjs [--mutante=ordem-trocada|tique-espelhado] [--json]
    ============================================================================ */
-import { readFileSync } from 'node:fs';
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../..');
-const SRC = readFileSync(path.join(ROOT, 'public', 'js', 'game.js'), 'utf8');
+const FONTE = path.join(ROOT, 'public', 'js', 'arco-dano.js');
 const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
 const JSON_OUT = process.argv.includes('--json');
 
-/** recorta `nome(args) { ... }` de uma classe por casamento de chaves */
-function method(name) {
-  const start = SRC.indexOf(`\n  ${name}(`);
-  if (start < 0) throw new Error(`método ${name}() não encontrado em game.js — o arnês falha em vez de passar`);
-  let i = SRC.indexOf('{', start), depth = 0;
-  for (let j = i; j < SRC.length; j++) {
-    if (SRC[j] === '{') depth++;
-    else if (SRC[j] === '}') { depth--; if (depth === 0) return SRC.slice(start, j + 1); }
-  }
-  throw new Error(`chaves desbalanceadas em ${name}()`);
-}
-
-let arcSrc = method('_dmgArc');
-
 /* A MUTAÇÃO: devolve a ordem de operandos ao estado do defeito original. Se a régua
    continuar verde depois disso, ela está cega pro próprio bug que existe pra pegar. */
-if (MUT === 'ordem-trocada') {
-  const certo = /Math\.atan2\(ent\.pos\.x - attacker\.pos\.x, ent\.pos\.z - attacker\.pos\.z\)/;
-  if (!certo.test(arcSrc)) {
-    console.error('✗ MUTAÇÃO IMPOSSÍVEL: a ordem corrigida não está mais no formato esperado.');
-    console.error('  Se você reescreveu _dmgArc, ajuste o regex desta mutação junto.');
+const MUTANTES = {
+  'ordem-trocada': ['Math.atan2(vitima.pos.x - atacante.pos.x, vitima.pos.z - atacante.pos.z)', 'Math.atan2(atacante.pos.x - vitima.pos.x, atacante.pos.z - vitima.pos.z)', 'arco'],
+  'tique-espelhado': ['Math.sin(-angulo)', 'Math.sin(angulo)', 'tique'],
+};
+const [CERTO, TROCADO, ALVO] = MUTANTES[MUT] || [];
+if (MUT && !CERTO) { console.error(`mutante desconhecido: ${MUT}`); process.exit(2); }
+async function modulo() {
+  if (!MUT) return import(pathToFileURL(FONTE).href);
+  const src = readFileSync(FONTE, 'utf8');
+  if (src.split(CERTO).length !== 2) {
+    console.error('✗ MUTAÇÃO IMPOSSÍVEL: a conta certa não está mais no formato esperado.');
+    console.error('  Se você reescreveu o cálculo em arco-dano.js, ajuste CERTO junto.');
     process.exit(1);
   }
-  // troca TODAS as ocorrências (arco moderno + fallback ?dmgdir=0, que recebeu o mesmo conserto)
-  arcSrc = arcSrc.replace(new RegExp(certo.source, 'g'), 'Math.atan2(attacker.pos.x - ent.pos.x, attacker.pos.z - ent.pos.z)');
+  const copia = FONTE.replace('arco-dano.js', `.mut-arco-${process.pid}.js`);
+  writeFileSync(copia, src.replace(CERTO, TROCADO));
+  try { return await import(pathToFileURL(copia).href); } finally { rmSync(copia, { force: true }); }
 }
+const { ArcoDeDano } = await modulo();
 
-/* --------- DOM stub mínimo: só o que _dmgArc toca --------- */
+/* --------- DOM stub mínimo: só o que o arco toca --------- */
 function mkEl() {
   const el = {
     style: {}, id: '', children: [],
@@ -84,33 +82,20 @@ function mkEl() {
   return el;
 }
 globalThis.document = { createElement: () => mkEl(), body: mkEl() };
+/* Áudio de mentira que guarda só o lado em que o tique tocou. */
+function audioDeMentira() {
+  const ouvido = { pan: null };
+  const parametro = () => ({ value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {} });
+  const no = (extra) => ({ connect() {}, start() {}, stop() {}, frequency: parametro(), gain: parametro(), ...extra });
+  const pan = {}; Object.defineProperty(pan, 'value', { set(v) { ouvido.pan = v; } });
+  ouvido.sfx = { ctx: { currentTime: 0, destination: no(), createOscillator: () => no(), createGain: () => no(), createStereoPanner: () => no({ pan }) } };
+  return ouvido;
+}
 globalThis.innerWidth = 1008; globalThis.innerHeight = 655;
 
-/* `this` mínimo: só o que _dmgArc toca. Qualquer coisa a mais que ele passe a usar
-   quebra aqui com ReferenceError/TypeError — de propósito: aviso de que a régua envelheceu. */
-function freshCtx() {
-  return {
-    el: {},
-    sfx: { ctx: null },
-    _dmgArcs: null,
-    _dmgArc: null,
-  };
-}
-
-function build() {
-  const ctx = freshCtx();
-  // eslint-disable-next-line no-new-func
-  const factory = new Function('ctx', 'QS', `
-    const o = { ${arcSrc.trim()} };
-    Object.assign(ctx, { _dmgArc: o._dmgArc });
-  `);
-  factory(ctx, new URLSearchParams(''));   // QS.get('dmgdir') !== '0' -> caminho moderno (o arco)
-  return ctx;
-}
-
 /** ângulo do rotate(...) escrito no elemento do arco, normalizado em (-π, π] */
-function arcAngle(ctx) {
-  const it = ctx._dmgArcs.items[0];
+function arcAngle(arco) {
+  const it = arco.arcos[0];
   const m = /rotate\(([-0-9.]+)rad\)/.exec(it.el.style.transform);
   if (!m) throw new Error('transform sem rotate(): ' + it.el.style.transform);
   let a = parseFloat(m[1]);
@@ -145,15 +130,18 @@ const linhas = [];
 
 for (const yaw of YAWS) {
   for (const dir of DIRS) {
-    const ctx = build();
+    const ouvido = audioDeMentira();
+    const arco = new ArcoDeDano({}, ouvido.sfx);
     const off = dir.off(yaw);
     const ent = { pos: { x: 0, y: 1, z: 0 }, yaw };
     const attacker = { pos: { x: off.x, y: 1, z: off.z }, name: 'BOT_TESTE' };
-    ctx._dmgArc(attacker, ent, 24);
-    const got = arcAngle(ctx);
+    arco.mostra(attacker, ent, 24);
+    const got = arcAngle(arco);
     const diff = angDiff(got, dir.esperado);
     const ok = diff < TOL;
     if (!ok) falhas.push(`DMGDIR yaw=${yaw.toFixed(2)} ${dir.nome}: esperado rotate=${dir.esperado.toFixed(3)}rad, veio ${got.toFixed(3)}rad (diff ${diff.toFixed(3)})`);
+    const lado = Math.sin(dir.esperado) * 0.9;
+    if (ouvido.pan === null || Math.abs(ouvido.pan - lado) > 0.06) falhas.push(`TIQUE yaw=${yaw.toFixed(2)} ${dir.nome}: o som tinha de sair em ${lado.toFixed(1)} (−1 esquerda, 1 direita) e saiu em ${ouvido.pan?.toFixed(2) ?? 'nada'}`);
     linhas.push(`yaw=${yaw.toFixed(2).padStart(6)}  ${dir.nome.padEnd(8)} esperado=${dir.esperado.toFixed(3).padStart(7)}  veio=${got.toFixed(3).padStart(7)}  ${ok ? 'ok' : 'FALHA'}`);
   }
 }
@@ -166,14 +154,15 @@ if (JSON_OUT) {
 }
 
 if (MUT) {
-  if (falhas.length) {
-    console.log(`\n✓ a régua MORDE: a mutação derrubou ${falhas.length}/${linhas.length} caso(s).`);
+  const mordidas = falhas.filter((f) => f.startsWith(ALVO === 'tique' ? 'TIQUE' : 'DMGDIR'));
+  if (mordidas.length) {
+    console.log(`\n✓ a régua MORDE: a mutação derrubou ${mordidas.length}/${linhas.length} caso(s) do ${ALVO}.`);
     process.exit(0);
   }
-  console.error('\n✗ RÉGUA CEGA: trocar a ordem dos operandos não derrubou nenhum caso.');
+  console.error('\n✗ RÉGUA CEGA: a mutação não derrubou nenhum caso.');
   process.exit(1);
 }
 
-console.log(`\n${falhas.length ? '✗' : '✓'} DMGDIR ${linhas.length - falhas.length}/${linhas.length} casos`);
+console.log(`\n${falhas.length ? `✗ DMGDIR ${falhas.length} falha(s)` : '✓ DMGDIR'} em ${linhas.length} casos, arco e som`);
 if (falhas.length) { console.log('\nVERMELHA:'); for (const f of falhas) console.log('  ✗ ' + f); }
 process.exit(falhas.length ? 1 : 0);

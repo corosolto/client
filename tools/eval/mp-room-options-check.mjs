@@ -27,6 +27,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
+import { codigoDaPagina } from './lib/codigo-da-pagina.mjs';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
@@ -35,7 +36,7 @@ if (MUT && !['sem-campo', 'fixo', 'sem-x1', 'padrao-1', 'faccoes-antigas'].inclu
 }
 
 let astro = readFileSync(join(ROOT, 'src/pages/index.astro'), 'utf8');
-let main = readFileSync(join(ROOT, 'public/js/main.js'), 'utf8');
+let main = codigoDaPagina();
 
 if (MUT === 'sem-x1') astro = astro.replace(/<option value="1">[^<]*<\/option>\n/, '');
 if (MUT === 'padrao-1') astro = astro.replace('value="5" selected', 'value="1" selected');

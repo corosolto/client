@@ -40,6 +40,11 @@ concurrency:
   group: autofix-${{ github.event.pull_request.number || inputs.pr_number || github.sha }}
   cancel-in-progress: true
 
+# Conexão muda com o GitHub: o git desiste em 60 s e o checkout tenta de novo, em vez de prender o job.
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: '1000'
+  GIT_HTTP_LOW_SPEED_TIME: '60'
+
 jobs:
   # Varredura pós-release: descobre quem entrou em CONFLITO e dispara o autofix de cada um
   # pelo `workflow_dispatch`, que é o caminho que enxerga secret. Barato — quem já está

@@ -10,7 +10,9 @@
    dezessete portões verdes.
 
    O QUE ELA MEDE: só o que o diff ACRESCENTA contra a base. Código velho não é
-   reescrito por régua nova — isso é ratchet, não faxina.
+   reescrito por régua nova — isso é ratchet, não faxina. Comentário que o mesmo
+   diff tira de um arquivo e põe em outro é código velho que mudou de casa, e não
+   conta. Copiar não é mudar: cada linha tirada perdoa uma linha posta.
 
    ONDE ELA MEDE: `public/js/` e `src/`, que é o código do jogo e do site. O
    `tools/eval/` fica FORA de propósito: o cabeçalho longo de régua (qual defeito
@@ -21,17 +23,19 @@
    novo sem uma palavra portuguesa e com marca de inglês.
 
    Mutantes: bloco-longo, comentario-ingles e cauda-longa (`//` depois de código,
-   o furo que o greptile achou no PR #209) injetam a violação e devem acender.
+   o furo que o greptile achou no PR #209) injetam a violação e devem acender;
+   mudou-e-cresceu (o comentário mudou de arquivo e ganhou três linhas) e copiado
+   (saiu de um lugar e entrou em dois) também.
 
    Uso: node tools/eval/comentario-check.mjs [--base=origin/staging]
-        [--mutante=bloco-longo|comentario-ingles|cauda-longa]
+        [--mutante=bloco-longo|comentario-ingles|cauda-longa|mudou-e-cresceu|copiado]
    ============================================================================ */
 import { execFileSync } from 'node:child_process';
 import { relatarBaseAusente, resolverBase } from './base-ref.mjs';
 
 const arg = (nome) => (process.argv.find((a) => a.startsWith(`--${nome}=`)) || '').split('=')[1] || '';
 const mutante = arg('mutante');
-if (mutante && !['bloco-longo', 'comentario-ingles', 'cauda-longa'].includes(mutante)) {
+if (mutante && !['bloco-longo', 'comentario-ingles', 'cauda-longa', 'mudou-e-cresceu', 'copiado'].includes(mutante)) {
   throw new Error(`mutante desconhecido: ${mutante}`);
 }
 /* PR de staging diffam contra origin/staging; main dava falso positivo (comentário da
@@ -76,6 +80,19 @@ const trailing = (t) => {
   const corte = semTexto.indexOf('//', i);
   return corte > 0 ? t.slice(corte).trim() : null;
 };
+
+/* Quantas vezes cada linha de comentário saiu dos arquivos da zona neste diff. */
+function tiradas(texto) {
+  const vezes = new Map();
+  let naZona = false;
+  for (const linha of texto.split('\n')) {
+    if (linha.startsWith('--- ')) { naZona = ZONAS.test(linha.slice(6)); continue; }
+    if (!naZona || !linha.startsWith('-')) continue;
+    const t = linha.slice(1).trim(), chave = ehLinha(t) ? t : trailing(t) ?? t;
+    if (chave) vezes.set(chave, (vezes.get(chave) ?? 0) + 1);
+  }
+  return vezes;
+}
 
 function blocos(texto) {
   const achados = [];
@@ -124,8 +141,22 @@ if (mutante === 'comentario-ingles') {
   texto += '\n+++ b/src/mutante.ts\n@@ -0,0 +1,1 @@\n+// this is a comment written in english and should be flagged\n';
 }
 
+const MUDADO = ['// primeira linha que mudou de casa', '// segunda linha que mudou de casa', '// terceira linha que mudou de casa'];
+const diffDe = (nome, sinal, linhas) => `\n--- ${sinal === '-' ? `a/src/${nome}` : '/dev/null'}\n+++ ${sinal === '+' ? `b/src/${nome}` : '/dev/null'}\n@@ -1,1 +1,1 @@\n${linhas.map((l) => sinal + l).join('\n')}\n`;
+const mudanca = diffDe('antigo.ts', '-', MUDADO) + diffDe('novo.ts', '+', MUDADO);
+if (mutante === 'mudou-e-cresceu') texto += diffDe('antigo.ts', '-', MUDADO) + diffDe('novo.ts', '+', [...MUDADO, '// quarta linha, nova', '// quinta linha, nova', '// sexta linha, nova']);
+if (mutante === 'copiado') texto += mudanca + diffDe('copia.ts', '+', MUDADO);
+
+/* Do bloco, só sobra a linha que o diff não tirou de outro lugar. */
+function blocosNovos(diffDaVez) {
+  const saldo = tiradas(diffDaVez);
+  const nova = (linha) => { const n = saldo.get(linha) ?? 0; if (n) saldo.set(linha, n - 1); return !n; };
+  return blocos(diffDaVez).map((b) => ({ ...b, linhas: b.linhas.filter(nova) })).filter((b) => b.linhas.length);
+}
+if (blocosNovos(mudanca).length) { console.error('  ✗ CM0 comentário que só mudou de arquivo foi contado como novo'); process.exit(2); }
+
 const falhas = [];
-for (const b of blocos(texto)) {
+for (const b of blocosNovos(texto)) {
   const corpo = b.linhas.join(' ');
   /* Cabeçalho de arquivo gerado e diretiva não são prosa: eles não têm orçamento. */
   if (/GERADO|eslint|@ts-|prettier|BEGIN:|END:/.test(corpo)) continue;

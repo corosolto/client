@@ -487,7 +487,7 @@ class Netcode {
         // O helper remonta a 3ª pessoa quando pickup/respawn muda a arma autoritativa.
         if (ent.weapon !== e.weapon || ent._meshWeapon !== e.weapon) game._syncRemoteWeapon?.(ent, e.weapon);
         else ent.weapon = e.weapon;
-        if (trocouArma) ent.mesh?.ctrl?.draw?.();
+        if (trocouArma && ent._meshWeapon === e.weapon && !ent.mesh?.ctrl?.troca) ent.mesh?.ctrl?.draw?.();
       }
       if (ent === game.player) {
         this._meuNomeServidor = e.name || this._meuNomeServidor;   // o servidor trunca o apelido; é este nome que vem em `killedBy`
@@ -884,18 +884,11 @@ class Netcode {
     } catch { /* ctx mudo */ }
   }
   _radioLog(ent, mine) {
-    const radioLog = this.game.el?.radioLog;
-    if (!radioLog) return;
     const lines = mine
       ? ['Contato!', 'Tô vendo um aqui!', 'Inimigo na minha frente!', 'Cobre eu que eu vou!']
       : ['Achei um!', 'Tá aqui, ó!'];
-    const log = document.createElement('div');
-    log.className = 'radio-line';
-    log.style.opacity = mine ? '1' : '0.75';
-    log.textContent = `${ent.name} (RÁDIO): ${lines[(Math.random() * lines.length) | 0]}`;
-    radioLog.appendChild(log);
-    setTimeout(() => log.remove(), 3600);
-    while (radioLog.children.length > 3) radioLog.firstChild.remove();
+    this.game.hud.radio.diz(`${ent.name} (RÁDIO): ${lines[(Math.random() * lines.length) | 0]}`,
+      { duraMs: 3600, opacidade: mine ? '1' : '0.75' });
   }
 
   // Tiro posicional de um remoto: som atenuado por distância, com pan pelo lado da câmera, e
@@ -1092,6 +1085,8 @@ class Netcode {
         const mMantle = Number.isFinite(b.mantleF) && b.mantleF > 0 && b.mantleF < 1;
         b.mesh.ctrl.setAr?.(mMantle);
         b.mesh.ctrl.setMantle?.(mMantle ? b.mantleF : null);
+        if (b._meshWeapon && b._meshWeapon !== b.weapon) game._syncRemoteWeapon?.(b, b.weapon);
+        b.mesh.ctrl.miraDesconhecida = true;   // o snapshot ainda não diz quem está mirando
         b.mesh.ctrl.update(dt, spd < 0.35 ? 0 : 1, !!b._fireAtMs && this._now() - b._fireAtMs < 1500, spd, fwd < -0.25, lat);
       } else poseCharacter(b.mesh.parts, spd, 0, game.time);
     } else {

@@ -104,7 +104,7 @@ function snap(tick, { kills = 7, vitimaViva = true, jogadorVivo = true, state = 
 function jogoOnline() {
   const net = fakeNet();
   h.seedRandom(911);
-  const g = new h.Game({ renderer: h.renderer, textures, sfx: h.sfx,
+  const g = new h.Game({ renderer: h.renderer, textures, sfx: h.sfx, montaHud: h.montaHud,
     settings: { bots: 4, quality: 'low', difficulty: 'normal', sens: 1 },
     playerCharId: h.PCHAR, playerTeam: 'E', playerFaction: 'E', enemyFaction: 'B', nickname: 'EU',
     mapId: 'praca_poderes', testMode: true, onQuit() {}, onMatchEnd() {}, mpFactory: makeNetcode, net });
