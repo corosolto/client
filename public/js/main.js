@@ -1567,6 +1567,7 @@ function descartaJogo() {
 function soltarPartida() {
   game = null; window.__game = null;
   _lancamento++;
+  window.__gameLaunch?.abandona?.('partida');
   window.__javaporcosIntroAbort?.abort();
   /* A tela de loading morre COM a partida: `show()` não mexe no overlay, e uma queda no meio
      do preload deixava o menu atrás de um "CARREGANDO MODELOS 3D…" eterno. */
@@ -4571,7 +4572,7 @@ let cargaHd = null;
 let controleHd = null;
 const hdPartida = {
   carrega(partida, vivo) {
-    if (partida._mapId !== 'velho_oeste' && partida._mapId !== 'corrego') return;
+    if (!['velho_oeste', 'lajes', 'corrego'].includes(partida._mapId)) return;
     if (hdQ !== '1') return;
     const prazo = performance.now() + tetoHdMs;
     const carga = { prazo, modulo: null };

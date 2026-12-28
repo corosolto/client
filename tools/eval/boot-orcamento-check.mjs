@@ -1,6 +1,6 @@
 // Transporte HTTP real e contrato: docs/visual-consistency/BOOT-COHERENT-OVERLAY.md.
 import { startBootOrigin,snapshotPublicJs,assertSnapshotLive,publicApiOrigin } from './boot-network-origin.mjs';
-import {freezeWindow,awaitWindow,validateReadyExact} from './boot-network-window.mjs';
+import {freezeWindow,awaitWindow,awaitFauna,ehFauna,validateReadyExact} from './boot-network-window.mjs';
 import {verifyDecoded,verifyResponseRecord,awaitBodies} from './boot-network-body.mjs';
 import {writeFileSync,mkdirSync} from 'node:fs';
 import {randomUUID} from 'node:crypto';
@@ -288,6 +288,7 @@ async function mede({ refPoolAnsioso = false, mutante = '' } = {}) {
   for(const [request,row]of selectedLocals)if(corposEsperados.has(request)&&!verificados.has(request))throw new InfraError('request local da janela sem verificação integral: '+row.url);
   // READY aceita a causa assets, nunca o failsafe; ver contrato do portão.
   for (const r of gateRequests) if (r.erro) marcaInfra(`loadingFailed ${r.url}: ${r.erro}`);
+  await Promise.race([awaitFauna(()=>reqs.values()),infraP]);
   const guestResult=await guest.seal({
     readFetchClones:(ids,timeoutMs)=>page.evaluate(async({ids,timeoutMs})=>{
       const selected=new Set(ids),deadline=performance.now()+timeoutMs;
@@ -329,7 +330,7 @@ async function mede({ refPoolAnsioso = false, mutante = '' } = {}) {
     posterProof,
     localBootstrapProof:localProof,
     ultimoProp: Math.max(-1, ...ate.filter((r) => /\/models\/props\//.test(r.url)).map((r) => r.fim-timeOrigin)),
-    primeiraFauna: Math.min(Infinity, ...[...reqs.values()].filter((r) => /\/models\/ambient\//.test(r.url)).map((r) => r.inicio-timeOrigin)),
+    primeiraFauna: Math.min(Infinity, ...[...reqs.values()].filter(ehFauna).map((r) => r.inicio-timeOrigin)),
     erros,
     guestProfile:{...guestResult,profileDenials:origin.profileDenials.length},
     networkProof:{timeOrigin,gateEpoch,cutoffEpoch:cutoff,clock:"CDP-wallTime/monotonic+document-timeOrigin",snapshotFingerprint:SNAPSHOT.fingerprint,snapshotModules:SNAPSHOT.entries.length,requestBodyBytes:ate.reduce((n,r)=>n+(origin.byId.get(String(r.serverID))?.requestBodyBytes||0),0),localRequests:origin.requests.filter(r=>r.kind==='local-js').length,verifiedBodies:selectedLocals.filter(([request])=>verificados.has(request)).length,expectedBodies:selectedLocals.length,allRegisteredBeforeWrite:origin.requests.every(r=>r.registeredBeforeWrite),windowFinishedBeforeGate:true,windowRequests:gateRequests.length,allBodyRecords:selectedBodies.length,allBodiesChecked:selectedBodies.filter(r=>r.state==="checked").length,fetchClones:fetchProof.length,localPayloadBytes:origin.requests.filter(r=>r.kind==='local-js').reduce((n,r)=>n+r.payloadBytes,0)},
