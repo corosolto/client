@@ -6,8 +6,9 @@ const arquivos = import.meta.glob<string>('../../public/jogo/telas/*.html', { qu
 
 /* Nestas marcas a quebra de linha tem sentido, e semQuebras a apagaria. */
 const QUEBRA_TEM_SENTIDO = /<(pre|textarea|script|style)\b/i;
-const semQuebras = (html: string) => html.split(/(<!--[\s\S]*?-->)/).map((parte, i) => (i % 2 ? parte : parte
-  .replace(/^\s*\n\s*|\s*\n\s*$|(?<=>)\s*\n\s*|\s*\n\s*(?=<)/g, '').replace(/\s*\n\s*/g, ' '))).join('');
+const foraDeComentario = (html: string, muda: (parte: string) => string) => html.split(/(<!--[\s\S]*?-->)/).map((parte, i) => (i % 2 ? parte : muda(parte))).join('');
+const semQuebras = (html: string) => foraDeComentario(html, (parte) => parte
+  .replace(/^\s*\n\s*|\s*\n\s*$|(?<=>)\s*\n\s*|\s*\n\s*(?=<)/g, '').replace(/\s*\n\s*/g, ' '));
 
 export function tela(nome: string, trocas: [string, string][] = []): string {
   const html = arquivos[`../../public/jogo/telas/${nome}.html`];
@@ -18,8 +19,9 @@ export function tela(nome: string, trocas: [string, string][] = []): string {
   if (/=\s*(?:"[^"<>]*\n[^"<>]*"|'[^'<>]*\n[^'<>]*')/.test(semComentario)) throw new Error(`public/jogo/telas/${nome}.html tem atributo com quebra de linha: ponha o valor numa linha só`);
   let pronta = semQuebras(html);
   for (const [padrao, valor] of trocas) {
-    if (!pronta.includes(padrao)) throw new Error(`tela ${nome}: não achei ${padrao}`);
-    pronta = pronta.replace(padrao, () => valor);
+    let vezes = 0;
+    pronta = foraDeComentario(pronta, (parte) => { vezes += parte.split(padrao).length - 1; return parte.replace(padrao, () => valor); });
+    if (vezes !== 1) throw new Error(`public/jogo/telas/${nome}.html tem ${vezes} vez(es) o trecho ${padrao}, e a página troca um só: deixe exatamente um fora de comentário`);
   }
   return pronta.replace(/\/img\/brasoes\/([\w-]+)\.png/g, (_, letra) => `/${urlDoBrasao(letra)}`);
 }

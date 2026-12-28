@@ -4,8 +4,10 @@
      JS3 nenhum id repete, e todo elemento de #do-site ainda é exigido pelo main.js (a lista só encolhe)
      JS4 a página não carrega nada de fora do pacote nem por caminho da raiz do site
      JS5 tela com 404, queda de rede ou main.js que não carrega mostram o aviso com "tentar de novo"
+     JS6 tela() troca um trecho só, fora de comentário, e recusa o que falta ou se repete
    --mutantes roda todos; --mutante=<nome> roda um. */
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
 import { parseHTML } from 'linkedom';
 
 const RAIZ = new URL('../../', import.meta.url);
@@ -28,6 +30,8 @@ const MUTANTES = {
   'rede-calada': ['JS5', null, (a) => troca(a, '.html`);', ".html`).catch(() => ({ ok: true, text: () => '' }));")],
   'main-calado': ['JS5', null, (a) => troca(a, ".then(() => import('../js/main.js')).catch(avisa)", ".catch(avisa).then(() => import('../js/main.js'))")],
   'aviso-na-tela-de-erro': ['JS5', null, (a) => troca(a, "getElementById('nao-abriu').hidden = false", "getElementById('launch-error').classList.remove('hidden')")],
+  'troca-no-comentario': ['JS6', null, null, (t) => troca(t, 'pronta = foraDeComentario(pronta, (parte)', 'pronta = ((html, muda) => muda(html))(pronta, (parte)')],
+  'troca-repetida': ['JS6', null, null, (t) => troca(t, 'vezes !== 1', 'vezes < 1')],
 };
 
 /* Roda o abre.js numa página de verdade (linkedom), com a rede e o main.js trocados. */
@@ -55,8 +59,18 @@ async function medeAbertura(pagina, abreJs, cobra) {
     cobra('JS5', r.avisou && r.importou === (caso.tela ? 0 : 1), `${nome}: ${JSON.stringify(r)}`);
   }
 }
+/* tela() sai do próprio arquivo do site; só o import.meta.glob do Vite é trocado. */
+function medeTrocas(fonte, cobra) {
+  const js = stripTypeScriptTypes(fonte).replace(/^import .*$/m, '').replace(/import\.meta\.glob\s*\(.*\);/, 'telas;').replace('export function', 'function');
+  const tela = (html) => Function('telas', 'urlDoBrasao', `${js}; return tela;`)({ '../../public/jogo/telas/x.html': html }, (l) => l)('x', [['aria-label="Jogar"', 'aria-label="Jogar" hidden']]);
+  const recusa = (html) => { try { tela(html); return false; } catch { return true; } };
+  const certo = '<!-- aria-label="Jogar" --><p aria-label="Jogar">a</p>';
+  cobra('JS6', !recusa(certo) && tela(certo) === '<!-- aria-label="Jogar" --><p aria-label="Jogar" hidden>a</p>', 'a troca caiu no comentário');
+  cobra('JS6', recusa('<p aria-label="Jogar">a</p><p aria-label="Jogar">b</p>'), 'trecho repetido passou');
+  cobra('JS6', recusa('<!-- aria-label="Jogar" --><p>a</p>'), 'trecho só em comentário passou');
+}
 
-async function mede(comComentario, abreJs) {
+async function mede(comComentario, abreJs, montador) {
   const pagina = comComentario.replace(/<!--[\s\S]*?-->/g, '');
   const falhas = [];
   const cobra = (id, ok, msg) => { if (!ok) falhas.push(`${id} ${msg}`); };
@@ -87,10 +101,11 @@ async function mede(comComentario, abreJs) {
     else if (valor !== '../') cobra('JS4', existsSync(new URL(`public/${valor}`, RAIZ)), `arquivo que não existe: ${valor}`);
   }
   await medeAbertura(comComentario, abreJs, cobra);
+  medeTrocas(montador, cobra);
   return { falhas, telas: pedidas.length, emprestados: emprestados.length };
 }
 
-const originais = [le('public/jogo/index.html'), le('public/jogo/abre.js')];
+const originais = [le('public/jogo/index.html'), le('public/jogo/abre.js'), le('src/lib/telas-do-jogo.ts')];
 const comMutante = (mudas) => mede(...originais.map((texto, i) => (mudas[i] ? mudas[i](texto) : texto)));
 const so = (process.argv.find((a) => a.startsWith('--mutante=')) || '').slice(10);
 if (so && !MUTANTES[so]) { console.error(`mutante desconhecido: ${so}`); process.exit(2); }
