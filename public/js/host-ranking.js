@@ -46,7 +46,12 @@ const comIdentidade = (partida) => ({ uid: getAnonId(), token: getToken(), ...pa
 
 /* A tela do ranking só abre por clique: desce no primeiro uso, ou antes, quando o jogo chama `preparar`. */
 const tela = () => import('./host-ranking-tela.js');
+const espera = (caixa) => { caixa.textContent = 'Carregando o ranking global…'; };
 const semTela = (caixa) => (erro) => { console.warn('[ranking]', erro); caixa.textContent = 'Ranking global indisponível no momento.'; };
+function abre(caixa, mostra) {
+  espera(caixa);
+  return tela().then(mostra).catch(semTela(caixa));
+}
 
 function ligar(quem) {
   jogo = quem;
@@ -75,6 +80,6 @@ export const ranking = {
     else void submitGlobal(comIdentidade(partida));
   },
   preparar() { tela().catch(() => {}); },
-  mostrar: (caixa, quem) => tela().then((m) => m.mostraRanking(caixa, quem)).catch(semTela(caixa)),
-  mostrarNoHub: (caixa, acoes) => tela().then((m) => m.mostraRankingNoHub(caixa, acoes)).catch(semTela(caixa)),
+  mostrar: (caixa, quem) => abre(caixa, (m) => m.mostraRanking(caixa, quem)),
+  mostrarNoHub: (caixa, acoes) => abre(caixa, (m) => m.mostraRankingNoHub(caixa, acoes)),
 };

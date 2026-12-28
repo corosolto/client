@@ -1,4 +1,4 @@
-/* HC1–HC6 — o contrato entre o jogo e quem o hospeda (docs/adr/0010-host.md).
+/* HC1–HC7 — o contrato entre o jogo e quem o hospeda (docs/adr/0010-host.md).
      HC1 o host vazio responde a tudo, e nome fora do contrato é erro na abertura
      HC2 todo `host.seção.método` usado no jogo existe no contrato
      HC3 o host do site preenche o contrato inteiro, e o host-site.js executado entrega cada seção:
@@ -8,8 +8,9 @@
      HC5 rotas do hub e perfil usam a mesma página
      HC6 o host do site, rodando em Node, manda cada sinal de uma partida terminada e da revanche
          abandonada: rota, evento, ordem e vínculo (lib/sinais-da-partida.mjs)
+     HC7 a tela do ranking diz que está carregando até baixar, e só acusa falha quando o módulo falha
    Mutantes: --mutante=sem-linha | ordem-trocada | host-async | host-direto | metodo-inventado |
-     metodo-esquecido | vazia-<seção>, uma por seção do contrato | ranking-esquecido | ranking-na-abertura | loja-esquecida | secao-esquecida | aceita-tudo |
+     metodo-esquecido | vazia-<seção>, uma por seção do contrato | ranking-esquecido | ranking-na-abertura | ranking-sem-espera | ranking-falha-muda | loja-esquecida | secao-esquecida | aceita-tudo |
      aceita-herdado | aceita-indefinido | instala-pela-metade | oferece-tudo | oferece-nada | id-reusado |
      um `sem-…` por sinal da partida. Sem argumento roda a régua e todos eles. */
 import { readFileSync, readdirSync } from 'node:fs';
@@ -32,7 +33,9 @@ const MUTANTES = {
   'metodo-inventado': ['main', "host.medicao.marco('splash_ready');", "host.medicao.marcou('splash_ready');"],
   'metodo-esquecido': ['medicao', '  partidaFechada: sendTelemetry,\n', ''],
   'ranking-esquecido': ['ranking', '  reenviar: retryPending,\n', ''],
-  'ranking-na-abertura': ['ranking', "const tela = () => import('./host-ranking-tela.js');", "import * as telaPronta from './host-ranking-tela.js';\nconst tela = async () => telaPronta;"],
+  'ranking-na-abertura': ['ranking', "import { getAnonId }", "import './host-ranking-tela.js';\nimport { getAnonId }"],
+  'ranking-sem-espera': ['ranking', '  espera(caixa);\n', ''],
+  'ranking-falha-muda': ['ranking', '.catch(semTela(caixa))', ''],
   'loja-esquecida': ['loja', '  oculos: equippedTretaEyewear,\n', ''],
   'secao-esquecida': ['site', 'medicao, ranking,', 'medicao,'],
   'oferece-tudo': ['host', 'return oferecidas.has(qual);', 'return true;'],
@@ -73,7 +76,12 @@ if (mut) {
   }
 }
 
-const falhas = [];
+/* host-ranking.js com a rede e o `import()` da tela na mão da régua. */
+const rankingEmNode = (texto) => import(`data:text/javascript;base64,${Buffer.from(texto
+  .replace(/^import '\.\/host-ranking-tela\.js';$/m, '')
+  .replace(/^import .*client-id\.js';$/m, "const getAnonId = () => 'navegador';").replace(/^import .*host-api\.js';$/m, 'const api = async () => null, getToken = () => null, sendJsonKeepalive = () => {};')
+  .replace("import('./host-ranking-tela.js')", 'globalThis.__telaDoRanking()')).toString('base64')}`);
+const falhas = [], avisa = console.warn;
 const cobra = (id, ok, msg) => { if (!ok) falhas.push(`${id} ${msg}`); };
 const { HOST_VAZIO, host, usarHost } = await import(`data:text/javascript;base64,${Buffer.from(fontes.host).toString('base64')}`);
 const secoes = Object.entries(HOST_VAZIO).filter(([, v]) => typeof v === 'object');
@@ -156,12 +164,31 @@ cobra('HC5', /import Hub from '\.\.\/index\.astro';/.test(ler('src/pages/u/[...p
   for (const erro of julgaSinais(site.chamadas, ['terminou', 'abandonou'])) cobra('HC6', false, erro);
 }
 
+console.warn = () => {};   // o aviso de falha do ranking é esperado aqui
+for (const metodo of ['mostrar', 'mostrarNoHub']) {
+  const { ranking } = await rankingEmNode(fontes.ranking);
+  const texto = (caixa) => `${caixa.innerHTML || ''}${caixa.textContent || ''}`;
+  for (const fim of ['baixa', 'falha']) {
+    const caixa = { textContent: 'Ranking global indisponível no momento.' };
+    let solta, desenhou = 0;
+    globalThis.__telaDoRanking = () => new Promise((ok, erro) => { solta = fim === 'baixa'
+      ? () => ok({ mostraRanking: () => { desenhou++; }, mostraRankingNoHub: () => { desenhou++; } })
+      : () => erro(new Error('sem rede')); });
+    const pronto = Promise.resolve(ranking[metodo](caixa, {})).catch(() => {});
+    cobra('HC7', /carregando/i.test(texto(caixa)) && !/indispon/i.test(texto(caixa)), `ranking.${metodo}: enquanto a tela baixa a caixa diz "${texto(caixa)}"`);
+    solta(); await pronto;
+    if (fim === 'baixa') cobra('HC7', desenhou === 1, `ranking.${metodo}: a tela baixou e não desenhou`);
+    else cobra('HC7', /indispon/i.test(caixa.textContent), `ranking.${metodo}: o módulo falhou e a caixa diz "${caixa.textContent}"`);
+  }
+}
+console.warn = avisa;
+
 if (falhas.length) {
   console.error(`host${mut ? ` [mutante ${mut}]` : ''}: ${falhas.length} FALHA(S)`);
   for (const f of falhas) console.error(`  ✗ ${f}`);
   process.exit(1);
 }
-console.log(`host: HC1–HC6 verde (${secoes.length} seções, ${secoes.reduce((n, [, m]) => n + Object.keys(m).length, 0)} métodos, ${usos} usos no jogo)`);
+console.log(`host: HC1–HC7 verde (${secoes.length} seções, ${secoes.reduce((n, [, m]) => n + Object.keys(m).length, 0)} métodos, ${usos} usos no jogo)`);
 if (!mut) {
   const fila = Object.keys(MUTANTES), vivos = [];
   const roda = (nome) => new Promise((ok) => execFile(process.execPath, [fileURLToPath(import.meta.url), `--mutante=${nome}`], (erro, _, stderr) => ok({ status: erro?.code ?? 0, stderr })));
