@@ -202,7 +202,7 @@ const corposDeJob = (fonte) => {
       if (fetch < 0 || passos.indexOf(cache) > fetch) falhas.push(`DG6 ${arquivo}: cache de ${esperado.path} precisa preceder ${esperado.fetch}`);
     }
   };
-  conferir(browser, 'portao-browser.yml', 'portao-core', [
+  for (const job of ['portao-core', 'portao-sem-dono']) conferir(browser, 'portao-browser.yml', job, [
     { path: 'public/img/decals', key: CHAVE_DECALS, fetch: 'bash scripts/fetch-decals.sh' },
   ]);
 }

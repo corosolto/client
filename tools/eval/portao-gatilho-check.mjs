@@ -55,7 +55,7 @@
          E ele só começa depois do `smoke`: junto, dormia de 3 a 13 min num runner.
 
    Mutantes: tira-caminho (PG1), passo-novo (PG2), diff-aberto e quotepath-volta (PG3),
-   portao-na-fila (PG5), sem-fetch/fetch-tarde/assert-sem-pack/fetch-ignorado/
+   portao-na-fila (PG5), sem-fetch/sem-dono-sem-fetch/fetch-tarde/assert-sem-pack/fetch-ignorado/
    fetch-fora-gatilho, early-exit, errexit-desligado, heredoc, indent-escape e
    shell-sem-errexit (PG6), ready-sumiu, rascunho-aberto, pesado-no-rascunho e
    leve-pulado (PG7), filtro-divergente, cf-sem-site, cf-de-fork,
@@ -73,7 +73,7 @@ const MUT = process.argv.find((a) => a.startsWith('--mutante='))?.slice('--mutan
 const MUTANTES = {
   'tira-caminho': 'PG1', 'passo-novo': 'PG2', 'diff-aberto': 'PG3', 'quotepath-volta': 'PG3',
   'portao-na-fila': 'PG5',
-  'sem-fetch': 'PG6', 'fetch-tarde': 'PG6', 'assert-sem-pack': 'PG6',
+  'sem-fetch': 'PG6', 'sem-dono-sem-fetch': 'PG6', 'fetch-tarde': 'PG6', 'assert-sem-pack': 'PG6',
   'fetch-ignorado': 'PG6', 'fetch-fora-gatilho': 'PG6',
   'early-exit': 'PG6', 'errexit-desligado': 'PG6', 'heredoc': 'PG6',
   'indent-escape': 'PG6', 'shell-sem-errexit': 'PG6',
@@ -205,20 +205,28 @@ function passosRun(bloco) {
 }
 const FETCH_DECALS = 'bash scripts/fetch-decals.sh';
 const ASSERT_DECALS = 'node tools/eval/assets-check.mjs --so=decals';
+const MEDEM_GRAFITE = [
+  ['portao-core', (cmd) => cmd === 'npm run eval:grafite-atual'],
+  ['portao-sem-dono', (cmd) => /^node tools\/eval\/lote-navegador\.mjs --lote=/.test(cmd)],
+];
 function conferirBootstrapDecals(wf) {
   /* O split paralelo (02/11) levou a cadeia decals+grafite para o job portao-core;
      o job `portao` virou agregador e carrega o gate do decide (PG3 cobre). */
-  const job = jobsDe(wf)['portao-core'];
-  if (!job) { falhas.push('PG6 job portao-core ausente — bootstrap não medido'); return; }
+  for (const [nome, mede] of MEDEM_GRAFITE) conferirBootstrapDoJob(wf, nome, mede);
+  for (const f of ['scripts/fetch-decals.sh', 'tools/eval/assets-check.mjs']) if (!ehArquivo(f) || !casa('portao', f)) falhas.push(`PG6 ${f} precisa existir e acordar o portão`);
+}
+function conferirBootstrapDoJob(wf, nome, mede) {
+  const job = jobsDe(wf)[nome];
+  if (!job) { falhas.push(`PG6 job ${nome} ausente — bootstrap não medido`); return; }
   const passos = passosRun(job);
   const linhas = passos.flatMap((p) => p.comandos.map((cmd) => ({ cmd, passo: p })));
   const achar = (cmd) => linhas.flatMap((l, i) => l.cmd === cmd ? [i] : []);
   const fetch = achar(FETCH_DECALS), assert = achar(ASSERT_DECALS);
   const serve = linhas.findIndex((l) => /^npm run eval:serve(?:\s|$)/.test(l.cmd));
-  const medir = linhas.findIndex((l) => l.cmd === 'npm run eval:grafite-atual');
-  if (fetch.length !== 1) falhas.push(`PG6 fetch público deve executar uma vez no job portao (encontrados ${fetch.length})`);
-  if (assert.length !== 1) falhas.push(`PG6 assert nominal deve executar uma vez (encontrados ${assert.length})`);
-  if (serve < 0 || medir < 0) falhas.push('PG6 serve/medição ausentes — régua perdeu consumidor');
+  const medir = linhas.findIndex((l) => mede(l.cmd));
+  if (fetch.length !== 1) falhas.push(`PG6 fetch público deve executar uma vez no job ${nome} (encontrados ${fetch.length})`);
+  if (assert.length !== 1) falhas.push(`PG6 assert nominal deve executar uma vez no job ${nome} (encontrados ${assert.length})`);
+  if (serve < 0 || medir < 0) falhas.push(`PG6 serve/medição ausentes no job ${nome} — régua perdeu consumidor`);
   if (/^(?:defaults|["']defaults["']|<<|["']<<["'])\s*:/m.test(wf)
     || /^ {4}(?:defaults|["']defaults["']|<<|["']<<["'])\s*:/m.test(job)) falhas.push('PG6 defaults/merge não podem alterar a execução do bootstrap');
   if (fetch.length === 1 && assert.length === 1) {
@@ -231,7 +239,6 @@ function conferirBootstrapDecals(wf) {
         || JSON.stringify(p.comandos) !== JSON.stringify(comandos)) falhas.push('PG6 bootstrap exige somente os dois comandos diretos, sem controle, escape ou override');
     }
   }
-  for (const f of ['scripts/fetch-decals.sh', 'tools/eval/assets-check.mjs']) if (!ehArquivo(f) || !casa('portao', f)) falhas.push(`PG6 ${f} precisa existir e acordar o portão`);
 }
 function mudarComando(job, comando, linhas, nome) {
   const re = new RegExp(`^( *)(?:(?:- )?run:[ \\t]*)?${escaparRegex(comando)}[ \\t]*$`, 'gm');
@@ -243,10 +250,10 @@ function mudarComando(job, comando, linhas, nome) {
 }
 function mutarBootstrapDecals(wf) {
   if (MUT === 'fetch-fora-gatilho') return wf;
-  const job = jobsDe(wf)['portao-core'];
-  if (!job) erroInstrumento(MUT, 'job portao-core ausente');
+  const nome = MUT === 'sem-dono-sem-fetch' ? 'portao-sem-dono' : 'portao-core', job = jobsDe(wf)[nome];
+  if (!job) erroInstrumento(MUT, `job ${nome} ausente`);
   let m = job;
-  if (MUT === 'sem-fetch' || MUT === 'fetch-tarde') m = mudarComando(m, FETCH_DECALS, ['true'], MUT);
+  if (['sem-fetch', 'sem-dono-sem-fetch', 'fetch-tarde'].includes(MUT)) m = mudarComando(m, FETCH_DECALS, ['true'], MUT);
   if (MUT === 'fetch-tarde') m += '\n      - name: Fetch atrasado (mutante)\n        run: bash scripts/fetch-decals.sh\n';
   if (MUT === 'assert-sem-pack') m = mudarComando(m, ASSERT_DECALS, ['true'], MUT);
   if (MUT === 'fetch-ignorado') m = mudarComando(m, FETCH_DECALS, [`${FETCH_DECALS} || true`], MUT);
@@ -266,7 +273,7 @@ function mutarBootstrapDecals(wf) {
     const n = passo.corpo.startsWith('run:') ? `${passo.corpo}\n        shell: bash {0}\n` : passo.corpo.replace('\n', '\n        shell: bash {0}\n');
     m = substituirUma(m, passo.corpo, n, MUT);
   }
-  return substituirUma(wf, `  portao-core:\n${job}`, `  portao-core:\n${m}`, MUT);
+  return substituirUma(wf, `  ${nome}:\n${job}`, `  ${nome}:\n${m}`, MUT);
 }
 
 const ENTRADAS_FIXAS = [
