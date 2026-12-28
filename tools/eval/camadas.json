@@ -273,6 +273,7 @@
         "map_invasao_morro_chao.js",
         "map_invasao_morro_fundo.js",
         "map_invasao_morro_jogo.js",
+        "map_invasao_morro_moveis.js",
         "map_invasao_morro_objetos.js",
         "map_invasao_morro_pecas.js",
         "map_invasao_morro_pincel.js",
