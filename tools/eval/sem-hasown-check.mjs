@@ -9,9 +9,10 @@
    COMO MEDE: lê cada módulo de public/js com o acorn, fora comentário e texto.
 
    Cláusula:
-     HO1 nenhum módulo usa `Object.hasOwn`. O substituto é `Object.prototype.hasOwnProperty.call`.
+     HO1 nenhum módulo lê uma propriedade `hasOwn`, de objeto nenhum: assim `const O = Object` não
+         esconde a chamada. O substituto é `Object.prototype.hasOwnProperty.call`.
 
-   Mutantes: volta (a chamada retorna) e por-nome (`const { hasOwn } = Object`).
+   Mutantes: volta (a chamada retorna), por-nome (`const { hasOwn } = Object`) e apelido (`O.hasOwn`).
 
    LIMITE: só esta função. Não prova que o resto do jogo roda num navegador desses.
 
@@ -25,13 +26,12 @@ const ALVO = 'data/content-releases.js';
 const MUTANTES = {
   volta: ['HO1', ALVO, (t) => `${t}\nObject.hasOwn({}, 'x');\n`],
   'por-nome': ['HO1', ALVO, (t) => `${t}\nconst { hasOwn } = Object;\n`],
+  apelido: ['HO1', ALVO, (t) => `${t}\nconst O = Object;\nO.hasOwn({}, 'x');\n`],
 };
 
 const nomeDe = (chave) => chave?.name ?? chave?.value;
-const usa = (no) => {
-  if (no.type === 'MemberExpression') return no.object.name === 'Object' && nomeDe(no.property) === 'hasOwn';
-  return no.type === 'VariableDeclarator' && no.init?.name === 'Object' && no.id.type === 'ObjectPattern' && no.id.properties.some((p) => nomeDe(p.key) === 'hasOwn');
-};
+const usa = (no) => (no.type === 'MemberExpression' && nomeDe(no.property) === 'hasOwn')
+  || (no.type === 'ObjectPattern' && no.properties.some((p) => nomeDe(p.key) === 'hasOwn'));
 function linhas(fonte) {
   if (!fonte.includes('hasOwn')) return [];
   const achadas = [], fila = [parse(fonte, { ecmaVersion: 'latest', sourceType: 'module', locations: true })];
