@@ -281,7 +281,7 @@ test('landscape coarse uses stills without creating or rendering 3D or loading a
 test('returning from compact to 3D restores the canvas instead of leaving a static image over it',()=>{
   const f=fixture({compact:true,lean:false,threeD:true});f.api.pvSetChar(base);
   assert.equal(f.node('char-preview').classList.contains('hidden'),true);
-  f.compact(false);f.api.refreshMenuEquipment();
+  f.compact(false);
   assert.equal(f.node('char-preview').classList.contains('hidden'),false);
   assert.equal(f.node('char-preview-static').classList.contains('hidden'),true);
 });
@@ -465,9 +465,10 @@ for(const [name,mutate,probe,options={}] of [
   ['poster failure forgotten when video stops',replace('if(label && pvPosterFailure){','if(false){'),async f=>{f.api.showStaticPreview(cyborg);f.api.pvSetVideo(cyborg);f.video.onloadeddata();await tick();f.node('char-preview-static').onerror();f.reduceMotion();assert.match(f.node('char-preview-skin').textContent,/indisponível/);}],
   ['failed play promotes video',replace('try{await video.play();}catch{if(my===pvVidToken)pvStopVideo();return;}','void video.play().catch(()=>{});'),async f=>{f.api.pvSetVideo(cyborg);f.video.onloadeddata();await tick();assert.equal(f.box.classList.contains('has-video'),false);},{play:()=>Promise.reject(new Error('fixture blocked'))}],
   ['compact thumbnail renders on the GPU',replace('staticPreviews || pvCompact.matches','staticPreviews'),f=>{f.api.pvThumb(base);assert.equal(f.thumbnailRenders(),0);},{compact:true,lean:false}],
-  ['3D return leaves canvas hidden',replace("$('char-preview')?.classList.remove('hidden');$('char-preview-static')?.classList.add('hidden');",''),f=>{f.api.pvSetChar(base);f.compact(false);f.api.refreshMenuEquipment();assert.equal(f.node('char-preview').classList.contains('hidden'),false);},{compact:true,lean:false,threeD:true}],
+  ['3D return leaves canvas hidden',replace("$('char-preview')?.classList.remove('hidden');$('char-preview-static')?.classList.add('hidden');",''),f=>{f.api.pvSetChar(base);f.compact(false);assert.equal(f.node('char-preview').classList.contains('hidden'),false);},{compact:true,lean:false,threeD:true}],
   ['team preview preloads hidden models',replace('const ready = previewUsesStills() ?','const ready = false ?'),async f=>{f.api.ensureTeamPreviews();await tick();assert.equal(f.preloads(),0);},{compact:true,lean:false,teamVisible:true}],
   ['width change listener removed',replace("pvNarrow.addEventListener?.('change',()=>aoTrocarDeTela());",''),f=>{f.narrow(false);assert.equal(f.homeRefreshes(),1);},{narrow:true,screen:'hub'}],
+  ['compact screen listener removed',replace("pvCompact.addEventListener?.('change',()=>aoTrocarDeTela());",''),f=>{f.api.pvSetChar(base);f.compact(false);assert.equal(f.node('char-preview').classList.contains('hidden'),false);},{compact:true,lean:false,threeD:true}],
   ['screen change reaches nobody',replace('aoTrocarDeTela: () => refreshMenuEquipment()','aoTrocarDeTela: () => {}'),f=>{f.narrow(false);assert.equal(f.homeRefreshes(),1);},{narrow:true,screen:'hub'}],
   ['screen change wiring dropped by the module',replace('aoTrocarDeTela = pagina.aoTrocarDeTela;',''),f=>{f.narrow(false);assert.equal(f.homeRefreshes(),1);},{narrow:true,screen:'hub'}],
   ['selection opens after video setup',replace("show('char-select');\n  if (firstRow) selectChar(firstChar, firstRow);","if (firstRow) selectChar(firstChar, firstRow);\n  show('char-select');"),f=>{f.api.pickTeam('E');assert.equal(f.video.src,presentation.video.webm+'?v=fixture');},{screen:'team'}],
