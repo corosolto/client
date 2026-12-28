@@ -31,6 +31,13 @@ const MUTANTES = {
   'materiais-reais': (t) => troca(t, 'c.material = Array.isArray(o.material) ? o.material.map((m) => (m ? iguais(m, o) : m)) : iguais(o.material, o);', 'c.material = o.material;'),
   'sem-cobertura': (t) => troca(t, '(cobertos && !cobertos.has(chaveIgual(m, o))) || ', ''),
 };
+const CLAUSULAS = {
+  'sem-preparo': 'LH2',
+  'compila-na-tela': 'LH2',
+  'sem-captura': 'LH2',
+  'materiais-reais': 'LH5',
+  'sem-cobertura': 'LH1',
+};
 const args = process.argv.slice(2);
 const MUTAR = (args.find((a) => a.startsWith('--mutar=')) || '').split('=')[1] || '';
 if (MUTAR && !MUTANTES[MUTAR]) { console.error('mutante desconhecido: ' + MUTAR); process.exit(2); }
@@ -38,7 +45,7 @@ if (args.includes('--mutantes')) {
   let vivos = 0;
   for (const nome of Object.keys(MUTANTES)) {
     const r = spawnSync(process.execPath, [fileURLToPath(import.meta.url), '--mutar=' + nome], { encoding: 'utf8', timeout: 60000 });
-    const morto = r.status === 1 && /FALHA/.test(r.stdout);
+    const morto = r.status === 1 && r.stdout.includes(`FALHA ${CLAUSULAS[nome]} ·`);
     if (!morto) vivos++;
     console.log('  ' + (morto ? 'morto' : 'VIVO ') + ' ' + nome + (morto ? '' : '\n' + r.stdout + r.stderr));
   }
@@ -64,7 +71,8 @@ function bancada(medium) {
   const rtComposer = medium ? new THREE.WebGLRenderTarget(8, 8) : null;
   let atual = null, face = 0, mip = 0;
   const props = new Map(), programas = new Map();
-  const stats = { async: 0, asyncAlvo: 0, syncCubo: [], syncTela: [], syncOver: [], cubo: 0, cuboMateriais: 0 };
+  const materiaisNaCena = new Set();
+  const stats = { async: 0, asyncAlvo: 0, syncCubo: [], syncTela: [], syncOver: [], cubo: 0, cuboMateriais: 0, reaisCompiladosNoCubo: 0 };
   const alvoClasse = (rt) => (rt === null ? 'tela' : rt.isWebGLCubeRenderTarget ? 'cubo' : 'rt');
   const mapa = (t) => (t ? (t.uuid || t.source?.uuid || t.name || 'tex') : '');
   const assinatura = (m) => {
@@ -118,7 +126,13 @@ function bancada(medium) {
     compileAsync: (cena) => {
       if (!medium && atual?.isWebGLCubeRenderTarget && banco.aoAlvoCubo) { const f = banco.aoAlvoCubo; banco.aoAlvoCubo = null; setTimeout(f, 5); }
       const rt = atual, materiais = new Set();
-      cena.traverse((o) => { for (const m of matsDe(o)) { preparaMat(m, rt, 'async'); materiais.add(m); } });
+      cena.traverse((o) => {
+        for (const m of matsDe(o)) {
+          if (rt?.isWebGLCubeRenderTarget && materiaisNaCena.has(m)) stats.reaisCompiladosNoCubo++;
+          preparaMat(m, rt, 'async');
+          materiais.add(m);
+        }
+      });
       return new Promise((ok) => {
         const espera = () => {
           for (const m of materiais) { const p = materialProps(m).currentProgram; if (p?.pronto) materiais.delete(m); }
@@ -140,6 +154,7 @@ function bancada(medium) {
           for (const m of mats) {
             preparaMat(m, atual, cena.overrideMaterial ? 'override' : 'render');
             if (ehCubo) stats.cuboMateriais++;
+            else if (!cena.overrideMaterial) materiaisNaCena.add(m);
           }
         }
         for (const c of o.children || []) andar(c);
@@ -186,6 +201,7 @@ async function medir(medium) {
     asyncAlvo: b.stats.asyncAlvo - antes.asyncAlvo,
     cubo: b.stats.cubo,
     cuboMateriais: b.stats.cuboMateriais,
+    reaisCompiladosNoCubo: b.stats.reaisCompiladosNoCubo,
     cenografia: handle.cenografia?.grupo?.visible === true && handle.cenografia?.grupo?.parent === scene,
   };
   try { handle.desliga(); } catch (e) { res.desligaErro = e.message; }
@@ -205,6 +221,9 @@ cobra(low.syncCubo.length === 0, 'LH1 · Low frio: captura de cubo sem programa 
 cobra(low.asyncAlvo > 0 && low.cubo >= 12 && low.cuboMateriais > 0, 'LH2 · Low frio: alvo compilado por compileAsync e captura rodando', 'asyncAlvo=' + low.asyncAlvo + ' facesCubo=' + low.cubo);
 cobra(med.syncCubo.length === 0 && med.cubo >= 12, 'LH3 · Medium frio (controle): captura no mesmo alvo do compositor', 'sincronos=' + med.syncCubo.length + ' facesCubo=' + med.cubo);
 cobra(low.estado === 'pronto' && low.cenografia === true, 'LH4 · Low frio: pronto resolve antes do teto e cenografia entra na cena', 'estado=' + low.estado + ' cen=' + low.cenografia);
+
+cobra(low.reaisCompiladosNoCubo === 0, 'LH5 · o preparo do cubo compila cópias sem alterar os materiais da cena',
+  `materiais reais compilados no cubo=${low.reaisCompiladosNoCubo}`);
 
 console.log('\n' + (falhas ? 'LAJES-HD-PREPARO: ' + falhas + ' falha(s), ' + ok + ' ok' : 'LAJES-HD-PREPARO: ' + ok + ' ok'));
 process.exit(falhas ? 1 : 0);
