@@ -56,6 +56,8 @@ const MUTACOES_GAME = {
     assertUma(s, "(w === 'knife' ? (this.playerKnifeSkinId || null)");
     return s.replace("(w === 'knife' ? (this.playerKnifeSkinId || null)", "(w === 'knife' ? (null)");
   },
+};
+const MUTACOES_ESCOLHAS = {
   'f4-earlyall': (s) => {
     const alvo = `  return Promise.all(loads.map((load) => Promise.resolve(load).catch((e) => {
     console.error('preload da partida falhou parcialmente', e);
@@ -117,9 +119,15 @@ export * from ${JSON.stringify(prefixo + '/glbchars.js')};
 export function buildCharacterModel(def, opts = {}) { (globalThis.__skinflowBuilder ??= []).push(opts); return G.buildCharacterModel(def, opts); }
 `);
     assertUma(src, "from './glbchars.js'");
-    src = src
-      .replace("from './glbchars.js'", `from ${JSON.stringify(pathToFileURL(shim).href)}`)
-      .replace(/from '(\.\/[^']+)'/g, (_, rel) => `from ${JSON.stringify(prefixo + rel.slice(1))}`)
+    const absolutos = (s) => s.replace(/from '(\.\/[^']+)'/g, (_, rel) => `from ${JSON.stringify(prefixo + rel.slice(1))}`);
+    if (MUTACOES_ESCOLHAS[MUT]) {
+      const escolhas = path.join(tmp, 'escolhas-mutada.mjs'), pedido = "from './escolhas-da-partida.js'";
+      fs.writeFileSync(escolhas, absolutos(MUTACOES_ESCOLHAS[MUT](fs.readFileSync(path.join(JS, 'escolhas-da-partida.js'), 'utf8'))));
+      if (!src.includes(pedido)) throw new Error('o game.js já não importa escolhas-da-partida.js');
+      src = src.replaceAll(pedido, `from ${JSON.stringify(pathToFileURL(escolhas).href)}`);
+    }
+    src = absolutos(src
+      .replace("from './glbchars.js'", `from ${JSON.stringify(pathToFileURL(shim).href)}`))
       .replace(/import\('\.\//g, `import('${prefixo}/`);
     const arquivo = path.join(tmp, `skinflow-game-${qs ? qs.replace(/[^a-z0-9]/gi, '') : 'default'}.mjs`);
     fs.writeFileSync(arquivo, src);
