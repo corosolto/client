@@ -459,6 +459,23 @@ Para ver a conta do seu branch: `node tools/eval/lotes-do-diff.mjs --base=origin
 condição `passos_fora` com o próprio nome; sem ela, ele roda sempre que o lote roda. Quem garante a
 escolha é o `npm run eval:lotes-do-diff`.
 
+### Os jobs de navegador seguem a mesma ideia
+
+No PR para o `staging`, o job `decide` do `portao-browser` e do `smoke-web` diz quais jobs o diff não
+alcança (`scripts/ci/jobs-navegador.mjs`). Eles aparecem como `skipped`, e o agregador `portao` só
+aceita o pulo que o `decide` nomeou. `portao-core` e `smoke` rodam sempre que o jogo muda, porque
+provam que ele abre. As regras, na ordem:
+
+1. **mapa sob demanda:** módulo ou asset que só entra com um mapa roda só os jobs que abrem esse mapa;
+2. **página de arnês:** o job que abre só o `mapview.html` depende do que essa página importa;
+3. **`NAO_MEDEM`, regra escrita à mão:** por exemplo, a mão em primeira pessoa não muda o passe. O job
+   cuja régua cita o arquivo roda assim mesmo;
+4. **qualquer outro arquivo roda todos**, como `game.js`, CSS, `src/`, workflow ou erro na conta. O
+   `smoke-cf`, que não bloqueia o PR, só roda quando muda o que o preview serve diferente.
+
+Os mutantes do passe rodam quando muda a régua ou o arquivo que ela quebra. A etiqueta `ci-completo`
+vale aqui também, e o PR para a `main` roda todos. Quem garante a escolha é o `npm run eval:jobsnavegador`.
+
 ## Rodar o quality gate
 
 ```bash

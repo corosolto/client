@@ -1,5 +1,5 @@
 /* O que cada passo alcança: import, citação, pasta varrida e mapa sob demanda. Usam: lotes-do-diff.mjs
-   (passos do pr-fast). */
+   (passos do pr-fast) e scripts/ci/jobs-navegador.mjs (jobs de navegador). */
 import path from 'node:path';
 import { leitor } from './mutantes-do-diff.mjs';
 
@@ -223,5 +223,5 @@ export function criaMapa({ le = leitor(), scripts, familias = {}, rastreados = [
     const tabela = monta && [...f.arquivos].find((a) => citadoPeloJogo(a, arquivo));
     return tabela ? `${monta} lê o que ${tabela} cita` : '';
   };
-  return { fecho, motivo, mapas, doMapa, texto, citaDe };
+  return { fecho, motivo, pelaFerramenta, citadoPeloJogo, mapas, doMapa, texto, citaDe };
 }

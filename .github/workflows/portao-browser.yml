@@ -39,6 +39,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 # Mesmo defeito que o ci.yml tinha: com `github.ref` a chave virava
 # `refs/heads/main` em todo push da main, um grupo só para a branch inteira, e o
@@ -76,6 +77,8 @@ jobs:
     outputs:
       rodar: ${{ steps.filtro.outputs.rodar }}
       lotes_render: ${{ steps.render.outputs.lotes }}
+      lotes_passe: ${{ steps.jobs.outputs.lotes_passe }}
+      fora: ${{ steps.jobs.outputs.fora }}
       pronto: ${{ steps.rascunho.outputs.pronto }}
     steps:
       - name: O PR está pronto para o portão?
@@ -124,6 +127,24 @@ jobs:
             echo "rodar=true" >> "$GITHUB_OUTPUT"
           fi
 
+      # Só PR para o staging escolhe job. Main, push, dispatch, erro, arquivo sem regra e etiqueta
+      # `ci-completo` rodam todos: a saída diz quem pula (scripts/ci/jobs-navegador.mjs) e sai vazia.
+      - name: Quais jobs este PR alcança?
+        id: jobs
+        if: github.event_name == 'pull_request' && github.base_ref == 'staging' && steps.filtro.outputs.rodar == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -o pipefail
+          etiquetas=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/labels" --jq '.[].name') \
+            && { ! grep -qx ci-completo <<< "$etiquetas" || { echo 'etiqueta ci-completo'; false; }; } \
+            && node scripts/ci/jobs-navegador.mjs portao < "$RUNNER_TEMP/arquivos.txt" > "$RUNNER_TEMP/jobs.txt" \
+            && cat "$RUNNER_TEMP/jobs.txt" >> "$GITHUB_OUTPUT" \
+            || echo '::notice::sem a seleção de jobs: rodam todos'
+
       # O mutante prova a régua, não o jogo: só muda de veredito quando muda a régua ou o arquivo
       # que ele quebra. Fora disso o PR roda só a medição. Sem saber o que mudou, rodam todos.
       - name: Quais lotes do render rodam?
@@ -143,7 +164,7 @@ jobs:
 
   portao-fauna:
     needs: decide
-    if: needs.decide.outputs.rodar == 'true' && needs.decide.outputs.pronto != 'false'
+    if: needs.decide.outputs.rodar == 'true' && needs.decide.outputs.pronto != 'false' && !contains(needs.decide.outputs.fora, '[portao-fauna]')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -194,7 +215,7 @@ jobs:
 
   portao-armas:
     needs: decide
-    if: needs.decide.outputs.rodar == 'true' && needs.decide.outputs.pronto != 'false'
+    if: needs.decide.outputs.rodar == 'true' && needs.decide.outputs.pronto != 'false' && !contains(needs.decide.outputs.fora, '[portao-armas]')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -275,7 +296,7 @@ jobs:
 
   portao-controles:
     needs: decide
-    if: needs.decide.outputs.rodar == 'true' && needs.decide.outputs.pronto != 'false'
+    if: needs.decide.outputs.rodar == 'true' && needs.decide.outputs.pronto != 'false' && !contains(needs.decide.outputs.fora, '[portao-controles]')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -340,7 +361,7 @@ jobs:
   # A tarde fica de fora porque compila os mesmos programas da manhã.
   portao-praca:
     needs: decide
-    if: needs.decide.outputs.rodar == 'true' && needs.decide.outputs.pronto != 'false'
+    if: needs.decide.outputs.rodar == 'true' && needs.decide.outputs.pronto != 'false' && !contains(needs.decide.outputs.fora, '[portao-praca]')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -386,7 +407,7 @@ jobs:
   # Job próprio pelo mesmo motivo do portao-praca: sem placa de vídeo cada abertura do mapa leva minutos.
   portao-render:
     needs: decide
-    if: needs.decide.outputs.rodar == 'true' && needs.decide.outputs.pronto != 'false'
+    if: needs.decide.outputs.rodar == 'true' && needs.decide.outputs.pronto != 'false' && !contains(needs.decide.outputs.fora, '[portao-render]')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -451,13 +472,13 @@ jobs:
   # Mutantes não dividem runner entre si: timeout por disputa de CPU contaria como mordida.
   portao-passe:
     needs: decide
-    if: needs.decide.outputs.rodar == 'true' && needs.decide.outputs.pronto != 'false'
+    if: needs.decide.outputs.rodar == 'true' && needs.decide.outputs.pronto != 'false' && !contains(needs.decide.outputs.fora, '[portao-passe]')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        parte: [medicao, 1/2, 2/2]
+        parte: ${{ fromJson(needs.decide.outputs.lotes_passe || '["medicao","1/2","2/2"]') }}
     env:
       BASE: http://localhost:8123
       PLAYWRIGHT_BROWSERS_PATH: /opt/pw-browsers
@@ -721,15 +742,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      # Job pulado só passa quando o decide o nomeou em `fora`.
       - name: Portão verde só se os portões paralelos e o Sertão forem
         run: |
           STRING='''${{ toJson(needs) }}'''
-          python3 -c 'import json,sys; n=json.loads(sys.argv[1]); bad=[k+" terminou em "+v["result"] for k,v in sorted(n.items()) if v["result"]!="success"]; print("\n".join(bad) if bad else "portao: os portões paralelos e o Sertão verdes"); sys.exit(bool(bad))' "$STRING"
+          python3 -c 'import json,sys; n=json.loads(sys.argv[1]); bad=[k+" terminou em "+v["result"] for k,v in sorted(n.items()) if v["result"]!="success" and not (v["result"]=="skipped" and "["+k+"]" in (n["decide"]["outputs"].get("fora") or ""))]; print("\n".join(bad) if bad else "portao: verdes os jobs que este diff alcança"); sys.exit(bool(bad))' "$STRING"
 
   sertao:
     name: Sertão — ${{ matrix.shard.nome }}
     needs: decide
-    if: needs.decide.outputs.rodar == 'true' && needs.decide.outputs.pronto != 'false'
+    if: needs.decide.outputs.rodar == 'true' && needs.decide.outputs.pronto != 'false' && !contains(needs.decide.outputs.fora, '[sertao]')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:

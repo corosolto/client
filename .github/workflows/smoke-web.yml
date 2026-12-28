@@ -51,6 +51,7 @@ jobs:
     outputs:
       rodar: ${{ steps.filtro.outputs.rodar }}
       pronto: ${{ steps.rascunho.outputs.pronto }}
+      fora: ${{ steps.jobs.outputs.fora }}
       site: ${{ steps.site.outputs.site }}
     steps:
       - name: O PR está pronto para o smoke pesado?
@@ -98,6 +99,23 @@ jobs:
           else
             echo "rodar=true" >> "$GITHUB_OUTPUT"
           fi
+      # Só PR para o staging escolhe job. Main, push, dispatch, erro, arquivo sem regra e etiqueta
+      # `ci-completo` rodam todos: a saída diz quem pula (scripts/ci/jobs-navegador.mjs) e sai vazia.
+      - name: Quais jobs este PR alcança?
+        id: jobs
+        if: github.event_name == 'pull_request' && github.base_ref == 'staging' && steps.filtro.outputs.rodar == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -o pipefail
+          etiquetas=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/labels" --jq '.[].name') \
+            && { ! grep -qx ci-completo <<< "$etiquetas" || { echo 'etiqueta ci-completo'; false; }; } \
+            && node scripts/ci/jobs-navegador.mjs smoke < "$RUNNER_TEMP/arquivos.txt" > "$RUNNER_TEMP/jobs.txt" \
+            && cat "$RUNNER_TEMP/jobs.txt" >> "$GITHUB_OUTPUT" \
+            || echo '::notice::sem a seleção de jobs: rodam todos'
       # O smoke-cf testa o preview do cf-preview. O cf-preview só constrói quando o PR
       # toca o site, pelo MESMO filtro (scripts/ci/gatilho.mjs site): sem preview esperado
       # o smoke-cf sai SKIPPED em vez de esperar 15 min por um comentário que não vem.
@@ -167,7 +185,7 @@ jobs:
 
   chat-desktop:
     needs: decide
-    if: needs.decide.outputs.rodar == 'true' && needs.decide.outputs.pronto != 'false'
+    if: needs.decide.outputs.rodar == 'true' && needs.decide.outputs.pronto != 'false' && !contains(needs.decide.outputs.fora, '[chat-desktop]')
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -212,7 +230,7 @@ jobs:
   smoke-cf:
     # Depois do smoke: a espera pelo preview (3 a 13 min) prendia um dos 20 runners do plano.
     needs: [decide, smoke]
-    if: (github.event_name == 'pull_request' && needs.decide.outputs.rodar == 'true' && needs.decide.outputs.pronto != 'false' && needs.decide.outputs.site != 'false' && github.event.pull_request.head.repo.full_name == github.repository && contains(fromJSON('["staging","main"]'), github.event.pull_request.base.ref)) || (github.event_name == 'workflow_dispatch' && inputs.host != '' && needs.decide.outputs.rodar == 'true')
+    if: (github.event_name == 'pull_request' && needs.decide.outputs.rodar == 'true' && needs.decide.outputs.pronto != 'false' && needs.decide.outputs.site != 'false' && !contains(needs.decide.outputs.fora, '[smoke-cf]') && github.event.pull_request.head.repo.full_name == github.repository && contains(fromJSON('["staging","main"]'), github.event.pull_request.base.ref)) || (github.event_name == 'workflow_dispatch' && inputs.host != '' && needs.decide.outputs.rodar == 'true')
     continue-on-error: true
     runs-on: ubuntu-latest
     timeout-minutes: 30
