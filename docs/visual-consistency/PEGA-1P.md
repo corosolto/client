@@ -27,10 +27,14 @@ a arma e o clipe original manda. `?vmmao=0` desliga, para comparar.
   | mp5 | 10° | 39% | 47% | −160 mm |
 
 - O apoio é uma tabela por arma (`APOIO`, em `public/js/data/vmmao.js`).
-- Em m4, md97, m400, mp5 e carbine a mão de apoio gira de 15 a 28° para o lado de cima (`APOIO` negativo).
+- Em m4, md97, m400, mp5 e carbine a mão de apoio gira de 23 a 34° para o lado de cima (`APOIO` negativo).
   Os quatro dedos já davam a volta por baixo, mas as pontas paravam de 16 a 27 mm abaixo do topo da arma: o jogador
   via só o polegar e o dorso, "como luva de forno". Agora as pontas passam por cima do guarda-mão, abaixo da linha
   da mira. Pixels de dedo visíveis na m4, em 1440 × 960: 2 antes, 982 depois.
+- Nas mesmas cinco, a última junta dos dedos fecha 50° (`DOBRA`). Esticados, eles subiam pelo lado de fora do
+  guarda-mão, mais largo que o trilho: a câmera só via as pontas, e o juiz cego leu "três bolinhas soltas". Dobrados,
+  deitam sobre a arma. Centro das pontas até o plano da mira, medido nos pacotes: m4 e md97 de 28 para 15 mm, m400
+  de 19 para 8, mp5 de 28 para 15, carbine de 32 para 25. A dobra some na recarga, junto com a correção da mão.
 - As outras armas ficam como estavam. Na sks e na mosin só um ponto do dedo passaria, atrás da alça de mira. Em akm, m92, awp e lmg a arma é alta demais ali e a ponta não chega ao topo.
 - Na g3 e na g3sg1 o polegar da mão direita vinha esticado ao lado da arma e parecia o dedo do gatilho fora do
   arco. Ele dobra como na m4 (`POLEGAR`) e o indicador, que já estava no arco, aparece.

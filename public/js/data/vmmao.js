@@ -10,13 +10,23 @@ export const QUEDA = Object.freeze({ m4: 6, md97: 6, akm: 5, mp5: 10 });
 /* Mão de apoio: [graus em volta do cano, topo, direita], em metros. Negativo sobe os dedos até as pontas
    passarem por cima do guarda-mão; a G3 vai para o outro lado porque o rasgo dela mostra os dedos. */
 export const APOIO = Object.freeze({
-  m4: [-22, 0.012, 0.005],
-  md97: [-22, 0.012, 0.005],
-  m400: [-28, 0.012, 0],
-  mp5: [-20, 0.012, 0.005],
-  carbine: [-15, 0.008, 0.003],
+  m4: [-30, 0.012, 0.005],
+  md97: [-30, 0.012, 0.005],
+  m400: [-34, 0.012, 0],
+  mp5: [-28, 0.012, 0.005],
+  carbine: [-23, 0.010, 0.003],
   g3: [15, -0.003, -0.008],
   g3sg1: [15, -0.003, -0.008],
+});
+
+/* Graus que as duas últimas juntas dos dedos de apoio fecham por cima do guarda-mão: [meio, ponta]. Esticadas, só as
+   pontas apareciam do outro lado, longe do trilho, como bolinhas soltas. */
+export const DOBRA = Object.freeze({
+  m4: [0, 50],
+  md97: [0, 50],
+  m400: [0, 50],
+  mp5: [0, 50],
+  carbine: [0, 50],
 });
 
 // Na G3 o polegar vinha esticado ao lado da arma e parecia o dedo do gatilho; aqui ele dobra como na m4.

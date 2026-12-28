@@ -1,7 +1,7 @@
 // Pega em 1ª pessoa das armas da fábrica: dedo do gatilho dentro do arco, apoio fora dos rasgos do
 // guarda-mão e mão fechada na granada. Só mexe nos clipes na memória. Régua: tools/eval/vm-mao-check.mjs.
 import * as THREE from 'three';
-import { APOIO, GRANADA, POLEGAR, PONTA_ALEM, QUEDA } from './data/vmmao.js';
+import { APOIO, DOBRA, GRANADA, POLEGAR, PONTA_ALEM, QUEDA } from './data/vmmao.js';
 
 // Graus de distância da pose de repouso: até PLENO a correção vale inteira, de NULO em diante o clipe manda.
 const PLENO = 12, NULO = 40;
@@ -69,6 +69,16 @@ export function apoioNaArma(scene, base, [graus, topo, direita]) {
   return [{ osso: mao.name, q: noPai(mao, q), p: mao.parent.worldToLocal(depois).sub(mao.parent.worldToLocal(antes)) }];
 }
 
+/* Fecha as duas últimas juntas dos dedos de apoio, cada uma no eixo em que o próprio dedo dobra. */
+export function dobrarDedos(scene, [meio, ponta]) {
+  return ['index', 'middle', 'ring', 'pinky'].flatMap((dedo) => {
+    const [a, b, c] = [1, 2, 3].map((j) => scene.getObjectByName(`${dedo}_0${j}_l`));
+    if (!a || !b || !c) return [];
+    const eixo = lugar(b).sub(lugar(a)).cross(lugar(c).sub(lugar(b))).normalize();
+    return [[b, meio], [c, ponta]].map(([osso, graus]) => ({ osso: osso.name, q: noPai(osso, new THREE.Quaternion().setFromAxisAngle(eixo, graus * GRAU)) }));
+  });
+}
+
 /* Clipe com a correção; o peso cai conforme os ossos-guia se afastam do repouso (recarga, soltura). */
 export function corrigirClipe(clip, idle, ajustes, guias) {
   const trilha = (c, nome) => c.tracks.find((t) => t.name === nome);
@@ -106,6 +116,7 @@ export function corrigirArma(scene, clips, weaponId) {
     const base = eixos(scene);
     if (!base) return clips;
     const dedo = dedoDoGatilho(scene, base, QUEDA[weaponId]), apoio = APOIO[weaponId] ? apoioNaArma(scene, base, APOIO[weaponId]) : [];
+    if (DOBRA[weaponId]) apoio.push(...dobrarDedos(scene, DOBRA[weaponId]));
     const polegar = fatores(POLEGAR[weaponId]);
     let com = dedo.length ? corrigirTodos(clips, dedo, DEDO) : clips;
     if (polegar.length) com = corrigirTodos(com, polegar, polegar.map((a) => a.osso));
