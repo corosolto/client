@@ -13,10 +13,12 @@
    LD4 no ci.yml a seleção só existe em PR para o staging, todo lote olha a chave com o próprio nome
        e toda chave de passo é de um passo do mesmo lote que depende de tudo o que ele depende.
    LD5 o passo do `setup`, executado aqui, não deixa lista nem chave quando a etiqueta pede tudo ou algo falha.
+   LD6 os testes que o ci.yml chama direto e que lançam o runner ou o gancho passam com as duas listas
+       exportadas, também no teste que só vale no Linux.
 
    uso: node tools/eval/lotes-do-diff-check.mjs [--mutante=<nome> | --mutantes] */
-import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { execFile, execFileSync, spawnSync } from 'node:child_process';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -56,6 +58,9 @@ const MUTANTES = {
   'falha-calada': ['LD5', 'ci.yml', "|| { rm -f \"$lista\"; echo '::notice::", "|| { echo '::notice::"],
   'chave-antes-da-hora': ['LD5', 'ci.yml', '--gha="$chaves"', '--gha="$GITHUB_OUTPUT"'],
   'falha-no-cano': ['LD5', 'ci.yml', '          set -o pipefail\n          lista="$RUNNER_TEMP/pr-fast-dist/lotes.json";', '          lista="$RUNNER_TEMP/pr-fast-dist/lotes.json";'],
+  'suites-herda-lotes': ['LD6', 'eval-suites.test.mjs', 'delete process.env.LOTES_DO_DIFF;', ''],
+  'suites-herda-mutantes': ['LD6', 'eval-suites.test.mjs', 'delete process.env.MUTANTES_DO_DIFF;', ''],
+  'duracao-herda-lotes': ['LD6', 'eval-duration-shards.test.mjs', 'delete process.env.LOTES_DO_DIFF;', ''],
 };
 
 if (process.argv.includes('--mutantes')) {
@@ -234,6 +239,28 @@ try {
       ['seleção quebrou no meio', roda({ node: 1 }), 'tudo 0'],
       ['resumo que não gravou, depois das chaves', roda({ tee: 1 }), 'tudo 0'],
     ]) cobra('LD5', feito === esperado, `${caso}: ${feito}${feito === esperado ? '' : `, devia ser ${esperado}`}`);
+  }
+
+  if (mede('LD6')) {
+    const { SUITES } = await import('./suites.mjs'), arvore6 = path.join(tmp, 'arvore'), pasta = path.join(arvore6, 'tests');
+    mkdirSync(pasta, { recursive: true });
+    for (const item of readdirSync('.')) if (item !== 'tests') symlinkSync(path.resolve(item), path.join(arvore6, item));
+    for (const item of readdirSync('tests')) if (item.endsWith('.test.mjs')) writeFileSync(path.join(pasta, item), fonte(item, path.join('tests', item))); else symlinkSync(path.resolve('tests', item), path.join(pasta, item));
+    writeFileSync(path.join(tmp, 'lotes.json'), JSON.stringify({ completo: false, fora: [...new Set(Object.values(SUITES).flat())] }));
+    writeFileSync(path.join(tmp, 'mutantes.json'), JSON.stringify({ comMutantes: [] }));
+    const env = { ...process.env, LOTES_DO_DIFF: path.join(tmp, 'lotes.json'), MUTANTES_DO_DIFF: path.join(tmp, 'mutantes.json'),
+      // Fora do Linux o teste do Metal voltaria sem medir; a plataforma fingida vale também para os filhos dele.
+      NODE_OPTIONS: "--import=data:text/javascript,Object.defineProperty(process,'platform',{value:'linux'})" };
+    await Promise.all([
+      ['eval-suites.test.mjs', ['runner jobs=2 sobrepõe dois npm e preserva ordem, exit 78 e JSON completo', 'Linux hook executes every selected step except Metal']],
+      ['eval-duration-shards.test.mjs', ['runner preserva --jobs=2 depois do shard']],
+    ].map(([arquivo, precisam]) => new Promise((pronto) => {
+      execFile(process.execPath, ['--test', '--test-reporter=tap', '--test-name-pattern=/runner|hook/', path.join(pasta, arquivo)], { env, maxBuffer: 1 << 26 }, (erro, saida) => {
+        const cairam = [...saida.matchAll(/^\s*not ok \d+ - (.*)$/gm)].map((m) => m[1]).filter((t) => !t.endsWith('.mjs')), sumiram = precisam.filter((t) => !saida.includes(`- ${t}\n`));
+        cobra('LD6', !erro && !sumiram.length, `${arquivo} com as duas listas exportadas${cairam.length ? `; caiu: ${cairam.join(' · ')}` : ''}${sumiram.length ? `; não rodou: ${sumiram.join(' · ')}` : ''}`);
+        pronto();
+      });
+    })));
   }
 } finally { rmSync(tmp, { recursive: true, force: true }); }
 
