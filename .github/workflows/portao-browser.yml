@@ -557,7 +557,7 @@ jobs:
   # As réguas de navegador sem job próprio (tools/eval/ci-navegador.json), repartidas pelo tempo medido. Régua nova entra lá.
   portao-sem-dono:
     needs: decide
-    if: needs.decide.outputs.rodar == 'true' && needs.decide.outputs.pronto != 'false'
+    if: needs.decide.outputs.rodar == 'true' && needs.decide.outputs.pronto != 'false' && !contains(needs.decide.outputs.fora, '[portao-sem-dono]')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:

@@ -81,11 +81,12 @@ export function mesmaSuperficie(antes, depois) {
   return s !== null && s === superficie(antes);
 }
 
-/* job -> comandos que ele roda, sem o servidor comum a todos. */
+/* job -> comandos que ele roda, sem o servidor comum a todos. Quem chama o lote-navegador.mjs roda as réguas da lista dele. */
 export function comandosDosJobs(workflow) {
-  const jobs = new Map();
+  const jobs = new Map(), doLote = Object.keys(JSON.parse(readFileSync('tools/eval/ci-navegador.json', 'utf8')));
   for (const [, job, corpo] of workflow.split(/^jobs:\n/m)[1].matchAll(/^ {2}([\w-]+):\n([\s\S]*?)(?=^ {2}[\w-]+:\n|(?![\s\S]))/gm)) {
-    const texto = corpo.replace(/^\s*#.*$/gm, '').replace(/node tools\/eval\/mutantes-do-diff\.mjs --base\S*.*$/gm, '').replace(/node tools\/eval\/mutantes-do-diff\.mjs --roda /g, 'npm run ');
+    const texto = corpo.replace(/^\s*#.*$/gm, '').replace(/node tools\/eval\/mutantes-do-diff\.mjs --base\S*.*$/gm, '').replace(/node tools\/eval\/mutantes-do-diff\.mjs --roda /g, 'npm run ')
+      .replace(/node tools\/eval\/lote-navegador\.mjs/g, () => `${doLote.map((passo) => `npm run ${passo}`).join('\n')}\n`);
     jobs.set(job, [...texto.matchAll(/npm run [\w:.-]+|node tools\/[^\n|&;]+|npx playwright test[^\n]*/g)].map((m) => m[0]).filter((c) => !/npm run (?:eval:serve|dev)$/.test(c)));
   }
   return jobs;
