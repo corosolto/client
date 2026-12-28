@@ -4,7 +4,7 @@ import {freezeWindow,awaitWindow,validateReadyExact} from './boot-network-window
 import {verifyDecoded,verifyResponseRecord,awaitBodies} from './boot-network-body.mjs';
 import {writeFileSync,mkdirSync} from 'node:fs';
 import {randomUUID} from 'node:crypto';
-import { chaveDeCarga, InfraError, JS_EXCLUSOS, somaCargas, aceitaMutante, cancelaUi, prefixoRecebido, validaEnc } from './boot-overlay.mjs';
+import { chaveDeCarga, InfraError, JS_EXCLUSOS, somaCargas, aceitaMutante, cancelaUi, pedidosDeRede, prefixoRecebido, validaEnc } from './boot-overlay.mjs';
 import {createGuestProfileObserver,readGuestPageIdentity} from './boot-guest-profile.mjs';
 import {instrumentPosterIntent,collectPosterProof,lazyPosterSubset} from './boot-poster-intent.mjs';
 import {awaitLocalModuleProof} from './boot-local-proof.mjs';
@@ -35,7 +35,7 @@ if (!EGO_CONFIG && process.env.EGO_TASK_SPACE !== undefined) {
 
 // Tetos e procedência: docs/visual-consistency/BOOT-COHERENT-OVERLAY.md.
 const TETO_BYTES = 8_200_000;
-const TETO_REQS = 340;
+const TETO_REQS = 304;
 
 // Referência e mutante compartilham a transformação e recusam âncora ausente.
 const ANSIOSO = /( {2})T\.posterImgs = \[\];\n {2}POSTER_FILES\.forEach\(\(\[f\], i\) => \{[\s\S]*?\n {2}\}\);\n/;
@@ -321,7 +321,7 @@ async function mede({ refPoolAnsioso = false, mutante = '' } = {}) {
     portao,
     causa,
     bytes: total,
-    reqs: ate.length,
+    reqs: pedidosDeRede(ate).length,
     sobrepostos: [...sobrepostos.keys()].filter((k) => cargas.has(k)).length,
     isentas: [...ate].filter((r) => isentas.has(chaveDeCarga(r.url))).length,
     depoisPortao: depois.length,

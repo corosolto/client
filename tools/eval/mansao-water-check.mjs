@@ -17,7 +17,7 @@
    como alias) | borda-alta (saída selada, anti-trap) | sem-parede (cuba não segura) |
    jardim-pobre | interior-vazio | carros-ausentes | carros-glb-ausentes |
    carro-glb-clonado | carro-glb-gigante | vaga-sem-colisor | piscina-sem-cuba |
-   piscina-cuba-curta | luxo-vazio.
+   piscina-cuba-curta | cuba-enterrada | luxo-vazio.
 */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -45,6 +45,7 @@ const MUT_TEATRO_VAZIO = process.argv.includes('--mutante=teatro-vazio');
 const MUT_JARDIM_RARO = process.argv.includes('--mutante=jardim-raro');
 const MUT_PISCINA_SEM_CUBA = process.argv.includes('--mutante=piscina-sem-cuba');
 const MUT_PISCINA_CUBA_CURTA = process.argv.includes('--mutante=piscina-cuba-curta');
+const MUT_CUBA_ENTERRADA = process.argv.includes('--mutante=cuba-enterrada');
 const MUT_ESPELHO_MORTO = process.argv.includes('--mutante=espelho-morto');
 const MUT_LUXO_VAZIO = process.argv.includes('--mutante=luxo-vazio');
 const RAIO = 0.38; // mesmo raio passado por Game.update a _collide
@@ -244,6 +245,19 @@ const laminaViva = (cx, cz, rx, rz, profMax = 0.6) => aguasJardim.filter((o) => 
   return Math.abs(c.x - cx) <= rx && Math.abs(c.z - cz) <= rz && o.material?.isShaderMaterial && u.uTime && u.uProfEscala?.value <= profMax;
 });
 
+/* Embaixo da lâmina tem de aparecer a cuba, não o gramado, e uma lâmina não pode cobrir a outra: o alfa somado vira um
+   retângulo mais azul. Mutante cuba-enterrada desce as cubas para onde o gramado as tapava (-0,055 e -0,04). */
+const chaoSob = (x, z) => new THREE.Raycaster(new THREE.Vector3(x, 0.5, z), new THREE.Vector3(0, -1, 0), 0, 1).intersectObject(game.world.root, true).find((h) => !h.object.userData.aguaViva && h.point.y < 0.02 && h.object.visible)?.object;
+game.world.root.updateMatrixWorld(true);
+const grama = chaoSob(12, 25), caixas = aguasJardim.map((o) => new THREE.Box3().setFromObject(o)).filter((b) => b.min.z > 0);
+const fundos = [...new Set(caixas.map((b) => chaoSob((b.min.x + b.max.x) / 2, b.min.z + 0.3)))];
+if (MUT_CUBA_ENTERRADA) {
+  if (!fundos.length || fundos.includes(grama)) { console.error('MUTANTE cuba-enterrada NÃO APLICOU (não achou as cubas)'); process.exit(1); }
+  for (const o of fundos) { o.position.y -= 0.05; o.updateMatrixWorld(true); }
+}
+const semCuba = caixas.filter((b) => [0.1, 0.5, 0.9].some((k) => { const o = chaoSob(b.min.x + (b.max.x - b.min.x) * k, b.min.z + (b.max.z - b.min.z) * 0.1); return !o || o === grama; })).length;
+const cobertas = caixas.filter((a, i) => caixas.some((b, j) => j > i && Math.min(a.max.x, b.max.x) - Math.max(a.min.x, b.min.x) > 0.01 && Math.min(a.max.z, b.max.z) - Math.max(a.min.z, b.min.z) > 0.01)).length;
+
 const conta = (tipo) => marcados.filter((o) => o.visible !== false && o.userData.mansaoFeature === tipo).length;
 let falhas = 0;
 const carros = marcados.filter((o) => o.visible !== false && o.userData.mansaoFeature === 'carro-generico');
@@ -301,6 +315,7 @@ for (const [nome, ok, medido] of [
   ['carro GLB cabe na vaga (comprimento ≤ 4,35 m; procedural era 4,25)', frota.length === 3 && frota.every((f) => f.len <= 4.35), `maior: ${Math.max(0, ...frota.map((f) => f.len)).toFixed(2)} m — carro além da vaga deixa o corpo dentro do vidro saliente (MAP1 cego em node, Lição 3)`],
   ['pegada de colisão das 3 vagas preservada (x±1, h1,3, z 8,95–13,05)', VAGAS.every(vagaPreservada), `${VAGAS.filter(vagaPreservada).length}/3 vagas — sem isto a troca de prop mudou o cover da garagem`],
   ['fallback procedural vivo (node/?glb=0 mostram 3 carros)', carros.length === 3, `${carros.length}/3 — o fallback é o kill-switch da garagem`],
+  ['água do jardim sobre a cuba, sem grama aparecendo e sem lâmina dobrada', !!grama && caixas.length >= 2 && semCuba === 0 && cobertas === 0, `${caixas.length} lâminas · ${semCuba} sobre a grama · ${cobertas} dobradas`],
   ['bromélias', conta('bromelia') >= 8 && conta('bromelia') <= 12, `${conta('bromelia')}/8–12`],
   ['palmeiras', conta('palmeira') >= 2, `${conta('palmeira')}/2`],
   ['encosta verde lateral', conta('encosta') >= 1, `${conta('encosta')}/1`],

@@ -150,6 +150,26 @@ uniform float csSss;
 float csMaxC;
 float csSkinM;
 const vec3 CS_LUMA = vec3(0.2126, 0.7152, 0.0722);
+vec3 csCor = vec3(1.0);
+float csTex = 1.0;
+// Perto a borda tem a cor da luz do lugar (csCor) e segue a textura (csTex); de 5 a 10 m vira a da facção.
+vec3 csRim(float csF, float csNV, float csD, float csBanda) {
+	float csPerto = 1.0 - smoothstep(5.0, 10.0, csD);
+	float csL = dot(csRimColor, CS_LUMA);
+	vec3 csAqui = mix(vec3(1.0), csCor, 0.6) * csL;
+	vec3 csLonge = mix(csRimColor, vec3(csL), 0.35) * 1.04;
+	float csFaixa = mix(csF, csBanda * (1.0 - csNV) * (1.0 - csNV) * csTex, csPerto);
+	return mix(csLonge, csAqui, csPerto) * (csFaixa * mix(csRimNear, csRimFar, smoothstep(4.0, 34.0, csD)));
+}
+// A borda mora no contorno. O raio da curva da malha, em metros, apaga dobra fina (cinto, trança); raio * NV² / 2 é a distância
+// até o contorno e apaga face plana vista de lado (colete). De 10 a 20 m a borda volta inteira.
+float csVolume(vec3 csP, vec3 csN, vec3 csV, float csD) {
+	vec3 csPx = dFdx(csP); vec3 csPy = dFdy(csP); vec3 csNx = dFdx(csN); vec3 csNy = dFdy(csN);
+	float csRaio = sqrt((dot(csPx, csPx) + dot(csPy, csPy)) / max(dot(csNx, csNx) + dot(csNy, csNy), 1e-8));
+	float csGV = max(dot(csN, csV), 0.0);
+	float csPerfil = smoothstep(0.012, 0.045, csRaio) * (1.0 - smoothstep(0.012, 0.045, csRaio * csGV * csGV * 0.5));
+	return mix(csPerfil, 1.0, smoothstep(10.0, 20.0, csD));
+}
 `;
 
 // ── shader: ALBEDO. Injetado logo após <map_fragment> (o atlas já foi amostrado).
@@ -173,6 +193,7 @@ const CS_ALBEDO = `
 		// razão entre texels — o contraste interno — passa intacta. Ver C10.
 		float csMx = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b));
 		CS_ALB_LEVEL
+		csTex = clamp(max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)) / max(csMx, 1e-3), 0.8, 1.25);
 		diffuseColor.rgb *= max(1.0, csAlbMin / max(csMx, 1e-4));
 	}
 `;
@@ -213,6 +234,7 @@ const CS_AMB = `
 		   ter crominância confiável (aí voltar ao branco é o certo, não o contrário). */
 		CS_AMB_FILL
 		irradiance += csFill * csAdd;
+		csCor = (irradiance + iblIrradiance) / max(csAL + csAdd, 1e-4);
 		// Teto: um céu HDR muito claro não pode estourar o personagem (a outra metade do
 		// clamp da Riot — "nem escuro demais, nem claro demais em nenhum canto do mapa").
 		float csTot = csAL + csAdd;
@@ -275,8 +297,7 @@ const CS_CLARITY = `
 		vec3  csUp  = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 		float csUpW = mix(0.45, 1.55, clamp(dot(normal, csUp) * 0.5 + 0.5, 0.0, 1.0));
 		// Cresce com a distância (Riot: agente longe é clareado e ganha mais fresnel).
-		float csK   = mix(csRimNear, csRimFar, smoothstep(4.0, 34.0, csDist));
-		outgoingLight += csRimColor * (csF * csUpW * csK);
+		outgoingLight += csRim(csF, csNV, csDist, 2.40) * (csUpW * csVolume(vViewPosition, normalize(vNormal), csV, csDist));
 `;
 // Variante de quality low: uma banda só (corta um pow por fragmento). O contorno
 // fica mais mole, mas o mecanismo continua existindo.
@@ -288,8 +309,7 @@ const CS_CLARITY_LOW = `
 		float csF   = pow(1.0 - csNV, csRimPow);
 		vec3  csUp  = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 		float csUpW = mix(0.45, 1.55, clamp(dot(normal, csUp) * 0.5 + 0.5, 0.0, 1.0));
-		float csK   = mix(csRimNear, csRimFar, smoothstep(4.0, 34.0, csDist));
-		outgoingLight += csRimColor * (csF * csUpW * csK);
+		outgoingLight += csRim(csF, csNV, csDist, 1.60) * (csUpW * csVolume(vViewPosition, normalize(vNormal), csV, csDist));
 `;
 // Fechamento + subsurface falso. Separado porque em quality low o SSS é CORTADO do
 // shader (não só zerado): instrução que não existe é instrução que não custa.
@@ -345,9 +365,46 @@ export function applyCharFX(mat, rimColor) {
   // propósito: todos os personagens compartilham UM programa, só os uniforms mudam.
   // O sufixo muda com a variante do FONTE (low corta SSS+banda fina; charclamp=0
   // corta albedo+ambiente) — se não mudasse, o three serviria o programa errado.
-  mat.customProgramCacheKey = () => 'csCharFx4' + (CHAR_FX.low ? 'L' : 'H') + (clampOn ? 'C' : 'c') + (regOn ? 'R' : 'r') + (CHAR_FX.ambChroma ? 'K' : 'k');
+  mat.customProgramCacheKey = () => 'csCharFx6' + (CHAR_FX.low ? 'L' : 'H') + (clampOn ? 'C' : 'c') + (regOn ? 'R' : 'r') + (CHAR_FX.ambChroma ? 'K' : 'k');
   mat.needsUpdate = true;
   return mat;
+}
+
+// Piso do reflexo do metal, com ou sem céu: o horizonte escuro do panorama deixava o ouro mais escuro que tecido.
+// Só a intensidade entra: ambiente azul vezes ouro dava oliva na piscina.
+const CS_METAL_PISO = `
+	{
+		vec3  csCima = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+		float csSobe = dot(reflect(-geometryViewDir, normal), csCima);
+		float csNit  = mix(0.12, 0.6, roughnessFactor);   // fosco borra o horizonte
+		float csLuz  = dot(irradiance + iblIrradiance, CS_LUMA) * RECIPROCAL_PI * mix(0.9, 3.0, smoothstep(-csNit, csNit, csSobe));
+		radiance = max(radiance, vec3(metalnessFactor * csLuz));
+	}
+`;
+// A rugosidade do arquivo vence o palpite por matiz de CS_REGION; csSkinM continua valendo para a pele.
+const CS_ASPERO_DO_ARQUIVO = `
+	roughnessFactor = roughness;
+	#ifdef USE_ROUGHNESSMAP
+		roughnessFactor *= texelRoughness.g;
+	#endif
+`;
+
+/* Só para corpo com `extras: { csPbr: true }` no material do GLB: os antigos declaram metal 1,0
+   por omissão e têm lixo no canal de metal. Sem a marca, o material sai igual ao de sempre. */
+function pbrDoArquivo(m, src) {
+  if (src.userData?.csPbr !== true) return m;
+  m.metalness = src.metalness;
+  m.roughness = src.roughness;
+  m.metalnessMap = src.metalnessMap || null;
+  const antes = m.onBeforeCompile, chave = m.customProgramCacheKey();
+  m.onBeforeCompile = (shader, renderer) => {
+    antes(shader, renderer);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + CS_ASPERO_DO_ARQUIVO)
+      .replace('#include <lights_fragment_end>', CS_METAL_PISO + '\n#include <lights_fragment_end>');
+  };
+  m.customProgramCacheKey = () => chave + 'M';
+  return m;
 }
 
 // Corrige o material que o Meshy/Mint exporta nos GLB. PORQUÊ: os arquivos vêm com
@@ -378,7 +435,7 @@ export function upgradeCharMaterial(src, rimColor) {
        da constante. Agora o mapa entra como MULTIPLICADOR do 0,86 (é assim que o
        three.js usa roughnessMap: roughness × textura.g), que é o que mantém a média
        do elenco onde ela está e só quebra o especular chapado.
-       `metalness` continua 0,0 fixo de propósito — o canal B destes mapas tem lixo
+       `metalness` continua 0,0 fixo sem a marca csPbr (ver pbrDoArquivo) — o canal B destes mapas tem lixo
        (medido: metal médio 0,08 no oakley) e personagem metálico não é a direção de
        arte. Os mapas derivados por tools/char-surface-maps.mjs vêm centrados em ~0,93
        exatamente para caber neste multiplicador. */
@@ -394,7 +451,7 @@ export function upgradeCharMaterial(src, rimColor) {
   // Se a injeção estiver desligada (?charfx=0) o clamp não existe: devolve um resto
   // de emissivo pro personagem não afundar em preto na sombra. Degradação segura.
   if (!CHAR_FX.on) { m.emissive = new THREE.Color(0xffffff); m.emissiveMap = m.map; m.emissiveIntensity = 0.10; }
-  return applyCharFX(m, rimColor);
+  return pbrDoArquivo(applyCharFX(m, rimColor), src);
 }
 
 /* ── SOMBRA DE CONTATO ──────────────────────────────────────────────────────

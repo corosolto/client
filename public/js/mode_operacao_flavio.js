@@ -473,7 +473,7 @@ export const jogadorEhVip = (lado, personagem, vipDef) => lado === 'B' && Boolea
    personagem B (o VIP entra uma vez só); jogador VIP ocupa o corpo extra, então o lado dele
    ganha uma escolta para seguir com N além do VIP. `candidatos` = personagens sorteáveis no
    lado B (o chamador filtra; este módulo não carrega o elenco). Régua: operacao-flavio-vaga-check.mjs. */
-export function elencoOperacaoFlavio(roster, lado, personagem, vipDef, candidatos = []) {
+export function elencoOperacaoFlavio(roster, lado, personagem, vipDef, candidatos = [], sorteia = Math.random) {
   if (!vipDef?.id) return roster;
   const campo = lado === 'B' ? 'allyDefs' : 'enemyDefs';
   const jogadorVip = jogadorEhVip(lado, personagem, vipDef);
@@ -484,7 +484,7 @@ export function elencoOperacaoFlavio(roster, lado, personagem, vipDef, candidato
   for (let i = 0; i < faltam && doLado.length; i++) {
     const livres = doLado.filter((c) => !usados.has(c.id));
     const pool = livres.length ? livres : doLado;
-    const def = pool[(Math.random() * pool.length) | 0];
+    const def = pool[(sorteia() * pool.length) | 0];
     usados.add(def.id);
     escolta.push(def);
   }

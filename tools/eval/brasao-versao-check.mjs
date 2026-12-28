@@ -16,9 +16,9 @@
  *
  *   node tools/eval/brasao-versao-check.mjs
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { versoes, fonte, OUT } from '../gen-brasoes-versao.mjs';
 
 const MUTANTE = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
@@ -39,13 +39,15 @@ if (MUTANTE === 'defasado') {
 const BV1 = manifesto === fonte(disco);
 
 const harness = await import('./harness.mjs');
+const PLACAR = fileURLToPath(new URL('../../public/js/placar.js', import.meta.url));
+let { Placar } = await import(pathToFileURL(PLACAR).href);
 if (MUTANTE === 'sem-v') {
-  const Game = harness.Game;
-  const src = Game.prototype._showScoreboard.toString();
-  const mut = src.replaceAll('urlDoBrasao(', '((l) => `img/brasoes/${l}.png`)(');
+  const src = readFileSync(PLACAR, 'utf8');
+  const mut = src.replaceAll('${urlDoBrasao(', '${((l) => `img/brasoes/${l}.png`)(');
   if (mut === src) { console.error('MUTANTE NAO APLICOU: sem-v'); process.exit(1); }
-  const { tr } = await import('../../public/js/i18n.js');
-  Game.prototype._showScoreboard = new Function('tr', `return ({ ${mut} })._showScoreboard;`)(tr);
+  const copia = PLACAR.replace('placar.js', `.mut-placar-${process.pid}.js`);
+  writeFileSync(copia, mut);
+  try { ({ Placar } = await import(pathToFileURL(copia).href)); } finally { rmSync(copia, { force: true }); }
 }
 const urlsBoas = (urls) => urls.length > 0 && urls.every((u) => {
   const m = u.match(/img\/brasoes\/([a-z][a-z0-9-]*)\.png\?v=([0-9a-f]{12})$/);
@@ -61,6 +63,7 @@ globalThis.Image = ImageOrig;
 const BV2 = urlsBoas(pedidas);
 
 const g = harness.bootGame('praca_poderes', { textures: harness.initTextures() });
+g.hud.placar = new Placar(g.el);
 g._showScoreboard(true);
 const html = Object.values(globalThis.__els).map((e) => e && e.innerHTML || '').join('\n');
 const doPlacar = [...html.matchAll(/src="([^"]*brasoes\/[^"]*)"/g)].map((m) => m[1]);

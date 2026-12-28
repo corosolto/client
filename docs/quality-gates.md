@@ -161,11 +161,17 @@ no CI vem de `FILA_BASE` (base do PR ou do lote).
 ## Local e pre-push
 
 `check:prepush` executa o núcleo e as suites afetadas pelo diff (`core`, `maps`, `ui`, `audio`,
-`browser`, `network`, `vm`). Em `package.json`, compara os scripts entre os blobs do range e inclui
-somente os passos alterados de `check:fast`/`check:deploy`; workflows com mapa estático validado
-incluem suas réguas. Caminho ou workflow desconhecido, lock/dependência/metadado, agregador,
-remoção de script, JSON inválido ou falha ao ler o diff executa `check:deploy` completo. A seleção
-só existe localmente: o CI nunca usa diff para pular testes.
+`network`, `vm`). Em `package.json`, compara os scripts entre os blobs do range e inclui somente os
+passos alterados de `check:fast`/`check:deploy`; workflows com mapa estático validado incluem suas
+réguas. Mudança transversal (`game.js`, `main.js`, boot, rede, lock, metadado, agregador, remoção de
+script) ou caminho sem regra soma a suite `jogo`: os passos rápidos do `check:deploy`.
+
+O hook existe para dar resposta em cerca de dois minutos; quem cobre tudo é o CI. Passo de 6 s ou
+mais fora do core está em `CAROS` (`tools/eval/suites.mjs`) e roda só no CI, onde o
+`eval:ci-sem-dono` garante um dono para cada um. O contrário também é declarado: passo que o CI não
+consegue rodar (GPU de verdade) está em `SO_LOCAL` (`tools/eval/selecao-pre-push.mjs`) e roda no hook
+quando o diff toca o que ele mede. A seleção só existe localmente: o CI nunca usa diff para pular
+testes. O conjunto completo continua a um comando: `npm run check:deploy`.
 
 `check:fast` e `check:deploy` expandem `tools/eval/suites.mjs` com a sequência anterior preservada.
 Os 17 contratos visuais rodam uma vez cada, sem perda ou duplicação (PI4). O pai local
@@ -191,7 +197,7 @@ um agregado inteiro. Packs de assets usam cache por tag exata e checksum quando 
 nominais continuam obrigatórios. As invariantes rodam um processo por família e por mapa, sem separar
 produtor e consumidor de um `freshReport`. Sertão usa shards por IDs de check, nunca por qualidade.
 O runner grava `tools/eval/out/runner-latest.json` por execução e aceita `--jobs=2` apenas no core;
-o pre-push continua sequencial por padrão para não aumentar contenção na máquina local.
+o pre-push usa dois passos por vez no core e segue em sequência no resto.
 
 Use a branch `staging` para validar combinações de PRs antes de produção.
 O workflow de staging deve apontar para `STAGING_URL`.

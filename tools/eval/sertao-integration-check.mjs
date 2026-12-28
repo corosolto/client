@@ -33,7 +33,7 @@ function pause(mutant = false) {
   const release = source.match(/\n  _releaseInput\(\) \{[\s\S]*?\n  \}/)?.[0];
   if (!release) throw Error('Liberação de entrada não localizada');
   if (mutant) method = method.replace('this.soundscape?.setPaused(v);', '');
-  const calls = [], game = { state: 'live', touchMove: {}, el: { pause: { classList: { toggle() {} } } },
+  const calls = [], game = { state: 'live', hud: { toque: { solta() {}, marcaPausa() {} } }, el: { pause: { classList: { toggle() {} } } },
     soundscape: { setPaused(v) { calls.push(v); } }, _soltaAtalhos() {}, _now() { return 0; }, _syncPauseArm() {} };
   const api = vm.runInNewContext(`({ ${release}, ${method} })`, { document: {}, PAUSE_ARM_MS: 300 });
   Object.assign(game, api);

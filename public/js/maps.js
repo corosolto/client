@@ -49,7 +49,7 @@ export const MAPS = {
     ambience: ['rat', 'pigeonGround', 'dog', 'jacare', 'capivara', 'cat', 'chicken', 'cow', 'armadillo', 'cockroach', 'parrot', 'jacare', 'capivara', 'boto', 'onca', 'tucano', 'preguica', 'macaco', 'anta', 'arara', 'piranha', 'carcara'],
   },
   escadao: { name: 'Escadão (Morro)', ctfMode: true,
-    props: ['pilha_pneus', 'tires', 'dumpster', 'moto_cg', 'fusca', 'mesa_guardasol', 'guarda_sol', 'stall', 'arara_roupas', 'caixa_dagua', 'varal_roupas_01', 'varal_roupas_02', 'casa_favela_azul', 'casa_favela_tijolo', 'varal_roupas', 'samambaia', 'grama_corrego_02', 'escadao_casa_r3', 'escadao_varanda_r4', 'escadao_eletrica_r4'],
+    propsComplete: true, props: ['pilha_pneus', 'tires', 'dumpster', 'moto_cg', 'fusca', 'mesa_guardasol', 'guarda_sol', 'stall', 'arara_roupas', 'caixa_dagua', 'varal_roupas_01', 'varal_roupas_02', 'casa_favela_azul', 'casa_favela_tijolo', 'varal_roupas', 'samambaia', 'grama_corrego_02', 'escadao_casa_r3', 'escadao_varanda_r4', 'escadao_eletrica_r4'],
     ambience: ['rat', 'pigeonGround', 'dog', 'cockroach', 'escadaoCat', 'sertaoHen'],
     mobileAmbience: true,
   },
@@ -115,6 +115,9 @@ export const MAPS = {
     propsComplete: true, props: [],
     ambience: ['rat', 'pigeonGround'],
   },
+  praca_poderes_hd: { name: 'Praça dos Três Poderes HD', ctfMode: true, props: [] },
+  lisboa_rossio: { name: 'Lisboa (Rossio)', ctfMode: true, props: [] },
+  invasao_morro: { name: 'Invasão do Morro', ctfMode: true, props: [] },
 };
 
 /* Módulo de cada mapa: import dinâmico, memoizado. `build` e `preload` só existem
@@ -146,6 +149,9 @@ const MODULOS = {
   vila_da_mata: () => import('./map_javaporcos_vila.js'),
   operacao_flavio: () => import('./map_operacao_flavio.js'),
   penitenciaria: () => import('./map_penitenciaria.js'),
+  praca_poderes_hd: () => import('./map_brasilia_hd.js'),
+  lisboa_rossio: () => import('./map_lisboa.js'),
+  invasao_morro: () => import('./map_invasao_morro.js'),
 };
 
 // Export do módulo que casa com cada entrada do registro (para a conferência).
@@ -172,7 +178,14 @@ const EXPORTS = {
   vila_da_mata: {build:'buildVilaDaMata',props:'VILA_DA_MATA_PROPS',preload:'preloadJavaporcos'},
   operacao_flavio: { build: 'buildOperacaoFlavio', props: 'OPERACAO_FLAVIO_PROPS', preload: 'preloadOperacaoFlavio' },
   penitenciaria: { build: 'buildPenitenciaria', props: 'PENITENCIARIA_PROPS', ambience: 'PENITENCIARIA_AMBIENCE', preload: 'preloadTrechoNorte' },
+  praca_poderes_hd: { build: 'buildBrasiliaHd', props: 'BRASILIA_HD_PROPS', preload: 'preloadBrasiliaHd' },
+  lisboa_rossio: { build: 'buildLisboa', props: 'LISBOA_PROPS', preload: 'preloadLisboa' },
+  invasao_morro: { build: 'buildInvasaoMorro', props: 'INVASAO_MORRO_PROPS' },
 };
+
+/* Roupa HD por mapa, atrás de `?hd=1` até o dono aprovar; sem a opção nada disto é baixado. */
+export const VESTIDOS = { escadao: () => import('./map_escadao_hd.js'), quebrada: () => import('./map_quebrada_hd.js') };
+const pediuHD = () => new URLSearchParams(globalThis.location?.search || '').get('hd') === '1';
 
 const _igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const _carregados = new Map();
@@ -180,7 +193,7 @@ const _carregados = new Map();
 export function carregaMapa(id) {
   const alvo = resolveMapId(id);
   if (_carregados.has(alvo)) return _carregados.get(alvo);
-  const promessa = MODULOS[alvo]().then((m) => {
+  const promessa = Promise.all([MODULOS[alvo](), pediuHD() && VESTIDOS[alvo]?.()]).then(([m, hd]) => {
     const entrada = MAPS[alvo];
     const nomes = EXPORTS[alvo];
     for (const campo of ['props', 'ambience']) {
@@ -191,6 +204,7 @@ export function carregaMapa(id) {
       }
     }
     entrada.build = withVisibleShotOccluders(m[nomes.build]);
+    if (hd) entrada.build = hd.comKit(entrada.build);
     if (nomes.preload) entrada.preload = m[nomes.preload];
     if (nomes.propsGetter) Object.defineProperty(entrada, 'props', { get: () => m[nomes.propsGetter](), configurable: true });
     return m;
@@ -234,6 +248,9 @@ export const MAPAS_PARADOS = new Set([
   'obras_prefeitura',
   'atacadao_treta',
   'penitenciaria',
+  'praca_poderes_hd',
+  'lisboa_rossio',
+  'invasao_morro',
 ]);
 
 /* A lista que o JOGADOR vê. `MAP_IDS` continua sendo o registro inteiro porque é dele

@@ -891,7 +891,7 @@ const TRANSITORIOS = [
 async function fragmentosDoHud(H) {
   H.seedRandom(7);
   const g = new H.Game({
-    renderer: H.renderer, textures: H.textures, sfx: H.sfx,
+    renderer: H.renderer, textures: H.textures, sfx: H.sfx, montaHud: H.montaHud,
     settings: { bots: 4, quality: 'low', difficulty: 'normal', sens: 1 },
     playerCharId: H.PCHAR, playerTeam: 'E', playerFaction: 'E', enemyFaction: 'B',
     nickname: 'SIM', mapId: 'loja_h', ctf: true, testMode: true, onQuit() {}, onMatchEnd() {},
@@ -919,7 +919,7 @@ async function fragmentosDoHud(H) {
   const textos = {};
   H.seedRandom(11);
   const g2 = new H.Game({
-    renderer: H.renderer, textures: H.textures, sfx: H.sfx,
+    renderer: H.renderer, textures: H.textures, sfx: H.sfx, montaHud: H.montaHud,
     settings: { bots: 4, quality: 'low', difficulty: 'normal', sens: 1 },
     playerCharId: H.PCHAR, playerTeam: 'E', playerFaction: 'E', enemyFaction: 'B',
     nickname: 'SIM', mapId: 'piscina_treta', ctf: false, testMode: true, onQuit() {}, onMatchEnd() {},
@@ -1000,7 +1000,7 @@ async function simula(H, mapId, { ctf = false, cenario = 'patrulha', secs = 90, 
   const relogio = relogioVirtual();
   H.seedRandom(seed);
   const g = new H.Game({
-    renderer: H.renderer, textures: H.textures, sfx: H.sfx,
+    renderer: H.renderer, textures: H.textures, sfx: H.sfx, montaHud: H.montaHud,
     settings: { bots, quality: 'low', difficulty: 'normal', sens: 1 },
     playerCharId: H.PCHAR, playerTeam: 'E', playerFaction: 'E', enemyFaction: 'B',
     nickname: 'SIM', mapId, ctf, testMode: true, onQuit() {}, onMatchEnd() {},

@@ -18,7 +18,7 @@ if (mutant === 'timeout-fixo') {
   assert.ok(Object.hasOwn(mutations, mutant), 'mutante conhecido');
   const [before, after] = mutations[mutant], source = Game.prototype._endRound.toString();
   assert.equal(source.split(before).length - 1, 1, 'mutação tem alvo real único');
-  Game.prototype._endRound = runInNewContext('({' + source.replace(before, after) + '})._endRound', { PACE: false });
+  Game.prototype._endRound = runInNewContext('({' + source.replace(before, after) + '})._endRound', { PACE: false, avisa: () => {} });
   console.log('Mutação aplicada: ' + mutant);
 }
 const failures = [];

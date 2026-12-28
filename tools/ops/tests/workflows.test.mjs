@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,6 +12,15 @@ import { casa } from '../../../scripts/ci/gatilho.mjs';
 import { LIVESTOCK_CHECK_IDS, parseLivestockChecks } from '../../eval/sertao-livestock-runtime-check.mjs';
 
 const wf = (n) => readFileSync(fileURLToPath(new URL(`../../../.github/workflows/${n}`, import.meta.url)), 'utf8');
+
+/* 27/12/2026: o checkout ficou mudo até o teto do job (`decide` do #1855, `dco` do #1860). O actions/checkout só
+   repete quando o git devolve erro, e sem estas variáveis o git espera para sempre. */
+test('todo workflow de PR com checkout desiste de conexão muda em 60 s', () => {
+  const pasta = fileURLToPath(new URL('../../../.github/workflows/', import.meta.url));
+  const dePr = readdirSync(pasta).filter((n) => n.endsWith('.yml') && /^ {2}(pull_request(_target)?|merge_group):/m.test(wf(n)) && wf(n).includes('actions/checkout'));
+  assert.ok(dePr.length >= 12, `só ${dePr.length} workflows de PR encontrados`);
+  for (const n of dePr) assert.match(wf(n), /^env:\n {2}GIT_HTTP_LOW_SPEED_LIMIT: '1000'\n {2}GIT_HTTP_LOW_SPEED_TIME: '60'$/m, n);
+});
 
 test('ops-diag.yml: agendado e manual, navegador, artifact, issue em vermelho, fecha em verde, teto de tempo', () => {
   const s = wf('ops-diag.yml');
@@ -79,7 +88,30 @@ test('portao-browser.yml: Sertão em dois shards balanceados, cobertura exata e 
   assert.match(corpo, /ARTIFACT_DIR: artifacts\/sertao-astra\/livestock-runtime-\$\{\{ matrix\.shard\.nome \}\}/);
   assert.match(corpo, /name: sertao-livestock-runtime-\$\{\{ matrix\.shard\.nome \}\}/);
   assert.match(corpo, /path: artifacts\/sertao-astra\/livestock-runtime-\$\{\{ matrix\.shard\.nome \}\}\//);
-  assert.match(jobs.portao, /^ {4}needs: \[decide, portao-fauna, portao-armas, portao-controles, portao-core, portao-passe, sertao\]$/m, 'agregação do portao mudou');
+  assert.match(jobs.portao, /^ {4}needs: \[decide, portao-fauna, portao-armas, portao-controles, portao-praca, portao-render, portao-core, portao-passe, sertao\]$/m, 'agregação do portao mudou');
+
+  const partes = jobs['portao-passe'].match(/^ {8}parte: \[(.*)\]$/m)?.[1].split(', ') ?? [];
+  const lotes = partes.filter(p => p !== 'medicao');
+  assert.ok(partes.includes('medicao'), 'o passe perdeu a medição nominal');
+  assert.ok(lotes.length > 0, 'o passe perdeu os mutantes');
+  assert.deepEqual(lotes, lotes.map((_, i) => `${i + 1}/${lotes.length}`), 'lote de mutantes do passe faltando ou repetido');
+
+  const todosDoRender = JSON.parse(jobs.decide.match(/^ {10}lotes='(\["medicao",.*\])'$/m)?.[1] ?? '[]');
+  const daBaixa = todosDoRender.filter(p => p.startsWith('baixa ')).map(p => p.slice(6));
+  const daAlta = todosDoRender.slice(1).filter(p => !p.startsWith('baixa '));
+  for (const [nome, lotesDele] of [['do render', daAlta], ['da qualidade baixa', daBaixa]]) {
+    assert.ok(lotesDele.length > 0, `o portão perdeu os mutantes ${nome}`);
+    assert.deepEqual(lotesDele, lotesDele.map((_, i) => `${i + 1}/${lotesDele.length}`), `lote de mutantes ${nome} faltando ou repetido`);
+  }
+  const acordam = new RegExp(jobs.decide.match(/^ {10}RENDER: '(.*)'$/m)?.[1] ?? '$^');
+  const regua = ['render-check', 'render-baixa-check'].map(n => readFileSync(new URL(`../../eval/${n}.mjs`, import.meta.url), 'utf8')).join('\n');
+  const quebrados = [...regua.matchAll(/= \/\\\/js\\\/([\w-]+)\\\.js\/|, [A-Z]+ = \/\\\/js\\\/([\w-]+)\\\.js\//g)].map(m => m[1] ?? m[2]);
+  assert.ok(quebrados.length >= 4, 'não achei os arquivos que os mutantes do render quebram');
+  for (const nome of quebrados) assert.match(`public/js/${nome}.js`, acordam, `PR que muda ${nome}.js não acorda os mutantes do render`);
+  for (const nome of ['render-check', 'render-baixa-check']) assert.match(`tools/eval/${nome}.mjs`, acordam);
+  const apoio = [...regua.matchAll(/from '\.\/(lib\/[\w-]+\.mjs)'/g)].map(m => m[1]);
+  assert.ok(apoio.length >= 2, 'não achei os arquivos de apoio das réguas do render');
+  for (const nome of apoio) assert.match(`tools/eval/${nome}`, acordam, `PR que muda ${nome} não acorda os mutantes do render`);
 
   for (const [nome, corpoJob] of Object.entries(jobs)) {
     if (!/run: npm run eval:/.test(corpoJob)) continue;
@@ -135,6 +167,13 @@ test('smoke-web.yml: chat desktop em job próprio, partição exata, nenhum spec
   const comInvert = execs.find((e) => e.includes('--grep-invert'));
   for (const spec of SPECS) assert.ok(comInvert.includes(spec), `o job do --grep-invert perdeu ${spec}`);
   for (const e of execs) assert.match(e, /--config=playwright\.smoke\.config\.mjs/);
+});
+
+test('smoke-web.yml: a espera pela prévia cobre a mais lenta medida e não prende o runner por 15 min', () => {
+  const s = wf('smoke-web.yml'), i = s.indexOf('Aguarda URL sticky do Cloudflare'), passo = s.slice(i, s.indexOf('- name:', i + 1));
+  const voltas = Number(/seq 1 (\d+)\)/.exec(passo)?.[1]), pausas = [...passo.matchAll(/sleep (\d+)/g)].map((m) => Number(m[1])), pausa = Math.min(...pausas);
+  assert.equal(pausas.length, 2, 'a volta espera sem comentário e com a prévia ainda fechada');
+  assert.ok(voltas * pausa >= 340 && voltas * pausa <= 420, `espera de ${voltas * pausa} s`);
 });
 
 test('ci.yml: robots aceita só status 1 com a cláusula documentada', () => {

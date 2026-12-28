@@ -79,7 +79,7 @@ function fixture({ lang = 'pt', reduced = false, compact = false, narrow = false
     CHARACTERS:[base],podeNoLado:()=>true,GLB_CHARS:new Set(['barbudo']),
     personagemTravado:()=>false,nivelDoPersonagem:()=>null,ICONE_CADEADO_PASSE:'',frase:id=>id,
     ui:{back(){}},currentTeam:null,currentFaction:null,hideLoading(){},showLoading(){},selectCharacterFromAvatar(){},
-    HUB_ENABLED:false,stopMapPreviews(){},stopMapPreview(){},applyHomeWall(){},musicArmed:false,setTimeout(){},focusMenu(){},
+    HUB_ENABLED:false,stopMapPreviews(){},stopMapPreview(){},applyHomeWall(){},menuMusica:{volta(){}},setTimeout(){},focusMenu(){},
     updateHubTip(){},menuSetup:node('menu-setup'),setSetupStep(){},tabs:[],panes:{},mpPanel:node('mp-panel'),renderHubRanking(){},abrirMultiplayer(){},hubNavigate(){},location:{href:'https://fixture.invalid/'},CustomEvent:class{},
     tr:x=>x,FACTION_NAME:{},renderCharAttrs(){},sfxReady:Promise.resolve(),sfx:{characterVoice(){}},
     preloadCharacterAssets:()=>{preloads++;return preload();},hasModel:()=>modelAvailable,
@@ -281,6 +281,29 @@ test('returning from compact to 3D restores the canvas instead of leaving a stat
   assert.equal(f.node('char-preview').classList.contains('hidden'),false);
   assert.equal(f.node('char-preview-static').classList.contains('hidden'),true);
 });
+// conta, loja e passe respondem depois do boot e pedem o mesmo boneco: ele não pode sumir, voltar nem perder o giro
+const mesmoBoneco=async(f)=>{
+  f.api.pvSetChar(base);await tick();
+  const canvas=f.node('char-preview'),montado=f.mountedModel();assert.equal(canvas.classList.contains('hidden'),false);
+  let sumiu=0;const add=canvas.classList.add;canvas.classList.add=v=>{if(v==='hidden')sumiu++;add(v);};
+  for(let i=0;i<3;i++){f.api.refreshMenuEquipment();await tick();}
+  assert.equal(sumiu,0);assert.equal(f.modelBuilds(),1);assert.equal(f.mountedModel(),montado);
+};
+const novaPintura=async(f,paints)=>{
+  f.api.pvSetChar(base);await tick();
+  const canvas=f.node('char-preview');let sumiu=0;const add=canvas.classList.add;canvas.classList.add=v=>{if(v==='hidden')sumiu++;add(v);};
+  paints.ak='ouro-ak';f.api.refreshMenuEquipment();await tick();
+  assert.equal(f.modelBuilds(),2);assert.equal(sumiu,0);
+};
+const lobby3d=extra=>({lean:false,threeD:true,realModel:true,screen:'hub',paints:{},...extra});
+test('an inventory or pass event keeps the mounted character on screen',()=>mesmoBoneco(fixture(lobby3d())));
+test('new paint on the same character swaps the model without showing the portrait',()=>{const paints={};return novaPintura(fixture(lobby3d({paints})),paints);});
+test('going back to the mounted character before the other one loads shows it again',async()=>{
+  const f=fixture(lobby3d());f.api.pvSetChar(base);await tick();
+  f.api.pvSetChar({...base,skinId:null});assert.equal(f.node('char-preview').classList.contains('hidden'),true);
+  f.api.pvSetChar(base);assert.equal(f.node('char-preview').classList.contains('hidden'),false);await tick();
+  assert.equal(f.modelBuilds(),1);
+});
 test('width change events reconcile the visible hub in both directions',()=>{
   const f=fixture({narrow:true,lean:false,threeD:true,screen:'hub'});f.api.pvSetChar(base);
   assert.equal(f.rendererCalls(),0);f.narrow(false);
@@ -331,7 +354,7 @@ test('hover and click share the in-flight GLB and wait for the shared idle clip'
   const preload = vm.runInNewContext('let _clips, _sharedClipsRequest;\n'
     + glbRaw.slice(start, end).replace('export ', '') + '\npreloadCharacterAssets', {
     ANIM_DIR:'shared', STATES:['idle'], OPT_STATES:[], GLB_CHARS:new Set(['barbudo']),
-    _base:new Map(), _bodyOrigins:new WeakMap(), _clipsByChar:{},
+    _base:new Map(), _bodyOrigins:new WeakMap(), _clipsByChar:{}, temPorte:()=>false,
     preloadWeapons:async ids=>{weapons.push(ids);}, characterRelease:()=>null, assetUrl:id=>id, revDe:()=>null,
     animIndex:async()=>({clipes:{}}),
     loadGLB:url=>{loads.push(url);return url==='shared.glb'?animations:body;},
@@ -425,6 +448,7 @@ test('inventory and account refresh retain the open selection and clear the old 
   f.selection({...base,skinId:null});f.accountSkin('lula-cyborg');f.api.refreshMenuEquipment();
   assert.equal(f.node('char-preview-static').src,'/img/chars/barbudo.webp?v=fixture');
 });
+const PINTURAS={};
 const replace=(from,to)=>value=>{assert.equal(value.split(from).length-1,1,'mutation anchor missing or ambiguous');return value.replace(from,to);};
 for(const [name,mutate,probe,options={}] of [
   ['hardcoded PT preview branch',replace("const previewCopy = (pt, en) => LANG === 'en' ? en : pt;",'const previewCopy = (pt, en) => pt;'),f=>{f.api.showStaticPreview(cyborg);assert.equal(f.node('char-preview-weapon').textContent,'Paint: Pistol · Ouro');},{lang:'en',vibe:'pistol',paints:{pistol:'ouro-pistol'}}],
@@ -446,6 +470,8 @@ for(const [name,mutate,probe,options={}] of [
   ['idle overwrites the selected angle',replace('if (!pv.travado && !pvReducedMotion.matches) {\n        if (pv.ctrl)','pv.model.rotation.y += pvDt * 0.9;\n      if (!pv.travado && !pvReducedMotion.matches) {\n        if (pv.ctrl)'),f=>{const model={rotation:{y:0}};f.api.preview({model,r:{render(){}}});f.api.frame(0.05);assert.equal(model.rotation.y,0);}],
   ['reduced motion still advances idle',replace('if (!pv.travado && !pvReducedMotion.matches) {','if (!pv.travado) {'),f=>{let updates=0;f.api.preview({model:{rotation:{y:0}},ctrl:{update(){updates++;}},r:{render(){}}});f.api.frame(0.05);assert.equal(updates,0);},{reduced:true}],
   ['locked preview still advances idle',replace('if (!pv.travado && !pvReducedMotion.matches) {','if (!pvReducedMotion.matches) {'),f=>{const c=frameCounts({travado:true},f);assert.equal(c.updates,0);}],
+  ['every event remounts the lobby character',replace('if (p.montado === chave) { showCanvas(); return; }',''),mesmoBoneco,lobby3d()],
+  ['same body hides while the new paint loads',replace("if (p.corpo !== corpo || $('char-preview')?.classList.contains('hidden')) showStaticPreview(def);",'showStaticPreview(def);'),f=>novaPintura(f,PINTURAS),lobby3d({paints:PINTURAS})],
   ['late GLB mounts in a hidden preview',replace('if (my !== pvToken || !previewHeroVisible()) return;','if (my !== pvToken) return;'),async f=>{f.api.pvSetChar(base);f.show('team-select');await tick();assert.equal(f.modelBuilds(),0);},{lean:false,threeD:true,realModel:true}],
   ['late fallback mounts in a hidden preview',replace('if (my === pvToken && previewHeroVisible()) showStaticPreview(def);','if (my === pvToken) showStaticPreview(def);'),async f=>{f.api.pvSetChar(base);f.show('team-select');await tick();assert.equal(f.node('char-preview-static').src,'');},{lean:false,threeD:true,realModel:true,preload:()=>Promise.reject(new Error('fixture failed'))}],
   ['hidden team slots are populated',replace('if (!box || !(box.checkVisibility?.() ?? box.getClientRects().length > 0)) continue;','if (!box) continue;'),async f=>{f.api.ensureTeamPreviews();await tick();assert.equal(f.node('#btn-team-e .team-chars').innerHTML,'');},{lean:false}],

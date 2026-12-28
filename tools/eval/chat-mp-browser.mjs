@@ -131,7 +131,7 @@ async function sobeSite() {
     }
   } catch (e) { if (/já serve outra árvore/.test(e.message)) throw e; }
   const log = createWriteStream(path.join(FIGURAS, 'astro.log'));
-  const p = spawn('npx', ['astro', 'dev', '--port', String(PORTA)], { cwd: RAIZ, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
+  const p = spawn('npx', ['astro', 'dev', '--port', String(PORTA), '--ignore-lock'], { cwd: RAIZ, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
   p.stdout.pipe(log); p.stderr.pipe(log);
   filhos.push(p);
   portasMinhas.push(PORTA);
@@ -202,6 +202,13 @@ async function abrirMenuMultiplayer(page, nome) {
     sp.dispatchEvent(new MouseEvent('click', { bubbles: true }));
   });
   await page.waitForFunction(() => { const sp = document.getElementById('boot-splash'); return !sp || sp.classList.contains('gone'); }, null, { timeout: 60_000, polling: 250 });
+  // Os anúncios da primeira visita vêm em fila e seguram o teclado até alguém fechar.
+  for (let n = 0; n < 4; n++) {
+    const fechar = page.locator('dialog[open] :is(.cs-modes-secundario, [data-passe-fechar])');
+    if (!(await fechar.count())) break;
+    await fechar.first().click();
+    await sleep(400);
+  }
   await clicaAte('#btn-profile', () => { const i = document.getElementById('nick-input'); return !!i && i.getClientRects().length > 0; });
   await page.evaluate((n) => {
     const i = document.getElementById('nick-input');
@@ -257,6 +264,10 @@ async function entrarNaSala(page, convite, lado, quem) {
     if (!b || b.disabled) throw new Error(`sem botão para ${l} na sala ${c}`);
     b.click();
   }, { c: convite, l: lado, t: ticket('connect', quem) });
+  return naPartida(page);
+}
+
+async function naPartida(page) {
   await page.waitForFunction(() => {
     const g = window.__game;
     return g && g._mp && g._mp.net && g._mp.net.connected && g.state === 'live' && !document.getElementById('chat-sala').hidden;
@@ -284,6 +295,11 @@ async function digitar(page, reg, tecla, texto) {
   const desde = reg.enviados.length;
   await page.keyboard.type(texto);
   await page.keyboard.press('Enter');
+  // Sem aceite o Enter leva o foco à caixa das regras; o mouse está preso na mira.
+  if (await page.evaluate(() => document.activeElement?.id === 'chat-regras-aceite' && !document.activeElement.checked)) {
+    await page.keyboard.press('Space');
+    await page.keyboard.press('Enter');
+  }
   const saiu = await esperar(reg.enviados, (m) => m.type === 'chat' && m.txt === texto, 3000, desde);
   return saiu ? saiu.cid : null;
 }
@@ -426,6 +442,7 @@ try {
     pg.setDefaultTimeout(60_000);
     pg.setDefaultNavigationTimeout(90_000);
     await pg.addInitScript(INIT_TICKETS);
+    await pg.addInitScript(() => { try { localStorage.setItem('cs_lang', 'pt'); } catch { /* sem storage */ } });   // os rótulos cobrados estão em português
     regs[k] = gravar(pg, k);
   }
 
@@ -560,31 +577,26 @@ try {
   if (roda('CE6')) {
     const entreguesA = new Set(regs.A.recebidos.filter((m) => m.type === 'chat').map((m) => m.id));
     const desdeB = regs.B.recebidos.length;
-    await pgA.evaluate(() => window.__game._mp.net.close());
+    const desdeA = regs.A.recebidos.length;
+    await pgA.evaluate((t) => { window.__tickets.connect = t; window.__game._mp.net.close(); }, ticket('connect', ident.A));
     await pgA.waitForFunction(() => !document.getElementById('mp-panel').classList.contains('hidden') && document.getElementById('chat-sala').hidden, null, { timeout: 30_000, polling: 200 });
     const limpo = await pgA.evaluate(() => ({ linhas: document.querySelectorAll('#chat-log .chat-linha').length, rascunho: document.getElementById('chat-entrada').value }));
     cobra(limpo.linhas === 0 && limpo.rascunho === '', 'CE6 · a queda da conexão apaga o log e o rascunho de A');
-    await pgA.waitForFunction(() => document.getElementById('mp-estado')?.dataset.s === 'on', null, { timeout: 60_000, polling: 250 });
-    const desdeA = regs.A.recebidos.length;
-    const volta = await entrarNaSala(pgA, convite, 'E', ident.A);
+    // O jogo volta sozinho à sala (mpTentarReconectar); entrar à mão aqui abriria uma 2ª conexão.
+    const volta = await naPartida(pgA);
     cobra(volta.team === 'E' && volta.meta?.epoca === metaA.epoca, `CE6 · A volta ao time E da mesma sala, mesma época (${volta.meta?.epoca})`);
     const hist = await esperar(regs.A.recebidos, (m) => m.type === 'chat_hist', 2500, desdeA);
-    if (TICKETS) {
-      cobra(volta.meta?.eu?.h === hA, `CE6 · com ticket a chave é a mesma e o handle não muda (${volta.meta?.eu?.h})`);
-      const ids = (hist?.list || []).map((m) => m.id);
-      cobra(!!hist && ids.length > 0 && ids.every((id) => entreguesA.has(id)) && !hist.list.some((m) => 'cid' in m),
-        `CE6 · o chat_hist traz ${ids.length} mensagens, todas já entregues a A antes da queda, sem cid (${ids.join(',')})`);
-      cobra(!(hist?.list || []).some((m) => m.txt === 'olho de fora'), 'CE6 · o histórico não traz o que o espectador disse só aos espectadores');
-      const lA = await linhas(pgA);
-      cobra(lA.filter((l) => l.hist).length === ids.length && (await pgA.evaluate(() => document.querySelectorAll('#chat-log .chat-divisor').length)) === 1,
-        'CE6 · o painel desenha o histórico atrás do divisor "Mensagens anteriores"');
-    } else {
-      cobra(volta.meta?.eu?.h !== hA, `CE6 · sem ticket a chave é a conexão (c:) e o handle muda (${hA} para ${volta.meta?.eu?.h})`);
-      cobra(!hist || !hist.list.length, 'CE6 · sem ticket a chave efêmera não recebe histórico');
-    }
+    cobra(volta.meta?.eu?.h === hA, `CE6 · a chave é a mesma, com ou sem ticket, e o handle não muda (${volta.meta?.eu?.h})`);
+    const ids = (hist?.list || []).map((m) => m.id);
+    cobra(!!hist && ids.length > 0 && ids.every((id) => entreguesA.has(id)) && !hist.list.some((m) => 'cid' in m),
+      `CE6 · o chat_hist traz ${ids.length} mensagens, todas já entregues a A antes da queda, sem cid (${ids.join(',')})`);
+    cobra(!(hist?.list || []).some((m) => m.txt === 'olho de fora'), 'CE6 · o histórico não traz o que o espectador disse só aos espectadores');
+    const lA = await linhas(pgA);
+    cobra(lA.filter((l) => l.hist).length === ids.length && (await pgA.evaluate(() => document.querySelectorAll('#chat-log .chat-divisor').length)) === 1,
+      'CE6 · o painel desenha o histórico atrás do divisor "Mensagens anteriores"');
     const cid = await digitar(pgA, regs.A, 'y', 'voltei');
     const emB = await esperar(regs.B.recebidos, chatCom('voltei'), 4000, desdeB);
-    cobra(!!cid && emB && emB.h === volta.meta?.eu?.h, `CE6 · depois de reconectar A fala e B recebe com o handle novo (${emB?.h})`);
+    cobra(!!cid && emB && emB.h === volta.meta?.eu?.h, `CE6 · depois de reconectar A fala e B recebe com o mesmo handle (${emB?.h})`);
   }
 
   if (roda('CE7')) {

@@ -36,6 +36,7 @@ import { readFileSync, writeSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { codigoDaPagina } from './lib/codigo-da-pagina.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../..');
@@ -52,7 +53,7 @@ if (new Set(ARGS).size !== ARGS.length || ARGS.some((a) => !known.includes(a))
 if (MUTANTE === 'arena-no-construtor' && (!JSON_OUT || process.env.MODECHECK_DRIVER_PROV !== MUTANTE)) {
   console.error('setup: arena-no-construtor exige o driver'); process.exit(2);
 }
-let SRC = readFileSync(path.join(ROOT, 'public', 'js', 'main.js'), 'utf8');
+let SRC = codigoDaPagina();
 if (MUTANTE === 'arena-no-construtor') {
   const anchor = 'game = new Game({';
   if (SRC.split(anchor).length !== 2) throw new Error('setup: newGame não único');

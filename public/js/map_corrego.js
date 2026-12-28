@@ -152,12 +152,12 @@ export function buildCorrego(scene, T) {
   /* Peça pequena e orgânica NÃO leva mapa (mesma regra do jacaré): UV 0→1 sobre a
      textura inteira estoura a dispersão do texel-check. */
   const matCabo = lam({ color: 0x8a8a8a });
-  /* Mesma regra do texel-check: peça fina com textura (cano 7 cm, ferro 5 cm, roupa 2 cm)
-     mede milhares de px/m contra a mediana do mapa — cor pura, e a área no SUP1/SUP2 é desprezível. */
+  /* Peça fina (cano, ferro, roupa) fica em cor pura: estoura o texel-check e a área
+     no SUP1/SUP2 é desprezível; ripa e concreto fino usam o albedo do catálogo. */
   const matCano = lam({ color: 0xd6d3cb, roughness: 0.5 });
   const matVerga = lam({ color: 0x7c6a52, roughness: 0.85 });
-  const matRipa = lam({ color: 0x8a6a4e, roughness: 1 });
-  const matConcretoFino = lam({ color: 0x9d968a, roughness: 0.95 });
+  const matRipa = lam({ map: TEX.wall.map || T.wall, color: 0x8a6a4e, roughness: 1 });
+  const matConcretoFino = lam({ map: TEX.concrete.map || T.concrete, color: 0x9d968a, roughness: 0.95 });
   const matPupila = lam({ color: 0x080806 });
   const matOlhoEscuro = lam({ color: 0x15100d });
   const matFocinhoCap = lam({ color: 0x211b17, roughness: .8 });
@@ -1401,7 +1401,7 @@ export function buildCorrego(scene, T) {
     { ax: -8.2, az: -16.9, bx: -4.6, bz: -11.45, y: S_LAJE, meiaL: 0.55 },
     { ax: -16.43, az: -21.7, bx: -16.43, bz: -23.6, y: S_LAJE, meiaL: 0.5, topo: true },
   ];
-  /* alcance do pulo MEDIDO no game.js (vel 5,0 / g 20,6 / PLAYER_SPEED 5,35): 2,60 m
+  /* alcance do pulo MEDIDO no movimento.js (vel 5,0 / g 20,6 / PLAYER_SPEED 5,35): 2,60 m
      no plano, apex 0,61 m — vaos <= 2,2 (x0,85) e subidas por pulo <= 0,5. BUG-85. */
   const TAMPOS = [
     { x: -12.5, z: -8.8, y: 0.52 },   // degrau de entrada (0,52 <= 0,55 do corpo);
@@ -1612,7 +1612,7 @@ export function buildCorrego(scene, T) {
   for (const sz of [-1, 1]) linha(0, sz * 35.5, 0, sz * 30.5, 1.6, 0.3);
 
   /* ARESTA TAMBÉM PRECISA SER SUBÍVEL, não só desimpedida: sem a cláusula de altura o
-     A* liga o fundo (−1,75) ao passeio (0). 0,55 m = STEP_H do game.js — bot e corpo concordam no degrau. */
+     A* liga o fundo (−1,75) ao passeio (0). 0,55 m = STEP_H do movimento.js — bot e corpo concordam no degrau. */
   const DEGRAU_WP = 0.55;
   const segClear = (a, b) => {
     let y0 = groundHeightAt(a.x, a.z);
