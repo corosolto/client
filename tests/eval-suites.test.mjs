@@ -28,6 +28,8 @@ const BASELINE_SHA256 = {
 };
 const FIXTURE_BASELINE = 'tests/fixtures/eval-suites-baseline.json';
 const BASELINE = JSON.parse(readFileSync(new URL(`../${FIXTURE_BASELINE}`, import.meta.url), 'utf8'));
+const { fora: FORA } = JSON.parse(readFileSync(new URL('../tools/eval/ci-sem-dono.json', import.meta.url), 'utf8'));
+const semAposentados = (passos) => passos.filter((passo) => !FORA[passo]);
 const assinatura = (passos) => createHash('sha256').update(passos.join('\n')).digest('hex');
 
 function violacoesDaBaseline(nome, baseline, atual) {
@@ -56,12 +58,12 @@ for (const nome of Object.keys(BASELINE_SHA256)) {
   });
 
   test(`check:${nome} preserva a sequência migrada, em ordem e sem passo repetido`, () => {
-    const erros = violacoesDaBaseline(nome, BASELINE[nome], SUITES[nome]);
+    const erros = violacoesDaBaseline(nome, semAposentados(BASELINE[nome]), SUITES[nome]);
     assert.deepEqual(erros, [], erros.join('\n'));
   });
 
   test(`catraca de ${nome}: passo novo passa; perda, reordenação e duplicata reprovam`, () => {
-    const base = BASELINE[nome];
+    const base = semAposentados(BASELINE[nome]);
     const atual = [...SUITES[nome]];
     const comNovo = [...atual];
     comNovo.splice(Math.floor(atual.length / 2), 0, 'eval:passo-novo-sem-registro');

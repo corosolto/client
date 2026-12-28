@@ -14,6 +14,8 @@
           passo que ganhou dono no CI sai da lista.
      CSD10 o portao-browser roda TODOS os lotes do ci-navegador.json, num job que o
           agregador `portao` espera; régua ali traz o tempo medido, e dívida, o motivo com o número.
+     CSD11 passo que saiu das suítes migradas está em `fora`, com motivo e com a régua que
+          barra no lugar dele rodando em PR.
      CSD8 `|| true` no fim do comando não conta como rodar: o grafite:ar passou
           meses "com dono" num passo que só tirava foto depois da falha.
      CSD9 no lote de navegador, dívida não barra pelo que declarou e barra por reprovação
@@ -30,7 +32,7 @@
 
    Mutantes: lote-sumiu, fora-do-build, excecao-fantasma, saida-invisivel,
              so-o-mutante, so-o-nome, rodizio, navegador-em-rodizio, navegador-sem-tempo, navegador-sem-lote, navegador-fora-do-portao,
-             divida-sem-numero, falha-engolida, divida-cega, divida-muda, divida-esconde, divida-paga-calada.
+             divida-sem-numero, fora-sem-motivo, fora-calado, fora-sem-substituta, falha-engolida, divida-cega, divida-muda, divida-esconde, divida-paga-calada.
 
    Uso: node tools/eval/ci-sem-dono-check.mjs [--mutante=<nome>]
         Com --mutante, sai 0 quando a cláusula esperada acende.
@@ -40,9 +42,9 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSy
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { SUITES } from './suites.mjs';
-import { LEVE, LOTES, lerExcecoes, lerWorkflows, lote, passosSemDono } from './ci-sem-dono.mjs';
+import { LEVE, LOTES, donoNoCI, lerExcecoes, lerWorkflows, lote, passosSemDono } from './ci-sem-dono.mjs';
 
-const MUTANTES = { 'lote-sumiu': 'CSD1', 'fora-do-build': 'CSD2', 'excecao-fantasma': 'CSD3', 'saida-invisivel': 'CSD4', 'so-o-mutante': 'CSD5', 'so-o-nome': 'CSD6', rodizio: 'CSD7', 'navegador-em-rodizio': 'CSD7', 'navegador-sem-tempo': 'CSD10', 'navegador-sem-lote': 'CSD10', 'navegador-fora-do-portao': 'CSD10', 'divida-sem-numero': 'CSD10', 'falha-engolida': 'CSD8', 'divida-cega': 'CSD9', 'divida-muda': 'CSD9', 'divida-esconde': 'CSD9', 'divida-paga-calada': 'CSD9' };
+const MUTANTES = { 'lote-sumiu': 'CSD1', 'fora-do-build': 'CSD2', 'excecao-fantasma': 'CSD3', 'saida-invisivel': 'CSD4', 'so-o-mutante': 'CSD5', 'so-o-nome': 'CSD6', rodizio: 'CSD7', 'navegador-em-rodizio': 'CSD7', 'navegador-sem-tempo': 'CSD10', 'navegador-sem-lote': 'CSD10', 'navegador-fora-do-portao': 'CSD10', 'divida-sem-numero': 'CSD10', 'fora-sem-motivo': 'CSD11', 'fora-calado': 'CSD11', 'fora-sem-substituta': 'CSD11', 'falha-engolida': 'CSD8', 'divida-cega': 'CSD9', 'divida-muda': 'CSD9', 'divida-esconde': 'CSD9', 'divida-paga-calada': 'CSD9' };
 const mutante = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
 if (mutante && !MUTANTES[mutante]) { console.error(`mutante desconhecido: ${mutante}`); process.exit(2); }
 
@@ -64,6 +66,10 @@ if (mutante === 'navegador-sem-lote') workflows[PORTAO] = troca(workflows[PORTAO
 if (mutante === 'navegador-fora-do-portao') workflows[PORTAO] = troca(workflows[PORTAO], new RegExp(`, ${JOB_NAVEGADOR}(?=[,\\]])`), '');
 if (mutante === 'divida-sem-numero') Object.values(excecoes.navegador)[0].divida = { motivo: 'está vermelho', falha: 'FALHA', aceitas: ['X1'] };
 if (mutante === 'navegador-sem-tempo') delete Object.values(excecoes.navegador)[0].segundos;
+const [aposentada] = Object.keys(excecoes.fora);
+if (mutante === 'fora-sem-motivo') delete excecoes.fora[aposentada].motivo;
+if (mutante === 'fora-calado') delete excecoes.fora[aposentada];
+if (mutante === 'fora-sem-substituta') workflows[PORTAO] = troca(workflows[PORTAO], new RegExp(`^(\\s*)(run: npm run ${excecoes.fora[aposentada].emVez})$`, 'm'), '$1# $2');
 if (mutante === 'excecao-fantasma') excecoes.gpu['eval:nao-existe'] = 'fantasma';
 
 const ci = workflows['ci.yml'];
@@ -105,6 +111,16 @@ for (const tipo of ['gpu', 'local', 'navegador', 'divida']) {
     else if (!semNada.includes(passo)) falhas.push(`CSD3 ${tipo}: ${passo} já tem dono no CI; tire de ci-sem-dono.json`);
     if (!motivo) falhas.push(`CSD3 ${tipo}: ${passo} sem motivo`);
   }
+}
+
+const migrados = JSON.parse(readFileSync('tests/fixtures/eval-suites-baseline.json', 'utf8')), dono = donoNoCI({ scripts, workflows, excecoes });
+for (const passo of new Set([...migrados.fast, ...migrados.deploy])) {
+  if (!nasSuites.has(passo) && !Object.hasOwn(excecoes.fora, passo)) falhas.push(`CSD11 ${passo} saiu das suítes sem estar em \`fora\` no ci-sem-dono.json`);
+}
+for (const [passo, { motivo, emVez }] of Object.entries(excecoes.fora)) {
+  if (!scripts[passo] || nasSuites.has(passo) || dono(passo)) falhas.push(`CSD11 ${passo} está em \`fora\`, mas não existe ou ainda roda; tire de um dos dois lados`);
+  if (!motivo) falhas.push(`CSD11 ${passo} está fora do CI sem motivo`);
+  if (!emVez || !dono(emVez)) falhas.push(`CSD11 ${passo} está fora do CI e ${emVez ?? 'nenhuma régua'} não barra em PR no lugar dela`);
 }
 
 const COM_DONO = 'eval:mapcontrato';
@@ -180,4 +196,4 @@ if (mutante) {
 }
 if (falhas.length) process.exit(1);
 const conta = (tipo) => Object.keys(excecoes[tipo]).length;
-console.log(`  \x1b[32m✓\x1b[0m ${semDono.length} passos sem job próprio rodam em ${total} lotes · dívida ${conta('divida')} · navegador ${conta('navegador')} · gpu ${conta('gpu')}`);
+console.log(`  \x1b[32m✓\x1b[0m ${semDono.length} passos sem job próprio rodam em ${total} lotes · dívida ${conta('divida')} · navegador ${conta('navegador')} · gpu ${conta('gpu')} · fora ${conta('fora')}`);

@@ -42,10 +42,6 @@
     "mede": "painel da Operação Flávio no lobby, 141 s no Mac",
     "segundos": 295
   },
-  "eval:grafite": {
-    "mede": "censo histórico de parede pintada, com o servidor no ar",
-    "segundos": 252
-  },
   "eval:grafite:ar": {
     "mede": "peça de grafite sem parede atrás, com o servidor no ar",
     "segundos": 165

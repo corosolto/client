@@ -420,6 +420,9 @@ dia em que ela passar, para que a lista só encolha. O hook local não roda dív
 o push de quem não a causou. Quem garante que o job não some é o
 `npm run eval:ci-sem-dono`.
 
+Régua aposentada sai da suíte e entra em `fora`, no mesmo arquivo, com o motivo e com a régua que barra
+no lugar dela. O script continua valendo para auditoria manual.
+
 ## O PR só refaz a prova da régua que ele alcança
 
 O mutante prova a régua, não o jogo, e o veredito dele só muda quando muda a régua ou o código

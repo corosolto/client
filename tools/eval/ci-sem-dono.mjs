@@ -16,6 +16,7 @@
    As exceções são declaradas em ci-sem-dono.json, com motivo:
      gpu       — exige GPU de verdade; quem roda é o Mac.
      local     — o runner do GitHub não consegue medir; quem roda é o hook de push.
+     fora      — régua aposentada: não está em suíte nem roda no CI. `emVez` é a que barra no lugar.
      partes    — o CI roda o passo fatiado; só vale se TODAS as fatias têm dono.
      divida    — vermelho conhecido. Roda mesmo assim: no dia em que passar, o lote
                reprova pedindo para tirar da lista. A lista só encolhe.
