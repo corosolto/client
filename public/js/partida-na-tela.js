@@ -2,8 +2,9 @@
    O Game puro chama os mesmos momentos e não desenha nada. */
 import { Game as Regra } from './game.js';
 import { Corpo3P } from './corpo-3p.js';
+import { ItensNoChao } from './itens-no-chao.js';
 
-const PECAS = [Corpo3P];
+const PECAS = [Corpo3P, ItensNoChao];
 
 export class Game extends Regra {}
 for (const { prototype: peca } of PECAS) {

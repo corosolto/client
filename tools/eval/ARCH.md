@@ -19,6 +19,7 @@
 | `public/js/granadas.js` | 307 | 18 |
 | `public/js/movimento.js` | 512 | 32 |
 | `public/js/corpo-3p.js` | 410 | 13 |
+| `public/js/itens-no-chao.js` | 146 | 11 |
 | `public/js/partida-na-tela.js` | 7 | 1 |
 | `public/js/main.js` | 5811 | 449 |
 | `public/js/glbchars.js` | 2187 | 157 |
@@ -63,7 +64,7 @@ faixas disjuntas simultaneamente com zero conflito de conteúdo.
 | **GRÁFICOS / FX** | `3089–3103` | `public/js/bloom.js` `public/js/textures.js` `public/js/vao.js` `public/js/stylize.js` `public/js/gpuparticles.js` `public/js/efeitos.js` |
 | **UI / HUD / MENU** | `1497–1544` `3552–3574` `3590–3599` `3615–3634` `4834–4834` `4884–4926` `9415–9423` `9463–9468` `9484–9501` | `public/js/main.js` `public/js/hud-partida.js` `public/js/radar.js` `public/js/lista-abates.js` `public/js/icones-arma.js` `public/js/menu-armas.js` `public/js/faixa-bandeiras.js` `public/js/status-hud.js` `public/js/placar.js` `public/js/arco-dano.js` `public/style.css` `src/pages/index.astro` |
 | **ÁUDIO** | — | `public/js/audio.js` |
-| **PERSONAGENS** | — | `public/js/characters.js` `public/js/glbchars.js` `public/js/corpo-3p.js` |
+| **PERSONAGENS** | — | `public/js/characters.js` `public/js/glbchars.js` `public/js/corpo-3p.js` `public/js/itens-no-chao.js` |
 | **SITE / BACKEND** | — | `src/` `supabase/` |
 
 **🔴 Zonas vermelhas (append-only, qualquer frente pode precisar):** `update()` 10128–10225 · `_dom()` 1473–1519 · `constructor()` 824–1472
@@ -331,8 +332,15 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 8005 | `_largarArma()` | 3 |
 | 8008 | `_grabNearPickup()` | 10 |
 | 8018 | `_grabPickup()` | 36 |
-| 8054 | `_assentarNoChao()` | 10 |
 | 8064 | `refreshPickupModels()` | 24 |
+| 5345 | `_armasDoMapaPostas()` | 1 |
+| 5346 | `_armaCaiu()` | 1 |
+| 5347 | `_armaPega()` | 1 |
+| 5348 | `_armaDisponivel()` | 1 |
+| 5349 | `_armaSumiu()` | 1 |
+| 5350 | `_armaAoAlcance()` | 1 |
+| 5351 | `_chaoVaiEsvaziar()` | 1 |
+| 5352 | `_chaoDescartado()` | 2 |
 | 8088 | `_dropWeapon()` | 20 |
 | 8154 | `_objectiveEvent()` | 2 |
 | 8108 | `_sumirDrop()` | 36 |
@@ -531,6 +539,23 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 329 | `_tpDeath()` | 55 |
 | 384 | `_tpRevive()` | 19 |
 | 403 | `_sincronizarArmaduraVisual()` | 7 |
+
+</details>
+
+<details><summary><strong>Índice completo de <code>itens-no-chao.js</code> (todos os símbolos)</strong></summary>
+
+| Linha | Símbolo | Linhas |
+|---:|---|---:|
+| 8 | `_armaCaiu()` | 15 |
+| 23 | `_armaPega()` | 1 |
+| 24 | `_armaDisponivel()` | 1 |
+| 25 | `_armaSumiu()` | 1 |
+| 26 | `_chaoVaiEsvaziar()` | 6 |
+| 32 | `_chaoDescartado()` | 2 |
+| 34 | `_armasDoMapaPostas()` | 5 |
+| 39 | `_armaAoAlcance()` | 73 |
+| 8054 | `_assentarNoChao()` | 10 |
+| 122 | `refreshPickupModels()` | 24 |
 
 </details>
 
