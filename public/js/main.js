@@ -592,8 +592,8 @@ window.addEventListener('keydown', dismissSplash, true);
 const adiantaTelas = () => { host.ranking.preparar(); escolhaDoPersonagem().catch(() => {}); };
 {
   const sp = document.getElementById('boot-splash');
-  const vigia = new MutationObserver(() => { if (sp.classList.contains('gone')) { vigia.disconnect(); adiantaTelas(); } });
-  if (sp) vigia.observe(sp, { attributes: true, attributeFilter: ['class'] });
+  const vigia = new MutationObserver(() => { if (sp.classList.contains('gone') || !sp.parentNode) { vigia.disconnect(); adiantaTelas(); } });
+  if (sp) { vigia.observe(sp, { attributes: true, attributeFilter: ['class'] }); vigia.observe(sp.parentNode, { childList: true }); }   // a rota direta remove sem fade
 }
 window.addEventListener('pointerdown', menuMusica.gesto);
 window.addEventListener('keydown', menuMusica.gesto);

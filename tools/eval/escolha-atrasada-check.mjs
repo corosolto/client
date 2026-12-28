@@ -1,4 +1,4 @@
-/* EA1–EA5 — a tela de personagem baixa depois da abertura, e o jogador não fica parado esperando.
+/* EA1–EA6 — a tela de personagem baixa depois da abertura, e o jogador não fica parado esperando.
    Roda o main.js e o escolha-personagem.js REAIS num DOM do linkedom; jogo, sessão online e `import()` na mão da régua.
      EA1 com a tela baixada, M abre a seleção em solo e online, e VOLTAR retoma
      EA2 resposta atrasada não abre nada depois de retomar, sair, trocar de tela, de partida ou de sessão, ou acabar a
@@ -6,8 +6,9 @@
      EA3 sem rede, a troca se desfaz, a tela de origem fica e o aviso tenta de novo; nenhuma rejeição solta
      EA4 dois cliques em JOGAR abrem a tela uma vez
      EA5 endereço que falhou não é pedido de novo: o navegador pode guardar a falha
+     EA6 a tela desce antes do clique quando a splash sai, com fade ou removida (rota direta)
    Mutantes: --mutante=retomar-nao-encerra | outra-tela-nao-encerra | partida-ignorada | sessao-ignorada |
-     fim-ignorado | troca-nao-se-desfaz | falha-nao-desfaz | falha-solta | sem-aviso | clique-dobrado | mesma-url.
+     fim-ignorado | troca-nao-se-desfaz | falha-nao-desfaz | falha-solta | sem-aviso | clique-dobrado | so-com-fade | mesma-url.
    Sem argumento roda a régua e todos eles. */
 import { readFileSync } from 'node:fs';
 import { execFile } from 'node:child_process';
@@ -29,6 +30,7 @@ const MUTANTES = {
   'falha-nao-desfaz': ['{ switchMode = false; avisaEscolhaFalhou(); }', '{ avisaEscolhaFalhou(); }'],
   'sem-aviso': ['{ switchMode = false; avisaEscolhaFalhou(); }', '{ switchMode = false; }'],
   'clique-dobrado': ['    if (pedido !== pedidoDeEscolha) return false;\n', ''],
+  'so-com-fade': [' vigia.observe(sp.parentNode, { childList: true });', ''],
   'mesma-url': ['`./escolha-personagem.js?retry=${Date.now()}`', "'./escolha-personagem.js'"],
 };
 if (mut && !MUTANTES[mut]) { console.error(`mutante desconhecido: ${mut}`); process.exit(2); }
@@ -104,6 +106,11 @@ function abrePagina({ online = false, emPartida = true } = {}) {
     aviso: () => document.getElementById('escolha-falhou'),
     baixou: async () => { await folga(); pedidos.splice(0).forEach((p) => p.ok()); await folga(); },
     caiu: async () => { for (let i = 0; i < 3; i++) { await folga(); pedidos.splice(0).forEach((p) => p.falha()); await new Promise((ok) => { setTimeout(ok, 400); }); } await folga(); },
+    splash: (como) => {
+      const sp = document.getElementById('boot-splash'), pai = sp.parentNode;
+      if (como === 'fade') sp.classList.add('gone'); else sp.remove();
+      for (const v of vigias) if (como === 'fade' ? v.alvo === sp && v.o.attributes : v.alvo === pai && v.o.childList) v.aviso([]);
+    },
   };
 }
 const folga = async () => { for (let i = 0; i < 4; i++) await new Promise((ok) => { setImmediate(ok); }); };
@@ -171,7 +178,11 @@ casos.push(async () => {
   const p = abrePagina({ emPartida: false });
   p.clica('btn-jogar'); await folga(); p.ctx.show('settings-panel'); p.aberturas.length = 0; await p.baixou();
   cobra('EA2', p.aberturas.length === 0, `JOGAR e depois configurações: a resposta atrasada abriu ${p.aberturas}`);
-}, async () => {
+}, ...['fade', 'removida'].map((como) => async () => {
+  const p = abrePagina({ emPartida: false });
+  p.splash(como); await folga();
+  cobra('EA6', p.pedidos.length === 1, `splash ${como}: ${p.pedidos.length} pedido(s) da tela antes do clique (esperado 1)`);
+}), async () => {
   const p = abrePagina(); const urls = [];
   p.M(); await folga(); urls.push(...p.pedidos.map((x) => x.url)); p.pedidos.splice(0).forEach((x) => x.falha());
   await new Promise((ok) => { setTimeout(ok, 400); }); urls.push(...p.pedidos.map((x) => x.url));
@@ -188,7 +199,7 @@ if (falhas.length) {
   for (const f of falhas) console.error(`  ✗ ${f}`);
   process.exit(1);
 }
-console.log(`escolha-atrasada: EA1–EA5 verde (${casos.length} casos)`);
+console.log(`escolha-atrasada: EA1–EA6 verde (${casos.length} casos)`);
 if (!mut) {
   const roda = (nome) => new Promise((ok) => { execFile(process.execPath, [fileURLToPath(import.meta.url), `--mutante=${nome}`], (erro, _, stderr) => ok({ nome, status: erro?.code ?? 0, stderr })); });
   const vivos = [];
