@@ -29,7 +29,7 @@ const MUTANTES = {
   'skin-sem-fallback': ['main', 'skin.equipped && def.id === efetivo', 'skin.equipped && def.id === currentChar'],
   'base-com-skin': ['main', 'def.id === efetivo && !equipada', 'def.id === efetivo'],
   'base-travada': ['main', '!travado && def.id === efetivo && !equipada', 'def.id === efetivo && !equipada'],
-  'sem-desequipar': ['main', 'if (equipadaAgora && !await desequiparTretaSkin())', 'if (false && !await desequiparTretaSkin())'],
+  'sem-desequipar': ['main', 'if (equipadaAgora && !await host.loja.desequipar())', 'if (false && !await host.loja.desequipar())'],
   'sem-redesenho': ['main', "if(!$('hub-roster-modal')?.hidden)hubRosterRender?.();", ''],
   'sem-skin-na-frase': ['main', "selected.name, skinAtual ? skinAtual.name : '');", "selected.name);"],
   'sem-nome-skin': ['main', "selected.name, skinAtual ? skinAtual.name : ''", "selected.name, ''"],
