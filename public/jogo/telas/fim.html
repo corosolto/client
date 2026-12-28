@@ -1,0 +1,23 @@
+<!-- Match end - veredito, placar e o desempenho DO JOGADOR em três blocos separados.
+     Antes era um painel só: o título, uma frase longa e três números soltos que quebravam
+     linha no meio ("9 kills de r"). O conteúdo de #match-stats é escrito pelo game.js. -->
+<!-- RESULTADO: conteúdo à esquerda e arte estática do personagem escolhido à direita. -->
+<div id="match-end" class="screen hidden">
+  <div class="me-wrap">
+    <div class="me-col">
+      <div class="me-verdict">
+        <h1 id="match-title">VITÓRIA</h1>
+        <p id="match-sub" class="big"></p>
+      </div>
+      <div id="match-stats"></div>
+      <div class="me-actions">
+        <button id="btn-again" class="btn btn-big btn-cta">JOGAR NOVAMENTE</button>
+        <button id="btn-share-match" class="btn" type="button">COMPARTILHAR</button>
+        <p id="match-next" class="hidden">PRÓXIMO MAPA CARREGANDO…</p>
+        <button id="btn-menu" class="btn">VOLTAR AO MENU</button>
+      </div>
+    </div>
+    <!-- game.js aponta `--me-art` para vitória ou derrota do personagem escolhido. -->
+    <div class="me-hero" id="me-hero" aria-hidden="true"></div>
+  </div>
+</div>

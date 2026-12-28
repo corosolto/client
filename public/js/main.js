@@ -295,7 +295,15 @@ const menuCam = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 4
 // GLTFLoader sem manager cai no THREE.DefaultLoadingManager — TODOS os GLBs (personagens,
 // props de mapa, braços FP, viewmodel) passam por ele. Cada fase faz snapshot do acumulado
 // (l0) e mede (loaded-l0)/(total-l0) → barra de progresso REAL, não spinner fake.
-const _lstat = { loaded: 0, total: 0, phase: null };
+const _lstat = { loaded: 0, total: 0, pedacos: 0, phase: null };
+/* RÉGUA:launch-watchdog pedaços início */
+// Arquivo grande em rede lenta passa do teto do vigia sem terminar: cada pedaço recebido conta.
+const _baixaArquivo = THREE.FileLoader.prototype.load;
+THREE.FileLoader.prototype.load = function (url, pronto, anda, erro) {
+  return _baixaArquivo.call(this, url, pronto, (e) => { _lstat.pedacos++; anda?.(e); }, erro);
+};
+sfx.aoReceber = () => { _lstat.pedacos++; };
+/* RÉGUA:launch-watchdog pedaços fim */
 THREE.DefaultLoadingManager.onProgress = (url, l, t) => {
   _lstat.loaded = l; _lstat.total = t;
   const ph = _lstat.phase;
@@ -1972,23 +1980,24 @@ async function startGame(team, charId, enemyFaction, online = false) {
     && telemetryGameContext.roomId === (mpSessao?.net?.meta?.room || mpSessao?.sala?.id || mpSessao?.sala?.room || null) && game?._mapId === currentMap;
   if (introAbort.signal.aborted || lancamentoPerdeu(meuLancamento)) return;
   /* #241: em rede lenta o preload dos GLBs passa de 60 s COM progresso andando
-     (_lstat.loaded sobe a cada arquivo do DefaultLoadingManager). O watchdog
+     (`loaded` sobe a cada arquivo que termina, `pedacos` a cada trecho recebido). O watchdog
      renova enquanto há movimento e só falha se o progresso PARAR — travamento
      de verdade continua sendo pego. */
   /* RÉGUA:launch-watchdog início — extraído por `tools/eval/launch-watchdog-check.mjs` */
-  let _wp = _lstat.loaded;
+  let _wp = _lstat.loaded + _lstat.pedacos;
   window.__gameLaunch?.begin('partida', 60000, function () {
     const g = window.__game;
     /* Conclusão é QUADRO (`time` só anda no update() do rAF), não o sub-estado `live`, que
        falta em countdown/roundEnd. Antes da rede lenta. BUG-167, `eval:launchwatchdog`. */
     if (g && g.time > 0) return true;
-    if (_lstat.loaded > _wp) { _wp = _lstat.loaded; return 'rede-lenta'; }
+    const chegou = _lstat.loaded + _lstat.pedacos;
+    if (chegou > _wp) { _wp = chegou; return 'rede-lenta'; }
     return false;
   });
   /* RÉGUA:launch-watchdog fim */
   try {
     await _startGame(meuLancamento, team, charId, enemyFaction, online, introAbort);
-    window.__gameLaunch?.ready('partida');
+    window.__gameLaunch?.ready('partida', !lancamentoPerdeu(meuLancamento));
   } catch (e) {
     /* RÉGUA:launch-race queda início — extraído por `tools/eval/launch-race-check.mjs` */
     /* Só quem ainda é o lançamento corrente limpa a tela: o `catch` de uma abertura velha

@@ -2753,7 +2753,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     }
     if (this._fimDaPartida())
       this.stateUntil = this.time + (objectiveResult?.duration || 4.5); // then match end
-    avisa(this, 'rodada-fim', { rodada: this.roundNum, vencedor: winner });
+    avisa(this, 'rodada-fim', { rodada: this.roundNum, vencedor: winner, origem: 'tempo' });
   }
   _roundWinnerVoice(team) {
     const characterId = team === this.playerTeam
@@ -4592,7 +4592,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     // dominação é vitória INSTANTÂNEA da rodada, mas continua sendo uma RODADA: se ela foi
     // a 3ª vitória (ou a 5ª rodada), a pausa estica pra tela de fim, igual ao _endRound.
     if (this._fimDaPartida()) this.stateUntil = this.time + 4.5;
-    avisa(this, 'rodada-fim', { rodada: this.roundNum, vencedor: team });
+    avisa(this, 'rodada-fim', { rodada: this.roundNum, vencedor: team, origem: 'dominacao' });
   }
 
   // Fora do Captura a faixa some e é limpa: a da partida anterior ficava na tela.

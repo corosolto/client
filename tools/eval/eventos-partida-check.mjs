@@ -22,8 +22,8 @@
      EP4 nenhum corpo, arma, granada, pente ou fim de rodada mudou sem aviso.
 
    Uso: node tools/eval/eventos-partida-check.mjs [--mutantes]
-        --mutantes quebra uma cópia do código do jogo por vez: apaga cada `avisa` e muda a
-        hora de quatro deles. EP1 tem que acender em todos.
+        --mutantes quebra uma cópia do código do jogo por vez: apaga cada `avisa`, muda a
+        hora de quatro deles e troca a origem dos dois fins de rodada. EP1 tem que acender em todos.
    ============================================================================ */
 import { spawn } from 'node:child_process';
 import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -50,7 +50,7 @@ const escreve = (game) => {
     estouro: (e) => granada(e.granada),
     renasceu: (e) => `${quem(e.corpo)} pente ${e.penteAntes}→${pente(e.corpo)}`,
     'rodada-posta': (e) => `${e.rodada}`,
-    'rodada-fim': (e) => `${e.rodada} ${e.vencedor || 'empate'} ${JSON.stringify(game.roundsWon)}`,
+    'rodada-fim': (e) => `${e.rodada} ${e.vencedor || 'empate'} por ${e.origem} ${JSON.stringify(game.roundsWon)}`,
     captura: (e) => `${quem(e.corpo)}`,
     objetivo: (e) => JSON.stringify(e.evento),
   };
@@ -96,11 +96,11 @@ function trocaMetodos(game, anota) {
   embrulha('_respawnEntity', renasce);
   embrulha('_respawnPlayer', (original) => renasce(original, game.player));
   embrulha('_resetPositions', (original, ...a) => { const r = original(...a); anota('rodada-posta', { rodada: game.roundNum }); return r; });
-  for (const nome of ['_endRound', '_ctfWin']) {
+  for (const [nome, origem] of [['_endRound', 'tempo'], ['_ctfWin', 'dominacao']]) {
     embrulha(nome, (original, ...a) => {
       const antes = { ...game.roundsWon };
       const r = original(...a);
-      anota('rodada-fim', { rodada: game.roundNum, vencedor: Object.keys(game.roundsWon).find((lado) => game.roundsWon[lado] !== antes[lado]) });
+      anota('rodada-fim', { rodada: game.roundNum, origem, vencedor: Object.keys(game.roundsWon).find((lado) => game.roundsWon[lado] !== antes[lado]) });
       return r;
     });
   }
@@ -230,6 +230,10 @@ async function mutantes() {
   adianta('rodada-fim-antes-do-placar', 'rodada-fim', "if (winner && winner !== 'draw') this.roundsWon[winner] =");
   adianta('arma-caiu-antes-do-despejo', 'arma-caiu', '// só quem tem prazo entra na fila do teto');
   adianta('dano-antes-da-morte', 'dano', 'if (ent.hp <= 0) this._kill(ent, attacker, weap, head);');
+  for (const [nome, antes, depois] of [['origem-sempre-tempo', "origem: 'dominacao'", "origem: 'tempo'"], ['origem-sempre-dominacao', "origem: 'tempo'", "origem: 'dominacao'"]]) {
+    const jogo = fontes.get('game.js');
+    lista.push({ nome, modulo: 'game.js', texto: jogo.split(antes).length === 2 ? jogo.replace(antes, depois) : null });
+  }
   const pasta = mkdtempSync(path.join(os.tmpdir(), 'eventos-partida-'));
   const falhas = [];
   const roda = async ({ nome, modulo, texto }, i) => {

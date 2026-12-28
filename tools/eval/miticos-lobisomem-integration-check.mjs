@@ -4,6 +4,7 @@ import { NodeIO } from '@gltf-transform/core';
 import * as THREE from '../../public/vendor/three.module.js';
 import { faction, FACTIONS } from '../../public/js/factions.js';
 import { CHARACTER_RELEASES } from '../../public/js/data/content-releases.js';
+import { paginaDoJogo } from './lib/pagina-do-jogo.mjs';
 
 const mutant = (process.argv.find(a => a.startsWith('--mutate=')) || '').split('=')[1];
 if (mutant && !['sem-lobisomem', 'roster', 'links', 'gloves', 'resultados', 'clipes', 'curltwist', 'loading'].includes(mutant)) throw new Error(`Mutante desconhecido: ${mutant}`);
@@ -35,7 +36,7 @@ const main = read('public/js/main.js');
 expect(/btn-team-e/.test(main) && /btn-team-b/.test(main) && !/btn-team-m/.test(main), 'seleção deve expor apenas Time E e Time B');
 expect(/TEAM_ART_URLS[^;]*time-e\.webp[^;]*time-b\.webp/.test(main) && !/TEAM_ART_URLS[^;]*mitico\.webp/.test(main), 'preload do menu deve carregar apenas as artes dos dois times');
 expect(/M:\s*'MÍTICO'/.test(read('public/js/mapcat.js')), 'nome M não entra na interface compartilhada');
-expect(/id="btn-team-e"/.test(read('src/pages/index.astro')) && /id="btn-team-b"/.test(read('src/pages/index.astro')) && !/id="btn-team-m"/.test(read('src/pages/index.astro')), 'documento deve oferecer exatamente os dois times');
+expect(/id="btn-team-e"/.test(paginaDoJogo()) && /id="btn-team-b"/.test(paginaDoJogo()) && !/id="btn-team-m"/.test(paginaDoJogo()), 'documento deve oferecer exatamente os dois times');
 
 const assets = [
   'public/models/characters/lobisomem.glb',
