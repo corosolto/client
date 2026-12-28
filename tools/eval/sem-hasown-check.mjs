@@ -8,12 +8,10 @@
 
    COMO MEDE: lê cada módulo de public/js com o acorn, fora comentário e texto.
 
-   Cláusulas:
+   Cláusula:
      HO1 nenhum módulo usa `Object.hasOwn`. O substituto é `Object.prototype.hasOwnProperty.call`.
-     HO2 cada isenção ainda é necessária: arquivo já trocado sai da lista.
 
-   Mutantes: volta (a chamada retorna), por-nome (`const { hasOwn } = Object`) e
-   isencao-velha (o arquivo isento já não usa a função).
+   Mutantes: volta (a chamada retorna) e por-nome (`const { hasOwn } = Object`).
 
    LIMITE: só esta função. Não prova que o resto do jogo roda num navegador desses.
 
@@ -23,13 +21,10 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { parse } from 'acorn';
 
 const JS = new URL('../../public/js/', import.meta.url);
-/* O servidor roda este módulo: trocá-lo é mudança coordenada com o nó. */
-const ISENTOS = ['netcodec.js'];
 const ALVO = 'data/content-releases.js';
 const MUTANTES = {
   volta: ['HO1', ALVO, (t) => `${t}\nObject.hasOwn({}, 'x');\n`],
   'por-nome': ['HO1', ALVO, (t) => `${t}\nconst { hasOwn } = Object;\n`],
-  'isencao-velha': ['HO2', ISENTOS[0], (t) => t.replaceAll('Object.hasOwn(', 'Object.prototype.hasOwnProperty.call(')],
 };
 
 const nomeDe = (chave) => chave?.name ?? chave?.value;
@@ -51,11 +46,9 @@ const modulos = new Map(readdirSync(JS, { recursive: true }).filter((n) => n.end
 function mede([, alvo, muda] = []) {
   const falhas = [];
   for (const [nome, texto] of modulos) {
-    const onde = linhas(nome === alvo ? muda(texto) : texto), isento = ISENTOS.includes(nome);
-    if (onde.length && !isento) falhas.push(`HO1 public/js/${nome}:${onde.join(',')} usa Object.hasOwn, que o Chromium 89 a 92 não tem`);
-    if (!onde.length && isento) falhas.push(`HO2 public/js/${nome} já não usa Object.hasOwn: tire da lista de isentos`);
+    const onde = linhas(nome === alvo ? muda(texto) : texto);
+    if (onde.length) falhas.push(`HO1 public/js/${nome}:${onde.join(',')} usa Object.hasOwn, que o Chromium 89 a 92 não tem`);
   }
-  for (const nome of ISENTOS) if (!modulos.has(nome)) falhas.push(`HO2 public/js/${nome} está isento e não existe`);
   return falhas;
 }
 
@@ -68,4 +61,4 @@ if (process.argv.includes('--mutantes')) {
 }
 for (const f of falhas) console.log(`  \x1b[31m✗\x1b[0m ${f}`);
 if (falhas.length) process.exit(1);
-console.log(`  \x1b[32m✓\x1b[0m ${modulos.size} módulos sem Object.hasOwn, ${ISENTOS.length} isento`);
+console.log(`  \x1b[32m✓\x1b[0m ${modulos.size} módulos sem Object.hasOwn`);
