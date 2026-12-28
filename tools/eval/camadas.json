@@ -199,6 +199,7 @@
         "kit_favela_leitura.js",
         "kit_favela_montagem.js",
         "kit_favela_paredes.js",
+        "kit_favela_piso.js",
         "kit_favela_topo.js",
         "kit_favela_varal.js",
         "kit_favela_veste.js",
