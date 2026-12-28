@@ -32,6 +32,7 @@
      node tools/eval/runner.mjs --suite=fast --shard=off  (ignora o manifesto)
      node tools/eval/runner.mjs --npm syntax audio:check      (padrão: são scripts npm)
      MUTANTES_DO_DIFF=<json> node tools/eval/runner.mjs …     (só os mutantes que mutantes-do-diff.mjs listou)
+     LOTES_DO_DIFF=<json> node tools/eval/runner.mjs …        (sem os passos que lotes-do-diff.mjs pôs fora do diff)
    ============================================================================ */
 import './lib/node-minimo.mjs';
 import { spawn, spawnSync } from 'node:child_process';
@@ -41,6 +42,7 @@ import { SUITES, passosDaSuite } from './suites.mjs';
 import { SAIDA_SKIP, causaNaoMedivel } from './sonda-filho.mjs';
 import { carregarDuracoes, selecionarShard } from './lib/duration-shards.mjs';
 import { lerLista, semMutantes } from './mutantes-do-diff.mjs';
+import { lerFora } from './fora-do-diff.mjs';
 
 const passos = [];
 const suites = [];
@@ -105,6 +107,14 @@ if (shard) {
     console.error(`runner: ${erro.message}; use --shard=off para execução completa sem manifesto`);
     process.exit(2);
   }
+}
+
+const doDiff = lerFora(process.env.LOTES_DO_DIFF);
+delete process.env.LOTES_DO_DIFF;
+const foraDoDiff = passos.filter((p) => doDiff.has(p));
+if (foraDoDiff.length) {
+  passos.splice(0, passos.length, ...passos.filter((p) => !doDiff.has(p)));
+  console.log(`  fora do diff, não rodam: ${foraDoDiff.join(', ')} (tools/eval/lotes-do-diff.mjs)`);
 }
 
 const VERM = '\x1b[31m', VERDE = '\x1b[32m', AMAR = '\x1b[33m', CINZA = '\x1b[90m', OFF = '\x1b[0m';
@@ -230,6 +240,7 @@ const fimMs = Date.now();
 const relatorio = {
   suites,
   passos,
+  ...(foraDoDiff.length && { foraDoDiff }),
   inicio: new Date(inicioMs).toISOString(),
   fim: new Date(fimMs).toISOString(),
   duracaoTotal: (fimMs - inicioMs) / 1000,
