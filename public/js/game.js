@@ -600,7 +600,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
   BOT_FAIR, BOT_MOVE2, BOT_CROWD, BOT_SENTIDOS, GUNFEEL, BLOOD, REGEN, REGEN_DELAY, REGEN_RATE,
   HS_MUL, BALL_CLASS, sorteiaRegra, avisa, coneDoDisparo, poseCharacter,
 }), { MOVE2, MANTLE }), { FLASH_ON, NADE_ESTOQUE, NODE_RUNTIME, QS, avisa, skyRadiance, GLTFLoader }), { BLOOD, GUNFEEL, PUNCH }) {
-  constructor({ renderer, textures, sfx, montaHud = null, camera3p = null, miraLente = null, settings, cenario = null, playerCharId, playerSkinId = null, playerEyewearId = null, playerGloveId = null, playerWeaponSkins = {}, playerKnifeSkinId = null, playerTeam, playerFaction, enemyFaction, nickname, mapId, ctf, arena = false, roundsMax, testMode = false, mobile = false, matchRoster = null, matchWeapons = null, onQuit, onMatchEnd, onTrainingFrames, recordTraining = false, dedicated = false, mpFactory = null, net = null, economia = false, sorteio = null , aoEvento = null, economiaDedicada = false}) {
+  constructor({ renderer, textures, sfx, montaHud = null, camera3p = null, miraLente = null, settings, cenario = null, playerCharId, playerSkinId = null, playerEyewearId = null, playerGloveId = null, playerWeaponSkins = {}, playerKnifeSkinId = null, playerTeam, playerFaction, enemyFaction, nickname, mapId, ctf, arena = false, roundsMax, testMode = false, mobile = false, matchRoster = null, matchWeapons = null, onQuit, onMatchEnd, onTrainingFrames, recordTraining = false, dedicated = false, mpFactory = null, net = null, economia = false, sorteio = null , aoEvento = null, economiaDedicada = false, mundoPronto = null}) {
     super();
     this._sorteio = sorteio;
     this._aoEvento = aoEvento;
@@ -651,7 +651,9 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
     this.scene.add(this.camera);
     this._mapId = resolveMapId(mapId);
     grafiteNoDedicado(dedicated);   // antes do build: a passada roda dentro dele
-    this.world = MAPS[this._mapId].build(this.scene, textures);
+    // `mundoPronto` é o que o `build` deste mapa devolveu numa partida anterior: o servidor não paga o build de novo.
+    this.world = mundoPronto || MAPS[this._mapId].build(this.scene, textures);
+    if (mundoPronto) this.scene.add(mundoPronto.root);
     this.sfx.setGameMode?.(this.world.mode);
     this._buildEnv();   // IBL: env map de gradiente dusk -> materiais PBR (Standard) ganham ambiente/reflexo
     this.flashTex = textures.flash;
@@ -2884,7 +2886,7 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
            aqui e o defeito só aparece na máquina do dono. Sem o arquivo não dá pra medir
            nem consertar, e mexer em rig de personagem é de outro agente nesta rodada.
        Kill-switch: ?dolly=1 devolve o mascote ao placar sem recompilar nada. */
-    if (QS.get('dolly') !== '1') return null;
+    if (this.dedicated || QS.get('dolly') !== '1') return null;
     if (this._dolly) return this._dolly;
     const canvas = document.createElement('canvas');
     canvas.id = 'dollynho-dance';
