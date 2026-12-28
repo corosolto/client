@@ -8,6 +8,7 @@ import { Script as VMScript, createContext } from 'node:vm';
 import sharp from 'sharp';
 import { langFromCountry } from '../../src/lib/geo.ts';
 import { WEAPONS } from '../../public/js/data/weapons.js';
+import { paginaDoJogo } from './lib/pagina-do-jogo.mjs';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const cli = process.argv.slice(2);
@@ -151,7 +152,7 @@ let main = readFileSync(join(ROOT, 'public/js/main.js'), 'utf8');
 let mapcat = readFileSync(join(ROOT, 'public/js/mapcat.js'), 'utf8');
 let css = readFileSync(join(ROOT, 'public/style.css'), 'utf8');
 let i18n = readFileSync(join(ROOT, 'public/js/i18n.js'), 'utf8');
-let astro = readFileSync(join(ROOT, 'src/pages/index.astro'), 'utf8');
+let astro = paginaDoJogo();
 /* A rota /api/map-plays saiu deste repositório (ver docs/APIS.md). O que ela faz por dentro
    agora é cobrado no backend; aqui fica o que é do CLIENTE: que a tela chame a rota e aguente
    a resposta não chegar. */

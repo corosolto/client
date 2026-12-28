@@ -63,6 +63,7 @@ export function referenceSources(root = ROOT) {
   const publicDir = join(root, 'public');
   const sources = walk(join(publicDir, 'js'), (rel) => rel.endsWith('.js') && basename(rel) !== 'assetver.js');
   sources.push(...walk(join(root, 'src'), () => true));
+  if (existsSync(join(publicDir, 'jogo'))) sources.push(...walk(join(publicDir, 'jogo'), (rel) => rel.endsWith('.html')));
   sources.push(...walk(publicDir, (rel) => rel.endsWith('.json')
     && !rel.startsWith('docs/') && !rel.endsWith('.capture.json')));
   if (existsSync(publicDir)) {

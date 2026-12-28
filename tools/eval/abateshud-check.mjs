@@ -36,6 +36,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { paginaDoJogo } from './lib/pagina-do-jogo.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../..');
@@ -47,7 +48,7 @@ const falhas = [];
 const CORPO_MIN = 24;   // px: piso de legibilidade do algarismo (o HP usa 42, o rótulo 11)
 
 /* ---------- AB1: o elemento existe no HUD, não num arquivo qualquer ---------- */
-const ASTRO = readFileSync(path.join(ROOT, 'src', 'pages', 'index.astro'), 'utf8');
+const ASTRO = paginaDoJogo();
 const hudIni = ASTRO.indexOf('<div id="hud"');
 const hudFim = ASTRO.indexOf('<!-- Pause', hudIni);
 const HUD = hudIni >= 0 && hudFim > hudIni ? ASTRO.slice(hudIni, hudFim) : '';

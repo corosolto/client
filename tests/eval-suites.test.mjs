@@ -286,6 +286,7 @@ test('as duas bordas de contagem (middleware da Vercel e do Workers) são networ
 const CASOS = [
   ['public/js/map_campo.js', 'maps', 'eval:mapcontrato'],
   ['src/components/Lobby.astro', 'ui', 'eval:ui-v3'],
+  ['public/jogo/telas/hud.html', 'ui', 'eval:ui-v3'],
   ['public/audio/manifest.json', 'audio', 'audio:check'],
   ['public/js/transporte.js', 'network', 'eval:netcode'],
   ['tools/eval/lib/vm-enquadramento.mjs', 'vm', 'eval:vm-enquadramento-placar'],
