@@ -62,6 +62,7 @@ import { ligaMapasDoMenu, apontaMapa, gotoMap, matchRounds, setMapMode, renderMa
 import { startVisibleRotation } from './media-rotation.js';
 import { ligaPapeisDeParede, applyHomeWall, applySetupWall, vesteEspera, HOME_WALL, HOME_WALL_3X2 } from './papeis-de-parede.js';
 import { catsDe } from './mapcat.js';
+import { carregarModuloComRetry } from './module-retry.js';
 import { ligaLobbyOnline, abrirMultiplayer, mpSessao, rosterDoServidor, mpEncerrarSessao, escolhaSpAntesDoMp } from './lobby-online.js';
 
 
@@ -430,7 +431,15 @@ const moduleSequencingReady = MOBILE_AUTO || directRoute ? Promise.resolve() : P
 
 /* ---------------- screens ---------------- */
 const screens = ['main-menu', 'map-screen', 'team-select', 'char-select', 'settings-panel', 'howto-panel', 'ranking-panel', 'mp-panel', 'feedback-panel', 'support-panel', 'pause-menu', 'match-end'];
+/* Pedido da tela de personagem que ainda baixa. Retomar, sair ou abrir outra tela encerram: resposta atrasada não abre nada. */
+let pedidoDeEscolha = null, avisoDeFalha = null;
+function encerraPedidoDeEscolha() {
+  avisoDeFalha?.remove();
+  if (!pedidoDeEscolha) return;
+  pedidoDeEscolha = null; switchMode = false;
+}
 function show(id) {
+  encerraPedidoDeEscolha();
   const hubMpRoute = HUB_ENABLED && id === 'mp-panel';
   if (hubMpRoute) {
     const menu = document.getElementById('main-menu');
@@ -1585,12 +1594,14 @@ function syncPlayState() {
 }
 $('btn-jogar').onclick = async () => {
   sfx.uiClick();
-  const { setTeamStep, ensureTeamPreviews } = await escolhaDoPersonagem();
+  const pedido = await pedeEscolha();
+  if (!pedido) return;
   await factionArtReady;
-  setTeamStep('side');
+  if (!pedido.conclui()) return;
+  pedido.tela.setTeamStep('side');
   show('team-select');
   window.__gameLaunch?.ready('menu');
-  ensureTeamPreviews();   // thumbnails 3D dos times (async, cacheia no card)
+  pedido.tela.ensureTeamPreviews();   // thumbnails 3D dos times (async, cacheia no card)
 };
 let restoreHubRoute = () => {};
 // Atribuída junto com o hub: o ranking usa a mesma porta que os links de perfil.
@@ -1921,7 +1932,7 @@ ligaMapasDoMenu({
 });
 $('btn-howto').onclick = () => { sfx.uiClick(); howtoReturn = 'main-menu'; show('howto-panel'); };
 $('howto-back').onclick = () => { ui.back(); markCurrent(null); const r = howtoReturn; howtoReturn = 'main-menu'; show(r); };
-$('team-back').onclick = () => { ui.back(); setEnemyPickMode(false); void escolhaDoPersonagem().then((m) => m.setTeamStep('side')); show('main-menu'); };
+$('team-back').onclick = () => { ui.back(); setEnemyPickMode(false); void escolhaDoPersonagem().then((m) => m.setTeamStep('side'), () => {}); show('main-menu'); };
 $('char-back').onclick = () => {
   ui.back();
   if (switchMode && game) {
@@ -1935,7 +1946,10 @@ $('char-back').onclick = () => {
 /* A escolha de time e personagem só abre por clique: desce no primeiro uso, ou antes, quando a splash sai. */
 let escolhaPronta = null;
 function escolhaDoPersonagem() {
-  return escolhaPronta ||= import('./escolha-personagem.js').then((m) => {
+  return escolhaPronta ||= carregarModuloComRetry(
+    () => import('./escolha-personagem.js'),
+    () => import(`./escolha-personagem.js?retry=${Date.now()}`),
+  ).then((m) => {
     m.ligaEscolhaDoPersonagem({
       sfx, sfxReady, ui, show, hideLoading, navOnly, FACTION_NAME, personagemTravado, nivelDoPersonagem, ICONE_CADEADO_PASSE,
       app: {
@@ -1946,7 +1960,35 @@ function escolhaDoPersonagem() {
     return m;
   }).catch((erro) => { escolhaPronta = null; throw erro; });
 }
-const pickTeam = (faccao) => escolhaDoPersonagem().then((m) => m.pickTeam(faccao));
+/* O pedido novo toma o lugar do anterior. Devolve null se a tela não baixou; `conclui` diz se ainda vale abrir. */
+async function pedeEscolha() {
+  avisoDeFalha?.remove();
+  const partida = game, sessao = mpSessao;
+  const pedido = pedidoDeEscolha = { tela: null, conclui() {
+    if (pedido !== pedidoDeEscolha) return false;
+    const vale = game === partida && mpSessao === sessao && game?.state !== 'matchEnd';
+    if (vale) pedidoDeEscolha = null; else encerraPedidoDeEscolha();
+    return vale;
+  } };
+  try { pedido.tela = await escolhaDoPersonagem(); } catch (erro) {
+    console.warn('[escolha]', erro);
+    if (pedido.conclui()) { switchMode = false; avisaEscolhaFalhou(); }
+    return null;
+  }
+  return pedido;
+}
+async function pickTeam(faccao) {
+  const pedido = await pedeEscolha();
+  if (pedido?.conclui()) pedido.tela.pickTeam(faccao);
+}
+/* O aviso fica na tela de origem e tenta de novo por ali: com a pausa aberta o M não responde. */
+function avisaEscolhaFalhou() {
+  const aviso = avisoDeFalha = document.createElement('button');
+  aviso.id = 'escolha-falhou'; aviso.type = 'button'; aviso.className = 'btn';
+  aviso.textContent = tr('A escolha de personagem não carregou. Tentar de novo');
+  aviso.onclick = () => { if (game) { sfx.uiClick(); game.onRequestSwitch(); } else $('btn-jogar').onclick(); };
+  if (game) document.querySelector('#pause-menu .pause-actions').append(aviso); else $('btn-jogar').after(aviso);
+}
 $('btn-resume').onclick = () => { sfx.uiClick(); game?.resume(); };
 $('btn-pause-settings').onclick = () => { sfx.uiClick(); abreAjustes('pause-menu'); };
 $('btn-pause-controls').onclick = () => { sfx.uiClick(); howtoReturn = 'pause-menu'; show('howto-panel'); };
@@ -1993,6 +2035,7 @@ function needsConfirm(btn, run) {
   };
 }
 const resetConfirms = () => { for (const r of confirmables) r(); };
+confirmables.push(() => { if (!game?.paused) encerraPedidoDeEscolha(); });   // toda mudança de pausa passa por aqui: retomar encerra o pedido
 // Mesma chamada da REVANCHE do match-end: recomeça a partida com time/personagem/adversário atuais.
 needsConfirm($('btn-restart'), () => startGame(currentTeam, currentChar, undefined, !!mpSessao));
 needsConfirm($('btn-quit'), () => {
