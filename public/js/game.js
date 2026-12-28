@@ -52,7 +52,6 @@ import {
   chavesDosBots,
 } from './bot-regras.js';
 import { comBots } from './bots.js';
-import { comEfeitos } from './efeitos.js';
 import { comGranadas } from './granadas.js';
 import { comMovimento, PLAYER_SPEED } from './movimento.js';
 import { usarIndiceEstatico } from './shot_surfaces.js';
@@ -358,6 +357,7 @@ export function coneDoDisparo(estado, W, rnd) {
 // Kill-switch: ?blood=0 desliga o sangue (spray + mancha em parede/chão + poça sob o
 // cadáver). Muda o "gore" sentido pelo jogador — flag pro A/B do dono, como ?gunfeel=0.
 const BLOOD = new URLSearchParams(location.search).get('blood') !== '0';
+export { BLOOD, GUNFEEL, PUNCH };
 const D2R = Math.PI / 180;
 // rad/px do arrasto no toque: 0,0024 pedia 1309 px para meia-volta, 0,0078 fecha em ~403 px.
 // Medição e cláusulas em docs/mobile/CONTROLES-TOQUE.md.
@@ -706,10 +706,10 @@ export function aplicarCenarioVida(game, cenario) {
 const PARTE_MUDA = new Proxy({}, { get: () => () => {} });
 const SEM_HUD = new Proxy({}, { get: () => PARTE_MUDA });
 
-export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
+export class Game extends comGranadas(comMovimento(comBots({
   BOT_FAIR, BOT_MOVE2, BOT_CROWD, BOT_SENTIDOS, GUNFEEL, BLOOD, REGEN, REGEN_DELAY, REGEN_RATE,
   HS_MUL, BALL_CLASS, sorteiaRegra, avisa, coneDoDisparo, poseCharacter,
-}), { MOVE2, MANTLE }), { FLASH_ON, NADE_ESTOQUE, NODE_RUNTIME, QS, avisa, GLTFLoader }), { BLOOD, GUNFEEL, PUNCH }) {
+}), { MOVE2, MANTLE }), { FLASH_ON, NADE_ESTOQUE, NODE_RUNTIME, QS, avisa, GLTFLoader }) {
   constructor({ renderer, textures, sfx, montaHud = null, camera3p = null, miraLente = null, settings, cenario = null, playerCharId, playerSkinId = null, playerEyewearId = null, playerGloveId = null, playerWeaponSkins = {}, playerKnifeSkinId = null, playerTeam, playerFaction, enemyFaction, nickname, mapId, ctf, arena = false, roundsMax, testMode = false, mobile = false, matchRoster = null, matchWeapons = null, onQuit, onMatchEnd, onTrainingFrames, recordTraining = false, dedicated = false, mpFactory = null, net = null, economia = false, sorteio = null , aoEvento = null}) {
     super();
     this._sorteio = sorteio;
@@ -4641,6 +4641,19 @@ export class Game extends comEfeitos(comGranadas(comMovimento(comBots({
   _makeSmokeTex() { return null; }
   _makeCtfZoneTex() { return null; }
   _brilhoDoCeu() { return new THREE.Color(1, 1, 1); }
+  // Clarão, rastro, impacto, sangue e cápsula: efeitos.js.
+  _montaEfeitos() {}
+  _updateFx() {}
+  _fxSet() {}
+  _flash() {}
+  _tracer() {}
+  _puff() {}
+  _impactSfx() {}
+  _fleshImpact() {}
+  _bloodSpatter() {}
+  _bloodPoolAt() {}
+  _landingFx() {}
+  _ejectCasing() {}
   // Corpo e câmera em 3ª pessoa: corpo-3p.js, para quem vê a partida.
   setCamView() { return false; }
   _toggleCamView() {}
