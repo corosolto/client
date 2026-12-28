@@ -66,7 +66,7 @@ import { rodarMutanteIsolado } from './economia-jogo-isolado.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const { initTextures, renderer, sfx, seedRandom, CHARACTERS } =
   await import(pathToFileURL(path.join(ROOT, 'tools/eval/harness.mjs')));
-const { Game } = await import(pathToFileURL(path.join(ROOT, 'public/js/game.js')));
+const { Game } = await import(pathToFileURL(path.join(ROOT, 'public/js/partida-na-tela.js')));
 const { charWeapon } = await import(pathToFileURL(path.join(ROOT, 'public/js/characters.js')));
 const { ECONOMIA, precoDe, equipamentoDoBot } = await import(pathToFileURL(path.join(ROOT, 'public/js/economia-partida.js')));
 console.info = () => {};   // o Game anuncia a composição dos times a cada boot
