@@ -131,7 +131,7 @@ jobs:
         if: ${{ !cancelled() }}
         env:
           EVENTO: ${{ github.event_name }}
-          RENDER: '^(public/js/(bloom|luz-global|luz-direta|luz-de-tela|relevo|water|mapquality|qualidade-adaptativa)\.js|public/vendor/three.*|tools/eval/(render-check|render-baixa-check|lib/serve-eval)\.mjs|\.github/workflows/portao-browser\.yml)$'
+          RENDER: '^(public/js/(bloom|luz-global|luz-direta|luz-de-tela|relevo|water|mapquality|qualidade-adaptativa)\.js|public/vendor/three.*|tools/eval/(render-check|render-baixa-check|lib/(serve-eval|partida-parada))\.mjs|\.github/workflows/portao-browser\.yml)$'
         run: |
           set -euo pipefail
           lotes='["medicao","1/4","2/4","3/4","4/4","baixa 1/2","baixa 2/2"]'
