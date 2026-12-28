@@ -442,6 +442,7 @@
         "cartao-jogador.js",
         "cenario-link.js",
         "escadao_preview.js",
+        "escolha-personagem.js",
         "estatisticas.js",
         "javaporcos_equipe.js",
         "javaporcos_intro.js",

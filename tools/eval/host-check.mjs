@@ -14,7 +14,7 @@
    Mutantes: --mutante=sem-linha | ordem-trocada | host-async | host-direto | metodo-inventado |
      metodo-esquecido | vazia-<seção>, uma por seção do contrato | calada-<gravação>, uma por linha de GRAVA |
      registrar-indefinido | registrar-local | partida-sem-token | foto-sem-token | conta-vazia-no-fim | loja-vazia-no-fim | ranking-esquecido |
-     ranking-na-abertura | ranking-pelo-site | ranking-pela-raiz | ranking-embutido | ranking-sem-espera | ranking-falha-muda | loja-esquecida | secao-esquecida | aceita-tudo |
+     ranking-na-abertura | escolha-na-abertura | ranking-pelo-site | ranking-pela-raiz | ranking-embutido | ranking-sem-espera | ranking-falha-muda | loja-esquecida | secao-esquecida | aceita-tudo |
      aceita-herdado | aceita-indefinido | instala-pela-metade | oferece-tudo | oferece-nada | parte-inventada |
      parte-esquecida | id-reusado |
      um `sem-…` por sinal da partida. Sem argumento roda a régua e todos eles. */
@@ -72,6 +72,7 @@ const MUTANTES = {
   'ranking-embutido': ['pagina', LINHA_HOST, `<script type="module" is:inline>\nimport './js/host-ranking-tela.js';\n</script>\n${LINHA_HOST}`],
   'ranking-sem-espera': ['ranking', '  espera(caixa);\n', ''],
   'ranking-falha-muda': ['ranking', '.catch(semTela(caixa))', ''],
+  'escolha-na-abertura': ['main', "import { catsDe } from './mapcat.js';", "import { catsDe } from './mapcat.js';\nimport './escolha-personagem.js';"],
   'loja-esquecida': ['loja', '  oculos: equippedTretaEyewear,\n', ''],
   'secao-esquecida': ['site', 'medicao, ranking,', 'medicao,'],
   'oferece-tudo': ['host', 'return oferecidas.has(qual);', 'return true;'],
@@ -200,7 +201,7 @@ if (doHost.length === 1 && doMain.length === 1) {
   for (const nome of veioDe.keys()) for (const filho of estaticos(texto(nome), `/js/${nome}`)) if (!veioDe.has(filho)) veioDe.set(filho, nome);
   const caminho = (nome) => (nome ? [...caminho(veioDe.get(nome)), nome] : []);
   cobra('HC4', veioDe.has('host-medicao.js') && veioDe.has('tp/lobby.js'), 'o fecho da abertura não achou o host nem o menu: a régua não sabe medir');
-  for (const nome of ['host-ranking-tela.js']) cobra('HC4', !veioDe.has(nome), `${nome} só abre por clique e desce na abertura: ${caminho(nome).join(' > ')}`);
+  for (const nome of ['host-ranking-tela.js', 'escolha-personagem.js']) cobra('HC4', !veioDe.has(nome), `${nome} só abre por clique e desce na abertura: ${caminho(nome).join(' > ')}`);
 }
 cobra('HC4', acha('/js/host.js').length === 0, 'a página carrega host.js por conta própria: outro endereço é outro contrato');
 cobra('HC4', /MODULOS\.map\(\(m\) => \[`\.\/js\/\$\{m\}`, `\.\/js\/\$\{m\}\?v=\$\{V\}-\$\{JS_REV\}`\]\)/.test(fontes.pagina), 'o import map não cobre todos os módulos com a mesma versão');
