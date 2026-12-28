@@ -1,8 +1,8 @@
 /* HC1–HC7 — o contrato entre o jogo e quem o hospeda (docs/adr/0010-host.md).
      HC1 o host vazio responde a tudo, e nome fora do contrato é erro na abertura
      HC2 todo `host.seção.método` usado no jogo existe no contrato
-     HC3 o host do site preenche o contrato inteiro, e o host-site.js executado entrega cada seção:
-         método esquecido ou seção vazia vira silêncio no site
+     HC3 o host-site.js executado com os módulos reais troca todo método do contrato, e cada método que
+         grava dado do jogador faz o seu pedido: o que fica com a resposta vazia vira silêncio no site
      HC4 a página carrega host-site.js antes do main.js, os dois em ordem de documento, e só o
          import map fala o endereço do host.js (dois endereços = dois contratos, o jogo fica vazio);
          tela que só abre por clique fica fora do fecho estático da abertura inteira
@@ -11,23 +11,44 @@
          abandonada: rota, evento, ordem e vínculo (lib/sinais-da-partida.mjs)
      HC7 a tela do ranking diz que está carregando até baixar, e só acusa falha quando o módulo falha
    Mutantes: --mutante=sem-linha | ordem-trocada | host-async | host-direto | metodo-inventado |
-     metodo-esquecido | vazia-<seção>, uma por seção do contrato | ranking-esquecido | ranking-na-abertura |
-     ranking-pelo-site | ranking-sem-espera | ranking-falha-muda | loja-esquecida | secao-esquecida | aceita-tudo |
+     metodo-esquecido | vazia-<seção>, uma por seção do contrato | calada-<gravação>, uma por linha de GRAVA |
+     registrar-indefinido | registrar-local | conta-vazia-no-fim | loja-vazia-no-fim | ranking-esquecido |
+     ranking-na-abertura | ranking-pelo-site | ranking-sem-espera | ranking-falha-muda | loja-esquecida | secao-esquecida | aceita-tudo |
      aceita-herdado | aceita-indefinido | instala-pela-metade | oferece-tudo | oferece-nada | id-reusado |
      um `sem-…` por sinal da partida. Sem argumento roda a régua e todos eles. */
 import { readFileSync, readdirSync } from 'node:fs';
 import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { posix } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { parse } from 'acorn';
 import { moduleCacheManifest } from '../../scripts/module-cache.mjs';
 import { hostEmNode } from './lib/host-em-node.mjs';
 import { julgaSinais } from './lib/sinais-da-partida.mjs';
+import { STORE_GLOVES } from '../../public/js/data/glove-skin-definitions.js';
 
 const ler = (rel) => readFileSync(new URL(`../../${rel}`, import.meta.url), 'utf8');
 const mut = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
 const LINHA_HOST = "<script type=\"module\" src={`/js/host-site.js?v=${V}-${JS_REV}`} is:inline></script>\n";
 const ANCORA_DEPOIS = '<script type="module" src={`/js/gameplay-recorder.js';
+const LUVA = STORE_GLOVES.find((l) => l.ready);
+/* O que grava ou consulta dado do jogador no servidor: método, como a régua chama, rota e o que o pedido tem de levar. */
+const GRAVA = {
+  registro: ['ranking', 'registrar', ({ ranking }) => ranking.registrar({ nick: 'fulano', redes: { x: 'fulano' }, saveSocials: true, clearSocials: true }), 'register', { uid: 'navegador', nick: 'fulano', socials: { x: 'fulano' }, saveSocials: true, clearSocials: true }],
+  foto: ['ranking', 'enviarFoto', ({ ranking }) => ranking.enviarFoto('fulano', 'imagem'), 'avatar', { uid: 'navegador', nick: 'fulano', image: 'imagem' }],
+  cla: ['ranking', 'cla', ({ ranking }) => ranking.cla(), 'clans', { uid: 'navegador', action: 'me' }],
+  fim: ['ranking', 'partidaTerminou', ({ ranking }) => ranking.partidaTerminou({ kills: 7 }), 'submit-match', { uid: 'navegador', kills: 7 }],
+  saida: ['ranking', 'partidaAbandonada', ({ ranking }) => ranking.partidaAbandonada({ kills: 5 }), 'submit-match', { uid: 'navegador', kills: 5 }],
+  'aba-fechada': ['ranking', 'partidaAbandonada', ({ ranking }) => ranking.partidaAbandonada({ kills: 4 }, { fechando: true }), 'submit-match', { uid: 'navegador', kills: 4 }],
+  reenvio: ['ranking', 'reenviar', ({ ranking }, { guardado }) => { guardado.set('awpbr_pending_submit', '{"kills":3}'); return ranking.reenviar(); }, 'submit-match', { kills: 3 }],
+  batida: ['ranking', 'ligar', ({ ranking }, { relogio }) => { const antes = relogio.length; ranking.ligar({ game: {}, registeredNick: 'fulano', testMode: false }); return relogio[antes]?.(); }, 'heartbeat', { uid: 'navegador', nick: 'fulano' }],
+  presenca: ['conta', 'presente', ({ conta }) => conta.presente(), 'social', { action: 'presence', uid: 'navegador' }],
+  opiniao: ['conta', 'enviarOpiniao', ({ conta }) => conta.enviarOpiniao({ message: 'oi' }), 'feedback', { message: 'oi' }],
+  entrada: ['conta', 'iniciar', ({ conta }) => conta.iniciar({ aoAbrir() {}, aoTrocar() {} }), 'social-auth', null],
+  'dia-do-passe': ['passe', 'iniciar', ({ passe }) => passe.iniciar({ aoMudar() {} }), 'passe', null],
+  equipar: ['loja', 'equipar', async ({ loja }) => { await loja.iniciar({ aoEquipar() {}, aoMudar() {} }); return loja.equipar(LUVA.id); }, 'treta', { action: 'equip', skinId: LUVA.id }],
+  desequipar: ['loja', 'desequipar', ({ loja }) => loja.desequipar(), 'treta', { action: 'unequip' }],
+};
 const LINHA_SITE = ler('public/js/host-site.js').match(/^usarHost\(.*$/m)[0];
 const MUTANTES = {
   'sem-linha': ['pagina', LINHA_HOST, ''],
@@ -36,6 +57,10 @@ const MUTANTES = {
   'host-direto': ['pagina', LINHA_HOST, `<script type="module" src="/js/host.js" is:inline></script>\n${LINHA_HOST}`],
   'metodo-inventado': ['main', "host.medicao.marco('splash_ready');", "host.medicao.marcou('splash_ready');"],
   'metodo-esquecido': ['medicao', '  partidaFechada: sendTelemetry,\n', ''],
+  'registrar-indefinido': ['ranking', '  registrar,\n', '  registrar: undefined,\n'],
+  'registrar-local': ['ranking', '  registrar,\n', '  registrar: async ({ nick }) => ({ ok: true, nick, local: true }),\n'],
+  'conta-vazia-no-fim': ['conta', "import { api }", "import { HOST_VAZIO } from './host.js';\nimport { api }", "enviarOpiniao: (opiniao) => api('/api/feedback', opiniao),\n", "enviarOpiniao: (opiniao) => api('/api/feedback', opiniao),\n  ...HOST_VAZIO.conta,\n"],
+  'loja-vazia-no-fim': ['loja', "import { passeDebugAtivo }", "import { HOST_VAZIO } from './host.js';\nimport { passeDebugAtivo }", '  desequipar: desequiparTretaSkin,\n', '  desequipar: desequiparTretaSkin,\n  ...HOST_VAZIO.loja,\n'],
   'ranking-esquecido': ['ranking', '  reenviar: retryPending,\n', ''],
   'ranking-na-abertura': ['ranking', "import { getAnonId }", "import './host-ranking-tela.js';\nimport { getAnonId }"],
   'ranking-pelo-site': ['site', "import { usarHost }", "import './host-ranking-tela.js';\nimport { usarHost }"],
@@ -67,6 +92,10 @@ const MUTANTES = {
 for (const [, secao] of ler('public/js/host.js').matchAll(/^ {2}(\w+): secao\(/gm)) {
   MUTANTES[`vazia-${secao}`] = ['site', 'import { usarHost }', 'import { usarHost, HOST_VAZIO }', LINHA_SITE, LINHA_SITE.replace(new RegExp(`\\b${secao}\\b(?=[, ])`), `${secao}: HOST_VAZIO.${secao}`)];
 }
+for (const [nome, [secao, metodo]] of Object.entries(GRAVA)) {
+  MUTANTES[`calada-${nome}`] = ['site', LINHA_SITE, LINHA_SITE.replace(new RegExp(`\\b${secao}\\b(?=[, ])`), `${secao}: { ...${secao}, async ${metodo}() { return null; } }`)];
+}
+MUTANTES['calada-aba-fechada'] = ['ranking', "    if (fechando) sendJsonKeepalive('/api/submit-match', comIdentidade(partida));\n    else void", '    if (!fechando) void'];
 if (mut && !MUTANTES[mut]) { console.error(`mutante desconhecido: ${mut}`); process.exit(2); }
 const fontes = {
   pagina: ler('src/pages/index.astro'), main: ler('public/js/main.js'), lobby: ler('public/js/lobby-online.js'),
@@ -120,13 +149,24 @@ for (const arquivo of arquivosDoJogo) {
 }
 cobra('HC2', usos > 0, 'nenhum uso de host encontrado: a régua não sabe medir');
 
-const ARQUIVO = { social: 'conta', passe: 'loja', telas: 'site' };
-for (const [secao, metodos] of secoes) {
-  const arquivo = ARQUIVO[secao] || secao, fonte = fontes[arquivo] || '', inicio = fonte.indexOf(`export const ${secao} = {`);
-  const objeto = inicio < 0 ? '' : fonte.slice(inicio, fonte.indexOf('\n};', inicio));
-  const preenchidos = new Set([...objeto.matchAll(/^ {2}(?:async )?(\w+)(?=[,:(])/gm)].map((m) => m[1]));
-  for (const metodo of Object.keys(metodos)) cobra('HC3', preenchidos.has(metodo), `host-${arquivo}.js não preenche ${secao}.${metodo}`);
-  cobra('HC3', new RegExp(`usarHost\\(\\{ nome: 'site',[^}]*\\b${secao}\\b[^}]*\\}\\);`).test(fontes.site), `host-site.js não entrega ${secao} ao host`);
+const loja = { authenticated: true, accountId: 'conta', wallet: { balance: 0 }, inventory: [{ skin_id: LUVA.id }], catalog: [{ id: LUVA.id, slot: 'glove', model_path: LUVA.model, available: true }] };
+const partes = { 'host.js': fontes.host, 'host-medicao.js': fontes.medicao, 'host-ranking.js': fontes.ranking, 'host-conta.js': fontes.conta, 'host-loja.js': fontes.loja, 'host-site.js': fontes.site };
+const abreSite = (opcoes) => hostEmNode({ fontes: partes, ...opcoes }).catch((erro) => { cobra('HC3', false, `host-site.js não executa: ${erro.message}`); return null; });
+const daLoja = await abreSite({ pagina: true, responde: (rota) => (rota === 'treta' ? loja : rota === 'register' ? { ok: true, nick: 'fulano' } : {}) });
+if (daLoja) {
+  for (const [secao, metodos] of secoes) {
+    const mudos = Object.keys(metodos).filter((metodo) => typeof daLoja.host[secao][metodo] !== 'function' || daLoja.host[secao][metodo] === daLoja.HOST_VAZIO[secao][metodo]);
+    cobra('HC3', mudos.length === 0, `host-site.js executado deixa ${secao} com a resposta do host vazio: ${mudos.join(', ')}`);
+  }
+  for (const [secao, metodo, chama, rota, leva] of Object.values(GRAVA)) {
+    const antes = daLoja.chamadas.length;
+    let resposta;
+    try { resposta = await chama(daLoja.host, daLoja); } catch (erro) { cobra('HC3', false, `${secao}.${metodo} quebrou: ${erro.message}`); }
+    await new Promise((ok) => { setImmediate(ok); });
+    const pedidos = daLoja.chamadas.slice(antes).filter((c) => c.rota === rota && (leva ? Object.entries(leva).every(([campo, valor]) => isDeepStrictEqual(c.corpo?.[campo], valor)) : c.corpo === null));
+    cobra('HC3', pedidos.length === 1, `${secao}.${metodo} fez ${pedidos.length} pedido(s) a /api/${rota} com ${JSON.stringify(leva)} (esperado 1)`);
+    if (metodo === 'registrar') cobra('HC3', resposta?.ok === true && !resposta.local, `ranking.registrar do site devolveu ${JSON.stringify(resposta)}, e não a resposta do servidor`);
+  }
 }
 
 const scripts = [...fontes.pagina.matchAll(/<script\b[^>]*?src=(?:\{`|")([^`"?]+)[^>]*>/g)].map((m) => ({ tag: m[0], src: m[1] }));
@@ -164,12 +204,8 @@ cobra('HC5', /import Hub from '\.\.\/index\.astro';/.test(ler('src/pages/u/[...p
 {
   const partida = (tempo) => ({ time: tempo, _mapId: 'piscina_treta', roundsWon: { E: 1, B: 0 }, player: { kills: 1 }, bots: [{}], playerTeam: 'E' });
   const estado = { testMode: false, TOUCH: false, currentMap: 'piscina_treta', currentChar: 'x', currentFaction: 'E', settings: {}, registeredNick: '', trainingEnabled: () => false, game: null };
-  const site = await hostEmNode({ fontes: { 'host.js': fontes.host, 'host-medicao.js': fontes.medicao, 'host-site.js': fontes.site } });
-  for (const [secao, metodos] of secoes) {
-    const mudos = Object.keys(metodos).filter((metodo) => site.host[secao][metodo] === site.HOST_VAZIO[secao][metodo]);
-    cobra('HC3', mudos.length === 0, `host-site.js executado deixa ${secao} com a resposta do host vazio: ${mudos.join(', ')}`);
-  }
-  const { medicao } = site.host, solo = { mapa: 'piscina_treta', modo: 'rounds', online: false };
+  const site = await abreSite();
+  const { medicao } = (site || { host }).host, solo = { mapa: 'piscina_treta', modo: 'rounds', online: false };
   medicao.ligar(estado);
   for (const fim of ['terminou', 'abandonou']) {
     medicao.partidaAbrindo({ continua: false, contexto: { gameType: 'single_player' } });
@@ -179,7 +215,7 @@ cobra('HC5', /import Hub from '\.\.\/index\.astro';/.test(ler('src/pages/u/[...p
     if (fim === 'terminou') medicao.partidaTerminou({ venceu: true, ...solo });
     else { medicao.partidaFechada(); medicao.partidaAbandonada(); }
   }
-  for (const erro of julgaSinais(site.chamadas, ['terminou', 'abandonou'])) cobra('HC6', false, erro);
+  if (site) for (const erro of julgaSinais(site.chamadas, ['terminou', 'abandonou'])) cobra('HC6', false, erro);
 }
 
 console.warn = () => {};   // o aviso de falha do ranking é esperado aqui
