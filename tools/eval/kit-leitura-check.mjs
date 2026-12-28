@@ -10,6 +10,7 @@
    pontos, um por vez, e fotografa com e sem cada um. Onde o pixel mudou, mede a
    distância de cor (CIELAB) entre o personagem e o fundo que ele tapa.
 
+   L0 a primeira passada abre sem o kit e a segunda com ele: iguais, passariam sem medir nada.
    L1 a média com o kit alcança a do mapa de hoje, com 0,5 de folga. O olho só começa a
       notar diferença perto de 2,3 nesta escala, e a régua repete a medida com 0,1 de variação
       (três rodadas em 28/12/2026). Antes da pose fixa o mesmo código ia de 25,1 a 28,1.
@@ -19,14 +20,14 @@
    Precisa de navegador com placa: não entra na suíte, roda à mão antes de mexer na
    luz ou na parede do kit. Os mutantes mexem na luz do jogo aberto, nunca na conta.
    Mutantes: luz-antiga (só na Quebrada: no Escadão a luz de antes já alcançava o mapa de hoje,
-   31,1 e 30,9), lavada, noite.
+   31,1 e 30,9), lavada, noite, sem-kit.
    Uso: node tools/eval/kit-leitura-check.mjs --mapa=quebrada --qualidade=low [--mutante=<nome>]
    ============================================================================ */
 import { chromium } from 'playwright';
 import sharp from 'sharp';
 import { subirServe } from './lib/serve-eval.mjs';
 
-const arg = (n, d = '') => (process.argv.find((a) => a.startsWith(`--${n}=`)) || '').split('=')[1] || d, mapa = arg('mapa', 'quebrada'), qualidade = arg('qualidade', 'low'), mutante = arg('mutante'), LUZ = { 'luz-antiga': { exposicao: 0.62 }, lavada: { contraste: 0.8 }, noite: { exposicao: 0.08 } }, MORDE = { 'luz-antiga': 'L1', lavada: 'L1', noite: 'L2' };
+const arg = (n, d = '') => (process.argv.find((a) => a.startsWith(`--${n}=`)) || '').split('=')[1] || d, mapa = arg('mapa', 'quebrada'), qualidade = arg('qualidade', 'low'), mutante = arg('mutante'), LUZ = { 'luz-antiga': { exposicao: 0.62 }, lavada: { contraste: 0.8 }, noite: { exposicao: 0.08 } }, MORDE = { 'luz-antiga': 'L1', lavada: 'L1', noite: 'L2', 'sem-kit': 'L0' };
 if (mutante && !MORDE[mutante]) throw new Error(`mutante desconhecido: ${mutante}`);
 /* Câmera das vistas do juiz e, em pixel de 1440 x 960, onde o personagem pisa. */
 const PONTOS = {
@@ -54,7 +55,7 @@ async function mede(busca) {
     window.__b = v.slice(0, 4).map((b) => b.mesh.group); window.__v = 0; window.__b.forEach((o, i) => Object.defineProperty(o, 'visible', { get: () => window.__v === i + 1, set() {}, configurable: true })); g.player.hp = 1e9;
     g.update = () => { const c = window.__c; if (c) { g.camera.position.set(...c.pos); g.camera.up.set(0, 1, 0); g.camera.lookAt(...c.alvo); g.camera.updateMatrixWorld(true); if (c.onde) for (const o of window.__b) { o.position.set(...c.onde); o.rotation.y = Math.atan2(c.pos[0] - c.onde[0], c.pos[2] - c.onde[2]); } } g.renderer.render(g.scene, g.camera); };
   }, busca && LUZ[mutante]);
-  const cores = [];
+  const cores = [], vestido = await pg.evaluate(() => !!window.__game.world.kitHD);
   for (const [pos, alvo, pixels] of PONTOS) {
     await pg.evaluate((c) => { window.__c = c; window.__game.player.pos.set(c.pos[0], c.pos[1] - 1.62, c.pos[2]); }, { pos, alvo }); await pg.waitForTimeout(900);
     for (const [u, w] of pixels) {
@@ -69,11 +70,11 @@ async function mede(busca) {
       for (const k of [1, 2, 3, 4]) { const c = await tira(k); let n = 0, soma = 0; for (let i = 0; i < c.length; i += 3) { if (Math.abs(c[i] - fundo[i]) + Math.abs(c[i + 1] - fundo[i + 1]) + Math.abs(c[i + 2] - fundo[i + 2]) < 6) continue; const B = lab(fundo[i], fundo[i + 1], fundo[i + 2]); n++; soma += Math.hypot(...lab(c[i], c[i + 1], c[i + 2]).map((v, j) => v - B[j])); } if (n > 60) cores.push(soma / n); }
     }
   }
-  await pg.close(); return { n: cores.length, media: cores.reduce((a, b) => a + b, 0) / cores.length, pior: cores.sort((a, b) => a - b).slice(0, 5).reduce((a, b) => a + b, 0) / 5 };
+  await pg.close(); return { vestido, n: cores.length, media: cores.reduce((a, b) => a + b, 0) / cores.length, pior: cores.sort((a, b) => a - b).slice(0, 5).reduce((a, b) => a + b, 0) / 5 };
 }
-const erros = []; let hoje, kit; try { hoje = await mede(''); kit = await mede('&hd=1'); } finally { await nav.close(); srv.kill?.(); }
+const erros = []; let hoje, kit; try { hoje = await mede(''); kit = await mede(mutante === 'sem-kit' ? '' : '&hd=1'); } finally { await nav.close(); srv.kill?.(); }
 const conta = `${mapa} ${qualidade}: média ${hoje.media.toFixed(1)} hoje e ${kit.media.toFixed(1)} com o kit, cinco piores ${hoje.pior.toFixed(1)} e ${kit.pior.toFixed(1)}, ${kit.n} medidas`;
-if (Math.min(hoje.n, kit.n) < 40) erros.push(`L1 só ${hoje.n} e ${kit.n} medidas`); if (kit.media < hoje.media - 0.5) erros.push(`L1 ${conta}`); if (kit.pior < 0.85 * hoje.pior) erros.push(`L2 ${conta}`);
+if (hoje.vestido || !kit.vestido) erros.push(`L0 kit ${hoje.vestido ? 'ligado' : 'desligado'} na primeira passada e ${kit.vestido ? 'ligado' : 'desligado'} na segunda`); if (Math.min(hoje.n, kit.n) < 40) erros.push(`L1 só ${hoje.n} e ${kit.n} medidas`); if (kit.media < hoje.media - 0.5) erros.push(`L1 ${conta}`); if (kit.pior < 0.85 * hoje.pior) erros.push(`L2 ${conta}`);
 if (mutante) { const dente = erros.find((e) => e.startsWith(MORDE[mutante])); if (!dente) { console.error(`KIT-LEITURA: o mutante ${mutante} passou pela ${MORDE[mutante]}: ${conta}`); process.exit(1); } console.log(`KIT-LEITURA: mutante ${mutante} mordido: ${dente}`); process.exit(0); }
 if (erros.length) { console.error(erros.join('\n')); process.exit(1); }
 console.log(`KIT-LEITURA PASS: ${conta}`); process.exit(0);
