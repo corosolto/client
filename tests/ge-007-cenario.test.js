@@ -413,7 +413,8 @@ test('the scenario hint replaces the legacy shortcut bar, which announces M', as
 test('the scenario does not switch sides', async () => {
   const { readFile } = await import('node:fs/promises');
   const game = await readFile(new URL('../public/js/game.js', import.meta.url), 'utf8');
-  assert.match(game, /if \(e\.code === 'KeyM' && !this\.cenario\) \{ if \(this\.onRequestSwitch\) this\.onRequestSwitch\(\); else this\._switchTeam\(\); \}/);
+  const pagina = await readFile(new URL('../public/js/pagina-da-partida.js', import.meta.url), 'utf8');
+  assert.match(pagina, /if \(e\.code === 'KeyM' && !this\.cenario\) \{ if \(this\.onRequestSwitch\) this\.onRequestSwitch\(\); else this\._switchTeam\(\); \}/);
   assert.match(game, /  _switchTeam\(charId\) \{\n    if \(this\.cenario \|\| !this\.player\.alive/);
 });
 

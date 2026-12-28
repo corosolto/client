@@ -159,7 +159,7 @@ let astro = paginaDoJogo();
    a resposta não chegar. */
 const characters = readFileSync(join(ROOT, 'public/js/characters.js'), 'utf8');
 let videoGenerator = readFileSync(join(ROOT, 'tools/eval/char-native-vids.mjs'), 'utf8');
-let game = readFileSync(join(ROOT, 'public/js/game.js'), 'utf8');
+let game = readFileSync(join(ROOT, 'public/js/pagina-da-partida.js'), 'utf8') + readFileSync(join(ROOT, 'public/js/game.js'), 'utf8');
 const escolhas = readFileSync(join(ROOT, 'public/js/escolhas-da-partida.js'), 'utf8');
 let listaAbates = readFileSync(join(ROOT, 'public/js/lista-abates.js'), 'utf8');
 let placar = readFileSync(join(ROOT, 'public/js/placar.js'), 'utf8');

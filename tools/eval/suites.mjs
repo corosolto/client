@@ -70,6 +70,7 @@ eval:host:browser
 eval:partida-contra:prova
 eval:hud-partida
 eval:eventos-partida
+eval:momentos-da-tela
 eval:economia-dedicada
 eval:mundo-pronto
 eval:i18n-pagina

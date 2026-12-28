@@ -17,11 +17,13 @@
      GP2 nenhuma peça da tela foi carregada nele.
      GP3 a partida é a mesma com e sem a tela, amostrada a cada 0,5 s.
      GP4 o main.js abre a partida com a classe da tela.
+     GP5 a rota do rádio desenha anéis só na tela, e lá eles nascem e somem.
 
    Mutantes: sem-momento (falta um método vazio no Game), regra-puxa-tela (o game.js
    importa uma peça), peca-decide (uma peça mexe na vida do jogador) e main-sem-tela
-   (o menu abre o Game puro: sem corpo em 3ª pessoa e sem erro nenhum), monta-com-hasown
-   (a classe volta a usar `Object.hasOwn`).
+   (o menu abre o Game puro: sem corpo em 3ª pessoa e sem erro nenhum), regra-desenha-anel
+   (o Game puro cria os anéis, que ninguém tira da cena) e anel-eterno (a tela não os tira),
+   monta-com-hasown (a classe volta a usar `Object.hasOwn`).
 
    LIMITE: só vê o momento que estas partidas chamam. Captura e pixel são de outras réguas.
 
@@ -40,6 +42,8 @@ const MUTANTES = {
   'sem-momento': ['GP1', 'game.js', '  _updateCrosshairParallax() {}\n', ''],
   'regra-puxa-tela': ['GP2', 'game.js', "import * as THREE from 'three';\n", "import * as THREE from 'three';\nimport './corpo-3p.js';\n"],
   'main-sem-tela': ['GP4', 'main.js', "import('./partida-na-tela.js')", "import('./game.js')"],
+  'regra-desenha-anel': ['GP5', 'game.js', '  _desenhaRota() {}\n', '  _desenhaRota(vida) { const g = new THREE.Group(); g.userData.until = this.time + vida; this.scene.add(g); }\n'],
+  'anel-eterno': ['GP5', 'efeitos.js', '    this._tickRoutePings();\n', ''],
   'peca-decide': ['GP3', 'corpo-3p.js', '  _updateCrosshairParallax() {\n', '  _updateCrosshairParallax() {\n    this.player.hp -= 0.001;\n'],
 };
 const opcao = (nome) => (process.argv.find((a) => a.startsWith(`--${nome}=`)) || '').split('=')[1] || '';
@@ -51,7 +55,9 @@ const PARTIDAS = [
   { nome: 'captura', mapId: 'praca_poderes', ctf: true, segundos: 70 },
   { nome: 'javaporcos', mapId: 'invasao_javaporcos', segundos: 40, semFim: true },
   { nome: 'flavio', mapId: 'operacao_flavio', segundos: 40, semFim: true },
+  { nome: 'rádio', mapId: 'ferro_velho', segundos: 12, semFim: true, radio: true },
 ];
+const CHAMADAS = 3, ENTRE_CHAMADAS = 240;
 
 if (papel) {
   const carregadas = new Set(), [, alvo, antes, depois] = MUTANTES[mutante] || [];
@@ -78,14 +84,24 @@ if (papel) {
   }
   const { initTextures } = await import('./harness.mjs');
   const { jogarPartida } = await import('./lib/partida.mjs');
-  let resultado, fim = '';
+  let resultado, fim = '', nasceram = 0, aneis = 0;
+  const partida = PARTIDAS.find((p) => p.nome === so);
+  const naCena = (g) => g.scene.children.filter((o) => o.userData.until !== undefined).length;
   try {
-    const r = jogarPartida(PARTIDAS.find((p) => p.nome === so), {
+    const r = jogarPartida(partida, {
       textures: initTextures(),
       aoCriar: (g) => { g._roundsMax = 1; g.ctfMatchLeft = Math.min(g.ctfMatchLeft, 60); },
-      aoQuadro: (g) => { fim = g.state; },
+      aoQuadro: (g, i) => {
+        fim = g.state;
+        if (!partida.radio) return;
+        aneis = naCena(g);
+        if (i % ENTRE_CHAMADAS !== 0 || i >= CHAMADAS * ENTRE_CHAMADAS) return;
+        g.radioOpen = 'z';
+        g._radioPick(1);
+        nasceram += naCena(g) - aneis;
+      },
     });
-    resultado = { fim, hash: r.hash, abates: r.abates };
+    resultado = { fim, hash: r.hash, abates: r.abates, nasceram, aneis };
   } catch (erro) { resultado = { erro: String(erro.stack || erro).split('\n').slice(0, 3).join(' ') }; }
   process.stdout.write(`${JSON.stringify({ ...resultado, carregadas: [...carregadas], trocou })}\n`);
   process.exit(0);
@@ -107,14 +123,16 @@ async function roda(qual, partida, nome) {
   } finally { abertos -= 1; espera.shift()?.(); }
 }
 
-function julga({ nome, semFim }, puro, tela) {
+function julga({ nome, semFim, radio }, puro, tela) {
   const falhas = [];
   if (puro.erro) falhas.push(`GP1 ${nome}: o Game puro quebrou: ${puro.erro}`);
-  else if (!puro.abates || (!semFim && puro.fim !== 'matchEnd')) falhas.push(`GP1 ${nome}: parou em "${puro.fim}" com ${puro.abates} abates`);
+  else if ((!puro.abates && !radio) || (!semFim && puro.fim !== 'matchEnd')) falhas.push(`GP1 ${nome}: parou em "${puro.fim}" com ${puro.abates} abates`);
   if (tela.erro) falhas.push(`GP3 ${nome}: a partida com tela quebrou: ${tela.erro}`);
   else if (!puro.erro && puro.hash !== tela.hash) falhas.push(`GP3 ${nome}: com a tela a partida é outra (${puro.hash} × ${tela.hash})`);
   if (puro.carregadas.length) falhas.push(`GP2 ${nome}: o Game puro carregou ${puro.carregadas.join(', ')}`);
   if (tela.carregadas.length !== PECAS.length) falhas.push(`GP2 ${nome}: a tela carregou ${tela.carregadas.length} de ${PECAS.length} peças, então a comparação não mede nada`);
+  if (radio && (puro.nasceram || puro.aneis)) falhas.push(`GP5 ${nome}: o Game puro desenhou ${puro.nasceram} rotas e terminou com ${puro.aneis} na cena`);
+  if (radio && (tela.nasceram !== CHAMADAS || tela.aneis)) falhas.push(`GP5 ${nome}: a tela desenhou ${tela.nasceram} de ${CHAMADAS} rotas e terminou com ${tela.aneis} na cena`);
   return falhas;
 }
 
@@ -141,8 +159,9 @@ await Promise.all(pedidos.map(async (nome) => {
     else falhas.push(`mutante "${nome}" não acendeu GP0: régua cega`);
     return;
   }
-  const [clausula, alvo] = MUTANTES[nome], [partida] = PARTIDAS, i = alvo === 'game.js' ? 0 : 1;
-  const mudado = await roda(i ? 'tela' : 'puro', partida.nome, nome), par = [...jogos[0]];
+  const [clausula, alvo] = MUTANTES[nome], i = alvo === 'game.js' ? 0 : 1;
+  const qual = clausula === 'GP5' ? PARTIDAS.findIndex((p) => p.radio) : 0, partida = PARTIDAS[qual];
+  const mudado = await roda(i ? 'tela' : 'puro', partida.nome, nome), par = [...jogos[qual]];
   par[i] = mudado;
   if (!mudado.trocou) falhas.push(`mutante ${nome} não aplicou`);
   else if (julga(partida, ...par).some((f) => f.startsWith(clausula))) console.log(`  mutante "${nome}": ${clausula} acendeu`);
