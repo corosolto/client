@@ -96,8 +96,8 @@ async function abrir() {
     await r.fulfill({ response: res, body: depois });
   });
   await page.addInitScript(sorteioFixo, SEMENTE);
-  await reescreve(/\/js\/game\.js/, (t) => SORTEIOS.reduce((x, [de, para]) => {
-    if (x.split(de).length !== 2) throw new Error(`sorteio da partida mudou em game.js: ${de}`);
+  await reescreve(/\/js\/escolhas-da-partida\.js/, (t) => SORTEIOS.reduce((x, [de, para]) => {
+    if (x.split(de).length !== 2) throw new Error(`sorteio da partida mudou em escolhas-da-partida.js: ${de}`);
     return x.replace(de, para);
   }, t));
   const glbMutations = new Map([
