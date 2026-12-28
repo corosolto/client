@@ -62,7 +62,7 @@ const cobra = (id, ok, texto) => { if (!ok) falhas.push(id); if (!ok || !nome) c
 try {
   mkdirSync(path.join(tmp, 'lib'));
   for (const arquivo of ['mutantes-do-diff.mjs', 'runner.mjs']) writeFileSync(path.join(tmp, arquivo), fonte(arquivo, path.join(AQUI, arquivo)));
-  for (const arquivo of ['suites.mjs', 'sonda-filho.mjs', 'lib/node-minimo.mjs', 'lib/duration-shards.mjs']) symlinkSync(path.join(AQUI, arquivo), path.join(tmp, arquivo));
+  for (const arquivo of ['suites.mjs', 'sonda-filho.mjs', 'lib/node-minimo.mjs', 'lib/duration-shards.mjs', 'lib/encerrar-arvores.mjs']) symlinkSync(path.join(AQUI, arquivo), path.join(tmp, arquivo));
   const { passosComMutantes, semMutantes, fecho, leitor } = await import(pathToFileURL(path.join(tmp, 'mutantes-do-diff.mjs')));
 
   const { scripts } = JSON.parse(readFileSync('package.json', 'utf8'));

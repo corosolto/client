@@ -31,6 +31,8 @@
      node tools/eval/runner.mjs --suite=fast --shard=1/4
      node tools/eval/runner.mjs --suite=fast --shard=off  (ignora o manifesto)
      node tools/eval/runner.mjs --npm syntax audio:check      (padrão: são scripts npm)
+     node tools/eval/runner.mjs --prazo=90 syntax             (aos 90 s encerra o que roda e diz o que faltou)
+     node tools/eval/runner.mjs --plano --jobs=2 syntax       (valida os argumentos e lista os passos, sem rodar)
      MUTANTES_DO_DIFF=<json> node tools/eval/runner.mjs …     (só os mutantes que mutantes-do-diff.mjs listou)
    ============================================================================ */
 import './lib/node-minimo.mjs';
@@ -41,11 +43,14 @@ import { SUITES, passosDaSuite } from './suites.mjs';
 import { SAIDA_SKIP, causaNaoMedivel } from './sonda-filho.mjs';
 import { carregarDuracoes, selecionarShard } from './lib/duration-shards.mjs';
 import { lerLista, semMutantes } from './mutantes-do-diff.mjs';
+import { encerrarArvores } from './lib/encerrar-arvores.mjs';
 
 const passos = [];
 const suites = [];
 let jobs = 1;
 let shard = null;
+let prazo = null;
+let soPlano = false;
 let caminhoDuracoes = 'tools/eval/out/durations.json';
 let jsonOut = 'tools/eval/out/runner-latest.json';
 try {
@@ -78,6 +83,11 @@ try {
       jsonOut = arg.slice('--json-out='.length);
       if (!jsonOut) throw new Error('--json-out exige um caminho');
     } else if (arg === '--json-out') throw new Error('use --json-out=<caminho>');
+    else if (arg.startsWith('--prazo=')) {
+      prazo = Number(arg.slice('--prazo='.length));
+      if (!(prazo > 0)) throw new Error('--prazo exige segundos, acima de zero');
+    } else if (arg === '--prazo') throw new Error('use --prazo=<segundos>');
+    else if (arg === '--plano') soPlano = true;
     else if (!arg.startsWith('--')) passos.push(arg);
   }
   if (jobs === 2) {
@@ -92,8 +102,12 @@ try {
   process.exit(2);
 }
 if (!passos.length) {
-  console.error('uso: node tools/eval/runner.mjs [--suite=<nome>] [--jobs=1|2] [--shard=i/n|off] [--durations=<caminho>] [--json-out=<caminho>] [<script npm> …]');
+  console.error('uso: node tools/eval/runner.mjs [--suite=<nome>] [--jobs=1|2] [--shard=i/n|off] [--durations=<caminho>] [--json-out=<caminho>] [--prazo=<segundos>] [--plano] [<script npm> …]');
   process.exit(2);
+}
+if (soPlano) {
+  console.log(passos.join('\n'));
+  process.exit(0);
 }
 if (shard) {
   try {
@@ -122,6 +136,10 @@ function chamada(p) {
 }
 
 function classificar(p, r, s) {
+  if (r.prazo) {
+    const causa = s ? `encerrado no prazo, com ${s.toFixed(0)}s de trabalho` : 'o prazo acabou antes de ele começar';
+    return { p, ok: false, pulou: true, s, causa, saida: ((r.stdout || '') + (r.stderr || '')).trim(), status: 'PRAZO', exit: null };
+  }
   const saida = ((r.stdout || '') + (r.stderr || '')).trim();
   /* 78 = EX_CONFIG: nada foi medido — nem verde, nem vermelho (o conteúdo
      não foi julgado). Terceira cor, contagem própria. A causa decide ANTES
@@ -139,15 +157,27 @@ function classificar(p, r, s) {
 
 function imprimir(r) {
   const nota = reduzidos.has(r.p) ? ` ${CINZA}sem os mutantes${OFF}` : '';
-  console.log((r.pulou ? `${AMAR}PULOU${OFF} ${CINZA}${r.s.toFixed(1)}s${OFF}`
+  console.log((r.pulou ? `${AMAR}${r.status}${OFF} ${CINZA}${r.s.toFixed(1)}s${OFF}`
     : r.ok ? `${VERDE}ok${OFF} ${CINZA}${r.s.toFixed(1)}s${OFF}`
       : `${VERM}FALHOU${OFF} ${CINZA}${r.s.toFixed(1)}s${OFF}`) + nota);
+}
+
+const vivos = new Map();
+let acabouEm = 0;
+async function encerrarTudo() {
+  acabouEm = Date.now();
+  await encerrarArvores([...vivos.keys()]);
+}
+/* Com prazo, cada passo é um grupo próprio, fora do Ctrl-C do terminal: o sinal que chega aqui vai a todos. */
+if (prazo) for (const [sinal, codigo] of [['SIGINT', 130], ['SIGTERM', 143], ['SIGHUP', 129]]) {
+  process.on(sinal, async () => { await encerrarTudo(); process.exit(codigo); });
 }
 
 function spawnAssincrono(p) {
   return new Promise((resolve) => {
     const [programa, args, opcoes] = chamada(p);
-    const filho = spawn(programa, args, { ...opcoes, stdio: ['ignore', 'pipe', 'pipe'] });
+    const filho = spawn(programa, args, { ...opcoes, detached: Boolean(prazo), stdio: ['ignore', 'pipe', 'pipe'] });
+    if (prazo && filho.pid) vivos.set(filho.pid, () => concluir({ prazo: true, status: null, signal: null }));
     let stdout = '', stderr = '', resolvido = false;
     filho.stdout.setEncoding('utf8');
     filho.stderr.setEncoding('utf8');
@@ -156,10 +186,11 @@ function spawnAssincrono(p) {
     const concluir = (r) => {
       if (resolvido) return;
       resolvido = true;
+      vivos.delete(filho.pid);
       resolve({ stdout, stderr, ...r });
     };
     filho.on('error', (error) => concluir({ error, status: null, signal: null }));
-    filho.on('close', (status, signal) => concluir({ status, signal }));
+    filho.on('close', (status, signal) => concluir(acabouEm ? { prazo: true, status: null, signal: null } : { status, signal }));
   });
 }
 
@@ -183,15 +214,21 @@ async function executarParalelo() {
       const indice = proximoPasso++;
       const p = passos[indice];
       const t = Date.now();
-      const r = await spawnAssincrono(p);
-      brutos[indice] = { p, r, s: (Date.now() - t) / 1000 };
+      const r = acabouEm ? { prazo: true } : await spawnAssincrono(p);
+      brutos[indice] = { p, r, s: r.prazo && acabouEm <= t ? 0 : (Date.now() - t) / 1000 };
       imprimirProntos();
     }
   };
-  await Promise.all([trabalhador(), trabalhador()]);
+  const relogio = prazo && setTimeout(async () => {
+    const presos = [...vivos.values()];
+    await encerrarTudo();
+    for (const solta of presos) solta();
+  }, prazo * 1000);
+  await Promise.all(Array.from({ length: jobs }, trabalhador));
+  clearTimeout(relogio);
 }
 
-if (jobs === 2) {
+if (jobs === 2 || prazo) {
   await executarParalelo();
 } else {
   for (const [indice, p] of passos.entries()) {
@@ -239,6 +276,7 @@ const relatorio = {
     duracao: r.s,
     exit: r.exit,
     causa: r.causa,
+    ...(r.pulou && { motivo: r.causa ?? r.saida.split('\n').at(-1) }),
     ...(reduzidos.has(r.p) && { mutantes: 'pulados' }),
   })),
   exitFinal,
