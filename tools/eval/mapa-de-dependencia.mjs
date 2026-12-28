@@ -16,6 +16,9 @@ const TEM_EXTENSAO = /\.[a-z0-9]{2,5}$/i;
 const VARRE = /\breaddir|\bopendir|\bglob\w*\(|ls-files|git grep|os\.walk|\brglob\(|\.iterdir\(/;
 /* Mede o repositório inteiro ou o próprio diff: vale para qualquer PR, e por isso não prova que conhece arquivo nenhum. */
 const MEDE_TUDO = /['"]ls-files['"](?:\s*,\s*['"]-[\w-]+['"])*\s*[\],]\s*[,{)]|\bbase-ref\.mjs['"]|['"]diff['"]\s*,\s*['"]--name/;
+/* `function anda(dir) { readdirSync(dir) }` chamada com a raiz do checkout também mede o repositório inteiro. */
+const andaNaRaiz = (t) => [...t.matchAll(/^const (\w+) = process\.cwd\(\);/gm)].some(([, raiz]) => [...t.matchAll(new RegExp(`\\b(\\w+)\\(${raiz}\\)`, 'g'))]
+  .some(([, f]) => new RegExp(`^function\\*? ${f}\\([^\\n]*\\n(?:(?!\\}).*\\n)*?.*\\breaddir`, 'm').test(t)));
 /* Quem mede o site montado (dist ou `astro dev`) depende de tudo o que entra no build. */
 const MEDE_SITE = /\bdist\/|['"]dist['"]|['"]astro['"]|astro dev|npm run dev/;
 const ENTRA_NO_SITE = /^(?:src|public|scripts)\/|^(?:astro\.config\.mjs|borda\.json|tools\/viewmodels\/vm-assets\.manifest\.json|CHANGELOG\.md|tsconfig\.json|vercel\.json|middleware\.js|wrangler[\w.-]*\.toml)$/;
@@ -97,7 +100,7 @@ export function criaMapa({ le = leitor(), scripts, familias = {}, rastreados = [
   const textos = new Map(), importa = new Map();
   const texto = (a) => { if (!textos.has(a)) { const t = le(a); textos.set(a, t === null ? null : JS.test(a) ? semComentario(t) : t); } return textos.get(a); };
   const cita = new Map();
-  const citaDe = (a) => { if (!cita.has(a)) { const t = texto(a) ?? ''; cita.set(a, { ...citacoes(t), varre: VARRE.test(t), tudo: MEDE_TUDO.test(t) || a === FECHO_ALHEIO, site: JS.test(a) && MEDE_SITE.test(t) }); } return cita.get(a); };
+  const citaDe = (a) => { if (!cita.has(a)) { const t = texto(a) ?? ''; cita.set(a, { ...citacoes(t), varre: VARRE.test(t), tudo: MEDE_TUDO.test(t) || andaNaRaiz(t) || a === FECHO_ALHEIO, site: JS.test(a) && MEDE_SITE.test(t) }); } return cita.get(a); };
 
   /* id do mapa -> módulo que o maps.js carrega sob demanda */
   const mapas = new Map();
