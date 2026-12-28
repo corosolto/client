@@ -20,6 +20,7 @@ const MUTANTES = {
   'pagina-nova': (e) => ({ ...e, pagina: troca(e.pagina, '</body>', '<p>Texto novo que ninguém traduziu</p></body>') }),
   'atributo-novo': (e) => ({ ...e, pagina: troca(e.pagina, '</body>', '<button title="Dica sem tradução">x</button></body>') }),
   'codigo-novo': (e) => ({ ...e, codigo: [...e.codigo, ['mutante.js', "aviso(tr('Aviso novo sem tradução'));"]] }),
+  'emote-sem-ingles': (e) => ({ ...e, i18n: troca(e.i18n, "'DANÇAR':", "'DANÇAR (apagado)':") }),
   'copia-o-portugues': (e) => ({ ...e, i18n: troca(e.i18n, "'Ver perfil': 'View profile'", "'Ver perfil': 'Ver perfil'") }),
   'copia-sem-acento': (e) => ({ ...e, i18n: troca(e.i18n, /'JOGAR': '[^']+'/, "'JOGAR': 'JOGAR'") }),
 };
