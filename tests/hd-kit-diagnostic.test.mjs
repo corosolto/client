@@ -4,24 +4,20 @@ import { test } from 'node:test';
 import vm from 'node:vm';
 import { controleHD, nivelHD } from '../public/js/hd_kit.js';
 
-const source = readFileSync(new URL('../public/js/main.js', import.meta.url), 'utf8');
-const start = source.indexOf('  const kitHD = {');
-const end = source.indexOf('  hdCtl.solta();', start) + '  hdCtl.solta();'.length;
-assert.ok(start >= 0 && end > start, 'HD loader must exist in main.js');
-const loader = source.slice(start, end).replace('import(kitHD[0])', 'importa(kitHD[0])');
-assert.notEqual(loader, source.slice(start, end), 'test must substitute the real dynamic import');
+const source = readFileSync(new URL('../public/js/hd-partida.js', import.meta.url), 'utf8');
+const imports = /\bimport\(('\.\/map_[^']+')\)/g;
+assert.ok([...source.matchAll(imports)].length > 0, 'test must substitute the real dynamic imports');
+const loader = source.replace(/^import .+;\n/gm, '').replace('export function ', 'function ').replace(imports, 'importa($1)');
 
 async function run({ importa, hdQ = '1', map = 'velho_oeste', active = true }) {
   const game = { _mapId: map, online: false, scene: {}, renderer: {} };
   const errors = [];
   const window = { __game: active ? game : {} };
   const context = {
-    game, window, importa, controleHD, hdCtl: null, hdSoComFlag: false, hdSegura: false,
-    meuLancamento: 1, lancamentoPerdeu: (n) => n !== 1,
-    nivelHDAgora: () => nivelHD({ hdQ, degrau: 0, soComFlag: context.hdSoComFlag }),
+    game, window, importa, controleHD, nivelHD, hdQ,
     console: { error: (...args) => errors.push(args) },
   };
-  vm.runInNewContext(loader, context);
+  vm.runInNewContext(`${loader}\ncriaHdDaPartida({ escada: { degrau: 0 }, hdQ }).carrega(game, () => true);`, context);
   await new Promise((resolve) => setImmediate(resolve));
   return { errors, window, game };
 }

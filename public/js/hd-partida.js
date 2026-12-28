@@ -2,8 +2,14 @@ import { controleHD, cronometroGpuHD, medeQuadrosHD, nivelHD } from './hd_kit.js
 import { DEGRAUS } from './qualidade-adaptativa.js';
 
 const KITS = {
-  velho_oeste: [() => import('./map_sertao_hd.js'), 'aplicaSertaoHD', {}, 'so-com-flag'],
-  corrego: [() => import('./map_corrego_hd.js'), 'aplicaCorregoHD', {}, 'so-com-flag'],
+  velho_oeste: {
+    fonte: './map_sertao_hd.js', exportacao: 'aplicaSertaoHD',
+    importa: () => import('./map_sertao_hd.js'), soComFlag: true,
+  },
+  corrego: {
+    fonte: './map_corrego_hd.js', exportacao: 'aplicaCorregoHD',
+    importa: () => import('./map_corrego_hd.js'), soComFlag: true,
+  },
 };
 const TETO_MS = 4000;
 
@@ -13,12 +19,12 @@ export function criaHdDaPartida({ renderer, escada, compat, contido, hdQ }) {
   function carrega(partida, vivo) {
     jogo = partida;
     const kit = KITS[partida._mapId];
-    const nivel = () => nivelHD({ hdQ, compat, contido, soComFlag: kit?.[3] === 'so-com-flag', degrau: escada.degrau });
+    const nivel = () => nivelHD({ hdQ, compat, contido, soComFlag: kit?.soComFlag, degrau: escada.degrau });
     controle = controleHD({
-      kit, importa: kit?.[0], nivel,
+      kit: kit && [kit.fonte, kit.exportacao], importa: kit?.importa, nivel,
       vivo: () => vivo() && window.__game === partida,
-      aplica: (fn, n) => (window.__kitHD = fn ? fn(partida.scene, partida.renderer, { ...kit[2], nivel: n }) : null),
-      aviso: (erro) => console.error('[kit-hd] falha', partida._mapId, erro),
+      aplica: (fn, n) => (window.__kitHD = fn ? fn(partida.scene, partida.renderer, { nivel: n }) : null),
+      aviso: (erro) => console.error('[kit-hd] falha', partida._mapId, kit.fonte, erro),
     });
     segura = !partida.online && !!kit && nivel() > 0;
     controle.solta();
