@@ -162,6 +162,7 @@ function corpusAssets(head) {
   const fontes = todos.filter((p) =>
     (p.startsWith('public/js/') && p.endsWith('.js') && path.basename(p) !== 'assetver.js')
     || p.startsWith('src/')
+    || (p.startsWith('public/jogo/') && p.endsWith('.html'))
     || (p.startsWith('public/') && !p.startsWith('public/docs/') && !p.startsWith('public/js/') && p.endsWith('.json') && !p.endsWith('.capture.json'))
     || /^public\/[^/]+\.css$/.test(p));
   return lerTree(head, fontes);
@@ -271,6 +272,10 @@ const CONTROLES = [
   {
     nome: 'asset-citado',
     arquivos: () => ({ 'public/img/zzz-controle.webp': 'webp', 'public/js/zzz-controle.js': "export const CAPA = '/img/zzz-controle.webp';\n" }),
+  },
+  {
+    nome: 'asset-citado-numa-tela',
+    arquivos: () => ({ 'public/img/zzz-controle.webp': 'webp', 'public/jogo/telas/zzz-controle.html': '<img src="/img/zzz-controle.webp" alt="">\n' }),
   },
   {
     nome: 'atlas-de-mao-com-estilo',

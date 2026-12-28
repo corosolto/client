@@ -4,8 +4,9 @@ import {readFileSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import vm from 'node:vm';
+import { paginaDoJogo } from './lib/pagina-do-jogo.mjs';
 let source=readFileSync(new URL('../../public/js/tp/hud.js',import.meta.url),'utf8');
-let painel=readFileSync(new URL('../../src/pages/index.astro',import.meta.url),'utf8');
+let painel=paginaDoJogo();
 const mutant=process.argv.find(a=>a.startsWith('--mutante='))?.split('=')[1];
 const edits={
   'painel-camera-b':['<span>N</span><span>Alternar câmera</span>','<span>B</span><span>Alternar câmera</span>'],

@@ -1,0 +1,57 @@
+<!-- How to play -->
+<div id="howto-panel" class="screen hidden">
+  <div class="panel center-panel">
+    <h2>COMO JOGAR</h2>
+    <div class="howto-grid howto-keys">
+      <span>W A S D</span><span>Mover</span>
+      <span>MOUSE</span><span>Mirar</span>
+      <span>CLIQUE ESQ.</span><span>Atirar</span>
+      <span>CLIQUE DIR.</span><span>Mira telescópica (AWP)</span>
+      <span>SHIFT</span><span>Andar sem barulho</span>
+      <span>CTRL ou C</span><span>Agachar (mira mais estável)</span>
+      <span>ESPAÇO</span><span>Pular</span>
+      <span>R</span><span>Recarregar</span>
+      <span>E</span><span>Pegar arma do chão</span>
+      <span>B</span><span>Comprar</span>
+      <span>, / .</span><span>Comprar munição</span>
+      <span>1 / 2 / 3</span><span>Arma / Pistola / Faca</span>
+      <span>4 / 5 / 6</span><span>Fumaça / Granada / Flash</span>
+      <span>G</span><span>Fumaça</span>
+      <span>Q</span><span>Voltar para a última arma</span>
+      <span>RODINHA</span><span>Próxima / anterior arma</span>
+      <span>I</span><span>Inspecionar arma / ver a skin</span>
+      <span>F</span><span>Marcar inimigo ou ponto</span>
+      <span>Z / X / V</span><span>Comandos de voz (rádio)</span>
+      <span>T</span><span>Roda de emotes</span>
+      <span>Y / U</span><span>Chat da sala / do time</span>
+      <span>N</span><span>Alternar câmera</span>
+      <span>SHIFT + N</span><span>Trocar o ombro da câmera</span>
+      <span>ALT + MOUSE</span><span>Olhar em volta (3ª pessoa)</span>
+      <span>M</span><span>Trocar de time</span>
+      <span>TAB</span><span>Placar</span>
+      <span>ESC</span><span>Pausar</span>
+    </div>
+    <!-- Versão TOQUE (só no mobile via CSS): o celular não tem teclado, então os controles
+         são os dois sticks + botões da tela. Mantém o mesmo grid pra herdar o estilo. -->
+    <p class="howto-touch-note">Beta web para celular: use na horizontal. O aparelho e o navegador influenciam o desempenho.</p>
+    <div class="howto-grid howto-touch">
+      <span>Stick esq.</span><span>Mover</span>
+      <span>Stick dir.</span><span>Olhar / mirar</span>
+      <span>Miolo dos sticks</span><span>Atirar (aperta o centro)</span>
+      <span>Botão ◎</span><span>Mira telescópica (AWP)</span>
+      <span>Botão ↻</span><span>Recarregar</span>
+      <span>Botão ⌄</span><span>Agachar</span>
+      <span>Barra de baixo</span><span>Trocar arma / granadas</span>
+      <span>PEGAR</span><span>Pegar arma do chão</span>
+      <span>Botão II</span><span>Pausar</span>
+    </div>
+    <!-- index.astro:502 - O TEXTO TEM QUE DIZER O FORMATO DE CADA MODO, E OS DOIS SÃO
+         DIFERENTES DE PROPÓSITO (o dono: "o captura estava com cronometragem - isso não
+         acontece em CTF"). Números casados com game.js:76 e game.js:104-108; se um mudar
+         sem o outro, o portão UI4 do tools/eval/ui-check.mjs acusa a partida que não fecha
+         ou o cronômetro que não devia existir. -->
+    <p><b>MATA-MATA</b> com respawn: no padrão, cada round dura 1:39; o time com mais kills leva o round. Por padrão, vence quem ganhar 3 rounds (melhor de 5); o teto pode ser escolhido na tela de mapas.</p>
+    <p><b>CAPTURA</b> não tem cronômetro de round: a rodada acaba quando um time atinge a meta de capturas do mapa ou domina todas as bandeiras de uma vez. O padrão é melhor de 3; o menu permite ajustar a quantidade de rounds. A partida tem um limite de 8 minutos, que só aparece no HUD no último minuto.</p>
+    <button id="howto-back" class="btn">VOLTAR</button>
+  </div>
+</div>

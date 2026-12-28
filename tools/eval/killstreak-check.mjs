@@ -5,6 +5,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { paginaDoJogo } from './lib/pagina-do-jogo.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../..');
@@ -14,7 +15,7 @@ if (MUT && !MUTANTES.includes(MUT)) { console.error(`mutante desconhecido: ${MUT
 
 const falhas = [];
 const cobra = (cond, msg) => { if (!cond) falhas.push(msg); };
-const astro = readFileSync(path.join(ROOT, 'src/pages/index.astro'), 'utf8');
+const astro = paginaDoJogo();
 const css = readFileSync(path.join(ROOT, 'public/style.css'), 'utf8');
 const hud = astro.slice(astro.indexOf('<div id="hud"'), astro.indexOf('<!-- Pause'));
 

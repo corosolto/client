@@ -25,6 +25,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { bootGame, initTextures } from './harness.mjs';
+import { paginaDoJogo } from './lib/pagina-do-jogo.mjs';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
@@ -64,7 +65,7 @@ for (const [opcao, f] of Object.entries(FATORES)) {
 }
 
 /* 6 · o seletor existe na aba VÍDEO e o binder salva + aplica ao vivo */
-let astro = readFileSync(join(ROOT, 'src/pages/index.astro'), 'utf8');
+let astro = paginaDoJogo();
 let main = readFileSync(join(ROOT, 'public/js/main.js'), 'utf8');
 if (MUT === 'sem-seletor') astro = astro.replace(/<label class="set-row" data-section="video">CLARÃO DOS TIROS[\s\S]*?<\/label>\n/, '');
 const painel = astro.slice(astro.indexOf('settings-panel'));

@@ -1,0 +1,24 @@
+<!-- Pause - mesma linguagem das telas de fluxo (régua de tinta + chanfro) e fundo
+     translúcido: a partida continua visível atrás (o canvas pausado segue renderizando). -->
+<div id="pause-menu" class="screen hidden">
+  <h2 class="screen-title">PAUSA NA TRETA</h2>
+  <div id="mp-identity-pause" class="mp-identity-card" aria-label="Personagem atribuído pelo servidor" hidden>
+    <img class="mp-identity-portrait" alt="" width="64" height="64" hidden>
+    <span class="mp-identity-copy"><small>SEU PERSONAGEM NO MULTIPLAYER</small><strong></strong><span></span><em class="mp-identity-aviso" hidden></em></span>
+  </div>
+  <div class="pause-actions panel">
+    <div id="mp-personagem-acoes" class="mp-personagem-acoes" hidden>
+      <button id="mp-personagem-ir" class="btn" type="button">IR PARA O OUTRO LADO</button>
+      <button id="mp-personagem-outro" class="btn" type="button">ESCOLHER OUTRO</button>
+    </div>
+    <button id="btn-resume" class="btn btn-big">CONTINUAR</button>
+    <button id="btn-pause-settings" class="btn">CONFIGURAÇÕES</button>
+    <button id="btn-pause-controls" class="btn">CONTROLES</button>
+    <button id="btn-pause-community" class="btn">AMIGOS E CONVITES</button>
+    <button id="btn-restart" class="btn">REINICIAR PARTIDA</button>
+    <button id="btn-quit" class="btn">SAIR PRO MENU</button>
+  </div>
+  <!-- a tecla vira <kbd> pra virar cápsula, como na referência telas/06 (lá "ESC" é um
+       chip desenhado, não texto corrido) -->
+  <div class="footnote"><kbd>ESC</kbd> CONTINUAR</div>
+</div>
