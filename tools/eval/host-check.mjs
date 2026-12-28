@@ -1,4 +1,4 @@
-/* HC1–HC7 — o contrato entre o jogo e quem o hospeda (docs/adr/0010-host.md).
+/* HC1–HC8 — o contrato entre o jogo e quem o hospeda (docs/adr/0010-host.md).
      HC1 o host vazio responde a tudo, e nome fora do contrato é erro na abertura
      HC2 todo `host.seção.método` usado no jogo existe no contrato
      HC3 o host-site.js executado com os módulos reais troca todo método do contrato, e cada método que
@@ -10,11 +10,13 @@
      HC6 o host do site, rodando em Node, manda cada sinal de uma partida terminada e da revanche
          abandonada: rota, evento, ordem e vínculo (lib/sinais-da-partida.mjs)
      HC7 a tela do ranking diz que está carregando até baixar, e só acusa falha quando o módulo falha
+     HC8 o lobby só usa partes que o host vazio tem, e o site entrega todas elas
    Mutantes: --mutante=sem-linha | ordem-trocada | host-async | host-direto | metodo-inventado |
      metodo-esquecido | vazia-<seção>, uma por seção do contrato | calada-<gravação>, uma por linha de GRAVA |
      registrar-indefinido | registrar-local | partida-sem-token | foto-sem-token | conta-vazia-no-fim | loja-vazia-no-fim | ranking-esquecido |
-     ranking-na-abertura | ranking-pelo-site | ranking-pela-raiz | ranking-embutido | ranking-sem-espera | ranking-falha-muda | loja-esquecida | secao-esquecida | aceita-tudo |
-     aceita-herdado | aceita-indefinido | instala-pela-metade | oferece-tudo | oferece-nada | id-reusado |
+     ranking-na-abertura | escolha-na-abertura | ranking-pelo-site | ranking-pela-raiz | ranking-embutido | ranking-sem-espera | ranking-falha-muda | loja-esquecida | secao-esquecida | aceita-tudo |
+     aceita-herdado | aceita-indefinido | instala-pela-metade | oferece-tudo | oferece-nada | parte-inventada |
+     parte-esquecida | id-reusado |
      um `sem-…` por sinal da partida. Sem argumento roda a régua e todos eles. */
 import { readFileSync, readdirSync } from 'node:fs';
 import { execFile } from 'node:child_process';
@@ -70,10 +72,13 @@ const MUTANTES = {
   'ranking-embutido': ['pagina', LINHA_HOST, `<script type="module" is:inline>\nimport './js/host-ranking-tela.js';\n</script>\n${LINHA_HOST}`],
   'ranking-sem-espera': ['ranking', '  espera(caixa);\n', ''],
   'ranking-falha-muda': ['ranking', '.catch(semTela(caixa))', ''],
+  'escolha-na-abertura': ['main', "import { catsDe } from './mapcat.js';", "import { catsDe } from './mapcat.js';\nimport './escolha-personagem.js';"],
   'loja-esquecida': ['loja', '  oculos: equippedTretaEyewear,\n', ''],
   'secao-esquecida': ['site', 'medicao, ranking,', 'medicao,'],
   'oferece-tudo': ['host', 'return oferecidas.has(qual);', 'return true;'],
   'oferece-nada': ['host', '    oferecidas.add(qual);\n', ''],
+  'parte-inventada': ['menu', 'doSite.placar.montar();', 'doSite.placar.desenhar();'],
+  'parte-esquecida': ['site', '        pronto: () => esperarPasse(passe),\n', ''],
   'aceita-tudo': ['host', 'if (!Object.hasOwn(HOST_VAZIO[qual], metodo)) throw', 'if (false) throw'],
   'aceita-herdado': ['host', 'if (!Object.hasOwn(HOST_VAZIO[qual], metodo)) throw', 'if (!(metodo in HOST_VAZIO[qual])) throw'],
   'aceita-indefinido': ['host', "if (typeof fn !== 'function') throw", 'if (false) throw'],
@@ -93,7 +98,7 @@ const MUTANTES = {
   'inicio-invertido': ['medicao', "    _funnel('match_start', _tipoDaPartida());\n", '', '    if (!continua) sendGameStarted();\n', "    if (!continua) sendGameStarted();\n    _funnel('match_start', _tipoDaPartida());\n"],
   'id-reusado': ['medicao', '    _matchEventId = clientUuid();', '    _matchEventId ||= clientUuid();'],
 };
-for (const [, secao] of ler('public/js/host.js').matchAll(/^ {2}(\w+): secao\(/gm)) {
+for (const [, secao] of ler('public/js/host.js').split('export const HOST_VAZIO')[1].matchAll(/^ {2}(\w+): secao\(/gm)) {
   MUTANTES[`vazia-${secao}`] = ['site', 'import { usarHost }', 'import { usarHost, HOST_VAZIO }', LINHA_SITE, LINHA_SITE.replace(new RegExp(`\\b${secao}\\b(?=[, ])`), `${secao}: HOST_VAZIO.${secao}`)];
 }
 for (const [nome, [secao, metodo]] of Object.entries(GRAVA)) {
@@ -102,7 +107,7 @@ for (const [nome, [secao, metodo]] of Object.entries(GRAVA)) {
 MUTANTES['calada-aba-fechada'] = ['ranking', "    if (fechando) sendJsonKeepalive('/api/submit-match', comIdentidade(partida));\n    else void", '    if (!fechando) void'];
 if (mut && !MUTANTES[mut]) { console.error(`mutante desconhecido: ${mut}`); process.exit(2); }
 const fontes = {
-  pagina: ler('src/pages/index.astro'), main: ler('public/js/main.js'), lobby: ler('public/js/lobby-online.js'),
+  pagina: ler('src/pages/index.astro'), main: ler('public/js/main.js'), lobby: ler('public/js/lobby-online.js'), menu: ler('public/js/tp/lobby.js'),
   medicao: ler('public/js/host-medicao.js'), ranking: ler('public/js/host-ranking.js'),
   conta: ler('public/js/host-conta.js'), loja: ler('public/js/host-loja.js'), host: ler('public/js/host.js'), site: ler('public/js/host-site.js'),
 };
@@ -141,11 +146,11 @@ cobra('HC1', host.nome === 'teste' && host.medicao.marco() === 'meu' && host.med
 cobra('HC1', secoes.every(([qual]) => host.oferece(qual) === (qual === 'medicao')), 'host.oferece não diz exatamente o que a plataforma entregou');
 cobra('HC1', (() => { try { host.oferece('inventada'); return false; } catch { return true; } })(), 'host.oferece aceitou seção fora do contrato');
 
-const arquivosDoJogo = readdirSync(new URL('../../public/js/', import.meta.url)).filter((f) => f.endsWith('.js') && !f.startsWith('host'));
+const arquivosDoJogo = ['', 'tp/'].flatMap((pasta) => readdirSync(new URL(`../../public/js/${pasta}`, import.meta.url)).filter((f) => f.endsWith('.js') && !f.startsWith('host')).map((f) => pasta + f));
 let usos = 0;
 for (const arquivo of arquivosDoJogo) {
   const texto = arquivo === 'main.js' ? fontes.main : arquivo === 'lobby-online.js' ? fontes.lobby : ler(`public/js/${arquivo}`);
-  if (!/from '\.\/host\.js'/.test(texto)) continue;
+  if (!/from '\.\.?\/host\.js'/.test(texto)) continue;
   for (const [, secao, metodo] of texto.matchAll(/\bhost\.(\w+)\.(\w+)/g)) {
     usos++;
     cobra('HC2', typeof HOST_VAZIO[secao]?.[metodo] === 'function', `${arquivo} usa host.${secao}.${metodo}, que não está no contrato`);
@@ -196,13 +201,25 @@ if (doHost.length === 1 && doMain.length === 1) {
   for (const nome of veioDe.keys()) for (const filho of estaticos(texto(nome), `/js/${nome}`)) if (!veioDe.has(filho)) veioDe.set(filho, nome);
   const caminho = (nome) => (nome ? [...caminho(veioDe.get(nome)), nome] : []);
   cobra('HC4', veioDe.has('host-medicao.js') && veioDe.has('tp/lobby.js'), 'o fecho da abertura não achou o host nem o menu: a régua não sabe medir');
-  for (const nome of ['host-ranking-tela.js']) cobra('HC4', !veioDe.has(nome), `${nome} só abre por clique e desce na abertura: ${caminho(nome).join(' > ')}`);
+  for (const nome of ['host-ranking-tela.js', 'escolha-personagem.js']) cobra('HC4', !veioDe.has(nome), `${nome} só abre por clique e desce na abertura: ${caminho(nome).join(' > ')}`);
 }
 cobra('HC4', acha('/js/host.js').length === 0, 'a página carrega host.js por conta própria: outro endereço é outro contrato');
 cobra('HC4', /MODULOS\.map\(\(m\) => \[`\.\/js\/\$\{m\}`, `\.\/js\/\$\{m\}\?v=\$\{V\}-\$\{JS_REV\}`\]\)/.test(fontes.pagina), 'o import map não cobre todos os módulos com a mesma versão');
 const { modules } = moduleCacheManifest(fileURLToPath(new URL('../../public/js', import.meta.url)));
 for (const m of ['host.js', 'host-site.js', 'host-medicao.js', 'host-ranking.js', 'host-conta.js', 'host-loja.js', 'host-api.js']) cobra('HC4', modules.includes(m), `${m} fora do import map`);
 for (const [arquivo, texto] of [['main.js', fontes.main], ['host-site.js', fontes.site]]) cobra('HC4', /from '\.\/host\.js'/.test(texto), `${arquivo} não importa './host.js' pelo import map`);
+
+{
+  const vazio = await HOST_VAZIO.telas.doLobby();
+  const usadas = [...fontes.menu.matchAll(/\bdoSite\.(\w+)\.(\w+)/g)];
+  cobra('HC8', usadas.length > 0, 'nenhum uso das partes do lobby encontrado: a régua não sabe medir');
+  for (const [, parte, nome] of usadas) cobra('HC8', typeof vazio[parte]?.[nome] === 'function', `o lobby usa ${parte}.${nome}, que o host vazio não tem`);
+  const doLobby = fontes.site.slice(fontes.site.indexOf('async doLobby()'));
+  for (const [parte, partes] of Object.entries(vazio)) {
+    const objeto = doLobby.match(new RegExp(`\\n      ${parte}: \\{([\\s\\S]*?)\\},?\\n(?=      \\w|    \\})`))?.[1] || '';
+    for (const nome of Object.keys(partes)) cobra('HC8', new RegExp(`(?:^|[\\s,])${nome}[:(]`).test(objeto), `host-site.js não entrega ${parte}.${nome} ao lobby`);
+  }
+}
 
 cobra('HC5', /import Hub from '\.\/index\.astro';/.test(ler('src/pages/[...hub].astro')), 'rotas do hub deixaram de usar index.astro');
 cobra('HC5', /import Hub from '\.\.\/index\.astro';/.test(ler('src/pages/u/[...path].astro')), 'página de perfil deixou de usar index.astro');
@@ -248,7 +265,7 @@ if (falhas.length) {
   for (const f of falhas) console.error(`  ✗ ${f}`);
   process.exit(1);
 }
-console.log(`host: HC1–HC7 verde (${secoes.length} seções, ${secoes.reduce((n, [, m]) => n + Object.keys(m).length, 0)} métodos, ${usos} usos no jogo)`);
+console.log(`host: HC1–HC8 verde (${secoes.length} seções, ${secoes.reduce((n, [, m]) => n + Object.keys(m).length, 0)} métodos, ${usos} usos no jogo)`);
 if (!mut) {
   const fila = Object.keys(MUTANTES), vivos = [];
   const roda = (nome) => new Promise((ok) => execFile(process.execPath, [fileURLToPath(import.meta.url), `--mutante=${nome}`], (erro, _, stderr) => ok({ status: erro?.code ?? 0, stderr })));

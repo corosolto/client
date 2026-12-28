@@ -6,6 +6,7 @@ import { HOST_VAZIO } from '../../../public/js/host.js';
 
 const ler = (nome) => readFileSync(new URL(`../../../public/js/${nome}`, import.meta.url), 'utf8');
 const MAIN = ler('main.js');
+const PAPEIS = ler('papeis-de-parede.js').replace(/^import .*$/gm, '').replace(/^export (?!\{)/gm, '');
 export const LOBBY = ler('lobby-online.js');
 const trecho = (fonte, de, ate, inclui = false) => {
   const i = fonte.indexOf(de), f = fonte.indexOf(ate, i + de.length);
@@ -26,12 +27,13 @@ export function abertura({ celular }, muda = (t) => t) {
   const ctx = vm.createContext({
     MOBILE_AUTO: celular, menuBackdropSettled: cenario, moduleSequencingReady: cenario, VERSION: '1', console: { warn: nada },
     _splashSetReady: () => ordem.push('splash'), importa: (arquivo) => { ordem.push(arquivo); return segura(arquivo); },
-    fetch: () => segura('lista'), $: () => no, document: { querySelector: () => no },
+    fetch: () => segura('lista'), document: { getElementById: () => no, querySelector: () => no },
     getComputedStyle: (_no, parte) => ({ display: parte === '::after' ? 'none' : 'block', backgroundImage: 'linear-gradient(red, blue), url("/img/papel.webp")' }),
     Image: class { set src(url) { imagens.push(this); this.url = url; } },
-    WALLS: ['/img/a.webp'], LOADING_WALLS: ['/img/b.webp'], _wallVisit: 0, _wallK: 0, applySplashWallpaper: nada, refreshWallpapers: nada,
+    localStorage: { getItem: () => null, setItem: nada }, startVisibleRotation: nada, wallpaperJavaporcos: nada,
   });
   vm.runInContext([
+    PAPEIS,
     trecho(fonte, 'let _partidaDescendo = null;', '\n/* RÉGUA:boot-module-sequencing início'),
     trecho(fonte, 'const papeisSorteados = ', 'then(adiantaPartida);', true),
   ].join('\n').replaceAll("import('./", "importa('./"), ctx);

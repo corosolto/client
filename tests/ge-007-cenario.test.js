@@ -146,8 +146,8 @@ test('scenario opponent is independent of the roster draw', async () => {
 });
 
 test('scenario pause camera applies the selected view', async () => {
-  const { readFile } = await import('node:fs/promises');
-  const source = await readFile(new URL('../public/js/main.js', import.meta.url), 'utf8');
+  const { codigoDaPagina } = await import('../tools/eval/lib/codigo-da-pagina.mjs');
+  const source = codigoDaPagina();
   assert.match(source, /if \(game\) game.setCamView\(cameraEl.value\)/);
 });
 
