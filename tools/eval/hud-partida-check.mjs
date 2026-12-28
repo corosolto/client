@@ -42,7 +42,7 @@ const cobra = (certo, texto) => { if (!certo) erros.push(texto); };
 const main = le('main.js');
 const inicio = main.indexOf('game = new Game({');
 const lancamento = main.slice(inicio, main.indexOf('window.__game = game;', inicio));
-cobra(inicio > 0 && /\bmontaHud,/.test(lancamento) && /^import \{ montaHud \} from '\.\/hud-partida\.js';/m.test(main),
+cobra(inicio > 0 && /\bmontaHud,/.test(lancamento) && /import\('\.\/hud-partida\.js'\)[^;]*montaHud: hud\.montaHud/.test(main),
   'HP1 o main.js não entrega montaHud ao Game: a partida abriria sem HUD');
 
 const { initTextures, montaHud: hudDoJogo, PCHAR, renderer, seedRandom, sfx } = await import('./harness.mjs');
