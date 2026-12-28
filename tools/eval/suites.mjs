@@ -26,6 +26,7 @@ eval:vm-enquadramento-placar
 eval:pintura-fabrica
 eval:weapon-passe
 eval:workflowguards
+eval:chromiumdeps
 eval:passe
 eval:hookorcamento
 eval:fora-do-ar

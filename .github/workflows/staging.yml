@@ -26,6 +26,27 @@ jobs:
             echo "STAGING_URL is not configured; skipping staging verification."
           fi
 
+  # PR para o staging lê o cache daqui: sem este job, cada PR iria ao espelho do apt na primeira rodada.
+  chromium-em-cache:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          sparse-checkout: |
+            .github/actions/setup-browser
+            scripts/ci
+            package.json
+            package-lock.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Setup Playwright Chromium
+        uses: ./.github/actions/setup-browser
+
   verify-staging:
     needs: staging-config
     runs-on: ubuntu-latest

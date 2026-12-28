@@ -18,9 +18,36 @@ runs:
         fi
         npm install --global "playwright@$VERSION"
 
-    - name: Instala Chromium + libs do sistema
+    # A imagem do runner muda sozinha: a chave leva a versão dela, e a do Playwright, que dita a lista.
+    - name: Chave dos pacotes do Chromium
+      id: deps
       shell: bash
-      run: npx --no-install playwright install --with-deps chromium
+      run: |
+        echo "imagem=chromium-deps-v1-$ImageOS-$(node -pe "require('./package.json').devDependencies.playwright")" >> "$GITHUB_OUTPUT"
+        echo "versao=$ImageVersion" >> "$GITHUB_OUTPUT"
+
+    - name: Pacotes do Chromium em cache
+      id: guardados
+      uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+      with:
+        path: ${{ runner.temp }}/chromium-deps
+        key: ${{ steps.deps.outputs.imagem }}-${{ steps.deps.outputs.versao }}
+        restore-keys: ${{ steps.deps.outputs.imagem }}-
+
+    - name: Libs e fontes do sistema
+      shell: bash
+      run: bash scripts/ci/instala-deps-chromium.sh "$RUNNER_TEMP/chromium-deps"
+
+    - name: Guarda os pacotes do Chromium
+      if: steps.guardados.outputs.cache-hit != 'true'
+      uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
+      with:
+        path: ${{ runner.temp }}/chromium-deps
+        key: ${{ steps.guardados.outputs.cache-primary-key }}
+
+    - name: Instala Chromium
+      shell: bash
+      run: npx --no-install playwright install chromium
 
     - name: Resolve CHROME_BIN (Chromium do Playwright)
       shell: bash
