@@ -2,8 +2,9 @@
    Cada peça enche a caixa de MEDIDAS e para tiro onde a caixa parava; friso, vidro e ferragem são só desenho. */
 import { MATERIA } from './kit_favela_costura.js';
 
-const { lata, vidro, madeira, liso, concreto, roda } = MATERIA, de = (m, c) => Object.assign(c, { m });
-const C = {
+const { lata, vidro, madeira, liso, concreto, roda } = MATERIA;
+export const de = (m, c) => Object.assign(c, { m });
+export const C = {
   ocre: de(lata, [0.5, 0.31, 0.05]), ocreEscuro: de(lata, [0.36, 0.21, 0.035]), faixa: de(lata, [0.028, 0.026, 0.024]), sucata: de(lata, [0.46, 0.27, 0.045]), turquesa: de(lata, [0.1, 0.27, 0.26]), telhaVelha: de(lata, [0.3, 0.075, 0.04]), ferro: de(lata, [0.055, 0.048, 0.042]),
   creme: de(lata, [0.6, 0.5, 0.33]), menta: de(lata, [0.25, 0.44, 0.31]), azul: de(lata, [0.03, 0.09, 0.24]), oliva: de(lata, [0.13, 0.14, 0.06]),
   roda: de(roda, [0.21, 0.2, 0.185]), cromo: de(liso, [0.5, 0.49, 0.47]), escuro: de(liso, [0.01, 0.01, 0.01]), lanterna: de(liso, [0.3, 0.02, 0.012]), pisca: de(liso, [0.5, 0.17, 0.02]), farol: de(liso, [0.55, 0.53, 0.46]),
@@ -33,6 +34,12 @@ export function bancada(t, P, piso, sorte) {
       if (pontas) { const [u0, a] = secoes[0], [u1, z] = secoes.at(-1), c = tinta(-1); b.face([...a].reverse().map((p) => [u0, ...p]), c, tipo, normal && { normal }); b.face(z.map((p) => [u1, ...p]), c, tipo, normal && { normal }); }
       return b;
     },
+    /* Haste de quatro lados do ponto `a` ao ponto `z`, com grossura em cada ponta. Serve de perna, travessa e tronco. */
+    haste(a, z, ga, gz, cor, tipo = 'solido', tampa = false) {
+      const canto = ([u, v, h], [g, l = g]) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [u + i * g / 2, v + j * l / 2, h]), p = canto(a, [ga].flat()), q = canto(z, [gz].flat());
+      for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; b.face([p[i], p[j], q[j], q[i]], cor, tipo); }
+      if (tampa) b.face(q, cor, tipo); return b;
+    },
     /* Recorte de canto quebrado colado numa lateral (`lado` 1 ou -1 em v) ou numa ponta (`ponta` 1 ou -1 em u). */
     recorte({ lado, ponta, em, a, z, h0, h1, quina = 0.06, mais }, cor) {
       const q = Math.min(quina, (z - a) / 3, (h1 - h0) / 3), c = q ? [[a + q, h0], [z - q, h0], [z, h0 + q], [z, h1 - q], [z - q, h1], [a + q, h1], [a, h1 - q], [a, h0 + q]] : [[a, h0], [z, h0], [z, h1], [a, h1]], s = lado || ponta, p = c.map(([x, h]) => (lado ? [x, em * lado, h] : [em * ponta, x, h]));
@@ -61,7 +68,7 @@ export function bancada(t, P, piso, sorte) {
   };
   return b;
 }
-const reto = (v0, v1, h0, h1) => [[v0, h0], [v1, h0], [v1, h1], [v0, h1]];
+export const reto = (v0, v1, h0, h1) => [[v0, h0], [v1, h0], [v1, h1], [v0, h1]];
 const magra = (p) => { const q = p[3] || p[2], [a, b, c, d, e, f] = [0, 1, 2].flatMap((k) => [p[2][k] - p[0][k], q[k] - p[1][k]]); return Math.hypot(c * f - e * d, e * b - a * f, a * d - c * b) < 1e-6; };
 /* Em que eixos a face corre, com origem e tamanho. Vista de fora, a medida cresce para a direita, como nas paredes da costura. */
 function medida(pts) {
