@@ -50,6 +50,7 @@ test('check rejects a changed source even when dimensions are unchanged', async 
     await rm(f.hashes);
     const missing = f.run('--check');
     assert.equal(missing.status, 1, 'missing hashes passed');
+    assert.match(missing.stdout, /sample_normal\.webp: fonte sem hash registrado/);
     assert.match(missing.stdout, /hd-512-source-hashes\.json fora de dia/);
     assert.equal(f.run().status, 0, 'regeneration after missing hashes failed');
     await rm(derived);

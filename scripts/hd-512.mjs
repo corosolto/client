@@ -42,7 +42,8 @@ for (const rel of fontes) {
   else falha(rel, `${width}×${height} → ${m.width}×${m.height}`);
   if (!CHECK) continue;
   const { source: fonteRegistrada, derived: registrado } = registrados[rel] ?? {};
-  if (fonteRegistrada && fonteRegistrada !== sha256(fonte)) falha(rel, 'fonte fora do registro');
+  if (!fonteRegistrada) falha(rel, 'fonte sem hash registrado');
+  else if (fonteRegistrada !== sha256(fonte)) falha(rel, 'fonte fora do registro');
   if (!registrado) falha(rel, 'derivada sem hash registrado');
   else if (registrado !== sha256(saida)) falha(rel, 'derivada fora do registro');
 }
