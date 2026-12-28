@@ -52,6 +52,7 @@ test('na virada para a partida 2 o código já está aqui: o jogo nasce e só en
   await l.sockets[0].onPartida({ map: 'ferro_velho', partida: 2, yourTeam: 'E', yourEnt: 1, faccaoE: 'E', faccaoB: 'B', roster: [] });
   assert.deepEqual(l.nascidas, ['praca_poderes', 'ferro_velho']);
   assert.deepEqual([l.prontos, l.ctx.game.online, l.pedidos.length], [[2], true, 0]);
+  assert.equal(l.ctx.game.recebeu.mpFactory, l.valor.makeNetcode);
 });
 
 test('quem sai do painel com o código no caminho não é jogado na sala', async () => {
