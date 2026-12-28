@@ -40,6 +40,7 @@
      --mutante=reload-sem-clipe  recarga nunca toca o clipe    -> AN12
      --mutante=reload-repete-clipe recarga reinicia ao terminar -> AN12
      --mutante=hit-sem-clipe     hit nunca toca o clipe        -> AN13
+     --mutante=sorteio-ausente   o sorteio sai do arquivo      -> SORTEIO (sem navegador)
 
    Uso: BASE=http://127.0.0.1:9321 node tools/eval/tp-anim3p-check.mjs [--semente=N]
    ============================================================================ */
@@ -55,7 +56,7 @@ const BASE = BASE_EXTERNA || `http://127.0.0.1:${PORTA}`;
 const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
 const ESPERADO = { 'pega-morta': ['AN1'], 'torso-mudo': ['AN1', 'AN2'], 'lean-morto': ['AN3'], 'reload-mudo': ['AN4'], 'opcional-fantasma': ['AN5'],
   'flinch-mudo': ['AN6'], 'agachado-estatua': ['AN7'], 'ar-correndo': ['AN8', 'AN9'], 'quadril-colado': ['AN9'], 'lod-cego': ['AN10'],
-  'reload-sem-clipe': ['AN12'], 'reload-repete-clipe': ['AN12'], 'hit-sem-clipe': ['AN13'] };
+  'reload-sem-clipe': ['AN12'], 'reload-repete-clipe': ['AN12'], 'hit-sem-clipe': ['AN13'], 'sorteio-ausente': ['SORTEIO'] };
 if (MUT && !ESPERADO[MUT]) throw new Error(`mutante desconhecido: ${MUT}`);
 if (!MUT) execFileSync(process.execPath, [fileURLToPath(new URL('./tp-reload-paired-check.mjs', import.meta.url)), '--self-test'], { stdio: 'inherit' });
 
@@ -65,6 +66,13 @@ if (!SEMENTE) throw new Error('--semente pede um inteiro maior que zero');
 const sorteioFixo = (semente) => { window.__sorteioFixo = () => { let s = semente; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }; };
 const SORTEIOS = [['playerCharId, dedicado = false, pinned = null, sorteia = Math.random) {', 'playerCharId, dedicado = false, pinned = null, sorteia = window.__sorteioFixo()) {'],
   ["export function pickMatchWeapons({ mode = 'all', teamSize = 8 } = {}) {", "export function pickMatchWeapons({ mode = 'all', teamSize = 8 } = {}) { const Math = Object.assign(Object.create(globalThis.Math), { random: window.__sorteioFixo() });"]];
+const escolhas = readFileSync(new URL('../../public/js/escolhas-da-partida.js', import.meta.url), 'utf8');
+const lidas = MUT === 'sorteio-ausente' ? escolhas.replace(SORTEIOS[0][0], () => '') : escolhas;
+const ausentes = SORTEIOS.filter(([de]) => lidas.split(de).length !== 2);
+if (ausentes.length) console.error(`FALHA SORTEIO · não está uma única vez em escolhas-da-partida.js: ${ausentes.map(([de]) => de).join(' | ')}`);
+if (MUT === 'sorteio-ausente') console.log(ausentes.length === 1 ? 'mutante sorteio-ausente reprovado como devia (SORTEIO)' : 'MUTAÇÃO PASSOU — sorteio-ausente não acendeu SORTEIO');
+if (MUT === 'sorteio-ausente') process.exit(ausentes.length === 1 ? 0 : 1);
+if (ausentes.length) process.exit(1);
 
 const PARTIDA = 'debug=1&economia=0&auto=E,esquerdomacho&map=praca_poderes';
 const gRoot = execSync('npm root -g').toString().trim();
