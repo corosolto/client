@@ -372,8 +372,8 @@ game = muta('resultado-personagem-antigo', game,
   'if (charId) { this.playerDef = byId(charId); this.playerCharId = charId; p.def = this.playerDef; }',
   'if (charId) { this.playerDef = byId(charId); p.def = this.playerDef; }');
 main = muta('loading-sem-wallpaper', main,
-  "_lo.box.style.setProperty('--loading-wall', _loadWallFixa ? `url('${_loadWallFixa}')` : loadingWallUrl(_loadWallI++));",
-  "_lo.box.style.setProperty('--loading-wall', 'none');");
+  "caixa.style.setProperty('--loading-wall', _loadWallFixa ? `url('${_loadWallFixa}')` : loadingWallUrl(_loadWallI++));",
+  "caixa.style.setProperty('--loading-wall', 'none');");
 main = muta('splash-sem-wallpaper', main,
   "splash.style.setProperty('--loading-wall', loadingWallUrl(_wallK));",
   "splash.style.setProperty('--loading-wall', 'none');");
@@ -923,7 +923,8 @@ const resultadoEstatico = /--me-art/.test(game)
      (`if (charId) { this.playerDef = byId(charId); ... }`) e ficou vermelha sozinha
      quando o guarda ganhou reserva de facção, sem que nada do contrato mudasse. */
   && /_switchTeam\(charId\)[\s\S]{0,900}?this\.playerDef =[\s\S]{0,400}?this\.playerCharId = this\.playerDef\.id;[\s\S]{0,200}?p\.def = this\.playerDef;/.test(game);
-const loadingWallAplicada = main.includes("_lo.box.style.setProperty('--loading-wall', _loadWallFixa ? `url('${_loadWallFixa}')` : loadingWallUrl(_loadWallI++));");
+const loadingWallAplicada = main.includes("caixa.style.setProperty('--loading-wall', _loadWallFixa ? `url('${_loadWallFixa}')` : loadingWallUrl(_loadWallI++));")
+  && main.includes('vesteEspera(_lo.box, ');
 const loadingWallpaper = /const loadingWallUrl = \(i\) =>/.test(main)
   && loadingWallAplicada
   && /splash\.style\.setProperty\('--loading-wall', loadingWallUrl\(_wallK\)\)/.test(main)
