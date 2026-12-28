@@ -372,7 +372,7 @@ check('EMM11-inicializadores', () => {
   assert.equal(lobby.instalado, E.EMOTE_DRIVER, 'lobby não instalou o descriptor real');
   assert.equal(lobby.modulo, E);
   assert.equal(lobby.emotesMod, E);
-  assert.ok(gameSource.includes('this._emoteAnel(e.shiftKey)'));
+  assert.ok(codigoDoJogo().includes('this._emoteAnel(e.shiftKey)'));
   assert.ok(!/import[^;]*emotes\.js/.test(fs.readFileSync(path.join(root, 'public/js/glbchars.js'), 'utf8')), 'glbchars importou emotes.js');
 });
 
