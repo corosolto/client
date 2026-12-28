@@ -9,7 +9,7 @@
          abandonada: rota, evento, ordem e vínculo (lib/sinais-da-partida.mjs)
    Mutantes: --mutante=sem-linha | ordem-trocada | host-async | host-direto | metodo-inventado |
      metodo-esquecido | aceita-tudo | aceita-herdado | aceita-indefinido | instala-pela-metade |
-     id-reusado | um `sem-…` por sinal da partida. Sem argumento roda a régua e todos eles. */
+     hasown-na-secao | hasown-no-metodo | id-reusado | um `sem-…` por sinal da partida. Sem argumento roda a régua e todos eles. */
 import { readFileSync, readdirSync } from 'node:fs';
 import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -31,6 +31,8 @@ const MUTANTES = {
   'aceita-tudo': ['host', 'if (!Object.hasOwn(HOST_VAZIO[qual], metodo)) throw', 'if (false) throw'],
   'aceita-herdado': ['host', 'if (!Object.hasOwn(HOST_VAZIO[qual], metodo)) throw', 'if (!(metodo in HOST_VAZIO[qual])) throw'],
   'aceita-indefinido': ['host', "if (typeof fn !== 'function') throw", 'if (false) throw'],
+  'hasown-na-secao': ['host', 'Object.prototype.hasOwnProperty.call(HOST_VAZIO, qual)', 'Object.hasOwn(HOST_VAZIO, qual)'],
+  'hasown-no-metodo': ['host', 'Object.prototype.hasOwnProperty.call(HOST_VAZIO[qual], metodo)', 'Object.hasOwn(HOST_VAZIO[qual], metodo)'],
   'instala-pela-metade': ['host', '    for (const [metodo, fn] of', '    host[qual] = secao({ ...HOST_VAZIO[qual], ...metodos });\n    for (const [metodo, fn] of'],
   'sem-lote-de-escolhas': ['medicao', '  escolhasDaPartida: _picks,', '  escolhasDaPartida() {},'],
   'sem-funil-inicio': ['medicao', "    _funnel('match_start', _tipoDaPartida());\n", ''],
@@ -62,7 +64,8 @@ if (mut) {
 
 const falhas = [];
 const cobra = (id, ok, msg) => { if (!ok) falhas.push(`${id} ${msg}`); };
-const { HOST_VAZIO, host, usarHost } = await import(`data:text/javascript;base64,${Buffer.from(fontes.host).toString('base64')}`);
+const enderecoDoHost = `data:text/javascript;base64,${Buffer.from(fontes.host).toString('base64')}`;
+const { HOST_VAZIO, host, usarHost } = await import(enderecoDoHost);
 const secoes = Object.entries(HOST_VAZIO).filter(([, v]) => typeof v === 'object');
 
 for (const [nome, metodos] of secoes) for (const [metodo, fn] of Object.entries(metodos)) {
@@ -78,6 +81,19 @@ cobra('HC1', recusa({ nome: 'x', medicao: { contou: undefined } }), 'usarHost ac
 cobra('HC1', recusa({ nome: 'x', medicao: { marco: () => 'meio', inventado() {} } }) && host.medicao.marco() === undefined && host.nome === 'vazio', 'usarHost recusou mas deixou parte instalada');
 usarHost({ nome: 'teste', medicao: { marco: () => 'meu' } });
 cobra('HC1', host.nome === 'teste' && host.medicao.marco() === 'meu' && host.medicao.contou() === undefined, 'usarHost não troca só o que a plataforma preencheu');
+
+{ // Chromium 89–92 abre o jogo sem Object.hasOwn (eval:boot B9, #718)
+  const original = Object.getOwnPropertyDescriptor(Object, 'hasOwn');
+  const erro = (f) => { try { f(); return ''; } catch (e) { return e.message; } };
+  delete Object.hasOwn;
+  try {
+    const antigo = await import(`${enderecoDoHost}#sem-hasown`);
+    const inventada = erro(() => antigo.usarHost({ nome: 'x', inventada: {} })), inventado = erro(() => antigo.usarHost({ nome: 'x', medicao: { inventado() {} } }));
+    const valida = erro(() => antigo.usarHost({ nome: 'antigo', medicao: { marco: () => 'meu' } }));
+    cobra('HC1', !valida && antigo.host.medicao.marco() === 'meu', `sem Object.hasOwn o usarHost não liga o host: ${valida}`);
+    cobra('HC1', inventada.startsWith('host: seção') && inventado.startsWith('host: medicao.inventado'), `sem Object.hasOwn a recusa não diz o que está fora do contrato: ${inventada} | ${inventado}`);
+  } finally { Object.defineProperty(Object, 'hasOwn', original); }
+}
 
 const arquivosDoJogo = readdirSync(new URL('../../public/js/', import.meta.url)).filter((f) => f.endsWith('.js') && !f.startsWith('host'));
 let usos = 0;
