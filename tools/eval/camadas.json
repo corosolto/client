@@ -437,6 +437,7 @@
       ],
       "pagina": true,
       "modulos": [
+        "ajustes.js",
         "amazonia_map_preview.js",
         "cartao-jogador.js",
         "cenario-link.js",

@@ -399,8 +399,8 @@ css = muta('config-volta-cartao', css,
   '#settings-panel .settings-wrap{width:980px;',
   '#settings-panel .settings-wrap{width:560px;');
 main = muta('config-mostra-media', main,
-  "$('set-quality').value = 'high'; show('settings-panel'); return;",
-  "$('set-quality').value = 'medium'; show('settings-panel'); return;");
+  "$('set-quality').value = 'high'; abreAjustes('main-menu'); return;",
+  "$('set-quality').value = 'medium'; abreAjustes('main-menu'); return;");
 css = muta('placar-volta-opaco', css,
   'background:radial-gradient(ellipse at 50% 40%,rgba(8,8,10,.5) 0%,rgba(8,8,10,.88) 100%);',
   'background:rgba(8,8,10,.98);');
@@ -954,7 +954,7 @@ const configuracoesReferencia = /id="settings-close"/.test(astro)
   && /#settings-panel \.set-cols\{[^}]*gap:36px[^}]*padding:26px 32px/.test(css)
   && /#settings-panel \.set-preview\{[^}]*width:360px[^}]*height:200px/.test(css)
   && /#settings-panel \.set-actions\{[^}]*padding:18px 32px 22px/.test(css)
-  && /\$\('set-quality'\)\.value = 'high'; show\('settings-panel'\); return;/.test(main);
+  && /\$\('set-quality'\)\.value = 'high'; abreAjustes\('main-menu'\); return;/.test(main);
 const placarReferencia = /class="sb-clock"/.test(placar)
   && /class="sb-team-name"/.test(placar) && /class="sb-score-num"/.test(placar)
   && /<span>SCORE<\/span><span class="sb-ping">PING<\/span>/.test(placar)

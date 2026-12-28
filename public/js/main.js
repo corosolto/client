@@ -20,7 +20,7 @@ import { preloadCharacterAssets, preloadCosmeticAssets, getGloveHandle, buildCha
 import { preloadFPArms } from './fparms.js';
 import { preloadMapProps, mapPropIds } from './mapprops.js';
 import { preloadMapAmbientLife } from './ambientlife.js';   // fauna do mapa (MAPS[id].ambience)
-import { MAPS, DEFAULT_MAP, ehMapaJavaporcos, mapaDaSessao, mapasDoMenu, comMapaCarregado, defineSeedHavan } from './maps.js';
+import { MAPS, ehMapaJavaporcos, mapaDaSessao, mapasDoMenu, comMapaCarregado, defineSeedHavan } from './maps.js';
 import { PALETA } from './paleta.js';
 import { FACTIONS, faction as factionDefinition } from './factions.js';
 import { urlDoBrasao } from './brasoes_versao.js';
@@ -51,6 +51,10 @@ import { criaMusicaDoMenu } from './musica-menu.js';
 import { resolvePlayerSide, ladoOnline } from './net.js';
 import { makeNetcode } from './netgame.js';
 import {
+  settings, saveSettings, cenario, formatoPartida, trainingEnabled, forcaQualidadeBaixa, POINTER_COARSE, AUTO_QUALITY_KEY, QUALITY_WAS_MANUAL,
+  ligaAjustes, abreAjustes, ajustesVoltamAoMenu,
+} from './ajustes.js';
+import {
   ligaPreviaDoPersonagem, pv, pvSetChar, pvSetVideo, pvStopVideo, pvReducedMotion, staticPreviews, previewUsesStills, previewModelActive,
   stopHiddenPreview, clearCompactPreviews, snapThumb, portraitUrl, portraitFallbackUrl,
 } from './previa-personagem.js';
@@ -58,46 +62,6 @@ import { ligaMapasDoMenu, apontaMapa, gotoMap, matchRounds, setMapMode, renderMa
 import { catsDe } from './mapcat.js';
 import { ligaLobbyOnline, abrirMultiplayer, mpSessao, rosterDoServidor, mpEncerrarSessao, escolhaSpAntesDoMp } from './lobby-online.js';
 
-/* ---------------- settings & nickname ---------------- */
-const SETTINGS_KEY = 'awpbr_settings';
-const cenario = cenarioDaUrl(location.search);
-const POINTER_COARSE = matchMedia('(pointer: coarse)').matches;
-const savedSettings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
-const AUTO_QUALITY_KEY = 'cs_quality_auto';
-const QUALITY_MARKER = localStorage.getItem(AUTO_QUALITY_KEY);
-const QUALITY_WAS_AUTOMATIC = QUALITY_MARKER === '1';
-/* Versões anteriores gravavam `low` ao detectar celular e depois o confundiam com escolha
-   manual. No coarse, esse legado volta a ser automático; uma nova escolha grava `manual`. */
-const QUALITY_WAS_MANUAL = QUALITY_MARKER === 'manual'
-  || (savedSettings.quality !== undefined && !QUALITY_WAS_AUTOMATIC
-    && !(POINTER_COARSE && savedSettings.quality === 'low'));
-const marcarQualidadeManual = () => { if (cenario) return; try { localStorage.setItem(AUTO_QUALITY_KEY, 'manual'); } catch { /* storage bloqueado */ } };
-if (savedSettings.invertY == null && savedSettings.invY != null) savedSettings.invertY = savedSettings.invY;
-/* FORMATO LIVRE DA PARTIDA: `bots` (N×N simétrico) virou `allyBots` (bots ao SEU lado,
-   sem contar você) + `enemyBots` — 1v4, solo vs 8, 5v5, o que o jogador montar.
-   Migração: quem tinha `bots` salvo começa no N×N equivalente. */
-if (savedSettings.allyBots == null && savedSettings.enemyBots == null) {
-  const n = Math.max(1, Math.min(8, Math.round(+savedSettings.bots) || 4));
-  savedSettings.allyBots = n - 1; savedSettings.enemyBots = n;
-}
-const settings = Object.assign({ sens: 1, sensToque: 1, invertY: false, vol: 0.7, menuMusic: true, quality: 'med', speech: true, map: DEFAULT_MAP, wpnMode: 'all', bots: 4, allyBots: 3, enemyBots: 4, pinnedChars: [], rounds: 5, ctfRounds: 3, difficulty: 'normal', fxFlash: 'normal', camView: 'first' }, savedSettings);
-if (!['first', 'third', 'shoulder'].includes(settings.camView)) settings.camView = 'first';
-/* Clamps defensivos: save antigo/corrompido não pode quebrar a composição da partida.
-   allyBots 0 = SOLO (você sozinho); enemyBots 1 = 1 adversário. */
-settings.allyBots = Math.max(0, Math.min(7, settings.allyBots | 0));
-settings.enemyBots = Math.max(1, Math.min(8, settings.enemyBots | 0));
-settings.pinnedChars = Array.isArray(settings.pinnedChars) ? settings.pinnedChars.filter((id) => typeof id === 'string') : [];
-/* Formato escolhido, UMA fonte para todos os rótulos (cartaz, resumo, chips). */
-const formatoPartida = () => `${1 + settings.allyBots} vs ${settings.enemyBots}`;
-let preferredQuality = null;
-const saveSettings = () => localStorage.setItem(SETTINGS_KEY, JSON.stringify(cenario
-  ? { ...settings, map: savedSettings.map, mapPinned: savedSettings.mapPinned, rounds: savedSettings.rounds, quality: savedSettings.quality }
-  : { ...settings, quality: preferredQuality ?? settings.quality }));
-// Ajustes da Treta Pop (tp/ajustes.js) gravam nas mesmas settings, senão o próximo save apagaria a escolha.
-if (document.documentElement.dataset.ui === 'v3') document.addEventListener('tp-ajuste', (e) => { if (cenario && e.detail.chave === 'quality') return; settings[e.detail.chave] = e.detail.valor || undefined; if (e.detail.chave === 'quality') marcarQualidadeManual(); saveSettings(); });
-// A coleta de jogadas exige consentimento explícito e persistente.
-const TRAIN_CONSENT_KEY = 'csbr_training_consent';
-const trainingEnabled = () => { try { return localStorage.getItem(TRAIN_CONSENT_KEY) === '1'; } catch { return false; } };
 
 /* A partida em curso. `gameType` vazio = menu; sala e nó dizem se remontar é a MESMA partida online. */
 const SEM_PARTIDA = Object.freeze({ gameType: null, node: null, roomId: null, roomOfficial: null, createdRoom: null });
@@ -124,7 +88,7 @@ if (!renderer) {
 const GLMETA = renderer.__csWebgl || {};
 const SOFTWARE = GLMETA.software === true;      // llvmpipe/swiftshader: 2 a 8 FPS medidos
 const COMPAT_MODE = SAFE_MODE || SOFTWARE || GLMETA.semWebgl2 === true || GLMETA.compat === true;
-if (COMPAT_MODE) { preferredQuality = settings.quality; settings.quality = 'low'; }
+if (COMPAT_MODE) forcaQualidadeBaixa();
 /* AUTO-PERFIL PARA MÁQUINA FRACA: cai pra 'low' por padrão só se o jogador NUNCA escolheu
    qualidade à mão (a escolha manual sempre vence). ?perfilauto=0 desliga a heurística. */
 const AUTO_PROFILE = !cenario && new URLSearchParams(location.search).get('perfilauto') !== '0';
@@ -755,7 +719,6 @@ const isMobile = POINTER_COARSE || innerWidth < 820;
    inclui "janela estreita" — um desktop com a janela apertada NÃO deve entrar em modo toque
    (perderia o mouse-look). Só o TOUCH liga os controles de dedo e a trava de orientação. */
 const TOUCH = POINTER_COARSE;
-let settingsReturn = 'main-menu';
 let howtoReturn = 'main-menu';   // CONTROLES aberto pelo pause volta pro pause, pelo menu volta pro menu
 
 /* ---------------- game lifecycle ---------------- */
@@ -1408,7 +1371,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   });
   host.ranking.reenviar();
   armSwitchHook();
-  game.onOpenSettings = () => { game.setPaused(true); settingsReturn = 'pause-menu'; show('settings-panel'); };
+  game.onOpenSettings = () => { game.setPaused(true); abreAjustes('pause-menu'); };
   // o seletor da pausa mostra sempre a câmera em uso; só fora do cenário ela vira preferência salva
   game.onCamViewChange = (mode) => { $('set-camera').value = mode; if (!cenarioLancamento) { settings.camView = mode; saveSettings(); } };
   if (cenarioLancamento) $('set-camera').value = game.camView;
@@ -1900,7 +1863,7 @@ if (HUB_ENABLED) {
   $('hub-roster-modal').onclick = (event) => { if (event.target === $('hub-roster-modal')) closeHubRoster(); };
   $('hub-profile').onclick = () => { setHubTab('jogar', false); setHubNet('sp', false); openProfileStep(true); hubNavigate({ secao: 'jogar', partida: 'singleplayer', servidor: null, janela: 'perfil', origem: null }); };
   $('hub-rank-profile').onclick = () => $('hub-profile').click();
-  $('hub-settings').onclick = () => { ui.click(); settingsReturn = 'main-menu'; show('settings-panel'); hubNavigate({ janela: 'configuracoes', origem: null }); };
+  $('hub-settings').onclick = () => { ui.click(); abreAjustes('main-menu'); hubNavigate({ janela: 'configuracoes', origem: null }); };
   const factionGrid = $('hub-factions');
   // Grupos saem do elenco jogável: grupo novo em characters.js aparece aqui sem lista à mão.
   // Políticos não têm brasão próprio e jogam pelos dois lados, então mostram os dois.
@@ -1967,7 +1930,7 @@ if (HUB_ENABLED) {
     $('hub-roster-modal').hidden = true;
     hubMapReturnQuick = false;
     if (modal !== 'configuracoes' && $('settings-panel').classList.contains('hidden') === false
-      && settingsReturn === 'main-menu' && (!game || !['live', 'roundEnd', 'countdown'].includes(game.state))) show('main-menu');
+      && ajustesVoltamAoMenu() && (!game || !['live', 'roundEnd', 'countdown'].includes(game.state))) show('main-menu');
     const map = query.get('map');
     if (map && MAPAS_MENU.includes(map) && map !== currentMap) gotoMap(MAPAS_MENU.indexOf(map), false);
     const char = CHARACTERS.find((c) => c.id === query.get('personagem'));
@@ -1975,7 +1938,7 @@ if (HUB_ENABLED) {
     setHubNet(net, false);
     setHubMpTab(server, false);
     setHubTab(tab, false);
-    if (modal === 'configuracoes') { settingsReturn = 'main-menu'; show('settings-panel'); return; }
+    if (modal === 'configuracoes') { abreAjustes('main-menu'); return; }
     if (tab !== 'jogar') return;
     if (net === 'sp' && modal === 'perfil') setSetupStep('profile');
     else if (net === 'sp' && modal === 'mapas') openHubMap(rota.origem === 'confirmar', false);
@@ -2080,40 +2043,6 @@ ligaMapasDoMenu({
 });
 $('btn-howto').onclick = () => { sfx.uiClick(); howtoReturn = 'main-menu'; show('howto-panel'); };
 $('howto-back').onclick = () => { ui.back(); markCurrent(null); const r = howtoReturn; howtoReturn = 'main-menu'; show(r); };
-$('btn-settings').onclick = () => { sfx.uiClick(); settingsReturn = 'main-menu'; show('settings-panel'); };
-const closeSettings = () => {
-  ui.back(); saveSettings();
-  applySettingsLive();
-  if (settingsReturn === 'main-menu') markCurrent(null);
-  show(settingsReturn);
-  if (HUB_ENABLED && settingsReturn === 'main-menu') hubNavigate({ janela: null });
-};
-$('settings-back').onclick = closeSettings;
-$('settings-close').onclick = closeSettings;
-$('settings-apply').onclick = () => { ui.click(); saveSettings(); applySettingsLive(); };
-$('settings-restore').onclick = () => {
-  ui.click();
-  settings.quality = 'med'; marcarQualidadeManual(); settings.sens = 1; settings.sensToque = 1; settings.invertY = false; settings.vol = 0.7; settings.menuMusic = true; settings.speech = true; settings.xhair = '#4fe8e0'; settings.camView = 'first';
-  $('set-quality').value = settings.quality; $('set-sens').value = settings.sens; if ($('set-sens-toque')) $('set-sens-toque').value = settings.sensToque; $('set-vol').value = settings.vol;
-  $('set-speech').checked = true; $('set-invert-y').checked = false; $('set-xhair').value = settings.xhair; $('set-camera').value = 'first';
-  if (game) game.setCamView('first');
-  sfx.speechEnabled = true; sfx.setVolume(settings.vol); applyXhair(); updLabels(); saveSettings(); menuMusica.sincronizaBotao();
-  if (settingsReturn === 'main-menu') menuMusica.toca();
-  applySettingsLive();
-};
-// Abas das configurações: troca o pane visível; os inputs nunca são re-criados,
-// então o wiring de persistência abaixo vale pra todos os panes.
-document.querySelectorAll('.set-tab').forEach(tab => {
-  tab.onclick = () => {
-    sfx.uiClick();
-    $('settings-panel').dataset.activeTab = tab.dataset.tab;
-    document.querySelectorAll('.set-tab').forEach(t => {
-      const on = t === tab;
-      t.classList.toggle('active', on);
-      t.setAttribute('aria-selected', on);
-    });
-  };
-});
 $('team-back').onclick = () => { ui.back(); setEnemyPickMode(false); setTeamStep('side'); show('main-menu'); };
 $('char-back').onclick = () => {
   ui.back();
@@ -2165,7 +2094,7 @@ for (const [id, direction] of [['team-prev', -1], ['team-next', 1]]) {
 $('btn-team-e').onclick = () => { sfx.uiClick(); pickTeam('E'); };
 $('btn-team-b').onclick = () => { sfx.uiClick(); pickTeam('B'); };
 $('btn-resume').onclick = () => { sfx.uiClick(); game?.resume(); };
-$('btn-pause-settings').onclick = () => { sfx.uiClick(); settingsReturn = 'pause-menu'; show('settings-panel'); };
+$('btn-pause-settings').onclick = () => { sfx.uiClick(); abreAjustes('pause-menu'); };
 $('btn-pause-controls').onclick = () => { sfx.uiClick(); howtoReturn = 'pause-menu'; show('howto-panel'); };
 /* ---- AÇÕES QUE DESTROEM A PARTIDA EM ANDAMENTO: DOIS TOQUES ----------------
    "pela quinta vez o jogo reiniciou sozinho, eu estava no meio de uma partida e ele foi
@@ -2551,80 +2480,10 @@ function selectCharacterFromAvatar(c, row, roster) {
   });
 }
 
-/* ---------------- settings wiring ---------------- */
-const sensEl = $('set-sens'), invertEl = $('set-invert-y'), volEl = $('set-vol'), qualEl = $('set-quality');
-/* Sensibilidade do TOQUE: escala própria (o polegar não é o mouse), linha visível só em
-   ponteiro grosso, lida pelo `_touchLook` do game.js. */
-const sensToqueEl = $('set-sens-toque');
-const cameraEl = $('set-camera');
-sensEl.value = settings.sens; volEl.value = settings.vol; qualEl.value = settings.quality;
-if (sensToqueEl) sensToqueEl.value = settings.sensToque;
-cameraEl.value = settings.camView;
-cameraEl.onchange = () => {
-  if (game) game.setCamView(cameraEl.value);
-  else { settings.camView = cameraEl.value; saveSettings(); }
-  ui.click();
-};
-invertEl.checked = settings.invertY === true;
-if (COMPAT_MODE) { qualEl.disabled = true; qualEl.title = 'Modo compatibilidade usa qualidade baixa nesta sessão'; }
-if (cenario) qualEl.disabled = true;
-const updLabels = () => {
-  $('set-sens-val').textContent = Number(settings.sens).toFixed(1);
-  $('set-vol-val').textContent = Math.round(settings.vol * 100) + '%';
-  sensEl.style.setProperty('--set-pct', `${Math.round((Number(settings.sens) - 0.2) / 2.8 * 100)}%`);
-  volEl.style.setProperty('--set-pct', `${Math.round(Number(settings.vol) * 100)}%`);
-  if (sensToqueEl) {
-    $('set-sens-toque-val').textContent = Number(settings.sensToque).toFixed(1);
-    sensToqueEl.style.setProperty('--set-pct', `${Math.round((Number(settings.sensToque) - 0.4) / 2.1 * 100)}%`);
-  }
-};
-sensEl.oninput = () => { settings.sens = +sensEl.value; updLabels(); saveSettings(); };
-if (sensToqueEl) sensToqueEl.oninput = () => { settings.sensToque = +sensToqueEl.value; updLabels(); saveSettings(); };
-invertEl.onchange = () => { settings.invertY = invertEl.checked; saveSettings(); ui.click(); };
-volEl.oninput = () => { settings.vol = +volEl.value; sfx.setVolume(settings.vol); updLabels(); saveSettings(); };
-qualEl.onchange = () => { settings.quality = qualEl.value; try { localStorage.setItem('cs_quality_auto', 'manual'); } catch { /* storage bloqueado */ } saveSettings(); ajustarAnisotropia(menuScene, settings.quality); applySettingsLive(); };
-// Clarão dos tiros (BUG-174): mesma disciplina da qualidade - persiste e aplica AO VIVO,
-// porque quem reclama do clarão está COM A ARMA NA MÃO quando procura o ajuste.
-const fxFlashEl = $('set-fxflash');
-if (fxFlashEl) {
-  fxFlashEl.value = settings.fxFlash || 'normal';
-  if (!fxFlashEl.value) fxFlashEl.value = 'normal';
-  fxFlashEl.onchange = () => { settings.fxFlash = fxFlashEl.value; saveSettings(); applySettingsLive(); ui.click(); };
-}
-// Cor da mira: a mira sai do sistema de cor do HUD (ciano = sistema, âmbar = objetivo,
-// vermelho = crítico) e passa a ser escolha do jogador — puro CSS var, sem custo por frame.
-// PADRÃO = CIANO, não branco. O branco foi medido em 1,28:1 contra a parede clara do
-// praca_poderes (janela de 44×42 px em volta da mira) — invisível. O ciano é o único matiz que
-// nenhum dos 4 cenários ocupa. Mantido em UM lugar só (XHAIR_DEF) pra não divergir do CSS.
-const XHAIR_DEF = '#4fe8e0';
-const xhairEl = $('set-xhair');
-function applyXhair() {
-  document.documentElement.style.setProperty('--xhair', settings.xhair || XHAIR_DEF);
-}
-if (xhairEl) {
-  xhairEl.value = settings.xhair || XHAIR_DEF;
-  if (!xhairEl.value) xhairEl.value = XHAIR_DEF;   // valor salvo fora da lista (ex.: o ciano antigo #39d6e0) → volta pro padrão
-  xhairEl.onchange = () => { settings.xhair = xhairEl.value; applyXhair(); saveSettings(); ui.click(); };
-}
-applyXhair();
-const speechEl = $('set-speech');
-speechEl.checked = settings.speech !== false;
-speechEl.onchange = () => {
-  settings.speech = speechEl.checked;
-  sfx.speechEnabled = settings.speech;
-  saveSettings();
-  if (game?.el?.hudSpeech) game.el.hudSpeech.textContent = settings.speech ? '🔊' : '🔇';
-};
-// Consentimento da coleta persiste separado das preferências visuais.
-const trainEl = $('set-training');
-if (trainEl) {
-  trainEl.checked = trainingEnabled();
-  trainEl.onchange = () => {
-    try { localStorage.setItem(TRAIN_CONSENT_KEY, trainEl.checked ? '1' : '0'); } catch { /* paciência */ }
-    if (game) game._recordEnabled = trainEl.checked && !testMode && !!game._recorder;
-  };
-}
-updLabels();
+ligaAjustes({
+  $, sfx, ui, show, markCurrent, hubNavigate, HUB_ENABLED, COMPAT_MODE, testMode, menuMusica, applySettingsLive,
+  app: { get game() { return game; }, get menuScene() { return menuScene; } },
+});
 
 /* ---------------- logo ---------------- */
 (function drawLogo() {
@@ -2881,8 +2740,7 @@ async function openInspectionScreen(target) {
     return;
   }
   if (target.screen === 'settings') {
-    settingsReturn = 'main-menu';
-    $('set-quality').value = 'high'; show('settings-panel'); return;
+    $('set-quality').value = 'high'; abreAjustes('main-menu'); return;
   }
   await startGame(currentTeam, character.id, currentEnemyFaction);
   if (target.hp != null && game?.player) { game.player.hp = target.hp; game._updateHud(); }
