@@ -12,6 +12,7 @@
    final. Num deles `partida-na-tela.js` devolve o Game do game.js e nenhuma peça entra.
 
    Cláusulas:
+     GP0 a classe da tela monta sem `Object.hasOwn`: o Chromium 89 a 92 tem import map e não a tem (#718).
      GP1 o Game puro joga cada partida até o fim, com abate.
      GP2 nenhuma peça da tela foi carregada nele.
      GP3 a partida é a mesma com e sem a tela, amostrada a cada 0,5 s.
@@ -19,7 +20,8 @@
 
    Mutantes: sem-momento (falta um método vazio no Game), regra-puxa-tela (o game.js
    importa uma peça), peca-decide (uma peça mexe na vida do jogador) e main-sem-tela
-   (o menu abre o Game puro: sem corpo em 3ª pessoa e sem erro nenhum).
+   (o menu abre o Game puro: sem corpo em 3ª pessoa e sem erro nenhum), monta-com-hasown
+   (a classe volta a usar `Object.hasOwn`).
 
    LIMITE: só vê o momento que estas partidas chamam. Captura e pixel são de outras réguas.
 
@@ -34,6 +36,7 @@ const JS = new URL('../../public/js/', import.meta.url).href;
 const TELA = `${JS}partida-na-tela.js`;
 const PECAS = [...readFileSync(new URL(TELA), 'utf8').matchAll(/^import .* from '\.\/([\w-]+\.js)';$/gm)].map((m) => m[1]).filter((m) => m !== 'game.js');
 const MUTANTES = {
+  'monta-com-hasown': ['GP0', 'partida-na-tela.js', 'Object.prototype.hasOwnProperty.call(Game.prototype, nome)', 'Object.hasOwn(Game.prototype, nome)'],
   'sem-momento': ['GP1', 'game.js', '  _updateCrosshairParallax() {}\n', ''],
   'regra-puxa-tela': ['GP2', 'game.js', "import * as THREE from 'three';\n", "import * as THREE from 'three';\nimport './corpo-3p.js';\n"],
   'main-sem-tela': ['GP4', 'main.js', "import('./partida-na-tela.js')", "import('./game.js')"],
@@ -67,6 +70,12 @@ if (papel) {
     },
   });
   console.log = console.info = console.warn = () => {};
+  if (papel === 'monta') {
+    delete Object.hasOwn;
+    const r = await import('./harness.mjs').then(({ Game }) => ({ juntou: Object.getOwnPropertyNames(Game.prototype).length - 1 }), (e) => ({ erro: String(e) }));
+    process.stdout.write(`${JSON.stringify({ ...r, trocou })}\n`);
+    process.exit(0);
+  }
   const { initTextures } = await import('./harness.mjs');
   const { jogarPartida } = await import('./lib/partida.mjs');
   let resultado, fim = '';
@@ -109,9 +118,10 @@ function julga({ nome, semFim }, puro, tela) {
   return falhas;
 }
 
+const montaSemHasOwn = ({ erro, juntou }) => (juntou > 0 ? [] : [`GP0 sem Object.hasOwn a classe da tela não monta: ${erro || 'nenhuma peça entrou'}`]);
 const abreComTela = (main) => (main.includes(MUTANTES['main-sem-tela'][2]) ? [] : ['GP4 o main.js não abre a partida com partida-na-tela.js']);
 const MAIN = readFileSync(new URL('main.js', JS), 'utf8');
-const falhas = abreComTela(MAIN), pedidos = mutante ? [mutante] : process.argv.includes('--mutantes') ? Object.keys(MUTANTES) : [];
+const falhas = [...abreComTela(MAIN), ...montaSemHasOwn(await roda('monta'))], pedidos = mutante ? [mutante] : process.argv.includes('--mutantes') ? Object.keys(MUTANTES) : [];
 const jogos = await Promise.all(PARTIDAS.map((p) => Promise.all([roda('puro', p.nome), roda('tela', p.nome)])));
 PARTIDAS.forEach((p, i) => {
   falhas.push(...julga(p, ...jogos[i]));
@@ -123,6 +133,12 @@ await Promise.all(pedidos.map(async (nome) => {
   if (nome === 'main-sem-tela') {
     if (abreComTela(MAIN.replace(MUTANTES[nome][2], MUTANTES[nome][3])).length) console.log(`  mutante "${nome}": GP4 acendeu`);
     else falhas.push(`mutante "${nome}" não acendeu GP4: régua cega`);
+    return;
+  }
+  if (nome === 'monta-com-hasown') {
+    const m = await roda('monta', '', nome);
+    if (m.trocou && /hasOwn/.test(m.erro)) console.log(`  mutante "${nome}": GP0 acendeu`);
+    else falhas.push(`mutante "${nome}" não acendeu GP0: régua cega`);
     return;
   }
   const [clausula, alvo] = MUTANTES[nome], [partida] = PARTIDAS, i = alvo === 'game.js' ? 0 : 1;
