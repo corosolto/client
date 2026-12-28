@@ -33,13 +33,15 @@
          (public/js, src, JSONs de public e public/*.css): fragmento de
          caminho, basename ou stem como literal. Asset sem consumidor é fonte
          de arte (studio-assets), não é site.
+   LX6 · arquivo novo em public/ que o .gitignore manda ignorar: entrou com
+         `git add -f` e iria para o deploy. Vale mesmo se o código o cita.
    LX0 · sem base para comparar a régua não passa calada.
 
    Base: --base=<ref> > LIXO_BASE > FILA_BASE (CI: base do PR ou do lote; busca
    o commit com --depth=1 se o checkout raso não o tem) > merge-base origin/main.
    Uso: node tools/eval/lixo-check.mjs [--base=<ref>] [--head=<ref>]
         node tools/eval/lixo-check.mjs --mutate
-          clone de rascunho + 1 commit por cláusula (7 mutantes vermelhos, um é rename) +
+          clone de rascunho + 1 commit por cláusula (8 mutantes vermelhos, um é rename) +
           3 controles positivos (régua ligada, asset citado e atlas de mão com estilo ficam verdes).
    ============================================================================ */
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -84,6 +86,7 @@ const CONSERTO = {
   LX3: 'ligue a régua num script do package.json ou num workflow de .github/workflows/; se é biblioteca, mova para tools/eval/lib/.',
   LX4: 'histórico vai no repo privado `progress`; doc viva ganha nome sem data, rodada ou CONTINUATION/HANDOFF/STATUS.',
   LX5: 'cite o caminho (ou o basename) em public/js/**, src/** ou num manifesto JSON de public/; fonte de arte vai no `studio-assets`.',
+  LX6: 'tire do git (`git rm --cached`); se o arquivo é mesmo do jogo, abra a exceção no .gitignore, no mesmo PR.',
 };
 
 /* ── Base ───────────────────────────────────────────────────────────────── */
@@ -168,12 +171,24 @@ function corpusAssets(head) {
   return lerTree(head, fontes);
 }
 
+/* Só as regras dos .gitignore do repositório: exclusão pessoal da máquina não decide o portão. */
+function ignorados(novos) {
+  const publicos = novos.filter((p) => p.startsWith('public/'));
+  if (!publicos.length) return new Set();
+  const r = spawnSync('git', ['check-ignore', '--no-index', '-v', '-z', '--stdin'], { input: publicos.join('\0'), encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  if (r.status > 1 || r.error) throw new Error(`git check-ignore falhou: ${r.error?.message || r.stderr}`);
+  const campos = r.stdout.split('\0'), fora = new Set();
+  for (let i = 0; i + 3 < campos.length; i += 4) if (/(^|\/)\.gitignore$/.test(campos[i]) && !campos[i + 2].startsWith('!')) fora.add(campos[i + 3]);
+  return fora;
+}
+
 const mencionado = (corpus, basename) => new RegExp(`(?<![\\w.-])${basename.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w.-])`).test(corpus);
 
-export function classificar(novos, { mencoes, assets }) {
-  const falhas = { LX1: [], LX2: [], LX3: [], LX4: [], LX5: [] };
+export function classificar(novos, { mencoes, assets, ignorado = new Set() }) {
+  const falhas = { LX1: [], LX2: [], LX3: [], LX4: [], LX5: [], LX6: [] };
   for (const p of novos) {
     if (LX1_PREFIXOS.some((pre) => p.startsWith(pre))) { falhas.LX1.push(p); continue; }
+    if (ignorado.has(p)) { falhas.LX6.push(p); continue; }
     const topo = p.split('/')[0];
     if (!p.includes('/')) { if (!ALLOW_RAIZ.has(p)) falhas.LX2.push(p); continue; }
     if (!ALLOW_DIRS.has(topo)) { falhas.LX2.push(p); continue; }
@@ -220,6 +235,7 @@ function medir() {
   const novos = arquivosAdicionados(r.base, head);
   let mencoesCache, assetsCache;
   const falhas = classificar(novos, {
+    ignorado: ignorados(novos),
     mencoes: () => (mencoesCache ??= corpusMencoes(head)),
     assets: () => (assetsCache ??= corpusAssets(head)),
   });
@@ -246,7 +262,8 @@ const MUTANTES = [
   { nome: 'raiz-fora-da-lista', acende: 'LX2', arquivos: { 'NOTAS-20261109.md': '# notas\n' } },
   { nome: 'regua-orfa', acende: 'LX3', arquivos: { [regua('orfa')]: 'process.exit(0);\n' } },
   { nome: 'continuation-novo', acende: 'LX4', arquivos: { 'docs/reports/FOO-CONTINUATION-20261109.md': '# foo\n' } },
-  { nome: 'asset-sem-dono', acende: 'LX5', arquivos: { 'public/img/chars/molde/zzz-sem-dono.png': 'png' } },
+  { nome: 'asset-sem-dono', acende: 'LX5', arquivos: { 'public/img/zzz-sem-dono.png': 'png' } },
+  { nome: 'ignorado-citado', acende: 'LX6', arquivos: { 'public/img/chars/molde/zzz-fonte.png': 'png', 'public/js/zzz-fonte.js': "export const ARTE = '/img/chars/molde/zzz-fonte.png';\n" } },
   { nome: 'atlas-de-mao-sem-estilo', acende: 'LX5', arquivos: { 'public/models/viewmodels/coro/hands/ak/cloth-zzz-sem-estilo.webp': 'webp' } },
   {
     nome: 'renomeado-para-progress',
@@ -296,6 +313,7 @@ function mutar() {
     git(['clone', '-q', '--shared', '--no-checkout', RAIZ, dir]);
     g(['read-tree', headSha]);
     g(['update-ref', 'HEAD', headSha]);
+    g(['checkout-index', '-f', '--', '.gitignore']);
     const rodar = (caso) => {
       g(['read-tree', headSha]);
       const arquivos = typeof caso.arquivos === 'function' ? caso.arquivos(g) : caso.arquivos;
