@@ -5,6 +5,7 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
+import {MODULOS} from './lib/codigo-do-jogo.mjs';
 
 const root = process.cwd();
 const option = name => process.argv.find(x => x.startsWith(name + '='))?.slice(name.length + 1);
@@ -47,7 +48,10 @@ const gameFile = path.resolve(option('--game-module') || path.join(root, 'public
 const glbFile = path.resolve(option('--glb-module') || path.join(root, 'public/js/glbchars.js'));
 const {Game} = await import(pathToFileURL(gameFile));
 const G = await import(pathToFileURL(glbFile));
-const sourceHashes = Object.fromEntries([gameFile, glbFile].map(f => [f, hash(read(f))]));
+// O tiro mora no game.js e o corpo em corpo-3p.js: o recibo guarda todo módulo que o Game junta.
+const doJogo = MODULOS.map(m => path.join(path.dirname(gameFile), m)).filter(f => fs.existsSync(f));
+const sourceHashes = Object.fromEntries([...new Set([gameFile, ...doJogo, glbFile])].map(f => [f, hash(read(f))]));
+const confere = (le) => { for (const [file, expected] of Object.entries(sourceHashes)) assert.equal(hash(le(file)), expected, `source drift: ${file}`); };
 const rows = [], observations = [];
 const check = (name, pass, observed = {}) => rows.push({name, pass: !!pass, observed});
 const noop = () => {};
@@ -237,7 +241,11 @@ for (const id of ['sertanejo', 'gotinha']) {
     if (spec.name === 'crouch-after') check(label + ' crouch retained', frames.slice(60, 100).every(f => /^(crouch|crouchwalk)$/.test(f.clip)));
   }
 }
-for (const [file, expected] of Object.entries(sourceHashes)) assert.equal(hash(fs.readFileSync(file)), expected, 'source drift');
+confere(fs.readFileSync);
+for (const [dono, metodo] of [['game.js', '  _tryShoot('], ['corpo-3p.js', '  _updatePlayerTP(']]) {
+  const troca = file => { const bytes = fs.readFileSync(file); return path.basename(file) === dono ? String(bytes).replace(metodo, `${metodo}/* mudou */`) : bytes; };
+  check(`receipt catches a change in ${dono}`, (() => { try { confere(troca); return false; } catch (erro) { return erro.message.includes(dono); } })());
+}
 const result = {passed: rows.filter(r => r.pass).length, total: rows.length,
   failed: rows.filter(r => !r.pass).map(r => r.name), rows, observations, loadedInputs,
   sourceHashes, texturePolicy: 'white CPU stub', scope: 'no browser/art/fit/full-game/MP approval'};
