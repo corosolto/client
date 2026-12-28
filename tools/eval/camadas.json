@@ -540,7 +540,6 @@
     ],
     "main.js": [
       "import dinâmico (kitHD[0])",
-      "online: apibase.js",
       "online: media-rotation.js"
     ],
     "maps.js": [

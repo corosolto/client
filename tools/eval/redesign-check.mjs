@@ -715,9 +715,9 @@ const mapaReferencia = /const shown = visibleMapIds\(\);/.test(funcMap)
   && /return MAPAS_MENU\.filter\(\(id\) => catsDe\(id\)\.includes\(mapCategory\)\)/.test(main)
   /* a estatística sai do contador REAL (picks_daily via /api/pick), nunca de número local,
      e a tela tem de abrir sem ela: rede caída não pode derrubar a escolha de mapa. */
-  && /fetch(?:ComRetry)?\(apiUrl\('\/api\/map-plays'\)\)/.test(main)   // com retry no cold start (06/09), a mesma rota
+  && /host\.mapas\.partidasPorMapa\(\)/.test(main) && /fetch(?:ComRetry)?\(apiUrl\('\/api\/map-plays'\)\)/.test(main)   // com retry no cold start (06/09), a mesma rota
   && /let mapPlays = \{\};/.test(main)
-  && /\.catch\(\(\) => \{ \/\* sem banco\/rede/.test(main)
+  && /mapPlays = partidas;[\s\S]{0,120}\n  \.catch\(\(\) => \{/.test(main)
 
   /* zero partidas é AUSÊNCIA de medida, não medida de zero: o crachá some em vez de mentir */
   && /plays\.hidden = !n;/.test(funcMap)

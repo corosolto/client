@@ -23,7 +23,6 @@ import { preloadCharacterAssets, preloadCosmeticAssets, getGloveHandle, buildCha
 import { preloadFPArms } from './fparms.js';
 import { preloadMapProps, mapPropIds } from './mapprops.js';
 import { preloadMapAmbientLife } from './ambientlife.js';   // fauna do mapa (MAPS[id].ambience)
-import { apiUrl, fetchComRetry } from './apibase.js';   // rotas /api de banco moram no backend (docs/APIS.md)
 import { MAPS, DEFAULT_MAP, ehMapaJavaporcos, resolveMapId, mapaDaSessao, mapasDoMenu, MAPAS_PARADOS, comMapaCarregado, defineSeedHavan } from './maps.js';
 import { PALETA } from './paleta.js';
 import { FACTIONS, faction as factionDefinition } from './factions.js';
@@ -2708,14 +2707,13 @@ function autoresDeComunidade() {
    e quando chega redesenha. Nada aqui pode depender do número existir. */
 let mapPlays = {};
 const playsDe = (id) => mapPlays[id] || 0;
-void window.__CS_LANG_READY__.then(() => fetchComRetry(apiUrl('/api/map-plays'))
-  .then((r) => (r.ok ? r.json() : null))
-  .then((j) => {
-    if (!j || !j.plays || typeof j.plays !== 'object') return;
-    mapPlays = j.plays;
+void window.__CS_LANG_READY__.then(() => host.mapas.partidasPorMapa())
+  .then((partidas) => {
+    if (!partidas || typeof partidas !== 'object') return;
+    mapPlays = partidas;
     if (!$('map-screen')?.classList.contains('hidden')) renderMapScreen();
   })
-  .catch(() => { /* sem banco/rede: a tela fica sem a estatística, e é só isso */ }));
+  .catch(() => { /* a tela fica sem a estatística, e é só isso */ });
 function visibleMapIds() {
   /* TODOS = o acervo inteiro, ordenado do mais jogado pro menos (empate: ordem do catálogo,
      que é estável — `sort` sem desempate deixava a lista dançar entre renders).

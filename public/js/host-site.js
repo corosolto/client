@@ -4,6 +4,7 @@ import { medicao } from './host-medicao.js';
 import { ranking } from './host-ranking.js';
 import { conta, social } from './host-conta.js';
 import { loja, passe } from './host-loja.js';
+import { apiUrl, fetchComRetry } from './apibase.js';
 
 /* Telas do menu Treta Pop: loja, perfil, resenha e as partes do lobby. Baixam só quando a interface sobe. */
 const TELAS = {
@@ -49,4 +50,12 @@ export const telas = {
   },
 };
 
-usarHost({ nome: 'site', medicao, ranking, conta, social, loja, passe, telas });
+/* Quantas partidas cada mapa teve, do contador que as escolhas alimentam. */
+export const mapas = {
+  async partidasPorMapa() {
+    const r = await fetchComRetry(apiUrl('/api/map-plays'));
+    return (r.ok ? await r.json() : null)?.plays || null;
+  },
+};
+
+usarHost({ nome: 'site', medicao, ranking, conta, social, loja, passe, mapas, telas });

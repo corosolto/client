@@ -87,6 +87,9 @@ export const HOST_VAZIO = Object.freeze({
     travado(personagem) { return Boolean(personagem?.passe); },
     nivel(personagem) { return personagem?.passe?.level || null; },
   }),
+  mapas: secao({
+    partidasPorMapa() { return null; },
+  }),
   /* Telas que só existem com a plataforma, na forma { nome: ligar }. */
   telas: secao({
     async doMenu() { return {}; },
