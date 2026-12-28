@@ -73,7 +73,7 @@ E as regras de partida que mais mudam de lugar, todas lidas das constantes de
 | Regeneração de vida | **DESLIGADA — `?regen=1` religa** | `REGEN` |
 | Ranking / páginas `/u/` | **DESLIGADOS — é uma flag, volta numa linha** | `RANKING_ON` em `src/lib/site.ts` |
 
-> Bloco gerado por `node tools/gen-docs.mjs`. Fonte: `constantes de public/js/game.js · RANKING_ON de src/lib/site.ts`
+> Bloco gerado por `node tools/gen-docs.mjs`. Fonte: `constantes de public/js/game.js e escolhas-da-partida.js · RANKING_ON de src/lib/site.ts`
 
 {/* END:GERADO:regras */}
 

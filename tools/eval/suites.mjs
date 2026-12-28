@@ -61,6 +61,7 @@ eval:ci-sem-dono
 eval:mutantes-do-diff
 eval:lotes-do-diff
 eval:camadas
+eval:boot-sem-partida
 eval:partida-contra:prova
 eval:hud-partida
 eval:eventos-partida
