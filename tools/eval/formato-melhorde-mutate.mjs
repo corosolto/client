@@ -2,7 +2,7 @@
 // executada (cópias em artifacts/, imports relativos resolvidos pra file://) — nada do
 // checkout é sobrescrito. Esperado: todo mutante KILLED com as falhas previstas.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
-import { resolve, dirname } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 
@@ -19,7 +19,7 @@ const absoluto = (body, base) => body.replace(/from '(\.\/[^']+)'/g,
 const roda = (gameBody, netBody) => {
   const gf = resolve(`${OUT}/game-${Math.random().toString(36).slice(2, 8)}.mjs`);
   const nf = resolve(`${OUT}/netgame-${Math.random().toString(36).slice(2, 8)}.mjs`);
-  const tf = gf.replace('/game-', '/tela-');
+  const tf = join(dirname(gf), basename(gf).replace('game-', 'tela-'));
   const real = pathToFileURL(resolve(SRC)).href;
   const tela = absoluto(telaSource, TELA);
   if (tela.split(real).length !== 2) throw new Error('a partida na tela tem de importar o game.js uma vez');
