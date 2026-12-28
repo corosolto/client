@@ -49,7 +49,15 @@ export function lancador(muda = (t) => t, lobby = (t) => t) {
   const pedidos = [], nascidas = [], telas = [], modais = [], sockets = [], avisos = [], prontos = [];
   const importa = (arquivo) => new Promise((ok, falha) => { pedidos.push({ arquivo, ok, falha }); });
   const nada = () => {};
-  const painel = { hidden: false, classes: new Set(), classList: { contains: (c) => painel.classes.has(c) } };
+  // o painel avisa quem observa a classe dele, uma vez por leva, como o navegador
+  const vigias = [];
+  let avisando = false;
+  const avisa = () => { if (avisando) return; avisando = true; queueMicrotask(() => { avisando = false; vigias.forEach((v) => v()); }); };
+  const painel = { hidden: false, classes: new Set(), dataset: {}, classList: {
+    contains: (c) => painel.classes.has(c),
+    add: (c) => { painel.classes.add(c); avisa(); }, remove: (c) => { painel.classes.delete(c); avisa(); },
+  } };
+  const ouvintes = {}, trava = {};
   const ctx = vm.createContext({
     importa, console: { log: nada, warn: nada, error: nada }, AbortController, URLSearchParams, setTimeout, clearInterval,
     game: null, cenario: null, currentMap: 'praca_poderes', matchMode: 'rounds', mpSessao: null, telemetryGameContext: {},
@@ -60,19 +68,22 @@ export function lancador(muda = (t) => t, lobby = (t) => t) {
     $: () => ({ value: '' }), TOUCH: false, matchRoster: null, matchWeapons: null, economia: false,
     recordMatchStats: nada, trainingEnabled: () => false, sendTrainingFrames: nada, location: { search: '' },
     hideLoading: () => telas.push('sem carregamento'), clearTelemetryGameContext: nada, mpEncerrarSessao: nada,
-    show: (id) => { telas.push(id); painel.classes[id === 'mp-panel' ? 'delete' : 'add']('hidden'); },
-    document: { pointerLockElement: null, fullscreenElement: null, getElementById: () => painel },
+    show: (id) => { telas.push(id); painel.classList[id === 'mp-panel' ? 'remove' : 'add']('hidden'); },
+    document: { pointerLockElement: null, fullscreenElement: null, getElementById: () => painel, querySelector: () => null, addEventListener: (tipo, f) => { ouvintes[tipo] = f; } },
+    MutationObserver: class { constructor(f) { this.f = f; } observe() { vigias.push(this.f); } },
+    HUB_ENABLED: true, NOS: [], mpNos: [], sondarNos: async () => [{ nome: 'Teste', ping: 1, online: true, url: 'wss://teste/ws' }], ordenarNos: (nos) => nos, tpMp: nada,
+    mpMontarFormulario: nada, mpDesenharNos: nada, mpSelecionarNo: (no) => { ctx.mpNoAtual = no; ctx.mpEstado('on'); }, mpEstado: (s) => { painel.dataset.s = s; },
     __gameLaunch: { begin: nada, ready: nada, fail: (erro) => modais.push(erro.message) },
     // o que o lobby usa em volta da entrada
     CHARACTERS: [{ id: 'a', team: 'E' }], contagem: { entrouNoMp: nada }, mpTimerLista: 0, tr: (t) => t, frase: (t) => t,
-    mpNoAtual: { nome: 'Teste', ping: 1, online: true, url: 'wss://teste/ws' }, mpErro: (texto, denovo) => avisos.push({ texto, denovo }), mpEstado: nada, mpEl: () => painel,
-    obterMpTicket: async () => 'ticket', montarChatSala: () => null, noServeMapaParado: () => false, sendTelemetry: nada, sendMatchEvent: nada,
+    mpNoAtual: { nome: 'Teste', ping: 1, online: true, url: 'wss://teste/ws' }, mpErro: (texto, denovo) => avisos.push({ texto, denovo }), mpEl: () => painel,
+    obterMpTicket: async () => { await trava.ticket; return 'ticket'; }, montarChatSala: () => null, noServeMapaParado: () => false, sendTelemetry: nada, sendMatchEvent: nada,
     mpGuardarEscolhaSp: nada, mpDevolverEscolhaSp: nada, mpPararContagemProximo: nada, mpFecharBarraSpec: nada, mpLimparIdentidade: nada,
     mpAtualizarBarraSpec: nada, mpMostrarIdentidade: nada, mpPedirPersonagemPreferido: nada, transitionSlot: nada, mpPreCarregarProximo: nada,
-    abrirMultiplayer: async () => {}, insistirNaReconexao: async ({ entrar }) => { await entrar(); return 'na-sala'; },
+    insistirNaReconexao: async ({ entrar }) => { await entrar(); return 'na-sala'; },
     NetClient: class {
-      constructor() { this.meta = { roster: [], roundsMax: 5 }; this.yourEnt = 1; sockets.push(this); }
-      async connect() { return { map: 'praca_poderes', partida: 1, yourTeam: 'E', yourEnt: 1, faccaoE: 'E', faccaoB: 'B', roster: [] }; }
+      constructor(_url, opcoes) { this.sala = opcoes.room; this.meta = { roster: [], roundsMax: 5 }; this.yourEnt = 1; sockets.push(this); }
+      async connect() { await trava.conexao; return { map: 'praca_poderes', partida: 1, yourTeam: 'E', yourEnt: 1, faccaoE: 'E', faccaoB: 'B', roster: [] }; }
       avisarPronto(partida) { prontos.push(partida); }
       close() { this.fechado = true; }
     },
@@ -86,16 +97,20 @@ export function lancador(muda = (t) => t, lobby = (t) => t) {
     trecho(fonte, 'async function startGame(', 'async function _startGame('),
     `${lancamento}\n  const sessao = online ? mpSessao : null;\n${nascimento}\n}`,
     trecho(fonte, 'function quitToMenu() {', '\n}\n', true),
-    'let mpConectando = false, mpReconectando = false;',
+    'let mpReconectando = false;',
+    trecho(sala, 'let mpConectando = false;', '\nlet mpNos = [];'),
+    trecho(sala, "  const painel = mpEl('mp-panel');", '\n}\n'),
+    trecho(sala, 'async function abrirMultiplayer() {', '\n}\n', true),
+    trecho(sala, "document.addEventListener('cs-treta-multiplayer'", '\n});\n', true),
     trecho(sala, 'async function mpEntrar(', '/* PRÓXIMO MAPA NO PLACAR'),
     trecho(sala, 'async function mpMontarPartida(', '\n}\n', true),
     trecho(sala, 'function mpDesconectou() {', '/* Barra do espectador'),
     trecho(sala, 'function mpEncerrarSessao() {', '\n}\n', true),
-    'Object.assign(window, { startGame, quitToMenu, adiantaPartida, mpEntrar });',
+    'Object.assign(window, { startGame, quitToMenu, adiantaPartida, mpEntrar, abrirMultiplayer });',
   ].join('\n').replaceAll("import('./", "importa('./"), ctx);
   class Game { constructor(o) { this.mapa = o.mapId; this.online = !!o.net; this.recebeu = o; nascidas.push(o.mapId); } dispose() {} }
   const valor = { Game, montaHud: () => 'hud', makeNetcode: () => 'rede' };
   const chega = () => pedidos.splice(0).forEach((p) => p.ok({ [CONTEUDO[p.arquivo]]: valor[CONTEUDO[p.arquivo]] }));
   const cai = () => pedidos.splice(0).forEach((p) => p.falha(new TypeError('Failed to fetch dynamically imported module')));
-  return { ctx, pedidos, nascidas, telas, modais, sockets, avisos, prontos, valor, chega, cai };
+  return { ctx, pedidos, nascidas, telas, modais, sockets, avisos, prontos, painel, ouvintes, trava, valor, chega, cai };
 }
