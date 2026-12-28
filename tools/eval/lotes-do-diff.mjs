@@ -21,7 +21,7 @@ import { appendFileSync, readFileSync, realpathSync, writeFileSync } from 'node:
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { leitor } from './mutantes-do-diff.mjs';
-import { LOTES, lerWorkflows, passosSemDono, quantosLotes } from './ci-sem-dono.mjs';
+import { LOTES, passosSemDono, quantosLotes } from './ci-sem-dono.mjs';
 
 export const CI = '.github/workflows/ci.yml';
 /* Muda o ambiente ou a máquina de medir de todos os passos. */
@@ -52,6 +52,7 @@ const PERCORRE_MAPAS = /\bMAP_IDS\b|\bMAPS\b(?!\s*\[\s*['"`])/;
 const INVARIANTES = 'tools/eval/invariants.mjs';
 const cita1 = (t, palavra) => new RegExp(`\\b${palavra}\\b`).test(t);
 const semPrefixo = (p) => p.replace(/^(?:\.{1,2}\/)+/, '').replace(/^\//, '');
+const semLinhaDeComentario = (t) => t.split('\n').filter((l) => !/^\s*(?:#|$)/.test(l)).join('\n');
 const semComentario = (t) => t.replace(/^[ \t]*\/\*[\s\S]*?\*\//gm, '').replace(/^[ \t]*\/\/.*$/gm, '');
 
 /* Nomes e pastas que um texto cita. `join(RAIZ, 'public', 'js')` e `public\/js` valem como `public/js`. */
@@ -76,11 +77,14 @@ export function citacoes(texto) {
   return { nomes, pastas };
 }
 
-/* `npm run x` vira o comando de x, até o fim. */
+/* O que `npm run x` executa: prex, x e postx. */
+const doNpm = (scripts, nome) => [`pre${nome}`, nome, `post${nome}`].map((n) => scripts[n]).filter(Boolean).join(' ; ');
+const NA_INSTALACAO = /^(?:pre|post)?(?:install|prepare)$|^prepublish$/;
+/* `npm run x` vira o comando de x, até o fim; `npm ci`, os scripts que a instalação dispara. */
 const expansor = (scripts) => {
-  const expande = (comando, vistos = new Set()) => comando.replace(/npm (?:run|test)(?:\s+-s|\s+--silent)?\s+([\w:.-]+)/g, (tudo, nome) => {
-    if (vistos.has(nome) || !scripts[nome]) return tudo;
-    return `${tudo} ; ${expande(scripts[nome], new Set([...vistos, nome]))}`;
+  const expande = (comando, vistos = new Set()) => comando.replace(/npm (?:(?:run(?:-script)?|test)\s+(?:--?[\w-]+\s+)*([\w:.-]+)|ci\b)/g, (tudo, nome) => {
+    const dentro = nome ? doNpm(scripts, nome) : Object.keys(scripts).filter((n) => NA_INSTALACAO.test(n)).map((n) => scripts[n]).join(' ; ');
+    return !dentro || vistos.has(nome) ? tudo : `${tudo} ; ${expande(dentro, new Set([...vistos, nome]))}`;
   });
   return expande;
 };
@@ -248,23 +252,28 @@ export function criaMapa({ le = leitor(), scripts, familias = {}, rastreados = [
   return { fecho, motivo, mapas, doMapa, texto, citaDe };
 }
 
+const NOME = /^(?:        )?name: (.*)$/m;
+const jobsDoCi = (ci) => [...(ci.split(/^jobs:\n/m)[1] ?? '').matchAll(/^  ([\w-]+):\n([\s\S]*?)(?=^  [\w-]+:\n|(?![\s\S]))/gm)].map(([, job, corpo]) => {
+  const [cabeca, ...blocos] = corpo.split(/^      - /m), lote = !FORA_DOS_LOTES.has(job) && /^    needs: setup$/m.test(corpo);
+  return { job, corpo, cabeca, passos: blocos.map((bloco) => {
+    const run = /^(?:        )?run: \|\n((?:          .*\n|\s*\n)+)/m.exec(bloco)?.[1] ?? /^(?:        )?run: (.*)$/m.exec(bloco)?.[1];
+    return { bloco, run, passo: NOME.exec(bloco)?.[1] ?? '', escolhivel: lote && !!run && !/ci-sem-dono\.mjs --lote/.test(run) };
+  }) };
+});
+
 /* Os passos de cada lote do ci.yml. Um passo do runner vale por cada régua que ele chama. */
 export function unidadesDoCi({ ci, scripts }) {
-  const secao = ci.split(/^jobs:\n/m)[1] ?? '';
   const saida = [];
-  for (const [, job, corpo] of secao.matchAll(/^  ([\w-]+):\n([\s\S]*?)(?=^  [\w-]+:\n|(?![\s\S]))/gm)) {
-    if (FORA_DOS_LOTES.has(job) || !/^    needs: setup$/m.test(corpo)) continue;
-    for (const bloco of corpo.split(/^      - /m).slice(1)) {
-      const passo = /^(?:        )?name: (.*)$/m.exec(bloco)?.[1] ?? '';
-      const run = /^(?:        )?run: \|\n((?:          .*\n|\s*\n)+)/m.exec(bloco)?.[1] ?? /^(?:        )?run: (.*)$/m.exec(bloco)?.[1];
-      if (!run || /ci-sem-dono\.mjs --lote/.test(run)) continue;
+  for (const { job, corpo, passos } of jobsDoCi(ci)) {
+    for (const { bloco, run, passo, escolhivel } of passos) {
+      if (!escolhivel) continue;
       // Quem só publica a saída de uma família (`$SAIDA`) vale por ela.
       const pasta = /^ +SAIDA: \$\{\{ runner\.temp \}\}\/([\w-]+)\//m.exec(bloco)?.[1];
       const familia = /INVARIANTES_FAMILIA: ([\w-]+)/.exec(pasta ? corpo.split(/^      - /m).find((b) => b.includes(`INVARIANTES_SAIDAS: \${{ runner.temp }}/${pasta}\n`)) ?? '' : bloco)?.[1];
       const runner = /^node tools\/eval\/runner\.mjs ([^\n]*)$/.exec(run.trim());
-      const base = { job, passo, bloco: bloco.replace(/^\s*#.*$/gm, '').trimEnd() };
+      const base = { job, passo, chave: /passos_fora, '\[(.*?)\]'\)/.exec(bloco)?.[1] ?? passo, bloco: semLinhaDeComentario(bloco) };
       if (runner && !runner[1].includes('--suite')) {
-        for (const nome of runner[1].split(/\s+/).filter((p) => !p.startsWith('--'))) saida.push({ ...base, nome, regua: true, comando: scripts[nome] ?? '' });
+        for (const nome of runner[1].split(/\s+/).filter((p) => !p.startsWith('--'))) saida.push({ ...base, nome, regua: true, comando: doNpm(scripts, nome) });
       } else saida.push({ ...base, nome: passo, comando: run, ...(familia && { familia }) });
     }
   }
@@ -279,10 +288,18 @@ export function familiasDasInvariantes(plano) {
 }
 
 const semDonoDe = ({ ci, scripts, suites, workflows, excecoes }) => passosSemDono({ suites, scripts, workflows: { ...workflows, 'ci.yml': ci }, excecoes })
-  .map((nome) => ({ job: SEM_DONO, passo: 'Passos sem job próprio', nome, regua: true, comando: scripts[nome] ?? '', bloco: '' }));
+  .map((nome) => ({ job: SEM_DONO, passo: 'Passos sem job próprio', nome, regua: true, comando: doNpm(scripts, nome), bloco: '' }));
 export const unidades = (lado) => [...unidadesDoCi(lado), ...semDonoDe(lado)];
 const chaveDe = (u) => `${u.job}|${u.passo}|${u.nome}`;
-const semPassos = (ci) => ci.split('\n').filter((l) => !/^\s*(?:#|$)/.test(l)).join('\n').replace(/^      - [\s\S]*?(?=^ {0,5}\S|(?![\s\S]))/gm, '');
+/* O que não é passo escolhível (gatilho, job, setup, `uses:`), com os comandos do npm abertos: mudou, roda tudo. */
+const restoDoCi = ({ ci, scripts }) => expansor(scripts)(semLinhaDeComentario([ci.split(/^jobs:\n/m)[0],
+  ...jobsDoCi(ci).flatMap(({ job, cabeca, passos }) => [job, cabeca, ...passos.filter((p) => !p.escolhivel).map((p) => p.bloco)])].join('\n')));
+/* Lotes em que um passo saiu ou trocou de lugar: o seguinte pode depender do que ele deixava pronto. */
+const lotesMexidos = (antes, depois) => jobsDoCi(depois).filter(({ job, passos }) => {
+  const nomes = (lista = []) => lista.map((p) => p.passo || p.bloco.split('\n')[0]);
+  const novos = nomes(passos), velhos = nomes(jobsDoCi(antes).find((j) => j.job === job)?.passos);
+  return velhos.join('\n') !== novos.filter((n) => velhos.includes(n)).join('\n');
+}).map(({ job }) => job);
 
 /* `antes` e `depois`: { ci, scripts, pacote, suites, workflows, excecoes }. Devolve { completo, motivo, dentro, fora, lotes }. */
 export function selecionar({ arquivos, antes, depois, mapa }) {
@@ -296,15 +313,16 @@ export function selecionar({ arquivos, antes, depois, mapa }) {
   if (!arquivos.length) return tudo('lista de arquivos vazia');
   const comum = arquivos.find((a) => TODAS.some((re) => re.test(a)));
   if (comum) return tudo(`${comum} muda o ambiente ou a máquina de medir de todos os passos`);
-  if (semPassos(antes.ci) !== semPassos(depois.ci)) return tudo(`${CI} mudou fora dos passos`);
+  if (restoDoCi(antes) !== restoDoCi(depois)) return tudo(`${CI} mudou fora dos passos escolhíveis`);
   const porque = new Map(), marca = (u, motivo) => { if (!porque.has(chaveDe(u))) porque.set(chaveDe(u), motivo); };
   for (const campo of new Set([...Object.keys(antes.pacote), ...Object.keys(depois.pacote)])) {
     if (campo !== 'scripts' && JSON.stringify(antes.pacote[campo]) !== JSON.stringify(depois.pacote[campo])) return tudo(`package.json: o campo ${campo} mudou`);
   }
-  const velhas = new Map(unidades(antes).map((u) => [chaveDe(u), u])), expandeAntes = expansor(antes.scripts), expandeDepois = expansor(depois.scripts);
+  const velhas = new Map(unidades(antes).map((u) => [chaveDe(u), u])), expandeAntes = expansor(antes.scripts), expandeDepois = expansor(depois.scripts), mexidos = lotesMexidos(antes.ci, depois.ci);
   for (const u of todas) {
     const velha = velhas.get(chaveDe(u));
     if (!velha || velha.bloco !== u.bloco || expandeAntes(velha.comando) !== expandeDepois(u.comando)) marca(u, 'passo novo ou com a definição mudada');
+    else if (mexidos.includes(u.job)) marca(u, 'outro passo do lote saiu ou trocou de lugar');
     else if (mapa.fecho(u).tudo) marca(u, 'mede o repositório inteiro ou o próprio diff');
   }
   for (const arquivo of arquivos) {
@@ -331,16 +349,24 @@ export const paraOsLotes = (r) => ({ completo: r.completo, motivo: r.motivo, for
 
 export function saidasDoGitHub(r) {
   const cerca = (nomes) => nomes.map((n) => `[${n}]`).join('');
-  const passosVivos = new Set(r.dentro.map((u) => `${u.job}|${u.passo}`));
+  // Passo que usa a chave de outro acende essa chave: apagada, o `if:` pularia os dois.
+  const passosVivos = new Set(r.dentro.flatMap((u) => [`${u.job}|${u.passo}`, `${u.job}|${u.chave}`]));
   const n = r.completo ? LOTES : quantosLotes(r.dentro.filter((u) => u.job === SEM_DONO).map((u) => u.nome));
   return `sem_dono=${JSON.stringify(Array.from({ length: n }, (_, i) => i + 1))}\nlotes_fora=${cerca(r.pulados)}\npassos_fora=${cerca([...new Set(r.fora.filter((u) => !passosVivos.has(`${u.job}|${u.passo}`)).map((u) => u.passo))])}\n`;
 }
 
 /* Um lado do diff. As suítes da base entram por data:, porque o módulo da árvore já é o do PR. */
-export async function lado(le) {
+export async function lado(le, fluxos) {
   const pacote = JSON.parse(le('package.json')), suites = le('tools/eval/suites.mjs');
   const { SUITES } = await import(`data:text/javascript;base64,${Buffer.from(suites).toString('base64')}`);
-  return { ci: le(CI), pacote, scripts: pacote.scripts, suites: SUITES, excecoes: JSON.parse(le('tools/eval/ci-sem-dono.json')) };
+  return { ci: le(CI), pacote, scripts: pacote.scripts, suites: SUITES, excecoes: JSON.parse(le('tools/eval/ci-sem-dono.json')),
+    workflows: Object.fromEntries(fluxos.filter((nome) => nome.endsWith('.yml')).map((nome) => [nome, le(`.github/workflows/${nome}`)])) };
+}
+
+/* Cada árvore com os workflows dela: a régua que perdeu o dono neste PR só aparece como nova se a base for lida na base. */
+export async function lados({ base, git, le }) {
+  const fluxos = (ref) => git('ls-tree', '-z', '--name-only', `${ref}:.github/workflows`).split('\0').filter(Boolean);
+  return { antes: await lado((a) => git('show', `${base}:${a}`), fluxos(base)), depois: await lado(le, fluxos('HEAD')) };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
@@ -351,8 +377,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.ar
   const lista = (texto) => texto.split('\0').filter(Boolean);
   const arquivos = lista(git('diff', '--no-renames', '--name-only', '-z', base, 'HEAD'));
   const plano = JSON.parse(execFileSync(process.execPath, [INVARIANTES, '--plano-json'], { encoding: 'utf8' }));
-  const le = leitor(), workflows = lerWorkflows(), daBase = (a) => git('show', `${base}:${a}`);
-  const depois = { ...await lado(le), workflows }, antes = { ...await lado(daBase), workflows };
+  const le = leitor(), { antes, depois } = await lados({ base, git, le });
   const mapa = criaMapa({ le, scripts: depois.scripts, familias: familiasDasInvariantes(plano), rastreados: lista(git('ls-files', '-z')) });
   const r = selecionar({ arquivos, antes, depois, mapa });
   console.log(relatorio(r));

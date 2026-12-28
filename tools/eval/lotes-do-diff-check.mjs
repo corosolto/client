@@ -7,11 +7,12 @@
    LD1 o mapa acha a dependência por import, citação, pasta, teste em curinga e mapa sob demanda, e
        não arrasta quem não depende.
    LD2 na dúvida roda tudo: arquivo desconhecido, lista vazia, ambiente ou ci.yml fora dos passos;
-       passo novo ou com a definição mudada roda.
+       passo novo, sem dono ou com a definição mudada (com prex, postx e instalação do npm) roda.
    LD3 sem lista ou com lista ilegível o runner e o lote dos sem dono rodam tudo; os lotes calculados
        cobrem todos os passos sem dono que ficaram.
    LD4 no ci.yml a seleção só existe em PR para o staging, todo lote olha a chave com o próprio nome
-       e toda chave de passo é de um passo do mesmo lote que depende de tudo o que ele depende.
+       e toda chave de passo é de um passo do mesmo lote que depende de tudo o que ele depende;
+       mudou a definição de um passo, a chave que ele usa fica acesa.
    LD5 o passo do `setup`, executado aqui, não deixa lista nem chave quando a etiqueta pede tudo ou algo falha.
 
    uso: node tools/eval/lotes-do-diff-check.mjs [--mutante=<nome> | --mutantes] */
@@ -37,7 +38,12 @@ const MUTANTES = {
   'desconhecido-pula': ['LD2', SELECAO, 'if (!conhecido) return', 'if (false) return'],
   'vazia-pula': ['LD2', SELECAO, 'if (!arquivos.length) return', 'if (false) return'],
   'ambiente-pula': ['LD2', SELECAO, 'if (comum) return', 'if (false) return'],
-  'gatilho-pula': ['LD2', SELECAO, 'if (semPassos(antes.ci) !== semPassos(depois.ci)) return', 'if (false) return'],
+  'gatilho-pula': ['LD2', SELECAO, 'if (restoDoCi(antes) !== restoDoCi(depois)) return', 'if (false) return'],
+  'setup-pula': ['LD2', SELECAO, 'passos.filter((p) => !p.escolhivel).map', 'passos.filter(() => false).map'],
+  'sem-pre-e-post': ['LD2', SELECAO, '[`pre${nome}`, nome, `post${nome}`]', '[nome]'],
+  'instalacao-pula': ['LD2', SELECAO, 'filter((n) => NA_INSTALACAO.test(n))', 'filter(() => false)'],
+  'passo-a-menos-pula': ['LD2', SELECAO, 'else if (mexidos.includes(u.job))', 'else if (false)'],
+  'base-com-fluxo-do-pr': ['LD2', SELECAO, "lado((a) => git('show', `${base}:${a}`), fluxos(base))", "lado((a) => (a.includes('/workflows/') && a !== CI ? le(a) : git('show', `${base}:${a}`)), fluxos(base))"],
   'passo-novo-pula': ['LD2', SELECAO, "marca(u, 'passo novo ou com a definição mudada')", 'void 0'],
   'ilegivel-pula': ['LD3', 'fora-do-diff.mjs', "  console.error(`lista de lotes ilegível em ${caminho}; todos os passos rodam`);\n  return new Set();", "  return new Set(['a', 'b']);"],
   'ignora-a-lista': ['LD3', 'runner.mjs', 'lerFora(process.env.LOTES_DO_DIFF)', 'new Set()'],
@@ -47,6 +53,7 @@ const MUTANTES = {
   'chave-de-outro-lote': ['LD4', 'ci.yml', "lotes_fora, '[soundscape]'", "lotes_fora, '[mapas-e-site]'"],
   'chave-sem-passo': ['LD4', 'ci.yml', "passos_fora, '[Câmera, atalhos e HUD com mutantes]'", "passos_fora, '[Câmera, atalhos e HUD]'"],
   'chave-de-quem-ve-menos': ['LD4', 'ci.yml', "passos_fora, '[Câmera, atalhos e HUD com mutantes]'", "passos_fora, '[TRETA$ da partida segue o CS e não toca a carteira do menu]'"],
+  'chave-apaga-o-mudado': ['LD4', SELECAO, '[`${u.job}|${u.passo}`, `${u.job}|${u.chave}`]', '[`${u.job}|${u.passo}`]'],
   'etiqueta-ignorada': ['LD5', 'ci.yml', '! grep -qx ci-completo', 'true || ! grep -qx ci-completo'],
   'falha-calada': ['LD5', 'ci.yml', "|| { rm -f \"$lista\"; echo '::notice::", "|| { echo '::notice::"],
   'chave-antes-da-hora': ['LD5', 'ci.yml', '--gha="$chaves"', '--gha="$GITHUB_OUTPUT"'],
@@ -82,7 +89,7 @@ try {
   const arvore = async () => {
     const rastreados = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8', maxBuffer: 1 << 28 }).split('\0').filter(Boolean);
     const plano = JSON.parse(execFileSync(process.execPath, ['tools/eval/invariants.mjs', '--plano-json'], { encoding: 'utf8' }));
-    const lado = { ...await L.lado(le), ci, workflows };
+    const lado = { ...await L.lado(le, []), ci, workflows };
     return { lado, rastreados, mapa: L.criaMapa({ le, scripts: lado.scripts, familias: L.familiasDasInvariantes(plano), rastreados }), unidades: L.unidades(lado) };
   };
 
@@ -124,8 +131,8 @@ try {
 
   if (mede('LD2')) {
     const texto = { 'tools/eval/a.mjs': "import './b.mjs'", 'tools/eval/b.mjs': '', 'tools/eval/c.mjs': "import './runner.mjs'", 'tools/eval/runner.mjs': '', 'public/js/maps.js': '' };
-    const passos = (a, extra = '') => `on:\n  push:\njobs:\n  um:\n    needs: setup\n    steps:\n      - name: A\n        run: ${a}\n      - name: C\n        run: npm run eval:c\n${extra}`;
-    const lado = (fluxo, resto = {}) => ({ ci: fluxo, scripts: { 'eval:c': 'node tools/eval/c.mjs' }, pacote: { name: 'x', scripts: {}, ...resto }, suites: { fast: [], deploy: [] }, workflows: {}, excecoes: { gpu: {}, navegador: {}, partes: {}, divida: {} } });
+    const passos = (a, extra = '') => `on:\n  push:\njobs:\n  um:\n    needs: setup\n    steps:\n      - name: A\n        run: ${a}\n      - name: C\n        run: npm run eval:c\n${extra}  setup:\n    steps:\n      - run: npm ci\n      - run: npm run build\n`;
+    const lado = (fluxo, resto = {}, scripts = {}) => ({ ci: fluxo, scripts: { 'eval:c': 'node tools/eval/c.mjs', build: 'node b.mjs', ...scripts }, pacote: { name: 'x', scripts: {}, ...resto }, suites: { fast: [], deploy: [] }, workflows: {}, excecoes: { gpu: {}, navegador: {}, partes: {}, divida: {} } });
     const base = lado(passos('node tools/eval/a.mjs'));
     const roda = (arquivos, depois = base) => {
       const r = L.selecionar({ arquivos, antes: base, depois, mapa: L.criaMapa({ le: (a) => texto[a] ?? null, scripts: depois.scripts, rastreados: Object.keys(texto) }) });
@@ -142,7 +149,28 @@ try {
       ['campo do package.json fora de scripts', roda(['package.json'], lado(base.ci, { type: 'module' })), 'tudo'],
       ['comando de um passo', roda([L.CI], lado(passos('node tools/eval/a.mjs --mais'))), 'A'],
       ['passo novo', roda([L.CI], lado(passos('node tools/eval/a.mjs', '      - name: N\n        run: node tools/eval/c.mjs --novo\n'))), 'N'],
+      ['preeval:c que nasceu', roda(['package.json'], lado(base.ci, {}, { 'preeval:c': 'exit 1' })), 'C'],
+      ['posteval:c que nasceu', roda(['package.json'], lado(base.ci, {}, { 'posteval:c': 'exit 1' })), 'C'],
+      ['script que nenhum passo chama', roda(['package.json'], lado(base.ci, {}, { solto: 'exit 1' })), 'nada'],
+      ['script do build, que o setup roda', roda(['package.json'], lado(base.ci, {}, { build: 'exit 1' })), 'tudo'],
+      ['postinstall, que o `npm ci` roda', roda(['package.json'], lado(base.ci, {}, { postinstall: 'exit 1' })), 'tudo'],
+      ['passo do setup', roda([L.CI], lado(base.ci.replace('- run: npm ci', '- run: npm ci --force'))), 'tudo'],
+      ['passo que saiu do lote', roda([L.CI], lado(base.ci.replace('      - name: A\n        run: node tools/eval/a.mjs\n', ''))), 'C'],
+      ['passos trocados de lugar', roda([L.CI], lado(base.ci.replace(/( {6}- name: A\n.*\n)( {6}- name: C\n.*\n)/, '$2$1'))), 'C+A'],
     ]) cobra('LD2', feito === esperado, `${caso}: roda ${feito}${feito === esperado ? '' : `, devia rodar ${esperado}`}`);
+  }
+
+  if (mede('LD2')) {
+    // Só o portao.yml muda: ele deixa de rodar o eval:z, que passa a não ter dono.
+    const fluxo = (comando) => `on:\n  pull_request:\njobs:\n  p:\n    steps:\n      - run: ${comando}\n`;
+    const daqui = { [L.CI]: 'on:\n  push:\njobs:\n  um:\n    needs: setup\n    steps:\n      - name: C\n        run: node tools/eval/c.mjs\n', 'package.json': '{"scripts":{"eval:z":"node tools/eval/z.mjs"}}',
+      'tools/eval/suites.mjs': "export const SUITES = { fast: ['eval:z'], deploy: [] };", 'tools/eval/ci-sem-dono.json': '{"gpu":{},"navegador":{},"partes":{},"divida":{}}',
+      'tools/eval/c.mjs': "readFileSync('.github/workflows/portao.yml')", 'tools/eval/z.mjs': '', '.github/workflows/portao.yml': fluxo('echo nada') };
+    const git = (comando, ...args) => (comando === 'ls-tree' ? 'ci.yml\0portao.yml\0' : args[0] === 'base:.github/workflows/portao.yml' ? fluxo('npm run eval:z') : daqui[args[0].slice(5)]);
+    const leDaqui = (a) => daqui[a] ?? null, { antes, depois } = await L.lados({ base: 'base', git, le: leDaqui });
+    const r = L.selecionar({ arquivos: ['.github/workflows/portao.yml'], antes, depois, mapa: L.criaMapa({ le: leDaqui, scripts: depois.scripts, rastreados: Object.keys(daqui) }) });
+    const feito = r.completo ? 'tudo' : r.dentro.map((u) => u.nome).join('+');
+    cobra('LD2', feito === 'C+eval:z', `régua que outro workflow deixou de rodar entra no lote dos sem dono: roda ${feito}`);
   }
 
   if (mede('LD3')) {
@@ -181,17 +209,24 @@ try {
     const lotes = jobs.filter(({ corpo }) => /^    needs: setup$/m.test(corpo) && !/^    if:.*github\.event_name == 'push'/m.test(corpo));
     const semChave = lotes.filter(({ job, corpo }) => !corpo.includes(`    if: \${{ !cancelled() && !contains(needs.setup.outputs.lotes_fora, '[${job}]') }}\n`)).map(({ job }) => job);
     cobra('LD4', lotes.length > 10 && !semChave.length, `os ${lotes.length} lotes olham a chave com o próprio nome${semChave.length ? `; errado em ${semChave.join(', ')}` : ''}`);
-    const { mapa, rastreados, unidades } = await arvore(), errados = [];
+    const { lado, mapa, rastreados, unidades } = await arvore(), errados = [];
+    const apagadas = [];
     let chaves = 0;
     for (const { job, corpo } of lotes) for (const bloco of corpo.split(/^      - /m).slice(1)) {
       const chave = /passos_fora, '\[(.*?)\]'\)/.exec(bloco)?.[1], proprio = /^(?:        )?name: (.*)$/m.exec(bloco)?.[1];
       if (!chave) continue;
       chaves += 1;
+      for (const u of unidades.filter((x) => x.job === job && x.passo === proprio)) {
+        const mudado = { ...lado, ci: ci.replace(bloco, () => bloco.replace(/^( +run: )(?:\|\n +)?/m, (inicio) => `${inicio}exit 1; `)) };
+        const r = L.selecionar({ arquivos: [L.CI], antes: lado, depois: mudado, mapa });
+        if (r.completo || !r.dentro.some((x) => x.passo === u.passo) || /^passos_fora=(.*)$/m.exec(L.saidasDoGitHub(r))[1].includes(`[${chave}]`)) apagadas.push(proprio);
+      }
       const donos = unidades.filter((u) => u.passo === chave), este = unidades.filter((u) => u.job === job && u.passo === proprio);
       if (!donos.length || donos.some((u) => u.job !== job)) errados.push(`"${proprio}" usa a chave "${chave}", que não é de um passo só do lote ${job}`);
       else if (chave !== proprio && este.some((u) => rastreados.some((a) => mapa.motivo(u, a) && !donos.some((d) => mapa.motivo(d, a))))) errados.push(`"${proprio}" depende de arquivo que "${chave}" não vê`);
     }
     cobra('LD4', chaves > 0 && !errados.length, `${chaves} passos caros com chave de um passo que vê tudo o que eles veem${errados.length ? `; ${errados.join('; ')}` : ''}`);
+    cobra('LD4', !apagadas.length, `passo com a definição mudada acende a chave que ele usa${apagadas.length ? `; apagada em ${apagadas.join(', ')}` : ''}`);
     cobra('LD4', /if \[ -f "\$lista" \]; then echo "LOTES_DO_DIFF=\$lista" >> "\$GITHUB_ENV"; fi/.test(readFileSync('.github/actions/setup-ci-environment/action.yml', 'utf8')), 'a lista chega aos lotes');
   }
 
