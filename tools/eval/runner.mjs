@@ -39,7 +39,7 @@ import './lib/node-minimo.mjs';
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { delimiter, dirname, resolve as resolver } from 'node:path';
-import { SUITES, passosDaSuite } from './suites.mjs';
+import { HOOK, SUITES, passosDaSuite } from './suites.mjs';
 import { SAIDA_SKIP, causaNaoMedivel } from './sonda-filho.mjs';
 import { carregarDuracoes, selecionarShard } from './lib/duration-shards.mjs';
 import { lerLista, semMutantes } from './mutantes-do-diff.mjs';
@@ -91,10 +91,10 @@ try {
     else if (!arg.startsWith('--')) passos.push(arg);
   }
   if (jobs === 2) {
-    const core = new Set(SUITES.core);
+    const core = new Set([...SUITES.core, ...Object.keys(HOOK)]);
     const foraDoCore = [...new Set(passos.filter((p) => !core.has(p)))];
     if (foraDoCore.length) {
-      throw new Error(`--jobs=2 aceita somente passos da suite core; fora de core: ${foraDoCore.join(', ')}`);
+      throw new Error(`--jobs=2 aceita somente passos da suite core e do HOOK; fora de core: ${foraDoCore.join(', ')}`);
     }
   }
 } catch (erro) {

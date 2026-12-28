@@ -95,9 +95,18 @@ const AUDIO = tematicos(/^(?:audio:|feet:check|eval:(?:audio|charvoice|menumusic
 const NETWORK = tematicos(/^eval:(?:net|online|apis|geoproxy|edgecache|nosgemeos|transport-stream|mp-|mpRoomOptions|mprecuo|mp-paridade|dautelemetria|telemetria-coorte|clans-sessao|analytics|privacy|backendhints|social-boot-guest|net-flash-disable)/);
 const VM = tematicos(/^eval:(?:vm|meshoptvm|glbpeso|asset-pago-resil|characterkit|character-normal-quality|tp|authored-|normal-only-fit|skin-profile-flow|death-camera|posto-board-support|preview-grip-phase|knife-skin-markings|ads1p|awpscope|tracer3p|boca-cano|weapon-|recoil-contract|firing-cadence|ballistics-falloff)/);
 
-/* Passo de 6 s ou mais fora do core roda só no CI, em paralelo; no hook ele atrasa todo push.
- * Medido no Mac em 23/12/2026. O hook avisa quando um passo local passa do dobro disso. */
-export const LIMITE_LOCAL_S = 6;
+/* O hook de push cabe em 2 min: roda só estes, e o CI roda todos. O número é o tempo em segundos que o
+ * passo não passou em 9 de cada 10 pushes (21 pushes no Mac até 28/12/2026, com a máquina cheia; o eval:mapcontrato, 3). */
+export const ORCAMENTO_HOOK_S = 120;
+export const HOOK = Object.freeze({
+  syntax: 39, 'eval:modgraph': 5, 'eval:camadas': 17, 'eval:mapcontrato': 9, 'docs:check': 2, 'arch:check': 1,
+  'eval:docsautoria': 6, 'eval:mutantes-anunciados': 4, 'eval:fixture': 3, 'anims:merge:check': 3, 'eval:check-sem-escrita': 3,
+  'eval:comentario': 1, 'eval:error-console': 1, 'eval:medianet': 1, 'eval:mutcega': 1,
+  'media:check': 1, 'menuwalls:check': 1, 'anims:check': 1, 'travessao:check': 1, 'eval:autofix': 2, 'eval:deploygate': 1,
+  'eval:portaointeiro': 1, 'eval:wfsecret': 1, 'eval:wflocal': 1, 'eval:wftimeout': 1, 'eval:wfconcurrency': 1, 'eval:wfcheckout': 1,
+});
+
+/* Passo de 6 s ou mais, medido no Mac em 23/12/2026: fica fora da suite `jogo`. */
 export const CAROS = lista(`
 eval:estadosassados eval:studiochar eval:glbpeso eval:assetrev eval:ranking-home-status eval:shaderbudget eval:escadao_hd eval:quebrada_hd eval:kit_apoio
 eval:mapid eval:mapjson eval:navmesh eval:brasilia_hd eval:lisboa_rossio eval:piscina-trim eval:piscina-graffiti-batch eval:pickuparma
@@ -135,19 +144,4 @@ export function passosDaSuite(nome) {
     throw new Error(`suite desconhecida: ${nome || '(vazia)'}; disponíveis: ${Object.keys(SUITES).join(', ')}`);
   }
   return [...SUITES[nome]];
-}
-
-export function unirSuites(nomes) {
-  return [...new Set(nomes.flatMap((nome) => passosDaSuite(nome)))];
-}
-
-export function passosEspecificosMapa(arquivo) {
-  const id = arquivo.match(/public\/js\/map_([a-z0-9_]+)/)?.[1]
-    || arquivo.match(/public\/maps\/([a-z0-9_]+)\.json$/)?.[1]
-    || arquivo.match(/public\/js\/(lajes|sertao|amazonia|escadao|corrego|parque|penitenciaria|velho-oeste|campo|piscina|ferro|upa|skylife|mansao)[^/]*\.js$/)?.[1];
-  if (!id) return [];
-  const conhecidos = new Set([...SUITES.fast, ...SUITES.deploy]);
-  return ['', 'contract', 'structure', 'spatial', 'authored', 'nav', 'spawn-space', 'water', 'integration']
-    .map((sufixo) => `eval:${id}${sufixo ? `-${sufixo}` : ''}`)
-    .filter((passo) => conhecidos.has(passo) && !BROWSER.includes(passo));
 }
