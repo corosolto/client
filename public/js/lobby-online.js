@@ -26,7 +26,7 @@ let app,
   portraitUrl, getToken, nickEl, api, getSessionId, ui, oficina, cenario, quitToMenu, HUB_ENABLED,
   show, mapPreviewPoster, modoEfetivoAtual, settings, $, TOUCH, startGame, sfx, MOBILE_AUTO,
   POINTER_COARSE, abrirTrocaOnline, sendTelemetry, clearTelemetryGameContext, soltarPartida,
-  sendMatchEvent, baixaPartida;
+  sendMatchEvent, descartaJogo, baixaPartida;
 export function ligaLobbyOnline(pagina) {
   ({
     app,
@@ -34,7 +34,7 @@ export function ligaLobbyOnline(pagina) {
     portraitUrl, getToken, nickEl, api, getSessionId, ui, oficina, cenario, quitToMenu,
     HUB_ENABLED, show, mapPreviewPoster, modoEfetivoAtual, settings, $, TOUCH, startGame, sfx,
     MOBILE_AUTO, POINTER_COARSE, abrirTrocaOnline, sendTelemetry, clearTelemetryGameContext,
-    soltarPartida, sendMatchEvent, baixaPartida,
+    soltarPartida, sendMatchEvent, descartaJogo, baixaPartida,
   } = pagina);
   const painel = mpEl('mp-panel');
   if (painel) new MutationObserver(() => { if (painel.classList.contains('hidden')) mpLargarEntrada(); }).observe(painel, { attributeFilter: ['class'] });
@@ -909,7 +909,7 @@ function mpDesconectou() {
   mpDevolverEscolhaSp();
   clearTelemetryGameContext();
   mpFecharBarraSpec();
-  try { if (app.game) app.game.dispose(); } catch { /* já foi */ }
+  try { descartaJogo(); } catch { /* já foi */ }
   soltarPartida();
   try { if (document.pointerLockElement) document.exitPointerLock(); } catch { /* sem lock */ }
   show('mp-panel');
@@ -988,7 +988,7 @@ function mpSair() {
   try { if (app.game) { sendTelemetry(); sendMatchEvent('quit'); } } catch { /* diagnóstico não bloqueia a saída */ }
   mpEncerrarSessao();
   clearTelemetryGameContext();
-  try { if (app.game) app.game.dispose(); } catch { /* já foi */ }
+  try { descartaJogo(); } catch { /* já foi */ }
   soltarPartida();
   try { if (document.pointerLockElement) document.exitPointerLock(); } catch { /* sem lock */ }
   show('main-menu');

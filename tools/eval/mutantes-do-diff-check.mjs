@@ -11,11 +11,11 @@
                   runner, e nenhum passo a herda
                   --roda decide igual para o passo que o job de navegador chama sozinho
      MD3 CI       a lista só nasce em PR para o staging, some se o cálculo falhar e chega aos jobs,
-                  no pr-fast e no job portao-armas
+                  no pr-fast e nos jobs portao-armas e portao-sem-dono
 
    MUTANTES: sem-import, sem-citacao, sem-pasta, carimbo-conta, comando-ignorado (MD1), ilegivel-pula,
    ignora-a-lista, lista-vaza, roda-sem-lista (MD2), lista-na-main, falha-calada, armas-na-main,
-   armas-sem-lista (MD3).
+   armas-sem-lista, sem-dono-na-main, sem-dono-sem-lista (MD3).
    uso: node tools/eval/mutantes-do-diff-check.mjs [--mutante=<nome>|--mutantes] */
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -35,11 +35,14 @@ const MUTANTES = {
   'ilegivel-pula': ['MD2', 'mutantes-do-diff.mjs', '  return null;\n}\n\n/* Um passo só', '  return new Set();\n}\n\n/* Um passo só'],
   'ignora-a-lista': ['MD2', 'runner.mjs', '!comMutantes.has(p) && ', ''],
   'lista-vaza': ['MD2', 'runner.mjs', 'delete process.env.MUTANTES_DO_DIFF;', ''],
-  'roda-sem-lista': ['MD2', 'mutantes-do-diff.mjs', 'lista && !lista.has(passo) ? semMutantes(script) : null', 'null'],
-  'lista-na-main': ['MD3', 'ci.yml', "if: github.event_name == 'pull_request' && github.base_ref == 'staging'", "if: github.event_name == 'pull_request'"],
-  'falha-calada': ['MD3', 'ci.yml', '|| { rm -f "$lista"; ', '|| { '],
-  'armas-na-main': ['MD3', 'portao-browser.yml', "if: github.event_name == 'pull_request' && github.base_ref == 'staging'", "if: github.event_name == 'pull_request'"],
-  'armas-sem-lista': ['MD3', 'portao-browser.yml', '&& echo "MUTANTES_DO_DIFF=$lista" >> "$GITHUB_ENV" ', ''],
+  'roda-sem-lista': ['MD2', 'mutantes-do-diff.mjs', 'lista && !lista.has(passo) ? comandoCurto(scripts, passo) : null', 'null'],
+  'lista-na-main': ['MD3', 'ci.yml', "if: github.event_name == 'pull_request' && github.base_ref == 'staging'\n        run: |", "if: github.event_name == 'pull_request'\n        run: |"],
+  'falha-calada': ['MD3', 'ci.yml', '|| { rm -f "$lista"; echo \'::warning::', '|| { echo \'::warning::'],
+  'perde-pre-e-post': ['MD2', 'mutantes-do-diff.mjs', 'scripts[`pre${passo}`] || scripts[`post${passo}`] ? null : ', ''],
+  'armas-na-main': ['MD3', 'portao-browser.yml', "if: github.event_name == 'pull_request' && github.base_ref == 'staging'", "if: github.event_name == 'pull_request'", 'portao-armas'],
+  'armas-sem-lista': ['MD3', 'portao-browser.yml', '&& echo "MUTANTES_DO_DIFF=$lista" >> "$GITHUB_ENV" ', '', 'portao-armas'],
+  'sem-dono-na-main': ['MD3', 'portao-browser.yml', "if: github.event_name == 'pull_request' && github.base_ref == 'staging'", "if: github.event_name == 'pull_request'", 'portao-sem-dono'],
+  'sem-dono-sem-lista': ['MD3', 'portao-browser.yml', '&& echo "MUTANTES_DO_DIFF=$lista" >> "$GITHUB_ENV" ', '', 'portao-sem-dono'],
 };
 
 if (process.argv.includes('--mutantes')) {
@@ -49,12 +52,13 @@ if (process.argv.includes('--mutantes')) {
 if (nome && !MUTANTES[nome]) throw new Error(`mutante desconhecido: ${nome}`);
 
 const tmp = mkdtempSync(path.join(tmpdir(), 'mutantes-do-diff-'));
-const [quer, alvo, de, para] = MUTANTES[nome] ?? [];
+const [quer, alvo, de, para, job] = MUTANTES[nome] ?? [];
 const fonte = (arquivo, caminho) => {
   const texto = readFileSync(caminho, 'utf8');
   if (arquivo !== alvo) return texto;
-  if (texto.split(de).length !== 2) throw new Error(`MUTANTE NÃO APLICOU: ${de}`);
-  return texto.replace(de, () => para);
+  const blocos = job ? texto.split(/\n(?= {2}[\w-]+:\n)/) : [texto], i = job ? blocos.findIndex((bloco) => bloco.startsWith(`  ${job}:`)) : 0;
+  if (blocos[i]?.split(de).length !== 2) throw new Error(`MUTANTE NÃO APLICOU: ${de}`);
+  return blocos.with(i, blocos[i].replace(de, () => para)).join('\n');
 };
 const falhas = [];
 const cobra = (id, ok, texto) => { if (!ok) falhas.push(id); if (!ok || !nome) console.log(`${ok ? '✓' : '✗'} ${id} · ${texto}`); };
@@ -62,7 +66,7 @@ const cobra = (id, ok, texto) => { if (!ok) falhas.push(id); if (!ok || !nome) c
 try {
   mkdirSync(path.join(tmp, 'lib'));
   for (const arquivo of ['mutantes-do-diff.mjs', 'runner.mjs']) writeFileSync(path.join(tmp, arquivo), fonte(arquivo, path.join(AQUI, arquivo)));
-  for (const arquivo of ['suites.mjs', 'sonda-filho.mjs', 'lib/node-minimo.mjs', 'lib/duration-shards.mjs']) symlinkSync(path.join(AQUI, arquivo), path.join(tmp, arquivo));
+  for (const arquivo of ['suites.mjs', 'fora-do-diff.mjs', 'sonda-filho.mjs', 'lib/node-minimo.mjs', 'lib/duration-shards.mjs', 'lib/encerrar-arvores.mjs']) symlinkSync(path.join(AQUI, arquivo), path.join(tmp, arquivo));
   const { passosComMutantes, semMutantes, fecho, leitor } = await import(pathToFileURL(path.join(tmp, 'mutantes-do-diff.mjs')));
 
   const { scripts } = JSON.parse(readFileSync('package.json', 'utf8'));
@@ -99,8 +103,9 @@ try {
   const caixa = path.join(tmp, 'caixa');
   mkdirSync(caixa);
   writeFileSync(path.join(caixa, 'regua.mjs'), `import { appendFileSync } from 'node:fs'; appendFileSync('rastro', (process.argv[2] ?? 'regua') + (process.env.MUTANTES_DO_DIFF ? '+lista' : '')); process.exit(process.env.REPROVA && !process.argv[2] ? 1 : 0);`);
-  writeFileSync(path.join(caixa, 'package.json'), JSON.stringify({ scripts: { a: 'node regua.mjs && node regua.mjs --mutante=x', soMutante: 'node regua.mjs --mutantes' } }));
+  writeFileSync(path.join(caixa, 'package.json'), JSON.stringify({ scripts: { a: 'node regua.mjs && node regua.mjs --mutante=x', soMutante: 'node regua.mjs --mutantes', c: 'node regua.mjs && node regua.mjs --mutante=x', prec: 'exit 19' } }));
   writeFileSync(path.join(caixa, 'boa.json'), '{"comMutantes":[]}');
+  writeFileSync(path.join(caixa, 'lotes.json'), '{"completo":false,"fora":[]}');
   const roda = (passo, lista, env = {}, comando = [path.join(tmp, 'runner.mjs'), passo]) => {
     writeFileSync(path.join(caixa, 'rastro'), '');
     if (typeof lista === 'string') writeFileSync(path.join(caixa, 'lista.json'), lista);
@@ -116,6 +121,8 @@ try {
     ['sem lista', roda('a'), 'regua--mutante=x 0'],
     ['lista ilegível', roda('a', '{'), 'regua--mutante=x 0'],
     ['passo que é só mutante', roda('soMutante', '{"comMutantes":[]}'), '--mutantes 0'],
+    ['com pre que reprova e as duas listas', roda('c', '{"comMutantes":[]}', { LOTES_DO_DIFF: path.join(caixa, 'lotes.json') }), ' 1'],
+    ['--roda com pre que reprova', roda('c', '{"comMutantes":[]}', {}, [path.join(tmp, 'mutantes-do-diff.mjs'), '--roda', 'c']), ' 19'],
     ['--roda fora da lista', sozinho('{"comMutantes":[]}'), 'regua 0'],
     ['--roda fora da lista, com a régua vermelha', sozinho('{"comMutantes":[]}', { REPROVA: '1' }), 'regua 1'],
     ['--roda na lista', sozinho('{"comMutantes":["a"]}'), 'regua--mutante=x 0'],
@@ -130,10 +137,13 @@ try {
   const passo = ci.split(/\n(?= {6}- )/).find((bloco) => bloco.includes('mutantes-do-diff.mjs --base')) ?? '';
   cobra('MD3', /^ {8}if: github\.event_name == 'pull_request' && github\.base_ref == 'staging'$/m.test(passo), 'a lista só nasce em PR para o staging: o PR para a main roda todos os mutantes');
   cobra('MD3', passo.includes('--base=HEAD^1') && /\|\| \{ rm -f "\$lista"; echo '::warning::/.test(passo), 'cálculo que falha apaga a lista e avisa');
-  const armas = fonte('portao-browser.yml', '.github/workflows/portao-browser.yml').split(/\n(?= {2}[\w-]+:\n)/).find((bloco) => bloco.startsWith('  portao-armas:')) ?? '';
-  const passoArmas = armas.split(/\n(?= {6}- )/).find((bloco) => bloco.includes('mutantes-do-diff.mjs --base')) ?? '';
-  cobra('MD3', /^ {8}if: github\.event_name == 'pull_request' && github\.base_ref == 'staging'$/m.test(passoArmas) && passoArmas.includes('--base=HEAD^1')
-    && /&& echo "MUTANTES_DO_DIFF=\$lista" >> "\$GITHUB_ENV" \\\n\s*\|\| echo '::warning::/.test(passoArmas), 'portao-armas: a lista só nasce em PR para o staging e só vale quando o cálculo termina');
+  const portao = fonte('portao-browser.yml', '.github/workflows/portao-browser.yml').split(/\n(?= {2}[\w-]+:\n)/);
+  const [armas, semDono] = ['portao-armas', 'portao-sem-dono'].map((nome) => portao.find((bloco) => bloco.startsWith(`  ${nome}:`)) ?? '');
+  for (const [nome, bloco] of Object.entries({ 'portao-armas': armas, 'portao-sem-dono': semDono })) {
+    const passoLista = bloco.split(/\n(?= {6}- )/).find((parte) => parte.includes('mutantes-do-diff.mjs --base')) ?? '';
+    cobra('MD3', /^ {8}if: github\.event_name == 'pull_request' && github\.base_ref == 'staging'$/m.test(passoLista) && passoLista.includes('--base=HEAD^1')
+      && /&& echo "MUTANTES_DO_DIFF=\$lista" >> "\$GITHUB_ENV" \\\n\s*\|\| echo '::warning::/.test(passoLista), `${nome}: a lista só nasce em PR para o staging e só vale quando o cálculo termina`);
+  }
   cobra('MD3', ['eval:vm-maos-mobile-desktop', 'eval:fumaca-ao'].every((nome) => armas.includes(`run: node tools/eval/mutantes-do-diff.mjs --roda ${nome}\n`)), 'portao-armas: os dois passos caros recebem a lista');
   cobra('MD3', /if \[ -f "\$lista" \]; then echo "MUTANTES_DO_DIFF=\$lista" >> "\$GITHUB_ENV"; fi/.test(acao), 'a lista chega aos jobs');
 } finally { rmSync(tmp, { recursive: true, force: true }); }

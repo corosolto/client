@@ -46,7 +46,7 @@ export function lancador(muda = (t) => t, lobby = (t) => t) {
   if (lobby.nome && sala === LOBBY) throw new Error(`o mutante não encaixa: ${lobby.nome}`);
   const lancamento = trecho(fonte, 'async function _startGame(', '\n  const modoEfetivoLancamento');
   const nascimento = trecho(fonte, '  const { Game, montaHud, makeNetcode } = await baixaPartida();', '/* RÉGUA:launch-race nascimento fim */', true);
-  const pedidos = [], nascidas = [], telas = [], modais = [], sockets = [], avisos = [], prontos = [];
+  const pedidos = [], nascidas = [], telas = [], modais = [], sockets = [], avisos = [], prontos = [], descartes = [];
   const importa = (arquivo) => new Promise((ok, falha) => { pedidos.push({ arquivo, ok, falha }); });
   const nada = () => {};
   // o painel avisa quem observa a classe dele, uma vez por leva, como o navegador
@@ -74,6 +74,7 @@ export function lancador(muda = (t) => t, lobby = (t) => t) {
     HUB_ENABLED: true, NOS: [], mpNos: [], sondarNos: async () => [{ nome: 'Teste', ping: 1, online: true, url: 'wss://teste/ws' }], ordenarNos: (nos) => nos, tpMp: nada,
     mpMontarFormulario: nada, mpDesenharNos: nada, mpSelecionarNo: (no) => { ctx.mpNoAtual = no; ctx.mpEstado('on'); }, mpEstado: (s) => { painel.dataset.s = s; },
     __gameLaunch: { begin: nada, ready: nada, fail: (erro) => modais.push(erro.message) },
+    hdPartida: { descarta: () => descartes.push('hd') },
     // o que o lobby usa em volta da entrada
     CHARACTERS: [{ id: 'a', team: 'E' }], contagem: { entrouNoMp: nada }, mpTimerLista: 0, tr: (t) => t, frase: (t) => t,
     mpNoAtual: { nome: 'Teste', ping: 1, online: true, url: 'wss://teste/ws' }, mpErro: (texto, denovo) => avisos.push({ texto, denovo }), mpEl: () => painel,
@@ -108,9 +109,9 @@ export function lancador(muda = (t) => t, lobby = (t) => t) {
     trecho(sala, 'function mpEncerrarSessao() {', '\n}\n', true),
     'Object.assign(window, { startGame, quitToMenu, adiantaPartida, mpEntrar, abrirMultiplayer });',
   ].join('\n').replaceAll("import('./", "importa('./"), ctx);
-  class Game { constructor(o) { this.mapa = o.mapId; this.online = !!o.net; this.recebeu = o; nascidas.push(o.mapId); } dispose() {} }
+  class Game { constructor(o) { this.mapa = o.mapId; this.online = !!o.net; this.recebeu = o; nascidas.push(o.mapId); } dispose() { descartes.push(this.mapa); } }
   const valor = { Game, montaHud: () => 'hud', makeNetcode: () => 'rede' };
   const chega = () => pedidos.splice(0).forEach((p) => p.ok({ [CONTEUDO[p.arquivo]]: valor[CONTEUDO[p.arquivo]] }));
   const cai = () => pedidos.splice(0).forEach((p) => p.falha(new TypeError('Failed to fetch dynamically imported module')));
-  return { ctx, pedidos, nascidas, telas, modais, sockets, avisos, prontos, painel, ouvintes, trava, valor, chega, cai };
+  return { ctx, pedidos, nascidas, telas, modais, sockets, avisos, prontos, descartes, painel, ouvintes, trava, valor, chega, cai };
 }
