@@ -180,7 +180,7 @@ function medir() {
   };
   f.regras = {
     roundTime: cte(/\bROUND_TIME\s*=\s*([\d.]+)/),
-    roundsToWin: cte(/\bROUNDS_TO_WIN\s*=\s*([\d.]+)/),
+    roundsToWin: /\bROUNDS_TO_WIN\s*=\s*([\d.]+)/.exec(semComentarios(ler('public/js/escolhas-da-partida.js')))?.[1] ?? null,
     respawn: cte(/\bRESPAWN_DELAY\s*=\s*([\d.]+)/),
     ctfCaps: cte(/\bCTF_CAPS_TO_WIN\s*=\s*([\d.]+)/),
     ctfRounds: cte(/\bCTF_ROUNDS_TO_WIN\s*=\s*([\d.]+)/),
@@ -190,7 +190,7 @@ function medir() {
     regenLigado: /const\s+REGEN\s*=\s*QS\.get\('regen'\)\s*===\s*'1'/.test(gcode) ? false : null,
     regenLinha: linhaDe(/const\s+REGEN\s*=/),
     rankingOn: existe('src/lib/site.ts') ? /RANKING_ON\s*=\s*true/.test(ler('src/lib/site.ts')) : null,
-    cmd: 'constantes de public/js/game.js · RANKING_ON de src/lib/site.ts',
+    cmd: 'constantes de public/js/game.js e escolhas-da-partida.js · RANKING_ON de src/lib/site.ts',
   };
 
   /* ---- o portão ---- */
@@ -834,7 +834,7 @@ const BLOCOS_RAIZ = {
     `| Capture | target = **all flags on the map**, ${f.regras.ctfRounds} rounds (${f.regras.ctfMatchTime} s safety net) | \`capsToWin = ctfPts.length\` / \`CTF_ROUNDS_TO_WIN\` |`,
     `| Health regeneration | **${f.regras.regenLigado === false ? 'OFF — `?regen=1` re-enables it' : 'ON by default'}** | \`REGEN\` |`,
     `| Ranking / \`/u/\` pages | **${f.regras.rankingOn ? 'ON' : 'OFF — controlled by a flag, can be restored in one line'}** | \`RANKING_ON\` in \`src/lib/site.ts\` |`,
-    rodapeReadme('constants in public/js/game.js · RANKING_ON in src/lib/site.ts'),
+    rodapeReadme('constants in public/js/game.js and escolhas-da-partida.js · RANKING_ON in src/lib/site.ts'),
   ].join('\n'),
 
   mapas: (f) => [
