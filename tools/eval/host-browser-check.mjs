@@ -24,7 +24,7 @@ const SO = arg('so') ? arg('so').split(',') : ({ 'fetch-direto': ['HB2'], 'sem-h
 const GRAVA = arg('grava'), SEMENTE = Number(arg('semente') || 7);
 
 /* Rotas que módulos `online` ainda importados pelo main.js pedem mesmo sem host. Só encolhe, a cada fatia. */
-const TOLERADAS = new Set(['map-plays', 'social']);
+const TOLERADAS = new Set(['map-plays']);
 const ANONIMAS = new Set(['telemetry', 'match', 'funnel', 'perf', 'pick', 'acquisition', 'presence', 'train-frames']);
 const LINHA_HOST = /<script type="module" src="\/js\/host-site\.js[^>]*><\/script>/;
 const LINHA_CONTAGEM = /<script type="module" async src="\/js\/contagem\.js[^>]*><\/script>/;   // contador da página do site, fora do jogo

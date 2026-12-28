@@ -573,15 +573,6 @@
       "view: glcontext.js",
       "view: textures.js"
     ],
-    "tp/lobby.js": [
-      "online: login-prompt.js",
-      "online: passe-anuncio.js",
-      "online: passe.js",
-      "online: tp/passe-festa.js",
-      "online: tp/passe.js",
-      "online: tp/ranking.js",
-      "online: treta-store.js"
-    ],
     "tp/passe-modelo.js": [
       "view: characters.js",
       "view: glbchars.js",

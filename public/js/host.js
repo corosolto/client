@@ -3,6 +3,24 @@
 const secao = (metodos) => Object.freeze(metodos);
 const some = (botao) => { botao?.classList.add('hidden'); };
 
+/* As partes do lobby que são da plataforma: o anúncio do passe devolve o que abriu, ou nada. */
+const LOBBY_VAZIO = Object.freeze({
+  placar: secao({ montar() {} }),
+  passe: secao({
+    estado() { return null; },
+    async pronto() {},
+    aoMudar(fn) {},
+    abrir() {},
+    async anunciar({ seguir } = {}) { return null; },
+    ligarFesta() {},
+    liberarFesta() {},
+  }),
+  vitrine: secao({
+    skins() { return { itens: [], saldo: null }; },
+    abrir(skin) {},
+  }),
+});
+
 /* O nome dos parâmetros é a documentação de cada método. */
 export const HOST_VAZIO = Object.freeze({
   nome: 'vazio',
@@ -72,6 +90,7 @@ export const HOST_VAZIO = Object.freeze({
   /* Telas que só existem com a plataforma, na forma { nome: ligar }. */
   telas: secao({
     async doMenu() { return {}; },
+    async doLobby() { return LOBBY_VAZIO; },
   }),
 });
 

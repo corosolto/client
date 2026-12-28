@@ -11,8 +11,8 @@ import { ligar as ajustes } from './ajustes.js';
 import { ligar as movimento } from '../ui-motion.js';
 
 /* Loja, perfil e resenha são da plataforma: sem ela, não vêm e as outras ligam na mesma ordem. */
-export function ligarTelas({ loja, perfil, social } = {}) {
-  for (const [nome, ligar] of Object.entries({ movimento, lobby, modos, carregamento, hud, resultado, loja, perfil, social, servidores, ajustes })) {
+export function ligarTelas({ loja, perfil, social }, doLobby) {
+  for (const [nome, ligar] of Object.entries({ movimento, lobby: () => lobby(doLobby), modos, carregamento, hud, resultado, loja, perfil, social, servidores, ajustes })) {
     try { ligar?.(); } catch (e) { console.error(`[treta-pop] ${nome}`, e); }
   }
 }
