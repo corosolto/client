@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { codigoDoJogo } from '../tools/eval/lib/codigo-do-jogo.mjs';
+import { paginaDoJogo } from '../tools/eval/lib/pagina-do-jogo.mjs';
 
 const le = (arquivo) => readFileSync(new URL(`../${arquivo}`, import.meta.url), 'utf8');
 const ROTULO = { Comma: ',', Period: '.', Tab: 'TAB', Escape: 'ESC', Space: 'ESPAÇO' };
@@ -19,7 +20,7 @@ const teclasDoPainel = (pagina) => {
   return new Set(celas.filter((_, i) => i % 2 === 0).flatMap((c) => c.split(/ (?:\/|\+|ou) | /)));
 };
 const faltam = (pagina) => { const ditas = teclasDoPainel(pagina); return [...teclasLidas()].filter((t) => !ditas.has(t)); };
-const PAGINA = le('src/pages/index.astro');
+const PAGINA = paginaDoJogo();
 
 test('o painel de controles diz toda tecla que a partida lê', () => {
   assert.ok(teclasLidas().size > 20, `só ${teclasLidas().size} teclas lidas: a busca quebrou`);

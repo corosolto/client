@@ -7,6 +7,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { paginaDoJogo } from './lib/pagina-do-jogo.mjs';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const ler = (p) => readFileSync(join(ROOT, p), 'utf8');
@@ -176,7 +177,7 @@ function arquivos() {
   for (const [, , f] of FACES) { const p = join(ROOT, 'public/fonts', f); if (existsSync(p)) fontes[f] = readFileSync(p); }
   return {
     'public/style.css': ler('public/style.css'),
-    'src/pages/index.astro': ler('src/pages/index.astro'),
+    'src/pages/index.astro': paginaDoJogo(),
     'public/js/main.js': ler('public/js/main.js'),
     'scripts/prune-dist.mjs': ler('scripts/prune-dist.mjs'),
     [KIT]: existsSync(join(ROOT, KIT)) ? ler(KIT) : '',

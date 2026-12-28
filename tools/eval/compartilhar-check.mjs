@@ -11,6 +11,7 @@
    uso: node tools/eval/compartilhar-check.mjs [--mutante=cancelar|origem|ponto] */
 import { readFileSync } from 'node:fs';
 import { codigoDaPagina } from './lib/codigo-da-pagina.mjs';
+import { paginaDoJogo } from './lib/pagina-do-jogo.mjs';
 
 const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
 const mutar = (texto, de, para) => {
@@ -78,7 +79,7 @@ const item = (id, erros, msg) => { if (erros.length) falhas.push(`${id} ${msg}: 
 // CP3
 {
   const erros = [];
-  let hub = readFileSync('src/pages/index.astro', 'utf8');
+  let hub = paginaDoJogo();
   if (MUT === 'ponto') hub = mutar(hub, '<button id="btn-share-match"', '<button id="btn-share-match-sumiu"');
   const main = codigoDaPagina();
   const loja = readFileSync('public/js/treta-store.js', 'utf8') + readFileSync('src/components/TretaDialogs.astro', 'utf8');

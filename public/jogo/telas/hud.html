@@ -1,0 +1,93 @@
+<!-- HUD -->
+<div id="hud" class="hidden">
+  <div id="hud-actions">
+    <button id="hud-speech" title="Liga/desliga as falas (memes)">🔊</button>
+    <button id="hud-record" type="button" title="Gravar minha partida" aria-label="Gravar minha partida">●</button>
+    <!-- engrenagem SVG (emoji renderiza colorido, com métrica própria e diferente em cada SO) -->
+    <button id="hud-settings" title="Configurações" aria-label="Configurações"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M6.6 0h2.8l.35 2.05 1.35.78 1.9-.83 1.4 2.42-1.55 1.37v1.56l1.55 1.37-1.4 2.42-1.9-.83-1.35.78L9.4 16H6.6l-.35-2.05-1.35-.78-1.9.83-1.4-2.42 1.55-1.37V8.65L1.6 7.28 3 4.86l1.9.83 1.35-.78zM10.6 8a2.6 2.6 0 1 0-5.2 0 2.6 2.6 0 0 0 5.2 0z"></path></svg></button>
+  </div>
+  <canvas id="radar" width="150" height="150"></canvas>
+  <div id="radio-log"></div>
+  <div id="radio-menu" class="hidden"></div>
+  <div id="emote-wheel" class="hidden"></div>
+  <div id="crosshair"><i></i><i></i><i></i><i></i><b></b></div>
+  <div id="hitmarker"><i></i><i></i><i></i><i></i></div>
+  <div id="dmg-numbers"></div>
+  <div id="scope-overlay">
+    <div class="scope-circle"></div>
+    <div class="scope-line h"></div>
+    <div class="scope-line v"></div>
+  </div>
+  <div id="damage-vignette"></div>
+  <div id="dmg-dir"></div>
+  <div id="mk-banner"></div>
+  <div id="kill-streak" class="hidden" role="status" aria-live="polite" aria-atomic="true">
+    <span class="ks-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span id="kill-streak-count">0</span><span class="ks-label">SEQUÊNCIA</span>
+  </div>
+  <div id="prot-badge" class="hidden"><svg viewBox="0 0 14 14" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M7 .6 12.3 2.9v4.2c0 3.1-2.2 5.6-5.3 6.3-3.1-.7-5.3-3.2-5.3-6.3V2.9z"></path></svg> PROTEGIDO <span id="prot-count">3</span>s</div>
+  <div id="hud-top">
+    <!-- BRASÃO no lugar da sigla (tela 05 do redesign). A sigla continua no DOM
+         como texto só-para-leitor: o brasão diz o time para quem vê, e quem usa
+         leitor de tela não pode ficar com "0" sem dono. `data-f` é escrito pelo
+         game.js só quando a facção MUDA - a arte vem do CSS, então o laço de
+         quadro não toca em imagem nenhuma. -->
+    <div id="score-e" class="team-score ts-p">
+      <i class="ts-crest" id="crest-e" aria-hidden="true"></i><span class="so-leitor" id="sigla-e">E</span><b>0</b>
+    </div>
+    <div id="hud-mid">
+      <div id="round-time">1:39</div>
+      <!-- rounds VENCIDOS - dado diferente do kills das plaquetas ao lado, por isso
+           esta linha não é redundante e não sai. -->
+      <div id="rounds-row">RODADA 1 · ESQ 0 × 0 DIR</div>
+    </div>
+    <div id="score-b" class="team-score ts-b">
+      <i class="ts-crest" id="crest-b" aria-hidden="true"></i><span class="so-leitor" id="sigla-b">B</span><b>0</b>
+    </div>
+  </div>
+  <div id="ctf-hud" class="hidden"></div>
+  <div id="killfeed"></div>
+  <div id="hud-bottom-left">
+    <div id="hp-row"><span id="hp-num">100</span><span id="armor-hud" class="hidden" aria-label="Colete"><i class="armor-ico" aria-hidden="true"></i><span id="armor-num">0</span><i class="helmet-ico" aria-hidden="true"></i></span></div>
+    <div id="hp-bar"><div id="hp-fill"></div></div>
+    <!-- Abates do JOGADOR (BUG-144): as plaquetas do topo contam o TIME na RODADA.
+         Régua: tools/eval/abateshud-check.mjs -->
+    <div id="kill-counter"><span id="kill-count">0</span><span class="kc-label">ABATES</span></div>
+  </div>
+  <div id="weapon-hud" class="hidden" aria-label="Armas e utilitários"></div>
+  <div id="hud-bottom-right">
+    <img id="ammo-weapon-art" src="/img/weapons/awp.webp" alt="">
+    <div id="ammo"><span id="ammo-mag">5</span><span class="ammo-sep">/</span><span id="ammo-reserve">25</span></div>
+    <div id="ammo-bars" aria-hidden="true"></div>
+    <div id="weapon-name">AWP "DELIBERADOR"</div>
+    <div id="smoke-count" title="Fumaça (tecla 4)  ·  Frag (tecla 5)">💨 5   🧨 1</div>
+    <div id="reload-note" class="hidden">RECARREGANDO…</div>
+  </div>
+  <div id="hud-shortcuts"><span>Z/X/V RÁDIO</span><span>TAB PLACAR</span><span>M TROCAR DE TIME</span><span>B COMPRAR</span><span>,/. MUNIÇÃO</span><span>N CÂMERA · SHIFT+N OMBRO</span><span>ALT+MOUSE ÓRBITA</span><span id="hud-atalho-chat" hidden><button type="button" id="hud-chat-sala" data-entrada-propria>Y SALA</button><button type="button" id="hud-chat-time" data-entrada-propria>U TIME</button></span></div>
+  <div id="round-banner" class="hidden"><div id="banner-title"></div><div class="banner-rule"></div><div id="banner-sub"></div></div>
+  <div id="lock-hint" class="hidden">
+    <div class="lh-title"><svg viewBox="0 0 12 17" width="13" height="18" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M6 0a6 6 0 0 1 6 6v5a6 6 0 0 1-12 0V6a6 6 0 0 1 6-6zm.9 3.2h-1.8v3.1h1.8z"></path></svg> CLIQUE PARA ATIVAR A MIRA</div>
+    <div class="lh-sub">Se o navegador bloquear, clique de novo. Em iframe/preview, abra o jogo em aba própria.</div>
+  </div>
+  <div id="pickup-hint" class="hidden"></div>
+  <div id="respawn-overlay" class="hidden">
+    <div class="rip"><svg viewBox="0 0 14 13" width="34" height="32" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M7 .8C4 .8 1.8 3 1.8 5.9c0 1.6.8 3 2 3.8v2.5h1.5v-1.6h1.1v1.6h1.2v-1.6h1.1v1.6h1.5V9.7c1.2-.8 2-2.2 2-3.8C13.2 3 11 .8 7 .8zM4.9 7.5c-.8 0-1.5-.6-1.5-1.4s.7-1.4 1.5-1.4 1.5.6 1.5 1.4-.6 1.4-1.5 1.4zM9.1 7.5c-.8 0-1.5-.6-1.5-1.4s.7-1.4 1.5-1.4 1.5.6 1.5 1.4-.7 1.4-1.5 1.4z"></path></svg> ELIMINADO</div>
+    <div>Respawn em <span id="respawn-count">3</span>s…</div>
+    <div class="rip-sub">A treta continua sem você. Por enquanto.</div>
+  </div>
+  <!-- PLACAR (tela 08 da referência). Duas colunas de time lado a lado, cada uma com
+       cabeçalho visual alinhado às colunas K/M/CAP. e thead equivalente para leitor de tela. -->
+  <div id="scoreboard" class="hidden">
+    <div class="sb-center">
+      <h3>CORO SOLTO - PLACAR</h3>
+      <!-- Duas colunas, uma por time, com o brasão no topo. O JS preenche #sb-cols. -->
+      <div class="sb-cols" id="sb-cols"></div>
+    </div>
+    <div class="sb-foot"><span><b>TAB</b> SEGURAR PARA VER</span><span><b>MOUSE 2</b> ATIVAR CURSOR</span></div>
+  </div>
+</div>
+
+<div id="mp-identity-toast" class="mp-identity-card" role="status" aria-live="polite" hidden>
+  <img class="mp-identity-portrait" alt="" width="64" height="64" hidden>
+  <span class="mp-identity-copy"><small>SEU PERSONAGEM NO MULTIPLAYER</small><strong></strong><span></span><em class="mp-identity-aviso" hidden></em></span>
+</div>
