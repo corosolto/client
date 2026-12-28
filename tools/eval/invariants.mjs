@@ -248,6 +248,7 @@ const SIMULACOES = {
   'hud': ['vmlab-hud-check.mjs', {}, ['--json']],
   'vm-luz-mao': ['vm-luz-mao-check.mjs', {}, ['--mutantes'], 0],
   'vm-mao': ['vm-mao-check.mjs', {}, ['--mutantes'], 0],
+  'carga-tardia': ['../../tests/carga-tardia.test.mjs', {}, [], 0],
   'vm-kick': ['vm-kick-sim.mjs', {}, ['--json']],
   'vm-presence': ['vm-presence-check.mjs', {}, ['--mutantes'], 60000],
   'vm-kit': ['vm-kit-check.mjs', {}, ['--mutantes'], 0],
@@ -2696,6 +2697,14 @@ bloco('vm', ['AUD1H'], async () => {
   put('AUD1H', 'mão de 1P pega a arma: dedo dentro do arco, apoio fora do rasgo e cinco dedos em cada granada',
     audit?.ok === true && audit.mutations?.length > 0 && !r.erro, ruins.join(' | ') || (audit ? !audit.mutations?.length ? 'rodou sem mutantes' : 'pose e pele dos GLB servidos conferem, com os mutantes' : 'execução da pega falhou'));
 }, { sims: ['vm-mao'] });
+
+bloco('vm', ['AUD1J'], async () => {
+  const caminho = join(HERE, '../../tests/carga-tardia.test.mjs');
+  const r = await simular(caminho, {}, [], { timeout: 0, cwd: process.cwd(), caminho });
+  const saida = String(r.stdout ?? r.erro?.stdout ?? ''), passou = +(/pass (\d+)/.exec(saida)?.[1] || 0);
+  put('AUD1J', 'arma carregada depois do live vem do mesmo pacote que o jogo desenha, na ordem do que o jogador pode empunhar',
+    !r.erro && passou > 0, r.erro ? saida.split('\n').filter((l) => /^\s*(?:not ok|✖)/.test(l)).join(' | ').slice(0, 300) || 'execução da carga tardia falhou' : `${passou} contratos conferem, com os mutantes`);
+}, { sims: ['carga-tardia'] });
 
 // ── 10. INVARIANTES QUE EXIGEM PIXEL (marcadas, não rodadas aqui) ───────────
 // Regressões reportadas em 27/09: a validação de área útil do ADS e da MGX5

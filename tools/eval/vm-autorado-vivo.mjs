@@ -175,7 +175,7 @@ if (MOBILE && SEM_FLAGS) {
     return {
       keys: globalThis.__vmBootKeys?.[0], weapon, equipped: g.player.weapon, economia: !!g._ecoLigada,
       source: authored.vmFonteDe(weapon),
-      pistolSource: authored.vmFonteDe(characters.charWeapon(g.playerCharId)),
+      pistolSource: authored.vmFonteDe(characters.charWeapon(g.playerCharId)), coldre: authored.vmFonteDe('pistol').chave,
     };
   });
   const manifest = JSON.parse(fs.readFileSync('tools/viewmodels/vm-assets.manifest.json'));
@@ -187,8 +187,8 @@ if (MOBILE && SEM_FLAGS) {
   const unrelated = [...bootPaths].filter((p) => !allowed.has(p));
   const bytes = [...bootPaths].reduce((sum, p) => sum + (manifest.files.find((f) => root + f.path === p)?.bytes || 0), 0);
   const budget = [...allowed.values()].reduce((a, b) => a + b, 0);
-  bootOk = (!MP || boot.weapon === 'awp') && boot.weapon === boot.equipped && boot.keys?.length === 2 && boot.keys.includes(boot.source.chave)
-    && boot.keys.includes('grenade') && !unrelated.length && bytes > 0 && bytes <= budget;
+  bootOk = (!MP || boot.weapon === 'awp') && boot.weapon === boot.equipped && boot.keys?.includes(boot.source.chave)
+    && boot.keys.every((chave) => chave === boot.source.chave || chave === boot.pistolSource.chave || (!boot.economia && chave === boot.coldre)) && !boot.keys.includes('grenade') && !unrelated.length && bytes > 0 && bytes <= budget;
   console.log(`VMH boot mobile: ${JSON.stringify({ ...boot, bytes, budget, unrelated, ok: bootOk })}`);
   if (MP) {
     await pag.evaluate(() => globalThis.__vmPreNext());

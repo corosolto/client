@@ -356,8 +356,8 @@ export const entryKeyFor = (weapon) => {
   return weaponBaked(weapon) ? `${family}#${weapon}` : family;
 };
 // Fonte que o runtime serve para a arma (revisão/QA/réguas): chave e URL. VL7 do eval:vm-launch.
-export function vmFonteDe(weapon) {
-  const chave = entryKeyFor(weapon);
+export function vmFonteDe(weapon, weaponSkins = null) {
+  const chave = skinnedEntryKey(weapon, weaponSkins);
   return { chave, url: chave ? urlForKey(chave) : '' };
 }
 const urlForKey = (key) => {
@@ -580,7 +580,6 @@ export class AuthoredViewModels {
     this.weapon = '';
     this.utility = null;
     this.held = null;
-    this._utilityPrime = null;
     this._disposed = false;
     this._requestSerial = 0;
     this._activeRequest = 0;
@@ -618,13 +617,13 @@ export class AuthoredViewModels {
       this._recoilParams = params;
       this._applyRecoilFamily();
     });
-    if (!NODE_RUNTIME && !AUTHORED_KILLED && familyReady('grenade')) {
-      const prime = () => { if (!this._disposed) this._loadFamily('grenade'); };
-      this._utilityPrime = typeof requestIdleCallback === 'function'
-        ? requestIdleCallback(prime, { timeout: 2400 })
-        : setTimeout(prime, 1400);
-    }
     return this;
+  }
+
+  // Granada entra depois do `live` (main.js): o pacote de 2,9 MB não segura a abertura.
+  primeUtility() {
+    if (this._disposed || NODE_RUNTIME || AUTHORED_KILLED || !familyReady('grenade')) return Promise.resolve(null);
+    return this._loadFamily('grenade');
   }
 
   // Monta oculto (request -1) o pacote das outras armas do inventário: a 1ª troca não
@@ -1425,10 +1424,6 @@ export class AuthoredViewModels {
 
   dispose() {
     this._disposed = true;
-    if (this._utilityPrime != null) {
-      if (typeof cancelIdleCallback === 'function') cancelIdleCallback(this._utilityPrime);
-      else clearTimeout(this._utilityPrime);
-    }
     if (this.utility && !this.utility.released) this.utility.onRelease?.();
     this.utility = null;
     this.held = null;

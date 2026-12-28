@@ -2180,7 +2180,8 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
     ? sessao.net.meta.roster.find((r) => r.id === sessao.net.yourEnt)?.weapon || charWeapon(charId)
     : economia ? 'pistol' : settings.wpnMode === 'awp' ? 'awp' : settings.wpnMode === 'knife' ? 'knife'
       : settings.wpnMode === 'pistols' ? 'pistol' : charWeapon(charId));
-  const _vmBootWeapons = POINTER_COARSE ? [_vmStartWeapon] : _armasDaPartida;
+  // Só o que nasce na mão ou no coldre segura a abertura; o resto é do carga-tardia.js.
+  const _vmBootWeapons = [...new Set([_vmStartWeapon, economia ? null : 'pistol'])].filter(Boolean);
   try {
     if (!navOnly) {
       const bodyPreloads = Promise.allSettled([
@@ -2202,7 +2203,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
         preloadMapAmbientLife(mapaPartida, { mobileAuto: MOBILE_AUTO }),
         mapaPartida.preload ? mapaPartida.preload() : null,
         preloadFPArms(),   // braços FP dedicados (falha → fallback procedural, sem bloquear)
-        preloadAuthoredFamilies(authoredBootFamilies(_vmBootWeapons, playerWeaponSkins)),
+        preloadAuthoredFamilies(authoredBootFamilies(_vmBootWeapons, playerWeaponSkins).filter((chave) => chave !== 'grenade')),
       ]);
     }
   } catch (e) { console.error('preload da partida falhou parcialmente', e); }
@@ -2257,13 +2258,21 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   if (ADAPTATIVA && (MOBILE_AUTO || escada.degrau)) aplicaDegrau(escada.degrau);   // Game.applySettings não pode desfazer o perfil móvel
   /* Resto das armas em ocioso no desktop usa malha real em cada drop. Mobile conserva
      o fallback jogável porque o preload de catálogo durante a partida causava travadas. */
-  if (!navOnly && !MOBILE_AUTO && params.get('armaslazy') !== '0') {
+  if (!navOnly) {
     const meuJogo = game;
+    const vale = () => window.__game === meuJogo && !meuJogo._disposed;
+    const tardia = import('./carga-tardia.js');
+    tardia.then((m) => m.carregarMalhas(meuJogo, { vale, ids: m.malhasDaContagem(meuJogo) })).catch((e) => console.warn('[carga-tardia]', e));
     let tentativas = 0;
     const espera = setInterval(() => {
-      if (window.__game !== meuJogo || ++tentativas > 240) { clearInterval(espera); return; }
-      if (meuJogo.state !== 'live') return;
+      if (window.__game !== meuJogo) { clearInterval(espera); return; }
+      if (meuJogo.state !== 'live' && ++tentativas <= 240) return;
       clearInterval(espera);
+      void meuJogo.vm?.authored?.primeUtility();
+      if (params.get('armaslazy') === '0') return;
+      // No toque o pacote fica no cache do navegador e só abre quando vai à mão.
+      if (meuJogo.vm?.authored) tardia.then((m) => m.carregarArmasDepois(meuJogo, { vale, abertos: POINTER_COARSE ? 0 : m.ABERTOS })).catch((e) => console.warn('[carga-tardia]', e));
+      if (MOBILE_AUTO) return;
       /* rIC sem teto morre de fome quando todo frame renderiza em máquina lenta: o teto
          de 5 s garante o preload das armas restantes mesmo sem folga de idle (ARM5). */
       const ocioso = window.requestIdleCallback
@@ -2271,9 +2280,10 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
         : (f) => setTimeout(f, 1200);
       ocioso(async () => {
         try {
-          await preloadWeapons();
-          if (window.__game === meuJogo) { meuJogo.refreshPickupModels(); meuJogo._applyVmVisibility?.(); }   // + viewmodel da arma na mão, se chegou agora
-        } catch { /* disponibilidade: o fallback procedural continua jogável */ }
+          const m = await tardia;
+          await m.carregarMalhas(meuJogo, { vale });
+          if (vale()) { meuJogo.refreshPickupModels(); meuJogo._applyVmVisibility?.(); }   // + viewmodel da arma na mão, se chegou agora
+        } catch (e) { console.warn('[carga-tardia] o fallback segue jogável', e); }
       });
     }, 250);
   }

@@ -53,6 +53,7 @@ eval:portelongas
 eval:bracocolete
 eval:vm-luz-mao
 eval:vm-mao
+eval:carga-tardia
 eval:porteelenco
 eval:bordaperto
 eval:ci-sem-dono

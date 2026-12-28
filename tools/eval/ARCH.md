@@ -214,6 +214,7 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 3587 | `onResize()` | 20 |
 | 3607 | `_switchTeam()` | 80 |
 | 3687 | `_applyVmVisibility()` | 38 |
+| 3214 | `_buscarMalha()` | 6 |
 | 3725 | `_ensureVmPrecisionQa()` | 79 |
 | 3804 | `_syncVmPresentation()` | 22 |
 | 3826 | `_utilidadeNaMao()` | 7 |
