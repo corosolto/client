@@ -61,7 +61,7 @@
                     chat?.destruir() (fonte reescrita em memória)        -> CC6 vermelha
      sem-nfkc       chat.js: normalizarTexto pula o NFKC                 -> CC1 vermelha
      sem-handler    chat-painel.js: o clique de #hud-chat-sala perde o listener -> CC8 vermelha
-     vaza-clique    index.astro: #hud-chat-sala perde o data-entrada-propria -> CC8 vermelha
+     vaza-clique    hud.html: #hud-chat-sala perde o data-entrada-propria -> CC8 vermelha
      canal-trocado  chat-painel.js: #hud-chat-time abre 'sala'               -> CC8 vermelha
      zwj-so-picto   chat.js: o ZWJ volta a exigir pictograma IMEDIATO
                     antes (U+FE0F e tom de pele partem o emoji)          -> CC1 vermelha
@@ -91,6 +91,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Game, CHARACTERS, PCHAR, bootGame, initTextures, renderer, seedRandom, sfx } from './harness.mjs';
 import { codigoDaPagina } from './lib/codigo-da-pagina.mjs';
+import { paginaDoJogo } from './lib/pagina-do-jogo.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const arg = (nome) => (process.argv.find((a) => a.startsWith(`--${nome}=`)) || '').split('=')[1] || '';
@@ -633,7 +634,7 @@ async function cc8(cobra, { painel, fontes = {} }) {
   const { montarChatSala } = painel.mod;
   if (typeof montarChatSala !== 'function') return cobra(false, 'CC8 chat-painel.js não exporta montarChatSala');
   const lerFonte = (rel) => (fontes[rel] !== undefined ? fontes[rel] : ler(rel));
-  const astro = lerFonte('src/pages/index.astro');
+  const astro = paginaDoJogo(lerFonte);
   for (const [id, rotulo] of [['hud-chat-sala', 'Y SALA'], ['hud-chat-time', 'U TIME']]) {
     const tag = (new RegExp(`<button[^>]*id="${id}"[^>]*>`)).exec(astro || '')?.[0] || '';
     cobra(!!tag && tag.includes('data-entrada-propria') && tag.includes('type="button"'),
@@ -743,7 +744,7 @@ const MUTANTES = [
   ['sem-handler', 'CC8', cc8, async () => ({ ...ctx, painel: { mod: await importarMutado('public/js/chat-painel.js', (s) => s.replace("el.botaoSala.addEventListener('click', onBotaoSala)", '0'), 'sem-handler'), motivo: '' } })],
   ['sem-aceite', 'CC8', cc8, async () => ({ ...ctx, painel: { mod: await importarMutado('public/js/chat-painel.js', (s) => s.replace('if (!el.aceite?.checked)', 'if (false)'), 'sem-aceite'), motivo: '' } })],
   ['vaza-clique', 'CC8', cc8, async () => {
-    const rel = 'src/pages/index.astro', s = ler(rel) || '';
+    const rel = 'public/jogo/telas/hud.html', s = ler(rel) || '';
     const m = s.replace('<button type="button" id="hud-chat-sala" data-entrada-propria>', '<button type="button" id="hud-chat-sala">');
     if (m === s) throw new Error('mutante vaza-clique não aplicou: o botão da HUD mudou de forma');
     return { ...ctx, fontes: { [rel]: m } };

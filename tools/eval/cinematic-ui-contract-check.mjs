@@ -28,17 +28,17 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { paginaDoJogo } from './lib/pagina-do-jogo.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const MAIN_PATH = path.join(ROOT, 'public/js/main.js');
-const ASTRO_PATH = path.join(ROOT, 'src/pages/index.astro');
 const CSS_PATH = path.join(ROOT, 'public/style.css');
 const FACTION_PATH = path.join(ROOT, 'public/js/factions.js');
 const mutante = (process.argv.find(a => a.startsWith('--mutante=')) || '').split('=')[1] || '';
 const json = process.argv.includes('--json');
 
 let main = readFileSync(MAIN_PATH, 'utf8');
-let astro = readFileSync(ASTRO_PATH, 'utf8');
+let astro = paginaDoJogo();
 let css = readFileSync(CSS_PATH, 'utf8');
 const factions = readFileSync(FACTION_PATH, 'utf8');
 

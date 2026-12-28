@@ -28,7 +28,7 @@ new Game({ /* … */, aoEvento: ({ tipo, ...dados }) => { /* leia, não altere *
 | `estouro` | antes do efeito e do dano | `granada` |
 | `renasceu` | o corpo já está vivo no lugar novo, seja bot ou jogador | `corpo`, `penteAntes` |
 | `rodada-posta` | todos já estão nos lugares da rodada | `rodada` |
-| `rodada-fim` | o placar da rodada já contou, também no domínio das bandeiras | `rodada`, `vencedor` (`null` ou `draw` no empate) |
+| `rodada-fim` | o placar da rodada já contou, também no domínio das bandeiras | `rodada`, `vencedor` (`null` ou `draw` no empate), `origem` (`dominacao` quando um time segurou todas as bandeiras; `tempo` em todo outro fim: relógio, alvo de abates ou de capturas) |
 | `captura` | uma vez por corpo dentro do anel | `corpo` |
 | `objetivo` | aviso do modo de objetivo (Javaporcos) | `evento` |
 
