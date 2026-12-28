@@ -65,6 +65,7 @@ eval:momentos-da-tela
 eval:partida-contra:prova
 eval:hud-partida
 eval:eventos-partida
+eval:economia-dedicada
 eval:i18n-pagina
 eval:pacote
 `);
