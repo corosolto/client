@@ -9,6 +9,11 @@ import { PARS_PISO, PISO } from './kit_favela_piso.js';
 export const MATERIA = Object.freeze({ reboco: 0, bloco: 1, concreto: 2, liso: 3, janela: 4, porta: 5, telha: 6, asfalto: 7, cimento: 8, degrau: 9, faixa: 10, quadra: 11 });
 const CHEIO = 0.345;   // clareza do concreto que o kit desenha com tom 1
 
+/* A trinca do kit é uma textura de 4,1 m que se repete e faz voltas. A parede da costura usa a placa sorteada do piso, com a sorte da casa. */
+const RACHA = `{ vec2 qr = kf.q + vKfP.w * vec2(31.0, 17.0); vec4 torce = texture2D(kfRuido, qr / 1.9); float pr = fwidth(kf.q.x) + fwidth(kf.q.y), areia = texture2D(kfRuido, qr / 0.41).g;
+  vec2 qt = qr + 0.14 * (torce.ra - 0.5) + 0.012 * (areia - 0.5); float racha = kfFenda(kfPlacas(qt / 2.7).y * 2.7, 0.0012 + 0.0035 * areia, pr) * smoothstep(0.47, 0.59, texture2D(kfRuido, qr / 13.0 + 0.6).a) * smoothstep(0.34, 0.52, torce.r);
+  diffuseColor.rgb *= 1.0 - 0.55 * racha; kfAltura -= 0.003 * racha; }`;
+
 const f = (v) => v.toFixed(3);
 /* A cor do vértice pinta o reboco e o liso e clareia o concreto. `grade` é a fração de janelas com barra de ferro. */
 export function costuraDoKit({ planta, gasto = 1, chuva = 1, trinca = 1, grade = 0.3 }) {
@@ -35,7 +40,9 @@ export function costuraDoKit({ planta, gasto = 1, chuva = 1, trinca = 1, grade =
     else if (kfMateria < 1.5) { ${TRECHOS.bloco} kfChuva *= 0.8; }
     else if (kfMateria < 2.5) { ${TRECHOS.concreto} kfChuva *= kf.h.y < 0.6 ? 0.3 : 0.65; }
     else { kfChuva *= 0.25; kfTrinca = 0.0; diffuseColor.rgb *= mix(0.80, 1.10, kf.larga.r) * mix(0.93, 1.05, kf.miuda.r); kfAltura = 0.0006 * kf.miuda.g; kfAspero = 0.78; }
+    if (!kfDeitada) kfTrinca = 0.0;
     if (kfMateria < 2.5 || !kfDeitada) { ${TEMPO} }
+    if (!kfDeitada && kfMateria < 2.5 && abs(kfMateria - 1.0) > 0.5) ${RACHA}
   } }`;
   ligaTrecho(m, { chave: `costura-${f(gasto)}-${f(chuva)}-${f(trinca)}-${f(grade)}`, pars, trecho, planta });
   /* A cor do vértice é a tinta e já entrou no trecho; o passo comum pintaria também o tijolo e a janela. */
