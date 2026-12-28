@@ -53,6 +53,13 @@ sangue, facção, brasão nem marca. A sátira fica nos personagens e no blindad
 - Nas lajes, muretas altas do lado da quadra e baixas na laje oeste, por onde a polícia sobe.
 - Dois tapumes na avenida fecham as pontas por onde a zona de nascer da polícia era vista.
 
+## Peças
+
+- Cada peça grande é malha de código (`map_invasao_morro_pecas.js`) que enche a caixa de `MEDIDAS`. A caixa segura o corpo e a
+  peça para o tiro; friso, vidro e ferragem são só desenho. Tudo entra nas malhas da costura, sem desenho nem arquivo a mais.
+- O vidro é opaco e finge a profundidade no material: quem se esconde atrás de um carro continua escondido.
+- Ônibus e blindado sem marca, letreiro nem número.
+
 ## Linhas de visão
 
 - Nenhuma linha de tiro livre acima de 85 m, e os nascimentos não se enxergam.
