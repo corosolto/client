@@ -30,11 +30,11 @@ export function criaHdDaPartida({ renderer, escada, compat, contido, hdQ }) {
     controle.solta();
   }
 
-  async function pronto() {
+  async function pronto(tetoMs = TETO_MS) {
     const ctl = controle;
     if (!ctl) return;
     const partida = jogo, t0 = performance.now();
-    const resultado = await ctl.pronto(TETO_MS);
+    const resultado = await ctl.pronto(tetoMs);
     if (controle !== ctl) return;
     if (resultado === 'teto') {
       console.warn('[kit-hd] teto', partida._mapId, Math.round(performance.now() - t0), DEGRAUS[escada.degrau].nome);
@@ -52,7 +52,7 @@ export function criaHdDaPartida({ renderer, escada, compat, contido, hdQ }) {
     if (resultado === 'pronto' && ctl.handle && !forca) {
       const gpu = cronometroGpuHD(renderer.getContext());
       cronometro = gpu;
-      try { amostra = await medeQuadrosHD({ prazo: TETO_MS - (performance.now() - t0), ativo, gpu }); }
+      try { amostra = await medeQuadrosHD({ prazo: tetoMs - (performance.now() - t0), ativo, gpu }); }
       finally { gpu?.descarta(); if (cronometro === gpu) cronometro = null; }
     }
     if (controle !== ctl) return;
