@@ -455,8 +455,8 @@ function banco({ oculta = false, predicado = SRC_PRED, mutante = MUT } = {}) {
     if (MUT === 'largasolto' && solta === regiao(MAIN, 'launch-race')) { console.error('mutante largasolto não aplicou'); process.exit(2); }
     b.estadoDoJogo(null);
     Object.assign(s, {
-      AbortController, game: null, cenario: null, switchMode: false, mpSessao: null, telemetryGameContext: {}, _lstat: { loaded: 0, pedacos: 0 }, currentMap: 'x',
-      app: { game: null }, hdPartida: { descarta() {} }, sfx: { stopRound() {} }, hideLoading() {}, show() {}, mpEncerrarSessao() {}, clearTelemetryGameContext() {}, sendTelemetry() {}, sendMatchEvent() {},
+      AbortController, game: null, cenario: null, switchMode: false, mpSessao: null, _lstat: { loaded: 0, pedacos: 0 }, currentMap: 'x',
+      app: { game: null }, hdPartida: { descarta() {} }, sfx: { stopRound() {} }, hideLoading() {}, show() {}, mpEncerrarSessao() {}, limpaContextoPartida() {}, host: { medicao: { partidaFechada() {} } },
       mpDevolverEscolhaSp() {}, mpLimparIdentidade() {}, mpFecharBarraSpec() {}, mpTentarReconectar() {}, mpPararContagemProximo() {}, mpReconectando: false,
       _startGame: () => new Promise((chega, cai) => { cargas.push({ chega, cai }); }),
     });
