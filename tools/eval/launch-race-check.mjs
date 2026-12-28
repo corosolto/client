@@ -256,7 +256,11 @@ function banco() {
     Object,
     requestAnimationFrame(fn) { fila.push(fn); return fila.length; },
     hideLoading() { chamadas.hideLoading++; },
-    hdPronto() { chamadas.hdPronto++; return Promise.resolve(); },
+    hdPartida: {
+      pronto() { chamadas.hdPronto++; return Promise.resolve(); },
+      libera() {},
+      descarta() {},
+    },
     testMode: false,
     $: () => ({ value: ' ruben ' }),
     nickEl: { value: 'ruben' },
@@ -273,7 +277,6 @@ function banco() {
     MAPS,
     matchMode: 'rounds',
     game: null,
-    hdCtl: null, hdSegura: false,
     /* o nascimento: `Game` é contado, não simulado — o que a LR7 pergunta é SE ele nasce */
     Game: function Game(opcoes) {
       chamadas.nasceu++;
@@ -334,7 +337,7 @@ function banco() {
     fonteCauda = fonteCauda.replace(new RegExp(GUARDA_CAUDA.source, 'g'), '');
   }
   if (MUT === 'semguardahd') {
-    fonteCauda = fonteCauda.replace(/\n  if \(lancamentoPerdeu\(meuLancamento\)\) return;(?=\n  await hdPronto\(\);)/, '');
+    fonteCauda = fonteCauda.replace(/\n  if \(lancamentoPerdeu\(meuLancamento\)\) return;(?=\n  await hdPartida\.pronto\(\);)/, '');
   }
   if (MUT === 'sempreload') {
     /* MUTANTE: a guarda do preload some INTEIRA (a da cauda fica) — o Game zumbi nascendo

@@ -138,7 +138,7 @@ function clearTelemetryGameContext() {
 import { applyNoPostTone, ajustaPos } from './bloom.js';
 import { criaRenderer, avisaSemWebgl, avisaSoftware } from './glcontext.js';
 import { EscadaAdaptativa, DEGRAUS, LimitadorCadencia, PERFIL_MOBILE, dprDoDegrau, perfilInicial, tetoTextura } from './qualidade-adaptativa.js';
-import { controleHD, cronometroGpuHD, medeQuadrosHD, nivelHD } from './hd_kit.js';
+import { criaHdDaPartida } from './hd-partida.js';
 import { definirSombraDegrau, definirCorteVegetacao, aplicaSombraSol, aplicaSombraPalco } from './mapquality.js';
 const container = document.getElementById('game-container');
 const SAFE_MODE = new URLSearchParams(location.search).get('safe') === '1';
@@ -1540,11 +1540,7 @@ let _lancamento = 0;
 const novoLancamento = () => ++_lancamento;
 const lancamentoPerdeu = (n) => n !== _lancamento;
 function descartaJogo() {
-  const kit = hdCtl?.handle;
-  hdCtl = null;
-  hdSegura = false;
-  window.__kitHD = null;
-  try { kit?.desliga(); } finally { game?.dispose(); }
+  try { hdPartida.descarta(); } finally { game?.dispose(); }
 }
 function soltarPartida() {
   game = null; window.__game = null;
@@ -2255,22 +2251,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   window.__game = game;
   /* RÉGUA:launch-race nascimento fim */
   if (ADAPTATIVA && (MOBILE_AUTO || escada.degrau)) aplicaDegrau(escada.degrau);   // Game.applySettings não pode desfazer o perfil móvel
-  const kitHD = {
-    velho_oeste: ['./map_sertao_hd.js', 'aplicaSertaoHD', {}, 'so-com-flag'],
-    corrego: ['./map_corrego_hd.js', 'aplicaCorregoHD', {}, 'so-com-flag'],
-  }[game._mapId];
-  hdSoComFlag = kitHD?.[3] === 'so-com-flag';
-  // Kit HD por mapa: o nível segue o degrau (hd_kit.js); ?hd=0 desliga, ?hd=1 força. Entra com a cena pronta, atrás
-  // da tela de carregamento, e a revelação espera hdPronto(). Ver docs/hd-kit/degrau.md.
-  const jogoHD = game;
-  hdCtl = controleHD({
-    kit: kitHD, importa: () => import(kitHD[0]), nivel: nivelHDAgora,
-    vivo: () => !lancamentoPerdeu(meuLancamento) && window.__game === jogoHD,
-    aplica: (fn, n) => (window.__kitHD = fn ? fn(jogoHD.scene, jogoHD.renderer, { ...kitHD[2], nivel: n }) : null),
-    aviso: (e) => console.error('[kit-hd] falha', jogoHD._mapId, kitHD[0], e),
-  });
-  hdSegura = !jogoHD.online && !!kitHD && nivelHDAgora() > 0;
-  hdCtl.solta();
+  hdPartida.carrega(game, () => !lancamentoPerdeu(meuLancamento));
   /* Resto das armas em ocioso no desktop usa malha real em cada drop. Mobile conserva
      o fallback jogável porque o preload de catálogo durante a partida causava travadas. */
   if (!navOnly && !MOBILE_AUTO && params.get('armaslazy') !== '0') {
@@ -2342,12 +2323,12 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   // esconde o loading só depois do 1º frame REAL da partida renderizado
   await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
   if (lancamentoPerdeu(meuLancamento)) return;
-  await hdPronto();
+  await hdPartida.pronto();
   /* Nestes dois quadros cabe uma saída, uma queda ou uma remontagem: quem perdeu a corrida não
      toca em `game` (era nulo em #608/#609) nem na tela do lançamento que assumiu. */
   if (lancamentoPerdeu(meuLancamento)) return;
   hideLoading();
-  hdSegura = false;
+  hdPartida.libera();
   // registra nick no ranking global (silencioso se a API não estiver no ar)
   const nick = $('nick-input').value.trim();
   registeredNick = nick; heartbeatOff = false; rankingBloqueado = '';
@@ -4559,45 +4540,10 @@ const escada = new EscadaAdaptativa({
   cadenciaFixa: POINTER_COARSE,   // o `loop` segura o toque em `fpsJogo`
 });
 const dprBase = MOBILE_AUTO ? 1 : renderer.getPixelRatio();
-let hdCtl = null, hdSoComFlag = false;
-const hdContido = WEAK_HW || POINTER_COARSE;
-const HD_Q = new URLSearchParams(location.search).get('hd');
-const HD_TETO_MS = 4000;
-// Espera o kit antes de revelar a partida. Offline o relógio não anda nessa espera (hdSegura): a contagem começa na
-// revelação. Online o relógio é do servidor. Ver docs/hd-kit/degrau.md#contagem.
-let hdSegura = false;
-let hdCronometro = null;
-async function hdPronto() {
-  const ctl = hdCtl;
-  if (!ctl) return;
-  const g = game, t0 = performance.now();
-  const resultado = await ctl.pronto(HD_TETO_MS);
-  if (hdCtl !== ctl) return;
-  if (resultado === 'teto') {
-    console.warn('[kit-hd] teto', g?._mapId, Math.round(performance.now() - t0), DEGRAUS[escada.degrau].nome);
-    console.error('kit-hd-teto', g?._mapId, DEGRAUS[escada.degrau].nome);
-  }
-  const forca = HD_Q === '1' && resultado === 'pronto';
-  let anterior;
-  const ativo = () => {
-    const quadro = g._rafFrames;
-    const desenhou = anterior === undefined || quadro > anterior;
-    anterior = quadro;
-    return desenhou && hdCtl === ctl && !document.hidden;
-  };
-  let amostra = null;
-  if (resultado === 'pronto' && ctl.handle && !forca) {
-    const gpu = cronometroGpuHD(renderer.getContext());
-    hdCronometro = gpu;
-    try { amostra = await medeQuadrosHD({ prazo: HD_TETO_MS - (performance.now() - t0), ativo, gpu }); }
-    finally { gpu?.descarta(); if (hdCronometro === gpu) hdCronometro = null; }
-  }
-  if (hdCtl !== ctl) return;
-  const tinhaKit = !!ctl.handle;
-  ctl.revela({ amostra, orcamento: escada.orcamentoMs, forca });
-  if (tinhaKit && !ctl.handle) await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-}
-function nivelHDAgora() { return nivelHD({ hdQ: HD_Q, compat: COMPAT_MODE, contido: hdContido, soComFlag: hdSoComFlag, degrau: escada.degrau }); }
+const hdPartida = criaHdDaPartida({
+  renderer, escada, compat: COMPAT_MODE, contido: WEAK_HW || POINTER_COARSE,
+  hdQ: new URLSearchParams(location.search).get('hd'),
+});
 function aplicaDegrau(i) {
   const d = DEGRAUS[i];
   renderer.setPixelRatio(dprDoDegrau(i, { toque: MOBILE_AUTO, tela: devicePixelRatio, base: dprBase }));   // o composer acompanha (bloom.js, cp._dpr)
@@ -4608,7 +4554,7 @@ function aplicaDegrau(i) {
   if (MOBILE_AUTO) {
     try { localStorage.setItem(PERFIL_MOBILE.chaveDegrau, String(i)); } catch { /* storage bloqueado */ }
   }
-  hdCtl?.ajusta();
+  hdPartida.ajusta();
   if (game?.world?.sun) aplicaSombraSol(game.world.sun);
   try { console.info(`[perf] qualidade adaptativa → ${d.nome}`); } catch { /* console mudo */ }
 }
@@ -4638,8 +4584,8 @@ function loop(agoraMs = performance.now()) {
   const csOpen = $('char-select')?.classList.contains('hidden') === false;
   const splashAtiva = (() => { const splash = $('boot-splash'); return !!splash && !splash.classList.contains('gone'); })();
   // A troca com M pausa a partida; o preview 3D visível continua animando nesse estado.
-  hdCronometro?.inicia();
-  if (game && !game.preparando && !csOpen && hdSegura) game.update(0, true);
+  hdPartida.iniciaQuadro();
+  if (game && !game.preparando && !csOpen && hdPartida.segura) game.update(0, true);
   else if (game && !game.preparando && !csOpen) {
     let resto = dtReal;
     for (let n = 0; n < PASSO_TETO && resto > 1e-6; n++) {
@@ -4658,7 +4604,7 @@ function loop(agoraMs = performance.now()) {
       renderer.render(menuScene, menuCam);
     }
   }
-  hdCronometro?.termina();
+  hdPartida.terminaQuadro();
   const hubMenu = $('main-menu');
   const hubPreviewOpen = HUB_ENABLED && hubMenu?.classList.contains('hidden') === false
     && hubMenu?.dataset.hubTab === 'jogar' && hubMenu?.dataset.hubNet === 'sp';
