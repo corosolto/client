@@ -18,7 +18,7 @@ export function pincel() {
     naFaixa(y) { self.faixa = FAIXAS.find(([ate]) => y < ate)[1]; return self; },
     ponto(x, y, z) { const [X, Z] = noTerreno(x, y); return [X, z, Z]; },
     /* Três ou quatro cantos em sentido anti-horário vistos de fora. `f`: a face inteira de que este pedaço faz parte.
-       `u` metros de cada canto ao longo dela, `w` largura, `base` e `topo` alturas, `v` e `d` o mesmo que `u` e `w` na outra direção de um piso, `pe` piso na frente, `m` matéria, `sorte` de 0 a 1. */
+       `u` metros de cada canto ao longo dela, `w` largura, `base` e `topo` alturas, `v` e `d` o mesmo que `u` e `w` na outra direção de um piso, `pe` piso na frente, `m` matéria, `sorte` de 0 a 1, `n` normal por canto, para o que é redondo. */
     quad(tipo, p, cor, f = {}) {
       const k = `${self.faixa}-${tipo}`; if (!baldes.has(k)) baldes.set(k, { nome: k, tipo, pos: [], nor: [], cor: [], face: [], fio: [], idx: [] });
       const o = baldes.get(k), n = p.length, q = p[3] || p[2], v0 = o.pos.length / 3;
@@ -26,7 +26,7 @@ export function pincel() {
       const deitada = Math.abs(a.y) > 0.6, r = Math.hypot(a.x, a.z) || 1, tx = deitada ? 1 : a.z / r, tz = deitada ? 0 : -a.x / r, corre = p.map((c) => c[0] * tx + c[2] * tz), sobe = p.map((c) => (deitada ? c[2] : c[1]));
       const c0 = Math.min(...corre), w = f.w ?? Math.max(...corre) - c0, base = f.base ?? Math.min(...sobe), topo = f.topo ?? Math.max(...sobe), hy = f.v ? f.d / 2 : deitada ? (topo - base) / 2 : Math.min(MEIA_MAX, (topo - base) / 2), m = f.m ?? cor.m ?? MATERIA.liso, s = f.sorte ?? self.sorte;
       for (let i = 0; i < n; i++) {
-        o.pos.push(...p[i]); o.nor.push(a.x, a.y, a.z); o.cor.push(cor[0], cor[1], cor[2]);
+        o.pos.push(...p[i]); o.nor.push(...(f.n ? f.n[i] : [a.x, a.y, a.z])); o.cor.push(cor[0], cor[1], cor[2]);
         o.face.push((f.u ? f.u[i] : corre[i] - c0) - w / 2, f.v ? f.v[i] - hy : hy - (topo - sobe[i]), w / 2, hy); o.fio.push(corre[i], Array.isArray(f.pe) ? f.pe[i] : f.pe ?? SEM_PE, s, m);
       }
       o.idx.push(v0, v0 + 1, v0 + 2); if (n === 4) o.idx.push(v0, v0 + 2, v0 + 3);
