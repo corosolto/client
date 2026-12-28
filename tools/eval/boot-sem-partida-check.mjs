@@ -32,11 +32,12 @@ import { readFileSync } from 'node:fs';
 import { parse } from 'acorn';
 
 const RAIZ = new URL('../../', import.meta.url);
-const PAGINA = 'src/pages/index.astro', INICIO = 'main.js', PARTIDA = ['game.js', 'hud-partida.js', 'netgame.js'];
+const PAGINA = 'src/pages/index.astro', INICIO = 'main.js';
+const SOB_DEMANDA = ['partida-na-tela.js', 'hud-partida.js', 'netgame.js'], PARTIDA = ['game.js', ...SOB_DEMANDA];
 const antes = (alvo, novo) => (t) => t.replace(alvo, () => novo + alvo);
 const SPLASH = 'if (MOBILE_AUTO) _splashSetReady();\n', GATILHO = '.then(adiantaPartida);';
 const MUTANTES = {
-  'import-no-main': ['BP1', INICIO, (t) => `import './game.js';\n${t}`],
+  'import-no-main': ['BP1', INICIO, (t) => `import './partida-na-tela.js';\n${t}`],
   'rede-no-main': ['BP1', INICIO, (t) => `import './netgame.js';\n${t}`],
   'import-no-menu': ['BP1', 'lobby-online.js', (t) => `import { sanitizeRounds } from './game.js';\n${t}`],
   'import-pela-raiz': ['BP1', INICIO, (t) => `import '/js/game.js?v=1';\n${t}`],
@@ -45,7 +46,7 @@ const MUTANTES = {
   'embutido-no-componente': ['BP1', 'src/components/Community.astro', (t) => `${t}\n<script type="module" is:inline>import '/js/hud-partida.js';</script>\n`],
   'preload-na-pagina': ['BP1', PAGINA, antes('<script type="importmap"', '<link rel="modulepreload" href={`/js/game.js?v=${V}-${JS_REV}`} />\n')],
   'preload-aspas-simples': ['BP1', PAGINA, antes('<script type="importmap"', "<link rel='modulepreload' href='/js/game.js' />\n")],
-  'sem-pedido': ['BP2', INICIO, (t) => t.replace("import('./game.js')", 'null')],
+  'sem-pedido': ['BP2', INICIO, (t) => t.replace("import('./partida-na-tela.js')", 'null')],
   'pedido-em-comentario': ['BP2', INICIO, (t) => t.replace("import('./netgame.js')", "null /* import('./netgame.js') */")],
   'antes-da-splash': ['BP3', INICIO, antes(SPLASH, 'adiantaPartida();\n')],
   'outra-promessa': ['BP3', INICIO, antes(SPLASH, 'void Promise.resolve().then(() => adiantaPartida());\n')],
@@ -127,7 +128,7 @@ function mede([, alvo, muda] = []) {
     if (no.type === 'ImportExpression') pedidos.push([endereco(no.source.value, '/js/'), onde]);
     if (no.type === 'Identifier' && Object.hasOwn(usos, no.name) && pai.id !== no && !(pai.shorthand && pai.key === no)) usos[no.name].push([onde, pai, no]);
   });
-  for (const nome of PARTIDA) {
+  for (const nome of SOB_DEMANDA) {
     const donos = pedidos.filter(([p]) => p === nome).map(([, d]) => d);
     if (donos.join() !== 'baixaPartida') falhas.push(`BP2 ${nome} é pedido por import() em [${donos.join(', ')}], e não só em baixaPartida`);
   }

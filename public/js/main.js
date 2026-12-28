@@ -522,7 +522,7 @@ const menuBackdropSettled = menuBackdropReady.catch((error) => {
 /* A partida desce fora do boot (régua: eval:boot-sem-partida). Falha não fica guardada: o próximo
    pedido tenta de novo. */
 let _partidaDescendo = null;
-const baixaPartida = () => (_partidaDescendo ||= Promise.all([import('./game.js'), import('./hud-partida.js'), import('./netgame.js')])
+const baixaPartida = () => (_partidaDescendo ||= Promise.all([import('./partida-na-tela.js'), import('./hud-partida.js'), import('./netgame.js')])
   .then(([partida, hud, rede]) => ({ Game: partida.Game, montaHud: hud.montaHud, makeNetcode: rede.makeNetcode }))
   .catch((erro) => { _partidaDescendo = null; throw erro; }));
 const adiantaPartida = () => { baixaPartida().catch((erro) => console.warn('[partida] a busca antecipada falhou, o lançamento tenta de novo', erro)); };

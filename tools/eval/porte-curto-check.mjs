@@ -73,7 +73,7 @@ const mutante = escolheMutante({
   'arremesso-de-hoje': ['GR3', GLB, 'if (this.porteGranada?.arremessa(dur, tipo)) return;', ''],
 }, [[]]);
 const { regra, fecha } = placar(), CHAVE = `?porte=${process.argv.find((a) => a.startsWith('--porte='))?.slice(8) ?? '1234'}`, HOJE = '?porte=0';
-const { Game } = await import('../../public/js/game.js');
+const { Game } = await import('../../public/js/partida-na-tela.js');
 const doJogo = (nome, THREE) => { const f = Game.prototype[nome], [, arq, de, para] = mutante || []; if (arq !== JOGO || !f.toString().includes(de)) return f; return new Function('THREE', `return ({ ${f.toString().replace(de, para)} }).${nome}`)(THREE); };
 const ALVO = { alvo: true }, n1 = (x) => x.toFixed(1), corpo = async (busca, arma) => { const m = await monta(busca, { arma, mutante: [JOGO, MENU].includes(mutante?.[1]) ? null : mutante }), k = medidas(m); m.c._requestExtras?.(); await new Promise((r) => setTimeout(r, 120)); return { ...m, ...k }; };
 const jogador = (m) => quemJoga(m, doJogo);

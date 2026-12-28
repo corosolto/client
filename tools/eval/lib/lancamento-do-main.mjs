@@ -37,7 +37,7 @@ export function abertura({ celular }, muda = (t) => t) {
   return { ordem, solta, imagens };
 }
 
-const CONTEUDO = { './game.js': 'Game', './hud-partida.js': 'montaHud', './netgame.js': 'makeNetcode' };
+const CONTEUDO = { './partida-na-tela.js': 'Game', './hud-partida.js': 'montaHud', './netgame.js': 'makeNetcode' };
 
 /* `muda` estraga o main.js; `lobby` estraga o lobby-online.js. `sockets` guarda cada sessão aberta. */
 export function lancador(muda = (t) => t, lobby = (t) => t) {

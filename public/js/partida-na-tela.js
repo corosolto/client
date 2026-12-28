@@ -1,0 +1,15 @@
+/* A partida que alguém vê: a regra do game.js com as peças que só quem joga enxerga.
+   O Game puro chama os mesmos momentos e não desenha nada. */
+import { Game as Regra } from './game.js';
+import { Corpo3P } from './corpo-3p.js';
+
+const PECAS = [Corpo3P];
+
+export class Game extends Regra {}
+for (const { prototype: peca } of PECAS) {
+  for (const nome of Object.getOwnPropertyNames(peca)) {
+    if (nome === 'constructor') continue;
+    if (Object.prototype.hasOwnProperty.call(Game.prototype, nome)) throw new Error(`duas peças da tela trazem ${nome}`);
+    Object.defineProperty(Game.prototype, nome, Object.getOwnPropertyDescriptor(peca, nome));
+  }
+}
