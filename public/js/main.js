@@ -23,7 +23,7 @@ import {tretaPack} from './data/pack-definitions.js';
 import {retratoFontes} from './data/retratos.js';
 import {characterRelease} from './data/content-releases.js';
 import { initTextures, ajustarAnisotropia } from './textures.js';
-import { CHARACTERS, buildCharacter, charWeapon, ladosDe, podeNoLado } from './characters.js';
+import { CHARACTERS, buildCharacter, byId, charWeapon, ladosDe, podeNoLado } from './characters.js';
 import { EMOTES_ENABLED } from './emote-features.js';
 import { preloadEyewearAssets } from './eyewear.js';
 import { preloadCharacterAssets, preloadCosmeticAssets, getGloveHandle, buildCharacterModel, hasModel, GLB_CHARS , setEmoteDriver, GloveManifestUnavailable, carregaTroca } from './glbchars.js';
@@ -39,10 +39,9 @@ import { preloadWeapons, WEAPON_IDS } from './weapons.js';
 import {preloadWeaponSkinCandidate} from './weapon-skins.js';
 import { preloadAuthoredFamilies, authoredBootFamilies } from './authoredvm.js';
 import { Sfx } from './audio.js';
-import { Game, cenarioDaUrl, roundsDoCenario, confirmGate, CONFIRM_MAX_MS, pickMatchRoster, pickMatchWeapons, sanitizeRounds, ROUNDS_CUSTOM_MAX, aguardarPreloads, elencoDaEscolta } from './game.js';
-import { montaHud } from './hud-partida.js';
+import { sorteioDoElenco, roundsDoCenario, confirmGate, CONFIRM_MAX_MS, pickMatchWeapons, sanitizeRounds, ROUNDS_CUSTOM_MAX, aguardarPreloads } from './escolhas-da-partida.js';
 import { economiaLigada } from './economia-partida.js';
-import { urlDeSaidaDoCenario } from './cenarios.js';
+import { cenarioDaUrl, urlDeSaidaDoCenario } from './cenarios.js';
 import { VERSION } from './version.js';
 import { bindMapPreview, stopMapPreviews, previewRevision } from './amazonia_map_preview.js';
 import { mapPreviewPoster as escadaoMapPreviewPoster, bindMapPreviews, stopMapPreview } from './escadao_preview.js';
@@ -61,12 +60,12 @@ import { createMapPreview, VIDEO_MAPS } from './map_preview.js';
 /* Multiplayer. O game.js NÃO importa nada disto: o netcode é injetado por aqui
    (`new Game({ mpFactory, net })`), e sem sessão de rede nenhuma linha dele executa. */
 import { resolvePlayerSide, ladoOnline } from './net.js';
-import { makeNetcode } from './netgame.js';
 import { ligaLobbyOnline, abrirMultiplayer, mpSessao, rosterDoServidor, mpEncerrarSessao, escolhaSpAntesDoMp } from './lobby-online.js';
 
 /* ---------------- settings & nickname ---------------- */
 const SETTINGS_KEY = 'awpbr_settings';
 const cenario = cenarioDaUrl(location.search);
+const { pickMatchRoster, elencoDaEscolta } = sorteioDoElenco({ CHARACTERS, byId, podeNoLado });
 const POINTER_COARSE = matchMedia('(pointer: coarse)').matches;
 const savedSettings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
 const AUTO_QUALITY_KEY = 'cs_quality_auto';
@@ -520,6 +519,13 @@ const menuBackdropReady = MOBILE_AUTO ? Promise.resolve() : loadMenuBackdrop();
 const menuBackdropSettled = menuBackdropReady.catch((error) => {
   console.warn('[menu-background]', error);
 });
+/* A partida desce fora do boot (régua: eval:boot-sem-partida). Falha não fica guardada: o próximo
+   pedido tenta de novo. */
+let _partidaDescendo = null;
+const baixaPartida = () => (_partidaDescendo ||= Promise.all([import('./game.js'), import('./hud-partida.js'), import('./netgame.js')])
+  .then(([partida, hud, rede]) => ({ Game: partida.Game, montaHud: hud.montaHud, makeNetcode: rede.makeNetcode }))
+  .catch((erro) => { _partidaDescendo = null; throw erro; }));
+const adiantaPartida = () => { baixaPartida().catch((erro) => console.warn('[partida] a busca antecipada falhou, o lançamento tenta de novo', erro)); };
 if (MOBILE_AUTO) _splashSetReady();
 else void menuBackdropSettled.then(_splashSetReady);
 /* RÉGUA:boot-module-sequencing início */
@@ -639,7 +645,7 @@ function applySplashWallpaper() {
   const splash = $('boot-splash');
   if (splash) splash.style.setProperty('--loading-wall', loadingWallUrl(_wallK));
 }
-void moduleSequencingReady.then(() => {
+const papeisSorteados = moduleSequencingReady.then(() => {
   applySplashWallpaper();
   return fetch(`/img/walls.json?v=${VERSION}`)
     .then((response) => (response.ok ? response.json() : null))
@@ -652,6 +658,15 @@ void moduleSequencingReady.then(() => {
       applySplashWallpaper();
     });
 }).catch(() => {});
+/* A busca antecipada da partida espera a splash e os papéis de parede da tela: junto com eles, no
+   celular, os dois chegariam mais tarde. */
+const papeisNaTela = () => [['#boot-splash', '::before'], ['#boot-splash', '::after'], ['#main-menu .cs-wallpaper', '::before']].flatMap(([qual, parte]) => {
+  const no = document.querySelector(qual), estilo = no && getComputedStyle(no, parte);
+  if (!no || estilo.display === 'none' || getComputedStyle(no).display === 'none') return [];
+  return [...estilo.backgroundImage.matchAll(/url\("?([^")]+)/g)].map((m) => m[1]);
+});
+const imagemChegou = (url) => new Promise((fim) => { const img = new Image(); img.onload = img.onerror = fim; img.src = url; });
+void Promise.all([menuBackdropSettled, papeisSorteados]).then(() => Promise.all(papeisNaTela().map(imagemChegou))).then(adiantaPartida);
 function refreshWallpapers() {
   HOME_WALL = wallUrl(0); SETUP_WALL = wallUrl(1); TEAM_WALL = wallUrl(2); CHAR_WALL = wallUrl(3);
   HOME_WALL_3X2 = wall3x2Url(0); SETUP_WALL_3X2 = wall3x2Url(1);
@@ -1546,6 +1561,9 @@ let _lancamento = 0;
    no meio de um `await` de `_startGame`. Quem perdeu a corrida desiste (#608/#609). */
 const novoLancamento = () => ++_lancamento;
 const lancamentoPerdeu = (n) => n !== _lancamento;
+function descartaJogo() {
+  try { hdPartida.descarta(); } finally { game?.dispose(); }
+}
 function soltarPartida() {
   game = null; window.__game = null;
   _lancamento++;
@@ -1981,9 +1999,8 @@ async function startGame(team, charId, enemyFaction, online = false) {
   let _wp = _lstat.loaded + _lstat.pedacos;
   window.__gameLaunch?.begin('partida', 60000, function () {
     const g = window.__game;
-    /* Conclusão é QUADRO (`time` só anda no update() do rAF), não o sub-estado `live`, que
-       falta em countdown/roundEnd. Antes da rede lenta. BUG-167, `eval:launchwatchdog`. */
-    if (g && g.time > 0) return true;
+    /* A cena desenha com o relógio parado durante a carga HD. BUG-167, `eval:launchwatchdog`. */
+    if (g?._rafFrames > 0 && !g._disposed) return true;
     const chegou = _lstat.loaded + _lstat.pedacos;
     if (chegou > _wp) { _wp = chegou; return 'rede-lenta'; }
     return false;
@@ -1997,7 +2014,7 @@ async function startGame(team, charId, enemyFaction, online = false) {
     /* Só quem ainda é o lançamento corrente limpa a tela: o `catch` de uma abertura velha
        derrubava a partida NOVA que já estava subindo por cima dela. */
     if (!lancamentoPerdeu(meuLancamento)) {
-      try { if (game) game.dispose(); } catch {}
+      try { descartaJogo(); } catch {}
       soltarPartida();
       try { if (document.pointerLockElement) document.exitPointerLock(); } catch {}
       try { if (document.fullscreenElement) document.exitFullscreen()?.catch?.(() => {}); } catch {}
@@ -2013,6 +2030,7 @@ async function startGame(team, charId, enemyFaction, online = false) {
   }
 }
 async function _startGame(meuLancamento, team, charId, enemyFaction, online = false, introAbort) {
+  adiantaPartida();   // clique antes da splash: desce junto com o preload
   // Voltar/avançar durante os awaits pode trocar currentMap: a partida usa o que valia no início.
   const mapaLancamento = currentMap, modoLancamento = matchMode, cenarioLancamento = typeof cenario === 'undefined' ? null : cenario, roundsLancamento = matchRounds();
   const modoEfetivoLancamento = MAPS[mapaLancamento]?.objectiveMode ? 'rounds' : modoLancamento;
@@ -2063,7 +2081,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
     { kind: 'arma', key: settings.wpnMode || 'all' },
   ]);
   menuMusica.para();   // música é só do menu — some (fade) quando a partida começa
-  if (game) game.dispose();
+  descartaJogo();
   show(null);
   /* TELA CHEIA PEDIDA AQUI, E O LUGAR É O QUE IMPORTA. Ela é pré-requisito da Keyboard
      Lock API, que é a única coisa que impede Ctrl+W de fechar a aba no meio da partida
@@ -2221,6 +2239,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   const camera3p = await import('./camera3p.js').then((m) => m.camera3pNova()).catch((e) => { console.warn('[camera3p] módulo indisponível, fica a câmera antiga', e); return null; });   // desce com a partida, fora do boot
   const miraLente = await import('./mira-lente.js').then((m) => m.MiraLente).catch((e) => { console.warn('[mira] módulo indisponível, fica a máscara de tela cheia', e); return null; });
   await descendo;
+  const { Game, montaHud, makeNetcode } = await baixaPartida();
   if (introAbort.signal.aborted || lancamentoPerdeu(meuLancamento)) return;
   if (ehMapaJavaporcos((typeof mapaLancamento !== 'undefined' ? mapaLancamento : currentMap)) && !continuaPartida && (!testMode || params.get('hordeintro') === '1')) {
     window.__gameLaunch?.ready('partida');
@@ -2255,15 +2274,9 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
     onTrainingFrames: sendTrainingFrames,
   });
   window.__game = game;
-  // Demo de gráficos: kit HD por mapa só com ?hd=1 (map_*_hd.js); sem a flag nada carrega.
-  const kitHD = {
-    velho_oeste: ['./map_sertao_hd.js', 'aplicaSertaoHD', {}],
-  }[game._mapId];
-  if (kitHD && new URLSearchParams(location.search).get('hd') === '1') {
-    void import(kitHD[0]).then((m) => { if (window.__game === game) window.__kitHD = m[kitHD[1]](game.scene, game.renderer, kitHD[2]); }).catch((error) => { console.error('[kit-hd] falha', game._mapId, kitHD[0], error); });
-  }
   /* RÉGUA:launch-race nascimento fim */
   if (ADAPTATIVA && (MOBILE_AUTO || escada.degrau)) aplicaDegrau(escada.degrau);   // Game.applySettings não pode desfazer o perfil móvel
+  hdPartida.carrega(game, () => !lancamentoPerdeu(meuLancamento));
   /* Resto das armas em ocioso no desktop usa malha real em cada drop. Mobile conserva
      o fallback jogável porque o preload de catálogo durante a partida causava travadas. */
   if (!navOnly && !MOBILE_AUTO && params.get('armaslazy') !== '0') {
@@ -2334,10 +2347,13 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   }
   // esconde o loading só depois do 1º frame REAL da partida renderizado
   await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  if (lancamentoPerdeu(meuLancamento)) return;
+  await hdPartida.pronto();
   /* Nestes dois quadros cabe uma saída, uma queda ou uma remontagem: quem perdeu a corrida não
      toca em `game` (era nulo em #608/#609) nem na tela do lançamento que assumiu. */
   if (lancamentoPerdeu(meuLancamento)) return;
   hideLoading();
+  hdPartida.libera();
   // registra nick no ranking global (silencioso se a API não estiver no ar)
   const nick = $('nick-input').value.trim();
   registeredNick = nick; heartbeatOff = false; rankingBloqueado = '';
@@ -2377,7 +2393,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
 }
 function repetirCenario() {
   try { if (typeof sendTelemetry === 'function') sendTelemetry(); } catch {}
-  try { if (game) game.dispose(); } catch (e) { console.error('dispose falhou ao repetir o cenário', e); }
+  try { descartaJogo(); } catch (e) { console.error('dispose falhou ao repetir o cenário', e); }
   soltarPartida();
   location.reload();
 }
@@ -2412,7 +2428,7 @@ function quitToMenu() {
   clearTelemetryGameContext();
   // dispose protegido: se a limpeza da partida falhar, o menu volta MESMO assim
   // (antes, uma exceção aqui deixava o botão "SAIR PRO MENU" morto e o jogo zumbi)
-  try { if (game) game.dispose(); } catch (e) { console.error('dispose falhou ao sair pro menu', e); }
+  try { descartaJogo(); } catch (e) { console.error('dispose falhou ao sair pro menu', e); }
   soltarPartida();
   if (typeof cenario !== 'undefined' && cenario) {
     location.replace(urlDeSaidaDoCenario(location.href));
@@ -4549,6 +4565,50 @@ const escada = new EscadaAdaptativa({
   cadenciaFixa: POINTER_COARSE,   // o `loop` segura o toque em `fpsJogo`
 });
 const dprBase = MOBILE_AUTO ? 1 : renderer.getPixelRatio();
+const hdQ = params.get('hd');
+const tetoHdMs = 4000;
+let cargaHd = null;
+let controleHd = null;
+const hdPartida = {
+  carrega(partida, vivo) {
+    if (partida._mapId !== 'velho_oeste' && partida._mapId !== 'corrego') return;
+    if (hdQ !== '1') return;
+    const prazo = performance.now() + tetoHdMs;
+    const carga = { prazo, modulo: null };
+    cargaHd = carga;
+    carga.modulo = import('./hd-partida.js').then(({ criaHdDaPartida }) => {
+      if (cargaHd !== carga || !vivo() || performance.now() >= prazo) return;
+      controleHd = criaHdDaPartida({
+        renderer, escada, compat: COMPAT_MODE, contido: WEAK_HW || POINTER_COARSE, hdQ,
+      });
+      controleHd.carrega(partida, vivo);
+    }).catch((erro) => {
+      if (cargaHd === carga && vivo()) console.warn('[kit-hd] módulo indisponível', erro);
+    });
+  },
+  async pronto() {
+    const carga = cargaHd;
+    if (!carga) return;
+    let timer;
+    try {
+      await Promise.race([
+        carga.modulo,
+        new Promise((resolve) => { timer = setTimeout(resolve, Math.max(0, carga.prazo - performance.now())); }),
+      ]);
+    } finally { clearTimeout(timer); }
+    if (cargaHd === carga) await controleHd?.pronto(Math.max(0, carga.prazo - performance.now()));
+  },
+  descarta() {
+    cargaHd = null;
+    controleHd?.descarta();
+    controleHd = null;
+  },
+  get segura() { return controleHd?.segura ?? false; },
+  libera() { controleHd?.libera(); },
+  ajusta() { controleHd?.ajusta(); },
+  iniciaQuadro() { controleHd?.iniciaQuadro(); },
+  terminaQuadro() { controleHd?.terminaQuadro(); },
+};
 function aplicaDegrau(i) {
   const d = DEGRAUS[i];
   renderer.setPixelRatio(dprDoDegrau(i, { toque: MOBILE_AUTO, tela: devicePixelRatio, base: dprBase }));   // o composer acompanha (bloom.js, cp._dpr)
@@ -4559,6 +4619,7 @@ function aplicaDegrau(i) {
   if (MOBILE_AUTO) {
     try { localStorage.setItem(PERFIL_MOBILE.chaveDegrau, String(i)); } catch { /* storage bloqueado */ }
   }
+  hdPartida.ajusta();
   if (game?.world?.sun) aplicaSombraSol(game.world.sun);
   try { console.info(`[perf] qualidade adaptativa → ${d.nome}`); } catch { /* console mudo */ }
 }
@@ -4588,7 +4649,9 @@ function loop(agoraMs = performance.now()) {
   const csOpen = $('char-select')?.classList.contains('hidden') === false;
   const splashAtiva = (() => { const splash = $('boot-splash'); return !!splash && !splash.classList.contains('gone'); })();
   // A troca com M pausa a partida; o preview 3D visível continua animando nesse estado.
-  if (game && !game.preparando && !csOpen) {
+  hdPartida.iniciaQuadro();
+  if (game && !game.preparando && !csOpen && hdPartida.segura) game.update(0, true);
+  else if (game && !game.preparando && !csOpen) {
     let resto = dtReal;
     for (let n = 0; n < PASSO_TETO && resto > 1e-6; n++) {
       const passo = Math.min(0.05, resto);
@@ -4606,6 +4669,7 @@ function loop(agoraMs = performance.now()) {
       renderer.render(menuScene, menuCam);
     }
   }
+  hdPartida.terminaQuadro();
   const hubMenu = $('main-menu');
   const hubPreviewOpen = HUB_ENABLED && hubMenu?.classList.contains('hidden') === false
     && hubMenu?.dataset.hubTab === 'jogar' && hubMenu?.dataset.hubNet === 'sp';
@@ -4703,7 +4767,7 @@ ligaLobbyOnline({
   portraitUrl, getToken, nickEl, api, getSessionId, ui, oficina, cenario, quitToMenu, HUB_ENABLED,
   show, mapPreviewPoster, modoEfetivoAtual, settings, $, TOUCH, startGame, sfx, MOBILE_AUTO,
   POINTER_COARSE, abrirTrocaOnline, sendTelemetry, clearTelemetryGameContext, soltarPartida,
-  sendMatchEvent,
+  sendMatchEvent, descartaJogo, baixaPartida,
   app: {
     get currentMap() { return currentMap; }, set currentMap(v) { currentMap = v; },
     get matchMode() { return matchMode; }, set matchMode(v) { matchMode = v; },

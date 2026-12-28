@@ -46,6 +46,7 @@ import { execSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { avaliarMapa, coberturaPasse, gravarOut } from './graffiti-census-accept.mjs';
 import { censoEgo } from './ego-graffiti-census.mjs';
+import { exigeAcervo } from './lib/acervo-de-grafite.mjs';
 const BASE = process.env.BASE;
 if (!BASE) { console.error('BASE ausente: aponte para o SEU servidor (ex.: node tools/eval/serve.mjs 4510 & BASE=http://127.0.0.1:4510 npm run eval:grafite). Sem padrão de propósito: localhost:8123 costuma ser o servidor de outra sessão, com outra árvore.'); process.exit(2); }
 const ARGS = process.argv.slice(2);
@@ -126,6 +127,7 @@ const ORFAS_TOLERADO = {};
 // o select-inflate já usa. Sem a variável cai no canal 'chrome' do Chrome estável
 // local, que é como o dono roda na bancada.
 const CHROME_BIN = process.env.CHROME_BIN;
+await exigeAcervo(BASE);
 
 let browser = null;
 if (!EGO_SPACE) {

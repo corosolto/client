@@ -209,6 +209,7 @@ function avaliaIf(cond, c) {
   const e = String(cond || 'success()').replace(/^\$\{\{\s*|\s*\}\}$/g, '').trim();
   const temStatus = /\b(?:always|success|failure|cancelled)\s*\(/.test(e);
   const x = e
+    .replace(/contains\(needs\.setup\.outputs\.(?:passos|lotes)_fora, '\[([^']+)\]'\)/g, (_m, nome) => String(c.fora.includes(nome)))
     .replace(/steps\.([\w-]+)\.outcome\s*(==|!=)\s*'(success|failure|cancelled|skipped)'/g,
       (_m, id, op, v) => String(op === '==' ? c.steps[id]?.outcome === v : c.steps[id]?.outcome !== v))
     .replace(/steps\.([\w-]+)\.outputs\.([\w-]+)\s*(==|!=)\s*'([^']*)'/g,
@@ -222,12 +223,12 @@ function avaliaIf(cond, c) {
   const valor = Boolean(Function(`"use strict"; return (${x});`)());
   return valor && (temStatus || c.status.success);
 }
-function simula(passos, { falhaEm = -1, cancelarAntes = -1, pularEm = -1 } = {}) {
+function simula(passos, { falhaEm = -1, cancelarAntes = -1, pularEm = -1, fora = [] } = {}) {
   const steps = {}, executados = new Set(), outcomes = [];
   let falhou = false, cancelado = false;
   for (const [i, p] of passos.entries()) {
     if (i === cancelarAntes) cancelado = true;
-    const c = { status: { success: !falhou && !cancelado, failure: falhou, cancelled: cancelado, always: true }, steps, event: 'pull_request', commitMsg: '' };
+    const c = { status: { success: !falhou && !cancelado, failure: falhou, cancelled: cancelado, always: true }, steps, event: 'pull_request', commitMsg: '', fora };
     let outcome = 'skipped';
     if (avaliaIf(p.if, c) && i !== pularEm) {
       executados.add(i);
@@ -322,6 +323,8 @@ try {
       // Falha independente exige passo REAL não-setup entre setup e o primeiro grupo.
       ...[antes, ...grupos].filter((i) => ![checkout, node, deps].includes(i)).map((i) => ({ nome: `falha: ${passos[i].name}`, falhaEm: i, conclusao: 'failure', roda: () => true })),
       ...[checkout, node, deps].map((i) => ({ nome: `setup falhou (${jobDoGrupo}): ${passos[i].name}`, falhaEm: i, conclusao: 'failure', roda: () => false })),
+      // Passo fora do diff não leva junto os outros do lote.
+      ...grupos.filter((i) => passos[i].if?.includes('passos_fora')).map((i) => ({ nome: `fora do diff: ${passos[i].name}`, fora: [passos[i].name], conclusao: 'success', roda: (j) => j !== i })),
       ...[grupos[0], grupos[grupos.length - 1]].map((i) => ({ nome: `cancelamento antes de ${passos[i].name}`, cancelarAntes: i, conclusao: 'cancelled', roda: (j) => j < i })),
     ];
     for (const s of cenarios) {
