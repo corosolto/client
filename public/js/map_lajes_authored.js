@@ -10,7 +10,8 @@ import { makeLajesCTFSurface } from './lajes_ctf_surface.js';
 import { lajesArchitecture } from './lajes_houses.js';
 import { lajesOcclusionQuery } from './lajes_raycast_index.js';
 import { buildLajesNavigation } from './lajes_navigation.js';
-import { LAJES_SKY_PROPS, LAJES_KITE_CONFIGS, attachLajesSky, addLajesBackdrop, addLajesSkyDome, attachLajesKitePresentation } from './lajes_sky.js';
+import { setCeuHdri } from './map_sky.js';
+import { LAJES_SKY_PROPS, LAJES_KITE_CONFIGS, attachLajesSky, addLajesBackdrop, attachLajesKitePresentation } from './lajes_sky.js';
 import { grafitar } from './graffiti_pass.js';
 import { decalIds } from './map_decals.js';
 
@@ -43,8 +44,8 @@ export function buildLajes(scene, T) {
   const { M, box, home, sign, material, backgroundHome, flush, doors, dispose: disposeArchitecture } = lajesArchitecture(root, colliders, occluders, T);
   for (const mat of [M.concrete, M.brick, M.cream, M.adobe, M.ochre, M.rose, M.sage]) mat.normalScale.set(.45, .45);
   const low = (() => { try { return JSON.parse(localStorage.getItem('awpbr_settings') || '{}').quality === 'low'; } catch { return false; } })();
-  scene.background = new THREE.Color(0xb9ced5);
-  if (typeof location === 'undefined' || !new URLSearchParams(location.search).has('nofog')) scene.fog = makeAerialFog('lajes', { d: .0045, color: 0xb7c4cb, dir: .35 });
+  const semNevoa = typeof location !== 'undefined' && new URLSearchParams(location.search).has('nofog');
+  setCeuHdri(scene, T, 'lajes', semNevoa ? null : makeAerialFog('lajes', { d: .0045, dir: .35 }));
   const hemi = new THREE.HemisphereLight(0xd5e5ed, 0x756654, 1.05); scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xffe7ca, 1.9); sun.position.set(25, 45, 15); sun.castShadow = true;
   aplicaSombraSol(sun);
@@ -394,8 +395,8 @@ export function buildLajes(scene, T) {
   attachLajesKitePresentation(ambience);
   attachLajesSky(ambience, root);
   attachLajesSantosDumont(ambience, root, { low });
-  const backdrop = addLajesBackdrop(root, { low }), skyDome = addLajesSkyDome(root), disposeAmbience = ambience.dispose?.bind(ambience);
-  ambience.dispose = () => { terrain.dispose(); disposeArchitecture(); backdrop?.dispose(); skyDome?.dispose(); disposeAmbience?.(); };
+  const backdrop = addLajesBackdrop(root, { low }), disposeAmbience = ambience.dispose?.bind(ambience);
+  ambience.dispose = () => { terrain.dispose(); disposeArchitecture(); backdrop?.dispose(); disposeAmbience?.(); };
   return { root, colliders, occluders, pickups, spawns, groundHeightAt, ctfPoints, sun, hemi, ...nav,
     rayOccluded: lajesOcclusionQuery(occluders),
     authoredSpawnYaw: true, layeredNavigation: true, footstepSurfaceAt: terrain.surfaceAt,

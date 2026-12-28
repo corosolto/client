@@ -1,7 +1,8 @@
 // Sonda de materiais efetivamente usados; rollbacks R3 seguem os pixels independentes.
 // Não aprova aparência: contexto, crops e regressões em R3-MATERIAL-CORRECTIONS.md.
 import assert from 'node:assert/strict';
-import {execFileSync, spawnSync} from 'node:child_process';
+import {spawnSync} from 'node:child_process';
+import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 const { THREE, MAPS, initTextures, seedRandom } = await import('./harness.mjs');
 const {registerDetail,detailFor} = await import('../../public/js/textures.js');
@@ -113,7 +114,7 @@ for (const id of ['escadao','mansao','penitenciaria','corrego','amazonia']) {
     const mutant=material.clone();
     if(id==='escadao')mutant.map=null;
     if(id==='amazonia'){
-      const rejected=execFileSync('git',['show','bd7ec16336204211b2a18c31ddc3eef95b1b2c19:public/js/map_surface_finish.js'],{encoding:'utf8'});
+      const rejected=readFileSync(new URL('./fixtures/map_surface_finish.r2-rejeitado.txt',import.meta.url),'utf8');
       const create=new Function('THREE','registerDetail','detailFor',rejected.replace(/^import[^\n]*\n/gm,'').replace(/\bexport\s+(?=(?:function|const|let)\b)/g,'')+';return forestLeafLitter;')(THREE,registerDetail,detailFor);
       const leaf=create(5,4);leaf.name=material.map.name;
       mutant.map=leaf;assert.notEqual(mutant.map.source,material.map.source,'R2 leaf replacement did not apply');

@@ -1,0 +1,32 @@
+{
+  "_leia": [
+    "Lido na vista de lado de cada arma, a mesma de node tools/gen-foregrips.mjs --figura=<pasta>: 1 px = 1 mm, grip em (500, 200).",
+    "Metros, espaço do weaponModel: grip na origem, cano +Z, y para cima.",
+    "punho = [y, z] do meio do punho, onde os dedos fecham; tomba = graus que ele deita para trás; mira = altura da linha de visada.",
+    "malha = revisão do GLB (weaponver.js) em que a leitura foi feita; GLB novo pede leitura nova."
+  ],
+  "armas": {
+    "ak": { "malha": "aae400d6e9", "punho": [-0.004, -0.066], "tomba": 15, "mira": 0.123 },
+    "awp": { "malha": "6a303a1b97", "punho": [-0.065, -0.038], "tomba": 8, "mira": 0.106 },
+    "mosin": { "malha": "bea36493dc", "punho": [0, -0.1], "tomba": 63, "mira": 0.12 },
+    "rem700": { "malha": "65f27ce977", "punho": [-0.045, -0.095], "tomba": 38, "mira": 0.114 },
+    "m400": { "malha": "f5a0bb4933", "punho": [-0.05, -0.1], "tomba": 22, "mira": 0.132 },
+    "svd": { "malha": "8ef2fe292c", "punho": [-0.055, -0.135], "tomba": 15, "mira": 0.088 },
+    "g3sg1": { "malha": "3634db457f", "punho": [-0.09, -0.125], "tomba": 23, "mira": 0.123 },
+    "sks": { "malha": "5c88a3ab53", "punho": [-0.02, -0.195], "tomba": 50, "mira": 0.085 },
+    "m4": { "malha": "e0904b4745", "punho": [-0.045, -0.05], "tomba": 20, "mira": 0.125 },
+    "mp5": { "malha": "c623f27ccc", "punho": [-0.06, -0.013], "tomba": 22, "mira": 0.105 },
+    "shotgun": { "malha": "982c4ce508", "punho": [-0.03, -0.065], "tomba": 15, "mira": 0.1 },
+    "m92": { "malha": "575ff58ae5", "punho": [-0.02, -0.232], "tomba": 17, "mira": 0.165 },
+    "akm": { "malha": "3b835674db", "punho": [-0.008, -0.075], "tomba": 15, "mira": 0.125 },
+    "g3": { "malha": "b19eb79935", "punho": [-0.06, -0.09], "tomba": 20, "mira": 0.125 },
+    "md97": { "malha": "16dd73c345", "punho": [-0.06, -0.121], "tomba": 23, "mira": 0.11 },
+    "carbine": { "malha": "9bbed4fec5", "punho": [0.005, -0.11], "tomba": 60, "mira": 0.095 },
+    "lmg": { "malha": "025954f12c", "punho": [-0.07, -0.134], "tomba": 23, "mira": 0.13 },
+    "scar": { "malha": "16f0bc90ab", "punho": [-0.05, -0.082], "tomba": 21, "mira": 0.13 },
+    "tavor": { "malha": "958f09eec9", "punho": [-0.03, -0.023], "tomba": 5, "mira": 0.14 },
+    "famas": { "malha": "159c0750b3", "punho": [-0.055, -0.1], "tomba": 17, "mira": 0.095 },
+    "uzi": { "malha": "213b06a546", "punho": [-0.015, 0.026], "tomba": 0, "mira": 0.13 },
+    "p90": { "malha": "6fda87809a", "punho": [-0.065, 0.075], "tomba": -10, "mira": 0.1 }
+  }
+}

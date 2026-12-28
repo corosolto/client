@@ -5,14 +5,15 @@ import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import vm from 'node:vm';
 let source=readFileSync(new URL('../../public/js/tp/hud.js',import.meta.url),'utf8');
+let painel=readFileSync(new URL('../../src/pages/index.astro',import.meta.url),'utf8');
 const mutant=process.argv.find(a=>a.startsWith('--mutante='))?.split('=')[1];
 const edits={
-  'tp-dica-b':["dica('N', 'câmera');","dica('B', 'câmera');"],
+  'painel-camera-b':['<span>N</span><span>Alternar câmera</span>','<span>B</span><span>Alternar câmera</span>'],
   'tp-chip-b':['|| CAMERA.first)} · N`','|| CAMERA.first)} · B`'],
 };
 if(process.argv.includes('--mutantes')){
   for(const [name,clauses] of Object.entries({
-    'tp-dica-b':['TP dica N câmera preserva B para loja'],
+    'painel-camera-b':['Painel CONTROLES: câmera no N, loja no B'],
     'tp-chip-b':['first','third','shoulder'].map(mode=>'TP chip atualizado anuncia N: '+mode),
   })){
     const r=spawnSync(process.execPath,[fileURLToPath(import.meta.url),'--mutante='+name],{encoding:'utf8'});
@@ -24,7 +25,7 @@ if(process.argv.includes('--mutantes')){
   }
   process.exit(0);
 }
-if(mutant){const e=edits[mutant];assert.ok(e);assert.equal(source.split(e[0]).length,2);source=source.replace(...e);console.log('Mutação aplicada: '+mutant);}
+if(mutant){const e=edits[mutant];assert.ok(e);assert.equal((source+painel).split(e[0]).length,2);source=source.replace(...e);painel=painel.replace(...e);console.log('Mutação aplicada: '+mutant);}
 const element=(tag,cls,txt)=>({tagName:tag,className:cls||'',dataset:{},children:[],own:txt||'',
   append(...items){this.children.push(...items);},prepend(...items){this.children.unshift(...items);},
   get textContent(){return this.own+this.children.map(c=>c.textContent).join('');},
@@ -41,10 +42,12 @@ vm.runInContext(source.slice(a,b),context);
 context.hud=hud;context.g={camView:'first'};
 let failures=0;
 const check=(name,fn)=>{try{fn();console.log('PASS '+name);}catch(e){failures++;console.error('FAIL '+name+': '+e.message);}};
-check('TP dica N câmera preserva B para loja',()=>{
-  vm.runInContext('montarHud(hud)',context);
-  assert.match(hud.textContent,/N câmera/);assert.doesNotMatch(hud.textContent,/B câmera/);
+// A lista de teclas saiu do HUD em 23/12/2026 e mora só no painel da pausa.
+check('Painel CONTROLES: câmera no N, loja no B',()=>{
+  assert.deepEqual(painel.match(/<span>[^<]*<\/span><span>(?:Alternar câmera|Comprar)<\/span>/g),
+    ['<span>B</span><span>Comprar</span>','<span>N</span><span>Alternar câmera</span>']);
 });
+vm.runInContext('montarHud(hud)',context);
 for(const mode of ['first','third','shoulder'])check('TP chip atualizado anuncia N: '+mode,()=>{
   context.g.camView=mode;vm.runInContext('atualizarCamera(g)',context);
   assert.match(chip.textContent,/ · N$/);assert.doesNotMatch(chip.textContent,/ · B$/);

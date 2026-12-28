@@ -37,6 +37,7 @@ export class GloveSkinStage {
       if(!object.isMesh)return;
       const materials=Array.isArray(object.material)?object.material:[object.material];
       const gloves=materials.map((material)=>GLOVE_MATERIAL.test(material?.name || '')?applyTeamHandMaterial(material,profile,'knife'):null);
+      for(const glove of gloves)glove?.color.set(0xffffff);   // a loja tem luz própria
       object.visible=gloves.some(Boolean);
       if(object.visible)object.material=Array.isArray(object.material)?gloves:gloves[0];
       object.frustumCulled=false;

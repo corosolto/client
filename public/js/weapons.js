@@ -3,6 +3,7 @@
 // to a real-world length and rotate so the barrel points +Z (game forward).
 import * as THREE from 'three';
 import { WORLD_VER } from './data/weaponver.js';
+import { FOREGRIPS } from './data/foregrips.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { applyWeaponSkinCandidate, preloadWeaponSkinCandidate, reviewWeaponSkinId } from './weapon-skins.js';
 
@@ -260,16 +261,17 @@ export const ONE_HANDED = new Set(['pistol', 'deagle', 'revolver38', 'knife']);
 export const PISTOLS = new Set(['pistol', 'deagle', 'revolver38']);
 
 // Pontos de empunhadura no espaço local do grupo do weaponModel() (grip na origem,
-// cano apontando +Z). ÚNICA FONTE usada por: alignHands (game.js, mãos procedurais),
-// IK dos braços FP (fparms.js) e IK da mão de apoio em 3ª pessoa (glbchars.js).
-// fore = ponto no guarda-mão, à frente do grip (fração do trecho grip→boca); null p/ 1 mão.
+// cano apontando +Z), em metros; null p/ 1 mão. support = palma de apoio de cada arma na 3ª pessoa
+// (data/foregrips.js). fore = fórmula única, só para a 1ª pessoa legada e a recarga na 3ª.
 // ATENÇÃO à convenção: no grupo da viewmodel (game.js) o GLB entra girado em π (cano -Z),
 // então lá o fore vira z' = GRIP_Z - fore.z; nos mounts de 3ª pessoa o cano é +Z direto.
 export function gripPoints(id) {
   const cfg = weaponCFG(id);
+  const fore = ONE_HANDED.has(id) ? null : new THREE.Vector3(0.005, -0.045, 0.82 * cfg.len * (1 - cfg.gripZ) * 0.72);
   return {
     grip: new THREE.Vector3(0, 0, 0),
-    fore: ONE_HANDED.has(id) ? null : new THREE.Vector3(0.005, -0.045, 0.82 * cfg.len * (1 - cfg.gripZ) * 0.72),
+    fore,
+    support: fore && new THREE.Vector3(...(FOREGRIPS[id] || FOREGRIPS.awp)),
   };
 }
 
