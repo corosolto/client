@@ -91,7 +91,7 @@ async function nodePin(mainSource) {
   let socket;
   const context = {
     URLSearchParams, location: { search: '' }, NOS: [original, changed], NO_RE: /^[a-z]{2}\d?$/,
-    cenario: null, mpNoAtual: original, mpConectando: false, baixaPartida: async () => {}, mpEl: () => null, mpTicketIdentityUid: '', nickEl: { value: '' },
+    cenario: null, mpNoAtual: original, mpConectando: false, mpEntrada: 0, baixaPartida: async () => {}, mpEl: () => null, mpTicketIdentityUid: '', nickEl: { value: '' },
     getAnonId: () => 'anon', getToken: () => '', getSessionId: () => 'session', apiUrl: value => value,
     fetch: async (_url, options) => {
       requests.push(JSON.parse(options.body));

@@ -44,33 +44,94 @@ for (const [nome, entra] of Object.entries(ENTRADAS)) {
   });
 }
 
-test('na virada para a partida 2 o código já está aqui: o jogo nasce e só então sai o pronto', async () => {
-  const l = lancador();
+async function viraNaSala(muda) {
+  const l = lancador(muda);
   l.ctx.show('mp-panel');
   const entrada = l.ctx.mpEntrar(SALA);
   await passa(l, 'chega'); await entrada;
   await l.sockets[0].onPartida({ map: 'ferro_velho', partida: 2, yourTeam: 'E', yourEnt: 1, faccaoE: 'E', faccaoB: 'B', roster: [] });
+  return l;
+}
+test('na virada para a partida 2 o código já está aqui: o jogo nasce e só então sai o pronto', async () => {
+  const l = await viraNaSala();
   assert.deepEqual(l.nascidas, ['praca_poderes', 'ferro_velho']);
   assert.deepEqual([l.prontos, l.ctx.game.online, l.pedidos.length], [[2], true, 0]);
   assert.equal(l.ctx.game.recebeu.mpFactory, l.valor.makeNetcode);
 });
 
-test('quem sai do painel com o código no caminho não é jogado na sala', async () => {
-  const l = lancador();
-  l.ctx.show('mp-panel');
+/* Sair do painel larga a entrada para sempre: reabrir não a traz de volta, e outra sala pode ser escolhida. */
+const OUTRA = { id: 'sala-2', name: 'OUTRA' };
+async function sai(depois = async () => {}, { onde = 'codigo', lobby } = {}) {
+  const l = lancador(undefined, lobby);
+  l.ctx.show('mp-panel'); await espera();
+  let solta; l.trava[onde] = new Promise((ok) => { solta = ok; });
   const entrada = l.ctx.mpEntrar(SALA);
-  await espera(); l.ctx.show('main-menu');
+  await passa(l, onde === 'codigo' ? null : 'chega');
+  l.ctx.show('main-menu'); await espera();
+  l.trava[onde] = null;
+  const nova = depois(l);
+  await passa(l); solta(); await passa(l, 'chega'); await Promise.all([entrada, nova]);
+  return { abertos: l.sockets.length, sockets: l.sockets.filter((s) => !s.fechado).map((s) => s.sala), nascidas: l.nascidas.length, telas: l.telas, estado: l.painel.dataset.s };
+}
+const reabre = (l) => l.ctx.abrirMultiplayer(), reabreEClicaEmB = async (l) => { await reabre(l); await l.ctx.mpEntrar(OUTRA); };
+for (const [onde, nome] of [['codigo', 'o código'], ['ticket', 'o ticket'], ['conexao', 'a conexão']]) {
+  test(`esperando ${nome}: quem sai e não volta não entra na sala`, async () => {
+    const r = await sai(undefined, { onde });
+    assert.deepEqual([r.sockets, r.nascidas, r.telas.at(-1)], [[], 0, 'main-menu']);
+    assert.equal(r.abertos, onde === 'conexao' ? 1 : 0, 'só a conexão que já corria chega a abrir, e fecha');
+  });
+  test(`esperando ${nome}: quem sai e reabre sem clicar fica na lista, sem CONECTANDO preso`, async () => {
+    const r = await sai(reabre, { onde });
+    assert.deepEqual([r.sockets, r.nascidas, r.estado], [[], 0, 'on']);
+  });
+  test(`esperando ${nome}: quem sai, reabre e clica em outra sala entra só nela`, async () => {
+    const r = await sai(reabreEClicaEmB, { onde });
+    assert.deepEqual([r.sockets, r.nascidas], [['sala-2'], 1]);
+  });
+}
+
+test('servidor caído que volta sozinho não cancela quem espera no painel', async () => {
+  const l = lancador(); let barrado = false;
+  l.ctx.show('mp-panel'); await espera();
+  const entrada = l.ctx.mpEntrar(SALA);
+  await espera();
+  l.ouvintes['cs-treta-multiplayer']({ cancelable: true, preventDefault: () => { barrado = true; } });
   await passa(l, 'chega'); await entrada;
-  assert.deepEqual([l.sockets.length, l.nascidas.length], [0, 0]);
+  assert.deepEqual([barrado, l.sockets.length, l.nascidas.length], [true, 1, 1]);
+});
+
+// "voltar" do navegador com o aviso SALA CRIADA aberto esconde o painel e deixa o botão ENTRAR na tela
+async function entraComPainelEscondido(lobby) {
+  const l = lancador(undefined, lobby);
+  l.ctx.show('main-menu'); await espera();
+  const entrada = l.ctx.mpEntrar(SALA);
+  await passa(l, 'chega'); await entrada;
+  return l;
+}
+test('quem entra com o painel já escondido chega na sala', async () => {
+  const l = await entraComPainelEscondido();
+  assert.deepEqual([l.sockets.length, l.nascidas.length], [1, 1]);
 });
 
 test('os mutantes são vistos', async () => {
   const abreAntes = mutante('  try { await baixaPartida(); }\n', '  try { void baixaPartida().catch(() => {}); }\n');
   const l = await negada(ENTRADAS['criar ou escolher sala'], abreAntes);
   assert.deepEqual([l.sockets.length, l.prontos], [1, [2]]);
-  const presa = await negada(ENTRADAS['criar ou escolher sala'], mutante('  catch {\n    mpConectando = false;\n    if (no.online)', '  catch {\n    if (no.online)'));
+  const presa = await negada(ENTRADAS['criar ou escolher sala'], mutante('    if (largada()) return;\n    mpConectando = false;\n    if (no.online)', '    if (largada()) return;\n    if (no.online)'));
   presa.avisos.at(-1).denovo(); await passa(presa, 'chega');
   assert.equal(presa.sockets.length, 0, 'a trava ficou presa e o botão não tenta de novo');
+  // a guarda antiga, que só olhava se o painel está escondido naquele instante
+  const instante = mutante('largada = () => minha !== mpEntrada;', "largada = () => mpEl('mp-panel').classList.contains('hidden');");
+  assert.notDeepEqual((await sai(reabre, { lobby: instante })).sockets, []);
+  assert.equal((await entraComPainelEscondido(instante)).sockets.length, 0);
+  const semVigia = mutante("if (painel.classList.contains('hidden')) mpLargarEntrada();", '');
+  assert.notDeepEqual((await sai(undefined, { lobby: semVigia })).sockets, []);
+  const semSoltar = mutante('mpEntrada += 1; mpConectando = false;', 'mpEntrada += 1;');
+  assert.deepEqual((await sai(reabreEClicaEmB, { lobby: semSoltar })).sockets, [], 'a trava da sala abandonada segura a nova');
+  const depoisDoTicket = mutante('  if (largada()) return;\n  const net', '  const net');
+  assert.notDeepEqual((await sai(undefined, { onde: 'ticket', lobby: depoisDoTicket })).abertos, 0);
+  const depoisDaConexao = mutante('  if (largada()) { net.close(); return; }\n', '');
+  assert.notDeepEqual((await sai(undefined, { onde: 'conexao', lobby: depoisDaConexao })).sockets, []);
 });
 
 test('só mpEntrar abre sessão, e o código vem antes', () => {
