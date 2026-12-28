@@ -5,20 +5,23 @@
      HB3 host-site.js que não baixa: a partida abre do mesmo jeito, sem medição
      HB4 recusa de privacidade: a partida inteira não manda nada por navegador
      HB5 a lista offline do service worker leva os quatro módulos do host
-     HB6 permitida, a partida manda os passos de início e fim na ordem
-   Mutantes: --mutante=fetch-direto (HB2) | sem-host (HB1) | sem-consentimento (HB4)
-   Outros: --so=HB2,HB3   --base=<url>   --grava=<arquivo> (eventos da partida, para comparar versões) */
+     HB6 permitida, uma partida terminada e a revanche abandonada mandam cada sinal na rota, na ordem
+         e com o vínculo certos (lib/sinais-da-partida.mjs); sem qualquer um deles a gravação reprova
+   Mutantes: --mutante=fetch-direto (HB2) | sem-host (HB1) | sem-consentimento (HB4) | saida-muda (HB6)
+   Outros: --so=HB2,HB3   --base=<url>   --semente=<n>
+           --grava=<arquivo> (chamadas do HB6 e o commit que a página declara, para comparar versões) */
 import { readFileSync, writeFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { chromium } from 'playwright';
 import { subirServe } from './lib/serve-eval.mjs';
 import { portaInterna } from './lib/porta-interna.mjs';
+import { julgaSinais, mutacoesVivas, nomeDoSinal } from './lib/sinais-da-partida.mjs';
 
 const arg = (k) => (process.argv.find((a) => a.startsWith(`--${k}=`)) || '').split('=').slice(1).join('=');
 const mut = arg('mutante');
-if (mut && !['fetch-direto', 'sem-host', 'sem-consentimento'].includes(mut)) { console.error(`mutante desconhecido: ${mut}`); process.exit(2); }
-const SO = arg('so') ? arg('so').split(',') : ({ 'fetch-direto': ['HB2'], 'sem-host': ['HB1'], 'sem-consentimento': ['HB4'] })[mut] || null;
-const GRAVA = arg('grava');
+if (mut && !['fetch-direto', 'sem-host', 'sem-consentimento', 'saida-muda'].includes(mut)) { console.error(`mutante desconhecido: ${mut}`); process.exit(2); }
+const SO = arg('so') ? arg('so').split(',') : ({ 'fetch-direto': ['HB2'], 'sem-host': ['HB1'], 'sem-consentimento': ['HB4'], 'saida-muda': ['HB6'] })[mut] || null;
+const GRAVA = arg('grava'), SEMENTE = Number(arg('semente') || 7);
 
 /* Rotas que módulos `online` ainda importados pelo main.js pedem mesmo sem host. Só encolhe, a cada fatia. */
 const TOLERADAS = new Set(['map-plays', 'passe', 'social', 'social-auth', 'treta']);
@@ -46,7 +49,19 @@ async function mundo({ comHost = true, hostCai = false, bloqueia = false, consen
     localStorage.setItem('cs_privacy_v2', JSON.stringify({ version: 'corosolto-analytics-v2', analytics: ok, updatedAt: new Date(0).toISOString() }));
     if (!localStorage.getItem('awpbr_settings')) localStorage.setItem('awpbr_settings', JSON.stringify({ map: 'piscina_treta', mapPinned: true, rounds: 1, bots: 1, allyBots: 0, enemyBots: 1, quality: 'low', vol: 0 }));
   }, consentido);
-  const pedidos = [], erros = [], js = [];
+  const pedidos = [], chamadas = [], erros = [], js = [];
+  /* A rede não garante ordem de chegada: a ordem dos eventos é a das chamadas dentro da página. */
+  await contexto.exposeBinding('__anota', (_, rota, corpo) => { let c = corpo; try { c = JSON.parse(corpo || 'null'); } catch { /* corpo que não é JSON */ } chamadas.push({ rota, corpo: c }); });
+  await contexto.addInitScript((semente) => {
+    let s = semente;
+    Math.random = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const original = window.fetch;
+    window.fetch = function (alvo, op) {
+      const rota = new URL(alvo?.url || alvo, location.href).pathname;
+      if (rota.startsWith('/api/')) window.__anota(rota.slice(5), typeof op?.body === 'string' ? op.body : null);
+      return original.apply(this, arguments);
+    };
+  }, SEMENTE);
   await contexto.route('**/*', async (rota) => {
     const pedido = rota.request(), url = new URL(pedido.url());
     const nossa = url.origin === base;
@@ -73,7 +88,7 @@ async function mundo({ comHost = true, hostCai = false, bloqueia = false, consen
   });
   const pagina = await contexto.newPage();
   pagina.on('pageerror', (e) => erros.push(e.message.split('\n')[0]));
-  return { contexto, pagina, pedidos, erros, js, rotas: () => [...new Set(pedidos.map((p) => p.rota))].sort() };
+  return { contexto, pagina, chamadas, erros, js, rotas: () => [...new Set(pedidos.map((p) => p.rota))].sort() };
 }
 const vivo = (m) => m.pagina.waitForFunction(() => window.__game?.state === 'live', null, { timeout: 90_000 });
 const nomeDoHost = (m) => m.pagina.evaluate(async () => (await import('/js/host.js')).host.nome);
@@ -140,21 +155,19 @@ const casos = {
     await m.contexto.close();
   },
   async HB6() {
-    const m = await mundo();
+    const m = await mundo({ mexeMain: (s) => (mut === 'saida-muda' ? troca(s, '      host.medicao.partidaAbandonada();\n', '') : s) });
     await m.pagina.goto(`${base}/?auto=E,&utm_source=regua`, { waitUntil: 'domcontentloaded' });
     await jogaAteOFim(m);
-    if (GRAVA) {   // segunda partida, abandonada: cobre revanche e saída
-      await m.pagina.evaluate(() => document.getElementById('btn-again').click());
-      await m.pagina.waitForFunction(() => window.__game?.state === 'live' && window.__game.time < 60, null, { timeout: 90_000 });
-      await m.pagina.waitForTimeout(6000);
-      for (let i = 0; i < 2; i++) { await m.pagina.evaluate(() => document.getElementById('btn-quit').click()); await m.pagina.waitForTimeout(900); }
-    }
+    const commit = await m.pagina.evaluate(() => { window.__terminada = window.__game; return window.__CS_BUILD?.sha || null; });
+    await m.pagina.evaluate(() => document.getElementById('btn-again').click());
+    await m.pagina.waitForFunction(() => window.__game !== window.__terminada && window.__game?.state === 'live', null, { timeout: 90_000 });
+    await m.pagina.waitForTimeout(GRAVA ? 6000 : 1500);   // gravando, espera também a medida de desempenho
+    for (let i = 0; i < 2; i++) { await m.pagina.evaluate(() => document.getElementById('btn-quit').click()); await m.pagina.waitForTimeout(900); }
     await m.pagina.goto('about:blank');
-    const passos = m.pedidos.flatMap(({ rota, corpo }) => (rota === 'funnel' ? [corpo.step] : rota === 'telemetry' ? [corpo.event] : rota === 'match' ? [`match:${corpo.result}`] : []));
-    const quer = ['match_start', 'game_started', 'match_end'];
-    const ordem = quer.map((p) => passos.indexOf(p));
-    cobra('HB6', ordem.every((p, i) => p >= 0 && (!i || p > ordem[i - 1])) && passos.includes('land') && passos.some((p) => /^match:(won|lost)$/.test(p)), `passos enviados: ${passos.join(' › ')}`);
-    if (GRAVA) writeFileSync(GRAVA, JSON.stringify(m.pedidos, null, 1));
+    if (GRAVA) writeFileSync(GRAVA, JSON.stringify({ commit, semente: SEMENTE, chamadas: m.chamadas }, null, 1));
+    const partidas = ['terminou', 'abandonou'], erros = julgaSinais(m.chamadas, partidas);
+    cobra('HB6', erros.length === 0, erros.join(' | ') || `partida e revanche: ${m.chamadas.map(nomeDoSinal).filter((n) => n.includes('/')).join(' › ')}`);
+    if (!erros.length) { const { total, vivas } = mutacoesVivas(m.chamadas, partidas); cobra('HB6', total > 0 && !vivas.length, `${total} sinais: tirar, repetir, adiantar ou desvincular qualquer um reprova ${vivas.join(' | ')}`); }
     await m.contexto.close();
   },
 };
