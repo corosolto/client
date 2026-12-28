@@ -11,7 +11,7 @@
    Esta régua é o portão — sem ela, o próximo dev (ou a próxima IA) reintroduz em uma
    semana e ninguém percebe, porque `—` e `-` são quase idênticos na tela.
 
-   ESCOPO: só `src/` (o SITE — o que o público lê). Os comentários de dev em `public/js/`
+   ESCOPO: `src/` (o SITE — o que o público lê) e as telas do jogo em `public/jogo/telas/`. Os comentários de dev em `public/js/`
    e `tools/`, e os blocos GERADOS em `docs/`, ficam de fora de propósito: não são texto
    público e são follow-up (limpá-los pede um sweep mecânico + regeneração da fonte).
 
@@ -21,7 +21,7 @@
 import { readdirSync, statSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const RAIZ = 'src';
+const RAIZES = ['src', 'public/jogo/telas'];
 const EXT = /\.(astro|ts|tsx|js|jsx|css|json|xml|md|txt|html)$/;
 const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
 const PROIBIDOS = /[—–]/;
@@ -35,8 +35,8 @@ function arquivos(dir, acc = []) {
   return acc;
 }
 
-const lista = arquivos(RAIZ);
-if (!lista.length) { console.error(`nenhum arquivo varrido em ${RAIZ}/`); process.exit(1); }
+const lista = RAIZES.flatMap((raiz) => arquivos(raiz));
+if (!lista.length) { console.error(`nenhum arquivo varrido em ${RAIZES.join(', ')}`); process.exit(1); }
 
 const achados = [];
 for (const p of lista) {
@@ -47,7 +47,7 @@ for (const p of lista) {
   });
 }
 
-console.log(`TRAVESSÃO-CHECK: ${lista.length} arquivos de src/ varridos`);
+console.log(`TRAVESSÃO-CHECK: ${lista.length} arquivos de texto público varridos`);
 if (achados.length) {
   console.error(`  ✗ ${achados.length} linha(s) com — ou – (use ' - ' — ver CONTRIBUTING.md):`);
   for (const a of achados.slice(0, 40)) console.error('    ', a);

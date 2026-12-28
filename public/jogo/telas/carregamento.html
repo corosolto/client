@@ -1,0 +1,20 @@
+<!-- LOADING de partida/personagens: overlay opaco com barra real (THREE.LoadingManager)
+ - enquanto os GLBs entram, NADA da cena montando fica visível -->
+<div id="load-overlay" class="hidden">
+  <div id="load-kicker">CARREGANDO MAPA</div>
+  <div id="load-versus" class="hidden"><span id="load-vs-a"></span><i>VS</i><span id="load-vs-b"></span></div>
+  <div class="lo-box">
+    <div id="load-map" aria-hidden="true"></div>
+    <div id="load-meta"></div>
+    <div id="load-label">CARREGANDO…</div>
+    <div class="splash-bar lo-bar"><div id="load-bar-fill"></div></div>
+    <div class="splash-status"><span id="load-status">CARREGANDO MODELOS 3D…</span><span id="load-pct">0%</span></div>
+    <!-- DICA rotativa (tela 00B do redesign). Tem função além de decorar: o load de
+         mapa leva alguns segundos e uma tela que só mostra porcentagem parece
+         travada. Uma linha que muda prova que o jogo está vivo. -->
+    <div class="lo-tip"><b>DICA</b><span id="load-tip"></span></div>
+  </div>
+  <div id="load-character-stage" aria-hidden="true">
+    <span id="load-character-action">CORRIDA</span>
+  </div>
+</div>

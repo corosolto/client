@@ -28,6 +28,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { codigoDaPagina } from './lib/codigo-da-pagina.mjs';
+import { paginaDoJogo } from './lib/pagina-do-jogo.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const MUTANTES = ['troca-calada', 'le-storage', 'sem-oferta', 'sem-devolver-personagem', 'm-esquece', 'botao-no-fundo'];
@@ -36,7 +37,7 @@ if (mutante && !MUTANTES.includes(mutante)) throw new Error(`mutante desconhecid
 
 let netSrc = readFileSync(path.join(ROOT, 'public/js/net.js'), 'utf8');
 let main = codigoDaPagina();
-let astro = readFileSync(path.join(ROOT, 'src/pages/index.astro'), 'utf8');
+let astro = paginaDoJogo();
 if (mutante === 'troca-calada') netSrc = netSrc.replace("return { acao: 'avisar-lado', outroLado: lado === 'E' ? 'B' : 'E' };", "return { acao: 'nada' };");
 if (mutante === 'le-storage') main = main.replace('const escolhido = personagemEscolhido();', "const escolhido = CHARACTERS.find((c) => c.id === localStorage.getItem('csbr-home-character'));");
 if (mutante === 'sem-oferta') main = main.replace(/(mpAvisoPersonagem\(`\$\{escolhido\.name\} não joga na[^`]*`), \{[\s\S]*?\n    \}\);/, '$1);');

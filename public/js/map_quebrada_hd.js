@@ -17,6 +17,8 @@ const PEDRISCO = { terra: 0.3, cimento: 0.08 };
 /* Bairro de bloco à vista: quase nenhuma tinta no casario de longe. */
 const CASARIO = [0x8a4c2e, 0x83452a, 0x91573a, 0x7a4a33, 0x80472d, 0x8a5538, 0x857866, 0x786f60, 0x8c6440, 0x8a806c], TELHAS = [0x6e6a62, 0x7c776d, 0x5d5a54, 0x716252, 0x7a4e3a];
 const LUZ = { fundo: 1.9, nevoa: 0.35, contraste: 1.27, ar: 0.007, limiar: 5 };
+/* Em baixa o personagem sumia no pé da parede escura. `claro` sobe junto, com o quadrado da exposição: sem ele a medida automática desfaz o ganho. */
+const LUZ_BAIXA = { ...LUZ, contraste: 1.3, exposicao: 0.84, claro: 0.95 };
 
 /* Bairro plano com morro baixo em volta. `picos`: [rumo em graus, altura, largura em graus]. */
 export const MORRO = { picos: [[-95, 13, 30], [-150, 7, 24], [-35, 10, 26], [25, 6, 28], [90, 6, 30], [150, 11, 28]], arena: [51, 70], vazio: 0.5, base: 6, cores: CASARIO, telhado: TELHAS };
@@ -65,6 +67,6 @@ export function vesteQuebrada(mundo, T) {
 
 export const comKit = embrulha((mundo, T, cena) => {
   const kit = vesteQuebrada(mundo, T);
-  mundo.sun.color.setHex(SOL); mundo.ajusteLuz = ehBaixa() ? { ...LUZ, contraste: 1.45 } : LUZ; if (cena.fog) { cena.fog.color.setHex(NEVOA); cena.fog.density *= AR; }
+  mundo.sun.color.setHex(SOL); mundo.ajusteLuz = ehBaixa() ? LUZ_BAIXA : LUZ; if (cena.fog) { cena.fog.color.setHex(NEVOA); cena.fog.density *= AR; }
   return kit;
 });
