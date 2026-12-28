@@ -160,10 +160,10 @@ export function criaMapa({ le = leitor(), scripts, familias = {}, rastreados = [
   const memo = new Map();
   /* Tudo o que o passo alcança: arquivos do fecho, os que são ferramenta (texto conta) e o texto do próprio comando. */
   const fecho = (unidade) => {
-    const { comando, familia } = unidade, chave = familia ? `inv:${familia}` : comando;
+    const { comando, familia } = unidade, chave = `${familia ?? ''}\0${comando}`;
     if (memo.has(chave)) return memo.get(chave);
-    const f = familia ? daFamilia(familia) : null, inteiro = f ? f.blocos : expande(comando);
-    const raizes = f ? f.raizes : [...inteiro.matchAll(/[\w./@*-]+\.(?:mjs|js|cjs|py|sh)\b/g)].flatMap((m) => (m[0].includes('*') ? rastreados.filter((a) => path.matchesGlob(a, m[0])) : path.posix.normalize(m[0])));
+    const f = familia ? daFamilia(familia) : null, chama = f ? expande(comando).replaceAll(INVARIANTES, '') : expande(comando), inteiro = f ? `${f.blocos}\n${chama}` : chama;
+    const raizes = [...(f?.raizes ?? []), ...[...chama.matchAll(/[\w./@*-]+\.(?:mjs|js|cjs|py|sh)\b/g)].flatMap((m) => (m[0].includes('*') ? rastreados.filter((a) => path.matchesGlob(a, m[0])) : path.posix.normalize(m[0])))];
     const arquivos = alcance(raizes, true);
     if (f) for (const a of [INVARIANTES, ...vizinhosDeImport(INVARIANTES)]) arquivos.add(a);
     const ferramentas = [...arquivos].filter((a) => le(a) !== null && !a.startsWith('public/') && !a.startsWith('src/') && !(f && a === INVARIANTES));
