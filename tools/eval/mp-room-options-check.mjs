@@ -28,6 +28,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { codigoDaPagina } from './lib/codigo-da-pagina.mjs';
+import { paginaDoJogo } from './lib/pagina-do-jogo.mjs';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
@@ -35,7 +36,7 @@ if (MUT && !['sem-campo', 'fixo', 'sem-x1', 'padrao-1', 'faccoes-antigas'].inclu
   console.error(`mutante desconhecido: ${MUT}`); process.exit(2);
 }
 
-let astro = readFileSync(join(ROOT, 'src/pages/index.astro'), 'utf8');
+let astro = paginaDoJogo();
 let main = codigoDaPagina();
 
 if (MUT === 'sem-x1') astro = astro.replace(/<option value="1">[^<]*<\/option>\n/, '');

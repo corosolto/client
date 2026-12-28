@@ -38,11 +38,11 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { paginaDoJogo } from './lib/pagina-do-jogo.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../..');
 const CSS_PATH = path.join(ROOT, 'public/style.css');
-const ASTRO_PATH = path.join(ROOT, 'src/pages/index.astro');
 const GAME_PATH = path.join(ROOT, 'public/js/game.js');
 const ALVO = (process.argv[2] || 'all').toLowerCase();
 const JSON_OUT = process.argv.includes('--json');
@@ -468,7 +468,7 @@ function ui1(ctxCss) {
     const bgEf = op < 1 ? sobre([...bg, op], semContorno) : bg;
     const r = contraste(corEf, bgEf);
     const min = textoGrande(c) ? AA_GRANDE : AA_TEXTO;
-    add({ tipo: 'texto', alvo: n.id ? '#' + n.id : '.' + (n.cls[0] || n.tag), fonte: `src/pages/index.astro:${n.linha}`,
+    add({ tipo: 'texto', alvo: n.id ? '#' + n.id : '.' + (n.cls[0] || n.tag), fonte: `página montada:${n.linha}`,
       amostra: n.texto.slice(0, 34), razao: +r.toFixed(2), min, ok: r >= min - 1e-9 });
   }
 
@@ -577,7 +577,7 @@ function ui1c(ctxCss) {
   const achados = [];
   const add = (o) => achados.push(o);
   if (!ctxCss.arvoreChat) {
-    add({ tipo: 'texto', chat: true, alvo: '#chat-sala', fonte: 'src/pages/index.astro', amostra: 'seção ausente (#686)', razao: 0, min: AA_TEXTO, ok: false });
+    add({ tipo: 'texto', chat: true, alvo: '#chat-sala', fonte: 'public/jogo/telas', amostra: 'seção ausente (#686)', razao: 0, min: AA_TEXTO, ok: false });
     return { nome: 'UI1C', titulo, ok: false, achados, falhas: achados.slice() };
   }
   const nosChat = achata(ctxCss.arvoreChat);
@@ -596,7 +596,7 @@ function ui1c(ctxCss) {
     const bg = fundoEfetivo(n, c, { caixa: null, scrim: false });
     const r = contraste(cor, bg);
     const min = textoGrande(c) ? AA_GRANDE : AA_TEXTO;
-    add({ tipo: 'texto', chat: true, alvo: `#chat-sala > ${n.id ? '#' + n.id : '.' + (n.cls[0] || n.tag)}`, fonte: `src/pages/index.astro:${n.linha}`,
+    add({ tipo: 'texto', chat: true, alvo: `#chat-sala > ${n.id ? '#' + n.id : '.' + (n.cls[0] || n.tag)}`, fonte: `página montada:${n.linha}`,
       amostra: `"${n.texto.slice(0, 22)}" ${c['color']}`, razao: +r.toFixed(2), min, ok: r >= min - 1e-9 });
   }
   /* Os botões da HUD que abrem o chat (#hud-chat-sala/#hud-chat-time) são chat, não
@@ -614,19 +614,19 @@ function ui1c(ctxCss) {
     }
     const cor = parseCor(n.__comp['color']);
     if (!cor) {
-      add({ tipo: 'texto', chat: true, alvo: `#${n.id}`, fonte: `src/pages/index.astro:${n.linha}`, amostra: 'sem cor resolvida', razao: 0, min: AA_TEXTO, ok: false });
+      add({ tipo: 'texto', chat: true, alvo: `#${n.id}`, fonte: `página montada:${n.linha}`, amostra: 'sem cor resolvida', razao: 0, min: AA_TEXTO, ok: false });
       continue;
     }
     const bg = fundoEfetivo(n, n.__comp, { caixa: null, scrim: false });
     const r = contraste(cor, bg);
-    add({ tipo: 'texto', chat: true, alvo: `#${n.id}`, fonte: `src/pages/index.astro:${n.linha}`,
+    add({ tipo: 'texto', chat: true, alvo: `#${n.id}`, fonte: `página montada:${n.linha}`,
       amostra: `"${n.texto.slice(0, 22)}" ${n.__comp['color']}`, razao: +r.toFixed(2), min: AA_TEXTO, ok: r >= AA_TEXTO - 1e-9 });
   }
   for (const id of Object.keys(botões)) {
-    if (!botões[id]) add({ tipo: 'texto', chat: true, alvo: `#${id}`, fonte: 'src/pages/index.astro', amostra: 'botão ausente (#686, botões de HUD)', razao: 0, min: AA_TEXTO, ok: false });
+    if (!botões[id]) add({ tipo: 'texto', chat: true, alvo: `#${id}`, fonte: 'public/jogo/telas', amostra: 'botão ausente (#686, botões de HUD)', razao: 0, min: AA_TEXTO, ok: false });
   }
   // a linha, o divisor e o aviso preenchidos pelo recorte têm de aparecer; medir zero textos é cegueira
-  if (achados.length < 3) add({ tipo: 'texto', chat: true, alvo: '#chat-sala', fonte: 'src/pages/index.astro', amostra: `só ${achados.length} textos medidos`, razao: 0, min: AA_TEXTO, ok: false });
+  if (achados.length < 3) add({ tipo: 'texto', chat: true, alvo: '#chat-sala', fonte: 'public/jogo/telas', amostra: `só ${achados.length} textos medidos`, razao: 0, min: AA_TEXTO, ok: false });
   const falhas = achados.filter(a => !a.ok);
   return { nome: 'UI1C', titulo, ok: falhas.length === 0, achados, falhas };
 }
@@ -1376,7 +1376,7 @@ if (MUT) {
 }
 const regras = parseCss(cssTxt);
 const vars = montaVars(regras);
-const { html, linha0 } = recortaHud(readFileSync(ASTRO_PATH, 'utf8'));
+const { html, linha0 } = recortaHud(paginaDoJogo());
 const arvore = parseArvore(html, linha0);
 /* O #hud é filho de <body>, e `body{color:var(--ink1);font-family:...}` (style.css:93)
    é de onde vem a cor de tudo que não declara a sua. Sem plantar isso na raiz, `.rip`
@@ -1395,7 +1395,7 @@ for (const n of achata(arvore)) n.__comp = computa(n, regras, vars);
 const caixas = caixasAproximadas(regras, vars, arvore);
 const ctxCss = { regras, vars, arvore, caixas };
 {
-  const rc = recortaChat(readFileSync(ASTRO_PATH, 'utf8'));
+  const rc = recortaChat(paginaDoJogo());
   if (rc) { ctxCss.arvoreChat = parseArvore(rc.html, rc.linha0); ctxCss.arvoreChat.__comp = arvore.__comp; }
 }
 ARVORE_HUD = arvore;

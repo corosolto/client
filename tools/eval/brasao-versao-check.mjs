@@ -8,11 +8,14 @@
  *   BV2  a bandeira do CTF (brasoes.js) pede cada brasão com ?v= do conteúdo atual;
  *   BV3  o placar (game.js _showScoreboard) idem;
  *   BV4  varredura de public/js, src e public/style.css: URL de brasão sem ?v= só onde a
- *        dívida está declarada abaixo, e nunca em número maior.
+ *        dívida está declarada abaixo, e nunca em número maior. A tela do jogo pode trazer a URL
+ *        crua `/img/brasoes/<nome>.png`: quem põe o ?v= nela é tela(), e isso também é cobrado.
  *
  * Mutações (sai 1 se a mutação PASSAR):
  *   --mutante=defasado   versão de b.png velha no manifesto em memória
  *   --mutante=sem-v      placar de game.js volta à URL crua (o estado da main antes)
+ *   --mutante=tela-crua  tela() para de pôr a versão no brasão
+ *   --mutante=tela-torta uma tela pede o brasão num formato que tela() não versiona
  *
  *   node tools/eval/brasao-versao-check.mjs
  */
@@ -22,7 +25,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { versoes, fonte, OUT } from '../gen-brasoes-versao.mjs';
 
 const MUTANTE = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
-if (!['', 'defasado', 'sem-v'].includes(MUTANTE)) { console.error(`mutante desconhecido: ${MUTANTE}`); process.exit(1); }
+if (!['', 'defasado', 'sem-v', 'tela-crua', 'tela-torta'].includes(MUTANTE)) { console.error(`mutante desconhecido: ${MUTANTE}`); process.exit(1); }
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 
 /* Dívida fora desta frente (CSS de outro dono). Só pode descer: o main.js pagou as 3
@@ -81,6 +84,18 @@ const achados = {};
 for (const p of arquivos) {
   let s = readFileSync(p, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
   const n = [...s.matchAll(/img\/brasoes\/(?:[a-z][a-z0-9-]*|\$\{[^}]*\})\.png(?!\?v=)/g)].length;
+  if (n) achados[relative(ROOT, p)] = n;
+}
+/* A regra de tela() sai do próprio arquivo dela e roda sobre cada tela, como no build. */
+let montador = readFileSync(join(ROOT, 'src/lib/telas-do-jogo.ts'), 'utf8');
+if (MUTANTE === 'tela-crua') montador = montador.replace('`/${urlDoBrasao(letra)}`', '`/img/brasoes/${letra}.png`');
+const regra = montador.match(/\.replace\((\/\\\/img\\\/brasoes.*?\/g, \(_, letra\) => `[^`]*`)\);/)?.[1];
+const { urlDoBrasao } = await import('../../public/js/brasoes_versao.js');
+const versiona = regra ? Function('urlDoBrasao', `return (html) => html.replace(${regra})`)(urlDoBrasao) : (html) => html;
+for (const p of varrer(join(ROOT, 'public/jogo/telas'), ['.html'])) {
+  let html = readFileSync(p, 'utf8');
+  if (MUTANTE === 'tela-torta' && p.endsWith('pausa.html')) html += '<img src="/img/brasoes/b.PNG">';
+  const n = [...versiona(html).matchAll(/img\/brasoes\/[^"'\s)]+/gi)].filter(([u]) => !urlsBoas([u])).length;
   if (n) achados[relative(ROOT, p)] = n;
 }
 const novos = Object.entries(achados).filter(([f, n]) => n > (DIVIDA[f] || 0));
