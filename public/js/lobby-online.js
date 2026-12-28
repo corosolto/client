@@ -1,7 +1,7 @@
 /* MULTIPLAYER — navegador de servidores, salas e sessão de rede. Aqui só se escolhe ONDE e
    EM QUE sala; a autoridade é do servidor. Desenho e decisões: docs/MULTIPLAYER.md. */
-import { ligarCompartilhar } from './compartilhar.js';
-import { contagem } from './contagem.js';
+import { host } from './host.js';
+import { getSessionId, getToken } from './host-api.js';
 import { clientUuid, getAnonId } from './client-id.js';
 import { CHARACTERS, charWeapon, podeNoLado } from './characters.js';
 import { preloadCharacterAssets, GLB_CHARS } from './glbchars.js';
@@ -23,19 +23,19 @@ import { planoPreload, segundosAteVirada, textoProximo } from './mp-proximo.js';
    personagem e a partida em curso. */
 let app,
   MAPAS_MENU, setMapMode, syncHomeCharacter, personagemLivre, FACTION_NAME, portraitFallbackUrl,
-  portraitUrl, getToken, nickEl, api, getSessionId, ui, oficina, cenario, quitToMenu, HUB_ENABLED,
+  portraitUrl, nickEl, ui, oficina, cenario, quitToMenu, HUB_ENABLED,
   show, mapPreviewPoster, modoEfetivoAtual, settings, $, TOUCH, startGame, sfx, MOBILE_AUTO,
-  POINTER_COARSE, abrirTrocaOnline, sendTelemetry, clearTelemetryGameContext, soltarPartida,
-  sendMatchEvent;
+  POINTER_COARSE, abrirTrocaOnline, limpaContextoPartida, soltarPartida, descartaJogo, baixaPartida;
 export function ligaLobbyOnline(pagina) {
   ({
     app,
     MAPAS_MENU, setMapMode, syncHomeCharacter, personagemLivre, FACTION_NAME, portraitFallbackUrl,
-    portraitUrl, getToken, nickEl, api, getSessionId, ui, oficina, cenario, quitToMenu,
+    portraitUrl, nickEl, ui, oficina, cenario, quitToMenu,
     HUB_ENABLED, show, mapPreviewPoster, modoEfetivoAtual, settings, $, TOUCH, startGame, sfx,
-    MOBILE_AUTO, POINTER_COARSE, abrirTrocaOnline, sendTelemetry, clearTelemetryGameContext,
-    soltarPartida, sendMatchEvent,
+    MOBILE_AUTO, POINTER_COARSE, abrirTrocaOnline, limpaContextoPartida, soltarPartida, descartaJogo, baixaPartida,
   } = pagina);
+  const painel = mpEl('mp-panel');
+  if (painel) new MutationObserver(() => { if (painel.classList.contains('hidden')) mpLargarEntrada(); }).observe(painel, { attributeFilter: ['class'] });
 }
 
 /* Usa a sessão capturada: uma queda durante o preload zera `mpSessao` (#1383).
@@ -80,6 +80,10 @@ function personagemEscolhido() {
 }
 let mpNoAtual = null;
 let mpConectando = false;   // trava de reentrada do mpEntrar (BUG-88)
+/* Cada entrada na sala tem um número. Sair do painel ou reabri-lo vira a página: a entrada velha
+   desiste na próxima espera, e outra sala já pode ser escolhida. */
+let mpEntrada = 0;
+const mpLargarEntrada = () => { mpEntrada += 1; mpConectando = false; };
 let mpNos = [];
 let mpTimerLista = null;
 let mpTicketIdentityUid = null;
@@ -137,11 +141,11 @@ async function obterMpTicket(action, no = mpNoAtual) {
   const token = getToken();
   const nick = (nickEl.value || '').trim();
   if (nick && mpTicketIdentityUid !== uid) {
-    const reg = await api('/api/register', { uid, nick, token });
+    const reg = await host.ranking.registrar({ nick });
     if (reg?.ok) {
       mpTicketIdentityUid = uid;
       if (reg.nick) app.registeredNick = reg.nick;
-    } else if (reg?.error) app.rankingBloqueado = String(reg.message || reg.error);
+    }
   }
   const r = await fetch(apiUrl('/api/mp-ticket'), {
     method: 'POST', headers: { 'content-type': 'application/json' },
@@ -159,12 +163,13 @@ const tpMp = (tipo, detail) => { if (document.documentElement.dataset.ui !== 'v3
 function mpErro(msg, comRetry = false) {
   const e = mpEl('mp-erro'); if (!e) return;
   e.hidden = !msg; e.textContent = msg || '';
+  e.classList.toggle('mp-erro--entrada', typeof comRetry === 'function');   // a v3 só mostra o botão que repete a entrada
   /* erro com saída, não beco: quando a falha é de rede o botão TENTAR DE NOVO refaz a
      sondagem inteira — sem ele a única saída era VOLTAR e entrar de novo no painel. */
   if (msg && comRetry) {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'mp-retry'; b.textContent = 'TENTAR DE NOVO';
-    b.onclick = () => { ui.click(); abrirMultiplayer(); };
+    b.onclick = () => { ui.click(); if (typeof comRetry === 'function') comRetry(); else abrirMultiplayer(); };
     e.appendChild(b);
   }
 }
@@ -194,6 +199,7 @@ const mpQualidade = (ms) => (ms == null ? 'ruim' : ms <= 60 ? 'bom' : ms <= 120 
 
 export async function abrirMultiplayer() {
   if (cenario && app.game?.cenario) { quitToMenu(); return; }
+  mpLargarEntrada();
   if (HUB_ENABLED) mpEl('mp-panel').classList.remove('hidden');
   else show('mp-panel');
   mpErro('');
@@ -453,7 +459,7 @@ function mpModalSalaCriada(sala, senha = '') {
   };
   /* WhatsApp: `wa.me/?text=` abre o app no celular e o WhatsApp Web no computador, com a
      mensagem pronta e o link dentro — sem pedir número, a pessoa escolhe o grupo lá. */
-  ligarCompartilhar(mpEl('mp-modal-compartilhar'), () => ({ titulo: 'Sala no CORO SOLTO', texto: `Entra na minha sala ${sala.convite} no CORO SOLTO.`, url: linkDeConvite(sala.convite) }));
+  host.social.compartilharSala(mpEl('mp-modal-compartilhar'), { convite: sala.convite, url: linkDeConvite(sala.convite) });
   const zap = mpEl('mp-modal-zap');
   if (zap) {
     zap.href = `https://wa.me/?text=${encodeURIComponent(frase('conviteZap', linkDeConvite(sala.convite)))}`;
@@ -492,7 +498,8 @@ window.__mpConvite = mpEntrarPorConvite;
 // Rewarded solo uses the same authoritative simulation and signed identity as MP.
 // Local practice remains accessible from JOGAR.
 let tretaSoloStarting = false;
-document.addEventListener('cs-treta-multiplayer', () => {
+document.addEventListener('cs-treta-multiplayer', (e) => {
+  if (e.cancelable && mpConectando) { e.preventDefault(); return; }   // servidor que voltou não tira quem está entrando
   document.querySelector('[data-hub-tab="jogar"]')?.click();
   void abrirMultiplayer();
 });
@@ -676,14 +683,28 @@ async function mpEntrar(sala, team = 'auto', senha = '') {
   }
   mpEstado('conectando', `CONECTANDO · ${sala.name || sala.convite || 'SALA'}…`);
   mpConectando = true;
+  const minha = ++mpEntrada, largada = () => minha !== mpEntrada;
   // Autorização inicial, renovação e sessão pertencem ao mesmo nó, mesmo se a lista mudar.
   const no = mpNoAtual;
+  /* A sala só abre com o código da partida aqui: o nó conta com o `pronto` de quem entrou.
+     Régua: tests/sala-espera-partida.test.mjs. */
+  try { await baixaPartida(); }
+  catch {
+    if (largada()) return;
+    mpConectando = false;
+    if (no.online) mpEstado('on', `ONLINE · ${no.nome.split('·')[0].trim()} · ${no.ping} ms`);
+    else mpEstado('erro', 'SALA NÃO ABERTA');   // convite: o nó ainda não foi sondado
+    return mpErro('Não deu para baixar a partida. Tente novamente.', () => { mpNoAtual = no; mpEntrar(sala, team, senha); });
+  }
+  if (largada()) return;
   let ticket;
   try { ticket = await obterMpTicket('connect', no); }
   catch {
+    if (largada()) return;
     mpConectando = false;
     return mpErro('Não deu para autorizar a conexão. Tente novamente.');
   }
+  if (largada()) return;
   const net = new NetClient(no.url.replace(/\/ws.*$/, '') + '/ws', {
     nome: nick || null, room: sala.id, codigo: soConvite ? sala.codigo : null, pw: senha, team, ticket,
     refreshTicket: () => obterMpTicket('connect', no),
@@ -695,6 +716,7 @@ async function mpEntrar(sala, team = 'auto', senha = '') {
   let welcome;
   try { welcome = await net.connect(); }
   catch (err) {
+    if (largada()) return;
     mpConectando = false;
     const m = String(err && err.message || '');
     if (mpNoAtual.online) mpEstado('on', `ONLINE · ${mpNoAtual.nome.split('·')[0].trim()} · ${mpNoAtual.ping} ms`);
@@ -714,6 +736,7 @@ async function mpEntrar(sala, team = 'auto', senha = '') {
       : m.includes('timeout') ? 'O servidor demorou demais pra responder. Tente de novo ou escolha outra região.'
       : 'Não deu pra conectar nesse servidor.');
   }
+  if (largada()) { net.close(); return; }
   mpConectando = false;
   mpErro('');
   mpEstado('on', `NA SALA · ${sala.name || sala.convite || ''}`);
@@ -729,7 +752,7 @@ async function mpEntrar(sala, team = 'auto', senha = '') {
   if (MAPS[welcome.map]) app.currentMap = welcome.map;
   app.matchMode = welcome.ctf ? 'ctf' : 'rounds';
   app.modoEscolhido = true;
-  contagem.entrouNoMp({ map: app.currentMap, mode: app.matchMode });
+  host.medicao.entrouNaSala({ map: app.currentMap, mode: app.matchMode });
   net.onClose = () => mpDesconectou();
   net.onSlot = async (m) => {
     if (mpSessao?.net === net) mpSessao.chat?.aoMudarSlot(m);
@@ -877,14 +900,14 @@ function mpDesconectou() {
   const team = sessao.net?._lastTeam || 'auto';
   /* A instância local termina aqui mesmo quando o servidor preserva o slot para reconexão.
    * Conta este trecho antes de descartar o jogo; uma reconexão cria a próxima sessão local. */
-  try { sendTelemetry(); } catch { /* diagnóstico não bloqueia a reconexão */ }
+  try { host.medicao.partidaFechada(); } catch { /* diagnóstico não bloqueia a reconexão */ }
   mpPararContagemProximo();
   sessao.chat?.destruir();
   mpSessao = null;
   mpDevolverEscolhaSp();
-  clearTelemetryGameContext();
+  limpaContextoPartida();
   mpFecharBarraSpec();
-  try { if (app.game) app.game.dispose(); } catch { /* já foi */ }
+  try { descartaJogo(); } catch { /* já foi */ }
   soltarPartida();
   try { if (document.pointerLockElement) document.exitPointerLock(); } catch { /* sem lock */ }
   show('mp-panel');
@@ -903,7 +926,7 @@ async function mpTentarReconectar(sala, no, team) {
   mpReconectando = false;
   if (fim !== 'prazo') return;
   /* saiu de todas — agora sim o quit de telemetria e a mensagem honesta */
-  try { sendTelemetry(); sendMatchEvent('quit'); } catch { /* diagnóstico não bloqueia */ }
+  try { host.medicao.partidaFechada(); host.medicao.partidaAbandonada({ contaNoFunil: false }); } catch { /* diagnóstico não bloqueia */ }
   abrirMultiplayer().then(() => mpErro('A conexão com o servidor caiu. Entre de novo.'));
 }
 
@@ -960,10 +983,10 @@ export function mpEncerrarSessao() {
 /* Sair da partida online. Fecha o socket ANTES de derrubar o jogo: o servidor precisa
    liberar o corpo (senão fica um manequim segurando vaga até o heartbeat derrubar). */
 function mpSair() {
-  try { if (app.game) { sendTelemetry(); sendMatchEvent('quit'); } } catch { /* diagnóstico não bloqueia a saída */ }
+  try { if (app.game) { host.medicao.partidaFechada(); host.medicao.partidaAbandonada({ contaNoFunil: false }); } } catch { /* diagnóstico não bloqueia a saída */ }
   mpEncerrarSessao();
-  clearTelemetryGameContext();
-  try { if (app.game) app.game.dispose(); } catch { /* já foi */ }
+  limpaContextoPartida();
+  try { descartaJogo(); } catch { /* já foi */ }
   soltarPartida();
   try { if (document.pointerLockElement) document.exitPointerLock(); } catch { /* sem lock */ }
   show('main-menu');

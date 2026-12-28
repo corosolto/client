@@ -47,7 +47,7 @@ const lobby = muta(readFileSync(js('lobby-online.js'), 'utf8'), MUTANTES_LOBBY[M
 const laco = lobby.slice(lobby.indexOf('async function mpTentarReconectar('), lobby.indexOf('/* Barra do espectador'));
 const ligaLobby = new Function('insistirNaReconexao', 'conecta', 'document', 'queda', `
   let mpConectando = false, mpSessao = null, mpReconectando = false, mpNoAtual = null;
-  const mpEstado = () => {}, sendTelemetry = () => {}, sendMatchEvent = () => {}, mpErro = () => {};
+  const mpEstado = () => {}, host = { medicao: { partidaFechada() {}, partidaAbandonada() {} } }, mpErro = () => {};
   const abrirMultiplayer = async () => { queda(); };
   async function mpEntrar(sala) {
     if (mpConectando) return;

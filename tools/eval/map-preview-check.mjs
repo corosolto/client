@@ -3,6 +3,7 @@
 // Contratos de interação; captura/codec reais são verificados no browser pelo roteiro da doc.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { codigoDaPagina } from './lib/codigo-da-pagina.mjs';
 
 const path = new URL('../../public/js/map_preview.js', import.meta.url);
 let source = await readFile(path, 'utf8');
@@ -157,7 +158,7 @@ await scenario('todo mapa do allow-list tem webm real gravado e poster de repous
   }
 });
 await scenario('tela de mapas liga o card pelo allow-list, não por id fixo', async () => {
-  let main = await readFile(new URL('../../public/js/main.js', import.meta.url), 'utf8');
+  let main = codigoDaPagina();
   if (mutante('card-fixo')) {
     const alvo = main.replace('VIDEO_MAPS.has(b.dataset.id)', "b.dataset.id === 'lajes'");
     assert.notEqual(alvo, main, 'MUTANTE NÃO APLICOU');

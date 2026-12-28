@@ -38,11 +38,11 @@ const muta = (fonte, de, para) => {
 let main = codigoDaPagina();
 let net = readFileSync('public/js/net.js', 'utf8');
 const astro = readFileSync('src/pages/index.astro', 'utf8');
-if (mut === 'mp-sem-telemetria') main = muta(main, "function mpSair() {\n  try { if (app.game) { sendTelemetry(); sendMatchEvent('quit'); } }", "function mpSair() {\n  try { if (app.game) { sendMatchEvent('quit'); } }");
+if (mut === 'mp-sem-telemetria') main = muta(main, 'function mpSair() {\n  try { if (app.game) { host.medicao.partidaFechada(); ', 'function mpSair() {\n  try { if (app.game) { ');
 if (mut === 'sem-trava') main = muta(main, '  telemetrySent = true;   // uma partida', '  // uma partida');
-if (mut === 'sem-inicio') main = muta(main, '  if (!continuaPartida) sendGameStarted();\n', '');
-if (mut === 'inicio-na-troca') main = muta(main, '  if (!continuaPartida) sendGameStarted();', '  sendGameStarted();');
-if (mut === 'contexto-novo') main = muta(main, '  if (!continuaPartida) sendTelemetry();   // revanche', '  // revanche');
+if (mut === 'sem-inicio') main = muta(main, '    if (!continua) sendGameStarted();\n', '');
+if (mut === 'inicio-na-troca') main = muta(main, '    if (!continua) sendGameStarted();', '    sendGameStarted();');
+if (mut === 'contexto-novo') main = muta(main, '    if (!continua) sendTelemetry();   // revanche', '    // revanche');
 if (mut === 'csha-livre') net = muta(net, '...(/^[a-f0-9]{7,40}$/.test(csha) ? { csha } : {})', '...(csha ? { csha } : {})');
 if (mut === 'consent-guard-removed') {
   const guarded = main.replaceAll('  if (!analyticsAllowed()) return;\n', '');
@@ -69,10 +69,10 @@ function corpo(fonte, assinatura) {
 for (const nome of ['mpSair', 'mpDesconectou']) {
   const f = corpo(main, `function ${nome}() {`);
   if (!f) { cobra(false, `DT1 ${nome}() não encontrada em main.js — a régua não sabe medir`); continue; }
-  const envia = f.indexOf('sendTelemetry()');
-  const limpa = f.indexOf('clearTelemetryGameContext()');
+  const envia = f.indexOf('host.medicao.partidaFechada()');
+  const limpa = f.indexOf('limpaContextoPartida()');
   cobra(envia >= 0 && limpa > envia,
-    `DT1 ${nome}() não chama sendTelemetry() antes de clearTelemetryGameContext() — quem só joga online some do player_daily`);
+    `DT1 ${nome}() não chama host.medicao.partidaFechada() antes de limpaContextoPartida() — quem só joga online some do player_daily`);
 }
 
 // DT2 + DT3: a função real, com o mundo mínimo em volta.
@@ -85,6 +85,7 @@ else if ((fnEnvia.includes('modoTelemetria(') || fnInicio?.includes('modoTelemet
 else {
   const mundo = new Function('mundo', `
     let { testMode, game, telemetrySent, currentMap, matchMode, registeredNick, telemetryGameContext, _matchEventId } = mundo;
+    const jogo = { get testMode() { return testMode; }, get game() { return game; }, get currentMap() { return currentMap; }, get registeredNick() { return registeredNick; } };
     const getAnonId = () => '11111111-1111-4111-8111-111111111111';
     const analyticsAllowed = () => mundo.analyticsConsent;
     const sendJsonKeepalive = (rota, payload) => mundo.envios.push({ rota, payload });
@@ -129,16 +130,18 @@ else {
 const start = corpo(main, 'async function _startGame(');
 if (!start) cobra(false, 'DT4 _startGame não encontrada — a régua não sabe medir');
 else {
-  const iFlush = start.indexOf('if (!continuaPartida) sendTelemetry();');
-  const iContexto = start.indexOf('telemetryGameContext = online ?');
+  const abrindo = corpo(main, '  partidaAbrindo({ continua, contexto }) {') || '', comecou = corpo(main, '  partidaComecou({ continua, mapa, modo, online }) {') || '';
+  const iFlush = abrindo.indexOf('if (!continua) sendTelemetry();');
+  const iContexto = abrindo.indexOf('telemetryGameContext = {');
   const iJogo = start.indexOf('game = new Game(');
-  const iInicio = start.indexOf('if (!continuaPartida) sendGameStarted();');
-  cobra(iFlush >= 0 && iContexto > iFlush,
+  const iAbre = start.indexOf('host.medicao.partidaAbrindo({ continua: continuaPartida, contexto: contextoPartida });');
+  const iInicio = start.indexOf('host.medicao.partidaComecou({\n    continua: continuaPartida,');
+  cobra(iFlush >= 0 && iContexto > iFlush && iAbre > 0 && iAbre < iJogo,
     'DT5 _startGame não fecha a partida anterior antes de trocar o contexto — revanche e mapa girando no MP perdem a partida (ou a mandam com o contexto da nova)');
-  cobra(iInicio > iJogo && iJogo > 0, 'DT4 _startGame não manda game_started depois de o jogo existir — o banco continua sem início de partida');
-  cobra(/const continuaPartida = online && telemetryGameContext\.gameType === 'multiplayer'/.test(start),
+  cobra(iInicio > iJogo && iJogo > 0 && comecou.includes('if (!continua) sendGameStarted();'), 'DT4 _startGame não manda game_started depois de o jogo existir — o banco continua sem início de partida');
+  cobra(/const continuaPartida = online && contextoPartida\.gameType === 'multiplayer'/.test(start),
     'DT4 sem a guarda de troca de vaga: entrar no time depois de assistir contaria dois inícios para a mesma partida');
-  cobra(!/\n\s*sendGameStarted\(\);/.test(start), 'DT4 game_started sai também na troca de vaga da mesma partida online');
+  cobra(!/\n\s*sendGameStarted\(\);/.test(comecou), 'DT4 game_started sai também na troca de vaga da mesma partida online');
 }
 
 // DT6

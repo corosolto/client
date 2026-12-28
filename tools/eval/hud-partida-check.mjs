@@ -7,16 +7,18 @@
    servidor não manda nenhum. Sem HUD o Game cala em vez de quebrar, então esquecer de
    passar no main.js daria um jogo inteiro sem vida, munição e placar, com tudo verde.
 
-   HP1 o main.js entrega ao Game o montaHud do hud-partida.js
+   HP1 o main.js entrega ao Game o montaHud do hud-partida.js. O lançamento roda com módulos falsos,
+       cada um só com o próprio nome: trocar a ordem dos import() entrega `undefined`
    HP2 partida sem HUD joga até o fim da rodada e não escreve na tela
    HP3 partida com HUD escreve na tela, senão a HP2 passaria de graça
    HP4 com a granada na mão o painel mostra a foto, o nome e a quantidade dela; ao guardar, volta a arma
        (dono, 24/12/2026: "as granadas continuam sem imagem": o painel seguia com a pistola)
 
-   Uso: node tools/eval/hud-partida-check.mjs [--mutante=main-sem-hud|sem-vazio|painel-na-arma|nome-na-arma]
+   Uso: node tools/eval/hud-partida-check.mjs [--mutante=main-sem-hud|main-rede-no-hud|sem-vazio|painel-na-arma|nome-na-arma]
    ============================================================================ */
 import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { espera, lancador } from './lib/lancamento-do-main.mjs';
 
 const MUTANTE = process.argv.find((a) => a.startsWith('--mutante='))?.slice(10) || '';
 const JS = fileURLToPath(new URL('../../public/js/', import.meta.url));
@@ -26,6 +28,7 @@ const troca = (fonte, antes, depois) => {
 };
 const TROCAS = {
   'main-sem-hud': ['main.js', 'sfx, montaHud,', 'sfx,'],
+  'main-rede-no-hud': ['main.js', '([partida, hud, rede])', '([partida, rede, hud])'],
   'sem-vazio': ['game.js', ' ?? SEM_HUD', ''],
   'painel-na-arma': ['game.js', 'if (p.nade) status.granada(', 'if (false) status.granada('],
   'nome-na-arma': ['status-hud.js', 'escreve(weaponName, NOME_DA_GRANADA[tipo]);', ''],
@@ -39,11 +42,9 @@ const le = (arquivo) => {
 const erros = [];
 const cobra = (certo, texto) => { if (!certo) erros.push(texto); };
 
-const main = le('main.js');
-const inicio = main.indexOf('game = new Game({');
-const lancamento = main.slice(inicio, main.indexOf('window.__game = game;', inicio));
-cobra(inicio > 0 && /\bmontaHud,/.test(lancamento) && /^import \{ montaHud \} from '\.\/hud-partida\.js';/m.test(main),
-  'HP1 o main.js não entrega montaHud ao Game: a partida abriria sem HUD');
+const l = lancador(() => le('main.js')), abrindo = l.ctx.startGame('E', 'a', 'B');
+await espera(); l.chega(); await abrindo;
+cobra(l.ctx.game && l.ctx.game.recebeu.montaHud === l.valor.montaHud, 'HP1 o main.js não entrega montaHud ao Game: a partida abriria sem HUD');
 
 const { initTextures, montaHud: hudDoJogo, PCHAR, renderer, seedRandom, sfx } = await import('./harness.mjs');
 const importa = async (arquivo, fonte) => {
@@ -105,7 +106,7 @@ try { painelDaGranada(); } catch (erro) { erros.push(`HP4 o painel da granada qu
 
 for (const erro of erros) console.log(`  \x1b[31m✗\x1b[0m ${erro}`);
 if (MUTANTE) {
-  const esperado = { 'main-sem-hud': 'HP1', 'sem-vazio': 'HP2', 'painel-na-arma': 'HP4', 'nome-na-arma': 'HP4' }[MUTANTE];
+  const esperado = { 'main-sem-hud': 'HP1', 'main-rede-no-hud': 'HP1', 'sem-vazio': 'HP2', 'painel-na-arma': 'HP4', 'nome-na-arma': 'HP4' }[MUTANTE];
   const mordeu = erros.length > 0 && erros.every((erro) => erro.startsWith(esperado));
   console.log(`  mutante ${MUTANTE}: ${mordeu ? `${esperado} acendeu` : `${esperado} NÃO acendeu`}`);
   process.exit(mordeu ? 0 : 1);
