@@ -6,13 +6,12 @@
 
    LD1 o mapa acha a dependência por import, citação, pasta, teste em curinga e mapa sob demanda, e
        não arrasta quem não depende.
-   LD2 na dúvida roda tudo: arquivo desconhecido, lista vazia, ambiente ou ci.yml fora dos passos;
-       passo novo, sem dono ou com a definição mudada (com prex, postx e instalação do npm) roda.
+   LD2 na dúvida roda tudo: arquivo desconhecido, lista vazia, ambiente, qualquer workflow e script que
+       vale para outros passos; passo novo ou com o comando mudado roda.
    LD3 sem lista ou com lista ilegível o runner e o lote dos sem dono rodam tudo; os lotes calculados
        cobrem todos os passos sem dono que ficaram.
    LD4 no ci.yml a seleção só existe em PR para o staging, todo lote olha a chave com o próprio nome
-       e toda chave de passo é de um passo do mesmo lote que depende de tudo o que ele depende;
-       mudou a definição de um passo, a chave que ele usa fica acesa.
+       e toda chave de passo é de um passo do mesmo lote que depende de tudo o que ele depende.
    LD5 o passo do `setup`, executado aqui, não deixa lista nem chave quando a etiqueta pede tudo ou algo falha.
 
    uso: node tools/eval/lotes-do-diff-check.mjs [--mutante=<nome> | --mutantes] */
@@ -33,27 +32,25 @@ const MUTANTES = {
   'sem-curinga': ['LD1', SELECAO, 'rastreados.filter((a) => path.matchesGlob(a, m[0]))', '[]'],
   'sem-manifesto': ['LD1', SELECAO, 'if (citaArquivo(citaDe(j), arquivo, j)) return', 'if (false) return'],
   'sem-site': ['LD1', SELECAO, 'if (ENTRA_NO_SITE.test(arquivo) && f.site) return', 'if (false) return'],
+  'sem-pre-e-post': ['LD1', SELECAO, '[`pre${nome}`, nome, `post${nome}`]', '[nome]'],
   'mapa-esquecido': ['LD1', SELECAO, 'if (percorre || ids.has(id)) for (const a of doMapa.get(id)) arquivos.add(a);', ';'],
   'mapa-arrasta-todos': ['LD1', SELECAO, 'if (percorre || ids.has(id))', 'if (true)'],
   'desconhecido-pula': ['LD2', SELECAO, 'if (!conhecido) return', 'if (false) return'],
   'vazia-pula': ['LD2', SELECAO, 'if (!arquivos.length) return', 'if (false) return'],
   'ambiente-pula': ['LD2', SELECAO, 'if (comum) return', 'if (false) return'],
-  'gatilho-pula': ['LD2', SELECAO, 'if (restoDoCi(antes) !== restoDoCi(depois)) return', 'if (false) return'],
-  'setup-pula': ['LD2', SELECAO, 'passos.filter((p) => !p.escolhivel).map', 'passos.filter(() => false).map'],
-  'sem-pre-e-post': ['LD2', SELECAO, '[`pre${nome}`, nome, `post${nome}`]', '[nome]'],
-  'instalacao-pula': ['LD2', SELECAO, 'filter((n) => NA_INSTALACAO.test(n))', 'filter(() => false)'],
-  'passo-a-menos-pula': ['LD2', SELECAO, 'else if (mexidos.includes(u.job))', 'else if (false)'],
-  'base-com-fluxo-do-pr': ['LD2', SELECAO, "lado((a) => git('show', `${base}:${a}`), fluxos(base))", "lado((a) => (a.includes('/workflows/') && a !== CI ? le(a) : git('show', `${base}:${a}`)), fluxos(base))"],
-  'passo-novo-pula': ['LD2', SELECAO, "marca(u, 'passo novo ou com a definição mudada')", 'void 0'],
+  'workflow-pula': ['LD2', SELECAO, '(?:actions|workflows)', '(?:actions)'],
+  'pre-e-post-pula': ['LD2', SELECAO, 'if (deTodos) return', 'if (false) return'],
+  'build-pula': ['LD2', SELECAO, '(DO_SETUP.test(n) &&', '(false &&'],
+  'passo-novo-pula': ['LD2', SELECAO, "marca(u, 'passo novo ou com o comando mudado')", 'void 0'],
   'ilegivel-pula': ['LD3', 'fora-do-diff.mjs', "  console.error(`lista de lotes ilegível em ${caminho}; todos os passos rodam`);\n  return new Set();", "  return new Set(['a', 'b']);"],
   'ignora-a-lista': ['LD3', 'runner.mjs', 'lerFora(process.env.LOTES_DO_DIFF)', 'new Set()'],
   'lista-vaza': ['LD3', 'runner.mjs', 'delete process.env.LOTES_DO_DIFF;', ''],
   'lote-a-menos': ['LD3', SELECAO, 'Array.from({ length: n }, (_, i) => i + 1)', 'Array.from({ length: n - 1 }, (_, i) => i + 1)'],
   'lista-na-main': ['LD4', 'ci.yml', PR_STAGING, PR_STAGING.replace(" && github.base_ref == 'staging'", '')],
   'chave-de-outro-lote': ['LD4', 'ci.yml', "lotes_fora, '[soundscape]'", "lotes_fora, '[mapas-e-site]'"],
+  'chave-alheia-com-script': ['LD4', 'ci.yml', 'run: node tools/eval/vm-mint-audit.mjs', 'run: npm run eval:vm'],
   'chave-sem-passo': ['LD4', 'ci.yml', "passos_fora, '[Câmera, atalhos e HUD com mutantes]'", "passos_fora, '[Câmera, atalhos e HUD]'"],
   'chave-de-quem-ve-menos': ['LD4', 'ci.yml', "passos_fora, '[Câmera, atalhos e HUD com mutantes]'", "passos_fora, '[TRETA$ da partida segue o CS e não toca a carteira do menu]'"],
-  'chave-apaga-o-mudado': ['LD4', SELECAO, '[`${u.job}|${u.passo}`, `${u.job}|${u.chave}`]', '[`${u.job}|${u.passo}`]'],
   'etiqueta-ignorada': ['LD5', 'ci.yml', '! grep -qx ci-completo', 'true || ! grep -qx ci-completo'],
   'falha-calada': ['LD5', 'ci.yml', "|| { rm -f \"$lista\"; echo '::notice::", "|| { echo '::notice::"],
   'chave-antes-da-hora': ['LD5', 'ci.yml', '--gha="$chaves"', '--gha="$GITHUB_OUTPUT"'],
@@ -89,7 +86,7 @@ try {
   const arvore = async () => {
     const rastreados = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8', maxBuffer: 1 << 28 }).split('\0').filter(Boolean);
     const plano = JSON.parse(execFileSync(process.execPath, ['tools/eval/invariants.mjs', '--plano-json'], { encoding: 'utf8' }));
-    const lado = { ...await L.lado(le, []), ci, workflows };
+    const lado = { ...await L.lado(le), ci, workflows };
     return { lado, rastreados, mapa: L.criaMapa({ le, scripts: lado.scripts, familias: L.familiasDasInvariantes(plano), rastreados }), unidades: L.unidades(lado) };
   };
 
@@ -119,9 +116,10 @@ try {
       'tools/eval/lista.mjs': "readFileSync('public/kits/manifest.json')", 'public/kits/manifest.json': '{"a":"/pecas/porta-1f.glb"}',
       'public/js/map_vila.js': '', 'public/js/map_praia.js': '',
     };
-    const falso = L.criaMapa({ le: (a) => texto[a] ?? null, scripts: { 'kit:check': 'node scripts/kit.mjs --check' }, rastreados: Object.keys(texto) });
+    const falso = L.criaMapa({ le: (a) => texto[a] ?? null, scripts: { 'kit:check': 'node scripts/kit.mjs --check', 'eval:p': 'echo', 'preeval:p': 'node tools/eval/cita.mjs' }, rastreados: Object.keys(texto) });
     for (const [comando, arquivo, outro, porque] of [
       ['npm run kit:check', 'public/img/textures/hd_novo/parede.webp', 'public/audio/tiro.mp3', 'textura nova de kit HD roda o portão que varre a pasta dos kits'],
+      ['npm run eval:p', 'public/data/tabela.json', 'public/data/outra.json', 'arquivo citado pelo script pre'],
       ['node tools/eval/varre.mjs', 'tools/pecas/nova.mjs', 'tools/outra/nova.mjs', 'arquivo novo na pasta varrida'],
       ['node tools/eval/cita.mjs', 'public/data/tabela.json', 'public/data/outra.json', 'arquivo citado'],
       ['node tools/eval/lista.mjs', 'public/pecas/porta-1f.glb', 'public/pecas/outra.glb', 'arquivo listado no manifesto citado'],
@@ -130,9 +128,9 @@ try {
   }
 
   if (mede('LD2')) {
-    const texto = { 'tools/eval/a.mjs': "import './b.mjs'", 'tools/eval/b.mjs': '', 'tools/eval/c.mjs': "import './runner.mjs'", 'tools/eval/runner.mjs': '', 'public/js/maps.js': '' };
-    const passos = (a, extra = '') => `on:\n  push:\njobs:\n  um:\n    needs: setup\n    steps:\n      - name: A\n        run: ${a}\n      - name: C\n        run: npm run eval:c\n${extra}  setup:\n    steps:\n      - run: npm ci\n      - run: npm run build\n`;
-    const lado = (fluxo, resto = {}, scripts = {}) => ({ ci: fluxo, scripts: { 'eval:c': 'node tools/eval/c.mjs', build: 'node b.mjs', ...scripts }, pacote: { name: 'x', scripts: {}, ...resto }, suites: { fast: [], deploy: [] }, workflows: {}, excecoes: { gpu: {}, navegador: {}, partes: {}, divida: {} } });
+    const texto = { 'tools/eval/a.mjs': "import './b.mjs'", 'tools/eval/b.mjs': '', 'tools/eval/suites.mjs': '', 'tools/eval/c.mjs': "import './runner.mjs'; import './suites.mjs'; le('.github/workflows/portao-browser.yml')", 'tools/eval/runner.mjs': '', 'public/js/maps.js': '' };
+    const passos = (a, extra = '') => `on:\n  push:\njobs:\n  um:\n    needs: setup\n    steps:\n      - name: A\n        run: ${a}\n      - name: C\n        run: npm run eval:c\n${extra}`;
+    const lado = (fluxo, resto = {}, scripts = {}) => ({ ci: fluxo, scripts: { 'eval:c': 'node tools/eval/c.mjs', build: 'npm run copia', copia: 'cp', ...scripts }, pacote: { name: 'x', scripts: {}, ...resto }, suites: { fast: [], deploy: [] }, workflows: {}, excecoes: { gpu: {}, navegador: {}, partes: {}, divida: {} } });
     const base = lado(passos('node tools/eval/a.mjs'));
     const roda = (arquivos, depois = base) => {
       const r = L.selecionar({ arquivos, antes: base, depois, mapa: L.criaMapa({ le: (a) => texto[a] ?? null, scripts: depois.scripts, rastreados: Object.keys(texto) }) });
@@ -145,32 +143,17 @@ try {
       ['lista vazia', roda([]), 'tudo'],
       ['package-lock.json', roda(['package-lock.json']), 'tudo'],
       ['o runner, que só C importa', roda(['tools/eval/runner.mjs']), 'tudo'],
-      ['gatilho do ci.yml', roda([L.CI], lado(passos('node tools/eval/a.mjs').replace('push:', 'merge_group:'))), 'tudo'],
+      ['ci.yml', roda([L.CI], lado(passos('node tools/eval/a.mjs --mais'))), 'tudo'],
+      ['outro workflow', roda(['.github/workflows/portao-browser.yml']), 'tudo'],
       ['campo do package.json fora de scripts', roda(['package.json'], lado(base.ci, { type: 'module' })), 'tudo'],
-      ['comando de um passo', roda([L.CI], lado(passos('node tools/eval/a.mjs --mais'))), 'A'],
-      ['passo novo', roda([L.CI], lado(passos('node tools/eval/a.mjs', '      - name: N\n        run: node tools/eval/c.mjs --novo\n'))), 'N'],
-      ['preeval:c que nasceu', roda(['package.json'], lado(base.ci, {}, { 'preeval:c': 'exit 1' })), 'C'],
-      ['posteval:c que nasceu', roda(['package.json'], lado(base.ci, {}, { 'posteval:c': 'exit 1' })), 'C'],
+      ['comando de um passo', roda(['package.json'], lado(base.ci, {}, { 'eval:c': 'node tools/eval/c.mjs --mais' })), 'C'],
       ['script que nenhum passo chama', roda(['package.json'], lado(base.ci, {}, { solto: 'exit 1' })), 'nada'],
-      ['script do build, que o setup roda', roda(['package.json'], lado(base.ci, {}, { build: 'exit 1' })), 'tudo'],
-      ['postinstall, que o `npm ci` roda', roda(['package.json'], lado(base.ci, {}, { postinstall: 'exit 1' })), 'tudo'],
-      ['passo do setup', roda([L.CI], lado(base.ci.replace('- run: npm ci', '- run: npm ci --force'))), 'tudo'],
-      ['passo que saiu do lote', roda([L.CI], lado(base.ci.replace('      - name: A\n        run: node tools/eval/a.mjs\n', ''))), 'C'],
-      ['passos trocados de lugar', roda([L.CI], lado(base.ci.replace(/( {6}- name: A\n.*\n)( {6}- name: C\n.*\n)/, '$2$1'))), 'C+A'],
+      ['pre de um passo', roda(['package.json'], lado(base.ci, {}, { 'preeval:c': 'exit 1' })), 'tudo'],
+      ['post de um passo', roda(['package.json'], lado(base.ci, {}, { 'posteval:c': 'exit 1' })), 'tudo'],
+      ['script que o build do setup chama', roda(['package.json'], lado(base.ci, {}, { copia: 'exit 1' })), 'tudo'],
+      ['postinstall', roda(['package.json'], lado(base.ci, {}, { postinstall: 'exit 1' })), 'tudo'],
+      ['passo sem dono que nasceu', roda(['tools/eval/suites.mjs'], { ...base, suites: { fast: ['eval:z'], deploy: [] }, scripts: { ...base.scripts, 'eval:z': 'node z.mjs' } }), 'C+eval:z'],
     ]) cobra('LD2', feito === esperado, `${caso}: roda ${feito}${feito === esperado ? '' : `, devia rodar ${esperado}`}`);
-  }
-
-  if (mede('LD2')) {
-    // Só o portao.yml muda: ele deixa de rodar o eval:z, que passa a não ter dono.
-    const fluxo = (comando) => `on:\n  pull_request:\njobs:\n  p:\n    steps:\n      - run: ${comando}\n`;
-    const daqui = { [L.CI]: 'on:\n  push:\njobs:\n  um:\n    needs: setup\n    steps:\n      - name: C\n        run: node tools/eval/c.mjs\n', 'package.json': '{"scripts":{"eval:z":"node tools/eval/z.mjs"}}',
-      'tools/eval/suites.mjs': "export const SUITES = { fast: ['eval:z'], deploy: [] };", 'tools/eval/ci-sem-dono.json': '{"gpu":{},"navegador":{},"partes":{},"divida":{}}',
-      'tools/eval/c.mjs': "readFileSync('.github/workflows/portao.yml')", 'tools/eval/z.mjs': '', '.github/workflows/portao.yml': fluxo('echo nada') };
-    const git = (comando, ...args) => (comando === 'ls-tree' ? 'ci.yml\0portao.yml\0' : args[0] === 'base:.github/workflows/portao.yml' ? fluxo('npm run eval:z') : daqui[args[0].slice(5)]);
-    const leDaqui = (a) => daqui[a] ?? null, { antes, depois } = await L.lados({ base: 'base', git, le: leDaqui });
-    const r = L.selecionar({ arquivos: ['.github/workflows/portao.yml'], antes, depois, mapa: L.criaMapa({ le: leDaqui, scripts: depois.scripts, rastreados: Object.keys(daqui) }) });
-    const feito = r.completo ? 'tudo' : r.dentro.map((u) => u.nome).join('+');
-    cobra('LD2', feito === 'C+eval:z', `régua que outro workflow deixou de rodar entra no lote dos sem dono: roda ${feito}`);
   }
 
   if (mede('LD3')) {
@@ -209,24 +192,19 @@ try {
     const lotes = jobs.filter(({ corpo }) => /^    needs: setup$/m.test(corpo) && !/^    if:.*github\.event_name == 'push'/m.test(corpo));
     const semChave = lotes.filter(({ job, corpo }) => !corpo.includes(`    if: \${{ !cancelled() && !contains(needs.setup.outputs.lotes_fora, '[${job}]') }}\n`)).map(({ job }) => job);
     cobra('LD4', lotes.length > 10 && !semChave.length, `os ${lotes.length} lotes olham a chave com o próprio nome${semChave.length ? `; errado em ${semChave.join(', ')}` : ''}`);
-    const { lado, mapa, rastreados, unidades } = await arvore(), errados = [];
-    const apagadas = [];
+    const { mapa, rastreados, unidades } = await arvore(), errados = [];
     let chaves = 0;
     for (const { job, corpo } of lotes) for (const bloco of corpo.split(/^      - /m).slice(1)) {
       const chave = /passos_fora, '\[(.*?)\]'\)/.exec(bloco)?.[1], proprio = /^(?:        )?name: (.*)$/m.exec(bloco)?.[1];
       if (!chave) continue;
       chaves += 1;
-      for (const u of unidades.filter((x) => x.job === job && x.passo === proprio)) {
-        const mudado = { ...lado, ci: ci.replace(bloco, () => bloco.replace(/^( +run: )(?:\|\n +)?/m, (inicio) => `${inicio}exit 1; `)) };
-        const r = L.selecionar({ arquivos: [L.CI], antes: lado, depois: mudado, mapa });
-        if (r.completo || !r.dentro.some((x) => x.passo === u.passo) || /^passos_fora=(.*)$/m.exec(L.saidasDoGitHub(r))[1].includes(`[${chave}]`)) apagadas.push(proprio);
-      }
       const donos = unidades.filter((u) => u.passo === chave), este = unidades.filter((u) => u.job === job && u.passo === proprio);
+      // Só o que o workflow define por inteiro pode usar chave alheia: script mudado acenderia o passo, não a chave.
+      if (chave !== proprio && /npm run|runner\.mjs/.test(bloco)) errados.push(`"${proprio}" usa chave alheia e roda script do package.json`);
       if (!donos.length || donos.some((u) => u.job !== job)) errados.push(`"${proprio}" usa a chave "${chave}", que não é de um passo só do lote ${job}`);
       else if (chave !== proprio && este.some((u) => rastreados.some((a) => mapa.motivo(u, a) && !donos.some((d) => mapa.motivo(d, a))))) errados.push(`"${proprio}" depende de arquivo que "${chave}" não vê`);
     }
     cobra('LD4', chaves > 0 && !errados.length, `${chaves} passos caros com chave de um passo que vê tudo o que eles veem${errados.length ? `; ${errados.join('; ')}` : ''}`);
-    cobra('LD4', !apagadas.length, `passo com a definição mudada acende a chave que ele usa${apagadas.length ? `; apagada em ${apagadas.join(', ')}` : ''}`);
     cobra('LD4', /if \[ -f "\$lista" \]; then echo "LOTES_DO_DIFF=\$lista" >> "\$GITHUB_ENV"; fi/.test(readFileSync('.github/actions/setup-ci-environment/action.yml', 'utf8')), 'a lista chega aos lotes');
   }
 

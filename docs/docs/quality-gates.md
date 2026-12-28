@@ -434,12 +434,13 @@ escolha é o `npm run eval:mutantes-do-diff`.
 
 No PR para o `staging`, o job `setup` calcula quais passos do pr-fast o diff pode quebrar
 (`tools/eval/lotes-do-diff.mjs`). Um passo roda quando o diff toca um módulo que ele importa, um
-arquivo que ele cita, uma pasta que ele varre, um mapa que ele carrega ou a definição dele. O lote
+arquivo que ele cita, uma pasta que ele varre, um mapa que ele carrega ou o comando dele no `package.json`. O lote
 sem nenhum passo aparece como `skipped`, e o `build` só aceita esse `skipped` quando o `setup`
 citou o lote. O resumo do run mostra quantos passos rodaram em cada um.
 
-**Na dúvida, roda tudo:** arquivo que nenhum passo conhece, `package-lock.json`, o ambiente do CI, o
-`ci.yml` fora dos passos ou qualquer erro na conta. Para pedir tudo, ponha a etiqueta `ci-completo`
+**Na dúvida, roda tudo:** qualquer arquivo em `.github/workflows/` ou `.github/actions/`, arquivo que
+nenhum passo conhece, `package-lock.json`, script `pre` ou `post` de outro, o que o `setup` roda ou
+qualquer erro na conta. Para pedir tudo, ponha a etiqueta `ci-completo`
 no PR e rode o `pr-fast` de novo.
 
 O PR do `staging` para a `main` é a **bateria completa**: roda todos os lotes e todos os mutantes.
