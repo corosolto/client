@@ -2,7 +2,7 @@
 /* lote-navegador.mjs — AS RÉGUAS DE NAVEGADOR SEM JOB PRÓPRIO RODAM AQUI, EM LOTES
 
    O job `portao-sem-dono` do portao-browser chama este arquivo com um servidor no ar (BASE). A lista é o
-   ci-navegador.json: `mede` diz o que a régua protege, `segundos` é o tempo medido no CI, que reparte os lotes.
+   ci-navegador.json: `mede` diz o que a régua protege, `segundos` é o tempo medido, que reparte os lotes.
 
    DÍVIDA é vermelho que já estava no staging, com o número medido em `motivo`. Ela roda sem os mutantes e não
    barra, desde que toda linha que casa com `falha` case com uma das `aceitas`: reprovação nova na mesma régua
