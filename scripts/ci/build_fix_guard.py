@@ -347,6 +347,17 @@ class GuardSelfTests(unittest.TestCase):
             "labels": [],
         }
 
+    def test_game_rename_preserves_exact_repository(self) -> None:
+        for repository in ("corosolto/client", "corosolto/game"):
+            self.repository = repository
+            self.assertEqual(parse_event(self.event(), repository)["pr_number"], 42)
+            for other in ("corosolto/client", "corosolto/game", "fork/game"):
+                if other != repository:
+                    with self.assertRaises(GuardError):
+                        parse_event(self.event(), other)
+                    with self.assertRaises(GuardError):
+                        parse_pull_request(self.pull_request(), other, "feature/build", self.sha)
+
     def test_event_trust_boundaries(self) -> None:
         self.assertEqual(parse_event(self.event(), self.repository)["pr_number"], 42)
         for mutation in (
