@@ -430,7 +430,7 @@ que ela quebra. Por isso o PR para o `staging` roda **todas as réguas** e só o
 o diff toca: o arquivo da régua, um módulo que ela importa, um fonte que ela cita, uma pasta que
 ela varre ou o comando dela no `package.json`. Quem decide é `tools/eval/mutantes-do-diff.mjs`,
 no job `setup`; o `runner.mjs` lê a lista e escreve "sem os mutantes" ao lado do passo. O job
-`portao-armas`, de navegador, usa a mesma escolha nos dois passos mais lentos, com `--roda <passo>`.
+`portao-armas`, de navegador, usa a mesma escolha no passo mais lento, com `--roda <passo>`.
 
 O PR do `staging` para a `main` não recebe a lista e roda todos os mutantes: régua que ficou cega
 por uma mudança distante aparece ali, antes da produção. Sem lista, tudo roda. Para ver a conta
