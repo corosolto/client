@@ -1,17 +1,21 @@
-/* HC1–HC5 — o contrato entre o jogo e quem o hospeda (docs/adr/0010-host.md).
+/* HC1–HC6 — o contrato entre o jogo e quem o hospeda (docs/adr/0010-host.md).
      HC1 o host vazio responde a tudo, e nome fora do contrato é erro na abertura
      HC2 todo `host.seção.método` usado no jogo existe no contrato
      HC3 o host do site preenche o contrato inteiro: método esquecido vira silêncio na telemetria
      HC4 a página carrega host-site.js antes do main.js, os dois em ordem de documento, e só o
          import map fala o endereço do host.js (dois endereços = dois contratos, o jogo fica vazio)
      HC5 rotas do hub e perfil usam a mesma página
+     HC6 o host do site, rodando em Node, manda cada sinal de uma partida terminada e da revanche
+         abandonada: rota, evento, ordem e vínculo (lib/sinais-da-partida.mjs)
    Mutantes: --mutante=sem-linha | ordem-trocada | host-async | host-direto | metodo-inventado |
-     metodo-esquecido | aceita-tudo | aceita-herdado | aceita-indefinido | instala-pela-metade.
-   Sem argumento roda a régua e todos eles. */
+     metodo-esquecido | aceita-tudo | aceita-herdado | aceita-indefinido | instala-pela-metade |
+     id-reusado | um `sem-…` por sinal da partida. Sem argumento roda a régua e todos eles. */
 import { readFileSync, readdirSync } from 'node:fs';
 import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { moduleCacheManifest } from '../../scripts/module-cache.mjs';
+import { hostEmNode } from './lib/host-em-node.mjs';
+import { julgaSinais } from './lib/sinais-da-partida.mjs';
 
 const ler = (rel) => readFileSync(new URL(`../../${rel}`, import.meta.url), 'utf8');
 const mut = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
@@ -28,6 +32,20 @@ const MUTANTES = {
   'aceita-herdado': ['host', 'if (!Object.hasOwn(HOST_VAZIO[qual], metodo)) throw', 'if (!(metodo in HOST_VAZIO[qual])) throw'],
   'aceita-indefinido': ['host', "if (typeof fn !== 'function') throw", 'if (false) throw'],
   'instala-pela-metade': ['host', '    for (const [metodo, fn] of', '    host[qual] = secao({ ...HOST_VAZIO[qual], ...metodos });\n    for (const [metodo, fn] of'],
+  'sem-lote-de-escolhas': ['medicao', '  escolhasDaPartida: _picks,', '  escolhasDaPartida() {},'],
+  'sem-funil-inicio': ['medicao', "    _funnel('match_start', _tipoDaPartida());\n", ''],
+  'sem-telemetria-inicio': ['medicao', '    if (!continua) sendGameStarted();\n', ''],
+  'sem-contagem-inicio': ['medicao', "    if (!continua) contagem.partidaIniciada({ map: mapa, mode: modo, game: online ? 'mp' : 'sp' });\n", ''],
+  'sem-telemetria-fim': ['medicao', '    sendTelemetry();\n    sendMatchEvent(venceu', '    sendMatchEvent(venceu'],
+  'sem-partida-fim': ['medicao', "    sendMatchEvent(venceu ? 'won' : 'lost');\n", ''],
+  'sem-funil-fim': ['medicao', "    _funnel('match_end', _tipoDaPartida());\n", ''],
+  'sem-contagem-fim': ['medicao', "    contagem.partidaTerminada({ map: mapa, mode: modo, game: online ? 'mp' : 'sp' });\n", ''],
+  'sem-telemetria-saida': ['medicao', '  partidaFechada: sendTelemetry,', '  partidaFechada() {},'],
+  'sem-partida-saida': ['medicao', "    sendMatchEvent('quit');\n", ''],
+  'sem-funil-saida': ['medicao', "    if (contaNoFunil) _funnel('quit', _tipoDaPartida());\n", ''],
+  'sem-revanche-na-telemetria': ['medicao', '    telemetrySent = false;', '    telemetrySent = _matchEventSent;'],
+  'inicio-invertido': ['medicao', "    _funnel('match_start', _tipoDaPartida());\n", '', '    if (!continua) sendGameStarted();\n', "    if (!continua) sendGameStarted();\n    _funnel('match_start', _tipoDaPartida());\n"],
+  'id-reusado': ['medicao', '    _matchEventId = clientUuid();', '    _matchEventId ||= clientUuid();'],
 };
 if (mut && !MUTANTES[mut]) { console.error(`mutante desconhecido: ${mut}`); process.exit(2); }
 const fontes = {
@@ -96,12 +114,29 @@ for (const [arquivo, texto] of [['main.js', fontes.main], ['host-site.js', fonte
 cobra('HC5', /import Hub from '\.\/index\.astro';/.test(ler('src/pages/[...hub].astro')), 'rotas do hub deixaram de usar index.astro');
 cobra('HC5', /import Hub from '\.\.\/index\.astro';/.test(ler('src/pages/u/[...path].astro')), 'página de perfil deixou de usar index.astro');
 
+{
+  const partida = (tempo) => ({ time: tempo, _mapId: 'piscina_treta', roundsWon: { E: 1, B: 0 }, player: { kills: 1 }, bots: [{}], playerTeam: 'E' });
+  const estado = { testMode: false, TOUCH: false, currentMap: 'piscina_treta', currentChar: 'x', currentFaction: 'E', settings: {}, registeredNick: '', trainingEnabled: () => false, game: null };
+  const site = await hostEmNode({ fontes: { 'host.js': fontes.host, 'host-medicao.js': fontes.medicao, 'host-site.js': fontes.site } });
+  const { medicao } = site.host, solo = { mapa: 'piscina_treta', modo: 'rounds', online: false };
+  medicao.ligar(estado);
+  for (const fim of ['terminou', 'abandonou']) {
+    medicao.partidaAbrindo({ continua: false, contexto: { gameType: 'single_player' } });
+    medicao.escolhasDaPartida([{ kind: 'mapa', key: solo.mapa }]);
+    estado.game = partida(9);
+    medicao.partidaComecou({ continua: false, ...solo });
+    if (fim === 'terminou') medicao.partidaTerminou({ venceu: true, ...solo });
+    else { medicao.partidaFechada(); medicao.partidaAbandonada(); }
+  }
+  for (const erro of julgaSinais(site.chamadas, ['terminou', 'abandonou'])) cobra('HC6', false, erro);
+}
+
 if (falhas.length) {
   console.error(`host${mut ? ` [mutante ${mut}]` : ''}: ${falhas.length} FALHA(S)`);
   for (const f of falhas) console.error(`  ✗ ${f}`);
   process.exit(1);
 }
-console.log(`host: HC1–HC5 verde (${secoes.length} seção, ${Object.keys(HOST_VAZIO.medicao).length} métodos, ${usos} usos no jogo)`);
+console.log(`host: HC1–HC6 verde (${secoes.length} seção, ${Object.keys(HOST_VAZIO.medicao).length} métodos, ${usos} usos no jogo)`);
 if (!mut) {
   const fila = Object.keys(MUTANTES), vivos = [];
   const roda = (nome) => new Promise((ok) => execFile(process.execPath, [fileURLToPath(import.meta.url), `--mutante=${nome}`], (erro, _, stderr) => ok({ status: erro?.code ?? 0, stderr })));
