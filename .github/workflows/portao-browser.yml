@@ -99,12 +99,30 @@ jobs:
         with:
           fetch-depth: 0
           filter: blob:none
+      # PR para a main e etiqueta `ci-completo` rodam tudo, diga o filtro de caminho o que disser. Etiqueta ilegível também.
+      - name: Este PR tem que rodar tudo?
+        id: completo
+        env:
+          EVENTO: ${{ github.event_name }}
+          DESTINO: ${{ github.base_ref }}
+          PR: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          completo=true
+          if [ "$EVENTO" = "pull_request" ] && [ "$DESTINO" != "main" ] \
+            && etiquetas=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/labels" --jq '.[].name') \
+            && ! grep -qx ci-completo <<< "$etiquetas"; then
+            completo=false
+          fi
+          echo "completo=$completo" | tee -a "$GITHUB_OUTPUT"
       - name: O PR toca o que portao mede?
         id: filtro
         env:
           EVENTO: ${{ github.event_name }}
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
+          COMPLETO: ${{ steps.completo.outputs.completo }}
         run: |
           set -euo pipefail
           if [ "$EVENTO" != "pull_request" ]; then
@@ -119,6 +137,10 @@ jobs:
             exit 0
           fi
           echo "$(tr -cd '\0' < "$RUNNER_TEMP/arquivos.txt" | wc -c) arquivo(s) no diff"
+          if [ "$COMPLETO" != "false" ]; then
+            echo "rodar=true" >> "$GITHUB_OUTPUT"
+            echo 'PR para a main ou com ci-completo: roda sempre'; exit 0
+          fi
           node scripts/ci/gatilho.mjs portao < "$RUNNER_TEMP/arquivos.txt" > "$RUNNER_TEMP/veredito.txt" \
             || echo "rodar=true" > "$RUNNER_TEMP/veredito.txt"
           if grep -qx 'rodar=false' "$RUNNER_TEMP/veredito.txt"; then
@@ -131,17 +153,13 @@ jobs:
       # `ci-completo` rodam todos: a saída diz quem pula (scripts/ci/jobs-navegador.mjs) e sai vazia.
       - name: Quais jobs este PR alcança?
         id: jobs
-        if: github.event_name == 'pull_request' && github.base_ref == 'staging' && steps.filtro.outputs.rodar == 'true'
+        if: github.event_name == 'pull_request' && github.base_ref == 'staging' && steps.completo.outputs.completo == 'false' && steps.filtro.outputs.rodar == 'true'
         env:
-          GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           set -o pipefail
-          etiquetas=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/labels" --jq '.[].name') \
-            && { ! grep -qx ci-completo <<< "$etiquetas" || { echo 'etiqueta ci-completo'; false; }; } \
-            && node scripts/ci/jobs-navegador.mjs portao < "$RUNNER_TEMP/arquivos.txt" > "$RUNNER_TEMP/jobs.txt" \
+          node scripts/ci/jobs-navegador.mjs portao < "$RUNNER_TEMP/arquivos.txt" > "$RUNNER_TEMP/jobs.txt" \
             && cat "$RUNNER_TEMP/jobs.txt" >> "$GITHUB_OUTPUT" \
             || echo '::notice::sem a seleção de jobs: rodam todos'
 
@@ -151,13 +169,16 @@ jobs:
         id: render
         if: ${{ !cancelled() }}
         env:
-          EVENTO: ${{ github.event_name }}
+          COMPLETO: ${{ steps.completo.outputs.completo }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
           RENDER: '^(public/js/(bloom|luz-global|luz-direta|luz-de-tela|relevo|water|mapquality|qualidade-adaptativa)\.js|public/vendor/three.*|tools/eval/(render-check|render-baixa-check|lib/(serve-eval|partida-parada))\.mjs|\.github/workflows/portao-browser\.yml)$'
         run: |
           set -euo pipefail
           lotes='["medicao","1/4","2/4","3/4","4/4","baixa 1/2","baixa 2/2"]'
           lista="$RUNNER_TEMP/arquivos.txt"
-          if [ "$EVENTO" = "pull_request" ] && [ -s "$lista" ] && ! tr '\0' '\n' < "$lista" | grep -E "$RENDER"; then
+          if [ "$COMPLETO" = "false" ] && [ -s "$lista" ] && ! tr '\0' '\n' < "$lista" | grep -E "$RENDER" \
+            && node scripts/ci/jobs-navegador.mjs portao --comando-igual=portao-render < "$lista"; then
             lotes='["medicao"]'
           fi
           echo "lotes=$lotes" | tee -a "$GITHUB_OUTPUT"

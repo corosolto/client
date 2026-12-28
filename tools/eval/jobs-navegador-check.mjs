@@ -6,19 +6,22 @@
      JN2 · as regras escritas à mão (NAO_MEDEM) apontam jobs e arquivos que existem
      JN3 · árvore de mentira: citação vence regra, quem abre o jogo vale o jogo inteiro, quem percorre o registro vale todos os mapas
      JN4 · o índice de assets vale pelas linhas trocadas; qualquer outra mudança nele roda todos
-     JN5 · workflows: cada job olha só a própria chave, o passo só escolhe no PR para o staging, etiqueta e erro
-           rodam todos, e o agregador só aceita o pulo que o decide nomeou
-     JN6 · os mutantes do passe rodam quando muda a régua ou o arquivo que ela quebra
+     JN5 · workflows: cada job olha só a própria chave, o passo só escolhe no PR para o staging, erro roda todos,
+           e o agregador só aceita o pulo que o decide nomeou
+     JN6 · os mutantes do passe rodam quando muda a régua, o comando dela ou o arquivo que ela quebra
+     JN7 · a regra escrita à mão só vale com o arquivo dos dois lados e os mesmos imports e exports
+     JN8 · PR para a main, etiqueta ci-completo e etiqueta ilegível rodam tudo, com o filtro de caminho dizendo não;
+           mudar o comando de um mutante do render no package.json traz os lotes dele
 
    uso: node tools/eval/jobs-navegador-check.mjs [--mutante=<nome> | --mutantes] */
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { criaMapa } from './mapa-de-dependencia.mjs';
 
-const MODULO = 'scripts/ci/jobs-navegador.mjs', PORTAO = '.github/workflows/portao-browser.yml', SMOKE = '.github/workflows/smoke-web.yml';
+const MODULO = 'scripts/ci/jobs-navegador.mjs', PORTAO = '.github/workflows/portao-browser.yml', SMOKE = '.github/workflows/smoke-web.yml', MUTANTES_DIFF = 'tools/eval/mutantes-do-diff.mjs';
 const MUTANTES = {
   'mapa-ignorado': ['JN1', MODULO, 'new RegExp(`\\\\b${id}\\\\b`).test(texto)', 'false'],
   'sem-mapa-padrao': ['JN1', MODULO, 'for (const id of semEscolha) mapas.add(id);', ';'],
@@ -37,7 +40,17 @@ const MUTANTES = {
   'indice-cego': ['JN4', MODULO, 'trocadas.every(Boolean)', 'true'],
   'chave-de-outro-job': ['JN5', PORTAO, "fora, '[portao-fauna]')", "fora, '[portao-armas]')"],
   'escolhe-na-main': ['JN5', PORTAO, " && github.base_ref == 'staging'", ''],
-  'etiqueta-ignorada': ['JN5', SMOKE, '! grep -qx ci-completo', 'true || ! grep -qx ci-completo'],
+  'etiqueta-ignorada': ['JN8', SMOKE, '! grep -qx ci-completo', 'true || ! grep -qx ci-completo'],
+  'main-escolhe': ['JN8', PORTAO, ' && [ "$DESTINO" != "main" ]', ''],
+  'filtro-vence-a-etiqueta': ['JN8', PORTAO, 'if [ "$COMPLETO" != "false" ]; then', 'if false; then'],
+  'render-limitado-na-main': ['JN8', PORTAO, '[ "$COMPLETO" = "false" ] && [ -s "$lista" ]', '[ -s "$lista" ]'],
+  'comando-do-render-ignorado': ['JN8', PORTAO, 'node scripts/ci/jobs-navegador.mjs portao --comando-igual=portao-render < "$lista"', 'true'],
+  'comando-do-passe-ignorado': ['JN6', MODULO, "(arquivos.includes('package.json') && comandoMuda()) || ", ''],
+  'pre-do-comando-ignorado': ['JN6', MUTANTES_DIFF, '`pre${atual}`, `post${atual}`, ', ''],
+  'export-tirado': ['JN7', MODULO, 'return s !== null && s === superficie(antes);', 'return true;'],
+  'arquivo-apagado': ['JN7', MODULO, 'if (antes === null || depois === null) return false;', 'if (antes === null || depois === null) return true;'],
+  'segundo-nome-ignorado': ['JN7', MODULO, "if (fundo === 0 && c === ',') espera = true;", "if (fundo === 0 && c === ',') espera = false;"],
+  'regra-sem-prova': ['JN7', MODULO, 'escrita && regraVale(arquivo) ? escrita', 'escrita ? escrita'],
   'sem-permissao': ['JN5', PORTAO, '  pull-requests: read\n', ''],
   'agregador-aceita-pulo': ['JN5', PORTAO, ' and "["+k+"]" in (n["decide"]["outputs"].get("fora") or "")', ''],
   'mutante-do-passe-some': ['JN6', MODULO, '|| selecao.cita(job, a)', ''],
@@ -45,8 +58,13 @@ const MUTANTES = {
 
 const nome = process.argv.find((a) => a.startsWith('--mutante='))?.split('=')[1];
 if (process.argv.includes('--mutantes')) {
-  const cegos = Object.keys(MUTANTES).filter((m) => spawnSync(process.execPath, [fileURLToPath(import.meta.url), `--mutante=${m}`], { stdio: 'inherit' }).status !== 0);
-  process.exit(cegos.length ? 1 : 0);
+  const fila = Object.keys(MUTANTES);
+  let cegos = 0;
+  const prova = async () => {
+    for (let m = fila.shift(); m; m = fila.shift()) cegos += await new Promise((resolve) => spawn(process.execPath, [fileURLToPath(import.meta.url), `--mutante=${m}`], { stdio: 'inherit' }).on('close', (status) => resolve(status !== 0)));
+  };
+  await Promise.all([prova(), prova(), prova(), prova()]);
+  process.exit(cegos ? 1 : 0);
 }
 if (nome && !MUTANTES[nome]) throw new Error(`mutante desconhecido: ${nome}`);
 const [quer, alvoDoMutante, de, para] = MUTANTES[nome] ?? [];
@@ -62,13 +80,14 @@ const cobra = (id, ok, texto) => { if (!ok) falhas.push(id); if (!ok || !nome) c
 const tmp = mkdtempSync(path.join(tmpdir(), 'jobs-navegador-'));
 try {
   mkdirSync(path.join(tmp, 'scripts/ci'), { recursive: true });
-  symlinkSync(path.resolve('tools'), path.join(tmp, 'tools'));
+  mkdirSync(path.join(tmp, 'tools/eval'), { recursive: true });
+  for (const arquivo of ['mapa-de-dependencia.mjs', 'mutantes-do-diff.mjs']) writeFileSync(path.join(tmp, 'tools/eval', arquivo), fonte(`tools/eval/${arquivo}`));
   symlinkSync(path.resolve('scripts/ci/gatilho.mjs'), path.join(tmp, 'scripts/ci/gatilho.mjs'));
   writeFileSync(path.join(tmp, MODULO), fonte(MODULO));
   const S = await import(pathToFileURL(path.join(tmp, MODULO)));
   const selecao = { portao: S.selecaoDaArvore('portao'), smoke: S.selecaoDaArvore('smoke') };
   const todos = { portao: [...selecao.portao.jobs.keys()], smoke: [...selecao.smoke.jobs.keys()] };
-  const fora = (alvo, arquivos, mais) => S.selecionarJobs({ alvo, arquivos, selecao: selecao[alvo], ...mais }).fora;
+  const fora = (alvo, arquivos, mais) => S.selecionarJobs({ alvo, arquivos, selecao: selecao[alvo], regraVale: () => true, ...mais }).fora;
 
   /* arquivos do diff, jobs que pulam, jobs que têm de rodar ('todos' = nenhum pula) */
   for (const [alvo, arquivos, pulam, rodam] of [
@@ -109,7 +128,7 @@ try {
     const jobs = { 'job-pagina': 'pagina', 'job-misto': 'mista', 'job-importa': 'importa', 'job-registro': 'registro', 'portao-passe': 'cita' };
     const workflow = `jobs:\n${Object.entries(jobs).map(([j, t]) => `  ${j}:\n    steps:\n      - run: node tools/eval/${t}.mjs\n`).join('')}`;
     const falsa = S.criaSelecao({ alvo: 'portao', workflow, rastreados: Object.keys(arvore), mapa: criaMapa({ le: (a) => arvore[a] ?? null, scripts: {}, rastreados: Object.keys(arvore) }) });
-    const dispensa = (a) => falsa.pulam(a).jobs.join(' ');
+    const dispensa = (a) => falsa.pulam(a, () => true).jobs.join(' ');
     cobra('JN3', dispensa('public/js/vmhands.js') === 'job-pagina', `regra dispensaria o passe, mas a régua dele cita o arquivo: pulam ${dispensa('public/js/vmhands.js') || 'nenhum'}`);
     cobra('JN3', dispensa('public/js/game.js') === 'job-pagina', `quem também abre o jogo vale o jogo inteiro: pulam ${dispensa('public/js/game.js') || 'nenhum'}`);
     cobra('JN3', !falsa.pulam('public/js/game.js').jobs.includes('job-importa'), 'módulo importado por dentro da página leva junto o que ele importa');
@@ -135,15 +154,27 @@ try {
     cobra('JN5', !errados.length, `${alvo}: cada job olha a própria chave ${errados.join(' ')}`);
     const decide = bloco.get('decide'), passo = decide.split(/^ {6}- /m).find((p) => /^ {8}id: jobs$/m.test(p)) ?? '';
     cobra('JN5', /^ {2}pull-requests: read$/m.test(y) && /^ {6}fora: \$\{\{ steps\.jobs\.outputs\.fora \}\}$/m.test(decide)
-      && /^ {8}if: github\.event_name == 'pull_request' && github\.base_ref == 'staging' && steps\.filtro\.outputs\.rodar == 'true'$/m.test(passo), `${alvo}: só escolhe no PR para o staging, e lê a etiqueta`);
+      && /^ {8}if: github\.event_name == 'pull_request' && github\.base_ref == 'staging' && steps\.completo\.outputs\.completo == 'false' && steps\.filtro\.outputs\.rodar == 'true'$/m.test(passo), `${alvo}: só escolhe no PR para o staging, sem a etiqueta`);
     const script = passo.split(/^ {8}run: \|\n/m)[1]?.replace(/^ {10}/gm, '') ?? 'exit 9';
-    for (const [caso, gh, node, seleciona] of [['PR comum', 'echo bug', 'echo "fora=[x]"', true], ['etiqueta ci-completo', 'echo bug; echo ci-completo', 'echo "fora=[x]"', false],
-      ['etiquetas ilegíveis', 'exit 1', 'echo "fora=[x]"', false], ['seleção quebrou no meio', 'echo bug', 'echo "fora=[x]"; exit 1', false]]) {
+    /* Roda o `run:` de um passo do decide com os comandos de fora trocados; devolve o que ele escreveu na saída. */
+    const passoDo = (id) => decide.split(/^ {6}- /m).find((p) => new RegExp(`^ {8}id: ${id}$`, 'm').test(p))?.split(/^ {8}run: \|\n/m)[1]?.replace(/^ {10}/gm, '') ?? 'exit 9';
+    const roda = (corpoDoPasso, comandos, env = {}) => {
       const caixa = mkdtempSync(path.join(tmp, 'passo-')), saida = path.join(caixa, 'saida');
-      for (const [comando, corpo] of [['gh', gh], ['node', node]]) { writeFileSync(path.join(caixa, comando), `#!/bin/sh\n${corpo}\n`); chmodSync(path.join(caixa, comando), 0o755); }
-      writeFileSync(path.join(caixa, 'arquivos.txt'), 'a');
-      const r = spawnSync('bash', ['-e', '-c', script], { encoding: 'utf8', env: { PATH: `${caixa}:/usr/bin:/bin`, RUNNER_TEMP: caixa, GITHUB_OUTPUT: saida, GITHUB_REPOSITORY: 'a/b', PR: '1' } });
-      cobra('JN5', r.status === 0 && (existsSync(saida) && readFileSync(saida, 'utf8').includes('fora=[x]')) === seleciona, `${alvo}, ${caso}: ${seleciona ? 'escolhe' : 'rodam todos'}`);
+      for (const [comando, corpo] of Object.entries(comandos)) { writeFileSync(path.join(caixa, comando), `#!/bin/sh\n${corpo}\n`); chmodSync(path.join(caixa, comando), 0o755); }
+      writeFileSync(path.join(caixa, 'arquivos.txt'), 'docs/a.md');
+      const r = spawnSync('bash', ['-e', '-c', corpoDoPasso], { encoding: 'utf8', env: { PATH: `${caixa}:/usr/bin:/bin`, RUNNER_TEMP: caixa, GITHUB_OUTPUT: saida, GITHUB_REPOSITORY: 'a/b', PR: '1', ...env } });
+      return r.status === 0 ? (existsSync(saida) ? readFileSync(saida, 'utf8') : '') : `saiu ${r.status}`;
+    };
+    for (const [caso, node, seleciona] of [['PR comum', 'echo "fora=[x]"', true], ['seleção quebrou no meio', 'echo "fora=[x]"; exit 1', false]])
+      cobra('JN5', roda(script, { node }) === (seleciona ? 'fora=[x]\n' : ''), `${alvo}, ${caso}: ${seleciona ? 'escolhe' : 'rodam todos'}`);
+    for (const [caso, gh, EVENTO, DESTINO, completo] of [['PR comum', 'echo bug', 'pull_request', 'staging', false], ['PR sem etiqueta', 'true', 'pull_request', 'staging', false], ['etiqueta ci-completo', 'echo bug; echo ci-completo', 'pull_request', 'staging', true],
+      ['etiquetas ilegíveis', 'exit 1', 'pull_request', 'staging', true], ['PR para a main', 'echo bug', 'pull_request', 'main', true], ['push', 'echo bug', 'push', '', true]]) {
+      const lido = roda(passoDo('completo'), { gh }, { EVENTO, DESTINO }).trim(), COMPLETO = lido.split('=')[1];
+      const filtro = EVENTO === 'pull_request' ? roda(passoDo('filtro'), { git: 'echo docs/a.md', node: 'echo rodar=false' }, { EVENTO, COMPLETO, BASE: 'a', HEAD: 'b' }).trim() : 'rodar=true';
+      cobra('JN8', lido === `completo=${completo}` && filtro === `rodar=${completo}`, `${alvo}, ${caso} só com docs/a.md: ${filtro}`);
+      if (alvo !== 'portao') continue;
+      const RENDER = /^ {10}RENDER: '(.*)'$/m.exec(decide)[1], lotes = (node) => JSON.parse(roda(passoDo('render'), { node }, { COMPLETO, RENDER }).split('=')[1] ?? '[]').length;
+      cobra('JN8', completo ? lotes('exit 0') > 1 : lotes('exit 0') === 1 && lotes('exit 1') > 1, `${caso}: ${completo ? 'todos os lotes do render' : 'só a medição do render, e os lotes todos quando o comando deles muda'}`);
     }
     if (alvo !== 'portao') continue;
     const agrega = /python3 -c '([\s\S]*?)' "\$STRING"/.exec(bloco.get('portao'))[1];
@@ -154,6 +185,26 @@ try {
   }
   for (const [arquivo, roda] of [['public/js/tp/passe.js', true], ['public/js/passe-anuncio.js', true], ['public/js/main.js', true], ['tools/eval/passe-browser.mjs', true], [PORTAO, true], ['public/js/game.js', false], ['public/js/map_piscina.js', false]])
     cobra('JN6', S.mutantesDe('portao-passe', { arquivos: [arquivo], selecao: selecao.portao }) === roda, `${arquivo}: mutantes do passe ${roda ? 'rodam' : 'esperam a main'}`);
+  {
+    const de = JSON.parse(readFileSync('package.json', 'utf8')).scripts, passo = 'eval:passe:browser:mutantes', outro = 'eval:brasilia_hd_placa';
+    const { passosComMutantes } = await import(pathToFileURL(path.join(tmp, MUTANTES_DIFF)));
+    const acorda = (gancho) => passosComMutantes({ arquivos: ['package.json'], scripts: { ...de, [gancho]: 'exit 19' }, scriptsAntes: de }).includes('eval:fumaca-ao');
+    cobra('JN6', acorda('preeval:fumaca-ao') && acorda('posteval:fumaca-ao') && !acorda(`pre${outro}`), 'no portao-armas, mudar o pre ou o post do passo acorda os mutantes dele');
+    const muda = (depois) => S.mutantesDe('portao-passe', { arquivos: ['package.json'], selecao: selecao.portao, comandoMuda: () => S.passoMudou('portao-passe', selecao.portao, de, { ...de, ...depois }) });
+    cobra('JN6', muda({ [passo]: 'exit 19' }) && muda({ [`pre${passo}`]: 'exit 19' }) && muda({ [`post${passo}`]: 'exit 19' }) && !muda({ [outro]: 'exit 19' }), 'mudar o comando dos mutantes do passe, o pre ou o post acorda esses mutantes; o comando de outro job, não');
+  }
+  {
+    const le = (a) => readFileSync(a, 'utf8'), recoil = le('public/js/recoil.js'), M = S.mesmaSuperficie;
+    const semExport = recoil.replace(/^export (?=(?:const|function|class)\b)/m, '');
+    cobra('JN7', M(recoil, `${recoil}\nconst dentro = 1;\n`) && semExport !== recoil && !M(recoil, semExport), 'recoil.js: mudança por dentro mantém a superfície; tirar um export, não');
+    cobra('JN7', !M(recoil, null) && !M(null, recoil), 'recoil.js apagado ou com nome novo não tem superfície para comparar');
+    cobra('JN7', !M('export const a = { x: [1, 2] },\n  b = 2;', 'export const a = { x: [1, 2] },\n  c = 2;') && M('export const a = [1,\n  2], b = 2;', 'export const a = [3,\n  4], b = 5;'), 'o segundo nome do mesmo export conta; o valor, não');
+    cobra('JN7', !M("import { a } from './x.js';", "import { b } from './x.js';") && !M('f(); export const a = 1;', 'f(); export const a = 1;'), 'trocar um import muda a superfície; export que não sei ler também');
+    const valendo = fora('portao', ['public/js/recoil.js']), semProva = fora('portao', ['public/js/recoil.js'], { regraVale: () => false });
+    cobra('JN7', valendo.includes('portao-passe') && !semProva.includes('portao-passe'), `recoil.js com export tirado ou apagado: roda o portao-passe, que o importa pelo jogo (pulam ${semProva.join(' ') || 'nenhum'})`);
+    const jogo = new Set(selecao.portao.jobs.get('portao-passe').modulos);
+    cobra('JN7', S.NAO_MEDEM.every((r) => [...jogo].filter((a) => r.arquivos.test(a)).every((a) => !fora('portao', [a], { regraVale: () => false }).includes('portao-passe'))), 'sem a prova, nenhuma das quatro regras dispensa quem importa o arquivo');
+  }
 } finally { rmSync(tmp, { recursive: true, force: true }); }
 
 if (nome) {

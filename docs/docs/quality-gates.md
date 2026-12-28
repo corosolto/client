@@ -469,12 +469,15 @@ provam que ele abre. As regras, na ordem:
 1. **mapa sob demanda:** módulo ou asset que só entra com um mapa roda só os jobs que abrem esse mapa;
 2. **página de arnês:** o job que abre só o `mapview.html` depende do que essa página importa;
 3. **`NAO_MEDEM`, regra escrita à mão:** por exemplo, a mão em primeira pessoa não muda o passe. O job
-   cuja régua cita o arquivo roda assim mesmo;
+   cuja régua cita o arquivo roda assim mesmo. A regra só vale quando o arquivo existe dos dois lados com
+   os mesmos imports e exports; apagado, renomeado ou com outra superfície, roda quem o importa;
 4. **qualquer outro arquivo roda todos**, como `game.js`, CSS, `src/`, workflow ou erro na conta. O
    `smoke-cf`, que não bloqueia o PR, só roda quando muda o que o preview serve diferente.
 
-Os mutantes do passe rodam quando muda a régua ou o arquivo que ela quebra. A etiqueta `ci-completo`
-vale aqui também, e o PR para a `main` roda todos. Quem garante a escolha é o `npm run eval:jobsnavegador`.
+Os mutantes do passe e do render rodam quando muda a régua, o comando dela no `package.json` (com o `pre` e
+o `post`) ou o arquivo que ela quebra. A etiqueta `ci-completo` e o PR para a `main` rodam todos os jobs e
+lotes, mesmo quando nenhum arquivo do diff acordaria o portão. A exceção é o `smoke-cf`, que precisa de um
+preview publicado e segue o filtro do `cf-preview`. Quem garante a escolha é o `npm run eval:jobsnavegador`.
 
 ## Rodar o quality gate
 
