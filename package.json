@@ -381,6 +381,8 @@
     "//eval:hookorcamento": "O hook de push cabe em 2 min: a soma dos tempos medidos do HOOK (suites.mjs) fica no orçamento, nenhum diff acrescenta passo que o CI roda, e o que saiu do hook continua com dono no CI.",
     "eval:hookorcamento": "node tools/eval/hook-orcamento-check.mjs && node tools/eval/hook-orcamento-check.mjs --mutantes",
     "check:prepush": "node tools/eval/selecao-pre-push.mjs",
+    "//check:juncao": "Depois de cada merge: os passos node rápidos do pr-fast, sem mutantes, na staging como ela ficou (tools/eval/juncao.mjs). Roda no Mac e no juncao-staging.yml; só avisa.",
+    "check:juncao": "node tools/eval/juncao.mjs",
     "check:borda": "node tools/eval/runner.mjs syntax eval:recoil-contract eval:firing-cadence eval:ballistics-falloff eval:assetfetch eval:apis eval:geoproxy eval:nosgemeos",
     "check:fast": "node tools/eval/runner.mjs --suite=fast",
     "//eval:rede3p": "Snapshot v9 até o rig real: crouch, recarga por borda e prazo monotônico, dança e ordenação; treze mutantes causais.",
