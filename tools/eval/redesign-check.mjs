@@ -446,8 +446,8 @@ main = muta('backend-aviso-volta', main,
   "function submitNote(msg) {\n  console.warn('[ranking]', msg);\n}",
   "function submitNote(msg) {\n  console.warn('[ranking]', msg);\n  const el = document.getElementById('match-stats');\n  if (el) el.textContent += ` SUPABASE_SERVICE_ROLE_KEY ${msg}`;\n}");
 main = muta('faccao-mostra-antes-da-arte', main,
-  "await factionArtReady;\n  setTeamStep('side');",
-  "setTeamStep('side');");
+  "await factionArtReady;\n  if (!pedido.conclui()) return;",
+  "if (!pedido.conclui()) return;");
 main = muta('troca-m-abre-pausa', main,
   "game.setPaused(true);\n    switchMode = true;",
   "if (document.pointerLockElement) document.exitPointerLock();\n    switchMode = true;");
