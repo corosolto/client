@@ -159,6 +159,7 @@ let astro = paginaDoJogo();
 const characters = readFileSync(join(ROOT, 'public/js/characters.js'), 'utf8');
 let videoGenerator = readFileSync(join(ROOT, 'tools/eval/char-native-vids.mjs'), 'utf8');
 let game = readFileSync(join(ROOT, 'public/js/game.js'), 'utf8');
+const escolhas = readFileSync(join(ROOT, 'public/js/escolhas-da-partida.js'), 'utf8');
 let listaAbates = readFileSync(join(ROOT, 'public/js/lista-abates.js'), 'utf8');
 let placar = readFileSync(join(ROOT, 'public/js/placar.js'), 'utf8');
 let iconesArma = readFileSync(join(ROOT, 'public/js/icones-arma.js'), 'utf8');
@@ -1093,7 +1094,7 @@ const opcoesPartidaNoMapa = /id="ms-wpn-mode"/.test(astro)
   && /roundsMax:[^\n]*sanitizeRounds\(sessao\.net\.meta\.roundsMax\)[^\n]*matchRounds\(\)/.test(main)
   && /roundsMax:[^\n]*ehMapaJavaporcos\((?:currentMap|\(typeof mapaLancamento !== 'undefined' \? mapaLancamento : currentMap\))\) \? 1/.test(main)
   && /constructor\(\{[^\n]*\broundsMax\b/.test(game)
-  && /export const sanitizeRounds[\s\S]{0,200}ROUNDS_CUSTOM_MAX \? n : 0;/.test(game)
+  && /export const sanitizeRounds[\s\S]{0,200}ROUNDS_CUSTOM_MAX \? n : 0;/.test(escolhas)
   && /const requestedRounds = sanitizeRounds\(roundsMax\);/.test(game)
   && /if \(this\.ctf\) return this\.roundNum >= this\.roundsMax \|\| this\.ctfMatchLeft <= 0;[\s\S]{0,80}return this\.roundNum >= this\.roundsMax;/.test(game)
   && /get roundsMax\(\) \{ return this\._roundsMax; \}/.test(game);

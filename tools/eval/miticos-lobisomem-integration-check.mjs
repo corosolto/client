@@ -60,16 +60,16 @@ const change = (source, from, to) => {
   return source.replace(from, to);
 };
 const defs = [...characters.matchAll(/\{ id: '([^']+)', team: '([^']+)'/g)].map(m => ({ id: m[1], team: m[2] }));
-let game = read('public/js/game.js');
+let escolhas = read('public/js/escolhas-da-partida.js');
 /* O mutante ANTIGO desfazia o fallback de facção com UM personagem (`others.length ? others
    : allies`). Com 9 candidatos esse ramo é inalcançável e a mutação virava no-op — régua
    cega. Agora ele quebra o que importa hoje: a POOL deixa de filtrar por facção, e o
    invariante `every(c => c.team === 'M')` tem de pegar aliado de outro time. */
-if (mutant === 'roster') game = change(game, 'const allies = CHARACTERS.filter(_doLado(playerFaction));', 'const allies = CHARACTERS.slice();');
-const rosterSource = game.slice(game.indexOf('const _cyclePool ='), game.indexOf('/* Pool dos bots'));
+if (mutant === 'roster') escolhas = change(escolhas, 'const allies = CHARACTERS.filter((c) => _doLado(playerFaction)(c) && _sorteavel(c));', 'const allies = CHARACTERS.slice();');
+const rosterSource = escolhas.slice(escolhas.indexOf('const _cyclePool ='), escolhas.indexOf('  return { pickMatchRoster'));
 const linhaDe = (nome) => characters.split('\n').find((l) => l.startsWith(`export const ${nome} =`)).replace('export ', '');
 const podeNoLado = new Function(`${linhaDe('ladosDe')}\n${linhaDe('podeNoLado')}\nreturn podeNoLado;`)();
-const pickRoster = new Function('CHARACTERS', 'podeNoLado', `${rosterSource.replaceAll('export function', 'function')}return pickMatchRoster;`)(defs, podeNoLado);
+const pickRoster = new Function('CHARACTERS', 'podeNoLado', `${rosterSource}return pickMatchRoster;`)(defs, podeNoLado);
 for (const dedicated of [false, true]) for (const size of [1, 5, 8]) {
   const result = pickRoster('M', 'B', size, 'lobisomem', dedicated);
   /* Com 7 candidatos o roster deixa de repetir o mesmo corpo: o que se cobra agora é que
