@@ -3,18 +3,21 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 
-const main = readFileSync(new URL('../../../public/js/main.js', import.meta.url), 'utf8');
+const main = readFileSync(new URL('../../../public/js/cartao-jogador.js', import.meta.url), 'utf8');
+const ranking = readFileSync(new URL('../../../public/js/host-ranking.js', import.meta.url), 'utf8');
 const page = readFileSync(new URL('../../../src/pages/index.astro', import.meta.url), 'utf8');
 const start = main.indexOf("$('profile-ok').onclick = ");
-const end = main.indexOf('\n// ESC no menu', start);
+const end = main.indexOf('\n  function showRanking()', start);
 assert.ok(start > 0 && end > start, 'handler do botão de perfil encontrado');
-const handler = main.slice(start, end).replace(
+const handler = main.slice(start, end);
+const registroInicio = ranking.indexOf('async function registrar(');
+const registro = ranking.slice(registroInicio, ranking.indexOf('\n}', registroInicio) + 2).replace(
   process.argv.includes('--mutante=sem-envio') ? "api('/api/register'" : '\0',
   "api('/api/sem-registro'",
 );
 const saveStart = main.indexOf('function saveSocials(');
 const removeStart = main.indexOf('function removedSavedSocial(');
-const saveEnd = main.indexOf('\nfunction updateAvatarVisibility()', saveStart);
+const saveEnd = main.indexOf('\n  function updateAvatarVisibility()', saveStart);
 assert.ok(saveStart > 0 && saveEnd > saveStart, 'salvamento local das redes encontrado');
 assert.ok(removeStart > 0 && removeStart < saveStart, 'classificação da remoção encontrada');
 const removeBlock = main.slice(removeStart, saveStart);
@@ -43,7 +46,8 @@ async function click({ socials, response, nick = 'TestePerfil', socialsClearRequ
     socials,
     socialsClearRequested,
     confirmedSocials,
-    registeredNick: '',
+    app: { registeredNick: '' },
+    bloqueio: '',
     testMode: false,
     getToken: () => 'test-token',
     getAnonId: () => 'test-uid',
@@ -55,7 +59,7 @@ async function click({ socials, response, nick = 'TestePerfil', socialsClearRequ
     updateAvatarVisibility() {},
     renderPlayerPlate() {},
   };
-  vm.runInNewContext(handler, ctx, { filename: 'main.js:profile-ok' });
+  vm.runInNewContext(`${registro}\nconst host = { ranking: { registrar } };\n${handler}`, ctx, { filename: 'cartao-jogador.js:profile-ok' });
   await elements['profile-ok'].onclick();
   return { calls, steps, elements, ctx, storage };
 }

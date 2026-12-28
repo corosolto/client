@@ -4,7 +4,7 @@
          resultado, sem erro de página e sem pedir rota fora de TOLERADAS
      HB3 host-site.js que não baixa: a partida abre do mesmo jeito, sem medição
      HB4 recusa de privacidade: a partida inteira não manda nada por navegador
-     HB5 a lista offline do service worker leva os quatro módulos do host
+     HB5 a lista offline do service worker leva os módulos do host
      HB6 permitida, uma partida terminada e a revanche abandonada mandam cada sinal na rota, na ordem
          e com o vínculo certos (lib/sinais-da-partida.mjs); sem qualquer um deles a gravação reprova
    Mutantes: --mutante=fetch-direto (HB2) | sem-host (HB1) | sem-consentimento (HB4) | saida-muda (HB6)
@@ -117,7 +117,7 @@ const casos = {
         const ctx = vm.createContext({ self: { location: new URL(`${base}/sw.js?v=teste`), addEventListener() {} }, URL, Set, Promise, caches: {}, fetch() {} });
         vm.runInContext(`${sw}\nthis.shellResources = shellResources;`, ctx);
         const offline = [...ctx.shellResources(await (await fetch(base)).text())].map((u) => new URL(u).pathname + new URL(u).search);
-        for (const nomeJs of ['host.js', 'host-site.js', 'host-medicao.js', 'host-api.js']) {
+        for (const nomeJs of ['host.js', 'host-site.js', 'host-medicao.js', 'host-ranking.js', 'host-api.js']) {
           const guardados = [...new Set(offline.filter((u) => u.startsWith(`/js/${nomeJs}?`)))], pedido = m.js.find((u) => u.startsWith(`/js/${nomeJs}`));
           cobra('HB5', guardados.length === 1 && guardados[0] === pedido, `offline guarda ${nomeJs} no endereço que a página pede (${guardados.length} endereço)`);
         }

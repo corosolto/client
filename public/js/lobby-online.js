@@ -2,7 +2,7 @@
    EM QUE sala; a autoridade é do servidor. Desenho e decisões: docs/MULTIPLAYER.md. */
 import { ligarCompartilhar } from './compartilhar.js';
 import { host } from './host.js';
-import { api, getSessionId, getToken } from './host-api.js';
+import { getSessionId, getToken } from './host-api.js';
 import { clientUuid, getAnonId } from './client-id.js';
 import { CHARACTERS, charWeapon, podeNoLado } from './characters.js';
 import { preloadCharacterAssets, GLB_CHARS } from './glbchars.js';
@@ -136,11 +136,11 @@ async function obterMpTicket(action, no = mpNoAtual) {
   const token = getToken();
   const nick = (nickEl.value || '').trim();
   if (nick && mpTicketIdentityUid !== uid) {
-    const reg = await api('/api/register', { uid, nick, token });
+    const reg = await host.ranking.registrar({ nick });
     if (reg?.ok) {
       mpTicketIdentityUid = uid;
       if (reg.nick) app.registeredNick = reg.nick;
-    } else if (reg?.error) app.rankingBloqueado = String(reg.message || reg.error);
+    }
   }
   const r = await fetch(apiUrl('/api/mp-ticket'), {
     method: 'POST', headers: { 'content-type': 'application/json' },

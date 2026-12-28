@@ -10,8 +10,10 @@ import { estadoDaUrl, urlDoEstado, CHAVES_DE_TELA } from './rotas.js';
 import { ligarCompartilhar, linkCompartilhavel, textoDaPartida } from './compartilhar.js';
 import {initAccountEntry,mountProfilePreferences} from './account-entry.js';
 import {initLoginPrompt,noteLoginPromptMatch} from './login-prompt.js';
+import { NICK_KEY, ligaCartaoDoJogador } from './cartao-jogador.js';
+import { somaPartida } from './estatisticas.js';
 import { host } from './host.js';   // medição, conta e ranking: quem hospeda o jogo decide (ADR 0010)
-import { api, getToken, sendJsonKeepalive } from './host-api.js';
+import { api } from './host-api.js';
 import { getAnonId } from './client-id.js';
 import {initTretaStore,equippedTretaSkin,equippedTretaEyewear,equippedTretaGlove,equippedTretaWeaponSkin,equippedTretaPack,tretaSkinPresentation,tretaWeaponPresentation,tretaVitrine,tretaSkinsDoArmario,equiparTretaSkin,desequiparTretaSkin,tretaEquipmentReady} from './treta-store.js';
 import {carregarPasse,trocarContaPasse,acompanharPartidaPasse,personagemTravado as travadoNoPasse,nivelDoPersonagem,PASSE_EVENTO} from './passe.js';
@@ -101,13 +103,9 @@ const saveSettings = () => localStorage.setItem(SETTINGS_KEY, JSON.stringify(cen
   : { ...settings, quality: preferredQuality ?? settings.quality }));
 // Ajustes da Treta Pop (tp/ajustes.js) gravam nas mesmas settings, senão o próximo save apagaria a escolha.
 if (document.documentElement.dataset.ui === 'v3') document.addEventListener('tp-ajuste', (e) => { if (cenario && e.detail.chave === 'quality') return; settings[e.detail.chave] = e.detail.valor || undefined; if (e.detail.chave === 'quality') marcarQualidadeManual(); saveSettings(); });
-const NICK_KEY = 'awpbr_nick';
 // A coleta de jogadas exige consentimento explícito e persistente.
 const TRAIN_CONSENT_KEY = 'csbr_training_consent';
 const trainingEnabled = () => { try { return localStorage.getItem(TRAIN_CONSENT_KEY) === '1'; } catch { return false; } };
-const SOCIAL_KEY = 'awpbr_social';
-const STATS_KEY = 'awpbr_stats';   // declarado no bloco de storage: syncPlayState→renderPlayerPlate→loadStats roda ANTES da definição antiga (TDZ)
-const PLAYER_AVATAR_KEY = 'awpbr_player_avatar';
 
 /* A partida em curso. `gameType` vazio = menu; sala e nó dizem se remontar é a MESMA partida online. */
 const SEM_PARTIDA = Object.freeze({ gameType: null, node: null, roomId: null, roomOfficial: null, createdRoom: null });
@@ -748,6 +746,13 @@ if (!MOBILE_AUTO && !directRoute) {
 window.addEventListener('pointerdown', dismissSplash, true);
 window.addEventListener('keydown', dismissSplash, true);
 /* RÉGUA:boot-main-ready fim */
+/* Tela que só abre por clique desce quando a splash sai, não na abertura. */
+const adiantaTelas = () => { host.ranking.preparar(); };
+{
+  const sp = document.getElementById('boot-splash');
+  const vigia = new MutationObserver(() => { if (sp.classList.contains('gone')) { vigia.disconnect(); adiantaTelas(); } });
+  if (sp) vigia.observe(sp, { attributes: true, attributeFilter: ['class'] });
+}
 window.addEventListener('pointerdown', menuMusica.gesto);
 window.addEventListener('keydown', menuMusica.gesto);
 menuMusica.montaBotao();
@@ -1502,10 +1507,7 @@ function soltarPartida() {
 /* RÉGUA:launch-race fim */
 
 let registeredNick = ''; // nick canônico devolvido pelo registro do UID
-let rankingBloqueado = ''; // erro do register da sessão (nick de outro dono, charset…) — vira aviso claro no fim da partida
 let contaNick = '';  // nick da CONTA autenticada (quem logou já participa do ranking)
-const RANKING_PAGINA = 25;   // página do servidor: api/social.ts chama social_ranking com p_limit=25
-let heartbeatOff = false;
 
 // O idioma por país atualiza todo consumidor quando a consulta iniciada no <head> termina.
 // Sem top-level await: Safari 14 entende módulos, mas rejeita essa sintaxe.
@@ -1542,14 +1544,16 @@ const testMode = params.get('debug') === '1' || !!inspectionScreen || oficina;
 const navOnly = params.get('nav') === '1';
 
 /* O que a plataforma pode ler do jogo. Fica depois de `testMode`: antes dele a leitura lança (BUG-34). */
-host.medicao.ligar({
+const jogoLido = {
   testMode, TOUCH, renderer, settings, trainingEnabled,
   get game() { return game; },
   get currentMap() { return currentMap; },
   get currentChar() { return currentChar; },
   get currentFaction() { return currentFaction; },
   get registeredNick() { return registeredNick; },
-});
+};
+host.medicao.ligar(jogoLido);
+host.ranking.ligar(jogoLido);
 
 async function startGame(team, charId, enemyFaction, online = false) {
   // Reiniciar e revanche repetem o cenário: a página volta ao mesmo link, no mesmo estado inicial.
@@ -1881,7 +1885,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
     mapa: (typeof mapaLancamento !== 'undefined' ? mapaLancamento : currentMap),
     modo: (typeof modoEfetivoLancamento !== 'undefined' ? modoEfetivoLancamento : modoEfetivoAtual()),
   });
-  retryPending();
+  host.ranking.reenviar();
   armSwitchHook();
   game.onOpenSettings = () => { game.setPaused(true); settingsReturn = 'pause-menu'; show('settings-panel'); };
   // o seletor da pausa mostra sempre a câmera em uso; só fora do cenário ela vira preferência salva
@@ -1928,15 +1932,10 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   hideLoading();
   // registra nick no ranking global (silencioso se a API não estiver no ar)
   const nick = $('nick-input').value.trim();
-  registeredNick = nick; heartbeatOff = false; rankingBloqueado = '';
+  registeredNick = nick; host.ranking.partidaAberta();
   if (nick && !testMode) {
-    api('/api/register', {
-      nick, token: getToken(),
-      uid: getAnonId(),
-      socials: socials.filter(s => s.handle),
-    }).then((reg) => {
-      if (!reg) return;
-      if (reg.error) { rankingBloqueado = String(reg.message || reg.error); return; }
+    host.ranking.registrar({ nick, redes: cartao.redes() }).then((reg) => {
+      if (!reg || reg.error) return;
       if (typeof reg.nick === 'string' && reg.nick) {
         registeredNick = reg.nick;
         if (nickEl.value.trim() !== reg.nick) {
@@ -1947,9 +1946,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
       }
       if (game && !game.online) {
         const currentGame = game;
-        api('/api/clans', { action: 'me', uid: getAnonId(), token: getToken() }).then(result => {
-          if (game === currentGame && !game.online) game.player.clanTag = result?.clan?.tag || null;
-        });
+        host.ranking.cla().then((tag) => { if (game === currentGame && !game.online) game.player.clanTag = tag; });
       }
     });
   }
@@ -2019,59 +2016,6 @@ function pingPresencaConta() {
   if (!contaNick || testMode) return;
   void api('/api/social', { action: 'presence', uid: getAnonId() });
 }
-
-/* ---------------- heartbeat (presença/mapa) ---------------- */
-
-setInterval(async () => {
-  if (!game || !registeredNick || testMode || heartbeatOff) return;
-  const res = await api('/api/heartbeat', { uid: getAnonId(), nick: registeredNick, token: getToken() });
-  if (res && res.error) heartbeatOff = true;
-}, 30_000);
-
-/* ---------------- avatar upload (UID seleciona; token autentica) ---------------- */
-function fallbackPlayerAvatar(seed) {
-  let h = 2166136261;
-  for (const ch of `${getAnonId()}|${seed || ''}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
-  const character = CHARACTERS[h % CHARACTERS.length] || CHARACTERS[0];
-  return `/img/chars/avatars/${character.id}.webp?v=${VERSION}`;
-}
-function applyPlayerAvatar(el, seed) {
-  if (!el) return;
-  let custom = '';
-  try { custom = localStorage.getItem(PLAYER_AVATAR_KEY) || ''; } catch {}
-  el.style.backgroundImage = `url("${custom || fallbackPlayerAvatar(seed)}")`;
-  el.textContent = '';
-}
-$('avatar-btn').onclick = () => $('avatar-file').click();
-$('avatar-file').onchange = async e => {
-  const f = e.target.files[0];
-  let nick = registeredNick || (nickEl.value || '').trim();
-  if (!f || !nick) return;
-  $('avatar-note').textContent = 'enviando…';
-  try {
-    if (!registeredNick) {
-      const reg = await api('/api/register', {
-        nick, token: getToken(), uid: getAnonId(), socials: socials.filter(s => s.handle),
-      });
-      if (!reg || reg.error) throw new Error(reg?.message || reg?.error || 'cadastro indisponível');
-      registeredNick = typeof reg.nick === 'string' && reg.nick ? reg.nick : nick;
-      nick = registeredNick;
-    }
-    const bmp = await createImageBitmap(f);
-    const c = document.createElement('canvas'); c.width = c.height = 128;
-    const x = c.getContext('2d');
-    const s = Math.min(bmp.width, bmp.height);
-    x.drawImage(bmp, (bmp.width - s) / 2, (bmp.height - s) / 2, s, s, 0, 0, 128, 128);
-    const dataUrl = c.toDataURL('image/png');
-    const res = await api('/api/avatar', { uid: getAnonId(), nick, token: getToken(), image: dataUrl });
-    if (res && res.ok && res.url) {
-      localStorage.setItem(PLAYER_AVATAR_KEY, res.url);
-      renderPlayerPlate();
-      $('avatar-note').textContent = 'foto atualizada! ✓';
-    } else $('avatar-note').textContent = 'falhou: ' + (res?.message || res?.error || 'sem conexão');
-  } catch (error) { $('avatar-note').textContent = `falhou: ${error?.message || 'tente outra imagem'}`; }
-  e.target.value = '';
-};
 
 /* ---------------- menu CS 1.6 (Coro Solto) ---------------- */
 /* Som de UI: mover, confirmar e voltar usam contratos distintos do manifest.
@@ -2231,72 +2175,6 @@ function openProfileStep(focusNick) {
 $('btn-profile').onclick = () => openProfileStep(true);
 $('profile-back').onclick = () => { ui.back(); setSetupStep('match'); hubNavigate({ janela: null }); };
 $('profile-feedback').onclick = () => { $('profile-back').click(); if (HUB_ENABLED) document.querySelector('[data-hub-tab="feedback"]')?.click(); else $('mf-feedback').click(); };
-$('profile-ok').onclick = async () => {
-  ui.click();
-  const nick = nickEl.value.trim();
-  const note = $('profile-save-note');
-  if (!nick) {
-    note.textContent = 'Escolha um nick para salvar o perfil.';
-    nickEl.focus();
-    return;
-  }
-  const button = $('profile-ok');
-  button.disabled = true;
-  note.textContent = 'Salvando perfil…';
-  try {
-    if (!testMode) {
-      const selectedSocials = socials.filter(s => s.handle).map(s => ({ net: s.net, handle: s.handle }));
-      const submittedSocials = JSON.stringify(selectedSocials);
-      const submittedClear = socialsClearRequested;
-      const reg = await api('/api/register', {
-        nick, uid: getAnonId(), token: getToken(), socials: selectedSocials,
-        saveSocials: true,
-        clearSocials: selectedSocials.length === 0 && submittedClear,
-      });
-      if (!reg?.ok) {
-        note.textContent = reg?.message || 'Não foi possível salvar o perfil agora. Tente de novo.';
-        return;
-      }
-      // Só a resposta confirmada pode tornar um rascunho elegível para remoção
-      // remota. Um 503 seguido de recarga nunca deve criar clearSocials.
-      if (selectedSocials.length || submittedClear) {
-        confirmedSocials = selectedSocials;
-        localStorage.setItem(SOCIALS_CONFIRMED_KEY, submittedSocials);
-      }
-      const socialsChanged = JSON.stringify(socials.filter(s => s.handle).map(s => ({ net: s.net, handle: s.handle }))) !== submittedSocials || socialsClearRequested !== submittedClear;
-      if (socialsChanged) {
-        // A resposta gravou o snapshot anterior. Se a edição atual ficou vazia,
-        // o próximo salvamento deve substituir esse snapshot mesmo após recarga.
-        socialsClearRequested = confirmedSocials.length > 0 && !socials.some(s => s.handle);
-        if (socialsClearRequested) localStorage.setItem(SOCIALS_CLEAR_KEY, '1');
-        else localStorage.removeItem(SOCIALS_CLEAR_KEY);
-      }
-      if (nickEl.value.trim() !== nick || socialsChanged) {
-        note.textContent = 'O perfil mudou durante o salvamento. Salve novamente.';
-        return;
-      }
-      registeredNick = reg.nick || nick;
-      nickEl.value = registeredNick;
-      localStorage.setItem(NICK_KEY, registeredNick);
-      socialsClearRequested = false;
-      localStorage.removeItem(SOCIALS_CLEAR_KEY);
-      updateAvatarVisibility();
-      renderPlayerPlate();
-      if (registeredNick !== nick) {
-        note.textContent = `Este perfil já usa o nick ${registeredNick}. As redes foram salvas; o nick não pode ser alterado aqui.`;
-        return;
-      }
-    }
-    saveSettings();
-    note.textContent = '';
-    setSetupStep('match');
-    hubNavigate({ janela: null });
-  } catch {
-    note.textContent = 'Não foi possível salvar o perfil agora. Tente de novo.';
-  } finally {
-    button.disabled = false;
-  }
-};
 // ESC no menu = voltar um passo. Num jogo de PC, ESC é o botão de voltar universal;
 // não ter isso no menu é inconsistente com o próprio jogo (ESC pausa a partida).
 // no window (não no #main-menu): depois de um clique no wallpaper o foco volta pro <body>
@@ -3289,7 +3167,7 @@ needsConfirm($('btn-restart'), () => startGame(currentTeam, currentChar, undefin
 needsConfirm($('btn-quit'), () => {
   host.medicao.partidaFechada();   // fora do `if (pl)`: partialPayload() devolve null sem nick, medição não depende disso
   const pl = partialPayload();
-  if (pl) { submitted = true; submitGlobal(pl); }
+  if (pl) { submitted = true; host.ranking.partidaAbandonada(pl); }
   quitToMenu();
 });
 $('btn-again').onclick = () => { sfx.uiClick(); startGame(currentTeam, currentChar, undefined, !!mpSessao); };
@@ -3381,84 +3259,19 @@ function setTeamStep(step, myFaction) {
 const nickEl = $('nick-input');
 nickEl.value = localStorage.getItem(NICK_KEY) || '';
 nickEl.oninput = () => localStorage.setItem(NICK_KEY, nickEl.value);
-const SOCIAL_NET_KEY = 'awpbr_social_net'; // legado (migração pro multi-redes)
-function sanitizeHandle(v) { return v.replace(/^@+/, '').replace(/[^a-zA-Z0-9._-]/g, ''); }
-function extractFromUrl(v) {
-  const m = v.match(/(?:x\.com|twitter\.com|github\.com|instagram\.com|tiktok\.com\/@|youtube\.com\/@|linkedin\.com\/in)\/?@?([A-Za-z0-9._-]+)/i);
-  return m ? m[1] : null;
-}
-
-/* ---------------- multi-redes sociais (até 3, sem login) ---------------- */
-const SOCIALS_KEY = 'awpbr_socials';
-const SOCIALS_CLEAR_KEY = 'awpbr_socials_clear_pending';
-const SOCIALS_CONFIRMED_KEY = 'awpbr_socials_confirmed';
-const NETS = [['x', 'X / Twitter'], ['github', 'GitHub'], ['instagram', 'Instagram'],
-  ['linkedin', 'LinkedIn'], ['tiktok', 'TikTok'], ['youtube', 'YouTube'], ['site', 'Site próprio']];
-let socials = [];
-let confirmedSocials = [];
-try { confirmedSocials = JSON.parse(localStorage.getItem(SOCIALS_CONFIRMED_KEY) || '[]'); } catch {}
-if (!Array.isArray(confirmedSocials)) confirmedSocials = [];
-let socialsClearRequested = confirmedSocials.length > 0 && localStorage.getItem(SOCIALS_CLEAR_KEY) === '1';
-const storedSocials = localStorage.getItem(SOCIALS_KEY);
-try { socials = JSON.parse(storedSocials || '[]'); } catch {}
-// migração do campo único antigo
-if (storedSocials === null) {
-  const oldNet = localStorage.getItem(SOCIAL_NET_KEY), oldHandle = localStorage.getItem(SOCIAL_KEY);
-  if (oldNet && oldHandle) socials = [{ net: oldNet, handle: oldHandle }];
-  localStorage.setItem(SOCIALS_KEY, JSON.stringify(socials));
-}
-localStorage.removeItem(SOCIAL_NET_KEY);
-localStorage.removeItem(SOCIAL_KEY);
-function removedSavedSocial(s) { return Boolean(s?.handle && confirmedSocials.length > 0); }
-function saveSocials(clearRequested = false) {
-  localStorage.setItem(SOCIALS_KEY, JSON.stringify(socials));
-  socialsClearRequested ||= clearRequested && confirmedSocials.length > 0;
-  if (socialsClearRequested) localStorage.setItem(SOCIALS_CLEAR_KEY, '1');
-  updateAvatarVisibility();
-}
-function updateAvatarVisibility() {
-  const nick = registeredNick || nickEl.value || '';
-  $('avatar-row').classList.toggle('hidden', !nick.trim());
-}
-function renderSocials() {
-  const list = $('social-list');
-  list.innerHTML = '';
-  socials.forEach((s, i) => {
-    const row = document.createElement('div');
-    row.className = 'pc-row social-item';
-    row.innerHTML =
-      `<select>${NETS.map(([v, l]) => `<option value="${v}"${v === s.net ? ' selected' : ''}>${l}</option>`).join('')}</select>` +
-      `<input maxlength="40" placeholder="usuário" value="${String(s.handle).replace(/"/g, '&quot;')}">` +
-      `<button class="social-del" title="remover" type="button">✕</button>`;
-    const sel = row.querySelector('select'), inp = row.querySelector('input'), del = row.querySelector('.social-del');
-    sel.onchange = () => { s.net = sel.value; saveSocials(); };
-    inp.oninput = () => {
-      const hadHandle = Boolean(s.handle);
-      let v = extractFromUrl(inp.value) || inp.value;
-      v = sanitizeHandle(v);
-      if (v !== inp.value) inp.value = v;
-      s.handle = v; saveSocials(hadHandle && !v && confirmedSocials.length > 0);
-    };
-    del.onclick = () => { const [removed] = socials.splice(i, 1); saveSocials(removedSavedSocial(removed)); renderSocials(); };
-    list.appendChild(row);
-  });
-  $('social-add').classList.toggle('hidden', socials.length >= 3);
-}
-$('social-add').onclick = () => { socials.push({ net: 'x', handle: '' }); saveSocials(); renderSocials(); };
+const cartao = ligaCartaoDoJogador({
+  $, nickEl, sfx, ui, show, testMode, HUB_ENABLED, saveSettings, setSetupStep, hubNavigate,
+  app: {
+    get registeredNick() { return registeredNick; }, set registeredNick(v) { registeredNick = v; },
+    get contaNick() { return contaNick; },
+    abrirPerfil: (href) => abrirPerfilNoHub(href),
+  },
+});
+const { renderPlayerPlate, updateAvatarVisibility, renderSocials, showLevelUp, showRanking, renderHubRanking } = cartao;
 nickEl.addEventListener('input', updateAvatarVisibility);
 nickEl.addEventListener('input', syncPlayState);
 syncPlayState();   // estado inicial do botão JOGAR (nick vem do localStorage)
 renderSocials(); updateAvatarVisibility();
-
-/* ---------------- global ranking API (via /api/* do site) ---------------- */
-function submitNote(msg) {
-  console.warn('[ranking]', msg);
-}
-function traduErroSubmit(msg) {
-  if (/identity|identidade|token|uid/i.test(msg) || rankingBloqueado)
-    return rankingBloqueado || 'não foi possível recuperar seu jogador; recarregue e tente de novo';
-  return msg;
-}
 
 // stats parciais quando o jogador abandona a partida (sair pro menu / fechar aba)
 /* "Tem partida viva agora?" — uma definição só, usada pelo payload de abandono E pela
@@ -3479,7 +3292,7 @@ function partialPayload() {
      dominação e fechar a aba manda `rounds: 1` com `seconds` de poucas dezenas. Sem o
      modo, o servidor aplicava o piso do ABATE (80 s/rodada) e recusava. */
   return {
-    uid: getAnonId(), nick, token: getToken(), won: false, kills: p.kills, deaths: p.deaths,
+    nick, won: false, kills: p.kills, deaths: p.deaths,
     headshots: p.headshots || 0, bestStreak: g.mk.best || 0, rounds, team: g.playerTeam,
     faction: g.playerFaction || currentFaction,
     seconds: Math.round(g.time), character: g.playerDef?.id || g.playerCharId || currentChar, skin: g.playerDef?.skinId || null,
@@ -3490,7 +3303,7 @@ addEventListener('beforeunload', (e) => {
   host.medicao.partidaFechada();   // aba fechando no meio da partida ainda conta como tempo jogado
   if (emPartida()) host.medicao.partidaAbandonada();
   const pl = partialPayload();
-  if (pl) sendJsonKeepalive('/api/submit-match', pl);
+  if (pl) host.ranking.partidaAbandonada(pl, { fechando: true });
   /* SEGUNDA CAMADA CONTRA O CTRL+W (relato do Daniel Diniz: *"quando fica muito tempo com
      a tecla Control pressionada a página fecha"* — é agachar + andar pra frente formando
      Ctrl+W no Windows). A trava de atalho do game.js resolve de verdade, mas é Chromium e
@@ -3505,124 +3318,24 @@ addEventListener('beforeunload', (e) => {
   if (emPartida()) { e.preventDefault(); e.returnValue = ''; }
 });
 
-/* ---------------- fila de reenvio (rate limit do servidor) ---------------- */
-const PENDING_KEY = 'awpbr_pending_submit';
-function isSubmitCooldown(res) {
-  const error = typeof res?.error === 'string' ? res.error : '';
-  const message = typeof res?.message === 'string' ? res.message : '';
-  return error === 'submit_cooldown' || /aguarde/i.test(error) || /aguarde/i.test(message);
-}
-async function submitGlobal(pl) {
-  const res = await api('/api/submit-match', pl);
-  if (isSubmitCooldown(res)) {
-    localStorage.setItem(PENDING_KEY, JSON.stringify(pl));
-    setTimeout(retryPending, 95_000);   // reenvia sozinho quando a janela abrir
-  }
-  return res;
-}
-async function retryPending() {
-  const raw = localStorage.getItem(PENDING_KEY);
-  if (!raw) return;
-  const res = await api('/api/submit-match', JSON.parse(raw));
-  if (res && !res.error) localStorage.removeItem(PENDING_KEY);
-  else if (isSubmitCooldown(res)) setTimeout(retryPending, 95_000);
-}
-
-/* ---------------- local stats (espelhados pro ranking global) ----------------
-   STATS_KEY mora no bloco de storage lá em cima (TDZ: renderPlayerPlate roda antes daqui). */
-function loadStats() {
-  return Object.assign({ matches: 0, wins: 0, kills: 0, deaths: 0, headshots: 0, bestStreak: 0 },
-    JSON.parse(localStorage.getItem(STATS_KEY) || '{}'));
-}
 async function recordMatchStats(s) {
   document.dispatchEvent(new CustomEvent('cs-match-end', { detail: { mode: mpSessao ? 'multiplayer' : 'singleplayer' } }));
   submitted = true;
   // ANTES do guard de nick lá embaixo: a medição cobre quem não registrou
   host.medicao.partidaTerminou({ venceu: !!s?.won, mapa: game?._mapId || currentMap, modo: activeModeId(game), online: contextoPartida.gameType === 'multiplayer' });
-  const st = loadStats();
-  const previousXp = playerXp(st);
-  st.matches++; if (s.won) st.wins++;
-  st.kills += s.kills; st.deaths += s.deaths; st.headshots += s.headshots;
-  st.playSeconds = (st.playSeconds || 0) + (s.seconds || 0);
-  st.rounds = (st.rounds || 0) + s.roundsP + s.roundsB;
-  st.bestStreak = Math.max(st.bestStreak, s.bestStreak);
-  localStorage.setItem(STATS_KEY, JSON.stringify(st));
-  const nextXp = playerXp(st);
-  const previousLevel = Math.floor(previousXp / 2000) + 1, nextLevel = Math.floor(nextXp / 2000) + 1;
-  if (nextLevel > previousLevel) showLevelUp(nextLevel);
+  const nivelNovo = somaPartida(s);
+  if (nivelNovo) showLevelUp(nivelNovo);
   // espelha pro ranking global (avisa na tela se falhar)
   const nick = registeredNick || (nickEl.value || '').trim();
   if (nick && !testMode) {
-    const res = await submitGlobal({
-      uid: getAnonId(), nick, token: getToken(), won: s.won, kills: s.kills, deaths: s.deaths,
+    await host.ranking.partidaTerminou({
+      nick, won: s.won, kills: s.kills, deaths: s.deaths,
       headshots: s.headshots, bestStreak: s.bestStreak,
       rounds: s.roundsP + s.roundsB, team: s.team, faction: currentFaction, seconds: s.seconds || 0,
       character: s.character, skin: s.skin || null, mode: modoEfetivoAtual(),
     });
-    if (!res) submitNote('ranking global indisponível');
-    else if (res.error) submitNote(res.message || traduErroSubmit(res.error));
   }
   renderPlayerPlate();   // XP/nível do card do menu sobem junto com os stats
-}
-
-/* ---------------- player plate (card do jogador no menu principal) ----------------
-   Nível/XP derivados dos MESMOS stats locais do ranking — uma fonte só de verdade.
-   2.000 XP por nível: kill 100 · headshot 25 · vitória 500 · partida 50. */
-function playerXp(st) { return st.kills * 100 + st.headshots * 25 + st.wins * 500 + st.matches * 50; }
-function showLevelUp(level) {
-  document.querySelector('[data-level-up]')?.remove();
-  const popup = document.createElement('div');
-  popup.className = 'level-up-popup';
-  popup.dataset.levelUp = String(level);
-  popup.setAttribute('role', 'status');
-  popup.setAttribute('aria-live', 'polite');
-  const title = document.createElement('strong');
-  title.textContent = `${tr('NÍVEL')} ${level}`;
-  popup.append(title, document.createTextNode(tr('Novo nível alcançado')));
-  document.body.append(popup);
-  sfx.levelUp();
-  setTimeout(() => { if (popup.isConnected) popup.remove(); }, 6000);
-}
-function renderPlayerPlate() {
-  const el = $('player-plate'); if (!el) return;
-  const st = loadStats();
-  const xp = playerXp(st);
-  const level = Math.floor(xp / 2000) + 1;
-  const into = xp % 2000;
-  const nick = (nickEl.value || '').trim();
-  applyPlayerAvatar($('pp-avatar'), nick);
-  $('pp-nick').textContent = nick || tr('SEM NICK');
-  if (HUB_ENABLED) {
-    applyPlayerAvatar($('hub-avatar'), nick);
-    $('hub-nick').textContent = nick || tr('SEM NICK');
-  }
-  $('pp-level').textContent = `${tr('NÍVEL')} ${level}`;
-  $('xp-fill').style.width = (into / 20) + '%';
-  $('xp-num').textContent = `${into.toLocaleString('pt-BR')} / 2.000 XP`;
-  el.dataset.empty = nick ? '0' : '1';
-  espelhaBarraMenu();
-}
-
-/* A barra inferior do menu MOSTRA a escolha da partida; quem a MUDA continua sendo
-   o setup. Espelhar em vez de duplicar o controle: dois lugares editando o mesmo
-   estado é como se perde a sincronia entre eles. Se o setup ainda não montou, o
-   traço fica — é o mesmo placeholder que o #map-name usa antes de escolher. */
-function espelhaBarraMenu() {
-  const sub = $('pp-sub');
-  if (sub) {
-    const s = (typeof socialList !== 'undefined' && socialList && socialList[0]) ? socialList[0] : null;
-    sub.textContent = s ? `@${s.handle} · EDITAR PERFIL` : 'EDITAR PERFIL';
-  }
-  const armas = $('mf-armas-val'), mapa = $('mf-mapa-val');
-  const caret = '<span class="caret" aria-hidden="true">▼</span>';
-  if (armas) {
-    const v = ($('wpn-dd-label') || {}).textContent;
-    armas.innerHTML = `${(v || 'TODAS').trim()} ${caret}`;
-  }
-  if (mapa) {
-    const v = ($('map-name') || {}).textContent;
-    mapa.innerHTML = `${(v || '—').trim()} ${caret}`;
-  }
 }
 
 // o plate abre o passo de perfil do setup (onde nick/avatar se editam de verdade)
@@ -3633,141 +3346,6 @@ for (const [id, titulo] of [['mf-armas', 'MATA-MATA'], ['mf-mapa', 'MATA-MATA']]
   const b = $(id);
   if (b) b.onclick = () => { ui.click(); openSetup('rounds', titulo, 'sp'); };
 }
-function showRanking() {
-  const st = loadStats();
-  const kd = st.deaths ? (st.kills / st.deaths).toFixed(2) : st.kills.toFixed(2);
-  const fmt = (s) => { const m = Math.round(s / 60); return m < 60 ? `${m}min` : m < 1440 ? `${Math.floor(m / 60)}h ${m % 60}min` : `${Math.floor(m / 1440)}d ${Math.floor((m % 1440) / 60)}h`; };
-  const secs = st.playSeconds || 0;
-  const tempo = secs > 0 ? fmt(secs)
-    : (st.rounds || 0) > 0 ? `~${fmt(st.rounds * 99)}`
-    : st.matches > 0 ? `~${fmt(st.matches * 297)}` : '0min';
-  const nick = (nickEl.value || 'VOCÊ').trim();
-  const social = socials.find(s => s.handle);
-  $('rank-local').innerHTML =
-    `<div style="grid-column:1/-1;text-align:center;color:var(--cs);font-size:18px">${nick}` +
-    (social ? ` · <span style="color:#8a8064;font-size:12px">${social.net}/${social.handle.replace(/</g, '&lt;')}</span>` : '') + `</div>` +
-    `<div><b>${st.matches}</b>partidas</div><div><b>${st.wins > 0 ? st.wins : "—"}</b>vitórias</div><div><b>${kd}</b>K/D</div><div><b>${tempo}</b>arena</div>` +
-    `<div><b>${st.kills}</b>kills</div><div><b>${st.deaths}</b>mortes</div><div><b>${st.headshots}</b>headshots</div><div><b>${st.rounds || 0}</b>rounds</div>`;
-  show('ranking-panel');
-  renderGlobal(nick);
-}
-async function renderHubRanking() {
-  const stats = loadStats();
-  /* Conta logada JÁ TEM nick: o convite é só para quem joga sem nick nenhum (dono, 24/10). */
-  $('hub-rank-profile').hidden = Boolean(registeredNick || contaNick);
-  const cards = $('hub-rank-local');
-  cards.replaceChildren();
-  for (const [label, value] of [
-    ['KILLS', stats.kills], ['MORTES', stats.deaths], ['VITÓRIAS', stats.wins], ['PARTIDAS', stats.matches],
-  ]) {
-    const card = document.createElement('div');
-    const number = document.createElement('b'); number.textContent = String(value);
-    card.append(number, document.createTextNode(label)); cards.appendChild(card);
-  }
-  /* A linha inteira leva ao perfil: role+tabindex no <tr> porque <a> não embrulha linha de
-     tabela, e aninhar link dentro de link quebra o teclado e o leitor de tela. */
-  const linhaDoJogador = (p, i) => {
-    const linha = document.createElement('tr');
-    const perfil = playerProfilePath(p) || '';
-    const posicao = document.createElement('td'); posicao.textContent = `#${p.position ?? i + 1}`;
-    const quem = document.createElement('td');
-    const dupla = document.createElement('div'); dupla.className = 'ranking-player';
-    const dados = document.createElement('div');
-    const nome = document.createElement(perfil ? 'a' : 'span');
-    nome.className = 'hub-rank-nick'; nome.textContent = p.nick || '—';
-    if (perfil) { nome.href = perfil; nome.setAttribute('tabindex', '-1'); }
-    dados.append(nome);
-    const selo = accountVerifiedBadge(p.account_verified); if (selo) dados.append(selo);
-    const patente = careerRankBadge(p.career_points ?? p.points); if (patente) dados.append(patente);
-    dupla.append(rankingAvatar(p, { size: 36 }), dados); quem.append(dupla);
-    linha.append(posicao, quem);
-    for (const valor of [p.points, p.kills, p.kd, p.matches]) {
-      const cel = document.createElement('td'); cel.textContent = valor == null ? '—' : String(valor); linha.append(cel);
-    }
-    if (!perfil) return linha;
-    linha.setAttribute('role', 'link'); linha.setAttribute('tabindex', '0');
-    linha.dataset.href = perfil;
-    linha.setAttribute('aria-label', `${tr('Ver perfil de')} ${p.nick || ''}`.trim());
-    // Sem recarregar o jogo: o perfil é tela do hub. Só cai em location.assign sem o hub.
-    const irAoPerfil = () => { if (!abrirPerfilNoHub(perfil)) location.assign(perfil); };
-    linha.onclick = (e) => { if (!e.target?.closest?.('a')) irAoPerfil(); };
-    linha.onkeydown = (e) => { if (e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); irAoPerfil(); };
-    return linha;
-  };
-  const global = $('hub-rank-global');
-  global.textContent = 'Carregando o ranking global…';
-  /* Fonte verificada (22/10): /api/social?action=ranking é a única que filtra ranking_exclusion;
-     /api/leaderboard devolve pontos de carreira/legado e mostrava quem foi excluído. */
-  const data = await api('/api/social?action=ranking&scope=global&period=all&mode=all&game_type=all&team=all');
-  if (data?.disabled) {
-    global.textContent = 'O ranking global está desligado enquanto a pontuação competitiva não for validada pelo servidor.';
-    return;
-  }
-  if (!Array.isArray(data?.players)) { global.textContent = 'Ranking global indisponível no momento.'; return; }
-  if (!data.players.length) { global.textContent = 'Ainda não há jogadores no ranking.'; return; }
-  const tabela = document.createElement('table'); tabela.className = 'social-table';
-  const cabeca = document.createElement('thead'); const linhaCabeca = document.createElement('tr');
-  for (const rotulo of ['POS.', 'JOGADOR', 'PONTOS', 'KILLS', 'K/D', 'PARTIDAS']) {
-    const th = document.createElement('th'); th.textContent = tr(rotulo); linhaCabeca.append(th);
-  }
-  cabeca.append(linhaCabeca); tabela.append(cabeca);
-  const corpo = document.createElement('tbody');
-  for (const [i, p] of data.players.entries()) corpo.append(linhaDoJogador(p, i));
-  tabela.append(corpo);
-  global.replaceChildren();
-  if (data.own) global.append(Object.assign(document.createElement('p'), { className: 'hub-rank-own', textContent: `Sua posição: #${data.own.position} · ${data.own.points} pontos.` }));
-  global.append(tabela);
-  /* Rolagem infinita: o servidor serve 25 por página (p_limit fixo em api/social.ts), então a
-     próxima página é pedida por offset. O botão é o mecanismo REAL — o observador só o aciona
-     quando ele aparece na tela, e sem IntersectionObserver (ou sem mouse) ele continua clicável. */
-  if (data.players.length < RANKING_PAGINA) return;
-  const mais = document.createElement('button');
-  mais.type = 'button'; mais.id = 'hub-rank-mais'; mais.className = 'hub-rank-profile';
-  mais.textContent = tr('CARREGAR MAIS');
-  let carregando = false, observador = null;
-  const encerrar = () => { observador?.disconnect(); mais.remove(); };
-  const proximaPagina = async () => {
-    if (carregando) return;
-    carregando = true; mais.disabled = true; mais.textContent = tr('CARREGANDO…');
-    const pagina = await api(`/api/social?action=ranking&scope=global&period=all&mode=all&game_type=all&team=all&offset=${corpo.children.length}`);
-    const vieram = Array.isArray(pagina?.players) ? pagina.players : null;
-    if (!vieram) { mais.disabled = false; carregando = false; mais.textContent = tr('TENTAR DE NOVO'); return; }
-    for (const [i, p] of vieram.entries()) corpo.append(linhaDoJogador(p, corpo.children.length + i));
-    if (vieram.length < RANKING_PAGINA) { encerrar(); return; }
-    carregando = false; mais.disabled = false; mais.textContent = tr('CARREGAR MAIS');
-  };
-  mais.onclick = proximaPagina;
-  global.append(mais);
-  if (typeof IntersectionObserver !== 'function') return;
-  observador = new IntersectionObserver((entradas) => { if (entradas.some((e) => e.isIntersecting)) void proximaPagina(); });
-  observador.observe(mais);
-}
-async function renderGlobal(nick) {
-  const box = $('rank-global');
-  box.innerHTML = '<h3>RANKING GLOBAL</h3><div class="rg-off">carregando…</div>';
-  const data = await api('/api/leaderboard');
-  /* `disabled` é escolha, `indisponível` é defeito — e o jogador lê a diferença.
-     A flag mora só no servidor (src/lib/site.ts, RANKING_ON); aqui a gente só
-     reage à resposta, pra não existirem duas fontes de verdade que divergem. */
-  if (data && data.disabled) {
-    box.innerHTML = '<h3>RANKING GLOBAL</h3>' +
-      '<div class="rg-off">desligado por enquanto. Seus stats deste navegador continuam contando, ali em cima.</div>' +
-      '<div class="rg-links"><a href="/mapa" target="_blank" style="color:var(--cs)">MAPA AO VIVO ↗</a></div>';
-    return;
-  }
-  if (!Array.isArray(data?.players)) {
-    box.innerHTML = '<h3>RANKING GLOBAL</h3><div class="rg-off">indisponível no momento</div>';
-    return;
-  }
-  box.innerHTML = '<h3>RANKING GLOBAL (top 10)</h3>';
-  if(data.players.length){const wrap=document.createElement('div');wrap.className='social-table-wrap';wrap.appendChild(rankingTable(data.players.slice(0,10),{nick}));box.appendChild(wrap);}
-  else {const empty=document.createElement('p');empty.textContent='Ainda vazio — seja o primeiro!';box.appendChild(empty);}
-  const links=document.createElement('div');links.className='rg-links';
-  const own=data.players.find(p=>p.nick===nick);
-  for(const [label,href] of [['RANKING COMPLETO ↗','/ranking'],...(nick?[['MEU PERFIL ↗',playerProfilePath(own || {}) || `/u/${encodeURIComponent(nick)}`]]:[]),['MAPA AO VIVO ↗','/mapa']]){const a=document.createElement('a');a.textContent=label;a.href=href;a.target='_blank';a.rel='noopener noreferrer';links.appendChild(a);}
-  box.appendChild(links);
-}
-
 // GLB idle thumbnail (no weapon), rendered off the shared preview renderer.
 function glbThumb(def) {
   if (previewUsesStills()) return portraitUrl(def);
@@ -4283,7 +3861,6 @@ ligaLobbyOnline({
     get currentEnemyFaction() { return currentEnemyFaction; }, set currentEnemyFaction(v) { currentEnemyFaction = v; },
     get mapIdx() { return mapIdx; }, set mapIdx(v) { mapIdx = v; },
     get registeredNick() { return registeredNick; }, set registeredNick(v) { registeredNick = v; },
-    get rankingBloqueado() { return rankingBloqueado; }, set rankingBloqueado(v) { rankingBloqueado = v; },
     get game() { return game; },
   },
 });
@@ -4361,6 +3938,3 @@ const perfilCompartilhado = Boolean(params.get('perfil') || estadoDaUrl(location
   }
 }
 void window.__CS_LANG_READY__.then(finishBoot).catch((error) => window.__gameLaunch?.fail(error, 'boot'));
-import {rankingTable,playerProfilePath,rankingAvatar} from './ranking-player.js';
-import {accountVerifiedBadge} from './account-verified.js';
-import {careerRankBadge} from './career-rank.js';

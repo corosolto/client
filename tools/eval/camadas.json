@@ -385,6 +385,8 @@
         "glove-skin-stage.js",
         "host-api.js",
         "host-medicao.js",
+        "host-ranking-tela.js",
+        "host-ranking.js",
         "host-site.js",
         "landing-app.js",
         "login-prompt.js",
@@ -434,8 +436,10 @@
       "pagina": true,
       "modulos": [
         "amazonia_map_preview.js",
+        "cartao-jogador.js",
         "cenario-link.js",
         "escadao_preview.js",
+        "estatisticas.js",
         "javaporcos_equipe.js",
         "javaporcos_intro.js",
         "javaporcos_novidade.js",
@@ -536,9 +540,7 @@
     "main.js": [
       "import dinâmico (kitHD[0])",
       "online: account-entry.js",
-      "online: account-verified.js",
       "online: apibase.js",
-      "online: career-rank.js",
       "online: client-id.js",
       "online: compartilhar.js",
       "online: host-api.js",
@@ -546,7 +548,6 @@
       "online: media-rotation.js",
       "online: passe-debug.js",
       "online: passe.js",
-      "online: ranking-player.js",
       "online: treta-store.js",
       "online: treta-vitrine.js"
     ],

@@ -1,15 +1,15 @@
 /* HC1–HC6 — o contrato entre o jogo e quem o hospeda (docs/adr/0010-host.md).
      HC1 o host vazio responde a tudo, e nome fora do contrato é erro na abertura
      HC2 todo `host.seção.método` usado no jogo existe no contrato
-     HC3 o host do site preenche o contrato inteiro: método esquecido vira silêncio na telemetria
+     HC3 o host do site preenche o contrato inteiro: método esquecido vira silêncio no site
      HC4 a página carrega host-site.js antes do main.js, os dois em ordem de documento, e só o
          import map fala o endereço do host.js (dois endereços = dois contratos, o jogo fica vazio)
      HC5 rotas do hub e perfil usam a mesma página
      HC6 o host do site, rodando em Node, manda cada sinal de uma partida terminada e da revanche
          abandonada: rota, evento, ordem e vínculo (lib/sinais-da-partida.mjs)
    Mutantes: --mutante=sem-linha | ordem-trocada | host-async | host-direto | metodo-inventado |
-     metodo-esquecido | aceita-tudo | aceita-herdado | aceita-indefinido | instala-pela-metade |
-     id-reusado | um `sem-…` por sinal da partida. Sem argumento roda a régua e todos eles. */
+     metodo-esquecido | ranking-esquecido | ranking-na-abertura | secao-esquecida | aceita-tudo | aceita-herdado | aceita-indefinido |
+     instala-pela-metade | id-reusado | um `sem-…` por sinal da partida. Sem argumento roda a régua e todos eles. */
 import { readFileSync, readdirSync } from 'node:fs';
 import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -28,6 +28,9 @@ const MUTANTES = {
   'host-direto': ['pagina', LINHA_HOST, `<script type="module" src="/js/host.js" is:inline></script>\n${LINHA_HOST}`],
   'metodo-inventado': ['main', "host.medicao.marco('splash_ready');", "host.medicao.marcou('splash_ready');"],
   'metodo-esquecido': ['medicao', '  partidaFechada: sendTelemetry,\n', ''],
+  'ranking-esquecido': ['ranking', '  reenviar: retryPending,\n', ''],
+  'ranking-na-abertura': ['ranking', "const tela = () => import('./host-ranking-tela.js');", "import * as telaPronta from './host-ranking-tela.js';\nconst tela = async () => telaPronta;"],
+  'secao-esquecida': ['site', 'medicao, ranking }', 'medicao }'],
   'aceita-tudo': ['host', 'if (!Object.hasOwn(HOST_VAZIO[qual], metodo)) throw', 'if (false) throw'],
   'aceita-herdado': ['host', 'if (!Object.hasOwn(HOST_VAZIO[qual], metodo)) throw', 'if (!(metodo in HOST_VAZIO[qual])) throw'],
   'aceita-indefinido': ['host', "if (typeof fn !== 'function') throw", 'if (false) throw'],
@@ -50,7 +53,7 @@ const MUTANTES = {
 if (mut && !MUTANTES[mut]) { console.error(`mutante desconhecido: ${mut}`); process.exit(2); }
 const fontes = {
   pagina: ler('src/pages/index.astro'), main: ler('public/js/main.js'), lobby: ler('public/js/lobby-online.js'),
-  medicao: ler('public/js/host-medicao.js'), host: ler('public/js/host.js'), site: ler('public/js/host-site.js'),
+  medicao: ler('public/js/host-medicao.js'), ranking: ler('public/js/host-ranking.js'), host: ler('public/js/host.js'), site: ler('public/js/host-site.js'),
 };
 if (mut) {
   const [alvo, ...trocas] = MUTANTES[mut];
@@ -91,10 +94,12 @@ for (const arquivo of arquivosDoJogo) {
 }
 cobra('HC2', usos > 0, 'nenhum uso de host encontrado: a régua não sabe medir');
 
-const objetoMedicao = fontes.medicao.slice(fontes.medicao.indexOf('export const medicao = {'));
-const preenchidos = new Set([...objetoMedicao.matchAll(/^ {2}(\w+)(?=[,:(])/gm)].map((m) => m[1]));
-for (const metodo of Object.keys(HOST_VAZIO.medicao)) cobra('HC3', preenchidos.has(metodo), `host-medicao.js não preenche medicao.${metodo}`);
-cobra('HC3', /usarHost\(\{ nome: 'site', medicao \}\);/.test(fontes.site), 'host-site.js não entrega a medição ao host');
+for (const [secao, metodos] of secoes) {
+  const objeto = fontes[secao]?.slice(fontes[secao].indexOf(`export const ${secao} = {`)) || '';
+  const preenchidos = new Set([...objeto.matchAll(/^ {2}(?:async )?(\w+)(?=[,:(])/gm)].map((m) => m[1]));
+  for (const metodo of Object.keys(metodos)) cobra('HC3', preenchidos.has(metodo), `host-${secao}.js não preenche ${secao}.${metodo}`);
+  cobra('HC3', new RegExp(`usarHost\\(\\{ nome: 'site',[^}]*\\b${secao}\\b[^}]*\\}\\);`).test(fontes.site), `host-site.js não entrega ${secao} ao host`);
+}
 
 const scripts = [...fontes.pagina.matchAll(/<script\b[^>]*?src=(?:\{`|")([^`"?]+)[^>]*>/g)].map((m) => ({ tag: m[0], src: m[1] }));
 const acha = (src) => scripts.map((s, i) => ({ ...s, i })).filter((s) => s.src === src);
@@ -105,10 +110,11 @@ if (doHost.length === 1 && doMain.length === 1) {
   for (const s of [doHost[0], doMain[0]]) cobra('HC4', /type="module"/.test(s.tag) && !/\basync\b/.test(s.tag), `${s.src} perdeu a ordem de documento (type="module" sem async)`);
   cobra('HC4', doHost[0].tag.includes('?v=${V}-${JS_REV}`'), 'host-site.js não usa a mesma versão do import map');
 }
+cobra('HC4', !/^import[^;]*'\.\/host-ranking-tela\.js'/m.test(fontes.ranking) && /import\('\.\/host-ranking-tela\.js'\)/.test(fontes.ranking), 'a tela do ranking só abre por clique e voltou a descer na abertura');
 cobra('HC4', acha('/js/host.js').length === 0, 'a página carrega host.js por conta própria: outro endereço é outro contrato');
 cobra('HC4', /MODULOS\.map\(\(m\) => \[`\.\/js\/\$\{m\}`, `\.\/js\/\$\{m\}\?v=\$\{V\}-\$\{JS_REV\}`\]\)/.test(fontes.pagina), 'o import map não cobre todos os módulos com a mesma versão');
 const { modules } = moduleCacheManifest(fileURLToPath(new URL('../../public/js', import.meta.url)));
-for (const m of ['host.js', 'host-site.js', 'host-medicao.js', 'host-api.js']) cobra('HC4', modules.includes(m), `${m} fora do import map`);
+for (const m of ['host.js', 'host-site.js', 'host-medicao.js', 'host-ranking.js', 'host-api.js']) cobra('HC4', modules.includes(m), `${m} fora do import map`);
 for (const [arquivo, texto] of [['main.js', fontes.main], ['host-site.js', fontes.site]]) cobra('HC4', /from '\.\/host\.js'/.test(texto), `${arquivo} não importa './host.js' pelo import map`);
 
 cobra('HC5', /import Hub from '\.\/index\.astro';/.test(ler('src/pages/[...hub].astro')), 'rotas do hub deixaram de usar index.astro');
@@ -117,7 +123,7 @@ cobra('HC5', /import Hub from '\.\.\/index\.astro';/.test(ler('src/pages/u/[...p
 {
   const partida = (tempo) => ({ time: tempo, _mapId: 'piscina_treta', roundsWon: { E: 1, B: 0 }, player: { kills: 1 }, bots: [{}], playerTeam: 'E' });
   const estado = { testMode: false, TOUCH: false, currentMap: 'piscina_treta', currentChar: 'x', currentFaction: 'E', settings: {}, registeredNick: '', trainingEnabled: () => false, game: null };
-  const site = await hostEmNode({ fontes: { 'host.js': fontes.host, 'host-medicao.js': fontes.medicao, 'host-site.js': fontes.site } });
+  const site = await hostEmNode({ fontes: { 'host.js': fontes.host, 'host-medicao.js': fontes.medicao } });
   const { medicao } = site.host, solo = { mapa: 'piscina_treta', modo: 'rounds', online: false };
   medicao.ligar(estado);
   for (const fim of ['terminou', 'abandonou']) {
@@ -136,7 +142,7 @@ if (falhas.length) {
   for (const f of falhas) console.error(`  ✗ ${f}`);
   process.exit(1);
 }
-console.log(`host: HC1–HC6 verde (${secoes.length} seção, ${Object.keys(HOST_VAZIO.medicao).length} métodos, ${usos} usos no jogo)`);
+console.log(`host: HC1–HC6 verde (${secoes.length} seções, ${secoes.reduce((n, [, m]) => n + Object.keys(m).length, 0)} métodos, ${usos} usos no jogo)`);
 if (!mut) {
   const fila = Object.keys(MUTANTES), vivos = [];
   const roda = (nome) => new Promise((ok) => execFile(process.execPath, [fileURLToPath(import.meta.url), `--mutante=${nome}`], (erro, _, stderr) => ok({ status: erro?.code ?? 0, stderr })));

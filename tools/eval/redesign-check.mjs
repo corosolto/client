@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { Script as VMScript, createContext } from 'node:vm';
 import sharp from 'sharp';
 import { langFromCountry } from '../../src/lib/geo.ts';
+import { codigoDaPagina } from './lib/codigo-da-pagina.mjs';
 import { WEAPONS } from '../../public/js/data/weapons.js';
 import { paginaDoJogo } from './lib/pagina-do-jogo.mjs';
 
@@ -144,7 +145,7 @@ if (GRADE_MUTANTES.has(MUTANTE) && process.env.CSBR_REDESIGN_GRADE_CHILD !== '1'
   console.log(`✓ grade ${MUTANTE}: nominal verde e somente UIR13 vermelha`); process.exit(0);
 }
 
-let main = readFileSync(join(ROOT, 'public/js/main.js'), 'utf8');
+let main = codigoDaPagina();
 /* O catálogo dos mapas (categoria/autoria/data) saiu do main.js para o mapcat.js quando o
    servidor de multiplayer passou a precisar do MESMO recorte oficial/comunidade — main.js é
    código de tela e não sobe fora do navegador. As cobranças abaixo seguem as mesmas, só

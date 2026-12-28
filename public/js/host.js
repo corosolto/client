@@ -22,6 +22,20 @@ export const HOST_VAZIO = Object.freeze({
     quadrosDeTreino(lote) {},
     conviteDeLogin(passo, dados) {},
   }),
+  ranking: secao({
+    ligar(jogo) {},
+    partidaAberta() {},
+    async registrar({ nick, redes, saveSocials, clearSocials } = {}) { return { ok: true, nick }; },
+    async cla() { return null; },
+    async enviarFoto(nick, imagem) { return null; },
+    semente() { return ''; },
+    reenviar() {},
+    async partidaTerminou(partida) {},
+    partidaAbandonada(partida, { fechando } = {}) {},
+    preparar() {},
+    mostrar(caixa, { nick } = {}) {},
+    mostrarNoHub(caixa, { abrirPerfil } = {}) {},
+  }),
 });
 
 export const host = { ...HOST_VAZIO };

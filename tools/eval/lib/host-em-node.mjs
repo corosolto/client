@@ -1,4 +1,4 @@
-/* O host do site rodando em Node: host-site, host-medicao, host-api e contagem REAIS; rede, DOM e relógio falsos.
+/* O host do site em Node: medição, contagem e transporte REAIS; rede, DOM e relógio falsos.
    `fontes` troca o texto de um módulo: é por onde entra o mutante. */
 import { readFileSync } from 'node:fs';
 
@@ -9,7 +9,7 @@ const FALSOS = {
   'version.js': "export const VERSION = 'teste';",
   'player-unique.js': 'export const jogadoresUnicos = { evento() {} };',
 };
-const REAIS = ['host.js', 'contagem.js', 'host-api.js', 'host-medicao.js', 'host-site.js'];   // ordem de dependência
+const REAIS = ['host.js', 'contagem.js', 'host-api.js', 'host-medicao.js'];   // ordem de dependência
 let mundos = 0;
 
 export async function hostEmNode({ consentido = true, fontes = {} } = {}) {
@@ -37,7 +37,7 @@ export async function hostEmNode({ consentido = true, fontes = {} } = {}) {
       return `from '${enderecos[de]}'`;
     }).replace(/^import '\.\/([\w-]+\.js)';/gm, (_, de) => `import '${enderecos[de]}';`));
   }
-  await import(enderecos['host-site.js']);
-  const { host } = await import(enderecos['host.js']);
+  const { host, usarHost } = await import(enderecos['host.js']);
+  usarHost({ nome: 'site', medicao: (await import(enderecos['host-medicao.js'])).medicao });
   return { host, chamadas };
 }
