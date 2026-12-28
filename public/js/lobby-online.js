@@ -26,7 +26,7 @@ let app,
   portraitUrl, getToken, nickEl, api, getSessionId, ui, oficina, cenario, quitToMenu, HUB_ENABLED,
   show, mapPreviewPoster, modoEfetivoAtual, settings, $, TOUCH, startGame, sfx, MOBILE_AUTO,
   POINTER_COARSE, abrirTrocaOnline, sendTelemetry, clearTelemetryGameContext, soltarPartida,
-  sendMatchEvent, descartaJogo;
+  sendMatchEvent, descartaJogo, baixaPartida;
 export function ligaLobbyOnline(pagina) {
   ({
     app,
@@ -34,8 +34,10 @@ export function ligaLobbyOnline(pagina) {
     portraitUrl, getToken, nickEl, api, getSessionId, ui, oficina, cenario, quitToMenu,
     HUB_ENABLED, show, mapPreviewPoster, modoEfetivoAtual, settings, $, TOUCH, startGame, sfx,
     MOBILE_AUTO, POINTER_COARSE, abrirTrocaOnline, sendTelemetry, clearTelemetryGameContext,
-    soltarPartida, sendMatchEvent, descartaJogo,
+    soltarPartida, sendMatchEvent, descartaJogo, baixaPartida,
   } = pagina);
+  const painel = mpEl('mp-panel');
+  if (painel) new MutationObserver(() => { if (painel.classList.contains('hidden')) mpLargarEntrada(); }).observe(painel, { attributeFilter: ['class'] });
 }
 
 /* Usa a sessão capturada: uma queda durante o preload zera `mpSessao` (#1383).
@@ -80,6 +82,10 @@ function personagemEscolhido() {
 }
 let mpNoAtual = null;
 let mpConectando = false;   // trava de reentrada do mpEntrar (BUG-88)
+/* Cada entrada na sala tem um número. Sair do painel ou reabri-lo vira a página: a entrada velha
+   desiste na próxima espera, e outra sala já pode ser escolhida. */
+let mpEntrada = 0;
+const mpLargarEntrada = () => { mpEntrada += 1; mpConectando = false; };
 let mpNos = [];
 let mpTimerLista = null;
 let mpTicketIdentityUid = null;
@@ -159,12 +165,13 @@ const tpMp = (tipo, detail) => { if (document.documentElement.dataset.ui !== 'v3
 function mpErro(msg, comRetry = false) {
   const e = mpEl('mp-erro'); if (!e) return;
   e.hidden = !msg; e.textContent = msg || '';
+  e.classList.toggle('mp-erro--entrada', typeof comRetry === 'function');   // a v3 só mostra o botão que repete a entrada
   /* erro com saída, não beco: quando a falha é de rede o botão TENTAR DE NOVO refaz a
      sondagem inteira — sem ele a única saída era VOLTAR e entrar de novo no painel. */
   if (msg && comRetry) {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'mp-retry'; b.textContent = 'TENTAR DE NOVO';
-    b.onclick = () => { ui.click(); abrirMultiplayer(); };
+    b.onclick = () => { ui.click(); if (typeof comRetry === 'function') comRetry(); else abrirMultiplayer(); };
     e.appendChild(b);
   }
 }
@@ -194,6 +201,7 @@ const mpQualidade = (ms) => (ms == null ? 'ruim' : ms <= 60 ? 'bom' : ms <= 120 
 
 export async function abrirMultiplayer() {
   if (cenario && app.game?.cenario) { quitToMenu(); return; }
+  mpLargarEntrada();
   if (HUB_ENABLED) mpEl('mp-panel').classList.remove('hidden');
   else show('mp-panel');
   mpErro('');
@@ -492,7 +500,8 @@ window.__mpConvite = mpEntrarPorConvite;
 // Rewarded solo uses the same authoritative simulation and signed identity as MP.
 // Local practice remains accessible from JOGAR.
 let tretaSoloStarting = false;
-document.addEventListener('cs-treta-multiplayer', () => {
+document.addEventListener('cs-treta-multiplayer', (e) => {
+  if (e.cancelable && mpConectando) { e.preventDefault(); return; }   // servidor que voltou não tira quem está entrando
   document.querySelector('[data-hub-tab="jogar"]')?.click();
   void abrirMultiplayer();
 });
@@ -676,14 +685,28 @@ async function mpEntrar(sala, team = 'auto', senha = '') {
   }
   mpEstado('conectando', `CONECTANDO · ${sala.name || sala.convite || 'SALA'}…`);
   mpConectando = true;
+  const minha = ++mpEntrada, largada = () => minha !== mpEntrada;
   // Autorização inicial, renovação e sessão pertencem ao mesmo nó, mesmo se a lista mudar.
   const no = mpNoAtual;
+  /* A sala só abre com o código da partida aqui: o nó conta com o `pronto` de quem entrou.
+     Régua: tests/sala-espera-partida.test.mjs. */
+  try { await baixaPartida(); }
+  catch {
+    if (largada()) return;
+    mpConectando = false;
+    if (no.online) mpEstado('on', `ONLINE · ${no.nome.split('·')[0].trim()} · ${no.ping} ms`);
+    else mpEstado('erro', 'SALA NÃO ABERTA');   // convite: o nó ainda não foi sondado
+    return mpErro('Não deu para baixar a partida. Tente novamente.', () => { mpNoAtual = no; mpEntrar(sala, team, senha); });
+  }
+  if (largada()) return;
   let ticket;
   try { ticket = await obterMpTicket('connect', no); }
   catch {
+    if (largada()) return;
     mpConectando = false;
     return mpErro('Não deu para autorizar a conexão. Tente novamente.');
   }
+  if (largada()) return;
   const net = new NetClient(no.url.replace(/\/ws.*$/, '') + '/ws', {
     nome: nick || null, room: sala.id, codigo: soConvite ? sala.codigo : null, pw: senha, team, ticket,
     refreshTicket: () => obterMpTicket('connect', no),
@@ -695,6 +718,7 @@ async function mpEntrar(sala, team = 'auto', senha = '') {
   let welcome;
   try { welcome = await net.connect(); }
   catch (err) {
+    if (largada()) return;
     mpConectando = false;
     const m = String(err && err.message || '');
     if (mpNoAtual.online) mpEstado('on', `ONLINE · ${mpNoAtual.nome.split('·')[0].trim()} · ${mpNoAtual.ping} ms`);
@@ -714,6 +738,7 @@ async function mpEntrar(sala, team = 'auto', senha = '') {
       : m.includes('timeout') ? 'O servidor demorou demais pra responder. Tente de novo ou escolha outra região.'
       : 'Não deu pra conectar nesse servidor.');
   }
+  if (largada()) { net.close(); return; }
   mpConectando = false;
   mpErro('');
   mpEstado('on', `NA SALA · ${sala.name || sala.convite || ''}`);
@@ -895,7 +920,7 @@ async function mpTentarReconectar(sala, no, team) {
   mpReconectando = true;
   const fim = await insistirNaReconexao({
     aviso: (tentativa) => mpEstado('conectando', `RECONNECTING · tentativa ${tentativa}…`),
-    desistiu: () => !document.getElementById('mp-panel') || document.getElementById('mp-panel').hidden,
+    desistiu: () => !document.getElementById('mp-panel') || document.getElementById('mp-panel').classList.contains('hidden'),
     naSala: () => !!mpSessao,
     entrando: () => mpConectando,
     entrar: () => { mpNoAtual = no; return mpEntrar(sala, team); },

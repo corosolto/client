@@ -13,6 +13,7 @@ import { Game as BaseGame, CHARACTERS, PCHAR, initTextures, renderer, sfx, seedR
 
 const MODE = new URL('../../public/js/mode_operacao_flavio.js', import.meta.url);
 const GAME = new URL('../../public/js/game.js', import.meta.url);
+const ESCOLHAS = new URL('../../public/js/escolhas-da-partida.js', import.meta.url);
 const mutations = {
   // O código de antes no nó: Game sem matchRoster não acrescenta o VIP; ele vira um dos N.
   'vip-consome-vaga': {
@@ -62,7 +63,8 @@ if (mutant) {
   if (m.file === MODE) modeSource = modeSource.replace(m.before, m.after);
   else gameSource = gameSource.replace(m.before, m.after);
   const modo = dataUrl(reescreve(modeSource, MODE));
-  ({ Game, elencoDaEscolta } = await import(dataUrl(reescreve(gameSource, GAME, { './mode_operacao_flavio.js': modo }))));
+  const escolhas = dataUrl(reescreve(readFileSync(ESCOLHAS, 'utf8'), ESCOLHAS, { './mode_operacao_flavio.js': modo }));   // o elenco sai daqui
+  ({ Game, elencoDaEscolta } = await import(dataUrl(reescreve(gameSource, GAME, { './mode_operacao_flavio.js': modo, './escolhas-da-partida.js': escolhas }))));
   console.log('Mutação aplicada: ' + mutant);
 }
 

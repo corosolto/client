@@ -13,6 +13,15 @@ export async function awaitWindow(requests,timeoutMs=30000) {
  }
 }
 
+/* O jogo pede a fauna 250 ms depois dos props (loadMenuBackdrop, main.js). O resto é folga para a máquina
+   ocupada atrasar o timer; só a rodada em que a fauna nunca vem espera o prazo inteiro. */
+export const FAUNA_ESPERA_MS=2000;
+export const ehFauna=r=>/\/models\/ambient\//.test(r.url);
+export async function awaitFauna(requests,timeoutMs=FAUNA_ESPERA_MS) {
+ const deadline=Date.now()+timeoutMs;
+ while(![...requests()].some(ehFauna)&&Date.now()<deadline)await new Promise(r=>setTimeout(r,10));
+}
+
 export function validateReadyExact(value,current) {
  const keys=['cause','hidden','time','timeOrigin'];
  if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).sort().join(',')!==keys.join(','))throw Error('READY exact ausente/schema inválido');

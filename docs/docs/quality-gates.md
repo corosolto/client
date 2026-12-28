@@ -410,11 +410,18 @@ O job `sem-dono` do `ci.yml` calcula, a cada execução, quais passos de `fast` 
 nenhum workflow cita, e roda todos em lotes. Régua nova entra no lote sozinha; ganhou job
 próprio, sai sozinha. Para ver a conta: `node tools/eval/ci-sem-dono.mjs --lista`.
 
-O que não cabe ali fica declarado em `tools/eval/ci-sem-dono.json`, com motivo: exige GPU,
-exige navegador, já roda fatiado, ou é dívida. Dívida roda mesmo assim, e o lote reprova no
+Régua que exige servidor e navegador entra em `tools/eval/ci-navegador.json`, e o job
+`portao-sem-dono` do `portao-browser.yml` roda todas em lotes. Vermelho conhecido ali é dívida com o
+número medido e as cláusulas aceitas: cláusula nova na mesma régua barra.
+
+O que não cabe em nenhum dos dois fica declarado em `tools/eval/ci-sem-dono.json`, com motivo: exige GPU,
+só mede no hook, já roda fatiado, ou é dívida. Dívida roda mesmo assim, e o lote reprova no
 dia em que ela passar, para que a lista só encolha. O hook local não roda dívida: ela barraria
 o push de quem não a causou. Quem garante que o job não some é o
 `npm run eval:ci-sem-dono`.
+
+Régua aposentada sai da suíte e entra em `fora`, no mesmo arquivo, com o motivo e com a régua que barra
+no lugar dela. O script continua valendo para auditoria manual.
 
 ## O PR só refaz a prova da régua que ele alcança
 
@@ -429,6 +436,28 @@ O PR do `staging` para a `main` não recebe a lista e roda todos os mutantes: r�
 por uma mudança distante aparece ali, antes da produção. Sem lista, tudo roda. Para ver a conta
 do seu branch: `node tools/eval/mutantes-do-diff.mjs --base=origin/staging`. Quem garante a
 escolha é o `npm run eval:mutantes-do-diff`.
+
+## O PR para o staging só roda o que ele alcança
+
+No PR para o `staging`, o job `setup` calcula quais passos do pr-fast o diff pode quebrar
+(`tools/eval/lotes-do-diff.mjs`). Um passo roda quando o diff toca um módulo que ele importa, um
+arquivo que ele cita, uma pasta que ele varre, um mapa que ele carrega ou o comando dele no `package.json`. O lote
+sem nenhum passo aparece como `skipped`, e o `build` só aceita esse `skipped` quando o `setup`
+citou o lote. O resumo do run mostra quantos passos rodaram em cada um.
+
+**Na dúvida, roda tudo:** qualquer arquivo em `.github/workflows/` ou `.github/actions/`, arquivo que
+nenhum passo conhece, `package-lock.json`, script `pre` ou `post` de outro, o que o `setup` roda ou
+qualquer erro na conta. Para pedir tudo, ponha a etiqueta `ci-completo`
+no PR e rode o `pr-fast` de novo.
+
+O PR do `staging` para a `main` é a **bateria completa**: roda todos os lotes e todos os mutantes.
+Merge novo no `staging` espera a bateria em andamento, e merges seguidos viram uma bateria só.
+Quando ela reprova, o job `merges-desde-a-verde` lista os merges desde a última verde.
+
+Para ver a conta do seu branch: `node tools/eval/lotes-do-diff.mjs --base=origin/staging`, com
+`--porque=<passo>` para saber o motivo de um passo. Passo caro novo no `ci.yml` pode ganhar a
+condição `passos_fora` com o próprio nome; sem ela, ele roda sempre que o lote roda. Quem garante a
+escolha é o `npm run eval:lotes-do-diff`.
 
 ## Rodar o quality gate
 

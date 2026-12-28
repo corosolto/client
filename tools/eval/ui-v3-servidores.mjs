@@ -47,7 +47,7 @@ const MUTANTES = {
   'filtro-cego': ['/js/tp/servidores.js', (t) => t.replace("if (filtro.modo === 'ctf' && !r.ctf) return false;", ''), 'SV3'],
   'dois-primarios': ['/js/tp/servidores.js', (t) => t.replace("amigos.className = 'tp-btn tp-srv__criar';", "amigos.className = 'tp-btn tp-btn--primario tp-srv__criar';"), 'SV4'],
   'acoes-desfeitas': ['/js/main.js', (t) => t.replace("if (!mpPanel.querySelector('.tp-srv')) {", 'if (true) {'), 'SV20'],
-  'erro-triplo': ['/css/tp/servidores.css', (t) => t.replace(':root[data-ui="v3"] .tp-srv[data-fora="todos"] #mp-erro{display:none}', ''), 'SV5'],
+  'erro-triplo': ['/css/tp/servidores.css', (t) => t.replace(':root[data-ui="v3"] .tp-srv[data-fora="todos"] #mp-erro:not(.mp-erro--entrada){display:none}', ''), 'SV5'],
   'sem-tr': ['/js/i18n.js', (t) => t.replace("'SALAS ABERTAS': 'OPEN ROOMS',", ''), 'SV6'],
   'transborda': ['/css/tp/servidores.css', (t) => t.replaceAll('grid-template-columns:var(--tp-srv-colunas)', 'grid-template-columns:92px 420px 260px 110px 70px 260px'), 'SV7'],
   'vaza-sem-flag': ['/js/main.js', (t) => t.replace("if (document.documentElement.dataset.ui === 'v3') {\n  import('./splash-v3.js')", "{\n  import('./splash-v3.js')"), 'SV8'],

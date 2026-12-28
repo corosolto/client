@@ -5,12 +5,13 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
+import { paginaDoJogo } from './lib/pagina-do-jogo.mjs';
 
 const root=new URL('../../',import.meta.url);
 const read=path=>readFileSync(new URL(path,root),'utf8');
 const mutant=process.argv.find(arg=>arg.startsWith('--mutante='))?.slice(10);
 let entry=read('public/js/account-entry.js');
-let index=read('src/pages/index.astro');
+let index=paginaDoJogo();
 let social=read('public/social.css');const treta=read('public/treta.css');
 const mutation=(source,before,after)=>{assert(source.includes(before),'MUTANTE NÃO APLICOU: trecho ausente');return source.replace(before,after);};
 const mutants={
@@ -20,6 +21,7 @@ const mutants={
   'minha-conta':()=>{index=mutation(index,'<b id="hub-identity-name">Reivindique seu perfil</b>','<b id="hub-identity-name">Reivindique seu perfil</b></button><button class="hub-header-action" type="button">MINHA CONTA');},
   'chip-62px':()=>{social=mutation(social,'html[data-home-ui=hub] .hub-identity-wrap #hub-account-login{max-width:136px','.hub-identity{max-width:136px');},
   'convite-uma-linha':()=>{social=mutation(social,'[data-state=guest] b{max-width:64px;white-space:normal','[data-state=guest] b{max-width:64px');},
+  'minha-conta-na-pausa':()=>{index=mutation(index,'<button id="btn-pause-community"','<button type="button">MINHA CONTA</button><button id="btn-pause-community"');},
   'lembrete-volta':()=>{index=mutation(index,'<a id="hub-view-profile"','<details id="account-completion"><summary>COMPLETE SEU PERFIL</summary></details><a id="hub-view-profile"');},
 };
 if(mutant){assert(mutants[mutant],'mutante desconhecido: '+mutant);mutants[mutant]();}

@@ -88,7 +88,7 @@ test('portao-browser.yml: Sertão em dois shards balanceados, cobertura exata e 
   assert.match(corpo, /ARTIFACT_DIR: artifacts\/sertao-astra\/livestock-runtime-\$\{\{ matrix\.shard\.nome \}\}/);
   assert.match(corpo, /name: sertao-livestock-runtime-\$\{\{ matrix\.shard\.nome \}\}/);
   assert.match(corpo, /path: artifacts\/sertao-astra\/livestock-runtime-\$\{\{ matrix\.shard\.nome \}\}\//);
-  assert.match(jobs.portao, /^ {4}needs: \[decide, portao-fauna, portao-armas, portao-controles, portao-praca, portao-render, portao-core, portao-passe, sertao\]$/m, 'agregação do portao mudou');
+  assert.match(jobs.portao, /^ {4}needs: \[decide, portao-fauna, portao-armas, portao-controles, portao-praca, portao-render, portao-core, portao-passe, portao-sem-dono, sertao\]$/m, 'agregação do portao mudou');
 
   const partes = jobs['portao-passe'].match(/^ {8}parte: \[(.*)\]$/m)?.[1].split(', ') ?? [];
   const lotes = partes.filter(p => p !== 'medicao');
@@ -167,6 +167,13 @@ test('smoke-web.yml: chat desktop em job próprio, partição exata, nenhum spec
   const comInvert = execs.find((e) => e.includes('--grep-invert'));
   for (const spec of SPECS) assert.ok(comInvert.includes(spec), `o job do --grep-invert perdeu ${spec}`);
   for (const e of execs) assert.match(e, /--config=playwright\.smoke\.config\.mjs/);
+});
+
+test('smoke-web.yml: a espera pela prévia cobre a mais lenta medida e não prende o runner por 15 min', () => {
+  const s = wf('smoke-web.yml'), i = s.indexOf('Aguarda URL sticky do Cloudflare'), passo = s.slice(i, s.indexOf('- name:', i + 1));
+  const voltas = Number(/seq 1 (\d+)\)/.exec(passo)?.[1]), pausas = [...passo.matchAll(/sleep (\d+)/g)].map((m) => Number(m[1])), pausa = Math.min(...pausas);
+  assert.equal(pausas.length, 2, 'a volta espera sem comentário e com a prévia ainda fechada');
+  assert.ok(voltas * pausa >= 340 && voltas * pausa <= 420, `espera de ${voltas * pausa} s`);
 });
 
 test('ci.yml: robots aceita só status 1 com a cláusula documentada', () => {
