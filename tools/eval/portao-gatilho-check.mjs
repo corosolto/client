@@ -300,6 +300,7 @@ for (const [alvo, g] of Object.entries(GATILHOS)) {
 
   /* ---- PG2: o que o workflow roda é conhecido ---- */
   const npmRun = [...cmd.matchAll(/(?:npm run|mutantes-do-diff\.mjs --roda)\s+([\w:.-]+)/g)].map((m) => m[1]);
+  if (/lote-navegador\.mjs --lote=/.test(cmd)) npmRun.push(...Object.keys(JSON.parse(ler('tools/eval/ci-navegador.json'))));
   for (const s of new Set(npmRun)) {
     if (!g.passos.includes(s)) falhas.push(`PG2 ${g.workflow} roda \`npm run ${s}\`, que não está em GATILHOS.${alvo}.passos (scripts/ci/gatilho.mjs) — o gatilho não sabe o que esse passo carrega`);
     if (!pkg.scripts[s]) falhas.push(`PG2 ${g.workflow} roda \`npm run ${s}\`, que não existe em package.json`);

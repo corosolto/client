@@ -22,6 +22,8 @@ const BASE = process.env.BASE || 'http://127.0.0.1:9428';
 const OUT = process.env.OUT || 'tools/eval/out/lobby-flavio';
 const pw = await import('playwright');
 const chromium = pw.chromium || pw.default?.chromium;
+// Sem placa no runner do CI: as cláusulas são de DOM e de fluxo, e o recibo de GPU fica para quem tem placa.
+const software = process.env.LOBBY_RENDER === 'software';
 const recordGpu = (probe) => {
   if (!process.env.LOBBY_GPU_RECEIPT) return;
   const path = process.env.LOBBY_GPU_RECEIPT;
@@ -31,13 +33,15 @@ const recordGpu = (probe) => {
 };
 const launchBrowser = async () => {
   let instance;
-  try { instance = await chromium.launch(process.platform === 'linux' ? {
+  try { instance = await chromium.launch(software ? {
+  executablePath: process.env.CHROME_BIN, args: ['--mute-audio', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+} : process.platform === 'linux' ? {
   channel: 'chromium', headless: true, args: ['--mute-audio', '--enable-gpu', '--use-angle=vulkan'],
 } : {
   executablePath: process.env.CHROME_BIN || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   args: ['--headless=new', '--mute-audio'],
   }); } catch (error) { recordGpu({ status: 'failed', error: error.message }); throw error; }
-  if (process.platform === 'linux') {
+  if (process.platform === 'linux' && !software) {
     try {
       const page = await instance.newPage();
       const evidence = await linuxGpuEvidence(instance, page);

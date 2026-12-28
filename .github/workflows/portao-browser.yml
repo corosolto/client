@@ -512,6 +512,63 @@ jobs:
           path: /tmp/passe-browser
           if-no-files-found: ignore
 
+  # As réguas de navegador sem job próprio (tools/eval/ci-navegador.json), em rodízio. Régua nova entra lá.
+  portao-sem-dono:
+    needs: decide
+    if: needs.decide.outputs.rodar == 'true' && needs.decide.outputs.pronto != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        lote: [1, 2, 3, 4]
+    env:
+      BASE: http://localhost:8123
+      PLAYWRIGHT_BROWSERS_PATH: /opt/pw-browsers
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Packs Studio fixados (R2) no /packs/ do eval:serve
+        uses: ./.github/actions/studio-packs
+      - name: Setup Playwright Chromium
+        uses: ./.github/actions/setup-browser
+
+      - name: Sobe o eval:serve em background
+        run: |
+          test -n "${CHROME_BIN:-}" || { echo '::error::CHROME_BIN ausente depois do setup-browser'; exit 1; }
+          printf 'CHROME_BIN=%s\n' "$CHROME_BIN"
+          npm run eval:serve >/tmp/eval-serve.log 2>&1 &
+
+      - name: Espera o servidor responder
+        run: |
+          for _ in $(seq 1 60); do
+            if curl -fsS http://localhost:8123/ >/dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/eval-serve.log
+          exit 1
+
+      # Como no portao-armas: só o PR para o staging pula mutante que o diff não alcança.
+      - name: Quais réguas provam de novo que mordem
+        if: github.event_name == 'pull_request' && github.base_ref == 'staging'
+        run: |
+          lista="$RUNNER_TEMP/mutantes.json"
+          git fetch --quiet --no-tags --depth=2 origin "$GITHUB_SHA" \
+            && node tools/eval/mutantes-do-diff.mjs --base=HEAD^1 --saida="$lista" \
+            && echo "MUTANTES_DO_DIFF=$lista" >> "$GITHUB_ENV" \
+            || echo '::warning::sem a lista de mutantes do diff: todos rodam'
+
+      - name: Réguas de navegador sem job próprio
+        env:
+          LOBBY_RENDER: software
+        run: node tools/eval/lote-navegador.mjs --lote=${{ matrix.lote }}/4
+
   portao-core:
     needs: decide
     if: needs.decide.outputs.rodar == 'true' && needs.decide.outputs.pronto != 'false'
@@ -636,7 +693,7 @@ jobs:
   # matrix pulada não expande o nome (o check sai com a expressão crua da matrix), então
   # `Sertão — criacao` não serve de check obrigatório.
   portao:
-    needs: [decide, portao-fauna, portao-armas, portao-controles, portao-praca, portao-render, portao-core, portao-passe, sertao]
+    needs: [decide, portao-fauna, portao-armas, portao-controles, portao-praca, portao-render, portao-core, portao-passe, portao-sem-dono, sertao]
     if: ${{ needs.decide.outputs.rodar == 'true' && needs.decide.outputs.pronto != 'false' && !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
