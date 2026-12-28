@@ -1,0 +1,19 @@
+<section id="hub-play" class="hub-pane hub-play" role="tabpanel" aria-label="Jogar">
+  <div class="hub-net" role="group" aria-label="Tipo de partida">
+    <button id="hub-sp" type="button" aria-pressed="true">SINGLEPLAYER</button>
+    <button id="hub-mp" type="button" aria-pressed="false">MULTIPLAYER <small>BETA</small></button>
+  </div>
+  <div id="hub-character" class="hub-character" aria-label="Personagem escolhido"></div>
+  <button id="hub-change-character" class="hub-character-card" type="button">
+    <img id="hub-character-crest" src="/img/brasoes/e.png" width="38" height="38" alt="">
+    <img id="hub-character-portrait" class="pv-compact-portrait" width="38" height="38" alt="" hidden>
+    <span><small>SEU CORO · SEU PERSONAGEM</small><strong id="hub-character-name">ESCOLHA SEU PERSONAGEM</strong><small id="hub-character-equipment" class="pv-compact-equipment" hidden></small><span class="hub-character-change">TROCAR PERSONAGEM ▸</span></span>
+  </button>
+  <div id="hub-multiplayer-entry" class="hub-multiplayer-entry" hidden>
+    <div class="hub-mp-tabs" role="tablist" aria-label="Tipo de servidor">
+      <button id="hub-mp-public" type="button" role="tab" aria-selected="true">SERVIDORES PÚBLICOS</button>
+      <button id="hub-mp-private" type="button" role="tab" aria-selected="false">SERVIDOR PRIVADO</button>
+    </div>
+    <div id="hub-mp-host"></div>
+  </div>
+</section>

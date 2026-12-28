@@ -9,12 +9,17 @@ const QUEBRA_TEM_SENTIDO = /<(pre|textarea|script|style)\b/i;
 const semQuebras = (html: string) => html.split(/(<!--[\s\S]*?-->)/).map((parte, i) => (i % 2 ? parte : parte
   .replace(/^\s*\n\s*|\s*\n\s*$|(?<=>)\s*\n\s*|\s*\n\s*(?=<)/g, '').replace(/\s*\n\s*/g, ' '))).join('');
 
-export function tela(nome: string): string {
+export function tela(nome: string, trocas: [string, string][] = []): string {
   const html = arquivos[`../../public/jogo/telas/${nome}.html`];
   if (!html) throw new Error(`tela do jogo ausente: ${nome}`);
   const semComentario = html.replace(/<!--[\s\S]*?-->/g, '');
   const marca = semComentario.match(QUEBRA_TEM_SENTIDO)?.[1];
   if (marca) throw new Error(`public/jogo/telas/${nome}.html traz <${marca}>: a página junta as linhas das telas e estragaria o conteúdo dele`);
   if (/=\s*(?:"[^"<>]*\n[^"<>]*"|'[^'<>]*\n[^'<>]*')/.test(semComentario)) throw new Error(`public/jogo/telas/${nome}.html tem atributo com quebra de linha: ponha o valor numa linha só`);
-  return semQuebras(html).replace(/\/img\/brasoes\/([\w-]+)\.png/g, (_, letra) => `/${urlDoBrasao(letra)}`);
+  let pronta = semQuebras(html);
+  for (const [padrao, valor] of trocas) {
+    if (!pronta.includes(padrao)) throw new Error(`tela ${nome}: não achei ${padrao}`);
+    pronta = pronta.replace(padrao, () => valor);
+  }
+  return pronta.replace(/\/img\/brasoes\/([\w-]+)\.png/g, (_, letra) => `/${urlDoBrasao(letra)}`);
 }
