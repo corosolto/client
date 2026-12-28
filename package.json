@@ -803,7 +803,7 @@
     "eval:urban-catalog-coverage": "node tools/eval/urban-catalog-coverage-check.mjs --check && node tools/eval/urban-catalog-coverage-check.mjs --mutate",
     "eval:treta-equip-route": "node tools/eval/treta-equip-route-check.mjs && node tools/eval/treta-equip-route-check.mjs --mutations",
     "//eval:mapas-paginas": "ADR 0008: uma página por arena em /mapas/<id> com head, og:image da arena, botão que abre o jogo nela e entrada no sitemap. Precisa de npm run build antes.",
-    "eval:mapas-paginas": "node --experimental-strip-types tools/eval/mapas-paginas-check.mjs && for m in sem-pagina sem-jogar sem-sitemap; do ! node --experimental-strip-types tools/eval/mapas-paginas-check.mjs --mutante=$m >/dev/null 2>&1 || exit 1; done",
+    "eval:mapas-paginas": "node --experimental-strip-types tools/eval/mapas-paginas-check.mjs && node --experimental-strip-types tools/eval/mapas-paginas-check.mjs --mutantes",
     "//eval:cla-ssr": "ADR 0008: /clans/<id> sai do servidor com tag, nome, descrição, canonical e JSON-LD do clã, sem levar a sessão ao backend. Precisa de npm run build antes.",
     "eval:cla-ssr": "node tools/eval/cla-ssr-check.mjs && node tools/eval/cla-ssr-check.mjs --mutate",
     "//eval:rotas": "ADR 0008: cada tela do hub tem rota fixa; ida e volta da tabela, link antigo, 301 do borda.json, abas da comunidade e <base href>. Os mutantes provam que cada item morde.",

@@ -9,10 +9,20 @@
 
    Uso: npm run build && node --experimental-strip-types tools/eval/mapas-paginas-check.mjs [--mutante=sem-pagina|sem-jogar|sem-sitemap] */
 import { existsSync, readFileSync } from 'node:fs';
+import { registerHooks } from 'node:module';
+import { provaMutantes } from './lib/prova-mutantes.mjs';
+
+provaMutantes(import.meta.url, {
+  'sem-pagina': /^✗ MP1 /,
+  'sem-jogar': /^✗ MP2 /,
+  'sem-sitemap': /^✗ MP3 /,
+});
 
 const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
 const SITE = 'https://www.corosolto.com.br';
 // Lê o MAPAS de verdade (não uma regex sobre o texto): arena com formatação diferente não pode sumir da conta.
+// O jogo.ts importa módulo do site sem extensão, como o Astro aceita.
+registerHooks({ resolve: (alvo, ctx, segue) => segue(/\.generated$/.test(alvo) ? `${alvo}.ts` : alvo, ctx) });
 const { MAPAS } = await import('../../src/data/jogo.ts');
 const mapas = (MAPAS || []).map((m) => ({ id: m.id, nome: m.nome }));
 if (!mapas.length) { console.error('✗ nenhuma arena lida de MAPAS em src/data/jogo.ts: a régua não sabe medir'); process.exit(1); }
