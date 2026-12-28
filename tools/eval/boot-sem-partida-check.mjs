@@ -44,6 +44,7 @@ const MUTANTES = {
   'embutido-na-pagina': ['BP1', PAGINA, antes('<script type="importmap"', "<script type=\"module\" is:inline>import './js/game.js';</script>\n")],
   'embutido-no-componente': ['BP1', 'src/components/Community.astro', (t) => `${t}\n<script type="module" is:inline>import '/js/hud-partida.js';</script>\n`],
   'preload-na-pagina': ['BP1', PAGINA, antes('<script type="importmap"', '<link rel="modulepreload" href={`/js/game.js?v=${V}-${JS_REV}`} />\n')],
+  'preload-aspas-simples': ['BP1', PAGINA, antes('<script type="importmap"', "<link rel='modulepreload' href='/js/game.js' />\n")],
   'sem-pedido': ['BP2', INICIO, (t) => t.replace("import('./game.js')", 'null')],
   'pedido-em-comentario': ['BP2', INICIO, (t) => t.replace("import('./netgame.js')", "null /* import('./netgame.js') */")],
   'antes-da-splash': ['BP3', INICIO, antes(SPLASH, 'adiantaPartida();\n')],
@@ -91,11 +92,11 @@ function daPagina(fonte) {
   for (const arquivo of [PAGINA, ...componentes]) {
     const html = fonte(arquivo).replace(/<!--[\s\S]*?-->/g, '');
     for (const [tag] of html.matchAll(/<(?:script|link)\b[^>]*>/g)) {
-      const alvo = /\b(?:src|href)=(?:\{`|")([^`"]+)/.exec(tag)?.[1];
-      if (alvo && (tag.startsWith('<script') || /\brel="(?:modulepreload|preload|prefetch)"/.test(tag))) pedidos.push([endereco(alvo, '/'), arquivo]);
+      const alvo = /\b(?:src|href)=(?:\{`|"|')([^`"']+)/.exec(tag)?.[1];
+      if (alvo && (tag.startsWith('<script') || /\brel=["'](?:modulepreload|preload|prefetch)["']/.test(tag))) pedidos.push([endereco(alvo, '/'), arquivo]);
     }
     for (const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)) {
-      const tipo = /\btype="([^"]+)"/.exec(m[1])?.[1];
+      const tipo = /\btype=["']([^"']+)/.exec(m[1])?.[1];
       if (/\bsrc=|set:html=/.test(m[1]) || (tipo && tipo !== 'module')) continue;
       const { estaticos, soltos } = baixaSozinho(m[2], '/', tipo || !m[1].includes('is:inline') ? 'module' : 'script');
       for (const nome of [...estaticos, ...soltos]) pedidos.push([nome, `script embutido em ${arquivo}`]);
