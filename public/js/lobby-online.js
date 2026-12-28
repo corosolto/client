@@ -895,7 +895,7 @@ async function mpTentarReconectar(sala, no, team) {
   mpReconectando = true;
   const fim = await insistirNaReconexao({
     aviso: (tentativa) => mpEstado('conectando', `RECONNECTING · tentativa ${tentativa}…`),
-    desistiu: () => !document.getElementById('mp-panel') || document.getElementById('mp-panel').hidden,
+    desistiu: () => !document.getElementById('mp-panel') || document.getElementById('mp-panel').classList.contains('hidden'),
     naSala: () => !!mpSessao,
     entrando: () => mpConectando,
     entrar: () => { mpNoAtual = no; return mpEntrar(sala, team); },
