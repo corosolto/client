@@ -30,7 +30,7 @@ export const sombraDegrau = () => _sombraDegrau;
 
 // o mapa continua tunando o que é DELE (extensão da câmera, bias); o tamanho é deste orçamento
 export function aplicaSombraSol(sun, quality = qualidadeAtual()) {
-  if (!sun || !sun.shadow) return sun;
+  if (!sun || !sun.shadow || sun.userData.sombraFixa) return sun;   // a desenhada na carga não volta se for descartada
   const n = orcamentoSombra(quality);
   sun.shadow.mapSize.set(n, n);
   // trocar o tamanho exige descartar o mapa antigo, senão o three mantém a textura velha

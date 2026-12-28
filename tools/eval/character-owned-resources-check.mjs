@@ -64,7 +64,7 @@ const sourceUrl = (name, replacements = {}) => {
     assert.equal(source.split(before).length - 1, 1, 'mutação tem alvo único');
     source = source.replace(before, after);
   }
-  source = source.replace(/from\s+(['"])([^'"]+)\1/g, (_, quote, spec) => 'from ' + JSON.stringify(
+  source = source.replace(/(from\s+|import\()(['"])([^'"]+)\2/g, (_, antes, quote, spec) => antes + JSON.stringify(
     replacements[spec] || (spec.startsWith('.') ? new URL(spec, url).href : import.meta.resolve(spec))));
   return 'data:text/javascript;base64,' + Buffer.from(source).toString('base64');
 };

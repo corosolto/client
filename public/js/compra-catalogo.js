@@ -51,7 +51,7 @@ export const EQUIPAMENTO_COMPRA = Object.freeze([
   equip('colete', 650, 'COLETE', 'armadura', { icone: '/img/compra/colete.svg' }),
   equip('colete-capacete', 1000, 'COLETE + CAPACETE', 'armadura', { icone: '/img/compra/colete-capacete.svg' }),
   equip('capacete', 350, 'CAPACETE', 'armadura', { icone: '/img/compra/capacete.svg' }),
-  equip('flash', 200, 'FLASH', 'flash', { limite: 2, icone: '/img/compra/flash.svg' }),
+  equip('flash', 200, 'FLASH', 'flash', { limite: 2, icone: '/img/granadas/flash.webp' }),
 ]);
 
 const municao = (id, preco, rotulo, armaSlot) =>

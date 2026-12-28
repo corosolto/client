@@ -12,6 +12,17 @@ const loader = new GLTFLoader();
 const loadGLB = (url) => new Promise((res, rej) => loader.load(url, res, undefined, rej));
 const _base = new Map(); // id -> template scene
 
+/* `transmission` faz o three redesenhar toda a cena opaca num alvo extra, em todo quadro. A opacidade que o vidro já traz basta.
+   Invariante: tools/eval/vidro-sem-passe-check.mjs. */
+function vidroSemPasse(m) {
+  if (!(m?.transmission > 0)) return;
+  m.transmission = 0; m.transmissionMap = null; m.transparent = true; if (m.opacity > 0.75) m.opacity = 0.4;
+}
+function guarda(id, scene) {
+  scene.traverse((o) => { if (o.isMesh) [o.material].flat().forEach(vidroSemPasse); });
+  _base.set(id, scene);
+}
+
 // Fachadas elegíveis seguem a categoria do asset, não nomes internos do GLB.
 // Invariante: tools/eval/prop-graffiti-wall-check.mjs.
 const GRAFFITI_WALL_PROPS = new Set([
@@ -67,7 +78,7 @@ export const PROP_BATCH = _qp.get('batch') !== '0';
 export async function preloadMapProps(ids, { required = false } = {}) {
   const unique = [...new Set(ids)];
   await Promise.all(unique.filter((id) => !_base.has(id)).map(async (id) => {
-    try { const g = await loadGLB(assetUrl(`models/props/${id}.glb`)); _base.set(id, g.scene); }
+    try { const g = await loadGLB(assetUrl(`models/props/${id}.glb`)); guarda(id, g.scene); }
     catch (e) { console.warn('map prop load failed', id, e); }
   }));
   if (required && unique.some(id => !_base.has(id))) throw new Error('Não foi possível carregar os objetos do mapa. Tente novamente.');
@@ -79,7 +90,7 @@ export function hasProp(id) { return _base.has(id); }
    régua: sem isto, em node, toda cláusula de prop passa por vacuidade (BUG-72). */
 export function registerPropTemplate(id, scene) {
   if (!scene) { _base.delete(id); return; }
-  _base.set(id, scene);
+  guarda(id, scene);
 }
 
 // Clone a prop, normalized so its height == targetH (metres), feet at y (default 0),

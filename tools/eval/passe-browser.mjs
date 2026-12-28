@@ -35,7 +35,7 @@
          entra antes de abrir e não vê a celebração, os níveis nem as recompensas da A.
    Uso (servidor próprio; um navegador por vez):
      node tools/eval/serve.mjs 9431 &
-     BASE=http://127.0.0.1:9431 tools/eval/with-browser-lock.sh node tools/eval/passe-browser.mjs [--mutantes]
+     BASE=http://127.0.0.1:9431 tools/eval/with-browser-lock.sh node tools/eval/passe-browser.mjs [--mutantes [--lote=1/2]]
    Capturas em OUT (padrão tools/eval/out/passe). */
 import { execSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
@@ -95,6 +95,7 @@ const MUTANTES = {
   'missao-repete': ['PB17', '/js/passe.js', [['.filter((q) => q.done && !feitas.has(q.id))', '.filter((q) => q.done)']]],
   'partida-uma-vez': ['PB18', '/js/passe.js', [['Object.freeze([4000, 12000])', 'Object.freeze([4000])']]],
   'pos-partida-sem-bloco': ['PB18', '/js/tp/passe-festa.js', [['  document.addEventListener(PASSE_EVENTO, blocoResultado);\n', '\n']]],
+  'anuncio-no-convite': ['PB23', '/js/tp/lobby.js', [["busca.has('auto') || busca.has('sala')", "busca.has('auto')"]]],
   'festa-vaza-conta': ['PB19', '/js/tp/passe-festa.js', [["  document.addEventListener('cs-account-change', esquecerConta);\n", '\n']]],
 };
 function aplicarMutante(nome, texto) {
@@ -120,7 +121,7 @@ const CONTA = '00000000-0000-4000-8000-0000000000aa';
 const INJETA_PERSONAGEM = (t) => t.replace('export const CHARACTERS = [',
   "export const CHARACTERS = [\n  { id: 'capitao-caveira', team: 'E', name: 'Capitão Caveira', passe: { season: 'sessao-da-treta-s1', level: 1 },\n    blurb: 'Personagem do passe (régua).', pal: { skin: 0xe8b98a, shirt: 0x222222, pants: 0x222222, hair: 0x111111, boots: 0x111111 } },");
 
-async function abrir({ w = 1536, h = 1024, toque = false, conta = true, mock, mutante = '', personagem = null, anuncioVisto = false, recusaMedicao = false, atrasoMs = 0, flavio = false, posterQuebrado = '', auto = false, memoria = 15, atrasoPostMs = 0, seguraTreta = false }) {
+async function abrir({ w = 1536, h = 1024, toque = false, conta = true, mock, mutante = '', personagem = null, anuncioVisto = false, recusaMedicao = false, atrasoMs = 0, flavio = false, posterQuebrado = '', auto = false, sala = '', memoria = 15, atrasoPostMs = 0, seguraTreta = false }) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: toque, isMobile: toque, deviceScaleFactor: 1 });
   const page = await ctx.newPage();
   page.setDefaultTimeout(15000);
@@ -161,6 +162,8 @@ async function abrir({ w = 1536, h = 1024, toque = false, conta = true, mock, mu
   });
   /* seguraTreta: o GET /api/treta (bônus de cadastro, que abre o convite do visitante com nick salvo)
      sai de um fixo e só responde quando a régua solta, em vez de correr contra a rede até o backend. */
+  /* socialApi aborta em 12 s (account-entry.js): só este GET segurado perde o prazo; os outros pedidos mantêm o deles. */
+  if (seguraTreta) await page.addInitScript(() => { const busca = window.fetch.bind(window); window.fetch = (u, o) => busca(u, u === '/api/treta' && !o?.method ? { ...o, signal: undefined } : o); });
   let soltar;
   const solta = new Promise((ok) => { soltar = ok; }), entregas = [];
   if (seguraTreta) await page.route((u) => u.pathname === '/api/treta', (r) => {
@@ -192,7 +195,9 @@ async function abrir({ w = 1536, h = 1024, toque = false, conta = true, mock, mu
       await r.fulfill({ response: res, body: depois });
     });
   }
-  await page.goto(`${BASE}/?lang=pt${auto ? '&auto=E,gotinha' : ''}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
+  /* o nó real não entra na régua: a sala do convite responde 404 e o lobby continua na tela */
+  if (sala) await page.route((u) => u.hostname.endsWith('corosolto.com.br'), (r) => r.fulfill({ status: 404, contentType: 'application/json', body: '{}' }));
+  await page.goto(`${BASE}/?lang=pt${auto ? '&auto=E,gotinha' : ''}${sala ? `&sala=${sala}` : ''}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
   await page.waitForFunction(() => !document.getElementById('splash-enter')?.classList.contains('hidden'), null, { timeout: 90000 }).catch(() => {});
   await page.waitForTimeout(1200);
   await entrarNoLobby(page, flavio ? 'flavio' : !anuncioVisto);
@@ -446,6 +451,15 @@ async function medir(mutante = '') {
     }));
     add('PB11', gets > 0 && estado.aba && !estado.anuncio && !erros.length,
       `auto: ${gets} GET /api/passe, aba ${estado.aba ? 'visível' : 'oculta'}, anúncio ${estado.anuncio ? 'ABERTO' : 'suprimido'}${erros.length ? `, erros=${erros.join(' | ')}` : ''}`);
+    await ctx.close();
+  }
+  /* Convite de sala: o anúncio abria no lobby e continuava por cima da partida online. */
+  if (quer('PB23')) {
+    const mock = mockNoAr({ autenticado: false, xp: 0, claimed: [] });
+    const { page, ctx, gets } = await abrir({ mock, mutante, conta: false, sala: 'BR-REGUA' });
+    const estado = await page.evaluate(() => ({ lobby: !!document.querySelector('.tp-lobby-esq'), anuncio: !!document.getElementById('passe-anuncio')?.open }));
+    await foto(page, 'convite-de-sala', mutante);
+    add('PB23', gets > 0 && estado.lobby && !estado.anuncio, `convite de sala: anúncio ${estado.anuncio ? 'ABERTO por cima' : 'suprimido'} (${gets} GET /api/passe, lobby ${estado.lobby ? 'montado' : 'AUSENTE'})`);
     await ctx.close();
   }
   /* Sessão H: 1440×900, conta no nível 10 com 10 resgatáveis e sem memória: celebração, grade, prévia
@@ -707,15 +721,17 @@ let sair = 0;
      ERRO  o mutante não aplica no arquivo do disco (texto de origem ausente ou troca sem efeito) ou o
            módulo mutado nunca foi servido na medição: a régua não sabe o que mediu, reprova.
      MORDE a cláusula mirada ficou vermelha, OU a medição quebrou (exceção/timeout) DEPOIS de o módulo
-           mutado ter sido servido. Critério da quebra: `eval:passe:browser` roda a medição nominal antes
-           (&&) e ela só passa verde; com o mesmo roteiro, a única diferença é o módulo mutado, que
-           comprovadamente aplicou e foi servido — o comportamento quebrou a ponto de o fluxo não seguir,
+           mutado ter sido servido. Critério da quebra: a medição nominal roda sem mutante, antes (&&) ou em
+           job irmão que o `portao` também exige, e ela só passa verde; com o mesmo roteiro, a única
+           diferença é o módulo mutado, que comprovadamente aplicou e foi servido — o comportamento quebrou a ponto de o fluxo não seguir,
            e isso é exatamente o que a régua existe para pegar. Exceção sem o módulo servido é ERRO.
      CEGO  aplicou, foi servido, a medição terminou e a cláusula continuou verde: reprova. */
+const [lote, lotes] = (process.argv.find((a) => a.startsWith('--lote=')) || '--lote=1/1').slice('--lote='.length).split('/').map(Number);
+if (!(Number.isInteger(lote) && Number.isInteger(lotes) && lote >= 1 && lote <= lotes)) { console.error('uso: --lote=<i>/<n>, com 1 <= i <= n'); process.exit(2); }
 const pedidos = (process.argv.find((a) => a.startsWith('--mutantes=')) || '').split('=')[1]?.split(',').filter(Boolean) || [];
 if (process.argv.some((a) => a === '--mutantes' || a.startsWith('--mutantes='))) {
   for (const mut of pedidos) if (!MUTANTES[mut]) { console.error(`mutante desconhecido: ${mut}`); process.exit(2); }
-  for (const [mut, [alvo, caminho]] of Object.entries(MUTANTES).filter(([m]) => !pedidos.length || pedidos.includes(m))) {
+  for (const [mut, [alvo, caminho]] of Object.entries(MUTANTES).filter(([m], i) => (!pedidos.length || pedidos.includes(m)) && i % lotes === lote - 1)) {
     try { aplicarMutante(mut, readFileSync(`public${caminho}`, 'utf8')); }
     catch (e) { sair = 1; console.log(`ERRO   ${alvo} (${mut})  não aplica: ${e.message}`); continue; }
     servidos = 0;

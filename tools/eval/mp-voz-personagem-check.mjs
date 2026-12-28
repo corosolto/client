@@ -132,10 +132,11 @@ if (!roomJs) {
 /* ---- VOZ9: o cliente aplica a régua do single ao rádio remoto (55 m, aliado sempre, log) ---- */
 {
   const { makeNetcode } = await import('../../public/js/netgame.js');
+  const { RadioNaTela } = await import('../../public/js/radio-na-tela.js');
   const { THREE } = await import('./harness.mjs');
   const vozes = [];
   const radioLog = { children: [], appendChild(el) { this.children.push(el); }, get firstChild() { return this.children[0]; } };
-  const game = { player: { pos: new THREE.Vector3(0, 0, 0), team: 'E' }, el: { radioLog }, _voiceKey: () => 'M',
+  const game = { player: { pos: new THREE.Vector3(0, 0, 0), team: 'E' }, hud: { radio: new RadioNaTela(radioLog) }, _voiceKey: () => 'M',
     sfx: { characterVoice: (id, kind) => { vozes.push(`${id}:${kind}`); return true; } } };
   const net = { espectador: false, yourEnt: 1, meta: {}, startPing() {} };
   const nc = makeNetcode(game, net);

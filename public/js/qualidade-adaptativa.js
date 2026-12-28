@@ -2,16 +2,17 @@
 // O porquê, os limiares e o veto de jogabilidade estão em docs/QUALIDADE-ADAPTATIVA.md.
 
 // Do mais bonito ao mais leve. `dpr` multiplica o DPR base; o resto são passes que o
-// EffectComposer liga e desliga em runtime, sem reconstruir nada.
+// EffectComposer liga e desliga em runtime. Só `msaa` recria os alvos, na troca de degrau.
+// `dprToque` é o DPR direto do celular, que nasce no degrau 6 e só chega aos de cima se mantiver 60 quadros.
 export const DEGRAUS = Object.freeze([
-  { nome: 'cheio', dpr: 1, ssao: true, aa: true, sombra: 'alta', charmask: true, mato: 1, efeitos: 1 },
-  { nome: 'dpr-', dpr: 0.85, ssao: true, aa: true, sombra: 'alta', charmask: true, mato: 1, efeitos: 1 },
-  { nome: 'sem-ao', dpr: 0.85, ssao: false, aa: true, sombra: 'alta', charmask: true, mato: 0.8, efeitos: 0.9 },
-  { nome: 'dpr--', dpr: 0.7, ssao: false, aa: true, sombra: 'alta', charmask: true, mato: 0.7, efeitos: 0.8 },
-  { nome: 'sem-aa', dpr: 0.7, ssao: false, aa: false, sombra: 'alta', charmask: true, mato: 0.6, efeitos: 0.7 },
-  { nome: 'sombra-', dpr: 0.7, ssao: false, aa: false, sombra: 'baixa', charmask: true, mato: 0.45, efeitos: 0.55 },
-  { nome: 'minimo', dpr: 0.6, ssao: false, aa: false, sombra: 'baixa', charmask: false, mato: 0.3, efeitos: 0.35 },
-  { nome: 'sobrevivencia', dpr: 0.5, ssao: false, aa: false, sombra: 'baixa', charmask: false, mato: 0.2, efeitos: 0.2 },
+  { nome: 'cheio', dpr: 1, dprToque: 2, msaa: 4, ssao: true, aa: true, temporal: true, sombra: 'alta', charmask: true, mato: 1, efeitos: 1 },
+  { nome: 'sem-msaa', dpr: 1, dprToque: 1.7, msaa: 0, ssao: true, aa: true, temporal: true, sombra: 'alta', charmask: true, mato: 1, efeitos: 1 },
+  { nome: 'sem-ao', dpr: 0.85, dprToque: 1.4, msaa: 0, ssao: false, aa: true, temporal: true, sombra: 'alta', charmask: true, mato: 0.8, efeitos: 0.9 },
+  { nome: 'dpr--', dpr: 0.7, dprToque: 1.2, msaa: 0, ssao: false, aa: true, temporal: true, sombra: 'alta', charmask: true, mato: 0.7, efeitos: 0.8 },
+  { nome: 'sem-aa', dpr: 0.7, dprToque: 1, msaa: 0, ssao: false, aa: false, temporal: false, sombra: 'alta', charmask: true, mato: 0.6, efeitos: 0.7 },
+  { nome: 'sombra-', dpr: 0.7, dprToque: 0.8, msaa: 0, ssao: false, aa: false, temporal: false, sombra: 'baixa', charmask: true, mato: 0.45, efeitos: 0.55 },
+  { nome: 'minimo', dpr: 0.6, dprToque: 0.6, msaa: 0, ssao: false, aa: false, temporal: false, sombra: 'baixa', charmask: false, mato: 0.3, efeitos: 0.35 },
+  { nome: 'sobrevivencia', dpr: 0.5, dprToque: 0.5, msaa: 0, ssao: false, aa: false, temporal: false, sombra: 'baixa', charmask: false, mato: 0.2, efeitos: 0.2 },
 ]);
 
 /* No toque, 60 FPS sustentados valem mais que um pico de 120 Hz que aquece e degrada. */
@@ -31,9 +32,12 @@ export function perfilInicial({ pointerCoarse = false, software = false, degrauS
   return Number.isInteger(salvo) && salvo >= 0 && salvo < DEGRAUS.length ? salvo : PERFIL_MOBILE.degrauInicial;
 }
 
+// O aparelho nunca desenha mais pontos do que a tela dele tem.
+export const dprDoDegrau = (degrau, { toque = false, tela = 1, base = 1 } = {}) => (toque ? Math.min(DEGRAUS[degrau].dprToque, Math.max(1, tela)) : base * DEGRAUS[degrau].dpr);
+
 // Nenhum degrau pode mexer em JOGABILIDADE (arma no chão, alcance, inimigo legível, HUD):
 // quem perde quadro não pode perder também a informação de que precisa para jogar.
-export const CAMPOS_PERMITIDOS = Object.freeze(['nome', 'dpr', 'ssao', 'aa', 'sombra', 'charmask', 'mato', 'efeitos']);
+export const CAMPOS_PERMITIDOS = Object.freeze(['nome', 'dpr', 'dprToque', 'msaa', 'ssao', 'aa', 'temporal', 'sombra', 'charmask', 'mato', 'efeitos']);
 
 // Limiares da histerese: agrega por segundo, desce rápido, sobe devagar, e a faixa morta
 // entre as duas margens é o que impede o vaivém. Os porquês estão no documento.
@@ -44,6 +48,10 @@ export const MARGEM_DESCE = 1.15;
 export const MARGEM_SOBE = 0.75;
 export const CARENCIA_S = 4;
 export const VIAGENS_MAX = 2;
+// Com a cadência travada o quadro nunca é mais curto que o orçamento: folga é cumprir o ritmo. Quem diz se o degrau de
+// cima cabe é a tentativa, e a catraca encerra as tentativas.
+export const MARGEM_SOBE_TRAVADA = 1.04;
+export const SOBE_TRAVADA_S = 6;
 export class LimitadorCadencia {
   constructor() {
     this.fps = 0;
@@ -65,8 +73,10 @@ export class LimitadorCadencia {
 }
 
 export class EscadaAdaptativa {
-  constructor({ orcamentoMs = 1000 / 60, degrau = 0, teto = DEGRAUS.length - 1 } = {}) {
+  constructor({ orcamentoMs = 1000 / 60, degrau = 0, teto = DEGRAUS.length - 1, cadenciaFixa = false } = {}) {
     this.orcamentoMs = orcamentoMs;
+    this.margemSobe = cadenciaFixa ? MARGEM_SOBE_TRAVADA : MARGEM_SOBE;
+    this.sobeAposS = cadenciaFixa ? SOBE_TRAVADA_S : SOBE_APOS_S;
     this.degrau = Math.max(0, Math.min(teto, degrau | 0));
     this.teto = teto;
     this.tetoSessao = 0;            // degrau mais RASO a que a sessão ainda pode voltar
@@ -90,11 +100,11 @@ export class EscadaAdaptativa {
   _janela(mediaMs, segundos) {
     if (this._carencia > 0) { this._carencia -= segundos; return null; }
     const alto = mediaMs > this.orcamentoMs * MARGEM_DESCE;
-    const baixo = mediaMs < this.orcamentoMs * MARGEM_SOBE;
+    const baixo = mediaMs < this.orcamentoMs * this.margemSobe;
     this._sofrendo = alto ? this._sofrendo + segundos : 0;
     this._folgado = baixo ? this._folgado + segundos : 0;
     if (this._sofrendo >= DESCE_APOS_S && this.degrau < this.teto) return this._mover(+1);
-    if (this._folgado >= SOBE_APOS_S && this.degrau > this.tetoSessao) return this._mover(-1);
+    if (this._folgado >= this.sobeAposS && this.degrau > this.tetoSessao) return this._mover(-1);
     return null;
   }
 

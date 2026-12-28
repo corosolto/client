@@ -4,8 +4,9 @@
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { Game, THREE, renderer, initTextures, sfx, CHARACTERS, PCHAR } from './harness.mjs';
-import { WEAPON_IDS } from '../../public/js/weapons.js';
 import { probeSelectedWeapon } from './selected-weapon-probe.mjs';
+// Import estático seria ligado antes de o harness ensinar o node a achar o `three`.
+const { WEAPON_IDS } = await import('../../public/js/weapons.js');
 
 const mutation = process.argv.find((arg) => arg.startsWith('--mutante='))?.split('=')[1];
 const mutations = ['raiz-vazia', 'fallback-oculto', 'fallback-duplo', 'fora-do-quadro', 'malha-alheia', 'mobile-legado', 'cano-lateral'];
@@ -36,8 +37,6 @@ const def = CHARACTERS.find((character) => character.id === PCHAR);
 const textures = initTextures();
 const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
 GLTFLoader.prototype.load = () => {};
-// O harness não tem elementos de toque; só a ligação dos eventos fica stubada.
-Game.prototype._touchControls = () => {};
 for (const mobile of [true, false]) {
   const game = new Game({ renderer, textures, sfx, mobile,
     settings: { bots: 0, quality: 'low', difficulty: 'normal', sens: 1 },
@@ -104,7 +103,7 @@ for (const mobile of [true, false]) {
   game.vm.authored = { setWeapon(weapon) { this.weapon = weapon; authoredRoot.visible = true; return true; },
     entry: () => ({ mount: authoredRoot, weaponMeshes: authoredRoot.children }),
     muzzleVm: () => new THREE.Vector3(0.8, -0.3, -8),
-    fov: () => 62, utilityReady: () => false, dispose() {} };
+    active: () => true, fov: () => 62, utilityReady: () => false, dispose() {} };
   game._applyVmVisibility();
   check(game._vmVisibility.authored && authoredRoot.visible && probeSelectedWeapon({ game }).meshes > 0
     && !Object.values(game.vm.models).some((model) => model.visible),

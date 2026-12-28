@@ -155,6 +155,7 @@ One topic, one file. If you need the information, this is where you start.
 | native skills visible to every agent | `npm run skills:sync` | symlink `.agents/skills/` → `.claude/skills/`; `skills:check` in `check:fast` |
 | prune over-engineering from a diff; interview before coding | `.agents/skills/` (`ponytail-review`, `grill-me`, `handoff`, `to-spec`) | third-party, gitignored, pinned by hash — sources in `.agents/skills/THIRD-PARTY.md` |
 | the complete developer documentation | [`docs/docs/`](docs/docs/) | Docusaurus site; internal `.md` files (IDEAS, QUALITY, reports) live in the sibling repo `../progress` |
+| which layer a game module belongs to, and what it may import | [`docs/adr/0009-camadas-do-jogo.md`](docs/adr/0009-camadas-do-jogo.md) | the table is `tools/eval/camadas.json`, enforced by `npm run eval:camadas` |
 | why an architecture decision is the way it is | [`docs/adr/`](docs/adr/) | Short ADRs: context, decision, and consequences. Old session history remains outside the public tree |
 | backend security boundary | [`docs/seguranca.md`](docs/seguranca.md) | read before touching `/api/*` or `supabase/` |
 | **diagnose production, recover, and roll back** | [`docs/runbooks/operacao-autonoma.md`](docs/runbooks/operacao-autonoma.md) | `npm run ops:diag`: likely cause, evidence, impact, and next step; "technically green" ≠ "ready to release" |

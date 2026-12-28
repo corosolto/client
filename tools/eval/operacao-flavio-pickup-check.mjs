@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { Game as BaseGame, CHARACTERS, initTextures, renderer, sfx, seedRandom, pickMatchRoster, elencoDaEscolta, mkEl } from './harness.mjs';
+import { Game as BaseGame, CHARACTERS, initTextures, renderer, sfx, seedRandom, pickMatchRoster, elencoDaEscolta } from './harness.mjs';
 import { WEAPONS } from '../../public/js/data/weapons.js';
 
 const COLETA = 'return b.alive && !b._remote && !b._objectiveNpc && !this._entidadeEscolta(b);';
@@ -133,28 +133,23 @@ check('escolta não recolhe a arma caída antes do jogador', () => {
 check('jogador pega a arma caída de inimigo e de aliado (E e PEGAR)', () => {
   const fonte = gameSource.replace(/\s+/g, ' ');
   assert.ok(fonte.includes("if (e.code === 'KeyE') this._grabNearPickup();"), 'tecla E chama _grabNearPickup');
-  assert.ok(fonte.includes("on('.touch-pickup', () => { if (this._acceptInput()) this._grabNearPickup(); });"), 'PEGAR chama _grabNearPickup');
   // inimigo e aliado para os dois lados: E mata guarda (inimigo) / vê atacante cair (aliado), e vice-versa.
   for (const lado of ['E', 'B']) for (const quem of ['guarda', 'atacante']) for (const toque of [false, true]) comJogo(lado, (game) => {
     const { p, drop } = cena(game, quem);
     const rotulo = `${lado}/${quem === 'guarda' ? (lado === 'B' ? 'aliado' : 'inimigo') : (lado === 'E' ? 'aliado' : 'inimigo')}/${toque ? 'PEGAR' : 'E'}`;
     for (let f = 0; f < 30; f++) { game.time += 1 / 60; game._updatePickups(); }   // 0,5 s até chegar
     p.pos.set(drop.x + 0.4, p.pos.y, drop.z);
-    let lbl = null;
-    if (toque) {
-      lbl = mkEl('span');
-      game._touchPickBtn = mkEl('button'); game._touchPickBtn.querySelector = () => lbl;
-      game._touchPickBtn.classList.add('hidden');
-    }
+    let noBotao = null;
+    const espia = Object.create(game.hud.toque, { mostraPegar: { value: (arma) => { noBotao = arma; } } });
+    game.hud = Object.create(game.hud, { toque: { value: espia } });
     game._updatePickups();
     // ok() e não equal(): o diff de um drop com malha Three.js estoura a memória do node
     assert.ok(game.nearPickup?.pk === drop, `${rotulo}: arma caída vira o alvo do pegar (alvo: ${game.nearPickup?.pk?.weapon ?? 'nenhum'})`);
     if (toque) {
-      assert.ok(!game._touchPickBtn.classList.contains('hidden'), `${rotulo}: botão PEGAR aparece`);
-      assert.equal(lbl.textContent, WEAPONS[drop.weapon].short, `${rotulo}: botão nomeia a arma`);
+      assert.equal(noBotao, WEAPONS[drop.weapon].short, `${rotulo}: botão PEGAR aparece com o nome da arma`);
       assert.ok(game._acceptInput(), `${rotulo}: toque aceito em jogo`);
     }
-    game._grabNearPickup();
+    if (toque) game._comandosDoToque().pega(); else game._grabNearPickup();
     assert.equal(p.weapon, drop.weapon, `${rotulo}: arma na mão é a caída`);
     assert.ok(!game.drops.includes(drop), `${rotulo}: drop consumido`);
   });

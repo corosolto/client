@@ -50,12 +50,16 @@
          filtro de caminho próprio, e o smoke-cf no PR exige `site != 'false'` e as
          mesmas condições do job `preview` (fora de draft, branch deste repositório).
          Sem isso o smoke-cf espera 15 min por preview que o cf-preview não constrói.
+         A base também conta: o cf-preview-deploy só publica PR para staging ou main, e o
+         smoke-cf de PR empilhado (#1840, #1841) prendeu um runner por 16 min à toa.
+         E ele só começa depois do `smoke`: junto, dormia de 3 a 13 min num runner.
 
    Mutantes: tira-caminho (PG1), passo-novo (PG2), diff-aberto e quotepath-volta (PG3),
    portao-na-fila (PG5), sem-fetch/fetch-tarde/assert-sem-pack/fetch-ignorado/
    fetch-fora-gatilho, early-exit, errexit-desligado, heredoc, indent-escape e
    shell-sem-errexit (PG6), ready-sumiu, rascunho-aberto, pesado-no-rascunho e
-   leve-pulado (PG7), filtro-divergente, cf-sem-site e cf-de-fork (PG8). Aplicação
+   leve-pulado (PG7), filtro-divergente, cf-sem-site, cf-de-fork,
+   cf-empilhado e cf-junto-do-smoke (PG8). Aplicação
    ausente/ambígua sai78; mutante sobrevivente sai4.
    Uso: node tools/eval/portao-gatilho-check.mjs [--mutante=<nome>]
    ============================================================================ */
@@ -74,7 +78,7 @@ const MUTANTES = {
   'early-exit': 'PG6', 'errexit-desligado': 'PG6', 'heredoc': 'PG6',
   'indent-escape': 'PG6', 'shell-sem-errexit': 'PG6',
   'ready-sumiu': 'PG7', 'rascunho-aberto': 'PG7', 'pesado-no-rascunho': 'PG7', 'leve-pulado': 'PG7',
-  'filtro-divergente': 'PG8', 'cf-sem-site': 'PG8', 'cf-de-fork': 'PG8',
+  'filtro-divergente': 'PG8', 'cf-sem-site': 'PG8', 'cf-de-fork': 'PG8', 'cf-empilhado': 'PG8', 'cf-junto-do-smoke': 'PG8',
 };
 if (MUT && !MUTANTES[MUT]) { console.error(`mutante desconhecido: ${MUT}`); process.exit(2); }
 
@@ -295,7 +299,7 @@ for (const [alvo, g] of Object.entries(GATILHOS)) {
   if (alvo === 'portao') conferirBootstrapDecals(wf);
 
   /* ---- PG2: o que o workflow roda é conhecido ---- */
-  const npmRun = [...cmd.matchAll(/npm run\s+([\w:.-]+)/g)].map((m) => m[1]);
+  const npmRun = [...cmd.matchAll(/(?:npm run|mutantes-do-diff\.mjs --roda)\s+([\w:.-]+)/g)].map((m) => m[1]);
   for (const s of new Set(npmRun)) {
     if (!g.passos.includes(s)) falhas.push(`PG2 ${g.workflow} roda \`npm run ${s}\`, que não está em GATILHOS.${alvo}.passos (scripts/ci/gatilho.mjs) — o gatilho não sabe o que esse passo carrega`);
     if (!pkg.scripts[s]) falhas.push(`PG2 ${g.workflow} roda \`npm run ${s}\`, que não existe em package.json`);
@@ -402,9 +406,12 @@ for (const [alvo, g] of Object.entries(GATILHOS)) {
 {
   let cf = ler('.github/workflows/cf-preview.yml');
   let sw = ler('.github/workflows/smoke-web.yml');
+  const BASE_PUBLICADA = `contains(fromJSON('["staging","main"]'), github.event.pull_request.base.ref)`;
   if (MUT === 'filtro-divergente') cf = substituirUma(cf, /node scripts\/ci\/gatilho\.mjs site < "\$RUNNER_TEMP\/arquivos\.txt" > "\$RUNNER_TEMP\/veredito\.txt"/, `{ grep -zEq '^(src/|public/)' "$RUNNER_TEMP/arquivos.txt" && echo rodar=true || echo rodar=false; } > "$RUNNER_TEMP/veredito.txt"`, MUT);
   if (MUT === 'cf-sem-site') sw = substituirUma(sw, " && needs.decide.outputs.site != 'false'", '', MUT);
   if (MUT === 'cf-de-fork') sw = substituirUma(sw, ' && github.event.pull_request.head.repo.full_name == github.repository', '', MUT);
+  if (MUT === 'cf-empilhado') sw = substituirUma(sw, ` && ${BASE_PUBLICADA}`, '', MUT);
+  if (MUT === 'cf-junto-do-smoke') sw = substituirUma(sw, 'needs: [decide, smoke]', 'needs: decide', MUT);
   const cfJobs = jobsDe(comandos(cf));
   const swJobs = jobsDe(comandos(sw));
   const cfDecide = cfJobs.decide || '';
@@ -417,10 +424,11 @@ for (const [alvo, g] of Object.entries(GATILHOS)) {
   }
   const swDecide = swJobs.decide || '';
   if (!/^ {6}site: \$\{\{ steps\.site\.outputs\.site \}\}$/m.test(swDecide) || !/node scripts\/ci\/gatilho\.mjs site\b/.test(swDecide)) falhas.push('PG8 smoke-web.yml: o decide não exporta `site` de `scripts/ci/gatilho.mjs site`');
+  if (!/^ {4}needs: \[[^\]]*\bsmoke\b[^\]]*\]$/m.test(swJobs['smoke-cf'] || '')) falhas.push('PG8 smoke-web.yml: o smoke-cf não espera o `smoke` — volta a dormir num runner até o preview sair');
   const seCf = (/^ {4}if:([^\n]*)$/m.exec(swJobs['smoke-cf'] || '') || [])[1] || '';
   const ramoPr = seCf.split('||').find((r) => r.includes("github.event_name == 'pull_request'")) || '';
-  for (const c of ["needs.decide.outputs.site != 'false'", "needs.decide.outputs.pronto != 'false'", 'github.event.pull_request.head.repo.full_name == github.repository']) {
-    if (!ramoPr.includes(c)) falhas.push(`PG8 smoke-web.yml: o smoke-cf no PR não exige \`${c}\` — espera preview que o cf-preview não constrói`);
+  for (const c of ["needs.decide.outputs.site != 'false'", "needs.decide.outputs.pronto != 'false'", 'github.event.pull_request.head.repo.full_name == github.repository', BASE_PUBLICADA]) {
+    if (!ramoPr.includes(c)) falhas.push(`PG8 smoke-web.yml: o smoke-cf no PR não exige \`${c}\` — espera preview que ninguém publica`);
   }
   const casosSite = [[[], true], [['src/pages/index.astro'], true], [['CHANGELOG.md'], true], [['.github/workflows/smoke-web.yml', 'scripts/ci/gatilho.mjs'], false], [['tests/smoke/web-smoke.spec.js'], false]];
   for (const [lista, esperado] of casosSite) if (decidirSite(lista).rodar !== esperado) falhas.push(`PG8 site ${JSON.stringify(lista)}: esperado rodar=${esperado}`);

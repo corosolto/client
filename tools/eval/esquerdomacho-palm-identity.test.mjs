@@ -44,7 +44,7 @@ GLTFLoader.prototype.parseAsync = async function (...args) {
 };
 const { CHARACTER_PALM_FITS } = await import(pathToFileURL(path.join(root, 'public/js/data/character-palm-fits.js')));
 // Synthetic landmarks exercise identity only; they are not an anatomical fit.
-CHARACTER_PALM_FITS.esquerdomacho = { modelSha256: '5a615784b38b71cd3b2557f8baa7440ad7b972ad6d8dc1f3dddd75a4cee9afe2', mesh: 'char1', right: {vertices:[0,1,2], barycentric:[1,0,0]}, left: {vertices:[0,1,2], barycentric:[1,0,0]}, offset:[0,0,0], previewOffset:[0,0,0], gunOffset:[0,0,0], previewCarry:[0,0], previewSupportProbe:[0,-1,0], previewTurn:0 };
+CHARACTER_PALM_FITS.esquerdomacho = { modelSha256: '07697bcbc33db9cf31fcbfe25543014c2f64cfb5bb26345213220a1b28c0c695', mesh: 'char1', right: {vertices:[0,1,2], barycentric:[1,0,0]}, left: {vertices:[0,1,2], barycentric:[1,0,0]}, offset:[0,0,0], previewOffset:[0,0,0], gunOffset:[0,0,0], previewCarry:[0,0], previewSupportProbe:[0,-1,0], previewTurn:0 };
 const G = await import(pathToFileURL(path.join(root, 'public/js/glbchars.js')));
 if (noCrypto) Object.defineProperty(globalThis, 'crypto', { configurable: true, value: undefined });
 await G.preloadCharacterAssets(['esquerdomacho'], { weapons: ['ak'] });

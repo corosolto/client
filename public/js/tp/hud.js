@@ -2,7 +2,7 @@
 import { tr, frase } from '../i18n.js';
 import { retratoFontes } from '../data/retratos.js';
 
-const DICAS_S = 15;
+const DICA_MIRA_S = 15;
 const PING_MS = 4000;
 const RETRATOS = 5;
 const ID_SEGURO = /^[\w-]+$/;
@@ -67,9 +67,7 @@ const livre = (t) => !(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' |
 
 let jogo = null;
 let inicioAoVivo = null;
-let altSegurado = false;
 let ping = null;
-let tutorial = null;
 const mudos = new Set();
 
 export function ligar() {
@@ -83,9 +81,6 @@ export function ligar() {
   montarChat();
   observarToque();
   addEventListener('keydown', (e) => { if (e.code === 'KeyF' && !e.repeat && livre(e.target)) marcarPing(); });
-  addEventListener('keydown', (e) => { if (e.key === 'Alt') altSegurado = true; });
-  addEventListener('keyup', (e) => { if (e.key === 'Alt') altSegurado = false; });
-  addEventListener('blur', () => { altSegurado = false; });
   addEventListener('mousedown', (e) => { if (e.button === 1 && livre(e.target)) { e.preventDefault(); marcarPing(); } });
   setInterval(tique, 250);
 }
@@ -132,32 +127,6 @@ function montarHud(hud) {
   }
   const acoes = $('hud-actions');
   if (acoes) acoes.prepend(el('span', 'tp-hud-cam'));
-  /* Teclas lidas do game.js (_input) e do ping deste módulo. */
-  const dicas = el('div', 'tp-hud-dicas');
-  dicas.title = tr('Guia inicial: três ações, comandos completos com ALT');
-  const dica = (teclas, txt, passo = null) => {
-    const s = el('span');
-    if (passo != null) s.dataset.tutorial = String(passo);
-    s.append(el('kbd', null, teclas));
-    s.append(document.createTextNode(` ${tr(txt)}`));
-    dicas.append(s);
-    return s;
-  };
-  dica('WASD', 'Mover', 0);
-  dica('MOUSE 1', 'Atirar', 1);
-  dica('R', 'Recarregar', 2);
-  dica('E', 'pegar');
-  dica('B', 'comprar');
-  dica(',/.', 'munição');
-
-  dica('N', 'câmera');
-  dica('F', 'ping');
-  dica('Z/X/V', 'rádio');
-  dica('Y/U', 'chat').dataset.chat = '';
-  dica('M', 'time');
-  dica('TAB', 'placar');
-  dica('ALT', 'órbita');
-  hud.append(dicas);
 }
 
 const CAMERA = { first: '1ª PESSOA', third: '3ª PESSOA', shoulder: 'OMBRO' };
@@ -175,43 +144,11 @@ function atualizarAbates() {
   if (rotulo && rotulo.textContent !== txt) rotulo.textContent = txt;
 }
 
-/* A barra é a primeira a sair: se encostar num painel, some antes de qualquer painel encolher. */
-const cruza = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-function barraApertada(dicas) {
-  const r = dicas.getBoundingClientRect();
-  if (!r.width) return false;
-  return ['hud-bottom-left', 'hud-bottom-right', 'weapon-hud', 'pickup-hint'].some((id) => {
-    const e = $(id);
-    return e && e.offsetParent && cruza(r, e.getBoundingClientRect());
-  });
-}
-
-function atualizarTutorial(g, barra) {
-  if (!barra || g.state !== 'live') return false;
-  const p = g.player;
-  if (!tutorial) tutorial = {
-    x: p.pos.x, z: p.pos.z, passo: 0,
-    tiro: p.nextShotAt || 0, recarga: p.reloadUntil || 0,
-  };
-  if (tutorial.passo === 0 && Math.hypot(p.pos.x - tutorial.x, p.pos.z - tutorial.z) >= 1) tutorial.passo = 1;
-  if (tutorial.passo === 1 && (p.nextShotAt || 0) > tutorial.tiro) {
-    tutorial.passo = 2;
-    tutorial.recarga = p.reloadUntil || 0;
-  }
-  if (tutorial.passo === 2 && (p.reloadUntil || 0) > tutorial.recarga) tutorial.passo = 3;
-  for (const item of barra.children) {
-    const passo = item.dataset.tutorial;
-    item.hidden = !altSegurado && (passo == null || Number(passo) !== tutorial.passo);
-  }
-  return tutorial.passo >= 3;
-}
-
 function tique() {
   const g = window.__game;
   if (g !== jogo) {
     jogo = g;
     inicioAoVivo = null;
-    tutorial = null;
     mudos.clear();
     apagarPing();
     for (const f of document.querySelectorAll('.tp-hud-retratos')) f.replaceChildren();
@@ -219,16 +156,11 @@ function tique() {
   if (!g || !g.combatants) return;
   if (inicioAoVivo == null && g.state === 'live') inicioAoVivo = g.time;
   atualizarRetratos(g);
-  const barra = document.querySelector('.tp-hud-dicas');
-  const completo = atualizarTutorial(g, barra);
-  const expirou = inicioAoVivo != null && g.time - inicioAoVivo > DICAS_S;
-  const sumiu = !altSegurado && (completo || expirou);
-  for (const d of document.querySelectorAll('.tp-hud-dicas,.tp-toque-mira-dica')) d.toggleAttribute('data-sumiu', sumiu);
-  if (barra && !sumiu) barra.toggleAttribute('data-aperto', barraApertada(barra));
+  const sumiu = inicioAoVivo != null && g.time - inicioAoVivo > DICA_MIRA_S;
+  document.querySelector('.tp-toque-mira-dica')?.toggleAttribute('data-sumiu', sumiu);
+  $('hud-top')?.toggleAttribute('data-tp-quieto', sumiu);
   atualizarCamera(g);
   atualizarAbates();
-  const chat = document.querySelector('.tp-hud-dicas [data-chat]');
-  if (chat) chat.hidden = !altSegurado || !!$('hud-atalho-chat')?.hidden;
   const arma = g.player?.weapon;
   const slot = arma === 'knife' ? 'knife' : arma && arma === g.player.primary ? 'primary' : arma ? 'secondary' : '';
   for (const b of document.querySelectorAll('#touch-ui .touch-wep')) b.toggleAttribute('data-tp-ativa', b.dataset.wep === slot);
@@ -467,12 +399,15 @@ function observarToque() {
   new MutationObserver(decorar).observe(document.body, { childList: true });
   decorar();
 }
+const desenho = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const DESENHO = {
+  atira: desenho('<path d="M9 21V9c0-3 1.500-5 3-7 1.500 2 3 4 3 7v12zM9 17h6"/>'),
+  pula: desenho('<path d="M6 12l6-6 6 6M6 19l6-6 6 6"/>'),
+  camera: desenho('<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/>'),
+  ping: desenho('<path d="M12 21c4-5 6-8 6-11a6 6 0 0 0-12 0c0 3 2 6 6 11z"/><circle cx="12" cy="10" r="2"/>'),
+};
 function montarToque(raiz) {
   raiz.dataset.tp = '1';
-  const rotular = (sel, txt) => { const b = raiz.querySelector(sel); if (b) b.prepend(el('span', 'tp-toque-rotulo', txt)); };
-  rotular('.touch-ads', tr('MIRA'));
-  rotular('.touch-reload', 'R');
-  rotular('.touch-crouch', tr('AGACHA'));
   const botao = (cls, txt, rotulo, inicio, fim) => {
     const b = el('button', `tp-toque ${cls}`, txt);
     b.type = 'button';
@@ -494,14 +429,13 @@ function montarToque(raiz) {
   const atira = raiz.querySelector('.touch-fire');
   if (atira) {
     atira.classList.add('tp-toque', 'tp-toque-atira');
-    atira.textContent = tr('ATIRA');
+    atira.innerHTML = DESENHO.atira;
     atira.setAttribute('aria-label', tr('Atirar'));
   }
-  botao('tp-toque-pula', tr('PULA'), tr('Pular'), (g) => { g.keys.Space = true; }, (g) => { g.keys.Space = false; });
+  botao('tp-toque-pula', '', tr('Pular'), (g) => { g.keys.Space = true; }, (g) => { g.keys.Space = false; });
   botao('tp-toque-camera', '', tr('Alternar câmera'), (g) => g._toggleCamView());
-  raiz.querySelector('.tp-toque-camera').innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg>';
-  botao('tp-toque-ping', 'PING', 'Ping', () => marcarPing());
+  botao('tp-toque-ping', '', 'Ping', () => marcarPing());
   botao('tp-toque-placar', '', tr('Placar'), (g) => g._showScoreboard?.(!!g.el?.scoreboard?.classList.contains('hidden')));
-  raiz.querySelector('.tp-toque-placar').innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
+  for (const nome of ['pula', 'camera', 'ping']) raiz.querySelector(`.tp-toque-${nome}`).innerHTML = DESENHO[nome];
   raiz.append(el('span', 'tp-toque-mira-dica', tr('ARRASTE AQUI PRA MIRAR')));
 }

@@ -8,13 +8,13 @@
     "headwearAbsentFromBodySheets": "pass",
     "bodySilhouetteVisible": "pass"
   },
-  "evidenceManifestSha256": "f8e0225ffd628d841a512aca28caeeefbf413df55ae131665edb768365e0e7f0",
+  "evidenceManifestSha256": "575629d25378522ff0c13a0cb14ab7de755f7ba89509fbb09a6120da3ec7d536",
   "sourceHashes": {
     "urbanCatalog": "47baca9a13940c67e51826031ff87742bd49f763aa62ee14985ff48193118743",
     "mintBatch": "061c6af4061e62540d7ec2ab072d609dea2fe24e9f9facc5696607390750b8eb",
-    "bodyCensus": "c8751a6a138f1e864e51957de464594719daa7be9507654be3a606732493f10c",
+    "bodyCensus": "3dc651f3b2bbb795a7bdca89489572ba7a8606a227a4eef3ec4c7d041eaa374c",
     "rigidFactory": "a6d654d010bae8c629180a3e0d0c9b78eba0fc4abed4435f6be9f78d339938a5",
-    "apparelFactory": "d98e66ae663cab9c8081d7fd3bf6261165b50523a3ba2c1561c54a39c2c38927",
+    "apparelFactory": "977b821a945c7207de44285b060c4fc1276d52c3a4f681b8bb092fe95a036df2",
     "eyewearManifest": "9d28f8f7e84e0b9bacc1dffabb71b5adc213601853e7ec5167cf39a223fecc32",
     "eyewearRuntime": "69bb2b162cea02cce46fee1ba252764dc7028667e0232a3d445bed2f39459c4d",
     "faceLandmarks": "cf178868a1cc58449d710a4d7c2557be3eef15efd38440178ae674a08a0bee43",
@@ -35,5 +35,5 @@
     "families-34.png mantém headwear somente como estudo isolado de forma e declara que não demonstra compatibilidade corporal; os 30 jobs seguros de headwear estão adiados.",
     "Os 13 pedidos protegidos continuam sem arte, montagem ou envio ao Mint."
   ],
-  "reviewer": "Main applying direct user feedback"
+  "reviewer": "Main applying direct user feedback; Claude Code rechecked bodies-01 to bodies-03 on 2026-12-26 after the normals were smoothed; Claude Code rechecked bodies-02 and bodies-03 on 2026-12-26 after six bodies were repainted; rechecked again on 2026-12-27 on their final meshes; after the mandrake arm weights changed the same day, the sheets came out byte-identical"
 }

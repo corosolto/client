@@ -64,7 +64,7 @@
    6,6-9,4:1, bem fora da faixa de dúvida, então a diferença de modelo não decide nada —
    mas ela está escrita para o dia em que decidir.
 
-   As constantes de fundo e o `2e` do chip são CÓPIA de `style.css` e `game.js`. F3 checa
+   As constantes de fundo e o `2e` do chip são CÓPIA de `style.css` e `lista-abates.js`. F3 checa
    que os literais continuam lá antes de medir: se o killfeed for retingido, a cláusula
    para e diz que está medindo contra um fundo que não existe mais, em vez de devolver um
    verde calmo sobre um fundo imaginário.
@@ -77,7 +77,7 @@
    vermelho, então o que ela procura é a FORMA do espelho — letra de facção indexando cor.
 
    ── A LISTA `CONHECIDAS` ────────────────────────────────────────────────────────
-   Nem toda tabela indexada por facção é cor de time. `GLOVE` (fparms.js, game.js) tinge a
+   Nem toda tabela indexada por facção é cor de time. `GLOVE` (game.js) tinge a
    luva e usa hues de propósito diferentes dos do time ("roxo Tribos" contra o azul). Elas
    ficam declaradas aqui, com motivo, em vez de a régua fingir que não as vê. Entrar nesta
    lista é decisão de quem escreve, e é o pedágio certo: obriga a dizer em voz alta que
@@ -155,7 +155,7 @@ const sobre = (fg, a, bg) => fg.map((c, i) => c * a + bg[i] * (1 - a));
 const lum = (c) => { const s = c.map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * s[0] + 0.7152 * s[1] + 0.0722 * s[2]; };
 const contraste = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
 
-/* ── O FUNDO DO CHIP: cópia de style.css/game.js, com guarda ──────────────────────
+/* ── O FUNDO DO CHIP: cópia de style.css/lista-abates.js, com guarda ──────────────────────
    Cada constante traz o literal que a sustenta. Se o literal sumir do arquivo, F3 para:
    medir contra um fundo que o jogo não pinta mais é pior que não medir. */
 const BG_900 = [9, 7, 4];                       // --bg-900-rgb
@@ -165,7 +165,7 @@ const FUNDOS = [
   { nome: '.me-atk', cor: sobre([9, 38, 42], 0.92, BG_900), guarda: ['style.css', 'rgba(9,38,42,.92)'] },
   { nome: '.me-vic', cor: sobre([44, 10, 10], 0.92, BG_900), guarda: ['style.css', 'rgba(44,10,10,.92)'] },
 ];
-const GUARDAS = [...FUNDOS.map((f) => f.guarda), ['style.css', '--bg-900-rgb:9,7,4'], ['js/game.js', '2e;color:']];
+const GUARDAS = [...FUNDOS.map((f) => f.guarda), ['style.css', '--bg-900-rgb:9,7,4'], ['js/lista-abates.js', '2e;color:']];
 const AA_TEXTO = 4.5;    // WCAG 1.4.3
 const MARGEM = 5.5;      // abaixo disto, o modelo estático (~0,7 alto) pode estar mentindo
 
@@ -198,7 +198,7 @@ const CONHECIDAS = [
    onde B é "Blue" de tinta de muro e não Time B). */
 function espelhos(nomeArquivo, src) {
   const achados = [];
-  /* `arquivo` ausente = conhecida em qualquer módulo (GLOVE mora em dois). `arquivo`
+  /* `arquivo` ausente = conhecida em qualquer módulo (caso da GLOVE). `arquivo`
      presente = conhecida SÓ ali; o mesmo nome noutro lugar volta a acender. */
   const daqui = (c) => !c.arquivo || c.arquivo === nomeArquivo;
   const conhecida = (trecho) => CONHECIDAS.find((c) => daqui(c) && trecho.includes(c.nome));
