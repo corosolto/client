@@ -63,10 +63,10 @@ eval:lotes-do-diff
 eval:camadas
 eval:game-puro
 eval:boot-sem-partida
-eval:momentos-da-tela
 eval:partida-contra:prova
 eval:hud-partida
 eval:eventos-partida
+eval:momentos-da-tela
 eval:economia-dedicada
 eval:mundo-pronto
 eval:i18n-pagina
