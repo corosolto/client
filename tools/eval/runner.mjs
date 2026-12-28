@@ -27,6 +27,7 @@
      node tools/eval/runner.mjs syntax arch:check docs:check
      node tools/eval/runner.mjs --suite=fast
      node tools/eval/runner.mjs --suite=core --jobs=2
+     node tools/eval/runner.mjs --jobs=6 --independentes a b c   (quem chama garante que os passos não se atrapalham)
      node tools/eval/runner.mjs --suite=core --json-out=/tmp/core.json
      node tools/eval/runner.mjs --suite=fast --shard=1/4
      node tools/eval/runner.mjs --suite=fast --shard=off  (ignora o manifesto)
@@ -50,6 +51,7 @@ import { encerrarArvores } from './lib/encerrar-arvores.mjs';
 const passos = [];
 const suites = [];
 let jobs = 1;
+let independentes = false;
 let shard = null;
 let prazo = null;
 let soPlano = false;
@@ -64,9 +66,10 @@ try {
     } else if (arg === '--suite') throw new Error('use --suite=<nome>');
     else if (arg.startsWith('--jobs=')) {
       const valor = arg.slice('--jobs='.length);
-      if (valor !== '1' && valor !== '2') throw new Error('--jobs deve ser 1 ou 2');
+      if (!/^[1-8]$/.test(valor)) throw new Error('--jobs deve ser de 1 a 8');
       jobs = Number(valor);
-    } else if (arg === '--jobs') throw new Error('use --jobs=1 ou --jobs=2');
+    } else if (arg === '--jobs') throw new Error('use --jobs=<n>');
+    else if (arg === '--independentes') independentes = true;
     else if (arg.startsWith('--shard=')) {
       const valor = arg.slice('--shard='.length);
       if (valor === 'off') { shard = null; continue; }
@@ -92,7 +95,8 @@ try {
     else if (arg === '--plano') soPlano = true;
     else if (!arg.startsWith('--')) passos.push(arg);
   }
-  if (jobs === 2) {
+  if (jobs > 2 && !independentes) throw new Error('--jobs acima de 2 exige --independentes');
+  if (jobs === 2 && !independentes) {
     const core = new Set([...SUITES.core, ...Object.keys(HOOK)]);
     const foraDoCore = [...new Set(passos.filter((p) => !core.has(p)))];
     if (foraDoCore.length) {
@@ -104,7 +108,7 @@ try {
   process.exit(2);
 }
 if (!passos.length) {
-  console.error('uso: node tools/eval/runner.mjs [--suite=<nome>] [--jobs=1|2] [--shard=i/n|off] [--durations=<caminho>] [--json-out=<caminho>] [--prazo=<segundos>] [--plano] [<script npm> …]');
+  console.error('uso: node tools/eval/runner.mjs [--suite=<nome>] [--jobs=<n> [--independentes]] [--shard=i/n|off] [--durations=<caminho>] [--json-out=<caminho>] [--prazo=<segundos>] [--plano] [<script npm> …]');
   process.exit(2);
 }
 if (soPlano) {
@@ -248,7 +252,7 @@ async function executarParalelo() {
   clearTimeout(relogio);
 }
 
-if (jobs === 2 || prazo) {
+if (jobs > 1 || prazo) {
   await executarParalelo();
 } else {
   for (const [indice, p] of passos.entries()) {

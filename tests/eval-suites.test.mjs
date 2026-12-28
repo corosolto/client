@@ -256,6 +256,16 @@ require('node:fs').writeFileSync(process.env.FAKE_NPM_MARCA, 'executou');
   }
 });
 
+test('runner acima de dois por vez só com --independentes', () => {
+  const plano = (...args) => spawnSync(process.execPath, ['tools/eval/runner.mjs', '--plano', ...args, 'syntax', 'eval:mapid'], { encoding: 'utf8' });
+  const sem = plano('--jobs=4'), com = plano('--jobs=4', '--independentes'), demais = plano('--jobs=9', '--independentes');
+  assert.equal(sem.status, 2);
+  assert.match(sem.stderr, /exige --independentes/);
+  assert.equal(com.status, 0, com.stderr);
+  assert.equal(com.stdout.trim(), 'syntax\neval:mapid');
+  assert.equal(demais.status, 2);
+});
+
 test('passo que o CI não consegue rodar tem gatilho no hook', () => {
   const { gpu, local } = lerExcecoes();
   for (const passo of Object.keys({ ...gpu, ...local })) assert.ok(SO_LOCAL[passo], `${passo} não roda em lugar nenhum`);
