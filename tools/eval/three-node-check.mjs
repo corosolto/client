@@ -95,8 +95,10 @@ assert.deepEqual(await measure(mutated, true), ['node_modules/three/package.json
 
 const runner = readFileSync(new URL('./runner.mjs', import.meta.url), 'utf8');
 function primeiroPasso(codigo) {
-  const dir = realpathSync(mkdtempSync(path.join(tmpdir(), 'cs-three-runner-')));
+  const acima = realpathSync(mkdtempSync(path.join(tmpdir(), 'cs-three-runner-'))), dir = path.join(acima, 'repo');
   try {
+    // Pasta vazia mais perto: o Node para aqui e nunca chega a um `three` acima da temporária.
+    mkdirSync(path.join(acima, 'node_modules/three'), { recursive: true });
     mkdirSync(path.join(dir, 'tools/eval'), { recursive: true });
     mkdirSync(path.join(dir, 'public'));
     cpSync(path.join(root, 'public/vendor'), path.join(dir, 'public/vendor'), { recursive: true });
@@ -105,13 +107,13 @@ function primeiroPasso(codigo) {
     writeFileSync(path.join(dir, 'estatico.mjs'), "import './tools/eval/three-node.mjs';\nimport { Mesh } from 'three';\nif (!Mesh) process.exit(1);\n");
     writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ scripts: { estatico: 'node estatico.mjs' } }));
     const { status, stdout } = spawnSync(process.execPath, ['tools/eval/runner.mjs', 'estatico'], { cwd: dir, encoding: 'utf8', timeout: 30000 });
-    return { status, semThree: /ERR_MODULE_NOT_FOUND/.test(stdout) && /'three'/.test(stdout) };
-  } finally { rmSync(dir, { recursive: true, force: true }); }
+    return { status, semThree: /ERR_MODULE_NOT_FOUND/.test(stdout) && stdout.includes(path.join(acima, 'node_modules/three')) };
+  } finally { rmSync(acima, { recursive: true, force: true }); }
 }
 assert.deepEqual(primeiroPasso(runner), { status: 0, semThree: false }, 'passo com three estático não roda primeiro pelo runner');
 const chamaPonte = "spawnSync(process.execPath, [PONTE_THREE], { encoding: 'utf8' })";
 assert.equal(runner.split(chamaPonte).length, 2, 'mutação do runner sem âncora única');
-assert.deepEqual(primeiroPasso(runner.replace(chamaPonte, '{ status: 0 }')), { status: 78, semThree: true }, 'runner sem a ponte não foi detectado');
+assert.deepEqual(primeiroPasso(runner.replace(chamaPonte, '{ status: 0 }')), { status: 1, semThree: true }, 'runner sem a ponte não foi detectado');
 console.log(JSON.stringify({ gate: 'three-node', sourceSHA: hash(source), concurrentChildren: 2,
   nominal: ['sem-pacote', 'pacote-instalado'], legacyConsumer: true, runnerPrimeiroPasso: true, mutanteSemPonte: 'ERR_MODULE_NOT_FOUND',
   mutatedSourceSHA: hash(mutated), mutationDetected: 'package.json-alterado' }));
