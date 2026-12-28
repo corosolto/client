@@ -32,6 +32,7 @@
      node tools/eval/runner.mjs --suite=fast --shard=off  (ignora o manifesto)
      node tools/eval/runner.mjs --npm syntax audio:check      (padrão: são scripts npm)
      MUTANTES_DO_DIFF=<json> node tools/eval/runner.mjs …     (só os mutantes que mutantes-do-diff.mjs listou)
+     LOTES_DO_DIFF=<json> node tools/eval/runner.mjs …        (sem os passos que lotes-do-diff.mjs pôs fora do diff)
    ============================================================================ */
 import './lib/node-minimo.mjs';
 import { spawn, spawnSync } from 'node:child_process';
@@ -40,7 +41,8 @@ import { delimiter, dirname, resolve as resolver } from 'node:path';
 import { SUITES, passosDaSuite } from './suites.mjs';
 import { SAIDA_SKIP, causaNaoMedivel } from './sonda-filho.mjs';
 import { carregarDuracoes, selecionarShard } from './lib/duration-shards.mjs';
-import { lerLista, semMutantes } from './mutantes-do-diff.mjs';
+import { comandoCurto, lerLista } from './mutantes-do-diff.mjs';
+import { lerFora } from './fora-do-diff.mjs';
 
 const passos = [];
 const suites = [];
@@ -107,6 +109,24 @@ if (shard) {
   }
 }
 
+const doDiff = lerFora(process.env.LOTES_DO_DIFF);
+delete process.env.LOTES_DO_DIFF;
+const foraDoDiff = passos.filter((p) => doDiff.has(p));
+if (foraDoDiff.length) {
+  passos.splice(0, passos.length, ...passos.filter((p) => !doDiff.has(p)));
+  console.log(`  fora do diff, não rodam: ${foraDoDiff.join(', ')} (tools/eval/lotes-do-diff.mjs)`);
+}
+
+/* O Node liga o grafo inteiro antes de executar: régua com `three` estático no fecho morre se nenhuma outra criou a ponte. */
+const PONTE_THREE = 'tools/eval/three-node.mjs';
+if (existsSync(PONTE_THREE)) {
+  const ponte = spawnSync(process.execPath, [PONTE_THREE], { encoding: 'utf8' });
+  if (ponte.status !== 0) {
+    console.error(`runner: ${PONTE_THREE} não criou node_modules/three\n${ponte.stderr || ponte.error?.message || ''}`);
+    process.exit(1);
+  }
+}
+
 const VERM = '\x1b[31m', VERDE = '\x1b[32m', AMAR = '\x1b[33m', CINZA = '\x1b[90m', OFF = '\x1b[0m';
 const MAX_BUFFER_PASSO = 16 * 1024 * 1024;
 const inicioMs = Date.now();
@@ -114,7 +134,7 @@ const resultados = new Array(passos.length);
 const comMutantes = lerLista(process.env.MUTANTES_DO_DIFF);
 delete process.env.MUTANTES_DO_DIFF;
 const scripts = comMutantes && existsSync('package.json') ? JSON.parse(readFileSync('package.json', 'utf8')).scripts : {};
-const reduzidos = new Map(passos.filter((p) => comMutantes && !comMutantes.has(p) && scripts[p]).map((p) => [p, semMutantes(scripts[p])]).filter(([, comando]) => comando));
+const reduzidos = new Map(passos.filter((p) => comMutantes && !comMutantes.has(p) && scripts[p]).map((p) => [p, comandoCurto(scripts, p)]).filter(([, comando]) => comando));
 
 function chamada(p) {
   if (!reduzidos.has(p)) return ['npm', ['run', '--silent', p], {}];
@@ -230,6 +250,7 @@ const fimMs = Date.now();
 const relatorio = {
   suites,
   passos,
+  ...(foraDoDiff.length && { foraDoDiff }),
   inicio: new Date(inicioMs).toISOString(),
   fim: new Date(fimMs).toISOString(),
   duracaoTotal: (fimMs - inicioMs) / 1000,

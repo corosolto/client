@@ -19,6 +19,8 @@
      partes    — o CI roda o passo fatiado; só vale se TODAS as fatias têm dono.
      divida    — vermelho conhecido. Roda mesmo assim: no dia em que passar, o lote
                reprova pedindo para tirar da lista. A lista só encolhe.
+     segundos  — tempo no CI dos passos de 40 s ou mais; reparte os lotes por igual. Os tempos
+               saem do artefato `sem-dono-tempos-*` do próprio job.
 
    Uso: node tools/eval/ci-sem-dono.mjs --lista
         node tools/eval/ci-sem-dono.mjs --lote=1/2
@@ -26,7 +28,9 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { planejarShards } from './lib/duration-shards.mjs';
 import { SUITES } from './suites.mjs';
+import { lerFora } from './fora-do-diff.mjs';
 
 const WORKFLOWS = '.github/workflows';
 const ENTRADA_PROPRIA = 'tools/eval/ci-sem-dono.mjs';
@@ -66,8 +70,21 @@ export function passosSemDono({ suites = SUITES, scripts, workflows, excecoes })
     .filter((passo) => !coberto(passo) && !Object.hasOwn(excecoes.gpu, passo) && !Object.hasOwn(excecoes.navegador, passo));
 }
 
-/* Rodízio puro: a ordem das suítes já mistura passo caro e barato. */
-export const lote = (passos, indice, total) => passos.filter((_, i) => i % total === indice - 1);
+/* Tempo médio de quem não está em `segundos`: 939 s em 253 passos no CI. */
+export const LEVE = 4;
+
+/* Um lote de 8 min cabe na conta de 15 min por PR; abaixo disso, job a mais só paga checkout. */
+export const LOTES = 3;
+const ALVO_S = 480;
+export function quantosLotes(passos, segundos = lerExcecoes().segundos) {
+  const total = passos.reduce((soma, passo) => soma + (segundos[passo] ?? LEVE), 0);
+  return Math.max(1, Math.min(LOTES, passos.length, Math.ceil(total / ALVO_S)));
+}
+
+/* Reparte por tempo. No rodízio puro os dois passos mais caros caíram juntos e o lote bateu no limite do job (27/12/2026). */
+export function lote(passos, indice, total, segundos = lerExcecoes().segundos) {
+  return planejarShards(passos, Object.fromEntries(passos.map((passo) => [passo, segundos[passo] ?? LEVE])), total)[indice - 1];
+}
 
 function rodarRunner(passos, saida) {
   return spawnSync(process.execPath, ['tools/eval/runner.mjs', ...passos, `--json-out=${saida}`], { stdio: 'inherit' }).status ?? 78;
@@ -76,12 +93,13 @@ function rodarRunner(passos, saida) {
 function rodarLote(indice, total) {
   const { scripts } = JSON.parse(readFileSync('package.json', 'utf8'));
   const excecoes = lerExcecoes();
-  const semDono = passosSemDono({ scripts, workflows: lerWorkflows(), excecoes });
+  const fora = lerFora(process.env.LOTES_DO_DIFF);
+  const semDono = passosSemDono({ scripts, workflows: lerWorkflows(), excecoes }).filter((passo) => !fora.has(passo));
   const doLote = lote(semDono, indice, total);
   const vivos = doLote.filter((passo) => !Object.hasOwn(excecoes.divida, passo));
   const dividas = doLote.filter((passo) => Object.hasOwn(excecoes.divida, passo));
   console.log(`ci-sem-dono: lote ${indice}/${total}, ${vivos.length} passos e ${dividas.length} dívidas`);
-  let status = rodarRunner(vivos, `tools/eval/out/ci-sem-dono-${indice}.json`);
+  let status = !vivos.length ? 0 : rodarRunner(vivos, `tools/eval/out/ci-sem-dono-${indice}.json`);
   for (const passo of dividas) {
     const r = spawnSync('npm', ['run', '--silent', passo], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
     if (r.status === 0) {

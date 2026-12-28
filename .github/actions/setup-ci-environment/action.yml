@@ -28,6 +28,12 @@ runs:
         lista="$RUNNER_TEMP/pr-fast-dist/mutantes.json"
         if [ -f "$lista" ]; then echo "MUTANTES_DO_DIFF=$lista" >> "$GITHUB_ENV"; fi
 
+    - name: Point the runner at the steps this diff can break
+      shell: bash
+      run: |
+        lista="$RUNNER_TEMP/pr-fast-dist/lotes.json"
+        if [ -f "$lista" ]; then echo "LOTES_DO_DIFF=$lista" >> "$GITHUB_ENV"; fi
+
     - name: Validate shared environment
       shell: bash
       run: |

@@ -189,8 +189,7 @@ async function retentar() {
   pararRelogio();
   const caidos = NOS.filter((no) => nos.some((n) => n.id === no.id && !n.online));
   const voltou = caidos.length ? (await sondarNos(caidos)).some((n) => n.online) : true;
-  if (voltou) document.dispatchEvent(new CustomEvent('cs-treta-multiplayer'));
-  else armarRelogio();
+  if (!voltou || !document.dispatchEvent(new CustomEvent('cs-treta-multiplayer', { cancelable: true }))) armarRelogio();
 }
 
 function situacao(r) {

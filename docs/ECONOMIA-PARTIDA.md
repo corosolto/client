@@ -156,6 +156,10 @@ O contrato abaixo foi implementado nos dois lados:
   saldo, posse, assinatura) com teto de 1 pedido/100 ms, resposta `compra-ok`/`compra-nack`
   e reboque v8 do snapshot (saldo, janela, colete/capacete/flash do próprio slot).
   Flash NÃO se vende no nó (o input de hoje só aceita frag/fumaça).
+- **Game no nó**: `new Game({ dedicated: true, economiaDedicada: true })` faz o próprio jogo
+  aplicar o colete, guardar o equipamento de quem tem `ent._carteira` e largar a primária
+  comprada. A Room cria, paga e guarda a carteira; o Game só lê. `game.economiaDedicada`
+  diz se a opção valeu. Régua: `npm run eval:economia-dedicada`.
 - **Cliente** (`economiaLigada`): no online, a loja liga só com `meta.economia === 1` do
   welcome — nó velho segue no loadout de hoje (rollout servidor-primeiro). O menu manda
   `{ type: 'compra', id, seq }` e aplica o que o nó concede; saldo e janela chegam no
