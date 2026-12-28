@@ -41,7 +41,7 @@ import { delimiter, dirname, resolve as resolver } from 'node:path';
 import { SUITES, passosDaSuite } from './suites.mjs';
 import { SAIDA_SKIP, causaNaoMedivel } from './sonda-filho.mjs';
 import { carregarDuracoes, selecionarShard } from './lib/duration-shards.mjs';
-import { lerLista, semMutantes } from './mutantes-do-diff.mjs';
+import { comandoCurto, lerLista } from './mutantes-do-diff.mjs';
 import { lerFora } from './fora-do-diff.mjs';
 
 const passos = [];
@@ -124,7 +124,7 @@ const resultados = new Array(passos.length);
 const comMutantes = lerLista(process.env.MUTANTES_DO_DIFF);
 delete process.env.MUTANTES_DO_DIFF;
 const scripts = comMutantes && existsSync('package.json') ? JSON.parse(readFileSync('package.json', 'utf8')).scripts : {};
-const reduzidos = new Map(passos.filter((p) => comMutantes && !comMutantes.has(p) && scripts[p]).map((p) => [p, semMutantes(scripts[p])]).filter(([, comando]) => comando));
+const reduzidos = new Map(passos.filter((p) => comMutantes && !comMutantes.has(p) && scripts[p]).map((p) => [p, comandoCurto(scripts, p)]).filter(([, comando]) => comando));
 
 function chamada(p) {
   if (!reduzidos.has(p)) return ['npm', ['run', '--silent', p], {}];
