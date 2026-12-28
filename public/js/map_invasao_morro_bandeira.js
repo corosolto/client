@@ -3,20 +3,22 @@
 import * as THREE from 'three';
 
 const LARGURA = 0.3, CLARO = 1.15, SOLTA = 0xb8b4a8, OCRE = [0.46, 0.235, 0.03];
+/* Quanto o piso de dentro muda. A laje é de cimento vermelho: em cinza, o terno azul do senador sumia nela. */
+const DENTRO = { LAJE: [1.7, 1.1, 0.65] };
 const vec = (v) => `vec3(${v.map((n) => n.toFixed(3)).join(', ')})`, f = (n) => n.toFixed(3);
 
 /* `marcas` guarda onde e de que cor; o mapa atualiza e o material do piso só lê. */
 export function marcasNoPiso(material, bandeiras, alturaEm) {
-  const N = bandeiras.length, solta = new THREE.Color(SOLTA), onde = bandeiras.map((b) => new THREE.Vector4(b.x, alturaEm(b.x, b.z), b.z, 4.5)), cor = bandeiras.map(() => new THREE.Color(...OCRE)), forca = bandeiras.map(() => 0), claro = bandeiras.map((b) => b.claro ?? CLARO), pontos = new Map();
+  const N = bandeiras.length, solta = new THREE.Color(SOLTA), onde = bandeiras.map((b) => new THREE.Vector4(b.x, alturaEm(b.x, b.z), b.z, 4.5)), cor = bandeiras.map(() => new THREE.Color(...OCRE)), forca = bandeiras.map(() => 0), dentro = bandeiras.map((b) => new THREE.Vector3(...(DENTRO[b.id] || [CLARO, CLARO, CLARO]))), pontos = new Map();
   const antes = material.onBeforeCompile, chave = material.customProgramCacheKey;
   material.onBeforeCompile = (s, r) => {
-    antes.call(material, s, r); Object.assign(s.uniforms, { kfMarca: { value: onde }, kfMarcaCor: { value: cor }, kfMarcaForca: { value: forca }, kfMarcaClaro: { value: claro } });
-    s.fragmentShader = s.fragmentShader.replace('void main() {', `uniform vec4 kfMarca[${N}]; uniform vec3 kfMarcaCor[${N}]; uniform float kfMarcaForca[${N}]; uniform float kfMarcaClaro[${N}];\nvoid main() {`).replace('#include <alphamap_fragment>', /* glsl */`#include <alphamap_fragment>
+    antes.call(material, s, r); Object.assign(s.uniforms, { kfMarca: { value: onde }, kfMarcaCor: { value: cor }, kfMarcaForca: { value: forca }, kfMarcaDentro: { value: dentro } });
+    s.fragmentShader = s.fragmentShader.replace('void main() {', `uniform vec4 kfMarca[${N}]; uniform vec3 kfMarcaCor[${N}]; uniform float kfMarcaForca[${N}]; uniform vec3 kfMarcaDentro[${N}];\nvoid main() {`).replace('#include <alphamap_fragment>', /* glsl */`#include <alphamap_fragment>
   if (kfDeitada && vKfC.w > 6.5 && vKfC.w < 11.5) for (int i = 0; i < ${N}; i++) {
     vec4 b = kfMarca[i]; float d = b.w - distance(vKfP.xz, b.xz); if (d < -0.1 || abs(vKfP.y - b.y) > 0.9) continue;
     float px = fwidth(d) + 0.004, torta = 0.02 * (kf.miuda.a - 0.5), gasta = smoothstep(0.36, 0.50, kf.miuda.r * 0.75 + kf.larga.r * 0.40), dentro = smoothstep(${f(LARGURA)}, ${f(LARGURA + 0.05)}, d);
     float anel = smoothstep(-px, px, d + torta) * (1.0 - smoothstep(-px, px, d + torta - ${f(LARGURA)}));
-    diffuseColor.rgb *= mix(1.0, kfMarcaClaro[i], dentro); diffuseColor.rgb = mix(diffuseColor.rgb, kfMarcaCor[i] * mix(0.80, 1.12, kf.miuda.g) * mix(0.9, 1.25, kfMarcaForca[i]), anel * mix(0.12, 0.96, gasta));
+    diffuseColor.rgb *= mix(vec3(1.0), kfMarcaDentro[i], dentro); diffuseColor.rgb = mix(diffuseColor.rgb, kfMarcaCor[i] * mix(0.80, 1.12, kf.miuda.g) * mix(0.9, 1.25, kfMarcaForca[i]), anel * mix(0.12, 0.96, gasta));
   }`);
   };
   material.customProgramCacheKey = () => `${chave.call(material)}|marcas-${N}`;
