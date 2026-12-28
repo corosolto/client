@@ -160,18 +160,23 @@ no CI vem de `FILA_BASE` (base do PR ou do lote).
 
 ## Local e pre-push
 
-`check:prepush` executa o núcleo e as suites afetadas pelo diff (`core`, `maps`, `ui`, `audio`,
-`network`, `vm`). Em `package.json`, compara os scripts entre os blobs do range e inclui somente os
-passos alterados de `check:fast`/`check:deploy`; workflows com mapa estático validado incluem suas
-réguas. Mudança transversal (`game.js`, `main.js`, boot, rede, lock, metadado, agregador, remoção de
-script) ou caminho sem regra soma a suite `jogo`: os passos rápidos do `check:deploy`.
+O hook de push cabe em 2 minutos, fora o que só ele roda. `check:prepush` roda uma lista fixa de checagens baratas, o `HOOK` de
+`tools/eval/suites.mjs`, que pega o erro bobo antes do CI: sintaxe, grafo de módulos, camadas, blocos
+gerados, contrato de mapa e as leituras de workflow. O tempo medido de cada passo está ao lado do nome, e
+o `eval:hookorcamento` reprova quando a soma passa do `ORCAMENTO_HOOK_S` ou quando o diff volta a
+acrescentar passo que o CI roda.
 
-O hook existe para dar resposta em cerca de dois minutos; quem cobre tudo é o CI. Passo de 6 s ou
-mais fora do core está em `CAROS` (`tools/eval/suites.mjs`) e roda só no CI, onde o
-`eval:ci-sem-dono` garante um dono para cada um. O contrário também é declarado: passo que o CI não
-consegue rodar (GPU de verdade) está em `SO_LOCAL` (`tools/eval/selecao-pre-push.mjs`) e roda no hook
-quando o diff toca o que ele mede. A seleção só existe localmente: o CI nunca usa diff para pular
-testes. O conjunto completo continua a um comando: `npm run check:deploy`.
+Os 2 minutos são prazo, não previsão, e começam depois da trava. Quando acabam, o hook encerra os
+processos que abriu, lista o que não terminou com o job do CI que cobre cada um, e o push segue. Falha
+vista antes do prazo continua barrando.
+
+O resto é do CI, onde o `eval:ci-sem-dono` garante um dono para cada passo. O contrário também é
+declarado: passo que o CI não consegue rodar está em `SO_LOCAL` (`tools/eval/selecao-pre-push.mjs`) e
+roda no hook, depois dos outros, quando o diff toca o que ele mede. Os 2 minutos não valem para ele: cada um
+tem limite próprio, o dobro do tempo medido, e o hook diz os dois tempos antes de começar. Se estourar, o push
+é barrado como "não terminou", porque nenhum job do CI o cobre; saída 78, falta de infraestrutura, só avisa.
+Ali vai só a régua: os mutantes dela rodam no push que muda a própria régua ou o comando dela no
+`package.json`. O conjunto completo continua a um comando: `npm run check:deploy`.
 
 `check:fast` e `check:deploy` expandem `tools/eval/suites.mjs` com a sequência anterior preservada.
 Os 17 contratos visuais rodam uma vez cada, sem perda ou duplicação (PI4). O pai local
