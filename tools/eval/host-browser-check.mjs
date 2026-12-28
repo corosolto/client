@@ -7,8 +7,8 @@
      HB5 a lista offline do service worker leva os quatro módulos do host
      HB6 permitida, uma partida terminada e a revanche abandonada mandam cada sinal na rota, na ordem
          e com o vínculo certos (lib/sinais-da-partida.mjs); sem qualquer um deles a gravação reprova
-   Mutantes: --mutante=fetch-direto (HB2) | sem-host (HB1) | sem-consentimento (HB4) | saida-muda (HB6)
-   Outros: --so=HB2,HB3   --base=<url>   --semente=<n>
+   Mutantes: --mutante=fetch-direto (HB2) | jogo-parado (HB2) | sem-host (HB1) | sem-consentimento (HB4) | saida-muda (HB6)
+   Outros: --so=HB2,HB3   --base=<url>   --semente=<n>   --quadro=<ms> (segura cada quadro da partida, como runner sem placa)
            --grava=<arquivo> (chamadas do HB6 e o commit que a página declara, para comparar versões) */
 import { readFileSync, writeFileSync } from 'node:fs';
 import vm from 'node:vm';
@@ -19,9 +19,11 @@ import { julgaSinais, mutacoesVivas, nomeDoSinal } from './lib/sinais-da-partida
 
 const arg = (k) => (process.argv.find((a) => a.startsWith(`--${k}=`)) || '').split('=').slice(1).join('=');
 const mut = arg('mutante');
-if (mut && !['fetch-direto', 'sem-host', 'sem-consentimento', 'saida-muda'].includes(mut)) { console.error(`mutante desconhecido: ${mut}`); process.exit(2); }
-const SO = arg('so') ? arg('so').split(',') : ({ 'fetch-direto': ['HB2'], 'sem-host': ['HB1'], 'sem-consentimento': ['HB4'], 'saida-muda': ['HB6'] })[mut] || null;
-const GRAVA = arg('grava'), SEMENTE = Number(arg('semente') || 7);
+if (mut && !['fetch-direto', 'jogo-parado', 'sem-host', 'sem-consentimento', 'saida-muda'].includes(mut)) { console.error(`mutante desconhecido: ${mut}`); process.exit(2); }
+const SO = arg('so') ? arg('so').split(',') : ({ 'fetch-direto': ['HB2'], 'jogo-parado': ['HB2'], 'sem-host': ['HB1'], 'sem-consentimento': ['HB4'], 'saida-muda': ['HB6'] })[mut] || null;
+const GRAVA = arg('grava'), SEMENTE = Number(arg('semente') || 7), QUADRO = Number(arg('quadro') || 0);
+/* Cada quadro simula no máximo PASSO_TETO passos de 0,05 s (main.js): em máquina lenta o jogo anda menos que a parede. */
+const CORRE_S = 0.5, TETO_CORRE_MS = 20_000;
 
 /* Rotas que módulos `online` ainda importados pelo main.js pedem mesmo sem host. Só encolhe, a cada fatia. */
 const TOLERADAS = new Set(['map-plays', 'passe', 'social', 'social-auth', 'treta']);
@@ -52,6 +54,10 @@ async function mundo({ comHost = true, hostCai = false, bloqueia = false, consen
   const pedidos = [], chamadas = [], erros = [], js = [];
   /* A rede não garante ordem de chegada: a ordem dos eventos é a das chamadas dentro da página. */
   await contexto.exposeBinding('__anota', (_, rota, corpo) => { let c = corpo; try { c = JSON.parse(corpo || 'null'); } catch { /* corpo que não é JSON */ } chamadas.push({ rota, corpo: c }); });
+  if (QUADRO) await contexto.addInitScript((ms) => {
+    const original = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (f) => original((t) => (window.__game?.state === undefined ? f(t) : setTimeout(() => f(performance.now()), ms)));
+  }, QUADRO);
   await contexto.addInitScript((semente) => {
     let s = semente;
     Math.random = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -95,8 +101,11 @@ const nomeDoHost = (m) => m.pagina.evaluate(async () => (await import('/js/host.
 async function jogaAteOFim(m) {
   await vivo(m);
   const antes = await m.pagina.evaluate(() => ({ t: window.__game.time, x: window.__game.player.pos.x, z: window.__game.player.pos.z }));
-  await m.pagina.keyboard.down('KeyW'); await m.pagina.waitForTimeout(1200); await m.pagina.keyboard.up('KeyW');
+  await m.pagina.keyboard.down('KeyW');
+  const correu = await m.pagina.waitForFunction(([t, s]) => window.__game.time - t > s, [antes.t, CORRE_S], { timeout: TETO_CORRE_MS }).then(() => true, () => false);
+  await m.pagina.keyboard.up('KeyW');
   const depois = await m.pagina.evaluate(() => ({ t: window.__game.time, x: window.__game.player.pos.x, z: window.__game.player.pos.z }));
+  if (!correu) throw new Error(`com W segurado, o relógio do jogo andou ${(depois.t - antes.t).toFixed(1)} s em ${TETO_CORRE_MS / 1000} s de parede`);
   await m.pagina.evaluate(() => { window.__game.timeLeft = 0; });   // o relógio da rodada zera; o resto é o jogo
   await m.pagina.waitForFunction(() => !document.getElementById('match-end').classList.contains('hidden'), null, { timeout: 40_000 });
   return { andou: Math.hypot(depois.x - antes.x, depois.z - antes.z), correu: depois.t - antes.t,
@@ -127,12 +136,13 @@ const casos = {
   },
   async HB2() {
     const m = await mundo({ comHost: false, bloqueia: true,
-      mexeMain: (s) => (mut === 'fetch-direto' ? troca(s, "host.medicao.contou('game_loaded');", "host.medicao.contou('game_loaded'); fetch('/api/telemetry', { method: 'POST', body: '{}' }).catch(() => {});") : s) });
+      mexeMain: (s) => (mut === 'fetch-direto' ? troca(s, "host.medicao.contou('game_loaded');", "host.medicao.contou('game_loaded'); fetch('/api/telemetry', { method: 'POST', body: '{}' }).catch(() => {});")
+        : mut === 'jogo-parado' ? troca(s, 'game.update(passo, ultimo,', "if (game.state !== 'live') game.update(passo, ultimo,") : s) });
     await m.pagina.goto(`${base}/?auto=E,`, { waitUntil: 'domcontentloaded' });
     const fim = await jogaAteOFim(m);
     if (arg('foto')) await m.pagina.screenshot({ path: arg('foto') });
     cobra('HB2', await nomeDoHost(m) === 'vazio', 'a página sem a linha do host roda com o host vazio');
-    cobra('HB2', fim.correu > 0.5 && fim.andou > 0.3 && /VITÓRIA|DERROTA|EMPATE/.test(fim.titulo), `partida solo sem host: andou ${fim.andou.toFixed(1)} m em ${fim.correu.toFixed(1)} s e mostrou "${fim.titulo}"`);
+    cobra('HB2', fim.correu > CORRE_S && fim.andou > 0.3 && /VITÓRIA|DERROTA|EMPATE/.test(fim.titulo), `partida solo sem host: andou ${fim.andou.toFixed(1)} m em ${fim.correu.toFixed(1)} s e mostrou "${fim.titulo}"`);
     cobra('HB2', m.erros.length === 0, `erros de página: ${m.erros.length} ${m.erros.join(' | ')}`);
     const fora = m.rotas().filter((r) => !TOLERADAS.has(r));
     cobra('HB2', fora.length === 0, `rotas pedidas fora da lista: ${fora.join(', ') || 'nenhuma'}; toleradas pedidas: ${m.rotas().filter((r) => TOLERADAS.has(r)).join(', ') || 'nenhuma'}`);
