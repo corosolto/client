@@ -1,4 +1,4 @@
-/* O host do site em Node: medição, contagem e transporte REAIS; rede, DOM e relógio falsos.
+/* O host do site rodando em Node: host-site, host-medicao, host-api e contagem REAIS; rede, DOM, relógio e as partes que abrem tela falsos.
    `fontes` troca o texto de um módulo: é por onde entra o mutante. */
 import { readFileSync } from 'node:fs';
 
@@ -9,7 +9,9 @@ const FALSOS = {
   'version.js': "export const VERSION = 'teste';",
   'player-unique.js': 'export const jogadoresUnicos = { evento() {} };',
 };
-const REAIS = ['host.js', 'contagem.js', 'host-api.js', 'host-medicao.js'];   // ordem de dependência
+/* As partes que precisam da página entram com o contrato preenchido: aqui se mede se o host-site.js as entrega. */
+const PARTES = { 'host-ranking.js': ['ranking'], 'host-conta.js': ['conta', 'social'], 'host-loja.js': ['loja', 'passe'] };
+const REAIS = ['host.js', 'contagem.js', 'host-api.js', 'host-medicao.js', ...Object.keys(PARTES), 'host-site.js'];   // ordem de dependência
 let mundos = 0;
 
 export async function hostEmNode({ consentido = true, fontes = {} } = {}) {
@@ -31,13 +33,15 @@ export async function hostEmNode({ consentido = true, fontes = {} } = {}) {
   const enderecos = Object.fromEntries(Object.entries(FALSOS).map(([nome, texto]) => [nome, endereco(texto)]));
   const globais = `const { ${Object.keys(mundo).filter((k) => !['consentido', 'id'].includes(k)).join(', ')} } = globalThis.__hostEmNode;\n`;
   for (const nome of REAIS) {
-    const texto = fontes[nome] ?? readFileSync(new URL(`../../../public/js/${nome}`, import.meta.url), 'utf8');
+    const texto = PARTES[nome]
+      ? `import { HOST_VAZIO } from './host.js';\nconst cheia = (secao) => Object.fromEntries(Object.keys(HOST_VAZIO[secao]).map((metodo) => [metodo, () => {}]));\n${PARTES[nome].map((secao) => `export const ${secao} = cheia('${secao}');`).join('\n')}`
+      : fontes[nome] ?? readFileSync(new URL(`../../../public/js/${nome}`, import.meta.url), 'utf8');
     enderecos[nome] = endereco(globais + texto.replace(/from '\.\/([\w-]+\.js)'/g, (_, de) => {
       if (!enderecos[de]) throw new Error(`host-em-node: ${nome} importa ${de}, que não tem módulo real nem falso`);
       return `from '${enderecos[de]}'`;
     }).replace(/^import '\.\/([\w-]+\.js)';/gm, (_, de) => `import '${enderecos[de]}';`));
   }
-  const { host, usarHost } = await import(enderecos['host.js']);
-  usarHost({ nome: 'site', medicao: (await import(enderecos['host-medicao.js'])).medicao });
-  return { host, chamadas };
+  await import(enderecos['host-site.js']);
+  const { host, HOST_VAZIO } = await import(enderecos['host.js']);
+  return { host, HOST_VAZIO, chamadas };
 }

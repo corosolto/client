@@ -1,14 +1,15 @@
 /* HC1–HC6 — o contrato entre o jogo e quem o hospeda (docs/adr/0010-host.md).
      HC1 o host vazio responde a tudo, e nome fora do contrato é erro na abertura
      HC2 todo `host.seção.método` usado no jogo existe no contrato
-     HC3 o host do site preenche o contrato inteiro: método esquecido vira silêncio no site
+     HC3 o host do site preenche o contrato inteiro, e o host-site.js executado entrega cada seção:
+         método esquecido ou seção vazia vira silêncio no site
      HC4 a página carrega host-site.js antes do main.js, os dois em ordem de documento, e só o
          import map fala o endereço do host.js (dois endereços = dois contratos, o jogo fica vazio)
      HC5 rotas do hub e perfil usam a mesma página
      HC6 o host do site, rodando em Node, manda cada sinal de uma partida terminada e da revanche
          abandonada: rota, evento, ordem e vínculo (lib/sinais-da-partida.mjs)
    Mutantes: --mutante=sem-linha | ordem-trocada | host-async | host-direto | metodo-inventado |
-     metodo-esquecido | ranking-esquecido | ranking-na-abertura | loja-esquecida | secao-esquecida | aceita-tudo |
+     metodo-esquecido | vazia-<seção>, uma por seção do contrato | ranking-esquecido | ranking-na-abertura | loja-esquecida | secao-esquecida | aceita-tudo |
      aceita-herdado | aceita-indefinido | instala-pela-metade | oferece-tudo | oferece-nada | id-reusado |
      um `sem-…` por sinal da partida. Sem argumento roda a régua e todos eles. */
 import { readFileSync, readdirSync } from 'node:fs';
@@ -22,6 +23,7 @@ const ler = (rel) => readFileSync(new URL(`../../${rel}`, import.meta.url), 'utf
 const mut = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
 const LINHA_HOST = "<script type=\"module\" src={`/js/host-site.js?v=${V}-${JS_REV}`} is:inline></script>\n";
 const ANCORA_DEPOIS = '<script type="module" src={`/js/gameplay-recorder.js';
+const LINHA_SITE = ler('public/js/host-site.js').match(/^usarHost\(.*$/m)[0];
 const MUTANTES = {
   'sem-linha': ['pagina', LINHA_HOST, ''],
   'ordem-trocada': ['pagina', LINHA_HOST, '', ANCORA_DEPOIS, LINHA_HOST + ANCORA_DEPOIS],
@@ -54,6 +56,9 @@ const MUTANTES = {
   'inicio-invertido': ['medicao', "    _funnel('match_start', _tipoDaPartida());\n", '', '    if (!continua) sendGameStarted();\n', "    if (!continua) sendGameStarted();\n    _funnel('match_start', _tipoDaPartida());\n"],
   'id-reusado': ['medicao', '    _matchEventId = clientUuid();', '    _matchEventId ||= clientUuid();'],
 };
+for (const [, secao] of ler('public/js/host.js').matchAll(/^ {2}(\w+): secao\(/gm)) {
+  MUTANTES[`vazia-${secao}`] = ['site', 'import { usarHost }', 'import { usarHost, HOST_VAZIO }', LINHA_SITE, LINHA_SITE.replace(new RegExp(`\\b${secao}\\b(?=[, ])`), `${secao}: HOST_VAZIO.${secao}`)];
+}
 if (mut && !MUTANTES[mut]) { console.error(`mutante desconhecido: ${mut}`); process.exit(2); }
 const fontes = {
   pagina: ler('src/pages/index.astro'), main: ler('public/js/main.js'), lobby: ler('public/js/lobby-online.js'),
@@ -133,7 +138,11 @@ cobra('HC5', /import Hub from '\.\.\/index\.astro';/.test(ler('src/pages/u/[...p
 {
   const partida = (tempo) => ({ time: tempo, _mapId: 'piscina_treta', roundsWon: { E: 1, B: 0 }, player: { kills: 1 }, bots: [{}], playerTeam: 'E' });
   const estado = { testMode: false, TOUCH: false, currentMap: 'piscina_treta', currentChar: 'x', currentFaction: 'E', settings: {}, registeredNick: '', trainingEnabled: () => false, game: null };
-  const site = await hostEmNode({ fontes: { 'host.js': fontes.host, 'host-medicao.js': fontes.medicao } });
+  const site = await hostEmNode({ fontes: { 'host.js': fontes.host, 'host-medicao.js': fontes.medicao, 'host-site.js': fontes.site } });
+  for (const [secao, metodos] of secoes) {
+    const mudos = Object.keys(metodos).filter((metodo) => site.host[secao][metodo] === site.HOST_VAZIO[secao][metodo]);
+    cobra('HC3', mudos.length === 0, `host-site.js executado deixa ${secao} com a resposta do host vazio: ${mudos.join(', ')}`);
+  }
   const { medicao } = site.host, solo = { mapa: 'piscina_treta', modo: 'rounds', online: false };
   medicao.ligar(estado);
   for (const fim of ['terminou', 'abandonou']) {
