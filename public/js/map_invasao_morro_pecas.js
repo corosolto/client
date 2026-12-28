@@ -2,12 +2,12 @@
    Cada peça enche a caixa de MEDIDAS e para tiro onde a caixa parava; friso, vidro e ferragem são só desenho. */
 import { MATERIA } from './kit_favela_costura.js';
 
-const { lata, vidro, madeira, liso, roda } = MATERIA, de = (m, c) => Object.assign(c, { m });
+const { lata, vidro, madeira, liso, concreto, roda } = MATERIA, de = (m, c) => Object.assign(c, { m });
 const C = {
   ocre: de(lata, [0.5, 0.31, 0.05]), ocreEscuro: de(lata, [0.36, 0.21, 0.035]), faixa: de(lata, [0.028, 0.026, 0.024]), sucata: de(lata, [0.46, 0.27, 0.045]), turquesa: de(lata, [0.1, 0.27, 0.26]), telhaVelha: de(lata, [0.3, 0.075, 0.04]), ferro: de(lata, [0.055, 0.048, 0.042]),
   creme: de(lata, [0.6, 0.5, 0.33]), menta: de(lata, [0.25, 0.44, 0.31]), azul: de(lata, [0.03, 0.09, 0.24]), oliva: de(lata, [0.13, 0.14, 0.06]),
   roda: de(roda, [0.21, 0.2, 0.185]), cromo: de(liso, [0.5, 0.49, 0.47]), escuro: de(liso, [0.01, 0.01, 0.01]), lanterna: de(liso, [0.3, 0.02, 0.012]), pisca: de(liso, [0.5, 0.17, 0.02]), farol: de(liso, [0.55, 0.53, 0.46]),
-  rua: de(vidro, [0.3, 0.17, 0.09]), tabua: de(madeira, [0.17, 0.115, 0.07]),
+  rua: de(vidro, [0.3, 0.17, 0.09]), travessa: de(liso, [0.27, 0.18, 0.1]), tabua: de(madeira, [0.17, 0.115, 0.07]), escura: de(madeira, [0.1, 0.055, 0.03]), clara: de(madeira, [0.3, 0.2, 0.115]), cal: de(concreto, [0.56, 0.54, 0.5]),
 };
 const VOLTA = Math.PI * 2;
 
@@ -19,6 +19,7 @@ export function bancada(t, P, piso, sorte) {
       const m = mais?.eixos ? mais : { ...medida(pts), sorte, ...mais }, n = pts.length;
       if (n > 4) { for (let i = 1; i + 1 < n; i++) b.face([pts[0], pts[i], pts[i + 1]], cor, tipo, m); return b; }
       const o = P(0, 0, 0), gira = (v) => { const q = P(...v).map((x, i) => x - o[i]), l = Math.hypot(...q) || 1; return q.map((x) => x / l); };
+      if (magra(pts)) return b;
       const [[a, w, volta], [c, d]] = m.eixos; t.quad(tipo, pts.map((p) => P(...p)), cor, { pe: piso, sorte: m.sorte, u: pts.map((p) => (volta ? a + w - p[m.x] : p[m.x] - a)), w, v: pts.map((p) => p[m.y] - c), d, n: m.normal && pts.map((p) => gira(m.normal(p))) }); return b;
     },
     caixa(u, v, h, w, d, a, cor, tipo = 'detalhe', fundo = true) { return b.casca([[u - w / 2, reto(v - d / 2, v + d / 2, h, h + a)], [u + w / 2, reto(v - d / 2, v + d / 2, h, h + a)]], cor, tipo, fundo); },
@@ -61,6 +62,7 @@ export function bancada(t, P, piso, sorte) {
   return b;
 }
 const reto = (v0, v1, h0, h1) => [[v0, h0], [v1, h0], [v1, h1], [v0, h1]];
+const magra = (p) => { const q = p[3] || p[2], [a, b, c, d, e, f] = [0, 1, 2].flatMap((k) => [p[2][k] - p[0][k], q[k] - p[1][k]]); return Math.hypot(c * f - e * d, e * b - a * f, a * d - c * b) < 1e-6; };
 /* Em que eixos a face corre, com origem e tamanho. Vista de fora, a medida cresce para a direita, como nas paredes da costura. */
 function medida(pts) {
   const lado = (k) => { const x = pts.map((p) => p[k]), a = Math.min(...x); return [a, Math.max(Math.max(...x) - a, 1e-3)]; }, [a, b, c] = pts, n = [0, 1, 2].map((k) => { const i = (k + 1) % 3, j = (k + 2) % 3; return (b[i] - a[i]) * (c[j] - a[j]) - (b[j] - a[j]) * (c[i] - a[i]); }), q = n.map(Math.abs);
@@ -130,4 +132,29 @@ function sucata(b) {
   for (const [u, v, r] of [[-1.6, 0.35, 0.56], [-0.42, -0.3, 0.5]]) b.tampa(u, v, 2.6, r, 0.17, C.azul);
 }
 
-export const DESENHO = { bus: onibus, blindado: sucata };
+/* Barreira de concreto caiada: pé largo, costas finas e dois vãos de empilhadeira. */
+function barreira(b) {
+  const s = (z0, k = 1) => [[-0.3 * k, z0], [0.3 * k, z0], [0.3 * k, 0.1], [0.17 * k, 0.36], [0.115 * k, 0.97], [0.085 * k, 1], [-0.085 * k, 1], [-0.115 * k, 0.97], [-0.17 * k, 0.36], [-0.3 * k, 0.1]];
+  b.casca([[-1.3, s(0, 0.9)], [-1.26, s(0)], [-0.86, s(0)], [-0.86, s(0.09)], [-0.44, s(0.09)], [-0.44, s(0)], [0.44, s(0)], [0.44, s(0.09)], [0.86, s(0.09)], [0.86, s(0)], [1.26, s(0)], [1.3, s(0, 0.9)]], C.cal);
+}
+/* Caixa de tábua. Com `ripas` a tábua é geometria sobre fundo escuro; sem, é a própria face, com moldura e travessa. */
+function engradado(b, u, v, h, w, d, a, { ripas = 0, cor = C.tabua } = {}) {
+  b.caixa(u, v, h, w - 0.03, d - 0.03, a - 0.01, ripas ? C.escura : C.tabua, 'solido');
+  for (const lado of [1, 0]) for (const s of [1, -1]) {
+    const m = (lado ? w : d) / 2, g = ripas ? 0.055 : 0.1, c = lado ? u : v, em = lado ? d / 2 + s * v : w / 2 + s * u, ripa = (x0, x1, h0, h1, k = 0) => b.recorte({ ...(lado ? { lado: s } : { ponta: s }), em: em + k, a: c + x0, z: c + x1, h0: h + h0, h1: h + h1, quina: 0 }, cor);
+    if (ripas) for (let i = 0; i < ripas; i++) ripa(-m, m, a * (i + 0.12) / ripas, a * (i + 0.86) / ripas);
+    else {
+      ripa(-m, m, 0, 0.12); ripa(-m, m, a - 0.12, a);
+      const p = [[-m + 0.1, 0.12], [-m + 0.2, 0.12], [m - 0.1, a - 0.22], [m - 0.1, a - 0.12], [m - 0.2, a - 0.12], [-m + 0.1, 0.22]].map(([q, g]) => (lado ? [c + q, (em + 0.003) * s, h + g] : [(em + 0.003) * s, c + q, h + g])); b.face(!!lado === s > 0 ? p.reverse() : p, C.travessa);
+    }
+    ripa(-m, -m + g, 0, a, 0.006); ripa(m - g, m, 0, a, 0.006);
+  }
+}
+/* Balcão do galpão com engradados em cima: enche a caixa de 1,7 m que segura bala. */
+export function balcao(b) {
+  b.caixa(0, 0, 0, 2.34, 0.84, 1.02, C.tabua, 'solido'); b.caixa(0, 0, 1.02, 2.4, 0.9, 0.05, C.clara, 'solido');
+  for (const lado of [1, -1]) { b.recorte({ lado, em: 0.426, a: -1.17, z: 1.17, h0: 0, h1: 0.1, quina: 0 }, C.escura); for (const u of [-1.17, -0.42, 0.32, 1.07]) b.recorte({ lado, em: 0.43, a: u, z: u + 0.1, h0: 0.1, h1: 1.02, quina: 0 }, C.escura); }
+  for (const h of [1.07, 1.385]) for (const u of [-0.79, 0, 0.79]) engradado(b, u, 0, h, 0.77, 0.8, 0.31, { ripas: 3, cor: (h > 1.2) === (u === 0) ? C.clara : C.tabua });
+}
+
+export const DESENHO = { bus: onibus, blindado: sucata, jersey: barreira, caixote: (b) => engradado(b, 0, 0, 0, 1.2, 1.2, 1.2, { cor: C.clara }) };

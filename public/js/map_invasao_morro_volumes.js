@@ -3,22 +3,23 @@
 import { PISOS, LAJES, ESCADAS, RUA, RUA_MEIA, CASAS, PORTOES, BLOCOS, CILINDROS, MURETAS, POSTES, FIOS, VARAIS, noTerreno } from './map_invasao_morro_planta.js';
 import { alturaNaEscada, topoDaCasa } from './map_invasao_morro_chao.js';
 import { MATERIA } from './kit_favela_costura.js';
-import { tom } from './map_invasao_morro_pincel.js';
+import { tom, sorteDe } from './map_invasao_morro_pincel.js';
+import { bancada, balcao } from './map_invasao_morro_pecas.js';
 
 /* Cor de cada material em luz linear. A das paredes é a das artes de fim de tarde, casa por casa. */
-const { reboco, bloco, concreto, liso, janela, porta, telha, asfalto, cimento, degrau, faixa, quadra } = MATERIA, de = (m, cores) => Object.fromEntries(Object.entries(cores).map(([k, c]) => [k, Object.assign(c, { m })]));
+const { reboco, bloco, concreto, liso, janela, porta, telha, asfalto, cimento, degrau, faixa, quadra, madeira, mural, lata } = MATERIA, de = (m, cores) => Object.fromEntries(Object.entries(cores).map(([k, c]) => [k, Object.assign(c, { m })]));
 export const COR = {
   ...de(concreto, { laje: [0.42, 0.4, 0.36], concreto: [0.36, 0.35, 0.32], meiofio: [0.38, 0.37, 0.34] }), ...de(degrau, { degrau: [0.4, 0.38, 0.34] }),
   ...de(asfalto, { asfalto: [0.165, 0.158, 0.148] }), ...de(cimento, { cimento: [0.29, 0.283, 0.267] }), ...de(faixa, { faixa: [0.52, 0.5, 0.45] }), ...de(quadra, { pisoquadra: [0.085, 0.2, 0.115] }),
   ...de(reboco, { azul: [0.12, 0.32, 0.43], ceu: [0.32, 0.53, 0.58], lilas: [0.33, 0.39, 0.52], amarelo: [0.68, 0.5, 0.19], verde: [0.3, 0.5, 0.4], menta: [0.42, 0.58, 0.42], rosa: [0.66, 0.31, 0.28], creme: [0.66, 0.59, 0.46], laranja: [0.6, 0.29, 0.1], salmao: [0.64, 0.37, 0.23], barro: [0.5, 0.2, 0.1], cinza: [0.36, 0.41, 0.45] }),
-  ...de(bloco, { tijolo: [0.42, 0.15, 0.07] }), ...de(porta, { porta: [0.1, 0.06, 0.04] }), ...de(janela, { janela: [0.03, 0.045, 0.06] }), ...de(telha, { zinco: [0.3, 0.31, 0.31] }),
+  ...de(bloco, { tijolo: [0.42, 0.15, 0.07] }), ...de(porta, { porta: [0.1, 0.06, 0.04] }), ...de(janela, { janela: [0.03, 0.045, 0.06] }), ...de(telha, { zinco: [0.3, 0.31, 0.31] }), ...de(madeira, { madeira: [0.25, 0.14, 0.07], tapume: [0.085, 0.2, 0.32] }), ...de(mural, { mural: [0.17, 0.026, 0.085] }), ...de(lata, { viga: [0.075, 0.05, 0.035] }),
   ...de(liso, {
-    vidro: [0.03, 0.045, 0.06], aluminio: [0.6, 0.62, 0.63], claro: [0.75, 0.74, 0.7], caixadagua: [0.02, 0.13, 0.42], preto: [0.015, 0.015, 0.017], chumbo: [0.055, 0.065, 0.075], onibus: [0.65, 0.5, 0.1], carro: [0.45, 0.06, 0.05], madeira: [0.25, 0.14, 0.07], lona: [0.1, 0.3, 0.5], pano: [0.02, 0.25, 0.1], vinho: [0.25, 0.03, 0.05], ferrugem: [0.28, 0.1, 0.04], plastico: [0.8, 0.78, 0.72],
-    vermelho: [0.55, 0.05, 0.04], saco: [0.48, 0.4, 0.26], aguaazul: [0.1, 0.5, 0.62], mural: [0.55, 0.18, 0.4], tapume: [0.1, 0.25, 0.42], fio: [0.01, 0.01, 0.01], aco: [0.19, 0.19, 0.185], mato: [0.09, 0.14, 0.04], folha: [0.04, 0.1, 0.02], tronco: [0.12, 0.08, 0.05], areiapraia: [0.72, 0.6, 0.42], mar: [0.03, 0.14, 0.2], granito: [0.2, 0.19, 0.18],
+    vidro: [0.03, 0.045, 0.06], aluminio: [0.6, 0.62, 0.63], claro: [0.75, 0.74, 0.7], caixadagua: [0.02, 0.13, 0.42], preto: [0.015, 0.015, 0.017], chumbo: [0.055, 0.065, 0.075], onibus: [0.65, 0.5, 0.1], carro: [0.45, 0.06, 0.05], lona: [0.1, 0.3, 0.5], pano: [0.02, 0.25, 0.1], vinho: [0.25, 0.03, 0.05], ferrugem: [0.28, 0.1, 0.04], plastico: [0.8, 0.78, 0.72],
+    vermelho: [0.55, 0.05, 0.04], saco: [0.48, 0.4, 0.26], aguaazul: [0.1, 0.5, 0.62], fio: [0.01, 0.01, 0.01], aco: [0.19, 0.19, 0.185], mato: [0.09, 0.14, 0.04], folha: [0.04, 0.1, 0.02], tronco: [0.12, 0.08, 0.05], areiapraia: [0.72, 0.6, 0.42], mar: [0.03, 0.14, 0.2], granito: [0.2, 0.19, 0.18],
   }),
 };
 export const semente = (n) => { let h = (n + 1) * 2654435761 >>> 0; return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; }; };
-const TRECHO = 4;
+const TRECHO = 4, VIADUTO = [-61.2, -52.8, 6], GALPAO = [-13.6, 13.6, 51, 62.4, 22.1];
 
 /* ---------- casas ---------- */
 function paredes(t, casa, pisosEm, sorte) {
@@ -152,6 +153,16 @@ function varal(t, [, x0, y0, x1, y1, z, n], R) {
   }
 }
 
+/* Longarina e travessa por baixo do viaduto; viga e terça por baixo do zinco do galpão. Ficam a mais de 4 m do piso. */
+function vigas(t) {
+  const [a, b, z] = VIADUTO, k = [a + 0.55, (a + b) / 2, b - 0.55]; t.naFaixa(a);
+  for (const y of k) t.caixa('enfeite', -62, 62, y - 0.28, y + 0.28, z - 0.55, z, COR.concreto, { topo: false, base: true });
+  for (let x = -59.5; x < 60; x += 7) for (const y of k.slice(0, 2)) t.caixa('enfeite', x - 0.16, x + 0.16, y + 0.28, y + (b - a) / 2 - 0.83, z - 0.38, z, COR.concreto, { topo: false, base: true });
+  const [x0, x1, y0, y1, teto] = GALPAO; t.naFaixa(y0);
+  for (let x = x0 + 0.8; x < x1; x += 3.2) t.caixa('detalhe', x - 0.07, x + 0.07, y0 + 0.1, y1 - 0.4, teto - 0.34, teto - 0.1, COR.viga, { base: true });
+  for (let y = y0 + 0.15; y < y1; y += 1.55) t.caixa('detalhe', x0 + 0.1, x1 - 0.1, y - 0.04, y + 0.04, teto - 0.11, teto, COR.viga, { topo: false, base: true });
+}
+
 export function ergueMorro(t, { pisosEm, alturaNaPlanta }) {
   const pisoAte = (z0, z1) => (x, y) => pisosEm(...noTerreno(x, y)).filter((z) => z < z1 && z > z0 - 1).at(-1);
   for (const [, x0, x1, y0, y1, z, mat] of PISOS) { t.naFaixa((y0 + y1) / 2); piso(t, x0, x1, y0, y1, z, COR[mat]); t.caixa('solido', x0, x1, y0, y1, -1, z - 0.005, COR.concreto, { topo: false }); }
@@ -163,9 +174,11 @@ export function ergueMorro(t, { pisosEm, alturaNaPlanta }) {
     const R = semente(i + 11), lados = paredes(t, c, pisosEm, semente(i + 501)()); vaos(t, lados, c[4], R);
     if (c[2] === 'telhado') telhado(t, c, R); else t.tampo('solido', c[5], topoDaCasa(c), COR.laje);
   });
+  vigas(t);
   for (const g of PORTOES) portao(t.naFaixa((g[1] + g[3]) / 2), g, pisosEm);
   for (const [, x0, x1, y0, y1, z0, z1, cor, corpo] of BLOCOS) {
     t.naFaixa((y0 + y1) / 2);
+    if (cor === 'balcao') { balcao(bancada(t, (u, v, h) => t.ponto((x0 + x1) / 2 + u, (y0 + y1) / 2 + v, z0 + h), z0, sorteDe(x0, y0))); continue; }
     if (cor === 'pisoquadra') { const w = x1 - x0, d = y1 - y0; t.quad('detalhe', [t.ponto(x0, y0, z1), t.ponto(x1, y0, z1), t.ponto(x1, y1, z1), t.ponto(x0, y1, z1)], COR[cor], { u: [0, w, w, 0], w, v: [0, 0, d, d], d }); continue; }
     t.caixa(corpo ? 'solido' : 'detalhe', x0, x1, y0, y1, z0, z1, COR[cor], { base: z0 > 0, pe: pisoAte(z0, z1) });
   }

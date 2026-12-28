@@ -59,6 +59,8 @@ sangue, facção, brasão nem marca. A sátira fica nos personagens e no blindad
   peça para o tiro; friso, vidro e ferragem são só desenho. Tudo entra nas malhas da costura, sem desenho nem arquivo a mais.
 - O vidro é opaco e finge a profundidade no material: quem se esconde atrás de um carro continua escondido.
 - Ônibus e blindado sem marca, letreiro nem número.
+- O galpão do morro tem balcão com engradados, mural geométrico sem letra e viga por baixo do zinco. O viaduto ganhou longarina.
+  Viga nenhuma fica a menos de 4 m do piso.
 
 ## Linhas de visão
 
