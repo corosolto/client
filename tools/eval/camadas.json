@@ -547,9 +547,6 @@
       "import dinâmico (kitHD[0])",
       "online: media-rotation.js"
     ],
-    "maps.js": [
-      "import dinâmico (`./map_invasao_javaporcos.js?retry=${Date.now()}`)"
-    ],
     "mode_javaporcos.js": [
       "fora do jogo: three/addons/loaders/GLTFLoader.js",
       "página: document",
