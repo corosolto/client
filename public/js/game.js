@@ -2097,34 +2097,8 @@ export class Game extends comGranadas(comMovimento(comBots({
     const bonus = this.playerCharId === 'motoca-cachorro-loko' && p._motocaPingReady ? 1 : 0;
     const duration = 2 + bonus;
     if (bonus) { p._motocaPingReady = false; p._motocaRun = 0; }
-    const pts = (p._routeTrail?.length ? p._routeTrail : [{ x: p.pos.x, z: p.pos.z }]).slice(-10);
-    const group = new THREE.Group();
-    const geo = new THREE.RingGeometry(0.12, 0.21, 12);
-    const mat = new THREE.MeshBasicMaterial({
-      color: this._teamColor(p.team), transparent: true, opacity: 0.82,
-      depthWrite: false, side: THREE.DoubleSide,
-    });
-    for (const q of pts) {
-      const ring = new THREE.Mesh(geo, mat);
-      const y = (this.world.groundHeightAt ? this.world.groundHeightAt(q.x, q.z) : 0) + 0.055;
-      ring.position.set(q.x, y, q.z); ring.rotation.x = -Math.PI / 2; group.add(ring);
-    }
-    group.userData.until = this.time + duration; group.userData.life = duration;
-    this.scene.add(group);
-    this._routePings = this._routePings || []; this._routePings.push(group);
+    this._desenhaRota(duration);
     return duration;
-  }
-
-  _tickRoutePings() {
-    for (let i = (this._routePings || []).length - 1; i >= 0; i--) {
-      const g = this._routePings[i], left = g.userData.until - this.time;
-      const opacity = Math.max(0, Math.min(0.82, left / Math.max(0.01, g.userData.life)));
-      for (const m of g.children) if (m.material) m.material.opacity = opacity;
-      if (left > 0) continue;
-      this.scene.remove(g);
-      const first = g.children[0]; first?.geometry?.dispose?.(); first?.material?.dispose?.();
-      this._routePings.splice(i, 1);
-    }
   }
 
   _objectiveInteractionMultiplier(pt, solo) {
@@ -4277,6 +4251,7 @@ export class Game extends comGranadas(comMovimento(comBots({
   // Clarão, rastro, impacto, sangue e cápsula: efeitos.js.
   _montaEfeitos() {}
   _updateFx() {}
+  _desenhaRota() {}
   _fxSet() {}
   _flash() {}
   _tracer() {}

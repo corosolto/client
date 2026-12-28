@@ -175,7 +175,6 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 2853 | `_updateMotocaCharge()` | 10 |
 | 2863 | `_recordRoutePoint()` | 11 |
 | 2874 | `_routePing()` | 23 |
-| 2897 | `_tickRoutePings()` | 12 |
 | 2909 | `_objectiveInteractionMultiplier()` | 14 |
 | 2923 | `start()` | 5 |
 | 2928 | `_startAnnouncerLab()` | 9 |
@@ -314,6 +313,7 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 4643 | `_brilhoDoCeu()` | 2 |
 | 18 | `_montaEfeitos()` | 86 |
 | 5384 | `_updateFx()` | 75 |
+| 4254 | `_desenhaRota()` | 1 |
 | 3913 | `_fxSet()` | 1 |
 | 5207 | `_flash()` | 66 |
 | 5103 | `_tracer()` | 30 |
@@ -476,6 +476,8 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 5199 | `_holeDecalMat()` | 8 |
 | 455 | `_flash()` | 62 |
 | 517 | `_updateFx()` | 75 |
+| 592 | `_desenhaRota()` | 19 |
+| 2897 | `_tickRoutePings()` | 12 |
 | 592 | `_ejectCasing()` | 17 |
 | 609 | `_fxSet()` | 1 |
 | 3914 | `aplicarEfeitosAdaptativos()` | 20 |
