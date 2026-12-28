@@ -6,17 +6,15 @@ import { MATERIA } from './kit_favela_costura.js';
 import { tom, sorteDe } from './map_invasao_morro_pincel.js';
 import { bancada, DESENHO as PECAS_GRANDES } from './map_invasao_morro_pecas.js';
 import { MOVEIS } from './map_invasao_morro_moveis.js';
+import { CARROS } from './map_invasao_morro_carros.js';
 import { COR as TINTAS, caixaDagua } from './map_invasao_morro_volumes.js';
 
 /* Lataria e plástico não são reboco: a cor é a mesma, a matéria é lisa. */
 const COR = Object.fromEntries(Object.entries(TINTAS).map(([k, c]) => [k, c.m === MATERIA.reboco ? Object.assign([...c], { m: MATERIA.liso }) : c]));
 
-const DESENHO = { ...PECAS_GRANDES, ...MOVEIS };
+const DESENHO = { ...PECAS_GRANDES, ...MOVEIS, ...CARROS };
 const pares = (us, vs, f) => us.flatMap((u) => vs.map((v) => f(u, v)));
-const rodas = (us, vs, r) => pares(us, vs, (u, v) => ['c', u, v, 0, r * 1.7, 0.24, r * 1.8, 'preto']);
 const PECAS = {
-  carro: ([w, h]) => [['c', 0, 0, 0.18, w, h, 0.67, 'carro'], ['c', -0.15, 0, 0.85, 2.2, 1.5, 0.5, 'vidro'], ['c', -0.15, 0, 1.32, 1.8, 1.4, 0.08, 'carro'], ...rodas([-1.3, 1.3], [-0.75, 0.75], 0.32)],
-  kombi: ([w, h]) => [['c', 0, 0, 0.2, w, h, 0.9, 'azul'], ['c', 0, 0, 1.1, w - 0.15, h - 0.1, 0.7, 'claro'], ['c', 0, 0, 1.2, w - 0.1, h - 0.04, 0.45, 'vidro'], ['c', 0, 0, 1.8, w - 0.3, h - 0.2, 0.12, 'claro'], ...rodas([-1.4, 1.4], [-0.8, 0.8], 0.33)],
   muro: ([w, h, a]) => [['c', 0, 0, 0, w, h, a, 'tijolo'], ['c', 0, 0, a, w + 0.1, h + 0.08, 0.08, 'concreto']],
   cacamba: ([w, h]) => [['c', 0, 0, 0.05, w, h, 1.3, 'amarelo'], ['c', 0, 0, 1.2, w - 0.3, h - 0.3, 0.16, 'tijolo']],
   banca: ([w, h]) => [['c', 0, 0, 0, w, h, 1, 'madeira'], ...pares([-1.1, 1.1], [-0.7, 0.7], (u, v) => ['c', u, v, 1, 0.08, 0.08, 1.3, 'madeira']), ['c', 0, 0, 2.3, w + 0.5, h + 0.5, 0.1, 'lona']],

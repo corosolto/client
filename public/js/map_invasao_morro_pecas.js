@@ -7,7 +7,7 @@ export const de = (m, c) => Object.assign(c, { m });
 export const C = {
   ocre: de(lata, [0.5, 0.31, 0.05]), ocreEscuro: de(lata, [0.36, 0.21, 0.035]), faixa: de(lata, [0.028, 0.026, 0.024]), sucata: de(lata, [0.46, 0.27, 0.045]), turquesa: de(lata, [0.1, 0.27, 0.26]), telhaVelha: de(lata, [0.3, 0.075, 0.04]), ferro: de(lata, [0.055, 0.048, 0.042]),
   creme: de(lata, [0.6, 0.5, 0.33]), menta: de(lata, [0.25, 0.44, 0.31]), azul: de(lata, [0.03, 0.09, 0.24]), oliva: de(lata, [0.13, 0.14, 0.06]),
-  roda: de(roda, [0.21, 0.2, 0.185]), cromo: de(liso, [0.5, 0.49, 0.47]), escuro: de(liso, [0.01, 0.01, 0.01]), lanterna: de(liso, [0.3, 0.02, 0.012]), pisca: de(liso, [0.5, 0.17, 0.02]), farol: de(liso, [0.55, 0.53, 0.46]),
+  roda: de(roda, [0.21, 0.2, 0.185]), aro: de(lata, [0.12, 0.11, 0.1]), cromo: de(liso, [0.5, 0.49, 0.47]), escuro: de(liso, [0.01, 0.01, 0.01]), lanterna: de(liso, [0.3, 0.02, 0.012]), pisca: de(liso, [0.5, 0.17, 0.02]), farol: de(liso, [0.55, 0.53, 0.46]),
   rua: de(vidro, [0.3, 0.17, 0.09]), travessa: de(liso, [0.27, 0.18, 0.1]), tabua: de(madeira, [0.17, 0.115, 0.07]), escura: de(madeira, [0.1, 0.055, 0.03]), clara: de(madeira, [0.3, 0.2, 0.115]), cal: de(concreto, [0.56, 0.54, 0.5]),
 };
 const VOLTA = Math.PI * 2;
