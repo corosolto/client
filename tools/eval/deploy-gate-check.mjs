@@ -43,7 +43,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 const MUT = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
 const MUTANTES = {
   'ci-sem-build': 'DG1', 'download-sem-retry': 'DG2', 'cf-sem-pull-request': 'DG3',
-  'agregador-sem-job': 'DG5', 'agregador-pula': 'DG5', 'agregador-cego': 'DG5', 'agregador-aceita-pulado': 'DG5', 'agregador-ignora-a-lista': 'DG5', 'build-sem-agregador': 'DG5',
+  'agregador-sem-job': 'DG5', 'agregador-pula': 'DG5', 'agregador-cego': 'DG5', 'agregador-aceita-pulado': 'DG5', 'agregador-ignora-a-lista': 'DG5', 'job-depois-do-build': 'DG5', 'build-sem-agregador': 'DG5',
   'soundscape-fora-build': 'DG5', 'cache-restaura-parcial': 'DG6', 'cache-audio-sem-checksum': 'DG6', 'cache-decals-tag-incerta': 'DG6',
 };
 if (MUT && !MUTANTES[MUT]) { console.error(`mutante desconhecido: ${MUT}`); process.exit(2); }
@@ -130,12 +130,13 @@ const corposDeJob = (fonte) => {
 {
   let fonte = ci;
   if (MUT === 'build-sem-agregador') fonte = fonte.replace(/^ {2}build:\s*$/m, '  build-antigo:');
+  if (MUT === 'job-depois-do-build') fonte = fonte.replace(/^ {2}merges-desde-a-verde:\s*$/m, '  valida-extra:\n    needs: build\n    steps:\n      - run: exit 1\n  merges-desde-a-verde:');
   const corpos = corposDeJob(fonte);
   /* Fora do agregador: o próprio build, o dco (contexto obrigatório separado), quem só roda em
-     push/tag (`if:` que exige push ou ref de tag) e quem só roda depois do próprio build. */
+     push/tag (`if:` que exige push ou ref de tag) e o diagnóstico que lista merges depois do build vermelho. */
   const soPushOuTag = (c) => /^ {4}if:[^\n]*(github\.event_name == 'push'|startsWith\(github\.ref, 'refs\/tags\/)/m.test(c);
   const devidos = Object.entries(corpos)
-    .filter(([n, c]) => n !== 'build' && n !== 'dco' && !soPushOuTag(c) && !/^ {4}needs: build$/m.test(c))
+    .filter(([n, c]) => n !== 'build' && n !== 'dco' && !soPushOuTag(c) && n !== 'merges-desde-a-verde')
     .map(([n]) => n);
   let build = corpos.build || '';
   if (MUT === 'agregador-sem-job') build = build.replace(/^( {4}needs:\s*\[)([^\]]*)\]/m, (_, a, b) => `${a}${b.split(',').map((x) => x.trim()).slice(1).join(', ')}]`);
