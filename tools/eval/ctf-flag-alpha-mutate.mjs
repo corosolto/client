@@ -12,11 +12,13 @@ const SRC = 'public/js/game.js';
 const OUT = 'artifacts/ctf-flag-alpha';
 mkdirSync(OUT, { recursive: true });
 const source = readFileSync(SRC, 'utf8');
-const ANCORA = 'side: THREE.DoubleSide, alphaTest: 0.5 })';
-if (source.split(ANCORA).length !== 2) throw new Error('âncora do alphaTest do pano não é única — mutante impossível');
+const MATERIAL_DA_BANDEIRA = /(new THREE\.Mesh\(\s*new THREE\.PlaneGeometry\(\s*1\.7\s*,\s*1\.05\s*,\s*6\s*,\s*3\s*\)\s*,\s*new THREE\.MeshBasicMaterial\(\s*)(\{[^{}]*\})(?=\s*\)\s*\))/g;
+if ([...source.matchAll(MATERIAL_DA_BANDEIRA)].length !== 1)
+  throw new Error('material do pano não localizado de forma única — mutante impossível');
 
 const file = resolve(`${OUT}/opaca.mjs`);
-writeFileSync(file, source.replace(ANCORA, 'side: THREE.DoubleSide })').replace(/from (['"])(\.\.?\/[^'"\n]+)\1/g,
+const opaca = source.replace(MATERIAL_DA_BANDEIRA, '$1{ ...$2, transparent: false, alphaTest: 0 }');
+writeFileSync(file, opaca.replace(/from (['"])(\.\.?\/[^'"\n]+)\1/g,
   (_, q, p) => `from ${q}${pathToFileURL(resolve(dirname(SRC), p)).href}${q}`));
 
 const run = spawnSync(process.execPath, ['tools/eval/ctf-flag-alpha-check.mjs', `--game-module=${file}`], { encoding: 'utf8' });
