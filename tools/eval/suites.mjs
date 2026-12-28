@@ -60,6 +60,7 @@ eval:bordaperto
 eval:ci-sem-dono
 eval:mutantes-do-diff
 eval:lotes-do-diff
+eval:juncao
 eval:jobsnavegador
 eval:camadas
 eval:jogo-sozinho
