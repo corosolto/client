@@ -24,6 +24,8 @@ const pw = await import('playwright');
 const chromium = pw.chromium || pw.default?.chromium;
 // Sem placa no runner do CI: as cláusulas são de DOM e de fluxo, e o recibo de GPU fica para quem tem placa.
 const software = process.env.LOBBY_RENDER === 'software';
+// Sem placa a página demora mais: JOGAR levou 37 s no Mac com a máquina carregada, e o teto fica em 240 s.
+const espera = (ms) => ms * (software ? 2 : 1);
 const recordGpu = (probe) => {
   if (!process.env.LOBBY_GPU_RECEIPT) return;
   const path = process.env.LOBBY_GPU_RECEIPT;
@@ -71,11 +73,15 @@ let browser = await launchBrowser();
 async function lobby({ w = 1536, h = 960, toque = false, lang = 'pt', mutante = '' } = {}) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, ...(toque ? { hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : {}) });
   const page = await ctx.newPage();
-  page.setDefaultTimeout(8000);
+  page.setDefaultTimeout(espera(8000));
   await page.addInitScript(() => {
     localStorage.setItem('csbr-mode-ann-seen', JSON.stringify(['operacao_flavio']));
     localStorage.setItem('cs-javaporcos-cidade-anuncio-v1', '1');
     localStorage.setItem('cs-passe-anuncio', 'sessao-da-treta-s1/1');
+  });
+  // As cláusulas leem a página e o fluxo. Sem placa, desenhar a cena 3D só gasta o tempo do executor.
+  if (software) await page.addInitScript(() => {
+    for (const gl of [WebGLRenderingContext, WebGL2RenderingContext]) for (const nome of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements']) if (gl.prototype[nome]) gl.prototype[nome] = () => {};
   });
   if (mutante) {
     const [teste, troca] = MUT[mutante];
@@ -88,10 +94,10 @@ async function lobby({ w = 1536, h = 960, toque = false, lang = 'pt', mutante = 
   }
   await page.goto(`${BASE}/?lang=${lang}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
   await page.addStyleTag({ content: 'astro-dev-toolbar{display:none!important;pointer-events:none!important}' });
-  await page.waitForFunction(() => !document.getElementById('tp-splash-jogar')?.disabled, null, { timeout: 60000 }).catch(() => {});
+  await page.waitForFunction(() => !document.getElementById('tp-splash-jogar')?.disabled, null, { timeout: espera(60000) }).catch(() => {});
   await page.waitForTimeout(1500);
   await page.keyboard.press('Enter');
-  await page.waitForFunction(() => { const s = document.getElementById('boot-splash'); return !s || s.classList.contains('gone'); }, null, { timeout: 20000 }).catch(() => {});
+  await page.waitForFunction(() => { const s = document.getElementById('boot-splash'); return !s || s.classList.contains('gone'); }, null, { timeout: espera(20000) }).catch(() => {});
   await page.waitForTimeout(2500);
   return { page, ctx };
 }
@@ -106,7 +112,7 @@ async function abrirCard(page, toque) {
   });
   if (toque) await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
   else await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
-  return page.waitForFunction(() => document.querySelector('dialog[data-historia="operacao_flavio"]')?.open, null, { timeout: 8000 }).then(() => true, () => false);
+  return page.waitForFunction(() => document.querySelector('dialog[data-historia="operacao_flavio"]')?.open, null, { timeout: espera(8000) }).then(() => true, () => false);
 }
 
 /* A · 6 telas: posição, história, saída e as colunas. */
@@ -120,7 +126,7 @@ async function telas(mutante, cap) {
     const l = lobbyFailures(c, tag, w, h, toque);
     e1.push(...l.e1); e6.push(...l.e6);
     if (!(await abrirCard(page, toque))) { e2.push(`${tag}: o card não abre a história`); await ctx.close(); return; }
-    await page.waitForFunction(() => document.querySelector('dialog[data-historia] .cs-modes-bg')?.complete, null, { timeout: 15000 }).catch(() => {});
+    await page.waitForFunction(() => document.querySelector('dialog[data-historia] .cs-modes-bg')?.complete, null, { timeout: espera(15000) }).catch(() => {});
     await page.waitForTimeout(500);
     if (cap) await page.screenshot({ path: `${OUT}/historia-${tag}.png` });
     const m = await page.evaluate(inspectModalDOM);
@@ -145,7 +151,7 @@ async function jogar(mutante, cap) {
   if (!(await abrirCard(page, false))) c = jogarVerdict(false, {});
   else {
     await page.click('dialog[data-historia] [data-jogar]');
-    const ok = await page.waitForFunction(() => window.__game?._mapId, null, { timeout: 120000 }).then(() => true, () => false);
+    const ok = await page.waitForFunction(() => window.__game?._mapId, null, { timeout: espera(120000) }).then(() => true, () => false);
     const r = await page.evaluate(() => ({ mapa: window.__game?._mapId, modal: !!document.querySelector('dialog[open]') }));
     if (cap) await page.screenshot({ path: `${OUT}/jogar-1536x960.png` });
     c = jogarVerdict(ok, r);
@@ -160,7 +166,7 @@ async function idioma(mutante, cap) {
   const rotulo = await page.evaluate(() => document.getElementById('tp-lobby-flavio')?.textContent || '');
   const abriu = await abrirCard(page, false);
   if (cap && abriu) {
-    await page.waitForFunction(() => document.querySelector('dialog[data-historia] .cs-modes-bg')?.complete, null, { timeout: 15000 }).catch(() => {});
+    await page.waitForFunction(() => document.querySelector('dialog[data-historia] .cs-modes-bg')?.complete, null, { timeout: espera(15000) }).catch(() => {});
     await page.waitForTimeout(500);
     await page.screenshot({ path: `${OUT}/historia-en-1536x960.png` });
   }

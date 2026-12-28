@@ -88,7 +88,7 @@ export function telaVerdicts(e1, e2, e3, e6, telasCount = TELAS.length) {
 
 export function jogarVerdict(ok, r) {
   let msg = '';
-  if (!ok) msg = 'JOGAR não começou partida em 120 s';
+  if (!ok) msg = 'JOGAR não começou partida dentro do prazo';
   else if (r.mapa !== 'operacao_flavio') msg = `JOGAR começou ${r.mapa}`;
   else if (r.modal) msg = 'história continua aberta por cima da partida';
   return { id: 'LFB4', ok: !msg, msg: msg || 'JOGAR fecha a história e começa a partida no operacao_flavio' };
