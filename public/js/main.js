@@ -436,7 +436,7 @@ let pedidoDeEscolha = null, avisoDeFalha = null;
 function encerraPedidoDeEscolha() {
   avisoDeFalha?.remove();
   if (!pedidoDeEscolha) return;
-  pedidoDeEscolha = null; switchMode = false;
+  pedidoDeEscolha = null; switchMode = false; window.__gameLaunch?.ready('menu');
 }
 function show(id) {
   encerraPedidoDeEscolha();
@@ -1594,7 +1594,9 @@ function syncPlayState() {
 }
 $('btn-jogar').onclick = async () => {
   sfx.uiClick();
-  const pedido = await pedeEscolha();
+  const espera = pedeEscolha();
+  vigiaEscolha(pedidoDeEscolha);
+  const pedido = await espera;
   if (!pedido) return;
   await factionArtReady;
   if (!pedido.conclui()) return;
@@ -1960,22 +1962,36 @@ function escolhaDoPersonagem() {
     return m;
   }).catch((erro) => { escolhaPronta = null; throw erro; });
 }
+/* O lugar de onde saiu o clique, no que muda sem passar por `show`: esse já encerra o pedido. */
+const fotoDaOrigem = () => [game, mpSessao, menuSetup.classList.contains('open'), menuSetup.dataset.step, $('main-menu').dataset.hubTab, $('main-menu').dataset.hubNet];
+/* Com a pausa aberta o jogo não aplica o snapshot: o fim da partida só está na sessão. */
+const partidaAcabou = () => [game?.state, mpSessao?.net?.snap?.state].includes('matchEnd');
 /* O pedido novo toma o lugar do anterior. Devolve null se a tela não baixou; `conclui` diz se ainda vale abrir. */
 async function pedeEscolha() {
   avisoDeFalha?.remove();
-  const partida = game, sessao = mpSessao;
-  const pedido = pedidoDeEscolha = { tela: null, conclui() {
-    if (pedido !== pedidoDeEscolha) return false;
-    const vale = game === partida && mpSessao === sessao && game?.state !== 'matchEnd';
-    if (vale) pedidoDeEscolha = null; else encerraPedidoDeEscolha();
-    return vale;
-  } };
+  const origem = fotoDaOrigem();
+  const pedido = pedidoDeEscolha = {
+    tela: null,
+    vale: () => pedido === pedidoDeEscolha && !partidaAcabou() && fotoDaOrigem().every((campo, i) => campo === origem[i]),
+    conclui() {
+      if (pedido !== pedidoDeEscolha) return false;
+      const vale = pedido.vale();
+      if (vale) pedidoDeEscolha = null; else encerraPedidoDeEscolha();
+      return vale;
+    },
+  };
   try { pedido.tela = await escolhaDoPersonagem(); } catch (erro) {
     console.warn('[escolha]', erro);
-    if (pedido.conclui()) { switchMode = false; avisaEscolhaFalhou(); }
+    if (pedido.conclui()) { switchMode = false; window.__gameLaunch?.ready('menu'); avisaEscolhaFalhou(); }
     return null;
   }
   return pedido;
+}
+/* Baixando não é travado: o vigia do menu espera o mesmo prazo da abertura de uma partida. */
+const ESCOLHA_PRAZO_MS = 60000;
+function vigiaEscolha(pedido) {
+  const inicio = Date.now();
+  window.__gameLaunch?.begin('menu', 3000, () => !pedido.vale() || (Date.now() - inicio < ESCOLHA_PRAZO_MS && 'rede-lenta'));
 }
 async function pickTeam(faccao) {
   const pedido = await pedeEscolha();
