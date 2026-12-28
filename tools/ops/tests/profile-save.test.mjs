@@ -3,10 +3,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { HOST_VAZIO } from '../../../public/js/host.js';
+import { paginaDoJogo } from '../../eval/lib/pagina-do-jogo.mjs';
 
 const main = readFileSync(new URL('../../../public/js/cartao-jogador.js', import.meta.url), 'utf8');
 const ranking = readFileSync(new URL('../../../public/js/host-ranking.js', import.meta.url), 'utf8');
-const page = readFileSync(new URL('../../../src/pages/index.astro', import.meta.url), 'utf8');
+const page = paginaDoJogo();
 const start = main.indexOf("$('profile-ok').onclick = ");
 const end = main.indexOf('\n  function showRanking()', start);
 assert.ok(start > 0 && end > start, 'handler do botão de perfil encontrado');

@@ -62,6 +62,8 @@ eval:mutantes-do-diff
 eval:lotes-do-diff
 eval:jobsnavegador
 eval:camadas
+eval:jogo-sozinho
+eval:jogo-sozinho:browser
 eval:game-puro
 eval:boot-sem-partida
 eval:host
