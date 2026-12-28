@@ -30,10 +30,26 @@ const cita1 = (t, palavra) => new RegExp(`\\b${palavra}\\b`).test(t);
 const semPrefixo = (p) => p.replace(/^(?:\.{1,2}\/)+/, '').replace(/^\//, '');
 const semComentario = (t) => t.replace(/^[ \t]*\/\*[\s\S]*?\*\//gm, '').replace(/^[ \t]*\/\/.*$/gm, '');
 
-/* Nomes e pastas que um texto cita. `join(RAIZ, 'public', 'js')` e `public\/js` valem como `public/js`. */
+/* Diz, em ordem crescente de posição, se o colchete ou parêntese aberto mais perto é uma lista. */
+const leitorDeListas = (t) => {
+  const abertos = [];
+  let i = 0;
+  return (ate) => {
+    for (; i < ate; i++) if (t[i] === '(' || t[i] === '[') abertos.push(t[i]); else if (t[i] === { '(': ')', '[': ']' }[abertos.at(-1)]) abertos.pop();
+    return abertos.at(-1) === '[';
+  };
+};
+/* Nomes e pastas que um texto cita. `join(RAIZ, 'public', 'js')` e `public\/js` valem como `public/js`;
+   `['src', 'public/js']` vale também como cada item sozinho. */
 export function citacoes(texto) {
-  const nomes = new Set(), pastas = new Set();
-  const corpo = texto.replace(/\\\//g, '/').replace(/([\w@\].-]+)['"`]\s*[,/]\s*['"`](?=[\w@.[-]+['"`/])/g, (tudo, antes) => (TEM_EXTENSAO.test(antes) ? tudo : `${antes}/`));
+  const nomes = new Set(), pastas = new Set(), limpo = texto.replace(/\\\//g, '/'), emLista = leitorDeListas(limpo), itens = [];
+  const junto = limpo.replace(/([\w@\].-]+)['"`]\s*[,/]\s*['"`](?=[\w@.[-]+['"`/])/g, (tudo, antes, em) => {
+    if (TEM_EXTENSAO.test(antes)) return tudo;
+    const depois = em + tudo.length;
+    if (emLista(em)) itens.push(/[^'"`\n]*$/.exec(limpo.slice(Math.max(0, em - 200), em + antes.length))[0], /^[^'"`\n]*/.exec(limpo.slice(depois, depois + 200))[0]);
+    return `${antes}/`;
+  });
+  const corpo = [junto, ...itens.map((i) => `'${i}'`)].join('\n');
   for (const m of corpo.matchAll(/[\p{L}\p{N}_@.+/[\]-]+/gu)) {
     const cru = m[0], fim = m.index + cru.length, seguinte = corpo.slice(fim, fim + 1);
     const t = semPrefixo(cru).replace(/^file:\/+/, '');
