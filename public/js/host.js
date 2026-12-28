@@ -74,17 +74,30 @@ export const HOST_VAZIO = Object.freeze({
   }),
 });
 
-export const host = { ...HOST_VAZIO };
+const oferecidas = new Set();
+const conhece = (qual) => qual !== 'nome' && Object.hasOwn(HOST_VAZIO, qual);
+
+export const host = {
+  ...HOST_VAZIO,
+  /* Para a tela saber o que mostrar: a plataforma entregou esta seção? */
+  oferece(qual) {
+    if (!conhece(qual)) throw new Error(`host: seção desconhecida "${qual}"`);
+    return oferecidas.has(qual);
+  },
+};
 
 /* A plataforma preenche o que tem. O que foge do contrato é erro na abertura, não silêncio na partida. */
 export function usarHost({ nome, ...secoes }) {
   for (const [qual, metodos] of Object.entries(secoes)) {
-    if (qual === 'nome' || !Object.hasOwn(HOST_VAZIO, qual)) throw new Error(`host: seção desconhecida "${qual}"`);
+    if (!conhece(qual)) throw new Error(`host: seção desconhecida "${qual}"`);
     for (const [metodo, fn] of Object.entries(metodos)) {
       if (!Object.hasOwn(HOST_VAZIO[qual], metodo)) throw new Error(`host: ${qual}.${metodo} não está no contrato`);
       if (typeof fn !== 'function') throw new Error(`host: ${qual}.${metodo} não é função`);
     }
   }
-  for (const [qual, metodos] of Object.entries(secoes)) host[qual] = secao({ ...HOST_VAZIO[qual], ...metodos });
+  for (const [qual, metodos] of Object.entries(secoes)) {
+    host[qual] = secao({ ...HOST_VAZIO[qual], ...metodos });
+    oferecidas.add(qual);
+  }
   host.nome = nome || 'sem nome';
 }

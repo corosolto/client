@@ -9,7 +9,8 @@
          abandonada: rota, evento, ordem e vínculo (lib/sinais-da-partida.mjs)
    Mutantes: --mutante=sem-linha | ordem-trocada | host-async | host-direto | metodo-inventado |
      metodo-esquecido | ranking-esquecido | ranking-na-abertura | loja-esquecida | secao-esquecida | aceita-tudo |
-     aceita-herdado | aceita-indefinido | instala-pela-metade | id-reusado | um `sem-…` por sinal da partida. Sem argumento roda a régua e todos eles. */
+     aceita-herdado | aceita-indefinido | instala-pela-metade | oferece-tudo | oferece-nada | id-reusado |
+     um `sem-…` por sinal da partida. Sem argumento roda a régua e todos eles. */
 import { readFileSync, readdirSync } from 'node:fs';
 import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -32,6 +33,8 @@ const MUTANTES = {
   'ranking-na-abertura': ['ranking', "const tela = () => import('./host-ranking-tela.js');", "import * as telaPronta from './host-ranking-tela.js';\nconst tela = async () => telaPronta;"],
   'loja-esquecida': ['loja', '  oculos: equippedTretaEyewear,\n', ''],
   'secao-esquecida': ['site', 'medicao, ranking,', 'medicao,'],
+  'oferece-tudo': ['host', 'return oferecidas.has(qual);', 'return true;'],
+  'oferece-nada': ['host', '    oferecidas.add(qual);\n', ''],
   'aceita-tudo': ['host', 'if (!Object.hasOwn(HOST_VAZIO[qual], metodo)) throw', 'if (false) throw'],
   'aceita-herdado': ['host', 'if (!Object.hasOwn(HOST_VAZIO[qual], metodo)) throw', 'if (!(metodo in HOST_VAZIO[qual])) throw'],
   'aceita-indefinido': ['host', "if (typeof fn !== 'function') throw", 'if (false) throw'],
@@ -81,8 +84,11 @@ cobra('HC1', recusa({ nome: 'x', medicao: { inventado() {} } }), 'usarHost aceit
 cobra('HC1', recusa({ nome: 'x', medicao: { toString() {} } }), 'usarHost aceitou método herdado de Object como se fosse do contrato');
 cobra('HC1', recusa({ nome: 'x', medicao: { contou: undefined } }), 'usarHost aceitou método sem função: a falha só apareceria no meio da partida');
 cobra('HC1', recusa({ nome: 'x', medicao: { marco: () => 'meio', inventado() {} } }) && host.medicao.marco() === undefined && host.nome === 'vazio', 'usarHost recusou mas deixou parte instalada');
+cobra('HC1', secoes.every(([qual]) => host.oferece(qual) === false), 'o host vazio diz que oferece alguma seção');
 usarHost({ nome: 'teste', medicao: { marco: () => 'meu' } });
 cobra('HC1', host.nome === 'teste' && host.medicao.marco() === 'meu' && host.medicao.contou() === undefined, 'usarHost não troca só o que a plataforma preencheu');
+cobra('HC1', secoes.every(([qual]) => host.oferece(qual) === (qual === 'medicao')), 'host.oferece não diz exatamente o que a plataforma entregou');
+cobra('HC1', (() => { try { host.oferece('inventada'); return false; } catch { return true; } })(), 'host.oferece aceitou seção fora do contrato');
 
 const arquivosDoJogo = readdirSync(new URL('../../public/js/', import.meta.url)).filter((f) => f.endsWith('.js') && !f.startsWith('host'));
 let usos = 0;
