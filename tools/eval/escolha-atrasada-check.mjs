@@ -21,6 +21,7 @@ import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { parseHTML } from 'linkedom';
+import { paginaDoJogo } from './lib/pagina-do-jogo.mjs';
 import { carregarModuloComRetry } from '../../public/js/module-retry.js';
 
 const ler = (rel) => readFileSync(new URL(`../../${rel}`, import.meta.url), 'utf8');
@@ -75,7 +76,7 @@ const PAGINA = [
 const LIGA_PAUSA = main.match(/^ {2}(game\.onPauseChange = .*)$/m)[1];
 /* O painel do menu antigo e o vigia da página, como estão no jogo. */
 const MENU = [trecho("let setupTitle = 'MATA-MATA';", '\nfunction openModeMap'), trecho('function closeSetup(back) {', '\n/* ---------------- menu wiring')].join('\n');
-const HTML = ler('src/pages/index.astro');
+const HTML = paginaDoJogo();
 const doHtml = (inicio, fim) => { const i = HTML.indexOf(inicio), j = HTML.indexOf(fim, i); if (i < 0 || j < 0) { console.error(`âncora sumiu do HTML: ${inicio}`); process.exit(2); } return HTML.slice(i, j); };
 const LINHA_DO_JOGAR = `${doHtml('<div class="cs-setup-row">', '</div>')}</div>`;
 const VIGIA = `${doHtml('var lancamento = {', '/* RÉGUA:launch-watchdog fim */')}

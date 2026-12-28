@@ -17,12 +17,17 @@
      3. importa THREE, MAPS, initTextures, Game, CHARACTERS.
    Exporta ainda `seedRandom` (Math.random determinístico) e `bootGame` (Game já com
    o round iniciado, que é o único estado em que os spawns/armário existem).
+
+   DUAS FORMAS, uma por processo:
+     './harness.mjs'       a partida que alguém vê, com corpo, HUD, câmera e telas (o padrão);
+     './harness.mjs?puro'  a que o servidor joga: o Game do game.js, sem carregar a tela.
    ============================================================================ */
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const JS = path.resolve(HERE, '../../public/js');
+const PURO = new URL(import.meta.url).searchParams.has('puro');
 
 /* ---------- stub de DOM/canvas: o mínimo pra three + game.js subirem em node ---------- */
 const ctx2d = new Proxy({}, {
@@ -102,12 +107,12 @@ export const { MAPS, MAP_IDS, carregaMapa } = await import(`${JS}/maps.js`);
    síncrono. Carrega tudo na entrada e o registro volta pronto. */
 await Promise.all(MAP_IDS.map((id) => carregaMapa(id)));
 export const { initTextures } = await import(`${JS}/textures.js`);
-export const { Game } = await import(`${JS}/partida-na-tela.js`);
+export const { Game } = await import(`${JS}/${PURO ? 'game' : 'partida-na-tela'}.js`);
 export const { confirmGate, CONFIRM_MIN_MS, CONFIRM_MAX_MS, pickMatchRoster, elencoDaEscolta } = await import(`${JS}/game.js`);
 export const { CHARACTERS } = await import(`${JS}/characters.js`);
-export const { montaHud } = await import(`${JS}/hud-partida.js`);
-const { camera3pNova } = await import(`${JS}/camera3p.js`);
-const { MiraLente } = await import(`${JS}/mira-lente.js`);
+export const { montaHud = null } = PURO ? {} : await import(`${JS}/hud-partida.js`);
+const { camera3pNova } = PURO ? {} : await import(`${JS}/camera3p.js`);
+const { MiraLente = null } = PURO ? {} : await import(`${JS}/mira-lente.js`);
 export const PCHAR = (CHARACTERS.find(c => c.team === 'E') || CHARACTERS[0]).id;   // o scoreboard lê player.def.name
 export { mkEl };
 
@@ -137,7 +142,7 @@ export function bootGame(mapId, { textures, ctf = false, arena = false, seed = 1
   seedRandom(seed);
   const playerDef = CHARACTERS.find(c => c.id === playerCharId) || CHARACTERS.find(c => c.id === PCHAR);
   const g = new Game({
-    renderer, textures, sfx, montaHud, camera3p: camera3pNova(), miraLente: MiraLente, settings: { bots, quality: 'low', difficulty: 'normal', sens: 1, ...settingsExtra },
+    renderer, textures, sfx, montaHud, camera3p: camera3pNova?.() ?? null, miraLente: MiraLente, settings: { bots, quality: 'low', difficulty: 'normal', sens: 1, ...settingsExtra },
     playerCharId: playerDef.id, playerTeam: 'E', playerFaction: playerDef.team, enemyFaction: 'B',
     nickname: 'SIM', mapId, ctf, arena, roundsMax, cenario, economia, testMode: true, onQuit() {}, onMatchEnd() {},
   });

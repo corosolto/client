@@ -12,6 +12,8 @@
            960x640 virava 816x544, metade da tela "mudava" e o escreve-depth passava batido (2 de 9 execuções em 24/12/2026)
      FAO7  a mesma cena, desenhada duas vezes sem mexer em nada, sai igual. O `lt=parado:1` da URL era descartado calado e o
            ruído da oclusão andava: 3 a 5 níveis dos 8 do teto eram da medida, e a CI caía com 9 sem ninguém tocar na fumaça (27/12/2026)
+   As texturas do mapa saem de uma semente: o granito polido ao lado da nuvem reflete o chão, e a pintura sorteada a cada carga
+   levava o FAO3 de 4 a 7 na mesma árvore; com a semente os quadros saem iguais, pixel a pixel (28/12/2026)
    Mutantes: --mutante=ao-atravessa -> FAO1, --mutante=escreve-depth e --mutante=halo -> FAO3, --mutante=degrau-no-meio -> FAO6.
    USO: npm run eval:fumaca-ao */
 import { execSync } from 'node:child_process';
@@ -35,6 +37,7 @@ const BASE = process.env.BASE || `http://127.0.0.1:${process.env.PORTA || 9447}`
    AO sem nuvem de 13 a 15. */
 const TETO = 8, IGUAL = 1, PISO = 10, RELEVO = 10, DENSO = 0.85;
 const TEXTURAS = { 'bola-lisa': ['FAO4', 'i < 46', 'i < 0'], veu: ['FAO5', '230,230,230,0.86', '230,230,230,0.3'] };
+const PINTAM = /\/js\/(textures|map_brasilia)\.js/;
 const BLOCO = 8, L = 960 / BLOCO, A = 640 / BLOCO;
 const pw = await import(pathToFileURL(`${execSync('npm root -g').toString().trim()}/playwright/index.js`).href);
 const servidor = process.env.BASE ? null : await subirServe(new URL(BASE).port, { url: BASE });
@@ -49,6 +52,15 @@ try {
     WebGL2RenderingContext.prototype.getParameter = function (p) { return p === 0x9246 ? 'ANGLE (Apple, Apple M1)' : le.call(this, p); };
     Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 });
     Object.defineProperty(navigator, 'deviceMemory', { get: () => 8 });
+    window.__semeado = (s) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    // trecho do mapa que já troca o Math.random pela própria semente continua com a dele
+    const solto = Math.random, sorteia = window.__semeado(7); window.__pinta = () => (Math.random === solto ? sorteia() : Math.random());
+  });
+  const semeadas = new Set();
+  await page.route(PINTAM, async (r) => {
+    const res = await r.fetch(), corpo = await res.text();
+    if (corpo.includes('Math.random()')) semeadas.add(new URL(r.request().url()).pathname);
+    await r.fulfill({ response: res, body: corpo.replaceAll('Math.random()', 'window.__pinta()') });
   });
   let aplicou = !TROCAS[MUT]?.[1];
   if (!aplicou) {
@@ -63,6 +75,7 @@ try {
   // cada quadro é medido sozinho: o acumulado e o olho trariam para ele a imagem do estado anterior
   await page.goto(`${BASE}/?ui=v3&debug=1&auto=E,esquerdomacho&map=praca_poderes&lang=pt&ao=1&adaptativa=0&olho=0&taa=0&lt=parado:1`, { waitUntil: 'commit', timeout: 120000 });
   await page.waitForFunction(() => window.__game?.state === 'live', null, { timeout: 180000 });
+  if (semeadas.size !== 2) throw new Error(`textura do mapa fora da semente: só ${[...semeadas].join(', ') || 'nenhuma'}`);
   /* Nuvem semeada a 7 m do jogador, partida parada no quadro em que ela já abriu. */
   const recorte = await page.evaluate(async () => {
     const g = window.__game, V = g.camera.position.constructor;
@@ -71,8 +84,7 @@ try {
     g.update = () => {};
     const olho = new V(-8.9, 1.62, 61.7), pos = new V(-8.9, 0, 68.7);
     g.camera.position.copy(olho); g.camera.lookAt(pos.clone().setY(1.62)); g.camera.updateMatrixWorld();
-    const sorteio = Math.random; let s = 7;
-    Math.random = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    const sorteio = Math.random; Math.random = window.__semeado(7);
     g._popSmoke(pos); Math.random = sorteio;
     g.time += 3; g._updateGrenades(0);
     const n = g._smokes[0];
