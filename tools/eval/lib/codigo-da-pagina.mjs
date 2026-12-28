@@ -36,6 +36,8 @@ export function confereAcessores(rel, texto, main) {
   const erros = [], usos = new Map(), modulo = arvore(texto);
   const liga = texto.match(/^export function (liga\w+)\(pagina\)/m)?.[1];
   const donos = acessores(arvore(main), liga);
+  let recebe = false;
+  anda(modulo, (no) => { if ((no.right || no.init)?.name === 'pagina' && (no.left || no.id).properties?.some((p) => p.value?.name === 'app')) recebe = true; });
   anda(modulo, (no, pai) => {
     if (no.type !== 'MemberExpression' || no.object.name !== 'app') return;
     const grava = (pai.type === 'AssignmentExpression' && pai.left === no) || pai.type === 'UpdateExpression', uso = usos.get(no.property.name) || {};
@@ -44,6 +46,7 @@ export function confereAcessores(rel, texto, main) {
     usos.set(no.property.name, uso);
   });
   for (const [nome, uso] of usos) for (const modo of Object.keys(uso)) if (!donos[nome]?.[modo]) erros.push(`${rel} ${modo === 'le' ? 'lê' : 'grava'} app.${nome} e o main.js não entrega esse acessor em ${liga}`);
+  if (usos.size && !recebe) erros.push(`${rel} usa app e ${liga} não o recebe da página`);
   const nomes = new Set([...usos.keys(), ...Object.keys(donos)]);
   anda(modulo, (no, pai, campo) => {
     if (no.type !== 'Identifier' || !nomes.has(no.name)) return;
