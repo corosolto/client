@@ -13,7 +13,7 @@ export class Game extends Regra {}
 for (const { prototype: peca } of PECAS) {
   for (const nome of Object.getOwnPropertyNames(peca)) {
     if (nome === 'constructor') continue;
-    if (Object.hasOwn(Game.prototype, nome)) throw new Error(`duas peças da tela trazem ${nome}`);
+    if (Object.prototype.hasOwnProperty.call(Game.prototype, nome)) throw new Error(`duas peças da tela trazem ${nome}`);
     Object.defineProperty(Game.prototype, nome, Object.getOwnPropertyDescriptor(peca, nome));
   }
 }

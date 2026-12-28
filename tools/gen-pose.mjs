@@ -5,14 +5,15 @@
 // A tela de fim de partida precisa do MESMO personagem em dois estados — comemorando
 // e derrotado. Gerar os dois do zero daria dois personagens parecidos, não o mesmo
 // em dois momentos: o que trava identidade neste pipeline é sempre a referência, e
-// aqui ela é a arte de corpo inteiro que já foi aprovada (public/img/chars/molde/).
+// aqui ela é a arte de corpo inteiro que já foi aprovada. Essa arte não fica no
+// repositório: quem gera informa em --ref o arquivo da sua pasta de fontes.
 //
 // A regra do prompt é a mesma das outras etapas, invertida no eixo certo: PRESERVA
 // tudo que diz quem é (rosto, roupa, acessório, tom de pele, tipo físico) e MUDA só
 // o que diz como ele está (postura, braços, expressão).
 //
 // Uso:
-//   node tools/gen-pose.mjs --ref "public/img/chars/molde/molde/x.png" --id mst --pose vitoria
+//   node tools/gen-pose.mjs --ref <pasta-das-fontes>/x.png --id mst --pose vitoria
 //   node tools/gen-pose.mjs --ref x.png --id mst --pose derrota --aspect 2:3
 //
 // Flags:

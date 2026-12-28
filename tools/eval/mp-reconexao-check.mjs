@@ -3,7 +3,7 @@
    Se o jogador clica em ENTRAR enquanto a tentativa automática dispara, abrem-se duas conexões e ele
    passa a assistir ao próprio corpo. A régua roda o laço real (net.js) com relógio falso e conta
    quantas entradas correm ao mesmo tempo.
-   Uso: node tools/eval/mp-reconexao-check.mjs [--mutante=atropela|ignora-sala|sem-prazo|culpa-quem-entra|insiste-fora|desiste-cedo|solta-a-trava|sessao-errada|queda-por-cima] */
+   Uso: node tools/eval/mp-reconexao-check.mjs [--mutante=atropela|ignora-sala|sem-prazo|culpa-quem-entra|insiste-fora|desiste-cedo|solta-a-trava|sessao-errada|olha-a-propriedade|queda-por-cima] */
 import { readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -19,6 +19,7 @@ const MUTANTES_NET = {
 const MUTANTES_LOBBY = {
   'solta-a-trava': ['entrando: () => mpConectando,\n    entrar: () => {', 'entrando: () => false,\n    entrar: () => { mpConectando = false;'],
   'sessao-errada': ['naSala: () => !!mpSessao', 'naSala: () => false'],
+  'olha-a-propriedade': ["getElementById('mp-panel').classList.contains('hidden'),", "getElementById('mp-panel').hidden,"],
   'queda-por-cima': ["if (fim !== 'prazo') return;", ''],
 };
 if (MUT && !MUTANTES_NET[MUT] && !MUTANTES_LOBBY[MUT]) { console.error(`mutante desconhecido: ${MUT}`); process.exit(2); }
@@ -87,7 +88,7 @@ async function cena({ peloLobby = false, servidorVoltaEm = Infinity, cliqueEm = 
   let clica = () => { if (!abertas && !naSala) conecta(false); };
   if (peloLobby) {
     const l = ligaLobby(async (o) => { fim = await insistirNaReconexao({ ...o, ...relogio }); return fim; }, conecta,
-      { getElementById: () => ({ hidden: !painel }) }, () => { quedas += 1; });
+      { getElementById: () => ({ hidden: false, classList: { contains: (c) => c === 'hidden' && !painel } }) }, () => { quedas += 1; });
     clica = l.clica;
     await l.volta();
   } else {
@@ -120,8 +121,11 @@ if (!falhas.length) {
   cobra(tarde.fim === 'entrando', `prazo vence com o jogador entrando: nada de aviso de queda por cima (${tarde.fim})`);
   const [semNo, entrando] = [await cena({ peloLobby: true }), await cena({ peloLobby: true, cliqueEm: 44_900 })];
   cobra(semNo.quedas === 1 && entrando.quedas === 0, `o lobby avisa a queda quando o prazo vence (${semNo.quedas}) e não por cima de quem está entrando (${entrando.quedas})`);
-  const saiu = await cena({ foraEm: 9000 });
-  cobra(saiu.fim === 'desistiu' && saiu.t <= 11_100, `jogador saiu do painel em 9 s: para (${saiu.fim}, t=${saiu.t} ms)`);
+  // a tela esconde o painel pela classe `hidden`; a propriedade fica falsa para sempre
+  for (const peloLobby of [false, true]) {
+    const saiu = await cena({ peloLobby, foraEm: 9000 });
+    cobra(saiu.fim === 'desistiu' && saiu.t <= 11_100 && saiu.quedas === 0, `${peloLobby ? 'laço ligado ao lobby' : 'laço sozinho'}, jogador saiu do painel em 9 s: para e não reabre o multiplayer (${saiu.fim}, t=${saiu.t} ms, reaberturas ${saiu.quedas})`);
+  }
 }
 
 cobra(/async function mpEntrar\([^\n]*\n[^\n]*\n\s*if \(mpConectando\) return;/.test(lobby), 'mpEntrar recusa a segunda entrada enquanto a primeira corre');
