@@ -8,6 +8,8 @@ export const SAIDA_SKIP = 78;
 /* Módulo que não resolve, .node que não carrega ou binário ausente: o filho
    morreu antes de medir — nunca veredito de conteúdo. */
 const FALTA_MODULO = /ERR_MODULE_NOT_FOUND|ERR_DLOPEN_FAILED|MODULE_NOT_FOUND|Cannot find package|Cannot find module/;
+/* Reprovação que a régua escreveu no começo da linha: o texto citado depois dela não a apaga. */
+const REPROVOU = /^(?:\x1b\[[\d;]*m|\s)*(?:✗|not ok \d|FAIL(?:ED)?\b|FALH(?:A|OU)\b|VERMELHO\b|REPROV)/m;
 const NOME_PACOTE = /Cannot find (?:package|module) '([^']+)'/;
 
 const CONSERTO = 'rode `npm ci` na raiz desta worktree';
@@ -34,6 +36,8 @@ export function causaNaoMedivel(resultado) {
   }
   const texto = `${resultado.stderr || ''}${resultado.stdout || ''}${resultado.error?.message || ''}`;
   if (!FALTA_MODULO.test(texto)) return null;
+  /* O Node sai 1 quando o módulo falta: outro código é a régua falando. */
+  if (resultado.status > 1 || REPROVOU.test(texto)) return null;
   const pacote = texto.match(NOME_PACOTE)?.[1] || '';
   /* Especificador de arquivo ('./x', '/x') é import quebrado no próprio
      conteúdo; bare é pacote npm ausente — só ele é infra (issue #1133). */
