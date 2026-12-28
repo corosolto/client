@@ -226,7 +226,7 @@ window.__GEO_LANG__ = (function () {
     /* `host` na 1ª migalha: sem ele o painel não separa ruído de worktree local de defeito
        no ar, e `version` não serve. Triagem de 13/09 no KNOWN-BUGS.md. */
     var c = { version: versao(), route: location.pathname, breadcrumbs: ['host ' + location.host].concat(migalhas.slice(-(MIGALHAS - 1))) };
-    /* build + coorte, a mesma regra do sinaisDeBuild() de main.js: crash ligado ao commit,
+    /* build + coorte, a mesma regra do sinaisDeBuild() de host-medicao.js: crash ligado ao commit,
        e headless/QA separável de jogador. O backend ignora o campo até ter a coluna. */
     try{
       c.buildSha = (window.__CS_BUILD && window.__CS_BUILD.sha) || null;
@@ -1946,6 +1946,8 @@ if (document.documentElement.dataset.ui === 'v3') TP_CSS.arquivos.forEach(functi
 <script type="module" src={`/js/pwa-install.js?v=${PWA_REV}`} data-pwa-rev={PWA_REV} is:inline></script>
 <script type="module" src={`/js/ops.js?v=${V}-${JS_REV}`} is:inline></script>
 <script type="module" src={`/js/site-links.js?v=${V}-${JS_REV}`} is:inline></script>
+<!-- A página escolhe quem hospeda o jogo, antes do main.js; sem esta linha ele roda com o host vazio (ADR 0010). -->
+<script type="module" src={`/js/host-site.js?v=${V}-${JS_REV}`} is:inline></script>
 <script type="module" src={`/js/main.js?v=${V}-${JS_REV}`} is:inline onload="window.__CS_MAIN_LOADED=1" onerror="window.__CS_MAIN_FAILED=1;window.__CS_BOOT_SRC=this.src"></script>
 <script type="module" src={`/js/gameplay-recorder.js?v=${V}-${JS_REV}`} is:inline></script>
 </body>

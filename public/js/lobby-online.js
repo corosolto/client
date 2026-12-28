@@ -1,7 +1,8 @@
 /* MULTIPLAYER — navegador de servidores, salas e sessão de rede. Aqui só se escolhe ONDE e
    EM QUE sala; a autoridade é do servidor. Desenho e decisões: docs/MULTIPLAYER.md. */
 import { ligarCompartilhar } from './compartilhar.js';
-import { contagem } from './contagem.js';
+import { host } from './host.js';
+import { api, getSessionId, getToken } from './host-api.js';
 import { clientUuid, getAnonId } from './client-id.js';
 import { CHARACTERS, charWeapon, podeNoLado } from './characters.js';
 import { preloadCharacterAssets, GLB_CHARS } from './glbchars.js';
@@ -23,18 +24,16 @@ import { planoPreload, segundosAteVirada, textoProximo } from './mp-proximo.js';
    personagem e a partida em curso. */
 let app,
   MAPAS_MENU, setMapMode, syncHomeCharacter, personagemLivre, FACTION_NAME, portraitFallbackUrl,
-  portraitUrl, getToken, nickEl, api, getSessionId, ui, oficina, cenario, quitToMenu, HUB_ENABLED,
+  portraitUrl, nickEl, ui, oficina, cenario, quitToMenu, HUB_ENABLED,
   show, mapPreviewPoster, modoEfetivoAtual, settings, $, TOUCH, startGame, sfx, MOBILE_AUTO,
-  POINTER_COARSE, abrirTrocaOnline, sendTelemetry, clearTelemetryGameContext, soltarPartida,
-  sendMatchEvent;
+  POINTER_COARSE, abrirTrocaOnline, limpaContextoPartida, soltarPartida;
 export function ligaLobbyOnline(pagina) {
   ({
     app,
     MAPAS_MENU, setMapMode, syncHomeCharacter, personagemLivre, FACTION_NAME, portraitFallbackUrl,
-    portraitUrl, getToken, nickEl, api, getSessionId, ui, oficina, cenario, quitToMenu,
+    portraitUrl, nickEl, ui, oficina, cenario, quitToMenu,
     HUB_ENABLED, show, mapPreviewPoster, modoEfetivoAtual, settings, $, TOUCH, startGame, sfx,
-    MOBILE_AUTO, POINTER_COARSE, abrirTrocaOnline, sendTelemetry, clearTelemetryGameContext,
-    soltarPartida, sendMatchEvent,
+    MOBILE_AUTO, POINTER_COARSE, abrirTrocaOnline, limpaContextoPartida, soltarPartida,
   } = pagina);
 }
 
@@ -729,7 +728,7 @@ async function mpEntrar(sala, team = 'auto', senha = '') {
   if (MAPS[welcome.map]) app.currentMap = welcome.map;
   app.matchMode = welcome.ctf ? 'ctf' : 'rounds';
   app.modoEscolhido = true;
-  contagem.entrouNoMp({ map: app.currentMap, mode: app.matchMode });
+  host.medicao.entrouNaSala({ map: app.currentMap, mode: app.matchMode });
   net.onClose = () => mpDesconectou();
   net.onSlot = async (m) => {
     if (mpSessao?.net === net) mpSessao.chat?.aoMudarSlot(m);
@@ -877,12 +876,12 @@ function mpDesconectou() {
   const team = sessao.net?._lastTeam || 'auto';
   /* A instância local termina aqui mesmo quando o servidor preserva o slot para reconexão.
    * Conta este trecho antes de descartar o jogo; uma reconexão cria a próxima sessão local. */
-  try { sendTelemetry(); } catch { /* diagnóstico não bloqueia a reconexão */ }
+  try { host.medicao.partidaFechada(); } catch { /* diagnóstico não bloqueia a reconexão */ }
   mpPararContagemProximo();
   sessao.chat?.destruir();
   mpSessao = null;
   mpDevolverEscolhaSp();
-  clearTelemetryGameContext();
+  limpaContextoPartida();
   mpFecharBarraSpec();
   try { if (app.game) app.game.dispose(); } catch { /* já foi */ }
   soltarPartida();
@@ -903,7 +902,7 @@ async function mpTentarReconectar(sala, no, team) {
   mpReconectando = false;
   if (fim !== 'prazo') return;
   /* saiu de todas — agora sim o quit de telemetria e a mensagem honesta */
-  try { sendTelemetry(); sendMatchEvent('quit'); } catch { /* diagnóstico não bloqueia */ }
+  try { host.medicao.partidaFechada(); host.medicao.partidaAbandonada({ contaNoFunil: false }); } catch { /* diagnóstico não bloqueia */ }
   abrirMultiplayer().then(() => mpErro('A conexão com o servidor caiu. Entre de novo.'));
 }
 
@@ -960,9 +959,9 @@ export function mpEncerrarSessao() {
 /* Sair da partida online. Fecha o socket ANTES de derrubar o jogo: o servidor precisa
    liberar o corpo (senão fica um manequim segurando vaga até o heartbeat derrubar). */
 function mpSair() {
-  try { if (app.game) { sendTelemetry(); sendMatchEvent('quit'); } } catch { /* diagnóstico não bloqueia a saída */ }
+  try { if (app.game) { host.medicao.partidaFechada(); host.medicao.partidaAbandonada({ contaNoFunil: false }); } } catch { /* diagnóstico não bloqueia a saída */ }
   mpEncerrarSessao();
-  clearTelemetryGameContext();
+  limpaContextoPartida();
   try { if (app.game) app.game.dispose(); } catch { /* já foi */ }
   soltarPartida();
   try { if (document.pointerLockElement) document.exitPointerLock(); } catch { /* sem lock */ }

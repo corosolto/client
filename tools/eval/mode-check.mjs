@@ -129,7 +129,7 @@ const contrato = (pattern, name, equivalente = '') => {
 const CONTRATOS = {
   evento: contrato(/map: currentMap, mode: ([^\n,]+),/, 'evento', 'modoEfetivoAtual()'),
   // o mapa do início e do analytics é o capturado no lançamento (ou o atual fora do módulo), nunca outro
-  inicio: contrato(/contagem\.partidaIniciada\(\{ map: (?:currentMap|\(typeof mapaLancamento !== 'undefined' \? mapaLancamento : currentMap\)), mode: ([^\n,]+),/, 'início'),
+  inicio: contrato(/host\.medicao\.partidaComecou\(\{\n[^\n]*\n\s+mapa: \(typeof mapaLancamento !== 'undefined' \? mapaLancamento : currentMap\),\n\s+modo: ([^\n,]+),/, 'início'),
   elenco: contrato(/online: !!sessao, tamanho: tamanhoTime \|\| 0, ctf: ([^\n,]+),/, 'elenco'),
   sala: contrato(/const ctf = (modoEfetivoAtual\(\) === 'ctf');/, 'sala'),
   confirmacao: contrato(/\['MODO', (.+)\],/, 'confirmação',

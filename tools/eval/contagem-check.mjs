@@ -46,15 +46,15 @@ const trocaUnica = (alvo, velho, novo) => {
   return troca(alvo, velho, novo);
 };
 if (mut === 'modo-preferido') {
-  main = trocaUnica(main, "if (!continuaPartida) contagem.partidaIniciada({ map: (typeof mapaLancamento !== 'undefined' ? mapaLancamento : currentMap), mode: (typeof modoEfetivoLancamento !== 'undefined' ? modoEfetivoLancamento : modoEfetivoAtual()), game: sessao ? 'mp' : 'sp' });", "if (!continuaPartida) contagem.partidaIniciada({ map: (typeof mapaLancamento !== 'undefined' ? mapaLancamento : currentMap), mode: matchMode, game: sessao ? 'mp' : 'sp' });");
+  main = trocaUnica(main, "    modo: (typeof modoEfetivoLancamento !== 'undefined' ? modoEfetivoLancamento : modoEfetivoAtual()),\n", "    modo: matchMode,\n");
   console.log('CT9_MUTACAO_APLICADA:modo-preferido');
 }
 if (mut === 'repete-continuacao') {
-  main = trocaUnica(main, "if (!continuaPartida) contagem.partidaIniciada({ map: (typeof mapaLancamento !== 'undefined' ? mapaLancamento : currentMap), mode: (typeof modoEfetivoLancamento !== 'undefined' ? modoEfetivoLancamento : modoEfetivoAtual()), game: sessao ? 'mp' : 'sp' });", "contagem.partidaIniciada({ map: (typeof mapaLancamento !== 'undefined' ? mapaLancamento : currentMap), mode: (typeof modoEfetivoLancamento !== 'undefined' ? modoEfetivoLancamento : modoEfetivoAtual()), game: sessao ? 'mp' : 'sp' });");
+  main = trocaUnica(main, "if (!continua) contagem.partidaIniciada({", "contagem.partidaIniciada({");
   console.log('CT9_MUTACAO_APLICADA:repete-continuacao');
 }
 if (mut === 'mp-como-sp') {
-  main = trocaUnica(main, "mode: (typeof modoEfetivoLancamento !== 'undefined' ? modoEfetivoLancamento : modoEfetivoAtual()), game: sessao ? 'mp' : 'sp' });", "mode: (typeof modoEfetivoLancamento !== 'undefined' ? modoEfetivoLancamento : modoEfetivoAtual()), game: 'sp' });");
+  main = trocaUnica(main, "continua: continuaPartida, online: !!sessao,", "continua: continuaPartida, online: false,");
   console.log('CT9_MUTACAO_APLICADA:mp-como-sp');
 }
 
@@ -242,18 +242,20 @@ async function mundo({ webdriver = false, search = '', fetchFalha = false, agora
     cobra(!codigo.includes(proibido), `CT8 contagem.js usa ${proibido}`);
 }
 { // CT9: main.js chama a contagem nos pontos certos, fora dos gates
-  cobra(/^import \{ contagem \} from '\.\/contagem\.js';/m.test(main), 'CT9 main.js não importa a contagem');
-  cobra(/window\.__CS_MAIN_READY__ = true;\nwindow\.__gameLaunch\?\.ready\('boot'\);\ncontagem\.evento\('game_loaded'\);/.test(main), 'CT9 game_loaded não sai no boot pronto');
-  cobra(/ready\('entrada'\);\n\s+contagem\.evento\('splash_enter'\);/.test(main), 'CT9 splash_enter não sai ao sair da splash');
+  cobra(/^import \{ contagem \} from '\.\/contagem\.js';/m.test(main), 'CT9 host-medicao.js não importa a contagem');
+  cobra(/window\.__CS_MAIN_READY__ = true;\nwindow\.__gameLaunch\?\.ready\('boot'\);\nhost\.medicao\.contou\('game_loaded'\);/.test(main), 'CT9 game_loaded não sai no boot pronto');
+  cobra(/ready\('entrada'\);\n\s+host\.medicao\.contou\('splash_enter'\);/.test(main), 'CT9 splash_enter não sai ao sair da splash');
   /* match_start: prova EXECUTÁVEL do bloco REAL — extrai _startGame (âncora: async function
-     até } na coluna 0), a ÚNICA linha if (!continuaPartida) contagem.partidaIniciada(...) e os
+     até } na coluna 0), a ÚNICA chamada host.medicao.partidaComecou(...), a linha do host-medicao.js que conta e os
      helpers de uma linha modoObjetivoAtual/modoEfetivoAtual, e roda esse código em cenários
      fixos. Mapa de objetivo (escolta) joga rounds sem tocar na preferência matchMode. */
   const prepara9 = (ok, msg) => { if (!ok) { console.error(`CT9 preparação: ${msg}`); process.exit(2); } };
   const fnStart = main.match(/^async function _startGame\([^{]*\) \{[\s\S]*?\n\}/m);
   prepara9(fnStart, 'função _startGame não achada (async function ... até } na coluna 0)');
-  const linhasStart = fnStart ? fnStart[0].split('\n').filter((l) => l.includes('contagem.partidaIniciada(')) : [];
-  prepara9(linhasStart.length === 1, `linha partidaIniciada do _startGame não é única (${linhasStart.length})`);
+  const linhasStart = fnStart ? fnStart[0].match(/^  host\.medicao\.partidaComecou\(\{[\s\S]*?\n  \}\);$/gm) || [] : [];
+  prepara9(linhasStart.length === 1, `chamada partidaComecou do _startGame não é única (${linhasStart.length})`);
+  const linhasConta = (main.match(/^  partidaComecou\(\{[^)]*\}\) \{[\s\S]*?\n  \},$/m)?.[0] || '').split('\n').filter((l) => l.includes('contagem.partidaIniciada('));
+  prepara9(linhasConta.length === 1, `linha partidaIniciada do host-medicao.js não é única (${linhasConta.length})`);
   const helperObj = main.match(/^const modoObjetivoAtual = \(\) => .*;$/m);
   const helperEfe = main.match(/^const modoEfetivoAtual = \(\) => .*;$/m);
   prepara9(helperObj && helperEfe, 'helpers modoObjetivoAtual/modoEfetivoAtual não achados (uma linha cada)');
@@ -263,7 +265,7 @@ async function mundo({ webdriver = false, search = '', fetchFalha = false, agora
     for (const [mapa, pref, modoEsperado] of casos9) for (const online of [false, true]) for (const continua of [false, true]) {
       const chamadas = [];
       const contagem9 = { partidaIniciada: (c) => chamadas.push(c) };
-      const prova = new Function('MAPS', 'currentMap', 'matchMode', 'continuaPartida', 'sessao', 'contagem', `${helperObj[0]}\n${helperEfe[0]}\n${linhasStart[0].trim()}\nreturn [matchMode, MAPS];`);
+      const prova = new Function('MAPS', 'currentMap', 'matchMode', 'continuaPartida', 'sessao', 'contagem', `${helperObj[0]}\n${helperEfe[0]}\nconst host = { medicao: { partidaComecou({ continua, mapa, modo, online }) { ${linhasConta[0].trim()} } } };\n${linhasStart[0].trim()}\nreturn [matchMode, MAPS];`);
       const depois = prova(MAPS9, mapa, pref, continua, online ? { sala: 'sala-fixa' } : null, contagem9);
       const rotulo = `${mapa}/${pref}/${online ? 'mp' : 'sp'}/continua=${continua}`;
       if (continua) {
@@ -278,10 +280,10 @@ async function mundo({ webdriver = false, search = '', fetchFalha = false, agora
       cobra(depois[0] === pref && depois[1] === MAPS9, `CT9 match_start ${rotulo}: a linha real alterou a preferência (${pref}→${depois[0]}) ou o MAPS`);
     }
   }
-  cobra(/function recordMatchStats[\s\S]{0,600}contagem\.partidaTerminada\(/.test(main), 'CT9 match_end ausente do recordMatchStats');
-  cobra(/modoEscolhido = true;\n\s+contagem\.entrouNoMp\(/.test(main), 'CT9 mp_join ausente do welcome do MP');
-  cobra(/if \(testMode\) contagem\.desligar\(\);/.test(main), 'CT9 testMode não desliga a contagem');
-  const linhas = main.split('\n').filter((l) => /\bcontagem\.(evento|partida|entrou)/.test(l));
+  cobra(/function recordMatchStats[\s\S]{0,600}host\.medicao\.partidaTerminou\(/.test(main) && /\n  partidaTerminou\(\{[^}]*\}\) \{[\s\S]{0,300}contagem\.partidaTerminada\(/.test(main), 'CT9 match_end ausente do recordMatchStats');
+  cobra(/modoEscolhido = true;\n\s+host\.medicao\.entrouNaSala\(/.test(main) && /entrouNaSala: \(sala\) => contagem\.entrouNoMp\(sala\)/.test(main), 'CT9 mp_join ausente do welcome do MP');
+  cobra(/if \(jogo\.testMode\) contagem\.desligar\(\);/.test(main), 'CT9 testMode não desliga a contagem');
+  const linhas = main.split('\n').filter((l) => /\b(contagem\.(evento|partida|entrou)|host\.medicao\.contou)/.test(l));
   cobra(linhas.length >= 5 && linhas.every((l) => !/analyticsAllowed/.test(l)), 'CT9 alguma chamada da contagem depende de analyticsAllowed');
   cobra(/<script type="module" async src=\{`\/js\/contagem\.js\?v=\$\{V\}-\$\{JS_REV\}`\} is:inline><\/script>/.test(index) && index.indexOf('/js/contagem.js') < index.indexOf('/js/main.js'), 'CT9 index.astro não carrega contagem.js (async, versionado, antes do main.js)');
   cobra(/window\.__csConta\('boot_error'\)/.test(index), 'CT9 boot_error não está ligado ao modal de falha');
