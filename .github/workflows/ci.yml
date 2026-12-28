@@ -21,9 +21,12 @@ permissions:
 # 23:21:31). Em PR `github.ref` já era único (refs/pull/N/merge), então o efeito
 # desejado — run novo do MESMO PR cancela o velho — continua igual. Mesmo padrão
 # que o autofix.yml já usa. No lote da fila de merge a chave é o ref dele, único por lote.
+# O PR do staging para a main é a bateria completa do staging: merge novo ESPERA a que está
+# rodando e o GitHub guarda só o último da fila, então merges seguidos viram uma bateria só.
+# Medido em 30 dias: 106 das 164 baterias desse PR morreram canceladas pelo merge seguinte.
 concurrency:
   group: pr-fast-${{ github.event.pull_request.number || github.event.merge_group.head_ref || github.sha }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.base_ref != 'main' }}
 
 # Conexão muda com o GitHub: o git desiste em 60 s e o checkout tenta de novo, em vez de prender o job.
 env:
@@ -1307,6 +1310,27 @@ jobs:
             if [ "$r" = skipped ] && [[ "$FORA" == *"[$job]"* ]]; then continue; fi
             [ "$r" = success ] || { echo "::error::$job terminou em $r"; exit 1; }
           done <<< "$resultados"
+
+  # A bateria do staging junta merges: quando ela reprova, o suspeito é qualquer um deles.
+  merges-desde-a-verde:
+    needs: build
+    if: ${{ failure() && github.event_name == 'pull_request' && github.head_ref == 'staging' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Lista os merges desde a última bateria verde
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          verde=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=staging&event=pull_request&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // empty')
+          [ -n "$verde" ] || { echo "::error::nenhuma bateria verde do staging para comparar"; exit 1; }
+          { echo "### Merges desde a última bateria verde ($verde)"
+            gh api "repos/$GITHUB_REPOSITORY/compare/$verde...$HEAD?per_page=250" --jq '.commits[] | select(.parents | length > 1) | "- \(.sha[0:9]) \(.commit.message | split("\n") | [.[0], .[2]] | map(select(. != null)) | join(": "))"'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
 
   # O bloco de autoria sai do shortlog e o squash reescreve o autor: num PR ele não é
   # derivável (ver tools/eval/docs-autoria-check.mjs). Aqui, na main, é — e só aqui reprova.

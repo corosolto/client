@@ -19,11 +19,12 @@
          `always()` ignora o cancelamento: em 23/12/2026 o run 51460429967 foi
          cancelado e, 30 min depois, 16 jobs dele ainda entravam na fila para falhar sem
          o dist, com o run novo do mesmo PR parado atrás do grupo.
+   WC5 · o PR do staging para a main é a bateria completa: merge novo espera por ela.
    WC0 · registro órfão (arquivo que não existe mais) é vermelho: régua que jura
          medir arquivo ausente vira verde calada.
 
    Mutantes: sem-concurrency, sem-cancel, grupo-global, classificador-autocancela,
-   classificador-inverte-operador, diag-cancela, diag-sem-concurrency, lote-imortal.
+   classificador-inverte-operador, diag-cancela, diag-sem-concurrency, lote-imortal, bateria-morre.
 
    Uso: node tools/eval/workflow-concurrency-check.mjs [--mutante=<nome>]
    ============================================================================ */
@@ -31,7 +32,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const MUTANTES = ['sem-concurrency', 'sem-cancel', 'grupo-global', 'classificador-autocancela', 'classificador-inverte-operador', 'diag-cancela', 'diag-sem-concurrency', 'lote-imortal'];
+const MUTANTES = ['sem-concurrency', 'sem-cancel', 'grupo-global', 'classificador-autocancela', 'classificador-inverte-operador', 'diag-cancela', 'diag-sem-concurrency', 'lote-imortal', 'bateria-morre'];
 const mutante = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
 if (mutante && !MUTANTES.includes(mutante)) throw new Error(`mutante desconhecido: ${mutante}`);
 
@@ -74,6 +75,7 @@ function ler(arquivo) {
     if (trocada === fonte) throw new Error('mutante lote-imortal não aplicou');
     fonte = trocada;
   }
+  if (mutante === 'bateria-morre' && arquivo === 'ci.yml') fonte = fonte.replace(/^( {2}cancel-in-progress:).*$/m, '$1 true');
   if (mutante === 'diag-cancela' && arquivo === 'ops-diag.yml') fonte = fonte.replace(/^( {2}cancel-in-progress:).*$/m, '$1 true');
   if (mutante === 'diag-sem-concurrency' && arquivo === 'ops-diag.yml') fonte = fonte.replace(/^concurrency:\s*\n(?: {2}\S[^\n]*\n?)+/m, '');
   return fonte;
@@ -89,6 +91,7 @@ for (const arquivo of POR_PR.filter((a) => existsSync(path.join(DIR, a)))) {
   if (!IDENTIFICA_PR.test(c.grupo)) falhas.push(`WC1 ${arquivo} agrupa por \`${c.grupo}\`, que não identifica o PR`);
   if (!c.cancela || c.cancela === 'false') falhas.push(`WC1 ${arquivo} não cancela o run velho do mesmo PR (cancel-in-progress: ${c.cancela || 'ausente'})`);
 }
+if (concorrencia(ler('ci.yml'))?.cancela !== "${{ github.base_ref != 'main' }}") falhas.push('WC5 ci.yml: merge novo no staging mata a bateria completa do PR para a main em vez de esperar por ela');
 /* `autoria-na-main` só avalia verdadeiro em push da main, que não é run de PR. */
 for (const arquivo of POR_PR.filter((a) => existsSync(path.join(DIR, a)))) {
   for (const [, job, corpo] of ler(arquivo).matchAll(/^ {2}([a-z][\w-]*):\n((?: {4}[^\n]*\n|\s*\n)+)/gm)) {

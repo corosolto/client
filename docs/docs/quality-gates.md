@@ -443,6 +443,8 @@ citou o lote. O resumo do run mostra quantos passos rodaram em cada um.
 no PR e rode o `pr-fast` de novo.
 
 O PR do `staging` para a `main` é a **bateria completa**: roda todos os lotes e todos os mutantes.
+Merge novo no `staging` espera a bateria em andamento, e merges seguidos viram uma bateria só.
+Quando ela reprova, o job `merges-desde-a-verde` lista os merges desde a última verde.
 
 Para ver a conta do seu branch: `node tools/eval/lotes-do-diff.mjs --base=origin/staging`, com
 `--porque=<passo>` para saber o motivo de um passo. Passo caro novo no `ci.yml` pode ganhar a
