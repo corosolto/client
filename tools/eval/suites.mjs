@@ -78,6 +78,7 @@ eval:economia-dedicada
 eval:mundo-pronto
 eval:i18n-pagina
 eval:pacote
+eval:sem-hasown
 `);
 const studioDepoisDeCharacterKit = FAST_SEM_STUDIO.indexOf('eval:characterkit') + 1;
 const FAST = Object.freeze([
