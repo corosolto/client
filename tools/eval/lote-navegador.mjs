@@ -2,7 +2,7 @@
 /* lote-navegador.mjs — AS RÉGUAS DE NAVEGADOR SEM JOB PRÓPRIO RODAM AQUI, EM LOTES
 
    O job `portao-sem-dono` do portao-browser chama este arquivo com um servidor no ar (BASE). A lista é o
-   ci-navegador.json: `mede` diz o que a régua protege.
+   ci-navegador.json: `mede` diz o que a régua protege, `segundos` é o tempo medido no CI, que reparte os lotes.
 
    DÍVIDA é vermelho que já estava no staging, com o número medido em `motivo`. Ela roda sem os mutantes e não
    barra, desde que toda linha que casa com `falha` case com uma das `aceitas`: reprovação nova na mesma régua
@@ -13,6 +13,7 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { delimiter, resolve } from 'node:path';
+import { planejarShards } from './lib/duration-shards.mjs';
 import { lerLista, semMutantes } from './mutantes-do-diff.mjs';
 
 const arg = (nome) => process.argv.find((a) => a.startsWith(`--${nome}=`))?.slice(nome.length + 3);
@@ -44,7 +45,8 @@ function rodar(passo, divida) {
   return { veredito: 'FALHOU', nota: novas.length ? `reprovação fora da dívida: ${novas[0].trim()}` : 'não mediu o que a dívida declara', saida };
 }
 
-const passos = Object.keys(lista).filter((_, i) => i % total === indice - 1);
+const segundos = Object.fromEntries(Object.entries(lista).map(([passo, regua]) => [passo, regua.segundos]));
+const passos = planejarShards(Object.keys(lista), segundos, total)[indice - 1];
 console.log(`lote-navegador ${indice}/${total}: ${passos.join(', ')}`);
 let barra = 0;
 for (const passo of passos) {

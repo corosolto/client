@@ -95,7 +95,7 @@ export const GATILHOS = {
       /^tools\/eval\/mutantes-do-diff\.mjs$/,
       /^tools\/eval\/lote-navegador\.mjs$/,
       /^tools\/eval\/(?:emotes-check|emote-partida-check|postura-check|canarinho-tail-check|qa-mobile-check|tp-anim3p-check|tp-reload-paired-check|remotos3p-(?:check|mutantes|mut-loader)|lobby-flavio-(?:browser|browser-gate|common|ego))\.mjs$/,
-      /^tools\/eval\/lib\/(?:browser-routing|codigo-do-jogo|gpu-profile|tremor-arma)\.mjs$/,
+      /^tools\/eval\/lib\/(?:browser-routing|codigo-do-jogo|duration-shards|gpu-profile|tremor-arma)\.mjs$/,
       /^tools\/canarinho-tail\.mjs$/,
       /^\.github\/workflows\/portao-browser\.yml$/,
     ],

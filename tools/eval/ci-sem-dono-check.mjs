@@ -13,7 +13,7 @@
      CSD3 exceção declarada existe nas suítes, tem motivo e ainda é necessária:
           passo que ganhou dono no CI sai da lista.
      CSD10 o portao-browser roda TODOS os lotes do ci-navegador.json, num job que o
-          agregador `portao` espera; dívida ali traz o motivo com o número medido.
+          agregador `portao` espera; régua ali traz o tempo medido, e dívida, o motivo com o número.
      CSD8 `|| true` no fim do comando não conta como rodar: o grafite:ar passou
           meses "com dono" num passo que só tirava foto depois da falha.
      CSD9 no lote de navegador, dívida não barra pelo que declarou e barra por reprovação
@@ -25,23 +25,24 @@
      CSD6 citar o passo num rótulo ou numa variável não conta como rodar. O
           ops:selftest ficou sem rodar inteiro porque um `name:` tinha o nome dele.
      CSD7 nenhum lote passa de 15% acima da média, pelos `segundos` do ci-sem-dono.json,
-          e todo passo cronometrado ali ainda é sem dono.
+          e todo passo cronometrado ali ainda é sem dono. No de navegador, a régua longa
+          fica sozinha, provado rodando a divisão de verdade.
 
    Mutantes: lote-sumiu, fora-do-build, excecao-fantasma, saida-invisivel,
-             so-o-mutante, so-o-nome, rodizio, navegador-sem-lote, navegador-fora-do-portao,
+             so-o-mutante, so-o-nome, rodizio, navegador-em-rodizio, navegador-sem-tempo, navegador-sem-lote, navegador-fora-do-portao,
              divida-sem-numero, falha-engolida, divida-cega, divida-muda, divida-esconde, divida-paga-calada.
 
    Uso: node tools/eval/ci-sem-dono-check.mjs [--mutante=<nome>]
         Com --mutante, sai 0 quando a cláusula esperada acende.
    ============================================================================ */
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { SUITES } from './suites.mjs';
 import { LEVE, LOTES, lerExcecoes, lerWorkflows, lote, passosSemDono } from './ci-sem-dono.mjs';
 
-const MUTANTES = { 'lote-sumiu': 'CSD1', 'fora-do-build': 'CSD2', 'excecao-fantasma': 'CSD3', 'saida-invisivel': 'CSD4', 'so-o-mutante': 'CSD5', 'so-o-nome': 'CSD6', rodizio: 'CSD7', 'navegador-sem-lote': 'CSD10', 'navegador-fora-do-portao': 'CSD10', 'divida-sem-numero': 'CSD10', 'falha-engolida': 'CSD8', 'divida-cega': 'CSD9', 'divida-muda': 'CSD9', 'divida-esconde': 'CSD9', 'divida-paga-calada': 'CSD9' };
+const MUTANTES = { 'lote-sumiu': 'CSD1', 'fora-do-build': 'CSD2', 'excecao-fantasma': 'CSD3', 'saida-invisivel': 'CSD4', 'so-o-mutante': 'CSD5', 'so-o-nome': 'CSD6', rodizio: 'CSD7', 'navegador-em-rodizio': 'CSD7', 'navegador-sem-tempo': 'CSD10', 'navegador-sem-lote': 'CSD10', 'navegador-fora-do-portao': 'CSD10', 'divida-sem-numero': 'CSD10', 'falha-engolida': 'CSD8', 'divida-cega': 'CSD9', 'divida-muda': 'CSD9', 'divida-esconde': 'CSD9', 'divida-paga-calada': 'CSD9' };
 const mutante = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
 if (mutante && !MUTANTES[mutante]) { console.error(`mutante desconhecido: ${mutante}`); process.exit(2); }
 
@@ -62,6 +63,7 @@ const PORTAO = 'portao-browser.yml', JOB_NAVEGADOR = 'portao-sem-dono';
 if (mutante === 'navegador-sem-lote') workflows[PORTAO] = troca(workflows[PORTAO], /lote: \[1, /, 'lote: [');
 if (mutante === 'navegador-fora-do-portao') workflows[PORTAO] = troca(workflows[PORTAO], new RegExp(`, ${JOB_NAVEGADOR}(?=[,\\]])`), '');
 if (mutante === 'divida-sem-numero') Object.values(excecoes.navegador)[0].divida = { motivo: 'está vermelho', falha: 'FALHA', aceitas: ['X1'] };
+if (mutante === 'navegador-sem-tempo') delete Object.values(excecoes.navegador)[0].segundos;
 if (mutante === 'excecao-fantasma') excecoes.gpu['eval:nao-existe'] = 'fantasma';
 
 const ci = workflows['ci.yml'];
@@ -89,8 +91,9 @@ if (!espera('build', ci).includes(JOB)) falhas.push(`CSD2 o agregador build não
 const jobNavegador = vivo(bloco(JOB_NAVEGADOR, workflows[PORTAO])), lotesNavegador = lotesDe(jobNavegador, 'lote-navegador');
 if (!lotesNavegador.inteiro || /continue-on-error/.test(jobNavegador)) falhas.push(`CSD10 o job ${JOB_NAVEGADOR} do ${PORTAO} precisa rodar os lotes ${lotesNavegador.esperados.join(', ') || '1 a n'} e deixar a falha aparecer; declarados: ${lotesNavegador.declarados.join(', ')}`);
 if (!espera('portao', workflows[PORTAO]).includes(JOB_NAVEGADOR)) falhas.push(`CSD10 o agregador portao não espera o job ${JOB_NAVEGADOR}`);
-for (const [passo, { mede, divida }] of Object.entries(excecoes.navegador)) {
+for (const [passo, { mede, segundos, divida }] of Object.entries(excecoes.navegador)) {
   if (!mede) falhas.push(`CSD10 ${passo} não diz o que mede no ci-navegador.json`);
+  if (!(segundos > 0)) falhas.push(`CSD10 ${passo} não diz os \`segundos\` medidos no ci-navegador.json: sem eles o lote não reparte`);
   if (divida && !(/\d/.test(divida.motivo) && divida.falha && divida.aceitas?.length)) falhas.push(`CSD10 a dívida de ${passo} precisa do número medido em \`motivo\`, de \`falha\` e de \`aceitas\``);
 }
 
@@ -140,9 +143,11 @@ try {
   if (mutante === 'divida-cega') fonteDoLote = troca(fonteDoLote, 'if (!mudos.length && !novas.length)', 'if (!mudos.length)');
   if (mutante === 'divida-muda') fonteDoLote = troca(fonteDoLote, 'if (!mudos.length && !novas.length)', 'if (!novas.length)');
   if (mutante === 'divida-paga-calada') fonteDoLote = troca(fonteDoLote, 'return divida ?', 'return false ?');
+  if (mutante === 'navegador-em-rodizio') fonteDoLote = troca(fonteDoLote, 'planejarShards(Object.keys(lista), segundos, total)[indice - 1]', 'Object.keys(lista).filter((_, i) => i % total === indice - 1)');
   if (mutante === 'divida-esconde') fonteDoLote = troca(fonteDoLote, ".split('&&')", ".split('&&').slice(0, 1)");
   writeFileSync(join(tmp, 'lote-navegador.mjs'), fonteDoLote);
   copyFileSync('tools/eval/mutantes-do-diff.mjs', join(tmp, 'mutantes-do-diff.mjs'));
+  mkdirSync(join(tmp, 'lib')); copyFileSync('tools/eval/lib/duration-shards.mjs', join(tmp, 'lib/duration-shards.mjs'));
   const divida = { motivo: 'EP5 mede 0,39 m para um mínimo de 0,8 m', falha: '^FALHA', aceitas: ['EP5'] };
   for (const [caso, script, declarada, certo] of [
     ['régua verde', 'echo ok', null, 0],
@@ -156,10 +161,15 @@ try {
     ['dívida paga', 'echo ok', divida, 1],
   ]) {
     writeFileSync(join(tmp, 'package.json'), JSON.stringify({ scripts: { x: script } }));
-    writeFileSync(join(tmp, 'lista.json'), JSON.stringify({ x: { mede: 'x', ...(declarada && { divida: declarada }) } }));
+    writeFileSync(join(tmp, 'lista.json'), JSON.stringify({ x: { mede: 'x', segundos: 1, ...(declarada && { divida: declarada }) } }));
     const { status } = spawnSync(process.execPath, ['lote-navegador.mjs', '--lote=1/1', '--lista=lista.json'], { cwd: tmp, encoding: 'utf8' });
     if (status !== certo) falhas.push(`CSD9 ${caso}: o lote saiu ${status}, devia ${certo}`);
   }
+  const tempos = { longo: 9, a: 2, b: 2, c: 2 };
+  writeFileSync(join(tmp, 'package.json'), JSON.stringify({ scripts: Object.fromEntries(Object.keys(tempos).map((passo) => [passo, 'true'])) }));
+  writeFileSync(join(tmp, 'lista.json'), JSON.stringify(Object.fromEntries(Object.entries(tempos).map(([passo, segundos]) => [passo, { mede: passo, segundos }]))));
+  const repartido = [1, 2].map((i) => spawnSync(process.execPath, ['lote-navegador.mjs', `--lote=${i}/2`, '--lista=lista.json'], { cwd: tmp, encoding: 'utf8' }).stdout.split('\n')[0].split(': ')[1]);
+  if (repartido.join(' | ') !== 'longo | a, b, c') falhas.push(`CSD7 o lote de navegador não reparte pelo tempo: ${repartido.join(' | ')}; a régua longa devia ficar sozinha`);
 } finally { rmSync(tmp, { recursive: true, force: true }); }
 
 for (const falha of falhas) console.log(`  \x1b[31m✗\x1b[0m ${falha}`);

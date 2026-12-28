@@ -512,7 +512,7 @@ jobs:
           path: /tmp/passe-browser
           if-no-files-found: ignore
 
-  # As réguas de navegador sem job próprio (tools/eval/ci-navegador.json), em rodízio. Régua nova entra lá.
+  # As réguas de navegador sem job próprio (tools/eval/ci-navegador.json), repartidas pelo tempo medido. Régua nova entra lá.
   portao-sem-dono:
     needs: decide
     if: needs.decide.outputs.rodar == 'true' && needs.decide.outputs.pronto != 'false'
@@ -521,7 +521,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lote: [1, 2, 3, 4]
+        lote: [1, 2, 3]
     env:
       BASE: http://localhost:8123
       PLAYWRIGHT_BROWSERS_PATH: /opt/pw-browsers
@@ -590,7 +590,7 @@ jobs:
       - name: Réguas de navegador sem job próprio
         env:
           LOBBY_RENDER: software
-        run: node tools/eval/lote-navegador.mjs --lote=${{ matrix.lote }}/4
+        run: node tools/eval/lote-navegador.mjs --lote=${{ matrix.lote }}/3
 
   portao-core:
     needs: decide

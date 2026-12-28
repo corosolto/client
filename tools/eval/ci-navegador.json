@@ -1,12 +1,15 @@
 {
   "eval:tpanim3p": {
-    "mede": "corpo em 3ª pessoa na partida, 105 s sem os mutantes no Mac"
+    "mede": "corpo em 3ª pessoa na partida, 105 s sem os mutantes no Mac",
+    "segundos": 730
   },
   "eval:emotes": {
-    "mede": "danças no corpo e no lobby"
+    "mede": "danças no corpo e no lobby",
+    "segundos": 90
   },
   "eval:emotepartida": {
     "mede": "dança dentro da partida",
+    "segundos": 113,
     "divida": {
       "motivo": "EP5: a câmera recua 0,39 m ao dançar (3,24 m contra 2,85 m parado) e a régua pede 0,8 m; duas medidas iguais no staging em 28/12/2026",
       "falha": "^\\s*FALHA",
@@ -17,6 +20,7 @@
   },
   "eval:postura": {
     "mede": "postura de quem segura arma, corpo a corpo",
+    "segundos": 42,
     "divida": {
       "motivo": "60 de 279 combinações de personagem e arma fora do contrato, em 22 personagens; o pior tremor é 0,0701 da altura por quadro para um máximo de 0,035; medido no staging em 28/12/2026",
       "falha": "^✗",
@@ -31,15 +35,19 @@
     }
   },
   "eval:qamobile": {
-    "mede": "roteiro de toque medido no celular emulado"
+    "mede": "roteiro de toque medido no celular emulado",
+    "segundos": 230
   },
   "eval:ui-v3:lobby-flavio:gate": {
-    "mede": "painel da Operação Flávio no lobby, 141 s no Mac"
+    "mede": "painel da Operação Flávio no lobby, 141 s no Mac",
+    "segundos": 295
   },
   "eval:grafite": {
-    "mede": "censo histórico de parede pintada, com o servidor no ar"
+    "mede": "censo histórico de parede pintada, com o servidor no ar",
+    "segundos": 252
   },
   "eval:grafite:ar": {
-    "mede": "peça de grafite sem parede atrás, com o servidor no ar"
+    "mede": "peça de grafite sem parede atrás, com o servidor no ar",
+    "segundos": 165
   }
 }
