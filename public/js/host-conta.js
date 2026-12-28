@@ -17,7 +17,7 @@ export const conta = {
   },
   presente() { void api('/api/social', { action: 'presence', uid: getAnonId() }); },
   contouPartida: noteLoginPromptMatch,
-  mostrarPreferencias(caixa) { void mountProfilePreferences(caixa); },
+  mostrarPreferencias: (caixa) => mountProfilePreferences(caixa),
   enviarOpiniao: (opiniao) => api('/api/feedback', opiniao),
 };
 

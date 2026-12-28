@@ -573,9 +573,6 @@
       "view: glcontext.js",
       "view: textures.js"
     ],
-    "tp/ajustes.js": [
-      "online: account-entry.js"
-    ],
     "tp/lobby.js": [
       "online: login-prompt.js",
       "online: passe-anuncio.js",

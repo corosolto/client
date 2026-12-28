@@ -41,7 +41,7 @@ export const HOST_VAZIO = Object.freeze({
     iniciar({ semConvite, aoAbrir, aoTrocar } = {}) {},
     presente() {},
     contouPartida() {},
-    mostrarPreferencias(caixa) {},
+    async mostrarPreferencias(caixa) {},
     async enviarOpiniao({ email, newsletter, message, map, version } = {}) { return null; },
   }),
   /* Sem plataforma não há para onde mandar o link: o botão some. */
