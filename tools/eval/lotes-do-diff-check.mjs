@@ -12,7 +12,7 @@
        cobrem todos os passos sem dono que ficaram.
    LD4 no ci.yml a seleção só existe em PR para o staging, todo lote olha a chave com o próprio nome
        e toda chave de passo é de um passo do mesmo lote que depende de tudo o que ele depende.
-   LD5 o passo do `setup`, executado aqui, apaga a lista quando a etiqueta pede tudo ou algo falha.
+   LD5 o passo do `setup`, executado aqui, não deixa lista nem chave quando a etiqueta pede tudo ou algo falha.
 
    uso: node tools/eval/lotes-do-diff-check.mjs [--mutante=<nome> | --mutantes] */
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -49,7 +49,8 @@ const MUTANTES = {
   'chave-de-quem-ve-menos': ['LD4', 'ci.yml', "passos_fora, '[Câmera, atalhos e HUD com mutantes]'", "passos_fora, '[TRETA$ da partida segue o CS e não toca a carteira do menu]'"],
   'etiqueta-ignorada': ['LD5', 'ci.yml', '! grep -qx ci-completo', 'true || ! grep -qx ci-completo'],
   'falha-calada': ['LD5', 'ci.yml', "|| { rm -f \"$lista\"; echo '::notice::", "|| { echo '::notice::"],
-  'falha-no-cano': ['LD5', 'ci.yml', '          set -o pipefail\n          lista="$RUNNER_TEMP/pr-fast-dist/lotes.json"', '          lista="$RUNNER_TEMP/pr-fast-dist/lotes.json"'],
+  'chave-antes-da-hora': ['LD5', 'ci.yml', '--gha="$chaves"', '--gha="$GITHUB_OUTPUT"'],
+  'falha-no-cano': ['LD5', 'ci.yml', '          set -o pipefail\n          lista="$RUNNER_TEMP/pr-fast-dist/lotes.json";', '          lista="$RUNNER_TEMP/pr-fast-dist/lotes.json";'],
 };
 
 if (process.argv.includes('--mutantes')) {
@@ -197,23 +198,25 @@ try {
   if (mede('LD5')) {
     const passo = ci.split(/\n(?= {6}- )/).find((b) => b.includes(`${SELECAO} --base`)) ?? '';
     const script = (/^ {8}run: \|\n((?: {10}.*\n?)+)/m.exec(passo)?.[1] ?? '').replace(/^ {10}/gm, '');
-    const roda = ({ etiquetas = '', gh = 0, git = 0, node = 0 }) => {
+    const roda = ({ etiquetas = '', gh = 0, git = 0, node = 0, tee = 0 }) => {
       const caixa = mkdtempSync(path.join(tmp, 'setup-')), bin = path.join(caixa, 'bin'), lista = path.join(caixa, 'pr-fast-dist/lotes.json');
       for (const pasta of [bin, path.dirname(lista)]) mkdirSync(pasta);
-      for (const [comando, corpo] of Object.entries({ gh: `printf '%s' '${etiquetas}'; exit ${gh}`, git: `exit ${git}`, node: `echo '{}' > '${lista}'; echo relatorio; exit ${node}` })) {
+      for (const [comando, corpo] of Object.entries({ gh: `printf '%s' '${etiquetas}'; exit ${gh}`, git: `exit ${git}`, node: `echo '{}' > '${lista}'; for a; do case "$a" in --gha=*) echo 'lotes_fora=[a]' >> "\${a#--gha=}";; esac; done; echo relatorio; exit ${node}`, tee: `cat; exit ${tee}` })) {
         writeFileSync(path.join(bin, comando), `#!/bin/sh\n${corpo}\n`);
         chmodSync(path.join(bin, comando), 0o755);
       }
       const r = spawnSync('bash', ['-e', '-c', script], { encoding: 'utf8', env: { PATH: `${bin}:${process.env.PATH}`, RUNNER_TEMP: caixa, GITHUB_REPOSITORY: 'x/y', GITHUB_SHA: 'abc', GITHUB_OUTPUT: path.join(caixa, 'saida'), GITHUB_STEP_SUMMARY: path.join(caixa, 'resumo'), PR: '1' } });
-      return `${existsSync(lista) ? 'seleciona' : 'tudo'} ${r.status}`;
+      const chaves = existsSync(path.join(caixa, 'saida')) && readFileSync(path.join(caixa, 'saida'), 'utf8').includes('lotes_fora=[a]');
+      return `${existsSync(lista) ? 'seleciona' : 'tudo'}${chaves ? ' com chave' : ''} ${r.status}`;
     };
     for (const [caso, feito, esperado] of [
-      ['PR comum', roda({}), 'seleciona 0'],
-      ['outra etiqueta', roda({ etiquetas: 'ci-completo-nao\nbug' }), 'seleciona 0'],
+      ['PR comum', roda({}), 'seleciona com chave 0'],
+      ['outra etiqueta', roda({ etiquetas: 'ci-completo-nao\nbug' }), 'seleciona com chave 0'],
       ['etiqueta ci-completo', roda({ etiquetas: 'bug\nci-completo' }), 'tudo 0'],
       ['etiquetas ilegíveis', roda({ gh: 1 }), 'tudo 0'],
       ['git fetch falhou', roda({ git: 1 }), 'tudo 0'],
       ['seleção quebrou no meio', roda({ node: 1 }), 'tudo 0'],
+      ['resumo que não gravou, depois das chaves', roda({ tee: 1 }), 'tudo 0'],
     ]) cobra('LD5', feito === esperado, `${caso}: ${feito}${feito === esperado ? '' : `, devia ser ${esperado}`}`);
   }
 } finally { rmSync(tmp, { recursive: true, force: true }); }

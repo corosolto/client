@@ -102,11 +102,12 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
         run: |
           set -o pipefail
-          lista="$RUNNER_TEMP/pr-fast-dist/lotes.json"
+          lista="$RUNNER_TEMP/pr-fast-dist/lotes.json"; chaves="$RUNNER_TEMP/lotes.chaves"
           etiquetas=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/labels" --jq '.[].name') \
             && { ! grep -qx ci-completo <<< "$etiquetas" || { echo 'etiqueta ci-completo'; false; }; } \
             && git fetch --quiet --no-tags --depth=2 origin "$GITHUB_SHA" \
-            && node tools/eval/lotes-do-diff.mjs --base=HEAD^1 --saida="$lista" --gha="$GITHUB_OUTPUT" | tee -a "$GITHUB_STEP_SUMMARY" \
+            && node tools/eval/lotes-do-diff.mjs --base=HEAD^1 --saida="$lista" --gha="$chaves" | tee -a "$GITHUB_STEP_SUMMARY" \
+            && cat "$chaves" >> "$GITHUB_OUTPUT" \
             || { rm -f "$lista"; echo '::notice::sem a seleção de lotes: rodam todos'; }
       - name: Publica o dist compartilhado
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
