@@ -68,12 +68,26 @@ test('sem rede a busca antecipada cala, o lançamento volta ao menu com o aviso 
   assert.equal(r.nascidas.length, 1);
 });
 
+async function soABuscaFalha(muda) {
+  const l = lancador(muda);
+  l.ctx.adiantaPartida(); l.cai(); await espera();
+  const jogar = l.ctx.startGame('E', 'a', 'B');
+  await espera(); l.chega(); await jogar;
+  return l;
+}
+
+test('a busca antecipada falha e o primeiro clique em Jogar abre a partida', async () => {
+  const l = await soABuscaFalha();
+  assert.deepEqual([l.nascidas, l.modais, l.telas.includes('main-menu')], [['praca_poderes'], [], false]);
+});
+
 test('os mutantes são vistos', { skip: SOLTA }, async () => {
   // a guarda vem em dobro (sinal e número do lançamento): só sem as duas a partida velha nasce
   const semGuarda = Object.assign((t) => t.replaceAll('introAbort.signal.aborted', 'false').replaceAll('lancamentoPerdeu(meuLancamento)', 'false'), { nome: 'lancamentoPerdeu' });
   assert.notDeepEqual((await voltaAoMenu(semGuarda)).nascidas, []);
   assert.notDeepEqual((await mudaDeMapa(semGuarda)).nascidas, ['ferro_velho']);
   assert.equal((await rede(mutante('_partidaDescendo = null; throw erro;', 'throw erro;'))).pediu, 0, 'falha guardada');
+  assert.deepEqual((await soABuscaFalha(mutante('_partidaDescendo = null; throw erro;', 'throw erro;'))).nascidas, [], 'falha guardada no primeiro clique');
   const solta = spawnSync(process.execPath, ['--test', '--test-reporter=tap', fileURLToPath(import.meta.url)], { env: { ...process.env, NODE_TEST_CONTEXT: undefined, PARTIDA_SOLTA: '1' }, encoding: 'utf8' });
   assert.ok(solta.status !== 0 && /^not ok .* sem rede/m.test(solta.stdout), 'rejeição solta');
 });
