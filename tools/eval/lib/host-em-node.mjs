@@ -39,7 +39,7 @@ export async function hostEmNode({ consentido = true, fontes = {} } = {}) {
     enderecos[nome] = endereco(globais + texto.replace(/from '\.\/([\w-]+\.js)'/g, (_, de) => {
       if (!enderecos[de]) throw new Error(`host-em-node: ${nome} importa ${de}, que não tem módulo real nem falso`);
       return `from '${enderecos[de]}'`;
-    }).replace(/^import '\.\/([\w-]+\.js)';/gm, (_, de) => `import '${enderecos[de]}';`));
+    }).replace(/^import '\.\/([\w-]+\.js)';/gm, (_, de) => `import '${enderecos[de] ?? 'data:text/javascript,'}';`));
   }
   await import(enderecos['host-site.js']);
   const { host, HOST_VAZIO } = await import(enderecos['host.js']);

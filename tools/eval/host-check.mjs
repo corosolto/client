@@ -4,18 +4,22 @@
      HC3 o host do site preenche o contrato inteiro, e o host-site.js executado entrega cada seção:
          método esquecido ou seção vazia vira silêncio no site
      HC4 a página carrega host-site.js antes do main.js, os dois em ordem de documento, e só o
-         import map fala o endereço do host.js (dois endereços = dois contratos, o jogo fica vazio)
+         import map fala o endereço do host.js (dois endereços = dois contratos, o jogo fica vazio);
+         tela que só abre por clique fica fora do fecho estático da abertura inteira
      HC5 rotas do hub e perfil usam a mesma página
      HC6 o host do site, rodando em Node, manda cada sinal de uma partida terminada e da revanche
          abandonada: rota, evento, ordem e vínculo (lib/sinais-da-partida.mjs)
      HC7 a tela do ranking diz que está carregando até baixar, e só acusa falha quando o módulo falha
    Mutantes: --mutante=sem-linha | ordem-trocada | host-async | host-direto | metodo-inventado |
-     metodo-esquecido | vazia-<seção>, uma por seção do contrato | ranking-esquecido | ranking-na-abertura | ranking-sem-espera | ranking-falha-muda | loja-esquecida | secao-esquecida | aceita-tudo |
+     metodo-esquecido | vazia-<seção>, uma por seção do contrato | ranking-esquecido | ranking-na-abertura |
+     ranking-pelo-site | ranking-sem-espera | ranking-falha-muda | loja-esquecida | secao-esquecida | aceita-tudo |
      aceita-herdado | aceita-indefinido | instala-pela-metade | oferece-tudo | oferece-nada | id-reusado |
      um `sem-…` por sinal da partida. Sem argumento roda a régua e todos eles. */
 import { readFileSync, readdirSync } from 'node:fs';
 import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { posix } from 'node:path';
+import { parse } from 'acorn';
 import { moduleCacheManifest } from '../../scripts/module-cache.mjs';
 import { hostEmNode } from './lib/host-em-node.mjs';
 import { julgaSinais } from './lib/sinais-da-partida.mjs';
@@ -34,6 +38,7 @@ const MUTANTES = {
   'metodo-esquecido': ['medicao', '  partidaFechada: sendTelemetry,\n', ''],
   'ranking-esquecido': ['ranking', '  reenviar: retryPending,\n', ''],
   'ranking-na-abertura': ['ranking', "import { getAnonId }", "import './host-ranking-tela.js';\nimport { getAnonId }"],
+  'ranking-pelo-site': ['site', "import { usarHost }", "import './host-ranking-tela.js';\nimport { usarHost }"],
   'ranking-sem-espera': ['ranking', '  espera(caixa);\n', ''],
   'ranking-falha-muda': ['ranking', '.catch(semTela(caixa))', ''],
   'loja-esquecida': ['loja', '  oculos: equippedTretaEyewear,\n', ''],
@@ -133,7 +138,20 @@ if (doHost.length === 1 && doMain.length === 1) {
   for (const s of [doHost[0], doMain[0]]) cobra('HC4', /type="module"/.test(s.tag) && !/\basync\b/.test(s.tag), `${s.src} perdeu a ordem de documento (type="module" sem async)`);
   cobra('HC4', doHost[0].tag.includes('?v=${V}-${JS_REV}`'), 'host-site.js não usa a mesma versão do import map');
 }
-cobra('HC4', !/^import[^;]*'\.\/host-ranking-tela\.js'/m.test(fontes.ranking) && /import\('\.\/host-ranking-tela\.js'\)/.test(fontes.ranking), 'a tela do ranking só abre por clique e voltou a descer na abertura');
+{
+  const texto = (nome) => ({ 'main.js': fontes.main, 'host-site.js': fontes.site, 'host-ranking.js': fontes.ranking })[nome] ?? ler(`public/js/${nome}`);
+  const estaticos = (nome) => parse(texto(nome), { ecmaVersion: 'latest', sourceType: 'module' }).body.map((no) => no.source?.value).filter((v) => v?.startsWith('.'));
+  // O que a página carrega, mais o que a abertura importa sozinha: a splash, o menu e as partes de tp/ que o host traz.
+  const daAbertura = [fontes.main, fontes.site].flatMap((t) => [...t.matchAll(/import\('\.\/((?:tp\/[\w-]+|splash-v3)\.js)'\)/g)].map((m) => m[1]));
+  const veioDe = new Map([...scripts.filter((s) => /type="module"/.test(s.tag)).map((s) => s.src.replace('/js/', '')), 'community.js', ...daAbertura].map((nome) => [nome, null]));
+  for (const nome of veioDe.keys()) for (const pedido of estaticos(nome)) {
+    const filho = posix.join(posix.dirname(nome), pedido);
+    if (!veioDe.has(filho)) veioDe.set(filho, nome);
+  }
+  const caminho = (nome) => (nome ? [...caminho(veioDe.get(nome)), nome] : []);
+  cobra('HC4', veioDe.has('host-medicao.js') && veioDe.has('tp/lobby.js'), 'o fecho da abertura não achou o host nem o menu: a régua não sabe medir');
+  for (const nome of ['host-ranking-tela.js']) cobra('HC4', !veioDe.has(nome), `${nome} só abre por clique e desce na abertura: ${caminho(nome).join(' > ')}`);
+}
 cobra('HC4', acha('/js/host.js').length === 0, 'a página carrega host.js por conta própria: outro endereço é outro contrato');
 cobra('HC4', /MODULOS\.map\(\(m\) => \[`\.\/js\/\$\{m\}`, `\.\/js\/\$\{m\}\?v=\$\{V\}-\$\{JS_REV\}`\]\)/.test(fontes.pagina), 'o import map não cobre todos os módulos com a mesma versão');
 const { modules } = moduleCacheManifest(fileURLToPath(new URL('../../public/js', import.meta.url)));
