@@ -7,7 +7,7 @@
      HB5 a lista offline do service worker leva os módulos do host
      HB6 permitida, uma partida terminada e a revanche abandonada mandam cada sinal na rota, na ordem
          e com o vínculo certos (lib/sinais-da-partida.mjs); sem qualquer um deles a gravação reprova
-   Mutantes: --mutante=fetch-direto (HB2) | jogo-parado (HB2) | sem-host (HB1) | sem-consentimento (HB4) | saida-muda (HB6)
+   Mutantes: --mutante=fetch-direto (HB2) | jogo-parado (HB2) | sem-host (HB1) | sem-consentimento (HB4) | saida-muda (HB6) | rota-cortada (HB1)
    Outros: --so=HB2,HB3   --base=<url>   --semente=<n>   --quadro=<ms> (segura cada quadro da partida, como runner sem placa)
            --grava=<arquivo> (chamadas do HB6 e o commit que a página declara, para comparar versões) */
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -19,8 +19,8 @@ import { julgaSinais, mutacoesVivas, nomeDoSinal } from './lib/sinais-da-partida
 
 const arg = (k) => (process.argv.find((a) => a.startsWith(`--${k}=`)) || '').split('=').slice(1).join('=');
 const mut = arg('mutante');
-if (mut && !['fetch-direto', 'jogo-parado', 'sem-host', 'sem-consentimento', 'saida-muda'].includes(mut)) { console.error(`mutante desconhecido: ${mut}`); process.exit(2); }
-const SO = arg('so') ? arg('so').split(',') : ({ 'fetch-direto': ['HB2'], 'jogo-parado': ['HB2'], 'sem-host': ['HB1'], 'sem-consentimento': ['HB4'], 'saida-muda': ['HB6'] })[mut] || null;
+if (mut && !['fetch-direto', 'jogo-parado', 'sem-host', 'sem-consentimento', 'saida-muda', 'rota-cortada'].includes(mut)) { console.error(`mutante desconhecido: ${mut}`); process.exit(2); }
+const SO = arg('so') ? arg('so').split(',') : ({ 'fetch-direto': ['HB2'], 'jogo-parado': ['HB2'], 'sem-host': ['HB1'], 'sem-consentimento': ['HB4'], 'saida-muda': ['HB6'], 'rota-cortada': ['HB1'] })[mut] || null;
 const GRAVA = arg('grava'), SEMENTE = Number(arg('semente') || 7), QUADRO = Number(arg('quadro') || 0);
 /* Cada quadro simula no máximo PASSO_TETO passos de 0,05 s (main.js): em máquina lenta o jogo anda menos que a parede. */
 const CORRE_S = 0.5, TETO_CORRE_MS = 20_000;
@@ -35,7 +35,8 @@ const cobra = (id, ok, msg) => { if (!ok) falhas.push(`${id} ${msg}`); console.l
 const porta = arg('base') ? 0 : await portaInterna();
 const base = arg('base') || `http://127.0.0.1:${porta}`;
 const servidor = porta ? await subirServe(porta, { url: `${base}/` }) : null;
-let navegador;
+let navegador, rotaQuebrou = () => {};
+const erroDaRota = (caminho, e) => new Error(`a régua não conseguiu servir ${caminho}: ${e.message.trim().replace(/\s*\n\s*/g, ' | ')}\n       fim do stderr do servidor: ${servidor?.stderr().trim().split('\n').slice(-8).join('\n       ') || 'vazio'}`);
 
 const troca = (texto, de, para) => {
   const novo = texto.replace(de, para);
@@ -67,7 +68,7 @@ async function mundo({ comHost = true, hostCai = false, bloqueia = false, consen
       return original.apply(this, arguments);
     };
   }, SEMENTE);
-  await contexto.route('**/*', async (rota) => {
+  const serve = async (rota) => {
     const pedido = rota.request(), url = new URL(pedido.url());
     const nossa = url.origin === base;
     if (url.pathname.startsWith('/api/')) {
@@ -84,13 +85,14 @@ async function mundo({ comHost = true, hostCai = false, bloqueia = false, consen
       return rota.fulfill({ response: r, body: [LINHA_HOST, LINHA_CONTAGEM, LINHA_COMUNIDADE].reduce((html, linha) => troca(html, linha, ''), await r.text()) });
     }
     if (url.pathname === '/js/main.js') {
-      const r = await rota.fetch();
+      const r = await rota.fetch(mut === 'rota-cortada' ? { url: 'http://127.0.0.1:1/' } : {});
       // `?auto` abre a partida sem clicar no menu; aqui ele vale fora da sessão de teste, que não mede nada.
       return rota.fulfill({ response: r, body: mexeMain(troca(await r.text(), "testMode && params.get('auto')", "params.get('auto')")) });
     }
     if (mexeMedicao && url.pathname === '/js/host-medicao.js') { const r = await rota.fetch(); return rota.fulfill({ response: r, body: mexeMedicao(await r.text()) }); }
     return rota.continue();
-  });
+  };
+  await contexto.route('**/*', (rota) => serve(rota).catch((e) => rotaQuebrou(erroDaRota(new URL(rota.request().url()).pathname, e))));
   const pagina = await contexto.newPage();
   pagina.on('pageerror', (e) => erros.push(e.message.split('\n')[0]));
   return { contexto, pagina, chamadas, erros, js, rotas: () => [...new Set(pedidos.map((p) => p.rota))].sort() };
@@ -186,13 +188,13 @@ try {
   for (const [id, roda] of Object.entries(casos)) {
     if (SO && !SO.includes(id)) continue;
     const t0 = Date.now();
-    try { await roda(); } catch (e) {
+    try { await Promise.race([roda(), new Promise((_, reprova) => { rotaQuebrou = reprova; })]); } catch (e) {
       const onde = await navegador.contexts().at(-1)?.pages()[0]?.evaluate(() => { const g = window.__game; return g ? JSON.stringify({ estado: g.state, rodada: g.roundNum, de: g.roundsMax, ctf: !!g.ctf, pausa: g.paused, t: Math.round(g.time), falta: Math.round(g.timeLeft) }) : document.getElementById('load-title')?.textContent; }).catch(() => '?');
-      cobra(id, false, `não terminou: ${e.message.split('\n')[0]} (${onde})`);
+      cobra(id, false, `não terminou: ${e.message.startsWith('a régua não') ? e.message : e.message.split('\n')[0]} (${onde})`);
       await navegador.contexts().at(-1)?.close();
     }
     console.log(`       ${id} ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   }
 } finally { await navegador?.close(); servidor?.kill(); }
-console.log(falhas.length ? `REPROVADO (${falhas.length})` : 'APROVADO');
+console.log(falhas.length ? `REPROVADO (${falhas.length})\n${falhas.join('\n')}` : 'APROVADO');
 process.exit(falhas.length ? 1 : 0);
