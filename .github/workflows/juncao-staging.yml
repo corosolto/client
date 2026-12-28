@@ -1,0 +1,68 @@
+# Cada PR é testado sozinho; aqui a junção é testada depois do merge. Só avisa: não é contexto
+# obrigatório, não comenta e não abre issue. O que roda e o que fica de fora: tools/eval/juncao.mjs.
+name: juncao-staging
+
+on:
+  push:
+    branches: [staging]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+# Merge novo ESPERA a rodada em andamento, e o GitHub guarda só o último da fila: merges seguidos viram uma rodada.
+concurrency:
+  group: juncao-staging
+  cancel-in-progress: false
+
+# Conexão muda com o GitHub: o git desiste em 60 s e o checkout tenta de novo, em vez de prender o job.
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: '1000'
+  GIT_HTTP_LOW_SPEED_TIME: '60'
+
+jobs:
+  juncao:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+          cache: npm
+      # Mesma chave do setup do ci.yml: a cache da main serve aqui.
+      - name: Cache das dependências pelo package-lock.json
+        id: deps-cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: node_modules
+          key: pr-fast-node-v2-${{ runner.os }}-node22-${{ hashFiles('package-lock.json') }}
+      - name: Dependências (npm ci)
+        if: steps.deps-cache.outputs.cache-hit != 'true'
+        run: npm ci
+      # O audio:inventario:autoteste lê mídia com ffprobe, que o runner não traz.
+      - name: ffprobe e ffmpeg
+        timeout-minutes: 6
+        run: bash scripts/ci/instala-ffmpeg.sh
+      # O prazo fica abaixo do limite do job para o veredito sair mesmo com passo preso.
+      - name: Passos rápidos da junção, sem mutantes
+        run: |
+          set -o pipefail
+          npm run --silent check:juncao -- --jobs=4 --prazo=900 --json-out=tools/eval/out/juncao.json | tee "$RUNNER_TEMP/juncao.log"
+      - name: Veredito no resumo
+        if: ${{ !cancelled() }}
+        run: grep '^juncao ' "$RUNNER_TEMP/juncao.log" | tail -1 >> "$GITHUB_STEP_SUMMARY"
+      - name: Merges desde a última rodada verde
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci/merges-desde-a-verde.mjs --workflow=juncao-staging.yml --branch=staging --head="$GITHUB_SHA" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Tempos dos passos
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: juncao-tempos-${{ github.run_id }}
+          path: tools/eval/out/juncao.json
+          if-no-files-found: warn
+          retention-days: 14
