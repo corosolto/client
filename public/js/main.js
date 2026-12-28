@@ -336,7 +336,7 @@ function _splashSetReady() {
 setTimeout(() => { _splashPorFailsafe = true; _splashSetReady(); _splashPorFailsafe = false; }, 20000);
 if (document.documentElement.dataset.ui === 'v3') {
   import('./splash-v3.js').then((m) => m.ligarSplashV3()).catch(() => {});
-  import('./tp/ligar.js').then((m) => m.ligarTelas()).catch((e) => console.error('[treta-pop]', e));
+  Promise.all([import('./tp/ligar.js'), host.telas.doMenu()]).then(([m, doSite]) => m.ligarTelas(doSite)).catch((e) => console.error('[treta-pop]', e));
 }
 // overlay de loading de partida/personagens (cobre a cena montando — sem "minecraft")
 const _lo = {

@@ -3,4 +3,18 @@ import { usarHost } from './host.js';
 import { medicao } from './host-medicao.js';
 import { ranking } from './host-ranking.js';
 
-usarHost({ nome: 'site', medicao, ranking });
+/* Telas do menu Treta Pop: loja, perfil e resenha. Baixam só quando a interface sobe. */
+const TELAS = {
+  loja: () => import('./tp/loja.js'),
+  perfil: () => import('./tp/perfil.js'),
+  social: () => import('./tp/social.js'),
+};
+
+export const telas = {
+  async doMenu() {
+    const prontas = await Promise.all(Object.entries(TELAS).map(async ([nome, baixa]) => [nome, (await baixa()).ligar]));
+    return Object.fromEntries(prontas);
+  },
+};
+
+usarHost({ nome: 'site', medicao, ranking, telas });

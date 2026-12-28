@@ -30,7 +30,7 @@ const MUTANTES = {
   'metodo-esquecido': ['medicao', '  partidaFechada: sendTelemetry,\n', ''],
   'ranking-esquecido': ['ranking', '  reenviar: retryPending,\n', ''],
   'ranking-na-abertura': ['ranking', "const tela = () => import('./host-ranking-tela.js');", "import * as telaPronta from './host-ranking-tela.js';\nconst tela = async () => telaPronta;"],
-  'secao-esquecida': ['site', 'medicao, ranking }', 'medicao }'],
+  'secao-esquecida': ['site', 'medicao, ranking,', 'medicao,'],
   'aceita-tudo': ['host', 'if (!Object.hasOwn(HOST_VAZIO[qual], metodo)) throw', 'if (false) throw'],
   'aceita-herdado': ['host', 'if (!Object.hasOwn(HOST_VAZIO[qual], metodo)) throw', 'if (!(metodo in HOST_VAZIO[qual])) throw'],
   'aceita-indefinido': ['host', "if (typeof fn !== 'function') throw", 'if (false) throw'],
@@ -94,10 +94,12 @@ for (const arquivo of arquivosDoJogo) {
 }
 cobra('HC2', usos > 0, 'nenhum uso de host encontrado: a régua não sabe medir');
 
+const ARQUIVO = { telas: 'site' };
 for (const [secao, metodos] of secoes) {
-  const objeto = fontes[secao]?.slice(fontes[secao].indexOf(`export const ${secao} = {`)) || '';
+  const arquivo = ARQUIVO[secao] || secao, fonte = fontes[arquivo] || '', inicio = fonte.indexOf(`export const ${secao} = {`);
+  const objeto = inicio < 0 ? '' : fonte.slice(inicio, fonte.indexOf('\n};', inicio));
   const preenchidos = new Set([...objeto.matchAll(/^ {2}(?:async )?(\w+)(?=[,:(])/gm)].map((m) => m[1]));
-  for (const metodo of Object.keys(metodos)) cobra('HC3', preenchidos.has(metodo), `host-${secao}.js não preenche ${secao}.${metodo}`);
+  for (const metodo of Object.keys(metodos)) cobra('HC3', preenchidos.has(metodo), `host-${arquivo}.js não preenche ${secao}.${metodo}`);
   cobra('HC3', new RegExp(`usarHost\\(\\{ nome: 'site',[^}]*\\b${secao}\\b[^}]*\\}\\);`).test(fontes.site), `host-site.js não entrega ${secao} ao host`);
 }
 

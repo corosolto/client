@@ -36,6 +36,10 @@ export const HOST_VAZIO = Object.freeze({
     mostrar(caixa, { nick } = {}) {},
     mostrarNoHub(caixa, { abrirPerfil } = {}) {},
   }),
+  /* Telas que só existem com a plataforma, na forma { nome: ligar }. */
+  telas: secao({
+    async doMenu() { return {}; },
+  }),
 });
 
 export const host = { ...HOST_VAZIO };
