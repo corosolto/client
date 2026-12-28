@@ -98,7 +98,7 @@ const tmp = mkdtempSync(path.join(tmpdir(), 'hook-orcamento-')), eval_ = path.jo
 try {
   cpSync('tools/eval/lib', path.join(eval_, 'lib'), { recursive: true });
   cpSync('.github/workflows', path.join(tmp, '.github/workflows'), { recursive: true });
-  for (const arquivo of ['mutantes-do-diff.mjs', 'ci-sem-dono.mjs', 'ci-sem-dono.json', 'ci-navegador.json']) cpSync(path.join(AQUI, arquivo), path.join(eval_, arquivo));
+  for (const arquivo of ['mutantes-do-diff.mjs', 'fora-do-diff.mjs', 'ci-sem-dono.mjs', 'ci-sem-dono.json', 'ci-navegador.json']) cpSync(path.join(AQUI, arquivo), path.join(eval_, arquivo));
   for (const arquivo of [SUITES_MJS, SELECAO, RUNNER, SONDA, ENCERRA]) writeFileSync(path.join(eval_, arquivo), fonte(arquivo, path.join(AQUI, arquivo)));
   const { HOOK, ORCAMENTO_HOOK_S, SUITES } = await import(pathToFileURL(path.join(eval_, SUITES_MJS)));
   const { SO_LOCAL, comandosDoRunner, executar, selecionarPorArquivos } = await import(pathToFileURL(path.join(eval_, SELECAO)));

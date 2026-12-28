@@ -38,6 +38,9 @@ export function semMutantes(script) {
   return normais.length && normais.length < todas.length ? normais.join(' && ') : null;
 }
 
+/* O comando do passo sem os mutantes. Com `pre` ou `post` fica o npm, que é quem os roda. */
+export const comandoCurto = (scripts, passo) => (scripts[`pre${passo}`] || scripts[`post${passo}`] ? null : semMutantes(scripts[passo]));
+
 export function leitor() {
   const cache = new Map();
   return (arquivo) => {
@@ -92,9 +95,9 @@ export function lerLista(caminho) {
 
 /* Um passo só, com a saída ao vivo: no job de navegador, um log guardado até o fim some no limite de tempo. */
 function roda(passo) {
-  const { MUTANTES_DO_DIFF, ...env } = process.env, script = JSON.parse(readFileSync('package.json', 'utf8')).scripts[passo];
-  if (!script) { console.error(`mutantes-do-diff: \`${passo}\` não existe no package.json`); return 2; }
-  const lista = lerLista(MUTANTES_DO_DIFF), curto = lista && !lista.has(passo) ? semMutantes(script) : null;
+  const { MUTANTES_DO_DIFF, ...env } = process.env, { scripts } = JSON.parse(readFileSync('package.json', 'utf8'));
+  if (!scripts[passo]) { console.error(`mutantes-do-diff: \`${passo}\` não existe no package.json`); return 2; }
+  const lista = lerLista(MUTANTES_DO_DIFF), curto = lista && !lista.has(passo) ? comandoCurto(scripts, passo) : null;
   if (curto) console.log(`mutantes-do-diff: o diff não alcança os mutantes de ${passo}; roda só a régua`);
   env.PATH = `${path.resolve('node_modules/.bin')}${path.delimiter}${env.PATH}`;
   const [comando, args] = curto ? ['sh', ['-c', curto]] : ['npm', ['run', passo]];

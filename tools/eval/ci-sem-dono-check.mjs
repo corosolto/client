@@ -7,11 +7,12 @@
    isso esta régua tem passo próprio, fora do lote.
 
    Cláusulas:
-     CSD1 um job do ci.yml roda o ci-sem-dono.mjs com TODOS os lotes de 1 a n.
+     CSD1 um job do ci.yml roda o ci-sem-dono.mjs com TODOS os lotes de 1 a n quando o
+          `setup` não calculou a lista do diff.
      CSD2 esse job está nos `needs` do agregador `build`, o contexto obrigatório.
      CSD3 exceção declarada existe nas suítes, tem motivo e ainda é necessária:
           passo que ganhou dono no CI sai da lista.
-     CSD7 o portao-browser roda TODOS os lotes do ci-navegador.json, num job que o
+     CSD10 o portao-browser roda TODOS os lotes do ci-navegador.json, num job que o
           agregador `portao` espera; dívida ali traz o motivo com o número medido.
      CSD8 `|| true` no fim do comando não conta como rodar: o grafite:ar passou
           meses "com dono" num passo que só tirava foto depois da falha.
@@ -23,9 +24,11 @@
           `x.mjs --mutante=y` deixa o `x.mjs` no lote.
      CSD6 citar o passo num rótulo ou numa variável não conta como rodar. O
           ops:selftest ficou sem rodar inteiro porque um `name:` tinha o nome dele.
+     CSD7 nenhum lote passa de 15% acima da média, pelos `segundos` do ci-sem-dono.json,
+          e todo passo cronometrado ali ainda é sem dono.
 
    Mutantes: lote-sumiu, fora-do-build, excecao-fantasma, saida-invisivel,
-             so-o-mutante, so-o-nome, navegador-sem-lote, navegador-fora-do-portao,
+             so-o-mutante, so-o-nome, rodizio, navegador-sem-lote, navegador-fora-do-portao,
              divida-sem-numero, falha-engolida, divida-cega, divida-muda, divida-esconde, divida-paga-calada.
 
    Uso: node tools/eval/ci-sem-dono-check.mjs [--mutante=<nome>]
@@ -36,9 +39,9 @@ import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from '
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { SUITES } from './suites.mjs';
-import { lerExcecoes, lerWorkflows, lote, passosSemDono } from './ci-sem-dono.mjs';
+import { LEVE, LOTES, lerExcecoes, lerWorkflows, lote, passosSemDono } from './ci-sem-dono.mjs';
 
-const MUTANTES = { 'lote-sumiu': 'CSD1', 'fora-do-build': 'CSD2', 'excecao-fantasma': 'CSD3', 'saida-invisivel': 'CSD4', 'so-o-mutante': 'CSD5', 'so-o-nome': 'CSD6', 'navegador-sem-lote': 'CSD7', 'navegador-fora-do-portao': 'CSD7', 'divida-sem-numero': 'CSD7', 'falha-engolida': 'CSD8', 'divida-cega': 'CSD9', 'divida-muda': 'CSD9', 'divida-esconde': 'CSD9', 'divida-paga-calada': 'CSD9' };
+const MUTANTES = { 'lote-sumiu': 'CSD1', 'fora-do-build': 'CSD2', 'excecao-fantasma': 'CSD3', 'saida-invisivel': 'CSD4', 'so-o-mutante': 'CSD5', 'so-o-nome': 'CSD6', rodizio: 'CSD7', 'navegador-sem-lote': 'CSD10', 'navegador-fora-do-portao': 'CSD10', 'divida-sem-numero': 'CSD10', 'falha-engolida': 'CSD8', 'divida-cega': 'CSD9', 'divida-muda': 'CSD9', 'divida-esconde': 'CSD9', 'divida-paga-calada': 'CSD9' };
 const mutante = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
 if (mutante && !MUTANTES[mutante]) { console.error(`mutante desconhecido: ${mutante}`); process.exit(2); }
 
@@ -53,7 +56,7 @@ function troca(texto, de, para) {
   if (novo === texto) { console.log(`  ✗ MUTANTE ${mutante || 'interno'} NÃO APLICOU: ${de}`); process.exit(4); }
   return novo;
 }
-if (mutante === 'lote-sumiu') workflows['ci.yml'] = troca(workflows['ci.yml'], /lote: \[1, /, 'lote: [');
+if (mutante === 'lote-sumiu') workflows['ci.yml'] = troca(workflows['ci.yml'], /\|\| '\[1, /, "|| '[");
 if (mutante === 'fora-do-build') workflows['ci.yml'] = troca(workflows['ci.yml'], new RegExp(`, ${JOB}(?=[,\\]])`), '');
 const PORTAO = 'portao-browser.yml', JOB_NAVEGADOR = 'portao-sem-dono';
 if (mutante === 'navegador-sem-lote') workflows[PORTAO] = troca(workflows[PORTAO], /lote: \[1, /, 'lote: [');
@@ -74,19 +77,21 @@ function lotesDe(job, programa) {
 const espera = (agregador, texto) => (vivo(bloco(agregador, texto)).match(/needs: \[([^\]]*)\]/)?.[1] ?? '').split(',').map((n) => n.trim());
 
 const jobSemDono = vivo(bloco(JOB));
-const { total, declarados, esperados, inteiro } = lotesDe(jobSemDono, 'ci-sem-dono');
-if (!inteiro) {
+const total = /ci-sem-dono\.mjs --lote=\$\{\{ matrix\.lote \}\}\/\$\{\{ strategy\.job-total \}\}/.test(jobSemDono) ? LOTES : 0;
+const declarados = (jobSemDono.match(/lote: \$\{\{ fromJSON\(needs\.setup\.outputs\.sem_dono \|\| '\[([^\]]*)\]'\) \}\}/)?.[1] ?? '').split(',').map(Number);
+const esperados = Array.from({ length: total }, (_, i) => i + 1);
+if (!total || JSON.stringify(declarados) !== JSON.stringify(esperados)) {
   falhas.push(`CSD1 o job ${JOB} do ci.yml precisa rodar os lotes ${esperados.join(', ') || '1 a n'}; declarados: ${declarados.join(', ')}. Lote ausente = passos que ninguém roda`);
 }
 if (/continue-on-error/.test(jobSemDono)) falhas.push(`CSD1 o job ${JOB} engole a falha com continue-on-error`);
 if (!espera('build', ci).includes(JOB)) falhas.push(`CSD2 o agregador build não espera o job ${JOB}: vermelho nele não seguraria o merge`);
 
 const jobNavegador = vivo(bloco(JOB_NAVEGADOR, workflows[PORTAO])), lotesNavegador = lotesDe(jobNavegador, 'lote-navegador');
-if (!lotesNavegador.inteiro || /continue-on-error/.test(jobNavegador)) falhas.push(`CSD7 o job ${JOB_NAVEGADOR} do ${PORTAO} precisa rodar os lotes ${lotesNavegador.esperados.join(', ') || '1 a n'} e deixar a falha aparecer; declarados: ${lotesNavegador.declarados.join(', ')}`);
-if (!espera('portao', workflows[PORTAO]).includes(JOB_NAVEGADOR)) falhas.push(`CSD7 o agregador portao não espera o job ${JOB_NAVEGADOR}`);
+if (!lotesNavegador.inteiro || /continue-on-error/.test(jobNavegador)) falhas.push(`CSD10 o job ${JOB_NAVEGADOR} do ${PORTAO} precisa rodar os lotes ${lotesNavegador.esperados.join(', ') || '1 a n'} e deixar a falha aparecer; declarados: ${lotesNavegador.declarados.join(', ')}`);
+if (!espera('portao', workflows[PORTAO]).includes(JOB_NAVEGADOR)) falhas.push(`CSD10 o agregador portao não espera o job ${JOB_NAVEGADOR}`);
 for (const [passo, { mede, divida }] of Object.entries(excecoes.navegador)) {
-  if (!mede) falhas.push(`CSD7 ${passo} não diz o que mede no ci-navegador.json`);
-  if (divida && !(/\d/.test(divida.motivo) && divida.falha && divida.aceitas?.length)) falhas.push(`CSD7 a dívida de ${passo} precisa do número medido em \`motivo\`, de \`falha\` e de \`aceitas\``);
+  if (!mede) falhas.push(`CSD10 ${passo} não diz o que mede no ci-navegador.json`);
+  if (divida && !(/\d/.test(divida.motivo) && divida.falha && divida.aceitas?.length)) falhas.push(`CSD10 a dívida de ${passo} precisa do número medido em \`motivo\`, de \`falha\` e de \`aceitas\``);
 }
 
 const nasSuites = new Set([...SUITES.fast, ...SUITES.deploy]);
@@ -119,11 +124,14 @@ for (const chave of ['- name', 'X']) {
     falhas.push(`CSD6 o ci.yml só cita ${COM_DONO} em \`${chave}:\` e a conta deu o passo como coberto`);
   }
 }
+const lotes = esperados.map((i) => (mutante === 'rodizio' ? lote(semDono, i, total, {}) : lote(semDono, i, total))), repartidos = lotes.flat();
+const cargas = lotes.map((passos) => passos.reduce((soma, passo) => soma + (excecoes.segundos[passo] ?? LEVE), 0)), media = cargas.reduce((a, b) => a + b, 0) / (total || 1);
+if (Math.max(0, ...cargas) > media * 1.15) falhas.push(`CSD7 lotes desiguais: ${cargas.join(', ')} s; o maior passa de 15% acima da média e bate no limite do job`);
+for (const passo of Object.keys(excecoes.segundos)) if (!semDono.includes(passo)) falhas.push(`CSD7 ${passo} tem tempo em ci-sem-dono.json e já não é sem dono; tire de lá`);
 const engolida = mutante === 'falha-engolida' ? ci : troca(ci, new RegExp(`^(\\s*run: npm run ${COM_DONO})$`, 'm'), '$1 || true');
 if (!passosSemDono({ scripts, workflows: { ...workflows, 'ci.yml': engolida }, excecoes }).includes(COM_DONO)) {
   falhas.push(`CSD8 o ci.yml engole a falha de ${COM_DONO} com \`|| true\` e a conta deu o passo como coberto`);
 }
-const repartidos = esperados.flatMap((i) => lote(semDono, i, total));
 if (total && new Set(repartidos).size !== semDono.length) falhas.push('CSD4 a soma dos lotes não cobre todos os passos sem dono');
 
 const tmp = mkdtempSync(join(tmpdir(), 'lote-navegador-'));
@@ -156,7 +164,7 @@ try {
 
 for (const falha of falhas) console.log(`  \x1b[31m✗\x1b[0m ${falha}`);
 if (mutante) {
-  const mordeu = falhas.some((f) => f.startsWith(MUTANTES[mutante]));
+  const mordeu = falhas.some((f) => f.startsWith(`${MUTANTES[mutante]} `));
   console.log(mordeu ? `  mutante ${mutante}: ${MUTANTES[mutante]} acendeu` : `  ✗ mutante ${mutante} não acendeu ${MUTANTES[mutante]}: régua cega`);
   process.exit(mordeu ? 0 : 1);
 }

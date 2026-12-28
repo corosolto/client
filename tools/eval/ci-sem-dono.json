@@ -27,5 +27,21 @@
     "eval:vm-enquadramento-placar": "placar assado sobre entradas antigas; reassar com o catálogo pago",
     "eval:decal-ink": "exige o pacote de decalques, que o pr-fast não baixa",
     "audio:check": "compara o manifesto com o acervo de áudio, que o pr-fast não baixa"
+  },
+  "segundos": {
+    "eval:brasilia_hd": 781,
+    "eval:porteelenco": 432,
+    "eval:estados3p": 164,
+    "eval:troca3p": 160,
+    "eval:kit_apoio": 141,
+    "eval:lisboa_rossio": 139,
+    "eval:bracocolete": 135,
+    "eval:portelongas": 127,
+    "eval:invasao_morro": 89,
+    "eval:look": 59,
+    "eval:bot-ceu": 55,
+    "eval:headshot-hitbox": 54,
+    "eval:mansao": 45,
+    "eval:escadao_hd": 44
   }
 }
