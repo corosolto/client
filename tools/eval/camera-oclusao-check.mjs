@@ -13,6 +13,8 @@ import { jogoCom } from './lib/codigo-do-jogo.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const option = (n) => process.argv.find((a) => a.startsWith(n + '='))?.slice(n.length + 1);
+const desconhecido = process.argv.slice(2).find((a) => !/^--(mutante|trocas)=/.test(a));
+if (desconhecido) throw new Error(`argumento desconhecido: ${desconhecido}`);
 const MUT = option('--mutante') || '';
 if (MUT && MUT !== 'sem-armario') throw new Error(`mutante desconhecido: ${MUT}`);
 
