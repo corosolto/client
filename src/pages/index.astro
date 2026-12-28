@@ -5,6 +5,7 @@ import { BRASAO_VERSAO } from '../../public/js/brasoes_versao.js';
 import { EMOTES_ENABLED } from '../../public/js/emote-features.js';
 import { IDS_DE_CENARIO, PARAMETROS_DE_ORIGEM } from '../../public/js/cenarios.js';
 import pkg from '../../package.json';
+import { tela } from '../lib/telas-do-jogo';
 import Community from '../components/Community.astro';
 import AccountEntry from '../components/AccountEntry.astro';
 import LoginPrompt from '../components/LoginPrompt.astro';
@@ -54,7 +55,6 @@ const initialStoreView = { armas: 'weapons', personagens: 'characters', luvas: '
 const initialSocial = rota?.estado?.social || 'profile';
 const initialProfile = rota?.estado?.perfil || '';
 const brasaoE = `/img/brasoes/e.png?v=${BRASAO_VERSAO.e}`;
-const brasaoB = `/img/brasoes/b.png?v=${BRASAO_VERSAO.b}`;
 const initialGuide = rota?.estado?.guia || '';
 const pageUrl = abs(rota ? (rota.canonical || rota.caminho) : '/');
 const selfUrl = abs(rota ? rota.caminho : '/');
@@ -800,76 +800,11 @@ if (document.documentElement.dataset.ui === 'v3') TP_CSS.arquivos.forEach(functi
 <body>
 {!rota?.hasProfileHeading && <h1 class="sr-only">CORO SOLTO: Treta Suprema (ex-CS BRASIL) - FPS gratuito de navegador com bots e multiplayer beta</h1>}
 
-<!-- SPLASH DE BOOT: cobre o load inicial (nada de cena parcial/"minecraft" visível) e
-     destrava o áudio COM SOM no 1º gesto (política de autoplay do browser exige gesto;
-     a splash transforma essa exigência em ritual de entrada). O menu carrega por baixo
-     e já aparece pronto quando a splash sai. -->
-<div id="boot-splash" style="position:fixed;inset:0;z-index:200;background-color:#141216">
-  <div class="splash-frame">
-    <canvas id="splash-logo" width="900" height="360"></canvas>
-    <div class="splash-sub">ARENA DE SNIPER · TIME E × TIME B</div>
-    <div id="splash-character-stage" aria-hidden="true">
-      <canvas id="load-character-3d"></canvas>
-    </div>
-    <div class="splash-bar"><div id="boot-bar-fill"></div></div>
-    <div class="splash-status"><span id="boot-status">CARREGANDO ARENA…</span><span id="boot-pct">0%</span></div>
-    <div id="splash-enter" class="hidden">CLIQUE OU PRESSIONE QUALQUER TECLA</div>
-  </div>
-  <div class="splash-ver" id="splash-ver"></div>
-  <div class="tp-splash">
-    <div class="tp-splash__centro">
-      <div class="tp-splash__progresso">
-        <div class="tp-splash__topo"><span class="tp-splash__status" id="tp-splash-status">CARREGANDO ARENA…</span><span class="tp-num" id="tp-splash-pct">0%</span></div>
-        <div class="tp-splash__barra"><i></i></div>
-        <ul class="tp-splash__etapas">
-          <li data-etapa="lobby"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l5 5L20 6"></path></svg><i class="tp-gira" aria-hidden="true"></i>LOBBY</li>
-          <li data-etapa="personagem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l5 5L20 6"></path></svg><i class="tp-gira" aria-hidden="true"></i>SEU PERSONAGEM<small>em segundo plano</small></li>
-          <li data-etapa="audio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l5 5L20 6"></path></svg><i class="tp-gira" aria-hidden="true"></i>ÁUDIO<small>em segundo plano</small></li>
-        </ul>
-      </div>
-      <button id="tp-splash-jogar" class="tp-btn tp-btn--primario" type="button" disabled><span class="tp-ital">JOGAR</span><kbd>ENTER</kbd></button>
-      <p class="tp-splash__convidado" id="tp-splash-convidado" data-vazio>Você entra como <b>convidado</b></p>
-    </div>
-    <div class="tp-splash__dica"><b>DICA</b><span>Pressione I para girar a arma de lado e ver a skin inteira.</span></div>
-    <div class="tp-splash__canto"><button id="tp-splash-som" type="button" data-splash-fica data-vazio aria-pressed="true" aria-label="Desligar música do menu" title="Desligar música do menu"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="speaker-body" d="M3 9v6h4l5 4V5L7 9H3Z"/><path class="speaker-wave" d="M16 9a4 4 0 0 1 0 6m2-9a8 8 0 0 1 0 12"/><path class="speaker-off" d="m16 9 5 6m0-6-5 6"/></svg></button><span class="tp-num" id="tp-splash-ver" data-vazio>v0</span></div>
-  </div>
-</div>
+<Fragment set:html={tela('abertura')} />
 
-<!-- LOADING de partida/personagens: overlay opaco com barra real (THREE.LoadingManager)
- - enquanto os GLBs entram, NADA da cena montando fica visível -->
-<div id="load-overlay" class="hidden">
-  <div id="load-kicker">CARREGANDO MAPA</div>
-  <div id="load-versus" class="hidden"><span id="load-vs-a"></span><i>VS</i><span id="load-vs-b"></span></div>
-  <div class="lo-box">
-    <div id="load-map" aria-hidden="true"></div>
-    <div id="load-meta"></div>
-    <div id="load-label">CARREGANDO…</div>
-    <div class="splash-bar lo-bar"><div id="load-bar-fill"></div></div>
-    <div class="splash-status"><span id="load-status">CARREGANDO MODELOS 3D…</span><span id="load-pct">0%</span></div>
-    <!-- DICA rotativa (tela 00B do redesign). Tem função além de decorar: o load de
-         mapa leva alguns segundos e uma tela que só mostra porcentagem parece
-         travada. Uma linha que muda prova que o jogo está vivo. -->
-    <div class="lo-tip"><b>DICA</b><span id="load-tip"></span></div>
-  </div>
-  <div id="load-character-stage" aria-hidden="true">
-    <span id="load-character-action">CORRIDA</span>
-  </div>
-</div>
+<Fragment set:html={tela('carregamento')} />
 
-<!-- Exiba apenas quando uma tentativa explícita de abrir a arena falhar. -->
-<div id="launch-error" class="hidden" role="alertdialog" aria-modal="true" aria-labelledby="launch-error-title">
-  <div class="launch-error-card">
-    <div class="launch-error-kicker">A TRETA DEU UMA PAUSA</div>
-    <h2 id="launch-error-title">A ARENA NÃO ABRIU</h2>
-    <p>Alguma coisa travou durante o carregamento. O erro já foi registrado automaticamente, sem pedir senha.</p>
-    <div id="launch-error-code" class="launch-error-code">RELATÓRIO LOCAL</div>
-    <div class="launch-error-actions">
-      <button id="launch-error-retry" class="btn btn-big" type="button">TENTAR DE NOVO</button>
-      <button id="launch-error-report" class="btn" type="button">REPORTAR ERRO</button>
-    </div>
-    <p id="launch-error-status" class="launch-error-status" aria-live="polite">Se quiser, confirme o envio pelo botão acima.</p>
-  </div>
-</div>
+<Fragment set:html={tela('erro')} />
 
 <!-- Main menu -->
 <div id="main-menu" class:list={['screen','cs-screen',{hidden:directSettings}]} data-hub-tab={initialHubTab} data-hub-net={initialNetwork} data-hub-mp-tab={initialMpTab}>
@@ -1268,165 +1203,11 @@ if (document.documentElement.dataset.ui === 'v3') TP_CSS.arquivos.forEach(functi
 
 <TretaDialogs />
 
-<!-- Map screen (escolha de mapa em tela cheia) - abre pelo cartaz do mapa no setup.
-     Lê o MESMO estado do carrossel do menu (currentMap/mapIdx): trocar aqui troca lá. -->
-<div id="map-screen" class="screen hidden">
-  <!-- Palco: o WALLPAPER do setup, não a preview do mapa (decisão de 21/08) - a foto do
-       mapa em foco já está no card selecionado, e repetida em tela cheia ela brigava com
-       a grade. O <img> segue no DOM porque o render e a sonda de tela leem o `src`. -->
-  <div class="ms-bg"><img id="ms-bg-img" alt=""></div>
-  <div class="ms-scrim" aria-hidden="true"></div>
-  <!-- CABEÇALHO carrega tudo que NÃO é lista: abas, ficha do mapa em foco e as opções da
-       partida. Sobra o corpo inteiro para o acervo, que é o que a tela existe para mostrar. -->
-  <div class="ms-topbar">
-    <!-- UMA linha, três colunas: navegação | ficha do mapa em foco | opções da partida -->
-    <header class="ms-head">
-      <div class="ms-nav">
-        <div class="ms-kicker">04 · ESCOLHA DO MAPA</div>
-        <div class="ms-tabs" id="ms-tabs" role="tablist" aria-label="Categorias de mapa">
-          <button class="ms-tab on" data-cat="TODOS" type="button" role="tab" aria-selected="true">TODOS</button>
-          <button class="ms-tab" data-cat="OFICIAIS" type="button" role="tab" aria-selected="false">OFICIAIS</button>
-          <button class="ms-tab" data-cat="COMUNIDADE" type="button" role="tab" aria-selected="false">COMUNIDADE</button>
-        </div>
-        <p id="ms-cat-desc" class="ms-cat-desc" aria-live="polite"></p>
-      </div>
-      <div class="ms-ficha">
-        <div class="ms-tagrow"><span class="ms-cat" id="ms-cat">ARENA</span><span class="ms-count" id="ms-count"></span><span class="ms-plays" id="ms-plays" hidden></span></div>
-        <h2 id="ms-name" class="ms-name"> - </h2>
-        <p id="ms-meta" class="ms-meta"></p>
-        <p id="ms-desc" class="ms-desc"></p>
-        <p id="ms-byline" class="ms-byline"></p>
-      </div>
-      <div id="ms-match-options" class="ms-match-options" aria-label="Opções da partida">
-        <label><span>ARMAS</span>
-          <select id="ms-wpn-mode">
-            <option value="all">TODAS</option><option value="pistols">SÓ PISTOLAS</option>
-            <option value="knife">SÓ FACA</option><option value="awp">SÓ AWP</option>
-          </select>
-        </label>
-        <label><span>SEU TIME</span>
-          <!-- vazio de propósito: quem preenche é o main.js (0-7 bots; 0 = SOLO) -->
-          <select id="ms-ally-bots"></select>
-        </label>
-        <label><span>INIMIGOS</span>
-          <!-- vazio de propósito: quem preenche é o main.js (1-8 bots) -->
-          <select id="ms-enemy-bots"></select>
-        </label>
-        <label><span>Nº DE ROUNDS</span>
-          <!-- vazio de propósito: quem preenche é o main.js (1-15, número custom do jogador) -->
-          <select id="ms-rounds"></select>
-        </label>
-        <!-- vazio de propósito: quem preenche e ordena é o main.js, dono da lista e do salvo -->
-        <label><span>DIFICULDADE</span><select id="diff-select"></select></label>
-      </div>
-    </header>
-  </div>
-  <!-- CORPO: só o acervo. Rola na vertical; as setas continuam sendo prev/next do mesmo
-       estado que ← e → movem, então aqui elas apontam pra cima e pra baixo. -->
-  <div class="ms-body">
-    <div class="ms-carousel">
-      <button id="ms-prev" class="ms-arrow" type="button" aria-label="Mapa anterior">▲</button>
-      <div class="ms-viewport"><div class="ms-strip" id="ms-strip"></div></div>
-      <button id="ms-next" class="ms-arrow" type="button" aria-label="Próximo mapa">▼</button>
-      <div class="ms-dashes" id="ms-dashes" aria-hidden="true"></div>
-    </div>
-  </div>
-  <!-- RODAPÉ: VOLTAR no canto esquerdo, CONTINUAR no direito. -->
-  <div class="ms-foot">
-    <button id="ms-back" class="btn btn-back" type="button">◀ VOLTAR</button>
-    <div class="ms-actions">
-      <button id="ms-continue" class="btn btn-big" type="button"><span>CONTINUAR ▶</span></button>
-    </div>
-  </div>
-</div>
+<Fragment set:html={tela('mapa')} />
 
-<!-- Team selection - o jogo tem dois lados fixos. Grupos do elenco aparecem apenas
-     no seletor de personagem e nunca viram times extras. -->
-<div id="team-select" class="screen hidden" data-step="side">
-  <header class="ts-head">
-    <small id="team-step">PASSO 2 · O SEU TIME</small>
-    <h2 class="screen-title" id="team-title">ESCOLHA SEU TIME</h2>
-    <p class="ts-hint" id="team-hint">Toda partida é Time E contra Time B.</p>
-  </header>
-  <div class="team-row">
-    <button id="btn-team-e" class="team-card team-e">
-      <img class="team-crest" src={brasaoE} alt="">
-      <span class="team-art" aria-hidden="true"></span>
-      <span class="team-plate">
-        <span class="team-name">TIME E</span>
-        <span class="team-slogan">"A treta começa aqui."</span>
-      </span>
-      <span class="team-chars" aria-hidden="true"></span>
-      <span class="team-desc">Escolha o Time E e depois monte seu personagem.</span>
-      <span class="team-cta" aria-hidden="true"></span>
-    </button>
-    <button id="btn-team-b" class="team-card team-b">
-      <img class="team-crest" src={brasaoB} alt="">
-      <span class="team-art" aria-hidden="true"></span>
-      <span class="team-plate">
-        <span class="team-name">TIME B</span>
-        <span class="team-slogan">"O outro lado vem forte."</span>
-      </span>
-      <span class="team-chars" aria-hidden="true"></span>
-      <span class="team-desc">Escolha o Time B e depois monte seu personagem.</span>
-      <span class="team-cta" aria-hidden="true"></span>
-    </button>
-  </div>
-  <button id="team-back" class="btn btn-back">◀ VOLTAR</button>
-</div>
+<Fragment set:html={tela('lado')} />
 
-<!-- Character selection: ficha + preview formam as duas colunas; o elenco inteiro
-     percorre o rodapé em uma faixa horizontal. -->
-<div id="char-select" class="screen hidden">
-  <header class="ts-head">
-    <small>PASSO 3 · O PERSONAGEM</small>
-    <h2 class="screen-title">ESCOLHA SEU PERSONAGEM</h2>
-  </header>
-  <div class="char-stage">
-    <div class="char-filmstrip">
-      <button id="strip-up" class="strip-arrow" type="button" aria-label="personagem anterior">‹</button>
-      <div id="char-list" class="char-list" role="listbox" aria-label="Personagens"></div>
-      <button id="strip-down" class="strip-arrow" type="button" aria-label="próximo personagem">›</button>
-    </div>
-    <div class="char-sheet">
-      <div class="char-sheet-body" tabindex="0" role="region" aria-labelledby="char-info-name">
-      <div id="char-faction-tag" class="char-faction-tag"> - </div>
-      <div class="char-info-head">
-        <img id="char-select-portrait" class="pv-compact-portrait" width="38" height="38" alt="" hidden>
-        <div id="char-info-name"> - </div>
-        <span id="char-rarity" class="rarity">COMUM</span>
-        <span id="char-select-equipment" class="pv-compact-equipment" hidden></span>
-      </div>
-      <div id="char-info-blurb"> - </div>
-      <div class="char-spec">
-        <small>ESPECIALIDADE</small>
-        <b id="char-spec-name"> - </b>
-        <p id="char-spec-desc"> - </p>
-      </div>
-      <div class="char-attrs-block">
-        <small>ATRIBUTOS</small>
-        <div id="char-attrs"></div>
-      </div>
-      </div>
-      <button id="char-confirm" class="btn btn-big">USAR PERSONAGEM</button>
-    </div>
-    <span id="char-preview-return" hidden></span>
-    <div class="char-preview-box">
-      <canvas id="char-preview" width="640" height="640"></canvas>
-      <div id="char-preview-placeholder" aria-hidden="true" hidden></div>
-      <img id="char-preview-static" class="hidden" alt="">
-      <video id="char-preview-video" class="hidden" muted loop playsinline></video>
-      <div class="pv-equipment"><span id="char-preview-skin" hidden></span><span id="char-preview-weapon" hidden></span></div>
-      <div class="pv-hints"><span>ARRASTE · GIRAR</span><span>SCROLL · ZOOM</span></div>
-      {EMOTES_ENABLED && (
-      <div class="pv-emotes" id="pv-emotes">
-        <button id="pv-emote-abrir" class="pv-emote-btn pv-emote-abrir" type="button">DANÇAR</button>
-      </div>
-      )}
-    </div>
-  </div>
-  <button id="char-back" class="btn btn-back">◀ VOLTAR</button>
-</div>
+<Fragment set:html={EMOTES_ENABLED ? tela('personagem').replace(/<div class="pv-hints">.*?<\/div>/, `$&${tela('emotes')}`) : tela('personagem')} />
 
 <!-- Settings - abas por categoria (padrão CS2/Valorant). Os IDs dos inputs NÃO mudam:
      toda a persistência/wiring do main.js continua valendo. -->
