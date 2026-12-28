@@ -11,7 +11,7 @@ Ninguém lê o código do jogo com expressão regular: os dados saem prontos em 
 ```
 
 - `caminho` parte da raiz do repositório. Entra tudo que o commit guarda em `public/`, menos as bancadas
-  (o que `scripts/prune-dist.mjs` tira), mais o que o servidor simula
+  (página solta em `public/*.html` e o que `scripts/prune-dist.mjs` tira), mais o que o servidor simula
   fora dela (`scripts/sim-hash.mjs --list`).
 - Os bytes são os do commit. Árvore com mudança, ou checkout que troca fim de linha
   (`core.autocrlf`), é recusada.

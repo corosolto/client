@@ -68,9 +68,9 @@ function mede(P, { catalogo = readFileSync(CATALOGO, 'utf8'), caminhos = P.arqui
 
   const tem = new Set(caminhos);
   const fora = [...arvore.keys()].filter((c) => c.startsWith('public/') && !tem.has(c));
-  const estranhos = fora.filter((c) => !/^public\/(dev|ui-v3-kit)\.html$|^public\/img\/reticle-pu\.png$/.test(c));
+  const estranhos = fora.filter((c) => !/^public\/[\w-]+\.html$|^public\/img\/reticle-pu\.png$/.test(c));
   cobra('PAC4', estranhos.length === 0, `ficou fora do pacote: ${estranhos.slice(0, 5).join(', ')}`);
-  for (const c of ['public/dev.html']) cobra('PAC4', !tem.has(c), `bancada ${c} entrou no pacote`);
+  for (const c of ['public/dev.html', 'public/eval.html']) cobra('PAC4', !tem.has(c), `bancada ${c} entrou no pacote`);
   for (const c of [CATALOGO, 'public/js/game.js', 'tools/eval/harness.mjs']) cobra('PAC4', tem.has(c), `${c} não entrou`);
   cobra('PAC5', catalogo === catalogoExecutado, `${CATALOGO} desatualizado: rode npm run gen:catalogo`);
   return { falhas, caminhos };

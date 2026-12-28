@@ -21,8 +21,9 @@ const simHash = (...args) => execFileSync(process.execPath, [path.join(RAIZ, 'sc
 /* O repositório muda de nome na separação do site: o mesmo commit vale pelos dois. */
 const REPOS = ['corosolto/client', 'corosolto/game'];
 
+/* Página solta na raiz de public/ é bancada: o site abre por src/ e o jogo sozinho por public/jogo/. */
 const PODADOS = new Set(ALVOS.filter((a) => a.startsWith('dist/client/')).map((a) => a.replace('dist/client/', 'public/')));
-export const ehBancada = (caminho) => PODADOS.has(caminho);
+export const ehBancada = (caminho) => PODADOS.has(caminho) || /^public\/[^/]+\.html$/.test(caminho);
 
 export const arvoreDoCommit = () => new Map(git('ls-tree', '-r', '-z', 'HEAD').split('\0').filter(Boolean)
   .map((linha) => { const [dados, caminho] = linha.split('\t'); return [caminho, dados.split(' ')[2]]; }));
