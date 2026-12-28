@@ -7,20 +7,27 @@ import { pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 
 const SRC = 'public/js/game.js';
+const TELA = 'public/js/partida-na-tela.js';
 const NET = 'public/js/netgame.js';
 const OUT = 'artifacts/formato-melhorde';
 mkdirSync(OUT, { recursive: true });
 const source = readFileSync(SRC, 'utf8');
+const telaSource = readFileSync(TELA, 'utf8');
 const netSource = readFileSync(NET, 'utf8');
 const absoluto = (body, base) => body.replace(/from '(\.\/[^']+)'/g,
   (_, p) => `from '${pathToFileURL(resolve(dirname(base), p)).href}'`);
 const roda = (gameBody, netBody) => {
   const gf = resolve(`${OUT}/game-${Math.random().toString(36).slice(2, 8)}.mjs`);
   const nf = resolve(`${OUT}/netgame-${Math.random().toString(36).slice(2, 8)}.mjs`);
+  const tf = gf.replace('/game-', '/tela-');
+  const real = pathToFileURL(resolve(SRC)).href;
+  const tela = absoluto(telaSource, TELA);
+  if (tela.split(real).length !== 2) throw new Error('a partida na tela tem de importar o game.js uma vez');
   writeFileSync(gf, absoluto(gameBody, SRC));
+  writeFileSync(tf, tela.replace(real, pathToFileURL(gf).href));
   writeFileSync(nf, absoluto(netBody, NET));
   const run = spawnSync(process.execPath, ['tools/eval/formato-melhorde-check.mjs',
-    `--game-module=${gf}`, `--netgame-module=${nf}`], { encoding: 'utf8' });
+    `--game-module=${tf}`, `--netgame-module=${nf}`], { encoding: 'utf8' });
   let failed = [];
   try { failed = JSON.parse(run.stdout.slice(run.stdout.indexOf('{'))).failed; } catch { failed = ['<sem json>']; }
   return { failed, log: run.stdout + run.stderr };

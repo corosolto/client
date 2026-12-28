@@ -20,6 +20,7 @@
 | `public/js/movimento.js` | 512 | 32 |
 | `public/js/corpo-3p.js` | 410 | 13 |
 | `public/js/itens-no-chao.js` | 146 | 11 |
+| `public/js/telas-da-partida.js` | 176 | 13 |
 | `public/js/partida-na-tela.js` | 7 | 1 |
 | `public/js/main.js` | 5811 | 449 |
 | `public/js/glbchars.js` | 2187 | 157 |
@@ -61,7 +62,7 @@ faixas disjuntas simultaneamente com zero conflito de conteúdo.
 | **ARMAS / VIEWMODEL** | `284–287` `386–480` `510–531` `1397–1684` `3198–3233` `3468–3568` `3640–3786` `3802–3817` `3864–3891` `4210–4252` | `public/js/vmattach.js` `public/js/springs.js` `public/js/weapons.js` `public/js/fparms.js` `public/js/handik.js` `public/js/recoil.js` `public/js/vmlab.js` `public/js/efeitos.js` |
 | **BOTS / JOGABILIDADE** | `4333–4456` `6072–6437` | `public/js/bots.js` `public/js/bot-cerebro.js` `public/js/bot-rota.js` `public/js/bot-tiro.js` `public/js/bot-regras.js` `public/js/movimento.js` |
 | **MAPAS / MUNDO** | `1520–1576` `2989–3276` `6052–6203` `7817–7972` | `public/js/maps.js` `public/js/mapprops.js` `public/js/map_brasilia.js` `public/js/map_havan.js` `public/js/map_piscina.js` `public/js/map_piscinao_ramos.js` `public/js/map_ferrovelho.js` |
-| **GRÁFICOS / FX** | `3089–3103` | `public/js/bloom.js` `public/js/textures.js` `public/js/vao.js` `public/js/stylize.js` `public/js/gpuparticles.js` `public/js/efeitos.js` |
+| **GRÁFICOS / FX** | `3085–3099` `4646–4650` | `public/js/bloom.js` `public/js/textures.js` `public/js/vao.js` `public/js/stylize.js` `public/js/gpuparticles.js` `public/js/efeitos.js` `public/js/telas-da-partida.js` |
 | **UI / HUD / MENU** | `1497–1544` `3552–3574` `3590–3599` `3615–3634` `4834–4834` `4884–4926` `9415–9423` `9463–9468` `9484–9501` | `public/js/main.js` `public/js/hud-partida.js` `public/js/radar.js` `public/js/lista-abates.js` `public/js/icones-arma.js` `public/js/menu-armas.js` `public/js/faixa-bandeiras.js` `public/js/status-hud.js` `public/js/placar.js` `public/js/arco-dano.js` `public/style.css` `src/pages/index.astro` |
 | **ÁUDIO** | — | `public/js/audio.js` |
 | **PERSONAGENS** | — | `public/js/characters.js` `public/js/glbchars.js` `public/js/corpo-3p.js` `public/js/itens-no-chao.js` |
@@ -289,12 +290,6 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 5509 | `_flagTexFor()` | 25 |
 | 5534 | `_legadoSimbolo()` | 8 |
 | 5542 | `_loadCtfSymbols()` | 22 |
-| 5564 | `_makeCtfZoneTex()` | 31 |
-| 5595 | `_makeSmokeTex()` | 10 |
-| 5810 | `_cegarJogador()` | 7 |
-| 5817 | `_limparCegueira()` | 6 |
-| 5823 | `_tickCegueiraJogador()` | 18 |
-| 5841 | `_capturarRetida()` | 27 |
 | 5944 | `_teamColor()` | 12 |
 | 5956 | `_teamInk()` | 7 |
 | 5963 | `_factionOf()` | 1 |
@@ -310,7 +305,16 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 6204 | `_ctfWin()` | 25 |
 | 6492 | `_updateCtfHud()` | 76 |
 | 6866 | `_noteHit()` | 17 |
+| 9827 | `_banner()` | 26 |
 | 6883 | `_deathFeedback()` | 45 |
+| 5810 | `_cegarJogador()` | 7 |
+| 5817 | `_limparCegueira()` | 6 |
+| 5823 | `_tickCegueiraJogador()` | 18 |
+| 5841 | `_capturarRetida()` | 27 |
+| 4640 | `_telasDescartadas()` | 1 |
+| 5595 | `_makeSmokeTex()` | 10 |
+| 5564 | `_makeCtfZoneTex()` | 31 |
+| 4643 | `_brilhoDoCeu()` | 2 |
 | 6941 | `setCamView()` | 19 |
 | 6928 | `_toggleCamView()` | 6 |
 | 6934 | `_swapShoulder()` | 7 |
@@ -357,7 +361,6 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 8483 | `_botOuve()` | 15 |
 | 9550 | `_flushTraining()` | 13 |
 | 91 | 9736 | `_updateRadar()` |  |
-| 9827 | `_banner()` | 26 |
 | 9853 | `_resultadoDaRodada()` | 4 |
 | 9556 | `_quadroDoPlacar()` | 9 |
 | 9884 | `_showScoreboard()` | 63 |
@@ -556,6 +559,23 @@ Cobertura: **4200 de 10303 linhas (41%)** do `game.js` têm dono declarado. O re
 | 39 | `_armaAoAlcance()` | 73 |
 | 8054 | `_assentarNoChao()` | 10 |
 | 122 | `refreshPickupModels()` | 24 |
+
+</details>
+
+<details><summary><strong>Índice completo de <code>telas-da-partida.js</code> (todos os símbolos)</strong></summary>
+
+| Linha | Símbolo | Linhas |
+|---:|---|---:|
+| 11 | `_banner()` | 12 |
+| 23 | `_deathFeedback()` | 46 |
+| 69 | `_cegarJogador()` | 7 |
+| 76 | `_limparCegueira()` | 6 |
+| 82 | `_tickCegueiraJogador()` | 18 |
+| 100 | `_capturarRetida()` | 9 |
+| 109 | `_telasDescartadas()` | 10 |
+| 119 | `_makeCtfZoneTex()` | 31 |
+| 150 | `_makeSmokeTex()` | 24 |
+| 174 | `_brilhoDoCeu()` | 2 |
 
 </details>
 

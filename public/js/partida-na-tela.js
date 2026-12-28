@@ -3,8 +3,9 @@
 import { Game as Regra } from './game.js';
 import { Corpo3P } from './corpo-3p.js';
 import { ItensNoChao } from './itens-no-chao.js';
+import { TelasDaPartida } from './telas-da-partida.js';
 
-const PECAS = [Corpo3P, ItensNoChao];
+const PECAS = [Corpo3P, ItensNoChao, TelasDaPartida];
 
 export class Game extends Regra {}
 for (const { prototype: peca } of PECAS) {
