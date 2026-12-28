@@ -64,13 +64,24 @@ pag.on('request', (r) => {
   const path = new URL(r.url()).pathname;
   if (path.startsWith('/private-assets/viewmodels/')) bootPaths.add(path);
 });
-if (MOBILE && SEM_FLAGS) await pag.route('**/js/main.js*', async (route) => {
-  const res = await route.fetch();
-  const before = await res.text();
-  let source = before.replace(
+const espiaPreload = (before) => {
+  const source = before.replace(
     "import { preloadAuthoredFamilies, authoredBootFamilies } from './authoredvm.js';",
     "import { preloadAuthoredFamilies as preloadVmReal, authoredBootFamilies } from './authoredvm.js'; const preloadAuthoredFamilies = (keys) => { (globalThis.__vmBootKeys ||= []).push([...keys]); return preloadVmReal(keys); };");
   if (source === before) throw new Error('instrumentação do boot não aplicou');
+  return source;
+};
+// A sessão e o preload do próximo mapa moram no lobby: a fixture entra por lá.
+if (MOBILE && SEM_FLAGS && MP) await pag.route('**/js/lobby-online.js*', async (route) => {
+  const res = await route.fetch();
+  await route.fulfill({ response: res, body: `${espiaPreload(await res.text())}
+globalThis.__vmSessao = (s) => { mpSessao = s; };
+globalThis.__vmProximo = (m) => mpPreCarregarProximo(m);
+` });
+});
+if (MOBILE && SEM_FLAGS) await pag.route('**/js/main.js*', async (route) => {
+  const res = await route.fetch();
+  let source = espiaPreload(await res.text());
   if (MP) {
     const beforeMp = source;
     source = source.replace('  const sessao = online ? mpSessao : null;', `
@@ -78,13 +89,13 @@ if (MOBILE && SEM_FLAGS) await pag.route('**/js/main.js*', async (route) => {
   const roster = [{ id: 1, char: charId, team: 'E', weapon: 'awp' },
     { id: 2, char: CHARACTERS.find((c) => c.team === 'B').id, team: 'B', weapon: 'ak' }];
   let seq = 0;
-  mpSessao = { net: { yourEnt: 1, yourTeam: 'E', espectador: false,
+  globalThis.__vmSessao({ net: { yourEnt: 1, yourTeam: 'E', espectador: false,
     meta: { room: 'vm-boot-fixture', teamSize: 1, roster, protocolVersion: 4 }, events: [],
     startPing() {}, stopPing() {}, sendInput() { return ++seq; },
     computeStats() { return { hz: 20, kbps: 0, gapMax: 50, sinceLast: 10, ents: 2, tick: 1, ping: 0 }; },
     snap: { tick: 1, t: 1, state: 'live', ents: roster.map((r) => ({ ...r,
-      alive: true, hp: 100, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, bot: 0, ackSeq: 0 })) } } };
-  globalThis.__vmPreNext = () => mpPreCarregarProximo({ map: 'piscina_treta',
+      alive: true, hp: 100, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, bot: 0, ackSeq: 0 })) } } });
+  globalThis.__vmPreNext = () => globalThis.__vmProximo({ map: 'piscina_treta',
     chars: roster.map((r) => r.char), weapons: ['m4'], trocaEmMs: 8000 });
   const sessao = online ? mpSessao : null;`);
     if (source === beforeMp) throw new Error('fixture MP não aplicou');

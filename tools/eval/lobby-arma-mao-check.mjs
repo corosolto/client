@@ -26,6 +26,8 @@
                  o antebraço e a média deles anda com o giro do pulso sem a palma andar
                  (mst: 0,080 → 0,103 só por isso). Teto 0,10 m: a referência pior do select-mount (mst,
                  dedos longos) mede 0,08 m; arma "flutuando perto da mão" passa de 0,15.
+                 Na postura de arma longa a origem cai no guarda-mato, até 23 cm à frente do
+                 punho: ali vale o punho medido em data/punhos.js, com o mesmo teto.
      LA3 CAIXA   a palma está DENTRO da caixa da arma (distância à caixa da arma no espaço
                  LOCAL dela ≤ 0,02 m; caixa de mundo muda com o giro e mediria a vitrine).
                  Exceção declarada: se o PORTE DE JOGO já passa do teto (sertanejo/revolver38
@@ -120,6 +122,7 @@ for (const caso of CASOS) {
     const C = await import('./js/characters.js');
     const W = await import('./js/weapons.js');
     const S = await import('./js/weapon-skins.js');
+    const { PUNHOS } = await import('./js/data/punhos.js');
     const base = C.CHARACTERS.find((c) => c.id === cid);
     if (!base) return { erro: 'sem definição' };
     const def = { ...base, skinId: cskin || null };
@@ -159,7 +162,10 @@ for (const caso of CASOS) {
       .multiply(gun.getWorldQuaternion(new THREE.Quaternion()));
 
     // Referência: porte de JOGO, pose assentada (o que select-mount e o jogo validam).
+    // a postura entra logo depois de montar: o laço de baixo não devolve a vez, então espera antes de medir
+    const pronto = async (ctrl) => { for (let i = 0; i < 200 && ctrl.porte && !ctrl.porte.pronto; i++) await new Promise((ok) => setTimeout(ok, 10)); };
     const ref = G.buildCharacterModel(def, { weaponId: wid, weaponSkinId: wskin });
+    await pronto(ref.ctrl);
     const sref = new THREE.Scene(); sref.add(ref.group);
     for (let i = 0; i < 60; i++) ref.ctrl.update(1 / 60, 0, false, 0);
     sref.updateMatrixWorld(true);
@@ -182,6 +188,7 @@ for (const caso of CASOS) {
 
     // Preview do lobby, como o pvSetChar monta e o loop do menu anima.
     const m = G.buildCharacterModel(def, { weaponId: wid, weaponSkinId: wskin, preview: true });
+    await pronto(m.ctrl);
     const scene = new THREE.Scene(); scene.add(m.group);
     m.group.rotation.y = -0.4;
     const { gun, hand } = achar(m);
@@ -203,7 +210,7 @@ for (const caso of CASOS) {
       const palma = new THREE.Vector3();
       for (const [o, i] of verts) { o.getVertexPosition(i, v); palma.add(v.applyMatrix4(o.matrixWorld)); }
       palma.divideScalar(verts.length);
-      const grip = gun.getWorldPosition(new THREE.Vector3());
+      const grip = m.ctrl.porte && PUNHOS[wid] ? gun.localToWorld(new THREE.Vector3(...PUNHOS[wid].punho).divideScalar(gun.scale.x)) : gun.getWorldPosition(new THREE.Vector3());
       const model = m.ctrl.tpMount?.model || m.group;
       const qM = model.getWorldQuaternion(new THREE.Quaternion()).invert();
       const cano = new THREE.Vector3(0, 0, 1).applyQuaternion(gun.getWorldQuaternion(new THREE.Quaternion())).applyQuaternion(qM);

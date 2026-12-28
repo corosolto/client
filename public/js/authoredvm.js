@@ -11,11 +11,15 @@ import { VM_FABRICA_BYTES } from './data/vmfabrica.js';
 import { SHARED_VER } from './data/vmsharedver.js';
 import { attachMintWeapon, mintPointWorld, mintPointScene } from './vmweapon.js';
 import { attachGoldenBarrel } from './golden-barrel.js';
+import { aplainarFaces, limparMaterial, limparTexturas, mostrarPecaDeRecarga } from './vm-retoque.js';
+export { limparTexturas };
+import { corrigirArma, corrigirGranada } from './vm-mao.js';
 import { VmRecoil } from './vmrecoil.js';
 import { weaponCFG } from './weapons.js';
-import { applyTeamHandMaterial, refreshTeamHands, handLayoutOfMesh } from './vmhands.js';
+import { applyTeamHandMaterial, refreshTeamHands, handLayoutOfMesh, registrarRelevoDaMao } from './vmhands.js';
 import { extendSleeveOpenings, capSleeveOpenings, SLEEVE_MATERIAL } from './vmsleeve.js';
 import { applyWeaponSkinCandidate } from './weapon-skins.js';
+import { aplicarKit } from './vm-kit.js';
 import { approach, VM_TIMES } from './springs.js';
 
 const DEG2RAD = Math.PI / 180;
@@ -95,6 +99,15 @@ const PRIME_VM = _QS?.get('vmprime') !== '0';
 const ADS1P_FIX = _QS?.get('ads1pfix') !== '0';
 // ?vmlocomotion=0: kill-switch do gait/sway 1P para A/B sem deploy (espírito ?vmkick).
 const VM_LOCOMOTION = _QS?.get('vmlocomotion') !== '0';
+// ?vmpeso=0 desliga o peso da arma no giro e no ar (docs/visual-consistency/PESO-1P.md).
+const VM_PESO = _QS?.get('vmpeso') !== '0';
+// ?vmmao=0 volta à pose do pacote (A/B da pega).
+const MAO_ON = _QS?.get('vmmao') !== '0';
+// ?vmkit=0 volta ao material liso do GLB (A/B); o ladrilho leve acompanha a qualidade baixa.
+const KIT_ON = _QS?.get('vmkit') !== '0';
+const KIT_LEVE = () => { try { return JSON.parse(localStorage.getItem('awpbr_settings') || '{}').quality === 'low'; } catch { return false; } };
+// Mão direita em repouso, no espaço do mount: só arma listada tem peso.
+const PUNHO_1P = Object.freeze({ ak: [0.80, -0.68, -0.66] });
 
 // Fail-closed: sem a chave (ou revisão) tudo permanece no legado; `vmready`/`vmweapon`
 // só abrem armas numa sessão de revisão.
@@ -118,7 +131,10 @@ const vmLoader = async () => {
 };
 function loadFamilyGltf(key) {
   if (!GLTF_CACHE.has(key)) {
-    GLTF_CACHE.set(key, pagoComRetry(key, () => vmLoader().then((loader) => loader.loadAsync(urlForKey(key)))).catch((error) => {
+    GLTF_CACHE.set(key, pagoComRetry(key, () => vmLoader().then((loader) => loader.loadAsync(urlForKey(key)))).then(async (gltf) => {
+      await limparTexturas(gltf.scene);
+      return gltf;
+    }).catch((error) => {
       GLTF_CACHE.delete(key);
       throw error;
     }));
@@ -152,6 +168,7 @@ function sharedArmTextures() {
         texture.colorSpace = name.endsWith('_B') ? THREE.SRGBColorSpace : THREE.NoColorSpace;
         texture.wrapS = THREE.RepeatWrapping;
         texture.wrapT = THREE.RepeatWrapping;
+        texture.anisotropy = 4;
         return [name, texture];
       })))
       .then((pairs) => new Map(pairs))
@@ -162,6 +179,8 @@ function sharedArmTextures() {
   }
   return sharedArmPromise;
 }
+// O relevo é acabamento: rede ruim devolve a luva lisa, nunca segura a arma.
+const relevoDaMao = () => Promise.race([sharedArmTextures(), atrasoRede(1500)]).then((shared) => registrarRelevoDaMao(shared));
 function bindSharedArmTextures(handMeshes, shared) {
   if (!shared) return;
   for (const mesh of handMeshes) {
@@ -182,8 +201,10 @@ function bindSharedArmTextures(handMeshes, shared) {
   }
 }
 
-// Clipes gerais compartilhados (respiração/walk/sprint/equip) — um download,
-// tracks por NOME de bone: o mesmo rig UE em todas as famílias os aceita.
+// Só o `equip_rifle` daqui é usado, e só por fuzil cujo pacote não traz o seu: são 8 MB,
+// baixados quando essa arma aparece. Tracks por NOME de bone: o rig UE é o mesmo.
+const precisaDoGeral = (family, gltf) => Boolean(VM_FAMILY[family]?.cs16) && VM_FAMILY[family].equip !== 'pistol'
+  && !gltf.animations.some((clip) => clipKey(clip.name) === 'equip_rifle');
 let generalMotionsPromise = null;
 function generalMotions() {
   if (NODE_RUNTIME || AUTHORED_KILLED) return Promise.resolve(null);
@@ -224,7 +245,6 @@ export function preloadAuthoredFamilies(keys = []) {
   return Promise.allSettled([
     sharedArmTextures(),
     recoilParams(),
-    generalMotions(),
     ...keys.filter((key) => urlForKey(key)).map(loadFamilyGltf),
   ]);
 }
@@ -241,6 +261,8 @@ export function authoredBootFamilies(weaponIds = [], weaponSkins = null) {
 
 const _pivot = new THREE.Vector3();
 const _pivotRotated = new THREE.Vector3();
+const _pesoEuler = new THREE.Euler();
+const _pesoQuat = new THREE.Quaternion();
 const _adsQuat = new THREE.Quaternion();
 const _adsAlign = new THREE.Quaternion();
 const _adsBlend = new THREE.Quaternion();
@@ -248,6 +270,28 @@ const _adsForward = new THREE.Vector3();
 const _ADS_AXIS = new THREE.Vector3(0, 0, -1);
 const _ADS_ROLL = new THREE.Vector3(0, 0, 1);
 const _adsRoll = new THREE.Quaternion();
+const _arco = new THREE.Euler();
+// Alguns clipes devolvem a peça escondida à pose de bind no último quadro, e o fade do idle a
+// arrasta pela tela. Se um osso salta para longe do repouso, o clipe inteiro segura o quadro anterior.
+const SALTO_FINAL_CM = 15;
+const _distTrack = (a, i, b, j) => Math.hypot(a[i] - b[j], a[i + 1] - b[j + 1], a[i + 2] - b[j + 2]);
+const _quadroFinalCurto = ({ times }) => times.length > 2 && times[times.length - 1] - times[times.length - 2] <= 0.05;
+export function semSaltoFinal(clip, idle) {
+  const salta = clip.tracks.some((track) => {
+    const repouso = idle?.tracks.find((t) => t.name === track.name)?.values;
+    if (!repouso || !track.name.endsWith('.position') || !_quadroFinalCurto(track)) return false;
+    const { values } = track, fim = values.length - 3, antes = fim - 3;
+    return _distTrack(values, fim, values, antes) >= SALTO_FINAL_CM
+      && _distTrack(values, fim, repouso, 0) > _distTrack(values, antes, repouso, 0);
+  });
+  if (!salta) return clip;
+  return new THREE.AnimationClip(clip.name, clip.duration, clip.tracks.map((track) => {
+    if (!_quadroFinalCurto(track)) return track;
+    const copia = track.clone(), passo = copia.getValueSize(), fim = copia.values.length - passo;
+    copia.values.copyWithin(fim, fim - passo, fim);
+    return copia;
+  }));
+}
 // Pose de ADS autoral: clipe `ads` de um quadro (tools/viewmodels/prep/ads-pose.mjs) vira camada
 // aditiva sobre o quadro 0 do idle, com peso = ADS; o mixer compõe e só reescreve o que mudou.
 function adsActionOf(entry) {
@@ -343,6 +387,22 @@ const urlForKey = (key) => {
   }
   return AUTHORED_VM_URLS[key];
 };
+// O `idle` do pacote da granada é o instante do arremesso, com a esquerda apontando o alvo.
+// A espera guarda a direita dele e põe a esquerda onde o `throw_start` a encontra.
+const ESPERA_NO_ARREMESSO = 0.1;
+function esperaDaGranada({ clips, scene }) {
+  const idle = clips.get('idle'), arremesso = clips.get('throw_start'), ombro = scene.getObjectByName('clavicle_l');
+  if (!idle || !arremesso || !ombro) return null;
+  const esquerda = new Set();
+  ombro.traverse((osso) => esquerda.add(osso.name));
+  return new THREE.AnimationClip(idle.name, idle.duration, idle.tracks.map((trilha) => {
+    if (!esquerda.has(THREE.PropertyBinding.parseTrackName(trilha.name).nodeName)) return trilha;
+    const doadora = arremesso.tracks.find((outra) => outra.name === trilha.name);
+    if (!doadora) return trilha;
+    return new doadora.constructor(trilha.name, [0], Array.from(doadora.createInterpolant().evaluate(ESPERA_NO_ARREMESSO)));
+  }));
+}
+
 const clipKey = (name = '') => {
   const key = name.toLowerCase().replace(/[\s-]+/g, '_').replace(/_+/g, '_');
   return CLIP_ALIASES[key.replaceAll('_', '')] || key;
@@ -436,12 +496,14 @@ function cameraSpacePackage(gltf, profile, parent, family, sourceKey = '') {
       if (golden && _QS?.get('mangatampa') !== '0' && /sleeve|manga|cloth/i.test(`${object.name} ${materialsOf(object).map((m) => m?.name).join(' ')}`)) capSleeveOpenings(object);
     } else {
       weaponMeshes.push(object);
+      aplainarFaces(object);
       if (molde && !/MAG/i.test(object.name)) {
         object.updateWorldMatrix(true, false);
         caixaArma.expandByObject(object);
       }
       for (const material of materialsOf(object)) {
         if (!material) continue;
+        if (fabrica) limparMaterial(material, weaponId);
         material.envMapIntensity = 0.85;
         material.needsUpdate = true;
       }
@@ -592,23 +654,31 @@ export class AuthoredViewModels {
     const legacyHands = key.startsWith('gs#') || key.startsWith('rt#');
     const pending = Promise.all([
       loadFamilyGltf(key),
-      legacyHands ? sharedArmTextures() : Promise.resolve(null),
-      golden ? Promise.resolve(null) : generalMotions(),
+      legacyHands ? sharedArmTextures() : golden ? Promise.resolve(null) : relevoDaMao(),
     ])
-      .then(async ([gltf, shared, general]) => {
+      .then(async ([gltf, shared]) => {
+      if (this._disposed) return null;
+      const general = !golden && precisaDoGeral(family, gltf) ? await generalMotions() : null;
       if (this._disposed) return null;
       // Clone do cache do módulo: o pacote é mutado (câmera removida, tint) e o
       // mesmo parse pode servir outra instância de Game depois.
       const scene = await skeletonCloneOf(gltf.scene);
       if (this._disposed) return null;
+      const idle = gltf.animations.find((clip) => clipKey(clip.name) === 'idle');
+      const crus = new Map(gltf.animations.map((clip) => [clipKey(clip.name), semSaltoFinal(clip, idle)]));
+      const clips = MAO_ON && bruta === 'fab' ? corrigirArma(scene, crus, armaDaChave) : crus;
+      if (KIT_ON && bruta === 'fab') {
+        await aplicarKit(scene, armaDaChave, KIT_LEVE()).catch((erro) => console.warn('[viewmodel] kit de material', erro));
+        if (this._disposed) return null;
+      }
       const visual = cameraSpacePackage({ scene, animations: gltf.animations }, this.profile, this.parent, family, key);
-      if (!golden) bindSharedArmTextures(visual.handMeshes, shared);
+      if (legacyHands) bindSharedArmTextures(visual.handMeshes, shared);
       const mixer = new THREE.AnimationMixer(visual.scene);
-      const clips = new Map(gltf.animations.map((clip) => [clipKey(clip.name), clip]));
       const entry = {
         key, family, golden: key.startsWith('gold#'), ...visual, mixer, clips, action: null, queue: [], serial: 0,
         drawTime: 1, drawDuration: 0.32, muzzleLocal: null, ejectLocal: null,
         state: 'idle', stateUntil: 0, shootCycle: 0,
+        pegas: MAO_ON && family === 'grenade' ? corrigirGranada(visual.utilityModels, clips) : null, esperas: new Map(),
       };
       mixer.addEventListener('finished', (event) => {
         if (event.action === entry.action) this._continue(entry);
@@ -686,12 +756,14 @@ export class AuthoredViewModels {
   active(id = this.weapon) { return Boolean(this.entry(id)); }
   // Estado corrente da máquina (cs16: um de idle|draw|reload|shoot1|shoot2|shoot3).
   state(id = this.weapon) { return this.entry(id)?.state || 'idle'; }
-  fov(id = this.weapon, aspect = 16 / 9) {
+  fov(id = this.weapon, aspect = 16 / 9) { return this._fovDe(this.entry(id), aspect); }
+  utilityFov(aspect = 16 / 9) { return this._fovDe(this.entries.get('grenade'), aspect); }
+  _fovDe(entry, aspect) {
     // Espelho do vmFovForAspect: meia-tangente HORIZONTAL constante — o FOV autorado
     // parte do aspecto gravado pela câmera GLB e converte para o aspecto corrente.
-    const authored = this.entry(id)?.cameraFov;
+    const authored = entry?.cameraFov;
     const v0 = ((Number.isFinite(authored) ? authored : 80) * Math.PI) / 180;
-    const ref = this.entry(id)?.cameraAspect || 16 / 9;
+    const ref = entry?.cameraAspect || 16 / 9;
     const a = Number.isFinite(aspect) && aspect > 0 ? aspect : ref;
     const halfH = Math.atan(Math.tan(v0 / 2) * ref);
     return (2 * Math.atan(Math.tan(halfH) / a) * 180) / Math.PI;
@@ -836,13 +908,14 @@ export class AuthoredViewModels {
     const ads = this.adsAmount;
     // ADS por ROTA: golden usa a tabela do PRÓPRIO piloto (unidades ~97 un/m; off/alívio
     // em metro da fábrica seria invisível).
-    const adsConfig = adsEfetivo((active.golden ? VM_WEAPON[this.weapon] : cfgArma(this.weapon))?.ads, ADS1P_FIX);
+    const lente = ctx.lente?.entry === active ? ctx.lente : null;   // luneta: a ocular vem ao olho (mira-lente.js)
+    const adsConfig = lente?.ads || adsEfetivo((active.golden ? VM_WEAPON[this.weapon] : cfgArma(this.weapon))?.ads, ADS1P_FIX);
     const wrap = active.mint?.active || active.adsSockets?.sight;
     if (ads > 0.001 && adsConfig && wrap) {
       if (adsConfig.auto) {
         active.mount.updateWorldMatrix(true, true);
         // Golden: pontos de mira próprios (adsSockets); as outras armas leem sockets/mint.
-        const alvo = active.adsSockets ? { sockets: active.adsSockets } : active;
+        const alvo = lente || (active.adsSockets ? { sockets: active.adsSockets } : active);
         // Eixo do cano MEDIDO (boca − alça, ambos da malha Mint) — sem assumir
         // convenção de eixo do wrap; é o mesmo par de pontos que o slide usa.
         const muzzlePoint = mintPointScene(alvo, 'muzzle');
@@ -881,6 +954,15 @@ export class AuthoredViewModels {
       active.mount.rotation.y += adsConfig.rotDeg[1] * DEG2RAD * ads;
       active.mount.rotation.z += adsConfig.rotDeg[2] * DEG2RAD * ads;
     }
+    if (ctx.arco && ads > 0.001) {   // mira de ferro: a arma passa de lado em volta da alça e chega reta
+      active.mount.updateWorldMatrix(true, true);
+      const alca = mintPointScene(active.adsSockets ? { sockets: active.adsSockets } : active, 'sight');
+      if (alca) {
+        _adsQuat.setFromEuler(_arco.set(...ctx.arco));
+        active.mount.position.sub(alca).applyQuaternion(_adsQuat).add(alca);
+        active.mount.quaternion.premultiply(_adsQuat);
+      }
+    }
     // LOCOMOTION 1P: aditivo sobre frame∘draw∘recoil∘ADS; o envelope (1-ADS) também
     // no sway garante zero EXATO no ADS cheio — molas do rig são assintóticas.
     if (VM_LOCOMOTION && !this.held) {
@@ -889,6 +971,15 @@ export class AuthoredViewModels {
       active.mount.position.x += this._gait.x + (sway?.swayX?.value || 0) * hip;
       active.mount.position.y += this._gait.y + (sway?.swayY?.value || 0) * hip;
       active.mount.rotation.z += this._gait.rz + (sway?.swayR?.value || 0) * hip;
+      const punho = active.golden || !fabricaAtiva(this.weapon) ? PUNHO_1P[this.weapon] : null;
+      if (VM_PESO && punho) {
+        _pesoEuler.set(((sway?.lagPitch?.value || 0) + (sway?.airPitch?.value || 0)) * hip, (sway?.lagYaw?.value || 0) * hip, 0);
+        _pesoQuat.setFromEuler(_pesoEuler);
+        _pivot.fromArray(punho).applyEuler(active.mount.rotation).add(active.mount.position);
+        active.mount.position.sub(_pivot).applyQuaternion(_pesoQuat).add(_pivot);
+        active.mount.quaternion.premultiply(_pesoQuat);
+        active.mount.position.y += (sway?.airY?.value || 0) * hip;
+      }
     }
   }
 
@@ -1040,6 +1131,7 @@ export class AuthoredViewModels {
     // Sem tabela cs16 (revólver) o estado ficava preso em 'fire' com o clipe de
     // recarga tocando.
     if (tocou) entry.state = 'reload';
+    mostrarPecaDeRecarga(entry, tocou);
     return tocou;
   }
 
@@ -1086,6 +1178,7 @@ export class AuthoredViewModels {
     if (!entry || !model || this.utility) return false;
     for (const candidate of this.entries.values()) candidate.mount.visible = candidate === entry;
     for (const candidate of entry.utilityModels.values()) candidate.visible = candidate === model;
+    this._pegar(entry, kind);
     const names = ['throw_start', 'throw_loop', 'throw_end'].filter((name) => entry.clips.has(name));
     if (!names.length) return false;
     const actualDuration = Math.max(0.7, Number(duration) || 1.05);
@@ -1093,8 +1186,16 @@ export class AuthoredViewModels {
       entry, elapsed: 0, duration: actualDuration,
       releaseAt: actualDuration * 0.58, released: false, onRelease,
     };
-    this._sequence(entry, names, actualDuration);
+    // Vinda da espera, a esquerda já está em ESPERA_NO_ARREMESSO: do zero as mãos sumiriam da tela.
+    const daEspera = this.held?.entry === entry && entry.espera;
+    this._sequence(entry, names, actualDuration, daEspera ? { inicio: ESPERA_NO_ARREMESSO, fade: 0.1 } : {});
     return true;
+  }
+
+  // Cada granada tem a própria pega: troca o jogo de clipes, e a espera acompanha.
+  _pegar(entry, kind) {
+    const clips = entry.pegas?.[kind === 'frag' ? 'he' : kind];
+    if (clips) entry.clips = clips;
   }
 
   // Granada em porte (idle), antes do arremesso: `throwUtility` segue dono do lançamento.
@@ -1109,6 +1210,9 @@ export class AuthoredViewModels {
     }
     for (const candidate of entry.utilityModels.values()) candidate.visible = candidate === model;
     this.held = { entry, kind };
+    this._pegar(entry, kind);
+    if (!entry.esperas?.has(entry.clips)) (entry.esperas ||= new Map()).set(entry.clips, esperaDaGranada(entry));
+    entry.espera = entry.esperas.get(entry.clips);
     if (!this.utility) this._idle(entry);
     return true;
   }
@@ -1158,11 +1262,11 @@ export class AuthoredViewModels {
     return entry ? this._idle(entry, entry.mount.visible ? 0.12 : 0) : false;
   }
 
-  _sequence(entry, names, duration) {
-    const total = names.reduce((sum, name) => sum + entry.clips.get(name).duration, 0);
+  _sequence(entry, names, duration, { inicio = 0, fade = 0.02 } = {}) {
+    const total = names.reduce((sum, name) => sum + entry.clips.get(name).duration, -inicio);
     const timeScale = duration > 0 ? total / duration : 1;
     entry.queue = names.slice(1).map((name) => ({ name, timeScale }));
-    return this._play(entry, names[0], { timeScale, fade: 0.02, preserveQueue: true });
+    return this._play(entry, names[0], { timeScale, fade, inicio, preserveQueue: true });
   }
 
   // O listener `finished` dispara dentro do update; a troca fica para depois do mixer.
@@ -1196,7 +1300,6 @@ export class AuthoredViewModels {
   _setupGeneralMotion(entry, general) {
     // Camadas General DESLIGADAS (prints do dono 29/08, PARADO): o A_FP_Idle tem
     // floreio no ciclo e o delta aditivo arrancava o braço. Estável > quebrado.
-    if (general) entry.generalClips = general;
     // cs16: o estado draw usa o equip_rifle do General como animação única
     // (tracks por nome de bone); nenhuma camada aditiva entra junto.
     const cs16 = VM_FAMILY[entry.family]?.cs16;
@@ -1232,8 +1335,9 @@ export class AuthoredViewModels {
   }
 
   _idle(entry, fade = 0) {
-    const clip = entry.clips.get('idle');
+    const clip = entry.espera || entry.clips.get('idle');
     if (!clip) return false;
+    mostrarPecaDeRecarga(entry, false);
     entry.state = 'idle';
     entry.queue = [];
     const previous = entry.action;
@@ -1283,7 +1387,7 @@ export class AuthoredViewModels {
     return true;
   }
 
-  _play(entry, name, { duration = 0, timeScale = 0, fade = 0, preserveQueue = false } = {}) {
+  _play(entry, name, { duration = 0, timeScale = 0, fade = 0, inicio = 0, preserveQueue = false } = {}) {
     const clip = entry.clips.get(name);
     if (!clip) return false;
     if (!preserveQueue) entry.queue = [];
@@ -1306,6 +1410,7 @@ export class AuthoredViewModels {
       return true;
     }
     action.reset();
+    action.time = inicio;
     action.paused = false;
     action.enabled = true;
     action.clampWhenFinished = true;

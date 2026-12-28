@@ -55,7 +55,7 @@ const PLANE_H = 2.2;
 
 /* Proxies para quando o GLB não carrega: mesmos NOMES DE NÓ do modelo real, para a
    régua medir a mesma mecânica nos dois caminhos. */
-const flatMat = (color) => new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide });
+const flatMat = (color) => new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, color, side: THREE.DoubleSide });
 
 function proxyKite() {
   const group = new THREE.Group();

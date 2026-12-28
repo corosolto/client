@@ -350,7 +350,7 @@ export function ceuLajes(scene, sol, U, { nuvens = true, raio = 100 } = {}) {
   const cupula = new THREE.Mesh(new THREE.SphereGeometry(raio, 32, 16), mat);
   cupula.name = 'hd-ceu'; cupula.renderOrder = -1000; cupula.frustumCulled = false; cupula.castShadow = false;
   cupula.onBeforeRender = (r, sc, camera) => { cupula.position.copy(camera.position); cupula.scale.setScalar(camera.far * .9 / raio); cupula.updateMatrixWorld(); };
-  const ocultas = []; scene.traverse((o) => { if (o.isMesh && /SKY_DOME/i.test(o.name) && o.visible) { o.visible = false; ocultas.push(o); } });
+  const ocultas = []; scene.traverse((o) => { if (o.isMesh && o.name === 'LAJES_SKY_DOME' && o.visible) { o.visible = false; ocultas.push(o); } });
   scene.add(cupula);
   return () => { scene.remove(cupula); cupula.geometry.dispose(); mat.dispose(); for (const o of ocultas) o.visible = true; };
 }
@@ -360,11 +360,13 @@ function medidorDeTopo(scene, mundo) {
   const alvos = [], raio = new THREE.Raycaster(), de = new THREE.Vector3(), baixo = new THREE.Vector3(0, -1, 0), cols = mundo?.colliders || [];
   const fora = (o) => { for (let p = o; p; p = p.parent) if (/SKY|PIPA|AMBIENT|hd-|HELI|DUMONT/i.test(p.name || '')) return true; return false; };
   scene.traverse((o) => { if (o.isMesh && !o.isSkinnedMesh && o.visible && !fora(o)) alvos.push(o); });
+  let avisouRaycast = false;
   return (x, z) => {
     let col = -1; for (const c of cols) if (x >= c.minX && x <= c.maxX && z >= c.minZ && z <= c.maxZ && c.maxY > col) col = c.maxY;
     if (col < TETO_MIN) return null;
     raio.set(de.set(x, col + 2.5, z), baixo); raio.far = col + 2.5 - TETO_MIN;
-    let hit = null; try { hit = raio.intersectObjects(alvos, false)[0]; } catch (e) { hit = null; }
+    // Falha não fatal: o telhado cai na altura do colisor. Avisa uma vez por medidor.
+    let hit = null; try { hit = raio.intersectObjects(alvos, false)[0]; } catch (e) { if (!avisouRaycast) { avisouRaycast = true; console.warn('[hd-lajes] falha no raycast', e); } hit = null; }
     return hit ? hit.point.y : col;
   };
 }

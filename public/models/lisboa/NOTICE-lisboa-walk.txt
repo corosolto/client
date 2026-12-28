@@ -1,0 +1,13 @@
+Lisboa, a walk in your browser
+Copyright 2026 ricardosilva1998
+
+Originally made by ricardosilva1998:
+https://github.com/ricardosilva1998/lisboa-walk
+https://lisboa-walk-production.up.railway.app
+
+If you pass on this work or something built from it, the Apache License 2.0
+(section 4) requires you to keep this notice and the copyright lines in the
+files, and to say which files you changed.
+
+Map data: OpenStreetMap contributors (ODbL), Direção-Geral do Território
+(CC BY 4.0), Câmara Municipal de Lisboa (CC0). All sources: CREDITS.md

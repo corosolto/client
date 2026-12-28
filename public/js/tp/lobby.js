@@ -686,7 +686,9 @@ function esperarPasse() {
    caça ao Javaporco, que espera a resposta do passe para não abrir na frente dele. Com outro anúncio
    aberto (Operação Flávio no 1º acesso), o passe espera ele fechar e abre na mesma visita. */
 async function anunciarNovidades() {
-  if (new URLSearchParams(location.search).has('auto')) return;
+  const busca = new URLSearchParams(location.search);
+  // convite de sala: o lobby passa em segundos e o <dialog> ficaria por cima da partida online
+  if (busca.has('auto') || busca.has('sala')) return;
   await semSplash();
   await esperarPasse();
   const noLobby = () => !menu()?.classList.contains('hidden');   // falso: a partida começou

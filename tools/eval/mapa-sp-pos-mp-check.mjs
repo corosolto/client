@@ -27,17 +27,18 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { codigoDaPagina } from './lib/codigo-da-pagina.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const MUTANTES = ['sem-devolver', 'sem-guardar', 'guarda-sobrescreve', 'devolve-so-mapa'];
 const mutante = (process.argv.find((a) => a.startsWith('--mutante=')) || '').split('=')[1] || '';
 if (mutante && !MUTANTES.includes(mutante)) throw new Error(`mutante desconhecido: ${mutante}`);
 
-let src = readFileSync(path.join(ROOT, 'public/js/main.js'), 'utf8');
+let src = codigoDaPagina();
 if (mutante === 'sem-devolver') src = src.replace(/\n\s*mpDevolverEscolhaSp\(\);/, '');
 if (mutante === 'sem-guardar') src = src.replace(/\n\s*mpGuardarEscolhaSp\(\);/, '');
 if (mutante === 'guarda-sobrescreve') src = src.replace('if (!escolhaSpAntesDoMp) escolhaSpAntesDoMp =', 'escolhaSpAntesDoMp =');
-if (mutante === 'devolve-so-mapa') src = src.replace('matchMode = e.mode; modoEscolhido = e.escolhido;', '');
+if (mutante === 'devolve-so-mapa') src = src.replace('app.matchMode = e.mode; app.modoEscolhido = e.escolhido;', '');
 
 const falhas = [];
 

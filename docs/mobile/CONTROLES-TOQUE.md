@@ -6,12 +6,18 @@ partida viva no recorte deitado do Galaxy A25 (780×360, Pixel 5 emulado):
 
 | Medida | Antes | Depois | Onde mora |
 |---|---|---|---|
-| Slots com render real da arma | 0 de 3 | 3 de 3 | `game.js` `_syncTouchWeps()` |
+| Slots com render real da arma | 0 de 3 | 3 de 3 | `controles-toque.js` `mostraArmas()` |
 | Giro por arrasto de 300 px | 41° | 134° | `game.js` `TOUCH_LOOK_RAD_PX` |
 | Passada para meia-volta | 1309 px (3,4 telas) | 403 px | idem |
-| Giro arrastando a partir do ATIRA | 0,0003 rad | 1,17 rad | `game.js`, botão `.touch-fire` |
+| Giro arrastando a partir do ATIRA | 0,0003 rad | 1,17 rad | `controles-toque.js`, botão `.touch-fire` |
 
 ## Por que cada decisão
+
+**Tela limpa.** Em 25/12/2026 o dono reprovou o HUD do celular ("tá muito poluído"). A regra que
+ficou: cada informação aparece uma vez, ação é ícone e o miolo da tela é do jogo. As ações da mão
+direita ficam em volta do ATIRA, agachar fica com a mão esquerda (dá para segurar e atirar), e ping,
+câmera e pausa sobem para o canto. Tocar no placar abre a tabela. Das bandeiras fica uma bolinha por
+ponto, e só a que está sendo tomada mostra o nome. A régua é `npm run eval:hudcelular`.
 
 **Render em vez de glifo.** Os cinco slots eram SVG desenhado à mão, e o de "rifle" era o mesmo
 para AWP, SVD e M4 — o jogador não sabia o que ia sacar. As imagens de `/img/weapons/*.webp` já

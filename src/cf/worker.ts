@@ -5,7 +5,7 @@ import astro from '@astrojs/cloudflare/entrypoints/server';
 import bordaJson from "../../borda.json";
 import manifestoVm from '../../tools/viewmodels/vm-assets.manifest.json';
 import { compilarHeader, compilarRedirect, headersPara, redirectPara } from '../lib/regras-borda.mjs';
-import { PREFIXO_VM, indiceViewmodels, politicaCache, redirectDeHost, ttlBorda, viewmodelDoBucket } from './borda.mjs';
+import { PREFIXO_VM, bucketDoSite, indiceViewmodels, politicaCache, redirectDeHost, ttlBorda, viewmodelDoBucket } from './borda.mjs';
 import { USAGE_EVENT_PATH, USAGE_SCRIPT_PATH } from '../lib/usage-script.mjs';
 
 const REDIRECTS = bordaJson.redirects.map(compilarRedirect);
@@ -25,6 +25,7 @@ type Assets = { fetch(request: Request): Promise<Response> };
 type Env = {
   ASSETS?: Assets;
   PRIVADO?: { get(chave: string): Promise<R2Objeto | null> };
+  VIEWMODELS_DO_SITE?: string;
 };
 // lib.dom não conhece `caches.default` (extensão do workerd) e o projeto não carrega @cloudflare/workers-types.
 const cacheDaBorda = caches as CacheStorage & { default: Cache };
@@ -73,7 +74,7 @@ const produzir = async (request: Request, env: Env, ctx: Ctx, url: URL) => {
   const redirect = redirectPara(REDIRECTS, url);
   const resposta = redirect
     ? Response.redirect(new URL(redirect.destino, url).toString(), redirect.status)
-    : (await viewmodelDoBucket(request, env.PRIVADO, VIEWMODELS)) ?? (await respostaDoSite(request, env, ctx));
+    : (await viewmodelDoBucket(request, env.PRIVADO ?? bucketDoSite(env.VIEWMODELS_DO_SITE, VIEWMODELS), VIEWMODELS)) ?? (await respostaDoSite(request, env, ctx));
   return prepararResposta(resposta, url.pathname);
 };
 type Produzida = { saida: Response; cliente: string; ttl: number; stale: number };

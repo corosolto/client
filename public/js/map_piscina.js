@@ -242,7 +242,7 @@ export function buildPoolDay(scene, T) {
   const trimReferenceEvidence = [];
   scene.add(root);
 
-  const lam = (opts) => new THREE.MeshLambertMaterial(opts);
+  const lam = (opts) => new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0, ...opts });
   /* UV em metros: densidade de texel pelo tamanho no mundo. */
   const { box: geoBox, plano: geoPlano, cilindro: geoCil } = poolGeometryFactories();
   function addBox(w, h, d, mat, x, y, z, opts = {}) {
@@ -391,7 +391,8 @@ export function buildPoolDay(scene, T) {
     root.userData.piscinaAuthoredBatch = { meshes, batches };
     return root.userData.piscinaAuthoredBatch;
   }
-  function addPlane(w, h, mat, x, y, z, ry = 0, rx = 0) {
+  function addPlane(w, h, arte, x, y, z, ry = 0, rx = 0) {
+    const mat = arte.isTexture ? lam({ map: arte, side: THREE.DoubleSide }) : arte;
     const m = new THREE.Mesh(geoPlano(w, h, mat), mat);
     m.position.set(x, y, z); m.rotation.y = ry; m.rotation.x = rx;
     m.receiveShadow = true; root.add(m); return m;
@@ -413,12 +414,12 @@ export function buildPoolDay(scene, T) {
     pool: tileTex('#60b8c7', '#a0d8df', 4, 4, 5),
   };
   const MAT = {
-    wall: lam({ map: TEX.wall }), floor: lam({ map: TEX.floor }), pool: lam({ map: TEX.pool }),
-    navy: lam({ map: tileTex('#294862', '#1c354d', 2, 2, 2) }),
-    white: lam({ map: tileTex('#f2f5f7', '#d1d9de', 4, 2, 2) }),
+    wall: lam({ map: TEX.wall }), floor: lam({ map: TEX.floor, roughness: 0.4 }), pool: lam({ map: TEX.pool, roughness: 0.25 }),
+    navy: lam({ map: tileTex('#294862', '#1c354d', 2, 2, 2), roughness: 0.25 }),
+    white: lam({ map: tileTex('#f2f5f7', '#d1d9de', 4, 2, 2), roughness: 0.3 }),
     locker: lam({ map: lockerTex() }), lockerDark: lam({ map: lockerTex('#778894', '#34434e') }),
     chair: lam({ map: utilityTex('#294984', '#1b315c', '#203764') }),
-    steel: lam({ map: utilityTex('#89949c', '#505b63', '#707b83') }),
+    steel: lam({ map: utilityTex('#89949c', '#505b63', '#707b83'), roughness: 0.4, metalness: 0.7 }),
     service: lam({ map: utilityTex('#355268', '#203846', '#243b4b') }),
     warning: lam({ map: utilityTex('#e3b23c', '#8a6417', '#bd7c1e') }),
     /* TEX1 — o forro eram 4 lajes de 105 a 180 m² de cor CHAPADA (0xe4ebef, luminância de
@@ -520,10 +521,10 @@ export function buildPoolDay(scene, T) {
     addFloor(corridor.maxX - corridor.minX, corridor.maxZ - corridor.minZ,
       (corridor.minX + corridor.maxX) / 2, 0);
 
-  const wetPatch = new THREE.Mesh(new THREE.CircleGeometry(0.7, 24), new THREE.MeshPhongMaterial({ color: 0x667c84, transparent: true, opacity: 0.6, shininess: 110, specular: 0xd6e8ed, depthWrite: false }));
+  const wetPatch = new THREE.Mesh(new THREE.CircleGeometry(0.7, 24), lam({ color: 0x667c84, transparent: true, opacity: 0.6, roughness: 0.06, depthWrite: false }));
   wetPatch.rotation.x = -Math.PI / 2; wetPatch.scale.set(1.5, 0.65, 1); wetPatch.position.set(-10.8, 0.018, -11.1); root.add(wetPatch);
 
-  const coneMat = new THREE.MeshPhongMaterial({ color: 0xe7a629, shininess: 40 });
+  const coneMat = lam({ color: 0xe7a629, roughness: 0.45 });
   const cone = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.65, 12), coneMat);
   cone.position.set(-10.85, 0.325, -12.75); root.add(cone); occluders.push(cone);
   colliders.push({ minX: -11.1, maxX: -10.6, minY: 0, maxY: 0.65, minZ: -13.0, maxZ: -12.5 });
@@ -643,9 +644,9 @@ export function buildPoolDay(scene, T) {
       { collide: false, cast: false });
   }
   const localTile = tileTex('#eef3f6', '#8797a0', 4, 8, 3);
-  const localCeramic = new THREE.MeshPhongMaterial({ map: localTile, color: 0xe4c6a5, bumpMap: localTile, bumpScale: 0.018, shininess: 55, specular: 0x777777 });
+  const localCeramic = lam({ map: localTile, color: 0xe4c6a5, bumpMap: localTile, bumpScale: 0.018, roughness: 0.28 });
   localCeramic.userData.graffitiWhiteWall = true;
-  const localMetal = new THREE.MeshPhongMaterial({ map: MAT.navy.map, shininess: 75, specular: 0x777f86 });
+  const localMetal = lam({ map: MAT.navy.map, roughness: 0.32, metalness: 0.6 });
   const farPortalTile = MAT.wall.clone();
   farPortalTile.color.multiplyScalar(0.98);
   farPortalTile.userData.graffitiWhiteWall = true;
@@ -677,7 +678,7 @@ export function buildPoolDay(scene, T) {
   for (const x of [-12.65, -11.35])
     addBox(0.035, 2.7, 0.035, localMetal, x, 4.28, -15.58, { collide: false, cast: false });
   addBox(1.7, 0.16, 0.26, localMetal, -12, 4.12, -15.42, { collide: false, cast: false });
-  addBox(1.45, 0.09, 0.12, new THREE.MeshLambertMaterial({ color: 0xffdfae, emissive: 0xffb95f, emissiveIntensity: 0.8 }), -12, 4.1, -15.59, { collide: false, cast: false });
+  addBox(1.45, 0.09, 0.12, lam({ color: 0xffdfae, emissive: 0xffb95f, emissiveIntensity: 0.8 }), -12, 4.1, -15.59, { collide: false, cast: false });
   // Placa fixada ao anteparo, fora do vão e apoiada na parede existente.
   if (paredeAtras([root], -9.3, 1.8, -15.37, Math.PI, 2.2, 1.1)) {
     const rules = document.createElement('canvas'); rules.width = 512; rules.height = 256;
@@ -691,7 +692,7 @@ export function buildPoolDay(scene, T) {
   if (paredeAtras([root], -9.3, 3.5, -14.63, 0, 2.2, 0.7)) {
     addPlane(2.2, 0.7, lam({ map: signTexture('#173b63', '#ffffff', 'VESTIÁRIO', '←', 52, 35), side: THREE.DoubleSide }), -9.3, 3.5, -14.63, 0);
   }
-  const hose = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.09, 8, 24), new THREE.MeshPhongMaterial({ color: 0x426b4c, shininess: 35 }));
+  const hose = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.09, 8, 24), lam({ color: 0x426b4c, roughness: 0.5 }));
   hose.position.set(-15.6, 1.6, -15.4); root.add(hose);
   for (const radius of [0.26, 0.34]) {
     const loop = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.045, 6, 24), hose.material);
@@ -719,7 +720,7 @@ export function buildPoolDay(scene, T) {
     clock.rotation.x = Math.PI / 2; clock.position.set(-8, 4.6, HALF_Z); root.add(clock);
     addPlane(1.5, 1.5, MAT.white, -8, 4.6, HALF_Z - 0.06, Math.PI);
     addPlane(1.1, 1.1, MAT.navy, -8, 4.6, HALF_Z - 0.08, Math.PI);
-    addPlane(6, 2.2, signTexture('#1b3566', '#dff2ff', 'PISCINÃO DA TRETA', 'CLUBE AQUÁTICO PIXELÂNDIA'), 6, 4.4, HALF_Z - 0.06, Math.PI);
+    addPlane(6, 2.2, signTexture('#1b3566', '#dff2ff', 'PISCINÃO DA TRETA', 'CLUBE AQUÁTICO PIXELÂNDIA'), 8, 4.4, HALF_Z - 0.06, Math.PI);
   }
 
   /* ---------------- cartazes nas paredes de azulejo (pedido do dono, 04/08) -------------
@@ -891,7 +892,7 @@ export function buildPoolDay(scene, T) {
       _usados.push({ i, x, z, w, h, y: yc, s: sc, d: dc });
       let m = _dmat.get(i);
       if (!m) {
-        m = new THREE.MeshLambertMaterial({
+        m = lam({
           map: T.decals[i], transparent: true, alphaTest: 0.22,
           ...offsetTinta(-4, -4),   // só unidades: ver map_decals.js (offsetTinta)
         });
@@ -1010,7 +1011,7 @@ export function buildPoolDay(scene, T) {
     addBox(SERVICE.maxX - SERVICE.minX, 0.35, SERVICE.maxZ - SERVICE.minZ,
       MAT.ceil, (SERVICE.minX + SERVICE.maxX) / 2, CEIL, 0, { collide: false, cast: false });
     // translucent glass panel + beams over the opening
-    const glass = new THREE.Mesh(new THREE.PlaneGeometry(oX * 2, oZ * 2), new THREE.MeshLambertMaterial({ color: 0xcfe8f2, transparent: true, opacity: 0.35 }));
+    const glass = new THREE.Mesh(new THREE.PlaneGeometry(oX * 2, oZ * 2), lam({ color: 0xcfe8f2, transparent: true, opacity: 0.35, roughness: 0.08 }));
     glass.rotation.x = Math.PI / 2; glass.position.set(0, CEIL - 0.05, 0); root.add(glass);
     for (let z = -oZ; z <= oZ; z += 3.75) addBox(oX * 2, 0.2, 0.2, MAT.steel, 0, CEIL - 0.15, z, { collide: false, cast: false });
     for (const x of [-oX / 2, 0, oX / 2]) addBox(0.2, 0.2, oZ * 2, MAT.steel, x, CEIL - 0.15, 0, { collide: false, cast: false });
@@ -1072,7 +1073,7 @@ export function buildPoolDay(scene, T) {
           lá embaixo — o A* não enxergava pilar, banco nem chuveiro. */
 
   /* ---------------- fy_ weapons: rows of guns on the deck ---------------- */
-  const GM = { black: lam({ color: 0x1b1d21 }), steel: lam({ color: 0x9aa0a6 }), wood: lam({ color: 0x7a5326 }), tan: lam({ color: 0xb39a63 }), green: lam({ color: 0x16432a }) };
+  const GM = { black: lam({ color: 0x1b1d21 }), steel: lam({ color: 0x9aa0a6, roughness: 0.38, metalness: 0.75 }), wood: lam({ color: 0x7a5326 }), tan: lam({ color: 0xb39a63 }), green: lam({ color: 0x16432a }) };
   const box = (w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(geoBox(w, h, d, mat), mat); m.position.set(x, y, z); return m; };
   const cyl = (r, len, mat, x, y, z) => { const m = new THREE.Mesh(geoCil(r, len, 8, mat), mat); m.rotation.x = Math.PI / 2; m.position.set(x, y, z); return m; };
   function buildGun(kind, x, z, yaw) {
@@ -1198,7 +1199,7 @@ export function buildPoolDay(scene, T) {
     back.rotation.x = -0.5;
   }
 
-  const plastic = new THREE.MeshPhongMaterial({ color: 0xcbbd94, shininess: 42, specular: 0x77705a });
+  const plastic = lam({ color: 0xcbbd94, roughness: 0.42 });
   const chairX = -15.45, chairZ = -16.05;
   addBox(0.7, 0.9, 0.7, OCULTO, chairX, 0, chairZ, { cast: false });
   const furnitureBoxes = [

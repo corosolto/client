@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { codigoDoJogo } from './lib/codigo-do-jogo.mjs';
 import { Game, PCHAR, CHARACTERS, initTextures, renderer, sfx, seedRandom } from './harness.mjs';
 
 const mutations = {
@@ -52,7 +53,7 @@ if (mutant) {
 modeSource = modeSource.replace(/from\s+(['"])([^'"]+)\1/g, (_, quote, spec) =>
   'from ' + JSON.stringify(spec.startsWith('.') ? new URL(spec, modeUrl).href : import.meta.resolve(spec)));
 const { OperacaoFlavio } = await import('data:text/javascript;base64,' + Buffer.from(modeSource).toString('base64'));
-const gameSource = readFileSync(new URL('../../public/js/game.js', import.meta.url), 'utf8');
+const gameSource = codigoDoJogo();
 const botSpeed = Number(gameSource.match(/const BOT_SPEED = ([\d.]+)/)?.[1]);
 const bodyRadius = Number(gameSource.match(/const BOT_BODY_R = ([\d.]+)/)?.[1]);
 assert.ok(Number.isFinite(botSpeed) && Number.isFinite(bodyRadius), 'constantes físicas reais');

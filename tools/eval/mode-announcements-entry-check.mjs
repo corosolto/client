@@ -41,7 +41,7 @@ function fixture({ params = '', testMode = false, intro = null } = {}) {
     window: {}, contagem: { evento: noop }, marcoFunil: noop, _lobbyEntrou: () => lobby++, focusMenu: noop,
     inspectionScreen: false, testMode, params: new URLSearchParams(params), mapasDoMenu: () => ['operacao_flavio'],
     setTimeout: (fn, ms) => { timers.set(ms, fn); return ms; }, clearTimeout: ms => timers.delete(ms),
-    musicArmed: false, musicFade: null, startMenuMusic: noop, __loadAnnouncement: () => pending,
+    menuMusica: { entra: noop }, __loadAnnouncement: () => pending,
   });
   new vm.Script(main).runInContext(context);
   return { context, sp, timers, classes, get lobby() { return lobby; }, get opens() { return opens; }, get removed() { return removed; },

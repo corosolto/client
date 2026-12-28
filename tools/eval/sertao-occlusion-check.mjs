@@ -26,6 +26,8 @@ async function build() {
 function probe(world, from, to) {
   const game = Object.create(Game.prototype);
   game.world = world; game.ray = new THREE.Raycaster(); game._smokes = [];
+  game._losDir = new THREE.Vector3(); game._losAb = new THREE.Vector3();
+  game._losTmp = new THREE.Vector3(); game._losHits = [];
   const a = new THREE.Vector3(...from), b = new THREE.Vector3(...to);
   const clear = game._losClear(a, b);
   game.ray.set(a, b.clone().sub(a).normalize()); game.ray.far = a.distanceTo(b) - .3;

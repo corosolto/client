@@ -31,6 +31,7 @@ export async function subirServe(porta, { url, aceita, env, cwd = RAIZ, script =
   const guardaPai = new URL('./serve-parent.mjs', import.meta.url).href;
   const filho = spawn(process.execPath, ['--import', guardaPai, script, String(porta), ...args], {
     cwd, env: env || process.env, stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
+    detached: true,   // grupo próprio: encerrar o grupo leva junto o `workerd` que o Astro abre
   });
   let stderr = '';
   let anuncio = '';
@@ -47,7 +48,9 @@ export async function subirServe(porta, { url, aceita, env, cwd = RAIZ, script =
   filho.stderr.on('data', (parte) => { stderr = (stderr + parte).slice(-CAUDA_STDERR); });
   let prazoKill;
   const vivo = () => filho.exitCode === null && filho.signalCode === null;
-  const killExit = () => { if (vivo()) filho.kill('SIGKILL'); };
+  // EPERM: no macOS, é o grupo em que só sobrou processo já morto
+  const matarGrupo = () => { if (filho.pid) { try { process.kill(-filho.pid, 'SIGKILL'); } catch (e) { if (!['ESRCH', 'EPERM'].includes(e.code)) throw e; } } };
+  const killExit = () => { if (vivo()) matarGrupo(); };
   const kill = () => {
     if (!vivo()) return;
     filho.kill();
@@ -59,7 +62,7 @@ export async function subirServe(porta, { url, aceita, env, cwd = RAIZ, script =
   let saida = null;
   const encerrado = new AbortController();
   const morreu = new Promise((resolve) => {
-    filho.once('exit', (code, signal) => { saida = { code, signal }; });
+    filho.once('exit', (code, signal) => { saida = { code, signal }; matarGrupo(); });
     filho.once('error', (erro) => { saida = { erro }; });
     filho.once('close', () => {
       clearTimeout(prazoKill);

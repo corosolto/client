@@ -18,12 +18,14 @@ const montar = async (inventario) => {
   await mkdir(path.join(root, 'scripts'), { recursive: true });
   await copyFile(SCRIPT, path.join(root, 'scripts/hd-512.mjs'));
   await symlink(NODE_MODULES, path.join(root, 'node_modules'), 'dir');
-  await writeFile(path.join(root, 'scripts/hd-512-inventory.json'), `${JSON.stringify(inventario, null, 2)}\n`);
+  const escreveInventario = (entradas) => writeFile(path.join(root, 'scripts/hd-512-inventory.json'), `${JSON.stringify(entradas, null, 2)}\n`);
+  await escreveInventario(inventario);
   const run = (...args) => spawnSync(process.execPath, [path.join(root, 'scripts/hd-512.mjs'), ...args], { encoding: 'utf8' });
   const fonte = (rel) => path.join(root, 'public', rel);
   const escreve = (rel, r) => sharp({ create: { width: 1024, height: 1024, channels: 3, background: { r, g: 20, b: 30 } } }).webp().toFile(fonte(rel));
-  const manifesto = async () => JSON.parse(await readFile(path.join(root, 'public/img/hd-512/manifest.json'), 'utf8'));
-  return { root, run, fonte, escreve, manifesto, hashes: path.join(root, 'scripts/hd-512-source-hashes.json') };
+  const arquivoManifesto = path.join(root, 'public/img/hd-512/manifest.json');
+  const manifesto = async () => JSON.parse(await readFile(arquivoManifesto, 'utf8'));
+  return { root, run, fonte, escreve, manifesto, arquivoManifesto, escreveInventario, hashes: path.join(root, 'scripts/hd-512-source-hashes.json') };
 };
 
 test('check rejects a changed source even when dimensions are unchanged', async () => {
@@ -36,6 +38,7 @@ test('check rejects a changed source even when dimensions are unchanged', async 
     const stale = f.run('--check');
     assert.equal(stale.status, 1, `unexpected stale-check result:\n${stale.stdout}\n${stale.stderr}`);
     assert.match(stale.stdout, /hd-512-source-hashes\.json fora de dia/);
+    assert.match(stale.stdout, /sample_normal\.webp: fonte fora do registro/);
     assert.equal(f.run().status, 0, 'regeneration failed');
     assert.equal(f.run('--check').status, 0, 'regenerated derivative failed');
     const derived = f.fonte(A).replace(/\.webp$/, '_512.webp');
@@ -97,6 +100,24 @@ test('the universe comes from the inventory: a missing source asset fails and a 
     assert.match(fora.stdout, /img\/textures\/hd_fixture\/second_cor\.webp: fora do inventário/);
     assert.deepEqual(await f.manifesto(), ['img/textures/hd_fixture/sample_normal_512.webp'], 'manifest adopted a texture the inventory does not declare');
     assert.equal(f.run('--check').status, 1, 'check with a texture outside the inventory passed');
+  } finally {
+    await rm(f.root, { recursive: true, force: true });
+  }
+});
+
+test('an empty inventory is invalid and never overwrites the recorded metadata', async () => {
+  const f = await montar([A]);
+  try {
+    await f.escreve(A, 40);
+    assert.equal(f.run().status, 0, 'fixture generation failed');
+    const antes = await Promise.all([f.hashes, f.arquivoManifesto].map((file) => readFile(file, 'utf8')));
+    await f.escreveInventario([]);
+    for (const args of [[], ['--check']]) {
+      const r = f.run(...args);
+      assert.equal(r.status, 1, `empty inventory passed:\n${r.stdout}${r.stderr}`);
+      assert.match(r.stdout, /hd-512-inventory\.json ausente, vazio ou inválido/);
+    }
+    assert.deepEqual(await Promise.all([f.hashes, f.arquivoManifesto].map((file) => readFile(file, 'utf8'))), antes, 'empty inventory rewrote metadata');
   } finally {
     await rm(f.root, { recursive: true, force: true });
   }

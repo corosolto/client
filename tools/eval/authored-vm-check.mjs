@@ -6,11 +6,12 @@ import { WEAPONS } from '../../public/js/data/weapons.js';
 import { VM_FABRICA, VM_FAMILY, VM_WEAPON } from '../../public/js/data/vmconfig.js';
 import { AUTHORED_VM_MODELS, AUTHORED_VM_URLS, vmFonteDe } from '../../public/js/authoredvm.js';
 import { viewmodelVisibility } from '../../public/js/vmvisibility.js';
+import { codigoDoJogo } from './lib/codigo-do-jogo.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const mutant = (process.argv.find((arg) => arg.startsWith('--mutante=')) || '').split('=')[1] || '';
 const runtime = fs.readFileSync(path.join(ROOT, 'public/js/authoredvm.js'), 'utf8');
-const game = fs.readFileSync(path.join(ROOT, 'public/js/game.js'), 'utf8');
+const game = codigoDoJogo();
 let failures = 0;
 
 function check(ok, label, evidence = '') {

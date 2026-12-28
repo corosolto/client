@@ -43,13 +43,14 @@ export function controleHD({ kit, importa, aplica, nivel, vivo = () => true, avi
   }
   // pronto(teto): o que o kit tinha para pôr na tela já entrou (ou não há kit neste nível), ou o teto venceu.
   const pronto = (tetoMs, relogio = setTimeout) => (carga ? Promise.race([carga, new Promise((ok) => relogio(() => ok('teto'), tetoMs))]) : Promise.resolve('sem-kit'));
-  function revela({ amostra, orcamento, forca = false } = {}) {
+  function revela({ amostra, orcamento, forca = false, resultado } = {}) {
     if (limite !== null) return;
     const quadro = amostra?.quadro, gpu = amostra?.gpu;
     const carga = gpu ?? quadro;
     const folga = Number.isFinite(carga) && carga > 0 && carga < orcamento * MARGEM_SOBE
       && quadro > 0 && quadro < orcamento * MARGEM_DESCE;
-    limite = forca ? HD_COMPLETO : folga ? aplicado : 0;
+    const semAmostra = resultado !== 'teto' && !Number.isFinite(quadro);
+    limite = forca ? HD_COMPLETO : folga || semAmostra ? aplicado : 0;
     ajusta();
   }
   return { ajusta, pronto, revela, solta() { solto = true; ajusta(); }, get handle() { return handle; } };
