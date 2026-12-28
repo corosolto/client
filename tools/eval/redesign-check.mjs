@@ -303,8 +303,8 @@ css = muta('mapa-palco-sem-wallpaper', css,    // o borrão do wallpaper some: v
   '.ms-bg::before{inset:-24px;z-index:0;background-size:cover;filter:blur(18px) brightness(.48) saturate(.72)}',
   '.ms-bg::before{inset:-24px;z-index:0;background-size:auto;filter:none}');
 main = muta('mapa-palco-wall-do-setup', main,  // volta a divergir do menu principal
-  "palco.style.setProperty('--wall', HOME_WALL)",
-  "palco.style.setProperty('--wall', SETUP_WALL)");
+  'homeWall: () => [HOME_WALL, HOME_WALL_3X2]',
+  'homeWall: () => [SETUP_WALL, HOME_WALL_3X2]');
 main = muta('mapa-plays-inventado', main,      // zero vira "0 partidas" em vez de sumir
   '    plays.hidden = !n;',
   '    plays.hidden = false;');
@@ -373,8 +373,8 @@ game = muta('resultado-personagem-antigo', game,
   'if (charId) { this.playerDef = byId(charId); this.playerCharId = charId; p.def = this.playerDef; }',
   'if (charId) { this.playerDef = byId(charId); p.def = this.playerDef; }');
 main = muta('loading-sem-wallpaper', main,
-  "_lo.box.style.setProperty('--loading-wall', _loadWallFixa ? `url('${_loadWallFixa}')` : loadingWallUrl(_loadWallI++));",
-  "_lo.box.style.setProperty('--loading-wall', 'none');");
+  "caixa.style.setProperty('--loading-wall', _loadWallFixa ? `url('${_loadWallFixa}')` : loadingWallUrl(_loadWallI++));",
+  "caixa.style.setProperty('--loading-wall', 'none');");
 main = muta('splash-sem-wallpaper', main,
   "splash.style.setProperty('--loading-wall', loadingWallUrl(_wallK));",
   "splash.style.setProperty('--loading-wall', 'none');");
@@ -400,8 +400,8 @@ css = muta('config-volta-cartao', css,
   '#settings-panel .settings-wrap{width:980px;',
   '#settings-panel .settings-wrap{width:560px;');
 main = muta('config-mostra-media', main,
-  "$('set-quality').value = 'high'; show('settings-panel'); return;",
-  "$('set-quality').value = 'medium'; show('settings-panel'); return;");
+  "$('set-quality').value = 'high'; abreAjustes('main-menu'); return;",
+  "$('set-quality').value = 'medium'; abreAjustes('main-menu'); return;");
 css = muta('placar-volta-opaco', css,
   'background:radial-gradient(ellipse at 50% 40%,rgba(8,8,10,.5) 0%,rgba(8,8,10,.88) 100%);',
   'background:rgba(8,8,10,.98);');
@@ -446,8 +446,8 @@ main = muta('backend-aviso-volta', main,
   "function submitNote(msg) {\n  console.warn('[ranking]', msg);\n}",
   "function submitNote(msg) {\n  console.warn('[ranking]', msg);\n  const el = document.getElementById('match-stats');\n  if (el) el.textContent += ` SUPABASE_SERVICE_ROLE_KEY ${msg}`;\n}");
 main = muta('faccao-mostra-antes-da-arte', main,
-  "await factionArtReady;\n  setTeamStep('side');",
-  "setTeamStep('side');");
+  "await factionArtReady;\n  if (!pedido.conclui()) return;",
+  "if (!pedido.conclui()) return;");
 main = muta('troca-m-abre-pausa', main,
   "game.setPaused(true);\n    switchMode = true;",
   "if (document.pointerLockElement) document.exitPointerLock();\n    switchMode = true;");
@@ -705,7 +705,7 @@ const mapaReferencia = /const shown = visibleMapIds\(\);/.test(funcMap)
   && /const catsDe = \(id\) => MAP_CATS\[id\] \|\| \['ARENA'\];/.test(mapcat)
   /* main.js consome do catálogo em vez de guardar uma segunda cópia: duas tabelas fariam a
      sala oficial do multiplayer sortear um mapa que a tela chama de comunidade. */
-  && /import \{[^}]*MAP_CATS[^}]*\} from '\.\/mapcat\.js';/.test(main)
+  && /import \{[^}]*MAP_DATA[^}]*catsDe[^}]*\} from '\.\/mapcat\.js';/.test(main)
   /* TODOS voltou a ser o acervo INTEIRO (21/08) e ordena por partidas jogadas; OFICIAIS
      virou aba própria. Sem o desempate por índice a lista dança entre renders. */
   /* A lista do MENU é MAPAS_MENU (= mapasDoMenu(oficina)), não MAP_IDS. MAP_IDS continua
@@ -716,9 +716,9 @@ const mapaReferencia = /const shown = visibleMapIds\(\);/.test(funcMap)
   && /return MAPAS_MENU\.filter\(\(id\) => catsDe\(id\)\.includes\(mapCategory\)\)/.test(main)
   /* a estatística sai do contador REAL (picks_daily via /api/pick), nunca de número local,
      e a tela tem de abrir sem ela: rede caída não pode derrubar a escolha de mapa. */
-  && /fetch(?:ComRetry)?\(apiUrl\('\/api\/map-plays'\)\)/.test(main)   // com retry no cold start (06/09), a mesma rota
+  && /host\.mapas\.partidasPorMapa\(\)/.test(main) && /fetch(?:ComRetry)?\(apiUrl\('\/api\/map-plays'\)\)/.test(main)   // com retry no cold start (06/09), a mesma rota
   && /let mapPlays = \{\};/.test(main)
-  && /\.catch\(\(\) => \{ \/\* sem banco\/rede/.test(main)
+  && /mapPlays = partidas;[\s\S]{0,120}\n  \.catch\(\(\) => \{/.test(main)
 
   /* zero partidas é AUSÊNCIA de medida, não medida de zero: o crachá some em vez de mentir */
   && /plays\.hidden = !n;/.test(funcMap)
@@ -772,7 +772,7 @@ const mapaReferencia = /const shown = visibleMapIds\(\);/.test(funcMap)
   && /\.ms-bg::after\{[^}]*background-size:contain/.test(css)
   && /\.ms-bg::before,\.ms-bg::after\{background-image:var\(--wall-3x2,var\(--wall\)\)/.test(css)
   && /\.ms-bg img\{display:none\}/.test(css)
-  && /palco\.style\.setProperty\('--wall', HOME_WALL\)[\s\S]{0,80}'--wall-3x2', HOME_WALL_3X2/.test(funcMap)
+  && /\[parede, parede3x2\] = homeWall\(\);[\s\S]{0,60}'--wall', parede\)[\s\S]{0,60}'--wall-3x2', parede3x2/.test(funcMap) && /homeWall: \(\) => \[HOME_WALL, HOME_WALL_3X2\]/.test(main)
   && /\.ms-scrim\{[^}]*linear-gradient\(90deg[^}]*linear-gradient\(0deg/.test(css)
   && !/class="ms-rail/.test(funcMap);
 const dict = (i18n.match(/const DICT = \{([\s\S]*?)\n\};/) || [])[1] || '';
@@ -924,7 +924,8 @@ const resultadoEstatico = /--me-art/.test(game)
      (`if (charId) { this.playerDef = byId(charId); ... }`) e ficou vermelha sozinha
      quando o guarda ganhou reserva de facção, sem que nada do contrato mudasse. */
   && /_switchTeam\(charId\)[\s\S]{0,900}?this\.playerDef =[\s\S]{0,400}?this\.playerCharId = this\.playerDef\.id;[\s\S]{0,200}?p\.def = this\.playerDef;/.test(game);
-const loadingWallAplicada = main.includes("_lo.box.style.setProperty('--loading-wall', _loadWallFixa ? `url('${_loadWallFixa}')` : loadingWallUrl(_loadWallI++));");
+const loadingWallAplicada = main.includes("caixa.style.setProperty('--loading-wall', _loadWallFixa ? `url('${_loadWallFixa}')` : loadingWallUrl(_loadWallI++));")
+  && main.includes('vesteEspera(_lo.box, ');
 const loadingWallpaper = /const loadingWallUrl = \(i\) =>/.test(main)
   && loadingWallAplicada
   && /splash\.style\.setProperty\('--loading-wall', loadingWallUrl\(_wallK\)\)/.test(main)
@@ -955,7 +956,7 @@ const configuracoesReferencia = /id="settings-close"/.test(astro)
   && /#settings-panel \.set-cols\{[^}]*gap:36px[^}]*padding:26px 32px/.test(css)
   && /#settings-panel \.set-preview\{[^}]*width:360px[^}]*height:200px/.test(css)
   && /#settings-panel \.set-actions\{[^}]*padding:18px 32px 22px/.test(css)
-  && /\$\('set-quality'\)\.value = 'high'; show\('settings-panel'\); return;/.test(main);
+  && /\$\('set-quality'\)\.value = 'high'; abreAjustes\('main-menu'\); return;/.test(main);
 const placarReferencia = /class="sb-clock"/.test(placar)
   && /class="sb-team-name"/.test(placar) && /class="sb-score-num"/.test(placar)
   && /<span>SCORE<\/span><span class="sb-ping">PING<\/span>/.test(placar)

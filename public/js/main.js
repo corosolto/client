@@ -1,9 +1,8 @@
 // primeiro import de propósito: o link de cenário perde os outros parâmetros antes de o jogo ler a URL
 import './cenario-link.js';
 import { apresentarJavaporcos } from './javaporcos_intro.js';
-import { sincronizarOpcoesJavaporcos } from './javaporcos_opcoes.js';
 import { equipeJavaporcos } from './javaporcos_equipe.js';
-import { nomeTimeJavaporcos, wallpaperJavaporcos } from './javaporcos_apresentacao.js';
+import { nomeTimeJavaporcos } from './javaporcos_apresentacao.js';
 // Boot, menus, settings, logo, main loop.
 import * as THREE from 'three';
 import { estadoDaUrl, urlDoEstado, CHAVES_DE_TELA } from './rotas.js';
@@ -13,18 +12,15 @@ import { host } from './host.js';   // medição, conta, loja e ranking: quem ho
 const personagemTravado = (def) => host.passe.travado(def);
 const nivelDoPersonagem = (def) => host.passe.nivel(def);
 import {tretaPack} from './data/pack-definitions.js';
-import {retratoFontes} from './data/retratos.js';
 import {characterRelease} from './data/content-releases.js';
 import { initTextures, ajustarAnisotropia } from './textures.js';
-import { CHARACTERS, buildCharacter, byId, charWeapon, ladosDe, podeNoLado } from './characters.js';
-import { EMOTES_ENABLED } from './emote-features.js';
+import { CHARACTERS, byId, charWeapon, ladosDe, podeNoLado } from './characters.js';
 import { preloadEyewearAssets } from './eyewear.js';
-import { preloadCharacterAssets, preloadCosmeticAssets, getGloveHandle, buildCharacterModel, hasModel, GLB_CHARS , setEmoteDriver, GloveManifestUnavailable, carregaTroca } from './glbchars.js';
+import { preloadCharacterAssets, preloadCosmeticAssets, getGloveHandle, GLB_CHARS, carregaTroca } from './glbchars.js';
 import { preloadFPArms } from './fparms.js';
 import { preloadMapProps, mapPropIds } from './mapprops.js';
 import { preloadMapAmbientLife } from './ambientlife.js';   // fauna do mapa (MAPS[id].ambience)
-import { apiUrl, fetchComRetry } from './apibase.js';   // rotas /api de banco moram no backend (docs/APIS.md)
-import { MAPS, DEFAULT_MAP, ehMapaJavaporcos, resolveMapId, mapaDaSessao, mapasDoMenu, MAPAS_PARADOS, comMapaCarregado, defineSeedHavan } from './maps.js';
+import { MAPS, ehMapaJavaporcos, mapaDaSessao, mapasDoMenu, comMapaCarregado, defineSeedHavan } from './maps.js';
 import { PALETA } from './paleta.js';
 import { FACTIONS, faction as factionDefinition } from './factions.js';
 import { urlDoBrasao } from './brasoes_versao.js';
@@ -34,10 +30,10 @@ import { preloadAuthoredFamilies, authoredBootFamilies } from './authoredvm.js';
 import { Sfx } from './audio.js';
 import { sorteioDoElenco, roundsDoCenario, confirmGate, CONFIRM_MAX_MS, pickMatchWeapons, sanitizeRounds, ROUNDS_CUSTOM_MAX, aguardarPreloads } from './escolhas-da-partida.js';
 import { economiaLigada } from './economia-partida.js';
-import { cenarioDaUrl, urlDeSaidaDoCenario } from './cenarios.js';
+import { urlDeSaidaDoCenario } from './cenarios.js';
 import { VERSION } from './version.js';
-import { bindMapPreview, stopMapPreviews, previewRevision } from './amazonia_map_preview.js';
-import { mapPreviewPoster as escadaoMapPreviewPoster, bindMapPreviews, stopMapPreview } from './escadao_preview.js';
+import { stopMapPreviews, previewRevision } from './amazonia_map_preview.js';
+import { mapPreviewPoster as escadaoMapPreviewPoster, stopMapPreview } from './escadao_preview.js';
 const mapPreviewPoster = (id, version) => escadaoMapPreviewPoster(id, `${version}${previewRevision(id)}`);
 import { LANG, resolveGeoLang, translateDom, tr, frase } from './i18n.js';
 import { enableLightBloom } from './bloom.js';
@@ -49,53 +45,25 @@ const FACTION_NAME = { ...Object.fromEntries(FACTIONS.map((f) => [f.id, f.name.t
 import { resolveInspectionScreen } from './screenquery.js';
 import { LoadingCharacterStage } from './loading3d.js';
 import { criaMusicaDoMenu } from './musica-menu.js';
-import { createMapPreview, VIDEO_MAPS } from './map_preview.js';
 /* Multiplayer. O game.js NÃO importa nada disto: o netcode é injetado por aqui
    (`new Game({ mpFactory, net })`), e sem sessão de rede nenhuma linha dele executa. */
 import { resolvePlayerSide, ladoOnline } from './net.js';
+import {
+  settings, saveSettings, cenario, formatoPartida, trainingEnabled, forcaQualidadeBaixa, POINTER_COARSE, AUTO_QUALITY_KEY, QUALITY_WAS_MANUAL,
+  ligaAjustes, abreAjustes, ajustesVoltamAoMenu,
+} from './ajustes.js';
+import {
+  ligaPreviaDoPersonagem, pv, pvSetChar, pvSetVideo, pvStopVideo, pvReducedMotion, staticPreviews, previewModelActive,
+  stopHiddenPreview, clearCompactPreviews, portraitUrl, portraitFallbackUrl,
+} from './previa-personagem.js';
+import { ligaMapasDoMenu, apontaMapa, gotoMap, matchRounds, setMapMode, renderMapScreen, MAP_DESC, WPN_MODE_LABEL } from './mapas-menu.js';
+import { startVisibleRotation } from './media-rotation.js';
+import { ligaPapeisDeParede, applyHomeWall, applySetupWall, vesteEspera, HOME_WALL, HOME_WALL_3X2 } from './papeis-de-parede.js';
+import { catsDe } from './mapcat.js';
+import { carregarModuloComRetry } from './module-retry.js';
 import { ligaLobbyOnline, abrirMultiplayer, mpSessao, rosterDoServidor, mpEncerrarSessao, escolhaSpAntesDoMp } from './lobby-online.js';
 
-/* ---------------- settings & nickname ---------------- */
-const SETTINGS_KEY = 'awpbr_settings';
-const cenario = cenarioDaUrl(location.search);
 const { pickMatchRoster, elencoDaEscolta } = sorteioDoElenco({ CHARACTERS, byId, podeNoLado });
-const POINTER_COARSE = matchMedia('(pointer: coarse)').matches;
-const savedSettings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
-const AUTO_QUALITY_KEY = 'cs_quality_auto';
-const QUALITY_MARKER = localStorage.getItem(AUTO_QUALITY_KEY);
-const QUALITY_WAS_AUTOMATIC = QUALITY_MARKER === '1';
-/* Versões anteriores gravavam `low` ao detectar celular e depois o confundiam com escolha
-   manual. No coarse, esse legado volta a ser automático; uma nova escolha grava `manual`. */
-const QUALITY_WAS_MANUAL = QUALITY_MARKER === 'manual'
-  || (savedSettings.quality !== undefined && !QUALITY_WAS_AUTOMATIC
-    && !(POINTER_COARSE && savedSettings.quality === 'low'));
-const marcarQualidadeManual = () => { if (cenario) return; try { localStorage.setItem(AUTO_QUALITY_KEY, 'manual'); } catch { /* storage bloqueado */ } };
-if (savedSettings.invertY == null && savedSettings.invY != null) savedSettings.invertY = savedSettings.invY;
-/* FORMATO LIVRE DA PARTIDA: `bots` (N×N simétrico) virou `allyBots` (bots ao SEU lado,
-   sem contar você) + `enemyBots` — 1v4, solo vs 8, 5v5, o que o jogador montar.
-   Migração: quem tinha `bots` salvo começa no N×N equivalente. */
-if (savedSettings.allyBots == null && savedSettings.enemyBots == null) {
-  const n = Math.max(1, Math.min(8, Math.round(+savedSettings.bots) || 4));
-  savedSettings.allyBots = n - 1; savedSettings.enemyBots = n;
-}
-const settings = Object.assign({ sens: 1, sensToque: 1, invertY: false, vol: 0.7, menuMusic: true, quality: 'med', speech: true, map: DEFAULT_MAP, wpnMode: 'all', bots: 4, allyBots: 3, enemyBots: 4, pinnedChars: [], rounds: 5, ctfRounds: 3, difficulty: 'normal', fxFlash: 'normal', camView: 'first' }, savedSettings);
-if (!['first', 'third', 'shoulder'].includes(settings.camView)) settings.camView = 'first';
-/* Clamps defensivos: save antigo/corrompido não pode quebrar a composição da partida.
-   allyBots 0 = SOLO (você sozinho); enemyBots 1 = 1 adversário. */
-settings.allyBots = Math.max(0, Math.min(7, settings.allyBots | 0));
-settings.enemyBots = Math.max(1, Math.min(8, settings.enemyBots | 0));
-settings.pinnedChars = Array.isArray(settings.pinnedChars) ? settings.pinnedChars.filter((id) => typeof id === 'string') : [];
-/* Formato escolhido, UMA fonte para todos os rótulos (cartaz, resumo, chips). */
-const formatoPartida = () => `${1 + settings.allyBots} vs ${settings.enemyBots}`;
-let preferredQuality = null;
-const saveSettings = () => localStorage.setItem(SETTINGS_KEY, JSON.stringify(cenario
-  ? { ...settings, map: savedSettings.map, mapPinned: savedSettings.mapPinned, rounds: savedSettings.rounds, quality: savedSettings.quality }
-  : { ...settings, quality: preferredQuality ?? settings.quality }));
-// Ajustes da Treta Pop (tp/ajustes.js) gravam nas mesmas settings, senão o próximo save apagaria a escolha.
-if (document.documentElement.dataset.ui === 'v3') document.addEventListener('tp-ajuste', (e) => { if (cenario && e.detail.chave === 'quality') return; settings[e.detail.chave] = e.detail.valor || undefined; if (e.detail.chave === 'quality') marcarQualidadeManual(); saveSettings(); });
-// A coleta de jogadas exige consentimento explícito e persistente.
-const TRAIN_CONSENT_KEY = 'csbr_training_consent';
-const trainingEnabled = () => { try { return localStorage.getItem(TRAIN_CONSENT_KEY) === '1'; } catch { return false; } };
 
 /* A partida em curso. `gameType` vazio = menu; sala e nó dizem se remontar é a MESMA partida online. */
 const SEM_PARTIDA = Object.freeze({ gameType: null, node: null, roomId: null, roomOfficial: null, createdRoom: null });
@@ -108,7 +76,7 @@ function limpaContextoPartida() { contextoPartida = SEM_PARTIDA; host.medicao.se
 import { applyNoPostTone, ajustaPos } from './bloom.js';
 import { criaRenderer, avisaSemWebgl, avisaSoftware } from './glcontext.js';
 import { EscadaAdaptativa, DEGRAUS, LimitadorCadencia, PERFIL_MOBILE, dprDoDegrau, perfilInicial, tetoTextura } from './qualidade-adaptativa.js';
-import { definirSombraDegrau, definirCorteVegetacao, aplicaSombraSol, aplicaSombraPalco } from './mapquality.js';
+import { definirSombraDegrau, definirCorteVegetacao, aplicaSombraSol } from './mapquality.js';
 const container = document.getElementById('game-container');
 const SAFE_MODE = new URLSearchParams(location.search).get('safe') === '1';
 const renderer = criaRenderer({}, { compatibility: SAFE_MODE });
@@ -122,7 +90,7 @@ if (!renderer) {
 const GLMETA = renderer.__csWebgl || {};
 const SOFTWARE = GLMETA.software === true;      // llvmpipe/swiftshader: 2 a 8 FPS medidos
 const COMPAT_MODE = SAFE_MODE || SOFTWARE || GLMETA.semWebgl2 === true || GLMETA.compat === true;
-if (COMPAT_MODE) { preferredQuality = settings.quality; settings.quality = 'low'; }
+if (COMPAT_MODE) forcaQualidadeBaixa();
 /* AUTO-PERFIL PARA MÁQUINA FRACA: cai pra 'low' por padrão só se o jogador NUNCA escolheu
    qualidade à mão (a escolha manual sempre vence). ?perfilauto=0 desliga a heurística. */
 const AUTO_PROFILE = !cenario && new URLSearchParams(location.search).get('perfilauto') !== '0';
@@ -171,7 +139,7 @@ const TEXTURE_MAX = tetoTextura({ pointerCoarse: POINTER_COARSE, maxTextureSize:
 if (TEXTURE_MAX) globalThis.__CS_TEXTURA_MAX__ = TEXTURE_MAX;
 if (SOFTWARE) avisaSoftware(GLMETA.renderer);   // contar é o que faltava; o jogo já se rebaixou
 const ASSET_CHECK = new URLSearchParams(location.search).get('assetcheck') === '1';
-let staticPreviews = LEAN && !ASSET_CHECK;
+ligaPreviaDoPersonagem({ soRetratos: LEAN && !ASSET_CHECK, aoTrocarDeTela: () => refreshMenuEquipment() });
 renderer.setSize(innerWidth, innerHeight);
 // software já começa no degrau MÍNIMO: medir 8 s para descobrir o que o renderizador já disse
 // é gastar os únicos quadros que essa máquina tem. 0,5 = um quarto dos pixels de 1,0.
@@ -326,7 +294,7 @@ function _splashSetReady() {
 setTimeout(() => { _splashPorFailsafe = true; _splashSetReady(); _splashPorFailsafe = false; }, 20000);
 if (document.documentElement.dataset.ui === 'v3') {
   import('./splash-v3.js').then((m) => m.ligarSplashV3()).catch(() => {});
-  Promise.all([import('./tp/ligar.js'), host.telas.doMenu()]).then(([m, doSite]) => m.ligarTelas(doSite)).catch((e) => console.error('[treta-pop]', e));
+  Promise.all([import('./tp/ligar.js'), host.telas.doMenu(), host.telas.doLobby()]).then(([m, ...doSite]) => m.ligarTelas(...doSite)).catch((e) => console.error('[treta-pop]', e));
 }
 // overlay de loading de partida/personagens (cobre a cena montando — sem "minecraft")
 const _lo = {
@@ -387,9 +355,7 @@ function showLoading(label, status = 'CARREGANDO MODELOS 3D…', mapName = '') {
     } else vs.classList.add('hidden');
   }
   _lo.box.dataset.mode = ehMapaJavaporcos(currentMap) ? 'horde' : '';
-  _loadWallModoI = 0;
-  _loadWallFixa = (mapName && MAPS[currentMap]?.loadingWall) || loadingWallDoPersonagem(currentChar) || '';
-  try { _lo.box.style.setProperty('--loading-wall', _loadWallFixa ? `url('${_loadWallFixa}')` : loadingWallUrl(_loadWallI++)); } catch {}
+  vesteEspera(_lo.box, mapName && MAPS[currentMap]?.loadingWall, currentChar);
   _lo.box.classList.remove('hidden');
   if (!LEAN) loadingStage.show(ehMapaJavaporcos(currentMap) ? 'J' : currentFaction).catch(() => {});   // mobile mantém a tela 2D; nenhum segundo renderer/GLB durante o boot
   _giraDica();
@@ -471,7 +437,15 @@ const moduleSequencingReady = MOBILE_AUTO || directRoute ? Promise.resolve() : P
 
 /* ---------------- screens ---------------- */
 const screens = ['main-menu', 'map-screen', 'team-select', 'char-select', 'settings-panel', 'howto-panel', 'ranking-panel', 'mp-panel', 'feedback-panel', 'support-panel', 'pause-menu', 'match-end'];
+/* Pedido da tela de personagem que ainda baixa. Retomar, sair ou abrir outra tela encerram: resposta atrasada não abre nada. */
+let pedidoDeEscolha = null, avisoDeFalha = null;
+function encerraPedidoDeEscolha() {
+  avisoDeFalha?.remove();
+  if (!pedidoDeEscolha) return;
+  pedidoDeEscolha = null; switchMode = false; window.__gameLaunch?.ready('menu');
+}
 function show(id) {
+  encerraPedidoDeEscolha();
   const hubMpRoute = HUB_ENABLED && id === 'mp-panel';
   if (hubMpRoute) {
     const menu = document.getElementById('main-menu');
@@ -524,74 +498,7 @@ const factionArtReady = Promise.all(teamArtImages.map((image) => (
   })
 ))).catch((error) => console.warn('[times] preload parcial', error));
 
-/* Wallpapers rotativos (wall-10..28): 1 por tela no fluxo home→setup→lado→personagem, sem
-   repetir; o offset rotaciona a cada acesso (localStorage) pra variar entre visitas.
-
-   Estes arrays são fallback do primeiro quadro. A fonte de verdade é
-   public/img/walls.json, gerado por `npm run media` a partir do disco. O manifesto
-   recalcula a rotação quando chega; falha de rede mantém este fallback.
-
-   Servidos em .webp desde 07/08: os PNG de 2–2,6 MB viraram ~250 KB (ffmpeg libwebp q85,
-   comparado lado a lado antes da troca — texto do cartaz e grão idênticos). Os .png ficam
-   na pasta como fonte; wallpaper novo entra como PNG e vira .webp no mesmo commit.
-   wall-27 saiu em 25/09: a Cuca não existe no elenco. */
-const WALLS = ['/img/wall-10.webp', '/img/wall-11.webp', '/img/wall-12.webp', '/img/wall-13.webp',
-  '/img/wall-14.webp', '/img/wall-15.webp', '/img/wall-16.webp', '/img/wall-17.webp',
-  '/img/wall-18.webp', '/img/wall-19.webp', '/img/wall-20.webp', '/img/wall-21.webp',
-  '/img/wall-22.webp', '/img/wall-23.webp', '/img/wall-24.webp', '/img/wall-25.webp',
-  '/img/wall-26.webp', '/img/wall-28.webp', '/img/wall-29.webp', '/img/wall-30.webp',
-  '/img/wall-31.webp', '/img/wall-32.webp', '/img/wall-33.webp', '/img/wall-34.webp',
-  '/img/wall-35.webp', '/img/wall-36.webp', '/img/wall-37.webp', '/img/wall-38.webp',
-  '/img/wall-39.webp', '/img/wall-40.webp', '/img/wall-41.webp', '/img/wall-42.webp',
-  '/img/wall-43.webp', '/img/wall-44.webp', '/img/wall-45.webp', '/img/wall-46.webp',
-  '/img/wall-47.webp'];
-let _wallVisit = 0;
-try {
-  _wallVisit = parseInt(localStorage.getItem('cs_wallK') || '-1', 10) + 1;
-  if (!Number.isFinite(_wallVisit)) _wallVisit = 0;
-  localStorage.setItem('cs_wallK', String(_wallVisit));
-} catch {}
-let _wallK = _wallVisit % WALLS.length;
-const wallPath = (i) => WALLS[(_wallK + i) % WALLS.length];
-const wallUrl = (i) => `url('${wallPath(i)}')`;
-const wall3x2Url = (i) => `url('${wallPath(i).replace('/img/', '/img/walls-3x2/')}')`;
-let HOME_WALL = wallUrl(0), SETUP_WALL = wallUrl(1), TEAM_WALL = wallUrl(2), CHAR_WALL = wallUrl(3);
-let HOME_WALL_3X2 = wall3x2Url(0), SETUP_WALL_3X2 = wall3x2Url(1);
-// No hub o #menu-setup fica .open na home; o slot aplicado é quem diz qual arte está na tela.
-let _menuWallSlot = 0;
-// Splash e espera do mapa compartilham o lote loading-* do manifesto.
-const LOADING_WALLS = ['/img/loading-20.webp', '/img/loading-21.webp', '/img/loading-22.webp',
-  '/img/loading-23.webp', '/img/loading-24.webp', '/img/loading-25.webp', '/img/loading-26.webp',
-  '/img/loading-27.webp', '/img/loading-28.webp', '/img/loading-29.webp', '/img/loading-30.webp',
-  '/img/loading-31.webp', '/img/loading-32.webp', '/img/loading-33.webp', '/img/loading-34.webp',
-  '/img/loading-35.webp', '/img/loading-36.webp', '/img/loading-37.webp', '/img/loading-38.webp'];
-let _loadWallI = 4, _loadWallFixa = '', _loadWallModoI = 0;
-const loadingWallUrl = (i) => `url('${LOADING_WALLS[i % LOADING_WALLS.length]}')`;
-/* Arte do lote que retrata o personagem escolhido: a espera mostra QUEM você vai jogar. Sem
-   isto a rotação sorteava qualquer um — "o loading me mostrou a Maria Bonita e abriu o
-   Lampião" (dono, 09/11). Só os Míticos têm arte no lote; os demais seguem na rotação. */
-const LOADING_WALL_BY_CHAR = Object.freeze({
-  lobisomem: 20, mariabonita: 21, lampiao: 22, bandeirante: 23, boto: 24,
-  zumbi: 25, saci: 26, curupira: 27, caipora: 28,
-});
-const loadingWallDoPersonagem = (charId) => LOADING_WALL_BY_CHAR[charId] ? `/img/loading-${LOADING_WALL_BY_CHAR[charId]}.webp` : '';
-function applySplashWallpaper() {
-  const splash = $('boot-splash');
-  if (splash) splash.style.setProperty('--loading-wall', loadingWallUrl(_wallK));
-}
-const papeisSorteados = moduleSequencingReady.then(() => {
-  applySplashWallpaper();
-  return fetch(`/img/walls.json?v=${VERSION}`)
-    .then((response) => (response.ok ? response.json() : null))
-    .then((manifest) => {
-      if (!manifest) return;
-      if (Array.isArray(manifest.walls) && manifest.walls.length) WALLS.splice(0, WALLS.length, ...manifest.walls);
-      if (Array.isArray(manifest.loading) && manifest.loading.length) LOADING_WALLS.splice(0, LOADING_WALLS.length, ...manifest.loading);
-      _wallK = _wallVisit % WALLS.length;
-      refreshWallpapers();
-      applySplashWallpaper();
-    });
-}).catch(() => {});
+const papeisSorteados = ligaPapeisDeParede({ VERSION, MOBILE_AUTO, pronta: moduleSequencingReady, startVisibleRotation });
 /* A busca antecipada da partida espera a splash e os papéis de parede da tela: junto com eles, no
    celular, os dois chegariam mais tarde. */
 const papeisNaTela = () => [['#boot-splash', '::before'], ['#boot-splash', '::after'], ['#main-menu .cs-wallpaper', '::before']].flatMap(([qual, parte]) => {
@@ -601,62 +508,6 @@ const papeisNaTela = () => [['#boot-splash', '::before'], ['#boot-splash', '::af
 });
 const imagemChegou = (url) => new Promise((fim) => { const img = new Image(); img.onload = img.onerror = fim; img.src = url; });
 void Promise.all([menuBackdropSettled, papeisSorteados]).then(() => Promise.all(papeisNaTela().map(imagemChegou))).then(adiantaPartida);
-function refreshWallpapers() {
-  HOME_WALL = wallUrl(0); SETUP_WALL = wallUrl(1); TEAM_WALL = wallUrl(2); CHAR_WALL = wallUrl(3);
-  HOME_WALL_3X2 = wall3x2Url(0); SETUP_WALL_3X2 = wall3x2Url(1);
-  if (_menuWallSlot) applySetupWall(); else applyHomeWall();
-  $('team-select')?.style.setProperty('--wall', TEAM_WALL);
-  $('char-select')?.style.setProperty('--wall', CHAR_WALL);
-}
-function applyHomeWall() {
-  _menuWallSlot = 0;
-  const w = document.querySelector('#main-menu .cs-wallpaper');
-  if (w) { w.style.setProperty('--menu-wall', HOME_WALL); w.style.setProperty('--menu-wall-3x2', HOME_WALL_3X2); }
-}
-function applySetupWall() {
-  _menuWallSlot = 1;
-  const w = document.querySelector('#main-menu .cs-wallpaper');
-  if (w) { w.style.setProperty('--menu-wall', SETUP_WALL); w.style.setProperty('--menu-wall-3x2', SETUP_WALL_3X2); }
-}
-void moduleSequencingReady.then(() => {
-  applyHomeWall();
-  const team = $('team-select'); if (team) team.style.setProperty('--wall', TEAM_WALL);
-  const character = $('char-select'); if (character) character.style.setProperty('--wall', CHAR_WALL);
-});
-import { startVisibleRotation } from './media-rotation.js';
-void moduleSequencingReady.then(() => {
-  startVisibleRotation(async () => {
-    const next = (_wallK + 1) % WALLS.length;
-    const offset = !$('char-select').classList.contains('hidden') ? 3
-      : !$('team-select').classList.contains('hidden') ? 2
-      : _menuWallSlot;
-    const preload = new Image();
-    const selected = WALLS[(next + offset) % WALLS.length];
-    preload.src = offset < 2 && matchMedia('(min-aspect-ratio:37/25) and (max-aspect-ratio:38/25)').matches
-      ? selected.replace('/img/', '/img/walls-3x2/') : selected;
-    await preload.decode();
-    _wallK = next;
-    try { localStorage.setItem('cs_wallK', String(_wallK)); } catch {}
-    refreshWallpapers();
-  /* Rotação de wallpaper fora do char-select (dono, 31/10): fundo girando sob o preview lê como flicker. */
-  }, () => !MOBILE_AUTO && ['main-menu', 'team-select'].some(id => !$(id)?.classList.contains('hidden')));
-  startVisibleRotation(async () => {
-    const next = (_loadWallI + 1) % LOADING_WALLS.length;
-    const preload = new Image();
-    const horde = $('load-overlay')?.dataset.mode === 'horde';
-    preload.src = horde ? wallpaperJavaporcos(_loadWallModoI + 1) : LOADING_WALLS[next];
-    await preload.decode();
-    _loadWallI = next;
-    $('boot-splash')?.style.setProperty('--loading-wall', loadingWallUrl(_loadWallI));
-    if (horde) {
-      _loadWallFixa = wallpaperJavaporcos(++_loadWallModoI);
-      $('load-overlay')?.style.setProperty('--loading-wall', `url('${_loadWallFixa}')`);
-    } else if (!_loadWallFixa) $('load-overlay')?.style.setProperty('--loading-wall', loadingWallUrl(_loadWallI));
-  }, () => !MOBILE_AUTO && ['boot-splash', 'load-overlay'].some(id => {
-    const element = $(id);
-    return element && !element.classList.contains('gone') && !element.classList.contains('hidden');
-  }));
-});
 
 // Toca só nas telas de menu; some quando a partida começa e volta no retorno.
 const menuMusica = criaMusicaDoMenu({
@@ -753,11 +604,11 @@ window.addEventListener('pointerdown', dismissSplash, true);
 window.addEventListener('keydown', dismissSplash, true);
 /* RÉGUA:boot-main-ready fim */
 /* Tela que só abre por clique desce quando a splash sai, não na abertura. */
-const adiantaTelas = () => { host.ranking.preparar(); };
+const adiantaTelas = () => { host.ranking.preparar(); escolhaDoPersonagem().catch(() => {}); };
 {
   const sp = document.getElementById('boot-splash');
-  const vigia = new MutationObserver(() => { if (sp.classList.contains('gone')) { vigia.disconnect(); adiantaTelas(); } });
-  if (sp) vigia.observe(sp, { attributes: true, attributeFilter: ['class'] });
+  const vigia = new MutationObserver(() => { if (sp.classList.contains('gone') || !sp.parentNode) { vigia.disconnect(); adiantaTelas(); } });
+  if (sp) { vigia.observe(sp, { attributes: true, attributeFilter: ['class'] }); vigia.observe(sp.parentNode, { childList: true }); }   // a rota direta remove sem fade
 }
 window.addEventListener('pointerdown', menuMusica.gesto);
 window.addEventListener('keydown', menuMusica.gesto);
@@ -769,479 +620,7 @@ const isMobile = POINTER_COARSE || innerWidth < 820;
    inclui "janela estreita" — um desktop com a janela apertada NÃO deve entrar em modo toque
    (perderia o mouse-look). Só o TOUCH liga os controles de dedo e a trava de orientação. */
 const TOUCH = POINTER_COARSE;
-let settingsReturn = 'main-menu';
 let howtoReturn = 'main-menu';   // CONTROLES aberto pelo pause volta pro pause, pelo menu volta pro menu
-
-/* ---------------- 3D character preview ---------------- */
-let pv = null, pvDrag = null;
-/* Retrato hero só para quem tem arquivo (data/retratos.js; 18 ids não têm); senão o
-   recorte/busto. Uma função alimenta prévia estática, snapshot 3D e qualidade baixa. */
-const portraitUrl = (def) => {
-  const skin=host.loja.apresentaSkin(def.skinId,def.id);
-  return skin?(skin.poster?`${skin.poster}?v=${VERSION}`:null):`${retratoFontes(def.id)[0]}?v=${VERSION}`;
-};
-/* Rede de segurança: a fonte seguinte da mesma lista, nunca a que acabou de falhar. */
-const portraitFallbackUrl = (def) => { const f=retratoFontes(def.id); return `${f[1]||f[0]}?v=${VERSION}`; };
-/* VÍDEO DO PERSONAGEM (tela 03 do redesign): captura do próprio modelo, rig e clipe
-   do jogo por tools/eval/char-native-vids.mjs. Falha de rede mantém o canvas/GLB. */
-let pvVidToken = 0;
-let pvImageToken = 0;
-let pvCompactToken = 0;
-let pvStaticKey = '';
-let pvPosterFailure = null;
-const pvReducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
-pvReducedMotion.addEventListener?.('change',event=>{if(event.matches){pvStopVideo();pv?.ctrl?.pararEmote?.();}if(pv)pv.renderDirty=true;sincronizaBarraEmotes();});
-const pvCompact=matchMedia('(pointer: coarse) and (max-height: 560px)');
-const pvNarrow=matchMedia('(max-width: 760px)');
-pvCompact.addEventListener?.('change',()=>refreshMenuEquipment());
-pvNarrow.addEventListener?.('change',()=>refreshMenuEquipment());
-function resolvePreviewCharacter(def) {
-  const skinId=Object.prototype.hasOwnProperty.call(def,'skinId')?def.skinId:host.loja.skin(def.id);
-  return {...def,skinId:host.loja.apresentaSkin(skinId,def.id)?.id || null,eyewearId:host.loja.oculos()};
-}
-function previewVideoVisible() {
-  return document.querySelector('.char-preview-box')?.classList.contains('has-video') === true;
-}
-function previewModelActive(selectionOpen,hubOpen) {
-  return !pvCompact.matches && (selectionOpen || (hubOpen && !pvNarrow.matches)) && !$('char-preview')?.classList.contains('hidden') && !previewVideoVisible();
-}
-function previewUsesStills() {
-  return staticPreviews || pvCompact.matches || (pvNarrow.matches && !$('main-menu')?.classList.contains('hidden'));
-}
-function previewHeroVisible() {
-  const selection=$('char-select')?.classList.contains('hidden')===false;
-  const hub=previewHubVisible();
-  return !pvCompact.matches && (selection || (hub && !pvNarrow.matches)) && document.querySelector('.char-preview-box')?.checkVisibility?.()!==false;
-}
-function previewHubVisible() {
-  const menu=$('main-menu');
-  return menu?.classList.contains('hidden')===false && menu.dataset.hubTab==='jogar' && menu.dataset.hubNet==='sp';
-}
-function clearCompactPreviews() {
-  for(const prefix of ['hub-character','char-select']){
-    const image=$(prefix+'-portrait'),label=$(prefix+'-equipment');
-    if(image){image.dataset.previewKey='';image.dataset.previewToken='';image.onload=image.onerror=null;image.removeAttribute('src');image.hidden=true;}
-    if(label)label.hidden=true;
-  }
-}
-function pvSetFailureUi(active) {
-  // R65-S1: o hub esconde .pv-equipment por CSS; só a classe de erro expõe o aviso.
-  document.querySelector('.char-preview-box')?.classList.toggle('preview-failure', active && !previewVideoVisible());
-}
-function clearStaticPreview({finishPending=false}={}) {
-  const my=++pvImageToken;pvStaticKey='';pvPosterFailure=null;pvSetFailureUi(false);
-  const placeholder = $('char-preview-placeholder');
-  if (placeholder) placeholder.hidden = true;
-  const image=$('char-preview-static');
-  if(image){
-    const release=()=>{if(my!==pvImageToken)return;image.onload=image.onerror=null;image.removeAttribute('src');};
-    image.onload=image.onerror=null;image.classList.add('hidden');
-    // Na troca para o GLB, conclui o pedido já iniciado. Sair da tela cancela na hora.
-    if(finishPending && image.src && !image.complete)image.onload=image.onerror=release;
-    else release();
-  }
-  for(const id of ['char-preview-skin','char-preview-weapon']){const label=$(id);if(label){label.hidden=true;label.textContent='';}}
-}
-function stopHiddenPreview() {
-  if(previewHeroVisible())return;
-  clearStaticPreview();pvStopVideo();
-}
-const previewCopy = (pt, en) => LANG === 'en' ? en : pt;
-const previewUnavailableCaption = name => `${previewCopy('Prévia indisponível', 'Preview unavailable')}: ${name}`;
-function previewPaintCaption(weapon, paint) {
-  const names = { ak:'AK-47', m4:'M4', scar:'SCAR', pistol:previewCopy('Pistola', 'Pistol') };
-  return `${previewCopy('Pintura', 'Paint')}: ${names[weapon.weaponId] || weapon.weaponId} · ${paint.name}`;
-}
-function pvStopVideo() {
-  pvVidToken++;
-  const box = document.querySelector('.char-preview-box');
-  const video = $('char-preview-video');
-  if (!video) return;
-  video.onloadeddata=null;video.onerror=null;
-  video.pause();
-  video.removeAttribute('src');
-  video.load();
-  video.classList.add('hidden');
-  box?.classList.remove('has-video');
-  const label=$('char-preview-skin');
-  if(label && pvPosterFailure){label.hidden=false;label.textContent=previewUnavailableCaption(pvPosterFailure);}
-  pvSetFailureUi(Boolean(pvPosterFailure));
-}
-function pvSetVideo(def) {
-  const box = document.querySelector('.char-preview-box');
-  const video = $('char-preview-video'), hints = document.querySelector('.pv-hints');
-  if (!box || !video) return;
-  def=resolvePreviewCharacter(def);
-  const skin=host.loja.apresentaSkin(def.skinId,def.id);
-  const src=skin?(skin.video?.webm || skin.video?.mp4):`/video/chars/${def.id}.webm`;
-  if(!src || pvReducedMotion.matches || !previewHeroVisible()){pvStopVideo();return;}
-  const url=`${src}?v=${VERSION}`;
-  if(video.dataset.previewSrc===url && video.onloadeddata)return;
-  pvStopVideo();
-  const my = pvVidToken;
-  video.dataset.previewSrc=url;
-  box.classList.remove('has-video');
-  video.classList.add('hidden');
-  // no modo estático (sem WebGL) as dicas de GIRAR/ZOOM nunca aparecem — nem quando o vídeo falta
-  if (hints) hints.classList.toggle('hidden', staticPreviews);
-  video.onerror = () => {if(my===pvVidToken)pvStopVideo();};
-  video.onloadeddata = async () => {
-    if (my !== pvVidToken) return;
-    try{await video.play();}catch{if(my===pvVidToken)pvStopVideo();return;}
-    if(my!==pvVidToken)return;
-    box.classList.add('has-video');
-    pvSetFailureUi(false);
-    video.classList.remove('hidden');
-    const placeholder = $('char-preview-placeholder');
-    if (placeholder) placeholder.hidden = true;
-    const label=$('char-preview-skin');if(label){label.textContent=skin?.name || '';label.hidden=!skin;}
-    if (hints) hints.classList.add('hidden');
-  };
-  video.src = url;
-  video.load();
-}
-function showStaticPreview(def) {
-  const canvas = $('char-preview'), image = $('char-preview-static'), hints = document.querySelector('.pv-hints');
-  const skin=host.loja.apresentaSkin(def.skinId,def.id),label=$('char-preview-skin'),weaponLabel=$('char-preview-weapon');
-  const weapon=armaDoPreview(def.id),paint=host.loja.apresentaPintura(weapon.weaponId,weapon.weaponSkinId);
-  const key=JSON.stringify([def.id,def.skinId,skin?.poster,skin?.name,skin?.video,def.eyewearId,weapon,paint?.name]);
-  if(key===pvStaticKey)return;
-  pvStaticKey=key;pvPosterFailure=null;pvStopVideo();pvSetFailureUi(false);
-  if(label){label.textContent=skin?.name || '';label.hidden=!skin;}
-  if(weaponLabel){weaponLabel.textContent=paint?previewPaintCaption(weapon,paint):'';weaponLabel.hidden=!paint;}
-  if (canvas) canvas.classList.add('hidden');
-  const placeholder = $('char-preview-placeholder');
-  if (placeholder) {
-    placeholder.textContent = skin?.name || def.name;
-    placeholder.hidden = false;
-  }
-  if (image) {
-    const my=++pvImageToken;
-    image.onload=image.onerror=null;image.removeAttribute('src');image.classList.add('hidden');
-    const unavailable=()=>{pvPosterFailure=skin?.name || def.name;image.classList.add('hidden');pvSetFailureUi(true);if(label && !previewVideoVisible()){label.hidden=false;label.textContent=previewUnavailableCaption(pvPosterFailure);}};
-    const src=portraitUrl(def);
-    image.alt = skin?.name || def.name;
-    if(src){
-      image.onload=()=>{if(my!==pvImageToken)return;image.classList.remove('hidden');if(placeholder)placeholder.hidden=true;pvPosterFailure=null;pvSetFailureUi(false);if(label && !previewVideoVisible()){label.textContent=skin?.name || '';label.hidden=!skin;}};
-      image.onerror = () => {if(my!==pvImageToken)return;image.onerror=null;if(skin)unavailable();else{image.onerror=()=>{if(my===pvImageToken)unavailable();};image.src=portraitFallbackUrl(def);}};
-      image.src=src;
-    }else unavailable();
-  }
-  if (hints) hints.classList.add('hidden');
-}
-function syncCompactPreview(def) {
-  const skin=host.loja.apresentaSkin(def.skinId,def.id),weapon=armaDoPreview(def.id);
-  const paint=host.loja.apresentaPintura(weapon.weaponId,weapon.weaponSkinId);
-  const caption=[skin?.name,paint?previewPaintCaption(weapon,paint):null].filter(Boolean).join(' · ');
-  const src=portraitUrl(def),key=JSON.stringify([def.id,def.skinId,src,caption]);
-  const hub=(pvCompact.matches || pvNarrow.matches) && previewHubVisible();
-  const selection=pvCompact.matches && $('char-select')?.classList.contains('hidden')===false;
-  for(const [imageId,labelId,active] of [['hub-character-portrait','hub-character-equipment',hub],['char-select-portrait','char-select-equipment',selection]]){
-    const image=$(imageId),label=$(labelId);if(!image || !label)continue;
-    if(!active){
-      image.dataset.previewKey='';image.dataset.previewToken='';image.onload=image.onerror=null;image.removeAttribute('src');image.hidden=true;
-      const desktopHub=imageId==='hub-character-portrait' && previewHubVisible();
-      label.textContent=desktopHub?caption:'';label.hidden=!desktopHub || !caption;continue;
-    }
-    if(image.dataset.previewKey===key)continue;
-    image.dataset.previewKey=key;const my=String(++pvCompactToken);image.dataset.previewToken=my;let fallback=false;
-    image.onload=image.onerror=null;image.removeAttribute('src');image.hidden=true;
-    label.textContent=caption;label.hidden=!caption;image.alt=skin?.name || def.name;
-    const unavailable=()=>{image.hidden=true;label.hidden=false;label.textContent=`${previewUnavailableCaption(skin?.name || def.name)}${paint?` · ${paint.name}`:''}`;};
-    if(src){
-      image.onload=()=>{if(image.dataset.previewToken!==my)return;image.hidden=false;label.textContent=caption;label.hidden=!caption;};
-      image.onerror=()=>{if(image.dataset.previewToken!==my)return;if(!skin && !fallback){fallback=true;image.src=portraitFallbackUrl(def);}else unavailable();};
-      image.src=src;
-    }else unavailable();
-  }
-}
-function ensurePreview() {
-  if (previewUsesStills()) return null;
-  if (pv) return pv;
-  const canvas = $('char-preview');
-  const r = criaRenderer({ canvas, alpha: true }, { optional: true });
-  if (!r) { staticPreviews = true; return null; }
-  // 640² de backing pro preview GIGANTE da tela nova (era 400² pra 380 CSS px).
-  // O downscale continua dando borda limpa em qualquer tamanho de exibição.
-  r.setSize(640, 640, false);
-  r.toneMapping = THREE.ACESFilmicToneMapping;
-  // Sombra de contato: sem ela o personagem flutua no palco. Só a key projeta, com o mapa
-  // que aplicaSombraPalco libera e frustum colado no boneco — custo fixo por quadro.
-  r.shadowMap.enabled = true;
-  r.shadowMap.type = THREE.PCFSoftShadowMap;
-  const scene = new THREE.Scene();
-  scene.add(new THREE.HemisphereLight(0xffe6c0, 0x5a4a38, 1.1));
-  // Key alta e quase frontal (era 2,4,3 = 42° de elevação): a 42° a sombra virava um rastro
-  // de 1,6 m que a caixa do palco cortava reto. A 64° ela fica sob os pés, como na referência.
-  const key = new THREE.DirectionalLight(0xffe0b3, 2.1); key.position.set(0.7, 6, 2.8); scene.add(key);
-  key.castShadow = true;
-  aplicaSombraPalco(key);
-  key.shadow.bias = -0.0012; key.shadow.normalBias = 0.02;
-  // Frustum maior que o plano: fora dele o mapa é amostrado na borda e a sombra ganha corte reto.
-  const sombraCam = key.shadow.camera;
-  sombraCam.left = -1.6; sombraCam.right = 1.6; sombraCam.top = 1.6; sombraCam.bottom = -1.6;
-  sombraCam.near = 4.4; sombraCam.far = 7.9; sombraCam.updateProjectionMatrix();
-  // Rim de recorte: medido na referência, a borda do ombro fica em (36,38,37) sobre fundo
-  // (26,21,10) — luz quase neutra e +17 de luminância. Era 0x88aaff a 0,55 e sumia.
-  const rim = new THREE.DirectionalLight(0xe6eeff, 1.6); rim.position.set(-2.4, 3.2, -2.6); scene.add(rim);
-  // Chão invisível: o ShadowMaterial só pinta onde a sombra cai, então o canvas segue
-  // transparente e a poça de luz lima do CSS continua aparecendo por baixo.
-  const chao = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4), new THREE.ShadowMaterial({ opacity: 0.68 }));
-  chao.rotation.x = -Math.PI / 2; chao.receiveShadow = true; scene.add(chao);
-  const cam = new THREE.PerspectiveCamera(34, 1, 0.1, 20);
-  cam.position.set(0, 1.3, 3.2); cam.lookAt(0, 0.92, 0);
-  pv = { r, scene, cam, model: null };
-  // GIRAR/ZOOM de verdade — a dica embaixo do canvas não pode ser enfeite.
-  // Arrastar gira o modelo; scroll aproxima.
-  canvas.addEventListener('pointerdown', e => {
-    pvDrag = { x: e.clientX, yaw: pv.model ? pv.model.rotation.y : 0 };
-    canvas.setPointerCapture(e.pointerId);
-  });
-  canvas.addEventListener('pointermove', e => {
-    if (pvDrag && pv.model) { pv.model.rotation.y = pvDrag.yaw + (e.clientX - pvDrag.x) * 0.012; pv.renderDirty = true; }
-  });
-  canvas.addEventListener('pointerup', () => { pvDrag = null; });
-  canvas.addEventListener('wheel', e => {
-    e.preventDefault();
-    pv.cam.position.z = Math.min(4.6, Math.max(2.2, pv.cam.position.z + e.deltaY * 0.002));
-    pv.renderDirty = true;
-  }, { passive: false });
-  return pv;
-}
-/* ---------- miniatura da lista de personagens ----------------------------------
-   BUG DO DONO: "nas miniaturas os bonecos aparecem cinzas/sem cor, o preview grande
-   tem cor". A luz e o material eram os MESMOS — o defeito era de ENQUADRAMENTO e de
-   composição, e ele acontecia três vezes:
-     1. a miniatura reusava a câmera do preview (corpo inteiro a 3,2 m + disco escuro):
-        num quadro de 96 px o personagem saía com ~40 px, e exibido a 52 px sobrava
-        ~28 px de boneco. Quase todo pixel da miniatura era FUNDO;
-     2. o downscale de 96 -> 52 misturava esses poucos pixels coloridos com o preto do
-        fundo, então o croma médio caía (medido no print do dono: S 0,35 na miniatura
-        contra 0,42 no preview grande, mesmo personagem, mesmo frame);
-     3. o PNG saía com alfa e ia compor sobre --bg-700, um segundo escurecimento.
-   Correção: câmera PRÓPRIA de retrato (o personagem ocupa a miniatura inteira),
-   supersampling (render a 400² -> grava a 128²), disco fora do quadro e fundo OPACO
-   pintado antes do drawImage. Mesma luz, mesmo material, mesma cena: consistência. */
-// Kill-switch: ?thumbcam=0 volta a gravar a miniatura com a câmera larga do preview
-// (o comportamento antigo), caso o retrato corte mal algum personagem fora do padrão.
-// (URLSearchParams próprio: o `params` global só é declarado mais abaixo no arquivo)
-const THUMB_PORTRAIT = new URLSearchParams(location.search).get('thumbcam') !== '0';
-const THUMB_PX = 128;
-let _thumbCam = null;
-function thumbCam() {
-  if (!THUMB_PORTRAIT) return ensurePreview().cam;
-  if (_thumbCam) return _thumbCam;
-  // Retrato: da cintura pra cima. A altura visível a essa distância é ~1,15 m contra os
-  // 1,72 m do personagem — é o recorte que faz camisa, pele e cabelo lerem a 56 px.
-  const c = new THREE.PerspectiveCamera(30, 1, 0.1, 20);
-  c.position.set(0, 1.30, 2.15); c.lookAt(0, 1.24, 0);
-  _thumbCam = c;
-  return c;
-}
-function snapThumb(obj, fallbackUrl) {
-  const p = ensurePreview();
-  if (!p) return fallbackUrl;
-  const prevVis = p.model ? p.model.visible : false;
-  if (p.model) p.model.visible = false;
-  p.scene.add(obj);
-  p.r.render(p.scene, thumbCam());
-  const c = document.createElement('canvas'); c.width = c.height = THUMB_PX;
-  const x = c.getContext('2d');
-  x.fillStyle = '#1c1812';              // = var(--bg-700): a miniatura já nasce composta
-  x.fillRect(0, 0, THUMB_PX, THUMB_PX);
-  x.drawImage(p.r.domElement, 0, 0, THUMB_PX, THUMB_PX);   // backing 640² -> 128²: downscale = antialias de graça
-  p.scene.remove(obj);
-  if (p.model) p.model.visible = prevVis;
-  p.renderDirty = true;
-  return c.toDataURL();
-}
-// Each character shows off a weapon that fits their vibe (not everyone with an AK).
-// CHAR_WEAPON/charWeapon live in characters.js, shared with game.js (initial loadout).
-/* O personagem do lobby segura a arma EQUIPADA pelo jogador, com a pintura dela (pedido do
-   dono, 20/10). Sem skin equipada vale a arma de vibe do personagem (charWeapon). */
-const ORDEM_ARMA_EQUIPADA = ['ak', 'm4', 'scar', 'pistol'];
-function armaDoPreview(charId) {
-  const pack = tretaPack(host.loja.pacote());
-  const skinDe = (weaponId) => pack?.weaponSkins?.[weaponId] || host.loja.pintura(weaponId);
-  const daVibe = charWeapon(charId);
-  // Preferência: a arma do personagem, se ela mesma tiver pintura equipada.
-  const luva = pack?.gloveSkin || host.loja.luva();
-  if (skinDe(daVibe)) return { weaponId: daVibe, weaponSkinId: skinDe(daVibe), gloveSkinId: luva };
-  const comSkin = ORDEM_ARMA_EQUIPADA.find((weaponId) => skinDe(weaponId));
-  return comSkin ? { weaponId: comSkin, weaponSkinId: skinDe(comSkin), gloveSkinId: luva }
-    : { weaponId: daVibe, weaponSkinId: null, gloveSkinId: luva };
-}
-let pvToken = 0;
-/* Enquadramento de QA (skins-gauntlet): mão direita no quadro inteiro e idle congelado.
-   Fica atrás de ?pvcam=maos - sem a flag, nada muda para o jogador. */
-const PV_CAM_MAOS = new URLSearchParams(location.search).get('pvcam') === 'maos';
-function enquadrarMaos(p, m) {
-  let mao = null;
-  m.group.traverse((o) => { if (!mao && o.isBone && /right.?hand|hand.?r\b|rhand|r_hand/i.test(o.name)) mao = o; });
-  if (!mao) return;
-  // mede a pose que o loop() de fato desenha: ctrl (idle+IK) restaura o overlay que mixer.update(0) desfaz
-  if (p.ctrl) p.ctrl.update(0, 0, false, 0); else if (p.mixer) p.mixer.update(0);
-  if (p.mixer) p.mixer.timeScale = 0;
-  m.group.updateMatrixWorld(true);
-  const alvo = new THREE.Vector3().setFromMatrixPosition(mao.matrixWorld);
-  p.cam.position.set(alvo.x + 0.42, alvo.y + 0.12, alvo.z + 0.52);
-  p.cam.lookAt(alvo);
-  p.cam.updateProjectionMatrix();
-  p.travado = true;    // o loop() não devolve o giro automático nem o zoom padrão
-}
-/* EMOTES do lobby: `js/emotes.js` entra por import() DINÂMICO no clique em DANÇAR —
-   boot não paga nada (régua eval:emotes, EM5). Decisões: docs/EMOTES-BR.md. */
-let emotesMod = null, emotesMontados = false;
-async function carregaEmotes() {
-  if (emotesMod) return emotesMod;
-  const m = await import('./emotes.js');
-  setEmoteDriver(m.EMOTE_DRIVER);
-  emotesMod = m;
-  return m;
-}
-function sincronizaBarraEmotes() {
-  const barra = document.getElementById('pv-emotes');
-  if (!barra) return;
-  const temBoneco = !staticPreviews && !pvReducedMotion.matches && !!(pv && pv.ctrl);
-  barra.hidden = !temBoneco;
-  if (!temBoneco) { emotesMontados = false; barra.innerHTML = '<button id="pv-emote-abrir" class="pv-emote-btn pv-emote-abrir" type="button">DANÇAR</button>'; religaAbrirEmotes(); }
-}
-function religaAbrirEmotes() {
-  if (!EMOTES_ENABLED) return;
-  const b = document.getElementById('pv-emote-abrir');
-  if (b) b.onclick = montaBarraEmotes;
-}
-function pvTocaEmote(id, botao) {
-  const ctrl = pv && pv.ctrl;
-  if (!ctrl || pvReducedMotion.matches) return;
-  const barra = document.getElementById('pv-emotes');
-  const ligado = ctrl.emoteAtual() === id;
-  barra?.querySelectorAll('.pv-emote-btn[aria-pressed]')?.forEach((b) => b.setAttribute('aria-pressed', 'false'));
-  if (ligado) { ctrl.pararEmote(); return; }        // clicar de novo no mesmo passo: para
-  ctrl.emote(id);
-  if (botao) botao.setAttribute('aria-pressed', 'true');
-}
-async function montaBarraEmotes() {
-  const barra = document.getElementById('pv-emotes');
-  if (!barra || emotesMontados) return;
-  barra.classList.add('carregando');
-  const m = await carregaEmotes();
-  emotesMontados = true;
-  barra.classList.remove('carregando');
-  barra.innerHTML = '';
-  for (const e of m.EMOTES) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'pv-emote-btn';
-    b.dataset.emote = e.id;
-    b.textContent = e.nome;
-    b.title = e.origem;                // a origem da dança fica à mão de quem joga
-    b.setAttribute('aria-pressed', 'false');
-    b.onclick = () => pvTocaEmote(e.id, b);
-    barra.appendChild(b);
-  }
-  // o primeiro clique em DANÇAR já põe o boneco pra dançar: ninguém clica pra ver lista
-  const primeiro = barra.querySelector('.pv-emote-btn');
-  if (primeiro) pvTocaEmote(primeiro.dataset.emote, primeiro);
-}
-religaAbrirEmotes();
-
-function pvSetChar(def) {
-  def = resolvePreviewCharacter(def);
-  const my = ++pvToken;
-  syncCompactPreview(def);
-  if(!previewHeroVisible()){
-    clearStaticPreview();pvStopVideo();
-    $('char-preview')?.classList.add('hidden');sincronizaBarraEmotes();return;
-  }
-  if (previewUsesStills()) { showStaticPreview(def); sincronizaBarraEmotes(); return; }
-  const p = ensurePreview();
-  if (!p) { showStaticPreview(def); return; }
-  const showCanvas=()=>{
-    p.r.render(p.scene, p.cam);
-    p.renderDirty = false;
-    clearStaticPreview({finishPending:true});pvStopVideo();
-    $('char-preview')?.classList.remove('hidden');$('char-preview-static')?.classList.add('hidden');
-    document.querySelector('.pv-hints')?.classList.remove('hidden');
-    for(const id of ['char-preview-skin','char-preview-weapon']){const label=$(id);if(label)label.hidden=true;}
-  };
-  // Conta, loja e passe respondem depois do boot e pedem o mesmo boneco: remontar fazia ele sumir e voltar.
-  const arma = armaDoPreview(def.id), corpo = JSON.stringify([def.id, def.skinId]), chave = JSON.stringify([corpo, def.eyewearId, arma]);
-  if (p.montado === chave) { showCanvas(); return; }
-  if (p.corpo !== corpo || $('char-preview')?.classList.contains('hidden')) showStaticPreview(def);
-  // Swap to the real rigged GLB (idle) once loaded, if this is still the selection.
-  const showBox = () => {   // procedural fallback (only when there's no GLB at all)
-    if (p.model) p.scene.remove(p.model);
-    p.mixer = null; p.ctrl = null; p.montado = p.corpo = null;
-    p.model = buildCharacter(def).group;
-    p.model.rotation.y = -0.4;
-    p.scene.add(p.model);
-    const { dataset } = $('char-preview');
-    delete dataset.glb;
-    dataset.character = def.id;
-    showCanvas();
-  };
-  // ?nav=1 mantém o preview procedural; web-assets.spec.js cobre o GLB real.
-  if (navOnly) { showBox(); return; }
-  if (GLB_CHARS.has(def.id)) {
-    // O retrato mantém a identidade selecionada enquanto o GLB carrega ou falha.
-    Promise.all([preloadCharacterAssets([def.id], { weapons:[arma.weaponId] }),preloadCosmeticAssets([def.skinId]),preloadEyewearAssets([def.eyewearId]),
-      preloadWeaponSkinCandidate(arma.weaponSkinId)])
-      .then(() => {
-        const pending = arma.gloveSkinId ? getGloveHandle(def.id, def.skinId)?.preload() : null;
-        return pending?.catch((e) => { if (!(e instanceof GloveManifestUnavailable)) throw e; e.warn(); });
-      }).then(() => {
-      if (my !== pvToken || !previewHeroVisible()) return;
-      // preview: porte de EXIBIÇÃO — arma atravessada no peito (estilo vitrine do CS) em
-      // vez do porte funcional que aponta o cano pra câmera e esconde a silhueta da arma
-      // (era o "posturas bizarras" de 05/08). Ângulos por classe em glbchars.js. No jogo,
-      // nada muda.
-      const m = hasModel(def.id, def.skinId) ? buildCharacterModel(def, { weaponId: arma.weaponId, weaponSkinId: arma.weaponSkinId, gloveSkinId: arma.gloveSkinId, preview: true }) : null;
-      if (!m) return;
-      if (p.model) p.scene.remove(p.model);
-      // Evidência do que foi montado na mão (régua LB20): os valores saem do objeto 3D,
-      // não da intenção - canvas não se lê e intenção não prova nada.
-      const cv = $('char-preview');
-      let armaNaMao = null, pinturaNaMao = '', luvaNaMao = '';
-      m.group.traverse((o) => {
-        if (!armaNaMao && (o.name === 'arma-glb' || o.name === 'arma-caixa')) armaNaMao = o;
-        if (!pinturaNaMao && o.userData?.weaponSkin) pinturaNaMao = o.userData.weaponSkin;
-        if (!luvaNaMao && o.userData?.gloveSkin) luvaNaMao = o.userData.gloveSkin;
-      });
-      cv.dataset.glb = '1';
-      cv.dataset.character = def.id;
-      cv.dataset.skin = m.skinId || '';
-      cv.dataset.arma = armaNaMao ? arma.weaponId : '';
-      cv.dataset.armaSkin = pinturaNaMao;
-      cv.dataset.luva = luvaNaMao;
-      m.group.rotation.y = -0.4;
-      const emoteAnterior = p.ctrl?.emoteAtual?.() || null;
-      p.model = m.group; p.mixer = m.mixer; p.ctrl = m.ctrl; p.corpo = corpo;
-      // pintura ou luva que não carregou continua sendo pedida no próximo evento
-      p.montado = pinturaNaMao === (arma.weaponSkinId || '') && luvaNaMao === (arma.gloveSkinId || '') ? chave : null;
-      // trocar de personagem com a dança ligada mantém a dança (o passo é do jogador,
-      // não do boneco) — sem isso o emote morre calado a cada clique na lista
-      if (emoteAnterior && m.ctrl) m.ctrl.emote(emoteAnterior);
-      sincronizaBarraEmotes();
-      p.scene.add(m.group);
-      // ?pvcam=maos (régua): câmera na mão e idle congelado - com o preview animando, duas
-      // capturas do MESMO equipamento já saem diferentes e nenhuma comparação vale.
-      if (PV_CAM_MAOS) enquadrarMaos(p, m);
-      showCanvas();
-    }).catch(() => { if (my === pvToken && previewHeroVisible()) showStaticPreview(def); });
-  } else {
-    showBox();
-  }
-}
-function pvThumb(def) {
-  if (previewUsesStills()) return portraitUrl(def);
-  // Box-only thumbnail (tiny icon) — never triggers a GLB load.
-  // Passa pelo MESMO snapThumb do GLB: antes esta versão ainda destruía o preview
-  // grande (p.model = null) e gravava com outro enquadramento — duas miniaturas com
-  // duas aparências na mesma lista é exatamente o tipo de inconsistência que o dono vê.
-  const box = buildCharacter(def).group; box.rotation.y = 0.55;
-  return snapThumb(box, portraitUrl(def));
-}
 
 /* ---------------- game lifecycle ---------------- */
 const routeChar = HUB_ENABLED ? new URLSearchParams(location.search).get('personagem') : null;
@@ -1892,7 +1271,7 @@ async function _startGame(meuLancamento, team, charId, enemyFaction, online = fa
   });
   host.ranking.reenviar();
   armSwitchHook();
-  game.onOpenSettings = () => { game.setPaused(true); settingsReturn = 'pause-menu'; show('settings-panel'); };
+  game.onOpenSettings = () => { game.setPaused(true); abreAjustes('pause-menu'); };
   // o seletor da pausa mostra sempre a câmera em uso; só fora do cenário ela vira preferência salva
   game.onCamViewChange = (mode) => { $('set-camera').value = mode; if (!cenarioLancamento) { settings.camView = mode; saveSettings(); } };
   if (cenarioLancamento) $('set-camera').value = game.camView;
@@ -2232,11 +1611,16 @@ function syncPlayState() {
 }
 $('btn-jogar').onclick = async () => {
   sfx.uiClick();
+  const espera = pedeEscolha();
+  vigiaEscolha(pedidoDeEscolha);
+  const pedido = await espera;
+  if (!pedido) return;
   await factionArtReady;
-  setTeamStep('side');
+  if (!pedido.conclui()) return;
+  pedido.tela.setTeamStep('side');
   show('team-select');
   window.__gameLaunch?.ready('menu');
-  ensureTeamPreviews();   // thumbnails 3D dos times (async, cacheia no card)
+  pedido.tela.ensureTeamPreviews();   // thumbnails 3D dos times (async, cacheia no card)
 };
 let restoreHubRoute = () => {};
 // Atribuída junto com o hub: o ranking usa a mesma porta que os links de perfil.
@@ -2387,7 +1771,7 @@ if (HUB_ENABLED) {
   $('hub-roster-modal').onclick = (event) => { if (event.target === $('hub-roster-modal')) closeHubRoster(); };
   $('hub-profile').onclick = () => { setHubTab('jogar', false); setHubNet('sp', false); openProfileStep(true); hubNavigate({ secao: 'jogar', partida: 'singleplayer', servidor: null, janela: 'perfil', origem: null }); };
   $('hub-rank-profile').onclick = () => $('hub-profile').click();
-  $('hub-settings').onclick = () => { ui.click(); settingsReturn = 'main-menu'; show('settings-panel'); hubNavigate({ janela: 'configuracoes', origem: null }); };
+  $('hub-settings').onclick = () => { ui.click(); abreAjustes('main-menu'); hubNavigate({ janela: 'configuracoes', origem: null }); };
   const factionGrid = $('hub-factions');
   // Grupos saem do elenco jogável: grupo novo em characters.js aparece aqui sem lista à mão.
   // Políticos não têm brasão próprio e jogam pelos dois lados, então mostram os dois.
@@ -2454,7 +1838,7 @@ if (HUB_ENABLED) {
     $('hub-roster-modal').hidden = true;
     hubMapReturnQuick = false;
     if (modal !== 'configuracoes' && $('settings-panel').classList.contains('hidden') === false
-      && settingsReturn === 'main-menu' && (!game || !['live', 'roundEnd', 'countdown'].includes(game.state))) show('main-menu');
+      && ajustesVoltamAoMenu() && (!game || !['live', 'roundEnd', 'countdown'].includes(game.state))) show('main-menu');
     const map = query.get('map');
     if (map && MAPAS_MENU.includes(map) && map !== currentMap) gotoMap(MAPAS_MENU.indexOf(map), false);
     const char = CHARACTERS.find((c) => c.id === query.get('personagem'));
@@ -2462,7 +1846,7 @@ if (HUB_ENABLED) {
     setHubNet(net, false);
     setHubMpTab(server, false);
     setHubTab(tab, false);
-    if (modal === 'configuracoes') { settingsReturn = 'main-menu'; show('settings-panel'); return; }
+    if (modal === 'configuracoes') { abreAjustes('main-menu'); return; }
     if (tab !== 'jogar') return;
     if (net === 'sp' && modal === 'perfil') setSetupStep('profile');
     else if (net === 'sp' && modal === 'mapas') openHubMap(rota.origem === 'confirmar', false);
@@ -2554,527 +1938,20 @@ async function submitFeedbackFor(prefix) {
   else falha(res?.error === 'rate_limited' ? tr('calma — muitos envios, tenta daqui a pouco') : tr('não deu pra enviar agora, tenta de novo mais tarde'), null);
 }
 $('fb-send').onclick = () => submitFeedbackFor('fb');
-// carrossel de mapas: setas ‹ › trocam o mapa E o fundo 3D do menu + thumbnail real do mapa
-const mapNameEl = $('map-name');
-const mapThumb = $('map-thumb');
-const mapPreviewHost = $('map-preview');
-const mapPreview = mapPreviewHost ? createMapPreview(mapPreviewHost, {
-  id: currentMap, version: VERSION, isActive: () => $('menu-setup').classList.contains('open'),
-}) : null;
-let mapCardPreviews = [];
-if (mapThumb) {
-  mapThumb.decoding = 'async';   // decode fora da thread principal
-  mapThumb.onload = () => { mapThumb.style.opacity = '1'; };
-  mapThumb.onerror = () => { mapThumb.style.opacity = '0'; };   // sem captura ainda → some limpo
-}
-function setMapThumb() {
-  if (!mapThumb) return;
-  mapPreview?.setMap(currentMap);
-  mapThumb.style.opacity = '0';
-  mapThumb.src = mapPreviewPoster(currentMap, VERSION);
-  bindMapPreview(mapThumb.parentElement, currentMap);
-  mapThumb.alt = MAPS[currentMap].name;
-}
-// Badge de modo + pontinhos de posição: o carrossel não dizia onde o jogador estava
-// (quantos mapas existem, qual é este) nem que Havan/Ferro Velho SÃO CTF por natureza.
-// Rótulos dos modos de arma em UM lugar (WPN_MODES lá embaixo é derivado daqui): a
-// ficha do cartaz e o dropdown têm que dizer a mesma coisa com as mesmas palavras.
-const WPN_MODE_LABEL = { all: 'TODAS', pistols: 'SÓ PISTOLAS', knife: 'SÓ FACA', awp: 'SÓ AWP' };
-function matchRounds() {
-  if (ehMapaJavaporcos(currentMap)) return 1;
-  if (!modoObjetivoAtual() && matchMode === 'arena') return 1;
-  // Effective mode owns its own round setting.
-  const modo = modoEfetivoAtual();   // objetivo ativo = rounds (não herda ctfRounds por preferência escondida)
-  const fallback = modo === 'ctf' ? 3 : 5;
-  return sanitizeRounds(modo === 'ctf' ? settings.ctfRounds : settings.rounds) || fallback;
-}
-// Ficha da partida IMPRESSA NO CARTAZ (modo · formato · armas). O dono pediu "maior dimensão
-// pro mapa" com "nome, modo, bots" — então o resumo mora sobre a arte, e não numa coluna
-// de formulário ao lado dela.
-const hubSels = [];
-function syncHubSels() { for (const s of hubSels) s.sync(); }
-function setMapMeta() {
-  sfx.setGameMode(ehMapaJavaporcos(currentMap) ? 'horde' : '');
-  const el = $('map-meta'); if (!el) return;
-  const modo = modoObjetivoAtual() ? resumoObjetivoAtual()
-    : matchMode === 'arena' ? `${tr('VIRA-CASACA')} · ${tr('PARTIDA ÚNICA')}`
-    : frase(matchMode === 'ctf' ? 'ctfMelhorDeN' : 'melhorDeN', matchRounds());
-  el.textContent = ehMapaJavaporcos(currentMap)
-    ? `${modo} · ${equipeJavaporcos(settings).javaporcos.defensores} DEFENSORES (VOCÊ + BOTS) × JAVAPORCOS`
-    : frase('resumoPartida', modo, 1 + settings.allyBots, settings.enemyBots, tr(WPN_MODE_LABEL[settings.wpnMode || 'all'] || 'TODAS'));
-  syncHubSels();
-}
-function setMapMode() {
-  const objetivo = modoObjetivoAtual();
-  const m = $('map-mode');
-  if (m) {
-    m.textContent = objetivo ? rotuloObjetivoAtual() : modeLabel();
-    m.dataset.mode = objetivo || (matchMode === 'arena' ? 'arena' : matchMode);
-    m.disabled = !!objetivo;
-  }
-  const d = $('map-dots');
-  if (d) d.innerHTML = MAPAS_MENU.map((_, i) => `<i class="${i === mapIdx ? 'on' : ''}"></i>`).join('');
-  if (HUB_ENABLED) {
-    $('hub-mode-rounds').setAttribute('aria-pressed', String(!objetivo && matchMode === 'rounds'));
-    $('hub-mode-ctf').setAttribute('aria-pressed', String(!objetivo && matchMode === 'ctf'));
-    $('hub-mode-rounds').disabled = !!objetivo;
-    $('hub-mode-ctf').disabled = !!objetivo;
-    $('hub-mode-rounds').querySelector('small').textContent = objetivo ? rotuloObjetivoAtual() : `MELHOR DE ${settings.rounds || 5}`;
-    $('hub-mode-ctf').querySelector('small').textContent = objetivo ? 'INDISPONÍVEL NESTE MAPA' : `MELHOR DE ${settings.ctfRounds || 3}`;
-    $('hub-rounds-value').textContent = !objetivo && matchMode === 'arena' ? tr('ÚNICA') : String(matchRounds());
-    $('hub-mode-arena').setAttribute('aria-pressed', String(!objetivo && matchMode === 'arena'));
-    $('hub-mode-arena').disabled = !!objetivo;
-    $('hub-rounds').disabled = !!objetivo || matchMode === 'arena';
-  }
-  setMapMeta();
-}
-// O badge percorre os três modos locais. Mapas só definem o padrão inicial; a escolha
-// explícita do jogador continua estável ao trocar de mapa.
-function selectMatchMode(mode, sound = true) {
-  if (modoObjetivoAtual() || !['rounds', 'ctf', 'arena'].includes(mode)) return;
-  matchMode = mode;
-  modoEscolhido = true;
-  setupTitle = mode === 'arena' ? 'VIRA-CASACA' : (mode === 'ctf' ? 'CAPTURE THE FLAG' : 'MATA-MATA');
-  if (sound) ui.click();
-  setMapMode();
-  setSetupStep('match');
-  renderMapScreen();
-}
-{
-  const mm = $('map-mode');
-  if (mm) mm.addEventListener('click', () => {
-    if (modoObjetivoAtual()) return;
-    const modos = ['rounds', 'ctf', 'arena'];
-    selectMatchMode(modos[(modos.indexOf(matchMode) + 1) % modos.length]);
-  });
-}
-if (HUB_ENABLED) {
-  $('hub-mode-rounds').onclick = () => selectMatchMode('rounds');
-  $('hub-mode-ctf').onclick = () => selectMatchMode('ctf');
-  $('hub-mode-arena').onclick = () => selectMatchMode('arena');
-  $('hub-rounds').onclick = () => {
-    /* ciclo pelos ÍMPARES de 1–15 (o "melhor de N" usual); os pares ficam pro select da
-       tela de mapa. Do valor atual, salta pro próximo ímpar MAIOR (valor par vindo do
-       select não volta pro 1 à toa) e fecha a volta em 1. */
-    const atual = matchRounds();
-    const next = [1, 3, 5, 7, 9, 11, 13, 15].find((n) => n > atual) ?? 1;
-    settings[modoEfetivoAtual() === 'ctf' ? 'ctfRounds' : 'rounds'] = next;
-    saveSettings(); ui.click(); setMapMode(); renderMapScreen();
-  };
-}
-let mapIdx = Math.max(0, MAPAS_MENU.indexOf(currentMap));
-function gotoMap(i, updateRoute = true) {
-  mapIdx = (i + MAPAS_MENU.length) % MAPAS_MENU.length;
-  currentMap = resolveMapId(MAPAS_MENU[mapIdx]);
-  settings.map = currentMap; settings.mapPinned = true; saveSettings();   // escolha explícita sai da rotação
-  mapNameEl.textContent = MAPS[currentMap].name;
-  setMapThumb();
-  // Mapas objetivos só substituem o modo efetivo enquanto estão ativos. A escolha explícita
-  // fica preservada para o jogador reencontrá-la ao voltar a um mapa de rounds/CTF.
-  if (!modoObjetivoAtual() && !modoEscolhido) matchMode = MAPS[currentMap].ctfMode ? 'ctf' : 'rounds';
-  setMapMode();
-  void loadMenuBackdrop();
-  renderMapScreen();   // se a tela cheia estiver aberta, ela acompanha o carrossel
-  if (updateRoute) hubNavigate({ map: currentMap });
-}
-function stepMap(dir, ids = MAPAS_MENU) {
-  const pool = ids.length ? ids : MAPAS_MENU;
-  const nextId = pool[(Math.max(0, pool.indexOf(currentMap)) + dir + pool.length) % pool.length];
-  ui.click(); gotoMap(MAPAS_MENU.indexOf(nextId));
-}
-mapNameEl.textContent = MAPS[currentMap].name;
-setMapThumb();
-setMapMode();
-$('map-prev').onclick = () => stepMap(-1);
-$('map-next').onclick = () => stepMap(1);
-[$('map-prev'), $('map-next')].forEach(b => b && (b.onmouseenter = () => ui.hover()));
-
-/* ---------------- map screen (escolha de mapa em tela cheia) ----------------
-   Abre pelo cartaz do mapa no setup. Lê o MESMO estado do carrossel (currentMap/mapIdx) —
-   trocar aqui troca lá, e vice-versa. CONTINUAR segue o fluxo normal (nick → facção). */
-const MAP_DESC = {
-  amazonia: 'Comunidade ribeirinha: palafitas com interiores, janelas de cobertura e travessias sobre o igarapé.',
-  praca_poderes: 'O coração do poder vira arena: rampas do Planalto, espelho d\'água e linhas de tiro longas entre os ministérios.',
-  piscina_treta: 'Salão fechado, eco de tiro e briga de faca no raso. Quem controla a borda controla o round.',
-  loja_h: 'Estacionamento de megastore: corredores de vaga, mezanino de sniper e a estátua te olhando atirar.',
-  ferro_velho: 'Um ferro velho gigantesco onde tudo pode ser arma e toda sombra pode esconder um traira.',
-  quebrada: 'Rua de baile: muros baixos, beco cego e o paredão marcando o compasso do round.',
-  posto_treta: 'Posto de combustível na beira da BR: loja de conveniência, bombas de cobertura e treta no fluorescente.',
-  atacadao_treta: 'Galpão de atacado em guerra: gôndolas apertadas, caixas de cobertura e o estacionamento disputado carrinho por carrinho.',
-  campomorro: 'Campo de várzea cercado pelo morro: oito becos, arquibancada com torcida e galpão do baile.',
-  parque_treta: 'Um parque de diversões em guerra de confete: carrossel no centro, roda-gigante, castelo colorido e três rotas de ataque.',
-  velho_oeste: 'Duelo na cidade empoeirada: saloon, banco, carroças e tumbleweeds cruzando três rotas entre casas de madeira.',
-  distrito_rural: 'Defenda fazendas e depósitos de ração. Entre nos celeiros e procure abrigo nas coberturas.',
-  vila_da_mata: 'Defenda uma vila de casas portuguesas. Explore a praça, os sobrados e as ruelas da encosta.',
-  invasao_javaporcos: 'Dispute a cidade contra bandos que saem da mata por seis frentes. Retome setores, explore o pasto e mantenha seu time vivo. Escolha defesa contra a horda ou três times em disputa.',
-  operacao_flavio: 'Escolte Flávio pelo escritório, corredor de segurança e hangar até o avião antes que o aeroporto seja bloqueado.',
-  penitenciaria: 'Rebelião no pátio: celas abertas, concreto gasto, guaritas e barricadas policiais entre três rotas de confronto.',
-  upa_24h: 'Pronto-socorro lotado: salas de verdade, corredor em cruz e treta no fluorescente — 100% interno.',
-  obras_prefeitura: 'Canteiro de obra eterna: terreno ondulado, buracos de escavação, tapumes e a treta do desvio de verba.',
-};
-/* Catálogo de mapas (categoria/autoria/data): fonte única em mapcat.js — o servidor do
-   multiplayer importa a MESMA tabela para as rotações das salas oficiais. */
-import { MAP_CATS, MAP_AUTOR, MAP_DATA, CAT_DESC, AUTOR_CASA, catsDe, autorDe, oficialDe } from './mapcat.js';
-let mapCategory = 'TODOS';
-let mapAutorFiltro = 'TODOS';
-function autoresDeComunidade() {
-  return [...new Set(MAPAS_MENU.filter((id) => catsDe(id).includes('COMUNIDADE')).map(autorDe))].sort();
-}
-/* Quantas vezes cada mapa foi escolhido, do contador que o /api/pick alimenta desde
-   06/08 (picks_daily). Chega TARDE, por rede, e pode nunca chegar: a tela abre sem ele,
-   e quando chega redesenha. Nada aqui pode depender do número existir. */
-let mapPlays = {};
-const playsDe = (id) => mapPlays[id] || 0;
-void window.__CS_LANG_READY__.then(() => fetchComRetry(apiUrl('/api/map-plays'))
-  .then((r) => (r.ok ? r.json() : null))
-  .then((j) => {
-    if (!j || !j.plays || typeof j.plays !== 'object') return;
-    mapPlays = j.plays;
-    if (!$('map-screen')?.classList.contains('hidden')) renderMapScreen();
-  })
-  .catch(() => { /* sem banco/rede: a tela fica sem a estatística, e é só isso */ }));
-function visibleMapIds() {
-  /* TODOS = o acervo inteiro, ordenado do mais jogado pro menos (empate: ordem do catálogo,
-     que é estável — `sort` sem desempate deixava a lista dançar entre renders).
-     OFICIAIS e COMUNIDADE são recortes por categoria e mantêm a ordem do catálogo. */
-  if (mapCategory === 'TODOS') {
-    return MAPAS_MENU.slice().sort((a, b) => playsDe(b) - playsDe(a) || MAPAS_MENU.indexOf(a) - MAPAS_MENU.indexOf(b));
-  }
-  if (mapCategory === 'OFICIAIS') return MAPAS_MENU.filter((id) => !catsDe(id).includes('COMUNIDADE'));
-  return MAPAS_MENU.filter((id) => catsDe(id).includes(mapCategory));
-}
-function renderMapScreen() {
-  stopMapPreviews();
-  stopMapPreview();
-  const img = $('ms-bg-img'); if (!img) return;
-  /* O mapa em foco manda na aba: se não pertence à aba atual, troca pra aba que o contém.
-     Trocas manuais de aba já re-ancoram o mapa antes, então isto não briga com elas. */
-  if (!visibleMapIds().includes(currentMap)) {
-    mapCategory = catsDe(currentMap).includes('COMUNIDADE') ? 'COMUNIDADE' : 'OFICIAIS';
-  }
-  const continuar = $('ms-continue')?.querySelector('span');
-  if (continuar) continuar.textContent = frase('continuarSetup');
-  img.decoding = 'async';   // decode fora da thread principal — não trava a UI da tela de mapas
-  img.src = mapPreviewPoster(currentMap, VERSION);
-  /* O palco é o MESMO wallpaper do menu principal, não esta preview: a foto do mapa em
-     foco já está no card selecionado, e em tela cheia ela brigava com a grade. O `src`
-     acima continua sendo escrito porque é dele que a sonda de tela lê o mapa em foco. */
-  const palco = document.querySelector('#map-screen .ms-bg');
-  if (palco) { palco.style.setProperty('--wall', HOME_WALL); palco.style.setProperty('--wall-3x2', HOME_WALL_3X2); }
-  $('ms-name').textContent = MAPS[currentMap].name;
-  // separadores da ficha em verde (referência 04): texto continua o mesmo do cartaz
-  $('ms-meta').innerHTML = ($('map-meta').textContent || '').split('·').join('<span class="ms-sep">·</span>');
-  $('ms-desc').textContent = tr(MAP_DESC[currentMap] || '');
-  syncMapOptions();
-  const cats = catsDe(currentMap);
-  const catEl = $('ms-cat');
-  catEl.innerHTML = cats.map((c) => `<span data-cat="${c}">${tr(c)}</span>`).join('<span class="ms-sep">·</span>');
-  const byline = $('ms-byline');
-  /* Crachá EM OBRAS: sem ele o mapa parado fica indistinguível do jogável na oficina. */
-  const parado = MAPAS_PARADOS.has(currentMap);
-  if (byline) byline.innerHTML = `${tr('por')} <strong>${autorDe(currentMap)}</strong> · ${MAP_DATA[currentMap] || ''}` +
-    (oficialDe(currentMap) ? ` <span class="ms-badge-oficial">${tr('OFICIAL')}</span>` : ` <span class="ms-badge-comunidade">${tr('COMUNIDADE')}</span>`) +
-    (parado ? ` <span class="ms-badge-parado">${tr('EM OBRAS')}</span>` : '');
-  const desc = $('ms-cat-desc');
-  if (desc) desc.textContent = CAT_DESC[mapCategory] ? tr(CAT_DESC[mapCategory]) : '';
-  $('ms-count').textContent = `${tr('MAPA')} ${MAPAS_MENU.indexOf(currentMap) + 1} ${tr('DE')} ${MAPAS_MENU.length}`;
-  /* Estatística de partidas: só aparece quando o número EXISTE. Escrever "0 PARTIDAS"
-     num mapa que ninguém mediu é afirmar o que não se sabe — sem o contador, o crachá some. */
-  const plays = $('ms-plays');
-  if (plays) {
-    const n = playsDe(currentMap);
-    plays.hidden = !n;
-    plays.textContent = n ? `${n.toLocaleString('pt-BR')} ${tr(n === 1 ? 'PARTIDA' : 'PARTIDAS')}` : '';
-  }
-  const shown = visibleMapIds();
-  mapCardPreviews.forEach(preview => preview.dispose());
-  mapCardPreviews = [];
-  $('ms-strip').style.setProperty('--map-count', shown.length);
-  $('ms-strip').innerHTML = shown.map((id) =>
-      `<button class="ms-thumb${id === currentMap ? ' on' : ''}" data-id="${id}" aria-pressed="${id === currentMap}" type="button">` +
-      `<span class="ms-thumb-media"><img class="ms-thumb-img" loading="lazy" decoding="async" src="${mapPreviewPoster(id, VERSION)}" alt=""></span>` +
-      `<span class="ms-thumb-copy"><span class="ms-thumb-name">${MAPS[id].name}</span>` +
-      `<span class="ms-thumb-sub"><span class="ms-thumb-cat" data-cat="${catsDe(id)[0]}">${catsDe(id).map((c) => tr(c)).join('·')}</span>` +
-      (playsDe(id) ? `<span class="ms-thumb-plays">${playsDe(id).toLocaleString('pt-BR')}</span>` : '') +
-      `</span></span>` +
-      `${id === currentMap ? '<i class="ms-diamond" aria-hidden="true"></i>' : ''}</button>`).join('');
-  document.querySelectorAll('.ms-tab').forEach((tab) => {
-    const on = tab.dataset.cat === mapCategory;
-    tab.classList.toggle('on', on);
-    tab.setAttribute('aria-selected', on);
-  });
-  // A tira é uma grid que mostra TODOS os mapas de uma vez (sem scroll nem página). Os "dots"
-  // de paginação eram falsos — marcavam páginas que não existem. Removidos.
-  $('ms-dashes').innerHTML = '';
-  $('ms-strip').querySelectorAll('.ms-thumb').forEach(b => {
-    const stopOtherPreview = () => b.dataset.id === 'escadao' ? stopMapPreviews() : stopMapPreview();
-    b.addEventListener('pointerenter', stopOtherPreview);
-    b.addEventListener('focusin', stopOtherPreview);
-    bindMapPreview(b, b.dataset.id);
-    b.onclick = () => { ui.click(); gotoMap(MAPAS_MENU.indexOf(b.dataset.id)); };
-    b.onmouseenter = () => ui.hover();
-    if (VIDEO_MAPS.has(b.dataset.id)) mapCardPreviews.push(createMapPreview(b, {
-      id: b.dataset.id, version: VERSION, media: b.querySelector('.ms-thumb-media'),
-    }));
-  });
-  bindMapPreviews($('ms-strip'));
-  requestAnimationFrame(() => $('ms-strip').querySelector('.ms-thumb.on')?.scrollIntoView({ block: 'nearest', inline: 'center' }));
-}
-mapPreviewHost.title = HUB_ENABLED ? 'Trocar mapa' : tr('Ver mapa em tela cheia');
-mapPreviewHost.onclick = () => {
-  ui.click();
-  if (HUB_ENABLED) openHubMap();
-  else { renderMapScreen(); show('map-screen'); }
-};
-$('ms-back').onclick = () => { ui.back(); show('main-menu'); };
-$('ms-prev').onclick = () => stepMap(-1, visibleMapIds());
-$('ms-next').onclick = () => stepMap(1, visibleMapIds());
-document.querySelectorAll('.ms-tab').forEach((tab) => {
-  tab.onclick = () => {
-    ui.click(); mapCategory = tab.dataset.cat || 'TODOS';
-    const first = visibleMapIds()[0];
-    if (first && !visibleMapIds().includes(currentMap)) gotoMap(MAPAS_MENU.indexOf(first));
-    else renderMapScreen();
-  };
+ligaMapasDoMenu({
+  MAPAS_MENU, HUB_ENABLED, settings, saveSettings, sfx, ui, show, menuSetup, mapPreviewPoster, hubNavigate, openHubMap,
+  setSetupStep, loadMenuBackdrop, homeWall: () => [HOME_WALL, HOME_WALL_3X2],
+  modoObjetivoAtual, rotuloObjetivoAtual, resumoObjetivoAtual, modoEfetivoAtual, modeLabel,
+  app: {
+    get currentMap() { return currentMap; }, set currentMap(v) { currentMap = v; },
+    get matchMode() { return matchMode; }, set matchMode(v) { matchMode = v; },
+    set modoEscolhido(v) { modoEscolhido = v; }, get modoEscolhido() { return modoEscolhido; },
+    set setupTitle(v) { setupTitle = v; },
+  },
 });
-// CONTINUAR = o JOGAR de sempre: ele decide o próximo passo (perfil se falta nick, facção se não)
-$('ms-continue').onclick = () => { show('main-menu'); $('btn-jogar').click(); };
-// ← → trocam de mapa com a tela cheia aberta (ESC fecha — ver o handler de ESC do menu)
-addEventListener('keydown', (e) => {
-  if ($('map-screen').classList.contains('hidden')) return;
-  if (e.key === 'ArrowLeft') { e.preventDefault(); stepMap(-1, visibleMapIds()); }
-  else if (e.key === 'ArrowRight') { e.preventDefault(); stepMap(1, visibleMapIds()); }
-});
-const wpnSel = { value: settings.wpnMode || 'all' };
-// dropdown de modo de armas: renders REAIS de /img/weapons (o dono reprovou os glifos)
-const _wpnImg = (id) => `<img class="dd-ico" src="/img/weapons/${id}.webp" alt="" width="44" height="17" loading="lazy">`;
-const WPN_ICONS = {
-  all: `<span class="dd-ico-all">${_wpnImg('ak')}${_wpnImg('pistol')}</span>`,
-  pistols: _wpnImg('pistol'),
-  knife: _wpnImg('knife'),
-  awp: _wpnImg('awp'),
-};
-const WPN_MODES = Object.entries(WPN_MODE_LABEL).map(([id, label]) => ({ id, label }));
-const wpnDdBtn = $('wpn-dd-btn'), wpnDdList = $('wpn-dd-list'), wpnDdLabel = $('wpn-dd-label');
-function wpnLabel(id) {
-  const m = WPN_MODES.find(m => m.id === id);
-  wpnDdLabel.innerHTML = `<span class="dd-cur">${WPN_ICONS[id]}<span>${tr(m ? m.label : id)}</span></span>`;
-}
-wpnDdList.innerHTML = WPN_MODES.map(m =>
-  `<button class="dd-item" data-id="${m.id}" type="button">${WPN_ICONS[m.id]}<span>${tr(m.label)}</span></button>`).join('');
-wpnLabel(wpnSel.value);
-/* Dropdowns custom (mesma cara do de armas — o <select> nativo abria o menu default do
-   navegador, fora do estilo do resto do setup). Cada botão fecha os IRMÃOS antes de
-   abrir o seu: são três listas soltas na mesma faixa. */
-const FECHAR_DDS = (menosBtn) => {
-  for (const [b, l] of [[wpnDdBtn, wpnDdList], [allyDdBtn, allyDdList], [enemyDdBtn, enemyDdList]]) {
-    if (b !== menosBtn) { l?.classList.add('hidden'); b?.classList.remove('open'); }
-  }
-};
-wpnDdBtn.onclick = e => { e.stopPropagation(); FECHAR_DDS(wpnDdBtn); wpnDdList.classList.toggle('hidden'); wpnDdBtn.classList.toggle('open'); };
-document.addEventListener('click', () => { for (const [b, l] of [[wpnDdBtn, wpnDdList], [allyDdBtn, allyDdList], [enemyDdBtn, enemyDdList]]) { l?.classList.add('hidden'); b?.classList.remove('open'); } });
-wpnDdList.querySelectorAll('.dd-item').forEach(b => b.onclick = () => {
-  settings.wpnMode = b.dataset.id; saveSettings();
-  wpnLabel(settings.wpnMode); setMapMeta(); sfx.uiClick();
-});
-/* FORMATO DA PARTIDA: dois dropdowns no lugar do "N vs N" único — bots do SEU lado
-   (0 = SOLO) e bots INIMIGOS. 1v4, solo vs 8, 5v5… o jogador monta. */
-const allyDdBtn = $('ally-dd-btn'), allyDdList = $('ally-dd-list'), allyDdLabel = $('ally-dd-label');
-const enemyDdBtn = $('enemy-dd-btn'), enemyDdList = $('enemy-dd-list'), enemyDdLabel = $('enemy-dd-label');
-const botsLabel = (n) => (n === 0 ? tr('SOLO') : `${n} BOT${n > 1 ? 'S' : ''}`);
-const ddFormato = (btn, list, labelEl, aplicar) => {
-  if (!(btn && list && labelEl)) return;
-  labelEl.innerHTML = `<span class="dd-cur"><span>${botsLabel(aplicar.get())}</span></span>`;
-  list.innerHTML = aplicar.range.map(n =>
-    `<button class="dd-item" data-n="${n}" type="button"><span>${botsLabel(n)}</span></button>`).join('');
-  btn.onclick = e => { e.stopPropagation(); FECHAR_DDS(btn); list.classList.toggle('hidden'); btn.classList.toggle('open'); };
-  document.addEventListener('click', () => { list.classList.add('hidden'); btn.classList.remove('open'); });
-  list.querySelectorAll('.dd-item').forEach(b => b.onclick = () => {
-    aplicar.set(+b.dataset.n); saveSettings();
-    labelEl.innerHTML = `<span class="dd-cur"><span>${botsLabel(aplicar.get())}</span></span>`;
-    setMapMeta(); syncMapOptions(); sfx.uiClick();
-  });
-};
-ddFormato(allyDdBtn, allyDdList, allyDdLabel, {
-  range: [0, 1, 2, 3, 4, 5, 6, 7],
-  get: () => settings.allyBots, set: (n) => { settings.allyBots = n; },
-});
-ddFormato(enemyDdBtn, enemyDdList, enemyDdLabel, {
-  range: [1, 2, 3, 4, 5, 6, 7, 8],
-  get: () => settings.enemyBots, set: (n) => { settings.enemyBots = n; },
-});
-const msWpnMode = $('ms-wpn-mode'), msAlly = $('ms-ally-bots'), msEnemy = $('ms-enemy-bots'), msRounds = $('ms-rounds');
-/* ROUNDS 1–15 e FORMATO (bots por lado): options nascem AQUI, não no astro — o diff-select
-   já usa o mesmo padrão. O valor salvo manda; se veio de save antigo, o clamp do boot garante. */
-if (msRounds) for (let n = 1; n <= ROUNDS_CUSTOM_MAX; n++) { const o = document.createElement('option'); o.value = String(n); o.textContent = String(n); msRounds.appendChild(o); }
-if (msAlly) for (let n = 0; n <= 7; n++) { const o = document.createElement('option'); o.value = String(n); o.textContent = botsLabel(n); msAlly.appendChild(o); }
-if (msEnemy) for (let n = 1; n <= 8; n++) { const o = document.createElement('option'); o.value = String(n); o.textContent = botsLabel(n); msEnemy.appendChild(o); }
-function syncMapOptions() {
-  const horda = ehMapaJavaporcos(currentMap);
-  sincronizarOpcoesJavaporcos($('ms-match-options'), horda, settings, () => {saveSettings(); setMapMeta();});
-  if (msRounds?.parentElement) msRounds.parentElement.hidden = horda;
-  if (msEnemy?.parentElement) msEnemy.parentElement.hidden = horda;
-  if (msAlly?.parentElement) msAlly.parentElement.hidden = horda;
-  if (msWpnMode) msWpnMode.value = settings.wpnMode || 'all';
-  if (msAlly) msAlly.value = String(settings.allyBots);
-  if (msEnemy) msEnemy.value = String(settings.enemyBots);
-  if (msRounds) msRounds.value = String(matchRounds());
-}
-if (msWpnMode) msWpnMode.onchange = () => {
-  settings.wpnMode = msWpnMode.value; saveSettings(); wpnLabel(settings.wpnMode); setMapMeta(); renderMapScreen(); sfx.uiClick();
-};
-if (msAlly) msAlly.onchange = () => {
-  settings.allyBots = Math.max(0, Math.min(7, msAlly.value | 0)); saveSettings();
-  allyDdLabel.innerHTML = `<span class="dd-cur"><span>${botsLabel(settings.allyBots)}</span></span>`;
-  setMapMeta(); renderMapScreen(); sfx.uiClick();
-};
-if (msEnemy) msEnemy.onchange = () => {
-  settings.enemyBots = Math.max(1, Math.min(8, msEnemy.value | 0)); saveSettings();
-  enemyDdLabel.innerHTML = `<span class="dd-cur"><span>${botsLabel(settings.enemyBots)}</span></span>`;
-  setMapMeta(); renderMapScreen(); sfx.uiClick();
-};
-if (msRounds) msRounds.onchange = () => {
-  if (!modoObjetivoAtual() && matchMode === 'arena') { msRounds.value = '1'; return; }
-  settings[modoEfetivoAtual() === 'ctf' ? 'ctfRounds' : 'rounds'] = sanitizeRounds(msRounds.value) || (modoEfetivoAtual() === 'ctf' ? 3 : 5);
-  saveSettings(); setMapMeta(); setMapMode(); renderMapScreen(); sfx.uiClick();   // setMapMode: o chip de ROUNDS do setup acompanha o select
-};
-const diffSel = $('diff-select');
-syncMapOptions();
-/* Home: cada opção da partida é um select que abre, na cara do card de ROUNDS (dono, 13/10).
-   Delegam aos controles de sempre; régua: tools/eval/home-selects-browser.mjs. */
-function montarHubSels() {
-  const host = $('hub-sels');
-  if (!host) return;
-  const fechar = (menos) => { for (const s of hubSels) if (s !== menos) s.abrir(false); };
-  const montar = (id, rotulo, opcoes, atual, escolher) => {
-    const box = document.createElement('div'); box.className = 'hub-sel'; box.id = `hub-sel-${id}`;
-    const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'hub-sel-btn';
-    btn.setAttribute('aria-haspopup', 'listbox'); btn.setAttribute('aria-expanded', 'false');
-    btn.innerHTML = `<small>${tr(rotulo)}</small><strong></strong>`;
-    const lista = document.createElement('div'); lista.className = 'hub-sel-list'; lista.hidden = true; lista.id = `hub-sel-${id}-lista`; btn.setAttribute('aria-controls', lista.id);
-    lista.setAttribute('role', 'listbox'); lista.setAttribute('aria-label', tr(rotulo));
-    box.append(btn, lista); host.appendChild(box);
-    const sel = {
-      sync() {
-        const horda = ehMapaJavaporcos(currentMap);
-        box.hidden = horda && (id === 'inimigos' || id === 'rounds');
-        btn.disabled = horda && id === 'modo';
-        btn.querySelector('small').textContent = tr(horda && id === 'time' ? 'DEFENSORES' : rotulo);
-        lista.setAttribute('aria-label', tr(horda && id === 'time' ? 'DEFENSORES' : rotulo));
-        if (box.hidden || btn.disabled) sel.abrir(false);
-        const v = atual(), op = opcoes().find((o) => o.v === v);
-        btn.querySelector('strong').textContent = op ? op.t : v;
-      },
-      abrir(on) {
-        lista.hidden = !on; btn.setAttribute('aria-expanded', String(on));
-        if (!on) return;
-        const v = atual();
-        lista.replaceChildren(...opcoes().map((o) => {
-          const b = document.createElement('button'); b.type = 'button'; b.className = 'hub-sel-opt';
-          b.setAttribute('role', 'option'); b.setAttribute('aria-selected', String(o.v === v)); b.dataset.v = o.v;
-          if (o.img) { const im = document.createElement('img'); im.src = o.img; im.alt = ''; im.loading = 'lazy'; b.appendChild(im); }
-          b.append(o.t);
-          b.onclick = (e) => { e.stopPropagation(); sel.abrir(false); if (o.v !== atual()) escolher(o.v); else ui.click(); btn.focus(); };
-          return b;
-        }));
-        /* A lista sai do #menu-setup (que rola e cortava) e mora no body, presa ao botão;
-           no celular vira folha na base da tela. */
-        if (lista.parentElement !== document.body) document.body.appendChild(lista);
-        const r = btn.getBoundingClientRect(), folha = matchMedia('(max-width: 760px)').matches;
-        lista.classList.toggle('folha', folha);
-        lista.style.minWidth = `${r.width}px`;
-        lista.style.bottom = `${Math.round(innerHeight - r.top + 4)}px`;
-        lista.style.left = `${Math.round(Math.max(14, Math.min(r.left, innerWidth - 14 - Math.max(r.width, lista.offsetWidth))))}px`;
-        (lista.querySelector('[aria-selected="true"]') || lista.firstChild)?.focus();
-      },
-    };
-    btn.onclick = (e) => { e.stopPropagation(); fechar(sel); ui.click(); sel.abrir(lista.hidden); };
-    // Foco que sai para outro elemento fecha; relatedTarget nulo é clique, e o clique fora já fecha.
-    const sair = (e) => { const a = e.relatedTarget; if (!lista.hidden && a && !box.contains(a) && !lista.contains(a)) sel.abrir(false); };
-    box.addEventListener('focusout', sair); lista.addEventListener('focusout', sair);
-    lista.onkeydown = box.onkeydown = (e) => {
-      if (e.key === 'Escape' && !lista.hidden) { e.preventDefault(); e.stopPropagation(); sel.abrir(false); btn.focus(); return; }
-      if (lista.hidden || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return;
-      e.preventDefault();
-      const ops = [...lista.children], i = ops.indexOf(document.activeElement);
-      ops[(i + (e.key === 'ArrowDown' ? 1 : -1) + ops.length) % ops.length]?.focus();
-    };
-    hubSels.push(sel);
-  };
-  const faixa = (de, ate, rot) => Array.from({ length: ate - de + 1 }, (_, k) => ({ v: String(de + k), t: rot(de + k) }));
-  montar('mapa', 'MAPA', () => MAPAS_MENU.map((id) => ({ v: id, t: MAPS[id].name, img: mapPreviewPoster(id, VERSION) })),
-    () => currentMap, (v) => { ui.click(); gotoMap(MAPAS_MENU.indexOf(v)); });
-  montar('modo', 'MODO', () => modoObjetivoAtual()
-    ? [{ v: ehMapaJavaporcos(currentMap) ? 'horde' : 'rounds', t: ehMapaJavaporcos(currentMap) ? 'CAÇA AO JAVAPORCO' : tr('ESCOLTA') }]
-    : [{ v: 'rounds', t: tr('MATA-MATA') }, { v: 'ctf', t: tr('CAPTURA') }, { v: 'arena', t: tr('VIRA-CASACA') }],
-    () => ehMapaJavaporcos(currentMap) ? 'horde' : modoEfetivoAtual(),
-    (v) => { if (!modoObjetivoAtual()) $(`hub-mode-${v}`)?.click(); });
-  montar('armas', 'ARMAS', () => WPN_MODES.map((m) => ({ v: m.id, t: tr(m.label) })),
-    () => settings.wpnMode || 'all', (v) => { msWpnMode.value = v; msWpnMode.onchange(); });
-  montar('time', 'SEU TIME', () => ehMapaJavaporcos(currentMap) ? faixa(4,8,n=>`${n} · VOCÊ + BOTS`) : faixa(0, 7, botsLabel),
-    () => String(ehMapaJavaporcos(currentMap) ? equipeJavaporcos(settings).javaporcos.defensores : settings.allyBots), (v) => {
-      if (ehMapaJavaporcos(currentMap)) {
-        settings.javaporcos = {...settings.javaporcos,defensores:Number(v)};
-        saveSettings(); syncMapOptions(); setMapMeta(); ui.click();
-      } else { msAlly.value = v; msAlly.onchange(); }
-    });
-  montar('inimigos', 'INIMIGOS', () => faixa(1, 8, botsLabel), () => String(settings.enemyBots), (v) => { msEnemy.value = v; msEnemy.onchange(); });
-  montar('rounds', 'ROUNDS', () => faixa(1, ROUNDS_CUSTOM_MAX, String), () => String(matchRounds()), (v) => { msRounds.value = v; msRounds.onchange(); });
-  document.addEventListener('click', () => fechar(null));
-  addEventListener('resize', () => fechar(null));
-  menuSetup.addEventListener('scroll', () => fechar(null), { passive: true });
-  syncHubSels();
-}
-if (HUB_ENABLED) montarHubSels();
-/* Treta Pop (public/js/tp/modos.js): lê o estado da partida e troca o mapa pela mesma máquina do menu. */
-if (document.documentElement.dataset.ui === 'v3') window.__tpModos = {
-  mapas: () => MAPAS_MENU.map((id) => ({ id, nome: MAPS[id].name, poster: mapPreviewPoster(id, VERSION), cats: catsDe(id), data: MAP_DATA[id] || '', desc: tr(MAP_DESC[id] || ''), parado: MAPAS_PARADOS.has(id), horda: ehMapaJavaporcos(id) })),
-  estado: () => ({ mapa: currentMap, modo: modoEfetivoAtual(), objetivo: modoObjetivoAtual(), armas: settings.wpnMode || 'all', aliados: settings.allyBots, inimigos: settings.enemyBots, rounds: matchRounds(), dificuldade: settings.difficulty || 'normal', escalados: [...settings.pinnedChars], javaporcos: {...settings.javaporcos} }),
-  opcoesJavaporcos: (host, mudou) => sincronizarOpcoesJavaporcos(host, ehMapaJavaporcos(currentMap), settings, () => { saveSettings(); syncMapOptions(); setMapMeta(); mudou?.(); }),
-  irMapa: (id) => { if (MAPAS_MENU.includes(id)) gotoMap(MAPAS_MENU.indexOf(id)); },
-};
-if (diffSel) {
-  [['easy', 'FÁCIL'], ['normal', 'NORMAL'], ['hard', 'DIFÍCIL'], ['insane', 'INSANO']].forEach(([v, l]) => { const o = document.createElement('option'); o.value = v; o.textContent = l; diffSel.appendChild(o); });
-  diffSel.value = settings.difficulty || 'normal';
-  diffSel.onchange = () => { settings.difficulty = diffSel.value; saveSettings(); sfx.uiClick(); };
-}
 $('btn-howto').onclick = () => { sfx.uiClick(); howtoReturn = 'main-menu'; show('howto-panel'); };
 $('howto-back').onclick = () => { ui.back(); markCurrent(null); const r = howtoReturn; howtoReturn = 'main-menu'; show(r); };
-$('btn-settings').onclick = () => { sfx.uiClick(); settingsReturn = 'main-menu'; show('settings-panel'); };
-const closeSettings = () => {
-  ui.back(); saveSettings();
-  applySettingsLive();
-  if (settingsReturn === 'main-menu') markCurrent(null);
-  show(settingsReturn);
-  if (HUB_ENABLED && settingsReturn === 'main-menu') hubNavigate({ janela: null });
-};
-$('settings-back').onclick = closeSettings;
-$('settings-close').onclick = closeSettings;
-$('settings-apply').onclick = () => { ui.click(); saveSettings(); applySettingsLive(); };
-$('settings-restore').onclick = () => {
-  ui.click();
-  settings.quality = 'med'; marcarQualidadeManual(); settings.sens = 1; settings.sensToque = 1; settings.invertY = false; settings.vol = 0.7; settings.menuMusic = true; settings.speech = true; settings.xhair = '#4fe8e0'; settings.camView = 'first';
-  $('set-quality').value = settings.quality; $('set-sens').value = settings.sens; if ($('set-sens-toque')) $('set-sens-toque').value = settings.sensToque; $('set-vol').value = settings.vol;
-  $('set-speech').checked = true; $('set-invert-y').checked = false; $('set-xhair').value = settings.xhair; $('set-camera').value = 'first';
-  if (game) game.setCamView('first');
-  sfx.speechEnabled = true; sfx.setVolume(settings.vol); applyXhair(); updLabels(); saveSettings(); menuMusica.sincronizaBotao();
-  if (settingsReturn === 'main-menu') menuMusica.toca();
-  applySettingsLive();
-};
-// Abas das configurações: troca o pane visível; os inputs nunca são re-criados,
-// então o wiring de persistência abaixo vale pra todos os panes.
-document.querySelectorAll('.set-tab').forEach(tab => {
-  tab.onclick = () => {
-    sfx.uiClick();
-    $('settings-panel').dataset.activeTab = tab.dataset.tab;
-    document.querySelectorAll('.set-tab').forEach(t => {
-      const on = t === tab;
-      t.classList.toggle('active', on);
-      t.setAttribute('aria-selected', on);
-    });
-  };
-});
-$('team-back').onclick = () => { ui.back(); setEnemyPickMode(false); setTeamStep('side'); show('main-menu'); };
+$('team-back').onclick = () => { ui.back(); setEnemyPickMode(false); void escolhaDoPersonagem().then((m) => m.setTeamStep('side'), () => {}); show('main-menu'); };
 $('char-back').onclick = () => {
   ui.back();
   if (switchMode && game) {
@@ -3085,47 +1962,69 @@ $('char-back').onclick = () => {
   }
   show('team-select');
 };
-// Setas do filmstrip: movem a SELEÇÃO (não só o scroll) e garantem a linha visível.
-const stripStep = (dir) => {
-  const rows = [...document.querySelectorAll('.char-row')];
-  if (!rows.length) return;
-  const i = Math.max(0, rows.findIndex(r => r.classList.contains('sel')));
-  const next = rows[(i + dir + rows.length) % rows.length];
-  next.click();
-  next.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-};
-$('strip-up').onclick = () => { ui.click(); stripStep(-1); };
-$('strip-down').onclick = () => { ui.click(); stripStep(1); };
-// Contador de personagens disponíveis nos dois cards de time.
-for (const f of ['e', 'b']) {
-  const lado = f.toUpperCase();
-  const n = CHARACTERS.filter(c => podeNoLado(c, lado)).length;
-  const card = $('btn-team-' + f);
-  if (!card) continue;
-  const chip = document.createElement('span');
-  chip.className = 'team-count';
-  chip.textContent = `${n} ${tr('PERSONAGENS')}`;
-  if (!n) chip.textContent = tr('INDISPONÍVEL');
-  card.appendChild(chip);
-  /* PRONTIDÃO = TER ELENCO, não `dataset.ready` (atributo que o index.astro da main não
-     escreve): com ele o card nascia desabilitado para sempre — BUG-179 em KNOWN-BUGS. */
-  card.setAttribute('aria-disabled', String(!(n > 0)));
-  card.addEventListener('focus', () => card.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
+/* A escolha de time e personagem só abre por clique: desce no primeiro uso, ou antes, quando a splash sai. */
+let escolhaPronta = null;
+function escolhaDoPersonagem() {
+  return escolhaPronta ||= carregarModuloComRetry(
+    () => import('./escolha-personagem.js'),
+    () => import(`./escolha-personagem.js?retry=${Date.now()}`),
+  ).then((m) => {
+    m.ligaEscolhaDoPersonagem({
+      sfx, sfxReady, ui, show, hideLoading, navOnly, FACTION_NAME, personagemTravado, nivelDoPersonagem, ICONE_CADEADO_PASSE,
+      app: {
+        get currentTeam() { return currentTeam; }, set currentTeam(v) { currentTeam = v; }, set currentFaction(v) { currentFaction = v; },
+        get selChar() { return selChar; }, set selChar(v) { selChar = v; },
+      },
+    });
+    return m;
+  }).catch((erro) => { escolhaPronta = null; throw erro; });
 }
-/* O dossiê lateral antigo saiu com o redesign; ficaram só as chamadas seguras. */
-for (const [id, direction] of [['team-prev', -1], ['team-next', 1]]) {
-  const button = $(id);
-  if (!button) continue;
-  button.onclick = () => {
-    ui.click();
-    const rail = document.querySelector('.team-row');
-    rail?.scrollBy({ top: direction * Math.max(92, rail.clientHeight * .56), behavior: 'smooth' });
+/* O lugar de onde saiu o clique, no que muda sem passar por `show`: esse já encerra o pedido. */
+const fotoDaOrigem = () => [game, mpSessao, menuSetup.classList.contains('open'), menuSetup.dataset.step, $('main-menu').dataset.hubTab, $('main-menu').dataset.hubNet];
+/* Com a pausa aberta o jogo não aplica o snapshot: o fim da partida só está na sessão. */
+const partidaAcabou = () => [game?.state, mpSessao?.net?.snap?.state].includes('matchEnd');
+/* O pedido novo toma o lugar do anterior. Devolve null se a tela não baixou; `conclui` diz se ainda vale abrir. */
+async function pedeEscolha() {
+  avisoDeFalha?.remove();
+  const origem = fotoDaOrigem();
+  const pedido = pedidoDeEscolha = {
+    tela: null,
+    vale: () => pedido === pedidoDeEscolha && !partidaAcabou() && fotoDaOrigem().every((campo, i) => campo === origem[i]),
+    conclui() {
+      if (pedido !== pedidoDeEscolha) return false;
+      const vale = pedido.vale();
+      if (vale) pedidoDeEscolha = null; else encerraPedidoDeEscolha();
+      return vale;
+    },
   };
+  try { pedido.tela = await escolhaDoPersonagem(); } catch (erro) {
+    console.warn('[escolha]', erro);
+    if (pedido.conclui()) { switchMode = false; window.__gameLaunch?.ready('menu'); avisaEscolhaFalhou(); }
+    return null;
+  }
+  return pedido;
 }
-$('btn-team-e').onclick = () => { sfx.uiClick(); pickTeam('E'); };
-$('btn-team-b').onclick = () => { sfx.uiClick(); pickTeam('B'); };
+/* Baixando não é travado: o vigia do menu espera o mesmo prazo da abertura de uma partida. */
+const ESCOLHA_PRAZO_MS = 60000;
+function vigiaEscolha(pedido) {
+  const inicio = Date.now();
+  window.__gameLaunch?.begin('menu', 3000, () => !pedido.vale() || (Date.now() - inicio < ESCOLHA_PRAZO_MS && 'rede-lenta'));
+}
+async function pickTeam(faccao) {
+  const pedido = await pedeEscolha();
+  if (pedido?.conclui()) pedido.tela.pickTeam(faccao);
+}
+/* O aviso fica na tela de origem e tenta de novo por ali: com a pausa aberta o M não responde. */
+function avisaEscolhaFalhou() {
+  const aviso = avisoDeFalha = document.createElement('button');
+  aviso.id = 'escolha-falhou'; aviso.type = 'button'; aviso.className = 'btn';
+  aviso.textContent = tr('A escolha de personagem não carregou. Tentar de novo');
+  aviso.onclick = () => { if (game) { sfx.uiClick(); game.onRequestSwitch(); } else $('btn-jogar').onclick(); };
+  if (game) document.querySelector('#pause-menu .pause-actions').append(aviso); else $('btn-jogar').parentElement.after(aviso);
+  aviso.scrollIntoView({ block: 'nearest' });
+}
 $('btn-resume').onclick = () => { sfx.uiClick(); game?.resume(); };
-$('btn-pause-settings').onclick = () => { sfx.uiClick(); settingsReturn = 'pause-menu'; show('settings-panel'); };
+$('btn-pause-settings').onclick = () => { sfx.uiClick(); abreAjustes('pause-menu'); };
 $('btn-pause-controls').onclick = () => { sfx.uiClick(); howtoReturn = 'pause-menu'; show('howto-panel'); };
 /* ---- AÇÕES QUE DESTROEM A PARTIDA EM ANDAMENTO: DOIS TOQUES ----------------
    "pela quinta vez o jogo reiniciou sozinho, eu estava no meio de uma partida e ele foi
@@ -3170,6 +2069,7 @@ function needsConfirm(btn, run) {
   };
 }
 const resetConfirms = () => { for (const r of confirmables) r(); };
+confirmables.push(() => { if (!game?.paused) encerraPedidoDeEscolha(); });   // toda mudança de pausa passa por aqui: retomar encerra o pedido
 // Mesma chamada da REVANCHE do match-end: recomeça a partida com time/personagem/adversário atuais.
 needsConfirm($('btn-restart'), () => startGame(currentTeam, currentChar, undefined, !!mpSessao));
 needsConfirm($('btn-quit'), () => {
@@ -3247,20 +2147,6 @@ function setEnemyPickMode(on, myFaction) {
   for (const f of ['e', 'b']) {
     const b = $('btn-team-' + f);
     if (b) b.classList.toggle('hidden', !!(on && f.toUpperCase() === myFaction));
-  }
-}
-/* A mesma tela serve escolha do time e, no fluxo antigo, do adversário. */
-function setTeamStep(step, myFaction) {
-  const ts = $('team-select'); if (ts) ts.dataset.step = step;
-  const st = $('team-step'), tt = $('team-title'), hint = $('team-hint');
-  if (step === 'enemy') {
-    if (st) st.textContent = tr('PASSO 4 · O ADVERSÁRIO');
-    if (tt) tt.textContent = tr('QUEM VAI LEVAR O CORO?');
-    if (hint) hint.textContent = frase('escolhaAdversario', tr(FACTION_NAME[myFaction] || 'o seu time'));
-  } else {
-    if (st) st.textContent = tr('PASSO 2 · O SEU TIME');
-    if (tt) tt.textContent = tr('ESCOLHA SEU TIME');
-    if (hint) hint.textContent = tr('Toda partida é Time E contra Time B.');
   }
 }
 
@@ -3354,237 +2240,10 @@ for (const [id, titulo] of [['mf-armas', 'MATA-MATA'], ['mf-mapa', 'MATA-MATA']]
   const b = $(id);
   if (b) b.onclick = () => { ui.click(); openSetup('rounds', titulo, 'sp'); };
 }
-// GLB idle thumbnail (no weapon), rendered off the shared preview renderer.
-function glbThumb(def) {
-  if (previewUsesStills()) return portraitUrl(def);
-  if (!hasModel(def.id)) return null;
-  const m = buildCharacterModel(def, { weapon: false });
-  if (!m) return null;
-  m.group.rotation.y = 0.5;
-  for (let i = 0; i < 42; i++) m.mixer.update(1 / 60); // settle into the idle pose
-  return snapThumb(m.group, portraitUrl(def));
-}
-/* Previews 3D dos dois times: quatro personagens disponíveis por lado, cacheados
-   uma vez por visita. Grupos do catálogo não ganham cards nesta tela. */
-const teamPreviewsDone = new Set();
-const teamPreviewsPending = new Set();
-function ensureTeamPreviews() {
-  for (const [btn, lado] of [['btn-team-e', 'E'], ['btn-team-b', 'B']]) {
-    const box = document.querySelector(`#${btn} .team-chars`);
-    if (!box || !(box.checkVisibility?.() ?? box.getClientRects().length > 0)) continue;
-    if (teamPreviewsDone.has(lado) || teamPreviewsPending.has(lado)) continue;
-    const chars = CHARACTERS.filter(c => podeNoLado(c, lado) && GLB_CHARS.has(c.id) && !personagemTravado(c)).slice(0, 4);
-    if (!chars.length) continue;
-    teamPreviewsPending.add(lado);
-    box.innerHTML = chars.map(() => '<span class="tc-slot"></span>').join('');
-    const slots = [...box.children];
-    const ready = previewUsesStills() ? Promise.resolve() : preloadCharacterAssets(chars.map(c => c.id));
-    ready.then(() => {
-      chars.forEach((c, i) => {
-        const url = glbThumb(c);
-        if (url && slots[i]) slots[i].innerHTML = `<img src="${url}" alt="${c.name}" title="${c.name}">`;
-      });
-      teamPreviewsDone.add(lado);
-    }).catch(() => {}).finally(() => teamPreviewsPending.delete(lado));
-  }
-}
-function pickTeam(faction) {
-  const lado = faction === 'E' || faction === 'B' ? faction : null;
-  /* Time ou grupo sem elenco disponível não abre lista vazia. */
-  if (!CHARACTERS.some(c => lado ? podeNoLado(c, lado) : c.team === faction)) { ui.back(); return; }
-  currentTeam = lado || currentTeam;
-  currentFaction = currentTeam;
-  // estado de seleção persistente nos cards: ao voltar do personagem, a tela diz qual é o SEU lado
-  for (const f of ['e', 'b']) {
-    const b = $('btn-team-' + f);
-    if (b) b.setAttribute('aria-pressed', String(f.toUpperCase() === faction));
-  }
-  const chars = CHARACTERS.filter(c => (lado ? podeNoLado(c, lado) : c.team === faction));
-  hideLoading();
-  const list = $('char-list');
-  list.innerHTML = '';
-  let firstRow = null, firstChar = null;
-  for (const c of chars) {
-    const row = document.createElement('button');
-    row.className = 'char-row';
-    const thumb0 = `/img/chars/avatars/${c.id}.webp?v=${VERSION}`;
-    row.type = 'button'; row.setAttribute('role', 'option'); row.setAttribute('aria-selected', 'false'); row.title = c.name;
-    row.innerHTML = `<img src="${thumb0}" alt="${c.name}" loading="lazy"><span>${c.name}</span>`;
-    if (personagemTravado(c)) {
-      row.classList.add('char-row--travado'); row.setAttribute('aria-disabled', 'true');
-      const trava = document.createElement('b'); trava.className = 'hub-roster-trava';
-      trava.dataset.passeNivel = String(nivelDoPersonagem(c) || '');
-      trava.innerHTML = ICONE_CADEADO_PASSE; trava.append(frase('passeTravado', nivelDoPersonagem(c) || '?'));
-      row.append(trava);
-    }
-    row.onmouseenter = () => {
-      ui.hover();
-      if (navOnly || previewUsesStills() || !GLB_CHARS.has(c.id) || hasModel(c.id) || personagemTravado(c)) return;
-      void preloadCharacterAssets([c.id], { weapons: [] }).catch(() => {});
-    };
-    row.onkeydown = (e) => {
-      const rows = [...list.children];
-      const k = rows.indexOf(row);
-      let n = -1;
-      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') n = (k + 1) % rows.length;
-      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') n = (k - 1 + rows.length) % rows.length;
-      if (n < 0) return;
-      e.preventDefault(); rows[n].focus(); rows[n].click();
-    };
-    row.onclick = () => {
-      if (personagemTravado(c)) { $('char-info-blurb').textContent = frase('passeTravadoAviso', c.name, nivelDoPersonagem(c) || '?'); return; }
-      selectCharacterFromAvatar(c, row, chars);
-    };
-    list.appendChild(row);
-    if (!firstRow && !personagemTravado(c)) { firstRow = row; firstChar = c; }
-  }
-  show('char-select');
-  if (firstRow) selectChar(firstChar, firstRow);
-}
-/* Ficha do personagem (tela de seleção): raridade + atributos derivados da arma inicial
-   (charWeapon) e de um hash estável do id. É FLAVOR de apresentação no estilo CS2/Valorant —
-   NÃO afeta gameplay (vida/velocidade reais são iguais pra todo mundo). */
-const ATTR_BY_WPN = {
-  awp: [2, 2, 5], mosin: [2, 2, 5], deagle: [2, 3, 4], revolver38: [2, 3, 4], pistol: [2, 4, 3],
-  ak: [3, 3, 3], m4: [3, 3, 4], md97: [3, 3, 3], scar: [3, 3, 4],
-  mp5: [2, 4, 3], uzi: [2, 5, 2], p90: [2, 4, 2], shotgun: [4, 3, 1], lmg: [5, 1, 2],
-};
-/* Especialidade: flavor derivado da arma inicial (mesma fonte dos atributos).
-   É o "papel" do personagem na tela de seleção, estilo agente de Valorant. */
-const SPEC_BY_WPN = {
-  awp: ['FRANCO-ATIRADOR', 'Um tiro, uma história. Domina as linhas longas do mapa.'],
-  mosin: ['FRANCO-ATIRADOR', 'Ferrolho de guerra: lento, mas cada bala conta uma lenda.'],
-  deagle: ['DUELISTA', 'Canhão de mão. Recompensa mira fria e pavio curto.'],
-  revolver38: ['DUELISTA', 'Seis tiros de pura confiança. Não precisa de mais.'],
-  pistol: ['CORINGA', 'Leve e rápido: ganha no giro, na economia e na esperteza.'],
-  ak: ['SOLDADO', 'Dano bruto por bala. Controla o recuo, controla a treta.'],
-  m4: ['SOLDADO', 'Precisão consistente em qualquer distância.'],
-  md97: ['SOLDADO', 'O fuzil da pátria: equilibrado em tudo, ruim em nada.'],
-  scar: ['SOLDADO', 'Pesada e estável — tiroteio longo é com ela mesma.'],
-  mp5: ['BATEDOR', 'Mobilidade e cadência: entra, resolve, sai.'],
-  uzi: ['BATEDOR', 'A mais rápida do pedaço: o mapa inteiro é dela.'],
-  p90: ['BATEDOR', '50 balas de pressão constante no corredor.'],
-  shotgun: ['QUEBRA-PORTA', 'De perto não tem conversa. Nem round pro outro lado.'],
-  lmg: ['PAREDE', 'Fogo de supressão: segura o corredor sozinho.'],
-};
-const RARITIES = [['COMUM', 'var(--ink-300)'], ['RARO', 'var(--sys)'], ['ÉPICO', '#b47aff'], ['LENDÁRIO', 'var(--br-faixa)']];
-function renderCharAttrs(c) {
-  let h = 0; for (const ch of c.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  const wpn = charWeapon(c.id);
-  const [vida, velo, prec] = ATTR_BY_WPN[wpn] || [3, 3, 3];
-  const meme = 1 + (h % 5);
-  const r = h % 10, tier = r < 5 ? 0 : r < 8 ? 1 : r < 9 ? 2 : 3;   // 50% comum / 30% raro / 10% épico / 10% lendário
-  const rEl = $('char-rarity');
-  rEl.textContent = tr(RARITIES[tier][0]);
-  rEl.style.color = RARITIES[tier][1];
-  const [specName, specDesc] = SPEC_BY_WPN[wpn] || ['SOLDADO', 'Equilíbrio em tudo.'];
-  $('char-spec-name').textContent = tr(specName);
-  $('char-spec-desc').textContent = tr(specDesc);
-  $('char-attrs').innerHTML = [['VIDA', vida], ['VELOCIDADE', velo], ['PRECISÃO', prec], ['MEME', meme]]
-    .map(([l, v]) => `<div class="attr"><span>${tr(l)}</span><div class="attr-bar"><i style="width:${v * 20}%"></i></div><b>${v}</b></div>`).join('');
-}
-function selectChar(c, row) {
-  selChar = c;
-  // aria-selected além da classe: estado de seleção legível por teclado/leitor de tela
-  document.querySelectorAll('.char-row').forEach(r => { r.classList.remove('sel'); r.setAttribute('aria-selected', 'false'); });
-  row.classList.add('sel'); row.setAttribute('aria-selected', 'true');
-  pvSetChar(c);
-  if (staticPreviews) pvSetVideo(c); else pvStopVideo();
-  // Grupo editorial do personagem; Time E/Time B já foi escolhido na etapa anterior.
-  const tagEl = $('char-faction-tag');
-  const nGrupo = CHARACTERS.filter(x => x.team === c.team).length;
-  if (tagEl) tagEl.innerHTML = `<span class="cft-fac">${tr(FACTION_NAME[c.team] || '')}</span>`
-    + `<span class="cft-sep"> · </span><span class="cft-count">${nGrupo} ${tr('PERSONAGENS')}</span>`;
-  $('char-info-name').textContent = c.name;
-  $('char-info-blurb').textContent = tr(c.blurb);
-  renderCharAttrs(c);
-  sfxReady.then(() => {
-    if (selChar?.id === c.id) sfx.characterVoice(c.id, 'select', { fallbackFaction: c.team, interrupt: true });
-  });
-}
-
-function selectCharacterFromAvatar(c, row, roster) {
-  ui.click();
-  selectChar(c, row);
-  void sfxReady.then(() => {
-    if (selChar?.id === c.id) sfx.characterSelectVoice(c.id, c.team, roster.map((entry) => entry.id));
-  });
-}
-
-/* ---------------- settings wiring ---------------- */
-const sensEl = $('set-sens'), invertEl = $('set-invert-y'), volEl = $('set-vol'), qualEl = $('set-quality');
-/* Sensibilidade do TOQUE: escala própria (o polegar não é o mouse), linha visível só em
-   ponteiro grosso, lida pelo `_touchLook` do game.js. */
-const sensToqueEl = $('set-sens-toque');
-const cameraEl = $('set-camera');
-sensEl.value = settings.sens; volEl.value = settings.vol; qualEl.value = settings.quality;
-if (sensToqueEl) sensToqueEl.value = settings.sensToque;
-cameraEl.value = settings.camView;
-cameraEl.onchange = () => {
-  if (game) game.setCamView(cameraEl.value);
-  else { settings.camView = cameraEl.value; saveSettings(); }
-  ui.click();
-};
-invertEl.checked = settings.invertY === true;
-if (COMPAT_MODE) { qualEl.disabled = true; qualEl.title = 'Modo compatibilidade usa qualidade baixa nesta sessão'; }
-if (cenario) qualEl.disabled = true;
-const updLabels = () => {
-  $('set-sens-val').textContent = Number(settings.sens).toFixed(1);
-  $('set-vol-val').textContent = Math.round(settings.vol * 100) + '%';
-  sensEl.style.setProperty('--set-pct', `${Math.round((Number(settings.sens) - 0.2) / 2.8 * 100)}%`);
-  volEl.style.setProperty('--set-pct', `${Math.round(Number(settings.vol) * 100)}%`);
-  if (sensToqueEl) {
-    $('set-sens-toque-val').textContent = Number(settings.sensToque).toFixed(1);
-    sensToqueEl.style.setProperty('--set-pct', `${Math.round((Number(settings.sensToque) - 0.4) / 2.1 * 100)}%`);
-  }
-};
-sensEl.oninput = () => { settings.sens = +sensEl.value; updLabels(); saveSettings(); };
-if (sensToqueEl) sensToqueEl.oninput = () => { settings.sensToque = +sensToqueEl.value; updLabels(); saveSettings(); };
-invertEl.onchange = () => { settings.invertY = invertEl.checked; saveSettings(); ui.click(); };
-volEl.oninput = () => { settings.vol = +volEl.value; sfx.setVolume(settings.vol); updLabels(); saveSettings(); };
-qualEl.onchange = () => { settings.quality = qualEl.value; try { localStorage.setItem('cs_quality_auto', 'manual'); } catch { /* storage bloqueado */ } saveSettings(); ajustarAnisotropia(menuScene, settings.quality); applySettingsLive(); };
-// Clarão dos tiros (BUG-174): mesma disciplina da qualidade - persiste e aplica AO VIVO,
-// porque quem reclama do clarão está COM A ARMA NA MÃO quando procura o ajuste.
-const fxFlashEl = $('set-fxflash');
-if (fxFlashEl) {
-  fxFlashEl.value = settings.fxFlash || 'normal';
-  if (!fxFlashEl.value) fxFlashEl.value = 'normal';
-  fxFlashEl.onchange = () => { settings.fxFlash = fxFlashEl.value; saveSettings(); applySettingsLive(); ui.click(); };
-}
-// Cor da mira: a mira sai do sistema de cor do HUD (ciano = sistema, âmbar = objetivo,
-// vermelho = crítico) e passa a ser escolha do jogador — puro CSS var, sem custo por frame.
-// PADRÃO = CIANO, não branco. O branco foi medido em 1,28:1 contra a parede clara do
-// praca_poderes (janela de 44×42 px em volta da mira) — invisível. O ciano é o único matiz que
-// nenhum dos 4 cenários ocupa. Mantido em UM lugar só (XHAIR_DEF) pra não divergir do CSS.
-const XHAIR_DEF = '#4fe8e0';
-const xhairEl = $('set-xhair');
-function applyXhair() {
-  document.documentElement.style.setProperty('--xhair', settings.xhair || XHAIR_DEF);
-}
-if (xhairEl) {
-  xhairEl.value = settings.xhair || XHAIR_DEF;
-  if (!xhairEl.value) xhairEl.value = XHAIR_DEF;   // valor salvo fora da lista (ex.: o ciano antigo #39d6e0) → volta pro padrão
-  xhairEl.onchange = () => { settings.xhair = xhairEl.value; applyXhair(); saveSettings(); ui.click(); };
-}
-applyXhair();
-const speechEl = $('set-speech');
-speechEl.checked = settings.speech !== false;
-speechEl.onchange = () => {
-  settings.speech = speechEl.checked;
-  sfx.speechEnabled = settings.speech;
-  saveSettings();
-  if (game?.el?.hudSpeech) game.el.hudSpeech.textContent = settings.speech ? '🔊' : '🔇';
-};
-// Consentimento da coleta persiste separado das preferências visuais.
-const trainEl = $('set-training');
-if (trainEl) {
-  trainEl.checked = trainingEnabled();
-  trainEl.onchange = () => {
-    try { localStorage.setItem(TRAIN_CONSENT_KEY, trainEl.checked ? '1' : '0'); } catch { /* paciência */ }
-    if (game) game._recordEnabled = trainEl.checked && !testMode && !!game._recorder;
-  };
-}
-updLabels();
+ligaAjustes({
+  $, sfx, ui, show, markCurrent, hubNavigate, HUB_ENABLED, COMPAT_MODE, testMode, menuMusica, applySettingsLive,
+  app: { get game() { return game; }, get menuScene() { return menuScene; } },
+});
 
 /* ---------------- logo ---------------- */
 (function drawLogo() {
@@ -3859,15 +2518,17 @@ async function openInspectionScreen(target) {
   /* `?tela=…&map=` é uma SEGUNDA porta para o mapa e precisa da mesma guarda do `?map=`:
      sem ela o mapa parado abria pela tela de inspeção (medido no smoke de 25/09). */
   if (target.map) currentMap = mapaDaSessao({ urlMap: target.map, oficina });
-  mapIdx = Math.max(0, MAPAS_MENU.indexOf(currentMap));
+  apontaMapa(Math.max(0, MAPAS_MENU.indexOf(currentMap)));
 
   if (target.screen === 'menu') { show('main-menu'); return; }
   if (target.screen === 'maps') { renderMapScreen(); show('map-screen'); return; }
   if (target.screen === 'faction') {
     await factionArtReady;
-    setEnemyPickMode(false); setTeamStep('side'); show('team-select'); ensureTeamPreviews(); return;
+    const times = await escolhaDoPersonagem();
+    setEnemyPickMode(false); times.setTeamStep('side'); show('team-select'); times.ensureTeamPreviews(); return;
   }
   if (target.screen === 'character') {
+    const { pickTeam, selectChar } = await escolhaDoPersonagem();
     pickTeam(faction);
     if (target.character) {
       for (let i = 0; i < 180 && $('char-select')?.classList.contains('hidden') !== false; i++) {
@@ -3889,8 +2550,7 @@ async function openInspectionScreen(target) {
     return;
   }
   if (target.screen === 'settings') {
-    settingsReturn = 'main-menu';
-    $('set-quality').value = 'high'; show('settings-panel'); return;
+    $('set-quality').value = 'high'; abreAjustes('main-menu'); return;
   }
   await startGame(currentTeam, character.id, currentEnemyFaction);
   if (target.hp != null && game?.player) { game.player.hp = target.hp; game._updateHud(); }
@@ -3915,7 +2575,7 @@ ligaLobbyOnline({
     get currentTeam() { return currentTeam; }, set currentTeam(v) { currentTeam = v; },
     get currentFaction() { return currentFaction; }, set currentFaction(v) { currentFaction = v; },
     get currentEnemyFaction() { return currentEnemyFaction; }, set currentEnemyFaction(v) { currentEnemyFaction = v; },
-    get mapIdx() { return mapIdx; }, set mapIdx(v) { mapIdx = v; },
+    set mapIdx(v) { apontaMapa(v); },
     get registeredNick() { return registeredNick; }, set registeredNick(v) { registeredNick = v; },
     get game() { return game; },
   },

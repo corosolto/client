@@ -1,7 +1,7 @@
 /* HB1–HB6 — o jogo no navegador, com o host do site e sem host nenhum (docs/adr/0010-host.md).
      HB1 site: `/` e uma rota do hub abrem com o host do site e um único endereço de host.js
      HB2 sem host, com /api/* e terceiros bloqueados, a partida solo abre, joga, termina e mostra o
-         resultado, sem erro de página e sem pedir rota fora de TOLERADAS
+         resultado, sem erro de página e sem pedir nenhuma rota de /api nem de terceiro
      HB3 host-site.js que não baixa: a partida abre do mesmo jeito, sem medição
      HB4 recusa de privacidade: a partida inteira não manda nada por navegador
      HB5 a lista offline do service worker leva os módulos do host
@@ -25,8 +25,6 @@ const GRAVA = arg('grava'), SEMENTE = Number(arg('semente') || 7), QUADRO = Numb
 /* Cada quadro simula no máximo PASSO_TETO passos de 0,05 s (main.js): em máquina lenta o jogo anda menos que a parede. */
 const CORRE_S = 0.5, TETO_CORRE_MS = 20_000;
 
-/* Rotas que módulos `online` ainda importados pelo main.js pedem mesmo sem host. Só encolhe, a cada fatia. */
-const TOLERADAS = new Set(['map-plays', 'social']);
 const ANONIMAS = new Set(['telemetry', 'match', 'funnel', 'perf', 'pick', 'acquisition', 'presence', 'train-frames']);
 const LINHA_HOST = /<script type="module" src="\/js\/host-site\.js[^>]*><\/script>/;
 const LINHA_CONTAGEM = /<script type="module" async src="\/js\/contagem\.js[^>]*><\/script>/;   // contador da página do site, fora do jogo
@@ -145,8 +143,7 @@ const casos = {
     cobra('HB2', await nomeDoHost(m) === 'vazio', 'a página sem a linha do host roda com o host vazio');
     cobra('HB2', fim.correu > CORRE_S && fim.andou > 0.3 && /VITÓRIA|DERROTA|EMPATE/.test(fim.titulo), `partida solo sem host: andou ${fim.andou.toFixed(1)} m em ${fim.correu.toFixed(1)} s e mostrou "${fim.titulo}"`);
     cobra('HB2', m.erros.length === 0, `erros de página: ${m.erros.length} ${m.erros.join(' | ')}`);
-    const fora = m.rotas().filter((r) => !TOLERADAS.has(r));
-    cobra('HB2', fora.length === 0, `rotas pedidas fora da lista: ${fora.join(', ') || 'nenhuma'}; toleradas pedidas: ${m.rotas().filter((r) => TOLERADAS.has(r)).join(', ') || 'nenhuma'}`);
+    cobra('HB2', m.rotas().length === 0, `rotas pedidas sem host: ${m.rotas().join(', ') || 'nenhuma'}`);
     await m.contexto.close();
   },
   async HB3() {

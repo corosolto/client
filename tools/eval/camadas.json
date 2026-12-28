@@ -447,10 +447,12 @@
       ],
       "pagina": true,
       "modulos": [
+        "ajustes.js",
         "amazonia_map_preview.js",
         "cartao-jogador.js",
         "cenario-link.js",
         "escadao_preview.js",
+        "escolha-personagem.js",
         "estatisticas.js",
         "hd-partida.js",
         "javaporcos_equipe.js",
@@ -463,8 +465,11 @@
         "map_preview.js",
         "map_preview_assets.js",
         "map_preview_media.js",
+        "mapas-menu.js",
         "menu-music-selection.js",
         "musica-menu.js",
+        "papeis-de-parede.js",
+        "previa-personagem.js",
         "qa-mobile.js",
         "remote-video.js",
         "sertao_map_preview.js",
@@ -549,11 +554,7 @@
       "online: host-api.js"
     ],
     "main.js": [
-      "online: apibase.js",
       "online: media-rotation.js"
-    ],
-    "maps.js": [
-      "import dinâmico (`./map_invasao_javaporcos.js?retry=${Date.now()}`)"
     ],
     "mode_javaporcos.js": [
       "fora do jogo: three/addons/loaders/GLTFLoader.js",
@@ -581,18 +582,6 @@
       "maps: map_brasilia.js",
       "view: glcontext.js",
       "view: textures.js"
-    ],
-    "tp/ajustes.js": [
-      "online: account-entry.js"
-    ],
-    "tp/lobby.js": [
-      "online: login-prompt.js",
-      "online: passe-anuncio.js",
-      "online: passe.js",
-      "online: tp/passe-festa.js",
-      "online: tp/passe.js",
-      "online: tp/ranking.js",
-      "online: treta-store.js"
     ],
     "tp/passe-modelo.js": [
       "view: characters.js",
