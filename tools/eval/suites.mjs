@@ -61,6 +61,7 @@ eval:mutantes-do-diff
 eval:camadas
 eval:host
 eval:escolha-atrasada
+eval:codigo-da-pagina
 eval:host:browser
 eval:partida-contra:prova
 eval:hud-partida
@@ -81,7 +82,7 @@ eval:weapon-passe eval:dispose eval:bot-olho eval:bot-ceu eval:workflowguards
 `);
 
 const CORE = lista(`
-syntax eval:modgraph eval:camadas eval:host eval:escolha-atrasada eval:error-console arch:check docs:check media:check menuwalls:check anims:check anims:merge:check travessao:check eval:medianet eval:posters eval:mutcega eval:autofix eval:deploygate eval:portaointeiro eval:mutantes-anunciados eval:wfsecret eval:wflocal eval:wftimeout eval:comentario eval:fixture eval:sonda eval:docsautoria eval:contagens-pr eval:check-sem-escrita eval:wfconcurrency eval:wfcheckout eval:portaogatilho eval:sondafilho
+syntax eval:modgraph eval:camadas eval:host eval:escolha-atrasada eval:codigo-da-pagina eval:error-console arch:check docs:check media:check menuwalls:check anims:check anims:merge:check travessao:check eval:medianet eval:posters eval:mutcega eval:autofix eval:deploygate eval:portaointeiro eval:mutantes-anunciados eval:wfsecret eval:wflocal eval:wftimeout eval:comentario eval:fixture eval:sonda eval:docsautoria eval:contagens-pr eval:check-sem-escrita eval:wfconcurrency eval:wfcheckout eval:portaogatilho eval:sondafilho
 eval:workflowguards
 `);
 
