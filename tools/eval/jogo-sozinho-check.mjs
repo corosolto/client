@@ -3,8 +3,10 @@
      JS2 a página liga as folhas de public/css/tp na mesma ordem do site, e as que o site liga à mão
      JS3 nenhum id repete, e todo elemento de #do-site ainda é exigido pelo main.js (a lista só encolhe)
      JS4 a página não carrega nada de fora do pacote nem por caminho da raiz do site
+     JS5 tela com 404, queda de rede ou main.js que não carrega mostram o aviso com "tentar de novo"
    --mutantes roda todos; --mutante=<nome> roda um. */
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { parseHTML } from 'linkedom';
 
 const RAIZ = new URL('../../', import.meta.url);
 const le = (rel) => readFileSync(new URL(rel, RAIZ), 'utf8');
@@ -21,9 +23,40 @@ const MUTANTES = {
   'folha-a-menos': ['JS2', (p) => troca(p, '<link rel="stylesheet" href="css/tp/hud.css">\n', '')],
   'sobra-do-site': ['JS3', (p) => troca(p, '<section id="hub-shop"></section>', '<section id="hub-shop"></section><section id="hub-carteira"></section>')],
   'caminho-da-raiz': ['JS4', (p) => troca(p, 'src="logo.png"', 'src="/logo.png"')],
+  'sem-aviso-na-pagina': ['JS5', (p) => troca(p, 'id="nao-abriu"', 'id="aviso"')],
+  '404-passa': ['JS5', null, (a) => troca(a, '!resposta.ok', 'false')],
+  'rede-calada': ['JS5', null, (a) => troca(a, '.html`);', ".html`).catch(() => ({ ok: true, text: () => '' }));")],
+  'main-calado': ['JS5', null, (a) => troca(a, ".then(() => import('../js/main.js')).catch(avisa)", ".catch(avisa).then(() => import('../js/main.js'))")],
+  'aviso-na-tela-de-erro': ['JS5', null, (a) => troca(a, "getElementById('nao-abriu').hidden = false", "getElementById('launch-error').classList.remove('hidden')")],
 };
 
-function mede(comComentario) {
+/* Roda o abre.js numa página de verdade (linkedom), com a rede e o main.js trocados. */
+async function abre(pagina, abreJs, { tela = '', rede = false, main = true } = {}) {
+  const { document } = parseHTML(pagina);
+  let importou = 0;
+  const fetchFalso = async (caminho) => {
+    if (caminho.endsWith(`/${tela}.html`)) { if (rede) throw new Error('sem rede'); return { ok: false, status: 404, text: async () => 'não achei' }; }
+    return { ok: true, status: 200, text: async () => le(`public/${caminho}`) };
+  };
+  const importa = async () => { importou++; if (!main) throw new Error('main.js não veio'); };
+  const corpo = abreJs.replace("import('../js/main.js')", 'importa()').replace(/^Promise\.all/m, 'return Promise.all');
+  await Function('document', 'fetch', 'importa', corpo)(document, fetchFalso, importa).catch(() => {});
+  const aviso = document.getElementById('nao-abriu');
+  return { importou, sobrou: document.querySelectorAll('template[data-tela]').length, avisou: Boolean(aviso && !aviso.hasAttribute('hidden') && aviso.querySelector('a[href="jogo/index.html"]')) };
+}
+async function medeAbertura(pagina, abreJs, cobra) {
+  const bem = await abre(pagina, abreJs);
+  cobra('JS5', bem.importou === 1 && bem.sobrou === 0 && !bem.avisou, `abertura normal: ${JSON.stringify(bem)}`);
+  for (const [nome, caso] of Object.entries({
+    'tela com 404': { tela: 'hud' }, 'tela sem rede': { tela: 'hud', rede: true },
+    'tela de erro com 404': { tela: 'erro' }, 'tela de erro sem rede': { tela: 'erro', rede: true }, 'main.js que não carrega': { main: false },
+  })) {
+    const r = await abre(pagina, abreJs, caso);
+    cobra('JS5', r.avisou && r.importou === (caso.tela ? 0 : 1), `${nome}: ${JSON.stringify(r)}`);
+  }
+}
+
+async function mede(comComentario, abreJs) {
   const pagina = comComentario.replace(/<!--[\s\S]*?-->/g, '');
   const falhas = [];
   const cobra = (id, ok, msg) => { if (!ok) falhas.push(`${id} ${msg}`); };
@@ -53,22 +86,24 @@ function mede(comComentario) {
     else if (valor.startsWith('/')) cobra('JS4', false, `caminho da raiz do site: ${valor}`);
     else if (valor !== '../') cobra('JS4', existsSync(new URL(`public/${valor}`, RAIZ)), `arquivo que não existe: ${valor}`);
   }
+  await medeAbertura(comComentario, abreJs, cobra);
   return { falhas, telas: pedidas.length, emprestados: emprestados.length };
 }
 
-const original = le('public/jogo/index.html');
+const originais = [le('public/jogo/index.html'), le('public/jogo/abre.js')];
+const comMutante = (mudas) => mede(...originais.map((texto, i) => (mudas[i] ? mudas[i](texto) : texto)));
 const so = (process.argv.find((a) => a.startsWith('--mutante=')) || '').slice(10);
 if (so && !MUTANTES[so]) { console.error(`mutante desconhecido: ${so}`); process.exit(2); }
 if (so) {
-  const { falhas } = mede(MUTANTES[so][1](original));
+  const { falhas } = await comMutante(MUTANTES[so].slice(1));
   console.log(falhas.join('\n') || 'nenhuma falha');
   process.exit(falhas.length ? 1 : 0);
 }
-const r = mede(original);
+const r = await mede(...originais);
 for (const f of r.falhas) console.error(`  FALHA ${f}`);
 let cegos = 0;
-if (process.argv.includes('--mutantes')) for (const [nome, [id, muda]] of Object.entries(MUTANTES)) {
-  const pegou = mede(muda(original)).falhas.some((f) => f.startsWith(id));
+if (process.argv.includes('--mutantes')) for (const [nome, [id, ...mudas]] of Object.entries(MUTANTES)) {
+  const pegou = (await comMutante(mudas)).falhas.some((f) => f.startsWith(id));
   if (!pegou) cegos++;
   console.log(`  ${pegou ? 'ok   ' : 'CEGA '} mutante ${nome} ${pegou ? 'derruba' : 'passa por'} ${id}`);
 }

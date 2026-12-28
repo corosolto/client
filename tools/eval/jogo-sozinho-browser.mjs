@@ -3,8 +3,9 @@
      JB2 cliques de verdade levam do menu à partida; o jogador anda, a rodada acaba e o resultado aparece
      JB3 nenhum erro de página e nenhum arquivo do pacote que falte
      JB4 nada é pedido a outro endereço, fora o que PLATAFORMA declara, com o caminho
+     JB5 sem uma tela, ou sem o main.js, aparece o aviso; "tentar de novo" abre o jogo
    Mutantes: --mutante=sem-hud (JB1) | main-antes-das-telas (JB1) | arquivo-que-falta (JB3) | chama-fora (JB4) |
-             backend-fora-da-lista (JB4)
+             backend-fora-da-lista (JB4) | sem-aviso (JB5)
    Outros: --foto=<pasta>  --medida=<arquivo.json> (tudo que a partida baixou, com tamanho) */
 import { spawnSync } from 'node:child_process';
 import { createServer } from 'node:http';
@@ -15,7 +16,7 @@ import { chromium } from 'playwright';
 
 const arg = (k) => (process.argv.find((a) => a.startsWith(`--${k}=`)) || '').split('=').slice(1).join('=');
 const MUT = arg('mutante'), FOTO = arg('foto');
-if (MUT && !['sem-hud', 'main-antes-das-telas', 'arquivo-que-falta', 'chama-fora', 'backend-fora-da-lista'].includes(MUT)) { console.error(`mutante desconhecido: ${MUT}`); process.exit(2); }
+if (MUT && !['sem-hud', 'main-antes-das-telas', 'arquivo-que-falta', 'chama-fora', 'backend-fora-da-lista', 'sem-aviso'].includes(MUT)) { console.error(`mutante desconhecido: ${MUT}`); process.exit(2); }
 const PUBLICO = fileURLToPath(new URL('../../public/', import.meta.url));
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.glb': 'model/gltf-binary', '.mp4': 'video/mp4', '.webm': 'video/webm', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.m4a': 'audio/mp4', '.ico': 'image/x-icon' };
 
@@ -68,8 +69,25 @@ try {
     if (MUT === 'arquivo-que-falta' && url.pathname === '/jogo/abre.js') { const r = await rota.fetch(); return rota.fulfill({ response: r, body: `fetch('js/nao-existe.js');\n${await r.text()}` }); }
     if (MUT === 'chama-fora' && url.pathname === '/jogo/abre.js') { const r = await rota.fetch(); return rota.fulfill({ response: r, body: `fetch('https://example.com/').catch(() => {});\n${await r.text()}` }); }
     if (MUT === 'backend-fora-da-lista' && url.pathname === '/jogo/abre.js') { const r = await rota.fetch(); return rota.fulfill({ response: r, body: `fetch('https://${BACKEND}/fora-da-lista').catch(() => {});\n${await r.text()}` }); }
+    if (MUT === 'sem-aviso' && url.pathname === '/jogo/abre.js') { const r = await rota.fetch(); return rota.fulfill({ response: r, body: (await r.text()).replace('.catch(avisa)', '') }); }
     return rota.continue();
   });
+  if (!MUT || MUT === 'sem-aviso') for (const [nome, alvo] of [['tela que falta', '/jogo/telas/hud.html'], ['main.js que falta', '/js/main.js']]) {
+    const p = await contexto.newPage();
+    await p.route(`${base}${alvo}`, (rota) => rota.fulfill({ status: 404, body: '' }), { times: 1 });
+    await p.goto(`${base}/jogo/`, { waitUntil: 'domcontentloaded' });
+    const avisou = await p.locator('#nao-abriu').waitFor({ state: 'visible', timeout: 15_000 }).then(() => true, () => false);
+    if (FOTO) { mkdirSync(FOTO, { recursive: true }); await p.screenshot({ path: join(FOTO, `aviso-${alvo.split('/').pop()}.png`) }); }
+    let voltou = false;
+    if (avisou) {
+      await p.locator('#nao-abriu a').click();
+      voltou = await p.waitForFunction(() => window.__CS_MAIN_READY__ === true, null, { timeout: 60_000 }).then(() => true, () => false);
+    }
+    cobra('JB5', avisou && voltou && await p.locator('#nao-abriu').isHidden(), `${nome}: aviso ${avisou}, "tentar de novo" abriu ${voltou}`);
+    await p.close();
+  }
+  if (MUT === 'sem-aviso') throw new Error('mutante só mede o aviso');
+  faltam.clear();
   const pagina = await contexto.newPage();
   pagina.on('pageerror', (e) => erros.push(e.message.split('\n')[0]));
   const foto = async (nome) => { if (FOTO) { mkdirSync(FOTO, { recursive: true }); await pagina.screenshot({ path: join(FOTO, `${nome}.png`) }); } };

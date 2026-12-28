@@ -64,6 +64,14 @@
 <template data-tela="fim"></template>
 <template data-tela="palco"></template>
 
+<!-- Estilo aqui dentro de propósito: aparece mesmo se as folhas de estilo não baixarem. -->
+<div id="nao-abriu" role="alert" hidden style="position:fixed;inset:0;z-index:2147483647;padding:30vh 24px 0;background:#141216;color:#f3efe6;text-align:center;font:600 18px/1.5 system-ui,sans-serif">
+  <p style="margin:0 0 8px;font-size:28px">O JOGO NÃO ABRIU</p>
+  <p style="margin:0 0 4px">Uma parte dele não baixou. Confira a internet e tente de novo.</p>
+  <p lang="en" style="margin:0 0 24px;opacity:.7">Part of the game did not load. Check your connection and try again.</p>
+  <a href="jogo/index.html" style="display:inline-block;padding:14px 28px;background:#b5d92c;color:#141216;text-decoration:none">TENTAR DE NOVO · TRY AGAIN</a>
+</div>
+
 <!-- O main.js ainda exige estes elementos, que são do site. A lista só encolhe: npm run eval:jogo-sozinho. -->
 <div id="do-site" hidden>
   <nav id="cs-menu"><div id="cs-modos"></div></nav>
@@ -84,6 +92,6 @@
   <div id="feedback-panel" class="screen hidden"><button id="fb-send"></button><button id="fb-back"></button></div>
   <div id="support-panel" class="screen hidden"><button id="support-br"></button><button id="support-intl"></button><p id="support-region-note"></p><a id="support-link"></a><button id="support-back"></button></div>
 </div>
-<script type="module" src="jogo/abre.js"></script>
+<script type="module" src="jogo/abre.js" onerror="document.getElementById('nao-abriu').hidden=false"></script>
 </body>
 </html>
