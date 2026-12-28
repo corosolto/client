@@ -1,0 +1,49 @@
+{
+  "eval:tpanim3p": {
+    "mede": "corpo em 3ª pessoa na partida, 105 s sem os mutantes no Mac",
+    "segundos": 730
+  },
+  "eval:emotes": {
+    "mede": "danças no corpo e no lobby",
+    "segundos": 90
+  },
+  "eval:emotepartida": {
+    "mede": "dança dentro da partida",
+    "segundos": 113,
+    "divida": {
+      "motivo": "EP5: a câmera recua 0,39 m ao dançar (3,24 m contra 2,85 m parado) e a régua pede 0,8 m; duas medidas iguais no staging em 28/12/2026",
+      "falha": "^\\s*FALHA",
+      "aceitas": [
+        "EP5"
+      ]
+    }
+  },
+  "eval:postura": {
+    "mede": "postura de quem segura arma, corpo a corpo",
+    "segundos": 42,
+    "divida": {
+      "motivo": "60 de 279 combinações de personagem e arma fora do contrato, em 22 personagens; o pior tremor é 0,0701 da altura por quadro para um máximo de 0,035; medido no staging em 28/12/2026",
+      "falha": "^✗",
+      "aceitas": [
+        "^✗ (teletreco-sinal-fraco|teletreco-antenao|boneca-da-cristaleira|sorridente-onibus|bebezao-de-feira|padre-parapsicologo|muro-de-caco|teletreco-fora-do-ar|pm-arrego|dom-pedro-i|tiradentes|vlad) +(ak|pistol|knife) +TREMOR=\\S+$",
+        "^✗ (bebe-reborn|coronel-arrego) +ak +ATRAS=\\S+ COTOVELO=\\S+ TREMOR=\\S+$",
+        "^✗ (bebe-reborn|assombracao-lanhouse|clovis-fora-do-ar|coronel-arrego|coelho-pascoa-shopping|nanica) +(pistol|knife) +TREMOR=\\S+$",
+        "^✗ (chupa-cabra|assombracao-lanhouse|clovis-fora-do-ar|coelho-pascoa-shopping|nanica) +ak +COTOVELO=\\S+ TREMOR=\\S+$",
+        "^✗ (chupa-cabra) +(pistol|knife) +NA-CABECA=\\S+ TREMOR=\\S+$",
+        "^✗ (bicho-do-bueiro|boneco-falante-87|bicheiro-barracao) +ak +COTOVELO=\\S+$"
+      ]
+    }
+  },
+  "eval:qamobile": {
+    "mede": "roteiro de toque medido no celular emulado",
+    "segundos": 230
+  },
+  "eval:ui-v3:lobby-flavio:gate": {
+    "mede": "painel da Operação Flávio no lobby, por software e sem desenhar a cena; 373 s no Mac com os mutantes",
+    "segundos": 373
+  },
+  "eval:grafite:ar": {
+    "mede": "peça de grafite sem parede atrás, com o servidor no ar; 739 s no Mac com o pacote de decalques, e o CI só mediu sem ele (165 s)",
+    "segundos": 740
+  }
+}

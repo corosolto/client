@@ -21,9 +21,12 @@ permissions:
 # 23:21:31). Em PR `github.ref` já era único (refs/pull/N/merge), então o efeito
 # desejado — run novo do MESMO PR cancela o velho — continua igual. Mesmo padrão
 # que o autofix.yml já usa. No lote da fila de merge a chave é o ref dele, único por lote.
+# O PR do staging para a main é a bateria completa do staging: merge novo ESPERA a que está
+# rodando e o GitHub guarda só o último da fila, então merges seguidos viram uma bateria só.
+# Medido em 30 dias: 106 das 164 baterias desse PR morreram canceladas pelo merge seguinte.
 concurrency:
   group: pr-fast-${{ github.event.pull_request.number || github.event.merge_group.head_ref || github.sha }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.base_ref != 'main' }}
 
 # Conexão muda com o GitHub: o git desiste em 60 s e o checkout tenta de novo, em vez de prender o job.
 env:
@@ -42,6 +45,14 @@ jobs:
   setup:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: read
+    # Vazio = nada fora do diff: todos os lotes e passos rodam.
+    outputs:
+      lotes_fora: ${{ steps.lotes.outputs.lotes_fora }}
+      passos_fora: ${{ steps.lotes.outputs.passos_fora }}
+      sem_dono: ${{ steps.lotes.outputs.sem_dono }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -81,6 +92,23 @@ jobs:
           git fetch --quiet --no-tags --depth=2 origin "$GITHUB_SHA" \
             && node tools/eval/mutantes-do-diff.mjs --base=HEAD^1 --saida="$lista" \
             || { rm -f "$lista"; echo '::warning::sem a lista de mutantes do diff: todos rodam'; }
+      # Cada PR para o staging roda só o que ele pode quebrar (tools/eval/lotes-do-diff.mjs). Etiqueta
+      # `ci-completo`, erro e arquivo desconhecido rodam tudo. A etiqueta é lida na hora: pôr e rodar de novo basta.
+      - name: Quais lotes este PR pode quebrar
+        id: lotes
+        if: github.event_name == 'pull_request' && github.base_ref == 'staging'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -o pipefail
+          lista="$RUNNER_TEMP/pr-fast-dist/lotes.json"; chaves="$RUNNER_TEMP/lotes.chaves"
+          etiquetas=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/labels" --jq '.[].name') \
+            && { ! grep -qx ci-completo <<< "$etiquetas" || { echo 'etiqueta ci-completo'; false; }; } \
+            && git fetch --quiet --no-tags --depth=2 origin "$GITHUB_SHA" \
+            && node tools/eval/lotes-do-diff.mjs --base=HEAD^1 --saida="$lista" --gha="$chaves" | tee -a "$GITHUB_STEP_SUMMARY" \
+            && cat "$chaves" >> "$GITHUB_OUTPUT" \
+            || { rm -f "$lista"; echo '::notice::sem a seleção de lotes: rodam todos'; }
       - name: Publica o dist compartilhado
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -106,7 +134,7 @@ jobs:
   reguas-e-site-a:
     runs-on: ubuntu-latest
     needs: setup
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && !contains(needs.setup.outputs.lotes_fora, '[reguas-e-site-a]') }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -238,13 +266,13 @@ jobs:
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: npm run eval:mapcontrato
       - name: Navegação do Ferro Velho no mapa real (com mutantes)
-        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' && !contains(needs.setup.outputs.passos_fora, '[Navegação do Ferro Velho no mapa real (com mutantes)]') }}
         run: npm run eval:navmesh
 
   reguas-e-site-b:
     runs-on: ubuntu-latest
     needs: setup
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && !contains(needs.setup.outputs.lotes_fora, '[reguas-e-site-b]') }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -314,7 +342,7 @@ jobs:
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: npm run eval:portalembed
       - name: ART-002 strafe do piloto fixado, direção e mutantes
-        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' && !contains(needs.setup.outputs.passos_fora, '[ART-002 strafe do piloto fixado, direção e mutantes]') }}
         run: npm run eval:art-002
       # Pendurar a régua só no `check:fast` a faria rodar na máquina de quem lembra
       # de rodar, e NÃO no portão: este job lista cada `npm run eval:*` explicitamente.
@@ -330,7 +358,7 @@ jobs:
           node tools/eval/spawn-facing-proof.mjs --autoteste
           node tools/eval/spawn-facing-proof.mjs
       - name: Backpedal preserva autoridade e lateral com mutantes
-        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' && !contains(needs.setup.outputs.passos_fora, '[Backpedal preserva autoridade e lateral com mutantes]') }}
         run: |
           node tools/eval/tp-local-backpedal-proof.mjs --autoteste
           node tools/eval/tp-local-backpedal-proof.mjs
@@ -355,7 +383,7 @@ jobs:
         run: node tools/eval/runner.mjs eval:passe
       # ── invariantes-fonte ─────────────────────────────────────────────────────
       - name: Seletores e invariantes de fonte
-        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' && !contains(needs.setup.outputs.passos_fora, '[Seletores e invariantes de fonte]') }}
         env:
           INVARIANTES_FAMILIA: fonte
           INVARIANTES_SAIDAS: ${{ runner.temp }}/invariantes-fonte
@@ -373,7 +401,7 @@ jobs:
   mapas-e-site:
     runs-on: ubuntu-latest
     needs: setup
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && !contains(needs.setup.outputs.lotes_fora, '[mapas-e-site]') }}
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -429,7 +457,7 @@ jobs:
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: node tools/eval/runner.mjs eval:pesos-braco-perna
       - name: Orçamento de shader WebGL1
-        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' && !contains(needs.setup.outputs.passos_fora, '[Orçamento de shader WebGL1]') }}
         run: npm run eval:shaderbudget
       - name: Sitemap pagina além do max-rows do PostgREST
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
@@ -564,7 +592,7 @@ jobs:
         run: node tools/eval/site-smoke.mjs
       # ── invariantes-mapas-nucleo ──────────────────────────────────────────────
       - name: Invariantes de mapas (mapas-nucleo)
-        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' && !contains(needs.setup.outputs.passos_fora, '[Invariantes de mapas (mapas-nucleo)]') }}
         env:
           INVARIANTES_FAMILIA: mapas-nucleo
           INVARIANTES_SAIDAS: ${{ runner.temp }}/invariantes-mapas-nucleo
@@ -580,7 +608,7 @@ jobs:
           if-no-files-found: warn
       # ── invariantes-mapas-amazonia ────────────────────────────────────────────
       - name: Invariantes de mapas (mapas-amazonia)
-        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' && !contains(needs.setup.outputs.passos_fora, '[Invariantes de mapas (mapas-amazonia)]') }}
         env:
           INVARIANTES_FAMILIA: mapas-amazonia
           INVARIANTES_SAIDAS: ${{ runner.temp }}/invariantes-mapas-amazonia
@@ -609,7 +637,7 @@ jobs:
   invariantes-mapas:
     runs-on: ubuntu-latest
     needs: setup
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && !contains(needs.setup.outputs.lotes_fora, '[invariantes-mapas]') }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -621,7 +649,7 @@ jobs:
         uses: ./.github/actions/setup-ci-environment
       # ── invariantes-mapas-invasao ─────────────────────────────────────────────
       - name: Invariantes de mapas (mapas-invasao)
-        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' && !contains(needs.setup.outputs.passos_fora, '[Invariantes de mapas (mapas-invasao)]') }}
         env:
           INVARIANTES_FAMILIA: mapas-invasao
           INVARIANTES_SAIDAS: ${{ runner.temp }}/invariantes-mapas-invasao
@@ -637,7 +665,7 @@ jobs:
           if-no-files-found: warn
       # ── invariantes-mapas-rural ───────────────────────────────────────────────
       - name: Invariantes de mapas (mapas-rural)
-        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' && !contains(needs.setup.outputs.passos_fora, '[Invariantes de mapas (mapas-rural)]') }}
         env:
           INVARIANTES_FAMILIA: mapas-rural
           INVARIANTES_SAIDAS: ${{ runner.temp }}/invariantes-mapas-rural
@@ -653,7 +681,7 @@ jobs:
           if-no-files-found: warn
       # ── invariantes-mapas-comunidades ─────────────────────────────────────────
       - name: Invariantes de mapas (mapas-comunidades)
-        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' && !contains(needs.setup.outputs.passos_fora, '[Invariantes de mapas (mapas-comunidades)]') }}
         env:
           INVARIANTES_FAMILIA: mapas-comunidades
           INVARIANTES_SAIDAS: ${{ runner.temp }}/invariantes-mapas-comunidades
@@ -669,7 +697,7 @@ jobs:
           if-no-files-found: warn
       # ── invariantes-mapas-vila ────────────────────────────────────────────────
       - name: Invariantes de mapas (mapas-vila)
-        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' && !contains(needs.setup.outputs.passos_fora, '[Invariantes de mapas (mapas-vila)]') }}
         env:
           INVARIANTES_FAMILIA: mapas-vila
           INVARIANTES_SAIDAS: ${{ runner.temp }}/invariantes-mapas-vila
@@ -685,7 +713,7 @@ jobs:
           if-no-files-found: warn
       # ── invariantes-bots-diagnostico ──────────────────────────────────────────
       - name: Invariantes de bots (bots-diagnostico)
-        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' && !contains(needs.setup.outputs.passos_fora, '[Invariantes de bots (bots-diagnostico)]') }}
         env:
           INVARIANTES_FAMILIA: bots-diagnostico
           INVARIANTES_SAIDAS: ${{ runner.temp }}/invariantes-bots-diagnostico
@@ -712,7 +740,7 @@ jobs:
   equipamento-tp-corpo:
     runs-on: ubuntu-latest
     needs: setup
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && !contains(needs.setup.outputs.lotes_fora, '[equipamento-tp-corpo]') }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -735,14 +763,14 @@ jobs:
           if-no-files-found: warn
       # ── invariantes-bots-base ─────────────────────────────────────────────────
       - name: Invariantes de bots (bots-base)
-        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' && !contains(needs.setup.outputs.passos_fora, '[Invariantes de bots (bots-base)]') }}
         env:
           INVARIANTES_FAMILIA: bots-base
           INVARIANTES_SAIDAS: ${{ runner.temp }}/invariantes-bots-base
         run: node tools/eval/invariants.mjs
       # Publica o botsim sem argumento já consumido por BOT1-3 (60 all), sem repetição.
       - name: Navegação dos bots (60 s × 5 mapas, sementes fixas)
-        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' && !contains(needs.setup.outputs.passos_fora, '[Invariantes de bots (bots-base)]') }}
         env:
           SAIDA: ${{ runner.temp }}/invariantes-bots-base/botsim.mjs
         run: |
@@ -756,10 +784,10 @@ jobs:
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: node tools/eval/runner.mjs eval:game-puro
       - name: A comparação de partidas enxerga a mudança (com mutantes)
-        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' && !contains(needs.setup.outputs.passos_fora, '[A comparação de partidas enxerga a mudança (com mutantes)]') }}
         run: npm run eval:partida-contra:prova
       - name: O Game avisa tudo o que a regra decidiu (com mutantes)
-        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' && !contains(needs.setup.outputs.passos_fora, '[O Game avisa tudo o que a regra decidiu (com mutantes)]') }}
         run: npm run eval:eventos-partida
       # O checkout do PR é o commit de merge: o primeiro pai é a base exata.
       - name: Branch refactor/ joga a mesma partida que a base
@@ -780,7 +808,7 @@ jobs:
           if-no-files-found: warn
       # ── invariantes-bots-mount ────────────────────────────────────────────────
       - name: Invariantes de bots (bots-mount)
-        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' && !contains(needs.setup.outputs.passos_fora, '[Invariantes de bots (bots-mount)]') }}
         env:
           INVARIANTES_FAMILIA: bots-mount
           INVARIANTES_SAIDAS: ${{ runner.temp }}/invariantes-bots-mount
@@ -807,7 +835,7 @@ jobs:
   equipamento-tp-origem:
     runs-on: ubuntu-latest
     needs: setup
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && !contains(needs.setup.outputs.lotes_fora, '[equipamento-tp-origem]') }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -830,7 +858,7 @@ jobs:
           if-no-files-found: warn
       # ── invariantes-bots-duelo ────────────────────────────────────────────────
       - name: Invariantes de bots (bots-duelo)
-        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' && !contains(needs.setup.outputs.passos_fora, '[Invariantes de bots (bots-duelo)]') }}
         env:
           INVARIANTES_FAMILIA: bots-duelo
           INVARIANTES_SAIDAS: ${{ runner.temp }}/invariantes-bots-duelo
@@ -857,7 +885,7 @@ jobs:
   economia-ak-hud:
     runs-on: ubuntu-latest
     needs: setup
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && !contains(needs.setup.outputs.lotes_fora, '[economia-ak-hud]') }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -872,13 +900,13 @@ jobs:
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: npm run eval:economia
       - name: TRETA$ da partida dentro do Game real (compra, morte, rodada)
-        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' && !contains(needs.setup.outputs.passos_fora, '[TRETA$ da partida dentro do Game real (compra, morte, rodada)]') }}
         run: npm run eval:economia-jogo
       - name: Flash, fluidez e ADS da AK pública
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: node tools/eval/runner.mjs eval:flashbang mut:flashbang eval:movimento-fluidez eval:ads1p-public eval:posto-board-support eval:preview-grip-phase eval:armadura eval:ads1p-runtime-public --json-out=tools/eval/out/economia-ak-hud.json
       - name: Câmera, atalhos e HUD com mutantes
-        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' && !contains(needs.setup.outputs.passos_fora, '[Câmera, atalhos e HUD com mutantes]') }}
         run: |
           npm run eval:cameraoclusao
           node tools/eval/camera-oclusao-mutate.mjs
@@ -894,17 +922,17 @@ jobs:
       # ── invariantes-vm ────────────────────────────────────────────────────────
       # O auditor de VM escreve o JSON consumido pelas invariantes; a ordem é contrato.
       - name: Enquadramento do viewmodel por arma (26 armas, GLB real)
-        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' && !contains(needs.setup.outputs.passos_fora, '[Invariantes do viewmodel]') }}
         run: node tools/eval/vm-mint-audit.mjs
       - name: Invariantes do viewmodel
-        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' && !contains(needs.setup.outputs.passos_fora, '[Invariantes do viewmodel]') }}
         env:
           INVARIANTES_FAMILIA: vm
           INVARIANTES_SAIDAS: ${{ runner.temp }}/invariantes-vm
         run: node tools/eval/invariants.mjs
       # Publica a MESMA execução consumida por VM7/VM8; não roda o coice de novo.
       - name: Coice do viewmodel (near plane + pitch em rajada)
-        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' && !contains(needs.setup.outputs.passos_fora, '[Invariantes do viewmodel]') }}
         env:
           SAIDA: ${{ runner.temp }}/invariantes-vm/vm-kick-sim.mjs_--json
         run: |
@@ -918,7 +946,7 @@ jobs:
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: npm run eval:vm-launch
       - name: Arma visível no mobile e desktop, inclusive sem assets
-        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' && !contains(needs.setup.outputs.passos_fora, '[Invariantes do viewmodel]') }}
         env:
           SAIDA: ${{ runner.temp }}/invariantes-vm/vm-presence-check.mjs_--mutantes
         run: |
@@ -939,7 +967,7 @@ jobs:
           if-no-files-found: warn
       # ── invariantes-mapas-oeste ───────────────────────────────────────────────
       - name: Invariantes de mapas (mapas-oeste)
-        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' && !contains(needs.setup.outputs.passos_fora, '[Invariantes de mapas (mapas-oeste)]') }}
         env:
           INVARIANTES_FAMILIA: mapas-oeste
           INVARIANTES_SAIDAS: ${{ runner.temp }}/invariantes-mapas-oeste
@@ -957,7 +985,7 @@ jobs:
   operacao-flavio:
     runs-on: ubuntu-latest
     needs: setup
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && !contains(needs.setup.outputs.lotes_fora, '[operacao-flavio]') }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -1004,7 +1032,7 @@ jobs:
   operacao-flavio-e-mantle:
     runs-on: ubuntu-latest
     needs: setup
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && !contains(needs.setup.outputs.lotes_fora, '[operacao-flavio-e-mantle]') }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -1065,7 +1093,7 @@ jobs:
   contratos-visuais-mapas:
     runs-on: ubuntu-latest
     needs: setup
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && !contains(needs.setup.outputs.lotes_fora, '[contratos-visuais-mapas]') }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -1115,7 +1143,7 @@ jobs:
   contratos-visuais-personagens-a:
     runs-on: ubuntu-latest
     needs: setup
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && !contains(needs.setup.outputs.lotes_fora, '[contratos-visuais-personagens-a]') }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -1151,7 +1179,7 @@ jobs:
   contratos-visuais-personagens-b:
     runs-on: ubuntu-latest
     needs: setup
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && !contains(needs.setup.outputs.lotes_fora, '[contratos-visuais-personagens-b]') }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -1195,7 +1223,7 @@ jobs:
           RELOADCLIPS_COBERTURA: completa
         run: node tools/eval/runner.mjs eval:reloadclips
       - name: Invariantes de personagens, materiais e pickups
-        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' && !contains(needs.setup.outputs.passos_fora, '[Invariantes de personagens, materiais e pickups]') }}
         env:
           INVARIANTES_FAMILIA: chars-mat
           INVARIANTES_SAIDAS: ${{ runner.temp }}/invariantes-chars-mat
@@ -1211,7 +1239,7 @@ jobs:
   soundscape:
     runs-on: ubuntu-latest
     needs: setup
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && !contains(needs.setup.outputs.lotes_fora, '[soundscape]') }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -1230,13 +1258,13 @@ jobs:
   # (tools/eval/ci-sem-dono.mjs), então régua nova não nasce só no hook local.
   sem-dono:
     needs: setup
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && !contains(needs.setup.outputs.lotes_fora, '[sem-dono]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        lote: [1, 2, 3]
+        lote: ${{ fromJSON(needs.setup.outputs.sem_dono || '[1, 2, 3]') }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -1255,7 +1283,7 @@ jobs:
         run: bash scripts/ci/instala-ffmpeg.sh
       - name: Passos sem job próprio
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
-        run: node tools/eval/ci-sem-dono.mjs --lote=${{ matrix.lote }}/3
+        run: node tools/eval/ci-sem-dono.mjs --lote=${{ matrix.lote }}/${{ strategy.job-total }}
       - name: Tempos dos passos sem job próprio
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -1266,8 +1294,8 @@ jobs:
 
   # O AGREGADOR. É ele que responde pelo contexto obrigatório `build` da main (DG4/DG5).
   # `if: always()` é o que impede o pulo: sem ele, job necessário vermelho deixa este
-  # SKIPPED, e o ruleset aceita contexto obrigatório pulado como verde. Cancelado,
-  # pulado ou vermelho em qualquer `needs` reprova.
+  # SKIPPED, e o ruleset aceita contexto obrigatório pulado como verde. Cancelado ou
+  # vermelho em qualquer `needs` reprova. Pulado só passa se o setup disse que o lote está fora do diff.
   build:
     needs: [setup, reguas-e-site-a, reguas-e-site-b, mapas-e-site, invariantes-mapas, equipamento-tp-corpo, equipamento-tp-origem, economia-ak-hud, operacao-flavio, operacao-flavio-e-mantle, contratos-visuais-mapas, contratos-visuais-personagens-a, contratos-visuais-personagens-b, soundscape, sem-dono]
     if: always()
@@ -1276,13 +1304,37 @@ jobs:
     steps:
       - name: Todo job do pr-fast verde
         env:
-          RESULTADOS: ${{ join(needs.*.result, ' ') }}
+          PRECISA: ${{ toJSON(needs) }}
+          FORA: ${{ needs.setup.outputs.lotes_fora }}
         run: |
-          echo "resultados: $RESULTADOS"
-          [ -n "$RESULTADOS" ] || { echo "::error::nenhum resultado de job necessário"; exit 1; }
-          for r in $RESULTADOS; do
-            [ "$r" = success ] || { echo "::error::job necessário terminou em $r"; exit 1; }
-          done
+          resultados=$(jq -er 'to_entries[] | "\(.key) \(.value.result)"' <<< "$PRECISA")
+          [ -n "$resultados" ] || { echo "::error::nenhum resultado de job necessário"; exit 1; }
+          while read -r job r; do
+            echo "$job: $r"
+            if [ "$r" = skipped ] && [[ "$FORA" == *"[$job]"* ]]; then continue; fi
+            [ "$r" = success ] || { echo "::error::$job terminou em $r"; exit 1; }
+          done <<< "$resultados"
+
+  # A bateria do staging junta merges: quando ela reprova, o suspeito é qualquer um deles.
+  merges-desde-a-verde:
+    needs: build
+    if: ${{ failure() && github.event_name == 'pull_request' && github.head_ref == 'staging' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Lista os merges desde a última bateria verde
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          verde=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=staging&event=pull_request&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // empty')
+          [ -n "$verde" ] || { echo "::error::nenhuma bateria verde do staging para comparar"; exit 1; }
+          { echo "### Merges desde a última bateria verde ($verde)"
+            gh api "repos/$GITHUB_REPOSITORY/compare/$verde...$HEAD?per_page=250" --jq '.commits[] | select(.parents | length > 1) | "- \(.sha[0:9]) \(.commit.message | split("\n") | [.[0], .[2]] | map(select(. != null)) | join(": "))"'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
 
   # O bloco de autoria sai do shortlog e o squash reescreve o autor: num PR ele não é
   # derivável (ver tools/eval/docs-autoria-check.mjs). Aqui, na main, é — e só aqui reprova.

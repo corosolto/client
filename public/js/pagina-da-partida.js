@@ -387,7 +387,7 @@ export class PaginaDaPartida {
            aqui e o defeito só aparece na máquina do dono. Sem o arquivo não dá pra medir
            nem consertar, e mexer em rig de personagem é de outro agente nesta rodada.
        Kill-switch: ?dolly=1 devolve o mascote ao placar sem recompilar nada. */
-    if (QS.get('dolly') !== '1') return null;
+    if (this.dedicated || QS.get('dolly') !== '1') return null;
     if (this._dolly) return this._dolly;
     const canvas = document.createElement('canvas');
     canvas.id = 'dollynho-dance';
