@@ -403,6 +403,8 @@
     "eval:lotes-do-diff": "node tools/eval/lotes-do-diff-check.mjs && node tools/eval/lotes-do-diff-check.mjs --mutantes",
     "//eval:juncao": "Prova que a rodada da junção escolhe o passo novo, não fica verde sem medir todos, lista os merges desde a última verde e tem permissão mínima.",
     "eval:juncao": "node tools/eval/juncao-check.mjs --mutantes",
+    "//eval:jobsnavegador": "O PR para o staging roda só os jobs do portao-browser e do smoke-web que o diff alcança (scripts/ci/jobs-navegador.mjs). A régua prova quem pula e quem roda por tipo de arquivo, que a dúvida roda todos e que o agregador só aceita o pulo nomeado, com mutantes, node puro.",
+    "eval:jobsnavegador": "node tools/eval/jobs-navegador-check.mjs && node tools/eval/jobs-navegador-check.mjs --mutantes",
     "//eval:mutantes-do-diff": "O PR só refaz a prova (os mutantes) da régua que o diff alcança: arquivo, import, fonte citado, pasta varrida ou comando. A régua em si roda sempre, e o PR do staging para a main roda todos os mutantes. MD1 escolha, MD2 runner, MD3 CI; 8 mutantes.",
     "eval:mutantes-do-diff": "node tools/eval/mutantes-do-diff-check.mjs && node tools/eval/mutantes-do-diff-check.mjs --mutantes",
     "eval:portaointeiro": "node tools/eval/portao-inteiro-check.mjs",

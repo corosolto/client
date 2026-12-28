@@ -68,12 +68,25 @@ function pastas(arquivo) {
   return p.map((_, i) => p.slice(0, i + 1).join('/')).filter((pasta) => pasta.includes('/'));
 }
 
+/* O npm roda pre, o passo, os `npm run` que ele chama e post: mudar qualquer um muda o que o passo mede. */
+export function scriptMudou(nome, antes = {}, depois = {}) {
+  const vistos = new Set(), fila = [nome];
+  for (const atual of fila) {
+    if (vistos.has(atual)) continue;
+    vistos.add(atual);
+    if (antes[atual] !== depois[atual]) return true;
+    if (!depois[atual]) continue;
+    fila.push(`pre${atual}`, `post${atual}`, ...[...depois[atual].matchAll(/npm run(?:-script)?\s+(?:--?[\w-]+\s+)*([\w:.-]+)/g)].map((m) => m[1]));
+  }
+  return false;
+}
+
 export function passosComMutantes({ arquivos, scripts, scriptsAntes, le = leitor() }) {
   const comando = ([nome, script]) => !nome.startsWith('//') && semMutantes(script) !== null;
   const candidatos = Object.entries(scripts).filter(comando);
   if (arquivos.some((arquivo) => TODAS.includes(arquivo))) return candidatos.map(([nome]) => nome);
   return candidatos.filter(([nome, script]) => {
-    if (scriptsAntes?.[nome] !== script) return true;
+    if (scriptMudou(nome, scriptsAntes, scripts)) return true;
     const arvore = fecho(script, le);
     if (arquivos.some((arquivo) => arvore.has(arquivo))) return true;
     const ferramentas = [...arvore].filter((arquivo) => !arquivo.startsWith('public/')), textos = ferramentas.map(le);
