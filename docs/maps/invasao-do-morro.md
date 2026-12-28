@@ -63,6 +63,8 @@ sangue, facção, brasão nem marca. A sátira fica nos personagens e no blindad
   Viga nenhuma fica a menos de 4 m do piso.
 - Mesa, sofá, sinuca, tijolos e sacos de areia ficam em `map_invasao_morro_moveis.js`; as medidas são as de antes.
 - Carro e perua ficam em `map_invasao_morro_carros.js`, sem marca e com a placa em branco.
+- As casas de fora da arena têm vão, laje e reboco sorteados por casa, e a serra da baía é pedra e mata no material
+  (`map_invasao_morro_longe.js`).
 
 ## Linhas de visão
 

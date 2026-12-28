@@ -31,7 +31,7 @@ export function buildInvasaoMorro(scene, T) {
   ergueMorro(t, chao); espalhaObjetos(t, chao);
   t.malhas(tinta, (m) => { const [segura, sombra] = TIPOS[m.userData.tipo]; m.castShadow = sombra; m.receiveShadow = true; recursos.push(m.geometry); adota(m, segura); });
   recursos.push(tinta, planta.tex);
-  const [longe, doFundo] = ergueFundo(); recursos.push(...doFundo); for (const m of longe) adota(m, false);
+  const [longe, doFundo] = ergueFundo(planta); recursos.push(...doFundo); for (const m of longe) adota(m, false);
 
   const marcador = new THREE.BoxGeometry(0.14, 0.12, 1), marcadorMat = new THREE.MeshStandardMaterial({ color: 0xc9a227 });
   recursos.push(marcador, marcadorMat);
