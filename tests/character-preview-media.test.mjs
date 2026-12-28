@@ -42,6 +42,7 @@ for(const [name,lines,expected] of [
 const i18nSource = fs.readFileSync(new URL('../public/js/i18n.js', import.meta.url), 'utf8');
 const i18nResolver = new vm.Script(i18nSource.slice(0, i18nSource.indexOf('/* window.__GEO_LANG__')).replace(/export\s+/g, '') + '\nLANG');
 function resolveLang(lang) { return i18nResolver.runInNewContext(vm.createContext({ URLSearchParams, location: { search: '?lang=' + lang } })); }
+const LIGACAO = [/^let staticPreviews = [\s\S]*?^export function ligaPreviaDoPersonagem\(pagina\) \{[\s\S]*?^\}/m, /^ligaPreviaDoPersonagem\(\{.*\}\);$/m].map((trecho) => raw.match(trecho)[0].replace(/^export /gm, '')).join('\n');
 function fixture({ lang = 'pt', reduced = false, compact = false, narrow = false, lean = true, threeD = false, realModel = false, previousModel = null, modelAvailable = true, cosmeticAvailable = true, teamVisible = false, teamVisibilityAPI = true, preload = () => Promise.resolve(), screen = 'selection', play = () => Promise.resolve(), mutate = value => value, pack = false, vibe = 'ak', paints = {ak:'ouro-ak'} } = {}) {
   let equippedSkin='lula-cyborg',homeRefreshes=0,rendererCalls=0,preloads=0,thumbnailRenders=0,modelBuilds=0,boxBuilds=0;
   const query=matches=>{const q=new EventTarget();q.matches=matches;q.change=value=>{q.matches=value;const event=new Event('change');event.matches=value;q.dispatchEvent(event);};return q;};
@@ -59,14 +60,14 @@ function fixture({ lang = 'pt', reduced = false, compact = false, narrow = false
     + '\n' + raw.slice(raw.indexOf('const ORDEM_ARMA_EQUIPADA'),raw.indexOf('let pvToken ='))
     + '\n' + raw.slice(raw.indexOf('const portraitUrl ='), raw.indexOf('function ensurePreview()'))
     + '\nlet pvToken=0,pv=null,pvDrag=null;\n' + raw.slice(raw.indexOf('function pvSetChar(def)'), raw.indexOf('function pvThumb(def)'))
-    + '\nfunction aoTrocarDeTela(){refreshMenuEquipment();}\n' + raw.slice(raw.indexOf('function refreshMenuEquipment()'),raw.indexOf('let hubMapReturnQuick'))
+    + '\n' + LIGACAO + '\n' + raw.slice(raw.indexOf('function refreshMenuEquipment()'),raw.indexOf('let hubMapReturnQuick'))
     + '\n' + pvThumbReal
     + '\n' + raw.slice(raw.indexOf('function glbThumb(def)'),raw.indexOf('/* Ficha do personagem'))
     + '\n' + raw.slice(raw.indexOf('function selectChar(c, row)'),raw.indexOf('function selectCharacterFromAvatar'))
     + '\n' + raw.slice(raw.indexOf('  const setHubTab ='),raw.indexOf('  tabs.forEach((button, index)'))
     + '\n' + raw.slice(raw.indexOf('  const setHubNet ='),raw.indexOf("  $('hub-sp').onclick"))
     + '\nfunction frame(dtReal){' + raw.slice(raw.indexOf('      const pvDt = pv.travado'),raw.indexOf('      pv.r.render(pv.scene, pv.cam);')+'      pv.r.render(pv.scene, pv.cam);'.length)+'\n}';
-  const context = vm.createContext({ VERSION: 'fixture', retratoFontes, staticPreviews: lean, LANG: resolveLang(lang), $: node,
+  const context = vm.createContext({ VERSION: 'fixture', retratoFontes, LEAN: lean, ASSET_CHECK: false, LANG: resolveLang(lang), $: node,
     document: { getElementById:node,dispatchEvent(){},querySelector: selector => {if(selector==='.char-preview-box')return box;if(selector.includes('.team-chars')){const team=node(selector);const visible=()=>typeof teamVisible==='object'?teamVisible[selector.includes('team-e')?'E':'B']:teamVisible;team.checkVisibility=teamVisibilityAPI?visible:undefined;team.getClientRects=()=>visible()?[{}]:[];return team;}return hints;},querySelectorAll:()=>[],createElement:()=>node('row-'+nodes.size) },
     matchMedia: query => query.includes('pointer: coarse')?compactQuery:query.includes('max-width')?narrowQuery:motion,
     host: { loja: {
@@ -467,6 +468,8 @@ for(const [name,mutate,probe,options={}] of [
   ['3D return leaves canvas hidden',replace("$('char-preview')?.classList.remove('hidden');$('char-preview-static')?.classList.add('hidden');",''),f=>{f.api.pvSetChar(base);f.compact(false);f.api.refreshMenuEquipment();assert.equal(f.node('char-preview').classList.contains('hidden'),false);},{compact:true,lean:false,threeD:true}],
   ['team preview preloads hidden models',replace('const ready = previewUsesStills() ?','const ready = false ?'),async f=>{f.api.ensureTeamPreviews();await tick();assert.equal(f.preloads(),0);},{compact:true,lean:false,teamVisible:true}],
   ['width change listener removed',replace("pvNarrow.addEventListener?.('change',()=>aoTrocarDeTela());",''),f=>{f.narrow(false);assert.equal(f.homeRefreshes(),1);},{narrow:true,screen:'hub'}],
+  ['screen change reaches nobody',replace('aoTrocarDeTela: () => refreshMenuEquipment()','aoTrocarDeTela: () => {}'),f=>{f.narrow(false);assert.equal(f.homeRefreshes(),1);},{narrow:true,screen:'hub'}],
+  ['screen change wiring dropped by the module',replace('aoTrocarDeTela = pagina.aoTrocarDeTela;',''),f=>{f.narrow(false);assert.equal(f.homeRefreshes(),1);},{narrow:true,screen:'hub'}],
   ['selection opens after video setup',replace("show('char-select');\n  if (firstRow) selectChar(firstChar, firstRow);","if (firstRow) selectChar(firstChar, firstRow);\n  show('char-select');"),f=>{f.api.pickTeam('E');assert.equal(f.video.src,presentation.video.webm+'?v=fixture');},{screen:'team'}],
   ['hidden hero image still loads',replace('if(!previewHeroVisible()){','if(false){'),f=>{f.api.pvSetChar(base);assert.equal(f.node('char-preview-static').src,'');},{compact:true}],
   ['inactive compact card still loads',replace('if(!active){','if(false){'),f=>{f.api.pvSetChar(base);assert.equal(f.node('hub-character-portrait').src,'');},{compact:true}],
