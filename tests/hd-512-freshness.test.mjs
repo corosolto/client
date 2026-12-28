@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { copyFile, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -47,6 +48,12 @@ test('check rejects a changed source even when dimensions are unchanged', async 
     assert.equal(changed.status, 1, 'changed derivative passed');
     assert.match(changed.stdout, /hd-512-source-hashes\.json fora de dia/);
     assert.match(changed.stdout, /derivada fora do registro/);
+    const provenance = JSON.parse(await readFile(f.hashes, 'utf8'));
+    provenance[A].derived = createHash('sha256').update(await readFile(derived)).digest('hex');
+    await writeFile(f.hashes, `${JSON.stringify(provenance, null, 2)}\n`);
+    const rewritten = f.run('--check');
+    assert.equal(rewritten.status, 1, 'rewritten derivative hash concealed stale content');
+    assert.match(rewritten.stdout, /derivada não reproduz a fonte/);
     await rm(f.hashes);
     const missing = f.run('--check');
     assert.equal(missing.status, 1, 'missing hashes passed');

@@ -34,7 +34,9 @@ for (const rel of fontes) {
   const meta = await sharp(fonte).metadata().catch(() => null);
   if (!meta) { falha(rel, 'fonte ilegível'); continue; }
   const { width, height } = meta;
-  if (!CHECK) await sharp(fonte).resize(Math.round(width / 2), Math.round(height / 2), { kernel: 'lanczos3' }).webp({ quality: 88, alphaQuality: 92, effort: 6 }).toFile(saida);
+  const codifica = () => sharp(fonte).resize(Math.round(width / 2), Math.round(height / 2), { kernel: 'lanczos3' })
+    .webp({ quality: 88, alphaQuality: 92, effort: 6 });
+  if (!CHECK) await codifica().toFile(saida);
   const m = await sharp(saida).metadata().catch(() => null);
   if (!m) { falha(rel, 'derivada ausente'); continue; }
   const certo = m.width === Math.round(width / 2) && m.height === Math.round(height / 2);
@@ -46,6 +48,7 @@ for (const rel of fontes) {
   else if (fonteRegistrada !== sha256(fonte)) falha(rel, 'fonte fora do registro');
   if (!registrado) falha(rel, 'derivada sem hash registrado');
   else if (registrado !== sha256(saida)) falha(rel, 'derivada fora do registro');
+  else if (!(await codifica().toBuffer()).equals(readFileSync(saida))) falha(rel, 'derivada não reproduz a fonte');
 }
 
 const esperadas = new Set([...fontes, ...fontes.map(derivadaDe)]);
