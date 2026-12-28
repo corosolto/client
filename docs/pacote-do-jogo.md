@@ -10,14 +10,28 @@ Ninguém lê o código do jogo com expressão regular: os dados saem prontos em 
   "arquivos": [{ "caminho": "public/js/game.js", "bytes": 1, "sha256": "…" }] }
 ```
 
-- `caminho` parte da raiz do repositório. Entra tudo que o git guarda em `public/`, menos as bancadas
-  que `scripts/prune-dist.mjs` tira, mais o que o servidor simula fora dela (`scripts/sim-hash.mjs --list`).
+- `caminho` parte da raiz do repositório. Entra tudo que o commit guarda em `public/`, menos as bancadas
+  (o que `scripts/prune-dist.mjs` tira), mais o que o servidor simula
+  fora dela (`scripts/sim-hash.mjs --list`).
+- Os bytes são os do commit. Árvore com mudança, ou checkout que troca fim de linha
+  (`core.autocrlf`), é recusada.
 - O mesmo commit gera sempre os mesmos bytes. Por isso o arquivo não vai para o git.
-- Áudio, armas privadas, decalques sem licença e pacotes do Studio não estão no git e não entram aqui.
+
+## O que fica fora e de onde vem
+
+O lock não garante estes arquivos. Quem monta o jogo busca cada um à parte, na árvore do mesmo commit:
+
+| Fica fora | Quem busca | O que confere |
+|---|---|---|
+| áudio: sons, `manifest.json` e `manifest.default.json` em `public/audio/` | `scripts/fetch-audio.sh` | `AUDIO_PACK_SHA256`, quando informado |
+| armas privadas, com o GLB das granadas, em `public/private-assets/viewmodels/` | `scripts/fetch-viewmodels.sh` | `tools/viewmodels/vm-assets.manifest.json` |
+| decalques de grafite em `public/img/decals/` | `scripts/fetch-decals.sh` | lista `DECAL_FILES`, por `assert:assets` |
+| personagens do Studio em `/packs/` | o navegador, na origem de `pack-origin.js`; cópia local por `scripts/fetch-studio-packs.mjs` | `manifestSha256` em `content-releases.js` |
 
 ## `jogo.lock.json`
 
-É o que o consumidor guarda. `manifesto` é o SHA-256 do `jogo.json`.
+É o que o consumidor guarda. `manifesto` é o SHA-256 do `jogo.json`. `repo` aceita `corosolto/client`
+e `corosolto/game`, porque o repositório muda de nome.
 
 ```json
 { "repo": "corosolto/client", "commit": "…", "versao": "…", "simHash": "…", "manifesto": "…" }
@@ -33,7 +47,10 @@ Ninguém lê o código do jogo com expressão regular: os dados saem prontos em 
 
 O navegador anuncia o `SIM_HASH` de `public/js/version.js`, e só o release o atualiza. Entre dois
 releases ele fica velho, e o servidor poderia aceitar um navegador que simula outro código. Por isso
-só commit de release gera lock; o ensaio gera o `jogo.json` e mais nada.
+só commit de release gera lock e só ele passa no `--confere`. O ensaio grava em `dist/jogo-ensaio/`,
+nunca grava lock e não confere. Gerar de novo numa pasta apaga antes o lock que estava lá.
+
+`package.json` e `public/js/version.js` precisam dizer a mesma versão.
 
 `npm ci` precisa ter rodado, ou o atalho `three` do release precisa existir.
 
