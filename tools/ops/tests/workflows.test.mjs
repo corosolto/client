@@ -169,6 +169,13 @@ test('smoke-web.yml: chat desktop em job próprio, partição exata, nenhum spec
   for (const e of execs) assert.match(e, /--config=playwright\.smoke\.config\.mjs/);
 });
 
+test('smoke-web.yml: a espera pela prévia cobre a mais lenta medida e não prende o runner por 15 min', () => {
+  const s = wf('smoke-web.yml'), i = s.indexOf('Aguarda URL sticky do Cloudflare'), passo = s.slice(i, s.indexOf('- name:', i + 1));
+  const voltas = Number(/seq 1 (\d+)\)/.exec(passo)?.[1]), pausas = [...passo.matchAll(/sleep (\d+)/g)].map((m) => Number(m[1])), pausa = Math.min(...pausas);
+  assert.equal(pausas.length, 2, 'a volta espera sem comentário e com a prévia ainda fechada');
+  assert.ok(voltas * pausa >= 340 && voltas * pausa <= 420, `espera de ${voltas * pausa} s`);
+});
+
 test('ci.yml: robots aceita só status 1 com a cláusula documentada', () => {
   const ci = wf('ci.yml');
   const inicio = ci.indexOf('          output=$(mktemp)');
