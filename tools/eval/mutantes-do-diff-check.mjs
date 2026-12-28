@@ -31,7 +31,7 @@ const MUTANTES = {
   'sem-citacao': ['MD1', 'mutantes-do-diff.mjs', 'texto.includes(path.posix.basename(arquivo))', 'false'],
   'sem-pasta': ['MD1', 'mutantes-do-diff.mjs', 'pastas(arquivo).some(', '[].some('],
   'carimbo-conta': ['MD1', 'mutantes-do-diff.mjs', "arquivo !== CARIMBO || !arvore.has('tools/eval/serve.mjs')", 'true'],
-  'comando-ignorado': ['MD1', 'mutantes-do-diff.mjs', 'if (scriptsAntes?.[nome] !== script) return true;', ''],
+  'comando-ignorado': ['MD1', 'mutantes-do-diff.mjs', 'if (scriptMudou(nome, scriptsAntes, scripts)) return true;', ''],
   'ilegivel-pula': ['MD2', 'mutantes-do-diff.mjs', '  return null;\n}\n\n/* Um passo só', '  return new Set();\n}\n\n/* Um passo só'],
   'ignora-a-lista': ['MD2', 'runner.mjs', '!comMutantes.has(p) && ', ''],
   'lista-vaza': ['MD2', 'runner.mjs', 'delete process.env.MUTANTES_DO_DIFF;', ''],
