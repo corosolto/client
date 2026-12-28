@@ -2,12 +2,14 @@
 /* juncao-check.mjs — A RODADA DA JUNÇÃO ESCOLHE O QUE DEVE, NÃO FICA VERDE SEM MEDIR E APONTA OS SUSPEITOS CERTOS?
    Mede juncao.mjs, passos-lentos.json, merges-desde-a-verde.mjs e juncao-staging.yml.
      JN1 passo sem tempo medido entra; só sai quem está medido acima do limite ou tem motivo.
-     JN2 passo chamado pelo ci.yml fora das suítes entra; navegador, placa, local e dívida ficam fora.
+     JN2 passo que só o ci.yml chama entra, com nome npm ou não; navegador, placa, local e dívida ficam fora, e nada que
+         instale programa ou dependa de variável do GitHub roda na máquina de quem chama.
      JN3 passos-lentos.json não tem nome morto, tempo que cabe no limite nem motivo vazio.
      JN4 as réguas dos dois casos reais rodam: eval:camadas (#1606 com #1611) e eval:launchwatchdog (#1904 com #1900).
      JN5 veredito: um vermelho reprova; faltou medir não é verde; zero passo reprova; runner com erro não é verde.
-     JN6 rodando de verdade: a falha não esconde os outros passos, o preso é cortado, e a última linha é o veredito.
-     JN7 merges: só o primeiro pai, todas as páginas, squash junto, e sem rodada verde ele diz que não sabe.
+     JN6 rodando de verdade: a falha não esconde os outros passos e mostra o motivo, o preso é cortado, relatório velho e lista
+         de PR não contam, e a última linha é o veredito.
+     JN7 merges: só o primeiro pai, todas as páginas, squash junto, só verde que vem antes do commit, e sem ela ele diz que não sabe.
      JN8 workflow: push da staging, uma rodada por vez sem matar a que roda, permissões mínimas, lista só na falha.
    uso: node tools/eval/juncao-check.mjs [--mutantes] */
 import { spawnSync } from 'node:child_process';
@@ -20,11 +22,11 @@ const ALVO = { juncao: 'tools/eval/juncao.mjs', merges: 'scripts/ci/merges-desde
 const fontes = Object.fromEntries(Object.entries(ALVO).map(([k, a]) => [k, readFileSync(a, 'utf8')]));
 
 /* O módulo a partir do texto, para o mutante não escrever no repositório. */
-const carrega = (texto, arquivo) => {
+const solta = (texto, arquivo) => {
   const url = pathToFileURL(path.resolve(arquivo)).href;
-  const solto = texto.replace(/(from |import )'(\.[^']+)'/g, (_, antes, alvo) => `${antes}'${new URL(alvo, url).href}'`).replaceAll('import.meta.url', JSON.stringify(url));
-  return import(`data:text/javascript;base64,${Buffer.from(solto).toString('base64')}`);
+  return texto.replace(/(from |import )'(\.[^']+)'/g, (_, antes, alvo) => `${antes}'${new URL(alvo, url).href}'`).replaceAll('import.meta.url', JSON.stringify(url));
 };
+const carrega = (texto, arquivo) => import(`data:text/javascript;base64,${Buffer.from(solta(texto, arquivo)).toString('base64')}`);
 const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 const CI_FALSO = `jobs:
@@ -37,9 +39,20 @@ const CI_FALSO = `jobs:
       #   run: npm run eval:comentado
       - name: Três
         run: node tools/eval/runner.mjs eval:do-runner eval:navega --json-out=x.json
+      - name: Sem nome npm
+        run: |
+          # comentário
+          node tools/a.mjs --mutantes
+          node tools/a.mjs
+      - name: Já coberto
+        run: node tools/b.mjs
+      - name: Instala
+        run: bash scripts/ci/instala.sh
+      - name: Do GitHub
+        run: node tools/c.mjs "$GITHUB_SHA"
 `;
 const LADO = {
-  suites: { fast: ['eval:novo', 'eval:lento', 'eval:limite', 'eval:navega'], deploy: ['eval:novo', 'eval:deve', 'eval:placa', 'eval:mac', 'eval:sem-packs'] }, ci: CI_FALSO, scripts: {},
+  suites: { fast: ['eval:novo', 'eval:lento', 'eval:limite', 'eval:navega'], deploy: ['eval:novo', 'eval:deve', 'eval:placa', 'eval:mac', 'eval:sem-packs'] }, ci: CI_FALSO, scripts: { 'eval:novo': 'node tools/b.mjs && node tools/b.mjs --mutantes' },
   excecoes: { gpu: { 'eval:placa': 'x' }, local: { 'eval:mac': 'x' }, navegador: { 'eval:navega': {} }, divida: { 'eval:deve': 'x' }, partes: {} },
 };
 const LENTOS_FALSO = { limite: 5, segundos: { 'eval:lento': 6, 'eval:limite': 5 }, fora: { 'eval:sem-packs': 'x' } };
@@ -52,7 +65,10 @@ async function escolha({ juncao, lentos }) {
   if (!dentro.includes('eval:limite')) falhas.push('JN1 passo que cabe no limite ficou de fora');
   if (!dentro.includes('eval:so-no-ci') || !dentro.includes('eval:do-runner')) falhas.push('JN2 passo que só o ci.yml chama ficou de fora');
   for (const p of ['eval:comentado', 'eval:navega', 'eval:placa', 'eval:mac', 'eval:deve']) if (todos.includes(p)) falhas.push(`JN2 ${p} não podia ser candidato`);
-  const reais = await J.daArvore(), rodam = J.escolhe(reais, tabela);
+  const avulsos = J.soltos(LADO, todos);
+  if (!igual(avulsos, ['node tools/a.mjs'])) falhas.push(`JN2 dos passos sem nome npm saiu ${JSON.stringify(avulsos)}`);
+  const { todos: reais, comandos } = await J.daArvore(), rodam = J.escolhe(reais, tabela);
+  if (!Object.keys(comandos).length || !Object.keys(comandos).every((p) => reais.includes(p))) falhas.push('JN2 os passos do ci.yml sem nome npm não chegaram à lista');
   for (const p of [...Object.keys(tabela.segundos), ...Object.keys(tabela.fora)]) if (!reais.includes(p)) falhas.push(`JN3 ${p} está em passos-lentos.json e não é mais candidato: tire de lá`);
   for (const [p, s] of Object.entries(tabela.segundos)) if (!(s > tabela.limite)) falhas.push(`JN3 ${p} está em passos-lentos.json com ${s} s e cabe no limite de ${tabela.limite} s`);
   for (const [p, motivo] of Object.entries(tabela.fora)) if (!(motivo?.length > 20)) falhas.push(`JN3 ${p} fica fora sem motivo escrito`);
@@ -80,26 +96,34 @@ async function veredito({ juncao }) {
 }
 
 /* Uma árvore de mentira, com o comando de verdade. */
-function deVerdade() {
-  const falhas = [], pasta = mkdtempSync(path.join(tmpdir(), 'juncao-check-'));
+function deVerdade({ juncao }) {
+  const falhas = [], pasta = mkdtempSync(path.join(tmpdir(), 'juncao-check-')), comando = path.join(pasta, 'comando.mjs');
   const rodada = (fast, prazo = 60) => {
     writeFileSync(path.join(pasta, 'tools/eval/suites.mjs'), `export const SUITES = { fast: ${JSON.stringify(fast)}, deploy: [] };`);
-    const { LOTES_DO_DIFF, MUTANTES_DO_DIFF, ...env } = process.env;
-    const r = spawnSync(process.execPath, [ALVO.juncao, `--arvore=${pasta}`, '--jobs=3', `--prazo=${prazo}`], { encoding: 'utf8', timeout: 60_000, env });
+    const env = { ...process.env, LOTES_DO_DIFF: path.join(pasta, 'lotes.json') };
+    const r = spawnSync(process.execPath, [comando, `--arvore=${pasta}`, '--jobs=3', `--prazo=${prazo}`], { encoding: 'utf8', timeout: 60_000, env });
     return { ...r, ultima: r.stdout.trim().split('\n').at(-1) };
   };
   try {
     for (const d of ['tools/eval', '.github/workflows']) mkdirSync(path.join(pasta, d), { recursive: true });
-    writeFileSync(path.join(pasta, '.github/workflows/ci.yml'), 'jobs:\n');
+    const guarda = solta(juncao, ALVO.juncao), direto = guarda.replace(/^if \(process\.argv\[1\] && .*\{$/m, '{');
+    if (direto === guarda) return ['JN6 não achei a entrada do comando para rodar'];
+    writeFileSync(comando, direto);
+    writeFileSync(path.join(pasta, 'lotes.json'), '{"completo":false,"fora":["bom"]}');
+    writeFileSync(path.join(pasta, '.github/workflows/ci.yml'), "jobs:\n  lote:\n    needs: setup\n    steps:\n      - name: Passo avulso\n        run: node -e 0\n");
     writeFileSync(path.join(pasta, 'tools/eval/ci-sem-dono.json'), '{"gpu":{},"local":{},"partes":{},"divida":{}}');
     writeFileSync(path.join(pasta, 'tools/eval/ci-navegador.json'), '{}');
-    writeFileSync(path.join(pasta, 'package.json'), JSON.stringify({ scripts: { ruim: 'exit 1', bom: 'true', curto: 'true && node nao-existe.mjs --mutantes', preso: 'sleep 40' } }));
+    writeFileSync(path.join(pasta, 'package.json'), JSON.stringify({ scripts: { ruim: 'echo o-motivo; exit 1', bom: 'true', curto: 'true && node nao-existe.mjs --mutantes', preso: 'sleep 9' } }));
     const vermelha = rodada(['ruim', 'bom', 'curto', 'sumiu']);
-    if (vermelha.status !== 1 || !/VERMELHA: 2 de 4 passos verdes; falhou: ruim, sumiu/.test(vermelha.ultima)) falhas.push(`JN6 falha, passo sem script ou mutante: saiu ${vermelha.status} com "${vermelha.ultima}"`);
+    if (vermelha.status !== 1 || !/VERMELHA: 3 de 5 passos verdes; falhou: ruim, sumiu/.test(vermelha.ultima) || !/^o-motivo$/m.test(vermelha.stdout)) falhas.push(`JN6 falha, passo sem script ou mutante: saiu ${vermelha.status} com "${vermelha.ultima}"`);
     const verde = rodada(['bom', 'curto']);
-    if (verde.status !== 0 || !/VERDE: 2 de 2/.test(verde.ultima)) falhas.push(`JN6 rodada boa: saiu ${verde.status} com "${verde.ultima}"`);
-    const presa = rodada(['bom', 'preso'], 3);
-    if (presa.status !== 78 || !/SEM VEREDITO: 1 de 2 .*não medidos: preso/.test(presa.ultima)) falhas.push(`JN6 passo preso: saiu ${presa.status} com "${presa.ultima}"`);
+    if (verde.status !== 0 || !/VERDE: 3 de 3/.test(verde.ultima)) falhas.push(`JN6 rodada boa: saiu ${verde.status} com "${verde.ultima}"`);
+    const presa = rodada(['bom', 'preso'], 2);
+    if (presa.status !== 78 || !/SEM VEREDITO: 2 de 3 .*não medidos: preso/.test(presa.ultima)) falhas.push(`JN6 passo preso: saiu ${presa.status} com "${presa.ultima}"`);
+    writeFileSync(path.join(pasta, 'tools/eval/out/juncao.json'), JSON.stringify({ resultados: ['bom', 'Passo avulso'].map((passo) => ({ passo, status: 'ok' })) }));
+    const morto = rodada(['bom'], 'nada');
+    if (morto.status !== 1 || !/nenhum passo rodou/.test(morto.ultima)) falhas.push(`JN6 runner que não rodou, com relatório velho no lugar: saiu ${morto.status} com "${morto.ultima}"`);
+    writeFileSync(path.join(pasta, '.github/workflows/ci.yml'), 'jobs:\n');
     const vazia = rodada([]);
     if (vazia.status !== 1 || !/nenhum passo rodou/.test(vazia.ultima)) falhas.push(`JN6 lista vazia: saiu ${vazia.status} com "${vazia.ultima}"`);
   } finally { rmSync(pasta, { recursive: true, force: true }); }
@@ -113,20 +137,21 @@ async function suspeitos({ merges }) {
   const commits = [c('p1', ['v'], 'Um'), c('interno', ['p1', 'v'], "Merge remote-tracking branch 'origin/staging'"), c('m1', ['v', 'interno'], 'Merge pull request #1 from x/a\n\nPrimeiro'),
     c('s', ['m1'], 'Terceiro (#3)'), c('p2', ['v'], 'Dois'), c('m2', ['s', 'p2'], 'Merge pull request #2 from x/b\n\nSegundo')];
   const pedidos = [];
-  const api = (verde) => (caminho) => {
+  const api = (...verdes) => (caminho) => {
     pedidos.push(caminho);
-    if (caminho.includes('/runs?')) return { workflow_runs: verde ? [{ head_sha: verde }] : [] };
+    if (caminho.includes('/runs?')) return { workflow_runs: verdes.map((head_sha) => ({ head_sha })) };
+    if (caminho.includes('/compare/novo...')) return { status: 'behind', total_commits: 0, commits: [] };
     const pagina = Number(/[?&]page=(\d+)/.exec(caminho)[1]);
-    return { total_commits: commits.length, commits: commits.slice((pagina - 1) * 4, pagina * 4) };
+    return { status: 'ahead', total_commits: commits.length, commits: commits.slice((pagina - 1) * 4, pagina * 4) };
   };
-  const pede = (verde) => M.resumo(M.consulta({ api: api(verde), repo: 'x/y', workflow: 'j.yml', branch: 'staging', head: 'm2' }));
-  const linhas = pede('v').split('\n').filter((l) => l.startsWith('- '));
+  const pede = (...verdes) => M.resumo(M.consulta({ api: api(...verdes), repo: 'x/y', workflow: 'j.yml', branch: 'staging', head: 'm2' }));
+  const linhas = pede('novo', 'v').split('\n').filter((l) => l.startsWith('- '));
   if (!igual(linhas, ['- m2 #2: Segundo', '- s Terceiro (#3)', '- m1 #1: Primeiro'])) falhas.push(`JN7 a lista de merges saiu ${JSON.stringify(linhas)}`);
   if (!pedidos[0].includes('/workflows/j.yml/runs?branch=staging&status=success')) falhas.push(`JN7 a última verde veio de ${pedidos[0]}`);
-  if (!/não sei listar/.test(pede(null))) falhas.push('JN7 sem rodada verde anterior ele não disse que não sabe');
-  if (!/já ficou verde/.test(M.resumo({ head: 'v', verde: 'v', commits: [] }))) falhas.push('JN7 mesma árvore já verde: não apontou passo instável');
+  if (!/não sei listar/.test(pede()) || !/não sei listar/.test(pede('novo'))) falhas.push('JN7 sem rodada verde anterior ele não disse que não sabe');
+  if (!/já ficou verde/.test(pede('m2'))) falhas.push('JN7 mesma árvore já verde: não apontou passo instável');
   let parou = false;
-  try { M.consulta({ api: (x) => (x.includes('/runs?') ? { workflow_runs: [{ head_sha: 'v' }] } : { total_commits: 9, commits: [] }), repo: 'x/y', workflow: 'j', branch: 's', head: 'm2' }); } catch { parou = true; }
+  try { M.consulta({ api: (x) => (x.includes('/runs?') ? { workflow_runs: [{ head_sha: 'v' }] } : { status: 'ahead', total_commits: 9, commits: [] }), repo: 'x/y', workflow: 'j', branch: 's', head: 'm2' }); } catch { parou = true; }
   if (!parou) falhas.push('JN7 comparação incompleta virou lista');
   return falhas;
 }
@@ -136,18 +161,19 @@ function workflow({ fluxo }) {
   const topo = (nome) => new RegExp(`^${nome}:\\n((?:[ ].*\\n|\\n)+)`, 'm').exec(y)?.[1].trimEnd() ?? '';
   if (topo('on') !== '  push:\n    branches: [staging]\n  workflow_dispatch:') falhas.push(`JN8 gatilho: ${topo('on')}`);
   if (topo('permissions') !== '  contents: read\n  actions: read' || (y.match(/permissions:/g) ?? []).length !== 1) falhas.push('JN8 permissões além de contents: read e actions: read');
-  if (topo('concurrency') !== '  group: juncao-staging\n  cancel-in-progress: false') falhas.push('JN8 merge novo tem que esperar a rodada, numa fila só');
+  if (topo('concurrency') !== '  group: juncao-staging-${{ github.ref }}\n  cancel-in-progress: false') falhas.push('JN8 merge novo tem que esperar a rodada, numa fila só');
   const passos = y.split(/^      - /m).slice(1), roda = passos.find((p) => p.includes('check:juncao')), lista = passos.find((p) => p.includes('merges-desde-a-verde.mjs'));
   if (!roda || /continue-on-error|\|\| true/.test(y) || !/set -o pipefail/.test(roda)) falhas.push('JN8 o vermelho do comando não chega ao job');
   const prazo = Number(/--prazo=(\d+)/.exec(roda ?? '')?.[1]), teto = Number(/timeout-minutes: (\d+)/.exec(y)?.[1]);
   if (!(prazo <= (teto - 5) * 60)) falhas.push(`JN8 prazo de ${prazo} s não cabe no limite de ${teto} min do job: passo preso mataria o veredito`);
-  if (!lista || !/^        if: failure\(\)$/m.test(lista) || !/GITHUB_STEP_SUMMARY/.test(lista) || !lista.includes('--workflow=juncao-staging.yml --branch=staging')) falhas.push('JN8 a lista de merges tem que sair no resumo, só quando reprova');
+  if (!lista || !lista.includes("\n        if: ${{ failure() && steps.juncao.outcome == 'failure' }}\n") || !/^        id: juncao$/m.test(roda ?? '') || !/GITHUB_STEP_SUMMARY/.test(lista) || !lista.includes('--workflow=juncao-staging.yml --branch="$GITHUB_REF_NAME"')) falhas.push('JN8 a lista de merges tem que sair no resumo, só quando reprova');
+  if (!/SEM VEREDITO: o job parou antes/.test(y)) falhas.push('JN8 job que parou antes dos passos tem que dizer que nada foi medido');
   if ((y.match(/^  [\w-]+:$/gm) ?? []).filter((l) => l !== '  push:' && l !== '  workflow_dispatch:').length !== 1) falhas.push('JN8 a junção é um job só');
   return falhas;
 }
 
-const BLOCOS = { escolha, veredito, suspeitos, workflow };
-const falhas = [...(await Promise.all(Object.values(BLOCOS).map((b) => b(fontes)))).flat(), ...deVerdade()];
+const BLOCOS = { escolha, veredito, deVerdade, suspeitos, workflow };
+const falhas = (await Promise.all(Object.values(BLOCOS).map((b) => b(fontes)))).flat();
 
 if (process.argv.includes('--mutantes')) {
   const MUTANTES = [
@@ -157,22 +183,35 @@ if (process.argv.includes('--mutantes')) {
     ['só as suítes', 'escolha', 'JN2', 'juncao', '...suites.deploy, ...doCi', '...suites.deploy'],
     ['navegador entra', 'escolha', 'JN2', 'juncao', "'local', 'navegador', ", "'local', "],
     ['dívida entra', 'escolha', 'JN2', 'juncao', ", 'divida'", ''],
+    ['sem nome npm fica de fora', 'escolha', 'JN2', 'juncao', '...nomeados, ...avulsos', '...nomeados'],
+    ['instala programa no Mac', 'escolha', 'JN2', 'juncao', 'python3|bash -n', 'python3|bash'],
+    ['roda com variável vazia', 'escolha', 'JN2', 'juncao', '(?!.*\\$)', ''],
+    ['repete o que já roda', 'escolha', 'JN2', 'juncao', ' && !cobertas.has(x)', ''],
+    ['avulso com mutante', 'escolha', 'JN2', 'juncao', '(normais.length ? normais : todas)', 'todas'],
     ['nome morto na tabela', 'escolha', 'JN3', 'lentos', '"segundos": {', '"segundos": {"eval:nao-existe": 9,'],
     ['camadas vira lenta', 'escolha', 'JN4', 'lentos', '"segundos": {', '"segundos": {"eval:camadas": 13,'],
     ['faltou medir vira verde', 'veredito', 'JN5', 'juncao', /  if \(semMedida\.length\) return.*\n/, ''],
     ['zero passo vira verde', 'veredito', 'JN5', 'juncao', /  if \(!verdes\.length\) return.*\n/, ''],
     ['vermelho some', 'veredito', 'JN5', 'juncao', /  if \(falhou\.length\) return.*\n/, ''],
     ['erro do runner some', 'veredito', 'JN5', 'juncao', /  if \(saida !== 0\) return.*\n/, ''],
+    ['relatório velho responde', 'deVerdade', 'JN6', 'juncao', '  rmSync(saida, { force: true });\n', ''],
+    ['lista de PR tira passo', 'deVerdade', 'JN6', 'juncao', 'const { LOTES_DO_DIFF, ...env } = process.env;', 'const env = process.env;'],
+    ['motivo da falha some', 'deVerdade', 'JN6', 'juncao', "stdio: 'inherit', env", "stdio: 'ignore', env"],
+    ['mutante roda junto', 'deVerdade', 'JN6', 'juncao', 'MUTANTES_DO_DIFF: lista', 'MUTANTES_DO_DIFF: undefined'],
+    ['passo preso não é cortado', 'deVerdade', 'JN6', 'juncao', '`--prazo=${prazo}`, ', ''],
+    ['sai 0 sempre', 'deVerdade', 'JN6', 'juncao', 'process.exit(v.codigo)', 'process.exit(0)'],
+    ['verde mais nova que o commit', 'suspeitos', 'JN7', 'merges', "if (status !== 'ahead') continue;", ''],
     ['lista todo merge', 'suspeitos', 'JN7', 'merges', 'const entradas = entradasDesde(head, commits)', 'const entradas = commits.filter((c) => c.parents.length > 1)'],
-    ['só a primeira página', 'suspeitos', 'JN7', 'merges', 'total = r.total_commits;', ''],
+    ['só a primeira página', 'suspeitos', 'JN7', 'merges', 'commits.length < total', 'false'],
     ['segue o segundo pai', 'suspeitos', 'JN7', 'merges', 'c.parents[0]?.sha', 'c.parents.at(-1)?.sha'],
     ['verde de qualquer branch', 'suspeitos', 'JN7', 'merges', 'branch=${branch}&', ''],
     ['compara com a última, não com a última verde', 'suspeitos', 'JN7', 'merges', '&status=success', ''],
     ['merge novo mata a rodada', 'workflow', 'JN8', 'fluxo', 'cancel-in-progress: false', 'cancel-in-progress: true'],
-    ['uma fila por commit', 'workflow', 'JN8', 'fluxo', 'group: juncao-staging', 'group: juncao-staging-${{ github.sha }}'],
+    ['uma fila por commit', 'workflow', 'JN8', 'fluxo', 'juncao-staging-${{ github.ref }}', 'juncao-staging-${{ github.sha }}'],
     ['pode comentar em PR', 'workflow', 'JN8', 'fluxo', '  actions: read\n', '  actions: read\n  pull-requests: write\n'],
     ['o tee engole o vermelho', 'workflow', 'JN8', 'fluxo', 'set -o pipefail\n', 'true\n'],
-    ['lista só no sucesso', 'workflow', 'JN8', 'fluxo', 'if: failure()', 'if: success()'],
+    ['lista só no sucesso', 'workflow', 'JN8', 'fluxo', 'failure() && ', 'success() && '],
+    ['suspeito sem ter medido', 'workflow', 'JN8', 'fluxo', " && steps.juncao.outcome == 'failure'", ''],
     ['prazo maior que o job', 'workflow', 'JN8', 'fluxo', '--prazo=900', '--prazo=1800'],
   ];
   for (const [nome, bloco, clausula, fonte, de, para] of MUTANTES) {
