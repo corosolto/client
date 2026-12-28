@@ -63,6 +63,7 @@ eval:partida-contra:prova
 eval:hud-partida
 eval:eventos-partida
 eval:economia-dedicada
+eval:mundo-pronto
 eval:i18n-pagina
 `);
 const studioDepoisDeCharacterKit = FAST_SEM_STUDIO.indexOf('eval:characterkit') + 1;
