@@ -4141,7 +4141,7 @@ let cargaHd = null;
 let controleHd = null;
 const hdPartida = {
   carrega(partida, vivo) {
-    if (partida._mapId !== 'velho_oeste' && partida._mapId !== 'corrego') return;
+    if (!['velho_oeste', 'lajes', 'corrego'].includes(partida._mapId)) return;
     if (hdQ !== '1') return;
     const prazo = performance.now() + tetoHdMs;
     const carga = { prazo, modulo: null };
