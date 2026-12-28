@@ -354,6 +354,8 @@ test('AF4 ignores flags printed after the merge invocation', (t) => {
   assertGuardFailure(run(AUTOFIX_CHECK, dir), 'AF4');
 });
 
+const PARTIDA_MS = 20000;
+
 test('pre-push lockf fallback waits for the current gate owner', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'corosolto-prepush-lock-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -410,7 +412,7 @@ lock="$1.$LOCK_SUFFIX.fake"
 shift
 if ! mkdir "$lock" 2>/dev/null; then
   [[ "$fail_fast" == 1 ]] && exit 75
-  while ! mkdir "$lock" 2>/dev/null; do sleep 0.05; done
+  while ! mkdir "$lock" 2>/dev/null; do [[ -d "\${lock%/*}" ]] || exit 70; sleep 0.05; done
 fi
 echo "$LOCK_RUN_ID" > "$LOCK_ACQUIRED"
 trap 'rmdir "$lock"' EXIT
@@ -441,7 +443,8 @@ trap 'rmdir "$lock"' EXIT
     child.on('close', (status, signal) => resolve({ status, signal, stdout, stderr }));
   });
   const first = runHook('first');
-  const acquisitionDeadline = Date.now() + 2000;
+  // Só espera o processo nascer: com a máquina cheia ele passa de 2 s, e a ordem da fila é cobrada abaixo.
+  const acquisitionDeadline = Date.now() + PARTIDA_MS;
   while (!existsSync(acquired) && Date.now() < acquisitionDeadline) {
     await new Promise((resolve) => setTimeout(resolve, 10));
   }
@@ -484,7 +487,7 @@ trap 'rmdir "$lock"' EXIT
     assert.ok(flock, 'fixture Linux precisa do flock real');
     symlinkSync(flock, join(bin, 'flock'));
     const nativeFirst = runHook('flock-first');
-    const deadline = Date.now() + 2000;
+    const deadline = Date.now() + PARTIDA_MS;
     while (!readFileSync(trace, 'utf8').includes('flock-first') && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 10));
     assert.match(readFileSync(trace, 'utf8'), /flock-first/);
     const nativeSecond = runHook('flock-second');
