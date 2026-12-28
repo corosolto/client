@@ -10,9 +10,8 @@ import sharp from 'sharp';
 import { SITE } from './src/lib/site-origin.mjs';
 import { fileURLToPath } from 'node:url';
 
-const roster=readFileSync('public/js/characters.js','utf8').match(/export const CHARACTERS = ([\s\S]*?\n\]);/);
-if(!roster)throw Error('Catálogo de personagens indisponível');
-const SOCIAL_CHARACTERS=Object.fromEntries([...roster[1].matchAll(/\{\s*id:\s*'([^']+)'[\s\S]*?name:\s*'([^']+)'/g)].map(m=>[m[1],{id:m[1],nome:m[2]}]));
+const roster=JSON.parse(readFileSync('public/jogo/catalogo.json','utf8')).personagens;
+const SOCIAL_CHARACTERS=Object.fromEntries(roster.map(({id,nome})=>[id,{id,nome}]));
 /* 63 retratos inline somam 13 MB gzip no bundle SSR, acima do teto do Workers (10 MB):
    no Cloudflare viram arquivos em public/img/social-card e a rota lê pelo asset binding. */
 const RETRATOS_EM_ARQUIVO = true;
