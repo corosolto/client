@@ -381,7 +381,7 @@
     "eval:rede3p": "node tools/eval/rede3p-mutants-check.mjs && node tools/eval/rede3p-mutants-proof.mjs",
     "eval:tags": "node tools/eval/tag-main-check.mjs",
     "eval:simclock": "node tools/eval/sim-clock-check.mjs",
-    "eval:mutcega": "node tools/eval/mutacao-cega-check.mjs",
+    "eval:mutcega": "node tools/eval/mutacao-cega-check.mjs && node --test tests/prova-mutantes.test.mjs",
     "eval:wfsecret": "node tools/eval/workflow-secret-check.mjs",
     "eval:workflowguards": "node --test tests/workflow-guards.test.mjs tests/instala-ffmpeg.test.mjs",
     "eval:wflocal": "node tools/eval/workflow-local-action-check.mjs",
