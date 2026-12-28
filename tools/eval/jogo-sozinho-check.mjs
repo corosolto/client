@@ -1,7 +1,7 @@
 /* JS1–JS4: public/jogo/index.html abre o jogo sem o site. A parte sem navegador; a partida é a jogo-sozinho-browser.mjs.
      JS1 toda tela que a página pede existe, e toda tela de public/jogo/telas entra uma vez
      JS2 a página liga as folhas de public/css/tp na mesma ordem do site, e as que o site liga à mão
-     JS3 nenhum id repete, e todo elemento de #do-site ainda é exigido pelo main.js (a lista só encolhe)
+     JS3 nenhum id repete, e todo elemento de #do-site ainda é usado pelo main.js ou por módulo que ele carrega (a lista só encolhe)
      JS4 a página não carrega nada de fora do pacote nem por caminho da raiz do site
      JS5 tela com 404, queda de rede ou main.js que não carrega mostram o aviso com "tentar de novo"
      JS6 tela() troca um trecho só, fora de comentário, e recusa o que falta ou se repete
@@ -14,6 +14,17 @@ const RAIZ = new URL('../../', import.meta.url);
 const le = (rel) => readFileSync(new URL(rel, RAIZ), 'utf8');
 const EMOTES_DENTRO_DE_PERSONAGEM = 'emotes'; // entra na tela do personagem quando EMOTES_ENABLED ligar
 
+/* O código que a página sem site roda: o main.js e o que ele importa, sem os módulos que só o host-site.js traz. */
+function codigoSemSite() {
+  const textos = new Map(), fila = ['public/js/main.js'];
+  for (const rel of fila) {
+    if (textos.has(rel) || !existsSync(new URL(rel, RAIZ))) continue;
+    textos.set(rel, le(rel));
+    for (const [, alvo] of textos.get(rel).matchAll(/(?:\bfrom|\bimport)\s*\(?\s*['"`](\.{1,2}\/[^'"`$?]+)/g)) fila.push(new URL(alvo, `file:///${rel}`).pathname.slice(1));
+  }
+  return [...textos.values()].join('\n');
+}
+
 function troca(texto, de, para) {
   const novo = texto.replace(de, para);
   if (novo === texto) throw new Error(`mutante não aplicou: ${de}`);
@@ -24,6 +35,7 @@ const MUTANTES = {
   'tela-orfa': ['JS1', (p) => troca(p, '<template data-tela="pausa"></template>\n', '')],
   'folha-a-menos': ['JS2', (p) => troca(p, '<link rel="stylesheet" href="css/tp/hud.css">\n', '')],
   'sobra-do-site': ['JS3', (p) => troca(p, '<section id="hub-shop"></section>', '<section id="hub-shop"></section><section id="hub-carteira"></section>')],
+  'so-o-site-usa': ['JS3', (p) => troca(p, '<section id="hub-shop"></section>', '<section id="hub-shop"></section><p id="treta-balance"></p>')],
   'caminho-da-raiz': ['JS4', (p) => troca(p, 'src="logo.png"', 'src="/logo.png"')],
   'sem-aviso-na-pagina': ['JS5', (p) => troca(p, 'id="nao-abriu"', 'id="aviso"')],
   '404-passa': ['JS5', null, (a) => troca(a, '!resposta.ok', 'false')],
@@ -85,7 +97,7 @@ async function mede(comComentario, abreJs, montador) {
   cobra('JS2', JSON.stringify(folhas.filter((f) => f.startsWith('css/tp/'))) === JSON.stringify(tp), 'as folhas de css/tp não são as da pasta, em ordem');
   cobra('JS2', JSON.stringify(folhas.filter((f) => !f.startsWith('css/tp/'))) === JSON.stringify(doSite), `folhas da página: ${folhas.filter((f) => !f.startsWith('css/tp/'))}; do site: ${doSite}`);
 
-  const main = le('public/js/main.js');
+  const codigo = codigoSemSite();
   const montada = pagina.replace(/<template data-tela="([\w-]+)"><\/template>/g, (tudo, t) => (telas.includes(t) ? le(`public/jogo/telas/${t}.html`) : tudo));
   const semComentario = montada.replace(/<!--[\s\S]*?-->/g, '');
   const ids = [...semComentario.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
@@ -93,7 +105,7 @@ async function mede(comComentario, abreJs, montador) {
   const sobra = pagina.slice(pagina.indexOf('id="do-site"') + 12);
   const emprestados = [...sobra.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
   cobra('JS3', emprestados.length > 0, 'não achei os elementos de #do-site');
-  for (const id of emprestados) cobra('JS3', main.includes(`'${id}'`) || main.includes(`"${id}"`), `#${id} não é mais usado pelo main.js: tire de #do-site`);
+  for (const id of emprestados) cobra('JS3', codigo.includes(`'${id}'`) || codigo.includes(`"${id}"`), `#${id} não é mais usado sem o site: tire de #do-site`);
 
   for (const [, valor] of pagina.matchAll(/\s(?:src|href)="([^"]*)"/g)) {
     if (/^(?:https?:)?\/\//.test(valor)) cobra('JS4', false, `endereço de fora: ${valor}`);
@@ -122,5 +134,5 @@ if (process.argv.includes('--mutantes')) for (const [nome, [id, ...mudas]] of Ob
   if (!pegou) cegos++;
   console.log(`  ${pegou ? 'ok   ' : 'CEGA '} mutante ${nome} ${pegou ? 'derruba' : 'passa por'} ${id}`);
 }
-console.log(r.falhas.length || cegos ? 'REPROVADO' : `APROVADO: ${r.telas} telas, ${r.emprestados} elementos do site ainda exigidos pelo main.js`);
+console.log(r.falhas.length || cegos ? 'REPROVADO' : `APROVADO: ${r.telas} telas, ${r.emprestados} elementos do site ainda usados sem ele`);
 process.exit(r.falhas.length || cegos ? 1 : 0);
