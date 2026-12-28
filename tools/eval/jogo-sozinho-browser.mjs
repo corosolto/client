@@ -2,8 +2,9 @@
      JB1 a página abre no menu, com as telas no lugar
      JB2 cliques de verdade levam do menu à partida; o jogador anda, a rodada acaba e o resultado aparece
      JB3 nenhum erro de página e nenhum arquivo do pacote que falte
-     JB4 nada é pedido a outro endereço, fora o que PLATAFORMA declara
-   Mutantes: --mutante=sem-hud (JB1) | main-antes-das-telas (JB1) | arquivo-que-falta (JB3) | chama-fora (JB4)
+     JB4 nada é pedido a outro endereço, fora o que PLATAFORMA declara, com o caminho
+   Mutantes: --mutante=sem-hud (JB1) | main-antes-das-telas (JB1) | arquivo-que-falta (JB3) | chama-fora (JB4) |
+             backend-fora-da-lista (JB4)
    Outros: --foto=<pasta>  --medida=<arquivo.json> (tudo que a partida baixou, com tamanho) */
 import { spawnSync } from 'node:child_process';
 import { createServer } from 'node:http';
@@ -14,12 +15,13 @@ import { chromium } from 'playwright';
 
 const arg = (k) => (process.argv.find((a) => a.startsWith(`--${k}=`)) || '').split('=').slice(1).join('=');
 const MUT = arg('mutante'), FOTO = arg('foto');
-if (MUT && !['sem-hud', 'main-antes-das-telas', 'arquivo-que-falta', 'chama-fora'].includes(MUT)) { console.error(`mutante desconhecido: ${MUT}`); process.exit(2); }
+if (MUT && !['sem-hud', 'main-antes-das-telas', 'arquivo-que-falta', 'chama-fora', 'backend-fora-da-lista'].includes(MUT)) { console.error(`mutante desconhecido: ${MUT}`); process.exit(2); }
 const PUBLICO = fileURLToPath(new URL('../../public/', import.meta.url));
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.glb': 'model/gltf-binary', '.mp4': 'video/mp4', '.webm': 'video/webm', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.m4a': 'audio/mp4', '.ico': 'image/x-icon' };
 
 /* O que o main.js ainda pede à plataforma com o host vazio. A lista só encolhe, a cada PR do host. */
-const PLATAFORMA = new Set(['/api/social', '/api/map-plays', '/api/presence', '/api/online', '/api/passe', '/api/telemetry', '/api/perf', 'csbrasil-backend-hupd3weo5q-rj.a.run.app']);
+const BACKEND = 'csbrasil-backend-hupd3weo5q-rj.a.run.app';
+const PLATAFORMA = new Set(['/api/social', '/api/map-plays', '/api/presence', '/api/online', '/api/passe', '/api/telemetry', '/api/perf', `${BACKEND}/api/acquisition`, `${BACKEND}/api/pick`, `${BACKEND}/api/match`]);
 /* Áudio, armas privadas e decalques sem licença ficam fora do git, e os packs vêm da origem do Studio. */
 const semOsDeFora = (caminhos) => {
   const doRepo = caminhos.filter((c) => !c.startsWith('/packs/'));
@@ -60,11 +62,12 @@ try {
   const fora = new Set(), erros = [];
   await contexto.route('**/*', async (rota) => {
     const url = new URL(rota.request().url());
-    if (url.protocol.startsWith('http') && url.origin !== base) { fora.add(url.host); return rota.abort(); }
+    if (url.protocol.startsWith('http') && url.origin !== base) { fora.add(url.host + url.pathname); return rota.abort(); }
     if (MUT === 'sem-hud' && url.pathname === '/jogo/telas/hud.html') return rota.fulfill({ status: 404, body: '' });
     if (MUT === 'main-antes-das-telas' && url.pathname === '/jogo/abre.js') return rota.fulfill({ contentType: 'text/javascript', body: "import('../js/main.js');" });
     if (MUT === 'arquivo-que-falta' && url.pathname === '/jogo/abre.js') { const r = await rota.fetch(); return rota.fulfill({ response: r, body: `fetch('js/nao-existe.js');\n${await r.text()}` }); }
     if (MUT === 'chama-fora' && url.pathname === '/jogo/abre.js') { const r = await rota.fetch(); return rota.fulfill({ response: r, body: `fetch('https://example.com/').catch(() => {});\n${await r.text()}` }); }
+    if (MUT === 'backend-fora-da-lista' && url.pathname === '/jogo/abre.js') { const r = await rota.fetch(); return rota.fulfill({ response: r, body: `fetch('https://${BACKEND}/fora-da-lista').catch(() => {});\n${await r.text()}` }); }
     return rota.continue();
   });
   const pagina = await contexto.newPage();
@@ -86,7 +89,7 @@ try {
     }
     await foto('menu');
     const ate = new Map(baixados);
-    if (!['arquivo-que-falta', 'chama-fora'].includes(MUT)) {
+    if (!['arquivo-que-falta', 'chama-fora', 'backend-fora-da-lista'].includes(MUT)) {
       await pagina.locator('#btn-jogar').click();
       await pagina.waitForFunction(() => window.__game?.state === 'live', null, { timeout: 120_000 });
       const lugar = () => pagina.evaluate(() => ({ x: window.__game.player.pos.x, z: window.__game.player.pos.z }));

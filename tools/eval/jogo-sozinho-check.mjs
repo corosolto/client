@@ -3,8 +3,7 @@
      JS2 a página liga as folhas de public/css/tp na mesma ordem do site, e as que o site liga à mão
      JS3 nenhum id repete, e todo elemento de #do-site ainda é exigido pelo main.js (a lista só encolhe)
      JS4 a página não carrega nada de fora do pacote nem por caminho da raiz do site
-   Mutantes: --mutante=tela-orfa (JS1) | folha-a-menos (JS2) | sobra-do-site (JS3) | caminho-da-raiz (JS4)
-   --mutantes roda os quatro. */
+   --mutantes roda todos; --mutante=<nome> roda um. */
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 
 const RAIZ = new URL('../../', import.meta.url);
@@ -17,13 +16,15 @@ function troca(texto, de, para) {
   return novo;
 }
 const MUTANTES = {
+  'tela-comentada': ['JS1', (p) => troca(p, '<template data-tela="hud"></template>', '<!-- <template data-tela="hud"></template> -->')],
   'tela-orfa': ['JS1', (p) => troca(p, '<template data-tela="pausa"></template>\n', '')],
   'folha-a-menos': ['JS2', (p) => troca(p, '<link rel="stylesheet" href="css/tp/hud.css">\n', '')],
   'sobra-do-site': ['JS3', (p) => troca(p, '<section id="hub-shop"></section>', '<section id="hub-shop"></section><section id="hub-carteira"></section>')],
   'caminho-da-raiz': ['JS4', (p) => troca(p, 'src="logo.png"', 'src="/logo.png"')],
 };
 
-function mede(pagina) {
+function mede(comComentario) {
+  const pagina = comComentario.replace(/<!--[\s\S]*?-->/g, '');
   const falhas = [];
   const cobra = (id, ok, msg) => { if (!ok) falhas.push(`${id} ${msg}`); };
   const pedidas = [...pagina.matchAll(/data-tela="([\w-]+)"/g)].map((m) => m[1]);
