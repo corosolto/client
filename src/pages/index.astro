@@ -435,9 +435,11 @@ window.__GEO_LANG__ = (function () {
       }, timeout || 12000);
     },
     /* `abriu`: o teto é palpite sobre rede lenta. Se a etapa abriu depois dele, a tela de falha sai;
-       falha com causa (exceção, contexto perdido) zera `expirou` e continua na tela. */
+       falha com causa (exceção, contexto perdido) zera `expirou` e continua na tela.
+       `abriu === false`: lançamento velho que terminou; o temporizador já é do novo. */
     ready: function(etapa, abriu){
-      if (etapa && etapa === this.expirou && abriu !== false) {
+      if (abriu === false) return;
+      if (etapa && etapa === this.expirou) {
         this.expirou = null;
         var tela = document.getElementById('launch-error');
         if (tela) tela.classList.add('hidden');
@@ -445,6 +447,12 @@ window.__GEO_LANG__ = (function () {
       if (etapa && this.etapa && etapa !== this.etapa) return;
       if (this.timer) clearTimeout(this.timer);
       this.timer = null; this.ativo = false; this.etapa = null;
+    },
+    /* A etapa fica guardada: quando a carga quebra, o `fail` vem logo depois e diz o que caiu. */
+    abandona: function(etapa){
+      if (etapa !== this.etapa) return;
+      clearTimeout(this.timer);
+      this.timer = null; this.ativo = false;
     },
     fail: function(err, source){
       var etapa = this.etapa || 'a arena';
